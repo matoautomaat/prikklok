@@ -13,6 +13,7 @@ import { empressWay } from './peak_way.js';
 import { hornedGate } from './peak_gate.js';
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
 import { createKit } from '../kit.js';
+import { lay } from './discover.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js'; // ship
 import { FACE, A as FA, Y as FY, STEP as FSTEP } from './peak_face.js';
@@ -278,6 +279,9 @@ export function makeCourse({ level = 2 } = {}) {
   for (const h of C.homes) h.busy = 1; // never empty, and always back (echo/rules/wilds.js)
   C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }];
   C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : z > 36 ? C.areas[0] : C.areas[1]);
+  // things to discover (docs/echo-isles/DISCOVER.md): at the foot of the mountain and at three resting places of the path up; the yard and the terrace stay as they are
+  lay(K, C, 'nest', { id: 'pk_nest', x: -13, y: 0, z: 66.5, yaw: 1.5 }); lay(K, C, 'spring', { id: 'pk_spring', x: 26, y: 0, z: -59.5, yaw: -.42, size: .8, hue: 'basalt' }); lay(K, C, 'flock', { id: 'pk_birds', x: 14, y: 0, z: 66, size: .8 });
+  lay(K, C, 'bench', { id: 'pk_bench', x: 36.65, y: 14.68, z: 1.67, yaw: 1.5, size: .9 }); lay(K, C, 'harp', { id: 'pk_harp', x: 23.87, y: 57.2, z: -23.77, yaw: -2.67, size: .9, hue: 'basalt' }); lay(K, C, 'bench', { id: 'pk_bench2', x: -2.5, y: 111.7, z: -28.4, yaw: 3.13, size: .9 });
   C.checkpoints.length = 0; C.checkpoints.push(...cps.up); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0; C.cps = cps; C.road = 'up';
   C.late = () => { if (C.late.done) return; C.late.done = true; for (const q of wait) { const { s, ...o } = q; void s; q.s = C.more(o); if (o.storey) q.s.storey = o.storey; } C.walls = { rock: [face.s, foot.s], ring: plan.ring.s, arch: plan.arch.s, A: C.rock.A.s, A2: C.rock.A2.s, AB: C.rock.AB.s, B: C.rock.B.s, C: C.rock.C.s, door: C.door.s, maze: C.solids.filter(s => s.wall && s.kind === 'box' && s.y < -10 && s.name !== 'door'), claws: C.solids.filter(s => s.wall && s.kind === 'cyl'), pit: C.solids.filter(s => s.kind === 'cyl' && s.y < -4 && s.y > -10 && s.h >= 5 && s.x > -40) /* the pillars and the halls beside the pit: the lens down there stays before them */ }; for (const s of C.walls.pit) s.rim = true; };
 

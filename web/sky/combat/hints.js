@@ -35,14 +35,14 @@ export function createLessons(memory = { told: () => false, tell() {} }) {
       const ids = F.stats.skills.slice(0, 3), a = F.hero.action;
       for (const e of events) {
         if (e.type === 'dodge') { dodged = true; hits = 0; learn('swipe'); }
-        if (e.type === 'hurt' && !dodged) hits++;
+        if (e.type === 'hurt' && !e.plain && !dodged) hits++;
         if (e.type === 'hit' && e.answer) learn('back');
         if (e.type === 'cast' || e.type === 'spell' && e.stage === 'start') { learn('full'); cast = true; }
       }
       if (now && (left -= dt) <= 0) { now = null; quiet = REST; }
       if (F.result) return now = null;
       // A sign of a blow is on: that is the moment to get away. Again after two that hit, twice at most.
-      const cue = F.enemies.some(e => e.hp > 0 && e.cue), again = shown === 0 || hits >= 2;
+      const cue = F.enemies.some(e => e.hp > 0 && e.cue && !e.cue.plain) /* only for a red one: the normal attack cannot be dodged */, again = shown === 0 || hits >= 2;
       if (cue && again && shown < 2 && !knows('swipe')) { if (now?.k !== 'swipe') now = null; quiet = 0; if (show('swipe')) { shown++; hits = 0; } }
       // You were gone at the last moment: the next blow is worth twice as much. Said while it counts, not a moment longer.
       else if (F.hero.answer > 0 && !F.hero.hasty && !knows('back')) { if (now?.k !== 'back') now = null; quiet = 0; if (show('back')) left = F.hero.answer; }

@@ -15,6 +15,7 @@ import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { newRunner } from '../../sim.js';
 import { createFolk } from '../folk.js';
 import { paintOf } from '../paint.js';
+import { whole } from '../lighter.js';
 import { fuse, box, tube } from './door.js';
 
 const { sin, cos, PI, min, max, abs, hypot, atan2, exp, sqrt } = Math, TAU = PI * 2, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k, R = (a = 1) => (Math.random() * 2 - 1) * a;
@@ -58,7 +59,7 @@ let behind_ = null; const CUT = 2.25; function hollow(piece, r) {
   for (const m of ms) { const p = m.geometry.attributes.position, n = m.geometry.attributes.normal; for (let i = 0; i < p.count; i++) if (p.getY(i) > 3.5) { const a = n.getX(i), b = n.getZ(i), u = a * cs + b * sn, v = b * cs - a * sn, x = X_(p.getX(i), p.getZ(i)), z = Z_(p.getX(i), p.getZ(i)); if (u > 0.99) B[0] = min(B[0], x); if (u < -0.99) B[1] = max(B[1], x); if (v > 0.99) B[2] = min(B[2], z); if (v < -0.99) B[3] = max(B[3], z); } } // the four walls, above the doors
   const deep = B[3] - B[2], side = x => x < B[0] + 0.55 || x > B[1] - 0.55;
   for (const m of ms) {
-    const g = m.geometry, p = g.attributes.position, n = g.attributes.normal, I = g.index.array, up = new Int32Array(p.count).map((_, i) => i), at = new Map(), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, pos = i => `${p.getX(i).toFixed(2)},${p.getY(i).toFixed(2)},${p.getZ(i).toFixed(2)}`;
+    const g = m.geometry, p = g.attributes.position, n = g.attributes.normal, I = whole(g), up = new Int32Array(p.count).map((_, i) => i), at = new Map(), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, pos = i => `${p.getX(i).toFixed(2)},${p.getY(i).toFixed(2)},${p.getZ(i).toFixed(2)}`;
     for (let i = 0; i < p.count; i++) { const k = pos(i), q = at.get(k); if (q === undefined) at.set(k, i); else up[root(i)] = root(q); } for (let i = 0; i < I.length; i += 3) { const a = root(I[i]); up[root(I[i + 1])] = a; up[root(I[i + 2])] = a; }
     const E = new Map(); for (let i = 0; i < p.count; i++) { const k = root(i), x = X_(p.getX(i), p.getZ(i)), z = Z_(p.getX(i), p.getZ(i)), y = p.getY(i); let e = E.get(k); if (!e) E.set(k, e = [9e9, -9e9, 9e9, -9e9, -9e9, 9e9]); e[0] = min(e[0], x); e[1] = max(e[1], x); e[2] = min(e[2], z); e[3] = max(e[3], z); e[4] = max(e[4], y); e[5] = min(e[5], y); }
     const keep = [], more = []; for (let i = 0; i < I.length; i += 3) {
