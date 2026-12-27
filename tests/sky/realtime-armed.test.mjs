@@ -31,6 +31,12 @@ test('the straw man and a giant bring it too', () => {
   assert.equal(createArmed({ p, giant: () => ({ d: 11.9 }) }).look(), true);
   assert.equal(createArmed({ p, giant: () => ({ d: 12.1 }) }).look(), false);
 });
+test('before a giant the weapon keeps its button, also with your pet beside you', () => {
+  let g = { d: 8 }; const A = createArmed({ p: { x: 0, y: 0, z: 0 }, giant: () => g });
+  A.look(); assert.equal(A.big, true); g = { d: 8, tame: true }; assert.equal(A.look(), true); assert.equal(A.big, false, 'one that has bowed: petting it goes first'); g = null; A.look(); assert.equal(A.big, false);
+  assert.equal((() => { const B = createArmed({ p: { x: 0, y: 0, z: 0 }, list: () => [{ b: { x: 1, y: 0, z: 1 } }] }); B.look(); return B.big; })(), false, 'an animal is no giant: there something friendly still goes first');
+  assert.match(readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8'), /!armed\.big && root\.classList\.contains\('has-act'\)/);
+});
 test('the game asks it, and the key still works everywhere', () => {
   const code = readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8');
   assert.match(code, /armed\.look\(\)/); assert.match(code, /hud\.explore\([^;]*!\(armed\.on \|\| cursor \|\| near\)/);
