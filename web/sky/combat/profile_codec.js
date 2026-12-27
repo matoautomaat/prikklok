@@ -13,7 +13,8 @@ const RESERVED = 1 << 7;
 // The first character: which buttons and numbers a recording speaks. Raise it when a control changes its meaning, so an older
 // recording can never be read with newer buttons (HUNT_VERSION guards the same for the whole simulation). 1: with songs and sparing.
 // 2: without songs. 3: with the two orders to who walks with you. 4: with the eighteen spells.
-export const TAPE = '4';
+// 5: a spell has seven bits (up to 127), since 64.
+export const TAPE = '5', WIDE = 7;
 const unit = 2 * Math.PI / 1024;
 const angle = yaw => Math.round((yaw % (2 * Math.PI)) / unit) & 1023;
 const radians = i => (i > 512 ? i - 1024 : i) * unit;
@@ -115,8 +116,8 @@ export function createTape() {
           write(1, 1);
           write(a.buttons, 8);
           write(extra, 3);
-          if (extra & 1) write(a.skill, 6);
-          if (extra & 2) write(a.held, 6);
+          if (extra & 1) write(a.skill, WIDE);
+          if (extra & 2) write(a.held, WIDE);
           if (extra & 4) write(a.assist, 7);
         }
       }
@@ -189,8 +190,8 @@ export function* decodeTape(tape, maxSteps = MAX_STEPS) {
         a.buttons = read(8);
         extra = read(3);
         if ((a.buttons ^ last.buttons) === 1 && !extra) bad();
-        if (extra & 1) a.skill = read(6);
-        if (extra & 2) a.held = read(6);
+        if (extra & 1) a.skill = read(WIDE);
+        if (extra & 2) a.held = read(WIDE);
         if (extra & 4) a.assist = read(7);
       }
     }
