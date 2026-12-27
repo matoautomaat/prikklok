@@ -100,11 +100,11 @@ Quality low, eight directions standing, on top of release 62. The largest pack t
 | grove (2) | 95 / 119k | 94 / 124k | 80 / 89k | 80 / 89k |
 | meadow (2) | 89 / 121k | 95 / 122k | 70 / 82k | 74 / 87k |
 
-Upright all 80 directions are under 90 draws and 130k. **Lying 13 of the 80 are a little over**; it was up to 105 draws in the crags before. Two runs differ by some 3 draws and 5k, because animals and passers-by walk on. The rest is about sixty different things that are all in view.
+Upright all 80 directions are under 90 draws and 130k. **Lying 13 of the 80 are a little over**; it was up to 105 draws in the crags before. Two runs differ by some 3 draws and 5k, because animals and passers-by walk on. Measured again on release 65, lying by day only: 7 of 40 a little over, at most 97 draws and 142k (both in ember). The rest is about sixty different things that are all in view.
 
 - **Loose pieces go together near a pack too** (`gather.js`). Near a pack the game counts half as if there were a fight, and then this work stood still, just where it was needed; now only a real fight stops it. It also refused every piece that already had simpler forms, and on a phone without shadows it kept pieces apart for the shadow they do not throw.
 - **Glows out of the picture are not drawn**, also outside a fight (`quiet.js`, only on the lightest setting).
-- Comparing simple with whole (160 pairs of pictures) showed things that got lost, mended for every land: a string of garlic and peppers was gone (`posts.js`: a bunch of small things counts as one), a stone lost its dark side (`facing.js`), whole isles far away were too angular (`gather.js`: ISLE).
+- Comparing simple with whole (160 pairs of pictures) showed things that got lost, mended for every land: a string of garlic and peppers was gone (`posts.js`: a bunch of small things counts as one), the wrong side of a stone was lit (`facing.js`, where a corner that looks the right way lies on the same spot), whole isles far away were too angular (`gather.js`: ISLE).
 
-Still different if you enlarge the picture: the dark patch on a hill far away is lighter, the shell-shaped isle is a little more angular, one leg of a leaf shelter goes thin upright, the cap of a chimney is shorter.
+Still different if you enlarge the picture: the wall of the nest at the path of lights has no dark side from some 18 metres (taking a corner beside it was tried: it made holes), the dark patch on a hill far away is lighter, the shell-shaped isle is a little more angular, one leg of a leaf shelter goes thin upright, the cap of a chimney is shorter.
 Not tried: a real phone, two real players (the friend was a second page on the same machine), quality high, walking through these areas, Bellwater and Ebbstone (their bigger lands come first).
