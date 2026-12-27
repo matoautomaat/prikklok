@@ -1,0 +1,18 @@
+// PARTY PLAZA: what your fingers do. One of three ways, never more: 'stick' (left thumb anywhere on its half, one big button right), 'drag' (one finger anywhere), 'tap' (anywhere).
+// Keys: arrows or WASD, and the space bar.   on: { move(x, y), tap(x, y in the picture -1..1), hold(0 | 1) }
+import { createHands } from '../games/kit.js';
+export function createThumbs(root, on) {
+  const stick = document.createElement('div'), knob = document.createElement('i'), btn = document.createElement('button'); stick.className = 'pt-stick'; stick.append(knob); btn.className = 'pt-act'; root.append(stick, btn);
+  let way = 'stick', live = false, id = null, x0 = 0, y0 = 0; const keys = new Set(), LONG = 52, DIR = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+  const rest = () => { id = null; stick.classList.remove('is-on'); stick.style.left = stick.style.top = ''; knob.style.transform = ''; on.move(0, 0); }, spot = e => { const b = root.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2]; };
+  const byKeys = () => { let x = 0, y = 0; for (const k of keys) { x += DIR[k][0]; y += DIR[k][1]; } const l = Math.hypot(x, y) || 1; on.move(x / l, y / l); };
+  const hit = v => { btn.classList.toggle('is-down', v); if (!live) return; if (v) on.tap(0, 0); on.hold(v ? 1 : 0); };
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); hit(true); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(k, () => hit(false)); btn.addEventListener('click', e => e.stopPropagation()); btn.addEventListener('contextmenu', e => e.preventDefault());
+  const H = createHands(root, {
+    down(e) { if (way === 'tap') { if (live) on.tap(...spot(e)); return; } if (id !== null) { if (way === 'stick' && live) on.tap(0, 0); return; } const b = root.getBoundingClientRect(); if (way === 'stick' && e.pointerType !== 'mouse' && e.clientX - b.left > b.width * 0.62) { if (live) on.tap(0, 0); return; } /* a miss of the button still counts */ id = e.pointerId; x0 = e.clientX; y0 = e.clientY; if (way === 'stick') { stick.style.left = x0 - b.left + 'px'; stick.style.top = y0 - b.top + 'px'; stick.classList.add('is-on'); } if (way === 'drag') on.hold(1); },
+    move(e) { if (e.pointerId !== id) return; let x = (e.clientX - x0) / LONG, y = (e.clientY - y0) / LONG; const l = Math.hypot(x, y); if (way === 'drag') { on.move(Math.max(-3, Math.min(3, x)), Math.max(-3, Math.min(3, y))); return; } if (l > 1) { x /= l; y /= l; if (l > 1.6) { x0 = e.clientX - x * LONG * 1.6; y0 = e.clientY - y * LONG * 1.6; const b = root.getBoundingClientRect(); stick.style.left = x0 - b.left + 'px'; stick.style.top = y0 - b.top + 'px'; } } knob.style.transform = `translate(${x * 34}px, ${y * 34}px)`; on.move(l < 0.16 ? 0 : x, l < 0.16 ? 0 : y); },
+    up(e) { if (e.pointerId === id) { if (way === 'drag') on.hold(0); rest(); } },
+    key(code, down, again) { if (code === 'Space') { if (!again) { if (way === 'tap') { if (down && live) on.tap(0, 0); } else hit(down); } return true; } if (!DIR[code] || way === 'tap') return false; down ? keys.add(code) : keys.delete(code); byKeys(); return true; },
+  });
+  return { set(w, label, on_) { way = w; live = on_; btn.innerHTML = label || ''; btn.hidden = w !== 'stick' || !label; stick.hidden = w !== 'stick'; root.classList.toggle('is-still', !on_); if (!on_) { keys.clear(); rest(); btn.classList.remove('is-down'); } }, rest(k) { btn.style.setProperty('--k', k); }, stop() { H.stop(); stick.remove(); btn.remove(); } };
+}
