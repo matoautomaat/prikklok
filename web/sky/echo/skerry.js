@@ -22,7 +22,7 @@ export function createSkerry(X) {
   const { C, w, p, ui, t, save, store } = X, me = X.me, g = C.guards[0], told = k => !!save.told('sk.' + k), tell = k => save.tell('sk.' + k), crowd = () => X.crowd?.() || X.beasts || null, clock = () => performance.now() / 1000;
   const turtle = carrier(w), north = createNorthSea({ C, w }), tide = createTide(X); // the turtle lighter on a weak phone
   const L = build({ C, w }), sands = createBeach(X), play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.('check', o)), at = (vol, reach = 40) => ({ vol, at: [DEN.x, 1.5, DEN.z], reach });
-  const hear = createHear(X, () => state === 'sleep' && !fighting && away <= T); let rim = null; // the rim of the great turtle, pressed down as soon as it is there
+  const hear = createHear(X, () => state === 'sleep' && !fighting && away <= T); let pier = true, rim = null; // the rim of the great turtle, pressed down as soon as it is there
   let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = 0, state = 'sleep', next = 0, F = null, crew = [], call = null, breath = 2;
   const lay = () => S.place(DEN.x, DEN.y, DEN.z, g.yaw);
   let plain = null;
@@ -56,7 +56,7 @@ export function createSkerry(X) {
   }
   return {
     lair: LAIR, L, tide, get stag() { return S; }, get near() { return near || sands.near; }, get busy() { return sands.busy; }, get view() { return sands.view; }, get word() { return sands.word; }, get pace() { return sands.pace; }, get games() { return sands.games; }, sands, mate: (F, V, dt) => { tide.mate(F); sands.mate?.(F, V, dt); }, first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),
-    update(dt) { T += dt; rim ||= press(w.scene, C.turtle, C.solids[0]); if (rim) turtle.update(); north.update(dt, me); tide.update(dt); L.air.asleep = state === 'sleep' && !fighting && away <= T; L.update(dt, me); hear.update(dt); sands.update(dt, fighting); folk(dt); beast(dt); offers(); },
+    update(dt) { T += dt; { const c = w.camera.position, v = !(c.z < -150 && c.y < 14); if (v !== pier) { pier = v; for (const o of w.scene.children) if (o.name === 'lt_jetty') o.visible = v; } } /* from the north the cliff hides the wharf */ rim ||= press(w.scene, C.turtle, C.solids[0]); if (rim) turtle.update(); north.update(dt, me); tide.update(dt); L.air.asleep = state === 'sleep' && !fighting && away <= T; L.update(dt, me); hear.update(dt); sands.update(dt, fighting); folk(dt); beast(dt); offers(); },
     pose(at, X) { sands.pose(at, X); }, hands(r) { sands.hands(r); }, stop() { sands.stop(); }, dispose() { gone = true; turtle.dispose(); north.dispose(); tide.dispose(); rim?.(); hear.dispose(); sands.dispose(); F?.dispose?.(); if (S) { plain?.(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
   };
 }

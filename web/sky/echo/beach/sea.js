@@ -53,5 +53,5 @@ export function createSea({ C, w }) {
       if (any) { o.geometry = q; own.push(q); } else q.dispose(); });
     return true;
   }
-  return { eve(k, d) { U.uEve.value.set(d.x * k, 0, d.y * k); }, root, sand, sea, rim, level: () => U.uLevel.value, get t() { return t; }, update(dt) { t += dt; U.uT.value = t; U.uLevel.value = level(t); eye.setFromProjectionMatrix(pv.multiplyMatrices(w.camera.projectionMatrix, w.camera.matrixWorldInverse)); sea.visible = all.some(b => eye.intersectsBox(b)); }, dispose() { root.removeFromParent(); for (const o of own) o.dispose(); } };
+  return { eve(k, d) { U.uEve.value.set(d.x * k, 0, d.y * k); }, root, sand, sea, rim, level: () => U.uLevel.value, get t() { return t; }, update(dt) { t += dt; U.uT.value = t; U.uLevel.value = level(t); eye.setFromProjectionMatrix(pv.multiplyMatrices(w.camera.projectionMatrix, w.camera.matrixWorldInverse)); const c = w.camera.position, past = C.big && c.z < -150 && c.y < 14; sand.visible = !past; sea.visible = !past && all.some(b => eye.intersectsBox(b)); /* past: low behind the cliff in the north */ }, dispose() { root.removeFromParent(); for (const o of own) o.dispose(); } };
 }

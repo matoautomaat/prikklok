@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createFar, buildFar } from '../../web/sky/echo/snow/far.js';
-import { planes, pick, createBeside } from '../../web/sky/echo/snow/seen.js';
+import { planes, pick, createBeside, createSlices } from '../../web/sky/echo/snow/seen.js';
 import { MARKS } from '../../web/sky/echo/snow/ice.js';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { makeCourse } from '../../web/sky/places/skerry.js';
@@ -68,4 +68,13 @@ test('beside the picture it is left out, before you it is drawn, also after it w
   const look = (x, z) => { cam.position.set(H.x, 3, H.z + 32); cam.lookAt(H.x + x, 6, H.z + 32 + z); cam.updateMatrixWorld(); beside(list, cam); return on(); };
   root.position.set(H.x, -400, H.z); beside(list, null); assert.equal(on(), NAMES.length); assert.equal(look(0, -30), 0, 'far below: nothing to see');
   root.position.y = 0; assert.ok(look(0, -30) >= NAMES.length - 1, 'it stands: ' + on()); assert.equal(look(0, 30), 0, 'behind you'); beside(list, null); assert.equal(on(), NAMES.length);
+});
+test('the hall in slices: what the gate and the picture show is always drawn, the rest mostly not', () => {
+  const root = new THREE.Object3D(); root.position.set(H.x, 0, H.z); const hall = new THREE.Mesh(G.hall); root.add(hall); const L = createSlices(root); L.add(hall); const cam = new THREE.PerspectiveCamera(50, 2.16, .1, 900), v = new THREE.Vector3(), P = G.hall.attributes.position.array, I = G.hall.index.array; let kept = 0, all = 0, looked = 0;
+  for (const [x, y, z] of [[-4, 6.2, 7.8], [4, 6.5, 7.2], [0, 6.7, 9], [-2, 6, 6.5], [0, 6, 12], [2.7, 6.1, 1], [-6, 6.5, -3], [0, 6.6, 3]]) for (let q = 0; q < 12; q++) {
+    cam.position.set(H.x + x, y, H.z + z); cam.lookAt(H.x + x + Math.sin(q * Math.PI / 6), y - .2, H.z + z + Math.cos(q * Math.PI / 6)); cam.updateMatrixWorld(); L.update(cam, { x, y, z }, true); const on = new Set();
+    for (const o of root.children) if (o.visible) { const g = o.geometry, J = g.index.array, r = g.drawRange; kept += r.count; for (let i = r.start; i < r.start + r.count; i += 3) on.add(`${J[i]} ${J[i + 1]} ${J[i + 2]}`); } all += I.length;
+    for (let i = 0; i < I.length; i += 3) { let X = 0, Y = 0, Z = 0; for (let c = 0; c < 3; c++) { X += P[I[i + c] * 3] / 3; Y += P[I[i + c] * 3 + 1] / 3; Z += P[I[i + c] * 3 + 2] / 3; } if (z > 5.4) { if (Z >= 5.4) continue; const k = (z - 5.4) / (z - Z), gx = x + (X - x) * k, gy = y + (Y - y) * k; if (Math.hypot(gx, gy - 5.73) > 2.7) continue; } v.set(X + H.x, Y, Z + H.z).project(cam); if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1 || v.z > 1) continue; looked++; assert.ok(on.has(`${I[i]} ${I[i + 1]} ${I[i + 2]}`), `from ${x}, ${y}, ${z} at ${q * 30}: ${X.toFixed(1)}, ${Y.toFixed(1)}, ${Z.toFixed(1)}`); }
+  }
+  assert.ok(looked > 20000, 'looked at ' + looked); assert.ok(kept < all * .55, 'and it helps ' + kept / all); L.update(null, null, false); assert.equal(hall.geometry, G.hall); assert.equal(root.children.filter(o => o.visible).length, 1); L.dispose(); assert.equal(root.children.length, 1); console.log('hall kept', (kept / all).toFixed(2));
 });

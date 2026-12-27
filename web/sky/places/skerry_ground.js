@@ -46,7 +46,7 @@ export function ebbAt(x, z) {
 export function lamp(x, z) { const d = hypot(x - LAMP.x, z - LAMP.z); return d >= LAMP.r ? 0 : LAMP.h * step((LAMP.r - d) / (LAMP.r - 9)); }
 
 // level floors under what stands there (places/skerry_discover.js): [x, z, how wide, how high]
-const FLOORS = [[-110, -84, 8, 2.1], [-44, -138, 7, 1.9]];
+const FLOORS = [[-110, -84, 8, 2.1], [-44, -138, 7, 1.9], [204, -46, 7, 0]]; // the last: the grotto of the princess of the sea
 export function heightOf(x, z) {
   let v = rough(x, z); for (const [a, b, r, h] of FLOORS) { const u = 1 - max(0, hypot(x - a, z - b) - r) / 9; if (u > 0) { const k = min(1, u); v += (h - v) * k * k * (3 - 2 * k); } } return v;
 }
