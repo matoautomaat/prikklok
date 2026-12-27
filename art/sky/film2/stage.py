@@ -52,8 +52,9 @@ def front(x, y, z, r, edge=.6):
     FRONT.update(x=x, y=y, z=z, r=r, edge=edge)
     for s in HOLD: s.default_value = (x, y, z)
 
+LEVEL = [0.]  # how high the water stands
 def under(n, color, tint=(.30, .90, 1.), deep=(.008, .30, .80), how=1.):  # what lies under the water (z < 0) loses its red with the depth and goes over into blue
-    z = n('SeparateXYZ', {0: n('NewGeometry').outputs['Position']}).outputs[2]; d = n.math('MAXIMUM', n.math('MULTIPLY', z, -how), 0.); a = n.math('EXPONENT', n.math('MULTIPLY', d, -1.15)); t = n.col(n.math('SUBTRACT', 1., a), (1, 1, 1), tint); return n.col(n.math('SUBTRACT', 1., n.math('EXPONENT', n.math('MULTIPLY', d, -.80))), n.col(1., color, t, 'MULTIPLY'), deep)
+    z = n('SeparateXYZ', {0: n('NewGeometry').outputs['Position']}).outputs[2]; d = n.math('MAXIMUM', n.math('MULTIPLY', n.math('SUBTRACT', z, LEVEL[0]), -how), 0.); a = n.math('EXPONENT', n.math('MULTIPLY', d, -1.15)); t = n.col(n.math('SUBTRACT', 1., a), (1, 1, 1), tint); return n.col(n.math('SUBTRACT', 1., n.math('EXPONENT', n.math('MULTIPLY', d, -.80))), n.col(1., color, t, 'MULTIPLY'), deep)
 
 def mat(name, color=(.5, .5, .5), rough=.5, thin=0., bump=None, wet=False, night=True, spec=.4, sheen=0., coat=0., glow=None, make=None):
     """thin: how much light comes through (leaves, petals). bump: (scale, strength). make(n) -> colour. wet: may lie under water"""

@@ -5,7 +5,7 @@ def surface(size=30, rings=None, calm=1., blue=0.):
     m = bpy.data.materials.new('water'); m.use_nodes = True; n = Net(m.node_tree); p = n('NewGeometry').outputs['Position']; t = value(n, lambda t: t)
     slow = n('VectorMath', {0: p, 1: (1., 1.9, 1.)}, operation='MULTIPLY').outputs[0]; h = n.math('ADD', n.math('MULTIPLY', n.noise(slow, .9, 2., .5, n.math('MULTIPLY', t, .35)), .060 * calm), n.math('MULTIPLY', n.noise(slow, 5.5, 2., .5, n.math('MULTIPLY', t, .8)), .0065 * calm))
     for x, y, t0, k in rings or []:
-        d = n('VectorMath', {0: p, 1: (x, y, 0)}, operation='DISTANCE').outputs['Value']; s = value(n, lambda T, t0=t0: max(0., T - t0)); amp = value(n, lambda T, t0=t0, k=k: k * .012 * math.exp(-max(0., T - t0) * .38) if T > t0 else 0.)
+        d = n("VectorMath", {0: p, 1: (x, y, LEVEL[0])}, operation="DISTANCE").outputs['Value']; s = value(n, lambda T, t0=t0: max(0., T - t0)); amp = value(n, lambda T, t0=t0, k=k: k * .012 * math.exp(-max(0., T - t0) * .38) if T > t0 else 0.)
         u = n.math('SUBTRACT', d, n.math('MULTIPLY', s, .42)); w = n.math('EXPONENT', n.math('MULTIPLY', n.math('MULTIPLY', u, u), -5.)); h = n.math('ADD', h, n.math('MULTIPLY', n.math('MULTIPLY', n.math('SINE', n.math('MULTIPLY', u, 30.)), w), amp))
     nor = n('Bump', {'Strength': 1., 'Distance': 1., 'Height': h}).outputs[0]
     warp = n('VectorMath', {0: p, 1: n('VectorMath', {0: n.noise(p, 1.1, 2., .5, n.math('MULTIPLY', t, .22), out=1), 'Scale': .75}, operation='SCALE').outputs[0]}, operation='ADD').outputs[0]; net = None
@@ -35,20 +35,21 @@ def pad_mesh(m, seed=0):
         an = mix(.16, 2 * pi - .16, u); r = v ** .8; rim = 1 + .035 * sin(an * 3 + a) + .02 * sin(an * 7 + b); near = clamp(1 - min(an - .16, 2 * pi - .16 - an) * 2.2); r *= rim * (1 - .10 * near * v); z = .012 * sin(an * 4 + b) * v ** 3 + .045 * v ** 10 + .010 * sin(an * 9 + a) * v ** 4 - .012 * (1 - v)
         ve = max(0, 1 - abs(sin(an * 9.5)) * (3.5 + 8 * v)) * (1 - .6 * v); c = tuple(mix(mix(x, y, .5 + .5 * sin(an * 2 + a) * v), w, .55 * ve + .25 * v ** 12) for x, y, w in zip(G, D, V)); return (r * cos(an), r * sin(an), z), c
     v, q, c, _ = grid(150, 16, f); return mesh('pad', v, q, m, col=c)
-def koi_mesh(m, fin, bend=0., n=26, k=20):  # along +y (head), about 1 long
-    prof = [(0, .012), (.03, .045), (.10, .085), (.22, .115), (.38, .122), (.55, .105), (.72, .070), (.86, .040), (1, .024)]
+def koi_mesh(m, fin, bend=0., n=40, k=24, phase=0.):  # along +y (head), about 1 long, round; the fins are veils that follow a moment later
+    prof = [(0, .020), (.025, .058), (.08, .098), (.18, .134), (.32, .150), (.48, .138), (.64, .104), (.78, .068), (.90, .042), (1, .030)]
     def rad(s):
         for (a, x), (b, y) in zip(prof, prof[1:]):
-            if s <= b: return mix(x, y, ease((s - a) / (b - a)) * .5 + .5 * (s - a) / (b - a))
-        return .024
-    line = lambda s: .16 * bend * (s ** 1.8) * sin(s * 3.6 + .4 + 0) + .10 * bend * s * s
-    def f(u, v): a = u * 2 * pi; r = rad(v); x = cos(a) * r * .80 + line(v); z = sin(a) * r * (1.05 if sin(a) > 0 else .95); return (x, .5 - v, z), (0, 0, 0)
-    v, q, c, _ = grid(k, n, f); body = mesh('koi', v, q, m); P = []; w = (1., 1., 1.)
-    def sheet(pts, z0): P.append((pts, [tuple(range(len(pts)))], [w] * len(pts)))
-    e = line(1.)
-    for up in (1, -1): P.append(grid(6, 8, lambda u, v: ((e + .10 * bend * v + .02 * sin(v * 5 + u * 3), -.49 - .27 * v * (.72 + .28 * abs(u * 2 - 1)), up * (.012 + v * (.02 + .15 * u)) ), w))[:3])
-    P.append(grid(10, 4, lambda u, v: ((line(.32 + .36 * u) + .01 * v, .18 - .36 * u - .05 * v, rad(.32 + .36 * u) + .085 * v * sin(pi * min(1, .25 + u * .75))), w))[:3])
-    for s in (-1, 1): P.append(grid(6, 6, lambda u, v: ((s * (.080 + .17 * v), .25 - .10 * u - .11 * v, -.045 - .04 * v + .015 * sin(u * 9)), w))[:3]); P.append(grid(4, 4, lambda u, v: ((s * (.055 + .08 * v), -.06 - .07 * u - .06 * v, -.07 - .03 * v), w))[:3])
+            if s <= b: t = (s - a) / (b - a); return mix(x, y, t * .7 + .3 * ease(t))
+        return .03
+    line = lambda s: bend * (.13 * max(0, s - .25) ** 1.4 * sin(s * 3.3 - .5) + .11 * s * s); wave = lambda s, u=0.: .035 * sin(phase - s * 7 + u)
+    def f(u, v): a = u * 2 * pi; r = rad(v); return (cos(a) * r * .86 + line(v), .5 - v, sin(a) * r * (1.08 if sin(a) > 0 else .94)), (0, 0, 0)
+    v, q, c, _ = grid(k, n, f); body = mesh('koi', v, q, m); P = []; w = (1., 1., 1.); e = line(1.); edge = lambda v: tuple(mix(a, b, v) for a, b in zip((1., 1., 1.), (1.25, 1.2, 1.15)))
+    for up in (1, -1): P.append(grid(12, 14, lambda u, v: ((e + .16 * bend * v * v + wave(1 + v * .5, u * 2) * v * 1.6 + .05 * (u - .5) * v, -.48 - .40 * v * (.62 + .38 * sin(pi * (.15 + u * .8)) + .10 * sin(u * 9)), up * (.010 + .03 * v + .20 * u * v ** .8)), edge(v)))[:3])  # the tail
+    P.append(grid(16, 6, lambda u, v: ((line(.26 + .40 * u) + wave(u, v) * v * .5, .24 - .42 * u - .10 * v, rad(.26 + .40 * u) * .98 + .13 * v * sin(pi * min(1, .22 + u * .72))), edge(v)))[:3])
+    for s in (-1, 1):
+        P.append(grid(10, 10, lambda u, v: ((s * (.10 + .27 * v * (.75 + .25 * sin(pi * u))) , .27 - .09 * u - .20 * v * (.45 + .75 * u), -.055 - .035 * v + .022 * sin(phase * .8 + u * 5 + s) * v), edge(v)))[:3])
+        P.append(grid(8, 7, lambda u, v: ((s * (.065 + .14 * v) + line(.6), -.08 - .08 * u - .13 * v * (.5 + .6 * u), -.09 - .03 * v + .015 * sin(phase + u * 4) * v), edge(v)))[:3])
+        P.append(grid(8, 8, lambda u, v: ((s * (.108 + .012 * cos(v * pi - pi / 2)) + line(.13), .375 + .024 * cos(u * 6.28) * sin(v * pi), .035 + .024 * sin(u * 6.28) * sin(v * pi)), (.02, .02, .03)))[:3])  # an eye
     v, q, c = join(P); return body, mesh('fins', v, q, fin, col=c)
 def koi_paint(name, a='#fff4ea', b='#f0561c', cut=.5, seed=0.):
     def make(n): p = n('TexCoord').outputs['Object']; q = n('VectorMath', {0: p, 1: (seed, seed * 2, 0)}, operation='ADD').outputs[0]; k = n.ramp(n.noise(q, 4.2, 2.), [(cut - .02, (0, 0, 0)), (cut + .02, (1, 1, 1))]); return n.col(k, lin(a), lin(b))

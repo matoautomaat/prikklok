@@ -86,7 +86,9 @@ def tone_by_object(n): c = vc(n); r = per(n); return n('HueSaturation', {'Hue': 
 def lay(V, T=0., seed=5, grass=1., flowers=1., leaves=1., house_on=True, wind=1., skip=None):
     """V: what the lens sees (View). T: the second, for the wind"""
     R = random.Random(seed); u = R.uniform; bend = lambda x, y, k=.05: wind * k * (sin(T * 1.5 + x * .5 + y * .3) + .5 * sin(T * 2.7 + x * 1.3))
-    lawn = mat('lawn', rough=.95, bump=(30, .6), make=lambda n: n.col(n.math('MULTIPLY', vc(n), 1.) if False else n('SeparateColor', {0: vc(n)}).outputs[0], n.ramp(n.noise(n('NewGeometry').outputs['Position'], 1.4, 6.), [(.3, lin('#4f7424')), (.7, lin('#86a63a'))]), n.ramp(n.noise(n('NewGeometry').outputs['Position'], 3.5, 7.), [(.3, lin('#a98c62')), (.7, lin('#e3cfa4'))])))
+    LEVEL[0] = WATER; pos = lambda n: n('NewGeometry').outputs['Position']
+    def soil(n): earth = n.col(n('SeparateColor', {0: vc(n)}).outputs[0], n.ramp(n.noise(pos(n), 1.4, 6.), [(.3, lin('#4f7424')), (.7, lin('#86a63a'))]), n.ramp(n.noise(pos(n), 3.5, 7.), [(.3, lin('#a98c62')), (.7, lin('#e3cfa4'))])); return n.col(n.math('MULTIPLY', n.math('SUBTRACT', WATER + .06, n('SeparateXYZ', {0: pos(n)}).outputs[2]), 12., clamp=True), earth, n.ramp(n.noise(pos(n), 2.2, 5.), [(.3, lin('#c4b088')), (.7, lin('#f6e8c4'))]))
+    lawn = mat('lawn', rough=.95, bump=(30, .6), wet=True, make=soil)
     N = 230; v, q, c, _ = grid(N, N, lambda a, b: ((mix(-75, 75, a), mix(-60, 90, b), top(mix(-75, 75, a), -mix(-60, 90, b))), (path(mix(-75, 75, a), -mix(-60, 90, b)),) * 3)); put(mesh('ground', v, q, lawn, col=c))
     st, bk = game_mat('stone'), game_mat('bark', True)
     if house_on: a = D['at']['ext']; put(game_mesh('ext', st), (a[0], -a[2], a[1]))
