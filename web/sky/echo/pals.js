@@ -45,7 +45,7 @@ export function createPals({ root, store, faces, ui, t, audio, p, C, fx, pack = 
     }
     if (a.kind === 'light') { if (!shining()) return no('It is light enough here.', '这里已经够亮了。'); bright = n + 90000 + far * 45000; return yes(); }
     if (a.kind === 'lift') { if (!p.ground) return no('Stand still for a moment.', '先站稳。'); p.vy = 14 + far * 1.2; p.ground = null; p.jumps = 1; p.cut = false; fx?.burst?.('puff', p.x, p.y + 0.1, p.z, { n: 6 }); audio.play?.('bounce'); return yes(); }
-    const left = (store.state.helped || 0) + helpRest(c) - (store.now?.() ?? n); if (left > 0) return no(`Again in ${Math.ceil(left / 60000)} min.`, `${Math.ceil(left / 60000)}分钟后再来。`);
+    const left = (store.state.helped || 0) + helpRest(c) - (store.now?.() ?? n); if (left > 0) return no('It rests a little first.', '它先歇一会儿。');
     store.do('help').then(r => { const g = r.got || {}; audio.play?.('gem'); yes(g.dumplings ? say('a dumpling', '一个饺子') : g.crystals ? say('a crystal', '一颗水晶') : say('a stone', '一块石头')); }).catch(() => no('Not now.', '现在不行。'));
   }
   // the quest line may come, go and get a second line of text: the button for riding makes room for it at once
