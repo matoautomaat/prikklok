@@ -17,7 +17,7 @@ import { createPalms } from '../../web/sky/echo/mates_palms.js';
 import { createNumbers } from '../../web/sky/combat/view_numbers.js';
 import sound from '../../web/sky/combat/sound_more_palms.js';
 
-const FULL = 999; // charged, whatever a great spell asks (rules/spells.js CHARGE)
+const FULL = 400; // two of them and a bit: the spell itself. With all three it is its film (finale-full.test.mjs)
 const S = SPELLS[61], B = short(S);
 const world = (at = [[0, 5], [2, 6], [-2, 5], [0, 25]], rank = 2, make = createCombat, more = {}) => {
   const F = make({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, enemies: at.map(([x, z], i) => ({ species: 'dakko', id: 'e' + i, level: 1, x, y: 0, z, yaw: Math.PI })), stats: { hp: 1000, crit: 0, skills: [61], ranks: { 61: rank } }, ...more });
