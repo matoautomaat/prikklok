@@ -1,4 +1,4 @@
-"""The sounds of five ordinary spells, from real recordings: 38 a ball of fire, 16 a blow that comes again, 19 a ride on a cloud, 23 a ring of light, 42 swallow arrows. Where they come from: docs/SPELL-SOUND-SOURCES.md.
+"""The sounds of ordinary spells, from real recordings: 38 a ball of fire, 16 a blow that comes again, 19 a ride on a cloud, 23 a ring of light, 42 swallow arrows; and the heart of 9 the phoenix, 39 the crown of suns, 45 the fox of mist, 51 the turn, 50 the shield, 21 the shoulder. Where they come from: docs/SPELL-SOUND-SOURCES.md.
 You hear these a hundred times a day: short, soft edges, no long tails, nothing shrill, and two takes of what comes most often. Each is as loud as the computed sound it stands in for (LUFS over its loudest tenth of a second), so the fight keeps its balance.
 Run: ULT_WORK=... ULT_LIB=... python3 fight_small.py [name,name]     Writes web/sky/assets/spell/<name>.mp3, one channel. Who plays them, and when: web/sky/combat/sound_small.js."""
 import os, subprocess, sys
@@ -80,6 +80,41 @@ def swallow_bow_b(M, A, H, T): _bow(M, A, H, T, 'longbow_b', .1)
 def swallow_wings(M, A, H, T): A('wings_small_fast', O + .02, .08, .02, .48, -12, 1.05, fi=.01, fo=.2, lo=250)
 @sound(.1, -23.8, fade=.05)
 def swallow_tick(M, A, H, T): H('longbow_b', O, .26, .09, -14, .8, win=.03, fo=.06, lo=250, hi=4500); H('wood_dry_branch_break', O, .34, .06, -16, 1.1, win=.03, fo=.05, hi=4500)
+
+# 9: the phoenix cries, a hawk an octave lower with the air under its wings
+@sound(.62, -9.5, fade=.25)
+def phoenix_cry(M, A, H, T): A('hawk_cry', O + .02, .08, .02, .6, -10, (.62, .5), fi=.008, fo=.3, lo=600, hi=8000, sat=.2); A('hawk_cry', O + .03, .08, .03, .55, -15, (.41, .34), fi=.02, fo=.3, lo=500, hi=6000); H('fire_whoosh_ignite', O, .32, .5, -19, 1., win=.1, lo=200, fo=.35)
+
+# 39: the sun is a gong, and flames shoot out all round
+@sound(1.6, -12.8, fade=.8)
+def sun_gong(M, A, H, T): H('gong_warm_deep', O, .22, 1.6, -11, 1.9, win=.2, fo=1.2, lo=120); H('gong_bronze_dark', O, .1, 1.5, -14, 1.5, win=.2, fo=1.1, lo=150, hi=7000); H('lid_c', O, .02, .8, -20, .8, win=.03, fo=.6)
+@sound(.9, -11.5, fade=.45)
+def sun_flames(M, A, H, T): H('fire_whoosh_ignite', O, .32, .5, -11, (1.1, .8), win=.1, lo=120, fo=.35); H('furnace_ignite_b', O + .01, .02, .7, -12, .9, win=.02, sat=.3, fo=.5); A('fire_roaring_wide', O + .05, 7, .05, .8, -13, 1.1, fi=.04, fo=.5, lo=150)
+
+# 45: a fox. Two barks, close by
+def _bark(M, A, H, T, one, two, v): H(one, O, .1, .3, -9, v, win=.08, fi=.006, fo=.16, lo=300); H(two, O + .21, .1, .29, -11, v * 1.09, win=.08, fi=.006, fo=.16, lo=300)
+@sound(.5, -10.8, fade=.12)
+def fox_yap_a(M, A, H, T): _bark(M, A, H, T, 'fox_bark_a', 'fox_bark_b', 1.12)
+@sound(.5, -10.8, fade=.12)
+def fox_yap_b(M, A, H, T): _bark(M, A, H, T, 'fox_bark_c', 'fox_bark_a', 1.16)
+
+# 51: the last turn, wide and low
+@sound(.6, -10.6, fade=.25)
+def turn_low(M, A, H, T): H('whoosh_swipes', O, 1.12, .42, -10, .72, win=.08, fo=.25, lo=120); H('whoosh_swipes', O + .02, 3.5, .5, -12, .6, win=.1, fo=.3, lo=90, sat=.3); H('footfall_stomps_heavy', O + .03, 5., .3, -13, .9, win=.15, fo=.2, sat=.3)
+
+# 50: a shield against something hard
+def _clang(M, A, H, T, lid, v): H(lid, O, .02, .7, -10, v, win=.03, fo=.55, lo=150, eq=((v * 235, -7, 1.),)); H('anvil_strike_forge', O, .05, .35, -15, .9, win=.05, fo=.28, lo=300, hi=7000); H('rock_quarry_blows', O, .42, .12, -15, 1.2, win=.08, fo=.1)
+@sound(.7, -12.7, fade=.4)
+def shield_clang_a(M, A, H, T): _clang(M, A, H, T, 'lid_b', 1.5)
+@sound(.7, -12.7, fade=.4)
+def shield_clang_b(M, A, H, T): _clang(M, A, H, T, 'lid_c', 1.42)
+
+# 21: a shoulder in the side
+def _thump(M, A, H, T, near, v): H('footfall_stomps_heavy', O, near, .28, -10, v, win=.15, fo=.2, sat=.5); H('smoke_bomb', O, .1, .25, -13, 1.1, win=.05, hi=2500, fo=.18, sat=.3); A('cloth_slide', O + .02, 2.5, .02, .15, -18, 1.2, fi=.01, fo=.1, lo=300)
+@sound(.3, -13.6, fade=.12)
+def ram_thump_a(M, A, H, T): _thump(M, A, H, T, 2.5, 1.25)
+@sound(.3, -13.6, fade=.12)
+def ram_thump_b(M, A, H, T): _thump(M, A, H, T, 3.65, 1.15)
 
 if __name__ == '__main__':
     want = sys.argv[1].split(',') if len(sys.argv) > 1 else list(MADE); total = 0
