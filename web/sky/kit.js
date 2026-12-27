@@ -273,7 +273,7 @@ const BUILD = {
   },
   tree(L) {
     for (let i = 0; i < 14; i++) { const a = .76 + i / 13 * (TAU - 1.52); L.cyl(sin(a) * 2.88, 3.3, cos(a) * 2.88, .62, 4, { lens: true }); }
-    L.cyl(0, 5.4, 0, 2.5, 2.2); L.cyl(0, 8, 0, 2.0, 2.6); L.cyl(0, 11, 0, 1.6, 3); L.cyl(0, .5, 0, .5, .6);
+    L.cyl(0, 5.4, 0, 2.5, 2.2); L.cyl(0, 8, 0, 2.0, 2.6); L.cyl(0, 11, 0, 1.6, 1.5); L.cyl(0, 9.5, 0, 1.6, 1.5); L.cyl(0, .5, 0, .5, .6);
     for (let i = 0; i < TREE.steps; i++) { const q = stair(i); L.cyl(sin(q.a) * q.r, q.y, cos(q.a) * q.r, .9, .3); }
     const a = TREE.a0 + TREE.steps * TREE.turn + .12, y = TREE.y0 + TREE.steps * TREE.rise, B = L.at(sin(a) * 3.05, cos(a) * 3.05, a);
     B.box(0, y, -.08, 1.65, 1.45, .2); B.box(0, y + .3, .95, .65, .21, .3); B.box(0, y + .92, 1.42, 1.65, .06, .92); B.box(1.68, y + .92, .33, .06, 1.05, .92);

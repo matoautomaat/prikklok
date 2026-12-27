@@ -377,7 +377,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ========================================================== things to discover (docs/echo-isles/DISCOVER.md)
   // Only added, nothing moved. The home isles are full, so the large ones stand on small isles of their own, in the open sky beside the edge: you see them from the road, and a step or two brings you there.
-  { area = 'grove'; isle(-2.6, [[-101.6, 5.6, 8.4]], [], { h: 6 }); put('lily', -90, -2.4, 10.4); lay(K, C, 'tree', { id: 'is_tree', x: -101.6, y: -2.6, z: 5.6, yaw: 1.3, size: .95, level: 6 });
+  { area = 'grove'; isle(-2.6, [[-100, 5.6, 8.4]], [], { h: 6 }); put('lily', -89.2, -2.4, 10.4); lay(K, C, 'tree', { id: 'is_tree', x: -100, y: -2.6, z: 5.6, yaw: 1.3, size: .95, level: 6 });
     area = 'falls'; isle(4.4, [[-38.4, -97.4, 9.8]], [], { h: 7 }); put('raft', -31.5, 4.9, -86.6); lay(K, C, 'wreck', { id: 'is_ship', x: -38.4, y: 4.4, z: -97.4, yaw: .9, size: .9, level: 9 });
     area = 'ember'; isle(3, [[56.6, 61.4, 6.6]], [], { h: 5 }); lay(K, C, 'spring', { id: 'is_spring', x: 56.6, y: 3, z: 61.4, yaw: 2.9, hue: 'sand' });
     area = 'meadow'; isle(-.4, [[34.4, 71, 12]], [], { h: 8 }); put('slab_l', 20.4, .2, 70); lay(K, C, 'cave', { id: 'is_cave', x: 34.4, y: -.4, z: 71, yaw: -1.2, size: .95, level: 3 });
