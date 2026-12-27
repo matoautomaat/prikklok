@@ -6,7 +6,7 @@ export function createRose(X) {
   const { store, land = 'isles', busy = () => false } = X, state = () => fresh(store.state.tales?.rose, store.now()); let R = null, coming = false, wait = 0, gone = false;
   async function fetchIt() { coming = true; try { const m = await import('./rose/run.js'); if (!gone) R = m.createRun(X, { busy, state }); } catch (e) { console.warn('sky: without the rose quest', e?.message); wait = 20; } coming = false; }
   return {
-    get near() { return R?.near ?? null; }, get view() { return R?.view ?? null; }, get asks() { return !!R?.asks; }, get run() { return !!R?.run; }, get hands() { return !!R?.run; }, get conductor() { return R; }, stop() { R?.stop(); }, late(dt) { R?.late(dt); },
+    get near() { return R?.near ?? null; }, get view() { return R?.view ?? null; }, get asks() { return !!R?.asks; }, get run() { return !!R?.run; }, get hands() { return !!R?.hands; }, get conductor() { return R; }, stop() { R?.stop(); }, late(dt) { R?.late(dt); },
     update(dt) { if (land !== 'haunt') return; if (!R && !coming && store.state.started && (wait -= dt) <= 0) fetchIt(); R?.update(dt); },
     dispose() { gone = true; R?.dispose(); },
   };
