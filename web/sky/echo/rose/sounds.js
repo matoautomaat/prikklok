@@ -1,8 +1,8 @@
 // WOLKENTUIN, the Hundred-Year Night: the short sounds of the quest, all in one file (assets/rose/quest.mp3; the table: sound_table.js).
 //   const S = createSounds(K)   S.load() as soon as the quest is near
-//   S.play(name, { vol, pan, dist, rate, late })   chime tower tick tock snap candle puff laugh giggle drop crown murmur spin        -> true if it was heard. dist: metres
+//   S.play(name, { vol, pan, dist, rate, late })   chime tower tick tock snap candle puff laugh giggle drop crown splash needle bud murmur spin        -> true if it was heard. dist: metres
 //   S.hold(name, vol, { pan, dist, rate })         a sound that lasts: 'spin' (the thread) or 'murmur' (the ghosts). Call it every picture; when nobody calls, it stops
-//   S.thirteen({ dist })                           all clocks strike thirteen -> { times, long, stop() }: times = seconds of every stroke of the great clock, to let the hands jump with it
+//   S.thirteen({ dist, step })                      all clocks strike thirteen -> { times, long, stop() }: times = seconds of every stroke of the great clock, to let the hands jump with it
 import { AT } from './sound_table.js';
 import { createFiles, tapOf } from './files.js';
 export { AT };
@@ -28,7 +28,8 @@ export function createSounds(K = {}, o = {}) {
   const watch = setInterval(() => { for (const n in held) if (clock() - held[n].seen > .4) { held[n].stop(.4); delete held[n]; } if (all.size) F.use('quest'); else F.tidy(); }, 250); watch?.unref?.();
   return {
     load: () => F.load('quest'), get ready() { return F.has('quest'); }, play, hold,
-    thirteen({ dist = 0, vol = 1 } = {}) { // the great clock, and two small ones in the house that are never quite together with it
+    thirteen({ dist = 0, vol = 1, step = STROKE } = {}) { const TIMES = Array.from({ length: 13 }, (_, i) => +(i * step).toFixed(2)); // step: seconds between two strokes
+      // the great clock, and two small ones in the house that are never quite together with it
       const l = [], out = { times: TIMES, long: TIMES[12] + 4.2, stop(f = .3) { gone = true; for (const v of l) v.stop(f); } }; let gone = false; const t0 = clock();
       F.load('quest').then(ok => { const A = ready(), b = ok && F.need('quest'), past = clock() - t0; if (gone || !A || !b) return; for (const [i, t] of TIMES.entries()) { const q = t - past; if (q < 0 && past > .1) continue; const late = Math.max(0, q); l.push(voice(A, b, 'tower', { vol: .9 * vol, dist, late, rate: i === 12 ? .84 : 1 })); l.push(voice(A, b, 'chime', { vol: .30 * vol, dist, late: late + .17 + .02 * (i % 3), rate: .62, pan: -.5 })); if (i % 2 === 0 || i === 12) l.push(voice(A, b, 'chime', { vol: .16 * vol, dist, late: late + .55, rate: .93, pan: .55 })); } }); return out; // the thirteenth is lower: it should not be there
     },
