@@ -27,4 +27,5 @@
   by `art/sky/music/coral_nights.py` (Python with numpy and scipy, packed with ffmpeg). No recordings, no samples and nothing of an existing song; the voices are made by the script too and sing no words.
   `art/sky/music/listen.py` measures it: loudness, spectrum, a small speaker, the seam of the loop.
 - **The inside of the palace of ice** (`web/sky/assets/snow_inside.webp`): lotus floor, lattice windows, crane and moon, clouds and feathers, our own drawing, painted by `art/sky/snow/inside_sheet.py`.
+- **Party Plaza** (`web/sky/echo/party/sound.js`, `fx.js`): tunes, voices and every hit, success and near miss are worked out in the page by our own code; no recordings, no samples.
 - All other sound in Wolkentuin is made in the browser by our own code (`web/sky/audio.js`, `web/sky/combat/view_sound.js`).
