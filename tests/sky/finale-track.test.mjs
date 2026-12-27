@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createTrack, clockOf, LOUD } from '../../web/sky/combat/finale_track.js';
+import { createTrack, clockOf, filmOf, LOUD } from '../../web/sky/combat/finale_track.js';
 import { SPELLS, FIRST, LAST, ORDERS } from '../../web/sky/echo/rules/spells.js';
 import { createTape, decodeTape } from '../../web/sky/combat/profile_codec.js';
 const tick = () => new Promise(r => setTimeout(r, 2));
@@ -28,7 +28,11 @@ test('room for the spells 64 and 65: a recording can hold them, the two orders s
   if (added.length) assert.throws(() => createTape().push({ skill: added[0] }), 'a number that is no spell yet is refused'); assert.throws(() => createTape().push({ held: 63 })); assert.throws(() => createTape().push({ skill: 66 }));
 });
 test('where a film runs slower its sound does not: the numbers of the film are those of its cues', async () => {
-  for (const [id, dir] of [[48, 'tide-dragon'], [49, 'cold-lines'], [57, 'hound-of-the-deep']]) { const J = JSON.parse(readFileSync(new URL(`../../docs/spells/${dir}/cues.json`, import.meta.url))), code = readFileSync(new URL(`../../web/sky/combat/finale_${id}.js`, import.meta.url), 'utf8'), slow = JSON.parse(/export default \{ id: \d+, slow: (\[\[.*?\]\]),/.exec(code)[1]);
+  for (const [id, dir] of [[48, 'tide-dragon'], [49, 'cold-lines'], [57, 'hound-of-the-deep'], [47, 'sky-hand'], [8, 'meteor-rain']]) { const J = JSON.parse(readFileSync(new URL(`../../docs/spells/${dir}/cues.json`, import.meta.url))), code = readFileSync(new URL(`../../web/sky/combat/finale_${id}.js`, import.meta.url), 'utf8'), slow = JSON.parse(/export default \{ id: \d+, slow: (\[\[.*?\]\]),/.exec(code)[1]);
     for (const c of J.cues) assert.ok(Math.abs(clockOf(c.t, slow) - c.real) < (slow.some(q => c.t > q[0] && c.t < q[1]) ? .2 : .06) /* within a slow moment the list knows only its mean speed */, `${id}: ${c.t} ${clockOf(c.t, slow)} ${c.real}`); assert.ok(Math.abs(clockOf(J.late, slow) - J.lateReal) < .06); }
   assert.equal(clockOf(3), 3);
+});
+test('a slow moment lasts as long on a slow phone as on a quick one', () => {
+  const slow = [[8.15, 8.24, .16], [9.18, 9.25, .5]]; for (let t = 0; t < 12; t += .013) assert.ok(Math.abs(filmOf(clockOf(t, slow), slow) - t) < 1e-9); assert.equal(filmOf(3), 3);
+  for (const fps of [15, 24, 60]) { let t = 0, n = 0; while (t < 9.25) { t = filmOf(clockOf(t, slow) + 1 / fps, slow); n++; } assert.ok(Math.abs(n / fps - clockOf(9.25, slow)) <= 1 / fps + 1e-6); }
 });
