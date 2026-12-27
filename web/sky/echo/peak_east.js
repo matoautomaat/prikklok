@@ -18,7 +18,7 @@ export function createEast(X, tools) {
   const part = (m, far, f, shade = true) => { const M = maker(low ? 5 : 7); f(M); if (!M.count) return; const l = paints.get(m) || []; paints.set(m, l); l.push([M.done(), { far, shade }]); }, K = { C, w, low, g, E, part, stone, flat, ice, all };
   const pines = createPinery({ w, all, low });
   splitPeak(K); stones(K); frozenFall(K); layPines(K, pines); layLive(K);
-  const carriers = [carrier(w), carrier(w, 'turtle_young')]; let undo = null; for (const [m, l] of paints) { for (const [q, o] of l) all.add(q, o); all.done(m, m === stone ? 'stone' : m === ice ? 'ice' : 'things'); } pines.done();
+  const carriers = [carrier(w, 'turtle', { medium: true }), carrier(w, 'turtle_young', { medium: true })]; let undo = null; for (const [m, l] of paints) { for (const [q, o] of l) all.add(q, o); all.done(m, m === stone ? 'stone' : m === ice ? 'ice' : 'things'); } pines.done();
   const behind = e => { const X = 334, Z = -17, dx = X - e.x, dz = Z - e.z, l = Math.hypot(dx, dz) || 1, t = (-e.x * dx + (-12 - e.z) * dz) / l; return t > 0 && t < l && Math.abs(-e.x * dz - (-12 - e.z) * dx) / l < 36.6 && e.y < 12; }; // the old mountain stands between the lens and the daughter's head
   const far = look.glsl && farRidge(look); if (far) root.add(far.o);
   const live = createLive(X, { ...K, root, look }, tools);

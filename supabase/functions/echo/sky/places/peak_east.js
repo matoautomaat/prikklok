@@ -18,6 +18,7 @@ export const HOLLOWS = [[176, 42, 17, -5], [198, 34, 15, -4], [156, 52, 13, -4]]
 export const HORN = { x: 219, z: -64, h: 80, yaw: -.27, apart: 7.4, foot: 11 }; // the Split Peak: two halves, and room to walk through the crack
 export const CRAGS = [[188, -81, 60, 12.5], [174, -85, 44, 12], [203, -80, 48, 11.5], [237, -59, 66, 12.5], [252, -43, 54, 11.5], [260, -27, 34, 8.5], [131, -78, 27, 9], [118, -73, 15, 6.5], [186, -45, 17, 9], [143, -51, 14, 8], [209, -27, 14, 8], [226, -6, 14, 8], [229, 7, 10, 6]]; // [x, z, how high, how wide]: the chain behind the ridge road, and from LEAN on those that lean on its wall
 export const LEAN = 8;
+export const WINGS = { 0: [[-1.85, 1.2, .3], [1.3, .9, .46]], 2: [[-1.6, .8, .5], [1.05, 1.3, .32]], 3: [[-1.9, 1.35, .3], [.75, 1, .44]], 4: [[-2.4, .9, .5], [.45, 1.1, .3]] }; // the shoulders of four of them, along the chain, so that it is one range: [which way, how far out, up to where]
 export const FALL = { x0: 155, x1: 176, z0: -57, z1: -46, y0: 22.4, y1: 7.4 }; // where the water of the ridge came down, before it froze
 export const ROADS = { // [x, z, y?]: with a y the road is cut into the slope at that height
   valley: [[7, 38], [17, 36.4], [28, 33.6], [39, 30], [50, 27], [61, 23], [75, 18], [92, 27], [110, 31], [126, 24], [142, 25], [158, 28]],
@@ -54,7 +55,7 @@ export const NECKS = [[55, 26, 9], [64, 22, 9], [53, -26, 8], [61, -28, 7], [77,
 export const BLOBS = lawn(DAUGHTER.size).map(([x, z, r]) => [x + DAUGHTER.x, z + DAUGHTER.z, r]).concat(NECKS);
 export function toneAt(x, z) { const y = heightOf(x, z), w = 2.2 * sin(x * .17 + 2 * sin(z * .11)) + 1.6 * sin(z * .23 + x * .07);
   if (y + w > 17) return 'pe_snow'; if (y + w > 13) return 'pe_thin'; if (hypot(x - 82, z + 10) < 30 + w * 2 && x < 104) return 'pe_scree'; if (HOLLOWS.some(([a, b, r]) => hypot(x - a, z - b) < r + 3 + w)) return 'pe_fog'; if (LAKE.blobs.some(([a, b, r]) => hypot(x - a, z - b) < r + 6 + w)) return 'pe_shore'; return 'pe_pine'; }
-export const FIELDS = { pe_snow: { tall: .4, thin: .92, rich: -.1 }, pe_thin: { tall: .5, thin: .6, rich: -.05, heads: [[240, 246, 255, 255]] }, pe_scree: { tall: .5, thin: .72, rich: -.04, heads: [[196, 176, 246, 255], [244, 240, 255, 255]] }, pe_fog: { tall: .95, thin: .1, rich: .02, heads: [[214, 236, 255, 255], [196, 208, 255, 255]] }, pe_shore: { tall: .7, thin: .4, rich: 0, heads: [[214, 228, 255, 255]] }, pe_pine: { tall: .7, thin: .2, rich: .05, heads: [[255, 252, 244, 255], [196, 160, 255, 255], [150, 190, 255, 255]] } }; // what grows there
+export const FIELDS = { pe_snow: { tall: .4, thin: 1, rich: -1 }, pe_thin: { tall: .5, thin: .6, rich: -.05, heads: [[240, 246, 255, 255]] }, pe_scree: { tall: .5, thin: .72, rich: -.04, heads: [[196, 176, 246, 255], [244, 240, 255, 255]] }, pe_fog: { tall: .95, thin: .1, rich: .02, heads: [[214, 236, 255, 255], [196, 208, 255, 255]] }, pe_shore: { tall: .7, thin: .4, rich: 0, heads: [[214, 228, 255, 255]] }, pe_pine: { tall: .7, thin: .2, rich: .05, heads: [[255, 252, 244, 255], [196, 160, 255, 255], [150, 190, 255, 255]] } }; // what grows there
 export const TONES = { pe_snow: ['#CFDDFF', .99], pe_thin: ['#AEBCD6', .97], pe_scree: ['#8E8C92', .95], pe_fog: ['#5E7F78', .9], pe_shore: ['#7F96A0', .93], pe_pine: ['#7C9A5C', .85] };
 
 // ------------------------------------------------------------ what stands there: numbers only, so you never walk through what you see
@@ -77,7 +78,7 @@ export function eastOf(C, K, { top }) {
   for (const [x, z, s, , dwarf] of PINES) post(x, z, (dwarf ? .22 : .3) * s, dwarf ? 1.2 : 3.4);
   for (const [x, z, s] of STONES) if (s > .8) post(x, z, s * .95, s * .72);
   for (const m of [-1, 1]) { const q = HORN.apart + 4.4, x = HORN.x + cos(HORN.yaw) * m * q, z = HORN.z - sin(HORN.yaw) * m * q, y = min(heightOf(x + 4, z), heightOf(x - 4, z), heightOf(x, z + 4), heightOf(x, z - 4)) - 1; K.cyl(x, y + 13, z, min(8.4, road(x, z) - 3.6), { look: 'none', h: 15 }); K.cyl(x, y + 32, z, HORN.foot * .5, { look: 'none', h: 20 }); }
-  for (const [x, z, h, r] of CRAGS) post(x, z, min(r * 1.32, road(x, z) - 3.6), h * .4);
+  for (const [x, z, h, r] of CRAGS) post(x, z, min(r * 1.32, road(x, z) - 3.6), h * .4); for (const i in WINGS) for (const [w, big, hi] of WINGS[i]) { const [x, z, h, r] = CRAGS[i], d = r * (1 + big * .45), X = x + sin(w) * d, Z = z + cos(w) * d, q = min(r * .85, road(X, Z) - 3.6); if (q > 1.5) post(X, Z, q, h * hi * .9); }
   for (const [x, z, r] of FLOES) K.cyl(x, LAKE.y + FLOAT, z, r, { look: 'none', h: .5 }); for (const [x, z] of LAMPS) post(x, z, .36, 1.9);
   for (const a of [-1, 1]) for (const b of [-1, 1]) post(ISLE.x + a * 2, ISLE.z + b * .85, .24, BELL.h, ISLE.y);
   return e;

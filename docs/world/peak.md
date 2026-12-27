@@ -2,10 +2,15 @@
 
 **Being built on `claude/peak-path`, branch only.** The map and the older pictures belong to the plan; the text below is the plan too.
 
-**Step 1 is there: the ground.** You walk the whole round, both ways, with the runner of the game. Built: land, roads, lake (water only), pines, stones, Split Peak, frozen fall, the younger turtle, morning light, six level clearings.
-**Not there yet:** bell and ice floes, fog lamps, finds, homes, short cuts, sound and wind per region, soft change of the light in the neck, packs.
+**There now:** land and roads both ways, lake with floes and the bell, seven fog lamps, pines, Split Peak and its chain, frozen fall, warm spring, crystal cave, the seat with the view, ten homes (levels 23-28), sound per region, six level clearings.
+**Not there yet:** the sleeping face, the shepherd's hut, the eye of the young turtle, the three short cuts, lanterns at the resting places, packs.
 
-![Step 1, 844x390, lowest quality](peak-step1.webp)
+![Third look, 844x390, lowest quality](peak-3-wide.webp)
+![From the ridge](peak-3-down.webp)
+![The same at sunset](peak-3-sunset.webp)
+![Upright, 390x844](peak-3-up.webp)
+
+Snow on the rock follows height and slope over the corners of the faces, with a torn edge worked out in the picture (`echo/peak_east/rock.js`); on the ground it is in `nature.js` (`C.crag`), with the prints of who walked the road before.
 
 Files: numbers `places/peak_east.js`; drawing `echo/peak_east.js` and `echo/peak_east/`; the old rock seen from far `echo/peak_far.js`; test `tests/sky/peak_east.test.mjs`.
 
