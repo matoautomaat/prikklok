@@ -19,6 +19,7 @@ import { skyAt } from './rules/clock.js';
 import { oneOf, LIFE } from './rules/wilds.js';
 import { createOff } from './bands_show.js';
 import { createHerds } from './herd.js'; // PACKS
+import { HERDS } from './reach.js';
 import { turnOf, diceFor, napOf, nearest, LONG } from './same_wild.js';
 
 const SOON = 86, COME = 60, RISE = 30 /* who climbs out of the lava waits till you are near enough to see it */, GONE = 74, FAR = 30, MOST = { high: 10, medium: 8, low: 6 }; // metres: get the model, appear, disappear; how many at once
@@ -192,18 +193,18 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
 
   // ---------------------------------------------------------- every picture
   function update(dt, t) {
-    T += dt; pace += (Math.hypot(me.vx || 0, me.vz || 0) - pace) * Math.min(1, dt * 9); still = pace < 0.4 ? still + dt : 0; middle(); const s = now(t ?? T), max = Math.max(3, (MOST[w.tier] || 7) - Math.max(0, (nav.guests || 0) - 1)); crowd(); turn++; // near the camp your own creatures come first
-    let best = null, bd = 3.6, wait = null, wd = COME * 2, last = null, ld = 0;
+    T += dt; pace += (Math.hypot(me.vx || 0, me.vz || 0) - pace) * Math.min(1, dt * 9); still = pace < 0.4 ? still + dt : 0; middle(); const s = now(t ?? T), max = Math.max(3, (MOST[w.tier] || 7) - Math.max(0, (nav.guests || 0) - 1)); const more = HERDS * (w.reach || 0); /* REACH */ crowd(); turn++; // near the camp your own creatures come first
+    let best = null, bd = 3.6, wait = null, wd = (COME + more) * 2, last = null, ld = 0;
     for (const [id, o] of list) {
       const b = o.b, whole = o.wild.herd ? Math.hypot(o.home.x - me.x, o.home.z - me.z, o.home.y - me.y) : 0, dx = (b ? b.x : o.home.x) - me.x, dz = (b ? b.z : o.home.z) - me.z, dy = (b ? b.y : o.home.y) - me.y, d = Math.sqrt(dx * dx + dz * dz + dy * dy); o.near2 = d; o.kind ||= BY_ID[o.wild.species].rig;
-      if (!o.B) { if (o.bye) { list.delete(id); continue; } o.due = d < COME ? (o.due || 0) + dt : 0; /* PLACE */ if (o.won && o.lent) continue; if (d < SOON && !beasts.ready(o.wild.species)) { if (!o.asked) { o.asked = true; Promise.resolve(beasts.load(o.wild.species)).catch(() => { o.asked = false; }); } } else if ((!o.back || (o.rest -= dt) <= 0) && d < (o.home.enter && !same?.with ? RISE : COME) && !(lot && !o.wild.herd && d > 13) && turnFor(o, whole || d, dy) < wd && (o.wait -= dt) <= 0 && (d > (o.back ? SOFT : FAR) || o.back && same?.with /* at the same moment for everybody: it only fades in */ || o.back && o.rest < -SHOW || o.wild.herd && (o.due > LATE[0] && d > SOFT || o.due > LATE[1] && d > LATE[2]) /* PLACE */ || !seen(o.home.x, o.home.y + 0.4, o.home.z, o.home.r + 1.5))) { wait = o; wd = turnFor(o, whole || d, dy); } continue; }
+      if (!o.B) { if (o.bye) { list.delete(id); continue; } o.due = d < COME + more ? (o.due || 0) + dt : 0; /* PLACE */ if (o.won && o.lent) continue; if (d < SOON + more && !beasts.ready(o.wild.species)) { if (!o.asked) { o.asked = true; Promise.resolve(beasts.load(o.wild.species)).catch(() => { o.asked = false; }); } } else if ((!o.back || (o.rest -= dt) <= 0) && d < (o.home.enter && !same?.with ? RISE : COME + more) && !(lot && !o.wild.herd && d > 13) && turnFor(o, whole || d, dy) < wd && (o.wait -= dt) <= 0 && (d > (o.back ? SOFT : FAR) || o.back && same?.with /* at the same moment for everybody: it only fades in */ || o.back && o.rest < -SHOW || o.wild.herd && (o.due > LATE[0] && d > SOFT || o.due > LATE[1] && d > LATE[2]) /* PLACE */ || !seen(o.home.x, o.home.y + 0.4, o.home.z, o.home.r + 1.5))) { wait = o; wd = turnFor(o, whole || d, dy); } continue; }
       if (o.inCombat) continue; // the field encounter owns this rig, including its capture animation
       if (turnFor(o, whole || d, dy) > ld) { ld = turnFor(o, whole || d, dy); last = o; }
       o.dt += dt; if (d > 34 && (turn + b.id) % (d > 50 ? 3 : 2)) continue; const st = Math.min(0.1, o.dt); o.dt = 0; // far away: fewer steps
       if (o.won && o.lent && o.fade <= 0) { vanish(o); continue; } // a friend beat it: it takes no place among the few that you see
       if (o.gift) { gift(o, st); if (!o.B) list.delete(id); continue; }
       if (o.bye) { o.byeT += st; if ((!seen(b.x, b.y + 0.3, b.z, 1) || d > 26 || d < 6 && o.byeT > 2.5 /* nobody can hit it any more: it does not stand before you like that */ || o.byeT > (same?.with ? 5 : 30)) && o.byeT > 0.4) o.want = 0; else if (idle(o)) away(o); live(nav, o, st, me); if (o.fade <= 0) { vanish(o); list.delete(id); continue; } }
-      else if (d > GONE) { o.want = 0; if (o.fade <= 0 || !seen(b.x, b.y, b.z)) { vanish(o); continue; } }
+      else if (d > GONE + more) { o.want = 0; if (o.fade <= 0 || !seen(b.x, b.y, b.z)) { vanish(o); continue; } }
       else {
         if (nav.song?.r && !o.held && !o.out && Math.hypot(b.x - nav.song.x, b.z - nav.song.z) < nav.song.r) { quit(o); o.out = true; away(o); } // two are playing here: it trots off and leaves them the room
         if (lot && !o.wild.herd && d > 18 && !o.held && o !== close) o.out = true; // LIGHT

@@ -61,7 +61,7 @@ export async function createWay(X) {
   const OVER = /^(herd|veil|folk|gong|cannon|boat|lt_jetty)$/, taken = new Map(), take = q => { if (q.layers.mask) { taken.set(q, q.layers.mask); q.layers.mask = 0; } }; let away = 0, again = 0;
   function hush(k, dt = 0) {
     again -= dt; if (k === away && !(k && again < 0)) return; away = k; again = 1.5; if (!k) { for (const [q, m] of taken) q.layers.mask = m; taken.clear(); }
-    for (const g of w.scene.children) for (const o of [g, ...g.children]) if (o.isGroup && (o.name === 'nature' || o.name === 'turtle')) o.visible = o.name === 'nature' ? !k : k < 2; else if (k && OVER.test(o.name)) o.traverse(take);
+    for (const g of w.scene.children) if (!g.userData.along) for (const o of [g, ...g.children]) if (o.isGroup && (o.name === 'nature' || o.name === 'turtle')) o.visible = o.name === 'nature' ? !k : k < 2; else if (k && OVER.test(o.name)) o.traverse(take);
   }
   const behind = createBehind(w);
   const beside = all.filter(q => /^kp_(den|perch)$/.test(q.look)); // they stand close to a yard: between the lens and you they step aside

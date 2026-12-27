@@ -94,7 +94,7 @@ A('web/sky/assets/arc/contact.mp3', h, .0, 0, 1.2, -13, 1., fo=.4, lo=120, hi=80
 A('thunder_very_close_crackle', h + .1, 1.0, .06, 1.8, -12, .9, fo=1.1, hi=8000, eq=((250, 4, .8),), wide=1.4, bus='hit', valley=.25)
 A('ice_crack_snap', h + .004, .8, .01, .5, -14, .7, lo=150, hi=6500, sat=.4, bus='hit', valley=.3); A('gong_tamtam_huge', h + .02, .3, .01, 1.85, -21, .5, fo=.8, lo=60, hi=2600, heaven=.3)
 A('lion_roar_long', h + .12, 1.2, .05, 1.1, -17, (.62, .5), fi=.05, fo=.7, lo=70, hi=2500, eq=((400, 5, .8),), sat=.7, valley=.4)                             # its voice goes into the ground
-for i, (q, l, w) in enumerate(((.38, -20, .5), (.62, -22, -.6), (.9, -25, .7), (1.12, -28, -.3))): A('avalanche_denali_blocks', h + q, (3.2, 2.7, .2, 3.3)[i], .03, .55, l, .8, fo=.4, lo=110, hi=4000, pan=w, valley=.3)
+for i, (q, l, w) in enumerate(((.38, -21, .5), (.62, -24, -.6), (.9, -25, .7), (1.12, -28, -.3))): A('rock_quarry_blows', h + q, (.42, 6.63, 4.25, 5.56)[i], .03, .55, l, .8, fo=.4, lo=110, hi=2600, pan=w, valley=.3)
 q = C['answer']; A('thunder_strike_wide_tail', q, 1.1, .05, .9, -20, .75, fi=.03, fo=.75, hi=2200, eq=((250, 5, .8),), pan=-.5, valley=.8); A('web/sky/assets/arc/release.mp3', h + .5, 0, 0, 1.3, -23, 1., fi=.05, fo=.8, lo=150, hi=6000)
 M.snaps(rush(h + .45, cue['long'] - .1, .06, .16), -33, 0, .6, 12, 6000, bus='last'); A('elec_sparkler_embers', h + .6, 3, 0, 1.25, -36, .7, fi=.4, fo=.4, lo=300, hi=6000, bus='last')
 T(h + .3, 1.6, D3, -24, .5, .9, 1., ((1, 1), (2, .5), (3, .2))); A('bowl_tibetan_long', C['embers'] - .3, .3, .02, .84, -25, D4 / 276., fi=.02, fo=.5, hi=3500, bus='last'); T(h, 1.8, D2, -19, .02, 1.1, 1., ((1, 1), (2, .6), (3, .5), (4, .3)))
