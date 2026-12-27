@@ -44,7 +44,7 @@ export class Field extends THREE.BatchedMesh {
   }
   cull(planes, every, skip, veil) { // veil(box): is it behind something large; skip: a box, what is wholly in it is out of sight anyway; neighbours in the list that are both in view go in one stroke
     let n = 0, end = -1; const A = this._multiDrawStarts, B = this._multiDrawCounts, w = this.wide;
-    for (const q of this.list) { if ((!q.on || q.isle?.far) && !every) continue; for (const c of q.cuts) { if (!every && (c.tile && c.tile.far !== q.away || !within(planes, c.box) || skip && holds(skip, c.box) || veil && veil(c.box))) continue; const from = q.at + c.from; if (from === end) B[n - 1] += c.count; else { A[n] = from * w; B[n++] = c.count; } end = from + c.count; } }
+    for (const q of this.list) { if ((!q.on || q.isle?.far) && !every) continue; for (const c of q.cuts) { if (!every && (c.tile && c.tile.far !== (c.away ?? q.away) || !within(planes, c.box) || skip && holds(skip, c.box) || veil && veil(c.box))) continue; const from = q.at + c.from; if (from === end) B[n - 1] += c.count; else { A[n] = from * w; B[n++] = c.count; } end = from + c.count; } }
     this._multiDrawCount = n; this.visible = n > 0;
   }
   onBeforeRender() {} onBeforeShadow() {}

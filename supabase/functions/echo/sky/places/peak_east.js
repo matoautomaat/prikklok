@@ -1,0 +1,70 @@
+// WOLKENTUIN, the mountain of the giants: THE DAUGHTER'S BACK. Beside the old turtle sleeps a younger one; their shells have grown together. On her back: scree, dwarf pines, a cold lake,
+// hollows full of fog and a long ridge above the snow line. x east, z south, y up, metres. The old mountain is not touched: all of this is x > 46. The plan and the map: docs/world/peak.md.
+// Only numbers and what stands in your way (the service uses it as well); the picture is in echo/peak_east.js and echo/peak_east/.
+//   eastOf(C, K, { top })     lays it all down: C.east, C.ground, C.toneAt, C.eastAreas      heightOf(x, z)     the ground
+import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and on the service
+import { lawn } from './turtle.js';
+const { hypot, max, min, abs, floor, ceil, sin, cos, PI } = Math, TAU = PI * 2, step = k => { k = max(0, min(1, k)); return k * k * (3 - 2 * k); };
+export const DAUGHTER = { x: 160, z: -12, size: 1.5, yaw: 0 };
+export const LAKE = { y: 4.6, deep: .85, blobs: [[146, -8, 21], [163, -1, 15], [132, -16, 12]] }; // you wade: nowhere deeper than your chest
+export const ISLE = { x: 146, z: -8, r: 4.2, y: 5.3 }; // with the bell
+export const HOLLOWS = [[176, 42, 17, -5], [198, 34, 15, -4], [156, 52, 13, -4]]; // full of fog
+export const HORN = { x: 219, z: -60, h: 40, yaw: -.27, apart: 5.4, foot: 7.6 }; // the Split Peak: two halves, and room to walk through the crack
+export const FALL = { x0: 155, x1: 176, z0: -57, z1: -46, y0: 22.4, y1: 7.4 }; // where the water of the ridge came down, before it froze
+export const ROADS = { // [x, z, y?]: with a y the road is cut into the slope at that height
+  valley: [[7, 38], [17, 36.4], [28, 33.6], [39, 30], [50, 27], [61, 23], [75, 18], [92, 27], [110, 31], [126, 24], [142, 25], [158, 28]],
+  hollows: [[158, 28], [170, 38], [184, 42], [198, 36], [210, 34]],
+  climb: [[210, 34, 7], [224, 40, 11], [238, 32, 15.5], [236, 17, 20], [246, 4, 24], [240, -12, 28], [228, -26, 31], [214, -38, 33]],
+  crest: [[214, -38, 33], [199, -50, 32], [182, -62, 29], [164, -66, 25], [146, -66, 21], [128, -60, 17], [110, -52, 13], [92, -44, 9], [76, -35, 5], [62, -29, 1.5], [50, -24, 0]],
+  shore: [[110, 31], [108, 14], [110, -6], [114, -24], [124, -40], [128, -60, 17]],
+};
+export const SHORT = { rope: { top: [237, 13, 21], foot: [212, 24, 7] }, slide: { top: [183, -57], foot: [180, -32] }, gate: { x: 62.5, z: -29, yaw: 1.05 } };
+export const FINDS = [['face', 88, 2], ['hut', 104, 40], ['bell', 146, -8], ['lamps', 176, 44], ['spring', 158, 54], ['eye', 262, -8], ['cairns', 240, -12], ['cave', 196, -30]];
+export const PACKS = [[78, 34, 10], [122, 40, 10, 8.4], [196, 50, 10, 5.4], [106, -28, 8.5, 7.4], [150, -78, 9, 19.6], [223.5, 25.5, 8, 12]]; // six clearings beside the road, never on it; the last two are levelled at that height
+export const RESTS = [['e_valley', 112, 26, 2.4], ['e_fog', 206, 30, 1], ['e_ridge', 232, -20, 4], ['e_shore', 113.5, -17, 3]]; // x, z, where you look
+const RIDGE = [[236, 44, 12], [246, 22, 24], [248, -4, 31], [234, -32, 36], [208, -52, 36], [180, -66, 31], [152, -70, 23], [126, -62, 15]], W = 31;
+const HILLS = [[82, -10, 27, 11], [70, 44, 16, 3], [104, 50, 20, 4], [104, -34, 20, 3], [134, 48, 15, 3.4], [186, 8, 20, 5], [206, -8, 16, 5], ...HOLLOWS, ...LAKE.blobs.map(([x, z, r]) => [x, z, r + 5, -3.6])];
+export function curve(pts, n = 8) { const o = []; for (let i = 0; i + 1 < pts.length; i++) { const p = pts[max(0, i - 1)], a = pts[i], b = pts[i + 1], q = pts[min(pts.length - 1, i + 2)]; for (let k = 0; k < n; k++) { const t = k / n; o.push(a.map((v, j) => { if (b[j] === undefined) return v; const P = p[j] ?? v, B = b[j], Q = q[j] ?? B; return .5 * (2 * v + (B - P) * t + (2 * P - 5 * v + 4 * B - Q) * t * t + (3 * v - P - 3 * B + Q) * t * t * t); })); } } o.push(pts[pts.length - 1]); return o; }
+const cut = [...curve(ROADS.climb), ...curve(ROADS.crest)], near = (l, x, z) => { let d = 1e9, y = 0; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], dx = b[0] - a[0], dz = b[1] - a[1], t = max(0, min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), e = hypot(x - a[0] - dx * t, z - a[1] - dz * t); if (e < d) { d = e; y = a[2] + (b[2] - a[2]) * t; } } return [d, y]; };
+function shapeOf(x, z) {
+  let v = 7 * step((x - 58) / 50); const [d, h] = near(RIDGE, x, z), k = max(0, 1 - d / W), r = h * (.35 * step(k) + .65 * k * k * (2 - k)) * step((x - 60) / 50); v = max(v, r + v * (1 - k));
+  for (const [a, b, q, h] of HILLS) { const u = 1 - ((x - a) ** 2 + (z - b) ** 2) / (q * q); if (u > 0) v += h * u * u * (3 - 2 * u) * step((x - 54) / 14); }
+  if (x > 66) v += (.5 * sin(x * .21 + z * .13) + .4 * sin(z * .29 - x * .11)) * step((x - 66) / 20) * (1 + k * 2);
+  { const e = min(x - FALL.x0, FALL.x1 - x), side = step((e + 5) / 5); if (side > 0 && z > -62 && z < -36) { const u = (z - FALL.z0) / (FALL.z1 - FALL.z0), c = FALL.y0 + (FALL.y1 - FALL.y0) * step((u - .12) / .62), on = side * step((z + 62) / 4) * step((-36 - z) / 6); v += (c - v) * on; } } // the wall under the frozen fall
+  { const e = hypot((x - HORN.x) * cos(HORN.yaw) - (z - HORN.z) * sin(HORN.yaw), ((x - HORN.x) * sin(HORN.yaw) + (z - HORN.z) * cos(HORN.yaw)) * 1.5) / 24; if (e < 1) v += max(0, 35 - v) * step((1 - e) * 1.9); } // the summit the peak stands on
+  for (const [a, b, q, y] of PACKS) if (y) { const e = hypot(x - a, z - b); if (e < q + 6) v += (y - v) * step((q + 6 - e) / 6); }
+  if (LAKE.blobs.some(([a, b, q]) => hypot(x - a, z - b) < q + 1)) v = max(v, LAKE.y - LAKE.deep); { const e = hypot(x - ISLE.x, z - ISLE.z); if (e < ISLE.r + 1.6) v += (ISLE.y - v) * step((ISLE.r + 1.6 - e) / 2.6); }
+  if (x > 104 || z < -20) { const [e, y] = near(cut, x, z); if (e < 9) v += (y - v) * step((9 - e) / 6.6); } return v;
+}
+// asked for thousands of times a picture: every corner of a net of one metre is worked out once, when somebody first comes there
+const GX = 40, GZ = -110, NX = 250, NZ = 190, net = new Float64Array(NX * NZ).fill(NaN), corner = (i, j) => { const k = j * NX + i; let v = net[k]; if (v !== v) v = net[k] = shapeOf(GX + i, GZ + j); return v; };
+export function heightOf(x, z) { const u = max(0, min(NX - 1.001, x - GX)), v = max(0, min(NZ - 1.001, z - GZ)), i = floor(u), j = floor(v), a = u - i, b = v - j; return (corner(i, j) * (1 - a) + corner(i + 1, j) * a) * (1 - b) + (corner(i, j + 1) * (1 - a) + corner(i + 1, j + 1) * a) * b; }
+export const NECKS = [[55, 26, 9], [64, 22, 9], [53, -26, 8], [61, -28, 7], [77, 36, 18], [52, 15, 6]]; // where the two shells have grown together
+export const BLOBS = lawn(DAUGHTER.size).map(([x, z, r]) => [x + DAUGHTER.x, z + DAUGHTER.z, r]).concat(NECKS);
+export function toneAt(x, z) { const y = heightOf(x, z), w = 2.2 * sin(x * .17 + 2 * sin(z * .11)) + 1.6 * sin(z * .23 + x * .07);
+  if (y + w > 17) return 'pe_snow'; if (y + w > 13) return 'pe_thin'; if (hypot(x - 82, z + 10) < 30 + w * 2 && x < 104) return 'pe_scree'; if (HOLLOWS.some(([a, b, r]) => hypot(x - a, z - b) < r + 3 + w)) return 'pe_fog'; if (LAKE.blobs.some(([a, b, r]) => hypot(x - a, z - b) < r + 6 + w)) return 'pe_shore'; return 'pe_pine'; }
+export const FIELDS = { pe_snow: { tall: .4, thin: .92, rich: -.1 }, pe_thin: { tall: .5, thin: .6, rich: -.05, heads: [[240, 246, 255, 255]] }, pe_scree: { tall: .5, thin: .72, rich: -.04, heads: [[196, 176, 246, 255], [244, 240, 255, 255]] }, pe_fog: { tall: .95, thin: .1, rich: .02, heads: [[214, 236, 255, 255], [196, 208, 255, 255]] }, pe_shore: { tall: .7, thin: .4, rich: 0, heads: [[214, 228, 255, 255]] }, pe_pine: { tall: .7, thin: .2, rich: .05, heads: [[255, 252, 244, 255], [196, 160, 255, 255], [150, 190, 255, 255]] } }; // what grows there
+export const TONES = { pe_snow: ['#CFDDFF', .99], pe_thin: ['#AEBCD6', .97], pe_scree: ['#8E8C92', .95], pe_fog: ['#5E7F78', .9], pe_shore: ['#7F96A0', .93], pe_pine: ['#7C9A5C', .85] };
+
+// ------------------------------------------------------------ what stands there: numbers only, so you never walk through what you see
+const some = n => { const q = sin(n * 91.7 + 5.1) * 43758.5453; return q - floor(q); };
+const lines = Object.values(ROADS).map(l => curve(l)), road = (x, z) => { let d = 99; for (const l of lines) for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], dx = b[0] - a[0], dz = b[1] - a[1], t = max(0, min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), e = hypot(x - a[0] - dx * t, z - a[1] - dz * t); if (e < d) d = e; } return d; }; export { road, some };
+export const inside = (x, z, m = 3) => BLOBS.some(b => hypot(x - b[0], z - b[1]) < b[2] - m);
+const wet = (x, z, m = 2) => LAKE.blobs.some(b => hypot(x - b[0], z - b[1]) < b[2] + m) && heightOf(x, z) < LAKE.y + .4;
+const room = (x, z, r) => inside(x, z) && !wet(x, z) && !PACKS.some(p => hypot(p[0] - x, p[1] - z) < p[2] + r) && !FINDS.some(f => hypot(f[1] - x, f[2] - z) < 7 + r) && !RESTS.some(q => hypot(q[1] - x, q[2] - z) < 3 + r) && hypot(x - HORN.x, z - HORN.z) > 19 + r && !(x > FALL.x0 - 4 && x < FALL.x1 + 4 && z > -64 && z < -30) && hypot(x - SHORT.rope.foot[0], z - SHORT.rope.foot[1]) > 4 && hypot(x - SHORT.rope.top[0], z - SHORT.rope.top[1]) > 4 && road(x, z) > 2.7 + r;
+// [x, z, size, snow, dwarf]: the tall ones stand in the wood at the snow line, the dwarfs where the wind is
+export const PINES = (() => { const o = []; for (let i = 0; i < 1500 && o.length < 132; i++) { const x = 60 + 205 * some(i + 11), z = -92 + 160 * some(i + 2011), y = heightOf(x, z), snow = max(0, min(1, (y - 11.5) / 6)); if (y > 29 || hypot(x - 82, z + 10) < 24 || !room(x, z, .6)) continue; const tall = y > 8.5 && y < 26 && some(i + 77) < .62 && z < 10 || some(i + 77) < .16; if (o.some(q => hypot(q[0] - x, q[1] - z) < (tall ? 4 : 3))) continue; o.push([x, z, tall ? .8 + .4 * some(i + 5) : .95 + .55 * some(i + 5), snow, tall ? 0 : 1]); } return o; })();
+// [x, z, size, turn]: what broke off the mountain
+export const STONES = (() => { const o = []; for (let i = 0; i < 900 && o.length < 96; i++) { const a = some(i + 5) * TAU, r = 30 * some(i + 905) ** .6, x = 82 + sin(a) * r * 1.1, z = -8 + cos(a) * r, s = .4 + 1.6 * some(i + 1805) ** 3; if (x < 60 || !room(x, z, s)) continue; o.push([x, z, s, a]); }
+  for (let i = 0; i < 90; i++) { const l = lines[2 + (i & 1)], p = l[floor(some(i) * (l.length - 1))], e = 4.5 + 6 * some(i + 60), a = some(i + 90) * TAU, x = p[0] + sin(a) * e, z = p[1] + cos(a) * e, s = .7 + 1.4 * some(i + 30); if (x < 70 || !room(x, z, s)) continue; o.push([x, z, s, a]); } return o; })();
+
+export function eastOf(C, K, { top }) {
+  const D = DAUGHTER, e = C.east = K.land({ x: D.x, y: 0, z: D.z, blobs: BLOBS.map(([x, z, r]) => [x - D.x, z - D.z, r]), h: 8, ragged: .5 }); e.area = 'camp'; e.vast = true; e.plain = .34; e.top = heightOf; C.big = { key: 'peak', size: 1 };
+  K.water(0, LAKE.y, 0, LAKE.blobs); for (const [k, l] of Object.entries(ROADS)) { const c = curve(l).filter((_, i, a) => i % 3 === 0 || i === a.length - 1); K.path(1.9, ...c.map(p => [p[0], p[1]])); C.trails.push({ from: k, to: k, w: 1.9, east: true, pts: c.map(([x, z]) => [x, heightOf(x, z), z]) }); }
+  C.tones = TONES; C.fields = FIELDS; C.crag = { x: 54, y: 14 }; C.young = { ...D, rim: .55 }; C.ground = (x, z) => (x > 50 && e.sd(x, z) < 0 ? heightOf(x, z) : top(x, z));
+  const post = (x, z, r, h, y = heightOf(x, z)) => K.cyl(x, y + h, z, r, { look: 'none', h: h + 1 });
+  for (const [x, z, s, , dwarf] of PINES) post(x, z, (dwarf ? .22 : .3) * s, dwarf ? 1.2 : 3.4);
+  for (const [x, z, s] of STONES) if (s > .8) post(x, z, s * .95, s * .72);
+  for (const m of [-1, 1]) { const x = HORN.x + cos(HORN.yaw) * m * (HORN.apart + 1.2), z = HORN.z - sin(HORN.yaw) * m * (HORN.apart + 1.2), y = min(heightOf(x + 4, z), heightOf(x - 4, z), heightOf(x, z + 4), heightOf(x, z - 4)) - 1; K.cyl(x, y + 11, z, HORN.foot * .68, { look: 'none', h: 13 }); K.cyl(x, y + 26, z, HORN.foot * .5, { look: 'none', h: 16 }); }
+  return e;
+}

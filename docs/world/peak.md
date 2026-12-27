@@ -1,6 +1,13 @@
-# The Giants' Mountain as a real country: plan
+# The Giants' Mountain as a real country
 
-**A plan, not built.** The pictures are a rough sketch in the real engine at 844x390, lowest quality, made on `claude/world-big`. No code of it is in any branch.
+**Being built on `claude/peak-path`, branch only.** The map and the older pictures belong to the plan; the text below is the plan too.
+
+**Step 1 is there: the ground.** You walk the whole round, both ways, with the runner of the game. Built: land, roads, lake (water only), pines, stones, Split Peak, frozen fall, the younger turtle, morning light, six level clearings.
+**Not there yet:** bell and ice floes, fog lamps, finds, homes, short cuts, sound and wind per region, soft change of the light in the neck, packs.
+
+![Step 1, 844x390, lowest quality](peak-step1.webp)
+
+Files: numbers `places/peak_east.js`; drawing `echo/peak_east.js` and `echo/peak_east/`; the old rock seen from far `echo/peak_far.js`; test `tests/sky/peak_east.test.mjs`.
 
 ![Map](peak-map.webp)
 

@@ -57,11 +57,12 @@ export function coarse(pos, idx, size, stay = null) {
 // take the wider net. Its legs hang under the land, a paw now and then past the edge: they always have the wider net. Nothing is left out. Stronger phones: all as it was.
 //   const T = carrier(w)     T.update()  once a picture     T.dispose()  all as it was
 const NET = 2.2, OWNNET = 1.8, HEADNET = 3, LEGNET = 5, FARNET = 24; // metres
-export function carrier(w) {
+export function carrier(w, mine = 'turtle') { // mine: the name of its group (the mountain of the giants has two)
   let legs = null, head = null, shell = null, o = null, looked = 0; const others = new Map(); const eye = new THREE.Frustum(), pv = new THREE.Matrix4(), p = new THREE.Vector3(), low = w.tier === 'low';
+  const near = q => { for (; q; q = q.parent) if (/^turtle/.test(q.name)) return true; return false; }; // one that carries this land, not one far out
   const swap = (m, index) => { const g = m.geometry, n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(index); n.boundingBox = g.boundingBox; n.boundingSphere = g.boundingSphere; return { m, old: g, mine: n }; };
   function find() {
-    const t = w.scene.getObjectByName('turtle'); if (!t) return; o = t; t.updateWorldMatrix(true, true);
+    const t = w.scene.getObjectByName(mine); if (!t) return; o = t; t.updateWorldMatrix(true, true);
     const l = t.getObjectByName('lt_limbs'); if (l?.geometry.index) { const g = l.geometry; legs = swap(l, coarse(g.attributes.position.array, g.index.array, LEGNET)); l.geometry = legs.mine; }
     const h = t.getObjectByName('lt_head'); if (h?.geometry.index) { const g = h.geometry; head = swap(h, coarse(g.attributes.position.array, g.index.array, OWNNET)); }
     const s = t.getObjectByName('lt_shell')?.children.find(q => q.isMesh && q.geometry.index && !q.isInstancedMesh); if (s) { const g = s.geometry, P = g.attributes.position.array, k = s.matrixWorld.getMaxScaleOnAxis(), side = SIDE / k;
@@ -72,7 +73,7 @@ export function carrier(w) {
   return {
     update() {
       if (!low) return; if (!o) { find(); if (!o) return; } const c = w.camera, e = c.position;
-      if (++looked % 60 === 1) w.scene.traverse(q => { if (q.name === 'lt_head' && q !== head?.m && !others.has(q) && q.geometry.index) { const g = q.geometry, n = swap(q, coarse(g.attributes.position.array, g.index.array, HEADNET)); others.set(q, n); q.geometry = n.mine; } }); // the turtles far out, a few dots high
+      if (++looked % 60 === 1) w.scene.traverse(q => { if (q.name === 'lt_head' && q !== head?.m && !near(q) && !others.has(q) && q.geometry.index) { const g = q.geometry, n = swap(q, coarse(g.attributes.position.array, g.index.array, HEADNET)); others.set(q, n); q.geometry = n.mine; } }); // the turtles far out, a few dots high
       if (head) { p.setFromMatrixPosition(head.m.skeleton.bones[5].matrixWorld); const g = p.distanceTo(e) > FARNET + 14 ? head.mine : head.old; if (head.m.geometry !== g) head.m.geometry = g; }
       if (shell) { eye.setFromProjectionMatrix(pv.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let same = true, n = 0; for (const q of shell.cells) { const on = q.near === (Math.hypot(q.x - e.x, q.z - e.z) < FARNET) && eye.intersectsBox(q.box); if (on !== q.on) { q.on = on; same = false; } } if (same) return;
         const I = shell.mine.index; for (const q of shell.cells) if (q.on) { I.array.set(q.l, n); n += q.l.length; } I.clearUpdateRanges(); I.addUpdateRange(0, n); I.needsUpdate = true; shell.mine.setDrawRange(0, n); shell.m.visible = n > 0; }

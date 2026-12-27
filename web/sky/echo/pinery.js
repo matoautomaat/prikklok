@@ -32,7 +32,7 @@ function boughs(S, X, G, Z, i, s, snow, low, how, far) {
 }
 // one bough from above, twice: with snow and without. Twigs run forward from the back, needles from every twig; snow lies on the back and the twigs and leaves their ends free
 function boughCloth() {
-  const W = 256, cv = document.createElement('canvas'); cv.width = W * 2; cv.height = W; const g = cv.getContext('2d'); g.lineCap = 'round'; const R = n => some(n * 1.37 + 3), line = (x, y, X, Y, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); };
+  const W = 256, cv = document.createElement('canvas'); cv.width = W * 2; cv.height = W; const g = cv.getContext?.('2d'); if (!g) return new T.Texture(); /* a test has no canvas */ g.lineCap = 'round'; const R = n => some(n * 1.37 + 3), line = (x, y, X, Y, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); };
   const DARK = ['#16382f', '#1d4538', '#235041'], LIGHT = ['#2f6847', '#3b7850', '#4a8857'], half = v => W * .5 * (v < .6 ? v / .6 : (1 - v) / .4); // half: how wide the kite is there
   for (const o of [0, 1]) { const x0 = W * (o + .5), at = v => W * (1 - v), twigs = []; g.save(); g.beginPath(); g.rect(o * W, 0, W, W); g.clip();
     for (let i = 0; i < 10; i++) for (const s of [-1, 1]) { const v = .02 + i * .088 + .03 * R(i + s), l = min(half(min(.97, v + .2)) * .9, W * .4) * (.68 + .26 * R(i * 3 + s)); twigs.push([x0, at(v), x0 + s * l, at(min(.95, v + .07 + l / W * .5)), s]); } twigs.push([x0, at(.55), x0, at(.93), 0]);
