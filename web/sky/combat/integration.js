@@ -311,7 +311,7 @@ export function createHunt(context) {
   }
   // Out of the fight at once: you run on in the same step.
   function leave(how) {
-    mirror.after(F, how, open.practice); const down = F.enemies.filter(e => e.hp <= 0 && e.id !== 'echo').map(e => e.id); if (!open.giant && !open.practice) for (const id of down) parts.friends?.told?.(id); const stood = open.list.filter(o => !down.includes(o.wild.id));
+    if (!open.practice) duel.unused?.(); /* AGAIN */ mirror.after(F, how, open.practice); const down = F.enemies.filter(e => e.hp <= 0 && e.id !== 'echo').map(e => e.id); if (!open.giant && !open.practice) for (const id of down) parts.friends?.told?.(id); const stood = open.list.filter(o => !down.includes(o.wild.id));
     C.apart?.(false);
     for (const o of open.list) {
       const e = F.enemies.find(q => q.id === o.wild.id); if (o.b) o.b.off = false;
@@ -402,6 +402,7 @@ export function createHunt(context) {
       if (waitFor !== mine) { if (!o.inCombat && !o.anger) o.held = false; return; } // another fight began meanwhile: this one is let go, or it stood still for ever and no blow counted
       waitFor = 0;
       if (got && !blocked() && p.ground && free({ ...o, held: false }) && distance(p, o.b) < reach(o) + 4) { o.held = false; if (engage(o, true)) return; }
+      const his = o.lent && !blocked() && beside.hit(8.5); if (his) { along(false, his, true); return; } // AGAIN: meanwhile a friend fights it: your blow counts there
       if (o.B && !o.inCombat) { o.held = false; parts.wild.flee?.(o.wild.id, 6); }
       if (!got && tickets.why(o.home.id) === 'old') line.renew(); // there is a line, but this page is too old for it: say that, with the way out
       else if (!got) ui.say(word('No connection for a moment', '暂时没有网络'), { icon: 'offline' });

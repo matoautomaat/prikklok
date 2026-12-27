@@ -64,10 +64,12 @@ function record(store, path, hunt, open, had) {
     if (!open || pending || !cut) return null;
     return pending = store.do('huntEnd', { hunt, open, tape: cut });
   }
+  // AGAIN: in the open world you ran off or lost, and nobody fell. The service is told so in one small question: else it gives this same used ticket for a minute more, and no blow begins a fight.
+  function unused() { if (open && !pending && !cut && F.result !== 'win') store.do('huntEnd', { hunt, retreat: true }).catch(() => {}); }
   async function retreat() {
     if (open) return; // a ticket nobody used simply gets old
     if (pending) await pending.catch(() => {});
     if (!pending) return store.do('huntEnd', { hunt, retreat: true });
   }
-  return { F, prepare, step, advance: step, finish, hold, keep, broken, retreat, hunt, open, get waiting() { return !!pending; } };
+  return { F, prepare, step, advance: step, finish, hold, keep, broken, unused, retreat, hunt, open, get waiting() { return !!pending; } };
 }
