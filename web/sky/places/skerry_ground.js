@@ -52,7 +52,7 @@ export function heightOf(x, z) {
 }
 function rough(x, z) {
   const i = floor((x - X0) / CELL), j = floor((z - Z0) / CELL); const e = ebbAt(x, z); let v = cliff(x, z) + lamp(x, z) ; if (i < 0 || j < 0 || i >= NX || j >= NX) return v;
-  const l = near[j * NX + i]; for (let n = 0; n < l.length; n++) { const [a, b, c, d, r, h] = l[n], dx = c - a, dz = d - b, L = dx * dx + dz * dz, t = L ? max(0, min(1, ((x - a) * dx + (z - b) * dz) / L)) : 0, px = x - a - dx * t, pz = z - b - dz * t, u = 1 - (px * px + pz * pz) / (r * r); if (u > 0) v += h * u * u * (3 - 2 * u); }
+  const l = near[j * NX + i]; for (let n = 0; n < l.length; n++) { const [a, b, c, d, r, h] = l[n], dx = c - a, dz = d - b, L = dx * dx + dz * dz, t = L ? max(0, min(1, ((x - a) * dx + (z - b) * dz) / L)) : 0, px = x - a - dx * t, pz = z - b - dz * t, u = 1 - (px * px + pz * pz) / (r * r); if (u > 0) v += L ? h * u * u * (1 - .34 * (2 * t - 1) * (2 * t - 1)) : h * u * u * (3 - 2 * u); } // a dune: a round crest, highest in its middle
   if (e) v += (e.y - v) * max(e.way, e.rock); return v;
 }
 
@@ -63,10 +63,15 @@ export function toneAt(x, z) {
   if (cliff(x, z) < -.5) return 'sand'; { const e = ebbAt(x, z); if (e && e.way > .3 && e.y < -.35) return 'sand'; } if (z > 38 && x < -24) return 'sand';
   let b = '', d = 1e9; for (const [k, a, c, r] of REGIONS) { const e = hypot(a - x - w * .6, c - z + w * .5) - r * .35; if (e < d) { d = e; b = k; } }
   if (b === 'sk_pines' || b === 'sk_snow' || b === 'sk_rime') return snow > 34 ? (b === 'sk_rime' && x + w > 8 ? 'ice' : 'snow') : snow > 12 ? 'thin' : b === 'sk_rime' ? 'frost' : 'sk_pines';
+  // within a region paler and darker patches, so that no hill and no meadow is one even colour
+  const q = sin(x * .115 + 1.9 * sin(z * .071)) + sin(z * .137 + 1.6 * sin(x * .083)) + .6 * sin(x * .31 - z * .27);
+  if (b === 'sk_lamp') return q > .95 ? 'heath_pale' : q < -1 ? 'heath_deep' : q > -.12 && q < .16 ? 'heath_grass' : b;
+  if (b === 'sk_stones') return q > .7 ? 'stones_moss' : q < -.9 ? 'stones_heath' : b;
+  if (b === 'sk_dunes') return q > .1 ? 'dune_bare' : b;
   return b;
 }
-export const TONES = { sand: ['#E6CF9A', .96], snow: ['#CFDDFF', .99], thin: ['#BAC4FF', .99], frost: ['#AEC4D6', .92], ice: ['#A9CBDD', .98], sk_wharf: ['#C3BE72', .7], sk_salt: ['#B4BE74', .86], sk_beach: ['#DCCB8A', .85], sk_dunes: ['#E8D6A6', .95], sk_pines: ['#7E8752', .92], sk_shore: ['#9A8D6A', .9], sk_stones: ['#7F8478', .9], sk_cliffs: ['#86B056', .75], sk_pools: ['#8FB59A', .82], sk_lamp: ['#A57FC0', .94], sk_ebb: ['#7FB08A', .85] };
+export const TONES = { sand: ['#E6CF9A', .96], snow: ['#CFDDFF', .99], thin: ['#BAC4FF', .99], frost: ['#AEC4D6', .92], ice: ['#A9CBDD', .98], sk_wharf: ['#C3BE72', .7], sk_salt: ['#B4BE74', .86], sk_beach: ['#DCCB8A', .85], sk_dunes: ['#DCCB92', .95], dune_bare: ['#EDDAB0', .97], sk_pines: ['#7E8752', .92], sk_shore: ['#9A8D6A', .9], sk_stones: ['#93997C', .9], stones_moss: ['#A3B26E', .88], stones_heath: ['#A08FA8', .9], sk_cliffs: ['#86B056', .75], sk_pools: ['#8FB59A', .82], sk_lamp: ['#A57FC0', .94], heath_pale: ['#CDA3C8', .92], heath_deep: ['#7C5E93', .94], heath_grass: ['#A5AC6C', .88], sk_ebb: ['#7FB08A', .85] };
 const WHITE = [255, 252, 244, 255], HEATH = [[196, 120, 190, 255], [170, 104, 186, 255], [222, 150, 200, 255], WHITE];
 export const FIELDS = { sand: { tall: .8, thin: .93, rich: -1 }, snow: { tall: .6, thin: .985, rich: -1 }, thin: { tall: .7, thin: .7, rich: -.2 }, frost: { tall: .8, thin: .5, rich: -.05 }, ice: { tall: .5, thin: .985, rich: -1 },
-  sk_wharf: { tall: .9, thin: .35, rich: .02, heads: [WHITE, [255, 214, 70, 255]] }, sk_salt: { tall: 1.45, thin: .1, rich: .04, heads: [[214, 170, 220, 255], WHITE] }, sk_beach: { tall: .9, thin: .6, rich: 0 }, sk_dunes: { tall: 1.5, thin: .82, rich: -.1, heads: [[255, 222, 92, 255]] }, sk_pines: { tall: .6, thin: .62, rich: -.04, heads: [WHITE, [150, 190, 255, 255]] },
-  sk_shore: { tall: .8, thin: .7, rich: -.1 }, sk_stones: { tall: .7, thin: .66, rich: -.06, heads: [[196, 176, 246, 255]] }, sk_cliffs: { tall: .75, thin: .15, rich: .16, heads: [[255, 170, 196, 255], WHITE, [255, 150, 180, 255]] }, sk_pools: { tall: .8, thin: .45, rich: .02 }, sk_lamp: { tall: .95, thin: .3, rich: .3, heads: HEATH }, sk_ebb: { tall: .8, thin: .3, rich: .12, heads: [[170, 200, 255, 255], WHITE] } };
+  sk_wharf: { tall: .9, thin: .35, rich: .02, heads: [WHITE, [255, 214, 70, 255]] }, sk_salt: { tall: 1.45, thin: .1, rich: .04, heads: [[214, 170, 220, 255], WHITE] }, sk_beach: { tall: .9, thin: .6, rich: 0 }, sk_dunes: { tall: 1.5, thin: .8, rich: -.1, heads: [[255, 222, 92, 255]] }, dune_bare: { tall: 1.3, thin: .97, rich: -1 }, sk_pines: { tall: .6, thin: .62, rich: -.04, heads: [WHITE, [150, 190, 255, 255]] },
+  sk_shore: { tall: .8, thin: .7, rich: -.1 }, sk_stones: { tall: .7, thin: .6, rich: 0, heads: [[196, 176, 246, 255]] }, stones_moss: { tall: 1, thin: .3, rich: .12, heads: [WHITE, [196, 176, 246, 255]] }, stones_heath: { tall: .8, thin: .45, rich: .26, heads: HEATH }, sk_cliffs: { tall: .75, thin: .15, rich: .16, heads: [[255, 170, 196, 255], WHITE, [255, 150, 180, 255]] }, sk_pools: { tall: .8, thin: .45, rich: .02 }, sk_lamp: { tall: .95, thin: .3, rich: .3, heads: HEATH }, heath_pale: { tall: .8, thin: .45, rich: .36, heads: HEATH }, heath_deep: { tall: 1.25, thin: .2, rich: .2, heads: HEATH }, heath_grass: { tall: 1.2, thin: .15, rich: .1, heads: [WHITE, HEATH[2]] }, sk_ebb: { tall: .8, thin: .3, rich: .12, heads: [[170, 200, 255, 255], WHITE] } };
