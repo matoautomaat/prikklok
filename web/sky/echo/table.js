@@ -99,8 +99,7 @@ export function createGuests({ B, seat, chairs, used, dishOf, old = new Set(), s
 
   // A mouthful. The tool goes to a real piece on the plate; from the moment it is lifted that piece is no longer on the plate but between the sticks,
   // and the mouth closes over it. Noodles hang and are drawn in, soup is a level spoon you blow on, rice comes out of the little bowl in the left hand.
-  const BITE = 0.030; // how much of the plate goes at a time: they eat calmly, so most guests have something before them
-  const lower_ = P => { const d = dishOf.get(P.at.id); if (d) { d[1] = max(0, d[1] - BITE); food(P.at, d[0], d[1]); } };
+  const lower_ = P => { const d = dishOf.get(P.at.id); if (d) { d[1] = max(0, d[1] - 0.055); food(P.at, d[0], d[1]); } };
   function eat(P) {
     const g = P.g, ty = TY(P), e = EDGE(P), s = P.size, d0 = dishOf.get(P.at.id), kind = d0?.[0] || '', wet = spoons(kind) && !!P.things.spoon, tool = wet ? 'spoon' : P.main, noodle = kind === 'noodles' && tool === 'sticks' && !!P.things.strand, bowl = !wet && P.has.has('bowl') && R() < 0.7, n = P.r.kid ? 2 : R() < 0.5 ? 3 : 2, l = [...upTool(P, tool)], far = P.at.far / s, kid = P.r.kid ? 0.8 : 1, hold = wet ? 'spoon' : 'sticks', up = u => { const m = P.mouth; return [0.05 - 0.02 * u, ty + 0.10 + (m[1] - 0.165 - ty - 0.10) * u, e + 0.07 + (m[2] + 0.115 - e - 0.07) * u]; }; let hi = 0, from = [0, ty + 0.04, far], rice = false, bit = 'bite', str = 0;
     if (bowl) l.push([0.40, () => { const [a, b, c] = local(P, ...P.spot.bowl); P.hand('L', a - 0.05, b + 0.02, c - 0.07, 'palm'); P.hand('R', 0.12, ty + 0.10, e + 0.08, 'sticks'); gazeDish(P, a, c); }, 'L', 0.03], () => P.put('bowl', 'L'));
@@ -174,7 +173,7 @@ export function createGuests({ B, seat, chairs, used, dishOf, old = new Set(), s
   function stream(P, cup) { const e = B.spout(P, 'teapot', 0, 0.092, 0.122); if (!e) return; const [x, y, z] = e, h = max(0.02, y - cup[1] - 0.045); P.put('tea', [x + (cup[0] - x) * 0.15, y, z + (cup[2] - z) * 0.15, 0]); P.things.tea.ky = h; }
   function pick(P) { // what now?
     const q = P.party, dish_ = old.has(P.at.id) ? null : dishOf.get(P.at.id) /* never from the plate of who sat here before */, left = dish_?.[1] || 0; if (P.after) { const f = P.after; P.after = null; f(P); return; } if (P.gift) { const f = P.gift; P.gift = null; f(P); if (P.steps) return; } if (P.want) { const f = P.want; P.want = null; if (f(P)) return; } if (left > 0.03) P.hungry = true; else if (P.hungry && dish_) { P.hungry = false; return start(P, 'full', full(P), true); } const mine = q.talker === P;
-    if (mine) return start(P, 'tell', tell(P), true); const r = R(); if (q.talker && r < 0.35) return start(P, 'rest', rest(P), true); if (left > 0.03 && r < (q.stay < 60 ? 0.9 : 0.72)) return start(P, 'eat', eat(P)); if (r < 0.86 && !(P.level < 0.06)) return start(P, 'drink', drink(P)); start(P, 'rest', rest(P), true);
+    if (mine) return start(P, 'tell', tell(P), true); const r = R(); if (q.talker && r < 0.35) return start(P, 'rest', rest(P), true); if (left > 0.03 && r < (q.stay < 20 ? 0.6 : 0.38)) return start(P, 'eat', eat(P)); if (r < (left > 0.03 ? 0.54 : 0.86) && !(P.level < 0.06)) return start(P, 'drink', drink(P)); start(P, 'rest', rest(P), true);
   }
   function dine(P, dt) {
     P.rests ||= some(RESTS); P.gz ??= 0; calm(P); P.arc = 1; P.wide_ = 1; { const S = P.soft && server?.(P); if (S) { P.act = P.steps = null; P.rests = RESTS[2]; home(P, 'L'); home(P, 'R'); P.hand('R', 0.10, P.seat / P.size + 0.175, 0.20, 'lap'); eyesOn(P, S); P.g[G.lean] = -0.03; P.g[G.brow] = 0.6; smile(P, 1.4); P.g[G.down] += 0.12 * max(0, sin(P.age * 4)); return; } } /* he makes room for the plate */ if (!P.act || !P.steps) pick(P); if (act(P, dt)) { pick(P); act(P, 0.001); } const g = P.g;
