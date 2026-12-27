@@ -3,6 +3,7 @@
 import { createShape, thinBody } from './giant_shape.js';
 import { floorAt } from '../sim.js';
 import { heading, clear, turn } from '../camera.js';
+import { thinFor } from './view_inside.js';
 import { createSmall } from './view_giant_empress.js'; // THE EMPRESS
 import { BY_ID } from '../echo/rules/species.js';
 import { MATERIALS } from '../echo/rules/catch.js';
@@ -15,7 +16,7 @@ import { ready } from './view_ready.js';
 import { combatFraming, threat, steer } from './framing.js';
 import { createFightLens, flicker } from './fight_lens.js'; // CAMERA
 import { createFilm, FILM } from './spell_scene.js'; // SPELLS-TWO
-import { classOf } from '../echo/rules/spells.js'; const GREAT = id => !!id && classOf(id) === 'ultimate'; // SPEED
+import { theirs } from './finale_early.js'; import { classOf } from '../echo/rules/spells.js'; const GREAT = id => !!id && classOf(id) === 'ultimate'; // SPEED
 import { nextOf } from './rt_target.js'; // CAMERA
 import { createGrowBar } from './grow_bar.js'; // GROW
 import { createHud } from './interface.js';
@@ -153,13 +154,13 @@ export function createHunt(context) {
   const free = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.held && !o.anger && !o.alarm?.till) && o.fade >= .45;
   const wilds = () => parts.wild, team = () => (store.state.team?.walk || []).map(id => store.state.creatures?.find(c => c.id === id)).filter(Boolean);
   const strength = () => JSON.stringify([options.stats, team().map(c => [c.id, c.level])]);
-  const tickets = createTickets({ store, land, map: C.seed, me: () => power, old: () => line.renew() });
+  const tickets = createTickets({ store, land, map: C.seed, me: () => power, old: () => line.renew(), often: ids => !!parts.resto?.changes?.(ids) && beside.beside() });
   const beside = createAlongside({ p, wilds, friends: () => parts.friends, tickets, now: () => store.now(), floor }); // TOGETHER: along.js
   const cry = (o, kind) => parts.wild?.sound?.(o, kind, 1);
   const aggro = createAggro({ C, p, wilds, hero, sees: visible, say(o, kind) { cry(o, kind); if (kind === 'notice') moods.tell(o); } });
   const moods = createMoods({ root, w, word, name: q => hud.name(q) });
   // GIANT: the five of the dark mountain, in their own lair (lair.js)
-  const lair = C.guards?.some(g => g.giant) && land !== 'isles' ? createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees: visible, reach: () => DRAW[options.stats.family] || WEAPON, clock: () => store.now(), enters }) : null;
+  const lair = C.guards?.some(g => g.giant) && land !== 'isles' ? createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees: visible, reach: () => DRAW[options.stats.family] || WEAPON, clock: () => store.now(), enters, stands: g => parts.resto?.stands?.(g.id, g.team[0][1]) ?? g.team[0][1] }) : null; // STORY FORM
   // The weapon button is only there with something to fight around you (armed.js).
   const racing = () => !!parts.resto?.race?.along; // the race to the castle with a friend (echo/race_mates.js): the big button jumps, and nobody attacks you
   const armed = createArmed({ p, list: () => racing() ? [] : parts.wild?.list.values() || [], free, straw: d => racing() ? null : yard?.near(p, d), giant: () => { if (racing()) return null; const n = lair?.near(); return n ? { d: n.d, tame: lair.bowed(n.g) } : beside.near(); } });
@@ -171,7 +172,7 @@ export function createHunt(context) {
     const most = first.wild.demon ? 8 : groupOf(options.stats.level, first.wild.area, land), l = [first]; // KEEP: demons come all together
     if (most > 1) for (const o of parts.wild.list.values()) {
       if (l.length >= most) break;
-      if (o === first || o.home !== first.home || !free(o) || !first.wild.demon && (o.pose === 'sleep' || o.wild.temper === 'shy' || distance(o.b, first.b) > 9 || Math.abs(foot(o) - foot(first)) > 1.5 || !visible(first.b, o.b))) continue;
+      if (o === first || o.home !== first.home || !free(o) || !first.wild.demon && (o.pose === 'sleep' || o.wild.temper === 'shy' || distance(o.b, first.b) > (BY_ID[o.wild.species]?.foe ? 13.5 : 9) /* THE HERD comes with everybody (profile_open.js: REACH.first) */ || Math.abs(foot(o) - foot(first)) > 1.5 || !visible(first.b, o.b))) continue;
       l.push(o);
     }
     return l;
@@ -450,6 +451,7 @@ export function createHunt(context) {
     return B;
   }
   function second(q) {
+    if (BY_ID[q.species]?.foe) return; // THE HERD: it brings its own neighbours, never an Echo
     const yaw = locate(p, q);
     for (const da of [2.26, -2.26, 1.32, -1.32]) {
       const x = q.x + Math.sin(yaw + da) * 2.7, z = q.z + Math.cos(yaw + da) * 2.7, y = floor(x, z, q.y);
@@ -636,11 +638,11 @@ export function createHunt(context) {
   const parting = e => { if (e.type !== 'pagehide' && !root.ownerDocument.hidden || !active || !F?.finale || F.result || F.horde) return; struck(); if (F.result === 'win') duel.finish()?.catch?.(() => {}); }, page = root.ownerDocument.defaultView;
   root.ownerDocument.addEventListener('visibilitychange', parting); page.addEventListener('pagehide', parting);
   // The films of your great spells come while the giant is near or rises, and at the latest with the first step of a fight with a boss: you can walk in with a full one.
-  function fetchFilm() { if (finale.on || !(active ? F?.enemies.some(e => e.boss && e.hp > 0) : rise?.on || lair?.near(true))) { if (!finale.on && !active) finale.rest(); return; } const foe = active && F.enemies.find(e => e.boss && e.hp > 0); for (const id of options.stats.skills) if (classOf(id) === 'ultimate') { finale.load(id); if (foe) finale.soon(id, foe); } }
+  function fetchFilm() { if (finale.on || !(active ? F?.enemies.some(e => e.boss && e.hp > 0) : rise?.on || lair?.near(true))) { if (!finale.on && !active) finale.rest(); return; } const foe = active && F.enemies.find(e => e.boss && e.hp > 0); for (const id of options.stats.skills) if (classOf(id) === 'ultimate') { finale.load(id); if (foe) finale.soon(id, foe); } if (foe && parts.friends) for (const id of theirs(parts.friends.folk, p, options.stats.skills)) { finale.load(id, true); finale.soon(id, foe); } }
   // The body and the lights show how far the scene is, the fight itself has not moved: its own time goes back at once.
   function posed(draw) { if (finale.on && !finale.mine) { const back = finale.foe(); try { draw(); } finally { back(); } return; } if (finale.mine && F) { const was = F.hero.action, back = finale.foe(); F.hero.action = finale.act; try { draw(); } finally { F.hero.action = was; back(); } return; } const a = scene.on && F?.hero.action; if (!a) return draw(); const was = a.t; a.t = Math.max(was, a.contact * .97 * scene.part); try { draw(); } finally { a.t = was; } }
   const lens = createFightLens({ C, cam, camera: w.camera, view: framing }), flick = flicker(); // CAMERA
-  const film = createFilm({ camera: w.camera, C, cam, near: () => w.scene.children.filter(o => o.visible && o.name.startsWith('beast-') && !F.enemies.some(e => models.get(e.id)?.root === o)).map(o => o.position) }); // SPELLS-TWO: the front view of the greatest spells
+  const film = createFilm({ camera: w.camera, C, cam, near: () => w.scene.children.filter(o => o.visible && o.name.startsWith('beast-') && !F.enemies.some(e => models.get(e.id)?.root === o)).map(o => o.position), body: e => view.giants.body(e) }); // SPELLS-TWO: the front view of the greatest spells
   function camera(dt, L) {
     // HANDS: the lens turns for whoever is about to hit you, just far enough to see it (framing.js)
     const lord = F.horde?.boss?.hp > 0 ? F.horde.boss : null, first = lord || F.primary; // WICKS: while a boss stands the lens is his, also when you hit a small one
@@ -700,7 +702,7 @@ export function createHunt(context) {
         const up = high.get(e.id) || 0; if (up) high.set(e.id, up > .02 ? up * Math.exp(-7 * dt) : 0); // who flew comes down to you, not in one jump
         B.place(mix(b.x, e.x, a), mix(b.y + (b.lift || 0), e.y + (e.lift || 0), a) + up, mix(b.z, e.z, a), b.yaw + turn(e.yaw - b.yaw) * a);
         // The last blow ends it: it lies still for a moment and is gone in the puff.
-        B.fade(e.hp > 0 ? e.id === 'echo' ? .74 : 1 : view.fading(e) ? Math.max(0, B.veil - dt * 3) : B.veil);
+        B.fade(e.hp > 0 ? e.id === 'echo' ? .74 : e.boss ? 1 : thinFor(B.root.position, B, w.camera.position) /* the lens inside it */ : view.fading(e) ? Math.max(0, B.veil - dt * 3) : B.veil);
       }
       if (active && F.primary.boss) fought = { id: F.primary.id, at: performance.now() }; if (finale.on) dry = performance.now(); /* who watches a film is there */ if (active && !finale.on) { camera(dt, L); hud.update(F, events, dt); fetchFilm(); }
     }

@@ -18,7 +18,7 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
   const nav = createNav(C), hold = createHold(), N = {}, back = [], safe = { x: p.x, y: p.y, z: p.z }, body = hold.body; let S = null, near = null, fighting = false, still = 0, T = 0, lens = 1, closed = false;
   // S: { id, a: the figure, kind: 'guest' | 'tale' | 'castle', o, step: 'nod' | 'arms' | 'down', t, home }
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('./carry.css', import.meta.url).href; document.head.append(css);
-  const talk = document.createElement('button'); talk.type = 'button'; talk.className = 'sky-do cy-talk'; talk.innerHTML = `<span class="ic">${icon('person')}</span><b>${t('tl.talk')}</b>`; let also = null; talk.addEventListener('click', e => { e.stopPropagation(); const o = also; also = null; talk.classList.remove('is-on'); o?.use(); }); root?.querySelector('.sky-act')?.append(talk);
+  const talk = document.createElement('button'); talk.type = 'button'; talk.className = 'sky-do cy-talk'; talk.innerHTML = `<span class="ic">${icon('person')}</span><b>${t('tl.talk')}</b>`; let also = null; talk.addEventListener('click', e => { e.stopPropagation(); const o = also; also = null; talk.remove(); o?.use(); }); // in the page only while it is offered
   const sound = (n, o) => audio?.play?.(n, o), guest = () => parts.guest;
 
   // ------------------------------------------------------------ who may be carried
@@ -64,7 +64,7 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
     }
     for (const b of back) if (b.k < 1 && !b.out) b.a.fade(b.k = min(1, b.k + dt * 1.6));
   }
-  function second(o) { if (o === also) return; also = o; talk.classList.toggle('is-on', !!o); }
+  function second(o) { if (o === also) return; also = o; talk.classList.toggle('is-on', !!o); if (o) root?.querySelector('.sky-act')?.append(talk); else talk.remove(); }
   const Y = {
     get near() { return near; }, get on() { return !!S; }, let() { if (S) { if (S.step !== 'nod') S.at ??= { ...side(S.a), yaw: S.a.yaw }; end(); } }, get arms() { return S?.step === 'arms'; }, get id() { return S?.id ?? null; }, get figure() { return S?.a ?? null; }, get back() { return back; }, get word() { return S && S.step !== 'nod' && !S.quick ? 'carry.' + S.id : ''; }, get lens() { return lens; }, hold, second,
     toggle: () => (S ? (drop(), true) : take(near?.q)), take, drop,

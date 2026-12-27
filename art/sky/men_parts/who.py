@@ -2,8 +2,9 @@
 from kit import *; import head as HD, body as B, hair as R; from head import CHIN, ZH; from hair import S, surf, lock
 DST = os.environ.get('FOLK_OUT', os.path.join(HERE, '..', '..', '..', 'web', 'sky', 'assets'))
 EYE = (.0332, .1155, .0205, .0132)
+LID = (.0345, .1155, .0217, .0132) # a little further to the outside than the eye: the painted lashes end there (paint.js has the same)
 def person(s, lo, o={}):
-    HD.head(s, lo, o); HD.ears(s, lo, o); z = HD.front(o); HD.lids(s, EYE, z); HD.mouth(s, .041, z); B.neck(s, lo); B.hands(s, lo); B.legs(s, lo); return z
+    HD.head(s, lo, o); HD.ears(s, lo, o); z = HD.front(o); HD.lids(s, LID, z); HD.mouth(s, .041, z); B.neck(s, lo); B.hands(s, lo); B.legs(s, lo); return z
 def cuff(s, r, t, cell='gold'):
     a = np.linspace(0, 2 * math.pi, 11)
     for m in (1, -1): C = (B.SH + B.D0 * t + B.UPN * (np.cos(a) * r)[:, None] + A(0, 0, 1) * (np.sin(a) * r)[:, None]) * [m, 1, 1]; tube(s, C, np.full(11, .0036), C[0] - C[6], 4, cell, B.w_arm('l' if m > 0 else 'r'), .8, caps=False, tag='trim')
@@ -109,9 +110,20 @@ def make(who, lo):
     y = V[:, 1]; z = V[:, 2]; fk = np.isin(tag, ['face', 'mask', 'mouth', 'lid']) * np.clip((z - .005) / .045, 0, 1); fk = fk * .93; q['M'] = np.where(np.isin(tag, ['lock', 'cap', 'curtain', 'knot hair']), .90, np.where(q['M'] > .97, .92, q['M'])); ff = (V - A(0, CHIN + .08, -.01)) / [.085, .20, .09] + [0, .55, .30]; ff /= np.linalg.norm(ff, axis=1, keepdims=True); N = N * (1 - fk[:, None]) + ff * fk[:, None]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
     C = np.stack([g, np.where(li, .2, np.where(tag == 'mask', .3, .6)), np.where(li, .64, np.where(tag == 'mask', .712, 0)), q['M']], 1); import folk; return folk.tidy(dict(V=V, N=N, U=np.clip(q['U'], 0, 1), C=C, W=q['W'], F=F)) | dict(name=who + ('~' if lo else '')), {t: int((tag[F[:, 0]] == t).sum()) for t in dict.fromkeys(tag)}
 def light(a, want=8800): # the near form for a weak phone (tier low): the face and the hands keep their corners the longest
-    from thin import thin; V = a['V']; k = np.ones(len(V)); face = (V[:, 1] > CHIN - .02) & (V[:, 1] < CHIN + .20) & (V[:, 2] > .02) & (np.abs(V[:, 0]) < .085); return thin(a, want, np.where(face, 3.5, np.where(V[:, 1] > CHIN - .06, 1.6, k)))
+    from thin import thin; V = a['V']; k = np.ones(len(V)); face = (V[:, 1] > CHIN - .02) & (V[:, 1] < CHIN + .20) & (V[:, 2] > .02) & (np.abs(V[:, 0]) < .085); lid = np.isin(a['J'][:, 0], [I['eyes'], I['talk']]); return thin(a, want, np.where(lid, 1e3, np.where(face, 3.5, np.where(V[:, 1] > CHIN - .06, 1.6, k))))
+def lay(q, hug=.0008): # last of all, on every form: a closed lid lies thin on the net as it really is, and nothing of the open eye comes through
+    V, F, U = np.array(q['V'], float), q['F'], np.asarray(q['U'], float); j = np.asarray(q['J'])[:, 0]; lid = np.isin(j, [I['eyes'], I['talk']])
+    mo = j == I['talk']; o, k_ = np.asarray(B.rest()[I['talk']][:3], float), A(.82, .80, .82); V[mo] = o + (V[mo] - o) * k_ # the mouth lies there as large as folk.js shows it (MOODS.talk)
+    def inside(cell): b = uv(cell, np.array([0., 1.]), np.array([0., 1.])); lo, hi = b.min(0) - 1e-4, b.max(0) + 1e-4; return ((U >= lo) & (U <= hi)).all(1)
+    T = V[F[(inside('face') | inside('glow'))[F].all(1) & ~lid[F].any(1)]]; b0, b1 = V[lid].min(0) - .01, V[lid].max(0) + .01; T = T[(T[..., 2].max(1) > .02) & (T[..., :2].max(1) > b0[:2]).all(1) & (T[..., :2].min(1) < b1[:2]).all(1)]; a, b, c = T[:, 0], T[:, 1], T[:, 2]; D = (b[:, 1] - c[:, 1]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 1] - c[:, 1]); ok = np.abs(D) > 1e-12; a, b, c, D = a[ok], b[ok], c[ok], D[ok]
+    def top(p): x, y = p[:, :1], p[:, 1:2]; u = ((b[:, 1] - c[:, 1]) * (x - c[:, 0]) + (c[:, 0] - b[:, 0]) * (y - c[:, 1])) / D; v = ((c[:, 1] - a[:, 1]) * (x - c[:, 0]) + (a[:, 0] - c[:, 0]) * (y - c[:, 1])) / D; return np.where((u > -.004) & (v > -.004) & (u + v < 1.004), u * a[:, 2] + v * b[:, 2] + (1 - u - v) * c[:, 2], -9).max(1)
+    G = F[lid[F].all(1)]; n = 14; B_ = np.array([(i, j, n - i - j) for i in range(n + 1) for j in range(n + 1 - i)]) / n; P = np.einsum('kj,fjc->fkc', B_, V[G]); want = top(P.reshape(-1, 3)).reshape(P.shape[:2]) + hug * .8; z = V[:, 2].copy(); z[lid] = np.maximum(top(V[lid]), V[lid, 2] - .012) + hug
+    # the lowest lid that covers everything: as few millimetres as possible, exactly
+    from scipy.optimize import linprog; from scipy.sparse import coo_matrix; ids = np.where(lid)[0]; at = np.full(len(V), -1); at[ids] = np.arange(len(ids)); f, k = np.where(want > -1); r = np.arange(len(f)); M = coo_matrix((-B_[k].ravel(), (r.repeat(3), at[G[f]].ravel())), (len(r), len(ids))).tocsr(); base = z[ids] - hug
+    z[ids] = linprog(np.ones(len(ids)), M, -want[f, k], bounds=[(v, None) for v in base], method='highs').x
+    V[:, 2] = z; V[mo] = o + (V[mo] - o) / k_; print('  lids: under the skin at most', round(float(max(0, (want - hug * .8 - z[G] @ B_.T).max()) * 1000), 3), 'mm, over it at most', round(float((z[G] @ B_.T - want)[want > -1].max() * 1000 + hug * 800), 2), 'mm'); return q | dict(V=V)
 def one(who, sheets):
-    import folk; from PIL import Image; (a, na), (b, nb) = make(who, False), make(who, True); c = light(a) | dict(name=who + '-'); folk.write([a, b, c], dict(cut=True, bones=dict(human=[[q[0], q[1]] for q in HUMAN]), folk={who: dict(rig='human', rest=[[round(float(v), 4) for v in r] for r in B.rest()], face=True, lids=True, wide=.096)}), f'{DST}/tales_{who}.pack'); print(who, len(a['F']), len(b['F']), len(c['F']), 'triangles', na, nb)
+    import folk; from PIL import Image; (a, na), (b, nb) = make(who, False), make(who, True); c = lay(light(a)) | dict(name=who + '-'); a, b = lay(a), lay(b); folk.write([a, b, c], dict(cut=True, bones=dict(human=[[q[0], q[1]] for q in HUMAN]), folk={who: dict(rig='human', rest=[[round(float(v), 4) for v in r] for r in B.rest()], face=True, lids=True, wide=.096)}), f'{DST}/tales_{who}.pack'); print(who, len(a['F']), len(b['F']), len(c['F']), 'triangles', na, nb)
     im = Image.open(f'{sheets}/{who}.png').convert('RGB'); al = Image.open(f'{sheets}/{who}_cut.png').convert('L')
     for name, wh, ql in (('', (1536, 3072), 86), ('_s', (1024, 2048), 82)): x = im.resize(wh, Image.LANCZOS).convert('RGBA'); x.putalpha(al.resize(wh, Image.LANCZOS)); x.save(f'{DST}/tales_{who}{name}.webp', quality=ql, method=6, exact=True, alpha_quality=90)
 if __name__ == '__main__':
