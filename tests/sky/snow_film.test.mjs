@@ -36,3 +36,15 @@ test('in the page: the same picture from wherever you come, and skipping ends as
     for (const q of out.disc) assert.ok(Math.max(...q) - Math.min(...q) < .05, 'both on the same height: ' + q); assert.ok(out.free, 'she is given back'); assert.ok(out.again < 1e-3); for (const s of out.skips) assert.deepEqual(s.slice(1), ['skip', 1, 0, false], 'skip at ' + s[0]); assert.deepEqual(o.bad, []);
   } finally { await o?.b.close(); web.kill(); }
 });
+
+test('less movement: the lens stands still in a shot, and whoever walks stays in the picture from its first moment to its last', () => {
+  const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a.reduce((n, v, i) => n + v * b[i], 0), unit = a => a.map(v => v / Math.hypot(...a)), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  for (const wide of [844 / 390, 390 / 844]) for (const [from, who] of [[20, 'both'], [55, 'both'], [65.6, 'both'], [81, 'him']]) {
+    const s = SHOTS.find(q => q[0] === from), tall = wide < .85, first = JSON.stringify(eyeAt(s[0] + .01, true, tall));
+    for (let T = s[0] + .01; T < s[1]; T += .1) {
+      const c = eyeAt(T, true, tall); assert.equal(JSON.stringify(c), first, 'the lens moves at ' + T); const n = unit(sub(c.l, c.e)), r = unit(cross(n, [0, 1, 0])), u = cross(r, n), h = Math.tan(c.f * (tall ? 1.25 : 1) * Math.PI / 360);
+      const seen = (p, up, name) => { const d = sub([p[0], p[1] + up, p[2]], c.e), z = dot(d, n), x = dot(d, r) / z / h / wide, y = dot(d, u) / z / h; assert.ok(z > 0 && Math.abs(x) < .8 && Math.abs(y) < .95, `${name} at ${T.toFixed(1)}, ${tall ? 'upright' : 'wide'}: ${x.toFixed(2)} ${y.toFixed(2)}`); };
+      if (who === 'both') for (const up of [0, 1.6]) seen(herAt(T), up, 'she'); seen(himAt(T), .5, 'he');
+    }
+  }
+});
