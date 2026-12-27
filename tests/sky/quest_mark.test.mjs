@@ -7,6 +7,7 @@ import { POINTS, WHERE, shipOf, spotOf } from '../../web/sky/echo/quest_place.js
 import { FULL, NEAR, fade, onScreen } from '../../web/sky/echo/quest_mark.js';
 import { LANDS, openPlace, placeOf } from '../../web/sky/courses.js';
 import { makeCourse as isles } from '../../web/sky/places/isles.js';
+import { clearOf } from '../../web/sky/echo/tales/clear.js';
 import { floorAt } from '../../web/sky/sim.js';
 import { createRoad, seek } from '../../web/sky/echo/quest_road.js';
 import { createNav } from '../../web/sky/echo/nav.js';
@@ -60,4 +61,11 @@ test('the light does not cut a corner over the hole in the wood: from you to the
   const C = land.isles, R = createRoad(C), o = {}, to = spotOf(view(QUESTS[0], 3), C, 'isles'), me = { x: -39, y: .3, z: 6 }; R.next(me, to, o, 0); while (R.busy) R.work(5); let holes = 0, n = 0;
   for (; n < 400 && Math.hypot(me.x - to.x, me.z - to.z) > 4; n++) { R.next(me, to, o, 0); const d = Math.hypot(o.x - me.x, o.z - me.z) || 1; me.x += (o.x - me.x) / d * .4; me.z += (o.z - me.z) / d * .4; const y = floorAt(C, me.x, me.z, me.y + 1.4); if (y > me.y - 3) me.y = y; else holes++; }
   assert.ok(n < 400, 'arrives'); assert.ok(holes < 3, `${holes} steps over nothing`);
+});
+test('a speech balloon never lies over the small map or the quest line, lying and upright', () => {
+  for (const [W, H, line] of [[844, 390, { right: 195, bottom: 162 }], [390, 844, { right: 246, bottom: 166 }]]) for (let x = 0; x <= W; x += 13) for (let sy = 60; sy < H; sy += 17) {
+    const half = 145, tall = 58, cx = Math.min(W - half - 8, Math.max(half + 8, x)), y = Math.min(H - 150, Math.max(tall + 56, sy - 12)), o = clearOf(cx, y, half, tall, line, W, sy);
+    assert.ok(o.x - half >= line.right || o.y - tall >= line.bottom, `${W}: ${x}, ${sy}`); assert.ok(o.x + half <= W && o.x - half >= 0 && Math.abs(o.tail) < half); if (cx - half >= line.right) assert.deepEqual([o.x, o.y], [cx, y]);
+  }
+  assert.deepEqual(clearOf(100, 90, 90, 50, null, 390, 100), { x: 100, y: 90, tail: 0 });
 });
