@@ -41,6 +41,10 @@ test('another scene runs: she does not sing, and the service is not asked; a los
   const W = stand('skerry', HOME2, { at: [-54, 0, -20] }); assert.ok(await W.go(90, () => W.run.near?.id === 'rise')); const use = W.run.near.use; W.G.busy = true; use(); await W.go(12); assert.ok(!W.G.asked.includes('rise')); W.G.busy = false; W.G.offline = true; assert.ok(await W.go(20, () => W.run.near?.id === 'rise')); W.run.near.use(); assert.ok(await W.go(20, () => W.G.said.includes(WORDS.try_again[0]))); assert.ok(!isStanding(W.p.tales.snow, W.G.now)); assert.equal(W.G.shows, 0);
   W.G.offline = false; W.G.refuse = true; assert.ok(await W.go(20, () => W.run.near?.id === 'rise')); W.run.near.use(); assert.ok(await W.go(20, () => isStanding(W.p.tales.snow, W.G.now))); await W.go(4); assert.ok(W.run.solids.length > LAND + 100, 'no film, but the palace is there'); W.end();
 });
+test('a friend close beside you never hides her song: the button is yours from every place where she can sing', async () => {
+  // main.js takes the smallest: the story with its distance less 2.6, a friend with the bare distance
+  for (const [x, z] of [[-54, -20], [-50.4, -15.6], [-54, -14.8]]) { const W = stand('skerry', HOME2, { at: [x, 0, z] }); assert.ok(await W.go(90, () => W.run.near?.id === 'rise'), `${x}, ${z}`); assert.ok(W.run.near.d - 2.6 < 0, `${x}, ${z}: ${W.run.near.d}`); W.end(); }
+});
 test('time walks on only while you play together, and at the end they know the way themselves', async () => {
   const W = stand('peak', { e: 1, el: 45, ea: T0, t0: T0 }, { at: [20, 0, 30] }); await W.go(4); assert.equal(W.run.figures.e.mode, 'follow'); W.G.busy = true; const l = W.s.el; await W.go(20); assert.equal(W.s.el, l, 'a fight does not count'); W.G.busy = false; assert.ok(await W.go(80, () => W.s.e === 2)); await W.go(2); assert.equal(W.run.figures.e.B, null); assert.equal(W.heard.filter(k => k === 'tired_e').length, 1, 'she says it once'); W.end();
 });
