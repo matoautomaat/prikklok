@@ -56,3 +56,37 @@ test('the station of the coaster in squares: every triangle once, with its own c
   const key = (q, i) => [0, 1, 2].map(j => ['position', 'normal', 'uv'].map(n => { const a = q.attributes[n], v = q.index.array[i + j]; return Array.from(a.array.slice(v * a.itemSize, (v + 1) * a.itemSize)).map(x => x.toFixed(3)); })).join(';'), all = q => { const o = []; for (let i = 0; i < q.index.count; i += 3) o.push(key(q, i)); return o; };
   assert.deepEqual(l.flatMap(q => all(q.geometry)).sort(), all(g).sort()); for (const q of l) { assert.equal(q.material, m); assert.ok(q.geometry.attributes.position.count < g.attributes.position.count / 2); }
 });
+
+test('a princess on a simple phone: whole within five metres, her light form from there on, in your arms too', async () => {
+  const any = () => new Proxy(function () {}, { get: (o, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : any()), apply: () => any(), set: () => true }), had = globalThis.document; globalThis.document = { createElement: () => ({ width: 4, height: 4, getContext: () => any() }) }; globalThis.Image = class { decode() { return Promise.resolve(); } }; // her eyelids are painted on a canvas: nothing to see here
+  const { createDrawing } = await import('../../web/sky/echo/folk_draw.js'), camera = new T.PerspectiveCamera(57, 2, .1, 300);
+  for (const [tier, kind, near, far] of [['low', 'sable', 4.9, 5.8], ['low', 'samira', 6.4, 7.3], ['low', 'princess', 7.9, 8.8], ['medium', 'sable', 10.9, 11.8]]) {
+    const look = { tier, shades: new Set(), toon: () => new T.MeshLambertMaterial() }, D = await createDrawing({ w: { look, camera }, look, kinds: [kind], pack: kind === 'princess' ? 'folk' : 'tales_' + kind }), [whole, light] = D.lot(kind).tris, a = { kindKey: kind, d: 30, on: true, seen: true, shown: 1, slot: D.slot() }, show = d => { a.d = d; D.frame([a], null); return D.stat.tris; };
+    assert.equal(show(far), light, `${tier} ${kind}`); assert.equal(show(near), whole); assert.equal(show(near + .5), whole, 'it does not sway on the border'); assert.equal(show(far), light);
+    a.cradle = {}; assert.equal(show(far), kind === 'sable' && tier === 'low' ? light : whole, 'in your arms'); a.cradle = null; a.far = true; assert.equal(show(2), light, 'asked by who made it: always light'); D.dispose();
+  } if (had) globalThis.document = had; else delete globalThis.document; delete globalThis.Image;
+});
+
+test('the light form of a carried dress is cut in fewer rows than the whole one, and still bends', async () => {
+  const { readFileSync } = await import('node:fs'), { gunzipSync } = await import('node:zlib'), { read } = await import('../../web/sky/echo/folk_draw.js'), { createDrape } = await import('../../web/sky/echo/drape.js');
+  let b = readFileSync(new URL('../../web/sky/assets/tales_sable.pack', import.meta.url)); if (b[0] === 0x1f) b = gunzipSync(b); const { extras, parts } = read(new Uint8Array(b)), I = Object.fromEntries(extras.bones.human.map((q, i) => [q[0], i])), REST = extras.folk.sable.rest;
+  const make = p => { const g = new T.BufferGeometry(); for (const [k, a, s, n] of [['position', p.P, 3], ['normal', p.N, 4, true], ['skinIndex', p.J, 4], ['skinWeight', p.W, 4, true]]) g.setAttribute(k, new T.BufferAttribute(a.slice(), s, n)); g.setIndex(new T.BufferAttribute(p.I.slice(), 1)); return g; }, one = l => { const g = l.map(k => ({ part: parts[k], g: make(parts[k]) })), D = createDrape(g.map(q => ({ part: q.part, all: [{ g: q.g }] })), T, I, REST); D.set(1); return g.map(q => q.g.index.count / 3); };
+  const [whole, light] = one(['sable', 'sable~']), [asWhole] = one(['sable~']); assert.ok(light < asWhole * .85, `${light} of ${asWhole}`); assert.ok(light > parts['sable~'].I.length / 3, 'it has rows to bend at'); assert.ok(light < whole * .45);
+});
+
+test('the turtle under the land, and a house behind a house: after many times not seen it is asked now and then, never drawn while waiting, and back at once when seen', async () => {
+  const { decide, RULE } = await import('../../web/sky/echo/unseen.js'), count = nap => { const s = { last: 0, at: 0, no: 0, gone: false, id: 0 }; let drawn = 0, wait = 0; for (let n = 1; n < 400; n++) { const w = wait > 0, d = decide(s, n, true, w, nap); if (d !== 'skip' && n > 100) drawn++; if (d === 'ask') wait = 2; else if (w && !--wait) { if (++s.no >= RULE.sure) s.gone = true; } } return drawn; };
+  const was = count(0), now = count(RULE.nap[0]); assert.ok(was > 290, 'while you walk it was drawn in every picture: ' + was); assert.ok(now < was / 4, `${now} of ${was}`); const house = count(RULE.nap[1]); assert.ok(house > now && house < was / 2, `${house} of ${was}`);
+  const s = { last: 9, at: 0, no: 0, gone: false, id: 0 }; for (let n = 10; n < 30; n++) assert.notEqual(decide(s, n, true, n % 2 === 0, 6), 'skip', 'it is seen: always drawn'); s.no = RULE.deep; s.gone = true; s.at = 29; s.last = 40; assert.notEqual(decide(s, 50, true, false, 6), 'skip', 'it was out of the picture');
+});
+
+test('a heavy picture makes what is far coarser, a light one finer again, and in between it stays', async () => {
+  const { createReach, HEAVY } = await import('../../web/sky/echo/reach.js'), R = createReach(), run = (t, s) => { for (let i = 0; i < s * 30; i++) R.step(1 / 30, { calls: 70, triangles: t }); return R.thrift; };
+  assert.equal(run(90000, 5), 0); assert.equal(run(125000, 3), 1); assert.equal(run((HEAVY[0] + HEAVY[1]) / 2, 20), 1, 'it does not sway'); assert.ok(HEAVY[1] - HEAVY[0] > 11000 * 1.3, 'more room than it saves'); const a = run(90000, 1); assert.ok(a < 1 && a > .8, 'softly'); assert.equal(run(90000, 12), 0); run(125000, 3); R.clear(); assert.equal(R.thrift, 0);
+});
+
+test('a board right before the lens goes wholly, and comes back a little further off', async () => {
+  const { blocks, CLEAR } = await import('../../web/sky/echo/beach/sign.js'), board = { x: -40.2, y: 5, z: 41.3, half: 1.7, yaw: -.95 }, at = (a, d, up = 0) => ({ x: board.x + a * Math.cos(board.yaw) + d * Math.sin(board.yaw), y: board.y + up, z: board.z - a * Math.sin(board.yaw) + d * Math.cos(board.yaw) });
+  for (const s of [-1, 1]) { assert.ok(blocks(at(0, s * 2.4), board)); assert.ok(!blocks(at(0, s * 2.6), board)); assert.ok(blocks(at(0, s * 2.6), board, true), 'it does not flicker'); assert.ok(!blocks(at(0, s * (CLEAR[1] + .1)), board, true)); assert.ok(blocks(at(s * 3.5, 1), board), 'beside its end'); assert.ok(!blocks(at(s * 4.4, 0), board)); }
+  assert.ok(!blocks(at(0, 0, 4), board), 'high above it');
+});
