@@ -10,6 +10,7 @@
 //   events: weak { to, place, time } · weakhit { to, place, amount, first } · shut { to, place } · stuck { to, time } · clasp { to, left }
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { DT, dist, emit, spot, turn, trace, yawTo } from './rt_space.js';
+import { UNBOWED } from './rt_unbowed.js'; // no boss is ever held
 import { PARTS, bells, hart, hush as quiet, onNeck, stomped } from './rt_bellhart.js'; // BELLHART
 import { WILDS, wild } from './rt_wilds.js'; // WILDS
 import { hurt } from './rt_hits.js'; // THE EMPRESS
@@ -84,7 +85,7 @@ export function ended(F, e, q, whole) {
 export function rammed(F, e, q, s) {
   if (wild(e)?.rammed) return wild(e).rammed(F, e, q, s, bare); // WILDS
   if (e.boss !== 'nian' || !['horns', 'dash'].includes(q.id) || !(s.short > .2)) return 0;
-  const time = e.stuck = STUCK[e.phase - 1] * DT;
+  const time = STUCK[e.phase - 1] * DT; e.stuck = UNBOWED.shake;
   if (e.string) e.beat = e.string.steps.length - 1; // the rest of the string does not come any more
   emit(F, 'stuck', e, { time }); bare(F, e, time);
   return time;

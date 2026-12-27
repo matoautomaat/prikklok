@@ -10,7 +10,8 @@ import { joints, ended, rammed, curve, pour, MIGHT, reachOf, partsOf, hush as si
 import { SOFTER } from './rt_beat.js'; // STORY FORM
 import { kitOf, rate, read, choose, free, take, finish, clash, mend, hush, roam, shown as inView, RUN } from './rt_brain.js';
 import { act as doing, answer, begin as habit, due, open as opening, patient, spent, stop } from './rt_habits.js'; // the one habit of every kind
-import { apart, coast, walk } from './rt_walk.js';
+import { apart, coast, cold, walk } from './rt_walk.js';
+import { restless } from './rt_unbowed.js'; // UNBOWED: no boss ever stands held
 import { LIFE as DEER, hart, raise } from './rt_bellhart.js'; // BELLHART
 import { WILDS, kept, laid, wild } from './rt_wilds.js'; // WILDS
 import { calls, calm, sker, wide } from './rt_skerrok.js'; // SKERROK
@@ -449,7 +450,7 @@ function changePhase(F, e, phase) {
 // A rock or a wall between you: it comes round it, or the two of you would stand there for ever.
 const TURNS = [0, .8, 1.5, 2.2, -.8, -1.5, -2.2];
 function around(F, e) {
-  const step = rate(e) * (e.slow ? .9 : 2.6), way = yawTo(e, F.player);
+  const step = rate(e) * (e.slow && !e.boss ? .9 : 2.6 * cold(e)), way = yawTo(e, F.player);
   const r = e.round ||= { side: F.rand() < .5 ? -1 : 1, time: 0, yaw: way };
   r.time -= DT;
   if (r.time <= 0) { // SPEED: first the way you went yourself, or back to where it last saw you: that is how it gets out from behind a long wall
@@ -520,13 +521,14 @@ function think(F, e, d, sees) {
 // The last digit of a sine is not the same on every phone and on the server. An animal that lands exactly on you would then turn
 // another way there. So where it stands and looks is kept on a fine grid, a hundredth of a millimetre.
 const GRID = 65536, even = v => (Math.round(v * GRID) || 0) / GRID; // || 0: never minus zero, that looks the other way
+const WAS = { x: 0, z: 0, yaw: 0 }, stood = e => { WAS.x = e.x; WAS.z = e.z; WAS.yaw = e.yaw; }, stands = e => !!e.reign && (e.reign.change > 0 || !!e.reign.under); // UNBOWED: a lord whose act changes
 export function foes(F) {
   read(F); gaze(F); // SIGHT
   if (F.frame % 8 === 0) { // where you walked, for who lost sight of you
     const p = F.player, l = F.trail ||= [], q = l[l.length - 1];
     if (!q || dist(q, p) > .8) { l.push({ x: even(p.x), y: p.y, z: even(p.z) }); if (l.length > 14) l.shift(); }
   }
-  for (const e of F.enemies) { const n = F.events.length; act(F, e); joints(F, e); /* GIANT */ coast(F, e); show(F, e, n); /* PLAIN */ }
+  for (const e of F.enemies) { const n = F.events.length; if (e.boss) stood(e); act(F, e); joints(F, e); /* GIANT */ if (e.boss) restless(F, e, WAS, !!e.cue || !!e.blow || e.still > 0 || stands(e)); /* UNBOWED */ coast(F, e); show(F, e, n); /* PLAIN */ }
   apart(F);
   for (const e of F.enemies) { e.x = even(e.x); e.z = even(e.z); e.yaw = even(e.yaw); e.lift = even(e.lift); }
 }
@@ -553,7 +555,7 @@ function act(F, e) {
   }
   if (e.cue?.plain) { const q = e.cue; if (swing(F, e, q)) { landed(F, e, q, kitOf(e)); if (q.after) spent(F, e, q); } return; } // PLAIN
   if (e.cue) { advance(F, e, e.cue); return; }
-  if (calls(e)) return; // SKERROK: while it calls the sea it stands still
+  if (calls(e)) return; // SKERROK: while it calls the sea it does nothing else (UNBOWED: but sway to and fro)
   const d = even(dist(p, e));
   if (d > 22) return;
   // The species' exploration AI controls sleeping and foraging. Here only a committed
@@ -579,6 +581,6 @@ function act(F, e) {
   if (e.rest <= 0 && still(F, e) && !(F.quiet > F.t) && sees && reaches(e, d) && shown(F, e)) begin(F, e);
   else if (!sees && e.rest < .3 && !e.stationary) around(F, e);
   else if (e.rest < .62 && d > (e.boss ? 3.6 : 2.15) && !e.stationary) {
-    Object.assign(e, trace(F, e, e.yaw, DT * (e.slow ? .9 : e.temper === 'brave' ? 3.3 : 2.45)));
+    Object.assign(e, trace(F, e, e.yaw, DT * (e.slow && !e.boss ? .9 : (e.temper === 'brave' ? 3.3 : 2.45) * cold(e))));
   }
 }

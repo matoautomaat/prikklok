@@ -30,10 +30,10 @@ test('every giant shows its weak place after a whole string that missed you, and
   }
 });
 
-test('Nian runs on until there is rock, and hangs there with its horns; without rock it does not', () => {
+test('Nian runs on until there is rock, and staggers there with its weak place bare; without rock it does not', () => {
   for (const phase of [1, 3]) {
     const F = fight('nian', { phase, visible: (a, b) => b.z < 9 }), e = put(F, 'horns'); const v = F.until(q => q.type === 'stuck', 300);
-    assert.ok(Math.abs(v.time - STUCK[phase - 1] / 60) < 1e-9); assert.ok(e.stuck > 0 && e.weak > 0 && e.z > 8); const z = e.z; F.go(STUCK[phase - 1] - 4); assert.ok(e.stuck > 0 && !e.cue); assert.ok(Math.abs(e.z - z) < .01, 'it hangs still');
+    assert.ok(Math.abs(v.time - STUCK[phase - 1] / 60) < 1e-9); assert.ok(e.stuck > 0 && e.weak > 0 && e.z > 8); const at = { x: e.x, z: e.z }; let gone = 0; for (let n = STUCK[phase - 1] - 4; n > 0; n--) { const x = e.x, z = e.z; F.go(1); gone += Math.hypot(e.x - x, e.z - z); assert.ok(!e.cue); } assert.ok(e.weak > 0 && !(e.stuck > 0)); assert.ok(gone > .8, 'it never hangs still (UNBOWED, the owner 27-12)'); assert.ok(Math.hypot(e.x - at.x, e.z - at.z) < 3, 'and stays near the rock');
   }
   const F = fight('nian'); put(F, 'horns'); F.go(180); assert.equal(say(F, 'stuck').length, 0); assert.ok(F.primary.z > 12);
 });

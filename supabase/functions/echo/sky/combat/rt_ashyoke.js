@@ -11,6 +11,7 @@
 // Every mark has its own moment (at); one that comes later shows itself SIGN before it lands. He never leaves his yard (KEEPS).
 // Part of what the service plays again: no clock, no chance of its own but F.rand.
 import { Math } from './rt_exact.js';
+import { UNBOWED } from './rt_unbowed.js';
 import { DT, disc, dist, emit, lane, spot, trace, turn, yawTo } from './rt_space.js';
 
 export const ID = 'ashyoke', SIGN = 1, KEEPS = 11.5;
@@ -52,7 +53,7 @@ export const ashyoke = {
   // RHYTHM: his run took him all the way to the slag: his horns stick in it, and he stands there dazed. Only the last run of a pattern, or the next blow would not come.
   rammed(F, e, q, s, bare) {
     if (q.id !== 'brunt' || e.string && e.beat < e.string.steps.length - 1 || dist(e, e.home) < KEEPS - 1.6) return 0;
-    e.stuck = HORNS; emit(F, 'stuck', e, { time: HORNS }); bare(F, e, HORNS); return HORNS;
+    e.stuck = UNBOWED.shake; /* he tears them loose at once and staggers on */ emit(F, 'stuck', e, { time: HORNS }); bare(F, e, HORNS); return HORNS;
   },
   step(F, e) { const q = e.cue; if (q?.id === 'anvil' && q.t < q.duration) { const d = dist(e, e.home); if (d > .05) Object.assign(e, trace(F, e, yawTo(e, e.home), Math.min(d, STRIDE * DT))); }
     else if (!q) { const d = dist(e, e.home); if (d > KEEPS) { const k = KEEPS / d; e.x = e.home.x + (e.x - e.home.x) * k; e.z = e.home.z + (e.z - e.home.z) * k; } } // a leap back never carries him over the edge
