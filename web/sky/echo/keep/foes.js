@@ -6,6 +6,7 @@
 import { YARDS, foesAt } from '../rules/keep.js';
 import { GIANT } from '../rules/giants.js';
 import { createWild } from '../bellwater/wilds.js';
+import { hallOf } from '../vesper/door.js';
 
 const { hypot, min, max, abs } = Math, NEAR = 80, still = { update() {}, reset() {}, dispose() {} };
 export function createFoes(X) {
@@ -27,15 +28,16 @@ export function createFoes(X) {
   }
   const place = new Map(yards.map(y => [y.id, { id: y.id, area: 'keep', x: y.x, y: y.y, z: y.z, r: min(2.4, max(1, y.half - 2)), kind: 'grass', busy: 1, fierce: true }]));
   // ---- the lords: the same promises to combat/lair.js as the big ones of Bellwater Reach
-  const lords = new Map(courts.map(g => [g.id, createWild(X, { id: g.id, g, rest: 'idle', key: 'still', make: () => still, won(r) { ui.say(r ? (zh ? `${GIANT[g.id].name[1]}倒下了 · +${r.core || 0}星屑` : `${GIANT[g.id].name[0]} has fallen · +${r.core || 0} dust`) : zh ? '奖励稍后送到' : 'Your reward follows a little later', { icon: r ? 'crystal' : 'offline', ms: 4200 }); } })]));
+  const hall_ = hallOf(X, courts.find(g => g.id === 'vesper'), () => lords.get('vesper')); // VESPER: who stands in his hall once he is beaten
+  const lords = new Map(courts.map(g => [g.id, createWild(X, { id: g.id, g, ...(g.id === 'vesper' && { absent: hall_.absent }), rest: 'idle', key: 'still', make: () => still, won(r) { ui.say(r ? (zh ? `${GIANT[g.id].name[1]}倒下了 · +${r.core || 0}星屑` : `${GIANT[g.id].name[0]} has fallen · +${r.core || 0} dust`) : zh ? '奖励稍后送到' : 'Your reward follows a little later', { icon: r ? 'crystal' : 'offline', ms: 4200 }); } })]));
   const lair = { realtime: null, bowed: () => false, fresh: () => false };
   for (const f of ['lend', 'lent', 'body', 'awake', 'heard', 'notice', 'calm', 'take', 'back', 'won']) lair[f] = (id, ...a) => {
     const q = lords.get(id); if (!q || !ready && (f === 'body' || f === 'awake')) return f === 'body' || f === 'lent' ? null : false;
     if (f === 'heard') for (const [k, o] of lords) if (k !== id) o.lair.forget(); return q.lair[f](...a);
   };
   return {
-    lair: courts.length ? lair : null, lords, get ready() { return ready; }, get foes() { return ready ? foesAt(store.now(), land).map(q => ({ ...q, stage: 1, place: place.get(q.home) })) : []; },
-    update(dt) { if (!asked && (again -= dt) <= 0) { again = .5; if (near()) load(); } if (ready) for (const q of lords.values()) q.update(dt); },
-    dispose() { gone = true; for (const q of lords.values()) q.dispose(); if (hall) { hall.sprites.dispose(); hall.flats.dispose(); if (w.hall === hall) w.hall = null; } },
+    lair: courts.length ? lair : null, lords, get ready() { return ready; }, get hall() { return hall_.part; }, get hallLost() { return hall_.lost; }, get near() { return hall_.part?.near || null; }, get foes() { return ready ? foesAt(store.now(), land).map(q => ({ ...q, stage: 1, place: place.get(q.home) })) : []; },
+    update(dt) { if (!asked && (again -= dt) <= 0) { again = .5; if (near()) load(); } if (ready) for (const q of lords.values()) q.update(dt); hall_.update(dt); },
+    dispose() { gone = true; hall_.dispose(); for (const q of lords.values()) q.dispose(); if (hall) { hall.sprites.dispose(); hall.flats.dispose(); if (w.hall === hall) w.hall = null; } },
   };
 }

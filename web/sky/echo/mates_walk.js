@@ -7,6 +7,7 @@
 //   L.update(list, dt, own)      list: [{ F, n }] friends and how many of theirs may be seen; own: you fight yourself, then they are thin      L.hide()      L.dispose()
 import { floorAt } from '../sim.js';
 import { createRide } from './ride.js';
+import { hides } from './seat_clear.js';
 
 export const STEP = 0.5, KEEP = 26, LOST = 14, SIDE = [0.75, -0.8, 0.3], BEHIND = [1.7, 2.3, 3.3], THIN = 0.45; // metres between two places of his way, how many of them, metres and one is lost; beside and behind him
 const wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), key = (P, i) => { const m = P.mates[i]; return `${P.id}|${i}|${m.species}|${m.stage}|${m.hue}`; };
@@ -28,7 +29,7 @@ export function createWalk({ C, w, beasts }) {
     else { o.go = false; o.v = 0; const q = F; o.yaw = wrap((o.yaw ?? 0) + wrap(Math.atan2(q.x - o.x, q.z - o.z) - (o.yaw ?? 0)) * Math.min(1, dt * 4)); o.lazy += dt; if (o.lazy > 2.5 + i) say(o, 'sit'); }
     const g = floorAt(C, o.x, o.z, Math.max(o.y, ty) + 0.7), y = g > -1e8 && Math.abs(g - ty) < 2.5 ? g : ty; o.y += (y - o.y) * Math.min(1, dt * 11);
     if (f?.over === 'win' && o.glad !== f.n) { o.glad = f.n; say(o, 'happy'); }
-    const c = w.camera.position, near = Math.hypot(c.x - o.x, c.y - o.y - 0.4, c.z - o.z), to = !F.c.root.visible || F.hazed || F.clear /* he plays on the court */ || near < 1.4 || f && !f.over ? 0 : own ? THIN : 1; o.k += Math.max(-dt * 3, Math.min(dt * 2.2, to - o.k)); o.B.root.visible = o.k > 0.01; o.B.fade(o.k); o.B.place(o.x, o.y, o.z, o.yaw); o.B.walk(o.v); o.B.lookAt(F.x, F.y + 1.3, F.z);
+    const c = w.camera.position, near = Math.hypot(c.x - o.x, c.y - o.y - 0.4, c.z - o.z), to = !F.c.root.visible || F.hazed || F.clear /* he plays on the court */ || near < 1.4 || f && !f.over ? 0 : own ? THIN : w.seated ? 1 - 0.94 * hides(w.seated, c, { x: o.x, y: o.y, z: o.z, r: o.B.r || 0.4, h: o.B.h || 0.8 }) : 1; o.k += Math.max(-dt * 3, Math.min(dt * 2.2, to - o.k)); o.B.root.visible = o.k > 0.01; o.B.fade(o.k); o.B.place(o.x, o.y, o.z, o.yaw); o.B.walk(o.v); o.B.lookAt(F.x, F.y + 1.3, F.z);
   }
   function mount(F, at, dt) { // before his figure is drawn
     const o = F.P.mates?.length ? all.get(key(F.P, 0)) : null; if (!F.ride || !o?.B?.body || w.look?.isWaiting?.(o.B.root)) { if (o) down(o); return false; }
@@ -36,7 +37,7 @@ export function createWalk({ C, w, beasts }) {
     o.x = at.x; o.y = at.y; o.z = at.z; o.yaw = at.yaw; o.v = 0; o.go = false; o.lazy = 0; o.say = ''; o.B.lookAt(null); o.seat.pose(at, dt); return o.seat.on;
   }
   return {
-    all, mount,
+    all, mount, seat(F) { const o = F.ride && F.P.mates?.length ? all.get(key(F.P, 0)) : null; return o?.seat?.on ? o.seat : null; }, // his animal under him: mates_guest.js
     update(list, dt, own) {
       used.clear(); for (const { F, n } of list) {
         const T = F.way ||= [], l = T.at(-1), far = l ? Math.hypot(F.x - l[0], F.z - l[2]) : 1e9; if (far > LOST) T.length = 0; if (far > STEP) { T.push([F.x, F.y, F.z]); if (T.length > KEEP) T.shift(); }

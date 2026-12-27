@@ -6,6 +6,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { WINGS, WING_ID, mine, cleanWing, wingsOf, allowedWing } from '../../web/sky/wings/list.js';
 import { DRAWN, feathers, place, blade, spread } from '../../web/sky/wings/shape.js';
 import { wingTap, wingRow } from '../../web/sky/wings/page.js';
+import { icon, ICONS } from '../../web/sky/icons.js';
+import { texts } from '../../web/sky/texts.js';
+import { createInput } from '../../web/sky/input.js';
 import { TALES } from '../../web/sky/echo/rules/tales.js';
 const at = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8');
 
@@ -53,4 +56,24 @@ test('only a look: nothing in how you move knows them, and the service neither',
 });
 test('friends get it with your look, and what they send is cleaned', async () => {
   assert.match(at('echo/together.js'), /cleanWing\(l\.wing\)/); assert.match(at('profile.js'), /cleanWing\(l\.wing\)/); void spread;
+});
+
+test('the card of new wings: not over the open book, and gone when they were put on there', async t => {
+  const { createMoment } = await import('../../web/sky/wings/moment.js');
+  assert.match(readFileSync(new URL('../../web/sky/wings/moment.js', import.meta.url), 'utf8'), /\.sky-book\.is-on~\.wg-card\{opacity:0;pointer-events:none\}/);
+  const made = [], el = () => { const c = new Set(), e = { gone: false, dataset: {}, style: {}, classList: { add: k => c.add(k), remove: k => c.delete(k), toggle() {}, contains: k => c.has(k) }, setAttribute() {}, addEventListener() {}, append() {}, remove() { e.gone = true; } }; made.push(e); return e; };
+  globalThis.document = { createElement: el, head: el() }; globalThis.requestAnimationFrame = f => f(); t.after(() => { delete globalThis.document; delete globalThis.requestAnimationFrame; });
+  const save = { look: { wing: '' }, told: () => false, tell() {}, setLook(l) { Object.assign(save.look, l); } }, you = { root: { position: { x: 0, y: 0, z: 0 } }, wings: {} };
+  const M = createMoment({ store: { state: { tales: { snow: { n: 1 } } } }, save, w: { people: { dress() {} }, fx: {} }, you, ui: { say() {} }, root: el(), p: {}, lang: 'en', quiet: () => true, parts: {}, audio: {} }); t.after(() => M.dispose());
+  await M.open('ice'); const card = made.find(e => e.className === 'wg-card'); assert.ok(card.classList.contains('is-on')); M.look(1.2); assert.ok(card.classList.contains('is-on'), 'it waits for your answer');
+  save.look.wing = 'ice'; M.look(1.2); assert.ok(!card.classList.contains('is-on'), 'they are on your back: nothing left to ask'); assert.equal(save.look.wing, 'ice');
+});
+
+test('the button shows what you glide with: wings or the umbrella, also read aloud, and it changes at once', () => {
+  assert.ok(ICONS.includes('wings')); assert.notEqual(icon('wings'), icon('glide')); assert.equal(icon('wings').split('scale(-1 1)').length, 2, 'two wings, one the mirror of the other');
+  for (const lang of ['en', 'zh']) { const t = texts(lang); assert.notEqual(t('do.wings'), t('do.glide')); for (const k of ['do.wings', 'do.glide', 'hint.jump', 'hint.jump2', 'hint.wall', 'hint.rope']) assert.ok(t.has(k), k); }
+  const el = () => { const e = { attrs: {}, dataset: {}, style: {}, kids: [], classList: { add() {}, remove() {}, toggle() {} }, append(...l) { e.kids.push(...l); }, addEventListener() {}, setAttribute(k, v) { e.attrs[k] = v; }, set innerHTML(h) { e.html = h; e.firstChild ??= { innerHTML: h }; }, get innerHTML() { return e.html; } }; return e; };
+  const doc = { createElement: el, addEventListener() {}, defaultView: { addEventListener() {}, matchMedia: () => ({ matches: true, addEventListener() {} }) } }, root = Object.assign(el(), { ownerDocument: doc }), I = createInput(root), J = I.where('jump');
+  I.show('wings', 'dive', false, 'A'); assert.equal(J.firstChild.innerHTML, icon('wings')); assert.equal(J.attrs['aria-label'], 'A'); I.show('glide', 'dive', false, 'B'); assert.equal(J.firstChild.innerHTML, icon('glide')); assert.equal(J.attrs['aria-label'], 'B');
+  const m = at('main.js'); assert.match(m, /you\.wings && !you\.wings\.away \? 'wings' : 'glide'/); assert.match(m, /input\.show\(s, /); // asked again in every picture
 });

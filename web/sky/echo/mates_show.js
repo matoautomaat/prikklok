@@ -38,6 +38,7 @@ import { rose } from '../combat/view_more_air.js';
 
 export const HELD = 45, FULL = 30, KNEEL = 0.65, LIE = 2.9, WALKS = { low: [1, 0], medium: [2, 1], high: [3, 2] }, MOUNTS = { low: 2, medium: 3, high: 5 } /* animals with a friend on their back at once, the nearest first; who has none runs */, SHARP = { low: [5, 0], medium: [10, 0], high: [14, 9] }, SOFT = 3.5; // metres you still see a weapon, metres you see spells and strokes; s on one knee, s until he stands again; companions of the nearest friend and of the next; metres from the lens to where the nearest and the next keep their fine figure (13,500 triangles, the light one 2,300), and everybody else
 export const most = tier => (tier === 'low' ? 1 : 2); // friends with everything; the others have weapon, blows and dodge, without ribbons, spells, companions and sound
+const STAYS = new Set([40, 55, 59]); // what they leave in the field is there after the film too (combat/rt_full.js: STAYING)
 
 // Out of the way of your own fight: beside the line from the lens to you, and beside the line from you to your animal. -> [dx, dz], at most 1.7 m
 export function aside(at, eye, me, foe, room = 1.35) {
@@ -76,7 +77,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
   // ------------------------------------------------------------ what happened since the last picture
   function hear(S, F, f, now) {
     const h = S.f.hero, foe = f.foes[f.hero.target] || null; for (const e of f.events) {
-      const t = e.type; from.set(F.o.x, F.o.y + 1.05, F.o.z);
+      const t = e.type; if (t === 'spell' && e.skill === F.film?.id && !STAYS.has(e.skill)) continue; /* you watch the film of it */ from.set(F.o.x, F.o.y + 1.05, F.o.z);
       if (t === 'swing' || t === 'cast') { S.begun = e.t; h.action = { kind: t === 'swing' ? 'swing' : f.hero.channel ? 'channel' : 'cast', combo: e.combo || 0, skill: e.skill || 0, rank: e.rank || 1, yaw: e.yaw, t: 0, ...(t === 'swing' && S.stats?.family === 'wand' && { bolt: e.combo === 3 ? 4 : e.combo || 1 }), contact: Math.max(0.03, e.contact / 1000), duration: Math.max(0.08, e.duration / 1000, e.contact / 1000 + 0.05), pulses: 0, charge: 0 }; }
       else if (t === 'stop') { if (h.action?.kind !== 'swing') h.action = null; } else if (t === 'dodge') { S.dodged = e.t; h.direction = e.yaw; h.action = null; }
       else if (t === 'hurt') S.pose?.hurt(foe ? { from: foe } : null); else if (t === 'fallen') S.fell ??= e.t; else if (t === 'hit' && e.combo) S.pose?.hit(e.tier === 'light' ? 0.05 : 0.09);
@@ -93,6 +94,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
     const q = f && !f.over ? f.foes[f.hero.target] : null; S.f.target = q?.seen && q.life > 0 ? Object.assign(S.foe ||= {}, q, { hp: q.life }) : null; S.f.primary = S.f.target;
     if (f?.over === 'lose' && S.lost !== f.n) { S.lost = f.n; S.fell ??= now; } const t = S.fell == null ? -1 : (now - S.fell) / 1000; if (t > LIE || t > 1.2 && Math.hypot(F.o.vx, F.o.vz) > 2.5) S.fell = null; // walking again: never somebody who slides along on his back
     S.f.result = t >= 0 && t < KNEEL ? 'lose' : null; F.p.stun = S.fell != null && t >= KNEEL ? LIE - t : 0;
+    if (F.film && !S.film) { S.spells.length = 0; for (const M of [hounds, wyrms, golden, vast, great]) M?.drop(F); } S.film = !!F.film; // what had begun before the film was there makes room for it
     if (F.film) { h.action = F.film.act; h.dodge = h.hover = h.hidden = 0; S.f.result = null; F.p.stun = 0; S.fell = null; } // FINALE: the long film of his great spell
   }
 
@@ -120,7 +122,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
         else if (m && S.busy) magic.ranged(m, fam, A, hand, S.f.target, thin, low || own, F.P.look?.who, blue);
         const f = F.fight; if (f || S.spells.length) magic.draw(S, now, { x: F.x, y: F.y, z: F.z, yaw: S.yaw, hero: f && !f.over ? { ...f.hero, dodge: h.dodge > 0, channel: (f.hero.channel || A?.kind === 'channel') && !(A?.t < A?.contact) } : {}, hand, foe: S.f.target, skill: A?.skill || 0, load: A?.skill && A.t < A.contact ? Math.min(1, A.t / A.contact) : 0, thin, low: low || own });
       }
-      mirrors?.draw(dt, F => !!all.get(F)?.full && real(F), low || own, L); hounds?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); wyrms?.draw(dt, F => !!all.get(F)?.full && real(F)); golden?.draw(dt, F => !!all.get(F)?.full && real(F), F => inkOf(all.get(F)?.who, 61)); couriers?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); vast?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); great?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); if (ink) ink.finish(dt); walk.update(list, dt, own); if (!guests.p && L.some(F => F.P.guest || F.P.doing?.what.startsWith('carry.'))) guests.p = import('./mates_guest.js').then(m => { guests.o = guests.p === 0 ? null : m.createMatesGuest({ C, w }); }).catch(() => {}); guests.o?.update(L, dt, own);
+      mirrors?.draw(dt, F => !!all.get(F)?.full && real(F), low || own, L); hounds?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); wyrms?.draw(dt, F => !!all.get(F)?.full && real(F)); golden?.draw(dt, F => !!all.get(F)?.full && real(F), F => inkOf(all.get(F)?.who, 61)); couriers?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); vast?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); great?.draw(dt, F => !!all.get(F)?.full && real(F), low || own); if (ink) ink.finish(dt); walk.update(list, dt, own); if (!guests.p && L.some(F => F.P.guest || F.P.doing?.what.startsWith('carry.'))) guests.p = import('./mates_guest.js').then(m => { guests.o = guests.p === 0 ? null : m.createMatesGuest({ C, w, seat: walk.seat }); }).catch(() => {}); guests.o?.update(L, dt, own);
     }); },
     hide() { ink?.clear(); for (const S of all.values()) S.bear?.clear(), S.bird?.clear(), S.light?.hide(); mirrors?.hide(); hounds?.hide(); wyrms?.hide(); golden?.hide(); couriers?.hide(); vast?.hide(); great?.hide(); walk.hide(); guests.o?.hide(); for (const F of all.keys()) ears.drop(F.P.id); }, drop, dispose() { for (const F of [...all.keys()]) drop(F); walk.dispose(); guests.o?.dispose(); guests.o = null; ears.dispose(); mirrors?.dispose(); hounds?.dispose(); wyrms?.dispose(); golden?.dispose(); couriers?.dispose(); vast?.dispose(); great?.dispose(); ink?.dispose(); ink = magic = mirrors = hounds = wyrms = golden = couriers = vast = great = null; },
   };

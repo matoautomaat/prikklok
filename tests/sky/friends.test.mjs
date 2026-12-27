@@ -128,5 +128,11 @@ test('a friend in a palace that you do not have fades in half a second, name and
 test('a friend who can be helped goes before the pat on a wild animal: Pet has no place while you can join', async t => {
   let J = null; const s = setup(t, o => createFriends({ ...o, joining: () => J })); s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }); await s.till(() => s.F.near && b.T.people.size, b); assert.match(s.F.near.id, /^wave\./); assert.equal(s.F.joins, false, 'a wave is no help');
   s.F.pack.of = () => [{ name: 'Bo' }]; J = { id: 'nian', x: 1, y: 1, z: 1 }; await s.go(2, b); assert.equal(s.F.near.id, 'pack.nian'); assert.equal(s.F.joins, true); J = null; await s.go(2, b); assert.equal(s.F.joins, false);
-  const main = fs.readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), line = main.split('\n').find(l => l.includes("put(n.d - 0.6, 'wild.'")); assert.match(line, /if \([^)]*!parts\.friends\?\.joins\) put\(n\.d - 0\.6/);
+  const main = fs.readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), line = main.split('\n').find(l => l.includes("put(n.d - 0.6, 'wild.'")); assert.match(line, /k = isFoe\(q\.species\) \|\| parts\.friends\?\.busy\(q\) \|\|[^?]*\?\.mood/); // that joining goes before Carry, Talk and Pet: button.test.mjs
+});
+
+test('an animal of the pack that a friend is fighting wants no pat while that fight runs, near or far; another home does', async () => {
+  const { busyWith } = await import('../../web/sky/echo/same_fight.js'), S = { kind: 'wild', over: null, L: [{ id: 'grove6.0.1.77' }, { id: 'grove6.1.1.77', dead: true }] }, all = new Map([['b', S]]);
+  assert.equal(busyWith(all, { id: 'grove6.2.1.77', home: 'grove6' }), true, 'also one that has not been seen in the fight yet'); assert.equal(busyWith(all, { id: 'grove60.0.1.77', home: 'grove60' }), false); assert.equal(busyWith(all, { id: 'x', home: 'grove' }), false);
+  S.over = 'win'; assert.equal(busyWith(all, { home: 'grove6' }), false); assert.equal(busyWith(new Map([['b', { kind: 'giant', L: [{ id: 'grove6.0', giant: true }] }]]), { home: 'grove6' }), false); assert.equal(busyWith(null, { home: 'grove6' }), false);
 });
