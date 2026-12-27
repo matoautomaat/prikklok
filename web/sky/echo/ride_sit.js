@@ -54,7 +54,7 @@ export function createSit() {
       o.set(0, (S.up + S.lift) / B.root.scale.y, 0).applyQuaternion(back); p.add(o).multiplyScalar(B.root.scale.y).applyQuaternion(tilt).add(B.root.position); { const y = p.y - B.root.position.y; S.mean = S.mean ? S.mean + (y - S.mean) * (1 - Math.exp(-dt * 3)) : y; if (!air) p.y -= clamp(y - S.mean, -0.1, 0.1) * 0.55 * clamp(S.lift / 0.03, 0, 1) * 0.6; } /* in a sprint you stand in your knees and take up its rocking, so your head stays still */ out.x = p.x; out.y = p.y - HIGH; out.z = p.z; return out;
     },
     body(c, dt) { // after the pose, before hair and cloth
-      const B = c.bones; if (!S.fitted || !B.thigh_l || !B.hips) return; S.now = c; S.t += dt; const g = S.umb, h = B.hips; c.sat = S.kind === 'cross' && S.on > 0.55 ? HIGH - S.way.up + 0.01 : 0; // cross-legged: a cloak lies on what you sit on, not over the edge of it (worn_cloak.js)
+      const B = c.bones; if (!S.fitted || !B.thigh_l || !B.hips) return; S.now = c; S.t += dt; const g = c.wings && !c.wings.away ? 0 : S.umb /* PRINCESS WINGS: they carry you both, the hands stay on its neck */, h = B.hips; c.sat = S.kind === 'cross' && S.on > 0.55 ? HIGH - S.way.up + 0.01 : 0; // cross-legged: a cloak lies on what you sit on, not over the edge of it (worn_cloak.js)
       // the hips lie as the back lies: the turn of the root without its heading, then its trunk
       e.setFromQuaternion(tilt); e.y = 0; q.setFromEuler(e); trunk.copy(q).multiply(back); if (S.fitted.seat.tip) trunk.multiply(face.setFromAxisAngle(UPX, S.fitted.seat.tip * Math.PI / 180)); h.quaternion.copy(trunk); const turn = (S.way?.turn || 0) * step(0.3, 1, S.on); if (turn) h.quaternion.multiply(face.setFromAxisAngle(UPY, turn)); h.position.set(0, HIGH, 0);
       legs(c);

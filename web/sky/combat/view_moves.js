@@ -159,7 +159,7 @@ export function createMoves() {
   // The bite and the claw really come to you: the whole body shoots forward to where you are, and is back before the next one.
   const DART = { nip: 1, claw: .75, back: .75 };
   function reach(s, F, dt) {
-    const { B, e } = s, q = e.cue, m = q?.light && DART[q.id], hit = !q && strikeOf(e);
+    const { B, e } = s, q = e.cue, hit = (!q || q.plain) && strikeOf(e), m = !hit && q?.light && DART[q.id];
     if (m && !e.stun) {
       const u = q.t / q.duration, P = B.root.position, gap = hypot(F.player.x - P.x, F.player.z - P.z) - .25 - B.r * (B.size / B.tall) * .9;
       s.far = clamp(gap * m, 0, 1.1) / (B.body.form.size * B.size); s.lunge = u > .8 ? s.far * clamp((u - .8) / .17) ** 1.6 : 0;

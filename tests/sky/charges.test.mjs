@@ -1,7 +1,7 @@
-// Three ultimates can be saved up: each costs the same hits as before, one press uses one, the next only after it has ended, kept after a fight, and the same on the server.
+// Three ultimates can be saved up: each costs the same hits as before, one press uses one (all three when they are all full: the owner, 27-12-2026), the next only after it has ended, kept after a fight, and the same on the server.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SPELLS, CHARGES, CHARGE, POINTS, isUltimate, needOf, chargesIn } from '../../web/sky/echo/rules/spells.js';
+import { SPELLS, CHARGES, CHARGE, FULL_COSTS, POINTS, isUltimate, needOf, chargesIn } from '../../web/sky/echo/rules/spells.js';
 import * as server from '../../supabase/functions/echo/rules/spells.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { charge, gemsNow, usesNow, busyWith, OVER } from '../../web/sky/combat/rt_spells.js';
@@ -25,23 +25,23 @@ test('blows fill them one after the other, each says so once; before the first i
     assert.deepEqual(said, [1, 2, 3]); assert.deepEqual(at, [1, 2, 3].map(n => Math.ceil(needOf(id) * n - 1e-6)), String(id)); const q = stateOf(F, id); assert.equal(q.uses, 3); assert.equal(q.charges, 3); assert.equal(q.full, 1); assert.equal(q.whole, 3);
   }
 });
-test('one press spends exactly one: a double tap, hammering and a finger that stays down too', () => {
-  for (const id of GREAT) for (const way of ['tap', 'double', 'hammer', 'hold']) {
-    const F = full(id); let n = 0; for (let i = 0; i < 30; i++) F.step(IDLE); const end = LASTING.includes(id) ? 240 : SPELLS[id].wind + OVER[id];
+test('one press spends exactly one, and with all three full exactly those three: a double tap, hammering and a finger that stays down too', () => {
+  for (const id of GREAT) for (const had of [2, 3]) for (const way of ['tap', 'double', 'hammer', 'hold']) {
+    const F = make(id, { [id]: had }); let n = 0; for (let i = 0; i < 30; i++) F.step(IDLE); const end = LASTING.includes(id) ? 240 : SPELLS[id].wind + OVER[id];
     for (let i = 0; i < end; i++) { const on = way === 'tap' ? i === 0 : way === 'double' ? i === 0 || i === 8 : way === 'hammer' ? i % 3 === 0 : true; F.step(on ? press(id) : IDLE); n += casts(F, id); }
-    assert.equal(n, 1, `${id} ${way}`); assert.equal(usesNow(F, id), 2, `${id} ${way}`);
+    assert.equal(n, 1, `${id} ${way}`); assert.equal(usesNow(F, id), had === 3 ? 3 - FULL_COSTS : 1, `${id} ${way} ${had}`);
     if (way === 'hold' && !LASTING.includes(id)) { for (let i = 0; i < 300; i++) { F.step(press(id)); n += casts(F, id); } assert.equal(n, 1, id + ' held on after it has ended'); }
   }
 });
-test('the next one only begins when the last has completely ended; then all three can be used, one by one, each with everything it does', () => {
+test('the next one only begins when the last has completely ended; then two saved can be used, one by one, each with everything it does', () => {
   for (const id of GREAT) for (const rank of [1, 4]) {
-    const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, seed: 4, enemies: [0, 1, 2].map(i => ({ id: 'd' + i, species: 'porsela', level: 60, x: i - 1, y: 0, z: 4, hp: 1e8, max: 1e8, r: .6, stationary: true, dummy: true })), stats: { hp: 1e5, skills: [id, 1, 23], level: 60, crit: 0, ranks: { [id]: rank } }, charge: { [id]: 3 } });
+    const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, seed: 4, enemies: [0, 1, 2].map(i => ({ id: 'd' + i, species: 'porsela', level: 60, x: i - 1, y: 0, z: 4, hp: 1e8, max: 1e8, r: .6, stationary: true, dummy: true })), stats: { hp: 1e5, skills: [id, 1, 23], level: 60, crit: 0, ranks: { [id]: rank } }, charge: { [id]: 2 } });
     const begun = [], sum = [], winds = []; let last = -1; // step of the last thing the running one did
-    for (let i = 0; i < 6000 && (begun.length < 3 || i < begun[2] + 1700); i++) {
+    for (let i = 0; i < 6000 && (begun.length < 2 || i < begun[1] + 1700); i++) {
       F.step(i % 5 ? IDLE : press(id)); const wind = F.events.find(e => e.type === 'spell' && e.skill === id && e.stage === 'wind'); if (wind) { if (begun.length) assert.ok(last < i, `${id}: the last one still did something`); winds.push(i); }
       for (const e of F.events) if (e.skill === id && e.type !== 'short') { if (e.type === 'cast') { begun.push(i); sum.push(0); } if (begun.length) last = Math.max(last, i); if (e.type === 'hit') sum[sum.length - 1] += e.amount; if (winds.length > begun.length) assert.notEqual(e.type, 'hit', `${id}: a blow of the last one in the next`); }
     }
-    assert.equal(begun.length, 3, `${id} rank ${rank}`); assert.equal(winds.length, 3, 'every one has its own beginning, so its own film'); assert.equal(usesNow(F, id), 0);
+    assert.equal(begun.length, 2, `${id} rank ${rank}`); assert.equal(winds.length, 2, 'every one has its own beginning, so its own film'); assert.equal(usesNow(F, id), 0);
     if (!LASTING.includes(id) && id !== 8) for (const q of sum) assert.ok(Math.abs(q / sum[0] - 1) < .25, `${id}: ${sum}`);
   }
 });
