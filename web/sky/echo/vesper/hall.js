@@ -1,6 +1,6 @@
 // VESPER, his hall after the fight. The shell breaks into light and ash, a tired man kneels there, and two friends step out of the light: Orin and Kael.
 // You walk up to one or tap his name: his power in one line with a small moving picture, "Learn his power" or "Not yet". He may walk with you (guest.js).
-// The camera stays yours, except one calm turn towards them when they are behind you; all of it can be skipped. The service counts, gives and keeps.
+// The camera stays yours, except in the few seconds in which it happens (lens.js); a step, a finger or Skip ends that. The service counts, gives and keeps.
 //   const H = createHall(X, court, lord, lost)     H.called: you asked for the fight again     H.near  for the button     H.scene: is it playing     H.update(dt)  H.dispose()
 import { createFolk } from '../folk.js';
 import { people } from '../tales/looks.js';
@@ -13,6 +13,7 @@ import { esc } from '../../ui.js';
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { MAN, SAYS } from './men.js';
 import { stillOf, faceOf } from './film.js';
+import { createLens, FACE, BACK, SIDE, SIDE_TALL, AHEAD } from './lens.js';
 const { hypot, atan2, sin, cos, min, max, abs, PI } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - PI * 2 * Math.round(a / (PI * 2)), ease = k => k * k * (3 - 2 * k);
 const LONGEST = 8, AWAY = 60, ORDER = ['vesperman', 'orin', 'kael'];
 const CSS = `.vh-l{position:absolute;inset:0;pointer-events:none}.sky .vh-t{position:absolute;left:0;top:0;min-width:88px;min-height:44px;padding:5px 14px 6px;border-radius:22px;background:#1b1730b8;color:#fffaea;font:600 14px/1.2 var(--sans,sans-serif);text-align:center;pointer-events:auto;opacity:0;transition:opacity .25s;will-change:transform;box-shadow:0 0 0 1.5px #ffffff2b}.vh-t.is-on{opacity:1}.sky .vh-t:not(.is-on){pointer-events:none}.vh-t small{display:block;font:500 12px/1.2 var(--sans,sans-serif);color:#d9ccff}
@@ -24,7 +25,7 @@ const CSS = `.vh-l{position:absolute;inset:0;pointer-events:none}.sky .vh-t{posi
 @media (orientation:portrait){.vh-p{flex-direction:column;gap:8px;width:min(420px,calc(100% - 24px))}.vh-m{flex:0 0 auto;width:100%;max-height:26vh}}`;
 
 export function createHall(X, q, lord, lost) {
-  const { w, me, p, store, ui, fx, look, t, cam } = X, parts = X.parts, zh = t.lang === 'zh', say_ = k => SAYS[k][zh ? 1 : 0], talk = createTalk({ ui, t, w, me, reach: 17 }), sound = (n, o) => X.audio?.play?.(n, o), hero = () => store.state.hero, wins = () => hero()?.bosses?.vesper | 0;
+  const { w, me, p, store, ui, fx, look, t, cam } = X, parts = X.parts, zh = t.lang === 'zh', say_ = k => SAYS[k][zh ? 1 : 0], lens = createLens({ cam, me, q, root: X.root, pets: () => (parts.ride?.on ? null : parts.pack) }), talk = createTalk({ ui, t, w, me, reach: 17, low: () => lens.on }), sound = (n, o) => X.audio?.play?.(n, o), hero = () => store.state.hero, wins = () => hero()?.bosses?.vesper | 0;
   // where they are: he in the middle of his hall, the two a step nearer to you, left and right. Forward is where he looked at you from (q.yaw)
   let yaw = q.yaw, f = [sin(yaw), cos(yaw)]; const put = (ahead, side) => ({ x: q.x + f[0] * ahead + f[1] * side, y: q.y, z: q.z + f[1] * ahead - f[0] * side }), PLACE = {}, stand = to => { yaw = to; f = [sin(yaw), cos(yaw)]; PLACE.vesperman = put(0, 0); const wide = innerWidth > innerHeight ? 2.7 : 1.75; /* an upright phone is narrow */ PLACE.orin = put(1.3, -wide); PLACE.kael = put(1.3, wide); }; stand(yaw);
   const style = document.createElement('style'); style.textContent = CSS; document.head.append(style); const layer = ui.layer('vh-l'), V = new THREE.Vector3(), N = {};
@@ -47,7 +48,7 @@ export function createHall(X, q, lord, lost) {
   // ------------------------------------------------------------ the scene: at most eight seconds, and it never holds you
   function begin() {
     stand(hypot(me.x - q.x, me.z - q.z) > 1 ? atan2(me.x - q.x, me.z - q.z) : yaw); // wherever the fight ended: they step out towards you
-    const first = wins() < 2, L = first ? MAN.vesperman.freed : MAN.vesperman.once; scene = { t: 0, L, i: -1, men: false }; fresh = true; const o = PLACE.vesperman; A.vesperman.set(o.x, o.y, o.z, yaw); A.vesperman.play('knees'); A.orin.band = 'joy';
+    const first = wins() < 2, L = first ? MAN.vesperman.freed : MAN.vesperman.once; scene = { t: 0, L, i: -1, men: false, yaw: lens.begin(yaw) }; fresh = true; const o = PLACE.vesperman; A.vesperman.set(o.x, o.y, o.z, scene.yaw); A.vesperman.play('knees'); A.orin.band = 'joy';
     for (const k of ['orin', 'kael']) A[k].set(o.x, o.y, o.z, yaw);
     fx?.burst?.('glow', o.x, o.y + 1.2, o.z, { scale: 3 }); fx?.burst?.('stars', o.x, o.y + 1.6, o.z, { n: 14 }); fx?.burst?.('puff', o.x, o.y + .8, o.z, { n: 12, scale: 1.6 }); sound('gem', { vol: .8 });
     turned = !!cam;
@@ -55,13 +56,18 @@ export function createHall(X, q, lord, lost) {
   }
   function play(dt) {
     const s = scene, a = A.vesperman; s.t += dt; shown.vesperman = min(1, s.t / .9); if (s.t < 2.6 && (s.ash = (s.ash || 0) - dt) < 0) { s.ash = .16; fx?.burst?.('fireflies', q.x, q.y + .8 + s.t * .5, q.z, { n: 3 }); }
-    const each = 6.4 / max(2, s.L.length), i = min(s.L.length - 1, s.t < .7 ? -1 : (s.t - .7) / each | 0); if (i > s.i) { s.i = i; talk.say(a, s.L[i], each - .2); }
+    const each = 5.3 / max(2, s.L.length), i = min(s.L.length - 1, s.t < .7 ? -1 : (s.t - .7) / each | 0); if (i > s.i) { s.i = i; talk.say(a, s.L[i], each - .2); }
     const pose = s.t > 5.4 ? 'rise' : s.t > 1.9 ? 'hands' : 'knees'; if (s.pose !== pose) { s.pose = pose; if (pose !== 'knees') a.play(pose, pose === 'rise' ? { once: true, then: () => a.play('idle') } : undefined); } // he looks at his own hands, and gets up
-    if (s.t > 3 && !s.men) { s.men = true; for (const k of ['orin', 'kael']) fx?.burst?.('glow', q.x, q.y + 1.2, q.z, { scale: 1.6 }); sound('pick', { vol: .7 }); }
-    if (s.men) { const k = clamp((s.t - 3) / 2.8, 0, 1), e = ease(k); for (const id of ['orin', 'kael']) { const o = PLACE[id]; shown[id] = away(id) ? 0 /* he stands beside you already */ : min(1, k * 2.4); A[id].set(q.x + (o.x - q.x) * e, q.y, q.z + (o.z - q.z) * e, k < 1 ? atan2(o.x - q.x, o.z - q.z) : A[id].yaw + wrap(yaw - A[id].yaw) * min(1, dt * 5)); } }
+    if (s.t > FACE - .05 && !s.men) { s.men = true; for (const k of ['orin', 'kael']) fx?.burst?.('glow', q.x, q.y + 1.2, q.z, { scale: 1.6 }); sound('pick', { vol: .7 }); }
+    const tall = innerHeight > innerWidth, S = sin(s.yaw), C = cos(s.yaw), turn = (a, y, k) => a.yaw + wrap(y - a.yaw) * min(1, dt * k);
+    if (s.men) { // out of the light to the left and right of him in the picture, and when the lens goes back to you, on to their own places
+      const k = clamp((s.t - FACE) / 1.5, 0, 1), e = ease(k), g = clamp((s.t - BACK) / 1.3, 0, 1), h = ease(g);
+      for (const id of ['orin', 'kael']) { const o = PLACE[id], n = (tall ? SIDE_TALL : SIDE) * MAN[id].side, x = q.x + (S * AHEAD + C * n) * e, z = q.z + (C * AHEAD - S * n) * e; shown[id] = away(id) ? 0 /* he stands beside you already */ : min(1, k * 2.4); A[id].set(x + (o.x - x) * h, q.y, z + (o.z - z) * h, turn(A[id], g > 0 && g < .9 ? atan2(o.x - x, o.z - z) : g ? yaw : s.yaw, 6)); }
+    }
+    if (s.t > BACK) a.set(q.x, q.y, q.z, turn(a, yaw, 4)); lens.update(s.t, a.at('face').y - q.y, tall, away('orin') ? 1 : away('kael') ? -1 : 0);
     if (s.t >= LONGEST - .5) end();
   }
-  function end() { if (!scene) return; scene.x.remove(); scene = null; turned = null; talk.stop(); if (!/rise|idle/.test(A.vesperman.move)) A.vesperman.play('ground'); for (const id of ORDER) { const o = PLACE[id]; shown[id] = id !== 'vesperman' && away(id) ? 0 : 1; if (hypot(A[id].x - o.x, A[id].z - o.z) > .4) A[id].set(o.x, o.y, o.z, yaw); } }
+  function end() { if (!scene) return; lens.off(); scene.x.remove(); scene = null; turned = null; talk.stop(); if (!/rise|idle/.test(A.vesperman.move)) A.vesperman.play('ground'); for (const id of ORDER) { const o = PLACE[id]; shown[id] = id !== 'vesperman' && away(id) ? 0 : 1; if (hypot(A[id].x - o.x, A[id].z - o.z) > .4) A[id].set(o.x, o.y, o.z, yaw); } }
 
   // ------------------------------------------------------------ one of the two: his power, and whether you want it
   function shut() { const b = panel; panel = null; if (!b) return; parts.prize?.film?.hide?.(); b.e.classList.remove('is-on'); setTimeout(() => b.e.remove(), 240); }
@@ -101,7 +107,7 @@ export function createHall(X, q, lord, lost) {
     if (panel && (!there() || hypot(A[panel.id].x - me.x, A[panel.id].z - me.z) > 17 /* a name can be tapped from 15 m */)) shut();
   }
   return {
-    get called() { return called; }, get near() { return near; }, get scene() { return !!scene; }, get calm() { return !!scene || calm; }, get people() { return A; }, get busy() { return busy || !!panel; }, go, skip: end, quiet,
+    get called() { return called; }, get near() { return near; }, get scene() { return !!scene; }, get since() { return scene ? scene.t : -1; }, get view() { return lens.view; }, get calm() { return !!scene || calm; }, get people() { return A; }, get busy() { return busy || !!panel; }, go, skip: end, quiet,
     update(dt) {
       T += dt; const d = hypot(me.x - q.x, me.z - q.z), close = d < AWAY && abs(me.y - q.y) < 45, n = wins(); talk.update(dt);
       if (called) { if (parts.combat?.on) started = true; if (!close || n > seen) called = false; } // far away again: he sits there as before
@@ -113,12 +119,12 @@ export function createHall(X, q, lord, lost) {
       for (const id of ORDER) {
         const a = A[id], to = on && !(id !== 'vesperman' && away(id)) ? 1 : 0; if (!scene) shown[id] = clamp(shown[id] + (to ? dt * 1.6 : -dt * 3), 0, 1); a.show(shown[id] > .01); a.fade(shown[id]);
         if (!scene && id !== 'vesperman') { const y = d < 12 ? atan2(me.x - a.x, me.z - a.z) : yaw, o = PLACE[id]; a.set(o.x, o.y, o.z, a.yaw + clamp(wrap(y - a.yaw), -dt * 2, dt * 2)); }
-        d < 12 ? a.look(me.x, me.y + 1.5, me.z) : a.look(null);
+        if (scene && lens.on) { id === 'vesperman' && scene.t < 2.1 ? a.look(null) /* his own hands */ : a.look(q.x + sin(scene.yaw) * 4, q.y + 1.5, q.z + cos(scene.yaw) * 4); } else d < 12 ? a.look(me.x, me.y + 1.5, me.z) : a.look(null);
       }
       const v = A.vesperman; if (!scene && v.move === 'idle') v.play('ground'); // cross-legged, in peace
       if (on) for (const id of ORDER) { const a = A[id], e = hypot(me.x - a.x, me.z - a.z); if (shown[id] > .5 && e < .75 && !p.rail) { const k = min(.75 - e, 4 * dt), u = e > .01 ? [(me.x - a.x) / e, (me.z - a.z) / e] : f; p.x += u[0] * k; p.z += u[1] * k; } } // nobody walks through them
       F.update(dt); around(d);
     },
-    dispose() { closed = true; scene?.x.remove(); shut(); talk.dispose(); F?.dispose(); layer.remove(); style.remove(); },
+    dispose() { closed = true; lens.off(0.01); scene?.x.remove(); shut(); talk.dispose(); F?.dispose(); layer.remove(); style.remove(); },
   };
 }
