@@ -9,6 +9,7 @@ import { createTable, THINK } from './table.js';
 import { createNotes } from './sound.js';
 import { scene } from './low.js';
 import { bring } from './stage.js';
+import { createWall } from './clock.js';
 import * as memory from './rules/memory.js';
 import * as four from './rules/four.js';
 import * as cards from './rules/cards.js';
@@ -21,6 +22,7 @@ export function createShell(X, { door = () => null, stamp = () => false, moved =
   const KEY = 'sky.games.' + (X.save?.who || 'me'); let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* begin afresh */ } if (typeof kept !== 'object' || Array.isArray(kept)) kept = {}; const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* full or private */ } };
   let on = null, layer = null, top, body, tip, count, view = null, viewKey = '', table = null, round = null, T = 0, ended = 0, sheet = null, chip = null, room = null, roomDoor = null, dead = false, lastText = '', tipT = 0, wait = null, turn = '', held = 0, tell = 9; const other = (i, bots) => say(NAMES[bots % 3]);
 
+  const wall = createWall();
   // ---------------------------------------------------------------- friends
   function rooms() { // the door is there while "playing together" is on and somebody can hear us
     const d = door(); if (d === roomDoor) return room; room?.close(); room = null; roomDoor = d; if (!d) return null;
@@ -76,9 +78,9 @@ export function createShell(X, { door = () => null, stamp = () => false, moved =
   function close() { if (!layer) return; room?.leave(); drop(); shut(); if (view?.stage && X.X) X.X.anim = null; view?.stop(); view = table = round = null; viewKey = ''; wait = null; removeEventListener('keydown', esc_, true); layer.remove(); layer = tip = null; on = null; ended = 0; X.root.classList.remove('is-quiet'); X.input?.surface?.(); X.audio?.play?.('fold'); moved(false); }
 
   function update(dt) {
-    rooms()?.tick(); if (!layer) return; if ((tipT -= dt) < 0) tip.classList.add('is-off'); const btn = layer.querySelector('[data-friends]'), some = !!room?.people().length; if (btn && !btn.closest('.gm-end')) btn.style.visibility = some ? '' : 'hidden'; if (!view || !round) return;
+    rooms()?.tick(); const real = wall.tick(); /* by the wall, not by the pictures */ if (!layer) return; if ((tipT -= dt) < 0) tip.classList.add('is-off'); const btn = layer.querySelector('[data-friends]'), some = !!room?.people().length; if (btn && !btn.closest('.gm-end')) btn.style.visibility = some ? '' : 'hidden'; if (!view || !round) return;
     if (table) { if ((view.free() || table.seats[table.state.turn]?.me) && table.tick()) show(); }
-    else { T = round.solo ? T + (T < 0 && (sheet?.ask || view.stage && !view.stage.ready && (held += dt) < 6) ? 0 : dt) : (common() - round.at) / 1000; const n = T < 0 && T > -2.4 ? Math.ceil(-T / 0.8) : T >= 0 && T < 0.7 ? say('go') : ''; if (count.textContent !== String(n)) { count.textContent = n; count.hidden = n === ''; if (n) notes.note(typeof n === 'number' ? 2 : 6, 0.18, 0.3); } view.frame(Math.min(dt, 0.1), T); const s = view.text(), many = view.many > 1 ? ` · ${view.rank()}/${view.many}` : '', time = view.me ? ` · ${(view.me.done || view.me.t).toFixed(1)} s` : ''; if (s + many + time !== lastText) { lastText = s + many + time; top.innerHTML = `<b>${s}</b><span>${(many + time).slice(3)}</span>`; } }
+    else { T = round.solo ? T + (T < 0 && (sheet?.ask || view.stage && !view.stage.ready && (held += dt) < 6) ? 0 : real) : (common() - round.at) / 1000; const n = T < 0 && T > -2.4 ? Math.ceil(-T / 0.8) : T >= 0 && T < 0.7 ? say('go') : ''; if (count.textContent !== String(n)) { count.textContent = n; count.hidden = n === ''; if (n) notes.note(typeof n === 'number' ? 2 : 6, 0.18, 0.3); } view.frame(Math.min(dt, 0.1), T); const s = view.text(), many = view.many > 1 ? ` · ${view.rank()}/${view.many}` : '', time = view.me ? ` · ${(view.me.done || view.me.t).toFixed(1)} s` : ''; if (s + many + time !== lastText) { lastText = s + many + time; top.innerHTML = `<b>${s}</b><span>${(many + time).slice(3)}</span>`; } }
     if (round.result && !round.solo && tell < 4 && ended >= tell * 1.6) { tell++; room?.send({ k: 'd', s: GAMES[on.game].points ? round.result.p : round.result.t }); } /* more than once: a word can get lost, and then you would both have won */ if (ended && sheet) ended += dt; if (ended && !sheet) { ended += dt; if (ended > (table?.state.line ? 2.6 : table ? 1.2 : 0.9)) finish(); /* four in a row: first see the row */ }
   }
   function paint(dt = 0) { // instead of the world: a scene of our own, or one quiet colour behind the cards

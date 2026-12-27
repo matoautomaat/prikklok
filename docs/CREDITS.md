@@ -4,6 +4,7 @@
   and Night Skies Division (<https://www.nps.gov/subjects/sound/sounds-thunder.htm>), filtered, retimed and layered with synthesized electrical sounds.
   A work of the U.S. federal government, public domain in the United States; credit as they ask. Made small by `art/sky/arc_sound.sh`.
 - **Great spells** (`web/sky/assets/spell/`: `meteor_small`, `meteor_big`, `verdict_rise`, `verdict_hit`, `river`, `dragon_roar`, `bear_roar`, `bear_snarl`, `hound_growl`, `hound_roar`): made with a sound generator for this game.
+- **Ordinary spells** (`web/sky/assets/spell/fire_*`, `again_*`, `cloud_*`, `ring_*`, `swallow_*`, `phoenix_*`, `sun_*`, `fox_*`, `turn_*`, `shield_*`, `ram_*`): cut by `art/sky/ult_sound/fight_small.py` from real recordings (CC0 or Public Domain Mark). Every recording, with its maker, page and licence: [`SPELL-SOUND-SOURCES.md`](SPELL-SOUND-SOURCES.md).
 - **Starless Hour and Altar of Still Water** (`web/sky/assets/ult/f64.mp3`, `f65.mp3`): mixed by `art/sky/ult_sound/64.py` and `65.py` from real recordings (public domain or CC0) with tones of our own. Every recording, with its maker, page and licence: [`ULT-SOUND-SOURCES-64-65.md`](ULT-SOUND-SOURCES-64-65.md).
   The short sounds of both spells in the fight (`web/sky/assets/spell/starless_*.mp3`, `altar_*.mp3`): `fight_64_65.py`, the same recordings.
   The first sound of both films (`art/sky/spells/starless_sound.py`, `art/sky/altar_sound.py`) is no longer in the game; those scripts would write over the new one.

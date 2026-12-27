@@ -13,7 +13,7 @@ function brolly(a, b) { // eight ribs, two colours, a hooked stick; it opens fro
   m.add(g, (x, y, z, r) => blend(blend(A, C, Math.floor((Math.atan2(r.x, r.z) / PI / 2 + 1) * n) % 2 ? 1 : 0), A, 0), { at: [0, .62, 0] }); pole(m, O, '#8a5a3a', [0, -.12, 0], [0, 1.08, 0], .013, .011, 6); m.add(new THREE.TorusGeometry(.045, .012, 5, 10, PI), '#8a5a3a', { at: [.045, -.12, 0], turn: [0, 0, PI] }); return m;
 }
 export async function createFigure({ w, look = w.look, id }) {
-  const [kind, c1, c2] = WHO_WALKS[id], F = await people({ createFolk, w, look, kinds: [kind] }), P = F.make(kind), K = bench({ row: { id: 'umbrella' }, look, ground: () => 0 }), top = K.mesh(brolly(c1, c2), { name: 'her umbrella' }), root = new THREE.Group(); top.visible = false; w.scene.add(K.G); P.show(false).fade(0); P.mood('happy');
+  const [kind, c1, c2] = WHO_WALKS[id], F = await people({ createFolk, w, look, kinds: [kind], along: true }), P = F.make(kind), K = bench({ row: { id: 'umbrella' }, look, ground: () => 0 }), top = K.mesh(brolly(c1, c2), { name: 'her umbrella' }), root = new THREE.Group(); top.visible = false; w.scene.add(K.G); P.show(false).fade(0); P.mood('happy');
   let on = false, open = 0, idle = 0;
   const B = {
     root, r: .3, h: 1.62, P, id, yaw: 0, get busy() { return P.move !== 'idle'; }, get floats() { return on; },

@@ -71,7 +71,7 @@ test('asking a friend: yes brings both to the same seed and seats, no and silenc
   R[0].ask('aaaa1', 'cards', 0); R[0].ask('aaaa2', 'cards', 0); run(500); const l = got.filter(g => g[0] === 'asked'); assert.equal(l.length, 2); R[1].yes(l.find(g => g[1] === 1)[2]); R[2].no(l.find(g => g[1] === 2)[2]); run(1500); assert.equal(got.filter(g => g[0] === 'go').length, 2); R[0].leave(); R[1].leave(); run(500); got.length = 0; R[0].ask('aaaa1', 'race', 0); run(40000); assert.ok(got.some(g => g[0] === 'late' && g[1] === 0)); assert.ok(!got.some(g => g[0] === 'go'));
 });
 test('every game has its place, its words in English and Chinese, and you can stand there', () => {
-  assert.deepEqual([...Object.keys(GAMES), 'party', ...ORDER].sort(), [...KEYS].sort()); for (const g of Object.values(GAMES)) for (const w of [g.name, g.tip]) { assert.equal(w.length, 2); assert.match(w[1], /[\u4e00-\u9fff]/); assert.doesNotMatch(w[0], /[\u4e00-\u9fff]/); } for (const w of Object.values(WORDS)) assert.equal(w.length, 2);
+  assert.deepEqual([...Object.keys(GAMES), 'party', 'climb', ...ORDER].sort(), [...KEYS].sort()); for (const g of Object.values(GAMES)) for (const w of [g.name, g.tip]) { assert.equal(w.length, 2); assert.match(w[1], /[\u4e00-\u9fff]/); assert.doesNotMatch(w[0], /[\u4e00-\u9fff]/); } for (const w of Object.values(WORDS)) assert.equal(w.length, 2);
   for (const p of PARK) { assert.ok(byId[p.gate], p.gate); assert.ok(GAMES[p.game]); if (COURSES[p.game]) assert.ok(COURSES[p.game][p.v]); } assert.equal(new Set(PARK.map(p => p.game)).size, Object.keys(GAMES).length);
   const C = parkCourse(); for (const g of [...gates, { id: 'stage', x: STAGE[0], z: STAGE[1] }]) { assert.ok(Math.abs(floorAt(C, g.x, g.z, 1, 0.2)) < 0.15, `${g.id}: you can stand there`); for (const p of PARK) assert.ok(Math.hypot(byId[p.gate].x - g.x, byId[p.gate].z - g.z) > 7, `${g.id} and ${p.gate}: one button at a time`); }
 });
@@ -89,4 +89,13 @@ test('again with a friend: the question reaches somebody who still looks at the 
 });
 test('a tap counts at the moment of the finger, also when the picture was late', async t => {
   const { createMoment } = await import('../../web/sky/echo/games/kit.js'); let now = 1000; t.mock.method(performance, 'now', () => now); const M = createMoment(); M.see(5); now = 1080; assert.ok(Math.abs(M.now() - 5.08) < 1e-9); assert.ok(Math.abs(M.now(940) - 4.94) < 1e-9, 'before the last picture'); assert.ok(Math.abs(M.now(5000) - 5.1) < 1e-9 && M.now(0) >= 4.7);
+});
+test('a slow phone drives as fast as a quick one: the same run at 8, 20 and 60 pictures a second ends within 2 percent, by the wall and by its own time', async () => {
+  const { createWall, createPace } = await import('../../web/sky/echo/games/clock.js'), { course, begin, drive, helm, STEP } = track;
+  for (const name of ['garden', 'ember', 'lantern', 'reed']) {
+    const run = (fps, rough = 0) => { const C = course(name), c = begin(C, 0), R = rng(3); let now = 5000, T = 0, wall = 0, most = 0; const W = createWall(undefined, () => now), P = createPace(STEP); W.tick(); let hand = null;
+      while (!c.done && wall < 200) { const d = 1000 / fps * (1 + (R() - 0.5) * rough); now += d; wall += d / 1000; T += W.tick(); hand = helm(C, c, 0.5, 0); /* the thumb is read once a picture */ most = Math.max(most, P.run(T, () => drive(C, c, hand))); } return { wall, own: c.done, most }; };
+    const best = run(60); for (const [fps, rough] of [[8, 0], [20, 0], [60, 0.8], [10, 0.8]]) { const r = run(fps, rough), say = `${name} ${fps}: ${JSON.stringify(r)} against ${JSON.stringify(best)}`; assert.ok(r.own > 0, say); assert.ok(Math.abs(r.wall - r.own) < 0.02 * r.own + 0.15, 'its own time is the time on the wall. ' + say); if (!rough) assert.ok(Math.abs(r.own / best.own - 1) < 0.02, say); assert.ok(r.most <= 16, say); }
+  }
+  let now = 0; const W = createWall(undefined, () => now); W.tick(); now = 60000; assert.equal(W.tick(), 0.25, 'a phone that was put away does not jump ahead');
 });
