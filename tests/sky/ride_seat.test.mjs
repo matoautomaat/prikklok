@@ -9,7 +9,7 @@ import { RIDES, lastStage, rideOf } from '../../web/sky/echo/rules/grow.js';
 import { BY_ID, SPECIES } from '../../web/sky/echo/rules/species.js';
 import { SEATS, seatOf } from '../../web/sky/echo/ride_seat.js';
 import { MORE } from '../../web/sky/echo/ride_dash.js';
-import { P } from '../../web/sky/sim.js';
+import { P, floorAt } from '../../web/sky/sim.js';
 import { makeCourse as castle } from '../../web/sky/places/castle.js';
 
 globalThis.self ??= globalThis;
@@ -139,4 +139,13 @@ test('who sits in a long dress gathers it: the panels lose their wide hem, so it
   const s = readFileSync(new URL('../../web/sky/people.js', import.meta.url), 'utf8'), G = new Function('return ' + s.match(/GATHER = (\{.*?\} \});/)[1])(), body = s.match(/const lap = (.*?);\s*for \(const \[q, y\] of c\.gather\) (.*?;) else/s); assert.ok(G.asami && body, 'the dress is gathered');
   for (const k of ['x_k0', 'x_k1', 'x_k5']) { const v = G.asami[k]; assert.ok(v[0] < 0.7 && v[1] >= 0.95, k + ': narrow, and as long as it is'); }
   for (const k of ['x_m0', 'x_m1', 'x_m5']) { const at = (sat, on) => { const q = { scale: { set(...v) { this.v = v; } } }, c = { sat, gather: [[q, G.asami[k]]] }; new Function('c', 'k', `const lap = ${body[1]}; for (const [q, y] of c.gather) ${body[2]}`)(c, on); return q.scale.v; }; assert.deepEqual(at(0, 0), [1, 1, 1], 'standing nothing changes'); assert.ok(at(0, 1)[1] >= 1, 'over the knees'); assert.ok(at(0.4, 1)[1] < 0.75, 'cross-legged it lies in the lap'); }
+});
+test('people see who rides Snippo and Bambas: from the front your face is not behind the mane or the ears', () => {
+  const bad = []; for (const k of ['snippo', 'bambas']) { const R = rig(k), { p } = R; for (const v of [0, P.RUN * RIDES[k].speed]) { p.vz = v; R.step(75); let free = 0, all = 0; for (let i = 0; i < 6; i++) { R.step(7); const S = skin(R.b), h = here(R.c.bones.head), e = V().set(p.x + 0.43, h.y - 0.05, p.z + 3.57);
+    for (const dx of [-0.09, 0, 0.09]) for (const dy of [0.03, 0.11, 0.19]) { const d = V().set(h.x + dx, h.y + dy, h.z + 0.1).sub(e), far = d.length(), ray = new T.Ray(e, d.normalize()); let open = true; for (let j = 0; j < S.index.length && open; j += 3) { const q = ray.intersectTriangle(S.out[S.index[j]], S.out[S.index[j + 1]], S.out[S.index[j + 2]], false, hit); if (q && q.distanceTo(e) < far - 0.02) open = false; } all++; if (open) free++; } }
+    if (free / all < 0.7) bad.push(`${k} ${v.toFixed(0)} m/s: ${Math.round(free / all * 100)}% to be seen`); } R.done(); } assert.deepEqual(bad, []);
+});
+test('Kwaki stays on the ground, running straight, in a bend and over the hills: no toe, no leg and no belly goes through it', () => {
+  const bad = [], land = castle(); for (const [name, om, C] of [['straight', 0], ['bend', 2.2], ['hills', 0, land]]) { const R = rig('kwaki', 1, ...(C ? [C] : [])), { p } = R, run = P.RUN * RIDES.kwaki.speed, floor = (x, z) => C ? floorAt(C, x, z, p.y + 0.6) : 0; if (C) { p.x = -6; p.z = -8; p.y = 1; p.yaw = Math.PI / 2; } const go = () => { p.yaw += DT * om; p.vx = Math.sin(p.yaw) * run; p.vz = Math.cos(p.yaw) * run; p.y = floor(p.x, p.z); }; let low = 0;
+    go(); R.step(60, go); for (let i = 0; i < 24; i++) { R.step(3, go); for (const v of skin(R.b).out) if (v.y < p.y + 0.35) { const y = floor(v.x, v.z); if (Math.abs(y - p.y) < 0.6) low = Math.min(low, v.y - y); } } if (process.env.TOP) console.log(name, low.toFixed(3)); if (low < -0.09) bad.push(`${name}: ${(low * 100).toFixed(0)} cm`); R.done(); } assert.deepEqual(bad, []);
 });
