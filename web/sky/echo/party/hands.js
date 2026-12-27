@@ -14,5 +14,5 @@ export function createThumbs(root, on) {
     up(e) { if (e.pointerId === id) { if (way === 'drag') on.hold(0); rest(); } },
     key(code, down, again) { if (code === 'Space') { if (!again) { if (way === 'tap') { if (down && live) on.tap(0, 0); } else hit(down); } return true; } if (!DIR[code] || way === 'tap') return false; down ? keys.add(code) : keys.delete(code); byKeys(); return true; },
   });
-  return { set(w, label, on_) { way = w; live = on_; btn.innerHTML = label || ''; btn.hidden = w !== 'stick' || !label; stick.hidden = w !== 'stick'; root.classList.toggle('is-still', !on_); if (!on_) { keys.clear(); rest(); btn.classList.remove('is-down'); } }, rest(k) { btn.style.setProperty('--k', k); }, stop() { H.stop(); stick.remove(); btn.remove(); } };
+  return { set(w, label, on_) { way = w; live = on_; btn.innerHTML = label || ''; btn.hidden = w !== 'stick' || !label; stick.hidden = w !== 'stick'; root.classList.toggle('is-still', !on_); if (!on_) { keys.clear(); rest(); btn.classList.remove('is-down'); } }, now(v) { btn.classList.toggle('is-now', !!v); }, rest(k) { btn.style.setProperty('--k', k); }, stop() { H.stop(); stick.remove(); btn.remove(); } };
 }
