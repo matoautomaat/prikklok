@@ -11,7 +11,7 @@ def falling(t, long, L, hi, pan, top=9.5):
 a, b, c = C('a breath'), C('the fist strikes'), C('high above')
 A('rock_breathing_like_dragon', a, 9.4, 0, b - a - .08, -23, 1.3, fi=.2, fo=.04, lo=350, hi=6000); A('whoosh_swipes', b - .02, 5.08, .3, .0, -20, .9, fi=.2, fo=.01, lo=250); T(0, b - .08, D3, -30, .4, .02, 1.5, bus='bed'); M.holes = [(b - .07, b - .001, -36, .03)]
 H('footfall_stomps_heavy', b, 7.72, .6, -9, .55, sat=.6, valley=.4); H('thunder_close_wallshaker', b, 2.12, .9, -11, 1., sat=.5, valley=.3); H('furnace_ignite_b', b, .03, .8, -11, .7, sat=.5, win=.02, valley=.4); H('horn_clash_bighorn', b, .28, .2, -14, .5, sat=.5); M.drop(b, 170, D1, -11, .9, 8, .5, 2.)
-A('fire_roaring_wide', b + .05, 3, .02, c - b - .07, -14, (.7, 1.3), fi=.05, fo=.2, lo=80, sat=.3, wide=1.3, valley=.3); A('geyser_grand_burst', b + .1, 4, 0, c - b - .12, -17, (.7, 1.5), fi=.2, fo=.2, lo=150, wide=1.2); T(b + .1, c - b, D2, -21, .2, .3, 4., ((1, 1), (2, .5), (3, .3)), 2.)
+A('fire_roaring_wide', b + .05, 3, .02, c - b - .07, -14, (.7, 1.3), fi=.05, fo=.2, lo=80, sat=.3, wide=1.3, valley=.3); A('waterfall_huge', b + .1, 4, 0, c - b - .12, -17, (.7, 1.5), fi=.2, fo=.2, lo=150, wide=1.2); T(b + .1, c - b, D2, -21, .2, .3, 4., ((1, 1), (2, .5), (3, .3)), 2.)
 A('elk_bugle_a', b + .16, 3.0, .02, .85, -17, (.6, .9), fi=.05, fo=.25, lo=180, hi=5000, heaven=.8, sat=.3)                                                    # the call
 
 # 2 · high above the world: nothing. Then the call arrives, and stone wakes

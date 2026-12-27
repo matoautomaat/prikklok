@@ -44,7 +44,7 @@ A('thunder_reverse_swell', k - .1, 12.95, .7, 0, -22, .9, fi=.6, fo=.02, hi=2500
 a, b, g = C('the head comes free'), C('the boom'), C('home:')
 H('sword_draw', k, .55, .2, -11, 1.3, win=.05, lo=400, heaven=.9); H('anvil_strike_forge', k, .01, .35, -14, 2.1, win=.02, lo=600, heaven=1.); H('whoosh_swipes', k, 4.22, .2, -14, 1.3, lo=300, win=.05); M.drop(k, 150, D1 * 1.5, -17, .3, 12)
 H('canvas_tear', a, .4, .5, -12, .7, win=.05, lo=200, sat=.4, wide=1.3); H('ice_boom_hydrophone', a, 5.4, .9, -11, .8, sat=.5, heaven=.4); H('ice_pond_cracking', a, 4.53, .8, -13, .8, sat=.4, wide=1.4); H('horn_clash_bighorn', a, .28, .25, -14, .5, sat=.5); M.drop(a, 150, D1 * 1.5, -14, .5, 10)
-A('voice_deep_drone', a + .05, 1., 0, b - a - .1, -17, 1.5, fi=.7, fo=.02, heaven=.6); A('geyser_grand_burst', a + .05, 5, 0, b - a - .1, -18, (.8, 1.6), fi=.7, fo=.02, lo=200, wide=1.3); M.holes.append((b - .05, b - .001, -45, .015))
+A('voice_deep_drone', a + .05, 1., 0, b - a - .1, -17, 1.5, fi=.7, fo=.02, heaven=.6); A('waterfall_huge', a + .05, 5, 0, b - a - .1, -18, (.8, 1.6), fi=.7, fo=.02, lo=200, wide=1.3); M.holes.append((b - .05, b - .001, -45, .015))
 H('boom_dam_blast', b, .97, 1.5, -9, .5, hi=2600, sat=.6, win=.05, fo=1.2); H('thunder_direct_hit', b, .43, 1.6, -11, .6, hi=5000, sat=.5, fo=1.3); H('gong_tamtam_huge', b, .3, 2.6, -12, .5, win=.3, fi=.003, fo=2.2, hi=4000, heaven=.7); H('volcano_yasur_blast', b, 6.08, 1.3, -11, .55, sat=.6, valley=.4); H('rock_quarry_blows', b, .42, .8, -13, .6, sat=.5, valley=.4); M.drop(b, 190, D1, -8, 2.2, 6, 1., 2.3)
 for i in range(9): H('glass_hit_c6', b + .15 + .17 * i, .01, .5, -25 - i, .7 + .11 * (i * 4 % 7), win=.02, pan=(-1) ** i * .8, heaven=.9, bus='fx')
 

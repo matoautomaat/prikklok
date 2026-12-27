@@ -5,7 +5,7 @@ Added by us, calculated in the mix: soft sine tones, the falling whistle of the 
 In the mix every recording is cut, slowed down or sped up, filtered, pressed and layered; the exact second and speed of each one stand in the recipe.
 
 **Not read on the page itself:** where the table says "page itself not opened", the licence was read in the list that comes with the FSD50K dataset (made from freesound). A person should open those pages once before release.
-Two older recordings of the U.S. National Park Service (an avalanche, a singing lake) had a credit but no licence line. They are no longer in these films: stones in a Norwegian quarry and an Irish wind harp, both with a Public Domain Mark, took their place.
+Three older recordings of the U.S. National Park Service (an avalanche, a singing lake, a geyser) had a credit but no licence line. They are no longer in these films: stones in a Norwegian quarry and an Irish wind harp, both with a Public Domain Mark, and the waterfall of this list took their place. Rows that say "U.S. government work" come from the Park Service sound gallery, which names the Park Service as author.
 No sound was fetched from BigSoundBank: that site asks programs not to.
 `python3 art/sky/ult_sound/fetch.py <this file>` builds the folder of recordings again (seven of them tried: five the same, `sea_lion_bull` and `lake_ice_crackle` very nearly).
 
@@ -27,7 +27,6 @@ No sound was fetched from BigSoundBank: that site asks programs not to.
 | fire_start | 8 | Villen: Zapalenie_ognia.mp3 | https://freesound.org/s/149831/ | CC0 1.0 (read in the licence list of the FSD50K dataset, page itself not opened) | whole clip, high-pass 30 Hz, 48 kHz 24 bit |
 | footfall_stomps_heavy | 8, 47, 48 | oscaraudiogeek: Stomping Ground Super Bassy | https://freesound.org/s/334228/ | CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/) | cut 3.8-12.4 s; hp=30, declip |
 | furnace_ignite_b | 8 | ldezem: Gas furnace - Ignition tight | https://freesound.org/s/386163/ | CC0 1.0 (read in the licence list of the FSD50K dataset, page itself not opened) | whole clip, high-pass 30 Hz, 48 kHz 24 bit |
-| geyser_grand_burst | 8 | NPS / Jennifer Jerrett and Peter Comley (remix of five recordings): NPS sound | https://www.nps.gov/yell/learn/photosmultimedia/sounds-grandgeyser.htm | No licence line on the page; credited to NPS, so taken as US federal work (public domain) | cut 440-466 s, high-pass 50 Hz, fades, level to -1 dB peak, 48 kHz 24 bit |
 | glacier_calving_deep | 47, 49 | NOAA PMEL Acoustics Program: Glacier calving recorded on hydrophone, station A53 (3x playback) | https://archive.org/details/noaa-pmel-acoustics-a53jd33calving-3x | Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/) | cut 250-280 s, high-pass 30 Hz, fades, level to -1 dB peak, 48 kHz 24 bit |
 | glass_clink | 49 | TheWah: clinking glass.aiff | https://freesound.org/s/104815/ | CC0 1.0 (read in the licence list of the FSD50K dataset, page itself not opened) | whole clip, high-pass 30 Hz, 48 kHz 24 bit |
 | glass_concrete_dumpster | 8, 47, 49 | rodincoil: Concrete and Glass breaking in dumpster | https://freesound.org/s/321143/ | CC0 1.0 (read in the licence list of the FSD50K dataset, page itself not opened) | whole clip, high-pass 30 Hz, 48 kHz 24 bit |
