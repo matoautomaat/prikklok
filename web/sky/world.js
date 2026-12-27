@@ -9,10 +9,11 @@
 //   time(sky, at once)     what rules/clock.js says ({ phase, k, weather, hour }), now and then: the picture blends by itself
 //   press(x, y, z, r)      in every picture, for every creature that walks: grass bends for it and water ripples (the nearest six)
 //   light(name, share)     one light over all others ('moon', 'golden', 'dusk' ...; null: none), for a meeting or a memory
+import { script } from './open.js';
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt, DT } from './sim.js';
 import { createCamera, clear as clear_ } from './camera.js';
-import { createHerds, DOT } from './herd.js';
+import { createHerds, DOT, RINGS, SEGS, fewer, CLOSE } from './herd.js';
 import { inTheWay } from './aside.js'; // PLAY
 import { plainLook, plainNature, plainPeople, plainFx, plainPieces } from './plain.js';
 
@@ -40,16 +41,16 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   cam.follow = (...a) => { if (!asked) { asked = true; setTimeout(() => import('./echo/lens_hill.js').then(m => { hills = m.overHills(cam, camera, plainFollow); }).catch(() => {}), 1500); } return (hills || plainFollow)(...a); };
   // a part that does not load is replaced by a simple one, and the game goes on
   const missing = [], part = async (what, make, plain, n) => { try { const v = await make(); if (!v) throw new Error('empty'); step(n); return v; } catch (e) { if (strict) throw e; missing.push(what); console.warn('sky: ' + what + ' is a stand-in: ' + (e?.message || e)); step(n); return plain(); } };
-  const kit = import('./pieces.js').catch(() => ({ PIECES: {} }));
-  const look = await part('look', async () => (await import('./look.js')).createLook(renderer, scene, camera, { tier, lean }), () => plainLook(renderer, scene, camera, { tier }), 0.1), U = look.U;
+  const kit = script(() => import('./pieces.js')).catch(() => ({ PIECES: {} }));
+  const look = await part('look', async () => (await script(() => import('./look.js'))).createLook(renderer, scene, camera, { tier, lean }), () => plainLook(renderer, scene, camera, { tier }), 0.1), U = look.U;
   let dressing = false; const dresser = Object.create(look, { tier: { get: () => (dressing && look.tier !== 'high' ? 'low' : look.tier) } }); // clothes: on a phone always the small picture, everything else as the tier says
-  let laid = null; const rocks = part('nature', async () => (look.veiled = !!renderer.getContext().getContextAttributes?.()?.antialias, (await import('./nature.js')).createNature(look)), () => plainNature(look), 0.1);
+  let laid = null; const rocks = part('nature', async () => (look.veiled = !!renderer.getContext().getContextAttributes?.()?.antialias, (await script(() => import('./nature.js'))).createNature(look)), () => plainNature(look), 0.1);
   const ground = (async () => { // a piece at a time, so what comes in meanwhile is not kept waiting and the bar goes on. If it goes wrong build() does it once more
     const [N, Q, k] = await Promise.all([rocks, plan, kit]); let was = 0; if (!Q || !N.making) return step(0.15); const l = { C: Q.C, G: new THREE.Group() }; let t = performance.now();
     for (const v of N.making(Q.C, l.G, Q.C.open ? { sizes: { ...k.PIECES, ...Q.PIECES } } : undefined)) { step(0.15 * (v - was)); was = v; if (performance.now() - t > 24) { await breath(); t = performance.now(); } } step(0.15 * (1 - was)); laid = l;
   })().catch(e => console.warn('sky: ground ' + (e?.message || e)));
   const [nature, pieces, people, fx] = await Promise.all([rocks, part('pieces', async () => { const K = await kit, p = await K.createPieces(look, { preloadIsles }), Q = await plan; await p.need(Q ? K.needs(Q.C) : []); return p; }, plainPieces, 0.25),
-    part('people', async () => (await import('./people.js')).createPeople(scene, dresser), () => plainPeople(scene, look), 0.25), part('fx', async () => (await import('./fx.js')).createFx(scene, look), plainFx, 0.05), ground,
+    part('people', async () => (await script(() => import('./people.js'))).createPeople(scene, dresser), () => plainPeople(scene, look), 0.25), part('fx', async () => (await script(() => import('./fx.js'))).createFx(scene, look), plainFx, 0.05), ground,
   ]);
   look.figures = people.list; for (const k of ['make', 'dress']) { const f = people[k]; if (f) people[k] = (...a) => { dressing = true; try { return f(...a); } finally { dressing = false; } }; }
   const PIECES = (await kit).PIECES || {}, wild = new Set(missing.includes('nature') ? [] : (await import('./nature.js')).NATURE); // rocks and trees are drawn by nature.js, also when you can stand on them
@@ -230,7 +231,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     const thin1 = pieces.has('lantern_post_lo') ? pieces.parts('lantern_post_lo').filter(p => !isGlow(p)) : null;
     if (rest.length) { const P = batch(rest, L.length, { lo: thin1?.length ? thin1 : null }); L.forEach((l, i) => P.set(i, matrix(l.x, l.y, l.z, l.yaw || 0, l.s || 1))); }
     if (glow.length) { const dark = p => ({ geometry: p.geometry, material: dim(p.material) }); o.on = batch(glow, L.length, { cast: false }); o.off = batch(glow.map(dark), L.length, { cast: false }); }
-    const g = drape(at, 3.4, 5, 18, 0.045), m = new THREE.Mesh(g, poolMat); m.renderOrder = 2; G.add(m); S.own.push(g); o.pool = { g, all: g.index.array.slice(), one: g.index.count / L.length };
+    const g = drape(at, 3.4, RINGS, SEGS, 0.045), m = new THREE.Mesh(g, poolMat); m.renderOrder = 2; G.add(m); S.own.push(g); o.pool = { g, all: g.index.array.slice(), one: g.index.count / L.length, few: L.map((l, i) => fewer(g.attributes.position.array, i)) };
     const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(at.flatMap(p => [p.x, p.h, p.z]), 3)); h.setAttribute('id', new THREE.Float32BufferAttribute(at.map((_, i) => i), 1)); const pt = new THREE.Points(h, haloMat); pt.name = 'lamp light'; o.halo = pt; pt.frustumCulled = false; pt.renderOrder = 4; G.add(pt); S.own.push(h);
     L.forEach((l, i) => light(i));
   }
@@ -238,8 +239,8 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   function dim(m) { if (!dims.has(m)) dims.set(m, look.toon({ kind: 'cloth', map: m.map || undefined, color: '#DDD0B8' })); return dims.get(m); }
   function light(i) { const o = S.lamps, l = C.lanterns[i], m = matrix(l.x, l.y, l.z, l.yaw || 0, l.s || 1); if (!o.on) { /* no paper to light */ } else if (burns(l)) { o.on.set(i, m); o.off.set(i, matrix(l.x, l.y, l.z, 0, 0.0001)); } else { o.off.set(i, m); o.on.set(i, matrix(l.x, l.y, l.z, 0, 0.0001)); } o.lit ||= []; o.lit[i] = burns(l); pools(); }
   // only the lights that are on, and of those only the ones that may come into view (a wide margin, wider still before one goes again: so the list seldom changes). all_: every one, for the first picture
-  function pools(all_ = true) { const { g, all, one, on = new Uint8Array(C.lanterns.length) } = S.lamps.pool, at = S.lamps.at, far = C.big ? Math.min(110, U.fogFar.value) : U.fogFar.value /* a great land: only the light on the ground near you */, e = camera.position; S.lamps.pool.on = on; let n = 0, new_ = all_; C.lanterns.forEach((l, i) => { const p = at[i], w = on[i] ? 9 : 5; let k = burns(l) ? 1 : 0; if (k && !all_) { if (Math.hypot(p.x - e.x, p.z - e.z) > far + w || !seen(p.x, p.y, p.z, w)) k = 0; } if (on[i] !== k) { on[i] = k; new_ = true; } }); if (!new_) return;
-    for (let i = 0; i < on.length; i++) if (on[i]) g.index.array.set(all.subarray(i * one, i * one + one), one * n++); g.index.needsUpdate = true; g.setDrawRange(0, n * one); }
+  function pools(all_ = true) { const { g, all, one, few, on = new Uint8Array(C.lanterns.length) } = S.lamps.pool, at = S.lamps.at, far = C.big ? Math.min(110, U.fogFar.value) : U.fogFar.value /* a great land: only the light on the ground near you */, e = camera.position; S.lamps.pool.on = on; let n = 0, new_ = all_; C.lanterns.forEach((l, i) => { const p = at[i], w = on[i] ? 9 : 5; let k = burns(l) ? 1 : 0; if (k && !all_) { const d = Math.hypot(p.x - e.x, p.z - e.z); if (d > far + w || !seen(p.x, p.y, p.z, w)) k = 0; else if (few[i] && d > CLOSE + (on[i] === 2 ? 0 : 1)) k = 2; /* further on with fewer triangles (herd.js: fewer) */ } if (on[i] !== k) { on[i] = k; new_ = true; } }); if (!new_) return;
+    for (let i = 0; i < on.length; i++) if (on[i]) { const q = on[i] > 1 ? few[i] : all.subarray(i * one, i * one + one); g.index.array.set(q, n); n += q.length; } g.index.needsUpdate = true; g.setDrawRange(0, n); }
   function rests() { // where you come back after a fall
     const K = C.checkpoints; const g = drape(K.map(k => ({ x: k.x, y: k.y, z: k.z })), 1.7, 5, 28, 0.04), m = new THREE.Mesh(g, ringMat); m.renderOrder = 1; G.add(m); S.own.push(g);
     if (!pieces.has('checkpoint') || C.decor.some(d => d.name === 'checkpoint')) return;
