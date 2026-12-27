@@ -21,7 +21,7 @@ export const floats = (F, e) => !e.boss && !e.elder && (!e.stationary || F.pract
 export function hang(F, e, seconds, more) {
   if (e.aloft) return false;
   if (!floats(F, e)) {
-    if (!(e.lift > 0) && !(e.cue && e.cue.t >= e.cue.duration * e.cue.lock) && !e.habit && !e.fly) e.aloft = { brief: true, t: 0, up: 0, stay: ALOFT.short, fall: 0, high: ALOFT.hop, more: 1, bump: 0, longer: 0, did: '' };
+    if (!e.boss /* UNBOWED */ && !(e.lift > 0) && !(e.cue && e.cue.t >= e.cue.duration * e.cue.lock) && !e.habit && !e.fly) e.aloft = { brief: true, t: 0, up: 0, stay: ALOFT.short, fall: 0, high: ALOFT.hop, more: 1, bump: 0, longer: 0, did: '' };
     if (!e.boss && !e.stationary && !(e.firm > 0)) { e.stun = Math.max(e.stun, ALOFT.short); e.firm = ALOFT.short + FIRM; }
     return false;
   }
