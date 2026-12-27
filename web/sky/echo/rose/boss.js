@@ -7,7 +7,7 @@
 import { STEP } from '../rules/rose.js';
 import { repose } from '../../combat/entrance_lands.js';
 import { createChair } from './boss_chair.js';
-const { hypot, min, max } = Math, ID = 'uninvited', PATIENCE = 14, soft = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k); }; // seconds a start may wait for the service
+const { sin, cos, hypot, min, max } = Math, ID = 'uninvited', PATIENCE = 14, ROOM = 3, BEHIND = 3.6, soft = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k); }; // seconds a start may wait for the service; metres between her and the chair
 export function create(K) {
   const { X, C, w } = K, me = K.me, store = X.store, g = C.guards.find(q => q.id === ID), crowd = () => X.crowd?.() || X.beasts || X.parts?.beasts || null, clock = () => performance.now() / 1000;
   const chair = createChair(K); let S = null, T = 0, on = false, since = 0, fighting = false, lent = false, gone = false, down = 0, cb = null, call = { at: -1e9, ok: false, on: false }, up = 0, act3 = 0;
@@ -35,7 +35,7 @@ export function create(K) {
       if (!S) return;
       const F = X.parts?.combat?.tale?.F, she = fighting && F?.primary?.boss === ID ? F.primary : null; S.root.visible = here && !lent;
       if (fighting) { act3 = she && she.phase === 3 || act3 && she; } else act3 = 0;
-      const want = act3 || down || s === STEP.chair ? 1 : 0; up += max(-dt, min(dt / 1.6, want - up)); chair.show(here ? soft(up) : 0); chair.update(dt); // the empty chair comes up out of the floor in the third act, and stays
+      const P = S.root.position, close = hypot(P.x - chair.at.x, P.z - chair.at.z) < ROOM, want = down ? !close : act3 && !(close && she?.cue?.id !== 'unravel') || s === STEP.chair ? 1 : 0; if (up <= 0) { const y = S.root.rotation.y, aside = down && hypot(P.x - g.x, P.z - g.z) < ROOM; chair.at.x = aside ? P.x - sin(y) * BEHIND : g.x; chair.at.z = aside ? P.z - cos(y) * BEHIND : g.z; } /* never through her: it goes down when she walks there, and comes up behind her when she kneels there */ up += max(-dt, min(dt / 1.6, want - up)); chair.show(here ? soft(up) : 0); chair.update(dt); // the empty chair comes up out of the floor in the third act, and stays
       if (fighting || lent || !S.body) return;
       if (s === STEP.chair && !down) { S.place(g.x, g.y, g.z + 3.4, 0); kneel(); }  // you come back to her later
       if (down && s === STEP.boss && T - down > 8) rests(); // the service did not count it: she mends on
