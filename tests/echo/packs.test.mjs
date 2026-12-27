@@ -75,3 +75,7 @@ test('a pack of your own level, in the plainest gear: an ordinary player mostly 
   for (const level of [2, 5, 7]) for (const w of ['normal', 'careless', 'clumsy']) assert.ok(run(2, w, level, { n: 4, gear: 0 }).wins >= 88, `${w} at ${level}`);
   t.diagnostic(out.join('; '));
 });
+test('the normal attack of an animal in a group lands without an error, in a pack and in a loose group, for every kind that lives in packs', async () => { // the join of the packs with the normal attacks once left a name behind that nobody made: the first blow stopped the fight
+  const { load } = await import('../sky/tools/wild-lands.mjs'), R = await load(), kinds = new Set(LISTS.flatMap(([, H]) => wildsAt(T0, H).filter(w => w.herd && !w.demon).map(w => w.species))); assert.ok(kinds.size >= 10, `${kinds.size}`);
+  for (const k of kinds) for (const [size, herd] of [[2, true], [5, true], [2, false], [3, false]]) { let blows = 0; const f = R.fight(k, 'press', { level: 12, group: size, herd, seed: 3, most: 3600, each: F => { for (const e of F.enemies) for (const m of e.cue?.plain ? e.cue.marks : []) { assert.ok(Number.isFinite(m.damage) && m.damage > 0, `${k} ${size}`); blows++; } } }); assert.ok(blows > 0 && Number.isFinite(f.lost), `${k} ${size} ${herd}`); }
+});
