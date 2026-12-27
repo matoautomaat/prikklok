@@ -33,6 +33,8 @@
 - **The Snow Will Know Me 《雪会认得我》** (`web/sky/assets/snow_song.mp3`, `snow_hum.mp3`), the song of the snow quest: made with a paid music generator for this game, own words.
   `art/sky/music/snow_song.py` cuts it to the clock of the film and adds our own soft support under the last chorus and the last chord; the untouched recording is `art/sky/music/snow_song_original.mp3`.
   The hum is the voice of the same recording, taken out with Demucs (MIT).
+- **Elowen's waltz and the sound of the Hundred-Year Night** (`web/sky/assets/rose/`): our own music on the melody of her own lullaby, made by `art/sky/rose_sound/`, played with the recorded orchestra VSCO 2 Community Edition
+  (Versilian Studios, CC0). Birds, water, wind, bees, clocks, thread, candle, ghosts and drops are real recordings, all CC0 or Public Domain Mark. Every recording, with its maker, page and licence: [`ROSE-SOUND-SOURCES.md`](ROSE-SOUND-SOURCES.md).
 - **Coral Nights** (`web/sky/assets/music/coral_nights.mp3`), the track of the DJ on Coral Beach: our own melody, chords, rhythm and sounds, all worked out
   by `art/sky/music/coral_nights.py` (Python with numpy and scipy, packed with ffmpeg). No recordings, no samples and nothing of an existing song; the voices are made by the script too and sing no words.
   `art/sky/music/listen.py` measures it: loudness, spectrum, a small speaker, the seam of the loop.
