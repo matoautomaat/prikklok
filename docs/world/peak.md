@@ -113,9 +113,12 @@ After each step a push, so that others can look and stop me.
 **Weight**, 20 places, eight directions, standing still, whole land loaded, with a new player:
 low at most 113,346 triangles, (238, 20) to the west. Medium at most 192,794, from (60, 10) to the west.
 (All 20 places were counted before the last trim: 118,867 and 196,177. After it only the heaviest were counted again, five at low and four at medium.)
-With a grown hero more animals walk about. Low: 102,000 to 110,000 at (-16, 57), as much as without this land. Medium: 199,000 to 212,000 there (173,000 to 199,000 without this land),
+With a grown hero more animals walk about. Low: 102,000 to 110,000 at (-16, 57), as much as without this land. Medium: mostly 186,000 to 203,000 there, short peaks to 222,000 when animals stand next to you (173,000 to 199,000 without this land),
 and 220,000 to 260,000 at the Horned Gate, which it also is without this land. Right after a jump of the player the count is higher for a moment (135,000 seen at low, 131,000 without this land), until the game knows what is hidden.
 While walking the ring there was one such moment, 122,000, at (51, -25).
+
+**As a stranger**, level 1 and level 22, upright and sideways: a board at the fork by the camp now points to the valley (`peak-sign.webp`), no pine stands within 4.6 m of a road, one loose slab is gone.
+Beside animals of level 23 a level-1 player was left alone in all places tried; a level that is too high is shown in red (`peak-stranger.webp`: left level 1, right level 22).
 
 **Played**: two players in one browser, by touch only, walked the whole ring next to each other (36 points each, none missed, never stuck) and went down the ice chute. On a computer, not on a phone.
 
