@@ -88,3 +88,23 @@ The comparison of simple with whole found a fault in the first version of this v
 Still different if you enlarge the picture: the edge of the dark sail in the garden seen through a window, and the lamps of the path of lights from afar (two or three dots).
 Tried and taken out again: everything a little coarser together while the picture is too full. It gained nothing here, cost the car its window posts and went to and fro.
 Not tried: a real phone, two players, quality high, upright.
+
+## The heavy views of the home isle: a pack of wild animals and a friend beside you (27-12)
+Quality low, eight directions standing, on top of release 62. The largest pack that comes in each area: crags five, ember and falls four, grove and meadow never more than two. The most of the eight directions, draws / triangles:
+
+| | lying, day | lying, night | upright, day | upright, night |
+| --- | --- | --- | --- | --- |
+| crags (5) | 90 / 135k | 94 / 132k | 78 / 90k | 72 / 91k |
+| ember (4) | 93 / 140k | 93 / 147k | 75 / 94k | 73 / 91k |
+| falls (4) | 89 / 134k | 95 / 130k | 76 / 93k | 74 / 89k |
+| grove (2) | 95 / 119k | 94 / 124k | 80 / 89k | 80 / 89k |
+| meadow (2) | 89 / 121k | 95 / 122k | 70 / 82k | 74 / 87k |
+
+Upright all 80 directions are under 90 draws and 130k. **Lying 13 of the 80 are a little over**; it was up to 105 draws in the crags before. Two runs differ by some 3 draws and 5k, because animals and passers-by walk on. The rest is about sixty different things that are all in view.
+
+- **Loose pieces go together near a pack too** (`gather.js`). Near a pack the game counts half as if there were a fight, and then this work stood still, just where it was needed; now only a real fight stops it. It also refused every piece that already had simpler forms, and on a phone without shadows it kept pieces apart for the shadow they do not throw.
+- **Glows out of the picture are not drawn**, also outside a fight (`quiet.js`, only on the lightest setting).
+- Comparing simple with whole (160 pairs of pictures) showed things that got lost, mended for every land: a string of garlic and peppers was gone (`posts.js`: a bunch of small things counts as one), a stone lost its dark side (`facing.js`), whole isles far away were too angular (`gather.js`: ISLE).
+
+Still different if you enlarge the picture: the dark patch on a hill far away is lighter, the shell-shaped isle is a little more angular, one leg of a leaf shelter goes thin upright, the cap of a chimney is shorter.
+Not tried: a real phone, two real players (the friend was a second page on the same machine), quality high, walking through these areas, Bellwater and Ebbstone (their bigger lands come first).
