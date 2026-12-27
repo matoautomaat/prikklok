@@ -49,6 +49,17 @@ test('your foe, a person and what the fight itself draws never rest', () => {
 
 test('off and clear(): everything at once', () => { const S = stage(300), a = S.put('pot', 0, 60), b = S.put('pot', 0, -60); S.run(.1, 2); S.Q.clear(); assert.ok(up(a) && up(b) && a.castShadow); assert.equal(S.nature.rest, 1); S.Q.off = true; S.run(2, 2); assert.ok(up(a) && up(b)); });
 
+// ---- glows on a simple phone, also outside a fight
+function glow(S, z, a = 1) { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, z, 1]), 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(new Float32Array([1, 1, 1, a]), 4)); g.instanceCount = 1; const o = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true })); o.name = 'home light'; o.frustumCulled = false; S.scene.add(o); S.scene.updateMatrixWorld(true); return o; }
+const drawn = (S, o) => o.layers.test(S.camera.layers);
+test('a glow that is out of the picture is not drawn, also outside a fight; it is there as soon as you turn', () => {
+  const S = stage(), front = glow(S, -30), back = glow(S, 30), out = glow(S, -30, 0); S.run(1, 0); assert.ok([front, back, out].every(o => drawn(S, o)), 'by itself only in a fight'); S.Q.always = true; S.run(.1, 0); assert.deepEqual([front, back, out].map(o => drawn(S, o)), [true, false, false]);
+  back.geometry.attributes.iP.array[2] = -20; S.run(DT, 0); assert.ok(drawn(S, back), 'in the very next picture'); back.geometry.attributes.iP.array[2] = 30; S.run(.1, 1); assert.ok(!drawn(S, back)); S.run(.1, 0); assert.ok(!drawn(S, back)); S.Q.always = false; assert.ok([front, back, out].every(o => drawn(S, o) && o.layers.mask === 1));
+});
+test('what another part puts away stays away, and comes back as it was', () => {
+  const S = stage(), a = glow(S, -30), b = glow(S, 30); S.Q.always = true; S.run(.1, 0); const kept = [a, b].map(o => o.layers.mask); a.layers.mask = b.layers.mask = 0; b.geometry.attributes.iP.array[2] = -30; S.run(7, 0); assert.ok(!drawn(S, a) && !drawn(S, b)); a.layers.mask = kept[0]; b.layers.mask = kept[1]; S.run(4, 0); assert.ok(drawn(S, a) && drawn(S, b)); S.Q.off = true; assert.equal(b.layers.mask, 1);
+});
+
 // ---- loose pieces
 const wait = () => new Promise(r => setTimeout(r));
 function pile(n) {
@@ -56,6 +67,14 @@ function pile(n) {
   const shapes = [new THREE.BoxGeometry(1, 1, 1), new THREE.SphereGeometry(1, 6, 4)], list = Array.from({ length: n }, (_, i) => { const o = new THREE.Mesh(shapes[i % 2], paint); o.position.x = i; home.add(o); return o; }); scene.updateMatrixWorld(true);
   const A = createGather({ scene, camera: null, renderer: { compileAsync: () => Promise.resolve() }, dress: m => m.clone() }); return { scene, home, list, A, paint, batch: () => scene.children.find(o => o.name === 'gathered') };
 }
+test('a piece with simpler forms behind its list goes in too, all of it and nothing more; one that shows a part of itself does not', async () => {
+  const S = pile(5), g = new THREE.SphereGeometry(1, 20, 14), n = g.index.count, big = new Uint16Array(n + 30); big.set(g.index.array); big.set(g.index.array.subarray(0, 30), n); g.setIndex(new THREE.BufferAttribute(big, 1)); g.setDrawRange(0, n); g.userData.lite = { full: n, forms: [{ cell: .5, start: n, count: 30 }] };
+  const o = new THREE.Mesh(g, S.paint), part = new THREE.Mesh(new THREE.SphereGeometry(1, 6, 4), S.paint); part.geometry.setDrawRange(0, 12); S.home.add(o, part); S.scene.updateMatrixWorld(true); assert.ok(paintOf(o)); assert.equal(paintOf(part), null); g.userData.lite.full = -1; assert.equal(paintOf(o), null, 'not while they are being made'); g.userData.lite.full = n;
+  for (let i = 0; i < 400; i++) { S.A.step(.1); await wait(); } assert.equal(S.A.count, 6); const b = S.batch(), item = b.items.find(i => i.o === o), I = b._geometryInfo; assert.equal(I[item.r.whole].count, n); assert.deepEqual(item.r.ids.map(q => [q.cell, I[q.id].count]), [[.5, 30]]);
+});
+test('where no light throws a shadow, throwing one is no difference', async () => {
+  const S = pile(6); S.list.forEach((o, i) => { o.castShadow = i % 2 > 0; }); S.A.clear(); const A = createGather({ scene: S.scene, camera: null, renderer: { shadowMap: { enabled: true }, compileAsync: () => Promise.resolve() }, dress: m => m.clone(), shades: () => false }); for (let i = 0; i < 100; i++) { A.step(.1); await wait(); } assert.equal(A.count, 6); assert.equal(A.strokes, 1);
+});
 test('four of one paint become one drawing at the same places, three do not', async () => {
   const few = pile(LEAST - 1); few.A.step(9); await wait(); assert.equal(few.A.strokes, 0);
   const P = pile(6); P.A.step(9); assert.ok(P.list.every(up), 'until its paint is ready every piece draws itself'); await wait(); assert.equal(P.A.strokes, 1); assert.ok(P.list.every(o => !up(o)) && P.batch().visible);
