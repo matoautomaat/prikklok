@@ -27,7 +27,7 @@ export const ROADS = { // [x, z, y?]: with a y the road is cut into the slope at
   crest: [[214, -38, 33], [199, -50, 32], [182, -62, 29], [164, -66, 25], [146, -66, 21], [128, -60, 17], [110, -52, 13], [92, -44, 9], [76, -35, 5], [62, -29, 1.5], [50, -24, 0]],
   shore: [[110, 31], [108, 14], [110, -6], [114, -24], [124, -40], [128, -60, 17]],
 };
-export const SHORT = { rope: { top: [237.5, 13], foot: [211.5, 24.5] }, slide: { x: 199, z0: -44.4, z1: -21.6, w: 1.7, y0: 0, y1: 0 }, lift: { x: 228, z: -20, yaw: 2.2 } }; // a rope from the rim into the fog, a chute of ice from the ridge to the cave (straight south: the slopes of the game only run along an axis), and the rope lift of the mountain on the ridge
+export const SHORT = { rope: { top: [237.5, 13], foot: [211.5, 24.5] }, slide: { x: 199, z0: -44.4, z1: -21.6, w: 1.7, y0: 0, y1: 0 }, lift: { x: 224, z: -27, yaw: 2.4 } }; // a rope from the rim into the fog, a chute of ice from the ridge to the cave (straight south: the slopes of the game only run along an axis), and the rope lift of the mountain on the ridge
 export const chuteAt = (x, z) => { const q = SHORT.slide; return hypot(max(0, abs(x - q.x) - q.w), max(0, q.z0 - 3 - z, z - q.z1 - 6)); }; // how far from the chute: no rock and no tree there
 export const HUT = { x: 104, z: 40, y: 9.1, hx: 2.7, hz: 2.1, h: 2.5 }; // three walls and a roof, open to the north, to the road
 export const FACE_LOW = 1.75; // how deep the sleeping head lies in the scree
