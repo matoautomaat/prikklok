@@ -27,7 +27,7 @@ function heaven() { // the black with its stars, a pale river of them, and the g
 }
 const BLOW = 7.55, OUT = 9.5, RISE = [-.35, .1, -.12, 1.25, .9, 0, -.16, 0, 0, .04, 0, .12, 1.25, .9], HOLD = [-1, 1.2, -.75, -.95, .2, -.72, .22, 0, .06, .24, -.1, -.62, -.72, .42], SHOOT = [-.3, 1.35, .03, .04, 1, .04, .36, 0, -.02, .27, .12, -.03, .02, 1];
 
-export default { id: 53, long: 11.4, late: 7.35, files: { river: new URL('../assets/spell/river.mp3', import.meta.url).href },
+export default { id: 53, lead: .2, slow: [[7.3, 7.65, .6]], long: 11.4, late: 7.35, files: { river: new URL('../assets/spell/river.mp3', import.meta.url).href },
   sounds: {
     deep: () => { const r = grain(77); return wave(4.4, (t, s) => { const u = min(1, t / 2.2), z = air(s, r, .02, .004); s.p = (s.p || 0) + (49 + 24 * u * u) / 32000; return (.55 * sin(TAU * s.p) + .3 * sin(TAU * s.p * 1.498) + .22 * sin(TAU * s.p * 4 + sin(t * 3)) * u + z * 1.4) * u * (t > 3.7 ? exp(-(t - 3.7) * 7) : 1); }, .8, .3); },
     chime: () => wave(1.5, t => exp(-t * 3.2) * (.5 * sin(TAU * 587 * t) + .34 * sin(TAU * 1175 * t) * exp(-t * 2) + .2 * sin(TAU * 1621 * t) * exp(-t * 5)) + .6 * fall(120, 44, 14, t) * exp(-t * 7), .75, .1),

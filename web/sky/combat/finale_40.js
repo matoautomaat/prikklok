@@ -14,7 +14,7 @@ const STARS = [['head', 0, .2, .95, 1.5], ['head', .37, .75, 0, 1], ['head', -.3
 const JOIN = [[1, 3], [2, 3], [3, 0], [1, 4], [2, 5], [4, 6], [5, 6], [4, 7], [5, 8], [7, 9], [8, 10], [6, 11], [6, 12], [11, 13], [12, 14]], WHEN = [1.7, 1.7, 1.75, 2.25, 2.25, 2.32, 2.32, 2.75, 2.75, 2.85, 2.85, 3.0, 3.0, 3.08, 3.08];
 const thump = (t, f = 62) => t > 0 ? fall(f * 1.9, f * .72, 26, t) * exp(-t * 11) * min(1, t / .004) : 0;
 
-export default { id: 40, long: LONG, late: 0, files: { roar: new URL('../assets/spell/bear_roar.mp3', import.meta.url).href, snarl: new URL('../assets/spell/bear_snarl.mp3', import.meta.url).href },
+export default { id: 40, lead: .09, long: LONG, late: 0, files: { roar: new URL('../assets/spell/bear_roar.mp3', import.meta.url).href, snarl: new URL('../assets/spell/bear_snarl.mp3', import.meta.url).href },
   sounds: {
     beat: () => wave(.75, t => thump(t) + .72 * thump(t - .17, 54) + .25 * sin(TAU * 58 * t) * exp(-t * 6) * min(1, t / .02), .95, .15),
     stars: () => wave(1.5, t => { let v = 0; [784, 1174.7, 1568, 2093].forEach((f, i) => { const u = t - i * .06; if (u > 0) v += sin(TAU * f * u) * exp(-u * (3 + i)) * min(1, u / .003) * (.5 - i * .08); }); return v; }, .3, .4),
