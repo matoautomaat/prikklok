@@ -1,6 +1,6 @@
 // The Uninvited in the real-time fight: her clips on the clock of the rules (0..1 the sign, 1 the blow, then seconds), the thread that comes up out of the floor,
 // the clocks she stops, the needles that fall and the thorns. Rules: rt_uninvited.js. Dust, light and strikes she shares with the others: view_giant_four.js (giant).
-// At the end she does not die: she sinks on her knees and stays there (echo/rose/boss.js keeps her so until the chair is brought).
+// At the end she does not die: she staggers, sinks on her knees and stays there (echo/rose/boss.js keeps her so until the chair is brought).
 import { giant } from './view_giant_four.js';
 import { DIAL, HOURS, TACKS, BRIARS, UNRAVEL, WEAVE } from './rt_uninvited.js';
 import { root } from './view_autumn.js';
@@ -29,6 +29,8 @@ const CLIPS = {
   claw: clip(1.6, [[.6, { twist: -22, arp: -18, are: 60, ars: 16, bend: -4 }, 'io'], [1, { twist: 22, arp: 76, are: 6, ars: 0, bend: 16 }, 'in'], [1.2, { twist: 18, arp: 66 }, 'out']], .12),
   back: clip(1.6, [[.6, { twist: 24, alp: 30, ale: 66, als: 6 }, 'io'], [1, { twist: -24, alp: 58, ale: 6, als: 40, bend: 10 }, 'in'], [1.2, { twist: -20 }, 'out']], .12),
 };
+// the last act begins: she bends right down to you, needles beside her, and looks (the short form of `stoop`, beasts/uninvited.js: the rules are quiet for two seconds)
+const LOW = clip(2.5, [[.8, { y: -.17, hz: -.10, bend: 60, np: -6, hp: -46, as: 28, ap: 66, ae: 4, glow: .6 }, 'io'], [1.25, { hr: 11, bend: 63 }, 'io'], [1.75, { hr: -8, bend: 59, glow: 1.2 }, 'io']], .22);
 const base = giant('uninvited', { room: 4.6, h: 8.4, tall: 9, tint: [DUSK, THREAD, GREY], heart: ['chest', 0, -.02, .1], size: 1.2, voice: 1.25, down: 3, steps: false, map: () => CLIPS });
 const ease = x => { x = min(1, max(0, x)); return x * x * (3 - 2 * x); };
 
@@ -57,7 +59,7 @@ function shelter(K, o, r, a) {
 }
 const SETS = { weave: 1, dial: 1, hours: 1, tacks: 1, briars: 1 };
 export default { uninvited: { ...base,
-  build(A) { base.build.call(this, A); this.clips = { ...CLIPS }; const K = A.kneel; this.end = { dur: 4.6, blend: .3, hold: true, mood: 'closed', keys: [[.4, { bend: -14, np: -12, as: 30, ae: 16, glow: 1.6 }, 'out'], [1, { bend: -4, hr: 8, as: 16, glow: .8 }], ...K.keys.map(([t, p, e], i) => [t + 1, i ? p : { ...p, hr: 0, glow: 0, ae: 0 }, e])] }; },
+  build(A) { base.build.call(this, A); this.clips = { ...CLIPS }; this.end = A.fall; },
   cover: .2, ahead: .1,
   see(K, B, e, s, dt, wind) {
     base.see(K, B, e, s, dt, wind); const { ink, p, q, r } = K, c = e.cue, t = K.age;
@@ -90,11 +92,11 @@ export default { uninvited: { ...base,
   cue(K, B, e, s, ev) {
     base.cue(K, B, e, s, ev);
     if (ev.type === 'cut') { const m = ev.shape; for (let i = 0; i < (ev.left ? 4 : 10); i++) { const l = m.range * Math.random(); K.p.set(m.x + sin(m.yaw) * l, m.y + .4 + Math.random() * 1.8, m.z + cos(m.yaw) * l); K.feather(K.p, 2.2, i % 2 ? THREAD : PALE, 1.5, .3); } K.sound.play(ev.left ? 'swish' : 'crack', ev.left ? .5 : .7, 0, 1.5); }
-    if (ev.type === 'act') { K.sound.play('clank', 1, 0, .5); K.sound.play('call', .5, .3, .6); }
+    if (ev.type === 'act') { this.clips.roar = ev.phase === 3 ? LOW : undefined; K.sound.play('clank', 1, 0, .5); K.sound.play('call', .5, .3, .6); }
   },
   last(K, B, e, s, dt) { // nothing breaks and nothing goes up: the needles are laid down, and thread falls round her like snow
     const { p } = K, t = s.end, on = (x, f) => { if (t >= x && s.beat < x) f(); };
-    on(.02, () => { K.sound.play('call', .7, 0, .55); K.quake(.4); }); on(2.5, () => { K.sound.play('land', .7, 0, .9); K.quake(.5); K.dust(e, 12, 2.4, 3, GREY); }); on(3.4, () => { K.sound.play('clank', .5, 0, 1.3); K.sound.play('home', .5, .3); }); s.beat = t;
+    on(.02, () => { this.clips.roar = undefined; K.sound.play('call', .7, 0, .55); K.quake(.4); }); on(2.1, () => { K.sound.play('land', .7, 0, .9); K.quake(.5); K.dust(e, 12, 2.4, 3, GREY); }); on(3, () => { K.sound.play('clank', .5, 0, 1.3); K.sound.play('home', .5, .3); }); s.beat = t;
     if (t < 5 && (s.snow = (s.snow || 0) - dt) < 0) { s.snow = K.low ? .22 : .12; K.bone(p, B, 'chest', (Math.random() - .5) * 4, 1 + Math.random() * 2, (Math.random() - .5) * 4); K.feather(p, 1, Math.random() < .5 ? THREAD : PALE, 2.6, .28, .3); }
   },
 } };
