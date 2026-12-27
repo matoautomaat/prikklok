@@ -71,9 +71,6 @@ function createBar(doc, name) {
     dispose() { s.removeFromParent(); map.dispose(); s.material.dispose(); } };
 }
 
-// which of its two shapes is drawn, the same as in his own fight (combat/integration.js, createBody): a demon and the Echo of a grown one have no young, and a young that is not there is a green stand-in
-export const formOf = f => (BY_ID[f.species]?.demon || f.echo && BY_ID[f.species]?.wild ? 1 : f.stage ? 1 : 0);
-
 export function createFoes({ w, C, me, crowd = () => null, wild = () => null, lair = () => null, same = null, ours = () => null, along = null, tagged = () => false, low = () => w.tier === 'low', reduced = false }) {
   const scene = w.scene, camera = w.camera, doc = w.renderer.domElement.ownerDocument, all = new Map(), away = new Map(), felled = new Map(), ready = new Set(), given = new Map(), bodies = new Map(), a = V(), b = V(), last = V(); // all: P.id -> { P, n, L: [one], o }; away: what a friend has beaten: id -> { P, until }; bodies: E -> B, for the giants
   let ink = null, kit = null, deaths = null, giants = null, look = null, tick = 0, shown = true, still = false; const bars = [], ux = V(), uy = V(), uz = V();
@@ -113,7 +110,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
   function body(q) { // a body of its own, in the colour and the age of the one you know
     const c = crowd(); if (!c || q.wait > tick) return; let n = 0; for (const S of all.values()) for (const o of S.L) if (o.B) n++; if (n >= MOST) return;
     if (!c.ready(q.f.species)) { if (!q.asked) { q.asked = true; Promise.resolve(c.load(q.f.species)).catch(() => { q.asked = false; q.wait = tick + 300; }); } return; }
-    const t = clock(), known = mine(q.id)?.wild || (t && C.homes?.length && !q.giant && !q.f.boss ? wildById(q.id, t, C.homes) : null); brush(); const B = q.B = c.make(q.f.species, formOf(q.f), { hue: known?.hue || 'plain' }); q.grow = q.f.boss && !q.giant ? 1.75 : q.f.echo ? 0.84 : q.f.leads ? 1.12 : 1; if (q.grow !== 1) B.scale(q.grow); B.root.userData.first = true; scene.add(B.root); bodies.set(q.E, B); if (q.giant) dress(B, q.id, w); B.fade(0); q.fade = 0; const g = given.get(q.key); given.delete(q.key); if (g && tick - g.tick < 90) { q.fade = 1; B.fade(1); q.off = { x: g.x - q.E.x, y: g.y - q.E.y - q.E.lift, z: g.z - q.E.z, yaw: wrap(g.yaw - q.E.yaw) }; }
+    const t = clock(), known = mine(q.id)?.wild || (t && C.homes?.length && !q.giant && !q.f.boss ? wildById(q.id, t, C.homes) : null); brush(); const B = q.B = c.make(q.f.species, q.f.stage, { hue: known?.hue || 'plain' }); q.grow = q.f.boss && !q.giant ? 1.75 : q.f.echo ? 0.84 : q.f.leads ? 1.12 : 1; if (q.grow !== 1) B.scale(q.grow); B.root.userData.first = true; scene.add(B.root); bodies.set(q.E, B); if (q.giant) dress(B, q.id, w); B.fade(0); q.fade = 0; const g = given.get(q.key); given.delete(q.key); if (g && tick - g.tick < 90) { q.fade = 1; B.fade(1); q.off = { x: g.x - q.E.x, y: g.y - q.E.y - q.E.lift, z: g.z - q.E.z, yaw: wrap(g.yaw - q.E.yaw) }; }
   }
   function strip(q, keep = false) { // the body goes back; one that is dying first finishes that
     const B = q.B; q.B = null; bodies.delete(q.E); if (B) { undress(B); const c = crowd(); if (!keep || !deaths?.keep(B, () => c?.free(B))) c?.free(B); }
