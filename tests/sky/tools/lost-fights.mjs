@@ -22,7 +22,7 @@ export async function rooms() {
     while (!F.result && F.t < most) {
       const I = { x: 0, z: 0 }; if (F.t > next) { next = F.t + r(.3, .6); I.attack = true; if (walk && F.t > till && rand() < .12) { go = r(0, 6.283); till = F.t + r(.4, 1.1); } } if (leave && F.t > 3) { I.attack = false; if (F.t > till) { till = F.t + 1.5; let b = -1; for (let k = 0; k < 16; k++) { const w = k * .3927, q = path.F.player; let m = 0; for (let v = .4; v < 7; v += .4) { const o = { x: q.x + Math.sin(w) * v, z: q.z + Math.cos(w) * v }, y = floor(o.x, o.z, q.y); if (Math.abs(y - q.y) > .5 || !visible(q, { ...o, y })) break; m = v; } const u = Math.min(...F.enemies.filter(e => e.hp > 0).map(e => far(e, { x: q.x + Math.sin(w) * m, z: q.z + Math.cos(w) * m }))); if (u > b) { b = u; go = w; } } } }
       if (go !== null && F.t < till) { I.x = Math.sin(go); I.z = Math.cos(go); } else go = null;
-      path.advance(I); blind = Math.max(blind, F.blind || 0); for (const e of F.enemies) { const q = was.get(e); if (q && e.hp > 0 && far(q, e) > .6) jumps++; was.set(e, { x: e.x, z: e.z }); } for (const e of F.enemies) longest = Math.max(longest, e.path?.length || 0); each?.(F);
+      path.advance(I); blind = Math.max(blind, F.blind || 0); for (const e of F.enemies) { const q = was.get(e); if (q && e.hp > 0 && far(q, e) > .6) jumps++; was.set(e, { x: e.x, z: e.z }); } for (const e of F.enemies) longest = Math.max(longest, e.trod?.path.length || 0); each?.(F);
     }
     const down = F.enemies.filter(e => e.hp <= 0).length; return { seed, species, result: F.result || 'time', t: +F.t.toFixed(1), down, blind: +blind.toFixed(1), jumps, at: F.enemies.filter(e => e.hp > 0).map(e => [e.x, e.z].map(v => +v.toFixed(1))) };
   };
