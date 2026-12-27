@@ -64,3 +64,11 @@ test('two steps in one picture are the same as one each: your hands stay yours',
   const p = newRunner('me'), S = createSlide(palace), I = { x: .3, z: -.2, slide: true }; p.ground = pal; p.vx = 5; S.before(p, I); assert.notEqual(I.x, .3); S.after(p); assert.deepEqual([I.x, I.z, I.slide], [.3, -.2, true]);
 });
 test('the page asks it before every step, and the service does not know it', () => { const f = readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'); assert.match(f, /slide\?\.before\(p, I, .*\n\s*W\.step\(hands\)/); assert.ok(!/slide\.js/.test(readFileSync(new URL('../../web/sky/sim.js', import.meta.url), 'utf8'))); });
+test('with somebody in your arms you keep to the middle, and the lens draws nothing of the tower between you', () => {
+  const off = wide => { let m = 0; ride(palace, pal, d => ({ x: d[1], z: -d[0] }), { o: { wide }, n: 200 }).L.forEach((q, i) => { if (i > 40 && q.on) { const x = q.x - pal.cx, z = q.z - pal.cz, a = Math.abs(x * pal.ux + z * pal.uz) < pal.lhz * .9; if (a) m = Math.max(m, Math.abs(x * pal.uz - z * pal.ux)); } }); return m; }; assert.ok(off(true) < off(false) - .2, `${off(true).toFixed(2)} and ${off(false).toFixed(2)}`);
+  const cam = { zoom: 1, pitch: .22, yaw: 0, hands: 0, indoors: 0 }, c = new PerspectiveCamera(50, 844 / 390, .2, 900); let near = 0; ride(palace, pal, (d, i, p, S) => { c.near = .2; S.lens(cam, 844 / 390, 1 / 60, p); c.position.set(p.x - d[0] * 8, p.y + 5, p.z - d[1] * 8); S.frame(c, p, 1 / 60); if (S.on) near = Math.max(near, c.near); return {}; }); assert.ok(near > 1.5, 'nothing nearer than ' + near);
+});
+test('what flies up is what you slide on: snow at the palace, drops on the water slides, dust on the rock', async () => {
+  const f = n => readFileSync(new URL('../../web/sky/' + n, import.meta.url), 'utf8'); assert.equal(pal.spray, 'snow'); const C = (await import('../../web/sky/places/peak.js')).makeCourse({ level: 2 }); createSlide(C, { wet: true }); assert.ok(ramps(C).length > 1 && ramps(C).every(s => s.spray === 'water')); assert.ok(named(bell, 'chute').every(s => !s.spray));
+  assert.match(f('main.js'), /burst\?\.\('slide'.*floor: p\.ground\?\.spray/); assert.match(f('main.js'), /wet: key === 'peak'/);
+});

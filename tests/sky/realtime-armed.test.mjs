@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createArmed, SEE, LOSE, HIGH } from '../../web/sky/combat/armed.js';
+import { createArmed, SEE, LOSE, HIGH, aloft } from '../../web/sky/combat/armed.js';
 
 const animal = (x, z, more = {}) => ({ b: { x, y: 0, z }, ...more });
 
@@ -41,4 +41,7 @@ test('the game asks it, and the key still works everywhere', () => {
   const code = readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8');
   assert.match(code, /armed\.look\(\)/); assert.match(code, /hud\.explore\([^;]*!\(armed\.on \|\| cursor \|\| near\)/);
   const start = code.slice(code.indexOf('  function start() {'), code.indexOf('  function surprise(')); assert.doesNotMatch(start, /armed/);
+});
+test('in the air the big button stays what it was: a second press is your wings, not a blow; the weapon comes when you land', () => {
+  assert.equal(aloft({ ground: null }, false), true); assert.equal(aloft({ ground: null }, true), false, 'it was the weapon already: it stays'); assert.equal(aloft({ ground: {} }, false), false); assert.equal(aloft({ ground: null, rail: true }, false), false);
 });
