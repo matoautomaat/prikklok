@@ -10,6 +10,8 @@ export const LOUD = .9, APART = .12; // seconds that sound and picture may diffe
 const name = id => `ult/f${id}.mp3`, FADE = .03;
 // film second -> second on the clock. slow: [[from, to, speed], ...] of the film (its cues.json)
 export const clockOf = (t, slow = []) => { let n = t; for (const [a, b, k] of slow) n += Math.max(0, Math.min(t, b) - a) * (1 / k - 1); return n; };
+// and back: which film second belongs to a second on the clock. So a slow moment lasts as long at 24 pictures a second as at 60, and a blow falls on its sound
+export const filmOf = (n, slow = []) => { for (const [a, b, k] of slow) { if (n <= a) return n; if (n < a + (b - a) / k) return a + (n - a) * k; n -= (b - a) * (1 / k - 1); } return n; };
 export function createTrack(audio, { files = FILES, get = id => bytes(new URL('../assets/' + name(id), import.meta.url).href, { more: { priority: 'low' } }) } = {}) {
   const packed = new Map(), open = new Map(); let on = null; // packed: as it came, small. open: unpacked, ten megabytes: only for the film that comes next
   const has = id => Object.hasOwn(files, name(id)), tap = () => audio?.tap || null;
