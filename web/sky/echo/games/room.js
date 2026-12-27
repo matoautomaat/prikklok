@@ -9,7 +9,7 @@ const fresh = () => Array.from({ length: 8 }, () => String.fromCharCode(97 + Mat
 export function createRoom({ door, now, on, mine = () => true }) {
   let host = null, guest = null, live = null; const asks = new Map(); // host: my question; guest: I said yes and wait; live: we play
   const stop = door.hear((P, m) => {
-    if (m.k === 'ask') { if (m.to !== door.me || live || !mine(m.g)) return; const o = { id: m.id, from: P.id, name: P.name, g: m.g, v: m.v, till: now() + WAIT }; asks.set(m.id, o); on.asked?.(o); return; }
+    if (m.k === 'ask') { if (m.to !== door.me || live && !on.free?.() || !mine(m.g)) return; /* free: that round is over, so you can be asked for the next one */ const o = { id: m.id, from: P.id, name: P.name, g: m.g, v: m.v, till: now() + WAIT }; asks.set(m.id, o); on.asked?.(o); return; }
     if (host?.id === m.id && host.to.has(P.id)) { if (m.k === 'in') { host.to.set(P.id, true); host.first ||= now(); } else if (m.k === 'no' || m.k === 'x') { host.to.delete(P.id); on.no?.(P); if (!host.to.size) host = null; } check(); return; }
     if (m.k === 'x' && asks.has(m.id)) { asks.delete(m.id); on.gone?.(m.id); }
     if (m.k === 'x' && guest?.id === m.id && guest.from === P.id) { guest = null; on.gone?.(m.id); }
