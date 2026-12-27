@@ -10,6 +10,8 @@ import { pause } from './rt_rhythm.js'; // RHYTHM
 import { hart, strayed } from './rt_bellhart.js'; // BELLHART
 import { sker } from './rt_skerrok.js'; // SKERROK
 import { heavyOf, paceOf, roomFor, swarm, SWARM, turned } from './rt_keen.js'; // KEEN
+import { turnsOf } from './rt_herd.js'; // PACKS
+import { crowded, crumble, lost } from './rt_slagherd.js'; // HIS HERD
 export { rate };
 
 // drill: goes through its long moves in a fixed order (tests and measuring), as the helpers of a boss do.
@@ -41,8 +43,10 @@ const far = s => s.tag === 'S' || s.from >= 3.5;
 const heavy = s => s.steps.some(b => b.heavy);
 // Two at a time: one close, one from afar. Never two heavy ones. SWARM: of three or more, three at a time and two of them close.
 export function free(F, e, s) {
+  if (crowded(F, e)) return false; // HIS HERD
   let n = 0, near = 0, great = 0;
   for (const q of F.enemies) if (q !== e && q.hp && busy(q)) { n++; if (!far(q.string || s)) near++; if (q.string && heavy(q.string)) great++; }
+  const turns = turnsOf(e); if (turns) return n < turns && !(great && heavy(s)); // PACKS: they take turns
   const more = swarm(F, e) > SWARM.at ? 1 : 0;
   return n < 2 + more && (n === 0 || (far(s) || near < 1 + more) && !(great && heavy(s)));
 }
@@ -51,10 +55,11 @@ export function clash(F, e, list, big = false) { // big: the blow it is about to
   const was = F.blow && F.blow.e !== e && F.blow.e.hp ? F.blow.t - F.t : -9, more = roomFor(F, e), each = SPACE * (1 - SWARM.shut * swarm(F, e)), after = big || F.blow?.big ? each + more : each; // KEEN
   for (const at of list) {
     if (Math.abs(at - was) < after) return true;
+    for (const q of F.enemies) if (q !== e && q.hp > 0 && q.cue?.plain && Math.abs(q.cue.duration - q.cue.t - at) < each + .05) return true; // PLAIN: a normal attack has no sign on the floor, but it falls too
     for (const w of F.warnings) {
-      if (w.source === e) continue;
+      if (w.source === e || !w.source.cue) continue; // (what only lies there has no blow left)
       const room = big || !w.source.cue?.light ? each + more : each, left = w.at - w.source.cue.t, run = w.route ? w.route.range : w.move === 'charge' ? Math.min(w.range, dist(w.source, F.player)) : 0;
-      if (!w.started && Math.abs(left - at) < room || run && Math.abs(Math.max(0, left) + run / RUN - at) < room) return true;
+      if (!w.started && Math.abs(left - at) < room || run && Math.abs(Math.max(0, left) + run / RUN - at) < room + .05 /* SIGHT: you go on moving while it runs, so it comes a little sooner or later than thought */) return true;
     }
   }
   return false;
@@ -167,7 +172,7 @@ export function smart(F, e, amount, strong) {
 // One of them falls. Alone (with its Echo) the first one ends the hunt; of a group everybody has to fall.
 export function fell(F, dead) {
   if (F.horde) return F.horde.felled?.(dead); // WICKS
-  if (!F.pack) { if (dead === F.primary) F.result = 'win'; else if (!dead.boss && F.primary.hp > 0) F.primary.glance = true; return; }
+  if (!F.pack) { if (dead === F.primary) { F.result = 'win'; crumble(F, dead); /* HIS HERD */ } else if (dead.slag) lost(F, dead); else if (!dead.boss && F.primary.hp > 0) F.primary.glance = true; return; }
   const next = F.enemies.find(q => q.hp && !q.helper);
   if (!next) { F.result = 'win'; return; }
   if (dead === F.primary) F.primary = next;
@@ -205,7 +210,7 @@ export function jobs(list) {
   let front = own.indexOf('close');
   if (front < 0) front = list.reduce((b, e, i) => keep(e) < keep(list[b]) ? i : b, 0);
   let helps = 0;
-  const lead = list.length > 2 ? list.reduce((b, e) => e.level > b.level ? e : b, list[0]) : null; // the strongest; the first one when equal
+  const lead = list.find(e => e.chief && list.length > 1) ?? (list.length > 2 ? list.reduce((b, e) => e.level > b.level ? e : b, list[0]) : null); // PACKS: its own leader; else the strongest; the first one when equal
   return list.map((e, i) => ({ ...e, pack: list.length, leads: e === lead,
     job: i === front ? 'close' : own[i] === 'close' ? 'ring' : own[i] === 'help' && helps++ ? 'far' : own[i] }));
 }

@@ -155,7 +155,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
     const E = q.E, s = strikeOf(E); if (!s || E.cue || q.over || !you) { E.strike = null; return 0; } const k = E.strike, was = k.t; k.t += dt; if (k.t > k.wind + max(k.back, (k.fly || 0) + .05)) { E.strike = null; return 0; }
     brush(); marks ||= createStrikes({ ink, lens: camera, bone: boneOf, right: () => ux.setFromMatrixColumn(camera.matrixWorld, 0), up: () => uy.setFromMatrixColumn(camera.matrixWorld, 1) });
     const far = hypot(you.x - E.x, you.z - E.z); if (was < k.wind && k.t >= k.wind && far < 30 && q.d < 40) s.kind === 'shot' ? (marks.shot(E, q.B, you, k.fly = min(.4, far / 22)), k.hit = k.wind + k.fly) : k.hit = k.wind;
-    if (k.hit && !k.done && k.t >= k.hit) { k.done = true; if (far < 30) marks.land(q.B, E, s.kind, you, s.side < 0); } return s.kind === 'shot' ? 0 : stepOf(q.B, s.kind, far) * lungeAt({ ...s, t: k.t });
+    if (k.hit && !k.done && k.t >= k.hit) { k.done = true; if (far < 30) marks.land(q.B, E, s.kind, you, s.side < 0); } return s.kind === 'shot' ? 0 : Math.min(.4, stepOf(q.B, s.kind, far)) * lungeAt({ ...s, t: k.t }); // little: the rules bring it close already
   }
 
   // WILD TOGETHER: a set of blows: every mark lands at its own moment. old: another one has begun, so what was still to land has landed, unless it was broken off
