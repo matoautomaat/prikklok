@@ -23,7 +23,7 @@ export function plainNature(look) {
   let own = [];
   return {
     build(C, group) {
-      for (const s of C.solids) if (s.kind === 'land') {
+      for (const s of C.solids) if (s.kind === 'land' && !s.bare) {
         const N = 48, cx = s.x, cz = s.z, R = 14, pos = [], idx = [], far = a => { let r = 0; while (r < 60 && s.sd(cx + Math.cos(a) * r, cz + Math.sin(a) * r) < 0) r += 0.1; return r; };
         for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, e = far(a); for (let j = 0; j <= R; j++) { const x = cx + Math.cos(a) * e * j / R, z = cz + Math.sin(a) * e * j / R; pos.push(x, s.top(x, z), z); } for (const [k, d] of [[0.86, 0.45], [0.5, 0.8], [0.08, 1.1]]) pos.push(cx + Math.cos(a) * e * k, s.y - s.h * d, cz + Math.sin(a) * e * k); }
         const M = R + 4; for (let i = 0; i < N; i++) for (let j = 0; j < M - 1; j++) { const a = i * M + j, b = (i + 1) % N * M + j; idx.push(a, b, a + 1, b, b + 1, a + 1); }

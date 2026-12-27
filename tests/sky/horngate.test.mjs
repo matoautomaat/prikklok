@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { C, shut, reach, stand } from './horngate_walker.mjs';
-import { YARD } from '../../web/sky/places/peak.js';
+import { YARD as LAST } from '../../web/sky/places/peak.js';
+import { FORE as YARD, MOVED } from '../../web/sky/places/peak_road.js'; // behind the gate lies the old Slag Yard, the beginning of the long road to him
 import { GATE, POSTS, FLOORS, beside } from '../../web/sky/places/peak_gate.js';
 import { createRule, inside, KEEP, AWAY } from '../../web/sky/echo/peak_gate.js';
 import { makeCourse as serverCourse } from '../../supabase/functions/echo/sky/places/peak.js';
@@ -16,12 +17,12 @@ const { hypot, sin, cos } = Math, H = C.horn, doors = [...H.leaves, H.wicket], h
 test('shut: from the road you reach the camp and the court but not the yard, on foot or with two jumps and the umbrella', () => {
   shut(true); for (const jump of [false, true]) { const s = reach(...road, { jump }); assert.ok(s.has('-61,28'), 'no way into the camp'); assert.ok(s.has(court), 'no way to the gate'); assert.ok(![...s].some(k => { const [x, z] = k.split(',').map(Number); return inside({ x, y: 0, z }); }), 'somebody got past the gate' + (jump ? ' with jumps' : '')); }
 });
-test('open: the way goes on through the gate to him, and from his yard back out, also by the old path along the wicket', () => {
+test('open: the way goes on through the gate to the road, and from there back out, also by the old path along the wicket', () => {
   shut(false); const s = reach(...road); assert.ok(s.has(yard) && s.has('-57,-3')); const b = reach(YARD.x, YARD.z); assert.ok(b.has(road.join()) && b.has(court)); assert.ok(b.has('-49,-13'), 'the old path');
 });
-test('the yard, the floor, his stand and the start of the path are where they were', () => {
-  assert.deepEqual([YARD.x, YARD.z, YARD.r], [-68, -14, 15]); const g = C.guards.find(q => q.id === 'ashyoke'); assert.ok(hypot(g.x - YARD.x, g.z - YARD.z) < 9); assert.ok(C.trails.some(t => JSON.stringify(t).includes('-49.2')) || JSON.stringify(C.paths || C.trails).includes('-49.2'));
-  for (let a = 0; a < 6.28; a += .1) for (const r of [0, 4, 8, 12]) assert.ok(Math.abs(floorAt(C, YARD.x + r * sin(a), YARD.z + r * cos(a), 1)) < .1, 'the floor of the yard'); for (const [x, z, r] of FLOORS) assert.ok(hypot(x - YARD.x, z - YARD.z) > r + 7, 'new ground in the middle of the yard');
+test('the old yard and the start of the path are where they were; he and his stand went to the end of the road', () => {
+  assert.deepEqual([YARD.x, YARD.z, YARD.r], [-68, -14, 15]); const g = C.guards.find(q => q.id === 'ashyoke'); assert.deepEqual([LAST.x, LAST.z, LAST.r], [YARD.x + MOVED[0], YARD.z + MOVED[1], 15]); assert.ok(hypot(g.x - LAST.x, g.z - LAST.z) < 9); assert.ok(C.trails.some(t => JSON.stringify(t).includes('-49.2')) || JSON.stringify(C.paths || C.trails).includes('-49.2'));
+  for (let a = 0; a < 6.28; a += .1) for (const r of [0, 4, 8, 12]) assert.ok(Math.abs(floorAt(C, YARD.x + r * sin(a), YARD.z + r * cos(a), 1)) < .1 && Math.abs(floorAt(C, LAST.x + r * sin(a), LAST.z + r * cos(a), 1)) < .1, 'the floor of the yard'); for (const [x, z, r] of FLOORS) assert.ok(hypot(x - YARD.x, z - YARD.z) > r + 7, 'new ground in the middle of the yard');
 });
 test('the guards stand before the gate, on free ground, left, right and between', () => {
   assert.equal(POSTS.length, home.slots); for (const [x, z] of POSTS) { assert.ok(stand(x, z) !== null && Math.abs(stand(x, z)) < .1); assert.ok(!inside({ x, y: 0, z })); assert.ok(hypot(x - GATE.x, z - GATE.z) < 6); } for (let i = 0; i < 3; i++) for (let k = 0; k < i; k++) assert.ok(hypot(POSTS[i][0] - POSTS[k][0], POSTS[i][1] - POSTS[k][1]) > 2.3);
