@@ -6,7 +6,7 @@
 //   createFold(P) createBreak(P, seed)   that picture folded by three mirrors, and that picture in pieces
 // A copy of the screen needs no new programs on the graphics card. The best quality (light that spills) draws to a texture of its own, there the picture is drawn once more.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
-import { whole } from '../whole.js';
+import { whole } from '../look.js';
 const { sin, cos, PI, min, max, abs, hypot } = Math, TAU = PI * 2, none = new T.Matrix4(), rnd = i => { const v = sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
 const val = o => Object.fromEntries(Object.entries(o).map(([k, value]) => [k, { value }]));
 const bones = g => { const o = new T.InstancedBufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(whole(g)); return o; };

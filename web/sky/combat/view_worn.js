@@ -8,7 +8,7 @@
 // Whoever wears the suit of the storm, or became an animal, shows nothing of it. The shapes: worn_shapes.js
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { wornOf } from '../echo/helm.js';
-import { whole } from '../whole.js';
+import { whole } from '../look.js';
 
 let S = null, C = null, coming = null; const shapes = () => coming ||= Promise.all([import('./worn_shapes.js'), import('./worn_cloak.js')]).then(m => { [S, C] = m; }).catch(e => { coming = null; console.warn('sky: without armour', e?.message); });
 const kept = new Map(), MOST = 8, AWAY = 12, plain = a => { const n = a.itemSize, o = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let j = 0; j < n; j++) o[i * n + j] = a.getComponent(i, j); return o; };

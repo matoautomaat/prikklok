@@ -5,7 +5,7 @@ import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { armory } from '../../web/sky/combat/view_carry.js';
 import { createPractice, SPOTS } from '../../web/sky/combat/practice.js';
 
-const seen = root => { const l = []; root.updateMatrixWorld(true); root.traverseVisible(o => { if (o.isMesh) l.push(o); }); return l; };
+const seen = root => { const l = []; root.updateMatrixWorld(true); root.traverseVisible(o => { if (o.isMesh && o.layers.test(LENS)) l.push(o); }); return l; }, LENS = new T.Layers();
 const spots = l => l.flatMap(o => { const P = o.geometry.attributes.position, v = new T.Vector3(), m = new T.Matrix4(), out = []; for (let n = 0; n < (o.isInstancedMesh ? o.count : 1); n++) { m.copy(o.matrixWorld); if (o.isInstancedMesh) { const q = new T.Matrix4(); o.getMatrixAt(n, q); m.multiply(q); } for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); out.push([v.x, v.y, v.z].map(x => Math.round(x * 1e4) + 0).join()); } } return out; }).sort();
 
 test('a weapon at rest is one drawing with what it rests in, and nothing of it is lost', () => {
@@ -35,6 +35,6 @@ test('the ribbons of a blade are not drawn while there are none', async () => {
 });
 
 test('what is made out of a shape that has simpler forms behind it, is made of the shape alone', async () => {
-  const { whole } = await import('../../web/sky/whole.js'), { simplify } = await import('../../web/sky/echo/lighter.js'), g = new T.TorusKnotGeometry(1, .3, 120, 12), before = Array.from(g.index.array); assert.equal(whole(g), g.index);
+  const { whole } = await import('../../web/sky/look.js'), { simplify } = await import('../../web/sky/echo/lighter.js'), g = new T.TorusKnotGeometry(1, .3, 120, 12), before = Array.from(g.index.array); assert.equal(whole(g), g.index);
   for (const _ of simplify(g)); assert.ok(g.userData.lite.forms.length && g.index.count > before.length, 'it has simpler forms now'); assert.deepEqual(Array.from(whole(g).array), before); assert.equal(whole(g), whole(g)); assert.equal(whole(new T.BufferGeometry()), null);
 });

@@ -65,12 +65,13 @@ function shut(tint) { // the book as it hangs from a belt, its front along +Z
 
 // What hangs still in its scabbard, or lies in its band, has the very same place as what holds it: outside a fight the two are one thing to draw.
 // In a fight, and in the closing scenes that put a blade away, each is itself again.
+const DRAWN = 1 << 26; // no camera looks here: it is there, and drawn with the other
 export function pair(m, h) {
   const own = m.geometry, A = own.attributes, B = h.geometry.attributes; let both = null;
   return { set(on) {
-    if (!on) { if (m.geometry === both) m.geometry = own; return; } if (!h.visible || !m.visible && h.parent !== m) return;
+    if (!on) { if (m.geometry === both) m.geometry = own; if (h.layers.mask & DRAWN) h.layers.mask = h.layers.mask & ~DRAWN | 1; return; } if (!h.visible || !m.visible && h.parent !== m) return;
     if (!both) { both = new T.BufferGeometry(); for (const k in A) { const a = A[k].array, b = B[k].array, q = new a.constructor(a.length + b.length); q.set(a); q.set(b, a.length); both.setAttribute(k, new T.BufferAttribute(q, A[k].itemSize, A[k].normalized)); } }
-    m.geometry = both; h.visible = false;
+    m.geometry = both; h.layers.mask = h.layers.mask & ~1 | DRAWN;
   }, dispose() { m.geometry = own; both?.dispose(); both = null; } };
 }
 

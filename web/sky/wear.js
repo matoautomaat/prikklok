@@ -6,10 +6,9 @@
 //   W.move(c, dt, t)    the swinging lantern, the breath of the kitten
 //   W.show(id)          Promise of { group, h, r, update(t), dispose() }: one thing by itself, for a chest that opens. Its foot is 0,0,0
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
-import { loadPack, smoothNormals } from './look.js';
+import { loadPack, smoothNormals, whole as listOf } from './look.js';
 import { once, bytes } from './fetch.js';
 import { WEAR_ID, SLOTS, LEFT_OUT } from './echo/rules/wear.js';
-import { whole as listOf } from './whole.js';
 const OWN_FIT = 'xin'; // the head an own hero has (own/record.js)
 
 const { Vector3, Quaternion, Matrix4, Euler } = THREE, Q = 1 / 8192, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), url = p => new URL(p, import.meta.url).href;

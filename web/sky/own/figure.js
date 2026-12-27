@@ -4,12 +4,11 @@
 //   O.hair(c, far)       the hair of this figure for wear.js (hats press it flat), or null
 // Shapes and pictures are shared by everybody who has the same; what nobody wears any more leaves the memory.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { loadPack } from '../look.js';
+import { loadPack, whole } from '../look.js';
 import { keyOf, HAIR, OWN_FIT } from './record.js';
 import { skull, growHair } from './hair.js';
 import { buildBody, buildFace } from './shape.js';
 import { paintFace, colours, EYES, CLOSED, EYE_Y } from './face.js';
-import { whole } from '../whole.js';
 
 const PACK = new URL('../assets/xin.pack', import.meta.url).href, HEAD = OWN_FIT; // the head everybody's own hero begins with: plain, with room for a whole face on its sheet
 const WAS = { lan: '#EECFB8', bo: '#CB9776', xin: '#F2C59F', asami: '#FCD0AF', masker: '#F2C59F' }; // the skin as it is painted on the clothes
