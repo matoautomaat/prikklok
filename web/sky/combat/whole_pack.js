@@ -17,13 +17,18 @@ export function createWhole({ p, wilds, floor, visible }) {
     for (const d of [3, 4.2, 2.1, 5.4]) for (let i = 0; i < 12; i++) { const v = to + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6, x = a.x + Math.sin(v) * d, z = a.z + Math.cos(v) * d; if (!nav.free(x, a.y + .5, z, r, o.b)) continue; const q = { x, y: nav.F, z }; if (flat(q, p) > YOU && l.every(m => flat(m.b, q) > r + (m.b.r || .4)) && good(first, q)) return q; }
     return null;
   }
+  // A small room, and you in the middle of it: then close beside the one you struck, and if there is no floor at all on its own spot. Never a fight without it
+  function tight(first, o) {
+    const a = at(first), nav = wilds().nav, r = Math.min(.3, o.b.r); for (const d of [1.6, 1.2, .8, .5]) for (let i = 0; i < 12; i++) { const v = i * Math.PI / 6, x = a.x + Math.sin(v) * d, z = a.z + Math.cos(v) * d; if (!nav.free(x, a.y + .5, z, r, o.b)) continue; const q = { x, y: nav.F, z }; if (flat(q, p) > .8 && good(first, q)) return q; }
+    return a;
+  }
   return {
     mates,
     ready(first, may = () => true) {
       const l = [first]; coming.clear();
       for (const o of mates(first)) {
-        if (!may(o)) continue; const fresh = !o.B; if (fresh && !wilds().bring(o.wild.id)) continue; let soft = fresh || o.out || o.fade < 1 ? fresh ? 0 : o.fade : 1;
-        if (!good(first, at(o))) { const q = spot(first, o, l); if (!q) { if (fresh) o.out = true; continue; } wilds().nav.put(o.b, q.x, q.y, q.z, Math.atan2(p.x - q.x, p.z - q.z)); soft = 0; }
+        if (!may(o)) continue; const fresh = !o.B; if (fresh && !wilds().bring(o.wild.id, at(first))) continue; let soft = fresh || o.out || o.fade < 1 ? fresh ? 0 : o.fade : 1;
+        if (!good(first, at(o)) || fresh && flat(at(o), at(first)) < .5 /* it found no place of its own */) { const q = spot(first, o, l) || tight(first, o); wilds().nav.put(o.b, q.x, q.y, q.z, Math.atan2(p.x - q.x, p.z - q.z)); soft = 0; }
         if (soft < 1) coming.set(o.wild.id, soft); o.out = false; o.want = 1; l.push(o);
       }
       return l;

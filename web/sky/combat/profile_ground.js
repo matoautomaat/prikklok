@@ -17,7 +17,7 @@ export function combatGround(C) {
     for (let i = 0; i < list.length; i++) {
       const s = list[i];
       if (s.gone && !s.lens || s.rail || s.through?.on && !s.wall) continue;
-      if (s.kind === 'land') { if (x1 < s.x0 || x0 > s.x1 || z1 < s.z0 || z0 > s.z1) continue; }
+      if (s.kind === 'land') { if (x1 < s.x0 || x0 > s.x1 || z1 < s.z0 || z0 > s.z1 || y0 > s.top.hi + WIDE || y1 < s.top.lo - s.h - WIDE) continue; } // a top that does not say how high it is (undefined) is never left out
       else {
         const r = reach(s) + WIDE; if (x1 < s.cx - r || x0 > s.cx + r || z1 < s.cz - r || z0 > s.cz + r) continue;
         const ramp = s.kind === 'ramp', hi = ramp ? max(s.y0, s.y1) : s.cy, lo = ramp ? min(s.y0, s.y1) : s.cy;
@@ -55,7 +55,7 @@ export function combatGround(C) {
     const list = C.near(x, z), most = y + 0.15 + STEP; let top = -Infinity;
     for (let i = 0; i < list.length; i++) {
       const s = list[i]; if (s.gone) continue;
-      if (s.kind === 'land') { const h = s.top(x, z); if (h <= most && h > top && (s.face ? s.sd(x, z, y) : s.sd(x, z)) <= 0) top = h; continue; }
+      if (s.kind === 'land') { if (s.top.lo > most + 1e-6 || s.top.hi < top - 1e-6) continue; const h = s.top(x, z); if (h <= most && h > top && (s.face ? s.sd(x, z, y) : s.sd(x, z)) <= 0) top = h; continue; }
       let dx = x - s.cx, dz = z - s.cz;
       if (s.kind === 'cyl') { if (s.cy <= most && s.cy > top && sqrt(dx * dx + dz * dz) <= s.r) top = s.cy; continue; }
       if (s.turns) { const co = cos(s.cyaw), si = sin(s.cyaw); if (si) { const q = dx * co - dz * si; dz = dx * si + dz * co; dx = q; } }
