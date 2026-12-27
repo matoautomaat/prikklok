@@ -8,6 +8,10 @@ test('what is hidden is left out, asked again after a while, and at once when yo
   const s = state(); assert.equal(decide(s, 1, false, false), 'ask'); s.no = 1; assert.equal(decide(s, 2, false, false), 'ask', 'one no is not enough'); s.gone = true;
   for (let n = 3; n < 2 + RULE.hide; n++) assert.equal(decide(s, n, false, false), 'skip', 'picture ' + n); assert.equal(decide(s, 2 + RULE.hide, false, false), 'ask'); assert.equal(decide(s, 3 + RULE.hide, true, false), 'ask', 'you moved');
 });
+test('forty things hidden in one picture are asked again one after another, never all in one picture', () => {
+  const l = Array.from({ length: 40 }, (_, id) => ({ ...state(), id })); for (const s of l) decide(s, 1, false, false); for (const s of l) { s.no = 2; s.gone = true; }
+  for (let n = 2; n < 90; n++) { const k = l.filter(s => decide(s, n, false, false) !== 'skip').length; assert.ok(k <= 4, k + ' in picture ' + n); } for (const s of l) assert.ok(91 - s.at <= RULE.hide + 1, 'nobody is forgotten');
+});
 test('while the answer is on its way it is drawn, and what comes back into the picture is always drawn', () => {
   const s = state(); decide(s, 1, false, false); s.gone = true; assert.equal(decide(s, 2, false, true), 'draw'); assert.equal(decide(s, 3, false, false), 'skip'); assert.notEqual(decide(s, 9, false, false), 'skip', 'it had been out of the picture'); assert.equal(s.gone, false);
 });
