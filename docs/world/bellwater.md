@@ -67,3 +67,8 @@ A save from the small land goes to the moved piece it stood on, otherwise to the
 2. Ground, grass and shadows per cell: at the low setting this land has nine times as much grass to sow.
 3. A save that stands on a spot which is now inside a cliff or under a plateau: put it on the ground above, or at the nearest checkpoint.
 4. A boat: made here (`echo/bellwater/boat.js`), a floor that moves (`C.raft`).
+
+## Terrace Village, second coat
+![The wall of the village, medium setting](bellwater-village.webp)
+
+The walls of the terraces have less moss (`C.moss`), groups of bare rock before them that you bump into (`O.crags`), and on medium and high vines that hang loose (`O.edges`). The grain is slim stalks with an ear along the top.
