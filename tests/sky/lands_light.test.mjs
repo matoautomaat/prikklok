@@ -9,6 +9,14 @@ register('data:text/javascript,' + encodeURIComponent(`export async function res
 
 const wait = async (R, done) => { for (let i = 0; i < 4000 && !done(); i++) { R.step([], 5); await null; } assert.ok(done(), 'the simpler forms came'); };
 
+test('the rides get finer steps too, and a paint you ask care for keeps its form so much longer', async () => {
+  const lists = []; for (const by of [1, 3]) {
+    const group = new T.Group(), H = createHerds(group, { dress: m => m.clone(), holed: m => m.clone() }), lamp = new T.MeshLambertMaterial(), g = new T.SphereGeometry(1, 32, 24); g.deleteAttribute('uv'); const P = H.add([{ geometry: g, material: lamp }], 1); P.set(0, new T.Matrix4()); H.finish(); const [b] = H.flock.values(), r = P.near[0], old = r.forms;
+    const R = createThinner({ spawn: () => null }); let paint = null; const all = R.crowd(H, m => { paint = m; return by; }); await wait(R, () => !b.held); await all; assert.equal(paint, lamp); assert.notEqual(r.forms, old); assert.ok(r.forms.length > 2); lists.push(r.forms); H.dispose(); R.dispose();
+  }
+  const [a, c] = lists; assert.deepEqual(c.map(f => f.count), a.map(f => f.count)); a.forEach((f, i) => assert.ok(Math.abs(c[i].cell - f.cell * 3) < 1e-9)); for (let i = 1; i < a.length; i++) assert.ok(a[i].cell > a[i - 1].cell && a[i].count < a[i - 1].count);
+});
+
 test('people further off have fewer corners, the nearest of a kind decides, and near by or without help they are whole', async () => {
   const { createDrawing } = await import('../../web/sky/echo/folk_draw.js'), camera = new T.PerspectiveCamera(57, 2, .1, 300), look = { tier: 'low', shades: new Set(), toon: () => new T.MeshLambertMaterial() }, D = await createDrawing({ w: { look, camera }, look, kinds: ['visitor0', 'princess'] });
   const one = (kindKey, d) => ({ kindKey, d, on: true, seen: true, shown: 1, slot: D.slot() }), far = k => { const [o] = D.lot(k).meshes.find(q => q[1] === 'far'); return o.geometry; }, count = g => Math.min(g.index.count, g.drawRange.count);
@@ -31,4 +39,22 @@ test('the park: a turned shape has no triangles without width, and what is in th
     const there = new Set(); let n = 0; for (const m of K.root.children) if (m.isInstancedMesh && m.visible) for (let i = 0; i < m.count; i++) { there.add(key(m.instanceMatrix.array[i * 16 + 12], m.instanceMatrix.array[i * 16 + 14])); n++; } assert.equal(there.size, n, 'nothing twice'); most = Math.max(most, n);
     for (const s of spots) if (F.intersectsSphere(s) && s.center.distanceTo(camera.position) < 70) assert.ok(there.has(key(s.center.x, s.center.z)), 'in the picture and not drawn: ' + key(s.center.x, s.center.z) + ' at step ' + t);
   } assert.ok(most < spots.length * .55, 'what lies beside the picture is left out: ' + most); K.dispose();
+});
+
+test('the light under a lantern: whole near by, fewer triangles further on, nothing behind you, and never where the ground is not flat', async () => {
+  const { RINGS, SEGS, fewer, pick } = await import(new URL('../../web/sky/herd.js', import.meta.url));
+  const cloth = high => { const p = [0, high(0, 0), 0]; for (let r = 1; r <= RINGS; r++) for (let s = 0; s < SEGS; s++) { const a = s / SEGS * Math.PI * 2, d = 3.4 * r / RINGS, x = Math.cos(a) * d, z = Math.sin(a) * d; p.push(x, high(x, z), z); } return p; };
+  const flat = cloth(() => .045), two = [...cloth((x, z) => .1 * x), ...cloth(x => x > 1 ? .4 : 0)], l = fewer(flat, 0);
+  assert.equal(l.length / 3, SEGS / 2 * 3, 'a sixth of the triangles');
+  let area = 0; for (let i = 0; i < l.length; i += 3) { const [a, b, c] = [l[i] * 3, l[i + 1] * 3, l[i + 2] * 3], v = (flat[b + 2] - flat[a + 2]) * (flat[c] - flat[a]) - (flat[b] - flat[a]) * (flat[c + 2] - flat[a + 2]); assert.ok(v > 0, 'every triangle looks up'); area += v / 2; }
+  assert.ok(area > Math.PI * 3.4 ** 2 * .9, 'it covers the same round');
+  assert.ok(fewer(two, 0), 'a slope is flat too'); assert.equal(fewer(two, 1), null, 'a step keeps every corner');
+  const at = [{ x: 0, y: 0, z: 5 }, { x: 0, y: 0, z: 30 }, { x: 0, y: 0, z: 31 }, { x: 0, y: 0, z: -30 }, { x: 0, y: 0, z: 300 }], off = new Uint8Array(5), eye = { x: 0, y: 0, z: 0 }, seen = (x, y, z) => z > 0;
+  assert.equal(pick(at, eye, 100, seen, [l, l, null, l, l], off), true); assert.deepEqual([...off], [0, 2, 0, 1, 1]); assert.equal(pick(at, eye, 100, seen, [l, l, null, l, l], off), false, 'nothing changed, nothing sent');
+});
+
+test('the station of the coaster in squares: every triangle once, with its own corners and the same numbers', async () => {
+  const { pieces_ } = await import(new URL('../../web/sky/echo/fair_scene.js', import.meta.url)); const g = new T.BoxGeometry(12, 4, 20, 6, 2, 10), m = {}, l = pieces_([{ geometry: g, material: m }]).flat(); assert.ok(l.length > 8);
+  const key = (q, i) => [0, 1, 2].map(j => ['position', 'normal', 'uv'].map(n => { const a = q.attributes[n], v = q.index.array[i + j]; return Array.from(a.array.slice(v * a.itemSize, (v + 1) * a.itemSize)).map(x => x.toFixed(3)); })).join(';'), all = q => { const o = []; for (let i = 0; i < q.index.count; i += 3) o.push(key(q, i)); return o; };
+  assert.deepEqual(l.flatMap(q => all(q.geometry)).sort(), all(g).sort()); for (const q of l) { assert.equal(q.material, m); assert.ok(q.geometry.attributes.position.count < g.attributes.position.count / 2); }
 });
