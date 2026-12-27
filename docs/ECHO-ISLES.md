@@ -25,7 +25,7 @@ No link with work, hours or pay. No streaks, no daily duty, nothing lost by stay
 3. Near one a small button appears: **Vriend worden**. It costs one crystal. The creature sings three notes: rings close around it, tap when they touch.
    Any rhythm will do a little, a good one more. Then the crystal flies, turns three times, and lights up: a friend. Or it hops away, and next time that
    kind trusts you a bit more. (The server decides.) No fight needed.
-4. You find crystals, dumplings (snacks = experience) and chests on your way, in jars, on ledges, behind waterfalls.
+4. You find crystals, chests and food for your animals on your way, in jars, on ledges, behind waterfalls (see: Food for the animals).
 5. At an **echo stone** (one in each area) you play an automatic 3 against 3: first the keepers of the isles, and teams of colleagues who want that.
 6. A creature that is ready grows up: a short beautiful moment (camera, light, music). New faces in the collection. Stop whenever you like; everything is kept.
 7. At home on the camp isle all your creatures live: they sleep, eat, chase butterflies, play in pairs. Pet one, feed one, put something you found (a swing, a
@@ -69,6 +69,15 @@ beautiful with a thin line under it, and it settles behind you again. About 5 s 
 
 **As smooth as a computer** (the owner, same day: "look at ways to make it just as smooth as playing on a computer... as smooth, as high quality"): even times between pictures come first
 (60, and 120 where the phone can), then sharpness, then richness. Nothing may hiccup: not a new zone, not a creature that comes in, not a battle, not a cutscene.
+
+## Food for the animals (27-12-2026)
+Food comes from exploring, first quests, stories and chests; never from ordinary fights. All of it is in one place: FOOD in `rules/treasures.js`.
+- **Snack** (`bag.dumplings`, a dumpling): 26 points of growth, for everybody. **Favourite dish** (`bag.dishes[family]`): 200 for its own family, 80 for another. **Feast** (`bag.feasts[family]`): only for growing up, asked once, never used by accident.
+- `DISHES` (42) and `FEASTS_AT` (5) lie once each in the lands; `SPRINGS` (one dish per family) come back after 20 hours, `FEAST_AGAIN` gives one more feast of a family at most once in 20 hours, by a giant or by a hard temple (the peaceful way). `MEALS` belong to a quest, a story or a discovery, once.
+- Walking along teaches half. Growing: `STEPS` in `rules/grow.js` (6 a trick, 15 stronger talent and a light, 20 faster ride, 25 talent at its best).
+- From before: level and grown form stay, dumplings are snacks, every 18 saved star pieces became a feast and every 6 left over a dish (once, `renew` in `core.js`). An old open page feeds and grows as before; without a feast the service refuses (`no_feast`).
+- On the screen: `food.js` (page, hint, mark on the map), `meal.js` (kneel, bowl, bar), `mates_meal.js` (a friend sees it), `rise.js` (the feast before it grows). Bowls are drawn in `lights.js` (`bowlOf`).
+- Never use an id again: `is_dish1`, `is_feast1` and so on are kept in saved games.
 
 ## Fewer stones, and the small map (23-12-2026)
 - **Stones**: the owner found them too many. Paths are warm trodden earth with grass, and here and there one flat stepping stone (`nature.js` `paving()`, `flag()`: never two together, long pieces without any). Boulders in the meadows only where they carry something (perches, climbing, choir, a pad that needs one to land against). Round water reeds and flowers, few pebbles. Cliffs and hanging islands: moss, grass over the rim, hanging plants (`nMoss` in the cliff shader). A new land: put bushes and flowers, not boulders, to fill a corner.

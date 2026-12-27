@@ -85,7 +85,7 @@ test('the server decides: won once with a present, lost costs nothing and makes 
 });
 test('the present of a guard is not lost when the phone was locked for a whole shift; who plays him all day gets the small one once a day', async () => {
   const P = await player({ friends: 4, level: 11 }), won = async (id, wait) => { const a = await P.do('fight', { guard: id }, 30000), F = createField({ seed: a.seed, mine: a.mine, theirs: a.theirs, kind: a.kind, skill: a.skill }); while (!F.done) F.act(thinks(F)); assert.ok(F.result.won); return P.do('fightEnd', { fight: a.fight, choices: F.log }, wait); };
-  const late = await won('haunt_butler', 9 * 3600e3); assert.equal(late.first, true); assert.equal(P.state.bag.lanterns.jade, 1); let small = 0; for (let i = 0; i < 9; i++) small += (await won('haunt_butler', 9 * 60e3)).got?.dumplings || 0; assert.ok(small >= 2 && small <= 5, 'small ones: ' + small);
+  const late = await won('haunt_butler', 9 * 3600e3); assert.equal(late.first, true); assert.equal(P.state.bag.lanterns.jade, 1); let small = 0; for (let i = 0; i < 9; i++) { const g = (await won('haunt_butler', 9 * 60e3)).got || {}; small += g.crystals || 0; assert.ok(!g.dumplings && !g.dishes, 'food never comes from the same fight again'); } assert.ok(small >= 2 && small <= 5, 'small ones: ' + small);
   const a = await P.do('fight', { guard: 'haunt_butler' }, 30000); await assert.rejects(P.do('fightEnd', { fight: a.fight, choices: [{ move: 'x' }] }, 8 * 24 * 3600e3), { code: 'old' });
 });
 test('what this phone remembers: a story is never pushed out by rare animals that pass by', async () => {
