@@ -1,7 +1,7 @@
 // THE DREAM CLIMB: how its pieces look. Round forms with painted points, made here: nothing to load. Everything has +z ahead and its floor on y = 0.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { maker } from '../finds_shapes.js';
-import { WALL } from './plan.js';
+import { WALL } from './dream_plan.js';
 
 const { sin, cos, PI, min, max, hypot, sqrt } = Math, TAU = PI * 2, C = h => new THREE.Color(h), mix = (a, b, k) => C(a).lerp(C(b), max(0, min(1, k)));
 const GOLD = '#e8b04a', DARK = '#6b4a3a', WOOD = '#9a6a4c', RED = '#b8384a', CREAM = '#fbf0d8', GRASS = '#7fae6a', DEEP = '#4f7f5c', STONE = '#b9b4c8', ROSE = ['#f0a7b8', '#fff1ea', '#d9566e'];
@@ -49,6 +49,13 @@ export function leaf(w, h, s = 1, whole = false) { // a leaf of a door, its hing
   for (const z of [-.07, .07]) { for (const y of [.2, .5]) m.add(hoop(w * .24, .028, 4, 14), GOLD, { at: [w * .5 * s, y * h, z] }); m.add(ball(7, 5), GOLD, { at: [w * .86 * s, h * .36, z], size: [.07, .07, .05] }); } return m.done();
 }
 function shape(w, h, s, whole) { const g = new THREE.Shape(), r = whole ? w / 2 : w, n = whole ? 12 : 8; g.moveTo(0, 0); g.lineTo(0, h - r); for (let i = 1; i <= n; i++) { const a = i / n * (whole ? PI : PI / 2); g.lineTo(s * (r - r * cos(a)), h - r + r * sin(a)); } g.lineTo(s * w, 0); return g; }
+
+export function arena(r) { // the round floor of the Uninvited: the face of a clock with thirteen hours, roses along its edge, open to the side you come from (+z)
+  const m = maker(), R = dice(5), N = 13; m.add(lathe([[0, -3.4], [r * .3, -3.1], [r * .62, -2.3], [r * .9, -1.2], [r, -.5], [r, 0], [r * .955, 0], [r * .93, -.0], [r * .66, 0], [r * .64, 0], [r * .3, 0], [0, 0]], 52), (x, y, z) => { const d = hypot(x, z) / r; return y < -.03 ? mix('#4b3a5c', '#a98a68', 1 + y / 2.6) : d > .945 ? C(GOLD) : d > .65 ? mix('#efe4ea', '#cfc3dc', .5 + .5 * sin(Math.atan2(x, z) * N)) : d > .6 ? C('#d9b468') : mix('#8f84b4', '#b9aed2', d * 1.6); });
+  for (let i = 0; i < N; i++) { const a = i / N * TAU, k = i % 3 ? .6 : 1; m.add(box(.34 + .3 * k, .03, 1.2 + 1.2 * k), '#4a3a68', { at: [sin(a) * r * .8, .012, cos(a) * r * .8], turn: [0, a, 0] }); }
+  for (let i = 0; i < 34; i++) { const a = (i + .5) / 34 * TAU; if (cos(a) > .93) continue; const k = .55 + R() * .3, x = sin(a) * (r - .5), z = cos(a) * (r - .5); m.add(ball(7, 5), (X, Y) => mix('#3d6a62', '#86b0a0', Y / k), { at: [x, k * .7, z], size: [k * 1.7, k, k * 1.2], turn: [0, a, 0] }); for (let j = 0; j < 3; j++) { const b = R() * TAU; rose(m, x + cos(b) * k, k * (1 + R() * .5), z + sin(b) * k * .8, .2 + R() * .06, ROSE[(i + j) % 3]); } }
+  return m.done();
+}
 
 // many shapes in one: [[geometry, matrix], ...]
 export function merged(l) {

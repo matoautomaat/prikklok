@@ -102,7 +102,7 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
     const s = state(), T = parts.resto?.told?.state, inside = X.cam?.indoors > .5;
     if (step === 'chair') return T?.chair && !T.chair.on ? T.chair : PLACES.kneel;
     if (step === 'candles' && inside) return PLACES.candles.filter((c, i) => !(s.c & 1 << i)).sort((a, b) => away(a) - away(b))[0] ?? null;
-    if (step === 'dream') { const D = parts.resto?.dreamt; if (act?.k === 'dream' && D?.on) return D.door ?? null; return inside && !looked && parts.resto?.story ? { x: CHAIR.x, y: PLACES.bed.y, z: CHAIR.z } : null; }
+    if (step === 'dream') { const D = P.dream?.climb; if (act?.k === 'dream' && D?.on) return D.door ?? null; return inside && !looked && parts.resto?.story ? { x: CHAIR.x, y: PLACES.bed.y, z: CHAIR.z } : null; }
     if (step === 'boss' && me.y > PLACES.arena.y - 6) return PLACES.arena; return night.spot(step);
   }
   const R = {
