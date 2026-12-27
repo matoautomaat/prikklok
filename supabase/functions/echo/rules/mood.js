@@ -40,12 +40,12 @@ export const fallenXP = ({ level, mine, many = 1, leads = false }) => worthOf({ 
 // ================ LEVELS
 // (Here and not in a file of its own: the first picture has a fixed number of scripts, tests/sky/files.test.mjs.)
 // What a level costs and what it is worth outside the fight (the owner, 26-12-2026: "now we leveled way too fast"). The fight itself: combat/rt_gap.js.
-//   ANIMALS  so many animals of your own level bring you to the next one
+//   ANIMALS  so many animals of your own level bring you to the next one (27-12-2026, the owner: "a bit too slow": a third fewer)
 //   worthOf  what an animal of another level is worth to you: far below you hardly anything
 //   heldOf   what you wear above your level works partly until you have grown into it
 //   rebase   once for everybody who played before: above level 10 you start again at 10, and everything you own stays
 export const TOP_LEVEL = 60;
-const ANIMALS = [[1, 2], [4, 6], [5, 10], [10, 20], [20, 35], [35, 60], [60, 100]];
+const ANIMALS = [[1, 2], [4, 5], [5, 7], [10, 13], [20, 23], [35, 39], [60, 65]];
 export const oneOf = level => 35 + level * 2; // the experience of one ordinary animal
 export const animalsFor = level => { const i = Math.max(1, ANIMALS.findIndex(q => q[0] >= level)), [a, n] = ANIMALS[i - 1], [b, m] = ANIMALS[i]; return n + (m - n) * (level - a) / (b - a); };
 export const nextXP = level => level >= TOP_LEVEL ? 0 : Math.round(animalsFor(level) * oneOf(level));

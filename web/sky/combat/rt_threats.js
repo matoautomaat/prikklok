@@ -2,13 +2,14 @@ import { Math } from './rt_exact.js'; // SPEED: the same last digit on every pho
 import { BY_ID } from '../echo/rules/species.js';
 import { DT, emit, cone, disc, lane, yawTo, dist, trace, spot, clamp, turn, contains } from './rt_space.js';
 import { heal, hurt, tickStatuses, field } from './rt_hits.js';
-import { blowIn, full, lifeIn } from './rt_herd.js'; // PACKS
+import { blowIn, full, herded, lifeIn } from './rt_herd.js'; // PACKS
+import { framed, gaze, into } from './rt_sight.js'; // SIGHT: nobody strikes from outside the picture
 import { AGAIN, COUNTER, forceOf, lifeOf, natureOf } from './rt_nature.js';
 import { GIANTS, LIGHT } from './rt_kits.js';
 import { joints, ended, rammed, curve, pour, MIGHT, reachOf, partsOf, hush as silence } from './rt_joints.js'; // GIANT
 import { kitOf, rate, read, choose, free, take, finish, clash, mend, hush, roam, shown as inView, RUN } from './rt_brain.js';
 import { act as doing, answer, begin as habit, due, open as opening, patient, spent, stop } from './rt_habits.js'; // the one habit of every kind
-import { apart, coast } from './rt_walk.js';
+import { apart, coast, walk } from './rt_walk.js';
 import { LIFE as DEER, hart, raise } from './rt_bellhart.js'; // BELLHART
 import { WILDS, kept, laid, wild } from './rt_wilds.js'; // WILDS
 import { calls, calm, sker, wide } from './rt_skerrok.js'; // SKERROK
@@ -473,13 +474,14 @@ function beside(F, e, d) {
 const shareOf = e => (e.pack ? blowIn(e) /* PACKS */ : e.index ? ECHO : 1) * forceOf(e.level);
 function plain(F, e, d, kit) {
   if (e.next && F.t > e.nextTill) e.next = null;
-  const in_ = d <= near(e, kit);
-  if (inView(F, e) && !((e.next || in_ && e.count) && F.t - (e.done || 0) > 2.6)) { // kept from striking for long: first a normal one, that one comes down
+  const in_ = d <= near(e, kit), seen = !(kit.plain.far || herded(e)) || framed(F, e) /* SIGHT */;
+  if (seen && inView(F, e) && !((e.next || in_ && e.count) && F.t - (e.done || 0) > 2.6)) { // kept from striking for long: first a normal one, that one comes down
     const s = e.queue && kit.strings.find(s => s.steps[0].id === e.queue && d >= s.from && d <= s.to) || ability(F, e, d, kit), at = s && hurtsAt(F, e, s.steps[0]);
     if (s && !full(F, e) /* PACKS */ && !F.enemies.some(q => q !== e && q.hp > 0 && q.string) && !patient(F, soonest(at)) && !clash(F, e, at, true)) { e.queue = e.next = null; used(F, e, s, kit); take(F, e, s); begin(F, e, s.steps[0]); return; }
   }
-  if (in_ && may(F, e) && !clash(F, e, [kit.plain.far ? .5 : .4])) { const n = e.next; e.next = null; strike(F, e, kit, shareOf(e), n, rowOf(e, kit.plain.id)[1]); return; }
+  if (seen && in_ && may(F, e) && !clash(F, e, [kit.plain.far ? .5 : .4])) { const n = e.next; e.next = null; strike(F, e, kit, shareOf(e), n, rowOf(e, kit.plain.id)[1]); return; }
   if (e.stationary) return;
+  const q = (kit.plain.far || herded(e)) && may(F, e) ? into(F, e, kit.plain.far ? kit.keep : near(e, kit) - .2) : null; if (q) { const l = dist(e, q); if (l > .25) walk(F, e, yawTo(e, q), Math.min(kit.gait * 1.7, l * 4)); return; } // SIGHT: its turn, so it walks into the picture; the others stay round you
   if (!in_ && may(F, e)) come(F, e, d, kit); else roam(F, e, d);
 }
 const shown = (F, e) => !pairOf(F, e) || e.rest < -2.5 || Math.abs(turn(yawTo(F.player, e) - yawTo(F.player, F.primary))) < 1.4;
@@ -509,7 +511,7 @@ function think(F, e, d, sees) {
 // another way there. So where it stands and looks is kept on a fine grid, a hundredth of a millimetre.
 const GRID = 65536, even = v => (Math.round(v * GRID) || 0) / GRID; // || 0: never minus zero, that looks the other way
 export function foes(F) {
-  read(F);
+  read(F); gaze(F); // SIGHT
   if (F.frame % 8 === 0) { // where you walked, for who lost sight of you
     const p = F.player, l = F.trail ||= [], q = l[l.length - 1];
     if (!q || dist(q, p) > .8) { l.push({ x: even(p.x), y: p.y, z: even(p.z) }); if (l.length > 14) l.shift(); }
