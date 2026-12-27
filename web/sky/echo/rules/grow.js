@@ -27,11 +27,8 @@ export function addXp(c, n) {
   return { creature: { ...c, level, xp }, ups };
 }
 
-// shards: a number, or the whole bag by family ({ ember: 4, ... })
-export function canGrow(c, shards) {
-  const s = BY_ID[c.species], have = typeof shards === 'number' ? shards : shards?.[s.family] | 0;
-  return !c.stage && c.level >= s.grows.level && have >= s.grows.shards;
-}
+// Old enough to evolve. It also takes one feast of its family (treasures.js, FOOD), which the service asks for. (The star pieces of before are out of the game: the owner, 27-12.)
+export const canGrow = c => !c.stage && c.level >= BY_ID[c.species].grows.level;
 export const grown = c => ({ ...c, stage: 1 });
 
 // the same creature at another level, for a friendly battle: everybody equal, how it looks stays
@@ -50,17 +47,26 @@ export const PAL_SKILLS = {
   kwaki: K('warm', 'Hot Soup', '热汤'), zegella: K('dig', 'Jade Shovel', '玉铲'), lotil: K('lift', 'Lily Leaf', '荷叶托'), snippo: K('find', 'Paper Nose', '纸鼻子'),
   trommo: K('lift', 'Drum Bounce', '鼓面弹'), oeli: K('lift', 'Fan Wind', '扇风'), lampio: K('light', 'Carp Lamp', '鲤鱼灯'), sleet: K('find', 'Long Look', '远望'),
 };
+// GROWTH: what a level brings that you can see. Every animal has the same four steps, so feeding always works towards something.
+//   far: how many steps its talent has grown (further, longer, higher, sooner) · fast: times its own speed under you · lights: small lights of its family round it · trick: it shows what it can
+export const STEPS = [
+  { level: 6, name: ['a trick of its own', '一个自己的把戏'] }, { level: 15, name: ['a stronger talent and a small light round it', '更强的本领，身边多了一点光'] },
+  { level: 20, name: ['a faster ride and more light', '跑得更快，光更多'] }, { level: 25, name: ['its talent at its best', '本领达到最强'] },
+];
+export const growthOf = c => { const l = c?.level | 0; return { trick: l >= 6, far: (l >= 15 ? 1 : 0) + (l >= 25 ? 1 : 0), fast: l >= 20 ? 1.08 : 1, lights: c?.stage ? (l >= 15 ? 1 : 0) + (l >= 20 ? 1 : 0) + (l >= 25 ? 1 : 0) : 0 }; };
+export const nextStep = c => STEPS.find(q => q.level > (c?.level | 0)) || null;
+export const stepAt = (from, to) => STEPS.find(q => q.level > from && q.level <= to) || null; // the step it has just made
 const NONE = K('find', 'Good Nose', '好鼻子');
 export const skillOf = species => PAL_SKILLS[species] || NONE;
-export const SKILL_NOTE = { find: ['Shows you something close by.', '带你找到附近的东西。'], light: ['Lights the dark for you.', '为你照亮黑暗。'], lift: ['Lifts you up high.', '把你高高托起。'], dig: ['Digs up a stone or a shard.', '帮你挖出石头或碎片。'], warm: ['Makes you something warm to eat.', '为你做一份热点心。'] };
-export const HELP_REST = 15 * 60000; // dig and warm: so long until it brings something again
+export const SKILL_NOTE = { find: ['Shows you something close by.', '带你找到附近的东西。'], light: ['Lights the dark for you.', '为你照亮黑暗。'], lift: ['Lifts you up high.', '把你高高托起。'], dig: ['Digs up a stone or a crystal.', '帮你挖出石头或水晶。'], warm: ['Warms you up, and finds a small crystal.', '给你暖暖身，还会找到一颗小水晶。'] };
+export const HELP_REST = 15 * 60000, helpRest = c => HELP_REST - growthOf(c).far * 3 * 60000; // dig and warm: so long until it brings something again; sooner when it has grown
 // { } -> the one that walks with you digs or cooks. The others (find, light, lift) are only to see, on the phone itself
 export function palHelp(x, no) {
   const { p, now } = x, c = x.list.find(o => o.id === p.team.walk[0]); if (!c) no('bad');
   const { kind } = skillOf(c.species); if (kind !== 'dig' && kind !== 'warm') no('bad');
-  if (now < (p.helped ?? 0) + HELP_REST) no('not_now');
+  if (now < (p.helped ?? 0) + helpRest(c)) no('not_now');
   p.helped = now; x.part('helped'); x.star(c.species, 'shown'); // the star for its talent
-  return { id: c.id, kind, got: x.give(kind === 'warm' ? { dumplings: 1 } : x.roll() < 0.5 ? { shards: { [BY_ID[c.species].family]: 1 } } : { stones: { quartz: 1 } }) };
+  return { id: c.id, kind, got: x.give(kind === 'warm' ? { crystals: 1 } : x.roll() < 0.5 ? { crystals: 1 } : { stones: { quartz: 1 } }) };
 }
 
 // ---- RIDING: everybody who has reached its last form carries you, only to look around (echo/ride.js). Who that is comes from species.js, so nobody is forgotten;

@@ -2,7 +2,7 @@
 // palace, the shore of Skerrok, and in the middle the hill with the lighthouse. Between two of them always lies another country. This file is what you stand on and
 // who lives where; skerry_plan.js is the plan, skerry_ground.js the ground; echo/skerry.js brings it to life. x east, z south, y up. docs/world/skerry.md
 import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and on the server
-import { createKit } from '../kit.js';
+import { createKit, hideFood } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js';
 import { beads } from './big.js';
@@ -103,7 +103,7 @@ export function makeCourse({ level = 2 } = {}) {
   home('rime1', 'rime', -12, -236, 3, 1); home('rime2', 'rime', 14, -208, 3, 1); // the Rime Flats: only the Sleet Crane, away from the headland of the snow quest (levels: echo/rules/wilds.js)
   home('salt1', 'meadow', 130, 18, 2.6, 2); home('salt2', 'meadow', 15, 29, 2.6, 2); home('dune2', 'ember', -106, -2, 2.6, 2); home('dune3', 'ember', -124, -60, 2.6, 2); home('pine1', 'grove', -80, -96, 2.6, 2); home('pine2', 'grove', -46, -118, 2.6, 2);
   home('stones2', 'crags', 158, -208, 2.6, 2); home('stones3', 'crags', 122, -168, 2.6, 2); home('cliff1', 'crags', 264, -66, 2.6, 2); home('cliff2', 'crags', 216, -110, 2.6, 2); home('pools2', 'falls', 186, -52, 2.6, 2); home('pools3', 'falls', 250, -4, 2.6, 1); /* one alone, so that the pools are never empty */ home('heath1', 'meadow', 24, -100, 2.6, 2); home('heath2', 'meadow', 142, -112, 2.6, 2); home('heath3', 'meadow', 120, -60, 2.6, 2);
-  [['dumpling', 184, 22], ['shard', 242, -38], ['crystal', 160, -192], ['dumpling', -112, -20], ['crystal', 236, -168], ['dumpling', 70, -4], ['shard', -94, -140], ['crystal', 40, -204], ['dumpling', 270, -100], ['shard', 74, -92], ['crystal', -52, -50], ['shard', 176, -112]].forEach(([kind, x, z], i) => C.finds.push({ id: 'sk_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
+  [['', 184, 22], ['', 242, -38], ['crystal', 160, -192], ['', -112, -20], ['crystal', 236, -168], ['', 70, -4], ['', -94, -140], ['crystal', 40, -204], ['', 270, -100], ['', 74, -92], ['crystal', -52, -50], ['', 176, -112]].forEach(([kind, x, z], i) => kind && C.finds.push({ id: 'sk_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
 
   home('salt3', 'meadow', 122, -32, 2.6, 2); home('cliff3', 'crags', 262, -118, 2.6, 2); layClimbs(C, post, at); C.finds.push({ id: 'sk_f16', area: 'camp', kind: 'crystal', x: -28, y: at(-28, -230) + .05, z: -230 }); // where a walk was too empty
 
@@ -112,6 +112,7 @@ export function makeCourse({ level = 2 } = {}) {
   C.chart = chartOf({ planks: WALK, den: DEN });
   layFinds(K, C); // what there is to discover on the way
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 320, zones: [{ key: 'skerry', z1: 200, z0: -300 }] });
+  hideFood(C, 'skerry'); // FOOD
   return C;
 }
 

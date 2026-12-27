@@ -2,14 +2,13 @@
 //   giant    swims round the world once every day of the isles; you land on its back, walk there and ride along
 //   sleeper  a hill that breathes; play its three notes on the bells and one eye opens
 //   upfall   the water that flows up (nature.js draws it, a lift in C carries you); here only its thanks
-//   star     falls at night, glows ten minutes
 //   trail    paws of light that run ahead of you
 //   choir    five stones: sing their tune after them and a gate of light opens
 //   under    the forest that hangs upside down beneath the crags
 // createWonders({ W, C, w, look, fx, audio, me, store }) -> { update(dt, t), near, ground(x, z, y), dispose() }
 // The shapes come from assets/wonders.pack (art/sky/wonders.py). What you stand on is made of solids, like everything else.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { DAY, starAt, tuneOf, skyAt } from './rules/clock.js';
+import { DAY, tuneOf, skyAt } from './rules/clock.js';
 import { floorAt } from '../sim.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
 
@@ -73,6 +72,8 @@ function stay(C, x, y, z, r, h) {
 
 // ------------------------------------------------------------ a tune that is sung to you and that you walk after it
 // pads: [{ x, y, z }] in the order of the notes 0..4. ring(i, k): it sounds and lights up. done(tune). Step on them: no button, no hurry, a wrong one only begins again.
+// The shell you walk up is built of thin slices, and thin things do not stop the lens: beside it you stood behind the shell and did not see yourself. Together they are one hill.
+export function oneHill(C, q) { for (const s of C.solids) if (s.kind === 'cyl' && s.look === 'none' && s.x === q.x && s.z === q.z) s.lens = true; }
 export function createTune({ pads, touch, tune, ring, done, wrong }) {
   const HOLD = 0.17; // so long on one spot, s: who only runs across a pad does not play it, and a jump onto it plays it once
   let mode = 'rest', t = 0, i = 0, on = -1, stay = 0, air = 0, rung = false, miss = 0, T = null; const got = [];
@@ -144,7 +145,7 @@ export async function createWonders({ W, C, w, look = w.look, fx = w.fx, audio, 
   const low = look.tier === 'low', mat = o => look.toon(o), mesh = (g, m, shadow = false) => { const o = new THREE.Mesh(g, m); o.castShadow = shadow; o.receiveShadow = true; return o; }, white = new THREE.Color('#fff2cf'), warm = new THREE.Color('#ffd27a'), mint = new THREE.Color('#9ff5df'), blue = new THREE.Color('#a9c8ff'), NOTE = ['#8fb8ff', '#86ecd6', '#b9f08a', '#ffd879', '#ff9fb6'].map(c => new THREE.Color(c));
   const lights = shine(U); G.add(lights.mesh); let T = 0, clock = 0, near = null; const N = { id: '', kind: '', x: 0, z: 0, d: 0, use: null, label: '', icon: '' };
   const offer = (q, x, z, d, use, label = '', icon = '') => { if (near && near.d <= d) return; N.id = q.id; N.kind = q.kind; N.d = d; N.x = x; N.z = z; N.use = use; N.label = label; N.icon = icon; near = N; };
-  let star = null, phase = '', tick = 0; // the sky is asked twice a second
+  let phase = '', tick = 0; // the sky is asked twice a second
   const now = () => store?.now?.() ?? clock * 1000, today = () => Math.floor(now() / DAY), had = {}, late = {}, been = id => had[id] === today() || store?.state?.wonders?.[id] === today();
   // thanks: something for home the first time, later a crystal. It never asks twice on one day, and it never complains.
   function thank(q, x, y, z, tune) {
@@ -174,7 +175,7 @@ export async function createWonders({ W, C, w, look = w.look, fx = w.fx, audio, 
     } };
   };
 
-  part('sleeper', q => {
+  part('sleeper', q => { oneHill(C, q);
     const o = new THREE.Group(), body = mesh(S.g.sleeper, mat({ kind: 'stone', map: S.map, gloss: 0.3 }), true), far = mesh(S.g.sleeper_far, mat({ kind: 'plain', vertexColors: true })), eg = new THREE.SphereGeometry(1, 14, 10), lid = new THREE.MeshBasicMaterial({ color: '#ffb64a' }), dark = new THREE.MeshBasicMaterial({ color: '#2a1a10' }), eye = new THREE.Group(), s = Math.sin(q.yaw), c = Math.cos(q.yaw), spot = (x, z) => ({ x: q.x + x * c + z * s, z: q.z - x * s + z * c }); own.push(eg, lid, dark);
     const ball = new THREE.Mesh(eg, lid), pupil = new THREE.Mesh(eg, dark); ball.scale.set(0.15, 0.2, 0.3); pupil.scale.set(0.05, 0.13, 0.12); pupil.position.set(0.115, 0, 0.1); eye.add(ball, pupil); eye.position.set(...EYE.at); eye.rotation.y = EYE.turn; o.add(body, far, eye); o.position.set(q.x, q.y, q.z); o.rotation.y = q.yaw; G.add(o); const h = spot(0, 7), pads = [0, 1, 2, 3, 4].map(i => { const a = (i - 2) * 0.42, p = spot(Math.sin(a) * 4.3, 6.6 + Math.cos(a) * 4.3); return { ...p, y: floorAt(C, p.x, p.z, q.y + 2), yaw: q.yaw + a }; }); stay(C, h.x, q.y + 1.7, h.z, 1.05, 1.9); let open = 0, wake = 0;
     const bells = singers(q, S.g.bell, pads, 0.75, { size: () => 1.25, high: 0.75, done(l) { wake = 16; sound().play('call', { species: 'mosso', stage: 1, pitch: 0.55, vol: 1 }); thank(q, h.x, q.y + 2.6, h.z, l); } });
@@ -189,18 +190,6 @@ export async function createWonders({ W, C, w, look = w.look, fx = w.fx, audio, 
   });
 
   part('upfall', q => { let up = 0; return { update(dt) { const d = to(q.x, q.z); if (d > 30) { up = 0; return; } if (d < q.r + 2.2 && me.y > (q.y1 ?? q.y + 20) - 4 && !me.ground) up += dt; else if (me.ground) up = 0; if (up > 0.25 && !been(q.id)) { up = 0; thank(q, me.x, me.y + 1, me.z); } } }; });
-
-  part('star', q => { // it falls in six seconds, from very high; everybody sees it, and a thin light tells for a while where it lies
-    const o = mesh(S.g.star, mat({ vertexColors: true, glow: 1.1 })); o.scale.setScalar(1.5); o.visible = false; G.add(o); let took = -1, up = 0, x = 0, y = 0, z = 0, told = -1; const FALL = 6000;
-    return { update(dt) {
-      const s = star, p = q.pts[Math.min(q.pts.length - 1, Math.floor(s.pick * q.pts.length))], past = store?.state?.wonders?.[q.id], gone = took === s.day || past != null && (past + 1) * DAY > s.from && past * DAY < s.until; if (up > 0) { up += dt; lights.put(0, x, y + up * up * 3, z, 1.6, warm, 1 - up / 2.4); o.position.set(x, y + up * up * 3, z); o.rotation.y += dt * 9; o.visible = up < 2.4; if (up > 2.4) up = 0; return; }
-      if (!s.on || gone) { o.visible = false; return; } const ms = now() - s.from; x = p[0]; z = p[2]; const ground = p[1] + 1.1; o.visible = true;
-      if (ms < FALL) { const k = 1 - ms / FALL, e = k * k * 0.35 + k * 0.65; x += e * 70; y = ground + e * 120; z -= e * 90; for (let i = 0; i < 12; i++) lights.put(0, x + i * 1.5, y + i * 2.5, z - i * 1.9, 5 - i * 0.35, i < 2 ? white : warm, 0.9 - i * 0.07); o.position.set(x, y, z); o.rotation.z += dt * 5; if (told !== s.day) { told = s.day; sound().play('crystal_fly'); } return; }
-      if (told === s.day && ms < FALL + 400) { told = -2 - s.day; fx?.burst?.('stars', x, ground, z, { n: 24, scale: 2 }); fx?.burst?.('ring', x, ground - 0.9, z, { scale: 3 }); sound().play('gong', { dist: to(x, z) * 0.2 }); }
-      y = ground + Math.sin(T * 1.3) * 0.12; o.position.set(x, y, z); o.rotation.set(0, T * 0.7, Math.sin(T * 0.9) * 0.1); const left = smooth(s.until - now(), 0, 20000); lights.put(0, x, y, z, 1.9 + 0.15 * Math.sin(T * 2.1), warm, 0.8 * left); lights.put(4, x, y - 1.02, z, 1.6, warm, 0.5 * left); lights.put(2, x, y, z, 2.4, warm, 0.5 * left);
-      const d = to(x, z); if (d < 2.6 && Math.abs(me.y - y) < 3) offer(q, x, z, d, () => { took = s.day; up = 0.01; thank(q, x, y, z); });
-    } };
-  });
 
   part('trail', q => { // the way of this day; the paws run ahead of you and wait when you wait
     const STEP = 1.35, ways = q.routes.map(r => { const l = []; let left = 0; for (let i = 0; i + 1 < r.length; i++) { const [ax, ay, az] = r[i], [bx, by, bz] = r[i + 1], d = flat(bx - ax, bz - az), yaw = Math.atan2(bx - ax, bz - az); for (; left < d; left += STEP) { const k = left / d, side = (l.length % 2 ? 1 : -1) * 0.24, x = ax + (bx - ax) * k + Math.cos(yaw) * side, z = az + (bz - az) * k - Math.sin(yaw) * side, g = floorAt(C, x, z, ay + (by - ay) * k + 2.5); l.push({ x, z, y: g > -100 ? g + 0.05 : null, yaw }); } left -= d; } return l.filter(p => p.y !== null); }); let way = null, day = -1, at = 0, idle = 0;
@@ -219,7 +208,7 @@ export async function createWonders({ W, C, w, look = w.look, fx = w.fx, audio, 
   return {
     get near() { return near; }, parts, G, giant: C.giant || null, solids: C.giant || null, been,
     ground(x, z, y) { return floorAt(C, x, z, y); },
-    update(dt, t) { T += dt; clock = t; near = null; if ((tick -= dt) < 0) { tick = 0.5; const n = now(); star = starAt(n); phase = skyAt(n).phase; } me.x = at.x; me.y = at.y; me.z = at.z; me.ground = p.ground; lights.clear(); for (const p of parts) p.update(dt, t); lights.done(); },
+    update(dt, t) { T += dt; clock = t; near = null; if ((tick -= dt) < 0) { tick = 0.5; phase = skyAt(now()).phase; } me.x = at.x; me.y = at.y; me.z = at.z; me.ground = p.ground; lights.clear(); for (const p of parts) p.update(dt, t); lights.done(); },
     dispose() { w.scene.remove(G); for (const o of own) o.dispose?.(); for (const g of Object.values(S.g)) g.dispose(); S.map.dispose(); if (C.giant) { for (const s of C.giant.list) { s.gone = true; const i = C.movers.indexOf(s); if (i >= 0) C.movers.splice(i, 1); } C.giant = null; } },
   };
 }

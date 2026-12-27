@@ -9,7 +9,7 @@
 export const FOLLOW = 480, KEEP = 180, DAY = 86_400_000, SLACK = 5, TICK = 30, SOON = 60_000, NEAR = 8, HOME = 16, STAGE = 20;
 export const AT = { cage: [-76.27, -7.54], hide: [-66, -10], open: [-83, -201] }; // peak, isles, skerry: the other places are in ../snow/places.js
 export const SMALL = [-54, -22]; // `open` on the coast before it grew: a page that was still open when the great coast came counts too
-export const FIRST = { crystals: 12, dumplings: 4, lanterns: { sky: 1 } }, LATER = { crystals: 5 };
+export const FIRST = { crystals: 12, lanterns: { sky: 1 } }, LATER = { crystals: 5 };
 const EMPTY = { n: 0, key: 0, e: 0, b: 0, el: 0, bl: 0, ea: 0, ba: 0, t0: 0, until: 0, base: 0 }, TOP = { key: 1, e: 2, b: 2, el: FOLLOW, bl: FOLLOW }, PAGE = 5;
 const whole = (v, top = 9e15) => (Number.isFinite(v) && v > 0 ? Math.min(top, Math.floor(v)) : 0);
 export function fresh(s, now) {
