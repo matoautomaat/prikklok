@@ -61,7 +61,7 @@ class Model:
         if flip: N, F = -N, F[:, ::-1]
         s.put_.append([s.parts.names.index(piece), *R.ravel().tolist(), *k.tolist(), *at.tolist(), *tint.tolist(), fat, int(flip)]); s.L.append((V, N, p['U'], F, tint, far, piece)); return s
     def done(s):
-        n = np.cumsum([0]+[len(l[0]) for l in s.L]); s.V, s.N, s.T = (np.concatenate([l[i] for l in s.L]) for i in range(3)); s.F = np.concatenate([l[3]+k for l, k in zip(s.L, n)]); far = np.concatenate([np.full(len(l[3]), l[5]) for l in s.L]); s.Fl = fewer(s.V, s.N, s.T, s.F[far], int(len(s.F)*s.light)); return s
+        n = np.cumsum([0]+[len(l[0]) for l in s.L]); s.V, s.N, s.T = (np.concatenate([l[i] for l in s.L]) for i in range(3)); s.F = np.concatenate([l[3]+k for l, k in zip(s.L, n)]); far = np.concatenate([np.full(len(l[3]), l[5]) for l in s.L]); s.Fl = s.F[far] if s.light >= 1 else fewer(s.V, s.N, s.T, s.F[far], int(len(s.F)*s.light)); return s   # light 1: small and thin things lose their shape in the reducer, so they stay whole
     def shade(s, others=()):
         """How open every point lies, among all pieces of this model (and what else stands there): baked in the points."""
         X, D, A = [], [], []
