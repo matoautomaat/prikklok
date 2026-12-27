@@ -11,7 +11,7 @@ import { handOver, slim, bright, painted, coarser, FORMS } from '../herd.js'; im
 const entire = g => { const r = g.drawRange, l = g.userData.lite; return r.start === 0 && !g.userData.sections && (r.count === Infinity || l?.full > 0 && r.count === l.full); };
 const bare = g => { const I = whole(g); if (I === g.index) return g; const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); return o.setIndex(I); }, ready_ = g => (g.userData.lite?.forms || []).map(f => ({ cell: f.cell, list: g.index.array.slice(f.start, f.start + f.count) }));
 
-export const LEAST = 4, EVERY = 2.5, HEAVY = 2600, FEW = 64, COARSE = 240; // so many of one paint before it is worth it · seconds between two looks for new ones · triangles from which a piece stays by itself · places of one thing at most · triangles from which it gets simpler forms
+export const LEAST = 4, EVERY = 2.5, HEAVY = 2600, FEW = 64, COARSE = 240, ISLE = 25; // so many of one paint before it is worth it · seconds between two looks for new ones · triangles from which a piece stays by itself · places of one thing at most · triangles from which it gets simpler forms · metres: a whole isle stands large in the picture however far it is, so its outline may be half as coarse
 const kind = a => a.itemSize + a.array.constructor.name + (a.normalized ? 'n' : '');
 // the paint and the make of a piece, or null: it stays by itself
 export function paintOf(o, kin = () => null, shade = true) { // shade: are there shadows at all
@@ -47,7 +47,7 @@ export function createGather({ scene, renderer, camera, dress, kin = () => null,
     handOver(b.geometry); b.visible = false; const q = { b, items, key, live: false, met: -1, old }; all.push(q);
     b.items = items; b.follow = () => { const T = dot(); if (T) eye.setFromMatrixPosition(camera.matrixWorld); let last = null, vis = false; for (const i of items) { const o = i.o; if (o !== last) { last = o; vis = !i.gone && shown(o); } const on = vis && (i.k < 0 || i.k < o.count); if (on !== i.on) b.setVisibleAt(i.id, i.on = on); if (!on) continue;
         let w = o.matrixWorld; if (i.k >= 0) w = M.fromArray(i.at.array, i.k * 16).premultiply(o.matrixWorld); if (!i.m.equals(w)) b.setMatrixAt(i.id, i.m.copy(w)); if (!T || !i.r.ids.length) continue;
-        const s = i.m.getMaxScaleOnAxis(), d = V.copy(i.c.center).applyMatrix4(i.m).distanceTo(eye) - i.c.radius * s; let f = i.r.whole; if (d > 9) for (const q of i.r.ids) if (q.cell * s <= d * T) f = q.id; if (f !== i.form) b.setGeometryIdAt(i.id, i.form = f); } };
+        const s = i.m.getMaxScaleOnAxis(), d = V.copy(i.c.center).applyMatrix4(i.m).distanceTo(eye) - i.c.radius * s; let f = i.r.whole; if (d > 9) for (const q of i.r.ids) if (q.cell * s <= d * T * (i.c.radius * s > ISLE ? .5 : 1)) f = q.id; if (f !== i.form) b.setGeometryIdAt(i.id, i.form = f); } };
     // its paint is made ready behind your back; until then every piece still draws itself. waiting: does the garden still hold it back (look.js)? Twice the same picture is no harm, a hole is
     scene.add(b); const ready = () => { if (closed || !all.includes(q)) return; if (waiting) { q.met = 0; b.visible = !off; } else begin(q); }; b.visible = true; const p = renderer.compileAsync ? renderer.compileAsync(b, camera, scene) : Promise.resolve(); b.visible = false; p.then(ready, ready);
   }
