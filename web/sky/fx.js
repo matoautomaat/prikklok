@@ -153,13 +153,13 @@ export function createFx(scene, look = null) {
         ${OUT}
       }` }));
   sprites.frustumCulled = false; sprites.renderOrder = 6; sprites.name = 'fx_sprites'; scene.add(sprites);
-  let head = 0, sFrom = 0, sNew = 0, sEnd = 0;
+  let head = 0, sFree = 0, sLow = N, sHigh = 0, sTop = 0, sEnd = 0; const ends = new Float64Array(N); // ends: when each is over; sFree: before this one all are taken in this picture; sLow, sHigh: what is new; sTop: up to here some still live, only those are drawn
   function put(d, x, y, z, vx, vy, vz, scale = 1, delay = 0, col = d.col) {
-    const i = head; head = (head + 1) % N; if (sNew < N) sNew++;
+    let i = sFree; while (i < N && ends[i] > time) i++; /* the first free place, as with the strips */ sFree = Math.min(N, i + 1); if (i === N) { i = head; head = (head + 1) % N; }
     const life = d.life * (1 - d.vary * Math.random()), c = col[(Math.random() * col.length) | 0], g = d.glow;
     aP.setXYZW(i, x, y, z, time + delay); aV.setXYZW(i, vx, vy, vz, life); aC.setXYZW(i, c.r * g, c.g * g, c.b * g, d.alpha);
     aS.setXYZW(i, d.s0 * scale, d.s1 * scale, d.g, d.cell[(Math.random() * d.cell.length) | 0] + Math.random() * 0.98); aM.setXYZW(i, d.mode, d.drag, d.spin, d.lit);
-    sEnd = Math.max(sEnd, time + delay + life);
+    ends[i] = time + delay + life; sEnd = Math.max(sEnd, ends[i]); sLow = Math.min(sLow, i); sHigh = Math.max(sHigh, i + 1); sTop = Math.max(sTop, i + 1);
   }
   // only what is new goes to the graphics card
   function send(list, first, from, n, max) { // first..max is the part that goes round; n < 0: all of it
@@ -466,9 +466,9 @@ export function createFx(scene, look = null) {
       runners.forEach(gone);
       weave(camera);
       if (!fixed && taker && camera) { V.set(taker.x, taker.y + 0.95, taker.z).project(camera); if (V.z < 1) U.hud.value.set(clamp(V.x, -1, 1), clamp(V.y, -1, 1)); }
-      if (sNew) { send(S, 0, sFrom, sNew, N); sFrom = head; sNew = 0; }
+      sFree = 0; if (sHigh) { send(S, 0, sLow, sHigh - sLow, N); sLow = N; sHigh = 0; }
       if (dirty || bNew) { send(B, LIFT, bFrom, dirty ? -1 : bNew, M); dirty = false; bFrom = bHead; bNew = 0; }
-      const warm = time < 0.5; sprites.visible = warm || time < sEnd; strips.visible = warm || time < bEnd || steaming > 0; while (bTop > LIFT && until[bTop - 1] <= time) bTop--; qg.instanceCount = warm ? M : bTop > LIFT ? bTop : high; // nothing to draw: no draw call. The first half second always, so the shaders are ready
+      const warm = time < 0.5; sprites.visible = warm || time < sEnd; strips.visible = warm || time < bEnd || steaming > 0; while (sTop && ends[sTop - 1] <= time) sTop--; sg.instanceCount = warm ? N : sTop; while (bTop > LIFT && until[bTop - 1] <= time) bTop--; qg.instanceCount = warm ? M : bTop > LIFT ? bTop : high; // nothing to draw: no draw call. The first half second always, so the shaders are ready
     },
     dispose() { for (const m of [sprites, strips, ribbons]) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } quad.dispose(); map.dispose(); runners.clear(); },
   };
