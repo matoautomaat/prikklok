@@ -12,7 +12,7 @@
 //   help(key)                         a word of help for the player ('say.shy'), a key of texts.js
 //   sky() -> { phase, weather }       skyAt() of rules/clock.js; without it I look at the clock myself
 //   say(kind, o)                      sounds: 'notice' 'call' 'happy' 'eat' 'yawn' 'hop' 'splash' with { species, x, y, z }; without it they go into W.ev as { type: 'echo', kind }
-import { createNav, actor, plan, drop, idle, gaze, feel, act, live, show, dice, clamp, wrap, TAU } from './nav.js';
+import { createNav, actor, plan, drop, idle, gaze, feel, act, live, show, comes, dice, clamp, wrap, TAU } from './nav.js';
 import { charms } from './befriend.js';
 import { BY_ID, TEMPERS } from './rules/species.js';
 import { skyAt } from './rules/clock.js';
@@ -20,7 +20,7 @@ import { oneOf, LIFE } from './rules/wilds.js';
 import { createOff } from './bands_show.js';
 import { turnOf, diceFor, napOf, nearest, LONG } from './same_wild.js';
 
-const SOON = 86, COME = 60, GONE = 74, FAR = 30, MOST = { high: 10, medium: 8, low: 6 }; // metres: get the model, appear, disappear; how many at once
+const SOON = 86, COME = 60, RISE = 30 /* who climbs out of the lava waits till you are near enough to see it */, GONE = 74, FAR = 30, MOST = { high: 10, medium: 8, low: 6 }; // metres: get the model, appear, disappear; how many at once
 const NIGHT = { lampio: 1, oeli: 1, trommo: 0.5, lumi: 1, inkra: 1, vonkel: 0.5, dakko: 0.5 }, WETTISH = { lampio: 0.5, sleet: 0.5, lotil: 1, zegella: 1, kwaki: 1, porsela: 1, zijdra: 1, inkra: 1, dakko: 1 }; // who likes the night, who likes rain
 const PACE = { quad: [1, 4.6], hopper: [1.3, 5.4], bird: [0.85, 3.8], crab: [0.6, 2.7], slide: [0.55, 2.3], float: [1, 4], flyer: [1.6, 6], serpent: [1.2, 5] }; // walk and run of a small one
 export const bodyOf = (id, stage = 0) => { const s = BY_ID[id], f = s?.stages[stage] || s?.stages[0] || { size: 0.5, r: 0.35 }, p = PACE[s?.rig] || PACE.quad, k = 0.75 + f.size * 0.45, wing = s?.rig === 'flyer' || s?.rig === 'float' || s?.rig === 'serpent'; return { r: f.r, h: f.size, walk: p[0] * k, run: p[1] * k, wing, wet: s?.rig === 'crab' || s?.rig === 'float' || s?.rig === 'serpent', draft: s?.rig === 'crab' ? 0.22 : -0.04 }; };
@@ -70,7 +70,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
     const h = o.home, q = o.wild, B = beasts.make(q.species, q.stage || 0, { hue: q.hue || 'plain' }); if (!B) return; const f = bodyOf(q.species, q.stage); f.r = B.r || f.r; f.h = B.h || f.h;
     const b = nav.join({ ...f, tag: 'wild', x: h.x, y: h.y, z: h.z, yaw: o.R() * TAU }), a = (q.slot || 0) * 2.3 + o.R(); let P = off_road(h.x + Math.sin(a) * h.r * 0.5, h.y, h.z + Math.cos(a) * h.r * 0.5, b.r, 0, h.r, o.R, b, 24) || nav.find(h.x, h.y, h.z, b.r, 0, h.r * 2.4, o.R, b, 40), near = P && o.back && off(P.x, P.y, P.z) < room(o) + 0.5; if (near) P = besides(o, b);
     if (!P) { nav.leave(b); beasts.free(B); o.wait = near ? 2 : 5; return; }
-    let at = P; if (same?.with) { at = { ...P }; o.b = b; const q = spot(o, true); if (q && !(o.back && off(q.x, q.y, q.z) < ROOM)) at = q; o.turn = null; } nav.put(b, at.x, at.y, at.z); o.b = b; o.B = B; b.o = o; o.fade = 0; o.want = 1; o.shown = -1; o.pose = ''; o.mood = ''; w.scene?.add(B.root); alive++; if (B.root) B.root.visible = false; drop(o); o.next = 0; o.mode = ''; if (near) plan(o, 'go', h.x, f.walk, h.z);
+    let at = P; if (same?.with) { at = { ...P }; o.b = b; const q = spot(o, true); if (q && !(o.back && off(q.x, q.y, q.z) < ROOM)) at = q; o.turn = null; } nav.put(b, at.x, at.y, at.z); o.b = b; o.B = B; b.o = o; o.fade = 0; o.want = 1; o.shown = -1; o.pose = ''; o.mood = ''; w.scene?.add(B.root); alive++; if (B.root) B.root.visible = false; drop(o); o.next = 0; o.mode = ''; o.come = 0; if (h.enter) { comes(o); w.fx?.burst(h.enter === 'wall' ? 'puff' : 'steam', b.x + (h.enter === 'wall' ? 0 : o.cx), b.y + .2, b.z + (h.enter === 'wall' ? 0 : o.cz), { n: 4 }); } if (near) plan(o, 'go', h.x, f.walk, h.z);
     if (h.kind === 'air' && b.wing) { b.up = 1.2; b.lift = 1.2; }
   }
   function vanish(o) { if (!o.B) return; if (o.bug >= 0) { charm.flit(o.bug, false); o.bug = -1; } nav.leave(o.b); w.scene?.remove(o.B.root); beasts.free(o.B); o.B = o.b = null; alive--; if (o.mate) { o.mate.mate = null; o.mate = null; } if (close === o) close = null; }
@@ -177,7 +177,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
     let best = null, bd = 3.6, wait = null, wd = COME * 2, last = null, ld = 0;
     for (const [id, o] of list) {
       const b = o.b, dx = (b ? b.x : o.home.x) - me.x, dz = (b ? b.z : o.home.z) - me.z, dy = (b ? b.y : o.home.y) - me.y, d = Math.sqrt(dx * dx + dz * dz + dy * dy); o.near2 = d; o.kind ||= BY_ID[o.wild.species].rig;
-      if (!o.B) { if (o.bye) { list.delete(id); continue; } if (o.won && o.lent) continue; if (d < SOON && !beasts.ready(o.wild.species)) { if (!o.asked) { o.asked = true; Promise.resolve(beasts.load(o.wild.species)).catch(() => { o.asked = false; }); } } else if ((!o.back || (o.rest -= dt) <= 0) && d < COME && turnFor(o, d, dy) < wd && (o.wait -= dt) <= 0 && (d > (o.back ? SOFT : FAR) || o.back && same?.with /* at the same moment for everybody: it only fades in */ || o.back && o.rest < -SHOW || !seen(o.home.x, o.home.y + 0.4, o.home.z, o.home.r + 1.5))) { wait = o; wd = turnFor(o, d, dy); } continue; }
+      if (!o.B) { if (o.bye) { list.delete(id); continue; } if (o.won && o.lent) continue; if (d < SOON && !beasts.ready(o.wild.species)) { if (!o.asked) { o.asked = true; Promise.resolve(beasts.load(o.wild.species)).catch(() => { o.asked = false; }); } } else if ((!o.back || (o.rest -= dt) <= 0) && d < (o.home.enter && !same?.with ? RISE : COME) && turnFor(o, d, dy) < wd && (o.wait -= dt) <= 0 && (d > (o.back ? SOFT : FAR) || o.back && same?.with /* at the same moment for everybody: it only fades in */ || o.back && o.rest < -SHOW || !seen(o.home.x, o.home.y + 0.4, o.home.z, o.home.r + 1.5))) { wait = o; wd = turnFor(o, d, dy); } continue; }
       if (o.inCombat) continue; // the field encounter owns this rig, including its capture animation
       if (turnFor(o, d, dy) > ld) { ld = turnFor(o, d, dy); last = o; }
       o.dt += dt; if (d > 34 && (turn + b.id) % (d > 50 ? 3 : 2)) continue; const st = Math.min(0.1, o.dt); o.dt = 0; // far away: fewer steps
