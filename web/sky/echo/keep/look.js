@@ -21,7 +21,7 @@ function burning(look, tag, o = {}) {
   m.customProgramCacheKey = function () { return key.call(this) + '|keep'; }; m.name = tag; return m;
 }
 export function createKeep({ w, list, lava = [] }) {
-  const root = new THREE.Group(), stone = burning(w.look, 'keep'), L = lava.length ? createLava(w.look, lava) : null, S = createSprites(w.scene, FIRES + 40), fires = [], sets = new Map(), made = [], treads = []; root.name = 'keep'; if (L) root.add(L.mesh); w.scene.add(root); S.mesh.name = 'keep-fire'; S.mesh.userData.first = false;
+  const root = new THREE.Group(), stone = burning(w.look, 'keep'); w.dissolve?.(stone); /* VANISH: a tower between the lens and your fight opens round you, as a tree does */ const L = lava.length ? createLava(w.look, lava) : null, S = createSprites(w.scene, FIRES + 40), fires = [], sets = new Map(), made = [], treads = []; root.name = 'keep'; if (L) root.add(L.mesh); w.scene.add(root); S.mesh.name = 'keep-fire'; S.mesh.userData.first = false;
   const deep = o => { let y = null; for (const q of lava) if (abs(o.x - q.x) <= q.hx + 6 && abs(o.z - q.z) <= q.hz + 6 && q.y < (o.y || 0) + 1) y = max(y ?? -1e9, q.y); return y; };
   // ---- what stands still, area by area; what moves, by look and size
   const cells = new Map(), jobs = []; let leaf = null, up = 0, was = -1, over = false, ready = false;
