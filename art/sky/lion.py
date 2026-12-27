@@ -36,6 +36,17 @@ def cells(u, v, seed=0):
             p, q = iu + a, iv + b; ju = DICE[(p + seed) & 63, q & 63, 3]; jv = DICE[p & 63, (q + seed) & 63, 9]; d = np.hypot(p + .5 + .36 * ju - u, q + .5 + .36 * jv - v); near = d < d1
             d2 = np.where(near, d1, np.minimum(d2, d)); tone = np.where(near, DICE[p & 63, q & 63, 17], tone); d1 = np.where(near, d, d1)
     return d2 - d1, tone, d1
+def scales(P, s, seed=0):
+    """plates on any skin, whichever way it lies (s: how many a metre): how far to the groove, a tone of its own for each, how far to its middle"""
+    X = [np.asarray(P[:, i], F4) * s + 31.7 + seed * 7.3 for i in range(3)]; I = [np.floor(q).astype(np.int32) for q in X]; d1 = np.full(len(P), 9, F4); d2 = d1.copy(); tone = np.zeros(len(P), F4)
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            for c in (-1, 0, 1):
+                i, j, k = I[0] + a, I[1] + b, I[2] + c; u, v, w = i & 63, j & 63, k & 63; d = np.sqrt((i + .5 + .38 * DICE[u, v, w] - X[0]) ** 2 + (j + .5 + .38 * DICE[v, w, u] - X[1]) ** 2 + (k + .5 + .38 * DICE[w, u, v] - X[2]) ** 2); near = d < d1; d2 = np.where(near, d1, np.minimum(d2, d)); tone = np.where(near, DICE[w, v, u], tone); d1 = np.where(near, d, d1)
+    return d2 - d1, tone, d1
+def shellfish(P, s, where, seed=0):
+    """barnacles: small worn cones with a dark mouth, in crowds. Answer: how much of the skin they hide, their colour, how high they stand"""
+    e, t, m = scales(P, s, seed); on = sm(.50, .42, m) * (t > -.35) * sm(.30, .62, where); wall = np.sin(np.arctan2(grain(P[:, 0] * s * 3, P[:, 1] * s * 3, P[:, 2] * s * 3), m) * 9); mouth = sm(.19, .13, m); return on, hexc('#C9C0A6') * W1((.74 + .30 * sm(.45, .2, m) + .06 * wall + .10 * t) * (1 - .78 * mouth)), on * (.30 * sm(.48, .22, m) - .22 * mouth)
 def folds(s, w, warp, sharp=1.6):
     """creases across s, every w metres: 1 on the crest, 0 in the crease"""
     return np.abs(np.sin(s / w * PI + warp)) ** (1 / sharp)
@@ -97,39 +108,42 @@ N0, N1, N2, HJ = A(-6, -3, 0), A(9, -.5, 0), A(20, 4.5, 0), A(30, 11, 0)     # n
 C = HJ + A(1.5, 1.0, 0)                                                      # the middle of the skull
 at = lambda x, y, z=0.0: C + A(x, y, z)
 HINGE, OPEN = at(1.5, -4.6), .20                                            # the jaw: its hinge, and how far it is open while we make it
-EYE, ER, ELOOK = at(7.55, 2.45, 4.75), 1.72, unit(A(1, -.05, .42))
-EARS = at(-2.4, 9.0, 7.6)
+EYE, ER, ELOOK = at(7.7, 2.35, 5.35), 1.18, unit(A(1, -.05, .80))    # small for such a head, deep under the brow and to the side: so you feel how large it is
+EARS = at(-3.0, 5.6, 8.3)
 def jawed(p): return HINGE + (np.asarray(p, float) - HINGE) @ spin(-OPEN)
 # --------------------------------------------------- the head
 def ring_dir(a): return A(0, math.cos(a), math.sin(a) * 1.02)
 def head():
     b = Body(half=True); r = np.random.default_rng(4)
     def disp(P, d):                                                          # loose skin on the neck
-        mid = np.interp(P[:, 0], [9, 20, 30], [-.5, 4.5, 10.5]); k = sm(at(-7, 0)[0], at(-13, 0)[0], P[:, 0]) * (np.abs(d) < 3) * sm(13.2, 11.4, np.hypot(P[:, 1] - mid, P[:, 2])); low = .55 + .45 * sm(4, -4, P[:, 1] - (P[:, 0] - 9) * .5); return k * low * .62 * (folds(P[:, 0] + .25 * P[:, 1], 3.1, 1.3 * grain(P[:, 0] * .09, P[:, 1] * .13, P[:, 2] * .13)) - .6)
+        mid = np.interp(P[:, 0], [9, 20, 30], [-.5, 4.5, 10.5]); k = sm(at(-7, 0)[0], at(-13, 0)[0], P[:, 0]) * (np.abs(d) < 3) * sm(13.2, 11.4, np.hypot(P[:, 1] - mid, P[:, 2])); low = .55 + .45 * sm(4, -4, P[:, 1] - (P[:, 0] - 9) * .5); 
+        q = P - C; e = np.linalg.norm((P - EYE) / A(1.3, .95, 1.1), axis=1); g = grain(P[:, 0] * .16, P[:, 1] * .2, P[:, 2] * .2); near = np.abs(d) < 2.5; bags = sm(1.7, 2.3, e) * sm(5.4, 3.2, e) * sm(2.4, .6, q[:, 1]) * .26 * (folds(e, .95, .9 * g) - .55)   # bags under the eye, folds from the nose to the corner of the mouth, a line of an old wound over the bridge
+        jowl = sm(4, 7, q[:, 0]) * sm(15.5, 12, q[:, 0]) * sm(1.4, -.4, q[:, 1]) * sm(-7.5, -5, q[:, 1]) * sm(2.4, 4, P[:, 2]) * .30 * (folds(q[:, 0] * .75 - q[:, 1] * .55, 1.7, 1.2 * g) - .55)
+        return k * low * .95 * (folds(P[:, 0] + .25 * P[:, 1], 3.1, 1.3 * grain(P[:, 0] * .09, P[:, 1] * .13, P[:, 2] * .13)) - .6) + near * (bags + jowl)
     b.disp = disp
     b.add(cone(N0 + A(-8, -1, 0), N1, 11.4, 9.8, 1, 'neck'), cone(N1, N2, 9.8, 8.6, 3, 'neck'), cone(N2, at(-3, -.5), 8.6, 8.3, 3, 'neck'), cone(N1 + A(3, -6, 0), at(-1, -7.5), 4.6, 3.4, 4, 'neck'))
     # the skull: long and broad over the nose, high cheekbones, a brow that hangs over the eye
-    b.add(ell(at(-.6, 2.4), (9.6, 8.0, 8.6), 3, 'face'), ell(at(4.2, 5.4), (5.2, 3.9, 6.0), 2.4, 'face'), ell(at(4.6, -1.2, 5.6), (5.0, 3.7, 3.5), 2.2, 'face'))
-    b.add(cone(at(6.6, 4.4, 1.15), at(16.6, 1.15, 1.0), 2.35, 1.85, 1.6, 'bridge'), cone(at(6, 2.4), at(15.5, -.6), 3.6, 3.0, 2.0, 'bridge'))
-    b.add(ell(at(11.6, -2.6), (7.2, 3.9, 5.3), 2.0, 'muzzle'), ell(at(14.9, -3.1, 2.55), (4.0, 3.1, 3.0), .75, 'muzzle'))
-    b.add(cone(at(9.5, 5.5, 2.5), at(6.6, 4.9, 6.9), 1.45, 1.0, 1.5, 'brow'), cone(at(9.6, .35, 5.9), at(6.0, 1.2, 7.4), .85, .7, 1.1, 'face'))
+    b.add(ell(at(-.9, 1.6), (9.8, 7.0, 9.0), 3, 'face'), ell(at(3.6, 4.1), (5.6, 3.2, 6.6), 2.2, 'face'), ell(at(4.4, -1.9, 5.7), (5.2, 3.9, 3.7), 2.0, 'face'), ell(at(5.6, -4.4, 5.0), (4.4, 2.6, 2.7), 1.4, 'face'))
+    b.add(cone(at(5.6, 4.0, 1.7), at(16.4, .9, 1.5), 2.6, 2.05, 1.4, 'bridge'), cone(at(6, 2.0), at(15.5, -.9), 3.9, 3.3, 2.0, 'bridge'))
+    b.add(ell(at(11.6, -2.6), (7.4, 3.8, 5.6), 2.0, 'muzzle'), ell(at(14.6, -3.2, 2.9), (4.3, 3.0, 3.0), .7, 'muzzle'))
+    b.add(cone(at(10.2, 4.35, 2.9), at(7.4, 4.75, 6.3), 1.35, 1.45, 1.0, 'brow'), cone(at(7.4, 4.75, 6.3), at(3.4, 3.7, 8.4), 1.45, 1.0, 1.0, 'brow'), cone(at(9.8, .30, 5.6), at(5.8, .55, 7.9), .85, .8, .9, 'face'))
     # the jaw, a little open: the inside of the mouth, the tongue and the teeth
     b.add(ell(at(8.2, -6.0), (8.4, 1.5, 4.0), .5, 'cut', spin(-OPEN * .45)))
     J = lambda *l: [Bit((lambda f: lambda P: f(HINGE + (P - HINGE) @ spin(-OPEN).T))(q.f), jawed(q.c), q.r, q.k, q.name) for q in l]
     def JL(p, r, k, name): return lock([jawed(x) for x in p], r, k, name)
-    b.add(*J(ell(at(12.6, -7.7), (4.5, 2.35, 3.7), 1.2, 'chin'), cone(at(1.5, -5.6, 5.0), at(11.6, -7.9, 2.3), 2.5, 2.0, 1.6, 'jaw'), ell(at(6.5, -8.6), (6.5, 1.8, 3.8), 1.8, 'jaw'), ell(at(9.0, -6.5), (5.6, .85, 2.2), .5, 'tongue')))
+    b.add(*J(ell(at(12.6, -7.7), (4.7, 2.7, 4.1), 1.2, 'chin'), cone(at(1.5, -5.6, 5.2), at(11.6, -7.9, 2.7), 2.8, 2.4, 1.6, 'jaw'), ell(at(6.5, -8.6), (6.5, 1.8, 3.8), 1.8, 'jaw'), ell(at(9.0, -6.5), (5.6, .85, 2.2), .5, 'tongue')))
     b.add(*J(cone(at(13.0, -6.7, 1.15), at(13.2, -5.5, 1.2), .42, .14, .2, 'ltooth')), cone(at(15.4, -4.9, 2.35), at(15.6, -7.2, 2.5), .74, .16, .25, 'tooth'))
     for i in range(3): b.add(cone(at(17.0 - .25 * i, -5.0, .45 + .75 * i), at(17.1 - .25 * i, -6.0, .45 + .75 * i), .34, .18, .15, 'tooth'))
     # nose, eye, ear
-    b.add(ell(at(18.0, -.05), (1.75, 1.25, 2.35), .55, 'nose'), cone(at(18.6, -.7), at(18.2, -2.0), .85, .5, .5, 'nose'), ell(at(19.3, -.35, 1.25), (1.1, .5, .62), .3, 'cut'))
-    b.add(ell(EYE + ELOOK * .7, (2.0, 1.45, 2.05), .75, 'cut'))
-    b.add(ell(EARS + A(0, 2.0, 1.0), (1.8, 3.5, 3.3), 1.1, 'ear'), ell(EARS + A(1.5, 2.4, 1.3), (1.6, 2.7, 2.5), .5, 'cut'))
+    b.add(ell(at(18.0, -.05), (1.8, 1.25, 2.5), .55, 'nose'), cone(at(18.6, -.7), at(18.2, -2.0), .85, .5, .5, 'nose'), ell(at(19.3, -.35, 1.25), (1.1, .5, .62), .3, 'cut'))
+    b.add(ell(EYE + ELOOK * .75, (1.5, 1.0, 1.5), .55, 'cut'))
+    b.add(ell(EARS + A(-.8, 1.3, 1.4), (1.3, 2.5, 3.1), 1.0, 'ear', spin(.45)), ell(EARS + A(.7, 1.6, 1.8), (1.2, 1.8, 2.3), .4, 'cut'), ell(EARS + A(-.6, 3.9, 3.0), (2.2, .9, .55), .25, 'cut'))   # laid back, and a piece torn out
     # the mane: heavy locks swept back by the wind; under the chin they hang
-    for i, (x0, R, L, n, w) in enumerate(((.2, 8.2, 7.5, 8, 2.7), (-4.4, 9.6, 9.6, 8, 3.3), (-9.6, 9.8, 11.5, 7, 3.7), (-14.6, 9.2, 11.5, 6, 3.8))):
+    for i, (x0, R, L, n, w) in enumerate(((-.6, 8.0, 7.2, 11, 1.9), (-4.6, 9.2, 9.8, 11, 2.3), (-9.4, 9.6, 12.0, 10, 2.6), (-14.6, 9.2, 12.0, 8, 2.9))):
         for j in range(n):
             a = (j + .5 * (i % 2) + .25) / n * PI + r.normal() * .05; o = ring_dir(a); down = max(0, -o[1]); l = L * r.uniform(.88, 1.14) * (1 + .45 * down); axis = A(at(x0, 0)[0], np.interp(at(x0, 0)[0], [9, 20, 30], [-.5, 4.5, 11.5]), 0); p = axis + o * R * (.94 if i == 0 and o[1] > .5 else 1); side = np.cross(o, A(1, 0, 0)) * r.uniform(-1, 1) * .2; g = A(0, -1, 0) * (.12 + .5 * down) * l; back = A(-1, 0, 0) * (1 - .45 * down); f = (1, .86, .60, .46)[i]   # f: before it stands wide round the face, behind it lies along the neck
             if i == 0 and a > PI * .86: continue                              # room for the throat
-            b.add(lock([p - o * 1.6, p + (o * .42 * f + back * .34 + side * .5) * l * .4, p + (o * .56 * f + back * .92 + side * 1.4) * l * .72 + g * .3, p + (o * .52 * f + back * 1.40 + side * 2.2) * l * .97 + g * .7, p + (o * .50 * f + back * 1.75 + side * 2.6) * l * 1.08 + g * 1.05], (w * 1.1, .3), 1.5, 'mane'))
+            b.add(lock([p - o * 1.6, p + (o * .42 * f + back * .34 + side * .5) * l * .4, p + (o * .56 * f + back * .92 + side * 1.4) * l * .72 + g * .3, p + (o * .52 * f + back * 1.40 + side * 2.2) * l * .97 + g * .7, p + (o * .50 * f + back * 1.75 + side * 2.6) * l * 1.08 + g * 1.05], (w * 1.1, .3), 1.0, 'mane'))
     for z, l in ((0, 8.8), (1.9, 7.2), (3.6, 5.0)): q = [at(11.4 - z * .5, -9.0, z), at(10.8 - z * .5, -9.8 - l * .35, z * 1.15), at(9.4 - z * .5, -9.8 - l * .72, z * 1.2), at(9.7 - z * .5, -10.0 - l, z * 1.05)]; b.add(JL(q, (1.75, .3), .7, 'beard'))
     return b
 def limb():
@@ -140,7 +154,7 @@ def limb():
     b.add(cone((-9, 1, 0), (5, .6, 0), 9.2, 8.3, 1, 'arm'), cone((5, .6, 0), (14, 0, .3), 8.0, 6.6, 3, 'arm'), cone((14, 0, .3), (27, -1.2, 0), 6.5, 4.9, 3, 'arm'), ell((9, 3.0, 1.5), (7.5, 4.6, 5.4), 3, 'arm'), ell((19, 1.4, 2.2), (6.8, 4.0, 3.8), 2.5, 'arm'), ell((13.2, .5, -5.6), (3.0, 2.9, 2.6), 1.8, 'arm'))
     b.add(cone((27, -1.2, 0), (33, -1.4, 0), 5.0, 5.4, 2, 'paw'), ell((35, -1.7, 0), (7.6, 4.2, 7.3), 2.6, 'paw'))
     for i, z in enumerate((-5.9, -2.05, 2.05, 5.9)):
-        x = 40.2 - abs(z) * .42; b.add(cone((x - 4, -.6, z * .86), (x - .4, -.5, z), 2.2, 2.35, .7, 'toe'), ell((x + 1.6, -1.6, z * 1.02), (3.0, 2.55, 2.2), .8, 'toe'), cone((x + 3.6, -.9, z * 1.03), (x + 6.6, -3.4, z * 1.06), .85, .12, .3, 'claw')); b.add(ell((x + .4, -4.0, z * .97), (2.2, 1.15, 1.5), .4, 'bean'))
+        x = 40.4 - abs(z) * .42; b.add(cone((x - 5, -.2, z * .84), (x - .2, .1, z * 1.03), 2.2, 2.3, .5, 'toe'), ell((x + 1.8, -1.2, z * 1.08), (3.0, 2.6, 2.05), .5, 'toe'), cone((x + 3.4, -.8, z * 1.09), (x + 8.0, -4.4, z * 1.13), 1.25, .15, .25, 'claw')); b.add(ell((x + .4, -4.0, z * .97), (2.2, 1.15, 1.5), .4, 'bean'))
     b.add(ell((33.6, -5.1, 0), (3.7, 1.5, 4.1), .5, 'bean'), cone((27.5, -1.5, -5.0), (31, -3.2, -6.6), 1.7, 1.2, .9, 'toe'), cone((31, -3.0, -6.6), (33, -4.7, -7.0), .7, .1, .3, 'claw'))
     for i in range(6): x = 9 + i * 2.7; b.add(lock([(x, 0, -4.6), (x - 1.6, -.4, -8.2 + .22 * i), (x - 5.2, -1.0, -11.0 + .5 * i), (x - 8.6, -1.2, -11.6 + .7 * i)], (2.4, .35), 1.0, 'tuft'))        # feathering behind the arm
     return b
@@ -163,46 +177,57 @@ def lid(up):
     P = np.stack([np.cos(b)[:, None] * np.cos(a) * R, s * np.sin(b)[:, None] * np.cos(a) * R, np.ones((m, 1)) * np.sin(a) * R * 1.04], -1); lip = P[0] * (ER * .98 / np.linalg.norm(P[0], axis=1, keepdims=True)); P = np.concatenate([lip[None], P]); N = unit(P); N[0] = (0, -s, 0); m += 1; I = np.arange(m * n).reshape(m, n); t = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); P = P.reshape(-1, 3); N = N.reshape(-1, 3); w = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]); t = np.where((np.einsum('ij,ij->i', w, N[t].sum(1)) < 0)[:, None], t[:, ::-1], t); return P, N, t
 
 # ------------------------------------------------------------------ the paint: for points on the skin their colour, and how much higher or lower the skin is there (m)
-FAWN, PALE, TAN, RUST_, MID, GOLD_, STRAW, MOSS_, HIDE, HIDE2, SCALE_, DARK, NOSE_, PINK, HORN_, GUM = [hexc(q) for q in ('#DCA868', '#F6E6C8', '#B9793F', '#7C4424', '#B26A2C', '#E2A347', '#F2CE86', '#93A851', '#8C9A72', '#B99F6C', '#C8BC88', '#43291F', '#5B3532', '#D08C78', '#E9DBB8', '#8C4644')]
+FAWN, PALE, TAN, RUST_, MID, GOLD_, STRAW, MOSS_, HIDE, HIDE2, SCALE_, DARK, NOSE_, PINK, HORN_, GUM = [hexc(q) for q in ('#BC9258', '#D3C4A0', '#8E7350', '#54412E', '#96693A', '#C4934A', '#CFB277', '#75883F', '#7E7E62', '#97845F', '#B3A47E', '#2E241D', '#4A403B', '#A9796A', '#CFC2A0', '#6E4440')]
 W1 = lambda a: np.asarray(a, F4)[:, None]
 def shares(D, groups, k=2.4):
     e = [np.exp(-k * np.clip(np.min([D[n] for n in g if n in D] or [np.full(len(D['lock_t']), FAR)], 0), -1.2, 12)) for g in groups]; s = np.sum(e, 0) + 1e-9; return [q / s for q in e]
 def hair(D, r):
     """strands along a lock, from its root to its tip"""
-    a, t, i, L = D['lock_a'], D['lock_t'], D['lock_i'], D['lock_r']; x, y = np.cos(a), np.sin(a); s = grain(x * 2.2 + i * 5.3, y * 2.2 + i * 1.7, t * L * .16 + i); q = grain(x * 6.5 + i * 2.1, y * 6.5 + i * 3.7, t * L * .13); f = grain(x * 15 + i * 4.1, y * 15 + i * 7.9, t * L * .10); tone = DICE[(i * 7).astype(int) & 63, 5, 5]
-    k = np.clip(.5 + .55 * s + .5 * q + .42 * f, 0, 1); c = mix(mix(RUST_, MID, W1(sm(-.12, .20, t + .1 * tone))), GOLD_, W1(sm(.14, .62, t + .22 * tone + .12 * q) * .30)); c = mix(c, STRAW, W1(sm(.75, 1.05, t + .2 * tone) * .10)); c = mix(c, mix(RUST_, MID, .7), .35); c = mix(c, MOSS_, W1(sm(.1, .6, tone) * sm(.55, .95, t) * .10)); return c * W1(mix(.64, 1.14, k)), .20 * q + .20 * s + .12 * f
+    a, t, i, L = D['lock_a'], D['lock_t'], D['lock_i'], D['lock_r']; x, y = np.cos(a), np.sin(a); s = grain(x * 2.2 + i * 5.3, y * 2.2 + i * 1.7, t * L * .06 + i); q = grain(x * 6.5 + i * 2.1, y * 6.5 + i * 3.7, t * L * .05); f = grain(x * 15 + i * 4.1, y * 15 + i * 7.9, t * L * .05); tone = DICE[(i * 7).astype(int) & 63, 5, 5]
+    k = np.clip(.5 + .55 * s + .5 * q + .42 * f, 0, 1); c = mix(mix(RUST_, MID, W1(sm(-.12, .20, t + .1 * tone))), GOLD_, W1(sm(.14, .62, t + .22 * tone + .12 * q) * .30)); c = mix(c, STRAW, W1(sm(.75, 1.05, t + .2 * tone) * .10)); c = mix(c, mix(RUST_, MID, .7), .35); c = mix(c, MOSS_, W1(sm(.1, .6, tone) * sm(.55, .95, t) * .10)); c = mix(c, MOSS_ * W1(.75 + .35 * k), W1(sm(.25, .75, grain(D['px'] * .11, D['py'] * .11, D['pz'] * .11, 2) + .55 * D['up'] - .10) * .80)); return c * W1(mix(.48, 1.08, k)), .30 * q + .26 * s + .16 * f
 def fur(P, mid, light, dark):
     """short hair that runs away from a point"""
     q = P - mid; r = np.linalg.norm(q, axis=1); u = q / np.maximum(r, .01)[:, None]; a = grain(u[:, 0] * 38, u[:, 1] * 38, u[:, 2] * 38 + r * .42); b = grain(u[:, 0] * 104 + 9, u[:, 1] * 104, u[:, 2] * 104 + r * .8); k = np.clip(.52 + .26 * a + .62 * b, 0, 1); return mix(dark, light, W1(k)), .035 * b + .035 * a
 def plates(u, v, top):
     """the skin of an old turtle: plates with grooves, each a tone of its own"""
     e, tone, m = cells(u, v); e2, t2, _ = cells(u * 2.7 + 5, v * 2.7, 7); k = sm(.02, .26, e); c = mix(mix(HIDE * .92, HIDE2, W1(sm(-.7, .8, tone + .3 * t2))), SCALE_, W1(sm(.35, .0, m) * .55)); return c * W1(mix(.55, 1.06, k) * mix(.90, 1.03, sm(.0, .2, e2))), .17 * k * mix(.6, 1, top) + .035 * sm(0, .22, e2)
+def hide(P, big, n1, n2, up, small=1.9, large=.40):
+    """old hide: fine pebbles that grow together into plates with rings of growth where big is 1"""
+    e, t, m = scales(P, small); e2, t2, m2 = scales(P, large, 3); e3, t3, _ = scales(P, small * 2.6, 5); k, k2 = sm(.0, .20, e), sm(.01, .11, e2); ring = np.sin(e2 * 46 + 2.5 * n1) * sm(.08, .2, e2)
+    a = mix(mix(HIDE * .90, HIDE2, W1(sm(-.8, .8, .45 * t + .8 * n2))), SCALE_, W1(sm(.38, .05, m) * .22)) * W1(mix(.72, 1.04, k) * mix(.93, 1.02, sm(0, .2, e3)) * (1 + .13 * n1 + .10 * n2)); b = mix(mix(HIDE2 * .82, SCALE_, W1(sm(-.8, .9, t2 + .4 * n1))), PALE * .92, W1(sm(.40, .0, m2) * .45)) * W1(mix(.50, 1.05, k2) * (1 + .09 * ring + .07 * t3) * mix(.94, 1.03, k))
+    return mix(a, b, W1(big)), mix(.065 * k + .02 * sm(0, .2, e3), .26 * k2 + .035 * ring + .02 * k, big)
+def weather(c, h, P, n1, n2, up, moss=1.0, crust=0.0, seed=0):
+    """what hundreds of years leave on it: pale lichen, moss on what lies up, dark runs of rain, barnacles"""
+    li = sm(.42, .60, grain(P[:, 0] * .8 + seed, P[:, 1] * .8, P[:, 2] * .8, 3) + .25 * n2); c = mix(c, hexc('#C3C6A2') * W1(.88 + .2 * n1), W1(li * .55)); run = sm(.25, .7, grain(P[:, 0] * .95, P[:, 1] * .10, P[:, 2] * .95 + seed, 2)) * sm(.5, 0, np.abs(up)); c = c * W1(1 - .30 * run)
+    g = grain(P[:, 0] * 2.6, P[:, 1] * 2.6, P[:, 2] * 2.6, 2); m = sm(.45, .85, up + .55 * n2 + .25 * g) * moss; c = mix(c, mix(MOSS_ * .62, hexc('#9AA757'), W1(np.clip(.5 + .7 * g, 0, 1))), W1(m * .88)); h = h * (1 - .6 * m) + m * (.12 + .08 * g)
+    on, bc, bh = shellfish(P, 1.05, crust, seed); on2, bc2, bh2 = shellfish(P, 1.9, crust * 1.08, seed + 2); c = mix(c, bc2, W1(on2)); c = mix(c, bc, W1(on)); return c, h * (1 - on) + bh + bh2 * (1 - on) * .6
 def paint(name, P, N, D, O):
+    D.update(px=P[:, 0], py=P[:, 1], pz=P[:, 2], up=N[:, 1])
     n1, n2 = grain(P[:, 0] * .55, P[:, 1] * .55, P[:, 2] * .55, 2), grain(P[:, 0] * .14 + 3, P[:, 1] * .14, P[:, 2] * .14, 2); up = N[:, 1]; h = np.zeros(len(P), F4)
     if name == 'head':
         q = P - C; x, y, z = q[:, 0], q[:, 1], np.abs(q[:, 2]); face, muz, mane, neck, ear, nose, tooth, tong, cut, beard = shares(D, [('face', 'bridge', 'brow', 'jaw'), ('muzzle', 'chin'), ('mane',), ('neck',), ('ear',), ('nose',), ('tooth', 'ltooth'), ('tongue',), ('nocut',), ('beard',)])
-        f, hf = fur(P, at(17.5, 1.0), A(1.08, 1.07, 1.05), A(.82, .77, .71)); c = mix(FAWN, TAN, W1(sm(2.0, 8.5, y + 1.2 * n2) * .62)); c = mix(c, PALE, W1(sm(4.6, 2.2, np.hypot(x - 8.4, (y - .1) * 1.25, dtype=F4) + .35 * np.abs(z - 5.0)) * .85)); c = mix(c, PALE, W1(sm(3.0, 1.0, np.abs(D['brow'])) * sm(2.4, .4, z) * 0 + np.exp(-((z - 3.3) / 1.5) ** 2 - ((y - 5.6) / .9) ** 2) * (x > 6) * .55))
-        c = mix(c, RUST_, W1(np.exp(-((z - .9 - .18 * (y - 4)) / .42) ** 2) * sm(3.8, 5.5, y) * sm(1, 4, x) * .45)); stripe = np.exp(-((y - 6.6 - .30 * z + .35 * n1) / .30) ** 2) + np.exp(-((y - 8.3 - .24 * z + .35 * n1) / .28) ** 2); c = mix(c, RUST_, W1(stripe * sm(6.2, 4.5, z) * sm(0, 3, x) * .42))                      # marks on the forehead
-        c = c * f; m, _ = fur(P, at(18.5, -.8), A(1.05, 1.04, 1.02), A(.88, .85, .80)); m = m * mix(PALE, FAWN, W1(sm(-1.2, 1.2, y + .3 * n1) * .8)); c = c * W1(face) + m * W1(muz); h += hf * (face + muz * .8) * 1.3
-        for i in range(3):
-            for j in range(4): w = np.hypot(x - (16.6 - j * 1.25 - .3 * i), y - (-1.7 - i * .95), dtype=F4); w = sm(.30, .12, w) * muz * sm(1.6, 2.2, z); c = mix(c, DARK, W1(w * .55)); h -= w * .05   # the spots of the whiskers, seen from the side
+        big = np.clip(sm(3.4, 5.4, y + .10 * x + .8 * n2) * sm(17.6, 16.2, x) + sm(2.8, 1.4, np.abs(D['bridge'])) * sm(1.0, 2.0, y) * .8, 0, 1); a_, ha = hide(P, big, n1, n2, up); pale = np.clip(sm(-.5, -4.2, y + .22 * (x - 10) + 1.1 * n2) + muz * sm(.6, -2.2, y + .8 * n2) * .8, 0, 1); a_ = mix(a_, PALE * W1(.80 + .16 * n1) * W1(mix(.66, 1.0, sm(0, .1, ha))), W1(pale * .66)); a_ = mix(a_, mix(FAWN, GOLD_, .55) * W1(mix(.6, 1.05, sm(0, .1, ha))), W1(np.clip(sm(8.5, 3, np.abs(x - 10.5)) * sm(4.4, .5, np.abs(y - .9)) * .92 * (1 - .5 * big), 0, 1)))   # a breath of lion gold along the cheeks
+        E_ = np.linalg.norm(((P * [1, 1, 0] + np.abs(P) * [0, 0, 1]) - EYE) / A(1.3, .95, 1.1), axis=1); bag = sm(1.6, 2.2, E_) * sm(5.6, 3.0, E_); w_ = folds(E_, .95, .9 * grain(P[:, 0] * .16, P[:, 1] * .2, np.abs(P[:, 2]) * .2)); a_ = a_ * W1(1 - bag * (1 - w_) * .62); ha = ha + bag * .16 * w_
+        scar = 0 * x
+        for (x0, y0, z0), (x1, y1, z1), wd in (((8.6, 5.6, 1.2), (13.6, .6, 5.0), .34), ((9.9, 5.4, 1.9), (14.2, 1.6, 4.7), .20), ((3.0, -1.0, 9.0), (8.2, -4.6, 7.4), .26)): p0, d0 = A(x0, y0, z0), A(x1 - x0, y1 - y0, z1 - z0); Q_ = np.stack([x, y, z], 1); u_ = np.clip((Q_ - p0) @ d0 / (d0 @ d0), 0, 1); r_ = np.linalg.norm(Q_ - p0 - u_[:, None] * d0, axis=1) + .16 * n1; scar = np.maximum(scar, sm(2.2, 1.2, r_ / wd / 1.6) * (P[:, 2] > 0)); a_ = mix(a_, PALE * .98, W1(sm(3.0, 1.4, r_ / wd) * (P[:, 2] > -9) * .55)); a_ = mix(a_, hexc('#7A5248'), W1(sm(1.0, .3, r_ / wd) * .7)); ha = ha - .16 * sm(1.0, .2, r_ / wd) + .07 * np.exp(-((r_ / wd - 1.7) / .5) ** 2)
+        crust = np.clip(sm(.15, .75, grain(x * .22 + 3, y * .22, P[:, 2] * .22, 2)) * (sm(-5.0, -7.6, y + 1.2 * n2) * sm(5, 9, x) + sm(1.3, .4, np.abs(D['brow'])) * sm(6.2, 7.6, z) + sm(3.6, 5, y) * sm(4, -1, x) * .9), 0, 1); a_, ha = weather(a_, ha, P, n1, n2, up, .75 * sm(13, 5, x), crust, 1); c = a_ * W1(np.clip(face + muz, 0, 1)); h += ha * (face + muz)
         hc, hh = hair(D, name); c = c + hc * W1(mane) + mix(hc, PALE * W1(.8 + .25 * n1), .62) * W1(beard); h += hh * (mane + beard * .6)
-        a = np.arctan2(P[:, 2], P[:, 1] - np.interp(P[:, 0], [9, 20, 30], [-.5, 4.5, 11])); s, hs = plates(P[:, 0] * .62, a * 5.6, sm(-.3, .6, up)); s = mix(s, PALE * .86, W1(sm(-.1, -.8, up) * .6)); c += s * W1(neck); h += hs * neck
-        e = np.linalg.norm((P * [1, 1, 0] + np.abs(P) * [0, 0, 1] - EARS - A(1.2, 2.3, 1.2)) / A(1.5, 2.7, 2.5), axis=1); inner = sm(1.05, .55, e); eh = grain(z * 5, y * .9, x * 5); c += mix(mix(TAN, FAWN, W1(.5 + .5 * n1)) * W1(.85 + .2 * eh), mix(PINK, PALE, W1(np.clip(.30 + .25 * eh, 0, 1))) * .92, W1(inner)) * W1(ear); h += .05 * eh * ear; c = mix(c, RUST_, W1(ear * sm(.25, .9, -N[:, 0]) * .5))
+        a = np.arctan2(P[:, 2], P[:, 1] - np.interp(P[:, 0], [9, 20, 30], [-.5, 4.5, 11])); s, hs = hide(P, .55 * sm(-.2, .5, up), n1, n2, up, 1.5, .42); cr = folds(P[:, 0] + .25 * P[:, 1], 3.1, 1.3 * grain(P[:, 0] * .09, P[:, 1] * .13, P[:, 2] * .13)); s = mix(s, PALE * .80 * W1(mix(.7, 1, sm(0, .1, hs))), W1(sm(-.1, -.8, up) * .5)) * W1(mix(.45, 1.05, cr)); s, hs = weather(s, hs + .1 * cr, P, n1, n2, up, .9, sm(.0, -.7, up + .5 * n2) * .8 * sm(.0, .6, n2), 4); c += s * W1(neck); h += hs * neck
+        e = np.linalg.norm((P * [1, 1, 0] + np.abs(P) * [0, 0, 1] - EARS - A(1.2, 2.3, 1.2)) / A(1.5, 2.7, 2.5), axis=1); inner = sm(1.05, .55, e); eh = grain(z * 5, y * .9, x * 5); c += mix(mix(TAN, FAWN, W1(.5 + .5 * n1)) * W1(.85 + .2 * eh), mix(PINK * .72, HIDE2 * .8, W1(np.clip(.40 + .35 * eh, 0, 1))), W1(inner)) * W1(ear); h += .05 * eh * ear; c = mix(c, RUST_, W1(ear * sm(.25, .9, -N[:, 0]) * .5))
         ne, nt, _ = cells(x * 5, z * 5 + y * 4, 3); c += NOSE_ * W1((.82 + .25 * sm(0, .25, ne)) * nose); h += .03 * sm(0, .2, ne) * nose; c = mix(c, DARK * .5, W1(sm(.85, .5, np.linalg.norm((q * [1, 1, 0] + z[:, None] * [0, 0, 1] - A(19.1, -.4, 1.25)) / A(1.2, .62, .75), axis=1)))); c = mix(c, DARK, W1(np.exp(-(z / .16) ** 2) * (x > 14.5) * (y < -.6) * (y > -5.2) * .85))     # the split of the lip
         c += HORN_ * W1(.9 + .1 * n1) * W1(tooth) + mix(PINK, GUM, W1(.35 + .4 * n1)) * W1(tong)
         lip = (x > 1.5) * sm(.62, .1, np.abs(D['cut'])) * (y < -2.2) * (1 - tooth) * (1 - tong); c = mix(c, GUM * .62, W1(lip * .92)); h *= 1 - lip * .8
-        E = (P * [1, 1, 0] + np.abs(P) * [0, 0, 1]) - EYE; r = np.linalg.norm(E / A(1.35, .95, 1.15), axis=1); c = mix(c, DARK, W1(sm(2.35, 1.75, r) * .92)); tear = np.exp(-((z - 4.9 + .42 * (x - 7.6)) / .34) ** 2) * sm(9.0, 9.8, x) * sm(13.6, 11.2, x) * (y < 2.6) * (y > -1.4); c = mix(c, DARK, W1(tear * .62)); w = sm(4.6, 2.6, r) * sm(1.6, 2.2, r); h += w * .10 * np.sin(r * 9 + n1)             # dark round the eye, a line to the nose, wrinkles
+        E = (P * [1, 1, 0] + np.abs(P) * [0, 0, 1]) - EYE; r = np.linalg.norm(E / A(1.35, .95, 1.15), axis=1); c = mix(c, DARK, W1(sm(2.1, 1.35, r) * .85)); tear = np.exp(-((z - 4.9 + .42 * (x - 7.6)) / .34) ** 2) * sm(9.0, 9.8, x) * sm(13.6, 11.2, x) * (y < 2.6) * (y > -1.4); c = mix(c, DARK, W1(tear * .40)); w = 0 * sm(4.6, 2.6, r); h += w * .10 * np.sin(r * 9 + n1)             # dark round the eye, a line to the nose, wrinkles
         c = mix(c, MOSS_ * W1(.8 + .3 * n1), W1(sm(.55, .95, up + .35 * n2) * sm(.0, .5, n1 + .2) * (neck * .8 + mane * .10)))
     elif name == 'limb':
-        x = P[:, 0]; arm, paw, toe, claw, bean, tuft = shares(D, [('arm',), ('paw',), ('toe',), ('claw',), ('bean',), ('tuft',)]); s, hs = plates(x * .62, np.arctan2(P[:, 2], P[:, 1]) * 4.6, sm(-.4, .5, up)); s = mix(s, PALE * .84, W1(sm(-.1, -.85, up) * .55)); f, hf = fur(P, A(-2, 2, 0), A(1.08, 1.06, 1.04), A(.80, .75, .69)); f = f * mix(FAWN, PALE, W1(sm(33, 41, x + 1.5 * n1) * .55)); k = sm(19, 28, x + 3.2 * n2 + 1.4 * n1)
-        c = (s * W1(1 - k) + f * W1(k)) * W1(arm + paw + toe) + HORN_ * W1(mix(.55, 1.05, sm(43, 39.5, x)) * claw) + mix(NOSE_, PINK, .38) * W1(.9 + .2 * n1) * W1(bean); h = hs * (1 - k) * (arm + paw) + hf * 2.2 * k; hc, hh = hair(D, name); c += hc * W1(tuft); h += hh * tuft * .8; c = mix(c, MOSS_ * W1(.8 + .3 * n1), W1(sm(.5, .95, up + .4 * n2) * sm(-.1, .5, n1) * (1 - k) * .7))
+        x = P[:, 0]; arm, paw, toe, claw, bean, tuft = shares(D, [('arm',), ('paw',), ('toe',), ('claw',), ('bean',), ('tuft',)]); s, hs = hide(P, np.clip(sm(.1, .6, up + .4 * n2) * sm(2, 10, x) * sm(31, 24, x) + sm(.5, .8, up) * sm(36, 39, x) * .8, 0, 1), n1, n2, up, 1.5, .44); cr = folds(x, 2.5, 1.4 * grain(x * .1, P[:, 1] * .16, P[:, 2] * .16)); el = np.exp(-((x - 13) / 5.5) ** 2) + np.exp(-((x - 27) / 3.5) ** 2); s = s * W1(1 - np.clip(el, 0, 1) * (1 - cr) * .60); s = mix(s, PALE * .78 * W1(mix(.65, 1, sm(0, .1, hs))), W1(sm(-.1, -.85, up) * .5)); s, hs = weather(s, hs, P, n1, n2, up, 1.0 * sm(34, 20, x), np.clip(sm(.2, -.5, up + .5 * n2) * sm(36, 24, x) * sm(-.1, .5, n2), 0, 1), 8); f, hf, k = s * mix(A(.88, .88, .92), A(.98, .97, .98), W1(sm(33, 41, x))), hs, sm(19, 28, x)
+        c = (s * W1(1 - k) + f * W1(k)) * W1(arm + paw + toe) + mix(HORN_ * .62, DARK * 1.7, W1(np.clip(.45 + .8 * grain(x * .5, P[:, 1] * 3, P[:, 2] * 3, 2), 0, 1))) * W1(claw) + mix(NOSE_, PINK, .38) * W1(.9 + .2 * n1) * W1(bean); h = hs * (arm + paw + toe); hc, hh = hair(D, name); c += hc * W1(tuft); h += hh * tuft * .8; 
     elif name == 'tail':
-        arm, tuft = shares(D, [('arm',), ('tuft',)]); s, hs = plates(P[:, 0] * .8, np.arctan2(P[:, 2], P[:, 1]) * 3.2, sm(-.4, .5, up)); hc, hh = hair(D, name); c = s * W1(arm) + hc * W1(tuft); h = hs * arm + hh * tuft * .7; c = mix(c, MOSS_, W1(sm(.5, .95, up + .4 * n2) * sm(-.1, .5, n1) * arm * .7))
+        arm, tuft = shares(D, [('arm',), ('tuft',)]); s, hs = hide(P, sm(-.1, .5, up), n1, n2, up, 1.7, .46); s, hs = weather(s, hs, P, n1, n2, up, .9, sm(.2, -.6, up) * sm(0, .5, n2) * .8, 12); hc, hh = hair(D, name); c = s * W1(arm) + hc * W1(tuft); h = hs * arm + hh * tuft * .7; 
     elif name == 'trunk':
         r = np.hypot(P[:, 0] / HX, P[:, 2] / HZ); th = np.arctan2(P[:, 2] / HZ, P[:, 0] / HX); s, hs = plates(th * 24, P[:, 1] * .34, .8 + 0 * th); wr = folds(th * 60 + .25 * P[:, 1], 2.6, 1.6 * n2); b, tb, _ = cells(P[:, 0] * .085, P[:, 2] * .085, 21); k = sm(.02, .10, b); belly = mix(PALE * .86, HIDE2, W1(.35 + .3 * tb + .25 * n1)) * W1(mix(.5, 1.04, k)); w = sm(.90, .84, r); c = mix(s * W1(mix(.62, 1.05, wr)), belly, W1(w)); h = mix(hs * 1.6 + .5 * wr, .45 * k + .10 * np.sin(b * 34), w); O = mix(.62, 1.0, sm(-8, -15, P[:, 1]))
     else:                                                                       # a lid: thin wrinkled skin, dark at its edge
-        r = np.linalg.norm(P[:, :2], axis=1); a = np.arctan2(np.abs(P[:, 1]), P[:, 0]); w = np.sin(a * 17 + .8 * np.sin(P[:, 2] * 2.4)); c = mix(FAWN, PALE, .35) * W1(.92 + .12 * w) * W1(1 + .06 * n1); c = mix(c, DARK, W1(sm(.26, .10, a))); h = .05 * w; O = np.ones(len(P))
+        r = np.linalg.norm(P[:, :2], axis=1); a = np.arctan2(np.abs(P[:, 1]), P[:, 0]); w = np.sin(a * 17 + .8 * np.sin(P[:, 2] * 2.4)); c = mix(HIDE2, TAN, .4) * W1(.90 + .09 * w) * W1(1 + .06 * n1); c = mix(c, DARK, W1(sm(.26, .10, a))); h = .012 * w; O = np.ones(len(P))
     return np.clip(c * W1(mix(.46, 1.08, O)), 0, 1), h.astype(F4)
 
 # ------------------------------------------------------------------ nets, laid flat, in three levels
@@ -220,19 +245,31 @@ def flat(parts, margin):
     for P, t, w in parts:
         for k in np.unique(w): q = t[w == k]; u, i = np.unique(q, return_inverse=True); V.append(P[u] * k + A(0, 0, 0)); F.append((i.reshape(-1, 3) + o, np.nonzero(w == k)[0])); o += len(u)
     me = bpy.data.meshes.new('a'); me.from_pydata(np.concatenate(V).tolist(), [], np.concatenate([f for f, _ in F]).tolist()); ob = bpy.data.objects.new('a', me); bpy.context.scene.collection.objects.link(ob); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=margin, area_weight=.4, correct_aspect=True, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=margin, area_weight=.4, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=margin * .8, shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
     U = np.empty(len(me.loops) * 2, 'f4'); me.uv_layers.active.data.foreach_get('uv', U); U = U.reshape(-1, 3, 2); bpy.data.objects.remove(ob); out, a, i = [], 0, 0
     for P, t, w in parts:
         q = np.zeros((len(t), 3, 2), F4)
         for k in np.unique(w): f, where = F[i]; q[where] = U[a:a + len(f)]; a += len(f); i += 1
         out.append(q)
     return out
-def fewer(P, t, U, many):
-    """thinner, and its picture places go along"""
+def fewer(P, t, U, many, dear=None):
+    """thinner, and its picture places go along. dear: 0..1 for each point, where the triangles should stay (face, toes)"""
     if len(t) <= many: return P, t, U
     import bpy
-    me = bpy.data.meshes.new('q'); me.from_pydata(P.tolist(), [], t.tolist()); l = me.uv_layers.new(); l.data.foreach_set('uv', U.astype(F4).ravel()); ob = bpy.data.objects.new('q', me); bpy.context.scene.collection.objects.link(ob); m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = many / len(t); m.use_collapse_triangulate = True
-    e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); V = np.array([v.co[:] for v in e.vertices]); F = np.array([x.vertices[:] for x in e.loop_triangles]); L = np.array([x.loops[:] for x in e.loop_triangles]); q = np.empty(len(e.loops) * 2, 'f4'); e.uv_layers[0].data.foreach_get('uv', q); bpy.data.objects.remove(ob); return V, F, q.reshape(-1, 2)[L]
+    me = bpy.data.meshes.new('q'); me.from_pydata(P.tolist(), [], t.tolist()); l = me.uv_layers.new(); l.data.foreach_set('uv', U.astype(F4).ravel()); ob = bpy.data.objects.new('q', me); bpy.context.scene.collection.objects.link(ob); m = ob.modifiers.new('d', 'DECIMATE'); m.use_collapse_triangulate = True; lo, hi = 0.0, 1.0
+    if dear is not None:
+        g = ob.vertex_groups.new(name='dear'); [g.add([i], float(w), 'REPLACE') for i, w in enumerate(1 - np.clip(dear, 0, 1))]; m.vertex_group = 'dear'; m.vertex_group_factor = 1.0
+    m.ratio = many / len(t)
+    for _ in range(14 if dear is not None else 1):
+        e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); n = len(e.loop_triangles)
+        if dear is None or many * .985 <= n <= many: break
+        if n > many: hi = m.ratio
+        else: lo = m.ratio
+        m.ratio = (lo + hi) / 2; bpy.context.view_layer.update()
+    V = np.array([v.co[:] for v in e.vertices]); F = np.array([x.vertices[:] for x in e.loop_triangles]); L = np.array([x.loops[:] for x in e.loop_triangles]); q = np.empty(len(e.loops) * 2, 'f4'); e.uv_layers[0].data.foreach_get('uv', q); bpy.data.objects.remove(ob); return V, F, q.reshape(-1, 2)[L]
+def dear(k, P):
+    if k == 'limb': return .15 + .75 * sm(34, 39, P[:, 0])
+    if k == 'head': return .15 + .55 * sm(3, 8, P[:, 0] - C[0]) * sm(-13, -8, P[:, 1] - C[1]) + .30 * sm(5.5, 2.5, np.linalg.norm(P - EYE, axis=1))
 
 def way_out(name, P, e=.16):
     f = BODIES[name]; q = f.half; K = A((1, -1, -1), (-1, -1, 1), (-1, 1, -1), (1, 1, 1)).reshape(4, 3); return unit(sum(np.concatenate([f.ask(P[i:i + 3000] + k * e) for i in range(0, len(P), 3000)])[:, None] * k for k in K))
@@ -258,11 +295,11 @@ def sheet_of(parts, U, N, size):
         p = (P[t[I]] * B).sum(1); m = unit((n[t[I]] * B).sum(1)); e1, e2 = P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]; d1, d2 = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]; dt = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; dt = np.where(np.abs(dt) < 1e-12, 1e-12, dt)[:, None]; Tu, Tv = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) / dt, (e2 * d1[:, :1] - e1 * d2[:, :1]) / dt
         if name in BODIES: g, d, D, O = look_at(name, p, m); p = p - g * np.clip(d, -.5, .5)[:, None]
         else: g, D, O = m.astype(F4), {}, np.ones(len(p), F4)
-        c, h = paint(name, p, g, D, O); tu, tv = Tu[I], Tv[I]; px[Y, X] = np.sqrt(np.linalg.norm(tu, axis=1) * np.linalg.norm(tv, axis=1)) / size; tu, tv = unit(tu - m * (tu * m).sum(1, keepdims=True)), unit(tv - m * (tv * m).sum(1, keepdims=True)); col[Y, X] = c; H[Y, X] = h; on[Y, X] = True; fr[Y, X] = np.stack([(g * tu).sum(1), (g * tv).sum(1), (g * m).sum(1)] + [0 * h] * 6, 1); print(name, len(p), 'dots', round(time.time() - T0), flush=True)
+        c, h = paint(name, p, g, D, O); tu, tv = Tu[I], Tv[I]; px[Y, X] = np.sqrt(np.linalg.norm(tu, axis=1) * np.linalg.norm(tv, axis=1)) / size; tu, tv = unit(tu - m * (tu * m).sum(1, keepdims=True)), unit(tv - m * (tv * m).sum(1, keepdims=True)); col[Y, X] = c; H[Y, X] = h; on[Y, X] = True; fr[Y, X] = np.stack([(g * tu).sum(1), (g * tv).sum(1), (g * m).sum(1), tu[:, 1], tv[:, 1]] + [0 * h] * 4, 1); print(name, len(p), 'dots', round(time.time() - T0), flush=True)
     from scipy.ndimage import distance_transform_edt as edt
     i = edt(~on, return_distances=False, return_indices=True); H = H[tuple(i)]; px = px[tuple(i)]; dx = np.gradient(H, axis=1) / px; dy = np.gradient(H, axis=0) / px; q = fr[..., :3]; nor = unit(np.stack([q[..., 0] - np.clip(dx, -1.4, 1.4) * .8, q[..., 1] - np.clip(dy, -1.4, 1.4) * .8, np.maximum(q[..., 2], .25)], -1)); col = col[tuple(i)]; nor = nor[tuple(i)]
     from scipy.ndimage import gaussian_filter as blur
-    cav = H - blur(H, 5); col = np.clip(col * (1 + np.clip(cav * 1.5, -.30, .22))[..., None], 0, 1); return col, nor
+    cav = H - blur(H, 5); fr = fr[tuple(i)]; rise = -(dx * fr[..., 3] + dy * fr[..., 4]); col = np.clip(col * (1 + np.clip(cav * 1.7, -.36, .22) + np.clip(blur(rise, .6) * .42, -.26, .26))[..., None], 0, 1); return col, nor   # small shapes also in the colour, lit from above: a phone has no normal map
 def picture(a, dst, size, q):
     from PIL import Image; im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')); im = im if im.size[0] == size else im.resize((size, size), Image.LANCZOS); im.save(dst, quality=q, method=6); print(dst, os.path.getsize(dst) // 1000, 'kB')
 
@@ -274,7 +311,7 @@ def ribbons(P, t, N, W, many, segs, seed=2, body='head'):
         if len(pick) < many and all(np.linalg.norm(m[i] - m[j]) > gap for j in pick[-400:]): pick.append(i)
     V, NN, U, K, F = [], [], [], [], []
     for i in pick:                                                              # hair beside hair has nearly the same colour, darker to the back
-        b_ = b.bits[int(D['lock_i'][i])]; L = b_.line; way = unit(L[-1] - L[0]); n = unit(N[t[i]].sum(0)); way = unit(way - n * (way @ n) * .92 + n * .05 + A(-.22, -.10, 0)); side = unit(np.cross(way, n)); l = np.linalg.norm(L[-1] - L[0]) * r.uniform(.42, .80); wd = r.uniform(.60, 1.0); tone = 1.25 + 1.5 * float(grain(*(m[i][:, None] * .085))[0]) + .05 * (m[i][0] - 14) + r.normal() * .45; col = (4 if r.uniform() < .03 else int(np.clip(round(tone), 0, 3))) + r.choice([0, .24, .47]) + .02; curl = r.normal() * .08;  s = W[t[i][0], 1]; ph = r.uniform(); k0 = len(V); p = m[i] - n * .35
+        b_ = b.bits[int(D['lock_i'][i])]; L = b_.line; way = unit(L[-1] - L[0]); n = unit(N[t[i]].sum(0)); way = unit(way - n * (way @ n) * .92 + n * .05 + A(-.22, -.10, 0)); side = unit(np.cross(way, n)); l = np.linalg.norm(L[-1] - L[0]) * r.uniform(.42, .80); wd = r.uniform(.60, 1.0); tone = 1.25 + 1.5 * float(grain(*(m[i][:, None] * .085))[0]) + .05 * (m[i][0] - 14) + r.normal() * .45; col = (4 if r.uniform() < .03 else 4 if r.uniform() < .16 else int(np.clip(round(tone), 0, 3))) + r.choice([0, .24, .47]) + .02; curl = r.normal() * .08;  s = W[t[i][0], 1]; ph = r.uniform(); k0 = len(V); p = m[i] - n * .35
         for j in range(segs + 1):
             u = j / segs; q = p + way * l * u + n * (1.1 * np.sin(u * 2.2) * .8) + A(0, -1, 0) * l * (.36 + .14 * ph) * u * u + side * (np.sin(u * 3 + ph * 6) * .45 + curl * l * u * u)
             for e in (-1, 1): V.append(q + side * e * wd * (.9 + .5 * u - 1.05 * u * u) - n * abs(e) * .3); NN.append(unit(n + side * e * .5 + way * .25 * u)); U.append(((col + (.0 if e < 0 else .47)) / 8, .01 + .98 * u)); K.append((ph, s, u ** 1.3))
@@ -284,7 +321,7 @@ def hair_sheet(size=1024):
     """eight strips: five of hair (root above, tips below), a hanging root, a fern and a vine"""
     r = np.random.default_rng(6); w = size // 8; col = np.zeros((size, size, 3), F4); al = np.zeros((size, size), F4); v = (np.arange(size) + .5) / size; X = np.arange(w)
     for s in range(5):
-        base = [RUST_, mix(RUST_, MID, .55), MID, mix(MID, GOLD_, .45), mix(MID, MOSS_, .3)][s]; tip = [mix(RUST_, MID, .8), mix(MID, GOLD_, .3), mix(MID, GOLD_, .65), mix(GOLD_, STRAW, .15), MOSS_][s]; ro = np.zeros((size, w, 3), F4); ra = np.zeros((size, w), F4)
+        base = [RUST_ * .8, mix(RUST_, MID, .5), MID, mix(MID, GOLD_, .35), mix(RUST_, MOSS_, .5)][s]; tip = [mix(RUST_, MID, .8), mix(MID, GOLD_, .4), mix(GOLD_, STRAW, .35), STRAW, hexc('#9AA757')][s]; ro = np.zeros((size, w, 3), F4); ra = np.zeros((size, w), F4)
         for k in range(150):
             x0 = r.uniform(.10, .90); x1 = .5 + (x0 - .5) * r.uniform(.3, 1.05) + r.normal() * .05; end = r.uniform(.42, 1.0) if k > 40 else r.uniform(.30, .7); x = mix(x0, x1, v ** 1.4) + .02 * np.sin(v * r.uniform(5, 11) + r.uniform(0, 6)); th = r.uniform(.010, .022) * np.clip((end - v) / .30, 0, 1) ** .7 * np.clip(v / .03 + .4, 0, 1); d = np.abs((X[None] + .5) / w - x[:, None]); a = np.clip((th[:, None] - d) * w + .5, 0, 1) * (v < end)[:, None]; tone = r.uniform(.74, 1.14) * mix(.70, 1.0, k / 150); c = mix(base, tip, W1(sm(.15, .85, v + r.normal() * .12))) * tone; c = c[:, None] * (1 - .25 * np.clip(d / np.maximum(th[:, None], 1e-4), 0, 1)[..., None]); ro = mix(ro, c, a[..., None]); ra = np.maximum(ra, a)
         col[:, s * w:(s + 1) * w] = ro; al[:, s * w:(s + 1) * w] = ra
@@ -328,7 +365,7 @@ def main(dst):
     for k, (P, t) in parts.items():
         for lv, many in zip('hmf', MANY[k][1:]):
             if not many: continue
-            p, f, u = fewer(P, t, U[k], many) if lv != 'h' else (P, t, U[k])
+            p, f, u = fewer(P, t, U[k], many, dear(k, P) if lv == 'm' else None) if lv != 'h' else (P, t, U[k])
             if k == 'head':
                 from collections import Counter; e = np.sort(np.r_[f[:, :2], f[:, 1:], f[:, [2, 0]]], 1); q, cn = np.unique(e, axis=0, return_counts=True); p[np.unique(q[cn == 1]), 2] = np.where(np.abs(p[np.unique(q[cn == 1]), 2]) < 1.5, 0, p[np.unique(q[cn == 1]), 2])
             n = way_out(k, p, .16 if lv == 'h' else .5 if lv == 'm' else 1.2) if k in BODIES else nor[k] if len(p) == len(P) else trunk_way(p); w = hang(k, p) ** (1 / 2.2); i = f.reshape(-1); items.append((f'lb_{k}_{lv}', {'skin': (p[i] / 8, n[i], u.reshape(-1, 2), w[i], np.arange(len(i)).reshape(-1, 3))}))

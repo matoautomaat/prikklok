@@ -11,10 +11,11 @@ import { picture, once, sheet } from '../fetch.js';
 const S = 8, PI = Math.PI, mix = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = u => u * u * (3 - 2 * u), ramp = (a, b, x) => soft(clamp((x - a) / (b - a)));
 const url = p => new URL(p, import.meta.url).href;
 // the same numbers as in lion.py (metres): the joints of the neck, the head on it, the hinge of the jaw, the eyes and the ears
-export const JOINT = { n0: [-6, -3, 0], n1: [9, -0.5, 0], n2: [20, 4.5, 0], head: [30, 11, 0], hinge: [33, 7.4, 0], eye: [39.05, 14.45, 4.75], er: 1.72, ear: [29.1, 21, 7.6], open: 0.20 };
+export const JOINT = { n0: [-6, -3, 0], n1: [9, -0.5, 0], n2: [20, 4.5, 0], head: [30, 11, 0], hinge: [33, 7.4, 0], eye: [39.2, 14.35, 5.35], er: 1.18, ear: [28.5, 17.6, 8.3], open: 0.20 };
 export const LIMB = [0, 14, 27, 35], TAILS = [0, -12, -23, -33]; // shoulder, elbow, wrist, toes; the four joints of the tail
 // a turtle of size 1: where neck, limbs and tail come out of the shell. legs: x, y, z, yaw, roll, size, side
-export const BODY = { neck: [86, -9.5, 0, 1, 0], legs: [[52, -14.5, 50, -0.92, -0.05, 1, 1], [52, -14.5, -50, 0.92, -0.05, 1, -1], [-54, -14.5, 47, -2.25, -0.08, 0.86, 1], [-54, -14.5, -47, 2.25, -0.08, 0.86, -1]], tail: [-80, -11, 0, 1], pace: 0.60, turn: 1.15, trunk: true };
+const BREATH = 0.33, WINK = 1.25;                                              // one breath in 19 s, a lid that takes more than a second: so large a thing cannot do it faster
+export const BODY = { neck: [86, -9.5, 0, 1, 0], legs: [[52, -14.5, 50, -0.92, -0.05, 1, 1], [52, -14.5, -50, 0.92, -0.05, 1, -1], [-54, -14.5, 47, -2.25, -0.08, 0.86, 1], [-54, -14.5, -47, 2.25, -0.08, 0.86, -1]], tail: [-80, -11, 0, 1], pace: 0.40, turn: 1.15, trunk: true };
 
 // one stroke of a paw, u in turns. It pulls back with a flat paw and spread toes, then comes forward folded and higher: never two the same at the same time
 export function paddle(u, s = 1, back = false) {
@@ -33,7 +34,7 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
   const [lion, bump, mane] = maps ? [...maps, await pieces.add('lionturtle', {}, false)] : await Promise.all([pic('lion'), rich ? pic('lion_n', false) : null, plain ? null : pic('mane'), pieces.add('lionturtle', {}, false)]);
   const gust = { value: new THREE.Vector3(0, 1, 0) }, all = [], mats = [];
   const blown = (m, key) => { const f = m.onBeforeCompile, q = m.customProgramCacheKey; m.onBeforeCompile = function (s, r) { f.call(m, s, r); s.uniforms.uGust = gust; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + LOOSE).replace('#include <skinning_vertex>', '#include <skinning_vertex>\n' + BLOW); }; m.customProgramCacheKey = () => q.call(m) + '|' + key; mats.push(m); return m; };
-  const skin = blown(look.toon({ kind: 'stone', map: lion, rim: 1.1, glow: 0.03 }), 'lion'), hair = mane && blown(look.toon({ kind: 'stone', map: mane, rim: 1.2, glow: 0.05, alphaTest: 0.42, side: THREE.DoubleSide }), 'mane'); for (const m of [skin, hair]) if (m?.sk) { m.sk.u.skQ.value.x = 0.30; m.sk.u.skQ.value.w = 0; } // fur: light goes softly into shade, and stays warm there
+  const skin = blown(look.toon({ kind: 'stone', map: lion, rim: 1.1, glow: 0.05 }), 'lion'), hair = mane && blown(look.toon({ kind: 'stone', map: mane, rim: 1.2, glow: 0.05, alphaTest: 0.42, side: THREE.DoubleSide }), 'mane'); for (const m of [skin, hair]) if (m?.sk) { m.sk.u.skQ.value.x = 0.30; m.sk.u.skQ.value.w = 0; } // fur: light goes softly into shade, and stays warm there
   if (bump) { skin.normalMap = bump; skin.normalScale.set(1, 1); }
   const hazed = new Map(), dress = (m, v) => { if (!m || !v) return m; const k = m.uuid + v.id; if (!hazed.has(k)) { const c = haze(m, v); if (m.normalMap) c.normalMap = m.normalMap; hazed.set(k, c); } return hazed.get(k); };
   const geo = name => pieces.parts(name)?.[0]?.geometry || null;
@@ -48,13 +49,14 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
         vec3 p = normalize(vP), e = normalize(vE), g = normalize(uGaze), u = normalize(cross(vec3(0.0, 1.0, 0.0), g)), v = cross(g, u);
         vec3 r = refract(-e, p, 0.74); float dz = dot(p, g), t = (0.70 - dz) / min(dot(r, g), -0.12); vec3 q = p + r * max(t, 0.0); vec2 k = vec2(dot(q, u), dot(q, v)); float d = length(k) / 0.62, a = atan(k.y, k.x); // where the look through the wet front meets the ring
         float in_ = smoothstep(0.735, 0.79, dz), pu = mix(0.30, 0.52, uWide), fib = ns(a * 11.0 + 40.0) * 0.6 + ns(a * 27.0 + 90.0) * 0.4, ringy = ns(d * 9.0 + fib * 2.0);
-        vec3 iris = mix(vec3(0.62, 0.30, 0.055), vec3(0.98, 0.66, 0.16), smoothstep(0.9, 0.42, d + 0.22 * (fib - 0.5))); iris = mix(iris, vec3(0.66, 0.62, 0.22), 0.35 * smoothstep(0.62, 0.40, d)) * (0.70 + 0.50 * fib) * (0.88 + 0.24 * ringy); iris *= mix(1.0, 0.22, smoothstep(0.80, 1.02, d)); iris *= 1.0 - 0.93 * smoothstep(pu + 0.05, pu - 0.03, d);
+        vec3 iris = mix(vec3(0.27, 0.13, 0.035), vec3(0.66, 0.40, 0.10), smoothstep(0.9, 0.42, d + 0.22 * (fib - 0.5))); iris = mix(iris, vec3(0.66, 0.62, 0.22), 0.35 * smoothstep(0.62, 0.40, d)) * (0.70 + 0.50 * fib) * (0.88 + 0.24 * ringy); iris *= mix(1.0, 0.22, smoothstep(0.80, 1.02, d)); iris *= 1.0 - 0.93 * smoothstep(pu + 0.05, pu - 0.03, d);
         iris *= 0.72 + 0.75 * clamp(dot(vec2(dot(skSun, normalize(vN)), 0.0), vec2(1.0, 0.0)), 0.0, 1.0); // the light gathers at the far side
-        vec3 white = mix(vec3(0.60, 0.47, 0.34), vec3(0.17, 0.09, 0.07), smoothstep(0.62, 0.15, dz)); white *= 0.9 + 0.2 * ns(p.y * 30.0 + p.z * 17.0);
+        vec3 white = mix(vec3(0.17, 0.11, 0.08), vec3(0.06, 0.035, 0.03), smoothstep(0.62, 0.15, dz)); white *= 0.9 + 0.2 * ns(p.y * 30.0 + p.z * 17.0);
         vec3 c = mix(white, iris, in_), n = normalize(vN), w = normalize(cameraPosition - vW); float li = clamp(dot(n, skSun) * 0.6 + 0.4, 0.0, 1.0);
         c *= mix(skShade * 0.55 + skUp * 0.28, skSunCol * 0.95 + skUp * 0.18, li); c *= mix(0.30, 1.0, smoothstep(0.62, -0.05, p.y + uLid * 0.8 - 0.05)); // the shadow of the lid
         vec3 b = reflect(-w, n); float s = max(dot(b, skSun), 0.0); c += skSunCol * (pow(s, 220.0) * 2.6 + pow(s, 26.0) * 0.16); vec3 h = normalize(vec3(0.35, 0.80, 0.45)); c += mix(skUp, vec3(1.0), 0.35) * smoothstep(0.955, 0.985, dot(p, normalize(g + u * 0.26 + v * 0.36))) * (0.72 - 0.45 * skNight); c += skUp * pow(1.0 - max(dot(n, w), 0.0), 3.0) * 0.30 * smoothstep(-0.2, 0.7, b.y);
-        gl_FragColor = vec4(skFog(c, vW), 1.0); ${look.glsl.end} }` });
+        c += iris * in_ * skNight * 0.50 * (1.0 - 0.7 * uLid); // at night a little moonlight comes back out of it, as with any old animal
+        gl_FragColor = vec4(skFog(c, ${v?.own ? 'vec3(vW.x, 0.0, vW.z)' : 'vW'}), 1.0); ${look.glsl.end} }` });
 
   // ---------------------------------------------------------------- the wake: tufts of cloud the paws pull along
   const PUFF = rich ? 56 : 32, quad = new THREE.PlaneGeometry(1, 1), wakeMat = v => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...look.glsl.uniforms, ...(v ? { skFogN: v.value } : {}), uLit: look.U.cloudLit, uMid: look.U.cloudMid },
@@ -84,7 +86,7 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
     return { add, done };
   }
   const E3 = JOINT.ear, HX = [JOINT.n0[0], JOINT.head[0]], neckHold = x => { const a = ramp(3, 14, x), b = ramp(14.5, 25, x), c = ramp(24, 30, x); return [[2, 1 - a], [3, a - b], [4, b - c], [5, c]]; };
-  const headHold = (x, y, z, r, q) => { const l = neckHold(mix(HX[0], HX[1], q)), e = ramp(3.9, 2.2, Math.hypot((x - E3[0]) * 1.2, y - E3[1] - 2.2, Math.abs(z) - E3[2] - 0.8)) * ramp(20, 22, y), h = l[3][1]; l[3][1] = h * (1 - r) * (1 - e); return [...l, [6, h * r], [z > 0 ? 11 : 12, h * (1 - r) * e]]; };
+  const headHold = (x, y, z, r, q) => { const l = neckHold(mix(HX[0], HX[1], q)), e = ramp(3.9, 2.2, Math.hypot((x - E3[0]) * 1.2, y - E3[1] - 2.2, Math.abs(z) - E3[2] - 0.8)) * ramp(16.5, 18.5, y), h = l[3][1]; l[3][1] = h * (1 - r) * (1 - e); return [...l, [6, h * r], [z > 0 ? 11 : 12, h * (1 - r) * e]]; };
   const limbHold = i => x => { const a = ramp(8, 20, x), b = ramp(23, 31, x), c = ramp(33, 39, x), k = B0.legs + i * 4; return [[k, 1 - a], [k + 1, a - b], [k + 2, b - c], [k + 3, c]]; };
   const tailHold = x => { const a = ramp(-6, -18, x), b = ramp(-18, -28, x), c = ramp(-28, -38, x); return [[29, 1 - a], [30, a - b], [31, b - c], [32, c]]; };
   const shapes = new Map(); // the same animal is sewn only once
@@ -108,11 +110,11 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
 
     let until = 3 + seed % 3, from = [0, 0, 0], to = [0, 0, 0], turn = 1, long = 3, blink = 2 + seed % 2, shut = 0, call = 0, callFor = 0, flick = 4, gone = false, nap = 0; const g = [0, 0, 0], e = new THREE.Vector3(), q = new THREE.Vector3(), turnMax = spec.turn ?? 1.15, dart = [0, 0], want = [0, 0]; let hold = 0;
     const pose = (t, dt) => {
-      const w = t * spec.pace / (PI * 2) + seed * 0.37, breath = Math.sin(t * 0.46 + seed), deep = 0.5 + 0.5 * breath;
+      const w = t * spec.pace / (PI * 2) + seed * 0.37, breath = Math.sin(t * BREATH + seed), deep = 0.5 + 0.5 * breath;
       legs.forEach((l, i) => { const p = paddle(w + PHASE[i], l.s, l.back), [a, b, c, d] = l.b; a.rotation.set(p.twist * 0.5, l.yw + p.yaw, l.rl + p.lift); b.rotation.set(p.twist * 0.4, p.elbow, p.bend); c.rotation.set(p.twist * 0.5, p.elbow * 0.5, p.wrist); d.rotation.set(0, 0, p.curl); l.pull = p.pull; });
       tail.forEach((b, j) => b.rotation.set(0.05 * Math.sin(t * 0.3 - j * 0.6), (0.09 + 0.07 * j) * Math.sin(t * 0.52 - j * 0.85 + seed), (j ? 0.045 : -0.10) + (0.05 + 0.03 * j) * Math.sin(t * 0.37 - j * 0.7)));
-      chest.scale.set(1 + 0.004 * breath, 1 + 0.014 * breath, 1 + 0.012 * breath); chest.position.y = -0.25 * deep; // the flanks go out, the edge of the shell stays where it is
-      const [a, b, r] = g, idle = 0.018 * Math.sin(t * 0.31 + seed); n0.scale.set(nk, nk * (1 + 0.012 * breath), nk * (1 + 0.016 * breath)); n0.rotation.set(0, a * 0.16, lift + b * 0.25 + 0.016 * breath); n1.rotation.set(r * 0.25, a * 0.26, b * 0.25 + 0.012 * Math.sin(t * 0.46 + seed - 0.6)); n2.rotation.set(r * 0.35, a * 0.28, b * 0.2 - lift * 0.35 + 0.012 * Math.sin(t * 0.46 + seed - 1.1)); head.rotation.set(r * 0.4 + idle, a * 0.30, b * 0.3 - lift * 0.65 - 0.02 * breath);
+      chest.scale.set(1 + 0.005 * breath, 1 + 0.022 * breath, 1 + 0.018 * breath); chest.position.y = -0.25 * deep; // the flanks go out, the edge of the shell stays where it is
+      const [a, b, r] = g, idle = 0.018 * Math.sin(t * 0.31 + seed); n0.scale.set(nk, nk * (1 + 0.012 * breath), nk * (1 + 0.016 * breath)); n0.rotation.set(0, a * 0.16, lift + b * 0.25 + 0.016 * breath); n1.rotation.set(r * 0.25, a * 0.26, b * 0.25 + 0.012 * Math.sin(t * BREATH + seed - 0.6)); n2.rotation.set(r * 0.35, a * 0.28, b * 0.2 - lift * 0.35 + 0.012 * Math.sin(t * BREATH + seed - 1.1)); head.rotation.set(r * 0.4 + idle, a * 0.30, b * 0.3 - lift * 0.65 - 0.02 * breath);
     };
     const api = { group, head: face, bones, skel, meshes: [face, limbs, tress, ...balls].filter(Boolean), legs, wake: W, get gaze() { return [g[0], g[1]]; },
       look(a, b, s = 3) { from = [...g]; to = [clamp(a, -turnMax, turnMax), clamp(b, -0.32, 0.36), clamp(a, -1, 1) * 0.10 * (Math.random() < 0.5 ? 1 : -0.6)]; turn = 0; long = s; until = 8 + s; },
@@ -120,16 +122,16 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
       // which way the face goes to see somebody (in metres of the body)
       glance(p) { e.set(p.x, p.y, p.z); group.worldToLocal(e); const x = e.x - nx - 14 * nk, y = e.y - ny - 6 * nk, z = e.z - nz; return [Math.atan2(-z, x), clamp(Math.atan2(y, Math.hypot(x, z)), -0.32, 0.3), Math.hypot(x, y, z)]; },
       update(dt, t, me) {
-        dt = Math.min(dt, 0.1); if ((until -= dt) < 0) { until = 7 + Math.random() * 8; let a = (Math.random() - 0.5) * 1.1, b = (Math.random() - 0.45) * 0.3; if (me && Math.random() < 0.6) { const l = api.glance(me); if (l[2] < 190 * Math.max(1, nk) && Math.abs(l[0]) < turnMax + 1.2) { a = clamp(l[0] * 0.86, -turnMax, turnMax); b = l[1]; hold = 6; } } api.look(a, b, 2.6 + 1.6 * Math.abs(a - g[0]) + Math.random()); } // now and then at you
+        dt = Math.min(dt, 0.1); if ((until -= dt) < 0) { until = 7 + Math.random() * 8; let a = (Math.random() - 0.5) * 1.1, b = (Math.random() - 0.45) * 0.3; if (me && Math.random() < 0.6) { const l = api.glance(me); if (l[2] < 190 * Math.max(1, nk) && Math.abs(l[0]) < turnMax + 1.2) { a = clamp(l[0] * 0.86, -turnMax, turnMax); b = l[1]; hold = 6; } } api.look(a, b, 4.2 + 3.0 * Math.abs(a - g[0]) + Math.random() * 1.5); } // now and then at you
         if (turn < 1) { turn = Math.min(1, turn + dt / long); const k = soft(turn); for (let i = 0; i < 3; i++) g[i] = mix(from[i], to[i], k); } pose(t, dt); hold = Math.max(0, hold - dt);
         if (level !== 'f') { // eyes: first the eyes go, then the head; small jumps while it looks round
           if ((flick -= dt) < 0) { flick = 0.8 + Math.random() * 2.6; want[0] = (Math.random() - 0.5) * 0.34; want[1] = (Math.random() - 0.5) * 0.16; } const lead = turn < 1 ? clamp((to[0] - g[0]) * 0.7, -0.42, 0.42) : 0, k = 1 - Math.exp(-dt * 16);
           if (me && hold > 0) { q.set(me.x, me.y + 1, me.z); head.worldToLocal(q); q.x -= J.eye[0] - J.head[0]; q.y -= J.eye[1] - J.head[1]; const a = Math.atan2(-q.z, q.x); if (Math.abs(a) < 1.3) { dart[0] = mix(dart[0], clamp(a, -0.5, 0.5), k); dart[1] = mix(dart[1], clamp(Math.atan2(q.y, Math.hypot(q.x, q.z)), -0.3, 0.25), k); } } else { dart[0] = mix(dart[0], lead + want[0], k); dart[1] = mix(dart[1], want[1], k); }
           const c = Math.cos(dart[1]), z = -Math.sin(dart[0]) * c; eye.uniforms.uGaze.value.set(Math.cos(dart[0]) * c, Math.sin(dart[1]), z);
-          if ((blink -= dt) < -0.46) blink = (Math.random() < 0.18 ? 0.25 : 3.2) + Math.random() * 5; shut = Math.max(0, shut - dt); const bl = blink < 0 ? Math.sin(PI * clamp(-blink / 0.46)) ** 0.7 : 0, s = Math.max(bl, clamp(shut * 2)), up = mix(0.47 + dart[1] * 0.5 - (call > 0 ? 0.12 : 0), -0.10, s), dn = mix(-0.45 + dart[1] * 0.3, -0.08, s); lids.forEach((l, i) => { l.rotation.set(0, i % 2 ? 0.40 : -0.40, i < 2 ? up : dn); }); eye.uniforms.uLid.value = s; eye.uniforms.uWide.value = clamp(0.25 + (look.glsl.uniforms.skNight?.value ?? 0) * 0.9);
+          if ((blink -= dt) < -WINK) blink = (Math.random() < 0.12 ? 0.35 : 3.4) + Math.random() * 5; shut = Math.max(0, shut - dt); const bl = blink < 0 ? ramp(0, 0.34, -blink / WINK) * ramp(1, 0.46, -blink / WINK) : 0, s = Math.max(bl, clamp(shut * 1.1)), up = mix(0.33 + dart[1] * 0.5 - (call > 0 ? 0.12 : 0), -0.10, s), dn = mix(-0.45 + dart[1] * 0.3, -0.08, s); lids.forEach((l, i) => { l.rotation.set(0, i % 2 ? 0.40 : -0.40, i < 2 ? up : dn); }); eye.uniforms.uLid.value = s; eye.uniforms.uWide.value = clamp(0.25 + (look.glsl.uniforms.skNight?.value ?? 0) * 0.9);
           ears.forEach((l, i) => { const x = Math.max(0, Math.sin(t * 0.7 + i * 2.1 + seed)) ** 14; l.rotation.set((i ? -1 : 1) * (0.06 * Math.sin(t * 0.4 + i) + 0.20 * x), (i ? 1 : -1) * 0.25 * x, 0); });
         }
-        let o = 0.035 + 0.025 * Math.sin(t * 0.46 + seed); if (call > 0) { call = Math.max(0, call - dt); const u = 1 - call / callFor; o = mix(o, 0.34, ramp(0, 0.16, u) * ramp(1, 0.72, u) * (0.93 + 0.07 * Math.sin(u * 40))); head.rotation.z += 0.16 * ramp(0, 0.2, u) * ramp(1, 0.6, u); } jaw.rotation.z = J.open * 0.92 - o;
+        let o = 0.035 + 0.025 * Math.sin(t * BREATH + seed); if (call > 0) { call = Math.max(0, call - dt); const u = 1 - call / callFor; o = mix(o, 0.34, ramp(0, 0.16, u) * ramp(1, 0.72, u) * (0.93 + 0.07 * Math.sin(u * 40))); head.rotation.z += 0.16 * ramp(0, 0.2, u) * ramp(1, 0.6, u); } jaw.rotation.z = J.open * 0.92 - o;
         if (W) { root.updateMatrixWorld(true); for (const l of legs) { l.next -= dt * (0.25 + 1.6 * l.pull); if (l.next < 0) { l.next = rich ? 0.42 : 0.75; l.b[3].getWorldPosition(q); group.worldToLocal(q); W.puff(q.x, q.y - 1.5 * l.k, q.z, l.k, l.s); } } W.update(dt); }
       },
       dispose() { if (gone) return; gone = true; if (!--G.users) { G.head.dispose(); G.limbs?.dispose(); G.hair?.dispose(); shapes.delete(key); } eye?.dispose(); W?.dispose(); skel.dispose(); group.removeFromParent(); const i = all.indexOf(api); if (i >= 0) all.splice(i, 1); } };
