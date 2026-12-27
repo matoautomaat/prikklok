@@ -44,9 +44,9 @@ export function maker(low = false, apart = false) { // low: the weakest phones; 
   };
 }
 // a ramp of the plan as a wooden stair: treads, two sides, a rail on posts with a curve in it
-function stair(M, s) {
-  const n = Math.ceil(s.lhz * 2 / .62), at = (k, side, y = 0) => [s.x + s.ux * (k * 2 - 1) * s.lhz - s.uz * side, 0, s.z + s.uz * (k * 2 - 1) * s.lhz + s.ux * side].map((v, i) => (i === 1 ? s.y0 + (s.y1 - s.y0) * k + y : v)), yaw = atan2(s.ux, s.uz);
-  for (let i = 0; i < n; i++) { const p = at((i + .5) / n, 0); M.box(i % 2 ? COL.plank : 0xb47f52, p[0], p[1] - .05, p[2], s.lhx * 2, .12, .56, { yaw }); }
+function stair(M, s, low) {
+  const deep = low ? .86 : .62, n = Math.ceil(s.lhz * 2 / deep), at = (k, side, y = 0) => [s.x + s.ux * (k * 2 - 1) * s.lhz - s.uz * side, 0, s.z + s.uz * (k * 2 - 1) * s.lhz + s.ux * side].map((v, i) => (i === 1 ? s.y0 + (s.y1 - s.y0) * k + y : v)), yaw = atan2(s.ux, s.uz);
+  for (let i = 0; i < n; i++) { const p = at((i + .5) / n, 0); M.box(i % 2 ? COL.plank : 0xb47f52, p[0], p[1] - .05, p[2], s.lhx * 2, .12, deep - .06, { yaw }); }
   for (const e of [-1, 1]) { M.beam(COL.wood, at(0, e * s.lhx, -.14), at(1, e * s.lhx, -.14), .16); const m = max(2, Math.round(s.lhz * 2 / 3)); for (let i = 0; i <= m; i++) { const a = at(i / m, e * s.lhx), h = .95; M.beam(COL.red, a, [a[0], a[1] + h, a[2]], .085); M.ball(COL.ridge, a[0], a[1] + h + .06, a[2], .13); if (s.y1 - s.y0 > 3 && i % 2 === 0) M.beam(COL.dark, [a[0], a[1] - .1, a[2]], [a[0], max(s.y0 - 1.2, a[1] - 11), a[2]], .14); if (i < m) for (const y of [.5, .9]) { const b = at((i + 1) / m, e * s.lhx), c = at((i + .5) / m, e * s.lhx, y - .06); M.beam(COL.red, [a[0], a[1] + y, a[2]], c, .05); M.beam(COL.red, c, [b[0], b[1] + y, b[2]], .05); } } }
 }
 const flat = (pts, w) => { const g = new T.BufferGeometry(), P = [], I = []; pts.forEach(([x, y, z], i) => { const a = pts[max(0, i - 1)], b = pts[min(pts.length - 1, i + 1)], d = hypot(b[0] - a[0], b[2] - a[2]) || 1, k = w * sin(PI * (i + .3) / (pts.length - .4)), nx = -(b[2] - a[2]) / d * k, nz = (b[0] - a[0]) / d * k; P.push(x - nx, y, z - nz, x + nx, y, z + nz); if (i) { const o = i * 2; I.push(o - 2, o - 1, o, o - 1, o + 1, o); } }); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) { const x = g.index.array; for (let i = 0; i < x.length; i += 3) [x[i + 1], x[i + 2]] = [x[i + 2], x[i + 1]]; g.computeVertexNormals(); } return g; };
@@ -55,7 +55,7 @@ export function build({ C, w }) {
   const look = w.look, root = new T.Group(), g = C.ground, low = w.tier === 'low', parts = {}; root.name = 'bellwater'; const R = rand(77);
   const mat = look.toon({ kind: 'wood', vertexColors: true, gloss: .25 }), warm = look.toon({ kind: 'plain', vertexColors: true, glow: .55 });
   // SPEED: every piece goes into one drawing (echo/cells.js); far: small and low, so from there you do not see it. Only the rail is a drawing of its own
-  const all = createCells({ w, root, name: 'bw' }), part = (name, f, far) => { const M = maker(low, low); f(M); all.add(M.done(), { far }); if (M.bits) all.add(M.done(true), { far: 24 }); };
+  const all = createCells({ w, root, name: 'bw' }), part = (name, f, far) => { const M = maker(low, low); f(M); all.add(M.done(), { far }); if (M.bits) all.add(M.done(true), { far: low ? 17 : 24 }); };
   // ---- the wharf: a mast with a yard, crates and rope, a small gate you walk out under
   part('wharf', M => {
     M.beam(COL.wood, [-6.6, 0, 48.5], [-6.6, 9.3, 48.5], .2); M.ball(COL.ridge, -6.6, 9.4, 48.5, .26); M.beam(COL.rope, [-6.6, 9, 48.5], [-10.4, .2, 46], .035); M.beam(COL.rope, [-6.6, 9, 48.5], [-3.6, .2, 45.4], .035); M.slab(COL.stone, -6.6, .3, 48.5, 1.6, .5, 1.6);
@@ -63,7 +63,7 @@ export function build({ C, w }) {
     M.slab(COL.plank, 8.6, .8, 45, 3.2, .16, 1.6); for (const s of [-1.3, 1.3]) M.box(COL.dark, 8.6 + s, .35, 45, .16, .8, 1.2); for (let i = 0; i < 3; i++) { const t = new T.TorusGeometry(.42 - i * .06, .09, 5, 14).rotateX(PI / 2); M.put(t, COL.rope, -4.4, .1 + i * .15, 46.4); }
     M.put(lathe([[0, .9], [.34, .9], [.44, .5], [.36, 0], [0, 0]], 10), COL.wood, 7.4, .8, 45); M.put(lathe([[0, .5], [.22, .5], [.3, .24], [.22, 0], [0, 0]], 10), COL.jade, 9.4, .8, 45.1);
     for (const s of [-1, 1]) { M.beam(COL.red, [s * 3.1 - 1.4, g(-1.4, 33), 33], [s * 3.1 - 1.4, 4.4, 33], .2); M.slab(COL.stone, s * 3.1 - 1.4, .35, 33, .9, .6, .9); } M.box(COL.red, -1.4, 3.7, 33, 7, .24, .26); M.roof(-1.4, 4.3, 33, 4.5, 1.2, 1.1, { up: .7, top: .5 }); M.box(COL.cream, -1.4, 3.15, 33, 1.9, .7, .12);
-  });
+  }, low ? 150 : undefined);
   // ---- the marsh: stepping stones through the pool, lily leaves, an old pearl shell; and the lift with its ring of stones
   part('marsh', M => {
     for (const [a, b] of [[-45.6, 9], [-44, 6.6], [-42, 4.4], [-40.2, 2], [-38.6, -.6]]) { const [x, z] = go('croaker', a, b); M.slab(COL.stone, x, -.12, z, 1.5, .5, 1.3, { r: .5, yaw: a }); }
@@ -73,22 +73,22 @@ export function build({ C, w }) {
   }, 60);
   // ---- the bridge, the first hoofprints, broken branches, and the furrows in the grove
   part('road', M => {
-    const B = BRIDGE, Y = B.foot + B.y; for (const s of C.solids.filter(q => q.kind === 'ramp' && abs(q.z - B.z) < .1 && abs(q.x - B.x) < 11)) stair(M, s); for (let i = 0; i < 17; i++) M.box(i % 2 ? COL.plank : 0xb47f52, B.x - 4.96 + i * .62, Y - .07, B.z, .58, .14, B.w * 2);
+    const B = BRIDGE, Y = B.foot + B.y; for (const s of C.solids.filter(q => q.kind === 'ramp' && abs(q.z - B.z) < .1 && abs(q.x - B.x) < 11)) stair(M, s, low); for (let i = 0; i < 17; i++) M.box(i % 2 ? COL.plank : 0xb47f52, B.x - 4.96 + i * .62, Y - .07, B.z, .58, .14, B.w * 2);
     for (const s of [-1, 1]) { const z = B.z + s * (B.w + .1); for (const x of [-5, -2.5, 0, 2.5, 5]) { M.beam(COL.red, [B.x + x, B.foot - 1.5, z], [B.x + x, Y + 1, z], .12); M.ball(COL.ridge, B.x + x, Y + 1.06, z, .16); } for (const y of [.5, .9]) M.beam(COL.red, [B.x - 5, Y + y, z], [B.x + 5, Y + y, z], .06); M.lamp(B.x + s * 5, Y + 1.5, z, .7); }
     const hoof = new T.CircleGeometry(.3, 10, 0, PI).rotateX(-PI / 2); TRACKS.forEach(([x, z], i) => { const b = TRACKS[min(i + 1, TRACKS.length - 1)], a = TRACKS[max(0, i - 1)], yaw = atan2(b[0] - a[0], b[1] - a[1]); for (const s of [-1, 1]) M.put(hoof, 0x6d4d36, x + cos(yaw) * s * .24, g(x, z) + .055, z - sin(yaw) * s * .24, { yaw: yaw + s * PI / 2, s: [1.25, 1, 1.5] }); });
     for (const [a, b] of [[15, 8.4], [20.5, 7.4], [25.6, 12.6]]) { const [x, z] = go('plough', a, b), y = g(x, z), to = atan2(GROVE.x - x, GROVE.z - z), p = r => [x + sin(to) * r, y + .5 - abs(r) * .1, z + cos(to) * r]; M.beam(COL.dark, [x, y, z], [x, y + .9, z], .12); M.beam(COL.wood, [x, y + .85, z], p(1.7), .08); M.beam(COL.wood, p(1), [p(1)[0] + .4, y + .7, p(1)[2] - .5], .05); M.ball(0xd9622f, ...p(1.8), [.4, .24, .4]); }
     for (const [x0, z0, x1, z1] of FURROWS) for (const o of [0, .9]) M.put(flat(Array.from({ length: 13 }, (_, i) => { const k = i / 12, x = x0 + (x1 - x0) * k + sin(k * 5 + o) * .4 + o * .5, z = z0 + (z1 - z0) * k - o * .7; return [x, g(x, z) + .05, z]; }), .34), COL.earth, 0, 0, 0);
     for (let i = 0; i < 46; i++) { const a = R() * TAU, r = sqrt(R()) * 13, x = GROVE.x + sin(a) * r, z = GROVE.z + cos(a) * r; M.put(new T.CircleGeometry(.13 + R() * .1, 5).rotateX(-PI / 2), [0xe2742c, 0xf2a93b, 0xc24a26][i % 3], x, g(x, z) + .06, z, { yaw: a }); }
-  });
+  }, low ? 150 : undefined);
   // ---- the old roots round it: three thick arms that come out of the ground and go back in. Only the middle is solid (places/bellwater.js)
   part('roots', M => { for (const [x, z, r] of ROOTS) for (let k = 0; k < 4; k++) { const a = x + k * PI / 2 + .3 * sin(k * 3 + z), n = 5, at = i => { const u = i / n * 2 - 1, d = u * r * 1.5; return [x + sin(a) * d + cos(a) * .22 * (k - 1.5), g(x, z) - .12 + (.62 + .14 * (k % 2)) * (1 - u * u), z + cos(a) * d - sin(a) * .22 * (k - 1.5)]; }; for (let i = 0; i < n; i++) M.beam(k % 2 ? COL.wood : COL.dark, at(i), at(i + 1), .2 - .02 * k, true); } }, 48);
   // ---- every stair of the land, the ledges in the wall of the gorge, and the hanging bridge: it hangs through a little, your feet stay on the plan
-  for (const k in C.slopes) part('stair_' + k, M => stair(M, C.slopes[k]), 110);
+  for (const k in C.slopes) part('stair_' + k, M => stair(M, C.slopes[k], low), 110);
   part('gorge', M => {
     for (const s of C.solids.filter(q => q.name === 'ledge')) { M.slab(COL.plank, s.x, s.y, s.z, s.hx * 2, .3, s.hz * 2, { r: .2 }); for (const e of [-1, 1]) M.beam(COL.wood, [s.x + e * (s.hx - .5), s.y - .2, s.z], [s.x + e * (s.hx - .5), s.y - 6.4, s.z], .16); }
     const H = HANGING, n = Math.round(H.hx * 2 / .8), dip = k => 1 - (k * 2 - 1) * (k * 2 - 1); for (let i = 0; i < n; i++) M.box(i % 2 ? COL.plank : 0xb47f52, H.x - H.hx + (i + .5) * H.hx * 2 / n, H.y - .07, H.z, .7, .14, H.w * 2);
     for (const s of [-1, 1]) { const z = H.z + s * (H.w + .08), at = k => [H.x + (k * 2 - 1) * H.hx, H.y + 1.9 - .95 * dip(k), z]; for (let i = 0; i < 12; i++) { M.beam(COL.rope, at(i / 12), at((i + 1) / 12), .07); const a = at((i + .5) / 12); M.beam(COL.rope, a, [a[0], H.y - .1, z], .035); } for (const e of [0, 1]) { const a = at(e); M.beam(COL.red, [a[0], H.y - 1.2, z], [a[0], H.y + 2.9, z], .19); M.lamp(a[0], H.y + 3.2, z, .8); } }
-  });
+  }, low ? 150 : undefined);
   // ---- the split tower: two halves that lean apart, a bell in each, the floor under them, the way along the back and the rail
   part('tower', M => {
     const t = TOWER, y0 = t.y; for (const s of [-1, 1]) { const x = t.x + s * (t.gap + 1.6); M.slab(COL.stone, x, y0 + 1.2, t.z, 4, 1.8, 6, { r: .4 }); M.slab(COL.cream, x, y0 + t.h - 1, t.z, 3.1, t.h - 2.2, 5.1, { r: .25 }); for (const h of [5, 10, 15]) { M.slab(COL.red, x, y0 + h, t.z, 3.4, .4, 5.4, { r: .25 }); M.box(COL.glow, x, y0 + h - 1.6, t.z + 2.6, 1.2, 1.5, .1); M.box(COL.dark, x, y0 + h - 1.6, t.z + 2.66, .1, 1.5, .06); M.box(COL.dark, x, y0 + h - 1.6, t.z + 2.66, 1.2, .1, .06); }
@@ -113,7 +113,7 @@ export function build({ C, w }) {
     const [cx, cz] = LIFT.chime; M.beam(COL.red, [cx, BELLS - .2, cz], [cx, BELLS + 2.5, cz], .13); M.box(COL.red, cx, BELLS + 2.3, cz, 1.7, .14, .14); M.roof(cx, BELLS + 2.5, cz, 1.2, .55, .5, { up: .25, top: .3, rows: 3 }); for (let i = 0; i < 4; i++) M.beam(COL.bronze, [cx - .6 + i * .4, BELLS + 2.2, cz], [cx - .6 + i * .4, BELLS + 1.7 - i * .16, cz], .06);
     for (const [x, z, s, a] of [[-33, -17, 1.3, .3], [-35.4, -21, .9, 1], [-31.5, -39, 1.4, 2], [-8.6, -38.6, 1, .6], [-14, -13.6, 1.1, 1.4]].map(([a, b, ...r]) => [...go('bells', a, b), ...r])) M.slab(COL.stone2, x, BELLS + .55 * s, z, 1.6 * s, .9 * s, 1.1 * s, { yaw: a, r: .3 });
     const [ex, ez] = go('eyrie', 45.5, -36); M.slab(COL.stone, ex, SHELF + .25, ez, 3.4, .5, 3.4, { r: .6 }); for (const [x, z] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) M.beam(COL.red, [ex + x, SHELF + .2, ez + z], [ex + x, SHELF + 3, ez + z], .13); M.roof(ex, SHELF + 2.9, ez, 2.3, 2.3, 1.7, { up: .6 }); M.lamp(ex, SHELF + 2.4, ez);
-  });
+  }, low ? 150 : undefined);
   const lit = []; const glow = (name, f, far) => lit.push([f, far]), land = country({ C, w, look, low, part: Object.assign(part, { maker: () => maker(low) }), glow, COL, root, lathe });
   const things = all.done(mat, 'things'); for (const [f, far] of lit) { const M = maker(low); f(M); all.add(M.done(), { far, shade: false }); } all.done(warm, 'glow'); parts.things = things.lit.o;
   // ---- reeds: one drawing; they bow away from whoever walks through
