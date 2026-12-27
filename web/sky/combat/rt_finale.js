@@ -24,7 +24,7 @@ export const BLOWS = {
   60: s => [...more(s.strokes, s.power), [s.last, HEAVY]],
   61: s => [[s.power, HEAVY], ...more(s.beats, s.each, { secondary: true }), [s.end, HEAVY]],
   64: s => [[s.power, HEAVY]],
-  65: s => [...more(s.beats, s.each, { secondary: true }), [s.end, HEAVY]],
+  65: s => [[s.each, {}], ...more(s.beats - 1, s.each, { secondary: true }), [s.end, HEAVY]],
 };
 const great = e => !!e?.boss && e.hp > 0 && !e.peaceful && !e.under && !(e.born > 0), plays = F => !F.finale && !F.trial && !F.practice && !F.nonlethal && !F.result;
 const lastPart = (F, e) => e.demon ? true : !(e.phase < 3); // a giant in its first two parts cannot fall yet; the lords of the castle: horde.border knows

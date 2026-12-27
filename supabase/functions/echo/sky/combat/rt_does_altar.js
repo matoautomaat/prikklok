@@ -15,6 +15,6 @@ export default { id: 65, step(F, a, n, s, T) {
   const list = T.within(F, T.disc(p, s.reach), s.targets), from = { x: p.x, y: p.y, z: p.z }; // looked at again at every cut: who walks in is cut too
   for (const e of list) still(F, e, n < s.fire ? .5 : .9);
   T.tell(F, 65, n === s.fire ? 'peak' : 'pulse', p, { n: cut ? i + 1 : 0, targets: ids(list), reach: s.reach });
-  if (cut) for (const e of list) T.blow(F, e, 65, s.each, { secondary: true, from });
+  if (cut) for (const e of list) T.blow(F, e, 65, s.each, { secondary: i > 0, from }); // the first cut counts as a blow: an element you added (rt_added.js) is on it, also when nobody lives to see the fire
   if (n === s.fire) for (const e of list) { if (!e.boss && !e.stationary) e.down = .9; T.blow(F, e, 65, s.end, { heavy: true, from }); }
 } };
