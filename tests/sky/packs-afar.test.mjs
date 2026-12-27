@@ -40,3 +40,7 @@ test('put down somewhere else, the lens still turns: a moment later what you loo
 test('one that came back only looks round for two seconds, and then it is itself again', async () => {
   const C = await land('isles'), l = wildsAt(T0, C.homes), { h, q } = packsOf(C, l)[0], X = world(C, l, { x: h.x + 25, y: h.y, z: h.z }), o = X.wild.list.get(q[0].id); o.slow = true; o.back = true; o.rest = 0; let s = 0; while (s < 40 && !o.B) s += X.step(h); assert.ok(o.B); assert.ok(o.young > 1); for (let i = 0; i < 50; i++) X.step(h); assert.ok(o.young <= 0, String(o.young));
 });
+test('ON FOOT: from pack to pack for five minutes: whoever you stand with is there, also when the pack next door is in the picture', async () => {
+  const { stroll } = await import('./tools/whole.mjs'), all = []; for (const k of ['isles', 'haunt', 'bellwater']) all.push(...(await stroll(k)).map(r => ({ ...r, home: k + '/' + r.home }))); const late = all.filter(r => r.wait > 3); assert.ok(all.length > 30, String(all.length));
+  assert.ok(late.length <= 2, `${late.length} of ${all.length} homes stay empty for more than three seconds: ${late.map(r => r.home + ' ' + r.wait.toFixed(0)).join(', ')}`);
+});
