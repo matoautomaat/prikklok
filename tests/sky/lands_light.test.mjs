@@ -19,3 +19,16 @@ test('people further off have fewer corners, the nearest of a kind decides, and 
   const dot = DOT.low * 2 * Math.tan(57 * Math.PI / 360) / 390; for (const f of L.forms) { a.d = f.cell / dot - .1; const n = show(a); a.d += .2; if (a.d < 40) assert.ok(show(a) < n, 'not before it is too small to see'); }
   const p = one('princess', 30); D.frame([p], null); await null; assert.equal(D.lot('princess').forms, undefined, 'a princess keeps her face'); D.dispose();
 });
+
+test('the park: a turned shape has no triangles without width, and what is in the picture is always there', async () => {
+  const { craft, lean } = await import('../../web/sky/echo/park/craft.js'), { kit } = await import('../../web/sky/echo/park/kit.js');
+  const g = {}, far = {}, v = [0, 1, 2].map(() => new T.Vector3()), size = (o, i) => { const P = o.attributes.position; v.forEach((q, k) => q.fromBufferAttribute(P, o.index.array[i + k])); return v[1].sub(v[0]).cross(v[2].sub(v[0])).length() / 2; }; craft(g, { tier: 'low' }, new Set(), far);
+  for (const o of [g.bell, g.turret, far.bell, far.turret]) for (let i = 0; i < o.index.count; i += 3) assert.ok(size(o, i) > 1e-9); const area = o => { let s = 0; for (let i = 0; i < o.index.count; i += 3) s += size(o, i); return s; }, cone = new T.LatheGeometry([[0, 0], [1, 0], [.4, 1], [0, 1.2]].map(p => new T.Vector2(...p)), 12), was = [cone.index.count, area(cone)]; lean(cone); assert.equal(cone.index.count, was[0] - 24 * 3); assert.ok(Math.abs(area(cone) - was[1]) < 1e-9);
+
+  const camera = new T.PerspectiveCamera(57, 844 / 390, .1, 1800), K = kit({ w: { scene: new T.Scene(), camera, tier: 'low', look: { toon: () => new T.MeshBasicMaterial() } } }), spots = []; for (let i = 0; i < 900; i++) { const x = Math.sin(i * 12.9898) * 90, z = Math.cos(i * 78.233) * 90, s = .4 + i % 5 * .5; spots.push(new T.Sphere(new T.Vector3(x, s, z), s)); if (i % 2) K.shape('ball', 0x88aa66, x, s, z, s); else K.box(0x88aa66, x, s, z, s, s, s); }
+  const F = new T.Frustum(), M = new T.Matrix4(), key = (x, z) => x.toFixed(2) + ',' + z.toFixed(2); let most = 0; for (let t = 0; t < 60; t++) { // you walk and look round
+    camera.position.set(t * .7 - 20, 2, Math.sin(t) * 5); camera.lookAt(camera.position.x + Math.sin(t * .31) * 9, 1.4, camera.position.z + Math.cos(t * .31) * 9); K.refresh(camera.position.x, camera.position.z, camera); camera.updateMatrixWorld(); F.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const there = new Set(); let n = 0; for (const m of K.root.children) if (m.isInstancedMesh && m.visible) for (let i = 0; i < m.count; i++) { there.add(key(m.instanceMatrix.array[i * 16 + 12], m.instanceMatrix.array[i * 16 + 14])); n++; } assert.equal(there.size, n, 'nothing twice'); most = Math.max(most, n);
+    for (const s of spots) if (F.intersectsSphere(s) && s.center.distanceTo(camera.position) < 70) assert.ok(there.has(key(s.center.x, s.center.z)), 'in the picture and not drawn: ' + key(s.center.x, s.center.z) + ' at step ' + t);
+  } assert.ok(most < spots.length * .55, 'what lies beside the picture is left out: ' + most); K.dispose();
+});
