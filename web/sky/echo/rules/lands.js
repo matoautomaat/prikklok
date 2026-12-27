@@ -206,7 +206,7 @@ export const LANDS = {
     { id: 'bw_gate_root', kind: 'gate', level: 16 },
   ] },
   skerry: { HOMES: [
-    { id: 'sk_dune', area: 'meadow', x: -72, y: 0.17, z: -42, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'sk_dune', area: 'meadow', x: -72, y: 0.06, z: -42, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_pools', area: 'falls', x: 220, y: 0, z: 18, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_stones', area: 'crags', x: 134, y: 0, z: -192, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_palms', area: 'meadow', x: 36, y: 0.2, z: -40, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
@@ -217,8 +217,8 @@ export const LANDS = {
     { id: 'sk_rime2', area: 'rime', x: 34, y: 0, z: -252, r: 3, slots: 1, kind: 'grass', busy: 1 },
     { id: 'sk_salt1', area: 'meadow', x: 130, y: 0, z: 18, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_salt2', area: 'meadow', x: 15, y: 1.43, z: 29, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
-    { id: 'sk_dune2', area: 'ember', x: -106, y: 3.39, z: -2, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
-    { id: 'sk_dune3', area: 'ember', x: -124, y: 3.76, z: -60, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'sk_dune2', area: 'ember', x: -106, y: 3.09, z: -2, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'sk_dune3', area: 'ember', x: -124, y: 3.35, z: -60, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_pine1', area: 'grove', x: -80, y: 0, z: -96, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_pine2', area: 'grove', x: -46, y: 3.26, z: -118, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_stones2', area: 'crags', x: 158, y: 0, z: -208, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
@@ -241,7 +241,7 @@ export const LANDS = {
     { id: 'sk_f8', area: 'camp', kind: 'crystal', x: 40, y: 0.05, z: -204 },
     { id: 'sk_f9', area: 'camp', kind: 'dumpling', x: 270, y: 10.05, z: -100 },
     { id: 'sk_f10', area: 'camp', kind: 'shard', x: 74, y: 13.02, z: -92 },
-    { id: 'sk_f11', area: 'camp', kind: 'crystal', x: -52, y: 3.58, z: -50 },
+    { id: 'sk_f11', area: 'camp', kind: 'crystal', x: -52, y: 1.69, z: -50 },
     { id: 'sk_f12', area: 'camp', kind: 'shard', x: 176, y: 0.4, z: -112 },
   ], DISCOVER: [
     { id: 'sk_gate_salt', kind: 'gate', level: 24 },

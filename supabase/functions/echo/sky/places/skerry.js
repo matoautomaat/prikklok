@@ -10,6 +10,7 @@ import { HUMP, HUMPS } from '../combat/rt_skerrok.js';
 import { BEACH_TEXTS, dig, layBeach, widen } from './skerry_beach.js'; // Coral Beach, in the south-west
 import { EBB, LAMP, MOVE, REGIONS, SKIN, SPOKES, TURTLE, WALLS, WAYS, moved } from './skerry_plan.js';
 import { FIELDS, LAGOON, POOLS, SEA, TONES, ebbAt, heightOf, toneAt } from './skerry_ground.js';
+import { laySmall } from './skerry_small.js'; // pillars of ice, a niche with a light
 import { layFinds } from './skerry_discover.js';
 import { layBay, wet as inBay } from './skerry_bay.js'; // the round water of the Rime Flats, in the north-west
 import { GIANT } from '../echo/rules/giants.js';
@@ -58,7 +59,7 @@ export function makeCourse({ level = 2 } = {}) {
   layBay(K, C, g); // the bay of the ice palace, cut out of the ground; round it no grass, flowers or stones (C.bare)
   C.shore = [{ x: 0, y: 0, z: 0, blobs: [[DEN.x, DEN.z, 16.5], [DEN.x - 9, DEN.z - 5, 13], [DEN.x + 9, DEN.z - 5, 13], [DEN.x - 5, DEN.z + 8, 10], [DEN.x + 7, DEN.z + 7, 11], // sand without grass: where the sea was,
     [160, 38, 9], [178, 40, 9], [168, 24, 7], [192, 34, 8], // by the boats,
-    [-90, 22, 15], [-72, 10, 13], [-88, -8, 17], [-112, -8, 15], [-124, -30, 19], [-104, -34, 16], [-84, -30, 15], [-70, -20, 13], [-108, -54, 15], [-88, -52, 13], [-68, -42, 12], // in the dunes,
+    [-124, -30, 12], // under the wreck (the dunes are sand by their colour, skerry_ground.js: a shore is painted as wet ground, with a hard edge),
     [292, -128, 9], [290, -114, 9], [291, -100, 9], [290, -86, 9], [289, -72, 8], [286, -58, 8], [284, -142, 7], ...EBB.ways.flatMap(w => w.map(([x, z]) => [x, z, 4]))] }]; // and at the foot of the cliffs
   for (const l of Object.values(WAYS)) K.path(3.4, ...l); K.path(2.6, ...SPOKES.lampSouth); K.path(2.6, ...SPOKES.lampWest); K.path(2.6, ...SPOKES.lampNorth); K.path(2.6, ...SPOKES.lampEast); K.path(2.4, ...SPOKES.ring); K.path(2.2, ...SPOKES.climb);
   // ---- what stands in the way
@@ -75,6 +76,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [x, z, hx, hz, h] of [[-7 + WX, 45 + WZ, 1.2, .8, .9], [8.4 + WX, 44.6 + WZ, 1.5, .9, .8]]) K.box(x, h, z, hx, hz, { ...none, h: h + .3, name: 'crate' });
   for (const [x, z, yaw] of HUTS) K.box(x, at(x, z) + 3.4, z, 2.1, 1.7, { ...none, yaw, h: 3.9, name: 'hut' });
   post(HOUSE.x, HOUSE.z, HOUSE.r, HOUSE.h, 'lighthouse');
+  laySmall(post, (x, z) => K.lantern(x, at(x, z), z, { yaw: 0, lit: true }));
   { const { x0, z0, x1, z1, w, y } = WALK, l = hypot(x1 - x0, z1 - z0); K.box((x0 + x1) / 2, y, (z0 + z1) / 2, w, l / 2, { ...none, yaw: atan2(x1 - x0, z1 - z0), h: .3, name: 'planks' }); }
 
   // the surf before the two ways to the Ebb Rocks: it stands in your way only while the sea is in and you are not out there (echo/skerry/tide.js)
