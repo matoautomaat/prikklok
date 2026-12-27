@@ -234,7 +234,8 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   const dims = new Map(); // the paper of a lantern that is out: old cream, no light of its own
   function dim(m) { if (!dims.has(m)) dims.set(m, look.toon({ kind: 'cloth', map: m.map || undefined, color: '#DDD0B8' })); return dims.get(m); }
   function light(i) { const o = S.lamps, l = C.lanterns[i], m = matrix(l.x, l.y, l.z, l.yaw || 0, l.s || 1); if (!o.on) { /* no paper to light */ } else if (burns(l)) { o.on.set(i, m); o.off.set(i, matrix(l.x, l.y, l.z, 0, 0.0001)); } else { o.off.set(i, m); o.on.set(i, matrix(l.x, l.y, l.z, 0, 0.0001)); } o.lit ||= []; o.lit[i] = burns(l); pools(); }
-  function pools() { const { g, all, one } = S.lamps.pool; let n = 0; C.lanterns.forEach((l, i) => { if (burns(l)) g.index.array.set(all.subarray(i * one, i * one + one), one * n++); }); g.index.needsUpdate = true; g.setDrawRange(0, n * one); } // only the lights that are on
+  const lit = { x: 1e9, z: 0 }, strolled = () => C?.big && S?.lamps?.pool && Math.hypot(camera.position.x - lit.x, camera.position.z - lit.z) > 12 && pools(); // on a great land: only the light on the ground within 110 m, again every 12 m
+  function pools() { const { g, all, one } = S.lamps.pool, e = camera.position; let n = 0; lit.x = e.x; lit.z = e.z; C.lanterns.forEach((l, i) => { if (burns(l) && (!C.big || Math.hypot(l.x - e.x, l.z - e.z) < 110)) g.index.array.set(all.subarray(i * one, i * one + one), one * n++); }); g.index.needsUpdate = true; g.setDrawRange(0, n * one); } // only the lights that are on
   function rests() { // where you come back after a fall
     const K = C.checkpoints; const g = drape(K.map(k => ({ x: k.x, y: k.y, z: k.z })), 1.7, 5, 28, 0.04), m = new THREE.Mesh(g, ringMat); m.renderOrder = 1; G.add(m); S.own.push(g);
     if (!pieces.has('checkpoint') || C.decor.some(d => d.name === 'checkpoint')) return;
@@ -311,7 +312,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     }
     if (S.lamps) for (let i = 0; i < C.lanterns.length; i++) { const l = C.lanterns[i]; const b = burns(l); if (S.lamps.lit && S.lamps.lit[i] !== b) light(i); if (i < ON) lampOn[i] += ((b ? 1 : 0) - lampOn[i]) * Math.min(1, dt * (b ? 3.5 : 20)); }
     if (S.disc && S.gongT < 12) { S.gongT += dt; const g = S.gong; S.disc.set(0, matrix(g.x, g.y + (PIECES.gong_disc?.at?.[1] ?? 2.95) * g.s, g.z, g.yaw, g.s, undefined, undefined, Math.sin(S.gongT * 8) * Math.exp(-S.gongT * 0.7) * 0.34)); }
-    fall(Math.min(dt, 0.05)); nature.update?.(real, dt, now); fx.update(dt, camera);
+    fall(Math.min(dt, 0.05)); strolled(); nature.update?.(real, dt, now); fx.update(dt, camera);
   }
   const time = (sky, atOnce) => look.time?.(sky, atOnce), press = (x, y, z, r) => look.press?.(x, y, z, r), light_ = (name, share) => look.tint?.(name, share);
   function rest(i, on, dt) { bellOn[i] += ((on ? 1 : 0) - bellOn[i]) * Math.min(1, dt * 3); }

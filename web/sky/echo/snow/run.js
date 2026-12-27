@@ -121,7 +121,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
     if (!Q.making) { Q.making = true; c.time(-1); Promise.resolve(c.build()).then(() => (isStanding(state(), now()) ? 0 : unseen(c))).then(() => { if (!gone && P.castle === c) Q.built = true; }).catch(e => { console.warn('sky: snow castle', e?.message); if (P.castle === c) { noCastle(); wait.castle = T + 15; } }); } return Q.built ? c : null;
   }
   // what of the palace is drawn goes by the lens, not by your feet: from outside the front always stands there; at the door you see the front and the hall
-  function seenAs(c, i) { const e = w.camera.position, z = me.z - H.z; return !Q.body ? 'out' : c.inside(e.x, e.y, e.z) > .05 ? 'in' : i > 0 || z > 0 && z < 11 && abs(me.x - H.x) < 5 && me.y > 3.5 ? 'door' : 'out'; }
+  function seenAs(c, i) { const e = w.camera.position, z = me.z - H.z; return !Q.body ? 'out' : c.inside(e.x, e.y, e.z) > .05 ? 'in' : i > 0 || z > 0 && z < 11 && abs(me.x - H.x) < 5 && me.y > 3.5 && me.y < 13 /* not on the terrace above it */ ? 'door' : 'out'; }
   function together(L, far, up) { // you arrive and it stands already: the bay and the palace are there in the same picture (until then far under the sea, so that the phone knows them)
     if (Q.shown || !L) return; const l = [L.group, far?.root].filter(Boolean); Q.n = far ? (Q.n || 0) + 1 : 0; Q.since ??= T; Q.shown = !up || T - Q.since > 8 || Q.n > 5 && !l.some(o => look.isWaiting?.(o)); for (const o of l) { o.userData.y ??= o.position.y; o.position.y = o.userData.y - (Q.shown ? 0 : 400); }
   }

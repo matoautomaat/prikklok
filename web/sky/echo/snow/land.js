@@ -143,7 +143,7 @@ export function createLand(K) {
     },
     update(dt) {
       if (dead) return; T += dt; now.value = T; const x = me.x - H.x, z = me.z - H.z, d = hypot(x, z), far = d > 52, night = LU.night.value, near = d < 46, dT = hypot(me.x - dune.x, me.z - dune.z);
-      deep(d < 42 && me.y > -.5 && me.y < 26); snow.far(far); bay.update(dt, T, d); trees.far(far); stone.visible = d < 60; drift.visible = near && !K.still; feet.visible = d < 40 && next > 0; trees.o.castShadow = !low && !far; things.visible = dT < 46;
+      deep(d < 42 && me.y > -.5 && me.y < 27); snow.far(far); bay.update(dt, T, d); trees.far(far || me.y > 13 || low && me.y > 3.8 && d < 20); /* from the palace they are far below you */ stone.visible = d < 60; drift.visible = near && !K.still; feet.visible = d < 40 && next > 0; trees.o.castShadow = !low && !far; things.visible = dT < 46;
       auTo = max(wideTo, night > .35 ? 1 : 0); au += (auTo - au) * min(1, dt * .5); U.aurora.value = au * (K.still ? .8 : 1); wide.value += (wideTo - wide.value) * min(1, dt * .4); sky.visible = au * night > .02 && (d < 150 || wideTo > 0);
       U.castle.value += (castle - U.castle.value) * min(1, dt * 1.5); U.up.value = up; U.wet.value = wet; U.glow.value = gl; seam.visible = gl > .001 && d < 70;
       if (d < 38 || me.y > -3) A.prints(0, me.x, me.z, me.yaw ?? 0, dt);
