@@ -111,7 +111,7 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   function finish() {
     if (!going) return; track.stop(); const { S, it, done, o } = going; root.classList.remove('rt-film'); try { it?.dispose?.(); } catch (e) { console.error('sky: a film', e); } still();
     veil(false); S.kit.dispose(); for (const q of [S.space, S.near]) { q.traverse(m => { m.geometry?.dispose(); for (const x of [].concat(m.material || [])) x.dispose(); }); q.removeFromParent(); } space.visible = false; const c = w.camera; c.layers.mask = lens.layers; c.fov = lens.fov; c.updateProjectionMatrix(); const body = at_(o.e, o); if (body?.root) body.root.visible = true; if (o.e && o.back) o.back();
-    root.classList.remove('rt-film'); box.classList.remove('on', 'may'); white.style.opacity = 0; audio?.hush?.(1, .8); going = now = null; done?.();
+    root.classList.remove('rt-film'); box.classList.remove('on', 'may'); white.style.opacity = 0; audio?.dim?.(1, .8); going = now = null; done?.();
   }
   const skip = e => { if (!going) return; e?.preventDefault?.(); e?.stopImmediatePropagation?.(); if (going.real > SKIP) finish(); };
   const key = e => { if (going && (e.code === 'Escape' || e.code === 'Enter') && !e.repeat) skip(e); }, win = doc.defaultView; skipB.addEventListener('click', skip); win.addEventListener('keydown', key, true);
@@ -124,7 +124,11 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
       const S = stage(def, o), B = at_(o.e, o); S.mesh = S.brush; S.dist = max(2.5, hypot(o.e.x - o.p.x, o.e.z - o.p.z)); const tall = B?.h ? B.h * B.size / B.tall : 3; S.foe.tall = max(1.6, o.tall || tall); S.foe.k = clamp(S.foe.tall / 7, .32, 1.7);
       if (B?.root) S.foe.p.set(B.root.position.x, o.e.y, B.root.position.z); S.dist = max(S.dist, hypot(S.foe.p.x - o.p.x, S.foe.p.z - o.p.z)); space.position.set(o.p.x, o.p.y + 60, o.p.z);
       S.t = S.was = o.late ? def.late || 0 : 0; lens.fov = w.camera.fov; lens.layers = w.camera.layers.mask; S.low = w.tier === 'low' || settings.particles === 'low'; let it = null; try { it = def.make(S); } catch (e) { console.error('sky: a film', e); S.kit.dispose(); S.space.removeFromParent(); S.near.removeFromParent(); making = null; return false; } S.space.traverse(m => { m.layers.set(LAYER); m.userData.always = true; /* never left out: echo/unseen.js */ }); S.near.traverse(m => { m.userData.always = true; });
+<<<<<<< HEAD
       going = { S, it, done, o, real: 0, clock: performance.now(), shot: null, ahead: min(5, max(0, o.since || 0)) }; going.heard = clockOf(S.t + going.ahead, def.slow); if (!track.start(id, going.heard - (def.lead || 0), !S.speed) && o.own === false) track.unpack(id); /* the film of a friend comes unasked: its track is on its way, and joins in below */ now = { def, S, get t() { return S.t; } }; veil(true, S); root.classList.add('rt-film'); box.classList.add('on'); audio?.hush?.(.35, .3); if (o.own !== false) audio?.speak?.say?.(id); making = null; rest(); return true;
+=======
+      going = { S, it, done, o, real: 0, clock: performance.now(), shot: null, ahead: min(5, max(0, o.since || 0)) }; going.heard = clockOf(S.t + going.ahead, def.slow); if (!track.start(id, going.heard - (def.lead || 0), !S.speed) && o.own === false) track.unpack(id); /* the film of a friend comes unasked: its track is on its way, and joins in below */ now = { def, S, get t() { return S.t; } }; veil(true, S); root.classList.add('rt-film'); box.classList.add('on'); audio?.dim?.(.35, .3); if (o.own !== false) audio?.speak?.say?.(id); making = null; return true;
+>>>>>>> origin/claude/finales-a
     },
     // once a picture, after the bodies have their place. hold: the pause menu is open
     frame(hold = false) {

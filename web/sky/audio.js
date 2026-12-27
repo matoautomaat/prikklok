@@ -495,8 +495,12 @@ export function createAudio(testCtx) {
     on, flow, voice, grunt,
     get tap() { return awake() ? { ctx, sfx: G.amb, wet: G.sfxWet, mus: G.mus, musWet: G.musWet, loud: sfxV, music: musV } : null; }, // for the sounds of one place (echo/resto_sound.js): where they go in; null while nothing may sound
     step(surface, o) { if (G) U.foot = ctx.currentTime; U.side = -U.side; stepOn(U.p ? floorAt(U.p, surface) : floorKind(surface), { pan: U.side * 0.07, ...o }); },
+<<<<<<< HEAD
     dip(k = 1, s = .17) { low = k; if (G) { glide(G.mus.gain, musV * low, s); glide(G.musOut.gain, musV * low, s); } }, // all music steps back under a great spell (combat/sound_above.js); dip() gives it back
     hush(k = 1, s = .3) { if (G) { const p = G.duck.gain; p.cancelScheduledValues(ctx.currentTime); p.setTargetAtTime(.86 * k, ctx.currentTime, s); } }, // FINALE: the music steps back for a film; hush() gives it back
+=======
+    dim(k = 1, s = .3) { if (G) { const p = G.duck.gain; p.cancelScheduledValues(ctx.currentTime); p.setTargetAtTime(.86 * k, ctx.currentTime, s); } }, // FINALE: the music steps back for a film; dim() gives it back. Not hush: that is the silence of a place, below
+>>>>>>> origin/claude/finales-a
     quiet: false, // true: this place has a sound of its own, the calm music waits (echo/lands_sound.js); a battle still has its music
     hush(on, who = 'place', keep = false) { const was = HUSH.size > 0; if (on) HUSH.add(who); else HUSH.delete(who); if (was === HUSH.size > 0) return; this.quiet = !was; if (!keep) this.music(was ? 'walk' : 'off'); }, // more than one may ask for silence: the music of the land waits for the last of them
     music(mode) {
