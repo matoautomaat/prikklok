@@ -55,3 +55,4 @@ Put `on: 1` in your line of `party/list.js`. Then it has its gate, its place on 
 - Examples: a stick and a button `pond.js`, `fizz.js`, `steamer.js`; one tap `sleep.js`.
 - After new or changed packs: `node art/sky/files.mjs`, or the old file stays in use.
 - Every game is played in daylight, also at night (`light` in `show.js`); a view may return a `light` of its own. Afterwards the hour of the land is back.
+- Picture Day: the button lights up (`now(s)` of the rules, `thumbs.now` in `hands.js`) for the last second and a half; pressing then jumps you into the picture from anywhere. The light never moves any more once the button is lit.

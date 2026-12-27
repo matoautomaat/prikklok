@@ -7,7 +7,7 @@ export const PARTY = {
   sleep: { on: 1, name: ['Sleeping Nian', '别吵醒年兽'], line: ['Take buns, but do not wake the beast!', '偷包子，别吵醒年兽！'] },
   wok: { on: 1, name: ['Golden Tofu', '金黄豆腐'], line: ['Swipe to turn the tofu. Fry every side golden!', '滑一下翻豆腐，每面都煎金黄！'] },
   cloud: { on: 1, name: ['Cloud Hop', '云朵抢金'], line: ['Pick a cloud. Alone on it, the coins are yours!', '选一朵云，独自落上去金币就归你！'] },
-  photo: { on: 1, name: ['Picture Day', '抢镜头'], line: ['Be in front when the camera flashes!', '闪光的时候，抢到最前面！'], act: ['Push', '挤'] },
+  photo: { on: 1, name: ['Picture Day', '抢镜头'], line: ['Press when the button lights up: jump into the picture!', '按钮一亮就按，跳进照片里！'], act: ['Jump', '跳'] },
   count: { on: 1, name: ['How Many?', '数一数'], line: ['Tap once for every chicken!', '每看到一只鸡就点一下！'] },
   pearl: { name: ['Pearl Magnet', '磁珠大战'], line: ['Pull pearls along and bring them to your bowl!', '吸住珍珠，带回自己的碗！'], act: ['Pull', '吸'] },
   ride: { name: ['Nian Ride', '年兽来了'], line: ['One rides, three run!', '一个骑，三个跑！'], act: ['Jump', '跳'] },
