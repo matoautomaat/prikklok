@@ -3,6 +3,7 @@
 // and cheers when you fight. She never fights and nothing can hurt her. Only the princess of the ice has to go when her palace melts: then she says so at the
 // next quiet moment and is gone in snow light, for she is in her cage again (rules/snow.js).
 //   guest.id     who walks with you, or null       guest.visit({ id, a, line, talk })     a word, the first time a kiss on the cheek, and the question
+//   guest.bring(id, from)     whom you asked comes along: the men of echo/vesper/hall.js
 //   guest.near   something for the button: she herself, and the princess of the castle       guest.calm(on)     a fight begins or is over       guest.view     for the lens
 import { createPack } from './pack.js';
 import { createNav } from './nav.js';
@@ -29,7 +30,7 @@ export function createGuest(X) {
   }
   function gone() { if (!G) return; const g = G; G = null; w.herOwn = false; parts.ride?.two?.let(g.B); g.pack.dispose(); g.B.end(); }
   const pos = () => G.B.root.position, seen = () => G?.pack.at(G.id);
-  function goodbye(quick = false) { if (G?.held) X.parts.carry?.let(); if (!G || G.bye || G.melt) return; if (!seen()) return gone(); if (!G.air) lift(); if (G.sat) { parts.ride?.two?.let(G.B); G.sat = false; G.B.float(true); } G.bye = .001; if (!quick) { talk.say(G.B.P, GO, 3.2); sound('note', { n: 7, on: 'bl', vol: .5 }); } if (want()?.id === G.id) store.do('tale', { home: true }).catch(() => {}); }
+  function goodbye(quick = false) { if (G?.held) X.parts.carry?.let(); if (!G || G.bye || G.melt) return; if (!seen()) return gone(); if (!G.air) lift(); if (G.sat) { parts.ride?.two?.let(G.B); G.sat = false; G.B.float(true); } G.bye = .001; if (!quick) { talk.say(G.B.P, G.B.words?.go || GO, 3.2); sound('note', { n: 7, on: 'bl', vol: .5 }); } if (want()?.id === G.id) store.do('tale', { home: true }).catch(() => {}); }
   function lift() { if (!G.pack.ride(G.id)) return false; G.air = .001; const q = pos(); G.x = q.x; G.y = q.y; G.z = q.z; G.yaw = G.B.yaw; G.B.float(true); return true; }
 
   const hold_ = on => { if (!G) return false; if (on) { if (G.held || G.air || G.bye || G.melt || !seen() || !G.pack.ride(G.id)) return false; return G.held = true; } if (!G.held) return false; G.held = false; const P = G.B.P; G.B.place(P.x, P.y, P.z, P.yaw); G.pack.ride(null); if (fighting) G.pack.calm(true); return true; }; // in your arms (carry.js)
@@ -80,17 +81,21 @@ export function createGuest(X) {
       if (!closed && hypot(a.x - home.x, a.z - home.z) > .3) await back(a, home);
     } finally { asking = false; hold = null; view = null; }
   }
+  async function bring(id, from) { // you asked him yourself, so nobody asks again
+    if (asking || closed || G?.bye) return false; if (want()?.id === id) return true; asking = true; try { if (G) goodbye(true); await store.do('tale', { walk: id }); while (G && !closed) await nap(.2); if (!closed) await come(id, from); return true; }
+    catch (e) { ui.say(t(e?.code === 'network' || !e?.code ? 'say.offline' : 'say.later'), { icon: 'heart' }); return false; } finally { asking = false; }
+  }
   // the princess of the sky castle: she climbed down long ago (echo/castle.js), and may come along too
   const castle = () => (land === 'castle' && save.told('cs.done') ? parts.resto?.A?.princess ?? null : null); let hid = false;
   function around() {
-    near = null; if (asking || talk.asks || fighting || busy()) return; const put = (id, a, d, label, use) => { if (!near || d < near.d) near = Object.assign(N, { id, d, x: a.x, y: a.y, z: a.z, icon: 'person', label, name: t.of(TALE[id].who), use }); };
+    near = null; if (asking || talk.asks || fighting || busy()) return; const put = (id, a, d, label, use) => { if (!near || d < near.d) near = Object.assign(N, { id, d, x: a.x, y: a.y, z: a.z, icon: 'person', label, name: t.of(TALE[id]?.who || G?.B.words?.who || ''), use }); };
     const c = castle(); if (c?.on && !hid && !c.taken) { const d = hypot(c.x - me.x, c.z - me.z); if (d < 2.6 && abs(c.y - me.y) < 1.7) put('braid', c, d, t('tl.talk'), () => { const l = TALE.braid.later; c.play('wave', { once: true }); visit({ id: 'braid', a: c, line: l[along++ % l.length] }); }); }
-    if (G && !G.air && !G.held && !G.melt && seen() && calmFor > 1.2) { const q = pos(), d = hypot(q.x - me.x, q.z - me.z); if (d < 2.2 && abs(q.y - me.y) < 1.2) put(G.id, q, d + .7, t('tl.talk'), async () => { const g = G; asking = true; const r = await talk.ask(g.B.P, ALONG[along++ % ALONG.length], [STAY, HOME]); asking = false; if (r === false && G === g) goodbye(); }); }
+    if (G && !G.air && !G.held && !G.melt && seen() && calmFor > 1.2) { const q = pos(), d = hypot(q.x - me.x, q.z - me.z); if (d < 2.2 && abs(q.y - me.y) < 1.2) put(G.id, q, d + .7, t('tl.talk'), async () => { const g = G; asking = true; const r = await talk.ask(g.B.P, (L => L[along++ % L.length])(g.B.words?.along || ALONG), [STAY, HOME]); asking = false; if (r === false && G === g) goodbye(); }); }
   }
   const free = () => p.ground && !p.glide && !fighting && !busy() && !asking && !(p.dead > 0) && !p.rail && !p.vine && !parts.discover?.busy && !parts.trials?.run && !parts.resto?.busy && !parts.village?.busy && !parts.ride?.on && !parts.tales?.all?.some(o => o.step?.kind === 'route' && o.play?.state.length);
   return {
     get id() { return G && !G.bye && !G.melt ? G.id : null; }, get out() { return G?.id ?? null; }, // out: also while she waves and flies home, so there are never two of her
-    get near() { return near; }, get busy() { return !!hold || talk.asks || asking && !fighting; }, get view() { return view; }, get figure() { return G?.B ?? null; }, get ready() { return !!G && !G.air && !G.bye && !G.melt && !G.held && !!seen(); }, get castle() { return hid ? null : castle(); }, hold: hold_, visit, goodbye, talk,
+    get near() { return near; }, get busy() { return !!hold || talk.asks || asking && !fighting; }, get view() { return view; }, get figure() { return G?.B ?? null; }, get ready() { return !!G && !G.air && !G.bye && !G.melt && !G.held && !!seen(); }, get castle() { return hid ? null : castle(); }, hold: hold_, visit, bring, goodbye, talk,
     set tight(v) { inside = v; if (G) G.pack.tight = v; },
     calm(on) { fighting = on; cheer = 1.5; if (on) { talk.stop(); if (G) G.hover = false; } if (G && !G.air) G.pack.calm(on); },
     update(dt, now) {

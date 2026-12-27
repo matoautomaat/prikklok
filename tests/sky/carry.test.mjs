@@ -75,3 +75,12 @@ test('on a small phone the princess of a friend is drawn light from five metres 
   const run = new Function('B', 'w', 'LIGHT', 'hypot', body), P = { x: 0, y: 0, z: 0 }, at = (tier, z) => { run({ P }, { look: { tier }, camera: { position: { x: 0, y: 1, z } } }, LIGHT, Math.hypot); return P.far; };
   assert.equal(at('low', 3), false); assert.equal(at('low', 4.8), false); assert.equal(at('low', 5.2), true); assert.equal(at('low', 4.8), true, 'still light just inside'); assert.equal(at('low', 4.2), false); assert.equal(at('medium', 9), false); assert.equal(at('high', 30), false);
 });
+
+test('in the hall of the castle the small button says what it does there, and the free ones are who may be lifted', async () => {
+  const { readFile } = await import('node:fs/promises'), read = f => readFile(new URL('../../web/sky/' + f, import.meta.url), 'utf8'), main = await read('main.js'), hall = await read('echo/vesper/hall.js'), carry = await read('echo/carry.js');
+  assert.match(main, /R\?\.id\?\.startsWith\?\.\('hall\.'\) \? R : null/); assert.match(main, /o\.second\(q \? \{ label: q\.label, use:/); assert.match(carry, /o\.label \|\| t\('tl\.talk'\)/); assert.match(hall, /id: 'hall\.' \+ id/); assert.match(hall, /get free\(\)/); assert.match(hall, /!there\(\) && parts\.carry\?\.figure !== a/, 'not left standing in a new fight');
+});
+test('on a low screen on its side the small button stands beside Carry, not under the round buttons of playing together', async () => {
+  const { readFile } = await import('node:fs/promises'), css = await readFile(new URL('../../web/sky/echo/carry.css', import.meta.url), 'utf8');
+  assert.match(css, /@media \(orientation:landscape\) and \(max-height:440px\) \{ \.sky \.sky-act \.sky-do\.cy-talk \{ position:absolute; right:calc\(100% \+ 8px\)/);
+});
