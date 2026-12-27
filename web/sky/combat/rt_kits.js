@@ -48,6 +48,9 @@ export const KITS = {
   oeli: k('help', 6, 3, [4, 10, 'S', 'spit27 18 spit22', 34], [2.5, 8, 'H', 'line27 18 eyes!', 46], [0, 3.8, 'R', 'puff25 18 claw20', 38], [3, 10, 'L', 'line26 20 ray!72', 46]),
   sleet: k('ring', 5, 2.6, [0, 3.6, 'R', 'back26 18 nip20', 40], [2.5, 8, 'H', 'spit26 20 lunge!', 56], [3, 10, 'L', 'lob27 22 sleetfall!72', 50], [0, 6, 'H', 'puff26 22 whiteout!76', 54], [3, 8, 'C', 'pounce27 18 nip20', 38]),
   // slow feet, long rests, and nothing small about it. wait: it takes its time between two strings
+  // AFTER THE RELEASE WITH THE PLAIN HITS (claude/w-hero 0071fe2d, rt_plain.js) this line in its place, tried in a trial join, not live:
+  //   mooguard: w('close', 2.9, 1.9, ['shove', 2.6, 1.1, 2.7], [0, 5, 'H', 'cleave!', 78, 9], [1.6, 11, 'S', 'stampede!', 60, 12]),   and HERD.mooguard.power in rt_threats.js [1, 1.25, .72]
+  //   (as first asked for, without its own blows: w('close', 2.4, 2.4, ['shove', 2.2, 1.2, 2.7], [2, 8, 'H', 'ram!', 58, 10], [0, 4.5, 'H', 'quake!', 54, 12]); then the gate is harder still)
   mooguard: { ...k('close', 2.9, 1.9, [0, 3.6, '', 'shove28 26 back26', 46], [0, 5, 'H', 'cleave!', 78], [0, 4.6, 'R', 'reap!', 56], [0, 4.4, 'L', 'back28 26 reap! 40 cleave!', 84], [1.6, 11, 'S', 'stampede!', 60]), wait: [66, 104] },
   lampio: k('help', 5, 2.8, [0, 3.8, '', 'back24 16 claw20', 36], [0, 4, 'H', 'back24 18 tassel!', 48], [4, 10, 'S', 'spit27 20 spit22', 34], [2.5, 8, 'L', 'spit26 22 tide!78', 48]),
 };
