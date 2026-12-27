@@ -2,7 +2,7 @@
 //   node --test tests/sky/got_away.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { createCombat, stepsOf } from '../../web/sky/combat/rules.js';
-import { GOT_AWAY, gotAway } from '../../web/sky/combat/got_away.js';
+import { GOT_AWAY, THEY_REST, awayLine, gotAway } from '../../web/sky/combat/got_away.js';
 
 const IDLE = { x: 0, z: 0, held: false, dodgeHeld: false, attack: false, dodge: false, skills: [] };
 const make = (boss, o = {}) => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, seed: 3, stats: { hp: 1e7, crit: 0, skills: [], level: 20 },
@@ -22,6 +22,6 @@ test('not when you left it yourself, its time was up, all fell, or you won or lo
   assert.equal(gotAway({ F: null }), false);
 });
 test('in the page: both ends of a fight say it, and what you choose yourself does not', () => {
-  const s = readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8'); assert.equal(GOT_AWAY.length, 2); assert.ok(GOT_AWAY.every(q => q.length > 6));
-  assert.equal(s.split('ui.say(word(...GOT_AWAY)').length, 3); assert.equal(s.split('gotAway({ F, own: own === F })').length, 3); assert.equal((s.match(/own = F; (open \? )?controller\.escape\(\)/g) || []).length, 2); assert.equal(s.split('controller.escape()').length, 3);
+  const s = readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8'); assert.equal(GOT_AWAY.length, 2); assert.ok([...GOT_AWAY, ...THEY_REST].every(q => q.length > 6)); assert.equal(awayLine({ enemies: [{ hp: 5 }, { hp: 0 }] }), GOT_AWAY); assert.equal(awayLine({ enemies: [{ hp: 5 }, { hp: 3 }] }), THEY_REST);
+  assert.equal(s.split('ui.say(word(...free)').length, 3); assert.equal(s.split('gotAway({ F, own: own === F }) && awayLine(F)').length, 3); assert.equal((s.match(/own = F; (open \? )?controller\.escape\(\)/g) || []).length, 2); assert.equal(s.split('controller.escape()').length, 3);
 });

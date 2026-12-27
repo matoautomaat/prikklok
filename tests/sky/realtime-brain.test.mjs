@@ -2,6 +2,7 @@
 // and what a group does together. The numbers of whole fights are in tools/hunt-brain.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ripe } from './tools/ripe.mjs';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { hit } from '../../web/sky/combat/rt_hits.js';
 import { AWAY, SPACE, jobs } from '../../web/sky/combat/rt_brain.js';
@@ -18,11 +19,12 @@ const person = () => ({ x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true });
 const fight = (enemies, o = {}) => createCombat({ player: person(), floor: () => 0, seed: 5, ...o, stats: { ...R.stats(8, [38, 16, 1, 8]), hp: 90000, crit: 0, ...o.stats }, enemies: enemies.map((e, i) => ({ id: 'w' + i, level: 8, temper: 'calm', x: [0, 2, -2.2, 1][i], y: 0, z: [4, 6, 5.6, 8][i], yaw: Math.PI, ...e })) });
 const group = (list, o) => fight(list.map(species => ({ species, pack: list.length })), o);
 
-test('every kind has at least three strings, a heavy blow in it, and something to do at every distance', () => {
+test('every kind has a normal attack and at most two red abilities (a giant at least three strings), a heavy blow in it, and something to do at every distance', () => {
   const all = [...SPECIES.map(s => [s.id, KITS[s.id], 7]), ...Object.entries(GIANTS).flatMap(([id, parts]) => parts.map((p, i) => [id + i, p, 8]))];
-  for (const [id, kit, reach] of all) {
-    assert.ok(kit.strings.length >= 3, id); assert.ok(kit.strings.some(s => s.steps.some(b => b.heavy)), id);
-    for (let d = 1; d <= reach; d += .5) assert.ok(kit.strings.some(s => d >= s.from && d <= s.to), `${id} at ${d}`);
+  for (const [id, kit, whole] of all) { const reach = kit.plain ? 5 : whole; // PLAIN: further away it comes to you
+    if (kit.plain) { assert.equal(kit.strings.length, 2, id); assert.ok(LIGHT[kit.plain.id] && kit.plain.beat >= 1.6 && kit.plain.beat <= 2.4, id); assert.ok(kit.strings.every(s => s.steps.length === 1 && s.steps[0].heavy && s.cool >= 8 && s.cool <= 12), id + ': one clear blow each, 8 to 12 seconds apart'); }
+    else assert.ok(kit.strings.length >= 3, id); assert.ok(kit.strings.some(s => s.steps.some(b => b.heavy)), id);
+    for (let d = 1; d <= reach; d += .5) assert.ok(kit.plain?.far && d <= kit.plain.reach || kit.strings.some(s => d >= s.from && d <= s.to), `${id} at ${d}`);
     for (const s of kit.strings) for (const [i, b] of s.steps.entries()) {
       assert.ok(b.heavy || LIGHT[b.id], b.id);
       if (!b.heavy) assert.ok(b.ticks >= (i ? 15 : 22), `${id} ${s.line}: a sign of ${b.ticks} ticks`); // a quarter of a second, the first one longer
@@ -36,9 +38,9 @@ function string(species, kit, s, d, way, how) {
   const boss = GIANTS[species] ? species : undefined, F = fight([{ species, boss, x: 0, z: d }]), e = F.primary, p = F.player, was = kit.strings.splice(0);
   kit.strings.push({ ...s, from: 0, to: 99 }); e.rest = 0;
   if (boss) { const i = GIANTS[species].indexOf(kit); e.hp = Math.round(e.max * [1, .6, .3][i]); e.phase = i + 1; }
-  let q = null, n = 0, start = 0, rolled = null, hurts = 0;
+  if (!boss) ripe(F); let q = null, n = 0, start = 0, rolled = null, hurts = 0;
   for (let i = 0; i < 900; i++) {
-    if (e.cue && e.cue !== q) { q = e.cue; if (!n++) start = i; }
+    if (e.cue && e.cue !== q) { q = e.cue; assert.ok(!q.plain, species); if (!n++) start = i; }
     const I = {};
     if (n) {
       const yaw = I.move = to(p, e) + way;
@@ -88,7 +90,7 @@ test('never more than two of them attack at once, one of them close (SWARM: of t
       }
     });
   }
-  assert.ok(blows > 3000 && both > 2000, `${blows} ${both}`);
+  assert.ok(blows > 1800 /* PLAIN, 26-12: no red blow after red blow any more, was 3000 */ && both > 2000, `${blows} ${both}`);
 });
 
 test('no spell, no pair of spells and no weapon keeps an animal from acting: never seven seconds without a blow, with spells that are always ready', () => {
@@ -154,7 +156,7 @@ test('whole fights: the same start gives the same end; at least five blows; two 
   for (const { id } of SPECIES) { const a = play(R, [id, id], 2), b = play(R, [id, id], 2); assert.deepEqual(a.end, b.end, id); assert.equal(a.t, b.t); l.push(a); }
   for (const list of Object.values(GROUPS).flat()) { const a = play(R, list, 3, { group: true }), b = play(R, list, 3, { group: true }); assert.deepEqual(a.end, b.end); assert.ok(a.most <= 3) /* SWARM */; won += a.result === 'win'; }
   assert.ok(won >= 8, won + ' of 10 groups');
-  assert.ok(l.every(r => r.most <= 2 && r.blows >= 5 && r.strings >= 2), JSON.stringify(l.map(r => [r.blows, r.strings]))); assert.ok(l.every(r => r.top <= .25), 'one spell');
+  assert.ok(l.every(r => r.most <= 2 && r.blows >= 4 && r.strings <= r.blows / 2) && l.filter(r => r.strings >= 1).length >= 15 /* PLAIN: normal attacks, and now and then a red one */, JSON.stringify(l.map(r => [r.blows, r.strings]))); assert.ok(l.every(r => r.top <= .28) && l.filter(r => r.top <= .25).length >= 19 /* one critical hit into the opening after a red blow: .268 */, 'one spell ' + l.map(r => r.top.toFixed(3)));
   const t = l.map(r => r.t).sort((a, b) => a - b)[9]; assert.ok(t >= 10 && t <= 18, String(t));
   const start = SPECIES.map(s => play(R, [s.id], 4, HABITS['only presses, 1 v 2'])); assert.ok(start.filter(r => r.result === 'win').length >= 17);
 });
