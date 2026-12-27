@@ -132,7 +132,7 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
     // -> true: nothing else has to answer this
     const e = [ev.from, ev.source, ev.to, ev].find(q => q?.boss && giantOf(q)), G = giantOf(e); if (!G) return false; const B = beast(e); if (!B?.body) return false; const s = state(B, e);
     if (ev.type === 'roar') { if (ev.why === 'start' && voice?.greeted(e.boss)) return true; /* it roared in its entrance */ s.roar = ev.why === 'great' ? 0 : ev.why === 'act' ? 2 : 1.7; const r = now?.practice ? null : voice?.roar(e.boss, whyOf(ev)); if (r) { own = age; voice.under(r.words, document.querySelector('.sky')?.lang === 'zh', r.seconds); } if (ev.why === 'start') { K.quake(.5); K.dust(e, 10, 2, 4); } return true; } // RHYTHM
-    if (ev.type === 'warn' && ev.from === e && e.cue?.id === 'brunt' && !now?.practice) voice?.also(e.boss, 'scrape', .9); // a bull before his run
+    if (ev.type === 'warn' && ev.from === e && (e.cue?.id === 'brunt' || e.cue?.id === 'veer') && !now?.practice) voice?.also(e.boss, 'scrape', .9); // a bull before his run
     if (ev.type === 'phase') s.roar = 2;
     if (ev.type === 'impact' && ev.from === e && ev.shape) { const k = { id: e.cue?.id, shape: ev.shape, t: 0, life: .55, seed: random() * 9, n: s.strikes.length }; s.strikes.push(k); G.lands?.(K, B, e, s, k); }
     if (ev.type === 'weakhit') s.jolt = 1;

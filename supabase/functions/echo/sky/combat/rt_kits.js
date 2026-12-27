@@ -113,3 +113,7 @@ const PACE = [[36, 62], [28, 48], [18, 32]], STYLE = {
   plough: [[4.2, 2.4], [4.4, 2.8], [4, 3.3]], empress: [[4, 2.5], [4.2, 2.9], [4, 3.3]], ashyoke: [[3.8, 2.3], [4, 2.6], [3.8, 3.2]], croaker: [[4.6, 1.8], [4.6, 2.1], [4.4, 2.4]], bellhart: [[4.2, 2.6], [4.4, 3], [4.4, 3.4]], skerrok: [[4, 2.1], [4.2, 2.4], [4.2, 2.8]],
 };
 for (const [id, l] of Object.entries(STYLE)) l.forEach(([keep, gait], i) => Object.assign(GIANTS[id][i], { keep, gait, wait: PACE[i] }));
+// FULL: an act that has another row when he stands there as he is, not in his story form (story_form.js). The same words; what is not here is as in GIANTS.
+const row = (id, act, lines) => { const q = GIANTS[id][act - 1]; return { ...q, strings: g(q.keep, q.gait, lines)[0].strings }; };
+export const FULL = { ashyoke: [null, null, row('ashyoke', 3,
+  [[0, 18, 'C', 'brunt! 6 veer! 44 hook!', 136, 'he turns after you'], ...GIANTS.ashyoke[2].strings.slice(1).map(s => [s.from, s.to, s.tag, s.line, s.open, s.name])])] }; // in the place of the run there and back

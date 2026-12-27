@@ -2,6 +2,8 @@
 // that glows in the last act and when the great blow comes in rt_peril.js (ACTS.ashyoke), his body in view_giant_ashyoke.js.
 //   hook     his horns, once over his front: get behind him
 //   brunt    he lowers his head and runs along a straight line that stands still early. From act 2 on lava stays where he ran
+//   veer     last act, only when he is himself (not in the story form): the run did not get you, he digs in and turns once to where you went, and runs again. The new line stands still
+//            .7 s before he goes. Then a long breath, and the horns: the beat is uneven. If the first run hit you, the second passes you by (spare in rt_wrath.js)
 //   stamp    one hoof, close round him, and then the floor bursts in a ring further out: get out, and in again
 //   cracks   from act 2: two cracks cross where you stand, and then two more between them. Walk out into a quarter, then a small step aside
 //            A run that ends in the slag round the yard leaves him there with his horns in it: the best moment there is
@@ -56,7 +58,7 @@ export const ashyoke = {
   ended(F, e, q, whole) { if (q.id === 'herdcall') called(F, e); if (whole) e.rest += slower(F); return false; },
   // RHYTHM: his run took him all the way to the slag: his horns stick in it, and he stands there dazed. Only the last run of a pattern, or the next blow would not come.
   rammed(F, e, q, s, bare) {
-    if (q.id !== 'brunt' || e.string && e.beat < e.string.steps.length - 1 || dist(e, e.home) < KEEPS - 1.6) return 0;
+    if (q.id !== 'brunt' && q.id !== 'veer' || e.string && e.beat < e.string.steps.length - 1 || dist(e, e.home) < KEEPS - 1.6) return 0;
     e.stuck = UNBOWED.shake; /* he tears them loose at once and staggers on */ emit(F, 'stuck', e, { time: HORNS }); bare(F, e, HORNS); return HORNS;
   },
   step(F, e) { const q = e.cue; if (q?.id === 'anvil' && q.t < q.duration) { const d = dist(e, e.home); if (d > .05) Object.assign(e, trace(F, e, yawTo(e, e.home), Math.min(d, STRIDE * DT))); }
