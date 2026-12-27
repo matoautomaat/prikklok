@@ -90,3 +90,12 @@ test('again with a friend: the question reaches somebody who still looks at the 
 test('a tap counts at the moment of the finger, also when the picture was late', async t => {
   const { createMoment } = await import('../../web/sky/echo/games/kit.js'); let now = 1000; t.mock.method(performance, 'now', () => now); const M = createMoment(); M.see(5); now = 1080; assert.ok(Math.abs(M.now() - 5.08) < 1e-9); assert.ok(Math.abs(M.now(940) - 4.94) < 1e-9, 'before the last picture'); assert.ok(Math.abs(M.now(5000) - 5.1) < 1e-9 && M.now(0) >= 4.7);
 });
+test('a slow phone drives as fast as a quick one: the same run at 8, 20 and 60 pictures a second ends within 2 percent, by the wall and by its own time', async () => {
+  const { createWall, createPace } = await import('../../web/sky/echo/games/clock.js'), { course, begin, drive, helm, STEP } = track;
+  for (const name of ['garden', 'ember', 'lantern', 'reed']) {
+    const run = (fps, rough = 0) => { const C = course(name), c = begin(C, 0), R = rng(3); let now = 5000, T = 0, wall = 0, most = 0; const W = createWall(undefined, () => now), P = createPace(STEP); W.tick(); let hand = null;
+      while (!c.done && wall < 200) { const d = 1000 / fps * (1 + (R() - 0.5) * rough); now += d; wall += d / 1000; T += W.tick(); hand = helm(C, c, 0.5, 0); /* the thumb is read once a picture */ most = Math.max(most, P.run(T, () => drive(C, c, hand))); } return { wall, own: c.done, most }; };
+    const best = run(60); for (const [fps, rough] of [[8, 0], [20, 0], [60, 0.8], [10, 0.8]]) { const r = run(fps, rough), say = `${name} ${fps}: ${JSON.stringify(r)} against ${JSON.stringify(best)}`; assert.ok(r.own > 0, say); assert.ok(Math.abs(r.wall - r.own) < 0.02 * r.own + 0.15, 'its own time is the time on the wall. ' + say); if (!rough) assert.ok(Math.abs(r.own / best.own - 1) < 0.02, say); assert.ok(r.most <= 16, say); }
+  }
+  let now = 0; const W = createWall(undefined, () => now); W.tick(); now = 60000; assert.equal(W.tick(), 0.25, 'a phone that was put away does not jump ahead');
+});
