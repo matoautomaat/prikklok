@@ -17,10 +17,10 @@ test('no step of a quest is cut off', async () => {
   } finally { await b.close(); }
 });
 
-test('the big story waits below level 12, only at its first step and not in its own land', () => {
+test('the big story waits below level 12, only before you have the key, and not in its own land', () => {
   const c = (snow, told = []) => ({ s: { started: true, tales: snow ? { snow } : {} }, now: 1e12, told: k => told.includes(k), areas: [], level: 1 }), at = (...a) => questAt(QUESTS[0], c(...a));
   assert.equal(waits(at(null), 1, 'isles'), true); assert.equal(waits(at(null), 11, 'skerry'), true); assert.equal(waits(at(null), 12, 'isles'), false); assert.equal(waits(at(null), 1, 'peak'), false, 'you went there yourself');
-  assert.equal(waits(at(null, ['sn.hint']), 1, 'isles'), false, 'you have heard her'); assert.equal(waits(at({ key: 1 }), 3, 'isles'), false); assert.equal(waits(at({ n: 1, e: 2, b: 2, until: 2e12 }), 3, 'isles'), false); assert.equal(waits(null, 1, 'isles'), false);
+  assert.equal(waits(at(null, ['sn.hint']), 1, 'isles'), true, 'you have heard her and went home again'); assert.equal(waits(at(null, ['sn.hint']), 1, 'peak'), false); assert.equal(waits(at({ key: 1 }), 3, 'isles'), false); assert.equal(waits(at({ n: 1, e: 2, b: 2, until: 2e12 }), 3, 'isles'), false); assert.equal(waits(null, 1, 'isles'), false);
 });
 test('the line of who still waits for the big story: two lines of one row each, nothing cut off', async () => {
   const css = readFileSync(new URL('../../web/sky/echo/quest.js', import.meta.url), 'utf8').match(/const CSS = `([\s\S]*?)`;/)[1], under = QUESTS.filter(q => LATER[q.id]).flatMap(q => laterSays(q.title, LATER[q.id].from)), near = ['Help out: The Scale Roof', '去帮忙：鳞屋顶', 'Meet someone new close by', 'The echo stone has a puzzle for you', "A table is free at Chen's Garden"];

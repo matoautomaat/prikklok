@@ -10,8 +10,8 @@ import { heroOf } from './rules/hero.js';
 import { SIGNS } from './quest_sign.js';
 
 // THE BIG STORY WAITS: until you are this strong the thing close by stands first, and the story small under it. Not in the land of the story itself: who goes there gets the whole line and the marker.
-export const LATER = { snow: { below: 12, from: 20, step: 'seek', land: 'peak' } };
-export const waits = (v, level, here) => { const q = v && LATER[v.id]; return !!q && level < q.below && v.steps[v.n]?.id === q.step && here !== q.land; };
+export const LATER = { snow: { below: 12, from: 20, steps: ['seek', 'foe'], land: 'peak' } };
+export const waits = (v, level, here) => { const q = v && LATER[v.id]; return !!q && level < q.below && q.steps.includes(v.steps[v.n]?.id) && here !== q.land; };
 export const laterSays = (title, from) => [`Later: ${title[0]}, from level ${from}`, `以后：${title[1]}（${from}级起）`];
 const SHORT = { 'wish.nest': ['Help out: {n}', '去帮忙：{n}'], 'wish.any': ['Meet someone new close by', '附近有新面孔'] }; // the line is one line
 const CSS = `.qu-line{position:absolute;left:calc(var(--l) - 4px);top:calc(var(--t) + var(--mini,0px) + 3px);display:flex;align-items:center;gap:7px;max-width:min(214px,46vw);min-height:44px;padding:3px 11px 4px 6px!important;border:0;border-radius:15px;text-align:left;color:#fff7e2;background:linear-gradient(90deg,rgba(16,38,58,.68),rgba(16,38,58,.5))!important;pointer-events:auto;cursor:pointer;opacity:.9;transition:opacity .4s ease,transform .4s ease;-webkit-tap-highlight-color:transparent}
