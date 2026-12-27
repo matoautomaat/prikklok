@@ -58,6 +58,7 @@ export function demonCastle(K, { C, top }) {
   go(box('walk', ku, kv + 17.4, KEEP.sill, 1.5, 3.6, { h: .8 }), '7 gallery', { stroll: true, aim: [KEEP.x, KEEP.z + 19] }); court(GALLERY, '7 gallery');
   // ---- 8  a broken stair up the outside, on the side of the gate, to the throne on the roof
   [[16.4, 23.6], [20.4, 19.2], [21.8, 13.4], [22, 7.4], [21.8, 1.5], [17.2, -2.2]].forEach(([x, z], i) => go(disc('stair', ku - x, kv + z, 23.3 + 1.28 * i, 1.8, { h: 1.2 }), '8 stair'));
+  Object.assign(K.cyl(KEEP.x, KEEP.roof - .05, KEEP.z, KEEP.out + 1.2, { ...none, h: 2 }), { gone: true, lens: true }); // only for the lens: the rim of the roof as it is drawn. With you on the gallery, close to the keep, the lens looked over the wall (28.7) right into this rim, and you saw neither yourself nor Vhorrak
   court(THRONE, '8 stair'); D.throne = { x: THRONE.x - 13.6, y: THRONE.y, z: THRONE.z }; box('throne', ku + 14, kv, THRONE.y, 1.8, 2.4, { h: 1.2 });
   // ---- aside, harder: small grates, and a floor of tiles that change place, to an island with a chest
   const s1 = [[54, 16.2, -2.9], [57.6, 20.3, -2.7], [62.4, 22.9, -2.6]].map(([u, v, y], i) => ({ s: disc('grate', u, v, y, 1.35, { h: .4, ...(i === 2 ? { move: (t, o) => { o.x += .9 * wave(t, 8); } } : {}) }) }));
