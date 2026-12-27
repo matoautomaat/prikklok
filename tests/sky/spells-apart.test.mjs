@@ -75,6 +75,6 @@ test('an added element: a small extra on who was hit, short, never too many, and
 });
 
 test('every brush mark of the spells finds its place on the sheet, and none lies over another', async () => {
-  const { layOut } = await import('../../web/sky/combat/spell_kit.js'), { list, lost } = layOut(); assert.deepEqual(lost, []); assert.ok(list.length > 50, String(list.length));
+  const { arrange, cellsOf } = await import('../../web/sky/combat/spell_kit.js'), list = cellsOf(), high = arrange(list); assert.ok(list.length > 50, String(list.length)); for (const c of list) assert.ok(c.x > 0 && c.y > 0 && c.x + c.w < 1024 && c.y + c.h < high);
   for (const [i, a] of list.entries()) for (const b of list.slice(i + 1)) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
 });

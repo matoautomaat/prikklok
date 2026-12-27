@@ -154,7 +154,7 @@ export const TWO = { defence: .05 }; // both hands on the weapon: what you get f
 export const HEAVY = { staff: .09, hammer: .02, greatsword: .03, gauntlets: .08, book: .04, bow: .03 };
 // What a skill asks for. Not in this list: goes with every weapon.
 // The fifteen of the travellers went with every weapon for their owner, so now they do for everybody; only the blue blade wants something to strike with.
-export const NEEDS = { 21: 'melee', 29: 'shield', 51: 'melee', 52: 'melee' };
+export const NEEDS = { 21: 'melee', 29: 'shield', 51: 'melee' };
 export const GROUP = {
   magic: ['staff', 'book', 'wand'], blade: ['sword', 'katana', 'dual'], bow: ['bow'], shield: ['sword', 'wand'],
   melee: ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets'],

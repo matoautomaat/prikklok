@@ -123,6 +123,17 @@ export async function createHouse({ w, look, C }) {
   const garden = [ext, many('tree_a', WOOD, GROVE.filter(g => g[0] === 'tree_a').map(([, x, z, yaw, size]) => ({ x, y: top(x, z), z, yaw, size })), 'out'), many('tree_b', WOOD, GROVE.filter(g => g[0] === 'tree_b').map(([, x, z, yaw, size]) => ({ x, y: top(x, z), z, yaw, size })), 'out'),
     many('gate', OUT, [{ x: GATE.x, y: 0, z: GATE.z }], 'out'), many('fence', OUT, FENCE.map(f => ({ ...f, y: 0, yaw: 0 })), 'out'), many('stonelamp', WOOD, STONES.map(([x, z], i) => ({ x, y: top(x, z), z, yaw: i * 1.7 })), 'out', 0.75), many('signpost', OUT, [{ x: SIGN.x, y: 0, z: SIGN.z, yaw: SIGN.yaw }], 'out', 0.4)];
 
+  // SPEED: a thousand triangles a tree, and most of the grove stands behind you: only the trees that may be in view. With a wide edge: the camera is that of the picture before
+  const grove = garden.slice(1, 3).map(o => { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); return { o, all: o.instanceMatrix.array.slice(), sum: -1, balls: Array.from({ length: o.count }, (_, i) => { o.getMatrixAt(i, M); return g.boundingSphere.clone().applyMatrix4(M); }) }; }), LENS = new THREE.Frustum();
+  function thin(c) {
+    LENS.setFromProjectionMatrix(M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+    for (const g of grove) {
+      let sum = 1; for (let i = 0; i < g.balls.length; i++) { const b = g.balls[i], far = 2 + b.center.distanceTo(c.position) * .12 + b.radius; let on = 1; for (let k = 0; k < 5 && on; k++) if (LENS.planes[k].distanceToPoint(b.center) < -far) on = 0; sum = sum * 2 + on; }
+      if (sum === g.sum) continue; g.sum = sum; let n = 0; const A = g.o.instanceMatrix.array, l = g.balls.length; for (let i = 0; i < l; i++) if (Math.floor(sum / 2 ** (l - 1 - i)) % 2) { for (let k = 0; k < 16; k++) A[n * 16 + k] = g.all[i * 16 + k]; n++; }
+      g.o.count = n; g.o.instanceMatrix.needsUpdate = true;
+    }
+  }
+
   // ------------------------------------------------------------ the doors: two leaves, they turn away from you
   const doors = houseDoors(C), byId = Object.fromEntries(doors.map(d => [d.id, d]));
   const leaves = dress(new THREE.InstancedMesh(geo.leaf, LOOSE, doors.length * 2), 'leaf'), books = dress(new THREE.InstancedMesh(geo.bookleaf, LOOSE, 1), 'library'); leaves.frustumCulled = books.frustumCulled = false; own.push(leaves, books); group.add(leaves, books); const LK = info.place.leaf[3] / 8192;
@@ -147,7 +158,7 @@ export async function createHouse({ w, look, C }) {
   // ------------------------------------------------------------ every picture
   let T = 0, zone = 'out', V = new THREE.Vector3(); const F = new THREE.Vector3();
   function update(dt, { me, eye, lan, warm: f, sound }) {
-    T += dt; warm = f; const room = roomAt(me.x, me.y, me.z); zone = room ? ZONE(room) : 'out'; const er = roomAt(eye.x, eye.y - 0.3, eye.z, 0.3), ez = er ? ZONE(er) : 'out'; w.camera.getWorldDirection(F);
+    T += dt; warm = f; const room = roomAt(me.x, me.y, me.z); zone = room ? ZONE(room) : 'out'; const er = roomAt(eye.x, eye.y - 0.3, eye.z, 0.3), ez = er ? ZONE(er) : 'out'; w.camera.getWorldDirection(F); thin(w.camera);
     SEES.clear(); const open = q => (q.door ? byId[q.id].open : 1), sees = q => { V.set(q.x - eye.x, q.y - eye.y, q.z - eye.z); const l = V.length(); return l < 3.4 || V.dot(F) / l > 0.35; }; inSight(zone, open, sees, SEES); if (ez !== zone) inSight(ez, open, sees, SEES, 1); if (SEES.has('out') && me.y < 4 && hypot(me.x + 9, me.z + 4) < 17) SEES.add('vault');
     for (const z of ['hall', 'dining', 'kitchen', 'library', 'music', 'back', 'west', 'run', 'child', 'attic', 'jars', 'vault', 'out']) { const g = f(z), v = hall.warm[z] ?? g; hall.warm[z] = abs(g - v) < 0.002 ? g : calm(v, g, dt, 0.9); } hall.warm.leaf = hall.warm[zone] * 0.8;
     turnDoors(dt, me, sound); U.uLan.value.set(lan.x, lan.y, lan.z, lan.power);

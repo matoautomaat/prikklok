@@ -12,19 +12,23 @@ export const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x =
 export const noise = n => { const x = sin(n * 127.1 + 11.7) * 43758.5453; return x - floor(x); }; // 0..1, the same for the same number
 
 // ------------------------------------------------------------ the sheet
-const SHEET = 1024 /* wide */, HIGH = 1152, GAP = 6, cells = new Map(); let sheet = null, users = 0;
+const SHEET = 1024, GAP = 6, cells = new Map(); let sheet = null, users = 0;
 // cell('leaf', 64, 64, (g, w, h) => ...) while your file loads. g: a 2d canvas, already black, white brush. The TOP of a picture is
 // the end of a mark (the tip of a flame), the bottom is where it starts.
 export function cell(name, w, h, draw) { if (cells.has(name)) throw new Error('mark twice: ' + name); cells.set(name, { w, h, draw, u0: 0, v0: 0, u1: 1, v1: 1 }); }
-// where every mark lies. lost: the names that found no room (such a mark would show the whole sheet), spells-apart.test.mjs keeps it empty
-export function layOut() {
-  const list = [...cells].sort((a, b) => b[1].h - a[1].h), rows = [], lost = []; let end = GAP;
-  for (const [name, c] of list) { let r = rows.find(r => r.h >= c.h && r.x + c.w + GAP <= SHEET); if (!r) { if (end + c.h + GAP > HIGH) { c.x = -1; lost.push(name); continue; } rows.push(r = { x: GAP, y: end, h: c.h }); end += c.h + GAP; } c.x = r.x; c.y = r.y; r.x += c.w + GAP; } // the first row with room: low marks fill the ends of the high rows
-  return { list: list.map(q => q[1]).filter(c => c.x >= 0), lost, end };
+// Every mark gets its place, high ones first, each as low as it can lie: under a low one there is room for another. -> how high the sheet is. A mark is never left out: too many, and the sheet grows.
+export const cellsOf = () => [...cells.values()];
+export function arrange(list) {
+  const sky = new Int32Array(SHEET + 1); let top = 0; list.sort((a, b) => b.h - a.h || b.w - a.w);
+  for (const c of list) {
+    let bx = GAP, by = Infinity; for (let x = GAP; x + c.w + GAP <= SHEET; x++) { let y = 0; for (let i = x - GAP; i < x + c.w; i++) if (sky[i] > y) { y = sky[i]; if (y >= by) break; } if (y < by) { bx = x; by = y; } }
+    c.x = bx; c.y = by + GAP; sky.fill(c.y + c.h, bx - GAP, bx + c.w); top = max(top, c.y + c.h + GAP);
+  }
+  return top > SHEET ? Math.ceil(top / 256) * 256 : SHEET;
 }
 function makeSheet() {
   if (typeof document === 'undefined') { const t = new T.DataTexture(new Uint8Array(1), 1, 1, T.RedFormat); t.needsUpdate = true; return t; } // the tests have no paper
-  const data = new Uint8Array(SHEET * HIGH), { list, lost } = layOut(); if (lost.length) console.error('the sheet of the spells is full: ' + lost);
+  const list = [...cells.values()], HIGH = arrange(list), data = new Uint8Array(SHEET * HIGH);
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256; const g = canvas.getContext('2d', { willReadFrequently: true });
   for (const c of list) {
     const { x, y } = c;

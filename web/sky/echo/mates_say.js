@@ -56,10 +56,10 @@ export const SAY = {
   gaps: [1, { n: [1, 8, 1], yaw, angle: [0, 6.3, 100], turn: [-4, 4, 100], last: ms }], lies: [1, { i: [0, 63, 1], element: ELEMENTS, sign: ms, life: ms, speed: [-4, 4, 100], round: [0, 30, 10], mx: X, mz: X, way: yaw, ...SHAPE, reach: [0, 30, 10], every: ms }], gone: [1, { i: [0, 63, 1] }],
   // WILD TOGETHER (mates_wild.js): a set of blows, every mark of it at once; and that it holds you: 1 held, 0 thrown off, 2 you broke free
   set: [1, { x: X, y: Y, z: X, yaw, first: [-1, 1, 1], phase: [1, 3, 1], duration: ms }], grip: [1, { on: [0, 2, 1] }],
-  // STRIKES: a plain blow of an animal (combat/view_strike.js), from its first movement on
-  strike: [1, { kind: STRIKES, side: [-1, 1, 1], wind: ms, back: ms }],
   // FINALE (combat/finale.js): his great spell ends this one, its long film begins now; x, y, z: where he stands
   finale: [1, { skill: [1, LAST, 1], late: one, yaw, x: X, y: Y, z: X }],
+  // STRIKES: a plain blow of an animal (combat/view_strike.js), from its first movement on
+  strike: [1, { kind: STRIKES, side: [-1, 1, 1], wind: ms, back: ms }],
 };
 const CODES = Object.keys(SAY), ID = /^[a-z][a-z0-9]{0,15}$/;
 export function packEvent(type, t, who, o = {}) { const c = CODES.indexOf(type), l = [Math.round(t), c, who]; for (const [k, d] of Object.entries(SAY[type][1])) l.push(d === 'id' ? String(o[k]) : typeof d[0] === 'string' ? Math.max(0, d.indexOf(o[k])) : r(Math.min(d[1], Math.max(d[0], Number.isFinite(o[k]) ? o[k] : 0)), d[2])); return l; }
