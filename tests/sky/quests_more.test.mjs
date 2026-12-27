@@ -1,0 +1,45 @@
+// WOLKENTUIN: the other big stories on the screen (web/sky/echo/rules/quests_more.js): steps in any order, what you did long ago is ticked at once, never more
+// than one line, the line of the place where you are, and nobody gets a row of cards.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { QUESTS, cardOf, contextOf, lineOf, questAt, questOf } from '../../web/sky/echo/rules/quests.js';
+import { FAIR_ONES, REST_OF } from '../../web/sky/echo/rules/quests_more.js';
+import { TALE, TALES } from '../../web/sky/echo/rules/tales.js';
+import { FIRST_FOUR, GIANT, GIANTS, KEEP_LORDS } from '../../web/sky/echo/rules/giants.js';
+import { SIGNS } from '../../web/sky/echo/quest_sign.js';
+
+const T = 1e12, won = (...l) => Object.fromEntries(l.map(id => [id, { met: 1, n: 1 }])), all = id => TALE[id].steps.length;
+const at = (o = {}) => { const told = new Set(o.told || []); return { s: { started: true, giants: {}, tales: {}, guards: {}, ...o.s }, now: T, told: k => told.has(k), areas: o.areas || [], level: o.level ?? 45, land: o.land, area: o.area }; };
+const step = (id, o) => { const v = questAt(questOf(id), at(o)); return v && (v.n < 0 ? 'done' : v.steps[v.n].id); }, line = (o, w) => lineOf(at(o), w)?.[0].id ?? null, DONE = { snow: { n: 1 } };
+
+test('the princesses: all of them are in it, the one of the land where you are comes first, the one you are helping before that', () => {
+  assert.deepEqual([...FAIR_ONES].sort(), TALES.filter(q => q.id !== 'ice').map(q => q.id).sort()); assert.deepEqual(REST_OF, ['ice']);
+  assert.equal(step('hidden', { land: 'isles' }), null, 'a new player hears of the snow first'); assert.equal(step('hidden', { land: 'bellwater' }), 'apple'); assert.equal(step('hidden', { land: 'bellwater', s: { tales: { carpet: 1 } } }), 'carpet'); assert.equal(step('hidden', { land: 'castle', s: { tales: { carpet: 1 } } }), 'braid');
+  assert.equal(step('hidden', { land: 'castle', told: ['cs.done'] }), 'reader'); assert.equal(step('hidden', { land: 'fair', s: { tales: { sea: 1 } } }), 'sea'); assert.equal(step('hidden', { land: 'fair', s: { tales: DONE } }), 'frog');
+  const L = Object.fromEntries(FAIR_ONES.filter(id => id !== 'braid').map(id => [id, all(id)])); assert.equal(step('hidden', { s: { tales: L } }), 'braid'); assert.equal(step('hidden', { s: { tales: L }, told: ['cs.done'] }), 'done');
+  assert.equal(step('hidden', { s: { tales: L, guards: { cs_dragon: { n: 1 } } } }), 'done', 'another phone: the service knows it'); assert.equal(step('hidden', { s: { tales: L, guards: { cs_dragon: { n: 1 } } }, told: ['cs.dragon'] }), 'braid', 'the dragon just gave in: she still waits');
+});
+test('the giants: any order, and the door is the last', () => {
+  assert.equal(step('lights', { land: 'isles' }), null); assert.equal(step('lights', { land: 'peak' }), 'nian'); assert.equal(step('lights', { s: { giants: won('nian', 'diepbek') } }), 'krakel'); assert.equal(step('lights', { s: { giants: won(...FIRST_FOUR) } }), GIANTS[4].id); assert.equal(step('lights', { s: { giants: won(...GIANTS.map(g => g.id)) } }), 'done');
+  assert.equal(step('lights', { s: { giants: { nian: { met: 1, n: 0, lost: 4 } } } }), 'nian', 'met is not beaten'); for (let i = 0; i < 16; i++) { const l = FIRST_FOUR.filter((_, k) => i >> k & 1), v = questAt(questOf('lights'), at({ land: 'peak', s: { giants: won(...l) } })); assert.equal(v.steps[4].now, l.length === 4); }
+});
+test('the demon castle: the gate, and four lords', () => {
+  assert.equal(step('embers', { land: 'isles' }), null); assert.equal(step('embers', { land: 'castle' }), 'gate'); assert.equal(step('embers', { land: 'castle', areas: ['castle', 'demon'] }), 'knell'); assert.equal(step('embers', { s: { giants: won('knell') } }), 'ozmarel', 'whoever beat one of them came through the gate'); assert.equal(step('embers', { s: { giants: won(...KEEP_LORDS.map(g => g.id)) } }), 'done');
+  assert.deepEqual(questOf('embers').steps.slice(1).map(s => s.id), KEEP_LORDS.map(g => g.id));
+});
+test('one line, and the right one', () => {
+  assert.equal(line({ land: 'isles' }), 'snow'); assert.equal(line({ land: 'peak' }), 'snow', 'she is there, first her'); const free = { snow: { e: 1, el: 300 } }; assert.equal(line({ land: 'castle', s: { tales: free } }), 'snow', 'while she walks with you'); const went = { snow: { e: 2, el: 0 } };
+  assert.equal(line({ land: 'peak', s: { tales: went } }), 'lights'); assert.equal(line({ land: 'skerry', s: { tales: went } }), 'hidden', 'her land is no hint'); assert.equal(line({ land: 'skerry', areas: ['sk_rime'], s: { tales: went } }), 'snow'); assert.equal(line({ land: 'castle', area: 'castle' }), 'hidden'); assert.equal(line({ land: 'castle', area: 'demon' }), 'embers'); assert.equal(line({ land: 'fair' }), 'snow');
+  assert.equal(line({ land: 'isles', s: { tales: DONE } }), 'hidden'); assert.equal(line({ land: 'isles' }, { hidden: ['snow'] }), null); assert.equal(line({ land: 'isles', s: { tales: DONE } }, { first: 'embers' }), 'embers'); assert.equal(line({ land: 'isles', s: { tales: DONE } }, { first: 'embers', hidden: ['embers'] }), 'hidden');
+  const old = { land: 'peak', told: ['cs.done'], s: { tales: { ...DONE, ...Object.fromEntries(FAIR_ONES.map(id => [id, all(id)])) }, giants: won(...GIANTS.map(g => g.id), ...KEEP_LORDS.map(g => g.id)) } }; assert.equal(line(old), null); assert.equal(line(old, { first: 'snow' }), null, 'nothing left: no line');
+  for (const q of QUESTS.slice(1)) assert.equal(cardOf(q, questAt(q, at(old)), () => false).card, null, 'it was over long ago: quiet');
+});
+test('the four lights get a card, once', () => { const q = questOf('lights'), told = new Set(['qu.lights.begin']), k = cardOf(q, questAt(q, at({ s: { giants: won(...FIRST_FOUR) } })), s => told.has(s)); assert.deepEqual(k.card, q.cards.door); told.add(k.key); assert.equal(cardOf(q, questAt(q, at({ s: { giants: won(...FIRST_FOUR) } })), s => told.has(s)), null); });
+test('texts: two languages, short enough for the line, and no princess is named', () => {
+  const names = TALES.flatMap(q => q.who).filter(n => !/princess|公主/.test(n)); for (const q of QUESTS.slice(1)) {
+    assert.ok(SIGNS[q.sign]); const small = q.steps.flatMap(s => [1, 45].flatMap(level => [{}, Object.fromEntries(FAIR_ONES.map(id => [id, 1])), { carpet: 2 }].map(tales => s.sub(at({ level, s: { tales } }))))), L = [q.title, ...Object.values(q.cards), ...q.steps.map(s => s.text), ...small];
+    for (const o of L) { assert.equal(o.length, 2); assert.match(o[0], /^[\x20-\x7e]+$/); assert.match(o[1], /[\u4e00-\u9fff]/); assert.ok(!/[A-Za-z]/.test(o[1])); for (const n of names) assert.ok(!o.join().includes(n), n); } for (const s of q.steps) assert.ok(s.text[0].length < 34 && s.text[1].length < 14, s.id);
+  }
+  const foe = l => questOf('lights').steps[0].sub(at({ level: l }))[0]; assert.match(foe(5), new RegExp(`Strong foe: level ${GIANT.nian.level}`)); assert.doesNotMatch(foe(34), /Strong/);
+});
+test('what the screen and the book look at is the same', () => { const save = { told: () => false, areas: ['demon'] }, c = contextOf({ store: { state: { started: true, giants: {}, tales: {} }, now: () => T }, save, land: 'castle', area: 'demon' }); assert.equal(lineOf(c)[0].id, 'embers'); assert.equal(lineOf(c)[1].steps[1].now, true); });

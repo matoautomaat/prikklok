@@ -1,14 +1,15 @@
 // WOLKENTUIN: the quest on the screen. Two things and no more: a card of three seconds when a big story begins, turns or ends (it takes no finger and no
-// camera), and one small line under the map: the title and the step you are at. A tap on the line opens the book at that quest (book_quest.js).
+// camera), and one small line under the map: the title and the step you are at. A tap on the line opens the book at that quest (book_quest.js), the arrow
+// folds it to its sign and back. Never two lines: with more stories open it is the one of the place where you are, or the one you chose in the book; and a
+// story only says that it begins when its line is the one, so nobody gets a row of cards.
 // What the quests are and which step is now: rules/quests.js. Nothing here is kept but "this card was shown" and "I hid this line".
-//   createQuest({ ui, t, store, save, me, calm(), hide() }) -> { update(dt), now: the quest in the line or null, card: is one shown, dispose() }
+//   createQuest({ ui, t, store, save, me, land, area(), calm(), hide() }) -> { update(dt), now: the quest in the line or null, card: is one shown, dispose() }
 //     calm() true: you stand in the world and nobody fights, asks or plays a film     hide() true: indoors, on a ride, in a mini-game
-import { QUESTS, cardOf, questAt } from './rules/quests.js';
-import { heroOf } from './rules/hero.js';
+import { QUESTS, cardOf, contextOf, lineOf, questAt } from './rules/quests.js';
 import { SIGNS } from './quest_sign.js';
 
-const CSS = `.qu-line{position:absolute;left:calc(var(--l) - 4px);top:calc(var(--t) + var(--mini,0px) + 3px);display:flex;align-items:center;gap:7px;max-width:min(214px,46vw);min-height:44px;padding:3px 11px 4px 6px!important;border:0;border-radius:15px;text-align:left;color:#fff7e2;background:linear-gradient(90deg,rgba(16,38,58,.68),rgba(16,38,58,.5))!important;pointer-events:auto;cursor:pointer;opacity:.9;transition:opacity .4s ease,transform .4s ease;-webkit-tap-highlight-color:transparent}
-.qu-line[hidden]{display:none}.qu-line svg{width:22px;height:22px;flex:none;color:#bfeaff}.qu-line span{display:block;min-width:0}.qu-line b{display:block;font:600 11.5px/1.25 var(--sans);color:#d9f1fb;text-shadow:0 1px 2px rgba(8,26,38,.7);letter-spacing:.01em}.qu-line em{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:500 13.5px/1.22 var(--serif);font-style:normal;text-shadow:0 1px 2px rgba(8,26,38,.7)}
+const CSS = `.qu-line{position:absolute;left:calc(var(--l) - 4px);top:calc(var(--t) + var(--mini,0px) + 3px);display:flex;align-items:stretch;max-width:min(232px,52vw);min-height:44px;border:0;border-radius:15px;text-align:left;color:#fff7e2;background:linear-gradient(90deg,rgba(16,38,58,.8),rgba(16,38,58,.66));pointer-events:auto;opacity:.9;transition:opacity .4s ease,transform .4s ease;-webkit-tap-highlight-color:transparent}
+.qu-line[hidden]{display:none}.qu-line button{appearance:none;display:flex;align-items:center;gap:7px;margin:0;border:0;color:inherit;text-align:left;background:none!important;cursor:pointer;-webkit-tap-highlight-color:transparent}.qu-main{min-width:44px;padding:3px 0 4px 6px!important}.qu-fold{flex:none;justify-content:center;width:36px;padding:0!important}.qu-line .qu-fold svg{width:14px;height:14px;color:#d9f1fb}.qu-line.is-fold span,.qu-line.is-fold .qu-fold{display:none}.qu-line.is-fold .qu-main{justify-content:center;padding:0!important}.qu-line svg{width:22px;height:22px;flex:none;color:#bfeaff}.qu-line span{display:block;min-width:0}.qu-line b{display:block;font:600 11.5px/1.25 var(--sans);color:#d9f1fb;text-shadow:0 1px 2px rgba(8,26,38,.7);letter-spacing:.01em}.qu-line em{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:500 13.5px/1.22 var(--serif);font-style:normal;text-shadow:0 1px 2px rgba(8,26,38,.7)}
 .qu-line.is-new{animation:qu-new 1.6s ease}@keyframes qu-new{0%{transform:translateX(-14px);opacity:0}45%{transform:none;opacity:1;background-color:rgba(120,205,240,.5)}100%{opacity:.9}}
 .sky:has(.sky-bag.is-on) .qu-line,.sky:has(.cr-got>*) .qu-line,.sky.is-deep .qu-line{opacity:0;pointer-events:none}
 .qu-card{position:absolute;inset:0;z-index:4;display:grid;place-items:start center;padding-top:max(17vh,calc(var(--t) + 44px));pointer-events:none}
@@ -22,18 +23,20 @@ const REST = { begin: 9, free: 5, end: 4 }, SHOWN = 3400; // calm seconds before
 export function createQuest(X) {
   const { ui, t, store, save, calm, hide } = X, esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), doc = ui.root.ownerDocument, told = k => save.told(k), of = l => esc(t.of(l));
   const css = doc.createElement('style'); css.textContent = CSS; doc.head.append(css);
-  const line = doc.createElement('button'); line.type = 'button'; line.className = 'qu-line'; line.dataset.do = 'quest'; line.hidden = true; ui.root.querySelector('.sky-hud').append(line);
+  const line = doc.createElement('div'); line.className = 'qu-line'; line.hidden = true; line.innerHTML = `<button type="button" class="qu-main"></button><button type="button" class="qu-fold" aria-label="${of(['Fold away', '收起来'])}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8 10 13"/></svg></button>`; ui.root.querySelector('.sky-hud').append(line);
+  const main = line.firstChild, fold = on => { line.classList.toggle('is-fold', on); if (on) delete main.dataset.do; else main.dataset.do = 'quest'; const s = main.querySelector('em')?.textContent; if (on && s) main.setAttribute('aria-label', s); else main.removeAttribute('aria-label'); };
+  line.addEventListener('click', e => { const on = !!save.settings.foldquest, shut = e.target.closest('.qu-fold'); if (on || shut) { e.stopPropagation(); save.set({ foldquest: !on }); fold(!on); X.audio?.play?.('tap'); } });
   let wait = 0, still = 0, was = '', now = null, card = null, clock = 0, gone = false;
-  const ctx = () => ({ s: store.state, now: store.now(), told, areas: save.areas, level: heroOf(store.state).level });
+  const ctx = () => contextOf({ store, save, land: X.land, area: X.area?.() });
   function show(q, l, v) { // the card: only to look at
     card?.remove(); const e = card = ui.layer('qu-card'); e.setAttribute('role', 'status'); e.innerHTML = `<div>${SIGNS[q.sign]}<small>${of(v.moment === 'end' ? ['QUEST COMPLETE', '任务完成'] : v.moment === 'begin' ? ['NEW QUEST', '新任务'] : ['QUEST', '任务'])}</small><b>${of(l)}</b><i></i></div>`;
     X.audio?.play?.(v.moment === 'end' ? 'finish' : 'find'); clearTimeout(clock); clock = setTimeout(() => { e.remove(); if (card === e) { card = null; wait = 0; } }, SHOWN);
   }
   function look() {
-    const c = ctx(), l = QUESTS.map(q => [q, questAt(q, c)]).filter(o => o[1]), quiet = calm() && !hide(); if (!quiet) still = 0;
-    for (const [q, v] of l) { const k = cardOf(q, v, told); if (!k) continue; if (!k.card) { for (const s of [...k.skip, k.key]) save.tell(s); continue; } if (card || still < REST[v.moment]) continue; for (const s of k.skip) save.tell(s); save.tell(k.key); show(q, k.card, v); }
-    const at = l.find(([q, v]) => !v.all && told(`qu.${q.id}.begin`) && !save.settings.noquest.includes(q.id)); now = at?.[1] ?? null; const key = now && !hide() && !card ? `${now.id}.${now.n}` : ''; line.hidden = !key;
-    if (key && key !== was) { was = key; const [q, v] = at, s = v.steps[v.n]; line.innerHTML = `${SIGNS[q.sign]}<span><b>${of(q.title)}</b><em>${of(s.text)}</em></span>`; line.dataset.v = q.id; line.classList.remove('is-new'); void line.offsetWidth; line.classList.add('is-new'); }
+    const c = ctx(), at = lineOf(c, { hidden: save.settings.noquest, first: save.settings.firstquest }), l = QUESTS.map(q => [q, questAt(q, c)]).filter(o => o[1]), quiet = calm() && !hide(); if (!quiet) still = 0;
+    for (const [q, v] of l) { const k = cardOf(q, v, told); if (!k) continue; if (k.card && v.moment === 'begin' && at?.[0] !== q) continue; /* not its turn yet */ if (!k.card) { for (const s of [...k.skip, k.key]) save.tell(s); continue; } if (card || still < REST[v.moment]) continue; for (const s of k.skip) save.tell(s); save.tell(k.key); show(q, k.card, v); }
+    now = at && told(`qu.${at[0].id}.begin`) ? at[1] : null; const key = now && !hide() && !card ? `${now.id}.${now.n}` : ''; line.hidden = !key;
+    if (key && key !== was) { was = key; const [q, v] = at, s = v.steps[v.n]; main.innerHTML = `${SIGNS[q.sign]}<span><b>${of(q.title)}</b><em>${of(s.text)}</em></span>`; main.dataset.v = q.id; fold(!!save.settings.foldquest); line.classList.remove('is-new'); void line.offsetWidth; line.classList.add('is-new'); }
   }
   return {
     get now() { return now; }, get card() { return !!card; },
