@@ -35,4 +35,4 @@ The lamp of the game is orange. During the film the shade of the painted people 
 
 ## Tested
 `tests/sky/snow_film.test.mjs` (12 tests, the last in Chromium), `snow_song` (10), `snow_castle` (10), `snow_people` (16): passed on 26-12. Budget, own stills: low at most 31 calls / 99k triangles, medium 36 / 122k while the stage is there; the last seconds in the real land 62 / 153k on low.
-Seen as stills, 844x390 and 390x844. Not tried: a real phone, the film started by the quest itself, `K.still` seen, sounds by ear. Her face waits for the artist's new paint and light.
+Seen as stills, 844x390 and 390x844. Not tried: a real phone, the film started by the quest itself, `K.still` seen, sounds by ear. Her new face (art/sky/eira_face.py) is in the recording docs/ice/film_v3.mp4.
