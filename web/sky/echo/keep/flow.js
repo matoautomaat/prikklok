@@ -45,7 +45,9 @@ export function createFlow(lake, { walls = [], floors = [], springs = [] } = {})
     // the strongest streams run at full speed; the rest is lifted, so that nothing stands still
     for (let i = 0; i < n; i++) { const s = hypot(vx[i], vz[i]); if (!s) continue; const k = min(1, s / top), q = .2 + (FAST - .25) * k ** .85; hot[i] = rank(s) ** 1.65; vx[i] *= q / s; vz[i] *= q / s; } });
   jobs.push(() => { for (const f of [vx, vz, hot]) { const o = f.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, t = 0; const i = y * W + x; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const u = x + a, v = y + b; if (u < 0 || v < 0 || u >= W || v >= H || solid[v * W + u]) continue; const k = (2 - abs(a)) * (2 - abs(b)); s += o[v * W + u] * k; t += k; } f[i] = t ? s / t : 0; } }
-    for (let i = 0; i < n; i++) { hot[i] = min(1, hot[i] * (1 - .45 * shade[i])); } done = true; });
+    for (let i = 0; i < n; i++) { hot[i] = min(1, hot[i] * (1 - .45 * shade[i])); }
+    for (const s of springs) { const r = max(1.2, s.r || 2) * 2.1; for (let y = max(0, floor((s.z - r - Z0) * sz)); y < min(H, (s.z + r - Z0) * sz); y++) for (let x = max(0, floor((s.x - r - X0) * sx)); x < min(W, (s.x + r - X0) * sx); x++) { const i = y * W + x, d = hypot(X0 + (x + .5) / sx - s.x, Z0 + (y + .5) / sz - s.z) / r; if (d < 1 && !solid[i]) hot[i] = max(hot[i], .95 * min(1, (1 - d) * 1.6)); } } // where it comes in it is hottest
+    done = true; });
   return {
     W, H, vx, vz, hot, near, solid, step() { jobs.shift()?.(); return done; }, all() { while (!done) jobs.shift()(); return this; },
     at(x, z, o) { const u = floor((x - X0) * sx), w = floor((z - Z0) * sz); if (u < 0 || w < 0 || u >= W || w >= H) { o.near = 0; o.x = o.z = o.hot = 0; return o; } const i = w * W + u; o.x = vx[i]; o.z = vz[i]; o.hot = hot[i]; o.near = near[i] / sx; return o; },

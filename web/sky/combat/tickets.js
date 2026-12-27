@@ -8,15 +8,16 @@
 import { HUNT_VERSION } from './profile_version.js';
 import { TICKET } from './profile_open.js';
 
-const FRESH = 110000, SPARE = 4000, EACH = 5000, KEEP = 3; // so old it is asked anew; so long before its end it no longer begins a fight; one question per home per 5 s; so many homes
-export function createTickets({ store, land, map, me, old = () => {}, clock = () => performance.now() }) {
+const FRESH = 110000, SPARE = 4000, EACH = 5000, KEEP = 3, TWICE = 8000; // so old it is asked anew; so long before its end it no longer begins a fight; one question per home per 5 s; so many homes
+export function createTickets({ store, land, map, me, old = () => {}, clock = () => performance.now(), often = () => false }) { // often(ids): who stands beside you may change how strong they are (STORY FORM): ask again after TWICE
+ 
   const homes = new Map(), waiting = new Set(), spent = new Set(); let failed = 0, outdated = false; // outdated: this page is older than the service
   const age = (t, now) => now - t.at;
   const good = (h, ids, now, max) => h?.ticket && h.ticket.me === me() && age(h.ticket, now) < max && ids.every(id => h.ticket.ids.includes(id)) ? h.ticket : null;
   function want(home, ids, now) {
     let h = homes.get(home);
     if (h?.ticket && h.ticket.me !== me()) { h.ticket = null; h.next = 0; } // you grew or changed your things: ask again at once
-    if (good(h, ids, now, FRESH) || h?.asking || clock() < (h?.next ?? 0) || clock() < failed) return;
+    if (good(h, ids, now, often(ids) ? TWICE : FRESH) || h?.asking || clock() < (h?.next ?? 0) || clock() < failed) return;
     if (!h) homes.set(home, h = {}); else { homes.delete(home); homes.set(home, h); }
     while (homes.size > KEEP) { const k = [...homes.keys()].find(k => !homes.get(k).asking && k !== home); if (k === undefined) break; homes.delete(k); }
     h.next = clock() + EACH; const mine = me();

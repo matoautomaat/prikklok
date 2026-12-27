@@ -20,6 +20,7 @@ const RUN_MOST = 6.2;
 export const AWAY = 1.45; // further than this from where you look nobody starts
 export const RUN = 23; // metres a second of a charge
 const LEASH = 11; // metres a giant walks away from where it lives
+const MOO = { angry: 6, roar: 1 }; // MOOGUARD: seconds they are faster after one of them fell, and that they stand and roar first
 const CALL = { every: 8, ticks: 48, reach: 8, spur: 4, gain: .06 }; // who helps or calls
 
 // What you have been doing. Once a step.
@@ -177,6 +178,9 @@ export function fell(F, dead) {
     e.rest = Math.max(e.rest, e.leads ? .3 : .9);
     if (!e.leads && !e.cue) { e.string = null; stop(F, e, 'end'); e.leap = .35; }
     if (dead.leads) e.lost = true;
+  }
+  if (dead.species === 'mooguard') for (const e of F.enemies) if (e.hp && e.species === dead.species) { // MOOGUARD: they do not jump back. They stand, roar, and are angry for a while
+    e.leap = 0; e.spur = MOO.angry; if (!e.cue && !(e.open > 0)) e.rest = MOO.roar; emit(F, 'moo', e, { from: e, time: MOO.angry });
   }
 }
 export const last = (F, dead) => F.horde ? !!F.horde.last?.(dead) : F.pack ? !F.enemies.some(q => q.hp && !q.helper) : dead === F.primary;
