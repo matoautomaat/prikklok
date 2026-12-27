@@ -1,0 +1,33 @@
+// WOLKENTUIN, the hundred-year night, film 3: the shots. Each one says at second u of itself where everything is; nothing is remembered between two pictures, so any moment can be asked for.
+import { THREE, V, TOP, WIDE, BACK, END as WALL } from './last_room.js';
+import { SHOTS, shotAt } from './last_words.js';
+const { sin, cos, PI, min, max, floor, abs } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, mix = (a, b, k) => a + (b - a) * k;
+export function createShots(S, A, lens, E, { low, still }) {
+  const you = A.you, eye = (at, to, fov, roll = 0) => { lens.position.set(...at); lens.up.set(sin(roll), cos(roll), 0); lens.fov = fov; lens.lookAt(...to); };
+  const seats = (H, n, more = []) => { const l = more.slice(), d = []; for (let i = 0; i < n; i++) for (const s of [1, -1]) { const x = (i - (n - 1) / 2) * min(1.62, (H * 2 - 1.2) / max(1, n - 1) * .999 || 9); l.push({ x, z: s * .95, yaw: s > 0 ? PI : 0 }); d.push({ x, z: s * .40, yaw: s > 0 ? 0 : PI }); } S.seats(l); S.dishes(d); };
+  const off = () => { for (const g of A.guests) g.show(false); A.magda.root.visible = true; you.on = true; you.kneel = 0; you.hat = 0; you.face = undefined; A.shadow.root.visible = A.arms.visible = false; S.moon(1); S.near = null; S.close = null; S.U.soft.value = .006; S.box.visible = S.top.visible = S.lampO.visible = true; S.U.warm.value = 0; S.U.shadowK.value = 1; S.veil.door = 0; S.veil.dark = .55; S.lamp.k = 1.7; S.magda = 1; };
+  const flick = t => .92 + .05 * sin(t * 13) + .03 * sin(t * 31 + 1);
+  const bumpy = (u, at, w) => Math.exp(-(((u - at) / w) ** 2));
+  const D = {
+    // 1. through a black doorway. At every flicker the table is shorter
+    1(u, tall) { const DARK = [2.4, 4.7, 6.6, 8.0], n = DARK.filter(d => u > d).length, H = [5.4, 4.0, 2.9, 2.1, 1.5][n], near = min(...DARK.map(d => abs(u - d))), k = near < .16 ? .04 : near < .30 ? .45 : 1; S.table(H - .42); seats(H - .42, [6, 5, 3, 2, 1][n], [{ x: -H - .1, z: 0, yaw: PI / 2 }]); S.candles([]); S.lamp.at.set(H * .30, TOP + .42, 0); S.lamp.k = 1.9 * k * flick(u); S.aim(0, 1.7, -BACK, 125);
+      A.magda.root.position.set(H + .1, 0, 0); A.magda.root.rotation.y = -PI / 2; Object.assign(you, { x: -H - .62, z: .42, yaw: PI / 2, eyes: [H, 1.2, 0] }); S.veil.door = 1;
+      if (tall) { eye([-H - 3.4 + u * .02, 2.25, .62], [H, .95, -.1], 50); } else eye([.0, 1.42, 7.0 - u * .06], [0, 1.18, 0], 44); },
+    // 4. her eye, wet and kind. It holds too long, and it narrows
+    4(u, tall) { S.close = E.eye; const n = ease((u - 3.0) / 1.9), s = still ? 0 : 1; E.eye.set({ needle: n, wide: -.12 - .22 * bumpy(u, 1.6, .16) * 3.2 + .10 * n, look: [.02 * sin(u * .7) * s * (1 - n), .012 * sin(u * 1.1) * (1 - n)], tear: .5 + .3 * ease(u / 3), lamp: flick(u), cold: .30 * n, zoom: (tall ? 1.36 : .80) * (1 - .030 * u * s), t: u }); },
+    // 5. her shadow never sat down, and it has more arms than she has
+    5(u, tall) { const g = ease((u - .5) / 2.6); S.table(.9, -3); S.seats([]); S.dishes([]); S.candles([]); S.lamp.at.set(4.7, .50, .0); S.lamp.k = 7.5 * flick(u); S.near = { k: 1.25 * flick(u) }; S.moon(.35); S.U.soft.value = .0045; S.aim(WALL, 2.35, 0, 78); A.magda.root.position.set(5.7, 0, 0); A.magda.root.rotation.y = -PI / 2; Object.assign(you, { x: tall ? 2.95 : 2.85, z: tall ? .50 : .92, yaw: PI / 2 + (tall ? .1 : .22), kneel: 1, hat: 1, eyes: [5.7, 1.1, 0] });
+      A.shadow.root.visible = A.arms.visible = true; const h = .185 + .025 * g; A.shadow.root.position.set(5.9, 0, 0); A.shadow.root.rotation.y = -PI / 2; A.shadow.root.scale.setScalar(h); A.armed([5.9, h * 6.0, 0], -PI / 2, .95, g, u); S.lampO.visible = false; if (tall) eye([.2 + u * .05, 1.05, .1], [7.6, 2.2, 0], 58); else eye([.20 + u * .05, 1.15, .25], [7.6, 1.74, -.1], 42); },
+    // 7. every head turned to you. First they are the funny ghosts of the house; the lamp flickers, and they are what they really are
+    7(u, tall) { const real = u > .68, dip = u > .56 && u < .74 ? .05 : 1; S.table(1.6, 0); S.seats([]); S.dishes([]); S.candles((tall ? [-.36, .40] : [-.95, .55]).map((x, i) => ({ x, z: i ? -.1 : .1, k: dip }))); S.lamp.at.set(-.1, TOP + .30, .55); S.lamp.k = 2.0 * flick(u) * dip; S.near = { k: 1.1 * flick(u) * dip }; S.lampO.visible = false; S.aim(0, 1.9, -BACK, 120); A.magda.root.visible = false; you.on = false; S.veil.dark = .7;
+      const SP = tall ? [[-.34, -.80, -.42], [.06, -1.15, .22], [.40, -.95, -.22], [-.19, -.30, -.02], [.23, -.34, -.04], [-1.6, -1.3, .1], [1.6, -1.4, .1]] : [[-.72, -.55, -.72], [.03, -.85, -.32], [.80, -.60, -.70], [-.31, -.30, .06], [.36, -.34, .06], [-1.12, -.75, .1], [1.22, -.80, .1]], e = tall ? [0, 1.32, 1.75] : [0, 1.22, 1.55], show = real ? [0, 1, 2, 3, 4, 5, 6] : [7, 8, 9, 10], AT = tall ? [[-.35, -.7, .1], [.45, -.6, .2], [-.8, -1.4, .3], [.7, -1.6, .4]] : [[-1.3, -.7, .0], [-.45, -.6, .25], [.55, -.6, .3], [1.5, -.8, .0]];
+      for (const i of show) { const g = A.guests[i], [x, z, y] = real ? SP[i] : AT[i - 7]; g.show(true); g.fade(1); g.set(x, y, z, Math.atan2(e[0] - x, e[2] - z) * .8); g.play(real && i > 2 ? 'sit' : 'idle'); g.mood(real ? 'open' : 'happy'); g.look(e[0], e[1], e[2]); } eye(e, [0, tall ? 1.22 : 1.10, -.5], tall ? 42 : 25); },
+    // 8. her smile goes on
+    8(u, tall) { S.close = E.mouth; const k = clamp((u - .3) / 2.7), n = 14, st = (floor(k * n) + ease((k * n - floor(k * n)) * 1.8)) / n; E.mouth.set({ smile: min(1, st), lamp: flick(u), cold: .15, roll: tall ? 0 : .10 * ease((u - .6) / 3), along: tall ? .86 * ease((u - .3) / 2.8) : 0, zoom: tall ? mix(1.25, 1.62, ease((u - .2) / 2.8)) : mix(.62, .84, ease((u - .2) / 3)), t: u }); },
+    // 11. we saved you a place
+    11(u, tall) { S.table(.5, -5); S.seats([]); S.dishes([]); S.candles([{ x: tall ? -.40 : -.72, z: .85, k: 1 }]); S.lampO.visible = false; S.lamp.at.set(-.35, 1.25, 1.25); S.U.shadowK.value = 0; S.lamp.k = 1.1 * flick(u); S.near = { k: 1.0 * flick(u) }; S.moon(.6); S.veil.dark = .8;
+      A.magda.root.position.set(0, 0, 0); A.magda.root.rotation.y = 0; you.on = false; const e = tall ? [0, 1.36, 2.5] : [.04, 1.20, 1.70], SP = [[-.36, -.42, -.45], [.03, -.80, .10], [.37, -.45, -.47], [-.72, -.35, -.06], [.74, -.38, -.06], [-1.08, -.60, .0], [1.10, -.60, 0]];
+      for (let i = 0; i < 7; i++) { const g = A.guests[i], [x, z, y] = SP[i]; g.show(true); g.fade(1); g.set(x, y, z, Math.atan2(-x * .4, 1)); g.play('idle'); g.mood('open'); g.look(0, 1.1, .5); } eye(e, [0, tall ? 1.22 : 1.16, 0], tall ? 48 : 34); },
+  };
+  return { D, pose(t) { const [n, from] = shotAt(t), u = t - from; off(); (D[n] ?? D[1])(u, lens.aspect < .8); lens.updateProjectionMatrix(); lens.updateMatrixWorld(true); return n; } };
+}
