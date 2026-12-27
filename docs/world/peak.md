@@ -98,7 +98,8 @@ After each step a push, so that others can look and stop me.
 2. **The mountain itself**: the ridge wall has ribs and gullies. Behind the ridge road stands a chain of peaks, 10 to 66 m high, with the Split Peak (80 m, was 40) above them,
    and one pale ridge far away. Snow lies on top and on ledges only. The frozen fall is narrow above and wide below, with rock showing through and a frozen brook to the lake.
    The path has soft edges and no flat stones. Going into the new country, the other lands move away to 2.3 times as far, so the Ferris wheel no longer stands behind the mountain.
-3. **Begun, not finished**: ice floes, bell, seven fog lamps. They stand there; ringing, lighting and saving have not been tried in the running game.
+3. **Floes, bell, seven fog lamps**: tried in the running game at phone size, on a computer. All thirteen hops go with the player's own jump, the bell is answered, all seven lamps can be lit,
+   the fog opens and is still open after a reload. The sound itself was not listened to.
 
 Phone quality (low), whole land loaded, standing on the ground, 20 places, eight directions: at most 118,086 triangles, from (238, 20) to the west. By the Horned Gate, (-48, 26), at most 105,629.
 `tests/sky/big/page.cjs` drops the player from 60 m up and counts while they still fall, so it can show more there (125,939 seen).
