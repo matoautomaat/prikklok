@@ -88,6 +88,7 @@ export function createParty(X, { door = () => null, stamp = () => false } = {}) 
   }
   function update(dt) {
     rooms()?.tick(); if (!layer) return; dt = Math.min(dt, 0.1); time += dt; if ((noteT -= dt) < 0) dom.note.classList.add('is-off'); if (!sheet || R?.net) clock += dt; dom.w = layer.clientWidth; dom.h = layer.clientHeight; dom.ask.style.visibility = room?.people().length && !(R?.phase === 'play') ? '' : 'hidden'; if (!R?.hall) return;
+    if (!R.shown_) { if ((R.hall.St.ready === false || R.actors.waiting) && (R.dark = (R.dark || 0) + dt) < 6) { R.scene = null; if (!R.net) R.at += dt * 1000; return; } R.shown_ = true; } // until the plaza is there you still see the park, never an empty sky
     if (!R.view) { R.scene = R.hall; stand(dt, 'wheel'); return; } if (!R.net && !R.begun && (R.view.St.ready === false || R.actors.waiting) && (busy += dt) < 8) R.at += dt * 1000; else R.begun = true;
     const T = (nowMs() - R.at) / 1000, a = R.spun, b = a + (R.quick ? 0 : RULE), c = b + COUNT, M = R.M;
     if (T < a) { if (phase('wheel')) { sound.play('plaza'); } spin(T, a); stand(dt, 'wheel'); R.scene = R.hall; return; }

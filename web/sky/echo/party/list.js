@@ -5,7 +5,7 @@ export const PARTY = {
   pond: { on: 1, name: ['Lotus Bump', '荷叶碰碰'], line: ['Push the others off the leaf!', '把别人撞下荷叶！'], act: ['Dash', '冲'] },
   fizz: { on: 1, name: ['Hot Lantern', '烫手灯笼'], line: ['Touch somebody to pass on the lantern!', '碰到别人，把灯笼传出去！'], act: ['Dash', '冲'] },
   sleep: { on: 1, name: ['Sleeping Nian', '别吵醒年兽'], line: ['Take buns, but do not wake the beast!', '偷包子，别吵醒年兽！'] },
-  wok: { on: 1, name: ['Golden Tofu', '金黄豆腐'], line: ['Swing the wok until every side is golden!', '晃动炒锅，六面都煎金黄！'] },
+  wok: { on: 1, name: ['Golden Tofu', '金黄豆腐'], line: ['Swipe to turn the tofu. Fry every side golden!', '滑一下翻豆腐，每面都煎金黄！'] },
   cloud: { on: 1, name: ['Cloud Hop', '云朵抢金'], line: ['Pick a cloud. Alone on it, the coins are yours!', '选一朵云，独自落上去金币就归你！'] },
   photo: { on: 1, name: ['Picture Day', '抢镜头'], line: ['Be in front when the camera flashes!', '闪光的时候，抢到最前面！'], act: ['Push', '挤'] },
   count: { on: 1, name: ['How Many?', '数一数'], line: ['Tap once for every chicken!', '每看到一只鸡就点一下！'] },
