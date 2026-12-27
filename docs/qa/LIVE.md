@@ -37,6 +37,8 @@ thousands of random runs and jumps; what only the robot saw is marked. No real p
 - Disney Park: 31 attractions, each begins; 27 ended with their own Stop or Out and you walk on, the three you walk through (Windlass, bridges, maze) need none, the rail was ridden out. None played to its end.
 - Restaurant: sit down, feed the fish, pet the cat, wash plates, cut vegetables, warm meal, wave, to the camp. "Fold dumplings" was found but not tried.
 - Two pages of one browser (no server between): they see each other, all eight dances, a chat message, and who leaves is gone within 2 s.
+- House (your own), touch: in through the door, Decorate, put a lantern down, turn it, garden, Done, walk on; it all stands there after reloading. Off three sides of the garden: back on the grass within 6 s. Not: buying, a visit to somebody else.
+- Reloading in the middle of a fight (the Old Nian): you stand where you were, can walk, and the fight can begin again.
 
 ## Not looked at yet
-House, beach and volleyball, Party Plaza, park games to their end, fights to their end, fighting together, reloading in the middle of a fight or a journey, a real phone, a real server.
+Beach and volleyball, Party Plaza, park games to their end, fights to their end, fighting together, reloading in the middle of a journey, a real phone, a real server.
