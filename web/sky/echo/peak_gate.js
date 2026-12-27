@@ -54,7 +54,7 @@ function floors() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g;
 }
 // Many pieces that never move, in one: list of [geometry, matrix]
-function together(list) {
+export function together(list) {
   let n = 0, m = 0; for (const [g] of list) { n += g.attributes.position.count; m += g.index.count; } const P = new Float32Array(n * 3), N = new Int8Array(n * 4), U = new Uint16Array(n * 2), C = new Uint8Array(n * 4), I = new Uint32Array(m), v = new THREE.Vector3(), r = new THREE.Matrix3(); let o = 0, t = 0;
   for (const [g, M] of list) { const p = g.attributes.position, q = g.attributes.normal; r.setFromMatrix4(M); U.set(g.attributes.uv.array, o * 2); C.set(g.attributes.color.array, o * 4); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M).toArray(P, (o + i) * 3); v.fromBufferAttribute(q, i).applyMatrix3(r).normalize(); N[(o + i) * 4] = v.x * 127; N[(o + i) * 4 + 1] = v.y * 127; N[(o + i) * 4 + 2] = v.z * 127; } for (let i = 0; i < g.index.count; i++) I[t++] = g.index.getX(i) + o; o += p.count; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); return g;
@@ -102,7 +102,7 @@ export function createGate(X, { tell, told, play, ...why }) {
   let beasty = null, hush = false; const quiet = on => { if (on === hush) return; hush = on; if (!beasty) { const q = w.scene.getObjectByName('turtle'); beasty = ['lt_head', 'lt_limbs'].map(n => q?.getObjectByName(n)); w.scene.traverse(o => { if (o.name === 'lt_head' && o.parent.getWorldPosition(V).distanceTo(me) > 400) beasty.push(o); }); /* and those on the horizon, a few dots high */ beasty = beasty.filter(o => o?.visible); } for (const o of beasty) o.visible = !on; if (!on) beasty = null; };
   let step = 0;
   return {
-    group, rule, get open() { return k; },
+    group, rule, get open() { return k; }, get pack() { return G; }, // its pieces also stand along the long road
     update(dt, room) {
       const d = hypot(me.x - GATE.x, me.z - GATE.z); T += dt; group.visible = !room && d < 95; rule.update(dt);
       if (rule.open && !was) { was = true; step = 0; rang = T; if (!room && d < 45) { swing = 1; play('hornbell', { vol: .9, at: [GATE.x, 5, GATE.z], reach: 40 }); if (rule.why === 'fallen') ui.say(t('pk.hornopen'), { icon: 'paw', ms: 3600 }); } else k = 1; }
