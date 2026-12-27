@@ -61,7 +61,7 @@ export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
   const guest = () => { const s = snow(); return s.key === 1 || s.e === 1; }; // who holds the key of the cage, or has her along, has been there already: nobody is locked in or out
   if (told('cow1')) R.open(0, true); if (told('cow2')) R.open(1, true); const lift = () => told('cow2') || guest() || fights();
   const horn = createGate(X, { tell, told, play, beaten: () => store?.state?.giants?.ashyoke?.n > 0, friend: fights, fighting: () => !!yard()?.fighting });
-  const at = r => { const q = placeOf(r); return [q.x, 1, q.z]; }; let near = null, T = 0, quiet = 0, noise = 0, grip = false, named = false, was = p.dead > 0;
+  const at = r => { const q = placeOf(r); return [q.x, 1, q.z]; }; let near = null, T = 0, quiet = 0, noise = 0, grip = null, named = false, was = p.dead > 0;
   function news() {
     for (const h of R.heard.splice(0)) {
       if (h.k === 'mouth') { play('land_stone', { vol: 1, at: at(h.rock), reach: 30 }); const q = placeOf(h.rock); w.fx?.burst?.('dust', q.x, .2, q.z, { n: 9, scale: 1.8 }); X.feel?.tick?.(24); }
@@ -88,7 +88,7 @@ export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
       T += dt; horn.update(dt, room); group.visible = !room && me.x < 0; near = null; if (guest() || fights()) for (const g of cow.gates) g.s.gone = true; else cow.gates.forEach((g, i) => { if (!R.done[i] && g.s.gone && abs(me.x - g.x) > 3) g.s.gone = false; });
       if (me.x < -160 && !room) { const l = mates(); R.update(dt, p, { stick: X.stick, others: l, pet: !!pal?.ready }); trot(dt); news(); grip = R.push; const on = R.rocks.find(r => r.on); if (on && (noise -= dt) < 0) { noise = .55; play('land_stone', { vol: .35, pitch: .6, at: at(on), reach: 24 }); const q = placeOf(on); w.fx?.burst?.('dust', q.x, .08, q.z, { n: 3, scale: 1 }); }
         if (!R.done[1] && p.ground && !pal && R.how === 'pet' && hypot(me.x - cow.hall.x, me.z - cow.hall.z) < 14 && !l.some(o => hypot(o.x - cow.hall.x, o.z - cow.hall.z) < 14)) for (const r of R.rocks) if (r.duo) offer('pair', { ...behind(r) }, 2.6, 'paw', 'pk.two.pet', send);
-      } else { grip = false; if (pal) home(); }
+      } else { grip = null; if (pal) home(); }
       if (p.ground && lift() && ride) { const { low, high } = cow.lift, go = q => () => ride({ ...q, x: q.x - 1.6 * sin(q.yaw), z: q.z - 1.6 * cos(q.yaw) }); offer('up', low, 2.2, 'rope', 'pk.chaingo', go(high)); offer('down', high, 2.2, 'rope', 'pk.chaingo', go(low)); }
       if (group.visible) pose(X.W?.t ?? T, dt);
       if (!named && !room && me.x < -88) { named = true; ui.place?.(t('pk.roadname')); }
