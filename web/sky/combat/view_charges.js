@@ -1,5 +1,5 @@
-// The three charges of your ultimate, on you: one light for each full charge goes round your weapon (or your hand), in the colour of that spell; with
-// three of them the weapon burns. A charge that has just come flies in from the ground round you. Short strokes of the shared ink: no mesh, no texture, no light of its own.
+// The ultimates you saved up, on you: one light for each whole one goes round your weapon (or your hand), in the colour of that spell; with
+// three of them the weapon burns. One that has just come flies in from the ground round you. Short strokes of the shared ink: no mesh, no texture, no light of its own.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { CHARGES, isUltimate, SPELLS } from '../echo/rules/spells.js';
 import { inkOf } from './own_colour.js';

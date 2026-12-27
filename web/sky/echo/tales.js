@@ -83,7 +83,7 @@ export function createTales(X) {
   // ------------------------------------------------------------ a corner comes when you are near
   async function load(o) {
     o.coming = true; try {
-      const [m, f, l] = await Promise.all([import(`./tales/${o.id}.js`), import('./folk.js'), import('./tales/looks.js')]); if (closed) return; const A = await m.build({ row: o.row, look, U: look.U, C, w, fx, low, ground, solid: q => { const s = C.more({ kind: 'cyl', look: 'none', ...q }); o.solids.push(s); return s; }, B: bench({ row: o.row, look, ground }), THREE });
+      const [m, f, l] = await Promise.all([import(`./tales/${o.id}.js`), import('./folk.js'), import('./tales/looks.js')]); if (closed) return; const A = await m.build({ row: o.row, look, U: look.U, C, w, fx, low, ground, solid: q => { const s = C.more({ kind: 'cyl', look: 'none', turns: !!q.yaw || undefined /* without it the body lies along x and z, whatever the yaw: you walked through the shelves of the reader */, lens: q.h > 2.7 && q.r > .4 || undefined /* a row of these is a wall to the lens too: it stood outside the shell while you were in it */, ...q }); o.solids.push(s); return s; }, B: bench({ row: o.row, look, ground }), THREE });
       const F = await l.people({ createFolk: f.createFolk, w, look, kinds: A.kinds }); if (closed) { F.dispose(); A.dispose?.(); return; } o.F = F; for (const k of A.kinds) { o.A[k] = F.make(k); o.A[k].show(false); } o.art = A; for (const s of o.row.steps) if (s.keeps) { o.k[s.keeps] = kept(o, s.keeps) ? 1 : 0; A.keep?.[s.keeps]?.(o.k[s.keeps]); } w.scene.add(A.group); lay(o); A.cast(F, o.A, done(o) ? 'done' : o.i);
     } catch (e) { console.warn('sky: without the tale of ' + o.id, e?.message); o.sad = T + 30; } o.coming = false;
   }
