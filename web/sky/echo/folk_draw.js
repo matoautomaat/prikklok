@@ -5,7 +5,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { smiles, closed } from './tales/smile.js'; import { loosen } from './tales/loose.js';
 import { bytes, picture, once, sheet } from '../fetch.js';
 import { spoken } from './tales/mouth.js';
-import { coarse } from '../herd.js';
+import { coarse, DOT } from '../herd.js';
 import { breather } from './crowd_pack.js';
 
 const here = p => new URL(p, import.meta.url).href, { min, max, hypot } = Math;
@@ -113,6 +113,14 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
   const list = (g, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aSlot', a); g.instanceCount = 0; return g; };
   // Forty metres off somebody is fifteen points tall: the light form once more, with every corner less than a point from its neighbour joined to it
   const DOTS = 42, small = g => { const f = coarse(g, [.12], false, 300).pop(); if (!f) return null; const o = share(g, 8), I = g.index.array; o.setIndex(new THREE.BufferAttribute(new I.constructor(f.list), 1)); return o; };
+  // In between, from four metres to forty: the same light shape with fewer corners (thin.js), behind its own list. One kind is one drawing, so the nearest of them says which form it may be.
+  const STEPS = [.02, .035, .06, .1, .16], CARE = 2; // metres; CARE: so many times more careful than with a tent or a rock, for it is people you look at
+  function simpler(L) {
+    if (L.asked || !look.thinner?.request) return; L.asked = true; const g = L.meshes.find(q => q[1] === 'far')[2], I = g.index.array; if (L.own || I.length < 900) return; // a princess keeps her face
+    look.thinner.ask(look.thinner.request(g, STEPS, { painted: true })).then(l => { if (gone || !l.length) return; const all = new I.constructor(l.reduce((a, f) => a + f.idx.length, I.length)); all.set(I); let at = I.length; L.forms = l.map(f => { all.set(f.idx, at); const o = { cell: f.cell * CARE, from: at, count: f.idx.length }; at += o.count; return o; }); g.setIndex(new THREE.BufferAttribute(all, 1)); g.setDrawRange(0, I.length); L.whole = I.length; }).catch(() => {});
+  }
+  function formOf(L, g, all) { let d = 1e9; for (const a of all) if (a.seen && !a.close && a.kindKey === L.kind && a.d < d) d = a.d; const most = d * (DOT[look.tier] ?? DOT.medium) * 2 * Math.tan(w.camera.fov * Math.PI / 360) / (globalThis.innerHeight || 390); let f = null; for (const o of L.forms) if (o.cell <= most) f = o; g.setDrawRange(f ? f.from : 0, f ? f.count : L.whole); }
+  let gone = false;
   function put(g, m, name, order = 0) { const o = new THREE.SkinnedMesh(g, m); o.bind(skeleton, one); o.bindMode = THREE.DetachedBindMode; o.frustumCulled = false; o.boundingSphere = far_; o.matrixAutoUpdate = false; o.name = name; o.renderOrder = order; o.visible = false; o.raycast = () => {}; group.add(o); return o; }
   function lot(kind) {
     let L = lots.get(kind); if (L) return L; const shape = look.tier === 'low' && parts[kind + '-'] ? kind + '-' : kind, ghost = !!extras.folk[kind].ghost, near = list(geometry(shape), 8) /* a weak phone: a lighter near form, if the pack has one */, far = list(geometry(kind + '~'), 8), M = [], dots = ghost ? null : small(far); L = { kind, shape /* which near form was built */, ghost, own: kind === 'princess' || !!extras.folk[kind].lids, near: [], far: [], dots: [], shade: [], pen: [], room: 8, tris: [parts[kind].f, parts[kind + '~'].f] };
@@ -140,10 +148,11 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
     for (const L of lots.values()) for (const [o, k, g] of L.meshes) {
       const n = L[k].length; let at = g.attributes.aSlot; if (n > at.count) { list(g, max(n, at.count * 2)); at = g.attributes.aSlot; }
       if (n) { let same = g.instanceCount === n; for (let i = 0; i < n; i++) if (at.array[i] !== L[k][i]) { at.array[i] = L[k][i]; same = false; } if (!same) at.needsUpdate = true; } g.instanceCount = n;
-      if (k === 'shade') { o.count = n; continue; } o.visible = n > 0 && (k !== 'pen' || look.tier !== 'low'); if (o.visible) { stat.calls++; stat.tris += n * g.index.count / 3; if (k === 'near' && o.name !== 'folk veil') stat.near += n; if ((k === 'far' || k === 'dots') && o.name !== 'folk veil') stat.far += n; }
+      if (k === 'far' && n) { if (L.forms) formOf(L, g, all); else simpler(L); }
+      if (k === 'shade') { o.count = n; continue; } o.visible = n > 0 && (k !== 'pen' || look.tier !== 'low'); if (o.visible) { stat.calls++; stat.tris += n * min(g.index.count, g.drawRange.count) / 3; if (k === 'near' && o.name !== 'folk veil') stat.near += n; if ((k === 'far' || k === 'dots') && o.name !== 'folk veil') stat.far += n; }
     }
     dirty = true;
   }
-  function dispose() { for (const L of lots.values()) for (const [o] of L.meshes) look.shades?.delete(o); group.removeFromParent(); for (const g of trash) g.dispose(); for (const m of [solid, veil, mist, dark, pen]) m?.dispose(); map.dispose(); skeleton.boneTexture?.dispose(); lots.clear(); }
+  function dispose() { gone = true; for (const L of lots.values()) for (const [o] of L.meshes) look.shades?.delete(o); group.removeFromParent(); for (const g of trash) g.dispose(); for (const m of [solid, veil, mist, dark, pen]) m?.dispose(); map.dispose(); skeleton.boneTexture?.dispose(); lots.clear(); }
   return { group, extras, parts, lot, frame, slot, drop(i) { free.push(i); }, get rows() { return rows; }, stat, solid, map, put, geometry, trash, touch() { dirty = true; }, dispose };
 }

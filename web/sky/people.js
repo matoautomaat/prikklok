@@ -8,6 +8,7 @@ import { hasOwn, loadMoves, readOwn, createMotion, SHAFT } from './moves.js';
 import { createWear, LOOSE, HOLD } from './wear.js';
 import { cleanOwn } from './echo/rules/wear.js'; // your own hero: own/figure.js, which only comes when somebody has one
 import { WEAR_ID } from './echo/rules/wear.js';
+import { cleanWing } from './profile.js'; // PRINCESS WINGS: in place of the umbrella. wings/wings.js only comes when somebody wears them
 
 // the six colours of everybody: [the main cloth, what goes with it], for the dots in the menu
 export const PEOPLE = {
@@ -192,7 +193,8 @@ export async function createPeople(scene, look) {
   const sight = who => ({ skEye: { value: EYE[who] }, skEyes: { value: new THREE.Vector4(...EYES[who]) }, skMouth: { value: EYES[who][4] }, skCell: { value: new THREE.Vector4(0, 0, 0, 0) }, skLook: { value: new THREE.Vector2() } });
   const setFace = (c, k, m = k) => { if (c.cell === k && c.lips === m) return; c.cell = k; c.lips = m; c.face.offset.set((k & 3) * 0.25, k > 3 ? 0.5 : 0); c.sight.skCell.value.set(k & 3, k >> 2, ((m & 3) - (k & 3)) * 0.25, ((m >> 2) - (k >> 2)) * 0.5); };
 
-  const strip = c => { mine?.off(c); worn.off(c); c.wear = null; c.skeleton.dispose(); c.head.userData.mine.dispose(); free[c.who].push(c.face); }; // what only this figure had
+  let fly = null, flying = null; const winged = c => { const id = c.mist ? '' : cleanWing(c.look?.wing); if (!id && !c.wings) return; if (fly) { fly.dress(c, id); return; } flying ||= import('./wings/wings.js').then(m => { fly = m.createWings(look, { colours: o => PEOPLE[o.who]?.colors[o.look?.palette]?.[1] }); }).catch(e => { flying = null; console.warn('sky: no wings', e?.message || e); }); return flying.then(() => { if (fly && !c.gone && c.model) winged(c); }); }; // until they are there you have your umbrella
+  const strip = c => { fly?.off(c); mine?.off(c); worn.off(c); c.wear = null; c.skeleton.dispose(); c.head.userData.mine.dispose(); free[c.who].push(c.face); }; // what only this figure had
   const past = c => { const b = c.before; if (!b) return; c.before = null; c.umb.visible = true; b.model.removeFromParent(); b.skeleton.dispose(); b.head.userData.mine.dispose(); free[b.who].push(b.face); };
   function build(c, who, unseen = false) { // unseen: only a body to hold the place, its own moves are not asked for
     if (c.model && c.me && c.model.visible && c.who !== who && look.isWaiting) { past(c); worn.off(c); c.wear = null; c.before = { model: c.model, skeleton: c.skeleton, head: c.head, face: c.face, who: c.who, n: 0 }; } // you: who you were stays until the paint of who you become is made (look.js), so you are never gone
@@ -240,7 +242,7 @@ export async function createPeople(scene, look) {
     else { if (first) { on(); c.model.visible = false; } Promise.all(pics.map(p => p.ready)).then(() => { if (c.pics === pics && !c.gone) { on(); c.model.visible = true; } done(); }, () => { if (c.pics === pics) c.model.visible = true; }); } // the old clothes stay on until the new ones are there
     if (first) drawLines(c); detail(c, c.isFar); dressMore(c);
   }
-  function dressMore(c) { worn.dress(c); const l = c.pics, i = l?.findIndex(p => !p.t); if (i >= 0) l.splice(i, 1); if (l && c.wearing) l.push({ users: 1, ready: c.wearing }); } // whoever waits for the clothes waits for the hat as well
+  function dressMore(c) { worn.dress(c); const f = winged(c), l = c.pics, i = l?.findIndex(p => !p.t); if (i >= 0) l.splice(i, 1); if (l && c.wearing) l.push({ users: 1, ready: c.wearing }); if (l && f) l.push({ users: 1, ready: f }); } // whoever waits for the clothes waits for the hat as well
 
   // ---------------------------------------------------------------- hair, cloth and what hangs on the belt
   function swingOf(c, who) {
@@ -311,7 +313,8 @@ export async function createPeople(scene, look) {
       d.set(0, 1, 0).applyQuaternion(q1); const low = a.y + d.y * LONG, y = clamp((0.03 - a.y) / LONG, -0.98, 0.7), w = Math.hypot(d.x, d.z); if (low < 0.03 && w > 0.05) { const m = Math.sqrt(1 - y * y) / w; q1.premultiply(q2.setFromUnitVectors(d, b.set(d.x * m, y, d.z * m))); }
     }
     if (k > 0) { M3.multiplyMatrices(M2, c.bones[SHAFT.bone].matrixWorld); b.copy(HAND.at).applyMatrix4(M3); q2.setFromRotationMatrix(M.extractRotation(M3)).multiply(HAND.q); if (c.lend) { b.copy(c.lend); q2.set(0, 0, 0, 1); } /* your arms are full: who you carry holds it (echo/carry_pose.js) */ a.lerp(b, k); a.y += Math.sin(k * Math.PI) * 0.12; q1.slerp(q2, k); }
-    if (UNDER[c.who] || c.caped || c.full !== undefined) g.visible = !c.before && (k > 0.04 || !UNDER[c.who] && !c.caped && !c.full); /* full: somebody lies in your arms, nothing sticks through them (echo/carry_pose.js) */ // caped: a cloak lies over it (combat/view_worn.js)
+    const winged_ = c.wings && !c.wings.away; if (winged_) g.visible = false; else if (g.visible === false && c.hadWings) g.visible = true; c.hadWings = !!winged_; // PRINCESS WINGS
+    if (!winged_ && (UNDER[c.who] || c.caped || c.full !== undefined)) g.visible = !c.before && (k > 0.04 || !UNDER[c.who] && !c.caped && !c.full); /* full: somebody lies in your arms, nothing sticks through them (echo/carry_pose.js) */ // caped: a cloak lies over it (combat/view_worn.js)
     g.position.copy(a); g.quaternion.copy(q1); g.morphTargetInfluences[0] = c.open;
   }
 
@@ -349,13 +352,13 @@ export async function createPeople(scene, look) {
     if (c.before && (++c.before.n > 900 || (c.before.n > 3 && c.model.visible && !look.isWaiting(c.root)))) past(c);
     if (c.before) c.umb.visible = false; // one umbrella is enough
     if (c.X && !extra.anim) { extra = Object.assign(c.X, extra); extra.anim = c.clip; }
-    c.motion.update(p, dt, t, extra); extra?.body?.(c, dt); mood(c, extra, dt); // body: who bends down to an animal (echo/touch.js)
+    const air = p.glide || extra.umbrella > 0.5, hold = extra.umbrella; if (c.wings) c.wings.away = c.behind > 0; /* somebody sits behind you on your animal (echo/ride_two.js): the umbrella, as before */ const own = c.wings && !c.wings.away; if (own) extra.umbrella = 0; /* no stick in the hand */ c.motion.update(p, dt, t, extra); if (own) { extra.umbrella = hold; fly.pose(c, p.glide && !extra.anim && !extra.body && !c.full, dt); } extra?.body?.(c, dt); mood(c, extra, dt); // body: who bends down to an animal (echo/touch.js)
     const h = Math.min(dt, 1 / 30); c.squashV += (-c.squash * 260 - c.squashV * 18) * h; c.squash = clamp(c.squash + c.squashV * h, -1, 1); const q = 1 + c.squash * 0.3; c.tilt.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); // a jelly wobble for landing and jumping
     c.tilt.position.y = c.hover || 0; c.root.updateWorldMatrix(false, false); c.tilt.updateWorldMatrix(false, false); c.model.updateWorldMatrix(false, false);
     if (c.lid) c.bones.x_lid.position.copy(c.lid).addScaledVector(STICKS.bo[1].dir, c.slip[1]);
     c.bones.hips.updateMatrixWorld(true); duck(c, dt);
     if (c.gather.length || LAP[c.who]) gather(c, dt);
-    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); if (c.lap) { c.lap.set(c.held * c.held * (3 - 2 * c.held)); if (c.held > 0) c.bones.hips.updateMatrixWorld(true); } umbrella(c, p.glide || extra.umbrella > 0.5, dt, !!p.ground); worn.move(c, dt, t, p, !!extra.anim || !!extra.body || !!c.busy);
+    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); if (c.lap) { c.lap.set(c.held * c.held * (3 - 2 * c.held)); if (c.held > 0) c.bones.hips.updateMatrixWorld(true); } umbrella(c, air && !(c.wings && !c.wings.away), dt, !!p.ground); if (c.wings) { fly.step(c, air, dt, p, !!extra.anim || !!extra.body || !!c.busy); c.wings.mesh.visible = !c.before && !c.wings.away; } worn.move(c, dt, t, p, !!extra.anim || !!extra.body || !!c.busy);
   }
   function nameTag(text) {
     const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 256; k.height = 64;
