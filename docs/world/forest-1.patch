@@ -1,0 +1,476 @@
+From ffdb65b8881bbac950e5033df217a92a496ebff9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 19:27:08 +0000
+Subject: [PATCH] Haunted land: first version of the awake garden, one dial
+ setAwake(0..1), also as a ring from one point
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01S2rYGN1xBsrpKtvD9LYa4D
+---
+ web/sky/early.js            |   2 +-
+ web/sky/echo/awake/awake.js | 107 ++++++++++++++++++++++++++++++++++++
+ web/sky/echo/awake/paint.js |  36 ++++++++++++
+ web/sky/echo/haunt.js       |  14 +++--
+ web/sky/echo/haunt_house.js |  25 ++++++---
+ web/sky/look.js             |  21 ++++---
+ web/sky/nature.js           |  26 +++++----
+ 7 files changed, 199 insertions(+), 32 deletions(-)
+ create mode 100644 web/sky/echo/awake/awake.js
+ create mode 100644 web/sky/echo/awake/paint.js
+
+diff --git a/web/sky/early.js b/web/sky/early.js
+index ba8f73012..26bcce54a 100644
+--- a/web/sky/early.js
++++ b/web/sky/early.js
+@@ -8,7 +8,7 @@ const SCRIPTS = /* LIST */ {
+   start: 'main.js sim.js combat/rt_exact.js places.js kit.js courses.js world.js ../vendor/three-0.188.0/three-wok.min.js camera.js lens.js herd.js aside.js plain.js input.js icons.js ui.js texts.js profile.js echo/rules/wear.js device.js again.js fetch.js files.js echo/meter.js echo/store.js echo/rules/core.js echo/rules/species.js echo/rules/giants.js echo/rules/grow.js echo/rules/clock.js echo/rules/rand.js echo/rules/wilds.js echo/rules/battle.js echo/rules/keepers.js echo/rules/field.js echo/rules/moves.js echo/rules/catch.js echo/rules/temples.js echo/rules/trials.js echo/rules/treasures.js echo/rules/guards.js echo/rules/lands.js echo/rules/hero.js echo/rules/spells.js echo/rules/spells_more.js echo/rules/mood.js echo/rules/forge.js echo/rules/hunt.js echo/rules/habitat.js echo/rules/homes_a.js echo/rules/homes_b.js echo/rules/house.js echo/rules/homes.js echo/guide.js echo/lights.js echo/nav.js echo/watch.js echo/feel.js echo/voices.js combat/same_ground.js places/wharf.js places/harbour.js moves.js echo/same_clock.js',
+   home: 'pieces.js look.js stars.js nature.js people.js wear.js fx.js audio.js echo/music.js places/isles.js places/resto_plan.js places/resto_front.js places/resto_yard.js echo/giant_gifts.js echo/habitat/ground.js',
+   castle: 'places/castle.js places/discover.js places/turtle.js places/rim.js places/rim_table.js places/demon.js echo/rules/keep_places.js echo/castle.js echo/keep/foes.js echo/rules/keep.js echo/bellwater/wilds.js echo/cells.js echo/lighter.js combat/lair.js combat/profile_open.js combat/profile_ground.js combat/profile_path.js combat/rules.js combat/rt_space.js combat/rt_target.js combat/rt_assist.js combat/rt_hits.js combat/rt_nature.js combat/rt_habits.js combat/rt_kits.js combat/rt_walk.js combat/rt_brain.js combat/rt_wilds.js combat/rt_croaker.js combat/rt_autumn.js combat/rt_waters.js combat/rt_plough.js combat/rt_empress.js combat/rt_ashyoke.js combat/rt_mountain.js combat/rt_rhythm.js combat/rt_bellhart.js combat/rt_peril.js combat/rt_skerrok.js combat/rt_keen.js combat/rt_herd.js combat/rt_gap.js combat/rt_spells.js combat/rt_skills.js combat/rt_magic.js combat/rt_more.js combat/rt_does_two.js combat/rt_does_mirror.js combat/rt_wand.js combat/rt_does_thunder.js combat/rt_does_hound.js combat/rt_does_sky.js combat/rt_aloft.js combat/rt_does_courier.js combat/rt_broad.js combat/rt_does_hotlines.js combat/rt_does_palms.js combat/rt_does_starless.js combat/rt_does_altar.js combat/rt_added.js combat/rt_finale.js combat/rt_full.js combat/rt_joints.js combat/rt_tricks.js combat/rt_beat.js combat/rt_threats.js combat/rt_sight.js combat/rt_guests.js combat/rt_plain.js combat/rt_strike.js combat/rt_carry.js combat/rt_hero.js combat/rt_evade.js combat/rt_reach.js combat/rt_brink.js combat/rt_rim.js combat/profile_version.js echo/rules/tale_foes.js combat/entrance_lands.js echo/beasts/_move.js echo/vesper/door.js echo/folk.js echo/folk_draw.js echo/tales/smile.js echo/tales/mouth.js echo/crowd_pack.js echo/folk_dragon.js echo/folk_moves.js echo/tales/loose.js echo/race_look.js echo/race.js echo/finds_shapes.js echo/race_mates.js echo/games/room.js echo/games/word.js echo/games/volley_word.js echo/race_way.js echo/cannon.js echo/castle_guide.js echo/cards/last.js echo/demon/gate.js echo/travel.js echo/turtles.js echo/turtle_body.js echo/turtle_voice.js echo/homeshell.js echo/park/skyline.js echo/berth.js echo/ship.js echo/harbour.js echo/houses.js echo/bands_show.js echo/quest_sign.js',
+-  haunt: 'places/haunt.js places/discover.js places/turtle.js places/rim.js places/rim_table.js echo/haunt.js echo/haunt_house.js echo/before.js echo/haunt_cover.js echo/haunt_rules.js echo/folk.js echo/folk_draw.js echo/tales/smile.js echo/tales/mouth.js echo/crowd_pack.js echo/folk_dragon.js echo/folk_moves.js echo/tales/loose.js echo/haunt_lens.js combat/room_lens.js echo/travel.js echo/turtles.js echo/turtle_body.js echo/turtle_voice.js echo/homeshell.js echo/park/skyline.js echo/berth.js echo/ship.js echo/harbour.js echo/houses.js echo/bands_show.js echo/quest_sign.js',
++  haunt: 'places/haunt.js places/discover.js places/turtle.js places/rim.js places/rim_table.js echo/haunt.js echo/awake/awake.js echo/awake/paint.js echo/haunt_house.js echo/before.js echo/haunt_cover.js echo/haunt_rules.js echo/folk.js echo/folk_draw.js echo/tales/smile.js echo/tales/mouth.js echo/crowd_pack.js echo/folk_dragon.js echo/folk_moves.js echo/tales/loose.js echo/haunt_lens.js combat/room_lens.js echo/travel.js echo/turtles.js echo/turtle_body.js echo/turtle_voice.js echo/homeshell.js echo/park/skyline.js echo/berth.js echo/ship.js echo/harbour.js echo/houses.js echo/bands_show.js echo/quest_sign.js',
+   fair: 'places/fair.js places/turtle.js places/rim.js places/rim_table.js places/fair_rides.js echo/games/fair.js echo/fair.js echo/fair_mates.js echo/mates_say.js echo/helm.js combat/rt_peril.js combat/rt_space.js combat/rt_target.js combat/rt_hits.js combat/rt_nature.js combat/rt_habits.js combat/rt_kits.js combat/rt_walk.js combat/rt_brain.js combat/rt_wilds.js combat/rt_croaker.js combat/rt_autumn.js combat/rt_waters.js combat/rt_plough.js combat/rt_empress.js combat/rt_ashyoke.js combat/rt_mountain.js combat/rt_rhythm.js combat/rt_bellhart.js combat/rt_skerrok.js combat/rt_keen.js combat/rt_herd.js combat/rt_gap.js combat/rt_spells.js combat/rt_skills.js combat/rt_magic.js combat/rt_more.js combat/rt_does_two.js combat/rt_does_mirror.js combat/rt_wand.js combat/rt_does_thunder.js combat/rt_does_hound.js combat/rt_does_sky.js combat/rt_aloft.js combat/rt_does_courier.js combat/rt_broad.js combat/rt_does_hotlines.js combat/rt_does_palms.js combat/rt_does_starless.js combat/rt_does_altar.js combat/rt_added.js combat/rt_finale.js combat/rt_full.js combat/rt_joints.js combat/rt_tricks.js combat/rt_beat.js combat/finale_early.js echo/mates_wild.js echo/foothold.js echo/fair_scene.js echo/fair_stalls.js echo/fair_folk.js echo/folk.js echo/folk_draw.js echo/tales/smile.js echo/tales/mouth.js echo/crowd_pack.js echo/folk_dragon.js echo/folk_moves.js echo/tales/loose.js echo/travel.js echo/turtles.js echo/turtle_body.js echo/turtle_voice.js echo/homeshell.js echo/park/skyline.js echo/berth.js echo/ship.js echo/harbour.js echo/houses.js echo/bands_show.js echo/quest_sign.js',
+   peak: 'places/peak.js places/peak_way.js places/peak_gate.js places/discover.js places/turtle.js places/rim.js places/rim_table.js places/peak_face.js echo/peak.js echo/peak_rock.js echo/peak_veil.js echo/peak_flame.js echo/giants.js combat/entrance_peak.js echo/beasts/_move.js combat/giant_shape.js combat/lair.js combat/profile_open.js combat/profile_ground.js combat/profile_path.js combat/rules.js combat/rt_space.js combat/rt_target.js combat/rt_assist.js combat/rt_hits.js combat/rt_nature.js combat/rt_habits.js combat/rt_kits.js combat/rt_walk.js combat/rt_brain.js combat/rt_wilds.js combat/rt_croaker.js combat/rt_autumn.js combat/rt_waters.js combat/rt_plough.js combat/rt_empress.js combat/rt_ashyoke.js combat/rt_mountain.js combat/rt_rhythm.js combat/rt_bellhart.js combat/rt_peril.js combat/rt_skerrok.js combat/rt_keen.js combat/rt_herd.js combat/rt_gap.js combat/rt_spells.js combat/rt_skills.js combat/rt_magic.js combat/rt_more.js combat/rt_does_two.js combat/rt_does_mirror.js combat/rt_wand.js combat/rt_does_thunder.js combat/rt_does_hound.js combat/rt_does_sky.js combat/rt_aloft.js combat/rt_does_courier.js combat/rt_broad.js combat/rt_does_hotlines.js combat/rt_does_palms.js combat/rt_does_starless.js combat/rt_does_altar.js combat/rt_added.js combat/rt_finale.js combat/rt_full.js combat/rt_joints.js combat/rt_tricks.js combat/rt_beat.js combat/rt_threats.js combat/rt_sight.js combat/rt_guests.js combat/rt_plain.js combat/rt_strike.js combat/rt_carry.js combat/rt_hero.js combat/rt_evade.js combat/rt_reach.js combat/rt_brink.js combat/rt_rim.js echo/rules/keep_places.js combat/profile_version.js echo/rules/tale_foes.js echo/peak_back.js echo/peak_story.js echo/rules/story_form.js echo/rules/snow.js echo/travel.js echo/turtles.js echo/turtle_body.js echo/turtle_voice.js echo/homeshell.js echo/park/skyline.js echo/berth.js echo/ship.js echo/harbour.js echo/houses.js echo/bands_show.js echo/quest_sign.js',
+   park: 'places/park.js places/park_gardens.js places/turtle.js places/rim.js places/rim_table.js places/park_solid.js echo/games/park.js echo/park.js places/park_rides.js places/fair_rides.js echo/park/kit.js echo/park/craft.js echo/park/town.js echo/park/facades.js echo/park/palace.js echo/park/machines.js echo/park/seats.js echo/park/workshop.js echo/park/festival.js echo/park/passengers.js echo/folk_draw.js echo/tales/smile.js echo/tales/mouth.js echo/crowd_pack.js echo/park/visitors.js echo/games/calm.js echo/games/low.js echo/games/list.js echo/folk.js echo/folk_dragon.js echo/folk_moves.js echo/tales/loose.js echo/park/guide.js echo/park/companions.js echo/park/mates.js echo/mates_say.js echo/helm.js combat/rt_peril.js combat/rt_space.js combat/rt_target.js combat/rt_hits.js combat/rt_nature.js combat/rt_habits.js combat/rt_kits.js combat/rt_walk.js combat/rt_brain.js combat/rt_wilds.js combat/rt_croaker.js combat/rt_autumn.js combat/rt_waters.js combat/rt_plough.js combat/rt_empress.js combat/rt_ashyoke.js combat/rt_mountain.js combat/rt_rhythm.js combat/rt_bellhart.js combat/rt_skerrok.js combat/rt_keen.js combat/rt_herd.js combat/rt_gap.js combat/rt_spells.js combat/rt_skills.js combat/rt_magic.js combat/rt_more.js combat/rt_does_two.js combat/rt_does_mirror.js combat/rt_wand.js combat/rt_does_thunder.js combat/rt_does_hound.js combat/rt_does_sky.js combat/rt_aloft.js combat/rt_does_courier.js combat/rt_broad.js combat/rt_does_hotlines.js combat/rt_does_palms.js combat/rt_does_starless.js combat/rt_does_altar.js combat/rt_added.js combat/rt_finale.js combat/rt_full.js combat/rt_joints.js combat/rt_tricks.js combat/rt_beat.js combat/finale_early.js echo/mates_wild.js echo/park/occupant.js echo/games/live.js echo/party/list.js echo/party/plaza.js echo/travel.js echo/turtles.js echo/turtle_body.js echo/turtle_voice.js echo/homeshell.js echo/park/skyline.js echo/berth.js echo/ship.js echo/harbour.js echo/houses.js echo/bands_show.js echo/quest_sign.js',
+diff --git a/web/sky/echo/awake/awake.js b/web/sky/echo/awake/awake.js
+new file mode 100644
+index 000000000..a1f325b48
+--- /dev/null
++++ b/web/sky/echo/awake/awake.js
+@@ -0,0 +1,107 @@
++// WOLKENTUIN: THE AWAKE GARDEN. The haunted land for one day as it was before the hundred year night: a summer morning. The same ground, the same walls; only the
++// looks change, with one dial.
++//   createAwake({ w, look, C, H }) -> { set(k, from), k, update(dt, me), dispose }
++//     set(k): 0 = haunted, 1 = awake, all over the land at once. set(k, { x, z }): the same dial, but the garden wakes up in a ring that runs out from that place
++//     (film 2: the pond), and set(k, from) with k going down lets the dusk come back in the same way
++// What was there gets other colours: ground, grass and water in nature.js (nWake), the light in look.js (wake), house and trees in haunt_house.js (uWake).
++// What is added stands here, in few draws: crowns on the bare trees (1), flowers, roses, ferns and butterflies (1), lilies (1), fish (1).
++import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
++import { GROVE, FENCE, POND, GATE, STONES, PORCH, WINDOWS, ROOMS } from '../../places/haunt.js';
++import { flowerSheet, CELLS, at } from './paint.js';
++const { min, max, abs, hypot, sin, cos, PI, sqrt, floor } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
++const FAR = 78, EDGE = 5; // as far as the ring has to run, and how wide its edge is (nAwake in nature.js)
++
++// how much of every flower grows at a place: long drifts that lie beside each other
++const wave = (x, z, a, b, c) => sin(x * a + z * b + c) + .6 * sin(x * b * 1.7 - z * a * 1.9 + c * 2.3) + .35 * sin(x * .31 + z * .27 + c * 5);
++export function fieldAt(x, z) { const l = [['blue', wave(x, z, .11, .17, 1.2)], ['yellow', wave(x, z, .15, -.09, 3.9)], ['white', wave(x, z, -.08, .19, 5.6)], ['lupin', wave(x, z, .19, .12, 2.6) - .75], ['mixed', wave(x, z, .07, -.21, .4) - .1]].sort((a, b) => b[1] - a[1]); return { kind: l[0][0], much: clamp(l[0][1] * .8 + .1), second: l[1][0] }; }
++const TINT = { blue: [70, 116, 236], yellow: [255, 212, 52], white: [246, 247, 252], lupin: [128, 116, 228], mixed: [240, 200, 170] };
++const toLine = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], u = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz)); return hypot(p[0] - a[0] - dx * u, p[1] - a[1] - dz * u); };
++
++const VERT = `attribute vec4 aA, aB, aC; uniform float nT, uFar; uniform vec4 nWake; uniform vec3 nWind, nMe; varying vec2 vU; varying vec3 vW; varying float vH, vS;
++void main() { // aA: place and size. aB: [picture u, v, own number 0..1, way it stands: 9 turns to you, 8 lies flat, 7 a butterfly's wing, 6 a fish; less: looks that way (yaw)]. aC: [width, light, sways, side]
++  vec3 q = position, at = aA.xyz, p; float t = nT, id = aB.z, k = max(nWake.w, nWake.z > 0.0 ? 1.0 - smoothstep(nWake.z - ${EDGE.toFixed(1)}, nWake.z, distance(at.xz, nWake.xy)) : 0.0);
++  float grow = smoothstep(id * 0.6, id * 0.6 + 0.4, k), away = distance(cameraPosition, at); grow *= 1.0 + 0.3 * sin(grow * 3.14159); float s = aA.w * grow;
++  vH = q.y; vS = aC.y; vU = aB.xy + (uv * 0.984 + 0.008) * 0.25; vec2 W = normalize(nWind.xy + 0.0001); float g = sin(t * 1.3 + at.x * 0.35 + at.z * 0.22) * 0.5 + 0.5, blow = (0.03 + 0.15 * g) * aC.z;
++  if (aB.w > 8.5) { s *= (1.0 - smoothstep(uFar * 0.8, uFar, away + id * uFar * 0.12)) * smoothstep(0.6, 1.9, away); vec2 r = normalize(vec2(viewMatrix[0][0], viewMatrix[2][0])), m = at.xz - nMe.xz; float n = length(m), push = (1.0 - smoothstep(0.2, 0.95, n)) * step(abs(nMe.y - at.y), 1.2);
++    p = at + vec3(r.x * q.x * aC.x, q.y * (1.0 - 0.4 * push), r.y * q.x * aC.x) * s; p.xz += (W * blow + vec2(sin(t * 2.3 + id * 40.0), cos(t * 1.9 + id * 31.0)) * 0.025) * q.y * q.y * s + m / (n + 0.05) * push * 0.35 * q.y; }
++  else if (aB.w > 7.5) { float c = cos(id * 6.28), e = sin(id * 6.28); vec2 f = vec2(q.x * aC.x, q.y - 0.5) * s; p = at + vec3(f.x * c - f.y * e, 0.0, f.x * e + f.y * c); vH = 0.9; }
++  else if (aB.w > 6.5) { // on a wandering way; the wings clap in bursts
++    float n = id * 90.0, u = t * (0.20 + 0.12 * id) + n; vec3 d = vec3(sin(u) * 1.9 + sin(u * 2.3) * 0.6, 0.35 * sin(u * 3.1) + 0.10 * sin(t * 6.0 + n), cos(u * 0.9) * 1.9 + sin(u * 1.7) * 0.5); vec2 v = normalize(vec2(cos(u) * 1.9 + cos(u * 2.3) * 1.38, -sin(u * 0.9) * 1.71 + cos(u * 1.7) * 0.85) + 0.0001);
++    float a = 0.15 + 1.15 * abs(sin(t * (9.0 + 3.0 * id) + n)), out_ = q.x + 0.5; vec2 r = vec2(-v.y, v.x) * aC.w; p = at + d + (vec3(r.x * cos(a), sin(a), r.y * cos(a)) * out_ + vec3(v.x, 0.0, v.y) * (q.y - 0.5)) * s; vH = 0.95; }
++  else if (aB.w > 5.5) { float u = t * (0.10 + 0.10 * id) * aC.w + id * 60.0, r = aC.z * (0.75 + 0.25 * sin(u * 1.7)); vec2 c = vec2(cos(u), sin(u)), v = vec2(-c.y, c.x) * aC.w, f = vec2(-v.y, v.x); float side = (q.y - 0.5) * 0.9 + sin(q.x * 4.0 - t * 5.0 - id * 9.0) * 0.07 * (0.6 - q.x);
++    p = at + vec3(c.x * r + (v.x * q.x + f.x * side) * s, 0.0, c.y * r + (v.y * q.x + f.y * side) * s); vH = 0.9; }
++  else { vec2 r = vec2(cos(aB.w), -sin(aB.w)), f = vec2(sin(aB.w), cos(aB.w)); float lift = (sin(id * 77.0) * 0.5 + 0.5) * 0.16 + abs(q.x) * -0.10 + 0.05 * blow * sin(t * 2.0 + id * 30.0); vec2 h = vec2(q.x * aC.x, q.y - 0.5); float a = (id - 0.5) * 2.4; h = vec2(h.x * cos(a) - h.y * sin(a), h.x * sin(a) + h.y * cos(a)) * s; p = at + vec3(r.x * h.x + f.x * lift, h.y, r.y * h.x + f.y * lift); vH = 0.62 + 0.38 * q.y; }
++  vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`;
++const FRAG = pars => `${pars}
++uniform sampler2D map; varying vec2 vU; varying vec3 vW; varying float vH, vS;
++void main() { vec4 c = texture2D(map, vU); if (c.a < 0.5) discard; vec3 l = skSunCol * 0.56 + skUp * 0.42; c.rgb *= l * mix(0.42, 1.10, smoothstep(0.0, 0.7, vH)) * vS; c.rgb += c.rgb * skSunCol * 0.14 * vH;
++  gl_FragColor = vec4(skFog(c.rgb, vW), 1.0);
++  #include <tonemapping_fragment>
++  #include <colorspace_fragment>
++}`;
++
++export function createAwake({ w, look, C, H }) {
++  const low = look.tier === 'low', high = look.tier === 'high', N = w.nature?.know, W = w.nature?.wake || new THREE.Vector4(), land = C.solids.find(s => s.kind === 'land' && s.area === 'haunt'), top = (x, z) => land.top(x, z), own = [], group = new THREE.Group(); group.name = 'awake'; group.visible = false; w.scene.add(group);
++  let seed = 20261227; const R = () => (seed = (seed * 48271) % 2147483647) / 2147483647, rr = (a, b) => a + R() * (b - a); let made = false, k = 0, uni, flowers, crowns, lilies;
++  const road = (x, z) => { let d = 1e9; for (const p of C.paths) for (let i = 1; i < p.pts.length; i++) d = min(d, toLine([x, z], p.pts[i - 1], p.pts[i]) - p.w / 2); return d; }, wet = (x, z) => min(hypot(x - POND.x, z - POND.z) - POND.r, hypot(x - POND.x + 3.2, z - POND.z - 2.2) - 3.6, hypot(x - POND.x - 3, z - POND.z + 2.4) - 3.4);
++  const inHouse = (x, z, e = .35) => (abs(x) < 15.3 + e && z > -26.3 - e && z < -7.7 + e) || (x > PORCH.x0 - e && x < PORCH.x1 + e && z > -9 && z < PORCH.z1 + 1.6);
++  const free = (x, z) => land.sd(x, z) < -.7 && !inHouse(x, z) && road(x, z) > .25 && wet(x, z) > .3;
++
++  // ------------------------------------------------------------ all flat pictures: one draw
++  const CELL = 9, cells = new Map();
++  function put(name, x, y, z, size, way, { wide = 1, light = 1, sway = 1, side = 1, id = R() } = {}) { const key = floor(x / CELL) + ',' + floor(z / CELL); let c = cells.get(key); if (!c) cells.set(key, c = { x: (floor(x / CELL) + .5) * CELL, z: (floor(z / CELL) + .5) * CELL, l: [], up: 1 }); const [u, v] = at(CELLS[name]); c.up = max(c.up, y + size); c.l.push([x, y, z, size, u, v, id, way, wide, light, sway, side]); }
++  function sow() {
++    const thick = low ? 3.4 : high ? 7 : 5, box = [-70, 70, -58, 54], step = 1 / sqrt(thick);
++    for (let z = box[2]; z < box[3]; z += step) for (let x = box[0]; x < box[1]; x += step) { // the fields
++      const px = x + R() * step, pz = z + R() * step; if (!free(px, pz)) continue; const f = fieldAt(px, pz), edge = smooth(.2, 1.6, road(px, pz)), n = R(); let kind = R() < .16 ? f.second : f.kind;
++      if (n > (f.much * .95 + .06) * (.45 + .55 * edge)) { if (n > .86) put('tall', px, top(px, pz) - .04, pz, rr(.4, .72), 9, { light: rr(1.05, 1.25) }); continue; }
++      if (edge < .7 && kind === 'lupin') kind = 'white'; const t = kind === 'lupin' ? rr(.6, 1.05) : rr(.34, .62); put(kind, px, top(px, pz) - .04, pz, t, 9, { wide: R() < .5 ? -1.05 : 1.05, light: rr(.92, 1.1) }); }
++    const ring = (x, z, r0, r1, n, name, s0, s1, o) => { for (let i = 0; i < n; i++) { const a = R() * 6.283, r = rr(r0, r1), u = x + cos(a) * r, v = z + sin(a) * r; if (free(u, v)) put(name, u, top(u, v) - .06, v, rr(s0, s1), 9, o); } };
++    for (const [, x, z, , s] of GROVE) { ring(x, z, .5 * s, 1.5 * s, 5, 'fern', .6, 1.0, { wide: 1.25 }); ring(x, z, .6, 2.4, 3, 'blush', .5, .75); for (let i = 0; i < 4; i++) { const a = R() * 6.3, r = rr(.4, 1.6); put('moss', x + cos(a) * r, top(x + cos(a) * r, z + sin(a) * r) + .03 + i * .008, z + sin(a) * r, rr(1.1, 2), 8); } }
++    for (const [x, z] of STONES) { ring(x, z, .45, .95, 7, 'rose', .5, .8); ring(x, z, .8, 1.5, 6, 'white', .4, .55); }
++    { const n = low ? 60 : 100; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rr(-.03, .03); let r = 3; const x = u => POND.x + cos(a) * u, z = u => POND.z + sin(a) * u; while (r < 12 && wet(x(r), z(r)) < .45) r += .12; const kind = ['tall', 'blue', 'white', 'tall', 'yellow', 'fern', 'lupin'][i % 7]; if (road(x(r), z(r)) > .5) put(kind, x(r), top(x(r), z(r)) - .05, z(r), kind === 'tall' ? rr(.8, 1.25) : rr(.5, .8), 9); } }
++    // roses: bushes along the house, over the fence, and climbing up the walls between the windows
++    for (let x = -15; x <= 15; x += .55) if (abs(x) > 4.3 && !(x > -10.8 && x < -7.2)) put('rose', x, top(x, -7) - .1, -7.15 + rr(-.1, .25), rr(.8, 1.25), 9, { wide: 1.1, sway: .4 }); for (const s of [-1, 1]) for (let z = -25.6; z < -8; z += .6) put('rose', s * 15.75, top(s * 16, z) - .1, z, rr(.8, 1.25), 9, { wide: 1.1, sway: .4 });
++    for (const f of FENCE) for (let i = 0; i < (low ? 6 : 9); i++) for (const s of [-1, 1]) put(i % 4 ? 'spray' : 'ivy', f.x + rr(-1.2, 1.2), rr(.5, 1.75) , f.z + s * .1, rr(.55, .85), s > 0 ? 0 : PI, { sway: .3 });
++    for (const s of [-1, 1]) for (let i = 0; i < 26; i++) { const y = rr(.2, 3.9), a = i % 2 ? 0 : PI; put(i % 3 ? 'spray' : 'ivy', GATE.x + s * (2.35 + rr(-.5, .5)), y, GATE.z + (a ? -.52 : .52), rr(.6, 1), a, { sway: .3 }); }
++    const hole = (x, y, side = 's') => WINDOWS.some(([room, s, m, wd, lo, hi]) => s === side && abs(x - m) < wd / 2 + .35 && y > ROOMS[room].y0 + lo - .35 && y < ROOMS[room].y0 + hi + .35);
++    const vine = (x, z, yaw, h, n, spread) => { for (let i = 0; i < n; i++) { const u = (i + R()) / n, y = .3 + u * h, d = spread * (.35 + .65 * u) * rr(-1, 1), X = x + cos(yaw) * d, Z = z - sin(yaw) * d; if (hole(abs(yaw) < .1 ? X : Z, y, abs(yaw) < .1 ? 's' : yaw > 0 ? 'e' : 'w')) continue; put(R() < .42 ? 'ivy' : 'spray', X + sin(yaw) * .06, y, Z + cos(yaw) * .06, rr(.75, 1.25), yaw, { light: rr(.92, 1.08), sway: .35 }); } };
++    const m = low ? 1 : 1.5; for (const [x, h, n, s] of [[-14.4, 8.6, 58, .9], [-11.4, 4.6, 24, .7], [-5.2, 7.6, 44, .9], [5.2, 8.4, 50, .9], [9.6, 5.6, 34, .9], [14.4, 7.4, 48, .9]]) vine(x, -7.84, 0, h, n * m, s); for (const [z, h, n] of [[-9, 8, 46], [-14.5, 5, 28], [-20, 7.5, 40], [-25.4, 6, 32]]) { vine(15.32, z, PI / 2, h, n * m, .9); vine(-15.32, z, -PI / 2, h, n * m, .9); }
++    for (let x = -14.6; x < 14.7; x += low ? .5 : .36) { const y = 4.75 + .22 * sin(x * 1.3) + rr(-.2, .2); if (abs(x) > 4.2 && !hole(x, y)) put(R() < .5 ? 'ivy' : 'spray', x, y, -7.78, rr(.7, 1.05), 0, { sway: .35 }); } // a garland over the ground floor
++    for (const s of [-1, 1]) for (const z of [-7.2, -5.2]) for (let i = 0; i < 9; i++) put(i % 3 ? 'spray' : 'ivy', s * 3.0 + rr(-.12, .12), .8 + i * .38, z + .24, rr(.5, .72), 0, { sway: .3 }); for (let x = -3.6; x <= 3.6; x += .42) put('spray', x, 4.32 + .12 * sin(x * 2), -4.22, rr(.6, .85), 0, { sway: .3 }); // the porch
++    // butterflies over the flowers, fish in the pond
++    for (let i = 0; i < (low ? 14 : 24); i++) { const near = i % 2, a = R() * 6.283, r = near ? rr(6, 11) : rr(12, 34), x = (near ? POND.x : 0) + cos(a) * r, z = (near ? POND.z : 6) + sin(a) * r, id = R(); if (inHouse(x, z, 3)) continue; for (const side of [-1, 1]) put(i % 3 ? 'wing' : 'wing2', x, max(0, top(x, z)) + rr(.8, 1) * 1.1, z, .3, 7, { side, id, light: 1.1 }); }
++    for (let i = 0; i < 9; i++) put('koi', POND.x + [0, -2.4, 2.2][i % 3], POND.y - .05 - .008 * i, POND.z + [0, 1.6, -1.8][i % 3], rr(.8, 1.2), 6, { sway: i % 3 ? rr(.9, 1.8) : rr(2.2, 3.9), side: i % 2 ? 1 : -1 });
++    let n = 0; for (const c of cells.values()) { n += c.l.length; c.data = c.l.map(q => q); } return n;
++  }
++  let A, B, D, list = [], sum = -1; const ball = new THREE.Sphere(), LENS = new THREE.Frustum(), M = new THREE.Matrix4();
++  function cull(cam) {
++    LENS.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const e = cam.position, far = uni.uFar.value; let h = 7, n = 0;
++    for (let i = 0; i < list.length; i++) { const c = list[i], d = hypot(c.x - e.x, c.z - e.z); ball.center.set(c.x, c.up / 2, c.z); ball.radius = 7.2 + c.up / 2 + d * .1; let on = d < (c.up > 3.2 ? 200 : far + 7) ? 1 : 0; for (let j = 0; j < 5 && on; j++) if (LENS.planes[j].distanceToPoint(ball.center) < -ball.radius) on = 0; if (on !== c.on) { c.on = on; h = -1; } }
++    if (h > 0) return; for (const c of list) if (c.on) for (const q of c.l) { A.array.set(q.slice(0, 4), n * 4); B.array.set(q.slice(4, 8), n * 4); D.array.set(q.slice(8, 12), n * 4); n++; } flowers.geometry.instanceCount = n; A.needsUpdate = B.needsUpdate = D.needsUpdate = true;
++  }
++
++  // ------------------------------------------------------------ crowns on the bare trees: one form, one draw; every cluster of leaves is a card that looks at you (LEAF in nature.js)
++  function crown() {
++    const n = low ? 46 : high ? 120 : 84, pos = [], nor = [], uv = [], col = [], card = [], sway = [], idx = [];
++    for (let i = 0; i < n; i++) { const u = (i + .5) / n, y = 1 - 2 * u, a = i * 2.39996, q = sqrt(1 - y * y), r = .72 + .28 * R(), lump = 1 + .16 * sin(a * 3 + y * 4), x = cos(a) * q * r * lump, z = sin(a) * q * r * lump, h = max(-.62, y) * r, sz = rr(.40, .56), pic = [[0, .75], [.25, .75], [.75, .5]][i % 3], lit = .62 + .38 * smooth(-.7, .8, y) , warm = .06 * smooth(0, 1, y);
++      for (const [cx, cy, s, t] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { pos.push(x * 3.1, h * 2.35, z * 3.1); nor.push(x, h * .9 + .25, z); uv.push(pic[0] + .005 + s * .24, pic[1] + .005 + t * .24); col.push(lit + warm, lit + warm * .6, lit * .92); card.push(cx * sz * 2.5, cy * sz * 2.5); sway.push(.8); } const b = i * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
++    const g = new THREE.BufferGeometry(); for (const [name, l, m] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3], ['_card', card, 2], ['_sway', sway, 1]]) g.setAttribute(name, new THREE.Float32BufferAttribute(l, m)); g.setIndex(idx); own.push(g);
++    const mat = w.nature.kin('tree_round')[0].material, o = new THREE.InstancedMesh(g, mat, GROVE.length), c = new THREE.Color(); o.name = 'crowns'; o.frustumCulled = false; own.push(o); GROVE.forEach(([, x, z, , s], i) => { c.setRGB(...[[1.05, 1.08, .72], [.86, 1.04, .74], [1.16, 1.10, .62], [.95, 1.02, .85]][i % 4]); o.setColorAt(i, c); }); return o;
++  }
++  const own_ = (x, z) => max(W.w, W.z > 0 ? 1 - smooth(W.z - EDGE, W.z, hypot(x - W.x, z - W.y)) : 0), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
++  function grow() { GROVE.forEach(([n, x, z, yaw, s], i) => { const q = own_(x, z), g = q * (1 + .12 * sin(q * PI)) * s * .98; crowns.setMatrixAt(i, M.compose(P.set(x, top(x, z) + (n === 'tree_a' ? 5.5 : 5.0) * s, z), Q.setFromAxisAngle(UP, yaw), S.setScalar(max(.001, g)))); }); crowns.instanceMatrix.needsUpdate = true; if (lilies) { LILY.forEach(([x, z, s, a], i) => lilies.setMatrixAt(i, M.compose(P.set(POND.x + x, POND.y + .02, POND.z + z), Q.setFromAxisAngle(UP, a), S.setScalar(max(.001, own_(POND.x + x, POND.z + z) * s))))); lilies.instanceMatrix.needsUpdate = true; } }
++  const LILY = [[-4.2, 2.9, 1.05, 0], [-2.7, 3.7, .8, 1.2], [-5.0, 1.0, .7, 2.2], [3.4, -3.9, 1, .7], [4.6, -2.2, .8, 3], [2.4, 3.2, .85, 4.1], [-1.4, -3.9, .95, 5], [3.6, 1.6, .7, 2.6]];
++
++  function make() {
++    made = true; const map = flowerSheet(low); own.push(map); uni = { ...look.glsl.uniforms, map: { value: map }, nT: N.nT, nWake: N.nWake, nWind: N.nWind, nMe: N.nMe, uFar: { value: low ? 27 : high ? 60 : 42 } }; const n = sow(); list = [...cells.values()];
++    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); [A, B, D] = [0, 1, 2].map(() => new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aA', A); g.setAttribute('aB', B); g.setAttribute('aC', D); g.instanceCount = 0;
++    const m = new THREE.ShaderMaterial({ name: 'awake:flowers', uniforms: uni, vertexShader: VERT, fragmentShader: FRAG(look.glsl.pars), side: THREE.DoubleSide }); flowers = new THREE.Mesh(g, m); flowers.name = 'flowers'; flowers.frustumCulled = false; own.push(g, m); crowns = crown(); group.add(flowers, crowns);
++    const l = w.nature.kin('lotus_small', low)[0]; if (l) { lilies = new THREE.InstancedMesh(l.geometry, l.material, LILY.length); lilies.name = 'lilies'; lilies.frustumCulled = false; own.push(lilies); group.add(lilies); }
++    const q = 64, px = new Uint8Array(q * q * 4); for (let j = 0; j < q; j++) for (let i = 0; i < q; i++) { const x = (i + .5) * 2 - 64, z = (j + .5) * 2 - 64, f = fieldAt(x, z), c = TINT[f.kind]; px.set([...c, free(x, z) ? 255 * clamp(f.much * 1.1) : 0], (j * q + i) * 4); } const t = new THREE.DataTexture(px, q, q); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; own.push(t); w.nature.bloom = t;
++  }
++  function set(v, from = null) {
++    v = clamp(v); if (!N) return; if (v > 0 && !made) make(); k = v; if (from && v > 0 && v < 1) W.set(from.x, from.z, v * (FAR + EDGE), 0); else W.set(0, 0, 0, v); look.wake(v); H.awake = v; group.visible = v > 0; if (made) grow();
++  }
++  return { set, get k() { return k; }, at: own_, update() { if (group.visible) { group.visible = H.sees.has('out'); if (group.visible) cull(w.camera); } else if (k > 0 && H.sees.has('out')) group.visible = true; }, dispose() { W.set(0, 0, 0, 0); if (made) { look.wake(0); w.nature.bloom = null; } group.removeFromParent(); for (const o of own) o.dispose?.(); } };
++}
+diff --git a/web/sky/echo/awake/paint.js b/web/sky/echo/awake/paint.js
+new file mode 100644
+index 000000000..444293e57
+--- /dev/null
++++ b/web/sky/echo/awake/paint.js
+@@ -0,0 +1,36 @@
++// WOLKENTUIN: the flowers of the waking garden, painted here on one small sheet: sixteen pictures of 128 dots. No file, no download.
++import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
++const { sin, cos, abs, PI } = Math;
++export const CELLS = { blue: 0, yellow: 1, white: 2, rose: 3, spray: 4, ivy: 5, lupin: 6, fern: 7, wing: 8, koi: 9, wing2: 10, lily: 11, mixed: 12, blush: 13, moss: 14, tall: 15 };
++const S = 128;
++export function flowerSheet(low) {
++  const k = low ? 1 : 2, c = document.createElement('canvas'); c.width = c.height = S * 4 * k; const g = c.getContext('2d'); g.scale(k, k); let seed = 5; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + R() * (b - a);
++  const cell = (i, f) => { g.save(); g.translate(i % 4 * S, (i >> 2) * S); g.beginPath(); g.rect(1, 1, S - 2, S - 2); g.clip(); f(); g.restore(); };
++  const oval = (x, y, a, b, t, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, a, b, t, 0, PI * 2); g.fill(); };
++  const stem = (x0, y0, x1, y1, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + (x1 - x0) * .15, (y0 + y1) / 2, x1, y1); g.stroke(); };
++  const blade = (x, h, lean, w, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x - w, S); g.quadraticCurveTo(x + lean * .3 - w * .4, S - h * .6, x + lean, S - h); g.quadraticCurveTo(x + lean * .3 + w, S - h * .55, x + w, S); g.fill(); };
++  const GREEN = ['#5f9a30', '#7db53a', '#9ccb48', '#4d8a30'], tuft = (n, h) => { for (let i = 0; i < n; i++) blade(rr(24, 104), h * rr(.6, 1), rr(-22, 22), rr(1.6, 3), GREEN[i % 4]); };
++  const bloom = (x, y, r, n, petal, light, heart, w = .42) => { const a0 = R() * 3; for (let i = 0; i < n; i++) { const a = a0 + i / n * PI * 2; oval(x + cos(a) * r * .6, y + sin(a) * r * .56, r * .46, r * w * .62, a, i % 2 ? petal : light); } oval(x, y, r * .27, r * .24, 0, heart); };
++  const rose = (x, y, r, dark, mid, light) => { oval(x, y, r, r * .94, 0, dark); for (let i = 0; i < 5; i++) { const a = i * 1.26 + x; oval(x + cos(a) * r * .42, y + sin(a) * r * .38, r * .58, r * .44, a + 1.4, mid); } for (let i = 0; i < 4; i++) { const a = i * 1.57 + y; oval(x + cos(a) * r * .22, y + sin(a) * r * .2 - r * .06, r * .42, r * .3, a + 1.3, light); } g.strokeStyle = dark; g.lineWidth = r * .1; g.beginPath(); for (let t = 0; t < 9; t += .3) { const q = r * .045 * t; g.lineTo(x + cos(t + x) * q, y - r * .06 + sin(t + x) * q * .85); } g.stroke(); };
++  const leaves = (n, x0, x1, y0, y1, a = 9) => { for (let i = 0; i < n; i++) { const x = rr(x0, x1), y = rr(y0, y1), t = rr(0, 3.1), z = rr(.7, 1.15) * a; oval(x, y, z, z * .52, t, GREEN[(i * 7) % 4]); g.strokeStyle = 'rgba(210,240,140,.45)'; g.lineWidth = .9; g.beginPath(); g.moveTo(x - cos(t) * z * .8, y - sin(t) * z * .8); g.lineTo(x + cos(t) * z * .8, y + sin(t) * z * .8); g.stroke(); } };
++  const field = (i, n, f, h = 62) => cell(i, () => { tuft(13, h); const l = Array.from({ length: n }, (_, j) => [17 + 94 * ((j * .618 + .13) % 1), 18 + 56 * ((j * .4142 + i * .23) % 1) + 10 * abs((j * .618 + .13) % 1 - .5)]).sort((a, b) => a[1] - b[1]); for (const [x, y] of l) stem(64 + (x - 64) * .35, S, x, y, 1.9, '#5d9a35'); for (const [x, y] of l) f(x, y); });
++  field(0, 9, (x, y) => bloom(x, y, rr(11, 14), 9, '#2f63d8', '#5d92f4', '#1d3a9c'));
++  field(1, 10, (x, y) => bloom(x, y, rr(10, 13), 5, '#ffc81e', '#ffe352', '#e89a12', .75));
++  field(2, 8, (x, y) => { oval(x, y + 1, 13, 12, 0, '#b9c6dc'); bloom(x, y, rr(12, 14.5), 10, '#f4f6fb', '#dfe6f4', '#f5b01e', .36); oval(x, y, 4.6, 4.2, 0, '#f5b01e'); });
++  cell(3, () => { leaves(64, 14, 114, 26, 126, 10); for (let i = 0; i < 11; i++) { const q = i % 3; rose(18 + 92 * ((i * .618 + .2) % 1), 22 + 82 * ((i * .37 + .1) % 1), rr(10, 14.5), ['#b01238', '#d63a68', '#e8809c'][q], ['#d92a52', '#ee6a90', '#f8a8bc'][q], ['#f4587a', '#ff9fb8', '#ffd3dc'][q]); } });
++  cell(4, () => { leaves(46, 8, 120, 10, 118, 9); for (let i = 0; i < 13; i++) { const q = i % 3; rose(12 + 104 * ((i * .618 + .4) % 1), 12 + 104 * ((i * .43 + .2) % 1), rr(8.5, 12.5), ['#d13a66', '#e98aa6', '#c21f48'][q], ['#ee6d92', '#f9b6c8', '#e2446c'][q], ['#ffabc2', '#ffe3ea', '#f9809e'][q]); } });
++  cell(5, () => leaves(84, 6, 122, 6, 122, 10));
++  cell(6, () => { tuft(9, 50); for (let j = 0; j < 5; j++) { const x = 18 + j * 23 + rr(-4, 4), y0 = rr(12, 30); stem(64 + (x - 64) * .5, S, x, y0, 2, '#5d9a35'); for (let i = 0; i < 15; i++) { const y = y0 + i * 4.3, w = 3 + i * .36; for (const s of [-1, 1]) oval(x + s * w * .62, y + rr(-1, 1), w * .74, 3.1, s * .5, ['#5a49c8', '#7f74e6', '#a69cf6'][(i + (s > 0)) % 3]); } } });
++  cell(7, () => { for (let j = 0; j < 9; j++) { const a = -PI / 2 + (j - 4) * .3, l = rr(76, 104); for (let i = 3; i < 17; i++) { const u = i / 17, x = 64 + cos(a) * l * u, y = 122 + sin(a) * l * u + u * u * 22, w = 11 * (1 - u) + 2; for (const s of [-1, 1]) oval(x + cos(a + s * 1.2) * w * .7, y + sin(a + s * 1.2) * w * .7, w * .72, 2.3, a + s * 1.0, GREEN[(i + j) % 3]); } } });
++  const wing = (i, a, b, d) => cell(i, () => { oval(70, 44, 52, 34, -.5, d); oval(58, 92, 38, 26, .55, d); oval(72, 43, 44, 26, -.5, a); oval(58, 91, 30, 19, .55, a); oval(80, 38, 22, 13, -.5, b); oval(60, 92, 14, 9, .55, b); for (const [x, y] of [[112, 24], [118, 40], [92, 104]]) oval(x, y, 3.4, 3.4, 0, '#fff6d8'); });
++  wing(8, '#4f9cf0', '#a8d8ff', '#1d3f8f'); wing(10, '#ffb42e', '#ffe58a', '#8a4312');
++  cell(9, () => { oval(56, 64, 40, 15, 0, '#fff4e6'); oval(82, 64, 18, 13, 0, '#f26a24'); oval(48, 60, 15, 10, .2, '#f0591c'); oval(28, 65, 9, 7, 0, '#f58238'); g.fillStyle = 'rgba(255,214,176,.95)'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(20, 64); g.quadraticCurveTo(8, 64 + s * 6, 2, 64 + s * 20); g.quadraticCurveTo(16, 64 + s * 12, 24, 64); g.fill(); oval(70, 64 + s * 17, 11, 5, s * .8, 'rgba(255,214,176,.95)'); } oval(92, 58, 2, 2, 0, '#2b1a12'); oval(92, 70, 2, 2, 0, '#2b1a12'); });
++  cell(11, () => { for (const [n, r, col, y] of [[9, 46, '#f7a8c4', 74], [8, 36, '#ffd0de', 68], [6, 24, '#fff0f4', 62]]) for (let i = 0; i < n; i++) { const a = -PI + (i + .5) / n * PI; oval(64 + cos(a) * r * .8, y + sin(a) * r * .72, r * .62, r * .25, a, col); } oval(64, 70, 11, 7, 0, '#ffc93a'); });
++  field(12, 11, (x, y) => { const q = (x * 7 | 0) % 4; bloom(x, y, rr(9, 13), q === 1 ? 5 : 9, ['#2f63d8', '#ffc81e', '#ffffff', '#f0628c'][q], ['#5d92f4', '#ffe352', '#f1f4ff', '#ff9ab6'][q], q === 2 ? '#ffc02c' : '#7a4a12'); });
++  field(13, 8, (x, y) => rose(x, y, rr(9, 12), '#e98aa6', '#f9b6c8', '#fff0f3'), 70);
++  cell(14, () => { for (let i = 0; i < 420; i++) { const a = R() * 6.3, d = Math.sqrt(R()) * 58, x = 64 + cos(a) * d, y = 64 + sin(a) * d; oval(x, y, rr(2, 4.4), rr(1.6, 3), a, ['#5f9a2a', '#82b837', '#a8d24a', '#4c8328'][i % 4]); } });
++  cell(15, () => { tuft(30, 118); });
++  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = low ? 2 : 4; t.flipY = false; return t;
++}
++// where a picture lies on the sheet: [u, v, size] (v from above)
++export const at = i => [i % 4 / 4, (i >> 2) / 4, 1 / 4];
+diff --git a/web/sky/echo/haunt.js b/web/sky/echo/haunt.js
+index 02a4998cc..f3be66f1c 100644
+--- a/web/sky/echo/haunt.js
++++ b/web/sky/echo/haunt.js
+@@ -4,6 +4,7 @@
+ //   const L = createHaunt(X)   near, busy, view, update(dt, real), hands(r), pose(at), stop(), first(), where(name), dispose()
+ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+ import { LEVEL, ROOMS, CANDLES, SEATS, TABLE, STONES, POND, ROUND, GATE, GHOSTS, THINGS } from '../places/haunt.js';
++import { createAwake } from './awake/awake.js';
+ import { createHouse, SIGN } from './haunt_house.js';
+ import { createFolk } from './folk.js';
+ import { createHouseLens } from './haunt_lens.js';
+@@ -38,11 +39,12 @@ export function createHaunt(X) {
+   }
+ 
+   // ------------------------------------------------------------ who and what is there
++  let AW = null, S0 = null; const woke = () => AW?.k || 0; // the awake garden (echo/awake/awake.js)
+   const A = {}, L = {}, guests = [], homes = []; let ready, onChair = null; // onChair: how you are drawn, while you sit at the table
+   const show = (a, on) => { a.on = on; a.show(on); }, ghost = (k, kind, variant = 0, size = 1) => { const a = F.make(kind, { variant, size }); a.fade(1); show(a, false); A[k] = a; return a; };
+   async function make() {
+     [H, F] = await Promise.all([createHouse({ w, look, C }), createFolk({ w, look, kinds: ['lantern', 'lady', 'imp', 'follower', 'butler'] })]); if (gone) { H.dispose(); F.dispose(); return; }
+-    ghost('lady', 'lady', 0); ghost('imp', 'imp', 0); ghost('follower', 'follower'); ghost('second', 'follower', 0, 0.94); ghost('lampion', 'lantern', 1); ghost('butler', 'butler'); F.light = lightAt;
++    AW = createAwake({ w, look, C, H }); if (S0) AW.set(S0.k, S0.from); ghost('lady', 'lady', 0); ghost('imp', 'imp', 0); ghost('follower', 'follower'); ghost('second', 'follower', 0, 0.94); ghost('lampion', 'lantern', 1); ghost('butler', 'butler'); F.light = lightAt;
+     L.lamp = H.put('handlamp', 'out', { fixed: 1 }); L.lamp.scale.multiplyScalar(0.8); L.candles = CANDLES.map(c => { const o = H.put('candle', RU.ZONE(c.room), { fixed: 0.0 }); o.position.set(c.x, c.y, c.z); o.userData.on = true; const f = H.put('flame', RU.ZONE(c.room), { fixed: 1 }); f.position.set(c.x, c.y + 0.35, c.z); f.userData.on = S.lit.includes(c.id); return { c, o, f }; });
+     const R0 = THINGS.find(q => q[0] === 'rocker'); L.rocker = H.put('rocker', 'child'); L.rocker.position.set(R0[1], R0[5], R0[2]); L.rocker.rotation.y = R0[7]; L.rocker.userData.on = true; L.ball = H.put('ball', 'child'); L.ball.position.set(11.6, F1 + 0.16, -13.6); L.ball.userData.on = true;
+     L.lids = THINGS.filter(q => q[0] === 'trunk').map(([, x, z, , , y, , yaw = 0]) => { const o = H.put('lid', 'attic'); o.rotation.order = 'YXZ'; o.rotation.y = yaw; o.position.set(x - sin(yaw) * 0.42, y + 0.46, z - cos(yaw) * 0.42); o.userData.on = true; return { o, x, z, y, yaw }; });
+@@ -54,7 +56,7 @@ export function createHaunt(X) {
+   ready = make().catch(e => console.warn('sky: haunt', e)); let fed = false;
+   function feast(on) { fed = on; for (const a of guests) { show(a, on); if (on) { a.play('sit'); a.mood('happy'); } } for (const h of homes) h.off = on; if (F) { if (on) A.butler.set(-13.2, G, -10.9, 1.9).play('serve'); else A.butler.set(-7.0, G, -19.6, 0.6).play('idle'); } for (const q of L.candles || []) q.f.userData.on = S.lit.includes(q.c.id); if (H && on) H.doors.secret.stay = true; }
+   // how light it is somewhere, for the figures: [r, g, b, 1 = only this]
+-  function lightAt(x, y, z) { const d2 = (x - lan.x) ** 2 + (y - lan.y) ** 2 + (z - lan.z) ** 2, d = Math.sqrt(d2), k = lan.power / (1 + 0.1 * d + 0.16 * d2) * 0.8, r = RU.roomAt(x, y, z), wm = r && H ? H.warm[RU.ZONE(r)] || 0 : 0; return [0.20 + 1.5 * k + 0.85 * wm, 0.25 + 0.98 * k + 0.62 * wm, 0.40 + 0.5 * k + 0.36 * wm, r ? 1 : 0.75]; }
++  function lightAt(x, y, z) { const d2 = (x - lan.x) ** 2 + (y - lan.y) ** 2 + (z - lan.z) ** 2, d = Math.sqrt(d2), k = lan.power / (1 + 0.1 * d + 0.16 * d2) * 0.8, r = RU.roomAt(x, y, z), wm = r && H ? H.warm[RU.ZONE(r)] || 0 : 0, day = r ? 0 : woke(); if (day > 0.99) return [0.98, 1, 0.98, 0.6]; return [0.20 + 1.5 * k + 0.85 * wm, 0.25 + 0.98 * k + 0.62 * wm, 0.40 + 0.5 * k + 0.36 * wm, r ? 1 : 0.75]; }
+ 
+   // ------------------------------------------------------------ the frights. Each is a small script; yield s = wait so many seconds, yield = the next picture
+   const face2 = (x, z) => atan2(me.x - x, me.z - z), dist = (x, z) => hypot(me.x - x, me.z - z), sees = (x, y, z, far = 24) => { V.set(x, y, z).project(camera); return V.z < 1 && abs(V.x) < 0.96 && abs(V.y) < 1 && hypot(x - eye.x, z - eye.z) < far; };
+@@ -164,12 +166,12 @@ export function createHaunt(X) {
+     dtNow = dt; T += dt; const vx = (me.x - was.x) / max(dt, 0.001), vz = (me.z - was.z) / max(dt, 0.001), v = hypot(vx, vz); still = v < 1.2 ? still + dt : 0; was.x = me.x; was.z = me.z; camera.getWorldDirection(V); eye.x = camera.position.x; eye.y = camera.position.y; eye.z = camera.position.z; eye.yaw = atan2(V.x, V.z);
+     if (G_lock > 0) G_lock -= dt; if (breath > 0 && (breath -= dt) <= 0) cold.classList.remove('is-on');
+     // the lantern in your hand
+-    if (dark.t >= 0) { dark.t += dt; if (dark.t > dark.n * RU.EVERY) dark.t = -1; } const warmHere = H.warm[zone()] || 0, dim = (dark.t >= 0 ? RU.dip(dark.t, dark.n, dark.deep) : 1), sx = cos(me.yaw), sz = -sin(me.yaw), hx = me.x - sx * 0.36 + sin(me.yaw) * 0.26, hz = me.z - sz * 0.36 + cos(me.yaw) * 0.26, hy = me.y + 0.98; if (hypot(lan.x - hx, lan.z - hz) > 3 || abs(lan.y - hy) > 3) { lan.x = hx; lan.z = hz; lan.y = hy - 0.3; } const lx = calm(lan.x, hx, dt, 16), lz = calm(lan.z, hz, dt, 16); lan.x = lx; lan.z = lz; lan.y = calm(lan.y, hy - 0.26, dt, 14); lan.power = (1.32 + 0.05 * sin(T * 2.3) + 0.03 * sin(T * 5.1)) * dim * (1 - 0.25 * warmHere);
++    if (dark.t >= 0) { dark.t += dt; if (dark.t > dark.n * RU.EVERY) dark.t = -1; } const warmHere = H.warm[zone()] || 0, dim = (dark.t >= 0 ? RU.dip(dark.t, dark.n, dark.deep) : 1), sx = cos(me.yaw), sz = -sin(me.yaw), hx = me.x - sx * 0.36 + sin(me.yaw) * 0.26, hz = me.z - sz * 0.36 + cos(me.yaw) * 0.26, hy = me.y + 0.98; if (hypot(lan.x - hx, lan.z - hz) > 3 || abs(lan.y - hy) > 3) { lan.x = hx; lan.z = hz; lan.y = hy - 0.3; } const lx = calm(lan.x, hx, dt, 16), lz = calm(lan.z, hz, dt, 16); lan.x = lx; lan.z = lz; lan.y = calm(lan.y, hy - 0.26, dt, 14); lan.power = (1.32 + 0.05 * sin(T * 2.3) + 0.03 * sin(T * 5.1)) * dim * (1 - 0.25 * warmHere) * (inside() ? 1 : 1 - woke());
+     const o = L.lamp; o.position.set(lan.x, lan.y + 0.26, lan.z); o.rotation.set(clamp(vz * 0.03, -0.3, 0.3), me.yaw, clamp(-vx * 0.03, -0.3, 0.3)); o.visible = busy !== 'sit';
+     if (H.zone && (quietT -= dt) < 0) { quietT = 0.4; w.lampsOf([lan, ...(inside() ? [] : H.stones.map(q => ({ ...q, power: 0.9, lit: true })))]); }
+-    H.update(dt, { me, eye, lan, warm: z => (z === 'out' ? 0.12 + 0.88 * RU.warmth('out', S.lit) : RU.warmth(z, S.lit)), sound: doorSound });
++    AW?.update(); H.update(dt, { me, eye, lan, warm: z => (z === 'out' ? 0.12 + 0.88 * RU.warmth('out', S.lit) : RU.warmth(z, S.lit)), sound: doorSound });
+     // halos: your lantern, the stone lanterns, the candles that burn
+-    const h = H.halos; h.start(); const wc = H.WARMC; if (o.visible) h.add(lan.x, lan.y - 0.02, lan.z, 0.62, wc, 0.42 * dim); if (H.sees.has('out')) for (const q of H.stones) h.add(q.x, q.y, q.z, 1.25, wc, 0.42 + 0.05 * sin(T * 1.7 + q.x)); for (const q of L.candles) if (q.f.userData.on && H.sees.has(q.f.userData.zone)) { q.f.scale.setScalar(q.f.userData.k); q.f.scale.y *= 1 + 0.12 * sin(T * 6 + q.c.x); h.add(q.c.x, q.c.y + 0.42, q.c.z, 0.9, wc, 0.6 + 0.05 * sin(T * 3)); } else if (!q.f.userData.on && H.sees.has(q.o.userData.zone)) h.add(q.c.x, q.c.y + 0.3, q.c.z, 0.5, [0.45, 0.62, 1], 0.16 + 0.07 * sin(T * 1.6)); // an unlit one gleams softly, so you find it
++    const h = H.halos; h.start(); const wc = H.WARMC; if (o.visible) h.add(lan.x, lan.y - 0.02, lan.z, 0.62, wc, 0.42 * dim * (inside() ? 1 : 1 - woke())); if (H.sees.has('out')) for (const q of H.stones) h.add(q.x, q.y, q.z, 1.25, wc, (0.42 + 0.05 * sin(T * 1.7 + q.x)) * (1 - woke())); for (const q of L.candles) if (q.f.userData.on && H.sees.has(q.f.userData.zone)) { q.f.scale.setScalar(q.f.userData.k); q.f.scale.y *= 1 + 0.12 * sin(T * 6 + q.c.x); h.add(q.c.x, q.c.y + 0.42, q.c.z, 0.9, wc, 0.6 + 0.05 * sin(T * 3)); } else if (!q.f.userData.on && H.sees.has(q.o.userData.zone)) h.add(q.c.x, q.c.y + 0.3, q.c.z, 0.5, [0.45, 0.62, 1], 0.16 + 0.07 * sin(T * 1.6)); // an unlit one gleams softly, so you find it
+     if (fed && H.sees.has('dining')) for (const x of [-2.3, 0, 2.3]) h.add(TABLE.x + x, G + 1.5, TABLE.z, 0.8, wc, 0.17); h.end();
+     // the portrait's eyes, the rocking chair, the ball
+     for (const e of L.eyes) { const k = L.watch ? 1 : 0.55, d = hypot(me.x - L.p.x, me.z - L.p.z) || 1; e.position.x = calm(e.position.x, e.userData.x + clamp((me.x - L.p.x) / d, -1, 1) * 0.014 * k, dt, 5); e.position.y = L.p.y + 0.29 + clamp((me.y + 1.4 - L.p.y) / 6, -1, 1) * 0.008; e.userData.on = L.watch !== 2; }
+@@ -177,6 +179,7 @@ export function createHaunt(X) {
+     if (L.roll > 0) { L.roll = max(0, L.roll - dt * 0.42); L.ball.position.x -= dt * 2.6 * L.roll; L.ball.position.z += dt * 0.9 * L.roll; L.ball.rotation.z += dt * 15 * L.roll; } L.box.userData.on = S.lit.includes('child');
+     residents(dt); if (tune >= 0 && (tuneT -= dt) <= 0) { if (tune >= TUNE.length) tune = -1; else { play('note', { pitch: 2 ** ((TUNE[tune] - 69) / 12), vol: 0.5 }); tune++; tuneT = tune % 3 ? 0.34 : 0.62; } }
+     if (X.war?.()) { if (act) end(); fear.hush(6); } // BUSY: the house is polite, nobody jumps out while you fight
++    else if (woke() > 0.3 && !inside()) { if (act) end(); } // nobody frightens you in the awake garden
+     else if (!busy && !film && S.soft !== null) { const e = fear.update(dt, can); if (e?.step === 'warn') WARNS[e.id]?.(e.place); else if (e?.step === 'now') { start(e.id, e.place); } } run(dt); if (S.lit.length >= RU.COUNT && !act) fear.hush(20);
+     if (song > 0) { song -= dt; X.sound?.song?.(song > 0 ? 'musicbox' : null, { at: [12, F1 + 0.6, -16.2] }); }
+     X.sound?.loop?.('ht.clock', zone() === 'hall' ? 'clock' : null, { at: [-4.6, G + 1.6, -9.6], reach: 5 });
+@@ -207,6 +210,7 @@ export function createHaunt(X) {
+ 
+   return {
+     get wish() { if (S.soft === null || !H) return null; if (S.lit.length < RU.COUNT) return { key: 'ht.goal', text: ['haunt.five'], icon: 'lantern', soft: true }; return S.sat ? null : { key: 'ht.table', text: ['haunt.table'], icon: 'lantern', x: -5.9, y: G, z: -12.7 }; }, // the one line at the top
++    get awake() { return woke(); }, setAwake(k, from = null) { S0 = { k, from }; AW?.set(k, from); }, // 0..1; from: { x, z }, the garden wakes in a ring from there
+     get inside() { return 0.01; }, // you carry the lantern of this house everywhere, also in the garden: so no second one (echo/night.js), no name label and no great dragon low over the roof. Hardly more than 0: you walk as fast as outside
+     get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get act() { return act; }, get time() { return T; }, get house() { return H; }, get folk() { return F; }, get state() { return S; }, fear, HERE,
+     update(dt, r) { real = r; if (!H || !F || gone || !L.lamp) return; step(min(0.1, dt)); if (S.soft === null && !asked && !busy && !film && zone() === 'out' && me.z < 32 && me.z > 20) { asked = true; ask(); } },
+diff --git a/web/sky/echo/haunt_house.js b/web/sky/echo/haunt_house.js
+index 0abebc205..26c09ce1e 100644
+--- a/web/sky/echo/haunt_house.js
++++ b/web/sky/echo/haunt_house.js
+@@ -20,7 +20,7 @@ void main() { vec4 p = vec4(position, 1.0); vec3 n = normal; vL = aL; vU = uv;
+   #endif
+   p = modelMatrix * p; vW = p.xyz; vN = mat3(modelMatrix) * n; gl_Position = projectionMatrix * viewMatrix * p; }`;
+ const FRAG = pars => `${pars}
+-uniform sampler2D map; uniform vec3 uAmb, uMoon, uMoonDir, uLampC, uLanC, uPane, uLamp; uniform vec4 uLan; uniform float uWarm, uFade;
++uniform sampler2D map; uniform vec3 uAmb, uMoon, uMoonDir, uLampC, uLanC, uPane, uLamp; uniform vec4 uLan, uWake; uniform vec3 uSun, uSunC; uniform float uWarm, uFade;
+ varying vec4 vL; varying vec2 vU; varying vec3 vW, vN;
+ void main() {
+   vec4 tx = texture2D(map, vU);
+@@ -29,13 +29,24 @@ void main() {
+   #endif
+   vec3 E = normalize(cameraPosition - vW), N = normalize(vN); float side = dot(N, E); if (side < 0.0 && vL.a < 0.0) N = -N;
+   float gloss = vL.a < 0.5 ? vL.a * 2.04 : 0.0, give = vL.a > 0.505 ? (vL.a - 0.51) * 2.04 : 0.0; bool lamp = vL.b > vL.g; vec3 alb = tx.rgb;
++  #ifdef OUT
++    float wk = max(uWake.w, uWake.z > 0.0 ? 1.0 - smoothstep(uWake.z - 5.0, uWake.z, distance(vW.xz, uWake.xy)) : 0.0);
++  #endif
+   vec3 d = uLan.xyz - vW; float r = length(d), hl = dot(N, d / r) * 0.5 + 0.5, fall = uLan.w / (1.0 + 0.10 * r + 0.16 * r * r) * smoothstep(13.0, 5.0, r);
+   if (give > 0.0) { // it shines by itself: a window with the moon behind it, a flame, a paper lamp
+     if (lamp && give > 0.93 && uWarm < 0.03) discard;
+-    vec3 g = lamp ? uLamp * uWarm : mix(uPane, uLamp * 0.8, OUTSIDE * uWarm); vec3 c = alb * (uAmb * 0.8 + uLanC * fall * hl * hl) * (1.0 - give * uWarm) * (lamp && give > 0.5 ? 0.42 : 1.0) + alb * g * give; gl_FragColor = vec4(skFog(c, vW), 1.0);
++    vec3 g = lamp ? uLamp * uWarm : mix(uPane, uLamp * 0.8, OUTSIDE * uWarm); vec3 c = alb * (uAmb * 0.8 + uLanC * fall * hl * hl) * (1.0 - give * uWarm) * (lamp && give > 0.5 ? 0.42 : 1.0) + alb * g * give;
++    #ifdef OUT
++      if (!lamp) c = mix(c, mix(vec3(0.20, 0.42, 0.62), vec3(0.78, 0.92, 1.0), smoothstep(-0.2, 0.7, reflect(-E, N).y)) * (0.35 + 1.5 * dot(alb, vec3(0.333))), wk); // a window by day: the sky in it
++    #endif
++    #ifdef OUT
++      if (lamp) c *= 1.0 - 0.62 * wk; // and nobody needs the lamps
++    #endif
++    gl_FragColor = vec4(skFog(c, vW), 1.0);
+   } else {
+     #ifdef OUT
+       float moon = max(dot(N, uMoonDir), 0.0) * 0.85 + 0.15; vec3 light = uAmb * (0.25 + 0.75 * vL.r) * (0.8 + 0.2 * N.y) + uMoon * moon * vL.g + uLampC * uWarm * 0.10;
++      if (wk > 0.0) { float sun = max(dot(N, uSun), 0.0) * smoothstep(0.04, 0.45, vL.r); light = mix(light, vec3(0.62, 0.72, 0.90) * (0.30 + 0.70 * vL.r) * (0.86 + 0.14 * N.y) + vec3(0.20, 0.23, 0.08) * max(-N.y * 0.5 + 0.5, 0.0) * vL.r + uSunC * sun * 1.15, wk); alb = mix(alb, AWAKE, wk); }
+     #else
+       vec3 light = uAmb * (0.16 + 0.84 * vL.r) * (0.92 + 0.10 * N.y) + uMoon * vL.g + uLampC * vL.b * uWarm * 1.15 + uAmb * uWarm * 0.8 * vL.r + uLampC * uWarm * 0.26 * (0.35 + 0.65 * vL.r);
+     #endif
+@@ -109,13 +120,13 @@ export async function createHouse({ w, look, C }) {
+   const [pack, map] = await Promise.all([loadPack('haunt'), load()]), geo = {}; let info = null;
+   pack.scene.traverse(o => { if (o.userData?.place) info = o.userData; if (!o.isMesh) return; const s = o.geometry, n = new THREE.BufferGeometry(); for (const [a, b] of [['position', 'position'], ['normal', 'normal'], ['uv', 'uv'], ['aL', 'color']]) n.setAttribute(a, s.attributes[b]); n.setIndex(info?.coded ? open(s.index.array) : s.index); geo[o.name] = n; });
+   const group = new THREE.Group(), own = []; group.name = 'haunt'; w.scene.add(group); const col = (r, g, b) => ({ value: new THREE.Vector3(r, g, b) });
+-  const U = { map: { value: map }, uAmb: col(0.085, 0.105, 0.195), uMoon: col(0.52, 0.66, 0.98), uMoonDir: { value: new THREE.Vector3(-0.45, 0.62, 0.64).normalize() }, uLampC: col(1.16, 0.80, 0.46), uLanC: col(1.75, 1.10, 0.52), uPane: col(0.62, 0.80, 1.12), uLamp: col(1.55, 1.02, 0.5), uLan: { value: new THREE.Vector4(0, -99, 0, 0) }, uWarm: { value: 0 }, uFade: { value: 1 } };
++  const U = { map: { value: map }, uAmb: col(0.085, 0.105, 0.195), uMoon: col(0.52, 0.66, 0.98), uMoonDir: { value: new THREE.Vector3(-0.45, 0.62, 0.64).normalize() }, uLampC: col(1.16, 0.80, 0.46), uLanC: col(1.75, 1.10, 0.52), uPane: col(0.62, 0.80, 1.12), uLamp: col(1.55, 1.02, 0.5), uLan: { value: new THREE.Vector4(0, -99, 0, 0) }, uWarm: { value: 0 }, uFade: { value: 1 }, uWake: { value: w.nature?.wake || new THREE.Vector4() }, uSun: look.U.sunDir, uSunC: look.U.sunCol };
+   const O = { ...U, uAmb: col(0.20, 0.25, 0.40), uMoon: col(0.50, 0.62, 0.86) }, uni = o => ({ ...look.glsl.uniforms, ...o });
+   const mat = (name, uniforms, defines, more = {}, vs = VERT, fs = FRAG(look.glsl.pars)) => { const m = new THREE.ShaderMaterial({ name: 'haunt:' + name, vertexShader: vs, fragmentShader: fs, uniforms: uni(uniforms), defines, ...more }); own.push(m); return m; };
+-  const cover = createCover(THINGS), WHO = [], IN = mat('in', { ...U, ...cover.uniforms }, { OUTSIDE: '0.0' }, { alphaToCoverage: !!w.veiled }, VERT, cover.frag(FRAG(look.glsl.pars), !!w.veiled)), OUT = mat('out', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1 }), LOOSE = mat('loose', U, { OUTSIDE: '0.0', CUT: 1 }, { side: THREE.DoubleSide });
++  const cover = createCover(THINGS), WHO = [], IN = mat('in', { ...U, ...cover.uniforms }, { OUTSIDE: '0.0' }, { alphaToCoverage: !!w.veiled }, VERT, cover.frag(FRAG(look.glsl.pars), !!w.veiled)), OUT = mat('out', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1, AWAKE: 'alb * vec3(1.42, 1.22, 1.08) + vec3(0.015)' }), LOOSE = mat('loose', U, { OUTSIDE: '0.0', CUT: 1 }, { side: THREE.DoubleSide });
+   // CLEAR: what stands alone in the garden and is taller than you opens before you and before the animal you fight (before.js)
+   const POSTS = [...GROVE.map(([, x, z]) => ({ x, y: 0.4, z })), ...STONES.map(([x, z]) => ({ x, y: 0.4, z })), ...[-1, 1].map(i => ({ x: GATE.x + i * 2.35, y: 0, z: GATE.z })), { x: SIGN.x, y: 0, z: SIGN.z }];
+-  const WOOD = mat('wood', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1 }); if (w.dissolve && w.thin) { w.dissolve(WOOD, false, w.veiled); w.thin(WOOD, '1.8', '3.6', w.veiled); } // CLEAR: a bare tree between the lens and you opens, as every tree outside this garden does
++  const WOOD = mat('wood', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1, AWAKE: 'mix(alb * vec3(2.3, 1.75, 1.25) + vec3(0.05, 0.03, 0.01), vec3(0.20, 0.34, 0.07) * (0.6 + 2.0 * alb.g), smoothstep(0.1, 0.8, N.y + 0.35 * sin(vW.x * 5.0 + vW.y * 3.0)) * 0.8)' }); if (w.dissolve && w.thin) { w.dissolve(WOOD, false, w.veiled); w.thin(WOOD, '1.8', '3.6', w.veiled); } // CLEAR: a bare tree between the lens and you opens, as every tree outside this garden does
+   const front = createFront(w, new THREE.Group(), POSTS);
+   const over = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, FX = mat('fx', U, {}, { ...over, side: THREE.DoubleSide }, VERT, FXF);
+   let warm = () => 0; const SEES = new Set(), hall = { warm: {}, dim: {} }; // dim: how much of the moonbeams is left in a room (somebody stands before the window)
+@@ -170,11 +181,11 @@ export async function createHouse({ w, look, C }) {
+     turnDoors(dt, me, sound); U.uLan.value.set(lan.x, lan.y, lan.z, lan.power);
+     for (const o of rooms) o.visible = SEES.has(o.userData.zone); for (const o of garden) o.visible = SEES.has('out'); for (const o of loose) if (o.userData.on !== undefined) o.visible = o.userData.on && SEES.has(o.userData.zone);
+     // mist over the lawn, and what somebody blew
+-    mist.start(); if (SEES.has('out')) for (const m of fog) { const x = m.x + sin(T * m.v * 0.5 + m.p) * 4, z = m.z + cos(T * m.v * 0.37 + m.p) * 3; if (z < -5 && abs(x) < 17) continue; mist.add(x, 0.7, z, m.r, [0.50, 0.60, 0.68], 0.20 + 0.06 * sin(T * 0.3 + m.p)); } for (let i = 0; i < 3; i++) if (SEES.has('out')) mist.add(POND.x + sin(T * 0.2 + i * 2) * 3, 0.55, POND.z + cos(T * 0.17 + i * 2.2) * 3, 3.4, [0.44, 0.62, 0.60], 0.24);
++    mist.start(); const still = 1 - (hall.awake || 0); if (SEES.has('out') && still > 0.01) for (const m of fog) { const x = m.x + sin(T * m.v * 0.5 + m.p) * 4, z = m.z + cos(T * m.v * 0.37 + m.p) * 3; if (z < -5 && abs(x) < 17) continue; mist.add(x, 0.7, z, m.r, [0.50, 0.60, 0.68], (0.20 + 0.06 * sin(T * 0.3 + m.p)) * still); } for (let i = 0; i < 3; i++) if (SEES.has('out')) mist.add(POND.x + sin(T * 0.2 + i * 2) * 3, 0.55, POND.z + cos(T * 0.17 + i * 2.2) * 3, 3.4, [0.44, 0.62, 0.60], 0.24 * still);
+     for (let i = puffs.length - 1; i >= 0; i--) { const q = puffs[i]; q.t += dt; if (q.t > q.life) { puffs.splice(i, 1); continue; } const u = q.t / q.life; mist.add(q.x + q.vx * q.t, q.y + q.vy * q.t, q.z + q.vz * q.t, q.r * (0.5 + 0.8 * u), q.c, q.a * sin(PI * min(1, u * 1.15 + 0.02))); } mist.end();
+   }
+   const STAR = STONES.map(([x, z]) => ({ x, y: top(x, z) + 1.04, z }));
+-  return { group, geo, info, cover, U, O, IN, LOOSE, OUT, doors: byId, list: doors, rooms, put, many, halos, WARMC, stones: STAR, top, get zone() { return zone; }, sees: SEES, warm: hall.warm, dim: hall.dim, update,
++  return { group, geo, info, cover, U, O, IN, LOOSE, OUT, doors: byId, list: doors, rooms, put, many, halos, WARMC, stones: STAR, top, get zone() { return zone; }, sees: SEES, warm: hall.warm, dim: hall.dim, set awake(v) { hall.awake = v; }, get awake() { return hall.awake || 0; }, update,
+     puff(x, y, z, n = 5, c = [0.40, 0.48, 0.64], a = 0.26, r = 0.8) { for (let i = 0; i < n && puffs.length < 12; i++) puffs.push({ x, y, z, vx: (Math.random() - 0.5) * 0.9, vy: 0.15 + Math.random() * 0.4, vz: (Math.random() - 0.5) * 0.9, r: r * (0.7 + Math.random() * 0.6), a, c, t: 0, life: 1.4 + Math.random() }); },
+     dispose() { group.removeFromParent(); for (const d of doors) d.solid.away(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose?.(); map.dispose(); } };
+ }
+diff --git a/web/sky/look.js b/web/sky/look.js
+index c83b61fab..4136e6cf3 100644
+--- a/web/sky/look.js
++++ b/web/sky/look.js
+@@ -72,6 +72,8 @@ const AREA = {
+   // the lands on the other turtles: high and clear, always dusk with a green mist, and the evening of a fair
+   high: { sun: '#FFF0D2', pow: 1.18, shade: '#8C96DC', deep: 0.70, up: '#A9C6FF', down: '#B9BFA0', rim: '#FFF6DC', top: '#2E6FCB', mid: '#7DB4EE', low: '#F6E4DC', fog: '#D2DCEE', glow: '#FFECC8', near: 60, far: 760, cl: '#FFFDF4', cm: '#E8DCEA', cs: '#9FA0D6', ce: '#FFEFD0', sl: '#FFFFFF', ss: '#BFC2EA', rays: 0.7, wind: 1.2 },
+   haunted: { sun: '#9FBAE0', pow: 0.50, shade: '#404E88', deep: 0.66, up: '#46608F', down: '#324C4E', rim: '#BFE4E0', top: '#141C40', mid: '#37486F', low: '#7C8FA0', fog: '#56687E', glow: '#A9CFC6', near: 9, far: 170, cl: '#93A6BC', cm: '#566886', cs: '#2A3558', ce: '#BFD6D4', sl: '#8497AC', ss: '#364566', rays: 0.7, stars: 0.4, moon: 0.75, lamp: 1.2, disc: 0, wind: 0.7, night: 0.85, dark: 0.25, dim: 0.3 },
++  // the haunted garden for one day awake (echo/awake/): a summer morning that never gets on to noon
++  awake: { sun: '#FFF0C4', pow: 1.16, shade: '#8DA4DC', deep: 0.74, up: '#A9D4FF', down: '#BCD468', rim: '#FFFBE0', top: '#2A82DA', mid: '#6FC0F4', low: '#C4E8F8', fog: '#B9DDF0', glow: '#FFF2CC', near: 46, far: 620, cl: '#FFFFFB', cm: '#E2EAF6', cs: '#9DB6E2', ce: '#FFF7DC', sl: '#FFFFFF', ss: '#B4CCEC', rays: 0.75, wind: 0.95 },
+   evening: { sun: '#FFC59A', pow: 0.88, shade: '#6C6BC0', deep: 0.66, up: '#8C82D4', down: '#8A7078', rim: '#FFD9B0', top: '#1E2A6C', mid: '#6A5BAA', low: '#F2A98E', fog: '#8F7FB4', glow: '#FFC79A', near: 34, far: 560, cl: '#F4C4B4', cm: '#A884B8', cs: '#4A4488', ce: '#FFDDB4', sl: '#E4B2B8', ss: '#6E62A6', rays: 0.7, stars: 0.55, lamp: 1.2, disc: 0.35, night: 0.7, dim: 0.45 },
+   // the mountain of the giants: heavy clouds, cold light from one side; and deep under it, where only your lantern and what glows is
+   storm: { sun: '#B9C6E2', pow: 0.74, shade: '#4A5688', deep: 0.66, up: '#5E719E', down: '#3C444E', rim: '#CFE0F6', top: '#0E1430', mid: '#2B3860', low: '#6C7A92', fog: '#4B587A', glow: '#A9B6CE', near: 20, far: 300, cl: '#8E9BB8', cm: '#4C5A7C', cs: '#1E2746', ce: '#C2CFE6', sl: '#74839F', ss: '#28324E', rays: 0.5, stars: 0.6, moon: 0.7, lamp: 1.25, disc: 0, wind: 1.6, night: 0.9, dim: 0.35 },
+@@ -105,10 +107,10 @@ const WEATHER = {
+ };
+ // how much an area keeps its own light: by day, at night
+ const BYKEY = { camp: 'morning', meadow: 'clear', grove: 'dusk', falls: 'mist', ember: 'golden', crags: 'windy', moon: 'moon' };
+-const OWN = { morning: [0.55, 0.15], clear: [0.30, 0.08], dusk: [0.80, 0.62], mist: [0.60, 0.25], golden: [0.76, 0.34], windy: [0.55, 0.25], moon: [0.94, 0.70], high: [0.45, 0.2], haunted: [0.97, 0.9], evening: [0.95, 0.72], storm: [0.95, 0.82], cave: [1, 1], demon: [0.97, 0.94] };
++const OWN = { morning: [0.55, 0.15], clear: [0.30, 0.08], dusk: [0.80, 0.62], mist: [0.60, 0.25], golden: [0.76, 0.34], windy: [0.55, 0.25], moon: [0.94, 0.70], high: [0.45, 0.2], haunted: [0.97, 0.9], awake: [1, 1], evening: [0.95, 0.72], storm: [0.95, 0.82], cave: [1, 1], demon: [0.97, 0.94] };
+ // what is in the air of an area: fireflies, petals, seeds, steam, dust of crystal, ink. [by day, at night]
+ const AIR = ['fire', 'petal', 'seed', 'steam', 'dust', 'ink'];
+-const INAIR = { morning: [[0, 0.7, 0.3, 0, 0, 0], [0.5, 0.2, 0.1, 0, 0, 0]], clear: [[0, 0.5, 0.9, 0, 0, 0], [0.8, 0.1, 0.4, 0, 0, 0]], dusk: [[1, 0.1, 0.25, 0, 0.1, 0], [1, 0.1, 0.2, 0, 0.1, 0]], mist: [[0, 0.3, 0.3, 0.45, 0.15, 0], [0.5, 0.1, 0.1, 0.5, 0.2, 0]], golden: [[0, 0.9, 0.3, 0.35, 0, 0], [0.4, 0.5, 0, 0.3, 0, 0]], windy: [[0, 0.25, 0.35, 0, 0.8, 0], [0, 0.1, 0.1, 0, 1, 0]], moon: [[0.15, 0, 0.1, 0.25, 0.4, 0.9], [0.2, 0, 0.1, 0.25, 0.45, 1]], high: [[0, 0.4, 0.5, 0, 0.3, 0], [0.3, 0.1, 0.2, 0, 0.4, 0]], haunted: [[0.35, 0, 0.1, 0.5, 0.1, 0.35], [0.35, 0, 0.1, 0.5, 0.1, 0.35]], evening: [[0.7, 0.3, 0.1, 0, 0.1, 0], [0.8, 0.2, 0.1, 0, 0.1, 0]], storm: [[0, 0, 0, 0.35, 0.8, 0], [0, 0, 0, 0.35, 0.8, 0.1]], cave: [[0.5, 0, 0, 0.12, 0, 0], [0.5, 0, 0, 0.12, 0, 0]], demon: [[0.5, 0, 0, 0.2, 0.2, 0.1], [0.5, 0, 0, 0.2, 0.2, 0.1]] };
++const INAIR = { morning: [[0, 0.7, 0.3, 0, 0, 0], [0.5, 0.2, 0.1, 0, 0, 0]], clear: [[0, 0.5, 0.9, 0, 0, 0], [0.8, 0.1, 0.4, 0, 0, 0]], dusk: [[1, 0.1, 0.25, 0, 0.1, 0], [1, 0.1, 0.2, 0, 0.1, 0]], mist: [[0, 0.3, 0.3, 0.45, 0.15, 0], [0.5, 0.1, 0.1, 0.5, 0.2, 0]], golden: [[0, 0.9, 0.3, 0.35, 0, 0], [0.4, 0.5, 0, 0.3, 0, 0]], windy: [[0, 0.25, 0.35, 0, 0.8, 0], [0, 0.1, 0.1, 0, 1, 0]], moon: [[0.15, 0, 0.1, 0.25, 0.4, 0.9], [0.2, 0, 0.1, 0.25, 0.45, 1]], high: [[0, 0.4, 0.5, 0, 0.3, 0], [0.3, 0.1, 0.2, 0, 0.4, 0]], haunted: [[0.35, 0, 0.1, 0.5, 0.1, 0.35], [0.35, 0, 0.1, 0.5, 0.1, 0.35]], awake: [[0, 0.8, 0.9, 0, 0, 0], [0, 0.8, 0.9, 0, 0, 0]], evening: [[0.7, 0.3, 0.1, 0, 0.1, 0], [0.8, 0.2, 0.1, 0, 0.1, 0]], storm: [[0, 0, 0, 0.35, 0.8, 0], [0, 0, 0, 0.35, 0.8, 0.1]], cave: [[0.5, 0, 0, 0.12, 0, 0], [0.5, 0, 0, 0.12, 0, 0]], demon: [[0.5, 0, 0, 0.2, 0.2, 0.1], [0.5, 0, 0, 0.2, 0.2, 0.1]] };
+ const PLUS = { stars: 0, expo: 1, moon: 0, disc: 1, wind: 1, dark: 0, dim: 1 }; // what a light does not say. dim: how much of the night comes to an area that has its own light
+ const HUES = ['sun', 'shade', 'up', 'down', 'rim', 'top', 'mid', 'low', 'fog', 'glow', 'cl', 'cm', 'cs', 'ce', 'sl', 'ss'];
+ for (const m of new Set([...MOODS, ...Object.values(AREA), ...HOURS.map(h => h[1]), ...Object.values(WEATHER)])) { for (const k of HUES) m[k] = new Color(m[k]); for (const k in PLUS) m[k] ??= PLUS[k]; m.az ??= 0; m.el ??= 30; m.li ??= 36; m.lamp ??= 0.26 + 0.9 * (m.stars || 0); }
+@@ -665,16 +667,19 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0
+   const moodAt = (x, z) => { const a = here(x, z); return a ? moodOf(a) : 'clear'; }, moodOf = a => (AREA[a.mood] ? a.mood : BYKEY[a.key] || 'clear');
+   const calm = (a, b, dt, s) => a + (b - a) * (1 - Math.exp(-dt / s));
+   let plain = null; const daylight = on => { plain = on && open ? { ...Object.fromEntries(Object.keys(share).map(k => [k, 0])), clear: 1 } : null; }; // for a portrait (echo/faces.js): the light of an open field, also when you stand in a cave. time(…, true) makes it so
++  // AWAKE: how far the haunted land has turned into its summer morning (0..1); its share of the light goes over, whatever the hour and the weather
++  let woken = 0; const dawn = { ...share }, dry = { ...wet }, DAWN = V(); const wake = k => { if (k === woken) return; woken = k; if (open) { air_(0, true); blend(now, want, want, 1); apply(); } };
++  const lit_ = () => { if (!woken) return share; Object.assign(dawn, share); dawn.awake = share.haunted * woken; dawn.haunted = share.haunted * (1 - woken); return dawn; }, wet_ = () => { if (!woken) return wet; for (const k in wet) dry[k] = wet[k] * (1 - woken * share.haunted); return dry; };
+   function air_(dt, instant) { // all of it together, ten times a second
+-    let lit = 0; for (const k in share) { share[k] = instant ? goal[k] : calm(share[k], goal[k], dt, 1.1); if (share[k] < 0.002 && !goal[k]) share[k] = 0; lit += share[k] * (AREA[k].night || 0); } for (const k in wet) wet[k] = instant ? aim[k] : calm(wet[k], aim[k], dt, 7);
+-    if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; } lightOf(want, day, hour, plain || share, wet, laid ?? over, laid ? laidK : overK); const night = day.moon; U.night.value = Math.max(night, lit, laid === AREA.moon ? laidK : 0); // where it is always evening the lamps are on
+-    U.rain.value = Math.max(wet.rain, wet.storm) * (1 - 0.6 * (share.moon || 0)) * (1 - (share.demon || 0));
+-    for (let j = 0; j < AIR.length; j++) { let v = 0; for (const k in share) if (share[k] > 0) v += share[k] * mix(INAIR[k][0][j], INAIR[k][1][j], night); if (j < 3) v *= 1 - 0.8 * U.rain.value; if (j === 1 || j === 2) v *= 1 + 0.9 * wet.breeze; air[AIR[j]] = instant ? v : calm(air[AIR[j]], v, dt, 1.5); }
++    let lit = 0; for (const k in share) { share[k] = instant ? goal[k] : calm(share[k], goal[k], dt, 1.1); if (share[k] < 0.002 && !goal[k]) share[k] = 0; lit += share[k] * (AREA[k].night || 0) * (k === 'haunted' ? 1 - woken : 1); } for (const k in wet) wet[k] = instant ? aim[k] : calm(wet[k], aim[k], dt, 7);
++    if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; } lightOf(want, day, hour, plain || lit_(), wet_(), laid ?? over, laid ? laidK : overK); const night = day.moon * (1 - woken * share.haunted); U.night.value = Math.max(night, lit, laid === AREA.moon ? laidK : 0); // where it is always evening the lamps are on
++    U.rain.value = Math.max(wet_().rain, wet_().storm) * (1 - 0.6 * (share.moon || 0)) * (1 - (share.demon || 0));
++    for (let j = 0; j < AIR.length; j++) { let v = 0; const sh = lit_(); for (const k in sh) if (sh[k] > 0) v += sh[k] * mix(INAIR[k][0][j], INAIR[k][1][j], night); if (j < 3) v *= 1 - 0.8 * U.rain.value; if (j === 1 || j === 2) v *= 1 + 0.9 * wet.breeze; air[AIR[j]] = instant ? v : calm(air[AIR[j]], v, dt, 1.5); }
+   }
+   // the sun goes once round in a day; at night the light comes from the moon, that stands above its own isle. Its light goes over by way of the zenith: no shadow ever swings round
+   function heavens() {
+     const h = hour > 0.5 ? hour : hour + 1, n = h > 0.72 ? clamp((h - 0.72) / 0.055) * clamp((1.03 - h) / 0.06) : 0, k = n * n * (3 - 2 * n), u = hour > 0.96 ? hour - 1 : clamp(hour / 0.75), az = moonAz + 40 + 135 * u, x = hour > 0.96 ? hour - 0.97 : hour + 0.03; // it comes up at 0.97 and goes under at 0.725; it stands highest at 0.41
+-    const el = hour > 0.725 && hour < 0.97 ? Math.max(-25, hour > 0.85 ? (hour - 0.97) * 300 : (0.725 - hour) * 230) : 60 * Math.sin(clamp(x / 0.755) ** 1.272 * Math.PI), low = el * 0.95; dirOf(az, el, U.disc.value); dirOf(az, low > 40 ? low : 25 + 15 * clamp(low / 40) ** 2, sunL); U.sunDir.value.copy(sunL).lerp(moonL, k).normalize(); U.spin.value = stars.uni.spin.value;
++    const el = hour > 0.725 && hour < 0.97 ? Math.max(-25, hour > 0.85 ? (hour - 0.97) * 300 : (0.725 - hour) * 230) : 60 * Math.sin(clamp(x / 0.755) ** 1.272 * Math.PI), low = el * 0.95; dirOf(az, el, U.disc.value); dirOf(az, low > 40 ? low : 25 + 15 * clamp(low / 40) ** 2, sunL); if (woken) { const q = woken * share.haunted; dirOf(128, 38, DAWN); sunL.lerp(DAWN, q).normalize(); dirOf(128, 38, DAWN); U.disc.value.lerp(DAWN, q); } U.sunDir.value.copy(sunL).lerp(moonL, k * (1 - woken * share.haunted)).normalize(); U.spin.value = stars.uni.spin.value;
+   }
+   let airT = 0; const ox = { x: 1e9, z: 0 };
+   function live(dt) { // once a picture
+@@ -816,5 +821,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0
+   }
+   shadows(); mood(0, 1, true);
+   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
+-  return { U, toon, kin, mixed, MIX, outline, sky, sun, hemi, places, time, tint, veil: lay_, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, get fighting() { return !!land; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
++  return { U, toon, kin, mixed, MIX, outline, sky, sun, hemi, places, time, tint, veil: lay_, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, wake, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, get fighting() { return !!land; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
+ }
+diff --git a/web/sky/nature.js b/web/sky/nature.js
+index a0d6cba4a..e4751c70f 100644
+--- a/web/sky/nature.js
++++ b/web/sky/nature.js
+@@ -30,16 +30,19 @@ function clouds() {
+ 
+ // ---------------------------------------------------------------- what every shader here knows
+ // The wind walks over the garden in long waves; the meadow has large soft patches of colour.
+-const COMMON = `uniform sampler2D nNoise, nMap; uniform float nT; uniform vec3 nMe; uniform vec4 nBox; uniform vec4 nBody[6]; uniform sampler2D nTone; uniform float nRain, nOpen; uniform vec2 nFar; uniform vec3 nWind; uniform float nLod; uniform sampler2D nPaint;
++const COMMON = `uniform sampler2D nNoise, nMap; uniform float nT; uniform vec3 nMe; uniform vec4 nBox; uniform vec4 nBody[6]; uniform sampler2D nTone; uniform float nRain, nOpen; uniform vec2 nFar; uniform vec3 nWind; uniform float nLod; uniform sampler2D nPaint; uniform vec4 nWake; uniform sampler2D nBloom;
+   #define NW normalize(nWind.xy + vec2(0.0001))
+   float nGust(vec2 p) { vec2 w = NW, q = vec2(dot(p, w), dot(p, vec2(-w.y, w.x))); float a = texture2D(nNoise, vec2(q.x * 0.040 - nT * 0.115, q.y * 0.013 + nT * 0.004)).r, b = texture2D(nNoise, vec2(q.x * 0.110 - nT * 0.230, q.y * 0.045)).g; return smoothstep(0.34, 0.80, a * 0.74 + b * 0.30); }
+   #ifdef NPAINTED // a weak phone reads it from one small picture: paint()
+-  vec3 nMeadow(vec2 p) { vec3 c = texture2D(nPaint, (p - nBox.xy) * nBox.zw).rgb; return c * c; }
++  vec3 nMeadow0(vec2 p) { vec3 c = texture2D(nPaint, (p - nBox.xy) * nBox.zw).rgb; return c * c; }
+   #else
+-  vec3 nMeadow(vec2 p) { vec4 a = texture2D(nNoise, p * 0.0137), b = texture2D(nNoise, p * 0.049 + 0.31);
++  vec3 nMeadow0(vec2 p) { vec4 a = texture2D(nNoise, p * 0.0137), b = texture2D(nNoise, p * 0.049 + 0.31);
+     vec3 c = mix(${lin('#829A3C')}, ${lin('#9FAE46')}, smoothstep(0.32, 0.62, a.g)); c = mix(c, ${lin('#C6C460')}, smoothstep(0.48, 0.74, b.b) * 0.75); c = mix(c, ${lin('#6FA84E')}, smoothstep(0.54, 0.76, b.r) * 0.55);
+     vec4 o = texture2D(nTone, (p - nBox.xy) * nBox.zw); return mix(c, o.rgb * o.rgb * (0.62 + 1.05 * dot(c, vec3(0.34, 0.56, 0.1))) * mix(vec3(1.0), vec3(1.16, 1.0, 0.84), (b.g - 0.5) * 1.6), o.a); } // every area has its own grass (nTone)
+   #endif
++  // AWAKE (echo/awake/): the haunted garden wakes up in a ring that runs out from one point. nWake: [x, z, how far it has come, how much everywhere]
++  float nAwake(vec2 p) { return max(nWake.w, nWake.z > 0.0 ? 1.0 - smoothstep(nWake.z - 5.0, nWake.z, distance(p, nWake.xy)) : 0.0); }
++  vec3 nMeadow(vec2 p) { vec3 c = nMeadow0(p); if (nWake.z + nWake.w > 0.0) { vec4 n = texture2D(nNoise, p * 0.031 + 0.17), m = texture2D(nNoise, p * 0.11); vec3 s = mix(${lin('#74A62C')}, ${lin('#A9BE3C')}, smoothstep(0.34, 0.68, n.g)); s = mix(s, ${lin('#5A9A30')}, smoothstep(0.55, 0.80, n.r) * 0.7); s *= 0.84 + 0.30 * m.b; c = mix(c, s, nAwake(p)); } return c; }
+   // where a blade is pushed: by you, and by whoever else walks here. xy: which way, z: how much
+   vec3 nPush(vec3 at, vec2 tip) { vec2 m = tip - nMe.xz; float n = length(m), k = (1.0 - smoothstep(0.20, 0.95, n)) * step(abs(nMe.y - at.y - 0.3), 1.2); vec3 r = vec3(m / (n + 0.05), k);
+     if (nOpen > 0.5) for (int i = 0; i < 6; i++) { vec4 b = nBody[i]; if (abs(b.y - at.y - 0.3) > 1.4) continue; m = tip - b.xz; n = length(m); k = 1.0 - smoothstep(b.w * 0.45, b.w * 1.35 + 0.25, n); if (k > r.z) r = vec3(m / (n + 0.05), k); } return r; }
+@@ -72,14 +75,14 @@ export async function createNature(look) {
+   const model = {}; gltf.scene.traverse(o => { if (o.isMesh) model[o.name] = o.geometry; });
+   const flat = new THREE.DataTexture(new Uint8Array([255, 255, 255, 0]), 1, 1); flat.needsUpdate = true; const flat0 = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); flat0.needsUpdate = true;
+   const N = { nNoise: { value: noise }, nMap: { value: flat }, nT: { value: 0 }, nMe: { value: new THREE.Vector3(0, -99, 0) }, nBox: { value: new THREE.Vector4(0, 0, 1, 1) }, nFar: { value: new THREE.Vector2(12, 32) }, nLod: { value: 1 }, nGrass: { value: grassTex }, nRock: { value: rockTex }, nCliff: { value: cliffTex }, nSun: U.sunDir, nSunCol: U.sunCol, nHole: { value: new THREE.Vector4(0, 0, 0.01, 0) }, nWide: { value: new THREE.Vector2(1, 0.75) }, nSkyLow: U.skyLow, nSkyTop: U.skyTop, nWind: U.wind,
+-    nTone: { value: flat0 }, nPaint: { value: flat0 }, nOpen: { value: 0 }, nMoss: { value: 1 }, nBody: U.bodies || { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 0)) }, nRain: U.rain || { value: 0 }, nNight: U.night || { value: 0 }, nMoon: U.moon || { value: 0 }, nStars: U.stars || { value: 0 }, nMoonAt: U.moonAt || { value: new THREE.Vector3(0, 1, 0) }, nWay: U.way || { value: new THREE.Vector3(0, 0, -1) }, nAir: { value: new Float32Array(8) } };
++    nTone: { value: flat0 }, nPaint: { value: flat0 }, nWake: { value: new THREE.Vector4() }, nBloom: { value: flat0 }, nOpen: { value: 0 }, nMoss: { value: 1 }, nBody: U.bodies || { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 0)) }, nRain: U.rain || { value: 0 }, nNight: U.night || { value: 0 }, nMoon: U.moon || { value: 0 }, nStars: U.stars || { value: 0 }, nMoonAt: U.moonAt || { value: new THREE.Vector3(0, 1, 0) }, nWay: U.way || { value: new THREE.Vector3(0, 0, -1) }, nAir: { value: new Float32Array(8) } };
+   const trash = [], own = x => { trash.push(x); return x; }; // trash: what belongs to the world that is standing now
+ 
+   // The colour of the meadow does not change, but every bit of ground, grass, rock and paving asks for it in every picture, and that is three looks
+   // and a lot of mixing. On a low quality it is painted once for the whole land (half a metre a dot, 1 MB at most) and after that it is one look.
+   const painted = () => !!look.paint && tierName() === 'low'; let done = false;
+   function paint() {
+-    if (done || !painted() || !group) return; done = true; const { z, w } = N.nBox.value, k = 512 * Math.min(z, w), t = look.paint(`varying vec2 vUv; ${COMMON} void main() { gl_FragColor = vec4(sqrt(nMeadow(nBox.xy + vUv / nBox.zw)), 1.0); }`, N, Math.ceil(k / z), Math.ceil(k / w)); trash.push(t); N.nPaint.value = t.texture;
++    if (done || !painted() || !group) return; done = true; const { z, w } = N.nBox.value, k = 512 * Math.min(z, w), t = look.paint(`varying vec2 vUv; ${COMMON} void main() { gl_FragColor = vec4(sqrt(nMeadow0(nBox.xy + vUv / nBox.zw)), 1.0); }`, N, Math.ceil(k / z), Math.ceil(k / w)); trash.push(t); N.nPaint.value = t.texture;
+   }
+ 
+   // ---------------------------------------------------------------- materials
+@@ -114,6 +117,7 @@ export async function createNature(look) {
+       vec3 trod = mix(${lin('#8E6E3E')}, ${lin('#D8BA80')}, clamp(0.20 + 0.34 * worn + (q.g - 0.5) * 0.7 + (t.r - 0.5) * 1.7 + (t2.r - 0.5) * 0.6, 0.0, 1.0)); // warm earth with grit in it, lightest where most feet go; grass creeps in from the sides and stands in it in patches
+       c = mix(c, trod, way * (1.0 - 0.80 * tuft * (1.0 - worn * 0.35)) * 0.94); float dirt = steep; c = mix(c, earth, dirt * 0.9); float shore = 1.0 - smoothstep(-0.02, 0.34, wet + wob * 0.6); c = mix(c, sand, shore); c *= mix(1.0, 0.62, 1.0 - smoothstep(-0.5, 0.05, wet));
+       c *= mix(vec3(0.42, 0.50, 0.52), vec3(1.0), smoothstep(-0.30, 0.55, thing)); // soft dark where something stands on the land
++      if (nWake.z + nWake.w > 0.0) { c = mix(c, mix(${lin('#7FD0D8')}, ${lin('#2C8EC4')}, smoothstep(-0.2, -1.4, wet)) * (0.85 + 0.3 * t.g), (1.0 - smoothstep(-0.7, -0.1, wet)) * nAwake(nP.xz) * 0.85); vec4 f = texture2D(nBloom, nP.xz / 128.0 + 0.5); float s = texture2D(nNoise, nP.xz * 0.9).r * 0.6 + texture2D(nNoise, nP.xz * 0.37).b * 0.4; c = mix(c, f.rgb * f.rgb, f.a * nAwake(nP.xz) * (1.0 - way) * mix(0.10, 0.62, far) * smoothstep(0.47, 0.56, s)); } // the flower fields from afar
+       diffuseColor.rgb = c; }` });
+   const TUFT = `attribute vec4 aA, aB; attribute vec4 aC; varying vec3 nC; varying float nH;
+     float nSize(float away) { return smoothstep(0.0, 0.16, clamp((nFar.y - away) / (nFar.y - nFar.x), 0.0, 1.0) * 1.16 - aB.z); }`;
+@@ -177,23 +181,23 @@ export async function createNature(look) {
+     { vec2 p = nP.xz; float t = nT; vec4 a = texture2D(nNoise, p * 0.085 + vec2(t * 0.012, t * 0.017)), b = texture2D(nNoise, p * 0.13 - vec2(t * 0.019, -t * 0.008)), c4 = texture2D(nNoise, p * 0.45 + vec2(-t * 0.03, t * 0.04));
+       float deep = nW.x, shore = nW.y, d = smoothstep(0.0, 0.75, deep + (a.r - 0.5) * 0.16);
+       vec3 c = mix(${lin('#8FE3CB')}, ${lin('#3CBFB4')}, smoothstep(0.0, 0.42, d)); c = mix(c, ${lin('#17899B')}, smoothstep(0.36, 1.0, d));
+-      float net = 1.0 - smoothstep(0.0, 0.055, abs(a.b - b.b + (c4.r - 0.5) * 0.12)); c += net * 0.16 * (1.0 - d * 0.5); // light that plays on the bottom
++      float net = 1.0 - smoothstep(0.0, 0.055, abs(a.b - b.b + (c4.r - 0.5) * 0.12)); float woke = nWake.z + nWake.w > 0.0 ? nAwake(p) : 0.0; c = mix(c, mix(${lin('#7FE0EC')}, ${lin('#1478C8')}, smoothstep(0.0, 0.7, d)), woke * 0.92); c += net * (0.16 + 0.20 * woke) * (1.0 - d * 0.5); // light that plays on the bottom
+       float w = (c4.g - 0.5) * 0.22 + (a.g - 0.5) * 0.20, e = shore + w * 0.6, line = 1.0 - smoothstep(0.035, 0.075, e), roll = fract(t * 0.16), back = (1.0 - smoothstep(0.035, 0.06, abs(e - 0.14 - roll * 0.75))) * (1.0 - roll) * smoothstep(0.35, 0.6, c4.b + 0.12);
+       vec2 m = p - nMe.xz; float r = length(m), wade = step(abs(nMe.y - nP.y + 0.2), 0.8) * (1.0 - smoothstep(0.6, 1.9, r)); float ring = wade * smoothstep(0.86, 0.98, sin(r * 9.0 - t * 6.0 + (c4.r - 0.5) * 2.0) * 0.5 + 0.5) * 0.8 + (1.0 - smoothstep(0.33, 0.41, r + (c4.g - 0.5) * 0.2)) * step(0.01, wade);
+       if (nOpen > 0.5) { for (int i = 0; i < 6; i++) { vec4 o = nBody[i]; if (abs(o.y - nP.y + 0.2) > 0.9) continue; float q = length(p - o.xz) / max(o.w * 1.6, 0.4), k = 1.0 - smoothstep(0.6, 1.9, q); ring += k * smoothstep(0.86, 0.98, sin(q * 9.0 - t * 5.0 + (c4.r - 0.5) * 2.0) * 0.5 + 0.5) * 0.7; }
+         if (nRain > 0.01) for (int i = 0; i < 2; i++) { vec2 g = p * 1.7 + float(i) * 0.37, id = floor(g); float h = nDots(id + float(i) * 17.0), age = fract(t * 1.1 + h * 7.0), hit = step(nDots(id * 1.7 + floor(t * 1.1 + h * 7.0)), nRain * 0.8); vec2 f = fract(g) - 0.5 - 0.22 * vec2(sin(h * 40.0), cos(h * 50.0)); ring += hit * (1.0 - age) * (1.0 - smoothstep(0.02, 0.06, abs(length(f) - age * 0.28))) * 0.8; } }
+       if (e < -0.03) discard; float foam = clamp(line + back * 0.8 + ring * 0.75, 0.0, 1.0);
+       vec3 v = normalize(cameraPosition - nP); vec3 nn = normalize(vec3((a.r - b.g) * 0.5, 1.0, (a.b - b.r) * 0.5)); float fr = pow(1.0 - clamp(dot(v, nn), 0.0, 1.0), 3.0); vec3 rr = reflect(-v, nn);
+-      c = mix(c, mix(nSkyLow, nSkyTop, clamp(0.12 + rr.y * 0.7, 0.0, 0.5)), fr * 0.26 * (1.0 - foam));
++      c = mix(c, mix(nSkyLow, nSkyTop, clamp(0.12 + rr.y * 0.7, 0.0, 0.5)), fr * (0.26 - 0.12 * woke) * (1.0 - foam));
+ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(nNoise, p * 2.1 - vec2(t * 0.04, t * 0.06)).r, star = smoothstep(0.55, 0.62, sp) * smoothstep(0.45, 0.95, dot(rr, nSun)); // small sparks on the side of the sun
+-      nShine = nSunCol * star * 1.1 * (1.0 - foam);
++      nShine = nSunCol * star * 1.1 * (1.0 - foam); if (woke > 0.0) { vec2 g = p * 3.1, id = floor(g); float h = nDots(id), q = length(g - id - 0.3 - 0.4 * vec2(h, fract(h * 37.0))), b = pow(0.5 + 0.5 * sin(t * (1.6 + 2.0 * h) + h * 60.0), 14.0); nShine += vec3(1.0, 0.99, 0.94) * woke * step(0.45, h) * smoothstep(0.15, 0.03, q) * b * 2.2; } // small white sparkles
+       if (nOpen > 0.5) { // the moon in the water, and at the hidden isle a pool as black as ink
+-        vec3 wob = normalize(rr + vec3((c4.r - 0.5) * 0.05 + (a.r - b.g) * 0.10, 0.0, (c4.b - 0.5) * 0.05)); float md = dot(normalize(vec3(wob.x, max(wob.y, 0.02), wob.z)), nMoonAt), disc = smoothstep(0.9875, 0.9895, md) + 0.30 * smoothstep(0.90, 0.99, md); float ink = nW.z;
++        vec3 wob = normalize(rr + vec3((c4.r - 0.5) * 0.05 + (a.r - b.g) * 0.10, 0.0, (c4.b - 0.5) * 0.05)); float md = dot(normalize(vec3(wob.x, max(wob.y, 0.02), wob.z)), nMoonAt), disc = smoothstep(0.9875, 0.9895, md) + 0.30 * smoothstep(0.90, 0.99, md); float ink = nW.z * (1.0 - woke);
+         vec3 black = mix(${lin('#1B2A44')}, ${lin('#070C18')}, d) + net * 0.03 + mix(nSkyLow, nSkyTop, 0.5) * (0.10 + 0.45 * fr); float curl = smoothstep(0.03, 0.0, abs(a.g + 0.35 * c4.b - 0.66 - 0.06 * sin(t * 0.13))) * smoothstep(0.2, 0.6, d); c = mix(c, black * (1.0 - curl * 0.75), ink); foam *= 1.0 - 0.72 * ink;
+         nShine += vec3(0.95, 0.97, 1.0) * disc * nMoon * mix(0.40, 0.85, ink) * (1.0 - foam); d = max(d, ink);
+         if (nStars > 0.05) { vec3 u = normalize(rr + vec3((a.r - b.g) * 0.03, 0.0, (a.b - b.r) * 0.03)); vec2 g = vec2(atan(u.x, u.z) * 26.0, u.y * 34.0), id = floor(g); float h = nDots(id + 3.0), h2 = nDots(id * 1.3 + 41.0), q = length(g - id - 0.25 - 0.5 * vec2(h2, fract(h * 57.0))); // the stars in still water: they tremble
+           nShine += mix(vec3(0.70, 0.82, 1.0), vec3(1.0, 0.84, 0.62), h2) * step(0.66, h) * smoothstep(0.16, 0.03, q) * (0.25 + 0.75 * h2) * (0.7 + 0.3 * sin(t * 2.3 + h * 60.0)) * nStars * mix(0.42, 0.75, ink) * (1.0 - foam) * smoothstep(0.02, 0.2, u.y); } }
+-      diffuseColor = vec4(mix(c, vec3(1.0), foam), max(mix(0.50, 0.95, d), foam)); }`, glow: 'totalEmissiveRadiance += nShine + diffuseColor.rgb * 0.10 * (1.0 - 0.94 * skNight);' });
++      diffuseColor = vec4(mix(c, vec3(1.0), foam), max(mix(mix(0.50, 0.95, d), mix(0.34, 0.58, d), woke), foam)); }`, glow: 'totalEmissiveRadiance += nShine + diffuseColor.rgb * 0.10 * (1.0 - 0.94 * skNight);' });
+   // Falling water: long painted streaks in three layers that fall at their own speed, foam at the lip, and it dissolves on its way down. aF: [across -1..1, metres fallen, layer, how thin]
+   const fallMat = () => dress('fall', { color: '#ffffff', kind: 'plain', side: THREE.DoubleSide }, { clear: true, shade: [1.45, 1.45, 1.12], head: 'attribute vec4 aF; attribute vec2 aL; varying vec4 nF; varying vec2 nL;', vertex: `nF = aF; nL = aL; { float k = smoothstep(0.0, 6.0, aF.y); transformed.xz += NW * (nGust(position.xz) * 0.5 + sin(nT * 0.9 + aF.y * 0.35) * 0.12) * k; }`,
+     fragHead: 'varying vec4 nF; varying vec2 nL;', colour: `
+@@ -636,7 +640,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
+       if (leaves) leaves.geometry.instanceCount = Math.ceil(leaves.geometry.attributes.aB.count * motes); muster(); if (N.nOpen.value) openAir(dt || 0);
+     },
+     // for the small games (echo/games/stage.js): this water, and one tree or stone of ours, to stand in a picture of their own
+-    get water() { return water(); }, kin: (name, lo) => ['', '_leaf'].map(p => ({ geometry: lo && model[name + p + '_lo'] || model[name + p], material: ROCKS[name] && !p ? rock() : leaf() })).filter(q => q.geometry),
++    get water() { return water(); }, wake: N.nWake.value, set bloom(t) { N.nBloom.value = t || flat0; }, know: N, /* echo/awake/: the ring of the waking garden, and its flower fields from above */ kin: (name, lo) => ['', '_leaf'].map(p => ({ geometry: lo && model[name + p + '_lo'] || model[name + p], material: ROCKS[name] && !p ? rock() : leaf() })).filter(q => q.geometry),
+     set motes(v) { motes = v; }, set rest(v) { rests = v; }, // SPEED: how much of the usual distance the grass keeps (quiet.js)
+     set reach(v) { further = v; }, // REACH: 0..1, there is room to show the grass further (echo/reach.js)
+     set hush(v) { hush = v; }, set hole(v) { N.nHole = v; }, // the round hole of the world
+-- 
+2.43.0
+
