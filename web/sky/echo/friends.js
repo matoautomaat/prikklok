@@ -87,7 +87,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
       OUT.vx = me.vx; OUT.vy = me.vy; OUT.vz = me.vz; OUT.anim = X.anim;
       OUT.ground = !!me.ground; OUT.glide = me.glide; OUT.slide = me.slide > 0; OUT.vine = !!me.vine;
       OUT.rail = me.rail; OUT.dive = me.dive > 0; OUT.climb = me.climb > 0; OUT.sinking = me.sinking; OUT.flip = me.flip > 0; OUT.lift = me.lift;
-      if (store && (store.state !== told || hat !== helm.shown)) { hat = helm.shown; say.wear(told = store.state); } const up = rise(); if (up) say.doing(RISE + up[0], up[1]); else say.doing(M ? RIDE + M.id : busy(), X.anim === 'wave' ? '' : X.anim); if (same) { same.on = T.state === 'on'; same.with = same.on && !!T.people.size; }
+      if (store && (store.state !== told || hat !== helm.shown) && !(told && busy().startsWith('feast.')) /* FOOD: who eats its feast is grown for a friend when the light is over, not before */) { hat = helm.shown; say.wear(told = store.state); } const up = rise(); if (up) say.doing(RISE + up[0], up[1]); else say.doing(M ? RIDE + M.id : busy(), X.anim === 'wave' ? '' : X.anim); if (same) { same.on = T.state === 'on'; same.with = same.on && !!T.people.size; }
       T.update(OUT);
       const g = climb(); if (g !== gong) { unjoin(); gong = g; leave = g?.join(door) || null; }
       const R = roadOf(); if (R?.now?.id !== road?.id) { road = R?.now || null; if (road) T.run(road.id, 0); } if (R?.last && R.last !== lastRun) { if (said) T.run(R.last.id, R.last.s); lastRun = R.last; } said ||= true;
