@@ -117,15 +117,16 @@ test('rejects invalid counts, runs, angles, abilities, assistance, truncation an
     wire(0, '00000000'), wire(MAX_STEPS + 1, '00001111' + (MAX_STEPS + 1).toString(2)),
     wire(1, '00000001'), wire(15, '00001111' + '000000000001111'), wire(1, '000000001'),
     wire(1, '0010' + '101'), wire(1, '0100' + '001'), wire(1, '0010' + '011'),
-    ...isSpell(61) ? [] : [wire(1, controls + '001' + '111101')], // 61 was the last number without a spell
-    wire(1, controls + '010' + '111111'),
+    ...isSpell(61) ? [] : [wire(1, controls + '001' + '0111101')], // 61 was the last number without a spell
+    wire(1, controls + '010' + '0111111'),
+    wire(1, controls + '001' + '1000010'), // 66: above the last one
     wire(1, controls + '100' + '1100101'),
   ]) assert.throws(() => unpack(text), bad);
   for (const n of [0, -1, NaN, 4.5, '4']) assert.throws(() => unpack(valid, n), bad);
   const tape = createTape();
   assert.throws(() => tape.encode(), bad);
   for (const input of [null, [], { x: Infinity }, { z: 2 }, { aim: NaN }, { attack: 'yes' },
-    { skill: 64 }, { held: -1 }, { skill: 1.5 }, { assist: 1.01 }]) {
+    { skill: 66 }, { held: -1 }, { skill: 1.5 }, { assist: 1.01 }]) {
     assert.throws(() => tape.push(input), bad);
   }
   tape.push({});
@@ -138,7 +139,7 @@ test('a recording has a single encoding for turns, buttons and repeat runs', () 
     wire(1, '0001' + '0000000'), // unchanged strength
     wire(1, '0011' + '1111111' + '111' + '0000000001'), // full angle for a one-unit turn
     wire(1, '10001' + '00000001' + '000'), // attack edge as a full button set
-    wire(1, '10001' + '00000010' + '001' + '000000'), // unchanged skill
+    wire(1, '10001' + '00000010' + '001' + '0000000'), // unchanged skill
   ]) assert.throws(() => unpack(text), bad);
 });
 
@@ -148,19 +149,18 @@ test('the spare bit is reserved: never written, refused when it is there, and a 
   assert.ok(!('nonlethal' in canonicalInput({ nonlethal: true })) && unpack(plain).every(f => !('nonlethal' in f)));
   for (const buttons of ['10000000', '10000001', '11111111']) assert.throws(() => unpack(wire(1, '1000' + '1' + buttons + '000')), bad, buttons);
   assert.ok(unpack(wire(1, '1000' + '1' + '00000010' + '000'))[0].dodge); // the same record without the bit is fine
-  assert.equal(TAPE, '4'); for (const old of ['1', '2', '3', '5']) assert.throws(() => unpack(old + plain.slice(1)), bad);
+  assert.equal(TAPE, '5'); for (const old of ['1', '2', '3', '4', '6']) assert.throws(() => unpack(old + plain.slice(1)), bad);
 });
 
-test('the two orders to who walks with you cross the wire as one press, never as something held; 47 to 61 stay refused as long as no spell has that number', () => {
+test('the two orders to who walks with you cross the wire as one press, never as something held; 47 to 65 stay refused as long as no spell has that number', () => {
   const frames = [{ skill: 62 }, {}, { skill: 63, x: .4, attack: true }, { skill: 63 }, { skill: 46, held: 46 }];
   assert.deepEqual(unpack(record(frames)), frames.map(canonicalInput));
-  for (let id = 47; id < 65; id++) {
+  for (let id = 47; id < 67; id++) {
     if (isSpell(id)) { const one = [{ skill: id, held: id }]; assert.deepEqual(unpack(record(one)), one.map(canonicalInput)); continue; }
     if (id !== 62 && id !== 63) assert.throws(() => createTape().push({ skill: id }), bad, 'skill ' + id);
     assert.throws(() => createTape().push({ held: id }), bad, 'held ' + id);
-    if (id > 63) continue;
-    const bits = id.toString(2).padStart(6, '0'), start = '1000' + '1' + '00000000';
-    if (id < 62) assert.throws(() => unpack(wire(1, start + '001' + bits)), bad); else assert.equal(unpack(wire(1, start + '001' + bits))[0].skill, id);
+    const bits = id.toString(2).padStart(7, '0'), start = '1000' + '1' + '00000000';
+    if (id !== 62 && id !== 63) assert.throws(() => unpack(wire(1, start + '001' + bits)), bad); else assert.equal(unpack(wire(1, start + '001' + bits))[0].skill, id);
     assert.throws(() => unpack(wire(1, start + '010' + bits)), bad);
   }
 });
