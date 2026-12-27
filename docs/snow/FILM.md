@@ -20,7 +20,7 @@ node tests/sky/snow/record.cjs out.mp4 [--song song.wav] [--jobs 4]             
 
 ## The stage (V3: on the sea)
 The film brings its own stage and light and does not ask the land for anything. While a picture is drawn everything of the land is hidden (`draw` in film.js) and is back right after it; so her places (z 31, shore at z 30) are film places only and move no story spot.
-`film_sea.js` = dark bay, snowy shore, the feathers (one shape for all: in her hands, under her feet, the two wings, the crest of the wave), the wave that becomes the gate, its doors. `film_light.js` = three rows of light: night, dawn, sunrise (`stageOf`), and for near shots her own soft key from beside the lens (`FACE`).
+`film_sea.js` = dark bay, snowy shore, the feathers (one shape for all: in her hands, under her feet, the two wings, the crest of the wave), the wave that becomes the gate, its doors. `film_props.js` = lamps, frost on the rail and light on the floor of the terrace (81 to 83.4) and lamps and leaves of ice round the feet of the highest terrace (86.4 to 90.6): four strokes, film only. `film_light.js` = three rows of light: night, dawn, sunrise (`stageOf`), and for near shots her own soft key from beside the lens (`FACE`).
 The palace keeps its own clock (GROW in cues.js); `WARP` in film.js says which second of the palace belongs to which second of the film. At T 92.45 (film 104.45) in a short dark the stage goes and the real bay is there.
 
 ## Shots (seconds of the scene)
@@ -34,5 +34,5 @@ Sounds the song does not have are made there too, without a file: the palace bre
 The lamp of the game is orange. During the film the shade of the painted people is brighter (`moonlit`, their `skTint`, given back at the end) and the lamp only gives a little warmth. `tests/sky/snow/faces.cjs` = twelve angles of her face. She cannot smile: the face is painted, only lids and mouth move.
 
 ## Tested
-`tests/sky/snow_film.test.mjs` (12 tests, the last in Chromium), `snow_song` (10), `snow_castle` (10), `snow_people` (16): passed on 26-12. Budget, own stills: low at most 31 calls / 99k triangles, medium 36 / 122k while the stage is there; the last seconds in the real land 62 / 153k on low.
+`tests/sky/snow_film.test.mjs` (12 tests, the last in Chromium), `snow_song` (10), `snow_castle` (10), `snow_people` (16): passed on 27-12 after joining c31d5699. Budget, own stills: low at most 31 calls / 103k triangles, medium 39 / 127k while the stage is there; the last seconds in the real land 62 / 153k on low.
 Seen as stills, 844x390 and 390x844. Not tried: a real phone, the film started by the quest itself, `K.still` seen, sounds by ear. Her new face (art/sky/eira_face.py) is in the recording docs/ice/film_v3.mp4.
