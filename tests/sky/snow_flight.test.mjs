@@ -11,6 +11,9 @@ test('8 to 10 seconds; every curve touches its points; a cut is dark, and the fi
 test('inside a shot the lens never jumps and never turns back', () => {
   let was = eyeAt(0); for (let t = 1 / 60; t < LONG; t += 1 / 60) { const q = eyeAt(t); if (q.n === was.n) assert.ok(far(q.e, was.e) < .75 && far(q.l, was.l) < .3 && Math.abs(q.f - was.f) < .15, 'T ' + t.toFixed(2)); else assert.equal(q.n, was.n + 1); was = q; }
 });
+test('the second shot shows all of it: from the water to the light on the highest tower, on a phone on its side', () => {
+  const up = (e, p) => Math.atan2(p[1] - e[1], Math.hypot(p[0] - e[0], p[2] - e[2])) * 180 / Math.PI; for (let t = LONG / 3 + .01; t < LONG * 2 / 3; t += .1) { const q = eyeAt(t), mid = up(q.e, q.l), top = up(q.e, [-54, 61.3, -48]) - mid, foot = up(q.e, [-54, 0, -43]) - mid; assert.ok(top < q.f / 2 - 1 && foot > -q.f / 2 + 1, `T ${t.toFixed(1)}: ${foot.toFixed(1)} to ${top.toFixed(1)} of ${q.f / 2}`); }
+});
 test('less movement: one view that stands still', () => { const a = eyeAt(0, true); for (let t = 0; t < CALM; t += .2) { const q = eyeAt(t, true); assert.deepEqual([q.e, q.l, q.f], [a.e, a.l, a.f]); } assert.equal(eyeAt(CALM / 2, true).dark, 0); });
 
 const again = async p => { await p.evaluate(({ x, z }) => __sky.set(x, .3, z, Math.PI), PLACES.lantern); await press(p, WORDS.b_replay[0]); await story(p); await wait(1200); await p.evaluate(() => __sky.parts.snow.conductor.film.skip()); await p.waitForFunction(() => __sky.parts.snow.conductor.film?.flight && __sky.parts.snow.conductor.film.shot >= 0, null, { timeout: 60000 }); };
