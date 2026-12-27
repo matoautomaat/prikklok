@@ -10,7 +10,7 @@ const OVER = B.end + .2, END = B.end - .3, { max, floor, round } = Math, make = 
 const at = (d, r) => { const n = floor((d.length - 1) / r), out = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * r, j = floor(x), u = x - j; out[i] = d[j] * (1 - u) + d[j + 1] * u; } return out; }; // the same sound, lower or higher
 const sounds = {}; for (const [, name, , r] of sound.finale) sounds[name + round(r * 100)] = () => at(make[name](), r);
 export default {
-  id: 61, long: OVER, late: B.first - .7, sounds, rate: RATE,
+  id: 61, lead: .31, long: OVER, late: B.first - .7, sounds, rate: RATE,
   // x to the side, y up, z ahead: the figure sits 15 m behind him, looks over him and is 21 m high
   shots: [
     { from: 0, to: 1.6, on: 'me', ease: 'line', keys: [[0, [1.1, 1.35, 2.3], [0, 1.25, 0]], [1.6, [.7, 1.3, 1.9], [0, 1.28, 0]]] }, // his hands
