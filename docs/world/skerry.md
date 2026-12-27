@@ -67,7 +67,9 @@ The palace stands 106 m further out, on the open sea (`echo/snow/places.js`: `H`
 - `echo/snow/bridge_plan.js`: where it lies, what you stand on, the railing (it holds you, nobody hangs on it), and where you come back when you fall: on the bridge, beside the place where you fell. `echo/snow/bridge.js`: the picture.
 - The slide ends on a floe east of the palace; from there a short way over the ice leads back to the foot of the bridge.
 - In the film it runs out of her door towards the land with her last line. It melts with the palace, from the shore outwards.
-- Test: `tests/sky/snow_bridge.test.mjs`. [On the bridge](bridge-walk.webp), [from the palace](bridge-palace.webp).
+- Test: `tests/sky/snow_bridge.test.mjs`. [On the bridge](bridge-walk.webp), [from the palace](bridge-palace.webp), [a clip of the walk](bridge-walk.mp4).
+- Weight at low, twelve places in eight directions each: at most 63 drawings and 122 000 triangles.
+- Who has no such palace never sees a friend standing on the open sea: he fades with his first steps on the bridge (`echo/snow/haze.js`).
 
 ## What moves, and what does not
 - **Coral Beach keeps every coordinate.** So it is the middle of the land that moves: the turtle now lies at (75, -99). Who saved a game on the beach stands where they stood.
