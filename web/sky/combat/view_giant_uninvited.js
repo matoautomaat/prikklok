@@ -30,7 +30,7 @@ const CLIPS = {
   back: clip(1.6, [[.6, { twist: 24, alp: 30, ale: 66, als: 6 }, 'io'], [1, { twist: -24, alp: 58, ale: 6, als: 40, bend: 10 }, 'in'], [1.2, { twist: -20 }, 'out']], .12),
 };
 // the last act begins: she bends right down to you, needles beside her, and looks (the short form of `stoop`, beasts/uninvited.js: the rules are quiet for two seconds)
-const LOW = clip(2.5, [[.8, { y: -.17, hz: -.10, bend: 60, np: -6, hp: -46, as: 28, ap: 66, ae: 4, glow: .6 }, 'io'], [1.25, { hr: 11, bend: 63 }, 'io'], [1.75, { hr: -8, bend: 59, glow: 1.2 }, 'io']], .22);
+const LOW = clip(2.5, [[.8, { y: -.19, hz: -.11, bend: 70, np: -14, hp: -50, as: 30, ap: 76, ae: 4, glow: .6 }, 'io'], [1.25, { hr: 12, bend: 73 }, 'io'], [1.75, { hr: -9, bend: 69, glow: 1.2 }, 'io']], .22);
 const base = giant('uninvited', { room: 4.6, h: 8.4, tall: 9, tint: [DUSK, THREAD, GREY], heart: ['chest', 0, -.02, .1], size: 1.2, voice: 1.25, down: 3, steps: false, map: () => CLIPS });
 const ease = x => { x = min(1, max(0, x)); return x * x * (3 - 2 * x); };
 
