@@ -1,5 +1,5 @@
 // Coral Beach: a warm crowd that cheers, worked out here (no recording). Voices of men and women with open mouths ("yaaay", "hooray"), clapping hands under them; soft above 4 kHz.
-import { RECIPE } from '../lands_sound.js';
+import { learn } from '../lands_sound.js';
 const SR = 32000, { sin, exp, PI, min, max, cos } = Math; let s = 4711; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, mix = (a, b, k) => a + (b - a) * k;
 const VOWEL = { e: [480, 1750], a: [760, 1220], o: [480, 860], u: [340, 760] }; // two rooms of the mouth: what makes it a voice and not a horn
 // one voice: from vowel to vowel, up a little and down again, with breath in it
@@ -17,6 +17,6 @@ function* crowd(b, long, n, claps) {
   for (let i = 0; i < n; i++) { const man = i % 2, d = min(long - .1, 1.1 + 1.0 * rnd()), t = i < 5 ? .02 + .10 * rnd() : (long - d) * rnd(); voice(b, t, d, man ? 150 + 60 * rnd() : 255 + 95 * rnd(), [YAY, WOO, YAY, HOORAY][i % 4], .55 + .35 * rnd()); yield; }
   for (let i = 0; i < claps; i++) { const t = .15 + (long - .4) * i / claps + .05 * rnd(); clap(b, t, 11 * (1 - .6 * i / claps)); if (i % 12 === 11) yield; }
 }
-Object.assign(RECIPE, {
+learn({
   joy_big: [4.6, .55, b => crowd(b, 4.6, 26, 90)], joy_small: [2.4, .4, b => crowd(b, 2.4, 9, 30)], joy_hey: [.7, .2, function* (b) { voice(b, 0, .55, 262, HEY, .8); yield; voice(b, .05, .5, 178, HEY, .6); }],
 });

@@ -102,12 +102,13 @@ export const RECIPE = {
   '*song_fair': [WALTZ.beat * 48, 0.5, b => organ(b, WALTZ)], '*song_carousel': [TURN.beat * 24, 0.42, b => organ(b, TURN, { lead: [1, 0.3, 0.05, 0.02], vol: 0.08 })],
   '*song_musicbox': [BOX.beat * 28, 0.32, function* (b) { for (const [q, m] of BOX.tune) { const out = 1 + 0.011 * Math.sin(q * 1.7) + (q > 18 ? -0.004 * (q - 18) : 0); hit(b, q * BOX.beat + rnd() * 0.02, hz(m) * out, TINE, { v: 0.34, d: 1.7 }); if (q % 6 === 0) hit(b, q * BOX.beat, hz(m) * out * 1.012, TINE, { v: 0.12, d: 1.4 }); yield; } for (const [q, m] of BOX.low) { hit(b, q * BOX.beat, hz(m) * 0.994, TINE, { v: 0.26, d: 2.2 }); yield; } }],
 };
-const R = Object.fromEntries(Object.entries(RECIPE).map(([k, v]) => [k.replace('*', ''), { long: v[0], vol: v[1], make: v[2], round: k[0] === '*' }]));
+const entry = ([k, v]) => [k.replace('*', ''), { long: v[0], vol: v[1], make: v[2], round: k[0] === '*' }], R = Object.fromEntries(Object.entries(RECIPE).map(entry));
+// sounds of a part of a land that comes later (the volleyball match). They are made here and not on the other thread, which does not know them: keep them short
+export const learn = o => { Object.assign(RECIPE, o); for (const e of Object.entries(o)) { const [k, r] = entry(e); R[k] = { ...r, here: true }; } };
 export const NAMES = Object.keys(R);
-const rec = n => R[n] ??= RECIPE[n] ? { long: RECIPE[n][0], vol: RECIPE[n][1], make: RECIPE[n][2], late: true } : undefined; // late: put in the list by a file that came later (echo/beach/volley_sound.js); the other thread does not know it
 // one sound, in steps (it yields between them): the sheet, 0.8 s longer when it goes round, and at the end that part lies over the beginning
 export function* bake(name) {
-  const r = rec(name), tail = r.round ? 0.8 : 0, n = Math.round(r.long * SR), b = new Float32Array(n + Math.round(tail * SR)); dice(name.length * 131 + name.charCodeAt(0) * 7 + 3); const g = r.make(b); if (g?.next) for (const _ of g) yield; yield;
+  const r = R[name], tail = r.round ? 0.8 : 0, n = Math.round(r.long * SR), b = new Float32Array(n + Math.round(tail * SR)); dice(name.length * 131 + name.charCodeAt(0) * 7 + 3); const g = r.make(b); if (g?.next) for (const _ of g) yield; yield;
   if (tail) { const m = b.length - n, song = name.startsWith('song'); for (let i = 0; i < m; i++) { const k = song ? 1 : i / m; b[i] = song ? b[i] + b[n + i] : b[i] * Math.sqrt(k) + b[n + i] * Math.sqrt(1 - k); } }
   const o = tail ? b.subarray(0, n) : b; let top = 0; for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(o[i])); const k = top ? 0.9 / top : 0; for (let i = 0; i < n; i++) o[i] *= k; if (!tail) for (let i = 0, m = Math.min(600, n); i < m; i++) o[n - 1 - i] *= i / m; return o;
 }
@@ -116,24 +117,24 @@ const FIRST = { castle: ['wind_high', 'horn_far', 'flag', 'horn', 'braid', 'armo
 
 export function createLandSound(audio, { key = 'isles', C = null, me = { x: 0, y: 0, z: 0 } } = {}) {
   const bufs = new Map(), wait = [], loops = new Map(), live = new Set(); let G = null, dead = false, job = null, many = 0, blow = 0, song = null, still = false, muted = false, next = 9; const quiet_ = v => { if (v === muted) return; muted = v; const a = audio(); if (a) { a.quiet = v; a.music?.(v ? 'off' : 'walk'); } };
-  const need = (n, soon) => { if (!rec(n) || bufs.has(n) || job?.name === n) return; const i = wait.indexOf(n); if (i >= 0) { if (!soon) return; wait.splice(i, 1); } soon ? wait.unshift(n) : wait.push(n); };
+  const need = (n, soon) => { if (!R[n] || bufs.has(n) || job?.name === n) return; const i = wait.indexOf(n); if (i >= 0) { if (!soon) return; wait.splice(i, 1); } soon ? wait.unshift(n) : wait.push(n); };
   for (const n of ['wind', 'cloud', 'dock', ...(FIRST[key] || [])]) need(n);
   function graph() { // where it goes in: the volumes of the game. null as long as nothing may sound
     const T = audio()?.tap; if (!T?.ctx) return null; if (G?.ctx === T.ctx) return G; const c = T.ctx, gain = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; }; for (const l of loops.values()) l.s = null; const out = gain(1, T.sfx), mus = gain(1, T.mus), hall = gain(0.22, T.wet), mh = gain(0.16, T.musWet); out.connect(hall); mus.connect(mh); return (G = { ctx: c, gain, out, mus, list: [out, mus, hall, mh] });
   }
   // made on another thread (this same file); without that, in small bits between the pictures
   let hand = null; try { if (typeof Worker === 'function' && typeof document !== 'undefined') { hand = new Worker(new URL(import.meta.url), { type: 'module' }); hand.onmessage = e => { if (dead) return; bufs.set(e.data.name, e.data.b); job = null; }; hand.onerror = () => { hand?.terminate(); hand = null; job = null; }; } } catch { hand = null; }
-  const work = () => { if (hand && !job?.it && !(!job && R[wait[0]]?.late)) { if (job) return; const n = wait.shift(); if (n) { job = { name: n }; hand.postMessage(n); } return; } if (!job) { const n = wait.shift(); if (!n) return; job = { name: n, it: bake(n) }; } const t0 = performance.now(); while (performance.now() - t0 < 5) { const r = job.it.next(); if (r.done) { bufs.set(job.name, r.value); job = null; return; } } };
+  const work = () => { if (hand && !job?.it && (job || !wait.length || !R[wait[0]].here)) { if (job) return; const n = wait.shift(); if (n) { job = { name: n }; hand.postMessage(n); } return; } if (!job) { const n = wait.shift(); if (!n) return; job = { name: n, it: bake(n) }; } const t0 = performance.now(); while (performance.now() - t0 < 5) { const r = job.it.next(); if (r.done) { bufs.set(job.name, r.value); job = null; return; } } };
   const buf = n => { const b = bufs.get(n); if (!b) { need(n, true); return null; } if (b instanceof Float32Array) { const q = G.ctx.createBuffer(1, b.length, SR); q.copyToChannel ? q.copyToChannel(b, 0) : q.getChannelData(0).set(b); bufs.set(n, q); return q; } return b; };
   const from = (at, reach) => { if (!at || !Number.isFinite(me.x + me.y + me.z)) return { v: 1, pan: 0 }; const x = Array.isArray(at) ? at[0] : at.x, y = Array.isArray(at) ? at[1] : at.y, z = Array.isArray(at) ? at[2] : at.z, d = Math.hypot(x - me.x, (y - me.y) * 0.7, z - me.z), yaw = me.look ?? me.yaw ?? 0; return { v: 1 / (1 + (d / reach) ** 2), pan: d < 0.5 ? 0 : clamp(-((x - me.x) * Math.cos(yaw) - (z - me.z) * Math.sin(yaw)) / Math.max(4, d) * 0.7, -0.7, 0.7) }; };
   const glide = (p, v, s = 0.25) => p.setTargetAtTime(v, G.ctx.currentTime, s), panner = (v, to) => { if (!G.ctx.createStereoPanner) return to; const p = G.ctx.createStereoPanner(); p.pan.value = v; p.connect(to); return p; };
   function play(name, { vol = 1, pitch = 1, pan = 0, at = null, reach = 9 } = {}) {
-    if (dead || !rec(name) || !graph()) return false; const b = buf(name), q = from(at, reach), v = R[name].vol * vol * q.v; if (!b || v < 0.006 || many > 14) return false; const s = G.ctx.createBufferSource(), g = G.gain(Math.min(0.9, v), panner(clamp(pan + q.pan, -0.8, 0.8), G.out)); s.buffer = b; s.playbackRate.value = pitch; s.connect(g); many++; live.add(s); s.onended = () => { many--; live.delete(s); g.disconnect(); }; s.start(); return true;
+    if (dead || !R[name] || !graph()) return false; const b = buf(name), q = from(at, reach), v = R[name].vol * vol * q.v; if (!b || v < 0.006 || many > 14) return false; const s = G.ctx.createBufferSource(), g = G.gain(Math.min(0.9, v), panner(clamp(pan + q.pan, -0.8, 0.8), G.out)); s.buffer = b; s.playbackRate.value = pitch; s.connect(g); many++; live.add(s); s.onended = () => { many--; live.delete(s); g.disconnect(); }; s.start(); return true;
   }
   function loop(id, name, o = {}) { const l = loops.get(id); if (!name) { if (l) l.want = null; return; } if (l && l.name === name) { l.want = { vol: 1, reach: 9, ...o }; return; } if (l) end(l); loops.set(id, { name, want: { vol: 1, reach: 9, ...o }, s: null, bus: o.bus || 'out' }); }
   const end = l => { if (l.s) { const { s, g } = l; try { g.gain.setTargetAtTime(0, G.ctx.currentTime, 0.3); s.stop(G.ctx.currentTime + 1.6); s.onended = () => g.disconnect(); } catch { /* it is over already */ } l.s = null; } };
   const api = {
-    play, loop, has: n => !!rec(n), get ready() { return !wait.length && !job; }, wind(v) { blow = v; }, quiet(on = true) { still = !!on; },
+    play, loop, has: n => !!R[n], soon(l) { for (const n of l) need(n); } /* made before it is asked for: the first one is not silent */, get ready() { return !wait.length && !job; }, wind(v) { blow = v; }, quiet(on = true) { still = !!on; },
     song(name, o = {}) { if (!name) { if (song) { loop('song', null); song = null; quiet_(key === 'haunt'); } return; } song = name; quiet_(true); loop('song', 'song_' + name, { bus: 'mus', reach: 40, ...(name === 'fair' ? { vol: 0.8, at: C?.organ || null, reach: 46 } : {}), ...o }); },
     update(dt) {
       if (dead) return; work(); if (!graph()) return; loop('boat', blow > 0.02 ? 'wind' : null, { vol: blow, cut: 900 + 2400 * blow });
