@@ -43,6 +43,22 @@ Play it with a program that taps like a thumb, against the real rules: `tests/pl
 
 Red dots on the map are the 27 places kept free for things to discover (`SPOTS` in the plan, with the kinds of `docs/echo-isles/DISCOVER.md`): about one each 15 seconds.
 
+## Walked as a player (27-12)
+Lying phone, tier low, from the ship to Coral Beach, the ice palace, Skerrok and back. Longest pieces with nothing to see, do or fight within 16 m:
+
+| where | before | now | what lies there now |
+|---|---|---|---|
+| Saltgrass, from the first ridge to the barred gate | 13 s in one piece, 30 s with one animal home | 7 s | a climb with a chest, a bench over the lagoon, an animal home |
+| Rime Flats, from the palace over the frozen floor | 23 s | under 12 s | a climb of ice with a chest, the birds and the second home of the Sleet Crane beside the way (both lay out of sight), a crystal |
+| from Skerrok up to the Gull Cliffs | 17 s | 7 s | a climb with a chest: from its top you see the shore of the giant; an animal home on the height |
+
+![before and after](skerry-empty.webp)
+
+The climbs: `places/skerry_climb.js`, one jump a step. `tests/sky/skerry_climb.test.mjs` climbs them and measures the round: never more than twelve seconds with nothing. `tests/play/skerry_climb.mjs` does it in the page with two thumbs and opens the chests.
+Still thin, not touched: the spokes to the light (west 13 s, north 13 s, east 16 s) and the way round the hill.
+
+Seen on the way, not changed (shared files): on both maps the whole land has one colour, so snow, dunes and heather look the same and you cannot read where you are; the palace, the light and Skerrok have no name on it; the plank path over the lagoon is not on it; the ways to the Ebb Rocks are drawn as sea, also when they lie dry. East of the palace the snow hides the path for some 40 m: the map shows it, the ground does not.
+
 ## What moves, and what does not
 - **Coral Beach keeps every coordinate.** So it is the middle of the land that moves: the turtle now lies at (75, -99). Who saved a game on the beach stands where they stood.
 - The wharf moves by (170, -6), Skerrok with his rocks and his sea by (199, -167), the snow quest by (-29, -179). Each group moves as a whole (`MOVE`), so within a group no distance changes: the fight, the films and the clearing stay as they were.

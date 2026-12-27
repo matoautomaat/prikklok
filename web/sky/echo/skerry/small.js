@@ -3,6 +3,7 @@
 // your way. Everything goes into the shared drawings of build.js (one for each paint), and is gone from 45 m on.
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { FALLEN, ICE, NICHE } from '../../places/skerry_small.js';
+import { CLIMBS } from '../../places/skerry_climb.js';
 import { toneAt } from '../../places/skerry_ground.js';
 const { PI, sin, cos, min, max, hypot, floor } = Math, TAU = PI * 2;
 const some = n => { const q = sin(n * 127.1 + 9.1) * 43758.5453; return q - floor(q); };
@@ -26,6 +27,7 @@ export function laySmall({ C, part, paints, low, mixed }) {
   } }, flat, false);
   part('stones', M => { for (const { x, z, n, k } of spots) { const u = some(n + 29); if (k === 'dune' || u > (k === 'heath' ? .34 : .42)) continue; const s = .3 + .62 * u, X = x - .8, Z = z + .5; if (road(X, Z) < .9) continue; rock(M, X, Z, s, n); if (u < .22) rock(M, X + s * 1.2, Z + s * .7, s * .55, n + 1); if (k === 'stones' && u < .2) M.put(BUSH, MOSS, X, g(X, Z) + s * .62, Z, { s: [s * .8, s * .22, s * .7] }); }
     for (const [x, z, r, h, m] of ICE) for (let i = 0; i < m; i++) { const a = i * 2.4, d = r * .85 * Math.sqrt(i / m), H = h * (1 - .5 * d / r) * (.8 + .3 * some(i + x)), X = x + sin(a) * d, Z = z + cos(a) * d; M.column(X, g(X, Z) - .5, Z, .5 + .28 * some(i + z), H + .5, { yaw: a, col: i % 3 ? 0x9fc6e4 : 0xc3e0f2, head: 0xf4f9ff }); }
+    for (const { look, steps } of CLIMBS) steps.forEach(([x, z, r, h], i) => { const y = g(x, z), ice = look === 'ice', a = x + i, b = ice ? { col: i % 2 ? 0x9fc6e4 : 0xb4d6ee, head: 0xf4f9ff } : { col: i % 2 ? 0x646c80 : 0x59617a, head: 0x92a65a }; M.column(x, y - .5, z, r * 1.08, h + .45, { yaw: a, ...b }); for (const t of [1, 3.2]) M.column(x + sin(a + t) * r * .85, y - .5, z + cos(a + t) * r * .85, r * .5, h * .5 + .35, { yaw: t, ...b }); });
     for (const [x, z, s] of FALLEN) { M.put(LUMP, 0x8296b4, x, g(x, z) + s * .3, z, { yaw: x, rx: .5, s: [s * 1.1, s * .95, s], shade: p => .74 + .28 * p.y }); M.put(DOME, 0xeef4ff, x, g(x, z) + s * .78, z, { s: [s * .82, s * .36, s * .76] }); }
     { const { x, z, w, h } = NICHE, y = g(x, z); for (const s of [-1, 1]) { M.column(x + s * w, y - .5, z, .6, h + .5, { yaw: s, col: 0x646c80, head: 0x7c8496 }); M.column(x + s * (w + .85), y - .5, z + .5, .45, h * .55 + .5, { yaw: s * 2, col: 0x4e5568 }); } M.box(0x747c90, x, y + h + .28, z, w * 2 + 1.7, .56, 1.15, { rz: .035 }); M.put(BUSH, MOSS, x - .7, y + h + .58, z, { s: [1.1, .16, .55] }); M.box(0x6b7386, x, y + .3, z + .75, 1.5, .6, .8); for (let i = 0; i < 3; i++) M.put(LUMP, [0xf3e6da, 0xe88a72, 0xf4e2bf][i], x - .4 + i * .4, y + .68, z + .6, { s: .13 }); }
   }, stone);
