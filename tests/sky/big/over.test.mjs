@@ -3,7 +3,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { moor } from '../../../web/sky/places/wharf.js'; import { rimAt } from '../../../web/sky/places/rim.js'; import { createRace, newRunner } from '../../../web/sky/sim.js';
 const { sin, cos, PI, max, hypot } = Math;
-for (const land of ['skerry']) test(`${land}: without a jump you do not get over the hedge and off the world`, async () => {
+for (const land of ['skerry', 'bellwater']) test(`${land}: without a jump you do not get over the hedge and off the world`, async () => {
   const { makeCourse } = await import(`../../../web/sky/places/${land}.js`), C = makeCourse({ level: 1 }); C.late?.(); moor(C); const T = C.turtle, bad = []; let n = 0;
   const wall = deg => { const a = deg * PI / 180; for (let r = 60; r < 330; r += .5) if (rimAt(C, T.x + sin(a) * r, T.z + cos(a) * r) < 0) return r; return 0; };
   for (let i = 0; i < 360; i += 1.5) { const r = wall(i), a = i * PI / 180; if (!r || !wall(i - 3) || !wall(i + 3)) continue;

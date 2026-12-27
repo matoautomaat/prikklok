@@ -28,7 +28,7 @@ Walked by the runner of the game (`sim.js`), without jumping.
 | Drowned Temple → Maple Plough | 274 m | 39 s | 11–13 | over the river, round two roots as high as a house |
 | Maple Plough → Hanging Bridge | 331 m | 48 s | 11–13, 14–16 | up the river, to the foot of the waterfall, two stairs up the wall |
 | Hanging Bridge → Bellhart | 300 m | 44 s | 17–19, 20–22, 23–25 | the Eyrie, then the moor. You hear the bells long before |
-| Wharf → Spire Bay | 356 m | 51 s | 5–7 | the ford, round Fox Ridge, Drum Ridge and Gull Ridge |
+| Wharf → Spire Bay | 356 m | 51 s | 5–7 | the ford, round Fox Ridge, Drum Ridge and Gull Ridge (off the road, round the outer end of Fox Ridge, about 40 s) |
 
 The village and the temple are resting places on the way, not main places: from one princess or giant to the next is always more.
 The shortest way there is (walk, one jump up, drop up to 7 m; the measuring tool of the world architect): wharf → Croaker 46 s, wharf → Spire Bay 47 s, Croaker → Beds 54 s, Beds → Plough 45 s, Plough → Bellhart 63 s, wharf → Bellhart 168 s.
