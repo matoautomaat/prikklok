@@ -18,7 +18,7 @@ function hall(T, delay = 60) {
   return { log, all, line({ topic, msg, up }) { const me = { topic, msg, on: false }; T.setTimeout(() => { if (all.has(me)) { me.on = true; up(true); } }, 30); all.add(me);
     return { get up() { return me.on; }, send(k, o) { if (!me.on) return false; const text = JSON.stringify(o); log.push({ at: T.now(), k, o, size: text.length }); for (const q of all) if (q !== me) T.setTimeout(() => { if (all.has(q) && q.on) q.msg(k, JSON.parse(text)); }, delay); return true; }, close() { all.delete(me); me.on = false; } }; } };
 }
-const HERO = { level: 30, xp: 0, gear: { weapon: 'katana3', offhand: 'offhand2', chest: 'chest1' }, skills: [1, 16, 38, 23], spec: 0, form: false, mastery: {}, uses: {}, sovereign: false };
+const HERO = { level: 12, xp: 0, gear: { weapon: 'katana3', offhand: 'offhand2', chest: 'chest1' }, skills: [1, 16, 38, 23], spec: 0, form: false, mastery: {}, uses: {}, sovereign: false };
 const STATE = { hero: HERO, creatures: [{ id: 'c1', species: 'vonkel', stage: 1, hue: 'jade', name: 'Secret' }, { id: 'c2', species: 'theepo', stage: 0 }], team: { walk: ['c1', 'c2'] } };
 // one player: his place, his fight, and what he sees. old: a page of before this version
 function phone(T, H, name, { x = 0, old = false } = {}) {

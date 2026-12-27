@@ -1,6 +1,7 @@
 // Ebbstone Coast, everything that stands there: columns of basalt, the flat wet shore, tide pools, nets and boats at the wharf. A few shapes put together
 // into one drawing for each part of the land. All numbers come from the plan in places/skerry.js, so you always stand on what you see.
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
+import { createCells } from '../cells.js';
 import { DEN, POOLS, PRINTS, ROCKS, SEA, STACKS } from '../../places/skerry.js';
 const { PI, sin, cos, min, max, hypot, atan2, sqrt } = Math, TAU = PI * 2;
 export const COL = { rock: 0x5f6472, rock2: 0x747a87, dark: 0x3f4450, top: 0x8fae66, pool: 0x7fd0cf, sand: 0xdcc793, wet: 0xa9a184, damp: 0xb59c6c, silt: 0x8d8c78, weed: 0x6f8a3c, rust: 0xa8713a, wood: 0x9a6242, plank: 0xc08a5a, net: 0xd8b98a, red: 0xc4513d, cream: 0xf4e2bf, shell: 0xf3e6da, coral: 0xe88a72 };
@@ -8,7 +9,7 @@ const rand = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; }
 
 export function maker(fine = 7) { // fine: how many sides a pole has
   const P = [], N = [], K = [], I = [], m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), v = new T.Vector3(), n3 = new T.Matrix3(), c = new T.Color(), UP = new T.Vector3(0, 1, 0);
-  const cube = new T.BoxGeometry(1, 1, 1), ball = fine < 7 ? new T.SphereGeometry(1, 7, 5) : new T.SphereGeometry(1, 8, 6), pole = new T.CylinderGeometry(1, 1, 1, fine), six = new T.CylinderGeometry(.94, 1, 1, 6, 1).toNonIndexed(); six.computeVertexNormals();
+  const cube = new T.BoxGeometry(1, 1, 1), ball = fine < 7 ? new T.SphereGeometry(1, 7, 5) : new T.SphereGeometry(1, 8, 6), pole = new T.CylinderGeometry(1, 1, 1, fine), rod = new T.CylinderGeometry(1, 1, 1, 4, 1, true), six = new T.CylinderGeometry(.94, 1, 1, 6, 1).toNonIndexed(); six.computeVertexNormals();
   function put(g, col, x, y, z, { yaw = 0, rx = 0, rz = 0, s = 1, quat = null, shade = null } = {}) {
     m.compose(new T.Vector3(x, y, z), quat || q.setFromEuler(e.set(rx, yaw, rz)), Array.isArray(s) ? new T.Vector3(...s) : new T.Vector3(s, s, s)); n3.getNormalMatrix(m); const o = P.length / 3, A = g.attributes; c.set(col);
     for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i); const f = shade ? shade(v) : 1; v.applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i).applyNormalMatrix(n3); N.push(v.x, v.y, v.z); K.push(c.r * f, c.g * f, c.b * f); }
@@ -16,7 +17,7 @@ export function maker(fine = 7) { // fine: how many sides a pole has
   }
   return {
     get count() { return I.length; }, put, box: (col, x, y, z, w, h, d, o = {}) => put(cube, col, x, y, z, { ...o, s: [w, h, d] }), ball: (col, x, y, z, s, o = {}) => put(ball, col, x, y, z, { ...o, s }),
-    beam(col, a, b, r) { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), l = d.length(); put(pole, col, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, { quat: new T.Quaternion().setFromUnitVectors(UP, d.normalize()), s: [r, l, r] }); },
+    beam(col, a, b, r) { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), l = d.length(); put(r < .05 ? rod : pole, col, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, { quat: new T.Quaternion().setFromUnitVectors(UP, d.normalize()), s: [r, l, r] }); },
     // one six-sided column with its foot at y: darker below, its head a slab of moss or a small pool
     column(x, y, z, r, h, o = {}) { put(six, o.col ?? COL.rock, x, y + h / 2, z, { yaw: o.yaw || 0, rx: o.rx || 0, rz: o.rz || 0, s: [r, h, r], shade: p => .62 + .38 * (p.y + .5) }); // lying down: y is where its middle is
       if (!(o.rx || o.rz)) put(six, o.head ?? COL.top, x, y + h + .03, z, { yaw: o.yaw || 0, s: [r * .9, .08, r * .9] }); },
@@ -30,9 +31,10 @@ const blade = new T.ConeGeometry(1, 1, 4);
 const mixed = (a, b, k) => new T.Color(a).lerp(new T.Color(b), min(1, max(0, k)));
 
 export function build({ C, w }) {
-  const look = w.look, root = new T.Group(), g = C.ground, low = w.tier === 'low', R = rand(91), parts = {}; root.name = 'skerry';
+  const look = w.look, root = new T.Group(), g = C.ground, low = w.tier === 'low', R = rand(91); root.name = 'skerry';
   const stone = look.toon({ kind: 'stone', vertexColors: true, gloss: .5 }), wood = look.toon({ kind: 'wood', vertexColors: true, gloss: .25 }), flat = look.toon({ kind: 'plain', vertexColors: true });
-  const part = (name, f, m, shade = true) => { const M = maker(); f(M); const o = new T.Mesh(M.done(), m); o.name = 'sk-' + name; o.castShadow = shade; o.receiveShadow = true; o.matrixAutoUpdate = false; root.add(o); parts[name] = o; return o; };
+  // SPEED: one drawing for each paint (echo/cells.js), with only the squares you see; far: small and low, so from there you do not see it
+  const all = createCells({ w, root, name: 'sk' }), FAR = { wrack: 50, rime: 50, shore: 50, pools: 28 }, paints = new Map(), part = (name, f, m, shade = true) => { const M = maker(); f(M); const l = paints.get(m) || []; paints.set(m, l); l.push([M.done(), { shade, far: FAR[name] }]); };
   // a group of columns: the highest in the middle, each a little turned, some broken off
   const group = (M, x, z, r, h, n) => { for (let i = 0; i < n; i++) { const a = i * 2.4, d = r * .92 * sqrt(i / n), k = 1 - .55 * (d / r) - .22 * R(), s = .62 + .3 * R(), X = x + sin(a) * d, Z = z + cos(a) * d; M.column(X, g(X, Z) - .7, Z, s + .22, max(.5, h * k) + .7, { yaw: R() * 2, col: R() < .4 ? COL.rock2 : COL.rock, head: R() < .28 ? COL.pool : R() < .3 ? COL.rock2 : COL.top }); } };
   const west = STACKS.filter(q => q[0] < 0), east = STACKS.filter(q => q[0] >= 0);
@@ -67,18 +69,19 @@ export function build({ C, w }) {
       for (let i = 0; i < 15; i++) { const a = i * 2.4 + 1, r = 4.2 + (i % 5) * .8, x = hx + sin(a) * r, z = hz + cos(a) * r, h = .3 + .5 * R(); for (let k = 0; k < 3; k++) M.put(blade, k ? 0xa8d9ee : 0xe9f8ff, x + (k - 1) * .13, g(x, z) + h * (k ? .3 : .45), z + .06 * k, { yaw: a, rz: (k - 1) * .35, s: [.07, h * (k ? .7 : 1), .07] }); }
     }
   }, flat, false);
+  for (const [m, l] of paints) { for (const q of l) all.add(...q); all.done(m); }
   // ---- the sea far out, that comes back after a win; gulls over it
   const wing = new T.BufferGeometry(); wing.setAttribute('position', new T.Float32BufferAttribute([0, 0, .16, 0, 0, -.16, .8, .04, -.1], 3)); wing.setIndex([0, 1, 2, 0, 2, 1]); wing.computeVertexNormals(); const n = low ? 5 : 8, gulls = new T.InstancedMesh(wing, look.toon({ kind: 'plain', color: 0xf7f7f0, side: T.DoubleSide }), n * 2), o = new T.Object3D(); gulls.frustumCulled = false; gulls.name = 'sk-gulls'; root.add(gulls);
   const foam = new T.Mesh(new T.PlaneGeometry(1, 1, low ? 22 : 40, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0xf4fffb, transparent: true, opacity: .5, depthWrite: false })), fp = foam.geometry.attributes.position; foam.name = 'sk-foam'; foam.frustumCulled = false; root.add(foam); // the edge of the sea, that comes and goes
   const line = []; for (let i = 0; i <= (low ? 22 : 40); i++) { const u = i / (low ? 22 : 40) * (SEA.length - 1), k = min(SEA.length - 2, u | 0), f = u - k, [a, b] = [SEA[k], SEA[k + 1]]; line.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); }
   w.scene.add(root); let t = 0;
   return {
-    root, parts, gulls,
+    root, gulls,
     update(dt, me) {
-      if (me) for (const [k, far] of [['wrack', 50], ['rime', 50], ['shore', 50], ['pools', 28]]) { const g = parts[k].geometry, b = g.boundingBox || (g.computeBoundingBox(), g.boundingBox); parts[k].visible = Math.hypot(Math.max(b.min.x - me.x, 0, me.x - b.max.x), Math.max(b.min.z - me.z, 0, me.z - b.max.z)) < far; } if (me) for (const k of ['west', 'east']) if (parts[k]) { const g = parts[k].geometry, b = g.boundingBox || (g.computeBoundingBox(), g.boundingBox); parts[k].castShadow = Math.hypot(Math.max(b.min.x - me.x, 0, me.x - b.max.x), Math.max(b.min.z - me.z, 0, me.z - b.max.z)) < 26; } /* their shadow falls outside the picture of the shadows from there */ if (me) foam.visible = gulls.visible = parts.wrack.visible; // low and small: from farther you do not see them
+      if (me) { all.update(me); foam.visible = gulls.visible = Math.hypot(me.x - DEN.x, me.z - DEN.z) < DEN.r + 50; } // low and small: from farther you do not see them
       t += dt; const m = line.length, s = 5.4 + .8 * sin(t * .55); for (let j = 0; j < 2; j++) for (let i = 0; i < m; i++) { const [x, z] = line[i], dx = DEN.x - x, dz = DEN.z - z, l = hypot(dx, dz) || 1, d = s + (j ? .28 : -.28) * (1 + .5 * sin(i * 1.7 + t)) + .4 * sin(i * .9 + t * .8), X = x + dx / l * d, Z = z + dz / l * d; fp.setXYZ(j * m + i, X, max(-.44, g(X, Z)) + .06, Z); } fp.needsUpdate = true; foam.material.opacity = .34 + .2 * sin(t * .55 + 1.2);
       for (let i = 0; i < n; i++) { const a = t * (.16 + .02 * (i % 3)) + i * 2.1, r = 13 + i * 2.4, x = DEN.x + sin(a) * r, z = DEN.z - 10 + cos(a) * r * .7, y = 13 + (i % 4) * 1.8 + sin(t * .5 + i), f = .25 + .45 * max(0, sin(t * .7 + i * 2)) * sin(t * 9 + i); for (const e of [0, 1]) { o.position.set(x, y, z); o.rotation.set(0, a + PI / 2 + (e ? PI : 0), e ? -f : f); o.scale.setScalar(1); o.updateMatrix(); gulls.setMatrixAt(i * 2 + e, o.matrix); } } gulls.instanceMatrix.needsUpdate = true;
     },
-    dispose() { root.removeFromParent(); root.traverse(q => q.geometry?.dispose()); foam.material.dispose(); },
+    dispose() { all.dispose(); root.removeFromParent(); root.traverse(q => q.geometry?.dispose()); foam.material.dispose(); },
   };
 }

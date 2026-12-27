@@ -2,17 +2,19 @@
 //   beads   its throat swells twice; then it spits three slow beads, each to where it last saw you at that moment. Who keeps walking is never there any more
 //   gulp    a heavy blow (the third cut, a spell that lands well) while it swells or spits makes it swallow one bead, once each time
 //   slack   after the last bead its throat hangs slack: the weak place
-//   pondfall  a leap onto you, out of the water onto the bank; whatever it hit, it then lies there for 1,1 s
+//   pondfall  a leap onto you, out of the water onto the bank; whatever it hit, it then lies there for 2 s
 // Part of what the service plays again: no clock, no chance of its own.
 //   keeps   it never leaps further from its pool than 8,5 m: who stands beyond that is out of its reach, and is not driven off its ground
 //   events: spit { shape, n } a bead is on its way · gulp { left } · impact { shape.bead } it came down
 import { Math } from './rt_exact.js';
 import { DT, disc, dist, emit, spot, yawTo } from './rt_space.js';
 import { hurt } from './rt_hits.js';
+import { shown } from './rt_autumn.js';
+import { home, lay } from './rt_waters.js'; // WATERS: pearls, chorus
 
 export const ID = 'croaker', BEADS = 3, GULPS = 1;
 export const BEAD = { range: 1.7, speed: 7, least: .85, every: .42, mouth: 1.2 }; // metres; metres a second; seconds in the air at least; seconds between two; metres before its middle
-export const REST = 1.1, SLACK = 1.5, HARD = .035; // seconds on the bank; seconds slack; the share of its life that makes a spell a heavy blow
+export const REST = 2, SLACK = 2.2, HARD = .035; // seconds on the bank; seconds slack; the share of its life that makes a spell a heavy blow
 const drop = (F, s) => { const i = F.warnings.indexOf(s); if (i >= 0) F.warnings.splice(i, 1); };
 const strong = (F, e) => F.events.find(v => v.type === 'hit' && v.to === e && (v.tier === 'third' || v.tier === 'heavy' || v.tier === 'spell' && v.amount >= e.max * HARD));
 
@@ -23,7 +25,7 @@ function fly(F, e, damage) {
   e.beads.push(s); F.warnings.push(s); emit(F, 'spit', e, { from: e, shape: s, n: s.bead });
 }
 export const croaker = {
-  place: 'throat', parts: [.6, .25], life: 1, might: 2.3, ground: 20, keeps: 8.5,
+  place: 'throat', parts: [.68, .4], life: 1, might: 2.3, ground: 20, keeps: 8.5,
   // the swelling itself hurts nobody
   begin(F, e, q) { if (q.id === 'beads') { q.marks[0].tagged = -1; e.gulps = 0; } },
   // a blow is over. -> true: its opening is settled here
@@ -32,7 +34,9 @@ export const croaker = {
     if (q.id === 'pondfall') { e.open = Math.max(e.open, whole ? REST : 0); e.rest = Math.max(e.rest, whole ? REST : 0); bare(F, e, whole ? REST : .6); return true; }
     return false;
   },
+  lay, track() {},
   step(F, e, bare) {
+    shown(e); home(F, e);
     if (!e.hp || F.result) { hush(F, e); return; }
     const p = F.player; if (F.visible(e, p)) { const o = e.eyed ||= { x: 0, y: 0, z: 0 }; o.x = p.x; o.y = p.y; o.z = p.z; }
     if ((e.cue?.id === 'beads' || e.spit?.left > 0) && (e.gulps || 0) < GULPS && strong(F, e)) {

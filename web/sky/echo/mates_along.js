@@ -5,8 +5,8 @@
 // - One animal is one body and one bar on every screen, however many people fight it: yours when you fight it, else that of the first friend.
 // - Whose part is done has the reward at once. The animal itself goes down when the last part of it is done: then it falls for everybody.
 // - Who falls or walks off takes his own part along; the others go on, and nobody loses anything by it.
-// - Two people: twice the life, three: three times, so with more it stays a fight. Your part is of your own level (rules/mood.js, partOf), so somebody
-//   of level 1 and somebody of level 40 are both busy with the same animal for about as long.
+// - Two people: twice the life, three: three times, so with more it stays a fight. Your part is never far above your own level (rules/mood.js, partOf), so
+//   somebody of level 1 can fight along. For who is far above the animal his own part falls at once; the other one keeps his.
 //   const A = createAlong({ zh })     friends.js makes one
 //   A.hear(key, name, f)   a friend's fight (fightOf) or null, once a picture     A.leave(key)     A.own(F)   your own fight (combat's tale.F) or null, after hear()
 //   A.mine(k) -> your own living animal with this key     A.others(k) -> names of who still has a part of it     A.left(k, done) -> 0..1 what is left of it     A.bar(e) -> { hp, max, people, line } or null

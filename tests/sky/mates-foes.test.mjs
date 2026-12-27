@@ -21,7 +21,7 @@ globalThis.fetch = async uri => new Response(readFileSync(new URL(uri)));
 globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} });
 const { createBeasts } = await import('../../web/sky/echo/beasts.js'), { createFoes, FAR, REST } = await import('../../web/sky/echo/mates_foes.js');
 function toon() { const m = new T.MeshBasicMaterial(); m.sk = { u: { skQ: { value: new T.Vector4() } } }; m.clone = toon; return m; }
-const NOW = 1.8e12, HERO = { level: 30, xp: 0, gear: { weapon: 'katana3', offhand: 'offhand2', chest: 'chest1' }, skills: [1, 16, 38, 23], spec: 0, form: false, mastery: {}, uses: {}, sovereign: false };
+const NOW = 1.8e12, HERO = { level: 12, xp: 0, gear: { weapon: 'katana3', offhand: 'offhand2', chest: 'chest1' }, skills: [1, 16, 38, 23], spec: 0, form: false, mastery: {}, uses: {}, sovereign: false };
 const pen = () => new Proxy({ measureText: s => ({ width: s.length * 20 }) }, { get: (o, k) => o[k] ?? (() => {}), set: () => true }), doc = { createElement: () => ({ getContext: pen, width: 0, height: 0 }) };
 
 // your screen, and a friend who fights somewhere on it. fight(L, kind): the animals of the fight
@@ -46,7 +46,7 @@ const { PI } = Math, foeOf = o => ({ id: o.wild.id, species: o.wild.species, sta
 const slow = { attack: 0.01, crit: 0 };
 
 test('the animal of a friend leaves its own life on your screen, winds up, is hit, loses life and dies; it stays away as long as it is away for him, and comes back when he goes', async () => {
-  const R = await rig(); R.go(20); const o = R.near(); assert.ok(o, 'an animal in the picture'); const count = R.beasts.count, was = { x: o.b.x, z: o.b.z }; R.fight([foeOf(o)], 'wild', { attack: statsOf(HERO).attack / 6 }); // it lasts a little
+  const R = await rig(); R.go(20); const o = R.near(); assert.ok(o, 'an animal in the picture'); const count = R.beasts.count, was = { x: o.b.x, z: o.b.z }; R.fight([foeOf(o)], 'wild', { attack: statsOf(HERO).attack / 2.5 }); // it lasts a little
   assert.ok(R.go(6, () => R.one()?.B?.body && R.one().lent) !== null || R.one()?.lent); assert.ok(o.held && o.lent, 'yours waits'); let q = R.one(); const first = Math.hypot(q.B.root.position.x - was.x, q.B.root.position.z - was.z); assert.ok(first < 2.5, 'it steps out from where it stood: ' + first); assert.equal(q.B.hue, o.wild.hue); assert.equal(q.B.id, o.wild.species);
   const did = new Set(), life = [], apart = []; let both = 0, dying = 0, bars = 0; const real = [];
   R.go(120, f => { q = R.one() || q; if (R.F) real.push({ t: R.t, x: R.F.primary.x, z: R.F.primary.z }); if (!f) return true; if (q.B) { did.add(q.B.what); if (q.B.over) did.add('hit'); if (!q.dead) { life.push(q.bar.life); if (!f.over && !q.off) apart.push(Math.min(...real.filter(r => r.t > R.t - 1.2).map(r => Math.hypot(r.x - q.B.root.position.x, r.z - q.B.root.position.z)))); } if (q.bar.s.visible) bars++; if (q.dead && R.M.deaths.active) dying++; } if (o.B && o.fade > 0.1 && q.B && !q.off) both++; return false; });
@@ -97,8 +97,8 @@ test('the one that you are fighting yourself is not drawn twice, and far away or
 
 test('the five giants and the boss of the isles: move, are hit, and lie down at the end; yours waits and comes back', async () => {
   for (const id of ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'raijin']) {
-    const R = await rig(), giant = id !== 'raijin'; R.go(1); const at = { x: R.me.x - 6, z: R.me.z }, y = floorAt(R.C, at.x, at.z, R.me.y + 4); R.fight([{ id, boss: id, species: giant ? id : 'inkra', stage: 1, level: 12, ...at, y, yaw: 0 }], giant ? 'giant' : 'boss', { attack: statsOf(HERO).attack / (giant ? 1 : 2) }) /* strong enough to be done within the two minutes of a fight */; const did = new Set(); let low = 40, after = 0, began = 0, white = 0;
-    const s = R.go(150, f => { const q = R.one(); if (q?.B?.body) { did.add(q.B.what || ''); if (!q.dead && q.bar.life >= 0) low = Math.min(low, q.bar.life); if (q.dead) after++; else white = Math.max(white, q.B.flash); } began ||= f ? 1 : 0; return began && !f && R.F.result && !R.M.count; }); assert.ok(s !== null, id + ' ends'); assert.equal(R.F.result, 'win', id); assert.ok([...did].some(k => k === 'anticipate' || k.startsWith('g-')), id + ' ' + [...did].join()); assert.ok(low < 20, id + ' ' + low); if (giant) assert.ok(white > 0.05 && white < 0.3, id + ' lights up at a blow, but never as one grey shape: ' + white); assert.ok(after > 20, id + ' lies down: ' + after);
+    const R = await rig(), giant = id !== 'raijin'; R.go(1); const at = { x: R.me.x - 6, z: R.me.z }, y = floorAt(R.C, at.x, at.z, R.me.y + 4); R.fight([{ id, boss: id, species: giant ? id : 'inkra', stage: 1, level: 12, ...at, y, yaw: 0 }], giant ? 'giant' : 'boss', { attack: statsOf(HERO).attack / (giant ? .6 : 1.2) }) /* strong enough to be done within the two minutes of a fight */; const did = new Set(); let low = 40, after = 0, began = 0, white = 0;
+    const s = R.go(235, f => { const q = R.one(); if (q?.B?.body) { did.add(q.B.what || ''); if (!q.dead && q.bar.life >= 0) low = Math.min(low, q.bar.life); if (q.dead) after++; else white = Math.max(white, q.B.flash); } began ||= f ? 1 : 0; return began && !f && R.F.result && !R.M.count; }); assert.ok(s !== null, id + ' ends'); assert.equal(R.F.result, 'win', id); assert.ok([...did].some(k => k === 'anticipate' || k.startsWith('g-')), id + ' ' + [...did].join()); assert.ok(low < 20, id + ' ' + low); if (giant) assert.ok(white > 0.05 && white < 0.3, id + ' lights up at a blow, but never as one grey shape: ' + white); assert.ok(after > 20, id + ' lies down: ' + after);
     if (giant) { assert.ok(did.has('g-end'), id); assert.deepEqual([R.lent[0], R.lent.at(-1)], [[id, true], [id, false]]); assert.ok(after > 30 * 3.6, id + ' takes its time: ' + after); } assert.equal(R.M.away.size, 0); R.F = null; R.go(4); assert.equal(R.M.count, 0); R.M.dispose();
   }
 });
@@ -131,4 +131,15 @@ test('the blows of a friend\'s giant are drawn: nothing wipes the brush between 
   const R = await rig(); R.go(1); const at = { x: R.me.x - 6, z: R.me.z }, y = floorAt(R.C, at.x, at.z, R.me.y + 4); R.fight([{ id: 'nian', boss: 'nian', species: 'nian', stage: 1, level: 12, ...at, y, yaw: 0 }], 'giant', { attack: 0.01, crit: 0 }); assert.notEqual(R.go(20, () => !!R.M.ink && !!R.one()?.B?.body), null);
   const ink = R.M.ink; let drawn = 0, wiped = 0, all = 0; for (const k of ['stroke', 'loop', 'quad', 'bolt']) { const f = ink[k]; ink[k] = (...a) => { drawn++; return f(...a); }; } const { start } = ink; ink.start = low => { if (drawn) wiped++; drawn = 0; start(low); }; const { finish } = ink; ink.finish = dt => { all += drawn; drawn = 0; finish(dt); };
   R.go(25); assert.equal(wiped, 0); assert.ok(all > 300, all + ' strokes in 25 seconds'); R.M.dispose();
+});
+
+test('a lord of the demon castle that a friend fights: told and drawn without a fault, until it lies down', async () => { // it is no giant of the lake, so nothing of view_giant.js may be asked for it
+  const R = await rig(), h = R.me; for (const id of ['knell', 'vesper']) {
+    await R.beasts.load(id); R.fight([{ id, species: id, boss: id, level: 13, stage: 0, x: h.x + 5, y: h.y, z: h.z, yaw: 0 }], 'giant'); let blows = 0, seen = false; R.go(20, () => { const q = R.one(); if (q?.B?.body) seen = true; if (q?.E.cue) blows++; assert.ok(!q || q.giant && !q.big, id); }); assert.ok(seen, id + ' is drawn'); assert.ok(blows > 0, id + ' strikes');
+    const e = R.F.enemies[0]; e.hp = 1; R.go(20, () => R.F.result === 'win'); assert.equal(R.F.result, 'win'); R.go(1); R.F = null; R.go(6); assert.equal(R.M.all.size, 0, id + ' is gone');
+  } R.M.dispose();
+});
+test('a blow that begins without a mark on the ground is told like any other', () => {
+  const A = createTeller(), e = { id: 'knell', species: 'knell', boss: 'knell', level: 13, x: 1, y: 0, z: 2, yaw: 0, hp: 5, max: 9, cue: { id: 'toll', move: 'wave', element: 'physical', duration: 1, t: 0, yaw: 0, marks: [] } };
+  const F = { t: 0, frame: 1, enemies: [e], companions: [], primary: e, target: e, events: [], player: { x: 0, y: 0, z: 0 }, hero: { hp: 5, max: 9, shield: 0 } }; A.start(() => 1000); A.watch({ F, kind: 'giant', on: true }); assert.ok(A.show().f.at(-1).v.some(v => v.includes('toll')));
 });

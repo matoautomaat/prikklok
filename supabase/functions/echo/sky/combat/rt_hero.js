@@ -1,5 +1,5 @@
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
-import { DT, clamp, disc, cone, lane, yawTo, turn, dist, trace, emit, tick, contains } from './rt_space.js';
+import { DT, clamp, disc, cone, lane, yawTo, turn, dist, trace, emit, tick, contains, soil } from './rt_space.js';
 import { ANSWER, field, strikeArea, hit, heal, chain } from './rt_hits.js';
 import { WAND, comboOf, lightOf, lunge, wandOf } from './rt_wand.js';
 import { send, isSpell, nearly, sum, refused, openSpell, castSpell, stopSpell, paceOf, followed, clouded } from './rt_spells.js';
@@ -25,11 +25,11 @@ const nextCombo = (h, long = 3) => h.comboTime ? h.combo % long + 1 : 1;
 // The outline of what a blow or a spell would reach from here: the mark on the ground and the test are one shape.
 export function preview(F, id, yaw = F.aim, combo = nextCombo(F.hero)) {
   const p = F.player, e = F.target, k = F.stats.family;
-  if (!id || !isSpell(id)) return F.hero.rage ? cone(p, yaw, F.hero.rage.claws + (e?.boss ? .95 : 0), combo === 3 ? 4 : 3.2) : ranged[k] ? lane(p, yaw, ranged[k], 1.3) : cone(p, yaw, (melee[k] || 2.75) + (e?.boss ? .95 : 0) + (F.hero.edge?.longer || 0) /* SPELLS-TWO */, F.hero.edge?.wider || (combo === 3 ? 3.5 : 2.55));
+  if (!id || !isSpell(id)) return F.hero.rage ? cone(p, yaw, F.hero.rage.claws + (e?.boss ? .95 : 0), combo === 3 ? 4 : 3.2) : ranged[k] ? lane(p, yaw, ranged[k] + (F.hero.edge?.longer || 0) /* LONG */, 1.3) : cone(p, yaw, (melee[k] || 2.75) + (e?.boss ? .95 : 0) + (F.hero.edge?.longer || 0) /* SPELLS-TWO */, F.hero.edge?.wider || (combo === 3 ? 3.5 : 2.55));
   const s = sum(F, id);
   if (id === 8 || id === 9) {
     const d = e && Math.abs(turn(yaw - yawTo(p, e))) < .6 ? Math.min(s.reach, dist(p, e)) : s.reach * .7;
-    return disc(trace(F, p, yaw, d, F.hero.land ?? p.y), s.blast || 2.8);
+    return disc(trace(F, p, yaw, d, soil(F)), s.blast || 2.8);
   }
   if (AROUND.includes(id) || s.around) return disc(p, s.reach);
   return s.reach ? lane(p, yaw, s.reach, s.width || (id === 38 || id === 42 ? .8 : 1.5)) : disc(p, 1);
@@ -46,10 +46,11 @@ function strike(F, a) {
   if (a.bolt && a.bolt < 4 && targets.length > 1) targets = [targets.includes(F.target) ? F.target : targets.reduce((a, b) => (dist(p, b) < dist(p, a) ? b : a))]; // a small bolt finds one, the great one goes through all
   const dmg = power * (lit ? 1.22 : 1) * (a.air || a.sprint ? 1.16 : 1) * (h.edge?.harder || 1) * (a.far ? LEAP.force : 1); // SPELLS-TWO: the long blue sword; REACH
   if (a.answer) h.answer = 0; // DODGE: one blow only, and only when it is really struck
-  const first = h.edge && targets.length > 1 ? targets.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a)) : null; // the wide blade: the nearest gets it all
+  const first = h.edge && targets.length > 1 ? targets.includes(F.target) ? F.target : targets.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a)) : null // LONG, every weapon the same: the one you aim at gets it all, the others a part (others), but never less than a plain blow of this weapon: with the spell on nothing is weaker than without
+    , rest = first ? Math.max(dmg * h.edge.others, dmg / h.edge.harder) : dmg;
   for (const e of targets) {
     if (ranged[st.family] && !h.rage) emit(F, 'arc', e, { element, combo, ...(a.bolt && { bolt: a.bolt }) });
-    hit(F, e, first && e !== first ? dmg * h.edge.others : dmg, element, 0, { heavy, combo, ...(a.answer && { answer: true }), ...(a.bolt && { bolt: a.bolt }) });
+    hit(F, e, first && e !== first ? rest : dmg, element, 0, { heavy, combo, ...(a.answer && { answer: true }), ...(a.bolt && { bolt: a.bolt }) });
   }
   if (a.bolt === 4) for (const e of targets) if (!e.aloft && !e.dummy) send(F, e, 0, a.yaw, WAND.up.far, WAND.up);
   followed(F, a, targets);

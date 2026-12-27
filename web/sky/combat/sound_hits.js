@@ -2,7 +2,9 @@
 // of, the ring of the blade, a low knock for a heavy one, a little of the element, and the small cry of that one kind.
 // The samples are made while the two of you stand ready, one a picture, so nothing has to be worked out during a blow.
 //   cue(event, fight) -> true when it took care of the sound   ready(fight)   update(fight, still) every picture   stop()
+import { KINDS, KIND_OF } from './view_strike.js'; // STRIKES
 import { MATTER, kindOf } from './view_impact.js';
+import { DEEP, TOGETHER, greatOf } from './view_force.js';
 import { styleOf } from './view_death.js';
 import { FALLS } from './sound_death.js'; // DEATHS
 import { ELEMENTS, RATE, SAMPLES, VOICE } from './sound_hit_made.js';
@@ -26,7 +28,7 @@ export const callOf = (e, kind) => kind === 'interrupt' ? 'wow' : kind === 'heav
 
 export function hits(audio) {
   const store = new Map(), queue = [], live = [], said = new Map(), last = new Map();
-  let bus = null, home0 = null, fight = null, board = null;
+  let bus = null, home0 = null, fight = null, board = null, deep = -9;
   const open = () => { const tap = audio?.tap; return tap?.ctx && tap.loud ? tap : null; };
   function buffer(key, make) { // the samples go into the sound card once
     let b = store.get(key); if (b) return b;
@@ -46,6 +48,7 @@ export function hits(audio) {
     const list = []; for (let i = 1; i < 4; i++) list.push(recipes.ring(i)); list.push(recipes.low(), recipes.tock());
     const kinds = new Map(F.enemies.map(e => [e.species + (e.stage ? 1 : 0), e]));
     for (const e of kinds.values()) { const m = (MATTER[e.species] || ['fur'])[0]; for (let n = 0; n < 4; n++) { list.push(recipes.body(m, false, n)); if (n < 2) list.push(recipes.body(m, true, n)); } }
+    for (const k of new Set(F.enemies.flatMap(e => KIND_OF[e.species] === 'shot' ? ['shot', 'fly'] : [KIND_OF[e.species] || 'bite']))) for (let n = 0; n < 2; n++) list.push(recipes.strike(k, n)); // STRIKES
     list.push(recipes.reply(), recipes.boom());
     for (const e of kinds.values()) for (const call in CALLS) for (let n = 0; n < CALLS[call]; n++) list.push(recipes.cry(e.species, e.stage ? 1 : 0, call, n));
     for (const e of kinds.values()) list.push(recipes.close(e.species));
@@ -76,7 +79,13 @@ export function hits(audio) {
   }
   // Half way (rt_beat.js MOOD): one call, once. wild: up and loud · tired: it sinks away · sly: short, high and soft.
   const TURN = { wild: ['wow', .95, 1.06], tired: ['dizzy', .8, .9], sly: ['wow', .6, 1.3] };
+  // STRIKES: a plain blow on you, or a shot that leaves: short, dull, softer than any ability
+  function plain(e) {
+    const tap = open(); if (!tap) return; line(tap); const kind = e.type === 'shot' ? 'fly' : KINDS.includes(e.kind) ? e.kind : KIND_OF[e.from?.species] || 'bite';
+    sound(recipes.strike(kind, pick('k' + kind, 2)), (kind === 'fly' ? .3 : .55) * (e.far || 1), 0, .95 + random() * .1);
+  }
   function cue(e, F) {
+    if (e.type === 'struck' || e.type === 'shot' && e.fly > 0) { plain(e); return true; } if (e.type === 'strike' || e.type === 'hurt' && e.normal) return true; // STRIKES
     if (!['hit', 'hurt', 'interrupt', 'stagger', 'death', 'mood'].includes(e.type)) return false;
     const tap = open(); if (!tap) return false; line(tap); if (!store.has('low')) return false;
     const wild = e.to && e.to !== (F || fight)?.player;
@@ -103,6 +112,7 @@ export function hits(audio) {
     if (e.combo && w.ring) sound(recipes.ring(e.combo), w.ring, 0, .97 + random() * .06);
     if (w.low) sound(recipes.low(), w.low); if (w.tock) sound(recipes.tock(), w.tock); if (w.snap && kind !== 'interrupt') sound(recipes.snap(), w.snap);
     if (ELEMENTS[e.element] && kind !== 'tick') sound(recipes.element(e.element), w.element || .36, .008);
+    const great = DEEP[greatOf(e)]; if (great && !(home0.currentTime - deep < TOGETHER)) { deep = home0.currentTime; sound(recipes.low(), great[0][0], 0, great[0][1]); if (great[1]) sound(recipes.boom(), great[1][0], .01, great[1][1]); }
     if (e.crit) sound(recipes.ping(), .4, .012);
     // An animal no longer cries out with every blow (it hurt the ears): only when you break its move, when it falls down, and at its end.
     return true;

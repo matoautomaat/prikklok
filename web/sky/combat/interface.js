@@ -2,6 +2,7 @@ import { nameOf } from '../echo/rules/grow.js';
 import { BY_ID, FAMILIES } from '../echo/rules/species.js';
 import { GIANT } from '../echo/rules/giants.js';
 import { heroOf, ITEMS } from './profile.js';
+import { shownOf } from '../echo/rules/mood.js'; // LEVELS
 import { REACTIONS } from './rt_skills.js';
 import { glyph } from './glyph.js';
 import { createDiamond } from './diamond.js';
@@ -84,7 +85,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     card.hold(true); // REWARD: what was not read yet comes back after this fight
     journey.hidden = true; wild = !!n.wild;
     const h = heroOf(store.state); hp.querySelector('strong').textContent = user || t('who.' + save.look.who);
-    hp.querySelector('b').textContent = h.level;
+    hp.querySelector('b').textContent = shownOf(h);
     practice = n.practice || null; bar.classList.toggle('is-practice', !!practice); bar.classList.remove('is-quiet'); plate(F.primary);
     root.classList.remove('rt-near'); diamond.size(cw, ch); diamond.begin(F); spellsNow = F.stats.skills.length; hints.begin();
   }
@@ -110,7 +111,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     const n = practice?.count(); // straw has no life to show: what your blow, your string and a second were worth
     if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Hit ${n.hit}  ·  combo ${n.string}  ·  per second ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
     else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Stunned','眩晕') : tellOf(e) ? word(...tellOf(e)) : all ? all.line : !wild ? word('Phase ','阶段 ') + e.phase : e.wet > 0 ? word('Wet · use lightning','潮湿 · 可用雷击') : '');
-    if (F.horde && F.stats.skills.length !== spellsNow) { spellsNow = F.stats.skills.length; diamond.begin(F); } // WICKS: a spell you have just chosen gets its button
+    if (F.horde?.ticket && F.stats.skills.length !== spellsNow) { spellsNow = F.stats.skills.length; diamond.begin(F); } // WICKS: a spell you have just chosen gets its button
     diamond.size(cw, ch); diamond.update(F, events); hints.fight(F, events, dt);
     const now = F.t ?? F.frame / 60; if (now < praised) praised = -99;
     for (const ev of events) {
@@ -173,8 +174,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       const all = shared?.(q) || q; fill(el.lastChild.firstChild, all.hp, all.max); fill(el.lastChild.lastChild, all.hp, all.max); /* TOGETHER */
       const mark = selected ? F.locked ? '◎ ' : '▾ ' : q === after ? '▹ ' : ''; // CAMERA: the open one is the next if you choose another
       const rarity = BY_ID[q.species]?.rarity;
-      if (el.firstChild.style) el.firstChild.style.color = q.level > F.stats?.level + 4 ? '#ff9a88' : q.level > F.stats?.level ? '#ffcb7a' : '';
-      write(el.firstChild, mark + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + (q.lives ?? q.level) + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
+      if (el.firstChild.style) el.firstChild.style.color = q.level >= F.stats?.level + 8 ? '#ff4b3e' : q.level > F.stats?.level + 4 ? '#ff9a88' : q.level > F.stats?.level ? '#ffcb7a' : '';
+      write(el.firstChild, mark + (q.level >= F.stats?.level + 8 && !q.dummy ? '☠ ' : '') /* WALL: not for you yet */ + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + (q.lives ?? q.level) + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
     }
   }
   return { name, explore, begin, update, project, notice, pick, won: card.show, card, end() { card.hold(false); spots.length = 0; diamond.end(); hints.end(); for (const el of labels.values()) el.remove(); labels.clear(); numbers.clear(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { root.classList.remove('rt-arms', 'rt-near', 'is-pad'); diamond.dispose(); hints.dispose(); observer.disconnect(); twoThumbs(); clearTimeout(timer); card.dispose(); box.remove(); } };

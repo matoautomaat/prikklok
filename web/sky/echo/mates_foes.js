@@ -24,6 +24,7 @@ import { createLook } from '../combat/view_look.js';
 import { createGiants, giantOf } from '../combat/view_giant.js';
 import { express, fall } from '../combat/view_beast.js';
 import { clipOf } from '../combat/view_tells.js';
+import { createStrikes, lungeAt, stepOf, strikeOf } from '../combat/view_strike.js'; // STRIKES
 import { matterOf } from '../combat/view_impact.js';
 import { keyOf } from './mates_along.js';
 import { createBrood, dress, undress } from './mates_wild.js'; // WILD TOGETHER
@@ -102,7 +103,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
 
   // -------------------------------------------------- one animal of his
   function add(S, f) {
-    const giant = S.kind === 'giant' && !!BY_ID[f.id], q = { f, id: f.id, key: keyOf(f, S.F?.foes[0]), giant, B: null, bar: createBar(doc, S.P.name), fade: 1, dead: false, over: false, hit: null, off: null, lent: false, d: 1e3, n: 0, stretch: 0 };
+    const giant = S.kind === 'giant' && !!BY_ID[f.id], q = { f, id: f.id, key: keyOf(f, S.F?.foes[0]), giant, big: giant && !!giantOf({ boss: f.id }), /* big: view_giant.js draws it; a lord of the demon castle is drawn like any other one */ B: null, bar: createBar(doc, S.P.name), fade: 1, dead: false, over: false, hit: null, off: null, lent: false, d: 1e3, n: 0, stretch: 0 };
     q.E = { id: f.id, species: f.species, level: f.level, boss: giant ? f.id : f.boss ? 'raijin' : null, leads: f.leads, x: 0, y: 0, z: 0, yaw: 0, lift: 0, hp: 100, max: 100, windup: 0, cue: null, move: '', sequence: 0, phase: 1, stun: 0, broken: 0, open: 0, weak: 0, stuck: 0, shock: 0, home: null };
     scene.add(q.bar.s); S.L.push(q); return q;
   }
@@ -115,7 +116,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
     const B = q.B; q.B = null; bodies.delete(q.E); if (B) { undress(B); const c = crowd(); if (!keep || !deaths?.keep(B, () => c?.free(B))) c?.free(B); }
   }
   function drop(q) { if (q.lent && !away.has(q.id)) { q.lent = false; back(q); } strip(q, true); q.bar.dispose(); }
-  const lies = q => q.giant && q.dead && q.B?.body && q.fade > 0; // a giant takes longer to go down than the fight is told
+  const lies = q => q.big && q.dead && q.B?.body && q.fade > 0; // a giant takes longer to go down than the fight is told
   const down = q => { for (const S of all.values()) for (const o of S.L) if (o !== q && o.id === q.id && lies(o)) return true; return false; }; // the same giant is still lying down from the fight before
   function end(S, now = false) { S.brood?.dispose(); S.brood = null; const L = S.L; S.L = now ? [] : L.filter(lies); for (const q of L) if (!S.L.includes(q)) drop(q); for (const [k, v] of all) if (v === S) all.delete(k); if (S.L.length) { S.over ||= 'win'; all.set('end.' + S.P.id + '.' + S.n, S); } }
 
@@ -127,33 +128,43 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
     const E = q.E, B = q.B;
     if (e.type === 'warn') { E.sequence++; E.move = e.move; }
     if (!B?.body) { const G = e.type === 'hit' && q.giant && ours(q.id); if (G?.at || !q.giant && e.type === 'hit' && mineAt(q)) { brush(); if (!q.giant) { const o = mineAt(q), h = clamp(o.size || 0.8, 0.5, 2); if (e.tier !== 'tick') kit.ring(o, INK[e.element] || INK.physical, 0.25, h * (e.tier === 'heavy' || e.crit ? 1.5 : 1), 0.26, h * 0.5); } else kit.ring(G.at, INK[e.element] || INK.physical, 0.5, e.tier === 'heavy' || e.crit ? 3 : 2.1, 0.3, 1.5); } /* TOGETHER: his blow on the giant that you see */ if (e.type === 'death') { q.dead = true; E.hp = 0; } return; }
-    if (e.type === 'hit') { q.hit = e; if (!q.giant || !E.cue) B.do('hit'); if (q.giant) B.flash = 0.28; /* it fills the picture: at full strength it is one flat grey shape at every blow, see view_impact.js */ spill(q, e.element, e.tier === 'heavy' || e.crit ? 7 : 4, e.tier === 'heavy' || e.crit); }
+    if (e.type === 'hit') { q.hit = e; if (!q.big || !E.cue) B.do('hit'); if (q.giant) B.flash = 0.28; /* it fills the picture: at full strength it is one flat grey shape at every blow, see view_impact.js */ spill(q, e.element, e.tier === 'heavy' || e.crit ? 7 : 4, e.tier === 'heavy' || e.crit); }
     else if (e.type === 'break' || e.type === 'down') kit.ring(E, 0xffe98a, 0.2, high(q) * 1.4, 0.35, 0.08);
     else if (e.type === 'react') kit.ring(E, 0xffffff, 0.2, high(q) * 1.7, 0.4, high(q) * 0.4);
-    else if (e.type === 'phase') { E.phase = e.phase; if (q.giant) great().cue({ type: 'phase', to: E }); }
+    else if (e.type === 'phase') { E.phase = e.phase; if (q.big) great().cue({ type: 'phase', to: E }); }
     else if (e.type === 'go') strike(q);
-    else if (e.type === 'grip') { if (q.giant && e.on !== 1) great().cue({ type: 'loose', from: E, who: S_, how: e.on === 2 ? 'dodge' : 'thrown' }); else if (q.giant) great().cue({ type: 'caught', from: E }); }
+    else if (e.type === 'strike' && !q.big) E.strike = { kind: e.kind, side: e.side, wind: max(.05, e.wind / 1000), back: e.back / 1000, t: 0 }; // STRIKES
+    else if (e.type === 'grip') { if (q.big && e.on !== 1) great().cue({ type: 'loose', from: E, who: S_, how: e.on === 2 ? 'dodge' : 'thrown' }); else if (q.big) great().cue({ type: 'caught', from: E }); }
     else if (e.type === 'death' && !q.dead) {
       const next = q.giant ? null : host(q.key, q); if (next) { q.dead = true; E.hp = 0; E.cue = null; pass(q, next); return; } // TOGETHER: his part of it is done
-      q.dead = true; E.hp = 0; E.cue = null; E.windup = 0; const h = q.hit; if (q.giant) { great().cue({ type: 'death', to: E }); return; }
+      q.dead = true; E.hp = 0; E.cue = null; E.windup = 0; const h = q.hit; if (q.big) { great().cue({ type: 'death', to: E }); return; }
       const tall = high(q); fall(B); if (!deaths.start({ to: E, element: h?.element || 'physical', yaw: e.yaw, force: e.force, combo: h?.combo || 0, skill: h?.skill || 0, heavy: h?.tier === 'heavy', leads: E.leads }, { B, shown: B.root.position, F: LAND, h: tall, small: clamp(0.75 / tall, 0.4, 1) })) q.fade = 0;
     }
   }
   // Its blow lands. Where it lands is seen from its body; on the ground only a breath of dust, because none of it is meant for you.
   function strike(q) {
-    const E = q.E, m = E.cue?.marks?.[0]; if (!m || E.cue.light) return; const col = INK[E.cue.element] || INK.physical; if (E.cue.set) return; /* each of them at its own moment: sets */ if (q.giant) for (const s of E.cue.marks) great().cue({ type: 'impact', from: E, shape: s });
+    const E = q.E, m = E.cue?.marks?.[0]; if (!m || E.cue.light) return; const col = INK[E.cue.element] || INK.physical; if (E.cue.set) return; /* each of them at its own moment: sets */ if (q.big) for (const s of E.cue.marks) great().cue({ type: 'impact', from: E, shape: s });
     const h = high(q), far = m.kind === 'lane' || m.kind === 'cone'; if (far && ['beam', 'breath', 'bolt', 'blast', 'wave'].includes(E.cue.move)) { a.set(E.x + sin(E.yaw) * h * 0.4, E.y + E.lift + h * 0.6, E.z + cos(E.yaw) * h * 0.4); b.set(m.x + sin(m.yaw) * m.range, 0, m.z + cos(m.yaw) * m.range); b.y = ground(b.x, E.y, b.z) + 0.4; kit.ray(a, b, col, E.cue.move === 'beam' ? 0.5 : 0.8, E.cue.move === 'bolt' ? 0.2 : 0.4); }
     else { last.set(m.x, ground(m.x, m.y, m.z) + 0.1, m.z); for (let i = 0; i < (reduced ? 2 : 5); i++) { const g = i * TAU / 5; kit.puff(last, b.set(sin(g) * 1.6, 0.4, cos(g) * 1.6), 0xd9ccb4, 0.18 + 0.1 * h, 0.45); } kit.ring(last, col, 0.2, min(3, (m.range || 1) * 0.7), 0.32); }
   }
 
+  // STRIKES: his animal steps in, touches him and steps back, with the same small mark as on you (combat/view_strike.js). Gives how far it stands forward now, in metres.
+  let marks = null; const boneOf = (out, B, ...names) => { const by = B.body?.form.rig.by, i = by && names.map(k => by[k]).find(k => k !== undefined); return i === undefined ? out.copy(B.root.position) : B.body.mesh.localToWorld(out.fromArray(B.body.move.gp, i * 3)); };
+  function plain(q, you, dt) {
+    const E = q.E, s = strikeOf(E); if (!s || E.cue || q.over || !you) { E.strike = null; return 0; } const k = E.strike, was = k.t; k.t += dt; if (k.t > k.wind + max(k.back, (k.fly || 0) + .05)) { E.strike = null; return 0; }
+    brush(); marks ||= createStrikes({ ink, lens: camera, bone: boneOf, right: () => ux.setFromMatrixColumn(camera.matrixWorld, 0), up: () => uy.setFromMatrixColumn(camera.matrixWorld, 1) });
+    const far = hypot(you.x - E.x, you.z - E.z); if (was < k.wind && k.t >= k.wind && far < 30 && q.d < 40) s.kind === 'shot' ? (marks.shot(E, q.B, you, k.fly = min(.4, far / 22)), k.hit = k.wind + k.fly) : k.hit = k.wind;
+    if (k.hit && !k.done && k.t >= k.hit) { k.done = true; if (far < 30) marks.land(q.B, E, s.kind, you, s.side < 0); } return s.kind === 'shot' ? 0 : stepOf(q.B, s.kind, far) * lungeAt({ ...s, t: k.t });
+  }
+
   // WILD TOGETHER: a set of blows: every mark lands at its own moment. old: another one has begun, so what was still to land has landed, unless it was broken off
   function sets(q, c, old = false) {
-    if (!c?.set || !q.B?.body || old && c.over !== 'calm') return; for (const m of c.marks) if (!m.hit && Number.isFinite(m.at) && (c.t >= m.at || old && c.t >= m.at - 0.2)) { m.hit = true; great().cue({ type: 'impact', from: q.E, shape: m }); }
+    if (!c?.set || !q.big && q.giant || !q.B?.body || old && c.over !== 'calm') return; for (const m of c.marks) if (!m.hit && Number.isFinite(m.at) && (c.t >= m.at || old && c.t >= m.at - 0.2)) { m.hit = true; great().cue({ type: 'impact', from: q.E, shape: m }); }
     if (c.id === 'burrow' && !c.sunk && c.t >= 0.5) { c.sunk = true; great().cue({ type: 'under', from: q.E }); }
   }
 
   // PERIL: the floor that burns in his fight and the great blow of his giant, as he sees them; nothing of it is meant for you.
-  function perils() { const o = { warnings: [], enemies: [] }; for (const S of all.values()) for (const q of S.L) if (q.giant && q.seen && !q.dead && !q.over && q.B?.body) { if (q.E.lies) for (const s of q.E.lies) { s.who = q.id; /* MOUNTAIN: whose floor */ o.warnings.push(s); } o.enemies.push(q.E); } return o; }
+  function perils() { const o = { warnings: [], enemies: [] }; for (const S of all.values()) for (const q of S.L) if (q.big && q.seen && !q.dead && !q.over && q.B?.body) { if (q.E.lies) for (const s of q.E.lies) { s.who = q.id; /* MOUNTAIN: whose floor */ o.warnings.push(s); } o.enemies.push(q.E); } return o; }
 
   // Two bars on one spot of the screen say nothing: the one further away goes up, until both can be read.
   function apart(dt) {
@@ -163,6 +174,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
   }
 
   return {
+    body(P, i) { const q = all.get(P.id)?.L[i]; return q && { e: q.E, B: q.B, giant: q.giant }; }, // FINALE: the one that his great spell ends
     get ink() { brush(); return ink; }, get kit() { brush(); return kit; }, get deaths() { return deaths; }, all, away,
     get count() { let n = 0; for (const S of all.values()) for (const q of S.L) if (q.B) n++; return n; },
     see(P, F, o) {
@@ -185,10 +197,10 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
         const B = q.B; if (q.giant && ours(q.id) || !q.dead && (q.d > far + 8 || mineAt(q))) { if (q.lent) { q.lent = false; back(q); } strip(q); q.bar.s.visible = false; continue; } if (!B.body) continue;
         if (!q.lent && !away.has(q.id)) { const from = lend(q); q.lent = true; if (from && hypot(from.x - E.x, from.z - E.z) < 4) { q.off = { x: from.x - E.x, y: from.y - E.y - E.lift, z: from.z - E.z, yaw: wrap(from.yaw - E.yaw) }; q.fade = 1; } } // it steps out of its own life, from where it stood for you
         else if (q.lent && !q.over && tick % 15 === 0) lend(q); // yours was put away because you were far, and has come again
-        const dying = q.dead && !q.giant; if (!dying) {
-          if (q.off) { const k = exp(-dt * 5), O = q.off; O.x *= k; O.y *= k; O.z *= k; O.yaw *= k; if (hypot(O.x, O.z) < 0.01 && Math.abs(O.yaw) < 0.01) q.off = null; } const O = q.off || ZERO;
-          B.root.visible = show; B.place(E.x + O.x, E.y + E.lift + O.y, E.z + O.z, E.yaw + O.yaw); B.walk(0); B.bored = 9; const leave = q.dead ? q.gone > (giantOf(E)?.endTime || 3) : S.over && !['win', 'lose'].includes(S.over) && q.f.echo, to = leave ? 0 : q.f.echo ? 0.74 : 1; q.fade += clamp(to - q.fade, -dt * 2.5, dt * 5); 
-          if (q.giant) { if (q.dead) q.gone = (q.gone || 0) + dt; const G = great(); G.creature({ player: S.o || me }, E, dt); if (q.fade < 1) B.fade(min(B.veil, q.fade)); }
+        const dying = q.dead && !q.big; if (!dying) {
+          if (q.off) { const k = exp(-dt * 5), O = q.off; O.x *= k; O.y *= k; O.z *= k; O.yaw *= k; if (hypot(O.x, O.z) < 0.01 && Math.abs(O.yaw) < 0.01) q.off = null; } const O = q.off || ZERO, L = E.strike ? plain(q, S.o, dt) : 0; /* STRIKES */
+          B.root.visible = show; B.place(E.x + O.x + sin(E.yaw) * L, E.y + E.lift + O.y, E.z + O.z + cos(E.yaw) * L, E.yaw + O.yaw); B.walk(0); B.bored = 9; const leave = q.dead ? q.gone > (giantOf(E)?.endTime || 3) : S.over && !['win', 'lose'].includes(S.over) && q.f.echo, to = leave ? 0 : q.f.echo ? 0.74 : 1; q.fade += clamp(to - q.fade, -dt * 2.5, dt * 5); 
+          if (q.big) { if (q.dead) q.gone = (q.gone || 0) + dt; const G = great(); G.creature({ player: S.o || me }, E, dt); if (q.fade < 1) B.fade(min(B.veil, q.fade)); }
           else { if (B.veil !== q.fade) B.fade(q.fade); if (E.stun || E.broken || !S.o) B.lookAt(null); else B.lookAt(S.o.x, S.o.y + 1.05, S.o.z); if (q.over) { E.cue = null; E.windup = E.open = 0; } express(B, E, null, dt, clipOf(B, E)); if (q.f.echo) B.glow(max(B.gl, 0.35)); }
         }
         const s = q.bar.s, h = high(q), at = E.y + E.lift + (q.giant ? min(giantOf(E)?.tall || h, 1.8 + 0.17 * hypot(cam.x - E.x, cam.z - E.z)) /* from close by its head is out of the picture: then before its body */ : h), k = hypot(cam.x - E.x, cam.y - at, cam.z - E.z) * dot * (q.d < 14 ? 30 : 26); top = q.dead ? 0 : !q.giant && along?.left(q.key, ready.has(q.key)) || E.hp / 100; s.visible = show && !q.dead && !q.over && q.fade > 0.5 && (own ? q === first : S.L.length < 4 || q.f.leads || q.d < 25) && q.d < far; if (s.visible) { bars.push(q); q.bar.set(top, q === first && !(S.o && q.d < 60 && hypot(E.x - S.o.x, E.z - S.o.z) < 9 && tagged(S.P))); s.position.set(E.x, at + 0.15 + k * 0.5, E.z); s.scale.set(k * WIDE / HIGH, k, 1); s.material.opacity = own ? 0.45 : q.d > 25 ? 0.8 : 1; }
@@ -196,7 +208,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
       if (bars.length > 1) apart(dt); else if (bars.length) bars[0].up = 0; bars.length = 0;
       for (const [k, S] of all) if (k.startsWith('end.')) { S.L = S.L.filter(q => lies(q) || drop(q)); if (!S.L.length) all.delete(k); }
       for (const S of all.values()) { if (S.brood || S.kind === 'giant' && S.F?.small?.length) (S.brood ||= createBrood(w)).see(S.over || !S.L.some(q => q.B?.body) ? null : S.F.small); S.brood?.draw(dt, show); }
-      const active = kit?.busy || deaths?.active || all.size > 0; if (ink && (active || still)) { if (!set[0] || !show) ink.start(low()); if (look && (!set[1] || !show)) look.start(dt, { low: low(), reduced }); if (show) { giants?.frame({ enemies: [] }, dt, { low: low(), reduced, others: perils() }); deaths.draw(dt, { low: low(), reduced }); kit.draw(dt); } look?.finish(); ink.finish(show ? dt : 0); still = !!(deaths.active || kit.busy); }
+      const active = kit?.busy || deaths?.active || all.size > 0; if (ink && (active || still)) { if (!set[0] || !show) ink.start(low()); if (look && (!set[1] || !show)) look.start(dt, { low: low(), reduced }); if (show) { giants?.frame({ enemies: [] }, dt, { low: low(), reduced, others: perils() }); deaths.draw(dt, { low: low(), reduced }); kit.draw(dt); marks?.draw(dt); /* STRIKES */ } look?.finish(); ink.finish(show ? dt : 0); still = !!(deaths.active || kit.busy || marks?.busy); }
     },
     hit(p, reach) { let best = null, d = 1e9; for (const S of all.values()) if (S.kind === 'wild' && !S.over) for (const q of S.L) { if (!q.B?.body || !alive(q) || Math.abs(q.E.y - p.y) > 3.5) continue; const l = hypot(q.E.x - p.x, q.E.z - p.z); if (l < reach + q.B.r * q.B.size / q.B.tall && l < d) { d = l; best = { S, q, d: l }; } } return best; },
     where(P, F) { // one place for one animal: yours when you fight it, else that of the friend whose body it has
@@ -206,8 +218,8 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
     beaten(P, id) { if (away.has(id) || !mine(id) || mine(id).inCombat || taken(id)) return; away.set(id, { P, until: (clock() ?? 0) + WINDOW + 60000 }); wild().lend(id, true, true); if (away.size > REST) again(away.keys().next().value); }, // he had beaten it before you came
     near(p, reach) { let best = null, d = 1e9; for (const S of all.values()) for (const q of S.L) { if (!q.B?.body || q.dead || q.over || Math.abs(q.E.y - p.y) > 3.5) continue; const l = hypot(q.E.x - p.x, q.E.z - p.z), r = reach + (q.giant ? 2.8 : q.f.boss ? 7 : q.B.r * q.B.size / q.B.tall); if (l < r && l < d) { d = l; best = S.P.name; } } return best; },
     leave(P) { const S = all.get(P.id); if (S) end(S); for (const [id, v] of away) if (v.P.id === P.id) again(id); },
-    clear() { for (const S of [...all.values()]) end(S, true); for (const id of away.keys()) wild()?.lend?.(id, false); away.clear(); felled.clear(); ready.clear(); given.clear(); kit?.clear(); deaths?.clear(true); giants?.clear(); look?.clear(); bodies.clear(); if (ink) { ink.start(true); ink.finish(0); } still = false; },
-    dispose() { this.clear(); ink?.dispose(); look?.dispose(); ink = kit = deaths = giants = look = null; },
+    clear() { for (const S of [...all.values()]) end(S, true); for (const id of away.keys()) wild()?.lend?.(id, false); away.clear(); felled.clear(); ready.clear(); given.clear(); kit?.clear(); marks?.clear(); deaths?.clear(true); giants?.clear(); look?.clear(); bodies.clear(); if (ink) { ink.start(true); ink.finish(0); } still = false; },
+    dispose() { this.clear(); ink?.dispose(); look?.dispose(); ink = kit = deaths = giants = look = marks = null; },
   };
 }
 const ZERO = { x: 0, y: 0, z: 0, yaw: 0 };

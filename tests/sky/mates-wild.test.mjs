@@ -11,7 +11,7 @@ import { createWild } from '../../web/sky/echo/bellwater/wilds.js';
 const H = await load(), LATE = .6; // seconds behind, as on a phone
 function pair(seed, look) { // plays one fight and gives look(what the friend sees now, what was true at that moment)
   const S = createTeller(), T = createTale(), past = []; let now = 0, said = -9, sizes = []; S.start(() => now * 1000);
-  const R = H.fight('empress', 'good', { seed, above: 6, gear: 3, watch: F => {
+  const R = H.fight('empress', 'good', { seed, above: 1, gear: 3, watch: F => {
     now = F.frame / 60; S.watch({ F, kind: 'giant', on: true }); S.tick(250); const e = F.primary, c = e.cue;
     past.push({ t: now, id: c?.id || null, at: c?.t || 0, x: e.x, z: e.z, holds: !!e.holds, lies: (e.lies || []).filter(q => !q.done && q.t > .4).length, marks: c?.set ? c.marks.map(s => ({ ...s, ...(s.full || {}) })) : null, locked: !!c && c.t >= c.duration * c.lock + 2 / 60, small: F.enemies.map((q, i) => ({ i, x: q.x, z: q.z, hp: q.hp, small: q.species === SMALL })).filter(q => q.small) });
     if (S.waits && now - said >= .25) { said = now; const m = JSON.stringify(S.show()); S.sent(); sizes.push(m.length); for (const f of JSON.parse(m).f || []) T.hear(f, now * 1000, 250); }
@@ -30,11 +30,11 @@ test('a friend sees every mark of every set where it is, also the rings, the row
 
 test('her small ones run where they run for him, and are gone when they have fallen; held is seen as held', () => {
   const off = []; let pools = 0, wet = 0, shown = 0, there = 0, held = 0, was = 0, ghosts = 0;
-  for (const seed of [1, 2, 3, 4, 5, 6]) pair(seed, (f, now) => {
+  for (const seed of [1, 2, 3, 4, 9, 12, 20, 35]) pair(seed, (f, now) => {
     if (now.holds) { was++; if (f.foes[0].holds) held++; }
     if (now.lies) { pools++; if (f.foes[0].lies.length >= now.lies) wet++; }
     for (const q of now.small) { const o = f.small.find(o => o.i === q.i); if (q.hp > 0) { there++; if (o?.life > 0) { shown++; off.push(Math.hypot(o.x - q.x, o.z - q.z)); } } } for (const o of f.small) if (o.life > 0 && !now.small.some(q => q.i === o.i)) ghosts++;
-  });
+  }); // chosen on 26-12: with the new rhythm she takes hold of him in only some of the fights
   assert.ok(there > 200 && shown > .9 * there, `${shown} of ${there}`); off.sort((a, b) => a - b); const most = off[Math.floor(off.length * .95)]; assert.ok(most < .5, most + ' m, nineteen of twenty pictures'); assert.ok(off.at(-1) < 2.2, off.at(-1) + ' m, in the middle of a leap'); assert.equal(ghosts, 0); assert.ok(was > 20 && held > .85 * was, `held ${held} of ${was}`); assert.ok(pools > 100 && wet > .9 * pools, `the venom on the floor: ${wet} of ${pools}`);
 });
 

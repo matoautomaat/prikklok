@@ -16,8 +16,8 @@ test('the bar runs from what you had to what you have, in 260 ms, and goes away 
   assert.ok(go(g, STAY - 1, {}).bar); assert.equal(go(g, 1, {}).bar, null);
 });
 test('the points before a win are worked out right over several levels, against the real rule', () => {
-  const h = { ...heroOf(null), level: 7, xp: 31, next: nextXP(7) }, had = 31 / nextXP(7), out = gain(h, 700);
-  assert.ok(out.levels >= 2); const b = run(h, 700, out.levels);
+  const h = { ...heroOf(null), level: 7, xp: 31, next: nextXP(7) }, had = 31 / nextXP(7), n = nextXP(7) + nextXP(8) + 60, out = gain(h, n);
+  assert.ok(out.levels >= 2); const b = run(h, n, out.levels);
   assert.ok(Math.abs(b.from - had) < 1e-9); assert.equal(b.to, 1); assert.ok(Math.abs(b.rest - h.xp / h.next) < 1e-9);
 });
 test('a new level waits for the end of the danger, rings once, and is gone after 0.9 s and a short fade', () => {
@@ -43,8 +43,8 @@ test('at the top it is full and says so, and no answer without a hero or points 
   const g = createGrowth(); g.tell(null); g.tell({ xp: 5 }); g.tell({ xp: 0, levels: 0, hero: at(3, 3) }); assert.equal(g.step(.1, {}).bar, null);
 });
 test('two looks at the hero tell what came in, the same as the rule says, from any source', () => {
-  const a = { ...heroOf(null), level: 9, xp: 70, next: nextXP(9) }, b = structuredClone(a), out = gain(b, 300), d = between(a, b);
-  assert.equal(d.xp, 300); assert.equal(d.levels, out.levels); assert.deepEqual(d.opened, out.opened || []);
+  const a = { ...heroOf(null), level: 9, xp: 70, next: nextXP(9) }, b = structuredClone(a), n = nextXP(9) + nextXP(10), out = gain(b, n), d = between(a, b);
+  assert.equal(d.xp, n); assert.equal(d.levels, out.levels); assert.deepEqual(d.opened, out.opened || []);
   assert.equal(between(a, structuredClone(a)), null); assert.equal(between(b, a), null); assert.equal(between(null, a), null);
   assert.equal(total(at(1, 0)), 0); assert.equal(total(at(2, 3)), nextXP(1) + 3);
   const top = at(59, nextXP(59) - 1), end = at(60, 0); assert.equal(between(top, end).levels, 1); // the last level: what is over is gone

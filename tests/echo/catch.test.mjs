@@ -47,7 +47,7 @@ test('there is no way to catch anybody left in these rules', () => {
 // ------------------------------------------------------------------------------------------------ elders
 test('elders: seldom, one place per zone, the same for everybody, large and strong', () => {
   const at = {}, N = 3000; let n = 0, most = 0;
-  for (let k = 0; k < N; k++) { const ms = T0 + k * 5 * MIN, l = C.eldersAt(ms, HOMES); most = Math.max(most, l.length); n += l.length; for (const e of l) { (at[e.area] ??= new Set()).add(e.home); assert.ok(e.elder && e.stage === 1 && BY_ID[e.species].homes[e.area] > 0 && e.level <= LEVELS.crown[1] + C.ELDER.above && ms >= e.since && ms < e.until); assert.equal(C.elderById(e.id, e.until + GRACE - 1, HOMES).id, e.id); assert.equal(C.elderById(e.id, e.until + GRACE + 1, HOMES), null); } }
+  for (let k = 0; k < N; k++) { const ms = T0 + k * 5 * MIN, l = C.eldersAt(ms, HOMES); most = Math.max(most, l.length); n += l.length; for (const e of l) { (at[e.area] ??= new Set()).add(e.home); assert.ok(e.elder && e.stage === 1 && BY_ID[e.species].homes[e.area] > 0 && e.level <= LEVELS.moon[1] + C.ELDER.above && ms >= e.since && ms < e.until); assert.equal(C.elderById(e.id, e.until + GRACE - 1, HOMES).id, e.id); assert.equal(C.elderById(e.id, e.until + GRACE + 1, HOMES), null); } }
   for (const a in at) assert.equal(at[a].size, 1, a); const areas = Object.keys(at).length; assert.ok(areas >= 6 && !at.camp, Object.keys(at).join());
   assert.ok(n / N / areas > 0.08 && n / N / areas < 0.24, `${(n / N / areas * 100).toFixed(0)}% of the time in a zone`); assert.ok(most <= 4);
   for (const id of ['elder.x.1', '', null, 'elder']) assert.equal(C.elderById(id, T0, HOMES), null);

@@ -126,7 +126,7 @@ export function lightOf(out, day, hour, share, wet = {}, over = null, overK = 0)
   if (n > 0) { if (day.dark > own_.dark) { nightly(own_, own_.dim * (day.dark - own_.dark) / (1 - own_.dark)); own_.dark = mix(own_.dark, day.dark, own_.dim); } own_.stars = Math.max(own_.stars, day.stars); own_.moon = Math.max(own_.moon, day.moon); own_.disc = Math.min(own_.disc, day.disc); own_.lamp = Math.max(own_.lamp, day.lamp); blend(out, out, own_, own); } // the colours of the area, over those of the hour
   const { rain = 0, mist = 0, storm = 0, breeze = 0 } = wet, dark = out.dark, veil = clamp(Math.max(mist * 0.9, rain, storm) * 1.25 * (1 - 0.5 * isle)); // no stars behind clouds, and of the moon only a glow
   const lay = (m, w, keep) => { for (const q in tmp) if (tmp[q].isColor) tmp[q].copy(m[q]); else tmp[q] = m[q]; if (dark > tmp.dark) { nightly(tmp, (dark - tmp.dark) * keep); tmp.dark = dark; } tmp.stars = out.stars; tmp.moon = out.moon; tmp.lamp = Math.max(out.lamp, tmp.lamp); tmp.disc = Math.min(tmp.disc, out.disc); blend(out, out, tmp, w); };
-  for (const [k, v] of [['mist', mist], ['rain', rain], ['storm', storm]]) { const w = v * (k === 'mist' ? 0.72 : 0.68) * (1 - 0.5 * isle) * (1 - 0.8 * (share.haunted || 0)); /* the haunted house has its own mist: always dusk there */ if (w > 0.004) lay(WEATHER[k], w, 1); }
+  for (const [k, v] of [['mist', mist], ['rain', rain], ['storm', storm]]) { const w = v * (k === 'mist' ? 0.72 : 0.68) * (1 - 0.5 * isle) * (1 - 0.8 * (share.haunted || 0)) * (1 - (share.demon || 0)); /* the haunted house has its own mist: always dusk there; over the lava it is always a red evening */ if (w > 0.004) lay(WEATHER[k], w, 1); }
   out.stars *= 1 - veil; out.moon *= 1 - veil * (0.88 - 0.38 * mist); out.wind = mix(out.wind, 1.45, breeze); if (over) lay(over, overK, 0.86); return out;
 }
 
@@ -462,7 +462,7 @@ function createSky(U, base, tier, lean) {
   let lands = [], tick = 0; const WIDE = 105, UNDER = 30; // half a turtle with some air, and from its middle down to where the clouds begin, m
   const bow = (eye, px, pz, d, w, y, h) => { let out = h; for (const l of lands) { const x = l.position.x - eye.x, z = l.position.z - eye.z, D = Math.hypot(x, z); if (d > D + 40 || d < 1) continue; const c = (px * x + pz * z) / (d * D); if (c < 0.6) continue; const off = Math.acos(Math.min(1, c)) - Math.atan(WIDE / D) - Math.atan(w * 0.5 / d); if (off > 0.09) continue; const top = eye.y + (l.position.y - UNDER - eye.y) / D * d, k = 1 - clamp(off / 0.09); out = Math.min(out, h + (Math.max(h * 0.16, Math.min(h, (top - y) / 0.78)) - h) * k * k * (3 - 2 * k)); } return out; };
   function drift(eye) { // farthest first, because they cover each other
-    const t = U.time.value; tick++; for (let i = 0; i < NB; i++) { const b = B0[i], T = b.T, px = mod(b.x + t * 1.6 - eye.x + T / 2, T) - T / 2, pz = mod(b.z + t * 1.0 - eye.z + T / 2, T) - T / 2; b.px = px + eye.x; b.pz = pz + eye.z; dist[i] = Math.hypot(px, pz); }
+    const t = U.time.value; tick++; for (let i = 0; i < NB; i++) { const b = B0[i], T = b.T, px = mod(b.x + t * 1.6 - eye.x + T / 2, T) - T / 2, pz = mod(b.z + t * 1.0 - eye.z + T / 2, T) - T / 2; b.px = px + eye.x; b.pz = pz + eye.z; dist[i] = Math.sqrt(px * px + pz * pz); }
     for (let i = 1; i < NB; i++) { const q = order[i]; let j = i - 1; while (j >= 0 && dist[order[j]] < dist[q]) { order[j + 1] = order[j]; j--; } order[j + 1] = q; }
     const A = bg.attributes.cA.array, B = bg.attributes.cB.array, C = bg.attributes.cC.array, few = tier().name === 'low';
     for (let i = 0; i < NB; i++) { const n = order[i], b = B0[n], q = i * 4, d = dist[n], big = b.T === FIELD ? 0.62 + d / 520 : few ? 0 : 1; A[q] = b.px; A[q + 1] = b.y + lift; A[q + 2] = b.pz; const h = Math.max(b.h * big, 0.001), low = h * (b.low = !lands.length ? 1 : b.low === undefined || (n + tick) % 6 === 0 ? bow(eye, b.px - eye.x, b.pz - eye.z, d, b.w * big, b.y + lift, h) / h : b.low); A[q + 3] = b.w * big * (0.55 + 0.45 * low / h); B[q] = low; B[q + 1] = b.fl; B[q + 2] = clamp((d - b.w * 0.42 - 8) / 30) * clamp((b.T / 2 - d) / 60); C[q] = b.r[0]; C[q + 1] = b.r[1]; C[q + 2] = b.r[2]; C[q + 3] = b.r[3]; }
@@ -580,6 +580,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   shared = { low: T.name === 'low', u: { skSun: U.sunDir, skSunCol: U.sunCol, skShade: U.shade, skUp: U.up, skDown: U.down, skRim: U.rim, skFogCol: U.fogCol, skGlow: U.glow, skFogN: U.fogN, skTime: U.time, skWind: U.wind, skMe: U.me, skBrush: U.brush, skLamps: U.lamps, skNight: U.dark, skEve: U.eve, skMine: U.mine, skGlows: U.glows, skGlowBox: U.glowBox } };
   { const n = GLOWS, t = U.glows.value = new THREE.DataTexture(new Uint8Array(n * n * 4), n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }
   renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  if (renderer.debug) renderer.debug.checkShaderErrors = /^(localhost|127\.|\[)/.test(globalThis.location?.hostname || 'localhost'); // to ask for the errors is to wait for the card, three times for every program: only where it is made and tested
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   scene.fog = new THREE.Fog('#cde', 40, 600); // for simple materials of others; ours have a better one
 
@@ -644,8 +645,8 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   let plain = null; const daylight = on => { plain = on && open ? { ...Object.fromEntries(Object.keys(share).map(k => [k, 0])), clear: 1 } : null; }; // for a portrait (echo/faces.js): the light of an open field, also when you stand in a cave. time(…, true) makes it so
   function air_(dt, instant) { // all of it together, ten times a second
     let lit = 0; for (const k in share) { share[k] = instant ? goal[k] : calm(share[k], goal[k], dt, 1.1); if (share[k] < 0.002 && !goal[k]) share[k] = 0; lit += share[k] * (AREA[k].night || 0); } for (const k in wet) wet[k] = instant ? aim[k] : calm(wet[k], aim[k], dt, 7);
-    if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; } lightOf(want, day, hour, plain || share, wet, over, overK); const night = day.moon; U.night.value = Math.max(night, lit); // where it is always evening the lamps are on
-    U.rain.value = Math.max(wet.rain, wet.storm) * (1 - 0.6 * (share.moon || 0));
+    if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; } lightOf(want, day, hour, plain || share, wet, laid ?? over, laid ? laidK : overK); const night = day.moon; U.night.value = Math.max(night, lit, laid === AREA.moon ? laidK : 0); // where it is always evening the lamps are on
+    U.rain.value = Math.max(wet.rain, wet.storm) * (1 - 0.6 * (share.moon || 0)) * (1 - (share.demon || 0));
     for (let j = 0; j < AIR.length; j++) { let v = 0; for (const k in share) if (share[k] > 0) v += share[k] * mix(INAIR[k][0][j], INAIR[k][1][j], night); if (j < 3) v *= 1 - 0.8 * U.rain.value; if (j === 1 || j === 2) v *= 1 + 0.9 * wet.breeze; air[AIR[j]] = instant ? v : calm(air[AIR[j]], v, dt, 1.5); }
   }
   // the sun goes once round in a day; at night the light comes from the moon, that stands above its own isle. Its light goes over by way of the zenith: no shadow ever swings round
@@ -659,6 +660,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     storm += dt; if (wet.storm > 0.5 && storm > 15 + (Math.floor(hour * 997) % 11)) { storm = 0; } flash = wet.storm * (storm < 0.5 ? storm * 2 : Math.exp(-(storm - 0.5) * 2.4)) * (storm < 4 ? 1 : 0);
     if ((airT -= dt) < 0) { const m = U.me.value; if (Math.abs(m.x - ox.x) + Math.abs(m.z - ox.z) > 0.4) { ox.x = m.x; ox.z = m.z; walk(m.x, m.z); } air_(0.1 - Math.min(airT, 0), false); airT = 0.1; }
   }
+  let laid = null, laidK = 0; const lay_ = (name, k = 1) => { laid = k > 0 && AREA[name] || null; laidK = laid ? k : 0; air_(0, false); }; // a film: exactly this much of that light, at once and before any tint (echo/snow/film.js)
   function tint(name, k = 0.6) { if (name && AREA[name]) { over = AREA[name]; overTo = k; } else overTo = 0; }
   // ---- who walks in the grass: said again in every picture, the nearest count
   let pressed = 0; function press(x, y, z, r = 0.5) { const m = U.me.value, d = (x - m.x) ** 2 + (z - m.z) ** 2; if (d > 900) return; const l = U.bodies.value; let i = pressed; if (i < BODIES) pressed++; else { let far = d; i = -1; for (let j = 0; j < BODIES; j++) { const q = (l[j].x - m.x) ** 2 + (l[j].z - m.z) ** 2; if (q > far) { far = q; i = j; } } if (i < 0) return; } l[i].set(x, y, z, r); }
@@ -744,13 +746,14 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   // Something new in the world is not drawn before the graphics card is ready for it: its program is made in the background, its pictures go
   // over one at a time, and only then you see it. It also works for what stands there unseen: that is ready long before it is needed.
   // paints: which kinds of mesh a material has been drawn on (that makes another program). meet(true) once, when the curtain opens.
-  let open_ = false, making = null; const paints = new WeakMap(), met = new WeakMap(), waits = [], sent = new WeakSet(), one = { l: [], traverse(f) { this.l.forEach(f); }, traverseVisible() {} };
+  let open_ = false, opened = Infinity, making = null; const paints = new WeakMap(), met = new WeakMap(), waits = [], sent = new WeakSet(), one = { l: [], traverse(f) { this.l.forEach(f); }, traverseVisible() {} };
   // QUIET: during a fight what is only scenery takes its turn in a quiet moment, one thing at a time; without such a moment after six seconds. What the fight itself needs (first) goes on
   let quiet = null, gave = 0, land = null; const pretty = r => isScenery(r, !!quiet, land), later = w => !!quiet && pretty(w.root) && !(performance.now() - gave > (quiet() ? 1200 : 6000));
   const kind = o => 1 << ((o.isSkinnedMesh ? 1 : o.isBatchedMesh ? 2 : o.isInstancedMesh ? (o.instanceColor ? 4 : 3) : o.isPoints ? 5 : 0) + (o.receiveShadow ? 6 : 0)), listOf = m => (Array.isArray(m) ? m : [m]);
   const knows = o => { const k = kind(o); if (!Array.isArray(o.material)) return !!((paints.get(o.material) || 0) & k); return o.material.every(m => (paints.get(m) || 0) & k); }, learn = o => { const k = kind(o); for (const m of listOf(o.material)) paints.set(m, (paints.get(m) || 0) | k); };
-  const look_ = o => { if (!o.material || met.get(o) === o.material) return; const first = !met.has(o); met.set(o, o.material); if (knows(o)) return; if (!open_ || !first) { learn(o); return; } let root = o; while (root.parent && root.parent !== scene) root = root.parent; waits.push({ o, root, mask: o.layers.mask || 1 /* SPEED: a fight may have hidden it just now (world.js) */, pics: null, ok: false }); o.layers.mask = 0; };
-  function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; return; } scene.traverse(look_); if (!making && waits.length) ready_(); }
+  const ALWAYS = new THREE.Sphere(new THREE.Vector3(), 1e5); // a crowd that is always drawn: three.js would else work out where every point of everybody stands, only to know how far off they are
+  const look_ = o => { if (!o.material || met.get(o) === o.material) return; if (o.isSkinnedMesh && !o.frustumCulled && !o.boundingSphere) o.boundingSphere = ALWAYS; const first = !met.has(o); met.set(o, o.material); if (knows(o)) return; if (!open_ || !first) { learn(o); return; } let root = o; while (root.parent && root.parent !== scene) root = root.parent; waits.push({ o, root, mask: o.layers.mask || 1 /* SPEED: a fight may have hidden it just now (world.js) */, pics: null, ok: false }); o.layers.mask = 0; };
+  function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; opened = performance.now(); return; } scene.traverse(look_); if (!making && waits.length) ready_(); }
   const pics_ = q => { q.pics = []; for (const m of listOf(q.o.material)) { for (const k in m) if (m[k]?.isTexture) q.pics.push(m[k]); for (const k in m.uniforms) { const t = m.uniforms[k]?.value; if (t?.isTexture) q.pics.push(t); } } };
   function ready_() { // a little of the work for the first that is not ready
     for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true;
@@ -760,7 +763,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
       const had = renderer.info?.programs?.length; let p; if (post) renderer.setRenderTarget(post.full); try { p = renderer.compileAsync(one, camera, scene).catch(() => {}); } catch { /* it is made when it is drawn */ } finally { renderer.setRenderTarget(null); }
       if (p && !(had >= 0 && renderer.info.programs.length === had)) { making = p.then(() => { making = null; }); return; } }
     while (q.pics.length) { const t = q.pics.pop(); if (sent.has(t) || t.isRenderTargetTexture || !t.image || !t.version) continue; sent.add(t); try { renderer.initTexture(t); } catch { /* it goes over when it is drawn */ } return; }
-    learn(q.o); const drawn = !pretty(q.root) && taste(q.o); show(); if (waits.length && !drawn) ready_(); // the next one starts in the same picture
+    learn(q.o); const drawn = quiet || performance.now() - opened > 15000 ? taste(q.o, true) : !pretty(q.root) && taste(q.o); /* a picture for each thing, or a whole house has its first drawing in one. Only in the first seconds everything may come at once */ show(); if (waits.length && !drawn) ready_(); // the next one starts in the same picture
   }
   function show() { // what belongs together appears together: never a creature without its eyes
     for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true; const busy = new Set(); for (const w of waits) if (!w.ok) busy.add(w.root);
@@ -768,12 +771,13 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   // The very first drawing of a thing costs a phone as much as making its program: a spell stood still at its first cast. So what lies ready unseen is
   // drawn once into a single dot, right before the real picture wipes it. Not with the after-work (high): that draws elsewhere, and those are fast.
-  const TASTE = 30, lit = [sun, hemi];
-  function taste(o) {
-    if (post || !renderer.setScissorTest || o.isPoints && !o.geometry) return false; const chain = []; let seen = o.count !== 0; for (let q = o; q; q = q.parent) if (!q.visible) { seen = false; chain.push(q); } if (seen) return false; // it is about to be drawn anyway
+  const TASTE = 30, lit = [sun, hemi]; let lent = null; // lent: bones for who has none yet. Without them three breaks off half way, and from then on it makes every shadow anew
+  function taste(o, anyway = false) {
+    if (post || !renderer.setScissorTest || o.isPoints && !o.geometry) return false; const chain = []; let seen = o.count !== 0; for (let q = o; q; q = q.parent) if (!q.visible) { seen = false; chain.push(q); } if (seen && !anyway) return false; // it is about to be drawn anyway
+    const bare = o.isSkinnedMesh && !o.skeleton; if (bare) o.skeleton = lent ||= new THREE.Skeleton([new THREE.Bone()]);
     const g = o.geometry, range = g.drawRange.count, count = o.count, many = g.instanceCount, mask = o.layers.mask, cull = o.frustumCulled, cam = camera.layers.mask, auto = renderer.autoClear, turn = sun.shadow.autoUpdate, need = sun.shadow.needsUpdate, grow = scene.matrixWorldAutoUpdate;
     try { for (const q of chain) q.visible = true; if (!range) g.drawRange.count = 3; if (o.isInstancedMesh && !count) o.count = 1; if (many === 0) g.instanceCount = 1; o.frustumCulled = false; o.layers.set(TASTE); for (const l of lit) l.layers.enable(TASTE); camera.layers.set(TASTE); renderer.autoClear = sun.shadow.autoUpdate = sun.shadow.needsUpdate = scene.matrixWorldAutoUpdate = false; renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); renderer.render(scene, camera); } catch { /* then it is drawn when it is needed */ } finally {
-      renderer.setScissorTest(false); renderer.autoClear = auto; sun.shadow.autoUpdate = turn; sun.shadow.needsUpdate = need; scene.matrixWorldAutoUpdate = grow; camera.layers.mask = cam; for (const l of lit) l.layers.disable(TASTE); o.layers.mask = mask; o.frustumCulled = cull; if (many === 0) g.instanceCount = 0; if (o.isInstancedMesh) o.count = count; g.drawRange.count = range; for (const q of chain) q.visible = false;
+      renderer.setScissorTest(false); renderer.autoClear = auto; sun.shadow.autoUpdate = turn; sun.shadow.needsUpdate = need; scene.matrixWorldAutoUpdate = grow; camera.layers.mask = cam; for (const l of lit) l.layers.disable(TASTE); o.layers.mask = mask; o.frustumCulled = cull; if (many === 0) g.instanceCount = 0; if (o.isInstancedMesh) o.count = count; g.drawRange.count = range; for (const q of chain) q.visible = false; if (bare) o.skeleton = undefined;
     } return true;
   }
   // every program for this quality, before the first picture; use it instead of renderer.compileAsync (high draws into its own picture and needs other programs)
@@ -784,11 +788,11 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(), was = renderer.getRenderTarget(); q.frustumCulled = false; s.add(q); renderer.setRenderTarget(t); renderer.render(s, camera); renderer.setRenderTarget(was); q.geometry.dispose(); m.dispose(); return t;
   }
   function dispose() {
-    post?.dispose();
+    post?.dispose(); lent?.dispose();
     for (const m of [...mats.values(), ...lines.values()]) m.dispose(); mats.clear(); lines.clear(); U.brush.value.dispose(); U.glows.value.dispose(); stars.dispose();
     S.dispose(); scene.remove(sky, sun, sun.target, hemi); sun.shadow.map?.dispose(); sun.dispose();
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, get fighting() { return !!land; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
+  return { U, toon, outline, sky, sun, hemi, places, time, tint, veil: lay_, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, get fighting() { return !!land; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
 }

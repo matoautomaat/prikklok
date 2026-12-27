@@ -5,15 +5,15 @@
 // pk.f.<id> (you have seen it for the first time: giants.js plays that once).
 // The signs (SIGNS): each is quiet, slow, once in a while, and goes away when you come nearer. Never a fast light, never a loud bang.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { ROOM, TERRACE } from '../places/peak.js';
+import { ROOM, TERRACE, YARD } from '../places/peak.js';
 import { createRock } from './peak_rock.js';
 import { createGiants, freeEye } from './giants.js';
-import { inItsPlace } from '../combat/lair.js';
+import { AGAIN, inItsPlace } from '../combat/lair.js';
 import { createBack } from './peak_back.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, exp, random } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, k) => a + (b - a) * (1 - exp(-k * dt));
 const NARROW = { crack: 0.85, gap: 0.3, hall_a: 0.25, hall_b: 0.3, heart: 0, down_a: 0.7, descent: 0.7, stairs: 0.45, holle: 0, maze: 0.8, den: 0.7, krakel: 0, slide_a: 0.45, bowl: 0.4, slide_b: 0.45, lake: 0 }; // how close the lens is behind you
-const STOREY = { crack: ['A', 'A2'], gap: ['A', 'pit'], hall_a: ['A', 'A2'], hall_b: ['A'], heart: ['A', 'B', 'door'], down_a: ['A'], descent: ['A', 'B'], stairs: ['A', 'B', 'door'], holle: ['B'], maze: ['B', 'maze'], den: ['B'], krakel: ['B'], slide_a: ['B', 'C'], bowl: ['C'], slide_b: ['C'], lake: ['C'] };
+const STOREY = { crack: ['A', 'A2'], gap: ['A', 'pit'], hall_a: ['A', 'A2'], hall_b: ['A'], heart: ['A', 'AB', 'B', 'door'], down_a: ['A'], descent: ['A', 'AB', 'B'], stairs: ['A', 'AB', 'B', 'door'], holle: ['AB', 'B'], maze: ['AB', 'B', 'maze'], den: ['AB', 'B'], krakel: ['AB', 'B'], slide_a: ['AB', 'B', 'C'], bowl: ['C'], slide_b: ['C'], lake: ['C'] };
 const FOUR = ['nian', 'krakel', 'diepbek', 'donderwiek'], BEFORE = { nian: 'canyon', krakel: 'tempel', diepbek: 'oever', donderwiek: 'under', holle: 'hart' }, TURN = { nian: -0.3 }; // where you stand again when it was too strong; how far a fight turns in its lair, so that no dead tree stands before the lens
 
 export function createPeak(X) {
@@ -25,14 +25,14 @@ export function createPeak(X) {
   // ------------------------------------------------------------ who has bowed; the server knows it, and else this phone
   const state = () => store?.state?.giants || {}, bowed = id => (state()[id]?.n > 0) || told('b.' + id), lit = () => FOUR.filter(bowed).length;
   // the giants themselves (giants.js): a figure only near its lair, so its pack is fetched only then. seen: the first sight has been played
-  const seen = id => bowed(id) || told('f.' + id), GI = createGiants({ C, w, me, get sound() { return X.sound; }, crowd, bowed, met: seen, film: (sec, e, l) => shot(sec, freeEye(C, [me.x, me.y + 1.3, me.z], e), l), shake: k => { shake = max(shake, k); }, from: g => (hypot(me.x - g.x, me.z - g.z) > 9 ? { x: me.x, y: me.y, z: me.z } : null) }), LAIR_OF = { krakel: 'krakel', diepbek: 'lake', holle: 'holle' }, HALL = { krakel: 'den', holle: 'stairs' };
+  const seen = id => bowed(id) || told('f.' + id), rests = id => !!LAIR.enters?.(id) && !!LAIR.realtime?.(id) /* ENTRANCE: no film of its own for the first time */, GI = createGiants({ C, w, me, rests: id => rests(id), get sound() { return X.sound; }, crowd, bowed, met: seen, film: (sec, e, l) => shot(sec, freeEye(C, [me.x, me.y + 1.3, me.z], e), l), shake: k => { shake = max(shake, k); }, from: g => (hypot(me.x - g.x, me.z - g.z) > 9 ? { x: me.x, y: me.y, z: me.z } : null) }), LAIR_OF = { krakel: 'krakel', diepbek: 'lake', holle: 'holle' }, HALL = { krakel: 'den', holle: 'stairs' };
   const FIVE = C.guards.filter(g => !g.wild); // THE EMPRESS is out here too, but she is none of the five: echo/peak_terrace.js
-  const figure = {}, when = {}; let playing = null, calling = null, alone = null, heard = null, peace = 0; // playing: the giant that has the picture now
+  const figure = {}, when = {}, out = {}; /* out: beaten once more, gone for a while (AGAIN) */ let playing = null, calling = null, alone = null, heard = null, peace = 0; // playing: the giant that has the picture now
   function giants(dt) {
     for (const g of FIVE) {
       const d = dist(g.x, g.y, g.z), own = LAIR_OF[g.id], on = own ? room === own || room === HALL[g.id] && (g.id !== 'holle' || Q.opened) : !room && d < 52, f = figure[g.id] ||= { off: 0 };
       if (on) { f.off = 0; f.o = GI.show(g.id); f.on = f.o?.B?.body ? 0 : (f.on || 0) + dt; } else if (f.o?.B && playing !== g.id && ((f.off += dt) > 6 || d > 90)) { GI.show(g.id, false); f.o = null; }
-      if (f.o?.B) f.o.B.root.visible = (on || playing === g.id) && f.o !== alone && (!lent.has(g.id) || !!film /* the friend's is not drawn then */); // never two of them in one lair
+      if (f.o?.B) f.o.B.root.visible = (on || playing === g.id) && f.o !== alone && !(out[g.id] > T) && (!lent.has(g.id) || !!film /* the friend's is not drawn then */); // never two of them in one lair
     }
     for (const g of FIVE) { // nobody walks through a giant; when it has bowed its head lies further out
       if (playing || busy || !figure[g.id]?.o?.B?.root.visible || abs(p.y - max(g.y, -44)) > 4) continue; const dx = p.x - g.x, dz = p.z - g.z, d = hypot(dx, dz) || 1, r = bowed(g.id) ? 8.6 : 5.2; if (d >= r) continue; const v = (p.vx * dx + p.vz * dz) / d, k = min(r - d, 6 * dt); p.x += dx / d * k; p.z += dz / d * k; if (v < 0) { p.vx -= dx / d * v; p.vz -= dz / d * v; }
@@ -41,7 +41,7 @@ export function createPeak(X) {
   }
   const scene = (id, f, sec = 30) => { if (playing) return null; playing = id; const tap = () => GI.skip(), from = performance.now(), down = () => { if (performance.now() - from > 500) tap(); }; X.root?.addEventListener('pointerdown', down, true); // a tap and it is over
     return Promise.resolve(X.show(async () => { const g = C.guards.find(q => q.id === id), p0 = atan2(g.x - me.x, g.z - me.z); p.yaw = p0; if (X.X) X.X.face = 'wow'; X.audio?.music?.('off'); await f(g); return true; }, sec)).finally(() => { X.root?.removeEventListener('pointerdown', down, true); film = null; playing = null; if (X.X) delete X.X.face; const g = C.guards.find(q => q.id === id); if (!gone && cam) cam.yaw = atan2(g.x - me.x, g.z - me.z); /* and then you look at it: upright on a phone it stood next to the picture */ }); };
-  const sight = g => { const id = g.id; if (seen(id)) { when[id] = T; return null; } /* the film is for the first time only */ return scene(id, async () => { if (await GI.first(id)) { tell('f.' + id); when[id] = T; } else when[id] = T; }); };
+  const sight = g => { const id = g.id; if (seen(id) || rests(id)) { when[id] = T; return null; } /* the film is for the first time only */ return scene(id, async () => { if (await GI.first(id)) { tell('f.' + id); when[id] = T; } else when[id] = T; }); };
   async function meet(g) {
     const id = g.id, at = GI.at(id); if (calling || playing) return; if (store?.state?.creatures && !store.state.creatures.length) return ui.say(t('wish.choose'), { icon: 'paw' });
     calling = id; GI.call(id); try { if (heard?.id !== id || Date.now() - heard.at > 18e5) await store?.do?.('lair', { id }); /* else it knows already that you are here: no second question before the fight */ } catch (e) { calling = null; GI.settle(id); return ui.say(t(e?.code === 'network' ? 'say.offline' : e?.code === 'not_started' ? 'wish.choose' : 'say.later'), { icon: e?.code === 'network' ? 'offline' : 'paw' }); }
@@ -59,8 +59,8 @@ export function createPeak(X) {
     lend(id, on) { if (on) lent.add(id); else lent.delete(id); }, // a friend fights this one: you see his (mates_foes.js), yours waits out of the picture
     lent: id => (lent.has(id) && GI.at(id)?.B?.body && !GI.at(id).busy && !film && !busy && !calling && !playing ? GI.at(id).B : null), // TOGETHER: the one that a friend fights: yours, to join in with
     realtime: null, bowed,
-    body: id => { const o = GI.at(id); return o?.B?.body && !lent.has(id) && !o.busy && !film && !busy && !calling && (!playing || playing === id) ? o.B : null; },
-    awake: id => seen(id) && !playing && !calling && T > peace && !busy && !film && !GI.at(id)?.busy && !!GI.at(id)?.B?.body && drawn(id), // never one that you cannot see yet
+    body: id => { const o = GI.at(id); return o?.B?.body && !(out[id] > T) && !lent.has(id) && !o.busy && !film && !busy && !calling && (!playing || playing === id) ? o.B : null; },
+    awake: id => (seen(id) || rests(id)) && !playing && !calling && T > peace && !busy && !film && !GI.at(id)?.busy && !!GI.at(id)?.B?.body && drawn(id), // never one that you cannot see yet
     fresh: id => T - (when[id] ?? -9) < 2, // you have just seen it come: it goes on at once
     heard(id) { // the service knows that you are here; told again after half an hour
       const q = calls[id] ||= { at: -1e9, ok: false }; if (q.ok && real - q.at < 1500 || q.on || real - q.at < 4) return q.ok; q.at = real; q.on = true;
@@ -68,18 +68,21 @@ export function createPeak(X) {
     },
     notice(id) { const o = GI.at(id), B = o?.B; if (!B) return; B.lookAt(me.x, me.y + 1.3, me.z); B.do('roar'); B.glow(0.5); play('growl', { vol: 0.9, at: [o.x, o.y + 3, o.z], reach: 20 }); shake = max(shake, 0.35); },
     calm(id) { if (playing !== id) GI.settle(id); },
-    take(id) { const o = GI.at(id); lent.delete(id); playing = id; near = null; o.state = 'away'; return o.B; },
+    take(id) { const o = GI.at(id); tell('f.' + id); lent.delete(id); delete out[id]; playing = id; near = null; o.state = 'away'; return o.B; },
     back(id) { if (playing === id) playing = null; const o = GI.at(id); if (o && !gone) { o.state = 'idle'; GI.settle(id); } },
     async won(id, r) {
       const g = C.guards.find(q => q.id === id), o = GI.at(id); if (gone) return; if (!r) return LAIR.back(id); // not counted yet: it stands there again until the service has said so
       if (r.first) { playing = null; o.state = 'idle'; return after(g, r); }
-      tell('b.' + id); for (let k = 1; k > 0 && !gone; k -= 0.12) { o.B?.fade(max(0, k)); await nap(0.04); } if (!gone && inItsPlace(g, me)) await X.hop?.({ ...g.stand, quick: true }); /* else it came back on top of you, and you saw only the inside of it */ LAIR.back(id); if (!gone) ui.say(t('pk.yours', { n: t.of(g.name) }), { icon: 'heart', ms: 3600 });
+      tell('b.' + id); for (let k = 1; k > 0 && !gone; k -= 0.12) { o.B?.fade(max(0, k)); await nap(0.04); } if (!gone && inItsPlace(g, me)) await X.hop?.({ ...g.stand, quick: true }); /* else it came back on top of you, and you saw only the inside of it */ out[id] = T + AGAIN; LAIR.back(id); if (!gone) ui.say(t('pk.yours', { n: t.of(g.name) }), { icon: 'heart', ms: 3600 });
     },
   };
   // THE EMPRESS: her terrace comes with its own file when you walk round the mountain; what the fight asks for by her name goes to her
   let way = null; import('./peak_way.js').then(m => { if (!gone) way = m.createWay(X, { tell, told }); }).catch(() => {}); // the road there, with signs
-  let terrace = null, fetching = false; const behind = dt => { way?.update(dt, room); if (!terrace && !fetching && !room && me.y < 12 && hypot(me.x - TERRACE.x, me.z - TERRACE.z) < 62) { fetching = true; import('./peak_terrace.js').then(m => { if (!gone) terrace = m.createTerrace(X, { tell, told, play }); }).catch(() => { later(8, () => { fetching = false; }); }); } terrace?.update(dt, room); };
-  for (const f of ['lend', 'lent', 'body', 'awake', 'fresh', 'heard', 'notice', 'calm', 'take', 'back', 'won']) { const own = LAIR[f]; LAIR[f] = (id, ...a) => { if (id !== 'empress') { if (f === 'heard') terrace?.lair.forget(); return own.call(LAIR, id, ...a); } if (f === 'heard') for (const k in calls) calls[k].at = -1e9, calls[k].ok = false; return terrace?.lair[f]?.(...a) ?? null; }; } // the service remembers one lair at a time
+  let terrace = null, fetching = false; const behind = dt => { way?.update(dt, room, !!terrace?.fighting); if (!terrace && !fetching && !room && me.y < 12 && hypot(me.x - TERRACE.x, me.z - TERRACE.z) < 62) { fetching = true; import('./peak_terrace.js').then(m => { if (!gone) terrace = m.createTerrace(X, { tell, told, play }); }).catch(() => { later(8, () => { fetching = false; }); }); } terrace?.update(dt, room); west(dt); };
+  // WARLORD ASHYOKE: his yard on the west side comes the same way (echo/peak_yard.js)
+  let yard = null, asking = false; const west = dt => { if (!yard && !asking && !room && me.y < 12 && hypot(me.x - YARD.x, me.z - YARD.z) < 58) { asking = true; import('./peak_yard.js').then(m => { if (!gone) yard = m.createYard(X, { tell, told, play }); }).catch(() => { later(8, () => { asking = false; }); }); } yard?.update(dt, room); };
+  const OUT = { empress: () => terrace, ashyoke: () => yard }; // who lives out here; the service remembers one lair at a time: asking for one forgets the others
+  for (const f of ['lend', 'lent', 'body', 'awake', 'fresh', 'heard', 'notice', 'calm', 'take', 'back', 'won']) { const own = LAIR[f]; LAIR[f] = (id, ...a) => { if (f === 'heard') { for (const k in OUT) if (k !== id) OUT[k]()?.lair.forget(); if (OUT[id]) for (const k in calls) calls[k].at = -1e9, calls[k].ok = false; } return OUT[id] ? OUT[id]()?.lair[f]?.(...a) ?? null : own.call(LAIR, id, ...a); }; }
   const later = (s, f) => nap(s).then(() => { if (!gone) f(); });
   const ROOM_AT = Object.fromEntries(FIVE.map(g => [g.id, g.id === 'diepbek' ? [Q.isle.x, Q.isle.z] : [(g.x + g.stand.x) / 2, (g.z + g.stand.z) / 2]]));
 
@@ -191,9 +194,9 @@ export function createPeak(X) {
   // ------------------------------------------------------------ the quiet button
   const offer = (id, x, y, z, r, icon, key, use, name) => { const d = hypot(p.x - x, p.z - z); if (d > r || abs(p.y - y) > 2.4 || near && near.d < d) return; near = { id, d, x, z, icon, label: t(key), name, use }; };
   function offers() {
-    near = null; if (terrace?.fighting) return; if (busy || film || playing || calling || !p.ground) return; for (const q of LIFT) if (open(q.id)) offer('lift.' + q.id, q.x, q.y, q.z, 1.9, 'rope', 'pk.liftgo', () => choose(q.id));
+    near = null; if (terrace?.fighting || yard?.fighting) return; if (busy || film || playing || calling || !p.ground) return; for (const q of LIFT) if (open(q.id)) offer('lift.' + q.id, q.x, q.y, q.z, 1.9, 'rope', 'pk.liftgo', () => choose(q.id));
     if (again) offer('again', p.x + 1.2, p.y, p.z, 1.5, 'rope', 'pk.again', () => ride({ x: again.x, y: again.y, z: again.z, yaw: again.yaw })); // further away than anything you stand at, so every other button goes first
-    for (const g of FIVE) { if (lent.has(g.id)) continue; if (GI.at(g.id)?.B?.body ? !drawn(g.id) : !(figure[g.id]?.on > 12)) continue; /* never a button for a giant that is not there yet */ if (bowed(g.id) && dist(g.x, me.y, g.z) < 10.8) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, 10.5, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } if (!seen(g.id) && when[g.id] === undefined) continue; /* first you see it */ if (LAIR.realtime?.(g.id) || X.giant?.can && !X.giant.can()) continue; /* GIANT: no button, you strike or it sees you */ offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
+    for (const g of FIVE) { if (lent.has(g.id) || out[g.id] > T) continue; if (GI.at(g.id)?.B?.body ? !drawn(g.id) : !(figure[g.id]?.on > 12)) continue; /* never a button for a giant that is not there yet */ if (bowed(g.id) && dist(g.x, me.y, g.z) < 10.8) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, 10.5, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } if (!seen(g.id) && when[g.id] === undefined) continue; /* first you see it */ if (LAIR.realtime?.(g.id) || X.giant?.can && !X.giant.can()) continue; /* GIANT: no button, you strike or it sees you */ offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
     if (!Q.opened && room === 'heart') { const n = lit(); offer('door', Q.door.x, Q.door.y, Q.door.z + 2.2, 8, 'lantern', n < 4 ? 'pk.door' : 'pk.go', () => (n < 4 ? lights() : opening())); }
   }
   const pat = g => { const B = GI.at(g.id)?.B; if (B) B.do('happy', { then: () => { if (!gone && B.body) B.do('bow'); } }); play('breath', { vol: 0.8, at: [g.x, g.y + 2, g.z], reach: 14 }); w.fx.burst?.('hearts', mix(g.x, me.x, 0.4), me.y + 2.2, mix(g.z, me.z, 0.4)); };
@@ -244,6 +247,6 @@ export function createPeak(X) {
   return {
     get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get room() { return room; }, get rock() { return R; }, GI, SIGNS, get giants() { return tags; }, get wish() { return wish(); }, get playing() { return playing; }, lair: LAIR, meet, sight, bowed, lights, opening, choose, update, where, first: () => ready, hands() {}, pose() {}, light: (x, y, z) => R?.light(x, y, z) || [0.4, 0.45, 0.6, 0.5], get menuOpen() { return !!sheet; }, stop() { sheet?.(); },
     sign(k) { const s = SIGNS.find(q => q.key === k); if (s) { s.t = 0; s.go = s.b = 0; } }, flash: () => R?.flash(1), get shake() { return shake; },
-    dispose() { gone = true; sheet?.(); stopLens?.(); for (const [, r] of naps.splice(0)) r(); hide(false); cam.indoors = 0; cam.walls = null; w.veil = 0; w.hush = 0; w.lampsOf(); const N = look.U?.fogN?.value; if (N) { N.z = -9; N.w = -33; } GI.dispose(); way?.dispose(); terrace?.dispose(); bird?.removeFromParent(); chain?.removeFromParent(); chain?.dispose(); css.remove(); root.remove(); R?.dispose(); },
+    dispose() { gone = true; sheet?.(); stopLens?.(); for (const [, r] of naps.splice(0)) r(); hide(false); cam.indoors = 0; cam.walls = null; w.veil = 0; w.hush = 0; w.lampsOf(); const N = look.U?.fogN?.value; if (N) { N.z = -9; N.w = -33; } GI.dispose(); way?.dispose(); terrace?.dispose(); yard?.dispose(); bird?.removeFromParent(); chain?.removeFromParent(); chain?.dispose(); css.remove(); root.remove(); R?.dispose(); },
   };
 }

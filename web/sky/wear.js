@@ -100,7 +100,7 @@ export function createWear(look, { info, geo }) {
 
   // users of a shape: who takes something off gives it back; a few stay for when it goes on again
   function off(c) { const k = kept.get(c.wearKey); if (c.wear) c.wear.visible = false; if (k && --k.users < 1 && kept.size > 6) { k.g.dispose(); kept.delete(c.wearKey); } c.wearKey = ''; }
-  const idsOf = c => (c.mist ? [] : SLOTS.map(s => (s === 'head' && c.press ? '' : c.look[s])).filter((k, i) => WEAR_ID[k]?.slot === SLOTS[i] && !LEFT_OUT[c.who]?.includes(SLOTS[i])));
+  const idsOf = c => (c.mist || !c.look ? [] : SLOTS.map(s => (s === 'head' && c.press ? '' : c.look[s])).filter((k, i) => WEAR_ID[k]?.slot === SLOTS[i] && !LEFT_OUT[c.who]?.includes(SLOTS[i])));
   function dress(c) {
     const ids = idsOf(c), sign = l => `${c.who}${c.own ? '+' : ''}|${l.join()}`, key = ids.length ? sign(ids) : ''; c.aside = ids.some(k => WEAR_ID[k].slot === 'back'); if (c.bones.x_lid) c.bones.x_lid.scale.setScalar(c.aside || c.caped ? 0.0001 : 1); // two things on one back do not fit
     if (key === (c.wearKey || '') && (!key || c.wear?.parent === c.model)) { if (key && (c.own || c.press)) under(c, ids); else if (c.press) free(c); c.wearing = null; return; } if (!key) { off(c); free(c); c.wearing = null; return; }
@@ -136,6 +136,7 @@ export function createWear(look, { info, geo }) {
       if (Math.hypot(x, z) < out + 0.07) want = Math.max(want, near * Math.acos(Math.max(0.05, Math.min(1, (x - 0.045 - r) / (out - r))))); }); c.fold[i] += (want - c.fold[i]) * (c.fresh ? 1 : Math.min(1, dt * 14)); const o = c.bones[LOOSE[2 + i]]; o.rotation.set(0, 0, (i ? -1 : 1) * c.fold[i]); o.updateMatrixWorld(true); }
   }
   function move(c, dt, t, p, busy = false) {
+    if (!c.look) return; // his own head or his whole person is still under way (people.js: dress): nothing hangs on him yet
     if (c.look.back !== 'sundown' || !c.wearKey) c.hover = c.up = c.idle = 0; if (!c.wearKey) return; if (c.brim) fold(c, dt); const back = c.look.back, a = c.bones.w_1, b = c.bones.w_2, w = { speed: Math.hypot(p.vx || 0, p.vz || 0), fall: p.vy || 0, glide: !!p.glide };
     if (back === 'lamp') { // hangs straight down whatever he does, a little late
       const s = c.sway, h = Math.min(dt, 1 / 30); c.bones.chest.getWorldQuaternion(q); n.copy(c.vel || v.set(0, 0, 0)); if (!s) return; const gx = -(n.x - (s.px ?? n.x)) / Math.max(dt, 1e-3) * 0.05 - n.x * 0.03, gz = -(n.z - (s.pz ?? n.z)) / Math.max(dt, 1e-3) * 0.05 - n.z * 0.03; s.px = n.x; s.pz = n.z; const lim = x => Math.max(-0.7, Math.min(0.7, x));

@@ -17,4 +17,5 @@ export function pole(m, S, c, a, b, r, r2 = r, n = 7) { // a round stick from a 
 export const ball = (m, S, c, [x, up, z], s, { yaw = 0, n = 10 } = {}) => m.add(new THREE.SphereGeometry(1, n, Math.max(5, n - 4)), ink(c), { at: S.at(x, up, z), size: Array.isArray(s) ? s : [s, s, s], turn: [0, S.yaw + yaw, 0] });
 export const turned = (m, S, c, list, [x, up, z], s = 1, n = 14) => m.add(new THREE.LatheGeometry(list.map(([r, y]) => new THREE.Vector2(r, y)), n), ink(c), { at: S.at(x, up, z), size: [s, s, s] }); // a pot, a cup, a bell: [radius, height] from below
 export const O = { yaw: 0, y: 0, at: (x, y, z) => [x, y, z] }; // a thing by itself, round its own middle
+export const disc = (r, n = 32, k = 8) => new THREE.RingGeometry(0, r, n, k); // a flat round with enough points for a pattern: a rug, a floor
 export { PI };

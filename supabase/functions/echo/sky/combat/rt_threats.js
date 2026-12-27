@@ -12,6 +12,7 @@ import { LIFE as DEER, hart, raise } from './rt_bellhart.js'; // BELLHART
 import { WILDS, kept, laid, wild } from './rt_wilds.js'; // WILDS
 import { calls, calm, sker, wide } from './rt_skerrok.js'; // SKERROK
 import { guests } from './rt_guests.js'; // WICKS
+import { LIFE, calling, next as pattern, began, roar, tooSoon } from './rt_rhythm.js'; // RHYTHM
 import { act as newAct, actsOf, fell as leaves, greatNow, openings, ran, wheel, within } from './rt_peril.js'; // PERIL
 
 // The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
@@ -85,8 +86,13 @@ const patterns = {
   stomp: ['slam', 'physical', 1, 37, 3.9, 0, 1.4, { open: .85 }],
   // PEARL CROAKER (rt_croaker.js). beads: only the swelling of its throat, the beads come after it
   beads: ['blast', 'water', 1.3, 13, .1, 0, 1.2],
-  tongue: ['beam', 'physical', .85, 13, 6.8, 1.2, 1.2, { open: .7, lock: .5 }],
-  pondfall: ['dive', 'water', 1.15, 17, 2.5, 0, 1.5, { open: .9 }],
+  tongue: ['beam', 'physical', .85, 14, 7.4, 1.5, 1.2, { open: .7, lock: .6 }],
+  pondfall: ['dive', 'water', 1.12, 17, 2.9, 0, 1.5, { open: .9 }],
+  // WATERS (rt_waters.js): what the croaker and Skerrok only have since they fight in three acts
+  pearls: ['set', 'water', 1.2, 15, 7, 0, 1.3, { open: .8, lock: .02 }],
+  chorus: ['burst', 'water', 2.5, 20, 20, 0, 1.5, { open: 1.6, lock: .02 }],
+  spouts: ['set', 'water', 1.25, 19, 7, 0, 1.35, { open: .9, lock: .02 }],
+  springtide: ['burst', 'water', 2.6, 24, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   // MAPLE PLOUGH (rt_plough.js)
   furrow: ['charge', 'physical', 1.2, 36, 15, 2.7, 1.55, { open: .9, lock: .55 }],
   gash: ['tail', 'physical', .86, 11, 4.4, 1.25, 1.3, { open: .7, lock: .55 }],
@@ -123,6 +129,13 @@ const patterns = {
   brood: ['set', 'shadow', 1.3, 0, .1, 0, 1.2],
   hundred: ['burst', 'poison', 3.2, 16.5, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   nibble: ['charge', 'physical', .9, 14, 4.6, 1.1, 1.3, { open: .8 }],
+  // WARLORD ASHYOKE (rt_ashyoke.js): horns, a run, a hoof and then the ring round it, cracks that cross under you, chains that do not reach his chest, three hammer blows
+  hook: ['tail', 'physical', 1.08, 17, 5.8, 2.1, 1.3, { open: .8, lock: .3 }],
+  brunt: ['charge', 'fire', 1.2, 20, 17, 2.7, 1.5, { open: .9, lock: .55 }],
+  stamp: ['set', 'physical', 1.2, 18, 9.2, 0, 1.4, { open: 1, lock: .02 }],
+  cracks: ['set', 'fire', 1.25, 17, 9, 0, 1.4, { open: 1, lock: .02 }],
+  chains: ['set', 'physical', 1.2, 18, 10.4, 0, 1.4, { open: 1, lock: .02 }],
+  anvil: ['burst', 'fire', 3.4, 19, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   // PERIL. The great blows (their free slices: rt_peril.js), and a leap over you that comes down behind you: its shadow is there first
   embers: ['burst', 'fire', 4.2, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   wheel: ['star', 'lightning', 2.8, 8, 26, 0, 1.5, { open: 1.6, lock: .02 }],
@@ -160,18 +173,20 @@ const bosses = {
   donderwiek: ['swoop gale hail', 'flash plunge storm', 'thunder hail plunge final'],
   holle: ['scythe ray quake', 'void lance crush', 'ray scythe orbit void'],
   plough: ['furrow gash furrow', 'furrow rootstomp furrow', 'furrow gash rootstomp'], // MAPLE PLOUGH
-  croaker: ['tongue beads pondfall', 'beads pondfall tongue', 'pondfall beads tongue'],
+  croaker: ['tongue beads pondfall', 'beads pondfall pearls tongue', 'pondfall pearls beads tongue'],
   bellhart: ['antlers gore stomp', 'stomp antlers gore', 'gore stomp antlers'],
-  skerrok: ['maw flop lash', 'slide maw lash', 'flop lash slide'], // SKERROK
+  skerrok: ['maw flop lash', 'slide spouts lash maw', 'flop lash slide spouts'], // SKERROK
   empress: ['venom shears legs burrow', 'venom coil shears burrow clasp', 'burrow coil clasp legs'], // THE EMPRESS
+  ashyoke: ['hook brunt stamp', 'cracks brunt chains', 'brunt cracks stamp'],
   raijin: ['thunder sweep horns storm', 'plunge storm live flash', 'flash horns final storm'],
   sovereign: ['lance crush ray', 'void orbit flash', 'thunder orbit crush final'],
 };
 const REST = .6; // the part of its rest that is really taken, outside a string
 // Life. EXTRA: the first animal. LONGER: at level 8 a third more; above it a little less each level,
-// because a hero of a high level hits often but not so much harder. GREAT: the five giants. SHARE: each of a group of 1 to 4.
+// because a hero of a high level hits often but not so much harder. GREAT: the five giants (2.4 before a cut became smaller, FORCE). SHARE: each of a group of 1 to 4.
+const FIRM = [-.28, .25]; // since spells must be earned (FORCE in echo/rules/spells.js): the first animals have less life, from level 5 on (a group: 8) a little more
 const HIGH = .03; // HARDER: outside Lantern Deep the strong ones last longer again
-const EXTRA = 1.2, LONGER = .33, GREAT = 2.4, SHARE = [1, .66, .5, .42], LEADER = 1.3;
+const EXTRA = 1.2, LONGER = .33, GREAT = 2, SHARE = [1, .66, .5, .42], LEADER = 1.3;
 // Damage. LIGHTLY: a quick blow. PACK: each of a group. ECHO: the second one of a pair.
 const LIGHTLY = .75, PACK = [1, .8, .74, .68], ECHO = .7;
 const FAMILY = { ember: 'fire', tide: 'water', storm: 'lightning', dusk: 'shadow' };
@@ -191,12 +206,12 @@ function hurtsAt(F, e, b) {
 }
 const soonest = l => l.length === 2 ? l[1] : l[0]; // a run hurts when it arrives, a shower with its first stone
 function lifeAt(raw, i, boss, level, species) {
-  if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : 1) * (boss === 'bellhart' ? DEER : WILDS[boss]?.life || 1) * (raw.life === undefined && actsOf({ boss })?.life || 1) /* PERIL: Lantern Deep has its own measure */;
+  if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : 1) * (boss === 'bellhart' ? DEER : WILDS[boss]?.life || 1) * (raw.life === undefined && (actsOf({ boss })?.life || 1) * (LIFE[boss] || 1) || 1) /* PERIL, RHYTHM: Lantern Deep has its own measure */;
   const second = i && !raw.pack, plain = ((second ? 60 : 139) + 4 * level) * lifeOf(species, second);
-  return plain * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20) + (raw.life === undefined ? HIGH * (raw.pack > 1 ? .4 : 1) * clamp(level - 14, 0, 30) : 0) /* HARDER */) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) : 1);
+  return plain * (raw.life === undefined ? 1 + FIRM[0] + (FIRM[1] - FIRM[0]) * Math.max(clamp((level - 2) / 6, 0, 1), raw.pack > 1 ? 0 : clamp(level - 4, 0, 1)) : 1) * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20) + (raw.life === undefined ? HIGH * (raw.pack > 1 ? .4 : 1) * clamp(level - (raw.pack > 1 ? 14 : 13), 0, 30) : 0) /* HARDER */) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) : 1);
 }
 // SPEED: every field an animal can ever get stands there from the beginning, so that all animals have one shape and the engine finds them quickly.
-const BLANK = { turn: undefined, turned: undefined, late: undefined, under: undefined, holds: undefined, /* THE EMPRESS */ aloft: undefined, hung: undefined, /* SKYHOLD */ lies: undefined, plot: undefined, /* AUTUMN */ great: undefined, yard: undefined, /* PERIL */ also: undefined, /* BAG */ eyed: undefined, beads: undefined, spit: undefined, gulps: undefined, /* WILDS */ known: undefined, /* JOIN */ tide: undefined, ebb: undefined, gorge: undefined, choked: undefined, /* SKERROK */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined, saw: undefined };
+const BLANK = { since: undefined, still: undefined, roared: undefined, aside: undefined, /* RHYTHM */ turn: undefined, /* GAP */ tale: undefined, elder: undefined, turned: undefined, late: undefined, under: undefined, holds: undefined, /* THE EMPRESS */ aloft: undefined, hung: undefined, /* SKYHOLD */ lies: undefined, plot: undefined, /* AUTUMN */ great: undefined, yard: undefined, /* PERIL */ also: undefined, /* BAG */ eyed: undefined, beads: undefined, spit: undefined, gulps: undefined, /* WILDS */ known: undefined, /* JOIN */ tide: undefined, ebb: undefined, gorge: undefined, choked: undefined, /* SKERROK */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined, saw: undefined };
 export function enemy(raw, i) {
   const { level = 1, species } = raw, kind = BY_ID[species], boss = raw.boss === true ? species : raw.boss;
   const max = raw.max || Math.round(lifeAt(raw, i, boss, level, species) * (raw.elder ? 1.35 : 1));
@@ -258,7 +273,7 @@ function track(F, e, q) {
     if (['beam', 'charge', 'bolt'].includes(move)) {
       // GIANT: a giant looks for the free way every sixth step and at the moment the line stands still, not every step
       const old = e.boss && q.marks[0].kind && Math.round(q.t / DT) % 6 && q.t + DT * 1.5 < q.duration * q.lock;
-      const most = move === 'charge' ? within(e, yaw, range) : range, length = move !== 'charge' ? range : old ? s.range : dist(e, trace(F, e, yaw, wild(e)?.way?.(e, yaw, range) ?? most)); // WILDS, PERIL
+      const most = move === 'charge' ? within(e, yaw, range) : range, length = move !== 'charge' ? range : old ? s.range : dist(e, trace(F, e, yaw, laid(e)?.way?.(e, yaw, range) ?? most)); // WILDS, PERIL
       const width = move === 'beam' ? size * Math.min(1, .14 + q.t * 4 / q.duration) : size;
       Object.assign(s, lane(e, yaw, length, width), { short: most - length });
     } else if (move === 'breath' || move === 'tail') { Object.assign(s, cone(e, yaw, range, size)); if (hart(e) && !q.light) raise(F, e, q); }
@@ -413,7 +428,7 @@ function changePhase(F, e, phase) {
     }
   }
   if (GIANTS[e.boss]) heal(F, F.hero.max * (actsOf(e) ? .12 : .2)); // a breath between two parts
-  e.rest = Math.max(e.rest, newAct(F, e)); // PERIL
+  e.rest = Math.max(e.rest, newAct(F, e)); if (GIANTS[e.boss]) { e.open = 0; roar(F, e, 'act'); e.rest = Math.max(e.rest, e.still + .3); } // PERIL, RHYTHM
   emit(F, 'phase', e, { from: e, phase, element: e.metal ? 'gravity' : 'lightning' });
 }
 
@@ -463,12 +478,12 @@ function think(F, e, d, sees) {
   if (e.habit) { doing(F, e, d); return; }
   if (sees && !(e.leap > 0) && answer(F, e, d, kitOf(e).gait)) return;
   if (e.rest <= 0 && !(F.quiet > F.t) && sees && inView(F, e)) {
-    const g = wild(e)?.waits?.(F) ? null : greatNow(F, e); if (g) { e.next = null; take(F, e, g); begin(F, e, g.steps[0]); return; } // PERIL
+    const g = wild(e)?.waits?.(F) || tooSoon(e) ? null : greatNow(F, e); if (g) { e.next = null; e.since = 0; take(F, e, g); roar(F, e, 'great'); /* RHYTHM */ begin(F, e, g.steps[0]); return; } // PERIL
     const h = due(F, e, d); if (h) { habit(F, e, h); return; }
     if (e.next && F.t > e.nextTill) e.next = null;
     // the string of its habit first; it waits its turn for that, and never strikes while you cannot roll yet
-    const s = e.next ? e.next.from <= d && d <= e.next.to && free(F, e, e.next) ? e.next : null : wild(e)?.choose ? wild(e).choose(F, e, d, kitOf(e).strings) /* THE EMPRESS */ : choose(F, e, d, actionsOf(e)[0]);
-    if (s && !patient(F, soonest(hurtsAt(F, e, s.steps[0]))) && !clash(F, e, hurtsAt(F, e, s.steps[0]), s.steps[0].heavy)) { e.next = null; take(F, e, s); begin(F, e, s.steps[0]); return; }
+    const s = e.next ? e.next.from <= d && d <= e.next.to && free(F, e, e.next) ? e.next : null : wild(e)?.choose ? wild(e).choose(F, e, d, kitOf(e).strings) /* THE EMPRESS */ : e.boss ? pattern(F, e, d, kitOf(e).strings) /* RHYTHM */ : choose(F, e, d, actionsOf(e)[0]);
+    if (s && !patient(F, soonest(hurtsAt(F, e, s.steps[0]))) && !clash(F, e, hurtsAt(F, e, s.steps[0]), s.steps[0].heavy)) { if (e.boss && !e.next && !wild(e)?.choose) began(F, e); /* RHYTHM */ if (s.name) e.since = (e.since || 0) + 1; e.next = null; take(F, e, s); begin(F, e, s.steps[0]); return; }
   }
   if (e.stationary) return;
   if (!sees && e.rest < .3) around(F, e); else roam(F, e, d);
@@ -529,7 +544,7 @@ function act(F, e) {
   if (e.sees === undefined || (F.frame + e.index) % 4 === 0) e.sees = F.visible(e, p, true);
   const sees = e.sees;
   if (sees) { e.round = null; if (e.saw) { e.saw.x = e.x; e.saw.y = e.y; e.saw.z = e.z; } else e.saw = { x: e.x, y: e.y, z: e.z }; }
-  if (kitOf(e)) { think(F, e, d, sees); return; }
+  if (kitOf(e)) { if (e.boss && calling(F, e)) return; /* RHYTHM */ think(F, e, d, sees); return; }
   if (beside(F, e, d)) return;
   if (e.rest <= 0 && still(F, e) && !(F.quiet > F.t) && sees && reaches(e, d) && shown(F, e)) begin(F, e);
   else if (!sees && e.rest < .3 && !e.stationary) around(F, e);

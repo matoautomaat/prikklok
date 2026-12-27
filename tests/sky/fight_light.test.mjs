@@ -28,5 +28,10 @@ test('a longer row gives the short one back, and in the end everything goes', ()
   for (let i = 0; i < 20; i++) { F.M.cells[1].on = i % 2 > 0; F.M.cull(right, false); } assert.equal(gone, 1, 'the room stays'); F.M.dispose(); assert.equal(gone, 2);
 });
 test('in a fight what lies far off is lighter, and only then', () => {
-  const w = text('world.js'), n = text('nature.js'), b = text('echo/beasts.js'); assert.match(w, /o\.userData\.line && name !== 'high' && d - r > 9/); assert.match(n, /1\.16 - 0\.24 \* fight/); assert.match(b, /look\.fighting \? i < 2 \? 1 : 2\.2 : i < 5/); assert.match(text('look.js'), /get fighting\(\)/);
+  const w = text('world.js'), n = text('nature.js'), b = text('echo/beasts.js'); assert.match(w, /o\.userData\.line && name !== 'high' && d - r > 9/); assert.match(n, /1\.16 - 0\.30 \* fight/); assert.match(b, /look\.fighting \? i < 1 \? 1 : 2\.2 : i < 5/); assert.match(text('look.js'), /get fighting\(\)/);
+});
+test('a thing without bones is prepared with borrowed ones, and what comes in a fight comes one in a picture', () => {
+  const l = text('look.js'), t = l.slice(l.indexOf('function taste('), l.indexOf('async function compile()')); // without bones three broke off half way, unseen, and from then on made every shadow program anew
+  assert.ok(t.indexOf('o.skeleton = lent') > 0 && t.indexOf('o.skeleton = lent') < t.indexOf('renderer.render('), 'before it is drawn'); assert.match(t, /finally \{[^]*if \(bare\) o\.skeleton = undefined/);
+  assert.match(l, /const drawn = quiet \|\| performance\.now\(\) - opened > 15000 \? taste\(q\.o, true\)/); assert.match(l, /if \(waits\.length && !drawn\) ready_\(\)/); assert.match(l, /checkShaderErrors = \/\^\(localhost/);
 });

@@ -5,6 +5,7 @@
 //   createMoves() -> { stand(B, e, F, dt) every picture, clear() }     notice(B), threat(B)  a red one in the open that has seen you
 import { CH, compile } from '../echo/beasts/_move.js';
 import { createHabits, single } from './view_habits.js';
+import { lungeAt, stepOf, strikeOf } from './view_strike.js'; // STRIKES
 
 const { sin, cos, PI, min, max, abs, atan2, hypot } = Math, TAU = PI * 2;
 const C = Object.fromEntries(CH.map((k, i) => [k, i]));
@@ -133,11 +134,11 @@ export function createMoves() {
     if (!s.B.body.form.rig.legs.length) { if (s.e.cue && !s.e.cue.started && s.e.cue.t < s.e.cue.duration) { s.flap ??= M.flap; const to = s.flap > .5 ? 1 : 0; s.flap += (to - s.flap) * min(1, dt * 14); M.flap = s.flap % 1; } else s.flap = null; }
     const busy = habits.add(s.B, s.e, M, dt); // what it does between its strings
     s.tick = age; const { B, e } = s, K = kindOf(B), A = M.act, own = B.what === '' || B.what === 'idle' || !B.now;
-    const want = !(e.hp > 0) || e.stun > 0 || e.broken > 0 || e.peaceful ? 0 : busy ? .25 : own ? 1 : B.what === 'recover' ? 0 : e.cue ? 0 : .3; /* POSE: during a blow only the blow */ s.on += (want - s.on) * min(1, dt * (want ? 7 : 12)); const w = s.on; if (w < .01 && !(s.lunge > .002)) return;
+    const want = !(e.hp > 0) || e.stun > 0 || e.broken > 0 || e.peaceful ? 0 : busy ? .25 : own ? 1 : B.what === 'recover' ? 0 : e.cue ? 0 : .3; /* POSE: during a blow only the blow */ s.on += (want - s.on) * min(1, dt * (want ? 7 : 12)); const w = s.on; if (w < .01 && !(abs(s.lunge) > .002)) return;
     for (const k in K.guard) A[C[k]] += K.guard[k] * w;
     const [hz, how] = K.sway, q = sin((age + s.ph) * TAU * hz * (e.spur > 0 ? 1.35 : 1)) * w * (e.cue || e.string ? .2 : own ? 1 : .3); for (const k in how) A[C[k]] += how[k] * (k === 'up' && B.body.form.rig.legs.length ? abs(q) : q);
     if (e.hp < e.max * .3 && own) { const g = sin(age * 8 + s.ph); A[C.open] += (.28 + .22 * g) * w; A[C.np] += (5 + 2 * g) * w; A[C.y] -= .025 * w; } // nearly down: it pants
-    if (s.lunge > .002) { A[C.fwd] += s.lunge; A[C.sq] += .05 * min(1, s.lunge); }
+    if (s.lunge < -.002) A[C.fwd] += s.lunge; if (s.lunge > .002) { A[C.fwd] += s.lunge; A[C.sq] += .05 * min(1, s.lunge); }
     if (s.feint > 0) { const u = 1 - s.feint / .34, g = sin(PI * clamp(u * 1.15)) * w; A[C.fwd] += .17 * g; A[C.np] += 11 * g; A[C.pitch] += 6 * g; A[C.ear] -= 20 * g; A[C.sq] -= .04 * g; s.feint -= dt; }
   }
   // Nobody stands inside you: it lands beside you, and who runs through you brushes past your side. The rules keep their own place (at most 0.9 m away).
@@ -157,10 +158,12 @@ export function createMoves() {
   // The bite and the claw really come to you: the whole body shoots forward to where you are, and is back before the next one.
   const DART = { nip: 1, claw: .75, back: .75 };
   function reach(s, F, dt) {
-    const { B, e } = s, q = e.cue, m = q?.light && DART[q.id];
+    const { B, e } = s, q = e.cue, m = q?.light && DART[q.id], hit = !q && strikeOf(e);
     if (m && !e.stun) {
       const u = q.t / q.duration, P = B.root.position, gap = hypot(F.player.x - P.x, F.player.z - P.z) - .25 - B.r * (B.size / B.tall) * .9;
       s.far = clamp(gap * m, 0, 1.1) / (B.body.form.size * B.size); s.lunge = u > .8 ? s.far * clamp((u - .8) / .17) ** 1.6 : 0;
+    } else if (hit && hit.kind !== 'shot') { // STRIKES: the plain blow steps in to your side and out again
+      const P = B.root.position; if (hit.t <= hit.wind || s.blow !== hit.key) { s.blow = hit.key; s.near = stepOf(B, hit.kind, hypot(F.player.x - P.x, F.player.z - P.z)) / (B.body.form.size * B.size); } s.lunge = s.near * lungeAt(hit);
     } else s.lunge = max(0, s.lunge - dt * (s.lunge * 9 + .25));
   }
   function stand(B, e, F, dt) {

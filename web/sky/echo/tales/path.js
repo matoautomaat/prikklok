@@ -1,6 +1,6 @@
 // WOLKENTUIN: the way to a hidden princess: stones to jump on (route in ../rules/tales.js). One mesh for the stones, one ring that says which is next,
 // and water that comes and goes where the tale has a tide. Falling costs nothing but the climb.
-//   const P = createPath({ step, look: 'rock' | 'lily' | 'ice', U, ground, solid, B })     P.update(T, dt, { on, i, left, high })
+//   const P = createPath({ step, look: 'rock' | 'lily' | 'ice' | (m, place, ground, height, i) => draw one yourself, U, ground, solid, B })     P.update(T, dt, { on, i, left, high })
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { maker, hex, blend } from './shapes.js';
 const { sin, cos, PI, max } = Math;
@@ -15,8 +15,8 @@ export const PATHS = {
   ice(m, q, g, h, i) { m.add(new THREE.CylinderGeometry(.92, .62, h + .1, 6), (x, y, z, r) => blend(blend(hex('#4f93cc'), hex('#b9a8e0'), .3 + .3 * sin(i * 2)), hex('#dff2fb'), .5 + r.y / (h + .1) + .12 * sin(r.x * 9 + i)), { at: [q[0], g + h / 2 - .05, q[1]], turn: [0, i * .8, 0] }); },
 };
 export function createPath({ step, look, U, ground, solid, B }) {
-  const m = maker(), R = { rock: .62, lily: .76, ice: .86 }[look], pts = step.points, y = pts.map((q, i) => ground(...q) + step.tops[i]);
-  pts.forEach((q, i) => { PATHS[look](m, q, ground(...q), step.tops[i], i); solid({ x: q[0], z: q[1], r: R, y: y[i], h: look === 'lily' ? .3 : step.tops[i] + .3, look: look === 'lily' ? 'grass' : 'stone' }); }); B.still(B.mesh(m, { name: 'the way' }));
+  const m = maker(), R = { rock: .62, lily: .76, ice: .86 }[look] ?? .72, draw = typeof look === 'function' ? look : PATHS[look], pts = step.points, y = pts.map((q, i) => ground(...q) + step.tops[i]);
+  pts.forEach((q, i) => { draw(m, q, ground(...q), step.tops[i], i); solid({ x: q[0], z: q[1], r: R, y: y[i], h: look === 'lily' ? .3 : step.tops[i] + .3, look: look === 'lily' ? 'grass' : 'stone' }); }); B.still(B.mesh(m, { name: 'the way' }));
   const ring = B.mesh(maker().add(new THREE.TorusGeometry(.52, .05, 6, 22), '#ffe08a', { turn: [PI / 2, 0, 0] }), { shadow: false, name: 'next' }); ring.visible = false;
   let sea = null, up = 0; if (step.tide) { const n = pts.length, c = [pts.reduce((a, q) => a + q[0], 0) / n, pts.reduce((a, q) => a + q[1], 0) / n]; sea = B.mesh(maker().add(new THREE.LatheGeometry([[6.7, 0], [6.62, .16], [6.35, .5], [5.8, .8], [4.9, .95], [3.4, 1], [1.7, 1], [0, 1]].map(q => new THREE.Vector2(...q)), 40), (x, k, z) => { const e = Math.hypot(x, z) / 6.7, w = sin(x * 2.1 + sin(z * 1.3)) * cos(z * 1.9 + x * .4); return blend(blend(hex('#1f7f96'), hex('#4fb3b8'), .5 + .5 * w), hex('#eef8f2'), Math.max((e - .84) * 7, w > .82 ? .5 : 0)); }), { shadow: false, name: 'tide' }); sea.position.set(c[0], ground(...c) - .12, c[1]); sea.userData.c = c; }
   return {

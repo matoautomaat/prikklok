@@ -1,6 +1,7 @@
 // Skerrok in the real-time fight: its own clips on the clock of the rules (0..1 the sign, 1 the blow), the tail that goes round, the sea it calls, and the
 // rock it becomes again at the end. The cracks, dust and light round a blow are those of the other giants (view_giant_four.js: giant). Rules: rt_skerrok.js.
 import { giant } from './view_giant_four.js';
+import * as W from './view_waters.js'; // WATERS: the blows of its three acts
 import { HUMP, HUMPS, INNER, TIDE } from './rt_skerrok.js';
 const { sin, cos, min, max, PI, random } = Math, TAU = PI * 2, SEA = 0x3f9fb4, FOAM = 0xf2fffb, AMBER = 0xffa63a, SAND = 0xd8c79c, DRY = 0xffe9a8, WET = [SEA, 0x9fe3e2, FOAM];
 const clip = (dur, keys, blend = .18) => { const o = {}; for (const [, p] of keys) for (const k in p) o[k] = 0; return { dur, at: 1, blend, mood: 'keen', keys: [...keys, [dur, o, 'io']] }; };
@@ -21,10 +22,10 @@ const base = giant('skerrok', { room: 5, h: 6.2, tall: 7, tint: WET, heart: ['x_
 const say = { maw: ['jaw', .5, .7], flop: ['bellow', .5, 1.2], lash: ['scrape', .8, .7], slide: ['bellow', .6, 1], nip: ['snort', .5, .6], lob: ['snort', .6, .5] };
 const ringOf = (K, m, R, wide, col, a) => { K.q.set(m.x, K.ground(m.x, m.z, m.y) + .12, m.z); K.ink.loop(K.q, .06, R, wide, col, a); };
 export default { skerrok: { ...base,
-  build(A) { base.build.call(this, A); this.clips = CLIPS; this.end = { dur: 4.2, blend: .3, hold: true, mood: 'closed', keys: [[.5, { np: -18, hp: -18, open: 1.3, y: .03, glow: 1.2 }, 'out'], [1.2, { np: -14, hy: 8, open: .9 }], [2.3, { y: -.16, np: 14, hp: 4, hy: 0, open: .2, glow: .3, tail: -6 }, 'io'], [4.2, { y: -.18, np: 17, open: 0, glow: 0, taily: 12, fx: .03, hx: .03 }, 'io']] }; },
+  build(A) { base.build.call(this, A); this.clips = { ...CLIPS, ...W.CLIPS.skerrok }; this.end = { dur: 4.2, blend: .3, hold: true, mood: 'closed', keys: [[.5, { np: -18, hp: -18, open: 1.3, y: .03, glow: 1.2 }, 'out'], [1.2, { np: -14, hy: 8, open: .9 }], [2.3, { y: -.16, np: 14, hp: 4, hy: 0, open: .2, glow: .3, tail: -6 }, 'io'], [4.2, { y: -.18, np: 17, open: 0, glow: 0, taily: 12, fx: .03, hx: .03 }, 'io']] }; },
   cover: .2, ahead: .1,
   see(K, B, e, s, dt, wind) {
-    base.see(K, B, e, s, dt, wind); const { ink, p, q, r } = K, c = e.cue, t = K.age;
+    base.see(K, B, e, s, dt, wind); W.see(K, B, e, s, wind); const { ink, p, q, r } = K, c = e.cue, t = K.age;
     if (c && s.voiced !== c) { s.voiced = c; const v = say[c.id]; if (v) K.sound.play(v[0], v[1], 0, v[2]); }
     // the tail: a broad band all round, and the place at its chest where it never comes
     if (c?.id === 'lash' && wind < 1) { const m = c.marks[0], a = min(1, wind * 4), n = K.low ? 14 : 22, pts = []; for (let i = 0; i < n; i++) pts.push([sin(i * TAU / n) * INNER * .94, cos(i * TAU / n) * INNER * .94]); K.flat(m, 0, pts, 0xbff5d6, .05 * a, .32 * a); ringOf(K, m, m.range, .2 + .2 * wind, SAND, .4 * a + .5 * wind); for (let i = 0; i < 6; i++) { const y = i * TAU / 6 + t * 1.6, R = INNER + (m.range - INNER) * (.25 + .5 * ((i * .37) % 1)); q.set(m.x + sin(y) * R, m.y + .15, m.z + cos(y) * R); r.set(m.x + sin(y - .45) * R, m.y + .15, m.z + cos(y - .45) * R); ink.stroke(r, q, .3, SAND, .55 * a, .05); } }
@@ -38,6 +39,7 @@ export default { skerrok: { ...base,
     if (s.wash > 0) { s.wash -= dt; const a = min(1, s.wash) * .4; for (let j = 0; j < 6; j++) { const z = e.home.z + (j - 2.5) * 5 + 2 * s.wash; q.set(e.home.x - 15, e.home.y + .12, z); r.set(e.home.x + 15, e.home.y + .12, z + 1.5 * sin(j * 2)); ink.stroke(q, r, .7, j % 2 ? FOAM : SEA, a, .2); } }
   },
   lands(K, B, e, s, k) {
+    if (W.lands(K, e, s, k)) return;
     const id = e.cue?.id; if (k.shape.move === 'tide') { k.life = .5; k.sea = true; K.sound.play('splash', 1); K.quake(.6); return; } base.lands(K, B, e, s, k);
     if (id === 'maw' || id === 'nip') K.sound.play('jaw', id === 'maw' ? 1 : .6, 0, id === 'maw' ? 1 : 1.3);
     if (id === 'flop') { K.sound.play('splash', .7, .05, .8); K.quake(1); for (let i = 0; i < 12; i++) { K.p.set(e.x, e.y + .6, e.z); K.feather(K.p, 7, i % 2 ? FOAM : SAND, 1.6, .3, 1.6); } }
@@ -45,6 +47,7 @@ export default { skerrok: { ...base,
     if (id === 'slide' && !s.sled) { s.sled = 1; K.sound.play('scrape', .9, 0, .6); setTimeout(() => { s.sled = 0; }, 900); }
   },
   strike(K, B, e, s, k, u) {
+    if (W.strike(K, k, u)) return;
     if (k.sea) { const m = K.fight?.player || e, a = 1 - u; for (let i = 0; i < 7; i++) { const y = i * .9; K.q.set(m.x + sin(y) * (.4 + u * 2), m.y + .3 + sin(min(1, u * 1.2) * PI) * 1.8, m.z + cos(y) * (.4 + u * 2)); K.orb(K.q, .3, i % 2 ? FOAM : SEA, .8 * a, 0, 7); } return; }
     if (!k.ring) return base.strike(K, B, e, s, k, u);
     const { ink, q, r } = K, m = k.shape, a = 1 - u, sweep = min(1, u * 1.7) * TAU, n = K.low ? 16 : 26, back = B.root.rotation.y + PI; // the tail goes round once: a broad arc of sand behind it

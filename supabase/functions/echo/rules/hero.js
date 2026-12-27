@@ -1,7 +1,8 @@
 // Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
 // The browser and the Echo function use these same tables for comparisons and actual combat.
-import { TWO, HEAVY, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits, gifts, judge, rankIn, upsOf, AFFINITY, PERSONS, setFor, startFor } from './spells.js'; // BAG
+import { FORCE, TWO, HEAVY, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits, gifts, judge, rankIn, upsOf, AFFINITY, PERSONS, setFor, startFor } from './spells.js'; // BAG
 export { AFFINITY, PERSONS, ownerOf, mayUse, setFor } from './spells.js';
+import { nextXP, worthOf, heldOf, reachOf, rebase, MARK } from './mood.js'; // LEVELS
 import { SPELLS, STARTER_SETS, mayCarry, opensAt, ownsSpell, rankOf, usesOf } from './spells.js';
 import { TRICKS, STEPS, improvePrice, makePrice, winDust } from './forge.js';
 export const SLOTS = {
@@ -19,13 +20,13 @@ export const SPECS = [
   { name: ['Art of Life', '生息'], stats: { leech: 0.045 } },
 ];
 const TIERS = [
-  ['Bamboo', '青竹', '#afe6bd', 'hp', 4],
-  ['Coral', '珊瑚', '#ff977c', 'attack', 0.02],
-  ['Jade', '翠玉', '#52eedb', 'resist', 0.035],
-  ['Crystal', '水晶', '#9dcdff', 'crit', 0.04],
-  ['Stardust', '星尘', '#f7d787', 'elemental', 0.075],
-  ['Dawn', '破晓', '#ff4168', 'leech', 0.015],
-  ['Moonlight', '月辉', '#8bdeff', 'cdr', 0.05],
+  ['Bamboo', '青竹', '#afe6bd', 'hp', 2],
+  ['Coral', '珊瑚', '#ff977c', 'attack', 0.012],
+  ['Jade', '翠玉', '#52eedb', 'resist', 0.02],
+  ['Crystal', '水晶', '#9dcdff', 'crit', 0.022],
+  ['Stardust', '星尘', '#f7d787', 'elemental', 0.024],
+  ['Dawn', '破晓', '#ff4168', 'leech', 0.004],
+  ['Moonlight', '月辉', '#8bdeff', 'cdr', 0.024],
 ];
 // Family determines handling, the forge determines the secondary stat. A bow is always a bow.
 const BASES = {
@@ -74,7 +75,9 @@ const HANDLING = {
 };
 // BEAT: the three highest grades give something every fighter feels, not only who casts spells: a blade cuts harder, everything else gives life.
 // Not for the weapons that already win fastest (staff, book, bow and most weapons with a power of their own). Nothing became weaker.
-const EDGE = [0, 0, 0, 0, .14, .21, .3], BODY = [0, 0, 0, 0, 2, 3, 5], QUICK = ['staff', 'book', 'bow'], KEEN = ['void', 'phoenix', 'blood', 'celestial'];
+// The owner, 26-12-2026: good things matter, your level matters more. The best set there is, fully improved, makes you about a third stronger than a plain one, attack and
+// life together (tests/sky/spell-force.test.mjs). CUT: the two highest grades and a weapon with a power of its own give back a part of what a plain cut lost (FORCE in spells.js).
+const GROWN = .03, CUT = [0, 0, 0, 0, 0, .05, .08], EDGE = [0, 0, 0, 0, .015, .025, .035], BODY = [0, 1, 1, 1, 1, 1, 2], QUICK = ['staff', 'book', 'bow'], KEEN = ['void', 'phoenix', 'blood', 'celestial'];
 const plus3 = (a, b) => Math.round(1000 * ((a || 0) + b)) / 1000;
 export const ITEMS = {};
 for (const [key, [nl, zh, base]] of Object.entries(BASES)) {
@@ -82,17 +85,18 @@ for (const [key, [nl, zh, base]] of Object.entries(BASES)) {
   TIERS.forEach(([forge, cn, tint, stat, val], rarity) => {
     const id = key + rarity, stats = {};
     if (slot !== 'cloak') {
-      for (const [k, v] of Object.entries(base)) stats[k] = v < 0 ? v : Math.round(1000 * v * (1 + rarity * 0.1)) / 1000;
+      for (const [k, v] of Object.entries(base)) stats[k] = v < 0 ? v : Math.round(1000 * v * (1 + rarity * GROWN)) / 1000;
     }
     stats[stat] = (stats[stat] || 0) + val; // a cloak too: until 24-12-2026 the gift of every tenth level did nothing at all, whatever its text said
     if (slot !== 'weapon') { if (BODY[rarity]) stats.hp = (stats.hp || 0) + BODY[rarity]; } else if (EDGE[rarity] && !QUICK.includes(key)) stats.attack = plus3(stats.attack, EDGE[rarity]);
+    if (slot === 'weapon' && CUT[rarity]) stats.cut = CUT[rarity];
     ITEMS[id] = { id, slot, family, name: [nl + ' · ' + forge, cn + zh], rarity, stats, tint, perk: null, info: HANDLING[key] };
   });
 }
 function special(id, family, name, info, tint, rarity = 4, extra = {}) {
   const base = ITEMS[family + 4];
   const stats = { ...base.stats, ...extra };
-  if (base.slot === 'weapon') { stats.attack = plus3(stats.attack, (KEEN.includes(id) ? EDGE[rarity] : 0) - EDGE[4]); if (!stats.attack) delete stats.attack; }
+  if (base.slot === 'weapon') { stats.attack = plus3(stats.attack, (KEEN.includes(id) ? EDGE[rarity] : 0) - EDGE[4]); if (!stats.attack) delete stats.attack; stats.cut = plus3(CUT[rarity], .05); }
   ITEMS[id] = { ...base, id, name, info, tint, rarity, stats, perk: base.slot === 'weapon' ? id : null };
 }
 special('infernal', 'greatsword', ['Flame Fang', '狱炎牙'], ['Always on fire. A heavy strike sends a sea of fire forward.', '剑刃常燃，重击掀起火浪。'], '#ff7b32');
@@ -110,7 +114,7 @@ special('titan', 'chest', ['Armor of the Sovereign', '君主战甲'], ['Forged f
 
 export const unlockAt = opensAt;
 export const unlocked = ownsSpell; // yours to choose: open at your level, whoever you are
-export const nextXP = level => level >= 60 ? 0 : Math.round(40 + 15 * level + 1.25 * level * level); // the owner, 25-12: levelling went far too fast. About 2 wins of your own level at the start, 6 at level 10, 11 at 20, 20 at 35
+export { nextXP }; // what a level costs: mood.js
 export function heroOf(state) {
   if (state?.hero) return state.hero;
   const bag = ['sword0', 'staff0', 'bow0', 'offhand0', 'boots0', 'cloak0', 'wand0'];
@@ -122,15 +126,15 @@ export function heroOf(state) {
     spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, friends: Object.values(state?.homes ?? {}).reduce((n, h) => n + (h?.n | 0), 0), raijinCaught: false, bosses: {}, discoveries: [], goal: null, plus: {},
     // BAG. tree: what you learned (spells.js), kits: the spells of every kind of weapon you do not hold. An older save
     // has neither: read h.tree || {} and h.kits || {}. v: the service that saved it last knows them.
-    tree: {}, kits: {}, v: 2,
+    tree: {}, kits: {}, v: 2, lv: MARK, // LEVELS: began after the great levelling, so it is never set back
   };
 }
-const GROWS = .2; // every step makes what is good about a thing a fifth better; what is slow about it stays as it was
+const GROWS = .08; // every step makes what is good about a thing a twelfth better; what is slow about it stays as it was
 // ---- dust: what it is for (prices: forge.js). A save from before has no `plus` and no `goal`: that reads as nothing done, nothing chosen.
 export const dustOf = id => ITEMS[id].rarity + 1; // what a double becomes, what taking apart gives and what bringing back costs
 export const plusOf = (h, id) => Math.min(STEPS, h.plus?.[id] | 0);
 export const statsOfItem = (h, id, plus = plusOf(h, id)) => Object.fromEntries(Object.entries(ITEMS[id].stats).map(([k, v]) =>
-  [k, v > 0 && plus ? k === 'hp' ? Math.max(v + plus, Math.round(v * (1 + GROWS * plus))) : Math.round(1000 * v * (1 + GROWS * plus)) / 1000 : v]));
+  [k, v > 0 && plus ? k === 'hp' ? Math.max(v + plus * .5, Math.round(2 * v * (1 + GROWS * plus)) / 2) : Math.round(1000 * v * (1 + GROWS * plus)) / 1000 : v]));
 export const improveCost = (h, id) => !h.bag.includes(id) || plusOf(h, id) >= STEPS ? null : improvePrice(ITEMS[id].rarity, plusOf(h, id) + 1);
 // What a thing you never had costs. null: it is only won (a giant's own thing), or you had it already.
 export const makeCost = (h, id) => h.found.includes(id) || SPOIL_OF[id] || id === 'titan' || ITEMS[id].slot === 'cloak' ? null : makePrice(ITEMS[id].rarity, !!ITEMS[id].perk);
@@ -161,13 +165,16 @@ function become(h, who) {
   if (tree) h.tree = { ...tree };
   if (mine?.kind) swapKit(h, mine.kind, kind);
 }
+// What everything you wear gives together.
+const wornOf = (h, shield) => { const sum = {}; for (const [k, id] of Object.entries(h.gear)) if (k !== 'offhand' || shield) for (const [q, v] of Object.entries(statsOfItem(h, id))) if (v > 0) sum[q] = (sum[q] || 0) + v; return sum; };
+export const fullFrom = h => { const sum = wornOf(h, holds(h, ITEMS).shield); let l = h.level; while (Object.keys(heldOf(l, sum)).length) l++; return l; }; // the level from which all of it counts
 // skills: what the saved set plays as now, ranks: how well you know each of them.
 export function statsOf(h) {
   const held = holds(h, ITEMS), skills = playKit(h.skills, h, held); // BAG
   const blade = ITEMS[h.gear.weapon] || ITEMS.sword0;
   const stats = {
     level: h.level, hp: 100 + 3 * (h.level - 1), attack: 1 + 0.015 * (h.level - 1), defence: 0, crit: 0.05, critDamage: 1.5,
-    attackSpeed: 1, speed: 1, cdr: 0, elemental: 0, resist: 0, leech: 0, staggerResist: 0,
+    attackSpeed: 1, cut: FORCE.cut, speed: 1, cdr: 0, elemental: 0, resist: 0, leech: 0, staggerResist: 0,
     family: blade.family, perk: blade.perk, tint: blade.tint, shield: held.shield, hands: HANDS[held.kind], guard: 0, charge: 0, calm: 0, start: 0, wing: !!h.gear.cloak,
     shieldTint: ITEMS[h.gear.offhand]?.tint ?? null, wingTint: ITEMS[h.gear.cloak]?.tint ?? null,
     form: h.form, mastery: { ...h.mastery }, skills, ranks: Object.fromEntries(skills.map(id => [id, rankIn(h, id)])), up: upsOf(h, skills),
@@ -179,13 +186,14 @@ export function statsOf(h) {
   for (const bonus of [SPECS[h.spec].stats, gifts(h, held), HANDS[held.kind] === 2 ? TWO : {}, ...Object.entries(h.gear).filter(([k]) => k !== 'offhand' || held.shield).map(([, id]) => statsOfItem(h, id))]) {
     for (const [k, v] of Object.entries(bonus)) stats[k] += v;
   }
+  for (const [k, v] of Object.entries(heldOf(h.level, wornOf(h, held.shield)))) stats[k] -= v; // LEVELS: what is worn above your level works partly
   stats.attack *= 1 - (HEAVY[held.kind] || 0); // BAG
   for (const [k, cap] of Object.entries({ defence: 0.45, crit: 0.75, cdr: 0.4, speed: 1.25, leech: 0.18, resist: 0.45, staggerResist: 0.6 })) stats[k] = Math.min(cap, stats[k]);
   stats.hp = Math.round(stats.hp);
   return stats;
 }
 export function titleOf(h) {
-  return h.sovereign ? ['Iron Sovereign', '钢铁君主'] : h.level === 60 ? ['Sky Master', '天界大师'] : h.quest ? ['Storm Tamer', '驭雷者'] : h.catches + (h.friends || 0) >= 3 ? ['Animal Friend', '灵兽之友'] : h.wins >= 5 ? ['Sword Master', '剑术师'] : ['Traveler', '旅者'];
+  return h.sovereign ? ['Iron Sovereign', '钢铁君主'] : reachOf(h) === 60 ? ['Sky Master', '天界大师'] : h.quest ? ['Storm Tamer', '驭雷者'] : h.catches + (h.friends || 0) >= 3 ? ['Animal Friend', '灵兽之友'] : h.wins >= 5 ? ['Sword Master', '剑术师'] : ['Traveler', '旅者'];
 }
 const no = (code = 'bad') => { throw Object.assign(new Error(code), { code }); };
 export function changeHero(h, a) {
@@ -267,14 +275,14 @@ function give(h, id) {
 }
 // -> what the new levels brought: { levels, gained, opened }, only what there is.
 export function gain(h, n) {
-  const was = h.level, gained = [], out = {};
+  const was = h.level, had = reachOf(h), gained = [], out = {};
   h.xp += n;
   while (h.next && h.xp >= h.next) {
     h.xp -= h.next; h.next = nextXP(++h.level);
-    if (h.level % 10 === 0) gained.push({ ...give(h, 'cloak' + h.level / 10), level: h.level });
+    if (h.level % 10 === 0 && h.level > had) gained.push({ ...give(h, 'cloak' + h.level / 10), level: h.level });
   }
   if (!h.next) h.xp = 0;
-  const opened = Object.keys(SPELLS).map(Number).filter(id => opensAt(id) > was && opensAt(id) <= h.level && !h.sovereign);
+  const opened = Object.keys(SPELLS).map(Number).filter(id => opensAt(id) > had && opensAt(id) <= h.level && !h.sovereign);
   if (h.level > was) out.levels = h.level - was;
   if (gained.length) out.gained = gained;
   if (opened.length) out.opened = opened;
@@ -287,6 +295,7 @@ const pools = TIERS.map((_, i) => Object.keys(ITEMS).filter(id => ITEMS[id].rari
 // Who drops what (the owner, 25-12). An ordinary animal: now and then something green, never better. A difficult one: more often, and from blue up.
 // A giant: always, from the high kinds. Your very first win gives something green for certain.
 export const DROP = { normal: 1 / 6, hard: 1 / 3 };
+export const EASY = 12; // so far below you nothing is difficult: green at the best, and one dust
 export const HARD = 17; // from this level, and every old one (elder), an animal is difficult
 export const isHard = w => !!w && (!!w.elder || w.level >= HARD);
 const drops = (h, boss, hard, roll) => !!boss || h.wins <= 1 || roll() < (hard ? DROP.hard : DROP.normal);
@@ -303,8 +312,9 @@ function loot(h, boss, hard, roll) {
 }
 // Called once, only after the outcome and casts have been recomputed from the fight.
 // plain: a fight from before an update that nobody can recompute: experience, no equipment.
-export function reward(h, { boss, level, hard = false, casts, reactions, plain, share = 1, more = 0 }, roll) {
-  const out = { heroXP: Math.round(((boss ? 115 : 35) + level * (boss ? 4 : 2)) * share) }; // OPEN: share, one of several beaten together
+export function reward(h, { boss, level, hard = false, casts, reactions, plain, xp, more = 0 }, roll) { // xp: counted already, one of several beaten together (fallenXP)
+  const far = !boss && h.level - level >= EASY; if (far) hard = false;
+  const out = { heroXP: xp ?? worthOf({ level, boss, mine: h.level }) };
   const was = h.level; // before this win
   Object.assign(out, gain(h, out.heroXP));
   const mastery = [];
@@ -321,7 +331,7 @@ export function reward(h, { boss, level, hard = false, casts, reactions, plain, 
   let dust = 0; // all of this win together
   if (!plain) {
     const wish = h.goal, thing = drops(h, boss, hard, roll) ? give(h, loot(h, boss, hard, roll)) : null;
-    h.dust += dust = SPOILS[boss] && !h.bosses[boss] ? 0 : winDust(level, was, boss, more); // the first time a giant gives its own thing, that is the gift
+    h.dust += dust = SPOILS[boss] && !h.bosses[boss] ? 0 : far ? 1 : winDust(level, was, boss, more); // the first time a giant gives its own thing, that is the gift
     if (thing) out.gained = [...(out.gained || []), thing];
     // loot is what a page from before shows as a new thing. A double is no new thing, so that page hears nothing of it.
     if (thing && !thing.dust) out.loot = thing.id;
@@ -344,10 +354,11 @@ function crown(h) {
 }
 // Until 24-12-2026 the last step (stage 2 to 3) asked for a caught animal. Whoever stood there has beaten the Sovereign already.
 // A Raijin caught in those days is no victory: stage 0 stays stage 0. -> true when something changed
-export function mendHero(h) {
+export function mendHero(h, shown = false) {
+  const eased = rebase(h, shown); // LEVELS: once
   if (h && h.next !== nextXP(h.level)) h.next = nextXP(h.level); // a level asks more than it did before 25-12-2026: you keep every level and every point
   const wand = !!h && !h.found.includes('wand0'); if (wand) { h.found.push('wand0'); if (!h.bag.includes('wand0')) h.bag.push('wand0'); } // since 26-12-2026 everybody has a first wand, also who began before; once: taken apart it stays so
-  if (!h || h.quest >= 3 || !(h.quest === 2 || h.quest === 1 && h.bosses?.sovereign > 0)) return wand;
+  if (!h || h.quest >= 3 || !(h.quest === 2 || h.quest === 1 && h.bosses?.sovereign > 0)) return wand || eased ? 'more' : false;
   crown(h);
   return true;
 }

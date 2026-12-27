@@ -16,7 +16,7 @@ const SIGN = { // one shape for each element, in the colour of its light
 };
 const SAYS = { // the three in one short line each
   42: ['Arrows that come back like swallows', '箭如燕子，去而复返'], 20: ['Take off and strike from the air', '腾空而起，从天而击'], 47: ['A hand of wind lifts them all', '风之手，托起众敌'],
-  25: ['A globe of water that heals', '治愈的水球'], 52: ['Your blade grows long and blue', '刀刃化作长长蓝光'], 48: ['A dragon out of the sea', '海中巨龙现身'],
+  25: ['A globe of water that heals', '治愈的水球'], 52: ['Your weapon grows long and blue', '手中武器化作长长蓝光'], 48: ['A dragon out of the sea', '海中巨龙现身'],
   38: ['A flower of fire that bursts', '绽放的火之花'], 39: ['A crown of small suns', '小太阳组成的冠冕'], 8: ['Rocks of fire from the sky', '天降火石'],
   50: ['He throws his wok, it comes back', '掷出铁锅，飞旋而回'], 41: ['Kitchen knives dance round him', '菜刀绕身飞舞'], 40: ['The strength of a bear', '熊一般的力量'],
   15: ['Gone, and there behind them', '消失，又现身敌后'], 43: ['A vein of moonlight', '一脉月光'], 37: ['The last word of the king', '王的最后裁决'],
@@ -32,9 +32,9 @@ export const signOf = (id, zh) => { const who = ownerOf(id); return who ? `<span
 export const wordOf = (id, zh) => { const who = ownerOf(id); return who ? nameOf(who, zh) + (zh ? '的专属颜色' : '\'s own colour') : ''; };
 
 // Under the people you can be: your element in words and your three spells. art(id): the picture of a spell, name(id): what it is called
-export function personCard(look, { zh, level = 1, sovereign = false, art, name }) {
+export function personCard(look, { zh, level = 1, sovereign = false, art, name, shown = n => n }) {
   const who = whoOf(look), q = PERSONS[who], pc = Math.round(AFFINITY * 100);
   if (!q) return `<p class="os-none">${zh ? '自创角色：可用所有技能，没有专属元素与颜色。' : 'Your own hero: every spell is yours, without an element or a colour of its own.'}</p>`;
-  const row = id => { const open = sovereign || opensAt(id) <= level; return `<li class="${open ? '' : 'is-shut'}">${art(id)}<span><b>${esc(name(id))}</b>${esc(pick(SAYS[id], zh))}</span>${open ? '' : `<i>${zh ? opensAt(id) + '级' : 'Lv ' + opensAt(id)}</i>`}</li>`; };
+  const row = id => { const open = sovereign || opensAt(id) <= level; return `<li class="${open ? '' : 'is-shut'}">${art(id)}<span><b>${esc(name(id))}</b>${esc(pick(SAYS[id], zh))}</span>${open ? '' : `<i>${zh ? shown(opensAt(id)) + '级' : 'Lv ' + shown(opensAt(id))}</i>`}</li>`; };
   return `<div class="os-card"><p>${elementSign(who)}<b>${esc(pick(q.name, zh))}</b><span>${zh ? `本元素技能伤害 +${pc}%，这三个技能有专属颜色` : `Spells of this element hit ${pc}% harder. These three have a colour of their own.`}</span></p><ul>${q.spells.map(row).join('')}</ul></div>`;
 }

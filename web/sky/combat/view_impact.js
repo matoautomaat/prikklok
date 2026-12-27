@@ -11,6 +11,7 @@ import { INK } from './view_ink.js';
 import { dye } from './own_colour.js';
 import { REACT, REST } from './view_own.js';
 import { createDeaths, adrift, tossed } from './view_death.js';
+import { GREAT, greatOf } from './view_force.js';
 import { quaked } from './view_quake.js'; // SKYHOLD
 import { kindOf as moveOf } from './view_moves.js';
 
@@ -26,9 +27,9 @@ export const LONGEST = .11, PUSH = .06, ONE = .25; // ONE: two heavy blows so cl
 export const WEIGH = {
   tick:      { still: 0,    amp: .14, cut: 0,    push: 0,   zoom: 0,    bits: 1,  buzz: 0 },
   braced:    { still: .03,  amp: .18, cut: .6,   push: 0,   zoom: 0,    bits: 0,  buzz: 6 },
-  light:     { still: .045, amp: .82, cut: 1.5,  push: 0,   zoom: 0,    bits: 5,  buzz: 10 },
+  light:     { still: .036, amp: .7, cut: 1.35,  push: 0,   zoom: 0,    bits: 5,  buzz: 10 },
   spell:     { still: .065, amp: .88, cut: 0,    push: .025, zoom: 0,   bits: 7,  buzz: 12 },
-  third:     { still: .095, amp: 1.08, cut: 1.95, push: .04, zoom: .006, bits: 10, buzz: 16 },
+  third:     { still: .08, amp: .98, cut: 1.8, push: .03, zoom: .004, bits: 10, buzz: 16 },
   heavy:     { still: .105, amp: 1.32, cut: 2.35, push: .06, zoom: .018, bits: 14, buzz: 24 },
   answer:    { still: .11,  amp: 1.6, cut: 2.8, push: .06, zoom: .03,  bits: 18, buzz: [18, 20, 40] }, // your blow after a clear dodge
   interrupt: { still: .095, amp: 1.25, cut: 2,   push: .06, zoom: .02,  bits: 9,  buzz: [22, 24, 14] },
@@ -36,7 +37,7 @@ export const WEIGH = {
   last:      { still: .11,  amp: 1.6, cut: 2.2,  push: .06, zoom: .06,  bits: 24, buzz: [40, 34, 70] },
 };
 const CRIT = { still: .02, amp: .14, push: .02, zoom: .008, bits: 3 };
-export const kindOf = e => e.answer && !e.braced && e.tier !== 'tick' ? 'answer' : e.broke ? 'interrupt' : e.braced ? 'braced' : WEIGH[e.tier] ? e.tier : e.heavy ? 'heavy' : e.combo ? 'light' : 'spell';
+export const kindOf = e => e.answer && !e.braced && e.tier !== 'tick' ? 'answer' : e.broke ? 'interrupt' : e.braced && !greatOf(e) ? 'braced' : WEIGH[e.tier] ? e.tier : e.heavy ? 'heavy' : e.combo ? 'light' : 'spell';
 export function weigh(kind, crit) {
   const w = WEIGH[kind]; if (!crit || kind === 'tick') return w;
   return { ...w, still: min(LONGEST, w.still + CRIT.still), amp: w.amp + CRIT.amp, push: min(PUSH, w.push + CRIT.push), zoom: w.zoom + CRIT.zoom, bits: w.bits + CRIT.bits };
@@ -49,12 +50,12 @@ export const MATTER = {
   dakko: ['stone', 0x7f8d99, 0xc9b28d], geodor: ['stone', 0x8f6fd0, 0xe0c8ff], lumi: ['fur', 0xaab2f0, 0xffffff], inkra: ['water', 0x2b3c63, 0x8fa4e6],
   kwaki: ['water', 0x67c9d8, 0xd6fbff], zegella: ['stone', 0xb8776c, 0xf0d1bd], lotil: ['plant', 0xf0a6bd, 0x8fc777], snippo: ['fur', 0xcf5f2e, 0xffd9b0],
   trommo: ['fur', 0xa85f2c, 0xf2cf8e], oeli: ['feather', 0x8f86c9, 0xe9e4ff], lampio: ['water', 0x7ed5e6, 0xffd98a], sleet: ['shell', 0xe9f6fc, 0x9fd8f2],
-  plough: ['plant', 0x8a4a2e, 0xf2a93b], croaker: ['water', 0x5fb7b0, 0xe6fbff], nian: ['fur', 0xd64b3c, 0xffcf6b], krakel: ['stone', 0x8e8a9b, 0xc7b8ea], diepbek: ['water', 0x3d8fb0, 0xc7f4ff], donderwiek: ['feather', 0x6c7fc4, 0xf6e68d], holle: ['stone', 0x6f6a6a, 0xd9c6a0],
+  ashyoke: ['stone', 0x3a3436, 0xff7a2a], plough: ['plant', 0x8a4a2e, 0xf2a93b], croaker: ['water', 0x5fb7b0, 0xe6fbff], nian: ['fur', 0xd64b3c, 0xffcf6b], krakel: ['stone', 0x8e8a9b, 0xc7b8ea], diepbek: ['water', 0x3d8fb0, 0xc7f4ff], donderwiek: ['feather', 0x6c7fc4, 0xf6e68d], holle: ['stone', 0x6f6a6a, 0xd9c6a0],
 };
 // The one small thing each kind leaves when it is beaten (closing, below), and its colour.
 export const LEAVES = { vonkel: ['ember', 0xffb03a], snippo: ['inward', 0xff8a3a], lumi: ['dim', 0xdfe6ff], tingel: ['bells', 0xffe08a], trommo: ['ripple', 0xf2cf8e], mosso: ['spores', 0xb9d77a], dakko: ['plates', 0x8d9ba6],
   geodor: ['ripple', 0xb795ff], zegella: ['plates', 0xe0b9a6], bambas: ['leaf', 0x7dbb3e], theepo: ['steam', 0xffffff], oeli: ['feather', 0xb0a7ea], vliero: ['feather', 0xf7dd8a], porsela: ['ripple', 0x8fb7ee], kwaki: ['bubble', 0xaeeff6],
-  zijdra: ['ripple', 0x9fe3f2], inkra: ['along', 0x6f9bff], lampio: ['pool', 0xffd98a], sleet: ['feather', 0xd5f1ff], lotil: ['petal', 0xf39ab8], plough: ['leaf', 0xe2742c], croaker: ['bubble', 0xe6fbff], nian: ['inward', 0xffb13d], krakel: ['plates', 0xb3a7d6], diepbek: ['bubble', 0x9fdcf2], donderwiek: ['feather', 0x8fa2e8], holle: ['plates', 0x9a9088] };
+  zijdra: ['ripple', 0x9fe3f2], inkra: ['along', 0x6f9bff], lampio: ['pool', 0xffd98a], sleet: ['feather', 0xd5f1ff], lotil: ['petal', 0xf39ab8], ashyoke: ['inward', 0xff8a3a], plough: ['leaf', 0xe2742c], croaker: ['bubble', 0xe6fbff], nian: ['inward', 0xffb13d], krakel: ['plates', 0xb3a7d6], diepbek: ['bubble', 0x9fdcf2], donderwiek: ['feather', 0x8fa2e8], holle: ['plates', 0x9a9088] };
 // What an element itself throws off: [shape, colour, its light, size, up or down (m/s2), speed, how long]
 export const SPILL = { fire: ['plant', 0xff6a1c, 0xffd65a, .13, -5, .9, .5], ice: ['shell', 0xc9f4ff, 0xffffff, .12, 9, 2.6, .5], lightning: ['fork', 0x5cc4ff, 0xffffff, .2, 0, 2.4, .2], water: ['water', 0x49c8ff, 0xe6fcff, .1, 10, 2.6, .6],
   wind: ['fur', 0x8af5dc, 0xffffff, .24, .4, 3.4, .42], shadow: ['water', 0x7a4bd0, 0xd3a8ff, .085, -2.4, .9, .6], gravity: ['stone', 0xb84fc0, 0xffb8f4, .075, 15, 1.7, .5], poison: ['water', 0x8fd84a, 0xeaffb0, .1, -1.6, .8, .6] };
@@ -237,7 +238,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
   const felt = (w, e, kind) => kind === 'tick' || !(e.to?.max > 0) ? w : { ...w, amp: w.amp * (.85 + .5 * clamp(e.amount / (e.to.max * .14))) };
   // chest: where its breast is (view.js). hero: did the player do this himself?
   function hit(e, chest) {
-    const E = e.to, kind = kindOf(e), w = felt(weigh(kind, e.crit), e, kind), dir = away(E, e.from).clone(), B = beast(E), hero = e.from === player || !e.from;
+    const E = e.to, kind = kindOf(e), w = felt(GREAT[greatOf(e)] || weigh(kind, e.crit), e, kind), dir = away(E, e.from).clone(), B = beast(E), hero = e.from === player || !e.from;
     const swing = e.combo === 1 ? 1 : e.combo === 2 ? -1 : 0, own_ = hero && e.skill ? ramp(e) : null, col = own_?.[2] ?? INK[e.element] ?? INK.physical, at = skin(p0, B, chest, dir);
     const took = body(E, dir, w, kind, swing, e.combo && !e.bolt ? null : e.bolt ? HUE[e.element] || col : col); if (took) took.el = e.combo || kind === 'braced' || kind === 'tick' ? '' : e.element;
     if (took && kind !== 'braced') { const el = e.element && e.element !== 'physical' ? e.element : e.combo && art?.tint; if (el && el !== 'physical') { took.soak = max(took.soak || 0, kind === 'tick' ? .3 : kind === 'light' ? .55 : 1); took.of = elementOf(el); took.own = own_?.[2]; } } // LOOK: painted in the element for a moment
@@ -296,7 +297,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
   }
   function hurt(e) { // you: clear, but you keep walking (the tap of the phone: integration.js)
     const from = e.from, dir = from ? away(e, from).clone() : n.set(0, 0, 0).clone();
-    nudge(dir, { push: .045, zoom: 0 });
+    nudge(dir, { push: e.normal ? .014 : .045, zoom: 0 }); // STRIKES: hardly for a plain blow
   }
 
   // ---- once a picture, after the bodies have been put where the rules say

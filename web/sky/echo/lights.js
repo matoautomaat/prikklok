@@ -5,12 +5,12 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createNav } from './nav.js';
 
 const KIND = { crystal: 'f_crystal', dumpling: 'f_dumpling', shard: 'f_shard' }, GLOW = { crystal: '#8ff0ff', dumpling: '#ffe2a6', shard: '#ffd35e', chest: '#ffcf6a' };
-const SEE = 58, MAX = 14; // metres, and how many of one kind are drawn at once
+const SEE = 58, FIGHT = 11, MAX = 14; // metres, and how many of one kind are drawn at once
 
 // one model in many places, in as few strokes as the model has materials
 function crowd(group, parts, n, cast = false) {
   const list = parts.map(p => { const m = new THREE.InstancedMesh(p.geometry, p.material, n); m.count = 0; m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = cast; group.add(m); return m; });
-  return { set(i, m) { for (const l of list) l.setMatrixAt(i, m); }, done(k) { for (const l of list) { l.count = k; l.visible = k > 0; l.instanceMatrix.needsUpdate = true; } }, dispose() { for (const l of list) { group.remove(l); l.dispose(); } } };
+  return { set(i, m) { for (const l of list) l.setMatrixAt(i, m); }, done(k, dark = cast) { for (const l of list) { l.count = k; if (cast && l.castShadow !== dark) l.castShadow = dark; l.visible = k > 0; l.instanceMatrix.needsUpdate = true; } }, dispose() { for (const l of list) { group.remove(l); l.dispose(); } } };
 }
 
 export function createLights({ w, C, lid = { at: [0, 0.44, -0.33] } }) {
@@ -29,7 +29,7 @@ export function createLights({ w, C, lid = { at: [0, 0.44, -0.33] } }) {
   const px = { value: 500 }, halo = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, /* many sparks in one spot never burn out to white */ uniforms: { px, fogNear: U.fogNear, fogFar: U.fogFar },
     vertexShader: 'attribute vec3 col; attribute float siz; uniform float px, fogNear, fogFar; varying vec3 c; void main() { vec4 m = modelViewMatrix * vec4(position, 1.0); c = col * (1.0 - 0.7 * smoothstep(fogNear, fogFar, -m.z)) * smoothstep(1.4, 4.2, -m.z); gl_Position = projectionMatrix * m; gl_PointSize = siz * px / max(0.5, -m.z); }',
     fragmentShader: 'varying vec3 c; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; gl_FragColor = vec4(min(c * (pow(1.0 - r, 2.4) * 0.5 + pow(max(0.0, 1.0 - r * 3.4), 2.0)), vec3(0.85)), 1.0);\n#include <colorspace_fragment>\n}' });
-  own.push(halo); const dots = new THREE.Points(gg, halo); dots.frustumCulled = false; dots.renderOrder = 6; group.add(dots); let nd = 0;
+  own.push(halo); const dots = new THREE.Points(gg, halo); dots.name = 'small light'; dots.frustumCulled = false; dots.renderOrder = 6; group.add(dots); let nd = 0;
   const cols = Object.fromEntries(Object.entries(GLOW).map(([k, v]) => [k, new THREE.Color(v)])), warm = new THREE.Color('#ffe9a8'), cool = new THREE.Color('#b9fff0');
   const dot = (x, y, z, c, a, s) => { if (nd >= N || a < 0.01) return; pos[nd * 3] = x; pos[nd * 3 + 1] = y; pos[nd * 3 + 2] = z; col[nd * 3] = c.r * a; col[nd * 3 + 1] = c.g * a; col[nd * 3 + 2] = c.b * a; siz[nd++] = s; };
 
@@ -46,20 +46,21 @@ export function createLights({ w, C, lid = { at: [0, 0.44, -0.33] } }) {
   const M = new THREE.Matrix4(), R = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(), at = lid.at;
   const put = (x, y, z, yaw, s, rx = 0) => M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, yaw, 0)), S.set(s, s, s));
 
-  const out = { taken: [] }; let got = {};
+  const out = { taken: [] }; let got = {}, wide = SEE; // SPEED: in a fight what lies further off draws back (its glow stays), and comes again after it: a chest is seven drawings
   function update(dt, t, me) {
+    const want = w.quiet?.level ? FIGHT : SEE; wide = Math.abs(want - wide) < .05 ? want : wide + (want - wide) * (1 - Math.exp(-(want < wide ? 6 : 1.6) * dt));
     nd = 0; px.value = w.renderer.getDrawingBufferSize(size).y;
     for (const k in by) { let n = 0; for (const o of by[k].list) {
       const f = o.f, gone = !!got[f.id] || o.took > 0; if (gone && !o.took) { o.vis = 0; continue; } const dx = f.x - me.x, dz = f.z - me.z, d = dx * dx + dz * dz; if (d > SEE * SEE) { o.vis = 0; continue; }
       if (o.took) { o.took += dt * 1.9; if (o.took >= 2) { if (!got[f.id]) got[f.id] = 1; o.took = 0; o.vis = 0; continue; } }
       o.vis = Math.min(1, o.vis + dt * 2); const g = Math.min(1, Math.max(0, o.took - 1)), e = g * g * (3 - 2 * g), y = f.y + 0.72 + Math.sin(t * 1.7 + o.i) * 0.09, s = o.vis * (1 - e * 0.85) * (1 - Math.min(1, Math.max(0, (Math.sqrt(d) - SEE + 8) / 8)));
       // what you take flies to you and is gone in your hands
-      const x1 = f.x + (me.x - f.x) * e, y1 = y + (me.y + 1.1 - y) * e + Math.sin(e * Math.PI) * 0.9, z1 = f.z + (me.z - f.z) * e; if (n < MAX) by[k].C.set(n++, put(x1, y1, z1, t * (1.1 + g * 9) + o.i, Math.max(0.001, s)));
+      const x1 = f.x + (me.x - f.x) * e, y1 = y + (me.y + 1.1 - y) * e + Math.sin(e * Math.PI) * 0.9, z1 = f.z + (me.z - f.z) * e; const c = o.took ? 1 : Math.min(1, Math.max(0, (wide - Math.sqrt(d)) / 6)); if (n < MAX && (wide === SEE || c > 0)) by[k].C.set(n++, put(x1, y1, z1, t * (1.1 + g * 9) + o.i, Math.max(0.001, wide === SEE ? s : s * c)));
       dot(x1, y1, z1, cols[k], (0.34 + 0.08 * Math.sin(t * 2.1 + o.i * 2)) * s, 1.9);
     } by[k].C.done(n); }
-    let n = 0; for (const o of chests) { const f = o.f, dx = f.x - me.x, dz = f.z - me.z; if (dx * dx + dz * dz > SEE * SEE * 1.6) continue; const was = got[f.id] || o.took; o.open += ((was ? 1 : 0) - o.open) * Math.min(1, dt * 5);
-      box1.set(n, put(f.x, f.y, f.z, o.yaw, 1)); if (box2) { R.copy(M); box2.set(n, M.compose(P.set(at[0], at[1], at[2]), Q.setFromEuler(E.set(-1.9 * o.open, 0, 0)), S.set(1, 1, 1)).premultiply(R)); } n++;
-      if (!was) dot(f.x, f.y + 0.6, f.z, cols.chest, 0.24 + 0.06 * Math.sin(t * 1.9 + o.i), 2.6); else if (o.took && (o.took += dt) < 2.6) dot(f.x, f.y + 0.7, f.z, cols.chest, 0.7 * (2.6 - o.took) / 2.6, 3.4); } box1.done(n); box2?.done(n);
+    let n = 0, close = 99; for (const o of chests) { const f = o.f, dx = f.x - me.x, dz = f.z - me.z; if (dx * dx + dz * dz > SEE * SEE * 1.6) continue; const was = got[f.id] || o.took; o.open += ((was ? 1 : 0) - o.open) * Math.min(1, dt * 5);
+      const c = wide === SEE || o.took ? 1 : Math.min(1, Math.max(0, (wide - Math.hypot(dx, dz)) / 6)); if (c > 0) { close = Math.min(close, Math.hypot(dx, dz)); box1.set(n, put(f.x, f.y, f.z, o.yaw, c)); if (box2) { R.copy(M); box2.set(n, M.compose(P.set(at[0], at[1], at[2]), Q.setFromEuler(E.set(-1.9 * o.open, 0, 0)), S.set(1, 1, 1)).premultiply(R)); } n++; }
+      if (!was) dot(f.x, f.y + 0.6, f.z, cols.chest, 0.24 + 0.06 * Math.sin(t * 1.9 + o.i), 2.6); else if (o.took && (o.took += dt) < 2.6) dot(f.x, f.y + 0.7, f.z, cols.chest, 0.7 * (2.6 - o.took) / 2.6, 3.4); } const dark = close < (w.quiet?.level ? 5 : 11); box1.done(n, dark); box2?.done(n, dark); // SPEED: its shadow is six drawings, only close by
     // the column over the wish
     B.a += ((B.on ? 1 : 0) - B.a) * Math.min(1, dt * 1.6); beam.visible = B.a > 0.01; if (beam.visible) { const d = Math.hypot(B.x - me.x, B.z - me.z), far = Math.min(1, Math.max(0, (d - 3) / 9)), r = 0.5 + Math.min(1.7, d * 0.018); cm.uniforms.a.value = B.a * far * 0.5; beam.position.set(B.x, B.y, B.z); beam.scale.set(r, 13 + d * 0.16, r); beam.visible = far > 0.01; }
     fly(dt, t);

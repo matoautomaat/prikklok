@@ -101,6 +101,8 @@ async function run(t, noisy) {
   for (const choice of [{ equip:'offhand0' }, { equip:'bow0' }, { spec:5 }, { skills:[1,23,19] }]) {
     await store.do('hero', choice);
   }
+  await db.tx('guest', async q => { const o = await q.player(); o.hero.level = 12; await q.savePlayer(o); }); // WALL: Raijin is of level 12
+  await store.refresh?.();
   const { floor } = combatGround(C);
   const player = newRunner('me'), I = {}, hands = { me: I };
   const W = createRace({ course: C, runners: [player], countdown: 0 });
@@ -109,7 +111,7 @@ async function run(t, noisy) {
   requests.length = 0;
   const duel = await beginCombat(store, { C, W, land:'isles', player, enemies:[raijin] });
   const { F } = duel;
-  assert.equal(F.stats.level, 1);
+  assert.equal(F.stats.level, 12);
   assert.equal(F.primary.boss, 'raijin');
   let moving = 0, distance = 0;
   const counts = {}, casts = new Set(), reactions = new Set(); let helped = 0;
@@ -137,7 +139,7 @@ async function run(t, noisy) {
   assert.ok(F.t > 119.9 && F.t < 120);
   assert.equal(F.player.dead, 0);
   assert.ok(moving >= 6900 && distance > 500, 'continuous movement on the island');
-  assert.ok(counts.swing > 35 && counts.dodge > 25 && counts.cast > 12);
+  assert.ok(counts.swing > 35 && counts.dodge > 25 && counts.cast > 5) /* CHARGE: a spell takes more than twice as long to fill */;
   assert.deepEqual(casts, new Set([1, 19, 23])); // three of your own; the fourth waits
   assert.equal(counts.phase, 2); assert.equal(helped, 0, 'no animal of yours does anything in the fight'); // it used to be the water friend that made the boss wet
   assert.equal(F.primary.phase, 3);

@@ -36,7 +36,7 @@ export function createThings({ C, w, plate }) {
   function mesh(all, list, m, name) { const q = new THREE.BufferGeometry(), index = new THREE.BufferAttribute(new Uint32Array(list.reduce((a, c) => a + c.l.length, 0)), 1).setUsage(THREE.DynamicDrawUsage); for (const k of ['position', 'normal', 'color']) q.setAttribute(k, all.attributes[k]); q.setIndex(index); q.boundingSphere = all.boundingSphere; const o = new THREE.Mesh(q, m); o.name = 'beach-' + name; o.receiveShadow = true; o.matrixAutoUpdate = o.frustumCulled = false; root.add(o); own.push(q); return { o, index, cells: list, n: -1 }; }
   const eye = new THREE.Frustum(), near = new THREE.Sphere(), pv = new THREE.Matrix4();
   const place = (M, q, y = g(q.x, q.z)) => spot(M, q.x, y, q.z, q.yaw || 0);
-  const strings = []; // where the little lamps hang
+  const strings = [], close = []; // where the little lamps hang
   const things = [[M => {
     pierWood(M, { g, COL, spot });
     // the boulevard: planks from the grass to the party
@@ -107,11 +107,12 @@ export function createThings({ C, w, plate }) {
   // two crabs, that run away from you
   const crabG = small(M => { M.ball(0xe8603c, 0, .10, 0, [.16, .085, .12]); for (const s of [-1, 1]) { M.beam(0xe8603c, [s * .04, .16, .09], [s * .05, .23, .1], .012); M.box(0x2a2226, s * .05, .245, .1, .035, .035, .035); M.ball(0xf0744c, s * .2, .11, .12, [.06, .045, .07]); for (let i = 0; i < 3; i++) M.beam(0xc94a2c, [s * .12, .09, -.05 + i * .05], [s * .26, .0, -.09 + i * .08], .013); } });
   return {
-    root, make, plain, zones, ballG, beachG, crabG, own,
+    root, make, plain, zones, ballG, beachG, crabG, own, shine: .55, // shine: how hard the lamps over the floor shine on the beat (dj.js)
     update(dt, t, night, sea, at = null) {
       eye.setFromProjectionMatrix(pv.multiplyMatrices(w.camera.projectionMatrix, w.camera.matrixWorldInverse)); fill(body, b => eye.intersectsBox(b)); { const r = (look.sun?.shadow?.camera?.right || 30) + 2; near.center.copy(at || w.camera.position); near.radius = r; fill(cast, b => near.intersectsBox(b)); } for (const [o, b] of zones) o.visible = eye.intersectsBox(b); { const c = w.camera.position, f = sin(-.95) * (c.x + 40.2) + cos(.95) * (c.z - 41.3), by = hypot(c.x + 40.2, c.z - 41.3) < 30; name.visible = by && f < 0; name2.visible = by && f >= 0; } // of the two sides of the name you read one, and only from near
       for (let i = 0; i < nb; i++) { const x = -88 + i * 6.6, z = shoreOf(x) + 17.6; o.position.set(x, sea + .10 * sin(t * 1.1 + i * 1.3), z); o.rotation.set(.12 * sin(t * .9 + i), 0, .12 * cos(t * 1.2 + i * 2)); o.scale.setScalar(1); o.updateMatrix(); buoys.setMatrixAt(i, o.matrix); } buoys.instanceMatrix.needsUpdate = true;
-      const on = min(1, max(0, night * 2.2)); lampM.color.setRGB(.55 + .75 * on, .52 + .68 * on, .46 + .5 * on);
+      const on = min(1, max(0, night * 2.2)); { const k = .72 + .5 * this.shine; lampM.color.setRGB((.55 + .75 * on) * k, (.52 + .68 * on) * k, (.46 + .5 * on) * k); }
+      { const c = w.camera.position; let ch = false; strings.forEach(([x, y, z], i) => { const h = hypot(c.x - x, c.y - y, c.z - z) < 2.6; if (h === !!close[i]) return; close[i] = h; ch = true; mat.makeTranslation(x, y, z); if (h) mat.scale(o.scale.setScalar(.001)); lamps.setMatrixAt(i, mat); }); if (ch) lamps.instanceMatrix.needsUpdate = true; } // a lamp right before the lens is no lamp but a blot
       for (const q of glow) q.visible = on > .05; glowM.opacity = on * (.34 + .04 * sin(t * 9) + .03 * sin(t * 13.7));
       { const y = g(FIRE.x, FIRE.z); fire.visible = on > .05; if (fire.visible) { for (let i = 0; i < nf; i++) { const k = (t * .9 + i / nf) % 1, a = i * 2.4 + t; o.position.set(FIRE.x + sin(a) * .16 * (1 - k), y + .12 + k * .95, FIRE.z + cos(a) * .16 * (1 - k)); o.rotation.set(0, a, 0); o.scale.set(.24 * (1 - k) * on, .36 * (1 - k * .8) * on, .24 * (1 - k) * on); o.updateMatrix(); fire.setMatrixAt(i, o.matrix); } fire.instanceMatrix.needsUpdate = true; } }
       { const y = g(GRILL.x, GRILL.z); for (let i = 0; i < ns; i++) { const k = (t * .16 + i / ns) % 1, r = .07 + .32 * k; o.position.set(GRILL.x - .5 + (i * .37 % 1) + k * .9 + .15 * sin(t + i), y + 1.05 + k * 2.3, GRILL.z + .12 * cos(t * .7 + i)); o.rotation.set(i, i, 0); o.scale.setScalar(r * min(1, k * 8) * (k > .7 ? (1 - k) / .3 : 1)); o.updateMatrix(); smoke.setMatrixAt(i, o.matrix); } smoke.instanceMatrix.needsUpdate = true; smokeM.color.setScalar(1 - .6 * min(1, night)); }

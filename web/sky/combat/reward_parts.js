@@ -3,6 +3,7 @@
 import { ITEMS, SLOTS, JEWEL, LABELS, amount, signed, plusOf, nearestSkill, trickOf } from './reward_words.js';
 import { RARITY } from '../echo/rules/hero.js';
 import { GIANT } from '../echo/rules/giants.js';
+import { shownOf } from '../echo/rules/mood.js'; // LEVELS
 import { SKILLS } from './rt_skills.js';
 import { glyph, skillArt } from './glyph.js';
 
@@ -55,7 +56,7 @@ export function createParts({ word, t = { lang: 'en', of: p => (Array.isArray(p)
     level(h, xp = 0) {
       if (!h) return '';
       const full = !h.next, k = full ? 1 : Math.min(1, h.xp / h.next), was = full ? 1 : Math.max(0, (h.xp - xp) / h.next);
-      return `<span class="rw-level" style="--k:${k.toFixed(3)};--was:${was.toFixed(3)}"><b>${word('Level', '等级')} ${h.level}</b><u><i></i><i></i></u></span>`;
+      return `<span class="rw-level" style="--k:${k.toFixed(3)};--was:${was.toFixed(3)}"><b>${word('Level', '等级')} ${shownOf(h)}</b><u><i></i><i></i></u></span>`;
     },
     slot: id => safe(t.of(SLOTS[ITEMS[id].slot])), amount: (k, n) => amount(k, n, zh),
   };

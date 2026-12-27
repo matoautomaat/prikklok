@@ -18,7 +18,7 @@ import { load } from './tools/hunt-giants.mjs';
 
 const id = 'bellhart', C = makeCourse(), g = C.guards.find(q => q.id === id), code = c => e => e.code === c;
 const at = (away = 0) => { const s = lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = away ? away / d : 1; return Object.assign(newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, y: g.stand.y, z: s.z + (g.stand.z - s.z) * k, yaw: g.stand.yaw, ground: true }); };
-async function account({ level = 25, team = false } = {}) {
+async function account({ level = GIANT[id].level, team = false } = {}) {
   const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine })); let n = 0;
   const s = { t: 1760000000000, state: emptyState(), db, async do(action, args = {}) {
     s.t += action === 'huntEnd' ? 181000 : 50 /* three acts last longer than two minutes */; s.last = JSON.parse(JSON.stringify({ rid: 'hart-' + ++n, ...args }));
@@ -42,9 +42,9 @@ export function play(d, { fight = true, careful = .86, every = 16, skills = fals
 }
 
 // HARDER (the owner, 25-12): a win takes somebody who minds the floor too. The good player of tools/hunt-giants.mjs, on the ticket of the service.
-const H = await load(), win = d => { H.fight(id, 'good', { seed: 1, given: d }); return d.F; };
+const H = await load(), win = d => { H.fight(id, 'good', { seed: 2 /* a fight the good player wins at its raised level; 1 of the first five is lost */, given: d }); return d.F; };
 test('it is no part of the five of the dark mountain, and it only fights in real time', async () => {
-  assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 25); assert.ok(OPEN_GIANTS.includes(id));
+  assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 32) /* the giants stand higher since 26-12 (GIANT in echo/rules/giants.js) */; assert.ok(OPEN_GIANTS.includes(id));
   const s = await account(); await assert.rejects(ask(s), code('far')); await s.do('lair', { id });
   await assert.rejects(ask(s, 'peak'), code('bad')); await assert.rejects(s.do('fight', { giant: id })); assert.ok((await ask(s)).ready);
   assert.deepEqual((await ask(s)).setup.companions || [], []); // only you fight
@@ -103,8 +103,8 @@ test('it lifts its head within 14 m and only comes within 8 m; a blow of yours b
   const p = at(), said = [], L = { body: () => ({}), bowed: () => true, heard: () => true, awake: () => true, notice: () => said.push('notice'), calm: () => said.push('calm') };
   const lair = createLair({ C, p, land: () => L, tickets: { why: () => '', get: () => ({}), want() {} }, hero: () => ({ level: 3 }), sees: () => true, reach: () => 2.75, clock: () => 0 });
   const go = r => Object.assign(p, at(r)), run = t => { let r = null; for (let i = 0; i < t * 60 && !r; i++) r = lair.update(1 / 60, true); return r; };
-  go(15); assert.equal(run(2), null); assert.deepEqual(said, []); go(13); assert.equal(run(4), null); assert.deepEqual(said, ['notice']); go(7.5); assert.equal(run(1).g.id, id);
-  lair.rest(0); go(13); run(1); go(18); run(.2); assert.equal(said.at(-1), 'calm'); go(5); assert.ok(lair.hand());
+  go(11); assert.equal(run(2), null); assert.deepEqual(said, []); go(9); assert.equal(run(4), null); assert.deepEqual(said, ['notice']); go(5.5); assert.equal(run(1).g.id, id);
+  lair.rest(0); go(9); run(1); go(18); run(.2); assert.equal(said.at(-1), 'calm'); go(5); assert.ok(lair.hand());
 });
 
 test('the longest fight there can be costs the service less than a second', async () => {

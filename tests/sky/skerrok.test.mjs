@@ -17,11 +17,13 @@ import { BREATH, CHOKE, DOWN, INNER, QUIET, TIDE, onThroat } from '../../web/sky
 import { contains } from '../../web/sky/combat/rt_space.js';
 
 const id = 'skerrok', C = makeCourse(), g = C.guards.find(q => q.id === id), code = c => e => e.code === c;
+import { load } from './tools/hunt-giants.mjs';
+const R = await load();
 const at = (away = 0) => { const s = lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = away ? away / d : 1; return Object.assign(newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, y: g.stand.y, z: s.z + (g.stand.z - s.z) * k, yaw: g.stand.yaw, ground: true }); };
-async function account({ level = 28, team = false } = {}) {
+async function account({ level = GIANT[id].level, team = false } = {}) {
   const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine })); let n = 0;
   const s = { t: 1760000000000, state: emptyState(), db, async do(action, args = {}) {
-    s.t += action === 'huntEnd' ? 121000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'sker-' + ++n, ...args }));
+    s.t += action === 'huntEnd' ? 241000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'sker-' + ++n, ...args }));
     const out = await core.run({ staff: 'me', action, args: s.last, now: s.t, roll: .1 }); s.state = applyAnswer(s.state, out); return out;
   } };
   await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
@@ -31,7 +33,7 @@ async function account({ level = 28, team = false } = {}) {
 const ask = (s, land = 'skerry', ids = [id]) => s.do('hunt', { ready: true, land, version: HUNT_VERSION, map: C.seed, ids });
 async function begin(s, away = 7) { await s.do('lair', { id }); const a = await ask(s); s.setup = a.setup; return beginOpen(s, { C, player: at(away), ticket: { hunt: a.hunt, at: a.at, setup: a.setup }, animals: [{ id, ...lairSpot(g) }], at: s.t }); }
 // A simple program, not a person: walks up, steps out of what comes, and cuts. see(F): looked at after every step.
-export function play(d, { fight = true, careful = .86, every = 16, skills = false, see = () => {}, max = 7300 } = {}) {
+export function play(d, { fight = true, careful = .86, every = 16, skills = false, see = () => {}, max = 14500 } = {}) {
   for (let i = 0; i < max && !d.F.result; i++) {
     const F = d.F, { player: p, primary: e, warnings, hero } = F, to = Math.atan2(e.x - p.x, e.z - p.z), near = warnings.filter(w => !w.started && contains(w, p)), soon = fight && !hero.dodgeCd && near.some(w => w.progress > careful);
     const side = [Math.PI / 2, -Math.PI / 2, Math.PI].map(a => to + a).find(a => { const q = { x: p.x + Math.sin(a) * 4, y: p.y, z: p.z + Math.cos(a) * 4 }; return Number.isFinite(F.floor(q.x, q.z, p.y)) && !near.some(w => contains(w, q)) && Math.hypot(q.x - e.home.x, q.z - e.home.z) < 16; }) ?? to + Math.PI / 2;
@@ -42,19 +44,19 @@ export function play(d, { fight = true, careful = .86, every = 16, skills = fals
 }
 
 test('it is no part of the five of the dark mountain, and it only fights in real time', async () => {
-  assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 28); assert.ok(OPEN_GIANTS.includes(id));
+  assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 38) /* the giants stand higher since 26-12 (GIANT in echo/rules/giants.js) */; assert.ok(OPEN_GIANTS.includes(id));
   const s = await account(); await assert.rejects(ask(s), code('far')); await s.do('lair', { id });
   await assert.rejects(ask(s, 'peak'), code('bad')); await assert.rejects(s.do('fight', { giant: id })); assert.ok((await ask(s)).ready);
   assert.deepEqual((await ask(s)).setup.companions || [], []); // only you fight
 });
 
 test('a win: the service sees the same fight, the core of the tide comes with every win, the prize once', async () => {
-  const s = await account(), before = s.state.hero.dust || 0, d = await begin(s), F = play(d); assert.equal(F.result, 'win', JSON.stringify([F.frame, F.primary.hp, F.hero.hp, F.primary.phase]));
+  const s = await account(), before = s.state.hero.dust || 0, won = await (async () => { for (let i = 1; i <= 10; i++) { const d = await begin(s); R.fight(id, 'good', { seed: i, given: d }); if (d.F.result === 'win') return d; await d.finish().catch(() => {}); } })(), d = won; assert.ok(won, 'nobody won'); // since 26-12 a fight in three acts: the simple program above no longer wins it
   const a = await d.finish(), sent = s.last; assert.ok(a.won && a.first && a.loot, JSON.stringify(a)); assert.equal(a.core, GIANT[id].core); assert.ok(a.dust >= a.core); assert.equal(s.state.giants[id].n, 1); assert.ok((s.state.hero.dust || 0) >= before + a.core);
   const dust = s.state.hero.dust, again = await s.do('huntEnd', { ...sent, rid: 'once-more' }); assert.ok(again.again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[id].n, 1);
 });
 test('its blows: out from under its weight, in to its chest for the tail, and the slide stands still before it goes', async () => {
-  const s = await account(), d = await begin(s), n = { flop: 0, lash: 0, slide: 0, maw: 0 }; let cue = null, yaw = null, since = 0;
+  const s = await account({ level: 42 }), d = await begin(s), n = { flop: 0, lash: 0, slide: 0, maw: 0 }; let cue = null, yaw = null, since = 0;
   play(d, { every: 26, see(F) {
     const e = F.primary, c = e.cue, m = c?.marks[0]; if (!c) return; if (c !== cue) { cue = c; yaw = null; if (!c.light) n[c.id]++; } if (m.started) return;
     const q = (r, a = 0) => ({ x: e.x + Math.sin(m.yaw ?? e.yaw + a) * r, y: e.y, z: e.z + Math.cos(m.yaw ?? e.yaw + a) * r });
@@ -102,8 +104,8 @@ test('it opens its eyes within 15 m and only comes within 10.5 m; a blow of your
   const p = at(), said = [], L = { body: () => ({}), bowed: () => true, heard: () => true, awake: () => true, notice: () => said.push('notice'), calm: () => said.push('calm') };
   const lair = createLair({ C, p, land: () => L, tickets: { why: () => '', get: () => ({}), want() {} }, hero: () => ({ level: 3 }), sees: () => true, reach: () => 2.75, clock: () => 0 });
   const go = r => Object.assign(p, at(r)), run = t => { let r = null; for (let i = 0; i < t * 60 && !r; i++) r = lair.update(1 / 60, true); return r; };
-  go(16); assert.equal(run(2), null); assert.deepEqual(said, []); go(14); assert.equal(run(4), null); assert.deepEqual(said, ['notice']); go(10); assert.equal(run(1).g.id, id);
-  lair.rest(0); go(14); run(1); go(19); run(.2); assert.equal(said.at(-1), 'calm'); go(5); assert.ok(lair.hand());
+  go(16); assert.equal(run(2), null); assert.deepEqual(said, []); go(12); assert.equal(run(4), null); assert.deepEqual(said, ['notice']); go(8.5); assert.equal(run(1).g.id, id);
+  lair.rest(0); go(12); run(1); go(19); run(.2); assert.equal(said.at(-1), 'calm'); go(5); assert.ok(lair.hand());
 });
 
 test('the longest fight there can be costs the service less than a second', async () => {

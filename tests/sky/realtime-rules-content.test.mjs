@@ -33,14 +33,14 @@ test('fire, ice, lightning, wind, metal, shadow and gravity combine in twelve bo
   // The spells themselves: realtime-spells.test.mjs. Here only what two elements do together.
   for (const [a, b, perk] of [[1, 39], [39, 29], [1, 21], [37, 8], [43, 39], [37, 43], [1, 0, 'winter']]) {
     const F = trial(b ? [a, b] : [a], { hp: 1000, crit: perk ? 1 : 0, perk }, { metal: true }, { companions: [{ species: 'lumi' }, { species: 'porsela' }] });
-    const fill = () => { for (const id of F.stats.skills) F.hero.charge[id] = 99; }; fill();
+    const fill = () => { for (const id of F.stats.skills) F.hero.charge[id] = 400; }; fill();
     const log = play(F, 300, t => { if (t === 100) fill(); return { skill: t === 0 ? a : t === 100 ? b : perk && t === 200 ? a : 0, held: t < 30 || perk && t > 200 ? a : t > 100 ? b : 0, attack: !b && [46, 66, 87, 130].includes(t) }; });
     const triggers = log.filter(e => e.type === 'reaction');
     assert.ok(triggers.length < 20, 'recursive fields');
     for (const e of triggers) got.add(e.name);
   }
   const F = trial([39], { hp: 9000 }, { species: 'inkra' });
-  F.primary.poison = 6; F.hero.charge[39] = 99; // as its own pool leaves it
+  F.primary.poison = 6; F.hero.charge[39] = 400; // as its own pool leaves it
   const event = play(F, 12, cast(39)).find(e => e.name === 'ignite');
   assert.ok(event); got.add(event.name);
   assert.deepEqual([...got].sort(), Object.keys(REACTIONS).sort());
@@ -110,7 +110,7 @@ test('all species and seven boss rotations warn before impact, staggered marks n
   assert.equal(patterns.size, 57);
 });
 
-test('a level-one defensive kit can defeat the old bosses, a giant in three acts asks more (the owner, 26-12-2026), while attacking in place is risky', async () => {
+test('a simple defensive kit of its own level (GAP: at level one a giant is out of reach since 26-12-2026) can defeat the old bosses, a giant in three acts asks more (the owner, 26-12-2026), while attacking in place is risky', async () => {
   const { heroOf, statsOf } = await import('../../web/sky/echo/rules/hero.js');
   const h = heroOf({}); h.skills = [1, 16, 38, 23]; h.gear.weapon = 'bow0'; h.gear.offhand = 'offhand0';
   let losses = 0;
@@ -118,7 +118,7 @@ test('a level-one defensive kit can defeat the old bosses, a giant in three acts
     for (const evade of [true, false]) {
       const F = createCombat({
         player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true },
-        seed: 3, stats: ACTS[id] && evade ? { ...statsOf({ ...h, level: 45 }), hp: 20000 } : statsOf(h) /* PERIL: this program walks through fire; here only that it can be beaten and what it does */, enemies: [{ boss: id, level, species: id, x: 0, y: 0, z: 2 }],
+        seed: 3, stats: ACTS[id] && evade ? { ...statsOf({ ...h, level: 45 }), hp: 20000 } : statsOf({ ...h, level }) /* PERIL: this program walks through fire; here only that it can be beaten and what it does */, enemies: [{ boss: id, level, species: id, x: 0, y: 0, z: 2 }],
         floor: () => 0, companions: [{ species: 'porsela' }],
       });
       const phases = [], moves = [];
@@ -174,7 +174,7 @@ test('one continuous body simulation on the falls terrain: attacks, evasions, la
   Object.assign(p, { x: 54, z: -13.6, y: ground.floor(54, -13.6, 2.4), yaw: Math.PI });
   const e = { id: 'raijin', species: 'inkra', boss: 'raijin', x: 54, z: -20, y: ground.floor(54, -20, 2.4), level: 12 };
   const h = heroOf({}); h.skills = [1, 19, 16, 23]; h.gear.offhand = 'offhand0';
-  const F = createCombat({ ...ground, seed: 321, stats: statsOf(h), player: p, enemies: [e], companions: [{ species: 'porsela' }] });
+  const F = createCombat({ ...ground, seed: 321, stats: statsOf({ ...h, level: 12 }), player: p, enemies: [e], companions: [{ species: 'porsela' }] });
   let contact = 0, dodges = 0, clouds = 0, landed = false;
   while (!F.result && F.frame < 7200) {
     const s = F.warnings[0], e = F.primary, a = F.hero;

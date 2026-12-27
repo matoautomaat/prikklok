@@ -25,6 +25,8 @@ function* steps(b) { // one shape at a time, so that somebody who walks on meanw
   }
   return { extras, parts };
 }
+// a breath for who puts people together while you walk: after 4 ms of work the rest waits for the next picture
+export function breather(ms = 4) { let from = 0; return async () => { const t = performance.now(); if (!from) from = t; if (t - from < ms) return; await new Promise(r => setTimeout(r, 12)); from = performance.now(); }; }
 export async function loadCrowd(url, breath = null) { // breath: () => a promise now and then, between two shapes
   let b = new Uint8Array(await bytes(url));
   if (b[0] === 0x1f && b[1] === 0x8b) b = typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : THREE.gunzipSync(b);

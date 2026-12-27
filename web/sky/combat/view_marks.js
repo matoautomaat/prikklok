@@ -161,13 +161,14 @@ export function createMarks(scene, floor) {
     if (k.x === x && k.z === z && k.y === y && k.yaw === yaw && k.r === r && k.width === width && k.mode === mode && k.angle === angle) return;
     Object.assign(k, { x, z, y, yaw, r, width, mode, angle });
     const sx = Math.sin(yaw), sz = Math.cos(yaw), narrow = mode === 2 && angle < Math.PI;
+    const wet = s.source?.boss === 'croaker' && s.source.home ? s.source.home.y + .42 : -Infinity; // PEARL CROAKER: on its water, not on the bottom of its pool
     const span = mode === 1 ? width : 2 * r * (narrow ? Math.sin(angle / 2) : 1);
     // Sampling from the origin's level stops a warning jumping to a bridge far above it.
     for (let j = 0, i = 0; j <= n; j++) for (let l = 0; l <= n; l++, i++) {
       const px = (l / n - .5) * span, pz = (mode === 1 || narrow ? j / n : j * 2 / n - 1) * r;
       const X = x + px * sz + pz * sx, Z = z - px * sx + pz * sz;
       const h = floor(X, Z, y + Math.hypot(px, pz) * .32);
-      pos.setXYZ(i, X, (Number.isFinite(h) && h > y - 3.5 && !(r > 13 && h > y + 1.6) /* PERIL: a great one never climbs the rocks round the place */ ? h : y) + .073, Z);
+      pos.setXYZ(i, X, (Number.isFinite(h) && h > y - 3.5 && !(r > 13 && h > y + 1.6) /* PERIL: a great one never climbs the rocks round the place */ ? Math.max(h, wet) : Math.max(y, wet)) + .073, Z);
       uv.setXY(i, px, pz);
     }
     pos.needsUpdate = uv.needsUpdate = true;

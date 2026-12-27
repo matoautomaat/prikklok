@@ -25,7 +25,7 @@ import { HUNT_PART, TICKET, NEAR_MAX } from '../../web/sky/echo/rules/hunt.js';
 const C = makeCourse(), code = c => e => e.code === c, copy = o => JSON.parse(JSON.stringify(o)), T0 = 1760000000000;
 const nap = ms => new Promise(r => setTimeout(r, ms));
 const box = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), m }; };
-async function world({ level = 45, engine = serverEngine } = {}) {
+async function world({ level = 9, engine = serverEngine } = {}) {
   const G = { now: T0, db: memoryDb(), core: null };
   G.core = createCore(G.db, undefined, async () => engine);
   G.run = (action, args = {}) => G.core.run({ staff: 'me', action, args: copy(args), now: G.now, roll: () => .4 });

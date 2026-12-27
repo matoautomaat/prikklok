@@ -20,7 +20,7 @@ export default { ids: [59], make(kit) {
   function ringOfDust(x, y, z, r, n, fast = 4) { for (let i = 0; i < few(n); i++) { const w = i / few(n) * TAU + noise(i) * .4; puff(a.set(x + sin(w) * r, y + .15, z + cos(w) * r), b.set(sin(w) * fast, .5, cos(w) * fast), .5, 1.7, .75, { drag: 3 }); } }
   function hide() { B?.hide(); S = null; }
   const go = () => { S.leave = S.form < 1 ? (1 - S.form) * FOLD : 0; }; // it goes: from the van or from halfway the change as well
-  function begin(m, F) { S = { m, road: m.road, t: K * R.wind, x: m.p.x, y: m.p.y, z: m.p.z, yaw: m.p.yaw, wheel: 0, speed: 0, walk: 0, go: 0, kick: 0, aim: 0, up: .35, raise: 0, stomp: 0, roar: 0, form: 0, F, land: 0, heat: 0, k: 0, fire: 0, leave: -1, out: 0, trail: 0, step: 0, size: F.enemies.some(e => e.boss && e.hp > 0) ? 1.3 : 1, look: 0 }; clicked = 0; skid = []; shells = []; }
+  function begin(m, F) { S = { m, road: m.road, t: K * R.wind, x: m.p.x, y: m.p.y, z: m.p.z, yaw: m.p.yaw, wheel: 0, speed: 0, walk: 0, go: 0, kick: 0, aim: 0, up: .35, raise: 0, stomp: 0, roar: 0, form: 0, hop: 9, tall: 0, F, land: 0, heat: 0, k: 0, fire: 0, leave: -1, out: 0, trail: 0, step: 0, size: F.enemies.some(e => e.boss && e.hp > 0) ? 1.3 : 1, look: 0 }; clicked = 0; skid = []; shells = []; }
 
   // ---- rubber on the road: two lines that stay a while
   function marks(dt) { for (let i = skid.length - 1; i >= 0; i--) { const q = skid[i]; if ((q.left -= dt) <= 0) { skid.splice(i, 1); continue; } style(0x1d1a18, 0x1d1a18, .62 * min(1, q.left / 2) * q.k, 0); kit.quad('line', a.set(q.x0 - q.sx, q.y0, q.z0 - q.sz), b.set(q.x0 + q.sx, q.y0, q.z0 + q.sz), c.set(q.x1 + q.sx, q.y1, q.z1 + q.sz), d.set(q.x1 - q.sx, q.y1, q.z1 - q.sz), 0, 1); } }
@@ -72,7 +72,7 @@ export default { ids: [59], make(kit) {
 
   function scene(F, dt, m) { // the first 3.4 seconds
     const n = S.t / K; if (n < R.post) {
-      const k = clamp((n - R.in) / (R.post - R.in)), q = along(S.road, k), ox = S.x, oz = S.z; S.x = q.x; S.z = q.z; S.y = kit.ground(q.x, q.z, S.y); S.speed = dt ? hypot(S.x - ox, S.z - oz) / dt : S.speed; S.yaw = q.yaw; S.wheel += S.speed * dt / .44 * (k > .7 ? .3 : 1); S.lean = .1 * smooth((k - .55) / .3) * (1 - smooth((k - .9) / .1)) - .04 * (1 - k); S.dip = -.1 * smooth((k - .6) / .3); S.tilt = turn(q.yaw - q.way) * -.12 * (1 - smooth((k - .85) / .15)); S.steer = turn(q.way - q.yaw) * .5; S.k = clamp((n - R.wind) / 10) * mix(1, .1, glass());
+      const k = clamp((n - R.in) / (R.post - R.in)), q = along(S.road, k), ox = S.x, oz = S.z; S.x = q.x; S.z = q.z; S.hop += dt; const air = clamp(S.hop / .34); S.y = kit.ground(q.x, q.z, S.y - (S.over || 0)); S.over = S.tall * 4 * air * (1 - air); S.y += S.over; S.speed = dt ? hypot(S.x - ox, S.z - oz) / dt : S.speed; S.yaw = q.yaw; S.wheel += S.speed * dt / .44 * (k > .7 ? .3 : 1); S.lean = .1 * smooth((k - .55) / .3) * (1 - smooth((k - .9) / .1)) - .04 * (1 - k) - .22 * (S.tall ? sin(TAU * air) * (1 - air) : 0); S.dip = -.1 * smooth((k - .6) / .3); S.tilt = turn(q.yaw - q.way) * -.12 * (1 - smooth((k - .85) / .15)); S.steer = turn(q.way - q.yaw) * .5; S.k = clamp((n - R.wind) / 10) * mix(1, .1, glass());
       if (show(dt, 0, S.k)) { drive(dt); if (k > .35 && dt) drag(clamp((k - .35) * 2.5)); } return;
     }
     const u = clamp((n - R.post) / (R.up - R.post)), q = S.road; S.k = 1; if (u <= 0 || u < .06) { S.x = q.post.x; S.z = q.post.z; S.yaw = q.face; } S.y = kit.ground(S.x, S.z, S.y); S.lean = S.dip = S.tilt = S.steer = 0; S.speed = 0;
@@ -111,6 +111,11 @@ export default { ids: [59], make(kit) {
       if (s === 'pulse' && ev.n) { // muzzle: fire, smoke, and the whole body goes back
         S.kick = 1; B.at('barrel', from, 0, -.75, 0); B.at('barrel', b, 0, -2.2, 0); const e = kit.byId(ev.targets[0]); shells.push({ n: ev.n, t: 0, time: ev.flies, id: ev.targets[0], off: ev.off || 0, x: e?.x ?? S.x, y: e?.y ?? S.y, z: e?.z ?? S.z, from: from.clone(), far: e ? hypot(e.x - S.x, e.z - S.z) : 4, smoke: 0 });
         c.copy(b).sub(from).normalize(); kit.fly({ cell: 'star', at: a.copy(from).addScaledVector(c, .3), life: .12, size: 2.2, to: 3, edge: FIRE, core: 0xffffff, add: .95 }); kit.fly({ cell: 'glow', at: a, life: .2, size: 3.4, to: 1, edge: FIRE, core: HOT, add: .95 }); for (let i = 0; i < few(8); i++) puff(from, b.copy(c).multiplyScalar(5 - i * .4).add(d.set(noise(i) - .5, noise(i + 4) * .8, noise(i + 8) - .5).multiplyScalar(2.4)), .35, 1.5, .8, { edge: SMOKE, core: ASH, drag: 4 }); spark(from, few(7), 4); ringOfDust(S.x, S.y, S.z, .9, 7, 2.4); if (!kit.reduced) kit.cam?.kick?.(14);
+      }
+      if (s === 'peak' && ev.what === 'bump') { // it drives over someone: its nose goes up, iron on a body, dust and sparks
+        const e = kit.byId(ev.targets[0]), huge = e?.boss, h = huge ? 1.3 : .7; S.hop = 0; S.tall = huge ? .6 : .34; a.set(ev.at.x, y + h, ev.at.z); a.x += (S.x - a.x) * .35; a.z += (S.z - a.z) * .35;
+        kit.fly({ cell: 'star', at: a, life: .16, size: huge ? 3.4 : 2.3, to: huge ? 4.6 : 3.2, edge: BRASS, core: 0xffffff, add: .95 }); kit.fly({ cell: 'ring', at: a, life: .24, size: .6, to: huge ? 4.4 : 3, edge: PALE, core: 0xffffff, add: .5 }); spark(a, few(12), 7, .12); ringOfDust(ev.at.x, y, ev.at.z, .5, huge ? 14 : 9, huge ? 6 : 4.5);
+        for (let i = 0; i < few(6); i++) puff(a, b.set(sin(ev.yaw + (i % 2 ? 1 : -1) * .7) * (4 + i), 1.6 + noise(i), cos(ev.yaw + (i % 2 ? 1 : -1) * .7) * (4 + i)), .4, 1.7, .7, { drag: 3 }); if (e) kit.tint(e, 0xffffff, .3); if (!kit.reduced) kit.cam?.kick?.(huge ? 16.5 : 15); return;
       }
       if (s === 'peak') { const big = ev.what === 'roar'; if (ev.what === 'step') { S.land = 1; S.t = max(S.t, K * R.up); } ringOfDust(S.x, S.y, S.z, .8, big ? 16 : 14, big ? 8 : 5); if (!kit.reduced) kit.cam?.kick?.(big ? 16 : ev.what === 'stomp' ? 16 : 20); S.wave = { t: 0, r: big ? 7 : 3.2 }; }
       if (s === 'end' && S.leave < 0) go();

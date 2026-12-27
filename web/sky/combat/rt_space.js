@@ -52,6 +52,20 @@ export function trace(F, p, yaw, length, ground = p.y) {
   return prev;
 }
 
+// The ground under you, also in a jump: measured from your own height every step beside you is a step down, so a line on the ground ended where it began and the spell did not come.
+export function soil(F) {
+  const p = F.player; if (Number.isFinite(F.hero.land)) return F.hero.land; if (p.ground) return p.y;
+  const y = F.floor(p.x, p.z, p.y); return Number.isFinite(y) && Math.abs(p.y - y) < 6 ? y : p.y;
+}
+
+// A spell carried you in one step from `was` to where you are now: over the ground, never straight through it. A line under a hump of rock would leave you
+// inside it, and the walking then puts you out at the edge of the land. low: the ground you were on -> the ground you are on
+export function follow(F, p, was, low) {
+  const n = Math.ceil(dist(was, p) / .25);
+  for (let i = 1; i <= n; i++) { const y = F.floor(was.x + (p.x - was.x) * i / n, was.z + (p.z - was.z) * i / n, low); if (Number.isFinite(y)) low = y; }
+  p.y = p.ground ? low : Math.max(p.y, low); return low;
+}
+
 export function emit(F, type, to, meta = {}) {
   const { x, y, z } = to;
   F.events.push({ type, x, y, z, from: F.player, to, skill: 0, combo: 0, element: 'physical', ...meta });

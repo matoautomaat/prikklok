@@ -6,6 +6,7 @@ import { stoneArt } from '../echo/craft_art.js'; // the same small pictures as o
 import { createParts, dustArt, safe } from './reward_parts.js';
 import { ITEMS, JEWEL, compare, goalOf, inOrder, together } from './reward_words.js';
 import { SKILLS } from './rt_skills.js';
+import { shownOf } from '../echo/rules/mood.js'; // LEVELS
 
 const { sin, cos, PI, min, max } = Math, cream = 0xfff3d6, gold = 0xffd873;
 export const PUFF = .55, LIGHTS = 10, SHOW = 2800; // seconds after the last blow; how many lights; how long the card stays
@@ -79,7 +80,7 @@ export function createWinCard({ box, t, word, settings, open, learn = null, hero
     // What now: only when your goal can be done at once. Your level stands in its own bar, who is near above the animal itself (the owner: this card was far too big).
     if (!(d.levels > 0 && learn) && goal && goal.kind !== 'win' && goal.have >= goal.need) rows.push(parts.next(goal));
     el.classList.toggle('is-full', shown.length > 1 || d.levels > 0);
-    el.innerHTML = `${head(d.names, d.lost, d.late)}<div class="rt-won-xp">${d.xp > 0 ? `<b>+${Math.round(d.xp)}</b><small>${word('experience', '经验')}</small>` : ''}${d.levels > 0 && h ? `<em>${word('Now level ', '升到 ')}${h.level}${word('', ' 级')}</em>` : ''}${stuff}</div><div class="rt-won-list">${rows.join('')}</div>`;
+    el.innerHTML = `${head(d.names, d.lost, d.late)}<div class="rt-won-xp">${d.xp > 0 ? `<b>+${Math.round(d.xp)}</b><small>${word('experience', '经验')}</small>` : ''}${d.levels > 0 && h ? `<em>${word('Now level ', '升到 ')}${shownOf(h)}${word('', ' 级')}</em>` : ''}${stuff}</div><div class="rt-won-list">${rows.join('')}</div>`;
     [...el.lastChild.children].forEach((r, i) => r.style.setProperty('--i', i));
     const look = el.querySelector('button'), id = shown.find(g => !g.dust)?.id; if (look && id) look.onclick = () => { hide(); open(id); };
     for (const b of el.querySelectorAll?.('[data-wear]') || []) b.onclick = () => put(b);

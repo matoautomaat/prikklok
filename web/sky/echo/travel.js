@@ -18,6 +18,8 @@ import { HERD } from '../places/turtle.js';
 import { LANDS, openPlace, placeOf } from '../courses.js';
 import { LIMIT } from '../fetch.js';
 import { addHouses } from './houses.js'; // HOUSE
+import { landBand } from './rules/wilds.js';
+import { chip } from './bands_show.js';
 
 const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, wrap = a => a - TAU * Math.round(a / TAU), soft = u => { u = clamp(u); return u * u * (3 - 2 * u); }, out = u => 1 - (1 - clamp(u)) ** 3, nap = ms => new Promise(r => setTimeout(r, ms));
 const url = p => new URL(p, import.meta.url).href;
@@ -107,10 +109,10 @@ export function dropVeil(ms = 900) { const v = veil; if (!v) return; veil = null
 WORDS.house = ['House', '小屋']; // HOUSE
 // Walking up to the pier can leave momentum in the runner for several frames.
 // Capture the controls here so the picker stays open until a deliberate choice.
-export function openFerryMap(root, here, lang, input, done, more = null) { // more(el, close): a corner of its own (houses.js)
+export function openFerryMap(root, here, lang, input, done, more = null, level = 0) { // more(el, close): a corner of its own (houses.js)
   cloth(root.ownerDocument); const el = root.ownerDocument.createElement('div'), zh = lang === 'zh' ? 1 : 0, spot = k => (LANDS.length > 4 && HERD[k].at5) || HERD[k].at, ring = LANDS.map(spot).map(([x, y]) => [x, y * 1.12, Math.atan2(y - 52, x - 50)]).sort((a, b) => a[2] - b[2]), way = ring.map(([x, y], i) => { const [u, v] = ring[(i + 1) % ring.length], mx = (x + u) / 2, my = (y + v) / 2; return `M${x} ${y}Q${(mx + (mx - 50) * 0.3).toFixed(1)} ${(my + (my - 56) * 0.3).toFixed(1)} ${u} ${v}`; }).join(''); el.className = 'sky-map';
   el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label', say('where', lang));
-  el.innerHTML = `<div><svg viewBox="0 0 100 112" preserveAspectRatio="none"><g fill="none" stroke="#fffaea" stroke-width=".7" stroke-dasharray="1.6 2.2" stroke-linecap="round" opacity=".8"><path d="${way}"/></g></svg><h3>${say('where', lang)}</h3>${LANDS.map(k => `<button data-k="${k}" ${k === here ? 'disabled' : ''} style="left:${spot(k)[0]}%;top:${spot(k)[1]}%"><b style="background-image:url(${url(`../assets/lands/${k}.webp`)})"></b><span>${say(k === here ? 'here' : k, lang)}</span>${HERD[k].note && k !== here ? `<em>${HERD[k].note[zh]}</em>` : ''}</button>`).join('')}</div><button class="sky-map-close" type="button" aria-label="${zh ? '关闭' : 'Close'}">×</button>`;
+  el.innerHTML = `<div><svg viewBox="0 0 100 112" preserveAspectRatio="none"><g fill="none" stroke="#fffaea" stroke-width=".7" stroke-dasharray="1.6 2.2" stroke-linecap="round" opacity=".8"><path d="${way}"/></g></svg><h3>${say('where', lang)}</h3>${LANDS.map(k => `<button data-k="${k}" ${k === here ? 'disabled' : ''} style="left:${spot(k)[0]}%;top:${spot(k)[1]}%"><b style="background-image:url(${url(`../assets/lands/${k}.webp`)})"></b><span>${say(k === here ? 'here' : k, lang)}</span>${level && landBand(k) ? chip(landBand(k), level) : ''}${HERD[k].note && k !== here ? `<em>${HERD[k].note[zh]}</em>` : ''}</button>`).join('')}</div><button class="sky-map-close" type="button" aria-label="${zh ? '关闭' : 'Close'}">×</button>`;
   let open = true;
   function close(destination, dispose = false) {
     if (!open) return;
@@ -157,7 +159,7 @@ export async function createTravel(o) {
     map = openFerryMap(root, here, lang, o.input, destination => {
       map = null;
       if (destination?.house) fly('house', { visit: destination.visit }); else if (destination) fly(destination);
-    }, (el, close) => addHouses(el, { store: o.store, lang, here, visit: o.visit, go: q => close({ house: true, visit: q.visit }) }));
+    }, (el, close) => addHouses(el, { store: o.store, lang, here, visit: o.visit, go: q => close({ house: true, visit: q.visit }) }), o.store?.state?.hero?.level || 1);
     sound?.play?.('sail', { vol: 0.7 });
   }
 
