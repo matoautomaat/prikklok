@@ -36,3 +36,11 @@ export async function afar(key, tier = 'low', drop = 0) { // drop: you are set d
   }
   return out;
 }
+// five minutes on foot from pack to pack, the nearest one first, and you stay eight seconds: is the whole pack there at 20 m, and how long do you stand in its home before it is? Only homes on your own height count: this walker goes in a straight line, no hills and no stairs
+export async function stroll(key, secs = 300, pace = 4.5) {
+  const C = await land(key), l = wildsAt(T0, C.homes), [first, ...left] = packsOf(C, l), out = []; if (!first) return out; const X = world(C, l, first.h), me = X.me, off = q => Math.hypot(q.h.x - me.x, q.h.z - me.z); let t = 0;
+  while (t < secs && left.length) { left.sort((a, b) => off(a) - off(b)); const e = left.shift(), { h, q } = e, whole = () => q.every(w => { const o = X.wild.list.get(w.id); return o?.B && !o.out && o.fade > .6; }), r = { home: h.id, n: q.length, far: null, wait: 0 };
+    for (let d; (d = off(e)) > 6;) { if (d <= 20) r.far ??= whole(); const DT = X.step(h), v = pace * DT / d; t += DT; me.vx = (h.x - me.x) / d * pace; me.vz = (h.z - me.z) / d * pace; me.x += (h.x - me.x) * v; me.z += (h.z - me.z) * v; me.y += (h.y - me.y) * v; }
+    me.vx = me.vz = 0; while (!whole() && r.wait < 20) r.wait += X.step(h); for (let i = 0; i < 160; i++) t += X.step(h); t += r.wait; if (Math.abs(me.y - h.y) < 2.5) out.push(r); }
+  return out;
+}
