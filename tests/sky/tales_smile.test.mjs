@@ -10,6 +10,7 @@ for (const w of ['shuo', 'una']) /* Eira has a painted smile and closed eyes of 
   assert.ok(fs.statSync(at(`tales/lid_${w}.webp`)).size < 20000);
 });
 test('Eira keeps the face of her own, nothing is hung on her', () => { const { extras, parts } = pack('eira'), old = pack('eira').parts; assert.equal(FREE.eira, undefined); assert.equal(extras.folk.eira.face, 'fair'); smiles(extras, parts); assert.deepEqual(parts.eira.J, old.eira.J); assert.deepEqual(parts.eira.W, old.eira.W); });
+test('sable only blinks: her mouth stays as it was', () => { const { extras, parts } = pack('sable'), old = pack('sable').parts; smiles(extras, parts); for (const k in parts) for (const c of ['P', 'J', 'W', 'U']) if (parts[k][c]) assert.deepEqual(parts[k][c], old[k][c], `${k} ${c}`); assert.ok(FREE.sable && fs.statSync(at('tales/lid_sable.webp')).size < 20000); });
 test('the closed eyes lie in an empty corner of her picture', () => {
   for (const w in FREE) { const { parts } = pack(w), [x0, y0] = FREE[w], m = 8, box = [x0 - m, y0 - m, x0 + 256 + m, y0 + 96 + m];
     for (const k in parts) { const { U, I } = parts[k]; if (!U || !I) continue; for (let i = 0; i < I.length; i += 3) { const T = [0, 1, 2].map(j => [U[I[i + j] * 2] / 65535 * 1024, U[I[i + j] * 2 + 1] / 65535 * 1792]);
