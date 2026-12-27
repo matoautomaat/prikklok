@@ -2,15 +2,15 @@
 The picture of the face lies on it as seen from the front; past the cheek it is unrolled."""
 from kit import *
 CHIN = 1.592; ZH = .004; FU, FV0, FV1 = .095, -.012, .210 # the picture of the face: that far to both sides, from below the chin to the hair
-STD = [(0, .0175, .0800, .050), (.010, .0305, .0818, .055), (.022, .0425, .0800, .062), (.040, .0555, .0785, .072), (.062, .0628, .0795, .085), (.085, .0672, .0815, .095), (.110, .0702, .0830, .101), (.135, .0718, .0850, .105), (.165, .0730, .0850, .104), (.195, .0690, .0740, .094), (.220, .0560, .0530, .074), (.238, .0340, .0280, .044), (.246, .0010, .0010, .001)]
+STD = [(0, .0135, .0800, .050), (.010, .0255, .0818, .055), (.022, .0372, .0800, .062), (.040, .0502, .0785, .072), (.062, .0586, .0795, .085), (.085, .0652, .0815, .095), (.110, .0698, .0830, .101), (.135, .0718, .0850, .105), (.165, .0730, .0850, .104), (.195, .0690, .0740, .094), (.220, .0560, .0530, .074), (.238, .0340, .0280, .044), (.246, .0010, .0010, .001)]
 def final(V): # drawn first with a long face; here the lower half becomes shorter and the head sinks a little into the collar
-    V = np.array(V, float); y = V[..., 1]; Y = np.maximum(y - CHIN, 0); V[..., 1] = y - .014 * step(1.50, 1.59, y) - np.minimum(Y, .115) * .155; return V
+    V = np.array(V, float); y = V[..., 1]; Y = np.maximum(y - CHIN, 0); V[..., 1] = y - .021 * step(1.50, 1.59, y) - np.minimum(Y, .115) * .155; return V
 def section(o={}): return table([(y, w * o.get('wide', 1) * (1 + o.get('jaw', 0) * max(0, 1 - y / .07)), f, b) for y, w, f, b in STD])
 g = lambda x, s: np.exp(-(x / s) ** 2)
 def relief(x, y, o={}):
     n = o.get('nose', 1); t = np.clip((.122 - y) / .056, 0, 1); ridge = (.0035 + .0165 * t ** 1.25) * np.clip((y - .0585) / .0065, 0, 1) * np.clip((.134 - y) / .014, 0, 1); z = n * ridge * g(x, .0052 + .0034 * t); z += .0045 * g(np.abs(x) - .0095, .0048) * g(y - .0645, .0055)
     z += .0022 * g(y - .1375, .007) * g(np.abs(x) - .028, .022) - .0062 * g(y - .1165, .0095) * g(np.abs(x) - .0325, .0135); z += .0030 * g(y - .0485, .0036) * g(x, .015) - .0020 * g(y - .0446, .0022) * g(x, .019) + .0038 * g(y - .0400, .0042) * g(x, .013) - .0026 * g(y - .0300, .006) * g(x, .015); z += .0036 * g(y - .012, .010) * g(x, .016); z += .0040 * g(y - .087, .014) * g(np.abs(x) - .050, .015) - .0022 * g(y - .058, .013) * g(np.abs(x) - .050, .012); return z
-rise = lambda a: .056 * step(.35, 1.75, np.abs(a)) + .012 * step(1.7, 3.1, np.abs(a))
+rise = lambda a: .0042 * step(.05, .75, np.abs(a)) + .056 * step(.35, 1.75, np.abs(a)) + .012 * step(1.7, 3.1, np.abs(a))
 def point(a, y, S, o={}): # a: how far round from the front; y from the chin
     w, f, b = np.moveaxis(S(y), -1, 0); s, c = np.sin(a), np.cos(a); p = 2 / 2.25; x = w * np.sign(s) * np.abs(s) ** p; z = np.where(c > 0, f * np.abs(c) ** p, -b * np.abs(c) ** p); return np.stack([x, y, z + relief(x, y, o) * (c > 0)], -1)
 def scalp(o={}): S = section(o); return lambda a, y, d=0.: (lambda P: P + (lambda n: n / np.linalg.norm(n, axis=-1, keepdims=True))(P - A(0, .125, -.008)) * np.asarray(d)[..., None] + A(0, CHIN, ZH))(point(np.asarray(a, float), np.asarray(y, float), S))

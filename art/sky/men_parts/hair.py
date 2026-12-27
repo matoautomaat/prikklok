@@ -7,7 +7,7 @@ STRIP = dict(full=(.01, .25), wide=(.27, .47), soft=(.48, .66), torn=(.67, .84),
 def surf(a, y, d=0.): # a place on the hair: a in degrees
     a = np.radians(np.asarray(a, float)); y = np.asarray(y, float); d = np.asarray(d, float); h = np.clip((y - YC) / (RY + d), 0, 1); r = np.sqrt(np.maximum(1 - h ** 2.15, 0)); low = np.clip((YC - y) / .13, 0, 1); r = r * (1 - .12 * low ** 2); c = np.cos(a); return np.stack([np.sin(a) * (RX + d) * r, np.minimum(y, YC + RY + d) + CHIN, ZH + ZC + c * np.where(c > 0, RF + d, RB + d) * r], -1)
 S = lambda *q: np.array([surf(*p) if len(p) == 3 else surf(p[0], p[1], .0) for p in q])
-LINE = [(-180, .020), (-140, .022), (-118, .050), (-104, .118), (-92, .136), (-82, .128), (-74, .098), (-69, .115), (-60, .156), (-42, .180), (-20, .188), (0, .186)]
+LINE = [(-180, .020), (-140, .022), (-118, .050), (-104, .118), (-92, .136), (-82, .128), (-74, .098), (-69, .115), (-60, .162), (-42, .186), (-20, .197), (0, .195)]
 def line(a, up=0.): t = table(LINE)(-np.abs(np.asarray(a, float)))[..., 0]; return t + up * step(100, 60, np.abs(a))
 def cap(s, lo, cell='hair', d=.010, up=0., part=0., turn=0.): # the volume: strands run from the hairline to the crown
     n = 24 if lo else 32; a = np.linspace(-180, 180, n + 1); k = np.linspace(0, 1, 6 if lo else 10)[:, None]; b = line(a, up)[None]; y = b + (YC + RY + d - .0005 - b) * (1 - (1 - k) ** 1.6); dd = d * step(0, .22, k) + .0010; P = surf((a[None] + turn * k), y, dd); w = np.abs((a / 180 * 4 + 40) % 2 - 1); s.sheet(P, uv(cell, (.012 + .236 * w)[None].repeat(len(k), 0), (.04 + .62 * (1 - k)).repeat(n + 1, 1)), hold(head=1), .8, flip=True, tag='cap')
@@ -48,3 +48,9 @@ def blade(s, C, w, side=0., end=1., n=11, cell='hair', strip='one', bow=.42, Wt=
 def tuft(s, C, w, k=3, lo=False, n=11, seed=1, fan=.62, **o): # a few of them from one root, that part towards their ends
     q = np.random.default_rng(seed); k = 1 if lo else k
     for j in range(k): f = j - (k - 1) / 2; blade(s, C, w * (1.15 if k == 1 else .74 - .06 * abs(f)), side=f * fan * 1.5, end=1 - .11 * abs(f) - .12 * q.random() * (k > 1), n=6 if lo else n, strip=('one', 'two')[j % 2], up=.0011 * j, wave=.16 * (k > 1), ph=q.random() * 6, **o)
+def sweep(s, E0, E1, strip='wide', n=15, m=4, cell='hair', bulge=.22, v=(.03, .97), Wt=None, tag='lock'):
+    """One broad group of hair between two edges (E0 towards the face): it rises from the parting, turns over and runs out in thin ends, cut out of the picture."""
+    E = []; k = np.linspace(0, 1, n) ** 1.25
+    for C in (E0, E1): C = curve(np.asarray(C, float), 240); e = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))] ; E.append(np.stack([np.interp(k * e[-1], e, C[:, j]) for j in range(3)], 1))
+    u = np.linspace(0, 1, m); P = E[0][:, None] * (1 - u)[None, :, None] + E[1][:, None] * u[None, :, None]; w = np.linalg.norm(E[1] - E[0], axis=1); T = np.gradient((E[0] + E[1]) / 2, axis=0); O = np.cross(T, E[1] - E[0]); O /= np.linalg.norm(O, axis=1, keepdims=True) + 1e-9; c = (E[0] + E[1]) / 2 - A(0, CHIN + .10, ZH - .012); O *= np.sign((O * c).sum(1, keepdims=True)); P = P + O[:, None] * (w[:, None] * bulge * 4 * (u * (1 - u))[None])[..., None]
+    a, b = STRIP[strip] if cell == 'hair' else (0, 1); U = uv(cell, (a + (b - a) * u)[None].repeat(n, 0), (v[0] + (v[1] - v[0]) * k)[:, None].repeat(m, 1)); vol = np.einsum('ij,ij->i', np.cross(P[:-1, 2] - P[:-1, 1], P[1:, 1] - P[:-1, 1]), O[:-1]).sum(); s.sheet(P, U, Wt or (lambda V: w_hair(V, True)), .8, flip=vol > 0, tag=tag)
