@@ -23,6 +23,7 @@ const ROLES = [
   { key: 'mate', ahead: 0.35, more: 0.06, side: 1.5, every: [9, 15] },
   { key: 'dawdler', ahead: -1.7, more: -0.12, side: 1.7, every: [7, 12] },
 ];
+const WAYS = [-1.35, 1.35, -0.75, 0.75, 0]; // somebody who walks with you stands within reach of your hands (carry.js), on the other side when there is no room on her own
 const LIKES = { playful: [3, 1, 1], brave: [2.6, 2, 0], proud: [1.4, 2.6, 1], calm: [0, 2.2, 2.4], shy: [0, 1.6, 3] }; // which temper likes which place
 const CRUMBS = 72, STEP = 0.75, LOST = 17, NEAR = 11; // the way you went: how many places, how far apart; so far away is lost; so far it smells a find
 
@@ -128,10 +129,10 @@ export function createPack({ W, C, w, beasts, me, say = null, person = false }) 
     else { gaze(o, me.x, me.y + 1.2, me.z, 1.2); if (R() < 0.35 && !o.B.busy) { o.B.do('hop'); sound(o, 'happy', 0.4); } }
   }
   function rest(o, d) { // you stand still: they come and stay with you
-    const b = o.b; if (!idle(o) || (o.next -= 0.15) > 0) return; const eye = me.y + 1.1;
+    const b = o.b; if (person && d > 2.1) o.next = Math.min(o.next, 0.6); /* she does not wait where you cannot reach her */ if (!idle(o) || (o.next -= 0.15) > 0) return; const eye = me.y + 1.1;
     const e = w.camera?.matrixWorld?.elements, back = e ? Math.atan2(e[12] - me.x, e[14] - me.z) : face + Math.PI;
-    if (!waits(o) && (d > 3.1 || d < 0.9 + b.r || (b.x - me.x) * Math.sin(back) + (b.z - me.z) * Math.cos(back) > 0.75)) { for (let i = 0; i < 5; i++) { // never between you and the camera
-      const a = back + Math.PI + (o.role === ROLES[0] ? 0.5 : o.role === ROLES[1] ? -1.35 : 1.5) + (R() - 0.5) * 0.7, l = 1.5 + b.r + R() * 0.7, x = me.x + Math.sin(a) * l, z = me.z + Math.cos(a) * l; if (nav.free(x, me.y + 0.3, z, b.r, b) && Math.abs(nav.F - me.y) < 0.9 && nav.straight(b, x, z, 9)) { if (o.pose) plan(o, 'turn', x, 0, z, 0.2); plan(o, 'go', x, b.walk * 1.5, z); plan(o, 'turn', me.x, 0, me.z, 0.9); break; } } o.next = 0.8; return; }
+    if (!waits(o) && (d > (person ? 2.1 : 3.1) || d < 0.9 + b.r || (b.x - me.x) * Math.sin(back) + (b.z - me.z) * Math.cos(back) > 0.75)) { for (let i = 0; i < 5; i++) { // never between you and the camera
+      const a = back + Math.PI + (person ? WAYS[i] : o.role === ROLES[0] ? 0.5 : o.role === ROLES[1] ? -1.35 : 1.5) + (R() - 0.5) * 0.7, l = person ? 1.35 + R() * 0.45 : 1.5 + b.r + R() * 0.7, x = me.x + Math.sin(a) * l, z = me.z + Math.cos(a) * l; if (nav.free(x, me.y + 0.3, z, b.r, b) && Math.abs(nav.F - me.y) < 0.9 && nav.straight(b, x, z, 9)) { if (o.pose) plan(o, 'turn', x, 0, z, 0.2); plan(o, 'go', x, b.walk * 1.5, z); plan(o, 'turn', me.x, 0, me.z, 0.9); break; } } o.next = 0.8; return; }
     const q = R(); if (o.pose === 'sleep') { o.next = 6; return; }
     if (still > 26 && o.role !== ROLES[0] && q < 0.5) { plan(o, 'do', 'sleep', 3); o.next = 12; return; }
     if (o.pose === 'sit') { gaze(o, me.x, eye, me.z, 1.6); o.next = 3 + R() * 4; if (q < 0.25) { plan(o, 'turn', me.x, 0, me.z, 0.6); plan(o, 'do', 'happy', 0); } return; }

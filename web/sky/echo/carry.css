@@ -2,3 +2,5 @@
 .sky .sky-do.cy-talk { height:36px; padding:0 13px 0 8px; border-radius:18px; order:-1; display:none; background:linear-gradient(rgba(40,62,84,.86),rgba(28,46,66,.9)) }
 .sky .sky-do.cy-talk.is-on { display:flex }
 .cy-talk .sky-i { font-size:20px } .cy-talk b { font-size:14px } .cy-talk::after { inset:-4px }
+/* a phone on its side: beside "Carry", not above it. Above it is the place of the buttons for friends, talking and music (held by tests/sky/ride_screen.test.mjs) */
+@media (orientation:landscape) and (max-height:480px) { .sky .sky-do.cy-talk { position:absolute; right:calc(100% + 8px); bottom:4px; width:max-content; white-space:nowrap } }

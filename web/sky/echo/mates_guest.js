@@ -1,8 +1,9 @@
 // WOLKENTUIN, playing together: the princess who walks with a friend, as his own page has it (guest.js). One at a time, that of the nearest friend; on a small
-// phone not beside your own. When he has somebody in his arms (carry.js) you see that too. She goes the way he went, floats when he glides and steps out of the picture when somebody fights. Nothing here is kept.
+// phone, with your own beside you, only when he is close by. When he has somebody in his arms (carry.js) you see that too. She goes the way he went, floats when he glides and steps out of the picture when somebody fights. Nothing here is kept.
 import { floorAt } from '../sim.js';
 import { doingOf } from './mates_say.js';
 import { createHold } from './carry_pose.js'; import { DOWN, UP, createTwo } from './ride_two.js';
+const NEAR = 14; // metres: on a small phone, while your own princess is with you too
 const { hypot, sin, cos, atan2, min, max, PI } = Math, wrap = a => a - PI * 2 * Math.round(a / (PI * 2)), KNOWN = /^(braid|apple|sea|soldier|frog|ice|thorn|reader|carpet|archer|orin|kael)$/, ARMS = /^carry\.(braid|apple|sea|soldier|frog|ice|thorn|reader|carpet|archer|orin|kael|tove)$/, OUT = { x: 0, y: 0, z: 0, yaw: 0 };
 export const carries = P => ARMS.exec((P?.tale && P.track ? doingOf(P).what : P?.doing?.what) || '')?.[1] || ''; // the word of another page: only these names, else nobody
 const whom = P => carries(P) || (KNOWN.test(P.guest || '') ? P.guest : '');
@@ -23,7 +24,7 @@ export function createMatesGuest({ C, w, seat = () => null }) {
         if (on) { if (!R && !two.falls) { const y = F.o.yaw || 0, x = F.x + cos(y) * .95, z = F.z - sin(y) * .95, g = floorAt(C, x, z, F.y + .6); two.down(Object.assign(OUT, { x, z, y: g > -1e8 && Math.abs(g - F.y) < 1.5 ? g : F.y, yaw: y })); } two.k = two.falls ? max(0, two.k - dt / DOWN) : min(1, two.k + dt / UP); two.place(dt); const P = B.P; B.root.position.set(P.x, two.cradle.y - .86, P.z); B.yaw = P.yaw; k = F.c.root.visible ? 1 : 0; B.fade(k).update(dt); if (!F.c.before) F.c.umb.visible = F.c.open > .02 || two.k < .4; s.y = F.y; if (two.falls && two.k <= 0) { s.y = OUT.y; off(); } return; } }
       if (held !== F || !B) return; hold.place(dt); B.root.position.set(B.P.x, B.P.y, B.P.z); B.root.rotation.y = B.yaw = B.P.yaw; B.fade(F.c.root.visible ? 1 : 0).update(dt); },
     update(L, dt, own) {
-      const F = L.find(F => whom(F.P) && !(whom(F.P) === 'ice' && w.herSnow) && F.d < 34 && F.c?.root.visible), alone = w.look?.tier === 'low' && w.herOwn, id = F && whom(F.P), now = F && !alone ? F.P.id + id : '';
+      const F = L.find(F => whom(F.P) && !(whom(F.P) === 'ice' && w.herSnow) && F.d < 34 && F.c?.root.visible), id = F && whom(F.P), alone = w.look?.tier === 'low' && w.herOwn && F?.d > (key === F?.P.id + id ? NEAR + 4 : NEAR), now = F && !alone ? F.P.id + id : '';
       if (on && (!L.includes(on) || now !== key)) off(); if (on) return; if (held && !L.includes(held)) free(); if (now !== key && !held) { if (!now) { if (B && (k -= dt * 2) <= 0) drop(); else B?.fade(max(0, k)).update(dt); return; } if (coming !== now) come(F, id); if (!B || key !== now) return; }
       if (!B || held) return; hold.ready(B.P, 1.5); const y = F.o.yaw || 0, tx = F.x - cos(y) * 1.3 - sin(y) * .7, tz = F.z + sin(y) * 1.3 - cos(y) * .7, up = !!F.p?.glide, g = floorAt(C, s.x, s.z, max(s.y, F.y) + .7); if (!(hypot(tx - s.x, tz - s.z) < 12)) { s.x = tx; s.z = tz; s.y = F.y; k = 0; }
       const dx = tx - s.x, dz = tz - s.z, d = hypot(dx, dz), v = min(9, d * 3), m = d > .25 ? min(d, v * dt) / d : 0; s.x += dx * m; s.z += dz * m; const to = up ? F.y + .1 : g > -1e8 && Math.abs(g - F.y) < 2.5 ? g : F.y; s.y += (to - s.y) * min(1, dt * 8); s.yaw = wrap(s.yaw + wrap((d > .4 ? atan2(dx, dz) : atan2(F.x - s.x, F.z - s.z)) - s.yaw) * min(1, dt * 6));
