@@ -85,7 +85,16 @@ export const ASHYOKE = {
   hints: [['After his hoof the floor bursts further out. Get out, then in again.', '他跺脚之后，外圈地面会炸开。先出去，再回来。'], ['The chains do not reach his chest. Run in.', '锁链甩不到他胸前，快跑进去。'], ['Three hammer blows. Walk along with the free path.', '三次重锤，跟着安全的路一起走。']],
   gives: { stones: { amber: 8, star: 4 } },
 };
-export const WILD_GIANTS = [BELLHART, CROAKER, PLOUGH, SKERROK, EMPRESS, ASHYOKE]; // they live out in a land: none of the five
+// ECHO ISLES: The Uninvited, the giant of the Hundred-Year Night (Elowen's story). None of the five, and she opens no door. She does not die: she sinks on her knees, and somebody brings her a chair.
+export const UNINVITED = {
+  id: 'uninvited', name: ['The Uninvited', '未请之客'], family: 'dusk', level: 36, stage: 1, temper: 'calm', moves: [], land: 'haunt', realtime: true, core: 18,
+  hint: ['At the long table there is one chair too many.', '长桌旁，多出了一把椅子。'], note: ['She only wanted to sit with the others.', '她只是想和大家坐在一起。'],
+  rig: 'hopper', like: 'inkra', size: 8.4, r: 2.2, glow: '#e8c98a', life: 1, base: { health: 160, power: 230, defense: 80, speed: 56 },
+  parts: [1, 2, 3].map(() => ({ family: 'dusk', opens: {}, open: 2, dance: [] })),
+  hints: [['Her walls of thread can be cut. Two blows are enough.', '她的线墙可以砍断，两下就够。'], ['The hands of the clock always go the same way round. Walk against them.', '指针总往同一个方向转，迎着它走。'], ['When everything comes loose, run to the empty chair.', '当一切都散开时，跑到空椅子旁边。']],
+  gives: { stones: { jade: 6, amber: 4 } },
+};
+export const WILD_GIANTS = [BELLHART, CROAKER, PLOUGH, SKERROK, EMPRESS, ASHYOKE, UNINVITED]; // they live out in a land: none of the five
 export const HIDE = 0.3, OPEN = 2.6;         // what is left of a blow on its hide; and on the weak place
 export const HEAVY = 0.45;                  // a push moves somebody so big less
 const UNDER = 0.03, OVER = 0.02;            // levels. Too young: every level counts double. Stronger than it: then it gives more too, so it stays a giant

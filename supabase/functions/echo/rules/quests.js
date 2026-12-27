@@ -46,7 +46,7 @@ export const QUESTS = [{
     { id: 'carry', text: ['Carry Elowen to the house', '把艾萝温抱回宅子'], sub: c => (night(c.s.tales?.rose, c.now).m ? ['Pick her up and lay her down in the hall.', '抱起她，让她躺在大厅里。'] : ['Something in the wood is awake as well.', '林子里还有别的东西醒着。']) },
     { id: 'candles', text: ['Light five birthday candles', '点亮五支生日蜡烛'], sub: c => { let n = 0; for (let b = night(c.s.tales?.rose, c.now).c & ALL; b; b >>= 1) n += b & 1; return [`One in every room downstairs. ${n} of 5 burn.`, `楼下每间屋子各一支，已经点亮${n}/5。`]; } },
     { id: 'dream', text: ['Follow Elowen into her dream', '走进艾萝温的梦'], sub: () => ['Look at the chair with no name in the dining room first. Then go back to her.', '先看看餐厅里那把没有名字的椅子，再回到她身边。'] },
-    { id: 'boss', text: ['Stand before the Uninvited', '面对未受邀的人'], sub: () => ['Poor old Magda, they say. Nobody invited her. At the top of the dream; friends can help.', '大家都说，可怜的老玛格达，没有人邀请她。她在梦的最高处，可以叫朋友帮忙。'] },
+    { id: 'boss', text: ['Stand before the Uninvited', '面对未请之客'], sub: () => ['Poor old Magda, they say. Nobody invited her. At the top of the dream; friends can help.', '大家都说，可怜的老玛格达，没有人邀请她。她在梦的最高处，可以叫朋友帮忙。'] },
     { id: 'chair', text: ['Bring her the empty chair', '把空椅子带给她'], sub: () => ['She asks so kindly. It stands in the dining room, she sits on the lawn before the house.', '她问得那么客气。椅子在餐厅里，她坐在宅子前的草地上。'] },
   ],
 }];

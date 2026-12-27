@@ -1,5 +1,5 @@
 // THE DREAM CLIMB: what its wood, carpet, linen, brass and roses are painted with: one sheet, made here when the dream is made. No file, no download.
-//   dreamSheet(low) -> a picture (null where there is no screen)      put(cell, u, v) -> [u, v] on the sheet; u from the left, v from above, 0..1
+//   dreamSheet(low) -> a picture (null where none can be drawn)      put(cell, u, v) -> [u, v] on the sheet; u from the left, v from above, 0..1
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 const { sin, cos, abs, PI, min, max } = Math, TAU = PI * 2, W = 1024, H = 1536, N = 256;
 // [x, y, how big]
@@ -7,7 +7,7 @@ const CELL = { dial: [0, 0, 512], dial13: [512, 0, 512] }; ['wood', 'carpet', 'g
 export const put = (k, u, v) => { const [x, y, s] = CELL[k], e = k === 'white' ? s / 2 : 4; return [(x + e + (s - 2 * e) * max(0, min(1, u))) / W, (y + e + (s - 2 * e) * max(0, min(1, v))) / H]; };
 
 export function dreamSheet(low) {
-  if (typeof document === 'undefined') return null; const k = low ? 1 : 2, c = document.createElement('canvas'); c.width = W * k; c.height = H * k; const g = c.getContext('2d'); g.scale(k, k);
+  if (typeof document === 'undefined') return null; const k = low ? 1 : 2, c = document.createElement('canvas'); c.width = W * k; c.height = H * k; const g = c.getContext('2d'); if (!g) return null; /* a phone that is full */ g.scale(k, k);
   let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + R() * (b - a), one = l => l[R() * l.length | 0];
   const cell = (n, f, back) => { const [x, y, s] = CELL[n]; g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, s, s); g.clip(); if (back) { g.fillStyle = back; g.fillRect(0, 0, s, s); } f(s); g.restore(); };
   const oval = (x, y, a, b, t, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, a, b, t, 0, TAU); g.fill(); }, line = (l, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); l.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }, area = (l, col) => { g.fillStyle = col; g.beginPath(); l.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); }, rect = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
