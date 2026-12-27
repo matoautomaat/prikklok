@@ -9,6 +9,7 @@ export const SPOTS = [{ id: 'straw-1', x: 5.6, z: 7, k: 1 }, { id: 'straw-2', x:
 export const LIFE = 5000, QUICK = 28; // points of charge per second, on top of what your blows give
 const DT = 1 / 60, WALK = 7.5, STAY = .8; // so far away, so long: you are done
 const FRIEND = 3; // seconds that a figure stays on your side, then you can try again
+const CALM = 3; // so many seconds after the last blow they are one drawing again (createPractice)
 const GAP = 1.2, SPAN = 5, SHOW = 3.4; // seconds: a string ends, what counts for "per second", how long the numbers stay
 
 // What a blow, a string and a second were worth. Pure, so that it can be checked.
@@ -134,21 +135,26 @@ export function createPractice({ C, w, floor, settings }) {
   const spots = SPOTS.map(q => ({ ...q, y: floor(q.x, q.z, 3), yaw: Math.atan2(start.x - q.x, start.z - q.z) })), body = figure();
   const list = spots.map((q, i) => { const m = toon({ kind: 'cloth', vertexColors: true, color: ['#ffffff', '#fffffe', '#fffffd'][i] }), B = new Straw(body, m, q); w.look?.outline?.(B.mesh, 1); w.opens?.(B.root); group.add(B.root); return B; });
   const sign = new T.Mesh(board(), toon({ kind: 'wood', vertexColors: true, color: '#fffffc' })); sign.position.set(4, floor(4, 6, 3), 6); sign.rotation.y = Math.atan2(start.x - 4, start.z - 6); sign.castShadow = true; w.look?.outline?.(sign, 1); w.opens?.(sign); /* CLEAR */ group.add(sign);
+  // While nobody fights they stand still and look alike: then all of them are one thing to draw. The very same form and paint, so you never see it change
+  const crowd = new T.InstancedMesh(body, toon({ kind: 'cloth', vertexColors: true, color: '#ffffff' }), list.length); crowd.name = 'straw'; list.forEach((B, i) => { B.root.updateMatrix(); crowd.setMatrixAt(i, B.root.matrix); });
+  crowd.computeBoundingSphere(); crowd.castShadow = crowd.receiveShadow = true; w.look?.outline?.(crowd, 1); w.opens?.(crowd); group.add(crowd);
+  let fight = null, still = CALM; const single = on => { crowd.visible = !on; for (const B of list) B.mesh.visible = on; }, wake = () => { still = 0; single(true); }; single(false);
   group.name = 'practice'; w.scene.add(group);
   return {
-    spots, list, group, body: id => list[spots.findIndex(q => q.id === id)],
+    spots, list, group, crowd, body(id) { wake(); return list[spots.findIndex(q => q.id === id)]; }, // whoever asks for one is going to move it
     // the figure your weapon would reach now
     near(p, reach) { let best = null, d = reach; if (!group.visible || w.look?.isWaiting?.(group)) return null; // never before you can see them
       spots.forEach((q, i) => { const l = Math.hypot(q.x - p.x, q.z - p.z) - list[i].r; if (l < d && Math.abs(q.y - p.y) < 1.6) { d = l; best = q; } }); return best; },
     stand: () => { const q = spots[0], a = q.yaw; return { x: q.x + Math.sin(a) * 2.4, y: q.y, z: q.z + Math.cos(a) * 2.4, yaw: a + Math.PI }; },
-    begin: o => beginPractice({ C, spots, ...o }),
+    begin(o) { const P = beginPractice({ C, spots, ...o }); fight = P.F; wake(); return P; },
     // every picture: they swing, and you never stand inside one
     frame(dt, events, p) {
       const near = p && Math.hypot(p.x - spots[0].x, p.z - spots[0].z) < 60; group.visible = !!near; group.userData.first = !!near && Math.hypot(p.x - spots[0].x, p.z - spots[0].z) < 14; if (!near) return;
-      for (const ev of events) if (ev.type === 'hit' && ev.to?.dummy) { const i = spots.findIndex(q => q.id === ev.to.id); if (i >= 0) list[i].hit(ev, i > 0); }
+      for (const ev of events) if (ev.type === 'hit' && ev.to?.dummy) { const i = spots.findIndex(q => q.id === ev.to.id); if (i >= 0) { wake(); list[i].hit(ev, i > 0); } }
       for (const B of list) B.update(dt, settings?.reduced);
+      if (fight?.result) fight = null; if (fight || list.some(B => B.on)) still = 0; else if (still < CALM && (still += dt) >= CALM) single(false);
     },
     push(p) { spots.forEach((q, i) => { const r = list[i].r * .6 + .3, dx = p.x - q.x, dz = p.z - q.z, l = Math.hypot(dx, dz); if (l < r && l > .001 && Math.abs(p.y - q.y) < 1.7 * q.k) { p.x = q.x + dx / l * r; p.z = q.z + dz / l * r; } }); },
-    dispose() { w.scene.remove(group); body.dispose(); sign.geometry.dispose(); },
+    dispose() { w.scene.remove(group); crowd.dispose(); body.dispose(); sign.geometry.dispose(); },
   };
 }

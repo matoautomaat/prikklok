@@ -1,4 +1,4 @@
-// THE STORY FORM (web/sky/echo/rules/story_form.js): who still needs the key of the snow story meets Warlord Ashyoke and his guards a little above the own level.
+// THE STORY FORM (web/sky/echo/rules/story_form.js): who still needs the key of the snow story meets 牛肉面 and his guards a little above the own level.
 // The service decides it, a friend counts, the reward is that of the level he had, and with STORY.on false everything is as it was.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +11,8 @@ import { GIANT } from '../../web/sky/echo/rules/giants.js';
 import { worthOf } from '../../web/sky/echo/rules/mood.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { questOf, questAt } from '../../web/sky/echo/rules/quests.js';
-import { STORY, levelFor, needsKey, othersOf, standsAt, storyOf } from '../../web/sky/echo/rules/story_form.js';
+import { STORY, letsPass, levelFor, needsHere, needsKey, othersOf, standsAt, storyOf } from '../../web/sky/echo/rules/story_form.js';
+import { createAggro } from '../../web/sky/combat/aggro.js';
 import { createShown } from '../../web/sky/echo/peak_story.js';
 import { makeCourse } from '../../web/sky/places/peak.js';
 import { newRunner } from '../../web/sky/sim.js';
@@ -43,13 +44,27 @@ test('who needs the key: nobody who holds it, has her with him or let her sing; 
   for (const s of [undefined, null, {}, { n: 3 }, 'x', { n: 1, e: 2, b: 2, until: T0 - 1 }]) assert.equal(needsKey(s, T0), true, JSON.stringify(s));
   for (const s of [{ key: 1 }, { e: 1 }, { e: 2, b: 2 }, { n: 1, until: T0 + 5 }]) assert.equal(needsKey(s, T0), false, JSON.stringify(s));
 });
-test('the service writes it on the ticket: Ashyoke and both homes of guards; with the key they are themselves again', async () => {
+test('the service writes it on the ticket: Ashyoke and both homes of guards; with the key he is himself again, and his guards when the palace stands', async () => {
   const G = world(); await G.join('a', 22);
   const t = await G.lair('a'); assert.equal(t.setup.animals[0].level, 24); assert.equal(t.setup.animals[0].full, FULL);
   for (const [home, n] of [['pk_horncamp', 2], ['pk_horngate', 3]]) { const g = await G.guards('a', home); assert.equal(g.setup.animals.length, n); for (const w of g.setup.animals) { assert.equal(w.level, 24); assert.ok(w.story && w.full >= 37); } }
   G.of('a').tales = { snow: { key: 1 } }; G.now += 1000;
   assert.equal((await G.lair('a')).setup.animals[0].level, FULL, 'at once, also when the ticket before is a second old'); assert.ok(!(await G.lair('a')).setup.animals[0].story);
-  for (const w of (await G.guards('a', 'pk_horngate')).setup.animals) assert.ok(w.level >= 39);
+  const day = 86400000, levels = async () => (await Promise.all(['pk_horncamp', 'pk_horngate'].map(h => G.guards('a', h)))).flatMap(t => t.setup.animals.map(w => w.level));
+  for (const [what, snow, own] of [['the key in hand', { key: 1 }], ['walking out with her', { e: 1, el: 400, ea: G.now, t0: G.now }], ['she waits at home', { e: 2, t0: G.now }], ['both at home', { e: 2, b: 2, t0: G.now }], ['the palace stands', { n: 1, e: 2, b: 2, until: G.now + day }, true], ['the ice is gone', { n: 1, e: 2, b: 2, until: G.now - 1 }]]) {
+    G.of('a').tales = { snow }; G.now += 1000; const l = await levels(); assert.equal(l.length, 5, what); assert.ok(l.every(n => (own ? n >= 37 : n === 24)), what + ': ' + l);
+    const S = createShown({ state: { hero: { level: 22 }, tales: { snow } }, now: () => G.now }); assert.deepEqual(S.shown(wildsAt(G.now, C.homes)).filter(w => /horn/.test(w.home)).map(w => w.level).sort(), [...l].sort(), 'the page says the same: ' + what);
+  }
+});
+test('the guards let you pass with the key and with her, and nobody else does; Ashyoke is not one of them', () => {
+  const G = { home: 'pk_horngate', id: 'g' }, O = { home: 'pk_horncamp', id: 'o' };
+  for (const [s, yes] of [[null, false], [{}, false], [{ key: 1 }, true], [{ e: 1 }, true], [{ e: 2 }, false], [{ n: 1, e: 2, b: 2, until: T0 + 5 }, false], [{ key: 1, until: T0 - 1 }, false]]) for (const w of [G, O]) assert.equal(letsPass(w, s, T0), yes, JSON.stringify(s));
+  assert.equal(letsPass({ home: 'pk_crown2', id: 'x' }, { key: 1 }, T0), false); assert.equal(letsPass({ id: 'ashyoke', boss: 'ashyoke' }, { key: 1 }, T0), false); assert.equal(needsHere('ashyoke', { key: 1 }, T0), false); assert.equal(needsHere('pk_horngate', { key: 1 }, T0), true);
+});
+test('on the phone: a guard comes at somebody of level 5, but not while the key is in hand; the weapon does not point at it', async () => {
+  const home = { id: 'pk_horngate', x: 0, z: 0, r: 3, fierce: true }, snow = {}, S = createShown({ state: { hero: { level: 5 }, tales: { snow } }, now: () => T0 }), o = { wild: { id: 'g', home: home.id, level: 41, temper: 'brave' }, home };
+  const A = createAggro({ C: { start: { x: 500, z: 500 } }, p: { x: 0, y: 0, z: 0 }, wilds: () => null, hero: () => ({ level: 5, wins: 9 }), sees: () => true, lets: q => S.lets(q.wild) }); assert.equal(A.own(o), 'red'); snow.key = 1; assert.equal(A.own(o), 'yellow'); snow.key = 0; snow.e = 1; assert.equal(A.own(o), 'yellow'); snow.e = 2; assert.equal(A.own(o), 'red');
+  const page = (await import('node:fs')).readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8'); assert.match(page, /free: o => free\(o\) && !lets\(o\)/); assert.match(page, /!free\(o\) \|\| lets\(o\)/);
 });
 test('no other animal and no other giant changes', async () => {
   const w = { id: 'x', home: 'pk_crown2', species: 'inkra', level: 36 }; assert.deepEqual(storyOf(w, { level: 22, needs: true }, [], T0), w);
@@ -95,7 +110,8 @@ test('what the page shows is what the service says: names, places, map and quest
   assert.equal(S.stands('ashyoke', FULL), 24); assert.deepEqual(horn(S.shown(wilds)).map(w => w.level), [24, 24, 24, 24, 24]); assert.deepEqual(S.shown(wilds).filter(w => !/horn/.test(w.home)), wilds.filter(w => !/horn/.test(w.home))); assert.ok(horn(wilds).every(w => w.level >= 37), 'the list itself stays');
   assert.deepEqual(S.band({ key: 'horngate', band: [39, 41] }), [24, 24]); assert.deepEqual(S.band({ key: 'maze', band: [35, 37] }), [35, 37]); assert.ok(S.changes(['ashyoke']) && S.changes([horn(wilds)[0].id]) && !S.changes(['empress']));
   const sub = level => questAt(questOf('snow'), { s: { ...state, giants: {} }, now: T0, told: () => true, areas: [], level }).steps[1].sub; assert.equal(sub(22), null); assert.equal(sub(5), null);
-  state.tales = { snow: { key: 1 } }; assert.equal(S.stands('ashyoke', FULL), FULL); assert.deepEqual(S.shown(wilds), wilds);
+  state.tales = { snow: { key: 1 } }; assert.equal(S.stands('ashyoke', FULL), FULL); assert.deepEqual(S.shown(wilds).map(w => w.level), wilds.map(w => (/horn/.test(w.home) ? 24 : w.level)));
+  state.tales = { snow: { n: 1, e: 2, b: 2, until: T0 + 1000 } }; assert.deepEqual(S.shown(wilds), wilds);
 });
 test('STORY.on false: nobody and nothing is different', () => off(async () => {
   const G = world(); await G.join('a', 22); const t = await G.lair('a'); assert.equal(t.setup.animals[0].level, FULL); for (const k of ['full', 'story', 'need']) assert.ok(!(k in t.setup.animals[0]), k);

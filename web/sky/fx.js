@@ -24,12 +24,13 @@ const FLY = 0, GATHER = 1, COUNTER = 2, WANDER = 3, ORBIT = 4; // how a sprite m
 const LONG = -1, ALONG = -2; // instead of a spin: drawn out along its way, or only pointing along it
 const cols = a => a.map(c => new THREE.Color(c));
 const WHITE = cols(['#FFFFFF', '#F7FBFF']), CREAM = cols(['#FFF9EC', '#F8EFDC']), GOLD = cols(['#FFB440', '#FFCB72', '#FFA62C']), JADE = cols(['#9DF0D2', '#DDFFF2', '#FFD084']), WARM = cols(['#FFA045', '#FFBB66']);
-const DUST = { grass: cols(['#FCF7E8', '#F2ECD6']), stone: cols(['#F7EFE2', '#EADFCF']), wood: cols(['#F8EAD0', '#ECD8B6']), tiles: cols(['#EDF3F4', '#DDE8EA']), water: WHITE, metal: cols(['#F2F1E6', '#DFE6E0']) };
+const DUST = { grass: cols(['#FCF7E8', '#F2ECD6']), stone: cols(['#F7EFE2', '#EADFCF']), wood: cols(['#F8EAD0', '#ECD8B6']), tiles: cols(['#EDF3F4', '#DDE8EA']), water: WHITE, snow: cols(['#FFFFFF', '#E9F6FF']), metal: cols(['#F2F1E6', '#DFE6E0']) };
 const GREEN = cols(['#A6DB62', '#7CC04E', '#D2EE86']), PINK = cols(['#F9B8CC', '#FFDCE6', '#F59DB8']), YELLOW = cols(['#F7C644', '#FFDD72', '#EFAE2E']), STONE = cols(['#CFC7B8', '#B3AA9B', '#E3DCCD']), WOOD = cols(['#B98A56', '#9A6C3E', '#D7AE78']), PAPER = cols(['#FBF3DF', '#F3E4C2']), CLAY = cols(['#5E9BC0', '#F4F2EA', '#3C7BA6']), JADEBIT = cols(['#7FC9AE', '#5BA98F']), WATER = cols(['#D9F6FA', '#FFFFFF', '#A9E3EC']);
 const MIXED = [...PINK, ...YELLOW, ...PINK], RAINBOW = cols(['#FF9AA2', '#FFC98A', '#FFF0A0', '#A8EBC0', '#9AD6FA', '#CDB2F7']);
 
 // ---- the recipes. life and size in s and m, s0 -> s1; g gravity; drag how fast the air stops it; lit: 0 covers, 1 adds light; glow: brighter than white
 const D = (cell, col, o) => ({ cell, col, life: 0.6, vary: 0.3, s0: 0.3, s1: 0.6, g: 0, drag: 1.5, mode: FLY, spin: 0.6, alpha: 1, lit: 0, glow: 1, ...o });
+const FROSTS = cols(['#ffffff', '#cfeeff', '#9fdcff']), FROST = FROSTS[1];
 const FX = {
   puff: D(PUFF, CREAM, { life: 0.6, s0: 0.17, s1: 0.5, drag: 3.6, g: -0.35, spin: 0.9, alpha: 0.86 }),
   puffS: D(PUFF, CREAM, { life: 0.44, s0: 0.1, s1: 0.31, drag: 3, g: -0.5, spin: 1.2, alpha: 0.9 }),
@@ -39,6 +40,7 @@ const FX = {
   star: D(STAR, GOLD, { life: 0.42, vary: 0, s0: 1.5, s1: 1.7, spin: 0.35, lit: 0.08, glow: 1.1 }),
   starS: D(STAR, WHITE, { life: 0.3, s0: 0.55, s1: 0.6, spin: 0.5, lit: 0.08, glow: 1.1 }),
   spark: D(SPARK, GOLD, { life: 0.5, s0: 0.2, s1: 0.04, g: 5, drag: 1.8, spin: 0.8, lit: 0.1, glow: 1.15 }),
+  frost: D(SPARK, FROSTS, { life: 1.7, s0: 0.085, s1: 0.03, g: 0.9, drag: 1.6, spin: 0.8, lit: 0.2, glow: 1.15 }), // PRINCESS WINGS: fine ice that falls out of them
   twinkle: D(SPARK, GOLD, { life: 0.7, s0: 0.24, s1: 0.2, g: -0.4, drag: 2.2, spin: 0.5, lit: 0.1, glow: 1.15 }),
   streak: D(SPARK, GOLD, { life: 0.42, s0: 0.1, s1: 0.03, g: 13, drag: 0.7, spin: LONG, lit: 0.12, glow: 1.25 }),
   toCount: D(SPARK, GOLD, { life: 0.62, vary: 0, s0: 0.2, s1: 0.09, mode: COUNTER, spin: 0, lit: 0.25, glow: 1.25 }),
@@ -153,13 +155,13 @@ export function createFx(scene, look = null) {
         ${OUT}
       }` }));
   sprites.frustumCulled = false; sprites.renderOrder = 6; sprites.name = 'fx_sprites'; scene.add(sprites);
-  let head = 0, sFrom = 0, sNew = 0, sEnd = 0;
+  let head = 0, sFree = 0, sLow = N, sHigh = 0, sTop = 0, sEnd = 0; const ends = new Float64Array(N); // ends: when each is over; sFree: before this one all are taken in this picture; sLow, sHigh: what is new; sTop: up to here some still live, only those are drawn
   function put(d, x, y, z, vx, vy, vz, scale = 1, delay = 0, col = d.col) {
-    const i = head; head = (head + 1) % N; if (sNew < N) sNew++;
+    let i = sFree; while (i < N && ends[i] > time) i++; /* the first free place, as with the strips */ sFree = Math.min(N, i + 1); if (i === N) { i = head; head = (head + 1) % N; }
     const life = d.life * (1 - d.vary * Math.random()), c = col[(Math.random() * col.length) | 0], g = d.glow;
     aP.setXYZW(i, x, y, z, time + delay); aV.setXYZW(i, vx, vy, vz, life); aC.setXYZW(i, c.r * g, c.g * g, c.b * g, d.alpha);
     aS.setXYZW(i, d.s0 * scale, d.s1 * scale, d.g, d.cell[(Math.random() * d.cell.length) | 0] + Math.random() * 0.98); aM.setXYZW(i, d.mode, d.drag, d.spin, d.lit);
-    sEnd = Math.max(sEnd, time + delay + life);
+    ends[i] = time + delay + life; sEnd = Math.max(sEnd, ends[i]); sLow = Math.min(sLow, i); sHigh = Math.max(sHigh, i + 1); sTop = Math.max(sTop, i + 1);
   }
   // only what is new goes to the graphics card
   function send(list, first, from, n, max) { // first..max is the part that goes round; n < 0: all of it
@@ -172,7 +174,7 @@ export function createFx(scene, look = null) {
   }
 
   // ------------------------------------------------------------ 2. bent strips
-  const SEG = 36, M = 66, LIFT = 30, qg = new THREE.InstancedBufferGeometry(); // the first LIFT strips belong to the columns of steam
+  const SEG = look?.tier === 'low' ? 24 : 36, M = 66, LIFT = 30, qg = new THREE.InstancedBufferGeometry(); // the first LIFT strips belong to the columns of steam
   { const p = new Float32Array((SEG + 1) * 6), ix = []; for (let i = 0; i <= SEG; i++) { p[i * 6] = p[i * 6 + 3] = i / SEG; p[i * 6 + 1] = -1; p[i * 6 + 4] = 1; if (i < SEG) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } qg.setAttribute('position', new THREE.BufferAttribute(p, 3)); qg.setIndex(ix); }
   const B = pool(M, ['bP', 'bD', 'bC', 'bS', 'bT'], qg, M), [bP, bD, bC, bS, bT] = B; // place + birth, direction + life, colour + alpha, kind+chance r0 r1 width, turns height speed lit(+rough)
   const STROKE = `
@@ -279,10 +281,11 @@ export function createFx(scene, look = null) {
   function bits(f, x, y, z, n, speed, up, vx = 0, vz = 0) {
     if (f === 'grass') { spray(FX.blade, x, y + 0.05, z, n, speed, up, O(0.25, 1, GREEN, 0, vx, vz)); spray(FX.petal, x, y + 0.1, z, n * 0.4, speed * 0.7, up * 0.8, O(0.3, 0.8, MIXED, 0, vx * 0.6, vz * 0.6)); }
     else if (f === 'water') spray(FX.drop, x, y + 0.05, z, n * 1.6, speed * 1.1, up * 1.4, O(0.2, 1, WATER, 0, vx, vz));
+    else if (f === 'snow') spray(FX.twinkle, x, y + 0.1, z, n * 0.7, speed, up * 0.6, O(0.25, 0.8, DUST.snow, 0, vx, vz));
     else spray(FX.chip, x, y + 0.05, z, n * 0.7, speed, up, O(0.2, f === 'wood' ? 0.8 : 1, f === 'wood' ? WOOD : f === 'tiles' || f === 'metal' ? JADEBIT : STONE, 0, vx, vz));
   }
   // what is under these feet: 'grass' 'stone' 'wood' 'water' 'tiles' 'metal'
-  const floor = (p, name) => floorAt(p, name, C);
+  const floor = (p, name) => p?.ground?.spray || floorAt(p, name, C); // spray: a floor that says itself what flies up: 'snow' in the palace of ice, 'water' on the slides of the peak
   const NOTHING = [];
   const light = (x, y, z, s, col = WARM) => put(FX.glow, x, y, z, 0, 0, 0, s, 0, col);
 
@@ -400,7 +403,7 @@ export function createFx(scene, look = null) {
     // sliding: dust to both sides, with blades of grass or little stones
     if (g && p.slide > 0 && sp > 2) { m.own += dt * much; while (m.own > 0.032) { m.own -= 0.032; m.side = -m.side; const s = m.side, a = 0.9 + Math.random() * 1.6;
       if (f === 'water') put(FX.drop, x + uz * s * 0.25, y + 0.05, z - ux * s * 0.25, uz * s * a * 2 + p.vx * 0.3, rnd(1.5, 3.4), -ux * s * a * 2 + p.vz * 0.3, 1.2, 0, WATER);
-      else { put(FX.tail, x + uz * s * 0.22 - ux * 0.1, y + 0.12, z - ux * s * 0.22 - uz * 0.1, uz * s * a * 1.5 - ux * 0.6, 0.6 + Math.random() * 0.5, -ux * s * a * 1.5 - uz * 0.6, rnd(0.65, 1) * stir(p), 0, DUST[f]); if (Math.random() < 0.6) put(f === 'grass' ? FX.blade : FX.chip, x + uz * s * 0.25, y + 0.06, z - ux * s * 0.25, uz * s * a * 1.6 + p.vx * 0.25, rnd(1.6, 3), -ux * s * a * 1.6 + p.vz * 0.25, f === 'grass' ? 0.95 : 1.1, 0, f === 'grass' ? GREEN : f === 'wood' ? WOOD : STONE); } } }
+      else { put(FX.tail, x + uz * s * 0.22 - ux * 0.1, y + 0.12, z - ux * s * 0.22 - uz * 0.1, uz * s * a * 1.5 - ux * 0.6, 0.6 + Math.random() * 0.5, -ux * s * a * 1.5 - uz * 0.6, rnd(0.65, 1) * stir(p), 0, DUST[f]); if (f === 'snow') { if (Math.random() < 0.6) put(FX.twinkle, x + uz * s * 0.3, y + 0.15, z - ux * s * 0.3, uz * s * a * 1.4, rnd(0.8, 1.8), -ux * s * a * 1.4, rnd(0.6, 1), 0, DUST.snow); } else if (Math.random() < 0.6) put(f === 'grass' ? FX.blade : FX.chip, x + uz * s * 0.25, y + 0.06, z - ux * s * 0.25, uz * s * a * 1.6 + p.vx * 0.25, rnd(1.6, 3), -ux * s * a * 1.6 + p.vz * 0.25, f === 'grass' ? 0.95 : 1.1, 0, f === 'grass' ? GREEN : f === 'wood' ? WOOD : STONE); } } }
     // along a wall
     if (p.sinking) { m.own += dt * much; while (m.own > 0.045) { m.own -= 0.045; const s = R(0.22); put(FX.puffS, x - p.wnx * 0.36 - p.wnz * s, y + (Math.random() < 0.5 ? 0.1 : 0.95), z - p.wnz * 0.36 + p.wnx * s, p.wnx * 0.5 + R(0.4), rnd(0.6, 1.4), p.wnz * 0.5 + R(0.4), rnd(0.6, 0.95), 0, DUST.stone); if (Math.random() < 0.3) put(FX.chip, x - p.wnx * 0.34, y + 0.15, z - p.wnz * 0.34, p.wnx * 1.2 + R(0.6), 0.5, p.wnz * 1.2 + R(0.6), 0.7, 0, STONE); } }
     // on the rail
@@ -412,7 +415,10 @@ export function createFx(scene, look = null) {
       if (m.run > 0.085) { m.run = 0; const a = Math.random() * TAU, q = rnd(0.7, 1.7), d = rnd(1.2, 3.2), i = 1 / fast; strip(ST.line, x + uz * Math.cos(a) * q + p.vx * i * d, Math.max(y + 0.15, y + 0.75 + Math.sin(a) * q * 0.8 + p.vy * i * d), z - ux * Math.cos(a) * q + p.vz * i * d, -p.vx * i, -p.vy * i, -p.vz * i, rnd(0.8, 1.3)); }
     } else drops(m.r);
     // the umbrella: strokes along its rim, and long lines of air underneath
-    if (p.glide) { m.spin += dt * 1.6;
+    if (p.glide && c?.wings && c.wings.open > .5) { const W = c.wings; // PRINCESS WINGS: two lines from the tips, and what falls out of the feathers
+      for (let i = 0; i < 2; i++) { if (m.g[i] < 0) m.g[i] = take(0.022, 0.75, FROST, 0.62); const q = W.tips[i]; if (m.g[i] >= 0 && Math.abs(q.x - x) + Math.abs(q.z - z) < 6) feed(m.g[i], q.x, q.y, q.z); }
+      if (m.run > (W.t < 1.2 ? 0.03 : 0.07) / Math.max(.4, much)) { m.run = 0; const q = W.tips[Math.random() < .5 ? 0 : 1], k = rnd(.25, 1); put(FX.frost, x + (q.x - x) * k + R(.12), y + 1.1 + (q.y - y - 1.1) * k + R(.1), z + (q.z - z) * k + R(.12), p.vx * .25 + R(.25), rnd(-.4, .2), p.vz * .25 + R(.25), rnd(.8, 1.7)); }
+    } else if (p.glide) { m.spin += dt * 1.6;
       for (let i = 0; i < 2; i++) { if (m.g[i] < 0) m.g[i] = take(0.018, 0.5, WHITE[0], 0.6); if (m.g[i] < 0) continue; const s = i ? -1 : 1, w = Math.sin(m.spin * 5 + i * 3) * 0.1; feed(m.g[i], x + uz * 0.8 * s - ux * 0.1, y + 1.95 + w, z - ux * 0.8 * s - uz * 0.1); }
       if (m.run > 0.17) { m.run = 0; const s = Math.random() < 0.5 ? 1 : -1, q = rnd(0.5, 1.6); strip(ST.waft, x + uz * q * s + ux * 2.6, y + rnd(0.2, 2.6), z - ux * q * s + uz * 2.6, -ux, 0.12, -uz, rnd(0.7, 1.1)); if (Math.random() < 0.7) strip(ST.rim, x + p.vx * 0.1, y + 1.88, z + p.vz * 0.1, 0, 1, 0, rnd(0.95, 1.1), 0, WHITE); if (Math.random() < 0.5) put(FX.petal, x + ux * 1.5 + R(1.2), y + rnd(0.5, 2.4), z + uz * 1.5 + R(1.2), -ux, 0.6, -uz, 0.9); }
     } else drops(m.g);
@@ -441,7 +447,9 @@ export function createFx(scene, look = null) {
   const clear = s => { const j = slots.indexOf(s); for (let i = 0; i < EACH; i++) bC.array[(j * EACH + i) * 4 + 3] = 0; dirty = true; };
   let dirty = false;
 
-  const BURST = { // by hand, for the menu, the podium and the ends of things
+  const BURST = {
+    frost(x, y, z, o) { spray(FX.frost, x, y, z, o.n || 24, 2.4, 1.6, O(0.5, 1.5, FROSTS)); light(x, y, z, 0.5, FROSTS); }, // PRINCESS WINGS // by hand, for the menu, the podium and the ends of things
+    slide: (x, y, z, o) => { if (o.floor === 'water') spray(FX.drop, x, y, z, 9, 1.8, 3, O(0.2, 1, WATER)); else { spray(FX.puffS, x, y, z, 6, 1.6, 0.6, O(0.15, 1, WHITE)); if (o.floor === 'snow') bits('snow', x, y, z, 9, 2, 2.4); } }, // you sit down on a slide (echo/slide.js)
     dust: (x, y, z, o) => spray(FX.puff, x, y + 0.1, z, o.n || 8, 2.6, 0.4, O(0.2, o.scale || 1, DUST[o.floor] || CREAM)), puff: (x, y, z, o) => spray(FX.puffS, x, y, z, o.n || 6, 1.6, 0.6, O(0.15, o.scale || 1, WHITE)),
     petals: (x, y, z, o) => petals(x, y, z, o.n || 14), leaves: (x, y, z, o) => spray(FX.leaf, x, y, z, o.n || 10, 2, 3, O(0.4, o.scale || 1, GREEN)), confetti: (x, y, z, o) => petals(x, y, z, o.n || 40, 4, 6, 1),
     stars: (x, y, z, o) => { put(FX.star, x, y, z, 0, 0, 0, o.scale || 1); spray(FX.spark, x, y, z, o.n || 9, 3, 3, O(0.1, 1, GOLD)); }, sparks: (x, y, z, o) => spray(FX.streak, x, y, z, o.n || 12, 4, 4, O(0.1, o.scale || 1, GOLD)),
@@ -466,9 +474,9 @@ export function createFx(scene, look = null) {
       runners.forEach(gone);
       weave(camera);
       if (!fixed && taker && camera) { V.set(taker.x, taker.y + 0.95, taker.z).project(camera); if (V.z < 1) U.hud.value.set(clamp(V.x, -1, 1), clamp(V.y, -1, 1)); }
-      if (sNew) { send(S, 0, sFrom, sNew, N); sFrom = head; sNew = 0; }
+      sFree = 0; if (sHigh) { send(S, 0, sLow, sHigh - sLow, N); sLow = N; sHigh = 0; }
       if (dirty || bNew) { send(B, LIFT, bFrom, dirty ? -1 : bNew, M); dirty = false; bFrom = bHead; bNew = 0; }
-      const warm = time < 0.5; sprites.visible = warm || time < sEnd; strips.visible = warm || time < bEnd || steaming > 0; while (bTop > LIFT && until[bTop - 1] <= time) bTop--; qg.instanceCount = warm ? M : bTop > LIFT ? bTop : high; // nothing to draw: no draw call. The first half second always, so the shaders are ready
+      const warm = time < 0.5; sprites.visible = warm || time < sEnd; strips.visible = warm || time < bEnd || steaming > 0; while (sTop && ends[sTop - 1] <= time) sTop--; sg.instanceCount = warm ? N : sTop; while (bTop > LIFT && until[bTop - 1] <= time) bTop--; qg.instanceCount = warm ? M : bTop > LIFT ? bTop : high; // nothing to draw: no draw call. The first half second always, so the shaders are ready
     },
     dispose() { for (const m of [sprites, strips, ribbons]) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } quad.dispose(); map.dispose(); runners.clear(); },
   };
