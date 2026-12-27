@@ -206,7 +206,7 @@ export function guide(X,actions){
   });
   function barFor(g){
     bar.innerHTML=!g?button('menu',icon('map')+t('Park map','乐园地图')+'<kbd aria-hidden="true">M</kbd>'):
-      (rolling(g)&&!actions.calm?button('cam',t('Camera','视角')):'')+button('exit',t('Stop','退出'))+(g.seconds?button('skip',t('End','跳过')):'');
+      (rolling(g)&&!actions.calm?button('cam',t('Camera','视角')):'')+button('exit',t('Leave','退出'))+(g.seconds?button('skip',t('Skip','跳过')):'');
     game.innerHTML='';keysBar.innerHTML='';delete keysBar.dataset.marker;
     X.root.classList.toggle('dp-active',!!g);
     const steer=g&&['steer','spin','dash'].includes(g.kind)&&g.id!=='bloom';
