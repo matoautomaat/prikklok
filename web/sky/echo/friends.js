@@ -107,6 +107,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
     mirror(ms) { say.mirror(ms); }, // MIRROR: your copies walk with you
     keep() { if (!T || OUT.x == null) return; say.doing('book', ''); T.update(Object.assign(OUT, { vx: 0, vy: 0, vz: 0, anim: null })); }, // a book is open: you stand where you stood, and hear who comes and goes
     told(id) { say.beat(id); }, // you beat this one: who comes in a moment finds it away as well
+    get folk() { return [...figs.values()].map(F => ({ x: F.x, y: F.y, z: F.z, great: F.P.great })); }, // FINALE: who is here, and which great spells he carries
     get show() { return show; },
     dispose() { on = false; over = true; stop(); show?.dispose(); show = null; foes.dispose(); chat?.dispose(); doc.removeEventListener('visibilitychange', seen); win.removeEventListener('pagehide', away); win.removeEventListener('pageshow', seen); group.removeFromParent(); },
   };
