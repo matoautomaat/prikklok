@@ -21,7 +21,7 @@ function lower(scene) {
 }
 export function createYard(X, { tell, told, play }) {
   const { C, w, ui, t } = X, me = X.me, g = C.guards.find(q => q.id === 'ashyoke'), group = new THREE.Group(); group.position.set(YARD.x, 0, YARD.z); group.name = 'yard';
-  const geo = stoneOf(w.tier === 'low'), bed = createBed(w.look, { x: YARD.x, y: -.1, z: YARD.z, r: YARD.r - .2, rivers: STREAMS }), stone = new THREE.Mesh(geo, w.look.toon({ kind: 'stone', vertexColors: true, side: THREE.DoubleSide })); stone.receiveShadow = true; group.add(stone); bed.mesh.position.set(-YARD.x, 0, -YARD.z); group.add(bed.mesh); w.scene.add(group);
+  const geo = stoneOf(w.tier === 'low'), bed = createBed(w.look, { x: YARD.x, y: -.1, z: YARD.z, r: YARD.r - .2, rivers: STREAMS }), stone = new THREE.Mesh(geo, w.look.toon({ kind: 'stone', vertexColors: true, side: THREE.DoubleSide })); stone.receiveShadow = true; w.opens?.(stone, YARD.slag.map(a => ({ x: YARD.x + 15 * sin(a), y: 0, z: YARD.z + 15 * cos(a) }))); /* the rim too, when it stands between you and the lens */ group.add(stone); bed.mesh.position.set(-YARD.x, 0, -YARD.z); group.add(bed.mesh); w.scene.add(group);
   const rim = lower(w.scene); let T = 0, dim = 1;
   const lord = createWild(X, { id: 'ashyoke', g, key: 'yoke', make: () => ({ update() {}, reset() {}, dispose() {} }), hold: () => (X.parts?.snow ? X.parts.snow.holds() : fresh(X.store?.state.tales?.snow, X.store?.now() ?? 0).key === 1), // while you hold the key of the cage above his yard
     notice() { play('growl', { vol: .9, pitch: .6, at: [g.x, 4, g.z], reach: 30 }); },
