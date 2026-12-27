@@ -29,7 +29,7 @@ test('one real day, then it is all as before but the count; and nonsense is noth
 test('the candles of the story are the candles of the house', () => { assert.deepEqual(H.CANDLES.map(c => [c.x, c.z]), FLAMES); });
 
 // a film without a screen; the real ones have tests of their own (rose_film1, rose_film2)
-const reel = async k => ({ create(K) { let on = null; const over = how => { const f = on; on = null; f?.(how); }; return { stub: true, play(done) { on = done; if (k === 'film2') { K.part('forest')?.setAwake(1); } later(() => over('end'), 3000 / F); }, stop() { over('skip'); }, update() {}, dispose() { over('skip'); } }; } });
+const reel = async k => ({ create(K) { let on = null; const over = how => { const f = on; on = null; f?.(how); }; return { stub: true, play(done, o) { (globalThis.reels ||= []).push([k, o]); on = done; if (k === 'film2') { K.part('forest')?.setAwake(1); } later(() => over('end'), 3000 / F); }, stop() { over('skip'); }, update() {}, dispose() { over('skip'); } }; } });
 function stand(rose, at) {
   const S = world(), me = { x: at.x, y: at.y || lawn(at.x, at.z), z: at.z + 1.5, yaw: 0, vx: 0, vy: 0, vz: 0 }, p = player(rose), G = { now: T0, said: [], layers: [], shows: 0, busy: false }, solids = C.solids.length, scene = S.w.scene.children.length;
   const store = { state: p, now: () => G.now, async do(a, args) { assert.equal(a, 'rose'); return JSON.parse(JSON.stringify(does(p, args, G.now))); } }, t = Object.assign(k => k, { of: l => l[0], lang: 'en' });
@@ -60,14 +60,26 @@ test('a friend whose forest is awake wakes yours, and it goes to sleep again wit
   const W = stand(null, PLACES.meadow); await W.go(21); W.X.parts.friends = { figs: new Map([['a', { P: { rose: T0 + DAY } }]]) }; await W.go(2); const k = W.run.awake; assert.ok(k > 0 && k < 1); await W.go(9); assert.equal(W.run.awake, 1); W.X.parts.friends = null; await W.go(2); assert.ok(W.run.awake > .5); await W.go(9); assert.equal(W.run.awake, 0); W.end();
 });
 test('you leave in the middle of a film: everything is given back', async () => {
-  const W = stand({ n: 1, base: T0, until: T0 + DAY }, PLACES.meadow); const over = W.run.show('both'); assert.ok(await W.go(30, () => W.run.scene)); W.end(); await over; assert.ok(!W.run.scene);
+  const W = stand({ n: 1, base: T0, until: T0 + DAY }, PLACES.meadow); const over = W.run.show('all'); assert.ok(await W.go(30, () => W.run.scene)); W.end(); await over; assert.ok(!W.run.scene);
 });
 test('you were petting somebody when the films came: they wait for it, and the forest stays asleep until then', async () => {
-  const W = stand({ n: 1, base: T0, until: T0 + DAY }, { x: 0, z: 0 }); W.G.other = true; const over = W.run.show('both'); await W.go(12); assert.equal(W.run.film, null); assert.ok(W.run.awake < 1 || W.run.scene, 'nothing of the day is shown yet'); const k = W.run.awake;
+  const W = stand({ n: 1, base: T0, until: T0 + DAY }, { x: 0, z: 0 }); W.G.other = true; const over = W.run.show('all'); await W.go(12); assert.equal(W.run.film, null); assert.ok(W.run.awake < 1 || W.run.scene, 'nothing of the day is shown yet'); const k = W.run.awake;
   await W.go(3); assert.equal(W.run.awake, k); W.G.other = false; assert.ok(await W.go(30, () => W.run.film)); W.run.stop(); await over; assert.ok(!W.run.scene); W.end();
 });
+test('the truth comes first, then she changes, then the forest; the first time without a way out', async () => {
+  for (const n of [1, 2]) { globalThis.reels = []; const W = stand({ n, base: T0, until: T0 + DAY }, PLACES.meadow), over = W.run.show('all'); await W.go(60, () => globalThis.reels.length === 3 && !W.run.scene); await over; assert.deepEqual(globalThis.reels.map(q => q[0]), ['film3', 'film1', 'film2']); assert.ok(globalThis.reels.every(q => q[1].first === (n === 1) && !q[1].guest)); W.end(); }
+});
+test('a friend beside you wakes the forest: you see it with him, once, and never with your arms full or from far away', async () => {
+  const mate = (W, x, z, u) => { W.X.parts.friends = { figs: new Map([['a', { P: { rose: u, x, z } }]]) }; };
+  { globalThis.reels = []; const W = stand(null, PLACES.meadow); await W.go(5); mate(W, W.me.x + 3, W.me.z, W.G.now + DAY); assert.ok(await W.go(30, () => W.run.film)); assert.ok(globalThis.reels[0][1].guest && !globalThis.reels[0][1].first); await W.go(40, () => !W.run.scene); await W.go(30); assert.equal(globalThis.reels.length, 3, 'once'); W.end(); }
+  { globalThis.reels = []; const W = stand(null, PLACES.meadow); await W.go(5); mate(W, W.me.x + 80, W.me.z, W.G.now + DAY); await W.go(12); assert.equal(globalThis.reels.length, 0, 'far away'); mate(W, W.me.x, W.me.z, W.G.now + DAY - 60000); await W.go(6); assert.equal(globalThis.reels.length, 0, 'long ago'); W.end(); }
+});
+test('the quest tells the lie until you know better', async () => {
+  const { QUESTS, questAt } = await import('../../web/sky/echo/rules/quests.js'), q = QUESTS.find(o => o.id === 'rose'), at = rose => questAt(q, { s: { started: true, ...player(rose) }, now: T0, told: () => true, areas: [], level: 9 });
+  for (const s of [0, 1, 2, 3, 4, 5]) assert.equal(at({ n: 0, s }).truth, null); assert.match(at({ n: 0, s: STEP.boss }).steps[5].sub[0], /Poor old Magda/); assert.match(at({ n: 1, until: T0 + DAY }).truth[0], /Nobody forgot/); assert.match(at({ n: 1, s: 2 }).truth[1], /线轴/);
+});
 test('every part keeps the promise at the top of its file, and every word is there in both languages', async () => {
-  const NEED = { forest: ['setAwake'], film1: ['play', 'stop'], film2: ['play', 'stop'], dream: ['start', 'stop'], boss: ['start', 'kneel', 'stop'], figure: ['play', 'phase', 'sit'], sound: ['load', 'waltz', 'forest', 'play', 'stop'] }; assert.deepEqual(Object.keys(NEED).sort(), [...FILES].sort());
+  const NEED = { forest: ['setAwake'], film1: ['play', 'stop'], film2: ['play', 'stop'], film3: ['play', 'stop'], dream: ['start', 'stop'], boss: ['start', 'kneel', 'stop'], figure: ['play', 'phase', 'sit'], sound: ['load', 'waltz', 'forest', 'play', 'stop'] }; assert.deepEqual(Object.keys(NEED).sort(), [...FILES].sort());
   for (const k in NEED) { const m = await import(`../../web/sky/echo/rose/${k}.js`); assert.equal(typeof m.create, 'function', k); const text = readFileSync(new URL(`../../web/sky/echo/rose/${k}.js`, import.meta.url), 'utf8'); for (const f of [...NEED[k], 'update', 'dispose']) assert.match(text, new RegExp(`\\b${f}\\b`), k + '.' + f); }
   for (const k in WORDS) { assert.equal(WORDS[k].length, 2, k); assert.match(WORDS[k][1], /[\u4e00-\u9fff]/, k); } const all = readdirSync(new URL('../../web/sky/echo/rose/', import.meta.url)).map(f => readFileSync(new URL('../../web/sky/echo/rose/' + f, import.meta.url), 'utf8')).join('\n'); for (const k in WORDS) assert.ok(all.split(`'${k}'`).length > 1 || all.includes('WORDS.' + k), 'nobody says ' + k);
 });
