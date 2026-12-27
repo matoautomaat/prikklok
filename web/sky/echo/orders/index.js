@@ -68,7 +68,7 @@ export async function createOrders(env) {
   const drawn = new Set(); let mineAt = '', mineT = 0; const mineNow = seat => mineAt === seat && performance.now() - mineT < 3000;
   const O = {
     get open() { return open.filter(o => !o.gone); }, waiting, get inside() { return inside; }, get wait() { return askT; }, set wait(v) { askT = v; }, sheet, update,
-    async begun(dish) { if (!inside) return null; try { const a = await Promise.race([send('cook', { dish }), new Promise(r => setTimeout(r, 2500))]); const k = a?.ticket; return k ? { seed: k.seed, level: k.level, ticket: k.id } : null; } catch { return null; } },
+    async begun(dish) { if (!inside) return null; try { const a = await Promise.race([send('cook', { dish }), new Promise(r => setTimeout(r, 3000))]); const k = a?.ticket; return k ? { seed: k.seed, level: k.level, ticket: k.id } : null; } catch { return null; } },
     wants: seat => at_(seat)?.thing ?? null,
     offer(P, plate) { const o = at_(P?.at?.id); if (!o || o.thing === plate?.thing) return true; mode(o, 'no'); no(P); sound.play('put', 0.5); input?.tick?.(6); return false; },
     served({ seat, thing, ticket, log } = {}) {

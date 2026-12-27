@@ -48,7 +48,7 @@ export async function createActs(env) {
   const made_ = {}, w_ = wordOf(t); let dish = null; // made_: how often every dish came out well, since the page opened
   function deal(a) { // a new try: the seed of the service when it gives one in time, else an own one
     const own = { seed: (Math.random() * 0x7fffffff) | 0, level: levelOf(made_[a.kind] || 0), ticket: null }, go = o => { if (act !== a || a.G || dead) return; a.G = createGame({ dish: a.kind, ...own, ...o }); a.pad?.dispose(); a.pad = createPad(ui?.root || document.body, a.kind, DISHES[a.kind].steps, t); a.made = false; a.end = 0; a.fail = 0; };
-    a.G = null; const f = api.begun || env.part?.('orders')?.begun; if (!f) return go(null); setTimeout(() => go(null), 900); Promise.resolve().then(() => f(a.kind)).then(go, () => go(null)); }
+    a.G = null; const f = api.begun || env.part?.('orders')?.begun; if (!f) return go(null); setTimeout(() => go(null), 3200); Promise.resolve().then(() => f(a.kind)).then(go, () => go(null)); }
 
   // ------------------------------------------------------------ beginning and stopping
   const taken = (k, i) => { const P = PLACES[k][i]; for (const o of mates.values()) if (time - o.seen < 1 && (o.h?.kind === k && o.h.place === i || hypot(o.x - P.x, o.z - P.z) < 0.42)) return true; return false; };
