@@ -6,7 +6,7 @@ from folk_bones import NAMES as FB, UP, REST as FR, HUMAN
 A = lambda *a: np.array(a, float); NB = len(FB); I = {b: i for i, b in enumerate(FB)}
 W, H = 2048, 4096
 CELL = dict(face=(0, 0, 1110, 1300), hair=(1120, 0, 710, 1300), hair2=(1840, 0, 208, 640), gold=(1840, 650, 208, 200), lid=(1840, 860, 208, 210), ear=(1840, 1080, 208, 220),
-    skirt=(0, 1310, 2048, 1250), torso=(0, 2570, 1100, 700), sleeve=(1110, 2570, 480, 700), sash=(0, 3280, 1100, 296), skin=(1600, 2570, 220, 340), boot=(1830, 2570, 218, 340), band=(1110, 3280, 930, 296), inner=(1600, 2920, 220, 350), line=(1830, 2920, 218, 350), fine=(0, 3590, 700, 500), glow=(710, 3590, 400, 400))
+    skirt=(0, 1310, 2048, 1250), torso=(0, 2570, 1100, 700), sleeve=(1110, 2570, 480, 700), sash=(0, 3280, 1100, 296), skin=(1600, 2570, 220, 340), boot=(1830, 2570, 218, 340), band=(1110, 3280, 930, 296), inner=(1600, 2920, 220, 350), line=(1830, 2920, 218, 350), fine=(0, 3590, 700, 500), glow=(710, 3590, 400, 400), talk=(1120, 3590, 480, 208))
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
 def uv(cell, u, v): x, y, w, h = CELL[cell]; m = 3; return np.stack(np.broadcast_arrays((x + m + np.clip(u, 0, 1) * (w - 2 * m)) / W, (y + m + np.clip(v, 0, 1) * (h - 2 * m)) / H), -1)
 def curve(P, n, t=None): # a smooth line through points (Catmull-Rom); P: k x d
