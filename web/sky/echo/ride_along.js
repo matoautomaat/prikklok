@@ -14,7 +14,7 @@ export function createAlong({ ride, C, p }) {
   function ground(side) { // a place to stand beside the animal, on her side of it
     const y0 = p.y, a = p.yaw; for (const r of [0.95, 1.25, 0.6]) for (const h of [PI / 2, PI / 2 + 0.7, -PI / 2, PI]) { const x = p.x + sin(a + h * side) * r, z = p.z + cos(a + h * side) * r, y = floorAt(C, x, z, y0 + 0.6); if (y > -1e8 && Math.abs(y - y0) < 0.8) return { x, y, z, yaw: a }; } return { x: p.x, y: y0, z: p.z, yaw: a };
   }
-  const is = (o, B) => o && o.B === B;
+  const is = (o, B) => !!o && o.B === B;
   function free(o) { if (o === her) { two.off(); her = null; if (me && !me.before) me.umb.visible = true; } else { o.B.root.scale.setScalar(1); o.B.root.rotation.x = o.B.root.rotation.z = 0; pal = null; } }
   const A = {
     two, has: B => is(her, B) || is(pal, B), get her() { return her?.B ?? null; },
