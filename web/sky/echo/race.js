@@ -45,7 +45,7 @@ export function createRace({ start, finish, me, clock = Date.now, common = clock
     get near() { return near(start, REACH); }, get left() { return phase === 'count' ? Math.max(0, (go - clock()) / 1000) : 0; },
     press() { stop('again'); const i = newId(random), when = Math.round(common() + COUNT * 1000); begin(i, when, COUNT); send({ start: 1, id: i, at: when }); },
     get met() { return met; }, lift() { last = null; }, lost(i, out = true) { const q = mates.get(i); if (!q || q.s != null || q.out === out) return; q.out = out; tell('mate', q); },
-    meet(i, when, people) { if (!isId(i)) return false; stop('again'); let left = (when - common()) / 1000; if (!(left > -3 && left < COUNT + 1.6)) left = COUNT - 0.15; begin(i, when, left); met = true; for (const q of people) add(q); return true; },
+    meet(i, when, people) { if (!isId(i)) return false; stop('again'); let left = (when - common()) / 1000; if (!(left > 0.6 && left < COUNT + 0.3)) left = COUNT - 0.15; /* a phone whose clock is wrong counts from now: never without 3-2-1 */ begin(i, when, left); met = true; for (const q of people) add(q); return true; },
     stop, close() { if (phase === 'done') phase = 'idle'; }, // who comes later is still told
     list() { const l = [...mates.values()].map(q => ({ me: false, name: q.name, s: q.s, out: q.out })); l.push({ me: true, name: '', s: phase === 'done' ? s : null, out: false }); return l.sort((a, b) => (a.s ?? 1e9) - (b.s ?? 1e9) || a.out - b.out || b.me - a.me); },
     get place() { return phase === 'done' ? 1 + [...mates.values()].filter(q => q.s != null && q.s < s).length : 0; },

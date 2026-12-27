@@ -8,14 +8,14 @@ globalThis.document = { createElement: el, head: el() };
 const A = '../../web/sky/', { makeCourse } = await import(A + 'places/castle.js'), { createRace, words, COUNT } = await import(A + 'echo/race.js'), { createMates, standAt, podium, GAME, SCENE } = await import(A + 'echo/race_mates.js'), { placeOf: whereOf } = await import(A + 'echo/race_look.js'), { gameWord, KEYS } = await import(A + 'echo/games/word.js'), { SEATS } = await import(A + 'echo/games/room.js'), { raceWord } = await import(A + 'echo/together.js'), THREE = await import(A + '../vendor/three-0.188.0/three-wok.min.js');
 const C = makeCourse({ level: 1 }); C.late?.(); const S = whereOf(C);
 
-function world(names, { lag = 150, lose = () => false } = {}) {
+function world(names, { lag = 150, lose = () => false, skew = [] } = {}) {
   const T = { ms: 5e6, line: [], phones: [] };
   names.forEach((name, i) => {
     const q = { name, id: name + '00', said: [], best: null, up: true, free: true, hops: 0, ears: [], runs: [] }, p = q.p = { x: S.start.x, y: S.start.y, z: S.start.z + 2, vx: 0, vz: 0, yaw: 0, ground: { kind: 'land' } };
     const send = (list, clean) => m => { const c = clean(m); assert.ok(c, 'every word goes through: ' + JSON.stringify(m)); if (!q.up) return false; for (const o of T.phones) if (o !== q && !lose(q, c)) T.line.push([T.ms + lag, o, list, { id: q.id, name }, JSON.parse(JSON.stringify(c))]); return true; };
     const t = Object.assign((k, o = {}) => t.all[k][0].replace(/\{(\w+)\}/g, (_, v) => o[v]), { all: {}, add: o => Object.assign(t.all, o), lang: 'nl' });
-    q.X = { C, p, me: p, cam: { yaw: 0, hands: 0 }, t, save: {}, anim: null, store: { now: () => T.ms }, play: () => q.free, w: { scene: new THREE.Group(), fx: {} }, ui: { layer: () => (q.layer = el()), say: s => q.said.push(s) }, hop: h => { Object.assign(p, { x: h.x, y: h.y, z: h.z, yaw: h.yaw, ground: { kind: 'land' } }); q.hops++; } };
-    q.R = createRace({ start: S.start, finish: S.finish, me: p, clock: () => T.ms + i * 77, common: () => T.ms, free: () => q.free, best: () => q.best, keep: s => { q.best = s; }, wait: 0.5, on: { done() { q.M.over(); }, stop() { q.M.stopped(); }, mate(m) { q.M.told(m); } } });
+    q.X = { C, p, me: p, cam: { yaw: 0, hands: 0 }, t, save: {}, anim: null, store: { now: () => T.ms + (skew[i] || 0) }, play: () => q.free, w: { scene: new THREE.Group(), fx: {} }, ui: { layer: () => (q.layer = el()), say: s => q.said.push(s) }, hop: h => { Object.assign(p, { x: h.x, y: h.y, z: h.z, yaw: h.yaw, ground: { kind: 'land' } }); q.hops++; } };
+    q.R = createRace({ start: S.start, finish: S.finish, me: p, clock: () => T.ms + i * 77, common: () => T.ms + (skew[i] || 0), free: () => q.free, best: () => q.best, keep: s => { q.best = s; }, wait: 0.5, on: { done() { q.M.over(); }, stop() { q.M.stopped(); }, mate(m) { q.M.told(m); } } });
     q.M = createMates(q.X, { R: q.R, S, time: words }); q.R.join({ send: send('runs', raceWord), hear: f => { q.runs.push(f); return () => { q.runs = []; }; } });
     q.door = { me: q.id, list: () => (q.up ? T.phones.filter(o => o !== q && o.up).map(o => ({ id: o.id, name: o.name })) : []), who: id => ({ o: T.phones.find(o => o.id === id).p }), send: send('ears', gameWord), hear: f => { q.ears.push(f); return () => { q.ears = q.ears.filter(e => e !== f); }; } }; q.M.join(q.door); T.phones.push(q);
     // the thumb: a button with this text
@@ -41,6 +41,9 @@ test('asked, yes, and both hear the same 3-2-1; the winner is the same on both p
   T.run(16, go); assert.equal(a.R.phase, 'done'); assert.equal(b.R.phase, 'run'); assert.match(a.layer.textContent, /First to the top!/); assert.match(a.layer.textContent, /\d+ %/); assert.ok(!a.M.busy, 'he waits free'); T.run(10.2, go); assert.equal(b.R.phase, 'done');
   T.run(1); for (const q of [a, b]) { assert.ok(q.M.busy, q.name + ' stands on the picture'); assert.ok(q.M.view); } assert.equal(a.X.anim, 'cheer'); assert.equal(b.X.anim, 'wave'); assert.ok(Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z) > 1); assert.match(a.layer.textContent, /You win!/); assert.match(b.layer.textContent, /an wins!/); T.run(SCENE); assert.ok(!a.M.busy); assert.equal(a.X.anim, null);
   assert.deepEqual(a.R.list().map(q => q.s), b.R.list().map(q => q.s)); assert.equal(a.best, null); assert.equal(b.best, null);
+});
+test('a phone whose clock is seconds wrong still gets its 3-2-1, together with the others', () => {
+  for (const ms of [5000, 2500, -5000, -2000]) { const [T, a, b] = both({ skew: [0, ms] }); assert.equal(b.R.phase, 'count', String(ms)); T.run(4); for (const q of [a, b]) assert.equal(q.R.phase, 'run'); assert.ok(Math.abs(a.R.s - b.R.s) < 0.6, `${ms}: ${a.R.s} ${b.R.s}`); }
 });
 test('Again: one asks, the other says yes with the same button; both press at once and it is still one race', () => {
   for (const together of [false, true]) { const [T, a, b] = both(); T.run(4); const go = [climb(T, a, 10), climb(T, b, 11)]; T.run(12, () => go.forEach(f => f())); T.run(6); const id = a.R.id; b.tap('Again'); if (!together) { T.run(1); assert.match(a.layer.textContent, /bo wants to go again/); } a.tap('Again'); T.run(3); assert.notEqual(a.R.id, id); assert.equal(a.R.id, b.R.id); T.run(2); for (const q of [a, b]) { assert.equal(q.R.phase, 'run'); assert.equal(Math.floor(q.M.way.at), 0); assert.ok(q.p.y < 2, 'at the foot'); assert.ok(!q.M.open); } }
