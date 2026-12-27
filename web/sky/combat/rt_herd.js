@@ -9,7 +9,7 @@
 // Measured with tests/sky/tools/packs.mjs in the usual gear of each level: an ordinary player wins nine in ten or more, a careless one nearly always against two and about half against five.
 export const HERD = { turns: 2, life: [1, .85, .66, .56, .48], blow: [1, 1.05, 1, 1.02, 1.02], grow: [[8, .37], [10, .71], [14, .64], [20, .87], [25, .94], [30, 1], [40, 1.12]], leader: 1.3, air: .2, mates: { turns: 1, life: .75, blow: .6 } };
 // Animals that only happen to stand together (no `herd`), and the demons: as they always were.
-const LOOSE = { life: [1, .66, .5, .42], blow: [1, .8, .74, .68] };
+const LOOSE = { life: [1, .66, .5, .42], blow: [1, .8, .9, .82] }; // the third and fourth were .74 and .68 before the softer animals of 27-12
 const at = (l, n) => l[Math.max(1, Math.min(l.length, n)) - 1];
 const along = (l, x) => { if (x <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (x <= l[i][0]) return l[i - 1][1] + (l[i][1] - l[i - 1][1]) * (x - l[i - 1][0]) / (l[i][0] - l[i - 1][0]); return l.at(-1)[1]; };
 export const herded = e => e.herd > 1 && e.pack > 1;
