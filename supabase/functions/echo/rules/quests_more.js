@@ -1,6 +1,7 @@
 // ECHO ISLES: three more big stories as quests (quests.js says what a quest is): the hidden princesses, the giants up to the Hollow Emperor, the road to
 // the demon castle. As there: only read from what these stories already keep (tales, giants, guards), nothing kept here and nothing given. So whoever did a
 // step long ago has it ticked at once. Every one of them may be done in the order you like, only the great door waits for its four lights.
+import * as HERO from './hero.js';
 import { GUARD } from './guards.js';
 import { TALES, TALE, isDone, stepOf } from './tales.js';
 import { FOES } from './tale_foes.js';
@@ -30,7 +31,7 @@ const found = (c, id) => isDone(c.s.tales, id, c.told) || id === 'braid' && !!c.
 export const HIDDEN = {
   id: 'hidden', sign: 'hidden', title: ['The hidden princesses', '藏起来的公主们'],
   cards: { begin: ['The hidden princesses', '藏起来的公主们'], end: ['Every princess is found', '公主们都找到了'] },
-  live: c => !!c.s.started && (been(c, 'hidden') || snowed(c) || c.told('sn.hint') /* the bull is still too strong for many: then there is this */ || HIDDEN.here(c) > 0 || FAIR.some(q => found(c, q.id) || stepOf(c.s.tales, q.id) > 0)),
+  live: c => !!c.s.started && (been(c, 'hidden') || snowed(c) || HIDDEN.here(c) > 0 || FAIR.some(q => found(c, q.id) || stepOf(c.s.tales, q.id) > 0)),
   here: c => (c.area !== 'demon' && c.land !== 'isles' && FAIR.some(q => q.land === c.land && !found(c, q.id)) ? 2 : c.land === 'isles' && !found(c, 'frog') && snowed(c) ? 2 : 0),
   read(c) { const done = FAIR.map(q => found(c, q.id)), all = done.every(Boolean); return { done, all, moment: all ? 'end' : 'begin' }; },
   pick(c, done) { // only what he can do now, if there is any; of those the one you are helping, then one in the land where you are, then the first
@@ -60,9 +61,9 @@ export const LIGHTS = {
 
 // ---- the road over the lava to the demon castle
 const inKeep = c => c.areas.includes('demon') || KEEP_LORDS.some(g => met(c, g.id));
-// Who beats Pale Vesper chooses one of two ultimates. That is kept by the story of the hero; CHOICE only reads it: { chosen(state) -> true when it is done }.
-// Not there yet: null, and then neither the step nor the promise is shown, so nobody climbs up for something that does not come.
-export const CHOICE = null;
+// Who beats Pale Vesper chooses one of two ultimates (hero.js: PRIZES, kept in hero.won); here it is only read. As long as hero.js does not know them there is no
+// step and no promise, so nobody climbs up for something that does not come; from the release that brings them it is there by itself.
+export const choiceIn = H => (Array.isArray(H.PRIZES) ? { chosen: s => H.PRIZES.some(id => s.hero?.won?.includes(id)) } : null), CHOICE = choiceIn(HERO);
 export const embersWith = choice => ({
   id: 'embers', sign: 'embers', title: ['The road of embers', '余烬之路'],
   cards: { begin: ['The road of embers', '余烬之路'], end: ['The demon castle is quiet', '魔王城安静了'] },

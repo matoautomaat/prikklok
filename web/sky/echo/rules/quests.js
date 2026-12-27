@@ -29,7 +29,7 @@ export const QUESTS = [{
   },
   steps: [
     { id: 'seek', text: ['Search the Giants\' Mountain', '去巨兽山找找'], sub: c => (c.level < FOE - FAR_BELOW ? ['Somebody hums there, high above a bull. Strong foe: level 43. Friends can help.', '牛将的头顶上，有人在哼歌。强敌：43级，可以叫朋友帮忙。'] : ['Somebody hums there, high above a bull.', '牛将的头顶上，高高的地方，有人在哼歌。']) },
-    { id: 'foe', text: ['Defeat Warlord Ashyoke and take his key', '打败烬轭牛将，拿到他的钥匙'], level: () => FOE, sub: c => (c.level < FOE - FAR_BELOW ? ['Strong foe: level 43. Friends can help.', '强敌：43级。可以叫朋友帮忙。'] : c.s.giants?.ashyoke?.n ? ['You beat him before. Now he has the key: once more.', '你打败过他。现在钥匙在他手里，再来一次吧。'] : null) },
+    { id: 'foe', text: ['Defeat Warlord Ashyoke and take his key', '打败烬轭牛将，拿到他的钥匙'], sub: c => (c.level < FOE - FAR_BELOW ? ['Strong foe: level 43. Friends can help.', '强敌：43级。可以叫朋友帮忙。'] : c.s.giants?.ashyoke?.n ? ['You beat him before. Now he has the key: once more.', '你打败过他。现在钥匙在他手里，再来一次吧。'] : null) },
     { id: 'cage', text: ['Open the cage', '打开笼子'], sub: () => ['Jump up over the old shields.', '踩着旧盾牌跳上去。'] },
     { id: 'pal', text: ['Find her little friend', '寻找她的小伙伴'], sub: () => ['He is lost somewhere in the Whispering Woods of the Home Isle.', '他在家园岛的低语林里走丢了。'] },
     { id: 'home', text: ['Find the princess\'s home', '找到公主的家'], sub: c => (plain(snow(c)) ? ['Black stones stand along her shore, and nets hang to dry. Try Ebbstone Coast.', '她家的岸边立着黑石头，晒着渔网。去退潮石岸看看吧。'] : ['Discover it yourself. "By the sea, where the sand turns white."', '自己去发现吧。“在海边，沙子变成白雪的地方。”']) },
