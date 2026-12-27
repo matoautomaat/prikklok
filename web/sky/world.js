@@ -366,6 +366,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     setTier(t) { if (!Q[t] || t === name) return false; name = t; T = Q[t]; look.setTier(t); fx.tier?.(t); resize(true); return true; },
     sharpness(v) { if (v === sharp) return; sharp = v; resize(true); },
     ring() { if (S) S.gongT = 0; },
-    dispose() { over = true; sized?.disconnect(); unseen?.dispose(); clear(); people.clear(); fx.dispose(); nature.dispose?.(); pieces.dispose?.(); for (const m of [...own, ...holes.values(), ...loose.values()]) m.dispose(); for (const b of blobs) b.m.geometry.dispose(); look.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
+    // what several lands share (the umbrella in your hand) keeps a listener of this renderer, and with it this whole land: here it is let go, the next land loads it anew
+    dispose() { over = true; sized?.disconnect(); unseen?.dispose(); scene.traverse(o => { o.geometry?.dispose?.(); for (const m of [o.material].flat()) m?.dispose?.(); }); clear(); people.clear(); fx.dispose(); nature.dispose?.(); pieces.dispose?.(); for (const m of [...own, ...holes.values(), ...loose.values()]) m.dispose(); for (const b of blobs) b.m.geometry.dispose(); look.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
   };
 }

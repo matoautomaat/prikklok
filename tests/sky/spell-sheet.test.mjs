@@ -1,15 +1,14 @@
-// The marks of all spells share one sheet (combat/spell_kit.js). Every mark has a place of its own on it, also when a spell brings new ones. node --test
+// The sheet of brush marks that all the spells share (combat/spell_kit.js). Every file adds its own, and joining branches adds them up: one that does not fit must never be left out, for it would be drawn as a smear.
+//   node --test tests/sky/spell-sheet.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { layout, cell } from '../../web/sky/combat/spell_kit.js';
-const DIR = new URL('../../web/sky/combat/', import.meta.url);
-for (const f of readdirSync(DIR)) if (f.endsWith('.js') && /\bcell\(/.test(readFileSync(new URL(f, DIR), 'utf8'))) await import(new URL(f, DIR).href);
-function sound({ at, wide, high }) {
-  const l = [...at].map(([c, p]) => ({ ...p, w: c.w, h: c.h }));
-  for (const a of l) assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= wide && a.y + a.h <= high, 'outside the sheet');
-  for (const a of l) for (const b of l) if (a !== b) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, 'two marks on one place');
-  return l.length;
-}
-test('every mark of every spell has its own place on the sheet', () => { const o = layout(); assert.ok(sound(o) >= 64); assert.ok(o.high <= 2048, 'too large for a phone: ' + o.high); });
-test('and the sheet is never full', () => { const n = layout().at.size; for (let i = 0; i < 20; i++) cell('test' + i, 128, 128, () => {}); assert.equal(sound(layout()), n + 20); });
+import { arrange } from '../../web/sky/combat/spell_kit.js';
+const dir = new URL('../../web/sky/combat/', import.meta.url), apart = (list, high) => { for (const [i, a] of list.entries()) { assert.ok(a.x >= 4 && a.y >= 4 && a.x + a.w <= 1020 && a.y + a.h <= high - 4, 'inside'); for (const b of list.slice(i + 1)) assert.ok(a.x + a.w + 4 <= b.x || b.x + b.w + 4 <= a.x || a.y + a.h + 4 <= b.y || b.y + b.h + 4 <= a.y, 'two marks touch'); } };
+test('all the marks of all the spells have their own place, on a sheet that is no bigger than it was', async () => {
+  for (const f of readdirSync(dir)) if (f.endsWith('.js') && /import[^;]*\bcell\b[^;]*spell_kit\.js/.test(readFileSync(new URL(f, dir), 'utf8'))) await import(new URL(f, dir));
+  const list = []; const { cellsOf } = await import('../../web/sky/combat/spell_kit.js'); list.push(...cellsOf()); assert.ok(list.length > 60, 'only ' + list.length); const high = arrange(list); apart(list, high); assert.equal(high, 1024);
+});
+test('too many marks: the sheet grows, and nothing is left out', () => {
+  const list = Array.from({ length: 200 }, (_, i) => ({ w: 32 + i * 37 % 160, h: 32 + i * 53 % 200 })), high = arrange(list); assert.ok(high > 1024 && high % 256 === 0); apart(list, high);
+});

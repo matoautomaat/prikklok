@@ -2,6 +2,7 @@
 // of, the ring of the blade, a low knock for a heavy one, a little of the element, and the small cry of that one kind.
 // The samples are made while the two of you stand ready, one a picture, so nothing has to be worked out during a blow.
 //   cue(event, fight) -> true when it took care of the sound   ready(fight)   update(fight, still) every picture   stop()
+import { KINDS, KIND_OF } from './view_strike.js'; // STRIKES
 import { MATTER, kindOf } from './view_impact.js';
 import { DEEP, TOGETHER, greatOf } from './view_force.js';
 import { styleOf } from './view_death.js';
@@ -47,6 +48,7 @@ export function hits(audio) {
     const list = []; for (let i = 1; i < 4; i++) list.push(recipes.ring(i)); list.push(recipes.low(), recipes.tock());
     const kinds = new Map(F.enemies.map(e => [e.species + (e.stage ? 1 : 0), e]));
     for (const e of kinds.values()) { const m = (MATTER[e.species] || ['fur'])[0]; for (let n = 0; n < 4; n++) { list.push(recipes.body(m, false, n)); if (n < 2) list.push(recipes.body(m, true, n)); } }
+    for (const k of new Set(F.enemies.flatMap(e => KIND_OF[e.species] === 'shot' ? ['shot', 'fly'] : [KIND_OF[e.species] || 'bite']))) for (let n = 0; n < 2; n++) list.push(recipes.strike(k, n)); // STRIKES
     list.push(recipes.reply(), recipes.boom());
     for (const e of kinds.values()) for (const call in CALLS) for (let n = 0; n < CALLS[call]; n++) list.push(recipes.cry(e.species, e.stage ? 1 : 0, call, n));
     for (const e of kinds.values()) list.push(recipes.close(e.species));
@@ -77,11 +79,17 @@ export function hits(audio) {
   }
   // Half way (rt_beat.js MOOD): one call, once. wild: up and loud · tired: it sinks away · sly: short, high and soft.
   const TURN = { wild: ['wow', .95, 1.06], tired: ['dizzy', .8, .9], sly: ['wow', .6, 1.3] };
+  // STRIKES: a plain blow on you, or a shot that leaves: short, dull, softer than any ability
+  function plain(e) {
+    const tap = open(); if (!tap) return; line(tap); const kind = e.type === 'shot' ? 'fly' : KINDS.includes(e.kind) ? e.kind : KIND_OF[e.from?.species] || 'bite';
+    sound(recipes.strike(kind, pick('k' + kind, 2)), (kind === 'fly' ? .3 : .55) * (e.far || 1), 0, .95 + random() * .1);
+  }
   function cue(e, F) {
+    if (e.type === 'struck' || e.type === 'shot' && e.fly > 0) { plain(e); return true; } if (e.type === 'strike' || e.type === 'hurt' && e.normal) return true; // STRIKES
     if (!['hit', 'hurt', 'interrupt', 'stagger', 'death', 'mood'].includes(e.type)) return false;
     const tap = open(); if (!tap) return false; line(tap); if (!store.has('low')) return false;
     const wild = e.to && e.to !== (F || fight)?.player;
-    if (e.type === 'hurt') { if (e.plain && e.amount > 0) { sound(recipes.tock(), .55); return true; } /* a normal attack: one short knock */ if (e.amount > 0) { sound(recipes.body('fur', true, 0), .85); sound(recipes.low(), .5); sound(recipes.tock(), .4); } return false; }
+    if (e.type === 'hurt') { if (e.amount > 0) { sound(recipes.body('fur', true, 0), .85); sound(recipes.low(), .5); sound(recipes.tock(), .4); } return false; }
     if (!wild) return false;
     if (e.type === 'mood') { const c = TURN[e.mood]; if (c) { said.delete(e.to.id); speak(e, c[0], c[1], .04, .5, c[2]); } return true; }
     const m = (MATTER[e.to.species] || ['fur'])[0];

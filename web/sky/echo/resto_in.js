@@ -14,6 +14,7 @@
 // things mirror (windows, lamps, the fire of the kitchen) is worked out in the shader: it looks where the mirrored line of sight goes.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
+import { breather } from './crowd_pack.js';
 import { TABLES, KINDS, SEATS, COOLERS, TABLE_H, SEAT_H, FLOOR, CEIL, BAR, BUFFET, THINGS, WALL_W, DOORS, WINDOWS, INNER, ROOMS } from '../places/resto_plan.js';
 
 export const FOODS = ['noodles', 'curry', 'rice', 'babi', 'scampi', 'dumplings', 'soup', 'duck', 'rolls', 'drink'];
@@ -114,22 +115,22 @@ async function shapes(look) {
   const load = async (name, colour) => { const s = colour ? sheet(new URL(`../assets/${name}.webp`, import.meta.url).href, look.tier, look.lean) : { url: new URL(`../assets/${name}.webp`, import.meta.url).href, most: 4096 }, t = new THREE.Texture(squeeze(await picture(s.url), s.most)); t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; if (!colour) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } t.anisotropy = !colour ? 1 : look.tier === 'low' ? 2 : 6; once(t).needsUpdate = true; return t; };
   const [g, map, light] = await Promise.all([import('../look.js').then(m => m.loadPack('resto_in')), load('resto_in', true), load('resto_light', false)]), geo = {}; let info = null;
   g.scene.traverse(o => { if (o.userData?.seats) info = o.userData; if (!o.isMesh) return; const s = o.geometry, n = new THREE.BufferGeometry(); n.setAttribute('position', s.attributes.position); n.setAttribute('normal', s.attributes.normal); n.setAttribute('uv', s.attributes.uv); n.setAttribute('aL', s.attributes.color); n.setIndex(s.index); n.name = o.name; geo[o.name] = n; });
-  copies(geo, info); return { geo, map, light, info };
+  await copies(geo, info, breather()); return { geo, map, light, info };
 }
 // things that are there more than once (table feet, bottles, glasses, coolers, orchids ...) lie in the pack one time; here every copy goes into the mesh of its room, with the light of its own place
-function copies(geo, info) {
+async function copies(geo, info, breath) { // breath: now and then a picture in between, you are walking here
   const ROOM = ['room_north', 'room_south', 'room_bar', 'room_veranda', 'glass', 'hang'], K = SMALL / BIG, un = {}; for (const n of info.names) un[n] = geo['u_' + n];
   for (let r = 0; r < ROOM.length; r++) {
-    const list = info.copies.filter(c => c[1] === r); if (!list.length) continue; const base = geo[ROOM[r]]; let nv = base ? base.attributes.position.count : 0, ni = base ? base.index.count : 0; for (const c of list) { const g = un[info.names[c[0]]]; nv += g.attributes.position.count; ni += g.index.count; }
+    await breath(); const list = info.copies.filter(c => c[1] === r); if (!list.length) continue; const base = geo[ROOM[r]]; let nv = base ? base.attributes.position.count : 0, ni = base ? base.index.count : 0; for (const c of list) { const g = un[info.names[c[0]]]; nv += g.attributes.position.count; ni += g.index.count; }
     const A = new Int16Array(nv * 4), B = new Int8Array(nv * 4), C = new Uint16Array(nv * 2), L = new Uint8Array(nv * 4), X = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, i = 0;
-    if (base) { const { position: p, normal: n, uv: u, aL: l } = base.attributes; X.set(base.index.array); i = base.index.count; for (; v < p.count; v++) { A[v * 4] = p.getX(v); A[v * 4 + 1] = p.getY(v); A[v * 4 + 2] = p.getZ(v); B[v * 4] = n.getX(v) * 127; B[v * 4 + 1] = n.getY(v) * 127; B[v * 4 + 2] = n.getZ(v) * 127; C[v * 2] = u.getX(v) * 65535; C[v * 2 + 1] = u.getY(v) * 65535; L[v * 4] = l.getX(v) * 255 + 0.5; L[v * 4 + 1] = l.getY(v) * 255 + 0.5; L[v * 4 + 2] = l.getZ(v) * 255 + 0.5; L[v * 4 + 3] = l.getW(v) * 255 + 0.5; } }
-    list.forEach(([q, , x, y, z, yaw, s, du, ...l], nr) => {
+    if (base) { const { position: p, normal: n, uv: u, aL: l } = base.attributes; X.set(base.index.array); i = base.index.count; for (; v < p.count; v++) { if (v % 1500 === 1499) await breath(); A[v * 4] = p.getX(v); A[v * 4 + 1] = p.getY(v); A[v * 4 + 2] = p.getZ(v); B[v * 4] = n.getX(v) * 127; B[v * 4 + 1] = n.getY(v) * 127; B[v * 4 + 2] = n.getZ(v) * 127; C[v * 2] = u.getX(v) * 65535; C[v * 2 + 1] = u.getY(v) * 65535; L[v * 4] = l.getX(v) * 255 + 0.5; L[v * 4 + 1] = l.getY(v) * 255 + 0.5; L[v * 4 + 2] = l.getZ(v) * 255 + 0.5; L[v * 4 + 3] = l.getW(v) * 255 + 0.5; } }
+    for (const [nr, [q, , x, y, z, yaw, s, du, ...l]] of list.entries()) { await breath();
       const g = un[info.names[q]], { position: p, normal: n, uv: u, aL: a } = g.attributes, c = Math.cos(yaw), e = Math.sin(yaw), at = v, ix = g.index.array, shift = du / info.size[0] * 65535, ph = (nr * 0.37) % 1; for (let j = 0; j < ix.length; j++) X[i++] = ix[j] + at;
       for (let j = 0; j < p.count; j++, v++) {
         const px = p.getX(j) * s * K, pz = p.getZ(j) * s * K, nx = n.getX(j), ny = n.getY(j), nz = n.getZ(j), mx = nx * c + nz * e, mz = -nx * e + nz * c, sum = mx * mx + ny * ny + mz * mz || 1, six = o => (mx * mx * l[o + (mx > 0 ? 0 : 1)] + mz * mz * l[o + (mz > 0 ? 2 : 3)] + ny * ny * l[o + (ny > 0 ? 4 : 5)]) / sum / 99, ao = a.getX(j);
         A[v * 4] = x / BIG + px * c + pz * e; A[v * 4 + 1] = y / BIG + p.getY(j) * s * K; A[v * 4 + 2] = z / BIG - px * e + pz * c; B[v * 4] = mx * 127; B[v * 4 + 1] = ny * 127; B[v * 4 + 2] = mz * 127; C[v * 2] = u.getX(j) * 65535 + shift; C[v * 2 + 1] = u.getY(j) * 65535; L[v * 4] = (r === 5 ? ph : ao) * 255; L[v * 4 + 1] = six(0) * ao * 255; L[v * 4 + 2] = six(6) * ao * 255; L[v * 4 + 3] = a.getW(j) * 255 + 0.5;
       }
-    });
+    }
     const o = new THREE.BufferGeometry(), at4 = (arr, unit, norm) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(arr, 4), unit, 0, norm); o.setAttribute('position', at4(A, 3, false)); o.setAttribute('normal', at4(B, 3, true)); o.setAttribute('uv', new THREE.BufferAttribute(C, 2, true)); o.setAttribute('aL', new THREE.BufferAttribute(L, 4, true)); o.setIndex(new THREE.BufferAttribute(X, 1)); o.name = ROOM[r]; base?.dispose(); geo[ROOM[r]] = o;
   }
   for (const n of info.names) { un[n].dispose(); delete geo['u_' + n]; }

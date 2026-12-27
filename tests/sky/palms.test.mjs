@@ -10,17 +10,18 @@ import { SPELLS, classOf } from '../../web/sky/echo/rules/spells.js';
 import { short, LONG, state, palms, PALMS, landsAt, WHEEL, armAt } from '../../web/sky/combat/palms_when.js';
 import { at as lens, SHOTS, film } from '../../web/sky/combat/palms_film.js';
 import picture from '../../web/sky/combat/view_more_palms.js';
-import { PACK } from '../../web/sky/combat/palm_figure.js';
+import { PACKS } from '../../web/sky/combat/palm_figure.js';
 import { FILM, BIG, roomy } from '../../web/sky/combat/spell_scene.js';
 import '../../web/sky/combat/sound_spells.js';
 import { createPalms } from '../../web/sky/echo/mates_palms.js';
 import { createNumbers } from '../../web/sky/combat/view_numbers.js';
 import sound from '../../web/sky/combat/sound_more_palms.js';
 
+const FULL = 999; // charged, whatever a great spell asks (rules/spells.js CHARGE)
 const S = SPELLS[61], B = short(S);
 const world = (at = [[0, 5], [2, 6], [-2, 5], [0, 25]], rank = 2, make = createCombat, more = {}) => {
   const F = make({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, enemies: at.map(([x, z], i) => ({ species: 'dakko', id: 'e' + i, level: 1, x, y: 0, z, yaw: Math.PI })), stats: { hp: 1000, crit: 0, skills: [61], ranks: { 61: rank } }, ...more });
-  for (const e of F.enemies) { e.hp = e.max = 9e4; e.rest = 9999; } F.hero.charge[61] = 200; return F;
+  for (const e of F.enemies) { e.hp = e.max = 9e4; e.rest = 9999; } F.hero.charge[61] = FULL; return F;
 };
 const play = (F, each = () => {}, n = 420) => { const all = []; for (let i = 0; i < n; i++) { F.step({ skill: i ? 0 : 61 }); for (const e of F.events) if (e.type === 'spell' && e.skill === 61) all.push({ i, stage: e.stage, n: e.n, targets: e.targets }); each(F, i); } return all; };
 const lost = e => 9e4 - e.hp;
@@ -35,7 +36,7 @@ test('nothing hurts you and you stand still until just after the first palm; the
   assert.equal(when('peak') - when('start'), S.first - S.wind); assert.equal(when('land') - when('peak'), S.last - S.first); assert.ok(S.free < S.first + S.wait); assert.ok(when('peak') / 60 > 2.7 && when('peak') / 60 < 3.3, 'about three seconds');
 });
 test('nobody near, or a wall between: it costs nothing', () => {
-  const F = world([[0, 30]]); play(F, undefined, 60); assert.equal(F.hero.charge[61], 200); const G = world([[0, 5]], 2, createCombat, { visible: (a, b) => (a.z < 2) === (b.z < 2) }); play(G, undefined, 60); assert.equal(G.hero.charge[61], 200);
+  const F = world([[0, 30]]); play(F, undefined, 60); assert.equal(F.hero.charge[61], FULL); const G = world([[0, 5]], 2, createCombat, { visible: (a, b) => (a.z < 2) === (b.z < 2) }); play(G, undefined, 60); assert.equal(G.hero.charge[61], FULL);
 });
 test('the storm follows its target, and goes on beside it when the target is gone', () => {
   const F = world(); play(F, (F, i) => { if (i > S.first) F.enemies[0].x = 6; }); assert.ok(lost(F.enemies[0]) > 1.8 * lost(F.enemies[2])); const G = world(); const all = play(G, (F, i) => { if (i === S.first + 30) F.enemies[0].hp = 0; }); assert.equal(all.filter(e => e.stage === 'land').length, 1); assert.ok(lost(G.enemies[1]) > 0);
@@ -60,8 +61,12 @@ test('the finale has its own clock and lens, and can be looked at out of order',
   for (let i = 0; i < long * 30; i++) { P.step(F, 1 / 30, F.hero); if (!P.on) break; seen.add(P.lens(eye, look)); assert.ok([...eye.toArray(), ...look.toArray()].every(Number.isFinite)); assert.ok(eye.y > .3); } assert.equal(seen.size, SHOTS.length); P.step(F, 1, F.hero); assert.equal(P.on, null);
   const a = new T.Vector3(), b = new T.Vector3(), at = { x: 1, y: 2, z: 3, yaw: .7, far: 6 }; lens(5, at, 2, a, b); lens(9, at, 2, a, b); lens(5, at, 2, eye, look); lens(5, at, 2, a, b); assert.deepEqual(a, eye); assert.ok(film.length > LONG.end); P.dispose();
 });
+test('before a giant the lens is free: it is not drawn while the figure rises, and it is back before the first palm', async () => {
+  const { createFilm } = await import('../../web/sky/combat/spell_scene.js'), cam = new T.PerspectiveCamera(50, 844 / 390), film = createFilm({ camera: cam, C: null, cam: {} }), a = { skill: 61, paid: true, yaw: 0, t: 0 }, F = { player: { x: 0, y: 0, z: 0 }, hero: { action: a, dodge: 0 }, enemies: [{ id: 7, boss: 'nian', hp: 10, x: 0, y: 0, z: 6, yaw: Math.PI }] }; cam.position.set(0, 4, -8);
+  let gone = 0; for (; a.t < B.first; a.t += 1 / 60) { film.step(F, 1 / 60, false); if (film.hidden.has(7)) { gone++; assert.ok(a.t < B.first - .1, 'back in time'); } } assert.ok(gone > 60); assert.equal(film.hidden.size, 0); film.step(F, 1 / 60, false); film.clear(); assert.equal(film.hidden.size, 0);
+});
 test('the films end, and the model is small and only fetched by who carries the spell', () => {
-  for (const f of [FILM[61], BIG[61]]) { assert.equal(f.at(-1)[1], null); for (let i = 1; i < f.length; i++) assert.ok(f[i][0] > f[i - 1][0]); } assert.ok(existsSync(new URL(PACK)) && statSync(new URL(PACK)).size < 420e3);
+  for (const f of [FILM[61], BIG[61]]) { assert.equal(f.at(-1)[1], null); for (let i = 1; i < f.length; i++) assert.ok(f[i][0] > f[i - 1][0]); } for (const u of PACKS) assert.ok(existsSync(new URL(u)), u); assert.ok(PACKS.reduce((n, u) => n + statSync(new URL(u)).size, 0) < 420e3);
   let asked = 0; const P = picture.make(kits()), F = { stats: { skills: [1] }, hero: {}, player: {} }; P.figure.load = () => asked++; P.step(F, .1, F.hero); assert.equal(asked, 0); F.stats.skills = [61]; P.step(F, .1, F.hero); assert.equal(asked, 1); P.dispose();
 });
 test('every sound is whole, and it is silent before the first palm, short and long', () => {
