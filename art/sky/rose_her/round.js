@@ -1,7 +1,7 @@
 // Her figure with finer triangles, for a lens close by: every edge gets a point in the middle that lies on the curve through its two ends (their normals say how it bends). Twice over: sixteen times the triangles, round hair, chin and fingers.
 const TOP = 4;
 // hair and head bend fully; hands, collar and cloth have small folds of their own and bend only a little
-const much = (x, y, z) => z > .02 && Math.abs(x) < .072 && Math.abs(y - 1.496) < .034 ? 0 /* the lids lie under the face there */ : y > 1.45 || y > .85 && x > .0 && x < .15 && z > .05 && y < 1.33 ? 1 : y > 1.33 && Math.abs(x) < .06 ? .3 : 1;
+const much = (x, y, z) => z > .02 && Math.abs(x) < .072 && Math.abs(y - 1.496) < .034 ? 0 /* the lids lie under the face there */ : z > .02 && Math.abs(x) < .075 && y > 1.385 && y < 1.47 ? .25 /* her chin stays as narrow as it is */ : y > 1.45 ? 1 : x > .03 && x < .16 && y > 1.24 ? .4 /* the top of the braid */ : y > .85 && x > .0 && x < .15 && z > .05 && y < 1.33 ? 1 : y > 1.33 && Math.abs(x) < .06 ? .3 : 1;
 export function round(g, times = 2, thin = null) {
   let A = Object.fromEntries(Object.entries(g.attributes).filter(([, a]) => !a.isInstancedBufferAttribute).map(([k, a]) => [k, { n: a.itemSize, as: a.constructor, is: a.array.constructor, norm: a.normalized, v: Array.from(a.array) }])), I = Array.from(g.index.array), n = A.position.v.length / 3;
   // one bend for all corners that lie on the same place, so that no gap opens where the paint has a seam
