@@ -60,3 +60,29 @@ export function meetSomebody(s, id, best) {
 }
 export const strongest = list => (list ?? []).reduce((m, c) => Math.max(m, c.level | 0), 0);
 export const wearName = id => WEAR_ID[id]?.name ?? null;
+
+// ---- the things to discover (places/discover.js): what you find at the things to discover, once and for ever, the same for everybody. A finer land gives a finer stone, never more
+// than a small present: the joy is the place itself. Only these kinds have something to keep; at the others you just are.
+//   giftOf({ kind, level })   -> what `x.give` takes, or null (a gate gives nothing: that it stays open is the present)
+//   answerOf(id)              -> how the three stones of a ruin have to stand: 0 the sun, 1 the fish, 2 the mountain, from left to right
+export const KEEPS = ['cave', 'wreck', 'ruin', 'gate', 'tree', 'den', 'shrine'];
+const TURNS = [[1, 0, 2], [2, 0, 1], [0, 2, 1], [1, 2, 0], [2, 1, 0], [0, 1, 2]];
+export function answerOf(id) { let n = 7; for (let i = 0; i < id.length; i++) n = (n * 31 + id.charCodeAt(i)) % 9973; return TURNS[n % TURNS.length]; }
+export function giftOf({ kind, level = 1 }) {
+  const k = level < 12 ? 0 : level < 26 ? 1 : 2; // how fine
+  if (kind === 'cave') return { crystals: 3 + k };
+  if (kind === 'wreck') return { dumplings: 3, stones: [{ amber: 1 }, { amber: 2 }, { star: 1 }][k] };
+  if (kind === 'ruin') return { stones: [{ jade: 2 }, { jade: 1, star: 1 }, { star: 2 }][k] };
+  if (kind === 'den') return { dumplings: 2, stones: [{ amber: 2 }, { amber: 1, star: 1 }, { star: 2 }][k] };
+  if (kind === 'shrine') return { crystals: 3 + k, stones: [{ quartz: 1 }, { jade: 1 }, { star: 1 }][k] };
+  if (kind === 'tree') return { stones: [{ quartz: 2 }, { jade: 2 }, { jade: 1, star: 1 }][k] };
+  return null;
+}
+export const right = (row, answer) => row.kind !== 'ruin' || Array.isArray(answer) && answer.length === 3 && answerOf(row.id).every((v, i) => v === answer[i]);
+// how the list of a player is after this one: { discovered, again } or { discovered, gift }, or null: the stones are not right
+export function discover(p, row, answer) {
+  const had = p.discovered ?? [];
+  if (had.includes(row.id)) return { discovered: had, again: true };
+  if (!right(row, answer)) return null;
+  return { discovered: [...had, row.id], gift: giftOf(row) };
+}
