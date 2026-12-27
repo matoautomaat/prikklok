@@ -3,21 +3,24 @@
 //   const H = createHold();   H.take(c, P)   H.body(c, dt)  (X.body)   H.place(dt)  after the hero is drawn   H.k 0..1 how far up in your arms   H.off()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { G, MOVES } from './folk_moves.js';
-import { createDrape } from './drape.js';
+import { draping } from './drape.js'; import { ROBE } from './tales/men.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ease = k => k * k * (3 - 2 * k), { sin, cos, min, max, exp, atan2, asin, PI } = Math;
 // how somebody lies in your arms, for a hero of 1.7 m (metres, in your own axes: x to your left, z ahead). back: how far the trunk leans back; turn: the chest a little to the front; thigh: out, up, ahead, in the axes of who is carried
 export const LIES = { back: 0.86, turn: 0.2, at: [0.05, -0.05, 0.19], thigh: [0.09, -0.42, 0.9], lap: [-0.98, -0.55, -0.76, 0.78, 0.66, 0.72] };
 // a skirt in your arms: turn of the front, back and sides, how long they still are, how wide (a wide dress is gathered), and how far the shins point ahead
-export const SKIRTS = { tove: [-0.92, -0.72, -0.8, 0.62, 0.6, 0.6, 0.6, 0], eira: [-0.86, -0.72, -0.76, 0.6, 0.56, 0.58, 0.36, 0.3], elowen: [-0.86, -0.7, -0.76, 0.74, 0.68, 0.7, 0.42, 0.25], maud: [-0.86, -0.7, -0.76, 0.74, 0.68, 0.7, 0.42, 0.25], braid: [-0.84, -0.36, -0.6, 0.9, 0.88, 0.9, 0.5, 0.12] };
+export const SKIRTS = { tove: [-0.92, -0.72, -0.8, 0.62, 0.6, 0.6, 0.6, 0], eira: [-0.86, -0.72, -0.76, 0.6, 0.56, 0.58, 0.36, 0.3], elowen: [-0.86, -0.7, -0.76, 0.74, 0.68, 0.7, 0.42, 0.25], maud: [-0.86, -0.7, -0.76, 0.74, 0.68, 0.7, 0.42, 0.25], braid: [-0.84, -0.36, -0.6, 0.9, 0.88, 0.9, 0.5, 0.12], orin: ROBE, kael: ROBE, vesperman: ROBE };
 const TROUSERS = new Set(['neris', 'juno', 'samira', 'una', 'tove', 'shuo']); // legs that may be seen under an open coat
 const RIGHT = 1; // which hand of folk.js is away from you
-const REACH = { behind: [0.28, -0.07, -0.13], under: [0.34, -0.25, 0.06] }; // where your hands are on the one you carry: up the back and through to the far side, along the thigh
+export const REACH = { behind: [0.28, -0.07, -0.13], under: [0.42, -0.15, 0.14], neck: [-0.06, 0.09, -0.12] }; // where your hands are on the one you carry: up the back and through to the far side, in the bend of the knees; and the other's hand from your neck, in the axes of your shoulders
 
 MOVES.any.carried = (P, g, t, { hand }) => { // hands and face of who is carried
   g[G.sit] = 1; g[G.side] = g[G.roll] = g[G.hy] = 0; g[G.lean] = 0.16 + sin(t * 0.8) * 0.015; hand(g, 0, 0.02, 0.965 + sin(t * 0.8) * 0.006, 0.2, 'lap'); hand(g, 1, -0.18, 1.32, 0.16, 'shy'); P.face = t % 7 < 4.6 ? 'happy' : 'open'; };
 
 MOVES.any.nod = (P, g, t, { hand }) => { const k = sin(Math.min(1, t / 0.42) * PI); g[G.hp] = 0.3 * k; g[G.lean] = 0.1 * k; P.face = 'happy'; }; // yes, please
+
+// The work on a dress takes a tenth of a second or two: it is done in small steps while you stand beside somebody (H.ready), what is left when you lift
+const work = (P, D, I) => { const K = P.K; if (K.drape !== undefined || K.laying) return; const M = D.lot(P.kindKey).meshes, of = (n, ks) => { const part = D.parts[n], all = ks.flatMap(k => M.filter(q => q[1] === k).map(q => ({ g: q[2], own: k === 'dots' }))); return part && all.length ? [{ part, all }] : []; }; K.laying = draping([...of(D.lot(P.kindKey).shape, ['near', 'pen']), ...of(P.kindKey + '~', ['far', 'shade', 'dots'])], THREE, I, K.lap.REST, !TROUSERS.has(P.kind)); }, step_ = K => { const q = K.laying.next(); if (q.done) { K.drape = q.value; K.laying = null; } return q.done; };
 
 export function createHold() {
   const p = V(), a = V(), b = V(), q = Q(), q1 = Q(), q2 = Q(), at = V(), lie = Q(), up = V(), fwd = V(), left = V(), m = new THREE.Matrix4(), e = new THREE.Euler(0, 0, 0, 'YXZ'), rest = Q(), hand = V(), elbow = V(), shoulder = V(), world = V(), turned = Q(), from = V(), fromQ = Q(), was = [Q(), Q(), Q(), Q()], old = V(), rest0 = Q();
@@ -26,7 +29,7 @@ export function createHold() {
   const aim = (bone, child, x, y, z, over) => { a.copy(child.position).normalize(); b.set(x, y, z).normalize(); q.setFromUnitVectors(a, b); bone.quaternion.copy(over).invert().multiply(q); return q; };
 
   cradle.dress = (P, D, I) => { // the dress lies round the legs (drape.js), worked out once for everybody
-    const K = P.K; if (K.drape === undefined) { const M = D.lot(P.kindKey).meshes, of = (n, ks) => { const part = D.parts[n], all = ks.flatMap(k => M.filter(q => q[1] === k).map(q => ({ g: q[2], own: k === 'dots' }))); return part && all.length ? [{ part, all }] : []; }; K.drape = createDrape([...of(P.kindKey, ['near', 'pen']), ...of(P.kindKey + '~', ['far', 'shade', 'dots'])], THREE, I, K.lap.REST, !TROUSERS.has(P.kind)); }
+    const K = P.K; if (K.drape === undefined) { work(P, D, I); while (!step_(K)); }
     K.worn = P; K.drape.set(cradle.up);
   };
   // the front of your own body: how far it comes, so nobody lies in your belly. Measured once for every hero
@@ -39,7 +42,7 @@ export function createHold() {
   function head(P, R, CI, chest, dt) { // eyes on you, now and then ahead; the head stays more upright than the back
     const r = cradle.r, w = ease(H.k); H.look += ((P.t % 7 < 4.6 ? 1 : 0) - H.look) * min(1, dt * 3);
     e.set(-0.02, 0, 0); // world: the face between where the body points and your face
-    fwd.set(r[6], r[7], r[8]); left.copy(world).sub(b.set(cradle.x + r[3] * 0.66, cradle.y + r[4] * 0.66, cradle.z + r[5] * 0.66)).normalize(); fwd.multiplyScalar(1 - 0.42 * H.look).addScaledVector(left, 0.42 * H.look); fwd.y = clamp(fwd.y, -0.1, 0.34); fwd.normalize();
+    fwd.set(r[6], r[7], r[8]); left.copy(world).sub(b.set(cradle.x + r[3] * 0.66, cradle.y + r[4] * 0.66, cradle.z + r[5] * 0.66)).normalize(); fwd.multiplyScalar(1 - 0.6 * H.look).addScaledVector(left, 0.6 * H.look); fwd.y = clamp(fwd.y - (SKIRTS[P.kind] === ROBE ? 0.32 : 0), -0.12, 0.42) /* the men are taller: down to you, not to the sky */; fwd.normalize();
     up.set(r[3], r[4], r[5]).multiplyScalar(0.55); up.y += 0.45; up.addScaledVector(b.copy(left), 0.08 * H.look); /* the head a little towards you */ left.crossVectors(up, fwd).normalize(); up.crossVectors(fwd, left); // the three axes of the head in the world, then into the figure
     const l = [left, up, fwd]; for (let c = 0; c < 3; c++) { const v = l[c], o = c * 3, x = CI[0] * v.x + CI[3] * v.y + CI[6] * v.z, y = CI[1] * v.x + CI[4] * v.y + CI[7] * v.z, z = CI[2] * v.x + CI[5] * v.y + CI[8] * v.z; R[o] += (x - R[o]) * w; R[o + 1] += (y - R[o + 1]) * w; R[o + 2] += (z - R[o + 2]) * w; }
     for (let o = 0; o < 9; o += 3) { const d = Math.hypot(R[o], R[o + 1], R[o + 2]) || 1; R[o] /= d; R[o + 1] /= d; R[o + 2] /= d; }
@@ -54,6 +57,7 @@ export function createHold() {
   const set_ = q => { from.set(q.x, q.y + (H.P?.K?.hip ?? 0.86) * (H.P?.size ?? 1), q.z); fromQ.setFromAxisAngle(a.set(0, 1, 0), q.yaw); };
   const spot = (o, u, f, side) => o.copy(at).addScaledVector(up, u * 1).addScaledVector(fwd, f).addScaledVector(left, side); // a place on who you carry, in your axes
   return Object.assign(H, {
+    ready(P, ms = 2.5) { const K = P?.K; if (!K || K.drape !== undefined || !P.laid) return true; if (!K.laying) P.laid(work); const end = performance.now() + ms; while (performance.now() < end) if (step_(K)) return true; return false; },
     take(c, P) { // P stands somewhere: from there into your arms
       H.c = c; H.P = P; H.on = true; H.k = 0; H.t = 0; H.y = NaN; H.free = H.falls = false; H.sw = H.swV = H.bob = H.bobV = H.glide = 0; measure(c); const sk = SKIRTS[P.kind === 'princess' ? 'braid' : P.kind]; cradle.lap = sk || LIES.lap; cradle.slim = sk ? sk[6] : 0.9; H.shin = sk ? sk[7] : 0; const h = P.K?.hip ?? 0.86; from.set(P.x, P.y + h * P.size, P.z); fromQ.setFromAxisAngle(up.set(0, 1, 0), P.yaw); P.play('carried');
     },
@@ -71,7 +75,7 @@ export function createHold() {
     place(dt) { // the one you carry, in the world: call it when your own figure stands
       const c = H.c, P = H.P; if (!H.on || !c || !P) return; const M = c.model.matrixWorld, w = ease(H.falls || H.free ? H.k : clamp((H.k - 0.22) / 0.78, 0, 1)), C = cradle; C.up = w; if (H.free) { world.copy(old); turned.copy(rest0); } else { world.copy(at).applyMatrix4(M); turned.setFromRotationMatrix(m.extractRotation(M)).multiply(lie); old.copy(world); rest0.copy(turned); }
       if (w < 1) { a.copy(from).lerp(world, w); a.y += sin(PI * w) * 0.12; world.copy(a); q.copy(fromQ).slerp(turned, w); turned.copy(q); } m.makeRotationFromQuaternion(turned); const E = m.elements; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C.r[i * 3 + j] = E[i * 4 + j]; C.x = world.x; C.y = world.y; C.z = world.z;
-      const N = C.grab[1 - RIGHT], b_ = c.bones; p.setFromMatrixPosition(b_.neck.matrixWorld); a.set(0.1 * H.size, 0.0, -0.11).applyQuaternion(c.root.quaternion); N.x = p.x + a.x; N.y = p.y + a.y - 0.02; N.z = p.z + a.z; N.k = w; const R = C.grab[RIGHT], r = C.r, g = H.glide; R.k = w; const lx = C.x + r[3] * 0.1 + r[6] * 0.17 + r[0] * 0.02, ly = C.y + r[4] * 0.1 + r[7] * 0.17 + r[1] * 0.02, lz = C.z + r[5] * 0.1 + r[8] * 0.17 + r[2] * 0.02; a.set(-0.02, 0.62 * H.size, 0.3).applyQuaternion(c.root.quaternion); R.x = lx + (p.x + a.x - lx) * g; R.y = ly + (p.y + a.y - ly) * g; R.z = lz + (p.z + a.z - lz) * g; // the other hand in the lap, or up at the umbrella
+      const N = C.grab[1 - RIGHT], b_ = c.bones; p.setFromMatrixPosition(b_.neck.matrixWorld); { const g_ = REACH.neck; a.set(g_[0] * H.size, g_[1], g_[2]).applyQuaternion(b_.chest.getWorldQuaternion(q)); } N.x = p.x + a.x; N.y = p.y + a.y; N.z = p.z + a.z; N.k = w; const R = C.grab[RIGHT], r = C.r, g = H.glide; R.k = w; const lx = C.x + r[3] * 0.1 + r[6] * 0.17 + r[0] * 0.02, ly = C.y + r[4] * 0.1 + r[7] * 0.17 + r[1] * 0.02, lz = C.z + r[5] * 0.1 + r[8] * 0.17 + r[2] * 0.02; a.set(-0.02, 0.62 * H.size, 0.3).applyQuaternion(c.root.quaternion); R.x = lx + (p.x + a.x - lx) * g; R.y = ly + (p.y + a.y - ly) * g; R.z = lz + (p.z + a.z - lz) * g; // the other hand in the lap, or up at the umbrella
       const v = min(1, Math.hypot(P.vx, P.vz) / 8), s = 0.05 + 0.16 * v; C.hair += (v - C.hair) * min(1, dt * 4); C.swing[0] = H.shin + sin(H.t * (1.3 + 5 * v)) * s; C.swing[1] = H.shin + sin(H.t * (1.3 + 5 * v) + 0.9) * s; { const t0 = LIES.thigh, q_ = C.leg; q_[0] = t0[0]; q_[1] = -1 + (t0[1] + 1) * w; q_[2] = t0[2] * w; const l = Math.hypot(...q_); q_[0] /= l; q_[1] /= l; q_[2] /= l; } P.cradle = w > 0 ? C : null; if (P.cradle) { const q_ = P.at?.(RIGHT ? 'handL' : 'handR'); if (H.glide > 0.3 && !H.free && q_ && P.hip0) (c.lend ||= V()).set(q_.x, q_.y, q_.z).applyMatrix4(m.copy(M).invert()); else c.lend = null; } else c.lend = null; world.setFromMatrixPosition(b_.head.matrixWorld); world.y += 0.08; const yaw = c.root.rotation.y; { const k = Math.min(1, w * 3), bx = from.x + (c.root.position.x + sin(yaw) * 0.3 - from.x) * k, bz = from.z + (c.root.position.z + cos(yaw) * 0.3 - from.z) * k; if (!H.free) { P.vx = (bx - P.x) / (dt || 1); P.vz = (bz - P.z) / (dt || 1); P.x = bx; P.y = c.root.position.y; P.z = bz; } } if (w > 0.3) P.yaw = yaw + PI / 2 - LIES.turn;
     },
     down(q) { set_(q); H.falls = true; }, // back on their own feet at q { x, y, z, yaw }; k goes down again

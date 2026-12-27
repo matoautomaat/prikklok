@@ -23,14 +23,16 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
 
   // ------------------------------------------------------------ who may be carried
   function* all() {
-    const G = guest(); if (G?.id && G.figure && G.ready) yield { id: G.id, kind: 'guest', a: G.figure.P, name: t.of(TALE[G.id].who) };
+    const G = guest(); if (G?.id && G.figure && G.ready) yield { id: G.id, kind: 'guest', a: G.figure.P, name: t.of(TALE[G.id]?.who || G.figure.words?.who || '') }; /* the men of the demon castle have no tale */
     for (const o of parts.tales?.all || []) if (o.art && o.step === null && !o.ending && !o.still && !o.taken) for (const k in o.A) { const a = o.A[k]; if (a.on && !a.lie && G?.out !== o.id) yield { id: k === 'tove' ? 'tove' : o.id, kind: 'tale', o, a, name: t.of(SISTERS[k] ?? o.row.who) }; }
     const c = G?.castle; if (c?.on && !c.taken) yield { id: 'braid', kind: 'castle', a: c, name: t.of(TALE.braid.who) };
+    for (const q of parts.resto?.keep?.hall?.free || []) if (q.a.on && !q.a.taken && G?.out !== q.id) yield { id: q.id, kind: 'hall', a: q.a, name: q.name }; // who stands in the hall of the demon castle: [{ id, a, name }]; it leaves him alone while a.taken
     for (const b of back) if (b.a.on) yield b;
   }
+  const drawn = P => !P.stage || !w?.look?.isWaiting?.(P.stage); // on a slow phone somebody stands there before the picture is ready: no empty arms
   function find() {
-    near = null; if (S || fighting || !free() || !p.ground || guest()?.busy) return; let best = REACH;
-    for (const q of all()) { const d = hypot(q.a.x - me.x, q.a.z - me.z); if (d < best && abs(q.a.y - me.y) < 1.3 && (q.kind !== 'guest' || still > 0.5)) { best = d; near = Object.assign(N, { id: q.id, d, x: q.a.x, y: q.a.y, z: q.a.z, icon: 'hand', label: t('do.carry'), name: q.name, q, use: () => take(N.q) }); } }
+    near = null; if (S || fighting || !free() || !p.ground || guest()?.busy) return; let best = REACH, soon = null, dn = 5;
+    for (const q of all()) { if (!drawn(q.a)) continue; const d = hypot(q.a.x - me.x, q.a.z - me.z); if (d < dn) { dn = d; soon = q.a; } if (d < best && abs(q.a.y - me.y) < 1.3 && (q.kind !== 'guest' || still > 0.5)) { best = d; near = Object.assign(N, { id: q.id, d, x: q.a.x, y: q.a.y, z: q.a.z, icon: 'hand', label: t('do.carry'), name: q.name, q, use: () => take(N.q) }); } } if (soon) hold.ready(soon);
   }
   // ------------------------------------------------------------ up
   function take(q) {
@@ -74,7 +76,7 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
       if (!free() || p.dead > 0) drop(true); if (!S) return; S.t += dt; hold.glide += ((p.glide ? 1 : 0) - hold.glide) * min(1, dt * 7);
       if (S.step === 'nod') { // a friendly nod, half a step towards you
         const a = S.a, yaw = atan2(me.x - a.x, me.z - a.z), d = hypot(me.x - a.x, me.z - a.z); a.look(me.x, me.y + 1.45, me.z); const m = d > 0.72 ? min(d - 0.72, dt * 2.6) : 0; a.set(a.x + sin(yaw) * m, a.y + (me.y - a.y) * min(1, dt * 6), a.z + cos(yaw) * m, a.yaw + wrap(yaw - a.yaw) * min(1, dt * 9));
-        if (d > 5) return end(); if (S.t >= NOD) { S.step = 'arms'; S.t = 0; a.look(null); hold.take(you, a); sound('bounce', { vol: 0.4 }); }
+        if (d > 5) return end(); hold.ready(a, 4); if (S.t >= NOD) { S.step = 'arms'; S.t = 0; a.look(null); hold.take(you, a); sound('bounce', { vol: 0.4 }); }
       } else if (S.step === 'arms') hold.k = min(1, hold.k + dt / LIFT); else { hold.k = max(0, S.k0 * (1 - S.t / (S.quick ? SLIP : DOWN))); if (hold.k <= 0) return end(); }
       if (S.step !== 'nod' && !S.quick) { X.body = body; X.face = 'happy'; }
     },
