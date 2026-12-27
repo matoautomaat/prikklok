@@ -107,16 +107,16 @@
 .rt-finale button { position:absolute; right:calc(14px + env(safe-area-inset-right,0px)); bottom:calc(10px + env(safe-area-inset-bottom,0px)); min-width:64px; height:44px; padding:0 16px; border:1px solid #ffffff52; border-radius:22px; background:#0a1024a6; color:#f4f8ff; font:600 14px/1 var(--sans,inherit); opacity:0; pointer-events:none; transition:opacity .3s }
 .rt-finale.may button { opacity:.85; pointer-events:auto }
 .sky.rt-film > :not(canvas):not(.rt-finale):not(.sky-world):not(.st-pause) { opacity:0 !important; pointer-events:none !important }
-/* CHARGES: an ultimate fills in three arcs (diamond_charges.js) in the place of its star; its glow grows with each */
+/* CHARGES: three ultimates can wait, one in each arc (diamond_charges.js) in the place of its star; from the first on it is ready, and its glow grows with each */
 .rt-class:has(.rt-arcs) .cl-frame { display:none } .rt-arcs { position:absolute; inset:-15.5%; width:131%; height:131%; overflow:visible } .rt-arcs path { stroke-linecap:round }
 .rt-arcs .un { stroke:#0b1420; stroke-width:9.5 } .rt-arcs .bg { stroke:#66707c; stroke-width:5.5 } .rt-arcs .fg { stroke:color-mix(in srgb,var(--glow,#ffe4a0) 80%,#fff); stroke-width:5.5; transition:stroke-dasharray .16s } .rt-arcs .no .fg { opacity:0 }
 .rt-arcs g:not(.is-in) .fg { opacity:.62 } .rt-arcs .no .fg { opacity:0 !important } .rt-arcs .is-in .fg { stroke-width:7; stroke:color-mix(in srgb,var(--glow,#ffe4a0) 62%,#fff) }
-.sky .rt-diamond .rt-spell[data-charges="1"] { box-shadow:inset 0 0 0 2px #8b9199,0 0 13px 9px color-mix(in srgb,var(--glow,#ffe4a0) 45%,transparent) }
-.sky .rt-diamond .rt-spell[data-charges="2"] { box-shadow:inset 0 0 0 2px #d8d2bd,0 0 18px 13px color-mix(in srgb,var(--glow,#ffe4a0) 65%,transparent) }
-.rt-diamond .rt-spell[data-charges="2"]:not(.is-full) .rt-lit { opacity:.8 }
+.sky .rt-diamond .is-full[data-charges="1"] { box-shadow:inset 0 0 0 2px #ffe4a0,0 0 14px 9px color-mix(in srgb,var(--glow,#ffe4a0) 55%,transparent) !important }
+.sky .rt-diamond .is-full[data-charges="2"] { box-shadow:inset 0 0 0 2.5px #fff0bc,0 0 19px 13px color-mix(in srgb,var(--glow,#ffe4a0) 72%,transparent) !important }
+.rt-diamond .is-full[data-charges="1"] i,.rt-diamond .is-full[data-charges="2"] i { inset:-23px } .rt-diamond .is-full[data-charges="1"] i { opacity:.45 } .rt-diamond .is-full[data-charges="2"] i { opacity:.7 }
 .rt-miss { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); padding:3px 8px; border-radius:11px; background:#0b1420f2; color:#fff6dc; font:700 13px/17px var(--sans); white-space:nowrap; opacity:0; transition:opacity .15s }
-.is-missing .rt-miss { opacity:1 } .is-missing .rt-arcs g:not(.is-in) .bg { animation:rt-miss .36s ease-in-out 3 alternate } @keyframes rt-miss { to { stroke:#fff } }
-@media (prefers-reduced-motion: reduce) { .is-missing .rt-arcs g:not(.is-in) .bg { animation:none; stroke:#fff } }
+.is-missing .rt-miss { opacity:1 } .is-missing .rt-arcs g[data-arc="1"] .bg { animation:rt-miss .36s ease-in-out 3 alternate } @keyframes rt-miss { to { stroke:#fff } }
+@media (prefers-reduced-motion: reduce) { .is-missing .rt-arcs g[data-arc="1"] .bg { animation:none; stroke:#fff } }
 .sky .rt-diamond .is-full[data-charges="3"] { animation-name:rt-burn3 } @keyframes rt-burn3 { from { box-shadow:inset 0 0 0 2.5px #fff3c4,0 0 20px 11px color-mix(in srgb,var(--glow,#ffe4a0) 80%,transparent) } to { box-shadow:inset 0 0 0 2.5px #fff,0 0 34px 18px var(--glow,#ffe4a0) } }
 .rt-diamond .is-full[data-charges="3"] i { inset:-23px } .rt-diamond [data-charges="3"] .rt-arcs .fg { stroke:color-mix(in srgb,var(--glow,#ffe4a0) 35%,#fff) } .rt-diamond [data-charges="3"] .rt-arcs .un { stroke:color-mix(in srgb,var(--glow,#ffe4a0) 60%,#0b1420) }
 @media (prefers-reduced-motion: reduce) { .sky .rt-diamond .is-full[data-charges="3"] { animation:none; box-shadow:inset 0 0 0 2.5px #fff,0 0 26px 13px var(--glow,#ffe4a0) } }

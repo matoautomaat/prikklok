@@ -46,7 +46,7 @@ v = C('the wave runs'); m = C('the wave goes over'); s = C('still water')
 H('thunder_close_wallshaker', h, .46, 1.6, -9, .82, sat=.6, wide=1.3, valley=.2); H('wave_crash_rocks_a', h, 5.33, 1.6, -6, .62, lo=60, sat=.6, wide=1.3, fo=1.1, eq=((260, 5, .8),)); H('wave_crash_rocks_b', h, 3.19, 1.4, -8, .75, sat=.5, wide=1.5, fo=.9)
 H('wave_sea_cave_boom', h, 17.0, 1.6, -9, .55, win=.4, sat=.5, valley=.3, fi=.004); H('boom_dam_blast', h, .97, 1.2, -12, .7, hi=2500, sat=.5, win=.05); H('footfall_stomps_heavy', h, 7.72, .7, -10, .5, sat=.5); M.drop(h, 190, D1, -8, 1.8, 7, .9, 2.3); H('thunder_direct_hit', h, .43, .9, -12, .8, hi=7000, sat=.5)
 A('waterfall_huge', h + .05, 3, .04, m - h + .2, -13, .8, fi=.05, fo=.4, lo=50, sat=.3, wide=1.4, shape=[(0, 0), (.7, -4), (1.0, -2), (1.55, 1)]); A('rain_burst_heavy', h + .5, 3, 0, 1.2, -22, 1., fi=.3, fo=.4, wide=1.5)
-A('wave_crash_rocks_b', v, 6.9, .15, m - v, -11, (.8, .6), fi=.15, fo=.1, lo=70, sat=.4, pan=[(0, -.5), (.9, .4)], wide=1.3); H('avalanche_denali_blocks', v, 2.66, .8, -17, .7, lo=80, sat=.4, valley=.3); M.drop(v, 100, D1, -15, .9, 7)
+A('wave_crash_rocks_b', v, 6.9, .15, m - v, -11, (.8, .6), fi=.15, fo=.1, lo=70, sat=.4, pan=[(0, -.5), (.9, .4)], wide=1.3); H('rock_quarry_blows', v, 6.63, .8, -17, .7, lo=80, sat=.4, valley=.3); M.drop(v, 100, D1, -15, .9, 7)
 H('river_rapids_close', m, 6., .7, -15, .45, win=.05, wide=1.4); A('wave_ocean_cauldron_wide', m, 20, 0, s - m + .3, -18, .5, fi=.05, fo=.5, wide=1.4); M.under(m, s - .05, 480, .04); M.drop(m, 80, D1, -14, .8, 7)
 
 # 7 · still water. It swims round you and sings once more, softly
