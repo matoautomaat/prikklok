@@ -4,8 +4,7 @@
 import { bytes } from '../fetch.js';
 export const RECORDS = { 8: { small: ['meteor_small', .95], big: ['meteor_big', 3] }, 37: { swell: ['verdict_rise', 3], fell: ['verdict_hit', 3] },
   40: { bear: ['bear_roar', 1.9], snarl: ['bear_snarl', .8] }, 48: { beast: ['dragon_roar', 3.6] }, 57: { growl: ['hound_growl', 2], beast: ['hound_roar', 2.3] } }; // the beasts really roar
-export const ROCKS = rank => 3 + rank; // Meteor Rain: so many small ones, and when they land, in seconds from the cast. Picture and sound read the same list.
-export const LANDS = rank => Array.from({ length: ROCKS(rank) }, (_, i) => .74 + i * .46 / (ROCKS(rank) - 1));
+export { ROCKS, LANDS } from './meteor_when.js';
 
 export function shape(d, rate, cut) { // -> the piece that is kept, not longer than cut
   const n = Math.min(d.length, Math.ceil(cut * rate)), o = new Float32Array(n), out = n * .55; for (let i = 0; i < n; i++) o[i] = d[i] * (i < out ? 1 : Math.cos((i - out) / (n - out) * Math.PI / 2) ** 2); return o;

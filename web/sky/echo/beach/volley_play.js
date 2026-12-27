@@ -30,12 +30,13 @@ export function createMatch({ X, L, crowd }) {
   // ---- coming and going
   const swap = i => { const q = crowd()?.team?.[i]; if (q) q.waits = true; };
   function go(on) { if (on === live) return; live = on; const Q = crowd()?.game; if (on) { if (Q) V.seats.forEach((s, i) => { const o = Q.players[i]; s.x = o.x; s.z = o.z; s.yaw = o.yaw; }); W.reset(); V.start(mine >= 0 ? mine : 0); } else { if (Q) V.seats.forEach((s, i) => { const o = Q.players[i]; o.x = s.x; o.z = s.z; o.yaw = s.yaw; }); W.hide(); } }
+  const pet = on => { const o = X.pack?.(); o?.calm?.(on); if (on) o?.aside?.(); }; // your animal is not in the way on the court; it is back beside you when you leave
   function play() {
     if (mine >= 0) return; const side = me.x < K.x ? -1 : 1, two = V.seats.filter(s => s.side === side && s.who === 'bot').sort((a, b) => hypot(a.x - me.x, a.z - me.z) - hypot(b.x - me.x, b.z - me.z)), i = two[0]?.i ?? N.free(side); if (i < 0) return ui.say(t('vb.full'), { icon: 'person', ms: 2200 }); if (X.dance?.()?.dance) X.dance().stop?.();
-    const first = !N.live; mine = i; if (first) { go(true); if (V.level > .55) V.level = .55; V.start(i); } Object.assign(V.seats[i], { x: me.x, z: me.z, vx: 0, vz: 0, yaw: p.yaw }); N.sit(i); swap(i); S.on({ from: .34 }); W.show(true); if (!told.go) S.hint(true); /* a moving hand, the first time only */ hits = 0; out = 0; X.input?.reset?.(); once('go', 'vb.how');
+    const first = !N.live; mine = i; if (first) { go(true); if (V.level > .55) V.level = .55; V.start(i); } Object.assign(V.seats[i], { x: me.x, z: me.z, vx: 0, vz: 0, yaw: p.yaw }); N.sit(i); swap(i); pet(true); S.on({ from: .34 }); W.show(true); if (!told.go) S.hint(true); /* a moving hand, the first time only */ hits = 0; out = 0; X.input?.reset?.(); once('go', 'vb.how');
   }
   function leave(silent) {
-    if (mine < 0 && !silent) return; const s = mine >= 0 ? V.seats[mine] : null; if (s) { p.x = s.x; p.z = s.z; p.y = g(p.x, p.z); p.vx = p.vz = p.vy = 0; p.yaw = s.yaw; cam.yaw = -s.side * PI / 2; cam.pitch = .22; cam.glide?.(.5); } if (!silent) N.stand(); mine = -1; stick = null; S.off(); W.show(false); cool = 1.2; F.face = undefined; F.anim = null; if (!N.live) go(false);
+    if (mine < 0 && !silent) return; if (mine >= 0 && !X.quiet?.()) pet(false); /* a fight has sent it aside itself */ const s = mine >= 0 ? V.seats[mine] : null; if (s) { p.x = s.x; p.z = s.z; p.y = g(p.x, p.z); p.vx = p.vz = p.vy = 0; p.yaw = s.yaw; cam.yaw = -s.side * PI / 2; cam.pitch = .22; cam.glide?.(.5); } if (!silent) N.stand(); mine = -1; stick = null; S.off(); W.show(false); cool = 1.2; F.face = undefined; F.anim = null; if (!N.live) go(false);
   }
   W.x.onclick = () => leave(); W.end.firstChild.onclick = () => { S.clear(); V.again(); };
   // what hangs on your back and at your belt waits beside the court: you play with free hands
