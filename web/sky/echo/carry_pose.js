@@ -57,7 +57,7 @@ export function createHold() {
   }
   const set_ = q => { from.set(q.x, q.y + (H.P?.K?.hip ?? 0.86) * (H.P?.size ?? 1), q.z); fromQ.setFromAxisAngle(a.set(0, 1, 0), q.yaw); };
   const spot = (o, u, f, side) => o.copy(at).addScaledVector(up, u * 1).addScaledVector(fwd, f).addScaledVector(left, side); // a place on who you carry, in your axes
-  return Object.assign(H, {
+  Object.assign(H, {
     ready(P, ms = 2.5) { const K = P?.K; if (!K || K.drape !== undefined || !P.laid) return true; if (!K.laying) P.laid(work); const end = performance.now() + ms; while (performance.now() < end) if (step_(K)) return true; return false; },
     take(c, P) { // P stands somewhere: from there into your arms
       H.c = c; H.P = P; H.on = true; H.k = 0; H.t = 0; H.y = NaN; H.free = H.falls = false; H.sw = H.swV = H.bob = H.bobV = H.glide = 0; measure(c); const sk = SKIRTS[P.kind === 'princess' ? 'braid' : P.kind]; cradle.lap = sk || LIES.lap; cradle.slim = sk ? sk[6] : 0.9; H.shin = sk ? sk[7] : 0; const h = P.K?.hip ?? 0.86; from.set(P.x, P.y + h * P.size, P.z); fromQ.setFromAxisAngle(up.set(0, 1, 0), P.yaw); P.play('carried');
@@ -83,4 +83,5 @@ export function createHold() {
     loose(q) { set_(q); H.free = true; if (H.c) { H.c.lend = null; H.c.full = false; } }, // the same, but your arms have nothing to do with it any more
     off() { if (H.c) { H.c.lend = null; H.c.full = false; } if (H.P) H.P.cradle = null; H.on = false; H.c = H.P = null; H.k = 0; },
   });
+  H.body.arms = true; return H; // for moves.js: with somebody in his arms nobody goes head over heels
 }
