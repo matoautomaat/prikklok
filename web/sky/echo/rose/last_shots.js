@@ -30,7 +30,7 @@ export function createShots(S, A, lens, E, P, { low, still }) {
     11(u, tall) { S.table(.5, -5); S.seats([]); S.dishes([]); S.candles([{ x: tall ? -.55 : -.50, z: .40, k: 1 }]); S.lampO.visible = false; S.lamp.at.set(-.3, 1.25, .9); S.U.shadowK.value = 0; S.lamp.k = .5 * flick(u); S.near = { k: flick(u) }; S.moon(.25); S.veil.dark = .85; A.magda.root.visible = false; you.on = false; const sh = .0012 * sin(u * 37), MS = .27, my = 1.0;
       P.light({ at: [tall ? -.26 : -.40, .93, .52], k: 1.0 * flick(u), eyes: .5, cold: .6, t: u }); const SP = tall ? [[1, -.26, -.85, .50], [5, .28, -.85, .52], [2, .0, -.70, .32], [4, -.44, -.42, .20], [6, .44, -.42, .22], [0, -.25, -.20, .13], [3, .26, -.18, .14]] : [[1, -.98, -.50, .15], [5, .98, -.50, .17], [2, -.20, -.60, .26], [4, -.64, -.30, .11], [6, .66, -.30, .12], [0, -.335, -.12, .08], [3, .345, -.10, .09]];
       P.show([...SP.map(([who, x, z, y]) => ({ who, x, z, y: .98 + y, s: .235, look: [-x * .012, who % 2 ? -.004 : -.012], tilt: TILT[who] })), { who: 7, x: sh, z: .10, y: my, s: MS, look: [.020 * (sin(u * 1.7) > 0 ? 1 : -1), .010] }]);
-      P.hands([{ x: -.142, y: my - .150, z: .13, s: .080, turn: .20, flip: 1 }, { x: .142, y: my - .150, z: .13, s: .080, turn: -.20 }]); eye(tall ? [0, 1.08, 1.75] : [0, 1.04, 1.55], [0, tall ? 1.06 : 1.03, 0], tall ? 38 : 32.5); },
+      P.hands([{ x: -.142, y: my - .150, z: .13, s: .080, turn: .20, flip: 1 }, { x: .142, y: my - .150, z: .13, s: .080, turn: -.20 }]); eye(tall ? [0, 1.08, 1.75] : [0, 1.04, 1.55], [0, tall ? 1.06 : 1.005, 0], tall ? 38 : 33.5); },
   };
   return { D, pose(t) { const [n, from] = shotAt(t), u = t - from; off(); (D[n] ?? D[1])(u, lens.aspect < .8); lens.updateProjectionMatrix(); lens.updateMatrixWorld(true); return n; } };
 }
