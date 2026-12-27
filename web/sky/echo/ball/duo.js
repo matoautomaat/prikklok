@@ -6,10 +6,10 @@
 export const TABLE_ID = 'pingpong', QUIET = 6, BEAT = 1.4;
 export function createDuo({ me, send, now = () => performance.now() / 1000 }) {
   const ends = [null, null], on = {}; let mine = null, beat = 0, g = 0, score = [0, 0], was = null;
-  const hi = () => { beat = BEAT; send({ k: 't', id: TABLE_ID, e: mine, g, s: score.slice() }); }, off = e => { const o = ends[e]; ends[e] = null; if (o && o === was) { was = null; on.away?.(o); } };
+  const hi = () => { beat = BEAT; send({ k: 't', id: TABLE_ID, e: mine, g, s: was ? score.slice() : [0, 0] }); }, /* the score against the waiter is nobody else's */ off = e => { const o = ends[e]; ends[e] = null; if (o && o === was) { was = null; on.away?.(o); } };
   const seat = (P, m) => { for (const e of [0, 1]) if (ends[e]?.id === P.id && e !== m.e) off(e); let o = ends[m.e]; if (o && o.id !== P.id) return null; // somebody else is there already
     const fresh = !o; o ||= ends[m.e] = { id: P.id, name: P.name, end: m.e }; o.t = now(); o.g = m.g; o.s = m.s; return fresh ? 1 : 0; };
-  const check = () => { const o = mine === null ? null : ends[1 - mine]; if (o && o !== was) { was = o; hi(); on.here?.(o); } };
+  const check = () => { const o = mine === null ? null : ends[1 - mine]; if (o && o !== was) { was = o; on.here?.(o); /* first the new match, then the word with its score */ hi(); } };
   const D = {
     on, ends, get other() { return was; }, get mine() { return mine; },
     stand(e, g_ = 0, s = [0, 0]) { g = g_; score = s; if (e === mine) return; if (e === null) { mine = null; was = null; send({ k: 'x', id: TABLE_ID }); return; } mine = e; was = null; hi(); check(); },
