@@ -1,31 +1,28 @@
-// WOLKENTUIN, the Hundred-Year Night, a part: THE DREAM CLIMB. The climb itself is ../dream/ (the dream session), hung in the air by echo/haunt.js; this file joins it to the quest,
-// and lays the round floor above it where the Uninvited waits.
-//   create(K) -> { start(finished), stop(), update(dt), near, dispose(), ready }
-//   start(finished): you are brought to the foot, behind the house. finished() when you open the last door: a promise that says whether the door may open; then you stand on the floor above
-//   The floor (PLACES.arena) stays there for the fight, until dispose(). hide(true): the fight draws a floor of its own
-import { bench } from '../habitat/shapes_a.js';
-import { maker, spot, ball, pole } from '../tales/shapes.js';
-import { PLACES } from './places.js';
-const Q = PLACES.arena, TAU = Math.PI * 2;
+// WOLKENTUIN, the Hundred-Year Night, a part: THE DREAM CLIMB. Owner: the dream session. Where everything hangs: dream_plan.js; the climb itself: dream_climb.js; night, moon, stars and petals: dream_sky.js; how it looks: dream_shapes.js.
+//   create(K) -> { start(finished, left), stop(), update(dt), late(), near, dispose(), hide(yes), climb }
+//   start(finished, left): you are put on PLACES.foot. finished() when you stand on PLACES.arena, up at the top: a promise that says whether the service knows it (else it asks again after a while); left(): you woke up or went elsewhere. Falling = back where you last stood, nothing lost
+//   hide(true): the fight draws a floor of its own
+//   From create() until dispose() there is the round floor at the top (PLACES.arena), and the night around whoever is up there; also when the game was opened again just now. Who walks off the edge is back on it
+//   K.X.w.dreaming: { key, text, icon } while you are in the dream, for the line at the top (../haunt.js), else null
+import { createDream } from './dream_climb.js';
+import { createNight } from './dream_sky.js';
 export function create(K) {
-  const { X } = K, id = K.solids.add([{ kind: 'cyl', x: Q.x, y: Q.y, z: Q.z, r: Q.r, h: 1 }]); let D = null, G = null, gone = false, asked = false, away = null;
-  function floor() {
-    const o = maker(), at = spot([Q.x, Q.z], 0, Q.y), N = 28; ball(o, at, '#6b6484', [0, -1.2, 0], [Q.r, 1.19, Q.r], { n: 40 }); ball(o, at, '#4d4768', [0, -2.4, 0], [Q.r * .8, 2.2, Q.r * .8], { n: 24 });
-    for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU; pole(o, at, '#d8b45c', [Math.cos(a) * (Q.r - .7), .03, Math.sin(a) * (Q.r - .7)], [Math.cos(b) * (Q.r - .7), .03, Math.sin(b) * (Q.r - .7)], .05, .05, 5); }
-    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = i % 3 ? .3 : .5; ball(o, at, i % 3 ? '#f0dfa8' : '#fff3cf', [Math.cos(a) * (Q.r - 2.4), .02, Math.sin(a) * (Q.r - 2.4)], [r, .04, r], { n: 8 }); } // the hours of a clock without hands
-    G = bench({ row: { id: 'rose floor' }, look: K.look, ground: () => 0 }); G.mesh(o, { name: 'floor of the Uninvited' }); K.w.scene.add(G.G);
-  }
-  floor();
-  const O = {
-    get climb() { return D; }, get ready() { return null; },
-    async start(finished, left) { // left(): you walked away from the foot; the button beside her brings you back
-      away = left;
-      D = await X.parts?.resto?.dream?.(); if (gone) return void D?.close(); if (!D) return K.sorry();
-      D.onTop = async () => { if (asked) return; asked = true; try { if (!await finished()) return; D.unlock(); await K.nap(1.2); if (gone) return; await K.hop({ x: Q.x, y: Q.y + .05, z: Q.z + Q.r - 4, yaw: Math.PI, quick: false }); D.forget(); D.close(); } finally { asked = false; } };
-      K.hop({ ...D.foot, yaw: 2.75 });
+  const D = createDream(K.X), N = createNight(K), w = K.w, { arena, bed } = K.places; let done = null, left = null, busy = false, wait = 0, away = 0, lit = false, song = -1, T = 0; const same = K.X.same;
+  const up = () => K.me.y > arena.y - 45 && Math.hypot(K.me.x - arena.x, K.me.z - arena.z) < 80, W = K.X.W, clock = () => W?.t ?? T;
+  const over = () => { const f = left; done = left = null; D.close(); f?.(); }, leave = () => { over(); K.hop({ x: bed.x, y: K.ground(bed.x, bed.z) + .05, z: bed.z + 2, yaw: Math.PI }); }; D.onLeave = leave;
+  function light(yes) { if (lit === yes) return; lit = yes; K.look.tint?.(yes ? 'moon' : null, .85); w.dreaming = null; } // the light of a moonlit night, in place of the grey of the haunted garden
+  return {
+    climb: D, hide(yes) { D.arena.visible = !yes; },
+    start(f, g) { done = f; left = g; busy = false; wait = away = 0; D.open(); K.hop({ ...D.foot, y: D.foot.y + .05, yaw: D.plan[0].h }); },
+    stop() { done = left = null; D.close(); },
+    update(dt) {
+      T += dt; const here = up(); if (done && D.at <= 0 && same?.on && same.known && Math.abs(same.want() - W.t) > .3) same.skip(); /* still on the first garden: the clock that all of us share comes at once, then the chandelier swings the same for everybody */ D.update(dt); light(here && !K.fight()); N.update(dt, here); w.dreaming = here && done ? D.wish : null;
+      if (here) { const b = Math.floor(clock() / BEAT); if (b !== song) { if (song >= 0 && !K.fight()) D.chime(b); song = b; } } // her lullaby on a music box: by the clock of the isles, so friends hear and see the same note
+      if (done && D.top) { if (!busy && (wait -= dt) <= 0) { const f = done; busy = true; Promise.resolve(f()).catch(() => false).then(ok => { busy = false; wait = 8; if (ok !== false && done === f) done = left = null; }); } } else if (done && !here && !(K.X.p.dead > 0) && (away += dt) > 1.5) over(); else if (here) away = 0; // the map took you elsewhere: the dream lets go of you
     },
-    hide(yes) { if (G) G.G.visible = !yes; }, stop() { if (D) { D.onTop = null; D.close(); D = null; } }, update() { if (D?.on && !asked && D.at < 0 && Math.hypot(K.me.x - D.foot.x, K.me.z - D.foot.z) > 16) { O.stop(); away?.(); } },
-    dispose() { if (gone) return; gone = true; O.stop(); K.solids.drop(id); K.w.scene.remove(G.G); G.dispose(); },
+    late() { N.late(); },
+    get near() { return done ? D.near : null; },
+    dispose() { done = null; light(false); w.dreaming = null; D.dispose(); N.dispose(); },
   };
-  return O;
 }
+export const BEAT = .75; // 1440 s of the clock are a whole number of these

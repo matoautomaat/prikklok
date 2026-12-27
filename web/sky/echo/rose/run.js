@@ -10,7 +10,7 @@ import { createNight } from './night.js';
 import { CHAIR } from './house_plan.js';
 import { PLACES } from './places.js';
 import { WORDS } from './texts.js';
-const { hypot, abs, min, max } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ANSWER = 6, READY = 12, LONG = 260, WITH = 20_000;
+const { hypot, abs, min, max } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ANSWER = 6, READY = 12, LONG = 320, WITH = 20_000;
 export const FILES = ['forest', 'film3', 'film1', 'film2', 'dream', 'boss', 'figure', 'sound'];
 const her_ = async w => (await import('../tales/figure.js')).createFigure({ w, look: w.look, id: 'thorn' });
 export function createRun(X, { busy, state, elowen = her_, load = k => import(`./${k}.js`) }) { // the last two: another figure and other parts, for a test
@@ -102,7 +102,7 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
     const s = state(), T = parts.resto?.told?.state, inside = X.cam?.indoors > .5;
     if (step === 'chair') return T?.chair && !T.chair.on ? T.chair : PLACES.kneel;
     if (step === 'candles' && inside) return PLACES.candles.filter((c, i) => !(s.c & 1 << i)).sort((a, b) => away(a) - away(b))[0] ?? null;
-    if (step === 'dream') { const D = parts.resto?.dreamt; if (act?.k === 'dream' && D?.on) return D.door ?? null; return inside && !looked && parts.resto?.story ? { x: CHAIR.x, y: PLACES.bed.y, z: CHAIR.z } : null; }
+    if (step === 'dream') { const D = P.dream?.climb; if (act?.k === 'dream' && D?.on) return D.door ?? null; return inside && !looked && parts.resto?.story ? { x: CHAIR.x, y: PLACES.bed.y, z: CHAIR.z } : null; }
     if (step === 'boss' && me.y > PLACES.arena.y - 6) return PLACES.arena; return night.spot(step);
   }
   const R = {

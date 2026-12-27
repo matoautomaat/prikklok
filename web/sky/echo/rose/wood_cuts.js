@@ -1,6 +1,6 @@
 // WOLKENTUIN, the hundred-year night, film 2: the one table of cuts, on the clock of the song (T, seconds). Move a cut here and nowhere else.
 // Every shot has seconds of its own (from .. to in wood_near.js and wood_far.js). A row says: from T on, show this shot from its second a to its second b; it runs quicker or slower to fit.
-//   [T, shot, a, b, more]   more: { white: false } without its white moment, { other: true } seen from the other side
+//   [T, shot, a, b, more]   more: { white: false } without its white moment, { day: true } all colour is there from its first picture, { other: true } seen from the other side
 export const END = 75, TURN = 67; // TURN: the white moment, here the real land takes over from the stage
 export const CUTS = [
   [0, 'leaf', 0, 4.17],            // harp; the last picture of film 1
@@ -12,8 +12,8 @@ export const CUTS = [
   [28.1, 'cloth', 33.6, 37.2],     // the dusk goes off the sky
   [30.2, 'wave', 40.2, 43.4],      // the pick-up runs up the hill
   [31.9, 'awake', 62.5, 67.6, { white: false }], // the whole orchestra: everything in full colour
-  [37, 'bark', 29.7, 32.5],
-  [40.2, 'deer', 45, 48.4],
+  [37, 'bark', 29.7, 32.5, { day: true }], // colour is everywhere now; only life still comes out
+  [40.2, 'deer', 45, 48.4, { day: true }],
   [43.4, 'fisher', 49.55, 51.75],
   [45.6, 'sing', 80, 85],          // I still want to dance with you
   [50.6, 'home', 54.1, 57.4],
