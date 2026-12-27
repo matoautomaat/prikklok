@@ -242,7 +242,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
     fell() { G.key ??= 0; P.cage?.swing?.(1); }, stop() { talk.stop(); W?.stop(); film?.skip(); lights(); done(); },
     update(dt) {
       if (gone) return; T += dt; near = null; quiet = hypot(me.vx, me.vz) > .5 ? 0 : quiet + dt; const s = state(), still = !scene && busy(); named(dt); talk.update(dt); if (fought && !still && within()) outside(); fought = still && !!parts.combat?.on;
-      fetching(s); if (land !== 'skerry' || s.e === 1) follows(F.e, s, dt, still || scene); if (land !== 'skerry' || s.b === 1) follows(F.b, s, dt, still || scene); if (land === 'peak') mountain(s, dt, still); else if (W) W.update(s, dt, still); else if (land === 'skerry') coast(s, dt, still);
+      if (land !== 'skerry' || s.e === 1) follows(F.e, s, dt, still || scene); if (land !== 'skerry' || s.b === 1) follows(F.b, s, dt, still || scene); if (land === 'peak') mountain(s, dt, still); else if (W) W.update(s, dt, still); else if (land === 'skerry') coast(s, dt, still);
       if (!scene) for (const f of [F.e, F.b]) { if (f.B && f.mode === 'follow') f.follow.update(dt); if (f.k === 'b' && f.B) f.B.quiet = !!(talk.on || talk.asks || doing || W?.on); if (f.B && !f.mode && !doing && !f.coming && !(land === 'isles' && s.b === 0)) drop(f); }
       for (const f of [F.e, F.b]) { f.B?.update(dt); f.cover?.update(dt); } memories(F.e, s, dt, still || scene || !!W?.on); pointing(F.e, s, dt, still || scene || !!W?.on); if (!still && !scene && !doing && !talk.asks) { company(F.e, s); company(F.b, s); } if (doing || talk.asks || scene || still) near = null; film?.update?.(dt); lens(dt); sky(); if (land === 'skerry' && !still) { glide(); dip(dt); }
     },
