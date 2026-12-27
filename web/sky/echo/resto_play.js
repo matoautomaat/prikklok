@@ -166,7 +166,7 @@ export function createRestoPlay(env) {
   const T = createTable({ P, ahead, world, site: v => { const x = v.x - at.x, z = v.z - at.z; return { x: x * co - z * si, y: v.y - at.y, z: x * si + z * co }; }, F, S, H, prop, hide, cue, noCue, glow: k => { ringGlow = k; }, buzz, burst, crowd, cam, w, ui, t, you, me, out, wrap, at, look, part: env.part, pack: () => (typeof pack === 'function' ? pack() : pack) });
   world.yaw = at.yaw; const seatFood = (seat, kind, k) => { const g = seat.room === 'garden'; (g && garden?.food || inn?.food)?.(g ? seat : seat.id, kind, k); };
   const M = createTablemates({ scene: w.scene, mat: () => look.toon({ kind: 'plain', color: '#ffffff', vertexColors: true }), plan, world, site: (x, z, yaw) => { const a = x - at.x, b = z - at.z; return [a * co - b * si, a * si + b * co, wrap(yaw - at.yaw)]; }, spotOf: s => crowd?.around?.(s) || { a: 0.52, f: -0.1, side: 1, p: 0, tight: false, f0: 0.15 }, pull: (id, m) => !!(inn?.pull?.(id, m) || garden?.pull?.(id, m)), morsel: id => inn?.morsel?.(id) || null,
-    plate: s => { const f = s.far ?? 0.47; return [s.x + sin(s.yaw) * f, s.y + (s.top ?? plan.TABLE_H) + 0.02, s.z + cos(s.yaw) * f]; }, seats: () => [...(inn?.seats || plan.SEATS), ...(garden?.seats || [])], food: seatFood, hold: (id, on) => crowd?.hold?.(id, on), folk: () => crowd?.folk?.() || [] });
+    plate: s => { const f = s.far ?? 0.47; return [s.x + sin(s.yaw) * f, s.y + (s.top ?? plan.TABLE_H) + 0.02, s.z + cos(s.yaw) * f]; }, seats: () => [...(inn?.seats || plan.SEATS), ...(garden?.seats || [])], food: seatFood, hold: (id, on) => crowd?.hold?.(id, on), leaves: (...a) => !!crowd?.leaves?.(...a), folk: () => crowd?.folk?.() || [] });
   const eyes = cam && createSeatLens({ cam, aspect: () => w.camera.aspect, folk: () => (crowd?.folk?.() || []).map(o => { const q = world(o.x, o.y, o.z, {}); return { x: q.x, y: q.y, z: q.z, h: o.h, r: o.r }; }) }); // your head and your plate in the picture
   const tray = c => { const id = String(c.table).split('.')[0], a = trayOf(id, plan.TABLES, plan.KINDS) || trayOf(id, OUT_TABLES, plan.KINDS), q = a && world(a[0], 0, a[1], {}); return q && [q.x, q.z]; }; // the oil and the salt
   const stands = c => { const b = crowd?.chair?.(c.id) && crowd.way?.stand?.(crowd.chair(c.id)); if (!b) return null; const q = world(b[0], 0, b[1], {}); return [q.x, q.z]; };
@@ -174,7 +174,7 @@ export function createRestoPlay(env) {
     // ---------------------------------------------------------- a chair, and what comes to the table
     sit: { // how you sit down, eat and stand up again is in table_me.js: here only what the taps do
       exit: 'up', art: 'bowl', get view() { return eyes?.view || { dist: 3.4 }; }, body: (c, dt) => M.me.body(c, dt),
-      go(a, s) { const c = s.seat; crowd?.hold?.(c.id, true); a.meal = null; a.wait = 1.1; M.me.start(c, { x: site.x, z: site.z, yaw: wrap(me.yaw - at.yaw) }); if (c.table && !c.sofa) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; } if (a.dish && eyes) { const q = world(c.x, c.y, c.z, {}); eyes.start({ x: q.x, y: q.y, z: q.z, yaw: wrap(c.yaw + at.yaw), h: c.h ?? plan.SEAT_H, top: c.top ?? plan.TABLE_H, far: c.far ?? 0.47, server: stands(c), tray: tray(c) }); } else side(c.yaw + 2.7, 0.3); },
+      go(a, s) { const c = s.seat; crowd?.hold?.(c.id, true); a.meal = null; a.wait = 1.1; M.me.start(c, { x: site.x, z: site.z, yaw: wrap(me.yaw - at.yaw) }); if (c.table && !c.sofa) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; } if (a.dish && eyes) { const q = world(c.x, c.y, c.z, {}); w.seated = { x: q.x, y: q.y, z: q.z, px: q.x + sin(c.yaw + at.yaw) * (c.far ?? 0.47), pz: q.z + cos(c.yaw + at.yaw) * (c.far ?? 0.47) }; /* no animal before you: seat_clear.js */ eyes.start({ x: q.x, y: q.y, z: q.z, yaw: wrap(c.yaw + at.yaw), h: c.h ?? plan.SEAT_H, top: c.top ?? plan.TABLE_H, far: c.far ?? 0.47, server: stands(c), tray: tray(c) }); } else side(c.yaw + 2.7, 0.3); },
       serve(a) { // somebody brings it; nobody there, or too slow: it is simply there
         const id = a.s.seat.id, there = () => { if (A !== a || a.meal || a.out || a.up) return; a.meal = newMeal(a.dish); a.meal.t = -0.6; S.play('plate', a.s); once('eat', 'bowl'); M.me.serve(a.dish, PLATE); plate(a, 1); }; a.late = 70;
         const q = crowd?.serve?.(id, a.dish); if (q?.then) q.then(there, () => (a.late = 0)); else a.late = 0.5; a.there = there;
@@ -190,7 +190,7 @@ export function createRestoPlay(env) {
         else if (a.clear > 0 && (a.clear -= dt) <= 0) plate(a, 0, true);
       },
       leave(a, fast) { if (!a.up) { a.up = true; noCue(); near = null; S.play('chair', a.s); if (a.meal) plate(a, 0, true); M.me.leave(fast); } return false; }, // first stand up
-      end(a) { eyes?.stop(); crowd?.sat?.(null); crowd?.hold?.(a.s.seat.id, false); if (a.meal) plate(a, 0, true); M.me.stop(); },
+      end(a) { w.seated = null; eyes?.stop(); crowd?.sat?.(null); crowd?.hold?.(a.s.seat.id, false); if (a.meal) plate(a, 0, true); M.me.stop(); },
     },
     // ---------------------------------------------------------- up and down
     tramp: {
@@ -296,7 +296,7 @@ export function createRestoPlay(env) {
       if (s.kind === 'pong' && !T.free(s)) continue;
       let d; if (s.pond) { const q = s.pond; if (room) continue; d = hypot(max(q[0] - site.x, 0, site.x - q[2]), max(q[1] - site.z, 0, site.z - q[3])); world(clamp(site.x, q[0], q[2]), 0, clamp(site.z, q[1], q[3]), s); }
       else { d = hypot(s.sx - site.x, s.sz - site.z); if (abs(s.sy - site.y) > 1.3 || s.seat && (s.seat.room === 'garden' ? !!room : !room) && d > 0.6) continue; }
-      if (d > s.r || d - s.plus >= bd || s.seat && (crowd?.taken?.(s.seat.id) || M.taken(s.seat.id))) continue; b = s; bd = d - s.plus; b.d = max(0.1, bd);
+      if (d > s.r + (s === near && s.seat ? 0.35 : 0) /* once offered it does not go from under your thumb */ || d - s.plus >= bd || s.seat && (crowd?.taken?.(s.seat.id) || M.taken(s.seat.id))) continue; b = s; bd = d - s.plus; b.d = max(0.1, bd);
     }
     return b;
   }
@@ -318,7 +318,7 @@ export function createRestoPlay(env) {
       x.x = o.x; x.y = o.y; x.z = o.z; x.yaw = o.yaw; x.anim = k > 0.3 ? F.anim : null; x.face = F.face; x.bend = bend; x.body = DO[A.kind].body || null; const m = you.motion; if (m && !m.bent) { const f = m.update; m.update = (q, dt, tt, e) => { f(q, dt, tt, e); e?.bend?.(you.bones); }; m.bent = true; } return true; // bend: after the clip, before the clothes swing
     },
     use() { if (A) leave(); else near?.use(); }, stop() { pend = null; if (A) done(); }, again: build, tap() { H.tap = true; },
-    dispose() { api.stop(); T.dispose(); M.dispose(); S.dispose?.(); for (const k in made) made[k].removeFromParent(); rings.removeFromParent(); for (const o of own) o.dispose(); },
+    dispose() { w.seated = null; api.stop(); T.dispose(); M.dispose(); S.dispose?.(); for (const k in made) made[k].removeFromParent(); rings.removeFromParent(); for (const o of own) o.dispose(); },
   };
   return api;
 }
