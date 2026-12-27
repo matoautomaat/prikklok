@@ -142,13 +142,15 @@ const isThere = (row, i, at) => { const h = row.steps[i].kind === 'fight' ? HOME
 //   p.tales.guest = { id, left: s, at }     p.tales.rest = { id: until }
 export const WALK = 600, REST = 120000, SLACK = 5;
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
-export const guestOf = tales => { const g = tales?.guest; return g && has(TALE, g.id) && g.left > 0 ? g : null; };
+export const MEN = { orin: 64, kael: 65 }; // VESPER: two men may walk with you as well, each once he taught you his skill (rules/hero.js: won). They are no tale and have no page
+const walks = id => has(TALE, id) || has(MEN, id);
+export const guestOf = tales => { const g = tales?.guest; return g && walks(g.id) && g.left > 0 ? g : null; };
 export const restOf = (tales, id, now) => Math.max(0, (Number(tales?.rest?.[id]) || 0) - now); // ms until she would like to come again
-export const isSaved = (p, id) => { const q = TALE[id]; return !!q && (q.told ? !!p.guards?.cs_dragon : stepOf(p.tales, id) >= q.steps.length); }; // the castle: you came past its dragon
-function goHome(p, id, now) { p.tales.guest = null; p.tales.rest = { ...Object.fromEntries(Object.entries(p.tales.rest || {}).filter(([k, v]) => has(TALE, k) && v > now)), [id]: now + REST }; }
+export const isSaved = (p, id) => { if (has(MEN, id)) return !!p.hero?.won?.includes(MEN[id]); const q = TALE[id]; return !!q && (q.told ? !!p.guards?.cs_dragon : stepOf(p.tales, id) >= q.steps.length); }; // the castle: you came past its dragon
+function goHome(p, id, now) { p.tales.guest = null; p.tales.rest = { ...Object.fromEntries(Object.entries(p.tales.rest || {}).filter(([k, v]) => walks(k) && v > now)), [id]: now + REST }; }
 function walkTale({ p, args, now, part }, no) { // { walk: id } | { spent: s } | { home: true }
   const T = p.tales ??= {}, g = guestOf(T); part?.('tales');
-  if (args.walk !== undefined) { const id = args.walk; if (!has(TALE, id)) no('bad'); if (g?.id === id) return { walk: id, stay: g.left, again: true }; if (!isSaved(p, id)) no('not_ready'); if (restOf(T, id, now)) no('tired'); if (g) goHome(p, g.id, now); T.guest = { id, left: WALK, at: now }; return { walk: id, stay: WALK }; }
+  if (args.walk !== undefined) { const id = args.walk; if (!walks(id)) no('bad'); if (g?.id === id) return { walk: id, stay: g.left, again: true }; if (!isSaved(p, id)) no('not_ready'); if (restOf(T, id, now)) no('tired'); if (g) goHome(p, g.id, now); T.guest = { id, left: WALK, at: now }; return { walk: id, stay: WALK }; }
   if (!g) return { walk: null, again: true };
   if (args.home === true) { goHome(p, g.id, now); return { walk: null }; }
   const s = args.spent; if (!Number.isFinite(s) || s < 0) no('bad'); const left = Math.round(g.left - Math.min(s, Math.max(0, (now - g.at) / 1000) + SLACK)); T.guest = { id: g.id, left: Math.max(1, left), at: now }; return { walk: g.id, stay: T.guest.left }; // the last second is hers: she says goodbye herself
