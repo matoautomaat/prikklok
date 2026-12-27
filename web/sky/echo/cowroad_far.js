@@ -14,13 +14,13 @@ function smoke(look, plumes) {
   const n = plumes.length * EACH, P = new Float32Array(n * 12), S = new Float32Array(n * 16), I = []; let v = 0;
   plumes.forEach(([x, y, z, wide, high], p) => { for (let i = 0; i < EACH; i++) for (let c = 0; c < 4; c++, v++) { P.set([x, y, z], v * 3); S.set([c % 2 * 2 - 1, c > 1 ? 1 : -1, (i + p * .37) / EACH, Math.floor(wide * 10) / 10 + high / 10000], v * 4); if (c === 0) I.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('puff', new THREE.BufferAttribute(S, 4)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(...plumes[0].slice(0, 3)), 400);
-  const U = look.U, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time: { value: 0 }, fogN: U.fogN, fogCol: U.fogCol, low: U.skyLow }, vertexShader: `attribute vec4 puff; uniform float time; varying vec4 k; varying float far; varying float seed;
-void main() { float wide = floor( puff.w * 10.0 + 0.01 ) / 10.0, high = ( puff.w - wide ) * 10000.0, a = fract( puff.z + time * 0.022 ); seed = floor( puff.z * 9.0 + 0.5 ) * 2.4 + position.x;
+  const U = look.U, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time: { value: 0 }, fogN: U.fogN, fogCol: U.fogCol, low: U.skyLow }, vertexShader: `attribute vec4 puff; uniform float time; varying vec4 k; varying float far; varying float seed; varying float hot;
+void main() { float wide = floor( puff.w * 10.0 + 0.01 ) / 10.0, high = ( puff.w - wide ) * 10000.0, a = fract( puff.z + time * 0.022 ); hot = high < 40.0 ? 2.2 : 9.0; /* steam over lava stays lit */ seed = floor( puff.z * 9.0 + 0.5 ) * 2.4 + position.x;
   vec3 p = position; p.y += high * a; p.x += high * 0.75 * a * a + sin( a * 7.0 + seed ) * wide * 0.35; float r = wide * ( 0.9 + 2.6 * a ), t = seed + a * 1.2; vec4 q = modelViewMatrix * vec4( p, 1.0 );
   q.xy += mat2( cos( t ), sin( t ), - sin( t ), cos( t ) ) * puff.xy * r; k = vec4( puff.xy, a, r ); far = length( q.xyz ); gl_Position = projectionMatrix * q; }`,
-  fragmentShader: `uniform vec4 fogN; uniform vec3 fogCol, low; varying vec4 k; varying float far; varying float seed;
+  fragmentShader: `uniform vec4 fogN; uniform vec3 fogCol, low; varying vec4 k; varying float far; varying float seed; varying float hot;
 void main() { float l = length( k.xy ), w = sin( k.x * 5.0 + seed ) * sin( k.y * 5.0 + seed * 1.7 ) * 0.10, o = smoothstep( 1.0, 0.45, l + w ) * smoothstep( 0.0, 0.10, k.z ) * smoothstep( 1.0, 0.45, k.z ) * 0.62; if ( o < 0.01 ) discard;
-  float f = clamp( ( far - fogN.x ) / ( fogN.y - fogN.x ), 0.0, 1.0 ); vec3 c = mix( vec3( 0.045, 0.034, 0.045 ), vec3( 0.95, 0.24, 0.045 ), exp( - k.z * 9.0 ) * 0.9 ); c = mix( c, fogCol, 0.10 + 0.55 * f * k.z ); gl_FragColor = vec4( c, o );
+  float f = clamp( ( far - fogN.x ) / ( fogN.y - fogN.x ), 0.0, 1.0 ); vec3 c = mix( vec3( 0.045, 0.034, 0.045 ), vec3( 0.95, 0.24, 0.045 ), exp( - k.z * hot ) * 0.9 ); c = mix( c, fogCol, 0.10 + 0.55 * f * k.z ); gl_FragColor = vec4( c, o );
   #include <colorspace_fragment>
 }` });
   const mesh = new THREE.Mesh(g, m); mesh.name = 'cowroad-smoke'; mesh.renderOrder = 6; return mesh;
@@ -49,10 +49,15 @@ const TONGUES = [[-.44, 7.5, 34, 5], [-.25, 10, 32, 6], [.20, 6, 30, 8], [.33, 1
 const tongue = (sea, y, S, C, [q, wide, deep, out], i) => [[-14, .1, 1], [-5, .2, 1], [0, .1, 1.04], [out * .55, -1.6, 1.05], [out, -deep * .26, 1], [out + 1.6, -deep * .55, .9], [out + 2.4, -deep * .8, .78], [out + 3, -deep, .6]].map(([f, h, w], k) => {
   const side = q * sea.r + sin(k * 1.3 + i * 2) * .5 * k * .5, on = sea.r * Math.sqrt(Math.max(0, 1 - q * q)) + f; return [sea.x + S * on + C * side, y + h, sea.z + C * on - S * side, wide * w, 0, Math.max(0, (k - 4) / 5), .1, .25, .3, .2, .1]; });
 
+// What runs out of his mouth: one thick flow over the sill, two thin ones beside it. [across, half as wide, how far it spreads below], all in the measure of the fortress
+const MOUTH = [[0, 7.2, 1.3], [-6.6, 2., 1.35], [6.8, 2.3, 1.25]];
+const drool = (x, y, z, S, C, size, [q, wide, more], i) => [[15, 18.9, 1], [20, 18.7, 1], [25.6, 18.4, 1], [28.3, 16.2, 1.03], [29.4, 11.6, 1.06], [30.2, 6.6, .5 + more * .5], [31, 2.4, more], [32.5, .25, more * 1.1], [37, .05, more * 1.25]].map(([f, h, w], k) => {
+  const side = (q * (k > 2 ? 1 : .9) + sin(k * 1.7 + i * 2.3) * .07 * k) * size, on = f * size; return [x + S * on + C * side, y + h * size, z + C * on - S * side, wide * w * size, 0, i ? 0 : Math.max(0, Math.min(.22, (k - 4) / 14)), .12, .3, .42, .26, .1]; });
+
 export async function createFarFortress(look, { x, y, z, yaw = 0, size = 1.5, sea = { x, z, r: 98 }, light = look.tier === 'low' }) {
   const models = await loadRoad(look), S = sin(yaw), C = cos(yaw), R = sea.r, paint = farPaint(models.paint, x, y, z, 0, .36, 1.35), stone = farPaint(models.paint, sea.x, y, sea.z, 1), group = new THREE.Group(), body = new THREE.Mesh(models.geo('fortress', light), paint), bowl = new THREE.Mesh(models.geo('caldera', light), stone);
-  const lips = TONGUES.map((q, i) => tongue(sea, y, S, C, q, i)), bed = createBed(look, { x: sea.x, y, z: sea.z, r: R, rivers: lips }), at = ([a, b, c, w, h]) => [x + (C * a + S * c) * size, y + b * size, z + (C * c - S * a) * size, w * size, h * size];
-  const puffs = smoke(look, [[0, 69, -8, 5.2, 74], [6.5, 60, -9, 3.4, 46], [-12.6, 54, -13, 3.4, 50]].map(at).concat(lips.map(l => { const q = l[l.length - 1]; return [q[0], q[1] + 3, q[2], Math.abs(q[3]) * .9, 24]; }))); // and the steam, lit from below, where the tongues land
+  const lips = TONGUES.map((q, i) => tongue(sea, y, S, C, q, i)), mouth = MOUTH.map((q, i) => drool(x, y, z, S, C, size, q, i)), bed = createBed(look, { x: sea.x, y, z: sea.z, r: R, rivers: lips.concat(mouth) }), at = ([a, b, c, w, h]) => [x + (C * a + S * c) * size, y + b * size, z + (C * c - S * a) * size, w * size, h * size];
+  const puffs = smoke(look, [[0, 69, -8, 5.2, 74], [6.5, 60, -9, 3.4, 46], [-12.6, 54, -13, 3.4, 50], [-8.5, .2, 33, 1.5, 6], [8.5, .2, 33.5, 1.4, 5.4]].map(at).concat(lips.map(l => { const q = l[l.length - 1]; return [q[0], q[1] + 3, q[2], Math.abs(q[3]) * .9, 24]; }))); // and the steam, lit from below, where the tongues and his mouth's flow land
   bed.mesh.material.uniforms.fogN = { value: new THREE.Vector4(140, 900, -1e4, -1e4) }; current(bed.mesh.material.uniforms.flow.value, { x: (x - sea.x) / R, z: (z - sea.z) / R, S, C });
   body.position.set(x, y, z); body.rotation.y = yaw; body.scale.setScalar(size); bowl.position.set(sea.x, y, sea.z); bowl.rotation.y = yaw; bowl.scale.set(R / 98, 1, R / 98); group.add(body, bowl, bed.mesh, puffs); group.name = 'cowroad-far';
   const calm = [[sea.x, sea.z], [x, z], [sea.x + S * R * .6, sea.z + C * R * .6]].map(([a, b]) => { const o = new THREE.Object3D(); o.position.set(a, y + 6, b); return o; }); // give these to look.part([...lands, ...calm]): the clouds in front of it bow down

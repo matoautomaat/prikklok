@@ -10,7 +10,7 @@ WHAT IS IN THE PACK. Metres, y up, the front looks to +z. Each also as <name>_li
   gate2_door      put it at (0, 0, -.35) of the gate; it goes straight UP by 5.6 to open
   gate2_wheel     its axle: put it at (-6.6, 4.3, .2) of the gate and turn it round z (the lava falls on its outer side: rotation.z grows)
   gate3           stone, for two rocks: free 5.4 wide, 6 high, the channels at x -5.95 and 5.95 (2.6 wide). gate3_door: a half, 2.7 wide; at x -1.35, and turned over (rotation.z = pi, y 6) at 1.35
-  rock groove pillar rest sink boat beam tile press hammer hammer_frame court_wall middle ridge chain lift bridge heap cart: said at each in parts(). What you stand on has its top at 0
+  rock groove goal pillar rest sink boat beam tile press hammer hammer_frame court_wall middle ridge chain lift bridge heap cart: said at each in parts(). What you stand on has its top at 0
 """
 import numpy as np, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -18,8 +18,8 @@ from solid import *
 from solid import arr, unit, spin, step
 import horngate as H
 X, Y, Z = np.eye(3); SIZE, CELL, QUALITY = 1024, .0045, 80
-NAMES = ['pier', 'wall', 'tower', 'stack', 'face', 'link', 'ring', 'girder', 'plate', 'strap', 'mask', 'spike', 'slag', 'slag2', 'scoop', 'trough', 'fire', 'pour', 'block', 'raft', 'slab', 'head']
-HARD = {'pier', 'wall', 'stack', 'face', 'girder', 'plate', 'strap', 'mask', 'slag', 'slag2', 'scoop', 'trough', 'block', 'raft', 'slab', 'head'}
+NAMES = ['pier', 'wall', 'tower', 'stack', 'face', 'link', 'ring', 'girder', 'plate', 'strap', 'mask', 'spike', 'slag', 'slag2', 'scoop', 'trough', 'fire', 'pour', 'block', 'raft', 'slab', 'head', 'lane', 'pad']
+HARD = {'pier', 'wall', 'stack', 'face', 'girder', 'plate', 'strap', 'mask', 'slag', 'slag2', 'scoop', 'trough', 'block', 'raft', 'slab', 'head', 'lane', 'pad'}
 
 # ------------------------------------------------------------------ the pieces (one unit = 4 metres)
 def blocks(a, y, tall=.125, wide=.25, seed=0):
@@ -37,6 +37,8 @@ def head():
 def across(P):
     """A place on the skin of a cube as seen from straight before its own side: across and up, his face in the middle."""
     a = np.abs(P[:, 2]) >= np.abs(P[:, 0]); return np.c_[np.where(a, P[:, 0]*np.sign(P[:, 2]), -P[:, 2]*np.sign(P[:, 0])), P[:, 1]-.255]
+def hoofs(P): t = (P[:, 1]+.75*np.abs(P[:, 0]))/.25; return np.where(np.abs(P[:, 0]) < .15, np.abs(t-np.floor(t)-.5)*.25*.8, 1.)
+def padded(P): return np.c_[P[:, 0], P[:, 1]-.29]/.23
 def cracks(P): t = np.arctan2(P[:, 2], P[:, 0]); q = np.hypot(P[:, 0], P[:, 2]); return np.minimum(np.abs(np.sin(t*2.5+9*q+.6*np.sin(q*40)))*np.maximum(q, .02)*.9, np.abs(q-.15-.012*np.sin(t*5)))
 def shape(s):
     from scenery import Kit; from smithy import normals; K = Kit(s, NAMES)
@@ -64,6 +66,9 @@ def shape(s):
     K.tube('raft', 'basalt', lambda u, y: tuple(q*(1+.035*np.sin(u*2*np.pi*3+1)+.02*np.sin(u*2*np.pi*7))*np.interp(y, [-.11, -.02, 0], [.80, 1., .95])*.25 for q in (np.cos(u*2*np.pi), np.sin(u*2*np.pi))), 14, [-.11, -.02, 0], detail=lambda P, N: -.006*step(.05, .0, cracks(P))*(N[:, 1] > .4)-.002*dents(P, 20, 2), fine=.005, dense=1.4)
     K.bar('slab', 'stone', H.section(.25, .04, .2), [0, .25, .5], detail=lambda P, N: masonry(P, N, .006, 9, tall=.125, wide=.17)*(np.abs(N[:, 2]) > .6)-.002*dents(P, 20, 3), fine=.006, dense=1.1)
     K.bar('head', 'iron', H.section(.25, .20, .22), [0, .06, .10, .30, .34, .40], lambda y: (np.interp(y, [.06, .10, .30, .34], [1.08, .94, .94, 1.08]), 0, 0), detail=lambda P, N: -.005*dents(P, 11, 4)-.0025*dents(P, 30, 6)+H.rivets(np.c_[across(P), P[:, 0]*0], [(x, .115 if t else -.225, 0) for t in (0, 1) for x in np.linspace(-.19, .19, 5)], .015)*(np.abs(N[:, 1]) < .5), fine=.0055, dense=1.2)
+    # the way a rock goes, seen from its back side: hoof marks that point to the goal (+y), and the plate where it must stand, with his sign
+    K.bar('lane', 'stone', H.section(.29, .03, .2), [0, .5, 1.], detail=lambda P, N: (N[:, 2] < -.6)*(-.010*step(.022, .014, hoofs(P))-.006*step(.006, .0, np.abs(np.abs(P[:, 0])-.235)-.006))-.002*dents(P, 18, 4), fine=.0055, dense=1.5)
+    K.bar('pad', 'iron', H.section(.31, .035, .2), [0, .31, .62], detail=lambda P, N: (N[:, 2] < -.6)*(-.010*step(.004, -.004, H.sign(padded(P))[0]*.23)-.007*step(.006, .0, np.abs(np.maximum(np.abs(P[:, 0]), np.abs(P[:, 1]-.31))-.265)-.007))-.0025*dents(P, 18, 4), fine=.005, dense=1.6)
 
 # ------------------------------------------------------------------ paint
 def paint(B):
@@ -102,6 +107,11 @@ def paint(B):
     # the rock you push: his face pale where hands and years have worn it, two coals for eyes; the raft: fire in its cracks
     m = B.on('block'); q = across(P[m])/.215; d, e = H.sign(q); k = np.abs(n[m, 1]) < .5; C[m] = mix(C[m]*1.35, hexa('#b9a68c'), .62*k*ss(.03, -.03, d)*ss(-.01, .03, e)); C[m] = mix(C[m], hexa('#1a1012'), .75*k*ss(.0, .03, d)*ss(.09, .05, d)); f = k*ss(.012, -.012, flat_far(H.EYE, np.c_[np.abs(q[:, 0]), q[:, 1]])); C[m] = mix(C[m], ember(.45+.3*f), f); C[m] = mix(C[m], hexa('#c6b49b'), .55*B.wear[m]*(1-f)); B.hot[m] = f
     m = B.on('raft'); d = cracks(P[m]); up = n[m, 1] > .4; C[m] = mix(C[m]*1.15, hexa('#140d0f'), .7*up*ss(.022, .010, d)); f = up*ss(.010, .003, d); C[m] = mix(C[m], ember(.35+.5*f), f); B.hot[m] = f
+    # hot edges on his sign: along the horns, the brow and round the nose, so that it can be read in the dark
+    m = B.on('mask'); q = P[m, :2]/BK; h = np.c_[np.abs(q[:, 0]), q[:, 1]]; d = np.abs(H.sign(q)[0]); f = ss(.075, .015, d)*np.maximum(ss(.10, .30, q[:, 1]), ss(-.42, -.58, q[:, 1])); f = np.maximum(f, ss(.03, .0, np.abs(flat_far(H.NOSE, h)))*.9)*(n[m, 2] > -.5); C[m] = mix(C[m], ember(.35+.55*f), f); B.hot[m] = np.maximum(B.hot[m], f)
+    # the track: its marks burn; the plate: his sign and its border
+    m = B.on('lane'); up = n[m, 2] < -.5; d = hoofs(P[m]); f = up*ss(.026, .012, d); g = up*ss(.010, .003, np.abs(np.abs(P[m, 0])-.235)); C[m] = mix(C[m], hexa('#120c0e'), .7*up*ss(.045, .026, d)); f = np.maximum(f, .75*g); C[m] = mix(C[m], ember(.30+.6*f), f); B.hot[m] = f
+    m = B.on('pad'); up = n[m, 2] < -.5; d, e = H.sign(padded(P[m])); f = up*ss(.02, -.03, d)*ss(-.01, .03, e); g = up*ss(.012, .004, np.abs(np.maximum(np.abs(P[m, 0]), np.abs(P[m, 1]-.31))-.265)); C[m] = mix(C[m], hexa('#120c0e'), .7*up*ss(.12, .03, d)); f = np.maximum(f, .8*g); C[m] = mix(C[m], ember(.25+.55*f), f); B.hot[m] = f
     # what lies in the scoops and in the trough is lava
     for name, y0 in (('scoop', -.025), ('trough', -.005)): m = B.on(name); q = P[m]; f = ss(y0+.006, y0-.006, q[:, 1])*(n[m, 1] > .3)*(np.abs(q[:, 0]) < .073); C[m] = mix(C[m], ember(.3+1.1*(B.fbm(9, 3, m=m)-.2)), f); B.hot[m] = f
     keep_ = B.hot[:, None]; return C*keep_+B.lit(C)*(1-keep_)
@@ -117,7 +127,8 @@ def chain(M, a, b, sag, k, n, tint=1., far=True, link='link'):
 def parts(new, dull, r):
     """Everything else on the road. The top of whatever you stand on is y 0, its middle x 0, z 0."""
     M = new('rock', light=1.); M.put('block', (0, 0, 0), None, 1., 1.)
-    M = new('groove', light=.9, ground=False); [M.put('girder', (s*1.32, -.03, -2), rx(90), (.28, .625, .22), dull()) for s in (-1, 1)]; [M.put('slab', (0, -.13, -2+2*i), rx(90), (1.2, 1., .8), .55*dull()) for i in range(2)]            # 4 m of it
+    M = new('groove', light=1., ground=False); M.put('lane', (0, -.075, -2), rx(90), (1., 1., 1.), 1.1); [M.put('girder', (t*1.32, -.03, -2), rx(90), (.28, .625, .22), dull()) for t in (-1, 1)]            # 4 m of the track, its marks point to +z: that way the rock goes
+    M = new('goal', light=1., ground=False); M.put('pad', (0, -.10, -1.24), rx(90), 1., 1.1)                                                                                                                 # the plate where it must stand, 2.5 square
     M = new('pillar', light=.8, ground=False); M.put('pier', (0, -7, 0), None, (1.62, 1.75, 1.62), 1.12)                                                                                              # half a width of 1: made wider in the game
     for i in range(5): a = i*72+r.uniform(-15, 15); M.put('pier', (np.cos(np.radians(a))*.92, -7, np.sin(np.radians(a))*.92), ry(a), (.70, (7-r.uniform(.5, 2.6))/4, .70), dull())
     M = new('rest', light=.8, ground=False); M.put('raft', (0, 0, 0), None, (1., 1., 1.), .001+1.); [M.put('pier', (np.cos(a)*.78, -7, np.sin(a)*.78), ry(a*50), (.42, (7-.25-.3*(i % 3))/4, .42), dull()) for i, a in enumerate(np.arange(9)/9*2*np.pi)]
@@ -181,7 +192,7 @@ def models(P):
         for dx, dz, h in ((0, 0, 8), (3.4, -2, 5), (-2.6, 2.4, 4)): F.put('pier', (s*60+dx, -2, 26+dz), ry(20*dx), (5.2, (h+2)/4, 5.2), dull())
         for x, z, h, k in ((6.5, -9, 9.5, 5.2), (11.5, -13, 7.2, 4.4)): F.put('stack', (s*x-1.5*(s > 0), C0+30-.4*x, z), rz(-2*s), (k, h/4*1.6, k), dull())
     F.put('stack', (0, C0+33, -8), None, (6.6, 4.4, 6.6), .95)
-    F.put('pour', (0, C0+1.6, 26.6), rz(180) @ rx(0), (21, 5.0, 10), 1.); F.put('trough', (0, C0+1.6, 21), None, (13, 6, 3.4), 1.)                 # what runs out of his mouth, into the sea
+    F.put('trough', (0, C0+1.6, 21), None, (13, 6, 3.4), 1.)                 # what runs out of his mouth, into the sea
     # ---- the bowl of the sea: basalt round it, high at the back, and a lip in front
     B = new('caldera', light=.62, ground=False)
     for i in range(54):
