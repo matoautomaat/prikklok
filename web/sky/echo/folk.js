@@ -102,6 +102,7 @@ async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
     P.beat += (max(la, lb) - P.beat) * min(1, dt * 14); const br = sin(P.life * 1.9) * 0.012 * (L.breath ?? 1), sway = (la - lb) * 0.018 * gait, hip = X[0], stepz = (za - zb) * 0.5; let hy = K.hip * st + (P.seat / s + 0.088) * sit + k[G.up] * K.up + (P.beat - 0.6) * 0.028 * gait * K.leg;
     hip[0] = k[G.side] * K.up - sway; hip[2] = k[G.fz] * K.up;
     if (legs && sit < 0.4) { const most = (K.K1 + K.K2) * 0.992; for (let i = 0; i < 2; i++) { const dx = FT[i][0] - (hip[0] + (i ? -1 : 1) * REST[I.thl][0]), dz = FT[i][2] - hip[2], d = dx * dx + dz * dz; if (P.F[i].t < 0) hy = min(hy, FT[i][1] + K.ankle + sqrt(max(0.01, most * most - d)) + (K.hip - REST[I.thl][1])); } }
+    if (P.low > 0.01) { const u = P.low; hy += (K.hip * 0.6 - hy) * u; for (let i = 0; i < 2; i++) { const b = FT[i]; b[0] += ((i ? -0.10 : 0.12) - b[0]) * u; b[1] += ((i ? 0.07 : 0) - b[1]) * u; b[2] += ((i ? -0.34 : 0.26) * K.leg - b[2]) * u; } } // on one knee (echo/vesper/hall.js): 0 stands, 1 kneels
     if (P.hy === undefined) P.hy = hy; P.hy += (hy - P.hy) * min(1, dt * 22); hip[1] = P.hy; if (L.floats) hip[1] += (L.floats + sin(P.life * L.bob) * 0.055 + sin(P.life * L.bob * 0.43 + 1) * 0.03) ;
     const tilt = L.floats ? clamp(fwd * 0.16, -0.45, 0.45) : 0.05 * gait + clamp((fwd - P.fw) * 0.5, -0.12, 0.12); P.fw += (fwd - P.fw) * min(1, dt * 3);
     turn(R[0], -stepz * 0.5 * gait, k[G.lean] * 0.25 + tilt, k[G.roll] * 0.3 - sway * 2.2 - (L.floats ? clamp(side * 0.2, -0.3, 0.3) : 0));
@@ -111,6 +112,7 @@ async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
     if (legs) for (let i = 0; i < 2; i++) {
       const q = i ? 'r' : 'l', m = i ? -1 : 1, T = I['th' + q], S = I['sh' + q], F = I['ft' + q], fo = P.F[i], a = FT[i]; child(T); let x = a[0], y = a[1] + K.ankle, z = a[2], pitch = 0; const lag = clamp((-z - 0.10 * K.leg) / (0.35 * K.leg), 0, 1);
       if (fo.t >= 0) pitch = (0.75 * (1 - fo.t) * (1 - fo.t) - 0.45 * sin(PI * clamp(fo.t * 1.2 - 0.25, 0, 1))) * min(1, run * 1.5 + 0.2); else { pitch = lag * 0.75 * run; y += lag * 0.07 * run * K.leg; z += lag * 0.03 * run; }
+      if (P.low > 0.01 && i) pitch += P.low * 1.1;
       if (sit > 0) { const low = min(0, 0), kx = m * (REST[T][0] + 0.03 + P.knees); x = x * st + kx * sit; y = y * st + (max(K.ankle, hip[1] - (K.K2) * 0.98 + 0.03) + low) * sit; z = z * st + (hip[2] + K.K1 * 0.94 + P.tuck * m + (P.dangle ? sin(P.life * 2.1 + i * 2.6) * 0.07 : 0)) * sit; pitch *= st; }
       if (k[i ? G.kR : G.kL] > 0.01) { const u = k[i ? G.kR : G.kL]; y += u * 0.30 * K.leg; z += u * 0.16 * K.leg; pitch += u * 0.3; }
       reach(T, S, F, K.LEG[q][0], K.LEG[q][1], K.K1, K.K2, x, y, z, m * (0.12 + 0.12 * sit) + (L.bow || 0) * m, 0.25 * sit, 1); turn(R[F], (1 - sit) * near(fo.yaw - P.yaw) + m * 0.14, pitch, 0); P.F[i].wx = X[F][0]; write(P, T, 1 - (L.lap ? 0.16 : 0) * sit, 1, 1 - (L.lap ? 0.16 : 0) * sit); write(P, S); write(P, F);
