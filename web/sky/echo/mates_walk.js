@@ -36,7 +36,7 @@ export function createWalk({ C, w, beasts }) {
     o.x = at.x; o.y = at.y; o.z = at.z; o.yaw = at.yaw; o.v = 0; o.go = false; o.lazy = 0; o.say = ''; o.B.lookAt(null); o.seat.pose(at, dt); return o.seat.on;
   }
   return {
-    all, mount,
+    all, mount, seat(F) { const o = F.ride && F.P.mates?.length ? all.get(key(F.P, 0)) : null; return o?.seat?.on ? o.seat : null; }, // his animal under him: mates_guest.js
     update(list, dt, own) {
       used.clear(); for (const { F, n } of list) {
         const T = F.way ||= [], l = T.at(-1), far = l ? Math.hypot(F.x - l[0], F.z - l[2]) : 1e9; if (far > LOST) T.length = 0; if (far > STEP) { T.push([F.x, F.y, F.z]); if (T.length > KEEP) T.shift(); }
