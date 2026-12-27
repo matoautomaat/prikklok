@@ -90,6 +90,6 @@ export function cowRoad(C, K) {
   const gulf = p => overGulf(p.x, p.z) && p.y < LAVA, fall = p => { // fallen: p.last is where you stood; sim.js puts you there
     if (p.last && !(p.calm > 0)) return; let b = null, bd = 1e9; for (const s of rests) { const d = hypot(s.x - p.x, s.z - p.z); if (d < bd) { bd = d; b = s; } } p.last = { x: b.x, y: b.y, z: b.z }; p.calm = 0;
   };
-  const lens = parts.filter(q => ['wall', 'ridge', 'middle', 'gate', 'rock', 'press'].includes(q.what)).map(q => q.s);
+  const lens = parts.filter(q => ['wall', 'ridge', 'middle', 'gate', 'press'].includes(q.what)).map(q => q.s); // not the rocks: with one behind you the lens stood on your head; it may go into a rock, which opens (peak_road_look.js: clear)
   return C.cow = { lens, parts, way, court: COURT, hall: HALL, rocks, gates, road, heaps, chain: v, lift: LIFT, back: BACK, sealed, gulf, fall, air: p => { if (p.glide && p.x < -140) p.silk = min(p.silk, FOLD); } };
 }
