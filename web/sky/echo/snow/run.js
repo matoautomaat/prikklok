@@ -5,7 +5,7 @@ import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { TICK, isStanding } from '../rules/snow.js';
 import { plain } from '../rules/quests.js';
 import { createTalk } from '../tales/talk.js';
-import { PLACES, inFoot, H } from './places.js';
+import { PLACES, inFoot, onShore, H } from './places.js';
 import { onBridge, nearIt, backTo, solids as bridgeOf } from './bridge_plan.js'; // the long bridge from the shore to the palace
 import { END } from './cues.js';
 import { createHomeWalk, FAR } from './home_walk.js';
@@ -207,7 +207,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
   }
   function sky() { const k = land === 'peak' && P.cage && !scene && !busy() ? P.cage.sky || 0 : 0; if (k || Q.sky) { cam.sky = k; Q.sky = k > 0; } } // from the road the lens looks up at her
   return {
-    get stands() { return !!(Q.shown && P.far?.calls || Q.body); }, /* the palace is in the picture */ get near() { return near; }, get asks() { return talk.asks || !!cinema?.on; }, get cinema() { return cinema; }, get view() { return view; }, get run() { return scene || land === 'skerry' && (inFoot(me.x, me.z) || Q.body && onBridge(me.x, me.z, 1)) || land === 'peak' && state().key === 1 && away(PLACES.yard) < 18; }, get her() { return !!F.e.B && F.e.mode !== 'cage'; }, get level() { return Q.body ? me.y : 0; }, get film() { return film; }, get calm() { return G.calm; }, get parts() { return P; }, get figures() { return F; }, get solids() { return [...bodies.values()].flat(); }, K, places: PLACES,
+    get stands() { return !!(Q.shown && P.far?.calls || Q.body); }, /* the palace is in the picture */ get near() { return near; }, get asks() { return talk.asks || !!cinema?.on; }, get cinema() { return cinema; }, get view() { return view; }, get run() { return scene || land === 'skerry' && (onShore(me.x, me.z) || inFoot(me.x, me.z) || Q.body && onBridge(me.x, me.z, 1)) || land === 'peak' && state().key === 1 && away(PLACES.yard) < 18; }, get her() { return !!F.e.B && F.e.mode !== 'cage'; }, get level() { return Q.body ? me.y : 0; }, get film() { return film; }, get calm() { return G.calm; }, get parts() { return P; }, get figures() { return F; }, get solids() { return [...bodies.values()].flat(); }, K, places: PLACES,
     fell() { G.key ??= 0; P.cage?.swing?.(1); }, stop() { talk.stop(); film?.skip(); done(); },
     update(dt) {
       if (gone) return; T += dt; near = null; quiet = hypot(me.vx, me.vz) > .5 ? 0 : quiet + dt; const s = state(), still = !scene && busy(); named(dt); talk.update(dt); if (fought && !still && within()) outside(); fought = still && !!parts.combat?.on;

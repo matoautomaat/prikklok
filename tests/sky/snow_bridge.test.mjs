@@ -1,7 +1,7 @@
 // The long bridge to the palace of ice: you run over it in fifteen to twenty seconds, two beside each other; nobody hangs on its railing; who falls stands on it again; and the slide leads back to it.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { makeCourse } from '../../web/sky/places/skerry.js'; import { newRunner, createRace, DT, P } from '../../web/sky/sim.js';
-import { H, SHORE, PLACES, SCREEN } from '../../web/sky/echo/snow/places.js'; import { place, solids as palace } from '../../web/sky/echo/snow/castle_plan.js';
+import { H, SHORE, PLACES, SCREEN, onShore } from '../../web/sky/echo/snow/places.js'; import { place, solids as palace } from '../../web/sky/echo/snow/castle_plan.js';
 import { Z0, Z1, L, W, STOPS, FLOE, RAIL, SEA, solids, midOf, highOf, wideOf, onBridge, backTo, nearIt } from '../../web/sky/echo/snow/bridge_plan.js'; import { buildBridge, LAMPS, GROWS, CHUNKS } from '../../web/sky/echo/snow/bridge.js'; import { END } from '../../web/sky/echo/snow/cues.js'; import { LAND, shore } from '../../web/sky/places/skerry_bay.js';
 const C = makeCourse(); for (const s of [...place(H, palace()), ...solids()]) C.more({ look: 'none', ...s });
 function run(from, { to, sec = 40, each, still = false }) { // to: [[x, z], ...] world
@@ -12,7 +12,7 @@ function run(from, { to, sec = 40, each, still = false }) { // to: [[x, z], ...]
 const line = (z0, z1, side = 0) => { const n = Math.ceil(Math.abs(z1 - z0) / 4); return Array.from({ length: n + 1 }, (_, i) => { const z = z0 + (z1 - z0) * i / n; return [midOf(z) + side, z]; }); };
 
 test('far out: the palace stands on the open sea, the song, the lantern and the screen stay on the shore', () => {
-  assert.ok(SHORE.z - H.z > 100); assert.ok(L >= 80 && L <= 110, 'metres: ' + L); for (const q of [PLACES.open, PLACES.lantern, PLACES.player, SCREEN]) assert.ok(Math.hypot(q.x - SHORE.x, q.z - SHORE.z) < 27 && !onBridge(q.x, q.z), JSON.stringify(q)); assert.ok(Z0 - SHORE.z > shore(0), 'it begins on the snow'); void LAND;
+  assert.ok(SHORE.z - H.z > 100); assert.ok(L >= 80 && L <= 110, 'metres: ' + L); for (const q of [PLACES.open, PLACES.lantern, PLACES.player, SCREEN]) assert.ok(Math.hypot(q.x - SHORE.x, q.z - SHORE.z) < 27 && !onBridge(q.x, q.z) && onShore(q.x, q.z), JSON.stringify(q)); /* onShore: nobody starts a fight there */ assert.ok(Z0 - SHORE.z > shore(0), 'it begins on the snow'); void LAND;
 });
 test('from the shore to her door and back: 15 to 20 seconds of running, never in the air, along the middle and two beside each other', () => {
   for (const side of [0, -1.5, 1.5]) { const r = run([PLACES.player.x, .1, PLACES.player.z], { to: [...line(Z0 - 1, Z1 + 1, side), [H.x + side, H.z + 7.3]] }); assert.ok(r.ok, side + ' at ' + [r.p.x, r.p.y, r.p.z].map(v => v.toFixed(1))); assert.ok(r.t > 14 && r.t < 22, 'seconds: ' + r.t); assert.ok(r.air < 8, 'in the air: ' + r.air); assert.ok(Math.abs(r.p.y - 4.2) < .05, 'before her door'); }

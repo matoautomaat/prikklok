@@ -15,3 +15,4 @@ export const SCREEN = { x: SHORE.x + 9.5, z: SHORE.z + 21.8, yaw: -1.23 }; // th
 export const FOOT = { x: 30, z: 26 }; // the footprint: |local x| and |local z| up to here. Nobody starts a fight in it
 export const local = (x, z) => [x - H.x, z - H.z], world = (x, z) => [x + H.x, z + H.z];
 export const inFoot = (x, z) => Math.abs(x - H.x) <= FOOT.x && Math.abs(z - H.z) <= FOOT.z;
+export const onShore = (x, z) => Math.abs(x - SHORE.x) <= FOOT.x && Math.abs(z - SHORE.z) <= FOOT.z; // the shore where she sings: no fight there either
