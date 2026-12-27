@@ -25,6 +25,7 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
   function* all() {
     const G = guest(); if (G?.id && G.figure && G.ready) yield { id: G.id, kind: 'guest', a: G.figure.P, name: t.of(TALE[G.id]?.who || G.figure.words?.who || '') }; /* the men of the demon castle have no tale */
     for (const o of parts.tales?.all || []) if (o.art && o.step === null && !o.ending && !o.still && !o.taken) for (const k in o.A) { const a = o.A[k]; if (a.on && !a.lie && G?.out !== o.id) yield { id: k === 'tove' ? 'tove' : o.id, kind: 'tale', o, a, name: t.of(SISTERS[k] ?? o.row.who) }; }
+    const ice = parts.snow?.free; if (ice) yield ice; // the princess of the ice, in her own story: { id, a, B, name, still, hold(on) } (snow/arms.js)
     const c = G?.castle; if (c?.on && !c.taken) yield { id: 'braid', kind: 'castle', a: c, name: t.of(TALE.braid.who) };
     for (const q of parts.resto?.keep?.hall?.free || []) if (q.a.on && !q.a.taken && G?.out !== q.id) yield { id: q.id, kind: 'hall', a: q.a, name: q.name }; // who stands in the hall of the demon castle: [{ id, a, name }]; it leaves him alone while a.taken
     for (const b of back) if (b.a.on) yield b;
@@ -32,13 +33,13 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
   const drawn = P => !P.stage || !w?.look?.isWaiting?.(P.stage); // on a slow phone somebody stands there before the picture is ready: no empty arms
   function find() {
     near = null; if (S || fighting || !free() || !p.ground || guest()?.busy) return; let best = REACH, soon = null, dn = 5;
-    for (const q of all()) { if (!drawn(q.a)) continue; const d = hypot(q.a.x - me.x, q.a.z - me.z); if (d < dn) { dn = d; soon = q.a; } if (d < best && abs(q.a.y - me.y) < 1.3 && (q.kind !== 'guest' || still > 0.5)) { best = d; near = Object.assign(N, { id: q.id, d, x: q.a.x, y: q.a.y, z: q.a.z, icon: 'hand', label: t('do.carry'), name: q.name, q, use: () => take(N.q) }); } } if (soon) hold.ready(soon);
+    for (const q of all()) { if (!drawn(q.a)) continue; const d = hypot(q.a.x - me.x, q.a.z - me.z); if (d < dn) { dn = d; soon = q.a; } if (d < best && abs(q.a.y - me.y) < 1.3 && (q.kind !== 'guest' && !q.still || still > 0.5)) { best = d; near = Object.assign(N, { id: q.id, d, x: q.a.x, y: q.a.y, z: q.a.z, icon: 'hand', label: t('do.carry'), name: q.name, q, use: () => take(N.q) }); } } if (soon) hold.ready(soon);
   }
   // ------------------------------------------------------------ up
   function take(q) {
-    if (S || !q || closed || fighting || !free()) return false; if (q.kind === 'guest' && !guest()?.hold(true)) return false;
+    if (S || !q || closed || fighting || !free()) return false; if (q.kind === 'guest' && !guest()?.hold(true) || q.hold && !q.hold(true)) return false;
     const i = back.findIndex(b => b.a === q.a), a = q.a, home = i >= 0 ? back.splice(i, 1)[0].home : { x: a.x, y: a.y, z: a.z, yaw: a.yaw };
-    S = { id: q.id, kind: q.kind, o: q.o, a, name: q.name, home, step: 'nod', t: 0 }; a.taken = true; if (q.o) q.o.taken = a; a.play('nod'); a.mood('happy'); near = null; second(null); X.face = 'happy'; sound('tap', { vol: 0.5 }); return true;
+    S = { id: q.id, kind: q.kind, o: q.o, B: q.B, hold: q.hold, a, name: q.name, home, step: 'nod', t: 0 }; a.taken = true; if (q.o) q.o.taken = a; a.play('nod'); a.mood('happy'); near = null; second(null); X.face = 'happy'; sound('tap', { vol: 0.5 }); return true;
   }
   function side(a) { // a place beside you where somebody can stand; over nothing: where you last stood yourself
     const y0 = p.ground ? me.y : floorAt(C, me.x, me.z, me.y + 0.4), base = y0 > me.y - 3 ? { x: me.x, y: y0, z: me.z } : safe;
@@ -51,7 +52,7 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
   }
   function end() {
     if (!S) return; const s = S, a = s.a; S = null; hold.off(); if (X.body === body) X.body = null; if (X.face === 'happy') X.face = undefined; a.taken = false; if (s.at) { a.fresh = true; a.hy = undefined; a.born = true; a.set(s.at.x, s.at.y, s.at.z, s.at.yaw); } a.play('idle');
-    if (s.kind === 'guest') guest()?.hold(false); else { a.taken = true; back.push({ id: s.id, kind: s.kind, o: s.o, a, name: s.name, home: s.home, t: 0, k: 1 }); }
+    if (s.kind === 'guest') guest()?.hold(false); else if (s.hold) s.hold(false); else { a.taken = true; back.push({ id: s.id, kind: s.kind, o: s.o, a, name: s.name, home: s.home, t: 0, k: 1 }); }
   }
   // who lives here walks home when you go on, by the ground; far off, or with something between, they are simply there again
   function homeward(dt) {
@@ -72,7 +73,7 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
     calm(on) { fighting = on; if (on) { near = null; second(null); drop(true); } },
     pose(dt) { // before your figure is drawn
       T += dt; still = hypot(p.vx, p.vz) < 0.6 && p.ground ? still + dt : 0; if (p.ground && !(p.dead > 0) && !p.ground.move) { safe.x = p.x; safe.y = p.y; safe.z = p.z; } const to = S && S.step !== 'down' ? 1.13 : 1; lens += (to - lens) * min(1, dt * 3); if (!S) return;
-      if (!S.a.on && S.kind !== 'castle' || S.kind === 'guest' && guest()?.figure?.P !== S.a) { S.at = null; hold.off(); S.a.taken = false; if (X.body === body) X.body = null; S = null; return; }
+      if (!S.a.on && S.kind !== 'castle' || S.kind === 'guest' && guest()?.figure?.P !== S.a) { S.at = null; hold.off(); S.a.taken = false; S.hold?.(false); if (X.body === body) X.body = null; S = null; return; }
       if (!free() || p.dead > 0) drop(true); if (!S) return; S.t += dt; hold.glide += ((p.glide ? 1 : 0) - hold.glide) * min(1, dt * 7);
       if (S.step === 'nod') { // a friendly nod, half a step towards you
         const a = S.a, yaw = atan2(me.x - a.x, me.z - a.z), d = hypot(me.x - a.x, me.z - a.z); a.look(me.x, me.y + 1.45, me.z); const m = d > 0.72 ? min(d - 0.72, dt * 2.6) : 0; a.set(a.x + sin(yaw) * m, a.y + (me.y - a.y) * min(1, dt * 6), a.z + cos(yaw) * m, a.yaw + wrap(yaw - a.yaw) * min(1, dt * 9));
@@ -81,7 +82,7 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
       if (S.step !== 'nod' && !S.quick) { X.body = body; X.face = 'happy'; }
     },
     place(dt) { // your figure stands now
-      if (S && S.step !== 'nod') { hold.place(dt); if (S.kind === 'guest') { const B = guest()?.figure; if (B) { B.root.position.set(S.a.x, S.a.y, S.a.z); B.root.rotation.y = B.yaw = S.a.yaw; } } else if (S.kind === 'castle') S.a.again(dt); }
+      if (S && S.step !== 'nod') { hold.place(dt); if (S.kind === 'guest' || S.B) { const B = S.B ?? guest()?.figure; if (B) { B.root.position.set(S.a.x, S.a.y, S.a.z); B.root.rotation.y = B.yaw = S.a.yaw; } } else if (S.kind === 'castle') S.a.again(dt); }
     },
     update(dt) { if (back.length) homeward(dt); find(); },
     dispose() { closed = true; if (X.body === body) X.body = null; hold.off(); S = null; talk.remove(); css.remove(); },
