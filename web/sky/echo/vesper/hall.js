@@ -28,14 +28,16 @@ export function createHall(X, q, lord, lost) {
   // where they are: he in the middle of his hall, the two a step nearer to you, left and right. Forward is where he looked at you from (q.yaw)
   const f = [sin(q.yaw), cos(q.yaw)], put = (ahead, side) => ({ x: q.x + f[0] * ahead + f[1] * side, y: q.y, z: q.z + f[1] * ahead - f[0] * side }), PLACE = { vesperman: put(0, 0), orin: put(1.3, -2.7), kael: put(1.3, 2.7) };
   const style = document.createElement('style'); style.textContent = CSS; document.head.append(style); const layer = ui.layer('vh-l'), V = new THREE.Vector3(), N = {};
-  let F = null, A = null, coming = false, closed = false, seen = wins(), scene = null, called = false, started = false, T = 0, near = null, panel = null, busy = false, turned = null, line = 0, out = 0, fresh = false;
+  let F = null, A = null, coming = false, closed = false, seen = wins(), scene = null, called = false, started = false, T = 0, near = null, panel = null, choice = false, busy = false, turned = null, line = 0, out = 0, fresh = false;
   const tags = {}, shown = { orin: 0, kael: 0, vesperman: 0 };
 
   function load() {
     if (coming || F || closed) return; coming = true;
     people({ createFolk, w, look, kinds: ORDER, along: true }).then(R => { if (closed) return R.dispose(); F = R; A = {}; for (const id of ORDER) { const a = A[id] = R.make(id), o = PLACE[id]; a.set(o.x, o.y, o.z, q.yaw).fade(0); a.show(false); a.low = 0; a.seat = .02; tags[id] = tag(id); } }, e => { console.warn('sky: nobody in the hall', e?.message); if (!closed) lost(); });
   }
-  const tag = id => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vh-t'; b.onclick = e => { e.stopPropagation(); if (b.classList.contains('is-on')) go(id); }; layer.append(b); return b; };
+  const tag = id => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vh-t'; 
+    let at = null; b.onpointerdown = e => { e.stopPropagation(); at = [e.clientX, e.clientY]; try { b.setPointerCapture(e.pointerId); } catch { /* an old browser */ } }; b.onpointercancel = () => { at = null; }; // the name goes along with the camera: it keeps the finger that pressed it
+    b.onpointerup = e => { const q = at; at = null; if (q && hypot(e.clientX - q[0], e.clientY - q[1]) < 14 && b.classList.contains('is-on')) { e.stopPropagation(); go(id); } }; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); go(id); } }; layer.append(b); return b; };
   const has = id => !!hero()?.won?.includes(MAN[id].skill), may = id => !has(id) && waiting(hero()) > 0, away = id => parts.guest?.out === id || guestOf(store.state.tales)?.id === id;
   let held = 0; // the graphics card gets somebody new ready first (look.js): the scene waits for that, a few seconds at most, or he would speak and nobody would stand there
   const ready = () => { let ok = true; for (const G of F.all) { G.group.userData.first = 1; G.group.traverse(o => { if (o.isMesh && !o.layers.mask) ok = false; }); } return ok; };
@@ -87,7 +89,7 @@ export function createHall(X, q, lord, lost) {
 
   // ------------------------------------------------------------ once a picture
   function around(d) {
-    near = null; const free = there() && !scene && !busy && !panel && !talk.asks && quiet();
+    choice = there() && d < 9 && (may('orin') || may('kael')); near = null; const free = there() && !scene && !busy && !panel && !talk.asks && quiet();
     for (const id of ORDER) {
       const a = A[id], b = tags[id], on = free && shown[id] > .9 && !(id !== 'vesperman' && away(id)), e = hypot(a.x - me.x, a.z - me.z); let vis = on && e < 15 && abs(a.y - me.y) < 3;
       if (vis) { const h = a.at('head'); V.set(h.x, h.y + .1, h.z).project(w.camera); vis = V.z < 1 && abs(V.x) < .96 && abs(V.y) < 1; if (vis) { const text = `${esc(t.of(MAN[id].who))}${id !== 'vesperman' && may(id) ? `<small>${esc(zh ? SKILLS[MAN[id].skill].zh : SKILLS[MAN[id].skill].name)}</small>` : ''}`; if (b.text !== text) b.innerHTML = b.text = text; const W = innerWidth, Hh = innerHeight; b.style.transform = `translate(${((V.x + 1) / 2 * W).toFixed(1)}px,${clamp((1 - V.y) / 2 * Hh, 100, Hh - 60).toFixed(1)}px) translate(-50%,-100%)`; } }
@@ -97,7 +99,7 @@ export function createHall(X, q, lord, lost) {
     if (panel && (d > 14 || !there() || hypot(A[panel.id].x - me.x, A[panel.id].z - me.z) > 9)) shut();
   }
   return {
-    get called() { return called; }, get near() { return near; }, get scene() { return !!scene; }, get aim() { return scene ? PLACE.vesperman : null; }, get people() { return A; }, get busy() { return busy || !!panel; }, go, skip: end, quiet,
+    get called() { return called; }, get near() { return near; }, get scene() { return !!scene; }, get calm() { return !!scene || choice; }, get people() { return A; }, get busy() { return busy || !!panel; }, go, skip: end, quiet,
     update(dt) {
       T += dt; const d = hypot(me.x - q.x, me.z - q.z), close = d < AWAY && abs(me.y - q.y) < 45, n = wins(); talk.update(dt);
       if (called) { if (parts.combat?.on) started = true; if (!close || n > seen) called = false; } // far away again: he sits there as before
