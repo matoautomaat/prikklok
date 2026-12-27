@@ -63,6 +63,7 @@
 .sky.rt-arms.is-ride .sky-act { right:calc(var(--r) + 14px); bottom:calc(var(--b) + 27px) } /* in a ride: under the button of the view (sky.css), not behind it */
 .sky.rt-arms:not(.is-touch):not(.rt-foe):not(.is-ride) .sky-act { bottom:calc(var(--ry) + 4px); right:calc(var(--rx) + 4px) } /* no jump button with a mouse */
 .sky.rt-arms .sky-hint[data-at=jump] { right:var(--rx); bottom:var(--rk) } /* above the button it is about, also where that stands now */
+.sky.rt-arms:has(.sky-act.is-on) .sky-hint[data-at=jump] { opacity:0; visibility:hidden } /* a button stands on that very place (Set down, Talk): the ring around the jump button says enough */
 .sky.rt-arms .sky-hint[data-at=act] { right:var(--sx); bottom:calc(var(--sy) + var(--rs) + 10px) }
 .sky:has(.sky-hint[data-at=keys].is-on) .sky-say { bottom:calc(var(--b) + 66px) } /* what you won stands above the line about the keys */
 @media (orientation: portrait) { .sky.is-touch:has(.sky-hint.is-on) .sky-say { bottom:calc(var(--b) + 178px) } } /* and above a word beside the stick or a button */

@@ -61,6 +61,7 @@ test('who wants to fight: a red one, one that comes, one that has just been warn
 test('only the words and hands of a companion wait; what you can do in the place itself stays', () => {
   for (const k of ['carry.apple', 'tales.apple.talk', 'guest.ice', 'snow.talk_e', 'pet.7', 'wild.7pet', 'home.7pet', 'home.7feed']) assert.equal(friendly(k), true, k);
   for (const k of ['carry.down', 'snow.open', 'snow.key', 'snow.tea', 'home.camp', 'chest.3', 'travel.boat', 'temple.1', 'resto.door', 'village.shop']) assert.equal(friendly(k), false, k);
+  for (const k of ['pack.nian', 'along.sk_falls1.0.1.7']) assert.equal(friendly(k), false, 'helping a friend never waits: ' + k);
   const read = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8');
-  assert.match(read('combat/integration.js'), /contains\('has-act'\) && !armed\.big && !armed\.foe/); assert.match(read('main.js'), /parts\.combat\?\.waits\(key\)/);
+  assert.match(read('combat/integration.js'), /contains\('has-act'\) && !armed\.big && !armed\.foe/); assert.match(read('main.js'), /parts\.combat\?\.waits\(key, /);
 });
