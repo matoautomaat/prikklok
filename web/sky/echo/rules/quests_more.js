@@ -2,7 +2,6 @@
 // the demon castle. As there: only read from what these stories already keep (tales, giants, guards), nothing kept here and nothing given. So whoever did a
 // step long ago has it ticked at once. Every one of them may be done in the order you like, only the great door waits for its four lights.
 import * as HERO from './hero.js';
-import { GUARD } from './guards.js';
 import { TALES, TALE, isDone, stepOf } from './tales.js';
 import { FOES } from './tale_foes.js';
 import { FIRST_FOUR, GIANT, GIANTS, KEEP_LORDS } from './giants.js';
@@ -13,15 +12,14 @@ const won = (c, id) => c.s.giants?.[id]?.n > 0, met = (c, id) => !!c.s.giants?.[
 const foe = (id, text) => c => { const l = GIANT[id].level; return l >= c.level + HARD ? [`${text[0]} Strong foe: level ${l}. Friends can help.`, `${text[1]}强敌：${l}级，可以叫朋友帮忙。`] : [`${text[0]} Level ${l}.`, `${text[1]}${l}级。`]; };
 
 // ---- the hidden princesses: nine of them; Eira has a quest of her own. Nobody says a name before you know her.
-const DRAGON = Math.max(...GUARD.cs_dragon.team.map(q => q[2]));
-const her = (id, text, sub) => ({ id, land: TALE[id].land, text, level: c => (id === 'braid' ? DRAGON : Math.max(0, ...Object.entries(FOES[id] || {}).filter(([i]) => +i >= stepOf(c.s.tales, id)).flatMap(([, q]) => q.who.map(w => w[1])))) /* the strongest who still stands before her */, sub: c => { const n = stepOf(c.s.tales, id); return id === 'carpet' && n === 2 ? ['She waits where no guard climbs: on top of the Bell Spire.', '她在卫兵爬不上去的地方等你：钟石峰顶。'] : n > 0 ? ['You helped already. Go back, there is more to do.', '你已经帮过忙了。回去看看，还有事要做。'] : sub; } });
+const her = (id, text, sub) => ({ id, land: TALE[id].land, text, level: c => (id === 'braid' ? 0 /* the knights and the dragon ask for a puzzle, nobody fights there */ : Math.max(0, ...Object.entries(FOES[id] || {}).filter(([i]) => +i >= stepOf(c.s.tales, id)).flatMap(([, q]) => q.who.map(w => w[1])))) /* the strongest who still stands before her */, sub: c => { const n = stepOf(c.s.tales, id); return id === 'carpet' && n === 2 ? ['She waits where no guard climbs: on top of the Bell Spire.', '她在卫兵爬不上去的地方等你：钟石峰顶。'] : n > 0 ? ['You helped already. Go back, there is more to do.', '你已经帮过忙了。回去看看，还有事要做。'] : sub; } });
 const FAIR = [
   her('frog', ['Find the frog who can cook', '找到会做菜的青蛙'], ['Something smells good among the lily pads of the Home Isle.', '家园岛的荷叶间，飘来一阵香味。']),
   her('apple', ['Who buys bread for seven?', '谁总买七份面包？'], ['Bellwater, behind the hill of the maples.', '钟水那边，枫林小山的后头。']),
   her('carpet', ['Meet the new lamp trader', '认识新来的卖灯人'], ['Near the harbour of Bellwater. She never saw a coin.', '在钟水的码头附近。她从没见过铜钱。']),
   her('sea', ['Who takes the shiny spoons?', '谁拿走了亮勺子？'], ['Ebbstone Coast. Somebody hums between two waves.', '退潮石岸。两道浪之间，有人在哼歌。']),
   her('thorn', ['Who snores in the woods?', '林子里谁在打呼噜？'], ['Far behind the Haunted House. Very politely.', '鬼屋后头很远的地方，声音很斯文。']),
-  her('braid', ['Climb to the tower', '爬上高塔'], ['Somebody calls from the top of the Sky Castle. A dragon lies in the way.', '天空城堡顶上有人在呼唤，路上躺着一条龙。']),
+  her('braid', ['Climb to the tower', '爬上高塔'], ['Somebody calls from the top of the Sky Castle. A dragon lies in the way, and he loves a puzzle.', '天空城堡顶上有人在呼唤。路上躺着一条龙，它最爱出谜题。']),
   her('reader', ['Who keeps the books?', '谁守着那屋子书？'], ['Under the Sky Castle somebody reads by one lamp.', '天空城堡底下，有人点着一盏灯看书。']),
   her('soldier', ['Who beats the drum?', '谁在打鼓？'], ['At the foot of the Giants\' Mountain, where the sun comes up.', '巨兽山脚下，太阳升起的那一边。']),
   her('archer', ['Who shoots at the wind?', '谁对着风射箭？'], ['On the far side of the Giants\' Mountain. She talks to her bear.', '在巨兽山的背面。她在跟她的熊说话。']),
