@@ -1,0 +1,56 @@
+// WOLKENTUIN, the snow quest: the wood. The frost flowers lead to the singing stones, her song lets Tuantuan out of the ice, and he brings you to her. A part of the conductor (run.js), which gives it R.
+//   const W = createWood(K, R)      W.update(s, dt, still)   W.view  W.on (you play, or he comes free: nobody fights, nobody asks)   W.stop()   W.dispose()
+import { PLACES } from './places.js';
+import { STAND, ROOM, ring } from './stones.js';
+import { ROUNDS } from './stones_tune.js';
+import { createGuide, WAYS } from './guide.js';
+const { hypot, min, PI } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ID = 'snstones', KEEP = 45; // the name of this game between two phones (games/word.js); seconds that the stones of a friend stay after his last word
+export function createWood(K, R) {
+  const { me, X, C } = K, F = R.F, L = PLACES.trail, HE = ring()[2], away = R.away; let S = null, told = false, freed = false, busy = false, meets = false, goal = null, guest = null, guide = null, off = null, door = null, dead = false, T = 0, calm = false, homes = null;
+  const mark = (s, r) => `${s.n}.song${r}`, have = s => { let r = 0; while (r < ROUNDS && R.told(mark(s, r + 1))) r++; return r; };
+  // quiet while you play: no wild animal comes here, the ones that are here go home, and who walks with you stands beside you and listens
+  function quiet(on) {
+    if (on === calm) return; calm = on; const P = X.parts || {}; if (on) { P.pack?.calm?.(true); P.pack?.aside?.(); if (!homes) { homes = (C.homes || []).filter(h => hypot(h.x - STAND[0], h.z - STAND[1]) < ROOM + (h.r || 0)); for (const h of homes) { const was = h.closed; h.closed = o => calm || !!was?.(o); } } for (const [id, o] of P.wild?.list || []) if (o.B && hypot(o.b.x - STAND[0], o.b.z - STAND[1]) < ROOM) P.wild.flee?.(id, 18); }
+    else P.pack?.calm?.(false);
+    const f = F.e; if (f.B && f.mode === 'follow' && !f.held && !f.bye) { if (on) f.follow.hold({ x: STAND[0] + (tall() ? 1.5 : 2.1), y: me.y, z: STAND[1] + .9 }, 5); else if (!meets) f.follow.start(); }
+  }
+  const tall = () => (K.w.camera?.aspect || 1.6) < .85;
+  // you walk the last step to your place by yourself: nothing jumps
+  K.stand = (q, yaw) => { goal = { ...q, yaw, t: 1.2 }; }; K.back = () => { const c = X.cam; if (c?.now) c.yaw = c.now.yaw; c?.glide?.(.9); }; K.busy = () => !!S?.on;
+  function step(dt) { const p = X.p; if (!goal || !p) return; const dx = goal.x - p.x, dz = goal.z - p.z, d = hypot(dx, dz); if ((goal.t -= dt) < 0 || d < .06) { p.vx = p.vz = 0; p.yaw = goal.yaw; goal = null; return; } const v = min(d / dt, 3.4) * dt; if (d > 4.5) { goal = null; return; } p.x += dx / d * v; p.z += dz / d * v; p.px = p.x; p.pz = p.z; }
+  // ------------------------------------------------------------ with a friend: every stone he touches sounds here too, and yours there. Who has the quest gets Tuantuan
+  function link() { const d = X.parts?.friends?.play || null; if (d === door) return; off?.(); off = null; door = d; if (d) off = d.hear((P, m) => { if (dead || m?.k !== 'y' || m.id !== ID || hypot(me.x - STAND[0], me.z - STAND[1]) > 46) return; guest = { n: m.n, r: m.r, T }; if (S) S.hear(m); }); }
+  const tell = m => door?.send({ k: 'y', id: ID, ...m });
+  async function all() { // the third line is played: the service hears it, the ice breaks
+    const s = K.state(), mine = s.b === 0; if (freed || busy) return false; busy = true; R.doing(true); try {
+      if (!mine) { await S.free(null); return; } for (let i = 0; i < 60 && F.b.mode !== 'hide' && !dead; i++) { R.body(F.b); await nap(.1); }
+      const r = await K.call('pal', { at: [+HE[0].toFixed(2), +HE[1].toFixed(2)] }); if (dead) return false; if (!r.ok) { R.sorry(r); return false; } freed = true; R.fast(); await S.free(F.b.B); if (dead || !F.b.B) return; S.open(); await out(s);
+    } finally { busy = false; meets = false; R.doing(false); }
+  }
+  async function out(s) { // he is free. She is with you: they run to each other. She is somewhere else: he knows the way
+    const f = F.b, e = F.e, q = { x: HE[0], y: me.y, z: HE[1], yaw: 0 }; f.held = false; R.put(f, 'follow', q); f.follow.start(q); X.feel?.tick?.(20);
+    if (K.state().e === 1 && e.B && e.mode === 'follow') {
+      meets = true; e.held = false; const z = STAND[1] - .75, x = STAND[0] + .45; e.B.lookAt?.(HE[0], me.y + .6, HE[1]); e.B.P?.play?.('cheer', { once: true }); await nap(.7); if (dead) return; e.follow.hold({ x, y: me.y, z: z + .36 }, 4.4); f.follow.hold({ x, y: me.y, z: z - .36 }, 5.5);
+      for (let i = 0; i < 40 && !dead && e.follow.b && f.follow.b && hypot(e.follow.b.x - f.follow.b.x, e.follow.b.z - f.follow.b.z) > .95; i++) await nap(.1); if (dead || !e.B || !f.B) return; e.B.P?.play?.('touched', { once: true }); f.B.do?.('happy'); f.B.voice?.('happy'); K.w.fx?.burst?.('petals', x, me.y + 1.1, z, { n: 6 }); K.w.fx?.burst?.('stars', x, me.y + .8, z, { n: 10 });
+      R.tell(s.n + '.both'); await K.say(e.B, 'both_1'); if (dead) return; meets = false; if (e.B && e.follow.b) e.follow.start(); if (f.B && f.follow.b) f.follow.start(); return;
+    }
+    f.B.offer?.('feather'); await K.say(f.B, 'pal_lead');
+  }
+  // the way to her: only while she waits at home
+  function leads(s, dt) {
+    const f = F.b; if (s.b !== 1 || s.e === 1 || f.mode !== 'follow' || !f.B || f.held || f.bye) { guide = null; return; } if (hypot(me.x - STAND[0], me.z - STAND[1]) > 95 && !guide) return; guide ||= createGuide(me, f.follow, WAYS.isles); if (guide.update(dt)) { f.B.do?.('wave'); f.B.voice?.('hello'); K.say(f.B, s.e === 2 ? 'pal_ship' : 'pal_feather'); }
+  }
+  return {
+    get on() { return !!S?.on || meets; }, get view() { return S?.view || (meets && S ? S.sees() : null); }, get stones() { return S; }, get guide() { return guide; },
+    update(s, dt, still) {
+      T += dt; link(); step(dt); const d = min(...L.map(away), away(PLACES.stones)), up = R.stands(s), mine = s.b === 0 && !up, f = F.b, hear = guest && T - guest.T < KEEP ? guest : null;
+      const trail = R.part('trail', mine && R.hold(d, 46, 'trail')); S = R.part('stones', (mine || busy || hear || S?.broken > 0) && !(up && !busy) && R.hold(away(PLACES.stones), 46, 'stones')); if (still && S?.on) S.stop(); quiet(!!S?.on || meets);
+      if (trail) { trail.set({ on: true, pal: f.mode === 'hide' ? f.B : null, all: have(s) > 0 }); if (!still) trail.update(dt); if (!told && !still && away(L[2]) < 3.5) { told = true; R.tell('pal'); } }
+      if (!S) { if (f.mode === 'hide' && !busy) R.drop(f); if (!still && !busy) leads(s, dt); return; }
+      if (mine && away(PLACES.stones) < 22 && R.body(f) && f.mode === '') { f.mode = 'hide'; f.B.place(HE[0], me.y, HE[1], 0).fade(0); }
+      if (mine) freed = false; S.set(mine || busy ? { n: s.n, done: have(s), onRound: r => { for (let i = 1; i <= r; i++) R.tell(mark(s, i)); }, onAll: all, tell } : { n: hear ? hear.n : s.n, done: hear ? hear.r : ROUNDS, onRound: null, onAll: all, tell });
+      if (!still) { S.update(dt); if (mine && away(PLACES.stones) < 9) R.tell('stones'); } const q = S.near; if (q && !still && (q.id === 'hear' || f.mode === 'hide' || !mine)) R.offer(q.id, q.at, 9, q.icon, q.label, q.use, q.d); if (!still && !busy) leads(s, dt);
+    },
+    stop() { S?.stop(); }, dispose() { quiet(false); dead = true; off?.(); off = null; S = null; },
+  };
+}
