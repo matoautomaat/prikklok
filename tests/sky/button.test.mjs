@@ -77,4 +77,18 @@ test('after your own press the next thing comes at once', () => {
 test('two things that change places all the time do not make the button blink', () => {
   const B = createButton({ now: () => T }); let T = 0, turns = 0, was = 'a'; const a = { key: 'a' }, b = { key: 'b' }; B.pick(a); for (let i = 0; i < 200; i++) { T += 0.1; const best = i % 2 ? a : b, k = B.pick(best, B.key === 'a' ? a : b).key; if (k !== was) { turns++; was = k; } } assert.equal(turns, 0);
 });
-test('every kind stands in the table once', () => { assert.deepEqual(['pack.nian', 'raijin', 'resto.act.give', 'resto.act.tea', 'resto.hello', 'carry.apple', 'chest.1'].map(k => rank(k)), [0, 0, 1, 2, 4, 4, 4]); assert.equal(rank('resto.s1', 'sit'), 3); });
+test('every kind stands in the table once', () => { assert.deepEqual(['pack.nian', 'raijin', 'resto.act.give', 'resto.act.tea', 'resto.hello', 'resto.cow.pair', 'chest.1', 'carry.apple', 'pet.0', 'village.wave.3', 'resto.hall.sea'].map(k => rank(k)), [0, 0, 1, 2, 6, 4, 5, 6, 6, 6, 6]); assert.equal(rank('resto.s1', 'sit'), 3); });
+const mine = d => ['carry', 'apple', d, { label: 'Carry', q: { kind: 'guest' } }];
+test('she who walks with you always stands within reach: what you walked up to goes before her, and without it she is there again', () => {
+  for (const [k, id] of [['discover', 'bench.sit'], ['trials', 'push'], ['temples', 't1'], ['finds', 'f1'], ['craft', 'bench'], ['travel', 'ship'], ['wonders', 'w1'], ['mirror', 'm'], ['resto', 'out'], ['village', 'sit.2']]) {
+    const W = world(); W.near_(k, id, 1.9); const key = W.look(1); assert.ok(key, k); W.near_(...mine(0.3)); assert.equal(W.look(3), key, k + ' stays'); W.near[k] = null; assert.equal(W.look(1), 'carry.apple', k + ' gone: Carry');
+  }
+  const W = world(); W.near_(...mine(0.3)); W.near_('village', 'wave.3', 0.2); W.near_('resto', 'hello', 0.2); assert.equal(W.look(1), 'carry.apple', 'waving waits');
+});
+test('somebody else you walked up to goes before the one who walks with you; she herself keeps Carry with Talk beside it', () => {
+  for (const [k, id] of [['tales', 'sea.talk'], ['habitat', 'h1.ask'], ['snow', 'cage']]) { const W = world(); W.near_(...mine(0.3)); W.near_(k, id, 1.6, { label: 'Talk' }); assert.equal(W.look(1).endsWith(id), true, k); }
+  const W = world(); W.near_(...mine(0.3)); W.near_('tales', 'apple.talk', 0.3, { label: 'Talk' }); assert.equal(W.look(1), 'carry.apple'); assert.equal(W.second.label, 'Talk');
+});
+test('alone at the two rocks with a princess: your animal at the second rock goes first, however near she stands', () => {
+  const W = world(); W.near_('resto', 'cow.pair', 1.9); assert.equal(W.look(1), 'resto.cow.pair'); W.near_('carry', 'apple', 0.4); assert.equal(W.look(1), 'resto.cow.pair'); assert.equal(W.look(3), 'resto.cow.pair'); W.near.resto = null; assert.equal(W.look(1), 'carry.apple');
+});
