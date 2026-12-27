@@ -43,7 +43,6 @@ export const KITS = {
   tingel: w('far', 6.5, 2.9, ['line', 2.2, .85, 9.5, 'far'], [0, 9, 'H', 'chime!', 44, 9], [0, 10, 'L', 'hail!48', 48, 11]),
   dakko: w('close', 2.2, 2.1, ['claw', 2.2, 1.15, 2.6], [0, 5, 'H', 'tile!', 56, 10], [0, 4, 'L', 'quake!84', 56, 12]),
   geodor: w('close', 2.8, 2.2, ['shove', 2.3, 1.2, 2.8], [2, 8, 'H', 'ram!', 58, 10], [0, 4.5, 'H', 'quake!', 54, 12]),
-  mooguard: w('close', 2.9, 1.9, ['shove', 2.6, 1.1, 2.7], [0, 5, 'H', 'cleave!', 78, 9], [0, 4.6, 'R', 'reap!', 56, 10], [1.6, 11, 'S', 'stampede!', 60, 12]), // MOOGUARD: one, two or three together: HERD in rt_threats.js
   lumi: w('ring', 4.6, 3.6, ['claw', 1.8, .9, 2.6], [1.5, 9, 'H', 'pause!', 46, 9], [0, 9, 'L', 'ray!70', 46, 11]),
   inkra: w('ring', 4, 3.1, ['back', 1.8, .95, 2.7], [0, 9, 'H', 'whisker!', 48, 9], [0, 5, 'L', 'scythe!74', 50, 11]),
   kwaki: w('close', 2.4, 3, ['nip', 1.9, 1, 2.6], [0, 8, 'H', 'throat!', 48, 9], [0, 7, 'L', 'flood!66', 48, 11]),
@@ -53,6 +52,8 @@ export const KITS = {
   trommo: w('close', 2.4, 2.3, ['claw', 2.1, 1.1, 2.6], [0, 3.8, 'H', 'offbeat!', 50, 9], [0, 7, 'L', 'tremor!66', 50, 11]),
   oeli: w('help', 6, 3, ['spit', 2.2, .85, 9.5, 'far'], [0, 8, 'H', 'eyes!', 46, 9], [0, 10, 'L', 'ray!72', 46, 11]),
   sleet: w('ring', 5, 2.6, ['nip', 2, 1.05, 2.9], [1.5, 8, 'H', 'lunge!', 56, 10], [0, 6, 'H', 'whiteout!76', 54, 12]),
+  // MOOGUARD: slow feet, long rests, and nothing small about it: a heavy shove, the great cleave and, from further away, the run
+  mooguard: w('close', 2.9, 1.9, ['shove', 2.6, 1.1, 2.7], [0, 5, 'H', 'cleave!', 78, 9], [1.6, 11, 'S', 'stampede!', 60, 12]),
   lampio: w('help', 5, 2.8, ['spit', 2.1, .85, 9, 'far'], [0, 4, 'H', 'tassel!', 48, 9], [0, 8, 'L', 'tide!78', 48, 11]),
 };
 // The five giants: a list of strings for each of their three parts. Same words. Their light blows are 1.6 times as long.
