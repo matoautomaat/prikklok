@@ -78,7 +78,7 @@ export const EMPRESS = {
 };
 // ECHO ISLES: Warlord Ashyoke, the lava ox of the Slag Yard on the west side of the dark mountain. Between the Hollow Emperor and the empress; none of the five, and he opens no door.
 export const ASHYOKE = {
-  id: 'ashyoke', name: ['Warlord Ashyoke', '烬轭牛将'], family: 'ember', level: 43, stage: 1, temper: 'brave', moves: [], land: 'peak', realtime: true, core: 24,
+  id: 'ashyoke', name: ['牛肉面', '牛肉面'], family: 'ember', level: 43, stage: 1, temper: 'brave', moves: [], land: 'peak', realtime: true, core: 24,
   hint: ['West of the mountain somebody beats on iron.', '山的西边，有谁在敲打铁砧。'], note: ['He forged the chains on his horns himself.', '他角上的锁链，是他自己打的。'],
   rig: 'hopper', like: 'trommo', size: 9.2, r: 2.5, glow: '#ff6a1f', life: 1, base: { health: 180, power: 270, defense: 95, speed: 58 },
   parts: [1, 2, 3].map(() => ({ family: 'ember', opens: {}, open: 2, dance: [] })),
@@ -225,7 +225,7 @@ export const DEMON_KINDS = [
 ];
 // THE HERD: a wild foe and nothing else. It lives in one home that says `herd` (wilds.js) and is met and fought like any wild animal, but it is nobody's friend: no page in the
 // book, no stroking, no count of beaten ones, no Echo. `foe` says so to everybody who asks. Its name plate is that of every other animal.
-export const FOE_KINDS = [{ ...demon('mooguard', 'Mooguard', '牛头卫', 'stone', 'hopper', 2.45, .62), rarity: 'uncommon', demon: undefined, foe: true, wild: 1, note: ['It guards the Horned Gate and the road to Warlord Ashyoke. Listen for the bell.', '它守着牛角关，守着通往烬轭牛将的路。先听见铃声。'] }].map(k => ({ ...k, stages: k.stages.map(s => ({ ...s, base: { health: 128, power: 78, defense: 66, speed: 40 } })) }));
+export const FOE_KINDS = [{ ...demon('mooguard', 'Mooguard', '牛头卫', 'stone', 'hopper', 2.45, .62), rarity: 'uncommon', demon: undefined, foe: true, wild: 1, note: ['It guards the Horned Gate and the road to 牛肉面. Listen for the bell.', '它守着牛角关，守着通往牛肉面的路。先听见铃声。'] }].map(k => ({ ...k, stages: k.stages.map(s => ({ ...s, base: { health: 128, power: 78, defense: 66, speed: 40 } })) }));
 export const giantTeam = id => { const g = GIANT[id]; return [{ id: `giant.${id}`, species: id, stage: 1, level: g.level, temper: g.temper, hue: 'plain' }]; }; // `theirs` for createField
 
 // ------------------------------------------------------------------------------------------------ the rules of it (used by field.js)
