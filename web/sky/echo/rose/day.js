@@ -55,5 +55,5 @@ export function createRoseDay(X, { step = () => 0, films = {}, waltz = null } = 
     pose(at, x) { if (!on) return false; at.x = mine.x; at.y = mine.y + mine.up; at.z = mine.z; at.yaw = mine.yaw; at.vx = at.vy = at.vz = 0; at.moving = false; if (x) { x.x = at.x; x.y = at.y; x.z = at.z; x.yaw = at.yaw; x.anim = 'idle'; x.body = body; x.face = 'happy'; } return true; },
     update(dt) { if (!H) return; T += dt; if (on && (parts.combat?.on || p.dead > 0)) step_out(true); dancing(dt); ghosts(dt); elowen(dt); tune(dt); offers(); },
   };
-  return { get on() { return !!H; }, get state() { return Q.state; }, get talk() { return talk; }, update(dt) { if (gone) return; const d = dist(LAWN), want = step() === 'day' && d < (H ? FARTHER : FAR); if (want !== !!H && !doing) want ? enter() : leave(); talk.update(dt); }, dispose() { gone = true; leave(); talk.dispose(); } };
+  return { get her() { return E; }, get on() { return !!H; }, get state() { return Q.state; }, get talk() { return talk; }, update(dt) { if (gone) return; const d = dist(LAWN), want = step() === 'day' && d < (H ? FARTHER : FAR); if (want !== !!H && !doing) want ? enter() : leave(); talk.update(dt); }, dispose() { gone = true; leave(); talk.dispose(); } };
 }

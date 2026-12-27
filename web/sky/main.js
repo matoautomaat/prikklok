@@ -114,6 +114,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
 
   // ------------------------------------------------------------ help: only what you need here, and only until you can do it
   const learn = m => { if (!play()) return; if (G.hint === m) tell(null); if (!seen[m] || real - seen[m] > 4) { seen[m] = real; save.learn(m); } };
+  const glider = () => (you.wings && !you.wings.away ? 'wings' : 'glide'); // PRINCESS WINGS: what you glide with, on the button
   const tell = m => { if (G.hint === m) return; G.hint = m; G.hintT = 0; ui.hint(m, input.touch, input.where, m === 'glide' && glider()); };
   const LOW = P.H - 0.05, need = (m, n = 1) => save.knows(m) < n, spots = C.hints || [];
   const ahead = d => floorAt(C, p.x + Math.sin(p.yaw) * d, p.z + Math.cos(p.yaw) * d, p.y + 0.3);
@@ -135,7 +136,6 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     if (parts.ride?.on) { if (['slide', 'smash', 'dive'].includes(m)) m = null; if (!m && p.ground && v > 6 && need('sprint', 2) && !parts.ride.dash.wait) m = 'sprint'; } // an animal does not slide
     if (m || G.hintT > 1.1 || parts.ride?.on && G.hint === 'slide') tell(m); // it stays a moment, so it can be read
   }
-  const glider = () => (you.wings && !you.wings.away ? 'wings' : 'glide'); // PRINCESS WINGS: what you glide with, on the button
   function buttons(dt) { // what the two buttons do right now; the second one is only there when it helps
     if (parts.resto?.busy) return;
     const air = !p.ground && !p.rail, j = p.vine ? 'rope' : p.wallT > 0 && air ? 'wall' : p.glide || air && p.jumps >= 2 && p.silk > 0.15 && !p.dived ? 'glide' : air && p.air > P.COYOTE ? 'jump2' : 'jump', low = p.ground && (G.wall === 'low' || G.wall === 'crack'), v = Math.hypot(p.vx, p.vz);
