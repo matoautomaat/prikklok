@@ -26,9 +26,10 @@ export function createGuest(X) {
   }
   function gone() { if (!G) return; const g = G; G = null; w.herOwn = false; g.pack.dispose(); g.B.end(); }
   const pos = () => G.B.root.position, seen = () => G?.pack.at(G.id);
-  function goodbye(quick = false) { if (!G || G.bye) return; if (!seen()) return gone(); if (!G.air) lift(); G.bye = .001; if (!quick) { talk.say(G.B.P, GO, 3.2); sound('note', { n: 7, on: 'bl', vol: .5 }); } if (want()?.id === G.id) store.do('tale', { home: true }).catch(() => {}); }
+  function goodbye(quick = false) { if (G?.held) X.parts.carry?.let(); if (!G || G.bye) return; if (!seen()) return gone(); if (!G.air) lift(); G.bye = .001; if (!quick) { talk.say(G.B.P, GO, 3.2); sound('note', { n: 7, on: 'bl', vol: .5 }); } if (want()?.id === G.id) store.do('tale', { home: true }).catch(() => {}); }
   function lift() { if (!G.pack.ride(G.id)) return false; G.air = .001; const q = pos(); G.x = q.x; G.y = q.y; G.z = q.z; G.yaw = G.B.yaw; G.B.float(true); return true; }
 
+  const hold_ = on => { if (!G) return false; if (on) { if (G.held || G.air || G.bye || !seen() || !G.pack.ride(G.id)) return false; return G.held = true; } if (!G.held) return false; G.held = false; const P = G.B.P; G.B.place(P.x, P.y, P.z, P.yaw); G.pack.ride(null); if (fighting) G.pack.calm(true); return true; }; // in your arms (carry.js)
   // under her umbrella: beside you as long as you glide, and then softly down
   function air(dt) {
     G.air += dt; const B = G.B, down = !p.glide || G.away; let k = min(1, dt * 3.2);
@@ -67,15 +68,15 @@ export function createGuest(X) {
   const castle = () => (land === 'castle' && save.told('cs.done') ? parts.resto?.A?.princess ?? null : null); let hid = false;
   function around() {
     near = null; if (asking || talk.asks || fighting || busy()) return; const put = (id, a, d, label, use) => { if (!near || d < near.d) near = Object.assign(N, { id, d, x: a.x, y: a.y, z: a.z, icon: 'person', label, name: t.of(TALE[id].who), use }); };
-    const c = castle(); if (c?.on && !hid) { const d = hypot(c.x - me.x, c.z - me.z); if (d < 2.6 && abs(c.y - me.y) < 1.7) put('braid', c, d, t('tl.talk'), () => { const l = TALE.braid.later; c.play('wave', { once: true }); visit({ id: 'braid', a: c, line: l[along++ % l.length] }); }); }
-    if (G && !G.air && seen() && calmFor > 1.2) { const q = pos(), d = hypot(q.x - me.x, q.z - me.z); if (d < 2.2 && abs(q.y - me.y) < 1.2) put(G.id, q, d + .7, t('tl.talk'), async () => { const g = G; asking = true; const r = await talk.ask(g.B.P, ALONG[along++ % ALONG.length], [STAY, HOME]); asking = false; if (r === false && G === g) goodbye(); }); }
+    const c = castle(); if (c?.on && !hid && !c.taken) { const d = hypot(c.x - me.x, c.z - me.z); if (d < 2.6 && abs(c.y - me.y) < 1.7) put('braid', c, d, t('tl.talk'), () => { const l = TALE.braid.later; c.play('wave', { once: true }); visit({ id: 'braid', a: c, line: l[along++ % l.length] }); }); }
+    if (G && !G.air && !G.held && seen() && calmFor > 1.2) { const q = pos(), d = hypot(q.x - me.x, q.z - me.z); if (d < 2.2 && abs(q.y - me.y) < 1.2) put(G.id, q, d + .7, t('tl.talk'), async () => { const g = G; asking = true; const r = await talk.ask(g.B.P, ALONG[along++ % ALONG.length], [STAY, HOME]); asking = false; if (r === false && G === g) goodbye(); }); }
   }
   const free = () => p.ground && !p.glide && !fighting && !busy() && !asking && !(p.dead > 0) && !p.rail && !p.vine && !parts.trials?.run && !parts.resto?.busy && !parts.village?.busy && !parts.ride?.on && !parts.tales?.all?.some(o => o.step?.kind === 'route' && o.play?.state.length);
   function tell(k = 0) { if (spent < 1 || !want()) return; const s = Math.round(spent); spent = k; store.do('tale', { spent: s }).catch(() => { spent += s; }); }
   let every = 30;
   return {
     get id() { return G && !G.bye ? G.id : null; }, get out() { return G?.id ?? null; }, // out: also while she waves and flies home, so there are never two of her
-    get near() { return near; }, get busy() { return !!hold || talk.asks || asking && !fighting; }, get view() { return view; }, get figure() { return G?.B ?? null; }, get left() { const g = want(); return g ? max(0, g.left - spent) : 0; }, visit, goodbye, talk,
+    get near() { return near; }, get busy() { return !!hold || talk.asks || asking && !fighting; }, get view() { return view; }, get figure() { return G?.B ?? null; }, get ready() { return !!G && !G.air && !G.bye && !G.held && !!seen(); }, get castle() { return hid ? null : castle(); }, hold: hold_, get left() { const g = want(); return g ? max(0, g.left - spent) : 0; }, visit, goodbye, talk,
     set tight(v) { inside = v; if (G) G.pack.tight = v; },
     calm(on) { fighting = on; cheer = 1.5; if (on) talk.stop(); if (G && !G.air) G.pack.calm(on); },
     update(dt, now) {
@@ -84,9 +85,9 @@ export function createGuest(X) {
       if (hold) { hold.t += dt; Object.assign(p, { x: hold.x, z: hold.z, vx: 0, vz: 0 }); p.yaw = wrap(p.yaw + wrap(hold.yaw - p.yaw) * min(1, dt * 7)); if (hold.t > 6) hold = view = null; }
       if (!G) { if (g && !coming && !asking && (wait -= dt) <= 0) come(g.id); around(); return; }
       if (!g && !G.bye || g && g.id !== G.id && !G.bye) goodbye(true); // somebody else, or another page of yours sent her home
-      if (g && !G.bye) { spent += dt; if ((every -= dt) <= 0) { every = 30; tell(); } if (g.left - spent <= 0 && calmFor > .6 && free() && seen()) goodbye(); }
-      if (!G) return; if (!G.air && p.glide && !fighting && !G.bye && seen()) lift();
-      G.pack.update(dt, now); if (G.air) air(dt); if (!G) return; if (fighting && !G.air && (cheer -= dt) <= 0) { cheer = 3.5 + Math.random() * 3; G.B.cheer(); } G.B.update(dt); around();
+      if (g && !G.bye) { spent += dt; if ((every -= dt) <= 0) { every = 30; tell(); } if (g.left - spent <= 0 && calmFor > .6 && free() && seen() && !G.held) goodbye(); }
+      if (!G) return; if (!G.air && !G.held && p.glide && !fighting && !G.bye && seen()) lift();
+      G.pack.update(dt, now); if (G.air) air(dt); if (!G) return; if (fighting && !G.air && !G.held && (cheer -= dt) <= 0) { cheer = 3.5 + Math.random() * 3; G.B.cheer(); } G.B.update(dt); around();
     },
     stop() { talk.stop(); }, dispose() { closed = true; tell(); talk.dispose(); gone(); },
   };
