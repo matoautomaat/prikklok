@@ -16,7 +16,7 @@ const SIGN = { // one shape for each element, in the colour of its light
 };
 const SAYS = { // the three in one short line each
   42: ['Arrows that come back like swallows', '箭如燕子，去而复返'], 20: ['Take off and strike from the air', '腾空而起，从天而击'], 47: ['A hand of wind lifts them all', '风之手，托起众敌'],
-  25: ['A globe of water that heals', '治愈的水球'], 52: ['Your blade grows long and blue', '刀刃化作长长蓝光'], 48: ['A dragon out of the sea', '海中巨龙现身'],
+  25: ['A globe of water that heals', '治愈的水球'], 52: ['Your weapon grows long and blue', '手中武器化作长长蓝光'], 48: ['A dragon out of the sea', '海中巨龙现身'],
   38: ['A flower of fire that bursts', '绽放的火之花'], 39: ['A crown of small suns', '小太阳组成的冠冕'], 8: ['Rocks of fire from the sky', '天降火石'],
   50: ['He throws his wok, it comes back', '掷出铁锅，飞旋而回'], 41: ['Kitchen knives dance round him', '菜刀绕身飞舞'], 40: ['The strength of a bear', '熊一般的力量'],
   15: ['Gone, and there behind them', '消失，又现身敌后'], 43: ['A vein of moonlight', '一脉月光'], 37: ['The last word of the king', '王的最后裁决'],

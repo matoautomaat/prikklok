@@ -13,10 +13,10 @@ const { sin, cos, min, max, PI, sqrt, hypot } = Math, TAU = PI * 2, RED = 0x9c12
 const FALL = .4, LAST = .66, BIG = 1.4; // seconds: how long a rock falls, the last one; from the cast: the last one lands
 const MOST = 20;
 
-const vertexShader = `
+export const vertexShader = `
 attribute float heat; varying vec3 vO; varying vec3 vN; varying vec3 vP; varying float vH;
 void main(){ vO = position; vH = heat; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
-const fragmentShader = `
+export const fragmentShader = `
 varying vec3 vO; varying vec3 vN; varying vec3 vP; varying float vH;
 float h(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y), mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
@@ -28,8 +28,8 @@ void main(){
   gl_FragColor = vec4(c, 1.);
   #include <colorspace_fragment>
 }`;
-function rockShape() {
-  const g = new T.IcosahedronGeometry(1, 2), p = g.attributes.position, v = new T.Vector3();
+export function rockShape(fine = 2) { // finale_8.js makes its rocks of the same stuff
+  const g = new T.IcosahedronGeometry(1, fine), p = g.attributes.position, v = new T.Vector3();
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = .8 + .2 * sin(v.x * 3.1 + 1) * cos(v.y * 2.7 + v.z * 2.2) + .13 * sin(v.z * 6.3 + v.x * 4) + .08 * sin(v.y * 9 + 2); p.setXYZ(i, v.x * k * 1.08, v.y * k * .92, v.z * k); }
   g.computeVertexNormals(); return g;
 }
