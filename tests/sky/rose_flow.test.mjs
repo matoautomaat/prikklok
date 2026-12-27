@@ -28,11 +28,13 @@ test('one real day, then it is all as before but the count; and nonsense is noth
 });
 test('the candles of the story are the candles of the house', () => { assert.deepEqual(H.CANDLES.map(c => [c.x, c.z]), FLAMES); });
 
+// a film without a screen; the real ones have tests of their own (rose_film1, rose_film2)
+const reel = async k => ({ create(K) { let on = null; const over = how => { const f = on; on = null; f?.(how); }; return { stub: true, play(done) { on = done; if (k === 'film2') { K.part('forest')?.setAwake(1); } later(() => over('end'), 3000 / F); }, stop() { over('skip'); }, update() {}, dispose() { over('skip'); } }; } });
 function stand(rose, at) {
   const S = world(), me = { x: at.x, y: at.y || lawn(at.x, at.z), z: at.z + 1.5, yaw: 0, vx: 0, vy: 0, vz: 0 }, p = player(rose), G = { now: T0, said: [], layers: [], shows: 0, busy: false }, solids = C.solids.length, scene = S.w.scene.children.length;
   const store = { state: p, now: () => G.now, async do(a, args) { assert.equal(a, 'rose'); return JSON.parse(JSON.stringify(does(p, args, G.now))); } }, t = Object.assign(k => k, { of: l => l[0], lang: 'en' });
   const X = { C, w: S.w, look: S.w.look, me, p: { yaw: 0 }, store, t, parts: {}, ui: { say: x => G.said.push(x), layer: () => { const e = node(); G.layers.push(e); return e; } }, hop: async q => { if (!G.shows) Object.assign(me, { x: q.x, y: q.y, z: q.z }); }, show: async f => { G.shows++; try { return await f(); } finally { G.shows--; } } };
-  const run = createRun(X, { busy: () => G.busy, state: () => fresh(p.tales.rose, G.now), elowen: async w => { const B = figure({ w }, .5, 1.6, 0xffffff), place = B.place; B.P = { on: true, x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(B.P, { x, y, z }); }, play() {}, mood(m) { B.P.look_ = m; }, look() {}, talk() {} }; B.place = (x, y, z, a) => { B.P.set(x, y, z); return place(x, y, z, a); }; return B; } });
+  const run = createRun(X, { load: k => (k.startsWith('film') ? reel(k) : import(`../../web/sky/echo/rose/${k}.js`)), busy: () => G.busy, state: () => fresh(p.tales.rose, G.now), elowen: async w => { const B = figure({ w }, .5, 1.6, 0xffffff), place = B.place; B.P = { on: true, x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(B.P, { x, y, z }); }, play() {}, mood(m) { B.P.look_ = m; }, look() {}, talk() {} }; B.place = (x, y, z, a) => { B.P.set(x, y, z); return place(x, y, z, a); }; return B; } });
   return { run, G, me, p, X, get s() { return fresh(p.tales.rose, G.now); }, to(q, dz = 0) { me.x = q.x; me.z = q.z + dz; me.y = q.y || lawn(me.x, me.z); }, async go(sec, stop) { for (let n = 0; n < sec * 20; n++) { G.now += 50; run.update(.05); run.late(.05); await new Promise(r => later(r, 1)); if (stop?.()) return true; } return !stop; },
     end() { run.dispose(); assert.equal(C.solids.length, solids, 'solids left'); assert.equal(S.w.scene.children.length, scene, 'things left in the scene'); } };
 }
