@@ -222,7 +222,7 @@ const S = {
   'duel.carried': ['You are safe again. Nothing is lost.', '你已回到安全的地方，什么都没少。'],
   'duel.learns': ['{name} now knows {move}', '{name}学会了{move}'],
   'say.need3': ['You need three friends for this', '需要三位伙伴'],
-  'say.noFood': ['You are out of dumplings', '饺子用完了'],
+  'say.noFood': ['You have no food for it yet', '还没有给它吃的'], 'say.noFeast': ['Its feast is still to be found', '还要先找到它的盛宴'],
   'say.level': ['{n} is now level {k}', '{n}升到{k}级'],
   'say.full': ['{n} has had enough to eat', '{n}吃饱了'],
   'say.saved': ['Photo saved', '照片已保存'],

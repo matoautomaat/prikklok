@@ -99,7 +99,7 @@ export function discover(p, row, answer) {
 //                 DISHES, FEASTS_AT: what is hidden in the lands, by land. A land puts a find of kind 'dish' or 'feast' at that id: this table says what is in it.
 //   what returns  one dish spot a family (SPRINGS) and one feast a family, from its giant or its hard temple, once in 20 hours. Never less by staying away.
 
-export const DISH_XP = 200, DISH_OTHER = 80, FEAST_REST = 20 * 36e5, SPRING_BACK = 20 * 36e5;
+export const SNACK_XP = 26, DISH_XP = 200, DISH_OTHER = 80, FEAST_REST = 20 * 36e5, SPRING_BACK = 20 * 36e5;
 export const ONCE = 1e13; // ms: "never again", as a number, so that an old page can count with it too
 export const LIMIT_DISHES = 99, LIMIT_FEASTS = 20;
 export const DISH = {
@@ -123,14 +123,14 @@ export const MEALS = [
   M('sship', 'tide', ['A stranded ship by the home island has it on board.', '家乡岛边搁浅的船上有它。'], { find: 'is_ship' }, { land: 'isles' }),
   M('scave', 'dusk', ['A singing cave in the haunted garden keeps it.', '幽灵花园里会唱歌的山洞藏着它。'], { find: 'hn_cave' }, { land: 'haunt' }),
   M('tfrog', null, null, { tale: 'frog', steps: 2 }, { land: 'isles', snacks: 4, dishes: 1, family: 'bloom' }),
-  M('tapple', 'bloom', ['Finish the story of Sable in Bellwater.', '完成钟水镇乌苓的故事。'], { tale: 'apple', steps: 4 }, { land: 'bellwater', snacks: 4 }),
-  M('tcarpet', 'storm', ['Finish the story of the carpet in Bellwater.', '完成钟水镇飞毯的故事。'], { tale: 'carpet', steps: 3 }, { land: 'bellwater', snacks: 4 }),
+  M('tapple', 'bloom', ['Finish the story of Sable in Bellwater Reach.', '完成钟水湾乌苓的故事。'], { tale: 'apple', steps: 4 }, { land: 'bellwater', snacks: 4 }),
+  M('tcarpet', 'storm', ['Finish the story of the carpet in Bellwater Reach.', '完成钟水湾飞毯的故事。'], { tale: 'carpet', steps: 3 }, { land: 'bellwater', snacks: 4 }),
   M('tsoldier', 'stone', ['Finish the story of Lin Shuo on the peak.', '完成山顶林朔的故事。'], { tale: 'soldier', steps: 4 }, { land: 'peak', snacks: 4 }),
   M('tarcher', null, null, { tale: 'archer', steps: 4 }, { land: 'peak', snacks: 4 }),
   M('treader', 'ember', ['Finish the story of Maud by the castle.', '完成城堡旁墨德的故事。'], { tale: 'reader', steps: 3 }, { land: 'castle', snacks: 4 }),
   M('tthorn', 'dusk', ['Finish the story of Elowen in the haunted garden.', '完成幽灵花园艾萝温的故事。'], { tale: 'thorn', steps: 3 }, { land: 'haunt', snacks: 4 }),
-  M('tsea', 'tide', ['Finish the story of Neris on Skerry.', '完成礁岛海璃的故事。'], { tale: 'sea', steps: 3 }, { land: 'skerry', snacks: 4 }),
-  M('tice', 'storm', ['Finish the story of the ice on Skerry.', '完成礁岛冰雪的故事。'], { tale: 'ice', steps: 5 }, { land: 'skerry', snacks: 4 }),
+  M('tsea', 'tide', ['Finish the story of Neris on the Ebbstone Coast.', '完成退潮石岸海璃的故事。'], { tale: 'sea', steps: 3 }, { land: 'skerry', snacks: 4 }),
+  M('tice', 'storm', ['Finish the story of the ice on the Ebbstone Coast.', '完成退潮石岸冰雪的故事。'], { tale: 'ice', steps: 5 }, { land: 'skerry', snacks: 4 }),
 ];
 const row = (land, pre, l) => l.split(' ').map((family, i) => ({ id: `${pre}_dish${i + 1}`, land, family }));
 export const DISHES = [ // in this order for ever: saved games know the ids. A new one only at the end of its land
@@ -150,6 +150,8 @@ const none = () => Object.fromEntries(Object.keys(FAMILIES).map(f => [f, 0])), h
 export const isFamily = f => typeof f === 'string' && has(FAMILIES, f);
 export const emptyFood = () => ({ dishes: none(), feasts: none() });
 export const dishXp = (family, of) => (family === of ? DISH_XP : DISH_OTHER);
+// what you give without choosing, from the button beside it: its favourite when you have it, else snacks to the next level, five at most
+export const foodFor = (family, bag, left) => (bag?.dishes?.[family] > 0 ? { dish: family } : bag?.dumplings > 0 && left > 0 ? { n: Math.min(bag.dumplings, 5, Math.max(1, Math.ceil(left / SNACK_XP))) } : null);
 export const doneMeal = (m, p) => (m.by.temple ? !!p.temples?.[m.by.temple] : m.by.tale ? (p.tales?.[m.by.tale] | 0) >= m.by.steps : (p.discovered ?? []).includes(m.by.find));
 export const firstFamily = (list, BY_ID) => BY_ID[(list.find(c => c.from === 'camp') ?? list[0])?.species]?.family ?? 'bloom';
 // What this player still has to get for what is done -> [{ id, snacks, dishes: { family: n }, feasts: { family: n } }]; and it is written down as given.

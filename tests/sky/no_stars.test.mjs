@@ -7,6 +7,7 @@ import { makeCourse as isles } from '../../web/sky/places/isles.js';
 import { texts } from '../../web/sky/texts.js';
 import { STUFF } from '../../web/sky/echo/bag.js';
 import { page } from '../../web/sky/echo/pals.js';
+import { foodPage } from '../../web/sky/echo/food.js';
 import { SPECIES } from '../../web/sky/echo/rules/species.js';
 
 const SKY = new URL('../../web/sky/', import.meta.url), read = f => readFileSync(new URL(f, SKY), 'utf8');
@@ -19,5 +20,5 @@ test('nothing on the screen tells about them', () => {
   for (const l of ['en', 'nl', 'zh']) { const t = texts(l); for (const k of ['shards', 'growNeed', 'do.star', 'star.turtle', 'star.wok', 'star.dragon']) assert.ok(!t.has(k), k); }
   for (const f of ['ui.js', 'main.js', 'texts.js', ...readdirSync(new URL('echo/', SKY)).filter(f => /^(bag|pals|book|book_dex|guide|ask|stone|lights|night|store|words_you)\.js$/.test(f)).map(f => 'echo/' + f)]) assert.ok(!/bag\.shards|\bshards\b|icon\('shard'\)|星片|碎片|f_shard/.test(read(f)), f);
   assert.ok(!STUFF.some(k => k.startsWith('f_')));
-  const t = Object.assign(k => k, { lang: 'en', of: l => l[0] }); for (const s of SPECIES.slice(0, 6)) { const q = page({ id: 'a', species: s.id, level: s.grows.level, stage: 0, xp: 0 }, { team: { walk: ['a'] }, favs: [], bag: { shards: {} } }, t); assert.match(q.next, /Ready to grow up/); assert.ok(!/shard/i.test(q.next + q.skill), s.id); }
+  const t = Object.assign(k => k, { lang: 'en', of: l => l[0] }); for (const s of SPECIES.slice(0, 6)) { const q = page({ id: 'a', species: s.id, level: s.grows.level, stage: 0, xp: 0 }, { team: { walk: ['a'] }, favs: [], bag: { shards: {} } }, t), c = { id: 'a', species: s.id, level: s.grows.level, stage: 0, xp: 0 }, f = foodPage(c, { creatures: [c], bag: { shards: {}, dumplings: 2 } }, t, { here: 'isles' }); assert.match(f, /Ready to grow up/); assert.ok(!/shard|star piece/i.test(q.next + q.skill + f), s.id); }
 });

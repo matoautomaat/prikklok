@@ -7,7 +7,7 @@
 //   ride.eye(at): after your figure is drawn, what the camera follows: calm, not every step of its back · ride.lens -> so many times further back the camera stands
 // ride_fit.js measures its back, ride_sit.js puts you on it, ride_move.js lets it jump, sprint, glide and stand on a slope.
 import { P } from '../sim.js';
-import { rideOf } from './rules/grow.js';
+import { growthOf, rideOf } from './rules/grow.js';
 import { createDash } from './ride_dash.js';
 import { createGait } from './ride_move.js';
 import { seatOf } from './ride_seat.js';
@@ -23,7 +23,7 @@ export function createRide({ root = null, store, p, X, C = null, pack = () => nu
   const can = () => { const c = mine(); return c && rideOf(c) ? c : null; };
   function start() {
     const c = can(), b = c && pack()?.at(c.id); if (!b?.body || B || p.climb > 0 || !free()) return false; settle(); const r = b.root, dx = r.position.x - p.x, dz = r.position.z - p.z, near = Math.hypot(dx, dz) < 4; if (!pack().ride(c.id)) return false;
-    from.x = near ? dx : 0; from.z = near ? dz : 0; from.yaw = near ? wrap(r.rotation.y - p.yaw) : 0; const seat = seatOf(c.species) || SOME; small.delete(b); sit.fit(b, seat); const wide = b.tall * (seat.big || 1); go.mount(b, p, seat, seat.hover ? (seat.hover / wide - sit.fitted.low) / sit.fitted.size : 0, P.RUN * rideOf(c).speed); eyeY = NaN;
+    from.x = near ? dx : 0; from.z = near ? dz : 0; from.yaw = near ? wrap(r.rotation.y - p.yaw) : 0; const seat = seatOf(c.species) || SOME; small.delete(b); sit.fit(b, seat); const wide = b.tall * (seat.big || 1); go.mount(b, p, seat, seat.hover ? (seat.hover / wide - sit.fitted.low) / sit.fitted.size : 0, P.RUN * rideOf(c).speed * growthOf(c).fast); eyeY = NaN;
     root?.classList.add('is-mount'); dash.show(true); X.body = null; B = b; id = c.id; up = 0; b.stop?.(); b.mood('happy'); audio?.play?.('bounce'); return true;
   }
   // It grows while you get on and is its own size again when you are off, softly: no jump in one picture
@@ -54,7 +54,7 @@ export function createRide({ root = null, store, p, X, C = null, pack = () => nu
     if (t >= LAST) { b?.walk(0); settle(); }
   }
   const ride = {
-    get on() { return !!B; }, get free() { return !!B || !!free(); }, get id() { return id; }, get can() { return can(); }, get speed() { return B ? (rideOf(mine())?.speed ?? 1) * dash.scale : 1; }, get back() { return B; }, get lens() { return B ? 1.06 + 0.08 * dash.k : 1; }, get tip() { return B ? 0.3 * dash.k : 0; }, dash, sprint: () => !!B && up > 0.6 && dash.go(), step(dt) { dash.step(dt); }, go, sit,
+    get on() { return !!B; }, get free() { return !!B || !!free(); }, get id() { return id; }, get can() { return can(); }, get speed() { return B ? (rideOf(mine())?.speed ?? 1) * growthOf(mine()).fast * dash.scale : 1; }, get back() { return B; }, get lens() { return B ? 1.06 + 0.08 * dash.k : 1; }, get tip() { return B ? 0.3 * dash.k : 0; }, dash, sprint: () => !!B && up > 0.6 && dash.go(), step(dt) { dash.step(dt); }, go, sit,
     toggle: () => (B ? (stop(true), true) : start()), start, stop,
     pose(at, dt) { // it stands where your feet would be; you sit on it
       dash.tick(dt); if (small.size) shrink(dt); if (!B) { if (end.B) { if (free()) after(at, dt); else settle(); } return; } if (!free() || id !== store.state.team.walk[0] || pack()?.at(id) !== B || !B.body) return stop();
