@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 const node = () => { const l = new Set(); return { style: {}, children: [], textContent: '', classList: { add: (...k) => k.forEach(q => l.add(q)), remove: (...k) => k.forEach(q => l.delete(q)), toggle: (k, v) => (v ?? !l.has(k) ? l.add(k) : l.delete(k)), contains: k => l.has(k) }, set innerHTML(v) { this.children = [node(), node(), node()]; }, get firstChild() { return this.children[0]; }, get lastChild() { return this.children.at(-1); }, append(...e) { this.children.push(...e); }, insertAdjacentHTML() {}, remove() {}, getContext: () => ({ drawImage() {}, putImageData() {} }) }; };
 globalThis.document = { createElement: node, head: node() }; globalThis.ImageData = class {}; globalThis.requestAnimationFrame = f => f();
-const { createOrders, placeOf, LASTS, OUT } = await import('../../web/sky/echo/orders/index.js'), { raster } = await import('../../web/sky/echo/orders/picture.js'), { MENU } = await import('../../web/sky/echo/rules/orders.js'), plan = await import('../../web/sky/places/resto_plan.js'), { THINGS } = await import('../../web/sky/echo/acts/rules.js') /* fried noodles come with the wok game */;
+const { createOrders, placeOf, LASTS, OUT } = await import('../../web/sky/echo/orders/index.js'), { raster } = await import('../../web/sky/echo/orders/picture.js'), { MENU } = await import('../../web/sky/echo/rules/orders.js'), plan = await import('../../web/sky/places/resto_plan.js');
 const settle = () => new Promise(r => setTimeout(r, 0));
 
 test('a bubble stays over the head, and goes to the edge when the guest is not in the picture', () => {
@@ -12,7 +12,7 @@ test('a bubble stays over the head, and goes to the edge when the guest is not i
     assert.ok(placeOf(1.6, .5, true, w, h).x > w / 2 && placeOf(-2, .5, true, w, h).x < w / 2); assert.ok(placeOf(.9, .5, false, w, h).x < w / 2, 'behind you everything is the other way round');
   }
 });
-test('what can be made has a picture', () => { for (const k of MENU.filter(k => k !== 'wok' || THINGS.wok)) { const l = raster(k, 40); let n = 0; for (let i = 3; i < l.length; i += 4) n += l[i] > 200; assert.ok(n > 150, `${k}: ${n}`); } assert.equal(raster('nothing', 20), null); });
+test('what can be made has a picture', () => { for (const k of MENU) { const l = raster(k, 40); let n = 0; for (let i = 3; i < l.length; i += 4) n += l[i] > 200; assert.ok(n > 150, `${k}: ${n}`); } assert.equal(raster('nothing', 20), null); });
 
 async function room() {
   const W = { sent: [], wait: 0, next: [], fail: false, now: 0, gifts: new Map() }, person = (seat, x, z, party) => { const P = { at: { id: seat }, on: true, x, y: 0, z, yaw: 0, seat: .45, size: 1, busy: false, steps: null, g: new Float32Array(60), party }; return P; }, table = () => ({ state: 'here', stay: 300, bill: false });
