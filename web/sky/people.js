@@ -266,7 +266,7 @@ export async function createPeople(scene, look) {
   function swing(c, dt, t) {
     const jump = c.fresh || c.at0.distanceToSquared(c.root.position) > 9; if (jump) c.at0.copy(c.root.position);
     a.copy(c.root.position).sub(c.at0); c.at0.copy(c.root.position); const h = Math.max(dt, 1e-3); c.vel.lerp(s1.copy(a).divideScalar(h), 1 - Math.exp(-h * 14));
-    const wx = wind ? wind.x * wind.z : 0.3, wz = wind ? wind.y * wind.z : 0, k60 = h * 60, cx = a.x * 0.66, cy = a.y * 0.6, cz = a.z * 0.66; // a third of the speed is felt: enough to stream, not to stand on end
+    const wx = wind ? wind.x * wind.z : 0.3, wz = wind ? wind.y * wind.z : 0, k60 = h * 60, own = 0.66 + 0.32 * (c.behind || 0), cx = a.x * own, cy = a.y * 0.6, cz = a.z * own; /* behind: somebody sits behind you on your animal (echo/ride_two.js), your hair and cloak stay out of that face */ // a third of the speed is felt: enough to stream, not to stand on end
     // flaps first: they follow the legs, a little late
     qi.setFromRotationMatrix(M.extractRotation(c.bones.hips.matrixWorld)).invert(); s1.copy(c.vel).applyQuaternion(qi);
     for (const f of c.flaps) {
