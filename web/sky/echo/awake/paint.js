@@ -1,7 +1,7 @@
 // WOLKENTUIN: the flowers of the waking garden, painted here on one small sheet: sixteen pictures of 128 dots. No file, no download.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 const { sin, cos, abs, PI } = Math;
-export const CELLS = { blue: 0, yellow: 1, white: 2, rose: 3, spray: 4, ivy: 5, lupin: 6, fern: 7, wing: 8, koi: 9, wing2: 10, lily: 11, mixed: 12, blush: 13, moss: 14, tall: 15 };
+export const CELLS = { blue: 0, yellow: 1, white: 2, rose: 3, spray: 4, ivy: 5, lupin: 6, fern: 7, wing: 8, koi: 9, wing2: 10, vine: 11, mixed: 12, blush: 13, moss: 14, tall: 15 };
 const S = 128;
 export function flowerSheet(low) {
   const k = low ? 1 : 2, c = document.createElement('canvas'); c.width = c.height = S * 4 * k; const g = c.getContext('2d'); g.scale(k, k); let seed = 5; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + R() * (b - a);
@@ -25,7 +25,7 @@ export function flowerSheet(low) {
   const wing = (i, a, b, d) => cell(i, () => { oval(70, 44, 52, 34, -.5, d); oval(58, 92, 38, 26, .55, d); oval(72, 43, 44, 26, -.5, a); oval(58, 91, 30, 19, .55, a); oval(80, 38, 22, 13, -.5, b); oval(60, 92, 14, 9, .55, b); for (const [x, y] of [[112, 24], [118, 40], [92, 104]]) oval(x, y, 3.4, 3.4, 0, '#fff6d8'); });
   wing(8, '#4f9cf0', '#a8d8ff', '#1d3f8f'); wing(10, '#ffb42e', '#ffe58a', '#8a4312');
   cell(9, () => { oval(56, 64, 40, 15, 0, '#fff4e6'); oval(82, 64, 18, 13, 0, '#f26a24'); oval(48, 60, 15, 10, .2, '#f0591c'); oval(28, 65, 9, 7, 0, '#f58238'); g.fillStyle = 'rgba(255,214,176,.95)'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(20, 64); g.quadraticCurveTo(8, 64 + s * 6, 2, 64 + s * 20); g.quadraticCurveTo(16, 64 + s * 12, 24, 64); g.fill(); oval(70, 64 + s * 17, 11, 5, s * .8, 'rgba(255,214,176,.95)'); } oval(92, 58, 2, 2, 0, '#2b1a12'); oval(92, 70, 2, 2, 0, '#2b1a12'); });
-  cell(11, () => { for (const [n, r, col, y] of [[9, 46, '#f7a8c4', 74], [8, 36, '#ffd0de', 68], [6, 24, '#fff0f4', 62]]) for (let i = 0; i < n; i++) { const a = -PI + (i + .5) / n * PI; oval(64 + cos(a) * r * .8, y + sin(a) * r * .72, r * .62, r * .25, a, col); } oval(64, 70, 11, 7, 0, '#ffc93a'); });
+  cell(11, () => { for (let j = 0; j < 7; j++) { const x = 14 + j * 16.5, l = rr(70, 122); g.strokeStyle = '#6f8f3a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + 7, l * .5, x - 2, l); g.stroke(); for (let y = 3; y < l; y += 7.5) { const z = 7.6 * (1 - .45 * y / l), q = x + 5 * sin(y / l * 3.1); for (const s of [-1, 1]) oval(q + s * z * .7, y + 2, z, z * .46, s * .75, GREEN[(j + (y | 0)) % 4]); } if (j % 2) for (let i = 0; i < 4; i++) rose(x + rr(-5, 5), l * rr(.35, 1) - 5, rr(4.5, 6.5), '#e98aa6', '#f9b6c8', '#fff0f3'); } }); // hangs down: its top is the top of the picture
   field(12, 11, (x, y) => { const q = (x * 7 | 0) % 4; bloom(x, y, rr(9, 13), q === 1 ? 5 : 9, ['#2f63d8', '#ffc81e', '#ffffff', '#f0628c'][q], ['#5d92f4', '#ffe352', '#f1f4ff', '#ff9ab6'][q], q === 2 ? '#ffc02c' : '#7a4a12'); });
   field(13, 8, (x, y) => rose(x, y, rr(9, 12), '#e98aa6', '#f9b6c8', '#fff0f3'), 70);
   cell(14, () => { for (let i = 0; i < 420; i++) { const a = R() * 6.3, d = Math.sqrt(R()) * 58, x = 64 + cos(a) * d, y = 64 + sin(a) * d; oval(x, y, rr(2, 4.4), rr(1.6, 3), a, ['#5f9a2a', '#82b837', '#a8d24a', '#4c8328'][i % 4]); } });
