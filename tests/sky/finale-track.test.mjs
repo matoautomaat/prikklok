@@ -46,3 +46,11 @@ test('a slow moment lasts as long on a slow phone as on a quick one', () => {
   const slow = [[8.15, 8.24, .16], [9.18, 9.25, .5]]; for (let t = 0; t < 12; t += .013) assert.ok(Math.abs(filmOf(clockOf(t, slow), slow) - t) < 1e-9); assert.equal(filmOf(3), 3);
   for (const fps of [15, 24, 60]) { let t = 0, n = 0; while (t < 9.25) { t = filmOf(clockOf(t, slow) + 1 / fps, slow); n++; } assert.ok(Math.abs(n / fps - clockOf(9.25, slow)) <= 1 / fps + 1e-6); }
 });
+test('64 and 65 run at one speed: every cue is heard at its second of the film, and the track is there', () => {
+  for (const [id, dir, late] of [[64, 'starless-hour', 9.2], [65, 'still-water-altar', 4.5]]) { const at = p => new URL(`../../${p}`, import.meta.url), J = JSON.parse(readFileSync(at(`docs/spells/${dir}/cues.json`))), code = readFileSync(at(`web/sky/combat/finale_${id}.js`), 'utf8');
+    assert.ok(!/export default \{ id: \d+, slow:/.test(code)); assert.deepEqual(J.slow, []); assert.equal(J.lateReal, late); for (const c of J.cues) assert.equal(c.real, c.t, c.what); assert.ok(readFileSync(at(`web/sky/assets/ult/f${id}.mp3`)).length > 2e5); }
+});
+test('a film that still makes itself ready is silent, and its track begins once, with the first picture that moves', async () => {
+  const { R, ctx, sounds } = phone(); R.unpack(48); await tick(); assert.ok(R.start(48, 0, true)); assert.equal(R.on, 48); assert.equal(sounds().length, 0); ctx.currentTime += 1.3; R.follow(0, true); assert.equal(sounds().length, 0);
+  R.follow(.04); for (let i = 1; i < 30; i++) { ctx.currentTime += 1 / 30; R.follow(.04 + i / 30); } assert.deepEqual(sounds().map(s => s.from), [.04]);
+});

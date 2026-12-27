@@ -30,10 +30,10 @@ def recording(row):
 
 
 def cut(name, f, row):
-    c = re.search(r'cut ([\d.]+)-([\d.]+)', row); hp = re.search(r'high-pass (\d+)|hp=(\d+)', row); nr = re.search(r'nr=(\d+)', row); rate = re.search(r'rate=([\d.]+)', row); q = ['aresample=48000']
+    c = re.search(r'cut ([\d.]+)-([\d.]+)', row); hp = re.search(r'high-pass (\d+)|hp=(\d+)', row); nr = re.search(r'nr=(\d+)', row); nf = re.search(r'nf=(-\d+)', row); rate = re.search(r'rate=([\d.]+)', row); q = ['aresample=48000']
     if c: q += [f'atrim={c[1]}:{c[2]}', 'asetpts=PTS-STARTPTS']
     q.append(f'highpass=f={(hp[1] or hp[2]) if hp else 30}')
-    if nr: q.append(f'afftdn=nr={nr[1]}:nf=-40')
+    if nr: q.append(f'afftdn=nr={nr[1]}:nf={nf[1] if nf else -40}')
     if rate: q += [f'asetrate={int(48000 * float(rate[1]))}', 'aresample=48000']
     t = f'{RAW}/cut.wav'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f, '-af', ','.join(q), '-c:a', 'pcm_s24le', t], check=True); x, sr = sf.read(t, always_2d=True); os.remove(t)
     if c: x = x / np.abs(x).max() * .85; n, m = min(len(x) // 2, 240), min(len(x) // 3, 2400); x[:n] *= np.linspace(0, 1, n)[:, None]; x[-m:] *= np.linspace(1, 0, m)[:, None]

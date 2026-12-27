@@ -26,7 +26,7 @@ export function createTrack(audio, { files = FILES, get = id => bytes(new URL('.
   }
   return {
     has, want, unpack, ready: id => !!open.get(id), get on() { return on?.id ?? null; },
-    start(id, t = 0) { this.stop(); const b = open.get(id); if (!b) return false; on = { id, b, s: null }; sound(t); return true; },
+    start(id, t = 0, hold = false) { this.stop(); const b = open.get(id); if (!b) return false; on = { id, b, s: null }; if (!hold) sound(t); /* a film that still makes itself ready: follow() lets it sound with the first picture that moves */ return true; },
     follow(t, hold = false) { if (!on) return; const c = tap(); if (hold || !c) return quiet(.03); if (on.s && Math.abs(c.ctx.currentTime - on.s.zero - t) > APART) quiet(.02); if (!on.s) sound(t); },
     stop() { if (!on) return; quiet(); open.delete(on.id); on = null; },
   };
