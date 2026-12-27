@@ -1,5 +1,5 @@
 // The packs of wild animals, played by touch on a fixed clock (30 pictures a second, the clock of vanish.cjs): the look from afar, a fight, running away, walking home, a second fight till the win, the return.
-//   NODE_PATH=$(npm root -g) node tests/sky/tools/packs.cjs <root> <out> land:level:size[:844x390[:skip]] ...      then: node tests/sky/tools/packs-read.cjs <out>
+//   NODE_PATH=$(npm root -g) node tests/sky/tools/packs-play.cjs <root> <out> land:level:size[:844x390[:skip]] ...      then: node tests/sky/tools/packs-read.cjs <out>
 // Writes <out>/<job>.json and pictures. The hero is set down 40 m from the home (or as far as there is open sight) and walks from there. Tier low. In the picture: the middle of the body falls within the screen (x and y between -1 and 1).
 // Never leave out a draw to save time: the guard of the picture (echo/watch.js) then sees black and builds the game again.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'); const [R, out, ...JOBS] = process.argv.slice(2);

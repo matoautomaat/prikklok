@@ -1,4 +1,4 @@
-// Reads what packs.cjs wrote: one table per round.
+// Reads what packs-play.cjs wrote: one table per round.
 const fs=require('fs');const d=process.argv[2];for(const f of fs.readdirSync(d).filter(f=>f.endsWith('.json'))){const s=JSON.parse(fs.readFileSync(d+'/'+f));console.log('\n##',f,JSON.stringify(s.pick),'firstAll',s.firstAll,'far',s.far);
 for(const l of s.looks)console.log('  look',l.tag,'there',l.there+'/'+l.want,'in',l.inPic,'clear',l.clear,'px',l.px.join(),'across',l.acrossPx,'wide',l.wide,'signs',l.sign,'others',l.others);
 for(const k of ['fight1','fight2']){const b=s.blows.filter(q=>q.f==k),R=s.rows.filter(q=>q[0]==k);if(!R.length)continue;const pl=b.filter(q=>q.plain),rd=b.filter(q=>!q.plain),h=s.hits.filter(q=>q.f==k);
