@@ -1,9 +1,9 @@
 // WOLKENTUIN, playing together: the great spells of a friend that were only strokes and rings for everybody else: 8 Meteor Rain, 37 Sovereign's Verdict, 47 Sky Hand, 48 Tide Dragon,
 // 49 Cold Lines and 53 the river of light. The very pictures he has himself (combat/view_*.js), with one set of marks of its own (one stroke for the graphics card) and few marks on a small phone;
-// your lens does not shake, your day hardly darkens. One friend at a time: whoever calls while another one's picture stands, gets the rings of mates_magic.js.
+// your lens does not shake, your day hardly darkens. At most two friends at the same moment (MOST), each with a set of marks of its own; whoever calls while two stand, gets the rings of mates_magic.js.
 // Time: the beats of a spell are fixed (AT), so they run here by themselves; before each beat that counts the clock waits for his word. What the line leaves out (every second stroke of 49, all but
 // the first landing of 47, the way of the dragon of 48) is filled in here. Only a picture: nothing here touches a fight.
-//   const G = createGreat(w, floor, see, held)     G.event(F, e, foes, who) -> true: it is shown here     G.draw(dt, shown, low)     G.drop(F)   G.hide()   G.dispose()     held(F): what he has in his hand
+//   const G = createGreat(w, floor, see, held, room)     room(): how many may stand now     G.event(F, e, foes, who) -> true: it is shown here     G.draw(dt, shown, low)     G.drop(F)   G.hide()   G.dispose()     held(F): what he has in his hand
 import { createKit } from '../combat/spell_kit.js';
 import { meteor } from '../combat/view_spell_meteor.js';
 import judge from '../combat/view_spell_judge.js';
@@ -16,11 +16,20 @@ export const AT = { // ticks from the cast: the beats he tells, in order; the la
   8: [['start', s[8].wind], ['peak', s[8].at]], 37: [['pulse', s[37].wind - 12], ['peak', s[37].wind]], 47: [['start', s[47].wind], ['pulse', s[47].grab], ['peak', s[47].land]],
   48: [['start', s[48].wind], ['pulse', s[48].slash]], 49: [['start', s[49].wind], ['pulse', s[49].rush], ['peak', s[49].rush + s[49].strokes * s[49].each + s[49].still]], 53: [['start', s[53].wind], ['peak', s[53].open]],
 };
-export const WAIT = 2.5, REST = 1.9, DUSK = .4; // s: so long it waits for his word; what lies on the ground goes out; how much of his dark sky is yours
+export const MOST = 2, WAIT = 2.5, REST = 1.9, DUSK = .4; // s: so long it waits for his word; what lies on the ground goes out; how much of his dark sky is yours
 const SET = { 8: 'rocks', 37: 'swords', 47: 'blades', 48: 'blades', 49: 'blades', 53: 'river' }, MAKE = { rocks: meteor, swords: judge, blades: k => blades.make(k), river: k => river.make(k) };
 const of = (v, rank) => (Array.isArray(v) ? v[max(0, min(v.length, rank || 1) - 1)] : v), turn = a => atan2(sin(a), cos(a));
 
-export function createGreat(w, floor, see = null, held = () => null) {
+export function createGreat(w, floor, see = null, held = () => null, room = () => MOST) {
+  const all = [], count = () => all.reduce((n, q) => n + (q.on ? 1 : 0), 0);
+  function event(F, e, foes, who) {
+    const his = all.find(q => q.on?.F === F); if (his) return his.event(F, e, foes, who); if (!AT[e.skill] || e.stage !== 'wind' && e.stage !== 'start') return false;
+    let q = count() < Math.min(MOST, room()) ? all.find(q => !q.on) : all.find(q => q.over); if (!q && count() < Math.min(MOST, room())) all.push(q = createOne(w, floor, see, held)); return !!q && q.event(F, e, foes, who);
+  }
+  const each = f => { for (const q of all) f(q); };
+  return { event, draw(dt, shown, low) { each(q => q.draw(dt, shown, low)); }, get count() { return count(); }, get all() { return all; }, drop(F) { each(q => q.drop(F)); }, hide() { each(q => q.hide()); }, dispose() { each(q => q.dispose()); all.length = 0; } };
+}
+function createOne(w, floor, see, held) {
   const body = { t: 0, frame: 0, hero: { action: null }, player: { x: 0, y: 0, z: 0, yaw: 0 }, enemies: [], fields: [], warnings: [], stats: { skills: [] }, visible: see || (() => true) }, films = {}; let kit = null, mine = null, on = null; // on: { F, id, rank, act, t0, step, blow, wait, left, field, more, last, n }
   const you = { get bones() { return on?.F.c?.bones; } }, figure = { get bones() { return you.bones; }, get away() { return on?.F.c?.away; }, get skeleton() { return on?.F.c?.skeleton; }, get root() { return on?.F.c?.root; } };
   function film(id) {
@@ -35,7 +44,7 @@ export function createGreat(w, floor, see = null, held = () => null) {
   function event(F, e, foes, who) {
     const beats = AT[e.skill]; if (!beats) return false; const first = e.stage === 'wind' || e.stage === 'start' && !(on?.F === F && on.id === e.skill && on.act);
     if (first) {
-      if (on && on.F !== F && (on.act || on.field || !on.blow)) return false; stop(); body.enemies.length = 0; look(F, foes); body.player.yaw = e.yaw; body.stats.who = who; body.stats.skills = [e.skill];
+      stop(); body.enemies.length = 0; look(F, foes); body.player.yaw = e.yaw; body.stats.who = who; body.stats.skills = [e.skill];
       on = { F, id: e.skill, rank: e.rank, act: { skill: e.skill, rank: e.rank, t: 0, contact: s[e.skill].wind * K, yaw: e.yaw, list: null }, t0: body.t, step: 0, blow: false, wait: 0, left: 0, field: null, more: 0, last: { x: F.x, y: F.y, z: F.z }, n: 0 }; film(e.skill); body.hero.action = on.act; tell('wind', e); if (e.stage === 'wind') return true;
     } else if (on?.F !== F || on.id !== e.skill) return false;
     look(F, foes); const list = body.enemies.filter((q, i) => q && e.targets >> i & 1), ids = list.map(q => q.id), id = on.id, i = beats.findIndex(b => b[0] === e.stage);
@@ -74,5 +83,5 @@ export function createGreat(w, floor, see = null, held = () => null) {
     else if (!on.act && on.blow && (on.left -= dt) <= 0) return stop();
     kit.dt = dt; kit.age += dt; kit.low = low; kit.weapon = held(F); kit.start(); kit.as(on.id); films[SET[on.id]].step(body, dt, body.hero); kit.finish(dt);
   }
-  return { event, draw, get on() { return on; }, get kit() { return kit; }, get body() { return body; }, drop(F) { if (on?.F === F) stop(); }, hide: stop, dispose() { stop(); if (!kit) return; for (const f of Object.values(films)) f.dispose(); kit.dispose(); kit = null; } };
+  return { event, draw, get on() { return on; }, get over() { return !!on && on.blow && !on.act && !on.field; } /* only what lies on the ground is left */, get kit() { return kit; }, get body() { return body; }, drop(F) { if (on?.F === F) stop(); }, hide: stop, dispose() { stop(); if (!kit) return; for (const f of Object.values(films)) f.dispose(); kit.dispose(); kit = null; } };
 }

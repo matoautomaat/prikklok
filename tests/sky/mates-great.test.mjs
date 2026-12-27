@@ -22,6 +22,7 @@ function cast(id, rank = 2) { // -> [[tick, what he says]], and where his animal
 function stage() {
   const camera = new T.PerspectiveCamera(50, 844 / 390, .1, 300), scene = new T.Scene(); camera.position.set(0, 4, -10); camera.lookAt(0, 1, 3); camera.updateMatrixWorld(); const G = createGreat({ scene, camera }, () => 0, () => true);
   const friend = () => ({ x: 0, y: 0, z: 0, X: { yaw: 0 }, fight: { foes: [], over: null }, c: { bones: null, root: { parent: { visible: true } } } });
+  for (const k of ['on', 'body', 'kit']) Object.defineProperty(G, k, { get: () => G.all[0]?.[k] ?? null });
   return { G, scene, friend, marks: () => G.kit?.marks || 0, mesh: n => scene.children.some(m => m.name === n && m.visible),
     play(F, C, { from = 0, to = 300, skip = () => false, each = () => {} } = {}) { for (let i = from; i < to; i++) { const at = C.where[Math.min(i, C.where.length - 1)]; Object.assign(F, at.me); F.fight.foes = at.foes; for (const [n, e] of C.said) if (n === i && !skip(e)) G.event(F, e, at.foes, 'lan'); G.draw(K, () => true, true); each(i); } } };
 }
@@ -36,7 +37,7 @@ test('48: the dragon goes once round him and then through every one of them, clo
 });
 test('48: a wall in its way, or his last word lost: the dragon goes', () => {
   const C = cast(48), a = stage(), F = a.friend(); a.play(F, C, { skip: e => e.stage === 'end' }); a.play(F, { said: [], where: C.where }, { from: 300, to: 480 }); assert.equal(a.G.on, null); a.G.dispose();
-  const camera = new T.PerspectiveCamera(50, 2, .1, 300), scene = new T.Scene(), G = createGreat({ scene, camera }, () => 0, (p, q) => q.z < 2), E = a.friend(); for (let i = 0; i < 130; i++) { for (const [n, e] of C.said) if (n === i && e.stage !== 'end') G.event(E, e, C.where[i].foes, 'lan'); E.fight.foes = C.where[i].foes; G.draw(K, () => true, true); } assert.equal(G.on.field, null, 'through the wall'); G.dispose();
+  const camera = new T.PerspectiveCamera(50, 2, .1, 300), scene = new T.Scene(), G = createGreat({ scene, camera }, () => 0, (p, q) => q.z < 2), E = a.friend(); for (let i = 0; i < 130; i++) { for (const [n, e] of C.said) if (n === i && e.stage !== 'end') G.event(E, e, C.where[i].foes, 'lan'); E.fight.foes = C.where[i].foes; G.draw(K, () => true, true); } assert.equal(G.all[0].on.field, null, 'through the wall'); G.dispose();
 });
 test('49: all eight strokes, though the line says every second one; 47: every one of them comes down', () => {
   const s = stage(), F = s.friend(), C = cast(49); assert.ok(C.said.filter(([, e]) => e.stage === 'pulse').length < 8); let n = 0; s.play(F, C, { to: AT[49].at(-1)[1], each: () => { n = Math.max(n, s.G.on.n); } }); assert.ok(n >= 7 && n <= SPELLS[49].strokes, 'strokes: ' + n); s.G.dispose();
@@ -48,6 +49,12 @@ for (const id of IDS) test(`${id}: before a beat that counts it waits for him, a
   go(); s.G.event(F, { skill: id, rank: 2, stage: 'break', yaw: 0, x: 0, y: 0, z: 0, targets: 0 }, F.fight.foes, 'lan'); s.play(F, { said: [], where: C.where }, { to: 40 }); assert.equal(s.G.on, null, 'broken off');
   go(); F.fight.over = 'lose'; s.G.draw(K, () => true, true); assert.equal(s.G.on, null); F.fight.over = null; go(); s.G.draw(K, () => false, true); assert.equal(s.G.on, null); go(); F.film = {}; s.G.draw(K, () => true, true); assert.equal(s.G.on, null); F.film = null; go(); s.G.drop(F); assert.equal(s.G.on, null); assert.equal(s.scene.children.filter(m => m.visible).length, 0); s.G.dispose();
 });
-test('one friend at a time: the second one gets the rings, and so does every other spell', () => {
-  const s = stage(), F = s.friend(), E = s.friend(), e = (skill, stage) => ({ skill, stage, rank: 1, yaw: 0, x: 0, y: 0, z: 0, targets: 0 }); assert.equal(s.G.event(F, e(48, 'wind'), [], 'lan'), true); assert.equal(s.G.event(E, e(8, 'wind'), [], 'lan'), false); assert.equal(s.G.event(E, e(48, 'pulse'), [], 'lan'), false); assert.equal(s.G.event(F, e(9, 'start'), [], 'lan'), false); assert.equal(s.G.on.F, F); s.G.dispose();
+test('two friends at the same moment: both are seen, each its own; the third one gets the rings, and so does every other spell', () => {
+  const s = stage(), F = s.friend(), E = s.friend(), H = s.friend(), A = cast(48), B = cast(8), e = (skill, stage) => ({ skill, stage, rank: 1, yaw: 0, x: 0, y: 0, z: 0, targets: 0 }); let both = 0;
+  for (let i = 0; i < 300; i++) { for (const [q, C] of [[F, A], [E, B]]) { q.fight.foes = C.where[i].foes; for (const [n, e] of C.said) if (n === i) assert.equal(s.G.event(q, e, C.where[i].foes, 'lan'), true, 'lost ' + e.stage); } if (i === 20) { assert.equal(s.G.event(H, e(37, 'wind'), [], 'lan'), false); assert.equal(s.G.event(H, e(37, 'pulse'), [], 'lan'), false); assert.equal(s.G.count, 2); } s.G.draw(K, () => true, true); if (s.mesh('spell-dragon') && s.mesh('spell-rocks')) both++; }
+  assert.ok(both > 5, 'never both: ' + both); assert.equal(s.G.event(H, e(9, 'start'), [], 'lan'), false); for (let i = 0; i < 240; i++) s.G.draw(K, () => true, true); assert.equal(s.G.count, 0); assert.equal(s.scene.children.filter(m => m.visible).length, 0); s.G.dispose(); assert.equal(s.scene.children.length, 0);
+});
+test('while a friend fills the whole field (64, 65) there is room for one, and who was already there goes on', () => {
+  let room = 2; const G = createGreat({ scene: new T.Scene(), camera: new T.PerspectiveCamera(50, 2, .1, 300) }, () => 0, () => true, () => null, () => room), s = stage(), F = s.friend(), E = s.friend(), e = (skill, stage) => ({ skill, stage, rank: 1, yaw: 0, x: 0, y: 0, z: 0, targets: 0 });
+  assert.equal(G.event(F, e(48, 'wind'), [], 'lan'), true); room = 1; assert.equal(G.event(E, e(8, 'wind'), [], 'lan'), false); assert.equal(G.event(F, e(48, 'pulse'), [], 'lan'), true); G.drop(F); assert.equal(G.event(E, e(8, 'wind'), [], 'lan'), true); G.dispose(); s.G.dispose();
 });
