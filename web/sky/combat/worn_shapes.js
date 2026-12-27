@@ -2,11 +2,13 @@
 // built here round the body that wears it, so it fits everybody (also your own hero) without a table of sizes. One shape a person.
 //   const B = bodyOf({ bones, body, head, eye })     how thick somebody is, at every side; arrays in plain metres, bones as in people.js
 //   build(B, { helmet, chest, gloves, boots, cloak })  ->   { position, normal, color, skinIndex, skinWeight, tris, rig }  rig: worn_cloak.js
+//     { far: true }: the same with light gloves, boots and trims, for who is far away and for the shadow
 //   flat(B, hair)                               ->   { position, skinIndex, skinWeight }: the hair pressed flat under a helmet
 // Every set has a thing of its own: bamboo a wide pointed hat, coral antlers, jade a standing ring, crystal a crown of ice,
 // stardust a spire with a star, dawn a half sun, moonlight a lying moon; the sovereign's harness has horned shoulders.
 import { styleOf } from '../echo/helm.js';
 import { cloak } from './worn_cloak.js';
+import { cut, shell } from './worn_skin.js';
 
 const { sin, cos, PI, min, max, abs, hypot, atan2, acos, exp, round } = Math, TAU = 2 * PI;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, k) => a + (b - a) * k, smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -50,20 +52,22 @@ export function bodyOf({ bones, body, head, eye }) {
   const lie = (x, y) => { const i = clamp((y - 0.30) / 0.02, 0, 46.999), j = i | 0, q = L => mix(L[j], L[j + 1], i - j); return mix(q(lies[0]), q(lies[1]), clamp((abs(x) - 0.045) / 0.085)); }, deep = d => (x, y) => { let r = 0; for (const p of shoulders) if (abs(abs(p[0]) - abs(x)) < 0.03 && abs(p[1] - y) < 0.045) r = max(r, p[2] * d); return min(r, 0.15); }, shoulders = pts(body, new Set(['chest', 'spine', 'shoulder_l', 'shoulder_r', 'neck'].map(k => no[k])), 0.6);
   // and all he has there, a bow and a bag too, by its height: from 0.30 up in steps of 2 cm; in the middle and beside it
   const loose = pts(body, new Set([...no_limbs(bones)]), 0.5), arm = pts(body, new Set([no.upperarm_l, no.upperarm_r]), 0.5).filter(p => p[1] > 1.04 && abs(p[0]) < 0.18), lies = [0.045, 0.13].map(x => Array.from({ length: 48 }, (_, i) => { const y = 0.30 + i * 0.02; let r = 0.03; for (const L of x > 0.1 ? [loose, arm] : [loose]) for (const p of L) if (abs(abs(p[0]) - x) < 0.05 && abs(p[1] - y) < 0.025) r = max(r, -p[2]); return min(r, 0.2); }));
-  return { no, at, out, lie, behind: lie, before: deep(1), cloak: 'x_cm1' in no, H, wide, bone, trunkAt, axis, limb, bend, headSet: under('head') };
+  // a glove or a boot of somebody's own hand or foot (worn_skin.js), made once: whole: the joint it begins at, with all that hangs on it (somebody has two fingers on a joint of their own); from: the limb above it, and from where on that belongs to it
+  const skins = {}, skin = (whole, from, t0, o) => skins[whole + (o.far ? '_far' : '')] ||= (() => { const a = at(from), d = sub(at(whole), a), l = dot(d, d), S = under(whole), A = new Set([...S, no[from]]); return o.cuts(shell(body, (i, x, y, z) => share(body, i, S) > 0.5 || (share(body, i, A) > 0.9 && dot(sub([x, y, z], a), d) / l > t0), o)); })();
+  return { no, at, out, skin, made: k => !!skins[k], lie, behind: lie, before: deep(1), cloak: 'x_cm1' in no, H, wide, bone, trunkAt, axis, limb, bend, headSet: under('head') };
 }
 
 // all but arms, legs, hair, and what the cloak hides or pushes aside by itself (sashes, a hat on the back, a cape)
 const no_limbs = bones => bones.map((b, i) => (/^(hips|spine|chest|neck|x_(?![csbhlat]).*)$/.test(b[0]) ? i : -1)).filter(i => i >= 0);
 
 // ------------------------------------------------------------------ a small forge
-function forge() {
-  const P = [], K = [], W = [];
+function forge(far = false) { // far: a long round bar has half as many bends
+  const P = [], K = [], W = [], N = []; // N: the light on a corner, for what brings its own
   const tri = (a, b, c, col, w) => { const l = hypot(...cross(sub(b, a), sub(c, a))); if (l < 1e-8) return; P.push(a, b, c); K.push(col, col, col); for (const p of [a, b, c]) W.push(typeof w === 'function' ? w(p) : w); };
   const quad = (a, b, c, d, col, w) => { tri(a, b, c, col, w); tri(a, c, d, col, w); };
   const grid = (rows, col, w, close = false) => { for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < rows[j].length - (close ? 0 : 1); i++) { const n = rows[j].length, k = (i + 1) % n; if (rows[j][i] && rows[j][k] && rows[j + 1][i] && rows[j + 1][k]) quad(rows[j][i], rows[j + 1][i], rows[j + 1][k], rows[j][k], typeof col === 'function' ? col(i, j) : col, w); } };
   // a round bar along points; r: thick, one number or one for every point
-  const bar = (L, r, col, w, { n = 5, close = false } = {}) => { const m = L.length; let u = null; const rows = L.map((p, i) => { const t = unit(sub(L[close ? (i + 1) % m : min(m - 1, i + 1)], L[close ? (i - 1 + m) % m : max(0, i - 1)])); u = u ? unit(add(u, t, -dot(u, t))) : unit(cross(t, abs(t[1]) > 0.8 ? [0, 0, 1] : [0, 1, 0])); const v = cross(t, u), k = typeof r === 'number' ? r : r[i]; return Array.from({ length: n }, (_, j) => add(add(p, u, cos(j / n * TAU) * k), v, sin(j / n * TAU) * k)); }); if (close) rows.push(rows[0].map((_, j) => rows[0].reduce((b, q) => hypot(...sub(q, rows[m - 1][j])) < hypot(...sub(b, rows[m - 1][j])) ? q : b))); grid(rows, col, w, true); };
+  const bar = (L, r, col, w, { n = 5, close = false } = {}) => { if (far && L.length > 9 && typeof r === 'number') L = L.filter((_, i) => i % 2 === 0 || (!close && i === L.length - 1)); const m = L.length; let u = null; const rows = L.map((p, i) => { const t = unit(sub(L[close ? (i + 1) % m : min(m - 1, i + 1)], L[close ? (i - 1 + m) % m : max(0, i - 1)])); u = u ? unit(add(u, t, -dot(u, t))) : unit(cross(t, abs(t[1]) > 0.8 ? [0, 0, 1] : [0, 1, 0])); const v = cross(t, u), k = typeof r === 'number' ? r : r[i]; return Array.from({ length: n }, (_, j) => add(add(p, u, cos(j / n * TAU) * k), v, sin(j / n * TAU) * k)); }); if (close) rows.push(rows[0].map((_, j) => rows[0].reduce((b, q) => hypot(...sub(q, rows[m - 1][j])) < hypot(...sub(b, rows[m - 1][j])) ? q : b))); grid(rows, col, w, true); };
   const gem = (p, r, h, col, w, up = [0, 1, 0]) => { const u = unit(up), a = unit(cross(u, abs(u[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), b = cross(u, a), R = Array.from({ length: 6 }, (_, i) => add(add(p, a, cos(i / 6 * TAU) * r), b, sin(i / 6 * TAU) * r)); for (let i = 0; i < 6; i++) { const c = tone(col, i % 2 ? 1.12 : 0.86); tri(add(p, u, h), R[i], R[(i + 1) % 6], c, w); tri(add(p, u, -h), R[(i + 1) % 6], R[i], c, w); } };
   // a crystal: a six sided needle from p along d
   const spike = (p, d, r, l, col, w, n = 5) => { const u = unit(d), a = unit(cross(u, abs(u[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), b = cross(u, a), R = q => Array.from({ length: n }, (_, i) => add(add(add(p, u, q * l), a, cos(i / n * TAU) * r * (q ? 1 : 0.8)), b, sin(i / n * TAU) * r * (q ? 1 : 0.8))), A = R(0), B = R(0.6), top = add(p, u, l); for (let i = 0; i < n; i++) { const c = tone(col, i % 2 ? 1.1 : 0.82), k = (i + 1) % n; quad(A[i], A[k], B[k], B[i], c, w); tri(B[i], B[k], top, tone(c, 1.15), w); } };
@@ -71,7 +75,7 @@ function forge() {
   const plate = (m, x, y, L, t, col, w, side = col) => { const z = unit(cross(x, y)), at = (q, s) => add(add(add(m, x, q[0]), y, q[1]), z, s * t), n = L.length; for (let i = 0; i < n; i++) { const a = L[i], b = L[(i + 1) % n]; tri(add(m, z, t * 1.8), at(a, 0.6), at(b, 0.6), tone(col, i % 2 ? 1.08 : 0.9), w); tri(add(m, z, -t * 1.8), at(b, -0.6), at(a, -0.6), tone(col, i % 2 ? 1.08 : 0.9), w); quad(at(a, 0.6), at(a, -0.6), at(b, -0.6), at(b, 0.6), side, w); } };
   // a band standing on its edge along two rows of points (a crescent, a half ring): both faces and the rims
   const band = (A, B, t, z, col, w, side = col) => { const f = s => [A.map(p => add(p, z, s * t)), B.map(p => add(p, z, s * t))], [a, b] = f(1), [c, d] = f(-1); grid([a, b], col, w); grid([d, c], col, w); grid([c, a], side, w); grid([b, d], side, w); };
-  return { P, K, W, tri, quad, grid, bar, gem, spike, plate, band };
+  return { P, K, W, N, tri, quad, grid, bar, gem, spike, plate, band };
 }
 const star = (n, r, q) => Array.from({ length: n * 2 }, (_, i) => { const a = i / n * PI + PI / 2, l = i % 2 ? q : r; return [cos(a) * l, sin(a) * l]; });
 
@@ -172,25 +176,37 @@ function sign(F, k, m, z, y, w, big = 1) {
   if (k === 4) { for (let i = 0; i < 4; i++) { const a = i * PI / 2, p = (q, l) => add(add(add(m, y, cos(q) * l), x, sin(q) * l), z, 0.003); F.quad(add(m, z, 0.011), p(a + 0.7, 0.01 * big), p(a, 0.03 * big), p(a - 0.7, 0.01 * big), tone(L.edge, i % 2 ? 0.86 : 1), w); } return; }
   F.gem(add(m, z, 0.002), 0.015 * big, 0.02 * big, k === 2 ? L.gem : L.edge, w, y);
 }
-function glove(F, B, k, s) {
-  const q = s > 0 ? 'l' : 'r', a = B.at('forearm_' + q), b = B.at('hand_' + q), c = B.at('fingers_' + q), out = [s * 0.766, 0.643, 0], L = LOOKS[k], w = [[B.no['forearm_' + q], 1]], h = [[B.no['hand_' + q], 1]], M = B.limb(['forearm_' + q], a, b, out), H = B.limb(['hand_' + q], b, c, out);
-  cuff(F, M, k, w, 0.45, 0.99, 0.016, 0.075)(1);
-  F.grid([0.02, 0.5, 1].map(t => [-1.1, -0.4, 0.4, 1.1].map(an => H.on(t, an, min(0.04, H.thick(t, an, 0.3)) + 0.005))), (i, j) => (j ? tone(L.dark, 1.3) : L.main), h);
+const put = (F, L, col) => { for (const { p, w, n } of L) { const m = [0, 1, 2].map(i => (p[0][i] + p[1][i] + p[2][i]) / 3), c = col(m, unit(cross(sub(p[1], p[0]), sub(p[2], p[0])))); n.forEach((q, i) => { F.N[F.P.length + i] = q; }); F.P.push(...p); F.K.push(c, c, c); F.W.push(...w); } };
+const SOLE = 0.015, CAP = 0.02;
+// far: the light one, for who stands far away and for the shadow: a fifth of the triangles, a little further out so that it still covers everything
+const LIGHT = { far: true, out: 0.009, eps: 0.008, joint: 1, long: 0.08, cuts: l => l };
+const handOf = (B, q, far) => B.skin('hand_' + q, 'forearm_' + q, 0.88, far ? LIGHT : { out: 0.005, eps: 0.002, joint: 0.35, cuts: l => { const b = B.at('hand_' + q), d = sub(B.at('fingers_' + q), b), len = hypot(...d), u = unit(d), f = [q === 'l' ? 0.766 : -0.766, 0.643, 0], up = n => dot(n, f) - dot(f, u) * dot(n, u) > -0.1; return [0.74, 0.98].reduce((x, t) => cut(x, p => dot(sub(p, b), u) - t * len, up), l); } });
+const footOf = (B, q, far) => B.skin('foot_' + q, 'shin_' + q, 0.84, far ? { ...LIGHT, floor: 0.002 } : { out: 0.005, eps: 0.0024, joint: 0.35, floor: 0.002, cuts: l => cut(cut(l, p => p[1] - SOLE), p => p[2] - B.at('toe_' + q)[2] - CAP) });
+// making them takes a moment the first time for a body: one a picture, so nobody feels it. true: there was still one to make
+export function warm(B, on, far = false) {
+  for (const [id, f, k] of [[on.gloves, handOf, 'hand_'], [on.boots, footOf, 'foot_']]) if (styleOf(id) !== null && styleOf(id) !== 'titan') for (const q of ['l', 'r']) if (!B.made(k + q + (far ? '_far' : ''))) { f(B, q, far); return true; }
+  return false;
 }
-function boot(F, B, k, s) {
-  const q = s > 0 ? 'l' : 'r', a = B.at('shin_' + q), b = B.at('foot_' + q), L = LOOKS[k], w = [[B.no['shin_' + q], 1]], foot = B.no['foot_' + q], toe = B.no['toe_' + q], M = B.limb(['shin_' + q], a, b, [0, 0, 1]), G = B.limb(['foot_' + q, 'toe_' + q], add(b, [0, -0.052, -0.035]), add(B.at('toe_' + q), [s * 0.012, 0.012, 0.072]), [0, 1, 0]);
+function glove(F, B, k, s, far) {
+  const q = s > 0 ? 'l' : 'r', a = B.at('forearm_' + q), b = B.at('hand_' + q), c = B.at('fingers_' + q), out = [s * 0.766, 0.643, 0], L = LOOKS[k], w = [[B.no['forearm_' + q], 1]], M = B.limb(['forearm_' + q], a, b, out), H = B.limb(['hand_' + q], b, c, out);
+  const f = H.f; // the back of the hand is plate, the knuckles have a band, the fingers and the palm are leather
+  put(F, handOf(B, q, far), (m, n) => { const t = dot(sub(m, b), H.d) / H.len; return t > 0.98 || dot(n, f) < -0.1 ? tone(L.dark, 1.2) : t > 0.74 ? L.edge : L.main; });
+  cuff(F, M, k, w, 0.45, 0.99, 0.016, 0.075, 0.003)(1);
+}
+function boot(F, B, k, s, far) {
+  const q = s > 0 ? 'l' : 'r', a = B.at('shin_' + q), b = B.at('foot_' + q), toe = B.at('toe_' + q), L = LOOKS[k], w = [[B.no['shin_' + q], 1]], M = B.limb(['shin_' + q], a, b, [0, 0, 1]);
+  put(F, footOf(B, q, far), m => (m[1] < SOLE ? tone(L.dark, 0.6) : m[2] > toe[2] + CAP ? L.edge : m[1] > b[1] - 0.01 ? tone(L.dark, 1.3) : L.main)); // a cap on the toes, a dark sole (and heel), plate between
   cuff(F, M, k, w, 0.3, 0.97, 0.016, 0.095, 0.007)(1.25);
-  F.grid([0.28, 0.56, 0.76, 0.92].map((t, j) => [-1.75, -0.95, 0, 0.95, 1.75].map(an => G.on(t, an, min(0.075, G.thick(t, an, 0.1)) + (j === 3 ? 0.004 : 0.008)))), (i, j) => (j === 2 ? L.edge : j ? L.main : tone(L.dark, 1.3)), p => [[p[2] > B.at('toe_' + q)[2] ? toe : foot, 1]]);
 }
 
 // ------------------------------------------------------------------ all of it in one shape
-export function build(B, on, { max: most = 2500 } = {}) {
-  const F = forge(), h = styleOf(on.helmet), c = styleOf(on.chest), g = styleOf(on.gloves), b = styleOf(on.boots), k = styleOf(on.cloak);
-  if (h !== null && h !== 'titan') helmet(F, B, h); if (c !== null) chest(F, B, c); for (const s of [1, -1]) { if (g !== null && g !== 'titan') glove(F, B, g, s); if (b !== null && b !== 'titan') boot(F, B, b, s); } const rig = k !== null && k !== 'titan' ? cloak(F, B, k, LOOKS[k], c !== null ? 0.028 : 0) : null;
+export function build(B, on, { max: most = 2500, far = false } = {}) {
+  const F = forge(far), h = styleOf(on.helmet), c = styleOf(on.chest), g = styleOf(on.gloves), b = styleOf(on.boots), k = styleOf(on.cloak);
+  if (h !== null && h !== 'titan') helmet(F, B, h); if (c !== null) chest(F, B, c); for (const s of [1, -1]) { if (g !== null && g !== 'titan') glove(F, B, g, s, far); if (b !== null && b !== 'titan') boot(F, B, b, s, far); } const rig = k !== null && k !== 'titan' ? cloak(F, B, k, LOOKS[k], c !== null ? 0.028 : 0) : null;
   const n = F.P.length, position = new Float32Array(n * 3), normal = new Float32Array(n * 3), color = new Float32Array(n * 3), skinIndex = new Uint8Array(n * 4), skinWeight = new Float32Array(n * 4), at = new Map(), face = [];
-  for (let i = 0; i < n; i += 3) { const v = cross(sub(F.P[i + 1], F.P[i]), sub(F.P[i + 2], F.P[i])); face.push(v); for (let j = 0; j < 3; j++) { const p = F.P[i + j], k = p.map(x => round(x * 5000)).join(); (at.get(k) || at.set(k, []).get(k)).push(i / 3); } }
+  for (let i = 0; i < n; i += 3) { if (F.N[i]) { face.push([0, 0, 1]); continue; } const v = cross(sub(F.P[i + 1], F.P[i]), sub(F.P[i + 2], F.P[i])); face.push(v); for (let j = 0; j < 3; j++) { const p = F.P[i + j], k = p.map(x => round(x * 5000)).join(); (at.get(k) || at.set(k, []).get(k)).push(i / 3); } }
   const dir = face.map(unit);
-  F.P.forEach((p, i) => { position.set(p, i * 3); color.set(F.K[i], i * 3); const me = dir[i / 3 | 0]; let s = [0, 0, 0]; for (const f of at.get(p.map(x => round(x * 5000)).join())) if (dot(dir[f], me) > 0.72) s = add(s, face[f]); normal.set(unit(s), i * 3); F.W[i].forEach(([b, q], j) => { skinIndex[i * 4 + j] = b; skinWeight[i * 4 + j] = q; }); }); // round where it is round, sharp at an edge
+  F.P.forEach((p, i) => { position.set(p, i * 3); color.set(F.K[i], i * 3); const me = dir[i / 3 | 0]; let s = [0, 0, 0]; if (!F.N[i]) for (const f of at.get(p.map(x => round(x * 5000)).join())) if (dot(dir[f], me) > 0.72) s = add(s, face[f]); normal.set(F.N[i] || unit(s), i * 3); F.W[i].forEach(([b, q], j) => { skinIndex[i * 4 + j] = b; skinWeight[i * 4 + j] = q; }); }); // round where it is round, sharp at an edge
   return { position, normal, color, skinIndex, skinWeight, tris: n / 3, rig, over: n / 3 > most };
 }
 

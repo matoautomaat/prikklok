@@ -23,6 +23,8 @@ export const BLOWS = {
   58: s => [[s.power, HEAVY], ...more(s.beats, s.after)],
   60: s => [...more(s.strokes, s.power), [s.last, HEAVY]],
   61: s => [[s.power, HEAVY], ...more(s.beats, s.each, { secondary: true }), [s.end, HEAVY]],
+  64: s => [[s.power, HEAVY]],
+  65: s => [[s.each, {}], ...more(s.beats - 1, s.each, { secondary: true }), [s.end, HEAVY]],
 };
 const great = e => !!e?.boss && e.hp > 0 && !e.peaceful && !e.under && !(e.born > 0), plays = F => !F.finale && !F.trial && !F.practice && !F.nonlethal && !F.result;
 const lastPart = (F, e) => e.demon ? true : !(e.phase < 3); // a giant in its first two parts cannot fall yet; the lords of the castle: horde.border knows
@@ -57,5 +59,6 @@ export function holds(F, e, skill, from) {
 export function end(F, works) {
   const q = F.finale, h = F.hero; F.finale = null; F.finished = q.skill; h.safe = Math.max(h.safe, 30 * DT);
   if (!q.late && h.action === q.a) { works(F, q.a); h.action = null; }
+  h.great = null; // GREAT: with the film this use has completely ended, so a saved one can follow at once
   hit(F, q.e, 1, SKILLS[q.skill].element, q.skill, { heavy: true, end: true, from: { x: F.player.x, y: F.player.y, z: F.player.z } });
 }
