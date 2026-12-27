@@ -41,7 +41,7 @@ export function createSigns(ink, music, k) {
     if (e.leads) crown(B, e);
     if (e.mend > 0) busy(B, e);
     if (e.spur > 0 && random() < (low ? .06 : .16)) { k.bone(a, B, 'chest', 'hips'); a.x += (random() - .5) * B.r; a.z += (random() - .5) * B.r; ink.speck(a, d.set(0, 1.3, 0), RED, .4, .05, -1); }
-    if (!q?.light) return;
+    if (!q?.light || q.plain /* a normal attack: view_strike.js */) return;
     const u = q.t / q.duration, big = e.boss ? 2 : 1; if (u >= 1) return;
     const at = spot(B, e, q), lock = q.lock, w = u < lock ? u / lock : 1, r = (.1 + .16 * w * w + (u > .82 ? .22 * (u - .82) / .18 : 0)) * big;
     if (u > .12) star(at, r, u < lock ? col(e.cue) : RED, .35 + .6 * w, u < lock ? (1 - w) * .8 : 0);
