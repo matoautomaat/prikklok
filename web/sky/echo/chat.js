@@ -29,13 +29,13 @@ export function spot(b, S, o = {}) {
   const l = S.map?.left; if (l && x - b.w / 2 < l.x + 6 && y - b.h < l.y + 6) { if (l.y + 8 + b.h <= S.low) y = l.y + 8 + b.h; else x = Math.max(x, l.x + 6 + b.w / 2); } // nor over the small map at the left
   o.x = x; o.y = y; o.out = out; return o;
 }
-const cross = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 4 && a.y > b.y - b.h - 9 && a.y - a.h < b.y + 9, corner = (b, S) => !!S.map && b.x + b.w / 2 > S.map.x - 5 && b.y - b.h < S.map.y + 5;
+const cross = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 4 && a.y > b.y - b.h - 9 && a.y - a.h < b.y + 9, corner = (b, S) => !!S.map && b.x + b.w / 2 > S.map.x - 5 && b.y - b.h < S.map.y + 5, leftish = (b, S) => !!S.map?.left && b.x - b.w / 2 < S.map.left.x + 5 && b.y - b.h < S.map.left.y + 5;
 export function apart(L, S = null) { // two who stand together: the balloon of the one goes above that of the other
-  L.sort((a, b) => b.y - a.y); for (let i = 1; i < L.length; i++) for (let n = 0; n < i; n++) for (let j = 0; j < i; j++) { const a = L[i], b = L[j]; if (!cross(a, b)) continue; a.y = b.y - b.h - 10; if (S && corner(a, S)) a.x = Math.min(a.x, S.map.x - 6 - a.w / 2); } return L;
+  L.sort((a, b) => b.y - a.y); for (let i = 1; i < L.length; i++) for (let n = 0; n < i; n++) for (let j = 0; j < i; j++) { const a = L[i], b = L[j]; if (!cross(a, b)) continue; a.y = b.y - b.h - 10; if (S && leftish(a, S)) a.x = Math.max(a.x, S.map.left.x + 6 + a.w / 2); if (S && corner(a, S)) a.x = Math.min(a.x, S.map.x - 6 - a.w / 2); } return L;
 }
 export function room(L, S) { // all balloons on the free glass, the newest first; for which there is no room is not shown (b.no): it can be read back in the line
   const K = []; for (const b of [...L].sort((a, b) => b.n - a.n)) {
-    const Q = apart([...K, b].map(o => Object.assign(o, { x: o.X, y: o.y0 })), S); b.no = Q.some((a, i) => a.y - a.h < 4 || a.y > S.low + 1 || a.x - a.w / 2 < 2 || corner(a, S) || Q.some((o, j) => j > i && cross(a, o))); if (!b.no) K.push(b);
+    const Q = apart([...K, b].map(o => Object.assign(o, { x: o.X, y: o.y0 })), S); b.no = Q.some((a, i) => a.y - a.h < Math.max(4, S.top - 6) /* the row of buttons at the top stays free */ || a.y > S.low + 1 || a.x - a.w / 2 < 2 || corner(a, S) || leftish(a, S) || Q.some((o, j) => j > i && cross(a, o))); if (!b.no) K.push(b);
   }
   apart(K.map(o => Object.assign(o, { x: o.X, y: o.y0 })), S); return L;
 }
@@ -82,7 +82,7 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
   function pop(id) { const b = talks.get(id); if (b) { talks.delete(id); b.e.remove(); } }
   const where = id => (id === 'me' ? { x: X.x ?? me.x, y: X.y ?? me.y, z: X.z ?? me.z } : figs.get(id)), L = [];
   function draw(dt) {
-    L.length = 0; const c = w.camera; S.W = root.clientWidth; S.H = root.clientHeight; S.top = 56; S.low = open ? S.H - lift - high - 12 : S.H - 150; S.map = map.on ? map : null;
+    L.length = 0; const c = w.camera; S.W = root.clientWidth; S.H = root.clientHeight; S.top = 56; S.low = open ? S.H - lift - high - 12 : Math.min(S.H - 150, map.low || 1e9); S.map = map.on ? map : null;
     if (speaker) { const q = where(speaker.id); if (!q || (speaker.T -= dt) < 0) speaker = null; else { speaker.x = q.x; speaker.y = q.y + 1.35; speaker.z = q.z; } }
     for (const b of talks.values()) {
       const q = where(b.id); b.T -= dt; b.talk -= dt; if (!q || q.x == null || b.T < -0.3) { pop(b.id); continue; }
@@ -137,11 +137,12 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
     const R = root.getBoundingClientRect(); if (!R.width) return; const rect = q => { const r = root.querySelector(q)?.getBoundingClientRect(); return r && r.width > 20 && r.height > 20 ? r : null; }, m = rect('[data-minimap], .sky-mini'), b = rect('.sky-tools [data-do=book]'), f = rect('.on-btn');
     const y = f ? f.bottom - R.top + 6 : b ? b.bottom - R.top + 12 : 60, x = b ? R.right - b.right : 14;
     const cut = m && R.height <= 480 && R.width > R.height ? Math.max(0, Math.round(m.right - R.left + 8 - (R.width - (box.offsetWidth || 0) - (box.cut || 0)) / 2)) : 0; if (cut !== (box.cut || 0)) { box.cut = cut; box.style.setProperty('--cut', cut + 'px'); } // a phone lying down: the line begins beside the small map
-    if (x !== btn.X || y !== btn.Y) { btn.X = x; btn.Y = y; btn.style.right = Math.max(0, x) + 'px'; btn.style.top = y + 'px'; } map.on = true; map.x = R.width - x - 40; map.y = y + 40; map.left = m && { x: m.right - R.left, y: m.bottom - R.top };
+    if (x !== btn.X || y !== btn.Y) { btn.X = x; btn.Y = y; btn.style.right = Math.max(0, x) + 'px'; btn.style.top = y + 'px'; } const l = rect('.qu-line:not([hidden])'), d = rect('.da-btn:not([hidden])'), a = root.classList.contains('has-act') && rect('.sky-act'); // the quest line under the small map, a button under ours (dancing), the big button of what you can do here
+    map.on = true; map.x = R.width - x - 40; map.y = Math.max(y + 40, d ? d.bottom - R.top : 0); map.low = a ? Math.max(120, a.top - R.top - 6) : 0; map.left = m && { x: Math.max(m.right, l ? l.right : 0) - R.left, y: Math.max(m.bottom, l ? l.bottom : 0) - R.top };
   }
   function update(dt) {
     if (dead) return; const h = hidden(); if (h !== hid) { hid = h; layer.classList.toggle('is-off', h); if (h) { fold(); for (const id of [...talks.keys()]) pop(id); speaker = null; } else mark(); }
-    const here = figs.size > 0 && up(); if (here !== seen && (here || !open)) { seen = here; btn.classList.toggle('is-on', here); } /* who is typing keeps the line when the last colleague drops out for a moment: else the rest of the words would be steps */ const lips = !hid && face('me'); if (lips) { X.face = lips; mine = true; } else if (mine) { mine = false; X.face = undefined; }
+    const here = figs.size > 0 && up(); if (here !== seen && (here || !open)) { seen = here; if (here) place(); /* first to its place, then it shows */ btn.classList.toggle('is-on', here); } /* who is typing keeps the line when the last colleague drops out for a moment: else the rest of the words would be steps */ const lips = !hid && face('me'); if (lips) { X.face = lips; mine = true; } else if (mine) { mine = false; X.face = undefined; }
     if (hid) return; if ((lookT -= dt) < 0) { lookT = 0.5; if (here || talks.size) place(); } if (talks.size || speaker) draw(dt);
   }
   const face = id => { const b = talks.get(id); return b && b.talk > 0 ? Math.sin(b.talk * 17 + Math.sin(b.talk * 7) * 2) > -0.15 ? 'hup' : 'smile' : null; };

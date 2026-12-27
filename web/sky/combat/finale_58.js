@@ -17,7 +17,7 @@ function key() {
 }
 const RISE = [0, .6, -.32, 1.42, 1, -.14, -.1, .02, 0, .12, -.03, .75, -.72, .62], DOWN = [0, -.6, .22, -.92, 1, .5, .56, -.05, -.02, .36, .16, 1.15, .1, .85], REST = [0, -.3, .1, -.72, .9, .3, .34, 0, 0, .26, .08, .7, -.4, .6]; // one arm to the sky, then down: it comes
 
-export default { id: 58, long: LONG, late: RIDE + .1, files: sound.files[58], sounds: sound.make[58],
+export default { id: 58, lead: .25, long: LONG, late: RIDE + .1, files: sound.files[58], sounds: sound.make[58],
   shots: CUTS.map((from, i) => ({ from, to: CUTS[i + 1] ?? LONG, on: 'foe', ease: 'line', get keys() { return [key()]; } })),
   pose(row, t, set, S) { set(row, RISE, S.span(.2, .9)); if (t > 1) { row[4] += .02 * sin(t * 37); row[7] += .012 * sin(t * 29); } set(row, DOWN, S.span(TOP + .1, TOP + .3)); set(row, REST, S.span(HIT + .7, HIT + 1.3)); },
   make(S) {

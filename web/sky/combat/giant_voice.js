@@ -30,7 +30,7 @@ export function createGiantVoice(audio, { get = bytes, now = () => performance.n
   function sound(id, why, vol) {
     const bus = audio?.tap, v = load(id); if (!bus?.ctx || !bus.loud) return; if (!v?.buf) { wish = { id, why, vol, at: now() }; return; }
     const c = bus.ctx, t = c.currentTime, [from, long] = ROARS[id][why], s = c.createBufferSource(), g = c.createGain(); try { playing?.stop(t + .08); } catch { /* over already */ }
-    s.buffer = v.buf; g.gain.value = LOUD * vol; s.connect(g); g.connect(desk(bus).small); s.onended = () => { g.disconnect(); if (playing === s) playing = null; }; s.start(t, from, long); playing = s;
+    s.buffer = v.buf; g.gain.value = LOUD * vol; s.connect(g); g.connect(desk(bus).giant); s.onended = () => { g.disconnect(); if (playing === s) playing = null; }; s.start(t, from, long); playing = s;
   }
   const V = {
     load, get ready() { return id => !!store.get(id)?.buf; },
