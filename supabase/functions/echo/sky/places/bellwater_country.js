@@ -18,6 +18,7 @@ const HERDS = [[-16, -8, 5], [-34, -44, 4], [28, -50, 4], [94, -48, 3], [-168, -
 // things to discover, off the road and in sight of it (docs/echo-isles/DISCOVER.md): kind, x, z, hue, level, and the front's turn when it does not look at the road
 export const FOUND = [['bench', -60, -236, 'basalt', 22, PI], ['nest', -136, 14, 'moss', 8], ['flock', 44, 8, 'moss', 6], ['cave', 160, -156, 'moss', 14], ['wreck', 123, 33, 'sand', 9], ['harp', -28, -232, 'basalt', 23], ['ruin', 36, -114, 'moss', 12], ['spring', 138, -206, 'basalt', 16], ['tree', -204, -144, 'moss', 13], ['shrine', -135, -80, 'moss', 8],
   ['gate', -10, -78.4, 'moss', 10, 0, 'bw_gate_orchard'], ['gate', 186, -77.4, 'moss', 16, 0, 'bw_gate_root']]; // they look south, down their stairs: you lift the bar from the north, above
+export const SEEP = { x: 116.6, z: -44, r: 1.25, y: .3, wall: 114.9 }; // the ravine: a thin fall down the wall into a ring of stones, with a bench and flowers beside it
 export const RAFT = { r: 1.7, y: -.2 }; // the reed boat: half as wide as it is, and its floor
 
 export function country(K, C, { at, near, STAG }) {
@@ -61,14 +62,14 @@ export function country(K, C, { at, near, STAG }) {
   O.ferns = strew(60, [[104, -140, 24], [130, -104, 16], [160, -140, 26], [168, -84, 14], [84, -92, 16]], .5, .4); O.shrooms = strew(26, [[106, -138, 24], [130, -110, 16], [156, -144, 22], [166, -86, 14]], .4, .5);
   strew(8, [[110, -156, 12], [92, -152, 10], [130, -194, 7]], 1, 1.4, tree('bamboo', 1.1, .5)); strew(14, [[120, -168, 14], [120, -100, 20]], .8, 1, small('bush', .8, .6));
 
-  // ---- bare rock before the walls of the terraces: every 11 m or so a pillar with a lower one beside it and one that sticks out half way up. Vines hang loose between them
+  // ---- bare rock before the walls of the terraces: every 11 m or so a pillar with a lower one on either side. Vines hang loose between them
   { const D = dice(4177), seen = []; for (const name of ['field1', 'field2', 'village']) for (const [cx, cz, r] of HIGHLAND[name][2]) for (let a = 0; a < TAU; a += 1.6 / r) { const ox = sin(a), oz = cos(a), out = d => at(cx + ox * d, cz + oz * d), top = out(r - 2.5); let e = r - 2; while (e < r + 4 && out(e) > top - 1.5) e += .25;
     const foot = out(e + 1.6), x = cx + ox * e, z = cz + oz * e, high = top - foot; if (e >= r + 4 || high < 3.5 || high > 9 || foot < -.1) continue;
     if (seen.every(q => hypot(q[0] - x, q[1] - z) > 1.5)) { seen.push([x, z]); O.edges.push([x, top, z, ox, oz, high]); }
     if (O.crags.some(q => hypot(q[0] - x, q[2] - z) < 11) || near(x + ox * 2, z + oz * 2) < 4.6 || !free(x + ox * 3, z + oz * 3, 1.6, 1)) continue;
     const k = D(), h = high * (.62 + k * .3), side = k > .5 ? 1 : -1, sx = oz * side, sz = -ox * side, big = h / 2.9;
     K.decor('rock_b', x + ox * .5, foot - .5, z + oz * .5, k * 6, big); post(x + ox * .7, z + oz * .7, big * .85, h * .8, 'rock');
-    K.decor('rock_a', x + sx * 2.7 + ox * .7, foot - .4, z + sz * 2.7 + oz * .7, k * 9, 1.1 + k * .5); post(x + sx * 2.7 + ox * .7, z + sz * 2.7 + oz * .7, 1.3, 1.4, 'rock'); K.decor('rock_c', x - sx * 2.6 - ox * .1, top - high * .5, z - sz * 2.6 - oz * .1, k * 4, 2 + k * .8);
+    K.decor('rock_a', x + sx * 2.7 + ox * .7, foot - .4, z + sz * 2.7 + oz * .7, k * 9, 1.1 + k * .5); post(x + sx * 2.7 + ox * .7, z + sz * 2.7 + oz * .7, 1.3, 1.4, 'rock'); K.decor('rock_c', x - sx * 2.5 + ox * 1.2, foot - .25, z - sz * 2.5 + oz * 1.2, k * 4, 1.1 + k * .4); post(x - sx * 2.5 + ox * 1.2, z - sz * 2.5 + oz * 1.2, .8, .5, 'rock');
     O.crags.push([x, foot, z]); keep(x, z, 3.4); } }
 
   // ---- the moor
@@ -83,6 +84,9 @@ export function country(K, C, { at, near, STAG }) {
   O.hay.push(...strew(7, [[-162, -82, 20], [-186, -78, 12]], 1.1, 1.4, (x, z) => post(x, z, .95, 1.3, 'hay'))); strew(6, [[-160, -84, 24]], 1.5, 2, tree('tree_gold', .9, .4));
   strew(16, [[-30, 10, 34], [30, -30, 34], [-46, -40, 22], [90, 0, 22]], 1.5, 2, tree('tree_round', 1, .5)); strew(10, [[-154, -54, 24], [-106, -14, 26], [-190, -30, 14], [-158, 8, 14]], 1.5, 2, tree('tree_round', .9, .4)); strew(10, [[-184, -112, 22], [-150, -190, 22], [-152, -112, 20], [-196, -140, 14]], 1.4, 1.6, tree('tree_gold', .9, .4)); strew(10, [[176, -36, 16], [130, -40, 18], [130, 16, 14], [156, -56, 14]], 1.5, 2, tree('tree_maple', 1, .4));
   strew(12, [[150, -20, 40], [70, 10, 26]], .8, 1.2, small('bush', .8, .6)); strew(20, [[-20, -10, 40], [-30, -130, 40], [150, -30, 40], [-150, -30, 40]], .6, .6, small('flowers', .9, .5));
+  // ---- the ravine: something to walk towards. Last, so that nothing else changes its place
+  lay(K, C, 'bench', { id: 'bw_bench_ravine', x: 118.6, z: -49.2, yaw: .45, hue: 'moss', level: 10 }); K.decor('rock_a', 116, at(116, -51.4) - .3, -51.4, 2.1, 1.3); post(116, -51.4, 1.2, 1.4, 'rock'); K.cyl(SEEP.x, SEEP.y + .12, SEEP.z, SEEP.r + .45, { ...none, h: .5, name: 'basin' });
+  for (const [x, z, k] of [[118.9, -42.4, 1.1], [119.1, -45.6, .95], [116.2, -41.3, 1.2], [116.2, -47.2, 1], [121.2, -51.2, 1.1]]) K.decor('flowers', x, at(x, z) - .04, z, x * 3, k);
   O.shells = strew(9, [[176, -30, 14], [168, -12, 10]], .6, 1); O.lakes = LAKES;
   return O;
 }

@@ -2,7 +2,7 @@
 // what glows into a second. What lives: the woolly ones in the pastures, one drawing of their own.
 //   const Y = country({ C, w, look, low, part, glow, COL, root, lathe })   part(name, f, far) and glow(name, f, far): f gets the maker of build.js      Y.update(dt, me)   Y.dispose()
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
-import { FIELDS, TEMPLE, UP } from '../../places/bellwater_land.js';
+import { FIELDS, TEMPLE, UP } from '../../places/bellwater_land.js'; import { SEEP } from '../../places/bellwater_country.js';
 const { PI, sin, cos, abs, max, min, hypot, atan2, floor } = Math, TAU = PI * 2;
 const CLAY = 0xc4694a, CLAY2 = 0xa9543c, PINK = [0xf6b8cb, 0xffd3de, 0xee9cb8], MOSS = [0x4f7f45, 0x5e914c, 0x6d9f55], BARK = 0x6a5240, HEATH = [0xa678b8, 0x8e63a6, 0xc295c9], CROP = [0xe0bf55, 0xcfae48, 0xa9bf58], WOOL = 0xf3ead8;
 
@@ -61,6 +61,7 @@ export function country({ C, w, look, low, part: lay, glow, COL, root, lathe }) 
   part('stalks', M => O.shrooms.forEach(([x, z, s, a]) => { for (let k = 0; k < 3; k++) { const u = x + sin(a + k * 2) * .35 * k, v = z + cos(a + k * 2) * .35 * k, h = .35 + s * .4 - k * .1; M.beam(0xe8dcc4, [u, g(u, v) - .1, v], [u, g(u, v) + h, v], .06); } }), 44); glow('caps', G => O.shrooms.forEach(([x, z, s, a]) => { for (let k = 0; k < 3; k++) { const u = x + sin(a + k * 2) * .35 * k, v = z + cos(a + k * 2) * .35 * k, h = .35 + s * .4 - k * .1; G.put(lathe([[.24, 0], [.2, .1], [0, .2]], 7), 0x8fe0d2, u, g(u, v) + h, v); } }), 60);
   // ---- the moor: standing stones, heather
   part('stones', M => O.stones.forEach(([x, y, z, h, a], i) => { put(M, i % 2 ? 0xa3a59f : 0x8f938f, x, y + h * .42, z, [.82, h * .6, .5], a); put(M, MOSS[1], x, y + h * .93, z, [.42, .16, .3], a); if (!(i % 3)) M.put(new T.TorusGeometry(.26, .05, 4, 9), COL.bronze, x + sin(a + PI) * .5, y + h * .6, z + cos(a + PI) * .5, { yaw: a }); }), 170);
+  part('seep', M => { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, r = SEEP.r + .22; put(M, i % 3 ? 0x9a9c94 : MOSS[1], SEEP.x + sin(a) * r, .2, SEEP.z + cos(a) * r, [.52, .3 + (i % 2) * .1, .36], a); } }, 60);
   part('shells', M => O.shells.forEach(([x, z, s, a], i) => { if (i % 3) M.put(lathe([[0, .3], [.3, .24], [.5, 0]], 7), i % 2 ? 0xf6d2c4 : 0xf3e6d2, x, g(x, z) - .02, z, { yaw: a, rz: .2, s: .7 + s * .5 }); else M.slab(0xd9cfbb, x, g(x, z) + .5 + s * .5, z, 1.6, 1, 1.1, { yaw: a, r: .4 }); }), 60);
 
   // ---- the woolly ones: they walk a little, stop, and graze. Whoever comes close is looked at, and they step aside
