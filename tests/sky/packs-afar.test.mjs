@@ -30,3 +30,10 @@ test('who stands still and looks round on the lightest setting sees nobody come 
     const X = world(C, l, { x: h.x + 9, y: h.y, z: h.z + 9 }), was = new Map(); let s = 0; places++; while (s < 100) { const q = Math.floor(s / 6) * Math.PI / 2; s += X.step({ x: X.me.x + Math.sin(q), z: X.me.z + Math.cos(q) }); for (const o of X.wild.list.values()) { const b = !!o.B; if (b && was.get(o.wild.id) === false && s > 26) { late++; if (o.near2 < 30 && Math.cos(Math.atan2(o.b.x - X.me.x, o.b.z - X.me.z) - q) > .68) close++; } was.set(o.wild.id, b); } } } }
   t.diagnostic(`${places} places, 74 s each: ${late} came, ${close} of them in the picture within 30 m (before this work 14 and 4; by where you look over 200)`); assert.ok(places > 50); assert.ok(late <= 14); assert.ok(close <= 4);
 });
+test('put down somewhere else, the lens still turns: a moment later what you look at counts, not what it showed before', async t => {
+  let n = 0, right = 0; for (const k of KEYS) { const C = await land(k), l = wildsAt(T0, C.homes), P = packsOf(C, l); for (const { h, q } of P) for (let a = 0; a < 16; a++) {
+    const v = a * Math.PI / 8, x = h.x + Math.sin(v) * 40, z = h.z + Math.cos(v) * 40, side = p => { const u = p.h.x - x, w = p.h.z - z, m = Math.hypot(u, w); return [m, (u * (h.x - x) + w * (h.z - z)) / 40 / m]; }, l2 = P.filter(p => p.h !== h).map(p => [...side(p), p.q.length]);
+    if (l2.some(([m, c]) => m < 40 && c > .4 || m < 17) || l2.reduce((t, [m, c, k]) => t + (m < 38 && c < -.2 ? k : 0), 0) < 6) continue; // nobody nearer before you, and enough behind you to fill every place
+    const X = world(C, l, { x: x + 60, y: h.y, z: z + 60 }), back = { x: x - (h.x - x), z: z - (h.z - z) }; for (let i = 0; i < 40; i++) X.step({ x: X.me.x - (h.x - x), z: X.me.z - (h.z - z) }); Object.assign(X.me, { x, y: h.y, z }); let s = 0; for (let i = 0; i < 4; i++) s += X.step(back); while (s < 15) s += X.step(h); n++; right += q.every(w => X.wild.list.get(w.id)?.B); } }
+  t.diagnostic(`${right} of ${n} whole after 15 s`); assert.ok(n >= 5, String(n)); assert.equal(right, n);
+});
