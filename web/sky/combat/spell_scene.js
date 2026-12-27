@@ -11,9 +11,9 @@ export const FILM = {
   47: [[0, { yaw: PI - .5, dist: 4.4, high: 1.1, at: 1.25 }], [22, { yaw: PI - .28, dist: 5.4, high: .7, at: 2.5 }], [58, { yaw: .5, dist: 9.6, high: 3.4, at: 1.9 }], [150, null]],
   48: [[0, { yaw: PI - .55, dist: 3.9, high: .9, at: 1.35 }], [30, { yaw: PI + .3, dist: 4.4, high: 1.2, at: 1.35 }], [60, { yaw: .55, dist: 9.4, high: 3.6, at: 1.3 }], [150, null]],
   49: [[0, { yaw: PI - .5, dist: 3.7, high: .55, at: .8 }], [30, { yaw: PI - .2, dist: 3.1, high: .5, at: .8 }], [48, { yaw: .35, dist: 7.9, high: 3.7, at: .7, hold: true }], [148, { yaw: PI - .7, dist: 4.6, high: 1, at: .85 }], [196, null]],
-  // Starless Hour: from the front while the hand goes up; wide while time stands; round to the side for the blow. Altar of Still Water: high, so that the whole circle lies in the picture.
+  // Starless Hour: from the front while the hand goes up; wide while time stands; round to the side for the blow. Altar of Still Water: close on the two hands, then far enough for the water, whoever stands in it and the altar behind.
   64: [[0, { yaw: PI - .5, dist: 4, high: .9, at: 1.5 }], [40, { yaw: .5, dist: 9.4, high: 3.6, at: 1.1 }], [150, { yaw: .95, dist: 7.6, high: 1.7, at: 1.2 }], [212, null]],
-  65: [[0, { yaw: PI - .6, dist: 3.8, high: .7, at: .9 }], [36, { yaw: .4, dist: 9.6, high: 5.6, at: .6 }], [252, null]],
+  65: [[0, { yaw: PI - .35, dist: 2.9, high: .35, at: 1.2 }], [36, { yaw: .4, dist: 10.4, high: 3.9, at: 1.9 }], [252, null]],
   // Hot Lines: low beside the blade while it starts to glow, then behind you and high, so that every line hangs in the picture; it hardly moves until they have snapped.
   60: [[0, { yaw: PI - .95, dist: 3.5, high: .5, at: .75 }], [26, { yaw: 1.2, dist: 5, high: 1.3, at: .8, ahead: .6 }], [38, { yaw: .42, dist: 7.6, high: 5.2, at: .7, ahead: 1.9 }], [112, { yaw: .3, dist: 7.1, high: 4.4, at: .8, ahead: 1.8 }], [190, null]],
   // Iron Courier: you whistle, the van races through, then low before the machine while it stands up and roars, whole from head to foot.

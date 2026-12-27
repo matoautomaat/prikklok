@@ -12,6 +12,7 @@ import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { replay } from '../../supabase/functions/echo/sky/combat/profile_replay.js';
 import { FILM } from '../../web/sky/combat/spell_scene.js';
 import { POSE } from '../../web/sky/combat/spell_pose.js';
+import '../../web/sky/combat/view_altar.js'; // the pose of 65
 import { powerOf } from '../../web/sky/echo/skills.js';
 import { OWN_COLOUR, dye, dyeOf, hueOf, inkOf } from '../../web/sky/combat/own_colour.js';
 import '../../web/sky/combat/sound_spells.js';
@@ -28,7 +29,7 @@ const lost = e => 9e5 - e.hp, sum = F => F.enemies.reduce((n, e) => n + lost(e),
 
 test('62 and 63 stay the two orders, 64 and 65 are ultimates for everybody', () => {
   assert.deepEqual(ORDERS, [HELP, HOLD]); for (const id of ORDERS) assert.ok(!isSpell(id)); assert.equal(LAST, 65);
-  for (const id of NEW) { assert.equal(classOf(id), 'ultimate'); assert.equal(needOf(id), needOf(47)); assert.equal(chargesIn(id, needOf(id), needOf(id)), 3); assert.ok(ownsSpell({ level: 60 }, id) && !ownsSpell({ level: 3 }, id)); assert.ok(!Object.values(PERSONS).some(p => p.spells.includes(id)), 'nobody\'s own'); assert.ok(powerOf(id, 1) > 0); }
+  for (const id of NEW) { assert.equal(classOf(id), 'ultimate'); assert.equal(needOf(id), needOf(47)); assert.equal(chargesIn(id, needOf(id), needOf(id)), 3); assert.ok(ownsSpell({ level: 3, won: [id] }, id) && !ownsSpell({ level: 60 }, id) && !ownsSpell({ level: 3 }, id)); assert.ok(!Object.values(PERSONS).some(p => p.spells.includes(id)), 'nobody\'s own'); assert.ok(powerOf(id, 1) > 0); }
   assert.ok(!mayCarry([64, 1, 65, 23])); const set = playSet([64, 1, 65, 23], 60); assert.equal(set[0], 64); assert.ok(mayCarry(set));
 });
 test('as strong as the other ultimates: on one animal, on many and on a giant between the weakest and the strongest of them', () => {

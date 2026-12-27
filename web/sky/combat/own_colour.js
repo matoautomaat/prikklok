@@ -22,7 +22,7 @@ const HUE = { masker: '#9a4dff', lan: '#22d67c', asami: '#f1ebfb', xin: '#ee2744
 const PLAIN_HUE = { 42: '#6cbcec', 20: '#cfe4f0', 47: '#ffcf63', 25: '#ff8088', 52: '#4a86ff', 48: '#2f8cf0', 38: '#ff9257', 39: '#ff9257', 8: '#ff9257', 50: '#9db8d4', 41: '#63b6e8', 40: '#9db8d4', 15: '#9db8d4', 43: '#e2486c', 37: '#ffc452', 64: '#5b35c8', 65: '#35a9cf' };
 
 export const isOwn = (who, id) => !!who && ownerOf(id) === who;
-const EVERYBODY = new Set([60, 64]); // Hot Lines, Starless Hour: nobody's own, and it burns in the colour of whoever casts it (the button and the page keep the plain one)
+const EVERYBODY = new Set([60, 64, 65]); // Hot Lines, Starless Hour, Altar of Still Water (its cuts; the fire stays violet, view_altar.js): nobody's own, and it burns in the colour of whoever casts it (the button and the page keep the plain one)
 export const dyeOf = (who, id) => (isOwn(who, id) || EVERYBODY.has(id) ? OWN_COLOUR[who] : PLAIN[id]) || null;
 export const hueOf = (who, id) => (isOwn(who, id) ? HUE[who] : PLAIN_HUE[id]) || null;
 export const inkOf = (who, id) => { const h = id === 64 && HUE[who] || hueOf(who, id); return h ? parseInt(h.slice(1), 16) : null; };
