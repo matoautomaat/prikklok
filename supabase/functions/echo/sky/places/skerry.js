@@ -15,7 +15,7 @@ import { laySmall } from './skerry_small.js'; // pillars of ice, a niche with a 
 import { layFinds } from './skerry_discover.js';
 import { chartOf } from './skerry_map.js'; // its colours and names on the map
 import { layClimbs } from './skerry_climb.js'; // three small climbs with a chest on top
-import { layBay, wet as inBay } from './skerry_bay.js'; // the round water of the Rime Flats, in the north-west
+import { layBay, wake, wet as inBay } from './skerry_bay.js'; // the round water of the Rime Flats, in the north-west
 import { GIANT } from '../echo/rules/giants.js';
 
 const { PI, hypot, atan2 } = Math;
@@ -84,7 +84,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // the surf before the two ways to the Ebb Rocks: it stands in your way only while the sea is in and you are not out there (echo/skerry/tide.js)
   C.surf = EBB.ways.slice(0, 2).map(w => { const [a, b] = w[1], [c, d] = w[2], yaw = atan2(c - a, d - b); return Object.assign(K.box(a, 3.2, b, 4, .5, { h: 6, yaw, turns: true, look: 'none', name: 'surf' }), { gone: true }); });
-  layBeach(K, C, at); { const sea = C.bay; C.bay = (x, z) => sea(x, z) || inBay(x, z) || ebbAt(x, z)?.way > .3 && at(x, z) < -.6; } // two seas: the beach and the bay of the ice palace
+  C.wake = wake; layBeach(K, C, at); { const sea = C.bay; C.bay = (x, z) => sea(x, z) || inBay(x, z) || ebbAt(x, z)?.way > .3 && at(x, z) < -.6; } // two seas: the beach and the bay of the ice palace
 
   // ---- where you begin, and where you stand again after a fall
   C.start = { x: 0, z: 40 }; { const H = harbour(C, 'skerry'); /* a signpost looks at where you start: worked out in the old numbers, then moved as a whole */ for (const q of [H, H.gate, H.ship, ...H.signs]) { q.x += WX; q.z += WZ; } for (const q of [H, H.gate, H.ship]) q.z += 2; } C.start = { x: WX, y: 0, z: 40 + WZ, yaw: PI }; C.jetty = { x: WX, y: 0, z: 52 + WZ, yaw: 0 }; turtle(C, { ...TURTLE, rim: .43 }); // a low rim: the land looks out over it
