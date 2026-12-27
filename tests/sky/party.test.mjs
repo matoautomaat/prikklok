@@ -9,9 +9,9 @@ import { spots, gates } from '../../web/sky/echo/party/plaza.js';
 const NO = { x: 0, y: 0, h: 0, c: -1, tap: false }, games = await Promise.all(READY.map(async g => [g, await import(`../../web/sky/echo/party/rules/${g}.js`)]));
 const whole = (G, seed, n = 4, I = () => NO, bots = [1, 1, 1, 1], see = () => {}) => { const s = G.start(seed, n); let k = 0; while (!s.over && k++ < 120 * HZ) { advance(G, s, i => I(s, i), bots); see(s); } return s; };
 
-test('twelve games, each with a name and one sentence in English and Chinese; the ones that are there have rules and a picture', () => {
-  assert.equal(ORDER.length, 12); for (const g of ORDER) { const q = PARTY[g]; for (const t of [q.name, q.line, ...(q.act ? [q.act] : [])]) { assert.equal(t.length, 2); assert.match(t[1], /[一-龥]/); } assert.ok(q.line[0].length < 62, g); assert.ok(KEYS.includes(g)); assert.equal(SEATS[g], 4); if (q.on) for (const f of [`rules/${g}`, `view_${g}`]) assert.ok(fs.existsSync(new URL(`../../web/sky/echo/party/${f}.js`, import.meta.url))); }
-  assert.equal(gates.length, 12); assert.ok(spots.some(s => s.game === 'party')); assert.equal(spots.length, READY.length + 1);
+test('fifteen games, each with a name and one sentence in English and Chinese; the ones that are there have rules and a picture', () => {
+  assert.equal(ORDER.length, 15); for (const g of ORDER) { const q = PARTY[g]; for (const t of [q.name, q.line, ...(q.act ? [q.act] : [])]) { assert.equal(t.length, 2); assert.match(t[1], /[一-龥]/); } assert.ok(q.line[0].length < 62, g); assert.ok(KEYS.includes(g)); assert.equal(SEATS[g], 4); if (q.on) for (const f of [`rules/${g}`, `view_${g}`]) assert.ok(fs.existsSync(new URL(`../../web/sky/echo/party/${f}.js`, import.meta.url))); }
+  assert.equal(gates.length, 15); assert.ok(spots.some(s => s.game === 'party')); assert.equal(spots.length, READY.length + 1);
 });
 test('the wheel gives three games, the same on every phone, no game twice when there are three', () => { for (let k = 0; k < 40; k++) { const l = wheel(k * 991); assert.equal(l.length, 3); assert.deepEqual(l, wheel(k * 991)); assert.equal(new Set(wheel(k, 3, ORDER)).size, 3); } });
 for (const [g, G] of games) {
