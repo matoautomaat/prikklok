@@ -2,15 +2,15 @@
 // Several players (?me=a), who hear each other when two pages are open in one browser. Only on this machine, nothing goes to a real server.
 //   /shift?ms=86400000   the clock of the service AND of pages opened after it jumps ahead (an open page: window.__shift(ms))
 //   /state?me=a          the saved state as it is; POST = lay these fields over it        /fail?a=snow   this action finds no connection ('*': none does; '' : fine again)
-//   /log                 every call
+//   /log                 every call          a name that begins with t_ tests the game (the switch that opens every skill)
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const R = path.resolve(process.argv[2]), port = +process.argv[3], F = pathToFileURL(R + '/supabase/functions/echo/').href;
 const { createCore } = await import(F + 'rules/core.js'), { verifiedHunts, sayNo } = await import(F + 'server.js'), { memoryDb } = await import(pathToFileURL(R + '/web/sky/echo/rules/memory.js').href);
 const db = memoryDb(), core = createCore(db, undefined, verifiedHunts), log = []; let fail = '', off = 0;
-const now = () => Date.now() + off, run = (staff, action, args) => core.run({ staff, action, args, now: now(), roll: Math.random });
+const now = () => Date.now() + off, run = (staff, action, args) => core.run({ staff, tester: /^t_/.test(staff), action, args, now: now(), roll: Math.random });
 const born = {}, ready = me => (born[me] ||= run(me, 'start', { species: 'porsela' }).catch(() => {}));
 const lay = (to, from) => { for (const [k, v] of Object.entries(from)) if (v && typeof v === 'object' && !Array.isArray(v) && to[k] && typeof to[k] === 'object') lay(to[k], v); else to[k] = v; };
-const T = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', mp3: 'audio/mpeg' };
+const T = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', mp3: 'audio/mpeg', mp4: 'video/mp4' };
 const PAGE = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>{let o=${off};const D=Date,n=D.now.bind(D);window.__shift=ms=>{o+=ms};window.Date=class extends D{constructor(...a){a.length?super(...a):super(n()+o)}static now(){return n()+o}}}</script><link rel="stylesheet" href="../styles.css"><link rel="stylesheet" href="sky.css"></head><body><script type="module" src="snow_page.js"></script></body></html>`;
 const JS = `const q=new URLSearchParams(location.search),me=q.get('me')||'me',root=document.createElement('div');root.id='sky-root';document.body.append(root);document.documentElement.classList.add('rush-open');
 const call=async(action,args={})=>{const r=await fetch('/echo',{method:'POST',body:JSON.stringify({me,action,args})}),b=await r.json();if(!r.ok)throw Object.assign(new Error(b.code),b);return b};

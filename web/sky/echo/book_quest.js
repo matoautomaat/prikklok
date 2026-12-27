@@ -17,7 +17,7 @@ export function createQuests(ctx) {
     ${v.all ? `<p class="qb-end">${of(q.cards.end)}</p>` : `<label class="sky-line"><span>${of(['Show under the map', '在地图下面显示'])}</span><input type="checkbox" role="switch" data-quest="${q.id}" ${shown ? 'checked' : ''}><i class="sky-switch"></i></label>`}</section>`; };
   return {
     html() { const l = known(store, save).sort((a, b) => (b[0].id === first) - (a[0].id === first)); return `<div class="sky-roll">${l.map(one).join('') || `<p class="sky-empty">${of(['No quest yet.', '还没有任务。'])}</p>`}</div>`; },
-    after(sheet) { for (const e of sheet.querySelectorAll('[data-quest]')) e.onchange = () => { const id = e.dataset.quest, l = save.settings.noquest.filter(k => k !== id); save.set({ noquest: e.checked ? l : [...l, id] }); audio.play?.('tap'); }; },
+    after(sheet) { ctx.hooks?.seek?.(known(store, save).find(([q, v]) => !v.all && (!first || q.id === first))?.[0].id); for (const e of sheet.querySelectorAll('[data-quest]')) e.onchange = () => { const id = e.dataset.quest, l = save.settings.noquest.filter(k => k !== id); save.set({ noquest: e.checked ? l : [...l, id] }); audio.play?.('tap'); }; },
     tap: () => false, open(id) { first = id; }, leave() {}, changed() { ctx.figure({ stats: null }); },
   };
 }
