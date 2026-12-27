@@ -9,7 +9,7 @@ import { boost, weight } from './rt_tricks.js'; // REWARD
 import { mostBy, worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
 import { aside, mostOn } from './rt_keen.js'; // KEEN
 import { mine, leastBy, neverBy } from './rt_gap.js'; // GAP: what your level is worth against its level
-import { wrath, spared, lash, thrown, scorch } from './rt_wrath.js'; // WRATH: the specials of the lava ox punish
+import { wrath, spared, lash, thrown, scorch, sore } from './rt_wrath.js'; // WRATH: the specials of the lava ox punish
 import { greatLeft, greatTook } from './rt_herd.js'; // PACKS
 import { gapOf } from './rt_gap.js';
 import { lighter, juggled } from './rt_aloft.js'; // SKYHOLD
@@ -304,7 +304,7 @@ export function hurt(F, s) {
   if (h.gust > 0 && s.projectile) return true;
   if (!s.plain) h.safe = .48; h.graze = rest(exact - amount);
   if (e.cue?.light && caught(F, amount)) return true;
-  raged(F); if (w) lash(F, e, w);
+  raged(F); if (w) lash(F, e, w); else sore(F, e, exact);
   if (!(amount = warded(F, amount, e))) return true;
   const blocked = Math.min(amount, h.shield);
   if (blocked) { h.shield -= blocked; emit(F, 'shield', p, { ...meta, amount: blocked }); }

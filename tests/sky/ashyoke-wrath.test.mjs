@@ -7,7 +7,7 @@ import { HERD3 } from '../../web/sky/combat/rt_slagherd.js';
 
 const R = await load(), ID = 'ashyoke', W = WRATH[ID], seen = { share: { 1: [], 2: [], 3: [], great: [] }, fights: [] };
 for (const [kind, n] of [['good', 14], ['normal', 14], ['careless', 14]]) for (let i = 1; i <= n; i++) {
-  const o = { kind, climbs: [], cows: new Set(), most: 0, reds: 0, begun: new Map(), early: 0, calls: 0, half: null, gaps: [], last: null, near: 0, killed: 0, story: i % 2 === 0, moved: 0, breath: 0, wrong: 0 }; let was = null, F0;
+  const o = { kind, climbs: [], cows: new Set(), most: 0, reds: 0, begun: new Map(), early: 0, calls: 0, half: null, gaps: [], last: null, heavy: [], hard: null, near: 0, killed: 0, story: i % 2 === 0, moved: 0, breath: 0, wrong: 0 }; let was = null, F0;
   o.end = R.fight(ID, kind, { seed: i, story: o.story, him: o.story ? 24 : 0, above: o.story ? -2 : 0, watch(F) {
     F0 = F; const h = F.hero, live = F.enemies.filter(e => e.hp > 0), herd = live.filter(e => e.slag);
     if (herd.length) { o.most = Math.max(o.most, live.filter(e => e.cue).length); o.reds = Math.max(o.reds, live.filter(e => e.cue && !e.cue.plain).length); }
@@ -16,6 +16,7 @@ for (const [kind, n] of [['good', 14], ['normal', 14], ['careless', 14]]) for (l
       if (v.type === 'anvilcall') { o.calls++; o.half = F.primary.hp / F.primary.max; }
       if (v.type === 'climb') { o.climbs.push(F.t); o.near = Math.max(o.near, 1 / Math.hypot(F.enemies.at(-1).x - F.player.x, F.enemies.at(-1).z - F.player.z)); }
       if (v.type === 'knock') { seen.share[v.great ? 'great' : v.act].push(v.share); if (o.last !== null) o.gaps.push(F.t - o.last); o.last = F.t; }
+      if (v.type === 'hurt' && v.from === F.primary && v.amount >= .2 * h.max) { if (o.hard !== null) o.heavy.push(F.t - o.hard); o.hard = F.t; }
       if (v.type === 'hurt' && v.from === F.primary && was >= h.max - 1 && !(h.hp > 0)) o.wrong++;
     }
     if (h.winded > 0) o.breath = Math.max(o.breath, h.winded); was = h.hp;
@@ -35,6 +36,9 @@ test('a special takes about a quarter, a third, a half; the great blow more; and
 test('never two in a row without time to get away, and you have your breath back long before the next', () => {
   const gaps = seen.fights.flatMap(o => o.gaps); assert.ok(gaps.length > 10); assert.ok(Math.min(...gaps) >= W.spare - .02, String(Math.min(...gaps))); assert.ok(Math.max(...THROW.breath, THROW.gasp) < W.spare - .4);
   assert.ok(seen.fights.some(o => o.breath > .5)); assert.ok(seen.fights.every(o => o.breath <= THROW.gasp + .02));
+});
+test('and no two heavy blows of any kind within a second and a half: his plain fists count too', () => {
+  const l = seen.fights.flatMap(o => o.heavy); assert.ok(l.length > 40, String(l.length)); assert.ok(Math.min(...l) >= W.spare - .02, String(Math.min(...l)));
 });
 test('once, at half his life, three of them, one after another; and none of them strikes at once', () => {
   let n = 0; for (const o of seen.fights) { assert.ok(o.calls <= 1); if (!o.calls) { assert.equal(o.climbs.length, 0); continue; } assert.ok(o.half <= HERD3.at && o.half > .2, String(o.half)); if (o.climbs.length < 3) { assert.ok(o.F.result); continue; } n++;
