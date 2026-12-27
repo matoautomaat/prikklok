@@ -28,9 +28,10 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
     const c = G?.castle; if (c?.on && !c.taken) yield { id: 'braid', kind: 'castle', a: c, name: t.of(TALE.braid.who) };
     for (const b of back) if (b.a.on) yield b;
   }
+  const drawn = P => !P.stage || !w?.look?.isWaiting?.(P.stage); // on a slow phone somebody stands there before the picture is ready: no empty arms
   function find() {
     near = null; if (S || fighting || !free() || !p.ground || guest()?.busy) return; let best = REACH;
-    for (const q of all()) { const d = hypot(q.a.x - me.x, q.a.z - me.z); if (d < best && abs(q.a.y - me.y) < 1.3 && (q.kind !== 'guest' || still > 0.5)) { best = d; near = Object.assign(N, { id: q.id, d, x: q.a.x, y: q.a.y, z: q.a.z, icon: 'hand', label: t('do.carry'), name: q.name, q, use: () => take(N.q) }); } }
+    for (const q of all()) { if (!drawn(q.a)) continue; const d = hypot(q.a.x - me.x, q.a.z - me.z); if (d < best && abs(q.a.y - me.y) < 1.3 && (q.kind !== 'guest' || still > 0.5)) { best = d; near = Object.assign(N, { id: q.id, d, x: q.a.x, y: q.a.y, z: q.a.z, icon: 'hand', label: t('do.carry'), name: q.name, q, use: () => take(N.q) }); } }
   }
   // ------------------------------------------------------------ up
   function take(q) {

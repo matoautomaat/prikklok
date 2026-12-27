@@ -18,7 +18,7 @@ const folk = (x, y, z) => ({ x, y, z, yaw: 0, vx: 0, vz: 0, t: 0, size: 1, on: t
 function world() {
   const C = castle(), you = hero(), p = { x: -6, y: 0, z: -8, vx: 0, vy: 0, vz: 0, yaw: 0, ground: {}, glide: false, dead: 0 }, X = {}, her = folk(-5.2, 0, -7.6), sable = folk(-60, 0, 0), S = { free: true }, words = [];
   const guest = { id: 'apple', ready: true, busy: false, castle: null, out: null, figure: { P: her, root: new T.Group(), yaw: 0 }, hold(on) { words.push(on); this.ready = !on; return true; } }, parts = { guest, tales: { all: [{ id: 'sea', row: TALE.sea, art: {}, step: null, A: { sea: sable } }] } }, played = [];
-  const Y = createCarry({ C, w: {}, p, X, me: p, you, parts, root: { querySelector: () => ({ append() {} }) }, ui: {}, t: Object.assign(k => k, { of: v => v[0] }), store: {}, audio: { play: k => played.push(k) }, free: () => S.free });
+  const Y = createCarry({ C, w: { look: { isWaiting: r => r === S.waits } }, p, X, me: p, you, parts, root: { querySelector: () => ({ append() {} }) }, ui: {}, t: Object.assign(k => k, { of: v => v[0] }), store: {}, audio: { play: k => played.push(k) }, free: () => S.free });
   const step = (sec, f) => { for (let i = 0; i < Math.round(sec / DT); i++) { f?.(); Y.pose(DT); you.root.position.set(p.x, p.y, p.z); you.root.rotation.y = p.yaw; you.root.updateMatrixWorld(true); X.body?.(you, DT); you.root.updateMatrixWorld(true); Y.place(DT); Y.update(DT); } };
   return { C, p, X, Y, S, her, sable, guest, parts, words, step, you };
 }
@@ -53,3 +53,4 @@ test('the skirt of who sits: over the knee, falling at the shin, and as it was w
   const hem = new T.Vector3(0, -0.15, 0).applyMatrix4(B.x_m1.matrixWorld); assert.ok(at('x_m1').y - hem.y > 0.13, 'it falls down, it does not stand out'); for (const s of 'lr') { B['thigh_' + s].rotation.x = 0; B['shin_' + s].rotation.x = 0; } L.set(0); ['x_k0', 'x_m1', 'x_m4'].forEach((k, i) => assert.ok(at(k).distanceTo(was[i]) < 1e-6));
 });
 test('the words are there in both languages', () => { const s = readFileSync(new URL('../../web/sky/texts.js', import.meta.url), 'utf8'); assert.match(s, /'do\.carry': \['Carry', '抱起'\], 'do\.down': \['Set down', '放下'\]/); });
+test('a slow phone: no button for somebody whose picture is not ready yet, or you hold nothing', () => { const g = world(); g.her.stage = g.S.waits = {}; g.step(1); assert.ok(!g.Y.near); g.S.waits = null; g.step(0.2); assert.equal(g.Y.near?.id, 'apple'); });

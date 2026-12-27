@@ -26,7 +26,7 @@ export function createHold() {
   const aim = (bone, child, x, y, z, over) => { a.copy(child.position).normalize(); b.set(x, y, z).normalize(); q.setFromUnitVectors(a, b); bone.quaternion.copy(over).invert().multiply(q); return q; };
 
   cradle.dress = (P, D, I) => { // the dress lies round the legs (drape.js), worked out once for everybody
-    const K = P.K; if (K.drape === undefined) { const M = D.lot(P.kindKey).meshes, of = (n, ks) => { const part = D.parts[n], all = ks.flatMap(k => M.filter(q => q[1] === k).map(q => ({ g: q[2], own: k === 'dots' }))); return part && all.length ? [{ part, all }] : []; }; K.drape = createDrape([...of(P.kindKey, ['near', 'pen']), ...of(P.kindKey + '~', ['far', 'shade', 'dots'])], THREE, I, K.lap.REST, !TROUSERS.has(P.kind)); }
+    const K = P.K; if (K.drape === undefined) { const M = D.lot(P.kindKey).meshes, of = (n, ks) => { const part = D.parts[n], all = ks.flatMap(k => M.filter(q => q[1] === k).map(q => ({ g: q[2], own: k === 'dots' }))); return part && all.length ? [{ part, all }] : []; }; K.drape = createDrape([...of(D.lot(P.kindKey).shape, ['near', 'pen']), ...of(P.kindKey + '~', ['far', 'shade', 'dots'])], THREE, I, K.lap.REST, !TROUSERS.has(P.kind)); }
     K.worn = P; K.drape.set(cradle.up);
   };
   // the front of your own body: how far it comes, so nobody lies in your belly. Measured once for every hero
