@@ -104,10 +104,11 @@ def lens(eye, to, mm=35, focus=None, stop=2.8, roll=0.):
     o.location = eye; o.rotation_euler = ((Vector(to) - Vector(eye)).to_track_quat('-Z', 'Y') @ Euler((0, 0, roll)).to_quaternion()).to_euler(); c.lens = mm; c.dof.use_dof = focus is not None
     if focus: c.dof.focus_distance = focus if isinstance(focus, (int, float)) else (Vector(focus) - Vector(eye)).length; c.dof.aperture_fstop = stop; c.dof.aperture_blades = 0
     return o
-def shoot(path, sun=None, haze=(12., 45., .5), **k):  # the light as it is into a file of its own, then the last hand (grade.py)
+def shoot(path, sun=None, haze=(12., 45., .5), at=None, **k):  # the light as it is into a file of its own, then the last hand (grade.py)
     import grade, os, numpy as np; from bpy_extras.object_utils import world_to_camera_view as see; s = bpy.context.scene; r = s.render; f = r.image_settings; L = s.view_layers[0]; L.use_pass_mist = True; m = s.world.mist_settings; m.start, m.depth, m.falloff = haze[0], haze[1] - haze[0], 'LINEAR'; raw = path.rsplit('.', 1)[0] + '_raw'; f.media_type = 'MULTI_LAYER_IMAGE'; f.file_format = 'OPEN_EXR_MULTILAYER'; f.color_depth = '16'; r.filepath = raw + '.exr'; bpy.ops.render.render(write_still=True)
-    c, z = layers(raw + '.exr'); at = (.3, -.2)
-    if sun is not None: o = s.camera; bpy.context.view_layer.update(); q = see(s, o, o.matrix_world.translation + Vector(sun) * 1000); at = (q.x, 1 - q.y)
+    c, z = layers(raw + '.exr')
+    if at is None and sun is None: at = (.3, -.2)
+    if at is None: o = s.camera; bpy.context.view_layer.update(); q = see(s, o, o.matrix_world.translation + Vector(sun) * 1000); at = (q.x, 1 - q.y)
     grade.finish(c, z, path, sun=at, haze=haze[2], **k); os.remove(raw + '.exr')
 def layers(path):  # the light and how deep in the haze (0..1, soft at the edges) out of a file with layers
     import OpenImageIO as oiio, numpy as np; i = oiio.ImageInput.open(path); C, Z, k = {}, None, 0

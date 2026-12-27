@@ -1,6 +1,6 @@
 # Film 2, recorded: the water and what lives in it: the surface, the net of light on the stones, lilies, pads, koi, stones.
 from stage import *
-def surface(size=30, rings=None, calm=1., blue=0.):
+def surface(size=30, rings=None, calm=1., blue=0., glint=0.):
     """clear water at z = 0. rings: [(x, y, second it began, strength)]. For the shadow of the sun it is a window with a net of light in it"""
     m = bpy.data.materials.new('water'); m.use_nodes = True; n = Net(m.node_tree); p = n('NewGeometry').outputs['Position']; t = value(n, lambda t: t)
     slow = n('VectorMath', {0: p, 1: (1., 1.9, 1.)}, operation='MULTIPLY').outputs[0]; h = n.math('ADD', n.math('MULTIPLY', n.noise(slow, .9, 2., .5, n.math('MULTIPLY', t, .35)), .060 * calm), n.math('MULTIPLY', n.noise(slow, 5.5, 2., .5, n.math('MULTIPLY', t, .8)), .0065 * calm))
@@ -15,6 +15,8 @@ def surface(size=30, rings=None, calm=1., blue=0.):
     sun = n.math('ADD', .30, n.math('MULTIPLY', net, 9.)); shine = n('BsdfTransparent', {'Color': n('CombineColor', {0: sun, 1: sun, 2: sun})})
     F = n('Fresnel', {'IOR': 1.33, 'Normal': nor}); body = n('MixShader', {0: F, 1: n('BsdfRefraction', {'Color': (.93, .985, 1.), 'Roughness': 0., 'IOR': 1.33, 'Normal': nor}), 2: n('BsdfAnisotropic', {'Color': (1, 1, 1), 'Roughness': .035, 'Normal': nor})})
     if blue: body = n('MixShader', {0: blue, 1: body, 2: n('BsdfDiffuse', {'Color': (.03, .22, .62)})})  # seen from far and flat, water only shows the pale edge of the sky
+    if glint:  # small suns on the waves, each lives a moment
+        v = n('TexVoronoi', {'Vector': p, 'Scale': 7.}, feature='F1'); g = n.noise(p, 5.5, 1., .5, n.math('MULTIPLY', t, 1.6)); q = n.math('MULTIPLY', n.math('MULTIPLY', n.math('SUBTRACT', .20, v.outputs['Distance']), 9., clamp=True), n.math('MULTIPLY', n.math('SUBTRACT', g, .60), 12., clamp=True)); body = n('AddShader', {0: body, 1: n('Emission', {'Color': (1., .95, .82), 'Strength': n.math('MULTIPLY', q, glint)})})
     n('OutputMaterial', {'Surface': n('MixShader', {0: n('LightPath').outputs['Is Shadow Ray'], 1: body, 2: shine})})
     return put(mesh('water', [(-size, -size, 0), (size, -size, 0), (size, size, 0), (-size, size, 0)], [(0, 1, 2, 3)], m, smooth=False))
 

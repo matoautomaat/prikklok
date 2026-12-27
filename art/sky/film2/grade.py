@@ -11,12 +11,14 @@ def shafts(b, at, n=60, reach=.85):  # b: what is bright, at: the sun on the pic
     return o / s
 def tone(x):  # a soft shoulder that keeps the colour
     x = np.maximum(x, 0); l = (x * [.25, .62, .13]).sum(-1, keepdims=True); m = l * (1 + l / 5.) / (1 + l); y = x * (m / np.maximum(l, 1e-5)); over = np.maximum(y - .86, 0); return np.where(y > .86, .86 + .14 * (1 - np.exp(-over / .14)), y)
-def finish(rgb, z, out, expo=1., sun=(.3, -.1), haze=.5, hazecol=(1., .93, .70), ray=.5, bloom=.10, sat=1.12, warm=1., size=None, night=0., sky=.25, smooth=0.):
+def finish(rgb, z, out, expo=1., sun=(.3, -.1), haze=.5, hazecol=(1., .93, .70), ray=.5, bloom=.10, sat=1.12, warm=1., size=None, night=0., sky=.25, smooth=0., beams=0., t=0.):
     h, w = z.shape; s = h / 590; far = (z > .9995).astype(np.float32);
     if smooth: far = blur(far, 2 * smooth * s); z = blur(z, 2 * smooth * s); rgb = soft(np.minimum(rgb, 6), .55 * smooth * s)
     f = np.clip(z, 0, 1) ** .8 * haze * (1 + (sky - 1) * far); yy, xx = np.mgrid[0:h, 0:w]; d = np.hypot((xx / w - sun[0]) * w / h, yy / h - sun[1]); near = np.exp(-d * 1.5)
     c = rgb * expo; hazecol = np.array(hazecol) * (1 - night) + np.array((.115, .105, .185)) * night; ray *= 1 - .8 * night; hc = hazecol[None, None] * (.62 + 1.7 * near[..., None]); c = c * (1 - f[..., None]) + hc * f[..., None]
     if ray: l = np.clip(c.max(-1) - .75, 0, 2.5) * np.clip(z * 6, 0, 1); r = blur(shafts(blur(l, 1.2 * s), sun), 1.5 * s); c = c + np.array(hazecol) * (r * ray * (.35 + 1.4 * near))[..., None]
+    if beams:  # broad beams out of the sun, seen in the haze: they turn very slowly
+        an = np.arctan2(yy / h - sun[1], (xx / w - sun[0]) * w / h); b = sum(np.sin(an * f + a + t * v) * k for f, a, v, k in ((23, .4, .10, .5), (41, 2.1, -.13, .32), (67, 4.4, .17, .22))); b = np.clip(b * 1.25, 0, 1) ** 1.3 * np.exp(-d * .85) * (.22 + .78 * np.clip(z * 2.2, 0, 1)); c = c + np.array(hazecol) * (b * beams)[..., None]
     hot = np.clip(c - .95, 0, 6); c = c + bloom * (soft(hot, 3 * s) * 1.0 + soft(hot, 11 * s) * 1.2 + soft(hot, 34 * s) * 1.2)
     y = tone(c); g = (y * [.25, .62, .13]).sum(-1, keepdims=True); y = np.clip(g + (y - g) * sat, 0, 1); p = np.where(y > .0031308, 1.055 * y ** (1 / 2.4) - .055, 12.92 * y); p = p + (p * p * (3 - 2 * p) - p) * .30; v = 1 - .10 * np.clip(np.hypot((xx / w - .5) * 1.5, yy / h - .5) - .35, 0, 1)[..., None]; p = np.clip(p * v, 0, 1)
     im = Image.fromarray((p * 255 + .5).astype(np.uint8)); im = im.resize(size, Image.LANCZOS) if size else im; im.save(out)

@@ -13,6 +13,13 @@ path = lambda x, z: 0. if z < -5 or z > 46 else ease((1.55 + .25 * sin(z * 1.7) 
 house = lambda x, z: abs(x) < 16.6 and -28 < z < -6.4
 drift = lambda x, z: .5 + .5 * sin(x * .23 + 1.7 * sin(z * .15)) * cos(z * .21 + 1.3 * sin(x * .11))
 free = lambda x, z, e=.3: inland(x, z) < -.5 and not house(x, z) and hyp(x - PO['x'], z - PO['z']) > PO['r'] + e and path(x, z) < .3
+MOVE = []  # everything that moves in the wind or the air: f(T)
+def swing(o, x, z, k=.05, k2=0.):  # a plant sways round the way it stands
+    a, b = o.rotation_euler.x, o.rotation_euler.y
+    def f(T): o.rotation_euler.x = a + k * (sin(T * 1.5 + x * .5 + z * .3) + .5 * sin(T * 2.7 + x * 1.3)); o.rotation_euler.y = b + k2 * (sin(T * 1.7 + z * .5 + x * .3) + .5 * sin(T * 2.9 + z * 1.3)) if k2 else b
+    MOVE.append(f)
+def move(T):
+    for f in MOVE: f(T)
 L3 = lambda x, z, h=0.: (x, -z, top(x, z) + h)
 vc = lambda n: n('VertexColor', layer_name='col').outputs[0]; per = lambda n: n('ObjectInfo').outputs['Random']; mixc = lambda a, b, k: tuple(mix(x, y, k) for x, y in zip(a, b))
 
@@ -27,7 +34,8 @@ def game_mat(name, bark=False):
     if bark: c = n.ramp(n.math('ADD', n.math('MULTIPLY', lum, 1.6), n.math('MULTIPLY', n.noise(n('VectorMath', {0: g3, 1: (6, 6, 1.1)}, operation='MULTIPLY').outputs[0], 1.6, 6.), .55)), [(.25, lin('#3b2a1e')), (.75, lin('#a88663'))]); up = n('SeparateXYZ', {0: n('NewGeometry').outputs['Normal']}).outputs[2]; c = n.col(n.math('MULTIPLY', n.math('SUBTRACT', n.math('ADD', n.math('MULTIPLY', up, .55), n.noise(g3, 2.2, 4.)), .62), 4., clamp=True), c, lin('#7d9a3a'))
     else: c = n('HueSaturation', {'Saturation': 1.08, 'Value': 2.35, 'Color': c}).outputs[0]; c = n.col(.35, c, n.ramp(n.noise(g3, 1.3, 5.), [(.3, (.62, .60, .58)), (.7, (1.25, 1.2, 1.12))]), 'MULTIPLY')
     c, k = awake(n, c); glass = n.math('GREATER_THAN', q.outputs['Alpha'], .503) if not bark else 0.; gl2 = n.math('MULTIPLY', glass, n.math('LESS_THAN', r.outputs[2], n.math('ADD', r.outputs[1], .002))) if not bark else 0.
-    b = n('BsdfPrincipled', {'Base Color': n.col(gl2, c, (.02, .035, .05)), 'Roughness': n.math('SUBTRACT', .78, n.math('MULTIPLY', gl2, .72)), 'Normal': n('Bump', {'Strength': n.math('SUBTRACT', .55, n.math('MULTIPLY', gl2, .55)), 'Distance': .035, 'Height': n.math('ADD', lum, n.math('MULTIPLY', n.noise(g3, 26., 3.), .10))})}); a = im.outputs['Alpha']
+    raw = n('SeparateColor', {0: im.outputs['Color']}); lamp = n.math('MULTIPLY', n.math('MULTIPLY', n.math('SUBTRACT', raw.outputs[0], .55), 5., clamp=True), n.math('LESS_THAN', raw.outputs[2], .26)); glow = n.math('ADD', n.math('MULTIPLY', lamp, 2.4), n.math('MULTIPLY', gl2, n.math('MULTIPLY', n.math('SUBTRACT', n.noise(g3, .33, 1.), .40), 3.2, clamp=True)))
+    b = n('BsdfPrincipled', {'Emission Color': (1., .66, .30), 'Emission Strength': n.math('MULTIPLY', k, glow), 'Base Color': n.col(gl2, c, (.02, .035, .05)), 'Roughness': n.math('SUBTRACT', .78, n.math('MULTIPLY', gl2, .72)), 'Normal': n('Bump', {'Strength': n.math('SUBTRACT', .55, n.math('MULTIPLY', gl2, .55)), 'Distance': .035, 'Height': n.math('ADD', lum, n.math('MULTIPLY', n.noise(g3, 26., 3.), .10))})}); a = im.outputs['Alpha']
     n('OutputMaterial', {'Surface': n('MixShader', {0: 1. if bark else n.math('GREATER_THAN', a, .42), 1: n('BsdfTransparent'), 2: b})}); return m
 def card(uv, t):  # a flat card with painted twigs: real leaves grow there now
     A = ALPHA; w, h = A.size; q = [(uv[i * 2] * w, uv[i * 2 + 1] * h) for i in t]; return any(A.getpixel((int(clamp(sum(a * p[0] for a, p in zip(b, q)), 0, w - 1)), int(clamp(sum(a * p[1] for a, p in zip(b, q)), 0, h - 1)))) < 108 for b in BARY)
@@ -85,7 +93,7 @@ def tone_by_object(n): c = vc(n); r = per(n); return n('HueSaturation', {'Hue': 
 
 def lay(V, T=0., seed=5, grass=1., flowers=1., leaves=1., house_on=True, wind=1., skip=None):
     """V: what the lens sees (View). T: the second, for the wind"""
-    R = random.Random(seed); u = R.uniform; bend = lambda x, y, k=.05: wind * k * (sin(T * 1.5 + x * .5 + y * .3) + .5 * sin(T * 2.7 + x * 1.3))
+    R = random.Random(seed); u = R.uniform; bend = lambda *a: 0.
     LEVEL[0] = WATER; pos = lambda n: n('NewGeometry').outputs['Position']
     def soil(n): earth = n.col(n('SeparateColor', {0: vc(n)}).outputs[0], n.ramp(n.noise(pos(n), 1.4, 6.), [(.3, lin('#4f7424')), (.7, lin('#86a63a'))]), n.ramp(n.noise(pos(n), 3.5, 7.), [(.3, lin('#a98c62')), (.7, lin('#e3cfa4'))])); return n.col(n.math('MULTIPLY', n.math('SUBTRACT', WATER + .06, n('SeparateXYZ', {0: pos(n)}).outputs[2]), 12., clamp=True), earth, n.ramp(n.noise(pos(n), 2.2, 5.), [(.3, lin('#c4b088')), (.7, lin('#f6e8c4'))]))
     lawn = mat('lawn', rough=.95, bump=(30, .6), wet=True, make=soil)
@@ -104,7 +112,7 @@ def lay(V, T=0., seed=5, grass=1., flowers=1., leaves=1., house_on=True, wind=1.
         d = V.far(x, z); P = pink if D['pink'][i] else green; Q = random.Random(i); c, w = cos(yaw), sin(yaw); per_tip = max(3, int((26 if d < 30 else 15) * leaves))
         for t in D['tips'][k[-1]]:
             X, Z, Y = x + (t[0] * c + t[2] * w) * s, z + (t[2] * c - t[0] * w) * s, y0 + t[1] * s
-            for j in range(per_tip): r = 1.05 * s * Q.random() ** .45; a, h = Q.uniform(0, 6.3), Q.uniform(-1, 1); o = put(Q.choice(P), (X + r * cos(a) * (1 - h * h) ** .5, -Z + r * sin(a) * (1 - h * h) ** .5, Y + r * h * .75), (Q.uniform(-.5, .5) + bend(X, Z), Q.uniform(-.5, .5), Q.uniform(0, 6.3)), Q.uniform(.95, 1.55) * s * (1.25 if d > 30 else 1.)); 
+            for j in range(per_tip): r = 1.05 * s * Q.random() ** .45; a, h = Q.uniform(0, 6.3), Q.uniform(-1, 1); o = put(Q.choice(P), (X + r * cos(a) * (1 - h * h) ** .5, -Z + r * sin(a) * (1 - h * h) ** .5, Y + r * h * .75), (Q.uniform(-.5, .5) + bend(X, Z), Q.uniform(-.5, .5), Q.uniform(0, 6.3)), Q.uniform(.95, 1.55) * s * (1.25 if d > 30 else 1.)); swing(o, X, Z, .06 * wind, .04 * wind)
     tuft = [blades(gm, 46, .10, .34, .0050, .13, .75, i) for i in range(7)]; tall = [blades(gm, 30, .25, .55, .0048, .12, .6, 30 + i, '#578426', '#d3dc7c') for i in range(4)]; wide = [blades(gm, 40, .12, .36, .011, .24, .7, 50 + i, seg=3) for i in range(5)]
     def spots(n, near, far):  # places in front of the lens, as many near as far on the picture
         o = 0; e, dd = V.e, V.d
@@ -112,7 +120,7 @@ def lay(V, T=0., seed=5, grass=1., flowers=1., leaves=1., house_on=True, wind=1.
             f = near + (far - near) * R.random() ** 1.35; s = u(-1, 1) * (f * V.k + 1.5); x, z = e.x + dd.x * f - dd.y * s, -(e.y + dd.y * f + dd.x * s)
             if free(x, z, -.1): yield x, z, f; o += 1
             if o >= n: return
-    for x, z, f in spots(int(21000 * grass), .6, 17): k = .75 + .55 * nz(x * .5, z * .5, 3); put(R.choice(tall if nz(x * .35, z * .35, 8) > .22 else tuft), L3(x, z, -.015), (bend(x, z), bend(z, x, .03), u(0, 6.3)), k * u(.75, 1.25))
+    for x, z, f in spots(int(21000 * grass), .6, 17): k = .75 + .55 * nz(x * .5, z * .5, 3); swing(put(R.choice(tall if nz(x * .35, z * .35, 8) > .22 else tuft), L3(x, z, -.015), (bend(x, z), bend(z, x, .03), u(0, 6.3)), k * u(.75, 1.25)), x, z, .07 * wind, .04 * wind)
     for x, z, f in spots(int(24000 * grass), 14, 62): put(R.choice(wide), L3(x, z, -.02), (bend(x, z), 0, u(0, 6.3)), u(.8, 1.4) * (.8 + .4 * nz(x * .4, z * .4, 3)))
     K = {k: [flower(k, fm, i) for i in range(3)] for k in ('daisy', 'buttercup', 'corn', 'lupin', 'rose', 'poppy')}
     def kind(x, z): a, b = nz(x * .16, z * .16, 21), nz(x * .22, z * .22, 47); w = [('daisy', .9 + a), ('buttercup', .55 - a * 1.6), ('corn', .5 + b * 1.8), ('lupin', .30 - b * 1.7), ('rose', .22 + a * b * 6), ('poppy', .25 - a * 1.1)]; w = [(k, max(0, q)) for k, q in w]; t = u(0, sum(q for _, q in w)); 
@@ -124,16 +132,21 @@ def lay(V, T=0., seed=5, grass=1., flowers=1., leaves=1., house_on=True, wind=1.
         return 'daisy'
     for x, z, f in list(spots(int(3600 * flowers), .9, 20)) + list(spots(int(5200 * flowers), 14, 58)):
         if nz(x * .45, z * .45, 60) < -.16: continue
-        k = pick(x, z); k = 'daisy' if k == 'lupin' and hyp(x - 12, z - 11) < 9 else k; put(K[k][R.randrange(3)], L3(x, z, -.01), (bend(x, z, .06), bend(z, x, .04), u(0, 6.3)), u(.85, 1.3) * (1.0 if f < 14 else 1.35 if f < 28 else 1.8))
+        k = pick(x, z); k = 'daisy' if k == 'lupin' and hyp(x - 12, z - 11) < 9 else k; swing(put(K[k][R.randrange(3)], L3(x, z, -.01), (bend(x, z, .06), bend(z, x, .04), u(0, 6.3)), u(.85, 1.3) * (1.0 if f < 14 else 1.35 if f < 28 else 1.8)), x, z, .07 * wind, .05 * wind)
     return R
 
 def petals(n, box, T, m, seed=3, size=.035, fall=.28):  # blossom leaves in the air: box = (x0, x1, y0, y1, z0, z1) of the game
-    Q = random.Random(seed); d = mesh('petal', *petal(1., .42, .8, .25, lin('#ffc3d6'), lin('#fff0f4'), 4, 5)[:2], m, col=petal(1., .42, .8, .25, lin('#ffc3d6'), lin('#fff0f4'), 4, 5)[2]); x0, x1, y0, y1, z0, z1 = box
-    for i in range(n): a, b, c, s, w = Q.random(), Q.random(), Q.random(), Q.uniform(.7, 1.3), Q.uniform(0, 6.3); y = y1 - ((y1 - y0) * b + fall * s * T) % (y1 - y0); x = x0 + ((x1 - x0) * a + .35 * T * s) % (x1 - x0) + .25 * sin(T * 1.3 + w); z = mix(z0, z1, c); put(d, (x, -z, y), (T * 1.7 * s + w, T * 1.1 + w * 2, w * 3), size * s)
-def butterflies(n, at, T, seed=8, size=.075, cols=(('#ff9a2e', '#ffd36a'), ('#5c8dff', '#c4d8ff'), ('#ffffff', '#fff1c8'))):  # at(i, T) -> x, y, z of the game
-    P = []; m = mat('wing', rough=.5, thin=.5, night=False, make=vc)
+    Q = random.Random(seed); v, q, c = petal(1., .42, .8, .25, lin('#ffc3d6'), lin('#fff0f4'), 4, 5); d = mesh('petal', v, q, m, col=c); x0, x1, y0, y1, z0, z1 = box
     for i in range(n):
-        a, b = map(lin, cols[i % len(cols)]); f = .25 + .95 * abs(sin(T * 11 + i * 2.1)); parts = []
+        def f(T, o=put(d), a=Q.random(), b=Q.random(), c=Q.random(), s=Q.uniform(.7, 1.3), w=Q.uniform(0, 6.3)): y = y1 - ((y1 - y0) * b + fall * s * T) % (y1 - y0); x = x0 + ((x1 - x0) * a + .35 * T * s) % (x1 - x0) + .25 * sin(T * 1.3 + w); z = mix(z0, z1, c); k = min(1., (y - y0) * 4, (y1 - y) * 4, (x - x0 + .25) * 4, (x1 + .25 - x) * 4); o.location = (x, -z, y); o.rotation_euler = (T * 1.7 * s + w, T * 1.1 + w * 2, w * 3); o.scale = (size * s * max(.001, k),) * 3
+        f(T); MOVE.append(f)
+def butterflies(n, at, T, seed=8, size=.075, cols=(('#ff9a2e', '#ffd36a'), ('#5c8dff', '#c4d8ff'), ('#ffffff', '#fff1c8'))):  # at(i, T) -> x, y, z of the game
+    m = mat('wing', rough=.5, thin=.5, night=False, make=vc)
+    for i in range(n):
+        a, b = map(lin, cols[i % len(cols)])
         for s in (1, -1):
-            for L, W, an in ((1., .55, .75), (.72, .50, 2.0)): v, q, c = petal(L, W, .1, 0, a, b, 5, 7); M = Matrix.Rotation(s * -f, 4, 'Y') @ Matrix.Rotation(-s * an, 4, 'Z'); parts.append(moved((v, q, [tuple(k * (.12 if (j // 6) >= 7 or j % 6 in (0, 5) else 1) for k in e) for j, e in enumerate(c)]), M))
-        v, q, c = join(parts); x, y, z = at(i, T); put(mesh('fly', v, q, m, col=c), (x, -z, y), (.5 * sin(i), .3, i * 2.2 + .6 * sin(T + i)), size)
+            parts = []
+            for L, W, an in ((1., .55, .75), (.72, .50, 2.0)): v, q, c = petal(L, W, .1, 0, a, b, 5, 7); M = Matrix.Rotation(-s * an, 4, 'Z'); parts.append(moved((v, q, [tuple(k * (.12 if (j // 6) >= 7 or j % 6 in (0, 5) else 1) for k in e) for j, e in enumerate(c)]), M))
+            v, q, c = join(parts)
+            def f(T, o=put(mesh('fly', v, q, m, col=c)), i=i, s=s): x, y, z = at(i, T); w = .25 + .95 * abs(sin(T * 11 + i * 2.1)); o.matrix_world = Matrix.Translation((x, -z, y)) @ Euler((.5 * sin(i), .3, i * 2.2 + .6 * sin(T + i))).to_matrix().to_4x4() @ Matrix.Rotation(-s * w, 4, 'Y') @ Matrix.Scale(size, 4)
+            f(T); MOVE.append(f)
