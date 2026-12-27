@@ -709,7 +709,7 @@ export function createHunt(context) {
         const up = high.get(e.id) || 0; if (up) high.set(e.id, up > .02 ? up * Math.exp(-7 * dt) : 0); // who flew comes down to you, not in one jump
         B.place(mix(b.x, e.x, a), mix(b.y + (b.lift || 0), e.y + (e.lift || 0), a) + up, mix(b.z, e.z, a), b.yaw + turn(e.yaw - b.yaw) * a);
         // The last blow ends it: it lies still for a moment and is gone in the puff.
-        B.fade(e.hp > 0 ? e.id === 'echo' ? .74 : e.boss ? 1 : whole.veil(e.id, thinFor(B.root.position, B, w.camera.position) /* the lens inside it */, dt) : view.fading(e) ? Math.max(0, B.veil - dt * 3) : B.veil);
+        B.fade(e.hp > 0 ? e.id === 'echo' ? .74 : e.boss ? 1 : whole.veil(e.id, thinFor(B.root.position, B, w.camera.position, p) /* the lens inside it, or it stands before you */, dt) : view.fading(e) ? Math.max(0, B.veil - dt * 3) : B.veil);
       }
       if (active && F.primary.boss) fought = { id: F.primary.id, at: performance.now() }; if (finale.on) dry = performance.now(); /* who watches a film is there */ if (active && !finale.on) { camera(dt, L); hud.update(F, events, dt); fetchFilm(); }
     }
