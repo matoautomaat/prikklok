@@ -9,6 +9,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { BY_ID } from './rules/species.js';
 import { bytes, once } from '../fetch.js';
 import { coarse } from '../herd.js';
+import { request } from './thin.js';
 import { createSkin, shapeOf } from './beasts/_skin.js';
 import { CH, Frame, compile, createMover, rigOf, sample } from './beasts/_move.js';
 import { ACTS } from './beasts/_acts.js';
@@ -64,6 +65,12 @@ export async function createBeasts(look, { hold = HOLD, now = () => performance.
     const g = o.geometry, r = o.ranges.at(-1), I = g.index.array; if (r[1] < 1500) return r; const v = new THREE.BufferGeometry(); v.setAttribute('position', g.attributes.position); v.setIndex(new THREE.BufferAttribute(I.slice(r[0], r[0] + r[1]), 1));
     const f = coarse(v, [o.h * 0.08], false, 300).pop(); if (!f) return r; const all = new I.constructor(I.length + f.list.length); all.set(I); all.set(f.list, I.length); g.setIndex(new THREE.BufferAttribute(all, 1)); return [I.length, f.list.length, f.list.length];
   }
+  // Between those: the near form with fewer corners, never more than a point or so beside it (thin.js, beside the game), so an animal further on costs half and looks the same
+  async function finer(o, scale) {
+    o.fine = []; const g = o.geometry, r = o.ranges[0], n = g.attributes.position.count / 2, l = await look.ask(request(g, [.012, .02, .035, .06, .1, .16], { painted: true, scale, only: g.index.array.slice(r[0], r[0] + r[1]) })); if (!l.length) return;
+    const I = g.index.array, all = new I.constructor(I.length + l.reduce((s, f) => s + f.idx.length * 2, 0)); all.set(I); let k = I.length; for (const { cell, idx } of l) { const c = idx.length; o.fine.push({ cell, r: [k, c, c * 2] }); all.set(idx, k); k += c; for (let i = 0; i < c; i += 3) { all[k++] = idx[i] + n; all[k++] = idx[i + 2] + n; all[k++] = idx[i + 1] + n; } } g.setIndex(new THREE.BufferAttribute(all, 1));
+  }
+  const rangeOf = (b, form, last) => { if (b.level > 1 && b.tiny && form.dots) return form.dots; let r = form.ranges[Math.min(b.level, last)]; if (b.level < 2 && b.room && form.fine) for (const f of form.fine) if (f.cell <= b.room && f.r[1] < r[1]) r = f.r; return r; };
   // ---------------------------------------------------------------- one form, ready to be made: shape, bones, actions
   function build(id, stage, f, own) {
     const s = BY_ID[id], st = s.stages[stage], [gait, set] = RIG[s.rig][stage], mine = merge(own || {}, own?.[stage ? 'grown' : 'young']);
@@ -94,7 +101,7 @@ export async function createBeasts(look, { hold = HOLD, now = () => performance.
     const old = pool.get(form)?.pop(); if (old) { skin.setHue(old.mat, hue); old.move.reset(); return old; }
     const mat = skin.make(form, hue), mesh = new THREE.SkinnedMesh(form.geometry, mat), frame = new Frame(form.rig.n); mesh.bindMode = THREE.DetachedBindMode; mesh.bind(frame, new THREE.Matrix4()); mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, form.h * 0.5, 0), form.h * 0.85 + form.r); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
     const b = { mesh, mat, frame, form, move: createMover(form, form.rig, ++count), level: 0, line: true }, g = form.geometry, last = form.ranges.length - 1, F = form.face, rest = F.lid || {};
-    mesh.onBeforeRender = () => { const r = b.level > 1 && b.tiny && form.dots ? form.dots : form.ranges[Math.min(b.level, last)]; g.setDrawRange(r[0], b.line ? r[2] : r[1]); }; mesh.onBeforeShadow = () => { const r = form.ranges[last]; g.setDrawRange(r[0], r[1]); };
+    mesh.onBeforeRender = () => { const r = rangeOf(b, form, last); g.setDrawRange(r[0], b.line ? r[2] : r[1]); }; mesh.onBeforeShadow = () => { const r = form.ranges[last]; g.setDrawRange(r[0], r[1]); };
     b.calm = MOODS.calm.slice(); if (rest.top !== undefined) b.calm[0] = rest.top; if (rest.slant !== undefined) b.calm[1] = rest.slant; if (rest.bow !== undefined) b.calm[2] = rest.bow; if (rest.low !== undefined) b.calm[3] = rest.low; return b;
   }
 
@@ -161,18 +168,18 @@ export async function createBeasts(look, { hold = HOLD, now = () => performance.
   function free(b) { const i = live.indexOf(b); if (i < 0) return; live.splice(i, 1); b.root.removeFromParent(); b.now = b.then = b.at = b.over = null; const o = b.body; b.body = null; if (!o) return; o.mesh.removeFromParent(); const l = pool.get(o.form) || pool.set(o.form, []).get(o.form); if (l.length < (o.form.horde ? CROWD : 3)) l.push(o); else drop(o); const k = kinds.get(b.id); if (k) k.used = now(); }
 
   // ---------------------------------------------------------------- everybody, once a picture. Far away: less often, simpler
-  const order = [];
+  const order = []; let spare = false; // PACKS: a whole pack stands near on a light phone (wild.js): only who is large in the picture keeps its curls
   function update(dt, t, camera) {
     frame++; if (now() - swept > 1000) { swept = now(); tidy(); } if (!(dt > 0)) return; dt = Math.min(dt, 0.1); const Q = look.Q || {}, half = (camera?.projectionMatrix.elements[5] || 1.7) / 2; if (camera) camera.getWorldPosition(eye); order.length = 0;
     for (let i = 0; i < live.length; i++) { const b = live[i]; if (!b.body || !b.root.parent) continue; const d = camera ? eye.distanceTo(b.root.position) : 5; b.big = b.h * b.size / b.tall / Math.max(0.3, d) * half; b.dist = d; order.push(b); }
     for (let i = 1; i < order.length; i++) { const b = order[i]; let j = i - 1; while (j >= 0 && order[j].big < b.big) { order[j + 1] = order[j]; j--; } order[j + 1] = b; }
     let made = false; for (let i = 0; i < order.length; i++) {
-      const b = order[i], o = b.body, was = o.level, k = look.fighting ? i < 1 ? 1 : 2.2 : i < 5 ? 1 : 1.6; /* LIGHT: in a fight only the largest in the picture carries every hair */ o.level = b.big > (was === 0 ? 0.075 : 0.09) * k ? 0 : b.big > (was <= 1 ? 0.034 : 0.042) ? 1 : 2; if (o.form.horde && i > 5) o.level = Math.max(o.level, i > 11 ? 2 : 1); if (o.form.many && Q.outline === false && i > 0) o.level = Math.max(o.level, i > 2 ? 2 : 1); /* THE HERD on a phone: five big ones at once, only the nearest with every hair, the fourth and fifth simple */ o.tiny = b.big < (o.tiny ? 0.029 : 0.026); if (o.tiny && o.level > 1 && !o.form.dots && !made) { o.form.dots = dots(o.form); made = true; } o.line = Q.outline !== false && o.level < 2 && !o.form.horde; o.mesh.castShadow = !!Q.shadow && !o.form.horde && b.dist < Math.min(24, (Q.box || 20) * 0.9);
+      const b = order[i], o = b.body, was = o.level, k = look.fighting ? i < 1 ? 1 : 2.2 : i < 5 ? 1 : 1.6; /* LIGHT: in a fight only the largest in the picture carries every hair */ o.level = b.big > (was === 0 ? 0.075 : 0.09) * k ? 0 : b.big > (was <= 1 ? 0.034 : 0.042) ? 1 : 2; if (b.mate && i) o.level = Math.max(o.level, 1); if (spare && !b.me) o.level = Math.max(o.level, b.big > (was > 1 ? .066 : .058) ? i || b.big < .16 ? 1 : 0 : 2); /* PACKS: of a pack only the leader carries every hair */ if (o.form.horde && i > 5) o.level = Math.max(o.level, i > 11 ? 2 : 1); if (o.form.many && Q.outline === false && i > 0) o.level = Math.max(o.level, i > 2 ? 2 : 1); /* THE HERD on a phone: five big ones at once, only the nearest with every hair, the fourth and fifth simple */ o.tiny = b.big < (o.tiny ? 0.029 : 0.026); if (o.tiny && o.level > 1 && !o.form.dots && !made) { o.form.dots = dots(o.form); made = true; } o.room = look.ask && b.dist > 3 && Q.name !== 'high' ? (b.dist - b.r) * (Q.name === 'low' ? 1.1 : .75) / (half * (look.tall || 390)) / b.size : 0; if (o.room > .008 && o.level < 2 && !o.form.fine && !made) { made = true; finer(o.form, b.size); } o.line = Q.outline !== false && o.level < 2 && !o.form.horde; o.mesh.castShadow = !!Q.shadow && !o.form.horde && b.dist < Math.min(24, (Q.box || 20) * 0.9);
       b.rest += dt; const every = o.form.horde && i > 5 ? i > 11 ? 3 : 2 : o.level < 2 ? 1 : b.big > 0.02 ? 2 : 3; if (every > 1 && (frame + b.skip) % every) continue; b.tick(Math.min(b.rest, 0.12), i === 0, o.level === 2 && b.big < 0.025); b.rest = 0;
     }
   }
   function dispose() { for (const b of [...live]) free(b); for (const k of kinds.values()) clear(k); kinds.clear(); gone.clear(); for (const l of pool.values()) l.forEach(drop); pool.clear(); }
   // once, while nothing moves yet: the program all creatures share, so the first one that comes in costs no hiccup
   let kept = null; async function warm(scene) { if (kept || !look.compile) return; kept = bodyOf(stand('bambas', 0), 'plain'); kept.mesh.visible = false; scene.add(kept.mesh); try { await look.compile(); } finally { kept.mesh.removeFromParent(); } }
-  return { load, ready, real, make, free, update, tidy, warm, dispose, live, get held() { return [...kinds.keys()]; }, get count() { return live.length; } };
+  return { load, ready, real, make, free, update, tidy, warm, dispose, live, set spare(v) { spare = !!v; }, get spare() { return spare; }, get held() { return [...kinds.keys()]; }, get count() { return live.length; } };
 }

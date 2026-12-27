@@ -279,8 +279,10 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   function lay(b, open) { b.show = []; for (const tag in b.buf) { const [name, i] = tag.split('@'), o = b.buf[tag], ex = {}; for (const k in o.extra) ex[k] = [o.extra[k], WIDTH[k]]; const q = strew(PAINT[name](), o, ex, { name }); q.isle = i ? isles[i] : null; const [from, to0] = SHOW[name], to = open && FAR_OUT[name] || to0; b.show.push({ q, from: name === 'path_lo' && !b.buf.path ? 0 : from, to }); } b.buf = null; }
   // everything of one paint becomes one object (herd.js: Field), cut into small squares so that little is drawn beside the picture
   // In the open world an isle that is far away (all of it) has a simpler form: isles: [{ x0, x1, z0, z1, far, show: what it is made of then }]
-  let isles = [], fields = [], sown = new Map(); const LEAFY = { fringe: 1.6, plant: 2.5, small: 1.6, water: 0.6, fall: 1.6, up: 3.5 };
-  function strew(mat, o, ex, { name, order = 0, runs = null }) { const pad = LEAFY[name] || 0.4, cuts = runs ? runs.map(([a, b]) => ({ from: a, count: b - a, box: boxOf(o.pos, o.idx, a, b, pad) })) : chop(o.pos, o.idx, 16, pad), q = { geo: geom(o.pos, o.nor, o.idx, ex), cuts, on: true }; let l = sown.get(mat); if (!l) sown.set(mat, l = { name, order, list: [] }); l.list.push(q); return q; }
+  const MIX = 32, LAP = 17, LAST = 70; let isles = [], fields = [], sown = new Map(); const LEAFY = { fringe: 1.6, plant: 2.5, small: 1.6, water: 0.6, fall: 1.6, up: 3.5 };
+  // SPEED: what of these is far away gets simpler forms after you have begun to play (echo/thin.js). What of a corner has to stay as it is: which way the ground looks, the light on the rock, how deep the water is and how near its shore (further than a metre is all the same)
+  const LATER = { land: (ex, o) => [{ a: Float32Array.from(o.nor), size: 3, w: .3 }], cliff: rocky, cliff_lo: rocky, cliff_only: rocky, water: ex => [{ a: ex.aW[0].slice(), size: 3, w: 2.5 }] }; function rocky(ex) { return [{ a: ex.color[0].slice(), size: 3, w: .3 }]; }
+  function strew(mat, o, ex, { name, order = 0, runs = null }) { const pad = LEAFY[name] || 0.4, cuts = runs ? runs.map(([a, b]) => ({ from: a, count: b - a, box: boxOf(o.pos, o.idx, a, b, pad) })) : chop(o.pos, o.idx, 16, pad), q = { geo: geom(o.pos, o.nor, o.idx, ex), cuts, on: true }; if (LATER[name]) q.raw = { pos: q.geo.attributes.position.array, idx: q.geo.index.array, extra: LATER[name](ex, o), cells: name.startsWith('cliff') ? [.12, .25, .6, 1.6] : [.07, .15, .4, 1] }; let l = sown.get(mat); if (!l) sown.set(mat, l = { name, order, list: [] }); l.list.push(q); return q; }
   function settle() { for (const [mat, l] of sown) { const f = new Field(mat, l.list); f.name = l.name; f.renderOrder = l.order; f.receiveShadow = l.name !== 'plant' && l.name !== 'small'; group.add(f); fields.push(f); trash.push(f); } sown = new Map(); }
 
   // A large flat turtle deck has no hills to triangulate. Keep the same
@@ -288,7 +290,8 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   const broadDeck = s => s.flat && !s.ragged && !s.hills?.length && s.x1 - s.x0 > 400;
   function island(s, lands) {
     const R = dice(s.id * 977 + 5), { pos, nor, idx, loops } = topOf(s, broadDeck(s) ? (T.blades ? 1.5 : 2) : T.rim), open = s2b.get(s).open, tag = open ? '@' + isles.length : '';
-    if (open) { const f = topOf(s, broadDeck(s) ? 4 : 1.5, 0.06, true); for (let i = 1; i < f.pos.length; i += 3) f.pos[i] -= 0.05; isles.push({ x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, far: false, show: [strew(ground(), f, {}, { name: 'land' })] }); } // a little lower, so what lies on it stays on it
+    if (open) { const f = topOf(s, broadDeck(s) ? 4 : 1.5, 0.06, true); for (let i = 1; i < f.pos.length; i += 3) f.pos[i] -= 0.05; const q = { x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, far: false, show: [strew(ground(), f, {}, { name: 'land' })], last: null, to: 0, out: false }; isles.push(q);
+      if (!T.blades && !broadDeck(s)) { const g = topOf(s, 4, 0.25, true); for (let i = 1; i < g.pos.length; i += 3) g.pos[i] -= 0.12; q.last = [strew(ground(), g, {}, { name: 'land' })]; } } // LIGHT: once more for an isle on the horizon, only on the lightest setting // a little lower, so what lies on it stays on it
     // the turf hangs over the edge a little: a soft lip under the grass
     add(s2b.get(s), 'land' + tag, pos, nor, idx); pos.length = nor.length = idx.length = 0;
     for (const l of loops) { const base = pos.length / 3, n = l.length; for (const [x, z] of l) { const [ox, oz] = outward(s, x, z, 0.4), y = s.top(x, z); pos.push(x, y, z, x + ox * 0.07, y - 0.09, z + oz * 0.07, x - ox * 0.10, y - 0.30, z - oz * 0.10); const c = 0.55; nor.push(0, 1, 0, ox * 0.8, c, oz * 0.8, ox * 0.9, -0.4, oz * 0.9); }
@@ -299,7 +302,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   // The rock under the turf. A cloth of broken blocks (the model 'cliff', 12 m wide and 9 m high) goes round the edge: straight
   // where you can walk or run along it, then it draws in and hangs down; where two sides meet it stops, and that is the keel.
   function cliffs(s, loops, lands, R, tag) {
-    const away = { pos: [], nor: [], idx: [], extra: { color: [], uv: [] } };
+    const away = { pos: [], nor: [], idx: [], extra: { color: [], uv: [] } }, last = { pos: [], nor: [], idx: [], extra: { color: [], uv: [] } };
     // The invisible underside can extend hundreds of metres. Walk its
     // inward normals over the distance grid made by topOf, at a coarser
     // spacing. dist still evaluates the exact outline at the waterline.
@@ -323,19 +326,20 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
         for (let m = 0; m < many; m++) { spot.length = id.length = 0; for (let i = 0; i < ix.count; i += 3) { for (let k = 0; k < 3; k++) { const q = one[ix.getX(i + k)]; let v = spot[q]; if (!v) { at(C.getX(q) + m * 12, -C.getY(q), C.getZ(q), v = spot[q] = []); if (up && C.getY(q) > -0.05) v[1] += up; } V[k] = v; } A.set(V[1][0] - V[0][0], V[1][1] - V[0][1], V[1][2] - V[0][2]); B.set(V[2][0] - V[0][0], V[2][1] - V[0][1], V[2][2] - V[0][2]); A.cross(B); const area = A.length(); if (area < 0.004) continue; A.divideScalar(area);
           for (let k = 0; k < 3; k++) { const q = one[ix.getX(i + k)], v = V[k], d = v[3]; let n = id[q]; if (n === undefined) { n = id[q] = pos.length / 3; const c = (0.62 + 0.38 * smooth(0, 0.07, d)) * (1.04 - 0.46 * smooth(0.25, 1.0, d)); pos.push(v[0], v[1], v[2]); nor.push(0, 0, 0); col.push(c * (1.02 - 0.06 * d), c, c * (1 + 0.10 * d)); uv.push(uvs.getX(q), uvs.getY(q)); } nor[n * 3] += A.x; nor[n * 3 + 1] += A.y; nor[n * 3 + 2] += A.z; idx.push(n); } } }
         for (let i = 0; i < nor.length; i += 3) { const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1; nor[i] /= l; nor[i + 1] /= l; nor[i + 2] /= l; }
-        if (name) add(s2b.get(s), name + tag, pos, nor, idx, { color: col, uv }); else add({ buf: { away } }, 'away', pos, nor, idx, { color: col, uv }); };
-      if (T.blades) make(model.cliff, 'cliff'); make(model.cliff_lo, T.blades ? 'cliff_lo' : 'cliff_only'); if (tag) make(farCloth(), '');
+        if (name) add(s2b.get(s), name + tag, pos, nor, idx, { color: col, uv }); else { const o = cloth === farCloth() ? away : last; add({ buf: { o } }, 'o', pos, nor, idx, { color: col, uv }); } };
+      if (T.blades) make(model.cliff, 'cliff'); make(model.cliff_lo, T.blades ? 'cliff_lo' : 'cliff_only'); if (tag) make(farCloth(), ''); if (tag && isles[isles.length - 1].last) make(farCloth(true), '');
     }
     if (away.idx.length) isles[isles.length - 1].show.push(strew(cliff(), away, { color: [away.extra.color, 3], uv: [away.extra.uv, 2] }, { name: 'cliff' }));
+    if (last.idx.length) isles[isles.length - 1].last.push(strew(cliff(), last, { color: [last.extra.color, 3], uv: [last.extra.uv, 2] }, { name: 'cliff' }));
   }
   // which corner of a cloth is the first one on that spot with that place in the picture
   const welded = new Map(); function weld(g) { let l = welded.get(g); if (l) return l; const p = g.attributes.position, u = g.attributes.uv, seen = new Map(); l = new Uint32Array(p.count); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i), u.getX(i), u.getY(i)].map(v => Math.round(v * 2048)).join(); if (!seen.has(k)) seen.set(k, i); l[i] = seen.get(k); } welded.set(g, l); return l; }
   // the same cloth once more in blocks of two metres, for isles far away
-  let cloth2 = null; function farCloth() {
-    if (cloth2) return cloth2; const A = model.cliff_lo.attributes.position, X = 6, Y = [0, -1.5, -3.6, -6.2, -9], pos = [], uv = [], idx = [];
-    for (let j = 0; j < Y.length; j++) for (let i = 0; i <= X; i++) { const x = i % X * 2; let h = 0, n = 0; for (let k = 0; k < A.count; k++) { const dx = Math.abs(A.getX(k) - x), w = Math.max(0, 1.2 - Math.min(dx, 12 - dx)) * Math.max(0, 1.4 - Math.abs(A.getY(k) - Y[j])); h += A.getZ(k) * w; n += w; } pos.push(i * 2, Y[j], n ? h / n : 0); uv.push(i / X, 1 + Y[j] / 9); }
+  const cloths = []; function farCloth(last = false) { // last: blocks of four metres, for the horizon
+    if (cloths[+last]) return cloths[+last]; const A = model.cliff_lo.attributes.position, X = last ? 3 : 6, W = 12 / X, Y = last ? [0, -2.4, -5.6, -9] : [0, -1.5, -3.6, -6.2, -9], pos = [], uv = [], idx = [];
+    for (let j = 0; j < Y.length; j++) for (let i = 0; i <= X; i++) { const x = i % X * W; let h = 0, n = 0; for (let k = 0; k < A.count; k++) { const dx = Math.abs(A.getX(k) - x), w = Math.max(0, 1.2 - Math.min(dx, 12 - dx)) * Math.max(0, 1.4 - Math.abs(A.getY(k) - Y[j])); h += A.getZ(k) * w; n += w; } pos.push(i * W, Y[j], n ? h / n : 0); uv.push(i / X, 1 + Y[j] / 9); }
     for (let j = 0; j < Y.length - 1; j++) for (let i = 0; i < X; i++) { const a = j * (X + 1) + i, b = a + X + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
-    cloth2 = new THREE.BufferGeometry(); cloth2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cloth2.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); cloth2.setIndex(idx); return cloth2;
+    const g = cloths[+last] = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
   }
   // Grass and creepers that hang over the edge.
   function hanging(s, loops, R, lands) {
@@ -466,13 +470,11 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
 
   // ---------------------------------------------------------------- water, falls, mist
   function pools(C) {
-    const all = { buf: {} };
     for (const v of C.water) { if (v.own) continue; /* it has a picture of its own */ let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [bx, bz, r] of v.blobs) { x0 = Math.min(x0, v.x + bx - r); x1 = Math.max(x1, v.x + bx + r); z0 = Math.min(z0, v.z + bz - r); z1 = Math.max(z1, v.z + bz + r); } x0 -= 1; z0 -= 1; x1 += 1; z1 += 1; const F = 0.5, nx = Math.ceil((x1 - x0) / F), nz = Math.ceil((z1 - z0) / F), pos = [], nor = [], aW = [], idx = [], ink = C.open && C.areaAt?.(v.x, v.z)?.key === 'moon' ? 1 : 0, id = new Int32Array((nx + 1) * (nz + 1)).fill(-1), sh = new Float32Array((nx + 1) * (nz + 1));
       for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) sh[j * (nx + 1) + i] = shoreOf(v, x0 + i * F, z0 + j * F);
-      const V = (i, j) => { const k = j * (nx + 1) + i; if (id[k] < 0) { const x = x0 + i * F, z = z0 + j * F, deep = v.land ? v.y - v.land.top(x, z) : 1; id[k] = pos.length / 3; pos.push(x, v.y, z); nor.push(0, 1, 0); aW.push(Math.max(deep, Math.min(0.55, Math.max(0, sh[k]) * 0.35)), sh[k], ink); } return id[k]; };
+      const V = (i, j) => { const k = j * (nx + 1) + i; if (id[k] < 0) { const x = x0 + i * F, z = z0 + j * F, deep = v.land ? v.y - v.land.top(x, z) : 1; id[k] = pos.length / 3; pos.push(x, v.y, z); nor.push(0, 1, 0); aW.push(Math.min(1.2, Math.max(deep, Math.min(0.55, Math.max(0, sh[k]) * 0.35))), Math.min(1.2, sh[k]), ink); } return id[k]; };
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * (nx + 1) + i; if (Math.max(sh[k], sh[k + 1], sh[k + nx + 1], sh[k + nx + 2]) < -0.02) continue; const a = V(i, j), b = V(i, j + 1), c = V(i + 1, j + 1), d = V(i + 1, j); idx.push(a, b, c, a, c, d); }
-      if (idx.length) add(all, 'water', pos, nor, idx, { aW }); }
-    const o = all.buf.water; if (o) strew(water(), o, { aW: [o.extra.aW, 3] }, { name: 'water', order: 2 });
+      if (idx.length) strew(water(), { pos, nor, idx }, { aW: [aW, 3] }, { name: 'water', order: 2 }); }
   }
   function falls(C, lands) {
     const pA = [], pB = [], R = dice(31), all = { buf: {} }, runs = [];
@@ -628,7 +630,9 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       const fight = clamp((N.nWide.value.x - 1) / 0.4, 0, 1), reach = far * rests * (1 + .27 * further), fn = reach * 0.3, dozen = reach * (0.36 - 0.16 * fight); if (N.nFar.value.y !== reach) N.nFar.value.set(fn, reach); for (const q of cells) { const dx = Math.max(q.x0 - eye.x, 0, eye.x - q.x1), dz = Math.max(q.z0 - eye.z, 0, eye.z - q.z1), d = hypot(dx, dz, Math.max(q.y0 - eye.y, 0, eye.y - q.y1)) /* also far below you, as the blades themselves do */, k = clamp((reach - d) / (reach - fn), 0, 1) * (hush > 1 ? 0.75 : 1.16 - 0.30 * fight), up = eye.y - q.y; q.d = d; q.on = k > (q.grass ? 0 : 0.75); const step = Math.max(4, q.n >> 4); q.count = Math.max(1, Math.min(q.n, Math.ceil(q.n * k * share / step) * step)); // in steps: else the row is written again at every pace
         { const light = fine && hush <= 1 && d * d + up * up < 7 ? 0 : d > (q.grass ? dozen : dozen / 2) ? 2 : 1; q.light = light; } }
       for (const b of bundles) { const d = hypot(Math.max(b.x0 - eye.x, 0, eye.x - b.x1), Math.max(b.z0 - eye.z, 0, eye.z - b.z1)) / (lod * (TIER[live].soon || 1) * (1 - 0.45 * hush)); for (const s of b.show) s.q.on = d >= s.from && d < s.to; }
-      for (const q of isles) { q.far = hypot(Math.max(q.x0 - eye.x, 0, eye.x - q.x1), Math.max(q.z0 - eye.z, 0, eye.z - q.z1)) > (q.far ? far * 1.2 : far * 1.3); for (const s of q.show) s.on = q.far; }
+      for (const q of isles) { const d = hypot(Math.max(q.x0 - eye.x, 0, eye.x - q.x1), Math.max(q.z0 - eye.z, 0, eye.z - q.z1)); q.far = d > (q.far ? far * 1.2 : far * 1.3);
+        // LIGHT, on the lightest setting: of a large isle you are on, what lies further than MIX has the simpler form too (its squares lie over each other for LAP metres, so there is never a gap); an isle beyond LAST has the simplest one
+        q.last && (q.out = live === 'low' && d > (q.out ? LAST * .94 : LAST)); q.to = live === 'low' && !q.far ? MIX + LAP : 0; for (const s of q.show) { s.on = q.far && !q.out || q.to > 0; s.from = q.to ? MIX : 0; } if (q.last) for (const s of q.last) s.on = q.out; }
       if (leaves) leaves.geometry.instanceCount = Math.ceil(leaves.geometry.attributes.aB.count * motes); muster(); if (N.nOpen.value) openAir(dt || 0);
     },
     // for the small games (echo/games/stage.js): this water, and one tree or stone of ours, to stand in a picture of their own
@@ -638,7 +642,8 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     set hush(v) { hush = v; }, set hole(v) { N.nHole = v; }, // the round hole of the world
     set brawl(v) { N.nWide.value.set(1 + 0.4 * v, 0.75 + 0.25 * v); }, // PLAY: in a fight a crown before you is gone, and further round you; a quarter of every leaf was still a wall of dots
     // once a picture, with the lens as it is now: the squares you see
-    cull(planes, every) { if (guest && cam) eye.setFromMatrixPosition(cam.matrixWorld); for (const m of meadows) m.cull(planes, every); const veil = guest && (b => guest.behind(eye, b)); for (const f of fields) f.cull(planes, every, f.name === 'cliff' && guest?.above ? ALL : f.name === 'cliff' || f.name === 'fringe' ? below : null, veil); if (guest?.field.parent?.visible) guest.field.cull(planes, every, null, veil); },
+    cull(planes, every, dot = 0) { if (cam) eye.setFromMatrixPosition(cam.matrixWorld); for (const m of meadows) m.cull(planes, every); const veil = guest && (b => guest.behind(eye, b)); for (const f of fields) f.cull(planes, every, f.name === 'cliff' && guest?.above ? ALL : f.name === 'cliff' || f.name === 'fringe' ? below : null, veil, eye, dot); if (guest?.field.parent?.visible) guest.field.cull(planes, every, null, veil); },
+    get fields() { return fields; },
     set guest(v) { guest = v; }, get guest() { return guest; }, // a mountain on the land (echo/peak_rock.js): its own Field, what stands behind it, and above: you stand on the land, so its outside edge is out of sight
     set below(b) { below = b; }, // the rock of the island you stand on: you never see it from there
     // after this build() may be called again: only the world that was standing is gone, not the paint
