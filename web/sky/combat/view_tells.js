@@ -78,13 +78,16 @@ export function createTells(ink, music, floor, camera = null) {
   const strikes = createStrikes({ ink, bone, right: () => right, up: () => up, lens: camera }); // STRIKES
   const k = { bone, ground, kick, right: () => right, up: () => up, foot: e => { const y = floor(e.x, e.z, e.y || 0); return v2.set(e.x, (Number.isFinite(y) && Math.abs(y - (e.y || 0)) < 1 ? y : e.y || 0) + .05, e.z); },
     wave(at, r, col) { const w = waves[wave++ % waves.length]; w.at.copy(at); w.r = r; w.col = col; w.left = 1; } };
-  const moves = createMoves(), signs = createSigns(ink, music, k), omens = createOmens(ink, k);
+  const tolls = new WeakMap(), moves = createMoves(), signs = createSigns(ink, music, k), omens = createOmens(ink, k);
   // What the rules tell about the others: it springs back, it calls, it mends. true: this was one of the quick blows.
   function heard(e, F, beast) {
     if (e.plain && (e.type === 'warn' || e.type === 'impact')) return true; // a normal attack: view_strike.js shows it, no sign before it
     if (e.type === 'warn') return signs.warn(e); if (e.type === 'impact') return signs.impact(e, F);
     const E = e.from, B = E && beast(E); if (!B?.body || !(E.hp > 0)) return false;
     if (e.type === 'spring') { B.stop(); B.start(leapOf(), 'leap'); k.kick(ground(a.set(E.x, (E.y || 0) + .05, E.z)), E.yaw, 8, 1.8, dust, .8); }
+    else if (e.type === 'stumble') { // MOOGUARD: its run hit nothing
+      if (B.body.form.acts.stumble) { B.stop(); B.start(B.body.form.acts.stumble, 'stumble'); } a.set(E.x + Math.sin(e.yaw) * .8, (E.y || 0) + .05, E.z + Math.cos(e.yaw) * .8); ground(a); for (const s of [-.9, 0, .9]) k.kick(a, e.yaw + s, 7, 2.6, dust, 1); }
+    else if (e.type === 'moo') { if (B.body.form.acts.moo && !E.cue && B.what !== 'stumble') { B.stop(); B.start(B.body.form.acts.moo, 'moo'); } k.wave(bone(a, B, 'head', 'hips'), 1.7, 0xff4a35); k.wave(a, 1, 0xff4a35); }
     else if (e.type === 'call') { B.do('call'); } else if (e.type === 'mend') { signs.mended(e, F); if (e.call) k.wave(bone(a, B, 'head', 'hips'), 1.2, 0xff4a35); }
     return false;
   }
@@ -109,6 +112,7 @@ export function createTells(ink, music, floor, camera = null) {
   }
   function show(B, e, low, F = null, dt = 0, { strong = false, reduced = false } = {}) {
     if (F) { moves.stand(B, e, F, dt); signs.show(B, e, low, strong); glint(B, e, reduced); if (e.cue?.light) return; if (B.body && e.cue && !OWN[e.cue.id] && e.cue.id !== 'wick') omens.show(B, e, low, reduced, dt); }
+    if (F && B.id === 'mooguard' && !e.cue && e.job === 'ring' && e.hp > 0) { const s = tolls.get(e) || { at: age + 1 + Math.random() * 3 }; tolls.set(e, s); if (age > s.at) { s.at = age + 3.6 + Math.random() * 2.6; k.wave(bone(a, B, 'x_bell', 'neck'), .4, 0xffe08a); music.cue({ type: 'own', name: 'clonk', step: 3, to: e }); } } // who waits walks round you and its bell goes
     const q = e.cue || ending(e); if (!B.body || !e.hp) return;
     if (!q) return;
     const n = low ? .5 : 1, own = OWN[q.id];
