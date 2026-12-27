@@ -131,7 +131,8 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
     const on = s.n > 0 && !scene, S = part('screen', s.n > 0 && hold(d, 60, 'screen')); if (S && on !== !!Q.screen) { if (on) Q.screen = K.solids.add(S.solids); else { K.solids.drop(Q.screen); Q.screen = 0; } S.shown(on); } else if (!S && Q.screen) { K.solids.drop(Q.screen); Q.screen = 0; }
     if (!cinema && (S || s.e === 2 && s.b === 2) && T > cinemaT) { cinemaT = T + 15; cinema_().catch(() => {}); } if (S && on && !still && cinema && !doing) offer('cinema', { ...S.at, y: undefined }, 2, 'play', word('b_film'), word('screen'), () => cinema.open());
   }
-  async function painted() { if (told('painted')) return; const c = await cinema_().catch(() => null); if (c && !c.seen && free_()) { try { await c.open(); } catch (e) { console.warn('sky: painted film', e?.message); } tell('painted'); } } // the painted film goes first, once; later it is at the ice screen and in the book
+  function fetching(s) { if (s.e && s.b && !s.n && !scene && !told('painted') && T > cinemaT) { cinemaT = T + 30; cinema_().then(c => c?.fetch?.()).catch(() => {}); } } // from the moment he is found, so that nobody waits for it
+  async function painted() { if (told('painted')) return; const c = await cinema_().catch(() => null); if (c && !c.seen && free_()) { try { if (await c.open({ auto: true }) === 'refused') await c.card(); } catch (e) { console.warn('sky: painted film', e?.message); } tell('painted'); } } // the painted film goes first, once; later it is at the ice screen and in the book
   function coast(s, dt, still) {
     const up = isStanding(s, now()) && (!Q.hold || scene), d = away(H), o = away(PLACES.open), two = s.e === 2 && s.b === 2, L = part('land', true); part('far', true); if (up) Q.stood = s.until;
     if (Q.stood && !up && Q.melt < 0) { Q.stood = 0; if (P.castle || P.far) { Q.melt = 0; if (within()) outside(); solid(false); note('melt', 'home', 5200); } }
@@ -163,6 +164,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
   // ------------------------------------------------------------ the song: first everything ready, then the service, then the film
   const free_ = () => !busy() && !scene && !gone && !parts.touch?.on && !parts.arena?.on && !(p.dead > 0);
   async function rise() {
+    if (!told('painted')) cinema?.touch?.(); // in the tap itself
     const song = await ready(); if (!free_() || !Q.built) return; const r = await K.call('rise', { at: at() }); if (gone) return; if (!r.ok) return note('try_again', 'note'); if (!free_()) return;
     Q.hold = true; /* her palace waits for her song */ try { await painted(); if (!gone && await show(false, song) === 'end') save.tell('qu.snow.end'); /* the film said it already: no card after it */ } finally { Q.hold = false; } if (gone) return; if (r.gave) ui.say(Object.entries(r.gave).filter(([, n]) => n > 0).map(([k, n]) => (k === 'crystals' ? '+' + n : '')).join('') || '+', { icon: 'crystal', ms: 3400 }); if (r.page) { await nap(3.6); if (!gone) ui.say(X.t('tl.page'), { icon: 'book', ms: 4200 }); }
   }
@@ -195,7 +197,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
     fell() { G.key ??= 0; P.cage?.swing?.(1); }, stop() { talk.stop(); film?.skip(); done(); },
     update(dt) {
       if (gone) return; T += dt; near = null; quiet = hypot(me.vx, me.vz) > .5 ? 0 : quiet + dt; const s = state(), still = !scene && busy(); named(dt); talk.update(dt); if (fought && !still && within()) outside(); fought = still && !!parts.combat?.on;
-      if (land !== 'skerry' || s.e === 1) follows(F.e, s, dt, still || scene); if (land !== 'skerry' || s.b === 1) follows(F.b, s, dt, still || scene); if (land === 'peak') mountain(s, dt, still); else if (land === 'isles') wood(s, dt, still); else if (land === 'skerry') coast(s, dt, still);
+      fetching(s); if (land !== 'skerry' || s.e === 1) follows(F.e, s, dt, still || scene); if (land !== 'skerry' || s.b === 1) follows(F.b, s, dt, still || scene); if (land === 'peak') mountain(s, dt, still); else if (land === 'isles') wood(s, dt, still); else if (land === 'skerry') coast(s, dt, still);
       if (!scene) for (const f of [F.e, F.b]) { if (f.B && f.mode === 'follow') f.follow.update(dt); if (f.k === 'b' && f.B) f.B.quiet = !!(talk.on || talk.asks || doing); if (f.B && !f.mode && !doing && !f.coming && !(land === 'isles' && s.b === 0)) drop(f); }
       for (const f of [F.e, F.b]) { f.B?.update(dt); f.cover?.update(dt); } memories(F.e, s, dt, still || scene); if (!still && !scene && !doing && !talk.asks) { company(F.e, s); company(F.b, s); } if (doing || talk.asks || scene || still) near = null; film?.update?.(dt); lens(dt); sky(); if (land === 'skerry' && !still) { glide(); dip(dt); }
     },

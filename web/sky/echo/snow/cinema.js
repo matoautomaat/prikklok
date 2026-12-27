@@ -2,6 +2,7 @@
 // It is fetched only when somebody chooses it: it stands in no list of files, and only its small still comes before.
 //   const C = createCinema(X)      X: { root, t, ui, audio, save, rest(on): the game stands still }
 //   C.open()  -> a promise, over when the film is closed. Call it IN the tap itself: an iPhone gives sound only then
+//   C.fetch() begins to fetch it quietly, for a film that will come by itself      C.touch() call it IN a tap: then open() may come seconds later and still has its sound
 //   C.card()  -> a promise: one card, "Watch the film" or "Later"      C.seen      C.on      C.dispose()
 import { FILES } from '../../files.js';
 import { WORDS } from './texts.js';
@@ -23,35 +24,39 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); e.classN
 const own = e => { for (const k of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove']) e.addEventListener(k, q => q.stopPropagation(), { passive: true }); return e; }; // no finger on the film walks in the game
 
 export function createCinema(X) {
-  const { root = document.body, t, save } = X, word = k => t.of(WORDS[k]); let film = null, card = null, gone = false; styled();
+  const { root = document.body, t, save } = X, word = k => t.of(WORDS[k]); let kept = null, film = null, card = null, gone = false; styled();
   // the sound of the game: any touch would wake it (audio.js), so for as long as the film runs nobody can
   function hush() {
     const a = X.audio, s = globalThis.navigator?.audioSession, type = s?.type; try { if (s) s.type = 'playback'; } catch { /* only newer iPhones: heard with the switch on silent too, like any film */ }
     if (!a) return () => { try { if (s) s.type = type; } catch { /* same */ } }; const { unlock, resume } = a; a.suspend?.(); a.unlock = a.resume = () => {};
     return () => { a.unlock = unlock; a.resume = resume; try { if (s) s.type = type; } catch { /* same */ } if (!document.hidden) a.resume?.(); };
   }
-  function open() {
+  const screen = () => { const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disablePictureInPicture = true; v.src = FILM; return v; };
+  function fetch() { if (!gone && !film) kept ??= screen(); }
+  function touch() { fetch(); if (kept) try { kept.play()?.catch?.(() => {}); kept.pause(); } catch { /* then it asks for one more tap */ } } // the phone remembers that a finger started this one
+  const free = v => { v.pause(); v.removeAttribute('src'); v.load(); }; // its memory goes back at once
+  function open({ auto = false } = {}) { // auto: it came by itself. Refused by the phone, or no line: it closes again and says 'refused', and the calm card asks
     if (gone) return Promise.resolve(false); if (film) return film.over;
-    const box = own(el('div', 'cine is-wait')), v = document.createElement('video'), x = el('button', 'cine-x', '✕'), again = el('button', 'cine-n', word('try_film')), line = el('i', 'cine-l'); x.setAttribute('aria-label', t('close'));
-    v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disablePictureInPicture = true; v.src = FILM; box.append(v, line, el('i', 'cine-p'), again, x); root.append(box);
+    const box = own(el('div', 'cine is-wait')), v = kept || screen(), x = el('button', 'cine-x', '✕'), again = el('button', 'cine-n', word('try_film')), line = el('i', 'cine-l'); x.setAttribute('aria-label', t('close'));
+    kept = null; if (v.error) v.src = FILM; box.append(v, line, el('i', 'cine-p'), again, x); root.append(box);
     let done, back = 0, got = -1, idle = 0, last = performance.now(), most = 0, shut = false; const over = new Promise(r => { done = r; }), mark = (k, on) => box.classList.toggle('is-' + k, on), lost = () => box.classList.contains('is-lost');
-    const play = () => { idle = 0; mark('still', false); v.play()?.catch?.(e => { if (!shut && e?.name === 'NotAllowedError') mark('still', true); }); }; // the phone wants one more tap
-    const fail = () => { if (shut || lost()) return; back = v.currentTime || back; mark('lost', true); mark('wait', false); v.pause(); };
+    const play = () => { idle = 0; mark('still', false); v.play()?.catch?.(e => { if (!shut && e?.name === 'NotAllowedError') auto ? close('refused') : mark('still', true); }); }; // the phone wants one more tap
+    const fail = () => { if (shut || lost()) return; if (auto && !(most > 0)) return close('refused'); back = v.currentTime || back; mark('lost', true); mark('wait', false); v.pause(); };
     const retry = () => { mark('lost', false); mark('wait', true); got = -1; const from = back; v.src = FILM; v.load(); if (from > 0) v.addEventListener('loadedmetadata', () => { v.currentTime = from; }, { once: true }); play(); };
     const ahead = () => { const b = v.buffered; for (let i = 0; i < b.length; i++) if (b.start(i) <= v.currentTime + .3 && b.end(i) >= v.currentTime) return b.end(i); return v.currentTime; };
     v.addEventListener('waiting', () => { if (!lost()) mark('wait', true); }); v.addEventListener('playing', () => { mark('wait', false); mark('still', false); }); v.addEventListener('error', fail); v.addEventListener('ended', () => close());
     v.addEventListener('pause', () => { if (!shut && !lost() && !v.ended) mark('still', true); }); // also when the phone does it: a call, the headphones out
     const clock = setInterval(() => { // the thin line, and whether anything still comes in
       const now = performance.now(), dt = Math.min(1, (now - last) / 1000), end = ahead(); last = now; if (v.duration > 0) most = Math.max(most, v.currentTime / v.duration); line.style.setProperty('--k', String(Math.max(.06, Math.min(1, (end - v.currentTime) / 3))));
-      if (end !== got || !box.classList.contains('is-wait') || document.hidden) { got = end; idle = 0; } else if (!v.paused && (idle += dt) > (navigator.onLine === false ? 2 : LATE)) fail();
+      if (end !== got || !box.classList.contains('is-wait') || document.hidden) { got = end; idle = 0; } else if (!v.paused && (idle += dt) > (navigator.onLine === false ? 2 : auto && !(most > 0) ? 8 : LATE)) fail();
     }, 250);
     const tap = e => { e.stopPropagation(); if (e.target === x) return close(); if (e.target === again) return retry(); if (lost()) return; if (v.paused) play(); else { v.pause(); mark('still', true); } };
     const key = e => { e.stopImmediatePropagation(); if (e.code === 'Escape') { e.preventDefault(); close(); } else if (e.code === 'Space' && e.target !== x && e.target !== again) { e.preventDefault(); if (!e.repeat && !lost()) v.paused ? play() : v.pause(); } }, away = () => { if (document.hidden) v.pause(); };
     box.addEventListener('click', tap); window.addEventListener('keydown', key, true); document.addEventListener('visibilitychange', away);
     const loud = hush(); X.rest?.(true); play(); requestAnimationFrame(() => box.classList.add('is-on'));
-    function close() {
+    function close(how) {
       if (shut) return; shut = true; clearInterval(clock); window.removeEventListener('keydown', key, true); document.removeEventListener('visibilitychange', away); if (v.ended || most > MOST) save?.tell?.(SEEN);
-      v.pause(); v.removeAttribute('src'); v.load(); /* its memory goes back at once */ film = null; loud(); X.rest?.(false); box.style.pointerEvents = 'none'; box.classList.remove('is-on'); setTimeout(() => box.remove(), 320); done(true);
+      free(v); film = null; loud(); X.rest?.(false); box.style.pointerEvents = 'none'; box.classList.remove('is-on'); setTimeout(() => box.remove(), 320); done(how || true);
     }
     film = { over, close, v }; return over;
   }
@@ -63,5 +68,5 @@ export function createCinema(X) {
     box.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - from < 500) return; if (e.target === yes) end(open()); /* in the tap */ else if (e.target === no || e.target === box) end(false); });
     card = { over, end }; requestAnimationFrame(() => box.classList.add('is-on')); return over;
   }
-  return { open, card: show, get seen() { return !!save?.told?.(SEEN); }, get on() { return !!film || !!card; }, get video() { return film?.v ?? null; }, dispose() { gone = true; card?.end(false); film?.close(); } };
+  return { open, fetch, touch, card: show, get seen() { return !!save?.told?.(SEEN); }, get on() { return !!film || !!card; }, get video() { return film?.v ?? null; }, dispose() { gone = true; if (kept) free(kept); kept = null; card?.end(false); film?.close(); } };
 }
