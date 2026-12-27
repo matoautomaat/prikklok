@@ -74,10 +74,10 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [n, x, z, s, a] of [['rock_a', 170, -46, 1.2, 0], ['rock_b', 214, -52, 1.1, 1], ['rock_c', 148, -160, .9, 2], ['rock_a', 238, -8, 1.2, 3], ['rock_b', 90, -208, 1.3, 4], ['rock_c', 263, -34, 1.1, 5], ['rock_a', 60, -130, 1.1, 0], ['rock_b', 108, -66, 1.2, 1], ['rock_c', 130, -112, 1.1, 2]]) { K.decor(n, x, at(x, z) - .1, z, a, s); post(x, z, .9 * s, .9, 'rock'); }
   for (const [x, z] of [[163, 26], [176, 24], [134, 8], [116, -24], [52, -16], [30, 14], [14, -6], [100, -52], [68, -56], [112, -112], [140, -84], [204, -88], [-32, -62], [14, -92]]) K.decor('flowers', x, at(x, z), z, x, 1);
   for (const [x, z, hx, hz, h] of [[-7 + WX, 45 + WZ, 1.2, .8, .9], [8.4 + WX, 44.6 + WZ, 1.5, .9, .8]]) K.box(x, h, z, hx, hz, { ...none, h: h + .3, name: 'crate' });
-  for (const [x, z, yaw] of HUTS) K.box(x, at(x, z) + 3.4, z, 2.1, 1.7, { ...none, yaw, h: 3.9, name: 'hut' });
+  for (const [x, z, yaw] of HUTS) K.box(x, at(x, z) + 3.4, z, 2.1, 1.7, { ...none, yaw, turns: true, h: 3.9, name: 'hut' });
   post(HOUSE.x, HOUSE.z, HOUSE.r, HOUSE.h, 'lighthouse');
   laySmall(post, (x, z) => K.lantern(x, at(x, z), z, { yaw: 0, lit: true }));
-  { const { x0, z0, x1, z1, w, y } = WALK, l = hypot(x1 - x0, z1 - z0); K.box((x0 + x1) / 2, y, (z0 + z1) / 2, w, l / 2, { ...none, yaw: atan2(x1 - x0, z1 - z0), h: .3, name: 'planks' }); }
+  { const { x0, z0, x1, z1, w, y } = WALK, l = hypot(x1 - x0, z1 - z0); K.box((x0 + x1) / 2, y, (z0 + z1) / 2, w, l / 2, { ...none, yaw: atan2(x1 - x0, z1 - z0), turns: true, h: .3, name: 'planks' }); }
 
   // the surf before the two ways to the Ebb Rocks: it stands in your way only while the sea is in and you are not out there (echo/skerry/tide.js)
   C.surf = EBB.ways.slice(0, 2).map(w => { const [a, b] = w[1], [c, d] = w[2], yaw = atan2(c - a, d - b); return Object.assign(K.box(a, 3.2, b, 4, .5, { h: 6, yaw, turns: true, look: 'none', name: 'surf' }), { gone: true }); });
