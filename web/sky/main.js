@@ -243,7 +243,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
 
   // The one quiet button. It looks round ten times a second and offers the nearest thing.
   let offer = null; const O = { d: 0 };
-  const put = (d, key, o) => { if (!offer || d < O.d) { O.d = d; offer = o; offer.key = key; } };
+  const put = (d, key, o) => { if (parts.combat?.waits(key)) return; /* the weapon keeps the big button (combat/armed.js) */ if (!offer || d < O.d) { O.d = d; offer = o; offer.key = key; } };
   // 'Pet' only where your hand can get there (a step higher or lower and there is no place to stand: a tap did nothing). Once it is offered it stays a little longer than it came, so it never goes from under your thumb
   const level = (B, k) => { const y = B?.root?.position.y; return y === undefined || Math.abs(y - p.y) < (/float|flyer|serpent/.test(BY_ID[k]?.rig || '') ? 1.6 : 0.4); }, asked = k => G.petKey === k;
   const settled = () => G.armed ? (w.look.waiting || 0) < 3 || performance.now() - G.armed > 3000 : performance.now() - G.playAt > 60000 /* by the clock: on a slow phone the time of the game runs behind */; // a battle while the world is still being built was too much for a phone: the button waits those seconds
