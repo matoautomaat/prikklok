@@ -36,7 +36,7 @@ export function country(K, C, { at, near, STAG }) {
   const front = (x, z) => { let best = 1e9, yaw = 0; for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, d = near(x + sin(a) * 6, z + cos(a) * 6); if (d < best) { best = d; yaw = a; } } return yaw; };
   for (const [kind, x, z, hue, level, yaw = front(x, z), id = 'bw_' + kind] of FOUND) { lay(K, C, kind, { id, x, z, yaw, hue, level }); keep(x, z, ROOM[kind] + 1); if (kind === 'nest') for (const d of [5, 9, 13]) keep(x + sin(yaw) * d, z + cos(yaw) * d, 2);
     if (kind === 'gate') for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const a = x + s * (5.9 - i * .5), b = z + .4 + i * 2.3; K.decor(['rock_b', 'rock_a', 'rock_c'][i], a, at(a, b) - .3, b, i * 1.7 + s, 2.2); post(a, b, 1.75, 3, 'rock'); } } // rocks from the gate to the edge: who comes up the stairs stands before it
-  for (const [x, z] of [[-10, -72.1], [186, -70.7]]) { K.box(x, UP + .04, z, 2.3, 1.05, { ...none, h: .5, name: 'ledge' }); O.sills.push([x, UP + .04, z]); } // from the last step onto the grass: the edge of the cliff is not straight
+  for (const [x, z] of [[-10, -72.1], [186, -70.7]]) { K.box(x, UP + .04, z, 2.3, 1.05, { ...none, h: .5, name: 'ledge', tread: true }); O.sills.push([x, UP + .04, z]); } // from the last step onto the grass: the edge of the cliff is not straight
   { const s = K.cyl(BOAT[0][0], RAFT.y, BOAT[0][1], RAFT.r, { ...none, h: .4, name: 'raft', reach: 150 }), p = { x: s.x, z: s.z }; s.move = (t, o) => { o.x = p.x; o.z = p.z; }; C.raft = Object.assign(p, { solid: s, way: BOAT, y: RAFT.y, r: RAFT.r }); } // where it is: echo/bellwater/boat.js
 
   // ---- the village and the lakes
