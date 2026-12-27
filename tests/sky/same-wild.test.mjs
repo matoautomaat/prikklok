@@ -13,9 +13,9 @@ import { rng } from '../../web/sky/echo/rules/rand.js';
 
 const NOW = 1.8e12, LONG = { hop: 0.62, call: 1.5, happy: 1.35, eat: 2.2, look: 1.7, play: 2.5, wake: 1.5 };
 function beasts() { let T = 0; return { ready: () => true, load: () => Promise.resolve(), step(dt) { T += dt; }, free() {}, make() { return { r: 0.32, h: 0.55, until: 0, get busy() { return T < this.until; }, root: { position: {}, rotation: {}, visible: true }, place() { return this; }, walk() {}, do(n, o) { this.until = T + (LONG[n] || 0); o?.then?.(); }, mood() {}, lookAt() {}, glow() {}, fade() {}, scale() {} }; } }; }
-function phone(x, z, { fps = 60, together = true, off = 0, tier = 'medium' } = {}) {
-  const C = makeCourse({}); poseCourse(C, 0); const me = { x, y: 3, z, vx: 0, vz: 0 }, B = beasts(), P = { me, t: 0, same: { with: together, on: together, folk: [], now: () => NOW + P.t * 1000 + off } }, w = { tier, camera: null, fx: { burst() {} }, scene: { add() {}, remove() {} } };
-  P.B = B; P.wild = createWild({ C, beasts: B, me, W: { ev: [], t: 0 }, w, nav: createNav(C), sky: () => ({ phase: 'noon', weather: 'clear' }), same: P.same }); P.wild.set(wildsAt(NOW, C.homes));
+function phone(x, z, { fps = 60, together = true, off = 0, tier = 'medium', camera = null, wilds = null } = {}) {
+  const C = makeCourse({}); poseCourse(C, 0); const me = { x, y: 3, z, vx: 0, vz: 0 }, B = beasts(), P = { me, t: 0, same: { with: together, on: together, folk: [], now: () => NOW + P.t * 1000 + off } }, w = { tier, camera, fx: { burst() {} }, scene: { add() {}, remove() {} } };
+  P.B = B; P.wild = createWild({ C, beasts: B, me, W: { ev: [], t: 0 }, w, nav: createNav(C), sky: () => ({ phase: 'noon', weather: 'clear' }), same: P.same }); P.wild.set(wilds || wildsAt(NOW, C.homes));
   P.run = until => { while (P.t < until - 1e-9) { const dt = 1 / fps; P.t += dt; B.step(dt); P.wild.update(dt, P.t); } }; return P;
 }
 const meet = (a, b) => { a.same.folk = [Object.assign(a.other ||= {}, b.me, { pace: 0, still: 9 })]; b.same.folk = [Object.assign(b.other ||= {}, a.me, { pace: 0, still: 9 })]; };
@@ -48,6 +48,13 @@ test('PACKS: on the lightest setting a pack you come to is whole and has the pic
     a.me.x += 400; a.run(75); assert.ok(!a.wild.lot && !a.B.spare, 'over when you are away'); n++; }
   t.diagnostic(`${n} packs`); assert.ok(n > 5);
 });
+test('PACKS: whoever stands at a home and looks at it, also at a pool: the whole pack comes back within a minute, and nobody appears on top of you', t => {
+  const C = makeCourse({}), nav = createNav(C), now = wildsAt(NOW, C.homes), all = C.homes.filter(h => ['ember4', 'ember6', 'grove5', 'falls5', 'meadow10', 'crags2'].includes(h.id)), CAM = { fov: 178, aspect: 1, matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1e5, 1] } }, late = []; let n = 0, least = 99;
+  for (const h of all) { const one = now.find(q => q.home === h.id), pack = [0, 1, 2].map(i => ({ ...one, id: `${h.id}.${i}.${one.id.slice(one.id.lastIndexOf('.') + 1)}`, slot: i, herd: 3, chief: !i, stage: i ? 0 : 1 }));
+    for (const far of [1, 4, 7]) for (let a = 0; a < 6; a++) { const x = h.x + Math.sin(a * Math.PI / 3) * far, z = h.z + Math.cos(a * Math.PI / 3) * far; if (!nav.free(x, h.y + .6, z, .4) || Math.abs(nav.F - h.y) > 1.5) continue;
+      const p = phone(x, z, { together: false, fps: 20, camera: CAM, wilds: pack }); p.me.y = nav.F; const L = [...p.wild.list.values()], seen = new Set(); for (const o of L) { o.back = true; o.rest = 15; }
+      let s = 0; while (s < 60 && seen.size < 3) { p.run(s += .1); for (const o of L) if (o.B && !seen.has(o)) { seen.add(o); least = Math.min(least, Math.hypot(o.b.x - x, o.b.z - z)); } } n++; if (seen.size < 3) late.push(`${h.id} ${far} m, side ${a}: ${seen.size}`); } }
+  t.diagnostic(`${n} places to stand, nearest ${least.toFixed(1)} m`); assert.ok(n > 50); assert.deepEqual(late, []); assert.ok(least > 3.5, least.toFixed(2)); });
 test('turns: everybody counts the same, not all animals at once, and some sleep', () => { assert.equal(turnOf(5, TURN * 9), 9); assert.notEqual(turnOf(0, TURN * 9 - 1), turnOf(TURN - 1, TURN * 9 - 1)); let n = 0; for (let i = 0; i < 4000; i++) { n += napOf(i, i * 7, 0.3); assert.equal(napOf(i, 8, 0.5), napOf(i, 11, 0.5)); } assert.ok(Math.abs(n / 4000 - 0.3) < 0.04); const me = { x: 0, y: 0, z: 0 }, f = { x: 4, y: 0, z: 0 }; assert.equal(nearest(me, [f, { x: NaN }], { x: 3, y: 0, z: 0 }), f); assert.equal(nearest(me, [f], { x: 1, y: 0, z: 0 }), me); });
 
 function clock(seed) { let now = 1000, n = 0; const L = new Map(), T = { now: () => now, random: rng(seed), setTimeout(f, ms) { L.set(++n, { f, at: now + ms }); return n; }, clearTimeout(h) { L.delete(h); } }; T.go = async ms => { const end = now + ms; for (;;) { await null; await null; await null; const q = [...L].filter(([, o]) => o.at <= end).sort((a, b) => a[1].at - b[1].at || a[0] - b[0])[0]; if (!q) break; L.delete(q[0]); now = Math.max(now, q[1].at); q[1].f(); } now = end; }; return T; }

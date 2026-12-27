@@ -35,7 +35,7 @@ export function sight(w) {
 export function createWild({ W, C, w, beasts, me, sky = null, say = null, help = null, same = null }) {
   const nav = createNav(C), off_road = createOff(C, nav), list = new Map(), homes = new Map((C.homes || []).map(h => [h.id, h])), tell = voice(W, say), now = heaven(sky), seen = sight(w), charm = charms(w, nav), cid = charm.join(), herds = createHerds({ nav, off: off_road, sky: () => now(T) }), Y = { wild: null, B: null, d: 0 }; // Y: the answer of `near`
   let who = me, whoStill = 0, whoPace = 0; // the person an animal looks at: you, or a friend who is nearer (same_wild.js)
-  const fallen = new Map(), OVER = 3 /* PACKS: so many more than MOST may be there, for a pack is shown whole or not at all */, AWHILE = 40 /* a beaten pack */, REST = 15, SHOW = 14, ROOM = 7, SOFT = 17, LATER = 7, ABOVE = 2; let late = false; // BUSY: when who fell; so many seconds nobody comes back there; after so many more also while you look; never nearer to you than this; from here on it may come softly while you look; who comes first: one of every home before the second of any, and who is on your own floor
+  const fallen = new Map(), OVER = 3 /* PACKS: so many more than MOST may be there, for a pack is shown whole or not at all */, AWHILE = 40 /* a beaten pack */, REST = 15, SHOW = 14, ROOM = 7, CLOSE = 4, SOFT = 17, LATER = 7, ABOVE = 2; let late = false; // BUSY: when who fell; so many seconds nobody comes back there; after so many more also while you look; never nearer to you than this; from here on it may come softly while you look; who comes first: one of every home before the second of any, and who is on your own floor
   let close = null, still = 0, pace = 0, turn = 0, T = 0, alive = 0;
   const sound = (o, kind, vol = 1) => tell(kind, { species: o.wild.species, stage: o.wild.stage || 0, x: o.b.x, y: o.b.y, z: o.b.z, vol });
 
@@ -75,16 +75,19 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   const find = id => list.get(id) || (typeof id === 'string' && [...list.values()].find(o => o.wild.life != null && oneOf(o.wild.id) === oneOf(id))) || null; // whoever it is, in whatever life
   // BUSY: you stand on its own place, or nearly. It comes from a few steps off, on your floor, with an open way home, out of the picture when that can be
   const off = (x, y, z) => Math.hypot(x - me.x, y - me.y, z - me.z), room = o => (o.rest < -SHOW * 2.5 ? ROOM - 3 : o.rest < -SHOW * 1.5 ? ROOM - 2 : ROOM); // a small room has no seven metres
-  function besides(o, b) {
-    const h = o.home, least = room(o); let best = null; for (let i = 0; i < 16; i++) {
+  // Q: its own place; the middle of its home can be a pool or a rock that nobody walks to
+  function besides(o, b, Q) {
+    const h = Q, least = room(o); let best = null; for (let i = 0; i < 16; i++) {
       const P = nav.find(h.x, h.y, h.z, b.r, 3, 12, o.R, b, 3); if (!P || Math.abs(P.y - h.y) > 1.5 || off(P.x, P.y, P.z) < least) continue; const at = { x: P.x, y: P.y, z: P.z }; nav.put(b, at.x, at.y, at.z);
-      if (!nav.straight(b, h.x, h.z)) continue; if (!seen(at.x, at.y + 0.4, at.z)) return at; best = at; } return o.rest < -SHOW ? best : null;
+      if (!nav.straight(b, h.x, h.z)) continue; if (!seen(at.x, at.y + 0.4, at.z)) return at; best = at; } if (o.rest >= -SHOW) return null; if (best) return best;
+    // a pool, a ledge: no straight way leads in from outside. Then in its own home, where it could have come at first too, as far from you as it can and never nearer than CLOSE
+    let most = CLOSE; for (let i = 0; i < 40; i++) { const P = nav.find(o.home.x, o.home.y, o.home.z, b.r, 0, Math.max(4, o.home.r * 1.5), o.R, b, 3), d = P && Math.abs(P.y - h.y) < 1.5 ? off(P.x, P.y, P.z) : 0; if (d > most) { best = { x: P.x, y: P.y, z: P.z }; most = d; } } if (best) nav.put(b, best.x, best.y, best.z); return best;
   }
   function appear(o) {
     const h = o.home, q = o.wild, B = beasts.make(q.species, q.stage || 0, { hue: q.hue || 'plain' }); if (!B) return; const f = bodyOf(q.species, q.stage); f.r = B.r || f.r; f.h = B.h || f.h;
-    const b = nav.join({ ...f, tag: 'wild', x: h.x, y: h.y, z: h.z, yaw: o.R() * TAU }), a = (q.slot || 0) * 2.3 + o.R(); let P = q.herd && herds.spot(o, clock()) || off_road(h.x + Math.sin(a) * h.r * 0.5, h.y, h.z + Math.cos(a) * h.r * 0.5, b.r, 0, h.r, o.R, b, 24) || nav.find(h.x, h.y, h.z, b.r, 0, h.r * 2.4, o.R, b, 40), near = P && o.back && off(P.x, P.y, P.z) < room(o) + 0.5; if (near) P = besides(o, b);
+    const b = nav.join({ ...f, tag: 'wild', x: h.x, y: h.y, z: h.z, yaw: o.R() * TAU }), a = (q.slot || 0) * 2.3 + o.R(); let P = q.herd && herds.spot(o, clock()) || off_road(h.x + Math.sin(a) * h.r * 0.5, h.y, h.z + Math.cos(a) * h.r * 0.5, b.r, 0, h.r, o.R, b, 24) || nav.find(h.x, h.y, h.z, b.r, 0, h.r * 2.4, o.R, b, 40), own = P && { x: P.x, y: P.y, z: P.z }, near = P && o.back && off(P.x, P.y, P.z) < room(o) + 0.5; if (near) P = besides(o, b, own);
     if (!P) { nav.leave(b); beasts.free(B); o.wait = near ? 2 : 5; return; }
-    let at = P; if (same?.with && !q.herd) { at = { ...P }; o.b = b; const q = spot(o, true); if (q && !(o.back && off(q.x, q.y, q.z) < ROOM)) at = q; o.turn = null; } nav.put(b, at.x, at.y, at.z); o.b = b; o.B = B; b.o = o; o.fade = 0; o.want = 1; o.shown = -1; o.pose = ''; o.mood = ''; if (q.chief) B.scale?.(BY_ID[q.species].wild ? 1.3 : 1.15); B.mate = q.herd > 1 && !q.chief; w.scene?.add(B.root); alive++; if (B.root) B.root.visible = false; drop(o); o.next = 0; o.mode = ''; if (near) plan(o, 'go', h.x, f.walk, h.z);
+    let at = P; if (same?.with && !q.herd) { at = { ...P }; o.b = b; const q = spot(o, true); if (q && !(o.back && off(q.x, q.y, q.z) < ROOM)) at = q; o.turn = null; } nav.put(b, at.x, at.y, at.z); o.b = b; o.B = B; b.o = o; o.fade = 0; o.want = 1; o.shown = -1; o.pose = ''; o.mood = ''; if (q.chief) B.scale?.(BY_ID[q.species].wild ? 1.3 : 1.15); B.mate = q.herd > 1 && !q.chief; w.scene?.add(B.root); alive++; if (B.root) B.root.visible = false; drop(o); o.next = 0; o.mode = ''; if (near) plan(o, 'go', own.x, f.walk, own.z);
     if (h.kind === 'air' && b.wing) { b.up = 1.2; b.lift = 1.2; }
   }
   function vanish(o) { if (!o.B) return; if (o.bug >= 0) { charm.flit(o.bug, false); o.bug = -1; } nav.leave(o.b); w.scene?.remove(o.B.root); beasts.free(o.B); o.B = o.b = null; alive--; if (o.mate) { o.mate.mate = null; o.mate = null; } if (close === o) close = null; }
