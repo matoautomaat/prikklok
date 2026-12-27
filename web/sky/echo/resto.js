@@ -8,6 +8,7 @@
 //   R.word, R.mate(F, V, dt)   what friends hear of the small acts (acts/index.js: fold, cut, cook, wash, make a drink, serve), and how you see theirs
 //   R.busy, R.hands, R.pose, R.stop, R.view   you play something: see resto_play.js
 //   R.first(p)        you begin right there: everything that belongs there, before the curtain opens      R.dispose()
+import { nearer } from './button.js';
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import * as plan from '../places/resto_plan.js';
 import * as yard from '../places/resto_yard.js';
@@ -144,7 +145,7 @@ export function createResto(X) {
     update, group, P, at, took, fade, part: n => P[n] || null, get inn() { return P.inn || null; }, get house() { return P.house || null; }, get garden() { return P.garden || null; }, get crowd() { return P.crowd || null; }, here: HERE, site, away: () => away(me), get inside() { return k; }, get home() { return at_home; }, // indoors 0..1; somewhere on the site
      get room() { return room; }, get missing() { return [...missing]; }, get busy() { return !!(cooks() || guard('play', o => o.busy)); }, get doing() { return guard('acts', o => o.busy) || cooks() || guard('play', o => o.word || o.busy) || ''; }, get word() { return guard('acts', o => o.word) || ''; }, mate(F, V, dt) { guard('acts', o => o.mate(F, V, dt)); guard('play', o => o.table.mate(F, V, dt)); guard('play', o => o.mates.mate(F, V, dt)); }, get games() { return P.play?.table.games || null; }, get view() { return guard(cooks() || 'play', o => o.view) || null; }, get ready() { return busy || Promise.resolve(); },
     get near() { if (here_ && rides.go && Math.hypot(me.x - here_.x, me.z - here_.z) < 1.9 && Math.abs(me.y - here_.y) < 1.5) { const home = here_ === RIDE.resto; return { id: home ? 'camp' : 'resto', d: 1, x: here_.x, z: here_.z, icon: 'home', label: X.t(home ? 'do.toCamp' : 'do.toResto'), use: () => { const to = home ? RIDE.camp : RIDE.resto; rides.go({ x: to.x, y: to.y, z: to.z + (home ? -2.4 : 2.4), yaw: home ? Math.PI : 0 }); } }; }
-      const c = cooks(), own = guard('kitchen', o => o.action); if (c) return (c === 'acts' ? guard('acts', o => o.near) : own) || null; let b = own || null; for (const n of ['play', 'crowd', 'acts']) { const a = guard(n, o => o.near); if (a && (!b || (a.d ?? 1.4) < (b.d ?? 1.4))) b = a; } return b; }, // { id, d, icon, label, use }
+      const c = cooks(), own = guard('kitchen', o => o.action); if (c) return (c === 'acts' ? guard('acts', o => o.near) : own) || null; let b = own || null; for (const n of ['play', 'crowd', 'acts']) { const a = guard(n, o => o.near); if (a && (!b || nearer(a, b))) b = a; /* the order: button.js */ } return b; }, // { id, d, icon, label, use }
     hands(r) { guard(cooks() || 'play', o => o.hands?.(r)); }, stop() { for (const n of ['play', 'kitchen', 'acts']) guard(n, o => o.stop?.()); }, pose(at_, x) { guard(cooks() || 'play', o => o.pose?.(at_, x)); guard('acts', o => o.carry(at_, x)); },
     where(n) { if (n === 'camp') return { ...C.start }; const h = HERE[n] || HERE.resto, p = plan.toWorld(h[0], plan.inRoom(h[0], h[1]) ? plan.FLOOR : 0, h[1]); return { ...p, yaw: h[2] + at.yaw }; },
     async first(p) { slow = 0; wants = away(p); if (wants < NEAR) { await come(); } }, // you begin right there: then the walls are up before the curtain opens
