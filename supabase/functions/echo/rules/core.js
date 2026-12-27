@@ -30,7 +30,7 @@ import { beginHunt, endHunt, gather, isKeep, isRoom, isWick, leaves, shelve, sho
 import { askerOf, helpHome, puzzleBy, solved, solvedBy } from './habitat.js';
 import { FIRST, PURSE, newHouse, deco, buy, shown, tally, earned, roomOf } from './house.js'; // HOUSE
 import { follow, onePal, palHelp } from './grow.js'; // one goes with you, the others are at hand
-import { LIMIT_DISHES, LIMIT_FEASTS, FEAST_AGAIN, ONCE, dishBack, dishXp, dueMeals, emptyFood, familyAt, feastAgain, firstFamily, isFamily, oldDishes, oldFeasts } from './treasures.js'; // FOOD
+import { LIMIT_DISHES, LIMIT_FEASTS, FEAST_AGAIN, ONCE, dishBack, dishXp, dueMeals, emptyFood, familyAt, feastAgain, firstFamily, isFamily, oldDishes, oldFeasts, oldSnacks } from './treasures.js'; // FOOD
 import * as WORLD from './homes.js';
 
 export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_dumplings', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
@@ -85,8 +85,8 @@ function renew(p, list, shown) {
   if (!p.bag.feasts) { // FOOD: from before food had to be found. Snacks stay; saved star pieces, and what is done already, become feasts, once
     Object.assign(p.bag, emptyFood()); p.feastAt = {}; const got = {};
     for (const o of [oldFeasts(p.bag.shards), ...dueMeals(p, firstFamily(list, BY_ID), true).map(g => g.feasts)]) for (const f in o) got[f] = Math.min(LIMIT_FEASTS, (got[f] | 0) + o[f]);
-    const more = oldDishes(p.bag.shards); Object.assign(p.bag.feasts, got); Object.assign(p.bag.dishes, more);
-    if (p.started && Object.keys({ ...got, ...more }).length) p.present = { ...p.present, feasts: got, dishes: more };
+    const more = oldDishes(p.bag.shards), had = p.bag.dumplings | 0, few = Math.min(oldSnacks(p.bag.shards), Math.max(0, LIMIT.dumplings - had)); Object.assign(p.bag.feasts, got); Object.assign(p.bag.dishes, more); p.bag.dumplings = had + few;
+    if (p.started && (few || Object.keys({ ...got, ...more }).length)) p.present = { ...p.present, feasts: got, dishes: more, ...(few && { dumplings: few }) };
   }
   if (!p.nine) { // from when a study page had ten stars, one of them for a won fight
     p.nine = true;
