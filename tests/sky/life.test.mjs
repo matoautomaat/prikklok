@@ -73,7 +73,7 @@ test('hopelessly far away it comes back in a puff of light', () => {
 });
 
 test('one of them points at what lies hidden, once', () => {
-  const S = stage(), { C, me } = S, pack = createPack(S), f = C.finds.find(q => q.id === 'f_camp1'); S.parts.push(pack); S.nav.finds = [{ f, gone: false }]; me.x = f.x + 7; me.z = f.z; me.y = 2.2; pack.set(three); S.run(2.5); const o = pack.list.find(q => q.mode === 'point'); assert.ok(o, 'somebody noticed'); S.run(3);
+  const S = stage(), { me } = S, pack = createPack(S), f = { id: 'is_dish1', kind: 'dish', x: -16, y: 2.2, z: -6.4 }; S.parts.push(pack); S.nav.finds = [{ f, gone: false }]; me.x = f.x + 7; me.z = f.z; me.y = 2.2; pack.set(three); S.run(2.5); const o = pack.list.find(q => q.mode === 'point'); assert.ok(o, 'somebody noticed'); S.run(3);
   assert.ok(Math.hypot(o.b.x - f.x, o.b.z - f.z) < 7); S.nav.finds[0].gone = true; S.run(0.5); assert.equal(o.mode, ''); S.nav.finds[0].gone = false; S.run(8); assert.ok(!pack.list.some(q => q.mode === 'point'));
 });
 

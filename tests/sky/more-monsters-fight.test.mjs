@@ -62,13 +62,13 @@ function phone(C, me) {
   P.wild = createWild({ C, beasts: B, me, W: { ev: [], t: 0 }, w: { tier: 'low', camera, fx: { burst() {} }, scene: { add() {}, remove() {} } }, nav: createNav(C), sky: () => ({ phase: 'noon', weather: 'clear' }), same: { with: false, folk: [], now: () => T0 + P.t * 1000 } });
   let had = new Set(), asked = -9; P.run = s => { for (const end = P.t + s; P.t < end;) { P.t += 1 / 20; if (P.t - asked > 2) { asked = P.t; P.wild.set(wildsAt(T0 + P.t * 1000, C.homes).filter(q => !P.gone.has(q.id))); } P.see(); B.step(1 / 20); P.wild.update(1 / 20, P.t); const now = new Set(); for (const o of P.wild.list.values()) if (o.B) { now.add(o.B); if (!had.has(o.B)) P.news.push({ t: P.t, id: o.wild.id, home: o.home.id, d: Math.hypot(o.b.x - me.x, o.b.y - me.y, o.b.z - me.z) }); } had = now; } }; return P;
 }
-test('you stay on its place: whoever you beat comes back in at most two minutes, never on top of you, and the land is never empty', async t => {
+test('you stay on its place: whoever you beat comes back after two to three minutes (RESPAWN: the owner, 27-12: not too fast), never on top of you, and the land is never empty', async t => {
   const waits = [], least = []; for (const k of KEYS) { const C = await course(k); for (const p of places(C, T0).filter((q, i) => i % 9 === 0)) {
     const me = { ...p.me, vx: 0, vz: 0 }, P = phone(C, me); P.look.yaw = Math.atan2(p.h.x - me.x, p.h.z - me.z); P.run(50); const o = [...P.wild.list.values()].find(q => q.B && q.home.id === p.h.id); if (!o) { least.push(99); continue; }
-    const one = oneOf(o.wild.id), id = o.wild.id, t0 = P.t; P.news.length = 0; P.gone.add(id); P.wild.fell(id); let back = null; while (!back && P.t < t0 + 150) { P.run(1); back = P.news.find(q => oneOf(q.id) === one || q.home === p.h.id); let n = 0; for (const q of P.wild.list.values()) if (q.B) n++; assert.ok(n > 0, 'empty'); }
-    waits.push(back ? back.t - t0 : 999); if (back) { least.push(back.d); assert.notEqual(back.id, id); assert.ok(back.t - t0 >= 14, 'a rest first'); }
+    const one = oneOf(o.wild.id), id = o.wild.id, t0 = P.t; P.news.length = 0; P.gone.add(id); P.wild.fell(id); let back = null; while (!back && P.t < t0 + 230) { P.run(1); back = P.news.find(q => oneOf(q.id) === one || q.home === p.h.id && (o.wild.herd > 1 || q.id.split('.').pop() !== id.split('.').pop()) /* its place, its pack, or whoever is dealt there next; not a neighbour that nobody beat */); let n = 0; for (const q of P.wild.list.values()) if (q.B) n++; assert.ok(n > 0, 'empty'); }
+    waits.push(back ? back.t - t0 : 999); if (back) { least.push(back.d); assert.notEqual(back.id, id); assert.ok(back.t - t0 >= 90, `a rest first: ${back.t - t0}`); }
   } }
-  const back = waits.filter(w => w < 121).length; t.diagnostic(`${back} of ${waits.length} back, middle ${waits.sort((a, b) => a - b)[waits.length >> 1].toFixed(0)} s, slowest ${waits.at(-1).toFixed(0)} s, nearest ${Math.min(...least).toFixed(1)} m`);
+  const back = waits.filter(w => w <= 185).length; t.diagnostic(`${back} of ${waits.length} back, middle ${waits.sort((a, b) => a - b)[waits.length >> 1].toFixed(0)} s, slowest ${waits.at(-1).toFixed(0)} s, nearest ${Math.min(...least).toFixed(1)} m`);
   assert.ok(waits.length > 12); assert.ok(back >= waits.length * .9); assert.ok(Math.min(...least) > 3.4);
 });
 test('an animal nobody beats keeps its place when its next life begins, and never changes its name in a fight', async () => {

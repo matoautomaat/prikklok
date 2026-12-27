@@ -9,6 +9,7 @@ import { coarser } from '../herd.js'; export { coarse, BIN } from '../herd.js'; 
 
 export const CELLS = [.06, .14, .3], WORTH = 500; // metres; fewer triangles than this: leave it alone
 export const whole = g => { const I = g.index.array, n = g.userData.lite?.full; return n > 0 && n < I.length ? I.subarray(0, n) : I; }; // the triangles without the simpler forms behind them: for who makes something new out of a shape that is already drawn
+export const keep = g => { const n = g.userData.lite?.full, r = g.drawRange; if (n > 0 && g.index?.count > n /* one without a list of corners has no simpler form */ && r.start < n && r.start + r.count > n) r.count = n - r.start; }; // whoever owns the shape says again "draw all of it": that is the whole form, not the simpler ones behind it as well. Not while they are still being made: simplify() would think that somebody changed the shape
 export const fit = g => !g.userData.lite && !g.isInstancedBufferGeometry && !g.groups.length && !Object.keys(g.morphAttributes).length && (g.userData.sections || g.drawRange.start === 0 && g.drawRange.count === Infinity) && g.attributes.position?.array?.length > 0
   && (!g.index || g.index.array.length > 0) && (g.index?.count || g.attributes.position.count) / 3 >= WORTH;
 

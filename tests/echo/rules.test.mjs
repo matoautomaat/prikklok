@@ -220,7 +220,7 @@ test('gathering: what is there once is there once, and the camp never leaves you
   const all = FINDS.map(f => f.id), Q = await player({ seed: 4 }).begin(1); let n = 0; for (let i = 0; i < 4; i++) n += (await Q.do('gather', { ids: all.slice(i * 15, i * 15 + 30) }, 100)).found.length; assert.ok(n <= 32, `${n} in half a second`); // nobody is everywhere at once
 });
 test('no star piece lies anywhere, nothing gives one, and what somebody had stays stored', async () => {
-  for (const f of [...FINDS, ...Object.values(LANDS).flatMap(l => l.FINDS)]) assert.ok(['crystal', 'dumpling', 'chest'].includes(f.kind), f.id + ' ' + f.kind);
+  for (const f of [...FINDS, ...Object.values(LANDS).flatMap(l => l.FINDS)]) assert.ok(['crystal', 'chest', 'dish', 'feast'].includes(f.kind), f.id + ' ' + f.kind);
   assert.ok(!WONDERS.some(w => w.kind === 'star')); assert.equal(WONDER_GIFTS.trail, 'moonlamp', 'the moon lamp can still be had');
   const P = await player({ seed: 12 }).begin(4), had = { ember: 3, bloom: 199, stone: 0, storm: 7, tide: 1, dusk: 40 }; P.set(p => { p.bag.shards = { ...had }; p.got = {}; });
   // a page that was still open asks for what lay there: no harm, nothing changes hands, and the rest of what it asks for comes along
@@ -298,7 +298,7 @@ test('fifteen minutes a day: friends on the first day, keepers beaten and still 
       }
       after.push({ friends: st().creatures.length, grown: st().creatures.filter(c => c.stage).length, top: Math.max(...st().creatures.map(c => c.level)), keepers: Object.keys(st().keepers).length }); P.now += 20 * 60 * MIN;
     }
-    const say = JSON.stringify(after); assert.ok(after[0].friends >= 3 && after[1].friends >= 5 && after[0].top <= 14, say); assert.equal(after[6].grown, 0, say); assert.ok(after[2].keepers < 18 && after[6].keepers >= 10, say); // the old battles, with the little food of now. Today a keeper asks a puzzle, for which nobody has to be strong: pets-never-fight.test.mjs does all 18 assert.ok(after[4].top < MAX_LEVEL, say);
+    const say = JSON.stringify(after); assert.ok(after[0].friends >= 3 && after[1].friends >= 5 && after[0].top <= 14, say); assert.ok(after[6].grown <= 5, say); /* only by a hidden feast: there are five */ assert.ok(after[2].keepers < 18 && after[6].keepers >= 10, say); // the old battles, with the little food of now. Today a keeper asks a puzzle, for which nobody has to be strong: pets-never-fight.test.mjs does all 18 assert.ok(after[4].top < MAX_LEVEL, say);
   }
 });
 test('every refusal there is has been met by these tests', () => { assert.deepEqual(REFUSALS.filter(c => !codes.has(c)), []); });

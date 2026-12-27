@@ -354,6 +354,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if (giants.is(e)) giants.creature(F, e, dt); // GIANT
     if (!B || !e.hp) return;
     if (!giants.is(e)) {
+    if (e.boss && B.body) giants.open(B, F.player); // VANISH
     express(B, e, F.warnings.find(s => s.source === e), dt, clipOf(B, e));
     tells.show(B, e, low, F, dt, { strong: signs === 'strong', reduced }); // MOVES
     }

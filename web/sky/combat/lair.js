@@ -22,7 +22,7 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock, ente
     for (const q of all) { const k = flat(q); if (k < d && Math.abs(p.y - q.at.y) < 4) { d = k; g = q; } }
     const B = g && (!(beaten.get(g.id) > T) && L.body(g.id) || too && L.lent?.(g.id)); return B ? { g, B, d } : null;
   }
-  const bowed = g => !g.begins && !g.wild && land().bowed(g.id); // only the five bow and are yours; who lives outside (wild: the empress, Warlord Ashyoke) comes at you again once AGAIN is over
+  const bowed = g => !g.begins && !g.wild && land().bowed(g.id); // only the five bow and are yours; who lives outside (wild: the empress, 牛肉面) comes at you again once AGAIN is over
   const mood = id => { const g = all.find(q => q.id === id), L = land(); if (!g || !L || turns(id)) return null; return bowed(g) || !g.begins && hero().level + FAR_TOO_STRONG < stands(g) ? 'yellow' : 'red'; };
   const turns = id => tickets.why(id) === 'asleep';
   const ticket = g => tickets.get([g.id], clock());

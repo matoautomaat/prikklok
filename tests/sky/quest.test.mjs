@@ -2,6 +2,7 @@
 // and never an older one after a newer one; nothing tells you where her home is before you had time to find it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PLACES } from '../../web/sky/echo/snow/places.js';
 import { HOME, QUESTS, cardOf, plain, questAt } from '../../web/sky/echo/rules/quests.js';
 import { DAY, FOLLOW } from '../../web/sky/echo/rules/snow.js';
 import { GIANT } from '../../web/sky/echo/rules/giants.js';
@@ -25,8 +26,8 @@ test('what a hint says, and when', () => {
   const home = el => questAt(Q, at({ e: 1, el, b: 1 })).steps[4].sub[0]; assert.doesNotMatch(home(FOLLOW), /Ebbstone/); assert.doesNotMatch(home(FOLLOW - 299), /Ebbstone/); assert.match(home(FOLLOW - 300), /Ebbstone/); assert.equal(plain({ e: 0, el: 0 }), false);
 });
 test('every text in two languages, and nobody says her name before the end', () => {
-  for (const q of QUESTS) { const l = [q.title, ...Object.values(q.cards), ...q.steps.map(s => s.text)]; for (const o of l) { assert.equal(o.length, 2); assert.match(o[0], /^[\x20-\x7e]+$/); assert.match(o[1], /[\u4e00-\u9fff]/); } assert.ok(l.filter(o => o !== q.cards.end).every(o => !/Eira|霜澜/.test(o.join()))); }
+  for (const q of QUESTS) { const l = [q.title, ...Object.values(q.cards), ...q.steps.map(s => s.text)]; for (const o of l) { assert.equal(o.length, 2); assert.match(o[0].replaceAll('牛肉面', 'bull') /* the owner's name for the bull giant, also in English */, /^[\x20-\x7e]+$/); assert.match(o[1], /[\u4e00-\u9fff]/); } assert.ok(l.filter(o => o !== q.cards.end).every(o => !/Eira|霜澜/.test(o.join()))); }
 });
 test('the place of her home is one that the land really has: there the step is done', async () => {
-  const C = (await import('../../web/sky/places/skerry.js')).makeCourse(); assert.ok(C.areas.some(a => a.key === HOME)); assert.equal(C.areaAt(-54, -20).key, HOME, 'where she stands and sings');
+  const C = (await import('../../web/sky/places/skerry.js')).makeCourse(); assert.ok(C.areas.some(a => a.key === HOME)); assert.equal(C.areaAt(PLACES.eira.x, PLACES.eira.z).key, HOME, 'where she stands and sings');
 });

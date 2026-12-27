@@ -28,7 +28,7 @@ import { createQuests, hasQuests } from './book_quest.js'; // QUESTS: a page wit
 
 const RAIL = [['you', 'armour'], ['skills', 'spark'], ['bag', 'bag'], ['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['set', 'gear']], TABS = [...RAIL.map(q => q[0]), 'quest'], LIVE = ['you', 'skills', 'set', 'quest'];
 const OLD = { me: f => ['you', f || 'wear'] /* also 'mirror' */, gear: f => ['you', f], path: f => ['skills', f], make: f => ['bag', { shelf: 'use', kind: f }], home: () => ['bag', { shelf: 'dear' }] }; // the names of before keep working
-const NEAR = { head: [0.66, 1.38], face: [0.66, 1.38], back: [1.0, 1.12], umbrella: [2.1, 1.14, 0.42] }; // how much of you is in the picture: height, middle, seen from how high
+const NEAR = { head: [0.66, 1.38], face: [0.66, 1.38], back: [1.0, 1.12], umbrella: [2.1, 1.14, 0.42], wings: [2.7, 1.2, 0.2] }; // how much of you is in the picture: height, middle, seen from how high
 
 export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t, faces, hooks }) {
   await styles;
@@ -82,7 +82,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     if (all) sheet.querySelector('.sky-roll [aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
   }
   const food = () => { const s = S(), c = mine(s.team.walk[0]), at = c && markOf(nextFor(c, s), C, hooks.land); return at ? { x: at.x, z: at.z, color: FAMILIES[BY_ID[c.species].family].deep } : null; };
-  function chart() { const e = sheet.querySelector('canvas'); if (!e) return; map ||= createMap(C); const s = S(), dots = hooks.wilds().filter(q => stateOf(s, q.species) && save.areas.includes(C.areaAt(q.x, q.z)?.key)).map(q => ({ x: q.x, z: q.z, color: FAMILIES[BY_ID[q.species].family].color })).concat(hooks.friends?.()?.dots || []); map.draw(e, { areas: save.areas, me, bands: hooks.bands?.().filter(q => q.key !== 'moon' || save.areas.includes('moon')), goal: hooks.goal?.(), food: food(), dots, temples: s.temples, trials: s.trials }); }
+  function chart() { const e = sheet.querySelector('canvas'); if (!e) return; map ||= createMap(C); const s = S(), dots = hooks.wilds().filter(q => stateOf(s, q.species) && save.areas.includes(C.areaAt(q.x, q.z)?.key)).map(q => ({ x: q.x, z: q.z, color: FAMILIES[BY_ID[q.species].family].color })).concat(hooks.friends?.()?.dots || []); map.draw(e, { areas: save.areas, me, bands: hooks.bands?.().filter(q => q.key !== 'moon' || save.areas.includes('moon')), goal: hooks.goal?.(), quest: hooks.quest?.(), food: food(), dots, temples: s.temples, trials: s.trials, zh: t.lang === 'zh' }); }
 
   // ------------------------------------------------------------ who stands on the left, under the sky
   const at = faces.at, floor = new THREE.Group(), now = { key: '', B: null, thing: null, h: 1, r: 0.5, turn: 0.35, spin: 0, up: 0, slot: '', tall: 1.62, mid: 0.78, high: 0.11, stats: null };
@@ -166,7 +166,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
       if (live?.on) { const r = stage.getBoundingClientRect(), e = around.querySelector('.you-col'), side = e ? e.offsetWidth + 6 : 0; rect.left = r.left + side; rect.width = r.width - 2 * side; rect.top = r.top; rect.height = r.height; const q = hooks.fight?.()?.settings; low.low = w.tier === 'low' || q?.particles === 'low'; low.reduced = !!q?.reduced; live.frame(dt, tm, rect, low); return; }
       w.look.follow(at.x, at.y, at.z); if (!drag) { now.turn += now.spin * dt; now.spin *= Math.exp(-dt * 4); }
       if (you) you.root.visible = you_(); // on the other pages somebody else stands here
-      if (you_() && you) { X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = now.turn; X.umbrella = now.slot === 'umbrella' ? 1 : 0; w.people.pose(you, still, at.x, at.y, at.z, now.turn, dt, tm, X); } else if (now.B) { now.B.place(at.x, at.y, at.z, now.turn); now.B.lookAt?.(cam.position.x, cam.position.y - 0.2, cam.position.z); } now.thing?.update(tm); if (now.thing) now.thing.group.rotation.y = now.turn;
+      if (you_() && you) { X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = now.turn; X.umbrella = now.slot === 'umbrella' || now.slot === 'wings' ? 1 : 0; w.people.pose(you, still, at.x, at.y, at.z, now.turn, dt, tm, X); } else if (now.B) { now.B.place(at.x, at.y, at.z, now.turn); now.B.lookAt?.(cam.position.x, cam.position.y - 0.2, cam.position.z); } now.thing?.update(tm); if (now.thing) now.thing.group.rotation.y = now.turn;
       if (now.B && !now.sized && beasts.ready(now.B.id)) { now.sized = ++now.tries > 40; beasts.update(0.02, tm, cam); const b = sizeOf(now.B.root, at.x, at.y, at.z); /* its bones may only stand a picture later */ if (b) { now.sized = true; now.h = b.hi; now.r = Math.max(b.r * 0.85, b.hi * 0.36); } }
       { const [h, m, u = 0.11] = see(), k = you_() ? 1 - Math.exp(-dt * 5) : 1; now.tall += (h - now.tall) * k; now.mid += (m - now.mid) * k; now.high += (u - now.high) * k; } aim(); cam.updateMatrixWorld(); beasts?.update(dt, tm, cam); w.look.render(dt);
     },

@@ -1,5 +1,6 @@
 // CHEN'S GARDEN, the rooms inside: entrance, front room, south room, veranda and bar room, with everything that stands on the tables.
 //   const inn = await createRestoIn({ w, look, at })
+//   inn.loose                          the dishes, on the tables of the terrace too, and what servers carry: hangs beside the group, for it stays when the rooms are not drawn. inn.outside(camera, night): then every frame instead of update
 //   inn.group                          metres of the site (resto_plan.js); whoever makes it hangs it in its place
 //   inn.update(dt, cam, night)         in every picture while you are near; night 0..1
 //   inn.show(on)                       the rooms are there or not
@@ -175,11 +176,11 @@ export async function createRestoIn({ w, look, garden = null }) {
   const spots = new Map(), served = new Map(); // where a plate stands: the middle of the place mat
   function spot(s, day = 1, lamp = 0.35) { const [t] = String(s.table || '').split('.'), T = TABLES.find(q => q[0] === t), K = T && KINDS[T[5]], d = K ? (K.r ? Math.hypot(s.x - T[2], s.z - T[3]) - K.r : 0.72 - K.hz) + 0.195 : 0.5; return { x: s.x + Math.sin(s.yaw) * d, y: s.y + TABLE_H + 0.006, z: s.z + Math.cos(s.yaw) * d, yaw: s.yaw + Math.PI, day, lamp, room: !!T }; }
   SEATS.forEach((s, i) => spots.set(s.id, spot(s, info.seats[i]?.[8], info.seats[i]?.[14])));
-  const table = new THREE.Mesh(new THREE.BufferGeometry(), dish); table.name = 'dishes'; table.frustumCulled = false; group.add(table); let stale = true, roomV = 0, roomI = 0; const eye = new THREE.Vector3(), here = new THREE.Vector3();
-  const way_ = createCarry({ THREE, group, material: dish, parts, pieces, spots, eye }); // what a server brings
+  const table = new THREE.Mesh(new THREE.BufferGeometry(), dish); table.name = 'dishes'; table.frustumCulled = false; const loose = new THREE.Group(); loose.name = 'resto_food'; loose.add(table); let stale = true, roomV = 0, roomI = 0; const eye = new THREE.Vector3(), here = new THREE.Vector3();
+  const way_ = createCarry({ THREE, group: loose, material: dish, parts, pieces, spots, eye }); // what a server brings
   function lay() {
     stale = false; const list = []; let nv = 0, ni = 0; const put = (n, s, k = 1, a = 0) => { const q = parts[n] || n; if (q?.n) { list.push([q, s, k, a]); nv += q.n; ni += q.I.length; } };
-    for (const [id, s] of spots) { const f = served.get(id); if (!f) { if (s.room) put('napkin', s, 1, 0.06); continue; } if (Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z) > 6.5) { put('far_' + f[0], s); continue; } put('plate_' + f[0], s); if (f[1] > 0.03) put(pieces(f[0])?.at(f[1]), s); }
+    for (const [id, s] of spots) { if (!on && s.room) continue; const f = served.get(id); if (!f) { if (s.room) put('napkin', s, 1, 0.06); continue; } if (Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z) > 6.5 && f[1] >= 0.5) { put('far_' + f[0], s); continue; } put('plate_' + f[0], s); if (f[1] > 0.03) put(pieces(f[0])?.at(f[1]), s); }
     let g = table.geometry; if (nv > roomV || ni > roomI) { g.dispose(); g = table.geometry = new THREE.BufferGeometry(); roomV = Math.ceil(nv * 1.3); roomI = Math.ceil(ni * 1.3); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(roomV * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(roomV * 4), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(roomV * 2), 2, true)); g.setAttribute('aL', new THREE.BufferAttribute(new Uint8Array(roomV * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(roomV > 65535 ? new Uint32Array(roomI) : new Uint16Array(roomI), 1)); }
     const { position: { array: A }, normal: { array: B }, uv: { array: C }, aL: { array: L } } = g.attributes, X = g.index.array; let v = 0, i = 0;
     for (const [q, s, k, a] of list) {
@@ -196,22 +197,26 @@ export async function createRestoIn({ w, look, garden = null }) {
 
   // ------------------------------------------------------------ day and evening
   let on = true, lit = -1, bowT = 0, glowT = 0, swell = 0; const mix = (o, a, b, k) => o.value.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
+  function dusk(night, s) {
+    if (Math.abs(night - lit) > 0.004 || Math.abs(s - swell) > 0.01) { lit = night; swell = s; mix(U.uAmb, [0.17, 0.168, 0.172], [0.070, 0.056, 0.044], night); mix(U.uDay, [1.17, 1.15, 1.10], [0.030, 0.045, 0.100], Math.min(1, night * 1.6)) /* the patches of sun on the floor are gone before it is dark */; mix(U.uLamp, [0.98, 0.94, 0.87], [1.55, 1.36, 1.12], night); mix(U.uWin, [1.15, 1.22, 1.30], [0.05, 0.08, 0.16], night); mix(U.uBulb, [0.7, 0.52, 0.28], [1.7, 1.15, 0.55], night); mix(U.uFire, [0.75, 0.36, 0.12], [1.3, 0.62, 0.2], night); U.uGlow.value.set(0.75 + 0.75 * night, 0.7 + 0.8 * night).multiplyScalar(1 + 0.5 * s); U.uLamp.value.multiplyScalar(1 + 0.7 * s); U.uBulb.value.multiplyScalar(1 + s); motes.material.uniforms.uK.value = Math.max(0, 1 - night * 1.6); motes.visible = night < 0.6; }
+  }
   function update(dt, cam, night = 0) {
     if (!on) return; group.updateWorldMatrix(true, false); U.uSite.value.copy(group.matrixWorld).invert(); U.uT.value = (U.uT.value + dt) % 3600;
     if (cam && here.copy(cam.position).applyMatrix4(U.uSite.value).distanceToSquared(eye) > 1) { eye.copy(here); stale ||= served.size > 0; shuffle = true; } if (cam && turned(cam)) shuffle = true; if (shuffle) range(eye); // near dishes and chairs in full, further ones simple
     if (stale) lay(); if (bowT > 0) { bowT = Math.max(0, bowT - dt); U.uBow.value = Math.sin(Math.PI * bowT / 3.2) ** 0.8; }
     const s = glowT > 0 ? Math.min(1, (60 - glowT) / 2, glowT / 6) : 0; glowT = Math.max(0, glowT - dt);
-    if (Math.abs(night - lit) > 0.004 || Math.abs(s - swell) > 0.01) { lit = night; swell = s; mix(U.uAmb, [0.17, 0.168, 0.172], [0.070, 0.056, 0.044], night); mix(U.uDay, [1.17, 1.15, 1.10], [0.030, 0.045, 0.100], Math.min(1, night * 1.6)) /* the patches of sun on the floor are gone before it is dark */; mix(U.uLamp, [0.98, 0.94, 0.87], [1.55, 1.36, 1.12], night); mix(U.uWin, [1.15, 1.22, 1.30], [0.05, 0.08, 0.16], night); mix(U.uBulb, [0.7, 0.52, 0.28], [1.7, 1.15, 0.55], night); mix(U.uFire, [0.75, 0.36, 0.12], [1.3, 0.62, 0.2], night); U.uGlow.value.set(0.75 + 0.75 * night, 0.7 + 0.8 * night).multiplyScalar(1 + 0.5 * s); U.uLamp.value.multiplyScalar(1 + 0.7 * s); U.uBulb.value.multiplyScalar(1 + s); motes.material.uniforms.uK.value = Math.max(0, 1 - night * 1.6); motes.visible = night < 0.6; }
+    dusk(night, s);
   }
+  function outside(cam, night = 0) { dusk(night, 0); loose.updateWorldMatrix(true, false); U.uSite.value.copy(loose.matrixWorld).invert(); if (cam && here.copy(cam.position).applyMatrix4(U.uSite.value).distanceToSquared(eye) > 1) { eye.copy(here); stale ||= served.size > 0; } if (stale) lay(); }
   update(0, w?.camera, look.U?.night?.value || 0);
   return {
-    group, update, food, seats: SEATS, solids: SOLIDS, lights: LIGHTS, fades: [...info.fades.map(([x, z, hx, hz, yaw, y0, y1]) => ({ x, z, hx, hz, yaw, y0, y1 })), { x: -4.27, z: -1.51, hx: 0.13, hz: 0.89, yaw: 0, y0: 0.15, y1: 2.9, thin: true }], /* the last: the open glass door of the entrance */ kinds: FOODS, get served() { return served; },
+    group, loose, update, outside, food, seats: SEATS, solids: SOLIDS, lights: LIGHTS, fades: [...info.fades.map(([x, z, hx, hz, yaw, y0, y1]) => ({ x, z, hx, hz, yaw, y0, y1 })), { x: -4.27, z: -1.51, hx: 0.13, hz: 0.89, yaw: 0, y0: 0.15, y1: 2.9, thin: true }], /* the last: the open glass door of the entrance */ kinds: FOODS, get served() { return served; },
     // table.js: the chair goes m metres back from its table; where the next piece on this plate lies (metres of the site)
     pull(id, m) { const i = SEATS.findIndex(s => s.id === id), s = SEATS[i], q = pulled[i]; if (!s) return false; const x = -Math.sin(s.yaw) * m, z = -Math.cos(s.yaw) * m; if (q[0] !== x || q[1] !== z) { q[0] = x; q[1] = z; shuffle = true; } return true; },
     carry: way_.carry, morsel(id) { const s = spots.get(id), f = served.get(id), D = f && pieces(f[0]); if (!s || !D) return null; const [x, y, z] = D.next(f[1]), c = Math.cos(s.yaw), n = Math.sin(s.yaw); return [s.x + x * c + z * n, s.y + y, s.z - x * n + z * c]; },
     nudge(i, dx, dz) { const s = shift[i]; if (s && (s[0] !== dx || s[1] !== dz)) { s[0] = dx; s[1] = dz; shuffle = true; } },
     bow() { if (!bowT) bowT = 3.2; }, glow() { glowT = glowT > 0 ? Math.max(glowT, 58) : 60; },
-    show(v) { on = !!v; group.visible = on; if (on) lit = -1; },
-    dispose() { group.removeFromParent(); for (const n in geo) geo[n].dispose(); table.geometry.dispose(); way_.dispose(); for (const o of own) o.dispose(); map.dispose(); light.dispose(); spots.clear(); served.clear(); },
+    show(v) { if (on !== !!v) stale = true; on = !!v; group.visible = on; if (on) lit = -1; },
+    dispose() { group.removeFromParent(); loose.removeFromParent(); for (const n in geo) geo[n].dispose(); table.geometry.dispose(); way_.dispose(); for (const o of own) o.dispose(); map.dispose(); light.dispose(); spots.clear(); served.clear(); },
   };
 }

@@ -75,8 +75,13 @@ test('a pack of your own level: an ordinary player wins it, a careless one two a
     for (const size of [2, 3, 5]) { const [normal, careless] = ['normal', 'careless'].map(w => run(size, w, level, { n: 10 }).wins); won[size] = [normal, careless]; assert.ok(normal >= BARS[size][0], `ordinary ${normal}, ${size} at ${level}`); assert.ok(careless >= BARS[size][1], `careless ${careless}, ${size} at ${level}`); }
     assert.ok(won[2][0] >= won[5][0] - 2 && won[2][1] >= won[5][1] - 2, `two is harder than five at ${level}`); let most = 0; for (const k of ['bambas', 'vliero', 'trommo', 'lotil', 'oeli']) for (const size of [1, 2, 3, 5]) for (let i = 0; i < 3; i++) most = Math.max(most, R.fight(k, 'careless', { level, group: size, herd: size > 1, seed: i * 31 + size }).most); assert.ok(most <= .4, `${(most * 100).toFixed(1)} % at ${level}`);
     out.push(`${level}: ${[2, 3, 5].map(n => won[n].join('/')).join(' ')}, a blow at most ${Math.round(most * 100)} %`); }
-  for (const level of [14, 20, 30]) { const press = run(5, 'press', level, { n: 6 }).wins, two = run(4, 'normal', level, { mates: true }).wins; out.push(`${level}: only pressing against five ${press}, with a friend ${two}`); assert.ok(press < 20, `pressing ${press}`); assert.ok(two >= 90, `together ${two}`); }
+  for (const level of [14, 20, 30]) { const two = run(4, 'normal', level, { mates: true }).wins; out.push(`${level}: with a friend ${two}`); assert.ok(two >= 90, `together ${two}`); }
   t.diagnostic(out.join('; '));
+});
+// Sixty fights with whoever lived in the lands gave 15 % or 20 % by chance, and a new land moved it. Now: 600 fights for each level against animals that are always the same.
+// Seen on 27-12-2026: 17 % at level 14, 15 % at 20, 17 % at 30; with the animals of the lands 20, 14 and 15 %. The line of 20 % stays for all three.
+test('only pressing the blow button does not beat a pack of five', async t => {
+  const run = await packs(), out = []; for (const level of [14, 20, 30]) { const { wins, n } = run(5, 'press', level, { n: 60, fixed: true }); assert.equal(n, 600); out.push(`${level}: ${wins} %`); assert.ok(wins < 20, `pressing at ${level}: ${wins}`); } t.diagnostic(out.join(', '));
 });
 test('the normal attack of an animal in a group lands without an error, in a pack and in a loose group, for every kind that lives in packs', async () => { // the join of the packs with the normal attacks once left a name behind that nobody made: the first blow stopped the fight
   const { load } = await import('../sky/tools/wild-lands.mjs'), R = await load(), kinds = new Set(LISTS.flatMap(([, H]) => wildsAt(T0, H).filter(w => w.herd && !w.demon).map(w => w.species))); assert.ok(kinds.size >= 10, `${kinds.size}`);

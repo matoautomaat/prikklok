@@ -11,7 +11,7 @@
 //   light(name, share)     one light over all others ('moon', 'golden', 'dusk' ...; null: none), for a meeting or a memory
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt, DT } from './sim.js';
-import { createCamera } from './camera.js';
+import { createCamera, clear as clear_ } from './camera.js';
 import { createHerds, DOT } from './herd.js';
 import { inTheWay } from './aside.js'; // PLAY
 import { plainLook, plainNature, plainPeople, plainFx, plainPieces } from './plain.js';
@@ -115,7 +115,9 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     lair = playing && cam.view?.clearance && C?.guards?.find(inLair) || null; // LAIR: a cave counts as indoors and kept the hole shut; in the lair of a giant it opens like outside, for a pillar or a crystal before you
     CULL.other = playing && (lair || veil < .1) && cam.view?.clearance?.(camera, hole.value, size); if (lair) hole.value.w += .4; // at the edge the wall stands closer before you than 70 cm
     if (veil > 0.9 && !CULL.every) { camera.getWorldDirection(V); FR.planes[4].normal.copy(V).negate(); FR.planes[4].constant = V.dot(e) + 58; } // through a window you see the garden and the sky, not the isles far behind the hedge
+    if (S?.lamps?.pool) pools(CULL.every);
     CULL.dot = DOT[name] * 2 * Math.tan(camera.fov * Math.PI / 360) / (H0 || 390); H?.cull(CULL); nature.cull?.(FR.planes, CULL.every, name === 'high' ? 0 : CULL.dot); if (playing && !CULL.hid && C) for (const f of C.falls) if (behind(f, e)) { CULL.hid = true; break; }
+    if (playing && !CULL.hid && C && cam.view?.clearance) { clear_.tight = true; CULL.hid = clear_(C, now.x, now.y + 1.35, now.z, e.x, e.y, e.z) < 1; clear_.tight = false; } // VANISH: in a fight: whatever solid thing stands there, not only the models of herd.js
     if (playing && !CULL.hid) for (const p of posts) if (covers(p, e)) { CULL.hid = true; break; }
     const film = brawl > .5 && scene.children.some(o => o.visible && o.name === 'combat-finale-space'); // FINALE: a friend's film: he is the one you look at, he never steps aside
     for (const c of people.list.values()) { const p = c.root.position, d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); c.eye = d; people.detail(c, d > (c.lightAt || (name === 'high' ? 30 : 16)));
@@ -235,7 +237,9 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   const dims = new Map(); // the paper of a lantern that is out: old cream, no light of its own
   function dim(m) { if (!dims.has(m)) dims.set(m, look.toon({ kind: 'cloth', map: m.map || undefined, color: '#DDD0B8' })); return dims.get(m); }
   function light(i) { const o = S.lamps, l = C.lanterns[i], m = matrix(l.x, l.y, l.z, l.yaw || 0, l.s || 1); if (!o.on) { /* no paper to light */ } else if (burns(l)) { o.on.set(i, m); o.off.set(i, matrix(l.x, l.y, l.z, 0, 0.0001)); } else { o.off.set(i, m); o.on.set(i, matrix(l.x, l.y, l.z, 0, 0.0001)); } o.lit ||= []; o.lit[i] = burns(l); pools(); }
-  function pools() { const { g, all, one } = S.lamps.pool; let n = 0; C.lanterns.forEach((l, i) => { if (burns(l)) g.index.array.set(all.subarray(i * one, i * one + one), one * n++); }); g.index.needsUpdate = true; g.setDrawRange(0, n * one); } // only the lights that are on
+  // only the lights that are on, and of those only the ones that may come into view (a wide margin, wider still before one goes again: so the list seldom changes). all_: every one, for the first picture
+  function pools(all_ = true) { const { g, all, one, on = new Uint8Array(C.lanterns.length) } = S.lamps.pool, at = S.lamps.at, far = C.big ? Math.min(110, U.fogFar.value) : U.fogFar.value /* a great land: only the light on the ground near you */, e = camera.position; S.lamps.pool.on = on; let n = 0, new_ = all_; C.lanterns.forEach((l, i) => { const p = at[i], w = on[i] ? 9 : 5; let k = burns(l) ? 1 : 0; if (k && !all_) { if (Math.hypot(p.x - e.x, p.z - e.z) > far + w || !seen(p.x, p.y, p.z, w)) k = 0; } if (on[i] !== k) { on[i] = k; new_ = true; } }); if (!new_) return;
+    for (let i = 0; i < on.length; i++) if (on[i]) g.index.array.set(all.subarray(i * one, i * one + one), one * n++); g.index.needsUpdate = true; g.setDrawRange(0, n * one); }
   function rests() { // where you come back after a fall
     const K = C.checkpoints; const g = drape(K.map(k => ({ x: k.x, y: k.y, z: k.z })), 1.7, 5, 28, 0.04), m = new THREE.Mesh(g, ringMat); m.renderOrder = 1; G.add(m); S.own.push(g);
     if (!pieces.has('checkpoint') || C.decor.some(d => d.name === 'checkpoint')) return;

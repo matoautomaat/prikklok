@@ -3,7 +3,7 @@
 // it here, the picture from the same numbers in art/sky/haunt.py, and echo/haunt.js brings it to life.
 // x east, z south (the gate), y up. The front door looks to +z.
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
-import { createKit } from '../kit.js';
+import { createKit, hideFood } from '../kit.js';
 import { lay } from './discover.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js'; // ship
@@ -173,6 +173,7 @@ export function makeCourse({ level = 2 } = {}) {
   lay(K, C, 'nest', { id: 'hn_nest', x: 33.5, y: g.top(33.5, -19), z: -19, yaw: 1.2 }); lay(K, C, 'harp', { id: 'hn_harp', x: -64, y: 0, z: 7, yaw: Math.PI / 2, hue: 'basalt' }); lay(K, C, 'bench', { id: 'hn_bench', x: 66, y: 0, z: 4, yaw: Math.PI / 2 });
   lay(K, C, 'flock', { id: 'hn_birds', x: -40, y: 0, z: 34 }); lay(K, C, 'spring', { id: 'hn_spring', x: -1, y: 0, z: -46, yaw: .4, hue: 'basalt' });
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'haunt', z1: 200, z0: -200 }] });
+  hideFood(C, 'haunt', g.top); // FOOD
   return C;
 }
 

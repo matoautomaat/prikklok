@@ -26,18 +26,19 @@ export function hidden(body, ex, ey, ez, me) {
   }
   return all;
 }
-export const FULL = { from: .32, back: .2, most: .06, x: 24, y: 14 }; // of the picture: once its body before you fills more than `from`, it goes from the lens on until only `most` is left (no loose teeth in the air), and it is back below `back`
-const deep = new Float32Array(FULL.x * FULL.y), order = [];
+export const FULL = { from: .34, back: .28, most: .24, near: 2.2, open: 1.3, x: 24, y: 14 }; // of the picture: once its body before you fills more than `from`, it goes from the lens on until `most` of the picture is still its body, and it is back below `back`. VANISH: most was .06, and then whom you fought was gone, up to 1.5 s at a time (tests/sky/tools/vanish.cjs). near: metres before the lens in which nothing of it stays; open: metres round you where its body is open anyway (view_giant.js, HOLE): what stays there nobody sees, so it does not count as staying
+const deep = new Float32Array(FULL.x * FULL.y), order = []; // cutDepth.full: how much of the picture it took to be covered (tests/sky/tools/vanish.cjs)
 // How deep the lens has to look into a body that fills the picture before you, in metres from the lens; 0: not at all. body: as in hidden(); on: it does so already
 export function cutDepth(body, camera, me, on) {
   const P = camera.projectionMatrix.elements, m = camera.matrixWorldInverse.elements, { x: X, y: Y } = FULL, N = X * Y, you = -(m[2] * me.x + m[6] * (me.y + 1) + m[10] * me.z + m[14]) - .5; deep.fill(0); order.length = 0; if (you < 1) return 0;
-  for (const b of body) { // on a coarse screen: how far away the last of it is that stands before you there
+  for (const b of body) { // on a coarse screen: how far away the front of the last of it is that stands before you there (its skin is seen from outside only: cut deeper than this and nothing is left there)
     const z = -(m[2] * b.x + m[6] * b.y + m[10] * b.z + m[14]); if (z > you || z < -b.r) continue;
     const d = max(.35, z), x = ((m[0] * b.x + m[4] * b.y + m[8] * b.z + m[12]) * P[0] / d + 1) / 2 * X, y = ((m[1] * b.x + m[5] * b.y + m[9] * b.z + m[13]) * P[5] / d + 1) / 2 * Y, rx = b.r * P[0] / d / 2 * X, ry = b.r * P[5] / d / 2 * Y, x1 = min(X - 1, Math.floor(x + rx - .5)), y1 = min(Y - 1, Math.floor(y + ry - .5));
-    for (let j = max(0, Math.ceil(y - ry - .5)); j <= y1; j++) for (let i = max(0, Math.ceil(x - rx - .5)); i <= x1; i++) if (deep[j * X + i] < z + b.r) deep[j * X + i] = min(you, z + b.r);
+    for (let j = max(0, Math.ceil(y - ry - .5)); j <= y1; j++) for (let i = max(0, Math.ceil(x - rx - .5)); i <= x1; i++) if (((i + .5 - x) / rx) ** 2 + ((j + .5 - y) / ry) ** 2 > 1) continue; else if (deep[j * X + i] < z - b.r) deep[j * X + i] = z - b.r; else deep[j * X + i] ||= .01;
   }
-  for (const z of deep) if (z > 0) order.push(z); if (order.length <= (on ? FULL.back : FULL.from) * N) return 0;
-  order.sort((a, b) => a - b); return order[order.length - 1 - Math.floor(FULL.most * N)] + .5;
+  const ox = (1 + (m[0] * me.x + m[4] * (me.y + .95) + m[8] * me.z + m[12]) * P[0] / you) / 2 * X, oy = (1 + (m[1] * me.x + m[5] * (me.y + .95) + m[9] * me.z + m[13]) * P[5] / you) / 2 * Y, wx = FULL.open * P[0] / you / 2 * X, wy = FULL.open * P[5] / you / 2 * Y; let full = 0;
+  for (let k = 0; k < N; k++) if (deep[k] > 0) { full++; if (((k % X + .5 - ox) / wx) ** 2 + ((Math.floor(k / X) + .5 - oy) / wy) ** 2 > 1) order.push(deep[k]); } cutDepth.full = full / N; if (full <= (on ? FULL.back : FULL.from) * N) return 0;
+  order.sort((a, b) => a - b); return min(you, max(FULL.near, order[order.length - 1 - Math.floor(FULL.most * N)] || 0));
 }
 // how far beside the line to the giant it may stand (radians), and what it costs: no room behind it, the giant at the edge, being aside at all
 export const COVER = { price: 1, spin: 2.7, calm: 1.7 /* rad/s the lens turns at the most: it ran past you and strikes; nobody strikes */, slow: 2.5, rest: 1.4, much: 1.7 }; // its body before you: what that costs, and how soon it counts (a claw that passes by does not turn the lens). rest: so long it keeps a side it has chosen, unless another one is so much better

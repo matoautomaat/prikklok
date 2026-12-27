@@ -12,7 +12,7 @@ export const FAR_BELOW = 6, PLAIN = 300; // levels under a foe: then we say how 
 export const plain = s => s.e === 2 || s.e === 1 && s.el <= FOLLOW - PLAIN; // she remembers more now, or she went ahead
 const snow = c => fresh(c.s.tales?.snow, c.now), FOE = 43, foe = c => standsAt('ashyoke', FOE, { hero: { level: c.level }, tales: c.s.tales }, c.now); // STORY FORM: how strong he is for you now
 
-export const HOME = 'sk_rime'; // the Rime Flats, as the land calls them (places/skerry.js)
+export const HOME = 'sk_snow'; // the snowy shore round the palace of ice, as the land calls it (places/skerry_plan.js)
 export const QUESTS = [{
   id: 'snow', sign: 'snow', title: ['A princess is lost', '走失的公主'],
   cards: { begin: ['A princess is lost', '有位公主不见了'], free: ['The princess is free', '公主自由了'], end: ['Princess Eira is home', '霜澜公主回家了'] },
@@ -23,8 +23,8 @@ export const QUESTS = [{
     return { all, done: [seen, key, free, s.b > 0, s.e === 2 && c.areas.includes(HOME), false].map(q => all || q), moment: all ? 'end' : free ? 'free' : 'begin' };
   },
   steps: [
-    { id: 'seek', text: ['Search the Giants\' Mountain', '去巨兽山找找'], sub: c => (c.level < foe(c) - FAR_BELOW ? [`Somebody hums there, high above a bull. Strong foe: level ${foe(c)}. Friends can help.`, `牛将的头顶上，有人在哼歌。强敌：${foe(c)}级，可以叫朋友帮忙。`] : ['Somebody hums there, high above a bull.', '牛将的头顶上，高高的地方，有人在哼歌。']) },
-    { id: 'foe', text: ['Defeat Warlord Ashyoke and take his key', '打败烬轭牛将，拿到他的钥匙'], sub: c => (c.level < foe(c) - FAR_BELOW ? [`Strong foe: level ${foe(c)}. Friends can help.`, `强敌：${foe(c)}级。可以叫朋友帮忙。`] : c.s.giants?.ashyoke?.n ? ['You beat him before. Now he has the key: once more.', '你打败过他。现在钥匙在他手里，再来一次吧。'] : null) },
+    { id: 'seek', text: ['Search the Giants\' Mountain', '去巨兽山找找'], sub: c => (c.level < foe(c) - FAR_BELOW ? [`Somebody hums there, high above a bull. Strong foe: level ${foe(c)}. Friends can help.`, `牛肉面的头顶上，有人在哼歌。强敌：${foe(c)}级，可以叫朋友帮忙。`] : ['Somebody hums there, high above a bull.', '牛肉面的头顶上，高高的地方，有人在哼歌。']) },
+    { id: 'foe', text: ['Defeat 牛肉面 and take his key', '打败牛肉面，拿到他的钥匙'], sub: c => (c.level < foe(c) - FAR_BELOW ? [`Strong foe: level ${foe(c)}. Friends can help.`, `强敌：${foe(c)}级。可以叫朋友帮忙。`] : c.s.giants?.ashyoke?.n ? ['You beat him before. Now he has the key: once more.', '你打败过他。现在钥匙在他手里，再来一次吧。'] : null) },
     { id: 'cage', text: ['Open the cage', '打开笼子'], sub: () => ['Jump up over the old shields.', '踩着旧盾牌跳上去。'] },
     { id: 'pal', text: ['Find her little friend', '寻找她的小伙伴'], sub: () => ['He is lost somewhere in the Whispering Woods of the Home Isle.', '他在家园岛的低语林里走丢了。'] },
     { id: 'home', text: ['Find the princess\'s home', '找到公主的家'], sub: c => (plain(snow(c)) ? ['Black stones stand along her shore, and nets hang to dry. Try Ebbstone Coast.', '她家的岸边立着黑石头，晒着渔网。去退潮石岸看看吧。'] : ['Discover it yourself. "By the sea, where the sand turns white."', '自己去发现吧。“在海边，沙子变成白雪的地方。”']) },

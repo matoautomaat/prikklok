@@ -6,7 +6,7 @@ const { PI, max, min } = Math;
 export const SEA_Y = -.5, DEEP = -1.72, OUT = 17; // how high the sea lies, its flat bed, and how far out you can swim (metres from the shore)
 export const BOX = { x0: -92, x1: -31, z0: 39, z1: 86 }; // the peaceful place: no wild animal comes in here
 export const BLOBS = [[-60, 52, 28], [-42, 56, 19], [-79, 54, 18], [-60, 66, 22], [-44, 68, 16], [-76, 68, 16], [-80, 71, 15]];
-export const WAY = [[-1, 40.4], [-9, 41.6], [-18, 41.8], [-28, 42], [-36, 43.2], [-41, 45]];
+export const WAY = [[-24, 41], [-28, 42], [-36, 43.2], [-41, 45]];
 export const SIGN = { x: -3.6, z: 37.7, yaw: .75 }; // the board at the wharf
 export const shoreOf = x => { const u = (x + 60) / 28; return 63 + 4 * u * u; }; // the line of the water: a bay
 export const COURT = { x: -60, z: 52, hx: 7, hz: 3.6 }; // the net stands across it at x

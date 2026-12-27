@@ -172,7 +172,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
   // A grid, so a runner only looks at what is near.
   const B = 6, grid = new Map(), gk = (i, j) => i * 4096 + j;
   for (const s of C.solids) {
-    const m = s.turns ? Math.max(s.hx, s.hz) : 0, ex = (s.kind === 'cyl' ? s.r : m || s.hx) + (s.move ? 5 : 2), ez = (s.kind === 'cyl' ? s.r : m || s.hz) + (s.move ? 5 : 2); // turns: a beam that turns takes the room of its whole round
+    const m = s.turns ? Math.max(s.hx, s.hz) : 0, ex = (s.kind === 'cyl' ? s.r : m || s.hx) + (s.move ? s.reach || 5 : 2), ez = (s.kind === 'cyl' ? s.r : m || s.hz) + (s.move ? s.reach || 5 : 2); // reach: how far it goes (a boat); turns: a beam that turns takes the room of its whole round
     for (let i = Math.floor((s.x - ex) / B); i <= Math.floor((s.x + ex) / B); i++) for (let j = Math.floor((s.z - ez) / B); j <= Math.floor((s.z + ez) / B); j++) (grid.get(gk(i, j)) || grid.set(gk(i, j), []).get(gk(i, j))).push(s);
   }
   let more = 0; // something that only comes when you get near (the walls and tables of the restaurant), and goes away again
@@ -308,3 +308,24 @@ export function lay(K, C, kind, { id, x, z, y = C.ground(x, z), yaw = 0, size = 
   q.bare = kind === 'flock' ? [] : [{ x, z, r: (kind === 'cave' ? 7.4 : kind === 'den' ? 7.2 : kind === 'shrine' ? 6.4 : kind === 'wreck' ? 3.4 : kind === 'ruin' ? 5 : kind === 'tree' ? 4 : kind === 'spring' ? 3.2 : r * .55) * size }]; // no tall grass through its floor (nature.js)
   (C.discover ||= []).push(q); return q;
 }
+
+// ---- where the food for the animals lies hidden, by land. What is in it: echo/rules/treasures.js (DISHES, FEASTS_AT), the same id.
+//   hideFood(C, 'isles')     after K.seal(...), a third: the ground, where the land has no C.ground. Then: node tests/sky/isles.test.mjs --write; node tests/sky/lands.test.mjs --write; node tests/echo/copy.mjs
+// [id, area, x, z, y]: without a y it lies on the ground. Saved games know the ids: a place may move, a number never means something else.
+// The feasts of the home islands lie where the star pieces were: behind the water, on the highest rock, at the far ends.
+// Those that fill again (SPRINGS: is_dish1 to 5, hn_dish1) are the easy ones: you walk there, no jump.
+const HIDE = {
+  isles: [
+    ['is_dish1', 'grove', -80, 21, -1.43], ['is_dish2', 'ember', 85, 45, 6.6], ['is_dish3', 'falls', 42, -46, 1.4], ['is_dish4', 'crags', 60, -82, 21], ['is_dish5', 'meadow', 37, -21, 1.55],
+    ['is_dish6', 'grove', -53, 38, -2.4], ['is_dish7', 'ember', 52, 39, 0.6], ['is_dish8', 'falls', -16, -94, 10.8], ['is_dish9', 'crags', 67.6, -14.4, 4.8], ['is_dish10', 'falls', -30.6, -76, 2.3],
+    ['is_dish11', 'camp', -16, -6.4, 2.2], ['is_dish12', 'meadow', 14, -35, 2.7], ['is_dish13', 'crags', 30, -60, 17.2], ['is_dish14', 'moon', 105, -91, -12],
+    ['is_feast1', 'grove', -82, 2, -2.4], ['is_feast2', 'ember', 86, 51, 9.6], ['is_feast3', 'falls', -7, -75, -0.98], ['is_feast4', 'crags', 82.2, -49.6, 18], ['is_feast5', 'meadow', -38, 21, 1.9],
+  ],
+  castle: [['cs_dish1', 'castle', 6, 2.4, 2.3], ['cs_dish2', 'castle', 12, 0.4, 3.4], ['cs_dish3', 'castle', -24.9, -15.9, 55.4], ['cs_dish4', 'castle', -8.6, -81, 78], ['cs_dish5', 'castle', -12.6, -89, 93.2], ['cs_dish6', 'castle', -18.4, 5, 4.7]],
+  peak: [['pk_dish1', 'camp', 40, 6, 0.15], ['pk_dish2', 'camp', -26, -8, -8.95], ['pk_dish3', 'camp', -22, 25.5, 46.05], ['pk_dish4', 'camp', -3.4, 12.13, 58.25], ['pk_dish5', 'camp', -35, -32, -18.95]],
+  haunt: [['hn_dish1', 'haunt', -17, 30], ['hn_dish2', 'haunt', 40, -8], ['hn_dish3', 'haunt', -12, -38], ['hn_dish4', 'haunt', -30, -46], ['hn_dish5', 'haunt', 55, 9], ['hn_dish6', 'haunt', -5, -17, 9.2]],
+  fair: [['fa_dish1', 'fair', 62, 18], ['fa_dish2', 'fair', -60, -6]],
+  bellwater: [['bw_dish1', 'camp', -16, -162], ['bw_dish2', 'camp', -174, -7, 0.21], ['bw_dish3', 'camp', 22, -255], ['bw_dish4', 'camp', 192, -166], ['bw_dish5', 'camp', -208, -131]],
+  skerry: [['sk_dish1', 'camp', -142, -53], ['sk_dish2', 'camp', -108, 26], ['sk_dish3', 'camp', 232, -118], ['sk_dish4', 'camp', 176, -226]],
+};
+export const hideFood = (C, land, ground = C.ground) => { for (const [id, area, x, z, y] of HIDE[land]) C.finds.push({ id, area, kind: id.includes('_feast') ? 'feast' : 'dish', x, y: y ?? ground(x, z) + .05, z }); };

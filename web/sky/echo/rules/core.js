@@ -136,7 +136,7 @@ export function applyAnswer(state, a) {
 // { turns: true } is only for the tests of the old rules, until those are cleared away.
 export function createCore(db, world = WORLD, realtime = null, { turns = false } = {}) {
   const HOMES = world.HOMES ?? [], lands = Object.values(world.LANDS ?? LANDS), PLACES = [HOMES, ...lands.map(l => l.HOMES)].filter(l => l.length), finds = new Map([...lands.flatMap(l => l.FINDS), ...(world.FINDS ?? []), ...LODES].map(f => [f.id, f])), trials = new Map((world.TRIALS ?? TRIALS).map(t => [t.id, t])), spots = new Map((world.SPOTS ?? []).map(s => [s.id, s])), wonders = new Map((world.WONDERS ?? []).map(w => [w.id, w])), places = new Map([...lands.flatMap(l => l.DISCOVER ?? []), ...(world.DISCOVER ?? [])].map(q => [q.id, q]));
-  const W = { backOf: id => { const f = finds.get(id); return !f ? 0 : f.area === 'camp' && f.kind !== 'chest' ? CAMP_BACK : f.kind === 'dish' ? dishBack(id) : f.kind === 'feast' ? ONCE : MATERIALS[f.kind]?.back ?? BACK[f.kind] ?? BACK.crystal; } };
+  const W = { backOf: id => { const f = finds.get(id); return !f ? 0 : f.kind === 'dish' ? dishBack(id) : f.kind === 'feast' ? ONCE : f.area === 'camp' && f.kind !== 'chest' ? CAMP_BACK : MATERIALS[f.kind]?.back ?? BACK[f.kind] ?? BACK.crystal; } };
 
   // One action. x: { t (the transaction), p (the player), list (his creatures), now, roll, args, staff, part(...names), changed(creature) }
   const act = {

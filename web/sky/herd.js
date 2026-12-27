@@ -32,10 +32,10 @@ class Herd extends THREE.BatchedMesh {
 }
 // The land, the rock, the paths, the water: what stands still. One object for each paint, and of every piece only the squares in view are drawn.
 //   chop(pos, idx, S, pad)   puts the triangles in order, square after square of S metres -> [{ from, count, box }]
-//   new Field(material, [{ geo, cuts, on }])   on: may it be drawn at all (near or far form), isle: not while this one is far; F.cull(planes, every) once a picture
+//   new Field(material, [{ geo, cuts, on }])   on: may it be drawn at all (near or far form), isle: not while this one is far; away: the far form of a vast land, whose cuts each have a tile { far, last } of their own (last: the coarsest form, thin: the one it takes the place of); F.cull(planes, every) once a picture
 export function chop(pos, idx, S, pad = 0.6) {
   const by = new Map(), n = idx.length; for (let i = 0; i < n; i += 3) { const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3, k = Math.floor((pos[a] + pos[b] + pos[c]) / 3 / S) * 4096 + Math.floor((pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3 / S); let l = by.get(k); if (!l) by.set(k, l = []); l.push(idx[i], idx[i + 1], idx[i + 2]); }
-  const cuts = []; let at = 0; for (const k of [...by.keys()].sort((a, b) => a - b)) { const l = by.get(k); cuts.push({ from: at, count: l.length, box: boxOf(pos, l, 0, l.length, pad) }); for (const v of l) idx[at++] = v; } return cuts;
+  const cuts = []; let at = 0; for (const k of [...by.keys()].sort((a, b) => a - b)) { const l = by.get(k); const v = ((k % 4096) + 6144) % 4096 - 2048; cuts.push({ from: at, count: l.length, box: boxOf(pos, l, 0, l.length, pad), i: Math.round((k - v) / 4096), j: v }); for (const v of l) idx[at++] = v; } return cuts;
 }
 export function boxOf(pos, idx, from, to, pad) { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = from; i < to; i++) for (let c = 0; c < 3; c++) { const v = pos[idx[i] * 3 + c]; if (v < b[c]) b[c] = v; if (v > b[c + 3]) b[c + 3] = v; } for (let c = 0; c < 3; c++) { b[c] -= pad; b[c + 3] += pad; } return new Float32Array(b); }
 export const ROOM = 1.7; // so much longer the list may become: for the simpler forms that come later (echo/thin.js)
@@ -51,7 +51,7 @@ export class Field extends THREE.BatchedMesh {
     let n = 0, end = -1; const A = this._multiDrawStarts, B = this._multiDrawCounts, w = this.wide;
     for (const q of this.list) { if ((!q.on || q.isle?.far) && !every) continue; const to = eye && q.isle?.to || 1e9, least = eye && q.from || 0, part = to < 1e9 || least > 0; let f = null; if (q.forms && dot && eye && !every && !part) { const most = away(q.box, eye) * dot; for (const o of q.forms) if (o.cell <= most) f = o; }
       if (f) { if (!within(planes, q.box) || skip && holds(skip, q.box) || veil && veil(q.box)) continue; if (f.from === end) B[n - 1] += f.count; else { A[n] = f.from * w; B[n++] = f.count; } end = f.from + f.count; continue; }
-      for (const c of q.cuts) { if (!every && (part && (away2(c.box, eye) > to * to || away2(c.box, eye) < least * least) || !within(planes, c.box) || skip && holds(skip, c.box) || veil && veil(c.box))) continue; const from = q.at + c.from; if (from === end) B[n - 1] += c.count; else { A[n] = from * w; B[n++] = c.count; } end = from + c.count; } }
+      for (const c of q.cuts) { if (!every && (c.tile && (q.last ? !c.tile.last : c.tile.far !== q.away || q.thin && c.tile.last) || part && (away2(c.box, eye) > to * to || away2(c.box, eye) < least * least) || !within(planes, c.box) || skip && holds(skip, c.box) || veil && veil(c.box))) continue; const from = q.at + c.from; if (from === end) B[n - 1] += c.count; else { A[n] = from * w; B[n++] = c.count; } end = from + c.count; } }
     this._multiDrawCount = n; this.visible = n > 0;
   }
   dispose() { this.gone = true; this.held = null; return super.dispose(); }

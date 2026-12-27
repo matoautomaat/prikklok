@@ -2,10 +2,12 @@
 //   const W = createHomeWalk(K, figure, to)     to { x, y, z, yaw }: her place at the door     W.update(dt, wait) -> true when she stands there     W.b   W.dispose()
 // In sight she never fades and never jumps. Only when she cannot go on, and nobody sees her or you are FAR away, she is there at once.
 import { createNav, wrap } from '../nav.js';
-export const PACE = 1.45, FAST = 3.4, FAR = 30, WAY = [[2, 21], [1.9, 15.4], [2, 7.9]]; // local: before the bridge, the foot of the stairs, their top
+import { Z0, Z1, midOf } from './bridge_plan.js';
+export const PACE = 1.45, FAST = 3.4, FAR = 62 /* past the highest point of the bridge: there you do not see her from the shore */, WAY = [[2, 21], [1.9, 15.4], [2, 7.9]]; // local: before the bridge, the foot of the stairs, their top
 const { hypot, min, max, abs, sin, cos, tan, PI } = Math;
+export const OVER = Array.from({ length: 13 }, (_, i) => { const z = Z0 - .8 - (Z0 - Z1 - 2) * i / 12; return [midOf(z) + 1.2, z]; }); // the long bridge, a little beside its middle
 export function createHomeWalk(K, figure, to) {
-  const { C, me, w } = K, H = K.places.H, nav = createNav(C), p = figure.root.position, way = [...WAY.map(([x, z]) => [x + H.x, z + H.z]), [to.x, to.z]];
+  const { C, me, w } = K, H = K.places.H, nav = createNav(C), p = figure.root.position, way = [...OVER, ...WAY.map(([x, z]) => [x + H.x, z + H.z]), [to.x, to.z]];
   const b = nav.join({ r: .3, h: figure.h || 1.6, walk: PACE, run: FAST, tag: 'guest', x: p.x, y: p.y, z: p.z, yaw: figure.root.rotation.y }); nav.put(b, p.x, p.y, p.z); let i = 0, there = false, held = 0, y = b.y;
   const away = q => hypot(q.x - me.x, q.z - me.z);
   function seen(q) { const c = w.camera, e = c?.matrixWorld?.elements; if (!e) return false; const x = q.x - e[12], y = q.y + .8 - e[13], z = q.z - e[14], f = -(x * e[8] + y * e[9] + z * e[10]), k = tan((c.fov || 50) * PI / 360) * f * 1.1; return f > -1.2 && abs(x * e[0] + y * e[1] + z * e[2]) < k * (c.aspect || 1) + 1.2 && abs(x * e[4] + y * e[5] + z * e[6]) < k + 1.2; }

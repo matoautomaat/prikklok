@@ -2,6 +2,19 @@
 // you already know, which places you have seen and where you stood last. Your
 // creatures are not here: those are kept by the server (echo/store.js).
 import { WEAR_ID, SLOTS, cleanOwn } from './echo/rules/wear.js'; // cleanOwn: your own hero, beside the look there was, only when you made one
+// PRINCESS WINGS: every tale of a princess gives a pair of wings to wear in place of the umbrella. Only a look: you glide exactly as fast and as long.
+// A new story gives wings with one row here and one drawing in DRAWN (wings/shape.js). Nothing is kept about them: whose they are follows from the story, and
+// that the service keeps (rules/snow.js, rules/tales.js): steps = how many steps the tale has, or mine() for a story that is told in another way.
+// look.wing = the id, '' = your umbrella (look.umbrella stays what it was, so a page that knows no wings simply shows that one).
+// The table stands in this file because the first picture needs it and may not ask for one script more (tests/sky/files.test.mjs); wings/list.js hands it on.
+export const WINGS = [
+  { id: 'ice', tale: 'ice', name: ['Ice Wings', '冰晶之翼'], from: ['Eira', '霜澜'], how: ['Sing her palace of ice awake with Eira', '和霜澜一起唱醒冰宫'], mine: s => (s?.tales?.snow?.n | 0) >= 1, dot: ['#EAF8FF', '#5FB6EC'] }, // her palace has risen at least once
+];
+export const mine = q => q.mine || (s => q.steps > 0 && (s?.tales?.[q.tale] | 0) >= q.steps);
+export const WING_ID = Object.fromEntries(WINGS.map(q => [q.id, q]));
+export const cleanWing = v => (typeof v === 'string' && Object.hasOwn(WING_ID, v) ? v : '');
+export const wingsOf = s => WINGS.filter(q => mine(q)(s)).map(q => q.id);
+export const allowedWing = (look, s) => (look?.wing && !wingsOf(s).includes(look.wing) ? { ...look, wing: '' } : look);
 export const helm = { shown: true }; // WORN: do you see your helmet (echo/helm.js)
 
 const num = (v, a, b, d) => (typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
@@ -17,7 +30,7 @@ function clean(raw) {
   const r = obj(raw), s = obj(r.settings), l = obj(r.look), k = obj(r.known), a = obj(r.at);
   return {
     v: 2,
-    look: { who: one(l.who, ['lan', 'bo', 'xin', 'asami', 'masker']), palette: Math.round(num(l.palette, 0, 7, 0)), umbrella: Math.round(num(l.umbrella, 0, 11, 0)), ...Object.fromEntries(SLOTS.map(k => [k, WEAR_ID[l[k]]?.slot === k ? l[k] : ''])), ...(cleanOwn(l.own) ? { own: cleanOwn(l.own) } : {}) },
+    look: { who: one(l.who, ['lan', 'bo', 'xin', 'asami', 'masker']), palette: Math.round(num(l.palette, 0, 7, 0)), umbrella: Math.round(num(l.umbrella, 0, 11, 0)), ...Object.fromEntries(SLOTS.map(k => [k, WEAR_ID[l[k]]?.slot === k ? l[k] : ''])), ...(cleanWing(l.wing) ? { wing: l.wing } : {}), ...(cleanOwn(l.own) ? { own: cleanOwn(l.own) } : {}) },
     ...(cleanOwn(r.kept) ? { kept: cleanOwn(r.kept) } : {}), // the last hero you kept in the mirror, also while you are somebody else
     settings: { quality: one(s.quality, ['auto', 'high', 'medium', 'low']), sfx: num(s.sfx, 0, 1, 0.8), music: num(s.music, 0, 1, 0.6), haptics: bool(s.haptics, true), saver: bool(s.saver, false), shake: bool(s.shake, true), swift: bool(s.swift, false), together: bool(s.together, false), minimap: bool(s.minimap, true), helmet: bool(s.helmet, true), noquest: names(s.noquest) /* quests whose line you hid (echo/quest.js) */, sens: num(s.sens, 0.4, 2, 1) },
     known: Object.fromEntries(MOVES.map(m => [m, Math.round(num(k[m], 0, 9, 0))])),
@@ -25,7 +38,7 @@ function clean(raw) {
     best: Object.fromEntries(Object.entries(obj(r.best)).filter(([k, s]) => /^[a-z_]{1,24}$/.test(k) && Number.isFinite(s) && s >= 1 && s < 36000).slice(0, 20)), // your best time of a race, in seconds (echo/race.js)
     dex: marks(r.dex), // what the monster book has shown you already
     seen: Array.isArray(r.seen) ? [...new Set(r.seen.filter(q => typeof q === 'string' && q.length < 40))].slice(-300) : null, sword: typeof r.sword === 'string' && r.sword.length < 40 ? r.sword : '', // BAG: equipment you have looked at (null: from before that was kept), the last sword you wore
-    at: [a.x, a.y, a.z, a.yaw].every(Number.isFinite) && typeof a.place === 'string' ? { place: a.place, x: a.x, y: a.y, z: a.z, yaw: a.yaw, t: num(a.t, 0, 1e15, 0) } : null,
+    at: [a.x, a.y, a.z, a.yaw].every(Number.isFinite) && typeof a.place === 'string' ? { place: a.place, x: a.x, y: a.y, z: a.z, yaw: a.yaw, t: num(a.t, 0, 1e15, 0), ...(a.edition > 1 ? { edition: Math.round(num(a.edition, 1, 99, 1)) } : {}) } : null,
   };
 }
 
@@ -48,6 +61,6 @@ export function createProfile(who = 'me', store = globalThis.localStorage) {
     get dex() { return d.dex; }, setDex(o) { d.dex = marks(o); save(); },
     get seen() { return d.seen; }, see(l) { d.seen = [...new Set([...(d.seen || []), ...l])].slice(-300); save(); }, get sword() { return d.sword; }, keepSword(id) { if (d.sword !== id) { d.sword = id; save(); } }, // BAG
     visit: k => add(d.areas, k), told: k => d.told.includes(k), tell: k => add(d.told, k),
-    stand(place, p, t) { d.at = { place, x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, z: Math.round(p.z * 100) / 100, yaw: Math.round(p.yaw * 100) / 100, t }; save(); }, // where you go on after a reload
+    stand(place, p, t, edition = this.edition) { d.at = { ...(edition > 1 ? { edition } : {}), place, x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, z: Math.round(p.z * 100) / 100, yaw: Math.round(p.yaw * 100) / 100, t }; save(); }, // where you go on after a reload; edition: which layout of the land that was (places/big.js), 1 is not written down
   };
 }

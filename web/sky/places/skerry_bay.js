@@ -3,7 +3,7 @@
 // "Local" is metres from the middle, +z is south, to the beach. A direction a in radians: x = sin a, z = cos a (0 is south, 90 degrees east).
 import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and on the server
 const { sin, hypot, atan2, min, max, abs, PI } = Math, D = PI / 180;
-export const BAY = { x: -54, z: -43 }, LEVEL = -1.1, BED = -2.8, WIDE = 33; // the middle; how high the water stands, its floor, how far it goes
+export const BAY = { x: -83, z: -222 }, LEVEL = -1.1, BED = -2.8, WIDE = 33; // the middle; how high the water stands, its floor, how far it goes
 export const LAND = { from: -31 * D, to: 103 * D }; // between these there is shore; round the rest the sea is open: the water runs on to the edge of the island and falls into the clouds
 const step = (a, b, x) => { const k = max(0, min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 // how far the water comes from the middle, in that direction. South a point of snow runs out to 19.6 m: there you arrive, and there the bridge ends

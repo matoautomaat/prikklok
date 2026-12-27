@@ -1,4 +1,4 @@
-// Warlord Ashyoke in his Slag Yard: the book, his signs, a way out of every blow on foot, his borders, the road to him, and how strong he is as a whole.
+// 牛肉面 in his Slag Yard: the book, his signs, a way out of every blow on foot, his borders, the road to him, and how strong he is as a whole.
 // node --test tests/sky/ashyoke.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';

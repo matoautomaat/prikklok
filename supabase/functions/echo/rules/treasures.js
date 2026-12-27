@@ -96,7 +96,7 @@ export function discover(p, row, answer) {
 //                 a feast (`bag.feasts[family]`): needed once to evolve one animal of that family, and good for nothing else, so it cannot be wasted
 //   where from    MEALS: what you get once for something you did (a temple, a story, a secret place). The service looks in the save what is done and what
 //                 was given (`p.meals`): so an old save gets its feasts by itself, and nobody gets one twice, however often a page asks.
-//                 DISHES, FEASTS_AT: what is hidden in the lands, by land. A land puts a find of kind 'dish' or 'feast' at that id: this table says what is in it.
+//                 DISHES, FEASTS_AT: what is hidden in the lands, by land. Where: hideFood at the end of ../../kit.js; this table says what is in it.
 //   what returns  one dish spot a family (SPRINGS) and one feast a family, from its giant or its hard temple, once in 20 hours. Never less by staying away.
 
 export const SNACK_XP = 26, DISH_XP = 200, DISH_OTHER = 80, FEAST_REST = 20 * 36e5, SPRING_BACK = 20 * 36e5;
