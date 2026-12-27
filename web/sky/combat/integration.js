@@ -44,6 +44,7 @@ import { door } from './rt_does_mirror.js'; // MIRROR
 import { readReward, inOrder } from './reward_words.js'; // REWARD
 import { places, FAR } from './find_spot.js'; // FINDS
 import { keepFinds } from './recent.js'; // FINDS
+import { rank } from './who_first.js';
 const WAIT = 1.5; // FINALE: seconds that a last blow waits for a film that is not there yet
 
 const mix = (a, b, t) => a + (b - a) * t;
@@ -145,7 +146,7 @@ export function createHunt(context) {
       if (!free(o) || Math.abs(foot(o) - p.y) > 2.5) continue;
       const d = distance(p, o.b), a = Math.abs(turn(locate(p, o.b) - cam.yaw));
       if (d > 8 || a > 1.24 && d > 2.5 || !visible(p, o.b)) continue;
-      const score = d + a * 2 - (training === o.wild.id ? 8 : 0) - (d <= reach(o) ? 9 : 0) - (o.wild.tale ? 5 : 0); // who stands within your blow goes before who you look at further on; of two like that, who came for your story (tale_foes.js) before who only grazes there
+      const score = rank({ d, a, within: d <= reach(o), chosen: training === o.wild.id, tale: o.wild.tale }); // who_first.js
       if (score < best) { best = score; pick = o; }
     }
     return pick;
