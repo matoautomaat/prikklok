@@ -71,7 +71,7 @@ export function createTrail(K) {
   function ring() { swing = 1; K.audio?.play?.('gem', { vol: .8, pitch: 1.5 }); snow(BELL[0], BELL[1] - .1, BELL[2], 5, 'glow'); }
   async function press(i) {
     if (asking || found || dead) return; const [x, z] = three[i];
-    if (i !== odd()) { tried[i] = true; sunk[i] = 1; snow(x, low + .22, z, 7); K.audio?.play?.('bounce', { vol: .3, pitch: .7 }); K.audio?.play?.('land_grass', { vol: .5 }); return; }
+    if (i !== odd()) { tried[i] = true; sunk[i] = 1; snow(x, low + .22, z, 7); K.audio?.play?.('bounce', { vol: .3, pitch: .7 }); K.audio?.play?.('land_grass', { vol: .5 }); K.say?.('me', 'pal_odd', 3); /* the wrong one: it is hidden behind who walks with you, so say again what to look for */ return; }
     asking = true; near = null; const yaw = atan2(me.x - x, me.z - z); found = true; hats(); snow(x, low + .2, z, 12); if (pal) { pal.place(x, low, z, yaw); pal.fade?.(1); pal.lookAt?.(me.x, me.y + 1.5, me.z); } const out = pal?.pop?.(), said_ = K.say?.('pal', 'pal_pop', 2.5);
     const r = await (K.call?.('pal', { at: [me.x, me.z] }) ?? { ok: true }); if (dead) return; if (!r?.ok) { found = false; asking = false; if (pal) { pal.fade?.(0); pal.stop?.(); } hats(); snow(x, low + .2, z, 8); return; } // the service did not take it: he is back under his bowl
     await out; await said_; if (dead) return; pal?.offer?.('feather'); let follow = true; try { follow = await (K.ask?.('pal', 'pal_feather', ['b_follow', 'b_wait']) ?? true); } catch { /* the question was cut off: he comes along */ } asking = false; if (!dead) done?.({ follow: !!follow });
