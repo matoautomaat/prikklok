@@ -118,7 +118,7 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
   const cuts = new Set(); // whose nearest part is away now (view_giant_cam.js, cutDepth). It goes at once and comes back softly
   function cut(B, e, s, me, dt) {
     const u = cam && B.body.mat.eb?.ebCut; if (!u) return; const S = body(e), want = S ? cutDepth(S, camera, me, s.cut > .5) : 0; s.cut ||= 0;
-    s.cut += (want - s.cut) * (1 - Math.exp(-(want > s.cut ? 16 : 5) * dt)); u.value = s.cut > .3 ? s.cut : 0; cuts.add(u);
+    s.cut += (want - s.cut) * (1 - Math.exp(-(want > s.cut ? 16 : 10) * dt)); u.value = s.cut > .3 ? s.cut : 0; cuts.add(u);
   }
   const shapes = createShape(), body = e => shapes.balls(beast(e)); // its body as balls: the lens looks past them (giant_shape.js, view_giant_cam.js)
 
@@ -146,7 +146,7 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
     for (const f of puffs) { if (f.left <= 0) continue; f.left -= dt; f.at.addScaledVector(f.v, dt); f.v.multiplyScalar(Math.exp(-2.6 * dt)); const k = f.left / f.life; K.orb(f.at, f.size * (1.9 - k), f.col, .42 * k, 0, 9); }
   }
   return {
-    is: e => !!giantOf(e), creature, cue, K,
+    is: e => !!giantOf(e), creature, cue, K, open: hole, // VANISH: open(B, me): the lords of the castle and the temple are no giants here, but they hide you just as well
     // the place where a blow of yours lands on so big a body: the near side of it, at the height of a blade, or its bare place
     spot(out, e, me, B = beast(e)) { const s = B && states.get(B), G = giantOf(e); if (s?.open > .5 && B.body) { K.bone(out, B, ...G.heart); out.y = min(out.y, e.y + 3.4); return out; } const d = me ? hypot(me.x - e.x, me.z - e.z) || 1 : 1; out.set(e.x + (me ? (me.x - e.x) / d * min(d, 1.3) : 0), e.y + (e.lift || 0) + 1.7, e.z + (me ? (me.z - e.z) / d * min(d, 1.3) : 0)); return out; },
     at: e => beast(e)?.root.position || e, // where you see it: never right on top of you
