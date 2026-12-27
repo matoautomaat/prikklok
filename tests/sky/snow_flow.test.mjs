@@ -64,7 +64,7 @@ test('another scene runs: she does not sing, and the service is not asked; a los
 test('a friend close beside you never hides a button of the story: from every place where it is offered it goes before waving', async () => {
   // main.js takes the smallest: the story with its distance less 2.6, a wave with 2.5 more than its distance, waving back with 0.8 at the least (friends.js)
   const first = (W, id, at) => { assert.equal(W.run.near?.id, id, `${id} ${at}`); assert.ok(W.run.near.d - 2.6 < .8, `${id} ${at}: ${W.run.near.d}`); };
-  for (const [x, z] of [[-54, -20], [-50.4, -15.6], [-54, -14.8]]) { const W = stand('skerry', HOME2, { at: [x, 0, z] }); assert.ok(await W.go(90, () => W.run.near?.id === 'rise'), `${x}, ${z}`); first(W, 'rise', x); W.end(); }
+  for (const [x, z] of [[-83, -199], [-79.4, -194.6], [-83, -193.8]]) { const W = stand('skerry', HOME2, { at: [x, 0, z] }); assert.ok(await W.go(90, () => W.run.near?.id === 'rise'), `${x}, ${z}`); first(W, 'rise', x); W.end(); }
   const C = stand('peak', { key: 1 }, { at: [PLACES.ledge.x, 11.3, PLACES.ledge.z] }); assert.ok(await C.go(20, () => C.run.near?.id === 'open')); // the whole ledge
   for (let a = 0; a < 6; a++) { C.to({ x: PLACES.ledge.x + 1.4 * Math.cos(a), y: 11.3, z: PLACES.ledge.z + 1.4 * Math.sin(a) }); await C.go(.3); first(C, 'open', a); } C.end();
   const H_ = stand('isles', { n: 0 }, { at: [PLACES.hide.x, PLACES.hide.y, PLACES.hide.z] }); assert.ok(await H_.go(20, () => H_.run.near?.id === 'cap')); first(H_, 'cap', 0); H_.end();
