@@ -1,0 +1,14 @@
+// WOLKENTUIN, the hundred-year night, film 2: Elowen in the air. Her figure is the one of the tales (folk.js); here only how she flies and where her wings sit. Her wings are a stand-in until those of film 1 are there: lady({ wings }) takes others.
+//   const L = await lady({ createFolk, MOVES, look, w })     L.glide(x, y, z, t, wings, low)  her hips there at second t; low: flat over the water with one hand down     L.hide()     L.tip()  her fingertip in the world
+import { THREE, V, sin, cos, PI, mix } from './wood_paint.js';
+export async function lady({ createFolk, MOVES, look, w }) {
+  const own = new THREE.PerspectiveCamera(60, 2, .1, 50); own.position.set(0, 1, 6); own.updateMatrixWorld(); // her figure works itself out for a lens of its own: she stands at 0, 0, 0 and only her group flies
+  const F = await createFolk({ w: { ...w, camera: own }, look, kinds: ['elowen'], pack: 'tales_elowen' }), P = F.make('elowen'), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), tip = V(), out = V(); let at = -9, low_ = null;
+  MOVES.elowen.skim = (P, g, t, tool) => { tool.hand(g, 0, -.14, 1.36, .56, 'open', .1); tool.hand(g, 1, -.46, 1.30, -.06, 'open', .25); g[8] = -1.16; g[7] = -.62; g[4] = -.10; g[6] = .04 * sin(t * 1.3); };
+  MOVES.elowen.soar = (P, g, t, tool) => { tool.hand(g, 0, -.52, 1.42, .10, 'open', .2); tool.hand(g, 1, -.52, 1.40, .10, 'open', .2); g[8] = -.40; g[4] = -.08; };
+  P.close = true; F.group.traverse(o => { const u = o.material?.sk?.u.skTint?.value; if (u) u.multiplyScalar(1.22); }); F.group.matrixAutoUpdate = false; P.aloft = true;
+  return { F, P, group: F.group, hide() { F.group.visible = false; }, tip: () => tip,
+    glide(x, y, z, t, wings, low) { F.group.visible = true; const HIP = .93; if (low !== low_) { P.play(low ? 'skim' : 'soar'); low_ = low; at = -9; } P.set(0, 0, 0, PI / 2); P.mood(low ? 'happy' : 'open'); const d = t - at; if (d < 0 || d > .3) { P.fresh = true; for (let i = 0; i < 30; i++) F.update(.05); } else if (d > 0) F.update(d); at = t;
+      e.set(low ? .16 : .05, low ? -.10 : .25, -(low ? 1.38 : .72) + .04 * sin(t * 1.5), 'YXZ'); q.setFromEuler(e); m1.makeTranslation(x, y, z).multiply(m2.makeRotationFromQuaternion(q)).multiply(m2.makeTranslation(0, -HIP, 0)); F.group.matrix.copy(m1); F.group.matrixWorldNeedsUpdate = true; F.group.updateMatrixWorld(true); const h = P.at('handR', out); (h?.isVector3 ? tip.copy(h) : Array.isArray(h) ? tip.set(...h) : tip.set(h?.x || 0, h?.y || 0, h?.z || 0)).applyMatrix4(m1);
+      if (wings) { const c = V(-.13, 1.24, 0).applyMatrix4(m1); wings.position.copy(c); wings.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), PI / 2)); wings.fold((low ? .06 : .5) + (low ? .20 : .30) * sin(t * (low ? 3.2 : 4.2))); } return tip; } };
+}
