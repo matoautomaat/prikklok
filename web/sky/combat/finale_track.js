@@ -1,13 +1,15 @@
 // WOLKENTUIN: the recorded sound of a long film: one file for the whole of it, assets/ult/f<id>.mp3, from second 0 of the film.
 //   const R = createTrack(audio);  R.want(id): the file comes quietly, ahead of time   R.ready(id): unpacked too, so that it can sound at once
 //   R.start(id, t) -> true: this film sounds by its track, and its own small sounds keep still. false: there is none (yet), all stays as it was
-//   R.follow(t, hold): every picture, t is the clock of the film. Held (the pause menu), or the phone stood still: it stops, and goes on where the film is
+//   R.follow(t, hold): every picture. t: seconds on the clock on the wall since second 0 of the film (`real` in its cues.json: where the film runs slower the sound does not). Held (the pause menu), or the phone stood still: it stops, and goes on where the film is
 //   R.stop(): the film is over, or skipped
 // Which films have one: files.js, so nothing is asked for that is not there. Loudness: the sounds of the settings (tap.sfx); switched off it is silent. finale.js, tests/sky/finale-track.test.mjs.
 import { FILES } from '../files.js';
 import { bytes } from '../fetch.js';
 export const LOUD = .9, APART = .12; // seconds that sound and picture may differ
 const name = id => `ult/f${id}.mp3`, FADE = .03;
+// film second -> second on the clock. slow: [[from, to, speed], ...] of the film (its cues.json)
+export const clockOf = (t, slow = []) => { let n = t; for (const [a, b, k] of slow) n += Math.max(0, Math.min(t, b) - a) * (1 / k - 1); return n; };
 export function createTrack(audio, { files = FILES, get = id => bytes(new URL('../assets/' + name(id), import.meta.url).href, { more: { priority: 'low' } }) } = {}) {
   const packed = new Map(), open = new Map(); let on = null; // packed: as it came, small. open: unpacked, ten megabytes: only for the film that comes next
   const has = id => Object.hasOwn(files, name(id)), tap = () => audio?.tap || null;

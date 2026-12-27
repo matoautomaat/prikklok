@@ -1,7 +1,8 @@
 // The recorded sound of a long film (combat/finale_track.js), with a stand-in for the sound of the phone.  node --test tests/sky/finale-track.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createTrack, LOUD } from '../../web/sky/combat/finale_track.js';
+import { readFileSync } from 'node:fs';
+import { createTrack, clockOf, LOUD } from '../../web/sky/combat/finale_track.js';
 import { SPELLS, FIRST, LAST, ORDERS } from '../../web/sky/echo/rules/spells.js';
 import { createTape, decodeTape } from '../../web/sky/combat/profile_codec.js';
 const tick = () => new Promise(r => setTimeout(r, 2));
@@ -25,4 +26,9 @@ test('room for the spells 64 and 65: a recording can hold them, the two orders s
   assert.deepEqual([FIRST, LAST, ...ORDERS], [47, 65, 62, 63]); for (const id of ORDERS) assert.ok(!SPELLS[id]); const added = [64, 65].filter(id => !SPELLS[id]); for (const id of added) SPELLS[id] = { how: 'press' };
   try { const t = createTape(); for (const f of [{ skill: 64 }, { skill: 65, held: 65 }, { skill: 63 }]) t.push(f); assert.deepEqual([...decodeTape(t.encode())].map(f => f.skill), [64, 65, 63]); } finally { for (const id of added) delete SPELLS[id]; }
   if (added.length) assert.throws(() => createTape().push({ skill: added[0] }), 'a number that is no spell yet is refused'); assert.throws(() => createTape().push({ held: 63 })); assert.throws(() => createTape().push({ skill: 66 }));
+});
+test('where a film runs slower its sound does not: the numbers of the film are those of its cues', async () => {
+  for (const [id, dir] of [[48, 'tide-dragon'], [49, 'cold-lines'], [57, 'hound-of-the-deep']]) { const J = JSON.parse(readFileSync(new URL(`../../docs/spells/${dir}/cues.json`, import.meta.url))), code = readFileSync(new URL(`../../web/sky/combat/finale_${id}.js`, import.meta.url), 'utf8'), slow = JSON.parse(/export default \{ id: \d+, slow: (\[\[.*?\]\]),/.exec(code)[1]);
+    for (const c of J.cues) assert.ok(Math.abs(clockOf(c.t, slow) - c.real) < (slow.some(q => c.t > q[0] && c.t < q[1]) ? .2 : .06) /* within a slow moment the list knows only its mean speed */, `${id}: ${c.t} ${clockOf(c.t, slow)} ${c.real}`); assert.ok(Math.abs(clockOf(J.late, slow) - J.lateReal) < .06); }
+  assert.equal(clockOf(3), 3);
 });

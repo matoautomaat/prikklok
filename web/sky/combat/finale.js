@@ -33,7 +33,7 @@ import { POSE } from './spell_pose.js';
 import { clear } from '../camera.js';
 import { SKILLS } from './rt_skills.js';
 import { RATE } from './sound_wave.js';
-import { createTrack } from './finale_track.js'; // one recorded track for a whole film
+import { createTrack, clockOf } from './finale_track.js'; // one recorded track for a whole film: assets/ult/f<id>.mp3. slow: [[from, to, speed], ...] in a film keeps it exactly with the picture
 
 const { sin, cos, min, max, PI, hypot, atan2, abs } = Math, V = () => new T.Vector3(), LAYER = 21, SKIP = 1.5, UP = new T.Vector3(0, 1, 0);
 const EASE = { soft: smooth, line: x => x, in: x => x * x, out: x => 1 - (1 - x) * (1 - x) };
@@ -48,7 +48,6 @@ const plain = id => ({ id, plain: true, long: 5.2, late: 1.6, shots: [ // a spel
     if (S.at(2.25)) { S.flash(.7); S.shake(.35); S.dust(S.foe.p, 14, 3); } if (t > 2.25) { S.foe.mood('daze'); S.foe.push(1.2 * S.span(2.25, 2.8)); S.foe.tint(hue[1], .6 * (1 - S.lin(2.3, 4))); } } }; } });
 const HUES = { fire: [0xd8330a, 0xff8a3a, 0xfff0c8], ice: [0x2a7ad8, 0x9be6ff, 0xffffff], lightning: [0x2a5cff, 0x9cc8ff, 0xffffff], water: [0x0a50d8, 0x3aa4ff, 0xe8fbff], wind: [0x2f9f7a, 0xa8f0d0, 0xffffff], shadow: [0x4a1f9c, 0xa070ff, 0xf4e8ff], gravity: [0x5a2ab8, 0xc49aff, 0xffffff], poison: [0x3f8a1f, 0xa8e860, 0xf8ffe0], light: [0xd89a20, 0xffe08a, 0xffffff], physical: [0xb8863a, 0xffe2a8, 0xffffff] };
 
-  const track = createTrack(audio);
 let now = null; // the film that has the body of the caster
 const set = (row, l, k = 1) => { k = clamp(k); for (let i = 0; i < 14; i++) row[i + 1] = mix(row[i + 1], l[i], k); };
 POSE.finale = row => { if (now) now.def.pose?.(row, now.t, set, now.S); };
@@ -57,6 +56,7 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   const doc = root.ownerDocument, box = doc.createElement('div'); box.className = 'rt-finale'; box.innerHTML = '<i></i><i></i><u></u><button type="button"></button>'; root.append(box); const skipB = box.lastChild, white = box.children[2]; skipB.textContent = zh ? '跳过' : 'Skip';
   const defs = new Map(), asked = new Map(), buffers = new Map(), space = new T.Group(); space.name = 'combat-finale-space'; /* `combat`: echo/quiet.js lets it stand */ space.userData.first = true; space.visible = false; w.scene.add(space);
   const eye = V(), look = V(), p1 = V(), p2 = V(), q = V(), side = V(), lens = { fov: 50, layers: 1, view: null }; const put = [];
+  const track = createTrack(audio);
   const load = id => { track.unpack(id); if (!asked.has(id)) asked.set(id, import(`./finale_${id}.js`).then(m => m.default, () => plain(id)).then(d => { defs.set(id, d); prepare(d); return d; })); return asked.get(id); };
   function prepare(d) { const c = audio?.tap?.ctx; for (const [k, url] of Object.entries(d.files || {})) if (c && !buffers.has(d.id + k)) { buffers.set(d.id + k, null); fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(b => buffers.set(d.id + k, b)).catch(() => {}); }
     const todo = Object.entries(d.sounds || {}); const one = () => { const n = todo.shift(), ctx = audio?.tap?.ctx; if (!n || !ctx || buffers.get(d.id + n[0])) return; const l = n[1](), b = ctx.createBuffer(1, l.length, RATE); b.getChannelData(0).set(l); buffers.set(d.id + n[0], b); setTimeout(one, 60); }; setTimeout(one, 60); }
@@ -119,12 +119,12 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
       const S = stage(def, o), B = at_(o.e, o); S.mesh = S.brush; S.dist = max(2.5, hypot(o.e.x - o.p.x, o.e.z - o.p.z)); const tall = B?.h ? B.h * B.size / B.tall : 3; S.foe.tall = max(1.6, o.tall || tall); S.foe.k = clamp(S.foe.tall / 7, .32, 1.7);
       if (B?.root) S.foe.p.set(B.root.position.x, o.e.y, B.root.position.z); S.dist = max(S.dist, hypot(S.foe.p.x - o.p.x, S.foe.p.z - o.p.z)); space.position.set(o.p.x, o.p.y + 60, o.p.z);
       S.t = S.was = o.late ? def.late || 0 : 0; lens.fov = w.camera.fov; lens.layers = w.camera.layers.mask; S.low = w.tier === 'low' || settings.particles === 'low'; let it = null; try { it = def.make(S); } catch (e) { console.error('sky: a film', e); S.kit.dispose(); S.space.removeFromParent(); S.near.removeFromParent(); making = null; return false; } S.space.traverse(m => { m.layers.set(LAYER); m.userData.always = true; /* never left out: echo/unseen.js */ }); S.near.traverse(m => { m.userData.always = true; });
-      going = { S, it, done, o, real: 0, clock: performance.now(), shot: null, ahead: min(3, max(0, o.since || 0)) }; track.start(id, S.t + going.ahead); now = { def, S, get t() { return S.t; } }; veil(true, S); root.classList.add('rt-film'); box.classList.add('on'); audio?.hush?.(.35, .3); if (o.own !== false) audio?.speak?.say?.(id); making = null; return true;
+      going = { S, it, done, o, real: 0, clock: performance.now(), shot: null, ahead: min(3, max(0, o.since || 0)) }; going.heard = clockOf(S.t, def.slow) + going.ahead; track.start(id, going.heard); now = { def, S, get t() { return S.t; } }; veil(true, S); root.classList.add('rt-film'); box.classList.add('on'); audio?.hush?.(.35, .3); if (o.own !== false) audio?.speak?.say?.(id); making = null; return true;
     },
     // once a picture, after the bodies have their place. hold: the pause menu is open
     frame(hold = false) {
       if (!going) return; const g = going, S = g.S, at = performance.now(), dt = hold ? 0 : min(1, max(0, (at - g.clock) / 1000)); g.clock = at; g.real += dt; if (g.real > SKIP) box.classList.add('may');
-      S.low = w.tier === 'low' || settings.particles === 'low'; S.reduced = !!settings.reduced; S.was = S.t; S.t += dt * S.speed + g.ahead; g.ahead = 0; S.speed = 1; track.follow(S.t, hold); S.white = (S.white || 0) * Math.exp(-dt * 7.5); S.veil[0] = S.veil[1] = 0; S.foe.moved = S.foe.back; S.foe.back = 0; S.foe.now = 'stand'; S.foe.gone = false;
+      S.low = w.tier === 'low' || settings.particles === 'low'; S.reduced = !!settings.reduced; S.was = S.t; const still = hold || !S.speed; S.t += dt * S.speed + g.ahead; if (!still) g.heard += dt; g.ahead = 0; S.speed = 1; track.follow(S.def.slow ? clockOf(S.t, S.def.slow) : g.heard, still); S.white = (S.white || 0) * Math.exp(-dt * 7.5); S.veil[0] = S.veil[1] = 0; S.foe.moved = S.foe.back; S.foe.back = 0; S.foe.now = 'stand'; S.foe.gone = false;
       if (S.t >= S.def.long) return finish(); const shot = S.def.shots.find(s => S.t < s.to) || S.def.shots.at(-1); if (shot !== g.shot) { g.shot = shot; choose(S, shot); }
       shoot(S, shot, dt); const K = S.kit; K.dt = min(.1, dt); K.age += dt; K.low = S.low; K.reduced = S.reduced; K.start(); K.as?.(typeof S.def.id === 'number' ? S.def.id : 0); S.dark(shot.dark || 0, shot.hot || 0);
       try { g.it?.step?.(S.t, dt); } catch (e) { if (!g.told) { g.told = true; console.error('sky: a film', e); } } K.finish(min(.1, dt)); w.look.eclipse?.(S.veil[0], S.veil[1]); white.style.opacity = min(1, S.white).toFixed(3); const B = at_(S.foe.e); if (B?.root && S.foe.back) { const f = S.foe.back; B.root.position.x += sin(S.me.yaw) * f; B.root.position.z += cos(S.me.yaw) * f; }
