@@ -22,7 +22,8 @@ export function createTalk({ ui, t, w, me, top = () => 56 }) {
     update(dt) {
       const far = o => hypot((o.x ?? me.x) - me.x, (o.z ?? me.z) - me.z); if (q && far(q.who ?? me) > 7) q.end(null);
       if (!b) return; if ((b.T -= dt) < 0) return hush(); const h = b.who?.at?.('head') ?? b.who, W = innerWidth, H = innerHeight; if (!h) return; V.set(h.x, h.y + (b.who?.aloft ? 1.25 : .22), h.z).project(w.camera); const on = V.z < 1 && (abs(V.x) < 1.1 || b.reach > 16) && far(h) < b.reach, hw = b.e.offsetWidth / 2 + 8; b.e.classList.toggle('is-on', on); const sy = (1 - V.y) / 2 * H, tall = b.e.offsetHeight, high = sy - 12 < tall + top(); b.e.classList.toggle('is-high', on && high);
-      if (on) b.e.style.transform = `translate(${clamp((V.x + 1) / 2 * W, hw, W - hw).toFixed(1)}px,${(high && b.reach > 16 ? tall + max(top(), sy + 44) /* under who calls, not over them */ : clamp(sy - 12, tall + top(), H - 150)).toFixed(1)}px) translate(-50%,-100%)`;
+      if (!on) return; const y = high && b.reach > 16 ? tall + max(top(), sy + 44) /* under who calls, not over them */ : clamp(sy - 12, tall + top(), H - 150), free = 50 * clamp(((H > W ? 194 : 102) - y + tall) / 24, 0, 1); // as high as the round buttons on the right (with friends there are four): beside them, not over them
+      b.e.style.transform = `translate(${clamp((V.x + 1) / 2 * W, hw, max(hw, W - hw - free)).toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
     },
     dispose() { q?.end(null); hush(); if (layer) { layer.remove(); layer = null; if (!--css) sheet.remove(); } },
   };
