@@ -14,8 +14,8 @@ import { paceOf, swarm } from './rt_keen.js';
 export const HIT = {
   power: 2.75, sign: .4, far: .5, lock: .7, // its strength (times the force of its kind), seconds you see it coming, the same for a shot, the part of it in which it still steps in
   step: 3, near: 1.3, start: .85, high: 1.7, // metres a second it steps in, how close it comes, from which part of its reach it begins, how high above it you are out of reach
-  grow: [[4, .55], [5, .625], [10, .85], [20, .9], [30, .9], [40, 1.8]], // so many times as strong by the level of the monster, on top of what a level gives anyway: soft for who begins, whole from ten on
-  three: [[8, 1], [10, 1.35], [20, 1.25], [30, 1.7], [40, 1.45]], // and so many times when three of them come together: whoever has the spells of these levels would sweep them away
+  grow: [[4, .55], [5, .625], [10, .85], [20, .78], [30, 1.12], [35, 1.65], [40, 1.8]], // so many times as strong by the level of the monster, on top of what a level gives anyway: soft for who begins, whole from ten on
+  three: [[8, 1], [10, 1.27], [20, 1.27], [30, 1.7], [40, 1.45]], // and so many times when three of them come together: whoever has the spells of these levels would sweep them away
   least: 1.6, most: 2.7, // seconds between two of one monster, whatever its mood
   room: [0, .85, .85, .75, .65], // seconds between two of different monsters, by how many there are
 };
