@@ -8,7 +8,7 @@
 import { HUNT_VERSION } from './profile_version.js';
 import { TICKET } from './profile_open.js';
 
-const FRESH = 110000, SPARE = 4000, EACH = 5000, KEEP = 3, TWICE = 8000; // so old it is asked anew; so long before its end it no longer begins a fight; one question per home per 5 s; so many homes
+const FRESH = 110000, SPARE = 4000, EACH = 5000, KEEP = 3, TWICE = 8000, SOON = 500; // so old it is asked anew; so long before its end it no longer begins a fight; one question per home per 5 s; so many homes
 export function createTickets({ store, land, map, me, old = () => {}, clock = () => performance.now(), often = () => false }) { // often(ids): who stands beside you may change how strong they are (STORY FORM): ask again after TWICE
  
   const homes = new Map(), waiting = new Set(), spent = new Set(); let failed = 0, outdated = false; // outdated: this page is older than the service
@@ -17,10 +17,10 @@ export function createTickets({ store, land, map, me, old = () => {}, clock = ()
   function want(home, ids, now) {
     let h = homes.get(home);
     if (h?.ticket && h.ticket.me !== me()) { h.ticket = null; h.next = 0; } // you grew or changed your things: ask again at once
-    if (good(h, ids, now, often(ids) ? TWICE : FRESH) || h?.asking || clock() < (h?.next ?? 0) || clock() < failed) return;
+    if (good(h, ids, now, often(ids) ? TWICE : FRESH) || h?.asking || clock() < (h?.next ?? 0) - (h?.last && !ids.some(id => h.last.includes(id)) ? EACH - SOON : 0) /* others live there now: a new question, not the same one again */ || clock() < failed) return;
     if (!h) homes.set(home, h = {}); else { homes.delete(home); homes.set(home, h); }
     while (homes.size > KEEP) { const k = [...homes.keys()].find(k => !homes.get(k).asking && k !== home); if (k === undefined) break; homes.delete(k); }
-    h.next = clock() + EACH; const mine = me();
+    h.next = clock() + EACH; h.last = ids; const mine = me();
     h.asking = store.do('hunt', { ready: true, land, version: HUNT_VERSION, map, ids: ids.slice(0, ids[0].startsWith('keep.') ? 8 : 5), ...(spent.size && { spent: [...spent].slice(-8) }) /* AGAIN: the service gives none of these again */ }).then(a => {
       if (!a?.ready || a.setup?.version !== HUNT_VERSION || a.setup.map !== map) throw Object.assign(new Error('old'), { code: 'old' });
       // The service gives the same ticket to the same question for a minute. Asked twice, the second answer can come when the fight already runs on it: a win after
