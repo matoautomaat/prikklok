@@ -8,12 +8,10 @@ import '../../../web/sky/combat/sound_spells.js';
 import { SOUNDS } from '../../../web/sky/combat/sound_spells_more.js';
 import { RECORDS } from '../../../web/sky/combat/spell_records.js';
 import { SMALL } from '../../../web/sky/combat/sound_small.js';
+import { lufs as all } from './loud.mjs';
 import { LEVEL, WHOLE } from '../../../web/sky/combat/sound_level.js';
 const one = await Promise.all([1, 2, 3, 4].map(n => import(`../../../web/sky/combat/sound_spell_${n}.js`))), SETS = [...one.map(m => m.default), ...SOUNDS], RATE = 32000, A = new URL('../../../web/sky/assets/', import.meta.url), names = await import('../../../web/sky/echo/say_lines.js').catch(() => ({}));
-const biquad = (d, [b0, b1, b2, a1, a2]) => { let x1 = 0, x2 = 0, y1 = 0, y2 = 0; return d.map(x => { const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; }); };
-const shelf = f => { const g = 10 ** (4 / 40), w = 2 * Math.PI * 1682 / f, c = Math.cos(w), al = Math.sin(w) / 2 / .707, r = 2 * Math.sqrt(g) * al, a0 = g + 1 - (g - 1) * c + r; return [g * (g + 1 + (g - 1) * c + r) / a0, -2 * g * (g - 1 + (g + 1) * c) / a0, g * (g + 1 + (g - 1) * c - r) / a0, 2 * (g - 1 - (g + 1) * c) / a0, (g + 1 - (g - 1) * c - r) / a0]; };
-const high = f => { const w = 2 * Math.PI * 38 / f, c = Math.cos(w), al = Math.sin(w) / 2 / .5, a0 = 1 + al; return [(1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, -2 * c / a0, (1 - al) / a0]; };
-export const lufs = d => { const k = biquad(biquad(Float64Array.from(d), shelf(RATE)), high(RATE)), n = Math.min(k.length, RATE / 10); let best = 0; for (let i = 0; i + n <= k.length; i += RATE / 100) { let e = 0; for (let j = 0; j < n; j++) e += k[i + j] ** 2; best = Math.max(best, e / n); } return -.691 + 10 * Math.log10(best + 1e-12); };
+const lufs = d => all(d, RATE);
 const file = f => { const u = f.startsWith('file:') ? fileURLToPath(f) : fileURLToPath(new URL('spell/' + f + '.mp3', A)), b = execFileSync('ffmpeg', ['-v', 'error', '-i', u, '-ac', '1', '-ar', String(RATE), '-f', 'f32le', '-'], { maxBuffer: 1e8 }); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 for (const id of Object.keys(SPELLS).map(Number)) {
   const s = SPELLS[id]; if (s.class === 'ultimate' && process.argv[2] !== 'all') continue; const sets = SETS.filter(q => q.ids.includes(id)), told = new Map();

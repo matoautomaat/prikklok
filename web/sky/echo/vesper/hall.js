@@ -99,7 +99,7 @@ export function createHall(X, q, lord, lost) {
   function around(d) {
     calm = there() && d < 15; near = null; const free = there() && !scene && !busy && !panel && !talk.asks && quiet();
     for (const id of ORDER) {
-      const a = A[id], b = tags[id], on = free && shown[id] > .9 && !(id !== 'vesperman' && away(id)), e = hypot(a.x - me.x, a.z - me.z); let vis = on && e < (id === 'vesperman' ? 7 : 15) && abs(a.y - me.y) < 3;
+      const a = A[id], b = tags[id], on = free && !a.taken && shown[id] > .9 && !(id !== 'vesperman' && away(id)), e = hypot(a.x - me.x, a.z - me.z); let vis = on && e < (id === 'vesperman' ? 7 : 15) && abs(a.y - me.y) < 3;
       if (vis) { const h = a.at('head'); V.set(h.x, h.y + .1, h.z).project(w.camera); vis = V.z < 1 && abs(V.x) < .96 && abs(V.y) < 1; if (vis) { const text = `${esc(t.of(MAN[id].who))}${id !== 'vesperman' && may(id) ? `<small>${esc(zh ? SKILLS[MAN[id].skill].zh : SKILLS[MAN[id].skill].name)}</small>` : ''}`; if (b.text !== text) b.innerHTML = b.text = text; const W = innerWidth, Hh = innerHeight; const half = b.offsetWidth / 2 + 8; b.style.transform = `translate(${clamp((V.x + 1) / 2 * W, half, W - half).toFixed(1)}px,${clamp((1 - V.y) / 2 * Hh, 100, Hh - 60).toFixed(1)}px) translate(-50%,-100%)`; } }
       b.classList.toggle('is-on', vis && !(e < 1.1));
       if (on && e < 2.6 && abs(a.y - me.y) < 1.7 && !(near && near.d <= e)) near = Object.assign(N, { id: 'hall.' + id, d: e, x: a.x, y: a.y, z: a.z, icon: 'person', label: id !== 'vesperman' && has(id) ? say_('come') : say_('talk'), name: t.of(MAN[id].who), use: () => go(id) });
@@ -107,7 +107,8 @@ export function createHall(X, q, lord, lost) {
     if (panel && (!there() || hypot(A[panel.id].x - me.x, A[panel.id].z - me.z) > 17 /* a name can be tapped from 15 m */)) shut();
   }
   return {
-    get called() { return called; }, get near() { return near; }, get scene() { return !!scene; }, get since() { return scene ? scene.t : -1; }, get view() { return lens.view; }, get calm() { return !!scene || calm; }, get people() { return A; }, get busy() { return busy || !!panel; }, go, skip: end, quiet,
+    get called() { return called; }, get near() { return near; }, get scene() { return !!scene; }, get since() { return scene ? scene.t : -1; }, get view() { return lens.view; }, get calm() { return !!scene || calm; }, get people() { return A; }, get free() { return busy || scene || panel || !A || !there() ? [] : ['orin', 'kael'].filter(id => has(id) && shown[id] > .9 && !away(id) && !A[id].taken).map(id => ({ id, a: A[id], name: t.of(MAN[id].who) })); }, // who may be lifted (carry.js); while a.taken is true somebody else moves him
+    get busy() { return busy || !!panel; }, go, skip: end, quiet,
     update(dt) {
       T += dt; const d = hypot(me.x - q.x, me.z - q.z), close = d < AWAY && abs(me.y - q.y) < 45, n = wins(); talk.update(dt);
       if (called) { if (parts.combat?.on) started = true; if (!close || n > seen) called = false; } // far away again: he sits there as before
@@ -117,12 +118,12 @@ export function createHall(X, q, lord, lost) {
       if (turned) { if (cam.hands > 0 || hypot(me.vx, me.vz) > 1) turned = null; else cam.yaw = wrap(cam.yaw + wrap(atan2(q.x - me.x, q.z - me.z) + (innerWidth > innerHeight ? .24 : .1) /* a little aside: he kneels beside you in the picture, not behind you */ - cam.yaw) * min(1, dt * 2.6)); } // a finger on the picture or a step, and it is all yours
       const on = there() && close && seen === n; if (scene && !on) end(); if (scene) play(dt); room.update(dt, !!scene || !!panel, on && d < 14);
       for (const id of ORDER) {
-        const a = A[id], to = on && !(id !== 'vesperman' && away(id)) ? 1 : 0; if (!scene) shown[id] = clamp(shown[id] + (to ? dt * 1.6 : -dt * 3), 0, 1); a.show(shown[id] > .01); a.fade(shown[id]);
+        const a = A[id]; if (a.taken) continue; const to = on && !(id !== 'vesperman' && away(id)) ? 1 : 0; if (!scene) shown[id] = clamp(shown[id] + (to ? dt * 1.6 : -dt * 3), 0, 1); a.show(shown[id] > .01); a.fade(shown[id]);
         if (!scene && id !== 'vesperman') { const y = d < 12 ? atan2(me.x - a.x, me.z - a.z) : yaw, o = PLACE[id]; a.set(o.x, o.y, o.z, a.yaw + clamp(wrap(y - a.yaw), -dt * 2, dt * 2)); }
         if (scene && lens.on) { id === 'vesperman' && scene.t < 2.1 ? a.look(null) /* his own hands */ : a.look(q.x + sin(scene.yaw) * 4, q.y + 1.5, q.z + cos(scene.yaw) * 4); } else d < 12 ? a.look(me.x, me.y + 1.5, me.z) : a.look(null);
       }
       const v = A.vesperman; if (!scene && v.move === 'idle') v.play('ground'); // cross-legged, in peace
-      if (on) for (const id of ORDER) { const a = A[id], e = hypot(me.x - a.x, me.z - a.z); if (shown[id] > .5 && e < .75 && !p.rail) { const k = min(.75 - e, 4 * dt), u = e > .01 ? [(me.x - a.x) / e, (me.z - a.z) / e] : f; p.x += u[0] * k; p.z += u[1] * k; } } // nobody walks through them
+      if (on) for (const id of ORDER) { const a = A[id]; if (a.taken) continue; const e = hypot(me.x - a.x, me.z - a.z); if (shown[id] > .5 && e < .75 && !p.rail) { const k = min(.75 - e, 4 * dt), u = e > .01 ? [(me.x - a.x) / e, (me.z - a.z) / e] : f; p.x += u[0] * k; p.z += u[1] * k; } } // nobody walks through them
       F.update(dt); around(d);
     },
     dispose() { closed = true; lens.off(0.01); room.off(); scene?.x.remove(); shut(); talk.dispose(); F?.dispose(); layer.remove(); style.remove(); },
