@@ -9,8 +9,10 @@ import { lairSpot } from '../../web/sky/combat/profile_open.js';
 import { hit } from '../../web/sky/combat/rt_hits.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { busyWith, gemsNow, usesNow, OVER } from '../../web/sky/combat/rt_spells.js';
+import { partsOf } from '../../web/sky/combat/rt_joints.js';
+import { herded } from '../../web/sky/combat/rt_herd.js';
 import { newRunner } from '../../web/sky/sim.js';
-import { SPELLS, CHARGES, FULL_COSTS, isUltimate, needOf } from '../../web/sky/echo/rules/spells.js';
+import { SPELLS, CHARGES, FULL_COSTS, isUltimate, needOf, worthOf } from '../../web/sky/echo/rules/spells.js';
 import * as server from '../../supabase/functions/echo/rules/spells.js';
 import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
 
@@ -30,10 +32,10 @@ test('all three full: every ultimate plays its film before a giant and before an
     assert.ok(F.events.filter(q => q.type === 'hit' && q.to === e && q.skill === id).length <= 1, 'one number'); let films = 0; for (let i = 0; i < 200; i++) { F.step({}); films += F.events.filter(q => q.type === 'finale').length; } assert.equal(films, 0, 'never two');
   }
 });
-test('it does what the same spell does without a film: the blows, once', () => {
+test('it takes three and gives three: the blows of the same spell without a film, three times', () => {
   for (const id of GREAT.filter(id => !STAYS.includes(id))) {
     const row = () => [0, 1, 2].map(i => ({ id: 'd' + i, species: 'porsela', level: 60, x: i - 1, y: 0, z: 4, hp: 1e8, max: 1e8, stationary: true, dummy: true })), took = had => { const F = fight(id, row(), { had, crit: 0 }); let n = 0, films = 0; for (let i = 0; i < 700; i++) { F.step({ skill: i === 1 ? id : 0 }); for (const e of F.events) { if (e.type === 'hit') n += e.amount; if (e.type === 'finale') films++; } } return [n, films]; };
-    const [plain, none] = took(2), [film, one] = took(3); assert.equal(none, 0); assert.equal(one, 1); assert.ok(Math.abs(film / plain - 1) < .12, `${id}: ${plain} without, ${film} with its film`);
+    const [plain, none] = took(2), [film, one] = took(3); assert.equal(none, 0); assert.equal(one, 1); assert.ok(Math.abs(film / plain - FULL_COSTS) < .12 * FULL_COSTS, `${id}: ${plain} without, ${film} with its film`);
   }
 });
 test('one or two saved: no film for who lives on, as it was', () => {
@@ -80,4 +82,24 @@ test('the service plays it again and comes to the same end, for every ultimate',
     const q = begin(id, 5), films = [], out = R.fight('nian', 'good', { given: q.D, seed: 5, watch: f => { for (const e of f.events) if (e.type === 'finale') films.push(e); } }); assert.equal(out.result, 'win', 'spell ' + id); assert.ok(films.some(e => e.full), id + ' had a film with three saved');
     await q.D.finish(); const a = q.sent(), r = await serverEngine.open(q.setup, a.open, a.tape, 10800), F = q.D.F; assert.equal(r.result ?? (r.won ? 'win' : ''), 'win', JSON.stringify(r).slice(0, 200)); assert.equal(r.tick, F.frame, 'the same moment'); assert.ok(r.casts.includes(id)); assert.ok(films.filter(e => e.full).length >= 1); assert.ok(Math.abs(r.charge[id] - F.hero.charge[id] / needOf(id, F.stats.cdr)) < 1e-3, 'the same charges are left');
   }
+});
+// ---- three uses, three times the blow (the owner's lead, 27-12-2026): never less than three presses, never a giant in one press
+test('what stays with you is worth three as well: the courier and the mirrors over their whole time, the bear for three times as long', () => {
+  const took = (id, had) => { const F = fight(id, [{ id: 'd', species: 'porsela', level: 60, x: 0, y: 0, z: 4, hp: 1e8, max: 1e8, stationary: true, dummy: true }], { had, attack: 100, crit: 0 }); let n = 0, rage = 0; for (let i = 0; i < 2600; i++) { F.step({ skill: i === 1 ? id : 0 }); rage = Math.max(rage, F.hero.rage?.most || 0); for (const e of F.events) if (e.type === 'hit') n += e.amount; } return { n, rage }; };
+  for (const id of [55, 59]) { const k = took(id, 3).n / took(id, 2).n; assert.ok(Math.abs(k - FULL_COSTS) < .15, `${id}: ${k}`); } assert.ok(Math.abs(took(40, 3).rage / took(40, 2).rage - FULL_COSTS) < 1e-6);
+});
+test('one press never ends more than one act of a giant, however strong you are; in his last act it may end him', () => {
+  for (const id of GREAT.filter(id => !STAYS.includes(id))) {
+    const F = fight(id, [giant()], { attack: 1e4 }); press(F, id); F.step({}); const e = F.enemies[0]; assert.equal(F.result, null, id + ' first act'); assert.ok(e.hp >= Math.floor(e.max * partsOf(e)[0]), `${id}: ${e.hp} of ${e.max}`);
+  }
+});
+test('of a pack near your level it still takes no more than half of each, the bound for one great spell; no blow takes more of a lone one than before', () => {
+  for (const id of GREAT.filter(id => !STAYS.includes(id))) {
+    const F = fight(id, ['a', 'b', 'c'].map((id, i) => ({ id, species: 'mosso', level: 30, x: i - 1, y: 0, z: 3, pack: 3, herd: 3 })), { attack: 1e4 }); F.step({}); const all = F.enemies.slice(); assert.ok(all.every(herded), 'a pack'); F.step({ skill: id }); assert.ok(F.finale); F.step({});
+    for (const e of all) assert.ok(e.hp >= e.max * .48 /* the last blows still scratch: one point each */, `${id}: ${e.hp} of ${e.max}`); assert.ok(all.some(e => e.hp < e.max), id + ' hurts them');
+  }
+  for (const id of [37, 47, 48, 64]) { const F = fight(id, [{ id: 'a', species: 'mosso', level: 30, x: 0, y: 0, z: 3 }], { attack: 1e4 }); press(F, id); F.step({}); const e = F.enemies[0]; assert.ok(e.hp > e.max * .3, `${id}, one blow: ${e.hp} of ${e.max}`); }
+});
+test('the next use counts for one again, and so does everything that is no such spell', () => {
+  const G = fight(53, [giant()]); press(G, 53); G.step({}); assert.equal(worthOf(G.hero, 53), FULL_COSTS); for (let i = 0; i < 400; i++) G.step({}); G.hero.charge[53] = needOf(53); G.step({ skill: 53 }); assert.ok(G.hero.action); assert.equal(worthOf(G.hero, 53), 1); assert.equal(worthOf(G.hero, 1), 1); assert.equal(worthOf(G.hero, 0), 1);
 });

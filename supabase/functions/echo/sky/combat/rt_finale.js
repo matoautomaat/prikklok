@@ -56,8 +56,8 @@ export function foresee(F, a, s, within) {
 }
 // FULL: the same moment, with all arcs full. e: the star. -> whether its film plays
 export function whole(F, a, e, T) {
-  const more = foretell(F, a, e, T, trial(F, e, a.skill, a.s)); if (!more) return false;
-  (F.hero.filmed ||= {})[a.skill] = true; begin(F, e, a.skill, a, false, more); return true;
+  const h = F.hero; (h.filmed ||= {})[a.skill] = true; const more = foretell(F, a, e, T, trial(F, e, a.skill, a.s)); if (!more) { h.filmed[a.skill] = false; return false; } // before it looks ahead: its blows count for all that it takes (worthOf)
+  begin(F, e, a.skill, a, false, more); return true;
 }
 // In hit(): this blow would end it. Is it one of a great spell, then it waits for the film.
 export function holds(F, e, skill, from) {

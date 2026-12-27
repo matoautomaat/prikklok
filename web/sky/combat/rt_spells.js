@@ -2,7 +2,7 @@
 // calls replay on the server, every choice comes from the fight itself. Every beat of every spell is one event, `spell`:
 // {skill, rank, stage, yaw, targets: [ids], at}. stage: wind, start, pulse, peak, land, break, end.
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
-import { SPELLS, FORCE, forceOf, POINTS, CHARGE, needOf, storeOf, isUltimate, chargesIn, CHARGES, FULL_COSTS } from '../echo/rules/spells.js';
+import { SPELLS, FORCE, forceOf, POINTS, CHARGE, needOf, storeOf, isUltimate, chargesIn, CHARGES, FULL_COSTS, worthOf } from '../echo/rules/spells.js';
 import { SKILLS } from './rt_skills.js';
 import { DT, clamp, contains, disc, dist, emit, follow, lane, spot, tick, trace, turn, yawTo, soil } from './rt_space.js';
 import { field, heal, hit, hold } from './rt_hits.js';
@@ -317,7 +317,7 @@ const STEPS = {
   40(F, a, n, s) {
     if (n !== s.wind) return;
     works(F, a);
-    const time = s.lasts * DT;
+    const time = s.lasts * DT * worthOf(F.hero, 40); // FULL
     F.hero.rage = { until: F.t + time, most: time, add: 0, k: s.harder, more: s.more, claws: s.claws };
     tell(F, 40, 'start', F.player, { time });
   },
