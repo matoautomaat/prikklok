@@ -54,3 +54,4 @@ Put `on: 1` in your line of `party/list.js`. Then it has its gate, its place on 
 - The same points at the end? Export `places(pts, s)` from the rules (`fizz.js`, `pond.js`): 1 = first.
 - Examples: a stick and a button `pond.js`, `fizz.js`, `steamer.js`; one tap `sleep.js`.
 - After new or changed packs: `node art/sky/files.mjs`, or the old file stays in use.
+- Every game is played in daylight, also at night (`light` in `show.js`); a view may return a `light` of its own. Afterwards the hour of the land is back.

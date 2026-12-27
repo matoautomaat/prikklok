@@ -14,6 +14,7 @@ import { createThumbs } from './hands.js';
 import { createSound } from './sound.js';
 import { createActors, createRings, createPuffs } from './actors.js';
 
+const DAY = { phase: 'morning', k: 0.72, weather: 'clear', day: 1 };
 export const SIZE = 1.6; // everybody is drawn larger than life: a small screen
 const WHEEL = 3.4, RULE = 3.8, COUNT = 2.4, HALT = 1.1, TOPS = [[0, 1.2, -0.7], [-1.5, 0.85, 0.1], [1.5, 0.55, 0.1], [0, 0.3, 1.1]], BOTS = [['Momo', '毛毛'], ['Pip', '皮皮'], ['Tao', '桃桃'], ['Dudu', '嘟嘟']], NOTHING = { x: 0, y: 0, h: 0, c: -1, tap: false };
 const el = (cls, html = '', tag = 'div') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; }, esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), P = new THREE.Vector3();
@@ -25,6 +26,7 @@ export function frame(cam, box, tilt = 0.95, top = 0.8, low = -0.97) {
   let near = 4, far = 160; for (let k = 0; k < 14; k++) { const m = (near + far) / 2; up = 0; if (fits(m)) far = m; else near = m; } up = 0; fits(far); return cam; // halving: always the nearest place that fits
 }
 export function createParty(X, { door = () => null, stamp = () => false } = {}) {
+  let lit = null;
   const { ui, w } = X, say = words(X.lang), zh = X.lang === 'zh' ? 1 : 0, nameOf = g => (g === 'party' ? NAME : PARTY[g].name)[zh], sound = createSound(X), common = () => X.store?.now?.() ?? Date.now(), low = () => w.look.tier === 'low' || w.look.tier?.name === 'low', calm = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   for (const [id, css] of [['gm-css', BASE], ['pt-css', CSS]]) if (!document.getElementById(id)) { const s = document.createElement('style'); s.id = id; s.textContent = css; document.head.append(s); }
   const mods = {}, loaded = {}, cam = new THREE.PerspectiveCamera(34, 1, 0.3, 400); let layer = null, dom = {}, on = null, R = null, room = null, roomDoor = null, chip = null, sheet = null, wait = null, dead = false, clock = 0, time = 0, aspect = 0, thumbs = null, busy = 0, noteT = 0;
@@ -111,10 +113,12 @@ export function createParty(X, { door = () => null, stamp = () => false } = {}) 
     const H = R.hall, A = R.actors.act, win = how === 'podium'; H.pod.visible = win; H.crown.clear(); A.forEach((a, i) => { const q = R.stand?.[i] ?? i, l = win ? TOPS[q] : [-2.7 + i * 1.8, 0, 1.6], pl = R.place?.[i]; Object.assign(a, { x: l[0], y: 0.36 + l[1], z: l[2] + 0.4, s: win ? 1.2 : 1.35, roll: 0, pitch: 0, on: true, ring: true, lift: 0, hit: 0, vx: 0, vz: 0, face: win && pl === 1 ? 'happy' : undefined, anim: win ? [, 'cheer', 'dance2', 'laugh', 'sad'][pl] : null, yaw: win ? 0 : Math.sin(i * 2) * 0.3 }); if (win && pl === 1) H.crown.add(a.x, a.y + 1.62 * a.s, a.z, time, 1.2); }); H.crown.done(); H.rings.draw(A.map(a => ({ ...a, on: !win })), 0.36); if (win) { if ((R.party_ = (R.party_ || 0) - dt) < 0 && !calm) { R.party_ = 0.16; const j = Math.floor(Math.random() * 4); H.puffs.at((Math.random() - 0.5) * 6, 5 + Math.random() * 2, Math.random() * 2, COLOURS[j], 6, 0.8); } } H.puffs.update(dt); R.actors.pose(H.St, dt, time); if (!win) { dom.you.hidden = true; score((R.crowns || [0, 0, 0, 0]).map(v => '♛' + v)); }
   }
   function paint(dt = 0) {
-    if (!layer || !R?.scene) return false; const c = w.renderer.domElement, a = c.width / c.height, H = R.scene === R.hall, key = a + (H ? 'h' + R.phase : R.g); if (aspect !== key) { aspect = key; cam.aspect = a; if (H) { const win = R.phase === 'end'; cam.fov = 34; frame(cam, win ? { x: 2.9, back: -1.2, front: 2, high: 3.8 } : { x: 4.6, back: -6, front: 3, high: 8.4 }, win ? 0.42 : 0.16, win ? (a < 1 ? 0.5 : 0.68) : 0.7, win ? (a < 1 ? -0.5 : -0.9) : -0.8); } else { cam.fov = 34; frame(cam, R.view.box, a < 1 ? R.view.v.tall ?? Math.max(R.view.tilt ?? 0.95, 1.05) : R.view.tilt); } }
-    R.scene.St.draw(dt, cam); return true;
+    if (!layer || !R?.scene) { light(null); return false; } const c = w.renderer.domElement, a = c.width / c.height, H = R.scene === R.hall, key = a + (H ? 'h' + R.phase : R.g); if (aspect !== key) { aspect = key; cam.aspect = a; if (H) { const win = R.phase === 'end'; cam.fov = 34; frame(cam, win ? { x: 2.9, back: -1.2, front: 2, high: 3.8 } : { x: 4.6, back: -6, front: 3, high: 8.4 }, win ? 0.42 : 0.16, win ? (a < 1 ? 0.5 : 0.68) : 0.7, win ? (a < 1 ? -0.5 : -0.9) : -0.8); } else { cam.fov = 34; frame(cam, R.view.box, a < 1 ? R.view.v.tall ?? Math.max(R.view.tilt ?? 0.95, 1.05) : R.view.tilt); } }
+    light(R.scene === R.view && R.V.light || DAY); R.scene.St.draw(dt, cam); return true;
   }
+  // every game is played by day: at night you could hardly see the shadows and the colours. A view may give a `light` of its own. Afterwards the hour of the land is back
+  function light(q) { const L = w.look; if (!q && !lit) return; if (lit !== q) { lit = q; L.daylight?.(!!q); } L.time?.(q || X.sky?.(), true); } // in every picture: the land says its own hour now and then
   function clean() { shut(); drop(); rule(false); endBar(); big(''); if (!R) return; R.view?.stop(); R.hall?.stop(); R.actors?.dispose(); R = null; dom.row.innerHTML = ''; }
-  function close() { if (!layer) return; room?.leave(); clean(); wait = null; sound.stop(); thumbs.stop(); thumbs = null; removeEventListener('keydown', keys, true); layer.remove(); layer = null; dom = {}; on = null; X.root.classList.remove('is-quiet'); X.input?.surface?.(); X.audio?.play?.('fold'); }
+  function close() { if (!layer) return; light(null); room?.leave(); clean(); wait = null; sound.stop(); thumbs.stop(); thumbs = null; removeEventListener('keydown', keys, true); layer.remove(); layer = null; dom = {}; on = null; X.root.classList.remove('is-quiet'); X.input?.surface?.(); X.audio?.play?.('fold'); }
   return { open, update, paint, pose() {}, stop: close, load, get on() { return on && layer ? on.game : null; }, get R() { return R; }, get cam() { return cam; }, get room() { return room; }, dispose() { dead = true; close(); room?.close(); room = null; drop(); } };
 }
