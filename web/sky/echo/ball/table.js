@@ -40,6 +40,11 @@ export function createTable(env) {
   // a weak phone: the isles in the distance are not drawn while you look at the ball
   // The film from the side looks along the hedges: what lies behind them (cliffs, water, the village) is not drawn meanwhile. Only on a light phone.
   const BEHIND = /^(cliff|water|fall|up|village things|push_grove|paint|alive|dragons:body)$/; let gone = null; function aside(on) { if (!on) { for (const [o, l] of gone || []) o.layers.mask = l; gone = null; } else if (!gone && w.look?.tier === 'low') { gone = []; w.scene.traverse(o => { if (o.isMesh && BEHIND.test(o.name)) { gone.push([o, o.layers.mask]); o.layers.mask = 0; } }); } }
+  // What drifts in the air near the table (petals, seeds, glow-worms, a butterfly, the little light that shows the way) looks like a second ball: it stays away while you play. Rain stays.
+  let hushed = null; function hush(on) { if (on && (w.look?.U?.rain?.value || 0) > 0.05) on = false; if (on === !!hushed) return; if (!on) { for (const [o, l] of hushed) o.layers.mask = l; hushed = null; w.game = null; return; } hushed = []; w.scene.traverse(o => { if (o.name === 'drift' || o.name === 'air' || o.name === 'small light') { hushed.push([o, o.layers.mask]); o.layers.mask = 0; } }); const [x, z] = PLAY.pingpong.at, q = world(x, 0, z, {}); w.game = { x: q.x, z: q.z, r: 6 }; }
+  // The garden (with the table in it) and the people are loaded each on their own: no match before the table stands there and the other one is at his end. He gets five seconds, then it begins all the same.
+  const stands = () => { if (!env.part) return true; const g = env.part('garden'); return !!g && g.group?.visible !== false; }; let wait = 0;
+  function ready(dt) { if (!stands()) return false; if (A.friend || !crowd?.rival || !A.o || A.o.here) { wait = 0; return true; } return (wait += dt) > 5; }
   let far = null; function calm(on) { if (!on) { for (const o of far || []) if (!o.parent) w.scene.add(o); far = null; } else if (!far && w.look?.tier === 'low') { far = w.scene.children.filter(o => /^(far_|homeshell)/.test(o.name)); for (const o of far) o.removeFromParent(); } }
 
   const hot = () => (m?.s ? clamp((0.52 - m.s.T) / 0.16) : 0);
@@ -144,12 +149,12 @@ export function createTable(env) {
   const act = {
     art: 'bat', view, body,
     go(a) {
-      A = a; make(); clear(true); calm(true); const q = PLAY.pingpong.at; Q[0] = q[0]; Q[1] = q[1]; Q[2] = wrap(q[2] + (a.s.far ? PI : 0)); glass(); if (root) swing ||= createSwing({ root }); swing?.on({ from: 0 }); hinted = false; st[0].reset(); seen[0] = {}; seen[1] = {}; watching = false; A.g = 0; start(saved.foe); ask(saved.foe); menu('new'); duo.stand(a.s.far ? 1 : 0, 0, m.score); lastNow = win.performance.now(); lens(true); cam?.glide?.(0.6); ui.say(t('pp.how'), { icon: 'bat', ms: 4200 });
+      A = a; make(); clear(true); calm(true); const q = PLAY.pingpong.at; Q[0] = q[0]; Q[1] = q[1]; Q[2] = wrap(q[2] + (a.s.far ? PI : 0)); glass(); if (root) swing ||= createSwing({ root }); swing?.on({ from: 0 }); hinted = false; st[0].reset(); seen[0] = {}; seen[1] = {}; watching = false; A.g = 0; start(saved.foe); ask(saved.foe); menu('new'); duo.stand(a.s.far ? 1 : 0, 0, m.score); lastNow = win.performance.now(); wait = 0; lens(true); cam?.glide?.(0.6); ui.say(t('pp.how'), { icon: 'bat', ms: 4200 });
     },
     tick(a, dt) {
       real += dt; shake = max(0, shake - dt * 4.5); const now = win.performance.now(); if (hypot(H.x, H.z) > 0.6 && a.t > 0.8) { if ((stick += dt) > 0.3) return out(); } else stick = 0; if (H.tap) swing?.tap(); F.anim = 'idle';
       const once = again_(dt); if (!once) {
-        if (a.k >= 1 && !a.out) {
+        hush(true); if (a.k >= 1 && !a.out && !ready(dt)) { swing?.clear(); lastNow = now; } else if (a.k >= 1 && !a.out) {
           if (m.phase === 'serve' && m.server === 0 && m.ph > 1.2 && !hinted) swing?.hint(true); const s = swing?.read(); if (s) { if (m.phase === 'end') again(); else m.swing({ ...s, late: lastNow - s.at }); } lastNow = now;
           if (stop > 0) { stop -= dt; dt = max(0, -stop); } if (slow > 0) { slow -= dt; dt *= 0.35; } /* a hard one hangs for a moment (not with a friend: his clock goes on) */ for (const e of dt > 0 ? m.step(dt) : []) told(e); turns();
         }
@@ -165,8 +170,8 @@ export function createTable(env) {
       if (watching && crowd) { const [x, z] = put(b.x, b.f); (crowd.look_on.ball ||= { x: 0, y: 0, z: 0 }).x = x; crowd.look_on.ball.y = b.h; crowd.look_on.ball.z = z; }
       lens(false);
     },
-    end() { duo.stand(null); clear(false); calm(false); aside(false); crowd?.rival?.(false); people(false); swing?.off(); bar?.remove(); bar = null; for (const o of [tail, shade, mark]) if (o) o.visible = false; tail?.p && (tail.p.length = 0); if (umb) { umb.visible = true; umb = null; } A = m = replay = null; cam?.glide?.(0.6); },
+    end() { duo.stand(null); clear(false); calm(false); aside(false); hush(false); crowd?.rival?.(false); people(false); swing?.off(); bar?.remove(); bar = null; for (const o of [tail, shade, mark]) if (o) o.visible = false; tail?.p && (tail.p.length = 0); if (umb) { umb.visible = true; umb = null; } A = m = replay = null; cam?.glide?.(0.6); },
   };
-  const free = s => { const e = s.far ? 1 : 0; if (duo.ends[e]) return false; const o = duo.ends[1 - e], k = o ? o.id : ''; if (s.with !== k) { s.with = k; s.label = o ? t('pp.with', { n: o.name }) : t('resto.pong'); } return true; };
+  const free = s => { const e = s.far ? 1 : 0; if (duo.ends[e] || !stands()) return false; const o = duo.ends[1 - e], k = o ? o.id : ''; if (s.with !== k) { s.with = k; s.label = o ? t('pp.with', { n: o.name }) : t('resto.pong'); } return true; };
   return { act, mate, games, free, listen: dt => duo.update(dt), duo, get match() { return m; }, get swing() { return swing; }, get replay() { return replay; }, dispose() { swing?.dispose(); for (const o of [tail, shade, mark]) if (o) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); } } };
 }
