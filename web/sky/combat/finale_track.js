@@ -2,17 +2,18 @@
 //   const R = createTrack(audio);  R.want(id): the file comes quietly, ahead of time   R.ready(id): unpacked too, so that it can sound at once
 //   R.start(id, t) -> true: this film sounds by its track, and its own small sounds keep still. false: there is none (yet), all stays as it was
 //   R.follow(t, hold): every picture. t: seconds on the clock on the wall since second 0 of the film (`real` in its cues.json: where the film runs slower the sound does not). Held (the pause menu), or the phone stood still: it stops, and goes on where the film is
-//   R.stop(): the film is over, or skipped
+//   R.stop(): the film is over, or skipped: it fades      R.end(): the picture is over, the last seconds of the sound ring on by themselves
+//   { name }: another shelf than assets/ult (echo/arrival.js)
 // Which films have one: files.js, so nothing is asked for that is not there. Loudness: the sounds of the settings (tap.sfx); switched off it is silent. finale.js, tests/sky/finale-track.test.mjs.
 import { FILES } from '../files.js';
 import { bytes } from '../fetch.js';
 export const LOUD = .9, APART = .12; // seconds that sound and picture may differ
-const name = id => `ult/f${id}.mp3`, FADE = .03;
+const named = id => `ult/f${id}.mp3`, FADE = .03;
 // film second -> second on the clock. slow: [[from, to, speed], ...] of the film (its cues.json)
 export const clockOf = (t, slow = []) => { let n = t; for (const [a, b, k] of slow) n += Math.max(0, Math.min(t, b) - a) * (1 / k - 1); return n; };
 // and back: which film second belongs to a second on the clock. So a slow moment lasts as long at 24 pictures a second as at 60, and a blow falls on its sound
 export const filmOf = (n, slow = []) => { for (const [a, b, k] of slow) { if (n <= a) return n; if (n < a + (b - a) / k) return a + (n - a) * k; n -= (b - a) * (1 / k - 1); } return n; };
-export function createTrack(audio, { files = FILES, get = id => bytes(new URL('../assets/' + name(id), import.meta.url).href, { more: { priority: 'low' } }) } = {}) {
+export function createTrack(audio, { files = FILES, name = named, get = id => bytes(new URL('../assets/' + name(id), import.meta.url).href, { more: { priority: 'low' } }) } = {}) {
   const packed = new Map(), open = new Map(); let on = null; // packed: as it came, small. open: unpacked, ten megabytes: only for the film that comes next
   const has = id => Object.hasOwn(files, name(id)), tap = () => audio?.tap || null;
   function want(id) { if (!has(id)) return null; if (!packed.has(id)) packed.set(id, Promise.resolve().then(() => get(id)).catch(() => { packed.delete(id); return null; })); return packed.get(id); }
@@ -28,6 +29,7 @@ export function createTrack(audio, { files = FILES, get = id => bytes(new URL('.
     has, want, unpack, ready: id => !!open.get(id), get on() { return on?.id ?? null; },
     start(id, t = 0, hold = false) { this.stop(); const b = open.get(id); if (!b) return false; on = { id, b, s: null }; if (!hold) sound(t); /* a film that still makes itself ready: follow() lets it sound with the first picture that moves */ return true; },
     follow(t, hold = false) { if (!on) return; const c = tap(); if (hold || !c) return quiet(.03); if (on.s && Math.abs(c.ctx.currentTime - on.s.zero - t) > APART) quiet(.02); if (!on.s) sound(t); },
+    end() { if (!on) return; open.delete(on.id); on = null; },
     stop() { if (!on) return; quiet(); open.delete(on.id); on = null; },
   };
 }

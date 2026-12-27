@@ -8,7 +8,7 @@
   The short sounds of both spells in the fight (`web/sky/assets/spell/starless_*.mp3`, `altar_*.mp3`): `fight_64_65.py`, the same recordings.
   The first sound of both films (`art/sky/spells/starless_sound.py`, `art/sky/altar_sound.py`) is no longer in the game; those scripts would write over the new one.
   The hands (`starless_hands.bin`) are made by `art/sky/spells/starless_hands.mjs`; eyes, silk, wormhole, black hole and sphere are our own code.
-- **The sound of the arrival films** (`web/sky/assets/arrival/`): nine short pieces mixed by `art/sky/arrival_sound/make.py` from real recordings (public domain or CC0) with instruments of our own.
+- **The sound of the arrival films** (`web/sky/assets/arrival/`): short pieces mixed by `art/sky/arrival_sound/demon.py` and `make.py` from real recordings (public domain or CC0) with instruments of our own.
   Every recording with its maker, page and licence: [ARRIVAL-SOUND-SOURCES.md](ARRIVAL-SOUND-SOURCES.md).
 - **The sound of seven long films** (`web/sky/assets/ult/f37`, `f40`, `f53`, `f57`, `f58`, `f59`, `f61`): mixed by the scripts in `art/sky/ult_sound/` from real recordings of nature, animals, metal, bells and voices,
   with tones of our own. Every recording, with its maker, page and licence as written there: [`ULT-SOUND-SOURCES.md`](ULT-SOUND-SOURCES.md). Those used are CC0 (Freesound, iNaturalist, archive.org), carry the Public Domain Mark

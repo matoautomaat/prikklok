@@ -1,20 +1,45 @@
 {
  "demon": {
-  "long": 14.6,
-  "short": 4.5,
-  "title": 1.1,
-  "pieces": [
-   1.95,
-   2.7
+  "film": [
+   [
+    "title",
+    0
+   ],
+   [
+    "piece",
+    3.4
+   ],
+   [
+    "piece",
+    4.5
+   ],
+   [
+    "piece",
+    5.6
+   ],
+   [
+    "knell",
+    6.8
+   ],
+   [
+    "ozmarel",
+    8.3
+   ],
+   [
+    "vhorrak",
+    9.9
+   ],
+   [
+    "vesper",
+    11.4
+   ],
+   [
+    "home",
+    12.95
+   ]
   ],
-  "home": 3.5,
-  "bosses": {
-   "knell": 4.95,
-   "ozmarel": 6.6,
-   "vhorrak": 8.25,
-   "vesper": 9.95
-  },
-  "home2": 11.9
+  "end": 15.65,
+  "long": 17.2
  },
  "castle": {
   "long": 13.4,
@@ -154,5 +179,19 @@
    7.95
   ],
   "home2": 9.6
+ },
+ "demon_short": {
+  "film": [
+   [
+    "title",
+    0
+   ],
+   [
+    "home",
+    2.5
+   ]
+  ],
+  "end": 4.7,
+  "long": 6.25
  }
 }

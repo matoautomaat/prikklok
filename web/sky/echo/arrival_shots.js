@@ -1,6 +1,7 @@
 // THE ARRIVAL FILMS: what you see when you enter a land. One table per land; the player is arrival.js. Every place is asked from the land itself by its name, so a new look
 // of the land keeps its film, as long as the names are there.
 //   LANDS[land] = { key: where save.films remembers it, title, line: [English, Chinese], bosses: [ids], enter(C), way(X), places(C), first: [SHOT], later: [SHOT] }
+//     sound: [the first film, a later one]           its own sound, one file each: assets/arrival/<name>.mp3, mixed to the times of the shots (art/sky/arrival_sound); after another cut or length: mix again
 //     inward(C, me) -> the yaw of your two steps at the end (left out: the way you look)
 //     enter(C) -> { armed(me), near(me), here(me) }      armed: you were outside; near: fetch what it needs; here: you walk in now
 //     way(X)   -> { ready, lens } | null                 the drawn place: is it there, and where the lens is (its fires burn there, what lies behind you rests)
@@ -20,7 +21,7 @@ const wide = [[['keep', 116, 40, -44], ['keep', 0, 10, 4], 50], [['keep', 92, 33
 // back over the gate, looking down on the stone before it, and there you walk: in that moment no sky is in the picture, and the friendly lands take their places again (arrival.js, back)
 const home = [[['gate', 30, 19, 0], ['keep', 0, 16, 0], 50], [['gate', 7, 26, 0], ['gate', 31, 0, 0], 52], [['gate', -13, 17, 0], ['gate', 5, 0, 0], 54]];
 const castle = {
-  key: 'castle.demon', title: ['The Demon Castle', '魔王城'], line: ['Four lords wait above the lava', '四位魔主，守在熔岩之上'], bosses: ['knell', 'ozmarel', 'vhorrak', 'vesper'],
+  key: 'castle.demon', title: ['The Demon Castle', '魔王城'], line: ['Four lords wait above the lava', '四位魔主，守在熔岩之上'], bosses: ['knell', 'ozmarel', 'vhorrak', 'vesper'], sound: ['demon', 'demon_short'],
   inward: (C, me) => { const { gate } = C.demon; return Math.atan2(gate.x - 4 - me.x, gate.z - me.z); }, // the way your two steps go: through the middle of the gate
   enter: C => { const { gate, foot } = C.demon; return { armed: me => me.x > foot.x - 1 && me.x < foot.x + 60 && me.y < 40, near: me => me.x < foot.x + 31 && me.y < 40, here: me => me.x < gate.x + 11 && me.x > gate.x + 2 && abs(me.z - gate.z) < 6 && abs(me.y - gate.y) < 2 }; },
   way: X => X.parts.resto?.demon?.way || null, lord: (X, id) => X.parts.resto?.keep?.lords?.get(id) || null,

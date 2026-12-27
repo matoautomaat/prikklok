@@ -9,6 +9,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clear } from '../camera.js';
 import { floorAt } from '../sim.js';
 import { GIANT } from './rules/giants.js';
+import { createTrack } from '../combat/finale_track.js';
 import { LANDS, at, long } from './arrival_shots.js';
 
 export const REST = 600000, WAIT = 3.5, TAP = .35, STILL = 3.2, TALL = 1.22, FELL = 20; // ms between two; seconds one shot waits for its boss; upright stands further off; seconds without a film after a fall
@@ -47,8 +48,9 @@ const VOICE = { knell: [['bigbell', .8, .62], ['growl', .5, 1]], ozmarel: [['whi
 
 export async function createArrival(X) {
   const D = LANDS[X.land]; if (!D) return { update() {}, dispose() {} };
-  const { C, w, cam, me, p, ui, save, audio, root, L, calm = false, free } = X, zh = X.lang === 'zh', camera = w.camera, E = D.enter(C), P = D.places(C), win = globalThis.window, clock = () => Date.now();
+  const { C, w, cam, me, p, ui, save, audio, root, L, calm = false, free } = X, zh = X.lang === 'zh', camera = w.camera, E = D.enter(C), P = D.places(C), win = globalThis.window, clock = () => Date.now(), beat = () => performance.now();
   const bodies = new Map(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), m4 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), eye = new THREE.Vector3(), aim = new THREE.Vector3(); for (const id of D.bosses) if (P[id]) P[id].h = GIANT[id].h || P[id].h;
+  const track = createTrack(audio, { name: id => `arrival/${id}.mp3` }); // the sound of the whole film in one file; without it (not come yet) the small sounds of the land
   let armed = false, asked = 0, S = null, fell = 0, gone = false, was = null, el = null, $ = {};
   const wanted = () => save.settings.arrival !== false && due(save.filmed(D.key), clock()), sound = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : null), beasts = () => X.parts.beasts;
 
@@ -74,14 +76,15 @@ export async function createArrival(X) {
   const pad = () => { for (const q of win?.navigator?.getGamepads?.() || []) if (q?.buttons.slice(0, 4).some(b => b.pressed)) return true; return false; };
   function play(first = !save.filmed(D.key)) {
     if (S || gone) return false; build(); save.film(D.key, clock());
-    S = { shots: first && !calm ? D.first.slice() : calm ? [{ ...D.first[0], s: STILL, keys: [D.first[0].keys.at(-1)] }] : D.later, i: -1, t: 0, age: 0, hold: 0, make: 0, skip: false, pad: pad(), way: D.way(X), far: [] };
-    root.classList.add('is-arrival'); lit(el, 1); root.addEventListener('pointerdown', tap, true); win?.addEventListener('keydown', key, true); audio?.hush?.(.5, .5); X.sound?.loop?.('arrival', 'wind_high', { vol: .9 });
+    S = { shots: first && !calm ? D.first.slice() : calm ? [{ ...D.first[0], s: STILL, keys: [D.first[0].keys.at(-1)] }] : D.later, i: -1, t: 0, age: 0, hold: 0, make: 0, skip: false, pad: pad(), way: D.way(X), far: [], from: new Map(), at: beat(), seen: 0 };
+    { let n = 0; for (const s of S.shots) { S.from.set(s, n); n += s.s; } } S.track = !!D.sound && track.start(D.sound[first && !calm ? 0 : 1], 0, true);
+    root.classList.add('is-arrival'); lit(el, 1); root.addEventListener('pointerdown', tap, true); win?.addEventListener('keydown', key, true); audio?.hush?.(.5, .5); if (!S.track) X.sound?.loop?.('arrival', 'wind_high', { vol: .9 });
     for (const o of w.scene.children) if (/^far_/.test(o.name) && o.visible) { o.visible = false; S.far.push(o); } // the friendly lands at the horizon rest: the lens goes places they were not hung for
     { const q = P[S.shots[0].keys.at(-1)[1][0]]; w.look.settle?.(q); } /* the light of the place itself from the first picture on, not of the grass you stand on */
     X.show(() => new Promise(ok => { S.end = ok; }), 60)?.finally(() => { if (S) off(); }); return true;
   }
   function off() {
-    const s = S; if (!s) return; S = null; root.classList.remove('is-arrival'); root.removeEventListener('pointerdown', tap, true); win?.removeEventListener('keydown', key, true); lit(el, 0); lit($.t, 0); lit($.n, 0); $.n?.style.removeProperty('transition');
+    const s = S; if (!s) return; S = null; if (s.over) track.end(); else track.stop(); root.classList.remove('is-arrival'); root.removeEventListener('pointerdown', tap, true); win?.removeEventListener('keydown', key, true); lit(el, 0); lit($.t, 0); lit($.n, 0); $.n?.style.removeProperty('transition');
     rim(real(s.shots[s.i]?.boss)); for (const o of s.far) o.visible = true; if (s.way) s.way.lens = null; w.look.torch?.(0, -999, 0, 0); w.look.settle?.(null); sweep(); audio?.hush?.(); X.sound?.loop?.('arrival', null); s.end?.();
   }
   const follow = (dt, snap) => { const far = X.parts.ride?.lens || 1; cam.near = null; cam.view = null; cam.zoom *= far; cam.follow(me, dt, { ...L, lookX: 0, lookY: 0, snap }); cam.zoom /= far; }; // on an animal a little further back, as main.js does
@@ -91,7 +94,7 @@ export async function createArrival(X) {
   function next() {
     const old = S.shots[S.i]; if (old?.boss) { const B = bodies.get(old.boss); rim(B || real(old.boss)); B?.fade(0); }
     S.i++; S.t = S.hold = 0; const s = S.shots[S.i]; if (!s) return null; lit($.t, 0); named(s);
-    if (s.boss) { const B = real(s.boss) || bodies.get(s.boss); if (B && B === bodies.get(s.boss)) { B.fade(1); const out = !!lord(s.boss)?.away; B.shade(out ? 1 : 0); if (out) B.body?.mat?.eb?.ebFlash.value.set(.006, .003, .007, .97); /* darker than in the book: here it stands against a red sky */ B.mood(s.gaze ? 'keen' : 'calm'); B.glow(out ? 0 : s.glow || 0); } if (s.rim && !lord(s.boss)?.away) rim(B, s.rim); if (!lord(s.boss)?.away) for (const [n, vol, pitch] of VOICE[s.boss] || ANY) sound(n, { vol, pitch }); }
+    if (s.boss) { const B = real(s.boss) || bodies.get(s.boss); if (B && B === bodies.get(s.boss)) { B.fade(1); const out = !!lord(s.boss)?.away; B.shade(out ? 1 : 0); if (out) B.body?.mat?.eb?.ebFlash.value.set(.006, .003, .007, .97); /* darker than in the book: here it stands against a red sky */ B.mood(s.gaze ? 'keen' : 'calm'); B.glow(out ? 0 : s.glow || 0); } if (s.rim && !lord(s.boss)?.away) rim(B, s.rim); if (!S.track && !lord(s.boss)?.away) for (const [n, vol, pitch] of VOICE[s.boss] || ANY) sound(n, { vol, pitch }); }
     if (s.home) { w.look.settle?.(null); S.yaw = D.inward ? D.inward(C, me) : p.yaw; cam.yaw = p.yaw = S.yaw; S.snap = true; } // whoever came in slantwise is turned to the way in, while nobody sees it
     return s;
   }
@@ -100,8 +103,9 @@ export async function createArrival(X) {
     // the bodies of who comes, one after another
     if ((S.make -= dt) < 0) { const q = S.shots.find((o, i) => i > S.i && o.boss && !bodies.has(o.boss) && !real(o.boss)); if (q) { S.make = .3; make(q.boss); } }
     if (S.skip) { follow(dt, true); return off(); }
-    S.t += dt; if (S.t >= s.s) { let q = S.shots[S.i + 1]; if (!q) { if (calm) follow(dt, true); return off(); } if (!there(q)) { if ((S.hold += dt) > WAIT) { S.shots = S.shots.filter(o => o !== q); S.hold = 0; } } else { const over = S.t - s.s; s = next(); S.t = min(over, .05); } }
-    if (s.title) { if (S.t > .3) lit($.t, 1); if (S.t > s.s - .55) lit($.t, 0); if (!S.rung && S.t > .3) { S.rung = true; sound('gong', { vol: 1, pitch: .6 }) ?? audio?.play?.('gong', { vol: .8, pitch: .6 }); } }
+    { const n = beat(), k = (n - S.at) / 1000; S.at = n; S.t += !S.track ? dt : S.seen++ < 2 ? 0 : min(S.seen < 4 ? .03 : 1.2, max(0, k)); } /* with sound the clock on the wall counts, not the one that slows down on a slow phone: otherwise the sound would be cut at every picture. The first two pictures are the heavy ones and still dark: they stand, and the sound waits with them */ if (S.t >= s.s) { let q = S.shots[S.i + 1]; if (!q) { if (calm) follow(dt, true); else S.over = true; return off(); } if (!there(q)) { if ((S.hold += dt) > WAIT) { S.shots = S.shots.filter(o => o !== q); S.hold = 0; } } else { const over = min(S.t - s.s, S.track && !S.hold ? 1 : .05); s = next(); S.t = over; } }
+    if (s.title) { if (S.t > .3) lit($.t, 1); if (S.t > s.s - .55) lit($.t, 0); if (!S.rung && S.t > .3) { S.rung = true; S.track || (sound('gong', { vol: 1, pitch: .6 }) ?? audio?.play?.('gong', { vol: .8, pitch: .6 })); } }
+    if (S.track) track.follow(S.from.get(s) + min(S.t, s.s), S.hold > .1 || S.seen < 3); // a shot that falls out: the sound goes on where the picture is
     const over = S.t > s.s ? .12 * (1 - exp(-(S.t - s.s) * 2)) : 0, u = min(1, S.t / s.s) + over, { e, l, f } = lensOf(s, P, u, camera.aspect, C); // a shot that waits drifts on, slower and slower
     if (s.home) { follow(dt, S.snap); S.snap = false; pos.copy(camera.position); quat.copy(camera.quaternion); }
     const f1 = camera.fov, k = s.home ? soft((u - .42) / .56) : 0; eye.set(...e); aim.set(...l); camera.up.copy(UP); camera.quaternion.setFromRotationMatrix(m4.lookAt(eye, aim, UP)); camera.position.copy(eye); camera.fov = f;
@@ -116,9 +120,9 @@ export async function createArrival(X) {
     steer() { const a = S?.yaw ?? p.yaw, v = S?.walk && firm(C, me, a) ? .62 / max(1, X.parts.ride?.speed || 1) : 0; return { x: Math.sin(a) * v, z: Math.cos(a) * v }; }, // never off an edge; // an animal walks in as calmly as you do
     update(dt) {
       if (gone) return; if (S) return frame(dt); const q = was; was = { x: me.x, y: me.y, z: me.z }; fell = p.dead > 0 ? FELL : max(0, fell - dt); if (p.dead > 0 || q && Math.hypot(me.x - q.x, me.z - q.z) > 4) armed = false; // thrown, carried or put down: that is not walking in
-      if (E.armed(me)) armed = true; if (!armed || !E.near(me)) return; if (!wanted()) { if (E.here(me)) armed = false; return; } fetch_(!save.filmed(D.key) && !calm);
+      if (E.armed(me)) armed = true; if (!armed || !E.near(me)) return; if (!wanted()) { if (E.here(me)) armed = false; return; } { const f = !save.filmed(D.key) && !calm; fetch_(f); if (D.sound) track.unpack(D.sound[f ? 0 : 1]); }
       if (!E.here(me) || fell || !free?.()) return; const W = D.way(X); if (!W?.ready || w.look.isWaiting?.(W.root)) return; armed = false; if (play()) frame(dt); // the cut is in this very picture
     },
-    stop() { if (S) off(); }, dispose() { gone = true; if (S) off(); sweep(); el?.remove(); },
+    stop() { if (S) off(); }, dispose() { gone = true; if (S) off(); track.stop(); sweep(); el?.remove(); },
   };
 }

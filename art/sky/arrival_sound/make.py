@@ -1,7 +1,7 @@
 """The sound of the arrival film of every land: one short piece each. Real recordings (public domain and CC0) with instruments of our own (tones worked out here). No melody: chords, breaths and blows.
 Every piece is two pieces in one. The first 4.5 s are whole by themselves (a swell, the hit under the title, two pieces of the place, a soft landing, nearly still at 4.5): that is the short film.
 Who goes on hears a breath for every boss (or a sound for every piece of the place, where no boss lives) and a second, longer landing.
-Run: ULT_WORK=... ULT_LIB=... python3 make.py [land ...]     writes web/sky/assets/arrival/<land>.mp3 and cues.json. The tools: ../ult_sound/storm_kit.py"""
+Run: ULT_WORK=... ULT_LIB=... python3 make.py [land ...]     writes web/sky/assets/arrival/<land>.mp3 and cues.json. The Demon Castle has a film already, and its own mix to its cuts: demon.py. The tools: ../ult_sound/storm_kit.py"""
 import json, os, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../ult_sound'))
 from nature_kit import *
@@ -35,7 +35,7 @@ class Piece(Film):
 STOMP = None
 
 
-def save(id, x, cues, used, I=-16., top=-1.65):
+def save(id, x, cues, used, I=-16., top=-1.65, film=False):   # film: mixed to the cuts of a real film; the cues are then those cuts and nothing else
     os.makedirs(AT, exist_ok=True); os.makedirs(WORK, exist_ok=True); wav, mp3 = f'{WORK}/a_{id}.wav', f'{AT}/{id}.mp3'; g, ceil = 0., top - .3; rate = next(r for r in (96, 80, 72, 64) if len(x) / SR * r * 125 < 147000 or r == 64)
     for _ in range(10):
         sf.write(wav, limit(x * db(g), db(ceil)), SR, 'PCM_24')
@@ -44,27 +44,15 @@ def save(id, x, cues, used, I=-16., top=-1.65):
         if abs(d) < .2 and over <= 0: break
         g += d * .9
         if over > 0: ceil -= over + .08
-    os.remove(wav); short = lufs(mp3, f'atrim=0:{CUT},'); m = 10 * np.log10((clip_of(mp3) ** 2).mean(1) + 1e-12); w = lambda a, b: 10 * np.log10((10 ** (m[int(a * SR):int(b * SR)] / 10)).mean())
-    size = os.path.getsize(mp3); print(f'{id}: {len(x) / SR:.1f} s, {rate} kb/s, {size} bytes, {a["I"]:.1f} LUFS, top {a["peak"]:.1f} dB; the short one {short["I"]:.1f} LUFS; title {w(TITLE, TITLE + .3):.0f} dB, at the cut {w(CUT - .05, CUT):.0f} dB')
+    os.remove(wav); size = os.path.getsize(mp3)
+    if film: print(f'{id}: {len(x) / SR:.2f} s, {rate} kb/s, {size} bytes, {a["I"]:.1f} LUFS, top {a["peak"]:.1f} dB')
+    else: say(id, x, mp3, a, rate, size); cues = {'long': round(len(x) / SR, 2), 'short': CUT, 'title': TITLE, 'pieces': [FIRST, SECOND], 'home': HOME, **cues}
     assert size <= 150000, size; f = AT + '/cues.json'; j = json.load(open(f)) if os.path.exists(f) else {}
-    j[id] = {'long': round(len(x) / SR, 2), 'short': CUT, 'title': TITLE, 'pieces': [FIRST, SECOND], 'home': HOME, **cues}; json.dump(j, open(f, 'w'), indent=1, ensure_ascii=False); u = os.path.join(WORK, 'used.json'); q = json.load(open(u)) if os.path.exists(u) else {}; q[id] = sorted(used); json.dump(q, open(u, 'w'), indent=1)
+    j[id] = cues; json.dump(j, open(f, 'w'), indent=1, ensure_ascii=False); u = os.path.join(WORK, 'used.json'); q = json.load(open(u)) if os.path.exists(u) else {}; q[id] = sorted(used); json.dump(q, open(u, 'w'), indent=1)
+def say(id, x, mp3, a, rate, size):
+    short = lufs(mp3, f'atrim=0:{CUT},'); m = 10 * np.log10((clip_of(mp3) ** 2).mean(1) + 1e-12); w = lambda a, b: 10 * np.log10((10 ** (m[int(a * SR):int(b * SR)] / 10)).mean())
+    print(f'{id}: {len(x) / SR:.1f} s, {rate} kb/s, {size} bytes, {a["I"]:.1f} LUFS, top {a["peak"]:.1f} dB; the short one {short["I"]:.1f} LUFS; title {w(TITLE, TITLE + .3):.0f} dB, at the cut {w(CUT - .05, CUT):.0f} dB')
 def clip_of(f): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).astype(float)
-
-
-def demon():
-    """THE DEMON CASTLE: lava under everything, chains, a drum that walks, one deep horn"""
-    M = Piece(14.6); B = [4.95, 6.6, 8.25, 9.95]; H = 11.9
-    M.add('volcano_lava_gushing', 0, 6, 0, 14.6, -31, .8, fi=.8, fo=1.6, lo=45, hi=2600, wide=1.3, bus='bed'); M.add('fire_roaring_wide', 0, 3, 0, 14.6, -37, .7, fi=1, fo=1.6, lo=120, hi=4000, wide=1.4, bus='bed')
-    M.add('gong_tamtam_huge', TITLE, 1.2, TITLE, .02, -25, .8, back=False, fi=.9, fo=.02, lo=60, hi=5000); M.horn(.15, 1.25, D / 2, -24, .8, .25)
-    M.hit('chain_smash_church', TITLE, .1, 1.3, -20, .72, lo=120, hi=7000, pan=.25, valley=.5); M.drum(TITLE, -11, 52, 1.2); M.hit('gong_bronze_dark', TITLE, GONG['gong_bronze_dark'], 3., -21, .7, lo=50, hi=4500, heaven=.4); M.horn(TITLE, 2.6, D / 2, -17, .05, 1.4); M.horn(TITLE + .04, 2.4, D * .75, -22, .08, 1.3, -.3)
-    M.hit('chain_drop', FIRST, .02, .7, -18, .6, lo=150, hi=7000, pan=-.5, valley=.6); M.drum(FIRST, -16); M.hit('chain_drop', SECOND, .02, .7, -19, .5, lo=150, hi=7000, pan=.5, valley=.6); M.drum(SECOND, -15)
-    M.drum(HOME, -20, 50); M.horn(HOME, 1.2, D / 2, -22, .1, .8)
-    M.hit('bell_great_church', B[0], GONG['bell_great_church'], 1.6, -20, .55, lo=60, hi=5000, pan=-.3, valley=.4); M.boss(B[0], 'bear_grizzly_growl_close', 1.6, -21, .55, pan=-.3)
-    M.hit('elec_spark_chamber_snaps', B[1], sparks()[3], .25, -25, .5, lo=200, hi=5000, pan=.35); M.boss(B[1], 'voice_deep_drone', 1.2, -16, .85, pan=.35, post=1.1, sat=.4, eq=((800, 7, .6),))
-    M.boss(B[2], 'bear_grizzly_roar_fight', 3.7, -17, .68, pan=-.25, drum=-17, sat=.3); M.boss(B[3], 'voice_chant_layered', 4.8, -18, .75, pan=.2, post=1.4, hi=4200); M.add('knife_unsheathe', B[3] + .1, .3, .2, .7, -26, .8, pan=.5, lo=400, hi=9000, valley=.5)
-    M.horn(B[3] + 1.1, H - B[3] - 1.05, D / 2, -23, .7, .1); M.hit('chain_smash_church', H, .1, 1.2, -25, .6, lo=120, hi=5000, valley=.5); M.drum(H, -14, 50, 1.2); M.horn(H, 2.5, D / 2, -20, .08, 1.7); M.air(H, 2.6, [D * 2, D * 3], -30, .3, 1.6)
-    M.road(4.7, H, [D, D * 1.5, ST(D * 2, 1)], -26)
-    return M, dict(duck=[(TITLE, -6, .5), (B[2], -4, .4)]), {'bosses': dict(zip(('knell', 'ozmarel', 'vhorrak', 'vesper'), B)), 'home2': H}
 
 
 def castle():
@@ -174,6 +162,6 @@ def isles():
 class Loud(dict):   # the second at which a recording is loudest: found once, the same every time
     def __missing__(s, n): x = (clip(n) ** 2).mean(1); h = SR // 50; e = x[:len(x) // h * h].reshape(-1, h).mean(1); s[n] = (int(np.argmax(e)) + .5) * h / SR; return s[n]
 GONG = Loud(); STOMP = GONG['footfall_stomps_heavy']
-ALL = dict(demon=demon, castle=castle, haunt=haunt, fair=fair, peak=peak, park=park, bellwater=bellwater, skerry=skerry, isles=isles)
+ALL = dict(castle=castle, haunt=haunt, fair=fair, peak=peak, park=park, bellwater=bellwater, skerry=skerry, isles=isles)
 if __name__ == '__main__':
     for id in sys.argv[1:] or ALL: M, how, cues = ALL[id](); save(id, M.master(**how, ride=M.end(), fade=.5), cues, M.used)
