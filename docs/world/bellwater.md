@@ -72,3 +72,6 @@ A save from the small land goes to the moved piece it stood on, otherwise to the
 ![The wall of the village, medium setting](bellwater-village.webp)
 
 The walls of the terraces have less moss (`C.moss`), groups of bare rock before them that you bump into (`O.crags`), and on medium and high vines that hang loose (`O.edges`). The grain is slim stalks with an ear along the top.
+
+## Weight at low, and walls that reach the ground
+`C.hides(x, y, z, land)` says what nobody can see: ground and rock inside a higher terrace. `nature.js` leaves those triangles out, skips tiles of ground above your eyes and walls that look away from you, lets high walls come down to their foot, and hangs a plain cloth of rock behind them for the slits. All of that only for a land that has `hides`. Far things (wharf, road, gorge, bells) stop at 150 m and every second stalk of grain at 30 m, at low only.
