@@ -25,7 +25,7 @@ export function* seek(C, from, to, body = { r: .3, h: 1.6, wet: true }, most = C
 
 export function createRoad(C) {
   const far_ = createFar(C); let whole = null, job = null, path = null, there = false, goal = null, again = 0, at = 0;
-  const nav = createNav(C), open = (a, b) => { const d = hypot(b[0] - a.x, b[2] - a.z), n = max(1, round(d / .3)); for (let i = 1; i < n; i++) { const u = i / n, y = a.y + (b[1] - a.y) * u; if (!(nav.floor(a.x + (b[0] - a.x) * u, a.z + (b[2] - a.z) * u, y + 1.2) > y - 1.6)) return false; } return true; }; // the light never cuts a corner over a hole: straight on from you there is ground
+  const nav = createNav(C), open = (a, b) => { const d = hypot(b[0] - a.x, b[2] - a.z), n = max(1, round(d / .3)); for (let i = 1; i < n; i++) { const u = i / n, y = a.y + (b[1] - a.y) * u; if (!(nav.floor(a.x + (b[0] - a.x) * u, a.z + (b[2] - a.z) * u, y + 1.2) > y - .4)) return false; } return true; }; // the light never cuts a corner over a hole or beside a boardwalk: straight on from you there is ground, as high as the road (lower than a step and you would have to jump up again)
   const clock = () => globalThis.performance.now();
   function ask(from, to, now) { job = seek(C, { x: from.x, y: from.y, z: from.z }, to, undefined, MOST); goal = { x: to.x, y: to.y, z: to.z }; again = now + 6; }
   return {
