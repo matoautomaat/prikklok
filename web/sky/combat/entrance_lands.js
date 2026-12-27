@@ -43,7 +43,7 @@ const ALL = {
       [3.4, { y: -.05, bend: 18, np: 16, hp: 8, ap: 34, ae: 54, sq: -.02, glow: 1.2 }, 'io'], // he draws breath
       [3.66, { y: .03, bend: -22, np: -18, hp: -14, ap: -14, as: 58, ae: 22, sq: .09, glow: 2.4 }, 'out'], [4.05, { hr: 7, bend: -20 }], [4.4, { hr: -7, bend: -23 }], [4.75, { hr: 5 }], [5.05, { hr: 0, bend: -16, np: -12, as: 46, glow: 1.6 }]]),
     quick: quick([[.3, { bend: 14, np: 12, ap: 30, ae: 50, y: -.04, glow: .8 }, 'io'], [.5, { bend: -21, np: -17, hp: -13, ap: -12, as: 54, ae: 22, y: .02, sq: .08, glow: 2.2 }, 'out'], [.8, { hr: 6 }], [1.1, { hr: -6 }]]), at: .42,
-    does: [[.5, 'say', 'snort', .8, .55], [.55, 'smoke'], [1.45, 'slam', 'pl3', .7], [2.05, 'slam', 'pr3', .8], [3, 'slam', 'hl3', .5], [3.6, 'sparks'], [3.62, 'shake', 1]],
+    does: [[.5, 'own', 'snort', 1], [.55, 'smoke'], [1.45, 'slam', 'pl3', .7], [2.05, 'slam', 'pr3', .8], [2.45, 'own', 'scrape', 1], [3, 'slam', 'hl3', .5], [3.6, 'sparks'], [3.62, 'shake', 1]],
   },
   // She rests with her back to you. A turn, and she winds herself out of the stone until she stands high above you.
   empress: {
