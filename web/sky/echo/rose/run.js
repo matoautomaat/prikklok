@@ -10,7 +10,7 @@ import { createNight } from './night.js';
 import { CHAIR } from './house_plan.js';
 import { PLACES } from './places.js';
 import { WORDS } from './texts.js';
-const { hypot, abs, min, max } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ANSWER = 6, READY = 12, LONG = 260, WITH = 20_000;
+const { hypot, abs, min, max } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ANSWER = 6, READY = 12, LONG = 320, WITH = 20_000;
 export const FILES = ['forest', 'film3', 'film1', 'film2', 'dream', 'boss', 'figure', 'sound'];
 const her_ = async w => (await import('../tales/figure.js')).createFigure({ w, look: w.look, id: 'thorn' });
 export function createRun(X, { busy, state, elowen = her_, load = k => import(`./${k}.js`) }) { // the last two: another figure and other parts, for a test
