@@ -76,8 +76,16 @@ export const SHOTS = [
   // and in the land itself, by daylight of the game: behind you, down to where you stand
   [HOME, 96, 93.6, (k) => { const c = ease(k); return { e: mix3([3.2, 5.2, 34], [2.2, 3.0, 31.5], c), l: mix3([0, 17, -2], [1.2, 5.6, 8], c), f: 54 }; }],
 ];
+// "less movement": the lens of a shot stands still, but they walk on. Where that would lead them out of the picture it stands on their way and looks along it: far and near are then almost the same direction
+export const CALM = {
+  20: tall => ({ e: [9, 1.5, 34.2], l: [-3, tall ? 1.5 : 1.3, 31.35], f: tall ? 34 : 26 }),
+  46.9: tall => tall ? { e: [1.5, .75, 28.3], l: [.05, .1, 29.9], f: 44 } : null, // upright: her hand above, the light below it
+  55: () => ({ e: [2.3, 1.25, 13.4], l: [.1, .95, 22.6], f: 27 }),
+  65.6: () => ({ e: [2.2, 2.3, 26], l: [.1, 3.3, 9], f: 40 }),
+  81: () => ({ e: [4.7, 18.8, 2.9], l: [-1.4, 18.3, 4.15], f: 38 }),
+};
 export const shotAt = T => SHOTS.find(s => T < s[1]) || SHOTS.at(-1);
-export function eyeAt(T, still = false, tall = false) { const s = shotAt(clamp(T, 0, END)), t = still ? s[2] : clamp(T, s[0], s[1]); return s[3]((t - s[0]) / (s[1] - s[0]), t, tall); }
+export function eyeAt(T, still = false, tall = false) { const s = shotAt(clamp(T, 0, END)), t = still ? s[2] : clamp(T, s[0], s[1]); const c = still && CALM[s[0]]?.(tall); return c || s[3]((t - s[0]) / (s[1] - s[0]), t, tall); }
 
 const CSS = `.snowfilm{position:absolute;inset:0;pointer-events:none;z-index:60;font-family:inherit;color:#f6fbff;user-select:none}.snowfilm p{position:absolute;left:6%;right:6%;bottom:max(3.2%,env(safe-area-inset-bottom));margin:0;text-align:center;text-shadow:0 1px 3px #0a1c38,0 0 12px #0a1c38cc;transition:none}.snowfilm b{display:block;font:600 clamp(24px,9vmin,54px)/1.2 "PingFang SC","Noto Sans SC","Microsoft YaHei",serif;letter-spacing:.12em}.snowfilm i{display:block;font:500 clamp(17px,6.4vmin,40px)/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;opacity:.95}.snowfilm button{position:absolute;pointer-events:auto;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));min-width:44px;height:34px;padding:0 12px;border:1px solid #ffffff55;border-radius:17px;background:#0c203c88;color:#eef6ff;font:500 13px/1 inherit}.snowfilm s{position:absolute;inset:0;background:#050c18;opacity:0}`;
 export function createFilm(K, { castle, far, land, eira, pal, cover, song }) {
