@@ -42,6 +42,7 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
       const b = B.body, i = b?.form.rig.by[name]; if (i === undefined) return out.set(B.root.position.x, B.root.position.y + 4, B.root.position.z);
       b.mesh.localToWorld(out.fromArray(b.move.gp, i * 3)); const a = B.root.rotation.y; out.x += x * cos(a) + z * sin(a); out.z += z * cos(a) - x * sin(a); out.y += y; return out;
     },
+    herd: () => (now?.enemies || []).filter(q => q.slag && q.hp > 0), // the three he called
     ground: (x, z, y) => { const g = floor(x, z, y); return Number.isFinite(g) ? g : y; },
     // a round light towards the lens, soft at its edge
     orb(at, size, col, a0, a1 = 0, n = 14) {

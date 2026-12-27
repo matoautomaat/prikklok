@@ -143,9 +143,11 @@ const patterns = {
   hundred: ['burst', 'poison', 3.2, 16.5, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   nibble: ['charge', 'physical', .9, 14, 4.6, 1.1, 1.3, { open: .8 }],
   // WARLORD ASHYOKE (rt_ashyoke.js): horns, a run, a hoof and then the ring round it, cracks that cross under you, chains that do not reach his chest, three hammer blows
-  hook: ['tail', 'physical', 1.08, 17, 5.8, 2.1, 1.3, { open: .8, lock: .3 }],
+  hook: ['tail', 'physical', 1.16, 17, 5.8, 2.1, 1.3, { open: .8, lock: .3 }],
   brunt: ['charge', 'fire', 1.2, 20, 17, 2.7, 1.5, { open: .9, lock: .55 }],
   veer: ['charge', 'fire', 1, 20, 17, 2.7, 1.5, { open: .9, lock: .3 }],
+  about: ['set', 'physical', 1.25, 17, 7.4, 0, 1.4, { open: 1, lock: .02 }],
+  tread: ['set', 'physical', 1.25, 18, 9.2, 0, 1.4, { open: 1, lock: .02 }],
   stamp: ['set', 'physical', 1.2, 18, 9.2, 0, 1.4, { open: 1, lock: .02 }],
   cracks: ['set', 'fire', 1.25, 17, 9, 0, 1.4, { open: 1, lock: .02 }],
   chains: ['set', 'physical', 1.2, 18, 10.4, 0, 1.4, { open: 1, lock: .02 }],
@@ -193,7 +195,7 @@ const bosses = {
   bellhart: ['antlers gore stomp', 'stomp antlers gore', 'gore stomp antlers'],
   skerrok: ['maw flop lash', 'slide spouts lash maw', 'flop lash slide spouts'], // SKERROK
   empress: ['venom shears legs burrow', 'venom coil shears burrow clasp', 'burrow coil clasp legs'], // THE EMPRESS
-  ashyoke: ['hook brunt stamp', 'cracks brunt chains', 'brunt cracks stamp'],
+  ashyoke: ['hook brunt stamp about', 'cracks brunt chains tread', 'brunt cracks stamp'],
   raijin: ['thunder sweep horns storm', 'plunge storm live flash', 'flash horns final storm'],
   sovereign: ['lance crush ray', 'void orbit flash', 'thunder orbit crush final'],
 };
