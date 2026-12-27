@@ -97,4 +97,10 @@ The clock (`echo/games/clock.js`): alone, the older games and the plaza count se
 ### The rides (looked at by touch, 844x390 and 390x844, tier low)
 All 14 seated rides of Disney Park and all 8 of the fair: get on, look round, the button for the view (three looks), turn the phone on the way, get off on firm ground. You cannot fall out of a ride. Good, but for these, now mended: "Walk" stayed under your thumb in a ride; from further off the lens went through the station roof when the coaster left; a friend sat in the air above the rails, because every phone runs its own rides. Now he has a real place on your screen: beside or behind you when you are in the same ride, else the nearest free one (`echo/fair_mates.js`), and in the park his vehicle goes where he is (`echo/park/mates.js`). In the fair a friend on the slow coaster is seen in a big train unless you ride the slow one yourself.
 
+Also looked at the same way: Parcel Dash, the five shows, the seven halls and boards with the five coloured signs or lenses, the three walks. Mended: upright, the runner of Parcel Dash was cut off by the edge of the picture in the outer lanes; a walk never said that you had finished ("6 / 6 ✓").
+
+Three in one ride (wheel, carousel, fast coaster, railway, cups, ropeworks, bell carriages): with you while there is room, else in the next one. In your own train a friend takes the row next to yours. In a chair or on a mount everybody has his own. Getting off in the fair puts you on the nearest firm ground where nobody stands or walks by (`freeGround` in `echo/fair_mates.js`).
+
+Table tennis or volleyball while somebody else is on the swing or stands by: you see each other in the right place and the button to join is there. Not made: who looks on at table tennis sees the player ready with his bat, not the ball; and who looks on while one friend plays volleyball against the figures sees the match stand still at the serve (`beach/volley_net.js`: the words only go out when a second friend plays).
+
 Friend leaving: tried in all the older games, on two pages.
