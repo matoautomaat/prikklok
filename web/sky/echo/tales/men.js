@@ -3,6 +3,7 @@
 //   standing, walking and running come from P.set(x, y, z, yaw) as for everybody. P.band = 'joy': Orin's blindfold is on, 'brow': pushed up, null: off.
 //   P.play(...): stand  sit (P.seat = how high)  ground (cross-legged)  nod  bow  heart  wave  offer ("come with me?")  shade (stands in the dark; play('idle') lets him step out)
 //                blindfold (Orin pushes it up)  chin (Kael, chin on his hand)  kneel (on one knee)  knees  hands (on his knees, looks at his own hands)  rise (from his knees)
+//                once, seldom, see men_walk.js: stars (Orin)  water (Kael)  dust, gather (Vesper)
 //   Being carried: the one system for everybody, echo/carry.js and carry_pose.js (move 'carried', SKIRTS below for the robes).
 import { LOOKS, MOVES, LONG, G } from '../folk_moves.js';
 const { sin, cos, min, max, PI } = Math, W = '#FFFFFF', soft = t => { t = min(1, max(0, t)); return t * t * (3 - 2 * t); };
@@ -31,6 +32,13 @@ const all = { ...MOVES.any,
 };
 const blindfold = { blindfold(P, g, t, { hand }) { // two fingers under the cloth, up it goes, and he looks at you
   const a = K(t, [0, 0], [0.7, 1], [2.1, 1], [2.9, 0]), u = K(t, [0.8, 0], [1.4, 1]); hand(g, 0, -0.20 + a * 0.085, 0.80 + a * (0.600 + u * 0.030), 0.04 + a * 0.12, a > 0.3 ? 'temple' : 'hang', 0.75); g[G.hp] = 0.14 * a - 0.10 * u * a; g[G.hy] = g[G.hr] = 0; if (t > 1.05) P.band = 'brow'; else P.band = 'joy'; P.face = 'open'; } };
-Object.assign(LONG, { nod: 1.6, heart: 3, offer: 3.4, blindfold: 3, rise: 2.5, kneel: 4 });
-Object.assign(LOOKS, MEN); MOVES.orin = { ...all, ...blindfold }; MOVES.kael = { ...all }; MOVES.vesperman = { ...all };
+// Small things on the way, seldom (men_walk.js says when): a hand behind his back and up to the stars; still at the water; Vesper wipes something clean, and picks something up
+const back = (g, hand, s, k) => hand(g, s, -0.20 + k * 0.19, 0.80 + k * 0.13, 0.02 - k * 0.15, k > 0.5 ? 'hip' : 'hang');
+const stars = { stars(P, g, t, { hand }) { const k = K(t, [0, 0], [1.4, 1], [5.6, 1], [6.8, 0]), l = K(t, [2.6, 0], [4.2, 1]); back(g, hand, 1, k); hand(g, 0, -0.20, 0.80, 0.03, 'hang'); g[G.hp] = -0.66 * k; g[G.hy] = k * (0.16 - 0.34 * l); g[G.hr] = k * 0.05; g[G.lean] = -0.10 * k; P.quick = 0.7; P.face = t > 5.0 ? 'happy' : 'open'; } };
+const water = { water(P, g, t, { hand }) { const k = K(t, [0, 0], [1.2, 1], [6.4, 1], [7.6, 0]); back(g, hand, 0, k); back(g, hand, 1, k); g[G.hp] = 0.34 * k + sin(t * 0.7) * 0.012; g[G.hy] = k * sin(t * 0.45) * 0.10; g[G.hr] = 0; g[G.lean] = 0.07 * k; P.quick = 0.7; P.face = t > 3.2 && t < 4.4 ? 'shut' : 'half'; } };
+const house = {
+  dust(P, g, t, { hand }) { const k = K(t, [0, 0], [0.7, 1], [3.9, 1], [4.7, 0]), a = sin((t - 0.7) * 3.0) * k; hand(g, 0, -0.20 + k * 0.10 + a * 0.12, 0.80 + k * 0.32, 0.03 + k * 0.32, k > 0.4 ? 'palm' : 'hang'); back(g, hand, 1, k); g[G.lean] = 0.12 * k; g[G.hp] = 0.24 * k; g[G.hy] = -a * 0.10; g[G.hr] = 0.04 * k; P.face = 'half'; },
+  gather(P, g, t, { hand }) { const d = K(t, [0, 0], [1.1, 1], [1.6, 1], [2.7, 0]), u = K(t, [2.1, 0], [2.9, 1], [4.3, 1], [5.1, 0]); low(P, g, -0.17 * d); g[G.lean] = 0.98 * d + 0.03 * u; g[G.fz] = -0.10 * d; g[G.hp] = 0.10 * d + 0.26 * u; g[G.hy] = 0; hand(g, 0, -0.20 + u * 0.12, 0.80 + u * 0.24 - d * 0.22, 0.04 + d * 0.30 + u * 0.22, u > 0.5 ? 'give' : 'hang'); hand(g, 1, -0.16, 0.80 + d * 0.02 + u * 0.18, 0.05 + d * 0.14 + u * 0.18, d > 0.5 || u > 0.5 ? 'lap' : 'hang'); P.quick = 0.8; P.face = u > 0.6 ? 'happy' : 'half'; } };
+Object.assign(LONG, { stars: 6.8, water: 7.6, dust: 4.7, gather: 5.1, nod: 1.6, heart: 3, offer: 3.4, blindfold: 3, rise: 2.5, kneel: 4 });
+Object.assign(LOOKS, MEN); MOVES.orin = { ...all, ...blindfold, ...stars }; MOVES.kael = { ...all, ...water }; MOVES.vesperman = { ...all, ...house };
 export const ROBE = [-0.98, -0.6, -0.78, 0.8, 0.7, 0.74, 0.62, 0.3]; // how their robes lie in somebody's arms, for SKIRTS in carry_pose.js
