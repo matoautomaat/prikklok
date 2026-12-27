@@ -1,4 +1,4 @@
-"""The day the forest is awake: the quiet music (90 s, 48 bars of 1.875 s, in the key the film ends in) and four recordings that go round: birds, water, wind, bees.
+"""The day the forest is awake: the quiet music (90 s, 48 bars of 1.875 s, in the key and at the pace of the song of the film, and with its chorus) and four recordings that go round: birds, water, wind, bees.
 Every loop has a bit of its own end before it and of its own beginning after it (PAD s), so what a decoder adds is never heard.   ROSE_LIB=... python3 art/sky/rose_sound/day.py [folder for wavs]"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from orchestra import *; from theme import *; from nature import clip
@@ -24,14 +24,10 @@ def music():
         for i, (r, up) in enumerate(ch):
             q = dict(att=.5, rel=.8, wet=.55, swell=(.7, 1, .75)); O.play('CelloEnsSusVib-Quiet', K - 12 + r, at(bar + i) - .2, BAR + .1, vol, .3, **q)
             for n, p in zip(up, (.15, 0, -.2)): O.play('ViolaEnsSusVib-Quiet', K + n - (12 if n > 9 else 0), at(bar + i) - .2, BAR + .1, vol * .6, p, **q)
-    harp(CA, 0, .20); box(A, 0, K + 12, .12); pad(CA, 0, .035)
-    harp(CB, 8, .20); sing('FluteSusVib', B, 8, K, .15, .2); pad(CB, 8, .05)
-    walk = [C, Em, F, C, Dm, Am, F, G7]; harp(walk, 16, .17); pad(walk, 16, .06)  # nobody sings: room for the birds
-    for b, n in ((17, 16), (17.67, 19), (19, 12), (21, 9), (21.67, 12), (23, 14)): O.box(K + 12 + n, b * BAR, .07, .2, .8)
-    harp(CA, 24, .19); sing('SViolinVib-Quiet', A, 24, K, .15, -.2, .14); pad(CA, 24, .065); sing('ClarinetSus', [[(0, 3, u[0])] for _, u in CA], 24, K, .055, .3, .3)
-    harp(CB, 32, .20); sing('OboeSusVib', B[:4], 32, K, .12, .25); sing('SViolinVib-Quiet', B[4:], 36, K, .15, -.2, .14); pad(CB, 32, .07)
-    harp(walk[:6] + [G, G7], 40, .16); pad(walk[:6] + [G, G7], 40, .045)
-    for i, (n, b) in enumerate(((16, 40), (4, 40.67), (9, 41), (0, 41.67), (16, 42), (14, 44), (7, 45), (11, 46.5))): O.box(K + 12 + n, b * BAR, .10, .1, .8)
+    harp(CS, 0, .20); box(SONG, 0, K + 12, .12); pad(CS, 0, .04); sing('FluteSusVib', SONG[8:], 8, K + 12, .08, .2)  # the song of the film, first on the music box
+    harp([C, Am, F, G], 20, .18); pad([C, Am, F, G], 20, .05); box([[(0, 2, 16), (2, 1, 4)], [(0, 2, 9), (2, 1, 0)], [(0, 3, 16)], [(0, 3, 14)]], 20, K + 12, .10)  # and her lullaby between
+    harp(CS, 24, .20); sing('SViolinVib-Quiet', SONG, 24, K, .17, -.2, .14); pad(CS, 24, .07); sing('ClarinetSus', [[(0, 3, u[0])] for _, u in CS[:8]], 24, K, .05, .3, .3); sing('OboeSusVib', SONG[12:16], 36, K, .07, .25); box(SONG[16:], 40, K + 12, .08)
+    harp([C, Am, F, G7], 44, .16); pad([C, Am, F, G7], 44, .045); box([[(0, 2, 16), (2, 1, 4)], [(0, 2, 9), (2, 1, 0)], [(0, 3, 16)], [(0, 3, 11)]], 44, K + 12, .09)
     loop(filt(O.mix(3.2, 4200), 'high', 40), 'day', -21, 80, 32000)
 
 def place(name, a, sec, lufs, kbps, rate=32000, over=2.5, extra=None):  # the last seconds melt into the first
@@ -44,4 +40,6 @@ def thrush(n):  # the song thrush sings over the others, not all the time
         c = clip('thrush', cut=(a, a + d), fade=(.4, .8)).mean(0); i = int(t * SR) + np.arange(len(c)); y[0, i] += c * v * (1 - p); y[1, i] += c * v * (1 + p) * .8
     return y
 if __name__ == '__main__':
-    music(); place('birds', 12, 34, -25, 64, 32000, 3, thrush); place('stream', 40, 14, -25, 56); place('wind', 30, 22, -27, 48, 24000, 4); place('bees', 40, 12, -27, 40, 22050)
+    music()
+    if '--music' in sys.argv: sys.exit()
+    place('birds', 12, 34, -25, 64, 32000, 3, thrush); place('stream', 40, 14, -25, 56); place('wind', 30, 22, -27, 48, 24000, 4); place('bees', 40, 12, -27, 40, 22050)

@@ -33,4 +33,4 @@ Taken from the maker's own download there (`VSCO-2.1-XRNI-20170216.zip`): harp, 
 | cloth | bbrocer: Paper Fluttering.wav | <https://freesound.org/s/382654/> | CC0 1.0 (read in the licence list of FSD50K; the page itself answered 403) | the dusk pulled off the sky |
 
 **Making it again**: a folder `ROSE_LIB` with `ins/<instrument>/` (each `.xrni` of the download unpacked with unzip), `nat/<archive.org item>.flac|mp3` and `fs/<freesound number>.wav`; then from the root of the repository
-`ROSE_LIB=/folder python3 art/sky/rose_sound/waltz.py`, `day.py`, `quest.py`, and `node art/sky/files.mjs`. `listen.py` measures a wav: loudness of every bar, the notes in it, cracks.
+`ROSE_LIB=/folder python3 art/sky/music/rose_song.py` (the song of the film, with our own sounds under it), `art/sky/rose_sound/day.py`, `quest.py`, and `node art/sky/files.mjs`. `listen.py` measures a wav: loudness of every bar, the notes in it, cracks.
