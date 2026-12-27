@@ -1,4 +1,4 @@
-// WOLKENTUIN: the recorded sound of a long film: one file for the whole of it, assets/ult/f<id>.mp3, from second 0 of the film.
+// WOLKENTUIN: the recorded sound of a long film: one file for the whole of it, assets/ult/f<id>.mp3, from second 0 of the film, or `lead` seconds later (a number of the film).
 //   const R = createTrack(audio);  R.want(id): the file comes quietly, ahead of time   R.ready(id): unpacked too, so that it can sound at once
 //   R.start(id, t) -> true: this film sounds by its track, and its own small sounds keep still. false: there is none (yet), all stays as it was
 //   R.follow(t, hold): every picture. t: seconds on the clock on the wall since second 0 of the film (`real` in its cues.json: where the film runs slower the sound does not). Held (the pause menu), or the phone stood still: it stops, and goes on where the film is
@@ -20,7 +20,7 @@ export function createTrack(audio, { files = FILES, get = id => bytes(new URL('.
   }
   function quiet(sec = .12) { const s = on?.s; if (!s) return; on.s = null; try { s.g.gain.setTargetAtTime(0, s.ctx.currentTime, sec); s.node.stop(s.ctx.currentTime + sec * 5); } catch { /* already over */ } }
   function sound(t) {
-    const c = tap(); if (!c || t >= on.b.duration - .05) return; const node = c.ctx.createBufferSource(), g = c.ctx.createGain(), at = c.ctx.currentTime; node.buffer = on.b; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(LOUD, at + FADE); node.connect(g); g.connect(c.sfx); node.start(at, Math.max(0, t)); node.onended = () => g.disconnect(); on.s = { node, g, ctx: c.ctx, zero: at - t };
+    const c = tap(); if (!c || t >= on.b.duration - .05) return; const node = c.ctx.createBufferSource(), g = c.ctx.createGain(), at = c.ctx.currentTime; node.buffer = on.b; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(LOUD, at + FADE); node.connect(g); g.connect(c.sfx); node.start(at + Math.max(0, -t), Math.max(0, t)); /* before its first second it waits */ node.onended = () => g.disconnect(); on.s = { node, g, ctx: c.ctx, zero: at - t };
   }
   return {
     has, want, unpack, ready: id => !!open.get(id), get on() { return on?.id ?? null; },
