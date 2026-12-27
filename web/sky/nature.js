@@ -656,7 +656,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
         { const light = fine && hush <= 1 && d * d + up * up < 7 ? 0 : d > (q.grass ? dozen : dozen / 2) ? 2 : 1; q.light = light; } }
       for (const b of bundles) { const d = hypot(Math.max(b.x0 - eye.x, 0, eye.x - b.x1), Math.max(b.z0 - eye.z, 0, eye.z - b.z1)) / (lod * (TIER[live].soon || 1) * (1 - 0.45 * hush)); for (const s of b.show) s.q.on = d >= s.from && d < s.to; }
       for (const q of isles) { q.far = hypot(Math.max(q.x0 - eye.x, 0, eye.x - q.x1), Math.max(q.z0 - eye.z, 0, eye.z - q.z1)) > (q.far ? far * 1.2 : far * 1.3); for (const s of q.show) s.on = q.far; }
-      for (const q of tiles.values()) { const d = hypot(Math.max(q.x0 - eye.x, 0, eye.x - q.x1), Math.max(q.z0 - eye.z, 0, eye.z - q.z1)); q.far = d > Math.max(30, far) * (q.far ? 1.2 : 1.3); q.last = d > (q.last ? LAST - 12 : LAST); }
+      for (const q of tiles.values()) { const d = hypot(Math.max(q.x0 - eye.x, 0, eye.x - q.x1), Math.max(q.z0 - eye.z, 0, eye.z - q.z1)); q.far = d > Math.max(30, far) * (q.far ? 1.2 : 1.3); const l = guest?.last || LAST; q.last = d > (q.last ? l - 12 : l); }
       if (leaves) leaves.geometry.instanceCount = Math.ceil(leaves.geometry.attributes.aB.count * motes); muster(); if (N.nOpen.value) openAir(dt || 0);
     },
     // for the small games (echo/games/stage.js): this water, and one tree or stone of ours, to stand in a picture of their own

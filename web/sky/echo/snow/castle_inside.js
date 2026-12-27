@@ -13,7 +13,8 @@ import { picture } from '../../fetch.js';
 const { sin, cos, PI, abs, min, max, hypot, floor, sqrt, ceil } = Math, TAU = PI * 2, D = PI / 180, SIDES = [-1, 1];
 // where each picture lies on the sheet: x, y, w, h in dots of 1024. The same list as in inside_sheet.py
 const CELLS = { lotus: [0, 0, 512, 512], tile: [512, 0, 256, 256], screen: [768, 0, 256, 512], moonwin: [512, 256, 256, 256], mural: [0, 512, 384, 512], coffer: [384, 512, 256, 256], shaft: [384, 768, 256, 256], petal: [640, 512, 192, 256], ice: [832, 512, 192, 192], gold: [832, 704, 192, 64], frieze: [640, 768, 384, 128], rail: [640, 896, 192, 128], moon: [832, 896, 192, 128] };
-const X0 = -9.6, X1 = 9.6, Z0 = -9.3, Z1 = 5.6, Y0 = LEVEL.hall, FL = 4.225, G0 = 9, G1 = 9.42, TOP = 13.48, AZ = AXIS.z, COLS = [3.9, .3, -3.3, -6.9], BAY = (Z1 - Z0) / 6, DOME = 15.3;
+export const GLASS = 4.225; // the mirror of the hall lies here
+const X0 = -9.6, X1 = 9.6, Z0 = -9.3, Z1 = 5.6, Y0 = LEVEL.hall, FL = GLASS, G0 = 9, G1 = 9.42, TOP = 13.48, AZ = AXIS.z, COLS = [3.9, .3, -3.3, -6.9], BAY = (Z1 - Z0) / 6, DOME = 15.3;
 const WHITE = [1, 1, 1], tone = (k, w = 0) => [k * (1 + w), k, k * (1 - w)].map(v => clamp(v) ** .4545);
 
 // what every zone needs beside the builder: which picture a corner wears, what stands in the mirror
