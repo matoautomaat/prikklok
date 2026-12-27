@@ -6,6 +6,8 @@ import { makeCourse } from '../../web/sky/places/haunt.js';
 import { createRace, newRunner, DT } from '../../web/sky/sim.js';
 import { layout, hang, moveOf, spinOf, doorOf, FROM, FLOOR, SONG, TEXTS } from '../../web/sky/echo/rose/dream_plan.js';
 import { PLACES } from '../../web/sky/echo/rose/places.js';
+import { put } from '../../web/sky/echo/rose/dream_paint.js';
+import { TUNES } from '../../web/sky/echo/music.js';
 import { climber } from '../../web/sky/echo/rose/dream_climber.js';
 
 const world = () => { const C = makeCourse({ level: 2 }), P = layout(); return { C, P, H: hang(C, P) }; };
@@ -54,4 +56,15 @@ test('who falls is back on the last piece that stood still, both doors open by t
   const l = P.at(-1), d = D.door, last = D.solids[l.i].find(s => s.part === 'last'); put(l.x, l.y + .1, l.z - .5); run(5); assert.ok(!last.gone); put(d.x - Math.sin(d.h) * 1.5, d.y + .1, d.z - Math.cos(d.h) * 1.5); run(120); assert.ok(last.gone); assert.equal(won, 0);
   put(0, 74.1, -100); run(30); assert.equal(p.ground, D.floor); run(60); assert.equal(won, 1, 'once'); assert.ok(D.solids[5][0].gone, 'the way behind you is gone'); put(18.5, 73, -112); run(300); assert.ok(p.ground === D.floor && Math.hypot(p.x, p.z + 112) < 15, 'who walks off the edge is back on the floor');
   N.stop(); run(60); assert.equal(p.ground, D.floor, 'the floor stays'); put(0, 1, 0); run(120); assert.equal(tint.at(-1), null); assert.equal(w.dreaming, null); N.dispose(); assert.equal(C.solids.length, n0); assert.ok(!w.scene.children.length);
+});
+
+test('the signs of the one nobody speaks of: only after the door halfway, and one false note near the last door', async () => {
+  const P = layout(), half = P.findIndex(q => q.door), odd = P.filter(q => q.thirteen || q.guest); assert.deepEqual(odd.map(q => q.kind), ['clock', 'bed']); for (const q of odd) assert.ok(q.i > half);
+  const SH = await import('../../web/sky/echo/rose/dream_shapes.js'), { g } = SH.thread(P), at = g.attributes.at.array, pos = g.attributes.position.array, red = P.map(() => 0); let n = 0;
+  for (let i = 0; i < at.length; i++) if (at[i] < -15) { n++; const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], q = P.find(q => Math.hypot(q.x - x, q.z - z) < Math.hypot(q.hx, q.hz) + .6 && y >= q.low - .1 && y < q.y + 14); assert.ok(q && q.i > half, 'no red thread before the door'); red[q.i]++; } assert.ok(n > 40);
+  const notes = []; TUNES.note((what, midi) => notes.push(midi), 60, { n: 7, on: 'bl' }); TUNES.note((what, midi) => notes.push(midi), 60, { n: 7, on: 'bl', off: -1 }); assert.equal(notes[0] - notes[1], 1);
+});
+test('the painted pieces: every point lies on the sheet, and all of them together stay small', async () => {
+  const SH = await import('../../web/sky/echo/rose/dream_shapes.js'), P = layout(); let tri = 0; for (const c of ['dial', 'hat', 'white']) for (const u of [-1, 0, .5, 2]) { const [x, y] = put(c, u, u); assert.ok(x > 0 && x < 1 && y > 0 && y < 1); }
+  const all = [...P.map(q => SH[q.kind](q)), ...P.filter(q => q.kind === 'garden').map(q => SH.hedge(q)), SH.arena(FLOOR.r), SH.ring(FLOOR.r)]; for (const g of all) { for (const k of ['position', 'normal', 'uv', 'color']) for (const v of g.attributes[k].array) assert.ok(Number.isFinite(v), k); for (const v of g.attributes.uv.array) assert.ok(v > 0 && v < 1); tri += g.index.count / 3; } assert.ok(tri < 42000, `${tri} triangles`);
 });

@@ -10,8 +10,10 @@
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { layout, hang, doorOf, FLOOR, SONG, TEXTS } from './dream_plan.js';
 import * as SH from './dream_shapes.js';
+import { dreamSheet } from './dream_paint.js';
 
 const { sin, cos, min, max, hypot, exp, PI } = Math, ease = k => { k = max(0, min(1, k)); return k * k * (3 - 2 * k); };
+const MOON = [-.13, .2, -.97]; // where it stands: dream_sky.js
 export const DEEP = 5; // so far below where you should be, and you are brought back
 
 export function createDream(X) {
@@ -23,15 +25,16 @@ export function createDream(X) {
   const keep = i => { try { if (i == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, i); } catch { /* a private window */ } }, kept = () => { try { const i = +localStorage.getItem(KEY); return P[i]?.kind === 'garden' && i > 2 ? i : 0; } catch { return 0; } };
 
   // ------------------------------------------------------------ the picture
+  const map = dreamSheet(look.tier === 'low'), mat = look.toon({ map, vertexColors: true, kind: 'cloth', glow: .42, rim: 1.6 }), roses = look.toon({ map, vertexColors: true, kind: 'plain', glow: .5, alphaTest: .4, side: THREE.DoubleSide }); if (map) own.push(map);
   function build() {
-    G = new THREE.Group(); G.name = 'dream'; G.userData.first = 1; /* its paint is made ready before anything else that waits (look.js) */ const mat = look.toon({ vertexColors: true, kind: 'cloth', glow: .42 }), O = new THREE.Object3D(), place = q => { O.position.set(q.x, q.y, q.z); O.rotation.set(0, q.h, 0); O.updateMatrix(); return O.matrix.clone(); };
-    const mesh = (g, name) => { const m = new THREE.Mesh(g, mat); m.name = name; m.castShadow = m.receiveShadow = true; own.push(g); G.add(m); look.outline?.(m, .8); return m; };
-    let pack = [], packs = 0; const wrap = late => { if (pack.length) { const m = mesh(SH.merged(pack), 'dream ' + packs++); if (late) M.late = m; } pack = []; }; M.live = [];
-    for (const q of P) { if (q.last) wrap(); if (q.late && !P[q.i - 1].late) wrap(); if (!q.late && P[q.i - 1]?.late) wrap(true); const still = q.kind === 'garden' || q.kind === 'step' || q.kind === 'flight'; if (still) { pack.push([SH[q.kind](q), place(q)]); if (q.kind === 'garden' && !q.late) wrap(); } else { const m = mesh(SH[q.kind](q), 'dream ' + q.kind); m.position.set(q.x, q.y, q.z); m.rotation.y = q.h; M.live.push({ q, m }); } } wrap(); M.end = G.children.at(-1);
+    G = new THREE.Group(); G.name = 'dream'; G.userData.first = 1; /* its paint is made ready before anything else that waits (look.js) */ const O = new THREE.Object3D(), place = q => { O.position.set(q.x, q.y, q.z); O.rotation.set(0, q.h, 0); O.updateMatrix(); return O.matrix.clone(); };
+    const leafy = (l, name) => { const g = SH.merged(l.map(q => [SH.hedge(q), place(q)]), MOON), m = new THREE.Mesh(g, roses); m.name = name; m.receiveShadow = true; own.push(g); G.add(m); return m; }, mesh = (g, name) => { const m = new THREE.Mesh(g, mat); m.name = name; m.castShadow = m.receiveShadow = true; own.push(g); G.add(m); look.outline?.(m, .8); return m; };
+    let pack = [], packs = 0; const wrap = late => { if (pack.length) { const m = mesh(SH.merged(pack, MOON), 'dream ' + packs++); if (late) M.late = m; } pack = []; }; M.live = [];
+    for (const q of P) { if (q.last) wrap(); if (q.late && !P[q.i - 1].late) wrap(); if (!q.late && P[q.i - 1]?.late) wrap(true); const still = q.kind === 'garden' || q.kind === 'step' || q.kind === 'flight'; if (still) { pack.push([SH[q.kind](q), place(q)]); if (q.kind === 'garden' && !q.late) wrap(); } else { const m = mesh(SH[q.kind](q), 'dream ' + q.kind); m.position.set(q.x, q.y, q.z); m.rotation.y = q.h; M.live.push({ q, m }); } } wrap(); M.end = G.children.at(-1); const yard = P.filter(q => q.kind === 'garden'); leafy(yard.filter(q => !q.late && !q.last), 'dream roses'); M.endRose = leafy(yard.filter(q => q.last), 'dream last roses');
     const D = doorOf(P[half]); M.leaf = mesh(SH.leaf(1.5, 2.44, 1, true), 'dream door'); M.leaf.position.set(D.x - cos(D.h) * .75, D.y, D.z + sin(D.h) * .75); M.leaf.rotation.y = D.h; M.leaves = [-1, 1].map(s => { const m = mesh(SH.leaf(1.66, 3.81, -s), 'dream last door'); m.position.set(door.x + cos(door.h) * 1.66 * s, door.y, door.z - sin(door.h) * 1.66 * s); m.rotation.y = door.h; return { m, s }; });
     const { g, way } = SH.thread(P); own.push(g); M.way = way; M.u = { T: { value: 0 }, at: { value: 0 }, until: { value: half + .4 } };
     const tm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: M.u, vertexShader: 'attribute float at, thin; varying float a, h, d; void main() { a = at; h = thin; vec4 m = modelViewMatrix * vec4(position, 1.0); d = -m.z; gl_Position = projectionMatrix * m; }',
-      fragmentShader: 'uniform float T, at, until; varying float a, h, d; void main() { float k = .34; vec3 c = vec3(.98, .74, .30); if (a > -1.) { if (a > until) discard; float n = smoothstep(at - .3, at + .1, a) * (1. - smoothstep(at + 1.2, at + 2., a)), run = smoothstep(.75, 1., fract(a * .5 - T * .35 )); k = (a < at - .5 ? .14 : .30) + n * .6 + run * .3; c = mix(c, vec3(1., .93, .68), max(n * .6, run)); } gl_FragColor = vec4(c, min(1., k * h) * (a < -1. ? smoothstep(3., 10., d) : smoothstep(1.5, 5., d)) * (1. - smoothstep(60., 110., d)));\n#include <colorspace_fragment>\n}' });
+      fragmentShader: 'uniform float T, at, until; varying float a, h, d; void main() { float k = .34; vec3 c = vec3(.98, .74, .30); if (a > -1.) { if (a > until) discard; float n = smoothstep(at - .3, at + .1, a) * (1. - smoothstep(at + 1.2, at + 2., a)), run = smoothstep(.75, 1., fract(a * .5 - T * .35 )); k = (a < at - .5 ? .14 : .30) + n * .6 + run * .3; c = mix(c, vec3(1., .93, .68), max(n * .6, run)); } else if (a < -15.) { c = vec3(.80, .06, .13); k = .85; } gl_FragColor = vec4(c, min(1., k * h) * (a < -1. ? smoothstep(3., 10., d) : smoothstep(1.5, 5., d)) * (1. - smoothstep(60., 110., d)));\n#include <colorspace_fragment>\n}' });
     own.push(tm); const tw = new THREE.Mesh(g, tm); tw.name = 'dream thread'; tw.renderOrder = 5; tw.frustumCulled = false; G.add(tw);
     const N = 96, dg = new THREE.BufferGeometry(); M.pos = new Float32Array(N * 3); M.siz = new Float32Array(N); dg.setAttribute('position', new THREE.BufferAttribute(M.pos, 3).setUsage(THREE.DynamicDrawUsage)); dg.setAttribute('siz', new THREE.BufferAttribute(M.siz, 1).setUsage(THREE.DynamicDrawUsage)); M.px = { value: 500 }; const dm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { px: M.px }, vertexShader: 'attribute float siz; uniform float px; varying float soft; void main() { soft = siz < 0. ? 1. : 0.; vec4 m = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * m; gl_PointSize = abs(siz) * px / max(.5, -m.z); }', fragmentShader: 'varying float soft; void main() { float r = length(gl_PointCoord - .5) * 2.; if (r > 1.) discard; gl_FragColor = vec4(vec3(1., .80, .42) * mix(pow(1. - r, 2.2) * .7 + pow(max(0., 1. - r * 3.), 2.), pow(1. - r, 1.8) * .30, soft), 1.);\n#include <colorspace_fragment>\n}' });
     own.push(dg, dm); M.dots = new THREE.Points(dg, dm); M.dots.name = 'dream light'; M.dots.frustumCulled = false; M.dots.renderOrder = 6; G.add(M.dots); w.scene.add(G);
@@ -49,7 +52,7 @@ export function createDream(X) {
     if (q.safe) { at = i; if (q.kind === 'garden' && i > seen) { seen = i; keep(i); } }
     const n = P[i + 1]?.kind; if ((n === 'bed' || n === 'lamp') && !told.has(n)) { told.add(n); ui.say(t('dream.' + n), { ms: 3400 }); }
   }
-  function upstairs() { if (top) return; top = true; at = last; X.fx?.burst?.('sparkle', p.x, p.y + .6, p.z); keep(null); seen = 0; for (const l of H.of.slice(0, last)) for (const s of l) s.gone = true; for (const m of G.children) m.visible = m === M.end || M.leaves.some(l => l.m === m); } // up there: the way behind you is no longer needed, only the door still stands
+  function upstairs() { if (top) return; top = true; at = last; X.fx?.burst?.('sparkle', p.x, p.y + .6, p.z); keep(null); seen = 0; for (const l of H.of.slice(0, last)) for (const s of l) s.gone = true; for (const m of G.children) m.visible = m === M.end || m === M.endRose || M.leaves.some(l => l.m === m); } // up there: the way behind you is no longer needed, only the door still stands
   // you fell: back on the last piece that stands still, with your face to the next one
   function fell() { const q = P[at], r = rest(q); p.last = { ...r }; p.calm = 0; p.fallsHere = 0; p.dead = .3; back = at; sound('fold', { vol: .5 }); }
   // the lens turns softly to the next piece while you stand on one: in a narrow picture it would lie outside. Whoever turns the picture by hand is left alone
@@ -82,11 +85,11 @@ export function createDream(X) {
   }
   const V = new THREE.Vector3();
   const D = { open: start, close, update, onLeave: null, forget: () => { keep(null); seen = 0; }, to, plan: P, door, last, foot,
-    chime(n) { beat = n; beatT = 0; const m = SONG[n % SONG.length]; if (n % 4 !== 3) sound('note', { n: 5 + m, on: 'bl', vol: .55 }); },
+    chime(n) { beat = n; beatT = 0; const m = SONG[n % SONG.length]; if (n % 4 !== 3) sound('note', { n: 5 + m, on: 'bl', vol: .55, off: at >= last - 3 && n % 8 === 5 ? -1 : 0 }); }, // near the last door one note is wrong, and again, and again
     get on() { return on; }, get top() { return top; }, get at() { return at; }, get seen() { return seen; }, get near() { return on ? near : null; }, get solids() { return H?.of; }, get group() { return G; }, get arena() { return A; }, get floor() { return floor; },
     get wish() { return { key: 'dream.' + (at >= last ? 'last' : 'go'), text: [at >= last ? 'dream.last' : 'dream.go'], icon: 'top' }; },
     dispose() { if (gone) return; close(); gone = true; floor.away(); if (p.ground === floor) p.ground = null; G?.removeFromParent(); A.removeFromParent(); for (const o of own) o.dispose(); own = []; } };
   // the floor at the top
-  floor = C.more({ look: 'none', name: 'dream', dream: -9, kind: 'cyl', x: FLOOR.x, y: FLOOR.y, z: FLOOR.z, r: FLOOR.r, h: 1 }); const A = new THREE.Mesh(SH.arena(FLOOR.r), look.toon({ vertexColors: true, kind: 'cloth', glow: .3 })); A.name = 'dream floor'; A.userData.first = 1; A.position.set(FLOOR.x, FLOOR.y - .02, FLOOR.z); A.receiveShadow = true; own.push(A.geometry); w.scene.add(A);
+  floor = C.more({ look: 'none', name: 'dream', dream: -9, kind: 'cyl', x: FLOOR.x, y: FLOOR.y, z: FLOOR.z, r: FLOOR.r, h: 1 }); const A = new THREE.Mesh(SH.arena(FLOOR.r), look.toon({ map, vertexColors: true, kind: 'cloth', glow: .3, rim: 1.6 })), AR = new THREE.Mesh(SH.ring(FLOOR.r), roses); AR.name = 'dream floor roses'; AR.receiveShadow = true; own.push(AR.geometry); A.add(AR); A.name = 'dream floor'; A.userData.first = 1; A.position.set(FLOOR.x, FLOOR.y - .02, FLOOR.z); A.receiveShadow = true; own.push(A.geometry); w.scene.add(A);
   return D;
 }
