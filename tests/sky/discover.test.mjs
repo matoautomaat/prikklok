@@ -67,6 +67,24 @@ test('light enough: near at most 15000 triangles in 8 drawings, the far one a si
     const calls = P['d_' + kind].length + loose.reduce((a, n) => a + P[n + '_lo'].length, 0) + own, all = tris(P['d_' + kind]) + loose.reduce((a, n) => a + tris(P[n + '_lo']) * (times[n] ?? 1), 0); assert.ok(calls <= 8, `${kind}: ${calls} calls`); assert.ok(all < 15000, `${kind}: ${all} triangles`);
   }
 });
+// what an independent look found (a second pair of eyes played all twelve by touch): each of these went wrong once
+test('at the wheel of the ship you get the wheel, at the log the log', async () => {
+  const { LIFE } = await import('../../web/sky/echo/discover/life.js'); let me = [0, 0]; const H = { had: () => false, spot: (o, x, y, z, r, q) => { const d = hypot(me[0] - x, me[1] - z); return d > r || y > 6 ? null : { d: d * .8, id: q.id }; } }, L = LIFE.wreck({ kind: 'wreck' }, H);
+  for (const [at, id] of [[[0, -4.35], 'helm'], [[.4, -4.6], 'helm'], [[-.8, -5.0], 'log'], [[4, 4], undefined]]) { me = at; assert.equal(L.offer()?.id, id, at.join()); }
+});
+test('the sail stops the lens, not you', () => {
+  const { C, w } = land('wreck'), a = w(0, 4.9, -4.35), b = w(0, 6.2, 1.5); assert.ok(clear(C, ...a, ...b) < .75, 'from the wheel you look past it'); assert.ok(C.solids.filter(s => s.name === 'discover' && s.gone && s.lens).length === 1);
+});
+test('sitting: no fight begins, no ride, one button; and a late line waits until a fight or a film is over', async () => {
+  const main = readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'); for (const l of main.split('\n')) if (l.includes('parts.village?.busy')) assert.ok(l.includes('parts.discover?.busy') || l.includes("guard('village'"), l.slice(0, 160));
+  const T = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), { createDiscover } = await import('../../web/sky/echo/discover.js'), said = [], cls = new Set(), p = { x: 0, y: 0, z: 0, vx: 0, vz: 0, ground: {} }, cam = new T.PerspectiveCamera(); cam.position.set(0, 3, 6);
+  const { C } = land('tree', { x: 0, z: 0, yaw: 0 }), bench = lay({ box: () => ({}), cyl: () => ({}), ramp: () => ({}) }, C, 'bench', { id: 'x_b', x: 20, z: 0 }), state = { started: 1, rev: 1, discovered: [] };
+  const D = await createDiscover({ C, p, me: p, X: {}, cam: {}, t: Object.assign((k, v) => k + (v?.w ?? v?.n ?? ''), { add() {}, of: l => l[0] }), w: { tier: 'low', scene: new T.Group(), camera: cam, pieces: { add: async () => true, make: () => new T.Group() }, look: { toon: () => new T.MeshBasicMaterial() } }, ui: { root: { classList: { contains: k => cls.has(k) }, dataset: {} }, say: m => said.push(m) }, store: { state, do: async () => ({ got: { stones: { star: 1 } } }) } });
+  const run = async n => { for (let i = 0; i < n; i++) { D.update(.1, cam, 0); await null; } }, nap = () => new Promise(r => setTimeout(r, 5)); await run(3); await nap(); await run(3); D.near.use(); await nap(); assert.equal(said.length, 1); // the story at once
+  cls.add('is-quiet'); await run(120); assert.equal(said.length, 1, 'nothing under a fight'); cls.clear(); await run(1); assert.deepEqual(said.slice(1), ['ds.gotds.stone1']); await run(80); assert.equal(said.length, 2, 'once');
+  p.x = 20; p.z = 1.2; cam.position.set(20, 3, 6); await run(3); await nap(); await run(3); assert.equal(D.near?.id, 'x_b.sit'); D.near.use(); await run(20); assert.ok(D.busy && D.view); assert.equal(D.near.id, 'up'); D.near.use(); await run(20); assert.ok(!D.busy);
+  D.near.use(); await run(20); assert.ok(D.busy); p.x = 60; await run(1); assert.ok(!D.busy, 'carried away: you do not stay behind on the bench'); D.dispose();
+});
 // whoever lays things down in a land: enough room, a flat floor, and no monsters at a door that can open (the service walks a fight again with the door shut)
 test('in the lands: each has its own id, stands on level ground, and the service knows it', () => {
   const ids = new Set(); for (const [k, C] of Object.entries({ skerry: skerry(), bellwater: bellwater() })) for (const q of C.discover ?? []) {

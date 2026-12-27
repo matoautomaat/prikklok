@@ -53,6 +53,8 @@ One line gives the picture, what you stand on, the button, the sound, the words 
 After that: `node tests/sky/lands.test.mjs --write`, then `node tests/echo/copy.mjs`, so the service knows it too.
 Keep the round piece of ground free and nearly flat: no wild home, lamp, tree or road through it. A road to its front is welcome.
 - `door` kinds (`ruin`, `gate`): no monsters within 14 m. The service walks a fight again with the door shut. `tests/sky/discover.test.mjs` checks this, the level ground and the ids for Ebbstone Coast and Bellwater.
+- Not in a tide pool with steep banks (you must jump to every crystal), not where a giant or a boss lives (there is no button there), not behind something tall.
+- A land without `C.ground` (all but Ebbstone Coast and Bellwater): give `y` yourself; prints and birds then find the floor by themselves.
 - Extra: `y` when it should not stand on `C.ground(x, z)`; `hue` may also be three numbers.
 
 ## How it is made

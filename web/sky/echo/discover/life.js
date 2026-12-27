@@ -26,7 +26,7 @@ export const LIFE = {
     return {
       build() {
         chicks = H.many(o, 'd_chick', 3, false); const g = shape([[-.09, .10], [0, .13], [.09, .10]].map(([x, z]) => [[-.018, 0, -.02], [x, 0, z], [.018, 0, -.02]])); feet = H.mesh(new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0x4a3a24, transparent: true, opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide }), 34), o);
-        for (let i = 0; i < 34; i++) { const z = 1.7 + i * .38, x = .9 * sin(z * .42) + (i % 2 ? .10 : -.10), w = H.at(o, x, 0, z), v = H.at(o, .9 * sin((z - .3) * .42), 0, z - .3); set(feet, i, w[0], H.ground(w[0], w[2]) + .035, w[2], atan2(v[0] - w[0], v[2] - w[2]), 1.25); }
+        for (let i = 0; i < 34; i++) { const z = 1.7 + i * .38, x = .9 * sin(z * .42) + (i % 2 ? .10 : -.10), w = H.at(o, x, 0, z), v = H.at(o, .9 * sin((z - .3) * .42), 0, z - .3); set(feet, i, w[0], H.ground(w[0], w[2], o.y) + .035, w[2], atan2(v[0] - w[0], v[2] - w[2]), 1.25); }
         feet.instanceMatrix.needsUpdate = true; feet.computeBoundingSphere();
       },
       update(dt, d) {
@@ -49,7 +49,7 @@ export const LIFE = {
         const W = [.98, .98, .95], G = [.72, .76, .84], Y = [.95, .62, .20], t = [], c = [], add = (a, b, d, e, col) => { t.push([a, b, d], [a, d, e]); c.push(col, col); };
         const N = [0, .02, .24], tail = [0, .05, -.26], top = [0, .11, .02], L = [-.07, .03, .02], Rr = [.07, .03, .02], bot = [0, -.05, .02]; for (const [a, b, col] of [[L, top, W], [top, Rr, W], [Rr, bot, G], [bot, L, G]]) { t.push([N, b, a], [tail, a, b]); c.push(col, col); } t.push([[-.02, .03, .22], [.02, .03, .22], [0, .01, .32]]); c.push(Y);
         for (const s of [-1, 1]) add([s * .05, .06, .12], [s * .30, .16, .08], [s * .58, .10, -.08], [s * .06, .06, -.10], W); for (const s of [-1, 1]) { t.push([[s * .30, .16, .08], [s * .72, .06, -.10], [s * .58, .10, -.08]]); c.push(G); }
-        m = H.mesh(new THREE.InstancedMesh(shape(t, c), H.look.toon({ vertexColors: true, kind: 'plain', side: THREE.DoubleSide }), n), o); m.frustumCulled = false; for (const b of B) { const w = H.at(o, b.x, 0, b.z); b.wx = w[0]; b.wz = w[2]; b.y = H.ground(w[0], w[2]); }
+        m = H.mesh(new THREE.InstancedMesh(shape(t, c), H.look.toon({ vertexColors: true, kind: 'plain', side: THREE.DoubleSide }), n), o); m.frustumCulled = false; for (const b of B) { const w = H.at(o, b.x, 0, b.z); b.wx = w[0]; b.wz = w[2]; b.y = H.ground(w[0], w[2], o.y); }
       },
       update(dt, d) {
         if (!m) return; m.visible = d < 95; if (!m.visible) return; T += dt; const sp = H.speed(), away = fly ? left < 0 && (d > 9 || sp < .6) : false;
@@ -85,7 +85,7 @@ export const LIFE = {
   wreck(o, H) {
     let helm = 0; return { update(dt, d, night) { H.glow(o, 'glow', .1 + night); helm = max(0, helm - dt); },
       offer: () => H.spot(o, 0, 8.3, -1.45, 1.6, { id: 'chest', icon: 'chest', label: H.had(o) ? 'look' : 'open', name: 'wreck', use() { H.fx('sparkle', H.at(o, 0, 8.7, -1.45)); H.play('creak', { vol: .5 }); H.keep(o, 'chest'); } }, 1.4)
-        || H.spot(o, -1.05, 3.9, -5.4, 1.5, { id: 'log', icon: 'book', label: 'read', name: 'wreck', use: () => H.story(o, 'wreck') }, 1.2) || H.spot(o, 0, 4, -4.75, 1.3, { id: 'helm', icon: 'hand', label: 'steer', name: 'wreck', use() { H.play('creak', { vol: .6 }); if (helm <= 0) H.say('wheel', 'ship', 3200); helm = 3; } }, 1.2) };
+        || [H.spot(o, -1.05, 3.9, -5.4, 1.5, { id: 'log', icon: 'book', label: 'read', name: 'wreck', use: () => H.story(o, 'wreck') }, 1.2), H.spot(o, 0, 4, -4.75, 1.3, { id: 'helm', icon: 'hand', label: 'steer', name: 'wreck', use() { H.play('creak', { vol: .6 }); if (helm <= 0) H.say('wheel', 'ship', 3200); helm = 3; } }, 1.2)].reduce((a, q) => (q && (!a || q.d < a.d) ? q : a), null) };
   },
 
   // ---- nine strings. The wind finds one now and then; who walks through plays them all
