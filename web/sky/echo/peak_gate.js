@@ -104,7 +104,7 @@ export function createGate(X, { tell, told, play, ...why }) {
   return {
     group, rule, get open() { return k; }, get pack() { return G; }, // its pieces also stand along the long road
     update(dt, room) {
-      const d = hypot(me.x - GATE.x, me.z - GATE.z); T += dt; group.visible = !room && d < 95; rule.update(dt);
+      const d = hypot(me.x - GATE.x, me.z - GATE.z); T += dt; group.visible = !room && d < (low ? 66 : 95); rule.update(dt);
       if (rule.open && !was) { was = true; step = 0; rang = T; if (!room && d < 45) { swing = 1; play('hornbell', { vol: .9, at: [GATE.x, 5, GATE.z], reach: 40 }); if (rule.why === 'fallen') ui.say(t('pk.hornopen'), { icon: 'paw', ms: 3600 }); } else k = 1; }
       if (was && k < 1 && T - rang > .9) { if (!step) { step = 1; play('hornleaf', { vol: 1, at: [GATE.x, 2, GATE.z], reach: 36 }); dust(-1.5, 0); dust(1.5, 0); w.fx?.burst('dust', WICKET.x, .1, WICKET.z, { n: 5, scale: 1.4 }); } k = min(1, k + dt / 2.7); const s = 1 + floor(k * 4); if (s > step) { step = s; dust(-2.6, -k * 2.6, 5); dust(2.6, -k * 2.6, 5); } }
       if (low) quiet(!room && d < 15 && me.y < 4 && me.y > -1 && me.z > GATE.z - .5); swing *= Math.exp(-dt * .42); if (!group.visible) return; pose(); if (cloth) wave();

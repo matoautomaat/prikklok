@@ -14,11 +14,15 @@ const stretch = (x, z) => (x > -84 ? 'yard' : x > -145 ? 'road' : z > 24 && x > 
 const CAMPS = [['outpost', 0, 6.6, 0], ['outpost', 0, -6.6, 0], ['banner', 2, 5.4, PI], ['rack', 5, -5.6, 0], ['heap', 5.5, -5.6, 1], ['brazier', 4.6, -5.4, 0], ['banner', 6, 5.6, PI], ['brazier', 7.4, 5.4, 0], ['rack', 7, 5.8, PI]];
 const HOLD = [['brazier', -179.4, 27.9, 0], ['brazier', -197, 42.6, 0], ['banner', -181.6, 27.4, 0], ['rack', -179, 30.6, -PI / 2], ['brazier', -197.4, -39.4, 0], ['brazier', -197.4, -20.6, 0], ['heap', -196.6, -30, 0], ['rack', -207, -40, 0]]; // along the walls of the court and the hall
 
+const AWAY = ['yard', 'road', 'cross']; // the stretches that lie behind the walls of the hall when you are in his yard
+// Everything here opens round you, and what comes right before the lens (a rock you walk round, a wall behind you) goes away wholly instead of staying as a ghost
+const clear = (w, m) => { w.dissolve?.(m); w.thin?.(m, '3.0', '4.6', false, true); return m; };
+
 export async function dressRoad(X, { cow, group, slag = [], pack = () => null }) {
-  const { C, w } = X, me = X.me, low = w.tier === 'low', F = await createFarFortress(w.look, HIS_PLACE), G = F.models, paint = roadPaint(G, LAVA), own = [paint], geo = n => G.geo(n, low); group.add(F.group);
+  const { C, w } = X, me = X.me, low = w.tier === 'low', F = await createFarFortress(w.look, HIS_PLACE), G = F.models, paint = clear(w, roadPaint(G, LAVA)), own = [paint], geo = n => G.geo(n, low); group.add(F.group);
   const lots = {}, lay = (n, x, y, z, ...m) => { (lots[stretch(x, z)] ||= []).push([geo(n), at(x, y, z, ...m)]); };
-  const solid = (g, p = paint) => { const m = new THREE.Mesh(g, p); m.castShadow = m.receiveShadow = true; group.add(m); w.opens?.(m); return m; }; // it opens round you when it stands before the lens (once for each thing)
-  const many = (n, l) => { const m = new THREE.InstancedMesh(geo(n), paint, l.length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'cow ' + n; group.add(m); own.push(m); w.opens?.(m); return m; };
+  const solid = (g, p = paint) => { const m = new THREE.Mesh(g, p); m.castShadow = m.receiveShadow = true; group.add(m); if (p !== paint) w.opens?.(m); return m; };
+  const many = (n, l) => { const m = new THREE.InstancedMesh(geo(n), paint, l.length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'cow ' + n; group.add(m); own.push(m); return m; };
   // ---- what stands still
   const inner = s => (s.z > 0 ? cow.court : cow.hall);
   for (const [i, { what, s }] of cow.parts.entries()) {
@@ -54,11 +58,11 @@ export async function dressRoad(X, { cow, group, slag = [], pack = () => null })
   let camp = false; const camped = {}; function camps() { const P = pack(); if (!P) return; camp = true; const by = {}; const put = (n, x, y, z, yaw) => (by[stretch(x, z)] ||= []).push([P.geo(n, true), at(x, y, z, yaw)]);
     for (const [n, i, side, turn] of CAMPS) { const a = LINE[Math.floor(i)], b = LINE[min(LINE.length - 1, Math.floor(i) + 1)], k = i % 1, x = a[0] + (b[0] - a[0]) * k, z = a[1] + (b[1] - a[1]) * k, l = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, q = [x + nx * side, z + nz * side]; put(n, q[0], cow.road.top(...q), q[1], atan2(-nx * side, -nz * side) + (turn === PI ? 0 : turn)); }
     for (const [n, x, z, yaw] of HOLD) put(n, x, 0, z, yaw);
-    for (const k in by) { const g = together(by[k]), m = solid(g, P.paint); own.push(g); m.name = 'cow camp ' + k; camped[k] = m; } }
+    for (const k in by) { const g = together(by[k]), m = solid(g, P.paint); own.push(g); m.name = 'cow camp ' + k; camped[k] = m; if (rest[1] && AWAY.includes(k)) m.visible = false; } }
   // ---- the sky round him: the clouds before him bow down, and in his yard no land hangs beside his head
   const lands = w.scene.children.filter(o => /^far_/.test(o.name)); w.look.part?.([...lands, ...F.calm]); let lonely = false, turned = 0;
-  // on a light phone what you cannot see from here is left out: the legs of the turtle lie under the sea of lava; from his yard its head and the first stretches lie behind the walls of the hall
-  const beast = low ? ['lt_limbs', 'lt_head'].map(n => w.scene.getObjectByName('turtle')?.getObjectByName(n)) : [], rest = [false, false], hush = (i, on) => { if (on === rest[i]) return; rest[i] = on; if (beast[i]) beast[i].visible = !on; if (i) for (const k of ['yard', 'road', 'cross']) for (const m of [still[k], camped[k]]) if (m) m.visible = !on; };
+  // on a light phone what you cannot see from here is left out: the legs of the turtle lie under the sea of lava; from his yard its head, its shell and the first stretches lie behind the walls of the hall
+  const beast = low ? ['lt_limbs', 'lt_head', 'lt_shell'].map(n => w.scene.getObjectByName('turtle')?.getObjectByName(n)) : [], rest = [false, false], hush = (i, on) => { if (on === rest[i]) return; rest[i] = on; for (const o of i ? beast.slice(1) : beast.slice(0, 1)) if (o) o.visible = !on; if (i) for (const k of AWAY) for (const m of [still[k], camped[k]]) if (m) m.visible = !on; };
   return {
     far: F, still,
     update(t, dt, R) {
