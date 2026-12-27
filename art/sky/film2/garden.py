@@ -91,7 +91,7 @@ def spray(m, seed, n=46, L=(.07, .13), size=.24, blossom=False):  # the end of a
 def mixh(a, b, k): c = [round(mix(int(a[i:i + 2], 16), int(b[i:i + 2], 16), k)) for i in (1, 3, 5)]; return '#%02x%02x%02x' % tuple(c)
 def tone_by_object(n): c = vc(n); r = per(n); return n('HueSaturation', {'Hue': n.math('ADD', .485, n.math('MULTIPLY', r, .03)), 'Saturation': 1.05, 'Value': n.math('ADD', .74, n.math('MULTIPLY', r, .55)), 'Color': c}).outputs[0]
 
-def lay(V, T=0., seed=5, grass=1., flowers=1., leaves=1., house_on=True, wind=1., skip=None):
+def lay(V, T=0., seed=5, grass=1., flowers=1., leaves=1., house_on=True, wind=1., skip=None, kinds=None):
     """V: what the lens sees (View). T: the second, for the wind"""
     R = random.Random(seed); u = R.uniform; bend = lambda *a: 0.
     LEVEL[0] = WATER; pos = lambda n: n('NewGeometry').outputs['Position']
@@ -125,11 +125,11 @@ def lay(V, T=0., seed=5, grass=1., flowers=1., leaves=1., house_on=True, wind=1.
     K = {k: [flower(k, fm, i) for i in range(3)] for k in ('daisy', 'buttercup', 'corn', 'lupin', 'rose', 'poppy')}
     def kind(x, z): a, b = nz(x * .16, z * .16, 21), nz(x * .22, z * .22, 47); w = [('daisy', .9 + a), ('buttercup', .55 - a * 1.6), ('corn', .5 + b * 1.8), ('lupin', .30 - b * 1.7), ('rose', .22 + a * b * 6), ('poppy', .25 - a * 1.1)]; w = [(k, max(0, q)) for k, q in w]; t = u(0, sum(q for _, q in w)); 
     def pick(x, z):
-        a, b = nz(x * .16, z * .16, 21), nz(x * .22, z * .22, 47); w = [('daisy', .8 + a), ('buttercup', .45 - a * 1.8), ('corn', .45 + b * 2.), ('lupin', .30 - b * 2.), ('rose', .14 + a * 1.1), ('poppy', .22 - a * 1.2)]; w = [(k, max(0, q) ** 1.6) for k, q in w]; t = u(0, sum(q for _, q in w))
+        a, b = nz(x * .16, z * .16, 21), nz(x * .22, z * .22, 47); w = [('daisy', .8 + a), ('buttercup', .45 - a * 1.8), ('corn', .45 + b * 2.), ('lupin', .30 - b * 2.), ('rose', .14 + a * 1.1), ('poppy', .22 - a * 1.2)]; w = [(k, max(0, q) ** 1.6) for k, q in w if not kinds or k in kinds]; t = u(0, sum(q for _, q in w))
         for k, q in w:
             t -= q
             if t <= 0: return k
-        return 'daisy'
+        return kinds[0] if kinds else 'daisy'
     for x, z, f in list(spots(int(3600 * flowers), .9, 20)) + list(spots(int(5200 * flowers), 14, 58)):
         if nz(x * .45, z * .45, 60) < -.16: continue
         k = pick(x, z); k = 'daisy' if k == 'lupin' and hyp(x - 12, z - 11) < 9 else k; swing(put(K[k][R.randrange(3)], L3(x, z, -.01), (bend(x, z, .06), bend(z, x, .04), u(0, 6.3)), u(.85, 1.3) * (1.0 if f < 14 else 1.35 if f < 28 else 1.8)), x, z, .07 * wind, .05 * wind)
