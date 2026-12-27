@@ -7,31 +7,26 @@ import { createLair } from '../../web/sky/combat/lair.js';
 const fight = (life, o = {}) => ({ kind: 'giant', n: 1, over: null, foes: [{ id: 'nian', boss: true, seen: true, life, x: 10, z: 0 }], events: [], ...o });
 const mine = (hp = 1000) => ({ id: 'nian', boss: 'nian', hp, max: 1000 });
 
-test('two people: twice the life, everybody\'s part added up; alone there is no shared bar', () => {
+test('two people: the life of one giant, every blow counts for both; alone there is no shared bar', () => {
   const P = createPack(); P.update(mine()); assert.equal(P.bar(mine()), null);
-  P.hear('a', 'An', fight(.5)); P.update(mine(800)); const b = P.bar(mine(800));
-  assert.deepEqual([b.hp, b.max, b.people], [1300, 2000, 2]); assert.match(b.line, /An.*80%/);
-  P.hear('c', 'Cy', fight(1)); assert.equal(P.bar(mine(800)).max, 3000);
-  P.hear('d', 'Di', { ...fight(1), foes: [{ ...fight(1).foes[0], id: 'holle' }] }); assert.equal(P.bar(mine(800)).max, 3000, 'another giant is another fight');
-  P.hear('e', 'Ed', { ...fight(1), kind: 'wild' }); assert.equal(P.bar(mine(800)).max, 3000);
+  P.hear('a', 'An', fight(.5)); P.update(mine(800)); const b = P.bar(mine(800)); assert.deepEqual([b.max, b.people], [1000, 2]); assert.ok(b.hp > 0 && b.hp <= 500); assert.match(b.line, /An/); assert.ok(P.bar(mine(700)).hp < b.hp);
+  const Q = createPack(); Q.hear('b', 'Bo', fight(.8)); assert.ok(Math.abs(Q.bar(mine(500)).hp - b.hp) < 1e-9, 'the same on his screen');
+  P.hear('c', 'Cy', fight(1)); assert.equal(P.bar(mine(800)).people, 3); P.hear('d', 'Di', { ...fight(1), foes: [{ ...fight(1).foes[0], id: 'holle' }] }); assert.equal(P.bar(mine(800)).people, 3, 'another giant is another fight'); P.hear('e', 'Ed', { ...fight(1), kind: 'wild' }); assert.equal(P.bar(mine(800)).people, 3);
 });
-test('who falls or goes takes the part along; who won keeps an empty part until nobody fights it', () => {
-  const told = [], P = createPack({ tell: s => told.push(s) }); P.hear('a', 'An', fight(.4)); P.hear('c', 'Cy', fight(.6)); P.update(mine(500));
-  P.hear('c', 'Cy', fight(.6, { over: 'lose' })); assert.equal(P.bar(mine(500)).max, 2000);
-  P.hear('a', 'An', fight(.1, { over: 'win' })); P.update(mine(500)); assert.deepEqual([P.bar(mine(500)).hp, P.bar(mine(500)).max], [500, 2000]);
-  P.hear('a', 'An', null); P.update(mine(0)); assert.equal(P.bar(mine(0)).hp, 0); P.update(null);
-  assert.deepEqual(told, ['Down together! An and you']); assert.equal(P.parts.size, 0);
-  P.update(null); assert.equal(told.length, 1);
+test('who falls or goes takes the part along; who wins fells it for you too, and both hear it', () => {
+  const told = [], P = createPack({ tell: s => told.push(s) }), hunt = 'open-7'; P.hear('a', 'An', fight(.4, { hunt })); P.hear('c', 'Cy', fight(.6)); P.update(mine(500));
+  P.hear('c', 'Cy', fight(.6, { over: 'lose' })); assert.equal(P.bar(mine(500)).people, 2); assert.ok(!P.of('nian')[0].done);
+  P.hear('a', 'An', fight(.1, { over: 'win', hunt })); P.update(mine(500)); assert.deepEqual(P.of('nian').map(q => [q.who, q.done, q.hunt]), [['a', true, hunt]]); assert.equal(P.bar(mine(500)).hp, 0);
+  P.hear('a', 'An', null); P.update(mine(0)); P.update(null); assert.deepEqual(told, ['Down together! An and you']); assert.equal(P.parts.size, 0); P.update(null); assert.equal(told.length, 1);
+  const u = [], Q = createPack({ tell: s => u.push(s) }); Q.hear('a', 'An', fight(.4)); Q.update(mine(5)); Q.update(null); Q.hear('a', 'An', fight(0, { over: 'win' })); Q.update(null); assert.deepEqual(u, [], 'you walked off: nothing to celebrate');
 });
-test('your part done while a friend is busy: said as it is, and again when the friend is ready too', () => {
-  const told = [], P = createPack({ tell: s => told.push(s) }); P.hear('a', 'An', fight(.4)); P.update(mine(5)); P.update(mine(0)); P.update(null);
-  assert.deepEqual(told, ['Your part is done! An is still fighting']);
-  P.hear('a', 'An', fight(0, { over: 'win' })); P.update(null); assert.equal(told.at(-1), 'Down together! An and you'); assert.equal(told.length, 2);
-  const u = []; const Q = createPack({ tell: s => u.push(s) }); Q.hear('a', 'An', fight(.4)); Q.update(mine(5)); Q.update(null); Q.hear('a', 'An', fight(0, { over: 'win' })); Q.update(null); assert.deepEqual(u, [], 'you walked off: nothing to celebrate');
+test('a win from before your own fight began fells nothing of yours; one that you missed because his line was away does', () => {
+  const P = createPack(), won = fight(0, { over: 'win', hunt: 'open-8', n: 4 }); P.hear('a', 'An', won); P.update(mine()); P.hear('a', 'An', won); P.update(mine()); assert.equal(P.of('nian').length, 0, 'the giant that he beat before'); P.hear('a', 'An', fight(0, { over: 'win', hunt: 'open-9', n: 5 })); assert.ok(P.of('nian')[0].done, 'another one, while you fight');
+  const Q = createPack(); Q.hear('a', 'An', fight(.4, { hunt: 'open-9' })); Q.update(mine()); Q.beat('a', 'nian', 'open-1'); Q.beat('a', 'nian', ''); Q.beat('x', 'nian', 'open-9'); assert.ok(!Q.of('nian')[0].done); Q.beat('a', 'nian', 'open-9'); assert.ok(Q.of('nian')[0].done);
 });
 test('whatever a friend\'s page says, your own giant stays as it was', () => {
   const P = createPack(), e = Object.freeze(mine(700));
-  for (const life of [-5, 0, 1e9, NaN, Infinity, undefined]) { P.hear('a', 'An', fight(life)); P.update(e); const b = P.bar(e); if (b) { assert.ok(b.hp >= 700 && b.hp <= 1700 && b.max === 2000, String(life)); } }
+  for (const life of [-5, 0, 1e9, NaN, Infinity, undefined]) { P.hear('a', 'An', fight(life)); P.update(e); const b = P.bar(e); if (b) { assert.ok(b.hp >= 0 && b.hp <= 1000 && b.max === 1000, String(life)); } }
   for (let i = 0; i < 40; i++) P.hear('x' + i, 'X', fight(1)); assert.ok(P.parts.size <= MOST);
   assert.deepEqual(e, mine(700));
 });

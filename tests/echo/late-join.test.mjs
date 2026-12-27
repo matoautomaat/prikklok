@@ -78,8 +78,8 @@ for (const quick of [false, true]) test('arriving just after the change: the but
   const r = R.L.ready(R.L.hit(8)); assert.deepEqual(r.spots.map(s => s.id), [R.old.id]); assert.ok(r.list[0].B);
   const E = arrive(true, quick); E.S.over = 'escape'; E.around(); assert.ok([...E.wild.list.values()].some(o => o.here && o.wild.id !== E.old.id && placeOf(o.wild) === placeOf(E.old)), 'the next one comes'); assert.equal(E.L.hit(8), null);
 });
-test('the weapon stays while a living enemy of a friend is near, also when you did your part of it', () => {
-  const R = arrive(true); R.wild.list.delete(R.old.id); assert.equal(R.L.hit(8), null); assert.ok(R.L.near() && R.armed.look()); assert.ok(R.L.done(8, [R.old.id])); assert.equal(R.L.done(8, []), null); R.q.dead = true; assert.ok(!R.armed.look());
+test('the weapon stays while a living enemy of a friend is near, also when you do not fight it yourself', () => {
+  const R = arrive(true); R.wild.list.delete(R.old.id); assert.equal(R.L.hit(8), null); assert.ok(R.L.near() && R.armed.look()); R.q.dead = true; assert.ok(!R.armed.look());
 });
 test('the demon castle too: the whole group of a friend, after the change, and what you beat is over for you', async () => {
   const { foesAt, foeById, YARDS } = await import('../../web/sky/echo/rules/keep.js'), G = await world(), y = [...YARDS].sort((a, b) => a.level - b.level)[0], pack = foesAt(T0, y.land).filter(q => q.home === y.id), ids = pack.map(q => q.id), more = { land: y.land };

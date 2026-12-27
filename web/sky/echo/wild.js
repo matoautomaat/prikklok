@@ -265,10 +265,12 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   function scare(id) { const o = list.get(id); if (!o || !o.B) return; o.held = false; o.told = 1; quit(o); const b = o.b, a = Math.atan2(b.x - me.x, b.z - me.z); let P = null; for (let i = 0; i < 7 && !P; i++) { const c = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.45, x = b.x + Math.sin(c) * 2, z = b.z + Math.cos(c) * 2; if (nav.free(x, b.y + 0.3, z, b.r, b) && nav.F > b.y - 0.6) P = { x, y: nav.F, z }; } if (P) plan(o, 'leap', P.x, P.y, P.z); plan(o, 'turn', me.x, 0, me.z, 0.9); plan(o, 'do', 'call', 0); feel(o, 'calm'); sound(o, 'call', 0.8); o.bye = true; o.over = false; o.byeT = -2.5; away(o); }
   // THE HERD: beaten after the next six minutes had begun: who is on the list for that place already waits as long as any other
   const later = o => { if (isFoe(o.wild.species)) for (const q of list.values()) if (q !== o && !q.B && q.home === o.home && q.wild.slot === o.wild.slot) q.rest = Math.max(q.rest, REST); };
-  function fell(id) { const o = list.get(id); if (!o) return; ended(o.wild); if (o.wild.life != null) later(o); vanish(o); list.delete(id); }
+  const beaten = new Map(); // id -> { home, slot }, for again()
+  function fell(id) { const o = list.get(id); if (!o) return; beaten.set(id, o.wild); if (beaten.size > 12) beaten.delete(beaten.keys().next().value); ended(o.wild); if (o.wild.life != null) later(o); vanish(o); list.delete(id); }
   C.wilds = () => list; // who stands before a gate (echo/peak_gate.js)
   return { get lot() { return lot; }, /* a pack stands near, on the lightest setting */
-    set, update, take, scare, fell, sound, flee(id, far) { const o = list.get(id); if (o?.B && !o.inCombat) { o.held = false; o.told = 1; flee(o, far); } }, // sound, flee: combat/aggro.js
+    set, update, take, scare, fell, sound, again(id) { const q = beaten.get(id); if (q) { beaten.delete(id); respawn.undo(q); if (q.life != null) fallen.delete(placeOf(q)); } }, // TOGETHER: the win of a friend did not count: it stands there again
+    flee(id, far) { const o = list.get(id); if (o?.B && !o.inCombat) { o.held = false; o.told = 1; flee(o, far); } }, // sound, flee: combat/aggro.js
     // Practice arrives beside an actual visitor. Bring it into view even if the camera is already on it.
     async greet(id) { const o = list.get(id); if (!o) return; await beasts.load(o.wild.species); if (list.get(id) !== o) return; if (!o.B) appear(o); return o; },
     get near() { return close ? Y : null; },
