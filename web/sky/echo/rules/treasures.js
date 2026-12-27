@@ -121,14 +121,14 @@ export const MEALS = [
   M('wmoon', 'dusk', ['Help Reed piper Lan by the Ink Pond.', '去墨池帮帮芦笛手阿澜。'], { temple: 'moon.hard' }, { land: 'isles' }),
   M('stree', 'bloom', ['An old hollow tree on the home island hides it.', '家乡岛上的一棵老空心树里藏着它。'], { find: 'is_tree' }, { land: 'isles' }),
   M('sship', 'tide', ['A stranded ship by the home island has it on board.', '家乡岛边搁浅的船上有它。'], { find: 'is_ship' }, { land: 'isles' }),
-  M('scave', 'dusk', ['A singing cave in the haunted garden keeps it.', '幽灵花园里会唱歌的山洞藏着它。'], { find: 'hn_cave' }, { land: 'haunt' }),
+  M('scave', 'dusk', ['A singing cave by the Haunted House keeps it.', '幽灵古宅里会唱歌的山洞藏着它。'], { find: 'hn_cave' }, { land: 'haunt' }),
   M('tfrog', null, null, { tale: 'frog', steps: 2 }, { land: 'isles', snacks: 4, dishes: 1, family: 'bloom' }),
   M('tapple', 'bloom', ['Finish the story of Sable in Bellwater Reach.', '完成钟水湾乌苓的故事。'], { tale: 'apple', steps: 4 }, { land: 'bellwater', snacks: 4 }),
   M('tcarpet', 'storm', ['Finish the story of the carpet in Bellwater Reach.', '完成钟水湾飞毯的故事。'], { tale: 'carpet', steps: 3 }, { land: 'bellwater', snacks: 4 }),
-  M('tsoldier', 'stone', ['Finish the story of Lin Shuo on the peak.', '完成山顶林朔的故事。'], { tale: 'soldier', steps: 4 }, { land: 'peak', snacks: 4 }),
+  M('tsoldier', 'stone', ['Finish the story of Lin Shuo on Giants\' Mountain.', '完成巨兽山林朔的故事。'], { tale: 'soldier', steps: 4 }, { land: 'peak', snacks: 4 }),
   M('tarcher', null, null, { tale: 'archer', steps: 4 }, { land: 'peak', snacks: 4 }),
-  M('treader', 'ember', ['Finish the story of Maud by the castle.', '完成城堡旁墨德的故事。'], { tale: 'reader', steps: 3 }, { land: 'castle', snacks: 4 }),
-  M('tthorn', 'dusk', ['Finish the story of Elowen in the haunted garden.', '完成幽灵花园艾萝温的故事。'], { tale: 'thorn', steps: 3 }, { land: 'haunt', snacks: 4 }),
+  M('treader', 'ember', ['Finish the story of Maud by the Sky Castle.', '完成天空城堡墨德的故事。'], { tale: 'reader', steps: 3 }, { land: 'castle', snacks: 4 }),
+  M('tthorn', 'dusk', ['Finish the story of Elowen by the Haunted House.', '完成幽灵古宅艾萝温的故事。'], { tale: 'thorn', steps: 3 }, { land: 'haunt', snacks: 4 }),
   M('tsea', 'tide', ['Finish the story of Neris on the Ebbstone Coast.', '完成退潮石岸海璃的故事。'], { tale: 'sea', steps: 3 }, { land: 'skerry', snacks: 4 }),
   M('tice', 'storm', ['Finish the story of the ice on the Ebbstone Coast.', '完成退潮石岸冰雪的故事。'], { tale: 'ice', steps: 5 }, { land: 'skerry', snacks: 4 }),
 ];
@@ -168,6 +168,7 @@ export function dueMeals(p, first, old = false) { // old: from before the food h
 }
 // Star pieces somebody saved for evolving become feasts, once: a set of 18 is one. The pieces themselves stay stored, for a page of before.
 export const oldFeasts = shards => Object.fromEntries(Object.keys(FAMILIES).map(f => [f, Math.floor(Math.max(0, shards?.[f] | 0) / 18)]).filter(([, n]) => n));
+export const oldDishes = shards => Object.fromEntries(Object.keys(FAMILIES).map(f => [f, Math.floor(Math.max(0, shards?.[f] | 0) % 18 / 6)]).filter(([, n]) => n)); // what is left over: a favourite dish for every six
 // One more feast of a family, from its giant or its hard temple: once in 20 hours for each family, however you earn it.
 export function feastAgain(p, family, now) {
   const at = p.feastAt ??= {}; if (!isFamily(family) || now - (at[family] ?? -Infinity) < FEAST_REST) return null;
