@@ -205,8 +205,29 @@ def turn(prof, at, cols, seg=9, a0=0, a1=TAU, squash=(1, 1)):
     prof = A(*prof).reshape(-1, 2); th = np.linspace(a0, a1, seg + 1); P = np.stack([prof[:, :1] * np.cos(th) * squash[0], prof[:, 1:] * np.ones((1, seg + 1)), prof[:, :1] * np.sin(th) * squash[1]], -1); a = np.gradient(P, axis=0); b = np.stack([-np.sin(th), 0 * th, np.cos(th)], -1)[None]; N = unit(np.cross(a, b * np.ones_like(P))); k = np.sign((N * (P - [0, prof[:, 1].mean(), 0])).sum()) or 1; N *= k; m, n = P.shape[:2]; I = np.arange(m * n).reshape(m, n)
     T = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); X = P.reshape(-1, 3); w = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); keep = np.linalg.norm(w, axis=1) > 1e-6; T = np.where((np.einsum('ij,ij->i', w, N.reshape(-1, 3)[T].sum(1)) < 0)[:, None], T[:, ::-1], T)[keep]; cols = np.asarray(cols, float); C = np.repeat(cols[:, None], n, 1).reshape(-1, 3) if cols.ndim == 2 else np.tile(cols, (m * n, 1)); return X + A(*at), N.reshape(-1, 3), C, T
 def far_body(tone):
-    """the shell in one light piece. The animal in it is alive, also far away: lb_*_f of lion.py, echo/turtle_body.js"""
-    n = '_far'; OUT.pop(n, None); shell(n, PLATES * 2, (np.r_[3, 5, 7, 9, 11], np.r_[1, 3, 6]), kind='skin', tone=tone); r = OUT.pop(n)['skin']; r[2] = r[0][:, [0, 1]] * SCALE / 40; r[2] = r[2] - np.floor(r[2].min(0)); return r
+    """the brink in one light piece, with tongues of root below. The animal under it is alive, also far away: lb_*_f of lion.py, echo/turtle_body.js"""
+    import scute as Q
+    pr = A((1, .5), (6.5, 2.2), (12.2, -3), (13.6, -9), (9.5, -15.5), (-2, -15.0)).reshape(-1, 2); R, s, th, nn = Q.brink(44, pr, 1.1); m, n = R.shape[:2]; I = np.arange(m * n).reshape(m, n); t = np.concatenate([np.stack([I[:-1, :-1], I[1:, 1:], I[1:, :-1]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[:-1, 1:], I[1:, 1:]], -1).reshape(-1, 3)]); a = np.gradient(R, axis=0); b = np.gradient(R, axis=1); b[:, 0] = b[:, -1] = (R[:, 1] - R[:, -2]) / 2; N = unit(np.cross(a, b)); N *= np.sign((N[3] * nn).sum()); X, N = R.reshape(-1, 3), N.reshape(-1, 3); w = np.cross(X[t[:, 1]] - X[t[:, 0]], X[t[:, 2]] - X[t[:, 0]]); t = np.where((np.einsum('ij,ij->i', w, N[t].sum(1)) < 0)[:, None], t[:, ::-1], t)
+    row = np.repeat(np.arange(m), n)[:, None]; j = noise(X, .21, 21)[:, None]; C = mix(hexc('#8B8069'), tone * .75, .25) * (1 + .22 * j); C = np.where(row < 2, mix(MOSS, LIME, .35) * (.85 + .25 * j), C); C = np.where(row == 2, mix(C, MOSS, sm(-.3, .4, j)), C); C = np.where(row >= 4, hexc('#4C3B2C') * (.9 - .25 * (row - 4)), C)
+    r = np.random.default_rng(5); V2, N2, C2, T2 = [], [], [], []
+    for q in range(44): c = r.integers(0, n - 1); p = R[3 if r.random() < .5 else 4, c]; side = unit(np.cross(nn[c], A(0, 1, 0))); wd, l, k = r.uniform(1.4, 3.2), r.uniform(8, 20), len(V2); V2 += [p - side * wd + A(0, 1.5, 0), p + side * wd + A(0, 1.5, 0), p + A(0, -l, 0) + side * r.normal()]; N2 += [nn[c]] * 3; C2 += [mix(MOSS, LIME, .3) * .9, MOSS * .9, MOSS * .55]; T2.append((k, k + 1, k + 2) if np.cross(V2[k + 1] - V2[k], V2[k + 2] - V2[k]) @ nn[c] > 0 else (k, k + 2, k + 1))
+    X, N, C, t = np.r_[X, V2], np.r_[N, N2], np.r_[C, C2], np.r_[t, np.array(T2) + len(X)]; U = X[:, [0, 1]] / 40; return [X / SCALE, N, (U - np.floor(U.min(0))) / 4, np.clip(C, 0, 1), t]
+# the mountain on its back: a high round dome all grown over
+DOME = 54.0
+def on_dome(x, z, up=0.0): r2 = (x / (HX + 7)) ** 2 + (z / (HZ + 7)) ** 2; return DOME * max(0, 1 - r2 ** 1.25) ** .62 + up
+def dome(leaf, under, crowns=54, seed=4, bare=(), ground=None):
+    """leaf: colours of the crowns; bare: [(x, z, r)] clearings where no tree stands"""
+    r = np.random.default_rng(seed); prof = [(1.0, .0), (.965, .24), (.86, .50), (.66, .74), (.40, .91), (0, 1.0)]; V, N, C, F = turn([((HX + 7) * a, DOME * b) for a, b in prof], (0, 0, 0), np.array([under * k for k in (.55, .7, .85, 1, 1.05, 1.1)]), 18, squash=(1, (HZ + 7) / (HX + 7)))
+    if ground is not None:
+        for x, z, q in bare: C = mix(C, ground, sm(q * 1.7, q * .8, np.hypot(V[:, 0] - x, V[:, 2] - z))[:, None])
+    yield 'skin', (V, N, C, F); g = 0; tries = 0; spots = []
+    while g < crowns and tries < 4000:
+        tries += 1; a = r.uniform(0, TAU); q = r.uniform(.02, 1) ** .5 * .99; x, z = q * (HX + 7) * math.cos(a), q * (HZ + 7) * math.sin(a); s = r.uniform(11.0, 16.0) * mix(.9, 1.0, q)
+        if any(math.hypot(x - bx, z - bz) < br + s * .45 for bx, bz, br in bare) or any(math.hypot(x - u, (z - w) * 1.1) < (s + t) * .46 for u, w, t in spots): continue
+        spots.append((x, z, s)); g += 1; y = on_dome(x, z); c = leaf[r.integers(0, len(leaf))] * r.uniform(.88, 1.1); out = unit(A(x / HX, .9, z / HZ)); th = np.arange(6) / 6 * TAU + r.uniform(0, 1); ring = lambda k, h, j: np.array([A(x, y, z) + A(0, h * s, 0) + out * s * .10 + A(math.cos(t) * k * s * r.uniform(.85, 1.15), r.uniform(-.06, .06) * s, math.sin(t) * k * s * r.uniform(.85, 1.15)) for t in th]); V = np.r_[ring(.84, -.40, 0), ring(.88, .20, 1), [A(x, y + s * .70, z) + out * s * .16]]; m = A(x, y - .25 * s, z) - out * s * .15; N = unit(V - m); T_ = [t_ for i in range(6) for t_ in ((i, 6 + i, 6 + (i + 1) % 6), (i, 6 + (i + 1) % 6, (i + 1) % 6), (6 + i, 12, 6 + (i + 1) % 6))]; yield 'skin', (V, N, np.r_[[c * .42] * 6, [c * .92] * 6, [c * 1.25]], np.array(T_))
+def henge(x, z, r, n=7, h=6.5):
+    """an old ring of standing stones"""
+    for i in range(n): a = i / n * TAU; px, pz = x + r * math.cos(a), z + r * math.sin(a); y = on_dome(px, pz); yield 'skin', box((px - 1.3, y - 1.5, pz - 1), (px + 1.3, y + h * (.8 + .3 * ((i * 7) % 3) / 2), pz + 1), hexc('#B9B4A2'), a, .75)
 # where the parts hang on the shell (travel.js has the same numbers): shoulders [at, yaw, roll, size, side]
 HEAD = [A(80, -9.5, 0)]; TAIL = [A(-83, -10.5, 0)]
 LEGS = [(A(50, -10, 49), -.95, -.16, 1.0, 1), (A(50, -10, -49), .95, -.16, 1.0, -1), (A(-52, -11, 46), -2.25, -.2, .84, 1), (A(-52, -11, -46), 2.25, -.2, .84, -1)]
@@ -256,15 +277,13 @@ def isles():
     for y, r in ((1, 7), (8, 6), (14.5, 5)): yield 'skin', turn([(r, 0), (r, 4.6)], (-10, y, 6), RED * .95, 6); yield 'skin', turn([(r * 1.7, 4.4), (r * .9, 6.4), (0, 8.4)], (-10, y, 6), np.array([hexc('#2F6E6A'), hexc('#3F8A80'), hexc('#58A898')]), 6)
     yield 'glow', box((40, 1, -12), (41.5, 32, -7), A(.86, .97, 1)); yield 'glow', turn([(0, 0), (1.4, 1.2), (0, 3)], (-10, 24, 6), WARM, 5)
 def bellwater():
-    """a green isle with a river, a high shelf, the split bell tower and maples round it"""
-    CREAM, ROOF, GOLD_ = hexc('#F1DCB4'), hexc('#3F7F86'), hexc('#D9A13F'); yield from lawn(hexc('#A3BE66'))
-    for x, z, r, h in ((-24, -16, 27, 15), (32, -20, 24, 27)): yield 'skin', turn([(r * 1.05, 0), (r * .92, h * .7), (r * .8, h), (0, h + 1.2)], (x, 0, z), np.array([STONE * .74, STONE * .96, hexc('#8FB455'), hexc('#A8C868')]), 9, squash=(1, .72))
-    for s, le in ((-1, -1.5), (1, 2)):
-        x = -24 + s * 7.5; yield 'skin', box((x - 5, 15, -21), (x + 5, 62, -11), CREAM, 0, 1.0, (le, 0)); yield 'skin', box((x - 6, 34, -22), (x + 6, 37, -10), RED); yield 'skin', box((x - 6 + le, 61, -22), (x + 6 + le, 64, -10), RED)
-        for a in (-4.4, 4.4): yield 'skin', stick((x + a + le, 64, -16), (x + a + le, 75, -16), .8, RED)
-        yield 'skin', turn([(9.6, 0), (6, 1.8), (2, 6.5), (0, 10)], (x + le, 75, -16), np.array([ROOF * 1.15, ROOF, ROOF, ROOF * .9]), 6); yield 'glow', turn([(0, -6), (3.2, -5.6), (2, -2), (0, 0)], (x + le, 74, -16), GOLD_, 6); yield 'glow', box((x - 1.6, 44, -11.2), (x + 1.6, 50, -10.6), WARM)
-    for x, z, r in ((-8, 26, 9), (8, 18, 8), (18, 6, 7)): yield 'glow', turn([(r, 1.9), (0, 2.7)], (x, 0, z), hexc('#8FD3D6'), 9, squash=(1, .7))
-    for x, y, z, r, c in ((42, 1, 14, 9, hexc('#D9622F')), (30, 1, 22, 7, hexc('#E9A23B')), (54, 1, 2, 7, hexc('#C24A26')), (36, 27, -20, 7, hexc('#E9A23B')), (-46, 1, 14, 8, hexc('#7FAE4A')), (-56, 1, -6, 6, hexc('#D9622F'))): yield from tree(x, y, z, r, c)
+    """a green mountain with the split bell tower on its top, a stone ring in a clearing, a river that falls over the edge, and maples"""
+    CREAM, ROOF, GOLD_ = hexc('#F1DCB4'), hexc('#3F7F86'), hexc('#D9A13F'); yield from dome([hexc('#6E9A45'), hexc('#5C8A44'), hexc('#83AC4E'), hexc('#7FA34A'), hexc('#4F7D45'), hexc('#CF6A33'), hexc('#E0A23F')], hexc('#4A6F38'), 54, 4, ((-12, -6, 12), (36, 20, 10), (20, 47, 3), (8, 28, 3)), hexc('#A9C368'))
+    y = on_dome(-12, -6) - 2; yield from henge(36, 20, 9.0)
+    for s, le in ((-1, -1.2), (1, 1.6)): x = -12 + s * 6.2; yield 'skin', box((x - 4.4, y, -10.4), (x + 4.4, y + 30, -1.6), CREAM, 0, 1.0, (le, 0)); yield 'skin', box((x - 5.2 + le * .6, y + 18, -11.2), (x + 5.2 + le * .6, y + 20.4, -.8), RED); yield 'skin', turn([(8.4, 0), (5.4, 1.6), (1.8, 5.8), (0, 9)], (x + le, y + 34, -6), np.array([ROOF * 1.15, ROOF, ROOF, ROOF * .9]), 6); yield 'skin', box((x + le - 3, y + 30, -9), (x + le + 3, y + 34, -3), RED * .8); yield 'glow', box((x - 1.4, y + 8, -1.7), (x + 1.4, y + 14, -1.1), WARM)
+    P = [(4, 14), (8, 28), (15, 40), (21, 51), (23, 60)]; V, N, C, F = [], [], [], []
+    for i, (x, z) in enumerate(P): yy = on_dome(x, z, 1.6); V += [A(x - 1.5 - .25 * i, yy, z), A(x + 1.5 + .25 * i, yy, z)]; N += [A(0, .8, .6)] * 2; C += [hexc('#9CCBD6')] * 2; F += [(2 * i - 2, 2 * i, 2 * i + 1), (2 * i - 2, 2 * i + 1, 2 * i - 1)] if i else []
+    k = len(V); V += [A(22.5, 1.0, 69.5), A(27.5, 1.0, 69.0), A(22.0, -40, 72), A(28.0, -40, 71.5)]; N += [A(0, .3, .95)] * 4; C += [hexc('#BFE0E6')] * 2 + [hexc('#D5E6EE')] * 2; F += [(k - 2, k, k + 1), (k - 2, k + 1, k - 1), (k, k + 2, k + 3), (k, k + 3, k + 1)]; yield 'glow', (np.array(V), np.array(N), np.array(C), np.array(F))
 def skerry():
     """a pale coast with a bay, rows of basalt columns, and between them the back of something that sleeps"""
     ROCK, HIDE_, SEA_ = hexc('#6C7488'), hexc('#4E8C86'), hexc('#7FCBD2'); yield from lawn(hexc('#C9C08C'))

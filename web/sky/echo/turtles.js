@@ -8,8 +8,10 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet } from '../fetch.js';
 import { createBodies } from './turtle_body.js';
 import { CALL } from './turtle_voice.js';
+import { flock } from './turtle_birds.js';
 
 const S = 8, mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const LOW = 1; // how far the clouds go down round the one you are on (look.js sink)
 const here = p => new URL(p, import.meta.url).href;
 
 export async function createTurtles({ look, pieces }) {
@@ -28,7 +30,7 @@ export async function createTurtles({ look, pieces }) {
   // haze of their own (near, far, and the heights where the clouds begin and end): far ones are seen from every land, and the one you are on keeps its paws and chin above the clouds
   // own: the clouds rise round its belly, however high it flies: what is so large goes down into the mist
   const hazes = new Map(), haze = (m, v) => { const k = m.uuid + v.id; if (!hazes.has(k)) { const c = m.clone(), f = m.onBeforeCompile; if (m.normalMap) c.normalMap = m.normalMap; c.onBeforeCompile = (s, r) => { f.call(c, s, r); s.uniforms.skFogN = v.value; if (v.coat) clothe(s, v.coat); if (v.own) { s.vertexShader = s.vertexShader.replace('void main() {', 'varying float vSea;\nvoid main() {\n  vSea = modelMatrix[3].y;'); s.fragmentShader = 'varying float vSea;\n' + s.fragmentShader.replace('skFog( col, skW )', 'skFog( col, skW - vec3( 0.0, vSea, 0.0 ) )'); } }; const q = m.customProgramCacheKey; c.customProgramCacheKey = () => q.call(m) + 'far' + (v.own ? 'own' : '') + (v.coat ? 'coat' : ''); // the same words, the same program: only the numbers differ from land to land
-    hazes.set(k, c); } return hazes.get(k); }, deep = { id: 'near', value: { value: new THREE.Vector4(60, 900, -27, -78) } };
+    hazes.set(k, c); } return hazes.get(k); }, deep = { id: 'near', value: { value: new THREE.Vector4(60, 900, -38, -84) } };
   const B = await createBodies({ look, pieces, haze }); if (B.hair) { M.leaf = look.toon({ kind: 'leaf', map: B.hair.map, vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide }); } else M.leaf = M.skin; const worn = (k, key) => haze(M[k] || M.scute, coated(deep, key));
   const make = (name, k = 1, { line = 0, shadow = false, key = '' } = {}) => { const g = new THREE.Group(); g.name = name; for (const p of pieces.parts(name)) { const m = new THREE.Mesh(p.geometry, /^lt_(shell|growth)/.test(name) ? worn(p.name, key) : M[p.name] || M.skin); m.name = p.name; m.castShadow = shadow; m.receiveShadow = shadow; if (line && p.name !== 'eye' && p.name !== 'glow') look.outline(m, line); g.add(m); } g.scale.setScalar(k); return g; };
   // now and then the one that carries you calls, its mouth goes open, and a while later another one far away answers. voice: turtle_voice.js, set by travel.js; without it only the mouth moves
@@ -52,9 +54,10 @@ export async function createTurtles({ look, pieces }) {
     key ||= '';
     const group = new THREE.Group(); group.name = 'turtle'; group.position.set(x, y, z); group.rotation.y = yaw; group.scale.setScalar(size); const back = make('lt_shell', S, { key }), cut = dock && (() => { const dx = (dock.x - x) / size, dz = (dock.z - z) / size, c = Math.cos(yaw), q = Math.sin(yaw); return [dx * c - dz * q, dx * q + dz * c, dock.yaw - yaw, dock.wide]; })(), own = []; if (cut) for (const m of back.children) own.push(m.geometry = notch(m.geometry, cut)); group.add(back);
     const moss = tier === 'low' ? null : make('lt_growth', S, { key }); if (moss) { for (const m of moss.children) own.push(m.geometry = grown(m.geometry, cut, key === 'fair')); group.add(moss); }
-    const body = B.make({ level: B.level, veil: coated(deep, key), puffs: true, seed: key.length || 3 }), rest = body.meshes.slice(1); group.add(body.group);
-    return add({ group, body, head: body.head, legs: body.legs, dispose() { body.dispose(); for (const g of own) g.dispose(); }, look: body.look, get gaze() { return body.gaze; }, close: body.close, open: body.open, get calling() { return body.calling; },
-      update(dt, t, me) { body.update(dt, t, me); const v = body.head.visible; for (const m of rest) if (m.name !== 'lt_limbs') m.visible = v; } }); // the castle hides the head behind its walls: its hair and eyes go with it
+    look.sink?.(LOW); // the sea of clouds lies lower, so its face and its legs show; its paws tread on the clouds
+    const body = B.make({ level: B.level, veil: coated(deep, key), puffs: true, seed: key.length || 3 }), rest = body.meshes.slice(1), birds = tier === 'low' ? null : flock(THREE, look, deep); group.add(body.group); if (birds) group.add(birds.mesh);
+    return add({ group, body, head: body.head, legs: body.legs, dispose() { body.dispose(); birds?.dispose(); look.sink?.(0); for (const g of own) g.dispose(); }, look: body.look, get gaze() { return body.gaze; }, close: body.close, open: body.open, get calling() { return body.calling; },
+      update(dt, t, me) { body.update(dt, t, me); birds?.update(t); const v = body.head.visible; for (const m of rest) if (m.name !== 'lt_limbs') m.visible = v; } }); // the castle hides the head behind its walls: its hair and eyes go with it
   }
   function far(key, v = null) {
     const group = new THREE.Group(), rock = new THREE.Group(), body = make(pieces.parts('lt_far_' + key)?.length ? 'lt_far_' + key : 'lt_far_isles', S); group.name = 'far_' + key; group.add(rock); rock.add(body); if (v) for (const m of body.children) m.material = haze(m.material, v); body.children.forEach(m => { m.frustumCulled = true; }); const ph = key.length * 1.7, live = B.make({ level: tier === 'high' ? 'm' : 'f', veil: coated(v, key), seed: ph, hairy: false }); rock.add(live.group);

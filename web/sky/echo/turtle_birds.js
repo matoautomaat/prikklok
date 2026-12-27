@@ -1,0 +1,12 @@
+// WOLKENTUIN, the lands: a few white birds that fly round the head and the paws of a great lion turtle, so you see how large it is. One thing to draw; the
+// wings beat in the shader.   const F = flock(THREE, look, veil) -> { mesh, update(t), dispose() }   (metres of a turtle of size 1)
+export function flock(THREE, look, veil = null, many = 16) {
+  const P = [], A = [], W = [], shape = [[0.55, 0, 0], [-0.45, 0.05, 0], [0.1, 0, 1.15], [-0.35, 0, 0.5]], tri = [0, 1, 3, 0, 3, 2]; let q = 77; const d = () => (q = (q * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < many; i++) { const low = i % 4 === 3, c = low ? [66, -34, (i % 8 < 4 ? 1 : -1) * 66] : [97, -8 - d() * 14, 0], r = low ? 14 + d() * 10 : 30 + d() * 20, a = [c[0], c[1] + (d() - 0.5) * 8, c[2], r], w = [d() * 6.28 + (i % 3) * 0.12, (0.10 + d() * 0.05) * (i % 5 ? 1 : -1), 6 + d() * 3, 1.0 + d() * 0.5]; for (const s of [1, -1]) for (const k of tri) { P.push(shape[k][0], shape[k][1], shape[k][2] * s); A.push(...a); W.push(...w); } }
+  const g = new THREE.BufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n)); f('position', P, 3); f('aRound', A, 4); f('aWay', W, 4);
+  const now = { value: 0 }, m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...look.glsl.uniforms, ...(veil ? { skFogN: veil.value } : {}), uNow: now },
+    vertexShader: `attribute vec4 aRound, aWay; uniform float uNow; varying vec3 vW; varying float vL; void main() { float a = aWay.x + uNow * aWay.y, b = sin(uNow * aWay.z + aWay.x * 9.0) * smoothstep(-0.5, 0.3, sin(uNow * 0.7 + aWay.x * 5.0)), s = sign(aWay.y), z = abs(position.z);
+      vec3 f = vec3(-sin(a) * s, 0.0, cos(a) * s), o = vec3(cos(a), 0.0, sin(a)), p = vec3(position.x, position.y + b * z * 0.55, position.z * (1.0 - 0.15 * abs(b))) * aWay.w; vec3 c = aRound.xyz + o * aRound.w + vec3(0.0, 2.5 * sin(a * 2.0 + aWay.x), 0.0); vec4 w = modelMatrix * vec4(c + f * p.x + vec3(0.0, 1.0, 0.0) * (p.y - p.z * 0.30 * s) + o * p.z, 1.0); vW = w.xyz; vL = 0.86 + 0.14 * b - 0.30 * smoothstep(0.7, 1.0, z); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `${look.glsl.pars}\nvarying vec3 vW; varying float vL; void main() { gl_FragColor = vec4(skFog(vec3(0.95, 0.94, 0.90) * vL * (skSunCol * 0.75 + skUp * 0.45), vW), 1.0); ${look.glsl.end} }` });
+  const mesh = new THREE.Mesh(g, m); mesh.name = 'birds'; mesh.frustumCulled = false; return { mesh, update(t) { now.value = t; }, dispose() { g.dispose(); m.dispose(); mesh.removeFromParent(); } };
+}

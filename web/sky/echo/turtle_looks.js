@@ -11,7 +11,7 @@ export const COATS = {
   fair: { tone: [1.16, 0.88, 0.74], grow: [0.30, 0.25, 0.07], iris: [[0.32, 0.12, 0.03], [0.86, 0.42, 0.10]], scars: [[6.0, -2.0, 8.0, 0.26, 10.0, -4.6, 6.6]] }, // copper, autumn moss
   peak: { tone: [0.64, 0.72, 0.86], grow: [0.18, 0.27, 0.27], cap: [0.78, 0.86, 0.96, 0.90], iris: [[0.07, 0.17, 0.28], [0.42, 0.68, 0.88]], lid: 0.30, scars: [[4.6, 6.0, 0.8, 0.46, 14.6, 2.4, -3.4]] }, // slate, with snow on brow and back
   park: { tone: [1.26, 1.06, 0.80], grow: [0.24, 0.36, 0.08], iris: [[0.26, 0.11, 0.03], [0.88, 0.50, 0.15]], lid: 0.44 },                                     // honey, wide awake, no wounds: a kind old one
-  bellwater: { tone: [0.72, 0.92, 0.92], grow: [0.05, 0.25, 0.18], iris: [[0.05, 0.18, 0.18], [0.30, 0.70, 0.62]], scars: [[9.0, 5.0, 1.0, 0.28, 14.0, 2.4, 3.4]] },      // blue-green, water weed
+  bellwater: { tone: [0.92, 0.98, 0.90], grow: [0.10, 0.27, 0.07], lid: 0.27, iris: [[0.20, 0.15, 0.06], [0.62, 0.52, 0.24]], scars: [[9.0, 5.0, 1.0, 0.28, 14.0, 2.4, 3.4]] },      // blue-green, water weed
 };
 const made = new WeakMap();
 export function coated(veil, key) {
@@ -30,6 +30,7 @@ export function clothe(s, c) {
 export const WOUND = `
   for (int i = 0; i < 3; i++) if (uScarA[i].w > 0.0) { vec3 q = vBody - uScarA[i].xyz, w = uScarB[i] - uScarA[i].xyz; q.z *= 0.4; w.z *= 0.4; float d = length(q - w * clamp(dot(q, w) / dot(w, w), 0.0, 1.0)) / uScarA[i].w, r = 0.35 * sin(vBody.x * 2.1 + vBody.y * 3.3);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50, 0.42, 0.34), 0.60 * smoothstep(2.6, 1.3, d + r)); diffuseColor.rgb *= 1.0 - 0.66 * smoothstep(0.95, 0.30, d + 0.4 * r); }`;
+export const LAMP = [30.6, -15.5, 0]; // the temple lantern in its beard, in metres of the head (lion.py); it burns from dusk on
 export function wounds(coat, at, THREE) {
-  const A = [], B = []; let k = at.getMaxScaleOnAxis(); for (let i = 0; i < 3; i++) { const s = coat?.scars?.[i], a = new THREE.Vector3(), b = new THREE.Vector3(1, 0, 0); if (s) { a.set(31.5 + s[0], 12 + s[1], s[2]).applyMatrix4(at); b.set(31.5 + s[4], 12 + s[5], s[6]).applyMatrix4(at); } A.push(new THREE.Vector4(a.x, a.y, a.z, s ? s[3] * k : 0)); B.push(b); } return { uScarA: { value: A }, uScarB: { value: B } };
+  const A = [], B = []; let k = at.getMaxScaleOnAxis(); for (let i = 0; i < 3; i++) { const s = coat?.scars?.[i], a = new THREE.Vector3(), b = new THREE.Vector3(1, 0, 0); if (s) { a.set(16 + s[0], 2.5 + s[1], s[2]).applyMatrix4(at); b.set(16 + s[4], 2.5 + s[5], s[6]).applyMatrix4(at); } A.push(new THREE.Vector4(a.x, a.y, a.z, s ? s[3] * k : 0)); B.push(b); } const l = new THREE.Vector3(...LAMP).applyMatrix4(at); return { uScarA: { value: A }, uScarB: { value: B }, uLamp: { value: new THREE.Vector4(l.x, l.y, l.z, 4.4 * k) } };
 }

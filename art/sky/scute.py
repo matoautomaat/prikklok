@@ -1,41 +1,61 @@
-"""WOLKENTUIN, the shell of the great lion turtle seen from near: its rim of 26 old plates with rings of growth, cracks, moss and lichen, and what has
-grown on it in all those years: rocks, small trees, ferns and hanging roots. Same shape as shell() in turtle.py (so nothing you stand on moves).
+"""WOLKENTUIN, the edge of the great lion turtle's back, seen from near: a thick overhanging brink of earth and rock on an old shell, moss over its shoulder,
+roots and vines that hang from it all round like a curtain, and what grew on it: rocks, small trees, ferns. Where you stand and land it is as it always was.
 
-    python scute.py <assets folder>      ->  shellnear.pack (lt_shell, lt_growth), scute.webp scute_n.webp (+ _s): four plates next to each other
+    python scute.py <assets folder>      ->  shellnear.pack (lt_shell, lt_growth), scute.webp scute_n.webp (+ _s): four pieces of the brink next to each other
 """
 import sys, os, math, gzip, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import turtle as T, lion as L
 from turtle import A, PI, TAU, unit, sm, mix, hexc, HX, HZ, PLATES
 from lion import grain, cells, W1, picture
-SPLIT = .70                                                                     # above it the plate, under it the belly
-def sheet(size=2048):
-    w = size // 4; col, H = np.zeros((size, size, 3)), np.zeros((size, size)); V, U = np.meshgrid((np.arange(size) + .5) / size, (np.arange(w) + .5) / w, indexing='ij'); st, st2, dk, ol = hexc('#75674F'), hexc('#AD9C76'), hexc('#372C24'), hexc('#6A7156'); mo, li, lc = hexc('#4C6B38'), hexc('#8FA655'), hexc('#D9DCB4')
-    for k in range(4):
-        x, y = U * 2 - 1, V / SPLIT; X, Y = U * 12.5 + k * 40, V / SPLIT * 40; n1, n2, n3 = grain(X * .28, Y * .28, k * 9., 3), grain(X * .10, Y * .10, k * 5. + 2, 2), grain(X * 1.9, Y * 1.9, k * 3. + 7, 2)
-        # each plate is two scutes, a high one and a low one, as at the edge of a real shell: rings of growth that follow the outline, all as wide in the middle as at the sides
-        cut = [.50, .56, .47, .53][k] + .035 * x * [1, -1, .6, -.8][k] + .008 * n2; lowr = y > cut; y0, y1 = np.where(lowr, cut, .08), np.where(lowr, 1.0, cut); cx, cy = np.where(lowr, [.12, -.20, .16, -.10][k], [-.14, .10, -.08, .18][k]), .40
-        yy = (y - y0) / (y1 - y0); ex, ey = (x - cx) / np.where(x > cx, 1 - cx, 1 + cx), (yy - cy) / np.where(yy > cy, 1 - cy, cy); near = np.minimum(1 - np.abs(x), np.minimum(yy, 1 - yy) * 2.0); rho = (np.abs(ex) ** 5 + np.abs(ey) ** 5) ** .2 + .020 * n1 + .012 * n2
-        q = 8 * np.clip(rho, 0, 2) ** 1.25 + .10 * n1; ring = q - np.floor(q); step = 1 - np.exp(-((ring - .5) / .075) ** 2) * sm(-1.3, .1, n1 + .3 * n3) * sm(.10, .3, rho); lip_ = sm(.52, .66, ring) * sm(1, .7, ring) * sm(.1, .3, rho); tone = L.DICE[(np.floor(q).astype(int) + 11 * lowr) & 63, k * 7, 3]; edge = sm(.0, .10, near); dome = 1; join = sm(.018, .004, np.abs(y - cut)) 
-        a = np.arctan2(ey, ex); ray = sm(.1, .75, grain(np.cos(a) * 5 + k * 7, np.sin(a) * 5, rho * .8, 2) + .35 * grain(np.cos(a) * 16 + k * 7, np.sin(a) * 16, rho * 1.1)); c = mix(st, st2, W(.5 + .45 * n1 + .25 * tone)); c = mix(c, dk * 1.35, W(ray * sm(.10, .4, rho) * .88)); c = mix(c, ol, W(sm(-.1, .8, n2) * .42)); c = mix(c, hexc('#D8C79C'), W(sm(.22, .0, rho) * .45 + sm(.86, 1.0, rho) * .40 * sm(.2, -.4, n1))); c = c * W(mix(.74, 1.0, step) * (1 + .09 * lip_ + .10 * tone + .09 * n2) * (1 + .10 * n3)); h = .13 * step + .05 * lip_ + .05 * n3 + .20 * n1 * .6 + .55 * edge
-        e, _, _ = cells(X * .34 + 3 * n2, Y * .34 + 2 * n1, k * 5); crack = sm(.050, .012, e) * sm(.05, .45, n2 + .25 * n1); c = mix(c, dk * .55, W(crack * .85)); h -= .22 * crack
-        s = np.abs(x) > .93; seam = np.maximum(sm(.92, 1.0, np.abs(x)), join * .62); h = h - .5 * join; c = mix(c, dk * .50, W(seam * .92)); lic = sm(.46, .66, grain(X * .75, Y * .75, k * 4. + 30, 2) + .25 * n2); c = mix(c, lc * W(.9 + .15 * n3), W(lic * .72 * sm(.95, .8, np.abs(x)))); h += .05 * lic
-        bl = .35 * grain(X * 2.8, Y * 2.8, 5. + k, 2) + .75 * grain(X * 8.5, Y * 8.5, 9. + k, 2); m = sm(.10, .42, sm(.36, .02, y) * 1.15 + .55 * n1 + .35 * n2 + .45 * seam * sm(.75, .2, y) - .16); mc = mix(mo, li, W(np.clip(.45 + .55 * bl + .2 * n1, 0, 1))) * W(.75 + .35 * sm(-.5, .5, bl)); c = mix(c, mc, W(m * .96)); h = h * (1 - .55 * m) + m * (.30 + .16 * bl); rag = sm(.30, .75, grain(X * .30 + 9, Y * .30, k * 3. + 21, 2) * sm(.93, .84, np.abs(x)) + .25 * sm(.55, .95, y)) * sm(.38, .6, y) * sm(1.02, .97, np.maximum(np.abs(x), y)); QQ = np.stack([X, Y, 0 * X + k * 9.], -1).reshape(-1, 3); on, bc, bh = L.shellfish(QQ, 1.0, rag.ravel(), k); on2, bc2, bh2 = L.shellfish(QQ, 1.9, np.clip(rag * 1.15, 0, 1).ravel(), k + 5); c = mix(c, bc2.reshape(c.shape), W(on2.reshape(x.shape))); c = mix(c, bc.reshape(c.shape), W(on.reshape(x.shape))); h = h + bh.reshape(x.shape) + .6 * bh2.reshape(x.shape); run = sm(.35, .75, grain(X * .9, Y * .07, k * 8. + 50, 2)) * sm(.2, .45, y) * sm(1.0, .6, y); c = mix(c, c * hexc('#6E7A5A'), W(run * .55)); low = sm(.80, 1.0, y); c = c * W(mix(1, .62, low))
-        # the belly: pale plates, stained, with grooves
-        X2, Y2 = U * 12.5 + k * 40, (V - SPLIT) / (1 - SPLIT) * 45; e, t2, _ = cells(X2 * .16 + .5 * n1, Y2 * .11 + .35 * n2, 9 + k); g = sm(.02, .10, e); b = mix(hexc('#C9B98E'), hexc('#8C8A68'), W(np.clip(.4 + .3 * t2 + .5 * n2, 0, 1))) * W(mix(.45, 1.0, g) * (1 + .08 * n3)); hb = .3 * g + .06 * n3; be = sm(SPLIT - .004, SPLIT + .004, V); c = mix(c, b * .86, W(be)); h = mix(h, hb, be)
-        col[:, k * w:(k + 1) * w] = c; H[:, k * w:(k + 1) * w] = h
-    from scipy.ndimage import gaussian_filter as blur
-    cav = H - blur(H, 7 * size / 2048); col = np.clip(col * (1 + np.clip(cav * 1.6, -.35, .2))[..., None], 0, 1); dx = np.gradient(H, axis=1) * w / 12.5; dy = np.gradient(H, axis=0) * size * SPLIT / 40; return col, unit(np.stack([-np.clip(dx, -2, 2) * .8, -np.clip(dy, -2, 2) * .8, np.ones_like(H)], -1))
+SPLIT = .86                                                                     # above it the brink from the lawn to its lowest lip, under it the dark side that lies on the shell
 W = lambda a: np.asarray(a)[..., None]
-def rim():
-    """the points of shell(), but every plate gets its own picture"""
-    keep = {}; put = T.put; T.put = lambda n, k, P, N, C, F, **o: keep.update(P=P, N=N, F=F, uv=o['uv']); T.shell(old=True); T.put = put; P, N, F, uv = keep['P'], keep['N'], keep['F'], keep['uv']; u = uv[:, 0] / 34 * PLATES; n = PLATES * 8 + 1; m = len(P) // n; row = np.repeat(np.arange(m), n); R = P.reshape(m, n, 3); ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R[:, n // 8 + 4], axis=0), axis=1))]; v = np.where(np.arange(m) < 15, ln / ln[14] * SPLIT, SPLIT + (ln - ln[14]) / (ln[-1] - ln[14]) * (1 - SPLIT)); v[14] = SPLIT - .002
-    mid = u[F].mean(1); p = np.clip(np.floor(mid), 0, PLATES - 1).astype(int); r = np.random.default_rng(12); pick = r.integers(0, 4, PLATES); [pick.__setitem__(i, (pick[i] + 1) % 4) for i in range(1, PLATES) if pick[i] == pick[i - 1]]; flip = r.random(PLATES) < .5; tone = r.uniform(.84, 1.0, PLATES); i = F.reshape(-1); pp = np.repeat(p, 3); x = np.clip(u[i] - pp, .004, .996); x = np.where(flip[pp], 1 - x, x); U = np.stack([(pick[pp] + x) / 4, v[row[i]]], 1); deep = np.interp(row[i], [0, 1, 2, 3, 11, 13, 15, 21], [.35, .55, .85, 1, 1, .72, .78, .66]); C = np.stack([tone[pp] * deep] * 3, 1) ** 1.0
-    return P[i] / 8, N[i], U, C, np.arange(len(i)).reshape(-1, 3)
+def sheet(size=2048):
+    """four pieces side by side: turf that hangs over, layers of rock with ledges, wet earth with roots"""
+    w = size // 4; col, H = np.zeros((size, size, 3)), np.zeros((size, size)); V, U = np.meshgrid((np.arange(size) + .5) / size, (np.arange(w) + .5) / w, indexing='ij'); st, st2, dk, wet, earth = [hexc(q) for q in ('#7B715D', '#A69A80', '#2E261F', '#5B5547', '#5E4430')]; mo, li, lc = hexc('#3F6230'), hexc('#93AC55'), hexc('#CFD3AE')
+    X = U * 14; Y = V / SPLIT * 40
+    for k in range(4):
+        wrap = lambda f: f(X) * W(1 - U)[..., 0] + f(X - 14) * U                # the left side goes on where the right one ends
+        g = lambda sx, sy, o=2, e=0: wrap(lambda x: grain(x * sx, Y * sy, k * 9. + e, o)); n1, n2, n3 = g(.28, .28, 3), g(.10, .10, 2, 2), g(1.7, 1.7, 2, 7)
+        bed = Y * .24 + 1.5 * g(.12, .06, 2, 4) + .30 * n1; ly = np.floor(bed); f = bed - ly; tone = L.DICE[ly.astype(int) & 63, k * 7, 3]; ledge = sm(.0, .16, f) * sm(1.0, .80, f); e, t2, _ = cells(X * .15 + .37 * ly + .9 * n1, bed * .9 + .5 * n2, k * 5 + 3); joint = sm(.015, .10, e)
+        c = mix(st, st2, W(np.clip(.45 + .30 * tone + .30 * t2 + .35 * n1, 0, 1))); c = c * W(mix(.44, 1.0, ledge) * mix(.62, 1.0, joint) * (1 + .14 * n3 + .10 * n2)); h = .75 * ledge * (.7 + .3 * tone) + .45 * joint + .10 * n3 + .25 * n1
+        c = mix(c, c * hexc('#8E9A78') * 1.1, W(sm(.0, .7, g(.7, .06, 2, 50)) * .55)); lic = sm(.42, .64, g(.75, .75, 2, 30) + .25 * n2); c = mix(c, lc * W(.85 + .15 * n3), W(lic * .5 * ledge))
+        low = sm(.70, .92, V / SPLIT + .10 * n1); c = mix(c, mix(earth * .62, earth * 1.1, W(np.clip(.5 + .5 * n1 + .3 * n3, 0, 1))), W(low * .9)); h = mix(h, .25 * n1 + .12 * n3, low * .8)
+        for j in range(5):                                                      # roots that run down over the rock
+            r = L.DICE[j, k, :4]; x0 = (r[0] * .5 + .5) * 14; line = x0 + 1.3 * np.sin(Y * (.16 + .06 * r[1]) + r[2] * 6) + .5 * g(.0001, .25, 1, 60 + j); d = np.abs((X - line + 7) % 14 - 7); th = (.16 + .10 * (r[3] + 1)) * sm(6, 12, Y) * (.6 + .4 * V); m = sm(1.0, .55, d / np.maximum(th, .02)) * (Y > 6); c = mix(c, mix(hexc('#4E3B29'), hexc('#8A714F'), W(np.clip(1 - d / np.maximum(th, .02), 0, 1))) * W(1 + .15 * n3), W(m)); h = np.maximum(h, m * (.7 + .5 * (1 - np.clip(d / np.maximum(th, .02), 0, 1) ** 2))); c = c * W(1 - .35 * sm(2.6, 1.0, d / np.maximum(th, .02)) * (1 - m) * (Y > 6))
+        bl = .35 * g(2.8, 2.8, 2, 5) + .75 * g(8.5, 8.5, 2, 9); hangs = sm(.62, .34, V / SPLIT - .22 * g(.55, .02, 2, 80) - .10 * n1) ; m = np.clip(np.maximum(hangs, sm(.35, .75, n2 + .35 * n1 + .5 * sm(.7, .95, f)) * sm(.95, .7, V / SPLIT) * .9), 0, 1); mc = mix(mo, li, W(np.clip(.42 + .55 * bl + .25 * n1, 0, 1))) * W(.72 + .38 * sm(-.5, .5, bl)); edge = sm(.05, .5, m) * sm(.98, .6, m); c = mix(c, mc * W(1 - .35 * edge), W(sm(.25, .55, m) * .97)); h = h * (1 - .6 * m) + m * (.55 + .20 * bl)
+        be = sm(SPLIT - .004, SPLIT + .004, V); b = mix(earth * .42, wet * .7, W(np.clip(.5 + .6 * n1 + .3 * n3, 0, 1))); c = mix(c, b, W(be)); h = mix(h, .2 * n1 + .1 * n3, be); col[:, k * w:(k + 1) * w] = c; H[:, k * w:(k + 1) * w] = h
+    from scipy.ndimage import gaussian_filter as blur
+    cav = H - blur(H, 7 * size / 2048); col = np.clip(col * (1 + np.clip(cav * 1.3, -.35, .25) + np.clip(-np.gradient(blur(H, 1), axis=0) * 2.4, -.2, .2))[..., None], 0, 1); dx = np.gradient(H, axis=1) * w / 14; dy = np.gradient(H, axis=0) * size * SPLIT / 40; return col, unit(np.stack([-np.clip(dx, -2, 2) * .8, -np.clip(dy, -2, 2) * .8, np.ones_like(H)], -1))
+BRINK = A((-6, -4.5), (-2.4, -2.6), (-.5, -.5), (.8, .85), (2.4, 1.7), (4.8, 1.8), (7.8, 1.0), (10.6, -.9), (12.6, -3.6), (13.8, -7.4), (14.0, -11.6), (12.9, -15.6), (10.0, -18.2), (5.0, -18.6), (-1.5, -16.0)).reshape(-1, 2)   # metres out from the edge of the lawn, and height
+def brink(cols, prof=BRINK, rough=1.35):
+    """rows of points round the oval: a lip of rock that leans out, broken into ledges, with tongues of earth below. Answer: [rows, columns, 3], how far round (0..1)"""
+    n = 720; th = np.linspace(0, TAU, n + 1); e = np.stack([HX * np.cos(th), 0 * th, HZ * np.sin(th)], 1); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(e, axis=0), axis=1))]; s /= s[-1]; u = np.linspace(0, 1, cols + 1); th = np.interp(u, s, th); e = np.stack([HX * np.cos(th), 0 * th, HZ * np.sin(th)], 1); nn = unit(np.stack([np.cos(th) / HX, 0 * th, np.sin(th) / HZ], 1)); R = []; cx, cz = np.cos(th) * 8, np.sin(th) * 8
+    for i, (d, y) in enumerate(prof):
+        k = sm(4.0, 10.0, d) * rough if y > -14 or d > 6 else 0; big = grain(cx * .55, cz * .55, 3. + y * .05, 2); fine = grain(cx * 1.9, cz * 1.9, y * .34 + 9, 2); hang = sm(-9, -14, y) * (d > 6); o = d + k * (2.6 * big + 1.8 * fine); yy = y + k * (1.4 * grain(cx * .8, cz * .8, y * .1 + 40, 2)) - hang * rough * 3.4 * np.clip(grain(cx * 1.5, cz * 1.5, 70., 2) + .25, 0, 1); R.append(e + nn * o[:, None] + np.stack([0 * th, yy, 0 * th], 1)); R[-1][-1] = R[-1][0]
+    return np.array(R), u, th, nn
+def rim(cols=PLATES * 7):
+    """the brink with its picture, and hanging tongues of moss and root that every phone sees"""
+    R, s, th, nn = brink(cols); m, n = R.shape[:2]; a = np.gradient(R, axis=0); b = np.gradient(R, axis=1); b[:, 0] = b[:, -1] = (R[:, 1] - R[:, -2]) / 2; N = unit(np.cross(a, b)); N = N * np.sign((N[8] * nn).sum()); ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R.mean(1) * 0 + R[:, n // 8], axis=0), axis=1))]; low = 12; v = np.where(np.arange(m) <= low, ln / ln[low] * (SPLIT - .004), SPLIT + .004 + (ln - ln[low]) / (ln[-1] - ln[low]) * (1 - SPLIT - .01)); I = np.arange(m * n).reshape(m, n)
+    t = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); X, NN = R.reshape(-1, 3), N.reshape(-1, 3); w3 = np.cross(X[t[:, 1]] - X[t[:, 0]], X[t[:, 2]] - X[t[:, 0]]); t = np.where((np.einsum('ij,ij->i', w3, NN[t].sum(1)) < 0)[:, None], t[:, ::-1], t); i = t.reshape(-1); u = np.tile(s, m) * PLATES; mid = u[t].mean(1); p = np.repeat(np.floor(mid).astype(int), 3); x = np.clip(u[i] - p, .003, .997); row = np.repeat(np.arange(m), n)[i]; U = np.stack([(p % 4 + x) / 4, v[row]], 1); deep = np.interp(row, [0, 1, 2, 3, 9, 12, 14], [.45, .65, .9, 1, .95, .62, .40]); P, N_, C = X[i], NN[i], np.stack([deep] * 3, 1); F = np.arange(len(i)).reshape(-1, 3)
+    r = np.random.default_rng(77); VP, VN, VU, VC, VT = [], [], [], [], []
+    for q in range(118):                                                        # a tongue: narrow, a little turned, ending in a point
+        c = r.integers(0, cols); j = r.choice([10, 11, 11, 12]); at = R[j, c]; o = nn[c]; side = unit(np.cross(o, A(0, 1, 0))); l = r.uniform(6, 17) * (1.25 if r.random() < .2 else 1); wd = r.uniform(.7, 1.9); u0 = r.integers(0, 4) / 4 + r.uniform(.03, .15); k0 = len(VP); bend = r.normal() * 1.2
+        for g_, ww in ((0, 1.), (.45, .72), (.8, .36), (1., 0.)):
+            mid_ = at - o * (.9 * g_) + A(0, -l * g_ + .8, 0) + side * bend * math.sin(g_ * 3)
+            for z_ in ((-1, 1) if ww else (0,)): VP.append(mid_ + side * z_ * wd * ww); VN.append(unit(o + side * z_ * .5)); VU.append((u0 + .05 * (z_ + 1) * .5, .02 + .13 * g_)); VC.append([mix(.95, .62, g_)] * 3)
+        for x_ in ((0, 2, 1), (1, 2, 3), (2, 4, 3), (3, 4, 5), (4, 6, 5)): VT.append([k0 + y_ for y_ in x_])
+    VP, VN, VT = np.array(VP), np.array(VN), np.array(VT); w3 = np.cross(VP[VT[:, 1]] - VP[VT[:, 0]], VP[VT[:, 2]] - VP[VT[:, 0]]); VT = np.where((np.einsum('ij,ij->i', w3, VN[VT].sum(1)) < 0)[:, None], VT[:, ::-1], VT)
+    BV, BN, BU, BC, BT = [P, VP], [N_, VN], [U, np.array(VU)], [C, np.array(VC)], [F, VT + len(P)]; k = len(P) + len(VP)
+    for q in range(82):                                                         # the forest that has grown over its shoulder: round crowns against the outer slope, not higher than you can look over
+        a = r.uniform(0, TAU); front = min(abs((a + PI) % TAU - PI), 9) < .34; d = r.uniform(7.5, 13.5); z_ = r.uniform(3.0, 5.6) * (.6 if front else 1); y = float(np.interp(d, [4.8, 7.8, 10.6, 12.6, 14], [1.8, 1.0, -.9, -3.6, -8])) - z_ * (.62 if front else .30) ; o = unit(A(math.cos(a) / HX, 0, math.sin(a) / HZ)); at = A(HX * math.cos(a), y, HZ * math.sin(a)) + o * d; m_ = 7; hh = r.uniform(.75, 1.0); rows = ((.62, -.55), (1.0, -.05), (.86, .45), (.45, .82)); V = [at + A(math.cos(t) * w_ * z_, h_ * z_ * hh, math.sin(t) * w_ * z_) * r.uniform(.88, 1.12) for w_, h_ in rows for t in np.arange(m_ + 1) / m_ * TAU]; 
+        for w_ in range(4): V[w_ * (m_ + 1) + m_] = V[w_ * (m_ + 1)]
+        V = np.array(V + [at + A(0, z_ * hh, 0)]); n_ = unit(V - at + A(0, .2, 0)); f = [x for w_ in range(3) for g_ in range(m_) for x in ((w_ * (m_ + 1) + g_, (w_ + 1) * (m_ + 1) + g_, (w_ + 1) * (m_ + 1) + g_ + 1), (w_ * (m_ + 1) + g_, (w_ + 1) * (m_ + 1) + g_ + 1, w_ * (m_ + 1) + g_ + 1))] + [(3 * (m_ + 1) + g_, 4 * (m_ + 1), 3 * (m_ + 1) + g_ + 1) for g_ in range(m_)]; u0 = r.integers(0, 4) / 4; uu = np.r_[[(u0 + .02 + .21 * (g_ / m_), .03 + .24 * (1 - w_ / 4)) for w_ in range(4) for g_ in range(m_ + 1)], [(u0 + .125, .02)]]; sh = r.uniform(.8, 1); BV.append(V); BN.append(n_); BU.append(uu); BC.append(np.stack([np.r_[np.repeat([.34, .66, .92, 1.0], m_ + 1), 1.0] * sh] * 3, 1)); BT.append(np.array(f) + k); k += len(V)
+    return np.concatenate(BV) / 8, np.concatenate(BN), np.concatenate(BU), np.concatenate(BC), np.concatenate(BT)
 def growth():
     r = np.random.default_rng(31); S, F_ = [], []                              # S: stone (scute sheet), F_: leaves and roots (mane sheet)
     edge = lambda th, d, y=0.: A(HX * math.cos(th), y, HZ * math.sin(th)) + unit(A(math.cos(th) / HX, 0, math.sin(th) / HZ)) * d
-    lie = lambda d: float(np.interp(d, [0, 3, 6, 9, 12], [1.8, 3.4, 3.1, 1.6, -.4]))   # how high the rim is, d metres out
+    lie = lambda d: float(np.interp(d, [0, 2.4, 4.8, 7.8, 10.6, 12.6], [.2, 1.7, 1.8, 1.0, -.9, -3.6]))   # how high the rim is, d metres out
     def card(p, up, side, l, wd, strip, tint, bend=0., segs=2):
         P, N, U, C, t = [], [], [], [], []; up, side = unit(up), unit(side); n = unit(np.cross(side, up))
         for j in range(segs + 1):
@@ -71,9 +91,12 @@ def growth():
         if away(th): k = r.uniform(.8, 2.4); rock(edge(th, d, lie(d) + k * .12), k, (1, r.uniform(.6, 1.1), 1))
     for th in (.62, 1.18, 1.95, 2.42, 2.95, 3.5, 4.05, 4.62, 5.2, 5.66):
         for k in range(r.integers(1, 3)): a = th + r.uniform(-.05, .05); o = unit(A(math.cos(a) / HX, 0, math.sin(a) / HZ)); d = r.uniform(3.5, 7.5); tree(edge(a, d, lie(d) - .5), r.uniform(3.2, 5.6), o)
-        rock(edge(th + .03, 5.5, 3.2), r.uniform(1.4, 2.6)); [card(edge(th + r.uniform(-.09, .09), 4.5, 2.7), A(r.normal() * .5, 1, r.normal() * .5), A(r.normal(), 0, r.normal()), r.uniform(1.4, 2.6), r.uniform(.8, 1.3), 6, r.uniform(.7, 1), -.3) for _ in range(5)]
-    for i in range(64):                                                         # roots and vines that hang over the edge and under it
-        th = r.uniform(0, TAU); d = r.uniform(11.4, 13.0); o = unit(A(math.cos(th) / HX, 0, math.sin(th) / HZ)); card(edge(th, d + .9, r.uniform(-5.5, -3.0)), A(0, -1, 0) + o * .10, np.cross(o, A(0, 1, 0)), r.uniform(5, 13), r.uniform(1.6, 3.4), r.choice([5, 5, 7]), r.uniform(.6, .95), .06, 3)
+        rock(edge(th + .03, 5.5, 1.8), r.uniform(1.4, 2.6)); [card(edge(th + r.uniform(-.09, .09), 4.5, 1.7), A(r.normal() * .5, 1, r.normal() * .5), A(r.normal(), 0, r.normal()), r.uniform(1.4, 2.6), r.uniform(.8, 1.3), 6, r.uniform(.7, 1), -.3) for _ in range(5)]
+    for i in range(26):                                                         # trees that hang on to the outer slope, crowns no higher than the lawn's hedge
+        a = r.uniform(0, TAU)
+        if away(a): d = r.uniform(8.5, 12.0); tree(edge(a, d, lie(d) - .6), r.uniform(4.0, 6.5), unit(A(math.cos(a) / HX, 0, math.sin(a) / HZ)) * 1.5)
+    for i in range(120):                                                        # the curtain: roots and vines that hang over the edge all round
+        th = r.uniform(0, TAU); o = unit(A(math.cos(th) / HX, 0, math.sin(th) / HZ)); up = r.random() < .45; d = r.uniform(12.6, 14.8) if up else r.uniform(9.5, 13.6); front = not away(th); card(edge(th, d, r.uniform(-6.5, -3.0) if up else r.uniform(-15.5, -12.0)), A(0, -1, 0) + o * .06, np.cross(o, A(0, 1, 0)), r.uniform(8, 20) * (.6 if front else 1), r.uniform(2.0, 4.2), r.choice([5, 7, 7]), r.uniform(.6, .98), .02, 3)
     def one(l):
         o = 0; q = []
         for p in l: q.append(p[4] + o); o += len(p[0])
