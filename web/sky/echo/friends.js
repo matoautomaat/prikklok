@@ -75,7 +75,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
 
   return {
     stay: (l, now) => stillThere(l, fought(foes.all), now, C.homes || []), // which animals are there: also the ones that a friend is still fighting
-    can, foes, pack, along, chat, get beside() { let d = 99; for (const F of figs.values()) if (F.o.x != null && Math.abs(F.o.y - me.y) < 4) d = Math.min(d, Math.hypot(F.o.x - me.x, F.o.z - me.z)); return d; }, /* metres to the nearest friend */ get on() { return on; }, get near() { return near; }, figs, get talk() { return T; },
+    can, foes, pack, along, chat, get beside() { let d = 99; for (const F of figs.values()) if (F.o.x != null && Math.abs(F.o.y - me.y) < 4) d = Math.min(d, Math.hypot(F.o.x - me.x, F.o.z - me.z)); return d; }, /* metres to the nearest friend */ get on() { return on; }, get joins() { return /^(pack|along)\./.test(near?.id || ''); }, /* you can help a friend here: no wild animal asks for a pat now (main.js) */ get near() { return near; }, figs, get talk() { return T; },
     get state() { return !on ? 'off' : T?.state || 'wait'; }, get names() { return [...figs.values()].map(F => F.P.name); }, get dots() { return [...figs.values()].filter(F => F.o.x != null).map(F => ({ x: F.o.x, z: F.o.z, name: F.P.name, color: '#b5402f', r: 4.4 })); },
     set(v) { on = !!v; if (on) start(); else { stop(); greeted.clear(); chat?.clear(); } },
     update(dt, tm) {
