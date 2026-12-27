@@ -12,6 +12,7 @@ import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { replay } from '../../supabase/functions/echo/sky/combat/profile_replay.js';
 import { FILM } from '../../web/sky/combat/spell_scene.js';
 import { POSE } from '../../web/sky/combat/spell_pose.js';
+import '../../web/sky/combat/view_altar.js'; // the pose of 65
 import { powerOf } from '../../web/sky/echo/skills.js';
 import { OWN_COLOUR, dye, dyeOf, hueOf, inkOf } from '../../web/sky/combat/own_colour.js';
 import '../../web/sky/combat/sound_spells.js';

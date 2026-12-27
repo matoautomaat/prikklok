@@ -17,6 +17,7 @@ import queen from './view_giant_empress.js'; // THE EMPRESS
 import lord from './view_giant_ashyoke.js'; // WARLORD ASHYOKE
 import { createHabits } from './view_habits.js'; // what it does between its strings
 import { before, cutDepth } from './view_giant_cam.js';
+import { createShape } from './giant_shape.js';
 import { createPerils } from './view_peril.js'; // PERIL
 
 const { sin, cos, PI, min, max, abs, random, hypot } = Math, TAU = PI * 2, V = () => new T.Vector3();
@@ -119,19 +120,7 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
     const u = cam && B.body.mat.eb?.ebCut; if (!u) return; const S = body(e), want = S ? cutDepth(S, camera, me, s.cut > .5) : 0; s.cut ||= 0;
     s.cut += (want - s.cut) * (1 - Math.exp(-(want > s.cut ? 16 : 5) * dt)); u.value = s.cut > .3 ? s.cut : 0; cuts.add(u);
   }
-  // The body as balls, spread over its skin: the lens looks past them (view_giant_cam.js). Horns, jaws and wings count as they are.
-  const shapes = new WeakMap(), balls = [];
-  function shape(B) {
-    const f = B.body.form; let S = shapes.get(f); if (S) return S; const g = B.body.mesh.geometry.attributes, X = g.position.array, J = g.skinIndex.array, W = g.skinWeight.array, P = f.rig.P, n = X.length / 6, c = f.h * .1, cells = new Map(); // half of the points are the outline
-    for (let i = 0; i < n; i++) { let b = 0; for (let k = 1; k < 4; k++) if (W[i * 4 + k] > W[i * 4 + b]) b = k; const o = J[i * 4 + b], x = X[i * 3], y = X[i * 3 + 1], z = X[i * 3 + 2], key = Math.floor(x / c) + ' ' + Math.floor(y / c) + ' ' + Math.floor(z / c); if (!cells.has(key)) cells.set(key, [o, x - P[o * 3], y - P[o * 3 + 1], z - P[o * 3 + 2], c * .62]); }
-    S = [...cells.values()]; shapes.set(f, S); return S;
-  }
-  function body(e) {
-    const B = beast(e); if (!B?.body) return null; const S = shape(B), m = B.body.move, mesh = B.body.mesh, k = mesh.getWorldScale(p).x; balls.length = S.length;
-    for (let i = 0; i < S.length; i++) { const [o, x, y, z, r1] = S[i], b = balls[i] ||= { x: 0, y: 0, z: 0, r: 0 }, qx = m.gq[o * 4], qy = m.gq[o * 4 + 1], qz = m.gq[o * 4 + 2], qw = m.gq[o * 4 + 3], tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
-      p.set(x + qw * tx + qy * tz - qz * ty + m.gp[o * 3], y + qw * ty + qz * tx - qx * tz + m.gp[o * 3 + 1], z + qw * tz + qx * ty - qy * tx + m.gp[o * 3 + 2]).applyMatrix4(mesh.matrixWorld); b.x = p.x; b.y = p.y; b.z = p.z; b.r = r1 * k; }
-    return balls;
-  }
+  const shapes = createShape(), body = e => shapes.balls(beast(e)); // its body as balls: the lens looks past them (giant_shape.js, view_giant_cam.js)
 
   function dying(G, s, B, e, dt) {
     hole(B, now.player); cut(B, e, s, now.player, dt);
