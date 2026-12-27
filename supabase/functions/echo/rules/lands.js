@@ -234,7 +234,7 @@ export const LANDS = {
     { id: 'sk_f1', area: 'camp', kind: 'dumpling', x: 184, y: 0.05, z: 22 },
     { id: 'sk_f2', area: 'camp', kind: 'shard', x: 242, y: 0.01, z: -38 },
     { id: 'sk_f3', area: 'camp', kind: 'crystal', x: 160, y: 0.05, z: -192 },
-    { id: 'sk_f4', area: 'camp', kind: 'dumpling', x: -134, y: 2.46, z: -22 },
+    { id: 'sk_f4', area: 'camp', kind: 'dumpling', x: -112, y: 0.05, z: -20 },
     { id: 'sk_f5', area: 'camp', kind: 'crystal', x: 236, y: 0.05, z: -168 },
     { id: 'sk_f6', area: 'camp', kind: 'dumpling', x: 70, y: 0.05, z: -4 },
     { id: 'sk_f7', area: 'camp', kind: 'shard', x: -94, y: 1.01, z: -140 },
