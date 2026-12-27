@@ -9,6 +9,7 @@
 // shelf without asking the server. What comes is held against the sha256 first: if it is another file after all (a release in the middle of loading,
 // one that was taken back, a list that was not made again) the server is asked, so nobody can stay on something old.
 import { FILES } from './files.js';
+import { refused, rest, TRIES } from './open.js';
 export const LIMIT = 15000; // so long nothing at all, then it hangs
 export const got = { bytes: 0, files: 0, again: 0, failed: 0, idle: [] }; // idle: asked for beforehand and not used: they do not belong in first() of early.js
 export const slow = what => Object.assign(new Error('slow: ' + what), { code: 'slow' });
@@ -21,7 +22,7 @@ async function ask(url, ms, get, how) { // the clock starts again with every pie
   const stop = typeof AbortController === 'function' ? new AbortController() : null; let t = 0, tell = null; const quiet = new Promise((_, no) => { tell = no; }); quiet.catch(() => {});
   const late = () => { const left = heard + ms - Date.now(); if (left > 5) { t = setTimeout(late, left); return; } tell(slow(url)); stop?.abort(); }, wind = () => { clearTimeout(t); t = setTimeout(late, ms); }; wind();
   const work = (async () => {
-    const r = await get(url, stop ? { ...how, signal: stop.signal } : how); if (!r.ok) throw Object.assign(new Error(`sky: ${url} ${r.status}`), { code: 'http', status: r.status });
+    const r = await get(url, stop ? { ...how, signal: stop.signal } : how); if (!r.ok) throw Object.assign(new Error(`sky: ${url} ${r.status}`), { code: 'http', status: r.status, after: r.headers?.get?.('retry-after') });
     const s = r.body?.getReader?.(); if (!s) return r.arrayBuffer(); const l = []; let n = 0; for (;;) { const { done, value } = await s.read(); if (done) break; l.push(value); n += value.length; heard = Date.now(); how?.tell?.(value.length); wind(); }
     const o = new Uint8Array(n); let i = 0; for (const p of l) { o.set(p, i); i += p.length; } return o.buffer;
   })(); work.catch(() => {});
@@ -30,10 +31,10 @@ async function ask(url, ms, get, how) { // the clock starts again with every pie
 const early = new Map(), way = { all: 0, in: 0 };
 export function ahead(urls) { for (const u of new Set(urls)) { if (early.has(u)) continue; const n = parseInt(version(u).slice(10), 36) || 0; let k = 0; way.all += n; const p = bytes(u, { more: { priority: 'low', tell: q => { q = Math.min(q, n - k); k += q; way.in += q; } } }); p.then(() => { way.in += n - k; k = n; }, () => {}); early.set(u, p); } } // low: the scripts go first
 export const share = () => (way.all ? way.in / way.all : -1), leave = () => { got.idle = [...early.keys()]; early.clear(); way.all = way.in = 0; }; // leave: the world stands, what nobody took leaves the memory
-export async function bytes(url, { ms = LIMIT, tries = 2, get = globalThis.fetch.bind(globalThis), more } = {}) {
+export async function bytes(url, { ms = LIMIT, tries = 2, wait = rest, get = globalThis.fetch.bind(globalThis), more } = {}) {
   const was = early.get(url); if (was) { early.delete(url); try { return await was; } catch { /* then once more, now that somebody waits for it */ } }
   const v = version(url), at = v ? `${url}?v=${v}` : url, o = v ? { ...more, cache: 'force-cache' } : more;
-  for (let n = 1; ; n++) try { let b = await ask(at, ms, get, o); if (v && !await right(b, v)) b = await ask(at, ms, get, { ...o, cache: 'no-cache' }); got.bytes += b.byteLength; got.files++; return b; } catch (e) { if (n >= tries || e.code === 'http' && e.status < 500) { got.failed++; throw e; } got.again++; }
+  for (let n = 1; ; n++) try { let b = await ask(at, ms, get, n > 1 && v ? { ...o, cache: 'no-cache' } : o); /* a refusal may lie on the shelf too: the second time the server itself */ if (v && !await right(b, v)) b = await ask(at, ms, get, { ...o, cache: 'no-cache' }); got.bytes += b.byteLength; got.files++; return b; } catch (e) { if (n >= (e.code === 'slow' ? tries : Math.max(tries, TRIES)) || e.code === 'http' && !refused(e.status)) { got.failed++; throw e; } got.again++; if (e.code !== 'slow') await wait(n, e.after); }
 }
 const KIND = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg' };
 export async function picture(url, o) {
