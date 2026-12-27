@@ -97,6 +97,8 @@ export function createGate(X, { tell, told, play, ...why }) {
   const pose = () => { const a = ease(min(1, k)) * 1.72; leaves.forEach((q, i) => { q.rotation.y = i ? -a : a; }); if (bar) { bar.position.y = -4.6 * ease(min(1, k * 1.2)); bar.visible = k < .98; } if (bell) bell.rotation.x = .34 * swing * sin(T * 3.1); };
   const wave = () => { THINGS.banner.forEach(([x, z, yaw], i) => { cloth.setMatrixAt(i, put(x + sin(yaw) * .16, 5.05, z + cos(yaw) * .16, yaw, 1, .06 + .07 * sin(T * 1.3 + i * 1.7) + .03 * sin(T * 3.1 + i))); }); cloth.instanceMatrix.needsUpdate = true; };
   const dust = (r, f, n = 6) => { const [x, z] = beside(r, f); w.fx?.burst('dust', x, .1, z, { n, scale: 1.7 }); };
+  // On a light phone the turtle under you keeps its head and legs to itself while you stand in the court: rock, fence and gate are round you, and three guards want the room
+  let beasty = null, hush = false; const quiet = on => { if (on === hush) return; hush = on; if (!beasty) { const q = w.scene.getObjectByName('turtle'); beasty = ['lt_head', 'lt_limbs'].map(n => q?.getObjectByName(n)); w.scene.traverse(o => { if (o.name === 'lt_head' && o.parent.getWorldPosition(V).distanceTo(me) > 400) beasty.push(o); }); /* and those on the horizon, a few dots high */ beasty = beasty.filter(o => o?.visible); } for (const o of beasty) o.visible = !on; if (!on) beasty = null; };
   let step = 0;
   return {
     group, rule, get open() { return k; },
@@ -104,12 +106,12 @@ export function createGate(X, { tell, told, play, ...why }) {
       const d = hypot(me.x - GATE.x, me.z - GATE.z); T += dt; group.visible = !room && d < 95; rule.update(dt);
       if (rule.open && !was) { was = true; step = 0; rang = T; if (!room && d < 45) { swing = 1; play('hornbell', { vol: .9, at: [GATE.x, 5, GATE.z], reach: 40 }); if (rule.why === 'fallen') ui.say(t('pk.hornopen'), { icon: 'paw', ms: 3600 }); } else k = 1; }
       if (was && k < 1 && T - rang > .9) { if (!step) { step = 1; play('hornleaf', { vol: 1, at: [GATE.x, 2, GATE.z], reach: 36 }); dust(-1.5, 0); dust(1.5, 0); w.fx?.burst('dust', WICKET.x, .1, WICKET.z, { n: 5, scale: 1.4 }); } k = min(1, k + dt / 2.7); const s = 1 + floor(k * 4); if (s > step) { step = s; dust(-2.6, -k * 2.6, 5); dust(2.6, -k * 2.6, 5); } }
-      swing *= Math.exp(-dt * .42); if (!group.visible) return; pose(); if (cloth) wave();
+      if (low) quiet(!room && d < 15 && me.y < 4 && me.y > -1 && me.z > GATE.z - .5); swing *= Math.exp(-dt * .42); if (!group.visible) return; pose(); if (cloth) wave();
       FIRES.forEach(([x, z], i) => { const h = 1 + .16 * sin(T * 7.3 + i * 2.1) + .1 * sin(T * 12.7 + i); fire.setMatrixAt(i, M.compose(V.set(x, 1.32, z), Q.setFromEuler(E.set(.05 * sin(T * 3.7 + i), T * .5 + i * 1.3, .05 * sin(T * 4.9 + i))), S.set(1.05, h * 1.05, 1.05))); }); S.set(1, 1, 1); fire.instanceMatrix.needsUpdate = true;
       if (room || me.y > 4 || me.y < -1) return;
       if (!told('horn') && hypot(me.x - THINGS.stone[0][0], me.z - THINGS.stone[0][1]) < 11) { tell('horn'); ui.say(t('pk.horn'), { icon: 'paw', ms: 4200 }); }
       if (!rule.open && !this.knocked && hypot(me.x - WICKET.x, me.z - WICKET.z) < 2.6) { this.knocked = true; ui.say(t('pk.wicket'), { icon: 'paw', ms: 4600 }); }
     },
-    dispose() { gone = true; rule.free(); delete X.hornfires; group.removeFromParent(); ground.dispose(); earth.material.dispose?.(); fireG.dispose(); glow.dispose(); fire.dispose(); cloth?.dispose(); for (const g of own) g.dispose(); G?.dispose(); for (const f of rim) f(); },
+    dispose() { gone = true; quiet(false); rule.free(); delete X.hornfires; group.removeFromParent(); ground.dispose(); earth.material.dispose?.(); fireG.dispose(); glow.dispose(); fire.dispose(); cloth?.dispose(); for (const g of own) g.dispose(); G?.dispose(); for (const f of rim) f(); },
   };
 }
