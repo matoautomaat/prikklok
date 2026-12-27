@@ -13,6 +13,7 @@
 // table tops have it in a picture (resto_light.webp), the rest in its points, a chair as light from six sides. Here it becomes day or evening. What polished
 // things mirror (windows, lamps, the fire of the kitchen) is worked out in the shader: it looks where the mirrored line of sight goes.
 import { piecesOf, STEPS } from './table_food.js';
+import { createCarry } from './table_carry.js';
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
 import { breather } from './crowd_pack.js';
@@ -172,6 +173,7 @@ export async function createRestoIn({ w, look, garden = null }) {
   function spot(s, day = 1, lamp = 0.35) { const [t] = String(s.table || '').split('.'), T = TABLES.find(q => q[0] === t), K = T && KINDS[T[5]], d = K ? (K.r ? Math.hypot(s.x - T[2], s.z - T[3]) - K.r : 0.72 - K.hz) + 0.195 : 0.5; return { x: s.x + Math.sin(s.yaw) * d, y: s.y + TABLE_H + 0.006, z: s.z + Math.cos(s.yaw) * d, yaw: s.yaw + Math.PI, day, lamp, room: !!T }; }
   SEATS.forEach((s, i) => spots.set(s.id, spot(s, info.seats[i]?.[8], info.seats[i]?.[14])));
   const table = new THREE.Mesh(new THREE.BufferGeometry(), dish); table.name = 'dishes'; table.frustumCulled = false; group.add(table); let stale = true, roomV = 0, roomI = 0; const eye = new THREE.Vector3(), here = new THREE.Vector3();
+  const way_ = createCarry({ THREE, group, material: dish, parts, pieces, spots, eye }); // what a server brings
   function lay() {
     stale = false; const list = []; let nv = 0, ni = 0; const put = (n, s, k = 1, a = 0) => { const q = parts[n] || n; if (q?.n) { list.push([q, s, k, a]); nv += q.n; ni += q.I.length; } };
     for (const [id, s] of spots) { const f = served.get(id); if (!f) { if (s.room) put('napkin', s, 1, 0.06); continue; } if (Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z) > 6.5) { put('far_' + f[0], s); continue; } put('plate_' + f[0], s); if (f[1] > 0.03) put(pieces(f[0])?.at(f[1]), s); }
@@ -203,10 +205,10 @@ export async function createRestoIn({ w, look, garden = null }) {
     group, update, food, seats: SEATS, solids: SOLIDS, lights: LIGHTS, fades: [...info.fades.map(([x, z, hx, hz, yaw, y0, y1]) => ({ x, z, hx, hz, yaw, y0, y1 })), { x: -4.27, z: -1.51, hx: 0.13, hz: 0.89, yaw: 0, y0: 0.15, y1: 2.9, thin: true }], /* the last: the open glass door of the entrance */ kinds: FOODS, get served() { return served; },
     // table.js: the chair goes m metres back from its table; where the next piece on this plate lies (metres of the site)
     pull(id, m) { const i = SEATS.findIndex(s => s.id === id), s = SEATS[i], q = pulled[i]; if (!s) return false; const x = -Math.sin(s.yaw) * m, z = -Math.cos(s.yaw) * m; if (q[0] !== x || q[1] !== z) { q[0] = x; q[1] = z; shuffle = true; } return true; },
-    morsel(id) { const s = spots.get(id), f = served.get(id), D = f && pieces(f[0]); if (!s || !D) return null; const [x, y, z] = D.next(f[1]), c = Math.cos(s.yaw), n = Math.sin(s.yaw); return [s.x + x * c + z * n, s.y + y, s.z - x * n + z * c]; },
+    carry: way_.carry, morsel(id) { const s = spots.get(id), f = served.get(id), D = f && pieces(f[0]); if (!s || !D) return null; const [x, y, z] = D.next(f[1]), c = Math.cos(s.yaw), n = Math.sin(s.yaw); return [s.x + x * c + z * n, s.y + y, s.z - x * n + z * c]; },
     nudge(i, dx, dz) { const s = shift[i]; if (s && (s[0] !== dx || s[1] !== dz)) { s[0] = dx; s[1] = dz; shuffle = true; } },
     bow() { if (!bowT) bowT = 3.2; }, glow() { glowT = glowT > 0 ? Math.max(glowT, 58) : 60; },
     show(v) { on = !!v; group.visible = on; if (on) lit = -1; },
-    dispose() { group.removeFromParent(); for (const n in geo) geo[n].dispose(); table.geometry.dispose(); for (const o of own) o.dispose(); map.dispose(); light.dispose(); spots.clear(); served.clear(); },
+    dispose() { group.removeFromParent(); for (const n in geo) geo[n].dispose(); table.geometry.dispose(); way_.dispose(); for (const o of own) o.dispose(); map.dispose(); light.dispose(); spots.clear(); served.clear(); },
   };
 }
