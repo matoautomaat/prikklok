@@ -23,6 +23,11 @@ def smooth(P, step=.012):
                 A1, A2, A3 = L(p0, p1, t[0], t[1]), L(p1, p2, t[1], t[2]), L(p2, p3, t[2], t[3]); out.append(L(L(A1, A2, t[0], t[2]), L(A2, A3, t[1], t[3]), t[1], t[2]))
     return np.array(out + [np.array(P[-1][:2], float)])
 def closed(P): L = smooth(list(P) + [P[0]]); return L[:-1]
+def scallop(L, a, b, n, deep, sharp=.75): # between these two places of a closed line (0..1) the hem goes in soft round scallops, outwards
+    R = along(L); u = (R[:-1] / R[-1] - a) / (b - a); T = np.roll(L, -1, 0) - np.roll(L, 1, 0); T = T / np.maximum(1e-9, np.hypot(*T.T))[:, None]; area = np.sum(L[:, 0] * np.roll(L[:, 1], -1) - np.roll(L[:, 0], -1) * L[:, 1]); N = np.stack([T[:, 1], -T[:, 0]], 1) * (1 if area > 0 else -1); w = np.where((u > 0) & (u < 1), np.abs(np.sin(np.clip(u, 0, 1) * np.pi * n)) ** sharp * np.minimum(1, np.minimum(u, 1 - u) * n * 1.5), 0); return L + N * (w * deep)[:, None]
+def curl(x, y, r, a0, turns, grow=.12, n=40): # a spiral that ends in (x, y)
+    t = np.linspace(0, 1, n); a = a0 + turns * 2 * math.pi * (1 - t); R = r * (grow + (1 - grow) * (1 - t)); return np.stack([x + R * np.cos(a), y + R * np.sin(a)], 1)
+W = '#ffffff'
 def along(L):
     d = np.hypot(*np.diff(np.vstack([L, L[:1]]), axis=0).T); return np.concatenate([[0], np.cumsum(d)])
 def noise(X, Y, f, seed=0, oct=3):
@@ -34,7 +39,8 @@ def noise(X, Y, f, seed=0, oct=3):
     return out / tot
 class Sheet:
     def __init__(s, P, px=512, room=.10, over=2):
-        s.L = closed(P); s.R = along(s.L); s.len = s.R[-1]; lo, hi = s.L.min(0) - room, s.L.max(0) + room; s.size = float(max(hi - lo)); c = (lo + hi) / 2; s.x0, s.y0 = float(c[0] - s.size / 2), float(c[1] - s.size / 2)
+        s.L = P if isinstance(P, np.ndarray) else closed(P); # points, or a line that is ready (scallop)
+        s.R = along(s.L); s.len = s.R[-1]; lo, hi = s.L.min(0) - room, s.L.max(0) + room; s.size = float(max(hi - lo)); c = (lo + hi) / 2; s.x0, s.y0 = float(c[0] - s.size / 2), float(c[1] - s.size / 2)
         s.px, s.n = px, px * over; s.q = s.size / s.n; k = (np.arange(s.n) + .5) * s.q; s.X, s.Y = np.meshgrid(s.x0 + k, s.y0 + s.size - k)
         s.D, s.S = s.field(); s.rgb = np.zeros((s.n, s.n, 3)); s.a = np.zeros((s.n, s.n)); s.glow = np.zeros_like(s.a); s.gem = np.zeros_like(s.a); s.far = float(np.hypot(*s.L.T).max())
         s.r = np.hypot(s.X, s.Y); s.th = np.arctan2(s.Y, s.X); s.inn = sm(-s.q, s.q, s.D)
@@ -46,6 +52,13 @@ class Sheet:
         d = np.sqrt(best) * np.where(ins, 1, -1); big = lambda A, m: np.asarray(Image.fromarray(A.astype(np.float32)).resize((s.n, s.n), m), float); return big(d, Image.BILINEAR), big(at / s.len, Image.NEAREST)
     def at(s, k): # a point of the outline, and the way inwards
         r = (k % 1) * s.len; i = min(len(s.L) - 1, int(np.searchsorted(s.R, r, 'right')) - 1); a, b = s.L[i], s.L[(i + 1) % len(s.L)]; u = (r - s.R[i]) / max(1e-9, s.R[i + 1] - s.R[i]); t = (b - a) / max(1e-9, np.hypot(*(b - a))); area = np.sum(s.L[:, 0] * np.roll(s.L[:, 1], -1) - np.roll(s.L[:, 0], -1) * s.L[:, 1]); n = np.array([-t[1], t[0]]) * (1 if area > 0 else -1); return a + (b - a) * u, n
+    def heart(s, x, y): # around a middle: how far on the way to the edge (0..1: it follows the outline), and which way. For flowers, hearts and petals that grow out of the wing itself
+        r = np.hypot(s.X - x, s.Y - y); return r / np.maximum(1e-6, r + np.maximum(0, s.D)), np.arctan2(s.Y - y, s.X - x)
+    def reach(s, x, y, a, most=3): # from there in this direction to the edge -> metres
+        r = np.arange(.01, most, .006); j = np.clip(((x + r * math.cos(a) - s.x0) / s.q).astype(int), 0, s.n - 1); i = np.clip(((s.y0 + s.size - y - r * math.sin(a)) / s.q).astype(int), 0, s.n - 1); out = np.nonzero(s.D[i, j] < 0)[0]; return float(r[out[0]]) if len(out) else most
+    def stone(s, x, y, r, dark, mid, light, turn=0, long=1.35): # a cut gem in a thin bright setting
+        c, q = math.cos(turn), math.sin(turn); b = s.box(x - r * 2, y - r * 2, x + r * 2, y + r * 2); X, Y = s.X[b] - x, s.Y[b] - y; u, v = (X * c + Y * q) / long, -X * q + Y * c; a = np.arctan2(v, u); h = np.hypot(u, v); k = np.pi / 4; e = h * np.cos(np.mod(a + k / 2, k) - k / 2) / math.cos(k / 2) / r; m = lambda z: sm(z + s.q / r, z - s.q / r, e)
+        s.put(m(1.22), light, 1, .3, 1, b); f = np.floor((a + np.pi) / k); g = ramp(np.modf(np.abs(np.sin(f * 2.7 + .6)))[0], (dark, mid, light)); s.put(m(1), g, .55, .5, 1, b); s.put(m(.55), mid, .7, .5, 1, b); s.put(m(.55) * sm(-.1, .5, (v - u) / r), light, .9, .8, .8, b); s.dot(x - r * .3, y + r * .36, r * .17, W, 1, 1)
     def put(s, m, col, glow=0, gem=0, solid=1, box=None): # paint over what is there; m 0..1
         b = box or (slice(None), slice(None)); c = hexc(col) if isinstance(col, str) else col; m = np.clip(m, 0, 1); a0 = s.a[b]; am = m * solid; a = am + a0 * (1 - am); k = np.where(a > 1e-4, am / np.maximum(a, 1e-4), 0)
         s.rgb[b] = mix(s.rgb[b], c, k); s.a[b] = a; s.glow[b] = np.maximum(s.glow[b] * (1 - am), glow * m); s.gem[b] = np.maximum(s.gem[b] * (1 - am), gem * m)
