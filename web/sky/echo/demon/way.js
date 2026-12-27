@@ -7,7 +7,7 @@ import { createKeep } from '../keep/look.js';
 import { createDens } from './dens.js';
 import { wayOf } from '../rules/keep_groups.js';
 import { loadArt } from '../keep/stones.js';
-import { extras, spouts, VOLCANO, RIVER, SPRING } from './scenery.js';
+import { extras, spouts, VOLCANO, RIVER, SPRING, LANDS } from './scenery.js';
 import { createEruption } from './eruption.js';
 
 const { sin, cos, PI, hypot, abs, min, max } = Math, WAIT = 0.55;
@@ -43,7 +43,7 @@ export async function createWay(X) {
 
   // ---- the rings: one shape for all of them
   const geo = new THREE.TorusGeometry(1.15, .1, 5, 24).rotateX(PI / 2), mat = w.look.toon({ kind: 'plain', color: '#FF9A3C', glow: .95 }), fire = new THREE.InstancedMesh(geo, mat, rings.length * 3), m4 = new THREE.Matrix4(); fire.frustumCulled = false; fire.name = 'dc_rings'; K.root.add(fire);
-  const E = art ? createEruption({ T: THREE, ...VOLCANO, low: art.low }) : null, fov = w.camera?.isPerspectiveCamera ? w.camera : null; if (E) K.root.add(E.points);
+  const E = art ? createEruption({ T: THREE, ...VOLCANO, low: art.low, land: LANDS }) : null, fov = w.camera?.isPerspectiveCamera ? w.camera : null; if (E) K.root.add(E.points);
   function burn(now) { let n = 0; for (const { ring: r } of rings) { if (!open(r.open) || hypot(r.x - me.x, r.z - me.z) > 80) continue; for (let i = 0; i < 3; i++) { const k = (now * .45 + i / 3) % 1, s = 1 - .45 * k; fire.setMatrixAt(n++, m4.makeScale(s, 1 - k * .8, s).setPosition(r.x, r.y + .08 + (i ? k * 1.5 : 0), r.z)); } } fire.count = n; fire.visible = n > 0; fire.instanceMatrix.needsUpdate = true; }
 
   function step(dt) {

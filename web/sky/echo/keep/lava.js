@@ -28,14 +28,14 @@ void main() {
   vec3 d = w - cameraPosition; float l = length( d ); d /= l; vec3 c;
   if ( fl.y > 2.5 ) { // a river on a slope. fl.x: across, -1 to 1; fl.z: how many seconds this place lies behind the crater, so it runs faster where it is steep
     float e = abs( fl.x ), s = fl.z - time; vec4 p = texture2D( pic, vec2( s * 0.115, fl.x * 0.62 ) ), r = texture2D( pic, vec2( s * 0.075 + 0.3, fl.x * 0.33 + 0.4 ) );
-    float n = p.g * 0.6 + r.g * 0.4, h = 0.92 - 0.62 * e * e + ( n - 0.5 ) * 0.7, run = smoothstep( 0.30, 0.55, h ), tear = 1.0 - smoothstep( 0.0, 0.24, p.r ), bank = smoothstep( 0.80, 0.93, e ) * ( 1.0 - smoothstep( 0.95, 1.0, e ) ), crust = 0.0;
+    float n = p.g * 0.6 + r.g * 0.4, cool = 0.0, h = 0.92 - 0.62 * e * e + ( n - 0.5 ) * 0.7, run = smoothstep( 0.30, 0.55, h ), tear = 1.0 - smoothstep( 0.0, 0.24, p.r ), bank = smoothstep( 0.80, 0.93, e ) * ( 1.0 - smoothstep( 0.95, 1.0, e ) ), crust = 0.0;
     if ( fl.y < 2.99 ) { // on rock: the sides are uneven and have grown cold, and in a fall rock parts it in tongues that find each other again. This stands still while the lava runs
       float split = ( 2.95 - fl.y ) * 2.5, q = texture2D( pic, vec2( fl.z * 0.19, fl.x * 0.21 + 0.2 ) ).g, x = fl.x + 0.10 * sin( fl.z * 2.1 ) + ( q - 0.5 ) * 0.22;
       float gap = min( abs( x + 0.30 ) - 0.15 * split * ( 0.5 + q ), abs( x - 0.33 ) - 0.12 * split * ( 1.4 - q ) - 0.05 * split + 0.03 ); if ( split < 0.02 ) gap = 1.0;
       float side = max( max( e + ( q - 0.5 ) * 0.62, 0.92 - gap * 3.2 ), smoothstep( 0.62, 0.97, e ) ); if ( side > 0.94 ) discard;
-      crust = smoothstep( 0.70, 0.86, side ); bank = smoothstep( 0.52, 0.70, side ) * ( 1.0 - crust ) * 0.5; h = 0.95 - 0.66 * side * side + ( n - 0.5 ) * 0.7; run = smoothstep( 0.30, 0.55, h ); }
+      crust = smoothstep( 0.70, 0.86, side ); bank = smoothstep( 0.52, 0.70, side ) * ( 1.0 - crust ) * 0.5; h = 0.95 - 0.66 * side * side + ( n - 0.5 ) * 0.7; cool = smoothstep( 0.10, 0.62, split ); run = smoothstep( 0.30, 0.55, h ) * ( 1.0 - cool * smoothstep( 0.38, 0.62, r.r + ( n - 0.5 ) * 0.5 ) ); } // after the lip it cools: redder, with flecks of dark crust that ride along
     float torn = fl.y - 3.0; if ( torn > 0.02 && n + 0.25 * ( 1.0 - e ) < torn * 0.95 + e * torn * 0.5 ) discard; h -= torn * 0.35; // on a long way down it breaks into drops
-    c = heat( mix( 0.10 + tear * 0.5, 0.36 + 0.44 * h + ( n - 0.5 ) * 0.7 + tear * 0.22 - smoothstep( 0.36, 0.75, r.r ) * 0.30, run ) + bank * 0.5 );
+    c = heat( mix( 0.10 + tear * 0.5, 0.36 + 0.44 * h + ( n - 0.5 ) * 0.7 + tear * 0.22 - smoothstep( 0.36, 0.75, r.r ) * 0.30 - cool * 0.22, run ) + bank * ( 0.5 - cool * 0.2 ) );
     c = mix( c, vec3( 0.030, 0.023, 0.030 ) * ( 0.6 + 0.8 * r.g ) + heat( tear * 0.42 ) * 0.5, crust );
   } else if ( fl.y > 0.5 ) { // a fall: long strands, torn into drops of light and dark on their way
     float s = texture2D( pic, vec2( fl.x * 0.16, w.y * 0.013 + time * 0.1 ) ).a, k = texture2D( pic, vec2( fl.x * 0.31 + 0.4, w.y * 0.030 + time * 0.2 ) ).a, side = fl.y < 1.5 ? 0.0 : 1.0;
