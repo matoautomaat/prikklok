@@ -50,7 +50,7 @@ export const MOST = { nian: .34, donderwiek: .34, ashyoke: .34, croaker: .34, sk
 export const mostBy = (F, e) => e.life === undefined && MOST[e.boss] ? MOST[e.boss] * F.hero.max : inYard(F, e) ? (plain(e) ? YARD.least : YARD.most) * F.hero.max : Infinity;
 // The small ones of Lantern Deep fight with the same new blows (rt_mountain.js), and take as much of you as they did before.
 const SMALL = { krakel: .55, diepbek: .55, holle: .6 }; // MOUNTAIN
-export const LORDS = { knell: 1.22, ozmarel: .87, vhorrak: .53, vesper: .82 }; // in the open, without the gifts of a run, as hard as the other giants (measured with one and the same clumsy player)
+export const LORDS = { knell: 1.22, ozmarel: .87, vhorrak: .5, vesper: .82 }; // in the open, without the gifts of a run, as hard as the other giants (measured with one and the same clumsy player)
 // The yards of the demon castle, by level: [level, so many times the life of a small one, of a big one, so many times as hard]. Between two of them it goes evenly. Not for who a lord calls.
 export const YARD = { at: [[9, 30, 4, 9.5], [13, 26, 5, 10], [17, 20, 6, 7.8], [19, 17, 5, 6.5], [21, 18, 5.2, 6.8], [24, 18, 5, 7], [26, 16, 4.5, 6.5], [28, 15, 4.5, 6.2], [31, 13, 4.5, 6.2], [35, 10, 4.8, 7], [39, 9, 6.5, 9], [45, 8, 4, 5]], most: .35, plain: .145, called: .19, least: .09 }; // most: one blow of a yard never takes a greater share of your life, least: a normal one. plain, called: a normal attack nobody can dodge counts for so much in a yard, and of who a lord calls
 export function yardOf(level) {
