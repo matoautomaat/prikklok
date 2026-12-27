@@ -28,5 +28,6 @@ for (const low of [true, false]) test(`no block of the rim stands in the way in 
 test('the two horns of the cage and the rim open when they stand between you and the lens', () => {
   const at = inTheWay(); assert.equal(at.length, 4); for (const p of at) { const d = Math.hypot(p.x - YARD.x, p.z - YARD.z); assert.ok(d > YARD.r - .5 && d < YARD.r + 2.5, 'on the rim: ' + d); }
   assert.match(readFileSync(new URL('../../web/sky/echo/snow/cage.js', import.meta.url), 'utf8'), /w\.opens\?\.\(o, inTheWay\(\)\)/);
+  assert.match(readFileSync(new URL('../../web/sky/echo/snow/cage.js', import.meta.url), 'utf8'), /w\.opens\?\.\(shields\)/); // their chains hang right before her door
   assert.match(readFileSync(new URL('../../web/sky/echo/peak_yard.js', import.meta.url), 'utf8'), /w\.opens\?\.\(stone, /);
 });
