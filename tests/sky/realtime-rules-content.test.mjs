@@ -62,7 +62,7 @@ test('all signature perks trigger in combat, echoes cannot repeat themselves', (
       case 'phoenix': assert.ok(F.hero.revived && F.hero.hp === 40); break;
       case 'moon': assert.ok(hits(log).some(e => e.element === 'wind')); break;
       case 'storm': assert.ok(hits(log).some(e => e.element === 'lightning')); break;
-      case 'blood': assert.ok(F.hero.hp > 60); break;
+      case 'blood': { const plain = trial([], { perk: null, crit: 0 }); plain.hero.hp = 60; assert.ok(F.hero.hp <= 60 && F.primary.hp < plain.primary.hp && hits(log).length > hits(play(plain, 124, combo)).length); break; } // cuts twice, heals nothing
       case 'celestial': assert.ok(hits(log).some(e => e.element === 'wind')); break;
       case 'echo': assert.equal(hits(log).filter(e => e.element === 'shadow').length, 3); break;
     }
