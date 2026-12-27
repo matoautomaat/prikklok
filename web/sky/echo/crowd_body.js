@@ -15,6 +15,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { breather, loadCrowd, ease, loll } from './crowd_pack.js';
 import { picture, once, sheet } from '../fetch.js';
 import { things, HOLD } from './crowd_things.js';
+import { GRIP as PONG } from './ball/pong_body.js';
 
 const { sin, cos, sqrt, min, max, abs, PI, hypot, floor, atan2, acos } = Math, TAU = PI * 2, here = p => new URL(p, import.meta.url).href, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - TAU * Math.round(a / TAU), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // goals. hips: x y z, forward, turned, over; body: forward, turned, to the side; head: turned, down, over (seen from the feet, so it stays level when the body bends);
@@ -28,6 +29,7 @@ const F1 = new Float64Array(NG), F2 = new Float64Array(NG), D2 = new Float64Arra
 // how a hand holds (right hand; the left one mirrors it): where the fingers point, where the palm looks, how far they are bent, elbow out
 const UP = (d, u, c, e = 0.1) => [...d, u[1] * d[2] - u[2] * d[1], u[2] * d[0] - u[0] * d[2], u[0] * d[1] - u[1] * d[0], c, e]; // with the thumb towards u: for what stands upright in the hand
 export const GRIPS = {
+  pong: PONG, // the hand with the bat follows the stroke (ball/pong_body.js)
   table: [0.42, -0.10, 0.90, 0.10, -0.99, -0.06, 0.32, 0.12], edge: [0.30, 0.10, 0.95, 0.14, -0.98, 0.12, 0.55, 0.1], lap: [0.52, -0.20, 0.83, 0, -0.98, -0.18, 0.30, 0.18], fold: [0.93, -0.30, 0.20, 0.06, -0.30, -0.95, 0.45, 0.2], under: [0.95, -0.22, 0.24, -0.02, 0.62, -0.78, 0.35, 0.2],
   sticks: [0.36, -0.14, 0.92, 0.46, -0.86, -0.22, 0.95, 0.18], bite: [0.80, 0.34, -0.50, -0.30, -0.50, -0.81, 0.95, 0.10], glass: UP([0.62, -0.06, 0.78], [0, 1, 0.02], 0.72), lift: UP([0.80, 0.02, 0.58], [0, 1, -0.08], 0.75, 0.10), sip: UP([0.86, 0.26, 0.10], [-0.05, 0.84, -0.54], 0.75, 0.14), toast: UP([0.70, 0.12, 0.70], [0, 0.96, 0.28], 0.72, 0.15),
   palm: [0.62, 0.04, 0.78, -0.05, 1, 0.04, 0.42, 0.1], tray: [0.28, 0.02, 0.96, 0, 1, 0, 0.12, -0.05], give: [0.22, -0.06, 0.97, 0.10, 0.99, 0.05, 0.25, 0.05], rim: [0.96, -0.03, 0.26, 0.02, 1, 0.02, 0.22, 0.30], wave: [0.05, 0.99, 0.10, 0.06, -0.10, 0.99, 0.08, 0.5], open: [0.36, 0.42, 0.83, 0.55, 0.72, -0.42, 0.22, 0.12], tell: [0.55, 0.28, 0.78, 0.40, 0.84, -0.36, 0.30, 0.15], chin: [0.42, 0.78, -0.46, -0.16, -0.42, -0.89, 0.95, 0.25], mouth: [0.72, 0.60, -0.34, -0.25, -0.20, -0.95, 0.25, 0.14], heart: [0.86, 0.30, -0.10, -0.05, -0.15, -0.98, 0.2, 0.3],
