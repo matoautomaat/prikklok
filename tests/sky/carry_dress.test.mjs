@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { read } from '../../web/sky/echo/folk_draw.js';
-import { lay, rows, createDrape } from '../../web/sky/echo/drape.js';
+import { lay, rows, createDrape, draping } from '../../web/sky/echo/drape.js';
 
 const load = (file, kind) => { let b = readFileSync(new URL(`../../web/sky/assets/${file}.pack`, import.meta.url)); if (b[0] === 0x1f) b = gunzipSync(b); const { extras, parts } = read(new Uint8Array(b)), names = extras.bones.human.map(q => q[0]); return { I: Object.fromEntries(names.map((n, i) => [n, i])), names, REST: extras.folk[kind].rest, near: parts[kind], far: parts[kind + '~'], light: parts[kind + '-'] /* a weak phone draws this one near by */ }; };
 const DRESS = ['sable', 'eira', 'elowen', 'maud', 'orin', 'kael', 'vesperman'], all = [...DRESS.map(k => ['tales_' + k, k]), ['folk', 'princess']];
@@ -26,4 +26,9 @@ test('set down: the dress is exactly what it was, and the light shape too', () =
 test('the dress is made for the shape that is drawn: a weak phone has a lighter one near by', () => {
   const pose = readFileSync(new URL('../../web/sky/echo/carry_pose.js', import.meta.url), 'utf8'), draw = readFileSync(new URL('../../web/sky/echo/folk_draw.js', import.meta.url), 'utf8');
   assert.match(pose, /of\(D\.lot\(P\.kindKey\)\.shape, \['near', 'pen'\]\)/); assert.match(draw, /geometry\(shape\)/); assert.ok(load('tales_kael', 'kael').light, 'the men have one');
+});
+test('the work on a dress comes in small steps, so nothing stands still when you lift', () => {
+  const { I, REST, near } = load('tales_sable', 'sable'), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(near.P.slice(), 3)); for (const [k, l, m, n] of [['normal', near.N, 4, true], ['skinIndex', near.J, 4], ['skinWeight', near.W, 4]]) g.setAttribute(k, new T.BufferAttribute(l.slice(), m, n)); g.setIndex(new T.BufferAttribute(near.I.slice(), 1)); const was = g.attributes.position.array.slice(0, 300);
+  const work = draping([{ part: near, all: [{ g }] }], T, I, REST); let n = 0, q; while (!(q = work.next()).done) n++; assert.ok(n > 60, `${n} steps`); assert.deepEqual(g.attributes.position.array.slice(0, 300), was); q.value.set(1); q.value.set(0); assert.deepEqual(g.attributes.position.array.slice(0, 300), was);
+  const carry = readFileSync(new URL('../../web/sky/echo/carry.js', import.meta.url), 'utf8'); assert.match(carry, /if \(soon\) hold\.ready\(soon\)/);
 });
