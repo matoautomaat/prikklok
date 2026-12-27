@@ -84,7 +84,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   // ------------------------------------------------------------ a step of the rules
   const dir = { x: 0, z: 0 }, hands = { me: { x: 0, z: 0, jump: false, slide: false, use: false } }, I = hands.me, seen = {};
   function step() {
-    if (play()) parts.ride?.step?.(DT); I.runScale = play() ? parts.ride?.speed ?? 1 : 1; old.x = p.x; old.y = p.y; old.z = p.z; old.yaw = p.yaw;
+    if (play()) parts.ride?.step?.(DT); I.runScale = play() ? (parts.ride?.speed ?? 1) * (parts.resto?.pace ?? 1) : 1; old.x = p.x; old.y = p.y; old.z = p.z; old.yaw = p.yaw;
     const combat = parts.combat;
     if (combat?.paused) return;
     if (combat?.on) { const q = input.read(); if (q.x || q.z) G.hand = real; combat.move(q, I); }

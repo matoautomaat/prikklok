@@ -1,5 +1,5 @@
 import {cream,navy,gold,wood,teal,glow,PI,sin,cos,hypot,sides} from './kit.js';
-import {S,districts,visits,ring,byId,walk,ramps,TAU} from '../../places/park.js';
+import {S,districts,visits,finale,ring,byId,walk,ramps,TAU} from '../../places/park.js';
 import {facades,roof,brass,jade,cinnabar} from './facades.js';
 import {palace} from './palace.js';
 
@@ -75,7 +75,7 @@ export function town(X,K){
   for(const g of visits){
     const {x,z,d,seconds}=g,c=districts[d][4];
     const sub=seconds?seconds+' s   /   '+(['forge','cinder','astro'].includes(g.id)?(zh?'刺激':'Fast'):(zh?'舒缓':'Gentle')):'';
-    const u=x+(g.kind==='show'||!seconds?6.75:3.64);
+    const u=x+(g===finale?-6.75:g.kind==='show'||!seconds?6.75:3.64); // the finale's board stands left: the party stage is on the right
     sign(word(g),u,2.24,z+.25,4,0,sub,c);
     post(wood,u,1.31,z,.115,2.62);post(brass,u,.28,z,.23,.56);
     shape('gem',gold,u,2.92,z,.132,.24,.132);

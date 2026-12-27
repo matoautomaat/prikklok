@@ -13,6 +13,7 @@ import { replay } from '../../supabase/functions/echo/sky/combat/profile_replay.
 import { FILM } from '../../web/sky/combat/spell_scene.js';
 import { POSE } from '../../web/sky/combat/spell_pose.js';
 import { powerOf } from '../../web/sky/echo/skills.js';
+import { OWN_COLOUR, dye, dyeOf, hueOf, inkOf } from '../../web/sky/combat/own_colour.js';
 import '../../web/sky/combat/sound_spells.js';
 import picture from '../../web/sky/combat/view_more_starless.js';
 import sound from '../../web/sky/combat/sound_more_starless.js';
@@ -54,6 +55,9 @@ test('a fight or a win from before the change is refused as "the game was update
   const t = createTape(); for (let i = 0; i < 40; i++) t.push({ x: .4, attack: i % 9 === 0 }); const old = '4' + t.encode().slice(1), code = p => p.then(() => 'played', e => e.code);
   assert.equal(await code(replay({ land: 'isles', setup: { version: 'before', start: 1 } }, old, 400)), 'old'); // the version of the rules is looked at first
   assert.equal(await code(replay({ land: 'isles', setup: { version: HUNT_VERSION, start: 1 } }, old, 400)), 'bad'); // nobody can have this one: a page with these rules writes 5
+});
+test('64 is cast in the colour of whoever casts it, also for a friend who looks on; the button keeps one colour', () => {
+  const inks = Object.keys(OWN_COLOUR).map(who => { assert.equal(dyeOf(who, 64), OWN_COLOUR[who]); assert.notEqual(dye(dyeOf(who, 64), 0x6a2ad8), 0x6a2ad8); assert.equal(hueOf(who, 64), hueOf(null, 64)); return inkOf(who, 64); }); assert.equal(new Set(inks).size, 5); assert.ok(inkOf(undefined, 64) > 0);
 });
 const kits = extra => { const cam = new T.PerspectiveCamera(50, .5, .1, 500); cam.position.set(0, 5, 9); cam.updateMatrixWorld(); return stub({ as() { return this; }, camera: cam, dt: 1 / 60, back: new T.Vector3(0, 0, 1), right: new T.Vector3(1, 0, 0), up: new T.Vector3(0, 1, 0), look: { dark: [], eclipse(k) { this.dark.push(k); } }, ...extra }); };
 test('the pictures begin and end with the spell, dim the day and stay small', () => {
