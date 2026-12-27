@@ -3,7 +3,7 @@
 import sys, subprocess, os
 import numpy as np
 SR = 48000; HERE = os.path.dirname(os.path.abspath(__file__)); SP = os.path.join(HERE, '../../../web/sky/assets/spell/')
-AT = dict(sleep=0, free=2.2, hand=4.6, arm=6.7, hair=8.1, eyes=10.6, turn=13.2, dress=16.6, shoe=18.5, empty=20.0, wings=22.0, whole=23.7); END = 28.0; N = int((END + .6) * SR)
+AT = dict(sleep=0, free=2.2, hand=4.6, arm=6.7, hair=8.1, braid=9.85, eyes=10.6, turn=13.2, dress=16.6, shoe=18.5, empty=20.0, wings=22.0, whole=23.7); END = 28.0; N = int((END + .6) * SR)
 rng = np.random.default_rng(7); dry = np.zeros((N, 2)); wet = np.zeros((N, 2))
 hz = lambda m: 440 * 2 ** ((m - 69) / 12)
 NOTE = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
@@ -47,7 +47,7 @@ for i, k in enumerate(sorted([.10, .54, .28, .72, .18, .62, .42])): t = 2.2 + k 
 chord(['A2', 'E3', 'C4', 'G4'], 4.6, 2.1, .080, bright=1300); roll(['A3', 'C4', 'E4', 'G4', 'B4', 'C5', 'E5', 'G5', 'B5', 'E6'], 5.10, .10, .17); put(rec('ring_draw', .7), 5.1, .16, -.4, .6); put(rec('ring_ping_a'), 6.45, .10, -.3, .7)
 chord(['D3', 'A3', 'F#4', 'C5'], 6.7, 1.4, .080, bright=1500); roll(['D4', 'F#4', 'A4', 'C5', 'E5', 'F#5', 'A5', 'D6'], 6.82, .085, .17); put(rec('ring_ping_b'), 7.85, .10, .4, .7)
 # 5 her hair: a warm chord, a wide run up and down, five roses are five bells
-chord(['B2', 'G3', 'D4', 'B4'], 8.1, 2.5, .090, bright=1700); put(air(1.5, 500, 3200, lambda t: np.sin(np.pi * t) ** 1.5), 8.1, .07, .1); roll(['G4', 'B4', 'D5', 'E5', 'G5', 'B5', 'D6', 'E6', 'G6'], 8.35, .07, .13); song([(1.25 + .15 * i, s) for i, s in enumerate(['D5', 'E5', 'G5', 'B5', 'D6'])], 8.1, .17)
+chord(['B2', 'G3', 'D4', 'B4'], 8.1, 2.5, .090, bright=1700); put(air(1.5, 500, 3200, lambda t: np.sin(np.pi * t) ** 1.5), 8.1, .07, .1); roll(['G4', 'B4', 'D5', 'E5', 'G5', 'B5', 'D6', 'E6', 'G6'], 8.35, .07, .13); song([(.38 + .25 * i, s) for i, s in enumerate(['D5', 'E5', 'G5', 'B5', 'D6'])], 8.1, .17)
 # 6 her eyes: nearly still; the melody of the film for the first time
 chord(['C3', 'G3', 'D4'], 10.6, 2.6, .060, up=.8, bright=1000); song([(.42, 'E5'), (.80, 'G5'), (1.18, 'D6'), (1.90, 'B5'), (2.22, 'C6')], 10.6, .20); put(rec('altar_bell', 1.5), 11.4, .06, 0, .8)
 # 7 the long turn: a pulse, four chords that climb, choir comes in
