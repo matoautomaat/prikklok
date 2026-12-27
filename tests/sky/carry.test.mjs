@@ -18,9 +18,9 @@ const folk = (x, y, z) => ({ x, y, z, yaw: 0, vx: 0, vz: 0, t: 0, size: 1, on: t
 function world() {
   const C = castle(), you = hero(), p = { x: -6, y: 0, z: -8, vx: 0, vy: 0, vz: 0, yaw: 0, ground: {}, glide: false, dead: 0 }, X = {}, her = folk(-5.2, 0, -7.6), sable = folk(-60, 0, 0), S = { free: true }, words = [];
   const guest = { id: 'apple', ready: true, busy: false, castle: null, out: null, figure: { P: her, root: new T.Group(), yaw: 0 }, hold(on) { words.push(on); this.ready = !on; return true; } }, parts = { guest, tales: { all: [{ id: 'sea', row: TALE.sea, art: {}, step: null, A: { sea: sable } }] } }, played = [];
-  const Y = createCarry({ C, w: { look: { isWaiting: r => r === S.waits } }, p, X, me: p, you, parts, root: { querySelector: () => ({ append() {} }) }, ui: {}, t: Object.assign(k => k, { of: v => v[0] }), store: {}, audio: { play: k => played.push(k) }, free: () => S.free });
+  const w = { look: { isWaiting: r => r === S.waits } }, Y = createCarry({ C, w, p, X, me: p, you, parts, root: { querySelector: () => ({ append() {} }) }, ui: {}, t: Object.assign(k => k, { of: v => v[0] }), store: {}, audio: { play: k => played.push(k) }, free: () => S.free });
   const step = (sec, f) => { for (let i = 0; i < Math.round(sec / DT); i++) { f?.(); Y.pose(DT); you.root.position.set(p.x, p.y, p.z); you.root.rotation.y = p.yaw; you.root.updateMatrixWorld(true); X.body?.(you, DT); you.root.updateMatrixWorld(true); Y.place(DT); Y.update(DT); } };
-  return { C, p, X, Y, S, her, sable, guest, parts, words, step, you };
+  return { w, C, p, X, Y, S, her, sable, guest, parts, words, step, you };
 }
 const near = (a, b, d) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < d;
 
@@ -63,6 +63,10 @@ test('past the side of a stair you brush the wall for a moment: she stays in you
   const { HOLD } = await import('../../web/sky/echo/carry.js'), g = world(); g.step(1); g.Y.toggle(); g.step(NOD + LIFT + 0.1); g.p.ground = null; g.p.sinking = true; g.step(0.25); assert.ok(g.Y.arms); g.p.sinking = false; g.step(0.1); g.p.sinking = true; g.step(0.25); assert.ok(g.Y.arms, 'every time anew'); g.step(HOLD); assert.ok(!g.Y.arms); g.step(1); assert.ok(!g.Y.on);
   g.p.ground = {}; g.step(1); assert.ok(!g.Y.toggle(), 'nobody is lifted there'); g.p.sinking = false; g.step(1); assert.ok(g.Y.toggle());
 });
+test('who sleeps in your arms is not lost by a hop against a door post', async () => {
+  const g = world(), q = { id: 'thorn', kind: 'rose', a: folk(-5.2, 0, -7.6), name: '', asleep: true, hold: () => true }; g.step(1); assert.ok(g.Y.take(q)); g.step(2); assert.ok(g.Y.arms);
+  g.p.ground = null; g.p.sinking = true; g.step(0.9); assert.ok(g.Y.arms); g.step(1.2); assert.ok(!g.Y.arms, 'a long slide down a tower still needs your hands');
+});
 test('in the hall of the castle the small button says what it does there, and the free ones are who may be lifted', async () => {
   const { readFile } = await import('node:fs/promises'), read = f => readFile(new URL('../../web/sky/' + f, import.meta.url), 'utf8'), main = await read('main.js'), hall = await read('echo/vesper/hall.js'), carry = await read('echo/carry.js');
   assert.match(main, /R\?\.id\?\.startsWith\?\.\('hall\.'\) \? R : null/); assert.match(main, /o\.second\(q \? \{ label: q\.label, use:/); assert.match(carry, /o\.label \|\| t\('tl\.talk'\)/); assert.match(hall, /id: 'hall\.' \+ id/); assert.match(hall, /get free\(\)/); assert.match(hall, /!there\(\) && parts\.carry\?\.figure !== a/, 'not left standing in a new fight');
@@ -70,4 +74,10 @@ test('in the hall of the castle the small button says what it does there, and th
 test('on a low screen on its side the small button stands beside Carry, not under the round buttons of playing together', async () => {
   const { readFile } = await import('node:fs/promises'), css = await readFile(new URL('../../web/sky/echo/carry.css', import.meta.url), 'utf8');
   assert.match(css, /@media \(orientation:landscape\) and \(max-height:440px\) \{ \.sky \.sky-act \.sky-do\.cy-talk \{ position:absolute; right:calc\(100% \+ 8px\)/);
+});
+
+test('you sit at a table: who you set down does not stay between the lens and you, she is thin at once and walks home', () => {
+  const g = world(); g.guest.id = null; g.her.on = false; g.sable.set(-5.2, 0, -7.6, 0.4); g.step(1); g.Y.toggle(); g.step(2); g.Y.toggle(); g.step(DOWN + 0.2); assert.equal(g.Y.back.length, 1); assert.equal(g.sable.shown, 1);
+  const s = g.sable, seat = { x: s.x, y: 0, z: s.z - 0.7, px: s.x, pz: s.z - 0.3 }; g.w.camera = { position: { x: s.x, y: 1.5, z: s.z + 1.2 } }; g.w.seated = seat; g.step(DT); assert.ok(s.shown < 0.2, `${s.shown}`);
+  g.w.camera.position.z = s.z - 3; g.step(DT); assert.equal(s.shown, 1, 'not before you: there as always'); g.w.camera.position.z = s.z + 1.2; g.step(DT); g.w.seated = null; g.step(DT); assert.equal(s.shown, 1, 'you stand up');
 });
