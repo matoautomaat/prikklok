@@ -135,3 +135,14 @@ test('LONG: his 52 is the weapon he really holds, long and of light: every kind,
     R.go(10); assert.equal(light().length, 0, weapon + ' is itself again'); assert.ok(R.named(kind === 'hammer' ? 'spear' : kind).length > 0); R.V.dispose(); assert.equal(light().length, 0);
   }
 });
+
+test('whoever watches the film of his ultimate does not see the same spell again in the field; whoever sees no film does', async () => {
+  for (const film of [false, true]) {
+    const R = await rig(), q = R.L[0]; R.fight(q, {}, n => ({ skill: n === 20 ? 38 : 0 })); if (film) q.F.film = { id: 38, act: { kind: 'cast', skill: 38, t: 1, contact: .3, duration: 99, yaw: 0 } };
+    let most = 0; R.go(4, () => { most = Math.max(most, R.V.all.get(q.F).spells.filter(s => s.form === 'petals').length); }); assert.equal(most > 0, !film, 'film ' + film + ': ' + most); R.V.dispose();
+  }
+});
+
+test('a spell that had begun before the film was there makes room for it', async () => {
+  const R = await rig(), q = R.L[0]; R.fight(q, {}, n => ({ skill: n === 20 ? 38 : 0 })); assert.notEqual(R.go(4, () => R.V.all.get(q.F).spells.some(s => s.form === 'petals')), null); q.F.film = { id: 38, act: { kind: 'cast', skill: 38, t: 1, contact: .3, duration: 99, yaw: 0 } }; R.go(0.1); assert.ok(!R.V.all.get(q.F).spells.some(s => s.form === 'petals')); R.V.dispose();
+});
