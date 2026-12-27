@@ -6,6 +6,9 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__)); WEB = os.path.join(HERE, '..', '..', 'web', 'sky'); W, H, PAD = 128, 96, .06
+# a lid that is fuller than the first one, for eyes with long corners: half its width, its upper and lower edge, in half sizes of the first lid (tales_lids.mjs has the same three and makes its shape);
+# and for each eye the line under the brow (height in the middle, slope): over it nothing is painted
+FULL = dict(shuo=(1.10, 1.20, 1.18), una=(1.10, 1.20, 1.18)); BROW = dict(shuo=((1.40, .625), (1.04, 0)), una=((1.29, .68), (1.06, 0)))
 READ = """import fs from 'node:fs';import zlib from 'node:zlib';const {read}=await import(process.argv[1]+'/echo/folk_draw.js');let b=fs.readFileSync(process.argv[1]+'/assets/tales_'+process.argv[2]+'.pack');if(b[0]===31)b=zlib.gunzipSync(b);
 const {parts,extras}=read(new Uint8Array(b)),p=parts[process.argv[2]],a=x=>Array.from(x);process.stdout.write(JSON.stringify({B:extras.bones.human.map(b=>b[0]),P:a(p.P),U:a(p.U),J:a(p.J),I:a(p.I)}))"""
 def step(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -13,8 +16,8 @@ def one(who):
     d = json.loads(subprocess.run(['node', '--input-type=module', '-e', READ, os.path.abspath(WEB), who], stdout=subprocess.PIPE, check=True).stdout); P = np.array(d['P']).reshape(-1, 3); U = np.array(d['U']).reshape(-1, 2) / 65535; J = np.array(d['J']).reshape(-1, 4)[:, 0]; I = np.array(d['I']).reshape(-1, 3)
     im = np.asarray(Image.open(f'{WEB}/assets/tales_{who}.webp').convert('RGB'), float); lid = J == d['B'].index('eyes'); mid = P[lid, 0].mean(); F = I[~lid[I].any(1) & (J[I[:, 0]] == d['B'].index('head'))]; out = np.zeros((H, 2 * W, 3))
     for k in (0, 1):
-        q = P[lid & ((P[:, 0] > mid) == (k == 0))]; lo, hi = q.min(0), q.max(0); g = (hi - lo) * PAD; M = 40; px = (hi[0] - lo[0] + 2 * g[0]) / W; py = (hi[1] - lo[1] + 2 * g[1]) / H # a wide border round it, to see the skin
-        X = lo[0] - g[0] + (np.arange(W + 2 * M) - M + .5) * px; Y = hi[1] + g[1] - (np.arange(H + 2 * M) - M + .5) * py; Z = np.full((len(Y), len(X)), -9.); C = np.zeros((len(Y), len(X), 3)); gx, gy = np.meshgrid(X, Y)
+        q = P[lid & ((P[:, 0] > mid) == (k == 0))]; lo, hi = q.min(0), q.max(0); cx, hx = (lo + hi) / 2, (hi - lo) / 2; full_ = FULL.get(who); lo_, hi_ = (cx + hx * A(-full_[0], -full_[2], 0), cx + hx * A(full_[0], full_[1], 0)) if full_ else (lo, hi); g = (hi_ - lo_) * PAD; M = 40; px = (hi_[0] - lo_[0] + 2 * g[0]) / W; py = (hi_[1] - lo_[1] + 2 * g[1]) / H # a wide border round it, to see the skin
+        X = lo_[0] - g[0] + (np.arange(W + 2 * M) - M + .5) * px; Y = hi_[1] + g[1] - (np.arange(H + 2 * M) - M + .5) * py; Z = np.full((len(Y), len(X)), -9.); C = np.zeros((len(Y), len(X), 3)); gx, gy = np.meshgrid(X, Y)
         for t in F:
             a, b, c = P[t]
             if max(a[0], b[0], c[0]) < X[0] or min(a[0], b[0], c[0]) > X[-1] or max(a[1], b[1], c[1]) < Y[-1] or min(a[1], b[1], c[1]) > Y[0] or min(a[2], b[2], c[2]) < q[:, 2].min() - .06: continue
@@ -28,7 +31,10 @@ def one(who):
         skin = nd.binary_erosion(skin, iterations=1); near = np.zeros_like(C); full = np.zeros(C.shape[:2])
         for s in (4, 8, 16, 32): # first what is close, then further
             w = nd.gaussian_filter(skin.astype(float), s); c = np.stack([nd.gaussian_filter(C[..., j] * skin, s) for j in range(3)], -1) / (w[..., None] + 1e-6); a = (1 - full) * step(.02, .16, w); near += c * a[..., None]; full += a
-        S = (near + tone * (1e-4)) / (full[..., None] + 1e-4); clean = nd.gaussian_filter(skin.astype(float), 1.6); S = S * (1 - clean[..., None]) + C * clean[..., None]
+        S = (near + tone * (1e-4)) / (full[..., None] + 1e-4); clean = nd.gaussian_filter(skin.astype(float), 1.6); 
+        if full_: # everything of the eye goes, corners and lashes too, and what lies round it stays as it is
+            m, up = BROW[who][k]; own = step(1.12, .98, (np.abs(ex) ** 4 + np.abs(np.where(ey > 0, ey / full_[1], ey / full_[2] * 1.04)) ** 4) ** .25) * step(m, m - .10, ey - up * ex); clean = 1 - own
+        S = S * (1 - clean[..., None]) + C * clean[..., None]
         dark = C[(r < 1.05) & (L < np.percentile(L[r < 1.05], 8))].mean(0); fine = lambda y, th: np.exp(-(y / th) ** 2)
         S = S * (1 - .10 * np.clip(1 - r, 0, 1)[..., None] ** .6 * A(.7, 1.0, .9)); inside = step(1.02, .86, np.abs(ex))
         crease = fine(ey - (.62 - .30 * ex ** 2), .055) * inside * .22; S = S * (1 - crease[..., None]) + (tone * .55 + dark * .45) * crease[..., None]
