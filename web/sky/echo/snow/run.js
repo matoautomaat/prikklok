@@ -66,7 +66,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
   function memories(f, s, dt, still) {
     if (s.e !== 1 || !f.B || f.mode !== 'follow' || still || f.bye || title || talk.on || talk.asks) return; if (chat.t < 0) chat.t = 0; chat.t += dt; const STEP = [[2, 'home_1'], [20, 'home_2'], [45, 'home_3']];
     if (land === 'skerry') { if (!chat.right && chat.t > 3) { chat.right = true; K.say(f.B, 'right'); } return; } if (!chat.wrong && !chat.here && chat.t > 6 && land !== 'peak') { chat.wrong = true; K.say(f.B, 'wrong'); return; }
-    if (told(s.n + '.m') && !chat.here) return; const q = STEP[chat.i]; if (q && chat.t > q[0]) { chat.i++; K.say(f.B, q[1]); if (chat.i === 1) setTimeout(() => { if (!gone) note('goal_1', 'home'); }, 4500); } if (chat.t > 90 && !chat.goal && plain(s) /* five minutes together: the quest on the screen says it plainly at the same moment */) { chat.goal = true; goal(s); }
+    if (told(s.n + '.m') && !chat.here) return; const q = STEP[chat.i]; if (q && chat.t > q[0]) { chat.i++; K.say(f.B, q[1]); } if (chat.t > 90 && !chat.goal && plain(s) /* five minutes together: the quest on the screen says it plainly at the same moment */) { chat.goal = true; goal(s); }
   }
   const goal = s => { tell(s.n + '.m'); tell('home'); note('goal_2', 'home'); };
   let quiet = 0, zone = null, title = 3.4; // the name of the area stands in the picture for a moment: nobody speaks through it

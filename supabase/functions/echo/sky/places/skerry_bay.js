@@ -12,7 +12,7 @@ export function shore(a) {
   return 19.6 + (r - 19.6) * k + k * step(PI, 2.6, s) * (.45 * sin(a * 9 + 1) + .25 * sin(a * 17));
 }
 // how far you see the water. Before the land it ends at the shore; on the open side it goes on, and there it falls
-export function brim(a) { a = a > PI ? a - 2 * PI : a; const b = a < LAND.from ? a + 2 * PI : a, k = step(LAND.to, LAND.to + .42, b) * step(2 * PI + LAND.from, 2 * PI + LAND.from - .42, b); return shore(a) + k * (13.5 + 1.6 * sin(b * 5 + 1) + .9 * sin(b * 13)); }
+export function brim(a) { a = a > PI ? a - 2 * PI : a; const b = a < LAND.from ? a + 2 * PI : a, k = step(LAND.to, LAND.to + .42, b) * step(2 * PI + LAND.from, 2 * PI + LAND.from - .42, b); return shore(a) + k * (9.4 + 3.7 * sin(b * 3 + .4) + 2.1 * sin(b * 7 + 2) + .9 * sin(b * 13)); }
 export const wet = (x, z) => { const d = hypot(x -= BAY.x, z -= BAY.z); return d < 19 || d < 50 && d < brim(atan2(x, z)); }; // world places
 // what you stand on: the ground of the land, with the bay cut out of it. back: so far behind the edge it goes down already
 export const dip = (top, back = 0) => (x, z) => {
