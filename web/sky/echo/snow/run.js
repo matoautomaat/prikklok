@@ -4,6 +4,7 @@
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { KEEP, TICK, isStanding } from '../rules/snow.js';
 import { plain } from '../rules/quests.js';
+import { createHands } from './hands.js';
 import { createTalk } from '../tales/talk.js';
 import { PLACES, inFoot, H } from './places.js';
 import { END } from './cues.js';
@@ -70,7 +71,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
   const who = () => word(isStanding(state(), now()) ? 'name' : state().e ? 'girl_name' : 'cage_name'), sorry = r => ui.say(X.t(['slow', 'network'].includes(r.why) ? 'say.offline' : 'say.later'), { icon: 'offline' });
   const lines = async (B, l) => { for (const k of l) { for (let i = 0; i < 40 && title && !gone; i++) await nap(.1); if (gone) return; await K.say(B, k); } };
   async function along(f) { f.held = false; const yes = await K.ask(f.B, f.k === 'e' ? 'free_3' : 'pal_feather', ['b_follow', 'b_wait']); if (yes === false) { f.held = spot(f); f.follow.hold(f.held); } }
-  const chat = { t: -1, i: 0 }; // what she remembers of her home, while you walk: at 0, 20 and 45 s; the place itself after 90 s
+  const hands = createHands(() => parts.resto), chat = { t: -1, i: 0 }; // what she remembers of her home, while you walk: at 0, 20 and 45 s; the place itself after 90 s
   function memories(f, s, dt, still) {
     if (s.e !== 1 || !f.B || f.mode !== 'follow' || still || f.bye || title || talk.on || talk.asks) return; if (chat.t < 0) chat.t = 0; chat.t += dt; const STEP = [[2, 'home_1'], [20, 'home_2'], [45, 'home_3']];
     if (land === 'skerry') { if (!chat.right && chat.t > 3) { chat.right = true; K.say(f.B, 'right'); } return; } if (!chat.wrong && !chat.here && chat.t > 6 && land !== 'peak') { chat.wrong = true; K.say(f.B, 'wrong'); return; }
@@ -248,7 +249,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
       if (gone) return; T += dt; near = null; quiet = hypot(me.vx, me.vz) > .5 ? 0 : quiet + dt; const s = state(), still = !scene && busy(); named(dt); talk.update(dt); if (fought && !still && within()) outside(); fought = still && !!parts.combat?.on;
       if (land !== 'skerry' || s.e === 1) follows(F.e, s, dt, still || scene); if (land !== 'skerry' || s.b === 1) follows(F.b, s, dt, still || scene); if (land === 'peak') mountain(s, dt, still); else if (land === 'isles') wood(s, dt, still); else if (land === 'skerry') coast(s, dt, still);
       if (!scene) arms.update(dt, still); if (!scene) for (const f of [F.e, F.b]) { if (f.B && f.mode === 'follow') f.follow.update(dt); if (f.k === 'b' && f.B) f.B.quiet = !!(talk.on || talk.asks || doing); if (f.B && !f.mode && !doing && !f.coming && !(land === 'isles' && s.b === 0)) drop(f); }
-      bare(dt); for (const f of [F.e, F.b]) { f.B?.update(dt); f.cover?.update(dt); } memories(F.e, s, dt, still || scene); pointing(F.e, s, dt, still || scene); if (!still && !scene && !doing && !talk.asks) { company(F.e, s); company(F.b, s); } if (doing || talk.asks || scene || still) near = null; film?.update?.(dt); lens(dt); sky(); if (land === 'skerry' && !still) dip(dt);
+      bare(dt); for (const f of [F.e, F.b]) { f.B?.update(dt); f.cover?.update(dt); } { const full = hands.full(dt); if (hands.begins && talk.on && !talk.asks) talk.hush(); memories(F.e, s, dt, still || scene || full); pointing(F.e, s, dt, still || scene || full); } if (!still && !scene && !doing && !talk.asks) { company(F.e, s); company(F.b, s); } if (doing || talk.asks || scene || still) near = null; film?.update?.(dt); lens(dt); sky(); if (land === 'skerry' && !still) dip(dt);
     },
     late(dt) { if (gone) return; film?.late?.(dt); P.castle?.update(dt); }, // after the camera has moved: what looks away from it is not drawn
     dispose() { if (gone) return; tea?.dispose(); dark.dispose(); cinema?.dispose(); if (Q.sky) cam.sky = 0; for (const f of [F.e, F.b]) if (state()[f.k] === 1) count(f); film?.dispose(); if (scene) { K.night(0); K.hush(false); scene = false; } gone = true; talk.dispose(); for (const f of [F.e, F.b]) drop(f); for (const k in P) { P[k]?.dispose(); P[k] = null; } for (const id of [...bodies.keys()]) K.solids.drop(id); tea = null; if (Q.own) { cam.indoors = 0; cam.walls = null; } Q.free?.(); },

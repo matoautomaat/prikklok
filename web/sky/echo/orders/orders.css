@@ -1,0 +1,20 @@
+/* Chen's Garden: what a guest would like, in a round bubble over the head (echo/orders/index.js) */
+.co { pointer-events: none; overflow: hidden; }
+.co-b { position: absolute; left: 0; top: 0; width: 60px; height: 60px; margin: -30px 0 0 -30px; opacity: 0; transition: opacity .35s; will-change: transform; }
+.co-b.is-on { opacity: 1; } .co.is-hid .co-b, .co-b.is-out { opacity: 0; }
+.co-in { position: absolute; inset: 0; transform-origin: 50% 110%; }
+.co-b.is-on .co-in { animation: co-pop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.co-in::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #fffdf4, #fbf0d6); box-shadow: 0 0 0 2px #e2c27c, 0 3px 10px rgba(40, 30, 12, .30); }
+.co-tail { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.co-tail::before { content: ''; position: absolute; left: -10px; top: 27px; border: 10px solid transparent; border-top: 14px solid #e2c27c; border-bottom: 0; } .co-tail::after { content: ''; position: absolute; left: -7px; top: 26px; border: 7px solid transparent; border-top: 11px solid #fbf0d6; border-bottom: 0; }
+.is-edge .co-tail::before { left: -13px; top: 29px; border-width: 17px 13px 0; border-top-color: #d08a2c; } .is-edge .co-tail::after { display: none; } .is-edge .co-tail { z-index: 1; }
+.co-b canvas { position: absolute; left: 8px; top: 8px; width: 44px; height: 44px; transition: opacity .2s, transform .2s; }
+.co-b .sky-i { position: absolute; left: 15px; top: 15px; width: 30px; height: 30px; font-size: 30px; color: #cf5a4a; opacity: 0; transform: scale(.4); transition: opacity .2s, transform .35s cubic-bezier(.3, 1.8, .5, 1); } .co-b .sky-i path { fill: currentColor; }
+.co-b.is-heart canvas { opacity: 0; transform: scale(.6); } .co-b.is-heart .sky-i { opacity: 1; transform: none; }
+.co-b.is-no .co-in { animation: co-no .9s ease both; }
+.co-line { position: absolute; left: 50%; bottom: 100%; translate: -50% 0; margin-bottom: 5px; padding: 3px 10px 4px; border-radius: 12px; white-space: nowrap; font: 600 14px/1.25 var(--serif); color: var(--ink); background: rgba(255, 250, 234, .94); box-shadow: 0 2px 8px rgba(40, 30, 12, .22); opacity: 0; transition: opacity .3s, translate .5s; }
+.co-b.has-line .co-line { opacity: 1; translate: -50% -4px; }
+.co-b.is-low .co-line { bottom: auto; top: 100%; margin: 13px 0 0; }
+@keyframes co-pop { from { transform: scale(.2); } to { transform: none; } }
+@keyframes co-no { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-6px) rotate(-5deg); } 40%, 80% { transform: translateX(6px) rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .co-b.is-on .co-in, .co-b.is-no .co-in { animation: none; } }

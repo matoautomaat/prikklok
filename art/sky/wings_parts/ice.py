@@ -17,9 +17,9 @@ def draw(px):
     U = Sheet(scallop(up, .545, .86, 9, .030), px, .11); L = Sheet(scallop(low, .13, .555, 8, .028), px, .12)
     for i, (s, (x, y), turn) in enumerate(((U, (.78, .62), .56), (L, (.60, -.38), -.42))):
         t = s.r / s.far; h, a = s.heart(x, y); n = noise(s.X, s.Y, 4, 3 + i); u = 1 - np.clip(s.D / (.42 if i == 0 else .34), 0, 1) # u: 1 at the edge
-        s.put(s.inn, ramp(t * .55 + u * .42 + .08 * (n - .5), ('#ffffff', '#d3f3ff', '#8fdcfb', '#58b4f4', '#5f86ec', '#9a8cf2')), .30, .03, .62)
+        s.put(s.inn, ramp(t * .55 + u * .42 + .08 * (n - .5), ('#f2fcff', '#bfeaff', '#74cff8', '#3da0ee', '#4a72e2', '#8d7cee')), .18, .03, .62)
         c = np.abs(np.cos(3 * (a - turn))); big = .34 + .36 * c ** .75; mid = .20 + .24 * c ** .8 # six petals between the middle and the edge: deeper blue, then clear again
-        s.put(s.inn * sm(.035, -.035, h - big), ramp(h / big, ('#e4f9ff', '#86cbff', '#4377da', '#5a63cf')), .32, .04, .52); s.put(s.inn * np.exp(-((h - big) / .012) ** 2), '#dff6ff', .8, .1, .75)
+        s.put(s.inn * sm(.035, -.035, h - big), ramp(h / big, ('#d2f2ff', '#5fb2fb', '#2458c8', '#3d48c2')), .16, .04, .72); s.put(s.inn * np.exp(-((h - big) / .012) ** 2), '#dff6ff', .8, .1, .75)
         s.put(s.inn * sm(.03, -.03, h - mid), ramp(h / mid, ('#ffffff', '#c9f1ff', '#74bdf9')), .45, .05, .60); s.put(s.inn * np.exp(-((h - mid) / .009) ** 2), W, .8, .1, .5)
         s.put(s.inn * sm(.17, .0, s.D), '#a9a2ff', .3, 0, .30)
         s.veins((.16, .24, .33) if i == 0 else (.10, .80, .88), '#eefbff', .0052, .10, 2, .6, .55, .95, len_=.12, seed=4 + i); flake(s, x, y, turn, '#f4fdff', .0085 if i == 0 else .0072, 3); s.dot(x, y, .030, W, 1, .5, 1, .012)

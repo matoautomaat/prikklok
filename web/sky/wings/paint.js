@@ -9,9 +9,9 @@ const BEFORE = `
   vec3 wgM = texture2D( wgPic, vWgU - vec2( 0., .5 ) ).rgb; if ( wgM.g * wgIn < .012 ) discard; vec3 wgC = texture2D( wgPic, vWgU ).rgb; wgC *= wgC * ( .28 * wgC + .72 ); alb = wgC;`;
 const AFTER = `
   { float day = dot( skSunCol, vec3( .3, .5, .2 ) ), night = skNight, turn = dot( N, E ) * 2.6 + vWgU.y * 5. + vWgU.x * 3.; if ( ! gl_FrontFacing ) turn = - turn;
-    col = mix( col, wgC * ( .30 + .62 * day ), .62 ); // light goes through it: no dark side
-    col += wgC * ( wgM.r * mix( .34, .80, night ) + .35 * night ); // at night the sheet gives light of its own
-    vec3 slide = .5 + .5 * cos( 6.2832 * ( turn * .42 + vec3( .0, .33, .67 ) ) ); float band = pow( .5 + .5 * sin( turn * 2.2 ), 3. ); col += ( slide * .13 + band * vec3( .16, .15, .17 ) ) * ( 1. - .6 * wgM.r ) * ( .30 + .70 * day ); // mother of pearl, it moves as you turn
+    col = mix( col, wgC * ( .22 + .60 * day ), .70 ); // light goes through it: no dark side
+    col += wgC * ( wgM.r * mix( .16, .62, night ) + .35 * night ); // at night the sheet gives light of its own
+    vec3 slide = .5 + .5 * cos( 6.2832 * ( turn * .42 + vec3( .0, .33, .67 ) ) ); float band = pow( .5 + .5 * sin( turn * 2.2 ), 3. ); col += ( slide * .07 + band * vec3( .10, .09, .11 ) ) * ( 1. - .6 * wgM.r ) * ( .30 + .70 * day ); // mother of pearl, it moves as you turn
     vec2 cell = floor( vWgU * 300. ); float seed = wgH( cell ), wink = pow( max( 0., sin( skTime * ( 1.2 + 1.8 * seed ) + seed * 60. + turn * 2. ) ), 14. ); col += vec3( 1.0, .98, .94 ) * wgM.b * ( .10 + 1.5 * wink );
     float run = pow( .5 + .5 * sin( skTime * 1.3 - ( vWgU.x + vWgU.y ) * 9. ), 10. ); col += wgC * run * wgM.r * .35; // a light walks along the edge
     col += ( wgC * 1.2 + .25 ) * vWgG * ( .25 + wgM.r );
