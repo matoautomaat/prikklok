@@ -1,4 +1,4 @@
-// FULL: with all three saved an ultimate always plays its whole film, whoever stands there; the rules say so, the service comes to the same end, and it costs what one costs.
+// FULL: with all three saved an ultimate always plays its whole film, whoever stands there; the rules say so, the service comes to the same end, and it takes all three.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './tools/hunt-giants.mjs';
@@ -43,7 +43,7 @@ test('it falls: the film knows it, the fight is won in the step after it, once; 
   for (const id of GREAT) for (const who of [giant(), beast({ hp: 5 })]) {
     if (STAYS.includes(id) && id !== 59) continue; const F = fight(id, [who], { attack: 60 }); F.step({}); const e = F.enemies[0]; if (who.boss) { e.phase = 3; e.hp = 5; }
     F.step({ skill: id }); const f = F.events.find(q => q.type === 'finale'); assert.ok(f, `${id} ${who.id}`); if (id === 59 && f.live) continue; assert.equal(f.live, false, `${id} ${who.id} falls`); assert.equal(f.ends, true); assert.ok(e.hp > 0, 'it stands during the film');
-    F.step({}); assert.equal(e.hp, 0); assert.equal(F.result, 'win'); assert.equal(count(F, 'cast', id), 1); assert.equal(F.events.filter(q => q.type === 'death' && q.to === e).length, 1); assert.equal(usesNow(F, id), 2);
+    F.step({}); assert.equal(e.hp, 0); assert.equal(F.result, 'win'); assert.equal(count(F, 'cast', id), 1); assert.equal(F.events.filter(q => q.type === 'death' && q.to === e).length, 1); assert.equal(usesNow(F, id), 3 - FULL_COSTS);
   }
 });
 test('what stays with you begins after the film, for as long as ever, and has no second film; the next use has its own', () => {
@@ -60,10 +60,10 @@ test('one of a pack falls and the others live: the film shows its end, the fight
   F.step({ skill: 37 }); assert.equal(F.finale.ends, false); F.step({}); assert.equal(F.result, null); assert.equal(count(F, 'cast', 37), 1);
 });
 test('a tap too much never spends the next one: it waits as long as ever', () => {
-  for (const id of GREAT.filter(id => !STAYS.includes(id))) { const F = fight(id, [giant()]); press(F, id); let n = 0; for (let i = 0; i < SPELLS[id].wind + OVER[id] - 2; i++) { F.step({ skill: i % 3 ? 0 : id }); n += count(F, 'cast', id); } assert.equal(n, 1, String(id)); assert.ok(busyWith(F, id) || F.hero.action?.skill === id); assert.ok(F.hero.charge[id] > needOf(id) * 1.99); }
+  for (const id of GREAT.filter(id => !STAYS.includes(id))) { const F = fight(id, [giant()]); press(F, id); F.step({}); assert.ok(F.hero.charge[id] < needOf(id) * .01, id + ' took all three'); F.hero.charge[id] = needOf(id) * 2; let n = 1; for (let i = 0; i < SPELLS[id].wind + OVER[id] - 3; i++) { F.step({ skill: i % 3 ? 0 : id }); n += count(F, 'cast', id); } assert.equal(n, 1, String(id)); assert.ok(busyWith(F, id) || F.hero.action?.skill === id); assert.ok(F.hero.charge[id] > needOf(id) * 1.99); }
 });
 test('looking ahead changes nothing, and what it costs is one switch, the same on the server', () => {
-  assert.equal(FULL_COSTS, 1); assert.equal(server.FULL_COSTS, FULL_COSTS); assert.ok(FULL_COSTS === 1 || FULL_COSTS === CHARGES);
+  assert.equal(FULL_COSTS, CHARGES, "the owner: it takes all three"); assert.equal(server.FULL_COSTS, FULL_COSTS);
   for (const id of GREAT) { const F = fight(id, [giant(), beast({ x: 1.5 })].map(e => ({ ...e, pack: 2 }))); for (let i = 0; i < 90; i++) F.step({}); const dice = F.rand, say = () => JSON.stringify(F.enemies.map(e => [e.hp, e.x, e.z, e.yaw, e.stagger, e.burn, e.wet, e.frost, e.stun, e.reacts, e.cue?.t])), G = fight(id, [giant(), beast({ x: 1.5 })].map(e => ({ ...e, pack: 2 }))); for (let i = 0; i < 90; i++) G.step({}); assert.equal(say(), JSON.stringify(G.enemies.map(e => [e.hp, e.x, e.z, e.yaw, e.stagger, e.burn, e.wet, e.frost, e.stun, e.reacts, e.cue?.t]))); const was = say(); if (!star(F)) continue; F.step({ skill: id }); if (F.finale) { assert.equal(say(), was, String(id)); assert.equal(F.rand, dice); assert.equal(F.fields.length + F.enemies.filter(e => e.hp <= 0).length, G.fields.length); } }
 });
 
