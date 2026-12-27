@@ -14,7 +14,7 @@ import { twin } from '../people.js'; // who you are is not there a second time
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { breather, loadCrowd, ease, loll } from './crowd_pack.js';
 import { picture, once, sheet } from '../fetch.js';
-import { things, HOLD } from './crowd_things.js';
+import { things, HOLD, TINY } from './crowd_things.js';
 import { GRIP as PONG } from './ball/pong_body.js';
 
 const { sin, cos, sqrt, min, max, abs, PI, hypot, floor, atan2, acos } = Math, TAU = PI * 2, here = p => new URL(p, import.meta.url).href, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - TAU * Math.round(a / TAU), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -34,6 +34,7 @@ export const GRIPS = {
   sticks: [0.36, -0.14, 0.92, 0.46, -0.86, -0.22, 0.95, 0.18], bite: [0.80, 0.34, -0.50, -0.30, -0.50, -0.81, 0.95, 0.10], glass: UP([0.62, -0.06, 0.78], [0, 1, 0.02], 0.72), lift: UP([0.80, 0.02, 0.58], [0, 1, -0.08], 0.75, 0.10), sip: UP([0.86, 0.26, 0.10], [-0.05, 0.84, -0.54], 0.75, 0.14), toast: UP([0.70, 0.12, 0.70], [0, 0.96, 0.28], 0.72, 0.15),
   palm: [0.62, 0.04, 0.78, -0.05, 1, 0.04, 0.42, 0.1], tray: [0.28, 0.02, 0.96, 0, 1, 0, 0.12, -0.05], give: [0.22, -0.06, 0.97, 0.10, 0.99, 0.05, 0.25, 0.05], rim: [0.96, -0.03, 0.26, 0.02, 1, 0.02, 0.22, 0.30], wave: [0.05, 0.99, 0.10, 0.06, -0.10, 0.99, 0.08, 0.5], open: [0.36, 0.42, 0.83, 0.55, 0.72, -0.42, 0.22, 0.12], tell: [0.55, 0.28, 0.78, 0.40, 0.84, -0.36, 0.30, 0.15], chin: [0.42, 0.78, -0.46, -0.16, -0.42, -0.89, 0.95, 0.25], mouth: [0.72, 0.60, -0.34, -0.25, -0.20, -0.95, 0.25, 0.14], heart: [0.86, 0.30, -0.10, -0.05, -0.15, -0.98, 0.2, 0.3],
   fist: [0.22, -0.95, 0.20, 0.95, 0.22, -0.06, 1.15, 0.2], pan: [0.20, -0.93, 0.22, 0.96, 0.22, 0.02, 1.2, 0.25], stir: UP([0.75, 0.05, 0.65], [-0.10, 0.85, -0.45], 1.1, 0.3), cut: [0.30, -0.90, 0.30, 0.94, 0.32, 0.02, 1.1, 0.3], pinch: [0.45, -0.62, 0.64, 0.55, -0.50, -0.66, 0.75, 0.2], pot: UP([0.80, 0.02, 0.60], [0, 1, 0], 1.0, 0.35), pour: UP([0.72, -0.52, 0.46], [0.42, 0.85, 0.30], 1.0, 0.75), tilt: UP([0.10, 0.12, 0.98], [0.94, -0.26, 0.06], 0.8, 0.6), shake: UP([0.80, 0.15, 0.40], [0.25, 0.95, 0.05], 0.8, 0.5), rub: UP([0.90, 0.10, 0.30], [0.05, 0.92, 0.30], 0.8, 0.3), bat: [0.55, 0.10, 0.82, 0.80, 0.05, -0.60, 1.2, 0.2],
+  chair: [0.30, -0.22, 0.93, 0.05, -0.97, -0.22, 0.95, 0.35], seat: [-0.10, -0.42, 0.90, 0.30, -0.88, -0.36, 0.85, 0.42], spoon: [0.42, 0.10, 0.90, 0.40, -0.88, -0.10, 0.95, 0.20], // table.js: on the back of a chair, on the edge of the seat, a spoon that stays level
 };
 // uRoom, vRoom: how light it is indoors, and how far somebody is indoors (that travels in the last number of every bone, which is 1 + room).
 // one material for cloth, skin and hair: the fourth channel of the colour says which (as people.js does for Lan and Bo)
@@ -55,7 +56,7 @@ const turn = (o, y, x, z) => { const a = cos(y), b = sin(y), c = cos(x), d = sin
 const frame = (o, ax, ay, az, nx, ny, nz) => { let l = hypot(ax, ay, az) || 1; ax /= l; ay /= l; az /= l; const k = ax * nx + ay * ny + az * nz; nx -= ax * k; ny -= ay * k; nz -= az * k; l = hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; o[0] = ax; o[1] = ay; o[2] = az; o[3] = nx; o[4] = ny; o[5] = nz; o[6] = ay * nz - az * ny; o[7] = az * nx - ax * nz; o[8] = ax * ny - ay * nx; return o; };
 const back = (o, a) => { o[0] = a[0]; o[1] = a[3]; o[2] = a[6]; o[3] = a[1]; o[4] = a[4]; o[5] = a[7]; o[6] = a[2]; o[7] = a[5]; o[8] = a[8]; return o; };
 const T1 = mat(), T2 = mat(), T3 = mat(), HF = [mat(), mat()];
-const SLOTS = 7; // so many things somebody can have
+const SLOTS = 13; // so many things somebody can have
 
 export async function createBodies(look, recipes) {
   const breath = breather();
@@ -71,7 +72,7 @@ export async function createBodies(look, recipes) {
   recipes.forEach((r, w) => {
     const P = { r, i: w, full: null, light: null, things: {} }, id = WHO[r.id] ? r.id : Object.keys(WHO)[w % Object.keys(WHO).length]; P.who = WHO[id];
     for (const e of ['', '~']) { const from = ni; take(w, id + e); P[e ? 'light' : 'full'] = [from, ni - from]; }
-    (r.with || []).forEach((t, k) => { if (k < SLOTS) P.things[t] = { slot: FIRST + k, full: thing(w, t, FIRST + k, false), light: thing(w, t, FIRST + k, true), at: null, name: t }; }); all.push(P);
+    (r.with || []).forEach((t, k) => { if (k < SLOTS) { const light = thing(w, t, FIRST + k, true); P.things[t] = { slot: FIRST + k, full: TINY.has(t) ? light : thing(w, t, FIRST + k, false), light, at: null, name: t }; } }); all.push(P);
   });
   const smooth = g => { if (g.even) return g.even; const p = g.attributes.position, n = g.attributes.normal, m = new Map(), k = i => p.getX(i) + ',' + p.getY(i) + ',' + p.getZ(i); for (let i = 0; i < p.count; i++) { const q = m.get(k(i)) || [0, 0, 0]; q[0] += n.getX(i); q[1] += n.getY(i); q[2] += n.getZ(i); m.set(k(i), q); } const o = new Int8Array(p.count * 3); for (let i = 0; i < p.count; i++) { const q = m.get(k(i)), l = hypot(...q) || 1; for (let j = 0; j < 3; j++) o[i * 3 + j] = q[j] / l * 127; } return (g.even = o); };
   const pos = new Float32Array(nv * 3), even = new Int8Array(nv * 4), nor = new Int8Array(nv * 4), uv = new Uint16Array(nv * 2), col = new Uint16Array(nv * 4), sk = new Uint16Array(nv * 4), wt = new Uint8Array(nv * 4), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni);
@@ -131,7 +132,7 @@ export async function createBodies(look, recipes) {
   function feet(P, dt) {
     const s = P.size, dx = P.x - P.ox, dz = P.z - P.oz; if (dt > 0.15 || hypot(dx, dz) > 0.9) { plant(P); P.pace = 0; return; }
     const e = min(1, dt * 14); P.vx += (dx / dt - P.vx) * e; P.vz += (dz / dt - P.vz) * e; P.spin += (wrap(P.yaw - P.oyaw) / dt - P.spin) * e; P.ox = P.x; P.oz = P.z; P.oyaw = P.yaw;
-    const v = hypot(P.vx, P.vz) / s, go = v > (P.going ? 0.10 : 0.16) && P.g[G.sit] < 0.5, w = go ? min(1, v / 1.15) : 0; P.pace += (w - P.pace) * min(1, dt * 7); P.speed = v; const st = 0.61;
+    const v = hypot(P.vx, P.vz) / s, go = !P.glued /* the body goes, the feet stay: sitting down */ && v > (P.going ? 0.10 : 0.16) && P.g[G.sit] < 0.5, w = go ? min(1, v / 1.15) : 0; P.pace += (w - P.pace) * min(1, dt * 7); P.speed = v; const st = 0.61;
     if (go) {
       const T = clamp(0.90 * sqrt(1.45 / max(v, 0.2)), 0.60, 1.30) * P.step; if (!P.going) { // the foot that lies behind goes first
         P.going = true; const back = a => (P.ft[a].x - P.x) * P.vx + (P.ft[a].z - P.z) * P.vz, a = back(0) < back(1) ? 0 : 1; P.ph = st - a * 0.5; for (const f of P.ft) f.on = true; }
@@ -147,7 +148,7 @@ export async function createBodies(look, recipes) {
         const f = P.ft[a]; neutral(P, a, NP); if (!f.on) { busy = true; f.t += dt; const u = min(1, f.t / f.T), k = sm(0, 1, u); f.x = f.fx + (NP[0] - f.fx) * k; f.z = f.fz + (NP[1] - f.fz) * k; f.yaw = f.fy + wrap(NP[2] - f.fy) * k; f.h = (f.fh || 0) * (1 - k) + sin(u * PI) * 0.045; f.up = f.fu * (1 - k) + sin(u * PI) * 0.22 * (1 - u); if (u >= 1) { f.on = true; f.h = f.up = f.fh = 0; } continue; }
         f.up += -f.up * min(1, dt * 9); const d = hypot(f.x - NP[0], f.z - NP[1]) + abs(wrap(f.yaw - NP[2])) * 0.16; if (d > bad) { bad = d; worst = a; }
       }
-      if (worst >= 0 && !busy && (P.still = (P.still || 0) + dt) > 0.05) { const f = P.ft[worst]; f.on = false; f.fx = f.x; f.fz = f.z; f.fy = f.yaw; f.fu = f.up; f.fh = 0; f.t = 0; f.T = bad > 0.25 ? 0.34 : 0.42; P.still = 0; }
+      if (worst >= 0 && !busy && !P.glued && (P.still = (P.still || 0) + dt) > 0.05) { const f = P.ft[worst]; f.on = false; f.fx = f.x; f.fz = f.z; f.fy = f.yaw; f.fu = f.up; f.fh = 0; f.t = 0; f.T = bad > 0.25 ? 0.34 : 0.42; P.still = 0; }
     }
   }
   // a small swing of what hangs (hair, hem, bag): two angles that run after a goal and swing through
@@ -215,7 +216,7 @@ export async function createBodies(look, recipes) {
     const joy = k[G.joy], lid = clamp(k[G.eyes], 0.06, 1.15), r = R[I.head], hb = RS[I.head], on = (n, sx, sy, dy = 0) => { const b = I[n]; if (b === undefined) return; const a = RS[b], x = (a[0] - hb[0]) * HB, y = (a[1] - hb[1] + dy) * HB, z = (a[2] - hb[2]) * HB; for (let i = 0; i < 3; i++) O[i] = hx[i] + r[i] * x + r[3 + i] * y + r[6 + i] * z; write(P, b, r, O, HB * sx, HB * sy, HB * (sy ? 1 : 0)); };
     const arch = joy > 0.5, open = k[G.ty] > 0.14; on('eyes', arch ? 0 : 1, arch ? 0 : lid); on('joy', arch ? 1 : 0, arch ? clamp(joy, 0.6, 1) : 0); on('brow', 1, 1, k[G.brow] * 0.007); on('talk', open ? k[G.tx] : 0, open ? k[G.ty] : 0); on('smile', open ? 0 : k[G.sx], open ? 0 : k[G.sy]);
     // what is in the hands, or stands on the table
-    for (const e of P.own) { const at = e.at; if (!at) continue; if (at === 'R' || at === 'L') held(P, e, at === 'R' ? 0 : 1); else if (at[0] !== 'on') { turn(T3, at[3] || 0, at[4] || 0, at[5] || 0); flat(P, e.slot, T3, at[0], at[1], at[2], e.k, e.k, e.ky); } } for (const e of P.own) if (e.at && e.at[0] === 'on') { const b = (P.i * NB + P.things[e.at[1]].slot) * 16, y = e.at[2] || 0, x = e.at[3] || 0, z = e.at[4] || 0, o = (P.i * NB + e.slot) * 16; for (let i = 0; i < 12; i++) M[o + i] = M[b + i] * (e.k || 1); for (let i = 0; i < 3; i++) M[o + 12 + i] = M[b + 12 + i] + M[b + i] * x + M[b + 4 + i] * y + M[b + 8 + i] * z; M[o + 15] = 1 + P.room; }
+    for (const e of P.own) { const at = e.at; if (!at) continue; if (at === 'R' || at === 'L') held(P, e, at === 'R' ? 0 : 1); else if (at[0] !== 'on') { turn(T3, at[3] || 0, at[4] || 0, at[5] || 0); flat(P, e.slot, T3, at[0], at[1], at[2], e.k, e.k, e.ky); } } for (const e of P.own) if (e.at && e.at[0] === 'on') { const b = (P.i * NB + P.things[e.at[1]].slot) * 16, y = e.at[2] || 0, x = e.at[3] || 0, z = e.at[4] || 0, o = (P.i * NB + e.slot) * 16; for (let i = 0; i < 12; i++) M[o + i] = M[b + i] * (i > 3 && i < 8 ? e.ky ?? e.k ?? 1 : e.k || 1); /* ky: how full a glass is */ for (let i = 0; i < 3; i++) M[o + 12 + i] = M[b + 12 + i] + M[b + i] * x + M[b + 4 + i] * y + M[b + 8 + i] * z; M[o + 15] = 1 + P.room; }
     moved = true;
   }
   const FACE = ['eyes', 'joy', 'smile', 'talk', 'brow', 'tail', 'skf', 'bag', 'pr', 'pl', 'gl', 'dish'], DRAWN = BONES.map(b => !FACE.includes(b[0]));
