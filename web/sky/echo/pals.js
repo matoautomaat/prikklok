@@ -47,8 +47,11 @@ export function createPals({ root, store, faces, ui, t, audio, p, C, fx, pack = 
     const left = (store.state.helped || 0) + HELP_REST - (store.now?.() ?? n); if (left > 0) return no(`Again in ${Math.ceil(left / 60000)} min.`, `${Math.ceil(left / 60000)}分钟后再来。`);
     store.do('help').then(r => { const g = r.got || {}; audio.play?.('gem'); yes(g.dumplings ? say('a dumpling', '一个饺子') : g.shards ? say('a shard', '一片碎片') : say('a stone', '一块石头')); }).catch(() => no('Not now.', '现在不行。'));
   }
-  const off = store.on(draw), look = setInterval(draw, 400); draw(); // it may set you down by itself: then the button says so
-  return { get open() { return open; }, get lamp() { return Date.now() < bright ? lamp : null; }, help, el, main, dispose() { off(); clearTimeout(shut); clearInterval(look); css.remove(); el.remove(); } };
+  // the quest line may come, go and get a second line of text: the button for riding makes room for it at once
+  let line = null, sizes = null; const room = () => { const w = line?.offsetWidth || 0; el.classList.toggle('by-line', w > 0); el.style.setProperty('--quw', w + 'px'); el.style.setProperty('--quh', (line?.offsetHeight || 0) + 'px'); };
+  const beside = () => { if (line?.isConnected) return; line = root.querySelector('.qu-line'); sizes?.disconnect(); if (line && globalThis.ResizeObserver) { sizes = new ResizeObserver(room); sizes.observe(line); } room(); };
+  const off = store.on(draw), look = setInterval(() => { draw(); beside(); }, 400); draw(); beside(); // it may set you down by itself: then the button says so
+  return { get open() { return open; }, get lamp() { return Date.now() < bright ? lamp : null; }, help, el, main, dispose() { off(); sizes?.disconnect(); clearTimeout(shut); clearInterval(look); css.remove(); el.remove(); } };
 }
 
 // ---- its page in the book: who follows, what it does, and what exactly the next step needs
