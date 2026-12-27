@@ -14,7 +14,7 @@ const edge = (z, s, more = 0) => midOf(z) + s * (wideOf(z) + more), off = (x, z,
 const deck = (x, z) => max(off(x, z, 1), off(x, z, -1), Z1 - z, z - Z0);
 export const onBridge = (x, z, room = 0) => z > Z1 - room && z < Z0 + room && abs(x - midOf(z)) < wideOf(z) + room;
 // where the slide comes out: a wide floe beside the palace, and a low way over the ice from there back to the end of the bridge. Local metres of the palace
-export const FLOE = { x: 34, z: 4.1, r: 6.2, y: .05 }, BACK = { w: 1.7, y: .12, pts: [[33, 8], [28, 17], [19.5, 23], [9.5, 25.2], [0, 24.6]] };
+export const FLOE = { x: 36.3, z: 4.1, r: 9.6, y: .05 }, BACK = { w: 1.7, y: .12, pts: [[33, 8], [28, 17], [19.5, 23], [9.5, 25.2], [0, 24.6]] };
 const near = (x, z) => { let d = 1e9; for (let i = 1; i < BACK.pts.length; i++) { const [a, b] = BACK.pts[i - 1], [c, e] = BACK.pts[i], X = c - a, Z = e - b, k = clamp(((x - a) * X + (z - b) * Z) / (X * X + Z * Z)); d = min(d, hypot(x - a - X * k, z - b - Z * k)); } return d; };
 export const GATE = H.z + 28; // the way back comes in here, on the east side: no railing from here on
 export function solids() {
