@@ -161,3 +161,7 @@ test('a friend fights demons: you see the demons themselves, not a stand-in (the
     R.go(6, () => { seen = R.one()?.B || seen; return !!seen; }); assert.ok(seen, id + ' is shown'); assert.equal(seen.stage, 1, id + ' in its own form');
   }
 });
+test('the Echo of an animal that lives grown in the wild: your friend sees it as grown as you do, never as its young', async () => {
+  const R = await rig(); await R.beasts.load('sleet'); const { me } = R; let seen = null; R.fight([{ id: 'echo', echo: true, species: 'sleet', stage: 0, level: 12, x: me.x + 4, y: me.y, z: me.z, yaw: 0 }]);
+  R.go(6, () => { seen = R.one()?.B || seen; return !!seen; }); assert.ok(seen); assert.equal(seen.stage, 1);
+});
