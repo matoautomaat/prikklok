@@ -4,7 +4,6 @@
 //   setupOf(ticket)           -> what a fight needs (fightPath, createCombat)
 //   bless(F, ticket)          once, before the first step
 //   endRoom(ticket, tape, n)  -> { result, hp, tick }
-import { ORDERS } from '../echo/rules/spells.js';
 import { Math } from './rt_exact.js';
 import { createKit } from '../kit.js';
 import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
