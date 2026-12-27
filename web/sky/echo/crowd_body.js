@@ -238,7 +238,7 @@ export async function createBodies(look, recipes) {
     P.grasp = by; // x here: to the left of the person is plus
     P.tip = (x, y, z, grip, name = 'sticks') => by('R', name, x, y, z, grip);
     P.bare = (t, v) => { const e = P.things[t]; if (e && !!e.bare !== v) { e.bare = v; dirty = true; } }; // bare: somebody else draws it (table_carry.js)
-    P.put = (t, at = null) => { const e = P.things[t]; if (!e) return; if (!!e.at !== !!at) dirty = true; if (e.soft && e.at && at && (typeof at === 'string' ? at : at[0] === 'on') !== (typeof e.at === 'string' ? e.at : e.at[0] === 'on')) { const o = (P.i * NB + e.slot) * 16; e.off = [M[o + 12], M[o + 13], M[o + 14]]; e.mix = 1; } else if (!at || !e.at) e.mix = 0; e.at = at; }; // soft: what goes from hand to table (plates) glides over, it does not jump
+    P.put = (t, at = null) => { const e = P.things[t]; if (!e) return; if (!!e.at !== !!at) dirty = P.fresh = true; if (e.soft && e.at && at && (typeof at === 'string' ? at : at[0] === 'on') !== (typeof e.at === 'string' ? e.at : e.at[0] === 'on')) { const o = (P.i * NB + e.slot) * 16; e.off = [M[o + 12], M[o + 13], M[o + 14]]; e.mix = 1; } else if (!at || !e.at) e.mix = 0; e.at = at; }; // soft: what goes from hand to table (plates) glides over, it does not jump
     P.snap = () => { P.f.set(P.g); P.c.set(P.g); P.v.fill(0); P.w.fill(0); P.co = cos(P.yaw); P.si = sin(P.yaw); plant(P); P.pace = 0; };
     P.there = (side, d = 0.014) => { const o = side === 'R' ? G.R : G.L; return hypot(P.g[o] - P.c[o], P.g[o + 1] + P.rise[side === 'R' ? 0 : 1] - P.c[o + 1], P.g[o + 2] - P.c[o + 2]) < d; };
     P.goals = () => { P.g.set(NEUTRAL); }; P.snap();
@@ -251,12 +251,13 @@ export async function createBodies(look, recipes) {
     for (const P of all) {
       const d = hypot(P.x - eye.x, P.y + 1 - eye.y, P.z - eye.z), was = P.seen; P.d = d; P.seen = P.on && d > 0.5 && !P.hidden && P.r.id !== twin.away && seen(P.x, P.y + 0.85, P.z, 1.15); P.breath += dt * (1.35 + (P.i % 5) * 0.09); P.age += dt; P.blink -= dt;
       if (abs(P.v[G.yaw]) > 2.6 && P.blink > 0.4 && P.blink < 3.4) P.blink = 0.14; P.g[G.eyes] = P.blink < 0.13 ? 0.05 : P.wide_ || 1; if (P.blink < 0) P.blink = 1.8 + ((P.i * 7 + floor(P.breath * 13)) % 17) * 0.22; // you blink when you turn your head
-      if (!P.on) continue; P.late += dt; const every = !P.seen ? 0.25 : d > 24 ? 0.1 : d > 14 ? 0.05 : 0; if (P.late >= every || P.seen && !was) { pose(P, min(P.late, 0.3)); P.late = 0; } // who is not seen moves on slowly, so the shadow and the first picture are right
+      if (!P.on) continue; P.late += dt; const every = !P.seen ? 0.25 : d > 24 ? 0.1 : d > 14 ? 0.05 : 0; if (P.late >= every || P.fresh || P.seen && !was) { P.fresh = false; /* new in his hands: it is there at once, also far off, not for a moment where it was last */ pose(P, min(P.late, 0.3)); P.late = 0; } // who is not seen moves on slowly, so the shadow and the first picture are right
       if (P.seen && d < 20 && !P.air) { const put = (x, z, a, b, ya, k) => { SM.makeRotationY(ya); const e = SM.elements; e[0] *= a; e[2] *= a; e[8] *= b; e[10] *= b; SM.setPosition(x, P.y + 0.008, z); spots.o.setMatrixAt(ns, SM); D[ns++] = k; }, s = P.size; if (P.g[G.sit] < 0.5) put(P.x, P.z, 0.62 * s, 0.56 * s, P.yaw, 0.42); if (!P.dangle || P.g[G.sit] < 0.5) for (const f of P.ft) put(f.x + sin(f.yaw) * 0.03 * s, f.z + cos(f.yaw) * 0.03 * s, 0.19 * s, 0.34 * s, f.yaw, 0.62 * (1 - min(1, f.h * 9))); }
     }
     spots.o.count = ns; spots.o.visible = ns > 0; if (ns) { spots.o.instanceMatrix.needsUpdate = true; spots.d.needsUpdate = true; }
     order.sort((a, b) => a.d - b.d); let n = 0, m = 0, k = '', T = 0; for (const P of all) if (P.seen) T += P.light[1] / 3; for (const P of order) { P.dark = cast && P.on && !P.hidden && P.r.id !== twin.away && P.d < 13 + (P.dark ? 1 : 0) && m < DARK ? (m++, true) : false; const more = (P.full[1] - P.light[1]) / 3; P.close = P.seen && P.d < NEAR + (P.close ? 0.8 : 0) && n < MOST && (n < 2 || T + more < CAP * 0.88) ? (n++, T += more, true) : false; } for (const P of order) if (P.close) k += P.i + ','; for (const P of all) k += (!P.seen ? '.' : P.close ? 'n' : P.d < 9 ? 'f' : 'F') + (P.dark ? 's' : ''); if (k !== key || dirty) { key = k; dirty = false; choose(); }
   }
+  const now = () => { if (dirty) { dirty = false; choose(); } }; // what was put away after update: gone in this same picture
   function choose() {
     const a = geo.index.array, b = low.index.array; let n = 0, m = 0, l = 0; const add = r => { a.set(idx.subarray(r[0], r[0] + r[1]), n); n += r[1]; };
     for (const P of all) { if (P.seen) { add(P.close ? P.full : P.light); for (const t of P.own) if (t.bare) continue; else if (t.at && P.d < 9) add(t[P.close ? 'full' : 'light']); else if (t.at && P.d < 18 && (t.name === 'tray' || t.name === 'dish' || t.name === 'dish2' || t.name === 'wok')) add(t.light); } if (P.dark) { b.set(idx.subarray(P.light[0], P.light[0] + P.light[1]), m); m += P.light[1]; } }
@@ -268,5 +269,5 @@ export async function createBodies(look, recipes) {
   // a point of something somebody has (its own metres), where it is now in the site: the spout of the pot, the middle of the pan
   const spout = (P, name, x, y, z) => { const e = P.things[name]; if (!e?.at) return null; const o = (P.i * NB + e.slot) * 16; return [0, 1, 2].map(i => M[o + 12 + i] + M[o + i] * x + M[o + 4 + i] * y + M[o + 8 + i] * z); };
   const DAY = new THREE.Color(0.92, 0.89, 0.88), EVE = new THREE.Color(1.06, 0.80, 0.58), light = night => room.value.copy(DAY).lerp(EVE, night);
-  const B = { group, all, mesh, light, update, dispose, eyes, spout, skin, tris: 0, shade: 0, points: nv, plant }; return B;
+  const B = { group, all, mesh, light, update, now, dispose, eyes, spout, skin, tris: 0, shade: 0, points: nv, plant }; return B;
 }
