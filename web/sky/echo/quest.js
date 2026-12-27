@@ -18,7 +18,7 @@ const CSS = `.qu-line{position:absolute;left:calc(var(--l) - 4px);top:calc(var(-
 .qu-card svg{position:absolute;top:-25px;width:50px;height:50px;padding:8px;box-sizing:border-box;border-radius:50%;color:#dff6ff;background:#1b4a72;box-shadow:0 0 0 1.5px #eccd84,0 3px 12px rgba(8,22,44,.4)}.qu-card small{font:600 12px/1.3 var(--sans);letter-spacing:.09em;color:#eccd84}.qu-card b{margin-top:3px;font:600 24px/1.25 var(--serif)}.qu-card i{width:112px;height:1px;margin-top:9px;background:linear-gradient(90deg,transparent,#eccd84,transparent)}
 @keyframes qu-in{0%{opacity:0;transform:translateY(-14px) scale(.96)}13%{opacity:1;transform:none}84%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-7px)}}@keyframes qu-fade{0%,100%{opacity:0}13%,84%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.qu-card div{animation-name:qu-fade}.qu-line.is-new{animation:none}}
-.sky.is-quiet .qu-card,.sky:has(.rt-won.on) .qu-line{visibility:hidden}`;
+.sky.is-quiet .qu-card,.sky:has(.sky-book.is-on) .qu-card,.sky:has(.rt-won.on) .qu-line{visibility:hidden}`;
 const REST = { begin: 9, free: 5, end: 4 }, SHOWN = 3400; // calm seconds before a card comes: first you look round, or hear what she says
 
 export function createQuest(X) {

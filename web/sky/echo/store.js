@@ -110,6 +110,8 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
       if (action === 'hunt' && args.ready && call && queue.length + aside.length) { if (aside.length) { queue.push(...aside.splice(0)); work(); } return inTime(action, send(action, a)); } // OPEN: a ticket changes nothing, so it does not wait behind the end of the last fight
       const q = item(action, a); if (action === 'hunt' && aside.length) queue.push(...aside.splice(0)); queue.push(q); if (isFight(q) && call) keepFight(q); if (LATER[action]) { think({ action, args, guess: true }); save(); } work(); return q.p;
     },
+    // a fight that is decided but not over yet (its last film plays): only laid ready on the phone. do() with this request id takes its place; if it never comes, it goes the next time you open the game
+    hold(action, args) { if (!call) return null; const a = { ...args, rid: rid() }; keepFight({ args: a, at: now() }); return a.rid; },
     giants: () => Object.fromEntries(Object.entries(state.giants ?? {}).map(([id, g]) => [id, { met: true, bowed: g.n > 0, lost: g.lost }])), // who of the five you have met, and who is on your side
     // the first hello; when nobody answers, what we remember from last time is good enough to walk around with
     async open(ms = 6000) { const h = api.do('hello'); if (queue.length > 1) think({ guess: true }); await Promise.race([h.catch(() => {}), new Promise(r => setTimeout(r, known ? Math.min(ms, 1200) : ms))]); return state; },

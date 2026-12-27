@@ -18,6 +18,7 @@ const tap = async (x, y, ms = 60, id = 9) => { await down(id, x, y); await wait(
 const S = f => p.evaluate(f), snow = () => S(() => { const q = window.__sky?.store?.state?.tales?.snow; return q ? { ...q } : null; });
 export async function open(place, extra = '') {
   if (p) await p.close().catch(() => {}); pts.clear(); p = await c.newPage(); p.setDefaultTimeout(240000); cdp = await c.newCDPSession(p);
+  p.on('response', async r => { if (r.status() >= 400) errs.push(`${r.status()} ${(r.request().postData() || r.url()).slice(0, 90)} -> ${(await r.text().catch(() => '')).slice(0, 90)}`); });
   p.on('pageerror', e => errs.push('PAGE ' + e.message.slice(0, 200))); p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GL Driver|swiftshader|AudioContext/i.test(m.text())) errs.push(m.type() + ' ' + m.text().slice(0, 200)); });
   const t = Date.now(); await p.goto(`${BASE}/sky/snow.html?me=${O.me}&tier=${O.tier}&hour=${O.hour}&lang=${O.lang}&place=${place}${extra}`); await p.waitForFunction(() => window.__sky?.state === 'play', null, { polling: 300 }); const s = Date.now() - t; await p.waitForFunction(() => window.__sky?.parts?.snow, null, { polling: 300, timeout: 150000 }).catch(() => errs.push('the snow part never came')); await wait(2500); return { ready: s, story: Date.now() - t };
 }

@@ -61,9 +61,9 @@ export const LIGHTS = {
 
 // ---- the road over the lava to the demon castle
 const inKeep = c => c.areas.includes('demon') || KEEP_LORDS.some(g => met(c, g.id));
-// Who beats Pale Vesper chooses one of two ultimates (hero.js: PRIZES, kept in hero.won); here it is only read. As long as hero.js does not know them there is no
-// step and no promise, so nobody climbs up for something that does not come; from the release that brings them it is there by itself.
-export const choiceIn = H => (Array.isArray(H.PRIZES) ? { chosen: s => H.PRIZES.some(id => s.hero?.won?.includes(id)) } : null), CHOICE = choiceIn(HERO);
+// Who beats Pale Vesper chooses one of two ultimates (hero.js: PRIZES, kept in hero.won); here it is only read. Without them there is no
+// step and no promise, so nobody climbs up for something that does not come.
+export const choiceIn = H => (Array.isArray(H.PRIZES) ? { chosen: s => H.PRIZES.some(id => s.hero?.won?.includes(id)) || !!H.waiting && !H.waiting(s.hero) /* a win from long ago that gives no choice: never a step nobody can do */ } : null), CHOICE = choiceIn(HERO);
 export const embersWith = choice => ({
   id: 'embers', sign: 'embers', title: ['The road of embers', '余烬之路'],
   cards: { begin: ['The road of embers', '余烬之路'], end: ['The demon castle is quiet', '魔王城安静了'] },
@@ -76,7 +76,7 @@ export const embersWith = choice => ({
     { id: 'ozmarel', text: ['Face the judge of ash', '面对灰烬判官'], level: () => GIANT.ozmarel.level, sub: foe('ozmarel', ['In the halls of ash somebody still gives judgement.', '灰烬大厅里，还有人在宣判。']) },
     { id: 'vhorrak', text: ['Put out the walking fire', '熄灭会走的火'], level: () => GIANT.vhorrak.level, sub: foe('vhorrak', ['High on the gallery that hangs on chains.', '在铁链吊着的高高悬廊上。']) },
     { id: 'vesper', text: ['Go up to the soft song', '去听最高处的歌声'], level: () => GIANT.vesper.level, sub: foe('vesper', choice ? ['A new ultimate waits at the top.', '顶层有新的绝技在等你。'] : ['At the very top somebody sings very softly.', '最高的地方，有人在轻轻地唱。']) },
-    ...(choice ? [{ id: 'choose', text: ['Choose your ultimate', '选择你的绝技'], sub: () => ['Two are waiting for you. Take the one you like.', '有两个在等你，选你喜欢的那个。'] }] : []),
+    ...(choice ? [{ id: 'choose', text: ['Choose your ultimate', '选择你的绝技'], sub: () => ['Two are waiting in your book, with your skills. Take the one you like.', '书里的技能页有两个在等你，选你喜欢的那个。'] }] : []),
   ],
 });
 export const EMBERS = embersWith(CHOICE);

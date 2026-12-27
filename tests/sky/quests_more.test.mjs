@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { QUESTS, cardOf, contextOf, lineOf, questAt, questOf } from '../../web/sky/echo/rules/quests.js';
+import { PRIZES, takePrize } from '../../web/sky/echo/rules/hero.js';
 import { CHOICE, FAIR_ONES, HARD, REST_OF, choiceIn, embersWith } from '../../web/sky/echo/rules/quests_more.js';
 import { TALE, TALES } from '../../web/sky/echo/rules/tales.js';
 import { FIRST_FOUR, GIANT, GIANTS, KEEP_LORDS } from '../../web/sky/echo/rules/giants.js';
@@ -25,7 +26,7 @@ test('the giants: any order, and the door is the last', () => {
 });
 test('the demon castle: the gate, and four lords', () => {
   assert.equal(step('embers', { land: 'isles' }), null); assert.equal(step('embers', { land: 'castle' }), 'gate'); assert.equal(step('embers', { land: 'castle', areas: ['castle', 'demon'] }), 'knell'); assert.equal(step('embers', { s: { giants: won('knell') } }), 'ozmarel', 'whoever beat one of them came through the gate'); assert.equal(step('embers', { s: { giants: won(...KEEP_LORDS.map(g => g.id)) } }), 'done');
-  assert.deepEqual(questOf('embers').steps.slice(1).map(s => s.id), KEEP_LORDS.map(g => g.id));
+  assert.deepEqual(questOf('embers').steps.slice(1).map(s => s.id), [...KEEP_LORDS.map(g => g.id), 'choose']);
 });
 test('one line, and the right one', () => {
   assert.equal(line({ land: 'isles' }), 'snow'); assert.equal(line({ land: 'peak' }), 'snow', 'she is there, first her'); const free = { snow: { e: 1, el: 300 } }; assert.equal(line({ land: 'castle', s: { tales: free } }), 'snow', 'while she walks with you'); const went = { snow: { e: 2, el: 0 } };
@@ -54,6 +55,10 @@ test('nobody is sent to a sure defeat: what he can do now comes first, else the 
   }
   const L = { ...DONE, ...Object.fromEntries(FAIR_ONES.map(id => [id, all(id)])) }, old = { told: ['cs.done'], level: 20, s: { tales: L, giants: won('knell') } }; assert.deepEqual(k(old), ['lights', 'nian', GIANT.nian.level], 'nothing easier is left: calmly, with its level'); assert.deepEqual(k(old, { first: 'embers' }), ['embers', 'ozmarel', 30], 'your own choice stays');
   assert.equal(step('hidden', { told: ['cs.done'], level: 20, s: { tales: { ...L, archer: 0, soldier: 1 } } }), 'soldier'); assert.equal(questAt(questOf('hidden'), at({ told: ['cs.done'], level: 5, s: { tales: { ...L, archer: 1 } } })).hard, 0, 'her fight is over: only the climb is left');
+});
+test('the ultimate in the real rules: it asks after the win, is over when the service took the choice, and never hangs on an old win', () => {
+  const lords = won(...KEEP_LORDS.map(g => g.id)), see = hero => { const v = questAt(questOf('embers'), at({ s: { giants: lords, hero } })); return v.all ? 'done' : v.steps[v.n].id; }; assert.ok(CHOICE);
+  assert.equal(see({ bosses: { vesper: 1 } }), 'choose'); const h = { bosses: { vesper: 1 } }; takePrize(h, PRIZES[0]); assert.equal(see(h), 'done'); assert.equal(see({ ...h, bosses: { vesper: 2 } }), 'done', 'the second one is a present, no duty'); assert.equal(see({ bosses: {} }), 'done'); assert.equal(see(undefined), 'done');
 });
 test('the choice of an ultimate: only when it is really there', () => {
   if (!CHOICE) assert.ok(!questOf('embers').steps.some(s => s.id === 'choose' || /ultimate/.test(s.sub(at())[0])), 'no promise yet');

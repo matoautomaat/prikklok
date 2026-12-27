@@ -33,8 +33,9 @@ import { POSE } from './spell_pose.js';
 import { clear } from '../camera.js';
 import { SKILLS } from './rt_skills.js';
 import { RATE } from './sound_wave.js';
+import { createTrack, clockOf, filmOf } from './finale_track.js'; // one recorded track for a whole film: assets/ult/f<id>.mp3. slow: [[from, to, speed], ...] in a film: its slow parts, equally long at every frame rate, and where its track is when the film begins late. lead: .23 = its track begins that many seconds after the film
 
-const { sin, cos, min, max, PI, hypot, atan2, abs } = Math, V = () => new T.Vector3(), LAYER = 21, SKIP = 1.5, UP = new T.Vector3(0, 1, 0);
+const { sin, cos, min, max, PI, hypot, atan2, abs } = Math, V = () => new T.Vector3(), LAYER = 21, SKIP = 1.5, JOIN = 5 /* until this second of a friend's film its track may still join in */, UP = new T.Vector3(0, 1, 0);
 const EASE = { soft: smooth, line: x => x, in: x => x * x, out: x => 1 - (1 - x) * (1 - x) };
 const plain = id => ({ id, plain: true, long: 5.2, late: 1.6, shots: [ // a spell whose own film is not there yet, or did not come over the line
   { from: 0, to: 1.8, on: 'me', keys: [[0, [1.5, 1, 2.9], [0, 1.25, 0], 42], [1.8, [1, .7, 2.3], [0, 1.35, 0], 38]], dark: .7 },
@@ -55,7 +56,8 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   const doc = root.ownerDocument, box = doc.createElement('div'); box.className = 'rt-finale'; box.innerHTML = '<i></i><i></i><u></u><button type="button"></button>'; root.append(box); const skipB = box.lastChild, white = box.children[2]; skipB.textContent = zh ? '跳过' : 'Skip';
   const defs = new Map(), asked = new Map(), buffers = new Map(), space = new T.Group(); space.name = 'combat-finale-space'; /* `combat`: echo/quiet.js lets it stand */ space.userData.first = true; space.visible = false; w.scene.add(space);
   const eye = V(), look = V(), p1 = V(), p2 = V(), q = V(), side = V(), lens = { fov: 50, layers: 1, view: null }; const put = [];
-  const load = id => { if (!asked.has(id)) asked.set(id, import(`./finale_${id}.js`).then(m => m.default, () => plain(id)).then(d => { defs.set(id, d); prepare(d); return d; })); return asked.get(id); };
+  const track = createTrack(audio);
+  const load = id => { track.unpack(id); if (!asked.has(id)) asked.set(id, import(`./finale_${id}.js`).then(m => m.default, () => plain(id)).then(d => { defs.set(id, d); prepare(d); return d; })); return asked.get(id); };
   function prepare(d) { const c = audio?.tap?.ctx; for (const [k, url] of Object.entries(d.files || {})) if (c && !buffers.has(d.id + k)) { buffers.set(d.id + k, null); fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(b => buffers.set(d.id + k, b)).catch(() => {}); }
     const todo = Object.entries(d.sounds || {}); const one = () => { const n = todo.shift(), ctx = audio?.tap?.ctx; if (!n || !ctx || buffers.get(d.id + n[0])) return; const l = n[1](), b = ctx.createBuffer(1, l.length, RATE); b.getChannelData(0).set(l); buffers.set(d.id + n[0], b); setTimeout(one, 60); }; setTimeout(one, 60); }
 
@@ -81,7 +83,7 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
       dust(p, n = 10, wide = 2, colour = 0xcdbfa6) { for (let i = 0; i < (S.low ? n >> 1 : n); i++) { const a = i * 2.399 + S.t, v = .6 + noise(i + S.t) * .8; kit.fly({ cell: 'puff', at: q.set(p.x + sin(a) * wide * .4, S.ground(p.x, p.z) + .3, p.z + cos(a) * wide * .4), v: p1.set(sin(a) * wide * v, .8 + v, cos(a) * wide * v), life: 1 + v * .6, size: wide * .35, to: wide * .9, edge: colour, core: 0xffffff, add: .05, alpha: .5, drag: 2.4, cut: .5 }); } },
       glow(p, size, colour = 0x3aa4ff, k = 1) { if (k > .01) { kit.style(colour, 0xffffff, .8 * k, .8).board('glow', p, size); kit.style(colour, 0xffffff, k, .8).board('dot', p, size * .4); } },
       sparks(p, n = 4, speed = 5, colour = 0x3aa4ff, life = .5, size = .16) { for (let i = 0; i < n; i++) kit.fly({ cell: 'dot', at: p, v: p1.set((Math.random() - .5) * 2 * speed, (Math.random() - .3) * speed, (Math.random() - .5) * 2 * speed), life: life * (.6 + Math.random() * .8), size, to: .02, edge: colour, core: 0xffffff, add: .8, g: speed * .9, long: .05 }); },
-      play(name, loud = .6) { const c = audio?.tap, b = buffers.get(def.id + name); if (!c || !b || !c.loud) return; const s = c.ctx.createBufferSource(), g = c.ctx.createGain(); s.buffer = b; g.gain.value = loud; s.connect(g); g.connect(c.sfx); s.start(); put.push({ s, g, ctx: c.ctx }); s.onended = () => g.disconnect(); },
+      play(name, loud = .6) { if (track.on === def.id) return; /* the track has them all */ const c = audio?.tap, b = buffers.get(def.id + name); if (!c || !b || !c.loud) return; const s = c.ctx.createBufferSource(), g = c.ctx.createGain(); s.buffer = b; g.gain.value = loud; s.connect(g); g.connect(c.sfx); s.start(); put.push({ s, g, ctx: c.ctx }); s.onended = () => g.disconnect(); },
     }; const bits = V(), loop = Array.from({ length: 48 }, V); return S;
   }
 
@@ -101,15 +103,16 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   // Signs, strokes and marks of the fight itself are put away for the film; its own brushes and the light on your body stay.
   const hidden = new Map(), MARKS = /^(spell-marks|combat-ribbons|combat-mark|look-(ground|air|glass))$/; let going = null;
   function veil(on, S) { if (on) { for (const o of w.scene.children) if (o !== S.mesh && MARKS.test(o.name) && !hidden.has(o)) { hidden.set(o, o.layers.mask); o.layers.mask = 0; } } else { for (const [o, m] of hidden) if (!o.layers.mask) o.layers.mask = m; hidden.clear(); } }
+  const still = () => { for (const v of put.splice(0)) try { v.g.gain.setTargetAtTime(0, v.ctx.currentTime, .12); v.s.stop(v.ctx.currentTime + .6); } catch { /* already over */ } }; // the small sounds of a film go out
   function finish() {
-    if (!going) return; const { S, it, done, o } = going; root.classList.remove('rt-film'); try { it?.dispose?.(); } catch (e) { console.error('sky: a film', e); } for (const v of put.splice(0)) try { v.g.gain.setTargetAtTime(0, v.ctx.currentTime, .12); v.s.stop(v.ctx.currentTime + .6); } catch { /* already over */ }
+    if (!going) return; track.stop(); const { S, it, done, o } = going; root.classList.remove('rt-film'); try { it?.dispose?.(); } catch (e) { console.error('sky: a film', e); } still();
     veil(false); S.kit.dispose(); for (const q of [S.space, S.near]) { q.traverse(m => { m.geometry?.dispose(); for (const x of [].concat(m.material || [])) x.dispose(); }); q.removeFromParent(); } space.visible = false; const c = w.camera; c.layers.mask = lens.layers; c.fov = lens.fov; c.updateProjectionMatrix(); const body = at_(o.e, o); if (body?.root) body.root.visible = true; if (o.e && o.back) o.back();
     root.classList.remove('rt-film'); box.classList.remove('on', 'may'); white.style.opacity = 0; audio?.hush?.(1, .8); going = now = null; done?.();
   }
   const skip = e => { if (!going) return; e?.preventDefault?.(); e?.stopImmediatePropagation?.(); if (going.real > SKIP) finish(); };
   const key = e => { if (going && (e.code === 'Escape' || e.code === 'Enter') && !e.repeat) skip(e); }, win = doc.defaultView; skipB.addEventListener('click', skip); win.addEventListener('keydown', key, true);
   return {
-    load, get on() { return !!going; }, get mine() { return !!going && going.o.own !== false; }, get def() { return going?.S.def; }, get S() { return going?.S; }, get who() { return going?.o.who || null; }, skip, finish,
+    load, want: id => track.want(id), /* its sound, as soon as the spell is chosen */ get sound() { return track.on; }, get on() { return !!going; }, get mine() { return !!going && going.o.own !== false; }, get def() { return going?.S.def; }, get S() { return going?.S; }, get who() { return going?.o.who || null; }, skip, finish,
     ready: id => defs.has(id),
     // o: { me, p, e, yaw, late, F, stats, own: false for a film of a friend, who, since: seconds ago that it began }   done: when it is over or skipped
     begin(id, o, done) {
@@ -117,12 +120,12 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
       const S = stage(def, o), B = at_(o.e, o); S.mesh = S.brush; S.dist = max(2.5, hypot(o.e.x - o.p.x, o.e.z - o.p.z)); const tall = B?.h ? B.h * B.size / B.tall : 3; S.foe.tall = max(1.6, o.tall || tall); S.foe.k = clamp(S.foe.tall / 7, .32, 1.7);
       if (B?.root) S.foe.p.set(B.root.position.x, o.e.y, B.root.position.z); S.dist = max(S.dist, hypot(S.foe.p.x - o.p.x, S.foe.p.z - o.p.z)); space.position.set(o.p.x, o.p.y + 60, o.p.z);
       S.t = S.was = o.late ? def.late || 0 : 0; lens.fov = w.camera.fov; lens.layers = w.camera.layers.mask; S.low = w.tier === 'low' || settings.particles === 'low'; let it = null; try { it = def.make(S); } catch (e) { console.error('sky: a film', e); S.kit.dispose(); S.space.removeFromParent(); S.near.removeFromParent(); making = null; return false; } S.space.traverse(m => { m.layers.set(LAYER); m.userData.always = true; /* never left out: echo/unseen.js */ }); S.near.traverse(m => { m.userData.always = true; });
-      going = { S, it, done, o, real: 0, clock: performance.now(), shot: null, ahead: min(3, max(0, o.since || 0)) }; now = { def, S, get t() { return S.t; } }; veil(true, S); root.classList.add('rt-film'); box.classList.add('on'); audio?.hush?.(.35, .3); if (o.own !== false) audio?.speak?.say?.(id); making = null; return true;
+      going = { S, it, done, o, real: 0, clock: performance.now(), shot: null, ahead: min(5, max(0, o.since || 0)) }; going.heard = clockOf(S.t + going.ahead, def.slow); if (!track.start(id, going.heard - (def.lead || 0), !S.speed) && o.own === false) track.unpack(id); /* the film of a friend comes unasked: its track is on its way, and joins in below */ now = { def, S, get t() { return S.t; } }; veil(true, S); root.classList.add('rt-film'); box.classList.add('on'); audio?.hush?.(.35, .3); if (o.own !== false) audio?.speak?.say?.(id); making = null; return true;
     },
     // once a picture, after the bodies have their place. hold: the pause menu is open
     frame(hold = false) {
       if (!going) return; const g = going, S = g.S, at = performance.now(), dt = hold ? 0 : min(1, max(0, (at - g.clock) / 1000)); g.clock = at; g.real += dt; if (g.real > SKIP) box.classList.add('may');
-      S.low = w.tier === 'low' || settings.particles === 'low'; S.reduced = !!settings.reduced; S.was = S.t; S.t += dt * S.speed + g.ahead; g.ahead = 0; S.speed = 1; S.white = (S.white || 0) * Math.exp(-dt * 7.5); S.veil[0] = S.veil[1] = 0; S.foe.moved = S.foe.back; S.foe.back = 0; S.foe.now = 'stand'; S.foe.gone = false;
+      S.low = w.tier === 'low' || settings.particles === 'low'; S.reduced = !!settings.reduced; S.was = S.t; const held = hold || !S.speed; S.t = (S.def.slow && S.speed ? filmOf(clockOf(S.t, S.def.slow) + dt, S.def.slow) : S.t + dt * S.speed) + g.ahead; if (!held) g.heard += dt; g.ahead = 0; S.speed = 1; if (g.o.own === false && track.on == null && S.t < JOIN && !held && track.start(S.def.id, g.heard - (S.def.lead || 0))) still(); track.follow(g.heard - (S.def.lead || 0), held); /* the time that went by, not the list of slow parts: that knows only their mean */ S.white = (S.white || 0) * Math.exp(-dt * 7.5); S.veil[0] = S.veil[1] = 0; S.foe.moved = S.foe.back; S.foe.back = 0; S.foe.now = 'stand'; S.foe.gone = false;
       if (S.t >= S.def.long) return finish(); const shot = S.def.shots.find(s => S.t < s.to) || S.def.shots.at(-1); if (shot !== g.shot) { g.shot = shot; choose(S, shot); }
       shoot(S, shot, dt); const K = S.kit; K.dt = min(.1, dt); K.age += dt; K.low = S.low; K.reduced = S.reduced; K.start(); K.as?.(typeof S.def.id === 'number' ? S.def.id : 0); S.dark(shot.dark || 0, shot.hot || 0);
       try { g.it?.step?.(S.t, dt); } catch (e) { if (!g.told) { g.told = true; console.error('sky: a film', e); } } K.finish(min(.1, dt)); w.look.eclipse?.(S.veil[0], S.veil[1]); white.style.opacity = min(1, S.white).toFixed(3); const B = at_(S.foe.e); if (B?.root && S.foe.back) { const f = S.foe.back; B.root.position.x += sin(S.me.yaw) * f; B.root.position.z += cos(S.me.yaw) * f; }
@@ -132,6 +135,6 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
     // How the giant stands in the film: for the one moment that it is drawn. -> gives everything back
     foe() { const e = going?.S.foe.e, m = going?.S.foe.now; if (!e || m === 'stand') return () => {}; const was = [e.broken, e.weak, e.cue]; if (m === 'daze') { e.broken = max(e.broken || 0, 1); e.cue = null; } else if (m === 'hit') e.weak = max(e.weak || 0, 1); return () => { [e.broken, e.weak, e.cue] = was; }; },
     act: { kind: 'cast', skill: 'finale', t: 1, contact: .3, duration: 99, yaw: 0, paid: true, pulses: 0, rank: 1 }, // the action the body plays; its rows come from pose(). t stays past the contact: at 0 the body never leaves the pose it had
-    dispose() { finish(); skipB.removeEventListener('click', skip); win.removeEventListener('keydown', key, true); space.removeFromParent(); box.remove(); },
+    dispose() { finish(); track.stop(); skipB.removeEventListener('click', skip); win.removeEventListener('keydown', key, true); space.removeFromParent(); box.remove(); },
   };
 }
