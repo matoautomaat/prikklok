@@ -271,7 +271,7 @@ function bakery(done) {
 
 export function createAudio(testCtx) {
   let ctx = null, timer = 0, bakeTimer = 0, bakeTimer2 = 0, dead = false, unlockAt = -1e9, sleepT = 0;
-  let sfxV = 1, musV = 0.8, full = 0.4, fullAt = -9, energy = 0, gladT = -99, coinT = -9, coinN = 0, goodT = -9, goodN = 0;
+  let sfxV = 1, musV = 0.8, low = 1, full = 0.4, fullAt = -9, energy = 0, gladT = -99, coinT = -9, coinN = 0, goodT = -9, goodN = 0;
   let G = null; // graph
   const bufs = new Map(), voices = [], notes = [], loops = new Map(), TOP = 24; // sounds, notes and loops together; the notes leave two places free
   const HUSH = new Set(), band = createBand(), WISH = { mode: '', area: 'camp', phase: 'noon', weather: 'clear', full: 0.4 }, M = { on: false, ready: false, at: 0 }, NONE = {};
@@ -485,7 +485,7 @@ export function createAudio(testCtx) {
     },
     set({ sfx, music } = {}) {
       sfxV = clamp(num(sfx, sfxV), 0, 1); musV = clamp(num(music, musV), 0, 1);
-      if (G) { glide(G.sfx.gain, sfxV); glide(G.amb.gain, sfxV); glide(G.sfxWet.gain, sfxV); glide(G.mus.gain, musV); glide(G.musOut.gain, musV); }
+      if (G) { glide(G.sfx.gain, sfxV); glide(G.amb.gain, sfxV); glide(G.sfxWet.gain, sfxV); glide(G.mus.gain, musV * low); glide(G.musOut.gain, musV * low); }
     },
     play(name, o) {
       if (Object.hasOwn(TUNES, name)) return tune(name, o); if (o?.species && KINDS.includes(name)) return creature(name, o, U.p); if (name === 'land') return on(name, null, o);
@@ -495,6 +495,7 @@ export function createAudio(testCtx) {
     on, flow, voice, grunt,
     get tap() { return awake() ? { ctx, sfx: G.amb, wet: G.sfxWet, mus: G.mus, musWet: G.musWet, loud: sfxV, music: musV } : null; }, // for the sounds of one place (echo/resto_sound.js): where they go in; null while nothing may sound
     step(surface, o) { if (G) U.foot = ctx.currentTime; U.side = -U.side; stepOn(U.p ? floorAt(U.p, surface) : floorKind(surface), { pan: U.side * 0.07, ...o }); },
+    dip(k = 1, s = .17) { low = k; if (G) { glide(G.mus.gain, musV * low, s); glide(G.musOut.gain, musV * low, s); } }, // all music steps back under a great spell (combat/sound_above.js); dip() gives it back
     hush(k = 1, s = .3) { if (G) { const p = G.duck.gain; p.cancelScheduledValues(ctx.currentTime); p.setTargetAtTime(.86 * k, ctx.currentTime, s); } }, // FINALE: the music steps back for a film; hush() gives it back
     quiet: false, // true: this place has a sound of its own, the calm music waits (echo/lands_sound.js); a battle still has its music
     hush(on, who = 'place', keep = false) { const was = HUSH.size > 0; if (on) HUSH.add(who); else HUSH.delete(who); if (was === HUSH.size > 0) return; this.quiet = !was; if (!keep) this.music(was ? 'walk' : 'off'); }, // more than one may ask for silence: the music of the land waits for the last of them
