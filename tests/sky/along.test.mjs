@@ -8,7 +8,7 @@ import { createWild } from '../../web/sky/echo/wild.js';
 import { createNav } from '../../web/sky/echo/nav.js';
 import { makeCourse } from '../../web/sky/places/isles.js';
 import { poseCourse } from '../../web/sky/kit.js';
-import { wildsAt, LIFE } from '../../web/sky/echo/rules/wilds.js';
+import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { texts } from '../../web/sky/texts.js';
 
 const foe = (id, life = 1) => ({ id, life, seen: true }), fight = (n, foes, over = null, kind = 'wild') => ({ n, kind, over, foes });
@@ -58,6 +58,6 @@ test('they find the same animals: the same lives at the same moment, also after 
   const h = C.homes.find(q => q.id === 'meadow3'), a = phone(h, -2), b = phone(h, 14); a.run(30); b.run(30); assert.ok(a.here().length); assert.deepEqual(a.here(), b.here());
   const id = a.here()[0]; b.wild.lend(id); a.gone.add(id); a.wild.fell(id); b.wild.lend(id, true, true); a.run(33); b.run(33); assert.ok(!a.here().includes(id) && !b.here().includes(id));
   const place = q => q.split('.').slice(0, 2).join('.'); assert.ok(![...b.wild.list.values()].some(o => o.wild.id === id && o.B), 'a beaten one takes no place'); let same = 0, all = 0, back = null; for (let s = 34; s < 420; s++) { a.run(s); b.run(s); all++; const x = a.here(), y = b.here(); if (x.join() === y.join()) same++; if (back == null && x.some(q => place(q) === place(id)) && y.some(q => place(q) === place(id))) back = s; }
-  t.diagnostic(`the same in ${(same / all * 100).toFixed(0)}% of the seconds, back for both after ${back - 33} s`); assert.ok(back != null && back - 33 < LIFE / 1000 + 25); assert.ok(same / all > .9, same + ' of ' + all);
+  t.diagnostic(`the same in ${(same / all * 100).toFixed(0)}% of the seconds, back for both after ${back - 33} s`); assert.ok(back != null && back - 33 >= 90 && back - 33 <= 185) /* RESPAWN (the owner, 27-12): about two minutes after its defeat, for both */; assert.ok(same / all > .9, same + ' of ' + all);
 });
 test('the words are in both languages', () => { for (const l of ['en', 'zh']) assert.ok(texts(l)('together.along') !== 'together.along'); });
