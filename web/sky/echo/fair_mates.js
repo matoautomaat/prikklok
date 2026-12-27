@@ -3,6 +3,7 @@
 //   const M = createMates({ R, clock, mine() -> your ride or null, full: Set of places taken, saddle })
 //   M.mate(F, V, dt) from friends.js, before he is drawn     M.lay() after that: he leans along with the ride     M.boats: where friends sail     M.update(dt) frees what nobody holds any more
 import { doingOf } from './mates_say.js';
+import { firm } from './foothold.js';
 
 const { hypot, atan2 } = Math, UP = 0.42; // so high the sitting figure rests above its own feet
 const ALL = new Set(['wheel', 'carousel', 'swing', 'tower', 'fast', 'calm', 'ghost', 'boats']);
@@ -23,8 +24,16 @@ export function places(R, key, my, saddle = () => 0) {
   return range(n, i => row('fast.' + i + '.', (t, j, o) => R.car(T, i, n, t, j * gap, o), i % 2)).flat();
 }
 export function choose(list, my, key, full, at, t, o) { // the nearest free one; are you in that ride yourself: with you, if there is room
-  let b = null, d = 1e9; for (const q of list) { if (full.has(q[0]) || q[4] != null && my?.def.key === key && my.i === q[4]) continue; q[1](t, o); const own = my && (TRAIN[key] || key) === my.def.key && +q[0].split('.')[1] === my.i, e = hypot(o.x - at.x, o.y - at.y, o.z - at.z) - (own ? 1e4 : 0); if (e < d - 1e-6) { d = e; b = q; } }
+  let b = null, d = 1e9, n = 0; for (const q of list) { n++; if (full.has(q[0]) || q[4] != null && my?.def.key === key && my.i === q[4]) continue; q[1](t, o); const own = my && (TRAIN[key] || key) === my.def.key && +q[0].split('.')[1] === my.i, e = own ? n - 1e4 : hypot(o.x - at.x, o.y - at.y, o.z - at.z); /* in your train the row next to yours first, wherever he is on his own phone */ if (e < d - 1e-6) { d = e; b = q; } }
   return b;
+}
+
+// getting off: where you would step down, or the nearest firm ground beside it where nobody stands. at: [x, y, z, yaw]   crowd: [[x, z] ...]
+const STEPS = [0.9, 1.4, 1.9, 2.5, 3.2], ROOM = 1;
+export function freeGround(C, at, crowd) {
+  const [x, y, z, yaw] = at, empty = (a, b) => crowd.every(([u, v]) => hypot(a - u, b - v) >= ROOM); if (empty(x, z)) return at;
+  for (const r of STEPS) for (let i = 0; i < 12; i++) { const a = yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6, u = x + Math.sin(a) * r, v = z + Math.cos(a) * r; if (!empty(u, v)) continue; const g = firm(C, u, y, v); if (g && Math.abs(g.y - y) < 0.35) return [g.x, g.y, g.z, yaw]; }
+  return at;
 }
 
 export function createMates({ R, THREE, clock, mine, full, saddle }) {
