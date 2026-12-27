@@ -1,7 +1,7 @@
-From ffdb65b8881bbac950e5033df217a92a496ebff9 Mon Sep 17 00:00:00 2001
+From 44204d31f0a48dc8eceb2903d92b439a4616d915 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 19:27:08 +0000
-Subject: [PATCH] Haunted land: first version of the awake garden, one dial
+Subject: [PATCH 1/2] Haunted land: first version of the awake garden, one dial
  setAwake(0..1), also as a ring from one point
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
@@ -471,6 +471,61 @@ index a0d6cba4a..e4751c70f 100644
      set motes(v) { motes = v; }, set rest(v) { rests = v; }, // SPEED: how much of the usual distance the grass keeps (quiet.js)
      set reach(v) { further = v; }, // REACH: 0..1, there is room to show the grass further (echo/reach.js)
      set hush(v) { hush = v; }, set hole(v) { N.nHole = v; }, // the round hole of the world
+-- 
+2.43.0
+
+
+From 3f59359e8a40376e72f361755e0f488a32e63b09 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 19:56:39 +0000
+Subject: [PATCH 2/2] The awake forest behind the quest's dial: rose/forest.js
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01S2rYGN1xBsrpKtvD9LYa4D
+---
+ web/sky/echo/haunt.js       |  2 +-
+ web/sky/echo/rose/forest.js | 19 ++++++++++++-------
+ 2 files changed, 13 insertions(+), 8 deletions(-)
+
+diff --git a/web/sky/echo/haunt.js b/web/sky/echo/haunt.js
+index f3be66f1c..fceba2b7a 100644
+--- a/web/sky/echo/haunt.js
++++ b/web/sky/echo/haunt.js
+@@ -210,7 +210,7 @@ export function createHaunt(X) {
+ 
+   return {
+     get wish() { if (S.soft === null || !H) return null; if (S.lit.length < RU.COUNT) return { key: 'ht.goal', text: ['haunt.five'], icon: 'lantern', soft: true }; return S.sat ? null : { key: 'ht.table', text: ['haunt.table'], icon: 'lantern', x: -5.9, y: G, z: -12.7 }; }, // the one line at the top
+-    get awake() { return woke(); }, setAwake(k, from = null) { S0 = { k, from }; AW?.set(k, from); }, // 0..1; from: { x, z }, the garden wakes in a ring from there
++    get awake() { return woke(); }, get awakeReady() { return !!AW; }, setAwake(k, from = null) { S0 = { k, from }; AW?.set(k, from); }, // 0..1; from: { x, z }, the garden wakes in a ring from there
+     get inside() { return 0.01; }, // you carry the lantern of this house everywhere, also in the garden: so no second one (echo/night.js), no name label and no great dragon low over the roof. Hardly more than 0: you walk as fast as outside
+     get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get act() { return act; }, get time() { return T; }, get house() { return H; }, get folk() { return F; }, get state() { return S; }, fear, HERE,
+     update(dt, r) { real = r; if (!H || !F || gone || !L.lamp) return; step(min(0.1, dt)); if (S.soft === null && !asked && !busy && !film && zone() === 'out' && me.z < 32 && me.z > 20) { asked = true; ask(); } },
+diff --git a/web/sky/echo/rose/forest.js b/web/sky/echo/rose/forest.js
+index c93745920..1f801a2ed 100644
+--- a/web/sky/echo/rose/forest.js
++++ b/web/sky/echo/rose/forest.js
+@@ -1,9 +1,14 @@
+-// WOLKENTUIN, the Hundred-Year Night, a part: THE AWAKE FOREST. Owner: the forest session. This is a plain stand-in.
+-//   create(K) -> { setAwake(k), k, update(dt), dispose(), ready? }
+-//   setAwake(0..1): 0 the haunted dusk, 1 the summer morning. It may be called in every picture, up and down, and from any value to any other; film 2 drives it, afterwards the conductor does (1 all day, softly down in the last ten minutes)
+-//   ready: true once everything may be shown (left out: at once). Until then the conductor keeps 0
+-//   dispose() must give the land back exactly as it was
++// WOLKENTUIN, the Hundred-Year Night, a part: THE AWAKE FOREST. Owner: the forest session. The look itself stands in ../awake/ and hangs in the haunted land (../haunt.js); here is only its dial.
++//   create(K) -> { setAwake(k, from), k, ready, update(dt), dispose() }
++//   setAwake(0..1): 0 the haunted dusk, 1 the summer morning. It may be called in every picture, up and down, and from any value to any other
++//   from (may be left out): { x, z }, then the garden wakes up in a ring that runs out from that place, and goes to sleep the same way. Film 2: K.places.pond
++//   ready: true once the land is there to be shown; until then the wish is kept and given to it as soon as it comes
++//   dispose() gives the land back exactly as it was
+ export function create(K) {
+-  let k = 0;
+-  return { stub: true, get k() { return k; }, setAwake(v) { k = v; }, update() { }, dispose() { k = 0; } };
++  let k = 0, from = null, given = null, gone = false; const land = () => (gone ? null : K.X.parts?.resto), give = () => { const L = land(); if (!L?.setAwake || given === L) return; given = L; L.setAwake(k, from); };
++  return {
++    get k() { return k; }, get ready() { return !!land()?.awakeReady; },
++    setAwake(v, at = null) { v = Math.max(0, Math.min(1, +v || 0)); if (gone || v === k && at?.x === from?.x && at?.z === from?.z) return; k = v; from = at ? { x: at.x, z: at.z } : null; given = null; give(); },
++    update() { give(); }, dispose() { if (gone) return; K.X.parts?.resto?.setAwake?.(0); k = 0; gone = true; },
++  };
+ }
 -- 
 2.43.0
 
