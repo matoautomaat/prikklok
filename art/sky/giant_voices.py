@@ -65,7 +65,12 @@ def croaker(g, k): # its throat fills, and lets go
     return add(*o)
 def skerrok(g, k): # a chest like a cave, and the sea in it
     s = [2.8, 2.2, 2.5, 2][k]; b = (58, 64, 72, 54)[k]; a = throat(g, s, [(0, b), (.4, b * 1.6), (.7, b * 1.4), (1, b * .75)], [(170, 70, 1), (390, 130, .6)], [(280, 100, 1), (610, 170, .9), (1250, 320, .4)], .6, .4, flutter=21, env=UP); return add((a, 0, 1), (hiss(g, s + .5, 400, 3200, [(0, 0), (.55, 1), (1, 0)]), .2, .2))
-BEASTS = dict(nian=nian, krakel=krakel, diepbek=diepbek, donderwiek=donderwiek, plough=plough, bellhart=bellhart, croaker=croaker, skerrok=skerrok); KEYS = ['start', 'act2', 'act3', 'great']
+def uninvited(g, k): # no words: a long breath through closed lips, a thread that is drawn over an edge, and a clock that ticks once more and stops
+    s = [2.6, 2, 2.3, 1.8][k]; b = (196, 220, 247, 185)[k]; f = [(0, b), (.18, b * 1.19), (.5, b * 1.12), (.8, b * .94), (1, b * .75)]; a = throat(g, s, f, [(310, 90, 1), (820, 160, .5)], [(420, 120, 1), (980, 200, .7), (2500, 420, .22)], .22, .55, .018, env=UP, flutter=9)
+    n = int(s * R); p = np.cumsum(curve(f, n) * 1.498 * (1 + .006 * np.sin(np.arange(n) / R * 36))) / R; bow = norm(band(sum(np.sin(2 * np.pi * p * h) / h for h in range(1, 14)) * (.7 + .3 * norm(low(g.standard_normal(n), 60), 1)), 500, 5200)) * curve([(0, 0), (.3, .5), (.7, 1), (1, 0)], n)
+    return add((a, 0, 1), (bow, 0, .32), *[(clicks_one(g, 1500 - 300 * (i % 2)), t, .5) for i, t in enumerate((.05, .4, .75)[:3 - (k > 1)])], (bell(1.4, 311), s * .55, .16))
+def clicks_one(g, f): t = np.arange(int(.09 * R)) / R; return np.sin(2 * np.pi * f * t) * np.exp(-t * 70) + .4 * g.standard_normal(len(t)) * np.exp(-t * 300)
+BEASTS = dict(uninvited=uninvited, nian=nian, krakel=krakel, diepbek=diepbek, donderwiek=donderwiek, plough=plough, bellhart=bellhart, croaker=croaker, skerrok=skerrok); KEYS = ['start', 'act2', 'act3', 'great']
 
 # ---- who can speak: kana as it is said ('|' a breath), as it is written, English, Chinese
 LINES = {

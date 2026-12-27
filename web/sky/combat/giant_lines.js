@@ -11,6 +11,7 @@ export const ROARS = {
   ashyoke: { start: [0.1, 3.878], act2: [4.098, 2.405], act3: [6.623, 2.126], great: [8.869, 2.326] },
   empress: { start: [0.1, 4.602], act2: [4.822, 2.318], act3: [7.26, 2.643], great: [10.023, 2.944] },
   holle: { start: [0.1, 4.262], act2: [4.482, 3.842], act3: [8.443, 2.939], great: [11.503, 3.168] },
+  uninvited: { start: [0.1, 3.53], act2: [3.75, 3.2], act3: [7.07, 3.365], great: [10.555, 3.09] },
 };
 // What the three who can speak say: Japanese as it is spoken, English, Chinese.
 export const WORDS = {

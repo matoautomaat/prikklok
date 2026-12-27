@@ -20,7 +20,7 @@ test('what has a measure of its own keeps it: the lantern rooms, the wicks, prac
 
 test('who stands before a hidden princess, and an old one: quick when far below you, never in one blow, about five', async () => {
   const { LIST, foeOf } = await import('../../web/sky/echo/rules/tale_foes.js'), all = Object.values(LIST); assert.ok(all.length >= 9 && all.every(w => w.tale === true));
-  for (const w of all) assert.equal(foeOf({ [w.place.tale]: w.place.step }, w.id)?.tale, true, w.id + ' says so on the ticket too');
+  for (const w of all) assert.equal(foeOf({ [w.place.tale]: w.place.tale === 'rose' ? { s: w.place.step, m: 0 } : w.place.step }, w.id)?.tale, true, w.id + ' says so on the ticket too');
   for (const far of [12, 20, 40]) for (const own of [{ elder: true }, { tale: true }]) for (const [species, level] of [['bambas', 11], ['zegella', 20], ['trommo', 14]]) { const q = R.one(level + far, level, species, 7, { ...own }); assert.ok(q.hits >= 4 && q.hits <= 6, `${JSON.stringify(own)} ${species} ${far}: ${q.hits}`); }
   for (const [mineAt, at] of [[32, 20], [60, 4], [30, 21]]) { const n = R.one(mineAt, at, 'zegella', 7).hits; assert.ok(n >= 2 && n <= 4, 'an ordinary one falls sooner, never in one: ' + n); }
   for (const at of [1, 10, 25]) { assert.equal(mine(F(40), { level: at }).most, GAP.never); assert.equal(mine(F(40), { level: at }, 37).most, 1, 'an ultimate may'); } // NEVER ONE, the owner 27-12-2026
