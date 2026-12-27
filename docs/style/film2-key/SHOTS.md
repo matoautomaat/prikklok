@@ -1,7 +1,41 @@
-# Film 2 as a recorded film: test and list of shots
+# Film 2 as a recorded film: list of shots, and the first test
 
 Nothing of the whole film is drawn before the owner's yes, and no mp4 stands in `web/`. The film drawn live stays as it is.
 
+## THE LIST FOR THE PAINTED FILM (the owner chose route B, `docs/style/film2-route-b.jpg`; painter: `art/sky/film2_paint`)
+One subject in each picture, the lens low, something soft before it, large dark masses against burning light, water as the star. The sun always stands low and to the left; it is the same morning from the first second to the last.
+
+**The light, one road through the film**
+| seconds | state | sky low / high | sun |
+|---|---|---|---|
+| 0 to 16.9 | asleep: blue-violet night, leaves without green, one cold line of light at the edge of the sky | 6f7ba3 / 16244a | none |
+| 16.9 to 28.2 | it stirs: the line turns to rose; colour only where the drop has come | d99a86 / 2f4a7c | none, a glow where it will rise |
+| 28.2 to 31.75 | dawn: the edge of the sun over the hill, the light runs over the land | ffc58a / 4a78b4 | on the edge |
+| 31.75 to the end | morning, as the chosen picture | ffd99a / 5f92c6 | low, burning |
+
+| # | from | to | words | who | subject | lens | first moment | last moment |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 0 | 5 | (harp) | plants | one dead leaf on a twig | 30 cm before it, creeps nearer | the twig dark against the cold line | a drop swells at the point of the leaf and catches the light |
+| 2 | 5 | 9.3 | (harp) | plants | the drop | almost inside it, still | the wood upside down in the drop, asleep | it lets go exactly at 9.3 |
+| 3 | 9.3 | 12.9 | a drop of water falls into the night | wide | the crown of water | 15 cm above the pond, still | the drop touches the black water | one ring of gold and blue runs out, all round it night |
+| 4 | 12.9 | 20.9 | the black lake comes back | wide | the pond | 40 cm above the water, slowly forward | black water, sleeping lilies, a dark wood; the ring runs on | at 16.9 the blue comes from the ring to the edge, lilies open, the first koi under us |
+| 5 | 20.9 | 24.2 | | wide | the edge of colour | 20 cm above the grass, runs with it | grey grass and the blue pond behind us | colour jumps from flower to flower, past the lens, to the foot of an old tree |
+| 6 | 24.2 | 28.2 | softly it opens its eyes | plants | one bud | 25 cm before it, still | a closed bud, grey, dew on it | open at 26.5, light in its heart; behind it soft circles of rose |
+| 7 | 28.2 | 30 | | wide | one window of our house | from low in the reeds up to the house, still | the house a dark shape between dark trees | the sun touches it: one window burns, then the next |
+| 8 | 30 | 31.75 | | wide | the light on the hill | low, turns a little with it | half the hill in blue shade | the edge of light runs up the hill to the lone blossom tree; at 31.75 almost white, .4 s |
+| 9 | 31.75 | 37.6 | wake up, my forest | wide | the forest, all of it | low through hanging blossom, forward, the bough goes aside at 33 | blossom fills the picture, burning | pond, wood and sun lie open; our house small, half hidden at the right; petals and birds |
+| 10 | 37.6 | 40.9 | even if we have only | plants | bark that wakes | 40 cm before the trunk, slides up | grey bark | moss, rolled fern open, two mushrooms, a drop with the sun in it |
+| 11 | 40.9 | 44.3 | one day | castle | the deer | knee-high in the grass, still | tall grass, dark wood; two ears | it lifts its head against the sun, breath in the cold air, looks at us |
+| 12 | 44.3 | 46.6 | | castle | the kingfisher | just above the water, still | the bird on a reed, blue against gold | it dives at 45.2, splash full of light |
+| 13 | 46.6 | 51.9 | I still want to dance with you | castle | Elowen sings | breast-high, slowly nearer | she from the side, sun behind her | her face, one hand opens (48.8) |
+| 14 | 51.9 | 54.4 | | wide | the open gate of our garden | low on the path, forward | gate posts dark on both sides, light on the stones between them | through it: the pond glitters; a trail of violet light goes before us |
+| 15 | 54.4 | 61.6 | a hundred years I waited for today | castle | she glides over the pond | just above the water, beside her | far off, her fingertips draw a line | near, she turns to us |
+| 16 | 61.6 | 66.5 | for you to take my hand | castle | her hand | her eye height, still | she holds out her hand | a petal comes to rest in it (64.35) |
+| 17 | 66.5 | 68.6 | (last word held to 69.95) | wide | the land, she small in it | from low by the water, rises softly | she small on the bank, wings open, sun behind her | the picture of the game from the same place; at 68.6 the light goes over into the game |
+
+"wide" is the session of this list. No figure of the player anywhere. First one still for each shot, 1280 wide; moving pictures after castle art 2's test holds and the owner has seen the sheet of 17.
+
+## Before that: the test in 3D (kept for the numbers)
 ## The test: two seconds of 33 s (`33-two-seconds.mp4`, 48 pictures, 24 a second)
 Glide forward, wind in blossom, leaves and flowers, petals, butterflies. Machine: 4 cores, no graphics card.
 
@@ -16,7 +50,7 @@ Glide forward, wind in blossom, leaves and flowers, petals, butterflies. Machine
 - Beside full size (`33-small-against-full.jpg`, above small, below full) the small one is a little softer in grass and leaves.
 - **Size of the file:** this shot is the hardest (thousands of leaves that move). At 12 MB for the whole film grass and leaves smear; about 24 MB keeps them. Calm shots need less: 18 to 22 MB for the whole is an estimate.
 
-## Shots (24 pictures a second; from 68.6 s on the game draws the land itself)
+## Old list, for the 3D way (24 pictures a second; from 68.6 s on the game draws the land itself)
 Time = 60 %, 10 passes, one machine. **Measured** only for 33 s; the others are guesses from single stills.
 
 | from | to | shot | pictures | s each | hours | what is there |
