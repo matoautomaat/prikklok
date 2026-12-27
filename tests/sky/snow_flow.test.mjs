@@ -30,7 +30,7 @@ test('without a connection the cage stays shut, and nothing is lost', async () =
   const W = stand('peak', { key: 1 }, { at: [PLACES.ledge.x, 11.3, PLACES.ledge.z] }); assert.ok(await W.go(20, () => W.run.near?.id === 'open')); W.G.offline = true; W.run.near.use(); await W.go(2); assert.equal(W.s.key, 1); W.G.offline = false; assert.ok(await W.go(5, () => W.run.near?.id === 'open')); W.end();
 });
 test('the wood: three caps, only one of them is he', async () => {
-  for (const n of [0, 1, 2]) { const W = stand('isles', { n }, { at: [PLACES.hide.x + 1.2 * ((n + 1) % 3 - 1), PLACES.hide.y, PLACES.hide.z] }); assert.ok(await W.go(20, () => W.run.near)); W.run.near.use(); await W.go(2); assert.equal(W.s.b, 0, 'a wrong cap'); W.to({ x: PLACES.hide.x + 1.2 * (n - 1), y: PLACES.hide.y, z: PLACES.hide.z }); await W.go(1); W.run.near.use(); assert.ok(await W.go(30, () => W.buttons().length === 2)); assert.equal(W.s.b, 1); W.press(1); await W.go(1); assert.ok(W.run.figures.b.held, 'he waits a moment'); W.end(); }
+  for (const n of [0, 1, 2]) { const W = stand('isles', { n }, { at: [PLACES.hide.x + 1.2 * ((n + 1) % 3 - 1), PLACES.hide.y, PLACES.hide.z] }); assert.ok(await W.go(20, () => W.run.near)); const odd = () => W.heard.filter(k => k === 'pal_odd').length, before = odd(); W.run.near.use(); await W.go(2); assert.equal(W.s.b, 0, 'a wrong cap'); assert.equal(odd(), before + 1, 'she tells you again what to look for'); W.to({ x: PLACES.hide.x + 1.2 * (n - 1), y: PLACES.hide.y, z: PLACES.hide.z }); await W.go(1); W.run.near.use(); assert.ok(await W.go(30, () => W.buttons().length === 2)); assert.equal(W.s.b, 1); W.press(1); await W.go(1); assert.ok(W.run.figures.b.held, 'he waits a moment'); W.end(); }
 });
 test('the coast: both come home, she sings, the palace stands, and after a day it goes back to the sea', async () => {
   const W = stand('skerry', { e: 1, b: 1, el: 400, bl: 400, ea: T0, ba: T0, t0: T0 - 5 * M }, { at: [-50, 0, 0] }); await W.go(3); W.to({ x: -53, z: -16 }); assert.ok(await W.go(60, () => W.s.e === 2 && W.s.b === 2)); assert.ok(await W.go(90, () => W.run.near?.id === 'rise')); assert.ok(W.heard.includes('at_home_1')); assert.ok(!W.heard.some(k => k.startsWith('tired')), 'at home nobody says that he goes ahead');
@@ -80,4 +80,8 @@ test('from the last bridge the lens looks up at her, not yet in the hall of the 
 });
 test('no grass under the palace: the circle of the coast, and main.js keeps it beside the trodden earth', async () => {
   const l = courses.skerry.bare; assert.match((await import('node:fs')).readFileSync('web/sky/main.js', 'utf8'), /c\.bare = \[\.\.\.\(c\.bare \|\| \[\]\), /); for (const [x, z] of [[-9, -10], [9, -10], [-13, 8], [13, 8], [0, 20]]) assert.ok(l.some(b => Math.hypot(H.x + x - b.x, H.z + z - b.z) < b.r), x + ',' + z);
+});
+test('you stroke a friend on the stairs of the palace: they stay under you; only a fight takes them away', async () => {
+  const others = {}, W = stand('skerry', { ...HOME2, n: 1, base: T0 - M, until: T0 + DAY / 2 }, { at: [H.x, 2, H.z + 11.5], others }), stairs = () => W.run.solids.some(s => s.name === 'stair'); assert.ok(await W.go(20, stairs));
+  W.G.busy = true; await W.go(1); assert.ok(stairs(), 'another scene: the stairs stay'); others.combat = { on: true }; await W.go(1); assert.ok(!stairs(), 'a fight: an open field'); others.combat.on = false; W.G.busy = false; assert.ok(await W.go(3, stairs)); W.end();
 });
