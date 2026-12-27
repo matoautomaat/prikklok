@@ -40,8 +40,8 @@ export function createSpellSound(audio, { get = url => bytes(url, { more: { prio
   }
   const S = {
     play(id, name, vol = .5, o) { return !!node(id, name, vol, o); },
-    loop(id, name, vol = .4) {
-      const q = node(id, name, vol, {}, true); if (!q) return null; const ctx = home; q.g.gain.setTargetAtTime(vol, ctx.currentTime, .02);
+    loop(id, name, vol = .4, once = false) { // once: held like a loop, so that it can be stopped, but it does not begin again
+      const q = node(id, name, vol, {}, true); if (!q) return null; if (once) q.s.loop = false; const ctx = home; q.g.gain.setTargetAtTime(vol, ctx.currentTime, .02);
       const h = { on: true, vol: (v, s = .04) => h.on && q.g.gain.setTargetAtTime(v, ctx.currentTime, s), rate: (r, s = .05) => h.on && q.s.playbackRate?.setTargetAtTime?.(r, ctx.currentTime, s),
         stop(s = .05) { if (!h.on) return; h.on = false; held.delete(h); q.g.gain.setTargetAtTime(0, ctx.currentTime, s / 2); try { q.s.stop(ctx.currentTime + s * 3); } catch { /* the page closed its sound */ } } };
       held.add(h); return h;
