@@ -5,7 +5,7 @@ import { createCastle } from './castle.js';
 import { hit } from '../../lens.js';
 import { H as MID } from './places.js';
 import { moved, WELL, SLIDE } from './castle_plan.js';
-const { abs, max, min, sin, cos, exp, sqrt, atan2, hypot } = Math, SIDES = [-1, 1];
+const { abs, max, min, sin, cos, exp, sqrt, atan2, hypot, PI } = Math, SIDES = [-1, 1];
 export function lensBodies() {
   const L = [], cyl = (x, z, r, y, h) => L.push({ kind: 'land', name: 'lens', x, y, z, hx: r, hz: r, h, sd: (a, b) => hypot(a - x, b - z) - r, top: () => y }), box = (x, z, hx, hz, y, h, less) => L.push({ kind: 'land', name: 'lens', x, y, z, hx, hz, h, sd: less || ((a, b) => { const u = abs(a - x) - hx, v = abs(b - z) - hz; return u > 0 && v > 0 ? hypot(u, v) : max(u, v); }), top: () => y }); // land: whoever is within its outline is not held by it
   // the great roof in three steps, open where the round stair goes up through it
@@ -15,9 +15,13 @@ export function lensBodies() {
     const y = s < 0 ? 0 : -3.4; cyl(s * 13.5, 6, 2.1, 27 + y, 28 + y); for (const [q, f, r] of [[4.9, 0, 4], [9, .3, 3.8], [14.6, .6, 3.4], [19.5, .8, 3], [23.8, 1, 2.6], [27.3, 1, 2]]) cyl(s * 13.5, 6, r, q + y * f, 1.5); // the gate towers, every roof
     cyl(s * 9.3, -9.1, 1.2, 31, 13); for (const [q, r] of [[20.2, 2.7], [24.4, 2.3], [28, 1.9], [30.8, 1.5]]) cyl(s * 9.3, -9.1, r, q, 1.2); } // the slim ones behind
   box(0, 8.1, 5.6, 2.1, 11.3, 1.5); box(0, 7, 4.2, 1.2, 12.6, 1.3); // over the gate
+  box(0, 6.2, 2.6, .7, 13, 4.9); for (const s of SIDES) box(s * 2.15, 6.2, .7, .7, 13, 6); // and its ring: lower at the sides than in the middle
+  // its foot at the water: the high end of the rail beside the stair, the frozen curtain next to it, the wave round the back, and the seven that broke against the shelf and stayed (castle_sea.js). low: often you look over it
+  for (const s of SIDES) { for (let i = 2; i < 5; i++) { const y = .85 * i + 1.5; box(s * 5.5, 14.2 - i * 1.4, .5, .75, y, y + .3); L[L.length - 1].low = true; } box(s * 9.4, 8.35, 3.6, .45, 4.2, 4.6); box(s * 8.7, -13.3, 4.7, .6, 4.2, 5.4); } cyl(0, -12.9, 5.1, 4.2, 5.4);
+  for (const [deg, wide, h] of [[52, 24, 1.5], [112, 30, 2.1], [150, 26, 1.7], [188, 30, 2.4], [228, 28, 1.8], [266, 28, 2.2], [306, 24, 1.5]]) { const g = deg * PI / 180, x = sin(g) * 18.3, z = cos(g) * 18.3 - 2, w = wide * PI / 360 * 18.3 * .8; box(x, z, w + .8, w + .8, h, h + 1.2, (a, b) => { const q = hypot(a, b + 2), t = atan2(a, b + 2) - g, u = abs(q - 18.3) - .75, v = abs(atan2(sin(t), cos(t))) * q - w; return u > 0 && v > 0 ? hypot(u, v) : max(u, v); }); L[L.length - 1].low = true; }
   cyl(0, -1.5, 7.9, 25.2, 1.5); cyl(0, -1.5, 6, 26, 1); // the pavilion
   // the raw ice: a wide foot and a thin top, leaning as it does there. [x, z, from, how high, how thick, leaning x, z, how thin above]
-  const raw = (x, z, y0, h, r, a, b, slim) => { cyl(x + a * .25, z + b * .25, r * .9, y0 + h * .55, h * .55); cyl(x + a * .72, z + b * .72, r * slim * .85, y0 + h * .92, h * .45); };
+  const raw = (x, z, y0, h, r, a, b, slim) => { for (const [t, u, k] of [[0, .5, .98], [.45, .95, (1 + slim) / 2]]) { const m = (t + u) / 2, q = m * m; cyl(x + a * q, z + b * q, r * k, y0 + h * u, h * (u - t)); } };
   for (const s of SIDES) { const h = s < 0 ? 36 : 31;
     [[12.3, -10.2, h, 3.1, 1.6], [15, -11.4, h * .66, 2.4, 3.2], [12.4, -13.4, h * .52, 2.3, 1.8], [15.4, -8.4, h * .4, 2, 3.2], [9.6, -13, h * .4, 1.8, .3], [17.2, -10.4, h * .27, 1.7, 2.8], [13.4, -6.6, h * .3, 1.6, 1.8], [16.4, -13.4, h * .34, 1.7, 2.8], [8, -14.2, h * .22, 1.4, .2], [16.6, -6.4, h * .17, 1.4, 2.2]].forEach(([x, z, y, r, l], i) => raw(s * x, z, -1.2, y + 1.2, r, s * l * (i ? 1 : .5), z < -9 ? -l * .35 : l * .2, i ? .62 : .7));
     [[10.6, 6.3, 15.2, 1.7], [10.9, -9.7, 16.6, 1.9], [12.1, 4.2, 9.6, 1.3], [11.9, -3.4, 8.6, 1.25], [12.1, .6, 7.4, 1.15], [9, 7.5, 7.6, 1.05], [14.2, 2.6, 6.2, 1.5], [14.8, -2.6, 7.6, 1.6]].forEach(([x, z, y, r], i) => { const y0 = x > 13 ? -1.4 : 2.6; raw(s * x, z, y0, y - y0, r, s * (.4 + i * .12), z > 0 ? .3 : -.3, .72); });
@@ -31,10 +35,10 @@ export const placeLens = H => lensBodies().map(s => { const q = { ...s, ...moved
 // How far back and how high the lens can be, seen from (x, y, z), about your neck: like lensAt in lens.js, which is for rooms and copied to the server; this one is only for the eye.
 const FAN = 20, STEP = .07, WEIGH = 2.6, SPARE = .25, NEAR = 1.1, O = { back: 0, rise: 0 }, close = [], over = [];
 export function eavesAt(L, x, y, z, yaw, rise, back) {
-  close.length = over.length = 0; for (const s of L) { if (abs(x - s.cx) - s.hx > back + SPARE || abs(z - s.cz) - s.hz > back + SPARE) continue; const foot = s.cy - s.h; if (foot > y + (s.sd(x, z) < 0 ? -.2 : .35)) over.push(s); else if (s.cy > y + .12) close.push(s); }
-  const free = a => { const dx = -sin(yaw + a), dz = -cos(yaw + a); let d = back; for (const s of close) d = hit(s, x, z, dx, dz, d, SPARE); return d; };
+  close.length = over.length = 0; for (const s of L) { if (abs(x - s.cx) - s.hx > back + SPARE || abs(z - s.cz) - s.hz > back + SPARE) continue; const foot = s.cy - s.h; if (foot > y + (s.sd(x, z) < 0 ? -.2 : .35)) over.push(s); else if (s.cy > y + .12) { s.e = s.sd(x, z); close.push(s); } }
+  const free = a => { const dx = -sin(yaw + a), dz = -cos(yaw + a); let d = back; for (const s of close) { const e = s.e, t = e < .03 && e > -.9 && s.sd(x + dx * .3, z + dz * .3) < e - .1 ? 0 /* you lean against it, it is a little round you: not through the rest of it */ : hit(s, x, z, dx, dz, d, SPARE); if (!s.low || y + rise * t / back < s.cy + .3) d = t; } return d; };
   let d = free(0); for (let i = 1; i <= FAN && i * STEP * WEIGH < d; i++) d = min(d, free(i * STEP) + i * STEP * WEIGH, free(-i * STEP) + i * STEP * WEIGH); // what is a little aside counts less: no leap round a corner
-  let up = max(rise, sqrt(max(0, 1.7 - d * d))); const bx = x - sin(yaw) * d, bz = z - cos(yaw) * d; for (const s of over) if (s.sd(x, z) < SPARE || s.sd(bx, bz) < SPARE || s.sd((x + bx) / 2, (z + bz) / 2) < SPARE) up = min(up, max(s.cy - s.h - SPARE - y, sqrt(max(0, 1 - d * d)))); // under the eave, but never into your own head
+  let up = max(rise * (.85 + .15 * min(1, d / max(.1, back))), sqrt(max(0, 1.7 - d * d))); /* close by also lower: from high above you a leaning block comes in between */ const bx = x - sin(yaw) * d, bz = z - cos(yaw) * d; for (const s of over) if (s.sd(x, z) < SPARE || s.sd(bx, bz) < SPARE || s.sd((x + bx) / 2, (z + bz) / 2) < SPARE) up = min(up, max(s.cy - s.h - SPARE - y, sqrt(max(0, 1 - d * d)))); // under the eave, but never into your own head
   O.back = d; O.rise = up; return O;
 }
 // around cam.follow, as lens_hill.js: after the lens has found its place, from here to there with springs of its own. on(): the palace stands and you are near it and not in its hall

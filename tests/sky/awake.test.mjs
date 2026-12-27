@@ -23,3 +23,6 @@ test('the rocks of the spring block no path, door or place', () => {
 });
 test('every kind of flower has a field', () => { const n = {}; for (let x = -60; x < 60; x += 2) for (let z = -50; z < 50; z += 2) { const k = fieldAt(x, z).kind; n[k] = (n[k] || 0) + 1; } assert.ok(max(...Object.values(n)) < 1800); for (const k of ['blue', 'yellow', 'white', 'blush', 'lupin']) assert.ok(n[k] > 100, `${k}: ${n[k]}`); });
 test('the deep wood keeps to its corner: not on the path, the pond or the places of the quest', () => { const C = makeCourse(); assert.ok(deepAt(-28, -1) === 1); for (const p of C.paths) for (const [x, z] of p.pts) assert.ok(deepAt(x, z) < .05, `on the path ${x}, ${z}`); for (const k of ['pond', 'sleep', 'moss', 'meadow']) assert.equal(deepAt(PLACES[k].x, PLACES[k].z), 0, k); });
+test('only the haunted garden wakes: every other land begins asleep', async () => {
+  const src = await (await import('node:fs/promises')).readFile(new URL('../../web/sky/nature.js', import.meta.url), 'utf8'); assert.match(src, /nWake: \{ value: new THREE\.Vector4\(0, 0, 0, 0\)/, 'a Vector4 of its own accord has w = 1, and w is how far the whole land is awake');
+});
