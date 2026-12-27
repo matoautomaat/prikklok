@@ -26,7 +26,7 @@ const S = {
   // the button that appears when there is something to do
   'do.make': ['Make a lantern', '做灯笼'],
   'do.take': ['Pick up', '捡起来'],
-  'do.pet': ['Pet', '摸摸'],
+  'do.pet': ['Pet', '摸摸'], 'do.carry': ['Carry', '抱起'], 'do.down': ['Set down', '放下'],
   'do.feed': ['Feed', '喂食'],
   'do.duel': ['Challenge', '挑战'],
   'tl.talk': ['Talk', '聊聊'], 'tl.book': ['Story book', '故事书'], 'tl.prev': ['Page before', '上一页'], 'tl.next': ['Next page', '下一页'], 'tl.page': ['A new page in your story book', '故事书里多了一页'], 'tl.tired': ['She would like a moment for herself', '她想自己歇一会儿'],
