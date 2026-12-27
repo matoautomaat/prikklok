@@ -38,7 +38,7 @@ export function createTeacher() {
   return (F, events = F.events) => {
     if (fight !== F) { fight = F; open = null; said = hurt = told = false; }
     const e = F.primary, q = e.cue; if (e.boss || F.result) return null;
-    for (const v of events) if (v.type === 'hurt' && v.from === e && open) hurt = true;
+    for (const v of events) if (v.type === 'hurt' && v.from === e && !v.plain && open) hurt = true;
     if (q?.own && TELLS[q.id]) { open = q; return null; }
     if (!open || q || F.enemies?.some(o => o.cue)) return null; // also not while its Echo is winding up
     const id = open.id, done = open.t >= open.duration; open = null;
