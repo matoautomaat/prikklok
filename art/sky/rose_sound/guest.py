@@ -41,6 +41,7 @@ def scene():
     for i, s in enumerate(clock): nat('tock' if i % 2 else 'old', s, .20 if s < t['party'] else .24, -.35, .3)
     nat('chair', t['hat'] - .5, .10, .1, .3, cut=(.4, 1.2), fade=(.05, .3), low=2500); nat('drag', t['hat'] + .3, .15, .1, .1, H, cut=(1.2, 3.0), fade=(.3, .6)); nat('board', t['wave'] + .5, .20, -.1, .4, cut=(.2, 1.1), fade=(.02, .3)); nat('board', t['wave'] + 1.6, .16, 0, .4, cut=(1.6, 2.4), fade=(.02, .3))
     nat('drag', t['crown'] - .1, .24, 0, .05, H, cut=(1.6, 2.9), fade=(.15, .6), low=5000)
+    waltz(SONG, 1.3, K_BEAT * 1.7, -.5, .06, .02, t['eye'] + .2, wet=.6)  # far away in the house, already wrong
     # her eye: a glass that sings, held too long, and the point of the needle on it
     glide('SViolinVib-Quiet', 86, t['eye'] + .6, t['shadow'] - t['eye'] - .5, 87.0, .055, .1, .6, 2.4, .15); nat('sing', t['eye'] + 1.2, .10, -.2, .6, cut=(0, 3.3), fade=(1, .6), rate=1.5); nat('squeak', t['needle'] - .2, .055, 0, .3, H, cut=(.7, 2.4), fade=(.5, .05), high=2200, rate=1.9)
     q = tt(1.6); H.put(sum(g * np.sin(2 * np.pi * f * q) * np.exp(-q / k) for f, g, k in ((4310, .5, .5), (6930, .3, .3), (9120, .15, .2))), PAD + t['needle'] + .9, .05, .1, .5)
