@@ -12,7 +12,7 @@ const WORDS = { from: n => [`${n[0]} gives you her wings`, `${n[1]}把她的翅�
 export function createMoment(X) {
   const { store, save, w, you, ui, root, p, lang, quiet, parts } = X, of = l => l[lang === 'zh' ? 1 : 0]; let still = 0, wait = 0, on = null, gone = false, sheet = null;
   const fresh = () => wingsOf(store.state).find(id => !save.told('wing.' + id));
-  function look(dt) { if (gone || on) return; if (parts.snow?.film || parts.snow?.asks) wait = AFTER; else wait -= dt; still = quiet() ? still + dt : 0; if (wait > 0 || still < CALM) return; const id = fresh(); if (id) open(id); }
+  function look(dt) { if (gone || on) return; if (parts.snow?.film || parts.snow?.asks || parts.snow?.tea?.busy /* you sit at her tea table */) wait = AFTER; else wait -= dt; still = quiet() ? still + dt : 0; if (wait > 0 || still < CALM) return; const id = fresh(); if (id) open(id); }
   async function open(id) {
     const q = WING_ID[id], o = on = { id, box: null, t: 0, done: false }; w.people.dress(you, { ...save.look, wing: id }); for (let i = 0; i < 40 && !gone && !you.wings; i++) await new Promise(r => setTimeout(r, 100));
     if (gone || on !== o) return; if (!you.wings || !quiet()) { on = null; still = 0; w.people.dress(you, save.look); return; } // not now: it comes again
