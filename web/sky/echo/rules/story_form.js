@@ -12,7 +12,7 @@ import { fresh, isStanding } from './snow.js';
 
 export const STORY = {
   on: true,
-  up: 2, low: 18,    // so far above your own level; never lower than this, and never above their own
+  up: 2,             // so far above your own level, never above their own; also for who is only at level 5 (with a floor of 18 nobody of level 5 won once in a hundred)
   help: 8,           // who helps a friend: his own part comes no lower than so far below his own level
   stay: 8 * 60000,   // so long somebody's ticket says that he stands there: three minutes to begin, five to fight
 };
@@ -21,7 +21,7 @@ export const inStory = q => STORY.on && WHO.includes(q?.boss || q?.home || q);
 export function needsKey(snow, now) { const s = fresh(snow, now); return !s.key && !s.e && !isStanding(s, now); }
 export function levelFor(full, { level, needs }, others = []) {
   const all = needs ? [level, ...others] : others; if (!all.length) return full;
-  return Math.min(full, Math.max(Math.min(...all) + STORY.up, STORY.low, level - STORY.help));
+  return Math.min(full, Math.max(Math.min(...all) + STORY.up, level - STORY.help));
 }
 export function othersOf(list, id, now) {
   return list.filter(w => w?.id === id && w.need && Number.isSafeInteger(w.need.level) && w.need.level > 0 && now - w.need.at < STORY.stay).map(w => w.need.level);

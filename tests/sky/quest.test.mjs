@@ -21,7 +21,7 @@ test('a card comes once, and an older one never after a newer one', () => {
   const old = cardOf(Q, questAt(Q, at({ n: 2 })), () => false); assert.equal(old.card, null, 'done before the quests came: quiet'); assert.deepEqual(cardOf(Q, questAt(Q, at({ e: 1, el: 9 })), () => false).card, Q.cards.free, 'she is free before the first card came: the newest one');
 });
 test('what a hint says, and when', () => {
-  const foe = (level, giants) => questAt(Q, at(null, { told: ['sn.hint'], level, giants })).steps[1].sub; assert.equal(GIANT.ashyoke.level, 43); assert.match(foe(5)[0], new RegExp('level ' + standsAt('ashyoke', 43, { hero: { level: 5 } }, 0))); assert.equal(foe(43), null); assert.match(foe(43, { ashyoke: { n: 1 } })[0], /once more/);
+  const foe = (level, giants) => questAt(Q, at(null, { told: ['sn.hint'], level, giants })).steps[1].sub; assert.equal(GIANT.ashyoke.level, 43); const him = standsAt('ashyoke', 43, { hero: { level: 5 } }, 0); if (him > 11) assert.match(foe(5)[0], new RegExp('level ' + him)); else assert.equal(foe(5), null, 'the story form is no strong foe'); assert.equal(foe(43), null); assert.match(foe(43, { ashyoke: { n: 1 } })[0], /once more/);
   const home = el => questAt(Q, at({ e: 1, el, b: 1 })).steps[4].sub[0]; assert.doesNotMatch(home(FOLLOW), /Ebbstone/); assert.doesNotMatch(home(FOLLOW - 299), /Ebbstone/); assert.match(home(FOLLOW - 300), /Ebbstone/); assert.equal(plain({ e: 0, el: 0 }), false);
 });
 test('every text in two languages, and nobody says her name before the end', () => {

@@ -34,9 +34,9 @@ const world = () => {
 
 test('the switch and the numbers are the same here and in the service', () => assert.deepEqual(copy(STORY), copy(THERE)));
 test('from here on it is on, whatever the switch says', () => { STORY.on = THERE.on = true; });
-test('the level: two above you, never under 18, never above his own; with a friend that of the lowest who needs the key', () => {
+test('the level: two above you, for who is low too, never above his own; with a friend that of the lowest who needs the key', () => {
   const need = level => ({ level, needs: true }), has = level => ({ level, needs: false });
-  for (const [me, others, want] of [[need(22), [], 24], [need(24), [], 26], [need(5), [], 18], [need(16), [], 18], [need(41), [], 43], [need(60), [], 43], [has(22), [], 43], [has(60), [], 43],
+  for (const [me, others, want] of [[need(22), [], 24], [need(24), [], 26], [need(5), [], 7], [need(1), [], 3], [need(16), [], 18], [need(41), [], 43], [need(60), [], 43], [has(22), [], 43], [has(60), [], 43],
     [need(24), [22], 24], [need(22), [24], 24], [has(43), [22], 35], [has(60), [22], 43], [need(40), [22], 32], [has(24), [22], 24]]) assert.equal(levelFor(43, me, others), want, JSON.stringify([me, others]));
 });
 test('who needs the key: nobody who holds it, has her with him or let her sing; also an old save without the story, and again when the ice is gone', () => {
@@ -71,10 +71,11 @@ test('an animal whose visit is over is given because of a friend: with your own 
 // A whole fight of the program that plays well, recorded on the phone and played again by the service.
 const R = await load();
 async function play(G, id, { change = null, seeds = 12 } = {}) {
+  let sent = null; const phone = { do: async (action, args) => { sent = args; return G.run(id, action, args); } }; // one phone for all tries: it knows what your spells kept from the last fight
   for (let seed = 1; seed <= seeds; seed++) {
-    const a = await G.lair(id); if (change) change(a.setup); const g = C.guards.find(q => q.id === 'ashyoke'), s = lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = 9 / d; let sent = null;
+    const a = await G.lair(id); if (change) change(a.setup); const g = C.guards.find(q => q.id === 'ashyoke'), s = lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = 9 / d;
     const p = Object.assign(newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, z: s.z + (g.stand.z - s.z) * k, y: g.stand.y, yaw: g.stand.yaw, ground: true });
-    const D = beginOpen({ do: async (action, args) => { sent = args; return G.run(id, action, args); } }, { C, player: p, ticket: { hunt: a.hunt, at: a.at, setup: a.setup }, animals: [{ id: 'ashyoke', ...s }], at: G.now });
+    const D = beginOpen(phone, { C, player: p, ticket: { hunt: a.hunt, at: a.at, setup: a.setup }, animals: [{ id: 'ashyoke', ...s }], at: G.now });
     const f = R.fight('ashyoke', 'good', { seed, given: D }); G.now += Math.ceil(f.seconds * 1000) + 500; if (f.result !== 'win') { await D.finish(); G.now += 61000; continue; }
     return { a, D, f, end: () => D.finish(), sent: () => sent };
   }
@@ -93,7 +94,7 @@ test('what the page shows is what the service says: names, places, map and quest
   const state = { started: true, hero: { level: 22 }, tales: {} }, store = { state, now: () => T0 }, S = createShown(store), wilds = wildsAt(T0, C.homes), horn = l => l.filter(w => /horn/.test(w.home));
   assert.equal(S.stands('ashyoke', FULL), 24); assert.deepEqual(horn(S.shown(wilds)).map(w => w.level), [24, 24, 24, 24, 24]); assert.deepEqual(S.shown(wilds).filter(w => !/horn/.test(w.home)), wilds.filter(w => !/horn/.test(w.home))); assert.ok(horn(wilds).every(w => w.level >= 37), 'the list itself stays');
   assert.deepEqual(S.band({ key: 'horngate', band: [39, 41] }), [24, 24]); assert.deepEqual(S.band({ key: 'maze', band: [35, 37] }), [35, 37]); assert.ok(S.changes(['ashyoke']) && S.changes([horn(wilds)[0].id]) && !S.changes(['empress']));
-  const sub = level => questAt(questOf('snow'), { s: { ...state, giants: {} }, now: T0, told: () => true, areas: [], level }).steps[1].sub; assert.equal(sub(22), null); assert.match(sub(5)[0], /level 18/); assert.match(sub(5)[1], /18级/);
+  const sub = level => questAt(questOf('snow'), { s: { ...state, giants: {} }, now: T0, told: () => true, areas: [], level }).steps[1].sub; assert.equal(sub(22), null); assert.equal(sub(5), null);
   state.tales = { snow: { key: 1 } }; assert.equal(S.stands('ashyoke', FULL), FULL); assert.deepEqual(S.shown(wilds), wilds);
 });
 test('STORY.on false: nobody and nothing is different', () => off(async () => {
