@@ -39,6 +39,15 @@ thousands of random runs and jumps; what only the robot saw is marked. No real p
 | 32 | Giants' Mountain, on the way to the Horned Gate | Four pictures in a row fail when the far shapes are being made (`echo/lighter.js`, `keep()`), a short hitch. Never live: only in the candidate of release 60 | walk to the gate on a fresh page | small, but in code it could also last | **repaired** in the candidate of 60 (a190959d), before anybody had it |
 | 33 | Giants' Mountain, the yard of Ashyoke | Between the basalt columns at its south-east edge are gaps you slip through while you dodge, and he does not fit. Four metres from you he presses against the stones and does nothing; after nine seconds "You got away" and the whole fight is lost, without a warning. Twice in twelve fights of my program | stand at (-55.7, -22.9), he comes to (-58.7, -20.7); the same for the ground from (-60, -26) to (-52.4, -20) | clear. Touch | repaired for release 60a (not live yet): no giant ends a fight any more because it cannot reach you; after 2.5 s it goes back to the middle and comes again. Only 24 m away counts as gone. The new yard of the long road has no such gaps |
 
+## The joined release 6520c957, played before it goes live (27-12-2026, low, by simulated touch in Chromium, 844x390 and 390x844)
+
+- **Guards, with the princess and the ice wings on:** past all five guards at level 5, no attack, she stays with you, both ways of holding the phone. The wings were put on through their own card.
+- **Full great spell on the Old Nian (level 34), three charges:** alone (upright) and with a friend in the same fight (53 and 49, lying and upright). Three charges go to none, 3,199 of 10,691 life, the giant lives and the fight goes on. The friend sees the whole film within a tenth of a second of the caster and loses no life during it.
+- **House fight in the cellar with wings on:** lying and upright, film and all, won, and the win was accepted.
+- **After a won fight in the park:** the wings open when you keep jump pressed, fold on landing, you walk on. On the deep slide you sit down by yourself, the wings stay folded, and you stand up at the bottom.
+- **Small, not repaired:** with the wings on, the glide button still shows an umbrella.
+- **Helped by code:** the charges and the wings of the two players, the height for the glide (22 m) and the place at the top of the slide. **Not tried:** a real phone, the real service, two real players.
+
 ## Release 60a, played before it goes live (27-12-2026)
 By touch in Chromium, tier low, synthetic players; place and story were set by the test. First on a trial join, then again on the final one (60 with the ball games). Not tried: a real phone, the real service.
 - Walking out with the princess past all five guards at level 5 with nine wins: upright, lying, and upright with a friend of level 22. Nobody attacks and she stays 1 to 3 m from you. Once her eight minutes are over and she is home, they attack again.
