@@ -4,7 +4,7 @@ import { createVolley } from './volley.js';
 import { createView } from './volley_view.js';
 import { createRoster, ID } from './volley_net.js';
 import { heroOf, moveOf, tipOf } from './volley_body.js';
-import './volley_sound.js';
+import { SOUNDS } from './volley_sound.js';
 import { sayer } from './volley_texts.js';
 import { createSwing, windowOf } from '../ball/swing.js';
 import { heading } from '../../camera.js';
@@ -49,7 +49,7 @@ export function createMatch({ X, L, crowd }) {
   const laid = new Set(), lay = on => { const c = X.you; if (!on) { for (const o of laid) o.visible = true; laid.clear(); return; } const off = o => { if (o && o.visible) { laid.add(o); o.visible = false; } }; off(c.umb); for (const b of ['chest', 'spine', 'hips', 'hand_l', 'hand_r']) for (const o of c.bones?.[b]?.children || []) if (!o.isBone) off(o); };
   const end = ui.each(dt => { if (mine >= 0) lay(true); else if (laid.size) lay(false); if (mine >= 0 || W.on > 0) W.lens(V, mine, dt, mine >= 0); });
   // one finger, one stroke: it counts when the finger comes down; does it go on into a swipe, then that says where to. Only a serve waits for the finger to go up, so it can be aimed
-  let wound = false; function finger(s) {
+  let heard = null, wound = false; function finger(s) {
     const n = V.need(mine), W_ = turned(s, n); if (s.after) { if (wound) { wound = false; if (n === 'serve') V.swing(W_, mine); } else if (!s.tap) V.aim(W_, mine); return; } wound = false;
     if (W.back > 0 || V.phase === 'point' && V.T > .7) return V.skip(); if (s.down && n === 'serve') { wound = true; V.lift(mine); return; }
     const us = V.seats[mine].side < 0 ? 0 : 1; if (V.swing(W_, mine, { ago: clamp((performance.now() - s.at) / 1000, 0, .25), wide: min(1.4, windowOf({ balls: hits, behind: V.score[1 - us] - V.score[us] - 1 })) })) { balls++; sound('vb_tap', { vol: .5 }); }
@@ -61,7 +61,7 @@ export function createMatch({ X, L, crowd }) {
     V, N, W, S, get mine() { return mine; }, get live() { return live; }, get busy() { return mine >= 0 ? BUSY : ''; }, get hits() { return hits; }, play, leave,
     offer() { if (mine >= 0 || cool > 0 || !inside() || !p.ground) return null; return { id: 'play', d: .1, at: null, icon: 'hand', label: t('vb.play'), use: play }; },
     update(dt) {
-      T += dt; if (cool > 0) cool -= dt; N.update(dt); if (N.live !== live) go(N.live); if (!live) return; if (mine >= 0 && X.quiet?.()) { leave(); if (!live) return; }
+      if (heard !== X.sound && X.sound?.soon) { heard = X.sound; heard.soon(Object.keys(SOUNDS)); } T += dt; if (cool > 0) cool -= dt; N.update(dt); if (N.live !== live) go(N.live); if (!live) return; if (mine >= 0 && X.quiet?.()) { leave(); if (!live) return; }
       if (mine >= 0) { for (let s; (s = S.read());) finger(s);
         const q = V.seats[mine], push = stick ? hypot(stick.x, stick.z) : 0, away = push > .6 && (V.dOf(q.side, q.x) > 7.9 && stick.x * q.side > .5 || abs(q.z - K.z) > 4.3 && stick.z * sign(q.z - K.z) > .5); out = away && V.phase !== 'rally' ? out + dt : 0; if (out > .9) { leave(); if (!live) return; } }
       { const f = V.flight; if (mine >= 0 && f) { if (ball.n !== V.n) { ball.n = V.n; ball.say = ''; } ball.to = f.to; if (f.to === mine) ball.off = V.off(mine); } } if (stopped > 0) stopped -= dt; else V.update(dt, stick); if (V.phase === 'over' && mine < 0 && V.host && V.T > 6) V.again();
