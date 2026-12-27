@@ -234,7 +234,7 @@ export function createHunt(context) {
     try { duel = beginOpen(store, { C, W: context.W, player: p, ticket, animals: [{ id: g.id, ...g.at }], startled: false, at: moment(ticket) }); }
     catch (e) { duel = null; if (e?.code === 'old') { tickets.used(ticket); line.renew(); } else lair.rest(1); return false; }
     tickets.used(ticket); lair.begun();
-    checkpoint = { x: g.stand.x, y: g.stand.y, z: g.stand.z, yaw: g.stand.yaw }; // beaten: you stand in its lair again, and can go on at once
+    { const q = g.back || g.stand; checkpoint = { x: q.x, y: q.y, z: q.z, yaw: q.yaw }; } // beaten: you stand in its lair again, and can go on at once
     active = true; ending = false; F = duel.F; next = null; intro = spin = 0; framing.clear(); quiet = mine ? 1 : 0; waitFor = 0;
     lastPitch = cam.pitch; previousShake = cam.shake; cam.near = null;
     const B = parts.resto.lair.take(g.id); B.lookAt(null).walk(0).fade(1); B.root.visible = true; if (B.what === 'bow') B.do('idle'); models.set(g.id, B);

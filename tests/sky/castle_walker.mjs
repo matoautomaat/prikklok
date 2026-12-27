@@ -5,9 +5,9 @@ import { makeCourse, F0, F1, F2, DZ, BEAT } from '../../web/sky/places/castle.js
 import { createRace, newRunner, floorAt, DT } from '../../web/sky/sim.js';
 import { poseCourse } from '../../web/sky/kit.js';
 
-const C = makeCourse({ level: 1 }); C.late();
+const land = new URL(import.meta.url).searchParams.get('land'), C = (land ? (await import(`../../web/sky/places/${land}.js`)).makeCourse : makeCourse)({ level: 1 }); C.late(); // ?land=peak: the same walker on the long road (cow_road.test.mjs)
 const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }), I = { x: 0, z: 0, jump: false, slide: false, use: false };
-const step = () => { W.step({ me: I }); for (const e of W.ev) seen.push(e.type); W.ev.length = 0; }, seen = [];
+const step = () => { if (land) C.tend?.(p); W.step({ me: I }); for (const e of W.ev) seen.push(e.type); W.ev.length = 0; }, seen = [];
 const keep = () => ({ p: { ...p, last: p.last && { ...p.last } }, t: W.t, clock: W.clock, trod: C.crumbles.map(c => c.trod) }), back = s => { C.crumbles.forEach((c, i) => { c.trod = s.trod[i]; c.gone = false; }); for (const k in p) delete p[k]; Object.assign(p, s.p, { last: s.p.last && { ...s.p.last } }); W.t = s.t; W.clock = s.clock; poseCourse(C, W.t - DT); poseCourse(C, W.t); };
 const place = (x, y, z) => { Object.assign(p, newRunner('me')); p.x = x; p.y = y; p.z = z; Object.assign(I, { x: 0, z: 0, jump: false }); for (let i = 0; i < 30; i++) step(); };
 const run = (dx, dz, m = 1) => { const l = Math.hypot(dx, dz) || 1; I.x = dx / l * m; I.z = dz / l * m; };
@@ -82,7 +82,7 @@ export function walk(WAY = C.way, from = null, late = 0, quick = false) {
   for (let i = 0; !from && i < 60 * 14 && p.z > 9; i++) { run(0 - p.x, 6 - p.z); step(); }
   let S = keep(), was = null; if (process.env.FROM) { const g = WAY[+process.env.FROM - 1].s; place(g.x, g.y, g.z); S = keep(); WAY = WAY.slice(+process.env.FROM); }
   for (const [n, goal] of WAY.entries()) {
-    const s0 = [].concat(goal.s)[0], moving = [].concat(goal.s).some(s => s?.move || s?.blink || s?.spin) || p.ground?.move || p.ground?.blink || p.ground?.spin || goal.vine, waits = p.vine ? Array.from({ length: 60 }, (_, i) => i * 0.08) : p.lift ? [0] : p.ground?.blink || p.ground?.look === 'sk_step' ? Array.from({ length: 28 }, (_, i) => i * 0.09) : moving ? Array.from({ length: 80 }, (_, i) => i * 0.25) : [0], hits = []; let tried = 0;
+    const s0 = [].concat(goal.s)[0], moving = [].concat(goal.s).some(s => s?.move || s?.blink || s?.spin) || p.ground?.move || p.ground?.blink || p.ground?.spin || goal.vine || goal.wait, waits = p.vine ? Array.from({ length: 60 }, (_, i) => i * 0.08) : p.lift ? [0] : p.ground?.blink || p.ground?.look === 'sk_step' ? Array.from({ length: 28 }, (_, i) => i * 0.09) : moving ? Array.from({ length: 80 }, (_, i) => i * 0.25) : [0], hits = []; let tried = 0;
     const play = q => { back(S); return goal.along ? along(goal, q) : goal.pad ? spring(goal, q) : goal.walls ? shaft(goal, q) : S.p.vine || S.p.lift ? fly(goal, q) : leap(goal, q); };
     const list = []; if (goal.pad) for (const steer of [0, 0.15, 0.3]) for (const j2 of [0, 0.3, 0.45, 0.6]) list.push({ steer, j2 }); else if (goal.along) list.push({ late: 0, off: 0 }); else if (goal.walls) for (const first of [0, 1]) for (const j2 of [0, 0.05, 0.1, 0.16]) list.push({ first, j2 });
     else for (const wait of waits) for (const j2 of S.p.vine ? [0, 0.3] : S.p.lift ? [0.05, 0.25] : [0, 0.32, 0.5]) for (const glide of j2 ? [false, true] : [false]) list.push({ wait, j2, glide, edge: S.p.lift ? 0.8 : 0.25, off: 0 });

@@ -2,7 +2,7 @@
 //   createRule(C, { me, beaten, friend, fighting })  R.update(dt)    R.open, R.fallen    no picture in it (tests/sky/horngate.test.mjs)
 //   createGate(X, { tell, told, play, beaten, friend, fighting })    G.update(dt, room)    G.dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { YARD } from '../places/peak.js';
+import { FORE as YARD, overGulf } from '../places/peak_road.js'; // the old Slag Yard, now the beginning of the road
 import { GATE, FLOORS, FENCE, STAKES, LOW, THINGS, WICKET, beside } from '../places/peak_gate.js';
 import { loadGate } from './peak_gate_models.js';
 const { sin, cos, PI, hypot, max, min, floor, abs } = Math, TAU = PI * 2, some = n => (n = sin(n * 127.1) * 43758.5453, n - floor(n)), ease = k => k * k * (3 - 2 * k);
@@ -13,7 +13,7 @@ const { sin, cos, PI, hypot, max, min, floor, abs } = Math, TAU = PI * 2, some =
 // warlord before, and when a friend fights him. After that the guards come back, but not at once, and never while you are inside or he fights.
 // Whoever of the three has fallen stays away for as long as it counts, also when you went down yourself: the next try meets fewer of them, so nobody is stuck before it (the story of the snow leads through here).
 export const KEEP = 600, AWAY = 150;
-export const inside = p => { if (p.y > 14 /* the cage hangs at 11.5, and you jump there */ || p.y < -4 || p.x > -52.6 /* the road runs right along the palisade */) return false; const dx = p.x - GATE.x, dz = p.z - GATE.z, f = dx * sin(GATE.yaw) + dz * cos(GATE.yaw); return hypot(p.x - YARD.x, p.z - YARD.z) < YARD.r + .4 && !(p.x > -64.7 && p.z > .1 + (p.x + 61.9) * .407 /* the corner beside the left pier lies in his circle, but on this side of the palisade */) || f < -.7 && f > -9 && hypot(p.x + 55.6, p.z + 1.2) < 4.7; };
+export const inside = p => { if (overGulf(p.x, p.z) && p.y > -4) return true; /* on the road */ if (p.y > 14 /* the cage hangs at 11.5, and you jump there */ || p.y < -4 || p.x > -52.6 /* the road runs right along the palisade */) return false; const dx = p.x - GATE.x, dz = p.z - GATE.z, f = dx * sin(GATE.yaw) + dz * cos(GATE.yaw); return hypot(p.x - YARD.x, p.z - YARD.z) < YARD.r + .4 && !(p.x > -64.7 && p.z > .1 + (p.x + 61.9) * .407 /* the corner beside the left pier lies in his circle, but on this side of the palisade */) || f < -.7 && f > -9 && hypot(p.x + 55.6, p.z + 1.2) < 4.7; };
 export function createRule(C, { me, beaten = () => false, friend = () => false, fighting = () => false }) {
   const home = C.homes.find(h => h.id === 'pk_horngate'), stood = [false, false, false], fell = [-1e9, -1e9, -1e9]; let T = 0, open = false, since = -1e9, why = '', none = 0, met = false; const fought = [null, null, null];
   const go = w => { if (open) return; open = true; why = w; since = T; for (const s of [...C.horn.leaves, C.horn.wicket]) s.gone = true; };
