@@ -4,15 +4,15 @@ const { sin, cos, PI, min, max, abs } = Math, TAU = PI * 2;
 const G = (a, v = 255) => `rgba(${v},${v},${v},${a})`;
 
 // cloth: four soft folds that run on along the ribbon, with a clear hem
-cell('silk', 64, 256, (g, w, h) => {
+cell('silk', 64, 256, function* (g, w, h) { // dot by dot: with a breath now and then
   for (let y = 0; y < h; y++) { const t = y / h * TAU; for (let x = 0; x < w; x++) {
     const u = x / (w - 1), e = min(1, min(u, 1 - u) * 14), fold = .5 + .5 * sin(u * 15 + sin(t) * 1.7 + sin(t * 2 + u * 4) * .8), hem = Math.exp(-(((min(u, 1 - u) - .07) * 26) ** 2));
-    g.fillStyle = G(e * min(1, .2 + .5 * fold ** 2 + .5 * hem)); g.fillRect(x, y, 1, 1); } }
+    g.fillStyle = G(e * min(1, .2 + .5 * fold ** 2 + .5 * hem)); g.fillRect(x, y, 1, 1); } if (y % 12 === 11) yield; }
 });
 // moving air: long thin strands at different heights, open between them. Left and right fit together.
-cell('air', 256, 96, (g, w, h) => {
+cell('air', 256, 96, function* (g, w, h) {
   for (let i = 0; i < 26; i++) { const y0 = h * (.08 + .86 * noise(i * 3.1)), k = 1 + i % 3, amp = h * (.03 + .05 * noise(i + 9)), from = noise(i + 40) * w, long = w * (.35 + .5 * noise(i + 70)), thick = .8 + 2.4 * noise(i + 100);
-    for (let s = 0; s < long; s++) { const x = (from + s) % w, u = s / long, y = y0 + amp * sin(x / w * TAU * k + i); g.fillStyle = G(sin(u * PI) * (.35 + .6 * noise(i + 20))); g.fillRect(x, y - thick / 2, 1.2, thick * sin(u * PI)); } }
+    for (let s = 0; s < long; s++) { const x = (from + s) % w, u = s / long, y = y0 + amp * sin(x / w * TAU * k + i); g.fillStyle = G(sin(u * PI) * (.35 + .6 * noise(i + 20))); g.fillRect(x, y - thick / 2, 1.2, thick * sin(u * PI)); } if (i % 4 === 3) yield; }
   const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, G(.0)); q.addColorStop(.12, G(.42)); q.addColorStop(.3, G(.16)); q.addColorStop(1, G(0)); g.fillStyle = q; g.fillRect(0, 0, w, h);
 });
 // a leaf with its nerve; the tip at the top

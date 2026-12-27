@@ -6,6 +6,7 @@
 // instead of fading. Set the colours with style(), then lay marks down: nothing is made anew, nothing is compiled in a fight.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { dye, dyeOf } from './own_colour.js';
+import { breather } from '../echo/crowd_pack.js';
 
 const { sin, cos, min, max, PI, sqrt, floor, ceil } = Math, TAU = PI * 2, V = () => new T.Vector3();
 export const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
@@ -26,21 +27,28 @@ export function arrange(list) {
   }
   return top > SHEET ? Math.ceil(top / 256) * 256 : SHEET;
 }
+// Painting it takes a phone half a second or more, and it stood still for that right after every land it arrived in. So it is painted once, mark after mark with a breath in between
+// (prepare, before the fights of a land are made: main.js waits for it), and the painted dots stay for the next land. Whoever cannot wait gets it at once, as before.
+let painted = null, busy = null; const whole = () => painted?.n === cells.size;
+export const prepare = (breath = breather(10)) => typeof document === 'undefined' || whole() ? Promise.resolve() : (busy ||= (async () => { while (!whole()) for (const _ of paint()) await breath(); })().finally(() => { busy = null; }));
 function makeSheet() {
   if (typeof document === 'undefined') { const t = new T.DataTexture(new Uint8Array(1), 1, 1, T.RedFormat); t.needsUpdate = true; return t; } // the tests have no paper
+  if (!whole()) for (const _ of paint()); const t = new T.DataTexture(painted.data, SHEET, painted.HIGH, T.RedFormat);
+  t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+function* paint() { // a yield after every mark, and in the long ones
   const list = [...cells.values()], HIGH = arrange(list), data = new Uint8Array(SHEET * HIGH);
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256; const g = canvas.getContext('2d', { willReadFrequently: true });
   for (const c of list) {
     const { x, y } = c;
     if (canvas.width < c.w || canvas.height < c.h) { canvas.width = max(canvas.width, c.w); canvas.height = max(canvas.height, c.h); }
     g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, canvas.width, canvas.height);
-    g.beginPath(); g.rect(0, 0, c.w, c.h); g.clip(); g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round'; c.draw(g, c.w, c.h); g.restore();
+    g.beginPath(); g.rect(0, 0, c.w, c.h); g.clip(); g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round'; const more = c.draw(g, c.w, c.h); if (more?.next) for (const _ of more) yield; /* a mark that takes long says itself where it can breathe: function* */ g.restore();
     const d = g.getImageData(0, 0, c.w, c.h).data;
     for (let j = 0; j < c.h; j++) for (let i = 0; i < c.w; i++) data[(y + c.h - 1 - j) * SHEET + x + i] = d[(j * c.w + i) * 4]; // v goes up
-    c.u0 = (x + .5) / SHEET; c.u1 = (x + c.w - .5) / SHEET; c.v0 = (y + .5) / HIGH; c.v1 = (y + c.h - .5) / HIGH;
+    c.u0 = (x + .5) / SHEET; c.u1 = (x + c.w - .5) / SHEET; c.v0 = (y + .5) / HIGH; c.v1 = (y + c.h - .5) / HIGH; yield;
   }
-  const t = new T.DataTexture(data, SHEET, HIGH, T.RedFormat);
-  t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  painted = { data, HIGH, n: list.length };
 }
 
 // ---- marks everybody can use
