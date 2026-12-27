@@ -55,13 +55,13 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   // same world in mid-compile only starts that work over. Keep manual retry.
   let warming = false;
   const hangs = setInterval(() => { if (!el.isConnected) return close(false); if (state !== 'load' || doc.hidden) { came = Date.now(); return; } const s = (Date.now() - came) / 1000; if (s > 20) ui.slow(); if (s > (warming ? 120 : 45) && !life.why) life.again('slow'); }, 1000); clean.push(() => clearInterval(hangs)); // the way in: nothing new for 20 seconds, then there is a button; retry automatically once if progress stops
-  let lights = null, stand = () => {}, state = 'load'; const nap = ms => new Promise(r => setTimeout(r, ms));
+  let lights = null, stand = () => {}, state = 'load', iced = false; const nap = ms => new Promise(r => setTimeout(r, ms));
 
   const forced = opts.tier || (save.settings.quality !== 'auto' ? save.settings.quality : null), tier = forced || deviceTier(input.touch), key = opts.place || (LANDS.includes(save.at?.place) ? save.at.place : 'isles');
   let place, C; try {
     await new Promise(r => win.requestAnimationFrame(() => r()));
     if (brokeOff()) lostCard(); const plan = (key === 'isles' ? import('./places/isles.js') : openPlace(placeOf(key))).then(async m => { place = m; const c = open(sameGround(m.makeCourse({ level: 2 }))); c.bare = [...(c.bare || []), ...(await import('./echo/habitat/ground.js')).bareOf(key)]; c.key ||= key; /* map */ C = c; if (m.PACK && m.PACK !== 'isles') import('./look.js').then(l => l.loadPack(m.PACK)).catch(() => {}); /* the models of the land alongside the rest: w.load joins the same promise and handles a failure */ return { C, PIECES: m.PIECES }; }), world = createWorld(canvas, { tier, plan, preloadIsles: key !== 'park', strict: !life.why, lean: Math.max(life.lean, leanOf()), onProgress: k => loading(0.08 + k * 0.7) }); await plan; t.add(C.texts);
-    store = createStore({ call, id, C: key === 'isles' || C.homes?.length ? C : null, name: me.name || '' }); [w] = await Promise.all([world, store.open()]); if (closed) { w.dispose(); return gone; }
+    store = createStore({ call, id, C: key === 'isles' || C.homes?.length ? C : null, name: me.name || '' }); const opened = store.open().then(r => { if (key === 'skerry') import('./echo/snow.js').then(m => { if (!closed && m.standsHere(key, store.state.tales?.snow, store.now())) { iced = true; m.ahead(); } }).catch(() => {}); return r; }); [w] = await Promise.all([world, opened]); if (closed) { w.dispose(); return gone; }
     await w.load(place); if (closed) return gone; w.build(C); C.known?.(() => moor(C)); loading(0.9);
   } catch (e) { return broken(e); }
 
@@ -397,6 +397,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     if (C.live || opts.from || opts.back) await ferry;
     if (closed) return gone;
     if (opts.from && !parts.travel) throw new Error('sky: missing arrival jetty');
+    if (iced) { const end = performance.now() + 3000; await Promise.race([need_('snow', './echo/snow.js', 'createSnow', { land: key, busy: () => !!scene || !!parts.duel?.on || !!parts.combat?.on }).then(o => o?.first(end)), nap(3000)]); if (closed) return gone; w.update(W, 0, 0.016, at); } // your palace of ice stands here: no bare coast, at most 3 s longer
     loading(0.98); warming = true; await w.warm(k => { came = Date.now(); drawn = k; bar(); });
   } catch (e) { return broken(e); } finally { warming = false; }
   if (closed) return gone; ui.loading(1); leave(); last = win.performance.now(); meter.loaded((Date.now() - began) / 1000); state = 'play'; G.playAt = performance.now(); raf = win.requestAnimationFrame(frame); awake(); audio.music?.('race'); await nap(60); if (closed) return gone; go('play'); const here = C.areaAt?.(at.x, at.z); if (opts.from && parts.travel) guard('travel', o => o.land()); else if (here) ui.place(areaName(here)); // you play at once: where you are is only a name at the top
