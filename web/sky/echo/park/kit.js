@@ -5,6 +5,7 @@ import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 export const cream=0xffe6b8, navy=0x20345a, teal=0x087b84, red=0xdc4940, gold=0xf5b443, wood=0x703e37, glow=0xffeb93, pink=0xf38591;
 export const {PI,sin,cos,hypot}=Math;
 export const sides=[-1,1];
+const faces=g=>(g.index||g.attributes.position).count/3;
 export function kit(X){
   const mobile=X.w.tier==='low';
   const root=new T.Group(), {w}=X, geo={
@@ -14,13 +15,14 @@ export function kit(X){
     hoop:new T.TorusGeometry(1,.044,mobile?4:5,mobile?26:36), gem:new T.OctahedronGeometry(1)
   };
   root.name='Disney Park';w.scene.add(root);
-  const marker=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3(), buckets=new Map(), labels=[], materials=new Set(), textures=new Set();
+  const marker=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3(), buckets=new Map(), materials=new Set(), textures=new Set();
   const base=w.look.toon({kind:'stone',gloss:.18}), lit=w.look.toon({kind:'plain',glow:.63}), leaf=w.look.toon({kind:'cloth',sway:.046});
   // Simpler forms for copies that are small on the screen. `limit`: how wide per metre away (.01 is about 7 points on a phone) before the full form comes.
   const far={
-    ball:new T.SphereGeometry(1,8,4),post:new T.CylinderGeometry(1,1,1,5),pole:new T.CylinderGeometry(1.04,1.04,1,4,1,true),
+    ball:new T.SphereGeometry(1,6,3),post:new T.CylinderGeometry(1,1,1,5),pole:new T.CylinderGeometry(1.04,1.04,1,4,1,true),
     hoop:new T.TorusGeometry(1,.05,3,16)
-  }, limit={ball:.011,post:.0085,pole:.0035,hoop:.016,tiles:.055,bell:.03,turret:.03,cliff:.04};
+  }, limit=mobile?{ball:.018,post:.013,pole:.005,hoop:.024,tiles:.08,bell:.06,turret:.06,cliff:.065}: // a simple phone: the outline differs by about one point
+    {ball:.011,post:.0085,pole:.0035,hoop:.016,tiles:.055,bell:.04,turret:.04,cliff:.04};
   const paint=craft(geo,w,textures,far);
   let range=mobile?104:148,local=null;
   const mobileGeometry=[];
@@ -68,7 +70,7 @@ export function kit(X){
     cell.box.union(bounds.copy(geometry.boundingBox).applyMatrix4(marker.matrix));
     if(!geometry.boundingSphere)geometry.computeBoundingSphere();
     const ball=geometry.boundingSphere.clone().applyMatrix4(marker.matrix);
-    cell.items.push({mat:marker.matrix.clone(),color:new T.Color(c),r:ball.radius,wide:type==='post'||type==='pole'||type==='turret'?Math.max(a,d):ball.radius,ball,lit:true,small:false});bucket.size++;
+    cell.items.push({mat:marker.matrix.clone(),color:new T.Color(c),r:ball.radius,wide:type==='post'||type==='pole'||type==='turret'?Math.max(a,d):ball.radius,ball,lit:true,small:false,out:false});bucket.size++;
   }
   const box=(...a)=>shape('box',...a),post=(c,x,y,z,r,h)=>shape(r<.13?'pole':'post',c,x,y,z,r,h,r);
   function beam(c,a,b,r=.1,width=0){
@@ -80,9 +82,20 @@ export function kit(X){
     const was=local,g=local=new T.Group();f(g);combine(g);(was||root).add(g);g.position.set(x,y,z);local=was;return g;
   }
   function band(r,f){const was=range;range=r;f();range=was;}
+  // All signs are painted on one sheet, two beside each other and sixteen below: a street with six of them is one drawing.
+  const sheets=[],ROWS=16;
+  function sheet(){
+    const last=sheets.at(-1);if(last&&last.n<ROWS*2)return last;
+    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=128*ROWS;
+    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;textures.add(map);
+    const mat=new T.MeshBasicMaterial({map,alphaTest:.47}),g=new T.BufferGeometry(),most=ROWS*4;materials.add(mat);mobileGeometry.push(g);
+    g.setAttribute('position',new T.BufferAttribute(new Float32Array(most*12),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(most*8),2));
+    g.setIndex(new T.BufferAttribute(new Uint16Array(most*6),1));g.setDrawRange(0,0);
+    const mesh=new T.Mesh(g,mat);mesh.name='signs';mesh.frustumCulled=false;mesh.visible=false;root.add(mesh);
+    const s={c:canvas.getContext('2d'),map,mesh,n:0,faces:[]};sheets.push(s);return s;
+  }
   function sign(title,x,y,z,width,angle=0,sub='',color=navy){
-    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
-    const c=canvas.getContext('2d');c.fillStyle='#'+color.toString(16).padStart(6,'0');
+    const s=sheet(),at=s.n++,col=at%2,row=at>>1,c=s.c;c.save();c.translate(col*512,row*128);c.fillStyle='#'+color.toString(16).padStart(6,'0');
     c.beginPath();c.roundRect(4,4,504,120,[54,20]);c.fill();
     c.strokeStyle='#ffcb74';c.lineWidth=6;c.stroke();
     c.beginPath();c.roundRect(12,12,488,104,[47,14]);c.lineWidth=1.5;c.stroke();
@@ -91,12 +104,14 @@ export function kit(X){
     c.fillStyle='#fff0c5';c.textAlign='center';c.textBaseline='middle';
     c.font='bold 54px Georgia, serif';c.fillText(title,256,sub?46:65,412);
     if(sub){c.font='bold 28px sans-serif';c.fillStyle='#ffcb74';c.fillText(sub,256,91,406);}
-    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;textures.add(map);
-    const mat=new T.MeshBasicMaterial({map,alphaTest:.47});materials.add(mat);
+    c.restore();s.map.needsUpdate=true;
+    const {position:p,uv}=s.mesh.geometry.attributes;
     for(const a of [angle,angle+PI]){
-      const o=new T.Mesh(geo.crest,mat);o.position.set(x+.04*sin(a),y,z+.04*cos(a));
-      o.scale.set(width,width/4,1);o.rotation.y=a;root.add(o);labels.push(o);
+      const o={x:x+.04*sin(a),y,z:z+.04*cos(a),a,on:false},v=s.faces.length*4;s.faces.push(o);
+      o.ball=new T.Sphere(new T.Vector3(o.x,y,o.z),width*.52);
+      for(let i=0;i<4;i++){const u=i%2,w=i>>1;p.setXYZ(v+i,o.x+cos(a)*(u-.5)*width,y+(.5-w)*width/4,o.z-sin(a)*(u-.5)*width);uv.setXY(v+i,(col+u)/2,1-(row+w)/ROWS);}
     }
+    p.needsUpdate=uv.needsUpdate=true;
   }
   function lamp(x,z,h=3.2){
     shape('shade',0xffffff,x,.078,z,1.8,1,1.8);
@@ -202,16 +217,22 @@ export function kit(X){
           for(const q of cell.items){const now=sunView.intersectsSphere(q.ball);if(now!==q.lit){q.lit=now;b.dark.dirty=true;}}
         }
         if(k!==cell.shown||lit!==cell.lit){if(b.dark&&(lit||cell.lit))b.dark.dirty=true;dirty||=k!==cell.shown;cell.shown=k;cell.lit=lit;}
-        if(b.away&&c)for(let i=0;i<k;i++){
-          const q=cell.items[i],now=q.wide<limit[b.type]*(q.small?1.12:1)*q.ball.center.distanceTo(c.position);
+        if(c)for(let i=0;i<k;i++){ // a square is wide: what of it lies beside the picture is left out as well
+          const q=cell.items[i],out=!view.intersectsSphere(q.ball);
+          if(out!==q.out){q.out=out;dirty=true;}
+          if(out||!b.away)continue;
+          const now=q.wide<limit[b.type]*(q.small?1.12:1)*q.ball.center.distanceTo(c.position);
           if(now!==q.small){q.small=now;dirty=true;}
         }
       }
       if(!dirty)continue;
-      const m=b.mesh,a=b.away;let n=0,few=0;
+      const m=b.mesh,a=b.away;let n=0,few=0,tiny=0;
+      if(a)for(const cell of b.cells.values())for(let k=0;k<cell.shown;k++){const q=cell.items[k];if(q.small&&!(c&&q.out))tiny++;}
+      const apart=a&&tiny*(faces(m.geometry)-faces(a.geometry))>400; // two far lamps are not worth a drawing of their own: they go along with the near ones
       for(const cell of b.cells.values())for(let k=0;k<cell.shown;k++){
         const q=cell.items[k];
-        if(a&&q.small){a.setMatrixAt(few,q.mat);a.setColorAt(few++,q.color);}
+        if(c&&q.out)continue;
+        if(apart&&q.small){a.setMatrixAt(few,q.mat);a.setColorAt(few++,q.color);}
         else{m.setMatrixAt(n,q.mat);m.setColorAt(n++,q.color);}
       }
       sent(m,n);if(a)sent(a,few);
@@ -223,9 +244,16 @@ export function kit(X){
     }
     // Every sign has two faces: the one that looks away from you is no drawing.
     // A sign immediately in front of the lens can cover the entire path.
-    for(const o of labels)o.visible=(o.position.x-x)**2+(o.position.z-z)**2<95*95&&
-      (!camera||o.position.distanceToSquared(camera.position)>12&&
-        (camera.position.x-o.position.x)*sin(o.rotation.y)+(camera.position.z-o.position.z)*cos(o.rotation.y)>-1.5);
+    for(const s of sheets){
+      let other=false;for(const o of s.faces){
+        const on=(o.x-x)**2+(o.z-z)**2<95*95&&(!camera||view.intersectsSphere(o.ball)&&o.ball.center.distanceToSquared(camera.position)>12&&
+          (camera.position.x-o.x)*sin(o.a)+(camera.position.z-o.z)*cos(o.a)>-1.5);
+        if(on!==o.on){o.on=on;other=true;}
+      }
+      if(!other)continue;
+      const g=s.mesh.geometry;let n=0;s.faces.forEach((o,i)=>{if(o.on)for(const k of [0,2,1,2,3,1])g.index.array[n++]=i*4+k;});
+      g.index.needsUpdate=true;g.setDrawRange(0,n);s.mesh.visible=n>0;
+    }
   }
   // One reusable draw for all the guests' soft shadows, including phones
   // where the live shadow map is disabled.
@@ -248,7 +276,7 @@ export function kit(X){
     shadows?.dispose();
     root.removeFromParent();for(const b of buckets.values()){b.mesh?.dispose();b.away?.dispose();}for(const d of darks.values())d.m.dispose();darks.clear();
     for(const o of [...Object.values(geo),...Object.values(far),...textures,...materials,...mobileGeometry])o.dispose();
-    buckets.clear();labels.length=0;
+    buckets.clear();sheets.length=0;
   }
   return {root,box,post,shape,model,band,beam,sign,lamp,tree,tower,refresh,feet,dispose};
 }

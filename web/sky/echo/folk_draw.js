@@ -5,7 +5,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { smiles, closed } from './tales/smile.js'; import { loosen } from './tales/loose.js';
 import { bytes, picture, once, sheet } from '../fetch.js';
 import { spoken } from './tales/mouth.js';
-import { coarse } from '../herd.js';
+import { coarse, DOT } from '../herd.js';
 import { breather } from './crowd_pack.js';
 
 const here = p => new URL(p, import.meta.url).href, { min, max, hypot } = Math;
@@ -67,7 +67,10 @@ const SWAP = [
   ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.07, 0.91, 0.88 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ); shade = mix( shade, k, skK ); shade = mix( shade, vec3( 1.06, 1.0, 0.96 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.5 * skG ); shade = mix( shade, vRoom.rgb * ( 0.66 + 0.36 * up ) * ( 0.84 + 0.16 * half1 ), 0.85 * vRoom.a ); }\n  vec3 sun = skSunCol'],
   ['skQ.w * sat )', 'skQ.w * sat * ( 1.0 - skK ) * ( 1.0 - 0.8 * vRoom.a ) )'], ['* skSunCol * p * lit * skP.x', '* skSunCol * p * lit * ( skP.x + skG * 0.5 )'], ['skP.y * ( pow( nh, 5.0 )', '( skP.y + skG * 0.35 ) * ( pow( nh, 5.0 )'],
 ];
-const PALE = [['e = skQ.x;', 'e = skQ.x + 0.30 * skK;'], ['shade = mix( shade, k, skK );', 'k = mix( k, vec3( 1.05, 0.95, 1.02 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ) * 1.24, 0.80 ); shade = mix( shade, k, skK );'], ['0.5 * skG )', '0.88 * min( 1.0, skG * 2.4 ) )']]; // and there: pale, cool skin with a soft border of light
+const SOFT = ['sh *= 1.0 - 0.72 * vRoom.a;', 'sh = mix( 0.80, 1.0, sh ) * ( 1.0 - 0.72 * vRoom.a );']; // what falls on them from outside is a breath of shade, not a hard edge over a chest
+const INNER = '  if ( ! gl_FrontFacing && abs( vMade - 0.965 ) > 0.012 ) col *= mix( 0.36, 1.0, skK );\n'; // inside a wide sleeve it is dark: as light as outside, cloth looks like glass (skin stays, and hair has its own: LOCKS)
+const PALE = [SOFT, ['e = skQ.x;', 'e = max( skQ.x, 0.42 );'], ['shade = mix( shade, k, skK );', 'k = mix( k, mix( vec3( 1.05, 0.95, 1.02 ), vec3( 1.98, 1.70, 1.80 ), smoothstep( 0.6, 0.35, skFogCol.g / max( skFogCol.r, 0.01 ) ) ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ) * 1.24, 0.88 ); shade = mix( shade, k, skK ); shade = mix( shade, vec3( 1.06, 1.0, 1.05 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ) * ( 1.32 + 0.75 * smoothstep( 0.25, 0.55, alb.g ) * smoothstep( 0.6, 0.35, skFogCol.g / max( skFogCol.r, 0.01 ) ) ), 0.80 * step( abs( vMade - 0.965 ), 0.012 ) );'], ['0.5 * skG )', '0.88 * min( 1.0, skG * 2.4 ) )']]; // and there: pale, cool skin with a soft border of light; under a red sky (the castle) it stays pale with a cool rose shade, not brown; hair keeps its own colour in the shade, not blue
+const LOCKS = ['#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  if ( abs( vMade - 0.965 ) < 0.012 ) { vec3 e = normalize( ( viewMatrix * vec4( cameraPosition - skW, 0.0 ) ).xyz ); if ( gl_FrontFacing ) normal = normalize( normal + 0.55 * e ); else { normal = e; diffuseColor.rgb *= 0.58; } }']; // a lock of hair is one thin sheet: its inner side lies in its own shadow, without the light border that turned it grey (men_parts/who.py: 0.965)
 const GLOW = '  col = mix( col, vTone * vGlow * 1.5 + 0.10 * vGlow, vIn );\n';
 // a ghost: his own soft light, brighter at the border, thinner where the mist is thin
 const EDGE = '  { float r = pow( 1.0 - nv, 3.0 ); col += vec3( 0.14, 0.18, 0.30 ) * r * ( 0.35 + 0.65 * up ); }\n'; // a faint edge of light, so that dark clothes stand out in a dark hall
@@ -95,8 +98,7 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
   function slot() { if (free.length) return free.pop(); if (used === room) { room *= 2; const r = new Float32Array(room * ROW * 4); r.set(rows); rows = r; skeleton.boneTexture.dispose(); skeleton.boneTexture = picOf(); } return used++; }
 
   // ---------------------------------------------------------------- materials
-  const cut = extras.cut ? CUT : '', fair_ = Object.values(extras.folk).some(f => f.fair), ck = extras.cut ? 'folkcut' : fair_ ? 'folkfair' : 'folk';
-  const solid = wrap(look.toon({ kind: 'cloth', map, vertexColors: true }).clone(), ck, [['#include <color_vertex>', TONE], ['#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += skSun * ' + (cut ? '0.30' : '0.10') + ';\n#endif\n#include <shadowmap_vertex>']], [['#include <map_fragment>', NET + cut + PICT], ...SWAP, ...(cut ? PALE : []), [END, GLOW + (cut ? EDGE : '') + END], ...(fair_ ? FAIR : [])]); solid.side = THREE.DoubleSide; solid.shadowSide = THREE.BackSide; // a skirt over somebody's arm (carry_pose.js) is seen from below too
+  const fair_ = Object.values(extras.folk).some(f => f.fair), cut = extras.cut ? CUT : '', ck = fair_ ? 'folkfair' : cut ? 'folkcut' : 'folk', solid = wrap(look.toon({ kind: 'cloth', map, vertexColors: true }).clone(), ck, [['#include <color_vertex>', TONE], ['#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += skSun * ' + (cut ? '0.30' : '0.10') + ';\n#endif\n#include <shadowmap_vertex>']], [['#include <map_fragment>', NET + cut + PICT], ...(cut ? [LOCKS] : []), ...SWAP, ...(cut ? PALE : []), [END, GLOW + (cut ? EDGE + INNER : '') + END], ...(fair_ ? FAIR : [])]); solid.side = THREE.DoubleSide; solid.shadowSide = THREE.BackSide; // a skirt over somebody's arm (carry_pose.js) is seen from below too
   const soul = o => { const m = wrap(look.toon({ kind: 'cloth', map, vertexColors: true, transparent: true, opacity: 0.999 }).clone(), 'folkghost', [['#include <color_vertex>', TONE]], [['#include <map_fragment>', PICT], ...SWAP, [END, GHOST + (o.veil ? '' : '') + '  if ( diffuseColor.a < 0.012 ) discard;\n' + END]]); Object.assign(m, o.set); return m; };
   const veil = soul({ veil: true, set: { colorWrite: false, depthWrite: true, alphaTest: 0 } }), mist = soul({ set: { depthWrite: false } });
   const dark = new THREE.MeshDepthMaterial(); dark.onBeforeCompile = p => { p.vertexShader = p.vertexShader.replace('#include <skinning_pars_vertex>', BONES); }; dark.customProgramCacheKey = () => 'folkdark';
@@ -111,9 +113,17 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
   const list = (g, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aSlot', a); g.instanceCount = 0; return g; };
   // Forty metres off somebody is fifteen points tall: the light form once more, with every corner less than a point from its neighbour joined to it
   const DOTS = 42, small = g => { const f = coarse(g, [.12], false, 300).pop(); if (!f) return null; const o = share(g, 8), I = g.index.array; o.setIndex(new THREE.BufferAttribute(new I.constructor(f.list), 1)); return o; };
+  // In between, from four metres to forty: the same light shape with fewer corners (thin.js), behind its own list. One kind is one drawing, so the nearest of them says which form it may be.
+  const STEPS = [.02, .035, .06, .1, .16], CARE = 2; // metres; CARE: so many times more careful than with a tent or a rock, for it is people you look at
+  function simpler(L) {
+    if (L.asked || !look.thinner?.request) return; L.asked = true; const g = L.meshes.find(q => q[1] === 'far')[2], I = g.index.array; if (L.own || I.length < 900) return; // a princess keeps her face
+    look.thinner.ask(look.thinner.request(g, STEPS, { painted: true })).then(l => { if (gone || !l.length) return; const all = new I.constructor(l.reduce((a, f) => a + f.idx.length, I.length)); all.set(I); let at = I.length; L.forms = l.map(f => { all.set(f.idx, at); const o = { cell: f.cell * CARE, from: at, count: f.idx.length }; at += o.count; return o; }); g.setIndex(new THREE.BufferAttribute(all, 1)); g.setDrawRange(0, I.length); L.whole = I.length; }).catch(() => {});
+  }
+  function formOf(L, g, all) { let d = 1e9; for (const a of all) if (a.seen && !a.close && a.kindKey === L.kind && a.d < d) d = a.d; const most = d * (DOT[look.tier] ?? DOT.medium) * (1 + .6 * (look.thrift?.() || 0)) * 2 * Math.tan(w.camera.fov * Math.PI / 360) / (globalThis.innerHeight || 390); let f = null; for (const o of L.forms) if (o.cell <= most) f = o; g.setDrawRange(f ? f.from : 0, f ? f.count : L.whole); }
+  let gone = false;
   function put(g, m, name, order = 0) { const o = new THREE.SkinnedMesh(g, m); o.bind(skeleton, one); o.bindMode = THREE.DetachedBindMode; o.frustumCulled = false; o.boundingSphere = far_; o.matrixAutoUpdate = false; o.name = name; o.renderOrder = order; o.visible = false; o.raycast = () => {}; group.add(o); return o; }
   function lot(kind) {
-    let L = lots.get(kind); if (L) return L; const shape = look.tier === 'low' && parts[kind + '-'] ? kind + '-' : kind, ghost = !!extras.folk[kind].ghost, near = list(geometry(shape), 8) /* a weak phone: a lighter near form, if the pack has one */, far = list(geometry(kind + '~'), 8), M = [], dots = ghost ? null : small(far); L = { kind, shape /* which near form was built */, ghost, own: kind === 'princess' || !!extras.folk[kind].lids, near: [], far: [], dots: [], shade: [], pen: [], room: 8, tris: [parts[kind].f, parts[kind + '~'].f] };
+    let L = lots.get(kind); if (L) return L; const shape = look.tier === 'low' && parts[kind + '-'] ? kind + '-' : kind, ghost = !!extras.folk[kind].ghost, near = list(geometry(shape), 8) /* a weak phone: a lighter near form, if the pack has one */, far = list(geometry(kind + '~'), 8), M = [], dots = ghost ? null : small(far); L = { kind, shape /* which near form was built */, ghost, own: kind === 'princess' || !!extras.folk[kind].lids, near: [], far: [], dots: [], shade: [], pen: [], room: 8, fine: parts[kind + '~'].f > 3000, tris: [parts[kind].f, parts[kind + '~'].f] };
     for (const [g, k] of [[near, 'near'], [far, 'far']]) if (ghost) M.push([put(g, veil, 'folk veil', 3), k, g], [put(g, mist, 'folk ghost', 4), k, g]); else { const o = put(g, solid, 'folk'); o.receiveShadow = true; M.push([o, k, g]); }
     if (dots) { const o = put(dots, solid, 'folk'); o.receiveShadow = true; M.push([o, 'dots', dots]); }
     if (!ghost) {
@@ -125,23 +135,25 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
   { const breath = breather(); for (const k of kinds) { await breath(); lot(k); } }
 
   // ---------------------------------------------------------------- once a picture: who is drawn how
+  const HER = { any: 5, samira: 6.5, una: 6.5 }; // metres, on a light phone: from here on the light form of who has a good one (fine: 3900 of 12500 triangles, made from the same shape and picture) is the same picture, her face too. Curls and a wide hood a little further
   const LOD = { high: [11, 7, 9], medium: [6.5, 4.5, 6], low: [4, 0, 0] };
   const stat = { tris: 0, calls: 0, near: 0, far: 0 };
   function frame(all, eye) {
     const [d0, d1, d2] = LOD[look.tier] || LOD.medium; for (const L of lots.values()) { L.near.length = L.far.length = L.dots.length = L.shade.length = L.pen.length = 0; } stat.tris = stat.calls = stat.near = stat.far = 0;
     for (const a of all) {
       const L = lots.get(a.kindKey); if (!L || !a.on || a.shown < 0.015) continue; const k = a.reach || 1;
-      if (a.seen) { a.close = a.d < (L.own ? (look.tier === 'low' ? 8 : 11) : d0) * k /* a princess: one or two at a time, her face stays */ + (a.close ? 0.7 : 0) + (a.cradle ? 6 : 0) /* in your arms: the lens stands just at the border, and only the near form can blink */; a.tiny = a.d > DOTS * k - (a.tiny ? 2 : 0); (a.close ? L.near : a.tiny ? L.dots : L.far).push(a.slot); if (a.close && a.d < d1 * k && a.shown > 0.99) L.pen.push(a.slot); }
+      if (a.seen) { a.close = !a.far /* asked by who made it: always the light form */ && a.d < (L.own ? (look.tier === 'low' ? (L.fine ? HER[L.kind] || HER.any : 8) : 11) : d0) * k /* a princess: one or two at a time, her face stays */ + (a.close ? 0.7 : 0) + (a.cradle ? (look.tier === 'low' && L.fine && !HER[L.kind] ? 0 : 6) : 0) /* in your arms: the lens stands just at the border, and only the near form can blink */; a.tiny = a.d > DOTS * k - (a.tiny ? 2 : 0); (a.close ? L.near : a.tiny ? L.dots : L.far).push(a.slot); if (a.close && a.d < d1 * k && a.shown > 0.99) L.pen.push(a.slot); }
       if (!L.ghost && a.d < d2 * 2 * k && a.shown > 0.5 && !a.indoors) L.shade.push(a.slot);
     }
     for (const L of lots.values()) if (L.far.length && L.dots.length < 3 || L.meshes.every(q => q[1] !== 'dots')) { for (const i of L.dots) L.far.push(i); L.dots.length = 0; } // a drawing more for two people is no gain
     for (const L of lots.values()) for (const [o, k, g] of L.meshes) {
       const n = L[k].length; let at = g.attributes.aSlot; if (n > at.count) { list(g, max(n, at.count * 2)); at = g.attributes.aSlot; }
       if (n) { let same = g.instanceCount === n; for (let i = 0; i < n; i++) if (at.array[i] !== L[k][i]) { at.array[i] = L[k][i]; same = false; } if (!same) at.needsUpdate = true; } g.instanceCount = n;
-      if (k === 'shade') { o.count = n; continue; } o.visible = n > 0 && (k !== 'pen' || look.tier !== 'low'); if (o.visible) { stat.calls++; stat.tris += n * g.index.count / 3; if (k === 'near' && o.name !== 'folk veil') stat.near += n; if ((k === 'far' || k === 'dots') && o.name !== 'folk veil') stat.far += n; }
+      if (k === 'far' && n) { if (L.forms) formOf(L, g, all); else simpler(L); }
+      if (k === 'shade') { o.count = n; continue; } o.visible = n > 0 && (k !== 'pen' || look.tier !== 'low'); if (o.visible) { stat.calls++; stat.tris += n * min(g.index.count, g.drawRange.count) / 3; if (k === 'near' && o.name !== 'folk veil') stat.near += n; if ((k === 'far' || k === 'dots') && o.name !== 'folk veil') stat.far += n; }
     }
     dirty = true;
   }
-  function dispose() { for (const L of lots.values()) for (const [o] of L.meshes) look.shades?.delete(o); group.removeFromParent(); for (const g of trash) g.dispose(); for (const m of [solid, veil, mist, dark, pen]) m?.dispose(); map.dispose(); skeleton.boneTexture?.dispose(); lots.clear(); }
+  function dispose() { gone = true; for (const L of lots.values()) for (const [o] of L.meshes) look.shades?.delete(o); group.removeFromParent(); for (const g of trash) g.dispose(); for (const m of [solid, veil, mist, dark, pen]) m?.dispose(); map.dispose(); skeleton.boneTexture?.dispose(); lots.clear(); }
   return { group, extras, parts, lot, frame, slot, drop(i) { free.push(i); }, get rows() { return rows; }, stat, solid, map, put, geometry, trash, touch() { dirty = true; }, dispose };
 }

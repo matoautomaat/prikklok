@@ -1,0 +1,22 @@
+/* COOKING in Chen's Garden: the card on the left (upright: on top), the round pad under the right thumb. */
+.ck-card { position: absolute; z-index: 3; left: calc(var(--l) + 12px); top: calc(var(--t, 0px) + 12px); bottom: calc(var(--b) + 12px); width: 138px; padding: 9px 9px 11px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; border-radius: 18px; color: var(--ivory, #fff8e6); background: rgba(24, 48, 52, .62); box-shadow: inset 0 0 0 1.500px rgba(255, 246, 220, .38), 0 3px 12px rgba(18, 36, 40, .28); pointer-events: none; animation: ck-in .3s ease-out; }
+.ck-dish svg { display: block; width: 58px; height: 58px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.ck-steps { display: grid; grid-template-columns: repeat(2, 38px); gap: 6px; justify-content: center; } .ck-steps i:last-child:nth-child(odd) { grid-column: span 2; justify-self: center; }
+.ck-steps i { position: relative; width: 38px; height: 38px; box-sizing: border-box; display: grid; place-items: center; border-radius: 12px; background: rgba(255, 248, 230, .10); opacity: .55; transition: background .2s, opacity .2s, transform .2s; } .ck-steps svg { width: 26px; height: 26px; }
+.ck-steps .is-now { opacity: 1; color: #23393a; background: #ffd76a; transform: scale(1.10); } .ck-steps .is-best, .ck-steps .is-good, .ck-steps .is-miss { opacity: 1; } .ck-steps .is-best { color: #1d3a22; background: #86e08c; } .ck-steps .is-good { color: #33421c; background: #d3e8a4; } .ck-steps .is-miss { color: #4a1a10; background: #ff8f73; }
+.ck-word { min-height: 40px; display: grid; place-items: center; text-align: center; font: 700 19px/1.18 var(--serif, serif); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); text-wrap: balance; } .ck-word.is-in { animation: ck-word .32s ease-out; } .ck-word.is-yes { color: #ffe08a; } .ck-word.is-no { color: #ffb09c; }
+.ck-pad { position: absolute; z-index: 3; right: calc(var(--r) + 8px); bottom: calc(var(--b) + 10px); width: 164px; height: 164px; pointer-events: none; } .ck-pad canvas { width: 100%; height: 100%; display: block; } .ck-pad.is-in { animation: ck-pad .28s cubic-bezier(.2, 1.500, .4, 1); }
+.ck-pop { position: absolute; z-index: 3; left: 50%; top: 24%; transform: translate(-50%, 0); opacity: 0; pointer-events: none; font: 700 30px/1 var(--serif, serif); color: #fff8e6; text-shadow: 0 2px 0 rgba(60, 30, 10, .55), 0 0 14px rgba(30, 20, 10, .55); white-space: nowrap; } .ck-pop.is-on { opacity: 1; animation: ck-pop .75s ease-out both; } .ck-pop.is-2 { color: #ffdf73; font-size: 36px; } .ck-pop.is-0 { color: #ff9a80; }
+.sky.is-cook .sky-act { right: calc(var(--r) + 60px); bottom: auto; top: calc(var(--t, 0px) + 10px); } .sky.is-cook .sky-do { min-height: 0; height: 40px; } .sky.is-cook .sky-act .sky-do b { font-size: 15px; } .sky.is-cook .sky-say { display: none; }
+.sky.is-cook-end .sky-say { display: flex; }
+@media (orientation: portrait) {
+  .ck-card { right: calc(var(--r) + 12px); bottom: auto; width: auto; top: calc(var(--t, 0px) + 58px); height: 92px; padding: 8px 10px; display: grid; grid-template-columns: 58px 1fr; grid-template-rows: 40px 1fr; column-gap: 10px; row-gap: 4px; align-items: center; justify-items: center; }
+  .ck-dish { grid-row: 1 / 3; } .ck-steps { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 38px; gap: 7px; } .ck-steps i:last-child:nth-child(odd) { grid-column: auto; } .ck-word { min-height: 0; font-size: 20px; white-space: nowrap; }
+  .ck-pad { width: 196px; height: 196px; right: calc(var(--r) + 14px); bottom: calc(var(--b) + 34px); } .ck-pop { top: 27%; }
+}
+@keyframes ck-in { from { opacity: 0; transform: translateX(-14px); } } @keyframes ck-word { from { opacity: 0; transform: translateY(6px); } } @keyframes ck-pad { from { transform: scale(.8); } }
+@keyframes ck-pop { 0% { transform: translate(-50%, 14px) scale(.6); } 25% { transform: translate(-50%, 0) scale(1.12); } 40% { transform: translate(-50%, 0) scale(1); } 100% { transform: translate(-50%, -22px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ck-card, .ck-word.is-in, .ck-pad.is-in { animation: none; } }
+
+.sky.is-cook .sky-wish, .sky.is-cook .sky-place { display: none !important; }
+.is-cook .co .co-b.is-on { opacity: 0; } /* while you cook the card shows the dish: no guest's bubble over your head */

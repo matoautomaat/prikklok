@@ -22,8 +22,10 @@ export { TIMING } from './rt_hero.js';
 export { contains } from './rt_space.js';
 export { STARTER, SKILLS, REACTIONS } from './rt_skills.js';
 
-export const MAX_STEPS = 4 * 60 * 60, SHORT = 2 * 60 * 60; // Four active minutes with a giant that fights in three acts and with a lord of the castle (RHYTHM: it rests, so it takes longer), two with any other animal: what the service can check quickly, also on the mountain.
-export const stepsOf = F => F.horde?.keep && F.horde.boss ? MAX_STEPS : GIANTS[F.primary?.boss] && F.primary.life === undefined ? MAX_STEPS : SHORT; // life: a room of Lantern Deep
+// How long a fight may last, in steps of 1/60 s: five minutes with a giant (it rests between its blows and has three acts), four with a lord of the castle, two with any other animal.
+// What the service can check quickly, also on the mountain (giants-longest.test.mjs). MAX_STEPS is the longest of them. Who tells the time to the player reads stepsOf(F), never a number of its own.
+export const GIANT_STEPS = 5 * 60 * 60, LORD_STEPS = 4 * 60 * 60, SHORT = 2 * 60 * 60, MAX_STEPS = GIANT_STEPS;
+export const stepsOf = F => F.horde?.keep && F.horde.boss ? LORD_STEPS : GIANTS[F.primary?.boss] && F.primary.life === undefined ? GIANT_STEPS : SHORT; // life: a room of Lantern Deep
 
 const defaults = {
   hp: 100, level: 1, attack: 1, defence: 0, crit: .05, critDamage: 1.5, attackSpeed: 1, speed: 1, cdr: 0, elemental: 0,

@@ -24,7 +24,7 @@ const FLY = 0, GATHER = 1, COUNTER = 2, WANDER = 3, ORBIT = 4; // how a sprite m
 const LONG = -1, ALONG = -2; // instead of a spin: drawn out along its way, or only pointing along it
 const cols = a => a.map(c => new THREE.Color(c));
 const WHITE = cols(['#FFFFFF', '#F7FBFF']), CREAM = cols(['#FFF9EC', '#F8EFDC']), GOLD = cols(['#FFB440', '#FFCB72', '#FFA62C']), JADE = cols(['#9DF0D2', '#DDFFF2', '#FFD084']), WARM = cols(['#FFA045', '#FFBB66']);
-const DUST = { grass: cols(['#FCF7E8', '#F2ECD6']), stone: cols(['#F7EFE2', '#EADFCF']), wood: cols(['#F8EAD0', '#ECD8B6']), tiles: cols(['#EDF3F4', '#DDE8EA']), water: WHITE, metal: cols(['#F2F1E6', '#DFE6E0']) };
+const DUST = { grass: cols(['#FCF7E8', '#F2ECD6']), stone: cols(['#F7EFE2', '#EADFCF']), wood: cols(['#F8EAD0', '#ECD8B6']), tiles: cols(['#EDF3F4', '#DDE8EA']), water: WHITE, snow: cols(['#FFFFFF', '#E9F6FF']), metal: cols(['#F2F1E6', '#DFE6E0']) };
 const GREEN = cols(['#A6DB62', '#7CC04E', '#D2EE86']), PINK = cols(['#F9B8CC', '#FFDCE6', '#F59DB8']), YELLOW = cols(['#F7C644', '#FFDD72', '#EFAE2E']), STONE = cols(['#CFC7B8', '#B3AA9B', '#E3DCCD']), WOOD = cols(['#B98A56', '#9A6C3E', '#D7AE78']), PAPER = cols(['#FBF3DF', '#F3E4C2']), CLAY = cols(['#5E9BC0', '#F4F2EA', '#3C7BA6']), JADEBIT = cols(['#7FC9AE', '#5BA98F']), WATER = cols(['#D9F6FA', '#FFFFFF', '#A9E3EC']);
 const MIXED = [...PINK, ...YELLOW, ...PINK], RAINBOW = cols(['#FF9AA2', '#FFC98A', '#FFF0A0', '#A8EBC0', '#9AD6FA', '#CDB2F7']);
 
@@ -281,10 +281,11 @@ export function createFx(scene, look = null) {
   function bits(f, x, y, z, n, speed, up, vx = 0, vz = 0) {
     if (f === 'grass') { spray(FX.blade, x, y + 0.05, z, n, speed, up, O(0.25, 1, GREEN, 0, vx, vz)); spray(FX.petal, x, y + 0.1, z, n * 0.4, speed * 0.7, up * 0.8, O(0.3, 0.8, MIXED, 0, vx * 0.6, vz * 0.6)); }
     else if (f === 'water') spray(FX.drop, x, y + 0.05, z, n * 1.6, speed * 1.1, up * 1.4, O(0.2, 1, WATER, 0, vx, vz));
+    else if (f === 'snow') spray(FX.twinkle, x, y + 0.1, z, n * 0.7, speed, up * 0.6, O(0.25, 0.8, DUST.snow, 0, vx, vz));
     else spray(FX.chip, x, y + 0.05, z, n * 0.7, speed, up, O(0.2, f === 'wood' ? 0.8 : 1, f === 'wood' ? WOOD : f === 'tiles' || f === 'metal' ? JADEBIT : STONE, 0, vx, vz));
   }
   // what is under these feet: 'grass' 'stone' 'wood' 'water' 'tiles' 'metal'
-  const floor = (p, name) => floorAt(p, name, C);
+  const floor = (p, name) => p?.ground?.spray || floorAt(p, name, C); // spray: a floor that says itself what flies up: 'snow' in the palace of ice, 'water' on the slides of the peak
   const NOTHING = [];
   const light = (x, y, z, s, col = WARM) => put(FX.glow, x, y, z, 0, 0, 0, s, 0, col);
 
@@ -402,7 +403,7 @@ export function createFx(scene, look = null) {
     // sliding: dust to both sides, with blades of grass or little stones
     if (g && p.slide > 0 && sp > 2) { m.own += dt * much; while (m.own > 0.032) { m.own -= 0.032; m.side = -m.side; const s = m.side, a = 0.9 + Math.random() * 1.6;
       if (f === 'water') put(FX.drop, x + uz * s * 0.25, y + 0.05, z - ux * s * 0.25, uz * s * a * 2 + p.vx * 0.3, rnd(1.5, 3.4), -ux * s * a * 2 + p.vz * 0.3, 1.2, 0, WATER);
-      else { put(FX.tail, x + uz * s * 0.22 - ux * 0.1, y + 0.12, z - ux * s * 0.22 - uz * 0.1, uz * s * a * 1.5 - ux * 0.6, 0.6 + Math.random() * 0.5, -ux * s * a * 1.5 - uz * 0.6, rnd(0.65, 1) * stir(p), 0, DUST[f]); if (Math.random() < 0.6) put(f === 'grass' ? FX.blade : FX.chip, x + uz * s * 0.25, y + 0.06, z - ux * s * 0.25, uz * s * a * 1.6 + p.vx * 0.25, rnd(1.6, 3), -ux * s * a * 1.6 + p.vz * 0.25, f === 'grass' ? 0.95 : 1.1, 0, f === 'grass' ? GREEN : f === 'wood' ? WOOD : STONE); } } }
+      else { put(FX.tail, x + uz * s * 0.22 - ux * 0.1, y + 0.12, z - ux * s * 0.22 - uz * 0.1, uz * s * a * 1.5 - ux * 0.6, 0.6 + Math.random() * 0.5, -ux * s * a * 1.5 - uz * 0.6, rnd(0.65, 1) * stir(p), 0, DUST[f]); if (f === 'snow') { if (Math.random() < 0.6) put(FX.twinkle, x + uz * s * 0.3, y + 0.15, z - ux * s * 0.3, uz * s * a * 1.4, rnd(0.8, 1.8), -ux * s * a * 1.4, rnd(0.6, 1), 0, DUST.snow); } else if (Math.random() < 0.6) put(f === 'grass' ? FX.blade : FX.chip, x + uz * s * 0.25, y + 0.06, z - ux * s * 0.25, uz * s * a * 1.6 + p.vx * 0.25, rnd(1.6, 3), -ux * s * a * 1.6 + p.vz * 0.25, f === 'grass' ? 0.95 : 1.1, 0, f === 'grass' ? GREEN : f === 'wood' ? WOOD : STONE); } } }
     // along a wall
     if (p.sinking) { m.own += dt * much; while (m.own > 0.045) { m.own -= 0.045; const s = R(0.22); put(FX.puffS, x - p.wnx * 0.36 - p.wnz * s, y + (Math.random() < 0.5 ? 0.1 : 0.95), z - p.wnz * 0.36 + p.wnx * s, p.wnx * 0.5 + R(0.4), rnd(0.6, 1.4), p.wnz * 0.5 + R(0.4), rnd(0.6, 0.95), 0, DUST.stone); if (Math.random() < 0.3) put(FX.chip, x - p.wnx * 0.34, y + 0.15, z - p.wnz * 0.34, p.wnx * 1.2 + R(0.6), 0.5, p.wnz * 1.2 + R(0.6), 0.7, 0, STONE); } }
     // on the rail
@@ -414,7 +415,7 @@ export function createFx(scene, look = null) {
       if (m.run > 0.085) { m.run = 0; const a = Math.random() * TAU, q = rnd(0.7, 1.7), d = rnd(1.2, 3.2), i = 1 / fast; strip(ST.line, x + uz * Math.cos(a) * q + p.vx * i * d, Math.max(y + 0.15, y + 0.75 + Math.sin(a) * q * 0.8 + p.vy * i * d), z - ux * Math.cos(a) * q + p.vz * i * d, -p.vx * i, -p.vy * i, -p.vz * i, rnd(0.8, 1.3)); }
     } else drops(m.r);
     // the umbrella: strokes along its rim, and long lines of air underneath
-    if (p.glide && c?.wings && c.wings.open > .5) { const W = c.wings; // PRINCESS WINGS: two lines from the tips, and what falls out of the feathers
+    if (p.glide && c?.wings && c.wings.open > .5) { const W = c.wings; // PRINCESS WINGS: two lines from the tips, and the glitter that falls from them
       for (let i = 0; i < 2; i++) { if (m.g[i] < 0) m.g[i] = take(0.022, 0.75, FROST, 0.62); const q = W.tips[i]; if (m.g[i] >= 0 && Math.abs(q.x - x) + Math.abs(q.z - z) < 6) feed(m.g[i], q.x, q.y, q.z); }
       if (m.run > (W.t < 1.2 ? 0.03 : 0.07) / Math.max(.4, much)) { m.run = 0; const q = W.tips[Math.random() < .5 ? 0 : 1], k = rnd(.25, 1); put(FX.frost, x + (q.x - x) * k + R(.12), y + 1.1 + (q.y - y - 1.1) * k + R(.1), z + (q.z - z) * k + R(.12), p.vx * .25 + R(.25), rnd(-.4, .2), p.vz * .25 + R(.25), rnd(.8, 1.7)); }
     } else if (p.glide) { m.spin += dt * 1.6;
@@ -448,6 +449,7 @@ export function createFx(scene, look = null) {
 
   const BURST = {
     frost(x, y, z, o) { spray(FX.frost, x, y, z, o.n || 24, 2.4, 1.6, O(0.5, 1.5, FROSTS)); light(x, y, z, 0.5, FROSTS); }, // PRINCESS WINGS // by hand, for the menu, the podium and the ends of things
+    slide: (x, y, z, o) => { if (o.floor === 'water') spray(FX.drop, x, y, z, 9, 1.8, 3, O(0.2, 1, WATER)); else { spray(FX.puffS, x, y, z, 6, 1.6, 0.6, O(0.15, 1, WHITE)); if (o.floor === 'snow') bits('snow', x, y, z, 9, 2, 2.4); } }, // you sit down on a slide (echo/slide.js)
     dust: (x, y, z, o) => spray(FX.puff, x, y + 0.1, z, o.n || 8, 2.6, 0.4, O(0.2, o.scale || 1, DUST[o.floor] || CREAM)), puff: (x, y, z, o) => spray(FX.puffS, x, y, z, o.n || 6, 1.6, 0.6, O(0.15, o.scale || 1, WHITE)),
     petals: (x, y, z, o) => petals(x, y, z, o.n || 14), leaves: (x, y, z, o) => spray(FX.leaf, x, y, z, o.n || 10, 2, 3, O(0.4, o.scale || 1, GREEN)), confetti: (x, y, z, o) => petals(x, y, z, o.n || 40, 4, 6, 1),
     stars: (x, y, z, o) => { put(FX.star, x, y, z, 0, 0, 0, o.scale || 1); spray(FX.spark, x, y, z, o.n || 9, 3, 3, O(0.1, 1, GOLD)); }, sparks: (x, y, z, o) => spray(FX.streak, x, y, z, o.n || 12, 4, 4, O(0.1, o.scale || 1, GOLD)),

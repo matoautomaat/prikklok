@@ -1,0 +1,42 @@
+// What a guest of Chen's Garden asks for and what it is worth: the service decides (web/sky/echo/rules/orders.js).
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+import { createCore } from '../../web/sky/echo/rules/core.js'; import { memoryDb } from '../../web/sky/echo/rules/memory.js'; import { heroOf } from '../../web/sky/echo/rules/hero.js'; import { oneOf, nextXP } from '../../web/sky/echo/rules/mood.js';
+import { PAY, GAP, FIRST, STAYS, SLACK, MENU, xpFor } from '../../web/sky/echo/rules/orders.js'; import { DISHES } from '../../web/sky/echo/rules/cook.js';
+import { verifiedHunts } from '../../supabase/functions/echo/server.js'; import { makeUp } from '../sky/orders/make.mjs';
+const T0 = 1798400000000, no = c => e => { assert.equal(e.code, c, e.stack); return true; };
+async function seat({ level = 14, roll = .4, hero = true } = {}) {
+  const db = memoryDb(), core = createCore(db, undefined, verifiedHunts), W = { now: T0, n: 0, roll, db }; W.run = (action, args = {}) => core.run({ staff: 'me', action, args: { rid: 'orders-test-' + ++W.n, ...args }, now: W.now, roll: () => W.roll }); W.go = (what, more) => W.run('order', { do: what, ...more }); W.me = () => db.tx('me', q => q.player());
+  await W.run('hello'); await W.run('start', { species: 'porsela' }); if (hero) { await W.run('hero', { enter: true }); await db.tx('me', async q => { const p = await q.player(); p.hero = Object.assign(heroOf(p.hero), { level, xp: 0, next: nextXP(level) }); await q.savePlayer(p); }); }
+  W.first = async () => { const a = await W.go('in'); W.now += a.wait; return (await W.go('ask')).fresh; }; W.make = async (thing, tier) => { const dish = Object.keys(DISHES).find(k => DISHES[k].thing === thing), t = (await W.go('cook', { dish })).ticket, m = makeUp(dish, t.seed, t.level, tier); return { ticket: t.id, log: m.log, ms: m.ms }; }; return W;
+}
+test('somebody asks within twenty seconds, then calmly; two wait at most, and going in and out brings nobody sooner', async () => {
+  const W = await seat(), a = await W.go('in'); assert.deepEqual(a.orders, []); assert.ok(a.wait >= FIRST[0] && a.wait <= 20000); assert.equal((await W.go('ask')).fresh, undefined, 'not yet'); W.now += a.wait; const b = await W.go('ask'); assert.ok(MENU.includes(b.fresh.thing)); assert.equal(b.wait, GAP);
+  W.now += GAP; const c = await W.go('ask'); assert.equal(c.orders.length, 2); assert.notEqual(c.fresh.thing, b.fresh.thing); W.now += GAP; assert.equal((await W.go('ask')).fresh, undefined, 'two is enough'); assert.equal((await W.go('drop', { id: b.fresh.id })).orders.length, 1);
+  await W.go('out'); assert.deepEqual((await W.me()).orders.open, []); W.now += 1000; const d = await W.go('in'); W.now += d.wait; const e = await W.go('ask'); assert.ok(e.fresh.id > c.fresh.id); await W.go('out'); const f = await W.go('in'); assert.ok(f.wait > GAP - 1000, 'a new visit does not make them hungrier');
+});
+test('it pays by how good it was, once, and the number is never good again', async () => {
+  for (const g of [1, 2, 3]) {
+    const W = await seat(), q = await W.first(), m = await W.make(q.thing, g), was = await W.me(), one = { id: q.id, ticket: m.ticket, log: m.log }; W.now += m.ms + 3000; const a = await W.go('bring', one); assert.equal(a.tier, g); assert.deepEqual(a.got, { coins: PAY[g].coins, xp: xpFor(14, g) });
+    const is = await W.me(); assert.equal(is.coins, (was.coins | 0) + PAY[g].coins); assert.equal(is.hero.xp, a.got.xp); assert.equal(a.coins, is.coins); assert.equal(a.hero.xp, is.hero.xp); assert.equal(a.coinsWon, undefined, 'the bubble says it, no second word');
+    await assert.rejects(W.go('bring', one), no('gone')); const n = await W.make(q.thing, g); W.now += n.ms; await assert.rejects(W.go('bring', { id: q.id, ticket: n.ticket, log: n.log }), no('gone'), 'a new plate for a wish that is paid'); assert.equal((await W.me()).coins, is.coins);
+  }
+  const W = await seat(), q = await W.first(), m = await W.make(q.thing, 3), one = { id: q.id, ticket: m.ticket, log: m.log, rid: 'orders-test-same' }; W.now += m.ms + 3000; const a = await W.go('bring', one), b = await W.go('bring', one); assert.deepEqual(b.got, a.got, 'sent twice over a bad line: the same answer'); assert.equal((await W.me()).coins, a.coins);
+});
+test('what nobody can have made is worth nothing, and the wish stays', async () => {
+  const W = await seat(), q = await W.first(), m = await W.make(q.thing, 3), good = { id: q.id, ticket: m.ticket, log: m.log }; W.now += m.ms - SLACK - 500; await assert.rejects(W.go('bring', good), no('bad'), 'faster than time goes'); W.now += 60000;
+  for (const log of [null, undefined, [], [1], 'x', { length: 2, 0: 1, 1: 1 }, [1, 1], [...m.log, 1e9, 1], m.log.map(v => v + .5), Array(5000).fill(1)]) await assert.rejects(W.go('bring', { ...good, log }), no('bad'), JSON.stringify(log)?.slice(0, 40));
+  for (const ticket of [undefined, 0, m.ticket + 1, '__proto__']) await assert.rejects(W.go('bring', { ...good, ticket }), no('gone')); await assert.rejects(W.go('bring', { ...good, id: q.id + 9 }), no('gone')); await assert.rejects(W.go('nothing'), no('bad')); for (const dish of ['pizza', '__proto__', 5, undefined]) await assert.rejects(W.go('cook', { dish }), no('bad')); assert.equal((await W.me()).orders.open.length, 1);
+  assert.equal((await W.go('bring', good)).tier, 3, 'and the true one is still welcome'); W.now += GAP; const r = (await W.go('ask')).fresh, f = await W.make(r.thing, 0); W.now += 60000; await assert.rejects(W.go('bring', { id: r.id, ticket: f.ticket, log: f.log }), no('bad'), 'it failed: nobody can eat that'); const o = await W.make(MENU.find(k => k !== r.thing), 3); W.now += 60000; await assert.rejects(W.go('bring', { id: r.id, ticket: o.ticket, log: o.log }), no('bad'), 'something else'); assert.equal((await W.me()).orders.open.length, 1);
+});
+test('a present for who asked nothing pays nothing, and it gets harder when you have made it before', async () => {
+  const W = await seat(); await W.go('in'); const was = (await W.me()).coins | 0; for (const level of [0, 1, 1, 1, 1, 2]) { const t = (await W.go('cook', { dish: 'tea' })).ticket; assert.equal(t.level, level); assert.equal(t.at, undefined); const m = makeUp('tea', t.seed, t.level, 3); W.now += 60000; const a = await W.go('bring', { ticket: t.id, log: m.log }); assert.deepEqual(a.got, { coins: 0, xp: 0 }); } assert.equal((await W.me()).coins | 0, was);
+});
+test('an old wish is over, leaving ends everything, an old save knows nothing of orders, and without a hero there are coins', async () => {
+  const W = await seat({ hero: false }), q = await W.first(), m = await W.make(q.thing, 2); W.now += 60000; const a = await W.go('bring', { id: q.id, ticket: m.ticket, log: m.log }); assert.deepEqual(a.got, { coins: 3, xp: 0 }); assert.ok(JSON.stringify((await W.me()).orders).length < 200, 'small');
+  W.now += GAP; const b = (await W.go('ask')).fresh; W.now += STAYS + 1; const n = await W.make(b.thing, 2); W.now += 60000; await assert.rejects(W.go('bring', { id: b.id, ticket: n.ticket, log: n.log }), no('gone')); const c = (await W.go('ask')).fresh, k = await W.make(c.thing, 2); W.now += 60000; await W.go('out'); await assert.rejects(W.go('bring', { ticket: k.ticket, log: k.log }), no('gone'), 'you left: the food is gone');
+  for (const bad of [null, 5, 'x', { n: 'x', open: 7, last: 9e18, pan: { dish: 'x' }, made: 3 }, { open: [null, { thing: 'pizza' }], from: 8e15 }]) { await W.db.tx('me', async t => { const p = await t.player(); p.orders = bad; await t.savePlayer(p); }); const d = await W.go('in'); assert.ok(d.wait <= GAP); W.now += d.wait; assert.ok((await W.go('ask')).fresh); }
+});
+test('ten minutes of perfect cooking give clearly less than ten minutes of fighting', () => {
+  const most = 1 + Math.floor((600000 - FIRST[0]) / GAP); for (const level of [5, 14, 22]) { const cook = most * xpFor(level, 3), fight = 15 * oneOf(level); assert.ok(cook < fight * .4, `${level}: ${cook} of ${fight}`); }
+});
+test('the service has the same files', () => { for (const f of ['orders.js', 'cook.js', 'core.js']) assert.equal(fs.readFileSync(new URL('../../supabase/functions/echo/rules/' + f, import.meta.url), 'utf8'), fs.readFileSync(new URL('../../web/sky/echo/rules/' + f, import.meta.url), 'utf8')); assert.match(fs.readFileSync(new URL('../../supabase/functions/echo/server.js', import.meta.url), 'utf8'), /import '\.\/rules\/orders\.js'/); });

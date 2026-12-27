@@ -15,9 +15,11 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), '../../web'), SKY =
 // what is loaded with import() before you see anything: the start of world.js and main.js. A new one there belongs here too (the test tells you)
 export const START = ['main.js', 'texts.js']; // with these the loading screen stands: they go before everything else
 export const HOME = ['main.js', 'texts.js', 'pieces.js', 'look.js', 'nature.js', 'people.js', 'fx.js', 'audio.js', 'places/isles.js', 'echo/giant_gifts.js', 'echo/habitat/ground.js'];
+export const DOOR = 'open.js'; // it stands before anything is asked for and brings the rest: not in the list
 export const FIRST = ['main.js', 'world.js', 'pieces.js', 'look.js', 'nature.js', 'people.js', 'fx.js']; // in these every import() is looked at
 export const LATER = ['./echo/', './places/', './own/', './wings/']; // import() of what comes when you need it
 
+const STAMP = /(export const STAMP = )'[0-9a-f]*'/;
 const text = f => readFileSync(f, 'utf8');
 export function closure(roots, seen = new Set()) { // everything that comes along with these files, each once, in the order the browser meets them
   for (const r of roots) { const f = resolve(SKY, r); if (seen.has(f)) continue; if (!existsSync(f)) throw new Error('no file ' + relative(WEB, f)); seen.add(f); closure([...text(f).matchAll(/^\s*(?:import|export)\s[^'"`;]*?from\s*['"](\.[^'"]+)['"]|^\s*import\s*['"](\.[^'"]+)['"]/gm)].map(m => join(dirname(f), m[1] || m[2])), seen); }
@@ -25,7 +27,7 @@ export function closure(roots, seen = new Set()) { // everything that comes alon
 }
 const short = f => relative(SKY, f).replaceAll('\\', '/');
 export function scripts() {
-  const start = closure(START), home = closure(HOME), out = { start: [...start].map(short), home: [...home].filter(f => !start.has(f)).map(short) };
+  const start = closure(START), home = closure(HOME), out = { start: [...start].map(short).filter(f => f !== DOOR), home: [...home].filter(f => !start.has(f)).map(short) };
   for (const m of text(join(SKY, 'courses.js')).matchAll(/key: '(\w+)', land: true, load: \(\) => import\('([^']+)'\)/g)) { const live = /\blive\s*[=:]\s*\['([^']+)'/.exec(text(join(SKY, m[2]))); out[m[1]] = [...closure([m[2], ...(live ? [live[1], './echo/travel.js'] : [])])].filter(f => !home.has(f)).map(short); }
   return out;
 }
@@ -37,7 +39,10 @@ export function files() {
   const js = `// WOLKENTUIN: made by art/sky/files.mjs, do not write in it. Every file of assets/ with what is in it: ten signs of its sha256, then how many bytes (in base 36).\n// fetch.js puts it in the address, so a phone keeps what did not change without asking, and checks it: a list that is out of date costs time, never a wrong picture.\nexport const FILES = {\n${list}\n};\n`;
   const e = join(SKY, 'early.js'), was = text(e), a = was.indexOf(MARK[0]), b = was.indexOf(MARK[1]); if (a < 0 || b < a) throw new Error('early.js: no marks');
   const early = was.slice(0, a) + `${MARK[0]} {\n${Object.entries(scripts()).map(([k, l]) => `  ${k}: '${l.join(' ')}',`).join('\n')}\n} ` + was.slice(b);
-  return [[join(SKY, 'files.js'), js], [e, early]];
+  // the stamp of the release: over every script and every style as they will be (early.js without its own stamp)
+  const plain = early.replace(STAMP, "$1''"), h = createHash('sha256'), all = readdirSync(SKY, { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => /\.(js|css|html)$/.test(f) && !f.startsWith('assets/')).sort(); if (!STAMP.test(early)) throw new Error('early.js: no stamp');
+  for (const f of all) h.update(f + '\n').update(f === 'files.js' ? js : f === 'early.js' ? plain : text(join(SKY, f))); const stamp = h.digest('hex').slice(0, 12);
+  return [[join(SKY, 'files.js'), js], [e, early.replace(STAMP, `$1'${stamp}'`)], [join(SKY, 'release.txt'), stamp + '\n']];
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   let wrong = 0; const check = process.argv.includes('--check');

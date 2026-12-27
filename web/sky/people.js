@@ -193,7 +193,7 @@ export async function createPeople(scene, look) {
   const sight = who => ({ skEye: { value: EYE[who] }, skEyes: { value: new THREE.Vector4(...EYES[who]) }, skMouth: { value: EYES[who][4] }, skCell: { value: new THREE.Vector4(0, 0, 0, 0) }, skLook: { value: new THREE.Vector2() } });
   const setFace = (c, k, m = k) => { if (c.cell === k && c.lips === m) return; c.cell = k; c.lips = m; c.face.offset.set((k & 3) * 0.25, k > 3 ? 0.5 : 0); c.sight.skCell.value.set(k & 3, k >> 2, ((m & 3) - (k & 3)) * 0.25, ((m >> 2) - (k >> 2)) * 0.5); };
 
-  let fly = null, flying = null; const winged = c => { const id = c.mist ? '' : cleanWing(c.look?.wing); if (!id && !c.wings) return; if (fly) { fly.dress(c, id); return; } flying ||= import('./wings/wings.js').then(m => { fly = m.createWings(look, { colours: o => PEOPLE[o.who]?.colors[o.look?.palette]?.[1] }); }).catch(e => { flying = null; console.warn('sky: no wings', e?.message || e); }); return flying.then(() => { if (fly && !c.gone && c.model) winged(c); }); }; // until they are there you have your umbrella
+  let fly = null, flying = null; const winged = c => { const id = c.mist ? '' : c.trying || cleanWing(c.look?.wing); /* trying: only the figure on the page of your clothes */ if (!id && !c.wings) return; if (fly) return fly.dress(c, id); flying ||= import('./wings/wings.js').then(m => { fly = m.createWings(look); }).catch(e => { flying = null; console.warn('sky: no wings', e?.message || e); }); return flying.then(() => (fly && !c.gone && c.model ? winged(c) : 0)); }; // until they are there you have your umbrella
   const strip = c => { fly?.off(c); mine?.off(c); worn.off(c); c.wear = null; c.skeleton.dispose(); c.head.userData.mine.dispose(); free[c.who].push(c.face); }; // what only this figure had
   const past = c => { const b = c.before; if (!b) return; c.before = null; c.umb.visible = true; b.model.removeFromParent(); b.skeleton.dispose(); b.head.userData.mine.dispose(); free[b.who].push(b.face); };
   function build(c, who, unseen = false) { // unseen: only a body to hold the place, its own moves are not asked for
@@ -266,7 +266,7 @@ export async function createPeople(scene, look) {
   function swing(c, dt, t) {
     const jump = c.fresh || c.at0.distanceToSquared(c.root.position) > 9; if (jump) c.at0.copy(c.root.position);
     a.copy(c.root.position).sub(c.at0); c.at0.copy(c.root.position); const h = Math.max(dt, 1e-3); c.vel.lerp(s1.copy(a).divideScalar(h), 1 - Math.exp(-h * 14));
-    const wx = wind ? wind.x * wind.z : 0.3, wz = wind ? wind.y * wind.z : 0, k60 = h * 60, cx = a.x * 0.66, cy = a.y * 0.6, cz = a.z * 0.66; // a third of the speed is felt: enough to stream, not to stand on end
+    const wx = wind ? wind.x * wind.z : 0.3, wz = wind ? wind.y * wind.z : 0, k60 = h * 60, own = 0.66 + 0.32 * (c.behind || 0), cx = a.x * own, cy = a.y * 0.6, cz = a.z * own; /* behind: somebody sits behind you on your animal (echo/ride_two.js), your hair and cloak stay out of that face */ // a third of the speed is felt: enough to stream, not to stand on end
     // flaps first: they follow the legs, a little late
     qi.setFromRotationMatrix(M.extractRotation(c.bones.hips.matrixWorld)).invert(); s1.copy(c.vel).applyQuaternion(qi);
     for (const f of c.flaps) {
