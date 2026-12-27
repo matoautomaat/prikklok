@@ -27,7 +27,7 @@ const LATER = {
   rest: s => ({ ...s, creatures: s.creatures.map(({ left, used, ...c }) => c) }),
   craft: (s, a) => (LANTERNS[a.make] && canMake(a.make, s.bag) >= (a.n || 1) ? { ...s, bag: make(a.make, s.bag, a.n || 1) } : s),
   light(s, a) { const r = a.take !== undefined ? takeLamp(s, a.take) : a.use === 'set' ? setLamp(s, a) : leadLamp(s, a.lantern); return typeof r === 'string' ? s : { ...s, bag: r.bag, lamps: r.lamps ?? s.lamps }; },
-  scan: (s, a, now) => (BY_ID[a.species] ? { ...s, pages: { ...s.pages, [a.species]: withStars(s.pages?.[a.species], ['seen', ...meetingStars(now), ...(a.big ? ['big'] : [])]) } } : s), trial: s => s,
+  scan: (s, a, now) => (BY_ID[a.species] && !BY_ID[a.species].foe ? { ...s, pages: { ...s.pages, [a.species]: withStars(s.pages?.[a.species], ['seen', ...meetingStars(now), ...(a.big ? ['big'] : [])]) } } : s), trial: s => s,
   feed(s, a) { const n = Math.min(a.n || 1, s.bag.dumplings); return { ...s, bag: { ...s.bag, dumplings: s.bag.dumplings - n }, creatures: s.creatures.map(c => (c.id === a.id ? addXp(c, n * 26).creature : c)) }; },
   grow(s, a) { const c = s.creatures.find(q => q.id === a.id); if (!c || !canGrow(c, s.bag.shards)) return s; const k = BY_ID[c.species]; return { ...s, bag: { ...s.bag, shards: { ...s.bag.shards, [k.family]: s.bag.shards[k.family] - k.grows.shards } }, creatures: s.creatures.map(q => (q === c ? grown(c) : q)) }; },
   pet: s => s,
@@ -111,6 +111,8 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
       if (action === 'hunt' && args.ready && call && queue.length + aside.length) { if (aside.length) { queue.push(...aside.splice(0)); work(); } return inTime(action, send(action, a)); } // OPEN: a ticket changes nothing, so it does not wait behind the end of the last fight
       const q = item(action, a); if (action === 'hunt' && aside.length) queue.push(...aside.splice(0)); queue.push(q); if (isFight(q) && call) keepFight(q); if (LATER[action]) { think({ action, args, guess: true }); save(); } work(); return q.p;
     },
+    // a fight that is decided but not over yet (its last film plays): only laid ready on the phone. do() with this request id takes its place; if it never comes, it goes the next time you open the game
+    hold(action, args) { if (!call) return null; const a = { ...args, rid: rid() }; keepFight({ args: a, at: now() }); return a.rid; },
     giants: () => Object.fromEntries(Object.entries(state.giants ?? {}).map(([id, g]) => [id, { met: true, bowed: g.n > 0, lost: g.lost }])), // who of the five you have met, and who is on your side
     // the first hello; when nobody answers, what we remember from last time is good enough to walk around with
     async open(ms = 6000) { const h = api.do('hello'); if (queue.length > 1) think({ guess: true }); await Promise.race([h.catch(() => {}), new Promise(r => setTimeout(r, known ? Math.min(ms, 1200) : ms))]); return state; },

@@ -34,7 +34,7 @@ const chimes = {
   eclipse:[0, -5, -12], shatter:[7, 12, 19], surge:[0, 12, 14], orbit:[7, 0, 7],
 };
 // where(animal) -> { x: -1 left .. 1 right of the picture, back: behind the lens or behind your back }
-const SIDE = new Set(['quick', 'call', 'mend', 'spring', 'own', 'warn', 'scrape', 'plant', 'click', 'dash', 'guard', 'seam', 'shaken', 'bonk', 'glance', 'habit']);
+const SIDE = new Set(['quick', 'call', 'mend', 'spring', 'own', 'warn', 'scrape', 'plant', 'click', 'dash', 'guard', 'seam', 'shaken', 'bonk', 'glance', 'habit', 'moo', 'stumble']);
 // What the animals say goes over its own slider, so you hear it through your own blows. A blow that lands has the slider of the blows; the rest is yours.
 const BLOWS = new Set(['hit', 'hurt', 'impact', 'stagger', 'phase', 'death', 'arc']);
 export function sound(audio, where = null) {
@@ -173,7 +173,7 @@ export function sound(audio, where = null) {
         break;
       }
       case 'own': { const f = OWN_NOTES[e.name]; warning = true; if (f) notes(f(e.step)); warning = false; break; }
-      case 'guard': case 'seam': case 'shaken': case 'bonk': case 'glance': case 'help': notes(EVENT_NOTES[e.type](e)); break;
+      case 'guard': case 'seam': case 'shaken': case 'bonk': case 'glance': case 'help': case 'moo': case 'stumble': notes(EVENT_NOTES[e.type](e)); break;
       case 'trick': notes(trick(e)); break;
       case 'habit': notes(habit(e)); break;
       case 'answer': if (ANSWER[e.species] && cuts++ % 2 === 0) notes(ANSWER[e.species](cuts >> 1)); break;
@@ -188,7 +188,7 @@ export function sound(audio, where = null) {
       case 'splash': play(1500, 300, .34, .24, 'wind'); play(e.lead ? 740 : 420, e.lead ? 1480 : 260, .16, .06); break;
       // A dodge at the last moment: one bright, short stroke, so you know without looking.
       case 'perfect': notes(DODGE.perfect); break; // DODGE
-      case 'ready': if (isUltimate(e.skill)) break; // CHARGES: its third charge has its own sound
+      case 'ready': if (isUltimate(e.skill)) break; // CHARGES: every whole one that waits has its own sound
       case 'shield': case 'heal': case 'protected':
         for (let i = 0; i < 3; i++) { const n = 586 * [1, 1.5, 2][i]; play(n, n, .34, e.type === 'ready' ? .012 : .03, 'sine', .049 * i); }
         break;

@@ -1,0 +1,357 @@
+{
+ "id": 59,
+ "film": "show/ult/3-iron-courier.mp4",
+ "long": 12.416667,
+ "game_start": 0,
+ "note": "t: seconds in the mp4, which begins with the first picture of the film; the slow parts are counted in. loud: dB, 0 = -12 dBFS rms in the loudest twentieth of a second",
+ "cues": [
+  {
+   "t": 0,
+   "what": "quiet night, a little wind, crickets of the city far away",
+   "loud": -24,
+   "id": "night"
+  },
+  {
+   "t": 0.12,
+   "what": "you whistle, two tones (the rings round the hand)",
+   "loud": -5,
+   "id": "whistle"
+  },
+  {
+   "t": 0.63,
+   "what": "two lamps go on, off, on; far away an engine wakes and a horn answers",
+   "loud": -3,
+   "id": "lamps"
+  },
+  {
+   "t": 1.16,
+   "what": "cut: the van above the city; the engine comes nearer and nearer",
+   "loud": 4,
+   "id": "drive"
+  },
+  {
+   "t": 1.16,
+   "what": "the road of light unrolls itself: a rolling carpet, planks, a shine",
+   "loud": 0,
+   "id": "roll"
+  },
+  {
+   "t": 1.78,
+   "what": "a lamp post springs up / flies past",
+   "loud": -5,
+   "id": "lamp0"
+  },
+  {
+   "t": 1.98,
+   "what": "a lamp post springs up / flies past",
+   "loud": -4,
+   "id": "lamp1"
+  },
+  {
+   "t": 2.18,
+   "what": "a lamp post springs up / flies past",
+   "loud": -3,
+   "id": "lamp2"
+  },
+  {
+   "t": 2.36,
+   "what": "a lamp post springs up / flies past",
+   "loud": -2,
+   "id": "lamp3"
+  },
+  {
+   "t": 2.5,
+   "what": "a lamp post springs up / flies past",
+   "loud": -1,
+   "id": "lamp4"
+  },
+  {
+   "t": 2.62,
+   "what": "a lamp post springs up / flies past",
+   "loud": 0,
+   "id": "lamp5"
+  },
+  {
+   "t": 2.62,
+   "what": "the van fills the picture and flies past: the engine falls in tone",
+   "loud": 5,
+   "id": "pass"
+  },
+  {
+   "t": 2.86,
+   "what": "cut: up the ramp before the moon, the motor climbs",
+   "loud": 3,
+   "id": "climb"
+  },
+  {
+   "t": 3.21,
+   "what": "off the end: wheels free, wind, a held breath of horn",
+   "loud": 2,
+   "id": "lip"
+  },
+  {
+   "t": 3.34,
+   "what": "part 1 clicks into its place (a heavy one)",
+   "loud": 3.5,
+   "id": "click0"
+  },
+  {
+   "t": 3.505,
+   "what": "part 2 clicks into its place",
+   "loud": 0.35,
+   "id": "click1"
+  },
+  {
+   "t": 3.587,
+   "what": "part 3 clicks into its place",
+   "loud": 0.7,
+   "id": "click2"
+  },
+  {
+   "t": 3.67,
+   "what": "part 4 clicks into its place (a heavy one)",
+   "loud": 4.55,
+   "id": "click3"
+  },
+  {
+   "t": 3.835,
+   "what": "part 5 clicks into its place",
+   "loud": 1.4,
+   "id": "click4"
+  },
+  {
+   "t": 3.917,
+   "what": "part 6 clicks into its place",
+   "loud": 1.75,
+   "id": "click5"
+  },
+  {
+   "t": 4.0,
+   "what": "part 7 clicks into its place (a heavy one)",
+   "loud": 5.6,
+   "id": "click6"
+  },
+  {
+   "t": 4.083,
+   "what": "part 8 clicks into its place",
+   "loud": 2.4499999999999997,
+   "id": "click7"
+  },
+  {
+   "t": 4.165,
+   "what": "part 9 clicks into its place",
+   "loud": 2.8,
+   "id": "click8"
+  },
+  {
+   "t": 4.248,
+   "what": "part 10 clicks into its place",
+   "loud": 3.15,
+   "id": "click9"
+  },
+  {
+   "t": 4.33,
+   "what": "the last lock: eyes on",
+   "loud": 6,
+   "id": "locked"
+  },
+  {
+   "t": 4.505,
+   "what": "it lands on two feet: the ground jumps",
+   "loud": 7,
+   "id": "down"
+  },
+  {
+   "t": 4.96,
+   "what": "its answer: the horn, short and LONG, with a roar in it",
+   "loud": 4,
+   "id": "horn"
+  },
+  {
+   "t": 5.7,
+   "what": "you throw one small parcel",
+   "loud": -10,
+   "id": "toss"
+  },
+  {
+   "t": 6.16,
+   "what": "the parcel falls into the barrel: tock",
+   "loud": -4,
+   "id": "in"
+  },
+  {
+   "t": 6.28,
+   "what": "the breech closes, the barrel turns",
+   "loud": -5,
+   "id": "breech"
+  },
+  {
+   "t": 6.56,
+   "what": "CANNON (cut to the side at 6.42)",
+   "loud": 10,
+   "id": "fire"
+  },
+  {
+   "t": 6.88,
+   "what": "a little parachute: cloth flutters, a music-box tone goes down",
+   "loud": -5,
+   "id": "float"
+  },
+  {
+   "t": 7.46,
+   "what": "the parcel stands at the feet of the giant: puk",
+   "loud": -2,
+   "id": "set"
+  },
+  {
+   "t": 7.7,
+   "what": "real silence, not even the hall (7.70 to 7.91), and again from 8.36 to 8.51",
+   "loud": -30,
+   "id": "wait"
+  },
+  {
+   "t": 7.91,
+   "what": "the bow comes undone",
+   "loud": -4,
+   "id": "bow"
+  },
+  {
+   "t": 8.22,
+   "what": "light comes out of the lid: it hisses and climbs from 7.98, all stops at 8.36",
+   "loud": -3,
+   "id": "glow"
+  },
+  {
+   "t": 8.51,
+   "what": "white: ALL the other parcels were in it",
+   "loud": 10,
+   "id": "open"
+  },
+  {
+   "t": 8.98,
+   "what": "parcel 1 bursts high in the air",
+   "loud": -3,
+   "id": "pop0"
+  },
+  {
+   "t": 9.089,
+   "what": "parcel 2 bursts high in the air",
+   "loud": -5,
+   "id": "pop1"
+  },
+  {
+   "t": 9.17,
+   "what": "parcel 3 bursts high in the air",
+   "loud": -7,
+   "id": "pop2"
+  },
+  {
+   "t": 9.242,
+   "what": "parcel 4 bursts high in the air",
+   "loud": -3,
+   "id": "pop3"
+  },
+  {
+   "t": 9.31,
+   "what": "parcel 5 bursts high in the air",
+   "loud": -5,
+   "id": "pop4"
+  },
+  {
+   "t": 9.374,
+   "what": "parcel 6 bursts high in the air",
+   "loud": -7,
+   "id": "pop5"
+  },
+  {
+   "t": 9.436,
+   "what": "parcel 7 bursts high in the air",
+   "loud": -3,
+   "id": "pop6"
+  },
+  {
+   "t": 9.496,
+   "what": "parcel 8 bursts high in the air",
+   "loud": -5,
+   "id": "pop7"
+  },
+  {
+   "t": 9.555,
+   "what": "parcel 9 bursts high in the air",
+   "loud": -7,
+   "id": "pop8"
+  },
+  {
+   "t": 9.611,
+   "what": "parcel 10 bursts high in the air",
+   "loud": -3,
+   "id": "pop9"
+  },
+  {
+   "t": 9.667,
+   "what": "parcel 11 bursts high in the air",
+   "loud": -5,
+   "id": "pop10"
+  },
+  {
+   "t": 9.721,
+   "what": "parcel 12 bursts high in the air",
+   "loud": -7,
+   "id": "pop11"
+  },
+  {
+   "t": 9.775,
+   "what": "parcel 13 bursts high in the air",
+   "loud": -3,
+   "id": "pop12"
+  },
+  {
+   "t": 9.827,
+   "what": "parcel 14 bursts high in the air",
+   "loud": -5,
+   "id": "pop13"
+  },
+  {
+   "t": 9.879,
+   "what": "parcel 15 bursts high in the air",
+   "loud": -7,
+   "id": "pop14"
+  },
+  {
+   "t": 9.93,
+   "what": "parcel 16 bursts high in the air",
+   "loud": -3,
+   "id": "pop15"
+  },
+  {
+   "t": 10.026,
+   "what": "THE STAMP: DELIVERED burns in the ground (cut at 9.96)",
+   "loud": 9,
+   "id": "stamp"
+  },
+  {
+   "t": 10.2,
+   "what": "letters come down like leaves; the ink hisses",
+   "loud": -15,
+   "id": "letters"
+  },
+  {
+   "t": 10.976,
+   "what": "cut: the van drives home over your head and gets smaller",
+   "loud": 0,
+   "id": "go"
+  },
+  {
+   "t": 11.726,
+   "what": "it blows its horn, twice, far away",
+   "loud": -3,
+   "id": "bye"
+  },
+  {
+   "t": 12.12,
+   "what": "one letter lands; the lamps go out",
+   "loud": -16,
+   "id": "last"
+  }
+ ]
+}

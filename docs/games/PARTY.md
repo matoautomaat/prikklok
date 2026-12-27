@@ -74,3 +74,27 @@ Put `on: 1` in your line of `party/list.js`. Then it has its gate, its place on 
 ## Waiting for the stage
 - A round begins only when everything on the stage has its paint (`here()` in `show.js`; `ready` of the stage). Put everything on the stage in the first frame, hidden things too: what comes later is not waited for.
 - Testing? Never pin `Math.random` to one number for the whole page: three.js makes the ids of its textures with it, they become the same, and figures lose their clothes and turn black. Pin it only for the caller you mean.
+
+## The tunes: how loud
+All thirteen feel equally loud (within 0.3 dB, about -37 LUFS), on average 8 dB or more under the gold and the bump of every game, and 4 to 8 dB under its `pop`. They come and go softly, listen to the music switch only and follow it while you play. A new tune: run `tests/sky/tools/party-tunes.cjs` and put its correction in `EVEN` (`echo/party/sound.js`).
+
+## The older games (park gates and fair), played through on 27-12-2026
+By simulated touch in Chromium, low, 390x844 and 844x390, alone; the park games also with two pages (one upright, one sideways), Again included. Not on a real phone.
+
+| Game | Verdict |
+|---|---|
+| Twin Friends (Whisper Arcade) | good |
+| Lantern Four (Paper theatre) | mended: the result lay over the winning row after a second |
+| Last Lantern (Bell Carriages) | good |
+| Shell Dash, garden and Cinder | mended: with a friend it follows the shared clock (a slow phone drove in slow motion and kept a good time); the bar of the thumb lay over your own cart sideways |
+| Bell Skip | mended: a tap counts at the moment of the finger; with friends the result says who won |
+| Wake Circuit | mended: the bar of the thumb ran into Hold |
+| All park games | mended: Again with a friend who still looks at the result never reached him; the result is sent more than once, so a lost word does not give two winners; the score stands on a dark plate |
+| Fair: rings, lanterns, fish, noodles, buns, try-on | mended: no walking stick or jump button while you play, nobody asks "Want to play?" when you already do. For one person only, by design |
+
+The clock (`echo/games/clock.js`): alone, the older games and the plaza count seconds on the wall, not pictures. A race still takes fixed steps of 1/60 s and catches up, at most 0.25 s a picture (15 steps; five would be too few under 12 pictures a second). Under 4 pictures a second a game does slow down.
+
+### The rides (looked at by touch, 844x390 and 390x844, tier low)
+All 14 seated rides of Disney Park and all 8 of the fair: get on, look round, the button for the view (three looks), turn the phone on the way, get off on firm ground. You cannot fall out of a ride. Good, but for these, now mended: "Walk" stayed under your thumb in a ride; from further off the lens went through the station roof when the coaster left; a friend sat in the air above the rails, because every phone runs its own rides. Now he has a real place on your screen: beside or behind you when you are in the same ride, else the nearest free one (`echo/fair_mates.js`), and in the park his vehicle goes where he is (`echo/park/mates.js`). In the fair a friend on the slow coaster is seen in a big train unless you ride the slow one yourself.
+
+Friend leaving: tried in all the older games, on two pages.
