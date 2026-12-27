@@ -7,7 +7,7 @@ import { esc } from '../ui.js';
 import { icon } from '../icons.js';
 import { BY_ID, FAMILIES, MAX_LEVEL } from './rules/species.js';
 import { canGrow, nameOf, xpFor } from './rules/grow.js';
-import { DISH, FEAST, SNACK_XP, familyAt, firstFamily, nextFood } from './rules/treasures.js';
+import { DISH, FEAST, SNACK_XP, familyAt, firstFamily, nextFood, oldDishes, oldFeasts, oldSnacks } from './rules/treasures.js';
 import { TALES } from './rules/tales.js';
 import { HERD } from '../places/turtle.js';
 
@@ -48,6 +48,8 @@ export function namesOf(g, t) {
   const l = []; for (const [k, L] of [['feasts', FEAST], ['dishes', DISH]]) for (const f in g?.[k] || {}) if (g[k][f] > 0) l.push(t.of(L[f]) + (g[k][f] > 1 ? ' ×' + g[k][f] : ''));
   if (g?.dumplings > 0) l.push(t.of([`${g.dumplings} snack${g.dumplings > 1 ? 's' : ''}`, `${g.dumplings}份点心`])); return l;
 }
+// what the star pieces of before became, worked out from the save: for who had an old page open when the service said it, once. null: nothing to tell
+export const wasSaved = bag => { if (!bag?.feasts || !Object.values(bag.shards || {}).some(n => n > 0)) return null; const n = oldSnacks(bag.shards); return { feasts: oldFeasts(bag.shards), dishes: oldDishes(bag.shards), ...(n && bag.dumplings < 299 && { dumplings: n }) }; };
 export function foodNews(a, ui, t) { // a: the answer of the service
   const all = { dishes: {}, feasts: {}, dumplings: 0 }, add = g => { for (const k of ['dishes', 'feasts']) for (const f in g?.[k] || {}) all[k][f] = (all[k][f] | 0) + g[k][f]; };
   for (const m of a?.meal || []) { add(m); all.dumplings += m.dumplings | 0; } if (a?.got) add(a.got);
