@@ -47,7 +47,7 @@ export function createSkerry(X) {
     for (const c of crew) { const e = hypot(me.x - c.x, me.z - c.z); if (e < 2.6 && (!near || e < near.d)) near = { id: 'crew', d: e, x: c.x, z: c.z, icon: 'person', label: t('sk.talk'), name: t('sk.crewname'), use() { c.a.play?.('wave', { once: true }); const l = TALES_ON ? clueOf('skerry', store?.state.tales) : [], n = asked++; ui.say(l.length && n % 2 ? t.of(l[(n >> 1) % l.length]) : t(c === crew[0] ? 'sk.crew' : 'sk.crew2'), { icon: 'person', ms: 3800 }); } }; }
   }
   return {
-    lair: LAIR, L, get stag() { return S; }, get near() { return near || sands.near; }, get busy() { return sands.busy; }, get view() { return sands.view; }, get word() { return sands.word; }, sands, mate: (F, V, dt) => sands.mate?.(F, V, dt), first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),
+    lair: LAIR, L, get stag() { return S; }, get near() { return near || sands.near; }, get busy() { return sands.busy; }, get view() { return sands.view; }, get word() { return sands.word; }, get games() { return sands.games; }, sands, mate: (F, V, dt) => sands.mate?.(F, V, dt), first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),
     update(dt) { T += dt; L.update(dt, me); sands.update(dt, fighting); folk(dt); beast(dt); offers(); },
     pose(at, X) { sands.pose(at, X); }, hands(r) { sands.hands(r); }, stop() { sands.stop(); }, dispose() { gone = true; sands.dispose(); F?.dispose?.(); if (S) { plain?.(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
   };
