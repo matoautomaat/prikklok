@@ -147,7 +147,7 @@ export function createHunt(context) {
     const boss = challenge(); if (boss) return { boss };
     let pick, best = Infinity;
     for (const o of parts.wild?.list.values() || []) {
-      if (!free(o) || Math.abs(foot(o) - p.y) > 2.5) continue;
+      if (!free(o) || lets(o) || Math.abs(foot(o) - p.y) > 2.5) continue;
       const d = distance(p, o.b), a = Math.abs(turn(locate(p, o.b) - cam.yaw));
       if (d > 8 || a > 1.24 && d > 2.5 || !visible(p, o.b)) continue;
       const score = d + a * 2 - (training === o.wild.id ? 8 : 0) - (d <= reach(o) ? 9 : 0); // who stands within your blow goes before who you look at further on
@@ -162,7 +162,8 @@ export function createHunt(context) {
   const tickets = createTickets({ store, land, map: C.seed, me: () => power, old: () => line.renew(), often: ids => !!parts.resto?.changes?.(ids) && beside.beside() });
   const beside = createAlongside({ p, wilds, friends: () => parts.friends, tickets, now: () => store.now(), floor }); // TOGETHER: along.js
   const cry = (o, kind) => parts.wild?.sound?.(o, kind, 1);
-  const aggro = createAggro({ C, p, wilds, hero, sees: visible, say(o, kind) { cry(o, kind); if (kind === 'notice') moods.tell(o); } });
+  const lets = o => !!parts.resto?.lets?.(o.wild); // STORY FORM: the guards of the Horned Gate, while you carry the key or walk with her: they do not come, and your weapon does not point at them
+  const aggro = createAggro({ C, p, wilds, hero, sees: visible, lets, say(o, kind) { cry(o, kind); if (kind === 'notice') moods.tell(o); } });
   const whole = createWhole({ p, wilds, floor, visible }); // WHOLE
   const packs = createPackSigns({ C, w, root }); // PACKS
   const moods = createMoods({ root, w, word, name: q => hud.name(q) });
@@ -170,7 +171,7 @@ export function createHunt(context) {
   const lair = C.guards?.some(g => g.giant) && land !== 'isles' ? createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees: visible, reach: () => DRAW[options.stats.family] || WEAPON, clock: () => store.now(), enters, stands: g => parts.resto?.stands?.(g.id, g.team[0][1]) ?? g.team[0][1] }) : null; // STORY FORM
   // The weapon button is only there with something to fight around you (armed.js).
   const racing = () => !!parts.resto?.race?.along; // the race to the castle with a friend (echo/race_mates.js): the big button jumps, and nobody attacks you
-  const armed = createArmed({ p, list: () => racing() ? [] : parts.wild?.list.values() || [], free, straw: d => racing() ? null : yard?.near(p, d), giant: () => { if (racing()) return null; const n = lair?.near(); return n ? { d: n.d, tame: lair.bowed(n.g) } : beside.near(); } });
+  const armed = createArmed({ p, list: () => racing() ? [] : parts.wild?.list.values() || [], free: o => free(o) && !lets(o), straw: d => racing() ? null : yard?.near(p, d), giant: () => { if (racing()) return null; const n = lair?.near(); return n ? { d: n.d, tame: lair.bowed(n.g) } : beside.near(); } });
   let power = strength(), open = null, loose = null, waitFor = 0, told = false, lastEnd = 0, was = { x: p.x, z: p.z }, looked = 0;
   // Nobody may attack you now: you do something else, or your hands are not on the game.
   const mayAttack = () => !blocked() && p.ground && !p.rail && !p.vine && !(p.dead > 0) && !document.hidden && idle() < AWAY && !peace() && !racing() && settled();
