@@ -60,7 +60,7 @@ void main(){vec2 fc=vU;
   // speaking: under the line of the lips (line: how high in the middle, at the corners, half as wide) the drawing slides down, and the dark of the mouth shows
   vec2 lp=fc;float mx=(fc.x-.5)/line.z,ld=fc.y-mix(line.x,line.y,mx*mx),lg=say*.046*max(0.,1.-mx*mx*1.7),lin=0.;if(lg>.0005&&ld>0.){lin=smoothstep(lg+.0025,lg-.0025,ld);lp.y-=lg*smoothstep(.17,.03,ld-lg);}
   vec3 tl=mix(vec3(.16,.022,.030),vec3(.42,.09,.10),smoothstep(lg*.55,lg,ld+.004*mx*mx));tl=mix(tl,vec3(.80,.80,.80),smoothstep(.0118,.0090,ld)*smoothstep(.018,.030,lg)*smoothstep(.62,.5,abs(mx)));
-  vec3 alb=mix(mix(pick(fc,cell),pick(lp,lips),smoothstep(mouth-.012,mouth+.012,fc.y)),tl,lin),skin=pick(vec2(.5+sign(fc.x-.5)*.27,eyes.y+.21),cell);float em;vec4 e=eye(fc,skin,em);alb=mix(alb,e.rgb,e.a);
+  vec3 alb=mix(mix(pick(fc,cell),pick(lp,lips),smoothstep(mouth-.012,mouth+.012,fc.y)),tl,lin),skin=pick(vec2(.5+sign(fc.x-.5)*.27,eyes.y+.21),cell);float em;vec4 e=eye(fc,skin,em);e.a*=smoothstep(.022,.042,abs(fc.x-.5)); /* the corners never meet over the nose */alb=mix(alb,e.rgb,e.a);
   vec3 N=normalize(mix(normalize(vN),normalize(vP-mid),.42));vec3 c=lamp(alb,N,vP,.07);c=mix(c,alb*(1.+glow*.28),em*(1.-ink)*min(1.,.35+glow));
   if(glow>.01){vec2 q=vec2(abs(fc.x-.5)-eyes.x,eyes.y-fc.y)/eyes.z;c+=(alb*.85+.05)*vec3(.05,.42,1.)*glow*open*(1.-em)*(1.-ink)*(.34*exp(-dot(q,q)*1.7)+.10*exp(-dot(q,q)*.35))*step(0.,dot(normalize(vN),normalize(cameraPosition-vP))+.3);}
   gl_FragColor=vec4(c,1.);${END}}`;
