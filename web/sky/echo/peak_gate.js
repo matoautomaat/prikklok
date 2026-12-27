@@ -88,7 +88,7 @@ export function createGate(X, { tell, told, play, ...why }) {
     for (const [x, z, yaw, s] of STAKES) part(z).push([geo('palisade', true), put(x, 0, z, yaw, s).scale(V.set(1, LOW, .7))]);
     for (const n in THINGS) for (const [x, z, yaw] of THINGS[n]) part(z).push([geo(n), put(x, 0, z, yaw)]);
     parts[1].push([geo('gate', false), put(hx, 0, hz, GATE.yaw)]);
-    for (const l of parts) { const g = together(l), q = new THREE.Mesh(g, G.paint); q.castShadow = q.receiveShadow = true; group.add(q); own.push(g); shady.push(q); camp ||= q; }
+    for (const l of parts) { const g = together(l), q = new THREE.Mesh(g, G.paint); q.castShadow = q.receiveShadow = true; if (w.tier !== 'high') g.userData.shade = .4; /* unseen.js: the shadow of a fence of tree trunks, a quarter of the triangles */ group.add(q); own.push(g); shady.push(q); camp ||= q; }
     gate = new THREE.Group(); gate.position.set(hx, 0, hz); gate.rotation.y = GATE.yaw; group.add(gate);
     for (const s of [-1, 1]) { const q = new THREE.Mesh(geo(s < 0 ? 'gate_leaf_l' : 'gate_leaf_r', false), G.paint); q.position.set(s * GATE.wide, 0, -.2); q.castShadow = true; q.receiveShadow = true; gate.add(q); leaves.push(q); }
     bell = new THREE.Mesh(geo('gate_bell', false), G.paint); bell.position.set(0, 5.92, .62); gate.add(bell);
