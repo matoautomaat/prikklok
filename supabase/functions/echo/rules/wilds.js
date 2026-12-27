@@ -46,7 +46,7 @@ export const BANDS = {
     maze: [35, 37, ['The Maze', '迷宫'], 'crown2 crown3 crown4 crown5 crown11 crown12 crown13 crown14'], bowl: [38, 40, ['The Deep Bowl', '深谷'], 'crown6'],
     hollow: [38, 40, ['The Hollow of the Empress', '女皇谷'], 'moon1 moon2 moon5 moon12 moon13 crags2'],
   },
-  skerry: { sk_wharf: [23, 25, null, 'wharf'], sk_salt: [23, 25, null, 'palms salt*'], sk_dunes: [23, 25, null, 'dune dune2 dune3'], sk_lamp: [26, 28, null, 'heath*'], sk_pines: [26, 28, null, 'hill pine*'], sk_pools: [26, 28, null, 'pools pools2'],
+  skerry: { sk_wharf: [23, 25, null, 'wharf'], sk_salt: [23, 25, null, 'palms salt*'], sk_dunes: [23, 25, null, 'dune dune2 dune3'], sk_lamp: [26, 28, null, 'heath*'], sk_pines: [26, 28, null, 'hill pine*'], sk_pools: [26, 28, null, 'pools pools2 pools3'],
     sk_cliffs: [29, 31, null, 'east cliff*'], sk_stones: [29, 31, null, 'stones stones2 stones3'], sk_rime: [32, 34, null, 'rime*'] /* the ids are older than the great coast: `hill` and `east` moved */ },
   castle: {
     village: [36, 38, ['Castle Village', '城堡村'], 'meadow1 meadow2 meadow4 meadow5 meadow6 meadow7 meadow8'], fields: [38, 40, ['The Side Fields', '两侧原野'], 'meadow3 grove1 grove2 grove3 grove4'],
