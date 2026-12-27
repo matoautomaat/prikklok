@@ -34,10 +34,12 @@ From there you see everything, and you glide or slide down to wherever you like.
 | **Sleeping Shore** | Skerrok between his rocks | low, the ground breathes | you feel each breath from 90 m, long before you see him | Skerrok 28 or as the giants' list says |
 | **Gull Cliffs** | 10 m up along the edge; below, a shore with a wreck and one singing cave (more caves in the cliff itself are not built) | bright, hundreds of gulls, surf | the way climbs out of the rocks into the light | 28 to 30 |
 | **Tide-pool Maze** | stepping stones between dozens of pools; in its heart the princess of the sea | glitter, dripping | the way comes down with a view over all pools | 26 to 28 |
-| **Ebb Rocks** | two rocks before the pools, a sunken shrine on one and a cave on the other; the sea opens and shuts the low ways ([both states](skerry-tide.webp)) | turquoise, foam, surf | two ways from the shore and one between the rocks: a loop | 28 |
+| **Ebb Rocks** | two rocks before the pools, a sunken shrine on one and a cave on the other; the sea opens and shuts the low ways (pictures: [open](skerry-tide-open.webp), [closed](skerry-tide-closed.webp), [the shrine](skerry-tide-shrine.webp)) | turquoise, foam, surf | two ways from the shore and one between the rocks: a loop | 28 |
 | **Lamp Hill** | heather, standing stones, and the lighthouse you see from everywhere | purple, wind; at night the beam goes round | | 25 to 27 |
 
 The tide (`echo/skerry/tide.js`, plan `EBB` in `places/skerry_plan.js`): about 48 s out, 26 s in, 7 s to turn. While you are out there it stays out. Whoever waits on the shore waits less than 20 s. With the glider you can cross any time. Nothing is lost.
+
+Play it with a program that taps like a thumb, against the real rules: `tests/play/snow_quest.mjs` walks the road from the wharf to the palace with the princess, `tests/play/skerrok.mjs` fights Skerrok to the end (both need `tests/play/snow_serve.mjs`).
 
 Red dots on the map are the 27 places kept free for things to discover (`SPOTS` in the plan, with the kinds of `docs/echo-isles/DISCOVER.md`): about one each 15 seconds.
 
