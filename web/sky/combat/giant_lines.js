@@ -33,4 +33,8 @@ export const WORDS = {
     act3: ["夜が、満ちる。", "The night is full.", "夜，满了。"],
     great: ["月は、もう見えない。", "The moon is gone.", "月亮，已经看不见了。"],
   },
+  uninvited: {
+    act2: ["", "Sit still, dear. It only takes one stitch.", "坐好别动，亲爱的。只要缝一针。"],
+    act3: ["", "I only want what everybody has. More time.", "我只想要大家都有的东西。多一点时间。"],
+  },
 };
