@@ -82,7 +82,7 @@ export function createDream(X) {
   }
   const V = new THREE.Vector3();
   const D = { open: start, close, update, onLeave: null, forget: () => { keep(null); seen = 0; }, to, plan: P, door, last, foot,
-    chime(n) { beat = n; beatT = 0; const m = SONG[n % SONG.length]; if (n % 4 !== 3) sound('note', { n: 5 + m, on: 'bl', vol: .2 }); },
+    chime(n) { beat = n; beatT = 0; const m = SONG[n % SONG.length]; if (n % 4 !== 3) sound('note', { n: 5 + m, on: 'bl', vol: .55 }); },
     get on() { return on; }, get top() { return top; }, get at() { return at; }, get seen() { return seen; }, get near() { return on ? near : null; }, get solids() { return H?.of; }, get group() { return G; }, get arena() { return A; }, get floor() { return floor; },
     get wish() { return { key: 'dream.' + (at >= last ? 'last' : 'go'), text: [at >= last ? 'dream.last' : 'dream.go'], icon: 'top' }; },
     dispose() { if (gone) return; close(); gone = true; floor.away(); if (p.ground === floor) p.ground = null; G?.removeFromParent(); A.removeFromParent(); for (const o of own) o.dispose(); own = []; } };
