@@ -9,6 +9,7 @@ import { Math } from './rt_exact.js';
 import { DT, clamp, disc, dist, emit, spot, trace, yawTo } from './rt_space.js';
 import { hurt } from './rt_hits.js';
 import { rate, walk } from './rt_walk.js';
+import { full, herded } from './rt_herd.js'; // PACKS
 import { paceOf, swarm } from './rt_keen.js';
 
 export const HIT = {
@@ -50,13 +51,14 @@ export function may(F, e) {
   const at = F.t + HIT.sign;
   if (at < (F.hitAt || 0)) return false;
   let n = 0; for (const q of F.enemies) if (q !== e && q.hp > 0 && q.cue?.plain) n++;
+  if (full(F, e)) return false; // PACKS
   return n < (swarm(F, e) > .4 ? 2 : 1);
 }
 // It comes to where it can reach you; quickest when your spells kept it off for long, never after somebody who only runs away.
 export function come(F, e, d, kit) { if (d > near(e, kit) - .1) walk(F, e, yawTo(e, F.player), held(F, e) && e.firm > 0 ? 7.6 : Math.min(6.2, kit.gait * (F.read.off > 1 || F.read.fled > .25 ? 1.8 : 1.5))); }
 
 const along = (l, x) => { if (x <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (x <= l[i][0]) return l[i - 1][1] + (l[i][1] - l[i - 1][1]) * (x - l[i - 1][0]) / (l[i][0] - l[i - 1][0]); return l.at(-1)[1]; };
-export const grown = e => along(HIT.grow, e.level) * (e.pack > 2 ? along(HIT.three, e.level) : 1);
+export const grown = e => along(HIT.grow, e.level) * (e.pack > 2 && !herded(e) /* PACKS: theirs are in rt_herd.js */ ? along(HIT.three, e.level) : 1);
 export function strike(F, e, kit, share, then, element = 'physical') { // what comes from its body is physical, what it shoots is of its own element
   const k = kit.plain, duration = k.far ? HIT.far : HIT.sign, yaw = yawTo(e, F.player);
   const damage = HIT.power * k.force * grown(e) * (1 + .014 * Math.min(60, e.level - 1)) * share;
