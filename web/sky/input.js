@@ -139,7 +139,8 @@ export function createInput(root, settings = () => ({})) {
     // how far the view was turned since the last time, px
     look(o) { o.lookX = lookX; o.lookY = lookY; o.zoom = zoom; lookX = lookY = zoom = 0; return o; }, // zoom: clicks of the wheel, + is further away
     // what the buttons do now: names of pictures (icons.js); dim: it would do nothing
-    show(jump, act, dim = false) {
+    show(jump, act, dim = false, name = '') { // name: what the big one does, for who has it read aloud
+      if (name && art.name !== name) { art.name = name; el.jump.setAttribute('role', 'button'); el.jump.setAttribute('aria-label', name); }
       if (art.jump !== jump) { art.jump = jump; el.jump.firstChild.innerHTML = icon(jump); } if (art.act !== act) { art.act = act; el.act.firstChild.innerHTML = icon(act); }
       if (art.dim !== dim) { art.dim = dim; el.act.classList.toggle('is-dim', dim); }
     },
