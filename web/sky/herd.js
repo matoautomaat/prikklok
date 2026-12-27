@@ -74,8 +74,8 @@ const within = (P, b) => { for (let i = 0; i < 6; i++) { const p = P[i], n = p.n
 const tris = l => l.reduce((a, p) => a + (p.geometry.index?.count || p.geometry.attributes.position.count) / 3, 0);
 
 // Far away even the light model has more corners than dots on the screen: a tent at 80 metres. So every model gets a few coarser forms of itself (its own corners, a shorter list), and cull() takes the coarsest that stays under so many dots
-export const DOT = { low: 1.6, medium: 1.1, high: .5 };
-export const FORMS = [.11, .3], LEAST = 200; // metres; triangles from which it is worth it
+export const DOT = { low: 1.6, medium: 1.8, high: .5 };
+export const FORMS = [.11, .2, .3, .6], LEAST = 200; // metres; triangles from which it is worth it
 function formed(g, m) { // the same model with those forms behind its list
   const l = m.alphaTest || m.transparent ? [] : coarse(g, FORMS, !!m.map, LEAST); if (!l.length) return null; const n = g.index.count, all = new Uint32Array(l.reduce((a, q) => a + q.list.length, n)); all.set(g.index.array.subarray(0, n)); let at = n; for (const q of l) { all.set(q.list, at); q.start = at; q.count = q.list.length; q.list = null; at += q.count; }
   const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(new THREE.BufferAttribute(all, 1)); o.forms = l; return o;

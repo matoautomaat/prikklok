@@ -1,7 +1,7 @@
 // Of something wide only the squares in view are drawn (web/sky/echo/lighter.js), and the herds take a coarser form from afar (web/sky/herd.js)
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { simplify, coarse, pick } from '../../web/sky/echo/lighter.js'; import { createSlicer, wide, GAP } from '../../web/sky/echo/lighter.js'; import { createHerds, FORMS, DOT } from '../../web/sky/herd.js'; import { createUnseen } from '../../web/sky/echo/unseen.js';
+import { createHoles } from '../../web/sky/echo/lighter.js'; import { simplify, coarse, pick } from '../../web/sky/echo/lighter.js'; import { createSlicer, wide, GAP } from '../../web/sky/echo/lighter.js'; import { createHerds, FORMS, DOT } from '../../web/sky/herd.js'; import { createUnseen } from '../../web/sky/echo/unseen.js';
 
 const field = (n = 100, size = 40) => new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2), run = (g, ...a) => { for (const _ of simplify(g, ...a)); return g.userData.lite; };
 const key = (a, i) => { const [p, q, r] = [a[i], a[i + 1], a[i + 2]]; return p < q && p < r ? `${p},${q},${r}` : q < r ? `${q},${r},${p}` : `${r},${p},${q}`; }, bag = (a, from, n) => { const l = []; for (let i = from; i < from + n; i += 3) l.push(key(a, i)); return l.sort(); };
@@ -37,3 +37,9 @@ test('the herds: from afar a coarser form of the same model, near by its own, ne
   const dot = DOT.low / 400, full = ball.index.count; assert.deepEqual(see(5, 1, dot), [full, full]); assert.equal(see(100, 1, 0)[0], full); const far = see(100, 1, dot); assert.ok(far[0] < full * .6 && far[0] > 0); assert.equal(far[1], full); assert.ok(see(100, 8, dot)[0] > far[0], 'a big one keeps more'); assert.ok(FORMS[0] / dot > 15, 'not nearer than fifteen metres');
 });
 test('at once or in small pieces: the same forms', () => { const g = new THREE.SphereGeometry(1, 48, 32), c = coarse(g, [.06, .14, .3]), n = g.index.count, l = run(g); assert.deepEqual(l.forms.map(f => f.count), c.map(f => f.list.length)); assert.equal(l.full, n); assert.deepEqual([...g.index.array.slice(l.forms[0].start, l.forms[0].start + 9)], c[0].list.slice(0, 9)); });
+test('in a room with walls: only what lies behind its door or window is drawn, and never too little', () => {
+  const room = { box: [-5, 0, -5, 5, 3, 5], holes: [[5, 0, -1, 5, 2, 1], [-1, 1, -5, 1, 2, -5]] }, H = createHoles(), eye = new THREE.Vector3(-1, 1.5, 0), box = (x, y, z, r = .5) => new THREE.Box3(new THREE.Vector3(x - r, y - r, z - r), new THREE.Vector3(x + r, y + r, z + r));
+  assert.ok(H.look(room, eye)); assert.ok(H.sees(box(2, 1, 3)), 'in the room itself'); assert.ok(H.sees(box(20, 1, 0))); assert.ok(H.sees(box(0, 1.5, -20))); assert.ok(!H.sees(box(20, 1, 15))); assert.ok(!H.sees(box(-20, 1, 0)));
+  const ray = new THREE.Ray(), hit = new THREE.Vector3(); let through = 0; for (let i = 0; i < 4000; i++) { const p = new THREE.Vector3(Math.sin(i * 7.1) * 30, 1.5 + Math.sin(i * 3.3) * 6, Math.cos(i * 1.7) * 30); if (Math.abs(p.x) < 6 && Math.abs(p.z) < 6) continue; ray.set(eye, p.clone().sub(eye).normalize()); const open = room.holes.some(h => ray.intersectBox(new THREE.Box3(new THREE.Vector3(h[0], h[1], h[2]), new THREE.Vector3(h[3], h[4], h[5])), hit)); if (open) { through++; assert.ok(H.sees(box(p.x, p.y, p.z, .1)), p.toArray().join()); } } assert.ok(through > 20);
+  assert.ok(!H.look(room, new THREE.Vector3(5.2, 1, 0)) && H.sees(box(20, 1, 15)), 'outside, or in the door: everything'); assert.ok(!H.look(null, eye));
+});
