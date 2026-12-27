@@ -57,7 +57,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
       for (const v of F.events) if (v.type === 'hurt') { const k = v.shape?.source?.cue?.id || v.shape?.id || v.shape?.move; out.hits[k] = (out.hits[k] || 0) + 1; out.lost += v.amount; out.blows++; out.most = Math.max(out.most, v.amount / F.hero.max); }
       if (F.frame % 300 === 0) for (const k of seen.keys()) if (k.done || !F.warnings.includes(k) && !F.enemies.some(z => z.cue === k)) seen.delete(k);
     }
-    return { ...out, result: F.result || 'open', seconds: F.frame / 60, left: Math.max(0, F.hero.hp) / F.hero.max, foe: F.enemies.reduce((n, z) => n + Math.max(0, z.hp) / z.max, 0) / group };
+    return { ...out, result: F.result || 'open', seconds: F.frame / 60, left: Math.max(0, F.hero.hp) / F.hero.max, dead: F.enemies.filter(z => z.hp <= 0).length, foe: F.enemies.reduce((n, z) => n + Math.max(0, z.hp) / z.max, 0) / group };
   }
   return { fight, LIVES, real, keen: await at('combat/rt_keen.js').catch(() => null) };
 }

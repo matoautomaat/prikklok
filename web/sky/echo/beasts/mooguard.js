@@ -7,7 +7,9 @@ const STUCK = { y: -.12, pitch: 24, bend: 18, twist: 5, arp: 62, ars: 0, are: 4,
 const DRAWN = { y: -.13, yaw: -34, twist: -42, bend: 10, lean: -7, hy: 54, ny: 12, arp: 6, ars: 24, are: 10, alp: -8, als: 26, ale: 16, clx: 102, clz: 20, cly: 180, hrz: -.1, hlz: .1 };
 const ROUND = { yaw: 46, twist: 48, lean: 8, hy: -48, ny: -8, arp: 34, ars: -8, are: 0, clx: 100, clz: -6 };
 const RUN = { y: -.05, pitch: 30, bend: 15, np: 14, hp: -18, z: .06, alp: -24, als: 14, ale: 6, arp: -30, are: 20, clx: 60, cly: 90, hrz: 0, hry: 0, hrp: 0, glow: 0, open: 0 };
-const LOWERED = { y: -.09, yaw: -12, twist: -10, pitch: 7, bend: 12, np: 10, hp: -6, hy: 12, arp: 30, ars: 6, are: 34, alp: 44, als: -4, ale: 40, clx: 62, clz: 0, cly: 90, hrz: -.1, hlz: .1, glow: .6 };
+// The two before the door hold their poles across it: a plain X between them, the blades up. l: tipped to its own left, r: to its own right.
+const CROSS_L = { y: -.05, yaw: 18, twist: 25, hy: -30, ny: -10, bend: 10, np: 0, hp: -4, arp: 20, ars: -39, are: 0, alp: 14, als: 14, ale: 26, clx: 52, clz: -24, cly: 0, hrz: -.06, hlz: .06, glow: .6 };
+const CROSS_R = { ...CROSS_L, yaw: 8, twist: 5, hy: -8, ny: -4, arp: 25, ars: -12, are: 4, clx: -30, clz: 39 };
 const none = p => Object.fromEntries(Object.keys(p).map(k => [k, 0]));
 export default {
   both: true, pole: true, stern: true, many: true,
@@ -42,10 +44,10 @@ export default {
       rest: { dur: 3, blend: .16, mood: 'keen', keys: [[.2, { y: -.09, pitch: 12, bend: 14, np: -12, hp: -4, arp: 34, are: 40, clx: -10, open: .5 }, 'out'], ...[0, 1, 2, 3, 4].map(i => [.55 + i * .42, { bend: i % 2 ? 15 : 9, open: i % 2 ? .55 : .15, y: i % 2 ? -.1 : -.07, np: i % 2 ? -14 : -8 }, 'io']), [3, {}, 'io']] },
       // One of the herd fell: the head goes up and it roars, the pole beats the ground.
       moo: { dur: 1.35, at: .4, mood: 'keen', keys: [[.16, { y: -.08, bend: 12, np: 16, hp: 10, arp: 40, are: 40 }, 'out'], [.42, { y: .03, bend: -16, pitch: -8, np: -24, hp: -16, open: 1.5, alp: 30, als: 52, ale: 40, arp: 76, ars: 20, are: 40, glow: 1.4 }, 'out'], [.8, { hr: 5, np: -25, open: 1.4, bend: -17 }], [.98, { y: -.08, bend: 10, np: 0, hp: 0, hr: 0, arp: 24, open: .2, alp: 14, als: 20 }, 'in'], [1.35, {}, 'io']] },
-      // Guards of the Horned Gate: up with the poles, across the door, and then the blades come down at you and stay there. bar_l tips its pole to its own left, bar_r to its right.
-      ...Object.fromEntries([['bar_l', -1], ['bar_r', 1], ['bar_m', 0]].map(([k, side]) => [k, { dur: 1.7, at: .62, hold: true, blend: .14, mood: 'keen', keys: [
-        [.3, { y: -.02, bend: -4, arp: 62, ars: 10, are: 34, alp: 40, ale: 40, clx: -16, clz: 0, cly: 0, np: 4 }, 'out'], [.6, { y: -.05, bend: 4, arp: 54, ars: 14 + side * 8, are: 26, clx: side ? -4 : -20, clz: side * 54, cly: 60, glow: .5 }, 'in'], [1.12, { y: -.05, clz: side * 52, glow: .7 }],
-        [1.42, { ...LOWERED, glow: .9 }, 'out'], [1.7, LOWERED, 'io']] }])),
+      // Guards of the Horned Gate: up with the poles, and down across the door: an X that stays (bar_l to its own left, bar_r to its right). The one behind the cross stamps his pole and keeps it upright, so the X stays clear.
+      ...Object.fromEntries([['bar_l', CROSS_L], ['bar_r', CROSS_R]].map(([k, X]) => [k, { dur: 1.1, at: .62, hold: true, blend: .14, mood: 'keen', keys: [
+        [.34, { y: -.02, bend: -4, arp: 62, ars: 10, are: 34, alp: 30, ale: 40, clx: -16, np: 4 }, 'out'], [.62, { ...X, y: -.07, glow: .9 }, 'in'], [.8, { ...X, clz: X.clz * .94, glow: .8 }, 'out'], [1.1, X, 'io']] }])),
+      bar_m: { dur: 1.1, at: .4, hold: true, blend: .14, mood: 'keen', keys: [[.2, { y: .01, arp: 34, are: 34, clx: -10, np: 4 }, 'out'], [.4, { y: -.07, bend: 6, arp: 10, np: 10, hp: -6, clx: -8, glow: .9 }, 'in'], [1.1, { y: -.04, bend: 3, arp: 12, np: 9, hp: -6, alp: 24, als: 8, ale: 44, clx: -9, glow: .7 }, 'io']] },
       call: { dur: 1.2, at: .35, mood: 'keen', keys: [[.35, { np: -16, hp: -10, bend: -8, open: 1.1, als: 14 }, 'out'], [.75, { np: -17, open: .9, hr: 4 }], [1.2, {}, 'io']] },
       hit: { dur: .42, mood: 'keen', keys: [[.05, { pitch: -9, bend: -10, twist: -13, np: 6, hr: 8, alp: 24, als: 20, clx: -12 }, 'snap'], [.42, {}, 'out']] },
       sit: { dur: .5, hold: true, mood: 'keen', keys: [[.5, { y: -.22, pitch: 16, bend: 22, np: -8, arp: 48, are: 40, alp: 26, ale: 40, hrz: -.1, clx: -14 }, 'out']] }, // on one knee, hanging on its pole

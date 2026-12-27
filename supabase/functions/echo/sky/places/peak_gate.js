@@ -10,7 +10,7 @@ export const beside = (r, f) => [GX + O * r + S * f, GZ - S * r + O * f];
 export const GATE = { x: GX, z: GZ, yaw: YAW, wide: 2.68 };
 // round floors of black cinder that hang beside the lawn: x, z, r. The first two are where they fight
 export const FLOORS = [[-62, 28, 8.6], [-60, 11.5, 9.5], [-54.4, 24.6, 4.2], [-55.6, -1.2, 4.6], [-59.8, 1.2, 3.2], [-63, 1.4, 2.6]];
-export const POSTS = [[-2.6, 3.9], [2.6, 3.9], [0, 1.9]].map(([r, f]) => { const [x, z] = beside(r, f); return [x, z, YAW]; }); // left and right of the way in, their poles crossed between them, and the third behind the cross, with his back to the door
+export const POSTS = [[-1.2, 4.2], [1.2, 4.2], [0, 1.9]].map(([r, f]) => { const [x, z] = beside(r, f); return [x, z, YAW]; }); // left and right of the way in, their poles crossed between them, and the third behind the cross, with his back to the door
 export const CAMP = { x: -61.2, z: 28, r: 2.6 }, WICKET = { x: -52.25, z: -12.75, yaw: PI / 2 };
 // the palisade, from the bull posts along the road to the south end of the yard: runs of [from, to]
 const RUNS = [[[-52.7, 20.9], [-52.35, 3.3]], [[-52.2, 1.1], [-52.2, -11.4]], [[-52.25, -14.1], [-52.9, -19.9]], [[-52.9, -19.9], [-55.9, -25]], [[-53.2, 28.4], [-55.4, 34]], [[-61.9, .1], [-64.6, -1]]];
