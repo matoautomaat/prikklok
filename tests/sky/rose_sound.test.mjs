@@ -1,27 +1,36 @@
-// The sound of the Hundred-Year Night: the clock of the waltz, the lullaby in it, the loops and the short sounds.
+// The sound of the Hundred-Year Night: the song of the film and its words, the lullaby, the loops and the short sounds.
 import { test } from 'node:test'; import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { BAR, BEAT, END, CUES } from '../../web/sky/echo/rose/cues.js';
+import { END, TOUCH, FULL, SUNG } from '../../web/sky/echo/rose/cues.js';
+import { LINES, lineAt, mouth } from '../../web/sky/echo/rose/words.js';
 import { at, createFiles } from '../../web/sky/echo/rose/files.js';
 import { createSong, PAD, TAIL } from '../../web/sky/echo/rose/song.js';
-import { createDay, levels, LONG, PAD as DPAD } from '../../web/sky/echo/rose/day.js';
+import { createDay, levels, LONG, PAD as DPAD } from '../../web/sky/echo/rose/day_sound.js';
 import { createSounds, AT, TIMES, STROKE, heard } from '../../web/sky/echo/rose/sounds.js';
 import { TALES } from '../../web/sky/echo/rules/tales.js';
 import { penta } from '../../web/sky/echo/music.js';
 const text = f => readFile(new URL('../../' + f, import.meta.url), 'utf8'), wait = () => new Promise(r => setTimeout(r, 0));
-test('75 seconds, 60 bars of a waltz; the cues are in order and the great moments fall on a bar', () => {
-  assert.ok(Math.abs(3 * BEAT - BAR) < 1e-9); assert.equal(END / BAR, 60); const v = Object.values(CUES); assert.deepEqual(v, [...v].sort((a, b) => a - b)); assert.ok(v.at(-1) < END);
-  for (const k of ['leaf', 'fall', 'touch', 'pond', 'race', 'thorn', 'rose3', 'bark', 'cloth', 'sun', 'hill', 'life', 'splash', 'house', 'elowen', 'breath', 'all', 'light', 'words', 'home', 'last']) assert.equal(CUES[k] % BAR, 0, k);
+test('the words of the song: eight lines in order, a time for every syllable, her mouth only open while she sings', () => {
+  assert.equal(LINES.length, 8); let end = 0; const han = s => s.replace(/[，。]/g, '');
+  for (const [from, to, zh, py, en, at] of LINES) {
+    assert.ok(from >= end && to > from && to <= SUNG, zh); end = to; assert.equal(at.length, han(zh).length, zh); assert.equal(py.replace(/,/g, '').split(' ').length, at.length, py); assert.equal(at[0], from); assert.ok(at.at(-1) < to); assert.ok(at.every((t, i) => !i || t - at[i - 1] > .2), zh);
+    assert.match(en, /^[\x20-\x7e]+$/); assert.equal(lineAt((from + to) / 2)[2], zh); let most = 0; for (let t = from; t < to; t += .05) most = Math.max(most, mouth(t)); assert.ok(most > .6, `she opens her mouth: ${zh}`);
+  }
+  assert.equal(LINES[3][0], FULL); assert.ok(TOUCH < LINES[0][0] && LINES[0][0] - TOUCH < .2); assert.match(LINES[1][2], /回归$/, 'what she sings'); for (const T of [-1, 0, 5, 16.4, 24, 72, 75, 90]) { assert.equal(lineAt(T), null, `${T}`); assert.ok(mouth(T) < .12, `${T}`); }
+});
+test('words.js is what the script writes from the measured times, and the dance on the lawn has her chorus', async () => {
+  const D = JSON.parse(await text('art/sky/music/rose_times.json')); assert.deepEqual(LINES, D.lines); const py = await text('art/sky/rose_sound/theme.py'), [, song] = py.match(/^SONG = \[([\s\S]*?)\]\]\n/m);
+  assert.equal(song.split('],').length, 20); assert.match(await text('art/sky/rose_sound/day.py'), /SONG, 24/);
 });
 test('the tune begins with the lullaby the player rang on her rosebuds, note for note', async () => {
   const tale = Object.values(TALES).find(t => t.id === 'thorn'), step = tale.steps.find(s => s.kind === 'repeat'), notes = step.tune.map(i => penta(step.spots[i].note)), py = await text('art/sky/rose_sound/theme.py');
   assert.deepEqual(JSON.parse(py.match(/LULLABY = (\[.*?\])/)[1]), notes); const first = [...py.match(/^A = (.*)$/m)[1].matchAll(/\(\d, \d, (-?\d+)\)/g)].slice(0, 5).map(m => +m[1]); assert.deepEqual(first, notes);
 });
 test('the files: as long as the code says, and small', async () => {
-  const len = async (n, k) => (await readFile(new URL(at(n)))).length * 8 / k / 1000; assert.ok(Math.abs(await len('wake', 96) - (END + PAD + 3)) < .2); assert.ok(TAIL < 3);
+  const len = async (n, k) => (await readFile(new URL(at(n)))).length * 8 / k / 1000; assert.ok(Math.abs(await len('song', 112) - (END + PAD + TAIL)) < .2); assert.ok(TAIL < 3);
   for (const [n, k] of [['day', 80], ['birds', 64], ['stream', 56], ['wind', 48], ['bees', 40]]) assert.ok(Math.abs(await len(n, k) - LONG[n] - 2 * DPAD) < .35, n);
   const e = Object.values(AT); assert.ok(await len('quest', 64) >= e.at(-1)[0] + e.at(-1)[1]); for (let i = 1; i < e.length; i++) assert.ok(e[i][0] >= e[i - 1][0] + e[i - 1][1] + .1);
-  let sum = 0; for (const n of ['wake', 'quest', 'day', 'birds', 'stream', 'wind', 'bees']) sum += (await readFile(new URL(at(n)))).length; assert.ok(sum < 3e6, `${sum}`);
+  let sum = 0; for (const n of ['song', 'quest', 'day', 'birds', 'stream', 'wind', 'bees']) sum += (await readFile(new URL(at(n)))).length; assert.ok(sum < 3e6, `${sum}`);
 });
 // ---- a sound card made of nothing
 function rig(o = {}) {
