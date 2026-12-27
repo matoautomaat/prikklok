@@ -1,7 +1,7 @@
 // Who was in the middle of the snow quest on the small Ebbstone Coast goes on on the great one: nothing is lost, nothing is paid twice, and nobody wakes up in the sea.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { goSnow, fresh, isStanding, AT, SMALL, DAY, FIRST, LATER, FOLLOW } from '../../web/sky/echo/rules/snow.js';
-import { makeCourse } from '../../web/sky/places/skerry.js'; import { H, PLACES } from '../../web/sky/echo/snow/places.js';
+import { makeCourse } from '../../web/sky/places/skerry.js'; import { SHORE, PLACES } from '../../web/sky/echo/snow/places.js';
 
 const T0 = 86400000 * 20000, no = c => { throw Object.assign(new Error(c), { code: c }); };
 const old = more => ({ n: 0, key: 0, e: 0, b: 0, el: 0, bl: 0, ea: 0, ba: 0, t0: T0 - 600000, until: 0, base: 0, ...more }); // as the small coast wrote them
@@ -18,6 +18,6 @@ test('a palace that stands goes on standing until its own hour, and pays nothing
   const until = T0 + DAY / 2, W = world(old({ n: 1, e: 2, b: 2, until, base: until - DAY })); assert.equal(W.go('rise', { at: AT.open }).again, true); assert.equal(W.gave.length, 0); assert.equal(W.s.until, until); W.now = until - 1; assert.ok(isStanding(W.p.tales.snow, W.now)); W.now = until; assert.ok(!isStanding(W.p.tales.snow, W.now)); assert.equal(W.s.n, 1);
 });
 test('who saved round the old palace stands at the same place of the new one, on something', () => {
-  const C = makeCourse(), q = C.moved.find(m => m.key === 'snow'), by = [q.to[0] - q.from[0], q.to[1] - q.from[1]]; assert.deepEqual([-54 + by[0], -43 + by[1]], [H.x, H.z]); assert.deepEqual([SMALL[0] + by[0], SMALL[1] + by[1]], AT.open);
+  const C = makeCourse(), q = C.moved.find(m => m.key === 'snow'), by = [q.to[0] - q.from[0], q.to[1] - q.from[1]]; assert.deepEqual([-54 + by[0], -43 + by[1]], [SHORE.x, SHORE.z]); assert.deepEqual([SMALL[0] + by[0], SMALL[1] + by[1]], AT.open);
   for (const [x, z] of [[-54, -22], [-52.2, -18.5], [-58.5, -22]]) { assert.ok(Math.hypot(x - q.from[0], z - q.from[1]) <= q.r, 'it goes along'); assert.ok(C.ground(x + by[0], z + by[1]) > -.6, `${x}, ${z}`); } assert.ok(PLACES.player.x);
 });

@@ -57,7 +57,17 @@ Lying phone, tier low, from the ship to Coral Beach, the ice palace, Skerrok and
 The climbs: `places/skerry_climb.js`, one jump a step. `tests/sky/skerry_climb.test.mjs` climbs them and measures the round: never more than twelve seconds with nothing. `tests/play/skerry_climb.mjs` does it in the page with two thumbs and opens the chests.
 Still thin, not touched: the spokes to the light (west 13 s, north 13 s, east 16 s) and the way round the hill.
 
-Seen on the way, not changed (shared files): on both maps the whole land has one colour, so snow, dunes and heather look the same and you cannot read where you are; the palace, the light and Skerrok have no name on it; the plank path over the lagoon is not on it; the ways to the Ebb Rocks are drawn as sea, also when they lie dry. East of the palace the snow hides the path for some 40 m: the map shows it, the ground does not.
+On both maps every country now has its own colour and the plank path lies on them; the big map writes the names of the five main places (`places/skerry_map.js`, read by `echo/map.js`). Still so: the ways to the Ebb Rocks are drawn as sea, also when they lie dry. East of the palace the snow hides the path for some 40 m: the map shows it, the ground does not.
+
+## The long bridge to the palace of ice
+![from the shore](bridge-shore.webp)
+
+The palace stands 106 m further out, on the open sea (`echo/snow/places.js`: `H`; what belongs to the shore, the song, the lantern, the screen, hangs on `SHORE` and did not move). A bridge of ice leads to it: 107 m along, about 17 seconds of running, up in a slow curve to 9 m above the water and down again, swinging 18 m to the west so that from the shore the whole palace stands free beside it. Two places to look out and a pavilion in the middle, four arches, lanterns that grow brighter near you.
+
+- `echo/snow/bridge_plan.js`: where it lies, what you stand on, the railing (it holds you, nobody hangs on it), and where you come back when you fall: on the bridge, beside the place where you fell. `echo/snow/bridge.js`: the picture.
+- The slide ends on a floe east of the palace; from there a short way over the ice leads back to the foot of the bridge.
+- In the film it runs out of her door towards the land with her last line. It melts with the palace, from the shore outwards.
+- Test: `tests/sky/snow_bridge.test.mjs`. [On the bridge](bridge-walk.webp), [from the palace](bridge-palace.webp).
 
 ## What moves, and what does not
 - **Coral Beach keeps every coordinate.** So it is the middle of the land that moves: the turtle now lies at (75, -99). Who saved a game on the beach stands where they stood.

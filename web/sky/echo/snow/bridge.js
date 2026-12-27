@@ -22,9 +22,9 @@ LAMPS.push([midOf(STOPS[1].z), Y(STOPS[1].z) + 3.3, STOPS[1].z, 3, 2]);
 function deck(m, a, b, low) { // a..b: from t to t
   const n = round((b - a) * L / (low ? 2.1 : 1.5)), across = low ? 4 : 6;
   for (let i = 0; i < n; i++) { const z0 = zOf(mix(a, b, i / n)), z1 = zOf(mix(a, b, (i + 1) / n)), t = when(mix(a, b, (i + .5) / n)), far = [X(z1), Y(z1) - .3, Z(z1)], p = (k, z, y = 0) => [X(z) + k * wideOf(z), Y(z) + y, Z(z)];
-    m.ink(PALE).fx(0, .32, 'feather').piece('stair', 0, far, t); m.grid(across, 1, (u, w) => { const k = u * 2 - 1, z = mix(z0, z1, w) + abs(k) * .5; return p(k, min(Z0, z), .05 * (1 - k * k)); }, { uv: (u, w) => { const z = mix(z0, z1, w), k = u * 2 - 1; return [k * wideOf(z), -Z(z) * .9 - abs(k) * 1.6]; } });
+    m.ink(PALE).fx(0, .32, 'feather').piece('stair', 0, far, t); m.grid(across, 1, (u, w) => { const k = u * 2 - 1, y = mix(z0, z1, w), z = y + abs(k) * .5 * min(1, (Z0 - y) / 2); return p(k, z, .05 * (1 - k * k)); }, { uv: (u, w) => { const z = mix(z0, z1, w), k = u * 2 - 1; return [k * wideOf(z), -Z(z) * .9 - abs(k) * 1.6]; } });
     m.ink(PALE).fx(.10, .1).grid(2, 1, (u, w) => { const z = mix(z0, z1, w), k = u * 2 - 1; return [X(z) + k * .17, Y(z) + .055 + .05 * (1 - abs(k)), Z(z)]; }); // the quill
-    m.ink(RAW).fx(0, .9); for (const s of SIDES) m.grid(4, 1, (u, w) => { const z = mix(z0, z1, w), W = wideOf(z), S = [[W, 0], [W + .3, -.1], [W + .12, -.5], [W * .45, -1.05], [0, -1.25]][round(u * 4)]; return [X(z) + s * S[0], Y(z) + S[1], Z(z)]; }, { flip: s < 0 }); }
+    m.ink(RAW).fx(0, .9); for (const s of SIDES) m.grid(4, 1, (u, w) => { const z = mix(z0, z1, w), W = wideOf(z), S = [[W, 0], [W + .3, -.1], [W + .12, -.5], [W * .45, -1.05], [0, -1.25]], i = min(3, Math.floor(u * 4)), f = u * 4 - i; return [X(z) + s * mix(S[i][0], S[i + 1][0], f), Y(z) + mix(S[i][1], S[i + 1][1], f), Z(z)]; }, { flip: s < 0 }); }
 }
 function rails(m, a, b, low) { // standing feathers, bent outward
   const step = low ? 1.3 : 1.05, n = round((b - a) * L / step);

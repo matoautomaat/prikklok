@@ -9,8 +9,8 @@ const { min, max } = Math, clamp = v => min(1, max(0, v)), soft = k => (k = clam
 export const LONG = 3 * BAR, FROM = END - LONG, READY = 7, CALM = 5, DIP = .16, OPEN = .5, CLOSE = .45, DEAF = .5; // s: the flight, where the song begins again, a phone that is still busy, the one still picture with less movement, the dark at a cut, at the start, at the end, and so long no tap counts (it was meant for the film)
 // metres from the middle of the palace. e: the eye, l: what it looks at, f: the lens in degrees, view: what of the palace is drawn, ease: how it moves (0 even, 1 it begins and ends still)
 const AROUND = [
-  // along the west shore: six metres from every spruce of the forest (tests/sky/snow_flight.test.mjs)
-  { e: [[-14, 4.1, 44], [-20, 7.5, 40], [-48, 16, 33]], l: [[0, 12.3, 0], [0, 14, 0], [0, 18, 0]], f: [52, 50], view: 'out', ease: .35 },
+  // from the shore over the water, along the long bridge (bridge_plan.js) that lies to the left
+  { e: [[7, 6, 116], [9, 12, 84], [4, 15, 56]], l: [[-7, 14, 30], [-5, 17, 10], [0, 20, 0]], f: [54, 52], view: 'out', ease: .35 },
   // the whole of it, from the water to the light on the highest tower
   { e: [[-60, 11, 48], [-51, 29, 64]], l: [[0, 27, 0], [0, 29.5, 0]], f: [50, 50], view: 'out', ease: .35 },
   { e: [[0, 7, 21], [0, 7.4, 9], [0, 8, 4]], l: [[0, 8, 0], [0, 9, -7], [0, 9.5, -12]], f: [56, 66], view: 'door', ease: .6 },

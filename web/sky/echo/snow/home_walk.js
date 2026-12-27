@@ -3,7 +3,7 @@
 // In sight she never fades and never jumps. Only when she cannot go on, and nobody sees her or you are FAR away, she is there at once.
 import { createNav, wrap } from '../nav.js';
 import { Z0, Z1, midOf } from './bridge_plan.js';
-export const PACE = 1.45, FAST = 3.4, FAR = 30, WAY = [[2, 21], [1.9, 15.4], [2, 7.9]]; // local: before the bridge, the foot of the stairs, their top
+export const PACE = 1.45, FAST = 3.4, FAR = 62 /* past the highest point of the bridge: there you do not see her from the shore */, WAY = [[2, 21], [1.9, 15.4], [2, 7.9]]; // local: before the bridge, the foot of the stairs, their top
 const { hypot, min, max, abs, sin, cos, tan, PI } = Math;
 export const OVER = Array.from({ length: 13 }, (_, i) => { const z = Z0 - .8 - (Z0 - Z1 - 2) * i / 12; return [midOf(z) + 1.2, z]; }); // the long bridge, a little beside its middle
 export function createHomeWalk(K, figure, to) {

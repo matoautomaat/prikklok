@@ -13,6 +13,7 @@ import { feet } from './rim.js';
 import { FIELDS, LAGOON, POOLS, SEA, TONES, ebbAt, heightOf, toneAt } from './skerry_ground.js';
 import { laySmall } from './skerry_small.js'; // pillars of ice, a niche with a light
 import { layFinds } from './skerry_discover.js';
+import { chartOf } from './skerry_map.js'; // its colours and names on the map
 import { layClimbs } from './skerry_climb.js'; // three small climbs with a chest on top
 import { layBay, wet as inBay } from './skerry_bay.js'; // the round water of the Rime Flats, in the north-west
 import { GIANT } from '../echo/rules/giants.js';
@@ -108,6 +109,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---- Skerrok. notice, begins: metres at which it opens its eyes, and at which it comes (combat/lair.js)
   C.guards.push({ id: 'skerrok', giant: true, x: DEN.x, y: 0, z: DEN.z, yaw: atan2(STAND.x - DEN.x, STAND.z - DEN.z), stand: { ...STAND, yaw: atan2(DEN.x - STAND.x, DEN.z - STAND.z) }, r: DEN.r, name: ['Skerrok', '礁古蜥'], team: [['skerrok', GIANT.skerrok.level]], notice: 12.5, begins: 9 });
+  C.chart = chartOf({ planks: WALK, den: DEN });
   layFinds(K, C); // what there is to discover on the way
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 320, zones: [{ key: 'skerry', z1: 200, z0: -300 }] });
   return C;

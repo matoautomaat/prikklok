@@ -24,7 +24,7 @@ const HIM = [[0, 1.75, 0, 31.7, PI], [20, -10, 0, 31.75, PI / 2, 1], [21, -9.7, 
 const LONGER = [55, 26.6, 2.05]; // over the feathers: long light steps, all the same
 export const herAt = T => { const p = along(HER, T); if (T >= 55 && T < 58) { p[2] = LONGER[1] - LONGER[2] * (T - 55); p[1] += .05 * abs(sin((T - 55) * PI * 2.2)); } if (T >= 62.4 && T < 64.4) p[3] += 2 * PI * ease((T - 62.45) / 1.75); /* one turn */ if (T >= 32.6 && T < 33.5) p[2] = 31.1; return p; };
 export const himAt = T => { const p = along(HIM, T); if (T >= 55 && T < 58) p[2] = 28.6 - 2.05 * (T - 55); if (T >= 81 && T < 83.4) p[0] = -4.4 + 2.05 * (T - 81); return p; };
-export const YOU = [1.8, 0, 24.5, PI], NIGHT = T => ease(T / 3) * (1 - ease((T - 90.6) / 1.8));
+export const YOU = [1.8, 0, 130.5, PI], NIGHT = T => ease(T / 3) * (1 - ease((T - 90.6) / 1.8));
 // ---- the shots: [from, to, still time inside, (k, T) => { e: eye, l: look, f: fov, u: from above }]
 const head = (T, up = 1.45) => { const p = herAt(T); return [p[0], p[1] + up, p[2]]; }, SHAKE = [48, 78, 79.5], shake = T => SHAKE.reduce((a, t) => a + (T >= t && T < t + .35 ? .05 * (1 - (T - t) / .35) * sin((T - t) * 75) : 0), 0);
 export const TOP = { y: 61 };
@@ -65,16 +65,16 @@ export const SHOTS = [
   [77.6, 81, 80.4, (k, T) => ({ e: mix3([4.6, .5, 25.5], [5.4, .9, 31], ease(k * 1.05)), l: mix3([0, 7.2, 6], [0, 25, -3], ease((T - 78.1) / 2.7)), f: mix(56, 60, k), s: shake(T) })],
   // 15 he runs along the terrace, window after window
   [81, 83.4, 82.4, (k, T) => { const x = himAt(T)[0]; return { e: [x + 3.9, 18.75, 2.75], l: [x - .6, 18.35, 4.2], f: 38 }; }],
-  // 16 from the air, the first sun
-  [83.4, 86.4, 85.6, (k, T) => { const a = mix(-.62, -.40, ease(k)); return { e: [96 * sin(a), mix(50, 45, k), 96 * cos(a)], l: [3, 23, 0], f: 44 }; }],
+  // 16 from the air, the first sun: and with her last line the long bridge runs out of her door, towards the land
+  [83.4, 86.4, 85.6, k => { const c = ease(k); return { e: mix3([-78, 54, 112], [-64, 47, 116], c), l: mix3([-3, 20, 24], [-6, 18, 34], c), f: 46 }; }],
   // 17 both on the highest terrace, and the sun
   [86.4, 88.6, 87.6, k => ({ e: [mix(-2.75, -2.6, k), S + 1.72, mix(2.0, 1.8, k)], l: [.35, S + 1.2, -2.2], f: 36 })],
   // 18 her face in the first light
   [88.6, 90.6, 89.8, () => ({ e: [-.2 + 1.98 * sin(DAWN + .34), S + 1.56, -1.4 + 1.98 * cos(DAWN + .34)], l: [-.18, S + 1.49, -1.4], f: 20 })],
   // the last, long: all of it in the sea, and at the end down to where you are
-  [90.6, HOME, 90.9, (k, T, tall) => ({ e: [mix(-25, -23, k), 11, tall ? 92 : 82], l: [2.5, TOP.y * .44, -2], f: 45 })],
-  // and in the land itself, by daylight of the game: behind you, down to where you stand
-  [HOME, 96, 93.6, (k) => { const c = ease(k); return { e: mix3([3.2, 5.2, 34], [2.2, 3.0, 31.5], c), l: mix3([0, 17, -2], [1.2, 5.6, 8], c), f: 54 }; }],
+  [90.6, HOME, 90.9, (k, T, tall) => ({ e: [mix(41, 38, k), 13, tall ? 106 : 94], l: [tall ? -1 : -7, TOP.y * .44, 3], f: 45 })],
+  // and in the land itself, by daylight of the game: over the long bridge she made, to where you stand at its beginning
+  [HOME, 96, 93.6, (k) => { const c = ease(k); return { e: mix3([3.4, 8.4, 143], [2.4, 3.4, 138], c), l: mix3([-4, 15, 30], [-3, 9, 70], c), f: 54 }; }],
 ];
 // "less movement": the lens of a shot stands still, but they walk on. Where that would lead them out of the picture it stands on their way and looks along it: far and near are then almost the same direction
 export const CALM = {
