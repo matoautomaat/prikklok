@@ -717,9 +717,9 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   // On a phone the light figure throws the shadow of a person: nobody sees the difference, and it is a quarter of the work. What the lens sees
   // is chosen before the shadows are drawn, so for the shadow the two may change places for a moment. figures: the people (people.list)
-  let figures = null; const shades = new Set(), turned = [], fit = sun.shadow.updateMatrices, back = () => { for (const c of turned) { for (const m of c.near) m.visible = true; c.away.visible = false; } turned.length = 0; for (const m of shades) m.visible = false; };
+  let figures = null; const shades = new Set(), turned = [], plates = [], fit = sun.shadow.updateMatrices, back = () => { for (const c of turned) { for (const m of c.near) m.visible = true; c.away.visible = false; } turned.length = 0; for (const m of plates) m.geometry = m.userData.full; plates.length = 0; for (const m of shades) m.visible = false; };
   // shades: meshes that are only there for the shadow (nature.js: the light trees)
-  sun.shadow.updateMatrices = function (l) { for (const m of shades) m.visible = m.count > 0; if (figures && T.name !== 'high') for (const c of figures.values()) if (!c.isFar && c.away && c.near[0]?.visible) { for (const m of c.near) m.visible = false; c.away.visible = true; turned.push(c); } fit.call(this, l); };
+  sun.shadow.updateMatrices = function (l) { for (const m of shades) m.visible = m.count > 0; if (figures && T.name !== 'high') for (const c of figures.values()) { const a = c.armour, u = a?.userData; if (u?.light && a.geometry === u.full) { a.geometry = u.light; plates.push(a); } /* WORN */ if (!c.isFar && c.away && c.near[0]?.visible) { for (const m of c.near) m.visible = false; c.away.visible = true; turned.push(c); } } fit.call(this, l); };
   function setTier(t) {
     T = of(t) || T; const low = T.name === 'low', was = shared.low; shared.low = low; stars.few = low; shadows(); for (const o of own) o.visible = T.outline;
     if (was !== low) { for (const m of mats.values()) m.needsUpdate = true; scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m instanceof Toon) m.needsUpdate = true; }); }
