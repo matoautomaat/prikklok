@@ -9,13 +9,13 @@ export const UP = 8, FIELDS = [5, 10], VILLAGE = 15, GORGE = 20, MOOR = 26, EYRI
 export const MOVED = { croaker: [[-37, 1.5], 20, [-190, -58]], plough: [[43.5, 8.6], 20, [185, -118]], bells: [[-22, -27], 30, [-80, -215]], eyrie: [[36, -34], 20, [50, -228]], spire: [[30, 92], 62, [190, 18.5]], beds: [[52, 36], 13, [-70, -118]] };
 export const go = (k, x, z) => { const [a, , b] = MOVED[k]; return [x + b[0] - a[0], z + b[1] - a[1]]; };
 const row = (x0, x1, z, r, step) => { const l = []; for (let x = x0; x <= x1; x += step) l.push([x, z, r]); return l; };
-// High ground: [y, thickness, [x, z, r] ...]
+// High ground: [y, thickness, [x, z, r] ...]. Its edge stays 13 m or more inside the hedge: who jumps off lands before it, not over it (tests/sky/big/meadows.test.mjs)
 export const HIGHLAND = {
-  field1: [FIELDS[0], 8, [[-196, -116, 26], [-180, -116, 24], [-160, -116, 24], [-140, -116, 24]]],
-  field2: [FIELDS[1], 13, [[-194, -140, 24], [-178, -140, 24], [-160, -140, 24], [-140, -140, 24]]],
-  village: [VILLAGE, 17, [[-176, -160, 22], [-154, -166, 28], [-132, -162, 22], [-150, -184, 24]]],
-  upper: [UP, 12, [...row(-56, 184, -110, 40, 30), [-10, -165, 84], [40, -178, 80], [60, -160, 86], [120, -140, 72], [150, -135, 66]]],
-  gorgeE: [GORGE, 22, [[160, -160, 18], [160, -176, 20], [162, -190, 18]]],
+  field1: [FIELDS[0], 8, [[-190, -116, 25], [-197, -107.5, 18.5], [-180, -116, 24], [-160, -116, 24], [-140, -116, 24]]],
+  field2: [FIELDS[1], 13, [[-186, -140, 22.5], [-178, -140, 24], [-160, -140, 24], [-140, -140, 24]]],
+  village: [VILLAGE, 17, [[-174, -159, 20.5], [-186, -149.5, 8.5], [-154, -166, 28], [-132, -162, 22], [-150, -184, 24]]],
+  upper: [UP, 12, [...row(-56, 154, -110, 40, 30), [173, -110, 40], [186, -88, 18], [-10, -165, 84], [40, -178, 80], [60, -160, 86], [120, -140, 72], [144, -135, 61]]],
+  gorgeE: [GORGE, 22, [[160, -160, 18], [157, -176, 17], [156, -188, 13]]],
   gorgeW: [GORGE, 22, [[86, -172, 18], [80, -184, 18], [74, -193, 16], [90, -190, 14]]],
   gorgeN: [GORGE, 22, [[121, -213, 11], [106, -209, 12], [136, -209, 12]]],
   eyrie: [EYRIE, 30, [[50, -229, 11], [63, -226, 8.5], [39, -228, 8.4], [55, -232, 8]]],
@@ -23,10 +23,12 @@ export const HIGHLAND = {
 };
 // Ridges: [name, height of the foot, [x, z] ...], 16 m broad
 export const RIDGES = {
-  heron: [0, [-74, -68], [-70, -46], [-74, -22], [-70, 2], [-75, 29]], dyke: [0, [-116, 28], [-120, 8], [-116, -14], [-120, -47]], otter: [0, [-152, -92], [-156, -70], [-151, -46], [-153, -8]],
-  fox: [0, [62, 40], [58, 18], [63, -6], [60, -34]], drum: [0, [110, -70], [106, -46], [110, -20], [107, 12]], gull: [0, [146, 20], [149, 0], [145, -22], [147, -45]],
+  heron: [0, [-74, -68], [-70, -46], [-74, -22], [-70, 2], [-75, 29]], dyke: [0, [-120, 4], [-116, -14], [-120, -47]], otter: [0, [-152, -92], [-156, -70], [-151, -46], [-153, -12]],
+  fox: [0, [58, 18], [63, -6], [60, -34]], drum: [0, [110, -70], [106, -46], [110, -20], [107, 12]], gull: [0, [147, -12], [145, -22], [147, -45]],
   root1: [UP, [114, -73], [111, -94], [118, -129]], root2: [UP, [146, -146], [149, -124], [146, -83]],
 };
+// where a ridge runs into the hedge it ends in a headland, too high to climb from the ridge: the way round it stays shut and nobody walks off over the hedge. Fox ridge just stops: a headland there would stand before the park in the sky, seen from the wharf
+export const HEADS = { dykehead: [14, 17, [[-118, 15, 8], [-116, 23, 9], [-114, 28, 7.5]]], gullhead: [16, 19, [[148.5, -1, 8.5], [147, 6, 9], [143, 13, 8]]] };
 export const SLOPES = { // foot [x, z, y], head [x, z, y]
   field1: [[-200, -75, 0], [-200, -89.6, FIELDS[0]]], field2: [[-124, -107, FIELDS[0]], [-124, -121.5, FIELDS[1]]], village: [[-190, -128, FIELDS[1]], [-190, -142.6, VILLAGE]], down: [[-86, -158, UP], [-109.6, -162, VILLAGE]],
   orchard: [[-10, -53.6, 0], [-10, -71.1, UP]], root: [[186, -52.2, 0], [186, -69.7, UP]], // through the cliff; a gate at the head of each opens from above (bellwater_country.js)

@@ -34,10 +34,12 @@ From there you see everything, and you glide or slide down to wherever you like.
 | **Sleeping Shore** | Skerrok between his rocks | low, the ground breathes | you feel each breath from 90 m, long before you see him | Skerrok 28 or as the giants' list says |
 | **Gull Cliffs** | 10 m up along the edge; below, a shore with a wreck and one singing cave (more caves in the cliff itself are not built) | bright, hundreds of gulls, surf | the way climbs out of the rocks into the light | 28 to 30 |
 | **Tide-pool Maze** | stepping stones between dozens of pools; in its heart the princess of the sea | glitter, dripping | the way comes down with a view over all pools | 26 to 28 |
-| **Ebb Rocks** | two rocks before the pools, a sunken shrine on one and a cave on the other; the sea opens and shuts the low ways ([both states](skerry-tide.webp)) | turquoise, foam, surf | two ways from the shore and one between the rocks: a loop | 28 |
+| **Ebb Rocks** | two rocks before the pools, a sunken shrine on one and a cave on the other; the sea opens and shuts the low ways (pictures: [open](skerry-tide-open.webp), [closed](skerry-tide-closed.webp), [the shrine](skerry-tide-shrine.webp)) | turquoise, foam, surf | two ways from the shore and one between the rocks: a loop | 28 |
 | **Lamp Hill** | heather, standing stones, and the lighthouse you see from everywhere | purple, wind; at night the beam goes round | | 25 to 27 |
 
-The tide (`echo/skerry/tide.js`, plan `EBB` in `places/skerry_plan.js`): about 48 s out, 26 s in, 7 s to turn. While you are out there it stays out. Whoever waits on the shore waits less than 20 s. With the glider you can cross any time. Nothing is lost.
+The tide (`echo/skerry/tide.js`, plan `EBB` in `places/skerry_plan.js`) runs on the clock of the service, so two friends see the same sea: 40 s out, 10 s in, 7 s to turn. While you or a friend are out there it stays out; if it finds you in it, it draws back in three seconds. The water over the ways is about one metre deep, so nobody drowns. With the glider you can cross any time. Nothing is lost.
+
+Play it with a program that taps like a thumb, against the real rules: `tests/play/snow_quest.mjs` walks the road from the wharf to the palace with the princess, `tests/play/skerrok.mjs` fights Skerrok to the end (both need `tests/play/snow_serve.mjs`).
 
 Red dots on the map are the 27 places kept free for things to discover (`SPOTS` in the plan, with the kinds of `docs/echo-isles/DISCOVER.md`): about one each 15 seconds.
 
@@ -54,6 +56,10 @@ Red dots on the map are the 27 places kept free for things to discover (`SPOTS` 
 ## Limits
 On the weakest phones the goal is 90 drawings and 130 000 triangles, never above 120 and 220 000. Two regions are never both near, that is what the distance is for.
 
+The palace of ice at low, forty looks from five places (before / now, heaviest): doorstep 192 000 / 138 000, hall 168 000 / 112 000, terrace 174 000 / 127 000, top bridge 150 000 / 123 000, rail 184 000 / 122 000. On the doorstep it goes from 125 000 to 130 000, once 138 000, by where the lens and your animal are: there you see the hall and the coast at once. From inside, the land is drawn only through the gate (`echo/snow/seen.js`). On every great land the ground has a third, coarser form from 180 m on, and the light under the lanterns is drawn within 110 m.
+
 ## Pictures
+
+The palace from the wharf: [skerry-palace-far.webp](skerry-palace-far.webp). From the deck of the ship the sail stands before it; on the first steps of the wharf you see it.
 
 Twelve spots, tier low: [noon](skerry-noon.webp) (taken before the dunes were made less steep), [evening](skerry-evening.webp), [night](skerry-night.webp) (dunes and lighthouse beam since made softer), and [things to discover](skerry-find.webp).

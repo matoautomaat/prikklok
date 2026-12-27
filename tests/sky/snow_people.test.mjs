@@ -16,8 +16,8 @@ const ROW = 720, NB = 41;
 function her() { const row = new Float32Array(ROW); for (let b = 0; b < NB; b++) for (const i of [0, 5, 10, 15]) row[b * 16 + i] = 1; row[NB * 16 + 3] = 1; return { root: new THREE.Group(), r: .3, h: 1.62, P: { row: () => row, on: true, seen: true, d: 3, shown: 1, x: 0, y: 0, z: 0, yaw: 0, slot: 0, vx: 0, vz: 0 } }; }
 function person(more = {}) { const f = { root: { position: { x: 0, y: 0, z: 0 }, rotation: { y: 0 } }, r: .3, h: 1.6, k: 1, place(x, y, z, a) { Object.assign(f.root.position, { x, y, z }); f.root.rotation.y = a; return f; }, fade(k) { f.k = k; return f; }, lookAt(...a) { f.eyes = a; return f; }, ...more }; return f; }
 
-test('Eira herself is byte for byte who she was', () => {
-  const was = { 'tales_eira.pack': 'a9dac41f5f6742a5e93f36cf519bf32d9b2bf442e29293aa8b4f1da0202e2385', 'tales_eira.webp': 'e9d096c12704cab5b8124f06ef67a088a5d5d0628a09fd0382bcd2b639fc8536', 'tales_eira_s.webp': 'b73294d025479dfcf088cbac9b9e23b903ffd628ee1ff6571c126562c268d6ab' }; for (const [n, sha] of Object.entries(was)) assert.equal(createHash('sha256').update(readFileSync(A(n))).digest('hex'), sha, n);
+test('Eira herself is byte for byte who art/sky/eira_face.py made', () => {
+  const was = { 'tales_eira.pack': '4f1085b499058869b7974fd0d8e28e9666dba68705c6718934a8c8f0f4f2756a', 'tales_eira.webp': '073127d76b69fb1f80660bd4382ee260c89cea0799e1f58b67d826d25d6325ea', 'tales_eira_s.webp': '477cb1bb5403ace314e53e4911a5ad1598546e4411724354f9f1d5790df47896' }; for (const [n, sha] of Object.entries(was)) assert.equal(createHash('sha256').update(readFileSync(A(n))).digest('hex'), sha, n);
 });
 const STAND = d => { const m = new Float32Array(NB * 16); for (let b = 0; b < NB; b++) { for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) m[b * 16 + c * 4 + r] = d[b * 12 + c * 3 + r]; m[b * 16 + 15] = 1; } return m; };
 test('the cover: light, whole, and every knot hangs on her bones', async () => {

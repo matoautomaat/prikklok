@@ -78,6 +78,7 @@ export function passengers(X,F,cars){
       // The left seat belongs to the player. The right seat always has
       // priority for their own pack, including pets that are still loading.
       if(!car.visible||front&&riding&&(side<0||walk.length)||
+        c.mates?.some(q=>q.car===car&&q.side===side&&q.row===row)||
         eye.distanceToSquared(car.position)>range*range){
         a.show(false);continue;
       }

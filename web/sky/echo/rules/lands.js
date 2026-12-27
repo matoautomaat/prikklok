@@ -152,6 +152,8 @@ export const LANDS = {
     { id: 'pk_moon21', area: 'moon', x: 206.5, y: 7.88, z: 18.5, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'pk_moon22', area: 'moon', x: 215, y: 6.93, z: 10, r: 2.6, slots: 1, kind: 'grass', busy: 1 },
     { id: 'pk_moon23', area: 'moon', x: 157.5, y: 22.35, z: -58.5, r: 2.6, slots: 1, kind: 'grass', busy: 1 },
+    { id: 'pk_horncamp', area: 'crags', x: -61.2, y: 0, z: 28, r: 2.6, slots: 2, kind: 'grass', busy: 1, herd: 'mooguard' },
+    { id: 'pk_horngate', area: 'crags', x: -58.32, y: 0, z: 5.45, r: 3, slots: 3, kind: 'grass', busy: 1, herd: 'mooguard' },
   ], FINDS: [
     { id: 'pk_f_peak1', area: 'camp', kind: 'dumpling', x: 40, y: 0.15, z: 6 },
     { id: 'pk_f_peak2', area: 'camp', kind: 'crystal', x: 4.6, y: -4.95, z: 4.4 },

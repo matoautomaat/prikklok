@@ -1,13 +1,14 @@
 // WOLKENTUIN, the palace of ice from far away (beyond 70 m, in the last wide picture of the film, and the one of a friend): the same outline in some thousand triangles, one stroke,
 // and its lights in a second one. It grows, is lit and melts like the real one. The windows and the star on the crown shine through the haze.
-//   createFar(K) -> { show(k) 0..1 thin to whole, melt(k), lit(k), time(T), update(), calls, tris, dispose() }
+// Seen from the other end of a great land (vista) the outline stands a little higher and clear of the haze, with one soft light behind it instead of its lamps.
+//   createFar(K) -> { vista(metres), show(k) 0..1 thin to whole, melt(k), lit(k), time(T), update(), calls, tris, dispose() }
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { builder, clamp, mix } from './shapes.js';
 import { FINE, PALE, RAW, WARM, TAU, SIDES } from './castle_kit.js';
 import { createIce } from './ice.js';
 import { halos } from './halo.js';
 import { H as MID } from './places.js';
-const { sin, cos, PI, max } = Math;
+const { sin, cos, PI, max, abs } = Math, NEAR = 120, WIDE = 320, TALL = .8; // metres from where to where it grows, and by how much
 
 // a tower: [foot y, top y, radius, roof radius]
 function tower(m, id, x, z, c, tiers, from, to) {
@@ -31,9 +32,17 @@ export function buildFar() {
   { const S = [[7, 17.6, -6], [15.9, 13.3, -6], [17.1, 12.9, -4.6], [17.1, 8.9, 2.6], [18.4, 8.4, 4.1], [28.2, .1, 4.1]]; m.ink(PALE).fx(0, .2).piece('slide', .3, [7, 17, -6]); m.tube(15, t => { const k = t * 5, i = Math.min(4, Math.floor(k)); return S[i].map((v, j) => mix(v, S[i + 1][j], k - i)); }, .95, 5); }
   return m.done('snow far');
 }
+// the light behind it: one soft tall round that always looks at you, 30 m behind the towers so that they stand dark before it
+function glow(look) {
+  const U = look.U ?? { time: { value: 0 }, night: { value: 0 } }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: U.time, night: U.night, k: { value: 0 } },
+    vertexShader: 'varying vec2 q; void main() { q = position.xy * 2.0; vec4 p = modelViewMatrix * vec4( 0.0, 58.0, 0.0, 1.0 ); p.xyz += normalize( p.xyz ) * 30.0; p.xy += position.xy * vec2( 150.0, 190.0 ); gl_Position = projectionMatrix * p; }',
+    fragmentShader: 'uniform float t, night, k; varying vec2 q; void main() { float r = length( q ), a = pow( max( 0.0, 1.0 - r ), 1.7 ) * ( 0.9 + 0.1 * sin( t * 0.7 ) ) * k * mix( 0.80, 0.62, night ); gl_FragColor = vec4( mix( mix( vec3( 1.0, 0.93, 0.74 ), vec3( 0.72, 0.90, 1.0 ), smoothstep( 0.0, 0.7, r ) ), vec3( 0.42, 0.72, 1.0 ), night * 0.7 ), a );\n#include <colorspace_fragment>\n}' }), o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m);
+  o.name = 'palace glow'; o.frustumCulled = o.visible = false; o.userData.always = true; o.renderOrder = -1; return o;
+}
 export function createFar(K) {
   const at = K.places?.H || MID, g = buildFar(), ice = createIce(K.look, { far: true }), o = new THREE.Mesh(g, ice.solid), root = new THREE.Group(); let k = 0, m = 0, l = 0, T = 999; root.name = 'palace of ice, far'; root.position.set(at.x, 0, at.z); root.visible = false; o.frustumCulled = false; o.userData.always = true; root.add(o);
-  const h = halos(K, root, [[0, 60, -4.2, 9, 1], [0, 24.4, -1.5, 5, .7], [0, 6, 7.4, 5, .55], [-6.75, 6.9, 7, 3.4, .5], [6.75, 6.9, 7, 3.4, .5], [-13.5, 17, 6, 4.5, .4], [13.5, 15, 6, 4.5, .4], [0, 40, -5, 6, .4], [0, 48, -5, 4.5, .4]], true); K.w.scene.add(root);
-  const set = () => h.set(l * 65, m, k * clamp((T - 76) / 4));
-  return { root, show(v) { v = clamp(v); if (v === k) return; k = v; ice.u.uShow.value = k; root.visible = k > .01; set(); }, melt(v) { m = clamp(v); ice.u.uMelt.value = m; set(); }, lit(v) { v = clamp(v); if (v === l) return; l = v; ice.u.uLit.value = l * 65; set(); }, time(t) { if (t === T) return; T = t; ice.u.uT.value = t; set(); }, update() {}, get calls() { return root.visible ? 1 + h.on : 0; }, get tris() { return root.visible ? g.index.count / 3 : 0; }, dispose() { K.w.scene.remove(root); g.dispose(); ice.dispose(); h.dispose(); } };
+  const h = halos(K, root, [[0, 60, -4.2, 9, 1], [0, 24.4, -1.5, 5, .7], [0, 6, 7.4, 5, .55], [-6.75, 6.9, 7, 3.4, .5], [6.75, 6.9, 7, 3.4, .5], [-13.5, 17, 6, 4.5, .4], [13.5, 15, 6, 4.5, .4], [0, 40, -5, 6, .4], [0, 48, -5, 4.5, .4]], true); K.w.scene.add(root); const v3 = glow(K.look); root.add(v3); let vk = 0;
+  const set = () => h.set(l * 65, m, k * clamp((T - 76) / 4) * (1 - vk));
+  const aura = () => { const a = vk * k * l * (1 - m); v3.material.uniforms.k.value = a; v3.visible = a > .01; };
+  return { root, vista(d) { const v = clamp((d - NEAR) / (WIDE - NEAR)), q = v * v * (3 - 2 * v); if (abs(q - vk) > .004 || q !== vk && (q === 0 || q === 1)) { vk = q; o.scale.setScalar(1 + TALL * vk); ice.u.uVista.value = vk; set(); } aura(); }, show(v) { v = clamp(v); if (v === k) return; k = v; ice.u.uShow.value = k; root.visible = k > .01; set(); }, melt(v) { m = clamp(v); ice.u.uMelt.value = m; set(); }, lit(v) { v = clamp(v); if (v === l) return; l = v; ice.u.uLit.value = l * 65; set(); }, time(t) { if (t === T) return; T = t; ice.u.uT.value = t; set(); }, update() {}, get calls() { return root.visible ? 1 + h.on + (v3.visible ? 1 : 0) : 0; }, get tris() { return root.visible ? g.index.count / 3 : 0; }, dispose() { K.w.scene.remove(root); g.dispose(); ice.dispose(); h.dispose(); v3.geometry.dispose(); v3.material.dispose(); } };
 }
