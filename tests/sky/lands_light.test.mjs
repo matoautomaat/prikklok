@@ -63,7 +63,7 @@ test('a princess on a simple phone: whole within five metres, her light form fro
   for (const [tier, kind, near, far] of [['low', 'sable', 4.9, 5.8], ['low', 'samira', 6.4, 7.3], ['low', 'princess', 7.9, 8.8], ['medium', 'sable', 10.9, 11.8]]) {
     const look = { tier, shades: new Set(), toon: () => new T.MeshLambertMaterial() }, D = await createDrawing({ w: { look, camera }, look, kinds: [kind], pack: kind === 'princess' ? 'folk' : 'tales_' + kind }), [whole, light] = D.lot(kind).tris, a = { kindKey: kind, d: 30, on: true, seen: true, shown: 1, slot: D.slot() }, show = d => { a.d = d; D.frame([a], null); return D.stat.tris; };
     assert.equal(show(far), light, `${tier} ${kind}`); assert.equal(show(near), whole); assert.equal(show(near + .5), whole, 'it does not sway on the border'); assert.equal(show(far), light);
-    a.cradle = {}; assert.equal(show(far), kind === 'sable' && tier === 'low' ? light : whole, 'in your arms'); D.dispose();
+    a.cradle = {}; assert.equal(show(far), kind === 'sable' && tier === 'low' ? light : whole, 'in your arms'); a.cradle = null; a.far = true; assert.equal(show(2), light, 'asked by who made it: always light'); D.dispose();
   } if (had) globalThis.document = had; else delete globalThis.document; delete globalThis.Image;
 });
 
