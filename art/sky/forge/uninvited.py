@@ -32,7 +32,7 @@ x_hair1 head {t(VEIL[0])}
 x_hair2 x_hair1 {t(VEIL[1])} > {t(VEIL[2])}
 x_hem_f hips 0 .270 .125 > 0 .020 .175
 x_hem_b hips 0 .270 -.150 > 0 .020 -.225'''
-PACK = dict(tall=8.4*1.05, near=7000, middle=3800, far=1700, size=512, quality=80, soft=6, like={'over': 'skirt', 'locks': 'skirt', 'vine': 'skirt', 'over_': 'skirt'}, along={'fall': [('head', .850), ('x_hair1', .775), ('x_hair2', .660)]}, bones=BONES)
+PACK = dict(tall=8.4*1.05, near=7000, middle=3800, far=1700, size=512, quality=80, soft=6, only={'skirt': ['hips', 'spine', 'hl', 'hr', 'x_hem'], 'girdle': ['hips', 'spine']}, like={'over': 'skirt', 'drag': 'skirt', 'locks': 'skirt', 'vine': 'skirt', 'over_': 'skirt'}, along={'fall': [('head', .850), ('x_hair1', .775), ('x_hair2', .660)]}, bones=BONES)
 # ---- the skirt: one function, so the thorn branches can lie on it. a = round her (0 in front, + to her left), y = height
 def skirt(a, y, off=0.):
     a, y = np.broadcast_arrays(arr(a), arr(y)); k = np.clip((.600-y)/.585, 0, 1); r = .052+.034*step(0, .20, k)+.044*k+.120*k**4.2; back = .5-.5*cos(a); fold = .015*k**.7*sin(a*9+1.6*sin(y*9)+.8*sin(a*2))+.006*k*sin(a*17+y*14)

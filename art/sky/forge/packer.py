@@ -32,12 +32,13 @@ def pack(work, out, id, P, light=False):
     for b in {n for n in names if n}: stiff[b] = (lambda k: lambda p, c: np.isin(own[at(p)], k))([i for i, n in enumerate(names) if n == b])
     like = P.pop('like', None) or {}                                                                # {'apron': 'skirt'}: what lies on a cloth moves as that cloth does there (names that begin so)
     along = P.pop('along', None) or {}                                                              # {'veil': [('head', .9), ('x_hair1', .7)]}: down this piece the bones take over from each other at these heights
-    if like or along:
+    only = P.pop('only', None) or {}                                                                # {'skirt': ['hips', 'hl', 'hr']}: a hand that hangs beside a skirt has no say in it (bone names that begin so)
+    if like or along or only:
         first = kit.weights; group = lambda n: np.isin(own, [i for i, p in enumerate(pieces) if p['name'].startswith(n)])
         def weights(sh, *a):
-            J, w, W = first(sh, *a); o = at(sh.P)
+            J, w, W = first(sh, *a); o = at(sh.P); names = [b[0] for b in kit.read_bones(P['bones'])]
+            for n, keep in only.items(): m = group(n)[o]; W[m] *= [any(q.startswith(k) for k in keep) for q in names]; W[m] /= np.maximum(W[m].sum(1, keepdims=True), 1e-9)
             for upper, under in like.items(): u, b = group(upper)[o], group(under)[o]; d, i = Tree(sh.P[b]).query(sh.P[u], k=4); k = 1/(d+.002); W[u] = (W[b][i]*(k/k.sum(1, keepdims=True))[..., None]).sum(1)
-            names = [b[0] for b in kit.read_bones(P['bones'])]
             for n, way in along.items(): m = group(n)[o]; y = sh.P[m][:, 1]; ys = [-q[1] for q in way]; W[m] = 0; k = np.stack([np.interp(-y, ys, np.eye(len(way))[i]) for i in range(len(way))], 1); W[np.ix_(np.nonzero(m)[0], [names.index(q[0]) for q in way])] = k
             J = np.argsort(-W, 1)[:, :3]; w = np.take_along_axis(W, J, 1); w[w < .03] = 0; w /= w.sum(1, keepdims=True); J[w == 0] = 0; return J, w, W
         kit.weights = weights

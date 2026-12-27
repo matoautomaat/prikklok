@@ -22,6 +22,11 @@ const do_ = {
   open: { dur: 2.6, loop: [1, 2.6], blend: .2, mood: 'worried', keys: [[.3, { bend: 14, np: 10 }, 'out'], [1, { bend: 32, np: 16, hp: 10, ap: 30, ae: 4, as: 6, y: -.06, glow: 1.1 }, 'io'], [1.8, { bend: 28, sq: .02, glow: .7 }], [2.6, { bend: 32, np: 16, hp: 10, ap: 30, ae: 4, as: 6, y: -.06, sq: 0, glow: 1.1 }, 'io']] },
   shut: { dur: .8, mood: 'keen', keys: [[.3, { bend: -8, y: .01 }, 'out'], [.8, { bend: 0, y: 0 }]] },
   call: { dur: 1.9, at: .7, mood: 'keen', keys: [[.7, { np: -14, hp: -8, alp: 100, ale: 30, als: 10, glow: .6 }, 'io'], [1.3, { np: -12, hr: 5 }], [1.9, { np: 0, hp: 0, hr: 0, alp: 0, ale: 0, als: 0, glow: 0 }]] },
+  // for the quest (rose/figure.js): both needles in one wide sweep; the walls of thread go up; her needles as the hands of a clock; she unravels
+  sweep: { dur: 1.9, at: .95, mood: 'keen', keys: [[.7, { twist: -46, yaw: -10, as: 48, ap: 30, ae: 20, bend: 6 }, 'io'], [1.1, { twist: 44, yaw: 12, as: 58, ap: 46, ae: 6, bend: 16 }, 'in'], [1.9, { twist: 0, yaw: 0, as: 0, ap: 0, ae: 0, bend: 0 }]] },
+  walls: { dur: 2.6, at: 1.3, mood: 'keen', keys: [[.6, { bend: 26, np: 12, ap: 34, ae: 4, as: 10, y: -.05 }, 'io'], [1.4, { bend: -14, np: -12, ap: 96, ae: 20, as: 56, y: .01, glow: .8 }, 'out'], [2.0, { as: 62, hr: 4 }], [2.6, { bend: 0, np: 0, ap: 0, ae: 0, as: 0, y: 0, hr: 0, glow: 0 }]] },
+  clock: { dur: 5.2, loop: [1.2, 5.2], blend: .3, mood: 'keen', keys: [[1.2, { np: -8, arp: 168, are: 4, ars: 4, alp: 168, ale: 4, als: 4 }, 'io'], [2.2, { alp: 120, als: 40 }], [3.2, { alp: 40, als: 30, hy: 10 }], [4.2, { alp: 110, als: 52, hy: -6 }], [5.2, { alp: 168, als: 4, hy: 0 }]] },
+  unravel: { dur: 6, loop: [1.4, 6], blend: .3, mood: 'sad', keys: [[.5, { bend: 24, np: 14, as: -4, ae: 40 }, 'io'], [1.4, { bend: -16, np: -16, hp: -6, as: 74, ap: 30, ae: 12, glow: 1.2 }, 'out'], [2.9, { twist: 24, as: 82, glow: 1.5, hr: 6 }], [4.5, { twist: -24, as: 68, glow: 1.0, hr: -6 }], [6, { twist: 0, as: 74, glow: 1.2, hr: 0 }]] },
   happy: { dur: 2, at: .8, mood: 'happy', keys: [[.8, { np: 10, hp: 6, ap: 16, ae: 50 }, 'io'], [2, { np: 0, hp: 0, ap: 0, ae: 0 }]] }, hop: { dur: .8, at: .4, keys: [[.4, { sq: .04 }], [.8, { sq: 0 }]] },
 };
 const watch = { dur: 6, keys: [[1.4, { hy: 24, hr: -4 }, 'io'], [2.6, { ny: 8, np: -4 }], [4, { hy: -24, hr: 4, np: 0 }, 'io'], [6, { hy: 0, hr: 0, ny: 0 }]] };
