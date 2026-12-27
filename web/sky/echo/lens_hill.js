@@ -39,11 +39,31 @@ export function alongRock(cam, camera) {
   };
 }
 
+// Under a rock that hangs in the air (the treasure rocks of the home island): land above you is no hill. The view used to climb right through it, and you
+// saw its top and not yourself. Here the lens stays underneath with you: lower, flatter, and closer when there is no other way.
+const SPARE = 0.22, HEAD = 0.7, LOW = 3.6; // so far under the rock at least; what it looks at is never lower on you than this; so low it hangs, higher there is room enough
+export function underRock(cam, camera) {
+  let on = 0, d = 0, vd = 0, q = 0, vq = 0, h = 0, vh = 0; const spring = (x, v, to, k, dt) => { const e = Math.exp(-k * dt), a = x - to, t = (v + k * a) * dt; return [to + (a + t) * e, (v - k * t) * e]; };
+  const over = (C, x, z, y) => { let l = 1e9; for (const s of C.near(x, z)) if (!s.gone && s.kind === 'land' && !s.face && s.sd(x, z) < 0.35) { const b = s.top(x, z) - s.h; if (b > y + 0.4 && b < l) l = b; } return l; };
+  return (p, dt, o) => {
+    const C = o.C, n = cam.now, sx = Math.sin(n.yaw), sz = Math.cos(n.yaw); if (!C || C.fall || C.park || cam.walls || cam.view || cam.gliding) { on = 0; return false; }
+    let roof = 1e9; for (const u of [0, 0.7, 1.5, 2.4]) roof = Math.min(roof, over(C, p.x - sx * u, p.z - sz * u, p.y)); const use = roof < p.y + LOW;
+    on = use ? (o.snap ? 1 : Math.min(1, on + dt * 4)) : Math.max(0, on - dt * 1.6); if (!on) return false;
+    const F = SHAPE[camera.aspect < 0.85 ? 'tall' : 'wide'], full = F.dist * cam.zoom, own = Math.max(0.03, cam.pitch), up = Math.max(HEAD, Math.min(F.up, roof - p.y - SPARE - 0.25)), hy = p.y + up;
+    const shut = (x, y, z) => { for (const s of C.near(x, z)) if (!s.gone && s.kind === 'land' && inside(s, x, y, z, SPARE)) return true; return false; };
+    const room = a => { const c = Math.cos(a), r = Math.sin(a); let k = 0.4; while (k < full && !shut(p.x - sx * c * k, hy + r * k, p.z - sz * c * k)) k += 0.2; return Math.min(full, k - 0.2); };
+    let to = own, far = room(own); for (let a = own - 0.05; far < full && a >= 0; a -= 0.05) { const r = room(Math.max(0.03, a)); if (r > far + 0.25) { far = r; to = Math.max(0.03, a); } } far = Math.max(0.9, far);
+    if (o.snap || on <= dt * 4) { d = o.snap ? far : n.dist; q = o.snap ? to : n.pitch; h = o.snap ? hy : n.y + n.up; vd = vq = vh = 0; }
+    [d, vd] = spring(d, vd, far, far < d ? 7 : 4, dt); [q, vq] = spring(q, vq, to, to < q ? 14 : 5, dt); [h, vh] = spring(h, vh, hy, 12, dt);
+    const k = smooth(on); cam.cut({ ...n, x: mix(n.x, p.x, k), z: mix(n.z, p.z, k), up: mix(n.up, h - n.y, k), pitch: mix(n.pitch, q, k), dist: mix(n.dist, d, k), look: mix(n.look || 0, clamp((roof - p.y - 2) * 0.5, -0.35, 0.5), k) }); return on === 1;
+  };
+}
+
 // the way to follow you that knows hills; plain: the one of camera.js
 export function overHills(cam, camera, plain = cam.follow) {
-  let up = 0, v = 0, side = 0; const rock = alongRock(cam, camera);
+  let up = 0, v = 0, side = 0; const rock = alongRock(cam, camera), roof = underRock(cam, camera);
   return (p, dt, o = {}) => {
-    plain(p, dt, o); rock(p, dt, o); const C = o.C, n = cam.now; if (!C || C.fall || C.park || cam.walls || cam.view || cam.gliding) { up = v = side = 0; return; }
+    plain(p, dt, o); rock(p, dt, o); if (roof(p, dt, o)) { up = v = side = 0; return; } const C = o.C, n = cam.now; if (!C || C.fall || C.park || cam.walls || cam.view || cam.gliding) { up = v = side = 0; return; }
     const F = SHAPE[camera.aspect < 0.85 ? 'tall' : 'wide'], yw = n.yaw, sx = Math.sin(yw), sz = Math.cos(yw), hx = n.x - sz * n.side, hy = n.y + n.up, hz = n.z + sx * n.side;
     const q0 = Math.max(0.03, n.pitch), full = F.dist * cam.zoom, long = Math.max(n.dist, Math.min(full, ARM)), arm = k => mix(n.dist, long, smooth(clamp(k / 0.5, 0, 1)));
     const bad = q => { const w = arm(q - q0), h = Math.cos(q) * w, r = Math.sin(q) * w; if (buried(C, hx - sx * h, hy + r, hz - sz * h)) return true; for (const u of [0.15, 0.3, 0.5, 0.75]) if (within(C, hx - sx * h * u, hy + r * u, hz - sz * h * u)) return true; return false; };

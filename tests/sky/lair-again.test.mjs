@@ -1,4 +1,4 @@
-// The giants outside on the mountain (the empress, Warlord Ashyoke) begin by themselves when you come close, also after you have beaten them once; the five inside bow and stay in peace.
+// The giants outside on the mountain (the empress, 牛肉面) begin by themselves when you come close, also after you have beaten them once; the five inside bow and stay in peace.
 // The real guards of the land, a land that says "beaten" for everybody. That a hand must have been on the game in the last 4 s stands in combat/integration.js (AWAY) and is not tried here.
 import test from 'node:test';
 import assert from 'node:assert/strict';

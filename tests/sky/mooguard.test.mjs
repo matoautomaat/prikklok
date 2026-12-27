@@ -1,4 +1,4 @@
-// THE HERD: the Mooguards who guard the way to Warlord Ashyoke on the dark mountain (the gate itself: horngate.test.mjs). What they do to you, how you see it coming, how the herd takes turns, and that they are
+// THE HERD: the Mooguards who guard the way to 牛肉面 on the dark mountain (the gate itself: horngate.test.mjs). What they do to you, how you see it coming, how the herd takes turns, and that they are
 // only a foe: nobody's friend, no page in the book, and paid once.
 import test from 'node:test';
 import assert from 'node:assert/strict';

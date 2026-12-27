@@ -60,7 +60,7 @@ export function createTales(X) {
   }
   function offers(o) {
     const s = o.step; if (o.ending || !o.F) return; const y = q => o.art.floorY?.(q[0], q[1]) ?? ground(...q);
-    if (!s) { const a = lead(o); if (a?.on && !talk.asks && !o.still && !walks(o)) offer(o, 'talk', a.x, a.z, a.y, 2.6, 'person', t('tl.talk'), t.of(o.row.who), () => { const W = o.row.away && o.at !== o.row.at ? o.row.away : o.row.later, l = W[o.talk++ % W.length]; a.play('wave', { once: true }); visit(o, a, l); }); return; }
+    if (!s) { const a = lead(o); if (a?.on && !talk.asks && !o.still && !walks(o) && !a.taken) offer(o, 'talk', a.x, a.z, a.y, 2.6, 'person', t('tl.talk'), t.of(o.row.who), () => { const W = o.row.away && o.at !== o.row.at ? o.row.away : o.row.later, l = W[o.talk++ % W.length]; a.play('wave', { once: true }); visit(o, a, l); }); return; }
     const r = min(s.r ?? 2, 2 + REACH);
     if (s.kind === 'turn') s.parts.forEach((q, i) => { if (o.play.state[i] !== q.goal) offer(o, 't' + i, ...[q.at[0], q.at[1]], y(q.at), r, ICON.turn, L(s, 'label'), '', () => touch(o, i)); });
     else if (s.kind === 'repeat' || s.kind === 'light') s.spots.forEach((q, i) => offer(o, 's' + i, q.at[0], q.at[1], y(q.at), r, ICON[s.kind], L(s, 'label'), '', () => touch(o, i)));
@@ -94,12 +94,12 @@ export function createTales(X) {
       T += dt; near = null; const free = !busy();
       for (const o of all) {
         let d = 1e9; for (const q of o.places) { const e = hypot(q[0] - me.x, q[1] - me.z); if (e < d) { d = e; o.at = q; } } o.d = d; if (!o.art) { if (d < NEAR && !o.coming && !(o.sad > T)) load(o); continue; }
-        const on = d < GONE; if (o.art.group.visible !== on) { o.art.group.visible = on; o.F.show(on); } if (!on) continue; if (o.wait > 0 && (o.wait -= dt) <= 0) send(o);
+        const on = d < GONE; if (o.art.group.visible !== on) o.art.group.visible = on; if (o.seen_ !== (on || !!o.taken)) o.F.show(o.seen_ = on || !!o.taken); /* carried away from here (carry.js) */ if (!on) { if (o.taken) o.F.update(dt); continue; } if (o.wait > 0 && (o.wait -= dt) <= 0) send(o);
         for (const k in o.k) { const to = kept(o, k) ? 1 : 0; if (o.k[k] !== to) { o.k[k] = to ? min(1, o.k[k] + dt / (o.art.time?.[k] ?? 1.2)) : 0; o.art.keep?.[k]?.(o.k[k]); } }
         if (o.held >= 0) { const m = o.art.things.place[o.held]; m.position.set(me.x + sin(me.yaw) * .42, me.y + .95, me.z + cos(me.yaw) * .42); m.rotation.y = me.yaw; if (d > o.row.r + 16) { put(o, o.step, m, o.held, -1); o.play.held = null; o.held = -1; } }
         if (o.step?.kind === 'route') route(o); if (o.step?.kind === 'fight' && allFell(tales(), o.id, o.i)) { const h = HOMES[`t_${o.id}${o.i}`]; over(o, [h.x, h.z, h.y]); } o.art.path?.update(T, dt, { on: o.step?.kind === 'route' && d < 30 && o.step === o.art.way, i: o.play?.state.length ?? 0, left: o.t0 && o.step?.clock ? 1 - (T - o.t0) / o.step.clock : 1 }); if (o.step?.kind === 'repeat') { demo(o, dt); if (o.again > 0 && (o.again -= dt) <= 0 && !o.play.state.length) { o.demo = undefined; } }
         if (o.bump) for (const i in o.bump) o.bump[i] = max(0, o.bump[i] - dt * 2.2);
-        const a = lead(o); if (a?.on && !a.lie && !o.still) { const e = hypot(a.x - me.x, a.z - me.z); if (e < 9) a.look(me.x, me.y + 1.45, me.z); else a.look(null); if (e < 5.5 && e > .6) { const g = Math.atan2(me.x - a.x, me.z - a.z) - a.yaw, h = Math.atan2(sin(g), cos(g)); if (abs(h) > .5) o.turning = 1; if (o.turning) { a.set(a.x, a.y, a.z, a.yaw + h * min(1, dt * 3.5)); if (abs(h) < .08) o.turning = 0; } } if (done(o) && !o.ending) { if (e < 6 && !o.hi) { o.hi = 1; a.play('wave', { once: true }); } else if (e > 14) o.hi = 0; } }
+        const a = lead(o); if (a?.on && !a.lie && !o.still && !a.taken) { const e = hypot(a.x - me.x, a.z - me.z); if (e < 9) a.look(me.x, me.y + 1.45, me.z); else a.look(null); if (e < 5.5 && e > .6) { const g = Math.atan2(me.x - a.x, me.z - a.z) - a.yaw, h = Math.atan2(sin(g), cos(g)); if (abs(h) > .5) o.turning = 1; if (o.turning) { a.set(a.x, a.y, a.z, a.yaw + h * min(1, dt * 3.5)); if (abs(h) < .08) o.turning = 0; } } if (done(o) && !o.ending) { if (e < 6 && !o.hi) { o.hi = 1; a.play('wave', { once: true }); } else if (e > 14) o.hi = 0; } }
         if (o.art && done(o)) { const g = walks(o); if (g !== !!o.out_) { o.out_ = g; lead(o)?.show(!g); } }
         o.art.update?.(T, dt, { d, step: o.step, i: o.i, done: done(o), A: o.A, F: o.F, me, bump: o.bump ?? {}, play: o.play, ending: o.ending, sound }); o.F.update(dt); if (free) { offers(o); asks(o); }
       }

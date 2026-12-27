@@ -10,18 +10,25 @@ import { createCovered, shut } from './covered.js'; import { coarser } from '../
 export const CELLS = [.06, .14, .3], WORTH = 500; // metres; fewer triangles than this: leave it alone
 export const whole = g => { const I = g.index.array, n = g.userData.lite?.full; return n > 0 && n < I.length ? I.subarray(0, n) : I; }; // the triangles without the simpler forms behind them: for who makes something new out of a shape that is already drawn
 export const keep = g => { const n = g.userData.lite?.full, r = g.drawRange; if (n > 0 && g.index?.count > n /* one without a list of corners has no simpler form */ && r.start < n && r.start + r.count > n) r.count = n - r.start; }; // whoever owns the shape says again "draw all of it": that is the whole form, not the simpler ones behind it as well. Not while they are still being made: simplify() would think that somebody changed the shape
+// The simpler forms belong to one list of triangles. An owner may lay another list in his shape (somebody who sits down, a grotto from afar), and a copy of a shape shares the notes of the first: then
+// they point behind the end of the list that is there now, and the graphics card draws nothing at all. So before each drawing: are they about this list? Else those of this list, or none
+const about = new WeakMap(), swaps = new WeakMap(), OFTEN = 3;
+export function ours(g) {
+  const l = g.userData.lite, I = g.index; if (!I || l && (!l.all || I.count === l.all)) return; let now = about.get(I), k = 0; if (!now) { if (!l) return; swaps.set(g, k = (swaps.get(g) || 0) + 1); if (k > OFTEN) now = { full: I.count, all: I.count, forms: [] }; } // changed again and again: then it stays as it is
+  g.userData = { ...g.userData, lite: now }; const r = g.drawRange; if (!g.userData.sections && r.start === 0 && (r.count === l?.full || r.count === Infinity)) r.count = now ? now.full : Infinity;
+}
 export const fit = g => !g.userData.lite && !g.isInstancedBufferGeometry && !g.groups.length && !Object.keys(g.morphAttributes).length && (g.userData.sections || g.drawRange.start === 0 && g.drawRange.count === Infinity) && g.attributes.position?.array?.length > 0
   && (!g.index || g.index.array.length > 0) && (g.index?.count || g.attributes.position.count) / 3 >= WORTH;
 
 export const FINE = [.012, .03, .06, .09, .14, .2, .3, .45, .7, 1.1, 1.6, 4]; // metres, for the forms that thin.js makes
 export function* simplify(g, cells = CELLS, step = 1500, painted = false, scale = 1, given = null) { // given: the simpler forms, made elsewhere (thin.js)
   const P = g.attributes.position, n = P.count, old = g.index, full = old ? old.count : n - n % 3, parts = g.userData.sections, changed = () => g.index !== old || !parts && g.drawRange.count !== Infinity;
-  g.userData.lite = { full, forms: [] }; // it has its turn: nobody begins a second time
+  g.userData.lite = { full, all: full, forms: [] }; // it has its turn: nobody begins a second time
   const lists = given || (yield* coarser(g, cells, painted, step, parts)), forms = lists.map(q => ({ cell: q.cell, start: 0, count: q.list.length, ends: q.ends, squares: q.squares }));
   const cut = wide(g, scale); if (!forms.length && !cut || changed()) return; // nothing gained, or somebody changed it meanwhile
   const all = new (n > 65535 ? Uint32Array : Uint16Array)(full + lists.reduce((s, l) => s + l.list.length, 0)); for (let i = 0; i < full; i++) all[i] = old ? old.getX(i) : i; let o = full; lists.forEach((l, i) => { all.set(l.list, o); forms[i].start = o; o += l.list.length; });
   let cuts = null; if (cut) { cuts = []; let at0 = 0; for (let k = 0; k < (parts || [full]).length; k++) { const n = parts ? parts[k] : full; if (n) cuts.push(...yield* sort(all, [{ start: at0, count: n }, ...forms.map(f => { const a = parts && k ? f.ends[k - 1] : 0, count = (parts ? f.ends[k] : f.count) - a; return { start: f.start + a, count, squares: f.squares?.subarray(a / 3, (a + count) / 3) }; })], P, scale)); at0 += n; } if (changed()) return; } else if (parts) return; // something wide: only the squares in view (slices.js)
-  g.setIndex(new THREE.BufferAttribute(all, 1)); if (!parts) g.setDrawRange(0, full); g.userData.lite.forms = forms; for (const f of forms) f.squares = null; if (cuts?.length > 1 || parts) g.userData.lite.cuts = cuts;
+  g.setIndex(new THREE.BufferAttribute(all, 1)); if (!parts) g.setDrawRange(0, full); g.userData.lite.all = all.length; about.set(g.index, g.userData.lite); g.userData.lite.forms = forms; for (const f of forms) f.squares = null; if (cuts?.length > 1 || parts) g.userData.lite.cuts = cuts;
 }
 export function pick(g, size) { const l = g.userData.lite; if (!l || !l.forms.length || g.userData.sections || g.drawRange.start !== 0 || g.drawRange.count !== l.full) return null; let f = null; for (const q of l.forms) if (q.cell <= size) f = q; return f; }
 

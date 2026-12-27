@@ -8,7 +8,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { handOver, slim, bright, painted, coarser, FORMS } from '../herd.js'; import { request, HERD } from './thin.js'; import { whole } from '../look.js';
 // a shape that is drawn all of it. Simpler forms may lie behind its list already (lighter.js: then its own part is a range); a piece its owner shows bit by bit is not for us
-const entire = g => { const r = g.drawRange, l = g.userData.lite; return r.start === 0 && !g.userData.sections && (r.count === Infinity || l?.full > 0 && r.count === l.full); };
+const entire = g => { const r = g.drawRange, l = g.userData.lite; return r.start === 0 && !g.userData.sections && !(l?.all && g.index && g.index.count !== l.all) /* another list was laid in it: lighter.js, ours */ && (r.count === Infinity || l?.full > 0 && r.count === l.full); };
 const bare = g => { const I = whole(g); if (I === g.index) return g; const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); return o.setIndex(I); }, ready_ = g => (g.userData.lite?.forms || []).map(f => ({ cell: f.cell, list: g.index.array.slice(f.start, f.start + f.count) }));
 
 export const LEAST = 4, EVERY = 2.5, HEAVY = 2600, FEW = 64, COARSE = 240, ISLE = 25; // so many of one paint before it is worth it · seconds between two looks for new ones · triangles from which a piece stays by itself · places of one thing at most · triangles from which it gets simpler forms · metres: a whole isle stands large in the picture however far it is, so its outline may be half as coarse

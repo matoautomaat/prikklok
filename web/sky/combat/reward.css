@@ -35,7 +35,10 @@
   background:linear-gradient(100deg,#12303bea,#12303bd0 70%,#12303b9c); box-shadow:inset 0 0 0 1px #f6daa14d,0 3px 14px #06142250; opacity:0; transform:translateX(-14px); transition:opacity .26s ease,transform .34s cubic-bezier(.2,1.2,.4,1) }
 .sky .rt-won.on { opacity:1; transform:none }
 /* PHONE: held upright the card needs the width: it stands under the small map, and the round buttons there wait. */
-@media (orientation:portrait) and (max-width:620px) { .sky .rt-won { left:var(--l); top:calc(var(--t) + max(var(--mini,0px),40px) + 8px) } .sky:has(.rt-won.on) .pl.pl { opacity:0; pointer-events:none } }
+@media (orientation:portrait) and (max-width:620px) { .sky .rt-won { left:var(--l); top:calc(var(--t) + max(var(--mini,0px),40px) + 8px) } }
+/* While it is there, and until it has faded away whole, the quest line, Ride and the quest marker under it wait: two texts never show through each other. They go first, then it comes. */
+.sky:has(.rt-won:is(.on,.is-going)) :is(.qu-line,.pl.pl,.qm-layer) { opacity:0; pointer-events:none; transition:opacity .1s }
+.sky .rt-won.rt-won.on { transition-delay:.1s }
 .rt-won strong { display:block; font:600 19px/1.2 var(--serif); color:#ffe9b4 }
 .rt-won strong small { font:500 13px var(--sans); color:#cfe2dc } .rt-won strong.is-plain { font-size:15px; font-weight:500; color:var(--ivory) }
 .rt-won p { margin:0 } .rt-won small { font-size:12px }

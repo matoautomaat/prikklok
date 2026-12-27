@@ -1,0 +1,56 @@
+// WOLKENTUIN, the palace of ice: what the tea is made of. A low table of ice, soft seats, a teapot, cups of ice, small sweets, two paper lanterns.
+//   const G = createTeaThings(K, { x, y, z })     G.cup(seat, place, turn, level)  G.pot  G.stream(from, to | null)  G.steam(i, x, y, z, how much)  G.update(dt)  G.root  G.dispose()
+// Seven drawings for the card, made here, nothing to fetch. Metres round the middle of the table; y from the floor.
+import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
+import { maker, turned, ball, pole, O, hex, blend, PI } from '../tales/shapes.js';
+const { sin, cos, max, min } = Math;
+export const TOP = .52, SIT = .36, FAR = .84, TABLE = .42, CUP = .040, HIGH = .052, POT = { handle: [0, .085, -.135], spout: [0, .118, .158] };
+// the four seats: where they stand round the table, which way they look. 1 is always hers; the first free one of the others is yours
+export const SEATS = [[0, FAR, PI], [0, -FAR - .20, 0], [-FAR, 0, PI / 2], [FAR, 0, -PI / 2]].map(([x, z, yaw], i) => ({ i, id: 'tea.' + i, x, z, yaw })), STOOL = { x: -1.06, z: -.68, yaw: 1.05, h: .17 };
+const LAMPS = [[-1.30, 1.18, .98], [-1.42, .92, .62]];
+const pillow = (m, x, z, r, h, c, d) => { turned(m, O, c, [[0, 0], [r * .86, 0], [r, h * .22], [r * .97, h * .5], [r * .9, h * .72]], [x, 0, z], 1, 18); turned(m, O, d, [[r * .92, h * .66], [r * .98, h * .80], [r * .86, h * .95], [r * .4, h], [0, h * .975]], [x, 0, z], 1, 18); ball(m, O, '#e9c37a', [x, h * .985, z], [.022, .012, .022], { n: 8 }); };
+function still() { // everything that never moves is one drawing
+  const m = maker(), ice = (x, y, z) => blend(hex('#8fc4e8'), hex('#f2fbff'), min(1, max(0, y / TOP)) ** 1.5 * .85);
+  m.add(new THREE.LatheGeometry([[0, 0], [.21, 0], [.23, .03], [.15, .08], [.085, .19], [.080, .29], [.15, .40], [.30, .455], [.405, .475]].map(q => new THREE.Vector2(...q)), 20), ice);
+  turned(m, O, '#dcb26a', [[.405, .470], [TABLE + .006, .482], [TABLE + .006, .500], [.41, .508]], [0, 0, 0], 1, 28);
+  m.add(new THREE.LatheGeometry([[.412, .505], [.40, TOP], [.26, TOP + .001], [0, TOP + .001]].map(q => new THREE.Vector2(...q)), 28), (x, y, z) => blend(hex('#bfe3f7'), hex('#ffffff'), .5 + .5 * cos(Math.atan2(x, z) * 8) * min(1, Math.hypot(x, z) * 3)));
+  for (const s of SEATS) pillow(m, s.x, s.z, .285, SIT, s.i === 1 ? '#7fa9d8' : '#8f4560', s.i === 1 ? '#e8f3ff' : '#f3d9cf'); pillow(m, STOOL.x, STOOL.z, .24, STOOL.h, '#4f79ad', '#dfeefb');
+  // snow cakes on one small dish, plum flowers of sugar on the other
+  for (const [x, z] of [[-.25, .13], [-.12, -.27]]) turned(m, O, '#f7fbff', [[0, 0], [.045, 0], [.05, .012], [.095, .022], [.099, .027], [.088, .026], [0, .018]], [x, TOP, z], 1, 18);
+  for (const [a, c] of [[0, '#fff6fa'], [1.26, '#f6b9cc'], [2.51, '#cfe8c4'], [3.77, '#fff6fa'], [5.03, '#f6b9cc']]) ball(m, O, c, [-.25 + .050 * sin(a), TOP + .040, .13 + .050 * cos(a)], [.026, .021, .026], { n: 9 }); ball(m, O, '#fff6fa', [-.25, TOP + .066, .13], [.026, .021, .026], { n: 9 });
+  for (const [u, v] of [[-.042, .01], [.036, .036], [.024, -.046]]) for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; ball(m, O, '#f4a6bf', [-.12 + u + .019 * sin(a), TOP + .032, -.27 + v + .019 * cos(a)], [.013, .008, .013], { n: 6 }); if (!i) ball(m, O, '#f3cf6b', [-.12 + u, TOP + .036, -.27 + v], [.008, .008, .008], { n: 6 }); }
+  // the bent branch of ice the lanterns hang from
+  turned(m, O, '#cfe9fa', [[0, 0], [.17, 0], [.15, .05], [.04, .09], [0, .1]], [-1.55, 0, 1.1], 1, 14); const w = [[-1.55, .06, 1.1], [-1.60, .55, 1.12], [-1.58, 1.02, 1.08], [-1.46, 1.33, 1.02], [-1.28, 1.44, .97]]; for (let i = 1; i < w.length; i++) pole(m, O, '#d9effc', w[i - 1], w[i], .030 - i * .004, .026 - i * .004, 8);
+  pole(m, O, '#dcb26a', [-1.30, 1.43, .98], [-1.30, 1.36, .98], .004); pole(m, O, '#d9effc', [-1.58, 1.02, 1.08], [-1.42, 1.13, .94], .014, .009, 6); pole(m, O, '#dcb26a', [-1.42, 1.12, .92], [-1.42, 1.09, .92], .004);
+  for (const [x, y, z] of LAMPS) { const h = y + (y > 1 ? 0 : 0); for (const [u, r] of [[.17, .05], [-.17, .05]]) turned(m, O, '#c79a4e', [[0, -.012], [r, -.012], [r, .012], [0, .012]], [x, h + u, z], 1, 12); pole(m, O, '#d9534a', [x, h - .18, z], [x, h - .27, z], .007, .003); }
+  return m.done();
+}
+const lamps = () => { const m = maker(); for (const [x, y, z] of LAMPS) m.add(new THREE.SphereGeometry(1, 14, 10), (a, b, c, r) => blend(hex('#ff7a22'), hex('#ffc768'), .5 + .5 * Math.abs(cos(Math.atan2(r.x, r.z) * 5)) * (1 - Math.abs(r.y) * .6)), { at: [x, y, z], size: [.115, .165, .115] }); return m.done(); };
+function teapot() { // the handle behind, the spout before it
+  const m = maker(); turned(m, O, '#e9f6ff', [[0, 0], [.052, 0], [.056, .010], [.088, .040], [.094, .070], [.080, .104], [.050, .122], [.046, .126]], [0, 0, 0], 1, 18); turned(m, O, '#7fb0dc', [[.052, .124], [.050, .134], [.026, .146], [0, .150]], [0, 0, 0], 1, 16); ball(m, O, '#e3b765', [0, .160, 0], [.013, .013, .013], { n: 8 }); turned(m, O, '#4f84bd', [[.0935, .060], [.0955, .070], [.0935, .080]], [0, 0, 0], 1, 18);
+  for (const [a, b, r, q] of [[[0, .046, .075], [0, .070, .116], .022, .016], [[0, .070, .116], [0, .118, .158], .016, .010]]) pole(m, O, '#dff0fb', a, b, r, q, 9);
+  const h = [[0, .112, -.066], [0, .124, -.108], [0, .108, -.136], [0, .070, -.140], [0, .040, -.112], [0, .040, -.082]]; for (let i = 1; i < h.length; i++) pole(m, O, '#7fb0dc', h[i - 1], h[i], .0085, .0085, 7); return m.done();
+}
+function cup() { const m = maker(); turned(m, O, '#e6f5ff', [[0, 0], [.020, 0], [.021, .006], [.032, .014], [.039, .034], [CUP, HIGH], [.0372, HIGH], [.035, .034]], [0, 0, 0], 1, 16); turned(m, O, '#4f84bd', [[.0375, .030], [.0393, .034], [.0397, .038]], [0, 0, 0], 1, 16); return m.done(); }
+const tea = () => { const m = maker(); m.add(new THREE.CircleGeometry(.0355, 14).rotateX(-PI / 2), (x, y, z) => blend(hex('#b9762c'), hex('#e6ad56'), min(1, Math.hypot(x, z) * 26))); return m.done(); };
+export function createTeaThings(K, at) {
+  const { look, w } = K, root = new THREE.Group(), own = [], skin = look.toon({ kind: 'plain', vertexColors: true, side: THREE.DoubleSide, glow: .16, gloss: 1.6 }), glow = look.toon({ kind: 'plain', vertexColors: true, glow: 1 }), N = 5; root.name = 'snow tea'; root.position.set(at.x, at.y, at.z);
+  const mesh = (g, mat, name, n) => { own.push(g); const o = n ? new THREE.InstancedMesh(g, mat, n) : new THREE.Mesh(g, mat); o.name = 'tea ' + name; o.receiveShadow = !n; if (n) o.frustumCulled = false; root.add(o); return o; };
+  mesh(still(), skin, 'table'); mesh(lamps(), glow, 'lanterns'); const pot = mesh(teapot(), skin, 'pot'), cups = mesh(cup(), skin, 'cups', 4), teas = mesh(tea(), skin, 'in the cups', 4), M = new THREE.Matrix4(), S = new THREE.Vector3(), V = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Q = new THREE.Quaternion();
+  const flow = mesh(new THREE.CylinderGeometry(.0034, .0026, 1, 6).translate(0, .5, 0), look.toon({ kind: 'plain', color: '#d99a45', glow: .5 }), 'stream'); flow.visible = false;
+  // the warm light on the ice round the table, and the ring of light round each lantern: soft rounds that add up
+  const P = [], U = [], J = [], A = []; const round = (x, y, z, r, k, flat) => { const n = P.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(x, y, z); U.push(a * r, b * r); A.push(k, flat); } J.push(n, n + 1, n + 2, n, n + 2, n + 3); }; round(-.45, .03, .3, 1.9, .48, 1); for (const l of LAMPS) round(...l, .55, .8, 0);
+  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); hg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); hg.setAttribute('aK', new THREE.Float32BufferAttribute(A, 2)); hg.setIndex(J); hg.boundingSphere = new THREE.Sphere(new THREE.Vector3(-.5, .7, .4), 2.2);
+  const hm = new THREE.ShaderMaterial({ name: 'tea halo', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: 'attribute vec2 aK;varying vec2 vU;varying float vK;void main(){vU=sign(uv);vK=aK.x;vec4 p=aK.y>.5?modelViewMatrix*vec4(position+vec3(uv.x,0.,uv.y),1.):modelViewMatrix*vec4(position,1.)+vec4(uv,0.,0.);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec2 vU;varying float vK;void main(){float d=max(0.,1.-length(vU));gl_FragColor=vec4(vec3(1.,.58,.24)*d*d*vK,1.);}' }), halo = mesh(hg, hm, 'warm light'); halo.renderOrder = 6;
+  // steam: small soft puffs that rise and lean away from who blows
+  const n = 26, sp = new Float32Array(n * 3), sa = new Float32Array(n * 2), sg = new THREE.BufferGeometry(), puffs = Array.from({ length: n }, () => ({ t: 9, l: 1, x: 0, y: 0, z: 0, u: 0, v: 0 })); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('aS', new THREE.BufferAttribute(sa, 2)); let next = 0;
+  const sm = new THREE.ShaderMaterial({ name: 'tea steam', transparent: true, depthWrite: false, uniforms: { uH: { value: 900 } }, vertexShader: 'attribute vec2 aS;uniform float uH;varying float vA;void main(){vA=aS.y;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=aS.x*uH/max(.3,-p.z);}', fragmentShader: 'varying float vA;void main(){float d=max(0.,1.-length(gl_PointCoord-.5)*2.);gl_FragColor=vec4(.93,.97,1.,d*d*vA);}' }), steam = new THREE.Points(sg, sm); steam.name = 'tea steam'; steam.frustumCulled = false; steam.renderOrder = 7; own.push(sg); root.add(steam);
+  const seat = i => SEATS[i], rest = i => { const s = seat(i), r = .36 / Math.hypot(s.x, s.z); return [s.x * r, TOP, s.z * r]; }, G = {
+    root, pot, rest, at, seat, level: [1, 1, 1, 1],
+    cup(i, p = rest(i), q = null, k = G.level[i]) { G.level[i] = k; M.compose(V.set(p[0], p[1], p[2]), q || Q.identity(), S.set(1, 1, 1)); cups.setMatrixAt(i, M); V.set(0, .014 + .026 * k, 0); if (q) V.applyQuaternion(q); V.x += p[0]; V.y += p[1]; V.z += p[2]; const r = .6 + .4 * k; M.compose(V, Q.identity(), S.set(k > .02 ? r : 0, 1, k > .02 ? r : 0)); teas.setMatrixAt(i, M); cups.instanceMatrix.needsUpdate = teas.instanceMatrix.needsUpdate = true; },
+    stream(a, b) { flow.visible = !!a; if (!a) return; flow.position.set(...a); V.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = V.length() || .01; flow.scale.set(1, l, 1); flow.quaternion.setFromUnitVectors(Y, V.divideScalar(l)); },
+    puff(x, y, z, u = 0, v = 0, long = 1) { Object.assign(puffs[next = (next + 1) % n], { t: 0, l: (1.1 + Math.random() * .8) * long, x: x + (Math.random() - .5) * .025, y, z: z + (Math.random() - .5) * .025, u: u + (Math.random() - .5) * .05, v: v + (Math.random() - .5) * .05 }); },
+    update(dt) { sm.uniforms.uH.value = (w.renderer?.domElement?.height || 900) * .9; puffs.forEach((q, i) => { q.t += dt; const k = min(1, q.t / q.l); q.y += dt * .11; q.x += q.u * dt; q.z += q.v * dt; sp[i * 3] = q.x; sp[i * 3 + 1] = q.y; sp[i * 3 + 2] = q.z; sa[i * 2] = .05 + .09 * k; sa[i * 2 + 1] = k >= 1 ? 0 : .34 * sin(PI * k ** .7); }); sg.attributes.position.needsUpdate = sg.attributes.aS.needsUpdate = true; },
+    dispose() { root.removeFromParent(); cups.dispose(); teas.dispose(); for (const g of own) g.dispose(); hm.dispose(); sm.dispose(); },
+  }; for (let i = 0; i < 4; i++) G.cup(i); w.scene.add(root); return G;
+}

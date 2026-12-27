@@ -6,7 +6,7 @@
 // drawn (and asked) again. What comes back into the picture is always drawn at once. The answer comes a picture or two later, never do we wait for it.
 // In the same place: what is only a speck is left out, and what is far gets its simpler form (lighter.js). Nobody who owns such a thing has to know.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { simplify, pick, fit, keep, createSlicer, wide, squares, FINE } from './lighter.js'; import { request } from './thin.js'; import { shut } from './covered.js';
+import { simplify, pick, fit, keep, ours, createSlicer, wide, squares, FINE } from './lighter.js'; import { request } from './thin.js'; import { shut } from './covered.js';
 
 export const RULE = { near: 9, ask: 8, hide: 20, step: .6, far: .045, turn: .99996, sure: 2, speck: 5 }; // near: metres in which nothing is left out; ask: pictures between two questions; hide: most pictures left out in a row; step: metres you may move meanwhile, far: and for every metre it is away that much more; turn: cosine of what you may turn (half a degree) for what lies on the edge of the picture; sure: no's in a row before we believe it; speck: points on the screen
 const HOUSE = /^(garden|house):/; const TURTLE = /^lt_/, FACE = /^lt_head/; // the turtles under the lands: they hardly move, so how far off they are is known well enough. The head of the one under you is painted finely: a coarse form pulls light streaks over it
@@ -54,6 +54,7 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
     const r = g.drawRange, a = r.start, b = r.count; r.start = f.start; r.count = f.count; try { draw.call(self, c, scene, g, m, o, group); } finally { r.start = a; r.count = b; }
   }
   renderer.renderBufferDirect = function (c, scene, g, m, o, group) {
+    if (!group) ours(g);
     if (!group) keep(g);
     if (live && g.drawRange.count === 0 && !group) { if (blank.has(o)) return; blank.add(o); } // nothing in it now (rain on a dry day): once, so its paint is ready, and then not until there is something
     if (!live || group || c.layers.mask & NONE) return draw.call(this, c, scene, g, m, o, group);
