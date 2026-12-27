@@ -47,7 +47,6 @@ export async function dressRoad(X, { cow, group, slag = [], pack = () => null })
     if (!r.gate) lay('mouth', r.x + x * (l + 2), 0, r.z + z * (l + 2), yaw + PI); }
   for (const h of C.hazards) if (h.cow) lay('hammer_frame', h.x, h.y - 8, h.z);
   const [g2, g3] = cow.gates; lay('gate2', g2.x, 0, g2.z, PI / 2); lay('gate3', g3.x, 0, g3.z, PI / 2);
-  const lift = cow.lift; lay('lift', lift.low.x, .1, lift.low.z); lay('lift', lift.high.x, .1, lift.high.z);
   const SHADE = 30; /* metres: a shadow further away is not in the picture of the light */ const still = {}, afar = {}, whole = (k, light) => { const g = together(lots[k].map(([n, m]) => [G.geo(n, light), m])), m = solid(g); own.push(g); if (w.tier !== 'high') g.userData.shade = .4; /* unseen.js */ m.name = 'cow look ' + k + (light && !low ? ' afar' : ''); return m; };
   for (const k in lots) { still[k] = whole(k, low); if (low) continue; const m = whole(k, true); m.visible = false; m.geometry.computeBoundingBox(); afar[k] = { m, b: m.geometry.boundingBox, on: false }; } // a stretch you are not near is drawn in its light form
   // ---- what moves
@@ -55,6 +54,7 @@ export async function dressRoad(X, { cow, group, slag = [], pack = () => null })
   const door = hung('gate2_door', g2, G.at.gate2_door), wheel = hung('gate2_wheel', g2, G.at.gate2_wheel), up = G.at.gate2_door[1], left = hung('gate3_door', g3, [-1.35, 0, -.4]), right = hung('gate3_door', g3, [1.35, 6, -.4], PI);
   const live = what => cow.parts.filter(q => q.what === what).map(q => q.s), sets = [['rock', live('rock'), s => at(s.cx ?? s.x, (s.cy ?? s.y) - 2.1, s.cz ?? s.z)], ['boat', live('boat'), s => at(s.cx ?? s.x, s.cy ?? s.y, s.cz ?? s.z)], ['sink', live('sink'), s => at(s.cx ?? s.x, s.cy ?? s.y, s.cz ?? s.z, s.x)], ['press', live('press'), s => at(s.cx ?? s.x, (s.cy ?? s.y) - s.h, s.cz ?? s.z)]].map(([n, l, f]) => ({ m: many(n, l), l, f }));
   const rams = C.hazards.filter(h => h.cow), ram = many('hammer', rams), v = cow.chain, chain = solid(geo('chain')); chain.position.set(v.x, v.y, v.z); chain.scale.y = v.L / 9.4;
+  const lift = cow.lift, bowl = solid(geo('lift')); bowl.name = 'cow bowl'; const swing = l => { const q = me.x < -140 ? l?.high || lift.high : l?.low || lift.low; bowl.position.set(q.x, (q.y || 0) + .1, q.z); bowl.rotation.y = q.turn || 0; bowl.visible = hypot(me.x - q.x, me.z - q.z) < 90; }; swing(); // the bowl on its chains: of the two you see the one on your side, and it moves when you ride (peak_liftride.js)
   // ---- the camps, as soon as the pieces of the Horned Gate are there
   let camp = false; const camped = {}; function camps() { const P = pack(); if (!P) return; camp = true; const by = {}; const put = (n, x, y, z, yaw) => (by[stretch(x, z)] ||= []).push([P.geo(n, true), at(x, y, z, yaw)]);
     for (const [n, i, side, turn] of CAMPS) { const a = LINE[Math.floor(i)], b = LINE[min(LINE.length - 1, Math.floor(i) + 1)], k = i % 1, x = a[0] + (b[0] - a[0]) * k, z = a[1] + (b[1] - a[1]) * k, l = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, q = [x + nx * side, z + nz * side]; put(n, q[0], cow.road.top(...q), q[1], atan2(-nx * side, -nz * side) + (turn === PI ? 0 : turn)); }
@@ -66,7 +66,8 @@ export async function dressRoad(X, { cow, group, slag = [], pack = () => null })
   const beast = less ? ['lt_limbs', 'lt_head', 'lt_shell'].map(n => w.scene.getObjectByName('turtle')?.getObjectByName(n)) : [], rest = [false, false], hush = (i, on) => { if (on === rest[i]) return; rest[i] = on; for (const o of i ? beast.slice(1) : beast.slice(0, 1)) if (o) o.visible = !on; if (i) for (const k of AWAY) for (const m of [still[k], camped[k]]) if (m) m.visible = !on; };
   return {
     far: F, still,
-    update(t, dt, R) {
+    update(t, dt, R, bowls) {
+      swing(bowls);
       F.update(t); if (!camp) camps(); const k = ease(g2.k ?? 0), q = ease(g3.k ?? 0); door.position.y = up + 5.6 * k; if (R.done[0]) turned += dt * .7; wheel.rotation.z = turned; // the lava turns the wheel, the wheel lifts the door
       left.position.x = -1.35 - 2.6 * q; right.position.x = 1.35 + 2.6 * q;
       for (const { m, l, f } of sets) { l.forEach((s, i) => m.setMatrixAt(i, f(s))); m.instanceMatrix.needsUpdate = true; m.visible = me.x < -120; }
