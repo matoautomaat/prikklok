@@ -32,7 +32,7 @@ export function beginOpen(store, { C, W, player, ticket, animals, startled, at, 
 export const beginHall = (store, { C, W, player, setup, hunt }) => record(store, fightPath(C, setup, player, W), hunt, null, null);
 function record(store, path, hunt, open, had) {
   const { F } = path, recording = createTape(), first = JSON.stringify(carryOut(F));
-  let pending = null, staged = null, cut = null, left = null; // left: the charges at the end; cut: the recording up to the last animal that fell, for when the fight breaks off halfway
+  let rid = null, pending = null, staged = null, cut = null, left = null; // left: the charges at the end; cut: the recording up to the last animal that fell, for when the fight breaks off halfway
   // main.js already drives W.step. Stage canonical axes before it, then use
   // the same buttons for combat. Headless callers advance both clocks at once.
   function prepare(input, I) {
@@ -47,10 +47,13 @@ function record(store, path, hunt, open, had) {
     if (F.result) left ??= carryOut(F);
     if (open && !F.result && F.events.some(e => e.type === 'death' && e.to && e.to.id !== 'echo')) cut = recording.encode();
   }
+  // FINALE: the long film begins, so it is decided; the last blow falls in the next step. The whole recording with that step goes on the phone now. Should the
+  // phone close the game during the film without a word, the store sends it the next time you open the game. finish() has the same request id: it is paid once.
+  function hold() { if (rid || pending || staged || F.result || F.horde?.ticket || !store.hold) return; try { rid = store.hold('huntEnd', { hunt, ...(open ? { open } : {}), tape: recording.encode({}) }); } catch (e) { console.error('sky: laying a fight ready', e); } }
   // The store keeps the whole recording on the phone until the service has answered, and cuts a long one in parts.
   function finish() {
     if (pending) return pending;
-    pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), ...(F.horde?.ticket ? { picks: F.picks } : {}), tape: recording.encode() }).catch(error => { pending = null; throw error; });
+    pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), ...(F.horde?.ticket ? { picks: F.picks } : {}), ...(rid ? { rid } : {}), tape: recording.encode() }).catch(error => { pending = null; throw error; });
     if (F.result && !F.horde?.ticket) sent(store, pending, hunt, had, left); // CARRY
     return pending;
   }
@@ -66,5 +69,5 @@ function record(store, path, hunt, open, had) {
     if (pending) await pending.catch(() => {});
     if (!pending) return store.do('huntEnd', { hunt, retreat: true });
   }
-  return { F, prepare, step, advance: step, finish, keep, broken, retreat, hunt, open, get waiting() { return !!pending; } };
+  return { F, prepare, step, advance: step, finish, hold, keep, broken, retreat, hunt, open, get waiting() { return !!pending; } };
 }
