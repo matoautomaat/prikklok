@@ -16,7 +16,7 @@ import { beginOpen } from '../../web/sky/combat/profile_record.js';
 import { createAlongside } from '../../web/sky/combat/along.js';
 import { createArmed } from '../../web/sky/combat/armed.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
-import { stillThere, fought, placeOf } from '../../web/sky/echo/same_fight.js';
+import { stillThere, fought, placeOf, AHEAD } from '../../web/sky/echo/same_fight.js';
 import { createWild } from '../../web/sky/echo/wild.js';
 import { createNav } from '../../web/sky/echo/nav.js';
 
@@ -58,6 +58,9 @@ test('the page keeps the one a friend fights in the place of the next one, and l
   assert.ok(k.some(q => q.id === w.id)); assert.equal(k.filter(q => placeOf(q) === placeOf(w)).length, 1, 'one animal in one place'); assert.equal(stillThere(l, [], now, C.homes), l);
   for (const gone of [{ dead: true }, { over: true }, { seen: false }, { f: { echo: true } }]) assert.deepEqual(fought(fight(w.id, gone)), []); assert.deepEqual(fought(undefined), []);
   assert.equal(stillThere(l, ids, w.until + STILL, C.homes), l); for (const bad of ['', 'x', 'elder.a.1', '__proto__', 'meadow1.0.99999999999']) assert.equal(stillThere(l, [bad], now, C.homes), l);
+});
+test('the clock of a friend is ahead: what he already fights stands there for you too, and nothing that comes much later', () => {
+  let n = 0; for (let t = T0; t < T0 + 3600e3; t += 300e3) for (const w of wildsAt(t, C.homes)) { const now = w.since - 4000, l = wildsAt(now, C.homes); if (l.some(q => q.id === w.id)) continue; n++; const k = stillThere(l, [w.id], now, C.homes); assert.deepEqual(k.filter(q => placeOf(q) === placeOf(w)).map(q => q.id), [w.id], 'one in that place'); assert.equal(stillThere(l, [w.id], w.since - AHEAD - 1000, C.homes), l); } assert.ok(n > 50);
 });
 // The whole way of the page: you arrive just after the change, with the next animal already there; the friend is seen a moment later.
 function arrive(kept, quick = false) {
