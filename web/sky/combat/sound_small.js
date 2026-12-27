@@ -1,4 +1,4 @@
-// Real recordings for the five ordinary spells you use most: 38 a ball of fire, 16 a blow that comes again, 19 a ride on a cloud, 23 a ring of light, 42 swallow arrows. Made by art/sky/ult_sound/fight_small.py, sources in docs/SPELL-SOUND-SOURCES.md.
+// Real recordings for ordinary spells. The five you use most: 38 a ball of fire, 16 a blow that comes again, 19 a ride on a cloud, 23 a ring of light, 42 swallow arrows. And the one sound that carries 9, 39, 45, 51, 50 and 21. Made by art/sky/ult_sound/fight_small.py, sources in docs/SPELL-SOUND-SOURCES.md.
 // The spells ask for their sounds by the old names; S.play() of sound_spells.js takes the recording instead as soon as it is there. Until then, or without a line, the worked-out sound plays.
 // What you hear a hundred times a day is never twice the same: two takes in turn, and each a hair higher or lower.
 const at = f => new URL(`../assets/spell/${f}.mp3`, import.meta.url).href;
@@ -8,6 +8,7 @@ export const SMALL = {
   19: { puff: ['cloud_puff'], step: ['cloud_step'], burst: ['cloud_storm'], wave: ['cloud_land'] },
   23: { draw: ['ring_draw'], ping: ['ring_ping_a', 'ring_ping_b'], off: ['ring_off'], shatter: ['ring_shatter'] },
   42: { call: ['swallow_call'], snap: ['swallow_bow_a', 'swallow_bow_b'], wings: ['swallow_wings'], tick: ['swallow_tick'] },
+  9: { cry: ['phoenix_cry'] }, 39: { gong: ['sun_gong'], roar: ['sun_flames'] }, 45: { bark: ['fox_yap_a', 'fox_yap_b'] }, 51: { low: ['turn_low'] }, 50: { clang: ['shield_clang_a', 'shield_clang_b'] }, 21: { thump: ['ram_thump_a', 'ram_thump_b'] },
 };
 const turn = new Map();
 // has(name): is it there? -> { name, rate } or null
