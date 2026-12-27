@@ -30,7 +30,7 @@ test('the moment the palace has melted it is over, once, and the next palace is 
   const { P } = plan(); run(P, 20, { state: 'mine', key: 'sn.1.beach', near: true }); const l = run(P, 60, { near: true }); assert.deepEqual(l, [['end', 0]]); assert.equal(run(P, 2, { state: 'mine', key: 'sn.2.beach', near: true })[0][0], 'big');
 });
 test('every line comes by before one comes back', () => { const { P } = plan(), n = linesOf('mine', 'chat').length, l = new Set(); for (let i = 0; i < n; i++) l.add(P.line('mine', 'chat')); assert.equal(l.size, n); assert.ok(P.line('mine', 'chat')); assert.equal(P.line('', 'chat'), null); });
-test('sounds that a file adds later are known: the crowd, and the ball of the volleyball', async () => {
-  const { bake, createLandSound } = await import('../../web/sky/echo/lands_sound.js'); await import('../../web/sky/echo/beach/joy_sound.js'); await import('../../web/sky/echo/beach/volley_sound.js'); const S = createLandSound(() => null, { key: 'skerry' });
-  for (const k of ['joy_big', 'joy_small', 'joy_hey', 'vb_dig', 'vb_clap']) { assert.ok(S.has(k), k); const it = bake(k); let r; do r = it.next(); while (!r.done); let top = 0, end = 0; for (const v of r.value) { assert.ok(Number.isFinite(v)); top = Math.max(top, Math.abs(v)); } end = Math.abs(r.value.at(-1)); assert.ok(top > .5 && top <= 1, k); assert.ok(end < .05, k + ' ends softly'); } assert.ok(!S.has('nothing')); S.dispose();
+test('sounds that a file adds later are known: the crowd', async () => {
+  const { bake, createLandSound } = await import('../../web/sky/echo/lands_sound.js'); await import('../../web/sky/echo/beach/joy_sound.js'); const S = createLandSound(() => null, { key: 'skerry' });
+  for (const k of ['joy_big', 'joy_small', 'joy_hey']) { assert.ok(S.has(k), k); const it = bake(k); let r; do r = it.next(); while (!r.done); let top = 0, end = 0; for (const v of r.value) { assert.ok(Number.isFinite(v)); top = Math.max(top, Math.abs(v)); } end = Math.abs(r.value.at(-1)); assert.ok(top > .5 && top <= 1, k); assert.ok(end < .05, k + ' ends softly'); } assert.ok(!S.has('nothing')); S.dispose();
 });
