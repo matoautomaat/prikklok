@@ -229,7 +229,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     if (rest.length) { const P = batch(rest, L.length, { lo: thin1?.length ? thin1 : null }); L.forEach((l, i) => P.set(i, matrix(l.x, l.y, l.z, l.yaw || 0, l.s || 1))); }
     if (glow.length) { const dark = p => ({ geometry: p.geometry, material: dim(p.material) }); o.on = batch(glow, L.length, { cast: false }); o.off = batch(glow.map(dark), L.length, { cast: false }); }
     const g = drape(at, 3.4, 5, 18, 0.045), m = new THREE.Mesh(g, poolMat); m.renderOrder = 2; G.add(m); S.own.push(g); o.pool = { g, all: g.index.array.slice(), one: g.index.count / L.length };
-    const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(at.flatMap(p => [p.x, p.h, p.z]), 3)); h.setAttribute('id', new THREE.Float32BufferAttribute(at.map((_, i) => i), 1)); const pt = new THREE.Points(h, haloMat); pt.name = 'lamp light';  pt.frustumCulled = false; pt.renderOrder = 4; G.add(pt); S.own.push(h);
+    const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(at.flatMap(p => [p.x, p.h, p.z]), 3)); h.setAttribute('id', new THREE.Float32BufferAttribute(at.map((_, i) => i), 1)); const pt = new THREE.Points(h, haloMat); pt.name = 'lamp light'; o.halo = pt; pt.frustumCulled = false; pt.renderOrder = 4; G.add(pt); S.own.push(h);
     L.forEach((l, i) => light(i));
   }
   const dims = new Map(); // the paper of a lantern that is out: old cream, no light of its own
@@ -310,7 +310,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
       const k = o.list[i]; if (k.got && o.gone[i] >= 1) { if (o.gone[i] < 2) { o.gone[i] = 2; o.P.set(i, matrix(k.x, k.y - 60, k.z, 0, 0.0001)); } continue; } if (!k.got) o.gone[i] = 0; if (Math.abs(k.z - now.z) > 80 || Math.abs(k.x - now.x) > 90) continue;
       if (k.got) o.gone[i] = Math.min(1, o.gone[i] + dt * 3.2); const g = o.gone[i], e = camera.position, near = Math.min(1, Math.max(0, (Math.sqrt((k.x - e.x) ** 2 + (k.y - e.y) ** 2 + (k.z - e.z) ** 2) - eye) / 2)); o.P.set(i, matrix(k.x, k.y + Math.sin(real * 2.2 + i * 0.7) * 0.07 + g * 1.5, k.z, real * (2.1 + g * 22) + i * 0.45, Math.max(0.0001, gold * near * (1 - g * g))));
     }
-    if (S.lamps) for (let i = 0; i < C.lanterns.length; i++) { const l = C.lanterns[i]; const b = burns(l); if (S.lamps.lit && S.lamps.lit[i] !== b) light(i); if (i < ON) lampOn[i] += ((b ? 1 : 0) - lampOn[i]) * Math.min(1, dt * (b ? 3.5 : 20)); }
+    if (S.lamps) { let lit = C.lanterns.length > ON; /* more than it can say: always */ for (let i = 0; i < C.lanterns.length; i++) { const l = C.lanterns[i]; const b = burns(l); if (S.lamps.lit && S.lamps.lit[i] !== b) light(i); if (i < ON) lampOn[i] += ((b ? 1 : 0) - lampOn[i]) * Math.min(1, dt * (b ? 3.5 : 20)); if (lampOn[i] > 0.003) lit = true; } if (S.lamps.halo) S.lamps.halo.visible = lit; /* no lamp burns: nothing to draw */ }
     if (S.disc && S.gongT < 12) { S.gongT += dt; const g = S.gong; S.disc.set(0, matrix(g.x, g.y + (PIECES.gong_disc?.at?.[1] ?? 2.95) * g.s, g.z, g.yaw, g.s, undefined, undefined, Math.sin(S.gongT * 8) * Math.exp(-S.gongT * 0.7) * 0.34)); }
     fall(Math.min(dt, 0.05)); nature.update?.(real, dt, now); fx.update(dt, camera);
   }
