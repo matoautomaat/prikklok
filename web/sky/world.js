@@ -11,7 +11,7 @@
 //   light(name, share)     one light over all others ('moon', 'golden', 'dusk' ...; null: none), for a meeting or a memory
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt, DT } from './sim.js';
-import { createCamera } from './camera.js';
+import { createCamera, clear as clear_ } from './camera.js';
 import { createHerds, DOT } from './herd.js';
 import { inTheWay } from './aside.js'; // PLAY
 import { plainLook, plainNature, plainPeople, plainFx, plainPieces } from './plain.js';
@@ -117,6 +117,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     if (veil > 0.9 && !CULL.every) { camera.getWorldDirection(V); FR.planes[4].normal.copy(V).negate(); FR.planes[4].constant = V.dot(e) + 58; } // through a window you see the garden and the sky, not the isles far behind the hedge
     if (S?.lamps?.pool) pools(CULL.every);
     CULL.dot = DOT[name] * 2 * Math.tan(camera.fov * Math.PI / 360) / (H0 || 390); H?.cull(CULL); nature.cull?.(FR.planes, CULL.every, name === 'high' ? 0 : CULL.dot); if (playing && !CULL.hid && C) for (const f of C.falls) if (behind(f, e)) { CULL.hid = true; break; }
+    if (playing && !CULL.hid && C && cam.view?.clearance) { clear_.tight = true; CULL.hid = clear_(C, now.x, now.y + 1.35, now.z, e.x, e.y, e.z) < 1; clear_.tight = false; } // VANISH: in a fight: whatever solid thing stands there, not only the models of herd.js
     if (playing && !CULL.hid) for (const p of posts) if (covers(p, e)) { CULL.hid = true; break; }
     const film = brawl > .5 && scene.children.some(o => o.visible && o.name === 'combat-finale-space'); // FINALE: a friend's film: he is the one you look at, he never steps aside
     for (const c of people.list.values()) { const p = c.root.position, d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); c.eye = d; people.detail(c, d > (c.lightAt || (name === 'high' ? 30 : 16)));
