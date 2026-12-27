@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createCore } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { createStore } from '../../web/sky/echo/store.js';
-import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
+import { wildsAt, GRACE } from '../../web/sky/echo/rules/wilds.js';
 import { serverEngine } from '../../web/sky/combat/profile_server.js';
 import { beginOpen } from '../../web/sky/combat/profile_record.js';
 import { createTickets } from '../../web/sky/combat/tickets.js';
@@ -43,6 +43,22 @@ test('a fight that is being paid is never given up', async () => {
   const P = await phone(), w = alone(P.G.now), [t] = await P.ticket(w.home, [w.id]), d = begin(P, w, t); for (let i = 0; i < 30; i++) d.step({}); const said = P.G.asked.length;
   d.finish().catch(() => {}); assert.ok(d.waiting); d.unused?.(); await nap(20); assert.ok(!P.G.asked.slice(said).some(([a, x]) => a === 'huntEnd' && x.retreat), 'no word of leaving');
   const Q = await phone(), [q] = await Q.ticket(w.home, [w.id]), e = begin(Q, w, q), n = Q.G.asked.length; e.F.result = 'win'; e.unused?.(); await nap(20); assert.equal(Q.G.asked.length, n, 'won, and its last step still comes');
+});
+test('a win laid ready on the phone during its film is never given up: closed halfway, it is still sent and paid by the rules', async () => {
+  const P = await phone(), w = alone(P.G.now), [t] = await P.ticket(w.home, [w.id]), d = begin(P, w, t); let laid = null; const hold = P.s.hold; P.s.hold = (a, x) => { laid = x; return 'laid-ready-1'; };
+  for (let i = 0; i < 30; i++) d.step({}); d.F.finale = null; d.hold(); assert.ok(laid, 'it lies ready'); const n = P.G.asked.length; d.unused(); await nap(20); assert.equal(P.G.asked.length, n, 'no word of leaving'); assert.ok(!P.db.S.players.me.near.find(q => q.id === t.hunt).out, 'the service still waits for it'); P.s.hold = hold;
+});
+test('a result that is still on its way over a bad line is not closed by leaving', async () => {
+  const P = await phone(), w = alone(P.G.now), [t] = await P.ticket(w.home, [w.id]), d = begin(P, w, t), sent = [], ask = P.s.do; for (let i = 0; i < 30; i++) d.step({});
+  P.s.do = (a, x) => { sent.push([a, !!x.retreat]); return Promise.reject(Object.assign(new Error('kept'), { code: 'kept' })); }; d.F.result = 'lose'; await d.finish().catch(() => {}); d.unused(); await nap(5); P.s.do = ask;
+  assert.deepEqual(sent, [['huntEnd', false]]);
+});
+test('leaving never touches the fight of somebody else, also when he has it from your ticket', async () => {
+  const G = { now: 1798359600000 }, db = memoryDb(), core = createCore(db, undefined, async () => serverEngine), run = (staff, action, args = {}) => core.run({ staff, action, args, now: G.now, roll: () => .4 });
+  for (const k of ['an', 'bo']) { await run(k, 'start', { species: 'porsela' }); await run(k, 'hero', { enter: true }); }
+  const w = alone(G.now), q = { ready: true, land: 'isles', version: HUNT_VERSION, map: C.seed, ids: [w.id] }, a = await run('an', 'hunt', q); G.now = w.until + GRACE + 1500; const b = await run('bo', 'hunt', q); assert.notEqual(a.hunt, b.hunt); // his visit is over: Bo has it because An still fights
+  await run('an', 'huntEnd', { hunt: a.hunt, retreat: true }); const his = () => db.S.players.bo.near.find(h => h.id === b.hunt); assert.ok(his() && !his().out && his().animals.length === 1); assert.deepEqual(his().late, [w.id], 'and it stays good for him');
+  await assert.rejects(run('an', 'huntEnd', { hunt: b.hunt, retreat: true })); assert.ok(!his().out, 'nobody can end the fight of another');
 });
 test('the next visit has other animals: they are asked for at once, the same ones only once in five seconds', async () => {
   let T = 0; const asked = [], store = { now: () => 1000, do: async (a, x) => { asked.push(x.ids); return { ready: true, hunt: 'h' + asked.length, at: 1000, setup: { version: HUNT_VERSION, map: 1, animals: x.ids.map(id => ({ id })) } }; } };

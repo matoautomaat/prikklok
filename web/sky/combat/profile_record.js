@@ -32,7 +32,7 @@ export function beginOpen(store, { C, W, player, ticket, animals, startled, at, 
 export const beginHall = (store, { C, W, player, setup, hunt }) => record(store, fightPath(C, setup, player, W), hunt, null, null);
 function record(store, path, hunt, open, had) {
   const { F } = path, recording = createTape(), first = JSON.stringify(carryOut(F));
-  let rid = null, pending = null, staged = null, cut = null, left = null; // left: the charges at the end; cut: the recording up to the last animal that fell, for when the fight breaks off halfway
+  let rid = null, told = false, pending = null, staged = null, cut = null, left = null; // left: the charges at the end; cut: the recording up to the last animal that fell, for when the fight breaks off halfway
   // main.js already drives W.step. Stage canonical axes before it, then use
   // the same buttons for combat. Headless callers advance both clocks at once.
   function prepare(input, I) {
@@ -53,7 +53,7 @@ function record(store, path, hunt, open, had) {
   // The store keeps the whole recording on the phone until the service has answered, and cuts a long one in parts.
   function finish() {
     if (pending) return pending;
-    pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), ...(F.horde?.ticket ? { picks: F.picks } : {}), ...(rid ? { rid } : {}), tape: recording.encode() }).catch(error => { pending = null; throw error; });
+    told = true; pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), ...(F.horde?.ticket ? { picks: F.picks } : {}), ...(rid ? { rid } : {}), tape: recording.encode() }).catch(error => { pending = null; throw error; });
     if (F.result && !F.horde?.ticket) sent(store, pending, hunt, had, left); // CARRY
     return pending;
   }
@@ -65,7 +65,7 @@ function record(store, path, hunt, open, had) {
     return pending = store.do('huntEnd', { hunt, open, tape: cut });
   }
   // AGAIN: in the open world you ran off or lost, and nobody fell. The service is told so in one small question: else it gives this same used ticket for a minute more, and no blow begins a fight.
-  function unused() { if (open && !pending && !cut && F.result !== 'win') store.do('huntEnd', { hunt, retreat: true }).catch(() => {}); }
+  function unused() { if (open && !told && !pending && !cut && !rid /* a result that was sent or laid ready may still be on its way: never closed before it arrives */ && F.result !== 'win') store.do('huntEnd', { hunt, retreat: true }).catch(() => {}); }
   async function retreat() {
     if (open) return; // a ticket nobody used simply gets old
     if (pending) await pending.catch(() => {});
