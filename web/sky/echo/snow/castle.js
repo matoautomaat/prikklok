@@ -102,6 +102,12 @@ export function createCastle(K) {
   function time(t) { T = t; ice.u.uT.value = t; ice.u.uOpen.value = smooth(63.9, 64.6, t) * (1 - smooth(66.2, 67.5, t)); seen.update(eye, false); for (const n of SHOW.film) { const o = mesh[n]; if (!o) continue; if (n === 'halo') { o.visible = t > 60 && SHOW[mode].includes(n); continue; } const c = upTo(o.geometry, t); o.geometry.setDrawRange(0, c * 3); o.visible = c > 0 && SHOW[mode].includes(n); } if (disc) { disc.position.y = where(t); disc.visible = t > 54 && t < LIFT.t1 && mode !== 'out'; } if (casts) casts.visible = t > 50; shine(); }
   function shine() { for (const g of glow) g.set(up * 65, melted, mode === 'in' ? 0 : clamp((T - 76) / 3)); if (mesh.halo) mesh.halo.visible = T > 60 && melted < .3 && SHOW[mode].includes('halo'); }
   function view(v) { if (v === mode && glow.length) return; mode = v; time(T); }
+  // from outside: a zone whose box is not in the picture is not drawn. Its ball is so wide that it nearly always counted as in view. AIR: metres to spare, for a lens that turns quickly
+  const AIR = 4, lens = new THREE.Frustum(), pv = new THREE.Matrix4(), boxes = {};
+  function beside() {
+    const c = K.w.camera; if (mode === 'out') lens.setFromProjectionMatrix(pv.multiplyMatrices(c.projectionMatrix, pv.copy(c.matrixWorld).invert()));
+    for (const n of SHOW.out) { const o = mesh[n]; if (!o) continue; if (!boxes[n]) { o.geometry.computeBoundingBox(); boxes[n] = o.geometry.boundingBox.clone().translate(root.position).expandByScalar(AIR); } if (mode !== 'out' || lens.intersectsBox(boxes[n])) o.layers.enable(0); else o.layers.disable(0); }
+  }
   const at = p => ({ x: H.x + p[0], y: p[1], z: H.z + p[2], yaw: p[3] || 0 });
   return {
     root, build: () => (made ||= make()), time, view, melt(k) { melted = ice.u.uMelt.value = clamp(k); shine(); }, lit(k) { up = clamp(k); ice.u.uLit.value = up * 65; shine(); },
@@ -109,7 +115,7 @@ export function createCastle(K) {
     inside(x, y, z) { const a = x - H.x, b = z - H.z; if (hypot(a - WELL.x, b - WELL.z) < WELL.r && y > 4 && y < 26) return 1; if (y < 4 || y > 13.4 || abs(a) > 9.8) return 0; return smooth(6.6, 5.4, b) * smooth(-10.4, -9.4, b); },
     part(id) { const p = parts[id]; if (!p) return null; const b = p.box, q = GROW.find(g => g[0] === id); return { box: { min: at(b), max: at(b.slice(3)) }, front: t => { const k = clamp((t - q[1]) / q[2]); return id === 'slide' ? at(SLIDE[Math.round(k * (SLIDE.length - 1))]) : { x: H.x + (b[0] + b[3]) / 2, y: mix(b[1], b[4], k), z: H.z + b[5] }; } }; },
     get calls() { return Object.values(mesh).filter(o => o.visible).length + glow.reduce((n, g) => n + g.on, 0); }, get tris() { return Object.values(mesh).reduce((n, o) => n + (o.visible ? min(o.geometry.index.count, o.geometry.drawRange.count) / 3 : 0), 0); }, mesh,
-    update() { if (!glow.length || !K.w.camera) return; eye.setFromMatrixPosition(K.w.camera.matrixWorld).sub(root.position); seen.update(eye, T >= 91 && !melted); }, // what looks away from you is left out, once all of it stands
+    update() { if (!glow.length || !K.w.camera) return; eye.setFromMatrixPosition(K.w.camera.matrixWorld).sub(root.position); seen.update(eye, T >= 91 && !melted); beside(); }, // what looks away from you is left out, once all of it stands
     dispose() { gone = true; K.w.scene.remove(root); seen.dispose(); for (const o of Object.values(mesh)) o.geometry.dispose(); for (const g of glow) g.dispose(); casts?.material.dispose(); ice.dispose(); inside.dispose(); },
   };
 }

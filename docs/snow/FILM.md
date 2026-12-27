@@ -35,4 +35,4 @@ The lamp of the game is orange. During the film the shade of the painted people 
 
 ## Tested
 `tests/sky/snow_film.test.mjs` (12 tests, the last in Chromium), `snow_song` (10), `snow_castle` (10), `snow_people` (16): passed on 27-12 after joining c31d5699. Budget, own stills: low at most 31 calls / 103k triangles, medium 39 / 127k while the stage is there; the last seconds in the real land 62 / 153k on low.
-Seen as stills, 844x390 and 390x844. Not tried: a real phone, the film started by the quest itself, `K.still` seen, sounds by ear. Her new face (art/sky/eira_face.py) is in the recording docs/ice/film_v3.mp4.
+Seen as stills, 844x390 and 390x844. Not tried: a real phone, the film started by the quest itself, `K.still` seen, sounds by ear. The recording docs/ice/film_v3.mp4 was made on 27-12 from the code of 8cf8c877, with her final face (1d14775f) and the ice colour 44593d06. Known: from 9 to 14 s the white tip of one loose piece shows against the inside of the hood, right of her face; it does not follow the bones of her hair (24 to 27), so TUCK in people.js does not reach it.
