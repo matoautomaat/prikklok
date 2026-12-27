@@ -6,20 +6,24 @@ import { carrier, createCells } from './cells.js';
 import { createPinery } from './pinery.js';
 import { maker } from './skerry/build.js';
 import * as E from '../places/peak_east.js';
-import { rockMat, splitPeak, stones } from './peak_east/rock.js';
+import { farRidge, rockMat, splitPeak, stones } from './peak_east/rock.js';
 import { iceMat, frozenFall } from './peak_east/ice.js';
+import { createLive, layLive } from './peak_east/live.js';
 import { tuck } from './peak_east/shell.js';
 import { layPines } from './peak_east/wood.js';
 
-export function createEast(X) {
+export function createEast(X, tools) {
   const { C, w } = X, me = X.me, low = w.tier === 'low', look = w.look, root = new T.Group(), g = E.heightOf; root.name = 'east'; w.scene.add(root);
   const all = createCells({ w, root, name: 'pe' }), stone = rockMat(look), flat = look.toon({ kind: 'plain', vertexColors: true }), ice = iceMat(look), paints = new Map();
   const part = (m, far, f, shade = true) => { const M = maker(low ? 5 : 7); f(M); if (!M.count) return; const l = paints.get(m) || []; paints.set(m, l); l.push([M.done(), { far, shade }]); }, K = { C, w, low, g, E, part, stone, flat, ice, all };
   const pines = createPinery({ w, all, low });
-  splitPeak(K); stones(K); frozenFall(K); layPines(K, pines);
+  splitPeak(K); stones(K); frozenFall(K); layPines(K, pines); layLive(K);
   const carriers = [carrier(w), carrier(w, 'turtle_young')]; let undo = null; for (const [m, l] of paints) { for (const [q, o] of l) all.add(q, o); all.done(m, m === stone ? 'stone' : m === ice ? 'ice' : 'things'); } pines.done();
+  const behind = e => { const X = 334, Z = -17, dx = X - e.x, dz = Z - e.z, l = Math.hypot(dx, dz) || 1, t = (-e.x * dx + (-12 - e.z) * dz) / l; return t > 0 && t < l && Math.abs(-e.x * dz - (-12 - e.z) * dx) / l < 36.6 && e.y < 12; }; // the old mountain stands between the lens and the daughter's head
+  const far = look.glsl && farRidge(look); if (far) root.add(far.o);
+  const live = createLive(X, { ...K, root, look }, tools);
   return {
-    root, update(dt, room) { root.visible = !room; if (room) return; undo ||= tuck(w.scene, [{ sd: C.lawn, top: C.old }, { sd: C.east.sd, top: C.east.top }], E.NECKS); if (undo) for (const q of carriers) q.update(); pines.update(me); all.update(me); },
-    dispose() { root.removeFromParent(); for (const q of carriers) q.dispose(); undo?.(); all.dispose(); pines.dispose(); ice.dispose(); stone.dispose(); },
+    root, live, offers: f => live.offers(f), lights: () => live.lights(), update(dt, room) { root.visible = !room; if (room) return; live.update(dt); far?.update(me.x); undo ||= tuck(w.scene, [{ sd: C.lawn, top: C.old }, { sd: C.east.sd, top: C.east.top }], E.NECKS); if (undo) { carriers[0].update(); carriers[1].update(behind(w.camera.position)); } pines.update(me); all.update(me); },
+    dispose() { root.removeFromParent(); live.dispose(); far?.dispose(); for (const q of carriers) q.dispose(); undo?.(); all.dispose(); pines.dispose(); ice.dispose(); stone.dispose(); },
   };
 }

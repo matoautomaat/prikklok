@@ -9,7 +9,7 @@
 //   C.tend(p)       once a step: which of the two roads you are on (its resting places are C.checkpoints)
 //   C.inside(x,y,z) '' outside, or the room you are in: crack hall_a hall_b heart stairs holle descent maze krakel slide_a bowl slide_b lake
 //   C.plan          everything the picture (art/sky/peak.py) and echo/peak.js need;  C.roads.up / .down  the two ways, for tests/sky/peak.test.mjs
-import { eastOf, toneAt as eastTone, RESTS as EASTRESTS, heightOf as eastTop } from './peak_east.js'; // the Daughter's Back, the young turtle beside this one
+import { inFog, eastOf, toneAt as eastTone, RESTS as EASTRESTS, heightOf as eastTop } from './peak_east.js'; // the Daughter's Back, the young turtle beside this one
 import { empressWay } from './peak_way.js';
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
 import { createKit } from '../kit.js';
@@ -97,7 +97,9 @@ function labyrinth() { // always the same one: a tree of ways, and four walls th
 
 export const PIECES = {};
 export const TEXTS = {
-  'area.east': ['The Daughter\'s Back', '幼龟之背'], 'area.camp': ['Last Campfire', '最后的营火'], 'area.peak': ['Giants\' Mountain', '巨兽山'], 'area.under': ['Under the Mountain', '山腹深处'],
+  'area.east': ['The Daughter\'s Back', '幼龟之背'], 'area.e_fog': ['The Fog Hollows', '雾谷'],
+  'pe.ring': ['Ring', '敲钟'], 'pe.answer': ['The whole valley answers.', '整个山谷都在回应。'], 'pe.light': ['Light', '点亮'], 'pe.lamps': ['{n} more lamps in the fog', '雾里还有 {n} 盏灯'], 'pe.open': ['Seven lamps. The fog opens, and it stays open.', '七盏灯都亮了。雾散开了，以后也不会再合上。'],
+  'area.camp': ['Last Campfire', '最后的营火'], 'area.peak': ['Giants\' Mountain', '巨兽山'], 'area.under': ['Under the Mountain', '山腹深处'],
   'pk.camp': ['The mountain is not asleep', '山，没有睡着'], 'pk.up': ['Up, to the clouds', '往上，穿过云层'], 'pk.down': ['It is dark here. Your lantern lights up', '好暗，灯笼亮了'], 'pk.again': ['Back to your resting place', '回到休息的地方'], 'pk.rest': ['You can rest here', '在这里歇一歇'], 'pk.crack': ['A crack in the rock', '岩石上有一道裂缝'],
   'pk.none': ['No rope lift anywhere yet', '还没找到别的绳梯'], 'pk.door': ['Closed door', '紧闭的门'], 'pk.door2': ['{n} more lights', '还差 {n} 盏光'], 'pk.open': ['The four lights are lit. The door opens', '四盏光都亮了，大门开了'], 'pk.lift': ['A rope lift: now you get back here fast', '绳梯好了，以后很快就能回来'], 'pk.liftgo': ['Rope lift', '绳梯'], 'pk.where': ['Where to?', '去哪里？'],
   'pk.to.camp': ['Last Campfire', '最后的营火'], 'pk.to.high': ['Your highest resting place', '你到过的最高处'], 'pk.to.nian': ['Old Quarry', '老采石场'], 'pk.to.krakel': ['Below the Temple', '残庙深处'], 'pk.to.diepbek': ['Black Lake', '黑湖'], 'pk.to.donderwiek': ['The Nest', '雷巢'], 'pk.to.holle': ['The Great Door', '大门'], 'pk.quiet': ['Suddenly it is very quiet', '忽然，一片寂静'], 'pk.go': ['Come closer', '走近它'],
@@ -275,10 +277,10 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [area, x, y, z, n] of [['crags', 21, -5, 3, 2], ['crags', -14, -9, 0, 2], ['moon', 1, -12, -21, 1], ['moon', -14, -12, -33, 2], ['moon', -7, -12, -46, 1], ['crown', -34, -19, -37, 1], ['crown', -52, -19, -70, 1], ['crown', -34, -19, -60, 1], ['crown', -53, -19, -36, 1]]) home('ledge', area, x, y, z, 1.8, n);
   for (const k of [8, 9, 10, 11]) C.homes.find(h => h.id === 'pk_meadow' + k).fierce = false; // more to learn on, not more that come at you
   for (const h of C.homes) h.busy = 1; // never empty, and always back (echo/rules/wilds.js)
-  C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }, { key: 'east', x: 160, y: 0, z: -12, r: 90, mood: 'daybreak' }];
+  C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }, { key: 'east', x: 160, y: 0, z: -12, r: 90, mood: 'daybreak' }, { key: 'e_fog', x: 180, y: 0, z: 42, r: 24, mood: 'hollow' }];
   { const own = (x, z) => C.areaAt(x, z)?.key; C.toneAt = (x, z) => (x > 50 && C.lawn(x, z) > -3 ? eastTone(x, z) : own(x, z)); }
   for (const [key, x, z, yaw] of EASTRESTS) { K.checkpoint({ x, y: eastTop(x, z), z, hx: 1.6, hz: 1.6 }); const c = C.checkpoints.pop(); c.fx = sin(yaw); c.fz = cos(yaw); c.key = key; cps.east.push(c); }
-  C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : x > 60 ? C.areas[3] : z > 36 ? C.areas[0] : C.areas[1]);
+  C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : x > 60 ? C.areas[!C.fogOpen && inFog(x, z) ? 4 : 3] : z > 36 ? C.areas[0] : C.areas[1]);
   C.checkpoints.length = 0; C.checkpoints.push(...cps.up); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0; C.cps = cps; C.road = 'up';
   C.late = () => { if (C.late.done) return; C.late.done = true; for (const q of wait) { const { s, ...o } = q; void s; q.s = C.more(o); if (o.storey) q.s.storey = o.storey; } C.walls = { rock: [face.s, foot.s], ring: plan.ring.s, arch: plan.arch.s, A: C.rock.A.s, A2: C.rock.A2.s, AB: C.rock.AB.s, B: C.rock.B.s, C: C.rock.C.s, door: C.door.s, maze: C.solids.filter(s => s.wall && s.kind === 'box' && s.y < -10 && s.name !== 'door'), claws: C.solids.filter(s => s.wall && s.kind === 'cyl'), pit: C.solids.filter(s => s.kind === 'cyl' && s.y < -4 && s.y > -10 && s.h >= 5 && s.x > -40) /* the pillars and the halls beside the pit: the lens down there stays before them */ }; for (const s of C.walls.pit) s.rim = true; };
 

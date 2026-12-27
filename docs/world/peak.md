@@ -92,6 +92,25 @@ After each step a push, so that others can look and stop me.
 1. **Base.** The lead named main `6d12db1d`. This land needs the tile engine for big lands, which is only on `claude/world-big`. At `56229015` that branch has this main in it. Proposal: build there.
 2. **Light.** Clear morning in the new country (as in the pictures), or the storm of the old mountain everywhere? Proposal: morning.
 
+## Built so far
+
+1. **Ground** (step 1): land, roads, necks, far version of the old mountain.
+2. **The mountain itself**: the ridge wall has ribs and gullies. Behind the ridge road stands a chain of peaks, 10 to 66 m high, with the Split Peak (80 m, was 40) above them,
+   and one pale ridge far away. Snow lies on top and on ledges only. The frozen fall is narrow above and wide below, with rock showing through and a frozen brook to the lake.
+   The path has soft edges and no flat stones. Going into the new country, the other lands move away to 2.3 times as far, so the Ferris wheel no longer stands behind the mountain.
+3. **Begun, not finished**: ice floes, bell, seven fog lamps. They stand there; ringing, lighting and saving have not been tried in the running game.
+
+Phone quality (low), whole land loaded, standing on the ground, 20 places, eight directions: at most 118,086 triangles, from (238, 20) to the west. By the Horned Gate, (-48, 26), at most 105,629.
+`tests/sky/big/page.cjs` drops the player from 60 m up and counts while they still fall, so it can show more there (125,939 seen).
+Medium quality: 215,500 at (238, 20), because both turtles are drawn in full; the old land has up to 168,192 at that quality.
+To stay under 120,000, a turtle's head further than 135 m away is drawn coarser, and the daughter's head and shell are not drawn while the old mountain hides them.
+
+Held sideways, the lens does not tilt far enough to show the top of the Split Peak from the valley. Held upright it does.
+
+![The new country from the first hill](peak-step2.webp)
+![Looking up at the Split Peak, phone upright](peak-up.webp)
+![On the ridge, looking down](peak-down.webp)
+
 ## Look
 
 ![Cold Lake with the frozen fall and the Split Peak](peak-look-lake.webp)
