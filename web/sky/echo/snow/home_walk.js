@@ -12,12 +12,15 @@ export function createHomeWalk(K, figure, to) {
   const hidden = q => away(q) > FAR || !seen(q);
   function pace() { // with you, when you go there too: a little faster when you are ahead, never a run
     const v = hypot(me.vx || 0, me.vz || 0), d = away(b); if (v < .5 || d > 12 || (me.vx * (to.x - me.x) + me.vz * (to.z - me.z)) <= 0) return PACE; return min(FAST, max(PACE, v + (hypot(b.x - to.x, b.z - to.z) - away(to) - 1) * .5)); }
+  function round(q, d) { // you stand straight before her: past you, on the side of the middle, where there is room
+    const ux = (q[0] - b.x) / d, uz = (q[1] - b.z) / d, x = me.x - b.x, z = me.z - b.z, on = x * ux + z * uz; if (abs(me.y - b.y) > 1.5 || on < 0 || on > 2.2 || abs(x * uz - z * ux) > .85) return q; return i < way.length - 1 ? [me.x + (me.x > H.x ? -1.2 : 1.2), me.z - 1.2] : [me.x + (me.x > to.x ? -1.2 : 1.2), to.z];
+  }
   return {
     b, get step() { return i; },
     update(dt, wait = false) {
       dt = min(dt, .1); if (!(dt > 0)) return false;
       if (there) { nav.turn(b, b.x + sin(to.yaw || 0) * 4, b.z + cos(to.yaw || 0) * 4); } else if (wait) { nav.stop(b); nav.turn(b, me.x, me.z); }
-      else { const q = way[i], d = hypot(q[0] - b.x, q[1] - b.z); if (d < (i < way.length - 1 ? .7 : .2)) { if (++i >= way.length) { there = true; i--; nav.stop(b); } } else nav.go(b, q[0], q[1], pace()); held = b.stuck > .8 ? held + dt : 0; if (held > 2 && hidden(b) && hidden(to)) { nav.put(b, to.x, to.y, to.z, to.yaw || 0); y = b.y; there = true; } }
+      else { const q = way[i], d = hypot(q[0] - b.x, q[1] - b.z); if (i < way.length - 1 ? d < .7 || b.z < q[1] + .2 : d < .2 || d < 1.3 && away(to) < 1) { /* past it is there too, and beside it when you stand on her place */ if (++i >= way.length) { there = true; i--; nav.stop(b); } } else { const g = round(q, d); nav.go(b, g[0], g[1], pace()); } held = b.stuck > .8 ? held + dt : 0; if (held > 2 && hidden(b) && hidden(to)) { nav.put(b, to.x, to.y, to.z, to.yaw || 0); y = b.y; there = true; } }
       nav.move(b, dt, me); const up = max(1.1, b.v * .75) * dt; y += max(-up, min(up, b.y - y)); /* the edge of the bridge: a step, not a jolt */ figure.place(b.x, y, b.z, b.yaw); return there && abs(wrap(b.yaw - (to.yaw || 0))) < .06;
     },
     dispose() { nav.leave(b); },
