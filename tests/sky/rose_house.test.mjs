@@ -3,14 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as P from '../../web/sky/echo/rose/house_plan.js';
+import { FLAMES, ALL } from '../../web/sky/echo/rules/rose.js';
 import { ROOMS, TABLE, SEATS, POND } from '../../web/sky/places/haunt.js';
 
 const inside = (r, q, m = 0) => q.x > r.x0 + m && q.x < r.x1 - m && q.z > r.z0 + m && q.z < r.z1 - m;
 const room = id => { const r = ROOMS[id] || Object.values(ROOMS).find(q => q.id === id); return r && { x0: r.x0 ?? r.x[0], x1: r.x1 ?? r.x[1], z0: r.z0 ?? r.z[0], z1: r.z1 ?? r.z[1] }; };
-test('five candles, one in each room of the ground floor, and they wake every guest once', () => {
-  assert.equal(P.CANDLES.length, 5); assert.deepEqual(P.CANDLES.flatMap(c => c.who).sort(), [0, 1, 2, 3, 4, 5, 6]); assert.equal(P.ALL, 31);
-  for (const c of P.CANDLES) { const r = room(c.id); assert.ok(r, c.id); assert.ok(inside(r, c, .4), c.id + ' stands in its room'); assert.ok(P.WORDS[c.say], c.say); }
-  for (const c of P.CANDLES) for (const s of SEATS) assert.ok(Math.hypot(c.x - s.x, c.z - s.z) > .8, c.id + ' is not on a chair');
+test('five candles, those of the house and of the rules in the same order, and they wake every guest once', () => {
+  assert.deepEqual(P.CANDLES.map(c => [c.x, c.z]), FLAMES); assert.equal(P.ALL, ALL); assert.deepEqual(P.CANDLES.flatMap(c => c.who).sort(), [0, 1, 2, 3, 4, 5, 6]);
+  for (const c of P.CANDLES) { assert.ok(P.WORDS[c.say], c.say); assert.ok(c.top > c.y && c.top < c.y + 1.6, c.id + ' in reach'); assert.ok(c.zone); }
   assert.equal(P.count(0b10101), 3); assert.equal(P.burns(0b100, 2), true); assert.equal(P.burns(0b100, 1), false);
 });
 test('the chair too many stands in the dining room, free of the table and of the eight real chairs', () => {
@@ -30,5 +30,5 @@ test('every word is there in English and Chinese, and short', () => {
   for (const [k, v] of Object.entries(P.WORDS)) { assert.equal(v.length, 2, k); assert.ok(v[0] && v[0].length <= 68, k + ' ' + v[0].length); assert.match(v[1], /[\u4e00-\u9fff]/, k); assert.doesNotMatch(v[0], /[\u4e00-\u9fff]/, k); }
   const code = ['house.js', 'day.js'].map(f => readFileSync(new URL('../../web/sky/echo/rose/' + f, import.meta.url), 'utf8')).join('\n'); for (const m of code.matchAll(/WORDS\.([a-z]\w*)/g)) assert.ok(P.WORDS[m[1]], m[1]);
 });
-test('the scenes only show: they never write a save and never call the service', () => { for (const f of ['house.js', 'day.js', 'chair.js', 'thread.js', 'story.js']) { const s = readFileSync(new URL('../../web/sky/echo/rose/' + f, import.meta.url), 'utf8'); assert.doesNotMatch(s, /localStorage|store\.(run|act|send)|fetch\(/, f); } });
+test('the scenes only show: they never write a save and never call the service', () => { for (const f of ['house.js', 'day.js', 'chair.js', 'thread.js', 'story.js', 'table.js']) { const s = readFileSync(new URL('../../web/sky/echo/rose/' + f, import.meta.url), 'utf8'); assert.doesNotMatch(s, /localStorage|store\.(run|act|send)|fetch\(/, f); } });
 test('who speaks outside your picture is still read', async () => { const s = readFileSync(new URL('../../web/sky/echo/rose/voice.js', import.meta.url), 'utf8'), outside = new Function('return ' + s.match(/outside = (.*);/)[1])(); assert.equal(outside(0, 0, .9), false); assert.equal(outside(1.3, 0, .9), true); assert.equal(outside(0, 0, 1.1), true); });
