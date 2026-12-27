@@ -45,3 +45,5 @@ export const PLACES = {
 export const POT = [-24.42, -1.488]; // the noodle pot on the third hearth, between its two places
 export const SHELF = [[-15.36, 1.154, -1.76], [-15.36, 1.154, -1.98]]; // two free places in the hatch
 export const HATCH = { x: -15.35, z: -1.4, r: 1.35 };
+// is a waiter on his way to this guest, with food or for the old plate? What he has done already does not count: he keeps that job in mind until he is back at the bar
+export const attended = (servers, id) => !!servers?.some(q => q.job?.id === id && !q.job.done || q.list?.some(j => j.id === id && !j.done));

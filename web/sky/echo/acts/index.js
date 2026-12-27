@@ -9,7 +9,7 @@
 //   A.wants = (seat, thing) => true   may be set: this guest asked for it; then he comes first      A.state, A.has, A.shelf, A.gifts   for tests      A.dispose()
 // What happens, step by step, is rules.js; what it looks like paint.js and shapes.js; how it is drawn pile.js; the arms body.js; the sounds sound.js.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
-import { ACTS, THINGS, PLACES, POT, SHELF, HATCH, begin, step, push, tap, tick, follow, word, heard } from './rules.js';
+import { ACTS, THINGS, PLACES, POT, SHELF, HATCH, begin, step, push, tap, tick, follow, word, heard, attended } from './rules.js';
 import { paint, idle, thing, WIDE, LENS, HINT } from './paint.js';
 import { shape } from './shapes.js';
 import { createHeap, createPaint } from './pile.js';
@@ -67,7 +67,7 @@ export async function createActs(env) {
   // the orders of the guests (part 'orders', when it is there): who asked for what you carry goes first, then who asked for something else
   let paid = false; const wish = id => { const w2 = api.wants ? api.wants(id, has) && has : env.part?.('orders')?.wants?.(id); return !w2 ? 0 : w2 === has ? 0.9 : 0.45; };
   // a guest: takes it with a nod, eats or drinks, and thanks you
-  const free = P => P?.at && !P.busy && !gifts.has(P.at.id) && !(crowd()?.servers || []).some(q => q.job?.id === P.at.id || q.list?.some(j => j.id === P.at.id && !j.done));
+  const free = P => P?.at && !P.busy && !gifts.has(P.at.id) && !attended(crowd()?.servers, P.at.id);
   function set(id, name, mine, look = null) { const c = crowd(), s = c?.chair?.(id); if (!s) return false; const quiet = mine && paid, g = { id, name, look, s, t: 0, left: 1, ok: false, P: null }; gifts.set(id, g); g.ok = !!c.give?.(id, name, THINGS[name], () => { g.left = min(g.left, 0.98); if (!mine || dead || quiet) return; const e = g.P?.mouth ? [g.P.x, g.P.y + 1.35, g.P.z] : [s.x, F0 + 1.35, s.z]; burst('glow', ...e, { scale: 0.5 }); burst('stars', e[0], e[1] + 0.2, e[2], { n: 6 }); S_.play('thanks', 1); say('act.thanks', 'heart'); }); g.P = c.people?.find(P => P.at?.id === id) || null; return true; }
   function give(P) { if (!has || !free(P)) return false; const id = P.at.id, name = has, O_ = env.part?.('orders'); if (O_?.offer && !O_.offer(P, dish || { thing: has })) { seekT = 0.6; near = null; buzz(14); return true; } // not what this guest asked for: you keep it
     paid = !!O_?.wants?.(id); if (!set(id, name, true, dish?.look)) return false; const d_ = dish; dish = null; has = ''; if (d_) try { (api.onServed || O_?.served?.bind(O_))?.({ seat: id, ...d_ }); } catch (e) { console.warn('sky: served', e); } if (env.X) env.X.bend = null; tell(`gave.${name}.${id}`); S_.play(THINGS[name] === 'drink' ? 'glass' : 'china', 1); buzz(12); near = null; seekT = 0.4; return true; }

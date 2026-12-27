@@ -69,7 +69,7 @@ test('a copy halfway preserves an unfinished run and partial character byte for 
   }
 });
 
-test('two minutes of repeated directions fit, with strict elapsed and absolute frame caps', t => {
+test('the longest fight of repeated directions fits, with strict elapsed and absolute frame caps', t => {
   const tape = createTape();
   for (let i = 0; i < MAX_STEPS; i++) {
     tape.push({ x: i % 480 < 240 ? 1 : -1, attack: i % 14 === 0, dodge: i % 160 === 0,
@@ -77,13 +77,19 @@ test('two minutes of repeated directions fit, with strict elapsed and absolute f
   }
   const text = tape.encode();
   t.diagnostic(MAX_STEPS + ' frames, ' + text.length + ' tape characters');
-  assert.ok(text.length < 23000);
+  assert.ok(text.length < 23000 * MAX_STEPS / 14400);
   assert.throws(() => tape.push({}), bad);
   assert.throws(() => decodeTape(text, MAX_STEPS - 1).next(), bad);
   const frames = unpack(text, Infinity);
   assert.equal(frames.length, MAX_STEPS);
   assert.equal(frames.at(-1).escape, true);
   assert.equal(record(frames), text);
+});
+
+test('also the wildest recording of the longest fight there can be fits in what the service takes', () => {
+  const tape = createTape(); let s = 5; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < MAX_STEPS; i++) { const a = r() * 6.28; tape.push({ x: Math.sin(a) * r(), z: Math.cos(a) * r(), aim: r() * 6.28 - 3.14, attack: r() < .5, dodge: r() < .5, skill: 1 + Math.floor(r() * 60), held: 1 + Math.floor(r() * 60) }); }
+  const text = tape.encode(); assert.ok(text.length < 240000, text.length + ' characters'); assert.equal(unpack(text, Infinity).length, MAX_STEPS);
 });
 
 test('arbitrary turns, all button combinations and every skill round-trip identically', () => {
