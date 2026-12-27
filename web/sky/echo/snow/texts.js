@@ -1,8 +1,8 @@
 // WOLKENTUIN, the snow quest: every word of it, English and Chinese. Nobody says her name before second 78 of the film.
 // {name}: the first name of the friend whose palace it is.
 export const WORDS = {
-  hint_book: ['The frost side of Ebbstone Coast is empty. High above the bull on Giants\' Mountain somebody in rags hums, in a cage.', '退潮石岸的霜雪之地空了。巨兽山牛将的头顶上，笼子里有个衣衫褴褛的人在哼歌。'],
-  hint_tove: ['My sister is gone. She never came back over the snow. The fishermen talk of a cage in the sky, above a bull.', '我姐姐不见了，再没从雪地回来。渔夫们说，牛将的头顶上，天上挂着一只笼子。'],
+  hint_book: ['The frost side of Ebbstone Coast is empty. High above the bull on Giants\' Mountain somebody in rags hums, in a cage.', '退潮石岸的霜雪之地空了。巨兽山牛肉面的头顶上，笼子里有个衣衫褴褛的人在哼歌。'],
+  hint_tove: ['My sister is gone. She never came back over the snow. The fishermen talk of a cage in the sky, above a bull.', '我姐姐不见了，再没从雪地回来。渔夫们说，牛肉面的头顶上，天上挂着一只笼子。'],
   hint_nets: ['No frost on the nets for weeks. Nobody hums on the snow any more.', '渔网好久没结霜了，雪地上也没人哼歌了。'],
   cage_name: ['The girl in the cage', '笼中的姑娘'],
   girl_name: ['The girl', '姑娘'],
