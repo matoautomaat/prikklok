@@ -19,3 +19,4 @@
 @media (prefers-reduced-motion: reduce) { .ck-card, .ck-word.is-in, .ck-pad.is-in { animation: none; } }
 
 .sky.is-cook .sky-wish, .sky.is-cook .sky-place { display: none !important; }
+.is-cook .co .co-b.is-on { opacity: 0; } /* while you cook the card shows the dish: no guest's bubble over your head */
