@@ -81,14 +81,14 @@ export function createGate(X, { tell, told, play, ...why }) {
   const rim = lower(w.scene), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), put = (x, y, z, yaw = 0, k = 1, rx = 0) => M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, yaw, 0)), S.set(k, 1, 1)).clone();
   const FIRES = THINGS.brazier, fireG = fireOf(), glow = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: .92, blending: THREE.AdditiveBlending, depthWrite: false }), fire = new THREE.InstancedMesh(fireG, glow, FIRES.length); fire.frustumCulled = false; group.add(fire);
   X.hornfires = FIRES.map(([x, z]) => ({ x, y: 1.9, z, power: 1.25, lit: true })); // echo/peak.js hangs them with the other lamps of the mountain
-  let G = null, gone = false, T = 0, k = 0, was = false, swing = 0, rang = -1, gate = null, bell = null, cloth = null, bar = null, own = []; const leaves = [], [hx, hz] = beside(0, 0);
+  let G = null, gone = false, T = 0, k = 0, was = false, swing = 0, rang = -1, gate = null, bell = null, cloth = null, bar = null, camp = null, own = []; const shady = []; const leaves = [], [hx, hz] = beside(0, 0);
   loadGate(w.look).then(m => {
     if (gone) return m.dispose(); G = m; const less = low, geo = (n, l = true) => G.geo(n, l || less), parts = [[], [], []]; // camp; court with the gate; the fence along the yard
     const part = z => parts[z > 20 ? 0 : z > .5 ? 1 : 2]; for (const [x, z, yaw, s] of FENCE) part(z).push([geo('palisade'), put(x, 0, z, yaw, s)]);
     for (const [x, z, yaw, s] of STAKES) part(z).push([geo('palisade', true), put(x, 0, z, yaw, s).scale(V.set(1, LOW, .7))]);
     for (const n in THINGS) for (const [x, z, yaw] of THINGS[n]) part(z).push([geo(n), put(x, 0, z, yaw)]);
     parts[1].push([geo('gate', false), put(hx, 0, hz, GATE.yaw)]);
-    for (const l of parts) { const g = together(l), q = new THREE.Mesh(g, G.paint); q.castShadow = q.receiveShadow = true; group.add(q); own.push(g); }
+    for (const l of parts) { const g = together(l), q = new THREE.Mesh(g, G.paint); q.castShadow = q.receiveShadow = true; group.add(q); own.push(g); shady.push(q); camp ||= q; }
     gate = new THREE.Group(); gate.position.set(hx, 0, hz); gate.rotation.y = GATE.yaw; group.add(gate);
     for (const s of [-1, 1]) { const q = new THREE.Mesh(geo(s < 0 ? 'gate_leaf_l' : 'gate_leaf_r', false), G.paint); q.position.set(s * GATE.wide, 0, -.2); q.castShadow = true; q.receiveShadow = true; gate.add(q); leaves.push(q); }
     bell = new THREE.Mesh(geo('gate_bell', false), G.paint); bell.position.set(0, 5.92, .62); gate.add(bell);
@@ -104,7 +104,7 @@ export function createGate(X, { tell, told, play, ...why }) {
   return {
     group, rule, get open() { return k; }, get pack() { return G; }, // its pieces also stand along the long road
     update(dt, room) {
-      const d = hypot(me.x - GATE.x, me.z - GATE.z); T += dt; group.visible = !room && d < (low ? 66 : 95); rule.update(dt);
+      const d = hypot(me.x - GATE.x, me.z - GATE.z); T += dt; group.visible = !room && d < (low ? 66 : w.tier === 'medium' ? 80 : 95); if (camp) camp.visible = me.x > -84; for (const q of shady) q.castShadow = d < 28 || w.tier === 'high'; /* its shadow is too small to see from far */ /* from the long road the camp lies out of sight behind the fence */ rule.update(dt);
       if (rule.open && !was) { was = true; step = 0; rang = T; if (!room && d < 45) { swing = 1; play('hornbell', { vol: .9, at: [GATE.x, 5, GATE.z], reach: 40 }); if (rule.why === 'fallen') ui.say(t('pk.hornopen'), { icon: 'paw', ms: 3600 }); } else k = 1; }
       if (was && k < 1 && T - rang > .9) { if (!step) { step = 1; play('hornleaf', { vol: 1, at: [GATE.x, 2, GATE.z], reach: 36 }); dust(-1.5, 0); dust(1.5, 0); w.fx?.burst('dust', WICKET.x, .1, WICKET.z, { n: 5, scale: 1.4 }); } k = min(1, k + dt / 2.7); const s = 1 + floor(k * 4); if (s > step) { step = s; dust(-2.6, -k * 2.6, 5); dust(2.6, -k * 2.6, 5); } }
       if (low) quiet(!room && d < 15 && me.y < 4 && me.y > -1 && me.z > GATE.z - .5); swing *= Math.exp(-dt * .42); if (!group.visible) return; pose(); if (cloth) wave();
