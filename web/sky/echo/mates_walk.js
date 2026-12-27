@@ -20,7 +20,7 @@ export function createWalk({ C, w, beasts }) {
   function where(F, i) { // the place on his way, a little beside it
     if (F.pal) return [F.pal[0] + i * 0.8, F.pal[1], F.pal[2] + i * 0.8]; // he plays a match: they wait beside it (ball/table.js, beach/volley_play.js), or they sit between you and him
     const T = F.way;
-    let left = BEHIND[i], bx = F.x, by = F.y, bz = F.z, dx = Math.sin(F.o.yaw || 0), dz = Math.cos(F.o.yaw || 0); for (let j = T.length - 1; j >= 0 && left > 0; j--) { const q = T[j], l = Math.hypot(q[0] - bx, q[2] - bz) || 1e-6; dx = (bx - q[0]) / l; dz = (bz - q[2]) / l; const u = Math.min(1, left / l); left -= l; bx += (q[0] - bx) * u; by += (q[1] - by) * u; bz += (q[2] - bz) * u; }
+    let left = BEHIND[i], bx = F.x, by = F.y, bz = F.z, dx = Math.sin(F.o.yaw || 0), dz = Math.cos(F.o.yaw || 0); for (let j = T.length - 1; j >= 0 && left > 0; j--) { const q = T[j], l = Math.hypot(q[0] - bx, q[2] - bz); if (l < .02) continue; /* he stands on it: that says nothing about the way he came, and his animal would stand in him */ dx = (bx - q[0]) / l; dz = (bz - q[2]) / l; const u = Math.min(1, left / l); left -= l; bx += (q[0] - bx) * u; by += (q[1] - by) * u; bz += (q[2] - bz) * u; }
     if (left > 0) { bx -= dx * left; bz -= dz * left; } return [bx + dz * SIDE[i], by, bz - dx * SIDE[i]];
   }
   function step(o, F, i, dt, own) {
