@@ -8,13 +8,13 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack } from '../look.js';
 import { once } from '../fetch.js';
 
-export async function loadGate(look) {
-  const g = await loadPack('./assets/peak/horngate.pack'), info = g.scene.userData, raw = {}, made = new Map(); g.scene.traverse(o => { if (o.isMesh) raw[o.name] = o.geometry; });
+export async function loadGate(look, file = './assets/peak/horngate.pack', label = 'horngate') { // the same paint and parts for the other packs of the bull's herd: cowroad.pack
+  const g = await loadPack(file), info = g.scene.userData, raw = {}, made = new Map(); g.scene.traverse(o => { if (o.isMesh) raw[o.name] = o.geometry; });
   const names = Object.keys(info.model), bytes = i => g.parser.getDependency('bufferView', i), shade = {}, light = {}; await Promise.all(names.map(async n => { shade[n] = new Uint8Array(await bytes(info.model[n].shade)); light[n] = new Uint16Array(await bytes(info.model[n].light)); }));
   const web = await g.parser.getDependency('bufferView', info.picture), b = await createImageBitmap(new Blob([web], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const map = new THREE.Texture(b); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = look.tier === 'low' ? 1 : 4; once(map).needsUpdate = true;
   // stone of the look; where the picture is ember (red far above blue, and bright) it gives light itself, up and down like coals. Nothing else in this picture has that colour
-  const paint = look.toon({ kind: 'cloth', map, vertexColors: true }).clone(), first = paint.onBeforeCompile, key = paint.customProgramCacheKey; paint.name = 'horngate';
+  const paint = look.toon({ kind: 'cloth', map, vertexColors: true }).clone(), first = paint.onBeforeCompile, key = paint.customProgramCacheKey; paint.name = label;
   paint.onBeforeCompile = function (s, r) { first.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `{ float hot = smoothstep(0.42, 0.80, diffuseColor.r) * smoothstep(0.25, 0.50, diffuseColor.r - diffuseColor.b * 2.0) * smoothstep(0.52, 0.34, diffuseColor.g / max(diffuseColor.r, 0.01)); totalEmissiveRadiance += diffuseColor.rgb * vec3(0.085, 0.060, 0.055); /* so much is always left of it: black timber against a night sky is a hole */ totalEmissiveRadiance += diffuseColor.rgb * hot * (0.80 + 0.18 * sin(skTime * 1.3 + skW.x * 0.7 + skW.y * 0.5)); }
   #include <color_fragment>`); };
   paint.customProgramCacheKey = function () { return key.call(this) + '|horngate'; };
