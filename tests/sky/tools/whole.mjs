@@ -30,7 +30,7 @@ export async function afar(key, tier = 'low', drop = 0) { // drop: you are set d
   const C = await land(key), l = wildsAt(T0, C.homes), packs = packsOf(C, l), out = [];
   for (const { h, q } of packs) for (let a = 0; a < 4; a++) {
     const v = a * Math.PI / 2 + .4, D = drop || 75, X = world(C, l, { x: h.x + Math.sin(v) * D, y: h.y, z: h.z + Math.cos(v) * D }, { tier }), me = X.me, there = () => q.every(w => { const o = X.wild.list.get(w.id); return o?.B && !o.out && o.fade > .6; }), off = o => Math.hypot(o.x - me.x, o.y - me.y, o.z - me.z); let d = D, s = 0, seen = 0, nearest = true;
-    if (drop) { while (s < 30 && !there()) s += X.step(h); out.push({ home: h.id, n: q.length, s, nearest: !packs.some(p => p.h !== h && off(p.h) < off(h)) }); continue; }
+    if (drop) { while (s < 30 && !there()) s += X.step(h); out.push({ home: h.id, n: q.length, s, nearest: !packs.some(p => p.h !== h && off(p.h) < off(h)), before: packs.some(p => { const u = p.h.x - me.x, w = p.h.z - me.z, i = h.x - me.x, j = h.z - me.z, m = Math.hypot(u, w), n = Math.hypot(i, j); return p.h !== h && m < n && (u * i + w * j) / m / n > .7; }) }); continue; } // before: another pack stands nearer in the same view, and that one comes first
     while (d > 8) { const k = X.step(h) * 6; d -= k; me.x = h.x + Math.sin(v) * d; me.z = h.z + Math.cos(v) * d; if (there()) { if (!seen) seen = d; } else seen = 0; if (d < 45 && packs.some(p => p.h !== h && off(p.h) < off(h))) nearest = false; }
     out.push({ home: h.id, n: q.length, seen, nearest, alive: [...X.wild.list.values()].filter(o => o.B).length });
   }
