@@ -72,17 +72,22 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
     if (scene || gone) return; const list = which === 'both' ? ['film1', 'film2'] : [which], l = []; for (const k of list) { const o = await come(k); if (o) l.push([k, o]); } if (list.includes('film2')) await come('forest'); await come('sound'); if (gone || scene) return;
     land(PLACES.you); // before it: during a scene nobody can be put elsewhere
     await X.show(async () => {
-      scene = true; talk.stop(); parts.ride?.stop?.(); parts.pack?.aside?.(); parts.carry?.drop?.(true); night.awake(); stands(PLACES.meadow, Math.PI); X.audio?.hush?.(true, 'rose');
+      scene = true; talk.stop(); parts.ride?.stop?.(); parts.pack?.aside?.(); parts.carry?.drop?.(true); night.awake(); stands(PLACES.meadow, 0); X.audio?.hush?.(true, 'rose');
       try { for (const [k, o] of l) { if (gone || !scene) break; film = o; if (k === 'film1') P.forest?.setAwake(0); await new Promise(done => { try { o.play(done); } catch (e) { console.warn('sky: rose ' + k, e?.message); done('end'); } }); film = null; } } finally { over(); }
     }, LONG); if (!gone) { land(PLACES.you); K.note('awake', 'heart', 5200); }
   }
-  function over() { if (!scene) return; const f = film; film = null; f?.stop?.(); scene = false; k = awakeAt(max(state().until, friend()), now()); P.forest?.setAwake(k); /* also after a skip: the land as it is now, at once */ X.audio?.hush?.(false, 'rose'); P.sound?.stop(); part('film1', false); part('film2', false); }
+  function over() { if (!scene) return; const f = film; film = null; f?.stop?.(); scene = false; k = awakeAt(max(state().until, friend()), now()); P.forest?.setAwake(k); /* also after a skip: the land as it is now, at once */ X.audio?.hush?.(false, 'rose'); P.sound?.stop(!!f); /* told to its end: the last tone rings on */ part('film1', false); part('film2', false); }
   // ------------------------------------------------------------ the day: how awake the land is, for you or for a friend who is here with you
   let k = 0, dusk = false;
   function day(s, dt) {
     const to = awakeAt(max(s.until, friend()), now()), f = part('forest', to > 0 || k > 0 || scene || s.s === STEP.chair); if (k > 0 || to > 0) part('sound', true); P.sound?.forest?.(scene ? 0 : k); if (!f || scene) return;
     if (to > 0 && to < 1 && !dusk) { dusk = true; K.note('dusk', 'heart', 5200); } else if (to === 1) dusk = false;
     if (k === 0 && to === 1 && T < 20) k = 1; else k += max(-dt / 8, min(dt / 8, to - k)); /* the day goes along with the clock; anything else (a friend comes or goes) takes eight seconds, never a jump */ if (f.k !== k) f.setAwake(k); if (!to && !k && s.s !== STEP.chair) part('forest', false);
+  }
+  // her own wings, all day: on the figure that stands on the lawn (day.js)
+  let worn = null, dressing = false; function wings(dt) {
+    const E = !scene && k > .5 && parts.resto?.told?.day?.her || null; if (worn && worn.E !== E) { worn.W.dispose(); worn = null; } if (!E) return; if (worn) return void worn.W.update(dt); if (dressing || retry > T) return; dressing = true;
+    load('film1').then(m => { if (!gone && m.dress && parts.resto?.told?.day?.her === E) worn = { E, W: m.dress(K, E) }; }).catch(e => { console.warn('sky: rose wings', e?.message); retry = T + 15; }).finally(() => { dressing = false; });
   }
   function friend() { let u = 0; for (const [, f] of parts.friends?.figs || []) u = max(u, f.P?.rose || 0); return u; }
   const R = {
@@ -91,10 +96,10 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
     update(dt) {
       if (gone) return; T += dt; near = null; const s = state(), quiet = !scene && busy(); talk.update(dt); body(); day(s, dt);
       if (!scene) { if (stepOf() === 'day') { looked = sat = false; night.hide(); /* she is with the others on the lawn: day.js */ for (const q of ['dream', 'boss', 'figure']) part(q, false); } else if (isDone(store.state.tales, 'thorn')) TODO[s.s]?.(s); if (!(wait.house > T)) rooms(); }
-      night.update(dt); B?.update(dt); for (const q in P) P[q]?.update?.(dt); for (const q in P) { const o = P[q]?.near; if (o && !(near && near.d <= o.d)) near = o; } if (doing || talk.asks || scene || quiet) near = null;
+      night.update(dt); B?.update(dt); wings(dt); for (const q in P) P[q]?.update?.(dt); for (const q in P) { const o = P[q]?.near; if (o && !(near && near.d <= o.d)) near = o; } if (doing || talk.asks || scene || quiet) near = null;
     },
     late(dt) { if (!gone) for (const q in P) P[q]?.late?.(dt); }, // after the camera has moved
-    dispose() { if (gone) return; over(); gone = true; act = null; night.dispose(); talk.dispose(); if (house) parts.resto?.story?.(null); B?.end(); B = null; for (const q in P) { P[q]?.dispose(); P[q] = null; } for (const id of [...bodies.keys()]) K.solids.drop(id); },
+    dispose() { if (gone) return; over(); gone = true; act = null; worn?.W.dispose(); worn = null; night.dispose(); talk.dispose(); if (house) parts.resto?.story?.(null); B?.end(); B = null; for (const q in P) { P[q]?.dispose(); P[q] = null; } for (const id of [...bodies.keys()]) K.solids.drop(id); },
   };
   return R;
 }

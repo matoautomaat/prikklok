@@ -114,7 +114,8 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
 
   // ------------------------------------------------------------ help: only what you need here, and only until you can do it
   const learn = m => { if (!play()) return; if (G.hint === m) tell(null); if (!seen[m] || real - seen[m] > 4) { seen[m] = real; save.learn(m); } };
-  const tell = m => { if (G.hint === m) return; G.hint = m; G.hintT = 0; ui.hint(m, input.touch, input.where); };
+  const glider = () => (you.wings && !you.wings.away ? 'wings' : 'glide'); // PRINCESS WINGS: what you glide with, on the button
+  const tell = m => { if (G.hint === m) return; G.hint = m; G.hintT = 0; ui.hint(m, input.touch, input.where, m === 'glide' && glider()); };
   const LOW = P.H - 0.05, need = (m, n = 1) => save.knows(m) < n, spots = C.hints || [];
   const ahead = d => floorAt(C, p.x + Math.sin(p.yaw) * d, p.z + Math.cos(p.yaw) * d, p.y + 0.3);
   function blocked(d) { // something right before you: low enough to glide under, cracked, or a step up
@@ -138,7 +139,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   function buttons(dt) { // what the two buttons do right now; the second one is only there when it helps
     if (parts.resto?.busy) return;
     const air = !p.ground && !p.rail, j = p.vine ? 'rope' : p.wallT > 0 && air ? 'wall' : p.glide || air && p.jumps >= 2 && p.silk > 0.15 && !p.dived ? 'glide' : air && p.air > P.COYOTE ? 'jump2' : 'jump', low = p.ground && (G.wall === 'low' || G.wall === 'crack'), v = Math.hypot(p.vx, p.vz);
-    if (low || air && p.air > 0.25 && v > 5 && !p.glide || p.slide > 0 || v > 5.5 && p.vy < -2.2 && p.ground) G.actT = 0.8; else G.actT = (G.actT || 0) - dt; const can = G.actT > 0; if (can !== G.can) { G.can = can; el.classList.toggle('can-act', can); } input.show(j, parts.ride?.on ? 'sprint' : air && p.air > P.COYOTE ? 'dive' : 'slide', !!p.vine || p.rail || air && p.dived);
+    if (low || air && p.air > 0.25 && v > 5 && !p.glide || p.slide > 0 || v > 5.5 && p.vy < -2.2 && p.ground) G.actT = 0.8; else G.actT = (G.actT || 0) - dt; const can = G.actT > 0; if (can !== G.can) { G.can = can; el.classList.toggle('can-act', can); } const s = j === 'glide' ? glider() : j; input.show(s, parts.ride?.on ? 'sprint' : air && p.air > P.COYOTE ? 'dive' : 'slide', !!p.vine || p.rail || air && p.dived, t(j === 'glide' ? 'do.' + s : 'hint.' + j));
   }
 
   // ------------------------------------------------------------ who is there
