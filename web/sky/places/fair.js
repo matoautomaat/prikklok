@@ -46,7 +46,7 @@ export function makeCourse({ level = 2 } = {}) {
   decor('fair_tower', TOWER.x, 0, TOWER.z); body(TOWER.x, 0.35, TOWER.z, 3.6, 0.35); body(TOWER.x, 30, TOWER.z, 1.15, 30);
   { const a = Math.atan2(POND.dock[0], POND.dock[1]), r = POND.r + 0.4; decor('fair_dock', px + Math.sin(a) * r, 0, pz + Math.cos(a) * r, a); block(px + Math.sin(a) * r, 0.12, pz + Math.cos(a) * r, 1.4, 1.4, 0.4, { yaw: a }); K.water(px, POND.y, pz, [[0, 0, POND.r + 0.6]]); K.cyl(px, POND.y - 0.12, pz, POND.r - 0.4, { look: 'none', h: 0.6 }); }
   K.water(POOL[0], -0.42, POOL[1], [[0, 0, POOL[2] + 0.5]]); for (const k in JETTIES) { const [x, z, a] = JETTIES[k]; decor('fair_dock', x, 0, z, a); block(x, 0.12, z, 1.4, 1.4, 0.4, { yaw: a }); } // water games
-  block(GHOST.x, 7.5, GHOST.z + (GHOST.z0 + GHOST.z1) / 2, GHOST.hx, (GHOST.z1 - GHOST.z0) / 2, 7.5, { wall: true });
+  block(GHOST.x, 7.5, GHOST.z + (GHOST.z0 + GHOST.z1 + 0.45) / 2, GHOST.hx, (GHOST.z1 + 0.45 - GHOST.z0) / 2, 7.5, { wall: true }); // 0.45: the frames of the windows and the mouths stand so far out
   block(COASTER.x + 3.2, 0.95, COASTER.z - 1, 1.9, 7, 0.95); ramp(COASTER.x + 8.4, 0, COASTER.z - 1, COASTER.x + 5.1, 0.95, COASTER.z - 1, 1.7); block(COASTER.x, 4.6, COASTER.z + 13, 3.2, 6, 4.6);
   decor('fair_booth', -5.4, 0, 35.4, 0.5); body(-5.4, 3, 35.4, 1.1, 3);
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeCourse, gates, byId, stations, visits, walk, dist, TAU, ring} from '../../web/sky/places/park.js';
+import {makeCourse, gates, byId, stations, visits, walk, dist, TAU, ring, loop} from '../../web/sky/places/park.js';
 import {rides,seat,landing,linear,track} from '../../web/sky/places/park_rides.js';
 import {createRace,DT,newRunner,floorAt} from '../../web/sky/sim.js';
 import {createCamera,heading,turn,clear} from '../../web/sky/camera.js';
@@ -102,7 +102,7 @@ test('hard landings have the same camera dip on fast and slow frames',()=>{
 test('walk all eight stops and stay inside the shell on the full outer loop',()=>{
   const {C,put,go,p}=setup();put(...ring(0,8));
   for(let i=1;i<=96;i++){
-    const [x,z]=ring(i/96,8);assert(C.park.ground.sd(x,z)<-3);assert(go(x,z),'segment '+i);
+    const [x,z]=loop(i/96);assert(C.park.ground.sd(x,z)<-3);assert(go(x,z),'segment '+i);
   }
   assert.equal(p.falls,0);
 });
