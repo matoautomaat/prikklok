@@ -483,19 +483,21 @@ export function machines(X,K){
     const r=1.78+j%3,front=15*S+r,depth=(front-13*S-.16)*.5;
     shape('ball',j%2?pink:teal,(220+j*15)*S,14,front-depth,r,r,depth);
   }
-  const saloon=cars.find(c=>c.g.kind==='train').group;
+  const trolley=cars.find(c=>c.g.kind==='train'),saloon=trolley.group;
   function update(t,active){
     let riverTime;
     for(const c of cars){
       const {g,group,other,linkage,reverse,platform}=c;
-      const riding=active?.g.id===g.id;
+      const riding=active?.g.id===g.id,lead=riding?null:c.lead; // lead: a friend rides it, mates.js
       // Each service circulates on its own timetable while watched from
       // the path. On return let the station finish the current cycle.
       const dwell=platform?3.5:0,river=g.id==='glow',period=g.seconds+2*dwell+(river?3:0);
       if(riding){
         c.time=active.elapsed;c.offset=active.elapsed+dwell-t;
+      }else if(lead){
+        c.time=Math.min(g.seconds,t+lead.at);c.offset=c.time+dwell-t;
       }else c.time=((t+c.offset)%period+period)%period-dwell;
-      const a=riding?active.seat:seat(g,Math.max(0,Math.min(g.seconds,c.time)),0,scratch);
+      const a=riding?active.seat:seat(lead?.g||g,Math.max(0,Math.min(g.seconds,c.time)),0,scratch);
       if(river){
         riverTime=c.time;
         // The two docks are six metres apart. Bring the boat back
@@ -551,7 +553,7 @@ export function machines(X,K){
     });
     // Use the open passenger carriage as the middle coach of the passing
     // train. Once aboard, the player's carriage follows the chosen station.
-    if(active?.g.id!=='rail'){
+    if(active?.g.id!=='rail'&&!trolley.lead){
       const coach=coaches[1];
       saloon.visible=coach.visible;coach.visible=false;
       saloon.position.copy(coach.position);saloon.rotation.copy(coach.rotation);
