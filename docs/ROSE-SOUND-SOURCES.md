@@ -31,6 +31,19 @@ Taken from the maker's own download there (`VSCO-2.1-XRNI-20170216.zip`): harp, 
 | fish | ssierra1202: splashy | <https://freesound.org/s/391949/> | CC0 1.0 (read in the licence list of FSD50K; the page itself answered 403) | the first fish |
 | wing | las98: 7. Aleteo 2.wav | <https://freesound.org/s/409643/> | CC0 1.0 (read on the page) | one wing beat |
 | cloth | bbrocer: Paper Fluttering.wav | <https://freesound.org/s/382654/> | CC0 1.0 (read in the licence list of FSD50K; the page itself answered 403) | the dusk pulled off the sky |
+| click | launemax: pressing a light toggle switch | <https://freesound.org/s/249931/> | CC0 1.0 (read on the page) | the lamp of The Last Guest |
+| hum | p0lter: Refrigerator Hum | <https://freesound.org/s/413566/> | CC0 1.0 (read on the page) | the lamp, under a hum of our own |
+| old, tock | giddster: Old clock ticking | <https://freesound.org/s/414469/> | CC0 1.0 (read on the page) | the one clock |
+| push | SpliceSound: Wooden chair, slide scrape on wood floor.wav | <https://freesound.org/s/188204/> | CC0 1.0 (read on the page) | the chairs pushed back in the dark |
+| chair | rightpurdy: CHAIR,_WOODEN_SQUEAKS2.wav | <https://freesound.org/s/159645/> | CC0 1.0 (read on the page) | her chair |
+| board | stondi: floorboards creaking | <https://freesound.org/s/248258/> | CC0 1.0 (read on the page) | the floor |
+| drag | adcbicycle: 38.wav (a slide on cloth) | <https://freesound.org/s/14186/> | CC0 1.0 (read on the page) | thread through cloth |
+| sing | sam_x: cristal grinçant V2-1.wav | <https://freesound.org/s/27702/> | CC0 1.0 (read on the page) | glass that sings, her eye |
+| squeak | the uploader named on the page: Squeak_window_1.wav | <https://freesound.org/s/148949/> | CC0 1.0 (read on the page) | the needle on glass |
+| roll | tcrocker68: Small_GlassBottle_Roll_WoodFloor.wav | <https://freesound.org/s/235605/> | CC0 1.0 (read on the page) | the spool that rolls away |
+| in1 | Sillyslimeball: inhale | <https://freesound.org/s/333564/> | CC0 1.0 (read on the page) | the first breath |
+| in2 | otherthings: Inhale_10115b.wav | <https://freesound.org/s/65621/> | CC0 1.0 (read on the page) | the first breath |
+| in3 | nitsuga94: sonidos para el final_stems_Inhalar.wav | <https://freesound.org/s/363631/> | CC0 1.0 (read on the page) | the first breath |
 
 **Making it again**: a folder `ROSE_LIB` with `ins/<instrument>/` (each `.xrni` of the download unpacked with unzip), `nat/<archive.org item>.flac|mp3` and `fs/<freesound number>.wav`; then from the root of the repository
-`ROSE_LIB=/folder python3 art/sky/rose_sound/waltz.py`, `day.py`, `quest.py`, and `node art/sky/files.mjs`. `listen.py` measures a wav: loudness of every bar, the notes in it, cracks.
+`ROSE_LIB=/folder python3 art/sky/music/rose_song.py` (the song of the film, with our own sounds under it), `art/sky/rose_sound/day.py`, `quest.py`, `guest.py` (The Last Guest), and `node art/sky/files.mjs`. `listen.py` measures a wav: loudness of every bar, the notes in it, cracks.

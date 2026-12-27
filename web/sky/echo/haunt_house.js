@@ -41,6 +41,7 @@ void main() {
     #endif
     #ifdef OUT
       if (lamp) c *= 1.0 - 0.62 * wk; // and nobody needs the lamps
+      if (lamp && wk > 0.0) c = mix(c, mix(vec3(0.16, 0.36, 0.56), vec3(0.62, 0.82, 0.95), smoothstep(-0.2, 0.7, reflect(-E, N).y)) * (0.7 + dot(alb, vec3(0.5))), smoothstep(1.0, 1.25, alb.b / (alb.r + 0.001)) * step(abs(N.y), 0.3) * wk * 0.8); // the glass of a room where a candle may burn
     #endif
     gl_FragColor = vec4(skFog(c, vW), 1.0);
   } else {
@@ -52,6 +53,9 @@ void main() {
     #endif
     light += uLanC * fall * hl * hl * (0.45 + 0.55 * vL.r); vec3 c = alb * light;
     if (gloss > 0.01) { vec3 m = reflect(-E, N); float s = max(dot(m, d / r), 0.0); c += (uLanC * fall * 0.6 * pow(s, 26.0) + uMoon * vL.g * 0.25 * pow(1.0 - abs(side), 3.0) + uLampC * uWarm * vL.b * 0.12 * pow(max(m.y, 0.0), 6.0)) * gloss * (alb * 0.7 + 0.3); }
+    #ifdef OUT
+      if (wk > 0.0) { float pane = smoothstep(0.10, 0.03, max(alb.r, alb.g) / 1.4) * step(alb.r * 1.15, alb.b) * step(abs(N.y), 0.3); c = mix(c, mix(vec3(0.16, 0.36, 0.56), vec3(0.62, 0.82, 0.95), smoothstep(-0.2, 0.7, reflect(-E, N).y)), pane * wk * 0.72); } // a dark room behind the glass: by day the sky lies in it
+    #endif
     gl_FragColor = vec4(skFog(c, vW), 1.0);
   }
   gl_FragColor.rgb = min(gl_FragColor.rgb, 1.5);
