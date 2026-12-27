@@ -63,7 +63,14 @@ test('past the side of a stair you brush the wall for a moment: she stays in you
   const { HOLD } = await import('../../web/sky/echo/carry.js'), g = world(); g.step(1); g.Y.toggle(); g.step(NOD + LIFT + 0.1); g.p.ground = null; g.p.sinking = true; g.step(0.25); assert.ok(g.Y.arms); g.p.sinking = false; g.step(0.1); g.p.sinking = true; g.step(0.25); assert.ok(g.Y.arms, 'every time anew'); g.step(HOLD); assert.ok(!g.Y.arms); g.step(1); assert.ok(!g.Y.on);
   g.p.ground = {}; g.step(1); assert.ok(!g.Y.toggle(), 'nobody is lifted there'); g.p.sinking = false; g.step(1); assert.ok(g.Y.toggle());
 });
-
+test('in the hall of the castle the small button says what it does there, and the free ones are who may be lifted', async () => {
+  const { readFile } = await import('node:fs/promises'), read = f => readFile(new URL('../../web/sky/' + f, import.meta.url), 'utf8'), main = await read('main.js'), hall = await read('echo/vesper/hall.js'), carry = await read('echo/carry.js');
+  assert.match(main, /R\?\.id\?\.startsWith\?\.\('hall\.'\) \? R : null/); assert.match(main, /o\.second\(q \? \{ label: q\.label, use:/); assert.match(carry, /o\.label \|\| t\('tl\.talk'\)/); assert.match(hall, /id: 'hall\.' \+ id/); assert.match(hall, /get free\(\)/); assert.match(hall, /!there\(\) && parts\.carry\?\.figure !== a/, 'not left standing in a new fight');
+});
+test('on a low screen on its side the small button stands beside Carry, not under the round buttons of playing together', async () => {
+  const { readFile } = await import('node:fs/promises'), css = await readFile(new URL('../../web/sky/echo/carry.css', import.meta.url), 'utf8');
+  assert.match(css, /@media \(orientation:landscape\) and \(max-height:440px\) \{ \.sky \.sky-act \.sky-do\.cy-talk \{ position:absolute; right:calc\(100% \+ 8px\)/);
+});
 test('you sit at a table: who you set down does not stay between the lens and you, she is thin at once and walks home', () => {
   const g = world(); g.guest.id = null; g.her.on = false; g.sable.set(-5.2, 0, -7.6, 0.4); g.step(1); g.Y.toggle(); g.step(2); g.Y.toggle(); g.step(DOWN + 0.2); assert.equal(g.Y.back.length, 1); assert.equal(g.sable.shown, 1);
   const s = g.sable, seat = { x: s.x, y: 0, z: s.z - 0.7, px: s.x, pz: s.z - 0.3 }; g.w.camera = { position: { x: s.x, y: 1.5, z: s.z + 1.2 } }; g.w.seated = seat; g.step(DT); assert.ok(s.shown < 0.2, `${s.shown}`);
