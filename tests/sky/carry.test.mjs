@@ -67,6 +67,19 @@ test('who sleeps in your arms is not lost by a hop against a door post', async (
   const g = world(), q = { id: 'thorn', kind: 'rose', a: folk(-5.2, 0, -7.6), name: '', asleep: true, hold: () => true }; g.step(1); assert.ok(g.Y.take(q)); g.step(2); assert.ok(g.Y.arms);
   g.p.ground = null; g.p.sinking = true; g.step(0.9); assert.ok(g.Y.arms); g.step(1.2); assert.ok(!g.Y.arms, 'a long slide down a tower still needs your hands');
 });
+
+test('on a small phone, with your own princess beside you, you see that of a friend too when he is close by, and she does not flicker at the edge', async () => {
+  const { createMatesGuest } = await import('../../web/sky/echo/mates_guest.js'), asked = []; const w = { look: { tier: 'low', loadPack: () => { asked.push(1); return new Promise(() => {}); } }, herOwn: true, scene: { add() {}, remove() {} } };
+  const src = (await import('node:fs')).readFileSync(new URL('../../web/sky/echo/mates_guest.js', import.meta.url), 'utf8'), near = +/const NEAR = (\d+)/.exec(src)[1]; assert.ok(near >= 10 && near <= 20, 'near: ' + near);
+  assert.match(src, /tier === 'low' && w\.herOwn && F\?\.d > \(key === F\?\.P\.id \+ id \? NEAR \+ 4 : NEAR\)/, 'further off she stays a little longer than she came'); const G = createMatesGuest({ C: {}, w }); G.update([], .016, false); G.dispose();
+});
+
+test('on a small phone the princess of a friend is drawn light from five metres (P.far), and does not switch to and fro at the border; elsewhere never', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../../web/sky/echo/mates_guest.js', import.meta.url), 'utf8'), LIGHT = +/const LIGHT = (\d+)/.exec(src)[1], body = /const light = \(\) => \{(.*)\};\n/.exec(src)[1]; assert.equal(LIGHT, 5); assert.match(src, /if \(B\) light\(\);\n/, 'asked every frame, also while he carries her or rides');
+  const run = new Function('B', 'w', 'LIGHT', 'hypot', body), P = { x: 0, y: 0, z: 0 }, at = (tier, z) => { run({ P }, { look: { tier }, camera: { position: { x: 0, y: 1, z } } }, LIGHT, Math.hypot); return P.far; };
+  assert.equal(at('low', 3), false); assert.equal(at('low', 4.8), false); assert.equal(at('low', 5.2), true); assert.equal(at('low', 4.8), true, 'still light just inside'); assert.equal(at('low', 4.2), false); assert.equal(at('medium', 9), false); assert.equal(at('high', 30), false);
+});
+
 test('in the hall of the castle the small button says what it does there, and the free ones are who may be lifted', async () => {
   const { readFile } = await import('node:fs/promises'), read = f => readFile(new URL('../../web/sky/' + f, import.meta.url), 'utf8'), main = await read('main.js'), hall = await read('echo/vesper/hall.js'), carry = await read('echo/carry.js');
   assert.match(main, /R\?\.id\?\.startsWith\?\.\('hall\.'\) \? R : null/); assert.match(main, /o\.second\(q \? \{ label: q\.label, use:/); assert.match(carry, /o\.label \|\| t\('tl\.talk'\)/); assert.match(hall, /id: 'hall\.' \+ id/); assert.match(hall, /get free\(\)/); assert.match(hall, /!there\(\) && parts\.carry\?\.figure !== a/, 'not left standing in a new fight');
