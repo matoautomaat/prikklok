@@ -92,5 +92,5 @@ Also played as a new player: the first chest opens (straw hat, "Put on"), and a 
 
 ## From the cage to the palace at level 1, and a first friend (27-12, 390x844, low, by simulated touch in Chromium)
 The key was given by the test, no fight. Then all steps ended well: climb over the shields (21 s, no fall), open the cage, walk with her, the boat, her coast, the flower trail, the snowman, both home, the film, the palace up to the terrace, the slide, and back after another land. No animal stood in the way. Between far places the test puts you near.
-Walked separately: out through the Horned Gate, free. Vonkel's home was played from the first spark to "Vonkel comes with you" (row 30). A fall from the mountain takes 4.5 s at most and brings you back once (calculated, 50 falls from the south side of his yard).
+Walked separately: out through the Horned Gate, free. Vonkel's home was played from the first spark to "Vonkel comes with you" (row 30; repaired, seen in the page at 2.07 m from the nest). A fall from the mountain takes 4.5 s at most and brings you back once (calculated, from 25 places on the south side of his yard).
 Not tried: two players, a real phone, Chinese.
