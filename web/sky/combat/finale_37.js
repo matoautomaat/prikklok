@@ -36,7 +36,7 @@ const FLOOR = `uniform float front,lit; varying vec2 vP; uniform vec3 gold,pale,
   #include <colorspace_fragment>
   }`;
 
-export default { id: 37, long: LONG, late: CAGE - .02, files: { swell: new URL('../assets/spell/verdict_rise.mp3', import.meta.url).href, fell: new URL('../assets/spell/verdict_hit.mp3', import.meta.url).href },
+export default { id: 37, lead: .23, long: LONG, late: CAGE - .02, files: { swell: new URL('../assets/spell/verdict_rise.mp3', import.meta.url).href, fell: new URL('../assets/spell/verdict_hit.mp3', import.meta.url).href },
   sounds: {
     oath: () => { const r = grain(371); return wave(1.7, (t, s) => min(1, t / .7) * (.5 * sin(TAU * 73.4 * t) + .3 * sin(TAU * 110 * t + .4 * sin(t * 5)) + .16 * sin(TAU * 293.7 * t) * t + 1.1 * air(s, r, .05, .01)), .6, .4); },
     rank: () => wave(1.6, t => bell(293.7, t, 3.2) + .5 * bell(440, t, 4) + .5 * fall(110, 60, 16, t) * exp(-t * 9), .7, .2),

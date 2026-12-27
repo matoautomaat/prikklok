@@ -10,6 +10,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clearOf } from '../lens.js';
 import { rest } from '../combat/entrance_peak.js'; // ENTRANCE: how it rests
+import { createShape, thinBody } from '../combat/giant_shape.js';
 const { PI, sin, cos, min, max, random, hypot } = Math, mix = (a, b, k) => a + (b - a) * k, soft = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k); }, fall = k => min(1, max(0, k)) ** 2;
 const HEIGHT = { krakel: 15 }, MANY = 110; export const FILM = 3.6;
 
@@ -43,7 +44,7 @@ function motes(scene) {
 }
 
 export function createGiants(X) {
-  const { C, w } = X, scene = w.scene, me = X.me, crowd = () => X.crowd?.() || X.beasts || null, by = Object.fromEntries(C.guards.map(g => [g.id, g])), O = {}, M = motes(scene), naps = [], runs = new Set(); let gone = false, fast = false, T = 0;
+  const { C, w } = X, scene = w.scene, me = X.me, crowd = () => X.crowd?.() || X.beasts || null, by = Object.fromEntries(C.guards.map(g => [g.id, g])), O = {}, M = motes(scene), naps = [], runs = new Set(), shape = createShape(); let gone = false, fast = false, T = 0;
   const play = (n, vol = 0.8, at = null, more = {}) => { if (!fast && X.sound?.has?.(n)) X.sound.play(n, { vol, ...(at ? { at, reach: 34 } : {}), ...more }); };
   const nap = s => new Promise(r => { if (gone || fast) r(); else naps.push([s, r]); }), over = (sec, f) => new Promise(r => { if (gone) return r(); if (fast) { f(1); return r(); } runs.add({ t: 0, sec, f, r }); }); // f(0..1) at every picture, so long
   const shake = k => { if (!fast) X.shake?.(k); }, can = (B, a) => !!B?.body?.form.acts[a], act = (B, a, more) => { if (can(B, a)) B.do(a, more); return can(B, a); }, bowed = id => !!X.bowed?.(id), met = id => bowed(id) || !!X.met?.(id);
@@ -119,7 +120,7 @@ export function createGiants(X) {
 
   function update(dt, t) {
     if (gone || !(dt > 0)) return; T = t ?? T + dt; for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) naps.splice(i, 1)[0][1](); for (const r of [...runs]) { r.t += dt; r.f(min(1, r.t / r.sec)); if (r.t >= r.sec) { runs.delete(r); r.r(); } }
-    for (const id in O) { const o = O[id]; if (o.B?.body && o.posed !== o.B) { o.posed = o.B; if (!o.busy && o.state !== 'away') settle(o); } /* its pack comes later than its place: only now it can lie down, or sit there like a statue */ const B = o.B; if (B?.body && w.camera && !o.busy && (o.state === 'idle' || o.state === 'rest' || o.state === 'bow')) { const to = hypot(me.x - o.x, me.z - o.z) < 16 && Math.abs(me.y - o.y) < 12 ? thinFor(o, me, w.camera.position) : 1, v = B.veil + (to - B.veil) * (1 - Math.exp(-(to < B.veil ? 16 : 6) * dt)); if (B.veil !== to) B.fade(Math.abs(v - to) < 0.01 ? to : v); }
+    for (const id in O) { const o = O[id]; if (o.B?.body && o.posed !== o.B) { o.posed = o.B; if (!o.busy && o.state !== 'away') settle(o); } /* its pack comes later than its place: only now it can lie down, or sit there like a statue */ const B = o.B; if (B?.body && w.camera && (!o.busy || o.state === 'bow') && (o.state === 'idle' || o.state === 'rest' || o.state === 'bow')) { const at = B.root.position, eye = w.camera.position, body = hypot(me.x - at.x, me.z - at.z) < 22 && Math.abs(me.y - at.y) < 12 ? thinBody(shape.balls(B), eye, me) : 1, /* just beaten it lies where it fell, not on its place */ to = min(body, hypot(me.x - o.x, me.z - o.z) < 16 && Math.abs(me.y - o.y) < 12 && !o.busy ? thinFor(o, me, eye) : 1), v = body < 0.2 ? to : B.veil + (to - B.veil) * (1 - Math.exp(-(to < B.veil ? 16 : 6) * dt)); if (B.veil !== to) B.fade(Math.abs(v - to) < 0.01 ? to : v); }
       if (B?.body && !o.busy && (o.state === 'idle' || o.state === 'wait') && !bowed(id) && X.rests?.(id)) settle(o); /* the fights came later than the land */ if (o.state === 'rest') { if (B?.body && B.what !== 'repose' && B.what !== 'enter') rest(B, id); if (hypot(me.x - o.x, me.z - o.z) < 24 && (o.breath -= dt) < 0) { o.breath = 6 + random() * 2; play('breath', 0.45, [o.x, o.y + 2, o.z]); } }
       if (!o.B || o.state !== 'idle') continue; const d = hypot(me.x - o.x, me.y - o.y, me.z - o.z); if (d < 30) o.B.lookAt(me.x, me.y + 1.2, me.z); else o.B.lookAt(null); if (d < 24 && (o.breath -= dt) < 0) { o.breath = 7 + random() * 5; play('breath', 0.5, [o.x, o.y + 2, o.z]); } }
     M.update(dt);

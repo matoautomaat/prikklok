@@ -136,7 +136,7 @@ const eyelid = () => new T.ShaderMaterial({ depthWrite: false, depthTest: false,
 
 //            blade        right arm      chest          weight          left arm
 const REST = [-.2, 1.2, -.3, .75, .9, -.1, .02, 0, 0, .06, 0, .25, -.6, .5], SKY = [-.12, 1.5, -.2, 1.4, 1, -.06, -.2, .02, 0, .02, -.02, .35, -.35, .8], BRACE = [-.5, 1.1, -.45, .95, .85, -.25, .06, 0, .02, .2, -.06, .7, .3, .7], CUT = [.5, -.5, .4, -.38, 1, .5, .42, -.06, -.02, .28, .14, 1.4, -.35, .75], DOWN = [.35, -.95, .5, -.95, .85, .05, .06, 0, 0, .05, 0, .35, -1.05, .75];
-export default { id: 48, long: 11.4, late: TEAR, files: { roar: new URL('../assets/spell/dragon_roar.mp3', import.meta.url).href },
+export default { id: 48, slow: [[7.91, 8.31, 0.56]], long: 11.4, late: TEAR, files: { roar: new URL('../assets/spell/dragon_roar.mp3', import.meta.url).href },
   sounds: {
     drop: () => wave(1.1, t => exp(-t * 7) * sin(TAU * (620 * t + 900 * t * t)) * min(1, t / .003) + .28 * exp(-t * 4) * sin(TAU * 1244 * t) + .2 * exp(-t * 3) * sin(TAU * 830 * t), .7, .2),
     deep: () => { const r = grain(481); return wave(4.6, (t, s) => { const u = min(1, t / 1.6) * min(1, (4.6 - t) / .5); s.p = (s.p || 0) + (41 + 5 * sin(t * 1.3)) / 32000; const w = max(0, sin(PI * clamp((t - 1.3) / 2.2))); s.q = (s.q || 0) + (150 + 95 * sin(PI * clamp((t - 1.3) / 2.2)) + 5 * sin(t * 31)) / 32000; return u * (.62 * sin(TAU * s.p) + .3 * sin(TAU * s.p * 2.01) + 1.5 * air(s, r, .035, .006)) + w * w * (.34 * sin(TAU * s.q) + .16 * sin(TAU * s.q * 2.02) + .09 * sin(TAU * s.q * 3.01)); }, .8, .3); },
