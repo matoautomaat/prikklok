@@ -171,6 +171,7 @@ export function dueMeals(p, first, old = false) { // old: from before the food h
 // Star pieces somebody saved for evolving become feasts, once: a set of 18 is one. The pieces themselves stay stored, for a page of before.
 export const oldFeasts = shards => Object.fromEntries(Object.keys(FAMILIES).map(f => [f, Math.floor(Math.max(0, shards?.[f] | 0) / 18)]).filter(([, n]) => n));
 export const oldDishes = shards => Object.fromEntries(Object.keys(FAMILIES).map(f => [f, Math.floor(Math.max(0, shards?.[f] | 0) % 18 / 6)]).filter(([, n]) => n)); // what is left over: a favourite dish for every six
+export const oldSnacks = shards => Object.keys(FAMILIES).reduce((n, f) => n + Math.max(0, shards?.[f] | 0) % 6, 0); // and one snack for each piece that is left after that
 // One more feast of a family, from its giant or its hard temple: once in 20 hours for each family, however you earn it.
 export function feastAgain(p, family, now) {
   const at = p.feastAt ??= {}; if (!isFamily(family) || now - (at[family] ?? -Infinity) < FEAST_REST) return null;

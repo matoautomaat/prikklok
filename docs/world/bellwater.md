@@ -41,6 +41,8 @@ Monsters: 21 homes, 19 of them with a round of 2.2 m or more, so the packs of tw
 ## Regions
 ![the regions at noon, in the evening and at night](bellwater-regions.webp)
 
+[A clip of 27 seconds with its sound](../style/big-bellwater.mp4): gate, lakes, orchard, gorge, old wood, moor. Pictures and sound are of two runs of the same places.
+
 Each row one region, at noon, in the evening and at night, at the low setting: village, orchards, lakes, old wood, moor, drowned temple, hay meadow, hanging bridge.
 
 | region | ground | light and sound | animals |

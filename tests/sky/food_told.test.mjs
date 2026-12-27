@@ -15,7 +15,7 @@ test('an old save hears once what its star pieces became', { timeout: 240000 }, 
     const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })).newPage(); p.setDefaultTimeout(180000);
     await p.addInitScript(v => { if (!localStorage.getItem('echo.world.v')) localStorage.setItem('echo.world.v', v); window.told = []; const at = new Set(); setInterval(() => { const l = [...document.querySelectorAll('body *')].filter(e => !e.children.length && /^Cooked from what you had saved/.test(e.textContent)); for (const e of l) if (!at.has(e)) { at.add(e); told.push(e.textContent); } }, 150); }, JSON.stringify(old));
     const go = () => p.goto(`http://127.0.0.1:${s.address().port}/sky/play.html?place=isles&tier=low&me=v&hour=.4&weather=clear&lang=en&notales`);
-    await go(); await p.waitForFunction(() => window.told.length, null, { polling: 300, timeout: 120000 }).catch(() => {}); const said = await p.evaluate(() => told); assert.equal(said.length, 1, 'it is told'); assert.match(said[0], /Fire hotpot feast/); assert.match(said[0], /Clay-pot rice ×2/);
+    await go(); await p.waitForFunction(() => window.told.length, null, { polling: 300, timeout: 120000 }).catch(() => {}); const said = await p.evaluate(() => told); assert.equal(said.length, 1, 'it is told'); assert.match(said[0], /Fire hotpot feast/); assert.match(said[0], /Clay-pot rice ×2, 5 snacks$/, 'five pieces are left: a snack for each');
     await go(); await p.waitForFunction(() => window.__sky?.state === 'play', null, { polling: 300 }); await p.waitForTimeout(9000); assert.deepEqual(await p.evaluate(() => told), [], 'and not again');
   } finally { await b.close(); s.close(); }
 });

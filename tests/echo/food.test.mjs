@@ -86,10 +86,19 @@ test('a save of before: levels, snacks and grown animals stay, star pieces and w
   const g = await begin('bambas');
   await edit(g, (p, l) => { delete p.bag.dishes; delete p.bag.feasts; delete p.meals; delete p.feastAt; p.bag.dumplings = 120; p.bag.shards = { ...p.bag.shards, ember: 40, tide: 17 }; p.temples['meadow.hard'] = { n: 2, at: 1 }; p.tales.apple = 4; l[0].level = 14; l[0].stage = 1; });
   const a = await g.run('hello'); assert.deepEqual([a.bag.feasts.ember, a.bag.feasts.tide, a.bag.feasts.storm, a.bag.feasts.bloom], [2, 0, 1, 2]);
-  assert.deepEqual([a.bag.dumplings, a.bag.shards.ember, a.creatures[0].level, a.creatures[0].stage], [120, 40, 14, 1]); assert.deepEqual(a.present.feasts, { ember: 2, storm: 1, bloom: 2 }, 'the story, and the first one for the friend you began with'); assert.deepEqual([a.present.dishes, a.bag.dishes.tide], [{ tide: 2 }, 2], 'seventeen pieces are not lost: two dishes');
+  assert.deepEqual([a.bag.dumplings, a.bag.shards.ember, a.creatures[0].level, a.creatures[0].stage], [129, 40, 14, 1]); assert.deepEqual(a.present.feasts, { ember: 2, storm: 1, bloom: 2 }, 'the story, and the first one for the friend you began with'); assert.deepEqual([a.present.dishes, a.bag.dishes.tide], [{ tide: 2 }, 2], 'seventeen pieces are not lost: two dishes');
   const b = await g.run('hello'); assert.equal(b.present, undefined); assert.deepEqual(b.bag, a.bag); assert.equal((await g.run('rest')).meal, undefined);
 });
 
+test('one snack for each piece that is left below six: once, told in the same line, never above what the bag holds', async () => {
+  const before = (p, n, shards) => { delete p.bag.dishes; delete p.bag.feasts; delete p.meals; delete p.feastAt; delete p.present; p.bag.dumplings = n; p.bag.shards = { ember: 0, bloom: 0, stone: 0, storm: 0, tide: 0, dusk: 0, ...shards }; };
+  assert.equal(F.oldSnacks({ ember: 41, bloom: 18, stone: 17, storm: 6, tide: 5 }), 15); assert.equal(F.oldSnacks(undefined), 0);
+  let g = await begin('bambas'); await edit(g, p => before(p, 23, { tide: 5, stone: 17 })); let a = await g.run('hello'); assert.equal(a.bag.dumplings, 33); assert.deepEqual([a.present.dumplings, a.present.dishes], [10, { stone: 2 }]);
+  a = await g.run('hello'); assert.equal(a.bag.dumplings, 33); assert.equal(a.present, undefined);
+  await edit(g, p => { p.bag.shards.dusk = 5; }); a = await g.run('hello'); assert.equal(a.bag.dumplings, 33, 'back to the old version, five pieces more, and forward again: not twice'); assert.equal(a.present, undefined);
+  g = await begin('bambas'); await edit(g, p => before(p, 4, { storm: 2 })); a = await g.run('hello'); assert.deepEqual([a.bag.dumplings, a.present.dumplings], [6, 2], 'told also when that is all');
+  for (const [had, now, told] of [[296, 299, 3], [299, 299, undefined], [310, 310, undefined]]) { g = await begin('bambas'); await edit(g, p => before(p, had, { tide: 5, ember: 18 })); a = await g.run('hello'); assert.deepEqual([a.bag.dumplings, a.present.dumplings], [now, told], `${had}`); }
+});
 test('the food that is in the world once is more than all twenty kinds need to be old enough', () => {
   let need = 0; for (const s of SPECIES) if (s.grows) for (let l = 3; l < s.grows.level; l++) need += xpFor(l);
   const dishes = F.DISHES.length + F.MEALS.reduce((n, m) => n + (m.dishes | 0), 0); assert.ok(dishes * F.DISH_XP + F.MEALS.reduce((n, m) => n + (m.snacks | 0), 0) * 26 > need / 2, 'the dishes alone carry half of it');
