@@ -34,7 +34,7 @@ export function createWings(look, { colours }) {
 
   // ---------------------------------------------------------------- open and folded. up: you glide (or somebody wants to see them)
   function step(c, up, dt, p, forced) {
-    const w = c.wings; if (!w) return; if (w.mesh.parent !== c.model) { c.model.add(w.mesh); w.still = ''; } const h = Math.min(dt, 1 / 30), on = up || w.first, kind = c.motion?.kind;
+    const w = c.wings; if (!w) return; if (w.mesh.parent !== c.model) { c.model.add(w.mesh); w.still = ''; } const h = Math.min(dt, 1 / 30), on = (up || w.first) && !w.away, kind = c.motion?.kind;
     if (on && !w.on) { w.t = 0; w.glow = 1; w.fresh = true; } else w.fresh = false; w.on = on; w.t += dt;
     w.v += ((on ? 1 : 0) - w.open) * (on ? 210 : 150) * h - w.v * (on ? 19 : 25) * h; w.open = clamp(w.open + w.v * h, 0, 1.14); if (!on && w.open < .004) w.open = w.v = 0; w.glow = Math.max(0, w.glow - dt * .9);
     // out of the way: smaller and flat against the back while you fight, sit, ride, roll or carry something

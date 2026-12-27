@@ -41,6 +41,9 @@ test('a tale of steps gives its wings when every step is done; the table says th
   const { TALE } = await import('../../web/sky/echo/rules/tales.js'); for (const q of WINGS) { assert.ok(TALE[q.tale], q.id); if (!q.mine) assert.equal(q.steps, TALE[q.tale].steps.length, q.id); }
   const has = mine({ id: 'x', tale: 'frog', steps: TALE.frog.steps.length }); assert.equal(has({ tales: { frog: TALE.frog.steps.length } }), true); for (const s of [null, {}, { tales: { frog: 1 } }]) assert.equal(has(s), false); assert.equal(mine({ id: 'x', tale: 'frog' })({ tales: { frog: 9 } }), false);
 });
+test('somebody behind you on your animal: the wings are away and the umbrella is back; somebody in your arms: no lying on the wind', () => {
+  assert.match(at('people.js'), /c\.wings\.away = c\.behind > 0/); assert.match(at('people.js'), /air && !\(c\.wings && !c\.wings\.away\)/); assert.match(at('people.js'), /!extra\.body && !c\.full/); assert.match(at('wings/wings.js'), /&& !w\.away/); assert.match(at('echo/ride_sit.js'), /!c\.wings\.away/);
+});
 test('small: a pair is one drawing of a few thousand triangles', () => { for (const id of Object.keys(DRAWN)) { const n = feathers(DRAWN[id]).length * 2; assert.ok(n * blade(5).I.length / 3 < 6000, `${id} low ${n * blade(5).I.length / 3}`); assert.ok(n * blade(7).I.length / 3 < 9000); } });
 test('only a look: nothing in how you move knows them, and the service neither', () => {
   for (const f of ['sim.js', 'camera.js', 'echo/ride_move.js']) assert.doesNotMatch(at(f), /\bwings?\b.*look|look\.wing|c\.wings/, f);

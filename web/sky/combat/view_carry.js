@@ -72,7 +72,7 @@ export function armory(you, { bare = false } = {}) { // bare: without what a bla
   const arms = { l: { bone: null, q: new T.Quaternion() }, r: { bone: null, q: new T.Quaternion() } };
   const sway = { a: 0, va: 0, b: 0, vb: 0 };
 
-  function hang(m, bone, scale) { if (m.parent !== bone) bone.add(m); m.scale.setScalar(max(.001, scale)); m.visible = !you.before && scale > .02; }
+  function hang(m, bone, scale) { if (m.parent !== bone) bone.add(m); m.scale.setScalar(max(.001, scale)); m.visible = !you.before && !you.full && scale > .02; }
   // m gets the axes: Y exactly along `length`, Z as near as it can to `face`. Both in the axes of the parent bone
   function axes(m, length, face) {
     y.copy(length).normalize(); z.copy(face).addScaledVector(y, -y.dot(face)); if (z.lengthSq() < 1e-6) z.set(y.y, -y.x, .1).addScaledVector(y, -y.dot(z)); z.normalize(); x.crossVectors(y, z);
