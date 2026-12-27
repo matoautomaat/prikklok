@@ -2,7 +2,8 @@
 // From 24 sides somebody walks to the middle with the real rules; where he stands still, nothing drawn may close round him.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { createRequire } from 'node:module';
 const { open } = createRequire(import.meta.url)('./tools/crawl.cjs');
-for (const [place, id, least] of [['skerry', 'ice', 18], ['peak', 'archer', 14]]) test(`${id}: you never stand in what is drawn`, async () => {
+const { TALES } = await import('../../web/sky/echo/rules/tales.js'); // the block of ice is closed since the quest of the Snow Princess: nobody stands there, nothing is drawn. Opened again, it is walked round again
+for (const [place, id, least] of [['skerry', 'ice', 18], ['peak', 'archer', 14]].filter(([, id]) => !TALES.find(q => q.id === id).closed)) test(`${id}: you never stand in what is drawn`, async () => {
   const G = await open({ place, wait: 2000 }), p = G.p;
   try {
     await p.waitForFunction(() => __sky.parts.tales?.all, null, { timeout: 200000, polling: 500 }); await p.evaluate(id => { const [x, z] = __sky.parts.tales.all.find(q => q.id === id).row.at; __sky.set(x, 1, z + 12, 3.14); }, id);

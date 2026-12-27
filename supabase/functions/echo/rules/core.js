@@ -144,7 +144,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     async hunt(x) { return beginHunt(x, { wildFor: await withTales(x.args.ids), engine: await realtime?.() }); },
     async deep(x) { return (await import('./depths.js')).goDeep(x, await realtime?.()); },
     async wicks(x) { return (await import('./wicks_run.js')).goWicks(x, await realtime?.()); },
-    async huntEnd(x) { if (isWick(x.args.hunt)) return (await import('./wicks_run.js')).endWick(x, await realtime?.(), { gather }); if (isRoom(x.args.hunt)) return (await import('./depths.js')).endRoom(x, await realtime?.(), { gather }); const out = await endHunt(x, { wildFor: await withTales(x.args.open?.animals?.map?.(a => a?.id)), engine: await realtime?.(), fresh, giantResult }); if (out.fallen && !out.again) { const T = await import('./tale_foes.js'); for (const q of out.fallen) if (T.fell(x.p.tales ??= {}, q.id)) x.part('tales'); } return out; },
+    async huntEnd(x) { if (isWick(x.args.hunt)) return (await import('./wicks_run.js')).endWick(x, await realtime?.(), { gather }); if (isRoom(x.args.hunt)) return (await import('./depths.js')).endRoom(x, await realtime?.(), { gather }); const out = await endHunt(x, { wildFor: await withTales(x.args.open?.animals?.map?.(a => a?.id)), engine: await realtime?.(), fresh, giantResult }); if (out.fallen && !out.again) { const T = await import('./tale_foes.js'); for (const q of out.fallen) if (T.fell(x.p.tales ??= {}, q.id)) x.part('tales'); } if (out.giant === 'ashyoke') (await import('./snow.js')).keyFell(x, out); return out; },
     async start(x) {
       const { p } = x, species = x.args.species;
       if (p.started) no('started');
@@ -156,6 +156,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       return { creature: c };
     },
     habitat(x) { return helpHome(x, no, MAX_CREATURES); }, // somebody at home, somewhere in the world: help, and it asks to come along
+    async snow(x) { return (await import('./snow.js')).goSnow(x, no); }, // the girl in the cage, her snowman and the palace of ice
     async tale(x) { return (await import('./tales.js')).helpTale(x, no); }, // a hidden princess: one small kind thing, one page in the story book
     befriend() { no('gone'); }, // the old song with a crystal, from a page that was still open. Nobody comes along like that any more: habitat.js
     gather(x) {
@@ -501,6 +502,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       if (!isId(x.args.wild)) no('bad');
       const w = (await withTales())(p, x.args.wild, now), was = w ? null : among(l => wildThen(x.args.wild, now, l)); // was: met without a connection, told later
       if (!w && !was) no('gone');
+      if (BY_ID[(w ?? was).species].foe) no('bad'); // THE HERD: no page to look for
       x.star((w ?? was).species, 'seen', ...meetingStars(w ? now : was.since), ...((w ?? was).stage ? ['big'] : []));
       return { species: (w ?? was).species };
     },
@@ -586,7 +588,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     const l = [...ids, ...x.p.team.walk, ...x.p.team.fight, ...x.list.map(c => c.id)].map(id => x.list.find(c => c.id === id)).filter(Boolean), need = l.find(c => !c.stage && (x.p.bag.shards[BY_ID[c.species].family] | 0) < BY_ID[c.species].grows.shards);
     return BY_ID[(need ?? l[0] ?? x.list[0]).species].family;
   }
-  const small = c => ({ species: c.species, stage: c.stage, level: c.level, temper: c.temper, hue: c.hue });
+  const small = c => ({ species: c.species, stage: c.chief ? BY_ID[c.species].wild || 0 : c.stage, /* PACKS: who leads one is grown; as a friend it begins like every other */ level: c.level, temper: c.temper, hue: c.hue });
   const isWorn = c => c.left !== undefined || c.used !== undefined;
   const worn = ({ left: _, used: __, ...c }, left = 1, used = {}) => ({ ...c, ...(left < 1 ? { left: left > 0 ? Math.max(0.001, round(left)) : 0 } : {}), ...(Object.keys(used).length ? { used } : {}) }); // how it came out of a fight
   const among = f => { for (const l of PLACES) { const w = f(l); if (w) return w; } return null; }; // the isles first, then every land on its own
@@ -634,6 +636,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       x.party = () => p.party.map(id => list.find(c => c.id === id)).filter(Boolean).map(c => ({ id: c.id, ...small(c), ...(c.moves ? { moves: c.moves } : {}), ...(c.left !== undefined ? { left: c.left } : {}), ...(c.used ? { used: c.used } : {}) }));
       x.well = l => { const ids = []; for (const c of l) if (isWorn(c)) { x.changed(worn(list.find(o => o.id === c.id))); ids.push(c.id); } return ids; };
       x.star = (species, ...stars) => { // stars on the study page of a kind; what is new goes with the answer
+        if (BY_ID[species]?.foe) return; // THE HERD: it has no page
         const was = p.pages[species] | 0, is = withStars(was, stars);
         if (is === was) return;
         p.pages[species] = is;

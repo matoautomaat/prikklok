@@ -31,9 +31,9 @@ export function express(B, e, shape, dt, own) {
   const wind = e.windup || 0, move = shape?.move || e.move, now = poseOf(B, e) || own || heavyOf(B, move), quick = !!e.cue?.light;
   const duration = e.cue?.duration || 1;
   const released = Math.max(0, (e.cue?.t || 0) - duration);
-  B.glow(Math.max(wind * (quick ? .4 : .68) * Math.max(0, 1 - released * 3), e.shock ? .42 : 0));
+  B.glow(Math.max((e.cue?.plain ? 0 : wind) * (quick ? .4 : .68) * Math.max(0, 1 - released * 3), e.shock ? .42 : 0));
   B.mood(e.stun ? 'worried' : 'keen');
-  const plain = !e.cue && strikeOf(e); // STRIKES: the blow without a mark has its own short clip; once begun it runs out by itself
+  const plain = (!e.cue || e.cue.plain) && strikeOf(e); // STRIKES: the blow without a mark has its own short clip; once begun it runs out by itself
   if (plain) {
     const again = cues.get(B) !== plain.key, at = strikeAt(plain); if (again) { cues.set(B, plain.key); begin(B, strikeClip(B, plain.kind, plain.side < 0), 'strike', true); B.time = Math.max(0, at - dt); }
     else if (B.what === 'strike') B.time = Math.max(0, Math.abs(B.time + dt - at) > DT * 1.5 ? at - dt : B.time);
@@ -56,6 +56,6 @@ export function express(B, e, shape, dt, own) {
     // Waves and pools remain dangerous after the creature has finished casting.
     // Land the strike on the impact frame, then let its own recovery clock run.
     B.time = Math.max(B.time, 1 - dt);
-  } else if (!e.stun && !e.cue && !e.habit && e.open > .12 && (!B.now || B.what === '' || B.what === 'anticipate' && B.time > 1.24)) begin(B, recoverOf(B), 'recover'); // the whole string is out: you come in now
+  } else if (!e.stun && !e.cue && !e.habit && e.open > .12 && !(B.now?.stay && B.time < B.now.stay) /* MOOGUARD: its blade sticks in the ground */ && (!B.now || B.what === '' || B.what === 'anticipate' && B.time > 1.24)) begin(B, recoverOf(B), 'recover'); // the whole string is out: you come in now
   else if (B.what === 'recover' && (e.stun || !(e.open > 0) || e.cue || e.habit)) B.do('idle');
 }

@@ -51,7 +51,7 @@ for (const k of KEYS) test(`${k}: a beaten animal pays once, its next life pays 
 });
 
 test('two lives of one animal never stand in one ticket, also when neither was beaten', async () => {
-  const C = await course('haunt'), G = await world(); let n = 0; for (const w of wildsAt(G.now, C.homes)) { const next = wildsAt(w.until, C.homes).find(q => q.home === w.home && q.slot === w.slot); if (oneOf(next.id) !== oneOf(w.id)) continue; G.now = w.until + 50; await assert.rejects(G.run('hunt', { ready: true, land: 'haunt', version: HUNT_VERSION, map: C.seed, ids: [w.id, next.id] }), code('bad')); if (++n > 4) break; } assert.ok(n > 2);
+  const C = await course('haunt'), G = await world(); let n = 0; for (const w of wildsAt(G.now, C.homes)) { const next = wildsAt(w.until, C.homes).find(q => q.home === w.home && q.slot === w.slot); if (!next || oneOf(next.id) !== oneOf(w.id)) continue; G.now = w.until + 50; await assert.rejects(G.run('hunt', { ready: true, land: 'haunt', version: HUNT_VERSION, map: C.seed, ids: [w.id, next.id] }), code('bad')); if (++n > 4) break; } assert.ok(n > 2);
 });
 
 // ------------------------------------------------------------ on the phone
