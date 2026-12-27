@@ -1,11 +1,27 @@
-// WOLKENTUIN, the Hundred-Year Night, a part: THE DREAM CLIMB. Owner: the dream session. This is a plain stand-in.
-//   create(K) -> { start(finished), stop(), update(dt), late(dt)?, near?, view?, dispose(), ready? }
-//   start(finished): you were just put on PLACES.foot; finished() once when you stand on PLACES.arena, up at the top. Falling = back where you last stood (K.hop), nothing lost. No sooner than 15 s: the service checks it
-//   The top floor (PLACES.arena) stays there after finished(), for the fight and the chair, until dispose()
-//   K.solids.add([{ kind, x, y, z, ... }]) -> id: what you stand on, as in the course of a land     near: something for the button { id, d, x, y, z, icon, label, name, use() }     view: { dist, up } for the lens
-import { PLACES } from './places.js';
-import { wait } from './stub.js';
+// WOLKENTUIN, the Hundred-Year Night, a part: THE DREAM CLIMB. Owner: the dream session. Where everything hangs: dream_plan.js; the climb itself: dream_climb.js; night, moon, stars and petals: dream_sky.js; how it looks: dream_shapes.js.
+//   create(K) -> { start(finished), stop(), update(dt), late(), near, dispose(), arena }
+//   start(finished): you were just put on PLACES.foot; finished() once when you stand on PLACES.arena, up at the top. Falling = back where you last stood, nothing lost
+//   From create() until dispose() there is the round floor at the top (PLACES.arena), and the night around whoever is up there; also when the game was opened again just now. Who walks off the edge is back on it
+//   K.X.w.dreaming: { key, text, icon } while you are in the dream, for the line at the top (../haunt.js), else null
+import { createDream } from './dream_climb.js';
+import { createNight } from './dream_sky.js';
 export function create(K) {
-  const W = wait(K, 'dream', 16), id = K.solids.add([PLACES.foot, PLACES.arena].map(q => ({ kind: 'cyl', x: q.x, y: q.y, z: q.z, r: q.r, h: 1 })));
-  return { stub: true, start(finished) { W.go(r => { if (r !== 'end') return; const q = PLACES.arena; K.hop({ x: q.x, y: q.y + .05, z: q.z + 12, yaw: Math.PI }); finished(); }); }, stop() { W.stop(); }, update() {}, dispose() { W.stop(); K.solids.drop(id); } };
+  const D = createDream(K.X), N = createNight(K), w = K.w, { arena, bed } = K.places; let done = null, away = 0, lit = false, song = -1, T = 0; const same = K.X.same;
+  const up = () => K.me.y > arena.y - 45 && Math.hypot(K.me.x - arena.x, K.me.z - arena.z) < 80, W = K.X.W, clock = () => W?.t ?? T;
+  const leave = () => { K.X.parts?.rose?.stop?.(); K.hop({ x: bed.x, y: K.ground(bed.x, bed.z) + .05, z: bed.z + 2, yaw: Math.PI }); }; D.onLeave = leave;
+  function light(yes) { if (lit === yes) return; lit = yes; K.look.tint?.(yes ? 'moon' : null, .85); w.dreaming = null; } // the light of a moonlit night, in place of the grey of the haunted garden
+  return {
+    arena: D.arena, climb: D,
+    start(f) { done = f; away = 0; D.open(); },
+    stop() { done = null; D.close(); },
+    update(dt) {
+      T += dt; const here = up(); if (done && D.at <= 0 && same?.on && same.known && Math.abs(same.want() - W.t) > .3) same.skip(); /* still on the first garden: the clock that all of us share comes at once, then the chandelier swings the same for everybody */ D.update(dt); light(here && !K.fight()); N.update(dt, here); w.dreaming = here && done ? D.wish : null;
+      if (here) { const b = Math.floor(clock() / BEAT); if (b !== song) { if (song >= 0 && !K.fight()) D.chime(b); song = b; } } // her lullaby on a music box: by the clock of the isles, so friends hear and see the same note
+      if (done && D.top) { const f = done; done = null; f(); } else if (done && !here && !(K.X.p.dead > 0) && (away += dt) > 1.5) { done = null; K.X.parts?.rose?.stop?.(); } else if (here) away = 0; // the map took you elsewhere: the dream lets go of you
+    },
+    late() { N.late(); },
+    get near() { return done ? D.near : null; },
+    dispose() { done = null; light(false); w.dreaming = null; D.dispose(); N.dispose(); },
+  };
 }
+export const BEAT = .75; // 1440 s of the clock are a whole number of these
