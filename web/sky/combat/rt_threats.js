@@ -11,6 +11,7 @@ import { SOFTER } from './rt_beat.js'; // STORY FORM
 import { kitOf, rate, read, choose, free, take, finish, clash, mend, hush, roam, shown as inView, RUN } from './rt_brain.js';
 import { act as doing, answer, begin as habit, due, open as opening, patient, spent, stop } from './rt_habits.js'; // the one habit of every kind
 import { apart, coast, walk } from './rt_walk.js';
+import { astray, back, placed, spotted, steps as remember } from './rt_back.js'; // BACK: the way back to where it last saw you
 import { LIFE as DEER, hart, raise } from './rt_bellhart.js'; // BELLHART
 import { WILDS, kept, laid, wild } from './rt_wilds.js'; // WILDS
 import { calls, calm, sker, wide } from './rt_skerrok.js'; // SKERROK
@@ -224,7 +225,7 @@ function lifeAt(raw, i, boss, level, species) {
   return plain * (raw.life === undefined ? 1 + FIRM[0] + (FIRM[1] - FIRM[0]) * Math.max(clamp((level - 2) / 6, 0, 1), raw.pack > 1 ? 0 : clamp(level - 4, 0, 1)) : 1) * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20) + (raw.life === undefined ? HIGH * (raw.pack > 1 ? .4 : 1) * clamp(level - (raw.pack > 1 ? 14 : 13), 0, 30) : 0) /* HARDER */) * (raw.pack ? lifeIn(raw) /* PACKS */ * (OWN[species]?.life[raw.pack - 1] || 1) : 1);
 }
 // SPEED: every field an animal can ever get stands there from the beginning, so that all animals have one shape and the engine finds them quickly.
-const BLANK = { strike: undefined, /* PLAIN */ since: undefined, still: undefined, roared: undefined, aside: undefined, /* RHYTHM */ turn: undefined, /* GAP */ tale: undefined, elder: undefined, story: undefined, turned: undefined, late: undefined, under: undefined, holds: undefined, /* THE EMPRESS */ aloft: undefined, hung: undefined, /* SKYHOLD */ lies: undefined, plot: undefined, /* AUTUMN */ great: undefined, yard: undefined, /* PERIL */ also: undefined, /* BAG */ eyed: undefined, beads: undefined, spit: undefined, gulps: undefined, /* WILDS */ known: undefined, /* JOIN */ tide: undefined, ebb: undefined, gorge: undefined, choked: undefined, /* SKERROK */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ cools: undefined, strikes: undefined, redAt: undefined, /* PLAIN */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, home: undefined, saw: undefined };
+const BLANK = { path: undefined, unseen: 0, homing: 0, homed: false, asked: false, put: 0, /* BACK */ strike: undefined, /* PLAIN */ since: undefined, still: undefined, roared: undefined, aside: undefined, /* RHYTHM */ turn: undefined, /* GAP */ tale: undefined, elder: undefined, story: undefined, turned: undefined, late: undefined, under: undefined, holds: undefined, /* THE EMPRESS */ aloft: undefined, hung: undefined, /* SKYHOLD */ lies: undefined, plot: undefined, /* AUTUMN */ great: undefined, yard: undefined, /* PERIL */ also: undefined, /* BAG */ eyed: undefined, beads: undefined, spit: undefined, gulps: undefined, /* WILDS */ known: undefined, /* JOIN */ tide: undefined, ebb: undefined, gorge: undefined, choked: undefined, /* SKERROK */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ cools: undefined, strikes: undefined, redAt: undefined, /* PLAIN */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, home: undefined, saw: undefined };
 export function enemy(raw, i) {
   const { level = 1, species } = raw, kind = BY_ID[species], boss = raw.boss === true ? species : raw.boss;
   const max = raw.max || Math.round(lifeAt(raw, i, boss, level, species) * (raw.elder ? 1.35 : 1));
@@ -459,7 +460,7 @@ function anew(F, e, step) {
 }
 function around(F, e) {
   const step = rate(e) * (e.slow ? .9 : 2.6), way = yawTo(e, F.player);
-  if (anew(F, e, step)) return;
+  if (anew(F, e, step) || placed(F, e)) return;
   const r = e.round ||= { side: F.rand() < .5 ? -1 : 1, time: 0, yaw: way };
   r.time -= DT;
   if (r.time <= 0) { // SPEED: first the way you went yourself, or back to where it last saw you: that is how it gets out from behind a long wall
@@ -472,6 +473,7 @@ function around(F, e) {
     if (left < .5 || dist(e, was) < step * .3) { if (r.goal === e.saw) e.saw = null; else (r.done ||= []).push(r.goal); r.goal = null; r.time = 0; } // each point once, or it walks to and fro between two of them
     return;
   }
+  if (back(F, e, r, step * 1.3)) return; // BACK
   if (r.time <= 0) { // choose a way that is open for a good metre, then keep to it for a moment
     const free = TURNS.map(k => way + k * r.side).find(yaw => dist(e, trace(F, e, yaw, 1.1)) > 1);
     r.yaw = free ?? way + Math.PI; r.time = free === way ? .2 : .55;
@@ -525,7 +527,7 @@ function think(F, e, d, sees) {
     if (s && !patient(F, soonest(hurtsAt(F, e, s.steps[0]))) && !clash(F, e, hurtsAt(F, e, s.steps[0]), s.steps[0].heavy)) { if (e.boss && !e.next && !wild(e)?.choose) began(F, e); /* RHYTHM */ if (s.name) e.since = (e.since || 0) + 1; e.next = null; take(F, e, s); begin(F, e, s.steps[0]); return; }
   }
   if (e.stationary) return;
-  if (!sees && e.rest < .3) around(F, e); else roam(F, e, d);
+  if (!sees && (e.rest < .3 || astray(e))) around(F, e); else roam(F, e, d);
 }
 // The last digit of a sine is not the same on every phone and on the server. An animal that lands exactly on you would then turn
 // another way there. So where it stands and looks is kept on a fine grid, a hundredth of a millimetre.
@@ -561,6 +563,7 @@ function act(F, e) {
       e.lift += clamp(height - e.lift, -.04, .04);
     }
   }
+  remember(F, e); // BACK
   if (e.cue?.plain) { const q = e.cue; if (swing(F, e, q)) { landed(F, e, q, kitOf(e)); if (q.after) spent(F, e, q); } return; } // PLAIN
   if (e.cue) { advance(F, e, e.cue); return; }
   if (calls(e)) return; // SKERROK: while it calls the sea it stands still
@@ -581,13 +584,13 @@ function act(F, e) {
   const round = turn((e.habit?.face ?? yawTo(e, p)) - e.yaw), most = e.habit?.part.slow || .12;
   e.yaw += round < 1e-6 - Math.PI ? most : clamp(round, -most, most); // you stand exactly behind it: always the same way round
   // Looking is dear on the mountain: one in four ticks, each animal on its own.
-  if (e.sees === undefined || (F.frame + e.index) % 4 === 0) e.sees = F.visible(e, p, true);
+  if (e.sees === undefined || (F.frame + e.index) % 4 === 0) { e.sees = F.visible(e, p, true); if (e.sees) spotted(e, p); }
   const sees = e.sees;
   if (sees) { e.round = null; e.anew = false; e.tried = 0; if (e.saw) { e.saw.x = e.x; e.saw.y = e.y; e.saw.z = e.z; } else e.saw = { x: e.x, y: e.y, z: e.z }; }
   if (kitOf(e)) { if (e.boss && calling(F, e)) return; /* RHYTHM */ think(F, e, d, sees); return; }
   if (beside(F, e, d)) return;
   if (e.rest <= 0 && still(F, e) && !(F.quiet > F.t) && sees && reaches(e, d) && shown(F, e)) begin(F, e);
-  else if (!sees && e.rest < .3 && !e.stationary) around(F, e);
+  else if (!sees && (e.rest < .3 || astray(e)) && !e.stationary) around(F, e);
   else if (e.rest < .62 && d > (e.boss ? 3.6 : 2.15) && !e.stationary) {
     Object.assign(e, trace(F, e, e.yaw, DT * (e.slow ? .9 : e.temper === 'brave' ? 3.3 : 2.45)));
   }
