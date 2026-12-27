@@ -5,12 +5,12 @@ export const GIANT = 1.5, STRAW = .75; // a giant counts from further away, the 
 
 // p: you · list(): the animals of this land · free(o): it can be fought now · straw(d) / giant(): the straw man within d, the giant { d }
 export function createArmed({ p, list = () => [], free = () => true, straw = () => null, giant = () => null }) {
-  let on = false;
+  let on = false, big = false;
   return {
-    get on() { return on; },
+    get on() { return on; }, get big() { return big; }, // big: it is a giant that has not bowed to you, so your own pet close to you does not take the button of the weapon away
     look() {
       const far = on ? LOSE : SEE, g = giant();
-      on = !!(g && g.d < far * GIANT) || !!straw(far * STRAW);
+      const here = !!(g && g.d < far * GIANT); big = here && !g.tame; on = here || !!straw(far * STRAW);
       if (!on) for (const o of list()) if (free(o) && Math.hypot(o.b.x - p.x, o.b.z - p.z) < far && Math.abs((o.b.base ?? o.b.y) - p.y) < HIGH) { on = true; break; }
       return on;
     },
