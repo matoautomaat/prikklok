@@ -1,4 +1,5 @@
 // WOLKENTUIN: colleagues in your land (web/sky/echo/friends.js): the switch, who is drawn, the wave and running along. The world, the page and the line are pretend.
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
@@ -128,4 +129,16 @@ test('an animal that eats its feast is grown for a friend when the light is over
   s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }), an = () => [...b.T.people.values()][0], stage = () => an()?.mates?.[0]?.stage; await s.till(() => stage() === 0, b);
   G.word = 'feast.bloom'; store.state = pal(1); await s.till(() => an().doing?.what === 'feast.bloom', b); await s.go(60, b); assert.equal(stage(), 0, 'still young while it eats');
   G.word = ''; await s.till(() => stage() === 1, b);
+});
+
+test('a friend who can be helped goes before the pat on a wild animal: Pet has no place while you can join', async t => {
+  let J = null; const s = setup(t, o => createFriends({ ...o, joining: () => J })); s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }); await s.till(() => s.F.near && b.T.people.size, b); assert.match(s.F.near.id, /^wave\./); assert.equal(s.F.joins, false, 'a wave is no help');
+  s.F.pack.of = () => [{ name: 'Bo' }]; J = { id: 'nian', x: 1, y: 1, z: 1 }; await s.go(2, b); assert.equal(s.F.near.id, 'pack.nian'); assert.equal(s.F.joins, true); J = null; await s.go(2, b); assert.equal(s.F.joins, false);
+  const main = fs.readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), line = main.split('\n').find(l => l.includes("put(n.d - 0.6, 'wild.'")); assert.match(line, /k = isFoe\(q\.species\) \|\| parts\.friends\?\.busy\(q\) \|\|[^?]*\?\.mood/); // that joining goes before Carry, Talk and Pet: button.test.mjs
+});
+
+test('an animal of the pack that a friend is fighting wants no pat while that fight runs, near or far; another home does', async () => {
+  const { busyWith } = await import('../../web/sky/echo/same_fight.js'), S = { kind: 'wild', over: null, L: [{ id: 'grove6.0.1.77' }, { id: 'grove6.1.1.77', dead: true }] }, all = new Map([['b', S]]);
+  assert.equal(busyWith(all, { id: 'grove6.2.1.77', home: 'grove6' }), true, 'also one that has not been seen in the fight yet'); assert.equal(busyWith(all, { id: 'grove60.0.1.77', home: 'grove60' }), false); assert.equal(busyWith(all, { id: 'x', home: 'grove' }), false);
+  S.over = 'win'; assert.equal(busyWith(all, { home: 'grove6' }), false); assert.equal(busyWith(new Map([['b', { kind: 'giant', L: [{ id: 'grove6.0', giant: true }] }]]), { home: 'grove6' }), false); assert.equal(busyWith(null, { home: 'grove6' }), false);
 });
