@@ -14,11 +14,11 @@ export function create(St, env) {
       for (const o of s.o) { const d = far(o, t), x = CX + d + 0.25; if (x > 13 || x < -9) continue; if (o[0]) { line.add(x, 0, 0); act.forEach((a, i) => { if (what(o, i) !== 2) coin.add(x, 2.05 + Math.sin(t * 0.12 + i) * 0.04, a.z, Math.sin(t * 0.1 + i) * 0.5, 1.15); }); } else { const wait = o[3] && Math.abs(d - 2.5) < 0.01; beam.add(x + (wait ? Math.sin(t * 1.4) * 0.06 : 0), wait ? Math.abs(Math.sin(t * 0.35)) * 0.08 : 0, 0); } }
       act.forEach((a, i) => {
         const q = s.p[i], on = q.d > 0; low[i] += ((on ? 1 : 0) - low[i]) * (1 - Math.exp(-dt * 26)); bang[i] = Math.max(0, bang[i] - dt); const jolt = Math.abs(Math.sin(run * 1.7 + i * 1.3)) * 0.05 * (1 + hot); cart[i].add(a.x, jolt, a.z, 0, 1, 0, bang[i] ? Math.sin(t) * 0.04 : 0);
-        a.s = 1.22; a.ring = false; a.vx = a.vz = 0; a.y = 0.34 + jolt - low[i] * 0.98; a.pitch = low[i] * 0.45; if (on) a.face = 'squeeze'; if (q.h > 0) { const v = q.h / 22; a.pitch = -0.75 * v; a.roll = Math.sin(t * 0.9) * 0.28 * v; a.face = 'dizzy'; a.anim = 'sad'; a.y -= 0.1; } a.hit = 0;
+        a.s = 1.22; a.ring = false; a.vx = a.vz = 0; a.y = 0.34 + jolt - low[i] * 0.98; a.pitch = low[i] * 0.18; if (on) a.face = 'squeeze'; if (q.h > 0) { const v = q.h / 22; a.pitch = -0.75 * v; a.roll = Math.sin(t * 0.9) * 0.28 * v; a.face = 'dizzy'; a.anim = 'sad'; a.y -= 0.1; } a.hit = 0;
         if (now && !on && !q.h && Math.floor(t / 20 + i) % 3 === 0) a.anim = 'cheer';
       });
       for (let j = got.length - 1; j >= 0; j--) { const f = got[j]; if ((f.t += dt) > 0.5) { got.splice(j, 1); continue; } const a = act[f.i]; coin.add(a.x + 0.3, 2.1 + f.t * 3.2, a.z, f.t * 18, 1.15 * (1 - f.t)); }
-      sign.say(0, now ? '×2' : '', 3.2, 2.5, -4.1, 1.5 + Math.sin(t * 0.3) * 0.15, '#ffd23a'); mood.draw(act, dt); for (const m of [rock, ties, beam, line, coin, ...cart]) m.done();
+      sign.say(0, now ? '×2' : '', 3.2, 1.55, -4.1, 1.4 + Math.sin(t * 0.3) * 0.15, '#ffd23a'); mood.draw(act, dt); for (const m of [rock, ties, beam, line, coin, ...cart]) m.done();
     },
     on(k, i, x, z) {
       const S = env.sound, me = i === env.mine; if (k === 'down') { if (me) S.whoosh(); env.wobble(i, -0.5); } else if (k === 'coin') { got.push({ i, t: 0 }); env.word(i, '●'); if (me) S.pop(4); }
