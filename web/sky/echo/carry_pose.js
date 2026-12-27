@@ -22,16 +22,17 @@ MOVES.any.nod = (P, g, t, { hand }) => { const k = sin(Math.min(1, t / 0.42) * P
 // The work on a dress takes a tenth of a second or two: it is done in small steps while you stand beside somebody (H.ready), what is left when you lift
 const work = (P, D, I) => { const K = P.K; if (K.drape !== undefined || K.laying) return; const M = D.lot(P.kindKey).meshes, of = (n, ks) => { const part = D.parts[n], all = ks.flatMap(k => M.filter(q => q[1] === k).map(q => ({ g: q[2], own: k === 'dots' }))); return part && all.length ? [{ part, all }] : []; }; K.laying = draping([...of(D.lot(P.kindKey).shape, ['near', 'pen']), ...of(P.kindKey + '~', ['far', 'shade', 'dots'])], THREE, I, K.lap.REST, !TROUSERS.has(P.kind)); }, step_ = K => { const q = K.laying.next(); if (q.done) { K.drape = q.value; K.laying = null; } return q.done; };
 
+export const dressed = (P, D, I) => { // the dress lies round the legs (drape.js), worked out once for everybody; also on an animal (ride_two.js)
+  const K = P.K; if (K.drape === undefined) { work(P, D, I); while (!step_(K)); }
+  K.worn = P; K.drape.set(P.cradle.up);
+};
 export function createHold() {
   const p = V(), a = V(), b = V(), q = Q(), q1 = Q(), q2 = Q(), at = V(), lie = Q(), up = V(), fwd = V(), left = V(), m = new THREE.Matrix4(), e = new THREE.Euler(0, 0, 0, 'YXZ'), rest = Q(), hand = V(), elbow = V(), shoulder = V(), world = V(), turned = Q(), from = V(), fromQ = Q(), was = [Q(), Q(), Q(), Q()], old = V(), rest0 = Q();
   const cradle = { up: 0, leg: [0, -1, 0], r: new Float64Array(9), x: 0, y: 0, z: 0, thigh: LIES.thigh, lap: LIES.lap, slim: 1, hair: 0, swing: [0, 0], grab: [{ x: 0, y: 0, z: 0, k: 0 }, { x: 0, y: 0, z: 0, k: 1 }], head };
   const H = { k: 0, on: false, c: null, P: null, t: 0, glide: 0, depth: 0.12, size: 1, chest: 1, bob: 0, bobV: 0, y: NaN, sw: 0, swV: 0, look: 0, cradle };
   const aim = (bone, child, x, y, z, over) => { a.copy(child.position).normalize(); b.set(x, y, z).normalize(); q.setFromUnitVectors(a, b); bone.quaternion.copy(over).invert().multiply(q); return q; };
 
-  cradle.dress = (P, D, I) => { // the dress lies round the legs (drape.js), worked out once for everybody
-    const K = P.K; if (K.drape === undefined) { work(P, D, I); while (!step_(K)); }
-    K.worn = P; K.drape.set(cradle.up);
-  };
+  cradle.dress = dressed;
   // the front of your own body: how far it comes, so nobody lies in your belly. Measured once for every hero
   const deep = new Map();
   function measure(c) {

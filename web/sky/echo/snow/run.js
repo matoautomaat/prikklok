@@ -26,7 +26,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
     async call(what, more = {}, sec = ANSWER) { // never throws: { ok, snow, gave, why }
       let clock; const late = new Promise(r => { clock = setTimeout(() => r({ ok: false, why: 'slow' }), sec * 1000); }), ask = store.do('snow', { do: what, ...more }).then(a => ({ ok: true, snow: a.snow, gave: a.got, first: a.first, again: a.again, page: a.page }), e => ({ ok: false, why: e?.code || 'refused' })); try { return await Promise.race([ask, late]); } finally { clearTimeout(clock); }
     },
-    fight: () => !!parts.combat?.on, up: () => !!(me.glide || parts.ride?.on), riding: () => !!parts.ride?.on, // the followers step back by themselves; and she floats beside you while you glide or ride
+    fight: () => !!parts.combat?.on, up: () => !!(me.glide || parts.ride?.on), riding: () => !!parts.ride?.on, seat: (B, q) => !!parts.ride?.two?.want(B, q), unseat: B => parts.ride?.two?.let(B), // the followers step back by themselves; and she floats beside you while you glide or ride
     solids: { add(l) { const id = ++ids; bodies.set(id, l.map(o => C.more({ look: 'none', ...o }))); return id; }, drop(id) { for (const s of bodies.get(id) || []) s.away(); bodies.delete(id); }, of: id => bodies.get(id) || [] },
     night(k) { look.veil?.(k > 0 ? 'moon' : null, k); }, hush(on, who = 'snow') { X.audio?.hush?.(on, who); },
   };

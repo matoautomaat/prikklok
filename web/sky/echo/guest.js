@@ -27,15 +27,16 @@ export function createGuest(X) {
       w.herOwn = true; G = { id, B, pack, air: 0, bye: 0, y: 0, vy: 0 }; pack.tight = inside; pack.set([{ id, species: id, stage: 0, temper: 'calm' }]); if (fighting) pack.calm(true);
     } catch (e) { console.warn('sky: she can not come along', e?.message); wait = 20; } coming = null;
   }
-  function gone() { if (!G) return; const g = G; G = null; w.herOwn = false; g.pack.dispose(); g.B.end(); }
+  function gone() { if (!G) return; const g = G; G = null; w.herOwn = false; parts.ride?.two?.let(g.B); g.pack.dispose(); g.B.end(); }
   const pos = () => G.B.root.position, seen = () => G?.pack.at(G.id);
-  function goodbye(quick = false) { if (G?.held) X.parts.carry?.let(); if (!G || G.bye || G.melt) return; if (!seen()) return gone(); if (!G.air) lift(); G.bye = .001; if (!quick) { talk.say(G.B.P, GO, 3.2); sound('note', { n: 7, on: 'bl', vol: .5 }); } if (want()?.id === G.id) store.do('tale', { home: true }).catch(() => {}); }
+  function goodbye(quick = false) { if (G?.held) X.parts.carry?.let(); if (!G || G.bye || G.melt) return; if (!seen()) return gone(); if (!G.air) lift(); if (G.sat) { parts.ride?.two?.let(G.B); G.sat = false; G.B.float(true); } G.bye = .001; if (!quick) { talk.say(G.B.P, GO, 3.2); sound('note', { n: 7, on: 'bl', vol: .5 }); } if (want()?.id === G.id) store.do('tale', { home: true }).catch(() => {}); }
   function lift() { if (!G.pack.ride(G.id)) return false; G.air = .001; const q = pos(); G.x = q.x; G.y = q.y; G.z = q.z; G.yaw = G.B.yaw; G.B.float(true); return true; }
 
   const hold_ = on => { if (!G) return false; if (on) { if (G.held || G.air || G.bye || G.melt || !seen() || !G.pack.ride(G.id)) return false; return G.held = true; } if (!G.held) return false; G.held = false; const P = G.B.P; G.B.place(P.x, P.y, P.z, P.yaw); G.pack.ride(null); if (fighting) G.pack.calm(true); return true; }; // in your arms (carry.js)
   // under her umbrella: beside you as long as you glide, and then softly down
   function air(dt) {
-    G.air += dt; const B = G.B, down = !aloft(); 
+    G.air += dt; const B = G.B, down = !aloft(), A = parts.ride?.two;
+    if (!G.bye && A && !(w.herSnow && !G.sat) /* that place is for Eira while she is lost */ && A.want(B, G)) { G.sat = true; return; } if (G.sat) { G.sat = false; if (down) { G.air = G.high = 0; B.place(G.x, G.y, G.z, G.yaw); G.pack.ride(null); if (fighting) G.pack.calm(true); return; } B.float(true); } // behind you on your animal (ride_along.js)
     if (G.bye) { G.bye += dt; if (G.bye < 2.4) { const k = min(1, dt * 3.2); if (B.P.move !== 'wave' && G.bye < .3) B.P.play('wave', { once: true, then: () => B.P.play('float') }); G.yaw += wrap(atan2(me.x - G.x, me.z - G.z) - G.yaw) * k; G.y += dt * .25; const e = w.camera.matrixWorld.elements, h = hypot(e[8], e[10]) || 1, fx_ = -e[8] / h, fz_ = -e[10] / h, q = min(1, dt * 2.6); G.x += (me.x + fx_ * 1.9 - fz_ * .9 - G.x) * q; G.z += (me.z + fz_ * 1.9 + fx_ * .9 - G.z) * q; } else { const u = G.bye - 2.4; G.y += dt * (.6 + u * 1.5); G.x += dt * sin(G.yaw + 2.4) * u; G.z += dt * cos(G.yaw + 2.4) * u; B.fade(max(0, 1 - (u - 1.6) / 1.2)); if (u > 2.8) return gone(); } B.place(G.x, G.y, G.z, G.yaw); return; }
     const landed = drift(G, me, dt, { down, wide: riding() ? 2.1 : 1.6, high: riding() ? .5 : .12, nav, fx }); B.place(G.x, G.y, G.z, G.yaw); if (!down) G.high = G.air;
     if (landed || down && G.air - (G.high || 0) > 6) { B.float(false); G.air = G.high = 0; G.pack.ride(null); if (fighting) G.pack.calm(true); } // over nothing: she is beside you again in a moment (pack.js)

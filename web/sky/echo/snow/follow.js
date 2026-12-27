@@ -20,7 +20,7 @@ const eye = w => (x, y, z, r = 1.2) => {
 };
 export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? 'eira' : 'pal' } = {}) {
   const { C, me, w } = K, nav = createNav(C), seen = eye(w), size = clamp(figure.r || .3, .22, .4), crumbs = [];
-  let b = null, state = '', shown = 0, want = 1, hidden = false, still = 0, lost = 0, held = 0, after = 0, t = 0, think = 0, look = 0, goal = null, end = null, slot = null, stay = null, last = 0, back = 0, waits = 0, dead = false, drawn = -1, fought = false, quiet = false, air = false, gap = 0;
+  let b = null, state = '', shown = 0, want = 1, hidden = false, still = 0, lost = 0, held = 0, after = 0, t = 0, think = 0, look = 0, goal = null, end = null, slot = null, stay = null, last = 0, back = 0, waits = 0, dead = false, drawn = -1, fought = false, quiet = false, air = false, sat = false, gap = 0;
   const speed = () => hypot(me.vx || 0, me.vz || 0), at = (a, d) => [me.x + sin(a) * d, me.z + cos(a) * d];
   const snow = n => { if (b && shown > .2 && seen(b.x, b.y + .8, b.z)) w?.fx?.burst?.('puff', b.x, b.y + .5, b.z, { n, scale: .8 }); };
   // a place to stand: room all round it (so no doorway), as high as you, not on your way
@@ -61,6 +61,9 @@ export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? '
     const down = !K.up?.() && !gap, was = drift(b, me, dt, { down, side: -side, wide: K.riding?.() ? 2.1 : 1.6, high: K.riding?.() ? .5 : .12, nav, fx: w?.fx }); if (gap && (gap -= dt) <= .1) { gap = 0; if (me.ground === false || !near()) gap = .6; }
     if (was || down && fought) { air = false; figure.float(false); b.off = false; const y = nav.floor(b.x, b.z, b.y + .4); nav.put(b, b.x, y > -1e8 ? y : b.y, b.z, b.yaw); goal = null; lost = 0; crumbs.length = 0; if (!was) hide(); }
   }
+  function seated() { // on your animal with you (ride_along.js); afterwards on its own feet, or under her umbrella
+    if (K.seat?.(figure, b)) { sat = true; air = hidden = false; b.off = true; want = shown = 1; return true; } if (!sat) return false; sat = false; b.off = false; const y = nav.floor(b.x, b.z, b.y + .4); nav.put(b, b.x, y > -1e8 ? y : b.y, b.z, b.yaw); goal = null; lost = 0; crumbs.length = 0; return false;
+  }
   function hide() { hidden = true; b.off = true; shown = 0; back = 0; }
   function sight(dt) { // where it looks
     if ((look -= dt) > 0) return; look = .15; const y = me.y + 1.4;
@@ -81,7 +84,7 @@ export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? '
     }
   }
   function draw() {
-    if (b && (!b.off || air)) figure.place(b.x, b.y, b.z, b.yaw); const k = shown < .01 ? 0 : shown > .99 ? 1 : shown; if (k !== drawn) { drawn = k; figure.fade?.(k * k * (3 - 2 * k)); }
+    if (b && !sat && (!b.off || air)) figure.place(b.x, b.y, b.z, b.yaw); const k = shown < .01 ? 0 : shown > .99 ? 1 : shown; if (k !== drawn) { drawn = k; figure.fade?.(k * k * (3 - 2 * k)); }
   }
   const F = {
     on: false, who, get state() { return state; }, get shown() { return shown; }, get b() { return b; }, get hidden() { return hidden; }, calls: 0, tris: 0,
@@ -104,6 +107,7 @@ export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? '
         t += dt; if (hidden) return finish();
         if (t > 1.6 && slot && !after) { after = 1; nav.go(b, slot.x, slot.z, who === 'pal' ? 4.2 : 1.45); }
         const gone = after ? !b.going || b.stuck > .8 || t > 9 : t > 2.6; if (gone && want) { want = 0; snow(9); } if (!want && shown < .01) { after = 0; return finish(); }
+      } else if (state === 'follow' && (sat || !fought && !quiet) && seated()) { // it sits
       } else if (fought && !quiet) { // it is no part of a fight: a few steps aside, in sight, and it looks on
         if (air) fly(dt); else if (hidden) { if ((back += dt) > .3 && me.ground !== false) { back = 0; const p = safe(); if (p) { hidden = false; b.off = false; put(p, atan2(me.x - p.x, me.z - p.z)); want = 1; } } }
         else { want = 1; const d = hypot(b.x - me.x, b.z - me.z); lost = d > FAR || abs(b.y - me.y) > 6 || b.stuck > 1 ? lost + dt : 0; if (lost > .5) { want = 0; if (shown < .02) hide(); } else if ((think -= dt) <= 0) { think = .3; if (d < 4.5 || nav.song?.good && !b.going && !nav.song.good(b.x, b.z)) { const p = safe(); if (p) nav.go(b, p.x, p.z, 6); } else if (!b.going) nav.turn(b, me.x, me.z); } }
@@ -117,10 +121,10 @@ export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? '
           }
         }
       } else if (air || figure.P && figure.float && !hidden && K.up?.()) fly(dt); else follow(dt, v);
-      if (!hidden) { const w0 = shown; shown = clamp(shown + (want ? dt * 2.4 : -dt * (state === 'leave' ? 1.1 : 3.2))); if (w0 < .02 && shown > w0) last = 1; if (last && shown > .3) { last = 0; snow(4); } if (!air) { nav.move(b, dt, me); apart(); } if (state !== 'leave') sight(dt); }
+      if (!hidden) { const w0 = shown; shown = clamp(shown + (want ? dt * 2.4 : -dt * (state === 'leave' ? 1.1 : 3.2))); if (w0 < .02 && shown > w0) last = 1; if (last && shown > .3) { last = 0; snow(4); } if (!air && !sat) { nav.move(b, dt, me); apart(); } if (state !== 'leave') sight(dt); }
       draw();
     },
-    stop() { if (!b) return F; if (air) { air = false; figure.float(false); } end?.(false); end = null; nav.leave(b); b = null; state = ''; F.on = false; shown = after = 0; hidden = false; figure.lookAt?.(null); return F; },
+    stop() { if (!b) return F; if (sat) { sat = false; K.unseat?.(figure); } if (air) { air = false; figure.float(false); } end?.(false); end = null; nav.leave(b); b = null; state = ''; F.on = false; shown = after = 0; hidden = false; figure.lookAt?.(null); return F; },
     dispose() { F.stop(); dead = true; crumbs.length = 0; },
   }; return F;
 }
