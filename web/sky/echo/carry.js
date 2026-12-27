@@ -11,6 +11,7 @@ import { TALE } from './rules/tales.js';
 
 export const NOD = 0.42, LIFT = 0.8, DOWN = 0.5, SLIP = 0.32, REACH = 2.3, AWAY = 4.5; // seconds: a nod, up, down, down at once; metres: near enough, and so far off they walk home
 const SISTERS = { eira: ['Eira', '霜澜'], tove: ['Tove', '春禾'] }; // two people in one tale
+const TURNS = [0, 0.5, -0.5, 1, -1, 1.5, -1.5];
 const { hypot, sin, cos, atan2, min, max, abs, PI } = Math, wrap = a => a - PI * 2 * Math.round(a / (PI * 2));
 
 export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, audio, fx = null, look = null, free = () => true }) {
@@ -43,7 +44,7 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
   }
   // ------------------------------------------------------------ down. quick: your arms are your own from this very moment
   function drop(quick = false) {
-    if (!S || S.step === 'down' && !quick) return; const q = side(S.a); if (S.step === 'nod') { if (X.body === body) X.body = null; return end(); }
+    if (!S || S.step === 'down' && (!quick || S.quick)) return; const q = side(S.a); if (S.step === 'nod') { if (X.body === body) X.body = null; return end(); }
     S.at = { x: q.x, y: q.y, z: q.z, yaw: atan2(me.x - q.x, me.z - q.z) }; if (quick) { hold.loose(S.at); if (X.body === body) X.body = null; S.quick = true; } else hold.down(S.at); S.step = 'down'; S.t = 0; S.k0 = hold.k; S.a.play('idle'); if (!quick) sound('tap', { vol: 0.4 });
   }
   function end() {
@@ -55,7 +56,7 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
     for (let i = back.length - 1; i >= 0; i--) {
       const b = back[i], a = b.a, h = b.home; b.t += dt; const d = hypot(h.x - a.x, h.z - a.z), you_ = hypot(me.x - a.x, me.z - a.z); if (!b.go) { a.look(me.x, me.y + 1.45, me.z); b.go = you_ > AWAY || b.t > 14; if (!b.go && !b.out) continue; }
       if (d < 0.12 && abs(h.y - a.y) < 0.6) { a.set(h.x, h.y, h.z, a.yaw + wrap(h.yaw - a.yaw) * min(1, dt * 5)); if (abs(wrap(h.yaw - a.yaw)) < 0.05) { a.fade(1); a.taken = false; if (b.o) b.o.taken = null; back.splice(i, 1); } continue; }
-      a.look(null); const v = min(d, 2.1 * dt), yaw = atan2(h.x - a.x, h.z - a.z), x = a.x + sin(yaw) * v, z = a.z + cos(yaw) * v, ok = nav.free(x, a.y + 0.3, z, 0.24, null) && abs(nav.F - a.y) < 0.7; if (!ok || d > 24 && b.t > 5 || you_ > 34) b.out = true;
+      a.look(null); const v = min(d, 2.1 * dt), to = atan2(h.x - a.x, h.z - a.z); let ok = false, yaw = to, x = a.x, z = a.z; for (const q of TURNS) { yaw = to + q * (b.side || 1); x = a.x + sin(yaw) * v; z = a.z + cos(yaw) * v; ok = nav.free(x + sin(yaw) * 0.2, a.y + 0.3, z + cos(yaw) * 0.2, 0.24, null) && abs(nav.F - a.y) < 0.7; if (ok) { if (q < 0) b.side = -(b.side || 1); break; } } /* round what stands there */ b.stuck = ok && d < (b.d ?? 1e9) - 0.02 ? 0 : (b.stuck || 0) + dt; if (!b.stuck) b.d = d; if (b.stuck > 1.6 || d > 24 && b.t > 5 || you_ > 34) b.out = true;
       if (b.out) { b.k = max(0, b.k - dt * 1.6); a.fade(b.k); if (b.k <= 0) { a.born = true; a.set(h.x, h.y, h.z, h.yaw); b.out = false; b.go = true; b.in = true; } continue; } if (ok) a.set(x, a.y + (nav.F - a.y) * min(1, dt * 10), z, a.yaw + wrap(yaw - a.yaw) * min(1, dt * 7));
       if (b.k < 1) a.fade(b.k = min(1, b.k + dt * 1.6));
     }
