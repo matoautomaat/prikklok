@@ -77,4 +77,4 @@ test('after your own press the next thing comes at once', () => {
 test('two things that change places all the time do not make the button blink', () => {
   const B = createButton({ now: () => T }); let T = 0, turns = 0, was = 'a'; const a = { key: 'a' }, b = { key: 'b' }; B.pick(a); for (let i = 0; i < 200; i++) { T += 0.1; const best = i % 2 ? a : b, k = B.pick(best, B.key === 'a' ? a : b).key; if (k !== was) { turns++; was = k; } } assert.equal(turns, 0);
 });
-test('every kind stands in the table once', () => { assert.deepEqual(['pack.nian', 'raijin', 'resto.act.give', 'resto.act.tea', 'resto.hello', 'carry.apple', 'chest.1'].map(k => rank(k)), [0, 0, 1, 2, 4, 4, 4]); assert.equal(rank('resto.s1', 'sit'), 3); });
+test('every kind stands in the table once', () => { assert.deepEqual(['pack.nian', 'raijin', 'resto.act.give', 'resto.act.tea', 'resto.hello', 'carry.apple', 'chest.1', 'snow.song', 'snow.hear'].map(k => rank(k)), [0, 0, 1, 2, 5, 5, 5, 4, 4]); assert.equal(rank('resto.s1', 'sit'), 3); });

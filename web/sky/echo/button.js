@@ -8,6 +8,7 @@ export const ORDER = [
   ['give', /^resto\.act\.(give|pass)$/], // your hands are full: the guest who gets it, or the hatch
   ['cook', /^resto\.act\./], // a place to cook
   ['sit', /^resto\..*:sit$/], // a free chair
+  ['song', /^snow\.(song|hear)$/], // the singing stones: before Carry of who walks with you
 ];
 export const REST = ORDER.length; // everything else: Carry, Talk, Pet, Wave, a chest ... the nearest
 export const rank = (key, kind = '') => { const k = kind === 'sit' ? key + ':sit' : key, i = ORDER.findIndex(q => q[1].test(k)); return i < 0 ? REST : i; };

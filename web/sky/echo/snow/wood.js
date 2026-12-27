@@ -6,6 +6,8 @@ import { ROUNDS } from './stones_tune.js';
 import { createGuide, WAYS } from './guide.js';
 import { teachHug } from './hug.js';
 const { hypot, min, PI } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ID = 'snstones', KEEP = 45; // the name of this game between two phones (games/word.js); seconds that the stones of a friend stay after his last word
+// she listens behind the ring, in the gap beside the middle stone: whole in the picture, lying and upright, and in front of nothing you touch
+export const LISTEN = { x: STAND[0] + 1.15, z: STAND[1] - 4.9 };
 export function createWood(K, R) {
   const { me, X, C } = K, F = R.F, L = PLACES.trail, HE = ring()[2], away = R.away; let S = null, told = false, freed = false, busy = false, meets = false, goal = null, guest = null, guide = null, off = null, door = null, dead = false, T = 0, calm = false, homes = null, sheet = null;
   const mark = (s, r) => `${s.n}.song${r}`, have = s => { let r = 0; while (r < ROUNDS && R.told(mark(s, r + 1))) r++; return r; };
@@ -13,9 +15,10 @@ export function createWood(K, R) {
   function quiet(on) {
     if (on === calm) return; calm = on; X.ui?.root?.classList?.toggle('is-song', on); if (on && !sheet && globalThis.document?.head) { sheet = document.createElement('style'); sheet.textContent = '.is-song .qu-line,.is-song .sky-wish,.is-song .qm{visibility:hidden}'; document.head.append(sheet); } /* nothing lies over the stones */ const P = X.parts || {}; if (on) { P.pack?.calm?.(true); P.pack?.aside?.(); if (!homes) { homes = (C.homes || []).filter(h => hypot(h.x - STAND[0], h.z - STAND[1]) < ROOM + (h.r || 0)); for (const h of homes) { const was = h.closed; h.closed = o => calm || !!was?.(o); } } for (const [id, o] of P.wild?.list || []) if (o.B && hypot(o.b.x - STAND[0], o.b.z - STAND[1]) < ROOM) P.wild.flee?.(id, 18); }
     else P.pack?.calm?.(false);
-    const f = F.e; if (on && f.arms) P.carry?.drop?.(true); /* you need your hands: she stands beside you */ if (f.B && f.mode === 'follow' && !f.arms && !f.held && !f.bye) { if (on) f.follow.hold({ x: STAND[0] + (tall() ? 1.5 : 2.1), y: me.y, z: STAND[1] + .9 }, 5); else if (!meets) f.follow.start(); }
+    const f = F.e; if (on && f.arms) P.carry?.drop?.(true); /* you need your hands */ if (!on && !meets && f.B && f.mode === 'follow' && !f.arms && !f.held && !f.bye) f.follow.start();
   }
-  const tall = () => (K.w.camera?.aspect || 1.6) < .85;
+  // she goes to her place as soon as she can: whoever lay in your arms stands on her feet a moment later
+  function listens() { const f = F.e; if (calm && !meets && f.B && f.mode === 'follow' && !f.arms && !f.held && !f.bye && f.follow.state === 'follow') f.follow.hold({ ...LISTEN, y: me.y }, 5); }
   // you walk the last step to your place by yourself: nothing jumps
   K.stand = (q, yaw) => { goal = { ...q, yaw, t: 1.2 }; }; K.back = () => { const c = X.cam; if (c?.now) c.yaw = c.now.yaw; c?.glide?.(.9); }; K.busy = () => !!S?.on;
   function step(dt) { const p = X.p; if (!goal || !p) return; const dx = goal.x - p.x, dz = goal.z - p.z, d = hypot(dx, dz); if ((goal.t -= dt) < 0 || d < .06) { p.vx = p.vz = 0; p.yaw = goal.yaw; goal = null; return; } const v = min(d / dt, 3.4) * dt; if (d > 4.5) { goal = null; return; } p.x += dx / d * v; p.z += dz / d * v; p.px = p.x; p.pz = p.z; }
@@ -45,7 +48,7 @@ export function createWood(K, R) {
     get on() { return !!S?.on || meets; }, get view() { return S?.view || (meets && S ? S.sees() : null); }, get stones() { return S; }, get guide() { return guide; },
     update(s, dt, still) {
       T += dt; link(); step(dt); const d = min(...L.map(away), away(PLACES.stones)), up = R.stands(s), mine = s.b === 0 && !up, f = F.b, hear = guest && T - guest.T < KEEP ? guest : null;
-      const trail = R.part('trail', mine && R.hold(d, 46, 'trail')); S = R.part('stones', (mine || busy || hear || S?.broken > 0) && !(up && !busy) && R.hold(away(PLACES.stones), 46, 'stones')); if (still && S?.on) S.stop(); quiet(!!S?.on || meets);
+      const trail = R.part('trail', mine && R.hold(d, 46, 'trail')); S = R.part('stones', (mine || busy || hear || S?.broken > 0) && !(up && !busy) && R.hold(away(PLACES.stones), 46, 'stones')); if (still && S?.on) S.stop(); quiet(!!S?.on || meets); listens();
       if (trail) { trail.set({ on: true, pal: f.mode === 'hide' ? f.B : null, all: have(s) > 0 }); if (!still) trail.update(dt); if (!told && !still && away(L[2]) < 3.5) { told = true; R.tell('pal'); } }
       if (!S) { if (f.mode === 'hide' && !busy) R.drop(f); if (!still && !busy) leads(s, dt); return; }
       if (mine && away(PLACES.stones) < 22 && R.body(f) && f.mode === '') { f.mode = 'hide'; f.B.place(HE[0], me.y, HE[1], 0).fade(0); }
