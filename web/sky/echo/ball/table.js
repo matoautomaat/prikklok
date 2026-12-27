@@ -81,7 +81,7 @@ export function createTable(env) {
   // ---------------------------------------------------------------- a friend at the other end (duo.js)
   let line = null, deaf = null; const duo = createDuo({ me: () => line?.me || '', send: q => line?.send(q) }), on = duo.on, tellAll = () => duo.now(A.g, m.score);
   const games = { join(q) { deaf?.(); deaf = null; line = q; if (q) deaf = q.hear((P, o) => duo.hear(P, o)); } };
-  const sync = (s, g) => { if (g > A.g) next(g); if (agree(m, s, g, A.g, duo.mine)) { score(); tellAll(); } }, next = g => { A.g = g; m.again(first(duo.mine, g)); film = []; joy = [0, 0]; score(); menu(''); swing?.clear(); tellAll(); };
+  const sync = (s, g) => { if (g > A.g) next(g); if (agree(m, s, g, A.g, duo.mine)) { score(); tellAll(); } }, next = g => { A.g = g; m.again(first(duo.mine, g)); m.pause = longOne = false; replay = null; film = []; joy = [0, 0]; score(); menu(''); swing?.clear(); tellAll(); };
   on.here = o => { A.friend = o; A.g = 0; start('friend', first(duo.mine, 0)); tellAll(); st[1] = createStance(); crowd?.rival?.(false); ui.say(t('pp.here', { n: o.name }), { icon: 'bat', ms: 3000 }); };
   on.away = o => { A.friend = null; const s = m.score.slice(), end = m.phase === 'end'; ask(saved.foe); start(saved.foe); if (!end) { m.score[0] = s[0]; m.score[1] = s[1]; score(); } ui.say(t('pp.away', { n: o.name, m: t('pp.' + saved.foe) }), { icon: 'bat', ms: 3000 }); };
   on.move = e => { Q[2] = wrap(PLAY.pingpong.at[2] + (e ? PI : 0)); lens(true); cam?.glide?.(0.6); };
@@ -98,9 +98,9 @@ export function createTable(env) {
 
   // ---------------------------------------------------------------- somebody on the other side
   function ask(foe) { const [x, z] = put(0, -(-1.98)); if (A.friend) return crowd?.rival?.(false); A.o = { x, y: 0, z, yaw: wrap(Q[2] + PI), who: foe, drive: drive }; st[1] = createStance(foe === 'master'); crowd?.rival?.(true, A.o); }
-  function start(foe, first = 0) { m = createMatch({ foe, first }); film = []; replay = null; joy = [0, 0]; score(); menu(''); }
+  function start(foe, first = 0) { m = createMatch({ foe, first }); longOne = false; film = []; replay = null; joy = [0, 0]; score(); menu(''); }
   function other(foe) { if (foe !== m.foe) { saved.foe = foe; saved.row = 0; keep(); el('pp-m').dataset.k = ''; ask(foe); start(foe); } else if (m.phase === 'end') again(); swing?.clear(); }
-  function again() { if (m.phase !== 'end') return; if (A.friend) { next(A.g + 1); return duo.again(A.g); } m.again(); film = []; joy = [0, 0]; score(); menu(''); swing?.clear(); }
+  function again() { if (m.phase !== 'end') return; if (A.friend) { next(A.g + 1); return duo.again(A.g); } m.again(); longOne = false; film = []; joy = [0, 0]; score(); menu(''); swing?.clear(); }
 
   // what a stance needs to know about somebody, in his own view
   const seen = [{}, {}];
@@ -132,18 +132,18 @@ export function createTable(env) {
     if (e.e === 'net') return S.play('tnet', s, { at: here() }); if (e.e === 'grass') return S.play('soft', s, { at: here(), vol: 0.7 });
     if (e.e === 'miss' && A.friend) { A.missed = true; return; }
     if (e.e === 'air') { seen[e.who].air = 0.34; S.play('whiff', s, { vol: 0.5 }); return; } if (e.e === 'miss') { seen[0].air = 0; return; }
-    if (e.e === 'point') { tellAll(); if (A.missed) { A.missed = false; duo.miss(); } joyN = (Math.random() * 3) | 0; joy = e.who ? [-1, 1] : [1, -1]; score(e.who); S.play(e.who ? 'soft' : 'good', s, { n: m.score[0] }); if (e.big || e.rally > 7 || e.end) { S.play('claps', s, { vol: 0.8 }); crowd?.clap?.(2.4); } if (bar) { const r = el('pp-r'), two = e.short && e.why === 'miss'; if (two) r.textContent = t('pp.twice'); r.classList.toggle('is-on', two); } if (e.big && !e.end) m.pause = true; if (e.who === 0) buzz(14); return; }
+    if (e.e === 'point') { tellAll(); if (A.missed) { A.missed = false; duo.miss(); } joyN = (Math.random() * 3) | 0; joy = e.who ? [-1, 1] : [1, -1]; score(e.who); S.play(e.who ? 'soft' : 'good', s, { n: m.score[0] }); if (e.big || e.rally > 7 || e.end) { S.play('claps', s, { vol: 0.8 }); crowd?.clap?.(2.4); } if (bar) { const r = el('pp-r'), two = e.short && e.why === 'miss'; if (two) r.textContent = t('pp.twice'); r.classList.toggle('is-on', two); } if (e.end || e.rally >= 24 && !longOne) { m.pause = true; if (!e.end) longOne = true; } /* once more only for the last point, and for one very long rally in a match */ if (e.who === 0) buzz(14); return; }
     if (e.e === 'end') { const won = e.who === 0; if (!A.friend) { saved.row = won ? saved.row + 1 : 0; saved.best = max(saved.best, saved.row); keep(); } if (won) { const [x, z] = put(m.men[0].x, -1.6); burst('petals', x, 2, z, { n: 22 }); S.play('yum', s); } ui.say(won ? (saved.row > 1 && !A.friend ? t('pp.row', { n: saved.row }) : t('pp.won')) : t('pp.lost', { n: name() }), { icon: won ? 'heart' : 'bat', ms: 2600 }); seen[0].moodT = seen[1].moodT = 0; menu('end'); }
   }
-  let cut = 0, watching = false; function people(on) { if (on === watching) return; watching = on; if (!on) return crowd?.look_on?.(null); const l = [[-1.8, 0.75], [-1.95, -0.25], [-2.2, 1.7], [-2.5, 0.3]] /* all on one side: the other side is where the lens stands for the replay */.map(([x, f]) => { const [a, b] = put(x, f); return [a, b, Math.atan2(PLAY.pingpong.at[0] - a, PLAY.pingpong.at[1] - b)]; }); crowd?.look_on?.(l); }
+  let longOne = false, cut = 0, watching = false; function people(on) { if (on === watching) return; watching = on; if (!on) return crowd?.look_on?.(null); const l = [[-1.8, 0.75], [-1.95, -0.25], [-2.2, 1.7], [-2.5, 0.3]] /* all on one side: the other side is where the lens stands for the replay */.map(([x, f]) => { const [a, b] = put(x, f); return [a, b, Math.atan2(PLAY.pingpong.at[0] - a, PLAY.pingpong.at[1] - b)]; }); crowd?.look_on?.(l); }
 
-  // ---------------------------------------------------------------- once more, from the side: only a smash or a long rally
+  // ---------------------------------------------------------------- once more, from the side: only the last point and one very long rally
   const copy = o => ({ ...o, ball: o.ball?.slice() }); let filmT = 0;
   function record(dt) { if ((filmT += dt) < 1 / 40) return; filmT = 0; film.push({ t: m.t, b: { x: m.ball.x, f: m.ball.f, h: m.ball.h, on: m.ball.on }, m: [copy(seen[0]), copy(seen[1])], who: m.striker, k: hot() }); if (film.length > 110) film.shift(); }
   function again_(dt) { // -> true as long as it runs
     if (!replay) { if (!m.pause || m.ph < 0.75) return false; const end = film.length ? film.at(-1).t - 0.45 : 0, l = film.filter(q => q.t > end - 1.75 && q.t < end); if (l.length < 12) { m.pause = false; return false; } replay = { l, t: l[0].t, i: 0, end, now: l[0].m, ball: l[0].b }; tail.p.length = 0; cut = 2; swing?.clear(); }
     replay.t += dt * (replay.t > replay.end - 0.9 ? 0.5 : 0.85); const l = replay.l; while (replay.i < l.length - 2 && l[replay.i + 1].t < replay.t) replay.i++; const a = l[replay.i], b = l[replay.i + 1], k = clamp((replay.t - a.t) / max(1e-3, b.t - a.t)); replay.now = a.m.map((q, i) => ({ ...q, x: mix(q.x, b.m[i].x, k), u: abs(b.m[i].u - q.u) < 0.3 ? mix(q.u, b.m[i].u, k) : q.u })); replay.ball = { x: mix(a.b.x, b.b.x, k), f: mix(a.b.f, b.b.f, k), h: mix(a.b.h, b.b.h, k), on: a.b.on }; replay.who = a.who; replay.k = max(0.5, a.k);
-    if (replay.t >= replay.end || swing?.read()) { replay = null; m.pause = false; tail.p.length = 0; cut = 2; for (const s of st) s.reset(); } return !!replay;
+    if (replay.t >= replay.end || swing?.read() || H.tap) { replay = null; m.pause = false; tail.p.length = 0; cut = 2; for (const s of st) s.reset(); } return !!replay;
   }
 
   // ---------------------------------------------------------------- the lens: low behind your shoulder, a little beside you; once more: from the side
