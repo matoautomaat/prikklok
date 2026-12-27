@@ -20,12 +20,17 @@ const DUNES = [[-88, -22.5, 5.5, 1.5], [-95, -11, 5.5, 1.7], [-101.6, -24.4, 5, 
 export const CART = { x: -99.6, z: -13.4, yaw: .5 }, CHEST = { x: -107.4, z: -36.2, yaw: .6 };
 export const COURT = { x: -188, z: 35, hx: 11, hz: 9 }, HALL = { x: -207, z: -30, hx: 12, hz: 11 };
 export const GATES = [{ id: 'g2', x: -199, z: 35, yaw: -PI / 2, wide: 2.7 }, { id: 'g3', x: -219, z: -30, yaw: -PI / 2, wide: 2.7 }]; // yaw: the way you go through
+// From stone to stone, for who shows the way: first to the second gate, then through the forge to the third. x, z, y
+const OVER = [[-141, 9, 0], [-148.8, 10.6, .3], [-154, 13, .8], [-159.2, 10.8, 1.3], [-165.6, 13.2, 1.2], [-172.2, 13.8, 1], [-178.6, 13.8, 1], [-185, 14.4, 1], [-190.4, 16.6, .8], [-192.4, 21.4, .5], [-189.6, 29, 0], [-196, 35, 0]];
+const FORGE = [[-207, 35, 0], [-207, 24.4, .5], [-207, 12.4, .5], [-207, 2.4, .8], [-207, -3.9, .8], [-207, -9.2, .55], [-207, -14.5, .3], [-207, -21.8, 0], [-212, -25.6, 0], [-216, -29, 0]];
+const along = (l, me) => { let i = 0, d = 1e9; l.forEach((q, k) => { const e = hypot(q[0] - me.x, q[1] - me.z); if (e < d) { d = e; i = k; } }); const n = l[i + 1]; return n && (d < 2.4 || hypot(n[0] - me.x, n[1] - me.z) < hypot(n[0] - l[i][0], n[1] - l[i][1])) ? i + 1 : i; };
 // For markers and quest lines: the place to walk to now if you want to be in his yard. null: go straight there. lift: the chain lift already runs for you
 export function nextOnRoad(me, lift = false) {
   if (me.x < GATES[1].x - .5 && me.x > FORE.x + MOVED[0] - 20) return null;
   if (me.x > WEST) return lift ? { x: LIFT.low.x, z: LIFT.low.z, at: 'lift' } : hypot(me.x - FORE.x, me.z - FORE.z) < FORE.r ? { x: LINE[2][0], z: LINE[2][1], at: 'road' } : { x: FORE.x, z: FORE.z, at: 'fore' };
   if (me.x > -134) { const n = LINE.find(q => q[0] < me.x - 5) || LINE.at(-1); return { x: n[0], z: n[1], at: 'road' }; }
-  return me.x > GATES[0].x - .5 ? { x: GATES[0].x, z: GATES[0].z, at: 'g2' } : { x: GATES[1].x, z: GATES[1].z, at: 'g3' };
+  const [l, g, at] = me.x > GATES[0].x - .5 ? [OVER, GATES[0], 'stone'] : [FORGE, GATES[1], 'forge'], i = along(l, me), [x, z, y] = l[i];
+  return i === l.length - 1 ? { x: g.x, y: 0, z: g.z, at: g.id } : { x, y, z, at };
 }
 const R = 1.15; // half a rock
 // rocks: from, along which axis, how far to the mouth. duo: the two that go together

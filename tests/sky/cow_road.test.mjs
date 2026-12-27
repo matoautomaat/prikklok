@@ -65,7 +65,11 @@ test('who falls comes back to where he last stood, in under two seconds, and nev
 test('a crooked thumb: thirty degrees off you still stay behind the rock and bring it home', () => {
   for (const off of [-.5, .5]) { const C = course(), R = createRocks(C.cow), P = player(C, -183, 34.6), c = R.rocks[0]; let t = 0; for (; t < 9 && !c.lock; t += 1 / 60) { P.stick.x = sin(off); P.stick.z = cos(off); P.step(P.stick.x, P.stick.z); R.update(1 / 60, P.u, { stick: P.stick }); } assert.ok(c.lock, `${off}: ${c.at} ${P.u.x}`); R.free(); }
 });
+test('the marker goes from stone to stone: every point it shows lies on ground, and the next one is a jump away, never the whole gulf', () => {
+  const C = course(); open(C); C.move?.(0); const me = { x: -132, z: 2.6 }; let n = 0, was = null; for (; n < 60; n++) { const q = nextOnRoad(me); if (!q) break; assert.ok(!was || was.x !== q.x || was.z !== q.z, `it stays at ${q.x},${q.z}`); const d = hypot(q.x - me.x, q.z - me.z); assert.ok(d < 13, `${d} m from ${me.x},${me.z}`); assert.ok(floorAt(C, q.x, q.z, 3) > -.5, `no ground at ${q.x},${q.z}`); was = q; me.x = q.x - (/^g/.test(q.at) ? 1.5 : 0); me.z = q.z; }
+  assert.ok(n > 18 && n < 30, String(n)); assert.equal(nextOnRoad(me), null);
+});
 test('a marker that follows nextOnRoad leads over the road, gate after gate, never past a gate that is before you', () => {
   const seen = [], me = { x: -46, z: 21 }; for (let i = 0; i < 400; i++) { const q = nextOnRoad(me); if (!q) break; if (seen.at(-1) !== q.at) seen.push(q.at); const d = hypot(q.x - me.x, q.z - me.z) || 1, k = min(1, 3 / d); me.x += (q.x - me.x) * k - (d < 3 ? .9 : 0); me.z += (q.z - me.z) * k; }
-  assert.deepEqual(seen, ['fore', 'road', 'g2', 'g3']); assert.ok(me.x < -219); assert.equal(nextOnRoad({ x: YARD.x, z: YARD.z }), null); assert.equal(nextOnRoad({ x: 0, z: 0 }, true).at, 'lift');
+  assert.deepEqual(seen, ['fore', 'road', 'stone', 'g2', 'forge', 'g3']); assert.ok(me.x < -219); assert.equal(nextOnRoad({ x: YARD.x, z: YARD.z }), null); assert.equal(nextOnRoad({ x: 0, z: 0 }, true).at, 'lift');
 });
