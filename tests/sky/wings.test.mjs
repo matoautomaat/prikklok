@@ -45,6 +45,7 @@ test('somebody behind you on your animal: the wings are away and the umbrella is
   assert.match(at('people.js'), /c\.wings\.away = c\.behind > 0/); assert.match(at('people.js'), /air && !\(c\.wings && !c\.wings\.away\)/); assert.match(at('people.js'), /!extra\.body && !c\.full/); assert.match(at('wings/wings.js'), /&& !w\.away/); assert.match(at('echo/ride_sit.js'), /!c\.wings\.away/);
 });
 test('the moment waits for her films, a question and the tea', () => assert.match(at('wings/moment.js'), /snow\?\.film \|\| parts\.snow\?\.asks \|\| parts\.snow\?\.tea\?\.busy/));
+test('the card does not come while somebody lies in your arms', () => { const l = at('main.js').split('\n').find(q => q.includes('peace = () =>')); assert.ok(l); assert.match(l.slice(l.indexOf('peace = () =>')), /!parts\.carry\?\.on/); });
 test('small: a pair is one drawing of a few thousand triangles', () => { for (const id of Object.keys(DRAWN)) { const n = feathers(DRAWN[id]).length * 2; assert.ok(n * blade(5).I.length / 3 < 6000, `${id} low ${n * blade(5).I.length / 3}`); assert.ok(n * blade(7).I.length / 3 < 9000); } });
 test('only a look: nothing in how you move knows them, and the service neither', () => {
   for (const f of ['sim.js', 'camera.js', 'echo/ride_move.js']) assert.doesNotMatch(at(f), /\bwings?\b.*look|look\.wing|c\.wings/, f);
