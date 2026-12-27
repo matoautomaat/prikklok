@@ -238,7 +238,12 @@ export function festival(X,K,cars){
   },sky.x,12.4,sky.z-6);
   const parcels=[],{x,z}=byId.parcel;
   for(let i=0;i<7;i++){
-    box(cream,x,3.6,z-i*11,7,7.2,10.65);box(i%2?teal:red,x,7.3,z-i*11,7.33,.4,11);
+    if(i)box(cream,x,3.6,z-i*11,7,7.2,10.65);
+    else{ // the first is a gate over the road: you start under it, not in it (places/park_solid.js)
+      box(cream,x,6.4,z,7,1.6,10.65);box(wood,x,5.55,z,6.9,.16,10.5);
+      for(const s of sides)for(const v of sides){box(red,x+s*3.1,2.8,z+v*4.95,.8,5.6,.8);box(cream,x+s*3.1,.3,z+v*4.95,1.1,.6,1.1);box(gold,x+s*3.1,5.3,z+v*4.95,1,.26,1);}
+    }
+    box(i%2?teal:red,x,7.3,z-i*11,7.33,.4,11);
     for(const s of sides)box(gold,x+s*3.5,7.76,z-i*11,.28,.46,11);
     parcels.push(model(()=>{
       box(i%2?pink:gold,0,0,0,.9,.82,.86);
