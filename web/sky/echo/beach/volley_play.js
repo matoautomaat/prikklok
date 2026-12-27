@@ -45,9 +45,11 @@ export function createMatch({ X, L, crowd }) {
     if (mine < 0 && !silent) return; if (mine >= 0 && !X.quiet?.()) pet(false); /* a fight has sent it aside itself */ const s = mine >= 0 ? V.seats[mine] : null; if (s) { p.x = s.x; p.z = s.z; p.y = g(p.x, p.z); p.vx = p.vz = p.vy = 0; p.yaw = s.yaw; cam.yaw = -s.side * PI / 2; cam.pitch = .22; cam.glide?.(.5); } if (!silent) N.stand(); mine = -1; stick = null; S.off(); W.show(false); cool = 1.2; F.face = undefined; F.anim = null; if (!N.live) go(false);
   }
   W.x.onclick = () => leave(); W.end.firstChild.onclick = () => { S.clear(); V.again(); };
+  // the legs of the beast that carries the land lie out of sight under the shore, but are always drawn: 7000 triangles you do not see from the court (in the look back you do)
+  let beast = null; const hide = on => { if (on === !!beast) return; if (!on) { for (const o of beast) o.visible = true; beast = null; return; } beast = ['lt_limbs'].map(n => w.scene.getObjectByName?.('turtle')?.getObjectByName(n)).filter(o => o?.visible); for (const o of beast) o.visible = false; };
   // what hangs on your back and at your belt waits beside the court: you play with free hands
   const laid = new Set(), lay = on => { const c = X.you; if (!on) { for (const o of laid) o.visible = true; laid.clear(); return; } const off = o => { if (o && o.visible) { laid.add(o); o.visible = false; } }; off(c.umb); for (const b of ['chest', 'spine', 'hips', 'hand_l', 'hand_r']) for (const o of c.bones?.[b]?.children || []) if (!o.isBone) off(o); };
-  const end = ui.each(dt => { if (mine >= 0) lay(true); else if (laid.size) lay(false); if (mine >= 0 || W.on > 0) W.lens(V, mine, dt, mine >= 0); });
+  const end = ui.each(dt => { hide(mine >= 0 && !(W.back > 0)); if (mine >= 0) lay(true); else if (laid.size) lay(false); if (mine >= 0 || W.on > 0) W.lens(V, mine, dt, mine >= 0); });
   // one finger, one stroke: it counts when the finger comes down; does it go on into a swipe, then that says where to. Only a serve waits for the finger to go up, so it can be aimed
   let heard = null, wound = false; function finger(s) {
     const n = V.need(mine), W_ = turned(s, n); if (s.after) { if (wound) { wound = false; if (n === 'serve') V.swing(W_, mine); } else if (!s.tap) V.aim(W_, mine); return; } wound = false;
@@ -87,6 +89,6 @@ export function createMatch({ X, L, crowd }) {
       const i = live ? V.seats.findIndex(s => s.who === E.P?.id) : -1, B = E.volley ||= { P: fresh(), k: 0, body: null }; E.clear = i >= 0; /* his animal waits elsewhere (mates_walk.js) */ if (i < 0) { if (E.spot) { E.spot = null; if (U.body === B.body) U.body = undefined; } return false; } const s = W.now.s[i]; E.spot = { x: s.x, y: g(s.x, s.z) + s.y, z: s.z, yaw: s.yaw }; U.anim = null; U.look = W.now.b; U.wave = 0; const q = E.p; if (q) { q.vx = s.vx; q.vz = s.vz; q.vy = 0; } B.s = s; const run = s.act === 'ready' ? clamp((hypot(s.vx, s.vz) - .8) / 1.2) : 0; B.k += (1 - run - B.k) * .25; U.face = { smash: 'effort', dive: 'wow', joy: 'happy', joy2: 'happy', sad: 'sad', sad2: 'sad' }[s.act]; U.body = B.body ||= c => pose(c, '', 0, soft(B.k), heroOf(B.P, B.s.act, B.s.at)); return true;
     },
     join(o) { off?.(); off = null; table = o; N.clear(); if (o) { off = o.hear((q, m, again) => { if (m.k === 'v' && m.id === ID && !again) N.hear(q.id, m.w); }); N.lead(); } },
-    stop() { leave(); }, dispose() { leave(); lay(false); off?.(); end?.(); S.dispose(); W.dispose(); },
+    stop() { leave(); }, dispose() { leave(); lay(false); hide(false); off?.(); end?.(); S.dispose(); W.dispose(); },
   };
 }
