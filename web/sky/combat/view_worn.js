@@ -11,7 +11,7 @@ import { wornOf } from '../echo/helm.js';
 
 let S = null, C = null, coming = null; const shapes = () => coming ||= Promise.all([import('./worn_shapes.js'), import('./worn_cloak.js')]).then(m => { [S, C] = m; }).catch(e => { coming = null; console.warn('sky: without armour', e?.message); });
 const kept = new Map(), MOST = 8, plain = a => { const n = a.itemSize, o = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let j = 0; j < n; j++) o[i * n + j] = a.getComponent(i, j); return o; };
-const arrays = g => ({ position: plain(g.attributes.position), skinIndex: plain(g.attributes.skinIndex), skinWeight: plain(g.attributes.skinWeight) }), bodies = new WeakMap();
+const arrays = g => ({ position: plain(g.attributes.position), skinIndex: plain(g.attributes.skinIndex), skinWeight: plain(g.attributes.skinWeight), index: g.index?.array }), bodies = new WeakMap();
 
 // the joints of the cloth come right behind the bones of the body itself: what people.js adds after those (the loose ends of clothes) nothing here hangs on
 export const clothed = (T, sk, cloth, n) => new T.Skeleton([...sk.bones.slice(0, n), ...cloth.bones], [...sk.boneInverses.slice(0, n), ...cloth.inverses]);
@@ -27,7 +27,8 @@ function make(you) {
   function off() { own(false); if (cloth) { bones.boneTexture?.dispose(); cloth = bones = null; } if (mesh) { mesh.removeFromParent(); you.armour = null; } if (held) held.users--; if (flats) { you.helmet?.(null); flats.dispose(); } mesh = held = model = body = flats = null; key = wait = ''; for (const [k, q] of kept) if (kept.size > MOST && q.users < 1) { q.g.dispose(); kept.delete(k); } }
   function on(now) {
     const G = you.body.geometry, H = you.head.geometry, of = you.frame?.(); if (!of) return false; const [helmet, chest, gloves, boots, cloak] = now.split(','), id = `${G.uuid}|${H.uuid}|${now}`;
-    body = bodies.get(G); if (!body || body.of !== H) { body = S.bodyOf({ bones: of.bones, eye: of.eye, body: arrays(G), head: plain(H.attributes.position) }); body.of = H; bodies.set(G, body); }
+    body = bodies.get(G); if (!body || body.of !== H) { body = S.bodyOf({ bones: of.bones, eye: of.eye, body: arrays(G), head: plain(H.attributes.position) }); body.of = H; bodies.set(G, body); if (gloves || boots) return false; }
+    if (S.warm(body, { gloves, boots })) return false; // the next picture goes on with it
     held = kept.get(id); if (!held) { const s = S.build(body, { helmet, chest, gloves, boots, cloak }), g = new T.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['skinIndex', 4], ['skinWeight', 4]]) g.setAttribute(k, new T.BufferAttribute(s[k], n)); g.boundingSphere = new T.Sphere(new T.Vector3(0, 0.9, 0), 2); kept.set(id, held = { g, rig: s.rig, users: 0 }); } held.users++;
     mesh = new T.SkinnedMesh(held.g, of.paint); mesh.name = 'worn'; const rig = held.rig; if (rig) { own(true); cloth = C.hang(you, rig); bones = clothed(T, you.skeleton, cloth, rig.from); then = 0; } mesh.bind(bones || you.skeleton, new T.Matrix4()); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; you.model.add(mesh); const l = of.outline?.(mesh, 0.8); if (l) mesh.userData.edge = l; you.armour = mesh; of.far();
     wait = helmet; seen = 0; model = you.model; mesh.userData.of = [G, H]; key = now; return true;
@@ -36,6 +37,7 @@ function make(you) {
     get_: () => mesh, off,
     show(stats, own = true, dt = 0) {
       let now = you.mist || !you.body || you.before ? '' : wornOf(stats, own); if (now && you.aside) now = now.split(',').slice(0, 4).join().replace(/^,,,$/, '');
+      if (mesh && now && now !== key && model === you.model && mesh.userData.of[0] === you.body.geometry && mesh.userData.of[1] === you.head.geometry) { const [, , gloves, boots] = now.split(','); if (S.warm(body, { gloves, boots })) now = key; } // the old ones stay on until the new ones are made
       if (mesh && (now !== key || model !== you.model || mesh.userData.of[0] !== you.body.geometry || mesh.userData.of[1] !== you.head.geometry)) off();
       if (now && !mesh) { if (S) on(now); else shapes(); }
       if (mesh) mesh.visible = !!(you.isFar ? you.away : you.body).layers.mask; // armour without somebody in it, while his own paint is still being made: no
