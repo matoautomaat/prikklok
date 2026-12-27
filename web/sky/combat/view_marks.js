@@ -87,7 +87,7 @@ void main(){
     float gap=a-abs(atan(point.x, point.y));
     edge=min(edge,d*sin(clamp(gap,-1.57,1.57)));
   }
-  if(shape==3) edge=min(edge,d-measure.w);
+  if(shape==3||shape==2&&measure.w>0.) edge=min(edge,d-measure.w); // MOOGUARD: a half circle that is free close to the body
   if(shape==4) edge=min(edge,length(point+vec2(0.,.62*r))-.9*r); // a crescent, its back towards the attacker
   float aa=clamp(fwidth(edge),.009,.095), width=.045+aa*.65;
   if(gap.y>0.&&d>1.){ // a slice of a blow along the ground that stays dry

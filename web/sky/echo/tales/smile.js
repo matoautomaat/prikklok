@@ -4,7 +4,7 @@
 //   The blink: art/sky/tales_lids.py grew the skin round her eyes over them, one small picture (3 kB). It is laid in an empty corner of her own picture, and only the lids look there.
 import { picture } from '../../fetch.js';
 const { abs, round, min, max } = Math, step = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-export const FREE = { shuo: [72, 1448], eira: [376, 1536], una: [368, 1584] }, W = 256, H = 96, WIDE = 1024, HIGH = 1792, PAD = 0.06; // where nothing of her looks, in the large picture; whoever stands here smiles and blinks like this
+export const FREE = { shuo: [72, 1448], una: [368, 1584] }, W = 256, H = 96, WIDE = 1024, HIGH = 1792, PAD = 0.06; // where nothing of her looks, in the large picture; whoever stands here smiles and blinks like this
 export const LIFT = 0.0055, WIDER = 0.10;
 export const wants = (P, face) => (P.cradle ? (face === 'happy' || face === 'soft' ? 1 : 0.45) : face === 'soft' || (P.move === 'wave' && P.t > 0.15 && P.t < 2) ? 1 : 0);
 export function smiles(extras, parts) {

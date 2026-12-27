@@ -11,7 +11,7 @@ export function createParty({ X, L, S, crowd }) {
   const dj = createDJ({ X });
   function music(dt, fighting) { // two eighths ahead is enough: a slow picture does not make it stumble
     if (dj.update(dt, fighting)) { tune = ''; return dj.hold(on = dj.far < OWN + (on ? 4 : 0), fighting); } if (fighting) { tune = ''; return; }
-    const D = X.dance?.(), d = hypot(me.x - FLOOR.x, me.z - FLOOR.z), own = D?.dance || D?.tune, k = d < HEARD && !own && dj.pick ? crowd()?.danceName(clock()) || '' : ''; if (own) { on = false; tune = ''; X.audio && (X.audio.quiet = false); return; }
+    const D = X.dance?.(), d = hypot(me.x - FLOOR.x, me.z - FLOOR.z), own = D?.dance || D?.tune, k = d < HEARD && !own && dj.pick ? crowd()?.danceName(clock()) || '' : ''; if (own) { on = false; tune = ''; X.audio?.hush?.(false, 'dj', true); return; }
     on = !!k; dj.hold(on); if (k !== tune) { tune = k; beat = -1; } if (!k) return;
     const q = DANCES[k], len = 30000 / q.bpm, i = Math.floor((clock() + 160) / len); if (i === beat) return; const late = beat < 0 || i - beat > 2 || i < beat; beat = i; if (late) return; const n = q.beats * 2; X.audio?.play?.('dance_beat', { dance: k, i: ((i % n) + n) % n, at: max(0, (i * len - clock()) / 1000), vol: .75 * max(0, 1 - d / HEARD) ** 1.3 });
   }
