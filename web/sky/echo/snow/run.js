@@ -11,8 +11,9 @@ const { hypot, min, max, abs, round } = Math, clamp = k => max(0, min(1, k)), na
 const FILES = { cage: ['./cage.js', 'createCage'], trail: ['./trail.js', 'createTrail'], land: ['./land.js', 'createLand'], castle: ['./castle.js', 'createCastle'], far: ['./far.js', 'createFar'], song: ['./song.js', 'createSong'], screen: ['./screen.js', 'createScreen'] };
 
 const her = async w => (await import('../tales/figure.js')).createFigure({ w, look: w.look, id: 'ice' });
+const cinemaFile = async () => (await import('./cinema.js')).createCinema;
 const film_ = async () => (await import('./film.js')).createFilm;
-export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) { // the last two: another figure and another film, for a test
+export function createRun(X, { land, busy, state, eira = her, filmOf = film_, cinemaOf = cinemaFile }) { // the last three: another figure and other films, for a test
   const { C, w, me, p, ui, store, save, cam, fx, parts = {} } = X, look = X.look ?? w.look, talk = createTalk({ ui, t: X.t, w, me, top: () => (parts.combat?.on ? 92 : 56) /* under the life of the giant */ }), now = () => store.now(), at = () => [+me.x.toFixed(2), +me.z.toFixed(2)], away = q => hypot(me.x - q.x, me.z - q.z);
   const P = {}, coming = {}, wait = {}, bodies = new Map(); let gone = false, T = 0, ids = 0, near = null, doing = false, film = null, scene = false, view = null, indoors = 0, fought = false;
   const told = k => save.told('sn.' + k), tell = k => { if (!told(k)) save.tell('sn.' + k); }, word = (k, o) => X.t.of(WORDS[k] ?? WORDS['b_' + k]).replace('{name}', o?.name ?? ''), note = (k, icon = 'heart', ms = 4200, o) => ui.say(word(k, o), { icon, ms });
@@ -117,13 +118,15 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
     const c = P.castle ?? (on ? part('castle', true) : null); if (!c) return null; if (!on) { noCastle(); return null; }
     if (!Q.making) { Q.making = true; c.time(-1); Promise.resolve(c.build()).then(() => (isStanding(state(), now()) ? 0 : unseen(c))).then(() => { if (!gone && P.castle === c) Q.built = true; }).catch(e => { console.warn('sky: snow castle', e?.message); if (P.castle === c) { noCastle(); wait.castle = T + 15; } }); } return Q.built ? c : null;
   }
-  // the cinema: the painted film, after the story and at the ice screen. Its file is here long before the tap, for the film has to begin in the tap itself
-  let cinema = null, cinemaT = 0; const cinema_ = async () => { if (!cinema) { const m = await import('./cinema.js'); if (!gone) cinema ??= m.createCinema(X); } return cinema; };
+  // the cinema: the painted film, first when she sings and later at the ice screen. Its file is here long before the tap, for the film has to begin in the tap itself
+  let cinema = null, cinemaT = 0; const cinema_ = async () => { if (!cinema) { const make = await cinemaOf(); if (!gone) cinema ??= make(X); } return cinema; };
   function iceScreen(s, d, still) {
     const on = s.n > 0 && !scene, S = part('screen', s.n > 0 && hold(d, 60, 'screen')); if (S && on !== !!Q.screen) { if (on) Q.screen = K.solids.add(S.solids); else { K.solids.drop(Q.screen); Q.screen = 0; } S.shown(on); } else if (!S && Q.screen) { K.solids.drop(Q.screen); Q.screen = 0; }
     if (!cinema && (S || s.e === 2 && s.b === 2) && T > cinemaT) { cinemaT = T + 15; cinema_().catch(() => {}); } if (S && on && !still && cinema && !doing) offer('cinema', { ...S.at, y: undefined }, 2, 'play', word('b_film'), word('screen'), () => cinema.open());
   }
-  async function invite() { if (gone || busy()) return; const c = await cinema_().catch(() => null); if (c && !gone && !c.seen && !busy()) await c.card(); } // once, until you have seen it
+  // the order of the owner: both at home, then the painted film, then the palace rises before you. It begins in the tap; what does not come in a few seconds is offered afterwards
+  async function painted() { if (Q.painted) return; if (!cinema) { Q.missed = true; return; } Q.painted = true; Q.missed = await cinema.open({ story: true }) === 'lost'; }
+  async function invite() { if (gone || busy()) return; const c = await cinema_().catch(() => null); if (c && !gone && !c.seen && !busy()) await c.card(); } // only when it could not come before
   function coast(s, dt, still) {
     const up = isStanding(s, now()), d = away(H), o = away(PLACES.open), two = s.e === 2 && s.b === 2, L = part('land', true); part('far', true); if (up) Q.stood = s.until;
     if (Q.stood && !up && Q.melt < 0) { Q.stood = 0; if (P.castle || P.far) { Q.melt = 0; if (within()) outside(); solid(false); note('melt', 'home', 5200); } }
@@ -155,13 +158,16 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_ }) 
   // ------------------------------------------------------------ the song: first everything ready, then the service, then the film
   const free_ = () => !busy() && !scene && !gone && !parts.touch?.on && !parts.arena?.on && !(p.dead > 0);
   async function rise() {
-    const song = await ready(); if (!free_() || !Q.built) return; const r = await K.call('rise', { at: at() }); if (gone) return; if (!r.ok) return note('try_again', 'note'); if (!free_()) return; if (await show(false, song)) await invite();
+    if (!free_()) return; const first = painted(); /* in the tap: nothing may wait before it */ try { await first; await sing(); } finally { cinema?.lift(); }
+  }
+  async function sing() {
+    const song = await ready(); if (!free_() || !Q.built) return; const r = await K.call('rise', { at: at() }); if (gone) return; if (!r.ok) return note('try_again', 'note'); if (!free_()) return; const ran = await show(false, song); Q.painted = false; if (ran && Q.missed) { Q.missed = false; await invite(); }
     if (gone) return; if (r.gave) ui.say(Object.entries(r.gave).filter(([, n]) => n > 0).map(([k, n]) => (k === 'crystals' ? '+' + n : '')).join('') || '+', { icon: 'crystal', ms: 3400 }); if (r.page) { await nap(3.6); if (!gone) ui.say(X.t('tl.page'), { icon: 'book', ms: 4200 }); }
   }
   async function ready() { const f = part('song', true); for (let i = 0; i < 80 && !gone && !(Q.built && P.song && F.e.B && F.b.B); i++) { part('song', true); await nap(.1); } await Promise.race([Promise.resolve(P.song?.load()).catch(() => false), nap(WAIT)]); return P.song ?? f; }
   async function show(again, song) {
     song ??= await ready(); if (!free_() || !Q.built || !song || !F.e.B || !F.b.B) return; const createFilm = await filmOf(); if (!free_()) return; talk.stop();
-    return X.show(async () => { scene = true; parts.ride?.stop?.(); parts.pack?.aside?.(); /* nobody else in the lens */ solid(false); outside(); for (const f of [F.e, F.b]) { f.mode = 'film'; f.follow.stop(); f.B.fade(1); } rags(F.e, true); K.hush(true); X.feel?.tick?.(20); film = createFilm(K, { castle: P.castle, far: P.far?.rough ? null : P.far, land: P.land, eira: F.e.B, pal: F.b.B, cover: F.e.cover, song }); try { await film.play({ again }); return true; } finally { done(); } }, END + 24);
+    return X.show(async () => { scene = true; parts.ride?.stop?.(); parts.pack?.aside?.(); /* nobody else in the lens */ solid(false); outside(); for (const f of [F.e, F.b]) { f.mode = 'film'; f.follow.stop(); f.B.fade(1); } rags(F.e, true); K.hush(true); X.feel?.tick?.(20); film = createFilm(K, { castle: P.castle, far: P.far?.rough ? null : P.far, land: P.land, eira: F.e.B, pal: F.b.B, cover: F.e.cover, song }); cinema?.lift(); try { await film.play({ again }); return true; } finally { done(); } }, END + 24);
   }
   function done() { if (!scene) return; const f = film; film = null; f?.dispose(); P.song?.free?.(); K.night(0); K.hush(false); scene = false; if (gone) return; for (const f of [F.e, F.b]) f.mode = ''; rags(F.e, false); Q.after = 0; }
   function after(dt) { if (cinema?.on) return; Q.after += dt; if (Q.after > 5 && !talk.on) { Q.after = -1; note('after_2', 'home', 5200); } }
