@@ -231,7 +231,7 @@ export function createPark(X){
         eye.set(me.x,me.y+1.25,me.z);
         if(boat)eye.y-=sin(r.elapsed*2.7)*.034;
         if(spin)eye.set(o.x,o.y+1.66,o.z);
-        if(dash){eye.x=g.x+.65*r.control;eye.y-=.86*r.height;}
+        if(dash){eye.x=g.x+(c.aspect<.87?.9:.65)*r.control;eye.y-=.86*r.height;}
         if(actions.calm&&spin){
           eye.set(g.x, id==='orbit'?7:3.8,g.z+6);
           target.set(g.x,id==='orbit'?4:2,g.z-9);
@@ -325,7 +325,7 @@ export function createPark(X){
       const {g,i}=course,[u,v]=walk[g.id][i];
       if(hypot(me.x-g.x-u,me.z-g.z-v)<1.9&&me.y>=(ramps[g.id]||0)-.7){
         party.note(i);X.fx?.burst('sparkle',g.x+u,me.y+1,g.z+v,{n:8});
-        if(++course.i>=walk[g.id].length){course=null;win(g.id);}
+        if(++course.i>=walk[g.id].length){course=null;msg((walk[g.id].length-1)+' / '+(walk[g.id].length-1)+' ✓','star');win(g.id);}
         else msg(i+' / '+(walk[g.id].length-1),'star');
       }else if(dist(g,me)>46)course=null;
     }

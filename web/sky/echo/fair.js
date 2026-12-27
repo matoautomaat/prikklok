@@ -10,6 +10,7 @@ import { createScene } from './fair_scene.js';
 import { createStalls } from './fair_stalls.js';
 import { createFolks } from './fair_folk.js';
 import { floorAt } from '../sim.js';
+import { freeGround } from './fair_mates.js';
 import { icon } from '../icons.js';
 
 const { sin, cos, min, max, abs, PI, hypot, atan2, exp, floor, asin } = Math, TAU = PI * 2, V = THREE.Vector3;
@@ -104,9 +105,10 @@ export async function createFair(X) {
     input.surface?.(r.def.key === 'boats' ? 'steer' : 'look');
     Object.assign(from, { x: me.x, y: me.y, z: me.z, yaw: me.yaw }); Object.assign(ride_, { on: r, k: 0, wideK: 0, head: null, off: 0, lift: 0, down: 0 }); see(taste ?? (r.def.far ? 'near' : 'eyes')); ride_.eyesK = ride_.eyes ? 1 : 0; ride_.wideK = ride_.wide ? 1 : 0; Object.assign(ride_.look, { yaw: 0, pitch: 0, idle: 9 }); hold(1.15); cam.yaw = camYaw = me.yaw; cam.pitch = CP; play('tap'); if (r.def.train || r.def.key === 'calm') sound('whistle', { vol: 0.5 }); if (r.def.key !== 'boats') once('look', 'hand', 3000); }
   function leave() {
-    const r = ride_.on; if (!r) return; const def = r.def, to = def.leave ? def.leave(r) : def.out; def.seat(r, O); const d = hypot(O.x - to[0], O.y - to[1], O.z - to[2]); def.end?.(r); D.set(0, 0, -1).applyQuaternion(w.camera.quaternion); cam.yaw = atan2(D.x, D.z); cam.pitch = CP; ride_.on = null; X.X.anim = null; near = null; lookT = 0.2; you.root.visible = true; input.surface?.();
+    const r = ride_.on; if (!r) return; const def = r.def, at = def.leave ? def.leave(r) : def.out, to = freeGround(C, at, crowd()); def.seat(r, O); const d = hypot(O.x - to[0], O.y - to[1], O.z - to[2]); def.end?.(r); D.set(0, 0, -1).applyQuaternion(w.camera.quaternion); cam.yaw = atan2(D.x, D.z); cam.pitch = CP; ride_.on = null; X.X.anim = null; near = null; lookT = 0.2; you.root.visible = true; input.surface?.();
     if (d > 6) { X.hop({ x: to[0], y: to[1], z: to[2], yaw: to[3] }); } else { p.x = to[0]; p.y = to[1] + 0.02; p.z = to[2]; p.yaw = to[3]; p.vx = p.vy = p.vz = 0; p.ground = null; hold(0.9); play('tap'); }
   }
+  const crowd = () => { const l = []; for (const { a, go } of F.walkers || []) { l.push([a.x, a.z]); if (go) { go(T + 0.8, Q); l.push([Q.x, Q.z]); go(T + 1.6, Q); l.push([Q.x, Q.z]); } } for (const f of X.friends?.()?.figs?.values() || []) l.push([f.x, f.z]); return l; }; // who is there now, and where they walk to
   const OUT = { id: 'out', d: 0, x: 0, y: 0, z: 0, icon: 'back', label: t('fair.out'), use: () => leave() };
   const mates = createMates({ R, THREE, clock: () => T, mine: () => ride_.on, full: S.full, saddle: S.saddle });
   const F = createFolks(X, () => T), St = createStalls(X, { S, say, play, sound, clock: () => T }); St.env.hold = hold; St.env.back = yaw => { cam.yaw = yaw; cam.pitch = CP; hold(0.8); lookT = 0.3; near = null; };
