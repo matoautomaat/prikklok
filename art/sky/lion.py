@@ -109,7 +109,7 @@ C = HJ + A(1.5, 1.0, 0)                                                      # t
 at = lambda x, y, z=0.0: C + A(x, y, z)
 HINGE, OPEN = at(1.5, -4.6), .20                                            # the jaw: its hinge, and how far it is open while we make it
 EYE, ER, ELOOK = at(7.7, 2.35, 5.35), 1.18, unit(A(1, -.05, .80))    # small for such a head, deep under the brow and to the side: so you feel how large it is
-EARS = at(-3.0, 5.6, 8.3)
+EARS = at(-3.4, 4.5, 8.9)
 def jawed(p): return HINGE + (np.asarray(p, float) - HINGE) @ spin(-OPEN)
 # --------------------------------------------------- the head
 def ring_dir(a): return A(0, math.cos(a), math.sin(a) * 1.02)
@@ -137,11 +137,12 @@ def head():
     # nose, eye, ear
     b.add(ell(at(18.0, -.05), (1.8, 1.25, 2.5), .55, 'nose'), cone(at(18.6, -.7), at(18.2, -2.0), .85, .5, .5, 'nose'), ell(at(19.3, -.35, 1.25), (1.1, .5, .62), .3, 'cut'))
     b.add(ell(EYE + ELOOK * .75, (1.5, 1.0, 1.5), .55, 'cut'))
-    b.add(ell(EARS + A(-.8, 1.3, 1.4), (1.3, 2.5, 3.1), 1.0, 'ear', spin(.45)), ell(EARS + A(.7, 1.6, 1.8), (1.2, 1.8, 2.3), .4, 'cut'), ell(EARS + A(-.6, 3.9, 3.0), (2.2, .9, .55), .25, 'cut'))   # laid back, and a piece torn out
+    b.add(ell(EARS + A(-.6, .5, .9), (2.3, 1.75, 2.7), 1.2, 'ear', spin(.5)), ell(EARS + A(-1.2, .1, 3.0), (1.7, 1.15, 1.5), .9, 'ear', spin(.4)), ell(EARS + A(1.1, .5, 2.0), (1.3, .75, 1.9), .5, 'cut'), ell(EARS + A(-.7, 1.9, 2.9), (2.2, .6, .5), .25, 'cut'), ell(EARS + A(-1.4, .5, 4.6), (2.0, .4, .5), .2, 'cut'))   # thick and low, laid back and hanging a little, two pieces torn out
+    for q, w in (([at(-.6, 6.4, 6.6), at(-3.0, 7.4, 8.6), at(-6.6, 6.4, 10.6), at(-10.5, 4.4, 12.0)], .95), ([at(-1.4, 3.6, 8.6), at(-4.2, 3.4, 11.0), at(-7.6, 1.6, 12.8), at(-10.6, -1.4, 13.6)], .95)): b.add(lock(q, (w, .3), 1.0, 'mane'))     # and half under the mane
     # the mane: heavy locks swept back by the wind; under the chin they hang
     for i, (x0, R, L, n, w) in enumerate(((-.6, 8.0, 7.2, 11, 1.9), (-4.6, 9.2, 9.8, 11, 2.3), (-9.4, 9.6, 12.0, 10, 2.6), (-14.6, 9.2, 12.0, 8, 2.9))):
         for j in range(n):
-            a = (j + .5 * (i % 2) + .25) / n * PI + r.normal() * .05; o = ring_dir(a); down = max(0, -o[1]); l = L * r.uniform(.88, 1.14) * (1 + .45 * down); axis = A(at(x0, 0)[0], np.interp(at(x0, 0)[0], [9, 20, 30], [-.5, 4.5, 11.5]), 0); p = axis + o * R * (.94 if i == 0 and o[1] > .5 else 1); side = np.cross(o, A(1, 0, 0)) * r.uniform(-1, 1) * .2; g = A(0, -1, 0) * (.12 + .5 * down) * l; back = A(-1, 0, 0) * (1 - .45 * down); f = (1, .86, .60, .46)[i]   # f: before it stands wide round the face, behind it lies along the neck
+            a = (j + .5 * (i % 2) + .25) / n * PI + r.normal() * .05; o = ring_dir(a); down = max(0, -o[1]); l = L * r.uniform(.88, 1.14) * (1 + .45 * down); axis = A(at(x0, 0)[0], np.interp(at(x0, 0)[0], [9, 20, 30], [-.5, 4.5, 11.5]), 0); p = axis + o * R * (.94 if i == 0 and o[1] > .5 else 1); w = (1.9, 2.3, 2.6, 2.9)[i] * ((.55, .8, 1.05) if i == 0 else (.62, 1.0, 1.42))[(j * 2 + i) % 3] * r.uniform(.9, 1.1); side = np.cross(o, A(1, 0, 0)) * r.uniform(-1, 1) * .2; g = A(0, -1, 0) * (.12 + .5 * down) * l; back = A(-1, 0, 0) * (1 - .45 * down); f = (1, .86, .60, .46)[i]   # f: before it stands wide round the face, behind it lies along the neck
             if i == 0 and a > PI * .86: continue                              # room for the throat
             b.add(lock([p - o * 1.6, p + (o * .42 * f + back * .34 + side * .5) * l * .4, p + (o * .56 * f + back * .92 + side * 1.4) * l * .72 + g * .3, p + (o * .52 * f + back * 1.40 + side * 2.2) * l * .97 + g * .7, p + (o * .50 * f + back * 1.75 + side * 2.6) * l * 1.08 + g * 1.05], (w * 1.1, .3), 1.0, 'mane'))
     for z, l in ((0, 8.8), (1.9, 7.2), (3.6, 5.0)): q = [at(11.4 - z * .5, -9.0, z), at(10.8 - z * .5, -9.8 - l * .35, z * 1.15), at(9.4 - z * .5, -9.8 - l * .72, z * 1.2), at(9.7 - z * .5, -10.0 - l, z * 1.05)]; b.add(JL(q, (1.75, .3), .7, 'beard'))
@@ -182,9 +183,9 @@ W1 = lambda a: np.asarray(a, F4)[:, None]
 def shares(D, groups, k=2.4):
     e = [np.exp(-k * np.clip(np.min([D[n] for n in g if n in D] or [np.full(len(D['lock_t']), FAR)], 0), -1.2, 12)) for g in groups]; s = np.sum(e, 0) + 1e-9; return [q / s for q in e]
 def hair(D, r):
-    """strands along a lock, from its root to its tip"""
+    """strands along a lock, from its root to its tip: towards the neck old grey roots, and moss over all that lies up"""
     a, t, i, L = D['lock_a'], D['lock_t'], D['lock_i'], D['lock_r']; x, y = np.cos(a), np.sin(a); s = grain(x * 2.2 + i * 5.3, y * 2.2 + i * 1.7, t * L * .06 + i); q = grain(x * 6.5 + i * 2.1, y * 6.5 + i * 3.7, t * L * .05); f = grain(x * 15 + i * 4.1, y * 15 + i * 7.9, t * L * .05); tone = DICE[(i * 7).astype(int) & 63, 5, 5]
-    k = np.clip(.5 + .55 * s + .5 * q + .42 * f, 0, 1); c = mix(mix(RUST_, MID, W1(sm(-.12, .20, t + .1 * tone))), GOLD_, W1(sm(.14, .62, t + .22 * tone + .12 * q) * .30)); c = mix(c, STRAW, W1(sm(.75, 1.05, t + .2 * tone) * .10)); c = mix(c, mix(RUST_, MID, .7), .35); c = mix(c, MOSS_, W1(sm(.1, .6, tone) * sm(.55, .95, t) * .10)); c = mix(c, MOSS_ * W1(.75 + .35 * k), W1(sm(.25, .75, grain(D['px'] * .11, D['py'] * .11, D['pz'] * .11, 2) + .55 * D['up'] - .10) * .80)); return c * W1(mix(.48, 1.08, k)), .30 * q + .26 * s + .16 * f
+    k = np.clip(.5 + .55 * s + .5 * q + .42 * f, 0, 1); c = mix(mix(RUST_, MID, W1(sm(-.12, .20, t + .1 * tone))), GOLD_, W1(sm(.14, .62, t + .22 * tone + .12 * q) * .30)); c = mix(c, STRAW, W1(sm(.75, 1.05, t + .2 * tone) * .10)); c = mix(c, mix(RUST_, MID, .7), .35); c = mix(c, MOSS_, W1(sm(.1, .6, tone) * sm(.55, .95, t) * .10)); old = sm(33, 12, D['px']); c = mix(c, hexc('#665F52') * W1(.80 + .30 * k + .10 * tone), W1(np.clip(.30 + .55 * old + .15 * tone, 0, .88))); c = mix(c, MOSS_ * W1(.62 + .35 * k), W1(sm(.05, .60, grain(D['px'] * .13, D['py'] * .13, D['pz'] * .13, 2) + .50 * D['up'] - .05) * .82)); return c * W1(mix(.48, 1.08, k)), .30 * q + .26 * s + .16 * f
 def fur(P, mid, light, dark):
     """short hair that runs away from a point"""
     q = P - mid; r = np.linalg.norm(q, axis=1); u = q / np.maximum(r, .01)[:, None]; a = grain(u[:, 0] * 38, u[:, 1] * 38, u[:, 2] * 38 + r * .42); b = grain(u[:, 0] * 104 + 9, u[:, 1] * 104, u[:, 2] * 104 + r * .8); k = np.clip(.52 + .26 * a + .62 * b, 0, 1); return mix(dark, light, W1(k)), .035 * b + .035 * a
@@ -311,17 +312,18 @@ def ribbons(P, t, N, W, many, segs, seed=2, body='head'):
         if len(pick) < many and all(np.linalg.norm(m[i] - m[j]) > gap for j in pick[-400:]): pick.append(i)
     V, NN, U, K, F = [], [], [], [], []
     for i in pick:                                                              # hair beside hair has nearly the same colour, darker to the back
-        b_ = b.bits[int(D['lock_i'][i])]; L = b_.line; way = unit(L[-1] - L[0]); n = unit(N[t[i]].sum(0)); way = unit(way - n * (way @ n) * .92 + n * .05 + A(-.22, -.10, 0)); side = unit(np.cross(way, n)); l = np.linalg.norm(L[-1] - L[0]) * r.uniform(.42, .80); wd = r.uniform(.60, 1.0); tone = 1.25 + 1.5 * float(grain(*(m[i][:, None] * .085))[0]) + .05 * (m[i][0] - 14) + r.normal() * .45; col = (4 if r.uniform() < .03 else 4 if r.uniform() < .16 else int(np.clip(round(tone), 0, 3))) + r.choice([0, .24, .47]) + .02; curl = r.normal() * .08;  s = W[t[i][0], 1]; ph = r.uniform(); k0 = len(V); p = m[i] - n * .35
+        b_ = b.bits[int(D['lock_i'][i])]; L = b_.line; way = unit(L[-1] - L[0]); n = unit(N[t[i]].sum(0)); way = unit(way - n * (way @ n) * .92 + n * .05 + A(-.22, -.10, 0)); side = unit(np.cross(way, n)); l = np.linalg.norm(L[-1] - L[0]) * r.uniform(.42, .80); wd = r.choice([.32, .55, .85, 1.25], p=[.28, .30, .27, .15]) * r.uniform(.9, 1.1); hung = body == 'head' and n[1] < .45 and r.uniform() < .30; greys = body == 'head' and r.uniform() < sm(33, 14, m[i][0]) * .75; tone = 1.25 + 1.5 * float(grain(*(m[i][:, None] * .085))[0]) + .05 * (m[i][0] - 14) + r.normal() * .45; col = (4 if r.uniform() < .03 else 4 if r.uniform() < .16 else int(np.clip(round(tone), 0, 3))) + r.choice([0, .24, .47]) + .02; curl = r.normal() * .08;  s = W[t[i][0], 1]; ph = r.uniform(); k0 = len(V); p = m[i] - n * .35; col = 5.02 if hung else 4.02 + r.choice([0, .24, .47]) if greys and r.uniform() < .35 else r.choice([0, 1]) + .02 + r.choice([0, .24, .47]) if greys else col; wide = .94 if hung else .47
+        if hung: way = unit(A(-.30, -1, 0) + n * .22); side = unit(np.cross(way, n)); l = r.uniform(7, 12.5); wd = r.uniform(.9, 1.7)     # roots and moss that hang from it and swing slowly
         for j in range(segs + 1):
-            u = j / segs; q = p + way * l * u + n * (1.1 * np.sin(u * 2.2) * .8) + A(0, -1, 0) * l * (.36 + .14 * ph) * u * u + side * (np.sin(u * 3 + ph * 6) * .45 + curl * l * u * u)
-            for e in (-1, 1): V.append(q + side * e * wd * (.9 + .5 * u - 1.05 * u * u) - n * abs(e) * .3); NN.append(unit(n + side * e * .5 + way * .25 * u)); U.append(((col + (.0 if e < 0 else .47)) / 8, .01 + .98 * u)); K.append((ph, s, u ** 1.3))
+            u = j / segs; q = p + way * l * u + n * (1.1 * np.sin(u * 2.2) * .8) + A(0, -1, 0) * l * (0 if hung else .36 + .14 * ph) * u * u + side * (np.sin(u * 3 + ph * 6) * .45 + curl * l * u * u)
+            for e in (-1, 1): V.append(q + side * e * wd * (.9 + .5 * u - 1.05 * u * u) - n * abs(e) * .3); NN.append(unit(n + side * e * .5 + way * .25 * u)); U.append(((col + (.0 if e < 0 else wide)) / 8, .01 + .98 * u)); K.append((ph, s, u ** 1.3))
             if j: a = k0 + 2 * j; F += [(a - 2, a - 1, a), (a - 1, a + 1, a)]
     return np.array(V), np.array(NN), np.array(U), np.array(K), np.array(F)
 def hair_sheet(size=1024):
     """eight strips: five of hair (root above, tips below), a hanging root, a fern and a vine"""
     r = np.random.default_rng(6); w = size // 8; col = np.zeros((size, size, 3), F4); al = np.zeros((size, size), F4); v = (np.arange(size) + .5) / size; X = np.arange(w)
     for s in range(5):
-        base = [RUST_ * .8, mix(RUST_, MID, .5), MID, mix(MID, GOLD_, .35), mix(RUST_, MOSS_, .5)][s]; tip = [mix(RUST_, MID, .8), mix(MID, GOLD_, .4), mix(GOLD_, STRAW, .35), STRAW, hexc('#9AA757')][s]; ro = np.zeros((size, w, 3), F4); ra = np.zeros((size, w), F4)
+        GR = hexc('#6A6354'); base = [mix(RUST_, GR, .5) * .72, mix(RUST_, GR, .7) * .9, mix(RUST_, MID, .5) * .9, mix(MID, GR, .45), mix(RUST_, MOSS_, .6) * .8][s]; tip = [GR * 1.05, mix(MID, GR, .55) * 1.1, mix(MID, TAN, .4), mix(GOLD_, TAN, .55), mix(MOSS_, hexc('#9AA757'), .5)][s]; ro = np.zeros((size, w, 3), F4); ra = np.zeros((size, w), F4)
         for k in range(150):
             x0 = r.uniform(.10, .90); x1 = .5 + (x0 - .5) * r.uniform(.3, 1.05) + r.normal() * .05; end = r.uniform(.42, 1.0) if k > 40 else r.uniform(.30, .7); x = mix(x0, x1, v ** 1.4) + .02 * np.sin(v * r.uniform(5, 11) + r.uniform(0, 6)); th = r.uniform(.010, .022) * np.clip((end - v) / .30, 0, 1) ** .7 * np.clip(v / .03 + .4, 0, 1); d = np.abs((X[None] + .5) / w - x[:, None]); a = np.clip((th[:, None] - d) * w + .5, 0, 1) * (v < end)[:, None]; tone = r.uniform(.74, 1.14) * mix(.70, 1.0, k / 150); c = mix(base, tip, W1(sm(.15, .85, v + r.normal() * .12))) * tone; c = c[:, None] * (1 - .25 * np.clip(d / np.maximum(th[:, None], 1e-4), 0, 1)[..., None]); ro = mix(ro, c, a[..., None]); ra = np.maximum(ra, a)
         col[:, s * w:(s + 1) * w] = ro; al[:, s * w:(s + 1) * w] = ra

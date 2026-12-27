@@ -7,11 +7,12 @@
 // Only the animal moves. The land on its back is not part of this and lies still.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet } from '../fetch.js';
+import { WOUND, wounds } from './turtle_looks.js';
 
 const S = 8, PI = Math.PI, mix = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = u => u * u * (3 - 2 * u), ramp = (a, b, x) => soft(clamp((x - a) / (b - a)));
 const url = p => new URL(p, import.meta.url).href;
 // the same numbers as in lion.py (metres): the joints of the neck, the head on it, the hinge of the jaw, the eyes and the ears
-export const JOINT = { n0: [-6, -3, 0], n1: [9, -0.5, 0], n2: [20, 4.5, 0], head: [30, 11, 0], hinge: [33, 7.4, 0], eye: [39.2, 14.35, 5.35], er: 1.18, ear: [28.5, 17.6, 8.3], open: 0.20 };
+export const JOINT = { n0: [-6, -3, 0], n1: [9, -0.5, 0], n2: [20, 4.5, 0], head: [30, 11, 0], hinge: [33, 7.4, 0], eye: [39.2, 14.35, 5.35], er: 1.18, ear: [28.1, 16.5, 8.9], open: 0.20 };
 export const LIMB = [0, 14, 27, 35], TAILS = [0, -12, -23, -33]; // shoulder, elbow, wrist, toes; the four joints of the tail
 // a turtle of size 1: where neck, limbs and tail come out of the shell. legs: x, y, z, yaw, roll, size, side
 const BREATH = 0.33, WINK = 1.25;                                              // one breath in 19 s, a lid that takes more than a second: so large a thing cannot do it faster
@@ -26,30 +27,32 @@ export const PHASE = [0, 0.5, 0.58, 0.08]; // which limb when: left before goes 
 
 const LOOSE = `attribute vec2 aLoose; uniform vec3 uGust; `, BLOW = `
 { float lw = aLoose.x; if (lw > 0.001) { float lp = aLoose.y * 6.283 + dot(transformed, vec3(0.055, 0.09, 0.07)); // the wind comes from before and runs along the mane
-  vec3 lo = vec3(-0.55 + 0.5 * sin(uGust.x * 1.15 + lp), 0.55 * sin(uGust.x * 1.7 + lp * 1.3) + 0.22 * sin(uGust.x * 4.1 + lp * 2.7), 0.8 * sin(uGust.x * 0.93 + lp * 0.8)); transformed += lo * lw * uGust.y; } }`;
+  vec3 lo = vec3(-0.55 + 0.5 * sin(uGust.x * 1.15 + lp), 0.55 * sin(uGust.x * 1.7 + lp * 1.3) + 0.22 * sin(uGust.x * 4.1 + lp * 2.7), 0.8 * sin(uGust.x * 0.93 + lp * 0.8)); transformed += lo * lw * uGust.y; } }`,
+  MOON = `if (skNight > 0.004) col += alb * skNight * vec3(0.50, 0.66, 1.0) * (0.07 + 0.48 * smoothstep(-0.05, 0.85, N.y) + 0.30 * smoothstep(0.3, 1.0, dot(N, normalize(vec3(skSun.x, 0.45, skSun.z))))); // moonlight on brow, plates and back
+  vec3 outgoingLight = skFog(`;
 
 export async function createBodies({ look, pieces, haze, maps = null }) {
   const tier = look.tier?.name || look.tier || 'medium', rich = tier === 'high', plain = tier === 'low';
   const pic = async (f, color = true, repeat = false) => { const s = sheet(url(`../assets/${f}.webp`), tier, look.lean), t = new THREE.Texture(await picture(s.url).catch(() => picture(url(`../assets/${f}.webp`)))); if (color) t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = plain ? 1 : rich ? 8 : 4; once(t).needsUpdate = true; return t; };
   const [lion, bump, mane] = maps ? [...maps, await pieces.add('lionturtle', {}, false)] : await Promise.all([pic('lion'), rich ? pic('lion_n', false) : null, plain ? null : pic('mane'), pieces.add('lionturtle', {}, false)]);
   const gust = { value: new THREE.Vector3(0, 1, 0) }, all = [], mats = [];
-  const blown = (m, key) => { const f = m.onBeforeCompile, q = m.customProgramCacheKey; m.onBeforeCompile = function (s, r) { f.call(m, s, r); s.uniforms.uGust = gust; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + LOOSE).replace('#include <skinning_vertex>', '#include <skinning_vertex>\n' + BLOW); }; m.customProgramCacheKey = () => q.call(m) + '|' + key; mats.push(m); return m; };
+  const blown = (m, key) => { const f = m.onBeforeCompile, q = m.customProgramCacheKey; m.onBeforeCompile = function (s, r) { f.call(m, s, r); s.uniforms.uGust = gust; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBody; ' + LOOSE).replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvBody = position;' + BLOW); Object.assign(s.uniforms, this.scars || wounds(null, new THREE.Matrix4(), THREE)); s.fragmentShader = 'varying vec3 vBody; uniform vec4 uScarA[3]; uniform vec3 uScarB[3];\n' + s.fragmentShader.replace('vec3 outgoingLight = skFog(', MOON).replace('#include <alphamap_fragment>', WOUND + '\n#include <alphamap_fragment>'); }; m.customProgramCacheKey = () => q.call(m) + '|' + key; mats.push(m); return m; };
   const skin = blown(look.toon({ kind: 'stone', map: lion, rim: 1.1, glow: 0.05 }), 'lion'), hair = mane && blown(look.toon({ kind: 'stone', map: mane, rim: 1.2, glow: 0.05, alphaTest: 0.42, side: THREE.DoubleSide }), 'mane'); for (const m of [skin, hair]) if (m?.sk) { m.sk.u.skQ.value.x = 0.30; m.sk.u.skQ.value.w = 0; } // fur: light goes softly into shade, and stays warm there
   if (bump) { skin.normalMap = bump; skin.normalScale.set(1, 1); }
-  const hazed = new Map(), dress = (m, v) => { if (!m || !v) return m; const k = m.uuid + v.id; if (!hazed.has(k)) { const c = haze(m, v); if (m.normalMap) c.normalMap = m.normalMap; hazed.set(k, c); } return hazed.get(k); };
+  const hazed = new Map(), dress = (m, v, at) => { if (!m || !v) return m; const k = m.uuid + v.id; if (!hazed.has(k)) { const c = haze(m, v); if (m.normalMap) c.normalMap = m.normalMap; if (at && v.coat) c.scars = wounds(v.coat, at, THREE); hazed.set(k, c); } return hazed.get(k); };
   const geo = name => pieces.parts(name)?.[0]?.geometry || null;
 
   // ---------------------------------------------------------------- the eyes: a wet ball with the coloured ring lying deep in it, so it looks at you from every side
   const eyeGeo = (() => { const b = new THREE.SphereGeometry(JOINT.er, rich ? 28 : 16, rich ? 20 : 12), n = b.attributes.position.count, g = new THREE.BufferGeometry(), P = new Float32Array(n * 6), N = new Float32Array(n * 6), I = [...b.index.array, ...b.index.array.map(i => i + n)]; for (let i = 0; i < n * 2; i++) { const j = (i % n) * 3; for (let k = 0; k < 3; k++) { N[i * 3 + k] = b.attributes.normal.array[j + k]; P[i * 3 + k] = b.attributes.position.array[j + k] + (k < 2 ? JOINT.eye[k] - JOINT.head[k] : i < n ? JOINT.eye[2] : -JOINT.eye[2]); } } g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(I); b.dispose(); return g; })(), eyeMat = v => new THREE.ShaderMaterial({
-    uniforms: { ...look.glsl.uniforms, ...(v ? { skFogN: v.value } : {}), uGaze: { value: new THREE.Vector3(1, 0, 0) }, uLid: { value: 0 }, uWide: { value: 0.4 } }, vertexShader: `varying vec3 vP, vE, vW, vN; uniform vec3 uGaze; void main() { vP = normal; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vE = transpose(mat3(modelMatrix)) * (cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    uniforms: { ...look.glsl.uniforms, ...(v ? { skFogN: v.value } : {}), uGaze: { value: new THREE.Vector3(1, 0, 0) }, uLid: { value: 0 }, uIrisA: { value: v?.coat?.iris?.[0] || [0.27, 0.13, 0.035] }, uIrisB: { value: v?.coat?.iris?.[1] || [0.66, 0.40, 0.10] }, uWide: { value: 0.4 } }, vertexShader: `varying vec3 vP, vE, vW, vN; uniform vec3 uGaze; void main() { vP = normal; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vE = transpose(mat3(modelMatrix)) * (cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `${look.glsl.pars}
-      varying vec3 vP, vE, vW, vN; uniform vec3 uGaze; uniform float uLid, uWide;
+      varying vec3 vP, vE, vW, vN; uniform vec3 uGaze; uniform float uLid, uWide; uniform vec3 uIrisA, uIrisB;
       float h1(float n) { return fract(sin(n * 91.7) * 4373.1); } float ns(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
       void main() {
         vec3 p = normalize(vP), e = normalize(vE), g = normalize(uGaze), u = normalize(cross(vec3(0.0, 1.0, 0.0), g)), v = cross(g, u);
         vec3 r = refract(-e, p, 0.74); float dz = dot(p, g), t = (0.70 - dz) / min(dot(r, g), -0.12); vec3 q = p + r * max(t, 0.0); vec2 k = vec2(dot(q, u), dot(q, v)); float d = length(k) / 0.62, a = atan(k.y, k.x); // where the look through the wet front meets the ring
         float in_ = smoothstep(0.735, 0.79, dz), pu = mix(0.30, 0.52, uWide), fib = ns(a * 11.0 + 40.0) * 0.6 + ns(a * 27.0 + 90.0) * 0.4, ringy = ns(d * 9.0 + fib * 2.0);
-        vec3 iris = mix(vec3(0.27, 0.13, 0.035), vec3(0.66, 0.40, 0.10), smoothstep(0.9, 0.42, d + 0.22 * (fib - 0.5))); iris = mix(iris, vec3(0.66, 0.62, 0.22), 0.35 * smoothstep(0.62, 0.40, d)) * (0.70 + 0.50 * fib) * (0.88 + 0.24 * ringy); iris *= mix(1.0, 0.22, smoothstep(0.80, 1.02, d)); iris *= 1.0 - 0.93 * smoothstep(pu + 0.05, pu - 0.03, d);
+        vec3 iris = mix(uIrisA, uIrisB, smoothstep(0.9, 0.42, d + 0.22 * (fib - 0.5))); iris = mix(iris, uIrisB * vec3(1.0, 1.4, 1.7), 0.35 * smoothstep(0.62, 0.40, d)) * (0.70 + 0.50 * fib) * (0.88 + 0.24 * ringy); iris *= mix(1.0, 0.22, smoothstep(0.80, 1.02, d)); iris *= 1.0 - 0.93 * smoothstep(pu + 0.05, pu - 0.03, d);
         iris *= 0.72 + 0.75 * clamp(dot(vec2(dot(skSun, normalize(vN)), 0.0), vec2(1.0, 0.0)), 0.0, 1.0); // the light gathers at the far side
         vec3 white = mix(vec3(0.17, 0.11, 0.08), vec3(0.06, 0.035, 0.03), smoothstep(0.62, 0.15, dz)); white *= 0.9 + 0.2 * ns(p.y * 30.0 + p.z * 17.0);
         vec3 c = mix(white, iris, in_), n = normalize(vN), w = normalize(cameraPosition - vW); float li = clamp(dot(n, skSun) * 0.6 + 0.4, 0.0, 1.0);
@@ -86,7 +89,7 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
     return { add, done };
   }
   const E3 = JOINT.ear, HX = [JOINT.n0[0], JOINT.head[0]], neckHold = x => { const a = ramp(3, 14, x), b = ramp(14.5, 25, x), c = ramp(24, 30, x); return [[2, 1 - a], [3, a - b], [4, b - c], [5, c]]; };
-  const headHold = (x, y, z, r, q) => { const l = neckHold(mix(HX[0], HX[1], q)), e = ramp(3.9, 2.2, Math.hypot((x - E3[0]) * 1.2, y - E3[1] - 2.2, Math.abs(z) - E3[2] - 0.8)) * ramp(16.5, 18.5, y), h = l[3][1]; l[3][1] = h * (1 - r) * (1 - e); return [...l, [6, h * r], [z > 0 ? 11 : 12, h * (1 - r) * e]]; };
+  const headHold = (x, y, z, r, q) => { const l = neckHold(mix(HX[0], HX[1], q)), e = ramp(3.9, 2.2, Math.hypot((x - E3[0]) * 1.2, y - E3[1] - 0.6, Math.abs(z) - E3[2] - 0.8)) * ramp(14.0, 15.6, y), h = l[3][1]; l[3][1] = h * (1 - r) * (1 - e); return [...l, [6, h * r], [z > 0 ? 11 : 12, h * (1 - r) * e]]; };
   const limbHold = i => x => { const a = ramp(8, 20, x), b = ramp(23, 31, x), c = ramp(33, 39, x), k = B0.legs + i * 4; return [[k, 1 - a], [k + 1, a - b], [k + 2, b - c], [k + 3, c]]; };
   const tailHold = x => { const a = ramp(-6, -18, x), b = ramp(-18, -28, x), c = ramp(-28, -38, x); return [[29, 1 - a], [30, a - b], [31, b - c], [32, c]]; };
   const shapes = new Map(); // the same animal is sewn only once
@@ -104,7 +107,7 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
       legs.forEach((l, i) => L.add(lv('limb'), l.b[0].matrixWorld, l.s, limbHold(i))); L.add(lv('tail'), tail[0].matrixWorld, 1, tailHold); if (spec.trunk) for (const s of [1, -1]) L.add(lv('trunk'), still, s, () => [[1, 1]]);
       shapes.set(key, G = { head: H.done(), limbs: one ? null : L.done(), hair: level !== 'f' && hair && hairy ? R.done() : null, users: 0 });
     } G.users++;
-    const skel = new THREE.Skeleton(bones), sk = (g, m, name) => { const o = new THREE.SkinnedMesh(g, dress(m, veil)); o.name = name; o.bind(skel, one4); o.frustumCulled = false; group.add(o); return o; }, one4 = new THREE.Matrix4(); group.add(root);
+    const skel = new THREE.Skeleton(bones), sewn = new THREE.Matrix4().multiplyMatrices(n0.matrixWorld, new THREE.Matrix4().makeTranslation(-J.n0[0], -J.n0[1], 0)), sk = (g, m, name) => { const o = new THREE.SkinnedMesh(g, dress(m, veil, sewn)); o.name = name; o.bind(skel, one4); o.frustumCulled = false; group.add(o); return o; }, one4 = new THREE.Matrix4(); group.add(root);
     // the head and the mane are not drawn when you look the other way (a ball round everything they can reach)
     const face = sk(G.head, skin, 'lt_head'), limbs = G.limbs && sk(G.limbs, skin, 'lt_limbs'), tress = G.hair ? sk(G.hair, hair, 'lt_mane') : null, ball = o => { if (!o) return; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(nx + 26 * nk, ny + 12 * nk, nz), 62 * nk); o.frustumCulled = true; }, eye = level === 'f' ? null : eyeMat(veil), balls = eye ? [new THREE.Mesh(eyeGeo, eye)] : [], W = puffs && !plain ? wake(veil) : null; if (!one) { ball(face); if (spec.brush === false) ball(tress); } else { if (!G.head.boundingSphere) G.head.computeBoundingSphere(); face.boundingSphere = G.head.boundingSphere.clone(); face.boundingSphere.radius *= 1.35; face.frustumCulled = true; } /* SPEED: a far turtle behind you is not drawn */ if (W) group.add(W.mesh); for (const m of balls) { m.name = 'eye'; head.add(m); }
 
@@ -128,7 +131,7 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
           if ((flick -= dt) < 0) { flick = 0.8 + Math.random() * 2.6; want[0] = (Math.random() - 0.5) * 0.34; want[1] = (Math.random() - 0.5) * 0.16; } const lead = turn < 1 ? clamp((to[0] - g[0]) * 0.7, -0.42, 0.42) : 0, k = 1 - Math.exp(-dt * 16);
           if (me && hold > 0) { q.set(me.x, me.y + 1, me.z); head.worldToLocal(q); q.x -= J.eye[0] - J.head[0]; q.y -= J.eye[1] - J.head[1]; const a = Math.atan2(-q.z, q.x); if (Math.abs(a) < 1.3) { dart[0] = mix(dart[0], clamp(a, -0.5, 0.5), k); dart[1] = mix(dart[1], clamp(Math.atan2(q.y, Math.hypot(q.x, q.z)), -0.3, 0.25), k); } } else { dart[0] = mix(dart[0], lead + want[0], k); dart[1] = mix(dart[1], want[1], k); }
           const c = Math.cos(dart[1]), z = -Math.sin(dart[0]) * c; eye.uniforms.uGaze.value.set(Math.cos(dart[0]) * c, Math.sin(dart[1]), z);
-          if ((blink -= dt) < -WINK) blink = (Math.random() < 0.12 ? 0.35 : 3.4) + Math.random() * 5; shut = Math.max(0, shut - dt); const bl = blink < 0 ? ramp(0, 0.34, -blink / WINK) * ramp(1, 0.46, -blink / WINK) : 0, s = Math.max(bl, clamp(shut * 1.1)), up = mix(0.33 + dart[1] * 0.5 - (call > 0 ? 0.12 : 0), -0.10, s), dn = mix(-0.45 + dart[1] * 0.3, -0.08, s); lids.forEach((l, i) => { l.rotation.set(0, i % 2 ? 0.40 : -0.40, i < 2 ? up : dn); }); eye.uniforms.uLid.value = s; eye.uniforms.uWide.value = clamp(0.25 + (look.glsl.uniforms.skNight?.value ?? 0) * 0.9);
+          if ((blink -= dt) < -WINK) blink = (Math.random() < 0.12 ? 0.35 : 3.4) + Math.random() * 5; shut = Math.max(0, shut - dt); const bl = blink < 0 ? ramp(0, 0.34, -blink / WINK) * ramp(1, 0.46, -blink / WINK) : 0, s = Math.max(bl, clamp(shut * 1.1)), up = mix((veil?.coat?.lid ?? 0.33) + dart[1] * 0.5 - (call > 0 ? 0.12 : 0), -0.10, s), dn = mix(-0.45 + dart[1] * 0.3, -0.08, s); lids.forEach((l, i) => { l.rotation.set(0, i % 2 ? 0.40 : -0.40, i < 2 ? up : dn); }); eye.uniforms.uLid.value = s; eye.uniforms.uWide.value = clamp(0.25 + (look.glsl.uniforms.skNight?.value ?? 0) * 0.9);
           ears.forEach((l, i) => { const x = Math.max(0, Math.sin(t * 0.7 + i * 2.1 + seed)) ** 14; l.rotation.set((i ? -1 : 1) * (0.06 * Math.sin(t * 0.4 + i) + 0.20 * x), (i ? 1 : -1) * 0.25 * x, 0); });
         }
         let o = 0.035 + 0.025 * Math.sin(t * BREATH + seed); if (call > 0) { call = Math.max(0, call - dt); const u = 1 - call / callFor; o = mix(o, 0.34, ramp(0, 0.16, u) * ramp(1, 0.72, u) * (0.93 + 0.07 * Math.sin(u * 40))); head.rotation.z += 0.16 * ramp(0, 0.2, u) * ramp(1, 0.6, u); } jaw.rotation.z = J.open * 0.92 - o;
@@ -137,5 +140,5 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
       dispose() { if (gone) return; gone = true; if (!--G.users) { G.head.dispose(); G.limbs?.dispose(); G.hair?.dispose(); shapes.delete(key); } eye?.dispose(); W?.dispose(); skel.dispose(); group.removeFromParent(); const i = all.indexOf(api); if (i >= 0) all.splice(i, 1); } };
     pose(0, 0); jaw.rotation.z = J.open * 0.88; if (W) for (let i = 0; i < 80; i++) api.update(0.1, i * 0.1, null); all.push(api); return api;
   }
-  return { make, skin, hair, level: rich ? 'h' : 'm', wind(t, power = 1) { gust.value.set(t, power, 0); }, dispose() { for (const b of [...all]) b.dispose(); lion.dispose(); bump?.dispose(); mane?.dispose(); eyeGeo.dispose(); quad.dispose(); for (const m of mats) m.dispose(); for (const m of hazed.values()) m.dispose(); } };
+  return { make, skin, hair, level: rich ? 'h' : 'm', wind(t, power = 1) { gust.value.set(t * 0.55, power, 0); }, dispose() { for (const b of [...all]) b.dispose(); lion.dispose(); bump?.dispose(); mane?.dispose(); eyeGeo.dispose(); quad.dispose(); for (const m of mats) m.dispose(); for (const m of hazed.values()) m.dispose(); } };
 }
