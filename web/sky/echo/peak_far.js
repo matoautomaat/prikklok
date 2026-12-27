@@ -7,7 +7,7 @@ import { coarse } from './cells.js';
 const NETS = [2.1, 4.5], { max, hypot } = Math;
 export function farForms(pos, idx, cuts, low) {
   const by = new Map(), at = v => pos[v * 3] + ',' + pos[v * 3 + 1] + ',' + pos[v * 3 + 2];
-  for (const c of cuts) { const k = (c.i >> 1) * 4096 + (c.j >> 1); let b = by.get(k); if (!b) by.set(k, b = { far: 0, cuts: [], l: [], from: low ? [62, 125] : [74, 145] }); b.cuts.push(c); for (let i = c.from; i < c.from + c.count; i++) b.l.push(idx[i]); }
+  for (const c of cuts) { const k = (c.i >> 1) * 4096 + (c.j >> 1); let b = by.get(k); if (!b) by.set(k, b = { far: 0, cuts: [], l: [], from: low ? [56, 112] : [74, 145] }); b.cuts.push(c); for (let i = c.from; i < c.from + c.count; i++) b.l.push(idx[i]); }
   const name = new Map(), id = new Int32Array(pos.length / 3); for (let v = 0; v < id.length; v++) { const q = at(v); let n = name.get(q); if (n === undefined) name.set(q, n = name.size); id[v] = n; }
   const block = new Array(name.size), stay = new Uint8Array(name.size), edge = new Map(); for (const b of by.values()) for (const v of b.l) { const n = id[v]; if (block[n] === undefined) block[n] = b; else if (block[n] !== b) stay[n] = 1; }
   for (let i = 0; i < idx.length; i += 3) for (let e = 0; e < 3; e++) { const a = id[idx[i + e]], b = id[idx[i + (e + 1) % 3]], k = a < b ? a * name.size + b : b * name.size + a; edge.set(k, (edge.get(k) || 0) + 1); } for (const [k, n] of edge) if (n === 1) { stay[Math.floor(k / name.size)] = 1; stay[k % name.size] = 1; }

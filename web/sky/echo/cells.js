@@ -24,11 +24,11 @@ export function createCells({ w, root, name }) {
     let n = 0; for (const c of q.list) if (c.on) { q.index.array.set(c.l, n); n += c.l.length; } q.index.clearUpdateRanges(); q.index.addUpdateRange(0, n); q.index.needsUpdate = true; q.o.geometry.setDrawRange(0, n); q.n = n; return n > 0;
   }
   return {
-    sets, add(geometry, { shade = true, far = 1e9, from = 0, whole = null } = {}) { wait.push({ geometry, shade, far, from, whole }); },
+    sets, add(geometry, { shade = true, far = 1e9, from = 0, whole = null, wide = null } = {}) { wait.push({ geometry, shade, far, from, whole, wide }); }, // wide: [metres of the net, from how far]: seen from there with fewer triangles
     done(material, n = material.name) {
       const count = wait.reduce((s, q) => s + q.geometry.attributes.position.count, 0), at = {}, lit = [], dark = []; let o = 0; const keys = wait[0]?.geometry.attributes.uv && material.map ? [...KEYS, 'uv'] : KEYS; for (const k of keys) at[k] = new Float32Array(count * (WIDE[k] || 3));
       for (const q of wait) { const A = q.geometry.attributes, I = q.geometry.index.array, idx = new Uint32Array(I.length); for (const k of keys) at[k].set(A[k].array, o * (WIDE[k] || 3)); for (let i = 0; i < I.length; i++) idx[i] = I[i] + o; o += A.position.count;
-        const l = q.whole ? [{ l: [...idx], box: q.whole.clone(), on: false }] : squares(at.position, idx, 0, idx.length); for (const c of l) { c.far = q.far; c.from = q.from; if (q.shade) dark.push({ ...c, box: c.box.clone(), on: false }); c.box.expandByScalar(PAD); lit.push(c); } q.geometry.dispose(); }
+        const l = q.whole ? [{ l: [...idx], box: q.whole.clone(), on: false }] : squares(at.position, idx, 0, idx.length); for (const c of l) { c.far = q.far; c.from = q.from; if (q.shade) dark.push({ ...c, box: c.box.clone(), on: false }); c.box.expandByScalar(PAD); lit.push(c); } if (q.wide && q.wide[1] < q.far) { const P = at.position, of = new Map(); l.forEach((c, n) => { for (const v of c.l) { const k = spot(P, v), was = of.get(k); of.set(k, was === undefined || was === n ? n : -1); } }); for (const c of l) { const few = coarse(P, c.l, q.wide[0], v => of.get(spot(P, v)) === -1); if (few.length > c.l.length * .8) continue; c.far = q.wide[1]; lit.push({ l: few, box: c.box, on: false, from: q.wide[1], far: q.far }); } } q.geometry.dispose(); }
       wait = []; const attributes = Object.fromEntries(keys.map(k => [k, new THREE.BufferAttribute(at[k], WIDE[k] || 3)])), big = count > 65535, s = { lit: make(attributes, lit, material, `${name}-${n}`, big), dark: null };
       if (dark.length) { s.dark = make(attributes, dark, material, `${name}-${n} shade`, big); s.dark.o.castShadow = true; s.dark.o.count = 0; look.shades?.add(s.dark.o); } sets.push(s); return s;
     },
