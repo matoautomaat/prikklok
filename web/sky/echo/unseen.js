@@ -68,7 +68,7 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
     if (!live || group || c.layers.mask & NONE) return draw.call(this, c, scene, g, m, o, group);
     if (film && o.isSkinnedMesh && c === cam && !TURTLE.test(o.name) && !(c.layers.mask & o.layers.mask & ~1) && out(o)) { left++; return; } // FILM WEIGHT: beside or behind the lens
     if (o.isSkinnedMesh && !TURTLE.test(o.name)) return put(this, c, scene, g, m, o, group, null, alive(o, g, m, c === cam)); // who moves by bones, a person: always drawn, and in a form as fine as it is near
-    if (c !== cam) return put(this, c, scene, g, m, o, group, null, m.isMeshDepthMaterial && !o.isSkinnedMesh ? .1 : 0); // a shadow is coarse of itself
+    if (c !== cam) return put(this, c, scene, g, m, o, group, null, m.isMeshDepthMaterial && !o.isSkinnedMesh ? g.userData.shade || .1 : 0); // a shadow is coarse of itself; userData.shade: the maker of a thing says how coarse its own may be, in metres
     const s = m === o.material ? of(o) : null; if (!s?.ok) return draw.call(this, c, scene, g, m, o, group); measure(o, s);
     if (S?.room && s.r > 0 && s.r < 99 && o.frustumCulled && !o.isInstancedMesh && g.boundingSphere && S.walled(V.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld), s.r)) { s.last = n; left++; return; }
     if (s.r < 3 && s.d > 12) { const px = 2 * s.r / (s.d + s.r) * zoom; s.tiny = px < RULE.speck * (s.tiny ? 1.25 : 1); if (s.tiny) { s.last = n; left++; return; } } else s.tiny = false;
