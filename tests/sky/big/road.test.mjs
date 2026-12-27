@@ -24,3 +24,9 @@ test('the light brings you there over the roads, in stages, with little work for
     assert.ok(i < 4000, `${id}: stops at ${[me.x, me.y, me.z].map(Math.round)}`); assert.equal(falls, 0, `${id}: over an edge`); assert.ok(blind < 40, `${id}: ${blind} steps without a road`); assert.ok(bits < 1500, `${id}: ${bits} pieces of work`);
   }
 });
+test('the light goes round a giant that sleeps, not through its bed; to the giant itself it does lead', async () => {
+  const { createRoad } = await import('../../../web/sky/echo/quest_road.js'), { createNav } = await import('../../../web/sky/echo/nav.js'), C = await open('bellwater'), G = C.guards.find(g => g.id === 'croaker'), nav = createNav(C), S = C.start;
+  const walk = (from, to, end) => { const R = createRoad(C), o = {}, me = { x: from[0], y: nav.floor(from[0], from[2], from[1] + 3), z: from[2] }; let near = 1e9, i = 0; for (; i < 4000 && hypot(me.x - to.x, me.z - to.z) > end; i++) { R.next(me, to, o, i / 12); while (R.busy) R.work(20); if (!o.found) continue; const d = hypot(o.x - me.x, o.z - me.z) || 1; me.x += (o.x - me.x) / d * .5; me.z += (o.z - me.z) / d * .5; const y = nav.floor(me.x, me.z, me.y + 1.1); if (y > -100) me.y = y; near = Math.min(near, hypot(me.x - G.x, me.z - G.z)); } return [i < 4000, near]; };
+  for (const from of [[-152, 5, -105], [-198, 5.6, -88], [-165, 5, -104], [-205, 0, -50]]) { const [there, near] = walk(from, S, 6); assert.ok(there, `${from}: does not arrive`); assert.ok(near > 13, `${from}: ${near.toFixed(1)} m from its middle`); }
+  assert.ok(walk([-152, 5, -105], G, 9)[0], 'to the giant');
+});
