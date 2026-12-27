@@ -2,9 +2,9 @@
 // calls replay on the server, every choice comes from the fight itself. Every beat of every spell is one event, `spell`:
 // {skill, rank, stage, yaw, targets: [ids], at}. stage: wind, start, pulse, peak, land, break, end.
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
-import { SPELLS, FORCE, forceOf, POINTS, CHARGE, needOf, storeOf } from '../echo/rules/spells.js';
+import { SPELLS, FORCE, forceOf, POINTS, CHARGE, needOf, storeOf, isUltimate, chargesIn } from '../echo/rules/spells.js';
 import { SKILLS } from './rt_skills.js';
-import { DT, clamp, contains, disc, dist, emit, follow, lane, spot, tick, trace, turn, yawTo } from './rt_space.js';
+import { DT, clamp, contains, disc, dist, emit, follow, lane, spot, tick, trace, turn, yawTo, soil } from './rt_space.js';
 import { field, heal, hit, hold } from './rt_hits.js';
 import { blink, takeOff } from './rt_magic.js';
 import { DOES } from './rt_more.js';
@@ -12,6 +12,7 @@ import { WAND } from './rt_wand.js';
 import { broad } from './rt_broad.js';
 import { answer } from './rt_added.js'; // BAG
 import { refusedTwo } from './rt_does_two.js'; // SPELLS-TWO
+import { foresee, end } from './rt_finale.js'; // FINALE
 export * from '../echo/rules/spells.js';
 
 const BODY = .35, BIG = .95; // floor there must be behind a body; how much wider a boss is
@@ -38,6 +39,7 @@ function tell(F, id, stage, to, more = {}) {
 // h.charge[id]: points. Only a blow of your weapon and a perfect dodge fill it (POINTS), whichever spells you carry: each fills by itself.
 const even = v => (Math.round(v * 65536) || 0) / 65536;
 export const usesNow = (F, id) => Math.floor((F.hero.charge[id] || 0) / needOf(id, F.stats.cdr, F.stats.up?.[id]) + 1e-6);
+export const gemsNow = (F, id) => chargesIn(id, F.hero.charge[id] || 0, needOf(id, F.stats.cdr, F.stats.up?.[id])); // CHARGES
 export function charge(F, points) { if (F.horde) points *= FORCE.soon; // WICKS
   const h = F.hero;
   for (const id of F.stats.skills) if (SPELLS[id]) h.charge[id] = Math.min(needOf(id, F.stats.cdr, F.stats.up?.[id]) * storeOf(id, F.stats.up?.[id]), (h.charge[id] || 0) + points);
@@ -124,8 +126,10 @@ export function openSpell(F, id, aim) {
   if (id === 45) a.at = more.at = beside(F, aim + 1.1, 1.2);
   if (id === 46) { a.need = needs(F, a.target); more.time = a.need * DT; more.targets = [a.target.id]; }
   tell(F, id, 'wind', p, more);
+  foresee(F, a, s, within); // FINALE
   return a;
 }
+export const finish = F => end(F, works); // FINALE: the first thing of the step after its film
 // It really works from here on: one use is gone, and it counts for your rank.
 function works(F, a) {
   a.paid = true; a.pulses++;
@@ -163,7 +167,7 @@ function paced(h) {
   return 1;
 }
 
-function beside(F, yaw, far) { return trace(F, F.player, yaw, far, F.hero.land ?? F.player.y); }
+function beside(F, yaw, far) { return trace(F, F.player, yaw, far, soil(F)); }
 function place(F, a) {
   const p = F.player, e = !a.aimed && F.target, far = e ? Math.min(a.s.reach, dist(p, e)) : a.s.reach * .7;
   return beside(F, e ? yawTo(p, e) : a.yaw, far);
@@ -200,10 +204,10 @@ const STEPS = {
         const along = Math.cos(turn(yawTo(p, q) - yaw)) * dist(p, q), off = Math.abs(Math.sin(turn(yawTo(p, q) - yaw)) * dist(p, q));
         if (along > .6 && off < .5) far = Math.min(far, along - .6);
       }
-      const end = trace(F, p, yaw, far, h.land ?? p.y);
+      const end = trace(F, p, yaw, far, soil(F));
       if (dist(p, end) < .6) return stopSpell(F);
       works(F, a);
-      a.from = { x: p.x, y: p.y, z: p.z }; a.ghost = end; a.low = h.land ?? p.y; a.behind = e;
+      a.from = { x: p.x, y: p.y, z: p.z }; a.ghost = end; a.low = soil(F); a.behind = e;
       h.safe = Math.max(6 * DT, h.safe); h.hidden = 5 * DT;
       tell(F, 15, 'start', end, { from: a.from, yaw });
     }
@@ -220,7 +224,7 @@ const STEPS = {
       const end = beside(F, a.yaw, s.reach), far = dist(p, end), q = spot(end, a.yaw, .4);
       if (far < .3) return stopSpell(F);
       works(F, a);
-      a.from = { x: p.x, y: h.land ?? p.y, z: p.z }; a.far = far; a.bump = far < s.reach - .05 && Number.isFinite(F.floor(q.x, q.z, end.y));
+      a.from = { x: p.x, y: soil(F), z: p.z }; a.far = far; a.bump = far < s.reach - .05 && Number.isFinite(F.floor(q.x, q.z, end.y));
       h.safe = Math.max(s.busy * DT - .1, h.safe);
       const road = lane(a.from, a.yaw, far + .6, s.width);
       a.list = foesOf(F).filter(e => contains(e.boss ? { ...road, range: far + BIG, width: s.width + BIG } : road, e) && F.visible(a.from, e))
@@ -232,12 +236,12 @@ const STEPS = {
     const T1 = s.wind + s.out;
     if (n >= s.back && a.from) { // and back to where you stood
       const left = dist(p, a.from); if (n === s.back) tell(F, 21, 'pulse', p, { targets: [], back: true, yaw: yawTo(p, a.from) });
-      if (left > .02) { const q = trace(F, p, yawTo(p, a.from), Math.min(left, Math.max(.16, left * .27)), h.land ?? p.y); p.x = q.x; p.z = q.z; if (p.ground) p.y = q.y; }
+      if (left > .02) { const q = trace(F, p, yawTo(p, a.from), Math.min(left, Math.max(.16, left * .27)), soil(F)); p.x = q.x; p.z = q.z; if (p.ground) p.y = q.y; }
       p.vx = p.vz = 0;
     }
     if (n <= s.wind || n > T1) return;
     const k = (n - s.wind) / s.out, dest = spot(a.from, a.yaw, a.far * (1 - (1 - k) * (1 - k)));
-    const q = trace(F, p, yawTo(p, dest), Math.min(1.6, dist(p, dest)), h.land ?? p.y);
+    const q = trace(F, p, yawTo(p, dest), Math.min(1.6, dist(p, dest)), soil(F));
     p.x = q.x; p.z = q.z; p.vx = p.vz = 0; if (p.ground) p.y = q.y;
     const gone = dist(a.from, p);
     for (const e of a.list) {
@@ -670,5 +674,6 @@ export function stepSpells(F) {
     const n = usesNow(F, id);
     if (n > (h.full[id] || 0)) emit(F, 'ready', F.player, { skill: id, element: SKILLS[id].element, uses: n });
     h.full[id] = n;
+    if (isUltimate(id)) { const g = gemsNow(F, id), had = h.gems[id]; h.gems[id] = g; if (g > (had ?? g)) emit(F, 'charged', F.player, { skill: id, element: SKILLS[id].element, n: g }); } // CHARGES
   }
 }
