@@ -110,7 +110,7 @@ export function createHunt(context) {
   const fighting = () => active ? F : null; // not a swing in the air and not the moment after the last blow
   // BAG: your things, your skills and the settings are pages of the book. In a fight only a small sheet lies over the field.
   const menu = (tab, id) => {
-    if (F?.wait) return; // WICKS
+    if (F?.wait || finale.on /* no sheet behind a film: Escape skips it */) return; // WICKS
     if (active) { if (tab === 'settings') { input.surface('modal'); controller.reset(); pause.show(); } return; }
     if (available()) { controller.reset(); context.openBook?.(tab === 'settings' ? 'set' : tab, id); }
   };

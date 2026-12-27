@@ -105,7 +105,7 @@
 .rt-finale u { position:absolute; inset:0; opacity:0; background:#fff }
 .rt-finale button { position:absolute; right:calc(14px + env(safe-area-inset-right,0px)); bottom:calc(10px + env(safe-area-inset-bottom,0px)); min-width:64px; height:44px; padding:0 16px; border:1px solid #ffffff52; border-radius:22px; background:#0a1024a6; color:#f4f8ff; font:600 14px/1 var(--sans,inherit); opacity:0; pointer-events:none; transition:opacity .3s }
 .rt-finale.may button { opacity:.85; pointer-events:auto }
-.sky.rt-film > :not(canvas):not(.rt-finale):not(.sky-world):not(.rt-pause) { opacity:0 !important; pointer-events:none !important }
+.sky.rt-film > :not(canvas):not(.rt-finale):not(.sky-world):not(.st-pause) { opacity:0 !important; pointer-events:none !important }
 /* CHARGES: an ultimate fills in three arcs (diamond_charges.js) in the place of its star; its glow grows with each */
 .rt-class:has(.rt-arcs) .cl-frame { display:none } .rt-arcs { position:absolute; inset:-15.5%; width:131%; height:131%; overflow:visible } .rt-arcs path { stroke-linecap:round }
 .rt-arcs .un { stroke:#0b1420; stroke-width:9.5 } .rt-arcs .bg { stroke:#66707c; stroke-width:5.5 } .rt-arcs .fg { stroke:color-mix(in srgb,var(--glow,#ffe4a0) 80%,#fff); stroke-width:5.5; transition:stroke-dasharray .16s } .rt-arcs .no .fg { opacity:0 }

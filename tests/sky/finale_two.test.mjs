@@ -53,3 +53,9 @@ test('who closes the page in the middle of his own great spell has won: the blow
   const { createStore } = await import('../../web/sky/echo/store.js'), M = new Map(), box = { getItem: k => M.get(k) ?? null, setItem: (k, v) => M.set(k, v), removeItem: k => M.delete(k) }, store = createStore({ call: () => new Promise(() => {}), id: 'two', store: box }); store.do('huntEnd', { hunt: 'h1', tape: 'abc' }).catch(() => {});
   assert.equal(JSON.parse(M.get('echo.hunt.two'))[0].args.hunt, 'h1', 'in the same breath'); store.close();
 });
+
+test('Escape in a film never opens the sheet of the settings behind it, and if that sheet is ever open you can see it', async () => {
+  const menu = of('combat/integration.js').match(/const menu = \(tab, id\) => \{(.*?)\n  \};/s)[1], run = on => { const did = []; new Function('tab', 'id', 'F', 'finale', 'active', 'input', 'controller', 'pause', 'available', 'context', menu)('settings', null, {}, { on }, true, { surface: q => did.push(q) }, { reset() {} }, { show: () => did.push('sheet') }, () => true, {}); return did.join(); };
+  assert.equal(run(true), ''); assert.equal(run(false), 'modal,sheet');
+  const name = of('echo/settings.js').match(/box\.className = '([\w-]+)'; box\.hidden = true/)[1]; assert.ok(of('combat/diamond.css').split('\n').find(l => l.includes('.rt-film >')).includes(`:not(.${name})`), name);
+});
