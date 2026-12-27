@@ -129,7 +129,7 @@ export function makeCourse({ level = 2 } = {}) {
   slab(-15.3, 15.3, -24, -7.7, G); slab(-15.3, -4.6, -26.3, -24, G); slab(3.2, 15.3, -26.3, -24, G);          // ground floor, with the hole for the cellar stairs
   slab(-15.3, 5.3, -26.3, -8.3, B); slab(-10.3, -7.7, -8.4, -8.0, B);                                          // cellar
   slab(-5.15, 5.15, -20.3, -18, F); slab(5, 15.3, -20.6, -7.7, F); slab(-6.4, -5, -20.3, -17.7, F);              // first floor
-  slab(-15.3, 6.3, -23.8, -20, A); slab(-15.3, 6.3, -18, -8, A); slab(-15.3, -13.7, -20, -18, A); slab(-6, 6.3, -20, -18, A); // attic
+  slab(-15.3, 6.15, -23.8, -20, A); slab(-15.3, 6.15, -18, -8, A); slab(-15.3, -13.7, -20, -18, A); slab(-6, 6.15, -20, -18, A); // attic; to the middle of the wall at x 6.15: a floor as far as the outside is a step you cannot see
   slab(PORCH.x0, PORCH.x1, PORCH.z0, PORCH.z1, G, 0.6);
   // rails: around the holes and along the landing
   const rail = (x0, x1, z0, z1, y, h = 1) => K.box((x0 + x1) / 2, y + h, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, { ...none, h, name: 'rail' });
