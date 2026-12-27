@@ -11,6 +11,11 @@ export function fought(all) {
   const ids = []; for (const S of all?.values() || []) if (S.kind === 'wild' && !S.over) for (const q of S.L) if (q.seen && !q.dead && !q.over && !q.f?.echo && q.id !== 'echo' && !ids.includes(q.id)) ids.push(q.id);
   return ids;
 }
+// This animal lives with one that a friend is fighting now: it wants no pat before that fight is over, near or far (main.js).
+export function busyWith(all, w) {
+  for (const S of all?.values() || []) if (S.kind === 'wild' && !S.over) for (const q of S.L) if (!q.giant && String(q.id).startsWith(w.home + '.')) return true;
+  return false;
+}
 export function stillThere(list, ids, now, homes) {
   let out = list; for (const id of ids) {
     if (out.some(q => q.id === id)) continue; const w = wildThen(id, now, homes); if (!w || now >= w.until + STILL) continue;
