@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { readPack } from '../../web/sky/echo/beasts.js';
-import { chair, create, piece, TALL } from '../../web/sky/echo/rose/figure.js';
+import { chair, create, HOLD, piece, TALL } from '../../web/sky/echo/rose/figure.js';
 import recipe from '../../web/sky/echo/beasts/uninvited.js';
 
 const open = p => { const raw = readFileSync(new URL(`../../web/sky/assets/${p}.pack`, import.meta.url)); return { kb: raw.length / 1024, f: readPack(raw[0] === 0x1f ? new Uint8Array(gunzipSync(raw)) : new Uint8Array(raw)).find(Boolean) }; };
@@ -15,7 +15,7 @@ test('the giant: 25 bones with the names the fight uses, under 200 kB', () => {
 });
 test('every movement the quest asks for is there', () => { const a = recipe.grown.do; for (const k of ['attack', 'sweep', 'walls', 'clock', 'unravel', 'hit', 'broken', 'kneel', 'chair', 'fall', 'stoop']) assert.ok(a[k]?.keys?.length, k); });
 test('the small pieces: light, in metres, and the hands of the clock can turn', () => {
-  for (const [n, h, kb] of [['chair', 1.075, 60], ['lady', 1.4, 100], ['clock13', 1.13, 60], ['spool', .5, 40]]) { const o = open('rose/' + n); assert.ok(o.kb < kb, `${n} ${o.kb}`); assert.ok(Math.abs(o.f.h - h) < .12, `${n} ${o.f.h}`); }
-  const c = open('rose/clock13').f.bones.map(b => b[0]); assert.ok(c.includes('x_hour') && c.includes('x_minute')); const l = open('rose/lady').f.bones.map(b => b[0]); assert.ok(l.includes('head') && l.includes('chest'));
+  for (const [n, h, kb] of [['chair', 1.075, 60], ['lady', 1.4, 100], ['clock13', 1.13, 60], ['spool', .5, 40], ['hat', .17, 60]]) { const o = open('rose/' + n); assert.ok(o.kb < kb, `${n} ${o.kb}`); assert.ok(Math.abs(o.f.h - h) < .12, `${n} ${o.f.h}`); }
+  const c = open('rose/clock13').f.bones.map(b => b[0]); assert.ok(c.includes('x_hour') && c.includes('x_minute')); const l = open('rose/lady').f.bones.map(b => b[0]); for (const b of ['head', 'chest', 'x_hat', 'x_ball', ...Object.keys(HOLD.lap.pose), ...Object.keys(HOLD.give.pose)]) assert.ok(l.includes(b), b); for (const [i, b] of open('rose/lady').f.bones.entries()) assert.ok(b[1] < i, 'a parent stands before its children: ' + b[0]);
   for (const f of [chair, create, piece]) assert.equal(typeof f, 'function');
 });

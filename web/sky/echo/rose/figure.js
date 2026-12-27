@@ -3,8 +3,10 @@
 //   play: idle, walk, stab, sweep, walls (threads go up), clock (both needles are hands), unravel, hurt, fall (on her knees, stays), stoop (bends down to you and looks), kneel, chair, sit     { once }: back to idle by itself at the end of one that would hold on
 //   phase 3: the dull gold thread round her arms and neck shines too     sit(k): from her knees (0) on to the chair behind her (1); its middle is CHAIR.back metres behind her root, CHAIR.size times the chair of a person
 //   beast: her body of ../beasts.js, for who drives her with clips of his own. Her shape: art/sky/forge/uninvited.py, her movements: ../beasts/uninvited.js
-//   piece(K, 'chair' | 'lady' | 'clock13' | 'spool', { size = 1 }) -> Promise of { root (THREE.Group), h, dispose() }     each one stroke, `lady` two: she sits on the chair, breathes and looks about
-//     chair: seat .46 m, a card without a name on its back     clock13: 1 m across, its middle at y .5, the dial looks to +z; also hands(hour, minute): 0..13, 0..65     spool: .5 m high
+//   piece(K, 'chair' | 'lady' | 'clock13' | 'spool' | 'hat', { size = 1 }) -> Promise of { root (THREE.Group), h, dispose() }     each one stroke, `lady` two: she sits on the chair, breathes and looks about
+//     chair: seat .46 m, a card without a name on its back     clock13: 1 m across, its middle at y .5, the dial looks to +z; also hands(hour, minute): 0..13, 0..65     spool: .5 m high     hat: her party hat alone, .17 m high, its rim round 0, its point up
+//     lady: { hat: false, ball: false, seat: false } = without her hat, without the thread in her lap, without the chair; also hat(on), ball(on) and pose({ bone: [rx, ry, rz] }, { still }) in radians, {} = her own quiet again
+//       her bones: chest, head, pl1 pl2 (arm and forearm with the hand, at +x), pr1 pr2, hl1.. hr3
 import { BY_ID } from '../rules/species.js';
 import { createSkin, shapeOf } from '../beasts/_skin.js';
 import { Frame } from '../beasts/_move.js';
@@ -12,6 +14,9 @@ import { readPack } from '../beasts.js';
 import { bytes, once as put } from '../../fetch.js';
 
 export const TALL = 8.4, CHAIR = { size: 6.3, back: 2.0 };
+// two poses for her and the loose hat between her hands: lady.pose(HOLD.lap.pose), hat.root.position.set(...HOLD.lap.hat) when the hat hangs on lady.root
+export const HOLD = { lap: { pose: { head: [.30, 0, 0], pl1: [-.25, 0, .1], pr1: [-.25, 0, -.1], pl2: [-.1, .24, 0], pr2: [-.1, -.24, 0] }, hat: [0, .725, .335] },
+  give: { pose: { head: [.10, 0, 0], chest: [.20, 0, 0], pl1: [-1.2, 0, .1], pr1: [-1.2, 0, -.1], pl2: [.7, .22, 0], pr2: [.7, -.22, 0] }, hat: [0, .845, .515] } };
 const { sin, cos, PI, min, max } = Math, here = p => new URL(p, import.meta.url).href, WORD = { stab: 'attack', hurt: 'hit', sit: 'chair' }, SITS = 4.4;
 
 export function create(K) {
@@ -42,22 +47,29 @@ function get(K, name) { let q = kept.get(name); if (!q) { kept.set(name, q = { n
 function drop(name) { const q = kept.get(name); if (!q || --q.n > 0) return; kept.delete(name); q.wait.then(o => { o.g.dispose(); o.map.dispose(); }, () => {}); }
 
 async function one(K, name) {
-  const { THREE } = K, look = K.look ?? K.w.look, q = await get(K, name).wait, n = q.form.bones.length, frame = new Frame(n), mat = createSkin(look).make(q.form, 'plain'), mesh = new THREE.SkinnedMesh(q.g, mat), M = frame.boneMatrices ??= new Float32Array(n * 16), eye = new THREE.Vector3(), own = new THREE.Vector3(), size = new THREE.Vector3(), R = q.form.ranges, end = R.length - 1;
-  for (let i = 0; i < n; i++) for (const j of [0, 5, 10, 15]) M[i * 16 + j] = 1;
+  const { THREE } = K, look = K.look ?? K.w.look, q = await get(K, name).wait, n = q.form.bones.length, frame = new Frame(n), mat = createSkin(look).make(q.form, 'plain'), mesh = new THREE.SkinnedMesh(q.g, mat), eye = new THREE.Vector3(), own = new THREE.Vector3(), size = new THREE.Vector3(), R = q.form.ranges, end = R.length - 1;
+  { const M = frame.boneMatrices ??= new Float32Array(n * 16); for (let i = 0; i < n; i++) for (const j of [0, 5, 10, 15]) M[i * 16 + j] = 1; }      // ask for boneMatrices every time: three puts its own, longer list in its place at the first picture
   mesh.name = 'rose ' + name; mesh.bindMode = THREE.DetachedBindMode; mesh.bind(frame, new THREE.Matrix4()); mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, q.form.h / 2, 0), q.form.h * .75 + .1); mesh.castShadow = mesh.receiveShadow = true;
   // a bone turned round its own place: rx nods, ry looks aside, rz turns a hand of the clock; s = a breath
-  const turn = (bone, rx, ry, rz, s = 1) => { const [i, x, y, z] = q.at[bone], o = i * 16, a = cos(rx), b = sin(rx), c = cos(ry), d = sin(ry), e = cos(rz), f = sin(rz), m = [c * e + d * b * f, a * f, -d * e + c * b * f, -c * f + d * b * e, a * e, d * f + c * b * e, d * a, -b, c * a].map(v => v * s); // y, then x, then z
+  const turn = (bone, rx, ry, rz, s = 1) => { const M = frame.boneMatrices, [i, x, y, z] = q.at[bone], o = i * 16, a = cos(rx), b = sin(rx), c = cos(ry), d = sin(ry), e = cos(rz), f = sin(rz), m = [c * e + d * b * f, a * f, -d * e + c * b * f, -c * f + d * b * e, a * e, d * f + c * b * e, d * a, -b, c * a].map(v => v * s); // y, then x, then z
     for (let j = 0; j < 3; j++) { for (let l = 0; l < 3; l++) M[o + j * 4 + l] = m[j * 3 + l]; M[o + 12 + j] = [x, y, z][j] - m[j] * x - m[3 + j] * y - m[6 + j] * z; } frame.fresh = true; };
-  const o = { mesh, turn, live: null, h: q.form.h }; let level = 0;
+  // the same with everything that hangs on it: { bone: [rx, ry, rz, s] }, bones not named stand as they were made (a parent stands before its children in the pack)
+  const pose = to => { const M = frame.boneMatrices; q.form.bones.forEach(([name, up], i) => { const p = to[name]; if (p) turn(name, p[0] ?? 0, p[1] ?? 0, p[2] ?? 0, p[3] ?? 1); else M.set(REST, i * 16); if (up >= 0) { A.fromArray(M, up * 16).multiply(B.fromArray(M, i * 16)).toArray(M, i * 16); } }); frame.fresh = true; };
+  const A = new THREE.Matrix4(), B = new THREE.Matrix4(), REST = new THREE.Matrix4().toArray();
+  const o = { mesh, turn, pose, live: null, h: q.form.h }; let level = 0;
   mesh.onBeforeRender = (r, s, camera) => { o.live?.(); mesh.getWorldPosition(own); mesh.getWorldScale(size); const big = q.form.h * size.y / max(.3, eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(own)) * .5 * camera.projectionMatrix.elements[5]; level = big > (level ? .20 : .17) ? 0 : big > (level > 1 ? .07 : .058) ? min(1, end) : end; const l = R[level]; q.g.setDrawRange(l[0], level < 2 ? l[2] : l[1]); };
   mesh.onBeforeShadow = () => { const l = R[end]; q.g.setDrawRange(l[0], l[1]); }; o.dispose = () => { mesh.removeFromParent(); mat.dispose(); frame.dispose(); drop(name); }; return o;
 }
-export async function piece(K, name, { size = 1 } = {}) {
+export async function piece(K, name, { size = 1, hat = true, ball = true, seat = true } = {}) {
   const root = new K.THREE.Group(), all = []; root.name = name; root.scale.setScalar(size);
-  try { for (const k of name === 'lady' ? ['chair', 'lady'] : [name]) { const o = await one(K, k); all.push(o); root.add(o.mesh); } } catch (e) { all.forEach(o => o.dispose()); throw e; }
+  try { for (const k of name === 'lady' && seat ? ['chair', 'lady'] : [name]) { const o = await one(K, k); all.push(o); root.add(o.mesh); } } catch (e) { all.forEach(o => o.dispose()); throw e; }
   const me = all.at(-1), out = { root, h: me.h * size, dispose() { root.removeFromParent(); all.splice(0).forEach(o => o.dispose()); } };
   if (name === 'clock13') out.hands = (hour, minute = 0) => { me.turn('x_hour', 0, 0, -hour / 13 * 2 * PI); me.turn('x_minute', 0, 0, -minute / 65 * 2 * PI); };
-  if (name === 'lady' && !K.still) { const T = (K.look ?? K.w.look).U.time; me.live = () => { const t = T.value, s = sin(t * 1.5); me.turn('chest', 0, 0, 0, 1 + s * .006); me.turn('head', .03 + .035 * sin(t * .62) + s * .006, .16 * sin(t * .31) + .07 * sin(t * .83 + 1), .035 * sin(t * .47 + 2)); }; }
+  if (name === 'lady') {
+    const T = (K.look ?? K.w.look).U.time, own = {}, away = { x_hat: !hat, x_ball: !ball }; let quiet = !!K.still;
+    const set = () => { const t = quiet ? 0 : T.value, s = quiet ? 0 : sin(t * 1.5), to = { chest: [0, 0, 0, 1 + s * .006], head: quiet ? [0, 0, 0] : [.03 + .035 * sin(t * .62) + s * .006, .16 * sin(t * .31) + .07 * sin(t * .83 + 1), .035 * sin(t * .47 + 2)] }; for (const k in own) to[k] = own[k].map((v, i) => i < 3 ? v + (k === 'chest' || k === 'head' ? to[k][i] * .3 : 0) : v); for (const k in away) if (away[k]) to[k] = [0, 0, 0, 1e-4]; me.pose(to); };
+    me.live = set; out.pose = (to, { still = quiet } = {}) => { for (const k in own) delete own[k]; Object.assign(own, to); quiet = still; set(); }; out.hat = on => { away.x_hat = !on; }; out.ball = on => { away.x_ball = !on; };
+  }
   return out;
 }
 export const chair = async K => piece(K, 'chair');
