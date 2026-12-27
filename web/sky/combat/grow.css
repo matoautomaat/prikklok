@@ -1,8 +1,8 @@
 /* The thin bar with your level (rt-grow), the same bar on your plate in a fight (rt-xp), and a new level (rt-up). grow_bar.js */
 .sky .rt-grow { position:absolute; z-index:5; left:calc(var(--l) + var(--mini,0px) + 4px); top:calc(var(--t) - 2px); width:min(262px,calc(100% - var(--l) - var(--r) - var(--mini,0px) - 108px)); box-sizing:border-box; pointer-events:none; color:var(--ivory); text-shadow:0 1px 2px #0b1f28,0 0 6px #0b1f28; padding:3px 11px 7px; border-radius:12px; background:#142f3ac9 }
 .sky .rt-grow[hidden],.sky .rt-up[hidden],.sky:not([data-view=play]) .rt-grow,.sky:not([data-view=play]) .rt-up { display:none }
-.rt-grow p { margin:0; display:flex; align-items:baseline; gap:8px; white-space:nowrap; font:600 12px/1.6 var(--sans); font-variant-numeric:tabular-nums }
-.rt-grow p b { font:600 14px/1.5 var(--serif); min-width:0; overflow:hidden; text-overflow:ellipsis; color:#ffe9b4 } .rt-grow p span { margin-left:auto }
+.rt-grow p { margin:0; display:flex; flex-wrap:wrap; /* a long name: the level goes under it */ align-items:baseline; gap:0 8px; white-space:nowrap; font:600 12px/1.6 var(--sans); font-variant-numeric:tabular-nums }
+.rt-grow p b { font:600 14px/1.5 var(--serif); min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; color:#ffe9b4 } .rt-grow p span { margin-left:auto }
 .rt-grow u { display:block; height:4px; border-radius:2px; background:#071820b0; overflow:hidden }
 .rt-grow i,.rt-xp i { display:block; height:100%; transform-origin:left; background:#ffe08a }
 .rt-xp { height:3px; margin:0 0 1px 6px; background:#071820b0; overflow:hidden }

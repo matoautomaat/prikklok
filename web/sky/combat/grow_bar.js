@@ -14,7 +14,7 @@ export function createGrowBar({ root, plate, word, settings, name, hero }) {
   const line = document.createElement('div'); line.className = 'rt-xp'; line.innerHTML = '<i></i>'; plate?.after(line); // in a fight: under your name
   const who = el.querySelector('b'), said = el.querySelector('span'), fill = el.querySelector('i'), thin = line.firstChild;
   let shown = null, stood = -1, last = hero();
-  const text = b => `${word('Level', '等级')} ${shownOf(last, b.level)} · ${b.full ? 'MAX' : `${b.xp} / ${b.next} ${word('points', '点经验')}`}`;
+  const text = b => `${word('Level', '等级')} ${shownOf(last, b.level)} · ${b.full ? 'MAX' : `${b.xp} / ${b.next}`}`; // without the word 'points': your name has to fit beside it
   function step(dt, s) {
     // Points come from a win, a scan, a task: whatever the service said, the hero himself shows it.
     const h = hero(); if (h !== last) { growth.tell(between(last, h)); last = h; }
