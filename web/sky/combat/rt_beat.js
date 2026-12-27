@@ -50,7 +50,7 @@ export const MOST = { nian: .34, donderwiek: .34, ashyoke: .34, croaker: .34, sk
 // STORY FORM (echo/rules/story_form.js: who still needs the key of the snow story meets him and his guards two levels above the own level). One number for each act:
 // his blows times `blow`, and no blow of his takes a greater share of your life than `most`; his life times `life`. guards: the same two for each of his five guards.
 // (Here and not there: the first picture has a fixed number of scripts, tests/sky/files.test.mjs.)
-export const SOFTER = { blow: [1, .3, 1.2], most: [.34, .1, .4], life: .87, guards: { blow: .75, life: .9 } };
+export const SOFTER = { blow: [1, .3, 1.2], most: [.34, .1, .4], life: .87, guards: { blow: .65, life: .85 } };
 export const mostBy = (F, e) => e.life === undefined && MOST[e.boss] ? (e.story ? SOFTER.most[e.phase - 1] : MOST[e.boss]) * F.hero.max : inYard(F, e) ? (plain(e) ? YARD.least : YARD.most) * F.hero.max : Infinity;
 // The small ones of Lantern Deep fight with the same new blows (rt_mountain.js), and take as much of you as they did before.
 const SMALL = { krakel: .55, diepbek: .55, holle: .6 }; // MOUNTAIN
