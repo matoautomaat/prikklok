@@ -34,3 +34,13 @@ test('sounds that a file adds later are known: the crowd', async () => {
   const { bake, createLandSound } = await import('../../web/sky/echo/lands_sound.js'); await import('../../web/sky/echo/beach/joy_sound.js'); const S = createLandSound(() => null, { key: 'skerry' });
   for (const k of ['joy_big', 'joy_small', 'joy_hey']) { assert.ok(S.has(k), k); const it = bake(k); let r; do r = it.next(); while (!r.done); let top = 0, end = 0; for (const v of r.value) { assert.ok(Number.isFinite(v)); top = Math.max(top, Math.abs(v)); } end = Math.abs(r.value.at(-1)); assert.ok(top > .5 && top <= 1, k); assert.ok(end < .05, k + ' ends softly'); } assert.ok(!S.has('nothing')); S.dispose();
 });
+test('quiet in every fight, a ball game, at the food and when you sit: no cheer begins, and one that is on stops', async () => {
+  const { createJoy } = await import('../../web/sky/echo/beach/joy.js'), one = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const make = () => { // the beach without a picture: four people before the lens, your palace stands
+    const parts = {}, crowd = { list: [0, 1, 2, 3].map(i => ({ x: -60 + i, z: 52, yaw: 0, home: [0, 0, 0], a: { seen: true, y: 0, move: 'idle', end: false, play() {}, at: () => ({ x: i - 1.5, y: 0, z: -10 }) } })) }, s = { n: 1, e: 2, b: 2, t0: 1, base: 1, until: 9e15 }, X = { parts, me: { x: -60, y: 0, z: 52 }, C: { ground: () => 0 }, store: { now: () => 5e12, state: { tales: { snow: s } } }, w: { camera: { aspect: 2, matrixWorldInverse: { elements: one }, projectionMatrix: { elements: [.1, 0, 0, 0, 0, .1] } } } };
+    const o = { fighting: false, eats: '' }, J = createJoy({ X, crowd: () => crowd, busy: () => o.eats }), go = sec => { let was = ''; for (let i = 0; i < sec * 20; i++) { J.update(.05, { fighting: o.fighting }); was ||= J.cheering; } return was; }; return { X, parts, crowd, o, J, go };
+  };
+  assert.equal(make().go(8), 'big', 'without any of it they do cheer');
+  const WHY = { 'a fight': b => { b.parts.combat = { on: true }; }, 'the sea beast': b => { b.o.fighting = true; }, 'food': b => { b.o.eats = 'beach.eat'; }, 'a seat': b => { b.X.sit = {}; }, 'a match': b => { b.crowd.match = { live: true }; }, 'a ball game': b => { b.crowd.game = { inside: true }; } };
+  for (const [name, f] of Object.entries(WHY)) { const a = make(); f(a); assert.equal(a.go(20), '', name + ': none begins'); const b = make(); for (let i = 0; i < 200 && !b.J.cheering; i++) b.go(.05); assert.equal(b.J.cheering, 'big'); f(b); b.go(.1); assert.equal(b.J.cheering, '', name + ': it stops'); assert.equal(b.crowd.hush, false, name); }
+});
