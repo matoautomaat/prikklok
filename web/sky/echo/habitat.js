@@ -22,6 +22,7 @@ import { HABITATS, REACH, createPlay, guestOf, homeOf, isHere, keptOf, stepsOf }
 import { BY_ID } from './rules/species.js';
 import { createNav, actor, plan, drop, idle, live, show as pose, act, feel, gaze, clamp, wrap } from './nav.js';
 import { bodyOf } from './wild.js';
+import { firm } from './firm.js';
 
 export const EASY = 0.8; // standing still counts so far outside its ring too: beside the nest of the lights there was only a strip of 36 cm for your feet (the server believes you up to REACH)
 export const SEE = 64, HERE = 40; // metres: a home is drawn, its visitor is there
@@ -241,7 +242,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
       if (o.v) { const v = o.v;
         if (o.leaving) { const L = o.leaving; L.t += dt; if (L.born?.used) { o.leaving = null; away(o); } else { if (L.t > 1.6) { v.want = 0; v.B.glow?.(1); if (v.fade <= 0.02) { if (nav.born === L.born) nav.born = null; o.leaving = null; away(o); } } if (o.v) { live(nav, v, dt, me); nav.move(v.b, dt, null); pose(v, dt); } } }
         else { if (!o.joining) mind(o, dt); live(nav, v, dt, me); nav.move(v.b, dt, me); pose(v, dt); A_say(o); } }
-      draw(o, dt);
+      if (o.firm?.(dt, me)) o.firm = null; /* solid once you see it */ draw(o, dt);
     }
     for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; if (r.t > r.life) { rings.splice(i, 1); continue; } marks.put(1, r.x, r.y, r.z, r.size, r.c, r.a, 0, r.t / r.life); } marks.done(); if (look_) press(); cam.home = homes.some(o => o.d < o.row.r + 5); /* castle.js: here the lens does not look up at the towers */
   }
@@ -250,7 +251,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     if (d < 6.5 && q.gone && T - q.t > 20 || d < 3.6 && !q.near && T - q.t > 4.6) { q.t = T; q.gone = false; q.near = d < 3.6; say(s.say); }
   }
   async function load(o) {
-    try { const [m] = await Promise.all([import(`./habitat/${o.row.art ?? o.id}.js`), beasts?.load(o.id)]); if (closed) return; sync(o); const A = o.art = await m.build({ row: o.row, look, U, C, w, fx, low, THREE, ground: (x, z) => ground(x, z, o.y + 1), step: kind => o.row.steps.find(s => s.kind === kind) }); if (closed) { A.dispose?.(); return; } A.group.userData.first = o.d < 45; w.scene.add(A.group); /* each home by itself in the scene: look.js shows what hangs under one parent only when all of it is ready, and what is `first` before the rest */ o.bodies = (A.bodies ?? []).map(({ turn, ...q }) => { const s = C.more({ kind: 'cyl', look: 'none', ...q, ...(turn && { turns: true, yaw: turn.rotation.y }) }); if (turn) turn.userData.body = s; return s; }); lay(o, true); for (const n of keptOf(o.row, o.h)) { o.kept[n] = 1; A.keep?.[n]?.(1, 0); } }
+    try { const [m] = await Promise.all([import(`./habitat/${o.row.art ?? o.id}.js`), beasts?.load(o.id)]); if (closed) return; sync(o); const A = o.art = await m.build({ row: o.row, look, U, C, w, fx, low, THREE, ground: (x, z) => ground(x, z, o.y + 1), step: kind => o.row.steps.find(s => s.kind === kind) }); if (closed) { A.dispose?.(); return; } A.group.userData.first = o.d < 45; w.scene.add(A.group); /* each home by itself in the scene: look.js shows what hangs under one parent only when all of it is ready, and what is `first` before the rest */ o.bodies = (A.bodies ?? []).map(({ turn, ...q }) => { const s = C.more({ kind: 'cyl', look: 'none', ...q, ...(turn && { turns: true, yaw: turn.rotation.y }) }); if (turn) turn.userData.body = s; return s; }); o.firm = firm(look, A.group, o.bodies); lay(o, true); for (const n of keptOf(o.row, o.h)) { o.kept[n] = 1; A.keep?.[n]?.(1, 0); } }
     catch (e) { console.warn('sky: without the home of ' + o.id, e?.message); }
   }
   for (const o of homes) sync(o);
