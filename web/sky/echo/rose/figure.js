@@ -1,6 +1,6 @@
 // WOLKENTUIN, the Hundred-Year Night, a part: HER FIGURE, and the small still pieces of the quest. Owner: the model session.
 //   create(K) -> { root (THREE.Group, not in the scene yet), h, r, beast, play(name, { once, then, at }), phase(1 | 2 | 3), sit(k 0..1), fade(k), lookAt(x, y, z), update(dt), dispose(), ready }
-//   play: idle, walk, stab, sweep, walls (threads go up), clock (both needles are hands), unravel, hurt, fall (on her knees, stays), stoop (bends down to you and looks), kneel, chair, sit     { once }: back to idle by itself at the end of one that would hold on
+//   play: idle, walk, stab, sweep, walls (threads go up), clock (both needles are hands), unravel, hurt, fall (on her knees, stays), stoop (bends right down to you and looks), tread (two heavy, uneven steps with a stop after each, again and again), kneel, chair, sit     { once }: back to idle by itself at the end of one that would hold on
 //   phase 3: the dull gold thread round her arms and neck shines too     sit(k): from her knees (0) on to the chair behind her (1); its middle is CHAIR.back metres behind her root, CHAIR.size times the chair of a person
 //   beast: her body of ../beasts.js, for who drives her with clips of his own. Her shape: art/sky/forge/uninvited.py, her movements: ../beasts/uninvited.js
 //   piece(K, 'chair' | 'lady' | 'clock13' | 'spool' | 'hat', { size = 1 }) -> Promise of { root (THREE.Group), h, dispose() }     each one stroke, `lady` two: she sits on the chair, breathes and looks about
@@ -17,22 +17,27 @@ export const TALL = 8.4, CHAIR = { size: 6.3, back: 2.0 };
 // two poses for her and the loose hat between her hands: lady.pose(HOLD.lap.pose), hat.root.position.set(...HOLD.lap.hat) when the hat hangs on lady.root
 export const HOLD = { lap: { pose: { head: [.30, 0, 0], pl1: [-.25, 0, .1], pr1: [-.25, 0, -.1], pl2: [-.1, .24, 0], pr2: [-.1, -.24, 0] }, hat: [0, .725, .335] },
   give: { pose: { head: [.10, 0, 0], chest: [.20, 0, 0], pl1: [-1.2, 0, .1], pr1: [-1.2, 0, -.1], pl2: [.7, .22, 0], pr2: [.7, -.22, 0] }, hat: [0, .845, .515] } };
+// her heavy walk: play('tread') and put her TREAD.at(seconds since) metres further. TREAD.feet: when a foot comes down, for the sound; TREAD.secs, TREAD.far: one round of two steps
+const surge = (t, a, b) => { const k = min(1, max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+export const TREAD = { secs: 3.4, far: 3.0, feet: [1.1, 2.6], at(t) { const n = Math.floor(max(0, t) / 3.4), s = max(0, t) - n * 3.4; return n * 3 + 1.9 * surge(s, .4, 1.12) + 1.1 * surge(s, 1.85, 2.62); } };
 const { sin, cos, PI, min, max } = Math, here = p => new URL(p, import.meta.url).href, WORD = { stab: 'attack', hurt: 'hit', sit: 'chair' }, SITS = 4.4;
 
 export function create(K) {
-  const { THREE } = K, root = new THREE.Group(); root.name = 'uninvited'; let b = null, gone = false, k3 = 0, sat = 0, last = ['idle', {}], veil = 1, seen = null, beasts = null;
+  const { THREE } = K, root = new THREE.Group(); root.name = 'uninvited'; let b = null, gone = false, k3 = 0, sat = 0, last = ['idle', {}], veil = 1, seen = null, beasts = null; const eye = new THREE.Vector3();
   const ready = (async () => {
     for (let i = 0; i < 200 && !gone && !(beasts = K.X.parts?.beasts); i++) await K.nap(.1); if (gone || !beasts) return false;
     BY_ID.uninvited ||= { ...BY_ID.bambas, id: 'uninvited', name: ['The Uninvited', '不速之客'], stages: [{ size: TALL, r: 1.6 }, { size: TALL, r: 1.6 }] }; // until her line stands in rules/giants.js
-    await beasts.load('uninvited'); if (gone) return false; b = beasts.make('uninvited', 1); b.scale(1 / b.tall); b.place(0, 0, 0, 0); b.fade(veil); root.add(b.root); if (seen) b.lookAt(...seen); go(...last); return true;
+    await beasts.load('uninvited'); if (gone) return false; b = beasts.make('uninvited', 1); b.scale(1 / b.tall); b.place(0, 0, 0, 0); b.fade(veil); root.add(b.root); go(...last); return true;
   })().catch(e => { console.warn('sky: the uninvited', e?.message); return false; });
   function go(name, { once = false, then = null, at = null } = {}) {
     last = [name, { once, then, at }]; sat = 0; if (!b) return; if (name === 'idle') { b.walk(0); b.stop(); then?.(); return; } if (name === 'walk') { b.stop(); b.walk(1.5); return; }
     b.walk(0); b.do(WORD[name] ?? name, { at, then: () => { if (once && !gone) b?.stop(); then?.(); } });
   }
-  return { root, h: TALL, r: 1.6, ready, get beast() { return b; }, play: go, phase(n) { k3 = n === 3 ? 1 : 0; }, fade(k) { veil = k; b?.fade(k); }, lookAt(x, y, z) { seen = [x, y, z]; b?.lookAt(x, y, z); },
+  return { root, h: TALL, r: 1.6, ready, get beast() { return b; }, play: go, phase(n) { k3 = n === 3 ? 1 : 0; }, fade(k) { veil = k; b?.fade(k); }, lookAt(x, y, z) { seen = x === null || x === undefined ? null : [x, y, z]; if (!seen) b?.lookAt(null); },
     sit(k) { sat = min(1, max(0, k)); if (b && b.what !== 'chair') { b.walk(0); b.do('chair'); } },
-    update(dt) { if (!b) return; b.gl += (k3 * .9 + sat * .6 - b.gl) * min(1, dt * 1.6); if (sat && b.what === 'chair') { b.time = max(.02, sat * SITS - dt); } },
+    update(dt) { if (!b) return; if (seen) { root.updateWorldMatrix(true, false); eye.set(...seen); root.worldToLocal(eye); b.lookAt(eye.x, eye.y, eye.z); } // she stands inside root: what she looks at is told in its own measure
+      if (b.what === 'tread') { const t = b.time % TREAD.secs, v = (TREAD.at(t + .02) - TREAD.at(t)) / .02, foot = t < 1.5 ? .16 : .66; if (v > .05 && !(b.speed > .05) && b.body) b.body.move.phase = foot; b.walk(v > .05 ? v : 0); }
+      b.gl += (k3 * .9 + sat * .6 - b.gl) * min(1, dt * 1.6); if (sat && b.what === 'chair') { b.time = max(.02, sat * SITS - dt); } },
     dispose() { gone = true; if (b) beasts.free(b); b = null; root.removeFromParent(); } };
 }
 
