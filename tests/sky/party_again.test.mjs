@@ -22,7 +22,7 @@ const play = g => page.evaluate(async g => {
   return { seen, first };
 }, g);
 test('every game has its line and its 3-2-1, also the second and the third after the page was loaded', { skip, timeout: 400000 }, async () => {
-  for (const g of ['photo', 'sleep', 'photo']) {
+  for (const g of ['photo', 'sleep', 'wok']) {
     const { seen, first } = await play(g); assert.deepEqual(seen, ['rule', 'count', 'play', 'end'], g); assert.ok(first <= 45, `${g}: it began at step ${first}`);
     await page.locator('.pt-out').tap().catch(() => page.evaluate(() => document.querySelector('.pt-out').click())); await page.waitForFunction(() => !document.querySelector('.pt'), null, { timeout: 10000 });
   }
