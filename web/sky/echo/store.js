@@ -102,7 +102,7 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
   }
   const code = e => (/^[a-z_]{3,20}$/.test(e?.message || '') ? e.message : 'refused'), item = (action, args) => { const q = { action, args, at: now() }; q.p = new Promise((ok, no) => { q.ok = ok; q.no = no; }); q.p.catch(() => {}); return q; };
   const api = {
-    get state() { return state; }, get offline() { return offline; }, get known() { return known; }, get waiting() { return queue.length; }, get unsettled() { return queue.filter(isFight).length + aside.length; }, late: () => late.splice(0), now,
+    get state() { return state; }, get offline() { return offline; }, get known() { return known; }, get waiting() { return queue.length; }, get loose() { return !!call && queue.some(q => !LATER[q.action]); /* RELEASE: gone when the page goes now */ }, get unsettled() { return queue.filter(isFight).length + aside.length; }, late: () => late.splice(0), now,
     on(f) { listeners.add(f); return () => listeners.delete(f); },
     do(action, args = {}) {
       if (!LATER[action] && action !== 'hello' && offline) { sleep(0).then(probe); return Promise.reject(Object.assign(new Error('network'), { code: 'network' })); } // it needs an answer now, and there is nobody
