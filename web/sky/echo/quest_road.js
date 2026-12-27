@@ -17,7 +17,7 @@ export function* seek(C, from, to, body = { r: .3, h: 1.6, wet: true }, most = C
   const work = () => { for (let c = 0; c < 24 && heap.length; c++) {
     const q = pop(); if (q.shut) continue; q.shut = true; n++; if (q.h < best.h) best = q; if (q.h < 1.8) return true;
     for (let d = 0; d < 8; d++) { const [a, b] = DIRS[d]; let step = 1, i, k, y = 0, ok = false; for (; step <= 3; step++) { i = q.i + a * step; k = q.k + b * step; ok = nav.free(X(i), q.y + .8, Z(k), body.r, body); y = nav.F; if (ok || d > 3 || nav.floor(X(i), Z(k), q.y + 9) > q.y - .6) break; } // over a gap you jump, never through something that stands there
-      if (!ok || y < q.y - 4) continue; const s = hypot(a, b) * step * CELL, g = q.g + s * (roads.has(`${i},${k}`) ? .75 : 1) + (step > 1 ? 5 : 0) + (y > q.y + .5 ? 3 : 0) + (y < q.y - 1 ? 4 : 0) + (beds.length && bed(X(i), y, Z(k)) ? s * 5 : 0), key = id(i, k, y), was = seen.get(key); if (was && was.g <= g + .01) continue; if (was) was.shut = true;
+      if (!ok || y < q.y - 4) continue; if (C.big && d > 3 && !(nav.floor(X(i - a / 2), Z(k - b / 2), max(q.y, y) + .5) > min(q.y, y) - 1.5)) continue; /* not slantwise over the corner of a gap */ const s = hypot(a, b) * step * CELL, g = q.g + s * (roads.has(`${i},${k}`) ? .75 : 1) + (step > 1 ? 5 : 0) + (y > q.y + .5 ? 3 : 0) + (y < q.y - 1 ? 4 : 0) + (beds.length && bed(X(i), y, Z(k)) ? s * 5 : 0), key = id(i, k, y), was = seen.get(key); if (was && was.g <= g + .01) continue; if (was) was.shut = true;
       const h = left(X(i), y, Z(k)), o = { i, k, y, g, h, f: g + h * .75, up: q }; seen.set(key, o); push(o); }
   } return !heap.length || n > most; };
   for (;;) { const was = gates.map(s => s.gone); for (const s of gates) s.gone = true; let end; try { end = work(); } finally { gates.forEach((s, i) => { s.gone = was[i]; }); } if (end) break; yield; }
@@ -25,20 +25,20 @@ export function* seek(C, from, to, body = { r: .3, h: 1.6, wet: true }, most = C
 }
 
 export function createRoad(C) {
-  const far_ = createFar(C); let whole = null, job = null, path = null, there = false, goal = null, again = 0, at = 0;
-  const nav = createNav(C), open = (a, b) => { const d = hypot(b[0] - a.x, b[2] - a.z), n = max(1, round(d / .3)); for (let i = 1; i < n; i++) { const u = i / n, y = a.y + (b[1] - a.y) * u; if (!(nav.floor(a.x + (b[0] - a.x) * u, a.z + (b[2] - a.z) * u, y + 1.2) > y - .4)) return false; } return true; }; // the light never cuts a corner over a hole or beside a boardwalk: straight on from you there is ground, as high as the road (lower than a step and you would have to jump up again)
+  const far_ = createFar(C); let whole = null, job = null, path = null, there = false, goal = null, again = 0, at = 0, been = -1;
+  const nav = createNav(C), open = (a, b) => { const d = hypot(b[0] - a.x, b[2] - a.z), n = max(1, round(d / .3)), wide = C.big ? -1 : 0 /* a great land has ledges: as wide as you are, not one thin line */, sx = (b[2] - a.z) / (d || 1) * .3, sz = (a.x - b[0]) / (d || 1) * .3; for (let i = 1; i < n; i++) { const u = i / n, y = a.y + (b[1] - a.y) * u, x = a.x + (b[0] - a.x) * u, z = a.z + (b[2] - a.z) * u; for (let q = wide; q <= -wide; q++) if (!(nav.floor(x + sx * q, z + sz * q, y + 1.2) > y - .4)) return false; } return true; }; // the light never cuts a corner over a hole or beside a boardwalk: straight on from you there is ground, as high as the road (lower than a step and you would have to jump up again)
   const clock = () => globalThis.performance.now();
   function ask(from, to, now) { job = seek(C, { x: from.x, y: from.y, z: from.z }, to, undefined, MOST); goal = { x: to.x, y: to.y, z: to.z }; again = now + 6; }
   return {
     get path() { return there ? path : null; }, get busy() { return !!job; },
-    work(ms = 2) { if (!job) return; const t = clock(); do { const r = job.next(); if (r.done) { job = null; path = r.value.path; there = r.value.there; at = 0; return; } } while (clock() - t < ms); },
+    work(ms = 2) { if (!job) return; const t = clock(); do { const r = job.next(); if (r.done) { job = null; path = r.value.path; there = r.value.there; at = 0; been = -1; return; } } while (clock() - t < ms); },
     next(from, to, o, now = 0) { // a great land: along its roads, a stage at a time
       const s = far_?.(from, to, !!path && !there && !job), same = !!far_ && !!whole && hypot(whole.x - to.x, whole.z - to.z) < 2; if (far_ && !same) whole = { x: to.x, z: to.z }; this.go(from, s || to, o, now, same); if (s) o.far += s.rest; return o;
     },
     go(from, to, o, now, keep) {
       o.x = to.x; o.y = to.y; o.z = to.z; o.far = hypot(to.x - from.x, to.z - from.z); o.found = false; if (!goal || hypot(goal.x - to.x, goal.z - to.z) > 2) { if (!keep || !there) { path = null; there = false; } ask(from, to, now); if (!path) return o; } /* the next stage: the old road stays till the new one is there */ if (!there || !path) { if (!job && now > again && from.ground !== false) ask(from, to, now); return o; }
       let k = 0, m = 1e9; for (let i = 0; i < path.length; i++) { const q = path[i], d = hypot(q[0] - from.x, q[2] - from.z) + abs(q[1] - from.y) * .8 + (i < at - 3 ? 2 : 0); if (d < m) { m = d; k = i; } } if (m > 5 && !job && now > again && from.ground !== false) ask(from, to, now); // you went another way: a new road from here
-      at = k; let far = 0, j = k; for (let i = k + 1; i < path.length; i++) { const l = hypot(path[i][0] - path[i - 1][0], path[i][2] - path[i - 1][2]); far += l; if (far <= 6.5 && j === i - 1 && (i === k + 1 || open(from, path[i]))) j = i; } if (far < 2) return o; [o.x, o.y, o.z] = path[j]; o.far = far + min(m, 9); o.found = true; return o;
+      if (C.big && k < been && been - k < 3) k = been; /* never back to a bend you have been at */ at = k; let far = 0, j = k; for (let i = k + 1; i < path.length; i++) { const l = hypot(path[i][0] - path[i - 1][0], path[i][2] - path[i - 1][2]); far += l; if (far <= 6.5 && j === i - 1 && (i === k + 1 || open(from, path[i]))) j = i; } if (far < 2) return o; if (C.big) { if (hypot(path[k][0] - from.x, path[k][2] - from.z) < .6) been = max(been, k); if (k > been) { if (j > k + 1 || open(from, path[j])) been = k; else j = k; } } /* on a narrow ledge: first to its bend, then round it */ [o.x, o.y, o.z] = path[j]; o.far = far + min(m, 9); o.found = true; return o;
     },
   };
 }

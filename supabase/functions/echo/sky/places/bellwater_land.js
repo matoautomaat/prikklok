@@ -29,12 +29,12 @@ export const RIDGES = {
 };
 // where a ridge runs into the hedge it ends in a headland, too high to climb from the ridge: the way round it stays shut and nobody walks off over the hedge. Fox ridge just stops: a headland there would stand before the park in the sky, seen from the wharf
 export const HEADS = { dykehead: [14, 17, [[-118, 15, 8], [-116, 23, 9], [-114, 28, 7.5]]], gullhead: [16, 19, [[148.5, -1, 8.5], [147, 6, 9], [143, 13, 8]]] };
-export const SLOPES = { // foot [x, z, y], head [x, z, y]
-  field1: [[-200, -75, 0], [-200, -89.6, FIELDS[0]]], field2: [[-124, -107, FIELDS[0]], [-124, -121.5, FIELDS[1]]], village: [[-190, -128, FIELDS[1]], [-190, -142.6, VILLAGE]], down: [[-86, -158, UP], [-109.6, -162, VILLAGE]],
+export const SLOPES = { // foot [x, z, y], head [x, z, y]; the head runs a little into the cliff: a crack of a hand there is a hole for the light that shows the way
+  field1: [[-200, -75, 0], [-200, -89.6, FIELDS[0]]], field2: [[-124, -107, FIELDS[0]], [-124, -122.4, FIELDS[1]]], village: [[-190, -128, FIELDS[1]], [-190, -142.6, VILLAGE]], down: [[-86, -158, UP], [-110.6, -162.17, VILLAGE]],
   orchard: [[-10, -53.6, 0], [-10, -71.1, UP]], root: [[186, -52.2, 0], [186, -69.7, UP]], // through the cliff; a gate at the head of each opens from above (bellwater_country.js)
   ledge1: [[133.4, -155, UP], [133.4, -184, 14]], ledge2: [[137.8, -184, 14], [137.8, -156, GORGE]], shelf: [[69.5, -199.2, GORGE], [69.5, -221, EYRIE]], bells: [[9.5, -225, MOOR], [31, -225, EYRIE]],
 };
-export const HANGING = { x: 122, z: -172, y: GORGE, hx: 19, w: 1.7 }, TEMPLE = { x: 0, z: -104, r: 13, deep: 3.4 };
+export const HANGING = { x: 122, z: -172, y: GORGE, hx: 19.2, w: 1.7 }, TEMPLE = { x: 0, z: -104, r: 13, deep: 3.4 };
 export const LEGS = [
   { id: 'lakes', from: ['Bellwater Wharf', '钟水码头'], to: ['Pearl Croaker', '珠蟾'], pts: [[0, 40], [-5, 27], [-22, 20], [-42, 28], [-58, 38], [-78, 39.5], [-92, 28], [-96, 8], [-92, -14], [-98, -40], [-108, -58], [-120, -62], [-131, -56], [-135, -40], [-132, -16], [-139, 3], [-153, 4], [-168, -6], [-174, -26], [-180, -40]] },
   { id: 'fields', from: ['Pearl Croaker', '珠蟾'], to: ['Terrace Village', '梯田村'], pts: [[-180, -40], [-172, -52], [-172, -68], [-186, -72], [-200, -73], [-200, -96], [-186, -106], [-160, -104], [-138, -105], [-124, -105], [-124, -127], [-140, -132], [-164, -130], [-182, -127], [-190, -126], [-190, -148], [-174, -158], [-154, -168]] },
