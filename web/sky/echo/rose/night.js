@@ -50,7 +50,7 @@ export function createNight(K, { her, state, ask, offers, busy }) {
     spot(step) { const s = state(), P = her()?.P; if (step !== 'carry' || !P) return null; const o = arms ? s.m ? PLACES.bed : PLACES.moss : on === 'moss' && !s.m ? PLACES.moss : P; return { x: o.x, y: o.y || K.ground(o.x, o.z), z: o.z }; },
     sleep() { // she stands in the wood and waits for midnight
       shows(false, false); if (arms) return; if (guest()) { const d = away(PLACES.sleep); her()?.fade(0); if (her()) her().at = null; asleep = false; if (d > 30) roamed = true; else if (d < 9 && roamed && !busy()) { roamed = false; X.parts?.guest?.goodbye?.(true); } return; }
-      stands(asleep); if (!asleep && !striking) offers('midnight', PLACES.sleep, 2.6, 'person', 'b_talk', 'name', meet);
+      stands(asleep); if (!asleep && !striking) offers('midnight', PLACES.sleep, 3.6, 'person', 'b_talk', 'name', meet);
     },
     carry(s) {
       asleep = true; shows(true, true); if (s.m && !was && told) K.note('m_up', 'hand', 5200); was = s.m;
