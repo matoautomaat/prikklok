@@ -2,7 +2,7 @@
 // of, the ring of the blade, a low knock for a heavy one, a little of the element, and the small cry of that one kind.
 // The samples are made while the two of you stand ready, one a picture, so nothing has to be worked out during a blow.
 //   cue(event, fight) -> true when it took care of the sound   ready(fight)   update(fight, still) every picture   stop()
-import { KIND_OF, struckBy } from './view_strike.js'; // STRIKES
+import { KINDS, KIND_OF } from './view_strike.js'; // STRIKES
 import { MATTER, kindOf } from './view_impact.js';
 import { DEEP, TOGETHER, greatOf } from './view_force.js';
 import { styleOf } from './view_death.js';
@@ -81,11 +81,11 @@ export function hits(audio) {
   const TURN = { wild: ['wow', .95, 1.06], tired: ['dizzy', .8, .9], sly: ['wow', .6, 1.3] };
   // STRIKES: a plain blow on you, or a shot that leaves: short, dull, softer than any ability
   function plain(e) {
-    const tap = open(); if (!tap) return; line(tap); const kind = e.type === 'shot' ? 'fly' : struckBy(e).kind;
+    const tap = open(); if (!tap) return; line(tap); const kind = e.type === 'shot' ? 'fly' : KINDS.includes(e.kind) ? e.kind : KIND_OF[e.from?.species] || 'bite';
     sound(recipes.strike(kind, pick('k' + kind, 2)), (kind === 'fly' ? .3 : .55) * (e.far || 1), 0, .95 + random() * .1);
   }
   function cue(e, F) {
-    if (e.plain && (e.type === 'hurt' || e.type === 'shot')) { if (e.type === 'shot' || e.amount > 0) plain(e); return true; } // STRIKES
+    if (e.type === 'struck' || e.type === 'shot' && e.fly > 0) { plain(e); return true; } if (e.type === 'strike' || e.type === 'hurt' && e.normal) return true; // STRIKES
     if (!['hit', 'hurt', 'interrupt', 'stagger', 'death', 'mood'].includes(e.type)) return false;
     const tap = open(); if (!tap) return false; line(tap); if (!store.has('low')) return false;
     const wild = e.to && e.to !== (F || fight)?.player;

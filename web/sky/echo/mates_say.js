@@ -12,7 +12,6 @@
 //   statsFor(P.gear)                what the drawing of a weapon, a shield and armour asks for (combat/view_carry.js: options.stats)
 import { helm } from './helm.js'; // WORN
 import { actsOf, GREAT, swung } from '../combat/rt_peril.js';
-import { strikeOf } from '../combat/view_strike.js'; // STRIKES
 import { ITEMS } from './rules/hero.js';
 import { BY_ID, HUES } from './rules/species.js';
 import { canShield, isSpell, LAST } from './rules/spells.js';
@@ -57,6 +56,8 @@ export const SAY = {
   gaps: [1, { n: [1, 8, 1], yaw, angle: [0, 6.3, 100], turn: [-4, 4, 100], last: ms }], lies: [1, { i: [0, 63, 1], element: ELEMENTS, sign: ms, life: ms, speed: [-4, 4, 100], round: [0, 30, 10], mx: X, mz: X, way: yaw, ...SHAPE, reach: [0, 30, 10], every: ms }], gone: [1, { i: [0, 63, 1] }],
   // WILD TOGETHER (mates_wild.js): a set of blows, every mark of it at once; and that it holds you: 1 held, 0 thrown off, 2 you broke free
   set: [1, { x: X, y: Y, z: X, yaw, first: [-1, 1, 1], phase: [1, 3, 1], duration: ms }], grip: [1, { on: [0, 2, 1] }],
+  // FINALE (combat/finale.js): his great spell ends this one, its long film begins now; x, y, z: where he stands
+  finale: [1, { skill: [1, LAST, 1], late: one, yaw, x: X, y: Y, z: X }],
   // STRIKES: a plain blow of an animal (combat/view_strike.js), from its first movement on
   strike: [1, { kind: STRIKES, side: [-1, 1, 1], wind: ms, back: ms }],
 };
@@ -65,7 +66,7 @@ export function packEvent(type, t, who, o = {}) { const c = CODES.indexOf(type),
 export function unpackEvent(l) {
   if (!Array.isArray(l) || l.length > 24) return null; const t = num(l[0], 0, 1e10), type = CODES[whole(l[1], 0, CODES.length - 1)], who = whole(l[2], -1, FOES - 1); if (t == null || !type || who == null) return null; const [about, form] = SAY[type]; if ((who < 0) !== (about === 0)) return null;
   const o = { type, t, who }; let i = 3; for (const [k, d] of Object.entries(form)) { const v = l[i++]; if (d === 'id') { if (typeof v !== 'string' || !ID.test(v)) return null; o[k] = v; } else if (typeof d[0] === 'string') { if (whole(v, 0, d.length - 1) == null) return null; o[k] = d[v]; } else { const n = num(v, d[0], d[1]); if (n == null) return null; o[k] = d[2] === 1 ? Math.round(n) : n; } }
-  if ((type === 'cast' || type === 'spell') && !isSpell(o.skill)) return null; return o;
+  if ((type === 'cast' || type === 'spell' || type === 'finale') && !isSpell(o.skill)) return null; return o;
 }
 const shapeOf = s => ({ kind: s.kind, x: s.x, y: s.y, z: s.z, yaw: wrap(s.yaw || 0), range: s.range, size: s.kind === 'lane' ? s.width : s.kind === 'cone' ? s.angle : s.inner || 0 });
 const drawn = o => ({ kind: o.kind, x: o.x, y: o.y, z: o.z, yaw: o.yaw, range: o.range, ...(o.kind === 'lane' ? { width: o.size } : o.kind === 'cone' ? { angle: o.size } : o.kind === 'ring' ? { inner: o.size } : {}) }); // the names of combat/rt_space.js again
@@ -86,17 +87,17 @@ export function createTeller() {
       else if (a?.skill) { const q = a.at || a.target || F.target || F.player; note('cast', -1, { skill: a.skill, rank: a.rank, yaw: wrap(a.yaw || 0), contact: a.contact * 1000, duration: a.duration * 1000, x: q.x, y: q.y, z: q.z }); }
     }
     for (const e of F.events) {
-      const you = e.to === F.player, who = foes.indexOf(e.to), k = e.type; if (k === 'warn' && e.plain) { const i = foes.indexOf(e.from), s = i >= 0 && strikeOf(e.from); if (s) note('strike', i, { kind: s.kind, side: s.side, wind: s.wind * 1000, back: s.back * 1000 }); continue; } // STRIKES
+      const you = e.to === F.player, who = foes.indexOf(e.to), k = e.type; if (k === 'strike') { const i = foes.indexOf(e.from); if (i >= 0) note('strike', i, { kind: e.kind, side: e.side < 0 ? -1 : 1, wind: (e.wind || .25) * 1000, back: (e.back || .35) * 1000 }); continue; } // STRIKES
       if (k === 'spell') { const three = e.skill === 55 && e.copy >= 0 /* MIRROR: which of the three, in the place of the rank */, key = e.skill + e.stage + (three ? e.copy : ''), now = clock(); if (now - (wild[key] ?? -1e9) < (e.stage === 'pulse' ? 200 : 40)) continue; wild[key] = now; let m = 0; for (const id of e.targets || []) { const i = foes.findIndex(q => q.id === id); if (i >= 0) m |= 1 << i; } const q = e.at || e; note('spell', -1, { skill: e.skill, rank: three ? e.copy + 1 : e.rank, stage: e.stage, yaw: wrap(e.yaw || 0), x: q.x, y: q.y, z: q.z, targets: m }); }
       else if (you) { if (k === 'dodge') note('dodge', -1, { yaw: wrap(e.yaw || 0) }); else if (k === 'hurt') note('hurt', -1, { element: e.element }); else if (k === 'perfect') note('perfect', -1); else if (k === 'shield') note('block', -1); else if (k === 'heal' && !(clock() - wild.heal < 400)) { wild.heal = clock(); note('heal', -1); } else if (k === 'death') note('fallen', -1); }
       else if (who < 0) continue;
       else if (k === 'hit') { if (e.tier !== 'tick') note('hit', who, { tier: e.tier, element: e.element, crit: e.crit ? 1 : 0, combo: e.combo, skill: e.skill }); }
-      else if (k === 'death') note('death', who, { yaw: wrap(e.yaw || 0), force: e.force }); else if (k === 'stagger') note('down', who); else if (k === 'interrupt') note('break', who); else if (k === 'phase') note('phase', who, { phase: e.phase }); else if (k === 'call') note('call', who);
+      else if (k === 'finale') note('finale', who, { skill: e.skill, late: e.late ? 1 : 0, yaw: wrap(e.yaw || 0), x: F.player.x, y: F.player.y, z: F.player.z }); else if (k === 'death') note('death', who, { yaw: wrap(e.yaw || 0), force: e.force }); else if (k === 'stagger') note('down', who); else if (k === 'interrupt') note('break', who); else if (k === 'phase') note('phase', who, { phase: e.phase }); else if (k === 'call') note('call', who);
       else if (k === 'reaction') note('react', who, { name: e.name }); else if (e.by && F.companions.includes(e.by)) note('help', who, { mate: F.companions.indexOf(e.by), element: e.element });
     }
     for (const [s, v] of floors) if (s.done || !foes[v.i]?.lies?.includes(s)) { floors.delete(s); if (!(s.t >= s.at + s.life)) note('gone', v.i, { i: v.n }); }
     foes.forEach((e, i) => { // what it is busy with: the tell, where it will land once that stands still, and that it lands
-      const q = e.cue && !e.cue.plain /* STRIKES: told above, it has no mark */ ? e.cue : null, c = cues.get(e); if (q !== (c?.q || null)) { if (c) note('calm', i); if (!q) cues.delete(e); else { cues.set(e, { q, lock: false, go: false }); note('warn', i, { id: q.id, move: q.move, element: q.element, duration: q.duration * 1000, lock: q.duration * q.lock * 1000, yaw: wrap(q.yaw), light: q.light ? 1 : 0, side: q.side, n: q.marks.length, ...shapeOf(q.marks[0] || { kind: 'disc', x: e.x, y: e.y, z: e.z, range: 0 }) /* a blow of the demon castle can begin without a mark */ }); const g = q.marks[0]?.gap; if (g?.n) { const G = GREAT[q.id]; note('gaps', i, { n: g.n, yaw: wrap(g.yaw), angle: g.angle, turn: (G?.turn || 0) * q.side, last: (G?.last || 0) * 1000 }); } } }
+      const q = e.cue?.plain ? null : e.cue || null, c = cues.get(e); /* a normal attack is told as a strike */ if (q !== (c?.q || null)) { if (c) note('calm', i); if (!q) cues.delete(e); else { cues.set(e, { q, lock: false, go: false }); note('warn', i, { id: q.id, move: q.move, element: q.element, duration: q.duration * 1000, lock: q.duration * q.lock * 1000, yaw: wrap(q.yaw), light: q.light ? 1 : 0, side: q.side, n: q.marks.length, ...shapeOf(q.marks[0] || { kind: 'disc', x: e.x, y: e.y, z: e.z, range: 0 }) /* a blow of the demon castle can begin without a mark */ }); const g = q.marks[0]?.gap; if (g?.n) { const G = GREAT[q.id]; note('gaps', i, { n: g.n, yaw: wrap(g.yaw), angle: g.angle, turn: (G?.turn || 0) * q.side, last: (G?.last || 0) * 1000 }); } } }
       else if (q) { if (!c.lock && q.t >= q.duration * q.lock) { c.lock = true; q.marks.slice(0, 3).forEach((s, n) => note('aim', i, { i: n, ...shapeOf(s) })); } if (q.set && !c.set && c.lock && q.id !== 'brood') { c.set = true; note('set', i, { ...tellSet(e, q), duration: q.duration * 1000 }); } if (!c.go && q.t + 1e-8 >= q.duration) { c.go = true; note('go', i); } }
       if (!e.holds === grips.has(e)) { const v = !e.holds && F.events.find(v => v.type === 'loose' && v.from === e); e.holds ? grips.add(e) : grips.delete(e); note('grip', i, { on: e.holds ? 1 : v?.how === 'dodge' ? 2 : 0 }); }
       for (const s of e.lies || []) if (!floors.has(s)) { floors.set(s, { i, n: laid = (laid + 1) % 64 }); note('lies', i, { i: laid, element: s.element, sign: (s.at - s.t) * 1000, life: s.life < 60 ? s.life * 1000 : 0, speed: s.mid ? actsOf(e)?.arena.speed : 0, round: s.mid ? actsOf(e)?.arena.round : 0, mx: s.mid?.x || 0, mz: s.mid?.z || 0, way: wrap(s.way || 0), ...shapeOf(s), reach: s.reach || 0, every: (s.every || 0) * 1000 }); }

@@ -1,6 +1,6 @@
 // What the eight newer spells do in a fight (47 to 54). Numbers: echo/rules/spells.js. The same rules as rt_spells.js: no picture, no
 // clock, every beat one event `spell`, and the service plays exactly this again. rt_spells.js hands over its tools (T).
-//   47 the lift · 48 the sea dragon · 49 nine cold lines · 50 the thrown shield · 51 the whirl · 52 the long blue sword · 53 the river · 54 the twin star
+//   47 the lift · 48 the sea dragon · 49 nine cold lines · 50 the thrown shield · 51 the whirl · 52 the long blue light · 53 the river · 54 the twin star
 import { Math } from './rt_exact.js';
 import { DT, clamp, disc, dist, follow, lane, spot, trace, turn, yawTo, soil } from './rt_space.js';
 import { field, FIRM } from './rt_hits.js';
@@ -158,11 +158,11 @@ function stepsTwo({ tell, works, within, foesOf, reachable, blow, send, done, al
       for (const e of list) { if (low) send(F, e, 51, yawTo(p, e), .8, { down: .8 }); blow(F, e, 51, low ? s.last : s.power, { heavy: low, from: { x: p.x, y: p.y, z: p.z } }); }
     },
 
-    // For some seconds your blade is twice as long: strike() and preview() in rt_hero.js read hero.edge.
+    // For some seconds what you hold is twice as long: strike() and preview() in rt_hero.js read hero.edge.
     52(F, a, n, s) {
       a.pace = .8; if (n !== s.wind) return;
       works(F, a); const h = F.hero, time = s.lasts * DT; let k = 0;
-      h.edge = { until: F.t + time, most: time, longer: s.longer, wider: s.wider, others: s.others, harder: s.harder * (F.stats.affinity?.of.includes('water') ? 1 + F.stats.affinity.more : 1) }; // your element: it works through the blows of the blade
+      h.edge = { until: F.t + time, most: time, longer: s.longer, wider: s.wider, others: s.others, harder: s.harder * (F.stats.affinity?.of.includes('water') ? 1 + F.stats.affinity.more : 1) * (F.stats.affinity?.own[52] || 1) }; // your element: it works through the blows of the blade
       tell(F, 52, 'start', F.player, { time });
       field(F, disc(F.player, .1), 'water', 52, DT, q => { if (++k < s.lasts) return; h.edge = null; q.remaining = 0; tell(F, 52, 'end', F.player); }, (s.lasts + 2) * DT, DT).kind2 = 'edge';
     },

@@ -24,10 +24,10 @@ export const MORE = [
     text: ['Only with a close weapon. Spin while you walk and end with a low cut.', '需要近战武器：边走边旋转，以低斩收尾。'],
     ranks: [['2.6 m around, 4 animals', '2.6 米，4 只'], ['2.8 m, 5 animals', '2.8 米，5 只'], ['3 m, 6 animals', '3 米，6 只'], ['3.3 m, 8 animals', '3.3 米，8 只']],
     numbers: { gear: 'close', wind: 8, busy: 104, breaks: 0, around: true, reach: [2.6, 2.8, 3, 3.3], every: 18, turns: 4, power: [7.6, 8, 8.4, 9], last: [14, 15, 16, 18], targets: [4, 5, 6, 8] } },
-  { id: 52, class: 'medium', opens: 6, element: 'water', name: ['Long Blue Blade', '苍蓝长刃'],
-    text: ['Only with a close weapon. A great blade of light grows from your grip: wider and stronger blows.', '需要近战武器：光之巨刃自手中生长，攻击更广更强。'],
+  { id: 52, class: 'medium', opens: 6, element: 'water', name: ['Long Blue Light', '苍蓝长兵'],
+    text: ['What you hold grows long and blue: your blows reach further and hit harder.', '手中武器化作修长蓝光，攻击更远更强。'],
     ranks: [['7 s, blows twice as strong', '7 秒，攻击威力 2 倍'], ['7.7 s, 2.1 times', '7.7 秒，2.1 倍'], ['8.3 s, 2.2 times', '8.3 秒，2.2 倍'], ['9.3 s, 2.35 times', '9.3 秒，2.35 倍']],
-    numbers: { gear: 'close', wind: 18, busy: 30, breaks: 0, lasts: [420, 460, 500, 560], longer: 1.5, wider: 3.6, others: .3, harder: [2, 2.1, 2.2, 2.35] } },
+    numbers: { wind: 18, busy: 30, breaks: 0, lasts: [420, 460, 500, 560], longer: 1.5, wider: 3.6, others: .3, harder: [2, 2.1, 2.2, 2.35] } },
   { id: 53, class: 'ultimate', opens: 5, element: 'light', name: ['Blue River', '沧澜光'],
     text: ['Ultimate. Gather light at your hip, then push a huge blue beam through everyone before you.', '终极：在腰间聚光，双手推出巨大的蓝色光河，贯穿前方所有敌人。'],
     ranks: [['13 m far, 4 animals', '13 米，4 只'], ['14 m, 5 animals', '14 米，5 只'], ['15 m, 7 animals', '15 米，7 只'], ['16 m, 9 animals', '16 米，9 只']],
@@ -60,4 +60,8 @@ export const MORE = [
     text: ['Ultimate. You draw eight strokes of molten light and leave them hanging. Sheathe the blade and they snap, one after another.', '终极：挥出八道熔光，悬于空中。收刀入鞘，炽线逐一绷断。'],
     ranks: [['8 m, 4 animals', '8 米，4 只'], ['9 m, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只']],
     numbers: { wind: 8, busy: 214, free: 172, breaks: 0, whole: true, around: true, reach: [8, 9, 10, 11], draw: 52, strokes: 8, each: 8, still: 12, snap: 3, power: [17.8, 18.1, 19.4, 20.9], across: [.3, .33, .32, .37], last: [42, 52, 56, 62], targets: [4, 5, 6, 8] } },
+  { id: 61, class: 'ultimate', opens: 14, element: 'light', name: ['Summon Enlightenment', '千手菩提'], // combat/rt_does_palms.js
+    text: ['Ultimate. You join your palms. A great golden figure with a hundred arms rises behind you, and its hands come down on your target and all who stand near.', '终极：双手合十，百臂金身在你身后升起，万掌自天而降，落在目标与周围的敌人身上。'],
+    ranks: [['4.5 m wide, 4 animals', '4.5 米，4 只'], ['4.8 m, 5 animals', '4.8 米，5 只'], ['5.1 m, 6 animals', '5.1 米，6 只'], ['5.5 m, 8 animals', '5.5 米，8 只']],
+    numbers: { wind: 8, busy: 212, free: 188, breaks: 0, whole: true, reach: 13, blast: [4.5, 4.8, 5.1, 5.5], quiet: 158, first: 180, wait: 22, every: 10, beats: 8, last: 296, power: [58, 61.5, 65, 69], each: [6.5, 6.9, 7.3, 7.7], end: [74, 78.5, 83, 88], others: .5, targets: [4, 5, 6, 8] } },
 ];

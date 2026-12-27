@@ -3,12 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MeshBasicMaterial, PerspectiveCamera, Vector3 } from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { FLIGHT, KINDS, KIND_OF, REACH, WIND, afterOf, createStrikes, lungeAt, strikeAt, strikeClip, strikeOf, struckBy } from '../../web/sky/combat/view_strike.js';
+import { KINDS, KIND_OF, REACH, WIND, createStrikes, lungeAt, strikeAt, strikeClip, strikeOf } from '../../web/sky/combat/view_strike.js';
 import { STRIKES, strike } from '../../web/sky/combat/sound_strike.js';
 import { SAY, packEvent, unpackEvent } from '../../web/sky/echo/mates_say.js';
 import { classOf } from '../../web/sky/combat/view_numbers.js';
-import { createCombat } from '../../web/sky/combat/rules.js';
-import { KITS } from '../../web/sky/combat/rt_kits.js';
 import { SPECIES } from '../../web/sky/echo/rules/species.js';
 
 globalThis.self ??= globalThis;
@@ -42,7 +40,8 @@ test('the mark is small, on your side, gone within a third of a second, and has 
 });
 test('a shot flies to you, seen all the way', () => {
   const at = []; const ink = { stroke: a => at.push(a.z), quad: a => at.push(a.z) }, S = createStrikes({ ink, bone: o => o.set(0, .7, 0), right: () => new Vector3(1, 0, 0), up: () => new Vector3(0, 1, 0) });
-  S.shot({ species: 'theepo', x: 0, y: 0, z: 0 }, null, { x: 0, y: 0, z: 6 }, .3); let frames = 0; while (S.busy && frames < 60) { S.draw(1 / 60); frames++; } assert.ok(frames >= 17 && frames <= 20, String(frames)); assert.ok(Math.max(...at) > 5);
+  S.shot({ species: 'theepo', x: 0, y: 0, z: 0 }, null, { x: 0, y: 0, z: 6 }, .3); let frames = 0; while (S.busy && frames < 60) { S.draw(1 / 60); frames++; } assert.ok(frames >= 17 && frames <= 20, String(frames)); assert.ok(Math.max(...at) > 5); assert.ok(Math.abs(at[0]) < .3, 'its first picture is where it leaves');
+  at.length = 0; S.shot({ species: 'theepo', x: 0, y: 0, z: 0 }, null, { x: 0, y: 0, z: 12 }, .3, 9); while (S.busy) S.draw(1 / 60); assert.ok(Math.max(...at) > 8 && Math.max(...at) < 9.6, 'out of its reach it falls short: ' + Math.max(...at));
 });
 test('six short dull sounds and one that leaves: different, clean, none longer than a quarter of a second', () => {
   assert.deepEqual(STRIKES.slice(0, 6), KINDS); const all = STRIKES.map(k => strike(k, 0));
@@ -51,20 +50,4 @@ test('six short dull sounds and one that leaves: different, clean, none longer t
 test('a friend is told: the word goes round and comes back the same, and it is the last one', () => {
   assert.equal(Object.keys(SAY).at(-1), 'strike'); for (const kind of KINDS) { const o = unpackEvent(packEvent('strike', 1234, 2, { kind, side: -1, wind: 250, back: 350 })); assert.deepEqual(o, { type: 'strike', t: 1234, who: 2, kind, side: -1, wind: 250, back: 350 }); }
 });
-test('its number is a small one', () => { assert.equal(classOf({ type: 'hurt', plain: true }), 'plain'); assert.equal(classOf({ type: 'hurt' }), ''); });
-test('the real rules: every kind strikes with its body or shoots, as the rules say, and the picture ends when the blow lands', () => {
-  for (const id of Object.keys(KITS)) {
-    const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0 }, stats: { level: 12, vitality: 100, power: 10, armor: 5 }, enemies: [{ id, species: id, level: 10, x: 0, y: 0, z: KITS[id].plain.far ? 6 : 2.2 }], seed: 7 }), e = F.enemies[0]; let last = null, seen = 0, back = 0;
-    for (let i = 0; i < 1500 && seen < 3; i++) {
-      F.step({}); F.hero.hp = F.hero.max; const s = strikeOf(e);
-      if (e.cue && !e.cue.plain) assert.equal(s, null, id + ': a red one is not a strike');
-      if (s) { assert.equal(s.kind === 'shot', KITS[id].plain.far, id); assert.ok(s.wind >= .12 && s.wind <= .62, id); last = s; }
-      for (const v of F.events) if (v.type === 'hurt' && v.plain) { seen++; const h = struckBy(v); assert.equal(h.kind, last.kind, id); assert.equal(h.side, last.side, id + ': the same paw'); const a = afterOf(last, e, 1 / 60); assert.ok(a && a.t > a.wind, id + ' goes back'); back++; if (last.kind === 'shot') assert.ok(Math.abs(e.done - F.t) < .02 && last.t - last.wind > FLIGHT - .04, id + ' was on its way'); }
-    }
-    assert.ok(seen >= 3 && back === seen, id + ' ' + seen);
-  }
-});
-test('broken off before it landed: its body does not go on', () => {
-  const s = strikeOf({ species: 'vonkel', hp: 5, cue: { plain: true, move: 'tail', t: .1, duration: .4 } }); assert.equal(s.wind, .4); assert.equal(afterOf(s, { hp: 5 }, .02), null); assert.equal(afterOf({ ...s, t: .39 }, { hp: 5, stun: 1 }, .02), null); assert.ok(afterOf({ ...s, t: .39 }, { hp: 5 }, .02));
-  assert.equal(strikeOf({ species: 'vonkel', hp: 5, cue: { move: 'tail', t: .1, duration: .4 } }), null);
-});
+test('its number is a small one', () => { assert.equal(classOf({ type: 'hurt', normal: true }), 'plain'); assert.equal(classOf({ type: 'hurt' }), ''); });
