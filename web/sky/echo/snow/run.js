@@ -46,7 +46,8 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
     if (f.B) { if (!on) drop(f); return f.B; } if (!on || f.coming || f.wait > T) return null; f.coming = true;
     (async () => {
       const B = f.k === 'e' ? await eira(w) : (await import('./pal.js')).createPal(Object.assign(Object.create(K), { land })), m = await import('./follow.js'), c = f.k === 'e' ? await import('./people.js') : null; if (gone) return B.end();
-      f.B = B; if (c) w.herSnow = true; f.mode = ''; f.follow = m.createFollow(K, B, { r: 1.7, side: f.k === 'e' ? -1 : 1 }); if (c) { f.cover = c.createCover(K, B); rags(f, true); }
+      const cover = c?.createCover(K, B); if (cover?.ready && B.root) { B.root.visible = false; await Promise.race([cover.ready, nap(5)]); B.root.visible = true; if (gone) { cover.dispose(); return B.end(); } } // nobody sees her white dress before the rags are there
+      f.B = B; if (c) w.herSnow = true; f.mode = ''; f.follow = m.createFollow(K, B, { r: 1.7, side: f.k === 'e' ? -1 : 1 }); if (c) { f.cover = cover; rags(f, true); }
     })().catch(e => { console.warn('sky: snow figure', e?.message); f.wait = T + 15; }).finally(() => { f.coming = false; }); return null;
   }
   function rags(f, on) { f.cover?.shown(on ? 1 : 0); f.cover?.hood(on ? 1 : 0); f.cover?.fray(on ? 0 : 1); }
@@ -213,7 +214,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
     update(dt) {
       if (gone) return; T += dt; near = null; quiet = hypot(me.vx, me.vz) > .5 ? 0 : quiet + dt; const s = state(), still = !scene && busy(); named(dt); talk.update(dt); if (fought && !still && within()) outside(); fought = still && !!parts.combat?.on;
       fetching(s); if (land !== 'skerry' || s.e === 1) follows(F.e, s, dt, still || scene); if (land !== 'skerry' || s.b === 1) follows(F.b, s, dt, still || scene); if (land === 'peak') mountain(s, dt, still); else if (W) W.update(s, dt, still); else if (land === 'skerry') coast(s, dt, still);
-      if (!scene) for (const f of [F.e, F.b]) { if (f.B && f.mode === 'follow') f.follow.update(dt); if (f.k === 'b' && f.B) f.B.quiet = !!(talk.on || talk.asks || doing); if (f.B && !f.mode && !doing && !f.coming && !(land === 'isles' && s.b === 0)) drop(f); }
+      if (!scene) for (const f of [F.e, F.b]) { if (f.B && f.mode === 'follow') f.follow.update(dt); if (f.k === 'b' && f.B) f.B.quiet = !!(talk.on || talk.asks || doing || W?.on); if (f.B && !f.mode && !doing && !f.coming && !(land === 'isles' && s.b === 0)) drop(f); }
       for (const f of [F.e, F.b]) { f.B?.update(dt); f.cover?.update(dt); } memories(F.e, s, dt, still || scene || !!W?.on); pointing(F.e, s, dt, still || scene || !!W?.on); if (!still && !scene && !doing && !talk.asks) { company(F.e, s); company(F.b, s); } if (doing || talk.asks || scene || still) near = null; film?.update?.(dt); lens(dt); sky(); if (land === 'skerry' && !still) { glide(); dip(dt); }
     },
     late(dt) { if (gone) return; film?.late?.(dt); P.castle?.update(dt); }, // after the camera has moved: what looks away from it is not drawn
