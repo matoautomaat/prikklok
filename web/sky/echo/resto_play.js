@@ -161,7 +161,7 @@ export function createRestoPlay(env) {
   let pend = null; const stand = (x, z, yaw, v, then) => { pend = { x, z, yaw, v, then }; }; // your runner goes on from there: set within a step of the rules, so nothing flickers
   function land() { const { x, z, yaw, v, then } = pend; pend = null; world(x, v ? v.y : 0.03, z, O); p.x = O.x; p.y = O.y; p.z = O.z; p.yaw = wrap(yaw + at.yaw); p.vx = p.vy = p.vz = 0; p.ground = null; if (v) { p.vx = sin(p.yaw) * v.f; p.vz = cos(p.yaw) * v.f; p.vy = v.up; p.jumps = 1; p.kick = 0.9; } then(); }
 
-  const T = createTable({ P, ahead, world, site: v => { const x = v.x - at.x, z = v.z - at.z; return { x: x * co - z * si, y: v.y - at.y, z: x * si + z * co }; }, F, S, H, prop, hide, cue, noCue, glow: k => { ringGlow = k; }, buzz, burst, crowd, cam, w, ui, t, you, me, out, wrap, at, look, part: env.part });
+  const T = createTable({ P, ahead, world, site: v => { const x = v.x - at.x, z = v.z - at.z; return { x: x * co - z * si, y: v.y - at.y, z: x * si + z * co }; }, F, S, H, prop, hide, cue, noCue, glow: k => { ringGlow = k; }, buzz, burst, crowd, cam, w, ui, t, you, me, out, wrap, at, look, part: env.part, pack: () => (typeof pack === 'function' ? pack() : pack) });
   const DO = {
     // ---------------------------------------------------------- a chair, and what comes to the table
     sit: {

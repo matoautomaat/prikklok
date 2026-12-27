@@ -4,7 +4,7 @@
 //   R.people() -> [{ id, name, d }]   R.ask(player, g, v)   R.yes(o), R.no(o)   R.send(m)   R.leave()   R.waiting   R.tick()
 import { KEYS } from './word.js';
 
-export const WAIT = 24000, SEATS = { party: 4, steamer: 4, pond: 4, fizz: 4, sleep: 4, wok: 4, cloud: 4, photo: 4, count: 4, pearl: 4, ride: 4, night: 4, tiles: 4, duck: 4, train: 4, cups: 4, memory: 2, four: 2, cards: 4, race: 4, bell: 4, wake: 4 };
+export const WAIT = 24000, SEATS = { party: 4, steamer: 4, pond: 4, fizz: 4, sleep: 4, wok: 4, cloud: 4, photo: 4, count: 4, pearl: 4, ride: 4, night: 4, tiles: 4, duck: 4, train: 4, cups: 4, memory: 2, four: 2, cards: 4, race: 4, bell: 4, wake: 4, climb: 4 };
 const fresh = () => Array.from({ length: 8 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('');
 export function createRoom({ door, now, on, mine = () => true }) {
   let host = null, guest = null, live = null; const asks = new Map(); // host: my question; guest: I said yes and wait; live: we play
@@ -13,7 +13,7 @@ export function createRoom({ door, now, on, mine = () => true }) {
     if (host?.id === m.id && host.to.has(P.id)) { if (m.k === 'in') { host.to.set(P.id, true); host.first ||= now(); } else if (m.k === 'no' || m.k === 'x') { host.to.delete(P.id); on.no?.(P); if (!host.to.size) host = null; } check(); return; }
     if (m.k === 'x' && asks.has(m.id)) { asks.delete(m.id); on.gone?.(m.id); }
     if (m.k === 'x' && guest?.id === m.id && guest.from === P.id) { guest = null; on.gone?.(m.id); }
-    if (m.k === 'go' && guest?.id === m.id && guest.from === P.id && m.ids[0] === P.id && m.ids.includes(door.me) && Math.abs(m.at - now()) < 20000) { const g = guest; guest = null; begin(m, m.ids, g.name); return; }
+    if (m.k === 'go' && guest?.id === m.id && guest.from === P.id && m.ids[0] === P.id && m.ids.includes(door.me) && (m.g === 'climb' /* counts from now when a clock is wrong: race.js */ || Math.abs(m.at - now()) < 20000)) { const g = guest; guest = null; begin(m, m.ids, g.name); return; }
     if (live?.id === m.id) { const seat = live.ids.indexOf(P.id); if (seat >= 0) on.word?.(seat, m); }
   });
   const names = ids => ids.map(id => (id === door.me ? '' : door.list().find(p => p.id === id)?.name || '')), begin = (m, ids) => { asks.clear(); live = { id: m.id, ids }; on.go?.({ ...m, ids, mine: ids.indexOf(door.me), names: names(ids) }); };
