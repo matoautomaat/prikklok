@@ -8,7 +8,7 @@
 import { createPack } from './pack.js';
 import { createNav } from './nav.js';
 import { charms } from './befriend.js';
-import { MEN, TALE, guestOf } from './rules/tales.js';
+import { TALE, guestOf } from './rules/tales.js';
 import { isStanding } from './rules/snow.js';
 import { drift, wide, ahead } from './tales/beside.js';
 import { createTalk, lasts } from './tales/talk.js';

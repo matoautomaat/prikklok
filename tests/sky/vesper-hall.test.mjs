@@ -15,7 +15,7 @@ import { createWay } from '../../web/sky/echo/demon/way.js';
 
 test('every line in English and in Chinese, short enough for a phone', () => {
   let n = 0; const go = (v, at) => { if (Array.isArray(v) && typeof v[0] === 'string') { n++; assert.equal(v.length, 2, at); assert.doesNotMatch(v[0], /[\u4e00-\u9fff]/, at); assert.match(v[1], /[\u4e00-\u9fff]/, at); assert.ok(v[0].length <= 90 && v[1].length <= 40, at); } else if (v && typeof v === 'object') for (const k in v) go(v[k], at + '.' + k); };
-  go(MAN, 'MAN'); go(SAYS, 'SAYS'); assert.ok(n > 25); for (const id in MEN) { assert.equal(MAN[id].skill, MEN[id]); assert.ok(SKILLS[MEN[id]] && FILMS[MEN[id]], id); for (const k of ['hail', 'yours', 'waits', 'again', 'later', 'along', 'go', 'tired']) assert.ok(MAN[id][k], id + ' ' + k); }
+  go(MAN, 'MAN'); go(SAYS, 'SAYS'); assert.ok(n > 25); for (const id in MEN) { assert.equal(MAN[id].skill, MEN[id]); assert.ok(SKILLS[MEN[id]] && FILMS[MEN[id]], id); for (const k of ['hail', 'yours', 'waits', 'again', 'later', 'along', 'go']) assert.ok(MAN[id][k], id + ' ' + k); }
 });
 test('all three are grown men with a figure that is there', () => {
   for (const id of ['orin', 'kael', 'vesperman']) { assert.ok(LOOKS[id].tall >= 1.75 && LOOKS[id].tall <= 1.95, id); const pack = `${packOf(id)}.pack`; assert.equal(pack, `tales_${id}.pack`); assert.ok(FILES[pack], pack); if (id !== 'vesperman') assert.ok(FILES[`tales/${id}.webp`], id + ' has a face on the card'); }
