@@ -21,7 +21,14 @@ export function createFree() {
   // how many closed places lie between two bearings, going that way round (1 or -1); g: where bin 0 is
   function closed(from, to_, dir, g) { let n = 0; const long = ((to_ - from) * dir % (2 * PI) + 2 * PI) % (2 * PI); for (let i = 1; i * WAY <= long; i++) n += shut[(round((from + dir * i * WAY - g) / WAY) % BINS + BINS) % BINS]; return n; }
   const long = (from, to_, dir) => ((to_ - from) * dir % (2 * PI) + 2 * PI) % (2 * PI);
+  // The place on the line from (x, y, z) outward, nearest to `was`, where it is not in a body: else the roomiest
+  const near = (gap, was, l) => { let most = -9, want = was; for (let d = STEP; most <= FREE.skin && d < l; d += STEP) for (const o of [was - d, was + d]) { if (o < LOW || o > l) continue; const w = gap(o); if (w > most) { most = w; want = o; } if (w > FREE.skin) break; } return want; };
   return {
+    // The bodies are placed after the lens. A second look, now that they stand where they are drawn: a giant that ran or turned on a slow phone. -> true: the lens gave way
+    settle(eye, mid, balls) {
+      if (!balls.length || air(balls, eye.x, eye.y, eye.z) > FREE.skin * .75) return false; const x = eye.x - mid.x, y = eye.y - mid.y - HEAD, z = eye.z - mid.z, l = hypot(x, y, z); if (l < LOW) return false;
+      const gap = d => { const f = d / l; return air(balls, mid.x + x * f, mid.y + HEAD + y * f, mid.z + z * f); }, want = near(gap, l, l), f = want / l; if (want === l || gap(want) <= gap(l)) return false; eye.x = mid.x + x * f; eye.y = mid.y + HEAD + y * f; eye.z = mid.z + z * f; arm = want; held = true; return true;
+    },
     get side() { return off; }, get pull() { return pull; }, get busy() { return at !== null && abs(off) > .02; },
     fold() { const a = off; off = 0; return a; }, // the film goes home: from where the lens really stands, the shortest way
     clear() { at = null; off = run = to = way = wait = 0; pull = 1; arm = null; held = false; free = true; },
@@ -42,7 +49,7 @@ export function createFree() {
       const x = eye.x - mid.x, y = eye.y - mid.y - HEAD, z = eye.z - mid.z, l = hypot(x, y, z), gap = d => { const f = d / l; return air(balls, mid.x + x * f, mid.y + HEAD + y * f, mid.z + z * f); }; let want = l;
       if (big && l > LOW) { const was = arm === null ? l : max(LOW, min(l, arm));
         if (gap(was) > FREE.skin) { want = was; while (want < l && gap(min(l, want + STEP)) > FREE.skin) want = min(l, want + STEP); }
-        else { let most = -9; want = was; for (let d = STEP; most <= FREE.skin && d < l; d += STEP) for (const o of [was - d, was + d]) { if (o < LOW || o > l) continue; const w = gap(o); if (w > most) { most = w; want = o; } if (w > FREE.skin) break; } } }
+        else want = near(gap, was, l); }
       if (held && arm !== null && want > arm) { const soft = arm + (want - arm) * (1 - exp(-7 * dt)); if (gap(soft) > FREE.skin) want = soft; } held = want < l - .02; pull = want / l; arm = want; // nearer at once, further off softly
       if (held) { eye.x = mid.x + x * pull; eye.y = mid.y + HEAD + y * pull; eye.z = mid.z + z * pull; }
       return eye;
