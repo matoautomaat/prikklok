@@ -71,6 +71,8 @@ export const FORCE = { cut: .6, crowd: .9, soon: 1.6, claws: 1.7, basic: 2.4, me
 export const forceOf = id => (SPELLS[id] ? FORCE[classOf(id)] : 1);
 // up: what you improved about this one spell, { need: times (.8 fills faster), store: uses that can wait }. It stands in stats.up[id]; without it: as above
 export const needOf = (id, cdr = 0, up = null) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (up?.need ?? 1) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
+export const CHARGES = 3; // CHARGES: what an ultimate needs comes in three equal parts, that you see fill one after the other. The whole stays the same
+export const chargesIn = (id, points, need) => (classOf(id) === 'ultimate' ? Math.max(0, Math.min(CHARGES, Math.floor(points / need * CHARGES + 1e-6))) : 0);
 export const storeOf = (id, up = null) => up?.store ?? CHARGE[classOf(id)].store;
 
 // An older spell plays as its first follower, or as the second when that one is in the set already. Saves keep the old number.
@@ -152,7 +154,7 @@ export const TWO = { defence: .05 }; // both hands on the weapon: what you get f
 export const HEAVY = { staff: .09, hammer: .02, greatsword: .03, gauntlets: .08, book: .04, bow: .03 };
 // What a skill asks for. Not in this list: goes with every weapon.
 // The fifteen of the travellers went with every weapon for their owner, so now they do for everybody; only the blue blade wants something to strike with.
-export const NEEDS = { 21: 'melee', 29: 'shield', 51: 'melee', 52: 'melee' };
+export const NEEDS = { 21: 'melee', 29: 'shield', 51: 'melee' };
 export const GROUP = {
   magic: ['staff', 'book', 'wand'], blade: ['sword', 'katana', 'dual'], bow: ['bow'], shield: ['sword', 'wand'],
   melee: ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets'],

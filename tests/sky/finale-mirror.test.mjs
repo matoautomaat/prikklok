@@ -11,7 +11,7 @@ import { CH, compile } from '../../web/sky/echo/beasts/_move.js';
 
 test('one of the three deals the last blow: the page hears it as yours, and the film is there', () => {
   for (const make of [createCombat, server.createCombat]) {
-    const F = make({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, enemies: [{ species: 'dakko', id: 'e0', level: 1, x: 0, y: 0, z: 3, yaw: Math.PI, boss: 'nian' }], stats: { hp: 1000, crit: 0, shield: true, skills: [55], ranks: { 55: 1 } } }), e = F.enemies[0]; e.hp = e.max = 5e4; e.rest = 999; F.hero.charge[55] = 400; e.phase = 3;
+    const F = make({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, enemies: [{ species: 'dakko', id: 'e0', level: 1, x: 0, y: 0, z: 3, yaw: Math.PI, boss: 'nian' }], stats: { hp: 1000, crit: 0, shield: true, skills: [55], ranks: { 55: 1 } } }), e = F.enemies[0]; e.hp = e.max = 5e4; e.rest = 999; F.hero.charge[55] = 999; e.phase = 3;
     let heard = null, wrapped = 0; for (let i = 0; i < 1200 && !heard; i++) { F.step({ skill: i ? 0 : 55 }); if (i === 200) e.hp = 3; for (const ev of F.events) { if (ev.type === 'finale') heard = ev; if (ev.type === 'mirror' && ev.what === 'finale') wrapped++; } }
     assert.ok(heard, 'the film is told'); assert.equal(wrapped, 0); assert.equal(heard.skill, 55); assert.equal(heard.from, F.player); assert.ok(Math.abs(heard.yaw - Math.atan2(e.x - F.player.x, e.z - F.player.z)) < 1e-6, 'you look at the giant'); assert.equal(F.finale.yaw, heard.yaw);
   }

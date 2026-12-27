@@ -8,21 +8,27 @@ const { sin, cos, min, max, floor: whole, PI } = Math, V = () => new T.Vector3()
 const NOISE = 'float h3(vec3 p){p=fract(p*vec3(.1031,.103,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}float n3(vec3 p){vec3 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+1.),f.x),f.y),f.z);}';
 const free = (m, order) => { m.frustumCulled = false; m.renderOrder = order; m.userData.first = m.userData.always = true; return m; };
 export const MOST = 48; // pieces
+const ROUND = 2.1; // so much wider than the stroke is what is drawn: the hot air round it
 
 export function createStrokes(lines, wide, C, flat = false, pull = 0) { // pull: they lie this far before what they are written on
   const n = lines.length, P = 34, at = [], way = [], info = [], idx = [], a = V(), b = V(), look = Array.from({ length: n }, () => new T.Vector4(0, 0, 0, 0));
   lines.forEach((l, i) => { const curve = new T.CatmullRomCurve3(l), from = at.length / 3; for (let j = 0; j < P; j++) { const u = j / (P - 1); curve.getPoint(u, a); curve.getTangent(u, b); for (const s of [-1, 1]) { at.push(a.x, a.y, a.z); way.push(b.x, b.y, b.z); info.push(u, s, i); } if (j) { const q = from + j * 2; idx.push(q - 2, q - 1, q, q - 1, q + 1, q); } } });
   const g = new T.BufferGeometry(); for (const [k, l] of [['position', at], ['way', way], ['info', info]]) g.setAttribute(k, new T.Float32BufferAttribute(l, 3)); g.setIndex(idx);
-  const m = new T.ShaderMaterial({ uniforms: { look: { value: look }, wide: { value: wide }, pull: { value: pull }, edge: { value: C.edge }, hot: { value: C.hot }, white: { value: C.white } }, transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
-    vertexShader: `attribute vec3 way,info;uniform vec4 look[${n}];uniform float wide,pull;varying vec3 vI;varying vec4 vL;void main(){vI=info;vL=look[int(info.z+.5)];float u=info.x,w=(.03+.97*pow(smoothstep(0.,.34,u),.8))*(1.-.8*smoothstep(.45,1.,u));vec3 s=normalize(cross(way,${flat ? 'vec3(0.,1.,0.)' : 'cameraPosition-position'}));vec3 p=position+s*info.y*wide*w*(1.+.5*vL.w);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);if(pull>0.){vec4 q=projectionMatrix*viewMatrix*vec4(p+normalize(cameraPosition-p)*pull,1.);gl_Position.z=q.z/q.w*gl_Position.w;}}`,
-    fragmentShader: `uniform vec3 edge,hot,white;varying vec3 vI;varying vec4 vL;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-    void main(){float u=vI.x,v=vI.y;if(vL.z<.004||u>vL.x)discard;float hair=n(vec2(v*13.+vI.z*7.,u*2.4)),fine=n(vec2(v*34.+vI.z*3.,u*5.)),in_=1.-abs(v);float dry=smoothstep(.35,1.,u);
-      float body=smoothstep(0.,.16,in_-.28*hair*(.4+dry))*smoothstep(dry*.78,dry*.78+.22,.45*hair+.55*fine+.35-.2*dry);float head=smoothstep(.16,0.,vL.x-u)*step(vL.x,.995);float halo=pow(max(0.,in_),2.)*.34;
-      float heat=clamp(vL.y+head,0.,1.),core=smoothstep(.2,.95,in_+.35*fine-.2);vec3 c=mix(mix(edge*.1,edge*.95,smoothstep(.25,.8,.55*fine+.45*hair)),mix(hot,white,core),heat);c=mix(c,hot,(1.-heat)*core*smoothstep(.55,.85,fine)*.4);
-      float o=body*vL.z,l=halo*(.25+.75*heat)*vL.z;gl_FragColor=vec4(c*o+edge*l,o*.92);
+  const m = new T.ShaderMaterial({ uniforms: { look: { value: look }, time: { value: 0 }, wide: { value: wide }, pull: { value: pull }, edge: { value: C.edge }, hot: { value: C.hot }, white: { value: C.white } }, transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+    vertexShader: `attribute vec3 way,info;uniform vec4 look[${n}];uniform float wide,pull,time;varying vec3 vI;varying vec4 vL;void main(){vI=vec3(info.x,info.y*${ROUND},info.z);vL=look[int(info.z+.5)];float u=info.x,w=(.03+.97*pow(smoothstep(0.,.34,u),.8))*(1.-.8*smoothstep(.45,1.,u));vec3 s=normalize(cross(way,${flat ? 'vec3(0.,1.,0.)' : 'cameraPosition-position'}));
+      float air=(sin(u*37.-time*8.+info.z*2.)+.6*sin(u*23.+time*5.3+info.z*5.))*(.015+.045*vL.y);vec3 p=position+s*(info.y*${ROUND}*w*(1.+.5*vL.w)+air)*wide;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);if(pull>0.){vec4 q=projectionMatrix*viewMatrix*vec4(p+normalize(cameraPosition-p)*pull,1.);gl_Position.z=q.z/q.w*gl_Position.w;}}`,
+    // hairs of unequal width that wander, run dry and skip over the grain of the paper; the heat goes from coal over your colour to white; round it the glow of hot air, licking up
+    fragmentShader: `uniform vec3 edge,hot,white;uniform float time;varying vec3 vI;varying vec4 vL;float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+    void main(){float u=vI.x,v=vI.y,z=vI.z*17.3;if(vL.z<.004||u>vL.x)discard;float a=abs(v),in_=1.-a,dry=smoothstep(.3,1.,u);
+      float x=v+.16*(n(vec2(u*5.+z,v*1.5))-.5);x+=.12*sin(x*4.1+z);float hair=.5*n(vec2(x*7.+z,u*1.7))+.32*n(vec2(x*19.+z,u*3.1+z))+.18*n(vec2(x*47.+z,u*7.3)),paper=.6*n(vec2(v*9.+z,u*83.))+.4*n(vec2(v*21.,u*190.+z)),ink=hair*.74+paper*.26;
+      float body=smoothstep(0.,.14,in_-.34*hair*(.35+dry))*smoothstep(-.05,.13,ink-.2-.36*dry);float head=smoothstep(.16,0.,vL.x-u)*step(vL.x,.995),heat=clamp(vL.y+head,0.,1.);
+      float vein=n(vec2(x*5.+z,u*19.-time*.5)),beat=.75+.25*sin(time*2.6+vein*9.+z),temp=heat*.72+(ink-.45)*.8+.24*smoothstep(.1,.9,in_)+.42*smoothstep(.55,.85,vein)*beat;
+      vec3 c=mix(edge*.05,edge*.85,smoothstep(.02,.32,temp));c=mix(c,mix(edge,hot,.8)*1.05,smoothstep(.3,.58,temp));c=mix(c,white,smoothstep(.58,.92,temp));
+      float lick=n(vec2(u*21.+z,v*1.7-sign(v)*time*2.2)),halo=pow(clamp(1.-(a-.35)/${(ROUND - .35).toFixed(2)},0.,1.),2.2)*(.45+.9*lick)*smoothstep(0.,.08,u)*smoothstep(1.,.75,u);
+      float o=body*vL.z,l=halo*(.16+.62*heat)*vL.z;gl_FragColor=vec4(c*o+mix(edge,hot,.35*heat*in_)*l*(1.-.6*o),o*.94);
       #include <colorspace_fragment>
     }` });
-  const mesh = free(new T.Mesh(g, m), 7); mesh.name = 'combat-finale-strokes'; return { mesh, set(i, seen, heat, k, big = 0) { look[i].set(seen, heat, k, big); mesh.visible = look.some(q => q.z > .004); }, dispose() { mesh.removeFromParent(); g.dispose(); m.dispose(); } };
+  const mesh = free(new T.Mesh(g, m), 7); mesh.name = 'combat-finale-strokes'; return { mesh, time(t) { m.uniforms.time.value = t; }, set(i, seen, heat, k, big = 0) { look[i].set(seen, heat, k, big); mesh.visible = look.some(q => q.z > .004); }, dispose() { mesh.removeFromParent(); g.dispose(); m.dispose(); } };
 }
 
 // ------------------------------------------------------------ cutting

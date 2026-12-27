@@ -19,6 +19,8 @@ const WAIT = [-1.2, -.3, -1, -.45, .9, -.25, -.02, .02, .01, .05, 0, .5, -.4, .6
 
 const calm = v => { const p = [v >> 16, v >> 8 & 255, v & 255], k = min(1, 46 / max(...p)); return p.reduce((o, c) => o << 8 | c * k, 0); }; // the night stays night, whatever your colour
 
+const deepOf = v => { const p = [v >> 16, v >> 8 & 255, v & 255], k = min(1, 40 / max(...p)); return p.reduce((o, c) => o << 8 | c * k, 0); }; // a blow makes the picture dark for a moment, in your colour, never light
+
 export default { id: 60, long: LONG, late: STILL - .35, files: {},
   sounds: { ...own.make[60],
     ink: () => { const r = grain(6001); return wave(1.6, (t, s) => { const u = t / 1.6; return min(1, t / .3) * (1 - u) ** .7 * (1.1 * air(s, r, .5 * (1 - u) ** 2 + .02, .03) + .55 * sin(TAU * (74 - 30 * u) * t)); }, .75, .12); },
@@ -34,12 +36,12 @@ export default { id: 60, long: LONG, late: STILL - .35, files: {},
     { from: ALL, to: STILL, on: 'foe', ease: 'out', keys: [[ALL, [0, 3.6, 14], [0, 3.9, 0], 60, -.04], [STILL, [0, 3.4, 17.5], [0, 3.9, 0], 58, 0]] },
     { from: STILL, to: BACK, on: 'me', ease: 'soft', keys: [[STILL, [1.35, 1.35, 1.7], [-.05, 1.12, 0], 40, 0], [CLICK, [1, 1.15, 1.45], [.14, .98, 0], 38, .02], [BACK, [1, 1.15, 1.45], [.14, .98, 0], 38, .02]] },
     { from: BACK, to: LAST, on: 'foe', ease: 'soft', keys: [[BACK, [1.2, 2.6, 18], [0, 4, 0], 58, 0], [OPEN, [1.8, 2.6, 16.5], [0, 4, 0], 56, 0], [LAST, [3.2, 3.4, 17.5], [0, 3.8, 0], 58, .02]] },
-    { from: LAST, to: LONG, on: 'me', ease: 'soft', keys: [[LAST, [1.8, 2.1, -3.4], [.1, .9, 5], 58, 0], [LONG, [2.3, 4.2, -4.9], [.1, .5, 5], 58, 0]] },
+    { from: LAST, to: LONG, on: 'me', ease: 'soft', keys: [[LAST, [1.2, 1.75, -2.3], [-.35, .8, 1.6], 50, .02], [LONG, [.85, 1.62, -1.6], [-.42, .86, 1.6], 46, 0]] }, // you turn your back on it: what you wrote glows behind you
   ],
   pose(row, t, set, S) {
     const k = S.span; set(row, HOME); set(row, LOW, k(.05, .4) * (1 - k(NIGHT, NIGHT + .5))); set(row, UP, k(NIGHT + .7, WRITE + .1)); let i = -1; while (i < 7 && t >= STROKES[i + 1] - .1) i++;
     if (i >= 0 && t < STILL - .1) { const u = smooth((t - STROKES[i] + .1) / .17), s = i % 2 ? 1 : -1, up = -.2 + .7 * abs(WAY[i]) / 1.22, heavy = i === 7 ? 1.25 : 1; set(row, [mix(1.25, -1.45, u) * s * heavy, mix(.35, up, u), mix(.9, -1, u) * s, mix(-.2, up * .7, u), .96, mix(.34, -.4, u) * s * heavy, -.04, .03 * s, 0, .07 + .04 * u, .03, .5, -.15, .75], k(WRITE, WRITE + .15)); }
-    set(row, WAIT, k(STILL - .35, STILL)); set(row, SHEATHE, k(STILL + .15, STILL + .55)); set(row, SHUT, smooth(clamp((t - STILL - .6) / (CLICK - STILL - .6)) ** 3)); set(row, HOME, k(LAST, LAST + .9));
+    set(row, WAIT, k(STILL - .35, STILL)); set(row, SHEATHE, k(STILL + .15, STILL + .55)); set(row, SHUT, smooth(clamp((t - STILL - .6) / (CLICK - STILL - .6)) ** 3)); // and the hand stays on the hilt
   },
   make(S) {
     const f = S.foe, u = f.k, K = S.kit, scene = S.w.scene, a = V(), b = V(), c = V(), d = V(), n = V(); K.as?.(60); const dye = v => K.dye ? K.dye(v) : v, col = v => new T.Color(dye(v)), C = { edge: col(EDGE), hot: col(HOT), white: col(WHITE) }, look = { deep: DEEP, high: calm(dye(HIGH)), rim: dye(EDGE), hot: dye(HOT), white: WHITE };
@@ -49,8 +51,10 @@ export default { id: 60, long: LONG, late: STILL - .35, files: {},
       const R = (i === 7 ? 10.5 : 8.6) * u, way = i % 2 ? -1 : 1; return Array.from({ length: 13 }, (_, j) => { const q = j / 6 - 1; return V().copy(mid).addScaledVector(on, q * way * R).addScaledVector(to, (1.2 + 3.6 * sqrt(max(0, 1 - q * q))) * u); }); });
     const scars = WAY.map((_, i) => Array.from({ length: 7 }, (_, j) => { const g = i / 8 * PI + .2 * sin(i * 5), q = (j / 3 - 1) * (4.2 + 1.4 * sin(i * 3.7)) * (i % 2 ? 1 : -1); S.to('foe', cos(g) * q + .5 * sin(i * 2.2), 0, sin(g) * q * .8, a); a.y = S.ground(a.x, a.z) + .07; return a.clone(); }));
     const brush = createStrokes(lines, .46 * u, C, false, 3.4 * u), ground = createStrokes(scars, .3 * u, C, true), cuts = createCuts(planes, C), sheet = createSheet(K); if (sheet.mesh) sheet.mesh.userData.always = true; /* in a cave too, where the lens stands outside the room you are in */ S.near.add(brush.mesh, ground.mesh, cuts.mesh, cuts.ash); const from = new T.Vector2(.5, .4); let fire = 0, hid = null;
-    const hold = h => { const B = f.body; h(K.you.root || K.you); if (!f.gone) h(B?.body?.mesh); for (const m of [S.brush, brush.mesh, cuts.mesh]) h(m); }, flash = () => f.body?.body?.mat?.eb?.ebFlash?.value;
-    let struck = 0; const ember = new T.Color(dye(EDGE)); const dark = k => { const B = f.body, q = flash(); if (!q || !B) return; q.x = .012 + ember.r * .5 * struck; q.y = .009 + ember.g * .5 * struck; q.z = .016 + ember.b * .5 * struck; q.w = B.white = .93 * k; };
+    const hold = h => { const B = f.body; h(K.you.root || K.you); if (!f.gone) h(B?.body?.mesh); for (const m of [S.brush, brush.mesh, cuts.mesh]) h(m); }, skin = () => f.body?.body?.mat?.eb, tint = deepOf(dye(EDGE)), blink = k => { if (!S.reduced) S.flash(k, tint); }, me = K.you.root, turned = me?.rotation?.y;
+    let struck = 0; const ember = new T.Color(dye(EDGE)); const dark = (k, rim) => { const B = f.body, q = skin(), l = q?.ebFlash?.value; if (!l || !B) return; if (rim > .01 && q.ebSoak) { // black, and your light round his edge
+      q.ebSoak.value.set(.012, .009, .016, k); l.set(ember.r, ember.g, ember.b, B.white = (.07 * rim + .25 * struck) * k); if (q.ebEdge) q.ebEdge.value = 1; return; }
+      if (q.ebSoak) q.ebSoak.value.w = 0; l.x = .012 + ember.r * .5 * struck; l.y = .009 + ember.g * .5 * struck; l.z = .016 + ember.b * .5 * struck; l.w = B.white = .93 * k; };
     const away = () => { const m = f.body?.body?.mesh; if (!hid && m?.layers) { hid = [m, m.layers.mask]; m.layers.mask = 0; } }; // he is ash: his own body does not come back while the fight is wound up
     const m4 = new T.Matrix4(), m5 = new T.Matrix4(), q0 = new T.Quaternion(), q1 = new T.Quaternion(), s0 = V(), s1 = V(), mouth = V(); let home = false; // the blade itself goes into what hangs on the hip (view_carry.js); without one the hands do it alone
     const sheathe = t => { const m = K.weapon, h = K.you.bones?.hips?.children?.find(o => o.name === 'combat-scabbard'); home = !!(m?.parent && h); if (!home || t < STILL + .3) return; h.updateWorldMatrix(true, false); m.updateWorldMatrix(true, false); const k = S.span(STILL + .3, STILL + .62), out = (1 - smooth(clamp((t - STILL - .6) / (CLICK - STILL - .6)) ** 2)) * (m.userData.length || 1) * .5;
@@ -59,7 +63,7 @@ export default { id: 60, long: LONG, late: STILL - .35, files: {},
       K.weapon = K.you.bones?.hand_r?.children?.find(o => o.isMesh && o.userData.length) || null; sheathe(t);
       const lite = S.low, cover = t < INK ? 0 : smooth((t - INK) / (NIGHT - .12 - INK)) * .999 + (t >= NIGHT - .12 ? .001 : 0), night = t >= NIGHT - .12 && t < OPEN; f.mood(t < STROKES[0] ? 'stand' : 'hit');
       if (track) { if (!begun) { begun = true; S.play(track, 1); } } else for (const [at, name, loud] of CUES) if (S.at(at)) S.play(name, loud);
-      struck *= Math.exp(-(dt || 0) * 9); dark(t < BACK ? smooth((t - INK - .2) / .6) : 0); if (t >= STILL + .1 && !cuts.ready) { const B = K.beast(f.e)?.body; if (B) { if (cuts.work(B, u, O.y, lite)); else if (t > BACK - .15) while (!cuts.work(B, u, O.y, lite)); } }
+      struck *= Math.exp(-(dt || 0) * 9); dark(t < BACK ? smooth((t - INK - .2) / .6) : 0, S.span(INK + .3, NIGHT + .2)); brush.time(t); ground.time(t); if (t >= STILL + .1 && !cuts.ready) { const B = K.beast(f.e)?.body; if (B) { if (cuts.work(B, u, O.y, lite)); else if (t > BACK - .15) while (!cuts.work(B, u, O.y, lite)); } }
       if (t >= BACK && cuts.ready) { f.gone = true; away(); } else if (t >= STILL && t < BACK) f.gone = true;
 
       // ---- the blade: dark, red, white
@@ -71,23 +75,28 @@ export default { id: 60, long: LONG, late: STILL - .35, files: {},
       }
       // ---- eight strokes
       for (let i = 0; i < 8; i++) {
-        const q = t - STROKES[i], big = i === 7; if (q <= 0 || t >= STILL && t < BACK) { brush.set(i, 0, 0, 0); continue; } const seen = smooth(q / (big ? .2 : .15)); let hot = exp(-max(0, q - .12) * 2.6), k = 1, wide = big ? .5 : 0; const s = BACK + .08 + i * SEAM;
-        if (t >= BACK) { const g = t - s; hot = g > 0 ? 1 : .05; k = g > 0 ? max(0, 1 - g / .3) : .85; wide += g > 0 ? g * 3 : 0; } brush.set(i, seen >= 1 ? 1.01 : seen, hot, k, wide);
-        if (S.at(STROKES[i] + .1)) { struck = big ? 1 : .6; S.shake((big ? .4 : .1 + .015 * i) * u); if (big) S.flash(.4, '#ffe2b8'); S.to('foe', 0, 3.8, 2, c); S.sparks(c, lite ? 6 : 14, 6 * u, HOT, .6, .16 * u); }
+        const q = t - STROKES[i], big = i === 7; if (q <= 0 || t >= STILL && t < BACK) { brush.set(i, 0, 0, 0); continue; } const seen = smooth(q / (big ? .2 : .15)); let hot = .22 + .78 * exp(-max(0, q - .16) * 1.5), k = 1, wide = big ? .5 : 0; const s = BACK + .08 + i * SEAM;
+        if (t >= BACK) { const g = t - s; hot = g > 0 ? 1 : .22; k = g > 0 ? max(0, 1 - g / .3) : .85; wide += g > 0 ? g * 3 : 0; } brush.set(i, seen >= 1 ? 1.01 : seen, hot, k, wide);
+        if (S.at(STROKES[i] + .1)) { struck = big ? 1 : .6; S.shake((big ? .4 : .1 + .015 * i) * u); if (big) blink(.45); S.to('foe', 0, 3.8, 2, c); S.sparks(c, lite ? 6 : 14, 6 * u, HOT, .6, .16 * u); }
         if (seen < 1 && dt) { const l = lines[i]; c.copy(l[min(12, Math.round(seen * 12))]); S.glow(c, 1.3 * u, HOT, .9); S.sparks(c, lite ? 1 : 3, 4 * u, HOT, .5, .12 * u); }
         const g = t - s; cuts.hot(i, t < BACK ? 0 : g < 0 ? .12 : t < OPEN ? 1 : exp(-(t - OPEN) * 1.1)); if (S.at(s)) S.shake(.05 * u);
       }
-      if (S.at(CLICK)) { if (home) a.copy(mouth); else S.me.hand(a, 'l'); K.fly({ cell: 'star', at: a, life: .22, size: .5, to: .9, edge: EDGE, core: WHITE, add: .8 }); S.flash(.12, '#ffe8c8'); } if (t > CLICK && t < CLICK + .07) S.slow(.3);
+      // what is hot gives off embers, and they go up
+      if (dt && t > STROKES[0] && (t < STILL || t >= BACK && t < OPEN + .3)) for (let j = lite ? 2 : 5; j--;) { const i = min(7, Math.floor(Math.random() * 8)); if (t < STROKES[i] + .2) continue; const l = lines[i], q = Math.random() * 11.9, m = Math.floor(q); c.copy(l[m]).lerp(l[m + 1], q - m); d.copy(K.camera.position).sub(c).normalize(); c.addScaledVector(d, 3.2 * u); K.fly({ cell: 'dot', at: c, v: d.set((Math.random() - .5) * 1.6 * u, (.8 + Math.random() * 1.8) * u, (Math.random() - .5) * u), life: .6 + Math.random() * .8, size: (.09 + .13 * Math.random()) * u, to: .02, edge: EDGE, core: WHITE, add: .9, g: -1.5 * u, long: .03 }); }
+      if (S.at(CLICK)) { if (home) a.copy(mouth); else S.me.hand(a, 'l'); K.fly({ cell: 'star', at: a, life: .22, size: .5, to: .9, edge: EDGE, core: WHITE, add: .8 }); blink(.2); } if (t > CLICK && t < CLICK + .07) S.slow(.3);
 
       // ---- the night burns open, and he with it
-      if (t >= OPEN && !fire) { fire = t; const l = lines.map(q => q.filter((_, j) => j % 2 === 0).flatMap(p => { c.copy(p).project(K.camera); return [c.x * .5 + .5, c.y * .5 + .5]; })); sheet.fire(l, l.map((_, i) => .02 * i), .95, .95); S.flash(.5, '#fff0d0'); S.shake(.35 * u); }
+      if (t >= OPEN && !fire) { fire = t; const l = lines.map(q => q.filter((_, j) => j % 2 === 0).flatMap(p => { c.copy(p).project(K.camera); return [c.x * .5 + .5, c.y * .5 + .5]; })); sheet.fire(l, l.map((_, i) => .02 * i), .95, .95); blink(.5); S.shake(.35 * u); }
       const burning = fire ? t - fire : -1; if (fire && t < OPEN + .16) S.slow(.35); cuts.look.go = burning < 0 ? 0 : burning; cuts.look.burn = burning < 0 ? 0 : 1.5 * smooth((burning - .62) / 1.4); cuts.look.day = smooth((burning - .1) / .6); cuts.step((S.w.renderer?.domElement?.height || 700) * .9); if (t < BACK) cuts.mesh.visible = false;
       if (burning > .3 && burning < .34 + (dt || 0)) S.dust(O, 12, 3 * u, 0x6a5a52);
-      const cool = fire ? smooth((burning - .5) / .4) : 0; for (let i = 0; i < 8; i++) ground.set(i, cool ? 1.01 : 0, .75 * exp(-max(0, burning - .7) * .9), .9 * cool);
+      const cool = fire ? smooth((burning - .5) / .4) : 0; for (let i = 0; i < 8; i++) ground.set(i, cool ? 1.01 : 0, .34 + .5 * exp(-max(0, burning - .7) * .7), cool);
+      if (cool && dt) for (let j = lite ? 1 : 3; j--;) { const l = scars[Math.floor(Math.random() * 8)], q = Math.random() * 5.9, m = Math.floor(q); c.copy(l[m]).lerp(l[m + 1], q - m); K.fly({ cell: 'dot', at: c, v: d.set((Math.random() - .5) * .5, .7 + Math.random() * 1.1, (Math.random() - .5) * .5), life: 1 + Math.random(), size: .06 + .07 * Math.random(), to: .015, edge: EDGE, core: WHITE, add: .9, g: -.5 }); }
+      if (cool) K.style(EDGE, EDGE, .4 * cool, .9).board('glow', S.to('foe', 0, .4, 0, c), 8 * u);
+      if (t >= LAST && me?.rotation) me.rotation.y = S.me.yaw + PI * .94 * S.sideways * smooth((t - LAST) / .95);
       if (cover > 0 && (burning < 0 || burning < 1.1)) sheet.step({ cover: night || fire ? 1 : cover * .995, burn: burning, look, from }, hold); else sheet.step(null);
       if (t > OPEN) K.light(HOT, .5 * exp(-(t - OPEN)), S.to('foe', 0, 3, 0, c), 0); if (t > 2 && t < OPEN) S.wind(.1, .1, -1, .15);
     }, dispose() {
-      sheet.clear(); sheet.dispose(); brush.dispose(); ground.dispose(); cuts.dispose(); const B = f.body; if (B) { B.white = 0; B.ink?.(); }
+      sheet.clear(); sheet.dispose(); brush.dispose(); ground.dispose(); cuts.dispose(); const B = f.body; if (B) { B.white = 0; const q = skin(); if (q?.ebSoak) q.ebSoak.value.w = 0; if (q?.ebEdge) q.ebEdge.value = 0; B.ink?.(); } if (me?.rotation) me.rotation.y = turned;
       if (hid) { const [m, mask] = hid, back = () => { m.layers.mask = mask; }; if (S.t < OPEN || !K.F) back(); /* a friend's film: your own giant still stands */ else setTimeout(back, 5200); } // skipped before he fell: he falls in his own way
     } };
   } };
