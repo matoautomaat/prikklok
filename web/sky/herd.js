@@ -73,6 +73,13 @@ const holds = (a, b) => b[0] >= a[0] && b[1] >= a[1] && b[2] >= a[2] && b[3] <= 
 const within = (P, b) => { for (let i = 0; i < 6; i++) { const p = P[i], n = p.normal; if (n.x * (n.x > 0 ? b[3] : b[0]) + n.y * (n.y > 0 ? b[4] : b[1]) + n.z * (n.z > 0 ? b[5] : b[2]) + p.constant < 0) return false; } return true; };
 const tris = l => l.reduce((a, p) => a + (p.geometry.index?.count || p.geometry.attributes.position.count) / 3, 0);
 
+// Far away even the light model has more corners than dots on the screen: a tent at 80 metres. So every model gets a few coarser forms of itself (its own corners, a shorter list), and cull() takes the coarsest that stays under so many dots
+export const DOT = { low: 1.6, medium: 1.8, high: .5 };
+export const FORMS = [.11, .2, .3, .6], LEAST = 200; // metres; triangles from which it is worth it
+function formed(g, m) { // the same model with those forms behind its list
+  const l = m.alphaTest || m.transparent ? [] : coarse(g, FORMS, !!m.map, LEAST); if (!l.length) return null; const n = g.index.count, all = new Uint32Array(l.reduce((a, q) => a + q.list.length, n)); all.set(g.index.array.subarray(0, n)); let at = n; for (const q of l) { all.set(q.list, at); q.start = at; q.count = q.list.length; q.list = null; at += q.count; }
+  const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(new THREE.BufferAttribute(all, 1)); o.forms = l; return o;
+}
 export function createHerds(group, { dress, holed }) {
   const flock = new Map(), all = []; let N = 0, M = null, data = new Float32Array(16 * 256);
   const bucket = m => { let b = flock.get(m); if (!b) flock.set(m, b = { m, geo: new Map(), verts: 0, idx: 0, most: 0, near: null, veil: null }); return b; };
@@ -82,9 +89,9 @@ export function createHerds(group, { dress, holed }) {
   function add(parts, n, { cast = true, lo = null, solid = false } = {}) {
     const box = new THREE.Box3(); for (const p of parts) { p.geometry.boundingBox || p.geometry.computeBoundingBox(); box.union(p.geometry.boundingBox); }
     const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), r = size.length() / 2, at = N; N += n; if (N * 16 > data.length) { const d = new Float32Array(N * 32); d.set(data); data = d; }
-    const near = parts.map(range), far = lo ? lo.map(range) : null; for (const l of [near, far]) if (l) for (const q of l) q.b.most += n;
+    const near = parts.map(range), far = lo ? lo.map(range) : null; for (const l of [near, far]) if (l) for (const q of l) { q.b.most += n; if (l === far || !far) q.away = true; } // away: the one that is seen from afar
     // a heavy model may change to the light one sooner than a light one
-    const P = { n, at, near, far, cast, solid, sph: new Float32Array(n * 4), half: size.multiplyScalar(0.5), heavy: Math.min(2.4, Math.max(0.6, Math.sqrt(tris(parts) / 1500))) };
+    const P = { n, at, near, far, cast, solid, r, sph: new Float32Array(n * 4), half: size.multiplyScalar(0.5), heavy: Math.min(2.4, Math.max(0.6, Math.sqrt(tris(parts) / 1500))) };
     P.set = (i, m) => {
       const e = m.elements, k = i * 4, s = P.sph; (M ? M.image.data : data).set(e, (at + i) * 16); if (M) M.fresh = true;
       s[k] = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12]; s[k + 1] = e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13]; s[k + 2] = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14];
@@ -95,9 +102,10 @@ export function createHerds(group, { dress, holed }) {
   function finish() {
     const w = Math.max(4, Math.ceil(Math.sqrt(N * 4) / 4) * 4), d = new Float32Array(w * w * 4); d.set(data.subarray(0, N * 16)); M = new THREE.DataTexture(d, w, w, THREE.RGBAFormat, THREE.FloatType); M.needsUpdate = true; data = null;
     for (const b of flock.values()) {
+      for (const [g, r] of b.geo) { const o = r.away ? formed(g, b.m) : null; if (o) { r.with = o; r.forms = o.forms; b.idx += o.index.count - g.index.count; } }
       const make = (m, src) => { const h = new Herd(1, src ? 1 : b.verts, src ? 1 : b.idx, m); if (src) h.geometry = src.geometry; h._matricesTexture = M; h.frustumCulled = false; h.receiveShadow = true; h.visible = false; group.add(h); return h; };
       const h = b.near = make(dress(b.m)); h.name = 'herd'; h.castShadow = true;
-      const wide = [...b.geo.keys()].some(bright); for (const [g, r] of b.geo) r.start = h._geometryInfo[h.addGeometry(slim(g, wide))].start; handOver(h.geometry); const bytes = h.geometry.index.array.BYTES_PER_ELEMENT; for (const r of b.geo.values()) r.start *= bytes;
+      const wide = [...b.geo.keys()].some(bright); for (const [g, r] of b.geo) { r.start = h._geometryInfo[h.addGeometry(slim(r.with || g, wide))].start; if (r.forms) for (const f of r.forms) f.start += r.start; r.with = null; } handOver(h.geometry); const bytes = h.geometry.index.array.BYTES_PER_ELEMENT; for (const r of b.geo.values()) { r.start *= bytes; if (r.forms) for (const f of r.forms) f.start *= bytes; }
       h.lit = new List(b.most); h.dark = new List(b.most); const v = b.veil = make(holed(h.material), h); v.name = 'veil'; v.lit = v.dark = new List(b.most);
     }
   }
@@ -109,7 +117,7 @@ export function createHerds(group, { dress, holed }) {
     for (let u = 0.03; u < 0.9; u += 0.12) { let d = 0, c0 = 0; const x = e.x + lx * u - sph[q], y = e.y + ly * u - sph[q + 1], z = e.z + lz * u - sph[q + 2]; for (let k = 0; k < 3; k++) { const a = src[o + k * 4], b = src[o + k * 4 + 1], c = src[o + k * 4 + 2], l = Math.sqrt(a * a + b * b + c * c) || 1, w = Math.abs(a * x + b * y + c * z) / l - (k ? k === 1 ? half.y : half.z : half.x) * l, v = Math.max(0, w), s = Math.max(0, k === 1 ? w - 0.7 : r > 1.2 ? w + 0.4 : w); /* eaves stick out: the thing itself is smaller than its box */ d += v * v; c0 += s * s; } if (c0 < 0.07) return 2; if (d < 1.7) found = 1; }
     return found;
   }
-  // e: the lens. me: you. seen(x, y, z, r): is it in the picture. T: { tiny, far, near, sees }. open: may things open up around you. every: all of it, once, to warm up
+  // e: the lens. me: you. seen(x, y, z, r): is it in the picture. T: { tiny, far, near, sees }. dot: how many metres a model may be coarse, for each metre it is away (DOT points of the screen). open: may things open up around you. every: all of it, once, to warm up
   const len = (a, b, c) => Math.sqrt(a * a + b * b + c * c); // Math.hypot is slow and leaves garbage, and this runs a few hundred times a picture
   function cull(o) {
     const { e, me, seen, T, open, every } = o; o.hid = false; // hid: something really covers you
@@ -121,11 +129,37 @@ export function createHerds(group, { dress, holed }) {
         const d = len(x - e.x, y - e.y, z - e.z); if (r < 0.002 || r < T.tiny * d || r < 9 && d > T.sees) continue;
         if (dark && len(x - me.x, 0, z - me.z) < T.near + r) for (const p of far || near) p.b.near.dark.put(at + i, p);
         if (!seen(x, y, z, r)) continue; const hid = open && !P.solid ? between(P, i, e, me) || (o.other && between(P, i, e, o.other)) : 0, veil = hid > 0 || open && !P.solid && d - r < (r < 2.5 ? 3.6 : 1.4); /* CLEAR: a lamp or a post right before the lens goes thin, also beside the line to you */ if (hid === 2) o.hid = true;
-        for (const p of !veil && far && r < lod * d && (!T.keep || d - r > T.keep || r < T.base * P.heavy * d) ? far : near) (veil ? p.b.veil : p.b.near).lit.put(at + i, p);
+        for (const p of !veil && far && r < lod * d && (!T.keep || d - r > T.keep || r < T.base * P.heavy * d) ? far : near) { let f = p; if (!veil && p.forms && o.dot && d > 9) { const most = (d - r) * o.dot * P.r / r; for (const c of p.forms) if (c.cell <= most) f = c; } (veil ? p.b.veil : p.b.near).lit.put(at + i, f); }
       }
     }
     for (const b of flock.values()) { const h = b.near; h.dark.done(); h.visible = h.lit.done() + h.dark.n > 0; h.castShadow = h.dark.n > 0; b.veil.visible = b.veil.lit.done() > 0; }
   }
   function dispose() { for (const b of flock.values()) for (const h of [b.near, b.veil]) if (h) { h.removeFromParent(); h.lit.tex.dispose(); h.dark.tex.dispose(); h.geometry.dispose(); h.material.dispose(); } M?.dispose(); flock.clear(); all.length = 0; }
   return { add, finish, cull, dispose, all, flock };
+}
+
+// ---------------------------------------------------------------- the simpler form of a model, also for echo/lighter.js (which says what it is for)
+// painted: it wears a picture. Then only corners that also lie close together in that picture become one, or a leaf would get the colour of a stone
+export const BIN = 32; // parts of the picture, each way
+// The work itself, with numbers only and in small pieces -> [{ cell, list, ends }], each at least a fifth shorter than the one before. ends: where each of its owner's pieces ends
+export function* coarser(g, cells, painted, step, parts) {
+  const T = painted ? g.attributes.uv : null, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, n = P.count, I = g.index, full = I ? I.count : n - n % 3, out = []; if (!cells.length) return out;
+  const look = new Int32Array(n), pos = new Float32Array(n * 3), low = [1e9, 1e9, 1e9], high = [-1e9, -1e9, -1e9], bin = v => Math.floor((v - Math.floor(v)) * BIN); let size = 16; while (size < n * 2) size *= 2; const own = new Int32Array(n), near = new Float32Array(n), A = new Int32Array(n), first = new Int32Array(n);
+  for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) { const v = pos[i * 3 + c] = P.getComponent(i, c); if (v < low[c]) low[c] = v; if (v > high[c]) high[c] = v; }
+    let q = 0; if (N) { const x = N.getX(i), y = N.getY(i), z = N.getZ(i), a = Math.abs(x), b = Math.abs(y), c = Math.abs(z); q = b >= a && b >= c ? (y > 0 ? 0 : 1) : a >= c ? (x > 0 ? 2 : 3) : z > 0 ? 4 : 5; } if (C) q += 6 * ((C.getX(i) > .5 ? 4 : 0) + (C.getY(i) > .5 ? 2 : 0) + (C.getZ(i) > .5 ? 1 : 0)); if (T) q += 48 * (bin(T.getX(i)) * BIN + bin(T.getY(i))); look[i] = q; if (i % step === step - 1) yield; }
+  let before = full; for (const cell of cells) {
+    const x0 = Math.floor(low[0] / cell), y0 = Math.floor(low[1] / cell), z0 = Math.floor(low[2] / cell), nx = Math.floor(high[0] / cell) - x0 + 1, ny = Math.floor(high[1] / cell) - y0 + 1, nz = Math.floor(high[2] / cell) - z0 + 1; if (nx * ny * nz > 2e9) continue; const table = new Int32Array(size);
+    for (let i = 0; i < n; i++) { const x = pos[i * 3] / cell, y = pos[i * 3 + 1] / cell, z = pos[i * 3 + 2] / cell, a = Math.floor(x), b = Math.floor(y), c = Math.floor(z), k = A[i] = a - x0 + nx * (b - y0 + ny * (c - z0)), d = (x - a - .5) ** 2 + (y - b - .5) ** 2 + (z - c - .5) ** 2;
+      let h = Math.imul(k, 0x9E3779B1) ^ Math.imul(look[i] + 1, 0x85EBCA6B); h = (h ^ h >>> 15) & size - 1; for (;;) { const j = table[h] - 1; if (j < 0) { table[h] = i + 1; first[i] = i; near[i] = d; own[i] = i; break; } if (A[j] === k && look[j] === look[i]) { first[i] = j; if (d < near[j]) { near[j] = d; own[j] = i; } break; } h = h + 1 & size - 1; } // the corner nearest to the middle stands for all of them
+      if (i % step === step - 1) yield; }
+    const list = [], had = new Set(), ends = []; let next = parts ? parts[0] : full, sec = 0;
+    for (let i = 0; i < full; i += 3) { while (parts && i >= next && sec < parts.length - 1) { ends.push(list.length); had.clear(); next += parts[++sec]; }
+      const a = own[first[I ? I.getX(i) : i]], b = own[first[I ? I.getX(i + 1) : i + 1]], c = own[first[I ? I.getX(i + 2) : i + 2]]; if (a !== b && b !== c && a !== c) { const k = a < b && a < c ? (a * n + b) * n + c : b < c ? (b * n + c) * n + a : (c * n + a) * n + b; if (!had.has(k)) { had.add(k); list.push(a, b, c); } } if (i % (step * 3) === 0) yield; }
+    while (parts && ends.length < parts.length) ends.push(list.length); if (list.length < before * .8) { out.push({ cell, list, ends }); before = list.length; }
+  }
+  return out;
+}
+// at once: for the models of the herds (herd.js), made while a land is being built
+export function coarse(g, cells, painted = false, least = 90) {
+  if ((g.index?.count || g.attributes.position.count) / 3 < least || !g.attributes.position.array?.length || painted && !g.attributes.uv) return []; const run = coarser(g, cells, painted, 1e9); let r = run.next(); while (!r.done) r = run.next(); return r.value;
 }

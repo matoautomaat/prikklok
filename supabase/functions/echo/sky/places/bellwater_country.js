@@ -3,7 +3,7 @@
 //   country(K, C, { at, near })   at(x, z): the ground, near(x, z): metres to the nearest road. After the homes and finds, before K.seal
 import { Math } from '../combat/rt_exact.js';
 import { ROOM, lay } from './discover.js';
-import { BOAT, LAKES, TEMPLE, UP } from './bellwater_land.js';
+import { BOAT, HIGHLAND, LAKES, TEMPLE, UP } from './bellwater_land.js';
 const { PI, hypot, sin, cos, sqrt, atan2 } = Math, TAU = PI * 2, none = { look: 'none' };
 const dice = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 // houses: x, z, turned a quarter (1: its front looks east or west), half wide, half deep, front (+1 or -1)
@@ -30,7 +30,7 @@ export function country(K, C, { at, near, STAG }) {
   // a few of a kind somewhere in a round: [x, z, size, turn]
   const strew = (n, spots, r, road, f, tries = 14) => { const l = []; for (let i = 0; i < n * tries && l.length < n; i++) { const [a, b, e] = spots[i % spots.length], u = R() * TAU, k = sqrt(R()) * e, x = a + sin(u) * k, z = b + cos(u) * k; const s = R(), t = R() * TAU; if (!free(x, z, r, road)) continue; keep(x, z, r); l.push([x, z, s, t]); f?.(x, z, s, t); } return l; };
   const tree = (name, lo, more) => (x, z, s, a) => { const k = lo + more * s; K.decor(name, x, at(x, z) - .05, z, a, k); post(x, z, .36 * k, 3, 'tree'); }, small = (name, lo, more) => (x, z, s, a) => { K.decor(name, x, at(x, z) - .04, z, a, lo + more * s); };
-  const O = C.country = { houses: [], stilts: [], decks: [], gates: [], walls: [], fold: [], herds: HERDS, elders: [], blossoms: [], columns: [], stones: [], heather: [], hay: [], sills: [], ferns: [], shrooms: [], shells: [] };
+  const O = C.country = { houses: [], stilts: [], decks: [], gates: [], walls: [], fold: [], edges: [], crags: [], herds: HERDS, elders: [], blossoms: [], columns: [], stones: [], heather: [], hay: [], sills: [], ferns: [], shrooms: [], shells: [] };
 
   const front = (x, z) => { let best = 1e9, yaw = 0; for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, d = near(x + sin(a) * 6, z + cos(a) * 6); if (d < best) { best = d; yaw = a; } } return yaw; };
   for (const [kind, x, z, hue, level, yaw = front(x, z), id = 'bw_' + kind] of FOUND) { lay(K, C, kind, { id, x, z, yaw, hue, level }); keep(x, z, ROOM[kind] + 1); if (kind === 'nest') for (const d of [5, 9, 13]) keep(x + sin(yaw) * d, z + cos(yaw) * d, 2);
@@ -60,6 +60,16 @@ export function country(K, C, { at, near, STAG }) {
   O.elders = strew(20, [[104, -146, 20], [128, -106, 13], [146, -146, 16], [172, -142, 14], [82, -84, 13], [168, -80, 10], [96, -120, 14], [196, -92, 9]], 2.6, 2, (x, z, s, a) => { K.decor('tree_elder', x, at(x, z) - .1, z, a, 3.3 + s * .7); post(x, z, 1.35 + .4 * s, 9, 'elder'); }, 30);
   O.ferns = strew(60, [[104, -140, 24], [130, -104, 16], [160, -140, 26], [168, -84, 14], [84, -92, 16]], .5, .4); O.shrooms = strew(26, [[106, -138, 24], [130, -110, 16], [156, -144, 22], [166, -86, 14]], .4, .5);
   strew(8, [[110, -156, 12], [92, -152, 10], [130, -194, 7]], 1, 1.4, tree('bamboo', 1.1, .5)); strew(14, [[120, -168, 14], [120, -100, 20]], .8, 1, small('bush', .8, .6));
+
+  // ---- bare rock before the walls of the terraces: every 11 m or so a pillar with a lower one beside it and one that sticks out half way up. Vines hang loose between them
+  { const D = dice(4177), seen = []; for (const name of ['field1', 'field2', 'village']) for (const [cx, cz, r] of HIGHLAND[name][2]) for (let a = 0; a < TAU; a += 1.6 / r) { const ox = sin(a), oz = cos(a), out = d => at(cx + ox * d, cz + oz * d), top = out(r - 2.5); let e = r - 2; while (e < r + 4 && out(e) > top - 1.5) e += .25;
+    const foot = out(e + 1.6), x = cx + ox * e, z = cz + oz * e, high = top - foot; if (e >= r + 4 || high < 3.5 || high > 9 || foot < -.1) continue;
+    if (seen.every(q => hypot(q[0] - x, q[1] - z) > 1.5)) { seen.push([x, z]); O.edges.push([x, top, z, ox, oz, high]); }
+    if (O.crags.some(q => hypot(q[0] - x, q[2] - z) < 11) || near(x + ox * 2, z + oz * 2) < 4.6 || !free(x + ox * 3, z + oz * 3, 1.6, 1)) continue;
+    const k = D(), h = high * (.62 + k * .3), side = k > .5 ? 1 : -1, sx = oz * side, sz = -ox * side, big = h / 2.9;
+    K.decor('rock_b', x + ox * .5, foot - .5, z + oz * .5, k * 6, big); post(x + ox * .7, z + oz * .7, big * .85, h * .8, 'rock');
+    K.decor('rock_a', x + sx * 2.7 + ox * .7, foot - .4, z + sz * 2.7 + oz * .7, k * 9, 1.1 + k * .5); post(x + sx * 2.7 + ox * .7, z + sz * 2.7 + oz * .7, 1.3, 1.4, 'rock'); K.decor('rock_c', x - sx * 2.6 - ox * .1, top - high * .5, z - sz * 2.6 - oz * .1, k * 4, 2 + k * .8);
+    O.crags.push([x, foot, z]); keep(x, z, 3.4); } }
 
   // ---- the moor
   // a drystone wall round the ground of the stag. The small land ended there; who is outside for four seconds has left the fight, so something has to stop you both. Open for the road and the chime

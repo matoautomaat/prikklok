@@ -1,5 +1,5 @@
 """ECHO ISLES - the things to discover (docs/echo-isles/DISCOVER.md), for web/sky/echo/discover.js: a bench, a nest, a singing cave, a stranded sky ship,
-a wind harp, a ruin with three turning stones, a hot spring, a gate and a hollow tree. No picture of their own: painted from the sheets of the garden and the isles.
+a wind harp, a ruin with three turning stones, a hot spring, a gate, a hollow tree, a smugglers' cave and a sunken shrine. No picture of their own: painted from the sheets of the garden and the isles.
 
     python discover.py web/sky/assets/discover [--only cave,wreck] [--fast]            (python with bpy: a folder, one file for every kind)
 Each stands on y 0 with its front to +z; what is below 0 is for a slope. The measures belong to web/sky/places/discover.js: change both.
@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import isles as I
 from isles import *
 from garden_kit import *
-from garden import PI, TAU, medal, curl, knob, tassel, lantern, post, planks, bracket
+from garden import PI, TAU, medal, curl, knob, tassel, lantern, post, planks, bracket, ringstones
 from PIL import Image
 I.PIECES.clear(); PIECES = I.PIECES
 ALL = dict(metal='wood', gold='wood', roof='wood', inlay='glow', silk='earth', glaze='earth', cloth='wood', shine='earth', crystal='earth')
@@ -273,6 +273,110 @@ def d_tree(p):
     for i, (dx, dz, dy, L_) in enumerate(((3.0, 1.0, 3.0, 1), (-2.6, 1.8, 3.4, 1), (-1.6, -2.9, 2.8, 1), (2.0, -2.4, 3.6, 1), (.2, .2, 4.4, 1))): limb(p, curve([(.3, 9.2, 0), (.3 + dx * .5, 9.8 + dy * .32, dz * .5), (dx, 9.6 + dy * .8, dz)], 5), np.linspace(.85, .25, 5), 7, 'bark', None, .8, .4, 1., False)
     leaves(p, [((0, 14.6, 0), (3.6, 2.0, 3.4)), ((3.6, 13.0, 1.3), (2.6, 1.6, 2.4)), ((-3.2, 13.2, 2.0), (2.7, 1.7, 2.5)), ((-2.2, 12.8, -3.2), (2.6, 1.6, 2.5)), ((2.6, 13.2, -2.8), (2.6, 1.7, 2.4))], 9, 1.7, (.62, 1.0, .74), 5, 4)
 
+# ------------------------------------------------------------------ the smugglers' cave: a front door, a back door, and a wall that is only a curtain
+DEN = dict(front=0., back=2.15, niche=4.10)                                    # the same in places/discover.js
+def dome(p, c, prof, holes, tile, shade, inside, m, k, s=1.):
+    """a round room (or the hill over it). prof: (radius, height) from the foot to the top; holes: (angle, half as wide, high)"""
+    prof = np.array(prof, float); t = np.r_[0, np.cumsum(np.hypot(*np.diff(prof, axis=0).T))]; q = np.linspace(0, t[-1], m); hy = [float(np.interp(h, prof[:, 1], t)) for _, _, h in holes if h < prof[-1, 1]]
+    q = np.unique(np.r_[q, hy].round(4)); q = q[np.r_[True, np.diff(q) > .12] | np.isin(q, np.round(hy, 4))]; m = len(q); R, y = np.interp(q, t, prof[:, 0])[:, None], np.interp(q, t, prof[:, 1])[:, None]; E_ = np.round([e % TAU for a, wide, _ in holes for e in (a - wide, a + wide)], 4); A = np.unique(np.r_[np.linspace(0, TAU, k), E_].round(4)); A = A[np.r_[True, np.diff(A) > .05] | np.isin(A, E_)]; A[-1] = TAU; k = len(A); A = A[None]       # a line of points on every edge, so an opening is smooth
+    w = 1 + (.045 * np.sin(A * 5 + y * 1.6 + s) + .03 * np.sin(A * 9 - y * 2.1)) * np.clip(R, 0, 1); P = np.stack([c[0] + np.sin(A) * R * w, y + .12 * np.sin(A * 6 + s) * (q[:, None] / t[-1]), c[2] + np.cos(A) * R * w], -1); L = 5.12
+    N = grid(p, P, tile, lambda m, k: uv(tile, A * R.max() * .7 / L * np.ones((m, 1)), .05 + .9 * np.abs((q[:, None] * .7 / 1.12 * np.ones((1, k))) % 2 - 1)), shade, False, P * 2)[1]; kk, P_, N_, U_, C_, T_ = p.f[-1]; o = P_ - (V3(c[0], 1.5, c[2])); wrong = (N_ * o).sum() > 0
+    ring = np.interp(q[(T_ // k)].mean(1), t, prof[:, 1]); at_ = A[0][(T_ % k)].mean(1)
+    if wrong == inside: N_, T_ = -N_, T_[:, ::-1]
+    a = at_; keep = np.ones(len(T_), bool)
+    for h, wide, high in holes: keep &= ~((np.abs((a - h + PI) % TAU - PI) < wide) & (ring < high))
+    p.f[-1] = (kk, P_, N_, U_, C_, T_[keep])
+@far
+@piece(ground=0, remap=ALL, reach=2.4, dark=1.2)
+def d_den(p):
+    r = np.random.default_rng(12); F, B, S_ = DEN['front'], DEN['back'], DEN['niche']; H_ = [(F, .40, 3.3), (B, .30, 2.8), (S_, .30, 2.9)]; near = lambda a, h, w: abs((a - h + PI) % TAU - PI) < w; nc = polar(S_, 6.75)
+    dark = lambda P, N: (.50 + .26 * (P[..., 1:2] / 5) ** 2) * np.array([1.04, .92, .86])
+    dome(p, V3(0, 0, 0), [(5.35, -.3), (5.3, 1.6), (4.6, 3.4), (3.0, 4.7), (.02, 5.2)], H_, 'stone', dark, True, 7 if p.lo else 11, 25 if p.lo else 43)
+    dome(p, nc, [(1.98, -.3), (1.98, 2.7), (1.5, 3.2), (.02, 3.5)], [((S_ + PI) % TAU, .95, 3.0)], 'stone', dark, True, 4 if p.lo else 6, 11 if p.lo else 19, 3.)
+    dome(p, V3(0, 0, 0), [(7.2, -.4), (7.0, 1.4), (6.2, 3.7), (4.0, 5.5), (.02, 6.2)], [(F, .46, 3.7), (B, .36, 3.2), (S_, .30, 3.0)], 'moss', lambda P, N: (1.18 + .1 * np.clip(P[..., 1:2] / 6, 0, 1)) * np.ones(3), False, 6 if p.lo else 10, 21 if p.lo else 35, 1.)
+    dome(p, nc, [(2.7, -.4), (2.62, 2.5), (1.9, 3.6), (.02, 4.25)], [((S_ + PI) % TAU, 1.15, 3.35)], 'moss', lambda P, N: 1.14 * np.ones(3), False, 4 if p.lo else 6, 11 if p.lo else 17, 2.)
+    n = 13
+    for i in range(n):                                                         # the blocks of the hill come through the grass
+        a = (i + .5) / n * TAU
+        if near(a, F, .62) or near(a, B, .50) or near(a, S_, .40): continue
+        q = polar(a, 6.95); h = r.uniform(2.0, 3.6); rock(p, q[0], h * .22, q[2], r.uniform(1.3, 1.8), h, r.uniform(1.1, 1.5), 300 + i, 'stone', 2, 9, .45, r.uniform(.9, 1.05), a)
+    for a, hw, h, R, kk in ((F, .47, 3.3, 6.75, 1.), (B, .38, 2.8, 6.75, .85)):                                                                        # two that hold each mouth, and one on top
+        for s in (-1, 1): q = polar(a + s * (hw + .02), R); rock(p, q[0], h * .33, q[2], 1.0 * kk, h * .92, 1.25 * kk, 330 + s + int(a * 10), 'stone', 2, 9, .45, 1., a)
+        q = polar(a, R - .1); rock(p, q[0], h + .62, q[2], 2.9 * kk, .85, 1.3 * kk, 340 + int(a * 10), 'stone', 2, 9, .45, 1.02, a)
+    for i, (a, z, h) in enumerate(((.95, 7.9, .1), (3.2, 8.0, .1), (5.4, 7.9, .1))): q = polar(a, z); rock(p, q[0], .1, q[2], .8, .55, .7, 360 + i, 'stone', 1, 8, .5, 1., a)
+    p.lathe([(0, .04), (3.2, .035), (5.75, .02)], 14 if p.lo else 24, 'mossy', b=0, soft=88, tint=(.80, .70, .60))
+    with p.at(nc[0], 0, nc[2]): p.lathe([(0, .05), (2.3, .03)], 12, 'mossy', b=0, soft=88, tint=(.80, .70, .60))
+    Z = polar(S_, 5.18); q = V3(math.cos(S_), 0, -math.sin(S_)); p.sweep([Z - q * 1.95 + V3(0, 2.98, 0), Z + q * 1.95 + V3(0, 2.98, 0)], [(-.05, -.05), (.05, -.05), (.05, .05), (-.05, .05)], 'wood')                 # the rod of the curtain
+    with p.at(*polar(S_, 5.70), ry=S_):                                        # the passage between the two rooms: two posts of rock and one across
+        for s in (-1, 1): p.box((s * 1.80, 1.45, 0), (.56, 3.5, 1.5), 'stone', b=.12, n=(2, 5, 2), wear=.4, tint=(.56, .49, .45))
+        p.box((0, 3.24, .06), (4.1, .56, 1.6), 'stone', b=.12, n=(6, 2, 2), wear=.4, tint=(.56, .49, .45))
+    with p.at(*polar(S_, 7.75), ry=S_ + PI):                                   # the winch behind it
+        for s in (-1, 1): p.box((s * .55, .62, 0), (.14, 1.24, .18), 'wood', b=.02, grain=1); p.box((s * .55, .05, .1), (.20, .12, .7), 'wood', b=.02, grain=2)
+        p.sweep([(-.62, 1.0, 0), (.62, 1.0, 0)], [(.17 * math.cos(a), .17 * math.sin(a)) for a in np.arange(9) * TAU / 9], 'rope', soft=80); pipe(p, [(0, 1.1, -.1), (0, 2.2, -.2), (.1, 3.1, .5)], .03, 'rope', 5, cap=False)
+    for x, y, z, w, t in ((.55, .43, -4.25, .86, .1), (-.42, .43, -4.45, .84, -.2), (.10, 1.25, -4.35, .78, .35), (3.75, .38, .95, .76, .5)):                 # what they brought
+        with p.at(x, y, z, ry=t): p.box((0, 0, 0), (w, w, w), 'panel', b=.025); [p.box((s * w * .47, 0, w * .5), (.09, w, .04), 'wood', b=.01) for s in (-1, 1)]
+    for x, z, k in ((1.75, -4.25, 1.), (3.95, 2.0, .9), (-4.15, 1.4, 1.05), (-3.5, 2.55, .85)):
+        with p.at(x, 0, z): p.lathe([(0, 1.0 * k), (.33 * k, 1.0 * k), (.36 * k, .96 * k), (.45 * k, .5 * k), (.36 * k, .0)], 14, 'plank', b=.01); [p.lathe([(.40 * k + .012, y + .04), (.435 * k + .014, y - .04)] if y < .5 else [(.425 * k + .014, y + .04), (.415 * k + .02, y - .04)], 14, 'bronze', b=0) for y in (.26 * k, .74 * k)]
+    puff(p, 2.75, .10, 3.1, .55, .13, .42, tint=ROSE, seg=14, turn=.6); puff(p, -2.6, .12, 3.5, .50, .14, .40, tint=TEAL, seg=14, turn=-.5)
+    with p.at(0, 5.0, 0): p.box((1.2, -.1, -.9), (.16, .30, .5), 'wood', b=.02)
+    for x, y, z in ((2.9, 2.75, -3.1), (-3.6, 2.7, 1.9), (nc[0] + .7, 2.35, nc[2] - .2)): lantern(p, x, y, z, .21, .44, 12, True); pipe(p, [(x, y, z), (x * 1.02, y + 1.6, z * 1.02)], .018, 'rope', 4, cap=False)
+    for i, (a, R, h) in enumerate(((.5, 3.4, 5.35), (1.7, 3.0, 5.6), (3.0, 3.6, 5.3), (4.5, 3.0, 5.6), (5.6, 3.7, 5.2), (0, .5, 6.05))): q = polar(a, R); rock(p, q[0], h, q[2], 1.25, .55, 1.05, 370 + i, 'stone', 1, 9, .45, 1., a)
+    for i, a in enumerate((1.1, 3.1, 5.3)): q = polar(a, 6.0); pad(p, q[0], 4.1, q[2], 1.0, .85, .3, 50 + i, (0, 0), 9)
+@piece(**LOOSE)
+def d_drape(p):
+    """the wall that is a curtain: hangs from y 0 down to -2.95, 3.9 wide, in the colours of the rock"""
+    p.skin(lambda u, v: (-1.95 + 3.9 * u, -2.95 * v - .05 * np.sin(u * 23) * v, .11 * np.sin(u * 26 + 1.5 * v) * (.35 + .65 * v) + .05 * np.sin(u * 9)), 10 if p.lo else 26, 2 if p.lo else 5, 'stone', lambda x, y: (y * 2.95 * .75 / 5.12, x * .96 + .02), tint=col(.70, .62, .56), both=True)
+@piece(**LOOSE)
+def d_dinghy(p):
+    """a small boat that hangs from one rope (its ring at y 1.75); its keel at y 0. 3.2 long over x; the chest amidships"""
+    hull = lambda u, v: (1.6 * (2 * u - 1), .52 * np.abs(2 * v - 1) ** 2.4 + .22 * np.abs(2 * u - 1) ** 3, .66 * (2 * v - 1) * (1 - .97 * np.abs(2 * u - 1) ** 3.2) * (.72 + .28 * np.abs(2 * v - 1)))
+    p.skin(hull, 6 if p.lo else 14, 6 if p.lo else 10, 'plank', lambda x, y: (y * 3.2 / 5.12, x * .96 + .02), tint=1.05, both=True)
+    for v in (0, 1): X = [hull(np.array(u), np.array(float(v))) for u in np.linspace(0, 1, 7 if p.lo else 13)]; p.sweep([tuple(float(c) for c in q) for q in X], [(-.05, -.035), (.05, -.035), (.05, .04), (-.05, .04)], 'lacquer')
+    for x in (-.92, .92): p.box((x, .40, 0), (.24, .05, .84), 'plank', b=.01, grain=2)
+    with p.at(0, .10, 0): p.box((0, .24, 0), (.80, .44, .54), 'wood', b=.03, grain=0); p.box((0, .52, 0), (.84, .16, .58), 'lacquer', b=.05, grain=0); [p.box((x, .32, 0), (.07, .62, .60), 'gold', b=.01) for x in (-.27, .27)]; p.box((0, .42, .29), (.15, .18, .04), 'gold', b=.015)
+    for x in (-1.25, 1.25): pipe(p, [(x, .60, 0), (0, 1.75, 0)], .024, 'rope', 4, cap=False)
+
+# ------------------------------------------------------------------ the sunken shrine: a round pool of steps above the ground. Rim 2.8, then 1.9, 1.0 and the floor at .1
+RINGS = [(5.9, 4.8, 2.8), (4.8, 3.7, 1.9), (3.7, 2.6, 1.0)]                    # out, in, top: the same in places/discover.js
+BELLS = [(PI, 5.35, 2.8), (.95, 3.15, 1.0), (4.55, 2.0, .1)]
+@far
+@piece(**{**O, 'reach': 1.6})
+def d_shrine(p):
+    r = np.random.default_rng(21); seg = 26 if p.lo else 48
+    p.lathe([(0, .10, 'medal', dict(flat=5.4)), (2.7, .10, 'medal', dict(flat=5.4))], seg, 'medal', b=0, tint=(.80, .92, .92))
+    for i, (o, n, t) in enumerate(RINGS): k = (11, 14, 18)[2 - i]; ringstones(p, n, o, t, k, 'stone', .9, .02, .035, .1 * i, (.88, 1.04), 1 if p.lo else 3)
+    p.lathe([(5.86, 2.66), (6.05, 1.2), (6.35, -.5)], seg, 'brick', b=0, soft=85, tint=(.86, .92, .90)); p.lathe([(5.86, 2.72), (6.10, 2.72), (6.10, 2.50), (5.98, 2.46)], seg, 'stone', b=.02)
+    for i in range(7): w = 3.2 + .10 * i; y = 2.8 - .4 * i; p.box((0, y - .42, 6.25 + .55 * i), (w, .84, .62), 'stone', b=.035, n=(3, 1, 1), wear=.5, tint=r.uniform(.92, 1.05))                                  # the stair in front
+    for s in (-1, 1):
+        X = [(s * 1.95, 2.95, 6.0), (s * 2.0, 1.6, 7.9), (s * 2.1, .1, 9.9)]; p.sweep(X, [(-.17, -.5), (.17, -.5), (.17, .16), (-.17, .16)], 'stone')
+        with p.at(s * 2.0, 2.8, 5.75): p.lathe([(.26, 0), (.26, .14), (.18, .22), (.16, .95), (.24, 1.02), (.24, 1.12)], 10, 'stone', b=.015); lantern(p, 0, 1.62, 0, .21, .44, 12, False)
+    for a, h in ((1.25, 1.5), (2.2, .7), (4.1, 1.7), (5.05, .5)):              # what is left of the pillars
+        q = polar(a, 5.4)
+        with p.at(q[0], 2.8, q[2]): p.lathe([(0, h), (.27, h), (.29, h - .05), (.27, .25), (.36, .20), (.36, 0)], 10 if p.lo else 14, 'stone', b=.02, tint=.98)
+        pad(p, q[0], 2.8 + h, q[2], .27, .25, .08, int(a * 9))
+    for i, (a, R, y) in enumerate(BELLS):                                      # where the bells hang
+        q = polar(a, R)
+        with p.at(q[0], y, q[2], ry=a + PI):
+            for s in (-1, 1): p.box((s * .52, .82, 0), (.13, 1.64, .15), 'lacquer', b=.02, grain=1, tint=(1., .88, .76)[i]); p.box((s * .52, .06, 0), (.24, .14, .30), 'stone', b=.02)
+            p.box((0, 1.62, 0), (1.42, .13, .17), 'lacquer', b=.02, grain=0, tint=(1., .88, .76)[i])
+            if i == 0:
+                for f in (1, -1): p.skin(lambda u, v: (-.98 + 1.96 * u, 2.12 - .36 * v ** .8 + .10 * np.abs(2 * u - 1) ** 4, f * (.03 + .62 * v)), 3 if p.lo else 8, 2 if p.lo else 3, 'rows', lambda x, y: (y * .7 / 4.8, x), tint=.95, both=True)
+                p.sweep([(-1.02, 2.24, 0), (0, 2.14, 0), (1.02, 2.24, 0)], [(-.06, -.05), (.06, -.05), (.05, .07), (-.05, .07)], 'lacquer'); [p.box((s * .52, 1.85, 0), (.10, .4, .12), 'lacquer', b=0) for s in (-1, 1)]
+    X = np.array([polar(a, R, y) for a, R, y in zip(np.linspace(.35, 5.6, 15), np.linspace(1.02, .80, 15), np.interp(np.linspace(0, 1, 15), [0, .4, 1], [.40, .46, .24]))]); W = np.interp(np.linspace(0, 1, 15), [0, .15, .45, .75, 1], [.30, .40, .46, .26, .10])       # who sleeps there: long, round and rolled up, its nose on its tail
+    limb(p, X, W, 8 if p.lo else 12, 'stone', None, 1., .55, (1.10, 1.08, 1.0)); h = X[0] + V3(.05, .16, .22); V, T = BALLS[1 if p.lo else 2]
+    solid(p, V * [.40, .33, .42] + h, T, 'stone', .9, 1.14); solid(p, V * [.20, .15, .20] + h + [-.24, -.10, .22], T, 'stone', .9, 1.18)
+    for s in ((.16, .02), (-.02, -.26)): solid(p, BALLS[1][0] * [.10, .15, .10] + h + [s[0], .30, s[1]], BALLS[1][1], 'stone', .8, 1.05)
+    for s in ((-.02, .36), (-.34, .02)): p.sweep([h + V3(s[0] - .08, .08, s[1] + .02), h + V3(s[0] - .02, .03, s[1] + .05), h + V3(s[0] + .06, .07, s[1] + .02)], [(-.014, -.014), (.014, -.014), (.014, .014), (-.014, .014)], 'ink', tint=.3)
+    p.lathe([(0, .24), (.30, .26), (.40, .40), (.44, .40), (.38, .18), (.24, .10)], 14, 'bronze', b=0, soft=85)                                         # it keeps a bowl in the middle
+    for i, (a, R, y) in enumerate(((.5, 5.3, 2.8), (1.8, 5.5, 2.8), (3.6, 5.3, 2.8), (5.6, 5.4, 2.8), (2.4, 4.3, 1.9), (5.2, 4.2, 1.9), (3.4, 3.2, 1.0), (.2, 3.1, 1.0), (2.2, 2.2, .1))): q = polar(a, R); pad(p, q[0], y - .01, q[2], r.uniform(.4, .75), r.uniform(.3, .45), .09, 70 + i)
+    for i, a in enumerate((.75, 1.6, 2.5, 3.4, 4.3, 5.4)): q = polar(a, 6.5); rock(p, q[0], .15, q[2], r.uniform(.7, 1.1), r.uniform(.6, 1.3), r.uniform(.6, .8), 400 + i, 'stone', 1 if p.lo else 2, 8, .5, 1., a); pad(p, q[0] * 1.08, -.02, q[2] * 1.08, .8, .6, .14, 80 + i)
+@piece(**LOOSE)
+def d_bell(p):
+    """hangs from y 0; .62 high, .50 wide"""
+    p.lathe([(0, -.06), (.10, -.07), (.17, -.13), (.20, -.26), (.215, -.42), (.27, -.58), (.27, -.62), (.23, -.61)], 12 if p.lo else 20, 'bronze', b=0, soft=80, tint=1.15); p.lathe([(.225, -.42), (.24, -.45), (.228, -.48)], 12 if p.lo else 20, 'gold', b=0); knob(p, 0, -.64, 0, .06, 'gold', 6 if p.lo else 10); pipe(p, [(0, .02, 0), (0, -.08, 0)], .03, 'rope', 5)
+@piece(**LOOSE)
+def d_pool(p): p.lathe([(0, 0), (1, 0, 'pool', dict(flat=2.05))], 30, 'pool', b=0, tint=(1.05, 1.12, 1.12))
+
 # ------------------------------------------------------------------ writing it down
 SHEET = {}
 def mean(tile):
@@ -297,7 +401,7 @@ def farcopy(name, rays):
         else: C = np.clip(C, 0, 1) ** 2.2 * mean(t) * (1.9 if k == 'glow' else 1)
         L.append((P, N, U * 0, np.clip(C, 0, 1) ** (1 / 2.2), T))
     q = np.cumsum([0] + [len(x[0]) for x in L]); p.f = [('far', *[np.concatenate([x[i] for x in L]) for i in range(4)], np.concatenate([x[4] + q[i] for i, x in enumerate(L)]))]; v = list(p.bake(rays)['far']); v[0] = np.round(v[0] * 128) / 128; v[1] = np.round(unit(v[1]) * 16) / 16; v[3] = np.round(np.clip(v[3], 0, 1) * 48) / 48; return {'far': v}
-KINDS = dict(bench=['d_bench'], nest=['d_nest', 'd_chick'], cave=['d_cave'], wreck=['d_wreck'], harp=['d_harp'], ruin=['d_ruin', 'd_turn', 'd_door', 'd_mural_sun', 'd_mural_fish', 'd_mural_peak'], spring=['d_spring'], gate=['d_gate', 'd_leaf', 'd_bar'], tree=['d_tree'])
+KINDS = dict(bench=['d_bench'], nest=['d_nest', 'd_chick'], cave=['d_cave'], wreck=['d_wreck'], harp=['d_harp'], ruin=['d_ruin', 'd_turn', 'd_door', 'd_mural_sun', 'd_mural_fish', 'd_mural_peak'], spring=['d_spring'], gate=['d_gate', 'd_leaf', 'd_bar'], tree=['d_tree'], den=['d_den', 'd_drape', 'd_dinghy'], shrine=['d_shrine', 'd_bell', 'd_pool'])
 if __name__ == '__main__':
     A = sys.argv[1:]; only = A[A.index('--only') + 1].split(',') if '--only' in A else list(KINDS); rays = 10 if '--fast' in A else 36; os.makedirs(A[0], exist_ok=True)
     for kind in only:

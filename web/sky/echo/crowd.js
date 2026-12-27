@@ -13,8 +13,9 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createBodies, G } from './crowd_body.js';
 import { createWay, groundOf, GATE, BOX } from './crowd_way.js';
+const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // SPEED: the one of Math is slow on every phone
 
-const { sin, cos, max, min, abs, PI, hypot, atan2, floor } = Math, TAU = PI * 2, R = Math.random, some = l => l[floor(R() * l.length)], wrap = a => a - TAU * Math.round(a / TAU), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k)), rnd = (a, b) => a + R() * (b - a), bump = k => sin(clamp(k, 0, 1) * PI);
+const { sin, cos, max, min, abs, PI, atan2, floor } = Math, TAU = PI * 2, R = Math.random, some = l => l[floor(R() * l.length)], wrap = a => a - TAU * Math.round(a / TAU), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k)), rnd = (a, b) => a + R() * (b - a), bump = k => sin(clamp(k, 0, 1) * PI);
 // the chairs of the terrace, when the garden does not say them itself
 export const outSeats = (plan, yard) => (yard?.OUT_TABLES || []).flatMap(([t, x, z, turn, kind]) => plan.KINDS[kind].seats.map(([a, b], i) => { const c = cos(turn), s = sin(turn), dx = a * c + b * s, dz = -a * s + b * c; return { id: `${t}.${i}`, table: t, room: 'garden', x: x + dx, y: 0, z: z + dz, yaw: plan.KINDS[kind].r ? atan2(-dx, -dz) : atan2(-b * s, -b * c) }; }));
 
@@ -34,7 +35,8 @@ const SERVERS = [work_('s1', 166, 'tray', 'dish', 'plate', 'menu', 'bat'), work_
 export async function createCrowd({ look, at, seats = [], food = () => {}, plan, yard = null, inn = null, kitchen = null, garden = null, t = null }) {
   const out = seats.some(s => s.room === 'garden') ? [] : outSeats(plan, yard), chairs = [...seats, ...out].map(s => ({ ...s })), seat = new Map(chairs.map(s => [s.id, s])), { FLOOR, TABLE_H, SEAT_H, BAR, DOORS, KITCHEN } = plan;
   const B = await createBodies(look, [...PARTIES.flatMap(p => p.who), ...SERVERS, ...COOKS, ...BARS]), all = B.all, held = new Set(), used = new Map(); let i0 = 0;
-  const way = createWay({ solids: groundOf(plan, yard, inn, garden, kitchen), seats: chairs, plan, box: BOX, start: GATE });
+  const pause = () => new Promise(r => setTimeout(r, 12)); await pause(); const ground_ = groundOf(plan, yard, inn, garden, kitchen); await pause();
+  const way = createWay({ solids: ground_, seats: chairs, plan, box: BOX, start: GATE }); await pause();
 
   // ---------------------------------------------------------------- steam: soft puffs above what is hot
   const HOT = 9, PUFF = 3, steam = (() => {
