@@ -201,6 +201,7 @@ export const LANDS = {
     { id: 'bw_wreck', kind: 'wreck', level: 9 },
     { id: 'bw_ruin', kind: 'ruin', level: 12 },
     { id: 'bw_tree', kind: 'tree', level: 13 },
+    { id: 'bw_shrine', kind: 'shrine', level: 8 },
     { id: 'bw_gate_orchard', kind: 'gate', level: 10 },
     { id: 'bw_gate_root', kind: 'gate', level: 16 },
   ] },
