@@ -48,8 +48,8 @@ export async function dressRoad(X, { cow, group, slag = [], pack = () => null })
   for (const h of C.hazards) if (h.cow) lay('hammer_frame', h.x, h.y - 8, h.z);
   const [g2, g3] = cow.gates; lay('gate2', g2.x, 0, g2.z, PI / 2); lay('gate3', g3.x, 0, g3.z, PI / 2);
   const lift = cow.lift; lay('lift', lift.low.x, .1, lift.low.z); lay('lift', lift.high.x, .1, lift.high.z);
-  const still = {}, afar = {}, whole = (k, light) => { const g = together(lots[k].map(([n, m]) => [G.geo(n, light), m])), m = solid(g); own.push(g); m.name = 'cow look ' + k + (light && !low ? ' afar' : ''); return m; };
-  for (const k in lots) { still[k] = whole(k, low); if (low) continue; const m = whole(k, true); m.visible = false; m.geometry.computeBoundingBox(); afar[k] = { m, b: m.geometry.boundingBox, on: false }; } // a stretch you are not near is drawn in its light form, its shadow too
+  const SHADE = 30; /* metres: a shadow further away is not in the picture of the light */ const still = {}, afar = {}, whole = (k, light) => { const g = together(lots[k].map(([n, m]) => [G.geo(n, light), m])), m = solid(g); own.push(g); m.name = 'cow look ' + k + (light && !low ? ' afar' : ''); return m; };
+  for (const k in lots) { still[k] = whole(k, low); if (low) continue; const m = whole(k, true); m.visible = false; m.geometry.computeBoundingBox(); afar[k] = { m, b: m.geometry.boundingBox, on: false }; } // a stretch you are not near is drawn in its light form
   // ---- what moves
   const hung = (n, g, [x, y, z], turn = 0) => { const m = solid(geo(n)), h = new THREE.Group(); h.position.set(g.x, 0, g.z); h.rotation.y = PI / 2; h.add(m); group.add(h); m.position.set(x, y, z); m.rotation.z = turn; return m; };
   const door = hung('gate2_door', g2, G.at.gate2_door), wheel = hung('gate2_wheel', g2, G.at.gate2_wheel), up = G.at.gate2_door[1], left = hung('gate3_door', g3, [-1.35, 0, -.4]), right = hung('gate3_door', g3, [1.35, 6, -.4], PI);
@@ -73,7 +73,7 @@ export async function dressRoad(X, { cow, group, slag = [], pack = () => null })
       rams.forEach((h, i) => { O.position.set(h.x, h.y, h.z); O.rotation.set(0, 0, h.ang(t)); O.scale.set(1, 1, 1); O.updateMatrix(); ram.setMatrixAt(i, O.matrix); }); ram.instanceMatrix.needsUpdate = true; ram.visible = me.x < -150; chain.rotation.x = v.ang(t);
       const on = me.x < g3.x - .5; if (on !== lonely) { lonely = on; F.alone(lands, on); }
       if (less) { hush(0, me.x < -116); hush(1, me.x < g3.x - 3); }
-      for (const k in afar) { const q = afar[k], d = hypot(max(q.b.min.x - me.x, 0, me.x - q.b.max.x), max(q.b.min.z - me.z, 0, me.z - q.b.max.z)), out = rest[1] && AWAY.includes(k); q.on = d > (q.on ? 5 : 7); still[k].visible = !out && !q.on; q.m.visible = !out && q.on; }
+      for (const k in afar) { const q = afar[k], d = hypot(max(q.b.min.x - me.x, 0, me.x - q.b.max.x), max(q.b.min.z - me.z, 0, me.z - q.b.max.z)), out = rest[1] && AWAY.includes(k); q.on = d > (q.on ? 5 : 7); still[k].visible = !out && !q.on; q.m.visible = !out && q.on; q.m.castShadow = d < SHADE; }
     },
     dispose() { hush(0, false); hush(1, false); if (lonely) F.alone(lands, false); w.look.part?.(lands); F.dispose(); for (const o of own) o.dispose?.(); },
   };
