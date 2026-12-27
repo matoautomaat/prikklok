@@ -19,3 +19,8 @@ test('ride stands beside the quest line lying and under it upright', async () =>
     }
   } finally { await b.close(); }
 });
+test('the quest marker keeps clear of the button and of its own long words', () => {
+  const s = read('quest_mark.js').match(/function measure\(\) \{.*\}/)[0], box = q => ({ '.sky-mini:not([hidden])': { right: 102, bottom: 98 }, '.qu-line:not([hidden])': { right: 224, bottom: 179 }, '.pl-ride': ride })[q]; let ride = { right: 288, bottom: 155 };
+  const map = wide => new Function('win', 'root', 'e', `let W, H, box, map; ${s} measure(); return map;`)({ innerWidth: 844, innerHeight: 390 }, { querySelector: q => ({ getBoundingClientRect: () => box(q) }) }, { lastChild: { offsetWidth: wide } });
+  assert.deepEqual(map(50), [328, 231]); assert.deepEqual(map(140), [364, 231]); ride = { right: 0, bottom: 0 }; assert.deepEqual(map(50), [264, 231]);
+});
