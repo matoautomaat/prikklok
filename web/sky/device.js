@@ -47,6 +47,8 @@ export function deviceTier(touch) {
   const tier = chooseTier(sums, about);
   write({ v: 3, tier, sums: Math.round(sums), at: Date.now() }); return tier;
 }
+// what strength() said when it was measured, for the speed report: only with that number can the limit in chooseTier be set by real phones. Not measured (the picture was chosen by hand): undefined
+export const scoreOf = () => { const s = read().sums; return Number.isFinite(s) ? s : undefined; };
 // how sharp it could be last time: start there, so the first seconds are smooth too
 export const lastStep = tier => { const d = read(); return d.tier === tier && Number.isInteger(d.step) ? Math.max(0, Math.min(SHARP.length - 1, d.step - 1)) : 0; };
 export const keepStep = (tier, step) => write({ ...read(), v: 3, tier, step });
