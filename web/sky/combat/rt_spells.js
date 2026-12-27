@@ -2,7 +2,7 @@
 // calls replay on the server, every choice comes from the fight itself. Every beat of every spell is one event, `spell`:
 // {skill, rank, stage, yaw, targets: [ids], at}. stage: wind, start, pulse, peak, land, break, end.
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
-import { SPELLS, FORCE, forceOf, POINTS, CHARGE, needOf, storeOf, isUltimate, chargesIn } from '../echo/rules/spells.js';
+import { SPELLS, FORCE, forceOf, POINTS, CHARGE, needOf, storeOf, isUltimate, chargesIn, CHARGES, FULL_COSTS, worthOf } from '../echo/rules/spells.js';
 import { SKILLS } from './rt_skills.js';
 import { DT, clamp, contains, disc, dist, emit, follow, lane, spot, tick, trace, turn, yawTo, soil } from './rt_space.js';
 import { field, heal, hit, hold } from './rt_hits.js';
@@ -12,7 +12,8 @@ import { WAND } from './rt_wand.js';
 import { broad } from './rt_broad.js';
 import { answer } from './rt_added.js'; // BAG
 import { refusedTwo } from './rt_does_two.js'; // SPELLS-TWO
-import { foresee, end } from './rt_finale.js'; // FINALE
+import { foresee, whole, may, end } from './rt_finale.js'; // FINALE
+import { star } from './rt_full.js'; // FULL
 export * from '../echo/rules/spells.js';
 
 const BODY = .35, BIG = .95; // floor there must be behind a body; how much wider a boss is
@@ -45,7 +46,7 @@ export function charge(F, points) { if (F.horde) points *= FORCE.soon; // WICKS
   for (const id of F.stats.skills) if (SPELLS[id]) h.charge[id] = Math.min(needOf(id, F.stats.cdr, F.stats.up?.[id]) * storeOf(id, F.stats.up?.[id]), (h.charge[id] || 0) + points);
 }
 export const chargeStart = (skills, cdr = 0, more = 0) => Object.fromEntries(skills.filter(id => SPELLS[id]).map(id => [id, Math.min(needOf(id, cdr) * storeOf(id), needOf(id, cdr) * CHARGE[SPELLS[id].class].start + more)])); // BAG: more
-const spend = (F, id) => { F.hero.charge[id] = Math.max(0, (F.hero.charge[id] || 0) - needOf(id, F.stats.cdr, F.stats.up?.[id])); };
+const spend = (F, id, n = 1) => { F.hero.charge[id] = Math.max(0, (F.hero.charge[id] || 0) - n * needOf(id, F.stats.cdr, F.stats.up?.[id])); };
 export const nearly = (F, id) => !F.hero.rage && (F.hero.charge[id] || 0) + POINTS.third >= needOf(id, F.stats.cdr, F.stats.up?.[id]); // a cut away from it
 
 // Who stands in this shape, nearest first, the one you look at before all. Never through a wall.
@@ -121,6 +122,7 @@ export function refused(F, id, aim) {
 }
 export function openSpell(F, id, aim) {
   const h = F.hero, p = F.player, s = sum(F, id), held = id === 43 || id === 46;
+  const first = isUltimate(id) && gemsNow(F, id) >= CHARGES && may(F) ? star(F) : null; if (first) { F.target = first; aim = yawTo(p, first); } if (h.filmed) h.filmed[id] = false; // FULL
   const a = { kind: held ? 'channel' : 'cast', skill: id, rank: s.rank, n: -1, t: -DT, duration: s.busy * DT, contact: s.wind * DT, yaw: aim, aim,
     combo: 0, next: Infinity, pulses: 0, paid: false, charge: 0, s, aimed: Math.abs(turn(aim - (F.target ? yawTo(p, F.target) : aim))) > .6,
     target: [1, 43, 46].includes(id) ? F.target : null, list: [] };
@@ -131,14 +133,14 @@ export function openSpell(F, id, aim) {
   if (id === 45) a.at = more.at = beside(F, aim + 1.1, 1.2);
   if (id === 46) { a.need = needs(F, a.target); more.time = a.need * DT; more.targets = [a.target.id]; }
   tell(F, id, 'wind', p, more);
-  foresee(F, a, s, within); // FINALE
+  if (first) a.full = true; if (!first || !whole(F, a, first, FULL)) { a.full = false; foresee(F, a, s, within); } // FINALE, FULL
   return a;
 }
-export const finish = F => end(F, works); // FINALE: the first thing of the step after its film
+export const finish = F => end(F, works, FULL); // FINALE: the first thing of the step after its film
 // It really works from here on: one use is gone, and it counts for your rank.
 function works(F, a) {
   a.paid = true; a.pulses++;
-  spend(F, a.skill); if (isUltimate(a.skill)) F.hero.casts = (F.hero.casts || 0) + 1 /* PACKS: greatLeft in rt_herd.js */, F.hero.great = { id: a.skill, until: F.t + (OVER[a.skill] || 0) * DT }; // GREAT
+  spend(F, a.skill, a.full ? FULL_COSTS : 1); if (isUltimate(a.skill)) F.hero.casts = (F.hero.casts || 0) + 1 /* PACKS: greatLeft in rt_herd.js */, F.hero.great = { id: a.skill, until: F.t + (OVER[a.skill] || 0) * DT }; // GREAT
   emit(F, 'cast', F.player, { element: SKILLS[a.skill].element, skill: a.skill, rank: a.rank, shape: null });
 }
 // Broken off by a dodge or a hard blow. Before it works it costs nothing and nothing comes of it later.
@@ -315,7 +317,7 @@ const STEPS = {
   40(F, a, n, s) {
     if (n !== s.wind) return;
     works(F, a);
-    const time = s.lasts * DT;
+    const time = s.lasts * DT * worthOf(F.hero, 40); // FULL
     F.hero.rage = { until: F.t + time, most: time, add: 0, k: s.harder, more: s.more, claws: s.claws };
     tell(F, 40, 'start', F.player, { time });
   },
@@ -429,6 +431,7 @@ const STEPS = {
 // Spells from their own files get everything they need handed to them: they import nothing from here.
 const T = { DT, works, done, stop: stopSpell, tell, blow, send, within, reachable, ring, field, heal, hit, hold, emit, sum, foesOf, alive, disc, lane, spot, trace, dist, yawTo, turn, clamp, even: v => even(v), open: openSpell, cast: castSpell, followed, clouded, kept: F => { kept(F); helpers(F); } /* MIRROR: rt_does_mirror.js casts them again */ };
 const always = DOES.filter(d => d.always);
+const FULL = { over: OVER, cast: castSpell, flying, always: (F, id) => { for (const d of always) if (d.id === id && id !== 55) d.always(F, T); } }; // FULL: what rt_full.js needs of a spell; the mirrors begin when you do
 for (const d of DOES) { if (STEPS[d.id]) throw new Error('spell twice: ' + d.id); STEPS[d.id] = (F, a, n, s) => d.step(F, a, n, s, T); if (d.stays) STAYS.push(d.id); }
 function move(F, a, n, s) {
   if (n !== s.wind) return;

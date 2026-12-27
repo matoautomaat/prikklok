@@ -3,7 +3,7 @@ import { BY_ID } from '../echo/rules/species.js';
 import { DT, emit, cone, disc, lane, yawTo, dist, trace, spot, clamp, turn, contains } from './rt_space.js';
 import { heal, hurt, tickStatuses, field } from './rt_hits.js';
 import { blowIn, full, herded, lifeIn } from './rt_herd.js'; // PACKS
-import { framed, gaze, into } from './rt_sight.js'; // SIGHT: nobody strikes from outside the picture
+import { framed, gaze, into, steady } from './rt_sight.js'; // SIGHT: nobody strikes from outside the picture
 import { AGAIN, COUNTER, forceOf, lifeOf, natureOf } from './rt_nature.js';
 import { GIANTS, LIGHT } from './rt_kits.js';
 import { joints, ended, rammed, curve, pour, MIGHT, reachOf, partsOf, hush as silence } from './rt_joints.js'; // GIANT
@@ -452,8 +452,18 @@ function changePhase(F, e, phase) {
 
 // A rock or a wall between you: it comes round it, or the two of you would stand there for ever.
 const TURNS = [0, .8, 1.5, 2.2, -.8, -1.5, -2.2];
+// A giant is wide: you slip between two stones and it stands pressed against them. After 2.5 seconds without seeing you it goes back to the middle of its place and tries again from there.
+const TRIED = 2.5;
+function anew(F, e, step) {
+  const h = e.yard || e.home; if (!e.boss || !h) return false;
+  if (!e.anew) { e.tried = (e.tried || 0) + DT; if (e.tried < TRIED) return false; e.anew = true; }
+  const left = dist(e, h), was = { x: e.x, z: e.z }; if (left > .01) Object.assign(e, trace(F, e, yawTo(e, h), Math.min(left, step * 1.3)));
+  if (left < 1 || dist(e, was) < step * .3) { e.anew = false; e.tried = 0; e.round = null; }
+  return true;
+}
 function around(F, e) {
   const step = rate(e) * (e.slow && !e.boss ? .9 : 2.6 * cold(e)), way = yawTo(e, F.player);
+  if (anew(F, e, step)) return;
   const r = e.round ||= { side: F.rand() < .5 ? -1 : 1, time: 0, yaw: way };
   r.time -= DT;
   if (r.time <= 0) { // SPEED: first the way you went yourself, or back to where it last saw you: that is how it gets out from behind a long wall
@@ -491,7 +501,7 @@ function plain(F, e, d, kit) {
   const in_ = d <= near(e, kit), seen = !(kit.plain.far || herded(e)) || framed(F, e) /* SIGHT */;
   if (seen && inView(F, e) && !((e.next || in_ && e.count) && F.t - (e.done || 0) > 2.6)) { // kept from striking for long: first a normal one, that one comes down
     const s = e.queue && kit.strings.find(s => s.steps[0].id === e.queue && d >= s.from && d <= s.to) || ability(F, e, d, kit), at = s && hurtsAt(F, e, s.steps[0]);
-    if (s && !full(F, e) /* PACKS */ && !F.enemies.some(q => q !== e && q.hp > 0 && q.string) && !patient(F, soonest(at)) && !clash(F, e, at, true)) { e.queue = e.next = null; used(F, e, s, kit); take(F, e, s); begin(F, e, s.steps[0]); return; }
+    if (s && steady(F, e) && !full(F, e) /* PACKS */ && !F.enemies.some(q => q !== e && q.hp > 0 && q.string) && !patient(F, soonest(at)) && !clash(F, e, at, true)) { e.queue = e.next = null; used(F, e, s, kit); take(F, e, s); begin(F, e, s.steps[0]); return; }
   }
   if (seen && in_ && may(F, e) && !clash(F, e, [kit.plain.far ? .5 : .4])) { const n = e.next; e.next = null; strike(F, e, kit, shareOf(e), n, rowOf(e, kit.plain.id)[1]); return; }
   if (e.stationary) return;
@@ -581,7 +591,7 @@ function act(F, e) {
   // Looking is dear on the mountain: one in four ticks, each animal on its own.
   if (e.sees === undefined || (F.frame + e.index) % 4 === 0) e.sees = F.visible(e, p, true);
   const sees = e.sees;
-  if (sees) { e.round = null; if (e.saw) { e.saw.x = e.x; e.saw.y = e.y; e.saw.z = e.z; } else e.saw = { x: e.x, y: e.y, z: e.z }; }
+  if (sees) { e.round = null; e.anew = false; e.tried = 0; if (e.saw) { e.saw.x = e.x; e.saw.y = e.y; e.saw.z = e.z; } else e.saw = { x: e.x, y: e.y, z: e.z }; }
   if (kitOf(e)) { if (e.boss && calling(F, e)) return; /* RHYTHM */ think(F, e, d, sees); return; }
   if (beside(F, e, d)) return;
   if (e.rest <= 0 && still(F, e) && !(F.quiet > F.t) && sees && reaches(e, d) && shown(F, e)) begin(F, e);
