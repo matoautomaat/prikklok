@@ -1,6 +1,6 @@
 // THE DREAM CLIMB: somebody who climbs it by the rules alone: walks to the edge, waits for what moves, jumps once and steers to the middle of the
 // next piece. The tests use it, and a play in the browser too. go(p, t, inp) fills inp for one step.
-//   P: layout(), of: the solids of every piece (plan.js hang). sloppy: 1.. = takes off early or late and aims a little beside it
+//   P: layout(), of: the solids of every piece (dream_plan.js hang). sloppy: 1.. = takes off early or late and aims a little beside it
 export function climber(P, of, { sloppy = 0 } = {}) {
   let r = sloppy * 7919 + 1; const dice = () => (sloppy ? (r = r * 16807 % 2147483647) / 2147483647 - .5 : 0), { hypot, sin, cos, max, abs } = Math; let on = -1, late = 0, side = 0;
   return (p, t, inp) => {
