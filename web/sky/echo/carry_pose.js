@@ -3,13 +3,13 @@
 //   const H = createHold();   H.take(c, P)   H.body(c, dt)  (X.body)   H.place(dt)  after the hero is drawn   H.k 0..1 how far up in your arms   H.off()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { G, MOVES } from './folk_moves.js';
-import { createDrape } from './drape.js';
+import { createDrape } from './drape.js'; import { ROBE } from './tales/men.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ease = k => k * k * (3 - 2 * k), { sin, cos, min, max, exp, atan2, asin, PI } = Math;
 // how somebody lies in your arms, for a hero of 1.7 m (metres, in your own axes: x to your left, z ahead). back: how far the trunk leans back; turn: the chest a little to the front; thigh: out, up, ahead, in the axes of who is carried
 export const LIES = { back: 0.86, turn: 0.2, at: [0.05, -0.05, 0.19], thigh: [0.09, -0.42, 0.9], lap: [-0.98, -0.55, -0.76, 0.78, 0.66, 0.72] };
 // a skirt in your arms: turn of the front, back and sides, how long they still are, how wide (a wide dress is gathered), and how far the shins point ahead
-export const SKIRTS = { tove: [-0.92, -0.72, -0.8, 0.62, 0.6, 0.6, 0.6, 0], eira: [-0.86, -0.72, -0.76, 0.6, 0.56, 0.58, 0.36, 0.3], elowen: [-0.86, -0.7, -0.76, 0.74, 0.68, 0.7, 0.42, 0.25], maud: [-0.86, -0.7, -0.76, 0.74, 0.68, 0.7, 0.42, 0.25], braid: [-0.84, -0.36, -0.6, 0.9, 0.88, 0.9, 0.5, 0.12] };
+export const SKIRTS = { tove: [-0.92, -0.72, -0.8, 0.62, 0.6, 0.6, 0.6, 0], eira: [-0.86, -0.72, -0.76, 0.6, 0.56, 0.58, 0.36, 0.3], elowen: [-0.86, -0.7, -0.76, 0.74, 0.68, 0.7, 0.42, 0.25], maud: [-0.86, -0.7, -0.76, 0.74, 0.68, 0.7, 0.42, 0.25], braid: [-0.84, -0.36, -0.6, 0.9, 0.88, 0.9, 0.5, 0.12], orin: ROBE, kael: ROBE, vesperman: ROBE };
 const TROUSERS = new Set(['neris', 'juno', 'samira', 'una', 'tove', 'shuo']); // legs that may be seen under an open coat
 const RIGHT = 1; // which hand of folk.js is away from you
 const REACH = { behind: [0.28, -0.07, -0.13], under: [0.34, -0.25, 0.06] }; // where your hands are on the one you carry: up the back and through to the far side, along the thigh
