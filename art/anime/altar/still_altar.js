@@ -3,6 +3,7 @@ const WY=700;
 function water(g,up,f,o={}){const k=o.k||1;g.fillStyle='#07040c';g.fillRect(0,WY,1920,1080-WY);
  for(let y=0;y<1080-WY;y+=1){const u=y/(1080-WY),a=(1.2+13*u*u)*k,dx=a*Math.sin(y*.5/(1+u*5)+f*.16)+a*.5*Math.sin(y*.23/(1+u*3)-f*.11+2),dy=1.6*u*Math.sin(y*.33+f*.2);g.globalAlpha=.80-.34*u;g.drawImage(up,0,cl(WY-1-y*1.04+dy,0,WY-1),1920,1,dx-24,WY+y,1968,1.6)}g.globalAlpha=1;
  g.fillStyle=lin(g,0,WY,0,1080,[0,'rgba(8,2,14,.30)'],[.4,'rgba(5,2,12,.52)'],[1,'rgba(3,2,10,.80)']);g.fillRect(0,WY,1920,1080-WY);
+ {g.globalCompositeOperation='screen';g.fillStyle=lin(g,0,WY,0,WY+150,[0,'rgba(255,110,80,.30)'],[.35,'rgba(200,60,70,.12)'],[1,'rgba(120,30,80,0)']);g.fillRect(0,WY,1920,150);blob(g,960,1080,1000,150,[90,40,190],.30);g.globalCompositeOperation='source-over'}
  g.globalCompositeOperation='screen';for(const[x,y,rx,al]of o.rings||[]){for(const[q,w,b]of[[1,3.4,1],[.93,1.8,.5],[.72,2.2,.45]]){g.strokeStyle=`rgba(255,196,190,${al*b})`;g.lineWidth=w;g.beginPath();g.ellipse(x,y,rx*q,rx*q*.17,0,0,TAU);g.save();g.beginPath();g.rect(0,WY,1920,400);g.clip();g.beginPath();g.ellipse(x,y,rx*q,rx*q*.17,0,0,TAU);g.stroke();g.restore()}}g.globalCompositeOperation='source-over'}
 // he stands small on the water, seen from behind
 function smallHero(g,x,y,z,f){g.save();g.translate(x,y);g.scale(z,z);const D='#0b0813';

@@ -56,4 +56,4 @@ const frame3=(y,z,p,side)=>{y=V.nrm(y);z=V.nrm(V.add(z,V.mul(y,-V.dot(y,z))));co
 function sign(gap=0,o={}){const L=[],lean=(o.lean||22)*D2;for(const s of[1,-1]){const y=[-s*Math.sin(lean),Math.cos(lean),0],z=[s*Math.cos(lean),Math.sin(lean),0],m=[0,0,1,...y,...z,s*(9.0+gap),0,0];
   const tip=(k,A)=>{const F=FING[k];let a=-A[0]*0,x=0,yy=0,ang=0;let py=F.b[1],pz=F.b[2];for(let j=0;j<3;j++){ang+=A[j]*D2;py+=Math.cos(ang)*F.L[j];pz-=Math.sin(ang)*F.L[j]}return s*(m[9]+y[0]*py+z[0]*pz)-F.r[3]}; // distance of the tip to the middle
   const fit=(k,p,d,sp,x0=0)=>{let a=-40,b=70;for(let i=0;i<30;i++){const c=(a+b)/2;tip(k,[c,p,d])-gap>x0?a=c:b=c}return[a,p,d,sp]};
-  const f=s>0;L.push({side:1,m,pose:{i:fit('i',26,14,-2),m:fit('m',22,13,0),r:[58,116,82,1],l:fit('l',12,8,3),T:f?[[.42,.90,-.44],[.14,.86,-.95],[-.06,.5,-1]]:[[.60,.86,-.44],[.46,.86,-.9],[.16,.66,-1]],Tn:[1,.25,.2]}})}return L}
+  const f=s>0;L.push({side:1,m,pose:{i:fit('i',26,14,-2),m:fit('m',22,13,0),r:[4,146,58,1],l:fit('l',12,8,3),T:f?[[.42,.90,-.44],[.14,.86,-.95],[-.06,.5,-1]]:[[.60,.86,-.44],[.46,.86,-.9],[.16,.66,-1]],Tn:[1,.25,.2]}})}return L}
