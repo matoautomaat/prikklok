@@ -244,7 +244,7 @@ const FRAG = `
   float up = N.y * 0.5 + 0.5; vec3 amb = mix( skDown, skUp, smoothstep( 0.12, 0.85, up ) );
   vec3 shade = skShade * skTint * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh );
   #ifdef SK_SKIN // skin keeps its blood in the shade: peach and rose, never grey
-    shade = mix( shade, vec3( 1.16, 0.83, 0.82 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ) * ( 1.0 - 0.85 * skNight );
+    shade = mix( shade, vec3( 1.07, 0.91, 0.88 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ) * ( 1.0 - 0.85 * skNight );
   #endif
   vec3 sun = skSunCol * mix( 0.93, 1.05, smoothstep( 0.55, 1.0, h ) );
   float edge = smoothstep( 0.25, 0.75, lit ) * smoothstep( 1.0, 0.8, lit ); // the thin warm line where light meets shade
@@ -717,9 +717,9 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   // On a phone the light figure throws the shadow of a person: nobody sees the difference, and it is a quarter of the work. What the lens sees
   // is chosen before the shadows are drawn, so for the shadow the two may change places for a moment. figures: the people (people.list)
-  let figures = null; const shades = new Set(), turned = [], fit = sun.shadow.updateMatrices, back = () => { for (const c of turned) { for (const m of c.near) m.visible = true; c.away.visible = false; } turned.length = 0; for (const m of shades) m.visible = false; };
+  let figures = null; const shades = new Set(), turned = [], plates = [], fit = sun.shadow.updateMatrices, back = () => { for (const c of turned) { for (const m of c.near) m.visible = true; c.away.visible = false; } turned.length = 0; for (const m of plates) m.geometry = m.userData.full; plates.length = 0; for (const m of shades) m.visible = false; };
   // shades: meshes that are only there for the shadow (nature.js: the light trees)
-  sun.shadow.updateMatrices = function (l) { for (const m of shades) m.visible = m.count > 0; if (figures && T.name !== 'high') for (const c of figures.values()) if (!c.isFar && c.away && c.near[0]?.visible) { for (const m of c.near) m.visible = false; c.away.visible = true; turned.push(c); } fit.call(this, l); };
+  sun.shadow.updateMatrices = function (l) { for (const m of shades) m.visible = m.count > 0; if (figures && T.name !== 'high') for (const c of figures.values()) { const a = c.armour, u = a?.userData; if (u?.light && a.geometry === u.full) { a.geometry = u.light; plates.push(a); } /* WORN */ if (!c.isFar && c.away && c.near[0]?.visible) { for (const m of c.near) m.visible = false; c.away.visible = true; turned.push(c); } } fit.call(this, l); };
   function setTier(t) {
     T = of(t) || T; const low = T.name === 'low', was = shared.low; shared.low = low; stars.few = low; shadows(); for (const o of own) o.visible = T.outline;
     if (was !== low) { for (const m of mats.values()) m.needsUpdate = true; scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m instanceof Toon) m.needsUpdate = true; }); }
