@@ -4,6 +4,7 @@ import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { createCells } from '../cells.js';
 import { BASIN, BELLS, BRIDGE, FURROWS, GROVE, LIFT, HOIST, POOL, RAIL, RIVER, ROOF, ROOFS, ROOTS, SHELF, TOP, TOWER, TRACKS } from '../../places/bellwater.js';
 import { country } from './country.js';
+import { beds, board, meadow } from './meadow.js';
 import { HANGING, LAKES, go } from '../../places/bellwater_land.js';
 const { PI, sin, cos, abs, max, min, hypot, atan2, sqrt } = Math, TAU = PI * 2;
 export const COL = { wood: 0x9a6242, dark: 0x6b4130, plank: 0xc08a5a, red: 0xc4513d, tile: 0x3f7f86, tile2: 0x4f949a, ridge: 0xe8b95a, cream: 0xf4e2bf, stone: 0xcfc3a8, stone2: 0xb3a68c, bronze: 0xd9a13f, glow: 0xffe3a0, rope: 0xd8b98a, earth: 0x8a6444, jade: 0x7fbf9a };
@@ -51,7 +52,7 @@ function stair(M, s, low) {
 }
 const flat = (pts, w) => { const g = new T.BufferGeometry(), P = [], I = []; pts.forEach(([x, y, z], i) => { const a = pts[max(0, i - 1)], b = pts[min(pts.length - 1, i + 1)], d = hypot(b[0] - a[0], b[2] - a[2]) || 1, k = w * sin(PI * (i + .3) / (pts.length - .4)), nx = -(b[2] - a[2]) / d * k, nz = (b[0] - a[0]) / d * k; P.push(x - nx, y, z - nz, x + nx, y, z + nz); if (i) { const o = i * 2; I.push(o - 2, o - 1, o, o - 1, o + 1, o); } }); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) { const x = g.index.array; for (let i = 0; i < x.length; i += 3) [x[i + 1], x[i + 2]] = [x[i + 2], x[i + 1]]; g.computeVertexNormals(); } return g; };
 
-export function build({ C, w }) {
+export function build({ C, w, lang }) {
   const look = w.look, root = new T.Group(), g = C.ground, low = w.tier === 'low', parts = {}; root.name = 'bellwater'; const R = rand(77);
   const mat = look.toon({ kind: 'wood', vertexColors: true, gloss: .25 }), warm = look.toon({ kind: 'plain', vertexColors: true, glow: .55 });
   // SPEED: every piece goes into one drawing (echo/cells.js); far: small and low, so from there you do not see it. Only the rail is a drawing of its own
@@ -64,6 +65,7 @@ export function build({ C, w }) {
     M.put(lathe([[0, .9], [.34, .9], [.44, .5], [.36, 0], [0, 0]], 10), COL.wood, 7.4, .8, 45); M.put(lathe([[0, .5], [.22, .5], [.3, .24], [.22, 0], [0, 0]], 10), COL.jade, 9.4, .8, 45.1);
     for (const s of [-1, 1]) { M.beam(COL.red, [s * 3.1 - 1.4, g(-1.4, 33), 33], [s * 3.1 - 1.4, 4.4, 33], .2); M.slab(COL.stone, s * 3.1 - 1.4, .35, 33, .9, .6, .9); } M.box(COL.red, -1.4, 3.7, 33, 7, .24, .26); M.roof(-1.4, 4.3, 33, 4.5, 1.2, 1.1, { up: .7, top: .5 }); M.box(COL.cream, -1.4, 3.15, 33, 1.9, .7, .12);
   }, low ? 150 : undefined);
+  part('meadow', M => meadow(M, C, COL, low), low ? 60 : undefined); { const M = maker(low); beds(M, C, low); all.add(M.done(), { shade: false, far: low ? 60 : 110 }); } const name = board({ w, lang }); root.add(name.mesh);
   // ---- the marsh: stepping stones through the pool, lily leaves, an old pearl shell; and the lift with its ring of stones
   part('marsh', M => {
     for (const [a, b] of [[-45.6, 9], [-44, 6.6], [-42, 4.4], [-40.2, 2], [-38.6, -.6]]) { const [x, z] = go('croaker', a, b); M.slab(COL.stone, x, -.12, z, 1.5, .5, 1.3, { r: .5, yaw: a }); }
@@ -129,7 +131,7 @@ export function build({ C, w }) {
     root, parts, reeds, sail, fly() { up = 0; birds.visible = true; },
     set hoist(k) { hoist = k; },
     update(dt, me) {
-      T0 += dt; let touched = false; all.update(me); land.update(dt, me);
+      T0 += dt; let touched = false; all.update(me); land.update(dt, me); name.update(me);
       if (T0 > look0) { look0 = T0 + .3; ship ||= w.scene.getObjectByName('ship'); if (ship) { const d = hypot(max(-15 - me.x, 0, me.x - 7), max(55 - me.z, 0, me.z - 62)); ship.traverse(o => { if (o.name === 'line') o.visible = d < 6; else if (o.isMesh) { o.userData.shade ??= o.castShadow; o.castShadow = o.userData.shade && d < 18; } }); } } // the ink and the shadow of the ship: only where you can see them
       { const c = w.camera; eye.setFromProjectionMatrix(pv.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let n = 0; for (const q of spots) { ball.center.set(q.x, q.y + .8, q.z); const on = hypot(q.x - me.x, q.z - me.z) < (low ? 27 : 42) && eye.intersectsSphere(ball), i = on ? n++ : -1; if (i !== q.i) { q.i = i; touched = true; if (on) set(0, q, q.k ? q.dir ?? q.a : q.a); } } reeds.count = n; reeds.visible = n > 0; }
       if (spots.some(q => abs(q.x - me.x) < 2 && abs(q.z - me.z) < 2) || bent.size) spots.forEach((q, i) => { const dx = q.x - me.x, dz = q.z - me.z, d = hypot(dx, dz), want = d < 1.7 && abs(me.y - q.y) < 1.6 ? 1 - d / 1.9 : 0; if (!want && q.k < .01) { if (bent.delete(i)) { q.k = 0; set(i, q, q.a); touched = true; } return; } bent.add(i); q.k += (want - q.k) * (1 - Math.exp(-(want ? 14 : 4) * dt)); if (want) q.dir = atan2(dx, dz); set(i, q, q.dir ?? q.a); touched = true; }); if (touched) reeds.instanceMatrix.needsUpdate = true;
@@ -137,6 +139,6 @@ export function build({ C, w }) {
       for (const q of mist) q.m.position.x = q.x + sin(T0 * .12 + q.s) * 3;
       if (up >= 0) { up += dt; for (let i = 0; i < 7; i++) { const a = i * .9 + 2, r = 1 + up * (3 + i % 3), x = GROVE.x + sin(i * 2.4) * 5 + sin(a) * r * .6, z = GROVE.z + cos(i * 2.4) * 4 - r, y = g(GROVE.x, GROVE.z) + 3.4 + up * (2.2 + (i % 4) * .4), f = sin(up * 17 + i) * .8; for (const s of [0, 1]) { o.position.set(x, y, z); o.rotation.set(0, a + (s ? PI : 0), s ? -f : f); o.scale.setScalar(1); o.updateMatrix(); birds.setMatrixAt(i * 2 + s, o.matrix); } } birds.instanceMatrix.needsUpdate = true; if (up > 7) { up = -1; birds.visible = false; } }
     },
-    dispose() { all.dispose(); land.dispose(); root.removeFromParent(); root.traverse(q => { if (q.geometry && q.type !== 'Sprite') q.geometry.dispose(); }); tex.dispose(); fog.dispose(); },
+    dispose() { all.dispose(); land.dispose(); name.dispose(); root.removeFromParent(); root.traverse(q => { if (q.geometry && q.type !== 'Sprite') q.geometry.dispose(); }); tex.dispose(); fog.dispose(); },
   };
 }

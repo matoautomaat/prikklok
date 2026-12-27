@@ -11,6 +11,7 @@ import { GIANT } from '../echo/rules/giants.js';
 import * as L from './bellwater_land.js'; // the plan in numbers: how the land lies
 import { MOVED, UP, go } from './bellwater_land.js';
 import { country, SEEP } from './bellwater_country.js'; // what stands in the regions
+import { meadow } from './bellwater_meadow.js'; // flowers, stones and finds behind the wharf
 
 const { PI, hypot, atan2, sqrt } = Math, { GORGE } = L;
 export const WORLD = 2, PACK = false, PIECES = {}; // no pack of its own: echo/bellwater/build.js makes its few shapes, the trees are the ones everybody has
@@ -133,6 +134,7 @@ export function makeCourse({ level = 2 } = {}) {
   country(K, C, { at, near, STAG });
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 320, zones: [{ key: 'bellwater', z1: 200, z0: -340 }] });
   hideFood(C, 'bellwater'); // FOOD
+  meadow(K, C, { at, near }); // last: nothing else changes its place
   return C;
 }
 
