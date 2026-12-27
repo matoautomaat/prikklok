@@ -6,12 +6,12 @@
 // drawn (and asked) again. What comes back into the picture is always drawn at once. The answer comes a picture or two later, never do we wait for it.
 // In the same place: what is only a speck is left out, and what is far gets its simpler form (lighter.js). Nobody who owns such a thing has to know.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { simplify, pick, fit, createSlicer, wide, FINE } from './lighter.js'; import { request } from './thin.js';
+import { simplify, pick, fit, createSlicer, wide, squares, FINE } from './lighter.js'; import { request } from './thin.js';
 
 export const RULE = { near: 9, ask: 8, hide: 20, step: .6, far: .045, turn: .99996, sure: 2, speck: 5 }; // near: metres in which nothing is left out; ask: pictures between two questions; hide: most pictures left out in a row; step: metres you may move meanwhile, far: and for every metre it is away that much more; turn: cosine of what you may turn (half a degree) for what lies on the edge of the picture; sure: no's in a row before we believe it; speck: points on the screen
 const TURTLE = /^lt_/; // the turtles under the lands: they hardly move, so how far off they are is known well enough
 const NONE = 1 << 30; // the layer in which look.js tries new things out
-const SOFT = new Set(['alive:flat', 'dragons:soft', 'home light', 'wonders:shine', 'village spots', 'finds light', 'rainbow', 'giant:veils', 'mist_up']); // light and shade that lie still: these may be asked as well
+const SOFT = new Set(['alive:flat', 'dragons:soft', 'home light', 'wonders:shine', 'village spots', 'finds light', 'rainbow', 'giant:veils', 'mist_up', 'glass']); // light and shade that lie still: these may be asked as well
 
 // may it be asked: one plain, solid thing of the scenery. Not who moves by bones (but the turtles under the lands), not smoke and sparks (they may flash up at any moment), not the big batches and the meadow (they know themselves what is in view, and what is in them changes as you turn)
 export const askable = o => (!!o.isMesh || !!o.isPoints) && (!o.isSkinnedMesh || TURTLE.test(o.name)) && !o.isBatchedMesh && !Array.isArray(o.material) && (!o.material.transparent && !o.geometry.isInstancedBufferGeometry || SOFT.has(o.name)) && o.material.depthTest !== false && o.userData.always !== true;
@@ -28,9 +28,14 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
   if (!gl.createQuery || !draw) return { begin() {}, end() {}, get left() { return 0; }, dispose() {} };
   const S = createSlicer(renderer), ANY = gl.ANY_SAMPLES_PASSED_CONSERVATIVE, todo = [], painted = new WeakSet(), bare = new WeakSet(), blank = new WeakSet(), sizes = new WeakMap(); // bare: it may only be cut in squares, its corners stay
   const of = o => { let s = states.get(o); if (!s || s.m !== o.material) states.set(o, s = { m: o.material, ok: askable(o), id: ids++, last: -9, at: 0, no: 0, gone: false, wait: false, eye: new THREE.Vector3(), dir: new THREE.Vector3(), own: new THREE.Vector3(), d: 0, r: 0, scale: 1, t: -99, tiny: false, edge: true }); return s; };
+  // the legs of the turtle under your feet lie all round you, and yet each of them is far off: so per handful of triangles. It moves a little: measure() keeps some room for that
+  const parcels = new WeakMap(), L = new THREE.Vector3(), I4 = new THREE.Matrix4(); function nearest(o, g) {
+    let l = parcels.get(g); if (!l) { parcels.set(g, l = []); const P = g.attributes.position, I = g.index, n = Math.min(I ? I.count : P.count, g.userData.lite?.full > 0 ? g.userData.lite.full : 1e9); for (let i = 0; i < n; i += 48) { const b = new THREE.Box3(); for (let k = i; k < Math.min(n, i + 48); k++) b.expandByPoint(L.fromBufferAttribute(P, I ? I.getX(k) : k)); l.push(b); } }
+    L.copy(eye).applyMatrix4(I4.copy(o.matrixWorld).invert()); let d = 1e9; for (const b of l) d = Math.min(d, b.distanceToPoint(L)); return d;
+  }
   function measure(o, s) { // how far off, how big. Of many of one thing: the nearest. Now and then is enough
     if (n - s.t < 6 + s.id % 4) return; s.t = n; const g = o.geometry; s.d = 0; s.r = 99; if (o.isSkinnedMesh && !TURTLE.test(o.name) || o.isPoints) return; if (!g.boundingSphere) { if (!g.attributes.position?.array?.length) return; g.computeBoundingSphere(); }
-    const b = g.boundingSphere; if (!o.isInstancedMesh) { s.scale = o.matrixWorld.getMaxScaleOnAxis(); s.r = b.radius * s.scale; s.d = V.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(eye) - s.r; return; }
+    const b = g.boundingSphere; if (!o.isInstancedMesh) { s.scale = o.matrixWorld.getMaxScaleOnAxis(); s.r = b.radius * s.scale; s.d = V.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(eye) - s.r; if (s.d < 0 && o.isSkinnedMesh) s.d = nearest(o, g) * s.scale - s.r * .06; return; }
     if (o.count > 64) return; s.d = 1e9; s.r = 99; for (let i = 0; i < o.count; i++) { M.fromArray(o.instanceMatrix.array, i * 16).premultiply(o.matrixWorld); const k = M.getMaxScaleOnAxis(); if (k < .001) continue; s.scale = k; s.d = Math.min(s.d, V.copy(b.center).applyMatrix4(M).distanceTo(eye) - b.radius * k); }
   }
   // it went somewhere itself, a train that comes from behind a house
@@ -39,10 +44,10 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
   function rim(o, s) { if (!o.frustumCulled || o.isInstancedMesh || o.isSkinnedMesh || !(s.r > 0)) return true; const b = o.geometry.boundingSphere; if (!b) return true; V.copy(b.center).applyMatrix4(o.matrixWorld); for (let i = 0; i < 4; i++) if (F.planes[i].distanceToPoint(V) < s.r * 1.05) return true; return false; }
   const B = new THREE.Vector3(); function alive(o, g, m, mine) { // how coarse somebody may be, in metres of the model. Finer than a thing: you look at faces
     if (!ask() && !g.userData.lite || Object.hasOwn(o, 'onBeforeRender') || !g.attributes.position?.array?.length) return 0; if (!g.boundingSphere) g.computeBoundingSphere(); const k = o.matrixWorld.getMaxScaleOnAxis() || 1; if (!mine) return .03 / k; B.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const d = B.distanceTo(eye) - 1;
-    if (!g.userData.lite && ask() && todo.length < 40 && !m.isShaderMaterial && fit(g) && !todo.includes(g)) { sizes.set(g, k); todo.push(g); if (m.map) painted.add(g); if (m.alphaTest) bare.add(g); } return d > 2.5 ? d / zoom * size * .6 / k : 0; }
+    if (!g.userData.lite && ask() && todo.length < 40 && !m.isShaderMaterial && fit(g) && !todo.includes(g)) { sizes.set(g, k); todo.push(g); if (m.map) painted.add(g); if (m.alphaTest) bare.add(g); } return d > 2.5 ? d / zoom * size * .45 / k : 0; }
   let seer = null; const sliced = (g, o, m) => S && g.userData.lite?.cuts && (g.userData.sections || g.drawRange.start === 0 && g.drawRange.count === g.userData.lite.full) && o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh && o.frustumCulled && !m.wireframe && !g.isInstancedBufferGeometry;
   function put(self, c, scene, g, m, o, group, s, room) { // in the simplest form that looks the same from here
-    if (sliced(g, o, m)) { if (seer !== c || c !== cam) S.view(seer = c); return S.draw(o, g, s ? size / zoom : 0, s ? 0 : room, () => draw.call(self, c, scene, g, m, o, group)); } // of something wide only what is in view, and each part as fine as it is near
+    if (sliced(g, o, m)) { if (seer !== c || c !== cam) S.view(seer = c); return S.draw(o, g, s ? size / zoom * (g.attributes.aL && s.d > 0 ? 1.7 : 1) /* a room behind its windows, seen from the garden */ : 0, s ? 0 : room, () => draw.call(self, c, scene, g, m, o, group)); } // of something wide only what is in view, and each part as fine as it is near
     const f = g.userData.lite && room > 0 ? pick(g, room) : null; if (!f) return draw.call(self, c, scene, g, m, o, group);
     const r = g.drawRange, a = r.start, b = r.count; r.start = f.start; r.count = f.count; try { draw.call(self, c, scene, g, m, o, group); } finally { r.start = a; r.count = b; }
   }
@@ -66,7 +71,7 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
   renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || late(a.object) - late(b.object) || a.material.id - b.material.id || (a.materialVariant || 0) - (b.materialVariant || 0) || a.z - b.z || a.id - b.id);
   let job = null, away = 0; const ripe = []; // away: how many are being worked on elsewhere; ripe: what came back
   const work = () => { const end = performance.now() + 1.2; do { if (!job) { const r = ripe.shift(); if (r) { const [g, lists] = r; g.userData.lite = undefined; if (!fit(g)) continue; job = simplify(g, [], undefined, painted.has(g), sizes.get(g), lists); continue; }
-    const g = todo.shift(); if (!g) return; if (!fit(g)) continue; const f = ask(); if (f && !bare.has(g) && (!g.userData.sections || g.index)) { const was = g.index, o = { painted: painted.has(g), scale: sizes.get(g) || 1 }; g.userData.lite = { full: -1, forms: [] }; away++; (g.userData.sections ? f.parts(g, FINE, g.userData.sections, o) : f.ask(request(g, FINE, o))).then(l => { away--; if (g.index === was) ripe.push([g, l.map(q => ({ cell: q.cell, list: q.idx || q.list, ends: q.ends }))]); }); continue; } job = simplify(g, bare.has(g) ? [] : undefined, undefined, painted.has(g), sizes.get(g)); } if (job.next().done) { job = null; return; } } while (performance.now() < end); }; // a moment a picture
+    const g = todo.shift(); if (!g) return; if (!fit(g)) continue; const f = ask(); if (f && !bare.has(g) && (!g.userData.sections || g.index)) { const was = g.index, o = { painted: painted.has(g), scale: sizes.get(g) || 1 }; g.userData.lite = { full: -1, forms: [] }; away++; (g.userData.sections || wide(g, o.scale) ? f.parts(g, FINE, g.userData.sections, o, wide(g, o.scale) ? (I, at, n) => squares(I, at, n, g.attributes.position, o.scale) : null) : f.ask(request(g, FINE, o))).then(l => { away--; if (g.index === was) ripe.push([g, l.map(q => ({ cell: q.cell, list: q.idx || q.list, ends: q.ends, squares: q.squares }))]); }); continue; } job = simplify(g, bare.has(g) ? [] : undefined, undefined, painted.has(g), sizes.get(g)); } if (job.next().done) { job = null; return; } } while (performance.now() < end); }; // a moment a picture
   return {
     off: false, // to compare: everything is drawn, as before
     hurry() { while (job || todo.length || ripe.length) work(); }, // all that waits, now: for the measuring scripts

@@ -153,13 +153,13 @@ export function createFx(scene, look = null) {
         ${OUT}
       }` }));
   sprites.frustumCulled = false; sprites.renderOrder = 6; sprites.name = 'fx_sprites'; scene.add(sprites);
-  let head = 0, sFrom = 0, sNew = 0, sEnd = 0;
+  let head = 0, sFrom = N, sTo = 0, seek = 0, sTop = 0, sEnd = 0; const over = new Float64Array(N); // over: when each is done; the first free place, so there are few to draw: up to sTop there are some that still live
   function put(d, x, y, z, vx, vy, vz, scale = 1, delay = 0, col = d.col) {
-    const i = head; head = (head + 1) % N; if (sNew < N) sNew++;
+    while (seek < N && over[seek] > time) seek++; let i = seek++; if (i >= N) { seek = N; i = head; head = (head + 1) % N; } sFrom = Math.min(sFrom, i); sTo = Math.max(sTo, i + 1); sTop = Math.max(sTop, i + 1);
     const life = d.life * (1 - d.vary * Math.random()), c = col[(Math.random() * col.length) | 0], g = d.glow;
     aP.setXYZW(i, x, y, z, time + delay); aV.setXYZW(i, vx, vy, vz, life); aC.setXYZW(i, c.r * g, c.g * g, c.b * g, d.alpha);
     aS.setXYZW(i, d.s0 * scale, d.s1 * scale, d.g, d.cell[(Math.random() * d.cell.length) | 0] + Math.random() * 0.98); aM.setXYZW(i, d.mode, d.drag, d.spin, d.lit);
-    sEnd = Math.max(sEnd, time + delay + life);
+    sEnd = Math.max(sEnd, over[i] = time + delay + life);
   }
   // only what is new goes to the graphics card
   function send(list, first, from, n, max) { // first..max is the part that goes round; n < 0: all of it
@@ -172,7 +172,7 @@ export function createFx(scene, look = null) {
   }
 
   // ------------------------------------------------------------ 2. bent strips
-  const SEG = 36, M = 66, LIFT = 30, qg = new THREE.InstancedBufferGeometry(); // the first LIFT strips belong to the columns of steam
+  const SEG = look?.tier === 'low' ? 24 : 36, M = 66, LIFT = 30, qg = new THREE.InstancedBufferGeometry(); // the first LIFT strips belong to the columns of steam
   { const p = new Float32Array((SEG + 1) * 6), ix = []; for (let i = 0; i <= SEG; i++) { p[i * 6] = p[i * 6 + 3] = i / SEG; p[i * 6 + 1] = -1; p[i * 6 + 4] = 1; if (i < SEG) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } qg.setAttribute('position', new THREE.BufferAttribute(p, 3)); qg.setIndex(ix); }
   const B = pool(M, ['bP', 'bD', 'bC', 'bS', 'bT'], qg, M), [bP, bD, bC, bS, bT] = B; // place + birth, direction + life, colour + alpha, kind+chance r0 r1 width, turns height speed lit(+rough)
   const STROKE = `
@@ -466,9 +466,9 @@ export function createFx(scene, look = null) {
       runners.forEach(gone);
       weave(camera);
       if (!fixed && taker && camera) { V.set(taker.x, taker.y + 0.95, taker.z).project(camera); if (V.z < 1) U.hud.value.set(clamp(V.x, -1, 1), clamp(V.y, -1, 1)); }
-      if (sNew) { send(S, 0, sFrom, sNew, N); sFrom = head; sNew = 0; }
+      if (sTo) { send(S, 0, sFrom, sTo - sFrom, N); sFrom = N; sTo = 0; } seek = 0;
       if (dirty || bNew) { send(B, LIFT, bFrom, dirty ? -1 : bNew, M); dirty = false; bFrom = bHead; bNew = 0; }
-      const warm = time < 0.5; sprites.visible = warm || time < sEnd; strips.visible = warm || time < bEnd || steaming > 0; while (bTop > LIFT && until[bTop - 1] <= time) bTop--; qg.instanceCount = warm ? M : bTop > LIFT ? bTop : high; // nothing to draw: no draw call. The first half second always, so the shaders are ready
+      const warm = time < 0.5; sprites.visible = warm || time < sEnd; strips.visible = warm || time < bEnd || steaming > 0; while (sTop > 0 && over[sTop - 1] <= time) sTop--; sg.instanceCount = warm ? N : sTop; while (bTop > LIFT && until[bTop - 1] <= time) bTop--; qg.instanceCount = warm ? M : bTop > LIFT ? bTop : high; // nothing to draw: no draw call. The first half second always, so the shaders are ready
     },
     dispose() { for (const m of [sprites, strips, ribbons]) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } quad.dispose(); map.dispose(); runners.clear(); },
   };

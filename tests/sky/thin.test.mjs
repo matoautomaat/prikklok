@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { thin, request, createThinner, LEAST } from '../../web/sky/echo/thin.js';
+import { simplify, squares } from '../../web/sky/echo/lighter.js';
 import { createGather } from '../../web/sky/echo/gather.js';
 const run = g => { let r = g.next(), n = 0; while (!r.done) { r = g.next(); n++; } return { made: r.value, n }; };
 const forms = (g, cells, o) => { const r = request(g, cells, o); return run(thin(r.pos, r.idx, r.extra, r.cells)).made; };
@@ -32,4 +33,20 @@ test('loose things are joined only when the joined one can really be seen: never
   const scene = new THREE.Scene(), home = new THREE.Group(), paint = new THREE.MeshLambertMaterial(); scene.add(home); let held = true; const list = Array.from({ length: 12 }, (_, i) => { const o = new THREE.Mesh(new THREE.BoxGeometry(), paint); o.position.x = i * 2; home.add(o); return o; }); scene.updateMatrixWorld(true);
   const A = createGather({ scene, camera: null, renderer: { compileAsync: () => Promise.resolve() }, dress: m => m.clone(), waiting: () => held }), batch = () => scene.children.filter(o => o.name === 'gathered' && o.layers.mask), pic = async () => { A.step(3); await new Promise(r => setTimeout(r)); const b = batch(); for (const o of list) if (!o.layers.mask) assert.ok(b.length && !held, 'gone before the other is there'); };
   for (let i = 0; i < 40; i++) await pic(); assert.ok(list.every(o => o.layers.mask), 'still themselves'); held = false; for (let i = 0; i < 40; i++) await pic(); assert.equal(A.count, 12); assert.ok(list.every(o => !o.layers.mask)); A.clear(); assert.ok(list.every(o => o.layers.mask), 'and back again'); A.dispose();
+});
+test('in squares: whatever form each square has, the ground stays closed', async () => {
+  const g = hill(120, 60, (x, z) => Math.sin(x * .2) * 1.5), P = g.attributes.position, T = createThinner({ spawn: () => null }), full = g.index.count, wait = T.parts(g, [.15, .5, 2.5], null, { painted: false }, (I, at, n) => squares(I, at, n, P)); while (T.waiting) { T.step([], 9); await null; } const l = await wait; assert.ok(l.length >= 2, 'forms: ' + l.length); assert.ok(l.at(-1).list.length < full * .6, l.at(-1).list.length + ' of ' + full); T.dispose();
+  const lists = l.map(q => ({ cell: q.cell, list: q.list, ends: q.ends, squares: q.squares })); for (const _ of simplify(g, [], 1e4, false, 1, lists)); const { cuts, forms } = g.userData.lite, all = g.index.array; assert.ok(cuts.length > 20); assert.equal(forms.length, l.length);
+  const mix = []; cuts.forEach((c, i) => { const f = (i * 7) % (forms.length + 1); mix.push(...all.slice(c.from[f], c.from[f] + c.count[f])); }); let flat = 0; for (let i = 0; i < mix.length; i += 3) { const [a, b, c] = [mix[i], mix[i + 1], mix[i + 2]]; flat += Math.abs((P.getX(b) - P.getX(a)) * (P.getZ(c) - P.getZ(a)) - (P.getX(c) - P.getX(a)) * (P.getZ(b) - P.getZ(a))) / 2; }
+  assert.ok(Math.abs(flat - 3600) < .5, 'it covers ' + flat + ' of 3600 square metres'); for (let i = 0; i < 200; i++) { const x = Math.sin(i * 7.3) * 29.5, z = Math.cos(i * 3.1) * 29.5; assert.notEqual(height(g, mix, x, z), null, 'a hole at ' + x + ' ' + z); }
+});
+test('in squares: the border of every square stays where it was, to within a seventh of its cell', async () => {
+  const g = hill(120, 60, (x, z) => Math.sin(x * .5) * Math.cos(z * .4) * 1.5), P = g.attributes.position, T = createThinner({ spawn: () => null }), wait = T.parts(g, [.5, 2.5], null, { painted: false }, (I, at, n) => squares(I, at, n, P)); while (T.waiting) { T.step([], 9); await null; } const l = await wait; assert.ok(l.length); T.dispose();
+  const whole = [...g.index.array], where = squares(whole, 0, whole.length, P), of = (list, w, k) => { const o = []; for (let i = 0; i < w.length; i++) if (w[i] === k) o.push(list[i * 3], list[i * 3 + 1], list[i * 3 + 2]); return o; }, rim = t => [...edges(t)].filter(([, n]) => n === 1).map(([k]) => k.split(',').map(Number)), A = new THREE.Vector3(), B = new THREE.Vector3(), V = new THREE.Vector3(), C = new THREE.Vector3(), line = new THREE.Line3(); let most = 0, at = '';
+  for (const f of l) for (const k of new Set(where)) { const now = rim(of(f.list, f.squares, k)); for (const v of new Set(rim(of(whole, where, k)).flat())) { V.fromBufferAttribute(P, v); let d = 1e9; for (const [a, b] of now) { line.set(A.fromBufferAttribute(P, a), B.fromBufferAttribute(P, b)).closestPointToPoint(V, true, C); d = Math.min(d, C.distanceTo(V)); } if (d / f.cell > most) { most = d / f.cell; at = 'square ' + k + ' form ' + f.cell; } } }
+  assert.ok(most < .15, 'the border went ' + most.toFixed(3) + ' of a cell: ' + at);
+});
+test('the worker first shows that it can, then a pile lies ready; if it breaks what it had stays whole and the rest is done here', async () => {
+  const g = hill(), sent = [], hand = { postMessage(m) { sent.push(m.id); }, terminate() {} }, T = createThinner({ spawn: () => hand }), all = []; for (let i = 0; i < 60; i++) all.push(T.ask(request(g, [.15]))); assert.equal(sent.length, 1, 'one at first');
+  hand.onmessage({ data: { id: sent[0], made: [] } }); assert.ok(sent.length > 10 && sent.length < 60, sent.length + ' sent'); assert.equal(new Set(sent).size, sent.length, 'nothing twice'); const had = sent.length - 1; hand.onerror(); while (T.waiting) { T.step([], 50); await null; } const made = await Promise.all(all); assert.equal(made.filter(m => !m.length).length, had + 1); assert.equal(made.filter(m => m.length).length, 60 - had - 1); T.dispose();
 });
