@@ -12,3 +12,14 @@ test('the paint made during the fight is the paint of the film, with the numbers
   const r = redSheet(0, new T.Vector3(), 1), s = redSheet(4, new T.Vector3(1, 2, 3), 2, undefined, r.mesh.material); s.set(.5, 1, 0); assert.equal(s.mesh.material, r.mesh.material); assert.equal(s.mesh.material.uniforms.mid.value.y, 4); assert.equal(s.mesh.material.uniforms.k.value, .5);
   const l = pools(1), m = pools(2, [l.pool.material, l.lens.material]); m.set(3, 1); m.spat(.4, 1, 2); assert.equal(m.pool.material.uniforms.r.value, 3); assert.equal(m.lens.material, l.lens.material); assert.equal(m.lens.material.uniforms.k.value, .4);
 });
+import { keeper, standIn } from '../../web/sky/combat/finale_spare.js'; import { paints, skies, galaxies, starburst, sphere, silk, lamps } from '../../web/sky/combat/finale_64_look.js';
+test('the paint of films 64 and 65 is made on stand-ins of one triangle, and stays for the film that takes it', () => {
+  const space = new T.Group(), k = keeper(), gone = [], thing = name => { const m = new T.ShaderMaterial(); m.addEventListener('dispose', () => gone.push(name)); return new T.Mesh(new T.SphereGeometry(5, 30, 30), m); };
+  const off = k.make(space, () => [thing('a'), thing('b')]); assert.equal(space.children.length, 2); assert.equal(space.children[0].geometry.attributes.position.count, 3); off(); assert.deepEqual(gone, ['a', 'b']); assert.equal(space.children.length, 0); assert.equal(k.take(), null);
+  gone.length = 0; const off2 = k.make(space, () => [thing('c')]), end = k.take(); off2(); assert.deepEqual(gone, [], 'the film has it now'); end(); assert.deepEqual(gone, ['c']);
+});
+test('film 64: what is made during the fight is what three.js will ask for in the film', () => {
+  const key = o => [o.type, !!o.isInstancedMesh, !!o.geometry.attributes.normal, o.material.side, JSON.stringify(o.material.defines || {}), o.material.vertexShader, o.material.fragmentShader].join('|'), had = new Set(paints().map(standIn).map(key));
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, 1.4, .1, .1, 1.4, 0, 0, 1.4, -.1], 3)); const s = silk({ head: { geometry: g } }, { eyeY: 1.4 }, lamps()), sky = skies();
+  for (const o of [s.band, s.tails, galaxies(11), starburst(20), sphere(), ...Object.values(sky.mats).map(m => new T.Mesh(sky.ball.geometry, m))]) assert.ok(had.has(key(o)), o.type + ' ' + o.material.fragmentShader.slice(0, 80));
+});
