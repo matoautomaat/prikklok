@@ -28,10 +28,17 @@ function tiledRoof(n,depth){
   g.setIndex(index);g.computeVertexNormals();return g;
 }
 
+// A turned shape that begins or ends on its axis has a round of triangles there without any width: nothing to see, but every copy paid for them.
+export function lean(g){
+  const p=g.attributes.position,all=g.index.array,keep=[],same=(a,b)=>p.getX(a)===p.getX(b)&&p.getY(a)===p.getY(b)&&p.getZ(a)===p.getZ(b);
+  for(let i=0;i<all.length;i+=3){const [a,b,c]=[all[i],all[i+1],all[i+2]];if(!same(a,b)&&!same(b,c)&&!same(c,a))keep.push(a,b,c);}
+  g.setIndex(keep);return g;
+}
+
 // `far` gets a simpler form of the heaviest ones, for copies that are only a few points wide.
 export function craft(geo,w,textures,far={}){
   let around=16;
-  const turn=rows=>new T.LatheGeometry(rows.map(p=>new T.Vector2(...p)),around);
+  const turn=rows=>lean(new T.LatheGeometry(rows.map(p=>new T.Vector2(...p)),around));
   geo.tiles=w.tier==='low'?tiledRoof(8,4):tiledRoof(12,7);
   far.tiles=tiledRoof(6,3);
   // Irregular ledges undercut the sandstone caps. The separate bands let

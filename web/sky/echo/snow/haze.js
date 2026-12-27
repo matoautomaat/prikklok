@@ -4,7 +4,7 @@
 import { local } from './places.js';
 import { onBridge, Z0 } from './bridge_plan.js';
 export const OUT = 3, BACK = 1.5, SOON = 40; // metres from the beginning of the bridge: from there he fades, there he comes back; and from how far he is made ready
-export const onIce = (x, z) => { if (onBridge(x, z, 1)) return true; const [a, b] = local(x, z); return a > -32 && a < 43 && b > -28 && b < 30; }; // the bridge; the palace, the floe under the slide and the way back over the ice
+export const onIce = (x, z) => { if (onBridge(x, z, 1)) return true; const [a, b] = local(x, z); return a > -32 && a < 48 && b > -28 && b < 30; }; // the bridge; the palace, the floe under the slide and the way back over the ice
 export function createHaze({ own, now }) {
   const has = F => !!F.P.castle && F.P.castle[0] > now();
   return {
