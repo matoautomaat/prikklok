@@ -527,7 +527,7 @@ export const FILES = {
   'wings/braid.webp': 'c7f33c874f2dkc',
   'wings/ice.webp': '8f36ddd4d62g1m',
   'wings/sea.webp': '62c760e6f02hwg',
-  'wings/soldier.webp': '87d1e764091jt8',
+  'wings/soldier.webp': '24ee3f84991kxm',
   'wings/thorn.webp': '7a24180a3c1hss',
   'wonders.pack': 'd002f4b7452xvk',
   'wonders.webp': '52340a93854dqo',
