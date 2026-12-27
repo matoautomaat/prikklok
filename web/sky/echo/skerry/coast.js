@@ -1,8 +1,9 @@
 // The great Ebbstone Coast, what stands in it: the lighthouse, the fishing huts, planks over the lagoon, the Hush Pines, the ship in the dunes, the face of the
 // cliffs. Shapes go into the shared drawings of build.js (one for each paint), numbers come from places/skerry*.js: you always stand on what you see.
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
-import { HOUSE, HUTS, PINES, WALK } from '../../places/skerry.js';
+import { HOUSE, HUTS, WALK } from '../../places/skerry.js';
 import { CLIFF, LAGOON, WRECK, cliffAt, edgeOf } from '../../places/skerry_ground.js';
+import { layPines } from './pines.js';
 const { PI, sin, cos, min, max, hypot, atan2, floor } = Math, TAU = PI * 2;
 const some = n => { const q = sin(n * 127.1 + 3.3) * 43758.5453; return q - floor(q); };
 const WOOD = 0x9a6242, PLANK = 0xc08a5a, GREYWOOD = 0xa59684, RED = 0xc4513d, CREAM = 0xf4e8d0, ROOF = 0x5f7a86, STRAW = 0xc9a765, DARK = 0x4a3b38;
@@ -28,13 +29,7 @@ export function layCoast({ C, w, part, paints, low, mixed }) {
   // ---- the planks over the lagoon, and the reeds
   part('planks', M => { const { x0, z0, x1, z1, w: W, y } = WALK, l = hypot(x1 - x0, z1 - z0), yaw = atan2(x1 - x0, z1 - z0), n = Math.round(l / .62), nx = cos(yaw), nz = -sin(yaw); for (let i = 0; i < n; i++) { const u = (i + .5) / n, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u; M.box(i % 3 ? GREYWOOD : PLANK, x, y - .05, z, W * 2 + .3 * some(i), .1, .5, { yaw: yaw + .05 * (some(i + 90) - .5) }); if (i % 7 === 0) for (const s of [-1, 1]) M.beam(WOOD, [x + nx * W * s, -1.4, z + nz * W * s], [x + nx * W * s, y + (i % 14 ? .3 : .9), z + nz * W * s], .1); } }, wood);
   part('reeds', M => { const pts = [], c = new T.ConeGeometry(1, 1, 3, 1, true); for (let i = 0; i < (low ? 90 : 170); i++) { const q = LAGOON[i % LAGOON.length], a = some(i) * TAU, r = q[2] + 1.4 - 2 * some(i + 50), x = q[0] + sin(a) * r, z = q[1] + cos(a) * r; if (LAGOON.some(o => o !== q && hypot(x - o[0], z - o[1]) < o[2] - .6)) continue; pts.push([x, z]); const y = g(x, z); for (let k = 0; k < 5; k++) { const h = 1.2 + .9 * some(i * 5 + k); M.put(c, k % 2 ? 0x9aa65c : 0xb7b06a, x + (some(i + k * 9) - .5) * .9, y + h / 2, z + (some(i + k * 13) - .5) * .9, { rz: .18 * (some(i * 3 + k) - .5), s: [.05, h, .05] }); if (k < 2) M.ball(0x7d5a3c, x + (some(i + k * 9) - .5) * .9, y + h + .06, z + (some(i + k * 13) - .5) * .9, [.06, .2, .06]); } } }, flat, false);
-  // ---- the Hush Pines: straight trunks, three or four skirts of needles; further north more snow lies on them
-  part('pines', M => { // a skirt is a ring of boughs that hang: its hem goes up and down
-    const nb = low ? 7 : 9, skirt = (() => { const pos = [], idx = []; pos.push(0, .5, 0); for (let i = 0; i < nb * 2; i++) { const a = i / nb / 2 * TAU, r = i % 2 ? .74 : 1; pos.push(sin(a) * r, i % 2 ? -.3 : -.5, cos(a) * r); } for (let i = 0; i < nb * 2; i++) idx.push(0, i + 1, (i + 1) % (nb * 2) + 1); const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); G.setIndex(idx); G.computeVertexNormals(); return G; })();
-    PINES.forEach(([x, z, s, snow], i) => { const y = g(x, z), H = (7.8 + 3 * some(i + 40)) * s, lean = .05 * (some(i) - .5), n = low ? 4 : 5, green = mixed(mixed(0x3c6b4c, 0x55804e, some(i + 9)), 0x6b8c8c, snow * .7), wide = 1.75 + .4 * some(i + 77);
-      M.put(new T.CylinderGeometry(.13 * s, .3 * s, H * .7 + 1.6, 5, 1, true), mixed(0x7a5540, 0x6f6664, snow), x, y + H * .35 + .55, z, { rz: lean });
-      for (let k = 0; k < n; k++) { const u = k / (n - 1), r = (wide - (wide - .5) * u) * s, h = H * (.3 - .04 * u), Y = y + 1.6 + H * (.40 + .5 * u); /* the lowest boughs above the lens that walks behind you */ M.put(skirt, mixed(green, 0xa8c48a, u * .25), x, Y, z, { yaw: i + k * .4, rz: lean, s: [r, h, r], shade: p => .58 + .55 * (p.y + .5) }); if (snow > .1) M.put(skirt, 0xf3f8ff, x, Y + h * .1 + .06, z, { yaw: i + k * .4 + .22, rz: lean, s: [r * (.5 + .4 * snow), h * (.72 + .16 * snow), r * (.5 + .4 * snow)], shade: p => .86 + .16 * (p.y + .5) }); } });
-  }, flat);
+  layPines({ C, part, flat, low }); // the Hush Pines and their snow: pines.js
   // ---- the face of the cliffs: blocks that stand before each other, green at the edge, pale where the birds sit
   part('cliff', M => { const n = low ? 46 : 74, rows = low ? 5 : 8, z0 = CLIFF.z0 + 4, z1 = CLIFF.z1 - 4; // u from south to north so that the face looks out over the sea
     const P = (i, j) => { const u = i / n, z = z1 + (z0 - z1) * u, H = cliffAt(z), k = j / rows, y = CLIFF.low - .4 + (H + .55 - CLIFF.low) * k, b = floor(i / 2.4) + j * 13; return [edgeOf(z) + 3.1 - 1.3 * k + (j < rows ? 1.5 * (some(b) - .45) : -.9), y, z]; }, pos = [], nor = new T.BufferGeometry();
