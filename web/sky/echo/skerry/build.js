@@ -13,9 +13,9 @@ const rand = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; }
 export function maker(fine = 7) { // fine: how many sides a pole has
   const P = [], N = [], K = [], I = [], m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), v = new T.Vector3(), n3 = new T.Matrix3(), c = new T.Color(), UP = new T.Vector3(0, 1, 0);
   const cube = new T.BoxGeometry(1, 1, 1), ball = fine < 7 ? new T.SphereGeometry(1, 7, 5) : new T.SphereGeometry(1, 8, 6), pole = new T.CylinderGeometry(1, 1, 1, fine), rod = new T.CylinderGeometry(1, 1, 1, 4, 1, true), six = new T.CylinderGeometry(.94, 1, 1, 6, 1).toNonIndexed(); six.computeVertexNormals();
-  function put(g, col, x, y, z, { yaw = 0, rx = 0, rz = 0, s = 1, quat = null, shade = null } = {}) {
+  function put(g, col, x, y, z, { yaw = 0, rx = 0, rz = 0, s = 1, quat = null, shade = null, own = false } = {}) {
     m.compose(new T.Vector3(x, y, z), quat || q.setFromEuler(e.set(rx, yaw, rz)), Array.isArray(s) ? new T.Vector3(...s) : new T.Vector3(s, s, s)); n3.getNormalMatrix(m); const o = P.length / 3, A = g.attributes; c.set(col);
-    for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i); const f = shade ? shade(v) : 1; v.applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i).applyNormalMatrix(n3); N.push(v.x, v.y, v.z); K.push(c.r * f, c.g * f, c.b * f); }
+    for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position, i); const f = shade ? shade(v) : 1; v.applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i).applyNormalMatrix(n3); N.push(v.x, v.y, v.z); own ? K.push(A.color.getX(i), A.color.getY(i), A.color.getZ(i)) : K.push(c.r * f, c.g * f, c.b * f); }
     if (g.index) for (const i of g.index.array) I.push(i + o); else for (let i = 0; i < A.position.count; i++) I.push(i + o);
   }
   return {
@@ -37,7 +37,7 @@ export function build({ C, w }) {
   const look = w.look, root = new T.Group(), g = C.ground, low = w.tier === 'low', R = rand(91); root.name = 'skerry';
   const stone = look.toon({ kind: 'stone', vertexColors: true, gloss: .5 }), wood = look.toon({ kind: 'wood', vertexColors: true, gloss: .25 }), flat = look.toon({ kind: 'plain', vertexColors: true });
   // SPEED: one drawing for each paint (echo/cells.js), with only the squares you see; far: small and low, so from there you do not see it
-  const all = createCells({ w, root, name: 'sk' }), FAR = { light: 1e9 /* you see it from everywhere */, wrack: 50, rime: 50, shore: 50, pools: 28, ...(low ? { wharf: 62, planks: 62, reeds: 48, huts: 105, wreck: 85, spires: 105, west: 125, east: 125, pines: 130 } : {}) }, paints = new Map(), part = (name, f, m, shade = true) => { const M = maker(); f(M); const l = paints.get(m) || []; paints.set(m, l); l.push([M.done(), { shade, far: FAR[name] ?? 175 }]); };
+  const all = createCells({ w, root, name: 'sk' }), FAR = { light: 1e9 /* you see it from everywhere */, wrack: 50, rime: 50, shore: 50, pools: 28, ...(low ? { wharf: 62, planks: 62, reeds: 48, huts: 105, wreck: 85, spires: 105, west: 125, east: 125, pines: 130, drifts: 38, shades: 26 } : {}) }, paints = new Map(), part = (name, f, m, shade = true) => { const M = maker(); f(M); const l = paints.get(m) || []; paints.set(m, l); l.push([M.done(), { shade, far: FAR[name] ?? 175 }]); };
   // a group of columns: the highest in the middle, each a little turned, some broken off
   const group = (M, x, z, r, h, n) => { for (let i = 0; i < n; i++) { const a = i * 2.4, d = r * .92 * sqrt(i / n), k = 1 - .55 * (d / r) - .22 * R(), s = .62 + .3 * R(), X = x + sin(a) * d, Z = z + cos(a) * d; M.column(X, g(X, Z) - .7, Z, s + .22, max(.5, h * k) + .7, { yaw: R() * 2, col: R() < .4 ? COL.rock2 : COL.rock, head: R() < .28 ? COL.pool : R() < .3 ? COL.rock2 : COL.top }); } };
   const west = STACKS.filter(q => q[0] < 176), east = STACKS.filter(q => q[0] >= 176);
