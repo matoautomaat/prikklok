@@ -158,7 +158,7 @@ export function createHunt(context) {
   // GIANT: the five of the dark mountain, in their own lair (lair.js)
   const lair = C.guards?.some(g => g.giant) && land !== 'isles' ? createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees: visible, reach: () => DRAW[options.stats.family] || WEAPON, clock: () => store.now(), enters }) : null;
   // The weapon button is only there with something to fight around you (armed.js).
-  const armed = createArmed({ p, list: () => parts.wild?.list.values() || [], free, straw: d => yard?.near(p, d), giant: () => lair?.near() || beside.near() });
+  const armed = createArmed({ p, list: () => parts.wild?.list.values() || [], free, straw: d => yard?.near(p, d), giant: () => { const n = lair?.near(); return n ? { d: n.d, tame: lair.bowed(n.g) } : beside.near(); } });
   let power = strength(), open = null, loose = null, waitFor = 0, told = false, lastEnd = 0, was = { x: p.x, z: p.z }, looked = 0;
   // Nobody may attack you now: you do something else, or your hands are not on the game.
   const mayAttack = () => !blocked() && p.ground && !p.rail && !p.vine && !(p.dead > 0) && !document.hidden && idle() < AWAY && !peace() && settled();
@@ -661,7 +661,7 @@ export function createHunt(context) {
     if (!active) {
       if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); armed.look(); view.mine?.(options.stats.skills); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
       if (cursor && !cursor.boss && !cursor.B) cursor = null; // it was put away since the last look
-      const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || lair?.hand() || beside.hit(blow()) || /* GIANT, TOGETHER */ cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !(armed.on || cursor || near) || !cursor && !near && root.classList.contains('has-act') && !beside.near(), rolled / TIMING.dodgeCd, parts.resto?.near?.id === 'cards'); controller.idle();
+      const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || lair?.hand() || beside.hit(blow()) || /* GIANT, TOGETHER */ cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !(armed.on || cursor || near) || !cursor && !near && root.classList.contains('has-act') && !armed.big && !beside.near(), rolled / TIMING.dodgeCd, parts.resto?.near?.id === 'cards'); controller.idle();
     }
     if (F) {
       if (F.horde) sweepFallen(); // WICKS
