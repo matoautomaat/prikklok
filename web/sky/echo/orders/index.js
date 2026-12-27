@@ -21,6 +21,8 @@ export function placeOf(X, Y, front, w, h, pad = 40) {
   const x = X * w, y = Y * h, l = pad, r = w - pad, t = max(64, h * 0.17), b = h * (h > w ? 0.60 : 0.52); if (front && x > l - 14 && x < r + 14 && y > 34 && y < h - 40) return { x: clamp(x, l - 10, r + 10), y: clamp(y, 44, h), edge: false, turn: 0 };
   const cx = w / 2, cy = (t + b) / 2; let dx = x - cx, dy = y - cy; if (!front) { dx = -dx; if (abs(dx) < 1) dx = 1; dy = abs(dx) * 0.12; } const k = min(dx ? (dx > 0 ? r - cx : cx - l) / abs(dx) : 1e9, dy ? (dy > 0 ? b - cy : cy - t) / abs(dy) : 1e9); return { x: cx + dx * k, y: cy + dy * k, edge: true, turn: atan2(-dx, dy) };
 }
+// no bubble over nobody (a guest right before the lens is not drawn, fade.js), and at your own table none over your plate or the bowl button: only what is up in the room
+export const hushed = (veil, sits, q, h) => veil < 0.5 || sits && (q.edge || q.y > h * 0.4);
 export async function createOrders(env) {
   const { w, at, me, ui, store, plan, t, input } = env, V = new THREE.Vector3(), open = [], served = new WeakSet(), sound = createActSound(() => env.audio), css = document.createElement('link'), sheet = ui.layer('co'); css.rel = 'stylesheet'; css.href = new URL('./orders.css', import.meta.url).href; document.head.append(css);
   const crowd = () => env.part?.('crowd'), acts = () => env.part?.('acts'), ca = cos(at.yaw || 0), sa = sin(at.yaw || 0), site = q => { const x = q.x - at.x, z = q.z - at.z; return [x * ca - z * sa, x * sa + z * ca]; };
@@ -34,7 +36,8 @@ export async function createOrders(env) {
   async function ask() { asking = true; askT = 30; const n = turn; try { const a = await send('ask'); if (n === turn && !dead) { known(a); if (a.fresh) waiting.push(a.fresh); } } catch { /* the next time */ } asking = false; }
 
   // ------------------------------------------------------------ who would like it
-  const free = P => P.on !== false && P.at && !P.busy && !P.hidden && P.party?.state === 'here' && P.party.stay > 60 && !P.party.bill && plan.inRoom(P.x, P.z) && plan.inRoom(P.x, P.z) !== 'kitchen' && !acts()?.gifts?.has(P.at.id) && !open.some(o => o.P?.party === P.party);
+  const served_ = id => { const c = crowd(), mine = j => j?.id === id && j.kind && !j.done; return !!(c?.jobs?.some(mine) || c?.servers?.some(q => mine(q.job) || q.list?.some(mine))); }; // his own food is still on the way: first that
+  const free = P => P.on !== false && P.at && !P.busy && !P.hidden && P.party?.state === 'here' && P.party.stay > 60 && !P.party.bill && plan.inRoom(P.x, P.z) && plan.inRoom(P.x, P.z) !== 'kitchen' && !acts()?.gifts?.has(P.at.id) && !served_(P.at.id) && !open.some(o => o.P?.party === P.party);
   function somebody() { // in the room where you are if there is anybody, and not right in front of your nose
     const [x, z] = site(me), here = plan.inRoom(x, z), l = (crowd()?.people || []).filter(free); if (!l.length) return null; const val = P => (plan.inRoom(P.x, P.z) === here ? 0 : 6) + abs(hypot(P.x - x, P.z - z) - 6) * 0.5 + Math.random() * 5; return l.map(P => [val(P), P]).sort((a, b) => a[0] - b[0])[0][1];
   }
@@ -53,6 +56,7 @@ export async function createOrders(env) {
     const far = clamp(5 / max(d, 0.1), 0.74, 1), size = 30 * far, q = placeOf((V.x + 1) / 2, (1 - V.y) / 2, front, w_, h_); if (!q.edge) q.y = max(44, q.y - size * 0.55); const s = q.edge ? 0.78 : far; o.edge ??= q.edge; if (o.edge !== q.edge) { o.edge = q.edge; o.dx = (o.px ?? q.x) - q.x; o.dy = (o.py ?? q.y) - q.y; } const f = Math.exp(-9 * dt); o.dx = (o.dx || 0) * f; o.dy = (o.dy || 0) * f; // to the edge and back it glides
     for (const b of open) { if (b === o) break; if (!b.gone && abs(b.px - q.x) < 50 && abs(b.py - q.y) < 50) q.y = b.py + (q.edge || q.y >= b.py ? 54 : -54); }
     o.px = q.x + o.dx; o.py = q.y + o.dy; o.e.style.transform = `translate3d(${o.px.toFixed(1)}px,${o.py.toFixed(1)}px,0) scale(${s.toFixed(3)})`; const a = o.e.firstChild, turn_ = q.edge ? q.turn : 0; if (turn_ !== o.turn) { o.turn = turn_; a.style.transform = `rotate(${turn_.toFixed(3)}rad)`; } o.e.classList.toggle('is-low', o.py < 100); o.e.classList.toggle('is-edge', q.edge);
+    const out = hushed(P.veil, !!env.part?.('play')?.seen, q, h_); if (o.out !== out) { o.out = out; o.e.classList.toggle('is-out', out); }
   }
   const off = ui.each(dt => { if (!open.length) return; const r = ui.root, w_ = r.clientWidth || innerWidth, h_ = r.clientHeight || innerHeight; w.camera.updateMatrixWorld(); for (const o of open) if (!o.gone) put(o, w_, h_, min(0.1, dt)); }); // after the lens has moved
   let last = performance.now();
