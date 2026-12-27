@@ -188,7 +188,7 @@ export function sound(audio, where = null) {
       case 'splash': play(1500, 300, .34, .24, 'wind'); play(e.lead ? 740 : 420, e.lead ? 1480 : 260, .16, .06); break;
       // A dodge at the last moment: one bright, short stroke, so you know without looking.
       case 'perfect': notes(DODGE.perfect); break; // DODGE
-      case 'ready': if (isUltimate(e.skill)) break; // CHARGES: its third charge has its own sound
+      case 'ready': if (isUltimate(e.skill)) break; // CHARGES: every whole one that waits has its own sound
       case 'shield': case 'heal': case 'protected':
         for (let i = 0; i < 3; i++) { const n = 586 * [1, 1.5, 2][i]; play(n, n, .34, e.type === 'ready' ? .012 : .03, 'sine', .049 * i); }
         break;
