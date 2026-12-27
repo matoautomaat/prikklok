@@ -7,6 +7,7 @@ import { SPELLS, POINTS, CHARGE, BECOMES, LAST, RANKS, opensAt, ownsSpell, playS
 import { hold, hurt } from '../../web/sky/combat/rt_hits.js';
 import { changeHero, heroOf, statsOf } from '../../web/sky/echo/rules/hero.js';
 import { createTape, decodeTape } from '../../web/sky/combat/profile_codec.js';
+import { isUltimate } from '../../web/sky/echo/rules/spells.js';
 
 const encodeTape = l => { const t = createTape(); l.forEach(t.push); return t.encode(); };
 const freshHero = () => heroOf({});
@@ -25,7 +26,7 @@ function world(skills, { rank = 1, at = [[0, 2.4]], calm = true, life = 5000, ma
   for (const e of F.enemies) { if (life) e.hp = e.max = life; if (calm) e.rest = 999; }
   fill(F); return F;
 }
-function fill(F, points = 999) { for (const id of F.stats.skills) if (SPELLS[id]) F.hero.charge[id] = Math.min(points, needOf(id, F.stats.cdr) * storeOf(id)); }
+function fill(F, points = 999, all = false) { for (const id of F.stats.skills) if (SPELLS[id]) F.hero.charge[id] = Math.min(points, needOf(id, F.stats.cdr) * (isUltimate(id) && !all ? 2 : storeOf(id))); } // FULL: two ultimates, the spell itself; with all three it is a film (finale-full.test.mjs)
 function run(F, n, input = {}) {
   const all = [];
   for (let i = 0; i < n; i++) { F.step(typeof input === 'function' ? input(i) : input); all.push(...F.events.map(e => ({ ...e, tick: i }))); }
@@ -80,7 +81,7 @@ test('only your own weapon charges: not time, not a spell, not a cut in the air;
   const K = world(39); fill(K, 0); K.hero.protection = .1; K.hero.dodge = .1; hurt(K, { source: K.enemies[0], kind: 'disc', x: 0, y: 0, z: 0, yaw: 0, range: 3, damage: 20, element: 'physical' }); assert.equal(K.hero.charge[39], POINTS.perfect);
 });
 test('three uses of a basic spell and of an ultimate wait, one of a medium one; each use takes its own part, and a fight begins the same for everybody', () => {
-  const F = world([16, 39, 37]); assert.deepEqual([16, 39, 37].map(id => usesNow(F, id)), [3, 1, 3]);
+  const F = world([16, 39, 37]); fill(F, 999, true); assert.deepEqual([16, 39, 37].map(id => usesNow(F, id)), [3, 1, 3]);
   run(F, 20, press(16)); assert.equal(usesNow(F, 16), 2);
   const G = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0 }, floor: () => 0, enemies: [{ species: 'dakko', id: 'a', level: 1, x: 0, y: 0, z: 3 }], stats: { skills: [16, 39, 37] } });
   assert.deepEqual([16, 39, 37].map(id => usesNow(G, id)), [CHARGE.basic.start, 0, 0]);
@@ -140,13 +141,13 @@ test('every rank adds something: never weaker, and the fourth clearly stronger',
 
 test('a dodge breaks off every wind-up: it costs nothing and nothing comes of it later', () => {
   for (const id of EIGHTEEN) {
-    const F = world(id), wind = SPELLS[id].wind; F.hero.hp = 500;
+    const F = world(id), wind = SPELLS[id].wind, had = usesNow(F, id); F.hero.hp = 500;
     if (!wind) continue;
     const all = run(F, 200, i => ({ skill: i ? 0 : id, held: i < 2 ? id : 0, dodge: i === (wind > 2 ? 2 : 1), move: 0 }));
     if (id !== 15 || wind > 2) {
       assert.equal(count(of(all, 'cast', id)), 0, 'cast ' + id);
       assert.equal(of(all, 'spell', id).at(-1).stage, 'break'); assert.equal(of(all, 'spell', id).at(-1).free, true);
-      assert.equal(usesNow(F, id), storeOf(id)); assert.deepEqual(lost(F), [0]);
+      assert.equal(usesNow(F, id), had); assert.deepEqual(lost(F), [0]);
     }
   }
 });
