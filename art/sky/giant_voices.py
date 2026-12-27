@@ -73,12 +73,9 @@ def clicks_one(g, f): t = np.arange(int(.09 * R)) / R; return np.sin(2 * np.pi *
 BEASTS = dict(uninvited=uninvited, nian=nian, krakel=krakel, diepbek=diepbek, donderwiek=donderwiek, plough=plough, bellhart=bellhart, croaker=croaker, skerrok=skerrok); KEYS = ['start', 'act2', 'act3', 'great']
 
 # ---- who can speak: kana as it is said ('|' a breath), as it is written, English, Chinese
+# (Warlord Ashyoke spoke here until 27-12-2026; now he is a bull: art/sky/bull_voice.py)
+BULL = {'start': [0.1, 3.695], 'act2': [3.915, 3.101], 'act3': [7.136, 4.667], 'great': [11.923, 2.157], 'herd': [14.2, 4.091], 'snort': [18.411, 0.851], 'scrape': [19.382, 0.878]}
 LINES = {
-    'ashyoke': dict(voice='jm_kumo', speed=.86, deep=.84, says=dict(
-        start=['わが くびきから|のがれた ものわ いない。', '我が軛から、逃れた者はいない。', 'No one has ever slipped my yoke.', '从没有人，逃得出我的枷锁。'],
-        act2=['くさりよ。めお、さませ！', '鎖よ、目を覚ませ！', 'Chains, wake!', '锁链啊，醒来！'],
-        act3=['すべて、はいに なれ！', 'すべて、灰になれ！', 'Let it all be ash!', '一切，都化为灰烬吧！'],
-        great=['てっついお、うけてみよ！', '鉄槌を、受けてみよ！', 'Now feel the hammer!', '接我这一锤！'])),
     'empress': dict(voice='jf_alpha', speed=.88, deep=.92, says=dict(
         start=['わたしの いしの したで|しずかに おねむりなさい。', '私の石の下で、静かにお眠りなさい。', 'Sleep now, quietly, beneath my stones.', '在我的石头下面，静静地睡吧。'],
         act2=['わわ とじたわ。', '輪は、閉じたわ。', 'The ring is closed.', '圆环，已经合上了。'],
@@ -130,7 +127,7 @@ def main():
         with wave.open(raw, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((np.clip(s, -1, 1) * 32767).astype('<i2').tobytes())
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '48k', '-map_metadata', '-1', '-fflags', '+bitexact', os.path.join(WEB, 'assets', 'say', f'giant-{id}.mp3')], check=True)
         table[id] = row; print(id, row, os.path.getsize(os.path.join(WEB, 'assets', 'say', f'giant-{id}.mp3')), 'bytes')
-    json.dump(table, open(keep, 'w'))
+    json.dump(table, open(keep, 'w')); table['ashyoke'] = BULL
     text = lambda l: '[' + ', '.join(json.dumps(x, ensure_ascii=False) for x in l[1:]) + ']'
     with open(js, 'w') as f:
         f.write('// Made by art/sky/giant_voices.py, not by hand. Where each roar stands in assets/say/giant-<id>.mp3: [from, how long] in seconds. Four for each giant: at the start, two new acts, its great blow.\nexport const ROARS = {\n')

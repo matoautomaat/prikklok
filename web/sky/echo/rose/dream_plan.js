@@ -16,8 +16,8 @@ const LINE = [
   ['bed', 1.4, .2, -.14], ['step', 1.5, 2.6, -.16, { big: 1 }], ['bed', 1.3, .3, -.2], ['step', 1.5, 2.6, -.2, { big: 1 }], ['bed', 1.3, .3, -.2], ['garden', 1.6, 2.6, -.2, { r: 2.7, bush: 1 }],
   ['lamp', .9, .3, -.1, { r: 2, swing: 3.2, period: 8 }], ['garden', .9, .3, 0, { r: 3.4, door: 1, bush: 2 }],
   ['step', 1.2, .5, -.12, { late: 1 }], ['step', 1.3, .7, -.2, { late: 1 }], ['step', 1.4, .8, -.2, { late: 1 }], ['flight', 1.2, 2.2, -.2, { len: 4, late: 1 }], ['garden', .1, 0, -.1, { r: 2.5, bush: 3 }],
-  ['clock', 1.7, .6, -.2, { r: 2.2, turn: 20 }], ['lamp', .9, .3, -.1, { r: 2, swing: 2.4, period: 7.2 }], ['clock', 1.1, .4, -.14, { r: 2.2, turn: -20 }], ['step', 1.5, .8, -.2], ['clock', 1.5, .7, -.2, { r: 2.1, turn: 24, sway: 1.4, period: 8 }], ['garden', 1.6, .6, -.16, { r: 2.6, bush: 1 }],
-  ['bed', 1.5, .3, -.2], ['step', 1.5, 2.6, -.2, { big: 1 }], ['lamp', .9, .3, -.1, { r: 2, swing: 2.8, period: 7.2 }], ['garden', .9, .4, 0, { r: 5.4, last: 1, bush: 2 }],
+  ['clock', 1.7, .6, -.2, { r: 2.2, turn: 20 }], ['lamp', .9, .3, -.1, { r: 2, swing: 2.4, period: 7.2 }], ['clock', 1.1, .4, -.14, { r: 2.2, turn: -20, thirteen: 1 }], ['step', 1.5, .8, -.2], ['clock', 1.5, .7, -.2, { r: 2.1, turn: 24, sway: 1.4, period: 8 }], ['garden', 1.6, .6, -.16, { r: 2.6, bush: 1 }],
+  ['bed', 1.5, .3, -.2, { guest: 1 }], ['step', 1.5, 2.6, -.2, { big: 1 }], ['lamp', .9, .3, -.1, { r: 2, swing: 2.8, period: 7.2 }], ['garden', .9, .4, 0, { r: 5.4, last: 1, bush: 2 }],
 ];
 const BEND = 1.6, HALF = { step: [1.15, .85], bed: [1.25, 1.75] }, BIG = [1.5, 1.2];
 export const BOUNCE = 14.6, WALL = 1.95; // how hard a bed throws you up (3.9 m); how far ahead of the middle of a garden its door stands

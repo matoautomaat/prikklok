@@ -22,7 +22,7 @@ function curtain(root, zh) { // the loading picture of ui.js, with its own colou
 // sky.css is asked for by the page or by the staff app, and brings others along (@import). When it, or one of those, did not come it is asked for again here.
 // Without sky.css itself nothing can be seen: then the button. A smaller one that keeps staying away does not hold up the game
 async function styles(doc, live) {
-  /* one that was refused is there, but empty */ const mine = () => [...doc.styleSheets].filter(s => /\/sky\/sky\.css/.test(s.href || '')), whole = () => mine().some(s => [...s.cssRules].every(r => !('styleSheet' in r) || r.styleSheet?.cssRules.length)); for (let i = 0; i < 30 && !whole(); i++) await new Promise(ok => setTimeout(ok, 100));
+  /* one that was refused is there, but empty; of one whose line fell away the rules cannot even be read */ const rules = s => { try { return [...s?.cssRules || []]; } catch { return []; } }, mine = () => [...doc.styleSheets].map(s => (/\/sky\/sky\.css/.test(s.href || '') ? rules(s) : [])).filter(l => l.length), whole = () => mine().some(l => l.every(r => !('styleSheet' in r) || rules(r.styleSheet).length)); for (let i = 0; i < 30 && !whole(); i++) await new Promise(ok => setTimeout(ok, 100));
   if (!whole()) await script(() => new Promise((ok, no) => { const l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = here('./sky.css'); l.onload = l.onerror = () => { if (whole()) return ok(); if (!l.sheet) l.remove(); no(new Error('failed to fetch sky.css')); }; doc.head.append(l); }), { live }).catch(e => { if (!mine().length) throw e; });
 }
 export async function start(o) {

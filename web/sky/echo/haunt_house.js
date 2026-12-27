@@ -41,6 +41,7 @@ void main() {
     #endif
     #ifdef OUT
       if (lamp) c *= 1.0 - 0.62 * wk; // and nobody needs the lamps
+      if (lamp) c = mix(c, alb * vec3(1.25, 0.50, 0.24) * (0.80 + 0.30 * N.y + 0.45 * max(dot(N, uSun), 0.0)), wk * step(alb.b, alb.r * 0.98)); // red paper in the light of day
       if (lamp && wk > 0.0) c = mix(c, mix(vec3(0.16, 0.36, 0.56), vec3(0.62, 0.82, 0.95), smoothstep(-0.2, 0.7, reflect(-E, N).y)) * (0.7 + dot(alb, vec3(0.5))), smoothstep(1.0, 1.25, alb.b / (alb.r + 0.001)) * step(abs(N.y), 0.3) * wk * 0.8); // the glass of a room where a candle may burn
     #endif
     gl_FragColor = vec4(skFog(c, vW), 1.0);
