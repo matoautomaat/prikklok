@@ -153,3 +153,9 @@ test('he beats it while you still fight it too, and then you go down: it is beat
   const R = await rig(); R.go(20); const o = R.near(), f = foeOf(o); o.inCombat = true; R.fight([f]); assert.notEqual(R.go(90, f => f?.over === 'win'), null); R.F = null; R.go(2); assert.ok(R.M.away.has(o.wild.id) && !o.lent, 'yours goes on while you fight');
   o.inCombat = false; R.go(3); assert.ok(o.lent && !(o.fade > .01), 'gone for you too'); assert.ok(o.won, 'and it counts as fallen (peak_gate.js looks at that)'); R.M.leave(R.P); R.go(3); assert.ok(!o.lent && !o.won, 'he goes: it is yours again'); R.M.dispose();
 });
+
+test('who holds a hidden princess\'s door stands before each of you: he beats his, and yours is back at once, not only at the next visit', async () => {
+  const { LIST } = await import('../../web/sky/echo/rules/tale_foes.js'); assert.ok(Object.keys(LIST).length > 10 && Object.keys(LIST).every(id => id.startsWith('t_') && LIST[id].life === undefined)); // how mates_foes.js knows them
+  const R = await rig(); R.go(20); const near = R.near(), { life, ...w } = near.wild, tale = { ...w, id: 't_test1.0', tale: true, since: 0, until: 9e15, place: { ...near.home } }; R.wild.set([...[...R.wild.list.values()].map(o => o.wild).filter(q => q.id !== w.id), tale]); assert.ok(R.go(60, () => { const o = R.wild.list.get(tale.id); return !!o?.B?.body && o.fade > 0.9; }) !== null, 'it stands there');
+  const o = R.wild.list.get(tale.id); R.fight([foeOf(o)]); assert.notEqual(R.go(90, f => f?.over === 'win'), null); R.F = null; assert.ok(o.lent, 'his is the one you saw fall'); const s = R.go(60, () => !o.lent && o.B?.body && o.fade > 0.9); assert.ok(s !== null && s < 45, 'yours: ' + s); assert.equal(R.M.away.size, 0); R.M.dispose();
+});
