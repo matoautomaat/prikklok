@@ -29,7 +29,7 @@ export async function createCaptain({ look, ship, root, camera, lang, me }) {
     if (nod > 0) { nod -= dt; g[G.down] += 0.26 * max(0, sin((1.3 - nod) * 9)); g[G.joy] = 0.7; }
     if (talk > 0) { talk -= dt; g[G.tx] = 0.8; g[G.ty] = max(0, 0.45 + 0.4 * sin(T * 13)) * (sin(T * 4.1) > -0.6 ? 1 : 0); }
   }
-  const drawn = () => { let ok = true; ship.near.traverse(o => { if (o.material && !o.layers.mask) ok = false; }); return ok; }; // look.js takes the layers of what is still being made: nobody speaks before you see them and the ship (half a second long, for it takes them a frame later)
+  const drawn = () => !look.isWaiting?.(ship.group); // as in berth.js: never by the layers, gather.js empties those too when it joins the pieces, and then he never greeted. Nobody speaks before you see them and the ship (half a second long, for it takes them a frame later)
   return {
     B, P, tell, get speaks() { return left > 0; },
     update(dt, t, sailing = false) {

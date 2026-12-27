@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createArmed, SEE, LOSE, HIGH, aloft } from '../../web/sky/combat/armed.js';
+import { createArmed, SEE, LOSE, HIGH, aloft, wants, friendly } from '../../web/sky/combat/armed.js';
 
 const animal = (x, z, more = {}) => ({ b: { x, y: 0, z }, ...more });
 
@@ -21,6 +21,7 @@ test('it does not blink on the border', () => {
 test('an animal that cannot be fought, or far above you, brings no button', () => {
   const p = { x: 0, y: 0, z: 0 };
   assert.equal(createArmed({ p, list: () => [animal(1, 1, { gift: true })], free: o => !o.gift }).look(), false);
+  assert.equal(createArmed({ p, list: () => [{ b: null }], free: o => !!o.b }).look(), false, 'one that is not drawn yet has no place');
   assert.equal(createArmed({ p, list: () => [{ b: { x: 1, y: HIGH + 1, z: 1 } }] }).look(), false);
   assert.equal(createArmed({ p, list: () => [{ b: { x: 1, y: HIGH + 1, base: 1, z: 1 } }] }).look(), true, 'who flies counts from the ground below it');
 });
@@ -52,4 +53,22 @@ test('over the lava the jump stays: who stands on a yard counts only while you a
 });
 test('in the air the big button stays what it was: a second press is your wings, not a blow; the weapon comes when you land', () => {
   assert.equal(aloft({ ground: null }, false), true); assert.equal(aloft({ ground: null }, true), false, 'it was the weapon already: it stays'); assert.equal(aloft({ ground: {} }, false), false); assert.equal(aloft({ ground: null, rail: true }, false), false);
+});
+test('a companion never takes the button of the weapon while an animal around you wants to fight; a calm one does not chase them away', () => {
+  const p = { x: 0, y: 0, z: 0 }, calm = animal(0, 3, { mood: 'yellow' }), red = animal(0, SEE + 3, { mood: 'red' }), all = [calm, red], A = createArmed({ p, list: () => all, free: o => !o.gone, hot: o => wants(o, o.mood) });
+  A.look(); assert.equal(A.on, true); assert.equal(A.foe, false, 'a calm one beside you, the red one still far');
+  red.b.z = SEE - 1; A.look(); assert.equal(A.foe, true, 'also when a calm one stands nearer');
+  red.b.z = LOSE - .5; A.look(); assert.equal(A.foe, true, 'it does not blink on the border'); red.b.z = LOSE + .5; A.look(); assert.equal(A.foe, false);
+  red.b.z = 2; A.look(); red.gone = true; A.look(); assert.equal(A.foe, false, 'down: her word and the key are there again'); assert.equal(A.on, true);
+});
+test('who wants to fight: a red one, one that comes, one that has just been warned; not one on its way home', () => {
+  assert.equal(wants({}, 'red'), true); assert.equal(wants({}, 'yellow'), false);
+  assert.equal(wants({ anger: { k: 'see' } }, 'yellow'), true); assert.equal(wants({ anger: { k: 'come' } }, 'yellow'), true); assert.equal(wants({ anger: { k: 'home' } }, 'yellow'), false); assert.equal(wants({ anger: { k: 'home' } }, 'red'), false);
+  assert.equal(wants({ alarm: { till: 4 } }, 'yellow'), true); assert.equal(wants({ alarm: { at: 4 } }, 'yellow'), false);
+});
+test('only the words and hands of a companion wait; what you can do in the place itself stays', () => {
+  for (const k of ['carry.apple', 'tales.apple.talk', 'guest.ice', 'snow.talk_e', 'pet.7', 'wild.7pet', 'home.7pet', 'home.7feed']) assert.equal(friendly(k), true, k);
+  for (const k of ['carry.down', 'snow.open', 'snow.key', 'snow.tea', 'home.camp', 'chest.3', 'travel.boat', 'temple.1', 'resto.door', 'village.shop']) assert.equal(friendly(k), false, k);
+  const read = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8');
+  assert.match(read('combat/integration.js'), /contains\('has-act'\) && !armed\.big && !armed\.foe/); assert.match(read('main.js'), /parts\.combat\?\.waits\(key\)/);
 });
