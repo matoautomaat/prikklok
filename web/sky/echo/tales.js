@@ -16,7 +16,7 @@ const { hypot, sin, cos, min, max, abs, PI } = Math, clamp = (x, a, b) => (x < a
 const createPlay = s => (s.kind === 'fight' ? { state: [], touch: () => 'no', answer: () => null } : playOf(s));
 
 export function createTales(X) {
-  const { C, w, me, p, ui, fx, look, store, save, t, land = 'isles', busy = () => false } = X, low = look.tier === 'low', told = k => save.told(k), rows = TALES.filter(q => q.land === land && q.steps.length);
+  const { C, w, me, p, ui, fx, look, store, save, t, land = 'isles', busy = () => false } = X, low = look.tier === 'low', told = k => save.told(k), rows = TALES.filter(q => q.land === land && q.steps.length && !q.closed);
   const all = rows.map(row => ({ id: row.id, row, places: [row.at, ...(row.far ?? [])], art: null, F: null, A: {}, coming: false, out: [], wait: 0, k: {}, held: -1, talk: 0, hi: 0, solids: [], shown: false })); let near = null, closed = false, T = 0, story_ = null; const talk = createTalk({ ui, t, w, me }), guest = () => X.parts?.guest ?? null, walks = o => guest()?.out === o.id;
   const bare = (x, z) => { if (C.ground) return C.ground(x, z); let y = -99; for (const s of C.near(x, z)) if (s.kind === 'land' && !s.gone && s.sd(x, z) < 0) { const h = s.top(x, z); if (h < 9 && h > y) y = h; } return y > -50 ? y : 0; }; // the bare ground: what stands on it does not count
   const ground = (x, z) => { const y = bare(x, z); for (const r of rows) if (r.lift && hypot(x - r.at[0], z - r.at[1]) < r.lift.r) return y + r.lift.h; return y; };
@@ -47,7 +47,7 @@ export function createTales(X) {
     if (o.still || !a) return; o.still = true; try { const G = guest(); if (G) await G.visit({ id: o.id, a, line, talk, gone: () => closed || o.d > 40 }); else if (line) await say(o, a, line, lasts(t, line)); } finally { o.still = false; }
   }
   const say = (o, who, line, sec) => talk.say(who, line, sec);
-  async function story(id) { try { story_ ??= (await import('./tales/book.js')).createStory({ ui, t, store, told, audio: X.audio }); if (!closed) story_.open(id); } catch { /* the page is in the book; it opens another time */ } }
+  async function story(id) { try { story_ ??= (await import('./tales/book.js')).createStory({ ui, t, store, told, audio: X.audio, save, rest: X.rest }); if (!closed) story_.open(id); } catch { /* the page is in the book; it opens another time */ } }
   // ------------------------------------------------------------ what you can do here
   const N = {}; function offer(o, id, x, z, y, r, icon, label, name, use) { const d = hypot(x - me.x, z - me.z); if (d > r || abs(y - me.y) > 1.7 || near && near.d <= d) return; near = Object.assign(N, { id: o.id + '.' + id, d, x, y, z, icon, label, name, use }); }
   const L = (s, k, d) => t.of(s[k] ?? d);
@@ -83,7 +83,7 @@ export function createTales(X) {
   // ------------------------------------------------------------ a corner comes when you are near
   async function load(o) {
     o.coming = true; try {
-      const [m, f, l] = await Promise.all([import(`./tales/${o.id}.js`), import('./folk.js'), import('./tales/looks.js')]); if (closed) return; const A = await m.build({ row: o.row, look, U: look.U, C, w, fx, low, ground, solid: q => { const s = C.more({ kind: 'cyl', look: 'none', ...q }); o.solids.push(s); return s; }, B: bench({ row: o.row, look, ground }), THREE });
+      const [m, f, l] = await Promise.all([import(`./tales/${o.id}.js`), import('./folk.js'), import('./tales/looks.js')]); if (closed) return; const A = await m.build({ row: o.row, look, U: look.U, C, w, fx, low, ground, solid: q => { const s = C.more({ kind: 'cyl', look: 'none', turns: !!q.yaw || undefined /* without it the body lies along x and z, whatever the yaw: you walked through the shelves of the reader */, lens: q.h > 2.7 && q.r > .4 || undefined /* a row of these is a wall to the lens too: it stood outside the shell while you were in it */, ...q }); o.solids.push(s); return s; }, B: bench({ row: o.row, look, ground }), THREE });
       const F = await l.people({ createFolk: f.createFolk, w, look, kinds: A.kinds }); if (closed) { F.dispose(); A.dispose?.(); return; } o.F = F; for (const k of A.kinds) { o.A[k] = F.make(k); o.A[k].show(false); } o.art = A; for (const s of o.row.steps) if (s.keeps) { o.k[s.keeps] = kept(o, s.keeps) ? 1 : 0; A.keep?.[s.keeps]?.(o.k[s.keeps]); } w.scene.add(A.group); lay(o); A.cast(F, o.A, done(o) ? 'done' : o.i);
     } catch (e) { console.warn('sky: without the tale of ' + o.id, e?.message); o.sad = T + 30; } o.coming = false;
   }

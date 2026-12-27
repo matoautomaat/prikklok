@@ -1,0 +1,42 @@
+{
+ "spell": 60,
+ "film": "web/sky/combat/finale_60.js",
+ "long": 12.2,
+ "longReal": 12.66,
+ "late": 6.25,
+ "lateReal": 6.25,
+ "note": "t: second of the film (S.t). real: second on the clock when the film starts at 0; slow moments make it later. heavy: 1 soft, 5 the hardest. ",
+ "slow": [
+  {"from": 7.7, "to": 7.77, "speed": 0.3},
+  {"from": 8.65, "to": 8.81, "speed": 0.35}
+ ],
+ "cues": [
+  {"t": 0.05, "real": 0.05, "what": "the blade glows, dark red to white", "heavy": 1},
+  {"t": 0.55, "real": 0.55, "what": "ink runs out of its point and drinks the world, until 1.6", "heavy": 3},
+  {"t": 1.7, "real": 1.7, "what": "night: embers breathe far behind him", "heavy": 2},
+  {"t": 2.25, "real": 2.25, "what": "the ring under him takes fire", "heavy": 2},
+  {"t": 3.4, "real": 3.4, "what": "stroke 1 of 8 burns through him", "heavy": 3},
+  {"t": 3.95, "real": 3.95, "what": "stroke 2 of 8 burns through him", "heavy": 3},
+  {"t": 4.42, "real": 4.42, "what": "stroke 3 of 8 burns through him", "heavy": 3},
+  {"t": 4.82, "real": 4.82, "what": "stroke 4 of 8 burns through him", "heavy": 3},
+  {"t": 5.16, "real": 5.16, "what": "stroke 5 of 8 burns through him", "heavy": 3},
+  {"t": 5.45, "real": 5.45, "what": "stroke 6 of 8 burns through him", "heavy": 4},
+  {"t": 5.7, "real": 5.7, "what": "stroke 7 of 8 burns through him", "heavy": 4},
+  {"t": 6.08, "real": 6.08, "what": "stroke 8 of 8 burns through him", "heavy": 5},
+  {"t": 6.5, "real": 6.5, "what": "silence; every sound stops", "heavy": 2},
+  {"t": 6.9, "real": 6.9, "what": "the blade slides home, until 7.6", "heavy": 2},
+  {"t": 7.7, "real": 7.7, "what": "click", "heavy": 4},
+  {"t": 8.06, "real": 8.223, "what": "seam 1 of 8 lights up", "heavy": 3},
+  {"t": 8.13, "real": 8.293, "what": "seam 2 of 8 lights up", "heavy": 3},
+  {"t": 8.2, "real": 8.363, "what": "seam 3 of 8 lights up", "heavy": 3},
+  {"t": 8.27, "real": 8.433, "what": "seam 4 of 8 lights up", "heavy": 3},
+  {"t": 8.34, "real": 8.503, "what": "seam 5 of 8 lights up", "heavy": 3},
+  {"t": 8.41, "real": 8.573, "what": "seam 6 of 8 lights up", "heavy": 3},
+  {"t": 8.48, "real": 8.643, "what": "seam 7 of 8 lights up", "heavy": 3},
+  {"t": 8.55, "real": 8.713, "what": "seam 8 of 8 lights up", "heavy": 3},
+  {"t": 8.65, "real": 8.813, "what": "the night burns open along the eight lines, and he with it", "heavy": 5},
+  {"t": 9.27, "real": 9.73, "what": "what is left of him goes up as ash, until 10.6", "heavy": 2},
+  {"t": 10.55, "real": 11.01, "what": "you turn your back on it; the lines on the ground glow", "heavy": 1},
+  {"t": 12.2, "real": 12.66, "what": "end", "heavy": 1}
+ ]
+}

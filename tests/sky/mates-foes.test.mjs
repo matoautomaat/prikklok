@@ -133,6 +133,11 @@ test('the blows of a friend\'s giant are drawn: nothing wipes the brush between 
   R.go(25); assert.equal(wiped, 0); assert.ok(all > 300, all + ' strokes in 25 seconds'); R.M.dispose();
 });
 
+test('the long film of a friend: his giant is asked for as it is now, also when its body came later, and no bar hangs in the picture', async () => {
+  const R = await rig(); R.go(1); const at = { x: R.me.x - 6, z: R.me.z }, y = floorAt(R.C, at.x, at.z, R.me.y + 4); R.fight([{ id: 'nian', boss: 'nian', species: 'nian', stage: 1, level: 12, ...at, y, yaw: 0 }], 'giant', { attack: 0.01, crit: 0 }); let o = null; assert.notEqual(R.go(20, () => !!(o = R.M.body(R.P, 0))), null);
+  assert.notEqual(R.go(20, () => !!R.one()?.B?.body && R.one().bar.s.visible), null); assert.equal(o.B, R.one().B, 'the body that it has now'); R.M.draw(1 / 30, true, false, true); assert.equal(R.one().bar.s.visible, false); assert.ok(R.one().B.root.visible); R.M.draw(1 / 30, true, false); assert.ok(R.one().bar.s.visible); R.M.dispose();
+});
+
 test('a lord of the demon castle that a friend fights: told and drawn without a fault, until it lies down', async () => { // it is no giant of the lake, so nothing of view_giant.js may be asked for it
   const R = await rig(), h = R.me; for (const id of ['knell', 'vesper']) {
     await R.beasts.load(id); R.fight([{ id, species: id, boss: id, level: 13, stage: 0, x: h.x + 5, y: h.y, z: h.z, yaw: 0 }], 'giant'); let blows = 0, seen = false; R.go(20, () => { const q = R.one(); if (q?.B?.body) seen = true; if (q?.E.cue) blows++; assert.ok(!q || q.giant && !q.big, id); }); assert.ok(seen, id + ' is drawn'); assert.ok(blows > 0, id + ' strikes');
@@ -142,4 +147,9 @@ test('a lord of the demon castle that a friend fights: told and drawn without a 
 test('a blow that begins without a mark on the ground is told like any other', () => {
   const A = createTeller(), e = { id: 'knell', species: 'knell', boss: 'knell', level: 13, x: 1, y: 0, z: 2, yaw: 0, hp: 5, max: 9, cue: { id: 'toll', move: 'wave', element: 'physical', duration: 1, t: 0, yaw: 0, marks: [] } };
   const F = { t: 0, frame: 1, enemies: [e], companions: [], primary: e, target: e, events: [], player: { x: 0, y: 0, z: 0 }, hero: { hp: 5, max: 9, shield: 0 } }; A.start(() => 1000); A.watch({ F, kind: 'giant', on: true }); assert.ok(A.show().f.at(-1).v.some(v => v.includes('toll')));
+});
+
+test('he beats it while you still fight it too, and then you go down: it is beaten for you as well, so the Horned Gate does not wait for it', async () => {
+  const R = await rig(); R.go(20); const o = R.near(), f = foeOf(o); o.inCombat = true; R.fight([f]); assert.notEqual(R.go(90, f => f?.over === 'win'), null); R.F = null; R.go(2); assert.ok(R.M.away.has(o.wild.id) && !o.lent, 'yours goes on while you fight');
+  o.inCombat = false; R.go(3); assert.ok(o.lent && !(o.fade > .01), 'gone for you too'); assert.ok(o.won, 'and it counts as fallen (peak_gate.js looks at that)'); R.M.leave(R.P); R.go(3); assert.ok(!o.lent && !o.won, 'he goes: it is yours again'); R.M.dispose();
 });
