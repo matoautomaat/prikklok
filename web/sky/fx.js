@@ -172,7 +172,7 @@ export function createFx(scene, look = null) {
   }
 
   // ------------------------------------------------------------ 2. bent strips
-  const SEG = 36, M = 66, LIFT = 30, qg = new THREE.InstancedBufferGeometry(); // the first LIFT strips belong to the columns of steam
+  const SEG = look?.tier === 'low' ? 24 : 36, M = 66, LIFT = 30, qg = new THREE.InstancedBufferGeometry(); // the first LIFT strips belong to the columns of steam
   { const p = new Float32Array((SEG + 1) * 6), ix = []; for (let i = 0; i <= SEG; i++) { p[i * 6] = p[i * 6 + 3] = i / SEG; p[i * 6 + 1] = -1; p[i * 6 + 4] = 1; if (i < SEG) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } qg.setAttribute('position', new THREE.BufferAttribute(p, 3)); qg.setIndex(ix); }
   const B = pool(M, ['bP', 'bD', 'bC', 'bS', 'bT'], qg, M), [bP, bD, bC, bS, bT] = B; // place + birth, direction + life, colour + alpha, kind+chance r0 r1 width, turns height speed lit(+rough)
   const STROKE = `
