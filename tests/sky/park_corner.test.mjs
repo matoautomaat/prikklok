@@ -11,3 +11,6 @@ test('your animal goes aside in every game you play standing still, in no other,
   assert.deepEqual(gates.filter(watched).map(g => g.id).sort(), ['guardian', 'lens', 'meteor', 'rain', 'root', 'survey', 'wash', 'whisper']);
   assert.match(park, /if\(watched\(g\)\)\{X\.pack\(\)\?\.calm\(true\);X\.pack\(\)\?\.aside\?\.\(\);r\.aside=true;\}/); assert.match(park, /if\(r\.aside\)X\.pack\(\)\?\.calm\(false\);/);
 });
+test('at the beach your animal leaves the court while you play and comes back when you go', () => {
+  const s = read('beach/volley_play.js'); assert.match(s, /N\.sit\(i\); swap\(i\); pet\(true\);/); assert.match(s, /if \(mine >= 0 && !X\.quiet\?\.\(\)\) pet\(false\);/); assert.match(s, /o\?\.calm\?\.\(on\); if \(on\) o\?\.aside\?\.\(\);/);
+});
