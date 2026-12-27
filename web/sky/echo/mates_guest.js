@@ -3,7 +3,7 @@
 import { floorAt } from '../sim.js';
 import { doingOf } from './mates_say.js';
 import { createHold } from './carry_pose.js';
-const { hypot, sin, cos, atan2, min, max, PI } = Math, wrap = a => a - PI * 2 * Math.round(a / (PI * 2)), KNOWN = /^(braid|apple|sea|soldier|frog|ice|thorn|reader|carpet|archer)$/, ARMS = /^carry\.(braid|apple|sea|soldier|frog|ice|thorn|reader|carpet|archer|tove)$/, OUT = { x: 0, y: 0, z: 0, yaw: 0 };
+const { hypot, sin, cos, atan2, min, max, PI } = Math, wrap = a => a - PI * 2 * Math.round(a / (PI * 2)), KNOWN = /^(braid|apple|sea|soldier|frog|ice|thorn|reader|carpet|archer|orin|kael)$/, ARMS = /^carry\.(braid|apple|sea|soldier|frog|ice|thorn|reader|carpet|archer|orin|kael|tove)$/, OUT = { x: 0, y: 0, z: 0, yaw: 0 };
 export const carries = P => ARMS.exec((P?.tale && P.track ? doingOf(P).what : P?.doing?.what) || '')?.[1] || ''; // the word of another page: only these names, else nobody
 const whom = P => carries(P) || (KNOWN.test(P.guest || '') ? P.guest : '');
 export function createMatesGuest({ C, w }) {

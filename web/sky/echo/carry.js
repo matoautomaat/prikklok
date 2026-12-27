@@ -23,9 +23,10 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
 
   // ------------------------------------------------------------ who may be carried
   function* all() {
-    const G = guest(); if (G?.id && G.figure && G.ready) yield { id: G.id, kind: 'guest', a: G.figure.P, name: t.of(TALE[G.id].who) };
+    const G = guest(); if (G?.id && G.figure && G.ready) yield { id: G.id, kind: 'guest', a: G.figure.P, name: t.of(TALE[G.id]?.who || G.figure.words?.who || '') }; /* the men of the demon castle have no tale */
     for (const o of parts.tales?.all || []) if (o.art && o.step === null && !o.ending && !o.still && !o.taken) for (const k in o.A) { const a = o.A[k]; if (a.on && !a.lie && G?.out !== o.id) yield { id: k === 'tove' ? 'tove' : o.id, kind: 'tale', o, a, name: t.of(SISTERS[k] ?? o.row.who) }; }
     const c = G?.castle; if (c?.on && !c.taken) yield { id: 'braid', kind: 'castle', a: c, name: t.of(TALE.braid.who) };
+    for (const q of parts.resto?.keep?.hall?.free || []) if (q.a.on && !q.a.taken && G?.out !== q.id) yield { id: q.id, kind: 'hall', a: q.a, name: q.name }; // who stands in the hall of the demon castle: [{ id, a, name }]; it leaves him alone while a.taken
     for (const b of back) if (b.a.on) yield b;
   }
   const drawn = P => !P.stage || !w?.look?.isWaiting?.(P.stage); // on a slow phone somebody stands there before the picture is ready: no empty arms
