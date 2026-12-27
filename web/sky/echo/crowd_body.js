@@ -258,7 +258,7 @@ export async function createBodies(look, recipes) {
   const STEPS = [.02, .035, .06, .1]; let asked = -1; const FINE = look.tier === 'high' ? 0 : look.tier === 'low' ? .0028 : .002; // metres a guest may be coarse, for each metre away
   function further(P) {
     const T = look.thinner; if (!P.forms) { P.coarse = 0; if (T && FINE && P.d > 5 && asked !== frames) { asked = frames; P.forms = []; const l = P.light; T.ask(T.request(geo, STEPS, { painted: true, scale: P.size || 1, only: idx.subarray(l[0], l[0] + l[1]) })).then(f => { P.forms = f.map(q => ({ cell: q.cell, idx: q.idx })); }); } return; }
-    let s = 0; P.forms.forEach((f, i) => { if (f.cell <= (P.d - 1) * FINE * (P.coarse > i ? 1.08 : 1)) s = i + 1; }); P.coarse = s; // a little slack, so it does not go to and fro
+    let s = 0; P.forms.forEach((f, i) => { if (f.cell <= (P.d - 1) * FINE * (P.glass ? 1.7 : 1) * (P.coarse > i ? 1.08 : 1)) s = i + 1; }); P.coarse = s; // a little slack, so it does not go to and fro
   }
   function choose() {
     const a = geo.index.array, b = low.index.array; let n = 0, m = 0, l = 0; const add = r => { a.set(idx.subarray(r[0], r[0] + r[1]), n); n += r[1]; };
