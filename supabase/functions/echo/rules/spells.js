@@ -72,6 +72,7 @@ export const forceOf = id => (SPELLS[id] ? FORCE[classOf(id)] : 1);
 // up: what you improved about this one spell, { need: times (.8 fills faster), store: uses that can wait }. It stands in stats.up[id]; without it: as above
 export const needOf = (id, cdr = 0, up = null) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (up?.need ?? 1) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
 export const CHARGES = CHARGE.ultimate.store; // CHARGES: so many whole ultimates you can save up (the owner, 27-12-2026). You see them fill one after the other, and one press spends one
+export const FULL_COSTS = 1; // FULL: what an ultimate costs that you press while all of them are full, and which then always plays its whole film (combat/rt_full.js): 1, so three saved are three uses; or CHARGES, so it takes them all
 export const chargesIn = (id, points, need) => (classOf(id) === 'ultimate' ? Math.max(0, Math.min(CHARGES, Math.floor(points / need + 1e-6))) : 0);
 export const storeOf = (id, up = null) => up?.store ?? CHARGE[classOf(id)].store;
 
