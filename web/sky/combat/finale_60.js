@@ -97,6 +97,6 @@ export default { id: 60, slow: [[7.7, 7.77, .3], [8.65, 8.81, .35]], long: LONG,
       if (t > OPEN) K.light(HOT, .5 * exp(-(t - OPEN)), S.to('foe', 0, 3, 0, c), 0); if (t > 2 && t < OPEN) S.wind(.1, .1, -1, .15);
     }, dispose() {
       sheet.clear(); sheet.dispose(); brush.dispose(); ground.dispose(); cuts.dispose(); const B = f.body; if (B) { B.white = 0; const q = skin(); if (q?.ebSoak) q.ebSoak.value.w = 0; if (q?.ebEdge) q.ebEdge.value = 0; B.ink?.(); } if (me?.rotation) me.rotation.y = turned;
-      if (hid) { const [m, mask] = hid, back = () => { m.layers.mask = mask; }; if (S.t < OPEN || !K.F) back(); /* a friend's film: your own giant still stands */ else setTimeout(back, 5200); } // skipped before he fell: he falls in his own way
+      if (hid) { const [m, mask] = hid, back = () => { m.layers.mask = mask; }; if (S.t < OPEN || !K.F || S.lives) back(); /* a friend's film: your own giant still stands */ else setTimeout(back, 5200); } // skipped before he fell: he falls in his own way
     } };
   } };

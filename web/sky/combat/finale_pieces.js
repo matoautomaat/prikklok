@@ -48,6 +48,7 @@ export function splitOf(id, bones) { // a giant that nobody has written down yet
 export const cutShape = (A, bones, def) => { const g = cutting(A, bones, def); for (;;) { const r = g.next(); if (r.done) return r.value; } };
 function* cutting(A, bones, def) { // in steps: one cut, then a breath
   const n0 = A.P.length / 3, nb = bones.length, name = Object.fromEntries(bones.map((b, i) => [b[0], i])), under = (i, r) => { for (; i >= 0; i = bones[i][1]) if (i === r) return true; return false; };
+  name.chest ??= name.spine ?? name.head ?? name.hips; // a small animal on two legs has no chest of its own (porsela)
   const P = Array.from(A.P), N = Array.from(A.N, x => x / 127), UV = Array.from(A.UV), M = Array.from(A.M), J = Array.from(A.J), W = Array.from(A.W, x => x / 255); let I = Array.from(A.I); let lo = 1e9, hi = -1e9; for (let i = 1; i < P.length; i += 3) { lo = min(lo, P[i]); hi = max(hi, P[i]); } const tall = hi - lo;
   // points in one place are one point: that is how a line of the cut finds its way round
   const at = new Map(), weld = []; for (let i = 0; i < n0; i++) { const k = `${Math.round(P[i * 3] * 2e3)},${Math.round(P[i * 3 + 1] * 2e3)},${Math.round(P[i * 3 + 2] * 2e3)}`; let w = at.get(k); if (w === undefined) at.set(k, w = at.size); weld.push(w); } let welds = at.size;

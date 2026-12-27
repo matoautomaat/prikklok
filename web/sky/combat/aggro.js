@@ -15,11 +15,11 @@ export const SIGN = .8, BEGIN = 3.2, LOST = { you: 9, home: 14, time: 4 };
 export const noticeOf = o => o.pose === 'sleep' ? 2.2 : NOTICE[o.wild.area] ?? ELSE;
 export const paceOf = b => Math.max(2.6, Math.min(4.6, (b.run || 4) * .8));
 
-export function createAggro({ C, p, wilds, hero, sees, say = () => {} }) {
+export function createAggro({ C, p, wilds, hero, sees, say = () => {}, lets = () => false }) {
   const quiet = new Map(); let rest = REST.enter, clock = 0;
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const still = o => rest > 0 || (quiet.get(o.home.id) || 0) > clock;
-  const own = o => moodOf(o.wild, o.home, hero(), C.start); // what it is, also while it is calm for a moment
+  const own = o => lets(o) ? 'yellow' : moodOf(o.wild, o.home, hero(), C.start); // what it is, also while it is calm for a moment
   const mood = o => still(o) ? 'yellow' : own(o);
   const fit = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.young > 0) /* RESPAWN: back only just now */ && !(o.held && !o.anger && !o.alarm?.till) && o.fade > .45;
   const calm = o => { o.alarm = null; o.held = false; }; // NOTICE

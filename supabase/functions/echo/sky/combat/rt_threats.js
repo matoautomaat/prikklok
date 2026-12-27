@@ -448,8 +448,18 @@ function changePhase(F, e, phase) {
 
 // A rock or a wall between you: it comes round it, or the two of you would stand there for ever.
 const TURNS = [0, .8, 1.5, 2.2, -.8, -1.5, -2.2];
+// A giant is wide: you slip between two stones and it stands pressed against them. After 2.5 seconds without seeing you it goes back to the middle of its place and tries again from there.
+const TRIED = 2.5;
+function anew(F, e, step) {
+  const h = e.yard || e.home; if (!e.boss || !h) return false;
+  if (!e.anew) { e.tried = (e.tried || 0) + DT; if (e.tried < TRIED) return false; e.anew = true; }
+  const left = dist(e, h), was = { x: e.x, z: e.z }; if (left > .01) Object.assign(e, trace(F, e, yawTo(e, h), Math.min(left, step * 1.3)));
+  if (left < 1 || dist(e, was) < step * .3) { e.anew = false; e.tried = 0; e.round = null; }
+  return true;
+}
 function around(F, e) {
   const step = rate(e) * (e.slow ? .9 : 2.6), way = yawTo(e, F.player);
+  if (anew(F, e, step)) return;
   const r = e.round ||= { side: F.rand() < .5 ? -1 : 1, time: 0, yaw: way };
   r.time -= DT;
   if (r.time <= 0) { // SPEED: first the way you went yourself, or back to where it last saw you: that is how it gets out from behind a long wall
@@ -573,7 +583,7 @@ function act(F, e) {
   // Looking is dear on the mountain: one in four ticks, each animal on its own.
   if (e.sees === undefined || (F.frame + e.index) % 4 === 0) e.sees = F.visible(e, p, true);
   const sees = e.sees;
-  if (sees) { e.round = null; if (e.saw) { e.saw.x = e.x; e.saw.y = e.y; e.saw.z = e.z; } else e.saw = { x: e.x, y: e.y, z: e.z }; }
+  if (sees) { e.round = null; e.anew = false; e.tried = 0; if (e.saw) { e.saw.x = e.x; e.saw.y = e.y; e.saw.z = e.z; } else e.saw = { x: e.x, y: e.y, z: e.z }; }
   if (kitOf(e)) { if (e.boss && calling(F, e)) return; /* RHYTHM */ think(F, e, d, sees); return; }
   if (beside(F, e, d)) return;
   if (e.rest <= 0 && still(F, e) && !(F.quiet > F.t) && sees && reaches(e, d) && shown(F, e)) begin(F, e);
