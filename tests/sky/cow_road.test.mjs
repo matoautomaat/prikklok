@@ -77,3 +77,10 @@ test('a marker that follows nextOnRoad leads over the road, gate after gate, nev
 test('a rock never pushes the lens onto your head: only what is fixed or can crush you stops it', () => {
   const C = course(), rocks = C.cow.parts.filter(q => q.what === 'rock').map(q => q.s); assert.equal(rocks.length, 5); assert.ok(C.cow.lens.length > 10); assert.ok(rocks.every(s => !C.cow.lens.includes(s)));
 });
+
+test('nobody is ever locked in: from the inside each gate opens, from the outside it asks for its rocks', async () => {
+  const { readFileSync } = await import('node:fs'), src = readFileSync(new URL('../../web/sky/echo/peak_road.js', import.meta.url), 'utf8'), within = new Function('return ' + /export const within = (.*?); \/\//.exec(src)[1])(); // the file itself needs a browser
+  const G = course().cow.gates, open = (x, z) => [0, 1].map(i => within(i, { x, z }, G));
+  assert.deepEqual(open(-68, -14), [false, false]); assert.deepEqual(open(-196.6, 35), [false, false], 'the court of the three rocks'); assert.deepEqual(open(-207, 24), [true, false], 'the forge'); assert.deepEqual(open(-199.2, -24.6), [true, false], 'behind a rock of the hall');
+  assert.deepEqual(open(-215, -30), [true, false], 'before the last gate'); assert.deepEqual(open(-222, -30), [true, true], 'where a lost fight puts you'); assert.deepEqual(open(-248, -30), [true, true]);
+});
