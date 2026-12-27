@@ -2,6 +2,7 @@
 // far apart: the shape is there once, and where its bones are now stands in one picture with a row for everybody (41 bones and 4 for colours).
 //   const D = await createDrawing({ w, look, kinds })      D.slot() = a free row    D.rows = Float32Array    D.frame(list, eye, seen) once a picture
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { smiles, closed } from './tales/smile.js';
 import { bytes, picture, once, sheet } from '../fetch.js';
 import { coarse } from '../herd.js';
 import { breather } from './crowd_pack.js';
@@ -74,8 +75,8 @@ function wrap(m, key, vert, frag) { // m: a clone of a material of look.js, with
 const END = '  vec3 outgoingLight = skFog( col, skW );';
 
 export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) { // pack: another box of people with the same bones (tales: the hidden princesses)
-  const pic = sheet(here(`../assets/${pack}.webp`), look.tier), [{ extras, parts }, img] = await Promise.all([load(here(`../assets/${pack}.pack`)), picture(pic.url)]), group = new THREE.Group(); group.name = 'folk'; group.userData.world = true; group.matrixAutoUpdate = false;
-  const map = new THREE.Texture(img); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; once(map);
+  const pic = sheet(here(`../assets/${pack}.webp`), look.tier), [{ extras, parts }, img] = await Promise.all([load(here(`../assets/${pack}.pack`)), picture(pic.url)]), group = new THREE.Group(); group.name = 'folk'; group.userData.world = true; group.matrixAutoUpdate = false; smiles(extras, parts);
+  const map = new THREE.Texture(await closed(img, extras, parts, here)); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; once(map);
   // the picture with all bones
   let room = 16, rows = new Float32Array(room * ROW * 4), dirty = true; const free = []; let used = 0;
   const skeleton = new THREE.Skeleton([]), picOf = () => { const t = new THREE.DataTexture(rows, ROW, room, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }; skeleton.boneTexture = picOf(); skeleton.update = () => { if (dirty) { skeleton.boneTexture.needsUpdate = true; dirty = false; } };
@@ -117,7 +118,7 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
     const [d0, d1, d2] = LOD[look.tier] || LOD.medium; for (const L of lots.values()) { L.near.length = L.far.length = L.dots.length = L.shade.length = L.pen.length = 0; } stat.tris = stat.calls = stat.near = stat.far = 0;
     for (const a of all) {
       const L = lots.get(a.kindKey); if (!L || !a.on || a.shown < 0.015) continue; const k = a.reach || 1;
-      if (a.seen) { a.close = a.d < (L.own ? (look.tier === 'low' ? 8 : 11) : d0) * k /* a princess: one or two at a time, her face stays */ + (a.close ? 0.7 : 0); a.tiny = a.d > DOTS * k - (a.tiny ? 2 : 0); (a.close ? L.near : a.tiny ? L.dots : L.far).push(a.slot); if (a.close && a.d < d1 * k && a.shown > 0.99) L.pen.push(a.slot); }
+      if (a.seen) { a.close = a.d < (L.own ? (look.tier === 'low' ? 8 : 11) : d0) * k /* a princess: one or two at a time, her face stays */ + (a.close ? 0.7 : 0) + (a.cradle ? 6 : 0) /* in your arms: the lens stands just at the border, and only the near form can blink */; a.tiny = a.d > DOTS * k - (a.tiny ? 2 : 0); (a.close ? L.near : a.tiny ? L.dots : L.far).push(a.slot); if (a.close && a.d < d1 * k && a.shown > 0.99) L.pen.push(a.slot); }
       if (!L.ghost && a.d < d2 * 2 * k && a.shown > 0.5 && !a.indoors) L.shade.push(a.slot);
     }
     for (const L of lots.values()) if (L.far.length && L.dots.length < 3 || L.meshes.every(q => q[1] !== 'dots')) { for (const i of L.dots) L.far.push(i); L.dots.length = 0; } // a drawing more for two people is no gain

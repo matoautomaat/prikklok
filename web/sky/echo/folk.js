@@ -9,6 +9,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createDrawing, NB, ROW, DATA } from './folk_draw.js';
 import { createDragons } from './folk_dragon.js';
 import { MOVES, LOOKS, FACES, MOODS, G, NG, FIRM, GRIPS, LONG } from './folk_moves.js';
+import { wants, LIFT, WIDER } from './tales/smile.js';
 const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // SPEED: the one of Math is slow on every phone
 
 const { sin, cos, sqrt, min, max, abs, PI, exp, floor, atan2 } = Math, TAU = PI * 2, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), near = a => ((a + PI) % TAU + TAU) % TAU - PI, ease = t => t * t * (3 - 2 * t);
@@ -87,9 +88,10 @@ async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
   function mimic(P, face, dt, big, sq) {
     const to = MOODS[face] || MOODS.open, f = P.mien ||= Float64Array.from(MOODS.open), u = min(1, dt * 13); for (let i = 0; i < 7; i++) f[i] += (to[i] - f[i]) * (i === 0 || i === 5 ? min(1, dt * 24) : u);
     const lids = P.K.lids, arch = f[1] > 0.5, open = f[5] > 0.14, lid = P.blink < 0.11 ? 0.05 : clamp(f[0], 0.05, 1.2), h = I.head, r = R[h], a = REST[h], s = X[h], kx = big * (1 + sq * 0.10), ky = big * (1 - sq * 0.16);
+    if (lids) { const w = wants(P, face); P.grin = (P.grin || 0) + (w - (P.grin || 0)) * min(1, dt * 5); if (!w && P.grin < 0.002) P.grin = 0; } // tales/smile.js
     for (const n of FB) {
-      const b = I[n], q = REST[b], dx = (q[0] - a[0]) * kx, dy = (q[1] - a[1]) * ky + (n === 'brow' ? f[6] * 0.007 : 0), dz = (q[2] - a[2]) * kx, o = X[b]; o[0] = s[0] + r[0] * dx + r[3] * dy + r[6] * dz; o[1] = s[1] + r[1] * dx + r[4] * dy + r[7] * dz; o[2] = s[2] + r[2] * dx + r[5] * dy + r[8] * dz; R[b].set(r);
-      const [x, y] = lids ? /* a painted face: lids over the eyes, an open mouth over the smile */ (n === 'eyes' ? (P.blink < 0.11 || f[0] < 0.3 ? [1, 1] : [0, 0]) : n === 'talk' && open ? (lids === 2 ? [f[4] + 0.12, f[5] + 0.1] : [f[4], f[5]]) : [0, 0]) : n === 'eyes' ? (arch ? [0, 0] : [1, lid]) : n === 'joy' ? (arch ? [1, clamp(f[1], 0.6, 1)] : [0, 0]) : n === 'smile' ? (open ? [0, 0] : [f[2], f[3]]) : n === 'talk' ? (open ? [f[4], f[5]] : [0, 0]) : [1, 1]; write(P, b, kx * x, ky * y, kx * (y ? 1 : 0));
+      const b = I[n], q = REST[b], dx = (q[0] - a[0]) * kx, dy = (q[1] - a[1]) * ky + (n === 'brow' ? f[6] * 0.007 : n === 'smile' && lids ? P.grin * LIFT : 0), dz = (q[2] - a[2]) * kx, o = X[b]; o[0] = s[0] + r[0] * dx + r[3] * dy + r[6] * dz; o[1] = s[1] + r[1] * dx + r[4] * dy + r[7] * dz; o[2] = s[2] + r[2] * dx + r[5] * dy + r[8] * dz; R[b].set(r);
+      const [x, y] = lids ? /* a painted face: lids over the eyes, an open mouth over the smile */ (n === 'eyes' ? (P.blink < 0.11 || f[0] < 0.3 ? [1, 1] : [0, 0]) : n === 'talk' && open ? (lids === 2 ? [f[4] + 0.12, f[5] + 0.1] : [f[4], f[5]]) : n === 'smile' ? [1 + WIDER * P.grin, 1] : [0, 0]) : n === 'eyes' ? (arch ? [0, 0] : [1, lid]) : n === 'joy' ? (arch ? [1, clamp(f[1], 0.6, 1)] : [0, 0]) : n === 'smile' ? (open ? [0, 0] : [f[2], f[3]]) : n === 'talk' ? (open ? [f[4], f[5]] : [0, 0]) : [1, 1]; write(P, b, kx * x, ky * y, kx * (y ? 1 : 0));
     }
   }
   // ---------------------------------------------------------------- one figure, one moment
