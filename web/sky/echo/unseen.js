@@ -19,7 +19,7 @@ export const askable = o => (!!o.isMesh || !!o.isPoints) && (!o.isSkinnedMesh ||
 export function decide(s, n, moved, wait) {
   if (s.last !== n - 1) { s.no = 0; s.gone = false; s.at = n + s.id % RULE.ask - RULE.ask; } // it was out of the picture: seen until we know better
   s.last = n; if (wait) return 'draw'; // drawn while the answer is on its way, so it never flickers
-  if (s.gone && !moved && n - s.at < RULE.hide) return 'skip';
+  if (s.gone && !moved && n - s.at < RULE.hide - s.id * 5 % 13) return 'skip'; // not all in the same picture: together they were 20 thousand triangles, one picture in twenty
   if (s.gone || s.no || n - s.at >= RULE.ask) { s.at = n; return 'ask'; } return 'draw';
 }
 
@@ -37,7 +37,7 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
   }
   function measure(o, s) { // how far off, how big. Of many of one thing: the nearest. Now and then is enough
     const v = o.isInstancedMesh ? o.instanceMatrix.version : 0; if (n - s.t < 6 + s.id % 4 && s.v === v) return; s.t = n; s.v = v; const g = o.geometry; s.d = 0; s.r = 99; if (o.isSkinnedMesh && !TURTLE.test(o.name) || o.isPoints) return; if (!g.boundingSphere) { if (!g.attributes.position?.array?.length) return; g.computeBoundingSphere(); }
-    const b = g.boundingSphere; if (!o.isInstancedMesh) { s.scale = o.matrixWorld.getMaxScaleOnAxis(); s.r = b.radius * s.scale; s.d = V.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(eye) - s.r; if (s.d < 0 && o.isSkinnedMesh) s.d = nearest(o, g) * s.scale - s.r * .06; return; }
+    const b = g.boundingSphere; if (!o.isInstancedMesh) { s.scale = o.matrixWorld.getMaxScaleOnAxis(); s.r = b.radius * s.scale; s.d = V.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(eye) - s.r; if (s.d < 0 && o.isSkinnedMesh) s.d = nearest(o, g) * s.scale - s.r * .06; s.by = 0; const l = g.userData.lite?.cuts; if (s.d < 0 && l) { s.by = 1e9; L.copy(eye).applyMatrix4(I4.copy(o.matrixWorld).invert()); for (const c of l) s.by = Math.min(s.by, c.box.distanceToPoint(L) * s.scale); } return; } // by: a garden round the house you are in is wide, but its nearest square is a few steps off
     if (o.count > 64) return; s.d = 1e9; s.r = 99; for (let i = 0; i < o.count; i++) { M.fromArray(o.instanceMatrix.array, i * 16).premultiply(o.matrixWorld); const k = M.getMaxScaleOnAxis(); if (k < .001) continue; s.scale = k; s.d = Math.min(s.d, V.copy(b.center).applyMatrix4(M).distanceTo(eye) - b.radius * k); }
   }
   // it went somewhere itself, a train that comes from behind a house. Of one thing in many places (the trees of a kind): the places together, for there are only those in the picture, and one that has just come in is not hidden because the others were
@@ -48,8 +48,8 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
     if (!ask() && !g.userData.lite || Object.hasOwn(o, 'onBeforeRender') || !g.attributes.position?.array?.length) return 0; if (!g.boundingSphere) g.computeBoundingSphere(); const k = o.matrixWorld.getMaxScaleOnAxis() || 1; if (!mine) return .03 / k; B.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const d = B.distanceTo(eye) - 1;
     if (!g.userData.lite && ask() && todo.length < 40 && !m.isShaderMaterial && fit(g) && !todo.includes(g)) { sizes.set(g, k); todo.push(g); if (m.map) painted.add(g); if (m.alphaTest) bare.add(g); } return d > 2.5 ? d / zoom * size * .45 / k : 0; }
   let seer = null; const sliced = (g, o, m) => S && g.userData.lite?.cuts && (g.userData.sections || g.drawRange.start === 0 && g.drawRange.count === g.userData.lite.full) && o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh && o.frustumCulled && !m.wireframe && !g.isInstancedBufferGeometry;
-  function put(self, c, scene, g, m, o, group, s, room) { // in the simplest form that looks the same from here
-    if (sliced(g, o, m)) { if (seer !== c || c !== cam) S.view(seer = c); return S.draw(o, g, s ? size / zoom * (g.attributes.aL || HOUSE.test(o.name) ? 1.7 : 1) /* the restaurant: small things close together, most of it behind a window or a hedge. Within six metres all of it stays whole (lighter.js: NEAR) */ : 0, s ? 0 : room, () => draw.call(self, c, scene, g, m, o, group)); } // of something wide only what is in view, and each part as fine as it is near
+  function put(self, c, scene, g, m, o, group, s, room, parts = false) { // in the simplest form that looks the same from here
+    if (sliced(g, o, m)) { if (seer !== c || c !== cam) S.view(seer = c); return S.draw(o, g, s ? size / zoom * (g.attributes.aL || HOUSE.test(o.name) ? 1.7 : 1) /* the restaurant: small things close together, most of it behind a window or a hedge. Within six metres all of it stays whole (lighter.js: NEAR) */ : 0, s ? 0 : room, () => draw.call(self, c, scene, g, m, o, group), parts); } // of something wide only what is in view, and each part as fine as it is near
     const f = g.userData.lite && room > 0 ? pick(g, room) : null; if (!f) return draw.call(self, c, scene, g, m, o, group);
     const r = g.drawRange, a = r.start, b = r.count; r.start = f.start; r.count = f.count; try { draw.call(self, c, scene, g, m, o, group); } finally { r.start = a; r.count = b; }
   }
@@ -65,12 +65,12 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
     const room = s.d > (s.r < 2.5 ? 2.5 : 6) && (!o.isSkinnedMesh || TURTLE.test(o.name)) && !o.isPoints ? s.d / zoom * size * (s.d > (s.r < 2.5 ? 16 : FACE.test(o.name) ? 250 : 9) ? 1 : .6) / s.scale : 0; /* what you carry too, but finer: it is near. Small things stay finer for longer: that costs little, and you look at them */ if (!g.userData.lite && (room && s.d > 14 && todo.length < 40 || s.d <= 14 && !o.isSkinnedMesh && !o.isInstancedMesh && o.isMesh && todo.length < 60 && broad(g, s.scale)) && (!m.isShaderMaterial || m.userData.still) && (!m.map || g.attributes.uv && !m.transparent && !m.alphaTest || !m.transparent && broad(g, s.scale)) && fit(g) && !todo.includes(g)) { sizes.set(g, s.scale); if (o.isSkinnedMesh) whole.add(g); /* drawn in one piece, so its squares need not fit */ if (m.isShaderMaterial && !(ask() && g.attributes.aL) || m.alphaTest) bare.add(g); /* aL: the rooms of the restaurant, the light lies in their corners; thin.js looks at that too */ s.d <= 14 ? todo.unshift(g) : todo.push(g); if (m.map) painted.add(g); }
     const what = s.d < RULE.near && s.r < 12 ? (s.last = n, s.gone = false, s.no = 0, 'draw') : decide(s, n, s.eye.distanceTo(eye) > Math.max(RULE.step, Math.min(s.r > 60 ? 3 : s.d * RULE.far, 3)) || s.edge && s.dir.dot(dir) < RULE.turn || went(o, s), s.wait);
     if (what === 'skip') { left++; return; }
-    if (what === 'draw') return put(this, c, scene, g, m, o, group, s, room);
+    if (what === 'draw') return put(this, c, scene, g, m, o, group, s, room, true); // and which squares of it are hidden (covered.js)
     const q = free.pop() || gl.createQuery(); s.wait = true; s.eye.copy(eye); s.dir.copy(dir); s.edge = rim(o, s); spot(o, s.own); gl.beginQuery(ANY, q); try { put(this, c, scene, g, m, o, group, s, room); } finally { gl.endQuery(ANY); } asked.push({ q, s });
   };
   const whole = new WeakSet(), known = new WeakMap(), broad = (g, scale) => { let b = known.get(g); if (b === undefined) known.set(g, b = !!g.attributes.position?.array?.length && !g.isInstancedBufferGeometry && wide(g, scale)); return b; };
   // what may be hidden comes after what hides it
-  const late = o => { const s = of(o); return s.ok ? (s.d > 40 ? 3 : s.d > 14 ? 2 : 1) : 0; }; // and what is far after what is near: the turtles in the sky after the wall of the room you stand in
+  const late = o => { const s = of(o); return s.ok ? (s.d > 40 ? 3 : s.d > 14 || s.by > 1.5 ? 2 : 1) : 0; }; // and what is far after what is near: the turtles in the sky after the wall of the room you stand in
   renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || late(a.object) - late(b.object) || a.material.id - b.material.id || (a.materialVariant || 0) - (b.materialVariant || 0) || a.z - b.z || a.id - b.id);
   let job = null, away = 0; const ripe = []; // away: how many are being worked on elsewhere; ripe: what came back
   const work = () => { const end = performance.now() + 1.2; do { if (!job) { const r = ripe.shift(); if (r) { const [g, lists] = r; g.userData.lite = undefined; if (!fit(g)) continue; job = simplify(g, [], undefined, painted.has(g), sizes.get(g), lists); continue; }
@@ -82,9 +82,9 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
     get left() { return left; }, get waiting() { return todo.length + ripe.length + away + (job ? 1 : 0); },
     begin(camera, height = 390, calm = false) {
       let k = 0; for (const a of asked) { if (!gl.getQueryParameter(a.q, gl.QUERY_RESULT_AVAILABLE)) { asked[k++] = a; continue; } const seen = gl.getQueryParameter(a.q, gl.QUERY_RESULT), s = a.s; free.push(a.q); s.wait = false; if (seen) { s.no = 0; s.gone = false; } else if (++s.no >= RULE.sure) s.gone = true; } asked.length = k;
-      live = !this.off && on(); cam = camera; seer = null; n++; left = 0; size = dots(); zoom = height / 2 / Math.tan(camera.fov * Math.PI / 360); eye.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(dir); F.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (S?.room) S.view(seer = camera); if (live && calm && (job || todo.length || ripe.length)) work();
+      live = !this.off && on(); cam = camera; seer = null; n++; left = 0; size = dots(); zoom = height / 2 / Math.tan(camera.fov * Math.PI / 360); eye.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(dir); F.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (S?.room) S.view(seer = camera); S?.cover?.begin(eye); if (!live) S?.cover?.end(); if (live && calm && (job || todo.length || ripe.length)) work();
     },
-    end() { live = false; },
+    end() { live = false; S?.cover?.end(renderer.info.render.calls); },
     dispose() { live = false; todo.length = 0; job = null; renderer.renderBufferDirect = draw; S?.dispose(); for (const a of asked) gl.deleteQuery(a.q); for (const q of free) gl.deleteQuery(q); asked.length = free.length = 0; },
   };
 }
