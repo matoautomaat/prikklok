@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { makeCourse } from '../../web/sky/places/isles.js'; import { createNav } from '../../web/sky/echo/nav.js';
 import { TONES, LINES, ROUNDS, SLOW, songOf, beats, createTune } from '../../web/sky/echo/snow/stones_tune.js';
-import { createStones, ring, STAND, ROOM } from '../../web/sky/echo/snow/stones.js'; import { SOUNDS } from '../../web/sky/echo/snow/stones_sounds.js';
+import { createStones, frame, ring, STAND, ROOM, TALL } from '../../web/sky/echo/snow/stones.js'; import { SOUNDS } from '../../web/sky/echo/snow/stones_sounds.js';
 import { WAYS, along, point, createGuide } from '../../web/sky/echo/snow/guide.js'; import { createFollow } from '../../web/sky/echo/snow/follow.js';
 import { gameWord } from '../../web/sky/echo/games/word.js'; import { AT, NEAR, goSnow, fresh } from '../../web/sky/echo/rules/snow.js'; import { PLACES } from '../../web/sky/echo/snow/places.js';
 const C = makeCourse({ level: 2 }), nav = createNav(C), DT = 1 / 30, look = { toon: () => new THREE.MeshLambertMaterial() };
@@ -61,3 +61,6 @@ test('he leads: ahead of you the whole way to the ship, waits when you wait, and
   F.start(); const at = q => { me.x = q[0]; me.z = q[1]; me.y = nav.floor(q[0], q[1], 3); F.b.x = me.x + 1; F.b.z = me.z; F.b.y = me.y; }, G2 = createGuide(me, F, W); at([1.5, 0]); G2.update(1); assert.equal(G2.on, true); at([16, 0]); G2.update(1); assert.equal(G2.on, false, 'you go another way'); assert.equal(F.state, 'follow'); F.dispose();
 });
 test('no wild home is so near that an animal can walk in while its home is closed for the song', () => { const l = C.homes.filter(h => Math.hypot(h.x - STAND[0], h.z - STAND[1]) < ROOM + (h.r || 0)); assert.ok(l.length > 0 && l.length < 6, l.map(h => h.id).join()); });
+test('the lens: every stone is whole in the picture, lying and upright', () => {
+  for (const [W, H] of [[844, 390], [932, 430], [667, 375], [1024, 768], [390, 844], [360, 800], [768, 1024]]) { const a = W / H, o = frame(a), t = Math.tan(o.fov * Math.PI / 360) * a; ring().forEach((q, i) => { const far = o.dist * Math.cos(o.pitch) + STAND[1] - 2.55 - q[1], x = (q[0] - o.x) / far / t, half = TALL[i] * .42 / far / t; assert.ok(Math.abs(x) + half < 1.01, `${W}x${H}: stone ${i} at ${x.toFixed(2)}, half ${half.toFixed(2)}`); assert.ok(half * W > 34, `${W}x${H}: stone ${i} is ${(half * W).toFixed(0)} wide`); }); }
+});

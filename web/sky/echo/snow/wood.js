@@ -4,13 +4,14 @@ import { PLACES } from './places.js';
 import { STAND, ROOM, ring } from './stones.js';
 import { ROUNDS } from './stones_tune.js';
 import { createGuide, WAYS } from './guide.js';
+import { teachHug } from './hug.js';
 const { hypot, min, PI } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ID = 'snstones', KEEP = 45; // the name of this game between two phones (games/word.js); seconds that the stones of a friend stay after his last word
 export function createWood(K, R) {
-  const { me, X, C } = K, F = R.F, L = PLACES.trail, HE = ring()[2], away = R.away; let S = null, told = false, freed = false, busy = false, meets = false, goal = null, guest = null, guide = null, off = null, door = null, dead = false, T = 0, calm = false, homes = null;
+  const { me, X, C } = K, F = R.F, L = PLACES.trail, HE = ring()[2], away = R.away; let S = null, told = false, freed = false, busy = false, meets = false, goal = null, guest = null, guide = null, off = null, door = null, dead = false, T = 0, calm = false, homes = null, sheet = null;
   const mark = (s, r) => `${s.n}.song${r}`, have = s => { let r = 0; while (r < ROUNDS && R.told(mark(s, r + 1))) r++; return r; };
   // quiet while you play: no wild animal comes here, the ones that are here go home, and who walks with you stands beside you and listens
   function quiet(on) {
-    if (on === calm) return; calm = on; const P = X.parts || {}; if (on) { P.pack?.calm?.(true); P.pack?.aside?.(); if (!homes) { homes = (C.homes || []).filter(h => hypot(h.x - STAND[0], h.z - STAND[1]) < ROOM + (h.r || 0)); for (const h of homes) { const was = h.closed; h.closed = o => calm || !!was?.(o); } } for (const [id, o] of P.wild?.list || []) if (o.B && hypot(o.b.x - STAND[0], o.b.z - STAND[1]) < ROOM) P.wild.flee?.(id, 18); }
+    if (on === calm) return; calm = on; X.ui?.root?.classList?.toggle('is-song', on); if (on && !sheet && globalThis.document?.head) { sheet = document.createElement('style'); sheet.textContent = '.is-song .qu-line,.is-song .sky-wish,.is-song .qm{visibility:hidden}'; document.head.append(sheet); } /* nothing lies over the stones */ const P = X.parts || {}; if (on) { P.pack?.calm?.(true); P.pack?.aside?.(); if (!homes) { homes = (C.homes || []).filter(h => hypot(h.x - STAND[0], h.z - STAND[1]) < ROOM + (h.r || 0)); for (const h of homes) { const was = h.closed; h.closed = o => calm || !!was?.(o); } } for (const [id, o] of P.wild?.list || []) if (o.B && hypot(o.b.x - STAND[0], o.b.z - STAND[1]) < ROOM) P.wild.flee?.(id, 18); }
     else P.pack?.calm?.(false);
     const f = F.e; if (f.B && f.mode === 'follow' && !f.held && !f.bye) { if (on) f.follow.hold({ x: STAND[0] + (tall() ? 1.5 : 2.1), y: me.y, z: STAND[1] + .9 }, 5); else if (!meets) f.follow.start(); }
   }
@@ -28,13 +29,13 @@ export function createWood(K, R) {
     } finally { busy = false; meets = false; R.doing(false); }
   }
   async function out(s) { // he is free. She is with you: they run to each other. She is somewhere else: he knows the way
-    const f = F.b, e = F.e, q = { x: HE[0], y: me.y, z: HE[1], yaw: 0 }; f.held = false; R.put(f, 'follow', q); f.follow.start(q); X.feel?.tick?.(20);
+    const f = F.b, e = F.e, q = { x: HE[0], y: me.y, z: HE[1], yaw: 0 }; f.held = false; R.put(f, 'follow', q); f.follow.start(q); f.follow.hold(q); X.feel?.tick?.(20);
     if (K.state().e === 1 && e.B && e.mode === 'follow') {
-      meets = true; e.held = false; const z = STAND[1] - .75, x = STAND[0] + .45; e.B.lookAt?.(HE[0], me.y + .6, HE[1]); e.B.P?.play?.('cheer', { once: true }); await nap(.7); if (dead) return; e.follow.hold({ x, y: me.y, z: z + .36 }, 4.4); f.follow.hold({ x, y: me.y, z: z - .36 }, 5.5);
-      for (let i = 0; i < 40 && !dead && e.follow.b && f.follow.b && hypot(e.follow.b.x - f.follow.b.x, e.follow.b.z - f.follow.b.z) > .95; i++) await nap(.1); if (dead || !e.B || !f.B) return; e.B.P?.play?.('touched', { once: true }); f.B.do?.('happy'); f.B.voice?.('happy'); K.w.fx?.burst?.('petals', x, me.y + 1.1, z, { n: 6 }); K.w.fx?.burst?.('stars', x, me.y + .8, z, { n: 10 });
-      R.tell(s.n + '.both'); await K.say(e.B, 'both_1'); if (dead) return; meets = false; if (e.B && e.follow.b) e.follow.start(); if (f.B && f.follow.b) f.follow.start(); return;
+      meets = true; e.held = false; const z = STAND[1] - .75, x = STAND[0] + .45; e.B.lookAt?.(HE[0], me.y + .6, HE[1]); e.B.P?.play?.('cheer', { once: true }); await nap(.7); if (dead) return; const a = { x: x + .33, y: me.y, z }, c = { x: x - .33, y: me.y, z }; teachHug(); e.follow.hold({ ...a, look: c }, 4.4); f.follow.hold({ ...c, look: a }, 5.5); // side by side for the lens
+      for (let i = 0; i < 40 && !dead && e.follow.b && f.follow.b && hypot(e.follow.b.x - f.follow.b.x, e.follow.b.z - f.follow.b.z) > .8; i++) await nap(.1); await nap(.25); if (dead || !e.B || !f.B) return; e.B.lookAt?.(null); e.B.P?.play?.('hug', { once: true }); f.B.do?.('happy'); f.B.voice?.('happy'); K.w.fx?.burst?.('petals', x, me.y + 1.1, z, { n: 6 });
+      R.tell(s.n + '.both'); await Promise.all([K.say(e.B, 'both_1'), nap(3.8)]); if (dead) return; meets = false; if (e.B && e.follow.b) e.follow.start(); if (f.B && f.follow.b) f.follow.start(); return;
     }
-    f.B.offer?.('feather'); await K.say(f.B, 'pal_lead');
+    f.B.offer?.('feather'); await K.say(f.B, 'pal_lead'); if (!dead && f.B && f.follow.b) f.follow.start();
   }
   // the way to her: only while she waits at home
   function leads(s, dt) {
@@ -51,6 +52,6 @@ export function createWood(K, R) {
       if (mine) freed = false; S.set(mine || busy ? { n: s.n, done: have(s), onRound: r => { for (let i = 1; i <= r; i++) R.tell(mark(s, i)); }, onAll: all, tell } : { n: hear ? hear.n : s.n, done: hear ? hear.r : ROUNDS, onRound: null, onAll: all, tell });
       if (!still) { S.update(dt); if (mine && away(PLACES.stones) < 9) R.tell('stones'); } const q = S.near; if (q && !still && (q.id === 'hear' || f.mode === 'hide' || !mine)) R.offer(q.id, q.at, 9, q.icon, q.label, q.use, q.d); if (!still && !busy) leads(s, dt);
     },
-    stop() { S?.stop(); }, dispose() { quiet(false); dead = true; off?.(); off = null; S = null; },
+    stop() { S?.stop(); }, dispose() { quiet(false); dead = true; off?.(); off = null; S = null; sheet?.remove(); sheet = null; },
   };
 }

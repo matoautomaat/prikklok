@@ -1,0 +1,65 @@
+diff --git a/web/sky/echo/crowd_body.js b/web/sky/echo/crowd_body.js
+index 637216ee..8eb51915 100644
+--- a/web/sky/echo/crowd_body.js
++++ b/web/sky/echo/crowd_body.js
+@@ -39,7 +39,7 @@ export const GRIPS = {
+ // one material for cloth, skin and hair: the fourth channel of the colour says which (as people.js does for Lan and Bo)
+ const SWAP = [
+   ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'sh *= 1.0 - 0.72 * vRoom; float skA = diffuseColor.a / max( opacity, 0.01 ), skK = smoothstep( 0.76, 0.66, skA ), skG = clamp( ( 1.0 - skA ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],
+-  ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.16, 0.83, 0.82 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ); shade = mix( shade, k, skK ); shade = mix( shade, vec3( 1.06, 1.0, 0.96 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.55 * skG ); shade = mix( shade, uRoom * ( 0.66 + 0.36 * up ) * ( 0.84 + 0.16 * half1 ), 0.82 * vRoom ); }\n  vec3 sun = skSunCol'],
++  ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.07, 0.91, 0.88 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ); shade = mix( shade, k, skK ); shade = mix( shade, vec3( 1.06, 1.0, 0.96 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.55 * skG ); shade = mix( shade, uRoom * ( 0.66 + 0.36 * up ) * ( 0.84 + 0.16 * half1 ), 0.82 * vRoom ); }\n  vec3 sun = skSunCol'],
+   ['skQ.w * sat )', 'skQ.w * sat * ( 1.0 - skK ) * ( 1.0 - 0.8 * vRoom ) )'], ['* skSunCol * p * lit * skP.x', '* skSunCol * p * lit * ( skP.x + skG * 0.5 )'], ['skP.y * ( pow( nh, 5.0 )', '( skP.y + skG * 0.35 ) * ( pow( nh, 5.0 )'],
+ ];
+ function skinOf(look, map, room) {
+diff --git a/web/sky/echo/folk_draw.js b/web/sky/echo/folk_draw.js
+index d9be2af1..9afeb3a8 100644
+--- a/web/sky/echo/folk_draw.js
++++ b/web/sky/echo/folk_draw.js
+@@ -59,7 +59,7 @@ const NET = `if ( vFade < 0.995 ) { float n = fract( 52.9829189 * fract( dot( fl
+ // one material for cloth, metal, skin and hair: the fourth channel says which (as people.js does for Lan and Bo)
+ const SWAP = [
+   ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'sh *= 1.0 - 0.72 * vRoom.a; float skK = smoothstep( 0.72, 0.64, vMade ), skG = clamp( ( 1.0 - vMade ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],
+-  ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.16, 0.83, 0.82 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ); shade = mix( shade, k, skK ); shade = mix( shade, vec3( 1.06, 1.0, 0.96 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.5 * skG ); shade = mix( shade, vRoom.rgb * ( 0.66 + 0.36 * up ) * ( 0.84 + 0.16 * half1 ), 0.85 * vRoom.a ); }\n  vec3 sun = skSunCol'],
++  ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.07, 0.91, 0.88 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ); shade = mix( shade, k, skK ); shade = mix( shade, vec3( 1.06, 1.0, 0.96 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.5 * skG ); shade = mix( shade, vRoom.rgb * ( 0.66 + 0.36 * up ) * ( 0.84 + 0.16 * half1 ), 0.85 * vRoom.a ); }\n  vec3 sun = skSunCol'],
+   ['skQ.w * sat )', 'skQ.w * sat * ( 1.0 - skK ) * ( 1.0 - 0.8 * vRoom.a ) )'], ['* skSunCol * p * lit * skP.x', '* skSunCol * p * lit * ( skP.x + skG * 0.5 )'], ['skP.y * ( pow( nh, 5.0 )', '( skP.y + skG * 0.35 ) * ( pow( nh, 5.0 )'],
+ ];
+ const GLOW = '  col = mix( col, vTone * vGlow * 1.5 + 0.10 * vGlow, vIn );\n';
+diff --git a/web/sky/echo/village_body.js b/web/sky/echo/village_body.js
+index 29101f3c..802d3875 100644
+--- a/web/sky/echo/village_body.js
++++ b/web/sky/echo/village_body.js
+@@ -41,7 +41,7 @@ export const GRIPS = {
+ // one material for cloth, skin and hair: the fourth channel of the colour says which (as people.js does for Lan and Bo)
+ const SWAP = [
+   ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'sh *= 1.0 - 0.72 * vRoom; float skA = diffuseColor.a / max( opacity, 0.01 ), skK = smoothstep( 0.76, 0.66, skA ), skG = clamp( ( 1.0 - skA ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],
+-  ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.16, 0.83, 0.82 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ) * ( 1.0 - 0.9 * skNight ); shade = mix( shade, k, skK ); shade = mix( shade, vec3( 1.06, 1.0, 0.96 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.55 * skG ); shade = mix( shade, uRoom * ( 0.66 + 0.36 * up ) * ( 0.84 + 0.16 * half1 ), 0.82 * vRoom ); }\n  vec3 sun = skSunCol'],
++  ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.07, 0.91, 0.88 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ) * ( 1.0 - 0.9 * skNight ); shade = mix( shade, k, skK ); shade = mix( shade, vec3( 1.06, 1.0, 0.96 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.55 * skG ); shade = mix( shade, uRoom * ( 0.66 + 0.36 * up ) * ( 0.84 + 0.16 * half1 ), 0.82 * vRoom ); }\n  vec3 sun = skSunCol'],
+   ['skQ.w * sat )', 'skQ.w * sat * ( 1.0 - skK ) * ( 1.0 - 0.8 * vRoom ) )'], ['* skSunCol * p * lit * skP.x', '* skSunCol * p * lit * ( skP.x + skG * 0.5 )'], ['skP.y * ( pow( nh, 5.0 )', '( skP.y + skG * 0.35 ) * ( pow( nh, 5.0 )'],
+ ];
+ function skinOf(look, map, room) {
+diff --git a/web/sky/look.js b/web/sky/look.js
+index 4e11788f..932cb1ef 100644
+--- a/web/sky/look.js
++++ b/web/sky/look.js
+@@ -244,7 +244,7 @@ const FRAG = `
+   float up = N.y * 0.5 + 0.5; vec3 amb = mix( skDown, skUp, smoothstep( 0.12, 0.85, up ) );
+   vec3 shade = skShade * skTint * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh );
+   #ifdef SK_SKIN // skin keeps its blood in the shade: peach and rose, never grey
+-    shade = mix( shade, vec3( 1.16, 0.83, 0.82 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ) * ( 1.0 - 0.85 * skNight );
++    shade = mix( shade, vec3( 1.07, 0.91, 0.88 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ) * ( 1.0 - 0.85 * skNight );
+   #endif
+   vec3 sun = skSunCol * mix( 0.93, 1.05, smoothstep( 0.55, 1.0, h ) );
+   float edge = smoothstep( 0.25, 0.75, lit ) * smoothstep( 1.0, 0.8, lit ); // the thin warm line where light meets shade
+diff --git a/web/sky/people.js b/web/sky/people.js
+index 552e89fd..1b5b235a 100644
+--- a/web/sky/people.js
++++ b/web/sky/people.js
+@@ -129,7 +129,7 @@ const EYE = { lan: 1.3455, bo: 1.3635, xin: 1.3941, asami: 1.3457, masker: 1.345
+ const SWAP = {
+   worn: [[], [
+     ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'float skA = diffuseColor.a / max( opacity, 0.01 ), skK = smoothstep( 0.76, 0.66, skA ), skG = clamp( ( 1.0 - skA ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],
+-    ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.16, 0.83, 0.82 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ); shade = mix( shade, k, skK ); }\n  vec3 sun = skSunCol'],
++    ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.07, 0.91, 0.88 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ); shade = mix( shade, k, skK ); }\n  vec3 sun = skSunCol'],
+     ['skQ.w * sat )', 'skQ.w * sat * ( 1.0 - skK ) )'],
+     ['* skSunCol * p * lit * skP.x', '* skSunCol * p * lit * ( skP.x + skG * 1.1 )'],
+     ['skP.y * ( pow( nh, 5.0 )', '( skP.y + skG * 0.45 ) * ( pow( nh, 5.0 )'],

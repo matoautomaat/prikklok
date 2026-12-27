@@ -92,7 +92,8 @@ export function createFilm({ camera, C, cam, near = () => [], body = () => null 
     return me.set(p.x * a + lair.x * b + foe.x * c, p.y, p.z * a + lair.z * b + foe.z * c);
   }
   // A rush, or going round a giant: you stay in the picture. It looks a little more towards you, only as far as it has to. Not for 59 and 61: there the picture is of the machine and of the figure.
-  let lean = 0; const body_ = new Vector3(), at_ = new Vector3(), seen_ = new Vector3();
+  let seeing = false, home = false; const look_ = (F, body) => { balls.length = 0; if (seeing) for (const e of F.enemies) if (e.boss && !hidden.has(e.id)) for (const b of body(e) || []) { const o = pool[balls.length] ||= { x: 0, y: 0, z: 0, r: 0 }; o.x = b.x; o.y = b.y; o.z = b.z; o.r = b.r; balls.push(o); } };
+  let lean = 0; const body_ = new Vector3(), at_ = new Vector3(), seen_ = new Vector3(), seen_look = new Vector3();
   function keep(p, at, dt, on) {
     let want = 0; body_.set(p.x, p.y + 1, p.z); at_.copy(at); if (on) for (; want < 1; want += .1) { camera.lookAt(at.lerpVectors(at_, body_, want)); camera.updateMatrixWorld(); seen_.copy(body_).project(camera); if (seen_.z < 1 && abs(seen_.x) < .8 && abs(seen_.y) < .8) break; }
     lean += (want - lean) * (1 - exp(-(want > lean ? 20 : 3) * dt)); at.lerpVectors(at_, body_, min(1, lean));
@@ -105,6 +106,8 @@ export function createFilm({ camera, C, cam, near = () => [], body = () => null 
     // the fight is over in the middle of it: the usual lens glides on from here
     give(cam) { if (now.k > .05 && cam.now && now.yaw !== null) { const d = hypot(now.dist, now.high - now.at); cam.now.yaw = turn(now.yaw + guard.side + PI); cam.now.dist = d; cam.now.pitch = min(.9, max(.05, atan2(now.high - now.at, now.dist))); } hidden.clear(); film = null; now.k = 0; guard.clear(); },
     clear() { hidden.clear(); film = null; now.k = 0; last = null; guard.clear(); },
+    // after the bodies are placed (integration.js). now_(e): the body as it is drawn
+    settle(F, now_) { if (!film || home) return; seeing = true; look_(F, now_); /* also in the shots of the machine: there it is only this */ if (guard.settle(camera.position, mid, balls)) camera.lookAt(seen_look); },
     get aside() { return guard.side; }, get pull() { return guard.pull; }, get k() { return now.k; },
     step(F, dt, reduced) {
       const a = F?.hero.action, p = F?.player, road = F?.hero.courier?.road;
@@ -129,13 +132,13 @@ export function createFilm({ camera, C, cam, near = () => [], body = () => null 
       if (mark) for (const e of F.enemies) if (e.hp > 0 && !hidden.has(e.id) && gap(e, to.x, to.z, view.m) < (e.boss ? .6 : 0)) hidden.add(e.id);
       if (film === BIG[61]) { if (beat && !beat.hold) { if (clock > .3) for (const e of F.enemies) if (e.boss) hidden.add(e.id); } else hidden.clear(); } // 61 before a giant: it stands where the lens must be to see the figure; back when the palm comes
       // a giant that stands there already: round it (lens_free.js). The machine of 59 has its own place, chosen by shot()
-      balls.length = 0; if (!mark && !(!beat && now.k < .012) /* home at last, whatever stands there */) for (const e of F.enemies) if (e.boss && !hidden.has(e.id)) for (const b of body(e) || []) { const o = pool[balls.length] ||= { x: 0, y: 0, z: 0, r: 0 }; o.x = b.x; o.y = b.y; o.z = b.z; o.r = b.r; balls.push(o); }
+      home = !beat && now.k < .012; /* at last, whatever stands there */ seeing = !mark && !home; look_(F, body);
       const far = beat ? beat.dist * (beat.flank ? (huge ? beat.grow || HUGE : 1) * (tall ? 1.2 : 1) : tall && beat.dist > 7 ? 1.15 : 1) : flat, on = beat ? goal : usual; aim.x = mid.x + sin(on) * far; aim.y = mid.y + (beat ? beat.high : own); aim.z = mid.z + cos(on) * far;
       const free = () => guard.step(dt, { eye: camera.position, goal: aim, p, mid, balls, C });
-      if (now.k > .995) { camera.position.copy(to); free(); camera.position.y += cam?.dip || 0; keep(p, look, dt, huge && !mark && !beat?.sides && last?.skill !== 61); camera.lookAt(look); return; }
+      if (now.k > .995) { camera.position.copy(to); free(); camera.position.y += cam?.dip || 0; keep(p, look, dt, huge && !mark && !beat?.sides && last?.skill !== 61); camera.lookAt(seen_look.copy(look)); return; }
       // between the two: round you, never through you
       const s = smooth(now.k), q = usual + turn(now.yaw - usual) * s, r = flat + (d - flat) * s; me.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(eye.distanceTo(look)).add(eye);
-      camera.position.set(p.x + (mid.x - p.x) * s + sin(q) * r, p.y + (mid.y - p.y) * s + own + (now.high - own) * s, p.z + (mid.z - p.z) * s + cos(q) * r); free(); me.lerp(look, s); keep(p, me, dt, huge && !mark && last?.skill !== 61); camera.lookAt(me);
+      camera.position.set(p.x + (mid.x - p.x) * s + sin(q) * r, p.y + (mid.y - p.y) * s + own + (now.high - own) * s, p.z + (mid.z - p.z) * s + cos(q) * r); free(); me.lerp(look, s); keep(p, me, dt, huge && !mark && last?.skill !== 61); camera.lookAt(seen_look.copy(me));
     },
   };
 }

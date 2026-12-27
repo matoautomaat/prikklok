@@ -15,3 +15,5 @@ Five stones of ice, low to high: **0** A flat, **1** B flat, **2** C, **3** D fl
 Tones, dull tone, hum and crack are made by `art/sky/snow/stones_sound.py`; her voice is cut out of the song that is in the game already.
 
 ![Round three: the middle stone sings](place.jpg)
+
+`stones.mp4`: the whole thing with sound, tier low, 844 x 390. The sound is laid under it from the list of what the page played.

@@ -1,7 +1,7 @@
 // WOLKENTUIN, the snow palace quest: she and the snowman walk with you. One follower per figure, on the same nav as every animal of the isles.
 //   const F = createFollow(K, figure, { r: 1.7, side: -1 | 1, who })      side -1: behind you on your left, 1: on your right
 //   F.start()            they come along (from where the figure stands; F.start({ x, y, z, yaw }) from another place)
-//   F.hold(at | null, pace)    pace: how fast (guide.js, the hug). "Wait a moment": it goes to `at` (or stays here) and waits, at most three minutes of play; then it comes by itself
+//   F.hold(at | null, pace)    pace: how fast (guide.js, the hug); at.look { x, z }: who it turns to, else you. "Wait a moment": it goes to `at` (or stays here) and waits, at most three minutes of play; then it comes by itself
 //   F.point({ x, y, z }, sec) -> true   you stand still and so does it: it turns to that place, looks there and shows it with its arm; you walk on and it is over
 //   F.leave(to) -> Promise   it looks toward home, says it is tired, goes 6 m that way and is gone in snow. true at the end: nobody sees it any more
 //   F.away(on)           a fight: ten metres back and out of sight; a fight that K.fight?.() tells of is seen by itself
@@ -81,7 +81,7 @@ export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? '
       if (!b) { b = nav.join({ r: size, h: figure.h || 1.6, walk: 1.5, run: 8, tag: 'guest', x: p.x, y: p.y, z: p.z, yaw: from?.yaw ?? figure.yaw ?? figure.root?.rotation?.y ?? 0 }); nav.put(b, p.x, p.y, p.z); shown = 1; drawn = -1; hidden = false; if (!nav.free(b.x, b.y + .2, b.z, b.r, b)) hide(); }
       return F;
     },
-    hold(a = null, pace = 0) { if (!b) F.start(); if (state === 'leave') return F; state = 'hold'; held = 0; hurry = pace; stay = a ? { x: a.x, y: a.y ?? me.y, z: a.z } : { x: b.x, y: b.y, z: b.z }; waits = 0; return F; },
+    hold(a = null, pace = 0) { if (!b) F.start(); if (state === 'leave') return F; state = 'hold'; held = 0; hurry = pace; stay = a ? { x: a.x, y: a.y ?? me.y, z: a.z, look: a.look } : { x: b.x, y: b.y, z: b.z }; waits = 0; return F; },
     point(p, sec = 3) { if (!b || state !== 'follow' || hidden || quiet || fought || b.going || still < .5) return false; show = { x: p.x, y: p.y ?? b.y, z: p.z, t: sec }; look = 0; figure.P?.play?.('show', { once: true }); return true; },
     away(on) { quiet = !!on; return F; },
     leave(to = null) {
@@ -102,7 +102,7 @@ export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? '
         held += dt; if (held > WAIT) { F.start(); } else {
           if (hidden) { if (nav.free(stay.x, stay.y + .3, stay.z, b.r, b) && hypot(stay.x - me.x, stay.z - me.z) > NEAR + .3) { hidden = false; b.off = false; put({ x: stay.x, y: nav.F, z: stay.z }, b.yaw); want = 1; } } else {
             want = 1; const d = hypot(stay.x - b.x, stay.z - b.z); if (d > .7 && (think -= dt) <= 0) { think = .2; nav.go(b, stay.x, stay.z, hurry ? min(hurry, max(1.6, d * 3)) : d > 6 ? 4 : 1.6); if (b.stuck > 1 && (waits += .2) > 1.4) { waits = 0; hide(); } }
-            if (!b.going && hypot(me.x - b.x, me.z - b.z) < 7) nav.turn(b, me.x, me.z);
+            const q = stay.look || me; if (!b.going && hypot(q.x - b.x, q.z - b.z) < 7) nav.turn(b, q.x, q.z);
           }
         }
       } else follow(dt, v);

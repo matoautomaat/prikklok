@@ -23,6 +23,7 @@ import { BY_ID } from './rules/species.js';
 import { createNav, actor, plan, drop, idle, live, show as pose, act, feel, gaze, clamp, wrap } from './nav.js';
 import { bodyOf } from './wild.js';
 
+export const EASY = 0.8; // standing still counts so far outside its ring too: beside the nest of the lights there was only a strip of 36 cm for your feet (the server believes you up to REACH)
 export const SEE = 64, HERE = 40; // metres: a home is drawn, its visitor is there
 const { sin, cos, hypot, min, max, PI, abs, atan2 } = Math, MOST = 96, GREET = 7.5;
 const ICON = { turn: 'turn', repeat: 'note', light: 'lantern', place: 'hand', hole: 'put' };
@@ -208,7 +209,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     if (s.kind === 'follow') { const q = s.marks.at(-1); const l = hypot(q[0] - me.x, q[1] - me.z), r = s.r ?? 2.5, level = abs(me.y - o.y) < 2, there = level && o.v && (o.d < ARRIVE || hypot(o.v.b.x - me.x, o.v.b.z - me.z) < 2.6); o.came = there ? (o.came || 0) + dt : 0;
       if (level && l < r || o.came > 0.8 && l < r + REACH - 0.3 /* further from the last print the server does not believe you */) { o.play.touch(0); o.hail = true; finish(o); }
       else if (o.came > 0.8 && T - (o.showed ?? -9) > 2.2) { o.showed = T; ring(q[0], ground(...q, o.y + 1), q[1], 1.5, GOLD, 2.1, 1); if (T - (o.hinted ?? -99) > 15) { o.hinted = T; say('hab.prints', null, 'paw'); } } } // you came to the middle another way: it shows where the tracks end
-    else if (s.kind === 'still') { const d = hypot(s.at[0] - me.x, s.at[1] - me.z); o.still = d < (s.r ?? 2) && speed < 0.4 ? o.still + dt : max(0, o.still - dt * 0.5); if (o.still >= s.s) { o.play.touch(0); finish(o); } }
+    else if (s.kind === 'still') { const d = hypot(s.at[0] - me.x, s.at[1] - me.z); o.still = d < (s.r ?? 2) + EASY && speed < 0.4 ? o.still + dt : max(0, o.still - dt * 0.5); if (o.still >= s.s) { o.play.touch(0); finish(o); } }
     else if (s.kind === 'route') s.points.forEach((q, i) => { if (o.step === s && !o.play.state.includes(i) && hypot(q[0] - me.x, q[1] - me.z) < (s.r ?? 1.4)) { const r = o.play.touch(i); if (r === 'no') return; ring(q[0], ground(...q, o.y + 1), q[1], 1.1, NOTE[i % 5]); sound('note', { n: i * 2, on: 'pp', vol: 0.6 }, ...q); if (r === 'done') finish(o); } });
   }
   function draw(o, dt) {
