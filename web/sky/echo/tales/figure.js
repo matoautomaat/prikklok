@@ -7,7 +7,7 @@ import { bench } from '../habitat/shapes_a.js';
 import { people } from './looks.js';
 import { MAN } from '../vesper/men.js';
 import { maker, hex, blend, pole, O, PI } from './shapes.js';
-export const WHO_WALKS = { braid: ['princess', '#e79ab0', '#fff3dc'], apple: ['sable', '#c8323e', '#fbeedd'], sea: ['neris', '#3f9f9c', '#e6fbf2'], soldier: ['shuo', '#b8392f', '#e9c36a'], frog: ['juno', '#5f9a4e', '#fff0c4'], ice: ['eira', '#8fbfe6', '#f4fbff'], thorn: ['elowen', '#a86a86', '#f3e6ea'], reader: ['maud', '#b0803c', '#fbf0d6'], carpet: ['samira', '#6a4a9c', '#f0b440'], archer: ['una', '#2f6a56', '#e9dcc0'], orin: ['orin', '#2c3a78', '#dfe8ff'], kael: ['kael', '#23202c', '#b9b3d6'] };
+export const WHO_WALKS = { braid: ['princess', '#e79ab0', '#fff3dc'], apple: ['sable', '#c8323e', '#fbeedd'], sea: ['neris', '#3f9f9c', '#e6fbf2'], soldier: ['shuo', '#b8392f', '#e9c36a'], frog: ['juno', '#5f9a4e', '#fff0c4'], ice: ['eira', '#8fbfe6', '#f4fbff'], thorn: ['elowen', '#a86a86', '#f3e6ea'], reader: ['maud', '#b0803c', '#fbf0d6'], carpet: ['samira', '#6a4a9c', '#f0b440'], archer: ['una', '#2f6a56', '#e9dcc0'], orin: ['orin', '#2c3a78', '#dfe8ff'], kael: ['kael', '#23202c', '#b9b3d6'], tove: ['tove', '#d9534a', '#f4fbff'] /* only in somebody's arms */ };
 const SAME = { happy: 'laugh', call: 'wave', hop: null };
 function brolly(a, b) { // eight ribs, two colours, a hooked stick; it opens from its top
   const m = maker(), n = 8, g = new THREE.SphereGeometry(.62, n * 2, 5, 0, PI * 2, 0, PI * .44), A = hex(a), C = hex(b); g.scale(1, .62, 1);
