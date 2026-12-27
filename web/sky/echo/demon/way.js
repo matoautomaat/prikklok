@@ -5,6 +5,7 @@
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { createKeep } from '../keep/look.js';
 import { createDens } from './dens.js';
+import { createBehind } from './behind.js';
 import { wayOf } from '../rules/keep_groups.js';
 import { loadArt } from '../keep/stones.js';
 import { extras, lane, spouts, VOLCANO, RIVER, SPRING, LANDS } from './scenery.js';
@@ -62,6 +63,7 @@ export async function createWay(X) {
     again -= dt; if (k === away && !(k && again < 0)) return; away = k; again = 1.5; if (!k) { for (const [q, m] of taken) q.layers.mask = m; taken.clear(); }
     for (const g of w.scene.children) for (const o of [g, ...g.children]) if (o.isGroup && (o.name === 'nature' || o.name === 'turtle')) o.visible = o.name === 'nature' ? !k : k < 2; else if (k && OVER.test(o.name)) o.traverse(take);
   }
+  const behind = createBehind(w);
   const beside = all.filter(q => /^kp_(den|perch)$/.test(q.look)); // they stand close to a yard: between the lens and you they step aside
   const aside = dt => { const c = w.camera?.position; if (!c) return; for (const { look, s } of beside) { const hide = between(c, me, s, look === 'kp_den' ? 3.4 : 1.6, look === 'kp_den' ? 7.4 : 9.4) /* higher than it is: its roof would still fill the lower half */ || look === 'kp_perch' && between(c, me, { x: s.x + sin(s.yaw) * 3.4, y: s.y + 5.4, z: s.z + cos(s.yaw) * 3.4 }, 1.5, 3); s.show = hide ? max(0, s.show - dt * 7) : min(1, s.show + dt * 4); } };
   const dens = createDens({ w, K, list: all.filter(q => q.look === 'kp_den') });
@@ -74,9 +76,9 @@ export async function createWay(X) {
       const small = me.x < -44; if (K.ready && small !== close) { close = small; for (const o of K.root.children) if (/^keep-(move|belt)|^dc_rings/.test(o.name)) o.layers.mask = small ? 1 : 0; } // from the lawn nobody sees the small things that move
       const d = hypot(me.x - D.gate.x, me.z - D.gate.z); if (gate < 1 && d < 13) { gate = min(1, gate + dt / 1.4); K.gate(gate); }
       const { KEEP } = D, deep = hypot(me.x - KEEP.x, me.z - KEEP.z) < KEEP.r + .3 && me.y > KEEP.floor - 1 && me.y < KEEP.roof - 2; if (deep !== inside) { inside = deep; K.inside(deep); }
-      hush(deep ? 2 : me.x < -103 || away && me.x < -98 ? 1 : 0, dt);
+      const back = behind.step(me.x < -64 && !deep); hush(deep ? 2 : me.x < -103 || away && me.x < -98 || back ? 1 : 0, dt);
       K.lawn(me.x > D.gate.x + 4); K.update(dt, now, me, 1); aside(dt); dens.update(dt); E?.update(now, w.renderer?.domElement?.height || 800, fov?.fov); burn(now); step(dt); lava();
     },
-    dispose() { hush(0); fire.dispose(); geo.dispose(); E?.dispose(); dens.dispose(); K.dispose(); },
+    dispose() { behind.back(); hush(0); fire.dispose(); geo.dispose(); E?.dispose(); dens.dispose(); K.dispose(); },
   };
 }
