@@ -4,6 +4,7 @@
 //   setupOf(ticket)           -> what a fight needs (fightPath, createCombat)
 //   bless(F, ticket)          once, before the first step
 //   endRoom(ticket, tape, n)  -> { result, hp, tick }
+import { ORDERS } from '../echo/rules/spells.js';
 import { Math } from './rt_exact.js';
 import { createKit } from '../kit.js';
 import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
@@ -52,7 +53,7 @@ export function setupOf({ version, map, stats, room, boons, hp, charge: had }) {
     enemies: room.foes.map(({ x: a, z: b, ...e }) => ({ ...e, x: x + a, y, z: z + b, yaw: 0, capturable: false, ...(many > 1 ? { pack: many } : {}) })) };
 }
 
-const EMBER = { every: .4, lasts: 1.6, power: 7, r: 1.5 }, SPARK = 16, FALLEN = 4 /* points of charge, about four cuts */, CRACK = 26, COLD = 1.1, AGAIN = 1; // AGAIN: seconds between two second steps
+const EMBER = { every: .4, lasts: 1.6, power: 7, r: 1.5 }, SPARK = 16, FALLEN = 9 /* points of charge, about eight cuts */, CRACK = 26, COLD = 1.1, AGAIN = 1; // AGAIN: seconds between two second steps
 export function bless(F, { boons, hp }) {
   if (F.blessed) return F; F.blessed = true;
   const n = id => { let k = 0; for (const b of boons) if (b === id) k++; return k; }, h = F.hero, p = F.player, own = F.step;
@@ -91,7 +92,7 @@ export function endRoom(ticket, tape, maxSteps, local = false) {
   const inputs = decodeTape(tape, limit), C = courseOf(ticket.room.layout), { F, advance } = fightPath(C, setupOf(ticket)); bless(F, ticket);
   for (const input of inputs) {
     if (F.result) bad();
-    if (input.skill && !F.stats.skills.includes(input.skill) && input.skill < 60) bad();
+    if (input.skill && !F.stats.skills.includes(input.skill) && !ORDERS.includes(input.skill)) bad();
     advance(input);
   }
   return { result: F.result, hp: F.hero.hp, tick: F.frame, charge: carryOut(F) };

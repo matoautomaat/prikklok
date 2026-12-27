@@ -2,10 +2,10 @@
 // for it, only a higher speed (runScale), let up and down so slowly that it never jerks. Here are also the two buttons you have while riding: sprint with its
 // ring, and right above it the one that sets you down. The wind is drawn with what fx.js has already: no draw call more.
 //   const dash = createDash({ root, input, fx, audio, lang, off })   off(): get down
-//   dash.go() -> it began · dash.step(dt) every step of the rules · dash.scale (1..1.6) · dash.k (0..1) · dash.tick(dt) every picture · dash.wind(at, dt, how much) · dash.show(on)
+//   dash.go() -> it began · dash.step(dt) every step of the rules · dash.scale (1..1.4) · dash.k (0..1) · dash.tick(dt) every picture · dash.wind(at, dt, how much) · dash.show(on)
 import { icon } from '../icons.js';
 
-export const LASTS = 3, WAITS = 10, MORE = 0.6, IN = 0.15, OUT = 0.6; // s, s, so much faster, s to get there, s to go back
+export const LASTS = 3, WAITS = 10, MORE = 0.4, IN = 0.15, OUT = 0.6; // s, s, so much faster, s to get there, s to go back
 export function createDash({ root = null, input = null, fx = null, audio = null, lang = 'en', off = () => {} } = {}) {
   let left = 0, wait = 0, k = 0, on = false, drawn = -1, lines = 0, air = 0; const act = input?.where?.('act') || null, o = { n: 1, scale: 3.4, dx: 0, dy: 0, dz: 0 }, soft = { n: 2, scale: 1.1 };
   let ring = null, down = null; const shy = () => { act?.classList.remove('rd-no'); };

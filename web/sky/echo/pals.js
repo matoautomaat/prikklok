@@ -62,7 +62,7 @@ export function page(c, s, t) {
     : line(c.level >= k.grows.level, say('Level', '等级'), c.level, k.grows.level) + line(shards >= k.grows.shards, say(`${famName} shards, found in the world`, `${fam.name[1]}碎片，在世界里找`), shards, k.grows.shards);
   const tip = canGrow(c, s.bag.shards) ? say('Everything is ready.', '全都准备好了。') : c.level < MAX_LEVEL ? say(`Next level: ${left} dumpling${left > 1 ? 's' : ''}. It also learns when it walks with you.`, `下一级：${left}个饺子。跟你同行也会成长。`) : '';
   return { go, skill: `<p class="sky-skill"><b>${esc(t.of(a.name))}.</b> ${esc(t.of(SKILL_NOTE[a.kind]))}</p>${on ? `<div class="pp"><button type="button" class="sky-bar" data-pal="help"><span>${esc(say('Do it now', '现在就做'))}</span></button></div>` : ''}`,
-    next: `<div class="pp-next"><h2>${esc(c.stage ? say('Next step', '下一步') : say('Next step: ', '下一步：') + t.of(k.stages[1].name))}</h2>${next}${tip ? `<small>${esc(tip)}</small>` : ''}${RIDES[c.species] ? `<small>${esc(c.stage ? say('It can carry you: tap Ride.', '它能驮着你走：点“骑”。') : say('Once it has grown, it can carry you.', '长大以后，它能驮着你走。'))}</small>` : ''}</div>` };
+    next: `<div class="pp-next"><h2>${esc(c.stage ? say('Next step', '下一步') : say('Next step: ', '下一步：') + t.of(k.stages[1].name))}</h2>${next}${tip ? `<small>${esc(tip)}</small>` : ''}${RIDES[c.species] ? `<small>${esc(rideOf(c) ? say('It can carry you: tap Ride.', '它能驮着你走：点“骑”。') : say('Once fully grown, it can carry you.', '完全长大以后，它能驮着你走。'))}</small>` : ''}</div>` };
 }
 export function tapPage(d, c, store) {
   const a = { go: { id: c.id }, home: { id: null }, fav: { id: c.id, fav: true }, unfav: { id: c.id, fav: false } }[d.pal];

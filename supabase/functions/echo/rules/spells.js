@@ -49,9 +49,9 @@ export const SPELLS = {
   33: { how: 'move', wind: 3, busy: 12, breaks: 0, reach: 6 },
 };
 for (const [name, ids] of Object.entries(CLASS)) for (const id of ids) SPELLS[id].class = name;
-export const FIRST = 47, LAST = 61; // numbers for spells from their own file; LAST is the highest a set, a save or a recording may hold (62 and 63 are orders)
+export const FIRST = 47, LAST = 65, ORDERS = [62, 63]; // numbers for spells from their own file; LAST is the highest a set, a save or a recording may hold. ORDERS: never a spell, they are what you tell your companion (HELP, HOLD in combat/rt_nature.js)
 for (const m of MORE) {
-  if (!Number.isInteger(m.id) || m.id < FIRST || m.id > LAST || Object.hasOwn(SPELLS, m.id)) throw new Error('spell number: ' + m.id);
+  if (!Number.isInteger(m.id) || m.id < FIRST || m.id > LAST || ORDERS.includes(m.id) || Object.hasOwn(SPELLS, m.id)) throw new Error('spell number: ' + m.id);
   if (!CLASSES.includes(m.class) || !(m.opens >= 1 && m.opens <= 60)) throw new Error('class or level of spell ' + m.id);
   SPELLS[m.id] = { how: 'press', wind: 6, busy: 18, breaks: 0, reach: 0, ...m.numbers, class: m.class };
 }
@@ -60,11 +60,19 @@ export const classOf = id => SPELLS[id]?.class || 'medium';
 
 // Charging. A spell fills by hitting with your weapon and by nothing else: no waiting, no spell that fills another.
 // cut, third: points for a blow that lands; more: for every further body in it, at most `extra` of them; perfect: a dodge at the last moment.
-export const POINTS = { cut: 1, third: 1.5, more: .5, extra: 2, perfect: 3 };
+export const POINTS = { cut: 1, third: 1.5, more: .3, extra: 2, perfect: 6 };
 // need: points for one use · store: uses that wait for you · start: uses you begin a fight with
-export const CHARGE = { basic: { need: 7, store: 3, start: 1 }, medium: { need: 16, store: 1, start: 0 }, ultimate: { need: 40, store: 1, start: 0 } };
+// The owner, 26-12-2026: "you build up into a spell". About nine seconds of cutting for a basic one, eighteen for a medium one, a minute for an ultimate.
+export const CHARGE = { basic: { need: 26, store: 3, start: 1 }, medium: { need: 54, store: 1, start: 0 }, ultimate: { need: 168, store: 1, start: 0 } };
+// FORCE: what a blow counts for, times the power in the tables: a cut of your weapon, and a spell of each class. claws: the cuts of the bear (40), its whole force.
+// crowd, soon: in the Hundred Wicks, where hundreds come at you, a cut keeps nearly all it had and a spell fills so much sooner.
+// tests/sky/tools/spell-force.mjs measures it: six or seven tenths of what you do comes from spells.
+export const FORCE = { cut: .6, crowd: .9, soon: 1.6, claws: 1.7, basic: 2.4, medium: 3.3, ultimate: 5.6 };
+export const forceOf = id => (SPELLS[id] ? FORCE[classOf(id)] : 1);
 // up: what you improved about this one spell, { need: times (.8 fills faster), store: uses that can wait }. It stands in stats.up[id]; without it: as above
 export const needOf = (id, cdr = 0, up = null) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (up?.need ?? 1) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
+export const CHARGES = 3; // CHARGES: what an ultimate needs comes in three equal parts, that you see fill one after the other. The whole stays the same
+export const chargesIn = (id, points, need) => (classOf(id) === 'ultimate' ? Math.max(0, Math.min(CHARGES, Math.floor(points / need * CHARGES + 1e-6))) : 0);
 export const storeOf = (id, up = null) => up?.store ?? CHARGE[classOf(id)].store;
 
 // An older spell plays as its first follower, or as the second when that one is in the set already. Saves keep the old number.
@@ -115,11 +123,11 @@ export const STARTER_SETS = [[1, 38, 23, 16], [38, 16, 19, 1], [16, 1, 19, 23]];
 // that are his own: basic, medium, ultimate. Cast by himself they have his own colour (combat/own_colour.js) and count as his element, cast by anybody else
 // the plain colour. A traveller you made yourself ('own') has no element. Who you play stands in the save (h.who); a save from before has none.
 export const PERSONS = {
-  lan: { of: ['wind'], spells: [42, 20, 47], force: { 47: 1.3, 42: 1.1 }, name: ['Wind', '风'] },
-  asami: { of: ['water', 'ice'], spells: [25, 52, 48], force: { 48: .7 }, name: ['Water', '水'] },
-  xin: { of: ['fire'], spells: [38, 39, 8], name: ['Fire', '火'] },
-  bo: { of: ['physical', 'gravity'], spells: [50, 41, 40], force: { 50: 1.4, 41: 1.8 }, name: ['Earth', '土'] },
-  masker: { of: ['shadow'], spells: [15, 43, 37], force: { 15: 1.1, 43: 1.16, 37: 1.2 }, name: ['Shadow', '影'] },
+  lan: { of: ['wind'], spells: [42, 20, 47], force: { 47: 1.1, 42: 1.5, 20: 1.7 }, name: ['Wind', '风'] },
+  asami: { of: ['water', 'ice'], spells: [25, 52, 48], force: { 48: 1.1 }, name: ['Water', '水'] },
+  xin: { of: ['fire'], spells: [38, 39, 8], force: { 38: .93 }, name: ['Fire', '火'] },
+  bo: { of: ['physical', 'gravity'], spells: [50, 41, 40], force: { 50: 1.35, 41: 1.4 }, name: ['Earth', '土'] },
+  masker: { of: ['shadow'], spells: [15, 43, 37], force: { 15: 1.15, 43: 1.2, 37: 1.1 }, name: ['Shadow', '影'] },
 };
 // force: what a spell of his does more or less, so that nobody is much stronger than somebody else (tests/sky/tools/own-force.mjs measures it).
 export const AFFINITY = .15; // so much more a spell of your own element does; your own three always count as yours
@@ -146,7 +154,7 @@ export const TWO = { defence: .05 }; // both hands on the weapon: what you get f
 export const HEAVY = { staff: .09, hammer: .02, greatsword: .03, gauntlets: .08, book: .04, bow: .03 };
 // What a skill asks for. Not in this list: goes with every weapon.
 // The fifteen of the travellers went with every weapon for their owner, so now they do for everybody; only the blue blade wants something to strike with.
-export const NEEDS = { 21: 'melee', 29: 'shield', 51: 'melee', 52: 'melee' };
+export const NEEDS = { 21: 'melee', 29: 'shield', 51: 'melee' };
 export const GROUP = {
   magic: ['staff', 'book', 'wand'], blade: ['sword', 'katana', 'dual'], bow: ['bow'], shield: ['sword', 'wand'],
   melee: ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets'],
@@ -185,8 +193,8 @@ export function swapKit(h, was, now) {
 export const BRANCHES = [
   { id: 'dance', spec: 0, spells: [21, 15, 40, 41, 51, 52, 49], gifts: ['hand', 'wrist', 'swing'] },
   { id: 'storm', spec: 1, spells: [1, 38, 39, 8, 37, 48, 58, 60], gifts: ['spark', 'staff'] },
-  { id: 'guard', spec: 2, spells: [23, 29, 50, 59], gifts: ['tough', 'stand', 'arm', 'thick'] },
-  { id: 'shade', spec: 3, spells: [16, 42, 45, 54, 57], gifts: ['eye', 'gap', 'string', 'calm'] },
+  { id: 'guard', spec: 2, spells: [23, 29, 50, 59, 65], gifts: ['tough', 'stand', 'arm', 'thick'] },
+  { id: 'shade', spec: 3, spells: [16, 42, 45, 54, 57, 64], gifts: ['eye', 'gap', 'string', 'calm'] },
   { id: 'wind', spec: 4, spells: [19, 9, 20, 28, 33, 47, 56], gifts: ['feet', 'start'] },
   { id: 'life', spec: 5, spells: [25, 43, 46, 53, 55, 61], gifts: ['skin', 'long', 'drink'] },
 ];
@@ -204,9 +212,9 @@ export const GIFTS = {
   eye: { name: ['Sharp eye', '锐眼'], add: { crit: .01 } },
   gap: { after: 'eye', name: ['Weak spot', '破绽'], add: { critDamage: .05 } },
   string: { after: 'eye', name: ['Tight string', '紧弦'], add: { attackSpeed: .02, crit: .005 }, kinds: ['bow'] },
-  calm: { after: 'gap', name: ['Cool head', '冷静'], add: { calm: 1 } },
+  calm: { after: 'gap', name: ['Cool head', '冷静'], add: { calm: 2 } },
   feet: { name: ['Light feet', '轻足'], add: { speed: .02 } },
-  start: { after: 'feet', name: ['Head start', '先机'], add: { start: 1.5 } },
+  start: { after: 'feet', name: ['Head start', '先机'], add: { start: 5 } },
   skin: { name: ['Soft strength', '柔劲'], add: { defence: .015 } },
   drink: { after: 'skin', name: ['Dew of life', '甘露'], add: { leech: .005 } },
   long: { after: 'skin', name: ['Quick spirit', '灵动'], add: { charge: .05 } },
@@ -231,7 +239,7 @@ export const wants = before;
 // In a fight it stands in stats.up[id] = { need, store, added }.
 export const UP = /^([1-9][0-9]?)([cfe])$/, FAST = [1, .9, .8, .7], MOST_USES = { basic: 4, medium: 4, ultimate: 4 }, ELEMENTS = ['fire', 'lightning'];
 // The spells that can carry one: what strikes under its own number, and the shield of light. A spell that has that element itself has only the other.
-const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 58, 59, 61], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 59, 60, 61] };
+const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 58, 59, 61, 64, 65], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 59, 60, 61, 64, 65] };
 export const elementsOf = id => ELEMENTS.filter(k => CARRIES[k].includes(+id));
 export const topUp = (id, line) => (line === 'c' ? MOST_USES[classOf(id)] - storeOf(id) : line === 'f' ? FAST.length - 1 : elementsOf(id).length ? 1 : 0); // steps you can buy
 export function upsOf(h, ids) {

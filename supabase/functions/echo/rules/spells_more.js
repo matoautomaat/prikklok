@@ -24,10 +24,10 @@ export const MORE = [
     text: ['Only with a close weapon. Spin while you walk and end with a low cut.', '需要近战武器：边走边旋转，以低斩收尾。'],
     ranks: [['2.6 m around, 4 animals', '2.6 米，4 只'], ['2.8 m, 5 animals', '2.8 米，5 只'], ['3 m, 6 animals', '3 米，6 只'], ['3.3 m, 8 animals', '3.3 米，8 只']],
     numbers: { gear: 'close', wind: 8, busy: 104, breaks: 0, around: true, reach: [2.6, 2.8, 3, 3.3], every: 18, turns: 4, power: [7.6, 8, 8.4, 9], last: [14, 15, 16, 18], targets: [4, 5, 6, 8] } },
-  { id: 52, class: 'medium', opens: 6, element: 'water', name: ['Long Blue Blade', '苍蓝长刃'],
-    text: ['Only with a close weapon. A great blade of light grows from your grip: wider and stronger blows.', '需要近战武器：光之巨刃自手中生长，攻击更广更强。'],
-    ranks: [['7 s, 30% stronger', '7 秒，强 30%'], ['7.7 s, 34%', '7.7 秒，强 34%'], ['8.3 s, 38%', '8.3 秒，强 38%'], ['9.3 s, 44%', '9.3 秒，强 44%']],
-    numbers: { gear: 'close', wind: 18, busy: 30, breaks: 0, lasts: [420, 460, 500, 560], longer: 1.5, wider: 3.6, others: .2, harder: [1.3, 1.34, 1.38, 1.44] } },
+  { id: 52, class: 'medium', opens: 6, element: 'water', name: ['Long Blue Light', '苍蓝长兵'],
+    text: ['What you hold grows long and blue: your blows reach further and hit harder.', '手中武器化作修长蓝光，攻击更远更强。'],
+    ranks: [['7 s, blows twice as strong', '7 秒，攻击威力 2 倍'], ['7.7 s, 2.1 times', '7.7 秒，2.1 倍'], ['8.3 s, 2.2 times', '8.3 秒，2.2 倍'], ['9.3 s, 2.35 times', '9.3 秒，2.35 倍']],
+    numbers: { wind: 18, busy: 30, breaks: 0, lasts: [420, 460, 500, 560], longer: 1.5, wider: 3.6, others: .3, harder: [2, 2.1, 2.2, 2.35] } },
   { id: 53, class: 'ultimate', opens: 5, element: 'light', name: ['Blue River', '沧澜光'],
     text: ['Ultimate. Gather light at your hip, then push a huge blue beam through everyone before you.', '终极：在腰间聚光，双手推出巨大的蓝色光河，贯穿前方所有敌人。'],
     ranks: [['13 m far, 4 animals', '13 米，4 只'], ['14 m, 5 animals', '14 米，5 只'], ['15 m, 7 animals', '15 米，7 只'], ['16 m, 9 animals', '16 米，9 只']],
@@ -39,7 +39,7 @@ export const MORE = [
   { id: 55, class: 'ultimate', opens: 6, element: 'light', name: ['Mirror Self', '镜中我'], // combat/rt_does_mirror.js
     text: ['Ultimate. Three copies who look exactly like you step out of mirrors and fight beside you. One after another they repeat your spells, each at a fifth of the strength, never an ultimate, until their light is spent. After a fight they stay with you until their time is over.', '终极：三个和你一模一样的分身走出镜子，与你并肩作战。它们依次重复你的法术，每个分身的威力为五分之一，但不会重复终极技，直到光芒耗尽。战斗结束后，它们会一直陪着你，直到时间结束。'],
     ranks: [['17 s', '17 秒'], ['20 s', '20 秒'], ['23 s', '23 秒'], ['26 s', '26 秒']],
-    numbers: { need: 66, wind: 20, busy: 34, breaks: 0, lasts: [1020, 1200, 1380, 1560], every: 44, share: .12, light: [396, 420, 446, 473] } },
+    numbers: { need: 260, wind: 20, busy: 34, breaks: 0, lasts: [1020, 1200, 1380, 1560], every: 44, share: .12, light: [1780, 1890, 2010, 2130] } },
   { id: 56, class: 'medium', opens: 5, element: 'gravity', name: ['Skyhold', '悬空咒'], // combat/rt_does_sky.js, rt_aloft.js
     text: ['Up to two animals hang in the air, cannot act and take harder hits. Fire, ice and lightning do something extra to them. Heavy ones and giants are only shaken.', '让最多两只动物悬在空中，无法行动，受到的伤害更高。火、冰、雷法术会触发额外效果。沉重的动物和巨兽只会被短暂掀起。'],
     ranks: [['3.5 s, 25% harder', '3.5 秒，伤害 +25%'], ['3.8 s, 28%', '3.8 秒，+28%'], ['4.1 s, 31%', '4.1 秒，+31%'], ['4.5 s, 35%', '4.5 秒，+35%']],
@@ -64,4 +64,12 @@ export const MORE = [
     text: ['Ultimate. You join your palms. A great golden figure with a hundred arms rises behind you, and its hands come down on your target and all who stand near.', '终极：双手合十，百臂金身在你身后升起，万掌自天而降，落在目标与周围的敌人身上。'],
     ranks: [['4.5 m wide, 4 animals', '4.5 米，4 只'], ['4.8 m, 5 animals', '4.8 米，5 只'], ['5.1 m, 6 animals', '5.1 米，6 只'], ['5.5 m, 8 animals', '5.5 米，8 只']],
     numbers: { wind: 8, busy: 212, free: 188, breaks: 0, whole: true, reach: 13, blast: [4.5, 4.8, 5.1, 5.5], quiet: 158, first: 180, wait: 22, every: 10, beats: 8, last: 296, power: [58, 61.5, 65, 69], each: [6.5, 6.9, 7.3, 7.7], end: [74, 78.5, 83, 88], others: .5, targets: [4, 5, 6, 8] } },
+  { id: 64, class: 'ultimate', opens: 15, element: 'shadow', name: ['Starless Hour', '无星之时'], // combat/rt_does_starless.js (62 and 63 are orders for your companion)
+    text: ['Ultimate. The stars go out and everyone near you is frozen in time. Then one great blow lands on all of them. A giant is too great to freeze, but it feels the blow.', '终极：群星熄灭，周围的敌人被冻结在时间里，随后一记重击同时落在他们身上。巨兽无法被冻结，但逃不过这一击。'],
+    ranks: [['9 m around, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只'], ['12 m, 10 animals', '12 米，10 只']],
+    numbers: { wind: 8, busy: 226, free: 204, breaks: 0, whole: true, around: true, reach: [9, 10, 11, 12], stop: 40, strike: 190, power: [176, 187, 198, 211], targets: [5, 6, 8, 10], down: 1 } },
+  { id: 65, class: 'ultimate', opens: 16, element: 'water', name: ['Altar of Still Water', '静水祭坛'], // combat/rt_does_altar.js
+    text: ['Ultimate. Still water spreads round you. Whoever stands in it is cut again and again, faster than the eye, and then the water burns violet.', '终极：静水在你四周铺开，水中的敌人被看不见的快刀连连斩中，随后水面燃起紫焰。'],
+    ranks: [['8 m around, 4 animals', '8 米，4 只'], ['9 m, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只']],
+    numbers: { wind: 8, busy: 268, free: 252, breaks: 0, whole: true, around: true, reach: [8, 9, 10, 11], open: 40, first: 50, every: 10, beats: 18, fire: 240, each: [6, 6.4, 6.8, 7.2], end: [76, 81, 86, 92], targets: [4, 5, 6, 8] } },
 ];

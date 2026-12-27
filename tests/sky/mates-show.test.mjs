@@ -123,3 +123,15 @@ test('Phoenix Dive: a friend is the same bird while he flies, himself again when
   R.go(4, () => { if (!bird()?.visible) return; if (!q.F.c.root.visible) up++; else both++; }); assert.ok(up > 10, 'seen ' + up); assert.ok(both < up, 'it is gone soon: ' + both); assert.ok(q.F.c.root.visible && !bird().visible);
   R.V.drop(q.F); assert.ok(!bird(), 'gone with him'); R.V.dispose();
 });
+
+test('LONG: his 52 is the weapon he really holds, long and of light: every kind, another one when he changes, and gone when it is over or he is not there', async () => {
+  const wear = weapon => ({ ...STATE, hero: { ...HERO, skills: [52, 16, 38], gear: { ...HERO.gear, weapon } } });
+  for (const weapon of ['hammer3', 'bow3', 'dual2', 'book1']) {
+    const R = await rig({ state: wear(weapon) }), q = R.L[0], kind = weapon.slice(0, -1), light = () => { const out = []; R.w.scene.traverse(o => { if (/^spell-long/.test(o.name) && o.visible) out.push(o); }); return out; };
+    R.fight(q, {}, (n, G) => { G.hero.charge[52] = 99; return { skill: n === 20 ? 52 : 0 }; }); assert.equal(q.G.stats.family, kind); R.go(2.5); assert.equal(light().length, kind === 'dual' ? 2 : 1, weapon); assert.equal(R.named(kind).length, 0, 'the light stands in its place');
+    const g = light()[0].geometry; g.computeBoundingBox(); const b = g.boundingBox; assert.ok(Math.max(b.max.y - b.min.y, b.max.x - b.min.x) > 1.2, weapon + ' is large'); if (kind === 'hammer') assert.ok(b.max.x - b.min.x > 1.3, 'with its own head');
+    if (kind === 'hammer') { q.S.wear(wear('spear3')); meet(q.F.P, q.S.hi()); R.go(.3); const n = light()[0].geometry; assert.notEqual(n, g); n.computeBoundingBox(); assert.ok(n.boundingBox.max.y > 4, 'a spear now'); }
+    if (kind === 'bow') { q.F.c.root.visible = false; R.step(); R.V.hide(); assert.equal(light().length, 0); q.F.c.root.visible = true; }
+    R.go(10); assert.equal(light().length, 0, weapon + ' is itself again'); assert.ok(R.named(kind === 'hammer' ? 'spear' : kind).length > 0); R.V.dispose(); assert.equal(light().length, 0);
+  }
+});
