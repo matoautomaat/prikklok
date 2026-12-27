@@ -69,7 +69,7 @@ export default { ids: [65], make(kit) {
       if (!on) return; if (s === 'pulse') { on.hit = ev.targets; for (const id of ev.targets) if (!on.spots.some(q => q.id === id)) on.spots.push({ id, at: V().set(on.x, on.y + 1, on.z), size: 1 }); if (ev.n && ev.n % 3 === 0) shake(.7); }
       if (s === 'peak') { on.hit = ev.targets; on.blow = true; shake(9); kit.as(0); for (const id of ev.targets) { const e = kit.byId(id); if (!e) continue; kit.chest(a, e); kit.fly({ cell: 'star', at: a, life: .3, size: 2, to: 3.4, edge: FIRE, core: 0xffffff, add: .8 }); for (let i = 0; i < (kit.low ? 4 : 9); i++) { const q = i * 2.399; kit.fly({ cell: 'dot', at: a, v: b.set(sin(q) * 2.6, 3 + noise(i) * 4, cos(q) * 2.6), life: 1, size: .16, to: .03, edge: FIRE, core: HOT, add: .8, g: 2, drag: 1.2, long: .05 }); } } }
     },
-    step(F, dt, H) {
+    step(F, dt, H) { if (F.finale) { on = after = null; hide(); return; } /* a long film has begun: what an earlier cast left does not burn in it */
       if (!asked && F.stats?.skills?.includes(65)) fetchStage(); if (after) { after = null; hide(); } if (!on) return;
       const act = H.action?.skill === 65 ? H.action : null; on.n = act ? act.t / K : on.n + dt / K; if (on.n > GONE) { on = null; hide(); return; }
       if (on.n < W.first + 10 || !on.set) { away.set(on.x - kit.camera.position.x, 0, on.z - kit.camera.position.z).normalize(); side.set(1, 0, 0).applyQuaternion(kit.camera.quaternion).setY(0).normalize(); }
