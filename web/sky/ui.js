@@ -47,7 +47,7 @@ export function createUI(root, t) {
   function say(text, { icon: ic = '', ms = 3200 } = {}) { sayEl.firstChild.innerHTML = ic ? icon(ic) : ''; sayEl.lastChild.textContent = text || ''; sayEl.classList.toggle('is-on', !!text); if (text) soon('say', ms, () => sayEl.classList.remove('is-on')); }
   function place(text, more = '') { placeEl.firstChild.textContent = text; placeEl.lastChild.innerHTML = more; /* its level band, our own words (echo/bands_show.js) */ placeEl.classList.add('is-on'); soon('place', 3400, () => placeEl.classList.remove('is-on')); }
   // the button that is only there when there is something to do. key: what it does (so it changes only when that changes)
-  const tag = actEl.firstChild, doEl = actEl.lastElementChild; let actKey = null;
+  const tag = actEl.firstChild, doEl = actEl.lastElementChild; let actKey = null; actEl.addEventListener('pointerdown', () => on.press?.(true)); for (const k of ['pointerup', 'pointercancel']) win.addEventListener(k, () => setTimeout(() => on.press?.(false), 60)); // the click comes just after
   function act(key, o = null) {
     if (key === actKey) { const b = key && doEl.querySelector('b'); if (b && b.textContent !== o.label) b.textContent = o.label; return; } /* the same button with other words, as at the DJ */ actKey = key; actEl.classList.toggle('is-on', !!key); root.classList.toggle('has-act', !!key); if (!key) return;
     doEl.querySelector('.ic').innerHTML = icon(o.icon || 'hand'); doEl.querySelector('b').textContent = o.label; doEl.classList.toggle('is-dim', !!o.dim); flash(doEl, 'is-in');
