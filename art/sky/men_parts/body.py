@@ -18,19 +18,25 @@ def neck(s, lo):
     n = 10 if lo else 18; a = np.linspace(-math.pi, math.pi, n + 1); y = A(1.505, 1.55, 1.60, 1.69); x, z = ring(a[None], A(.0585, .0475, .0450, .0460)[:, None], A(.053, .044, .032, .002)[:, None], A(.064, .057, .058, .066)[:, None], .98); P = np.stack([x, y[:, None] + 0 * x + .0, z - A(0, .004, .008, .010)[:, None]], -1); wrap(s, P, uv('skin', (.5 + a / 2 / math.pi)[None].repeat(4, 0), A(.72, .80, .95, .99)[:, None].repeat(n + 1, 1)), lambda V: mixw(len(V), chest=step(1.575, 1.52, V[:, 1]), head=step(1.52, 1.575, V[:, 1])), .6, tag='neck')
     # the two cords of the throat and the hollow are only light: normals bend a little
 SK = [(.03, .212, .190, .232), (.20, .204, .182, .212), (.50, .186, .158, .176), (.80, .168, .136, .146), (.95, .154, .120, .124), (1.068, .131, .098, .099), (1.112, .125, .094, .094)]
-def w_skirt(V):
-    a = np.arctan2(V[:, 0] / .30, V[:, 2] / .27); t = step(1.045, .80, V[:, 1]); f, b, l, r = np.maximum(np.cos(a), 0) ** 2, np.maximum(-np.cos(a), 0) ** 2, np.maximum(np.sin(a), 0) ** 2, np.maximum(-np.sin(a), 0) ** 2; return mixw(len(V), hips=1 - t, skf=t * f, skb=t * b, skl=t * l, skr=t * r)
+def w_skirt(V): # the cloth hangs on its own bones, but lies over the thighs, and below the knee it goes with the shins: so it bends when he sits, kneels or is carried, and no leg comes through
+    a = np.arctan2(V[:, 0] / .30, V[:, 2] / .27); y = V[:, 1]; t = step(1.045, .80, y); f, b, l, r = np.maximum(np.cos(a), 0) ** 2, np.maximum(-np.cos(a), 0) ** 2, np.maximum(np.sin(a), 0) ** 2, np.maximum(-np.sin(a), 0) ** 2
+    k = step(.64, .40, y) * .84; h = step(1.03, .86, y) * (.80 - .35 * b) * (1 - k); m = step(-.075, .075, V[:, 0]); c = np.maximum(1 - k - h, 0); return mixw(len(V), hips=c * (1 - t), skf=c * t * f, skb=c * t * b, skl=c * t * l, skr=c * t * r, thl=h * m, thr=h * (1 - m), shl=k * m, shr=k * (1 - m))
 def skirt(s, lo, a0=0., wide=1., gap=(.02, .20), folds=13, inside=True, seed=2, y0=.070):
     R = np.random.default_rng(seed); ph = R.random(4) * 6.28; tab = table(SK)
     def net(n, m, off=0.):
         u = np.linspace(0, 1, n + 1); y = y0 + (1.108 - y0) * (1 - np.linspace(0, 1, m)) ** 1.0; t = np.clip((1.04 - y) / 1.0, 0, 1)[:, None]; g = gap[0] + gap[1] * t ** 1.6; a = a0 + g + u[None] * (2 * math.pi - 2 * g); q = tab(y); k = 1 + (wide - 1) * t; edge = np.minimum(u, 1 - u)[None]; fd = np.sin(folds * a + ph[0] + .8 * np.sin(2 * a + ph[1])); fd = np.sign(fd) * np.abs(fd) ** .8; am = (.004 + .019 * t ** 1.1) * (.7 + .3 * np.sin(3 * a + ph[2])) * np.clip(edge * 14, .15, 1); x, z = ring(a, q[:, :1] * k + fd * am + off, q[:, 1:2] * k + fd * am + off, q[:, 2:] * k + fd * am + off, 2 / 2.1); yy = y[:, None] + .012 * t * np.sin(folds * a + 1.3); return np.stack([x, yy, z], -1), u, y
     P, u, y = net(26 if lo else 60, 6 if lo else 10); wrap(s, P, uv('skirt', u[None].repeat(len(y), 0), ((1.108 - y) / (1.108 - y0))[:, None].repeat(len(u), 1)), w_skirt, tag='skirt')
-    if inside: P, u, y = net(26 if lo else 39, 4 if lo else 6, -.007); wrap(s, P[1:] if not lo else P[1:], uv('inner', (u * 4 % 1.0001)[None].repeat(len(y) - 1, 0), ((1.108 - y) / 1.05)[1:, None].repeat(len(u), 1)), w_skirt, tag='lining', inside=True)
+    if inside: # the lining has its corners exactly behind those of the cloth: whatever he does, it stays behind
+        if lo: Q, uu, yy = net(26, 4, -.014); Q, yy = Q[1:], yy[1:]
+        else: Q, uu, yy = net(60, 10, -.014); Q, uu, yy = Q[1::2, ::2], u[::2], y[1::2]
+        wrap(s, Q, uv('inner', (uu * 4 % 1.0001)[None].repeat(len(yy), 0), ((1.108 - yy) / 1.05)[:, None].repeat(len(uu), 1)), w_skirt, tag='lining', inside=True)
+def tier(s, lo, cell, a0, gap, y1=.66, wide=1.05, folds=9, off=.016, v0=.40, seed=8): # a second, shorter layer over the skirt, open in front, with its own hem
+    n, m = (14, 3) if lo else (28, 4); R = np.random.default_rng(seed); ph = R.random(3) * 6.28; u = np.linspace(0, 1, n + 1); e = np.minimum(u, 1 - u); a = a0 + gap[0] + (2 * math.pi - gap[0] - gap[1]) * u; y = np.linspace(1.090, y1, m)[:, None] + np.linspace(0, 1, m)[:, None] * (.10 * np.clip(1 - e * 6, 0, 1) ** 2); t = np.clip((1.09 - y) / (1.09 - y1), 0, 1); q = table(SK)(y); fd = np.sin(folds * a + ph[0]) * .012 * t; k = 1 + (wide - 1) * t; o = off * step(0, .25, t) + .004 + fd; x, z = ring(a[None], q[..., 0] * k + o, q[..., 1] * k + o, q[..., 2] * k + o, 2 / 2.1); P = np.stack([x, y, z], -1); wrap(s, P, uv(cell, u[None].repeat(m, 0), (v0 + (1 - v0) * np.linspace(0, 1, m))[:, None].repeat(n + 1, 1)), w_skirt, tag='skirt')
 def legs(s, lo, cell='boot', cloth='boot'):
     n = 7 if lo else 12
     for m in (1, -1):
         q = 'l' if m > 0 else 'r'; wl = lambda V: (lambda k, f: mixw(len(V), **{'th' + q: 1 - k, 'sh' + q: k * (1 - f), 'ft' + q: f}))(step(.60, .46, V[:, 1]), step(.135, .075, V[:, 1])); X = m * A(.074, .086, .092, .094, .095, .096); Y = A(.96, .74, .53, .40, .22, .085); Z = A(0, .006, .010, -.004, -.016, -.020)
-        tube(s, np.stack([X, Y, Z], 1), A(.066, .066, .056, .056, .046, .044), A(0, 0, 1), n, cell, wl, .9 if cell == 'boot' else 1., caps=False, tag='leg')
+        tube(s, np.stack([X, Y, Z], 1), A(.050, .052, .052, .054, .046, .044), A(0, 0, 1), n, cell, wl, .9 if cell == 'boot' else 1., caps=False, tag='leg')
         C = A((0, .058, -.060), (0, .056, -.045), (0, .054, -.010), (0, .044, .045), (0, .034, .095), (0, .028, .130), (0, .024, .148)) + [m * .096, 0, 0]; C[:, 0] += m * np.linspace(0, .020, 7); tube(s, C, A((.026, .040), (.036, .052), (.041, .054), (.045, .043), (.045, .033), (.036, .026), (.018, .016)), A(0, 1, 0), n, 'boot', hold(**{'ft' + q: 1}), .85, tag='foot', v0=.5)
 def w_arm(q, hang=None):
     def f(V):

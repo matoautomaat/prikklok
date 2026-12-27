@@ -68,6 +68,7 @@ const SWAP = [
 const PALE = [['e = skQ.x;', 'e = skQ.x + 0.30 * skK;'], ['shade = mix( shade, k, skK );', 'k = mix( k, vec3( 1.05, 0.95, 1.02 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ) * 1.24, 0.80 ); shade = mix( shade, k, skK );'], ['0.5 * skG )', '0.88 * min( 1.0, skG * 2.4 ) )']]; // and there: pale, cool skin with a soft border of light
 const GLOW = '  col = mix( col, vTone * vGlow * 1.5 + 0.10 * vGlow, vIn );\n';
 // a ghost: his own soft light, brighter at the border, thinner where the mist is thin
+const EDGE = '  { float r = pow( 1.0 - nv, 3.0 ); col += vec3( 0.14, 0.18, 0.30 ) * r * ( 0.35 + 0.65 * up ); }\n'; // a faint edge of light, so that dark clothes stand out in a dark hall
 const GHOST = `  { float rim = pow( 1.0 - nv, 1.6 ), a = clamp( vMade, 0.0, 1.0 ); vec3 own = alb * mix( vec3( 0.80 ), vSoul.rgb, 0.45 ) * ( 0.62 + 0.38 * up ); col = mix( col, own, 0.66 ) + vSoul.rgb * ( rim * 0.62 + ( 1.0 - a ) * 0.22 ) * vGlow; col = mix( col, vTone * vGlow * 1.35, vIn );
     diffuseColor.a = a * vFade * mix( vSoul.a, 1.0, clamp( rim * 0.8 + vIn, 0.0, 1.0 ) ); }\n`;
 const swap = (s, list) => { for (const [a, b] of list) { if (!s.includes(a)) { console.warn('folk: the light changed, not found: ' + a.slice(0, 40)); continue; } s = s.replace(a, b); } return s; };
@@ -87,7 +88,7 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
 
   // ---------------------------------------------------------------- materials
   const cut = extras.cut ? CUT : '', ck = extras.cut ? 'folkcut' : 'folk';
-  const solid = wrap(look.toon({ kind: 'cloth', map, vertexColors: true }).clone(), ck, [['#include <color_vertex>', TONE], ['#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += skSun * ' + (cut ? '0.30' : '0.10') + ';\n#endif\n#include <shadowmap_vertex>']], [['#include <map_fragment>', NET + cut + PICT], ...SWAP, ...(cut ? PALE : []), [END, GLOW + END]]); if (cut) solid.side = THREE.DoubleSide;
+  const solid = wrap(look.toon({ kind: 'cloth', map, vertexColors: true }).clone(), ck, [['#include <color_vertex>', TONE], ['#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += skSun * ' + (cut ? '0.30' : '0.10') + ';\n#endif\n#include <shadowmap_vertex>']], [['#include <map_fragment>', NET + cut + PICT], ...SWAP, ...(cut ? PALE : []), [END, GLOW + (cut ? EDGE : '') + END]]); if (cut) solid.side = THREE.DoubleSide;
   const soul = o => { const m = wrap(look.toon({ kind: 'cloth', map, vertexColors: true, transparent: true, opacity: 0.999 }).clone(), 'folkghost', [['#include <color_vertex>', TONE]], [['#include <map_fragment>', PICT], ...SWAP, [END, GHOST + (o.veil ? '' : '') + '  if ( diffuseColor.a < 0.012 ) discard;\n' + END]]); Object.assign(m, o.set); return m; };
   const veil = soul({ veil: true, set: { colorWrite: false, depthWrite: true, alphaTest: 0 } }), mist = soul({ set: { depthWrite: false } });
   const dark = new THREE.MeshDepthMaterial(); dark.onBeforeCompile = p => { p.vertexShader = p.vertexShader.replace('#include <skinning_pars_vertex>', BONES); }; dark.customProgramCacheKey = () => 'folkdark';
