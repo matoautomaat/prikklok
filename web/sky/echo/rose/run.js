@@ -7,6 +7,7 @@ import { STEP, awakeAt, isAwake } from '../rules/rose.js';
 import { isDone } from '../rules/tales.js';
 import { createTalk } from '../tales/talk.js';
 import { createNight } from './night.js';
+import { CHAIR } from './house_plan.js';
 import { PLACES } from './places.js';
 import { WORDS } from './texts.js';
 const { hypot, abs, min, max } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ANSWER = 6, READY = 12, LONG = 110;
@@ -90,8 +91,15 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
     load('film1').then(m => { if (!gone && m.dress && parts.resto?.told?.day?.her === E) worn = { E, W: m.dress(K, E) }; }).catch(e => { console.warn('sky: rose wings', e?.message); retry = T + 15; }).finally(() => { dressing = false; });
   }
   function friend() { let u = 0; for (const [, f] of parts.friends?.figs || []) u = max(u, f.P?.rose || 0); return u; }
+  function spot(step) { // where the marker points now, or null: the place in quest_place.js
+    const s = state(), T = parts.resto?.told?.state, inside = X.cam?.indoors > .5;
+    if (step === 'chair') return T?.chair && !T.chair.on ? T.chair : PLACES.kneel;
+    if (step === 'candles' && inside) return PLACES.candles.filter((c, i) => !(s.c & 1 << i)).sort((a, b) => away(a) - away(b))[0] ?? null;
+    if (step === 'dream') { const D = parts.resto?.dreamt; if (act?.k === 'dream' && D?.on) return D.door ?? null; return inside && !looked && parts.resto?.story ? { x: CHAIR.x, y: PLACES.bed.y, z: CHAIR.z } : null; }
+    if (step === 'boss' && me.y > PLACES.arena.y - 6) return PLACES.arena; return night.spot(step);
+  }
   const R = {
-    get near() { return near; }, get free() { return night.free; }, get her() { return !!B; }, spot(step) { const q = parts.resto?.told?.state?.chair; return step === 'chair' ? q && !q.on ? q : PLACES.kneel : night.spot(step); }, night, get asks() { return talk.asks; }, get run() { return scene || night.striking || act?.k === 'dream'; }, /* no other fight now; hers may begin */ get hands() { return scene || !!act; }, get scene() { return scene; }, get view() { return act?.o.view ?? null; }, get film() { return film; }, get awake() { return k; }, get act() { return act?.k ?? null; }, show, K, parts: P, places: PLACES, jump: null,
+    get near() { return near; }, get free() { return night.free; }, get her() { return !!B; }, spot, night, get asks() { return talk.asks; }, get run() { return scene || night.striking || act?.k === 'dream'; }, /* no other fight now; hers may begin */ get hands() { return scene || !!act; }, get scene() { return scene; }, get view() { return act?.o.view ?? null; }, get film() { return film; }, get awake() { return k; }, get act() { return act?.k ?? null; }, show, K, parts: P, places: PLACES, jump: null,
     stop() { talk.stop(); night.stop(); over(); act?.o.stop(); act = null; },
     update(dt) {
       if (gone) return; T += dt; near = null; const s = state(), quiet = !scene && busy(); talk.update(dt); body(); day(s, dt);
