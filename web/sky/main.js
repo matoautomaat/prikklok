@@ -28,7 +28,7 @@ import { canGrow, nameOf } from './echo/rules/grow.js';
 import { skyAt } from './echo/rules/clock.js';
 import { wildsAt } from './echo/rules/wilds.js';
 import { allowed } from './echo/rules/wear.js';
-import { allowedWing, wingsOf } from './wings/list.js'; // PRINCESS WINGS
+import { allowedWing, wingsOf } from './profile.js'; // PRINCESS WINGS
 import { PERSON } from './echo/rules/treasures.js';
 import { sameGround } from './combat/same_ground.js';
 import { moor } from './places/wharf.js';

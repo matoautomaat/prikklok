@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { WINGS, WING_ID, cleanWing, wingsOf, allowedWing } from '../../web/sky/wings/list.js';
+import { WINGS, WING_ID, mine, cleanWing, wingsOf, allowedWing } from '../../web/sky/wings/list.js';
 import { DRAWN, feathers, place, blade, spread } from '../../web/sky/wings/shape.js';
 import { wingTap, wingRow } from '../../web/sky/wings/page.js';
 import { TALES } from '../../web/sky/echo/rules/tales.js';
@@ -36,6 +36,10 @@ test('open they are 2.8 to 3.7 m across, folded they stay on the back', () => {
     const o = reach({ open: 1, beat: [0, 0], tuck: 0, sway: 0 }), w = Math.abs(o[0][0] - o[1][0]); assert.ok(w > 2.4 && w < 3.8, `${id}: tips ${w}`); assert.ok(o[0][0] > 0 && o[1][0] < 0, 'left is left');
     const s = reach({ open: 0, beat: [0, 0], tuck: 0, sway: 0 }); for (let i = 0; i < F.length * 2; i++) assert.ok(Math.abs(out[i * 16 + 12]) < .45, `${id}: feather ${i} stands out ${out[i * 16 + 12]}`); assert.ok(s[0][1] < .3);
   }
+});
+test('a tale of steps gives its wings when every step is done; the table says the same number as the rules', async () => {
+  const { TALE } = await import('../../web/sky/echo/rules/tales.js'); for (const q of WINGS) { assert.ok(TALE[q.tale], q.id); if (!q.mine) assert.equal(q.steps, TALE[q.tale].steps.length, q.id); }
+  const has = mine({ id: 'x', tale: 'frog', steps: TALE.frog.steps.length }); assert.equal(has({ tales: { frog: TALE.frog.steps.length } }), true); for (const s of [null, {}, { tales: { frog: 1 } }]) assert.equal(has(s), false); assert.equal(mine({ id: 'x', tale: 'frog' })({ tales: { frog: 9 } }), false);
 });
 test('small: a pair is one drawing of a few thousand triangles', () => { for (const id of Object.keys(DRAWN)) { const n = feathers(DRAWN[id]).length * 2; assert.ok(n * blade(5).I.length / 3 < 6000, `${id} low ${n * blade(5).I.length / 3}`); assert.ok(n * blade(7).I.length / 3 < 9000); } });
 test('only a look: nothing in how you move knows them, and the service neither', () => {

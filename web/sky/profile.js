@@ -2,7 +2,19 @@
 // you already know, which places you have seen and where you stood last. Your
 // creatures are not here: those are kept by the server (echo/store.js).
 import { WEAR_ID, SLOTS, cleanOwn } from './echo/rules/wear.js'; // cleanOwn: your own hero, beside the look there was, only when you made one
-import { cleanWing } from './wings/list.js';
+// PRINCESS WINGS: every tale of a princess gives a pair of wings to wear in place of the umbrella. Only a look: you glide exactly as fast and as long.
+// A new story gives wings with one row here and one drawing in DRAWN (wings/shape.js). Nothing is kept about them: whose they are follows from the story, and
+// that the service keeps (rules/snow.js, rules/tales.js): steps = how many steps the tale has, or mine() for a story that is told in another way.
+// look.wing = the id, '' = your umbrella (look.umbrella stays what it was, so a page that knows no wings simply shows that one).
+// The table stands in this file because the first picture needs it and may not ask for one script more (tests/sky/files.test.mjs); wings/list.js hands it on.
+export const WINGS = [
+  { id: 'ice', tale: 'ice', name: ['Ice Wings', '冰晶之翼'], from: ['Eira', '霜澜'], how: ['Sing her palace of ice awake with Eira', '和霜澜一起唱醒冰宫'], mine: s => (s?.tales?.snow?.n | 0) >= 1, dot: ['#EAF8FF', '#5FB6EC'] }, // her palace has risen at least once
+];
+export const mine = q => q.mine || (s => q.steps > 0 && (s?.tales?.[q.tale] | 0) >= q.steps);
+export const WING_ID = Object.fromEntries(WINGS.map(q => [q.id, q]));
+export const cleanWing = v => (typeof v === 'string' && Object.hasOwn(WING_ID, v) ? v : '');
+export const wingsOf = s => WINGS.filter(q => mine(q)(s)).map(q => q.id);
+export const allowedWing = (look, s) => (look?.wing && !wingsOf(s).includes(look.wing) ? { ...look, wing: '' } : look);
 export const helm = { shown: true }; // WORN: do you see your helmet (echo/helm.js)
 
 const num = (v, a, b, d) => (typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d);

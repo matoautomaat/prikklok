@@ -12,7 +12,7 @@
 // `i` is made up, for one tab and one day (friends.js; so that somebody you do not want to hear stays quiet when they load the page again). `p` is the mark of the person (server.js: `who`), the same on every day and every device: only to not hear somebody. They prove nothing: whoever knows the channel can write any `i`, `p` and name. As long as nobody answers the first hi, nothing at all is said. Everything that comes in is checked or dropped.
 import { gameWord } from './games/word.js'; // games
 import { WEAR_ID, SLOTS, cleanOwn } from './rules/wear.js'; // cleanOwn: somebody's own hero, numbers out of known lists and nothing else
-import { cleanWing } from '../wings/list.js'; // PRINCESS WINGS
+import { cleanWing } from '../profile.js'; // PRINCESS WINGS
 import { meet, hear as listen } from './mates_say.js'; // what you hold, who walks along, your fight: that file says what is in it
 
 export const STEP = 250, KEEP = 5000, LOST = 14000, MOST = 12, BUDGET = 50; // ms between two places, ms between two signs of life when you stand still, ms without a sign and somebody is gone, people at once, messages a second for everybody together

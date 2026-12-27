@@ -8,7 +8,7 @@ import { hasOwn, loadMoves, readOwn, createMotion, SHAFT } from './moves.js';
 import { createWear, LOOSE, HOLD } from './wear.js';
 import { cleanOwn } from './echo/rules/wear.js'; // your own hero: own/figure.js, which only comes when somebody has one
 import { WEAR_ID } from './echo/rules/wear.js';
-import { cleanWing } from './wings/list.js'; // PRINCESS WINGS: in place of the umbrella. wings/wings.js only comes when somebody wears them
+import { cleanWing } from './profile.js'; // PRINCESS WINGS: in place of the umbrella. wings/wings.js only comes when somebody wears them
 
 // the six colours of everybody: [the main cloth, what goes with it], for the dots in the menu
 export const PEOPLE = {
