@@ -3,7 +3,7 @@ import { BY_ID } from '../echo/rules/species.js';
 import { broken, firm, guarded, opened, zap } from './rt_nature.js';
 import { smart, fell, last } from './rt_brain.js'; // BRAIN
 import { caught, jolted, raged, warded, charge, forceOf, FORCE, POINTS } from './rt_spells.js'; // SPELLS
-import { classOf } from '../echo/rules/spells.js'; // FORCE
+import { classOf, worthOf } from '../echo/rules/spells.js'; // FORCE, FULL
 import { worth, daze, touched, partsOf } from './rt_joints.js'; // GIANT
 import { boost, weight } from './rt_tricks.js'; // REWARD
 import { mostBy, worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
@@ -194,7 +194,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   const plate = secondary ? 1 : guarded(F, e, from, combo);
   scale *= plate;
   const gap = mine(F, e, skill); // GAP: no single blow takes more than half the life of a wild animal near your level: nobody falls at once, whatever you wear. Far below you it does
-  const exact = Math.min(Math.max(amount * scale * gap.k, secondary ? 0 : e.max * gap.least) + (h.copy ? 0 : e.crumb || 0), e.max * gap.most, greatLeft(F, e, skill, gapOf(F, e)) /* PACKS */), total = Math.max(1, Math.round(exact)); if (!h.copy) e.crumb = rest(exact - total); // BAG
+  const exact = Math.min(Math.max(amount * scale * gap.k, secondary ? 0 : e.max * gap.least) * worthOf(h, skill) /* FULL */ + (h.copy ? 0 : e.crumb || 0), e.max * gap.most, greatLeft(F, e, skill, gapOf(F, e)) /* PACKS */), total = Math.max(1, Math.round(exact)); if (!h.copy) e.crumb = rest(exact - total); // BAG
   touched(F, e, total, secondary); /* GIANT */
   const blocked = flags.end ? 0 : Math.min(e.shield, total);
   if (blocked) {

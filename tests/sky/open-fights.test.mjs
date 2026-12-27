@@ -83,3 +83,6 @@ test('no fight can stand where you are (the deck of the boat is not there for th
   const q = near(4.5); assert.equal(q.run(4), q.o); q.aggro.home(q.o); q.aggro.calm(REST.fled, 'h1'); // what integration.js does then
   assert.equal(q.run(19), null); assert.equal(q.o.anger, null); assert.equal(q.o.held, false);
 });
+test('after you got away the next pack lets you breathe for a few seconds too, not only the one you ran from', () => {
+  const q = near(4.5); q.aggro.calm(REST.fled, 'another home'); q.aggro.calm(REST.away); assert.equal(q.run(REST.away - 1), null); assert.ok(q.run(6)); // what integration.js does when you get away
+});

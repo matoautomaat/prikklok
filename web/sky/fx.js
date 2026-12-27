@@ -30,6 +30,7 @@ const MIXED = [...PINK, ...YELLOW, ...PINK], RAINBOW = cols(['#FF9AA2', '#FFC98A
 
 // ---- the recipes. life and size in s and m, s0 -> s1; g gravity; drag how fast the air stops it; lit: 0 covers, 1 adds light; glow: brighter than white
 const D = (cell, col, o) => ({ cell, col, life: 0.6, vary: 0.3, s0: 0.3, s1: 0.6, g: 0, drag: 1.5, mode: FLY, spin: 0.6, alpha: 1, lit: 0, glow: 1, ...o });
+const FROSTS = cols(['#ffffff', '#cfeeff', '#9fdcff']), FROST = FROSTS[1];
 const FX = {
   puff: D(PUFF, CREAM, { life: 0.6, s0: 0.17, s1: 0.5, drag: 3.6, g: -0.35, spin: 0.9, alpha: 0.86 }),
   puffS: D(PUFF, CREAM, { life: 0.44, s0: 0.1, s1: 0.31, drag: 3, g: -0.5, spin: 1.2, alpha: 0.9 }),
@@ -39,6 +40,7 @@ const FX = {
   star: D(STAR, GOLD, { life: 0.42, vary: 0, s0: 1.5, s1: 1.7, spin: 0.35, lit: 0.08, glow: 1.1 }),
   starS: D(STAR, WHITE, { life: 0.3, s0: 0.55, s1: 0.6, spin: 0.5, lit: 0.08, glow: 1.1 }),
   spark: D(SPARK, GOLD, { life: 0.5, s0: 0.2, s1: 0.04, g: 5, drag: 1.8, spin: 0.8, lit: 0.1, glow: 1.15 }),
+  frost: D(SPARK, FROSTS, { life: 1.7, s0: 0.085, s1: 0.03, g: 0.9, drag: 1.6, spin: 0.8, lit: 0.2, glow: 1.15 }), // PRINCESS WINGS: fine ice that falls out of them
   twinkle: D(SPARK, GOLD, { life: 0.7, s0: 0.24, s1: 0.2, g: -0.4, drag: 2.2, spin: 0.5, lit: 0.1, glow: 1.15 }),
   streak: D(SPARK, GOLD, { life: 0.42, s0: 0.1, s1: 0.03, g: 13, drag: 0.7, spin: LONG, lit: 0.12, glow: 1.25 }),
   toCount: D(SPARK, GOLD, { life: 0.62, vary: 0, s0: 0.2, s1: 0.09, mode: COUNTER, spin: 0, lit: 0.25, glow: 1.25 }),
@@ -412,7 +414,10 @@ export function createFx(scene, look = null) {
       if (m.run > 0.085) { m.run = 0; const a = Math.random() * TAU, q = rnd(0.7, 1.7), d = rnd(1.2, 3.2), i = 1 / fast; strip(ST.line, x + uz * Math.cos(a) * q + p.vx * i * d, Math.max(y + 0.15, y + 0.75 + Math.sin(a) * q * 0.8 + p.vy * i * d), z - ux * Math.cos(a) * q + p.vz * i * d, -p.vx * i, -p.vy * i, -p.vz * i, rnd(0.8, 1.3)); }
     } else drops(m.r);
     // the umbrella: strokes along its rim, and long lines of air underneath
-    if (p.glide) { m.spin += dt * 1.6;
+    if (p.glide && c?.wings && c.wings.open > .5) { const W = c.wings; // PRINCESS WINGS: two lines from the tips, and what falls out of the feathers
+      for (let i = 0; i < 2; i++) { if (m.g[i] < 0) m.g[i] = take(0.022, 0.75, FROST, 0.62); const q = W.tips[i]; if (m.g[i] >= 0 && Math.abs(q.x - x) + Math.abs(q.z - z) < 6) feed(m.g[i], q.x, q.y, q.z); }
+      if (m.run > (W.t < 1.2 ? 0.03 : 0.07) / Math.max(.4, much)) { m.run = 0; const q = W.tips[Math.random() < .5 ? 0 : 1], k = rnd(.25, 1); put(FX.frost, x + (q.x - x) * k + R(.12), y + 1.1 + (q.y - y - 1.1) * k + R(.1), z + (q.z - z) * k + R(.12), p.vx * .25 + R(.25), rnd(-.4, .2), p.vz * .25 + R(.25), rnd(.8, 1.7)); }
+    } else if (p.glide) { m.spin += dt * 1.6;
       for (let i = 0; i < 2; i++) { if (m.g[i] < 0) m.g[i] = take(0.018, 0.5, WHITE[0], 0.6); if (m.g[i] < 0) continue; const s = i ? -1 : 1, w = Math.sin(m.spin * 5 + i * 3) * 0.1; feed(m.g[i], x + uz * 0.8 * s - ux * 0.1, y + 1.95 + w, z - ux * 0.8 * s - uz * 0.1); }
       if (m.run > 0.17) { m.run = 0; const s = Math.random() < 0.5 ? 1 : -1, q = rnd(0.5, 1.6); strip(ST.waft, x + uz * q * s + ux * 2.6, y + rnd(0.2, 2.6), z - ux * q * s + uz * 2.6, -ux, 0.12, -uz, rnd(0.7, 1.1)); if (Math.random() < 0.7) strip(ST.rim, x + p.vx * 0.1, y + 1.88, z + p.vz * 0.1, 0, 1, 0, rnd(0.95, 1.1), 0, WHITE); if (Math.random() < 0.5) put(FX.petal, x + ux * 1.5 + R(1.2), y + rnd(0.5, 2.4), z + uz * 1.5 + R(1.2), -ux, 0.6, -uz, 0.9); }
     } else drops(m.g);
@@ -441,7 +446,8 @@ export function createFx(scene, look = null) {
   const clear = s => { const j = slots.indexOf(s); for (let i = 0; i < EACH; i++) bC.array[(j * EACH + i) * 4 + 3] = 0; dirty = true; };
   let dirty = false;
 
-  const BURST = { // by hand, for the menu, the podium and the ends of things
+  const BURST = {
+    frost(x, y, z, o) { spray(FX.frost, x, y, z, o.n || 24, 2.4, 1.6, O(0.5, 1.5, FROSTS)); light(x, y, z, 0.5, FROSTS); }, // PRINCESS WINGS // by hand, for the menu, the podium and the ends of things
     dust: (x, y, z, o) => spray(FX.puff, x, y + 0.1, z, o.n || 8, 2.6, 0.4, O(0.2, o.scale || 1, DUST[o.floor] || CREAM)), puff: (x, y, z, o) => spray(FX.puffS, x, y, z, o.n || 6, 1.6, 0.6, O(0.15, o.scale || 1, WHITE)),
     petals: (x, y, z, o) => petals(x, y, z, o.n || 14), leaves: (x, y, z, o) => spray(FX.leaf, x, y, z, o.n || 10, 2, 3, O(0.4, o.scale || 1, GREEN)), confetti: (x, y, z, o) => petals(x, y, z, o.n || 40, 4, 6, 1),
     stars: (x, y, z, o) => { put(FX.star, x, y, z, 0, 0, 0, o.scale || 1); spray(FX.spark, x, y, z, o.n || 9, 3, 3, O(0.1, 1, GOLD)); }, sparks: (x, y, z, o) => spray(FX.streak, x, y, z, o.n || 12, 4, 4, O(0.1, o.scale || 1, GOLD)),

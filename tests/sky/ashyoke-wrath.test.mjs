@@ -43,6 +43,20 @@ test('and no two heavy blows of any kind within a second and a half: his plain f
   for (const seed of [12, 13, 29, 32]) { let last = null; R.fight(ID, 'normal', { seed, story: true, him: 7, above: -2, watch(F) { for (const v of F.events) if (v.type === 'hurt' && v.from === F.primary && v.amount >= .2 * F.hero.max) { if (last !== null) l.push(F.t - last); last = F.t; } } }); }
   assert.ok(l.length > 40, String(l.length)); assert.ok(Math.min(...l) >= W.spare - .02, String(Math.min(...l)));
 });
+test('every big blow has a warning you can answer: from the moment its mark is there to the hit, for each of his blows, the red ones and the great one', () => {
+  // Whoever is slow to dodge takes them all. big: a fifth of your life or more. What the glowing ground takes stays under that (floor).
+  const by = {}; let small = 0;
+  for (const [him, story] of [[7, true], [24, true], [0, false]]) for (const kind of ['normal', 'careless']) for (let seed = 1; seed <= 24; seed++) { const born = new Map(); R.fight(ID, kind, { seed, him, story, above: him ? -2 : 0, watch(F) {
+    const e = F.primary; for (const m of e.cue?.marks || []) if (!born.has(m)) born.set(m, [F.t, e.cue.id]);
+    for (const v of F.events) if (v.type === 'hurt' && v.from === e) {
+      const [t, id] = born.get(v.shape) || [F.t, 'unseen ' + v.shape?.id], big = v.amount >= .2 * F.hero.max, seen = F.t - t; if (!big) { if (id === 'claw' || id === 'back') small++; continue; }
+      const q = by[id] ??= { n: 0, least: 9 }; q.n++; q.least = Math.min(q.least, seen);
+    } } }); }
+  const say = JSON.stringify(by); if (process.env.SAY) console.log('SAY', say);
+  for (const id of ['brunt', 'stamp', 'cracks', 'hook', 'anvil']) assert.ok(by[id]?.n > 5, `${id} was never big: ${say}`);
+  for (const [id, q] of Object.entries(by)) assert.ok(q.least >= (id === 'anvil' ? 3 : 1), `${id} warns ${q.least.toFixed(2)} s: ${say}`);
+  assert.ok(small > 5, `${small} quick fists`);
+});
 test('once, at half his life, three of them, one after another; and none of them strikes at once', () => {
   let n = 0; for (const o of seen.fights) { assert.ok(o.calls <= 1); if (!o.calls) { assert.equal(o.climbs.length, 0); continue; } assert.ok(o.half <= HERD3.at && o.half > .2, String(o.half)); if (o.climbs.length < 3) { assert.ok(o.F.result); continue; } n++;
     assert.equal(o.climbs.length, 3); for (const i of [1, 2]) assert.ok(Math.abs(o.climbs[i] - o.climbs[i - 1] - HERD3.every) < .05, String(o.climbs)); assert.equal(o.early, 0); assert.ok(1 / o.near > HERD3.clear - .1 || o.near < .5, String(1 / o.near)); }
