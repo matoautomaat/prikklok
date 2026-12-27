@@ -75,7 +75,7 @@ async function play(G, id, { change = null, seeds = 12 } = {}) {
   for (let seed = 1; seed <= seeds; seed++) {
     const a = await G.lair(id); if (change) change(a.setup); const g = C.guards.find(q => q.id === 'ashyoke'), s = lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = 9 / d;
     const p = Object.assign(newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, z: s.z + (g.stand.z - s.z) * k, y: g.stand.y, yaw: g.stand.yaw, ground: true });
-    const D = beginOpen(phone, { C, player: p, ticket: { hunt: a.hunt, at: a.at, setup: a.setup }, animals: [{ id: 'ashyoke', ...s }], at: G.now });
+    const D = beginOpen(phone, { C, player: p, ticket: { hunt: a.hunt, at: a.at, setup: a.setup, charge: a.charge }, animals: [{ id: 'ashyoke', ...s }], at: G.now });
     const f = R.fight('ashyoke', 'good', { seed, given: D }); G.now += Math.ceil(f.seconds * 1000) + 500; if (f.result !== 'win') { await D.finish(); G.now += 61000; continue; }
     return { a, D, f, end: () => D.finish(), sent: () => sent };
   }
