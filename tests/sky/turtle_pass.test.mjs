@@ -1,11 +1,14 @@
 // The ship passes in front of the face of the lion turtle on the way to its land (web/sky/echo/turtle_pass.js) and the forest on its back (turtle_forest.js).
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { BARE, DOME, dome, rise } from '../../web/sky/echo/turtle_forest.js'; import { PASSES, passBy } from '../../web/sky/echo/turtle_pass.js';
+import { BARE, DOME, dome, fringe, rise } from '../../web/sky/echo/turtle_forest.js'; import { PASSES, passBy } from '../../web/sky/echo/turtle_pass.js';
 const read = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
 
 test('the forest is the same every time, leaves the bare places free and stands on the mountain', () => {
   const a = dome(150, BARE.bellwater), b = dome(150, BARE.bellwater); assert.deepEqual(a, b); assert.ok(a.length > 100, 'trees ' + a.length); assert.ok(dome(46, BARE.bellwater, 1.65).length <= 46);
   for (const o of a) { assert.ok(!BARE.bellwater.some(([x, z, r]) => Math.hypot(o.x - x, o.z - z) < r + o.s * 0.7)); assert.ok(Math.abs(o.y - rise(o.x, o.z) - o.s * 0.12) < 1e-9 && o.y < DOME.h + 3); }
+});
+test('the groves on the rim stand outside the land, never float, and leave the face and the harbour free', () => {
+  const gaps = [[0, 0.35], [1.62, 0.35]]; for (const many of [70, 130]) { const l = fringe(gaps, many); assert.equal(l.length, many); for (const o of l) { const a = Math.atan2(o.z / 55, o.x / 75), away = b => Math.abs(((a - b + Math.PI * 5) % (Math.PI * 2)) - Math.PI); assert.ok(Math.hypot(o.x / 75, o.z / 55) > 1.05); assert.ok(o.y < 0.3 * o.s, 'you see under it'); for (const [b, w] of gaps) assert.ok(away(b) > w - 0.13, 'in the gap ' + away(b)); } }
 });
 function pass() {
   const said = []; let gone = 0; const V = { clone: () => ({ set(x, y, z, w) { return Object.assign(this, { x, y, z, w }); } }) };

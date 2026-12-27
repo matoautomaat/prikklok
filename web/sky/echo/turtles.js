@@ -9,7 +9,7 @@ import { picture, once, sheet } from '../fetch.js';
 import { createBodies } from './turtle_body.js';
 import { CALL } from './turtle_voice.js';
 import { flock } from './turtle_birds.js';
-import { BARE, dome, wood } from './turtle_forest.js';
+import { BARE, dome, fringe, wood } from './turtle_forest.js';
 
 const S = 8, mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const LOW = 1; // how far the clouds go down round the one you are on (look.js sink)
@@ -56,8 +56,9 @@ export async function createTurtles({ look, pieces }) {
     const group = new THREE.Group(); group.name = 'turtle'; group.position.set(x, y, z); group.rotation.y = yaw; group.scale.setScalar(size); const back = make('lt_shell', S, { key }), cut = dock && (() => { const dx = (dock.x - x) / size, dz = (dock.z - z) / size, c = Math.cos(yaw), q = Math.sin(yaw); return [dx * c - dz * q, dx * q + dz * c, dock.yaw - yaw, dock.wide]; })(), own = []; if (cut) for (const m of back.children) own.push(m.geometry = notch(m.geometry, cut)); group.add(back);
     const moss = tier === 'low' ? null : make('lt_growth', S, { key }); if (moss) { for (const m of moss.children) own.push(m.geometry = grown(m.geometry, cut, key === 'fair')); group.add(moss); }
     look.sink?.(LOW); // the sea of clouds lies lower, so its face and its legs show; its paws tread on the clouds
+    if (key === 'bellwater') { const m = wood(THREE, pieces.parts('lt_crown')[0].geometry, worn('scute', key), fringe([[0, 0.35], ...(cut ? [[Math.atan2(cut[1] / 55, cut[0] / 75), 0.35]] : [])], tier === 'low' ? 70 : 130), true); group.add(m); own.push(m); } // low groves on the rim
     const body = B.make({ level: B.level, veil: coated(deep, key), puffs: true, seed: key.length || 3 }), rest = body.meshes.slice(1), birds = tier === 'low' ? null : flock(THREE, look, deep); group.add(body.group); if (birds) group.add(birds.mesh);
-    return add({ group, body, grove(list) { const m = wood(THREE, pieces.parts('lt_crown')[0].geometry, worn('scute', key), list); group.add(m); own.push({ dispose() { m.dispose(); } }); return m; } /* only a proposal: nothing in the game calls it (fringe() in turtle_forest.js) */, head: body.head, legs: body.legs, dispose() { body.dispose(); birds?.dispose(); look.sink?.(0); for (const g of own) g.dispose(); }, look: body.look, get gaze() { return body.gaze; }, close: body.close, open: body.open, get calling() { return body.calling; },
+    return add({ group, body, head: body.head, legs: body.legs, dispose() { body.dispose(); birds?.dispose(); look.sink?.(0); for (const g of own) g.dispose(); }, look: body.look, get gaze() { return body.gaze; }, close: body.close, open: body.open, get calling() { return body.calling; },
       update(dt, t, me) { body.update(dt, t, me); birds?.update(t); const v = body.head.visible; for (const m of rest) if (m.name !== 'lt_limbs') m.visible = v; } }); // the castle hides the head behind its walls: its hair and eyes go with it
   }
   function far(key, v = null, level = tier === 'high' ? 'm' : 'f') { // level 'm': its whole face, for when the ship passes close by (turtle_pass.js)

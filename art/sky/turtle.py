@@ -281,9 +281,16 @@ def bellwater(crowns=54):
     CREAM, ROOF, GOLD_ = hexc('#F1DCB4'), hexc('#3F7F86'), hexc('#D9A13F'); yield from dome([hexc('#6E9A45'), hexc('#5C8A44'), hexc('#83AC4E'), hexc('#7FA34A'), hexc('#4F7D45'), hexc('#CF6A33'), hexc('#E0A23F')], hexc('#4A6F38'), crowns, 4, ((-12, -6, 12), (36, 20, 10), (20, 47, 3), (8, 28, 3)), hexc('#A9C368'))
     y = on_dome(-12, -6) - 2; yield from henge(36, 20, 9.0)
     for s, le in ((-1, -1.2), (1, 1.6)): x = -12 + s * 6.2; yield 'skin', box((x - 4.4, y, -10.4), (x + 4.4, y + 30, -1.6), CREAM, 0, 1.0, (le, 0)); yield 'skin', box((x - 5.2 + le * .6, y + 18, -11.2), (x + 5.2 + le * .6, y + 20.4, -.8), RED); yield 'skin', turn([(8.4, 0), (5.4, 1.6), (1.8, 5.8), (0, 9)], (x + le, y + 34, -6), np.array([ROOF * 1.15, ROOF, ROOF, ROOF * .9]), 6); yield 'skin', box((x + le - 3, y + 30, -9), (x + le + 3, y + 34, -3), RED * .8); yield 'glow', box((x - 1.4, y + 8, -1.7), (x + 1.4, y + 14, -1.1), WARM)
-    P = [(4, 14), (8, 28), (15, 40), (21, 51), (23, 60)]; V, N, C, F = [], [], [], []
-    for i, (x, z) in enumerate(P): yy = on_dome(x, z, 1.6); V += [A(x - 1.5 - .25 * i, yy, z), A(x + 1.5 + .25 * i, yy, z)]; N += [A(0, .8, .6)] * 2; C += [hexc('#9CCBD6')] * 2; F += [(2 * i - 2, 2 * i, 2 * i + 1), (2 * i - 2, 2 * i + 1, 2 * i - 1)] if i else []
-    k = len(V); V += [A(22.5, 1.0, 69.5), A(27.5, 1.0, 69.0), A(22.0, -40, 72), A(28.0, -40, 71.5)]; N += [A(0, .3, .95)] * 4; C += [hexc('#BFE0E6')] * 2 + [hexc('#D5E6EE')] * 2; F += [(k - 2, k, k + 1), (k - 2, k + 1, k - 1), (k, k + 2, k + 3), (k, k + 3, k + 1)]; yield 'glow', (np.array(V), np.array(N), np.array(C), np.array(F))
+    P = [(4, 14), (8, 28), (15, 40), (21, 51), (23, 60)]; BANK, MIDDLE = hexc('#4F93A6'), hexc('#A9D6DE'); V, N, C, F = [], [], [], []
+    def band(rows, up):                                                         # rows: [(three points: bank, middle, bank), colours]
+        k = len(V)
+        for q, c in rows: V.extend(q); C.extend(c); N.extend([up] * 3)
+        for i in range(len(rows) - 1):
+            for a in (0, 1): p = k + 3 * i + a; F.extend([(p, p + 3, p + 4), (p, p + 4, p + 1)])
+    band([([A(x + d * (1.5 + .25 * i), on_dome(x, z, 1.6), z) for d in (-1, .15 * (-1) ** i, 1)], [BANK, MIDDLE, BANK]) for i, (x, z) in enumerate(P)], A(0, .8, .6))
+    for x, w, y, z in ((21.6, 1.3, -25, 70.4), (25.0, 1.9, -36, 70.9), (28.4, 1.2, -19, 70.2)):    # it falls over the edge in three veils, each thinner to its end, until only mist is left
+        band([([A(x + (25 - x) * .5 * (1 - u) + d * w * (1 - u ** 1.6), 1 - (1 - y) * u, z - 1.2 * (1 - u)) for d in (-1, 0, 1)], [mix(BANK, hexc('#DCEBF0'), .25 + .75 * u), mix(MIDDLE, hexc('#F1F7F8'), .3 + .7 * u), mix(BANK, hexc('#DCEBF0'), .25 + .75 * u)]) for u in (0, .12, .35, .65, .97)], A(0, .3, .95))
+    yield 'glow', (np.array(V), np.array(N), np.array(C), np.array(F))
 def skerry():
     """a pale coast with a bay, rows of basalt columns, and between them the back of something that sleeps"""
     ROCK, HIDE_, SEA_ = hexc('#6C7488'), hexc('#4E8C86'), hexc('#7FCBD2'); yield from lawn(hexc('#C9C08C'))
