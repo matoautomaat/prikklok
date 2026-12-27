@@ -247,6 +247,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   function look() {
     offer = null; const s = store.state; if (!play() || ui.root.classList.contains('pz-on') || p.dead > 0 || G.leaving || parts.trials?.run || parts.snow?.asks) return ui.act(null); /* trials: no button in the way of a run */ const slow = Math.hypot(p.vx, p.vz) < 2.5, R = guard('resto', o => o.near), thing = (n, k) => ({ icon: n.icon || 'hand', label: n.label || t('do.wonder'), name: n.name, do: () => { if (!parts.resto?.busy && n.at !== null) face(n.at || n); n.use(); } });
     if (parts.resto?.busy) { if (R) put(0, 'resto.' + R.id, thing(R)); return ui.act(offer?.key || null, offer); }
+    if (R && /^cow\.(up|down)$/.test(R.id) && R.d < 1.3) { put(0, 'resto.' + R.id, thing(R)); return ui.act(offer.key, offer); } // right on the plate of the chain lift: also with full arms, it is the way back with who you came for
     { const d = guard('carry', o => o.offer()); if (d) { put(0, 'carry.down', d); return ui.act(offer.key, offer); } } /* your arms are full */
     const V = guard('village', o => o.near), by_ = v => put(v.d, 'village.' + v.id, { icon: v.icon, label: v.label, do: () => { if (!parts.village?.busy) face(v); v.use(); } }); if (parts.village?.busy) { if (V) by_(V); return ui.act(offer?.key || null, offer); }
     if (parts.discover?.busy) { const u = guard('discover', o => o.near); if (u) put(0, 'discover.up', { icon: u.icon, label: u.label, do: u.use }); return ui.act(offer?.key || null, offer); } // you sit: only standing up

@@ -27,7 +27,7 @@ const along = (l, me) => { let i = 0, d = 1e9; l.forEach((q, k) => { const e = h
 // For markers and quest lines: the place to walk to now if you want to be in his yard. null: go straight there. lift: the chain lift already runs for you
 export function nextOnRoad(me, lift = false) {
   if (me.x < GATES[1].x - .5 && me.x > FORE.x + MOVED[0] - 20) return null;
-  if (me.x > WEST) return lift ? { x: LIFT.low.x, z: LIFT.low.z, at: 'lift' } : hypot(me.x - FORE.x, me.z - FORE.z) < FORE.r ? { x: LINE[2][0], z: LINE[2][1], at: 'road' } : { x: FORE.x, z: FORE.z, at: 'fore' };
+  if (me.x > WEST) return lift ? { x: LIFT.low.x, z: LIFT.low.z, at: 'lift' } : hypot(me.x - FORE.x, me.z - FORE.z) < FORE.r + 1.5 /* the road begins a step outside the circle */ ? { x: LINE[2][0], z: LINE[2][1], at: 'road' } : { x: FORE.x, z: FORE.z, at: 'fore' };
   if (me.x > -134) { const n = LINE.find(q => q[0] < me.x - 5) || LINE.at(-1); return { x: n[0], z: n[1], at: 'road' }; }
   const [l, g, at] = me.x > GATES[0].x - .5 ? [OVER, GATES[0], 'stone'] : [FORGE, GATES[1], 'forge'], i = along(l, me), [x, z, y] = l[i];
   return i === l.length - 1 ? { x: g.x, y: 0, z: g.z, at: g.id } : { x, y, z, at };
