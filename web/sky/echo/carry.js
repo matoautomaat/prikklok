@@ -34,7 +34,7 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
   const drawn = P => !P.stage || !w?.look?.isWaiting?.(P.stage); // on a slow phone somebody stands there before the picture is ready: no empty arms
   function find() {
     near = null; if (S || fighting || !free() || !p.ground || guest()?.busy) return; let best = REACH, soon = null, dn = 5;
-    for (const q of all()) { if (!drawn(q.a)) continue; const d = hypot(q.a.x - me.x, q.a.z - me.z); if (d < dn) { dn = d; soon = q.a; } if (d < best && abs(q.a.y - me.y) < 1.3 && (q.kind !== 'guest' && !q.still || still > 0.5)) { best = d; near = Object.assign(N, { id: q.id, d, x: q.a.x, y: q.a.y, z: q.a.z, icon: 'hand', label: t('do.carry'), name: q.name, q, use: () => take(N.q) }); } } if (soon) hold.ready(soon);
+    for (const q of all()) { if (!drawn(q.a)) continue; const d = hypot(q.a.x - me.x, q.a.z - me.z); if (d < dn) { dn = d; soon = q.a; } if (d < best && abs(q.a.y - me.y) < 1.3 && (q.kind !== 'guest' && !q.still || still > 0.5)) { best = d; near = Object.assign(N, { id: q.id, d, x: q.a.x, y: q.a.y, z: q.a.z, icon: 'hand', label: t('do.carry'), name: q.name, q, use: () => take(q) }); } } if (soon) hold.ready(soon);
   }
   // ------------------------------------------------------------ up
   function take(q) {
@@ -67,7 +67,7 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
     }
     for (const b of back) { if (b.k < 1 && !b.out) b.a.fade(b.k = min(1, b.k + dt * 1.6)); const h = veil_(b.a); if (h || b.thin) { b.thin = h > 0; b.a.fade(b.k * (1 - 0.94 * h)); } }
   }
-  function second(o) { if (o === also) return; also = o; talk.classList.toggle('is-on', !!o); if (o) { const b = talk.querySelector('b'), l = o.label || t('tl.talk'); if (b && b.textContent !== l) b.textContent = l; } /* the men in their hall: "Come with me?" */ if (o) root?.querySelector('.sky-act')?.append(talk); else talk.remove(); }
+  function second(o) { if (o === also) return; also = o; talk.classList.toggle('is-on', !!o); if (o) { const b = talk.querySelector('b'), l = o.label || t('tl.talk'); if (b && b.textContent !== l) { b.textContent = l; talk.firstChild.innerHTML = icon(o.icon || 'person'); } } /* the men in their hall: "Come with me?" */ if (o) { const box = root?.querySelector('.sky-act'); if (box && talk.parentNode !== box) box.append(talk); /* once: moved about under a finger it would not hear the tap */ } else talk.remove(); }
   const Y = {
     get near() { return near; }, get on() { return !!S; }, let() { if (S) { if (S.step !== 'nod') S.at ??= { ...side(S.a), yaw: S.a.yaw }; end(); } }, get arms() { return S?.step === 'arms'; }, get id() { return S?.id ?? null; }, get figure() { return S?.a ?? null; }, get back() { return back; }, get word() { return S && S.step !== 'nod' && !S.quick ? 'carry.' + S.id : ''; }, get lens() { return lens; }, hold, second,
     toggle: () => (S ? (drop(), true) : take(near?.q)), take, drop,
