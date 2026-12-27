@@ -1,4 +1,4 @@
-import { isSpell } from '../../web/sky/echo/rules/spells.js';
+import { isSpell, LAST } from '../../web/sky/echo/rules/spells.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TAPE, canonicalInput, createTape, decodeTape } from '../../web/sky/combat/profile_codec.js';
@@ -113,20 +113,19 @@ test('rejects invalid counts, runs, angles, abilities, assistance, truncation an
   const valid = record([{ x: .3, skill: 4, aim: .23 }, { aim: Math.PI }, {}, {}]);
   for (let i = 0; i < valid.length; i++) assert.throws(() => unpack(valid.slice(0, i)), bad);
   for (const text of [
-    null, {}, [], 1, TAPE.repeat(240001), '1' + valid.slice(1), '2' + valid.slice(1), valid + 'A', valid.slice(0, -1) + '汉',
+    null, {}, [], 1, TAPE.repeat(240001), '1' + valid.slice(1), '2' + valid.slice(1), '4' + valid.slice(1), valid + 'A', valid.slice(0, -1) + '汉',
     wire(0, '00000000'), wire(MAX_STEPS + 1, '00001111' + (MAX_STEPS + 1).toString(2)),
     wire(1, '00000001'), wire(15, '00001111' + '000000000001111'), wire(1, '000000001'),
     wire(1, '0010' + '101'), wire(1, '0100' + '001'), wire(1, '0010' + '011'),
-    ...isSpell(61) ? [] : [wire(1, controls + '001' + '0111101')], // 61 was the last number without a spell
+    wire(1, controls + '001' + '1000010'), wire(1, controls + '001' + '1111111'), // 66 and 127: seven bits hold them, but no spell has that number
     wire(1, controls + '010' + '0111111'),
-    wire(1, controls + '001' + '1000010'), // 66: above the last one
     wire(1, controls + '100' + '1100101'),
   ]) assert.throws(() => unpack(text), bad);
   for (const n of [0, -1, NaN, 4.5, '4']) assert.throws(() => unpack(valid, n), bad);
   const tape = createTape();
   assert.throws(() => tape.encode(), bad);
   for (const input of [null, [], { x: Infinity }, { z: 2 }, { aim: NaN }, { attack: 'yes' },
-    { skill: 66 }, { held: -1 }, { skill: 1.5 }, { assist: 1.01 }]) {
+    { skill: LAST + 1 }, { skill: 128 }, { held: -1 }, { skill: 1.5 }, { assist: 1.01 }]) {
     assert.throws(() => tape.push(input), bad);
   }
   tape.push({});
@@ -152,10 +151,10 @@ test('the spare bit is reserved: never written, refused when it is there, and a 
   assert.equal(TAPE, '5'); for (const old of ['1', '2', '3', '4', '6']) assert.throws(() => unpack(old + plain.slice(1)), bad);
 });
 
-test('the two orders to who walks with you cross the wire as one press, never as something held; 47 to 65 stay refused as long as no spell has that number', () => {
+test('the two orders to who walks with you cross the wire as one press, never as something held; a number from 47 on stays refused as long as no spell has it', () => {
   const frames = [{ skill: 62 }, {}, { skill: 63, x: .4, attack: true }, { skill: 63 }, { skill: 46, held: 46 }];
   assert.deepEqual(unpack(record(frames)), frames.map(canonicalInput));
-  for (let id = 47; id < 67; id++) {
+  for (let id = 47; id < 128; id++) {
     if (isSpell(id)) { const one = [{ skill: id, held: id }]; assert.deepEqual(unpack(record(one)), one.map(canonicalInput)); continue; }
     if (id !== 62 && id !== 63) assert.throws(() => createTape().push({ skill: id }), bad, 'skill ' + id);
     assert.throws(() => createTape().push({ held: id }), bad, 'held ' + id);

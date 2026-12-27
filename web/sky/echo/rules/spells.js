@@ -49,7 +49,7 @@ export const SPELLS = {
   33: { how: 'move', wind: 3, busy: 12, breaks: 0, reach: 6 },
 };
 for (const [name, ids] of Object.entries(CLASS)) for (const id of ids) SPELLS[id].class = name;
-export const FIRST = 47, LAST = 65, ORDERS = [62, 63]; // numbers for spells from their own file; LAST is the highest a set, a save or a recording may hold. ORDERS: never a spell, they belong to your companion (combat/rt_nature.js)
+export const FIRST = 47, LAST = 65, ORDERS = [62, 63]; // numbers for spells from their own file; LAST is the highest a set, a save or a recording may hold. ORDERS: never a spell, they are what you tell your companion (HELP, HOLD in combat/rt_nature.js)
 for (const m of MORE) {
   if (!Number.isInteger(m.id) || m.id < FIRST || m.id > LAST || ORDERS.includes(m.id) || Object.hasOwn(SPELLS, m.id)) throw new Error('spell number: ' + m.id);
   if (!CLASSES.includes(m.class) || !(m.opens >= 1 && m.opens <= 60)) throw new Error('class or level of spell ' + m.id);
