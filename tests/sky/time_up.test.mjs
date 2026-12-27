@@ -1,7 +1,7 @@
 // The clock of a fight in the open says so: one minute before the end with a giant, and when time is up (combat/time_up.js). The real rules run here to the end.
 //   node --test tests/sky/time_up.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { createCombat, MAX_STEPS, stepsOf } from '../../web/sky/combat/rules.js';
+import { createCombat, GIANT_STEPS, LORD_STEPS, MAX_STEPS, stepsOf } from '../../web/sky/combat/rules.js';
 import { awayLine, gotAway } from '../../web/sky/combat/got_away.js';
 import { LEFT, MINUTE, TIRED, minuteLeft, timeUp } from '../../web/sky/combat/time_up.js';
 
@@ -11,7 +11,7 @@ const run = (F, each = () => {}) => { const said = []; while (!F.result) { F.her
 
 test('a giant: one line when a minute is left, once, and one line when time is up; never also "you got away"', () => {
   for (const [boss, line] of [['nian', LEFT], ['ashyoke', TIRED.ashyoke]]) {
-    const F = make([{ species: boss, boss }]), said = run(F, F => { const e = F.primary; if (Math.hypot(F.player.x - e.x, F.player.z - e.z) > 9) Object.assign(F.player, { x: e.x, z: e.z + 4 }); /* a throw of his: here is no yard that stops you */ }); assert.equal(F.result, 'escape'); assert.equal(F.frame, stepsOf(F)); assert.deepEqual(said, [[MAX_STEPS - MINUTE, line]]);
+    const F = make([{ species: boss, boss }]), said = run(F, F => { const e = F.primary; if (Math.hypot(F.player.x - e.x, F.player.z - e.z) > 9) Object.assign(F.player, { x: e.x, z: e.z + 4 }); /* a throw of his: here is no yard that stops you */ }); assert.equal(F.result, 'escape'); assert.equal(F.frame, stepsOf(F)); assert.deepEqual(said, [[GIANT_STEPS - MINUTE, line]]);
     const end = timeUp({ F, name }); assert.equal(end.length, 2); for (const s of end) assert.ok(s.includes(boss), s); assert.match(end[0], /lose nothing/); assert.equal(gotAway({ F }), false);
   }
 });
@@ -23,8 +23,11 @@ test('not when you left, ran away, won or lost, at practice or in a castle', () 
   const G = { result: 'escape', frame: MAX_STEPS, primary: { boss: 'nian' }, enemies: [{ boss: 'nian', hp: 5 }] }; assert.ok(timeUp({ F: G, name })); assert.equal(timeUp({ F: G, own: true, name }), null);
   for (const o of [{ result: 'win' }, { result: 'lose' }, { result: null }, { practice: true }, { horde: {} }, { enemies: [{ hp: 0 }] }]) assert.equal(timeUp({ F: { ...G, ...o }, name }), null, JSON.stringify(o));
   for (const o of [{ practice: true }, { result: 'win' }]) assert.equal(minuteLeft({ ...G, result: null, frame: MAX_STEPS - MINUTE, ...o }), null);
-  const lord = { result: null, primary: {}, horde: { keep: true, boss: true } }; assert.deepEqual(minuteLeft({ ...lord, frame: stepsOf(lord) - MINUTE }), LEFT); assert.ok(stepsOf(lord) < MAX_STEPS); // a lord of the castle has a shorter time of its own
+});
+test('a lord of the castle has his own time, and his line comes a minute before that', () => {
+  const F = { result: null, frame: LORD_STEPS - MINUTE, horde: { keep: true, boss: { hp: 5 } }, primary: { boss: 'nobody' }, enemies: [] }; assert.equal(stepsOf(F), LORD_STEPS); assert.deepEqual(minuteLeft(F), LEFT); assert.equal(minuteLeft({ ...F, frame: GIANT_STEPS - MINUTE }), null);
 });
 test('in the page: both ends of a fight in the open say it', () => {
   const s = readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8'); assert.equal(s.split('timeUp({ F, own: own === F, name: hud.name })').length, 3); assert.equal(s.split('minuteLeft(F)').length, 2);
+  assert.match(s, /word\(\.\.\.minute\), 3600, 2400\)/); assert.match(s, /'还有二十秒，它就要走了'\), 2600, 1800\)/); // both hold their place: praise for a dodge in the same picture took it away
 });

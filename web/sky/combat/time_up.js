@@ -1,4 +1,4 @@
-// A fight with a giant has its own longest time: stepsOf in rules.js, five minutes, four with a lord of the castle. When one minute is left a calm line says so, and when time is up a line says that it walks off and that you lose nothing.
+// A fight lasts as long as stepsOf(F) in rules.js says: five minutes with a giant, four with a lord of the castle, two with any other animal. With a giant or a lord a calm line says when one minute is left, and when time is up a line says that it walks off and that you lose nothing.
 // Page only, no rule. The last twenty seconds are announced for every fight in integration.js, as before.
 //   minuteLeft(F) -> the line, only at that moment     timeUp({ F, own, name }) -> the line, when the clock ended this fight     both [English, Chinese] or null
 import { SHORT, stepsOf } from './rules.js';
