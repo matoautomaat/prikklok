@@ -89,7 +89,7 @@ export function hits(audio) {
     if (!['hit', 'hurt', 'interrupt', 'stagger', 'death', 'mood'].includes(e.type)) return false;
     const tap = open(); if (!tap) return false; line(tap); if (!store.has('low')) return false;
     const wild = e.to && e.to !== (F || fight)?.player;
-    if (e.type === 'hurt') { if (e.amount > 0) { sound(recipes.body('fur', true, 0), .85); sound(recipes.low(), .5); sound(recipes.tock(), .4); } return false; }
+    if (e.type === 'hurt') { if (e.plain && e.amount > 0) { sound(recipes.tock(), .55); return true; } /* a normal attack: one short knock */ if (e.amount > 0) { sound(recipes.body('fur', true, 0), .85); sound(recipes.low(), .5); sound(recipes.tock(), .4); } return false; }
     if (!wild) return false;
     if (e.type === 'mood') { const c = TURN[e.mood]; if (c) { said.delete(e.to.id); speak(e, c[0], c[1], .04, .5, c[2]); } return true; }
     const m = (MATTER[e.to.species] || ['fur'])[0];
