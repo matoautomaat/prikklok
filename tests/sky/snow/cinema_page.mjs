@@ -1,0 +1,24 @@
+// The cinema in the page, for snow_cinema.test.mjs and snow_cinema_story.test.mjs: a server that gives pieces, a game at one moment of the quest, and fingers.
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import { SCREEN } from '../../../web/sky/echo/snow/places.js';
+const ROOT = fileURLToPath(new URL('../../../web/', import.meta.url)); export const wait = ms => new Promise(r => setTimeout(r, ms));
+// ---- in the page, with fingers. The server gives pieces (206), and can hold them back or break off
+const T = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', mp4: 'video/mp4' };
+export function serve() {
+  const S = { film: [], mode: 'good', open: new Set() }, srv = http.createServer((q, s) => {
+    const u = new URL(q.url, 'http://x'), f = path.join(ROOT, path.normalize(decodeURIComponent(u.pathname))), type = T[f.split('.').pop()] || 'application/octet-stream'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } const size = fs.statSync(f).size;
+    if (!f.endsWith('.mp4')) { s.writeHead(200, { 'content-type': type, 'content-length': size }); return fs.createReadStream(f).pipe(s); }
+    const m = /bytes=(\d+)-(\d*)/.exec(q.headers.range || ''), a = m ? +m[1] : 0, b = m && m[2] ? Math.min(size - 1, +m[2]) : size - 1; S.film.push({ range: q.headers.range, v: u.searchParams.get('v'), mode: S.mode }); if (S.mode === 'gone') return s.destroy();
+    s.writeHead(m ? 206 : 200, { 'content-type': type, 'accept-ranges': 'bytes', 'content-length': b - a + 1, ...(m && { 'content-range': `bytes ${a}-${b}/${size}` }) }); S.open.add(s); s.on('close', () => S.open.delete(s)); if (S.mode === 'silent') return s.flushHeaders();
+    fs.createReadStream(f, { start: a, end: S.mode === 'short' ? Math.min(b, a + 900000) : b }).on('end', () => { if (S.mode === 'short') setTimeout(() => s.destroy(), 200); }).pipe(s, { end: S.mode !== 'short' });
+  }); return new Promise(r => srv.listen(0, '127.0.0.1', () => r(Object.assign(S, { port: srv.address().port, end: () => { for (const s of S.open) s.destroy(); srv.close(); srv.closeAllConnections?.(); } }))));
+}
+export let chromium = null; try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { /* no browser here */ }
+export const SIZES = [[844, 390], [390, 844]]; const only = process.env.SNOW_SHOTS;
+export async function game(S, [width, height], snow, lang = 'en') {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), bad = []; p.on('pageerror', e => bad.push(e.message));
+  await p.goto(`http://127.0.0.1:${S.port}/sky/play.html?place=skerry&tier=low&hour=.4&weather=clear&lang=${lang}&combat=0&snow=${snow}`); await p.waitForFunction(() => window.__sky && __sky.state === 'play' && __sky.parts.snow?.conductor, null, { timeout: 170000 });
+  return { b, p, bad, near: id => p.waitForFunction(id => __sky.parts.snow.conductor.near?.id === id && __sky.parts.snow.conductor.cinema, id, { timeout: 90000 }), shot: n => only && p.screenshot({ path: `${only}/${n}_${width}.png` }), frames: () => p.evaluate(() => __sky.w.renderer.info.render.frame), v: () => p.evaluate(() => { const v = document.querySelector('.cine video'); return v && { t: v.currentTime, paused: v.paused, muted: v.muted, inline: v.playsInline, w: v.videoWidth, h: v.videoHeight, cls: v.parentNode.className }; }) };
+}
+export const press = (p, w) => p.waitForFunction(w => { const o = __sky.offer; if (o?.label !== w) return false; __sky.act(); return true; }, w, { timeout: 170000 }); // an animal of yours beside you may have the button first
+export const before = p => p.evaluate(({ x, z, yaw }) => __sky.set(x + Math.sin(yaw) * 1.6, 1, z + Math.cos(yaw) * 1.6, yaw + Math.PI), SCREEN), playing = p => p.waitForFunction(() => { const v = document.querySelector('.cine video'); return v && v.currentTime > .4 && !v.paused; }, null, { timeout: 40000 });
+
