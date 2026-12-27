@@ -12,7 +12,7 @@ import { whole } from '../look.js';
 
 let S = null, C = null, coming = null; const shapes = () => coming ||= Promise.all([import('./worn_shapes.js'), import('./worn_cloak.js')]).then(m => { [S, C] = m; }).catch(e => { coming = null; console.warn('sky: without armour', e?.message); });
 const kept = new Map(), MOST = 8, AWAY = 12, plain = a => { const n = a.itemSize, o = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let j = 0; j < n; j++) o[i * n + j] = a.getComponent(i, j); return o; };
-const arrays = g => ({ position: plain(g.attributes.position), skinIndex: plain(g.attributes.skinIndex), skinWeight: plain(g.attributes.skinWeight), index: whole(g)?.array }), bodies = new WeakMap();
+export const arrays = g => ({ position: plain(g.attributes.position), skinIndex: plain(g.attributes.skinIndex), skinWeight: plain(g.attributes.skinWeight), index: whole(g)?.array }); const bodies = new WeakMap();
 
 // the joints of the cloth come right behind the bones of the body itself: what people.js adds after those (the loose ends of clothes) nothing here hangs on
 export const clothed = (T, sk, cloth, n) => new T.Skeleton([...sk.bones.slice(0, n), ...cloth.bones], [...sk.boneInverses.slice(0, n), ...cloth.inverses]);
