@@ -15,7 +15,7 @@ const AFTER = `
     vec2 cell = floor( vWgU * 300. ); float seed = wgH( cell ), wink = pow( max( 0., sin( skTime * ( 1.2 + 1.8 * seed ) + seed * 60. + turn * 2. ) ), 14. ); col += vec3( 1.0, .98, .94 ) * wgM.b * ( .10 + 1.5 * wink );
     float run = pow( .5 + .5 * sin( skTime * 1.3 - ( vWgU.x + vWgU.y ) * 9. ), 10. ); col += wgC * run * wgM.r * .35; // a light walks along the edge
     col += ( wgC * 1.2 + .25 ) * vWgG * ( .25 + wgM.r );
-    diffuseColor.a = clamp( wgM.g * wgIn * ( 1. + .5 * vWgG ), 0., 1. ); }`;
+    diffuseColor.a = clamp( ( 1. - pow( 1. - min( wgM.g, 1. ), 1.32 ) ) * wgIn * ( 1. + .5 * vWgG ), 0., 1. ); }`;
 const put = (s, k, from, to) => { if (!s[k].includes(from)) throw new Error('wings: look.js changed at ' + from); s[k] = s[k].replace(from, to); };
 export function createPaint(look, id, bare = false) { // bare: in a test, without a page
   const base = look.toon({ kind: 'plain', gloss: 1.2, rim: .5, side: THREE.DoubleSide, transparent: true }), m = base.clone(), U = { wgPic: { value: null }, wgIn: { value: 0 } }; m.name = 'wings ' + id; m.depthWrite = false; let gone = false;

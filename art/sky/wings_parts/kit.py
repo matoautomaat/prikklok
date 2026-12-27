@@ -54,6 +54,29 @@ class Sheet:
         r = (k % 1) * s.len; i = min(len(s.L) - 1, int(np.searchsorted(s.R, r, 'right')) - 1); a, b = s.L[i], s.L[(i + 1) % len(s.L)]; u = (r - s.R[i]) / max(1e-9, s.R[i + 1] - s.R[i]); t = (b - a) / max(1e-9, np.hypot(*(b - a))); area = np.sum(s.L[:, 0] * np.roll(s.L[:, 1], -1) - np.roll(s.L[:, 0], -1) * s.L[:, 1]); n = np.array([-t[1], t[0]]) * (1 if area > 0 else -1); return a + (b - a) * u, n
     def heart(s, x, y): # around a middle: how far on the way to the edge (0..1: it follows the outline), and which way. For flowers, hearts and petals that grow out of the wing itself
         r = np.hypot(s.X - x, s.Y - y); return r / np.maximum(1e-6, r + np.maximum(0, s.D)), np.arctan2(s.Y - y, s.X - x)
+    def way(s, x=.03, y=.0): # from the back to the edge in every direction: 0..1, straight through; for bands that repeat the hem
+        A = np.linspace(-np.pi, np.pi, 721); R = np.array([s.reach(x, y, a) for a in A]); a = np.arctan2(s.Y - y, s.X - x); return np.hypot(s.X - x, s.Y - y) / np.interp(a, A, R), a
+    def flower(s, x, y, turn, n, levels, glow=.2, solid=.7, line=W, deep=.26, seed=0): # petals that follow the outline of the wing, one ring in the other. levels: [how far out, [colours from the middle to the tip]]
+        h, a = s.heart(x, y)
+        for i, (far, cols) in enumerate(levels):
+            c = np.abs(np.cos(n / 2 * (a - turn - i * math.pi / n))); e = far * (1 - deep + deep * c ** .7); s.put(s.inn * sm(.03, -.03, h - e), ramp(h / np.maximum(e, 1e-6), cols), glow, .04, solid); s.put(s.inn * np.exp(-((h - e) / .011) ** 2), line, .7, .1, .7)
+        return h, a
+    def arms(s, x, y, turn, n, col, w, bow=.10, stop=.97, curls=0, r=.05): # veins from a middle to the edge, bowed; curls: a spiral at their side
+        for i in range(n):
+            a = turn + i * 2 * math.pi / n; l = s.reach(x, y, a) * stop; q = np.linspace(0, 1, 26)[:, None]; m = np.array([-math.sin(a), math.cos(a)]); P = np.array([x, y]) + np.array([math.cos(a), math.sin(a)]) * l * q + m * np.sin(q * math.pi) * l * bow; s.line(P, w, w * .28, col, .7, .05, .85)
+            for k in range(curls): v = P[int(25 * (.42 + .28 * k))]; g = 1 if (i + k) % 2 else -1; c = v + m * g * r * 1.1; C = curl(c[0], c[1], r, a - g * math.pi / 2, g * 1.2); s.line(C, w * .7, w * .2, col, .6, .05, .8)
+    def plait(s, inset, wide, col, light, dark, w=.0125, beat=.105): # the rim as a braid of three strands
+        n = int(s.len / .011); ks = np.linspace(.004, .996, n); B = [s.at(k) for k in ks]; f = 2 * math.pi * s.len / beat
+        Q = [[p + m * (inset + wide * math.sin(k * f + j * 2.0944)) for (p, m), k in zip(B, ks)] for j in range(3)]
+        for i in range(n - 2):
+            for j in sorted(range(3), key=lambda j: math.cos(2 * (ks[i] * f + j * 2.0944) + .8)): S = Q[j][i:i + 3]; s.line(S, w * 1.28, w * 1.28, dark, .15, 0, .9, False); s.line(S, w, w, col[j], .55, .05, 1, False); s.line([v + np.array([-.002, .003]) for v in S], w * .36, w * .36, light, .9, .2, .9, False)
+    def bloom(s, x, y, r, col, light, heart_, n=5, turn=.3): s.shape(x, y, r * 1.12, petals(n, .5, .6), light, turn, .8, .1); s.shape(x, y, r, petals(n, .5, .6), col, turn, .5, .1); s.dot(x, y, r * .34, heart_, .9, .5)
+    def lamp(s, x, y, l, glass, metal='#ffd56a', hang=.03): # a small lamp on a thread, with its own light around it
+        s.dot(x, y - hang - l * .55, l * .3, glass, .9, 0, .30, l * .75); s.line([(x, y), (x, y - hang)], .0032, .0032, metal, .7, 0, 1, False); s.line([(x, y - hang - l * .16), (x, y - hang - l * .92)], l * .20, l * .18, glass, 1, .1, 1, False, 0, l * .16); s.dot(x, y - hang - l * .55, l * .17, '#fffbe2', 1, .3, .95, l * .1)
+        for v in (.10, .98): s.line([(x - l * .20, y - hang - l * v), (x + l * .20, y - hang - l * v)], l * .075, l * .075, metal, .8, .2, 1, False)
+        s.line([(x, y - hang - l), (x, y - hang - l * 1.32)], .004, .002, metal, .6, 0, 1, False)
+    def bell(s, x, y, l, hang=.022, dark='#a8661a', light='#ffe9a0'):
+        s.line([(x, y), (x, y - hang)], .0032, .0032, light, .6, 0, 1, False); b = s.box(x - l, y - hang - l * 1.3, x + l, y - hang + .01); X, Y = s.X[b] - x, (y - hang - s.Y[b]) / l; q = np.clip(Y, 0, 1); w_ = l * (.20 + .20 * q + .16 * q ** 5) * sm(-.02, .16, Y); m = sm(-s.q, s.q, w_ - np.abs(X)) * (Y > 0) * (Y < 1); s.put(m, mix(np.broadcast_to(hexc(dark), X.shape + (3,)), hexc(light), sm(.6, -.5, np.abs(X / l + .10) * 2.4)), .5, .25, 1, b); s.dot(x, y - hang - l * 1.06, l * .13, light, .8, .4)
     def reach(s, x, y, a, most=3): # from there in this direction to the edge -> metres
         r = np.arange(.01, most, .006); j = np.clip(((x + r * math.cos(a) - s.x0) / s.q).astype(int), 0, s.n - 1); i = np.clip(((s.y0 + s.size - y - r * math.sin(a)) / s.q).astype(int), 0, s.n - 1); out = np.nonzero(s.D[i, j] < 0)[0]; return float(r[out[0]]) if len(out) else most
     def stone(s, x, y, r, dark, mid, light, turn=0, long=1.35): # a cut gem in a thin bright setting
