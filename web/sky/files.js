@@ -380,7 +380,7 @@ export const FILES = {
   'spell/ring_draw.mp3': '11780d04c73kx',
   'spell/ring_off.mp3': '2c38de43882ga',
   'spell/ring_ping_a.mp3': '1cb128792d3kx',
-  'spell/ring_ping_b.mp3': '841354c15a3kx',
+  'spell/ring_ping_b.mp3': '06f52508a93kx',
   'spell/ring_shatter.mp3': '2893f8428f6bm',
   'spell/river.mp3': '3ee09b9e4eh3t',
   'spell/starless_blow.mp3': '57aecf4cfbb5r',

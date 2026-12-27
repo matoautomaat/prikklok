@@ -62,7 +62,7 @@ def _ping(M, A, H, T, glass, near, v): H(glass, O, near, .5, -13, v, win=.03, fo
 @sound(.5, -14.3, fade=.35)
 def ring_ping_a(M, A, H, T): _ping(M, A, H, T, 'glass_hit_a5', .02, 1.)
 @sound(.5, -14.3, fade=.35)
-def ring_ping_b(M, A, H, T): _ping(M, A, H, T, 'glass_clink', .22, .84)
+def ring_ping_b(M, A, H, T): _ping(M, A, H, T, 'glass_clink', .66, .84)
 @sound(.32, -21.1, fade=.2)
 def ring_off(M, A, H, T): A('glass_tone_soft', O + .03, 3.3, .03, .29, -13, (.75, .56), fi=.03, fo=.26); H('bowl_tibetan_long', O, .02, .3, -18, 1.06, win=.02, fi=.02, fo=.25)
 @sound(.95, -12.7, fade=.45)
