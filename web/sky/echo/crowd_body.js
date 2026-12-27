@@ -257,11 +257,12 @@ export async function createBodies(look, recipes) {
     spots.o.count = ns; spots.o.visible = ns > 0; if (ns) { spots.o.instanceMatrix.needsUpdate = true; spots.d.needsUpdate = true; }
     order.sort((a, b) => a.d - b.d); let n = 0, m = 0, k = '', T = 0; for (const P of all) if (P.seen) T += P.light[1] / 3; for (const P of order) { P.dark = cast && P.on && !P.hidden && P.r.id !== twin.away && P.d < 13 + (P.dark ? 1 : 0) && m < DARK ? (m++, true) : false; const more = (P.full[1] - P.light[1]) / 3; P.close = P.seen && P.d < NEAR + (P.close ? 0.8 : 0) && n < MOST && (n < 2 || T + more < CAP * 0.88) ? (n++, T += more, true) : false; } for (const P of order) if (P.close) k += P.i + ','; for (const P of all) k += (!P.seen ? '.' : P.close ? 'n' : P.d < 9 ? 'f' : 'F') + (P.dark ? 's' : ''); if (k !== key || dirty) { key = k; dirty = false; choose(); }
   }
+  const lose = (P, v) => { if (!!P.lost !== v) { P.lost = v; dirty = true; } }; // faded all the way (fade.js): not drawn at all. The fading is a box round the body, and a hand that reaches over the table is outside it
   const now = () => { if (dirty) { dirty = false; choose(); } }; // what was put away after update: gone in this same picture
   function choose() {
     const a = geo.index.array, b = low.index.array; let n = 0, m = 0, l = 0; const add = r => { a.set(idx.subarray(r[0], r[0] + r[1]), n); n += r[1]; };
-    for (const P of all) { if (P.seen) { add(P.close ? P.full : P.light); for (const t of P.own) if (t.bare) continue; else if (t.at && P.d < 9) add(t[P.close ? 'full' : 'light']); else if (t.at && P.d < 18 && (t.name === 'tray' || t.name === 'dish' || t.name === 'dish2' || t.name === 'wok')) add(t.light); } if (P.dark) { b.set(idx.subarray(P.light[0], P.light[0] + P.light[1]), m); m += P.light[1]; } }
-    if (line) { let c = 0; for (const P of order) if (P.close && P.d < 4.5 && c < 3 && l + P.full[1] <= edge.index.count && (n + l + P.full[1]) / 3 < CAP) { c++; edge.index.array.set(idx.subarray(P.full[0], P.full[0] + P.full[1]), l); l += P.full[1]; } edge.setDrawRange(0, l); edge.index.needsUpdate = l > 0; if (look.tier !== 'low') line.visible = l > 0; }
+    for (const P of all) { if (P.seen) { if (!P.lost) add(P.close ? P.full : P.light); for (const t of P.own) if (t.bare) continue; else if (t.at && P.d < 9) add(t[P.close ? 'full' : 'light']); else if (t.at && P.d < 18 && (t.name === 'tray' || t.name === 'dish' || t.name === 'dish2' || t.name === 'wok')) add(t.light); } if (P.dark) { b.set(idx.subarray(P.light[0], P.light[0] + P.light[1]), m); m += P.light[1]; } }
+    if (line) { let c = 0; for (const P of order) if (P.close && !P.lost && P.d < 4.5 && c < 3 && l + P.full[1] <= edge.index.count && (n + l + P.full[1]) / 3 < CAP) { c++; edge.index.array.set(idx.subarray(P.full[0], P.full[0] + P.full[1]), l); l += P.full[1]; } edge.setDrawRange(0, l); edge.index.needsUpdate = l > 0; if (look.tier !== 'low') line.visible = l > 0; }
     geo.setDrawRange(0, n); geo.index.needsUpdate = true; mesh.visible = n > 0; low.setDrawRange(0, m); low.index.needsUpdate = true; dark.count = m; B.tris = (n + l) / 3; B.shade = m / 3;
   }
   function dispose() { look.shades?.delete(dark); group.removeFromParent(); geo.dispose(); low.dispose(); edge.dispose(); skin.dispose(); map.dispose(); skeleton.dispose(); spots.g.dispose(); spots.m.dispose(); spots.o.dispose(); }
@@ -269,5 +270,5 @@ export async function createBodies(look, recipes) {
   // a point of something somebody has (its own metres), where it is now in the site: the spout of the pot, the middle of the pan
   const spout = (P, name, x, y, z) => { const e = P.things[name]; if (!e?.at) return null; const o = (P.i * NB + e.slot) * 16; return [0, 1, 2].map(i => M[o + 12 + i] + M[o + i] * x + M[o + 4 + i] * y + M[o + 8 + i] * z); };
   const DAY = new THREE.Color(0.92, 0.89, 0.88), EVE = new THREE.Color(1.06, 0.80, 0.58), light = night => room.value.copy(DAY).lerp(EVE, night);
-  const B = { group, all, mesh, light, update, now, dispose, eyes, spout, skin, tris: 0, shade: 0, points: nv, plant }; return B;
+  const B = { group, all, mesh, light, update, now, lose, dispose, eyes, spout, skin, tris: 0, shade: 0, points: nv, plant }; return B;
 }
