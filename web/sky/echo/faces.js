@@ -53,14 +53,23 @@ export function createFaces({ w, C, crowd, sky }) { // crowd(): the creatures, a
   }
   // It is painted in a corner of the screen's own picture, 256 dots wide, right before the real picture goes over it: a phone hardly notices.
   function small(on) { const R = w.renderer, q = big / R.getPixelRatio(); if (on) { R.setViewport(0, 0, q, q); R.setScissor(0, 0, q, q); R.setScissorTest(true); cam.aspect = 1; } else { R.setScissorTest(false); const s = R.getSize(new THREE.Vector2()); R.setViewport(0, 0, s.x, s.y); R.setScissor(0, 0, s.x, s.y); cam.aspect = s.x / s.y; cam.updateProjectionMatrix(); } }
+  // The dots are asked for now and fetched when the card is done, some pictures later: waiting for them made a phone stand still for a moment, just when a fight began.
+  let shot = null, store = null; const forget = () => { if (shot) w.renderer.getContext().deleteSync(shot.sync); shot = null; };
+  function ask(k, c) { c.bindBuffer(c.PIXEL_PACK_BUFFER, store ||= c.createBuffer()); c.bufferData(c.PIXEL_PACK_BUFFER, big * big * 4, c.STREAM_READ); c.readPixels(0, 0, big, big, c.RGBA, c.UNSIGNED_BYTE, 0); c.bindBuffer(c.PIXEL_PACK_BUFFER, null); shot = { k, sync: c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0), n: 0 }; c.flush(); }
+  function print(g) { const { raw, rg, bytes, pic } = table(); pic.data.set(bytes); for (let i = 3; i < bytes.length; i += 4) pic.data[i] = 255; rg.putImageData(pic, 0, 0); g.imageSmoothingQuality = 'high'; g.setTransform(1, 0, 0, -1, 0, PX); g.drawImage(raw, 0, 0, PX, PX); g.setTransform(1, 0, 0, 1, 0, 0); }
+  function fetched() { // null: not there yet, or nobody on it
+    const c = w.renderer.getContext(); if (c.getSyncParameter(shot.sync, c.SYNC_STATUS) !== c.SIGNALED && ++shot.n < 240) return null; const late = shot.n >= 240; forget(); if (late) return null;
+    c.bindBuffer(c.PIXEL_PACK_BUFFER, store); c.getBufferSubData(c.PIXEL_PACK_BUFFER, 0, table().bytes); c.bindBuffer(c.PIXEL_PACK_BUFFER, null); const e = document.createElement('canvas'); e.width = e.height = PX; const g = e.getContext('2d', { willReadFrequently: true }); print(g); if (empty(g)) return null; drop(); return e;
+  }
   function paint(k) {
+    if (shot) { if (shot.k === k) return fetched(); forget(); }
     if (!sit(k)) return null; const tiny = !w.look.post && Math.min(gl.width, gl.height) >= big, sq = tiny ? 1 : Math.min(1, gl.width / gl.height); /* only the square in the middle is kept: on an upright phone that is less than half of the height */ const x = at.x, y = at.y + 30, z = at.z, { root, B } = held, e = document.createElement('canvas'); e.width = e.height = PX; const g = e.getContext('2d', { willReadFrequently: true });
     const home = [cam.position.clone(), cam.quaternion.clone(), cam.fov, cam.view && { ...cam.view }]; /* it is the camera of the game: after a battle at the stone nobody else puts it back, and the card with what you won hung in the empty air */
     if (tiny) small(true); try {
       if (!B) { root.position.set(x, y, z); root.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(root), o = b.getSize(new THREE.Vector3()); look(x, y, z, o.y, Math.max(o.x, o.z) / 2, 0.84 * sq, 0.5); }
       else { const ghost = k.split('.')[3]; B.place(x, y, z, 0); B.shade(ghost === '?' ? 1 : 0); look(x, y, z, B.h * 1.12, B.r, 0.86 * sq, 0.42); beasts.update(0.02, t += 0.02, cam); const b = sizeOf(root, x, y, z); if (b) look(x, y + b.lo, z, b.hi - b.lo, b.r * 0.8, 0.88 * sq, 0.42); }
       w.look.follow(x, y, z); w.look.daylight?.(true); w.look.time?.(DAY, true); const bg = w.scene.background; w.scene.background = BACK; /* only seen where the sky is hidden: under a mountain */ try { w.look.render(0); } finally { w.scene.background = bg; w.look.daylight?.(false); lit = true; } /* in a dark land a portrait gets daylight too */ if (w.look.isWaiting?.(root)) { root.visible = false; return null; } // the look saw it for the first time just now
-      g.imageSmoothingQuality = 'high'; if (tiny) { const c = w.renderer.getContext(), { raw, rg, bytes, pic } = table(); c.readPixels(0, 0, big, big, c.RGBA, c.UNSIGNED_BYTE, bytes); pic.data.set(bytes); for (let i = 3; i < bytes.length; i += 4) pic.data[i] = 255; rg.putImageData(pic, 0, 0); g.setTransform(1, 0, 0, -1, 0, PX); g.drawImage(raw, 0, 0, PX, PX); g.setTransform(1, 0, 0, 1, 0, 0); }
+      g.imageSmoothingQuality = 'high'; if (tiny) { const c = w.renderer.getContext(); if (c.fenceSync && c.getBufferSubData) { ask(k, c); root.visible = false; return null; } c.readPixels(0, 0, big, big, c.RGBA, c.UNSIGNED_BYTE, table().bytes); print(g); }
       else { const n = Math.min(gl.width, gl.height); g.drawImage(gl, (gl.width - n) / 2, (gl.height - n) / 2, n, n, 0, 0, PX, PX); }
     } finally { cam.position.copy(home[0]); cam.quaternion.copy(home[1]); cam.fov = home[2]; cam.view = home[3]; if (tiny) small(false); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
     if (empty(g)) return null; /* nobody on it: once more */ drop(); return e;
@@ -73,6 +82,6 @@ export function createFaces({ w, C, crowd, sky }) { // crowd(): the creatures, a
       if (grey) { pic = greyed(pic); keep(q.k, pic); }
       want.shift(); for (const e of q.root.querySelectorAll(`canvas[data-face="${q.k}"][hidden]`)) put(e, pic); return true;
     },
-    dispose() { want.length = 0; drop(); done.clear(); },
+    dispose() { want.length = 0; drop(); forget(); if (store) w.renderer.getContext().deleteBuffer(store); store = null; done.clear(); },
   };
 }
