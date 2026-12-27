@@ -101,7 +101,7 @@ function special(id, family, name, info, tint, rarity = 4, extra = {}) {
 }
 special('infernal', 'greatsword', ['Flame Fang', '狱炎牙'], ['Always on fire. A heavy strike sends a sea of fire forward.', '剑刃常燃，重击掀起火浪。'], '#ff7b32');
 special('thunder', 'sword', ['Thunder God', '雷神之刃'], ['Every third hit makes the lightning jump over.', '每第三击触发连锁闪电。'], '#63dbff');
-special('winter', 'katana', ['Winter Silence', '凛冬之寂'], ['A critical hit freezes the neighbors too.', '暴击在周围引发冰冻。'], '#affaff');
+special('winter', 'katana', ['Winter Silence', '凛冬之寂'], ['A critical hit freezes the neighbors too. A giant only gets a little slower.', '暴击在周围引发冰冻，巨兽只会稍微变慢。'], '#affaff');
 special('void', 'greatsword', ['Void Eater', '虚空收割者'], ['A beaten enemy pulls the others in.', '击败敌人时留下小型引力场。'], '#ac6cfe');
 special('phoenix', 'gauntlets', ['Phoenix Claw', '凤凰爪'], ['Rise from the ashes once per fight.', '每场战斗可浴火重生一次。'], '#ff5c51', 5);
 special('moon', 'sword', ['Moonbreaker', '碎月'], ['A heavy strike throws a half moon forward.', '重击释放月牙波。'], '#fffab5');

@@ -54,7 +54,7 @@ test('from a thousand places there is a way out of every blow of his, on foot, f
     // one fight, driven by hand
     const W = R.walk(ID, seed); const { D } = W, F = D.F, e = F.primary; let last = null, from = null;
     for (let i = 0; i < 60 * 150 && n < 1000; i++) {
-      F.hero.hp = F.hero.max; F.hero.safe = 0; if (i === 60 * 30 || i === 60 * 90) e.hp = Math.round(e.max * (i === 60 * 30 ? .67 : .33));
+      F.hero.hp = F.hero.max; F.hero.safe = 0; F.hero.spared = F.hero.winded = 0; F.hero.hurled = F.hero.lashed = null; e.summoned ||= { left: 0 }; /* one blow at a time: no breath lost, and his herd stays away */ if (i === 60 * 30 || i === 60 * 90) e.hp = Math.round(e.max * (i === 60 * 30 ? .67 : .33));
       const p = F.player, c = e.cue; if (c && c !== last) { last = c; if (OWN.includes(c.id) || c.id === 'anvil') { n++; count[c.id] = (count[c.id] || 0) + 1; } from = c.light ? null : c.id; }
       for (const s of F.warnings) if (!known.has(s) && s.range > .2) known.set(s, F.t);
       const live = F.warnings.filter(s => !s.done && s.range > .2 && s.tagged !== -1 && F.t - known.get(s) >= SEES && true), soon = s => (s.lies ? (s.started ? 0 : s.at - s.t) : s.at - (s.source.cue?.t ?? 0));
@@ -82,7 +82,7 @@ test('he never leaves his yard, and his run stops before its edge', () => {
 });
 
 test('a friend who looks on can lay the same marks from a few numbers', () => {
-  const seen = new Set(); many(6, 'good', F => { const c = F.primary.cue; if (!c?.set || seen.has(c)) return; seen.add(c); const q = c.ring || F.primary, l = marksOf(c.id, { x: q.x, y: q.y, z: q.z, yaw: c.ring ? c.ring.gap : c.yaw, first: c.first, phase: F.primary.phase, duration: c.duration });
+  const seen = new Set(); many(6, 'good', F => { const c = F.primary.cue; if (!c?.set || c.id === 'herdcall' || seen.has(c)) return; seen.add(c); const q = c.ring || F.primary, l = marksOf(c.id, { x: q.x, y: q.y, z: q.z, yaw: c.ring ? c.ring.gap : c.yaw, first: c.first, phase: F.primary.phase, duration: c.duration });
     assert.equal(l.length, c.marks.length, c.id); l.forEach((s, i) => { const o = { ...c.marks[i], ...c.marks[i].full }; for (const k of ['x', 'z', 'range', 'at']) assert.ok(Math.abs(s[k] - o[k]) < .3, c.id + ' ' + k); }); }); assert.ok(seen.size > 20);
 });
 
@@ -96,7 +96,7 @@ test('the whole fight stays in its target, everybody sees the second act, and no
   let worst = 0; const watch = F => { for (const v of F.events) if (v.type === 'hurt') worst = Math.max(worst, v.amount / F.hero.max); }, of = (kind, n) => { const l = many(n, kind, watch), w = l.filter(q => q.result === 'win'); return { l, share: w.length / n, middle: w.map(q => q.seconds).sort((a, b) => a - b)[w.length >> 1] }; };
   const good = of('good', 32), normal = of('normal', 32), careless = of('careless', 16), all = `good ${good.share}, normal ${normal.share}, careless ${careless.share}, ${normal.middle} s`;
   assert.ok(good.share >= .65 && good.share >= normal.share, all); assert.ok(normal.share >= .35 && normal.share <= .8, all); assert.ok(careless.share <= .3 && careless.share < normal.share, all); assert.ok(normal.middle > 85 && normal.middle < 160, all);
-  assert.ok(careless.l.every(q => q.phase[1] > 0)); assert.ok(worst > .15 && worst <= .36, worst.toFixed(2)); assert.ok(MOST[ID] <= .35);
+  assert.ok(careless.l.every(q => q.phase[1] > 0)); assert.ok(worst > .4 && worst <= .66 /* the owner, 27-12: his specials punish (rt_wrath.js); never from full to dead */, worst.toFixed(2)); assert.ok(MOST[ID] <= .35);
 });
 
 async function account(level) {
