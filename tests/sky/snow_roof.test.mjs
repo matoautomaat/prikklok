@@ -23,3 +23,7 @@ test('it saves something: the foot from the middle of the terrace, and the bridg
   T.update({ x: 0, y: 21, z: -2 }, false); assert.ok(B.every(o => o.geometry.drawRange.count === Infinity), 'and all of it again for a film');
 });
 test('from the ground nothing is called hidden', () => { assert.equal(under(0, 6, 20, 5), null); assert.equal(under(0, 14, 0, 5), null); assert.equal(under(60, 24, 0, 5), null); assert.ok(LID.lift > LID.y); });
+test('nothing of the mirrored hall stands above its own floor: no grey bar before the door', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../../web/sky/echo/snow/castle_inside.js', import.meta.url), 'utf8'), line = src.split('\n').find(l => l.includes('only for the mirror')); assert.ok(line);
+  assert.doesNotMatch(line, /, 4, (-?\d|WELL)|\[3\.8, 4\]/, 'the walls of the mirror begin at the floor (LOW), not under it'); assert.match(src, /LOW = GLASS \* 2 - Y0/); assert.ok((line.match(/LOW/g) || []).length >= 6);
+});
