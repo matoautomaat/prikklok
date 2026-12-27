@@ -1,14 +1,14 @@
 // ECHO ISLES: The Uninvited, of Elowen's hundred-year night: an old lady nobody gave a chair, grown into a giant of her own mending thread. What is special
 // about her; all numbers: _move.js (channels), _acts.js. Her shape: art/sky/forge/uninvited.py. pl/pr = her arms (pl3, pr3 the needles, stiff), hl/hr = real legs
-// under the skirt, x_ = hair, shawl, hems and threads. Her fight has clips of its own (combat/view_giant_uninvited.js). She has no mouth that opens: nothing here opens it.
+// under the skirt (the roots of the thorn hang on hl3, hr3: no feet to be seen), x_hair = the long end of her veil, x_ = shawl, hems and threads. Her fight has clips of its own (combat/view_giant_uninvited.js). She has no mouth that opens: nothing here opens it.
 const thread = (stiff, max) => ({ stiff, drag: .1, g: .12, wind: .5, max });
 const loose = { x_hair1: thread(1.8, 22), x_hair2: thread(1.2, 34), x_shawl_l: thread(1.8, 22), x_shawl_r: thread(1.8, 22), x_hem_f: thread(3, 9), x_hem_b: thread(2.4, 12), x_thread_l: thread(1.1, 46), x_thread_r: thread(1.1, 46) };
 // down on both knees, the needles laid on the floor, her head low: she holds there and breathes
-const DOWN = { y: -.285, hz: -.27, hfp: 72, pitch: 6, bend: 20, np: 18, hp: 10, ap: 34, as: 8, ae: 26 };
-const kneel = { dur: 3.6, hold: true, blend: .4, mood: 'closed', slow: .5, keys: [[.6, { bend: -6, np: -8, as: 10 }, 'out'], [1.5, { y: -.12, hz: -.10, hfp: 24, pitch: 4, bend: 10, np: 10, ap: 12, ae: 10 }, 'io'], [2.5, { ...DOWN, bend: 25, hp: 16 }, 'in'], [3.6, DOWN, 'io']] };
+const DOWN = { y: -.285, hz: -.24, hfp: 0, pitch: 6, bend: 20, np: 18, hp: 10, ap: 34, as: 8, ae: 26 };
+const kneel = { dur: 3.6, hold: true, blend: .4, mood: 'closed', slow: .5, keys: [[.6, { bend: -6, np: -8, as: 10 }, 'out'], [1.5, { y: -.12, hz: -.10, pitch: 4, bend: 10, np: 10, ap: 12, ae: 10 }, 'io'], [2.5, { ...DOWN, bend: 25, hp: 16 }, 'in'], [3.6, DOWN, 'io']] };
 // from her knees up, and down on to the chair behind her (its seat .345 of her height above the floor); the needles in her lap
 const SAT = { y: -.150, z: -.175, hz: .02, hfp: 0, pitch: -3, bend: 6, np: 10, hp: 6, ap: 14, as: -4, ae: 62, twist: 0 };
-const chair = { dur: 4.4, hold: true, blend: .3, mood: 'calm', slow: .6, keys: [[0, DOWN], [1.3, { y: -.10, hz: -.10, hfp: 20, bend: 16, np: 10, ap: 10, ae: 20 }, 'io'], [2.1, { y: -.02, z: 0, hz: 0, hfp: 0, pitch: 2, bend: 2, np: -4, hp: -4, hy: -26, twist: -10, ap: 0, ae: 8 }, 'io'], [3.3, { ...SAT, y: -.16, hy: 0, bend: 14 }, 'in'], [4.4, SAT, 'io']] };
+const chair = { dur: 4.4, hold: true, blend: .3, mood: 'calm', slow: .6, keys: [[0, DOWN], [1.3, { y: -.10, hz: -.10, hfp: 0, bend: 16, np: 10, ap: 10, ae: 20 }, 'io'], [2.1, { y: -.02, z: 0, hz: 0, hfp: 0, pitch: 2, bend: 2, np: -4, hp: -4, hy: -26, twist: -10, ap: 0, ae: 8 }, 'io'], [3.3, { ...SAT, y: -.16, hy: 0, bend: 14 }, 'in'], [4.4, SAT, 'io']] };
 const do_ = {
   kneel, bow: kneel, faint: kneel, sleep: kneel, chair,
   // alone: she mends something that is not there, looks up, looks away
@@ -27,5 +27,5 @@ const do_ = {
 const watch = { dur: 6, keys: [[1.4, { hy: 24, hr: -4 }, 'io'], [2.6, { ny: 8, np: -4 }], [4, { hy: -24, hr: 4, np: 0 }, 'io'], [6, { hy: 0, hr: 0, ny: 0 }]] };
 export default {
   glow: .5, flicker: .10, breath: .17, puff: 1.6, loose, both: true,
-  grown: { gait: { type: 'two', stride: .62, bob: .7, lean: .7, arms: .35, lift: .45 }, face: { gaze: .04, line: .05, dark: '#1a1220' }, do: do_, idles: { sniff: null, shake: null, scratch: null, roll: null, stretch: null, watch } },
+  grown: { gait: { type: 'two', stride: .62, bob: .4, lean: .7, arms: .35, lift: .16 }, face: { gaze: .04, line: .05, dark: '#1a1220' }, do: do_, idles: { sniff: null, shake: null, scratch: null, roll: null, stretch: null, watch } },
 };

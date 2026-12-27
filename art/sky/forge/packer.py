@@ -30,6 +30,17 @@ def pack(work, out, id, P, light=False):
     V, F, of = z['V'], z['F'], z['of']; pieces = json.load(open(f'{work}/pieces.json')); own = np.zeros(len(V), int); own[F.ravel()] = np.repeat(of, 3); lo, hi = V.min(0), V.max(0); back = np.array([(lo[0]+hi[0])/2, lo[1], (lo[2]+hi[2])/2]); T = Tree(V); at = lambda p: T.query(p)[1]; q = np.load(f'{work}/points.npz')
     P = {'mid': 0, 'soft': 5, 'near': len(F), 'middle': len(F)*45//100, 'far': len(F)*2//10, 'size': 512, 'quality': 82, **P}; stiff = dict(P.pop('stiff', {}) or {}); small = P.pop('small', {}); names = [p['bone'] for p in pieces]
     for b in {n for n in names if n}: stiff[b] = (lambda k: lambda p, c: np.isin(own[at(p)], k))([i for i, n in enumerate(names) if n == b])
+    like = P.pop('like', None) or {}                                                                # {'apron': 'skirt'}: what lies on a cloth moves as that cloth does there (names that begin so)
+    along = P.pop('along', None) or {}                                                              # {'veil': [('head', .9), ('x_hair1', .7)]}: down this piece the bones take over from each other at these heights
+    if like or along:
+        first = kit.weights; group = lambda n: np.isin(own, [i for i, p in enumerate(pieces) if p['name'].startswith(n)])
+        def weights(sh, *a):
+            J, w, W = first(sh, *a); o = at(sh.P)
+            for upper, under in like.items(): u, b = group(upper)[o], group(under)[o]; d, i = Tree(sh.P[b]).query(sh.P[u], k=4); k = 1/(d+.002); W[u] = (W[b][i]*(k/k.sum(1, keepdims=True))[..., None]).sum(1)
+            names = [b[0] for b in kit.read_bones(P['bones'])]
+            for n, way in along.items(): m = group(n)[o]; y = sh.P[m][:, 1]; ys = [-q[1] for q in way]; W[m] = 0; k = np.stack([np.interp(-y, ys, np.eye(len(way))[i]) for i in range(len(way))], 1); W[np.ix_(np.nonzero(m)[0], [names.index(q[0]) for q in way])] = k
+            J = np.argsort(-W, 1)[:, :3]; w = np.take_along_axis(W, J, 1); w[w < .03] = 0; w /= w.sum(1, keepdims=True); J[w == 0] = 0; return J, w, W
+        kit.weights = weights
     P.update(warp=lambda v: v+back, stiff=stiff, glow=(lambda p, c: q['glow'][at(p)]), shine=(lambda p, c: q['shine'][at(p)])); kit.make(id, None, dict(P))
     if light: kit.make(id+'_light', None, {**P, 'raw': id, 'near': min(1800, P['near']), 'middle': min(1000, P['middle']), 'far': min(800, P['far']), 'size': 256, 'quality': 78, 'loose': .02, **small})
     return f'{out}/web/sky/assets/beasts/{id}.pack'
