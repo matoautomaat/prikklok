@@ -137,3 +137,8 @@ export const WONDERS = [
   { id: 'trail', kind: 'trail', area: 'meadow', x: 8, y: 0, z: 32 },
   { id: 'giant', kind: 'giant', area: 'crags', x: 100, y: 13, z: -86 },
 ];
+export const DISCOVER = [
+  { id: 'is_tree', kind: 'tree', level: 6 },
+  { id: 'is_ship', kind: 'wreck', level: 9 },
+  { id: 'is_cave', kind: 'cave', level: 3 },
+];

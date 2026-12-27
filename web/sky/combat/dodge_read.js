@@ -18,6 +18,7 @@ export function createReader() {
     t += dt; let out = null;
     const p = F.player;
     for (const e of events) {
+      if (e.plain) continue; // a normal attack (rt_plain.js) has nothing to do with your dodge
       if (e.type === 'dodge' && e.to === p) {
         if (t - struck < READ.late) { out = 'late'; used = true; } else used = false;
         began = t; const at = F.hero.left || p; from = { x: at.x, y: at.y, z: at.z };

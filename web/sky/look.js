@@ -325,16 +325,29 @@ class Toon extends THREE.MeshLambertMaterial {
   copy(m) {
     super.copy(m); const s = m.sk; if (s) { this.sk = { ...s, u: {} }; for (const k in s.u) { const v = s.u[k].value; this.sk.u[k] = { value: v.clone ? v.clone() : v }; } } return this;
   }
-  customProgramCacheKey() { const s = this.sk || {}; return `sk${s.cls || ''}${s.face ? 'f' : ''}${s.sway ? 's' : ''}${s.brush && !shared.low ? 'b' : ''}${shared.low ? 'l' : ''}`; }
+  customProgramCacheKey() { const s = this.sk || {}; return `sk${s.cls || ''}${s.face ? 'f' : ''}${s.sway ? 's' : ''}${s.brush && !shared.low ? 'b' : ''}${shared.low ? 'l' : ''}${s.mix ? 'm' : ''}`; }
   onBeforeCompile(p) {
-    const s = this.sk || this.setKind({}).sk, d = [s.cls && `SK_${s.cls}`, s.face && 'SK_FACE', s.sway && 'SK_SWAY', s.brush && !shared.low && 'SK_BRUSH', shared.low && 'SK_LOW'].filter(Boolean).map(x => `#define ${x}\n`).join('');
+    const s = this.sk || this.setKind({}).sk, d = [s.cls && `SK_${s.cls}`, s.face && 'SK_FACE', s.sway && 'SK_SWAY', s.brush && !shared.low && 'SK_BRUSH', shared.low && 'SK_LOW', s.mix && 'SK_MIX'].filter(Boolean).map(x => `#define ${x}\n`).join('');
     Object.assign(p.uniforms, shared.u, s.u);
     p.vertexShader = d + p.vertexShader.replace('#include <common>', `#include <common>\n${VERT_PARS}${s.face ? 'uniform vec3 skFwd;' : ''}`)
       .replace('#include <project_vertex>', `${VERT_SWAY}\n#include <project_vertex>\n${VERT_WORLD}`)
       .replace('#include <shadowmap_vertex>', `#if defined( SK_SKIN ) && defined( USE_SHADOWMAP )\n worldPosition.xyz += skSun * 0.30; // the hair does not throw ragged shadows on the skin\n#endif\n#include <shadowmap_vertex>`).replace('#include <fog_vertex>', '').replace('#include <fog_pars_vertex>', '');
     const f = p.fragmentShader, a = f.indexOf('#include <lights_lambert_fragment>'), b = f.indexOf('#include <premultiplied_alpha_fragment>');
     p.fragmentShader = d + f.slice(0, a).replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>\n${FRAG_PARS}`).replace('#include <fog_pars_fragment>', '') + FRAG + f.slice(b);
+    if (s.mix) { const N = `${MIX}`; // which paint: a number of every corner. The rest is the same, the numbers of the paint come from a short list
+      p.vertexShader = p.vertexShader.replace('#include <common>', `#include <common>\nattribute float paint; flat varying vec4 skP, skQ; flat varying vec3 skTint, skDi; uniform vec4 skPs[ ${N} ], skQs[ ${N} ]; uniform vec3 skTs[ ${N} ], skCs[ ${N} ];`).replace('#include <project_vertex>', '#include <project_vertex>\n{ int i = int( paint + 0.5 ); skP = skPs[ i ]; skQ = skQs[ i ]; skTint = skTs[ i ]; skDi = skCs[ i ]; }');
+      p.fragmentShader = p.fragmentShader.replace('uniform vec4 skP; uniform vec4 skQ; uniform vec3 skTint;', 'flat varying vec4 skP, skQ; flat varying vec3 skTint;').replace('uniform vec3 diffuse;', 'flat varying vec3 skDi;\n#define diffuse skDi').replace("alb *= mix( vec3( 1.0 ), mix( vec3( 0.93", "bt = mix( vec4( 0.5 ), bt, step( 0.001, skQ.y ) ); alb *= mix( vec3( 1.0 ), mix( vec3( 0.93"); }
   }
+}
+// SPEED: wood, stone, roof and cloth of one sheet of pictures are the same paint with a few other numbers (how it shines, how hard its shade is, its tint). So one stroke can draw them all.
+//   kin(m): a word that is the same for all paints that may go together, or null       mixed([m, m, ...]): that one paint; every corner says by `paint` which of the list it is (at most MIX)
+export const MIX = 16; const ALONE = new Set(['uuid', 'id', 'name', 'sk', 'color', 'userData', 'version', 'needsUpdate', '_listeners']), OPENS = /^sk[^|]*(\|home|\|hole1\|thin4\.6e?a)$/; // paints that open up round you, all in the same way: the loose things (world.js: holed) and the homes (habitat/shapes_a.js)
+export function kin(m) {
+  if (!m?.sk || m.sk.face || m.sk.sway || m.sk.mix) return null; let own = ''; if (Object.hasOwn(m, 'onBeforeCompile') || Object.hasOwn(m, 'customProgramCacheKey')) { own = m.customProgramCacheKey(); if (!OPENS.test(own)) return null; } const l = [m.sk.cls, own]; for (const k of Object.keys(m).sort()) { if (ALONE.has(k)) continue; const v = m[k]; if (v === null || v === undefined || typeof v === 'function') continue; l.push(k + (typeof v !== 'object' ? v : v.isTexture ? v.uuid : v.isColor ? v.getHexString() : v.isVector2 ? v.toArray().join() : Object.keys(v).length ? JSON.stringify(v) : '')); } return l.join('|');
+}
+export function mixed(list) {
+  const m = list[0].clone(), u = m.sk.u; for (const k of ['onBeforeCompile', 'customProgramCacheKey']) if (Object.hasOwn(list[0], k)) m[k] = list[0][k]; const all = f => { const l = []; for (let i = 0; i < MIX; i++) l.push(f(list[i] || list[0])); return { value: l }; }; m.name = 'mixed'; m.color.set('#ffffff'); m.sk.mix = list.length; m.sk.brush = list.some(q => q.sk.brush);
+  Object.assign(u, { skPs: all(q => q.sk.u.skP.value), skQs: all(q => q.sk.u.skQ.value), skTs: all(q => q.sk.u.skTint.value), skCs: all(q => q.color) }); return m; // the very numbers of the paints themselves: a lamp that is lit shines here too
 }
 
 // the coloured line round a shape: its back, a little larger, in a darker and richer tone of the surface itself
@@ -360,6 +373,10 @@ class Line extends THREE.MeshBasicMaterial {
       #include <opaque_fragment>`);
   }
 }
+// The triangles of a thing itself. Behind them in the same list its simpler forms may lie (echo/lighter.js), the same thing once more: who makes something out of a drawn shape
+// (gloves out of a hand, hair flat under a helmet) takes this list, or it wears itself several times
+const cut = new WeakMap();
+export function whole(g) { const I = g.index, n = g.userData?.lite?.full; if (!I || !(n > 0) || n >= I.count) return I; let q = cut.get(I); if (!q) cut.set(I, q = new THREE.BufferAttribute(I.array.slice(0, n), 1)); return q; }
 // one normal per place, so the line has no gaps at hard edges
 export function smoothNormals(g) {
   if (g.attributes.skN) return; const p = g.attributes.position, n = g.attributes.normal, m = new Map(), id = new Uint32Array(p.count), sum = [];
@@ -811,5 +828,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, places, time, tint, veil: lay_, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, get fighting() { return !!land; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
+  return { U, toon, kin, mixed, MIX, outline, sky, sun, hemi, places, time, tint, veil: lay_, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, get fighting() { return !!land; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
 }

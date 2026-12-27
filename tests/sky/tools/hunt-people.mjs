@@ -50,10 +50,11 @@ export function person(kind, rand) {
 }
 // A full set of one rarity (0 to 6), sword in hand. -1: what everybody begins with.
 const wear = n => n < 0 ? null : { weapon: 'sword' + n, ...Object.fromEntries(['offhand', 'helmet', 'chest', 'gloves', 'boots', 'necklace', 'ring', 'artifact'].map(k => [k, k + n])) };
-export function hunt(R, { species, kind = 'normal', hero = 8, foe = hero, seed = 1, echo = true, limit = 7200, gear = -1, temper = 'calm', companions = [], log = null }) {
+export function hunt(R, { species, kind = 'normal', hero = 8, foe = hero, seed = 1, echo = true, limit = 7200, gear = -1, temper = 'calm', companions = [], group = 0, log = null }) {
   const rand = roll(seed * 7919 + 13), a = rand() * 6.283, distance = 3.4 + rand() * 3, z = distance;
   const p = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, enemies = [{ id: 'one', species, level: foe, temper, x: 0, y: 0, z, yaw: Math.PI }];
-  if (echo) enemies.push({ id: 'echo', species, level: foe, temper, x: Math.sin(a) * 2.7, y: 0, z: z + Math.abs(Math.cos(a)) * 2.7, yaw: Math.PI });
+  if (group) { enemies.length = 0; for (let i = 0; i < group; i++) enemies.push({ id: 'w' + i, species, level: foe, temper, pack: group, leads: !i, job: i ? i > 1 ? 'far' : 'ring' : 'close', x: [0, 2, -2.2, 1][i], y: 0, z: 4 + (i ? 1.8 : 0), yaw: Math.PI }); }
+  else if (echo) enemies.push({ id: 'echo', species, level: foe, temper, x: Math.sin(a) * 2.7, y: 0, z: z + Math.abs(Math.cos(a)) * 2.7, yaw: Math.PI });
   const F = R.createCombat({ player: p, stats: { ...R.stats(hero, [1, 7, 6, 19], wear(gear)), crit: .05 + (gear < 0 ? 0 : .01 * gear) }, seed: seed * 31 + 7, floor: () => 0, enemies, companions });
   const who = person(kind, rand), out = { species, kind, seen: 0, own: 0, all: 0, warned: 0, hits: 0, perfect: 0, broke: 0, down: 0, first: null, kinds: new Set(), pause: Infinity };
   let ended = 0; const cues = new Map(); let air = 0;

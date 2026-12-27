@@ -6,7 +6,7 @@ export const STAGE = 60, NEAR = 90; // metres
 const { hypot, abs } = Math;
 
 export function createFar(C) {
-  if (!C.big || !C.trails?.length) return null; const nav = createNav(C), P = [], next = []; let goal = null, stage = null, last = false, shut = false; /* last: you are near, straight for it now; shut: but there is no way through from here */
+  if (!C.big || !C.trails?.length) return null; const nav = createNav(C), P = [], next = []; let goal = null, stage = null, last = false, shut = false, back = false; /* last: you are near, straight for it now; shut: but there is no way through from here */
   const node = ([x, y, z]) => { const h = nav.floor(x, z, y + 25), t = h > y ? h : y; let i = P.findIndex(p => hypot(p.x - x, p.z - z) < 2 && abs(p.y - t) < 2); if (i < 0) { i = P.push({ x, y: t, z }) - 1; next.push([]); } return i; }; // the height of the ledge or the bridge, not of what lies under it
   for (const t of C.trails) { let a = -1; for (const p of t.pts) { const b = node(p); if (a >= 0 && a !== b) { const d = hypot(P[a].x - P[b].x, P[a].z - P[b].z); next[a].push([b, d]); next[b].push([a, d]); } a = b; } }
   const close = q => { let k = 0, m = 1e9; P.forEach((p, i) => { const d = hypot(p.x - q.x, p.z - q.z) + abs(p.y - q.y) * 2; if (d < m) { m = d; k = i; } }); return k; };
@@ -18,7 +18,9 @@ export function createFar(C) {
     return i === b && hypot(P[b].x - from.x, P[b].z - from.z) < 25 ? null : { ...P[i], rest: far[i] + end };
   }
   return (from, to, lost = false) => {
-    if (!goal || hypot(goal.x - to.x, goal.z - to.z) > 2) { goal = { x: to.x, z: to.z }; stage = null; last = shut = false; } const d = hypot(to.x - from.x, to.z - from.z); if (last && lost) { last = false; shut = true; } if (d > NEAR * 1.5) last = false; else if (d < NEAR && abs(to.y - from.y) < 4 && !shut) last = true; if (last) return stage = null;
+    if (!goal || hypot(goal.x - to.x, goal.z - to.z) > 2) { goal = { x: to.x, z: to.z }; stage = null; last = shut = back = false; } const d = hypot(to.x - from.x, to.z - from.z); if (last && lost) { last = false; shut = true; } if (d > NEAR * 1.5) last = false; else if (d < NEAR && abs(to.y - from.y) < 4 && !shut) last = true; if (last) return stage = null;
+    if (lost && stage && !back) { let m = 1e9, w = null; for (const p of P) { const e = hypot(p.x - from.x, p.z - from.z); if (abs(p.y - from.y) < 3 && e > 3 && e < m) { m = e; w = p; } } if (w) { back = true; return stage = { ...w, rest: d }; } } // you fell off the road and there is no way up from here: first back to where it runs as low as you are
+    if (back) { if (hypot(stage.x - from.x, stage.z - from.z) > 3 && !lost) return stage; back = false; stage = null; }
     if (!stage || hypot(stage.x - from.x, stage.z - from.z) < 22 && abs(stage.y - from.y) < 4 || hypot(stage.x - from.x, stage.z - from.z) > STAGE * 2) stage = plan(from, to); return stage;
   };
 }

@@ -46,7 +46,7 @@ export function giftsTwo(F, G, K) {
       const mine = v.type === 'hit' && v.from === p && !v.gift && v.tier !== 'tick';
       if (mine) { if (own('slowburn') && v.to.hp > 0) sear(v.to); if (v.skill && own('fork')) fork(v, own('fork')); if (v.crit && own('over')) over(v, own('over')); if (v.combo > 0 && !v.skill) G.bones += MASK.blow; }
       if (v.type === 'hit' && ROTS.includes(v.gift) && own('vine')) vine(own('vine'));
-      if (v.type === 'perfect' && own('mirror')) double(own('mirror'));
+      if (own('mirror') && (v.type === 'perfect' || v.type === 'hurt' && v.plain && F.hero.protection && !(F.t < G.iced))) { G.iced = F.t + 1; double(own('mirror')); } // PLAIN: also when a normal attack falls into your dodge (it still hurts), once a dodge
       if (v.type === 'cast' && v.to === p) { if (own('still')) pull('still', 1, 1, true); else if (own('pull')) pull('pull', own('pull'), own('pull') === 3 ? PULL.hold : 0, false); if (own('cloud')) veil(own('cloud')); }
       if (v.type === 'death' && v.to !== p) {
         G.bones++; const e = v.to, cold = e.frost > 0 || v.combo === 3 && v.from === p && (own('rime') || own('winterbell')); // your third blow is the cold one, also when it fells at once
