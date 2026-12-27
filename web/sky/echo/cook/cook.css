@@ -17,3 +17,5 @@
 @keyframes ck-in { from { opacity: 0; transform: translateX(-14px); } } @keyframes ck-word { from { opacity: 0; transform: translateY(6px); } } @keyframes ck-pad { from { transform: scale(.8); } }
 @keyframes ck-pop { 0% { transform: translate(-50%, 14px) scale(.6); } 25% { transform: translate(-50%, 0) scale(1.12); } 40% { transform: translate(-50%, 0) scale(1); } 100% { transform: translate(-50%, -22px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ck-card, .ck-word.is-in, .ck-pad.is-in { animation: none; } }
+
+.sky.is-cook .sky-wish, .sky.is-cook .sky-place { display: none !important; }
