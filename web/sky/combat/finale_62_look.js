@@ -55,8 +55,12 @@ vec4 eye(vec2 fc,vec3 skin,out float emit){emit=0.;float side=fc.x<.5?-1.:1.;vec
   vec3 lash=vec3(.018,.014,.03);c=mix(c,lash,max(max(dk,la),lo));emit*=1.-max(dk,la);
   return vec4(c,hide);}`;
 const FACE = `uniform sampler2D map;varying vec3 vN,vP,vO;varying vec2 vU;${NOISE}${LIGHT}${EYES}
-uniform vec3 mid;vec3 pick(vec2 f,vec2 k){return texture2D(map,(clamp(f,vec2(.004),vec2(.996))+k)*vec2(.25,.5)).rgb;}
-void main(){vec2 fc=vU;vec3 alb=mix(pick(fc,cell),pick(fc,lips),smoothstep(mouth-.012,mouth+.012,fc.y)),skin=pick(vec2(.5+sign(fc.x-.5)*.27,eyes.y+.21),cell);float em;vec4 e=eye(fc,skin,em);alb=mix(alb,e.rgb,e.a);
+uniform vec3 mid,line;uniform float say;vec3 pick(vec2 f,vec2 k){return texture2D(map,(clamp(f,vec2(.004),vec2(.996))+k)*vec2(.25,.5)).rgb;}
+void main(){vec2 fc=vU;
+  // speaking: under the line of the lips (line: how high in the middle, at the corners, half as wide) the drawing slides down, and the dark of the mouth shows
+  vec2 lp=fc;float mx=(fc.x-.5)/line.z,ld=fc.y-mix(line.x,line.y,mx*mx),lg=say*.046*max(0.,1.-mx*mx*1.7),lin=0.;if(lg>.0005&&ld>0.){lin=smoothstep(lg+.0025,lg-.0025,ld);lp.y-=lg*smoothstep(.17,.03,ld-lg);}
+  vec3 tl=mix(vec3(.16,.022,.030),vec3(.42,.09,.10),smoothstep(lg*.55,lg,ld+.004*mx*mx));tl=mix(tl,vec3(.80,.80,.80),smoothstep(.0118,.0090,ld)*smoothstep(.018,.030,lg)*smoothstep(.62,.5,abs(mx)));
+  vec3 alb=mix(mix(pick(fc,cell),pick(lp,lips),smoothstep(mouth-.012,mouth+.012,fc.y)),tl,lin),skin=pick(vec2(.5+sign(fc.x-.5)*.27,eyes.y+.21),cell);float em;vec4 e=eye(fc,skin,em);alb=mix(alb,e.rgb,e.a);
   vec3 N=normalize(mix(normalize(vN),normalize(vP-mid),.42));vec3 c=lamp(alb,N,vP,.07);c=mix(c,alb*(1.+glow*.28),em*(1.-ink)*min(1.,.35+glow));
   if(glow>.01){vec2 q=vec2(abs(fc.x-.5)-eyes.x,eyes.y-fc.y)/eyes.z;c+=(alb*.85+.05)*vec3(.05,.42,1.)*glow*open*(1.-em)*(1.-ink)*(.34*exp(-dot(q,q)*1.7)+.10*exp(-dot(q,q)*.35))*step(0.,dot(normalize(vN),normalize(cameraPosition-vP))+.3);}
   gl_FragColor=vec4(c,1.);${END}}`;
@@ -65,10 +69,12 @@ void main(){vec4 a=hasMap>.5?texture2D(map,vU):vec4(.1,.1,.13,1.);vec3 N=normali
 
 // The figure in the light of the film. dress(true) every picture of the film, dress(false) gives everything back
 export function figure(you, L) {
-  const sight = you.sight, face = { map: { value: null }, mid: { value: V() }, eyes: { value: V() }, mouth: { value: .68 }, open: { value: 0 }, wide: { value: 1 }, glow: { value: 0 }, t: { value: 0 }, smile: { value: 0 }, gaze: { value: new T.Vector2() }, cell: { value: new T.Vector2(3, 0) }, lips: { value: new T.Vector2(3, 0) }, ...L }, was = new Map();
+  const sight = you.sight, face = { map: { value: null }, mid: { value: V() }, eyes: { value: V() }, mouth: { value: .68 }, open: { value: 0 }, wide: { value: 1 }, glow: { value: 0 }, t: { value: 0 }, smile: { value: 0 }, say: { value: 0 }, line: { value: V(.745, .712, .118) }, gaze: { value: new T.Vector2() }, cell: { value: new T.Vector2(3, 0) }, lips: { value: new T.Vector2(3, 0) }, ...L }, was = new Map();
   face.eyes.value = sight?.skEyes?.value?.clone() || new T.Vector4(.2, .42, .12, .07); face.mouth.value = sight?.skMouth?.value || .68; const ew = face.eyes.value; ew.z *= 1.04;
   const mk = (m, hairy) => { const map = m?.material?.map || null; return new T.ShaderMaterial({ toneMapped: false, vertexShader: SKIN, fragmentShader: CLOTH, uniforms: { map: { value: map }, hasMap: { value: map ? 1 : 0 }, hairy: { value: hairy ? 1 : 0 }, ...L } }); };
   const head = you.head, own = !head?.material?.map; if (!own) face.map.value = head.material.map; const mats = new Map([[you.body, mk(you.body)], [you.hair, mk(you.hair, true)], [head, own ? mk(head) : new T.ShaderMaterial({ toneMapped: false, vertexShader: SKIN, fragmentShader: FACE, uniforms: face })]]);
+  // the line of the lips in the calm drawing: the darkest place under where the mouth begins, in the middle and beside it
+  try { const im = face.map.value?.image, c = document.createElement('canvas'), W = im.width / 4 | 0, H = im.height / 2 | 0; c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, W, H, 0, 0, W, H); const at = u => { const y0 = face.mouth.value * H | 0, d = x.getImageData(u * W | 0, y0, 1, H * .9 - y0 | 0).data; let best = 0, dark = 1e9; for (let i = 0; i < d.length; i += 4) { const l = d[i] + d[i + 1] + d[i + 2]; if (l < dark) { dark = l; best = i / 4; } } return dark < 520 ? (y0 + best) / H : 0; }; const m = at(.5), s = (at(.42) + at(.58)) / 2; if (m && at(.42) && at(.58)) face.line.value.set(m, m + (s - m) * (.118 / .08) ** 2, .118); } catch { }
   // where the eyes really are, in the shape of rest: the points of the face nearest to them in its picture
   const eyeAt = [-1, 1].map(k => { const g = head.geometry, U = g.attributes.uv, P = g.attributes.position, I = g.index, x = .5 + k * ew.x, y = ew.y, v = i => [U.getX(i), U.getY(i)], out = V(); for (let i = 0; i < I.count; i += 3) { const [a, b, c] = [I.getX(i), I.getX(i + 1), I.getX(i + 2)], [A, B, D] = [v(a), v(b), v(c)], d = (B[0] - A[0]) * (D[1] - A[1]) - (D[0] - A[0]) * (B[1] - A[1]); if (abs(d) < 1e-9) continue; const s = ((x - A[0]) * (D[1] - A[1]) - (D[0] - A[0]) * (y - A[1])) / d, t = ((B[0] - A[0]) * (y - A[1]) - (x - A[0]) * (B[1] - A[1])) / d; if (s < 0 || t < 0 || s + t > 1) continue; out.fromBufferAttribute(P, a).multiplyScalar(1 - s - t); const q = V().fromBufferAttribute(P, b); out.addScaledVector(q, s); out.addScaledVector(q.fromBufferAttribute(P, c), t); if (out.z > 0) return out; } return out.set(k * .035, sight?.skEye?.value || 1.38, .09); });
   const hi = you.skeleton.bones.indexOf(you.bones.head), M = new T.Matrix4();

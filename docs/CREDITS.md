@@ -4,6 +4,9 @@
   and Night Skies Division (<https://www.nps.gov/subjects/sound/sounds-thunder.htm>), filtered, retimed and layered with synthesized electrical sounds.
   A work of the U.S. federal government, public domain in the United States; credit as they ask. Made small by `art/sky/arc_sound.sh`.
 - **Great spells** (`web/sky/assets/spell/`: `meteor_small`, `meteor_big`, `verdict_rise`, `verdict_hit`, `river`, `dragon_roar`, `bear_roar`, `bear_snarl`, `hound_growl`, `hound_roar`): made with a sound generator for this game.
+- **Starless Hour** (`web/sky/assets/spell/starless_hour.mp3`, `starless_hour_late.mp3`): mixed by `art/sky/spells/starless_sound.py` from our own sounds, worked out as numbers, and fourteen recordings from
+  freesound.org, all Creative Commons 0 (looked up on 26-12-2026): 510767 (Keleti), 850705 (IENBA), 494796 (brandondelehoy), 396293 (BJCurlee), 855116 (Oldome), 449126 (HarpyHarpHarp), 848312 (dwswords), 805170 (mrspivey), 452670 (kyles), 746365 (RyanKingArt), 438894 (craigsmith), 389612 (_stubb), 752217 (susssounds), 757207 (HenKonen).
+  The hands (`starless_hands.bin`) are made by `art/sky/spells/starless_hands.mjs`; eyes, silk, wormhole, black hole and sphere are our own code.
 - **Empress Ithrassa** (`web/sky/assets/beasts/empress.pack`): the body was made with a 3D generator for this game, an original creature. Made small, given bones and packed by
   `art/sky/beasts/empress.py`; the loose rings of her body, the small ones and the shed shells are our own code.
 - **Warlord Ashyoke** (`web/sky/assets/beasts/ashyoke.pack`): the body was made with a 3D generator for this game, an original creature. Made small, given bones and packed by
