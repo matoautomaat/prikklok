@@ -19,7 +19,7 @@ const two = (id, o) => { const F = world([55, id], o); return [F, i => ({ skill:
 
 test('three copies, about 17 to 26 seconds, never more, and it is gone when its time is over or the fight ends', () => {
   for (const rank of [1, 2, 3, 4]) {
-    const F = world([55], { rank }); const at = []; let n = 0; play(F, 3600, () => ({ skill: 55 }), (F, i, ev) => { const before = n; n = there(F).length; assert.ok(n <= 3, n + ' at once'); F.hero.charge[55] = 400; const l = ev.filter(e => e.type === 'spell' && e.skill === 55 && e.stage === 'start'); if (l.length) { assert.equal(before, 0, 'more beside them'); assert.deepEqual(l.map(e => e.copy), [0, 1, 2]); assert.equal(n, 3); at.push(i); } });
+    const F = world([55], { rank }); const at = []; let n = 0; play(F, 3600, i => ({ skill: i % 2 ? 0 : 55 }), (F, i, ev) => { const before = n; n = there(F).length; assert.ok(n <= 3, n + ' at once'); F.hero.charge[55] = 400; const l = ev.filter(e => e.type === 'spell' && e.skill === 55 && e.stage === 'start'); if (l.length) { assert.equal(before, 0, 'more beside them'); assert.deepEqual(l.map(e => e.copy), [0, 1, 2]); assert.equal(n, 3); at.push(i); } });
     assert.ok(at.length >= 2); for (let k = 1; k < at.length; k++) assert.ok(at[k] - at[k - 1] >= S.lasts[rank - 1], 'only after the first is gone');
   }
   const F = world([55]); let long = 0; play(F, 1400, i => ({ skill: i ? 0 : 55 }), F => { long += there(F).length === 3; }); assert.ok(long / 60 >= 16.5 && long / 60 <= 17.6, long / 60 + ' s'); assert.equal(F.hero.mirror, null);
