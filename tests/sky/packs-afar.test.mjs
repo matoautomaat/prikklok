@@ -37,3 +37,6 @@ test('put down somewhere else, the lens still turns: a moment later what you loo
     const X = world(C, l, { x: x + 60, y: h.y, z: z + 60 }), back = { x: x - (h.x - x), z: z - (h.z - z) }; for (let i = 0; i < 40; i++) X.step({ x: X.me.x - (h.x - x), z: X.me.z - (h.z - z) }); Object.assign(X.me, { x, y: h.y, z }); let s = 0; for (let i = 0; i < 4; i++) s += X.step(back); while (s < 15) s += X.step(h); n++; right += q.every(w => X.wild.list.get(w.id)?.B); } }
   t.diagnostic(`${right} of ${n} whole after 15 s`); assert.ok(n >= 5, String(n)); assert.equal(right, n);
 });
+test('one that came back only looks round for two seconds, and then it is itself again', async () => {
+  const C = await land('isles'), l = wildsAt(T0, C.homes), { h, q } = packsOf(C, l)[0], X = world(C, l, { x: h.x + 25, y: h.y, z: h.z }), o = X.wild.list.get(q[0].id); o.slow = true; o.back = true; o.rest = 0; let s = 0; while (s < 40 && !o.B) s += X.step(h); assert.ok(o.B); assert.ok(o.young > 1); for (let i = 0; i < 50; i++) X.step(h); assert.ok(o.young <= 0, String(o.young));
+});
