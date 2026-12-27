@@ -7,6 +7,8 @@ import { createSlide, RIDE } from '../../web/sky/echo/slide.js';
 import { place } from '../../web/sky/echo/snow/castle_plan.js';
 import { H } from '../../web/sky/echo/snow/places.js';
 
+import { PerspectiveCamera, Vector3 } from '../../web/vendor/three-0.188.0/three-wok.min.js';
+
 const load = async n => (await import(`../../web/sky/places/${n}.js`)).makeCourse({ level: 2 }), palace = await load('skerry'), bell = await load('bellwater'), peak = await load('peak'); bell.late(); /* the road round the rock */ place(H).map(s => palace.more(s));
 const ramps = C => C.solids.filter(s => s.surf === 'slide' && s.kind === 'ramp' && !s.gone), top = s => (s.y1 > s.y0 ? 1 : -1), named = (C, n) => ramps(C).filter(s => s.name === n).sort((a, b) => Math.max(b.y0, b.y1) - Math.max(a.y0, a.y1));
 const pal = palace.near(H.x + 11.5, H.z - 6).find(s => s.surf === 'slide'); // it is put there later
@@ -46,6 +48,17 @@ test('stairs stay stairs, and no race course has a slide of this kind', async ()
 });
 test('where the palace slide lets you out the snow carries you', () => {
   for (const x of [28, 31, 34, 37, 40, 43]) for (const z of [0, 4.1]) { const y = floorAt(palace, H.x + x, H.z + z, 3); assert.ok(y > -.3 && y < .2, `${x},${z}: ${y}`); }
+});
+test('walking off the bell tower you sit down on the steep slide and stay on it, also where the rock covers its first bit', () => {
+  const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: bell }), S = createSlide(bell), I = {}; W.online = true; Object.assign(p, { x: 30, y: 45, z: 84 }); const c = named(bell, 'chute')[0]; let sat = 0;
+  for (let i = 0; i < 130; i++) { Object.assign(I, { x: 0, z: -1, jump: false, slide: false, runScale: 1 }); S.before(p, I); W.step({ me: I }); S.after(p); if (S.on) sat++; if (sat) { assert.ok(S.on && p.slide > 0, 'sits at ' + p.z.toFixed(1)); const k = (p.z - c.cz) * c.uz / c.lhz; if (Math.abs(k) < 1) assert.ok(p.y < (c.y0 + c.y1) / 2 + (c.y1 - c.y0) / 2 * k + .7, 'on it, not above it: ' + p.z.toFixed(1)); } } assert.ok(sat > 60);
+});
+test('you see all of yourself: the lens nods to you and goes above a steep slide, lying and upright, on every slide', () => {
+  for (const [name, C, s] of SLIDES) for (const [aspect, fov, dist] of [[844 / 390, 50, 8.3], [390 / 844, 62, 9.5]]) {
+    const cam = { zoom: 1, pitch: .22, yaw: 0, hands: 0, indoors: 0 }, c = new PerspectiveCamera(fov, aspect, .1, 900), v = new Vector3(); let n = 0;
+    ride(C, s, (d, i, p, S) => { cam.yaw = Math.atan2(d[0], d[1]); S.lens(cam, aspect, 1 / 60, p); const e = .35, x = Math.sin(cam.yaw), z = Math.cos(cam.yaw); c.position.set(p.x - x * Math.cos(e) * dist, p.y + 1.8 + Math.sin(e) * dist, p.z - z * Math.cos(e) * dist); c.lookAt(p.x + x * 3, p.y + 2.6, p.z + z * 3); S.frame(c, p, 1 / 60); // as it is on a slope: too high up in the picture, so you hang low
+      if (i > 45 && S.on) { n++; for (const [u, h] of [[-.5, 0], [.5, 0], [0, .8]]) { v.set(p.x + x * u, p.y + h, p.z + z * u).project(c); assert.ok(v.y > -.84 && v.y < .8 && Math.abs(v.x) < .8, `${name} ${aspect.toFixed(1)} ${v.y.toFixed(2)}`); } const sl = Math.abs(s.y1 - s.y0) / 2 / s.lhz; if (sl > 1 && p.ground === s && i > 60) assert.ok(c.position.y > p.y + Math.hypot(c.position.x - p.x, c.position.z - p.z) * sl * .97, name + ': above the slide'); } return {}; }); assert.ok(n > 20, name);
+  }
 });
 test('two steps in one picture are the same as one each: your hands stay yours', () => {
   const p = newRunner('me'), S = createSlide(palace), I = { x: .3, z: -.2, slide: true }; p.ground = pal; p.vx = 5; S.before(p, I); assert.notEqual(I.x, .3); S.after(p); assert.deepEqual([I.x, I.z, I.slide], [.3, -.2, true]);
