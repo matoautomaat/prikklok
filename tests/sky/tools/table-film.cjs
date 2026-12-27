@@ -1,8 +1,8 @@
 // The guests at the table (and you), from close by, as a film strip: the real page, with a clock of our own, so every picture is exactly where it should be.
 //   python3 -m http.server 8080 -d web &
-//   node tests/sky/tools/table-film.cjs <what> out.jpg [n] [step s] [tier]       what: sit up eat drink tell laugh wipe pour me friend
+//   node tests/sky/tools/table-film.cjs <what> out.jpg [n] [step s] [tier]       what: sit up eat drink tell laugh wipe pour full me friend
 //   me, friend: you at chair SEAT=f1.0 (your friend at SEAT2=f1.1), TAP=0.85 seconds between bites, OFF=8: stand up then
-// SKY=http://localhost:8080   SIZE=360x300 one picture   WHO=g03   SIDE=1.1 (where the lens stands, radians from the front)   FAR=1.5   HIGH=1.25   LOOK=0.95   DUMP=1 also numbers
+// SKY=http://localhost:8080   SIZE=360x300 one picture   WHO=g03   SIDE=1.1 (where the lens stands, radians from the front)   FAR=1.5   HIGH=1.25   LOOK=0.95   DISH=noodles what he eats   DUMP=1 also numbers
 const { chromium } = require('playwright'), fs = require('fs'), { execFileSync } = require('child_process');
 const [, , what = 'eat', out = 'strip.jpg', n = 12, step = 0.25, tier = 'high'] = process.argv, E = process.env, SKY = E.SKY || 'http://localhost:8080', [W, H] = (E.SIZE || '360x300').split('x').map(Number);
 exports.open = async () => {
@@ -35,7 +35,7 @@ if (require.main === module) (async () => {
   }, { what, E });
   const id = E.WHO || 'g03'; if (!own) await p.evaluate(({ id, what, E }) => {
     dice(); const P = window.P = C.people.find(q => q.r.id === id && q.party), a = (+E.SIDE || 0.9) + P.yaw, d = +E.FAR || 1.5, x = P.x + Math.sin(P.yaw) * 0.25, z = P.z + Math.cos(P.yaw) * 0.25; window.EYE = { from: [x + Math.sin(a) * d, P.y + (+E.HIGH || 1.3), z + Math.cos(a) * d], to: [x, P.y + (+E.LOOK || 0.92), z], fov: +E.FOV || 45 };
-    const far = PLAN.toWorld(-3, PLAN.FLOOR + 0.05, -1); __sky.set(far.x, far.y, far.z, 0); P.cool = 1e9;
+    const far = PLAN.toWorld(-3, PLAN.FLOOR + 0.05, -1); __sky.set(far.x, far.y, far.z, 0); P.cool = 1e9; if (E.DISH) C.dishes.set(P.at.id, [E.DISH, 1]);
   }, { id, what, E }); if (!own) for (let i = 0; i < 90; i++) await p.evaluate(() => stepOn(1000 / 60));
   if (!own) await p.evaluate(({ what }) => { const N = C.now; const f = { sit: () => { N.sit(P); }, up: () => N.sit(P), pour: () => N.pour(P, P) }[what] || (() => (N[what].length && what === 'laugh' ? N.laugh(P.party) : N[what](P))); f(); }, { what });
   const skip = +E.SKIP || 0; for (let i = 0; i < skip * 60; i++) await p.evaluate(() => stepOn(1000 / 60));
