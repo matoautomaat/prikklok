@@ -1,6 +1,7 @@
 // Ebbstone Coast, everything that stands there: columns of basalt, the flat wet shore, tide pools, nets and boats at the wharf. A few shapes put together
 // into one drawing for each part of the land. All numbers come from the plan in places/skerry.js, so you always stand on what you see.
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
+import { layBoughs } from './pines.js';
 import { createCells } from '../cells.js';
 import { DEN, POOLS, PRINTS, ROCKS, SEA, STACKS } from '../../places/skerry.js';
 import { MOVE } from '../../places/skerry_plan.js';
@@ -73,7 +74,7 @@ export function build({ C, w }) {
     }
   }, flat, false);
   layCoast({ C, w, part, paints: { stone, wood, flat }, R, low, blade, mixed });
-  for (const [m, l] of paints) { for (const q of l) all.add(...q); all.done(m); }
+  for (const [m, l] of paints) { for (const q of l) all.add(...q); all.done(m); } const boughs = layBoughs({ C, w, all, low });
   // ---- the sea far out, that comes back after a win; gulls over it
   const wing = new T.BufferGeometry(); wing.setAttribute('position', new T.Float32BufferAttribute([0, 0, .16, 0, 0, -.16, .8, .04, -.1], 3)); wing.setIndex([0, 1, 2, 0, 2, 1]); wing.computeVertexNormals(); const n = low ? 5 : 8, gulls = new T.InstancedMesh(wing, look.toon({ kind: 'plain', color: 0xf7f7f0, side: T.DoubleSide }), n * 2), o = new T.Object3D(); gulls.frustumCulled = false; gulls.name = 'sk-gulls'; root.add(gulls);
   const foam = new T.Mesh(new T.PlaneGeometry(1, 1, low ? 22 : 40, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ color: 0xf4fffb, transparent: true, opacity: .5, depthWrite: false })), fp = foam.geometry.attributes.position; foam.name = 'sk-foam'; foam.frustumCulled = false; root.add(foam); // the edge of the sea, that comes and goes
@@ -82,10 +83,10 @@ export function build({ C, w }) {
   return {
     root, gulls, air,
     update(dt, me) {
-      if (me) { all.update(me); air.update(dt, me); foam.visible = gulls.visible = Math.hypot(me.x - DEN.x, me.z - DEN.z) < DEN.r + 50; } // low and small: from farther you do not see them
+      if (me) { all.update(me); boughs.update(me); air.update(dt, me); foam.visible = gulls.visible = Math.hypot(me.x - DEN.x, me.z - DEN.z) < DEN.r + 50; } // low and small: from farther you do not see them
       t += dt; const m = line.length, s = 5.4 + .8 * sin(t * .55); for (let j = 0; j < 2; j++) for (let i = 0; i < m; i++) { const [x, z] = line[i], dx = DEN.x - x, dz = DEN.z - z, l = hypot(dx, dz) || 1, d = s + (j ? .28 : -.28) * (1 + .5 * sin(i * 1.7 + t)) + .4 * sin(i * .9 + t * .8), X = x + dx / l * d, Z = z + dz / l * d; fp.setXYZ(j * m + i, X, max(-.44, g(X, Z)) + .06, Z); } fp.needsUpdate = true; foam.material.opacity = .34 + .2 * sin(t * .55 + 1.2);
       for (let i = 0; i < n; i++) { const a = t * (.16 + .02 * (i % 3)) + i * 2.1, r = 13 + i * 2.4, x = DEN.x + sin(a) * r, z = DEN.z - 10 + cos(a) * r * .7, y = 13 + (i % 4) * 1.8 + sin(t * .5 + i), f = .25 + .45 * max(0, sin(t * .7 + i * 2)) * sin(t * 9 + i); for (const e of [0, 1]) { o.position.set(x, y, z); o.rotation.set(0, a + PI / 2 + (e ? PI : 0), e ? -f : f); o.scale.setScalar(1); o.updateMatrix(); gulls.setMatrixAt(i * 2 + e, o.matrix); } } gulls.instanceMatrix.needsUpdate = true;
     },
-    dispose() { all.dispose(); air.dispose(); root.removeFromParent(); root.traverse(q => q.geometry?.dispose()); foam.material.dispose(); },
+    dispose() { all.dispose(); boughs.dispose(); air.dispose(); root.removeFromParent(); root.traverse(q => q.geometry?.dispose()); foam.material.dispose(); },
   };
 }
