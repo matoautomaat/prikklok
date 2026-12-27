@@ -153,3 +153,10 @@ test('he beats it while you still fight it too, and then you go down: it is beat
   const R = await rig(); R.go(20); const o = R.near(), f = foeOf(o); o.inCombat = true; R.fight([f]); assert.notEqual(R.go(90, f => f?.over === 'win'), null); R.F = null; R.go(2); assert.ok(R.M.away.has(o.wild.id) && !o.lent, 'yours goes on while you fight');
   o.inCombat = false; R.go(3); assert.ok(o.lent && !(o.fade > .01), 'gone for you too'); assert.ok(o.won, 'and it counts as fallen (peak_gate.js looks at that)'); R.M.leave(R.P); R.go(3); assert.ok(!o.lent && !o.won, 'he goes: it is yours again'); R.M.dispose();
 });
+
+test('a friend fights the demons of a yard: you see demons, never the green stand-in for a shape that is not there', async () => {
+  await import('../../web/sky/combat/rt_keep.js'); const { BY_ID } = await import('../../web/sky/echo/rules/species.js'), { readPack } = await import('../../web/sky/echo/beasts.js'), { gunzipSync } = await import('node:zlib');
+  const shapes = id => { const b = readFileSync(new URL(`../../web/sky/assets/beasts/${id}.pack`, import.meta.url)); return readPack(new Uint8Array(b[0] === 31 ? gunzipSync(b) : b)).map(f => !!f); };
+  const R = await rig(); R.go(20); const f = foeOf(R.near()), kinds = ['wickslag', 'wickimp', 'wickwarden']; await Promise.all(kinds.map(k => R.beasts.load(k))); R.fight(kinds.map((species, i) => ({ ...f, id: 'keep.dc7.' + i, species, x: f.x + 1.5 * i, pack: 3 })), 'wild', slow); R.go(5);
+  const L = [...R.M.all.values()][0].L; assert.deepEqual(L.map(q => q.B?.id), kinds); for (const q of L) { assert.ok(BY_ID[q.f.species].demon); assert.ok(shapes(q.f.species)[q.B.stage], `${q.f.species} has no shape ${q.B.stage}`); } R.M.dispose();
+});
