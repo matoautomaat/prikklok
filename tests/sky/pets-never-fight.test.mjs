@@ -86,6 +86,6 @@ test('every kind of animal has one peaceful talent, and digging or warming rests
   for (const k of SPECIES) { const a = skillOf(k.id); assert.ok(pair(a.name), k.id); assert.ok(pair(SKILL_NOTE[a.kind]), a.kind); assert.match(a.kind, /^(find|light|lift|dig|warm)$/); }
   const some = SPECIES.find(k => skillOf(k.id).kind === 'warm'), G = game(); await G.run('start', { species: 'porsela' });
   const id = (await G.run('hello')).creatures[0].id; await G.db.tx('guest', async t => { const l = await t.creatures(); await t.saveCreature({ ...l[0], species: some.id }); });
-  await G.run('follow', { id }).catch(() => {}); const a = (await G.run('hello')).bag.dumplings, r = await G.run('help'); assert.ok(r.got.dumplings === 1); assert.equal((await G.run('hello')).bag.dumplings, a + 1);
+  await G.run('follow', { id }).catch(() => {}); const a = (await G.run('hello')).bag.crystals, r = await G.run('help'); assert.ok(r.got.crystals === 1 && r.got.dumplings === undefined, 'no food without end'); assert.equal((await G.run('hello')).bag.crystals, a + 1);
   await assert.rejects(G.run('help'), { code: 'not_now' }); G.later(HELP_REST + 1); assert.ok((await G.run('help')).got);
 });

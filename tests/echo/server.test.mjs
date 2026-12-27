@@ -220,7 +220,7 @@ T('colleagues: only who said yes, a first name and a team, and nobody touches wh
   await assert.rejects(C.do('duelEnd', { duel: d.duel, acts: [] }), code('gone')); // that battle is not hers
   await assert.rejects(C.do('release', { id: D.state.creatures[0].id }), code('not_yours')); await assert.rejects(C.do('feed', { id: D.state.creatures[0].id }), code('not_yours'));
   await D.do('duelEnd', { duel: d.duel, acts: [] }, 40000);
-  C.now = D.now; const h = await C.do('hello'); assert.deepEqual(h.visits, { n: 1, got: { dumplings: 1 } }); assert.equal((await C.do('hello')).visits, undefined);
+  C.now = D.now; const h = await C.do('hello'); assert.deepEqual(h.visits, { n: 1, got: { crystals: 1 } }); assert.equal((await C.do('hello')).visits, undefined);
   for (const vs of ['r:nobody', 'r:' + S.el, "r:' or 1=1 --", 'r:' + S.di]) await assert.rejects(D.do('duel', { vs }), code('gone'));
   await assert.rejects(D.do('duelEnd', { duel: 'nonsense', acts: [] }), code('gone'));
   await sql`update public.staff set active = false where id = ${S.cy}`; assert.ok(!(await seen()).some(x => x.name === 'Cy')); // no longer works here
