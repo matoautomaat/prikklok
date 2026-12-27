@@ -52,14 +52,14 @@ export const mostBy = (F, e) => e.life === undefined && MOST[e.boss] ? MOST[e.bo
 const SMALL = { krakel: .55, diepbek: .55, holle: .6 }; // MOUNTAIN
 export const LORDS = { knell: 1.22, ozmarel: .87, vhorrak: .53, vesper: .82 }; // in the open, without the gifts of a run, as hard as the other giants (measured with one and the same clumsy player)
 // The yards of the demon castle, by level: [level, so many times the life of a small one, of a big one, so many times as hard]. Between two of them it goes evenly. Not for who a lord calls.
-export const YARD = { at: [[9, 30, 4, 9.5], [11, 28, 5, 12], [16, 20, 8, 9.5], [22, 20, 6, 9.2], [28, 16, 5.8, 9], [33, 9, 5, 5.5]], most: .35 }; // most: one blow of a yard never takes a greater share of your life
+export const YARD = { at: [[9, 30, 4, 14], [11, 28, 5, 16], [16, 20, 8, 12], [22, 20, 6, 10], [28, 18, 6, 14], [33, 9, 5, 8]], most: .35, plain: .069, called: .19 }; // most: one blow of a yard never takes a greater share of your life. plain, called: a normal attack nobody can dodge counts for so much in a yard, and of who a lord calls
 export function yardOf(level) {
   const l = YARD.at, n = Math.max(1, l.findIndex(q => level <= q[0])), i = level > l.at(-1)[0] ? l.length - 1 : n, a = l[i - 1], b = l[i], k = Math.max(0, Math.min(1, (level - a[0]) / (b[0] - a[0])));
   return { small: a[1] + (b[1] - a[1]) * k, big: a[2] + (b[2] - a[2]) * k, hard: a[3] + (b[3] - a[3]) * k };
 }
 const inYard = (F, e) => e.demon && F.horde?.keep && !F.horde.boss;
 export function weightOf(F, e) {
-  if (e.demon) return F.horde?.keep ? theirs(F, e) * (inYard(F, e) ? yardOf(F.horde.level).hard : LORDS[e.species] || 1) : 1; // WICKS; in the open castle your level counts
+  if (e.demon) return F.horde?.keep ? theirs(F, e) * (inYard(F, e) ? yardOf(F.horde.level).hard : LORDS[e.species] || 1) * (e.cue?.plain ? (inYard(F, e) ? YARD.plain : YARD.called) : 1) : 1; // WICKS; in the open castle your level counts
   const deep = e.life !== undefined; // a room of Lantern Deep
   if (e.boss && !deep) { const k = HARDER.giant[e.boss] || 1; return (Array.isArray(k) ? k[e.phase - 1] : k) * theirs(F, e); } // PERIL: one number, or one for each act: the first teaches
   if (e.boss) return SMALL[e.boss] || 1; // MOUNTAIN

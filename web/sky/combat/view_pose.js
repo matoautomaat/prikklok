@@ -319,7 +319,7 @@ export function createPose() {
     if (mode?.kind === 'swing' && stop < 0 && elapsed < mode.duration) { stop = elapsed; still = options?.reduced ? min(.04, length) : length; }
     recoil = 0; weight = min(1.1, .3 + length * 8);
   }, hurt(e) {
-    if (e?.normal && mild === 1 && kick < .22) return; mild = e?.normal ? .42 : 1; // STRIKES
+    if (e?.plain && mild === 1 && kick < .22) return; mild = e?.plain ? .42 : 1; // STRIKES
     kick = 0; push = 1; tilt = 0;
     if (!e?.from || !fight) return;
     // Away from where it came: over your heels from the front, forward from behind, aside from the side.

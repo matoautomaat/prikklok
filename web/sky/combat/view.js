@@ -17,7 +17,7 @@ import { express } from './view_beast.js';
 import { createImpact } from './view_impact.js';
 import { hits } from './sound_hits.js';
 import { clipOf, createTells } from './view_tells.js';
-import { strikeOf } from './view_strike.js';
+import { strikeOf, struckBy } from './view_strike.js';
 import { createFarewell } from './view_win.js';
 import { SKILLS } from './rt_skills.js';
 import { createGiants } from './view_giant.js'; // GIANT
@@ -99,10 +99,13 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const QUIET = new Set(['cast', 'arc', 'impact', 'shield', 'heal', 'dodge', 'spell']); // SPELLS-1: of a spell with its own picture (view_spells.js) the general flash is not shown
   // STRIKES: a plain blow. Only the thing that touches you, a small flinch, a dull sound (view_strike.js, sound_strike.js); no ring, no slash, no burst.
   function plain(e) {
-    const E = e.from, you = prev?.player; if (e.type === 'strike') return true; if (e.type === 'hurt' && e.normal) { player.hurt(e); impact.hurt(e); return true; }
-    if (e.type !== 'struck' && !(e.type === 'shot' && e.fly > 0) || !you || !E) return false;
-    const B = beast(E), s = strikeOf(E); if (e.type === 'shot') tells.strikes.shot(E, B, you, e.fly || .3); else if (e.landed !== false) tells.strikes.land(B, E, e.kind || s?.kind || 'bite', you, (e.side || s?.side || 1) < 0); if (e.landed !== false) knock.cue(e, prev); return true;
+    const E = e.from, you = prev?.player; if (!e.plain || !E || !you || !['warn', 'impact', 'hurt', 'shot'].includes(e.type)) return false;
+    if (e.type === 'shot') { tells.strikes.shot(E, beast(E), you, e.fly, e.reach); knock.cue(e, prev); }
+    else if (e.type === 'hurt') { const s = struckBy(e); player.hurt(e); tells.strikes.land(beast(E), E, s.kind, you, s.side < 0); knock.cue(e, prev); }
+    return true;
   }
+  const thrown = new WeakSet(); // the shots that have left
+  function shoot(e) { const s = strikeOf(e); if (s?.kind !== 'shot' || !e.cue || s.t < s.wind || thrown.has(e.cue)) return; thrown.add(e.cue); plain({ type: 'shot', plain: true, from: e, fly: max(.05, e.cue.duration - s.t), reach: e.cue.range }); }
   function cue(e) {
     if (e.type === 'cast' && e.skill && (!e.from || e.from === prev.player)) { const r = rampOf(whose, e.skill); if (r) look.own(r, SKILLS[e.skill]?.element); charged = { el: r ? 'own' : elementOf(e.element || SKILLS[e.skill]?.element), until: age + 3.2 }; } // LOOK
     if (plain(e)) return; // STRIKES
@@ -389,7 +392,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       courier(F, m, options);
       steps.draw(F, dt, { low, reduced, weapon: m, height: F.player.y + .7 }); // DODGE
       upNext = F.target && F.enemies.length > 1 ? nextOf(F) : null; // SCREEN: once a picture, not once an animal
-      for (const e of F.enemies) creature(F, e, dt);
+      for (const e of F.enemies) { shoot(e); /* STRIKES */ creature(F, e, dt); }
       for (const f of flashes) after(f, dt);
       dark()?.draw(F, dt, { low, reduced }); // WICKS
       tells.draw(dt); tricks.draw(F, dt, { low, reduced }); // HIT

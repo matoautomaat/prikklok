@@ -1,8 +1,8 @@
 // STRIKES: the plain blow of an animal, the one without a red mark that simply lands when you are near: how its body does it, and the small mark where it
 // touches you. Clearly less than an ability: no ring, no glint before it, nothing on the ground. Only looks: when it lands is decided by the rules.
-//   strikeOf(e) -> { kind, t, wind, back, side, n, key } or null: the one place that knows how the rules tell it (e.strike, or a friend's in echo/mates_foes.js)
+//   strikeOf(e) -> { kind, t, wind, back, side, key } or null: the one place that knows how the rules tell it (e.cue with plain: true, or a friend's e.strike in echo/mates_foes.js)
 //   strikeClip(B, kind, left)   its pose; contact is at WIND, in seconds     strikeAt(s)   where the clip stands at that moment
-//   createStrikes({ ink, bone, right, up }) -> { shot(e, B, you, seconds), land(B, e, kind, you, left) -> where, draw(dt), clear() }
+//   createStrikes({ ink, bone, right, up }) -> { shot(e, B, you, seconds, reach), land(B, e, kind, you, left) -> where, draw(dt), clear() }
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { compile } from '../echo/beasts/_move.js';
 import { single } from './view_habits.js';
@@ -10,15 +10,26 @@ import { kindOf as natureOf, mirror, planOf } from './view_moves.js';
 
 const { sin, cos, PI, min, max, hypot } = Math, TAU = PI * 2;
 export const WIND = .25, KINDS = ['bite', 'claw', 'butt', 'peck', 'slap', 'shot'];
-// What suits each of them. The rules say it too (e.strike.kind); this is for who says nothing.
+// What suits each of them.
 export const KIND_OF = {
   vonkel: 'bite', theepo: 'shot', porsela: 'claw', zijdra: 'shot', bambas: 'claw', mosso: 'claw', vliero: 'peck', tingel: 'shot', dakko: 'claw', geodor: 'butt',
-  lumi: 'bite', inkra: 'bite', kwaki: 'butt', zegella: 'butt', lotil: 'bite', snippo: 'bite', trommo: 'slap', oeli: 'claw', sleet: 'peck', lampio: 'slap',
+  lumi: 'bite', inkra: 'bite', kwaki: 'butt', zegella: 'butt', lotil: 'shot', snippo: 'bite', trommo: 'slap', oeli: 'shot', sleet: 'peck', lampio: 'shot',
   wickimp: 'claw', wickblister: 'butt', wickcantor: 'shot', wickslag: 'butt', wicktoller: 'slap', wicklamp: 'shot', wickpurse: 'slap', wickwarden: 'butt', wicktwin: 'slap', wickkite: 'claw',
 };
+// How a kind strikes: far off it shoots, whatever it is; one that only shoots and stands close gives a slap.
+export const kindFor = (e, far) => far ? 'shot' : KIND_OF[e?.species] === 'shot' ? 'slap' : KIND_OF[e?.species] || 'bite';
+export const FLIGHT = .26; // seconds a shot is on its way: it leaves so long before the rules let it land
+const boltOf = q => q?.move === 'bolt', turnOf = e => (e.sequence || 0) & 1 ? 1 : -1; // left and right in turn
 export function strikeOf(e) {
-  const s = e?.strike; if (!s || !(e.hp > 0) || e.stun > 0 || e.broken > 0) return null;
-  return { kind: KINDS.includes(s.kind) ? s.kind : KIND_OF[e.species] || 'bite', t: s.t || 0, wind: s.wind || WIND, back: s.back || .35, side: s.side || 1, n: s.n || 0, key: s };
+  if (!e || !(e.hp > 0) || e.stun > 0 || e.broken > 0) return null; const q = e.cue;
+  if (q) return q.plain ? { kind: kindFor(e, boltOf(q)), t: q.t, wind: max(.12, q.duration - (boltOf(q) ? FLIGHT : 0)), back: .35, side: turnOf(e), key: q } : null; // your own fight: rt_plain.js, rt_demons.js
+  const s = e.strike; return s ? { kind: KINDS.includes(s.kind) ? s.kind : kindFor(e), t: s.t || 0, wind: s.wind || WIND, back: s.back || .35, side: s.side || 1, key: s } : null; // a friend's
+}
+// The event 'hurt' of a plain blow -> what touched you, and with which side.
+export const struckBy = v => ({ kind: kindFor(v.from, !!v.shape?.projectile), side: turnOf(v.from || {}) });
+// The rules forget a blow the moment it lands; its body still has to go back. Broken off before that: nothing more.
+export function afterOf(last, e, dt) {
+  if (!last || e.cue || !(e.hp > 0) || e.stun > 0 || e.broken > 0 || last.t < last.wind - .15) return null; const t = max(last.t, last.wind) + dt; return t > last.wind + last.back ? null : { ...last, t };
 }
 export const strikeAt = s => s.t < s.wind ? s.t / s.wind * WIND : WIND + s.t - s.wind;
 
@@ -47,11 +58,8 @@ const KIND = {
   lumi: { bite: { c: { ap: 40, ae: 80, ear: -40 }, h: { np: 14, ap: 60 } } },
   inkra: { bite: { c: { np: -34, hp: 18, fwd: -.18, roll: 9 }, h: { np: 32, hp: 10, up: -.08, pitch: 22 }, f: { np: 8, pitch: 4 } } },
   kwaki: { butt: { c: { y: -.12, sq: -.13, np: 6, hp: 6, pitch: 0 }, m: { up: .1, sq: .1, np: 4, hp: 6, pitch: -6, hz: -.12 }, h: { up: .03, sq: .05, np: 10, hp: 8, pitch: -4, hz: -.08 }, f: { up: 0, sq: -.12, np: -4, y: -.05, hz: 0 } } }, // the frog throws its belly and its bowl against you
-  lotil: { bite: { c: { np: -14, z: -.06 }, m: { np: 0, z: .06 }, h: { np: 5, hp: -4, z: .1, pitch: 2 }, f: { np: 4 } } },
   snippo: { bite: { c: { hr: 20, np: -30, open: .9 }, h: { hr: -12, up: .03 }, f: { hr: 18 } } },
-  oeli: { claw: { c: { up: .24 }, m: { up: .26, hry: .2 }, h: { up: .18, hry: .24, hrz: .42, pitch: -24, hly: .16, hlz: .3, hlp: -30, fwd: .06 }, f: { up: .04, hly: 0, hlz: 0 } } },
   sleet: { peck: { c: { np: -34, hp: 24, wf: -.3, w: 12 }, h: { np: 27, hp: 0, pitch: 12, y: -.02, open: 0 }, f: { np: -4, wf: 0, w: 0 } } },
-  lampio: { slap: { c: { yaw: -46, pitch: 8, w: 34 }, m: { yaw: 40 }, h: { spin: 165, yaw: 0, roll: -8, twist: 0, glow: .8 }, f: { spin: 330, yaw: 0, roll: 0, twist: 0 } } }, // once round: the tail hits
   zegella: { butt: { m: { np: 4 }, h: { np: 12, z: .1 } } },
   geodor: { butt: { c: { fry: .1, frp: 24, np: 24 }, m: { fry: .14, np: 34 }, h: { np: 34, hp: 26 }, f: { np: -8, hp: -10 } } },
   trommo: { slap: { c: { bend: -4 }, h: { are: 6 } } },
@@ -61,7 +69,7 @@ const KIND = {
 };
 // How far the part that touches you comes in front of its middle at the contact, in metres (young, grown): measured on the drawn body, art/sky/beasts/strikes.cjs ... reach.
 export const REACH = {
-  vonkel: [0.67, 0.77], porsela: [0.56, 1.28], bambas: [0.9, 0.82], mosso: [0.59, 1.1], vliero: [0.44, 0.68], dakko: [0.59, 1.06], geodor: [0.8, 1.24], lumi: [0.43, 0.52], inkra: [0.82, 1.23], kwaki: [0.49, 0.83], zegella: [0.74, 1.12], lotil: [0.96, 1.82], snippo: [0.58, 0.99], trommo: [0.42, 0.95], oeli: [0.49, 0.99], sleet: [0.66, 1.67], lampio: [0.52, 0.79],
+  vonkel: [0.67, 0.77], porsela: [0.56, 1.28], bambas: [0.9, 0.82], mosso: [0.59, 1.1], vliero: [0.44, 0.68], dakko: [0.59, 1.06], geodor: [0.8, 1.24], lumi: [0.43, 0.52], inkra: [0.82, 1.23], kwaki: [0.49, 0.83], zegella: [0.74, 1.12], snippo: [0.58, 0.99], trommo: [0.42, 0.95], sleet: [0.66, 1.67],
   wickimp: [1.08, 0.37], wickblister: [2.05, 0.55], wickslag: [1.77, 0.86], wicktoller: [2.43, 0.79], wickpurse: [1.04, 0.37], wickwarden: [1.91, 0.89], wicktwin: [1.73, 0.83], wickkite: [0.95, 1.06],
 };
 const front = (B, kind) => (KIND_OF[B.id] === kind && REACH[B.id]?.[B.stage] ? REACH[B.id][B.stage] * B.size / B.tall : B.r * (B.size / B.tall) * 1.1);
@@ -105,7 +113,7 @@ export function createStrikes({ ink, bone, right, up, lens = null }) { // lens: 
     h.at.set(you.x + x / l * .3, min(y + 1.35, max(y + .38, a.y)), you.z + z / l * .3); const R = right(), side = h.at.x * R.x + h.at.z * R.z - you.x * R.x - you.z * R.z; if (Math.abs(side) < .24) h.at.addScaledVector(R, (side || (left ? -.01 : .01)) > 0 ? .24 - side : -.24 - side); /* straight before you your own back would hide it: then beside your ribs */ Object.assign(h, { left: 1, kind, turn: left ? -1 : 1, col: kind === 'shot' ? FLIES[e.species] || FLY : null, size: min(1.25, max(.85, .75 + (B?.h || .8) * .25)) * (lens ? min(2, max(1, lens.position.distanceTo(h.at) / 4.2)) : 1) });
     return h.at;
   }
-  function shot(e, B, you, time) { const s = shots[fly++ % shots.length]; if (B?.body) { bone(s.from, B, ...HEAD); const h = B.root.rotation.y; s.from.x += sin(h) * B.r * .5; s.from.z += cos(h) * B.r * .5; } else s.from.set(e.x, (e.y || 0) + .7, e.z); s.old.copy(s.from); Object.assign(s, { left: 1, t: 0, time: max(.08, time), you, look: FLIES[e.species] || FLY }); }
+  function shot(e, B, you, time, reach = 99) { const s = shots[fly++ % shots.length]; if (B?.body) { bone(s.from, B, ...HEAD); const h = B.root.rotation.y; s.from.x += sin(h) * B.r * .5; s.from.z += cos(h) * B.r * .5; } else s.from.set(e.x, (e.y || 0) + .7, e.z); s.old.copy(s.from); Object.assign(s, { left: 1, t: -1, time: max(.08, time), you, look: FLIES[e.species] || FLY, reach }); }
   // A piece of a circle seen from the lens, thick in the middle.
   function bow(at, r, from, to, w, col, alpha, flat = 1) {
     const R = right(), U = up(), n = 5; let ox, oy; for (let i = 0; i <= n; i++) { const t = from + (to - from) * i / n, x = cos(t) * r, y = sin(t) * r * flat; if (i) { b.copy(at).addScaledVector(R, ox).addScaledVector(U, oy); c.copy(at).addScaledVector(R, x).addScaledVector(U, y); ink.stroke(b, c, w * sin(PI * (i - .5) / n), col, alpha, 1); } ox = x; oy = y; }
@@ -124,7 +132,7 @@ export function createStrikes({ ink, bone, right, up, lens = null }) { // lens: 
     }
   }
   function flying(s, dt) {
-    s.t += dt; const u = min(1, s.t / s.time), [col, edge, shape, r] = s.look; a.set(s.you.x, (s.you.y || 0) + .95, s.you.z); const l = s.from.distanceTo(a) || 1; a.lerp(s.from, .28 / l); s.pos.lerpVectors(s.from, a, u); s.pos.y += sin(u * PI) * min(.45, l * .06);
+    s.t = s.t < 0 ? 0 : s.t + dt; /* its first picture is where it leaves */ const u = min(1, s.t / s.time), [col, edge, shape, r] = s.look; a.set(s.you.x, (s.you.y || 0) + .95, s.you.z); const l = s.from.distanceTo(a) || 1; a.lerp(s.from, max(.28 / l, 1 - s.reach / l)); /* out of its reach it falls short of you */ s.pos.lerpVectors(s.from, a, u); s.pos.y += sin(u * PI) * min(.45, l * .06);
     d.copy(s.pos).sub(a.lerpVectors(s.from, a, max(0, u - .22))); if (u > .04) { b.copy(s.pos).sub(d); b.y -= .03; ink.stroke(s.pos, b, r * 1.1, col, .5, .02); }
     if (shape === 'ring') { bow(s.pos, r, 0, PI, .07, col, 1); bow(s.pos, r, PI, TAU, .07, col, 1); for (let i = 0; i < 4; i++) ray(s.pos, age * 7 + i * PI / 2, 0, r * .7, .05, edge, 1); }
     else if (shape === 'leaf') { const t = age * 13; ray(s.pos, t, 0, r * 1.3, .12, col, 1); ray(s.pos, t + PI, 0, r * 1.3, .12, col, 1); ray(s.pos, t, 0, r, .04, edge, 1); ray(s.pos, t + PI, 0, r, .04, edge, 1); }
