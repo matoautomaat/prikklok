@@ -316,7 +316,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   // The rock under the turf. A cloth of broken blocks (the model 'cliff', 12 m wide and 9 m high) goes round the edge: straight
   // where you can walk or run along it, then it draws in and hangs down; where two sides meet it stops, and that is the keel.
   function cliffs(s, loops, lands, R, tag) {
-    const away = { pos: [], nor: [], idx: [], extra: { color: [], uv: [] } };
+    const away = { pos: [], nor: [], idx: [], extra: { color: [], uv: [] } }, thinnest = { pos: [], nor: [], idx: [], extra: { color: [], uv: [] } };
     // The invisible underside can extend hundreds of metres. Walk its
     // inward normals over the distance grid made by topOf, at a coarser
     // spacing. dist still evaluates the exact outline at the waterline.
@@ -336,28 +336,29 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
         const go = P => { const g = Math.min(ins, P.max) / stride, j = Math.floor(g), r = g - j, j1 = Math.min(j + 1, P.xs.length - 1); e[0] = P.xs[j] * (1 - r) + P.xs[j1] * r; e[1] = P.zs[j] * (1 - r) + P.zs[j1] * r; }; go(A); let x = e[0] * (1 - t), z = e[1] * (1 - t); go(B); x += e[0] * t; z += e[1] * t;
         const low = smooth(k - 0.4, k + 1.2, d), swell = 0.75 + 0.5 * Math.sin(f * 0.31 + seed) * Math.sin(f * 0.13 + seed * 2), hh = v < 0.05 ? -0.06 : (clamp(h * 0.35, -0.15, 0.12) * (1 - low) + h * swell * low) * (1 - 0.75 * smooth(0.5, 1, ins / Math.max(mx, 0.5))) - past;
         out[0] = x + (A.ox * (1 - t) + B.ox * t) * hh; out[1] = (A.y * (1 - t) + B.y * t) - 0.10 - d * (1 + 0.20 * low * Math.sin(x * 0.62 + seed) * Math.cos(z * 0.55 - seed)); out[2] = z + (A.oz * (1 - t) + B.oz * t) * hh; out[3] = d / H; };
-      const make = (cloth, name) => { const up = name === 'cliff' ? 0 : name === 'cliff_only' && !tag ? 0 : 0.09;  const C = cloth.attributes.position, uvs = cloth.attributes.uv, ix = cloth.index, one = weld(cloth), pos = [], nor = [], col = [], uv = [], idx = [], V = [], A = new THREE.Vector3(), B = new THREE.Vector3(), spot = [], id = []; // every corner once (it is flat all the same, see the paint), so a quarter of the memory and of the work
+      const make = (cloth, name, to = away) => { const up = name === 'cliff' ? 0 : name === 'cliff_only' && !tag ? 0 : 0.09;  const C = cloth.attributes.position, uvs = cloth.attributes.uv, ix = cloth.index, one = weld(cloth), pos = [], nor = [], col = [], uv = [], idx = [], V = [], A = new THREE.Vector3(), B = new THREE.Vector3(), spot = [], id = []; // every corner once (it is flat all the same, see the paint), so a quarter of the memory and of the work
         for (let m = 0; m < many; m++) { spot.length = id.length = 0; for (let i = 0; i < ix.count; i += 3) { for (let k = 0; k < 3; k++) { const q = one[ix.getX(i + k)]; let v = spot[q]; if (!v) { at(C.getX(q) + m * 12, -C.getY(q), C.getZ(q), v = spot[q] = []); if (up && C.getY(q) > -0.05) v[1] += up; } V[k] = v; } A.set(V[1][0] - V[0][0], V[1][1] - V[0][1], V[1][2] - V[0][2]); B.set(V[2][0] - V[0][0], V[2][1] - V[0][1], V[2][2] - V[0][2]); A.cross(B); const area = A.length(); if (area < 0.004) continue; A.divideScalar(area);
           for (let k = 0; k < 3; k++) { const q = one[ix.getX(i + k)], v = V[k], d = v[3]; let n = id[q]; if (n === undefined) { n = id[q] = pos.length / 3; const c = (0.62 + 0.38 * smooth(0, 0.07, d)) * (1.04 - 0.46 * smooth(0.25, 1.0, d)); pos.push(v[0], v[1], v[2]); nor.push(0, 0, 0); { const q = s.tint || ONE; col.push(c * (1.02 - 0.06 * d) * q[0], c * q[1], c * (1 + 0.10 * d) * q[2]); } /* tint: its own colour of rock; red below 0.86 of blue also takes the hanging moss away */ uv.push(uvs.getX(q), uvs.getY(q)); } nor[n * 3] += A.x; nor[n * 3 + 1] += A.y; nor[n * 3 + 2] += A.z; idx.push(n); } } }
         for (let i = 0; i < nor.length; i += 3) { const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1; nor[i] /= l; nor[i + 1] /= l; nor[i + 2] /= l; }
-        if (name) add(s2b.get(s), name + tag, pos, nor, idx, { color: col, uv }); else add({ buf: { away } }, 'away', pos, nor, idx, { color: col, uv }); };
+        if (name) add(s2b.get(s), name + tag, pos, nor, idx, { color: col, uv }); else add({ buf: { away: to } }, 'away', pos, nor, idx, { color: col, uv }); };
       if (hides) { // behind a high wall hangs a plain cloth of the same rock, 1.6 m in: the blocks have slits in tight corners and there is nothing behind them any more
         const pos = [], nor = [], col = [], uv = [], idx = [], q = s.tint || ONE, step = Math.max(1, Math.round(n / Math.round(n / 5))); for (let i = 0; i < n; i += step) { const A = line[i], B = line[Math.min(i + step, n) % n]; if (Math.min(A.keep, B.keep) < 4.5) continue; const m = pos.length / 3;
           for (const [P, u] of [[A, i / 15], [B, (i + step) / 15]]) for (const k of [0.3, P.keep]) { pos.push(P.x - P.ox * 1.6, P.y - k, P.z - P.oz * 1.6); nor.push(P.ox, 0, P.oz); col.push(0.72 * q[0], 0.72 * q[1], 0.75 * q[2]); uv.push(u, 1 - k / P.keep * 0.69); }
           const face = (B.z - A.z) * A.ox - (B.x - A.x) * A.oz; idx.push(...(face > 0 ? [m, m + 2, m + 1, m + 2, m + 3, m + 1] : [m, m + 1, m + 2, m + 2, m + 1, m + 3])); }
         if (idx.length) { add(s2b.get(s), 'cliff_only' + tag, pos, nor, idx, { color: col, uv }); if (tag) add({ buf: { away } }, 'away', pos, nor, idx, { color: col, uv }); } }
-      if (T.blades) make(model.cliff, 'cliff'); make(model.cliff_lo, T.blades ? 'cliff_lo' : 'cliff_only'); if (tag) make(farCloth(), '');
+      if (T.blades) make(model.cliff, 'cliff'); make(model.cliff_lo, T.blades ? 'cliff_lo' : 'cliff_only'); if (tag) make(farCloth(), ''); if (tag && s.vast) make(farCloth(true), '', thinnest);
     }
-    away.idx = bare(away); if (away.idx.length) { const q = strew(cliff(), away, { color: [away.extra.color, 3], uv: [away.extra.uv, 2] }, { name: 'cliff', side: s.vast ? TILE : 16 }); if (s.vast) tiled(q, true); else isles[isles.length - 1].show.push(q); }
+    away.idx = bare(away); if (away.idx.length) { const q = strew(cliff(), away, { color: [away.extra.color, 3], uv: [away.extra.uv, 2] }, { name: 'cliff', side: s.vast ? TILE : 16 }); if (s.vast) tiled(q, true); else isles[isles.length - 1].show.push(q);
+      thinnest.idx = bare(thinnest); if (thinnest.idx.length) { const e = tiled(strew(cliff(), thinnest, { color: [thinnest.extra.color, 3], uv: [thinnest.extra.uv, 2] }, { name: 'cliff', side: TILE }), true); e.last = q.thin = true; } } // beyond LAST metres the rock too once more, in blocks of four metres
   }
   // which corner of a cloth is the first one on that spot with that place in the picture
   const welded = new Map(); function weld(g) { let l = welded.get(g); if (l) return l; const p = g.attributes.position, u = g.attributes.uv, seen = new Map(); l = new Uint32Array(p.count); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i), u.getX(i), u.getY(i)].map(v => Math.round(v * 2048)).join(); if (!seen.has(k)) seen.set(k, i); l[i] = seen.get(k); } welded.set(g, l); return l; }
   // the same cloth once more in blocks of two metres, for isles far away
-  const ONE = [1, 1, 1]; let cloth2 = null; function farCloth() {
-    if (cloth2) return cloth2; const A = model.cliff_lo.attributes.position, X = 6, Y = [0, -1.5, -3.6, -6.2, -9], pos = [], uv = [], idx = [];
-    for (let j = 0; j < Y.length; j++) for (let i = 0; i <= X; i++) { const x = i % X * 2; let h = 0, n = 0; for (let k = 0; k < A.count; k++) { const dx = Math.abs(A.getX(k) - x), w = Math.max(0, 1.2 - Math.min(dx, 12 - dx)) * Math.max(0, 1.4 - Math.abs(A.getY(k) - Y[j])); h += A.getZ(k) * w; n += w; } pos.push(i * 2, Y[j], n ? h / n : 0); uv.push(i / X, 1 + Y[j] / 9); }
+  const ONE = [1, 1, 1]; const cloths = []; function farCloth(vast = false) { // vast: blocks of four metres and two rows, for what is beyond LAST
+    if (cloths[+vast]) return cloths[+vast]; const A = model.cliff_lo.attributes.position, X = vast ? 3 : 6, W = 12 / X, Y = vast ? [0, -6.2, -9] : [0, -1.5, -3.6, -6.2, -9], pos = [], uv = [], idx = [];
+    for (let j = 0; j < Y.length; j++) for (let i = 0; i <= X; i++) { const x = i % X * W; let h = 0, n = 0; for (let k = 0; k < A.count; k++) { const dx = Math.abs(A.getX(k) - x), w = Math.max(0, 1.2 - Math.min(dx, 12 - dx)) * Math.max(0, 1.4 - Math.abs(A.getY(k) - Y[j])); h += A.getZ(k) * w; n += w; } pos.push(i * W, Y[j], n ? h / n : 0); uv.push(i / X, 1 + Y[j] / 9); }
     for (let j = 0; j < Y.length - 1; j++) for (let i = 0; i < X; i++) { const a = j * (X + 1) + i, b = a + X + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
-    cloth2 = new THREE.BufferGeometry(); cloth2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cloth2.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); cloth2.setIndex(idx); return cloth2;
+    const g = cloths[+vast] = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
   }
   // Grass and creepers that hang over the edge.
   function hanging(s, loops, R, lands) {
