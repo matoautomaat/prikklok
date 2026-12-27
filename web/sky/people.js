@@ -80,7 +80,7 @@ const BACK = {
   asami: { at: V(-0.165, 0.13, -0.182), dir: V(0.62, -0.784, 0.02).normalize(), turn: 0.4 }, // outside her hair
   masker: { at: V(-0.12, 0.12, -0.215), dir: V(0.42, -0.905, -0.06).normalize(), turn: 0.4 }, // where it comes from when he opens it: folded it is under his cloak, so not seen
 };
-const SLIM = { asami: 0.34, masker: 0.5 }, UNDER = { masker: true }, GATHER = { masker: { x_cl2: 0.16, x_cm2: 0.16, x_cr2: 0.16, x_k3: 0.10, x_k2: 0.34, x_k4: 0.34, x_m2: 0.5, x_m3: 0.2, x_m4: 0.5, x_k0: 1, x_k1: 1, x_k5: 1 } }; // under: the folded umbrella is not seen; gather: who sits or rides holds his cloak and the back of his robe together (how long each part stays), so that it lies on no seat and in no back. // a long skirt: the panels at the sides follow the legs forward more than outward
+const SLIM = { asami: 0.34, masker: 0.5 }, UNDER = { masker: true }, GATHER = { asami: { x_k0: [0.55, 1, 0.8], x_k1: [0.55, 1, 0.8], x_k5: [0.55, 1, 0.8], x_k2: [0.6, 0.7, 0.6], x_k4: [0.6, 0.7, 0.6], x_k3: [0.6, 0.5, 0.6], x_m0: [0.8, 1.1, 0.8], x_m1: [0.8, 1.1, 0.8], x_m5: [0.8, 1.1, 0.8] }, masker: { x_cl2: 0.16, x_cm2: 0.16, x_cr2: 0.16, x_k3: 0.10, x_k2: 0.34, x_k4: 0.34, x_m2: 0.5, x_m3: 0.2, x_m4: 0.5, x_k0: [0.5, 0.7, 0.6], x_k1: [0.5, 0.7, 0.6], x_k5: [0.5, 0.7, 0.6], x_m0: [0.7, 0.7, 0.7], x_m1: [0.7, 0.7, 0.7], x_m5: [0.7, 0.7, 0.7] } }; // under: the folded umbrella is not seen; gather: who sits or rides holds his cloak and the back of his robe together (how long each part stays), so that it lies on no seat and in no back. // a long skirt: the panels at the sides follow the legs forward more than outward
 const UP = V(0, 1, 0), HAND = { at: V(...SHAFT.at), q: new Quaternion().setFromUnitVectors(UP, V(...SHAFT.dir).normalize()) };
 for (const b of Object.values(BACK)) b.q = new Quaternion().setFromUnitVectors(UP, b.dir).multiply(new Quaternion().setFromAxisAngle(UP, b.turn));
 
@@ -129,7 +129,7 @@ const EYE = { lan: 1.3455, bo: 1.3635, xin: 1.3941, asami: 1.3457, masker: 1.345
 const SWAP = {
   worn: [[], [
     ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'float skA = diffuseColor.a / max( opacity, 0.01 ), skK = smoothstep( 0.76, 0.66, skA ), skG = clamp( ( 1.0 - skA ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],
-    ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.16, 0.83, 0.82 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ); shade = mix( shade, k, skK ); }\n  vec3 sun = skSunCol'],
+    ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.07, 0.91, 0.88 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ); shade = mix( shade, k, skK ); }\n  vec3 sun = skSunCol'],
     ['skQ.w * sat )', 'skQ.w * sat * ( 1.0 - skK ) )'],
     ['* skSunCol * p * lit * skP.x', '* skSunCol * p * lit * ( skP.x + skG * 1.1 )'],
     ['skP.y * ( pow( nh, 5.0 )', '( skP.y + skG * 0.45 ) * ( pow( nh, 5.0 )'],
@@ -258,7 +258,7 @@ export async function createPeople(scene, look) {
   const leg = (bone, out) => { d.set(0, -1, 0.02).applyQuaternion(bone.quaternion); return Math.atan2(d.x * out.x + d.z * out.z, Math.max(0.12, -d.y)); };
   const FRONT = V(0, 0, 1);
   function gather(c, dt) { // both legs forward: he sits
-    const on = Math.min(leg(c.bones.thigh_l, FRONT), leg(c.bones.thigh_r, FRONT)) > 0.75; c.held = c.fresh ? +on : clamp(c.held + (on ? 5 : -3) * dt, 0, 1); const k = c.held * c.held * (3 - 2 * c.held); for (const [q, y] of c.gather) q.scale.set(1 - (y < 1 ? 0.08 : 0.34) * k, 1 - (1 - y) * k, 1 - 0.08 * k);
+    const on = Math.min(leg(c.bones.thigh_l, FRONT), leg(c.bones.thigh_r, FRONT)) > 0.75; c.held = c.fresh ? +on : clamp(c.held + (on ? 5 : -3) * dt, 0, 1); const k = c.held * c.held * (3 - 2 * c.held); const lap = c.sat ? 0.55 : 1; for (const [q, y] of c.gather) if (y.length) q.scale.set(1 - (1 - y[0]) * k, 1 - (1 - y[1] * (y[1] > 1 ? lap : 1)) * k, 1 - (1 - y[2]) * k); else q.scale.set(1 - (y < 1 ? 0.08 : 0.34) * k, 1 - (1 - y) * k, 1 - 0.08 * k);
   }
   const LOW = new Set(['belly', 'slide', 'roll', 'land_hard']);
   function swing(c, dt, t) {

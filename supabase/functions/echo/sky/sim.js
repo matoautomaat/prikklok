@@ -68,12 +68,32 @@ function probe(s, x, z, y) { // y: how high you are, for rock whose outline chan
   return q;
 }
 
+// Is there room for you beside, on or under this one thing at (x, z)?
+function room(s, p, x, z, H) { probe(s, x, z, p.y + 0.6); return q.d >= P.R || p.y >= q.top - (p.ground ? P.STEP : 0.05) || p.y + H <= q.top - s.h + 0.16; }
+
 // The height of the floor under a point, or -Infinity. (Land: its height is the quick question, its outline the slow one, so a
 // land that is too high or too low is left out before the outline is asked. Here and in move().)
 export function floorAt(C, x, z, y, foot = 0) {
   let top = -Infinity;
   const near = C.near(x, z); for (let i = 0; i < near.length; i++) { const s = near[i]; if (s.gone) continue; if (s.kind === 'land') { const h = s.top(x, z); if (!(h <= y + P.STEP && h > top)) continue; } probe(s, x, z, y); if (q.d <= foot && q.top <= y + P.STEP && q.top > top) top = q.top; }
   return top;
+}
+
+// Is this spot inside something that stands here (a cliff, a trunk, a wall)? Only what reaches from under your head to above your knees counts
+export function inside(C, x, h, z) {
+  for (const s of C.near(x, z)) {
+    if (s.gone) continue; const dx = x - s.cx, dz = z - s.cz, top = s.kind === 'land' ? s.top(x, z) : s.kind === 'ramp' ? Math.max(s.y0, s.y1) : s.cy; if (top < h + 0.8 || top - s.h > h + 1.7) continue;
+    if (s.kind === 'land') { if (s.sd(x, z, h + 0.6) < 0) return true; continue; }
+    if (s.kind === 'cyl') { if (dx * dx + dz * dz < s.r * s.r) return true; continue; }
+    const c = s.turns ? Math.cos(s.cyaw) : 1, n = s.turns ? Math.sin(s.cyaw) : 0; if (Math.abs(dx * c - dz * n) < s.hx && Math.abs(dx * n + dz * c) < s.hz) return true;
+  }
+  return false;
+}
+// Is this where wild creatures live, or where a guard sees you? Nobody is put back there
+export function camped(C, x, y, z) {
+  for (const h of C.homes || []) { const r = h.r + 3, dx = x - h.x, dz = z - h.z; if (dx * dx + dz * dz < r * r && Math.abs(y - h.y) < 4) return true; }
+  for (const g of C.guards || []) { const r = (g.notice || 6) + 2, dx = x - g.x, dz = z - g.z; if (dx * dx + dz * dz < r * r && Math.abs(y - g.y) < 4) return true; }
+  return false;
 }
 
 export function createRace({ seed = 1, level = 1, runners = [], only = null, countdown = 3.2, course = null } = {}) {
@@ -103,9 +123,10 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
   const kind = p => level === 1 && !W.online && !p.bot; // a person alone in Mild
   function respawn(p) {
     p.fallsHere++; p.falls++;
-    // After some falls in one place the mountain gives you a hand.
+    // After some falls in one place the mountain gives you a hand. Not for who walks about alone without a clock: always back to where you last stood safely.
+    const free = kind(p) && !W.timed; if (free && p.calm > 0) p.last = null; // you came back and fell again without touching anything: that place is no good
     let help = false;
-    if (p.fallsHere >= (p.bot ? 3 : 3 + level) && p.cp < C.checkpoints.length - 1) { p.cp++; p.fallsHere = 0; help = true; if (!p.bot && (W.online || W.timed)) p.penalty = (p.penalty || 0) + 10; } // time only where times are compared (and the referee online wants to see it)
+    if (!free && p.fallsHere >= (p.bot ? 3 : 3 + level) && p.cp < C.checkpoints.length - 1) { p.cp++; p.fallsHere = 0; help = true; if (!p.bot && (W.online || W.timed)) p.penalty = (p.penalty || 0) + 10; } // time only where times are compared (and the referee online wants to see it)
     const k = C.checkpoints[p.cp], b = !help && kind(p) && p.last; // mild: back to where you last stood
     p.x = b ? b.x : k.x + (W.R() - 0.5) * 3; p.y = (b || k).y + 1.2; p.z = (b || k).z; p.vx = p.vy = p.vz = 0; p.yaw = Math.atan2(k.fx, k.fz);
     if (!p.bot && !p.remote) p.back = 0.6; // the thumb is still pushing: first land
@@ -266,7 +287,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       p.glide = true; p.buffer = 0; p.vy = Math.max(p.vy * 0.35, -(p.sink || P.FLOAT)); emit('glide', p); }
 
     // fall and go
-    const wasGround = !!p.ground, oy = p.y;
+    const wasGround = !!p.ground, ox = p.x, oy = p.y, oz = p.z;
     let G = P.G; for (const l of C.air) if (p.z < l.z1 && p.z > l.z0) G *= l.g; // on the moon you weigh less
     p.vy = Math.max(-P.MAXFALL, p.vy - G * (p.cut && inp.jump && !p.bot && Math.abs(p.vy) < 2.2 ? P.HANG : 1) * dt); // you hang a little at the top while you hold the button
     if (p.glide) { p.vy = Math.max(p.vy, -(p.sink || P.FLOAT)); /* sink: out of the cannon of the castle you come down a little faster (echo/cannon.js) */ }
@@ -338,7 +359,13 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
         p.y = bottom - H; p.vy = 0; continue;
       }
       if (!p.ground && p.vy <= 1 && q.top - p.y < 0.34 && !s.crush && !s.push && !s.climb && s.name !== 'high' && p.vx * q.nx + p.vz * q.nz < -0.5) { p.y = q.top; p.vy = 0; continue; } // you just missed the edge: we do not count that
-      const nx = q.nx, nz = q.nz, out = q.inside ? P.R - q.pen : P.R - q.d, t = q.top;
+      let nx = q.nx, nz = q.nz, out = q.inside ? P.R - q.pen : P.R - q.d; const t = q.top;
+      if (q.inside && q.pen < -0.1 && !s.crush && !s.push) { // deeper in it than anybody can walk in one step: you came from above or from below. Never out at its far side (that was 3 metres off the ship, 50 across Bellwater, through the front door of the haunted house)
+        if (!s.wall && p.y > bottom && t - p.y < 0.6) { p.y = t; if (p.vy < 0) p.vy = 0; continue; } // ground that rises faster than you do: you are on it
+        if (s.move || s.cy !== s.py) out = Math.min(out, 0.3); // it came to you: aside, but not in one blow
+        else if (!p.ground && p.y + H - bottom < 0.16) { p.y = bottom - H; if (p.vy > 0) p.vy = 0; continue; } // a roof that comes down as you go: your head stays under it
+        else { const x = p.x, z = p.z, way = room(s, p, ox, z, H) ? 1 : room(s, p, x, oz, H) ? 2 : room(s, p, ox, oz, H) ? 3 : 0; if (way) { out = 0; nx = way & 1 ? Math.sign(ox - x) : 0; nz = way & 2 ? Math.sign(oz - z) : 0; if (nx && nz) { nx *= Math.SQRT1_2; nz *= Math.SQRT1_2; } if (way & 1) p.x = ox; if (way & 2) p.z = oz; } else if (p.ground && (p.ground.move || p.ground.crush) && p.y < bottom) { p.y = bottom - H; p.ground = null; p.vy = 0; continue; } /* what you stand on lifts you against the roof: you stay under the roof, and it slips from under you */ else { out = Math.min(out, 0.3); if (s.kind === 'land') { const y = p.y + 0.6, a = s.sd(p.x + 0.05, p.z, y) - s.sd(p.x - 0.05, p.z, y), b = s.sd(p.x, p.z + 0.05, y) - s.sd(p.x, p.z - 0.05, y), l = Math.hypot(a, b); if (l > 1e-9) { nx = a / l; nz = b / l; } if (!s.wall && s.name !== 'high') { p.x += nx * out; p.z += nz * out; continue; } /* under a hill you keep your own speed */ } /* in the middle of a rock: out by the shortest way, not always to the east */ } } // otherwise it is a wall: along it, or back to where you were
+      }
       if (q.inside && s.crush) { p.x += nx * Math.min(out, 0.3); p.z += nz * Math.min(out, 0.3); } else { p.x += nx * out; p.z += nz * out; }
       const into = p.vx * nx + p.vz * nz;
       if (into < 0 && p.mantle <= 0) { p.vx -= nx * into; p.vz -= nz * into; }
@@ -431,12 +458,13 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
 
   // the last firm place somebody stood on, a step away from the edge
   function stood(p, s) {
-    if (s.move || s.push || s.crumble || s.blink || s.turns) return;
-    let x, z; const l = p.last ||= { x: 0, y: 0, z: 0 };
+    if (s.move || s.push || s.crumble || s.blink || s.vis || s.turns) return;
+    let x, z;
     if (s.kind === 'cyl') { const dx = p.x - s.x, dz = p.z - s.z, k = Math.min(1, Math.max(0, s.r - 1.2) / (Math.hypot(dx, dz) || 1)); x = s.x + dx * k; z = s.z + dz * k; }
     else { const ex = Math.max(0, s.hx - 1.2), ez = Math.max(0, s.hz - 1.2); x = clamp(p.x, s.x - ex, s.x + ex); z = clamp(p.z, s.z - ez, s.z + ez); }
     if (s.conv) z = s.z - Math.sign(s.conv[1]) * (s.hz - 1.2); // a belt: where it begins, or it carries you off before you have looked round
-    l.x = x; l.z = z; l.y = probe(s, x, z).top;
+    const y = probe(s, x, z).top; if (camped(C, x, y, z) || inside(C, x, y, z)) return;
+    const l = p.last ||= { x: 0, y: 0, z: 0 }; l.x = x; l.z = z; l.y = y;
   }
 
   // Old planks: they shake from the first step on them, fall, and come back later.

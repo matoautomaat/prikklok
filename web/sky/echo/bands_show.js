@@ -6,7 +6,7 @@ import { BANDS, areaOf } from './rules/wilds.js';
 import { YARDS, COURTS } from './rules/keep_places.js';
 
 export const COLORS = { easy: '#4d7f73', right: '#a8741a', hard: '#b5402f' };
-export const lvText = b => (b.up ? `Lv ${b[0]}+` : `Lv ${b[0]}-${b[1]}`); // up: it goes on from there
+export const lvText = b => (b.up ? `Lv ${b[0]}+` : b[0] === b[1] ? `Lv ${b[0]}` : `Lv ${b[0]}-${b[1]}`); // up: it goes on from there
 // hard: the weakest one there is three levels above you or more; easy: even the strongest is three or more below you
 export const tintOf = ([lo, hi], level) => (lo - level >= 3 ? 'hard' : level - hi >= 3 ? 'easy' : 'right');
 export const chip = (b, level) => `<i class="sky-lv is-${tintOf(b, level)}">${lvText(b)}</i>`;

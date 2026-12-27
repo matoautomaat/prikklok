@@ -118,7 +118,8 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
   function drop(q) { if (q.lent && !away.has(q.id)) { q.lent = false; back(q); } strip(q, true); q.bar.dispose(); }
   const lies = q => q.big && q.dead && q.B?.body && q.fade > 0; // a giant takes longer to go down than the fight is told
   const down = q => { for (const S of all.values()) for (const o of S.L) if (o !== q && o.id === q.id && lies(o)) return true; return false; }; // the same giant is still lying down from the fight before
-  function end(S, now = false) { S.brood?.dispose(); S.brood = null; const L = S.L; S.L = now ? [] : L.filter(lies); for (const q of L) if (!S.L.includes(q)) drop(q); for (const [k, v] of all) if (v === S) all.delete(k); if (S.L.length) { S.over ||= 'win'; all.set('end.' + S.P.id + '.' + S.n, S); } }
+  let seenFilm = false; // FINALE: whose film you are watching. He left or came back meanwhile and his fight is gone: his giant is beaten, it stays for the picture and then lies down
+  function end(S, now = false) { if (!now && seenFilm === S.P.id) for (const q of S.L) if (q.big && q.B?.body && !q.dead) { q.dead = true; q.E.hp = 0; } S.brood?.dispose(); S.brood = null; const L = S.L; S.L = now ? [] : L.filter(lies); for (const q of L) if (!S.L.includes(q)) drop(q); for (const [k, v] of all) if (v === S) all.delete(k); if (S.L.length) { S.over ||= 'win'; all.set('end.' + S.P.id + '.' + S.n, S); } }
 
   // -------------------------------------------------- what happened
   const spill = (q, el, n, hard) => { const E = q.E, [kind, col, edge] = matterOf(E), h = high(q), tint = INK[el] || INK.physical; a.set(E.x, E.y + E.lift + h * 0.55, E.z); last.set(S_.x ?? E.x, a.y, S_.z ?? E.z).sub(a); const l = hypot(last.x, last.z) || 1; a.x += last.x / l * h * 0.3; a.z += last.z / l * h * 0.3;
@@ -174,7 +175,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
   }
 
   return {
-    body(P, i) { const q = all.get(P.id)?.L[i]; return q && { e: q.E, B: q.B, giant: q.giant }; }, // FINALE: the one that his great spell ends
+    body(P, i) { const q = all.get(P.id)?.L[i]; return q && { e: q.E, get B() { return q.B; }, giant: q.giant }; }, // FINALE: the one that his great spell ends
     get ink() { brush(); return ink; }, get kit() { brush(); return kit; }, get deaths() { return deaths; }, all, away,
     get count() { let n = 0; for (const S of all.values()) for (const q of S.L) if (q.B) n++; return n; },
     see(P, F, o) {
@@ -185,9 +186,9 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
       for (const e of F.events) if (e.foe) { const q = S.L[e.foe.i]; happen(q, e); if (e.type === 'death' && q.seen && S.kind === 'wild' && !q.f.boss && !q.f.echo) /* not the sparks of Raijin: they live nowhere */ { away.delete(q.id); away.set(q.id, { P, until: (clock() ?? 0) + WINDOW + 60000 }); if (mineAt(q) || host(q.key, q)) felled.set(q.key, tick); else wild()?.lend?.(q.id, true, true); if (away.size > REST) again(away.keys().next().value); } }
       if (F.over && !S.over) { S.over = F.over; for (const q of S.L) { const go = alive(q); q.over = true; if (!go || q.giant || mineAt(q)) continue; const next = host(q.key, q); if (next) pass(q, next); else if (felled.has(q.key)) over(q); } }
     },
-    draw(dt, show = true, own = false) {
-      tick++; if (!all.size && !away.size && !still) { if (ink && kit.busy) { ink.start(low()); kit.draw(dt); ink.finish(dt); } return; }
-      const t = clock(); if (tick % 30 === 0) for (const [id, v] of away) { if (t && t > v.until) again(id); else { const o = mine(id); if (o && !o.lent && !o.inCombat && (o.wild.life == null || o.wild.id === id)) /* its next life is a new one, for everybody */ wild().lend(id, true); } } // also when it was put away and came again
+    draw(dt, show = true, own = false, movie = false) {
+      seenFilm = movie; tick++; if (!all.size && !away.size && !still) { if (ink && kit.busy) { ink.start(low()); kit.draw(dt); ink.finish(dt); } return; }
+      const t = clock(); if (tick % 30 === 0) for (const [id, v] of away) { if (t && t > v.until) again(id); else { const o = mine(id); if (o && !o.lent && !o.inCombat && (o.wild.life == null || o.wild.id === id)) /* its next life is a new one, for everybody */ wild().lend(id, true, true); /* beaten, also when your own fight with it only ended after his: else the Horned Gate waits for guards that nobody sees (peak_gate.js) */ } } // also when it was put away and came again
       if (show !== shown) { shown = show; for (const S of all.values()) for (const q of S.L) { if (q.B) q.B.root.visible = show; q.bar.s.visible = false; } }
       const set = [ink, look]; ink?.start(low()); look?.start(dt, { low: low(), reduced }); // before the bodies: a giant draws its own blows while it moves
       deaths?.settle(dt); let top = 0; const cam = camera.position, dot = 2 * Math.tan((camera.fov || 50) * PI / 360) / (w.renderer.domElement.clientHeight || 800);
@@ -200,10 +201,10 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
         const dying = q.dead && !q.big; if (!dying) {
           if (q.off) { const k = exp(-dt * 5), O = q.off; O.x *= k; O.y *= k; O.z *= k; O.yaw *= k; if (hypot(O.x, O.z) < 0.01 && Math.abs(O.yaw) < 0.01) q.off = null; } const O = q.off || ZERO, L = E.strike ? plain(q, S.o, dt) : 0; /* STRIKES */
           B.root.visible = show; B.place(E.x + O.x + sin(E.yaw) * L, E.y + E.lift + O.y, E.z + O.z + cos(E.yaw) * L, E.yaw + O.yaw); B.walk(0); B.bored = 9; const leave = q.dead ? q.gone > (giantOf(E)?.endTime || 3) : S.over && !['win', 'lose'].includes(S.over) && q.f.echo, to = leave ? 0 : q.f.echo ? 0.74 : 1; q.fade += clamp(to - q.fade, -dt * 2.5, dt * 5); 
-          if (q.big) { if (q.dead) q.gone = (q.gone || 0) + dt; const G = great(); G.creature({ player: S.o || me }, E, dt); if (q.fade < 1) B.fade(min(B.veil, q.fade)); }
+          if (q.big) { if (q.dead && !movie) q.gone = (q.gone || 0) + dt; /* FINALE: in a film it waits with going down: its body is still needed */ const G = great(); G.creature({ player: S.o || me }, E, dt); if (q.fade < 1) B.fade(min(B.veil, q.fade)); }
           else { if (B.veil !== q.fade) B.fade(q.fade); if (E.stun || E.broken || !S.o) B.lookAt(null); else B.lookAt(S.o.x, S.o.y + 1.05, S.o.z); if (q.over) { E.cue = null; E.windup = E.open = 0; } express(B, E, null, dt, clipOf(B, E)); if (q.f.echo) B.glow(max(B.gl, 0.35)); }
         }
-        const s = q.bar.s, h = high(q), at = E.y + E.lift + (q.giant ? min(giantOf(E)?.tall || h, 1.8 + 0.17 * hypot(cam.x - E.x, cam.z - E.z)) /* from close by its head is out of the picture: then before its body */ : h), k = hypot(cam.x - E.x, cam.y - at, cam.z - E.z) * dot * (q.d < 14 ? 30 : 26); top = q.dead ? 0 : !q.giant && along?.left(q.key, ready.has(q.key)) || E.hp / 100; s.visible = show && !q.dead && !q.over && q.fade > 0.5 && (own ? q === first : S.L.length < 4 || q.f.leads || q.d < 25) && q.d < far; if (s.visible) { bars.push(q); q.bar.set(top, q === first && !(S.o && q.d < 60 && hypot(E.x - S.o.x, E.z - S.o.z) < 9 && tagged(S.P))); s.position.set(E.x, at + 0.15 + k * 0.5, E.z); s.scale.set(k * WIDE / HIGH, k, 1); s.material.opacity = own ? 0.45 : q.d > 25 ? 0.8 : 1; }
+        const s = q.bar.s, h = high(q), at = E.y + E.lift + (q.giant ? min(giantOf(E)?.tall || h, 1.8 + 0.17 * hypot(cam.x - E.x, cam.z - E.z)) /* from close by its head is out of the picture: then before its body */ : h), k = hypot(cam.x - E.x, cam.y - at, cam.z - E.z) * dot * (q.d < 14 ? 30 : 26); top = q.dead ? 0 : !q.giant && along?.left(q.key, ready.has(q.key)) || E.hp / 100; s.visible = show && !movie && !q.dead && !q.over && q.fade > 0.5 && (own ? q === first : S.L.length < 4 || q.f.leads || q.d < 25) && q.d < far; if (s.visible) { bars.push(q); q.bar.set(top, q === first && !(S.o && q.d < 60 && hypot(E.x - S.o.x, E.z - S.o.z) < 9 && tagged(S.P))); s.position.set(E.x, at + 0.15 + k * 0.5, E.z); s.scale.set(k * WIDE / HIGH, k, 1); s.material.opacity = own ? 0.45 : q.d > 25 ? 0.8 : 1; }
       } }
       if (bars.length > 1) apart(dt); else if (bars.length) bars[0].up = 0; bars.length = 0;
       for (const [k, S] of all) if (k.startsWith('end.')) { S.L = S.L.filter(q => lies(q) || drop(q)); if (!S.L.length) all.delete(k); }

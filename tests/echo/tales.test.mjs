@@ -29,7 +29,7 @@ test('every tale: own id, two languages everywhere, steps the server can check, 
   }
 });
 test('played through in order: one page each, and never twice', () => {
-  for (const q of TALES) { if (!q.steps.length) continue; const p = {}; q.steps.forEach((s, i) => {
+  for (const q of TALES) { if (!q.steps.length) continue; if (q.closed) { assert.equal(code(() => helpTale(X({}, { id: q.id, step: 0, at: whereOf(q.steps[0], q.id, 0), answer: solve(q.steps[0]) }), no)), 'not_now', 'told anew: snow.test.mjs'); continue; } const p = {}; q.steps.forEach((s, i) => {
     if (s.kind === 'fight') { assert.equal(code(() => helpTale(X(p, { id: q.id, step: i, at: whereOf(s, q.id, i), answer: null }), no)), 'tune', 'not before they are gone'); beat(p, q.id, i); }
     const args = { id: q.id, step: i, at: whereOf(s, q.id, i), answer: solve(s) }, x = X(p, args), r = helpTale(x, no); assert.equal(p.tales[q.id], i + 1); assert.equal(r.page, i === q.steps.length - 1 ? q.id : undefined); assert.deepEqual(x.seen, ['tales']);
     const again = helpTale(X(p, args), no); assert.equal(again.again, true); assert.equal(again.page, undefined); assert.equal(p.tales[q.id], i + 1);
