@@ -16,7 +16,7 @@ import { ready } from './view_ready.js';
 import { combatFraming, threat, steer } from './framing.js';
 import { createFightLens, flicker } from './fight_lens.js'; // CAMERA
 import { createFilm, FILM } from './spell_scene.js'; // SPELLS-TWO
-import { classOf } from '../echo/rules/spells.js'; const GREAT = id => !!id && classOf(id) === 'ultimate'; // SPEED
+import { theirs } from './finale_early.js'; import { classOf } from '../echo/rules/spells.js'; const GREAT = id => !!id && classOf(id) === 'ultimate'; // SPEED
 import { nextOf } from './rt_target.js'; // CAMERA
 import { createGrowBar } from './grow_bar.js'; // GROW
 import { createHud } from './interface.js';
@@ -638,7 +638,7 @@ export function createHunt(context) {
   const parting = e => { if (e.type !== 'pagehide' && !root.ownerDocument.hidden || !active || !F?.finale || F.result || F.horde) return; struck(); if (F.result === 'win') duel.finish()?.catch?.(() => {}); }, page = root.ownerDocument.defaultView;
   root.ownerDocument.addEventListener('visibilitychange', parting); page.addEventListener('pagehide', parting);
   // The films of your great spells come while the giant is near or rises, and at the latest with the first step of a fight with a boss: you can walk in with a full one.
-  function fetchFilm() { if (finale.on || !(active ? F?.enemies.some(e => e.boss && e.hp > 0) : rise?.on || lair?.near(true))) { if (!finale.on && !active) finale.rest(); return; } const foe = active && F.enemies.find(e => e.boss && e.hp > 0); for (const id of options.stats.skills) if (classOf(id) === 'ultimate') { finale.load(id); if (foe) finale.soon(id, foe); } }
+  function fetchFilm() { if (finale.on || !(active ? F?.enemies.some(e => e.boss && e.hp > 0) : rise?.on || lair?.near(true))) { if (!finale.on && !active) finale.rest(); return; } const foe = active && F.enemies.find(e => e.boss && e.hp > 0); for (const id of options.stats.skills) if (classOf(id) === 'ultimate') { finale.load(id); if (foe) finale.soon(id, foe); } if (foe && parts.friends) for (const id of theirs(parts.friends.folk, p, options.stats.skills)) { finale.load(id, true); finale.soon(id, foe); } }
   // The body and the lights show how far the scene is, the fight itself has not moved: its own time goes back at once.
   function posed(draw) { if (finale.on && !finale.mine) { const back = finale.foe(); try { draw(); } finally { back(); } return; } if (finale.mine && F) { const was = F.hero.action, back = finale.foe(); F.hero.action = finale.act; try { draw(); } finally { F.hero.action = was; back(); } return; } const a = scene.on && F?.hero.action; if (!a) return draw(); const was = a.t; a.t = Math.max(was, a.contact * .97 * scene.part); try { draw(); } finally { a.t = was; } }
   const lens = createFightLens({ C, cam, camera: w.camera, view: framing }), flick = flicker(); // CAMERA

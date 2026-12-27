@@ -57,7 +57,7 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   const defs = new Map(), asked = new Map(), buffers = new Map(), space = new T.Group(); space.name = 'combat-finale-space'; /* `combat`: echo/quiet.js lets it stand */ space.userData.first = true; space.visible = false; w.scene.add(space);
   const eye = V(), look = V(), p1 = V(), p2 = V(), q = V(), side = V(), lens = { fov: 50, layers: 1, view: null }; const put = [];
   const track = createTrack(audio);
-  const load = id => { track.unpack(id); if (!asked.has(id)) asked.set(id, import(`./finale_${id}.js`).then(m => m.default, () => plain(id)).then(d => { defs.set(id, d); prepare(d); return d; })); return asked.get(id); };
+  const load = (id, his = false) => { if (!his) track.unpack(id); /* ten megabytes: a friend's only when it begins */ if (!asked.has(id)) asked.set(id, import(`./finale_${id}.js`).then(m => m.default, () => plain(id)).then(d => { defs.set(id, d); prepare(d); return d; })); return asked.get(id); };
   function prepare(d) { const c = audio?.tap?.ctx; for (const [k, url] of Object.entries(d.files || {})) if (c && !buffers.has(d.id + k)) { buffers.set(d.id + k, null); fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(b => buffers.set(d.id + k, b)).catch(() => {}); }
     const todo = Object.entries(d.sounds || {}); const one = () => { const n = todo.shift(), ctx = audio?.tap?.ctx; if (!n || !ctx || buffers.get(d.id + n[0])) return; const l = n[1](), b = ctx.createBuffer(1, l.length, RATE); b.getChannelData(0).set(l); buffers.set(d.id + n[0], b); setTimeout(one, 60); }; setTimeout(one, 60); }
 

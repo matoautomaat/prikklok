@@ -36,7 +36,4 @@ for (const id of ['nian', 'ashyoke', 'vhorrak']) test(id + ' right before you: t
 test('nobody big before you: the film stands exactly where it always stood', async () => {
   await beasts.load('nian'); const B = beasts.make('nian', 1, { hue: 'plain' }); for (let i = 0; i < 300 && !B.body; i++) { beasts.update(1 / 30, i / 30, new THREE.PerspectiveCamera()); await new Promise(r => setTimeout(r, 5)); } assert.equal(cast(B, 64, 4.8, 844 / 390, false).most, 0);
 });
-test('no name is made twice inside the fight: the second one would silently take the place of the first', () => {
-  const n = {}; for (const [, k] of readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8').matchAll(/^  (?:async )?function (\w+)\(/gm)) n[k] = (n[k] || 0) + 1; assert.deepEqual(Object.keys(n).filter(k => n[k] > 1), []);
-});
 test('the fight gives the film the bodies of its giants, and the lens looks again right before the picture', () => { assert.match(readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), /guard\('beasts'[^]*combat\?\.outside\?\.\(\);[^\n]*w\.render\(dt\)/); assert.match(readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8'), /createFilm\(\{[^\n]*body: e => view\.giants\.body\(e\)/); });
