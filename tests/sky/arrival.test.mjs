@@ -27,6 +27,10 @@ test('every lord that stands in the demon castle is in its film, each from anoth
   const way = D.first.filter(s => s.boss).map(s => { const { e, l } = lensOf(s, P, .1, wide), q = P[s.boss], a = Math.atan2(e[0] - q.x, e[2] - q.z) - q.yaw; return { a: Math.atan2(Math.sin(a), Math.cos(a)), up: (e[1] - q.y) / q.h, far: Math.hypot(e[0] - l[0], e[1] - l[1], e[2] - l[2]) / q.h }; });
   for (let i = 0; i < way.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.abs(Math.atan2(Math.sin(way[i].a - way[j].a), Math.cos(way[i].a - way[j].a))) > .6 || Math.abs(way[i].up - way[j].up) > .5, `${i} and ${j} look alike`);
 });
+test('Old Knell is whole in his picture, from his feet to above his head, lying and upright', () => {
+  const D = LANDS.castle, P = D.places(C), q = P.knell, shot = D.first.find(s => s.boss === 'knell'), c = new THREE.PerspectiveCamera();
+  for (const as of [wide, tall]) for (let u = 0; u <= 1.12; u += .04) { const { e, l, f } = lensOf(shot, P, u, as, C); c.fov = f; c.aspect = as; c.updateProjectionMatrix(); c.position.set(...e); c.lookAt(...l); c.updateMatrixWorld(true); for (const h of [0, 1.05]) { const y = new THREE.Vector3(q.x, q.y + q.h * h, q.z).project(c).y; assert.ok(Math.abs(y) < .84, `${h ? 'head' : 'feet'} at ${u.toFixed(2)}: ${y.toFixed(2)}`); } } // the dark edges take the rest
+});
 test('the lens is never in a wall or under the floor, wide and upright, also while it waits', () => {
   const D = LANDS.castle, P = D.places(C);
   assert.ok(inside(C, [-112, -4, -8]).length, 'the measure itself');
