@@ -121,8 +121,8 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
     const c = P.castle ?? (on ? part('castle', true) : null); if (!c) return null; if (!on) { noCastle(); return null; }
     if (!Q.making) { Q.making = true; c.time(-1); Promise.resolve(c.build()).then(() => (isStanding(state(), now()) ? 0 : unseen(c))).then(() => { if (!gone && P.castle === c) Q.built = true; }).catch(e => { console.warn('sky: snow castle', e?.message); if (P.castle === c) { noCastle(); wait.castle = T + 15; } }); } return Q.built ? c : null;
   }
-  // what of the palace is drawn goes by the lens, not by your feet: from outside the front always stands there; at the door you see the front and the hall
-  function seenAs(c, i) { const e = w.camera.position, z = me.z - H.z; return !Q.body ? 'out' : c.inside(e.x, e.y, e.z) > .05 ? 'in' : i > 0 || z > 0 && z < 11 && abs(me.x - H.x) < 5 && me.y > 3.5 ? 'door' : 'out'; }
+  // what of the palace is drawn goes by the lens, not by your feet (castle.js)
+  const seenAs = (c, i) => (Q.body ? c.seenBy(w.camera.position, me, i) : 'out');
   function together(L, far, up) { // you arrive and it stands already: the bay and the palace are there in the same picture (until then far under the sea, so that the phone knows them)
     if (Q.shown || !L) return; const l = [L.group, far?.root].filter(Boolean); Q.n = far ? (Q.n || 0) + 1 : 0; Q.since ??= T; Q.shown = !up || T - Q.since > 8 || Q.n > 5 && !l.some(o => look.isWaiting?.(o)); for (const o of l) { o.userData.y ??= o.position.y; o.position.y = o.userData.y - (Q.shown ? 0 : 400); }
   }
@@ -200,7 +200,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
     if (!Q.body || scene || !p.ground) return; const x = p.x - H.x, z = p.z - H.z; if (x < 15.6 || x > 19.5) return; if (abs(p.y - 13.1) < .5 && z > -7.4 && z < -4.2) { p.vz = max(p.vz, 4.5); p.vx = (17.1 - x) * 3; } else if (abs(p.y - 8.6) < .6 && z > 2.4 && z < 5.4) { p.vx = max(p.vx, 4.5); p.vz = (4.1 - z) * 3; }
   }
   function lens(dt) { // between the walls of ice
-    const i = land === 'skerry' && Q.body && !scene ? P.castle.inside(me.x, me.y, me.z) : 0; if (i > .01 || indoors > .01) { indoors += (i - indoors) * min(1, dt * 4); if (indoors < .02 && !i) { indoors = 0; cam.indoors = 0; cam.walls = null; Q.own = false; } else { cam.indoors = indoors; cam.walls = Q.walls; Q.own = true; } }
+    const on = land === 'skerry' && Q.body && !scene, i = on ? P.castle.inside(me.x, me.y, me.z) : 0, by = on && hypot(me.x - H.x, me.z - H.z) < (Q.own ? 33 : 30); /* the lens knows the walls as soon as you are near and until you are far away: to let go of them at the door made it leap metres in one picture */ if (by || Q.own || indoors > .01) { indoors += (i - indoors) * min(1, dt * 4); if (indoors < .02 && !i) indoors = 0; if (!indoors && !by) { cam.indoors = 0; if (cam.walls === Q.held) cam.walls = null; Q.own = false; } else { cam.indoors = indoors; cam.walls = Q.held = Q.walls; Q.own = true; } }
     view = i > .5 ? { dist: 3, up: 1.5 } : Q.melt >= 0 && Q.melt < .55 && Q.turned ? { dist: 13, up: 2.4, look: 6 * clamp((.55 - Q.melt) * 5) } : /* step back and look up: it melts from the top down */ land === 'peak' && !busy() && P.cage?.view || (land === 'peak' && state().key && !busy() && me.y > 1 && away(PLACES.yard) < 17 ? { dist: 7, up: 2.2 } : null);
   }
   function sky() { const k = land === 'peak' && P.cage && !scene && !busy() ? P.cage.sky || 0 : 0; if (k || Q.sky) { cam.sky = k; Q.sky = k > 0; } } // from the road the lens looks up at her
