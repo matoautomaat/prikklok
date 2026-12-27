@@ -11,10 +11,11 @@ export const CELLS = [.06, .14, .3], WORTH = 500; // metres; fewer triangles tha
 export const fit = g => !g.userData.lite && !g.isInstancedBufferGeometry && !g.groups.length && !Object.keys(g.morphAttributes).length && (g.userData.sections || g.drawRange.start === 0 && g.drawRange.count === Infinity) && g.attributes.position?.array?.length > 0
   && (!g.index || g.index.array.length > 0) && (g.index?.count || g.attributes.position.count) / 3 >= WORTH;
 
-export function* simplify(g, cells = CELLS, step = 1500, painted = false, scale = 1) {
+export const FINE = [.012, .03, .06, .14, .3, .7, 1.6, 4]; // metres, for the forms that thin.js makes
+export function* simplify(g, cells = CELLS, step = 1500, painted = false, scale = 1, given = null) { // given: the simpler forms, made elsewhere (thin.js)
   const P = g.attributes.position, n = P.count, old = g.index, full = old ? old.count : n - n % 3, parts = g.userData.sections, changed = () => g.index !== old || !parts && g.drawRange.count !== Infinity;
   g.userData.lite = { full, forms: [] }; // it has its turn: nobody begins a second time
-  const lists = yield* coarser(g, cells, painted, step, parts), forms = lists.map(q => ({ cell: q.cell, start: 0, count: q.list.length, ends: q.ends }));
+  const lists = given || (yield* coarser(g, cells, painted, step, parts)), forms = lists.map(q => ({ cell: q.cell, start: 0, count: q.list.length, ends: q.ends }));
   const cut = wide(g, scale); if (!forms.length && !cut || changed()) return; // nothing gained, or somebody changed it meanwhile
   const all = new (n > 65535 ? Uint32Array : Uint16Array)(full + lists.reduce((s, l) => s + l.list.length, 0)); for (let i = 0; i < full; i++) all[i] = old ? old.getX(i) : i; let o = full; lists.forEach((l, i) => { all.set(l.list, o); forms[i].start = o; o += l.list.length; });
   let cuts = null; if (cut) { cuts = []; let at0 = 0; for (let k = 0; k < (parts || [full]).length; k++) { const n = parts ? parts[k] : full; if (n) cuts.push(...yield* sort(all, [{ start: at0, count: n }, ...forms.map(f => { const a = parts && k ? f.ends[k - 1] : 0; return { start: f.start + a, count: (parts ? f.ends[k] : f.count) - a }; })], P, scale)); at0 += n; } if (changed()) return; } else if (parts) return; // something wide: only the squares in view (slices.js)
