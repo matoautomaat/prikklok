@@ -21,7 +21,8 @@ export function kit(X){
   const far={
     ball:new T.SphereGeometry(1,6,3),post:new T.CylinderGeometry(1,1,1,5),pole:new T.CylinderGeometry(1.04,1.04,1,4,1,true),
     hoop:new T.TorusGeometry(1,.05,3,16)
-  }, limit={ball:.011,post:.0085,pole:.0035,hoop:.016,tiles:.055,bell:.04,turret:.04,cliff:.04};
+  }, limit=mobile?{ball:.018,post:.013,pole:.005,hoop:.024,tiles:.08,bell:.06,turret:.06,cliff:.065}: // a simple phone: the outline differs by about one point
+    {ball:.011,post:.0085,pole:.0035,hoop:.016,tiles:.055,bell:.04,turret:.04,cliff:.04};
   const paint=craft(geo,w,textures,far);
   let range=mobile?104:148,local=null;
   const mobileGeometry=[];
