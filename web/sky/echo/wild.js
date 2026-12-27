@@ -83,7 +83,8 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   const off = (x, y, z) => Math.hypot(x - me.x, y - me.y, z - me.z), room = o => (o.rest < -SHOW * 2.5 ? ROOM - 3 : o.rest < -SHOW * 1.5 ? ROOM - 2 : ROOM); // a small room has no seven metres
   // Q: its own place; the middle of its home can be a pool or a rock that nobody walks to
   function besides(o, b, Q) {
-    const h = Q, least = room(o); let best = null; for (let i = 0; i < 16; i++) {
+    const h = Q, least = room(o); let best = null; const m = o.wild.herd > 1 && mates(o).find(q => q.B && !q.bye && !q.out); /* WHOLE: a pack comes in from one side, together */ if (m) for (let i = 0; i < 14; i++) { const P = nav.find(m.b.x, m.b.y, m.b.z, b.r, 1, 4, o.R, b, 3); if (!P || Math.abs(P.y - h.y) > 1.5 || off(P.x, P.y, P.z) < least) continue; const at = { x: P.x, y: P.y, z: P.z }; nav.put(b, at.x, at.y, at.z); if (nav.straight(b, h.x, h.z)) return at; }
+    for (let i = 0; i < 16; i++) {
       const P = nav.find(h.x, h.y, h.z, b.r, 3, 12, o.R, b, 3); if (!P || Math.abs(P.y - h.y) > 1.5 || off(P.x, P.y, P.z) < least) continue; const at = { x: P.x, y: P.y, z: P.z }; nav.put(b, at.x, at.y, at.z);
       if (!nav.straight(b, h.x, h.z)) continue; if (!seen(at.x, at.y + 0.4, at.z)) return at; best = at; } if (o.rest >= -SHOW) return null; if (best) return best;
     // a pool, a ledge: no straight way leads in from outside. Then in its own home, where it could have come at first too, as far from you as it can and never nearer than CLOSE
