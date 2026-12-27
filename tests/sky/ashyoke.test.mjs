@@ -19,6 +19,7 @@ import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { beginOpen } from '../../web/sky/combat/profile_record.js';
 import { lairSpot } from '../../web/sky/combat/profile_open.js';
+import { PLACES } from '../../web/sky/echo/snow/places.js';
 import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
 
 const R = await load(), OWN = ['hook', 'brunt', 'stamp', 'cracks', 'chains'], SPEED = 5, SEES = .3;
@@ -113,7 +114,9 @@ async function begin(s) {
 }
 test('a win counts once and the service plays the same fight; losing takes nothing', async () => {
   const s = await account(38), before = s.state.hero.dust || 0; let d, F, i = 0; do { d = await begin(s); F = d.F; R.fight(ID, 'good', { seed: ++i, given: d }); if (F.result !== 'win') await d.finish(); } while (F.result !== 'win' && i < 12); assert.equal(F.result, 'win', 'nobody won'); 
-  const t0 = performance.now(), a = await d.finish(), sent = s.last, ms = performance.now() - t0; assert.ok(ms < 2000, `the service took ${ms | 0} ms`); assert.ok(a.won && a.first, JSON.stringify(a)); assert.equal(a.core, GIANT[ID].core); assert.equal(s.state.giants[ID].n, 1); assert.ok(s.state.hero.dust >= before + a.core);
+  const t0 = performance.now(), a = await d.finish(), sent = s.last, ms = performance.now() - t0; assert.ok(ms < 2000, `the service took ${ms | 0} ms`); assert.ok(a.won && a.first, JSON.stringify(a)); assert.equal(a.core, Math.round(GIANT[ID].core * F.primary.level / GIANT[ID].level), 'the heart of him as strong as he was (rules/story_form.js)'); assert.equal(s.state.giants[ID].n, 1); assert.ok(s.state.hero.dust >= before + a.core);
   const dust = s.state.hero.dust; assert.ok((await s.do('huntEnd', { ...sent, rid: 'again-1' })).again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[ID].n, 1);
-  const w = await account(1), bag = JSON.stringify(w.state.bag), e = await begin(w); for (let k = 0; k < 9000 && !e.F.result; k++) e.advance({}); assert.equal(e.F.result, 'lose'); const b = await e.finish(); assert.ok(!b.won && !b.loot); assert.equal(JSON.stringify(w.state.bag), bag); assert.equal(w.state.giants[ID].lost, 1);
+  const w = await account(1), bag = JSON.stringify(w.state.bag), e = await begin(w); for (let k = 0; k < 9000 && !e.F.result; k++) e.advance({}); assert.equal(e.F.result, 'lose'); const b = await e.finish(); assert.ok(!b.won && !b.loot); assert.equal(JSON.stringify(w.state.bag), bag); assert.equal(w.state.giants[ID].lost, 1); assert.ok(!w.state.tales?.snow?.key, 'no key for who loses');
+  // the ice key of the snow quest (rules/snow.js) falls with him, once, and opens the cage above his yard
+  assert.equal(a.key, 1); assert.equal(s.state.tales.snow.key, 1); await assert.rejects(s.do('snow', { do: 'open', at: [0, 0] }), q => q.code === 'far'); await s.do('snow', { do: 'open', at: [PLACES.ledge.x, PLACES.ledge.z] }); assert.equal(s.state.tales.snow.e, 1); assert.equal(s.state.tales.snow.key, 0);
 });

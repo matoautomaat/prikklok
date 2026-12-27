@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { isFoe } from '../../web/sky/echo/rules/species.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { hit, hurt } from '../../web/sky/combat/rt_hits.js';
 import { ANSWERED, OPENING, ARMOUR, HALF, MOODS, MOOD, TORN, worthNow, weightOf, armoured, HARDER, MOST } from '../../web/sky/combat/rt_beat.js';
@@ -92,7 +93,7 @@ function play(species, level, foe, seed, reads) {
 const mean = l => l.reduce((a, b) => a + b, 0) / l.length;
 test('reading pays: whoever answers is clearly faster and loses about half or less; whoever only strikes wins as a beginner, and later no longer always', () => {
   for (const level of [1, 8, 20]) {
-    const all = reads => Object.keys(KITS).flatMap(s => [1, 2].map(seed => play(s, level, level, seed, reads))), stand = all(false), read = all(true), say = JSON.stringify([level, mean(stand.map(r => r.t)), mean(read.map(r => r.t)), mean(stand.map(r => r.lost)), mean(read.map(r => r.lost))]);
+    const all = reads => Object.keys(KITS).filter(k => !isFoe(k) /* THE HERD never comes alone and not below level 37: mooguard.test.mjs, horned-gate.test.mjs */).flatMap(s => [1, 2].map(seed => play(s, level, level, seed, reads))), stand = all(false), read = all(true), say = JSON.stringify([level, mean(stand.map(r => r.t)), mean(read.map(r => r.t)), mean(stand.map(r => r.lost)), mean(read.map(r => r.lost))]);
     assert.ok((level > 1 || stand.every(r => r.win)) && read.filter(r => r.win).length >= read.length * .97, say); // the owner, 25-12 and 26-12: "way too easy"
     if (level > 1) assert.ok(stand.filter(r => r.win).length < stand.length * .9, say); else assert.ok(mean(read.map(r => r.t)) < .93 * mean(stand.map(r => r.t)), say); /* PLAIN: a fifth of the red signs, so less to answer; measured .92 */ // later it goes down before it is done
     assert.ok(mean(read.map(r => r.lost)) < (level < 20 ? .5 : .6) /* PLAIN: normal attacks reach everybody, and who only strikes cannot lose more than all he has (.996 at level 20) */ * mean(stand.map(r => r.lost)), say);
