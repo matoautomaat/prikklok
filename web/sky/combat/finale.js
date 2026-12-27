@@ -31,6 +31,7 @@ import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createKit, clamp, smooth, mix, noise } from './spell_kit.js';
 import { POSE } from './spell_pose.js';
 import { clear } from '../camera.js';
+import { turn, around, wider } from './film_free.js'; // LENS
 import { SKILLS } from './rt_skills.js';
 import { RATE } from './sound_wave.js';
 import { createTrack, clockOf, filmOf } from './finale_track.js'; // one recorded track for a whole film: assets/ult/f<id>.mp3. slow: [[from, to, speed], ...] in a film: its slow parts, equally long at every frame rate, and where its track is when the film begins late. lead: .23 = its track begins that many seconds after the film
@@ -94,14 +95,17 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   // ------------------------------------------------------------ playing
   // The free side of a shot: where neither a wall nor a hill stands between the lens and what it looks at.
   const free = (a, b) => { clear.tight = true; const k = clear(C, a.x, a.y, a.z, b.x, b.y, b.z); clear.tight = false; return k; };
-  function choose(S, shot) { if (shot.on === 'space') return; const was = S.sideways; let best = was, most = -1; for (const s of [was, -was]) { S.sideways = s; let k = s === was ? .15 : 0; for (const [, a, b] of shot.keys) k += free(S.to(shot.on, ...b, look), S.to(shot.on, ...a, eye)) / shot.keys.length; if (k > most) { most = k; best = s; } } S.sideways = best; }
+  function choose(S, shot) { if (shot.on === 'space') return; const was = S.sideways; let best = was, most = -1; for (const s of [was, -was]) { S.sideways = s; let k = s === was ? .15 : 0; for (const [, a, b] of shot.keys) k += free(S.to(shot.on, ...b, look), S.to(shot.on, ...a, eye)) / shot.keys.length; if (k > most) { most = k; best = s; } } S.sideways = best;
+    // LENS: neither side has room (the wall of a cave): turned round what it looks at (film_free.js)
+    S.turn = around(a => { let k = 1; const K = shot.keys, far = tallAt(shot); for (let i = 0; i < K.length; i++) for (const u of i + 1 < K.length ? [0, .5] : [0]) { S.to(shot.on, ...K[i][1], eye); S.to(shot.on, ...K[i][2], look); if (u) { eye.lerp(S.to(shot.on, ...K[i + 1][1], p1), u); look.lerp(S.to(shot.on, ...K[i + 1][2], p1), u); } if (far) eye.sub(look).multiplyScalar(far).add(look); k = min(k, free(look, turn(eye, look, a))); } return k; }); }
+  const tallAt = shot => (w.camera.aspect < .85 ? shot.on === 'space' ? 1.6 : 1.35 : 0); // a tall picture shows less to the side
   function shoot(S, shot, dt) {
-    const K = shot.keys, t = S.t; let i = 0; while (i + 1 < K.length && K[i + 1][0] <= t) i++; const a = K[i], b = K[min(i + 1, K.length - 1)], u = b === a ? 0 : (EASE[shot.ease] || smooth)(clamp((t - a[0]) / (b[0] - a[0]))), tall = w.camera.aspect < .85;
+    const K = shot.keys, t = S.t; let i = 0; while (i + 1 < K.length && K[i + 1][0] <= t) i++; const a = K[i], b = K[min(i + 1, K.length - 1)], u = b === a ? 0 : (EASE[shot.ease] || smooth)(clamp((t - a[0]) / (b[0] - a[0]))), tall = w.camera.aspect < .85; let near = 1;
     S.to(shot.on, ...a[1], eye); S.to(shot.on, ...a[2], look); if (b !== a) { eye.lerp(S.to(shot.on, ...b[1], p1), u); look.lerp(S.to(shot.on, ...b[2], p1), u); }
-    if (tall) eye.sub(look).multiplyScalar(shot.on === 'space' ? 1.6 : 1.35).add(look); // a tall picture shows less to the side
-    if (shot.on !== 'space') { const k = free(look, eye); if (k < 1) eye.lerpVectors(look, eye, max(.25, k * .92)); eye.y = max(eye.y, S.ground(eye.x, eye.z) + .22); }
+    if (tall) eye.sub(look).multiplyScalar(tallAt(shot)).add(look); if (shot.on !== 'space') turn(eye, look, S.turn);
+    if (shot.on !== 'space') { const k = free(look, eye); if (k < 1) eye.lerpVectors(look, eye, near = max(.25, k * .92)); eye.y = max(eye.y, S.ground(eye.x, eye.z) + .22); }
     if (S.rock > .002) { const s = S.t * 31; eye.x += sin(s * 1.7) * S.rock; eye.y += sin(s * 2.3 + 1) * S.rock; look.x += sin(s * 1.9 + 2) * S.rock * .6; S.rock *= Math.exp(-dt * 6); }
-    const c = w.camera, fov = mix(a[3] || 50, b[3] || a[3] || 50, u) * (tall ? 1.12 : 1), roll = mix(a[4] || 0, b[4] ?? a[4] ?? 0, u); if (c.view?.enabled) c.clearViewOffset(); if (abs(c.fov - fov) > .01) { c.fov = fov; c.updateProjectionMatrix(); }
+    const c = w.camera, fov = wider(mix(a[3] || 50, b[3] || a[3] || 50, u) * (tall ? 1.12 : 1), near), roll = mix(a[4] || 0, b[4] ?? a[4] ?? 0, u); if (c.view?.enabled) c.clearViewOffset(); if (abs(c.fov - fov) > .01) { c.fov = fov; c.updateProjectionMatrix(); }
     c.position.copy(eye); c.up.copy(UP); c.lookAt(look); if (roll) c.rotateZ(roll); c.updateMatrixWorld(); const far = shot.on === 'space'; c.layers.set(far ? LAYER : 0); space.visible = true;
   }
   // Signs, strokes and marks of the fight itself are put away for the film; its own brushes and the light on your body stay.
