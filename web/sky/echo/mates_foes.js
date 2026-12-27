@@ -133,7 +133,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
     else if (e.type === 'react') kit.ring(E, 0xffffff, 0.2, high(q) * 1.7, 0.4, high(q) * 0.4);
     else if (e.type === 'phase') { E.phase = e.phase; if (q.big) great().cue({ type: 'phase', to: E }); }
     else if (e.type === 'go') strike(q);
-    else if (e.type === 'strike' && !q.giant) E.strike = { kind: e.kind, side: e.side, wind: max(.05, e.wind / 1000), back: e.back / 1000, t: 0 }; // STRIKES
+    else if (e.type === 'strike' && !q.big) E.strike = { kind: e.kind, side: e.side, wind: max(.05, e.wind / 1000), back: e.back / 1000, t: 0 }; // STRIKES
     else if (e.type === 'grip') { if (q.big && e.on !== 1) great().cue({ type: 'loose', from: E, who: S_, how: e.on === 2 ? 'dodge' : 'thrown' }); else if (q.big) great().cue({ type: 'caught', from: E }); }
     else if (e.type === 'death' && !q.dead) {
       const next = q.giant ? null : host(q.key, q); if (next) { q.dead = true; E.hp = 0; E.cue = null; pass(q, next); return; } // TOGETHER: his part of it is done
