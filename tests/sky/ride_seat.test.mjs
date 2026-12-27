@@ -138,6 +138,7 @@ test('the neck of Theepo stays out of your face in a jump', () => {
 test('who sits in a long dress gathers it: the panels lose their wide hem, so it falls over the knees and does not stand there as a box', () => {
   const s = readFileSync(new URL('../../web/sky/people.js', import.meta.url), 'utf8'), G = new Function('return ' + s.match(/GATHER = (\{.*?\} \});/)[1])(), body = s.match(/const lap = (.*?);\s*for \(const \[q, y\] of c\.gather\) (.*?;) else/s); assert.ok(G.asami && body, 'the dress is gathered');
   for (const k of ['x_k0', 'x_k1', 'x_k5']) { const v = G.asami[k]; assert.ok(v[0] < 0.7 && v[1] >= 0.95, k + ': narrow, and as long as it is'); }
+  for (const k of ['x_k0', 'x_k1', 'x_k5', 'x_m0', 'x_m1', 'x_m5']) assert.ok(G.masker[k].length === 3 && G.masker[k][1] <= 0.8, k + ': the robe of the Mask King ends on his thighs and is no box');
   for (const k of ['x_m0', 'x_m1', 'x_m5']) { const at = (sat, on) => { const q = { scale: { set(...v) { this.v = v; } } }, c = { sat, gather: [[q, G.asami[k]]] }; new Function('c', 'k', `const lap = ${body[1]}; for (const [q, y] of c.gather) ${body[2]}`)(c, on); return q.scale.v; }; assert.deepEqual(at(0, 0), [1, 1, 1], 'standing nothing changes'); assert.ok(at(0, 1)[1] >= 1, 'over the knees'); assert.ok(at(0.4, 1)[1] < 0.75, 'cross-legged it lies in the lap'); }
 });
 test('people see who rides Snippo and Bambas: from the front your face is not behind the mane or the ears', () => {
