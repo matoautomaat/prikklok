@@ -3,7 +3,7 @@
 //   createGate(X, { tell, told, play, beaten, friend, fighting })    G.update(dt, room)    G.dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { YARD } from '../places/peak.js';
-import { GATE, FLOORS, FENCE, THINGS, WICKET, beside } from '../places/peak_gate.js';
+import { GATE, FLOORS, FENCE, STAKES, LOW, THINGS, WICKET, beside } from '../places/peak_gate.js';
 import { loadGate } from './peak_gate_models.js';
 const { sin, cos, PI, hypot, max, min, floor, abs } = Math, TAU = PI * 2, some = n => (n = sin(n * 127.1) * 43758.5453, n - floor(n)), ease = k => k * k * (3 - 2 * k);
 
@@ -40,7 +40,7 @@ export function createRule(C, { me, beaten = () => false, friend = () => false, 
 // ------------------------------------------------------------------ the ground: the same black cinder as in the yard, without its fire; a little of it glows at the edges
 function floors() {
   const P = [], C = [], c = new THREE.Color(), CINDER = [0x39343a, 0x433c40, 0x322e34, 0x4a4144, 0x3c3839], quad = (a, b, d, e, col, dim) => { c.set(col).multiplyScalar(dim); for (const q of [a, b, d, a, d, e]) { P.push(...q); C.push(c.r, c.g, c.b); } };
-  const covered = (x, z, k) => FLOORS.some(([a, b, r], i) => i < k && hypot(x - a, z - b) < r - .2) || hypot(x - YARD.x, z - YARD.z) < YARD.r - .5;
+  const covered = (x, z, k) => k < 6 /* the small ones lie on top and close a crack */ && FLOORS.some(([a, b, r], i) => i < k && hypot(x - a, z - b) < r - .2) || k < 6 && hypot(x - YARD.x, z - YARD.z) < YARD.r - .5;
   FLOORS.forEach(([x, z, R], k) => {
     const at = (r, a, y) => [x + sin(a) * r, y, z + cos(a) * r], rows = max(2, Math.round(R / 2.4)), base = .012 + .006 * k; let n0 = 5;
     for (let j = 0; j < rows; j++, n0 += 4) { const r0 = R * j / rows, r1 = R * (j + 1) / rows, last = j === rows - 1, n = min(n0, 28); for (let i = 0; i < n; i++) {
@@ -69,7 +69,7 @@ function lower(scene) {
   const own = [], v = new THREE.Vector3(), back = new THREE.Matrix4(); let turtle = null; scene.traverse(o => { if (o.name === 'turtle') turtle ||= o; }); if (!turtle) return own; turtle.updateMatrixWorld(true);
   for (const name of ['lt_shell', 'lt_growth']) for (const m of turtle.getObjectByName(name)?.children || []) {
     const P = m.geometry?.attributes.position; if (!P) continue; const was = []; back.copy(m.matrixWorld).invert();
-    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); if (v.x > -50 || v.y < -1.6) continue; let k = 0; for (const [x, z, r] of FLOORS) k = max(k, 1 - min(1, max(0, hypot(v.x - x, v.z - z) - r - 1.2) / 5)); if (!k) continue; was.push(i, P.getX(i), P.getY(i), P.getZ(i)); v.y += (-1.6 - v.y) * ease(k); v.applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z); }
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); if (v.x > -50 || v.y < -1.6) continue; let k = 0; for (const [x, z, r] of FLOORS.slice(0, 6)) k = max(k, 1 - min(1, max(0, hypot(v.x - x, v.z - z) - r - 1.2) / 5)); if (!k) continue; was.push(i, P.getX(i), P.getY(i), P.getZ(i)); v.y += (-1.6 - v.y) * ease(k); v.applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z); }
     if (!was.length) continue; P.needsUpdate = true; own.push(() => { for (let i = 0; i < was.length; i += 4) P.setXYZ(was[i], was[i + 1], was[i + 2], was[i + 3]); P.needsUpdate = true; });
   }
   return own;
@@ -85,6 +85,7 @@ export function createGate(X, { tell, told, play, ...why }) {
   loadGate(w.look).then(m => {
     if (gone) return m.dispose(); G = m; const less = low, geo = (n, l = true) => G.geo(n, l || less), parts = [[], [], []]; // camp; court with the gate; the fence along the yard
     const part = z => parts[z > 20 ? 0 : z > .5 ? 1 : 2]; for (const [x, z, yaw, s] of FENCE) part(z).push([geo('palisade'), put(x, 0, z, yaw, s)]);
+    for (const [x, z, yaw, s] of STAKES) part(z).push([geo('palisade', true), put(x, 0, z, yaw, s).scale(V.set(1, LOW, .7))]);
     for (const n in THINGS) for (const [x, z, yaw] of THINGS[n]) part(z).push([geo(n), put(x, 0, z, yaw)]);
     parts[1].push([geo('gate', false), put(hx, 0, hz, GATE.yaw)]);
     for (const l of parts) { const g = together(l), q = new THREE.Mesh(g, G.paint); q.castShadow = q.receiveShadow = true; group.add(q); own.push(g); }
