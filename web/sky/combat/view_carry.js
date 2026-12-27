@@ -63,9 +63,20 @@ function shut(tint) { // the book as it hangs from a belt, its front along +Z
   return build('combat-book-shut');
 }
 
+// What hangs still in its scabbard, or lies in its band, has the very same place as what holds it: outside a fight the two are one thing to draw.
+// In a fight, and in the closing scenes that put a blade away, each is itself again.
+export function pair(m, h) {
+  const own = m.geometry, A = own.attributes, B = h.geometry.attributes; let both = null;
+  return { set(on) {
+    if (!on) { if (m.geometry === both) m.geometry = own; return; } if (!h.visible || !m.visible && h.parent !== m) return;
+    if (!both) { both = new T.BufferGeometry(); for (const k in A) { const a = A[k].array, b = B[k].array, q = new a.constructor(a.length + b.length); q.set(a); q.set(b, a.length); both.setAttribute(k, new T.BufferAttribute(q, A[k].itemSize, A[k].normalized)); } }
+    m.geometry = both; h.visible = false;
+  }, dispose() { m.geometry = own; both?.dispose(); both = null; } };
+}
+
 // ------------------------------------------------------------------ on the body
 export function armory(you, { bare = false } = {}) { // bare: without what a blade rests in (the copy from the mirror never puts it away)
-  let key, main, other, holder, twin, closed, last = null, tuck = 1, fresh = true, type = 'sword', off = '';
+  let key, main, other, holder, twin, closed, pairs = [], last = null, tuck = 1, fresh = true, type = 'sword', off = '';
   const rootQ = new T.Quaternion(), boneQ = new T.Quaternion(), q = new T.Quaternion(), M = new T.Matrix4();
   const x = V(), y = V(), z = V(), p = V(), n = V(), at = V(), side = V(), was = V(), speed = V(), old = V();
   const cut = { r: { roll: 0, dir: V(), k: 0 }, l: { roll: 0, dir: V(), k: 0 } }; // how each blade is turned about its grip, and where it pointed
@@ -157,6 +168,7 @@ export function armory(you, { bare = false } = {}) { // bare: without what a bla
     dispose(); main = weapon(type, tint); other = off ? weapon(off, offTint) : null;
     holder = bare ? null : type === 'sword' || type === 'katana' || type === 'dual' ? scabbard(type, tint) : ONBACK[type] && type !== 'bow' ? sling(type, tint) : null;
     twin = type === 'dual' && !bare ? scabbard(type, tint) : null; closed = type === 'book' ? shut(tint) : null; fresh = true;
+    pairs = [[main, holder], [other, twin]].filter(q => q[1]).map(q => pair(...q));
   }
   function update(fight, options, time) {
     const stats = options.stats || {}, tint = stats.tint || '#45f7ec'; type = stats.family || options.weapon || 'sword';
@@ -187,9 +199,10 @@ export function armory(you, { bare = false } = {}) { // bare: without what a bla
     if (type === 'bow') main.geometry.setDrawRange(0, main.geometry.attributes.position.count - (used ? 18 : 0));
     main.userData.twin = off === 'dual' && used ? other : null; main.userData.cuts = cutting(fight?.hero?.action?.combo); // ARMS: the second blade, and which of the two cuts now (1 right, 2 left, 3 both): for the trails
     you.load = !used && ONBACK[type] || off === 'shield' && other.parent === b.chest ? { back: fit.back - .035, low: -.52, wide: .3 } : null; // WORN: a cloak lies flat under it
+    for (const q of pairs) q.set(!fight);
     fresh = false; main.updateWorldMatrix(true, false);
     return main;
   }
-  function dispose() { holder?.removeFromParent(); for (const m of [main, other, holder, twin, closed]) if (m) disposeMesh(m); main = other = holder = twin = closed = key = null; you.load = null; }
+  function dispose() { for (const q of pairs.splice(0)) q.dispose(); holder?.removeFromParent(); for (const m of [main, other, holder, twin, closed]) if (m) disposeMesh(m); main = other = holder = twin = closed = key = null; you.load = null; }
   return { update, dispose };
 }
