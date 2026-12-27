@@ -34,3 +34,12 @@ test('who serves you, and who sits beside you, does not stand before your plate 
   for (const k of [-1, 1]) { const L = choose({ ...s, server: [k * 0.62, 0.15] }, 2.1, []), e = eye(L), p = plateOf(s), t = Math.max(0, Math.min(1, ((k * 0.62 - p[0]) * (e[0] - p[0]) + (0.15 - p[2]) * (e[2] - p[2])) / ((e[0] - p[0]) ** 2 + (e[2] - p[2]) ** 2))); assert.ok(Math.hypot(p[0] + (e[0] - p[0]) * t - k * 0.62, p[2] + (e[2] - p[2]) * t - 0.15) > 0.3); }
   assert.ok(free);
 });
+
+test('with room you see your face too, from across the table; with somebody close opposite, or the oil in between, it goes elsewhere', () => {
+  const s = { x: 0, y: 0, z: 0, yaw: 0, h: 0.5, top: 0.74, far: 0.47 };
+  for (const aspect of Object.values(PHONES)) {
+    const L = choose(s, aspect, []); assert.ok(Math.abs(L.off) > 2, 'your face: ' + L.off.toFixed(2)); assert.ok(L.pitch < 0.6, 'not from above: there is only hair'); assert.ok(L.dist < 2.5);
+    const full = [[0, 1.44], [0.64, 1.44], [-0.64, 1.44]].map(([x, z]) => ({ x, z, y: 0, h: 1.25, r: 0.24 })), M = choose(s, aspect, [], full), e = eye(M); for (const o of full) assert.ok(Math.hypot(e[0] - o.x, e[2] - o.z) > 0.8, 'the back of a head is close to the lens');
+    const tray = [Math.sin(L.off + Math.PI) * 0.12, s.far - Math.cos(L.off) * 0.12], N = choose({ ...s, tray }, aspect, []), g = eye(N), p = plateOf(s), k = Math.hypot(g[0] - p[0], g[2] - p[2]), across = Math.abs((tray[0] - p[0]) * (g[2] - p[2]) - (tray[1] - p[2]) * (g[0] - p[0])) / k, along = ((tray[0] - p[0]) * (g[0] - p[0]) + (tray[1] - p[2]) * (g[2] - p[2])) / k; assert.ok(N.off !== L.off || N.pitch !== L.pitch, 'the same place'); assert.ok(across > 0.1 || along < 0 || N.pitch > 0.6, 'the oil is before your plate');
+  }
+});

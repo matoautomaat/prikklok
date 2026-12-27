@@ -77,7 +77,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
   const AGAIN = 42, wayTo = { t: AGAIN - 7, hush: 0 }; // she shows you where to go: a turn, her arm and one short line. Seven seconds after she comes with you, then never more than once in 40 s
   function pointing(f, s, dt, still) {
     if (talk.on || talk.asks || title) wayTo.hush = 2.5; else wayTo.hush -= dt; const q = parts.questmark?.on ? parts.questmark.spot : null; if (s.e !== 1 || !f.B || f.mode !== 'follow') return; wayTo.t += dt;
-    if (!q || still || doing || f.bye || f.held || f.B.floats || wayTo.hush > 0 || wayTo.t < AGAIN || parts.questmark.metres < 12 || quiet < .8 || away(f.follow.b ?? me) > 6) return;
+    if (!q || still || doing || f.bye || f.held || f.B.floats || parts.carry?.on || wayTo.hush > 0 || wayTo.t < AGAIN || parts.questmark.metres < 12 || quiet < .8 || away(f.follow.b ?? me) > 6) return;
     if (!f.follow.point(q, 3.2)) return; wayTo.t = 0; const l = q.away ? POINTS.ship : POINTS[q.step] ?? POINTS.any; talk.say(voice(f.B), l.map((o, i) => o.replace('{land}', HERD[q.land]?.name[i] ?? '')));
   }
   const goal = s => { tell(s.n + '.m'); tell('home'); note('goal_2', 'home'); };
