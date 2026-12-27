@@ -8,13 +8,17 @@ const YAW = -.27, GX = -57.2, GZ = 1.4, S = sin(YAW), O = cos(YAW);
 // a place as seen from the threshold: so far to the right (as you see it when you look back out of the gate: +x of the model), so far to the front
 export const beside = (r, f) => [GX + O * r + S * f, GZ - S * r + O * f];
 export const GATE = { x: GX, z: GZ, yaw: YAW, wide: 2.68 };
-// round floors of black cinder that hang beside the lawn: x, z, r. The first two are where they fight
-export const FLOORS = [[-62, 28, 8.6], [-60, 11.5, 9.5], [-54.4, 24.6, 4.2], [-55.6, -1.2, 4.6], [-59.8, 1.2, 3.2], [-63, 1.4, 2.6]];
+// round floors of black cinder that hang beside the lawn: x, z, r. The first two are where they fight; the last four close a crack along the palisade where you fell through
+export const FLOORS = [[-62, 28, 8.6], [-60, 11.5, 9.5], [-54.4, 24.6, 4.2], [-55.6, -1.2, 4.6], [-59.8, 1.2, 3.2], [-63, 1.4, 2.6], [-54, 19.4, 2.7], [-56.9, 20.7, 1.6], [-53.7, -7.4, 2], [-54.7, -21.2, 2.4]];
 export const POSTS = [[-1.2, 4.2], [1.2, 4.2], [0, 1.9]].map(([r, f]) => { const [x, z] = beside(r, f); return [x, z, YAW]; }); // left and right of the way in, their poles crossed between them, and the third behind the cross, with his back to the door
 export const CAMP = { x: -61.2, z: 28, r: 2.6 }, WICKET = { x: -52.25, z: -12.75, yaw: PI / 2 };
 // the palisade, from the bull posts along the road to the south end of the yard: runs of [from, to]
 const RUNS = [[[-52.7, 20.9], [-52.35, 3.3]], [[-52.2, 1.1], [-52.2, -11.4]], [[-52.25, -14.1], [-52.9, -19.9]], [[-52.9, -19.9], [-55.9, -25]], [[-53.2, 28.4], [-55.4, 34]], [[-61.9, .1], [-64.6, -1]]];
 export const FENCE = RUNS.flatMap(([[ax, az], [bx, bz]]) => { const dx = bx - ax, dz = bz - az, l = sqrt(dx * dx + dz * dz), n = Math.max(1, Math.round(l / 3)); return Array.from({ length: n }, (_, i) => [ax + dx * (i + .5) / n, az + dz * (i + .5) / n, atan2(-dz, dx), l / n / 3]); }); // x, z, how it is turned, how much longer than its own 3 m
+// low stakes where these floors end in the sky, so that nobody runs off the world here: which floor, from and to which angle. As solid as you see them: a run ends there, two jumps go over. The last two stand on the lawn, from the way in to the hedge
+const ENDS = [[0, 206, 412], [1, 210, 328], [2, 18, 46], [5, 258, 320]];
+export const STAKES = ENDS.flatMap(([i, a, b]) => { const [x, z, r0] = FLOORS[i], r = r0 - .35, n = Math.max(1, Math.round((b - a) * PI / 180 * r / 2.9)), at = k => { const u = (a + (b - a) * k / n) * PI / 180; return [x + r * sin(u), z + r * cos(u)]; }; return Array.from({ length: n }, (_, k) => { const [p, q] = at(k), [u, v] = at(k + 1), dx = u - p, dz = v - q; return [(p + u) / 2, (q + v) / 2, atan2(-dz, dx), sqrt(dx * dx + dz * dz) / 3]; }); }).concat([[-50.70, 27.30, -0.197, 0.68], [-49.50, 29.35, -1.463, 1.24], [-49.40, 32.95, -1.628, 1.17]]); // x, z, how it is turned, how long next to 3 m
+export const LOW = .42; // how high next to the palisade
 export const THINGS = { // name: [[x, z, yaw], ...]; what stands about, against the edges, so that the middle stays free
   outpost: [[-52.9, 22, PI / 2], [-52.9, 27.4, PI / 2]],
   platform: [[-67.2, 31.6, 2.3]],
@@ -30,6 +34,7 @@ export function hornedGate(C, K) {
   for (const [x, z, r] of FLOORS) K.cyl(x, 0, z, r, { look: 'none', h: 2.6 });
   const wall = (x, z, yaw, half, thick, o = {}) => K.box(x, TOP, z, half, thick, { look: 'none', h: TOP + .4, yaw, turns: true, ...o });
   for (const [x, z, yaw, k] of FENCE) wall(x, z, yaw, 1.5 * k, .3);
+  for (const [x, z, yaw, k] of STAKES) K.box(x, 1.45, z, 1.5 * k + .1, .16, { look: 'none', h: 4, yaw, turns: true });
   for (const s of [-1, 1]) { const [x, z] = beside(s * 3.6, 0); K.box(x, TOP, z, .92, .8, { look: 'none', h: TOP + .4, yaw: YAW, turns: true }); wall(...beside(s * 4.01, 0), YAW, WALL, .3, { lens: false }); }
   for (const k in SOLID) for (const [x, z] of THINGS[k]) K.cyl(x, SOLID[k][1], z, SOLID[k][0], { look: 'none', h: SOLID[k][1] + .3 });
   for (const [x, z, yaw] of THINGS.platform) K.box(x, 3.3, z, 1.7, 1.6, { look: 'none', h: 3.6, yaw, turns: true });
