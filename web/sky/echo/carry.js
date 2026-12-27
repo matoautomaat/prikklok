@@ -8,6 +8,7 @@ import { createNav } from './nav.js';
 import { createHold } from './carry_pose.js';
 import { icon } from '../icons.js';
 import { TALE } from './rules/tales.js';
+import { hides } from './seat_clear.js';
 
 export const NOD = 0.42, LIFT = 0.8, DOWN = 0.5, SLIP = 0.32, REACH = 2.3, AWAY = 4.5, HOLD = 0.4; // seconds: a nod, up, down, down at once; metres: near enough, and so far off they walk home; seconds down a wall before you need your hands: past the side of a stair you only brush it
 const SISTERS = { eira: ['Eira', '霜澜'], tove: ['Tove', '春禾'] }; // two people in one tale
@@ -33,7 +34,7 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
   const drawn = P => !P.stage || !w?.look?.isWaiting?.(P.stage); // on a slow phone somebody stands there before the picture is ready: no empty arms
   function find() {
     near = null; if (S || fighting || !free() || !p.ground || guest()?.busy) return; let best = REACH, soon = null, dn = 5;
-    for (const q of all()) { if (!drawn(q.a)) continue; const d = hypot(q.a.x - me.x, q.a.z - me.z); if (d < dn) { dn = d; soon = q.a; } if (d < best && abs(q.a.y - me.y) < 1.3 && (q.kind !== 'guest' && !q.still || still > 0.5)) { best = d; near = Object.assign(N, { id: q.id, d, x: q.a.x, y: q.a.y, z: q.a.z, icon: 'hand', label: t('do.carry'), name: q.name, q, use: () => take(N.q) }); } } if (soon) hold.ready(soon);
+    for (const q of all()) { if (!drawn(q.a)) continue; const d = hypot(q.a.x - me.x, q.a.z - me.z); if (d < dn) { dn = d; soon = q.a; } if (d < best && abs(q.a.y - me.y) < 1.3 && (q.kind !== 'guest' && !q.still || still > 0.5)) { best = d; near = Object.assign(N, { id: q.id, d, x: q.a.x, y: q.a.y, z: q.a.z, icon: 'hand', label: t('do.carry'), name: q.name, q, use: () => take(q) }); } } if (soon) hold.ready(soon);
   }
   // ------------------------------------------------------------ up
   function take(q) {
@@ -55,17 +56,18 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
     if (s.kind === 'guest') guest()?.hold(false); else if (s.hold) s.hold(false); else { a.taken = true; back.push({ id: s.id, kind: s.kind, o: s.o, a, name: s.name, home: s.home, t: 0, k: 1 }); }
   }
   // who lives here walks home when you go on, by the ground; far off, or with something between, they are simply there again
+  const veil_ = a => (w.seated && w.camera ? hides(w.seated, w.camera.position, { x: a.x, y: a.y, z: a.z, r: 0.3, h: 1.62 }) : 0); // you sit at a table: nobody stands before you
   function homeward(dt) {
     for (let i = back.length - 1; i >= 0; i--) {
-      const b = back[i], a = b.a, h = b.home; b.t += dt; const d = hypot(h.x - a.x, h.z - a.z), you_ = hypot(me.x - a.x, me.z - a.z); if (!b.go) { a.look(me.x, me.y + 1.45, me.z); b.go = you_ > AWAY || b.t > 14; if (!b.go && !b.out) continue; }
+      const b = back[i], a = b.a, h = b.home; b.t += dt; const d = hypot(h.x - a.x, h.z - a.z), you_ = hypot(me.x - a.x, me.z - a.z); if (!b.go) { a.look(me.x, me.y + 1.45, me.z); b.go = you_ > AWAY || b.t > 14 || veil_(a) > 0.1; if (!b.go && !b.out) continue; }
       if (d < 0.12 && abs(h.y - a.y) < 0.6) { a.set(h.x, h.y, h.z, a.yaw + wrap(h.yaw - a.yaw) * min(1, dt * 5)); if (abs(wrap(h.yaw - a.yaw)) < 0.05) { a.fade(1); a.taken = false; if (b.o) b.o.taken = null; back.splice(i, 1); } continue; }
       a.look(null); const v = min(d, 2.1 * dt), to = atan2(h.x - a.x, h.z - a.z); let ok = false, yaw = to, x = a.x, z = a.z; for (const q of TURNS) { yaw = to + q * (b.side || 1); x = a.x + sin(yaw) * v; z = a.z + cos(yaw) * v; ok = nav.free(x + sin(yaw) * 0.2, a.y + 0.3, z + cos(yaw) * 0.2, 0.24, null) && abs(nav.F - a.y) < 0.7; if (ok) { if (q < 0) b.side = -(b.side || 1); break; } } /* round what stands there */ b.stuck = ok && d < (b.d ?? 1e9) - 0.02 ? 0 : (b.stuck || 0) + dt; if (!b.stuck) b.d = d; if (b.stuck > 1.6 || d > 24 && b.t > 5 || you_ > 34) b.out = true;
       if (b.out) { b.k = max(0, b.k - dt * 1.6); a.fade(b.k); if (b.k <= 0) { a.born = true; a.set(h.x, h.y, h.z, h.yaw); b.out = false; b.go = true; b.in = true; } continue; } if (ok) a.set(x, a.y + (nav.F - a.y) * min(1, dt * 10), z, a.yaw + wrap(yaw - a.yaw) * min(1, dt * 7));
       if (b.k < 1) a.fade(b.k = min(1, b.k + dt * 1.6));
     }
-    for (const b of back) if (b.k < 1 && !b.out) b.a.fade(b.k = min(1, b.k + dt * 1.6));
+    for (const b of back) { if (b.k < 1 && !b.out) b.a.fade(b.k = min(1, b.k + dt * 1.6)); const h = veil_(b.a); if (h || b.thin) { b.thin = h > 0; b.a.fade(b.k * (1 - 0.94 * h)); } }
   }
-  function second(o) { if (o === also) return; also = o; talk.classList.toggle('is-on', !!o); if (o) root?.querySelector('.sky-act')?.append(talk); else talk.remove(); }
+  function second(o) { if (o === also) return; also = o; talk.classList.toggle('is-on', !!o); if (o) { const b = talk.querySelector('b'), l = o.label || t('tl.talk'); if (b && b.textContent !== l) { b.textContent = l; talk.firstChild.innerHTML = icon(o.icon || 'person'); } } /* the men in their hall: "Come with me?" */ if (o) { const box = root?.querySelector('.sky-act'); if (box && talk.parentNode !== box) box.append(talk); /* once: moved about under a finger it would not hear the tap */ } else talk.remove(); }
   const Y = {
     get near() { return near; }, get on() { return !!S; }, let() { if (S) { if (S.step !== 'nod') S.at ??= { ...side(S.a), yaw: S.a.yaw }; end(); } }, get arms() { return S?.step === 'arms'; }, get id() { return S?.id ?? null; }, get figure() { return S?.a ?? null; }, get back() { return back; }, get word() { return S && S.step !== 'nod' && !S.quick ? 'carry.' + S.id : ''; }, get lens() { return lens; }, hold, second,
     toggle: () => (S ? (drop(), true) : take(near?.q)), take, drop,

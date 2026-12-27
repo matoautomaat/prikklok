@@ -300,6 +300,12 @@ const FRAG = `
 // One material class for everything: three's simplest lit material, with its light replaced by ours. So maps, vertex
 // and instance colours, bones and shadows keep working, and a clone stays what it was.
 let shared = null; // the uniforms of the look that is running
+// which paints were really drawn, and on which kinds of mesh: only then the card has done all its work for them. One ear for each renderer, whatever land it shows
+const inked = new WeakMap(), heard = new WeakSet();
+function hear(renderer, kind) {
+  const draw = renderer.renderBufferDirect; if (!draw || heard.has(renderer)) return; heard.add(renderer);
+  renderer.renderBufferDirect = function (c, scene, g, m, o, group) { draw.call(this, c, scene, g, m, o, group); if (g.drawRange.count === 0 || o.count === 0 || g.instanceCount === 0) return; const was = inked.get(m) || 0, k = kind(o); if (!(was & k)) inked.set(m, was | k); };
+}
 class Toon extends THREE.MeshLambertMaterial {
   constructor(o = {}) {
     super(); this.sk = null; if (o.kind || o.map || o.color) this.setKind(o);
@@ -776,7 +782,11 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   const knows = o => { const k = kind(o); if (!Array.isArray(o.material)) return !!((paints.get(o.material) || 0) & k); return o.material.every(m => (paints.get(m) || 0) & k); }, learn = o => { const k = kind(o); for (const m of listOf(o.material)) paints.set(m, (paints.get(m) || 0) | k); };
   const ALWAYS = new THREE.Sphere(new THREE.Vector3(), 1e5); // a crowd that is always drawn: three.js would else work out where every point of everybody stands, only to know how far off they are
   const look_ = o => { if (!o.material || met.get(o) === o.material) return; if (o.isSkinnedMesh && !o.frustumCulled && !o.boundingSphere) o.boundingSphere = ALWAYS; const first = !met.has(o); met.set(o, o.material); if (knows(o)) return; if (!open_ || !first) { learn(o); return; } let root = o; while (root.parent && root.parent !== scene) root = root.parent; waits.push({ o, root, mask: o.layers.mask || 1 /* SPEED: a fight may have hidden it just now (world.js) */, pics: null, ok: false }); o.layers.mask = 0; };
-  function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; opened = performance.now(); return; } scene.traverse(look_); if (!making && waits.length) ready_(); }
+  function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; opened = performance.now(); behind = []; scene.traverse(o => { if (o.material) behind.push(o); }); return; } scene.traverse(look_); if (waits.length) { if (!making) ready_(); } else if (behind.length && !quiet && ++beat % 3 === 0) earlier(); }
+  // What stood behind you when the curtain opened is ready, but was never drawn: you turn round, or a fight turns you, and it all has its first drawing in one picture. So it gets that before, a dot at a time, every third picture
+  let behind = [], beat = 0; const long = o => listOf(o.material).some(m => m instanceof Toon), stays = o => { while (o.parent) o = o.parent; return o === scene; };
+  function earlier() { while (behind.length) { const o = behind.pop(); if (stays(o) && !listOf(o.material).every(m => (inked.get(m) || 0) & kind(o)) && taste(o, true)) return; } }
+  hear(renderer, kind);
   const pics_ = q => { q.pics = []; for (const m of listOf(q.o.material)) { for (const k in m) if (m[k]?.isTexture) q.pics.push(m[k]); for (const k in m.uniforms) { const t = m.uniforms[k]?.value; if (t?.isTexture) q.pics.push(t); } } };
   function ready_() { // a little of the work for the first that is not ready
     for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true;
@@ -786,7 +796,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
       const had = renderer.info?.programs?.length; let p; if (post) renderer.setRenderTarget(post.full); try { p = renderer.compileAsync(one, camera, scene).catch(() => {}); } catch { /* it is made when it is drawn */ } finally { renderer.setRenderTarget(null); }
       if (p && !(had >= 0 && renderer.info.programs.length === had)) { making = p.then(() => { making = null; }); return; } }
     while (q.pics.length) { const t = q.pics.pop(); if (sent.has(t) || t.isRenderTargetTexture || !t.image || !t.version) continue; sent.add(t); try { renderer.initTexture(t); } catch { /* it goes over when it is drawn */ } return; }
-    learn(q.o); const drawn = quiet || performance.now() - opened > 15000 ? taste(q.o, true) : !pretty(q.root) && taste(q.o); /* a picture for each thing, or a whole house has its first drawing in one. Only in the first seconds everything may come at once */ show(); if (waits.length && !drawn) ready_(); // the next one starts in the same picture
+    learn(q.o); const drawn = quiet || performance.now() - opened > 15000 ? taste(q.o, true) : (long(q.o) || !pretty(q.root)) && taste(q.o, long(q.o)); /* a picture for each thing, or a whole house has its first drawing in one. In the first seconds only what has our own, long paint: five of those in one picture held a phone up right after it arrived. The rest may come at once */ show(); if (waits.length && !drawn) ready_(); // the next one starts in the same picture
   }
   function show() { // what belongs together appears together: never a creature without its eyes
     for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true; const busy = new Set(); for (const w of waits) if (!w.ok) busy.add(w.root);

@@ -181,7 +181,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
       if (o.mt <= 0) { const ok = nav.floor(b.x, b.z, b.y) > -1e9 && (b.wing = false, nav.free(b.x, b.y, b.z, b.r, b)); b.wing = true; if (ok || o.mt < -9) { b.up = 0; o.mode = ''; nav.stop(b); drop(o); plan(o, 'wait', 1.4); plan(o, 'do', 'look', 0); } else if (nav.floor(h.x, h.z, h.y + 0.4) > -1e9) nav.go(b, h.x, h.z, b.walk); }
     }
   }
-  const quit = o => { if (o.bug >= 0) { charm.flit(o.bug, false); o.bug = -1; } if (o.mate) { const m = o.mate; m.mate = null; m.mode = ''; o.mate = null; } if (o.mode === 'soar') o.b.up = 0.0; o.mode = ''; drop(o); };
+  const quit = o => { if (o.bug >= 0) { charm.flit(o.bug, false); o.bug = -1; } if (o.mate) { const m = o.mate; m.mate = null; m.mode = ''; o.mate = null; } if (o.mode === 'soar') o.b.up = 0.0; life.down(o); o.mode = ''; drop(o); };
 
   // ---------------------------------------------------------- and with you
   function meet(o, dt, d) {
