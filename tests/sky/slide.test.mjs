@@ -64,3 +64,8 @@ test('two steps in one picture are the same as one each: your hands stay yours',
   const p = newRunner('me'), S = createSlide(palace), I = { x: .3, z: -.2, slide: true }; p.ground = pal; p.vx = 5; S.before(p, I); assert.notEqual(I.x, .3); S.after(p); assert.deepEqual([I.x, I.z, I.slide], [.3, -.2, true]);
 });
 test('the page asks it before every step, and the service does not know it', () => { const f = readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'); assert.match(f, /slide\?\.before\(p, I, .*\n\s*W\.step\(hands\)/); assert.ok(!/slide\.js/.test(readFileSync(new URL('../../web/sky/sim.js', import.meta.url), 'utf8'))); });
+
+test('down from the palace the lens stays on the free side of the big roof, until it is past its high corner', () => {
+  for (const [aspect, dist, zoom] of [[844 / 390, 7.2, 1], [390 / 844, 8.4, 1], [844 / 390, 7.2, 1.25 /* on an animal */]]) { const cam = { yaw: Math.PI / 2, pitch: .3, zoom, indoors: 0, hands: 0 }; let seen = 0;
+    ride(palace, pal, (d, i, p, S) => { S.lens(cam, aspect, 1 / 60, p); const far = (dist * zoom + 1) * Math.cos(cam.pitch), x = p.x - Math.sin(cam.yaw) * far - H.x, z = p.z - Math.cos(cam.yaw) * far - H.z; if (S.on && p.y > 13.5) { seen++; assert.ok(z > -7.2 || x > 9, `the lens at ${x.toFixed(1)}, ${z.toFixed(1)}`); } return {}; }, { at: .8 }); assert.ok(seen > 20, `only ${seen}`); }
+});

@@ -50,7 +50,7 @@ export function solids(){const L=[],box=(n,x,y,z,hx,hz,h,o={})=>L.push({kind:'bo
  box('bridge',0,26.2,-7.6,.85,1.7,.5);
  for(let i=0;i<16;i++){const a=(22.5*i)*D;if(i===8)continue;if(!i){box('throne',0,29,2.98,1.8,.22,2.8);continue} // the back of the ice throne: the lens stays on your side of it
   cyl('skypost',4.45*sin(a),26.9,-1.5+4.45*cos(a),.3,.7)}
- ramp('chute',11.5,-6,4.5,1.2,17.5,13.2,1,0,{surf:'slide'}); // out over the right wing
+ ramp('chute',11.5,-6,4.5,1.2,17.5,13.2,1,0,{surf:'slide',view:.45}); // out over the right wing (view: the lens a little to the right behind you, clear of the corner of the big roof)
  box('chuteturn',17.1,13.1,-6,1.2,1.3,.6,{surf:'slide'});
  ramp('chute',17.1,-.9,1.2,3.8,8.7,13.1,0,-1,{surf:'slide'}); // down behind the gate tower
  box('chuteturn',17.1,8.6,4.1,1.2,1.2,.6,{surf:'slide'});
