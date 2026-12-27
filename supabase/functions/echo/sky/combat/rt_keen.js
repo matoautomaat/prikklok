@@ -5,6 +5,7 @@
 //   mild    a fight lasts longer since spells must be earned (FORCE in echo/rules/spells.js), so each blow costs you less: a whole fight costs a careful player a third of his life at most. Not in a group of three: that is meant to be dangerous (SWARM), and a little less for one above your own level
 // k: grows from level FROM to FULL, the very first animals notice nothing. up: 0 at your own level, 1 when it is five levels above you (the red number on its name); it counts in full from your own level NEW + 1.
 // Not for giants, helpers, practice, the examples of the skill page and Lantern Deep: they have their own measure. No clock, no chance of its own.
+import { airIn } from './rt_herd.js'; // PACKS
 import { Math } from './rt_exact.js';
 export const KEEN = { from: 2, full: 12, red: 5, new: 6, most: 1.6, group: .5, three: .75,
   pace: [.1, .3], heavy: [.6, 6], quick: [3.2, .3], great: [6.4, 6.5], less: .6, till: [14, 36], mild: (e, mine = e.level) => 1 - (e.pack > 2 ? 0 : e.pack > 1 ? .25 : .5) * clamp((e.level - 4) / 5, 0, 1) * clamp(1 - (e.level - mine) / 60, 0, 1), blow: [.55, .05] }; // each: at your own level, and so much more when it is red
@@ -27,7 +28,7 @@ export const keen = (F, e) => {
 export const behind = (F, e) => {
   if (!keen(F, e)) return 0; let has = 0, had = 0; for (const x of F.enemies) if (x.max && !x.peaceful) { has += Math.max(0, x.hp); had += x.max; }
   const life = F.hero.hp / F.hero.max, [a, b] = EASE.low, [m, n] = EASE.last, red = clamp((e.level - F.stats.level) / KEEN.red, 0, 1), gone = clamp((F.stats.level - m) / (n - m), 0, 1), air = 1 - red * gone * gone;
-  return clamp((has / had - life + (EASE.near[0] + EASE.near[1] * red) * clamp((a - life) / (a - b), 0, 1) - EASE.from) / (EASE.full - EASE.from), 0, 1) * air;
+  return clamp((has / had - life + (EASE.near[0] + EASE.near[1] * red) * clamp((a - life) / (a - b), 0, 1) - EASE.from) / (EASE.full - EASE.from), 0, 1) * air * airIn(e) /* PACKS */;
 };
 // firm: from your own level 5 to 12 the softness for who is losing goes down to so much: whoever only presses a button can lose there.
 const softFor = F => { const [a, b, to] = EASE.firm; return EASE.soft + (to - EASE.soft) * clamp(((F.stats.level || 1) - a) / (b - a), 0, 1); };

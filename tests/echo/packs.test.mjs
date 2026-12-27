@@ -51,7 +51,7 @@ const start = (G, a, p, list) => beginOpen(G.s, { C, player: Object.assign(newRu
 function fight(G, d) { const { F } = d; for (let i = 0; i < 9000 && !F.result; i++) { const e = F.enemies.filter(q => q.hp > 0).sort((a, b) => Math.hypot(a.x - F.player.x, a.z - F.player.z) - Math.hypot(b.x - F.player.x, b.z - F.player.z))[0], yaw = Math.atan2(e.x - F.player.x, e.z - F.player.z), far = Math.hypot(e.x - F.player.x, e.z - F.player.z) > 1.9; d.step({ attack: i === 0 || i % 14 === 0, x: far ? Math.sin(yaw) : 0, z: far ? Math.cos(yaw) : 0, dodge: i % 97 === 50 }); } G.now += Math.ceil(F.frame / 60 * 1000) + 200; return F.result; }
 
 test('who beats a whole pack is paid once, by its size, with one equipment; every one of them, the leader too', async t => {
-  let n = 0; const sizes = new Set(); for (const p of herdsNow(T0).slice(0, 14)) {
+  let n = 0; const sizes = new Set(), all = herdsNow(T0), two = p => p.wild.length === 2; for (const p of [...all.filter(p => !two(p)).slice(0, 8), ...all.filter(two).slice(0, 6)]) {
     const G = await world(50), a = await ticket(G, p.wild.map(w => w.id)); assert.equal(a.setup.animals.length, p.wild.length); const d = start(G, a, p, p.list); if (fight(G, d) !== 'win') { C.apart?.(false); G.s.close(); continue; }
     const had = G.me().hero.wins, out = await d.finish(), w = p.wild[0]; C.apart?.(false); assert.equal(out.fallen.length, w.herd, 'the leader called for help and is paid all the same'); assert.deepEqual(out.pack, { n: w.herd, whole: true }); sizes.add(w.herd);
     for (const f of out.fallen) { const q = p.wild.find(o => o.id === f.id); assert.equal(f.xp, fallenXP({ level: q.level, mine: 50, many: w.herd, leads: !!q.chief })); } assert.ok(G.me().hero.wins > had);
