@@ -117,6 +117,7 @@ async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
       if (k[i ? G.kR : G.kL] > 0.01) { const u = k[i ? G.kR : G.kL]; y += u * 0.30 * K.leg; z += u * 0.16 * K.leg; pitch += u * 0.3; }
       reach(T, S, F, K.LEG[q][0], K.LEG[q][1], K.K1, K.K2, x, y, z, m * (0.12 + 0.12 * sit) + (L.bow || 0) * m, 0.25 * sit, 1); turn(R[F], (1 - sit) * near(fo.yaw - P.yaw) + m * 0.14, pitch, 0); P.F[i].wx = X[F][0]; write(P, T, 1 - (L.lap ? 0.16 : 0) * sit, 1, 1 - (L.lap ? 0.16 : 0) * sit); write(P, S); write(P, F);
     }
+    if (L.slim && (sit > 0.02 || P.kn > 0.02)) for (const q of ['l', 'r']) { const T = I['th' + q], S = I['sh' + q], up = clamp((X[S][1] - X[T][1]) / K.K1 + 1, 0, 1) * L.slim; write(P, T, 1 - up, 1, 1 - up); write(P, S, 1 - up * 0.8, 1, 1 - up * 0.8); } // a robe lies close on a raised thigh and falls over the knee
     // 6 arms: their goals are written for one standard body and hang on the chest
     const C = R[I.chest], cx = X[I.chest], rc = REST[I.chest], frees = k[G.free];
     for (let i = 0; i < 2; i++) {
