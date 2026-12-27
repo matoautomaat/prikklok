@@ -1,5 +1,5 @@
 // PARTY PLAZA: the games, in the order of the gates and of the wheel (art/sky/party.py: ICON). Text is [English, Chinese]: one name, one sentence, that is all anybody has to read.
-// hands: 'stick' | 'drag' | 'tap' (hands.js).  act: the word on the big button.  file: view_<id>.js (picture) and rules/<id>.js (rules). A gate without `on` has no game yet.
+// hands: 'stick' | 'drag' | 'tap' (hands.js).  how: what the finger does, when 'drag anywhere' says too little.  act: the word on the big button.  file: view_<id>.js (picture) and rules/<id>.js (rules). A gate without `on` has no game yet.
 export const PARTY = {
   steamer: { on: 1, name: ['Dumpling Rain', '天降饺子'], line: ['Stand on the shadows and catch the dumplings!', '站到影子上，接住饺子！'], act: ['Bump', '撞'] },
   pond: { on: 1, name: ['Lotus Bump', '荷叶碰碰'], line: ['Push the others off the leaf!', '把别人撞下荷叶！'], act: ['Dash', '冲'] },
@@ -13,6 +13,9 @@ export const PARTY = {
   ride: { name: ['Nian Ride', '年兽来了'], line: ['One rides, three run!', '一个骑，三个跑！'], act: ['Jump', '跳'] },
   night: { name: ['Lantern Night', '点灯'], line: ['Together: light every lantern before the wind!', '一起来：赶在起风前点亮所有灯笼！'], act: ['Light', '点'] },
   tiles: { on: 1, name: ['Tile Step', '记住砖'], line: ['Remember the picture, run to the right tile!', '记住图案，跑到对的砖上！'], act: ['Jump', '跳'] },
+  duck: { on: 1, name: ['Duck!', '低头！'], line: ['A beam? Tap to duck. The later, the more points!', '横梁来了就点一下低头，越晚分越多！'] },
+  train: { on: 1, name: ['Last Seat', '抢座位'], line: ['Doors open? Run in! There are not enough seats!', '门一开就冲进去，座位不够哦！'], act: ['Dash', '冲'] },
+  cups: { on: 1, name: ['Dizzy Cups', '晕晕转杯'], line: ['Draw circles to spin your cup. Red ring? Slow down!', '画圈圈转茶杯，圈变红就慢一点！'], how: ['draw circles', '画圈圈'] },
 };
 export const ORDER = Object.keys(PARTY), READY = ORDER.filter(k => PARTY[k].on), ROUNDS = 3, COLOURS = ['#e8452f', '#2f8fe0', '#ffc93a', '#46b85a'];
 export const NAME = ['Party!', '派对！'];
