@@ -32,7 +32,7 @@ export const HIDDEN = {
   id: 'hidden', sign: 'hidden', title: ['The hidden princesses', '藏起来的公主们'],
   cards: { begin: ['The hidden princesses', '藏起来的公主们'], end: ['Every princess is found', '公主们都找到了'] },
   live: c => !!c.s.started && (been(c, 'hidden') || snowed(c) || HIDDEN.here(c) > 0 || FAIR.some(q => found(c, q.id) || stepOf(c.s.tales, q.id) > 0)),
-  here: c => (c.area !== 'demon' && c.land !== 'isles' && FAIR.some(q => q.land === c.land && !found(c, q.id)) ? 2 : c.land === 'isles' && !found(c, 'frog') && snowed(c) ? 2 : 0),
+  here: c => (FAIR.some(q => q.land === c.land && stepOf(c.s.tales, q.id) > 0 && !found(c, q.id) && !isHard(q, c)) ? 4 /* you are in the middle of helping her: not the giants of the same mountain */ : c.area !== 'demon' && c.land !== 'isles' && FAIR.some(q => q.land === c.land && !found(c, q.id)) ? 2 : c.land === 'isles' && !found(c, 'frog') && snowed(c) ? 2 : 0),
   read(c) { const done = FAIR.map(q => found(c, q.id)), all = done.every(Boolean); return { done, all, moment: all ? 'end' : 'begin' }; },
   pick(c, done) { // only what he can do now, if there is any; of those the one you are helping, then one in the land where you are, then the first
     const free = FAIR.map((_, i) => i).filter(i => !done[i]), can = free.filter(i => !isHard(FAIR[i], c)), L = can.length ? can : free, on = i => stepOf(c.s.tales, FAIR[i].id) > 0, near = i => FAIR[i].land === c.land;
