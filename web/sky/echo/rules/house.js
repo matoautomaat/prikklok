@@ -1,5 +1,5 @@
 // WOLKENTUIN, your own island with a house: what there is to put in it, what it costs, where it may stand. Pure: the same file on the phone and at the service.
-// Coins come from beaten animals only and are never for sale. A rare animal and a giant each leave ONE fixed thing for the house, for ever: no chance anywhere.
+// Coins come from beaten animals and from guests of Chen's Garden you bring something (orders.js), and are never for sale. A rare animal and a giant each leave ONE fixed thing for the house, for ever: no chance anywhere.
 //   stock(p)          { key: how many you own }: bought, the first set, and what you made or found before there were houses (lanterns, home things, lucky cats, chests)
 //   lying(p)          the same, without what already stands somewhere
 //   deco(p, args)     { k, x, z, r } puts a new one down, { id, x, z, r } moves it, { away: id } takes it in -> the new house, or the word of the refusal
