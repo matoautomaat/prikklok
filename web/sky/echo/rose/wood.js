@@ -1,0 +1,17 @@
+// WOLKENTUIN, the hundred-year night, film 2: the forest transforms. The stage, the front of colour and the list of shots. Every picture is a function of the moment T alone.
+//   const F = createWood({ low })     F.pose(T, camera)  puts everything in the state of T     F.scene     F.shot(T)     F.END     F.dispose()
+import { THREE, V, U, clamp, ease, mix, backdrop, floats } from './wood_paint.js';
+import { NEAR } from './wood_near.js';
+import { FAR } from './wood_far.js';
+export const SHOTS = [...NEAR, ...FAR], END = SHOTS.at(-1).to;
+export function createWood({ low = false, kit = {} } = {}) {
+  const scene = new THREE.Scene(), sky = backdrop(), float = floats(48, { order: 20 }), star = floats(90, { order: 32 }), near = floats(24, { add: false, order: 40 }), made = new Map(); scene.add(sky, float, star, near); scene.matrixWorldAutoUpdate = true; let flash = 0;
+  const F = {
+    scene, END, float, star, near, low, kit, k(v) { U.uK.value = v; if (v === 0) U.uFront.value.w = -1; }, front(x, y, z, r, edge = .8) { U.uK.value = 0; U.uFront.value.set(x, y, z, r); U.uEdge.value = edge; }, at(p) { const f = U.uFront.value; return Math.max(U.uK.value, ease((f.w - Math.hypot(p.x - f.x, p.y - f.y, p.z - f.z)) / U.uEdge.value)); }, soft(v) { U.uSoft.value = v; }, fog(a, b) { U.uFog.value.set(a, b); }, sun(x, y, z) { U.uSun.value.set(x, y, z).normalize(); }, flash(v) { flash = v; }, back(v) { U.uBack.value = v; }, cloth(v) { U.uCloth.value = v; }, turn(a) { sky.turn(a); }, open(v) { U.uWide.value = v; },
+    shot: T => SHOTS.find(s => T < s.to) || SHOTS.at(-1),
+    stage(s) { let S = made.get(s.id); if (!S) { const G = new THREE.Group(); S = { low, kit, G, add: (...l) => G.add(...l) }; s.make(S, F); scene.add(G); made.set(s.id, S); } return S; },
+    pose(T, cam) { T = clamp(T, 0, END); const s = F.shot(T), S = F.stage(s), t = T - s.from, k = clamp(t / (s.to - s.from)); for (const [id, q] of made) q.G.visible = id === s.id; U.uTime.value = T; flash = 0; F.k(0); F.back(-1); F.open(0); F.soft(0); F.cloth(9); F.sun(-.45, .62, -.64); sky.turn(0); sky.visible = true; for (const f of [float, star, near]) f.begin(); const c = s.step(k, t, F, S, T, cam.aspect < .85); for (const f of [float, star, near]) f.end(); U.uBlaze.value = flash; const tall = cam.aspect < .85;
+      cam.fov = c.f * (tall ? c.tall || 1.45 : 1); cam.near = c.n || .05; cam.far = 400; cam.up.set(Math.sin(c.r || 0), Math.cos(c.r || 0), c.u ? -1 : 0); if (c.u) cam.up.set(Math.sin(c.r || 0), 0, -Math.cos(c.r || 0)); cam.position.set(...c.e); cam.lookAt(...c.l); cam.up.set(0, 1, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); },
+    dispose() { scene.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); made.clear(); },
+  }; return F;
+}
