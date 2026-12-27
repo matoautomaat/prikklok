@@ -49,7 +49,7 @@ function record(store, path, hunt, open, had) {
   }
   // FINALE: the long film begins, so it is decided; the last blow falls in the next step. The whole recording with that step goes on the phone now. Should the
   // phone close the game during the film without a word, the store sends it the next time you open the game. finish() has the same request id: it is paid once.
-  function hold() { if (rid || pending || staged || F.result || F.horde?.ticket || !store.hold) return; try { rid = store.hold('huntEnd', { hunt, ...(open ? { open } : {}), tape: recording.encode({}) }); } catch (e) { console.error('sky: laying a fight ready', e); } }
+  function hold() { if (F.finale?.full && !F.finale.ends) return; /* FULL: this film does not end the fight, so there is nothing to lay ready */ if (rid || pending || staged || F.result || F.horde?.ticket || !store.hold) return; try { rid = store.hold('huntEnd', { hunt, ...(open ? { open } : {}), tape: recording.encode({}) }); } catch (e) { console.error('sky: laying a fight ready', e); } }
   // The store keeps the whole recording on the phone until the service has answered, and cuts a long one in parts.
   function finish() {
     if (pending) return pending;

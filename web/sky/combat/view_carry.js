@@ -201,7 +201,7 @@ export function armory(you, { bare = false } = {}) { // bare: without what a bla
     main.userData.twin = off === 'dual' && used ? other : null; main.userData.cuts = cutting(fight?.hero?.action?.combo); // ARMS: the second blade, and which of the two cuts now (1 right, 2 left, 3 both): for the trails
     you.load = !used && ONBACK[type] || off === 'shield' && other.parent === b.chest || you.wings?.open < .5 ? { back: fit.back - .035, low: -.52, wide: .3 } : null; // WORN: a cloak lies flat under it
     for (const q of pairs) q.set(!fight);
-    you.fights = used; fresh = false; main.updateWorldMatrix(true, false);
+   you.fights = used; fresh = false; main.updateWorldMatrix(true, false);
     return main;
   }
   function dispose() { for (const q of pairs.splice(0)) q.dispose(); holder?.removeFromParent(); for (const m of [main, other, holder, twin, closed]) if (m) disposeMesh(m); main = other = holder = twin = closed = key = null; you.load = null; you.fights = false; }
