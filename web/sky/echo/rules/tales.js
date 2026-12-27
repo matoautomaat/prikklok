@@ -143,11 +143,13 @@ const isThere = (row, i, at) => { const h = row.steps[i].kind === 'fight' ? HOME
 //   p.tales.guest = { id, left, at }     left never runs any more: it is there for pages that were open before, which still count it down for themselves
 export const WALK = 600;
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
-export const guestOf = (tales, now) => { const g = tales?.guest; return g && has(TALE, g.id) && (g.id !== 'ice' || isStanding(tales.snow, now)) ? g : null; }; // now: the clock of the service
-export const isSaved = (p, id) => { const q = TALE[id]; return !!q && (q.told ? !!p.guards?.cs_dragon : stepOf(p.tales, id) >= q.steps.length); }; // the castle: you came past its dragon
+export const MEN = { orin: 64, kael: 65 }; // VESPER: two men may walk with you as well, each once he taught you his skill (rules/hero.js: won). They are no tale and have no page
+const walks = id => has(TALE, id) || has(MEN, id);
+export const guestOf = (tales, now) => { const g = tales?.guest; return g && walks(g.id) && (g.id !== 'ice' || isStanding(tales.snow, now)) ? g : null; }; // now: the clock of the service
+export const isSaved = (p, id) => { if (has(MEN, id)) return !!p.hero?.won?.includes(MEN[id]); const q = TALE[id]; return !!q && (q.told ? !!p.guards?.cs_dragon : stepOf(p.tales, id) >= q.steps.length); }; // the castle: you came past its dragon
 function walkTale({ p, args, now, part }, no) { // { walk: id } | { home: true } | { spent: s } from a page that was open before: nothing is taken
   const T = p.tales ??= {}, g = guestOf(T, now); part?.('tales'); delete T.rest; if (!g) T.guest = null;
-  if (args.walk !== undefined) { const id = args.walk; if (!has(TALE, id)) no('bad'); if (g?.id === id) return { walk: id, stay: WALK, again: true }; if (!isSaved(p, id) || id === 'ice' && !isStanding(p.tales.snow, now)) no('not_ready'); T.guest = { id, left: WALK, at: now }; return { walk: id, stay: WALK }; }
+  if (args.walk !== undefined) { const id = args.walk; if (!walks(id)) no('bad'); if (g?.id === id) return { walk: id, stay: WALK, again: true }; if (!isSaved(p, id) || id === 'ice' && !isStanding(p.tales.snow, now)) no('not_ready'); T.guest = { id, left: WALK, at: now }; return { walk: id, stay: WALK }; }
   if (!g) return { walk: null, again: true };
   if (args.home === true) { T.guest = null; return { walk: null }; }
   if (!Number.isFinite(args.spent) || args.spent < 0) no('bad'); T.guest = { id: g.id, left: WALK, at: now }; return { walk: g.id, stay: WALK };

@@ -3,12 +3,13 @@
 //   const C = createFilm(X)     X: { root, zh, audio, rest(on): the game stands still }
 //   C.fetch(id)    begins to fetch it quietly: only once the choice is on the screen. One at a time: another id lets the first one go
 //   C.open(id)     -> a promise, over when it is closed: 'end' | 'skip' | 'lost'. Call it IN the tap itself: an iPhone gives sound only then
+//   C.show(id, box)   a small moving picture of it, without sound, in that box; C.hide() takes it out again and keeps what was fetched for the film itself
 //   C.stop()  C.on  C.video  C.dispose()
 import { FILES } from '../../files.js';
 import { wordsOf } from './words.js';
 const at = f => { const v = FILES[f]; return new URL('../../assets/' + f, import.meta.url).href + (v ? '?v=' + v : ''); }; // its version is in its address, as fetch.js does
 export const FILMS = { 64: 'starless', 65: 'still_water' };
-export const filmOf = id => at(`film/${FILMS[id]}.mp4`), stillOf = id => at(`film/${FILMS[id]}.jpg`);
+export const filmOf = id => at(`film/${FILMS[id]}.mp4`), stillOf = id => at(`film/${FILMS[id]}.jpg`), faceOf = who => at(`tales/${who}.webp`);
 const LATE = 12; // so many seconds without one new piece: the line is gone
 const CSS = `.vf{position:absolute;inset:0;z-index:96;background:#000;opacity:0;transition:opacity .3s;pointer-events:auto;touch-action:none;overflow:hidden;cursor:pointer}.vf.is-on{opacity:1}
 .vf video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none}
@@ -31,9 +32,17 @@ export function createFilm(X) {
   }
   const screen = id => { const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disablePictureInPicture = true; v.src = filmOf(id); return { id, v }; };
   const free = v => { v.pause(); v.removeAttribute('src'); v.load(); }; // its memory goes back at once
-  const drop = () => { if (kept) free(kept.v); kept = null; };
+  const drop = () => { hide(); if (kept) free(kept.v); kept = null; };
   function fetch(id) { if (gone || film || !FILMS[id] || kept?.id === id || navigator.connection?.saveData) return; drop(); kept = screen(id); }
+  const PIECE = { 64: [19.2, 23.2], 65: [7.6, 11.4] }; let small = null; // which seconds the small picture shows, over and over
+  function show(id, box) {
+    hide(); fetch(id); const v = kept?.id === id ? kept.v : null; if (!v || !box) return false; const [a, b] = PIECE[id], back = () => { if (v.currentTime < a - .3 || v.currentTime > b) v.currentTime = a; };
+    v.muted = true; v.style.opacity = 0; const seen = () => { if (v.currentTime >= a - .3) v.style.opacity = 1; }; v.addEventListener('timeupdate', back); v.addEventListener('timeupdate', seen); box.append(v); if (v.readyState) back(); else v.addEventListener('loadedmetadata', back, { once: true }); v.play()?.catch?.(() => {}); /* not allowed: the painted picture under it stays */
+    small = () => { v.removeEventListener('timeupdate', back); v.removeEventListener('timeupdate', seen); v.removeEventListener('loadedmetadata', back); v.pause(); v.remove(); v.muted = false; v.style.opacity = ''; if (v.readyState) v.currentTime = 0; }; return true;
+  }
+  function hide() { const f = small; small = null; f?.(); }
   function open(id) {
+    hide();
     if (gone || !FILMS[id]) return Promise.resolve('lost'); if (film) return film.over;
     if (kept && kept.id !== id) drop(); const { v } = kept || screen(id); kept = null; if (v.error) v.src = filmOf(id);
     const box = own(el('div', 'vf is-wait')), x = el('button', 'vf-x', word('skip')), note = el('div', 'vf-n', word('lost')), again = el('button', '', word('again')), line = el('i', 'vf-l'); note.append(el('br', ''), again); box.append(v, line, el('i', 'vf-p'), note, x); root.append(box);
@@ -58,5 +67,5 @@ export function createFilm(X) {
     }
     film = { over, close, v }; return over;
   }
-  return { fetch, open, drop, stop: () => film?.close('skip'), get on() { return !!film; }, get video() { return film?.v ?? kept?.v ?? null; }, dispose() { gone = true; film?.close('skip'); drop(); } };
+  return { fetch, show, hide, open, drop, stop: () => film?.close('skip'), get on() { return !!film; }, get video() { return film?.v ?? kept?.v ?? null; }, dispose() { gone = true; film?.close('skip'); drop(); } };
 }
