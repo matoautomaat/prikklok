@@ -16,6 +16,9 @@ export const landName = (k, t) => t.of(HERD[k]?.name || ['', '']);
 export function onScreen(u, v, back, W, H, box, map, side = 0) {
   if (back) { const l = Math.hypot(u, v) || 1; u = -u / l * 9; v = -Math.max(.4, Math.abs(v / l)) * 9; } // behind you: always at the side or below
   let x = (u + 1) / 2 * W, y = (1 - v) / 2 * H; const [L, T, R, B] = box, cx = W / 2, cy = (T + H - B) / 2, dx = x - cx, dy = y - cy, k = Math.min(1, (dx > 0 ? W - R - cx : cx - L) / Math.max(1e-6, Math.abs(dx)), (dy > 0 ? H - B - cy : cy - T) / Math.max(1e-6, Math.abs(dy)));
+  if (!back && y > H - B && y < H && x >= L && x <= W - R) { // you see the place, low in the picture: the drop stays on it. Only the corners are for the thumbs
+    const mid = H > W ? 1 : Math.max(0, Math.min(1, Math.min(x - W * .155, W * .76 - x) / (W * .07))), low = H - B + (H * .72 - H + B) * mid, y0 = y; y = Math.min(y, low); return { x, y, rim: y0 > low + 1, side, turn: Math.PI / 2 };
+  }
   const rim = k < 1; if (rim) { x = cx + dx * k; y = cy + dy * k; if (y > H - B - 1) { side = side && Math.abs(x - cx) < W * .12 ? side : dx < 0 ? -1 : 1; x = side < 0 ? L : W - R; } /* below: at the side you turn to, never beside your own figure */ } if (map && x < map[0] && y < map[1]) { if (map[1] < H - B || rim && map[1] < H * .54 /* lying: just between the line and the thumb */) y = map[1]; else x = map[0]; } return { x, y, rim, side, turn: Math.atan2(dy, dx) };
 }
 // it makes way for what is named or pressed there (the name with its button, a speech balloon): up, over it; when there is no room up there (a hint at the top), under it. half: half its width; up, down: how far it reaches from y; boxes: [{ left, top, right, bottom }]
@@ -42,6 +45,7 @@ export function createQuestMark(X) {
   const stop = ui.each(dt => {
     if ((wait -= dt) <= 0) { wait = .25; spot = spotOf(quest(), C, here); if (spot && !spot.away) { const g = X.parts?.resto?.road?.next; /* the long road on the Peak: a shut gate first */ spot.way = g ? { x: g.x, y: spot.way?.y ?? 0, z: g.z } : X.parts?.snow?.conductor?.step?.(spot.step) || spot.way; } /* up in the air: the next thing to jump to */ on = !!spot && !hide(); settle(); if (on) { far(); measure(); around(); const k = text(); if (k !== last) { last = k; name.textContent = spot.away ? landName(spot.land, t) + ' · ' : ''; words.textContent = metres(); } /* on the rim only the metres: the line under the map has the name */ } }
     if (on) far(); const to = on && same > 3 ? fade(d) : 0; a += (to - a) * Math.min(1, dt * 7); if (a < .02 && !to) { a = 0; if (!e.hidden) e.hidden = true; return; } if (!spot) return; if (e.hidden) e.hidden = false;
+    w.camera.updateMatrixWorld(); // a wall behind you just pushed the lens closer
     V.set(spot.x, spot.y + spot.up, spot.z).applyMatrix4(w.camera.matrixWorldInverse); const back = V.z > -.1; V.applyMatrix4(w.camera.projectionMatrix); const s = onScreen(V.x, V.y, back, W, H, box, map, side); side = s.side; aside(s.x, s.y, s.rim ? Math.max(half, 26) : half, s.rim ? tall_ / 2 : tall_, s.rim ? tall_ / 2 : 0, boxes, 8, free);
     if (s.rim !== rim) { rim = s.rim; e.classList.toggle('is-rim', rim); } if (rim) arrow.style.transform = `rotate(${s.turn.toFixed(2)}rad) translateX(17px)`;
     const k = `translate3d(${free.x.toFixed(1)}px,${free.y.toFixed(1)}px,0)`; if (k !== was) { was = k; e.style.transform = k; } e.style.opacity = a.toFixed(2);

@@ -35,7 +35,7 @@ test('it fades: whole from 11 m, gone at 7 m', () => { assert.equal(fade(FULL), 
 test('on the screen: over the place, else on the rim on the right side, never under the map or a thumb', () => {
   for (const [W, H, box, map] of [[844, 390, [54, 74, 54, 140], [250, 190]], [390, 844, [54, 118, 54, 287], [250, 220]]]) {
     const mid = onScreen(.2, 0, false, W, H, box, map); assert.equal(mid.rim, false); assert.ok(Math.abs(mid.x - .6 * W) < .01); assert.ok(onScreen(4, 0, false, W, H, box, map).x > W * .8); assert.ok(onScreen(-4, 0, false, W, H, box, map).x < W * .2);
-    for (let i = 0; i < 400; i++) { const u = Math.sin(i * 1.3) * i / 20, v = Math.cos(i * 2.1) * i / 20, back = i % 3 === 0, s = onScreen(u, v, back, W, H, box, map); assert.ok(s.x >= (s.rim ? box[0] - .01 : 0) && s.x <= W - box[2] + .01 && s.y <= H - box[3] + .01, JSON.stringify(s)); assert.ok(!(s.x < map[0] && s.y < map[1]), JSON.stringify([s, W])); if (back) { assert.ok(s.rim); assert.ok(Math.abs(s.x - W / 2) > W * .25, 'never beside your own figure'); } }
+    for (let i = 0; i < 400; i++) { const u = Math.sin(i * 1.3) * i / 20, v = Math.cos(i * 2.1) * i / 20, back = i % 3 === 0, s = onScreen(u, v, back, W, H, box, map); assert.ok(s.x >= (s.rim ? box[0] - .01 : 0) && s.x <= W - box[2] + .01 && s.y <= (!back && Math.abs(u) < 1 && v > -1 ? H * .72 : H - box[3]) + .01, JSON.stringify(s)); assert.ok(!(s.x < map[0] && s.y < map[1]), JSON.stringify([s, W])); if (back) { assert.ok(s.rim); assert.ok(Math.abs(s.x - W / 2) > W * .25, 'never beside your own figure'); } }
   }
 });
 test('what she says is there for every step where she walks with you, in English and Chinese', () => {
@@ -85,4 +85,9 @@ test('the drop waits until the quest line stands with its metres, and a line wit
   const go = new Function('root', `let low = 0, same = 9; ${src} return () => { settle(); return same > 3; };`)({ querySelector: () => line }), bare = new Function('root', `let low = 0, same = 9; ${src} return () => { settle(); return same > 3; };`)({ querySelector: () => null });
   assert.equal(bare(), true); assert.equal(go(), false); line.hidden = false; assert.equal(go(), false); line.text = '59 m'; line.bottom = 165; assert.equal(go(), false, 'it just grew'); assert.equal(go(), true); line.bottom = 180; assert.equal(go(), true, 'it never blinks for a longer text');
   line.hidden = true; go(); line.hidden = false; line.text = ''; const l = []; for (let i = 0; i < 7; i++) l.push(go()); assert.equal(l[0], false); assert.equal(l[6], true);
+});
+test('a place you see straight ahead keeps its drop, also low in the picture; the thumbs keep their corners', () => {
+  for (const [W, H] of [[844, 390], [390, 844]]) { const box = [54, H > W ? 118 : 56, 54, H > W ? H * .42 : H * .57], at = (px, py) => onScreen(px / W * 2 - 1, 1 - 2 * py / H, false, W, H, box, null, 0);
+    for (const px of [.35, .5, .6]) for (const py of [.4, .45, .5, .6, .7]) { const s = at(W * px, H * py); assert.ok(Math.abs(s.x - W * px) < .01 && Math.abs(s.y - H * py) < .01 && !s.rim, `${W}x${H} ${px} ${py} ${JSON.stringify(s)}`); }
+    let was = null; for (let px = 60; px < W - 60; px += 2) { const s = at(px, H * .7); if (W > H && (px < 125 || px > W - 200)) assert.ok(s.y <= H - box[3] + .01, 'over the thumbs'); assert.ok(Math.abs(s.x - px) < .01); if (was) assert.ok(Math.abs(s.y - was) < 6, 'it slides, it does not jump'); was = s.y; } }
 });
