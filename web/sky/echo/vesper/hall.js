@@ -24,16 +24,16 @@ const CSS = `.vh-l{position:absolute;inset:0;pointer-events:none}.sky .vh-t{posi
 @media (orientation:portrait){.vh-p{flex-direction:column;gap:8px;width:min(420px,calc(100% - 24px))}.vh-m{flex:0 0 auto;width:100%;max-height:26vh}}`;
 
 export function createHall(X, q, lord, lost) {
-  const { w, me, p, store, ui, fx, look, t, cam } = X, parts = X.parts, zh = t.lang === 'zh', say_ = k => SAYS[k][zh ? 1 : 0], talk = createTalk({ ui, t, w, me }), sound = (n, o) => X.audio?.play?.(n, o), hero = () => store.state.hero, wins = () => hero()?.bosses?.vesper | 0;
+  const { w, me, p, store, ui, fx, look, t, cam } = X, parts = X.parts, zh = t.lang === 'zh', say_ = k => SAYS[k][zh ? 1 : 0], talk = createTalk({ ui, t, w, me, reach: 17 }), sound = (n, o) => X.audio?.play?.(n, o), hero = () => store.state.hero, wins = () => hero()?.bosses?.vesper | 0;
   // where they are: he in the middle of his hall, the two a step nearer to you, left and right. Forward is where he looked at you from (q.yaw)
-  const f = [sin(q.yaw), cos(q.yaw)], put = (ahead, side) => ({ x: q.x + f[0] * ahead + f[1] * side, y: q.y, z: q.z + f[1] * ahead - f[0] * side }), PLACE = { vesperman: put(0, 0), orin: put(1.3, -2.7), kael: put(1.3, 2.7) };
+  let yaw = q.yaw, f = [sin(yaw), cos(yaw)]; const put = (ahead, side) => ({ x: q.x + f[0] * ahead + f[1] * side, y: q.y, z: q.z + f[1] * ahead - f[0] * side }), PLACE = {}, stand = to => { yaw = to; f = [sin(yaw), cos(yaw)]; PLACE.vesperman = put(0, 0); PLACE.orin = put(1.3, -2.7); PLACE.kael = put(1.3, 2.7); }; stand(yaw);
   const style = document.createElement('style'); style.textContent = CSS; document.head.append(style); const layer = ui.layer('vh-l'), V = new THREE.Vector3(), N = {};
   let F = null, A = null, coming = false, closed = false, seen = wins(), scene = null, called = false, started = false, T = 0, near = null, panel = null, calm = false, busy = false, turned = null, line = 0, out = 0, fresh = false;
   const tags = {}, shown = { orin: 0, kael: 0, vesperman: 0 };
 
   function load() {
     if (coming || F || closed) return; coming = true;
-    people({ createFolk, w, look, kinds: ORDER, along: true }).then(R => { if (closed) return R.dispose(); F = R; A = {}; for (const id of ORDER) { const a = A[id] = R.make(id), o = PLACE[id]; a.set(o.x, o.y, o.z, q.yaw).fade(0); a.show(false); a.low = 0; a.seat = .02; tags[id] = tag(id); } }, e => { console.warn('sky: nobody in the hall', e?.message); if (!closed) lost(); });
+    people({ createFolk, w, look, kinds: ORDER, along: true }).then(R => { if (closed) return R.dispose(); F = R; A = {}; for (const id of ORDER) { const a = A[id] = R.make(id), o = PLACE[id]; a.set(o.x, o.y, o.z, yaw).fade(0); a.show(false); a.low = 0; a.seat = .02; tags[id] = tag(id); } }, e => { console.warn('sky: nobody in the hall', e?.message); if (!closed) lost(); });
   }
   const tag = id => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vh-t'; 
     let at = null; b.onpointerdown = e => { e.stopPropagation(); at = [e.clientX, e.clientY]; try { b.setPointerCapture(e.pointerId); } catch { /* an old browser */ } }; b.onpointercancel = () => { at = null; }; // the name goes along with the camera: it keeps the finger that pressed it
@@ -46,8 +46,9 @@ export function createHall(X, q, lord, lost) {
 
   // ------------------------------------------------------------ the scene: at most eight seconds, and it never holds you
   function begin() {
-    const first = wins() < 2, L = first ? MAN.vesperman.freed : MAN.vesperman.once; scene = { t: 0, L, i: -1, men: false }; fresh = true; const o = PLACE.vesperman; A.vesperman.set(o.x, o.y, o.z, q.yaw); A.vesperman.low = 1; A.vesperman.mood?.('half');
-    for (const k of ['orin', 'kael']) A[k].set(o.x, o.y, o.z, q.yaw);
+    if (hypot(me.x - q.x, me.z - q.z) > 1) stand(atan2(me.x - q.x, me.z - q.z)); // wherever the fight ended: they step out towards you
+    const first = wins() < 2, L = first ? MAN.vesperman.freed : MAN.vesperman.once; scene = { t: 0, L, i: -1, men: false }; fresh = true; const o = PLACE.vesperman; A.vesperman.set(o.x, o.y, o.z, yaw); A.vesperman.low = 1; A.vesperman.mood?.('half');
+    for (const k of ['orin', 'kael']) A[k].set(o.x, o.y, o.z, yaw);
     fx?.burst?.('glow', o.x, o.y + 1.2, o.z, { scale: 3 }); fx?.burst?.('stars', o.x, o.y + 1.6, o.z, { n: 14 }); fx?.burst?.('puff', o.x, o.y + .8, o.z, { n: 12, scale: 1.6 }); sound('gem', { vol: .8 });
     turned = !!cam;
     const x = document.createElement('button'); x.type = 'button'; x.className = 'vh-x'; x.textContent = say_('skip'); x.onclick = e => { e.stopPropagation(); end(); }; layer.append(x); scene.x = x;
@@ -56,10 +57,10 @@ export function createHall(X, q, lord, lost) {
     const s = scene, a = A.vesperman; s.t += dt; shown.vesperman = min(1, s.t / .9); if (s.t < 2.6 && (s.ash = (s.ash || 0) - dt) < 0) { s.ash = .16; fx?.burst?.('fireflies', q.x, q.y + .8 + s.t * .5, q.z, { n: 3 }); }
     const each = 6.4 / max(2, s.L.length), i = min(s.L.length - 1, s.t < .7 ? -1 : (s.t - .7) / each | 0); if (i > s.i) { s.i = i; talk.say(a, s.L[i], each - .2); }
     if (s.t > 3 && !s.men) { s.men = true; for (const k of ['orin', 'kael']) fx?.burst?.('glow', q.x, q.y + 1.2, q.z, { scale: 1.6 }); sound('pick', { vol: .7 }); }
-    if (s.men) { const k = clamp((s.t - 3) / 2.8, 0, 1), e = ease(k); for (const id of ['orin', 'kael']) { const o = PLACE[id]; shown[id] = away(id) ? 0 /* he stands beside you already */ : min(1, k * 2.4); A[id].set(q.x + (o.x - q.x) * e, q.y, q.z + (o.z - q.z) * e, k < 1 ? atan2(o.x - q.x, o.z - q.z) : A[id].yaw + wrap(q.yaw - A[id].yaw) * min(1, dt * 5)); } }
+    if (s.men) { const k = clamp((s.t - 3) / 2.8, 0, 1), e = ease(k); for (const id of ['orin', 'kael']) { const o = PLACE[id]; shown[id] = away(id) ? 0 /* he stands beside you already */ : min(1, k * 2.4); A[id].set(q.x + (o.x - q.x) * e, q.y, q.z + (o.z - q.z) * e, k < 1 ? atan2(o.x - q.x, o.z - q.z) : A[id].yaw + wrap(yaw - A[id].yaw) * min(1, dt * 5)); } }
     if (s.t >= LONGEST - .5) end();
   }
-  function end() { if (!scene) return; scene.x.remove(); scene = null; turned = null; talk.stop(); for (const id of ORDER) { const o = PLACE[id]; shown[id] = id !== 'vesperman' && away(id) ? 0 : 1; if (hypot(A[id].x - o.x, A[id].z - o.z) > .4) A[id].set(o.x, o.y, o.z, q.yaw); } }
+  function end() { if (!scene) return; scene.x.remove(); scene = null; turned = null; talk.stop(); for (const id of ORDER) { const o = PLACE[id]; shown[id] = id !== 'vesperman' && away(id) ? 0 : 1; if (hypot(A[id].x - o.x, A[id].z - o.z) > .4) A[id].set(o.x, o.y, o.z, yaw); } }
 
   // ------------------------------------------------------------ one of the two: his power, and whether you want it
   function shut() { const b = panel; panel = null; if (!b) return; parts.prize?.film?.hide?.(); b.e.classList.remove('is-on'); setTimeout(() => b.e.remove(), 240); }
@@ -89,14 +90,14 @@ export function createHall(X, q, lord, lost) {
 
   // ------------------------------------------------------------ once a picture
   function around(d) {
-    calm = there() && d < 9; near = null; const free = there() && !scene && !busy && !panel && !talk.asks && quiet();
+    calm = there() && d < 15; near = null; const free = there() && !scene && !busy && !panel && !talk.asks && quiet();
     for (const id of ORDER) {
       const a = A[id], b = tags[id], on = free && shown[id] > .9 && !(id !== 'vesperman' && away(id)), e = hypot(a.x - me.x, a.z - me.z); let vis = on && e < (id === 'vesperman' ? 7 : 15) && abs(a.y - me.y) < 3;
-      if (vis) { const h = a.at('head'); V.set(h.x, h.y + .1, h.z).project(w.camera); vis = V.z < 1 && abs(V.x) < .96 && abs(V.y) < 1; if (vis) { const text = `${esc(t.of(MAN[id].who))}${id !== 'vesperman' && may(id) ? `<small>${esc(zh ? SKILLS[MAN[id].skill].zh : SKILLS[MAN[id].skill].name)}</small>` : ''}`; if (b.text !== text) b.innerHTML = b.text = text; const W = innerWidth, Hh = innerHeight; b.style.transform = `translate(${((V.x + 1) / 2 * W).toFixed(1)}px,${clamp((1 - V.y) / 2 * Hh, 100, Hh - 60).toFixed(1)}px) translate(-50%,-100%)`; } }
+      if (vis) { const h = a.at('head'); V.set(h.x, h.y + .1, h.z).project(w.camera); vis = V.z < 1 && abs(V.x) < .96 && abs(V.y) < 1; if (vis) { const text = `${esc(t.of(MAN[id].who))}${id !== 'vesperman' && may(id) ? `<small>${esc(zh ? SKILLS[MAN[id].skill].zh : SKILLS[MAN[id].skill].name)}</small>` : ''}`; if (b.text !== text) b.innerHTML = b.text = text; const W = innerWidth, Hh = innerHeight; const half = b.offsetWidth / 2 + 8; b.style.transform = `translate(${clamp((V.x + 1) / 2 * W, half, W - half).toFixed(1)}px,${clamp((1 - V.y) / 2 * Hh, 100, Hh - 60).toFixed(1)}px) translate(-50%,-100%)`; } }
       b.classList.toggle('is-on', vis && !(e < 1.1));
       if (on && e < 2.6 && abs(a.y - me.y) < 1.7 && !(near && near.d <= e)) near = Object.assign(N, { id: 'hall.' + id, d: e, x: a.x, y: a.y, z: a.z, icon: 'person', label: id !== 'vesperman' && has(id) ? say_('come') : say_('talk'), name: t.of(MAN[id].who), use: () => go(id) });
     }
-    if (panel && (d > 14 || !there() || hypot(A[panel.id].x - me.x, A[panel.id].z - me.z) > 9)) shut();
+    if (panel && (!there() || hypot(A[panel.id].x - me.x, A[panel.id].z - me.z) > 17 /* a name can be tapped from 15 m */)) shut();
   }
   return {
     get called() { return called; }, get near() { return near; }, get scene() { return !!scene; }, get calm() { return !!scene || calm; }, get people() { return A; }, get busy() { return busy || !!panel; }, go, skip: end, quiet,
@@ -110,7 +111,7 @@ export function createHall(X, q, lord, lost) {
       const on = there() && close && seen === n; if (scene && !on) end(); if (scene) play(dt);
       for (const id of ORDER) {
         const a = A[id], to = on && !(id !== 'vesperman' && away(id)) ? 1 : 0; if (!scene) shown[id] = clamp(shown[id] + (to ? dt * 1.6 : -dt * 3), 0, 1); a.show(shown[id] > .01); a.fade(shown[id]);
-        if (!scene && id !== 'vesperman') { const y = d < 12 ? atan2(me.x - a.x, me.z - a.z) : q.yaw, o = PLACE[id]; a.set(o.x, o.y, o.z, a.yaw + clamp(wrap(y - a.yaw), -dt * 2, dt * 2)); }
+        if (!scene && id !== 'vesperman') { const y = d < 12 ? atan2(me.x - a.x, me.z - a.z) : yaw, o = PLACE[id]; a.set(o.x, o.y, o.z, a.yaw + clamp(wrap(y - a.yaw), -dt * 2, dt * 2)); }
         d < 12 ? a.look(me.x, me.y + 1.5, me.z) : a.look(null);
       }
       const v = A.vesperman; v.low += ((scene ? 1 : 0) - v.low) * min(1, dt * 3); if (!scene && v.move === 'idle' && v.low < .3) v.play('sit'); else if (scene && v.move === 'sit') v.play('idle');
