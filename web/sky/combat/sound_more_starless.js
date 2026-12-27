@@ -4,9 +4,16 @@ import { wave, air, grain, fall } from './sound_wave.js';
 import { SPELLS } from '../echo/rules/spells.js';
 const { sin, exp, min, max, PI, tanh } = Math, TAU = PI * 2, S = SPELLS[64], W = SPELLS[65], s_ = n => n / 60;
 const ping = (f, t, k) => (t > 0 ? min(1, t / .002) * exp(-t * k) * (.6 * sin(TAU * f * t) + .3 * sin(TAU * f * 2.41 * t) * exp(-t * k)) : 0);
-const at = name => new URL(`../assets/spell/${name}.mp3`, import.meta.url).href, say = (P, id, name, vol, o) => P.play(id, 'r_' + name, vol, o) || P.play(id, name, vol, o);
-let bell = null; // it is held, so that it is gone at once when the spell is over or broken off
-const hush = () => { bell?.stop(.03); bell = null; };
+const at = name => new URL(`../assets/spell/${name}.mp3`, import.meta.url).href;
+// One caster: which sound at which moment. The bell is held, so that it is gone at once when the spell is over or broken off. made: false without the sounds worked out here (a friend's cast)
+export function caster(P, made = true) {
+  let bell = null; const say = (id, name, vol, o) => P.play(id, 'r_' + name, vol, o) || made && P.play(id, name, vol, o), hush = () => { bell?.stop(.03); bell = null; };
+  return { hush, get rings() { return !!bell; }, cue(id, s, n) {
+    if (id === 64) { if (s === 'start') say(64, 'suck', .6); if (s === 'pulse') say(64, 'clock', .5); if (s === 'peak') say(64, 'blow', .95); }
+    if (id === 65) { if (s === 'start') { hush(); say(65, 'drop', .55); } if (s === 'pulse' && !n) { hush(); bell = P.loop?.(65, 'r_bell', .5, true) || null; } if (s === 'pulse' && n) say(65, 'cut', .3, { rate: .88 + .08 * (n * 5 % 4) }); if (s === 'peak') { hush(); say(65, 'fire', .9); } if (s === 'break' || s === 'end') hush(); }
+  } };
+}
+let own = null, desk = null; const mine = P => { if (desk !== P) { own?.hush(); own = caster(desk = P); } return own; };
 export default {
   ids: [64, 65],
   files: { 64: { r_suck: at('starless_note'), r_clock: at('starless_hold'), r_blow: at('starless_blow') }, 65: { r_drop: at('altar_drop'), r_bell: at('altar_bell'), r_cut: at('altar_cut'), r_fire: at('altar_fire') } },
@@ -22,10 +29,6 @@ export default {
       fire: () => { const r = grain(653), lo = {}; return wave(1.5, (t, s) => tanh(1.5 * (1.1 * fall(150, 48, 9, t) * exp(-t * 4) + (.5 + .5 * sin(TAU * 11 * t + 2 * sin(TAU * 3 * t))) * 1.5 * air(s, r, .28, .03) * min(1, t / .05) * exp(-max(0, t - .4) * 3) + 1.6 * air(lo, r, .1, .01) * exp(-t * 2.4) + .3 * ping(740, t, 5))), .88, .2); },
     },
   },
-  cue(ev, F, P) {
-    const s = ev.stage;
-    if (ev.skill === 64) { if (s === 'start') say(P, 64, 'suck', .6); if (s === 'pulse') say(P, 64, 'clock', .5); if (s === 'peak') say(P, 64, 'blow', .95); }
-    if (ev.skill === 65) { if (s === 'start') { hush(); say(P, 65, 'drop', .55); } if (s === 'pulse' && !ev.n) { hush(); bell = P.loop?.(65, 'r_bell', .5) || null; } if (s === 'pulse' && ev.n) say(P, 65, 'cut', .3, { rate: .88 + .08 * (ev.n * 5 % 4) }); if (s === 'peak') { hush(); say(P, 65, 'fire', .9); } }
-  },
-  step(F) { if (bell && F.hero.action?.skill !== 65) hush(); }, // broken off, or over
+  cue(ev, F, P) { if (ev.skill === 64 || ev.skill === 65) mine(P).cue(ev.skill, ev.stage, ev.n); },
+  step(F, dt, P) { if (own?.rings && F.hero.action?.skill !== 65) own.hush(); }, // broken off, or over
 };

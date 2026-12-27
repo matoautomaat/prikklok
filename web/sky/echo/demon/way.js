@@ -44,7 +44,7 @@ export async function createWay(X) {
   const OVER = /^(herd|veil|folk|gong|cannon|boat|lt_jetty)$/, taken = new Map(), take = q => { if (q.layers.mask) { taken.set(q, q.layers.mask); q.layers.mask = 0; } }; let away = 0, again = 0;
   function hush(k, dt = 0) {
     again -= dt; if (k === away && !(k && again < 0)) return; away = k; again = 1.5; if (!k) { for (const [q, m] of taken) q.layers.mask = m; taken.clear(); }
-    for (const g of w.scene.children) for (const o of [g, ...g.children]) if (o.isGroup && (o.name === 'nature' || o.name === 'turtle')) o.visible = o.name === 'nature' ? !k : k < 2; else if (k && OVER.test(o.name)) o.traverse(take);
+    for (const g of w.scene.children) if (!g.userData.along) for (const o of [g, ...g.children]) if (o.isGroup && (o.name === 'nature' || o.name === 'turtle')) o.visible = o.name === 'nature' ? !k : k < 2; else if (k && OVER.test(o.name)) o.traverse(take);
   }
   let told_ = false; function lava() { const q = p.breeze; if (q?.bow && q.lava && !hot) { play('steam'); w.fx.burst?.('stars', q.x0, D.LAVA + .4, q.z0); w.fx.burst?.('steam', q.x0, D.LAVA + .4, q.z0); X.input?.tick?.(30); if (!told_ && !told('lava')) { tell('lava'); ui.say(t('dc.lava'), { icon: 'lantern', ms: 3000 }); } told_ = true; } hot = !!(q?.bow && q.lava); }
 
