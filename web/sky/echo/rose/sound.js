@@ -1,4 +1,4 @@
-// WOLKENTUIN, the Hundred-Year Night, a part: THE SOUND. This file joins three makers to the quest: sounds.js (short sounds), day_sound.js (the awake forest) and song.js (the waltz under film 2).
+// WOLKENTUIN, the Hundred-Year Night, a part: THE SOUND. This file joins three makers to the quest: sounds.js (short sounds), day_sound.js (the awake forest) and song.js (the song of film 2).
 //   create(K) -> { load() -> Promise, waltz(on, { at }), song, T, forest(k, more), thirteen({ dist }), play(name, { at: [x, y, z], vol }), hold(name, vol, { at }), stop(), update(dt), dispose() }
 //   waltz(on): the film's waltz; song.T is the clock of film 2 (cues.js), T the same or null. waltz(on, { at }): the dance on the lawn: the waltz of the day comes forward
 //   stop(now): false lets the last tone ring on by itself

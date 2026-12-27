@@ -31,7 +31,7 @@ test('lost: she is back in the middle, the button is told once, and it can begin
   q.run(1); assert.equal(q.B.what, 'repose'); q.begin(); assert.equal(q.R.lair.body('uninvited'), q.B);
 });
 test('won: she does not go, she kneels where she fell, and the chair stands with her', () => {
-  const q = make(); q.run(1); q.begin(); q.R.lair.take('uninvited'); q.B.place(5, 74, -108, 1); q.R.lair.won('uninvited'); assert.deepEqual(q.out, ['won']); assert.equal(q.B.what, 'kneel'); q.step(STEP.chair); q.run(20); assert.equal(q.B.what, 'kneel'); assert.equal(q.B.root.position.x, 5); assert.ok(q.B.root.visible && q.R.chair.mesh.visible); assert.ok(!q.said.includes('gone'));
+  const q = make(); q.run(1); q.begin(); q.R.lair.take('uninvited'); q.B.place(5, 74, -108, 1); q.R.lair.won('uninvited'); assert.deepEqual(q.out, ['won']); assert.equal(q.B.what, 'kneel'); q.step(STEP.chair); q.run(20); assert.equal(q.B.what, 'kneel'); assert.equal(q.B.root.position.x, 5); assert.ok(q.B.root.visible && q.R.chair.up === 1); assert.ok(!q.said.includes('gone'));
 });
 test('a win the service did not count: after a while she mends again', () => { const q = make(); q.run(1); q.begin(); q.R.lair.take('uninvited'); q.R.lair.won('uninvited'); q.run(10); assert.equal(q.B.what, 'repose'); });
 test('no line: it says so after a while and the button comes back', () => { const q = make({ answers: false }); q.run(1); q.begin(); q.run(15); assert.deepEqual(q.out, ['lost']); assert.ok(q.said.includes('say.offline')); });

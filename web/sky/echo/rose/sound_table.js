@@ -13,4 +13,7 @@ export const AT = {
   giggle: [31.56, 2.6],
   drop: [34.28, 2.2],
   crown: [36.6, 2.6],
+  needle: [39.32, 1.6],
+  bud: [41.04, 2.2],
+  splash: [43.36, 1.6],
 };

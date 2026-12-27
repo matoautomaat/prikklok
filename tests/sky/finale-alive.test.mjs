@@ -35,6 +35,9 @@ function told({ id = 53, boss, hp = 1e5 }) {
 test('on a giant your friend sees the same film: the one of who lives on, or the one of the last blow', () => {
   const live = told({ boss: true, hp: 1e6 }).map(q => q[0]), dead = told({ boss: true, hp: 20 }).map(q => q[0]); assert.equal(live.filter(t => t === 'epic').length, 1); assert.ok(!live.includes('finale')); assert.equal(dead.filter(t => t === 'finale').length, 1); assert.ok(!dead.includes('epic'));
 });
+test('a giant that your friend does not fight himself: with the film he is told the ultimate itself, so that he sees it from where he stands', () => {
+  for (const id of [8, 53, 48, 64, 65]) { const l = told({ id, boss: true, hp: 1e6 }).filter(q => q[0] === 'spell' && q[1] === id && q[2] !== 'wind' /* that is told before the film */); assert.ok(l.length > 0, id + ' the spell'); assert.ok(l[0][3] < 5000, id + ' at once and not after the film: ' + Math.round(l[0][3])); }
+});
 test('on small animals your friend plays on: no film, but the ultimate itself, while you see yours', () => {
   for (const id of [8, 53, 48, 60]) { const seen = told({ id, boss: false }); assert.ok(!seen.some(q => q[0] === 'finale' || q[0] === 'epic'), id + ' no film'); const l = seen.filter(q => q[0] === 'spell' && q[1] === id); assert.ok(l.length > 0, id + ' the spell'); assert.ok(l[0][3] < 5000, id + ' at once and not after the film: ' + Math.round(l[0][3])); }
 });
