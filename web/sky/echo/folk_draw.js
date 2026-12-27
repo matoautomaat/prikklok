@@ -3,6 +3,7 @@
 //   const D = await createDrawing({ w, look, kinds })      D.slot() = a free row    D.rows = Float32Array    D.frame(list, eye, seen) once a picture
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { bytes, picture, once, sheet } from '../fetch.js';
+import { spoken } from './tales/mouth.js';
 import { coarse } from '../herd.js';
 import { breather } from './crowd_pack.js';
 
@@ -81,7 +82,7 @@ const END = '  vec3 outgoingLight = skFog( col, skW );';
 
 export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) { // pack: another box of people with the same bones (tales: the hidden princesses)
   const pic = sheet(here(`../assets/${pack}.webp`), look.tier), [{ extras, parts }, img] = await Promise.all([load(here(`../assets/${pack}.pack`)), picture(pic.url)]), group = new THREE.Group(); group.name = 'folk'; group.userData.world = true; group.matrixAutoUpdate = false;
-  const map = new THREE.Texture(img); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; once(map);
+  const map = new THREE.Texture(await spoken(img, extras)); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; once(map);
   // the picture with all bones
   let room = 16, rows = new Float32Array(room * ROW * 4), dirty = true; const free = []; let used = 0;
   const skeleton = new THREE.Skeleton([]), picOf = () => { const t = new THREE.DataTexture(rows, ROW, room, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }; skeleton.boneTexture = picOf(); skeleton.update = () => { if (dirty) { skeleton.boneTexture.needsUpdate = true; dirty = false; } };
