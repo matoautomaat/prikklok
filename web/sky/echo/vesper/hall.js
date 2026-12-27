@@ -118,7 +118,7 @@ export function createHall(X, q, lord, lost) {
       if (turned) { if (cam.hands > 0 || hypot(me.vx, me.vz) > 1) turned = null; else cam.yaw = wrap(cam.yaw + wrap(atan2(q.x - me.x, q.z - me.z) + (innerWidth > innerHeight ? .24 : .1) /* a little aside: he kneels beside you in the picture, not behind you */ - cam.yaw) * min(1, dt * 2.6)); } // a finger on the picture or a step, and it is all yours
       const on = there() && close && seen === n; if (scene && !on) end(); if (scene) play(dt); room.update(dt, !!scene || !!panel, on && d < 14);
       for (const id of ORDER) {
-        const a = A[id]; if (a.taken) continue; const to = on && !(id !== 'vesperman' && away(id)) ? 1 : 0; if (!scene) shown[id] = clamp(shown[id] + (to ? dt * 1.6 : -dt * 3), 0, 1); a.show(shown[id] > .01); a.fade(shown[id]);
+        const a = A[id]; if (a.taken) { if (!there() && parts.carry?.figure !== a) { shown[id] = 0; a.show(false); } continue; } /* you have just set him down and call the fight again: he is not left standing in it */ const to = on && !(id !== 'vesperman' && away(id)) ? 1 : 0; if (!scene) shown[id] = clamp(shown[id] + (to ? dt * 1.6 : -dt * 3), 0, 1); a.show(shown[id] > .01); a.fade(shown[id]);
         if (!scene && id !== 'vesperman') { const y = d < 12 ? atan2(me.x - a.x, me.z - a.z) : yaw, o = PLACE[id]; a.set(o.x, o.y, o.z, a.yaw + clamp(wrap(y - a.yaw), -dt * 2, dt * 2)); }
         if (scene && lens.on) { id === 'vesperman' && scene.t < 2.1 ? a.look(null) /* his own hands */ : a.look(q.x + sin(scene.yaw) * 4, q.y + 1.5, q.z + cos(scene.yaw) * 4); } else d < 12 ? a.look(me.x, me.y + 1.5, me.z) : a.look(null);
       }

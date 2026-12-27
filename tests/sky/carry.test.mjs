@@ -58,3 +58,7 @@ test('the skirt of who sits: over the knee, falling at the shin, and as it was w
 });
 test('the words are there in both languages', () => { const s = readFileSync(new URL('../../web/sky/texts.js', import.meta.url), 'utf8'); assert.match(s, /'do\.carry': \['Carry', '抱起'\], 'do\.down': \['Set down', '放下'\]/); });
 test('a slow phone: no button for somebody whose picture is not ready yet, or you hold nothing', () => { const g = world(); g.her.stage = g.S.waits = {}; g.step(1); assert.ok(!g.Y.near); g.S.waits = null; g.step(0.2); assert.equal(g.Y.near?.id, 'apple'); });
+test('in the hall of the castle the small button says what it does there, and the free ones are who may be lifted', async () => {
+  const { readFile } = await import('node:fs/promises'), read = f => readFile(new URL('../../web/sky/' + f, import.meta.url), 'utf8'), main = await read('main.js'), hall = await read('echo/vesper/hall.js'), carry = await read('echo/carry.js');
+  assert.match(main, /R\?\.id\?\.startsWith\?\.\('hall\.'\) \? R : null/); assert.match(main, /o\.second\(q \? \{ label: q\.label, use:/); assert.match(carry, /o\.label \|\| t\('tl\.talk'\)/); assert.match(hall, /id: 'hall\.' \+ id/); assert.match(hall, /get free\(\)/); assert.match(hall, /!there\(\) && parts\.carry\?\.figure !== a/, 'not left standing in a new fight');
+});
