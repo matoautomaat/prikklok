@@ -38,7 +38,7 @@ export const HERDS = 16; // so many metres further off the wild animals come and
 const { atan2, hypot, max, min, exp, abs } = Math, clamp = (x, a, b) => min(b, max(a, x));
 const speed = new WeakMap(); // how fast this lens turns now (cam.aside is taken: camera.js)
 export function beside(cam, p, dt, near, { lookX = 0, lookY = 0, C = null, still = false, snap = false } = {}) {
-  cam.near = null; if (!near || !C?.open || still || snap || lookX || lookY || cam.hands > 0 || !(p.ground || p.rail) || hypot(p.vx || 0, p.vz || 0) > 1.5) { speed.delete(cam); return; } // your own finger goes first; who walks has it behind him
+  cam.near = null; if (!near || !C?.open || C.cow?.calm(p) || still || snap || lookX || lookY || cam.hands > 0 || !(p.ground || p.rail) || hypot(p.vx || 0, p.vz || 0) > 1.5) { speed.delete(cam); return; } // your own finger goes first; who walks has it behind him; and on the long road (calm) you stand still to time a jump: there it never turns by itself
   const b = turn(atan2(near.x - p.x, near.z - p.z) - cam.yaw), a = abs(b), s = b < 0 ? -1 : 1, d = a < .75 ? (a - .75) * s : a > 1.5 ? (a - 1.5) * s : 0; // not right behind you, where you would hide them, and never behind the lens
   let v = speed.get(cam) || 0; v += (clamp(d * 1.9, -.8, .8) - v) * (1 - exp(-4 * dt)); speed.set(cam, v); cam.yaw = turn(cam.yaw + v * dt);
 }

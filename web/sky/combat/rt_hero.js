@@ -3,6 +3,7 @@ import { DT, clamp, disc, cone, lane, yawTo, turn, dist, trace, emit, tick, cont
 import { ANSWER, field, strikeArea, hit, heal, chain } from './rt_hits.js';
 import { WAND, comboOf, lightOf, lunge, wandOf } from './rt_wand.js';
 import { send, isSpell, nearly, sum, refused, openSpell, castSpell, stopSpell, paceOf, followed, clouded } from './rt_spells.js';
+import { gait, gasping } from './rt_wrath.js'; // WRATH
 import { flight } from './rt_magic.js';
 import { order } from './rt_nature.js';
 import { isUltimate } from '../echo/rules/spells.js'; // GREAT
@@ -186,11 +187,11 @@ function aside(F) {
 }
 
 export function playHero(F, input) {
-  const h = F.hero, p = F.player;
+  const h = F.hero, p = F.player; input = gasping(F, input);
   tick(h, timers);
   if (!h.protection) h.escaped = null;
   if (!h.comboTime) h.combo = 0;
-  h.speed = F.stats.speed * (h.overcharge ? 1.18 : 1) * (h.flight === 'glide' ? 1 + .55 * (1 - h.hover / 4) : 1) * paceOf(h);
+  h.speed = F.stats.speed * (h.overcharge ? 1.18 : 1) * (h.flight === 'glide' ? 1 + .55 * (1 - h.hover / 4) : 1) * paceOf(h) * gait(h);
   h.way = Number.isFinite(input.move) ? input.move : null;
   flight(F, input);
   const a = h.action;
