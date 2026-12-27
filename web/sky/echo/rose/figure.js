@@ -1,6 +1,6 @@
 // WOLKENTUIN, the Hundred-Year Night, a part: HER FIGURE, and the small still pieces of the quest. Owner: the model session.
 //   create(K) -> { root (THREE.Group, not in the scene yet), h, r, beast, play(name, { once, then, at }), phase(1 | 2 | 3), sit(k 0..1), fade(k), lookAt(x, y, z), update(dt), dispose(), ready }
-//   play: idle, walk, stab, sweep, walls (threads go up), clock (both needles are hands), unravel, hurt, fall, kneel, chair, sit     { once }: back to idle by itself at the end of one that would hold on
+//   play: idle, walk, stab, sweep, walls (threads go up), clock (both needles are hands), unravel, hurt, fall (on her knees, stays), stoop (bends down to you and looks), kneel, chair, sit     { once }: back to idle by itself at the end of one that would hold on
 //   phase 3: the dull gold thread round her arms and neck shines too     sit(k): from her knees (0) on to the chair behind her (1); its middle is CHAIR.back metres behind her root, CHAIR.size times the chair of a person
 //   beast: her body of ../beasts.js, for who drives her with clips of his own. Her shape: art/sky/forge/uninvited.py, her movements: ../beasts/uninvited.js
 //   piece(K, 'chair' | 'lady' | 'clock13' | 'spool', { size = 1 }) -> Promise of { root (THREE.Group), h, dispose() }     each one stroke, `lady` two: she sits on the chair, breathes and looks about
@@ -12,7 +12,7 @@ import { readPack } from '../beasts.js';
 import { bytes, once as put } from '../../fetch.js';
 
 export const TALL = 8.4, CHAIR = { size: 6.3, back: 2.0 };
-const { sin, cos, PI, min, max } = Math, here = p => new URL(p, import.meta.url).href, WORD = { stab: 'attack', hurt: 'hit', fall: 'broken', sit: 'chair' }, SITS = 4.4;
+const { sin, cos, PI, min, max } = Math, here = p => new URL(p, import.meta.url).href, WORD = { stab: 'attack', hurt: 'hit', sit: 'chair' }, SITS = 4.4;
 
 export function create(K) {
   const { THREE } = K, root = new THREE.Group(); root.name = 'uninvited'; let b = null, gone = false, k3 = 0, sat = 0, last = ['idle', {}], veil = 1, seen = null, beasts = null;
