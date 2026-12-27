@@ -3,7 +3,7 @@ import { BY_ID } from '../echo/rules/species.js';
 import { DT, emit, cone, disc, lane, yawTo, dist, trace, spot, clamp, turn, contains } from './rt_space.js';
 import { heal, hurt, tickStatuses, field } from './rt_hits.js';
 import { blowIn, full, herded, lifeIn } from './rt_herd.js'; // PACKS
-import { framed, gaze, into } from './rt_sight.js'; // SIGHT: nobody strikes from outside the picture
+import { framed, gaze, into, steady } from './rt_sight.js'; // SIGHT: nobody strikes from outside the picture
 import { AGAIN, COUNTER, forceOf, lifeOf, natureOf } from './rt_nature.js';
 import { GIANTS, LIGHT } from './rt_kits.js';
 import { joints, ended, rammed, curve, pour, MIGHT, reachOf, partsOf, hush as silence } from './rt_joints.js'; // GIANT
@@ -487,7 +487,7 @@ function plain(F, e, d, kit) {
   const in_ = d <= near(e, kit), seen = !(kit.plain.far || herded(e)) || framed(F, e) /* SIGHT */;
   if (seen && inView(F, e) && !((e.next || in_ && e.count) && F.t - (e.done || 0) > 2.6)) { // kept from striking for long: first a normal one, that one comes down
     const s = e.queue && kit.strings.find(s => s.steps[0].id === e.queue && d >= s.from && d <= s.to) || ability(F, e, d, kit), at = s && hurtsAt(F, e, s.steps[0]);
-    if (s && !full(F, e) /* PACKS */ && !F.enemies.some(q => q !== e && q.hp > 0 && q.string) && !patient(F, soonest(at)) && !clash(F, e, at, true)) { e.queue = e.next = null; used(F, e, s, kit); take(F, e, s); begin(F, e, s.steps[0]); return; }
+    if (s && steady(F, e) && !full(F, e) /* PACKS */ && !F.enemies.some(q => q !== e && q.hp > 0 && q.string) && !patient(F, soonest(at)) && !clash(F, e, at, true)) { e.queue = e.next = null; used(F, e, s, kit); take(F, e, s); begin(F, e, s.steps[0]); return; }
   }
   if (seen && in_ && may(F, e) && !clash(F, e, [kit.plain.far ? .5 : .4])) { const n = e.next; e.next = null; strike(F, e, kit, shareOf(e), n, rowOf(e, kit.plain.id)[1]); return; }
   if (e.stationary) return;

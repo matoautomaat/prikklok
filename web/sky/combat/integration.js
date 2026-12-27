@@ -314,7 +314,7 @@ export function createHunt(context) {
       o.inCombat = false; o.held = false; if (o.b && valid(e?.y)) parts.wild.nav.put(o.b, e.x, e.y, e.z, e.yaw);
       o.B?.fade(1).glow(0).walk(0).lookAt(null); models.delete(o.wild.id); aggro.home(o);
     }
-    if (open.giant) models.delete(open.giant.id); else if (open.practice) aggro.calm(REST.enter); else if (how === 'win') aggro.calm(REST.won); else if (how === 'lose') aggro.calm(REST.lost); else aggro.calm(REST.fled, open.home);
+    if (open.giant) models.delete(open.giant.id); else if (open.practice) aggro.calm(REST.enter); else if (how === 'win') aggro.calm(REST.won); else if (how === 'lose') aggro.calm(REST.lost); else { aggro.calm(REST.fled, open.home); aggro.calm(REST.away); }
     F.enemies = F.enemies.filter(e => e.hp <= 0); F.enemies.push(createCombat({ player: p, enemies: [nobody()], floor, visible: () => false }).primary);
     F.warnings.length = F.fields.length = 0; F.target = null; F.locked = false;
     const sight = F.visible; F.visible = (a, b) => !a.dummy && !b.dummy && sight(a, b);
@@ -659,7 +659,7 @@ export function createHunt(context) {
     const way = flick(L.lookX, dt); if (way && !input.touch && F.locked && F.enemies.length > 1) { const q = nextOf(F, way); if (q && q !== F.target) controller.choose(q.id); } // CAMERA: a flick of the view, while you hold one: the next on that side. Not on glass: a drag there only turns the view
     intro += dt;
     if (L.lookX || L.lookY) quiet = 1.2; else quiet = Math.max(0, quiet - dt);
-    if (small) lens.step(dt, { me, F, turned: !!(L.lookX || L.lookY), reduced: settings.reduced, touch: input.touch }), F.horde && (framing.dist += .7); // WICKS: a crowd needs room · CAMERA: a little aside, so that you see both (fight_lens.js)
+    if (small) lens.step(dt, { me, F, turned: !!(L.lookX || L.lookY), reduced: settings.reduced, touch: input.touch, indoors: cam.indoors > .5 && !cam.walls /* ROOM: the haunted house */ }), F.horde && (framing.dist += .7); // WICKS: a crowd needs room · CAMERA: a little aside, so that you see both (fight_lens.js)
     else {
     const mid = huge && w.camera.aspect < .85 ? view.giants.away(F.primary, me) : d; // upright a metre counts: how far away you really see it
     if (huge) tallLens.round(framing, dt, C, me, tallLens.ahead(drawn, me, dt), Math.max(d, view.giants.room(F.primary)), quiet > 0, view.giants.body(F.primary), mid); // GIANT: rock or a pillar behind you: round you to a side where there is room
@@ -676,7 +676,7 @@ export function createHunt(context) {
     // The bosses of the temple; for a small animal fight_lens.js has done it. Your own zoom counts.
     if (!small) framing.dist = ((first.boss ? 12 : 6) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0)) * Math.max(.8, Math.min(1.35, cam.zoom || 1));
     framing.watch(seen && models.get(seen.id)?.root.position, seen?.yaw || 0, danger ? .45 * (danger.size || 1) : 0, !!seen?.boss, dt);
-    if (huge) tallLens.aim(framing, dt, d, view.giants.top(F.primary), quiet > 0, me); else framing.look = framing.slim = framing.fov = 0; // GIANT: you and the whole giant in one picture
+    if (huge) tallLens.aim(framing, dt, d, view.giants.top(F.primary), quiet > 0, me); else { framing.look = framing.slim = 0; framing.fov = small ? lens.wide : 0; } // GIANT: you and the whole giant in one picture
     framing.through = huge && !!C.under; // GIANT: in a cave the lens may stand in the rock behind you (camera.js)
     framing.room = F.hero.flight === 'dive' ? .9 : Math.max(0, (framing.room || 0) - dt * 1.8); // SPELLS: the whole bird of fire stays in the picture
     cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY; follow.zoom = L.zoom || 0;
