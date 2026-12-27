@@ -13,8 +13,10 @@ thousands of random runs and jumps; what only the robot saw is marked. No real p
 | 6 | demon castle, Vhorrak's court | Close to the keep the lens stood behind the rim of its roof: you saw neither yourself nor him | fight him with your back to the keep | annoying. Touch: 1 of 8 places before, 0 of 8 after | **repaired**, page and service (`places/demon.js`, only the lens sees it), test `keep_rim.test.mjs`. Function first |
 | 7 | Peak, the Hollow Emperor | Your sword is lit before him, you strike, nothing happens and nothing is said. He sleeps until the other four have bowed, but only the old way of fighting said so | go to his hall without the other four beaten, strike | annoying, looks broken. Touch | **repaired**, page only: "It sleeps until the other four have bowed." Test `sleeper.test.mjs` |
 | 8 | park games, inside the restaurant | The button "Ride" stays, does nothing and says "Let it come beside you first" | with a grown animal start Root Caves and tap Ride | small. Touch | **repaired**, page only (`echo/ride.js`, `pals.js`), test `ride_free.test.mjs` |
-| 9 | isles, gate of the great ship | Walking back from the jetty the sign "Travel ship" hides you for a moment | stand under the gate, look inland | small. Seen after being put there, not walked | not repaired |
-| 10 | park halls (Root Caves, Lost Surveyor, Meteor Watch) | Your big animal stands before the crystals | same as 8 | small. Touch | not repaired; `pack.aside()` could send it off while a game runs |
+| 9 | isles, gate of the great ship | Walking back from the jetty the sign "Travel ship" hides you for a moment | stand under the gate, look inland | small. Seen after being put there, not walked | not seen again on main 6d12db1d: walked under it both ways and stood at ten places, 28 pictures, you are in every one (the gate goes thin before the lens) |
+| 10 | park halls (Root Caves, Lost Surveyor, Meteor Watch and the five other games you play standing still) | Your big animal stands before the crystals | same as 8 | small. Touch | **repaired**, page only (`echo/park.js`): it goes aside in light when the game begins and is back beside you after Stop. Test `park_corner.test.mjs` |
+| 11 | park | The button "Park map" lay over the small round map | go to the park | small, but always in sight. Touch | **repaired**, page only (`echo/park/guide.js`): it stands beside the map. Same test |
+| 12 | beach, volleyball | Your animal stands on the court beside you during the match | walk onto the court with a grown animal, Play | small. Touch | **repaired**, page only (`echo/beach/volley_play.js`), aside while you play, back when you leave. Same test |
 
 ## Numbers behind 1 and 2
 - Falling again after coming back, places the robot stood on, before and after the repair: isles 6 of 7,779 to 1, haunt 3 of 3,944 to 0, fair 4 of 3,899 to 0, Bellwater 1 of 3,840 to 0, Skerry 1 of 4,635 to 0. Park: 0 of 17,117 either way.
@@ -29,7 +31,7 @@ thousands of random runs and jumps; what only the robot saw is marked. No real p
 - Park and the edge of every land above: no place to get trapped, nothing that falls for ever.
 
 - Book, touch: all tabs, and the buttons on Skills, Settings, Bag, Friends, Monsters and Gear one by one (of a row of alike ones the first two): each does something, nothing off the screen, no errors. The seven goals of the map each close the book and set the mark.
-- Spells, touch, against the straw figures, one time each: cast, ended, you can walk again: all but 15, 43 and 52 (my test profile did not get those). An ultimate needs a full charge and 47 and 57 cannot be cast while you float; that is meant.
+- Spells, touch, against the straw figures, one time each: cast, ended, you can walk again: all but 15, 43 and 52 (my test profile did not get those). These three were done later by the robot in a real page (keys): they begin, end, hit, and you walk on. An ultimate needs a full charge and 47 and 57 cannot be cast while you float; that is meant.
 - Giants, touch, level 61: they begin, move, get hurt and hit back: nian, krakel, diepbek, donderwiek, holle (awake), empress, ashyoke, knell, ozmarel, vhorrak, vesper, bellhart, croaker, skerrok. Only the beginning of each fight, none was won. Not: plough, raijin, sovereign.
 - Fights, touch, isles: bambas, vliero, snippo, tingel, kwaki, lampio, dakko, geodor, porsela, zegella, theepo, lotil, trommo, zijdra; Peak: lumi, oeli, zijdra, lotil, theepo, dakko, kwaki, geodor. Not: sleet, mosso, vonkel.
 - Riding (geodor, bambas, zijdra): on, walk, jump, sprint, book open and shut, off, and you walk on at once.
@@ -39,6 +41,14 @@ thousands of random runs and jumps; what only the robot saw is marked. No real p
 - Two pages of one browser (no server between): they see each other, all eight dances, a chat message, and who leaves is gone within 2 s.
 - House (your own), touch: in through the door, Decorate, put a lantern down, turn it, garden, Done, walk on; it all stands there after reloading. Off three sides of the garden: back on the grass within 6 s. Not: buying, a visit to somebody else.
 - Reloading in the middle of a fight (the Old Nian): you stand where you were, can walk, and the fight can begin again.
+- Fights to their very end (main 6d12db1d): won and saved (counted by the rules of the service, xp, stones and dust kept, you walk on): Nian, Plough, Knell, Skerrok. Lost by touch: Nian and Knell: "Nice try", you stand up, walk, and begin again within about 10 s.
+- Packs, touch, isles: mosso with bambas, and two mosso, both won (22 and 25 s), reward saved. Ebbstone Coast: two sleet cranes, begun twice, lost both times, you walk on. Vonkel: robot only. "Raijin" and "sovereign" are no giants of this game, only old words in `rules/hero.js`.
+- Reloading: 2.5, 7 and 12 s into a journey with the ship, you can play and walk. In the Haunted House: you stay in that land. In the middle of the finishing film of spell 49: you are back beside the giant and can walk, but this fight does not count, because the last blow falls at the end of the film.
+- Two pages of one browser at one giant (Nian, his life made smaller): both strike, both see "With b · your part 88%", both win, both rewards saved. The film of spell 49: both see it, nobody is hurt, the win is saved.
+- Houses, two pages: your own and that of a neighbour out of the list at the ship. The neighbours are the made-up ones of the test game. You see the other's garden, there is no Decorate, you walk about. Two players in one house was not tried.
+- Beach: music, lie down, volleyball (a whole match lost 0-7, leave the court, play again). Table tennis in the garden: a whole match, Quit, walk on.
+- Party Plaza: Dumpling Rain, the lily pond and Tile Step one after the other with an animal beside you: rule, count, play, stand of honour, Out, walk on each time.
+- Seen, small, not repaired: at the lowest picture quality the thin twigs of the bare trees at the Haunted House look speckled.
 
 ## Not looked at yet
-Beach and volleyball, Party Plaza, park games to their end, fights to their end, fighting together, reloading in the middle of a journey, a real phone, a real server.
+Park games to their end, two players in one house, the other Party Plaza games in one row, a real phone, a real server.
