@@ -30,11 +30,14 @@ Lens is `fov` in degrees at 844x390, from first to last picture; distance in met
 | 7 dark shape turns, becomes light | 3.4 | 20 | 5.6 to 5 | `lit` .03: night round her |
 | 8 light becomes dress | 1.9 | 21 | 3.1 | `lit` .04 to .76 |
 | 9 shoes, step on a rose | 1.5 | 13 to 16 | 2.7 | `lit` .74 |
-| 10 nobody, sparks gather | 2.0 | 22 | 6 | `lit` .02 |
-| 11 she appears in the wings | 1.7 | 22 | 5.7 | `lit` .02 to .24, `lamp` rises to .95 |
-| 12 turn, landing, last pose | 4.3 | 22 to 24 | 5.4 to 4.6 | `lit` .24 to .58, `lamp` .95 |
+| 10 nobody, sparks gather | 2.0 | 24.5 | 6 | `lit` .02 |
+| 11 she appears in the wings | 1.7 | 25.5 | 5.7 | `lit` .02 to .24, `lamp` rises to .95 |
+| 12 turn, landing, last pose | 4.3 | 27.6 to 29 | 5.4 to 4.6 | `lit` .24 to .58, `lamp` .95 |
+| 13 her eyes, the pattern goes dark | 2.3 | 11.5 to 9.9 | 2.35 | `lit` .18 to .02 |
+| 14 a drop on her wing: hand-over to the next film | 2.6 | 13 to 7.4 | 1.6 | night, `lit` .02 |
 
-Last pose: about 3/4 of the picture height, weight on one leg, other knee up, hip turned, chin up, one hand high.
+Real wings (`wings.js`: `X.wings.put(open, beat, t, { on, glow, by })`, `spot(x, y, low, side)` is where a place of the drawing is just now) need room: her wings reach 2.35 m, so the lens stands wider than for her alone.
+Last pose: about 2/3 of the picture height, weight on one leg, other knee up, hip turned, chin up, one hand high.
 
 ## Traps
 - **Hair straight up is a mane**, half-way it is a jellyfish, straight sideways it is a second pair of wings, in front of her it is a beard. Show it from the side, already loose, 30-40 degrees up behind her. Do not show the winding: cut.
@@ -54,4 +57,4 @@ Last pose: about 3/4 of the picture height, weight on one leg, other knee up, hi
 4. Sound last (`sound.py`): the notes fall on what opens or lands.
 5. Measure: at most two bright changes a second, never a white screen (Elowen: 6.4% at most), triangles (Elowen: 36.1k high; low is in the README; limit 110k on low).
 
-Not known yet: how it runs on a real phone, how it sounds to an ear, how it looks with her own wings.
+Not known yet: how it runs on a real phone, how it sounds to an ear, how the wings of the others sit on their capes.

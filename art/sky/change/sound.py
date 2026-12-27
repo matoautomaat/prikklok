@@ -3,7 +3,7 @@
 import sys, subprocess, os
 import numpy as np
 SR = 48000; HERE = os.path.dirname(os.path.abspath(__file__)); SP = os.path.join(HERE, '../../../web/sky/assets/spell/')
-AT = dict(sleep=0, free=2.2, hand=4.6, arm=6.7, hair=8.1, braid=9.85, eyes=10.6, turn=13.2, dress=16.6, shoe=18.5, empty=20.0, wings=22.0, whole=23.7); END = 28.0; N = int((END + .6) * SR)
+AT = dict(sleep=0, free=2.2, hand=4.6, arm=6.7, hair=8.1, braid=9.85, eyes=10.6, turn=13.2, dress=16.6, shoe=18.5, empty=20.0, wings=22.0, whole=23.7, wake=28.0, drop=30.3); END = 32.9; N = int((END + .6) * SR)
 rng = np.random.default_rng(7); dry = np.zeros((N, 2)); wet = np.zeros((N, 2))
 hz = lambda m: 440 * 2 ** ((m - 69) / 12)
 NOTE = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
@@ -64,6 +64,10 @@ put(choir(n('E5'), 1.5, .9, .6), 20.05, .035); song([(.20, 'B5'), (.62, 'E6'), (
 chord(['C2', 'G2', 'C3', 'E4', 'G4', 'D5'], 22.0, 1.7, .125, up=.05, off=.5, bright=3000); [put(choir(n(s), 1.6, .08, .6), 22.0, .085, 0, .6) for s in ('G4', 'C5', 'E5', 'G5')]; put(rec('sun_gong', .62), 22.0, .22, 0, .7); put(rec('swallow_wings', .42), 22.02, .30, 0, .5); put(rec('altar_bell', 1.25), 22.0, .14, .2, .8); roll(['C4', 'E4', 'G4', 'B4', 'D5', 'E5', 'G5', 'B5', 'D6', 'E6', 'G6'], 22.0, .055, .18)
 chord(['G2', 'D3', 'G3', 'B3', 'D4', 'B4'], 23.7, 2.0, .115, up=.10, off=.6, bright=2700); [put(choir(n(s), 1.9, .2, .7), 23.7, .070, 0, .6) for s in ('D5', 'G5', 'B5')]; song([(.0, 'G5'), (.38, 'B5'), (.76, 'D6'), (1.30, 'E6'), (1.70, 'D6'), (2.10, 'B5')], 23.7, .20); put(rec('swallow_wings', .5), 24.4, .16, -.2, .5); put(rec('cloud_step', .8), 25.75, .20, 0, .4)
 chord(['C3', 'G3', 'E4', 'D5'], 25.75, .85, .085, up=.2, off=.4, bright=2000); chord(['G2', 'D3', 'B3', 'G4'], 26.6, .9, .095, up=.2, off=.9, bright=1900); song([(.0, 'C6'), (.42, 'D6'), (.90, 'G6')], 25.8, .19); roll(['G4', 'B4', 'D5', 'G5', 'B5', 'D6'], 26.62, .06, .14); put(choir(n('G5'), .8, .3, .9), 26.6, .045); put(rec('ring_ping_a', .8), 26.55, .12, 0, .8)
+# 13 the light goes to sleep, her eyes open: one held breath, two notes of the melody, and it stays open
+chord(['E2', 'B2', 'G3', 'F#4'], 28.0, 2.6, .075, up=.7, off=1.4, bright=900); put(air(2.2, 400, 2200, lambda t: np.sin(np.pi * t) ** 2), 28.0, .035); song([(.95, 'E5'), (1.45, 'G5'), (1.95, 'F#5')], 28.0, .17)
+# 14 a drop swells on the tip of her wing. One tone, then silence: the next film begins in it
+put(choir(n('B4'), 1.0, 1.0, .9), 30.3, .030, 0, .7); put(strings(n('B3'), 1.0, up=.9, off=1.2, bright=800), 30.3, .05, 0, .6); song([(.30, 'B5'), (1.35, 'F#6')], 30.3, .12); put(rec('ring_ping_b', 1.3), 31.9, .05, .1, .8)
 
 M = int(2.6 * SR); t = np.arange(M) / SR; ir = rng.normal(0, 1, (M, 2)) * np.exp(-t * 2.9)[:, None] * np.clip(t / .012, 0, 1)[:, None]; ir = low(ir, 4200); ir /= np.sqrt((ir ** 2).sum(0)); L = N + M
 out = dry + .85 * np.fft.irfft(np.fft.rfft(wet, L, axis=0) * np.fft.rfft(ir, L, axis=0), L, axis=0)[:N]; out -= low(out, 25); out = out[:int(END * SR)]; tt = np.arange(len(out)) / SR; out *= (np.clip(tt / .05, 0, 1) * np.clip((END - tt) / .9, 0, 1) ** 1.2)[:, None]
