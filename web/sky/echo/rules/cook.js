@@ -12,7 +12,7 @@ const LEAD = 26, END = 30, WIDER = [160, 120, 92], wide = (v, l) => Math.trunc(v
 const way = (n, m, o) => ({ n, k: 'way', m, T: 130, ...o }), stir = (n, T, o) => ({ n, k: 'stir', T, lo: 650, hi: 1900, ...o }), wait = (n, T, o) => ({ n, k: 'wait', T, j: 30, w: 14, g: 34, burn: 95, by: UP, ...o }), fast = (n, m, T, o) => ({ n, k: 'fast', m, T, ...o });
 const ring = (n, m, o) => ({ n, k: 'ring', m, P: 76, w: 85, g: 190, ...o }), pour = (n, o) => ({ n, k: 'pour', v: 9, line: 720, w: 45, g: 120, over: 1000, ...o }), beat = (n, m, o) => ({ n, k: 'beat', m, P: 30, w: 5, g: 10, ...o }), flare = (n, m, o) => ({ n, k: 'flare', m, a: 40, b: 75, w: 20, g: 38, by: UP, ...o });
 export const DISHES = {
-  noodles: { thing: 'noodles', steps: [way('drop', 1, { fix: [DOWN] }), stir('stir', 190), wait('lift', 210), fast('shake', 12, 170), way('top', 4)] },
+  noodles: { thing: 'noodles', steps: [way('drop', 1, { fix: [DOWN] }), stir('stir', 190), wait('lift', 210), fast('shake', 12, 170), way('top', 4, { lead: 46 })] },
   wok: { thing: 'wok', steps: [pour('oil', { v: 12, line: 520 }), wait('heat', 130, { by: PRESS, burn: 110 }), flare('toss', 4), stir('fry', 160), ring('plate', 1)] },
   fold: { thing: 'dumplings', steps: [ring('fill', 3), beat('pleat', 8), way('hop', 3), wait('steam', 200)] },
   cut: { thing: 'greens', steps: [beat('chop', 10), way('gather', 4), fast('slice', 16, 210), pour('dress', { line: 620, v: 7 })] },
@@ -58,7 +58,7 @@ export function createRun(dish, seed = 0, level = 2) {
   function next(p, s) { if (s.n >= p.m) return close(share(s.got, p.m)); s.jump = false; s.at = s.u + p.a + dice(s.n, p.b - p.a + 1); }
   R.tick = () => {
     if (R.done) return; now++; R.t++; const p = R.step, s = R.s;
-    if (R.phase === 'lead') { if (R.t >= LEAD) { R.phase = 'do'; R.t = 0; say('go', R.i); } return; }
+    if (R.phase === 'lead') { if (R.t >= (p.lead || LEAD)) { R.phase = 'do'; R.t = 0; say('go', R.i); } return; }
     if (R.phase === 'end') {
       if (R.t < END) return; if (R.ruin || R.i + 1 >= D.steps.length) { const bad = marks.filter(m => m === 0).length, good = marks.filter(m => m === 2).length; R.done = true; R.result = { dish, tier: R.ruin ? 0 : bad ? 1 : good >= D.steps.length - 1 ? 3 : 2, marks: marks.slice(), why: R.ruin || '' }; say('done', R.result.tier); return; }
       R.i++; R.phase = 'lead'; R.t = 0; open(); say('step', R.i); return;
