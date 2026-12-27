@@ -21,7 +21,7 @@ export function createMoods({ root, w, word, name }) {
   const put = (el, k, val) => { if (el[k] !== val) { el[k] = val; return true; } };
   function update(on, list, mood, p) {
     near.length = 0;
-    if (on) for (const o of list) { if (!o.B || o.bye || o.out || o.gift || o.inCombat || o.fade < .45 || o.wild.stage > 1) continue; const d = Math.hypot(o.b.x - p.x, o.b.z - p.z); if (d < NEAR && Math.abs(o.b.y - p.y) < 6) { o.markAt = d; near.push(o); } }
+    if (on) for (const o of list) { if (!o.B || o.bye || o.out || o.gift || o.inCombat || o.fade < .45 || o.wild.stage > 1 || o.wild.herd && !o.wild.chief && !o.anger /* PACKS: one sign for all of them */) continue; const d = Math.hypot(o.b.x - p.x, o.b.z - p.z); if (d < NEAR && Math.abs(o.b.y - p.y) < 6) { o.markAt = d; near.push(o); } }
     near.sort((a, b) => a.markAt - b.markAt); let n = 0;
     for (const o of near) {
       if (n >= MOST) break;

@@ -62,7 +62,12 @@ function after(species, part, s, d, way, how) {
   assert.ok(n, species + ' ' + s.line + ' never came'); return hurts;
 }
 test('from every string that follows a habit there is a way out: walking or rolling, one way all the time', () => {
+  assert.ok(STRINGS.some(q => q[2]) && STRINGS.some(q => !q[2]));
   for (const [id, s, part] of STRINGS) {
+    if (!part) { // PLAIN: an ordinary monster strikes normally after its habit, never red, and then stands open as long as before
+      const F = fight([{ species: id, x: 0, z: 2.2 }]), e = F.primary; F.t = .01; e.rest = 0; e.next = s; e.nextTill = 9; let q = null; for (let i = 0; i < 400 && !(q && !e.cue); i++) { F.step({}); if (e.cue) { q ||= e.cue; assert.ok(e.cue.plain && !F.warnings.length, id); } }
+      assert.ok(q, id + ' never came'); assert.ok(e.open >= s.open * DT - .05 && e.open > .3, `${id}: open ${e.open}`); continue;
+    }
     for (const [i, b] of s.steps.entries()) if (!b.heavy) assert.ok(b.ticks >= (i ? 15 : 28), `${id} ${s.line}: ${b.ticks} ticks`);
     for (const d of part ? [3, 5.4, 8] : [1.6, 3.2, 5]) {
       if (d > s.to) continue; const ways = [2, 6, 4, 1, 7, 3, 5, 0].map(k => k * Math.PI / 4);
@@ -117,7 +122,7 @@ test('round trees, along walls and out of corners: they stay on the ground, do n
       assert.equal(yard(e.x, e.z, .01), 0, s + ' in a wall'); if (!blow && !e.cue && !e.string && !e.skid) assert.ok(n < 20 * DT, `${s} jumps ${n.toFixed(2)} m`);
       near = Math.min(near, far(p, e)); if (e.cue || e.habit) lost = 0; else long = Math.max(long, ++lost);
     }
-    assert.ok(near < 5.5, `${s} never comes: ${near.toFixed(1)}`); assert.ok(long < 480, `${s} gives up for ${long} ticks`);
+    assert.ok(near < (KITS[s].plain.far ? KITS[s].keep + .6 : 5.5) /* PLAIN: who shoots stays at its own distance */, `${s} never comes: ${near.toFixed(1)}`); assert.ok(long < 480, `${s} gives up for ${long} ticks`);
   }
 });
 test('nobody stands inside another one or inside you for long', () => {
