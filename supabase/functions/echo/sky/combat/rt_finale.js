@@ -59,5 +59,6 @@ export function holds(F, e, skill, from) {
 export function end(F, works) {
   const q = F.finale, h = F.hero; F.finale = null; F.finished = q.skill; h.safe = Math.max(h.safe, 30 * DT);
   if (!q.late && h.action === q.a) { works(F, q.a); h.action = null; }
+  h.great = null; // GREAT: with the film this use has completely ended, so a saved one can follow at once
   hit(F, q.e, 1, SKILLS[q.skill].element, q.skill, { heavy: true, end: true, from: { x: F.player.x, y: F.player.y, z: F.player.z } });
 }
