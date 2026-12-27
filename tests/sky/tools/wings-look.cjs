@@ -1,5 +1,5 @@
 // PRINCESS WINGS on real people in the real page (844 x 390), on a clock of its own, so every picture is of one exact moment.
-//   NODE_PATH=$(npm root -g) node tests/sky/tools/wings-look.cjs <out.jpg> [heroes, comma] [moments, comma: fold walk open beat glide turn]     TIER=low HOUR=.3 WING=ice GEAR=full LAND=castle AT=x,y,z,yaw VIEWS=behind,side,you
+//   NODE_PATH=$(npm root -g) node tests/sky/tools/wings-look.cjs <out.jpg> [heroes, comma] [moments, comma: fold walk open beat glide turn]     TIER=low HOUR=.3 WING=ice GEAR=full LAND=castle AT=x,y,z,yaw VIEWS=behind,half,side,you FAR=1.2 (metres, else 3.2 and 5.4)
 //   hero: lan bo xin asami masker own.   A row for every hero, two or three views of every moment
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const [, , out, heroes = 'lan,bo,xin,asami,masker,own', moments = 'fold,glide'] = process.argv, R = path.resolve(process.env.ROOT || path.join(__dirname, '../../..')), E = process.env, TIER = E.TIER || 'medium', LAND = E.LAND || 'castle', AT = (E.AT || '-6,0.2,-8,1.571').split(',').map(Number), VIEWS = (E.VIEWS || 'behind,side').split(','), W = +(E.W || 300), H = +(E.H || 300);
@@ -42,7 +42,7 @@ const setup = ({ W, H, cols, rows }) => {
     for (const m of M_) {
       await p.evaluate(async ({ m, AT }) => { const S = __S, g = __sky; g.set(...AT); S.go(30); await S.clear();
         if (m === 'walk') S.go(50, ['KeyW']); else if (m !== 'fold') { g.set(...AT); g.p.y += 9; const F = ['KeyW', 'Space']; S.go(4, ['KeyW']); S.go(5, F); S.go(6, ['KeyW']); for (let i = 0; i < 80 && !g.p.glide; i++) S.go(1, F); if (!g.p.glide) console.warn('no glide', g.p.y, !!g.p.ground); const y0 = g.p.y; S.go({ open: 8, beat: 22, glide: 125, turn: 100 }[m] ?? 60, F); if (m === 'turn') S.go(26, [...F, 'KeyD']); console.warn(m, y0, g.p.y, g.p.glide, g.p.silk); } }, { m, AT });
-      for (const v of VIEWS) await p.evaluate(({ v, n, far }) => __S.shot(v, n, far), { v, n: `${who} · ${m} · ${v}`, far: m === 'fold' || m === 'walk' ? 3.2 : 5.4 }); 
+      for (const v of VIEWS) await p.evaluate(({ v, n, far }) => __S.shot(v, n, far), { v, n: `${who} · ${m} · ${v}`, far: +E.FAR || (m === 'fold' || m === 'walk' ? 3.2 : 5.4) }); 
     } console.log(who, await p.evaluate(() => { const g = __sky, c = g.w.people.list.get('me'); return JSON.stringify({ armour: !!c.armour, caped: c.caped, aside: c.aside, arms: c.bones.chest.children.filter(o => o.isMesh || o.isGroup).map(o => o.name), hips: c.bones.hips.children.filter(o => o.isMesh).map(o => o.name), parts: Object.keys(g.parts).join() }); }), JSON.stringify(await p.evaluate(() => __S.info())));
   }
   fs.writeFileSync(out, Buffer.from((await p.evaluate(() => __S.sheet())).split(',')[1], 'base64')); console.log([...new Set(bad)].slice(0, 8).join('\n')); await b.close(); srv.close();
