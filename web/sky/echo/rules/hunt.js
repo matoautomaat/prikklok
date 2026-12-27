@@ -8,7 +8,6 @@ import { LIE, meetingStars } from './catch.js';
 import { isHard, heroOf, statsOf, reward } from './hero.js';
 import { shareOf, fallenXP, worthOf, partOf, PART } from './mood.js';
 import { oneOf, STILL } from './wilds.js';
-import { inStory, needsKey, othersOf, storyOf } from './story_form.js'; // STORY FORM
 
 const no = code => { throw Object.assign(new Error(code), { code }); };
 // Leave room for the auth token, action, hunt UUID and request ID.
@@ -89,7 +88,8 @@ export async function readyHunt(x, { wildFor, engine }) {
   const here = big ? [] : ids.map(id => wildFor(p, id, now)), late = big ? null : await stillFought(x, ids.filter((id, i) => !here[i] && !p.gone.includes(id)));
   let animals = big ? [big] : here.map((w, i) => w ?? late.get(ids[i])).filter(w => w && !p.gone.includes(w.id)).map(w => ({ ...w, family: BY_ID[w.species].family, capturable: false }));
   if (!animals.length) no('gone');
-  if (animals.some(w => inStory(w) || w.full)) { // STORY FORM: Ashyoke and his guards, for who still needs the key; who else stands there is read from the tickets that this service gave
+  if (animals.some(w => w.id === 'ashyoke' || w.home?.startsWith('pk_horn') || w.full)) { // STORY FORM: Ashyoke and his guards, for who still needs the key; who else stands there is read from the tickets that this service gave
+    const { needsKey, othersOf, storyOf } = await import('./story_form.js'); // not with the first picture: tests/sky/files.test.mjs
     const me = { level: (p.hero ??= heroOf(p)).level, needs: needsKey(p.tales?.snow, now) }, list = x.t.running ? await x.t.running(animals.map(w => w.id)) : [];
     animals = animals.map(w => storyOf(w, me, othersOf(list, w.id, now), now));
   }

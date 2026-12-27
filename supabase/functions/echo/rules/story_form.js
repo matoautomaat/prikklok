@@ -4,6 +4,7 @@
 // it writes the level on the ticket (hunt.js readyHunt) and plays the fight again with it. The phone only shows what it would say.
 //
 // THE SWITCH: STORY.on. false: everybody meets them at their own level again. After switching: node tests/echo/copy.mjs
+//   How he and they fight then: SOFTER in combat/rt_beat.js.
 //   needsKey(tales.snow, now)     levelFor(full, me, others) -> the level of this fight      others: [level, ...] of who stands there too and still needs the key
 //   storyOf(animal, me, others, now) -> the animal for a ticket: { ...animal, level, full: its own level, need: { level, at } of who still needs the key }
 //   othersOf(animals, id, now) -> the levels to give to levelFor, from the tickets of others      standsAt(id or home, full, state, now) -> what a page shows
@@ -14,9 +15,6 @@ export const STORY = {
   up: 2, low: 18,    // so far above your own level; never lower than this, and never above their own
   help: 8,           // who helps a friend: his own part comes no lower than so far below his own level
   stay: 8 * 60000,   // so long somebody's ticket says that he stands there: three minutes to begin, five to fight
-  // Ashyoke's own numbers, one for each act: his blows times `blow`, and no blow of his takes a greater share of your life than `most`; his life times `life`
-  blow: [1, .3, 1.2], most: [.34, .1, .4], life: .87,
-  guards: { blow: .75, life: .9 }, // the five guards: the same two for each of them
 };
 const WHO = ['ashyoke', 'pk_horncamp', 'pk_horngate'];
 export const inStory = q => STORY.on && WHO.includes(q?.boss || q?.home || q);
