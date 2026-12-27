@@ -43,7 +43,7 @@ export function solids(){const L=[],box=(n,x,y,z,hx,hz,h,o={})=>L.push({kind:'bo
  L.push({kind:'land',name:'roof',x:0,y:17.35,z:-2.1,hx:12.2,hz:11.2,h:2,sd:(x,z)=>max(abs(x)-12.2,abs(z+2.1)-11.2,WELL.r+.1-hypot(x-WELL.x,z-WELL.z),z<WELL.z&&abs(x)<WELL.r+.1?.1:-9),top:(x,z)=>eaveAt(ROOFS.great,max(-12.2,min(12.2,x)),max(-13.3,min(9.1,z)))??17.35}); // open where the round stair goes up through it
  L.push({kind:'land',name:'petals',x:0,y:26,z:.6,hx:12.4,hz:9.2,h:.5,sd:(x,z)=>{if(petal(x,z)!==null)return -.4;let d=9;for(let i=0;i<8;i++)for(const r of[.15,.3])if(petal(x+r*sin(i*PI/4),z+r*cos(i*PI/4))!==null)d=min(d,r);return d},top:(x,z)=>petal(x,z)??-99}); // the smaller roofs
  box('terrace',0,17.5,-2.15,7,7.15,4);
- box('terparf',0,18.4,4.9,7,.12,.9);for(const s of[-1,1])box('terparb',s*4.5,18.4,-9.2,2.5,.12,.9);
+ box('terparf',0,18.4,4.9,7,.12,.9);L.push({kind:'land',name:'terparb',x:0,y:18.4,z:-9.2,hx:7,hz:.12,h:.9,sd:(x,z)=>max(abs(abs(x)-4.5)-2.5,abs(z+9.2)-.12),top:()=>18.4}); // left and right of the way to the stair
  for(let i=0;i<6;i++){const a=(30+60*i)*D;
   cyl('pav',4.0*sin(a),25.6,-1.5+4.0*cos(a),.18,8.1)}
  cyl('sky',0,26.2,-1.5,4.6,.6);
@@ -65,6 +65,8 @@ export function solids(){const L=[],box=(n,x,y,z,hx,hz,h,o={})=>L.push({kind:'bo
   box('chuterail',17.1,9.8,5.4,1.3,.12,1.6);
  ramp('chuterail',23,2.8,4.6,.12,9.5,1,1,0,{h:1.4});
  ramp('chuterail',23,5.4,4.6,.12,9.5,1,1,0,{h:1.4});
+ // the snow lies over a pool of the coast there, right where the slide lets you out: a crust that carries you, or you glide on to your waist in it. It goes with the snow, not with the palace
+ L.push({kind:'land',name:'crust',x:42,y:-.2,z:0,hx:12,hz:14,h:.3,sd:(x,z)=>max(30.5-x,hypot(x,z)-50.5,-z-x*.24,z-13),top:(x,z)=>-.2-1.05*max(0,min(1,(hypot(x,z)-44)/6))});
  for(const s of[-1,1])for(const x of[4.1,9.2])cyl('porch',s*x,9.2,7.35,.26,5); // columns before the face
  cyl('pillar',0,27.4,-12.5,.9,23.2);
  for(let i=1;i<=61;i++){const a=(-45+30*i)*D;
