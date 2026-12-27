@@ -1,7 +1,7 @@
 """THE LAST GUEST: the sound of the film in which the Uninvited is beaten and the truth comes out (docs/stories/last-guest.md). Writes web/sky/assets/rose/guest.mp3 and web/sky/echo/rose/guest_cues.js.
    ROSE_LIB=/folder python3 art/sky/rose_sound/guest.py [out.wav]        Every sound hangs on a moment of guest_times.json: move the moment and render again.
 Loud things are rare. Close and small is the rule: thread through cloth, a needle on glass, one clock. Between the last candle and the first chair there is nothing at all.
-The music box plays the waltz of the lawn (SONG in theme.py): right in the memory, then slower and a quarter tone too low. The one who hums at the end is a few cellos behind a closed mouth of filters, no voice."""
+The music box plays the waltz of the lawn (SONG in theme.py): right in the memory, then slower and a quarter tone too low. The one who hums at the end is a few cellos and a viola behind a closed mouth of filters, no voice."""
 import json, sys
 from pathlib import Path
 from orchestra import *; from theme import *; from nature import clip
@@ -11,12 +11,14 @@ nat = lambda name, t, v, pan=0., wet=.2, o=None, **k: (o or O).put(clip(name, **
 
 
 def tone(t, d, vol, pan=0., wet=.4):  # the lamp: a hum of our own under the hum of an old machine
-    u = tt(d); y = sum(g * np.sin(2 * np.pi * 50 * k * u + k) for k, g in ((1, .5), (2, 1), (3, .25), (4, .5), (6, .22), (8, .12), (12, .06))) * (1 + .06 * np.sin(2 * np.pi * .7 * u)); O.put(filt(y, 'low', 900) * .10 * np.clip(u / .03, 0, 1) * np.clip((d - u) / .02, 0, 1), PAD + t, vol, pan, wet)
+    u = tt(d); y = sum(g * np.sin(2 * np.pi * 50 * k * u + k) for k, g in ((1, .5), (2, 1), (3, .25), (4, .5), (6, .22), (8, .22), (12, .16), (15, .10), (18, .09), (24, .05))) * (1 + .06 * np.sin(2 * np.pi * .7 * u)); O.put(filt(y, 'low', 1600) * .10 * np.clip(u / .03, 0, 1) * np.clip((d - u) / .02, 0, 1), PAD + t, vol, pan, wet)
 def glide(name, m, t, d, to, vol, pan=0., wet=.4, att=.3, rel=.3, shape=1.):  # a string that is pulled: from note m to note `to`
     x, off = sample(table(name)[int(np.argmin([abs(b[0] - m) for b in table(name)]))][3], min((b[0] for b in table(name)), key=lambda b: abs(b - m))); base = min((b[0] for b in table(name)), key=lambda b: abs(b - m)); u = tt(d); n = m + (to - m) * (u / d) ** shape
     q = np.cumsum(2 ** ((n - base - off) / 12)); L = len(x) * .8; a = len(x) * .25; q = np.where(q < L, q, a + np.abs((q - L) % (2 * (L - a)) - (L - a))); y = np.interp(q, np.arange(len(x)), x); O.put(y * np.clip(u / att, 0, 1) * np.clip((d - u) / rel, 0, 1), PAD + t, vol, pan, wet)
 def stitch(t, v=.3, pan=0., pull=.28, o=None):  # the needle goes in, the thread comes after
     q = tt(.03); (o or H).put(filt(r.standard_normal(len(q)), 'high', 3800) * np.exp(-q / .004), PAD + t, v * .20, pan, .05); a = r.uniform(.25, 1.5); nat('drag', t + .05, v, pan, .06, o or H, cut=(a, a + pull), fade=(.05, pull * .5), high=900, rate=1.5)
+def wood(t, v, low=1., pan=-.35):  # the click of the clock that a small loudspeaker can play
+    q = tt(.06); O.put(sum(g * np.sin(2 * np.pi * f * low * q) * np.exp(-q / k) for f, g, k in ((1180, 1, .011), (1930, .7, .007), (2760, .45, .004))) * np.clip(q / .0006, 0, 1), PAD + t, v, pan, .3)
 def prick(t, v=.05):  # a line of the teller: so soft that you only know whose hand it was when you see the needle
     q = tt(.05); H.put(np.sin(2 * np.pi * 5200 * q) * np.exp(-q / .006) + .3 * filt(r.standard_normal(len(q)), 'high', 5000) * np.exp(-q / .003), PAD + t, v, -.15, .25); a = r.uniform(.3, 1.4); nat('drag', t + .04, v * 1.3, .1, .1, H, cut=(a, a + .35), fade=(.08, .2), high=1500, rate=1.7)
 def waltz(bars, t, beat, off=0., vol=.2, drag=0., until=1e9, k=62, pan=.1, wet=.35):  # the music box; drag: every bar a little slower than the one before
@@ -38,7 +40,7 @@ def scene():
     for a, b in t['lamp']: tone(on, a - on, .34, .2); nat('click', a, .10, .2, .3, cut=(.1, .4), fade=(.001, .1)); nat('click', b, .14, .2, .3, cut=(.1, .4), fade=(.001, .1)); on = b
     tone(on, t['party'] - on, .34, .2); f = t['truth']; tone(t['back'], f - t['back'], .26, .2); nat('click', f, .12, .2, .3, cut=(.1, .4), fade=(.001, .1)); tone(f + .16, last4[-1] - f - .16, .26, .2); nat('hum', 0, .10, 0, .1, cut=(0, 14), fade=(1.5, 2)); nat('hum', 13, .10, 0, .1, cut=(0, t['party'] - 13), fade=(2, .4)); nat('hum', t['back'], .08, 0, .1, cut=(0, last4[2] - t['back']), fade=(.8, 1.4))
     clock = [s for s in np.arange(.55, t['party'] - .2, 1.0)] + [s for s in np.arange(t['back'] + .45, t['thread'] - .2, 1.13)]
-    for i, s in enumerate(clock): nat('tock' if i % 2 else 'old', s, .20 if s < t['party'] else .24, -.35, .3)
+    for i, s in enumerate(clock): nat('tock' if i % 2 else 'old', s, .20 if s < t['party'] else .24, -.35, .3); wood(s, .075, 1 if i % 2 else 1.13)
     nat('chair', t['hat'] - .5, .10, .1, .3, cut=(.4, 1.2), fade=(.05, .3), low=2500); nat('drag', t['hat'] + .3, .15, .1, .1, H, cut=(1.2, 3.0), fade=(.3, .6)); nat('board', t['wave'] + .5, .20, -.1, .4, cut=(.2, 1.1), fade=(.02, .3)); nat('board', t['wave'] + 1.6, .16, 0, .4, cut=(1.6, 2.4), fade=(.02, .3))
     nat('drag', t['crown'] - .1, .24, 0, .05, H, cut=(1.6, 2.9), fade=(.15, .6), low=5000)
     waltz(SONG, 1.3, K_BEAT * 1.7, -.5, .06, .02, t['eye'] + .2, wet=.6)  # far away in the house, already wrong
@@ -46,7 +48,7 @@ def scene():
     glide('SViolinVib-Quiet', 86, t['eye'] + .6, t['shadow'] - t['eye'] - .5, 87.0, .055, .1, .6, 2.4, .15); nat('sing', t['eye'] + 1.2, .10, -.2, .6, cut=(0, 3.3), fade=(1, .6), rate=1.5); nat('squeak', t['needle'] - .2, .055, 0, .3, H, cut=(.7, 2.4), fade=(.5, .05), high=2200, rate=1.9)
     q = tt(1.6); H.put(sum(g * np.sin(2 * np.pi * f * q) * np.exp(-q / k) for f, g, k in ((4310, .5, .5), (6930, .3, .3), (9120, .15, .2))), PAD + t['needle'] + .9, .05, .1, .5)
     # the shadow with all its arms
-    for m, v in ((26, .30), (33, .16)): O.play('ContrabassSusVB', m, PAD + t['shadow'], 3.6, v, 0, .5, 1.2, .8, dark=420)
+    for m, v in ((26, .30), (33, .16)): O.play('ContrabassSusVB', m, PAD + t['shadow'], 3.6, v, 0, .5, 1.2, .8, dark=1100)
     O.play('ViolinEnsTrem', 63, PAD + t['shadow'] + .8, 2.8, .035, -.4, .6, 1.4, .5); O.play('ViolinEnsTrem', 62, PAD + t['shadow'] + 1.2, 2.4, .035, .4, .6, 1.4, .5)
     # the memory: warm, right, and nobody makes a sound
     e = t['pull']; waltz(SONG, t['party'] + .1, K_BEAT, 0, .30, 0, e); bars = int((e - t['party']) / (3 * K_BEAT)) + 1
@@ -82,7 +84,7 @@ def scene():
     nat('match', t['last'], .10, 0, .3, fade=(.02, .4)); o = t['place']; h = t['hand']
     for m, v, p in ((38, .15, .1), (50, .10, -.3), (57, .09, .3), (62, .08, -.2), (65, .06, .2)): O.play('ViolaEnsSusVib-Quiet' if m > 48 else 'CelloEnsSusVib-Quiet', m, PAD + o - 1.0, h - o + .6, v, p, .5, 1.8, .4, swell=(.6, 1, .75))
     for i, n in enumerate(LULLABY): O.play('SViolinVib-Quiet', 62 + n, PAD + o + .2 + .72 * i, .85 if i < 4 else h - o - 3.1, .085, .15, .55, .2, .4)
-    nat('old', h - 1.15, .34, 0, .3); nat('snap', h, .22, 0, .4, rate=.7); nat('tower', h + .04, .44, 0, .7, rate=.84); O.play('ContrabassPizz', 26, PAD + h, 1.5, .5, 0, .4)
+    nat('old', h - 1.15, .34, 0, .3); wood(h - 1.15, .13, 1, 0); nat('snap', h, .22, 0, .4, rate=.7); nat('tower', h + .04, .44, 0, .7, rate=.84); O.play('ContrabassPizz', 26, PAD + h, 1.5, .5, 0, .4)
     # a hundred years at once
     a, b = t['unravel']; d = b - a; s = 0.; g = .20
     while s < d - .02: nat('tock' if int(s * 97) % 2 else 'old', a + s, .12 + .34 * s / d, np.sin(9 * s) * .7, .15, rate=1 + .8 * s / d); g = max(.022, g * .93); s += g
@@ -104,9 +106,9 @@ def scene():
     x = clip('roll', cut=(0, min(2.6, b - a + .3)), fade=(.05, .8), low=2600, rate=.8)[:int((b - a) * SR)]; u = np.arange(len(x)) / len(x); y = np.stack([x * np.sqrt(.7 - .6 * u), x * np.sqrt(.3 + .6 * u)]) * (1 - .75 * u); O.put(y * np.clip((1 - u) / .1, 0, 1), PAD + a, .30, 0, .35)
     s = PAD + t['hum']; Q = Orchestra(PAD + END + TAIL)
     for bar in SONG[:2]:
-        for p, d, n in bar: Q.play('CelloEnsSusVib-Quiet', 62 + n, s + p * .52, d * .52 + .1, .3, 0, 0, .09, .12)
+        for p, d, n in bar: Q.play('CelloEnsSusVib-Quiet', 62 + n, s + p * .52, d * .52 + .1, .3, 0, 0, .09, .12); Q.play('ViolaEnsSusVib-Quiet', 74 + n, s + p * .52, d * .52 + .1, .09, 0, 0, .09, .12)
         s += 3 * .52
-    x = Q.dry; y = filt(x, 'low', 620) + .35 * filt(x, 'band', (900, 1300)); O.put(y, 0, .55, 0, .45)
+    x = Q.dry; y = filt(x, 'low', 620) + 2 * filt(x, 'band', (700, 1500)) + 1.6 * filt(x, 'band', (1500, 3500)); O.put(y, 0, .55, 0, .45)
     for s in t['teller']: prick(s, .05 if s < t['needle'] else .075)
 
 
@@ -115,12 +117,16 @@ def cut_to_dark(x):  # nothing at all, and the last cut
     return x * np.clip((END + .05 - u) / .05, 0, 1)
 
 
+def ride(x):  # the first shots are quiet, not lost: louder until the memory, back to nothing extra before the first blow
+    u = np.arange(x.shape[1]) / SR - PAD; return x * 10 ** (np.interp(u, (0, Z['shadow'], Z['party'], Z['back'], Z['smile'][0], Z['thread'], Z['candles'][-1], Z['spool'][0] - .5, Z['spool'][0]), (5, 5, 0, 0, 2.5, 0, 0, 0, 4)) / 20)
+
+
 def cues():
     T = {k: v for k, v in Z.items() if k not in ('about', 'end', 'teller', 'lamp', 'beat')}
     (ROOT / 'web/sky/echo/rose/guest_cues.js').write_text('// Written by art/sky/rose_sound/guest.py from guest_times.json, not by hand: the moments the sound of The Last Guest hangs on, in seconds. film.T = song.T (guest_song.js).\n' + f'export const END = {END};\nexport const GUEST = {json.dumps(T)};\n')
 
 
 if __name__ == '__main__':
-    K_BEAT = .625; scene(); x = cut_to_dark(O.mix(2.0, 4200) + H.mix(.9, 6000, .5)); x = loud(x, -21, .92); x = cut_to_dark(x)
+    K_BEAT = .625; scene(); x = cut_to_dark(ride(O.mix(2.0, 4200) + H.mix(.9, 6000, .5))); x = loud(x, -21, .92); x = cut_to_dark(x)
     if len(sys.argv) > 1: sf.write(sys.argv[1], x.T, SR)
     pack(x, str(ROOT / 'web/sky/assets/rose/guest.mp3'), 96); cues()
