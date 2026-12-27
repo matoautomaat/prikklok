@@ -14,8 +14,8 @@ test('the pack before you is there, whole, from forty metres', async t => {
 });
 test('while you fight on the lightest setting who lives further off is away, and it is back soon after', async t => {
   const C = await land('isles'), l = wildsAt(T0, C.homes), P = packsOf(C, l); let n = 0, slowest = 0; for (const { h, q } of P.slice(0, 8)) {
-    const X = world(C, l, { x: h.x + 2, y: h.y, z: h.z + 2 }), run = s => { for (let i = 0; i < s * 20; i++) X.step(h); }, mine = q.map(w => w.id), far = () => [...X.wild.list.values()].filter(o => o.B && o.home !== mineHome && o.near2 > 18), mineHome = h; run(30); const before = far().length, own = mine.map(id => X.wild.list.get(id)).filter(o => o?.B); if (!before || own.length < q.length) continue;
-    for (const o of own) { o.inCombat = true; o.held = true; } run(3); assert.equal(far().length, 0, h.id); assert.ok(own.every(o => o.B), 'the fight itself stays'); for (const o of own) { o.inCombat = false; o.held = false; } let s = 0; while (s < 40 && [...X.wild.list.values()].filter(o => o.B && o.home !== h && o.near2 > 14).length < Math.min(before, 2)) { run(.5); s += .5; } slowest = Math.max(slowest, s); n++; }
+    const X = world(C, l, { x: h.x + 2, y: h.y, z: h.z + 2 }), run = s => { for (let i = 0; i < s * 20; i++) X.step(h); }, mine = q.map(w => w.id), far = () => [...X.wild.list.values()].filter(o => o.B && o.home !== mineHome && o.near2 > 18), mineHome = h; run(30); const others = () => [...X.wild.list.values()].filter(o => o.B && o.home !== h).length, before = far().length, all = others(), own = mine.map(id => X.wild.list.get(id)).filter(o => o?.B); if (!before || own.length < q.length) continue;
+    for (const o of own) { o.inCombat = true; o.held = true; } run(3); assert.equal(far().length, 0, h.id); assert.ok(own.every(o => o.B), 'the fight itself stays'); for (const o of own) { o.inCombat = false; o.held = false; } let s = 0; while (s < 40 && others() < all) { run(.5); s += .5; } slowest = Math.max(slowest, s); n++; }
   t.diagnostic(`${n} fights, others back within ${slowest} s`); assert.ok(n >= 3); assert.ok(slowest <= 15);
 });
 test('STORY: who stands before a hidden princess counts as a pack, also with a real pack near on the lightest setting', async t => {
@@ -36,4 +36,7 @@ test('put down somewhere else, the lens still turns: a moment later what you loo
     if (l2.some(([m, c]) => m < 40 && c > .4 || m < 17) || l2.reduce((t, [m, c, k]) => t + (m < 38 && c < -.2 ? k : 0), 0) < 6) continue; // nobody nearer before you, and enough behind you to fill every place
     const X = world(C, l, { x: x + 60, y: h.y, z: z + 60 }), back = { x: x - (h.x - x), z: z - (h.z - z) }; for (let i = 0; i < 40; i++) X.step({ x: X.me.x - (h.x - x), z: X.me.z - (h.z - z) }); Object.assign(X.me, { x, y: h.y, z }); let s = 0; for (let i = 0; i < 4; i++) s += X.step(back); while (s < 15) s += X.step(h); n++; right += q.every(w => X.wild.list.get(w.id)?.B); } }
   t.diagnostic(`${right} of ${n} whole after 15 s`); assert.ok(n >= 5, String(n)); assert.equal(right, n);
+});
+test('one that came back only looks round for two seconds, and then it is itself again', async () => {
+  const C = await land('isles'), l = wildsAt(T0, C.homes), { h, q } = packsOf(C, l)[0], X = world(C, l, { x: h.x + 25, y: h.y, z: h.z }), o = X.wild.list.get(q[0].id); o.slow = true; o.back = true; o.rest = 0; let s = 0; while (s < 40 && !o.B) s += X.step(h); assert.ok(o.B); assert.ok(o.young > 1); for (let i = 0; i < 50; i++) X.step(h); assert.ok(o.young <= 0, String(o.young));
 });
