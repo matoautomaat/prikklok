@@ -11,6 +11,7 @@
 // It never pushes, never stands within .6 m of you and never in a doorway. Nothing here needs a picture, so it runs in the tests as it is.
 import { createNav, clamp } from '../nav.js';
 import { FAR, drift, wide, ahead } from '../tales/beside.js';
+import { beside } from './hands.js';
 export { FAR };
 export const NEAR = .6, LOST = 1.2, WAIT = 180, STAND = 3, RUN = 3.5;
 const { sin, cos, hypot, atan2, max, min, abs, PI } = Math;
@@ -86,7 +87,7 @@ export function createFollow(K, figure, { r = 1.7, side = -1, who = side < 0 ? '
     }
   }
   function draw() {
-    if (b && !sat && (!b.off || air)) figure.place(b.x, b.y, b.z, b.yaw); const k = shown < .01 ? 0 : shown > .99 ? 1 : shown; if (k !== drawn) { drawn = k; figure.fade?.(k * k * (3 - 2 * k)); }
+    if (b && !sat && (!b.off || air)) figure.place(b.x, b.y, b.z, b.yaw); const s = shown < .01 ? 0 : shown > .99 ? 1 : shown, k = s && b && !sat ? s * beside(w?.camera?.matrixWorld?.elements, b.x, b.y, b.z, figure.h || 1.6) /* right before the lens: thin */ : s; if (k !== drawn) { drawn = k; figure.fade?.(k * k * (3 - 2 * k)); }
   }
   const F = {
     on: false, who, get state() { return state; }, get shown() { return shown; }, get b() { return b; }, get hidden() { return hidden; }, calls: 0, tris: 0,

@@ -78,7 +78,7 @@ export function solids(){const L=[],box=(n,x,y,z,hx,hz,h,o={})=>L.push({kind:'bo
 // the same in the world. Walls and columns also stop the lens (wall, lens), as in the sky castle
 // topbar: the thin bars over the way out of the stair; as a wall they hung like a ceiling and pressed the lens down two metres
 const WALL = new Set(['front', 'side', 'back', 'col', 'lintel', 'que', 'rear', 'slim', 'skin', 'pillar', 'crownfoot', 'pav', 'throne']);
-const moved = (s, H) => (s.kind === 'land' ? { sd: (x, z) => s.sd(x - H.x, z - H.z), top: (x, z) => s.top(x - H.x, z - H.z), x0: s.x + H.x - s.hx, x1: s.x + H.x + s.hx, z0: s.z + H.z - s.hz, z1: s.z + H.z + s.hz } : {});
+export const moved = (s, H) => (s.kind === 'land' ? { sd: (x, z) => s.sd(x - H.x, z - H.z), top: (x, z) => s.top(x - H.x, z - H.z), x0: s.x + H.x - s.hx, x1: s.x + H.x + s.hx, z0: s.z + H.z - s.hz, z1: s.z + H.z + s.hz } : {});
 export const place = (H, list = solids()) => list.map(s => ({ ...s, x: s.x + H.x, z: s.z + H.z, ...moved(s, H), look: 'none', spray: 'snow', ...(WALL.has(s.name) ? { wall: true, lens: true } : {}) }));
 // where things are, local: for the film, the figures and the lamps
 export const AXIS = { x: 0, z: -1.5 }, WELL = { x: 0, z: -12.5, r: 3.6 }, LEVEL = { hall: 4.2, gallery: 9.4, ceiling: 13.5, terrace: 17.5, sky: 26.2, top: 61 };

@@ -44,3 +44,8 @@ test('nobody waits for food that never comes: every order at a table is brought,
   }
   if (process.env.SAY) console.log('SAY brought', n, 'longest', most.toFixed(0), 's lost', lost.join(', ')); assert.ok(n > 15, n + ' dishes brought'); assert.deepEqual(lost, []); assert.ok(most < 270, 'the longest wait is ' + most.toFixed(0) + ' s'); C.dispose();
 });
+
+test('a friend gets up: his plate stays on your table until somebody fetches it', async () => {
+  const { C, stands, tick, free, tray } = await make(); tick(60); const id = free().id; C.hold(id, true); tick(120); assert.equal(C.leaves(id, 'soup', 0.4), true); C.hold(id, false); assert.equal(stands.get(id), 'soup', 'it stands there'); tick(30); assert.equal(stands.get(id), 'soup', 'and does not vanish');
+  const n = tick(60 * 150, () => !stands.has(id)); assert.ok(!stands.has(id), 'somebody takes it away'); assert.ok(C.servers.some(P => hypot(P.x - C.chair(id).x, P.z - C.chair(id).z) < 1.8), 'and stands beside it, after ' + n / 60 + ' s'); assert.equal(C.leaves('none', 'soup', 1), false); C.dispose();
+});
