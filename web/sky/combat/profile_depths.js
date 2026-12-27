@@ -4,6 +4,7 @@
 //   setupOf(ticket)           -> what a fight needs (fightPath, createCombat)
 //   bless(F, ticket)          once, before the first step
 //   endRoom(ticket, tape, n)  -> { result, hp, tick }
+import { ORDERS } from '../echo/rules/spells.js';
 import { Math } from './rt_exact.js';
 import { createKit } from '../kit.js';
 import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
@@ -91,7 +92,7 @@ export function endRoom(ticket, tape, maxSteps, local = false) {
   const inputs = decodeTape(tape, limit), C = courseOf(ticket.room.layout), { F, advance } = fightPath(C, setupOf(ticket)); bless(F, ticket);
   for (const input of inputs) {
     if (F.result) bad();
-    if (input.skill && !F.stats.skills.includes(input.skill) && input.skill < 60) bad();
+    if (input.skill && !F.stats.skills.includes(input.skill) && !ORDERS.includes(input.skill)) bad();
     advance(input);
   }
   return { result: F.result, hp: F.hero.hp, tick: F.frame, charge: carryOut(F) };
