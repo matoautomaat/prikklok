@@ -61,6 +61,10 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   function prepare(d) { const c = audio?.tap?.ctx; for (const [k, url] of Object.entries(d.files || {})) if (c && !buffers.has(d.id + k)) { buffers.set(d.id + k, null); fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(b => buffers.set(d.id + k, b)).catch(() => {}); }
     const todo = Object.entries(d.sounds || {}); const one = () => { const n = todo.shift(), ctx = audio?.tap?.ctx; if (!n || !ctx || buffers.get(d.id + n[0])) return; const l = n[1](), b = ctx.createBuffer(1, l.length, RATE); b.getChannelData(0).set(l); buffers.set(d.id + n[0], b); setTimeout(one, 60); }; setTimeout(one, 60); }
 
+  // What a film needs of the graphics card is made while you still fight, unseen (look.js does that by itself for what stands in the world): def.spare(space, body of the giant) puts it there and
+  // gives back what takes it away again, or null: not yet. Only paint, no shapes and no pictures. rest(): the giant is far away or gone
+  const spares = new Map(); function soon(id, e) { const d = defs.get(id); if (!d?.spare || going || spares.has(id)) return; const g = new T.Group(); g.name = 'combat-finale-spare'; g.visible = false; g.userData.first = true; try { const off = d.spare(g, at_(e)); if (!off) return; w.scene.add(g); spares.set(id, () => { off(); g.removeFromParent(); }); } catch (err) { console.error('sky: a film', err); spares.set(id, () => {}); } }
+  const rest = () => { for (const off of spares.values()) off(); spares.clear(); };
   const at_ = (e, o = making || going?.o) => (o?.foeBody && e === o.e ? o.foeBody() : beast(e)); let making = null; // the giant of a friend's fight has its body there
   // ------------------------------------------------------------ what the makers of a film get
   function stage(def, o) { // o: { me: { root, bones, skeleton, away }, p, e, B, yaw, late, F }
@@ -107,12 +111,12 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   function finish() {
     if (!going) return; track.stop(); const { S, it, done, o } = going; root.classList.remove('rt-film'); try { it?.dispose?.(); } catch (e) { console.error('sky: a film', e); } still();
     veil(false); S.kit.dispose(); for (const q of [S.space, S.near]) { q.traverse(m => { m.geometry?.dispose(); for (const x of [].concat(m.material || [])) x.dispose(); }); q.removeFromParent(); } space.visible = false; const c = w.camera; c.layers.mask = lens.layers; c.fov = lens.fov; c.updateProjectionMatrix(); const body = at_(o.e, o); if (body?.root) body.root.visible = true; if (o.e && o.back) o.back();
-    root.classList.remove('rt-film'); box.classList.remove('on', 'may'); white.style.opacity = 0; audio?.hush?.(1, .8); going = now = null; done?.();
+    root.classList.remove('rt-film'); box.classList.remove('on', 'may'); white.style.opacity = 0; audio?.dim?.(1, .8); going = now = null; done?.();
   }
   const skip = e => { if (!going) return; e?.preventDefault?.(); e?.stopImmediatePropagation?.(); if (going.real > SKIP) finish(); };
   const key = e => { if (going && (e.code === 'Escape' || e.code === 'Enter') && !e.repeat) skip(e); }, win = doc.defaultView; skipB.addEventListener('click', skip); win.addEventListener('keydown', key, true);
   return {
-    load, want: id => track.want(id), /* its sound, as soon as the spell is chosen */ get sound() { return track.on; }, get on() { return !!going; }, get mine() { return !!going && going.o.own !== false; }, get def() { return going?.S.def; }, get S() { return going?.S; }, get who() { return going?.o.who || null; }, skip, finish,
+    load, soon, rest, want: id => track.want(id), /* its sound, as soon as the spell is chosen */ get sound() { return track.on; }, get on() { return !!going; }, get mine() { return !!going && going.o.own !== false; }, get def() { return going?.S.def; }, get S() { return going?.S; }, get who() { return going?.o.who || null; }, skip, finish,
     ready: id => defs.has(id),
     // o: { me, p, e, yaw, late, F, stats, own: false for a film of a friend, who, since: seconds ago that it began }   done: when it is over or skipped
     begin(id, o, done) {
@@ -120,7 +124,7 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
       const S = stage(def, o), B = at_(o.e, o); S.mesh = S.brush; S.dist = max(2.5, hypot(o.e.x - o.p.x, o.e.z - o.p.z)); const tall = B?.h ? B.h * B.size / B.tall : 3; S.foe.tall = max(1.6, o.tall || tall); S.foe.k = clamp(S.foe.tall / 7, .32, 1.7);
       if (B?.root) S.foe.p.set(B.root.position.x, o.e.y, B.root.position.z); S.dist = max(S.dist, hypot(S.foe.p.x - o.p.x, S.foe.p.z - o.p.z)); space.position.set(o.p.x, o.p.y + 60, o.p.z);
       S.t = S.was = o.late ? def.late || 0 : 0; lens.fov = w.camera.fov; lens.layers = w.camera.layers.mask; S.low = w.tier === 'low' || settings.particles === 'low'; let it = null; try { it = def.make(S); } catch (e) { console.error('sky: a film', e); S.kit.dispose(); S.space.removeFromParent(); S.near.removeFromParent(); making = null; return false; } S.space.traverse(m => { m.layers.set(LAYER); m.userData.always = true; /* never left out: echo/unseen.js */ }); S.near.traverse(m => { m.userData.always = true; });
-      going = { S, it, done, o, real: 0, clock: performance.now(), shot: null, ahead: min(5, max(0, o.since || 0)) }; going.heard = clockOf(S.t + going.ahead, def.slow); if (!track.start(id, going.heard - (def.lead || 0), !S.speed) && o.own === false) track.unpack(id); /* the film of a friend comes unasked: its track is on its way, and joins in below */ now = { def, S, get t() { return S.t; } }; veil(true, S); root.classList.add('rt-film'); box.classList.add('on'); audio?.hush?.(.35, .3); if (o.own !== false) audio?.speak?.say?.(id); making = null; return true;
+      going = { S, it, done, o, real: 0, clock: performance.now(), shot: null, ahead: min(5, max(0, o.since || 0)) }; going.heard = clockOf(S.t + going.ahead, def.slow); if (!track.start(id, going.heard - (def.lead || 0), !S.speed) && o.own === false) track.unpack(id); /* the film of a friend comes unasked: its track is on its way, and joins in below */ now = { def, S, get t() { return S.t; } }; veil(true, S); root.classList.add('rt-film'); box.classList.add('on'); audio?.dim?.(.35, .3); if (o.own !== false) audio?.speak?.say?.(id); making = null; rest(); return true;
     },
     // once a picture, after the bodies have their place. hold: the pause menu is open
     frame(hold = false) {
@@ -135,6 +139,6 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
     // How the giant stands in the film: for the one moment that it is drawn. -> gives everything back
     foe() { const e = going?.S.foe.e, m = going?.S.foe.now; if (!e || m === 'stand') return () => {}; const was = [e.broken, e.weak, e.cue]; if (m === 'daze') { e.broken = max(e.broken || 0, 1); e.cue = null; } else if (m === 'hit') e.weak = max(e.weak || 0, 1); return () => { [e.broken, e.weak, e.cue] = was; }; },
     act: { kind: 'cast', skill: 'finale', t: 1, contact: .3, duration: 99, yaw: 0, paid: true, pulses: 0, rank: 1 }, // the action the body plays; its rows come from pose(). t stays past the contact: at 0 the body never leaves the pose it had
-    dispose() { finish(); track.stop(); skipB.removeEventListener('click', skip); win.removeEventListener('keydown', key, true); space.removeFromParent(); box.remove(); },
+    dispose() { finish(); rest(); track.stop(); skipB.removeEventListener('click', skip); win.removeEventListener('keydown', key, true); space.removeFromParent(); box.remove(); },
   };
 }
