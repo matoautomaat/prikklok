@@ -5,6 +5,8 @@ import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { KEEP, TICK, isStanding } from '../rules/snow.js';
 import { plain } from '../rules/quests.js';
 import { createHands } from './hands.js';
+import { GROW as ICE, iceComes } from './castle_ice.js';
+import { createNav } from '../nav.js';
 import { createTalk } from '../tales/talk.js';
 import { PLACES, inFoot, H } from './places.js';
 import { END } from './cues.js';
@@ -238,6 +240,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
     const a = max(LAND.from + .28, min(LAND.to - .1, Math.atan2(p.x - BAY.x, p.z - BAY.z))), r = shore(a) + 1.6, x = BAY.x + Math.sin(a) * r, z = BAY.z + Math.cos(a) * r; X.hop?.({ x, y: C.ground(x, z) + .05, z, yaw: p.yaw, quick: true });
   }
   function lens(dt) { // between the walls of ice
+    if (Q.iced !== Q.body) { Q.iced = Q.body; ICE.k = 0; } if (Q.body && ICE.k < 1.4) iceComes(dt, H, createNav(C).bodies); // the ice comes to where it stands: whoever is in it is put aside softly
     const on = land === 'skerry' && Q.body && !scene, i = on ? P.castle.inside(me.x, me.y, me.z) : 0, by = on && hypot(me.x - H.x, me.z - H.z) < (Q.own ? 33 : 30); /* the lens knows the walls as soon as you are near and until you are far away: to let go of them at the door made it leap metres in one picture */ if (by || Q.own || indoors > .01) { indoors += (i - indoors) * min(1, dt * 4); if (indoors < .02 && !i) indoors = 0; if (!indoors && !by) { cam.indoors = 0; if (cam.walls === Q.held) cam.walls = null; Q.own = false; } else { cam.indoors = indoors; cam.walls = Q.held = Q.walls; Q.own = true; } }
     view = tea?.view ? tea.view : i > .5 ? { dist: 3, up: 1.5 } : Q.melt >= 0 && Q.melt < .55 && Q.turned ? { dist: 13, up: 2.4, look: 6 * clamp((.55 - Q.melt) * 5) } : /* step back and look up: it melts from the top down */ land === 'peak' && !busy() && P.cage?.view || (land === 'peak' && state().key && !busy() && me.y > 1 && away(PLACES.yard) < 17 ? { dist: 7, up: 2.2 } : null);
   }
