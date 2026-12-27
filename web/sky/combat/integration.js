@@ -31,6 +31,11 @@ import { createAggro, REST } from './aggro.js';
 import { createMoods } from './moods.js';
 import { entryAt } from './view_entry.js'; // CASTLE
 import { createPackSigns } from './pack_signs.js'; // PACKS
+<<<<<<< ours
+=======
+import { createWhole } from './whole_pack.js'; // WHOLE
+import { createArrive } from '../echo/keep/arrive.js';
+>>>>>>> theirs
 import { groupOf, fallenXP, worthOf } from '../echo/rules/mood.js';
 import { loadPrefs } from './preferences.js';
 import { signsOf } from './view_ground.js'; // MARKS
@@ -172,9 +177,16 @@ export function createHunt(context) {
   // Nobody may attack you now: you do something else, or your hands are not on the game.
   const mayAttack = () => !blocked() && p.ground && !p.rail && !p.vine && !(p.dead > 0) && !document.hidden && idle() < AWAY && !peace() && !racing() && settled();
   // Who fights along: real neighbours of the same home, awake, near it and in its sight. How many depends on how strong you are.
+<<<<<<< ours
   function pack(first) {
     const all = first.wild.herd > 1; // PACKS: who strikes one has them all, also who sleeps or is shy
     const most = first.wild.demon ? 8 : all ? first.wild.herd : groupOf(options.stats.level, first.wild.area, land), l = [first]; // KEEP: demons come all together
+=======
+  const arrive = createArrive();
+  function pack(first, now) {
+    if (first.wild.herd > 1) { const t = tickets.get([first.wild.id], now); return t ? whole.ready(first, o => t.ids.includes(o.wild.id)) : [first]; } // WHOLE: who strikes one of a pack has them all, also who sleeps, is shy or is only just coming
+    const most = first.wild.demon ? 8 : groupOf(options.stats.level, first.wild.area, land), l = [first]; // KEEP: demons come all together
+>>>>>>> theirs
     if (most > 1) for (const o of parts.wild.list.values()) {
       if (l.length >= most) break;
       if (o === first || o.home !== first.home || !free(o) || !first.wild.demon && (!all && (o.pose === 'sleep' || o.wild.temper === 'shy') || distance(o.b, first.b) > (all ? 13 : BY_ID[o.wild.species]?.foe ? 13.5 : 9) /* THE HERD comes with everybody (profile_open.js: REACH.first) */ || Math.abs(foot(o) - foot(first)) > 1.5 || !visible(first.b, o.b))) continue;
@@ -428,7 +440,7 @@ export function createHunt(context) {
     was.x = p.x; was.z = p.z;
     if ((looked -= dt) <= 0) { looked = .1; seen.step(active ? open?.list?.map(o => o.B).filter(Boolean) || [] : close()); ahead(); }
     if (lair) { if (!active) power = strength(); if (!active && !rise.on) { const n = lair.near(true); if (n && enters(n.g.id)) { view.giants.ready(n.g.id); rise.near(n.g.id); } } if (kept.step()) return; const g = lair.update(dt, mayAttack() && seen.shown(giant()), active); if (g && !blocked()) { enter(g, false); return; } } // GIANT
-    const o = aggro.update(dt, mayAttack(), q => !!tickets.get([q.wild.id], store.now()) && seen.shown(q.B));
+    const o = aggro.update(dt, mayAttack(), q => !!tickets.get([q.wild.id], store.now()) && seen.shown(q.B) && arrive.up(q, parts.wild.list.values(), store.now() / 1000) /* CASTLE: the whole yard */);
     if (o && !blocked() && !engage(o, false) && tickets.get([o.wild.id], store.now())) { aggro.home(o); aggro.calm(REST.fled, o.home.id); } // no fight can stand here (you are on the deck of the boat, or on a visitor's table): it does not stay and stare at you, it goes home
   }
   // An isolated browser profile for the review links, using the same spawn clock and collection.
