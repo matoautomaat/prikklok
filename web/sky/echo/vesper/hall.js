@@ -12,6 +12,7 @@ import { SHORT } from '../skill_says.js';
 import { esc } from '../../ui.js';
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { MAN, SAYS } from './men.js';
+import { aside, boxOf } from './beside.js';
 import { stillOf, faceOf } from './film.js';
 import { createLens, createRoom, FACE, BACK, SIDE, SIDE_TALL, AHEAD } from './lens.js';
 const { hypot, atan2, sin, cos, min, max, abs, PI } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - PI * 2 * Math.round(a / (PI * 2)), ease = k => k * k * (3 - 2 * k);
@@ -39,6 +40,7 @@ export function createHall(X, q, lord, lost) {
   const tag = id => { const b = document.createElement('button'); b.type = 'button'; b.className = 'vh-t'; 
     let at = null; b.onpointerdown = e => { e.stopPropagation(); at = [e.clientX, e.clientY]; try { b.setPointerCapture(e.pointerId); } catch { /* an old browser */ } }; b.onpointercancel = () => { at = null; }; // the name goes along with the camera: it keeps the finger that pressed it
     b.onpointerup = e => { const q = at; at = null; if (q && hypot(e.clientX - q[0], e.clientY - q[1]) < 14 && b.classList.contains('is-on')) { e.stopPropagation(); go(id); } }; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); go(id); } }; layer.append(b); return b; };
+  let boxes = [], boxT = 0, glideT = 0; const taken_ = () => { const n = performance.now(); if (n > boxT) { boxT = n + 400; boxes = [...X.root.querySelectorAll('.sky-mini:not([hidden]), .qu-line:not([hidden]), .pl-ride')].map(e => e.getBoundingClientRect()).filter(r => r.width > 8 && r.height > 8); } return boxes; }; // what stands at the left above, measured now and then
   const has = id => !!hero()?.won?.includes(MAN[id].skill), may = id => !has(id) && waiting(hero()) > 0, away = id => parts.guest?.out === id || guestOf(store.state.tales)?.id === id;
   let held = 0; // the graphics card gets somebody new ready first (look.js): the scene waits for that, a few seconds at most, or he would speak and nobody would stand there
   const ready = () => { let ok = true; for (const G of F.all) { G.group.userData.first = 1; G.group.traverse(o => { if (o.isMesh && !o.layers.mask) ok = false; }); } return ok; };
@@ -98,9 +100,10 @@ export function createHall(X, q, lord, lost) {
   // ------------------------------------------------------------ once a picture
   function around(d) {
     calm = there() && d < 15; near = null; const free = there() && !scene && !busy && !panel && !talk.asks && quiet();
+    const now = performance.now(), glide = 1 - Math.exp((glideT - now) / 60), set = free ? [...taken_()] : []; glideT = now; // names step aside in a fifth of a second, on a slow phone too
     for (const id of ORDER) {
       const a = A[id], b = tags[id], on = free && !a.taken && shown[id] > .9 && !(id !== 'vesperman' && away(id)), e = hypot(a.x - me.x, a.z - me.z); let vis = on && e < (id === 'vesperman' ? 7 : 15) && abs(a.y - me.y) < 3;
-      if (vis) { const h = a.at('head'); V.set(h.x, h.y + .1, h.z).project(w.camera); vis = V.z < 1 && abs(V.x) < .96 && abs(V.y) < 1; if (vis) { const text = `${esc(t.of(MAN[id].who))}${id !== 'vesperman' && may(id) ? `<small>${esc(zh ? SKILLS[MAN[id].skill].zh : SKILLS[MAN[id].skill].name)}</small>` : ''}`; if (b.text !== text) b.innerHTML = b.text = text; const W = innerWidth, Hh = innerHeight; const half = b.offsetWidth / 2 + 8; b.style.transform = `translate(${clamp((V.x + 1) / 2 * W, half, W - half).toFixed(1)}px,${clamp((1 - V.y) / 2 * Hh, 100, Hh - 60).toFixed(1)}px) translate(-50%,-100%)`; } }
+      if (vis) { const h = a.at('head'); V.set(h.x, h.y + .1, h.z).project(w.camera); vis = V.z < 1 && abs(V.x) < .96 && abs(V.y) < 1; if (vis) { const text = `${esc(t.of(MAN[id].who))}${id !== 'vesperman' && may(id) ? `<small>${esc(zh ? SKILLS[MAN[id].skill].zh : SKILLS[MAN[id].skill].name)}</small>` : ''}`; if (b.text !== text) b.innerHTML = b.text = text; const W = innerWidth, Hh = innerHeight; const half = b.offsetWidth / 2 + 8, x0 = clamp((V.x + 1) / 2 * W, half, W - half), y0 = clamp((1 - V.y) / 2 * Hh, 100, Hh - 60), wide = half * 2 - 16, o = aside(x0, y0, wide, b.offsetHeight, set, b.side, W, Hh), k = b.classList.contains('is-on') ? glide : 1; b.side = o.side; set.push(boxOf(o, wide, b.offsetHeight)); b.ox = (b.ox || 0) + (o.x - x0 - (b.ox || 0)) * k; b.oy = (b.oy || 0) + (o.y - y0 - (b.oy || 0)) * k; b.style.transform = `translate(${(x0 + b.ox).toFixed(1)}px,${(y0 + b.oy).toFixed(1)}px) translate(-50%,-100%)`; } }
       b.classList.toggle('is-on', vis && !(e < 1.1));
       if (on && e < 2.6 && abs(a.y - me.y) < 1.7 && !(near && near.d <= e)) near = Object.assign(N, { id: 'hall.' + id, d: e, x: a.x, y: a.y, z: a.z, icon: 'person', label: id !== 'vesperman' && has(id) ? say_('come') : say_('talk'), name: t.of(MAN[id].who), use: () => go(id) });
     }
