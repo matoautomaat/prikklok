@@ -7,7 +7,7 @@ import { gunzipSync } from 'node:zlib';
 import { helm, styleOf, wornOf } from '../../web/sky/echo/helm.js';
 import { LOOKS, bodyOf, build, flat } from '../../web/sky/combat/worn_shapes.js';
 import { CLOAKS, JOINTS, KNOTS, hang } from '../../web/sky/combat/worn_cloak.js';
-import { clothed } from '../../web/sky/combat/view_worn.js';
+import { arrays, clothed } from '../../web/sky/combat/view_worn.js';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { Bone, Matrix4, Vector3 } from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { packGear, cleanGear } from '../../web/sky/echo/mates_say.js';
@@ -126,4 +126,10 @@ test('the cloth hangs on its own joints, also when a person has loose ends behin
 test('of a cloak you see your own by its colour, of a friend by its name; who wears none looks as before', () => {
   for (const id of cloaks) { assert.equal(wornOf({ worn: {}, wingTint: ITEMS[id].tint }), `,,,,${id}`); assert.equal(wornOf({ gear: { cloak: id } }, false), `,,,,${id}`); }
   assert.equal(wornOf({ worn: { chest: 'chest2' }, wingTint: 'nonsense' }), ',chest2,,'); assert.equal(wornOf({ gear: { chest: 'chest2', cloak: 'boots3' } }, false), ',chest2,,'); assert.equal(wornOf({ form: 'storm', wingTint: ITEMS.cloak3.tint }), '');
+});
+
+test('a body with simpler forms behind its triangles gives the same armour, not one of all forms together', () => { // echo/lighter.js puts them there
+  const B = P.lan.body, made = more => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(B.position, 3)); g.setAttribute('skinIndex', new T.Float32BufferAttribute(B.skinIndex, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(B.skinWeight, 4)); g.setIndex(new T.BufferAttribute(new Uint32Array([...B.index, ...more]), 1)); if (more.length) g.userData.lite = { full: B.index.length }; return g; };
+  const on = { chest: 'chest2', gloves: 'gloves2', boots: 'boots2' }, tris = g => build(bodyOf({ bones: P.lan.bones, body: arrays(g), head: P.lan.head.position, eye: EYE.lan }), on).tris;
+  assert.equal(tris(made([...B.index].slice(0, Math.floor(B.index.length / 6) * 3))), tris(made([])));
 });
