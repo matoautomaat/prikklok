@@ -1,20 +1,27 @@
-// WOLKENTUIN, the Hundred-Year Night: the empty chair on the floor of the Uninvited, as large as she is. Plain wood, until the model session brings its own.
-//   createChair(K) -> { at: { x, z, yaw }, show(0..1: how far it has come up out of the floor), place(x, z, yaw, lift), update(dt), dispose() }
-import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
-const H = 2.9, W = 1.25, WOOD = [.36, .25, .24], WORN = [.52, .38, .32], CLOTH = [.62, .56, .72]; // the seat is .345 of her height above the floor
-function shape() {
-  const P = [], N = [], C = [], I = [], box = (x, y, z, a, b, c, col, lean = 0) => { const g = new THREE.BoxGeometry(a * 2, b * 2, c * 2), p = g.attributes.position, n = g.attributes.normal, at = P.length / 3; for (let i = 0; i < p.count; i++) { const h = p.getY(i) + y; P.push(p.getX(i) + x, h, p.getZ(i) + z - lean * max0(h - H)); N.push(n.getX(i), n.getY(i), n.getZ(i)); const k = .82 + .18 * min1(h / 5); C.push(col[0] * k, col[1] * k, col[2] * k); } for (const i of g.index.array) I.push(at + i); g.dispose(); };
-  for (const s of [-1, 1]) { box(s * W, H / 2, W, .15, H / 2, .15, WOOD); box(s * W, H * 1.02, -W, .15, H * 1.02, .15, WOOD, .12); box(s * W, 1, 0, .09, .09, W, WORN); }
-  box(0, H, 0, W + .22, .13, W + .2, WORN); box(0, H + .2, .05, W, .1, W - .05, CLOTH); box(0, 1.3, W, W, .09, .09, WORN);
-  for (const x of [-.7, 0, .7]) box(x, H + 1.35, -W, .12, 1.25, .06, WORN, .12); box(0, H + 2.75, -W, W + .1, .26, .13, WOOD, .12); box(0, H + 1.1, -W, W, .1, .09, WOOD, .12);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g;
+// WOLKENTUIN, The Hundred-Year Night: the one chair too many, and how you carry it: in front of you, both hands on its back.
+//   const S = createChair({ w, look, play })   S.stand(q)   S.lift(X) / S.put(q)   S.pose(at, X) while you carry it   S.on
+import { bench } from '../habitat/shapes_a.js';
+import { maker, box, pole, ball, turned, O } from '../tales/shapes.js';
+import { hold } from '../dance_body.js';
+const { sin, cos, min } = Math, ease = k => k * k * (3 - 2 * k), LIFT = 0.45;
+export function build(m, S = O) { // old red wood, a cushion that nobody ever sat on, an empty little name plate of gold
+  const wood = '#5b2f2a', gold = '#d9ab55', red = '#b33a48';
+  for (const s of [-1, 1]) { pole(m, S, wood, [s * .2, 0, .2], [s * .19, .45, .19], .02, .028); pole(m, S, wood, [s * .19, 0, -.24], [s * .185, .46, -.2], .02, .026); pole(m, S, wood, [s * .185, .46, -.2], [s * .19, 1.12, -.29], .026, .02); ball(m, S, gold, [s * .19, 1.15, -.293], .035, { n: 8 }); }
+  box(m, S, wood, [0, .43, 0], [.43, .06, .42]); ball(m, S, red, [0, .475, 0], [.215, .05, .205], { n: 12 }); ball(m, S, red, [0, .80, -.245], [.15, .2, .03], { n: 12 }); box(m, S, wood, [0, 1.06, -.28], [.38, .08, .035]); box(m, S, wood, [0, .58, -.215], [.36, .035, .03]); box(m, S, gold, [0, 1.06, -.258], [.17, .045, .01]); return m;
 }
-const max0 = v => Math.max(0, v), min1 = v => Math.min(1, v);
-export function createChair(K) {
-  const q = K.places.arena, g = shape(), m = K.look.toon({ kind: 'wood', vertexColors: true }), o = new THREE.Mesh(g, m), at = { x: q.x, z: q.z, yaw: 0 }; let k = 0, lift = 0; o.name = 'rose-chair'; o.castShadow = o.receiveShadow = true; o.visible = false; K.w.scene.add(o);
-  return {
-    at, mesh: o, show(v) { k = v; }, place(x, z, yaw = at.yaw, up = 0) { at.x = x; at.z = z; at.yaw = yaw; lift = up; },
-    update() { o.visible = k > .01; if (!o.visible) return; o.position.set(at.x, q.y - 6.2 * (1 - k) + lift, at.z); o.rotation.y = at.yaw; },
-    dispose() { o.removeFromParent(); g.dispose(); m.dispose?.(); },
-  };
+export function cake(m, S = O) { const cream = '#f3e3cf', rose = '#d98a9c'; turned(m, S, '#c9b58a', [[0, 0], [.2, .005], [.21, .02], [.05, .025]], [0, 0, 0], 1, 16); turned(m, S, cream, [[.17, .025], [.172, .1], [.165, .11], [.12, .112], [.12, .18], [.112, .19], [0, .192]], [0, 0, 0], 1, 16); for (let i = 0; i < 9; i++) ball(m, S, rose, [sin(i * .698) * .145, .118, cos(i * .698) * .145], .018, { n: 6 }); for (let i = 0; i < 5; i++) pole(m, S, '#fff4e0', [sin(i * 1.257) * .07, .19, cos(i * 1.257) * .07], [sin(i * 1.257) * .07, .255, cos(i * 1.257) * .07], .007, .007, 5); return m; }
+export function createChair({ w, look = w.look, play = () => {} }) {
+  const K = bench({ row: { id: 'rose chair' }, look, ground: () => 0 }), o = K.mesh(build(maker()), { name: 'the empty chair' }); w.scene.add(K.G); let held = null, k = 0; const from = { x: 0, y: 0, z: 0, yaw: 0 };
+  const body = (c) => { const u = ease(k), h = Math.max(.7, (c.bones.hips.position.y || .9) / .9); hold(c, 'l', [.19 * h, 1.06 * h, .30 * h], u); hold(c, 'r', [-.19 * h, 1.06 * h, .30 * h], u); };
+  const S = {
+    o, x: 0, y: 0, z: 0, yaw: 0, get on() { return !!held; }, body, show(v) { o.visible = v; },
+    stand(q) { S.x = q.x; S.y = q.y; S.z = q.z; S.yaw = q.yaw ?? 0; o.position.set(S.x, S.y, S.z); o.rotation.set(0, S.yaw, 0); return S; },
+    lift(X) { if (held) return; held = X; k = 0; Object.assign(from, { x: S.x, y: S.y, z: S.z, yaw: S.yaw }); play('chair', { vol: .5 }); },
+    put(q) { if (held?.body === body) held.body = null; held = null; S.stand(q); play('thud', { at: [q.x, q.y, q.z], vol: .35 }); },
+    pose(at, X, dt) { // it comes up into your hands, and rocks a little with your steps
+      if (!held) return; k = min(1, k + dt / LIFT); X.body = body; const u = ease(k), fx = sin(at.yaw), fz = cos(at.yaw), up = .20 + .012 * sin((X.stride ?? 0) * 6), l = (a, b) => a + (b - a) * u; let dy = at.yaw - from.yaw; dy -= Math.PI * 2 * Math.round(dy / (Math.PI * 2));
+      S.x = l(from.x, at.x + fx * .56); S.y = l(from.y, at.y + up); S.z = l(from.z, at.z + fz * .56); S.yaw = from.yaw + dy * u; o.position.set(S.x, S.y, S.z); o.rotation.set(-.08 * u, S.yaw, 0, 'YXZ');
+    },
+    dispose() { if (held?.body === body) held.body = null; held = null; w.scene.remove(K.G); K.dispose(); },
+  }; return S;
 }
