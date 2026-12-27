@@ -56,7 +56,9 @@ export function createGiants(X) {
 
   // how a giant you have not met waits: you see nothing, or something that could be a rock
   const WAIT = { nian: o => o.B.fade(0), krakel: o => o.B.fade(0), diepbek: o => { place(o, o.g.x, o.g.y - o.B.h * 1.5, o.g.z); o.B.fade(0); }, donderwiek: o => o.B.fade(0), holle: o => { act(o.B, 'heap'); o.B.glow(-0.4); } };
-  function settle(o) { home(o); o.B.fade(1).glow(0); if (bowed(o.g.id)) { o.state = 'bow'; act(o.B, 'bow'); } else if (X.rests?.(o.g.id) && rest(o.B, o.g.id)) { o.state = 'rest'; o.B.lookAt(null); } /* ENTRANCE: asleep until you come (combat/entrance.js) */ else if (met(o.g.id) || o.seen) { o.state = 'idle'; o.B.do('idle'); } else { o.state = 'wait'; WAIT[o.g.id]?.(o); } }
+  // it lays its head down. Who still lies from his last blow (combat/view_giant.js: 'g-end') does not get up for it: he glides into the end of his bow
+  const LAIN = 'g-end', lay = B => { const lain = B.what === LAIN; if (!act(B, 'bow')) return false; if (lain && B.now) B.time = B.now.dur - 0.05; return true; };
+  function settle(o) { home(o); o.B.fade(1).glow(0); if (bowed(o.g.id)) { o.state = 'bow'; lay(o.B); } else if (X.rests?.(o.g.id) && rest(o.B, o.g.id)) { o.state = 'rest'; o.B.lookAt(null); } /* ENTRANCE: asleep until you come (combat/entrance.js) */ else if (met(o.g.id) || o.seen) { o.state = 'idle'; o.B.do('idle'); } else { o.state = 'wait'; WAIT[o.g.id]?.(o); } }
   function show(id, on = true) {
     const g = by[id]; if (!g || gone) return null; const o = O[id] ||= { g, B: null, state: '', busy: null, breath: 4, x: g.x, y: g.y, z: g.z, yaw: g.yaw };
     if (!on) { if (o.B && !o.busy) { crowd()?.free(o.B); o.B = null; o.state = ''; } return o; }
@@ -112,7 +114,7 @@ export function createGiants(X) {
     const o = O[id], B = o?.B; if (!B?.body || o.busy) return false; B.lookAt(me.x, me.y + 1.3, me.z); if (!act(B, 'call')) act(B, 'roar'); B.glow(0.5); const q = site(id); play('growl', 0.8, q.out(1, B.h * 0.7)); shake(0.35); return true;
   }
   async function bow(id) { // it comes down slowly; its light grows soft, and dust settles
-    const o = show(id); if (!o?.B) return; await o.busy; const q = site(id), B = o.B, lies = B.what === 'bow'; q.h = B.h; film(q, 3.6, 0.3, 2.4); home(o); B.fade(1).lookAt(null); o.state = 'bow'; o.busy = Promise.resolve(); play('breath', 0.8, q.out(1, 2)); if (!lies && !act(B, 'bow')) act(B, 'sleep'); over(3, k => B.glow(-0.12 * soft(k))); await nap(lies ? 0.6 : 1.9); dust(q, 9, 2.4, undefined, 0.22); shake(0.25); await nap(1.2); o.busy = null; fast = false;
+    const o = show(id); if (!o?.B) return; await o.busy; const q = site(id), B = o.B, lies = B.what === 'bow' || B.what === LAIN; q.h = B.h; film(q, 3.6, 0.3, 2.4); home(o); B.fade(1).lookAt(null); o.state = 'bow'; o.busy = Promise.resolve(); play('breath', 0.8, q.out(1, 2)); if (B.what !== 'bow' && !lay(B)) act(B, 'sleep'); over(3, k => B.glow(-0.12 * soft(k))); await nap(lies ? 0.6 : 1.9); dust(q, 9, 2.4, undefined, 0.22); shake(0.25); await nap(1.2); o.busy = null; fast = false;
   }
 
   function update(dt, t) {
