@@ -10,7 +10,8 @@ export const LONG = 3 * BAR, FROM = END - LONG, READY = 7, CALM = 5, DIP = .16, 
 export const SHOTS = [
   // it begins just past the basalt at (-58, 16): further back the lens is in the stone
   { e: [[-52.5, 4.1, 14.6], [-30, 7, 8], [-6, 16, -10]], l: [[-54, 12.3, -43], [-54, 14, -43], [-54, 18, -43]], f: [52, 50], view: 'out', ease: .35 },
-  { e: [[-108, 10, 0], [-96, 30, 14]], l: [[-54, 15, -43], [-54, 20, -43]], f: [50, 50], view: 'out', ease: .35 },
+  // the whole of it, from the water to the light on the highest tower
+  { e: [[-114, 11, 5], [-105, 29, 21]], l: [[-54, 27, -43], [-54, 29.5, -43]], f: [50, 50], view: 'out', ease: .35 },
   { e: [[-54, 7, -22], [-54, 7.4, -34], [-54, 8, -39]], l: [[-54, 8, -43], [-54, 9, -50], [-54, 9.5, -55]], f: [56, 66], view: 'door', ease: .6 },
 ];
 // through three points in one bend (the middle one is really touched); two points are a line
