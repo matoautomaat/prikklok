@@ -7,7 +7,7 @@ export const WORDS = {
   signs: ['Three signs on the door, from left to right.', '门上有三个图案，从左到右。'], bowl: ['An empty bowl. It waits for the three signs.', '一只空碗，在等三个图案。'],
   wheel: ['The ship does not move. You feel like a captain anyway.', '船没有动，但你还是觉得自己像船长。'], warm: ['Warm to the tips of your toes.', '暖到了脚尖。'], peep: ['It leans against your hand.', '它靠在了你的手上。'],
   drape: ['A draught. This wall is only a curtain!', '有风。这面墙原来是块布帘！'], sinks: ['The water sinks. Another bell comes up.', '水退下去了，又露出一口钟。'], dry: ['Somebody sleeps at the bottom. Quietly now.', '水底睡着一位。轻一点。'],
-  got: ['Found: {w}', '找到了：{w}'], crystals: ['{n} crystals', '{n} 颗水晶'], dumplings: ['{n} dumplings', '{n} 个饺子'], stones: ['{n} hero stones', '{n} 块英雄石'],
+  got: ['Found: {w}', '找到了：{w}'], crystals: ['{n} crystals', '{n} 颗水晶'], dumplings: ['{n} dumplings', '{n} 个饺子'], stones: ['{n} hero stones', '{n} 块英雄石'], stone: ['{n} hero stone', '{n} 块英雄石'],
 };
 export const STORY = {
   cave: [['The cave keeps every song that was ever sung here. Now it has yours.', '山洞记得这里唱过的每一首歌，现在也有你的了。'], ['Somebody drew stars on the roof, for nights with rain.', '有人在洞顶画了星星，留给下雨的夜晚。']],
