@@ -117,7 +117,7 @@ export function createTable(env) {
   // ---------------------------------------------------------------- somebody on the other side
   function ask(foe) { const [x, z] = put(0, -(-1.98)); if (A.friend) return crowd?.rival?.(false); A.o = { x, y: 0, z, yaw: wrap(Q[2] + PI), who: foe, drive: drive }; st[1] = createStance(foe === 'master'); crowd?.rival?.(true, A.o); }
   function start(foe, first = 0) { m = createMatch({ foe, first }); longOne = false; film = []; replay = null; joy = [0, 0]; score(); menu(''); }
-  function other(foe) { if (foe !== m.foe) { saved.foe = foe; saved.row = 0; keep(); el('pp-m').dataset.k = ''; ask(foe); start(foe); } else if (m.phase === 'end') again(); swing?.clear(); }
+  function other(foe) { if (foe !== m.foe) { saved.foe = foe; saved.row = 0; keep(); ask(foe); start(foe); menu('new'); } else if (m.phase === 'end') again(); swing?.clear(); }
   function again() { if (m.phase !== 'end') return; if (A.friend) { next(A.g + 1); return duo.again(A.g); } m.again(); longOne = false; film = []; joy = [0, 0]; score(); menu(''); swing?.clear(); }
 
   // what a stance needs to know about somebody, in his own view
