@@ -101,10 +101,15 @@ function flying(F, e) {
 }
 
 // ---- beginning, breaking off, ending ----
+// GREAT: several ultimates can wait, but the next one only begins when the last has completely ended: its action, what still falls or burns after it, or what stays
+// (the bear, the mirror and the courier say that themselves). OVER: steps from the moment it works until its last blow has landed, for every rank (tests/sky/charges.test.mjs measures them).
+export const OVER = { 8: 212, 37: 20, 40: 8, 47: 162, 48: 136, 49: 228, 53: 118, 55: 14, 57: 284, 58: 304, 59: 206, 60: 316, 61: 290 };
+export const busyWith = (F, id) => isUltimate(id) && (F.hero.action?.skill === id || F.hero.great?.id === id && F.t < F.hero.great.until - 1e-8);
 // Why it cannot begin now, or ''. short: not charged yet.
 export function refused(F, id, aim) {
   const h = F.hero, s = sum(F, id), e = F.target;
   if (h.rage) return 'again'; // a bear knows only its claws
+  if (busyWith(F, id)) return 'again'; // GREAT: one use at a time, however often you press
   if (!usesNow(F, id)) return 'short';
   const two = refusedTwo(F, id, s, within); if (two) return two; // SPELLS-TWO
   if ([1, 43, 46].includes(id) && !reachable(F, e, s.reach)) return 'far';
@@ -133,7 +138,7 @@ export const finish = F => end(F, works); // FINALE: the first thing of the step
 // It really works from here on: one use is gone, and it counts for your rank.
 function works(F, a) {
   a.paid = true; a.pulses++;
-  spend(F, a.skill);
+  spend(F, a.skill); if (isUltimate(a.skill)) F.hero.great = { id: a.skill, until: F.t + (OVER[a.skill] || 0) * DT }; // GREAT
   emit(F, 'cast', F.player, { element: SKILLS[a.skill].element, skill: a.skill, rank: a.rank, shape: null });
 }
 // Broken off by a dodge or a hard blow. Before it works it costs nothing and nothing comes of it later.
