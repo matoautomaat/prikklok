@@ -142,6 +142,16 @@ export const LANDS = {
     { id: 'pk_crown12', area: 'crown', x: -52, y: -19, z: -70, r: 1.8, slots: 1, kind: 'ledge', busy: 1 },
     { id: 'pk_crown13', area: 'crown', x: -34, y: -19, z: -60, r: 1.8, slots: 1, kind: 'ledge', busy: 1 },
     { id: 'pk_crown14', area: 'crown', x: -53, y: -19, z: -36, r: 1.8, slots: 1, kind: 'ledge', busy: 1 },
+    { id: 'pk_grove4', area: 'grove', x: 95, y: 5.99, z: 16, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'pk_grove5', area: 'grove', x: 116, y: 7.11, z: 17.5, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'pk_grove6', area: 'grove', x: 146, y: 7.86, z: 19, r: 2.6, slots: 1, kind: 'grass', busy: 1 },
+    { id: 'pk_grove7', area: 'grove', x: 104, y: 11.5, z: 44.5, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'pk_crags9', area: 'crags', x: 90.5, y: 15.62, z: -5, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'pk_crags10', area: 'crags', x: 161, y: 6.1, z: -31, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'pk_crags11', area: 'crags', x: 147.5, y: 7.17, z: -34, r: 2.6, slots: 1, kind: 'grass', busy: 1 },
+    { id: 'pk_moon21', area: 'moon', x: 206.5, y: 7.88, z: 18.5, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'pk_moon22', area: 'moon', x: 215, y: 6.93, z: 10, r: 2.6, slots: 1, kind: 'grass', busy: 1 },
+    { id: 'pk_moon23', area: 'moon', x: 157.5, y: 22.35, z: -58.5, r: 2.6, slots: 1, kind: 'grass', busy: 1 },
   ], FINDS: [
     { id: 'pk_f_peak1', area: 'camp', kind: 'dumpling', x: 40, y: 0.15, z: 6 },
     { id: 'pk_f_peak2', area: 'camp', kind: 'crystal', x: 4.6, y: -4.95, z: 4.4 },
@@ -158,6 +168,8 @@ export const LANDS = {
     { id: 'pk_f_peak13', area: 'camp', kind: 'shard', x: 10.96, y: 77.42, z: 5.1 },
     { id: 'pk_f_peak14', area: 'camp', kind: 'chest', x: -9, y: 126.05, z: -18 },
     { id: 'pk_f_peak15', area: 'camp', kind: 'crystal', x: -26.01, y: 46.05, z: 19.55 },
+  ], DISCOVER: [
+    { id: 'pk_cave', kind: 'cave', level: 18 },
   ] },
   park: { HOMES: [], FINDS: [] },
   bellwater: { HOMES: [
