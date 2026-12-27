@@ -5,6 +5,7 @@ import * as plan from '../../web/sky/places/resto_plan.js';
 import * as yard from '../../web/sky/places/resto_yard.js';
 import { piecesOf, STEPS } from '../../web/sky/echo/table_food.js';
 import { createChairs } from '../../web/sky/echo/garden_chairs.js';
+let fixed = null; const chance = Math.random; Math.random = () => (fixed || chance)(); // crowd.js and table.js keep the chance they find when they are read: so a fixed row must be able to come in later
 const { hypot, abs, max, min } = Math;
 
 const block = (P, I, x, y, z, a, b, c) => { const o = P.length / 3; for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) P.push(x + i * a, y + j * b, z + k * c); for (const t of [[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]]) I.push(...t.map(v => v + o)); };
@@ -47,12 +48,13 @@ test('a guest gets up and sits down again with the chair, and his dish really ge
 });
 
 test('with the servers: the dish on the tray is the dish that comes, it only comes where no plate stands, and who is served makes room', async () => { // the test before this one has made the way for the files
-  const THREE = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), { createCrowd } = await import('../../web/sky/echo/crowd.js'); let n = 5; const chance = Math.random; Math.random = () => { n = n + 0x6d2b79f5 | 0; let q = Math.imul(n ^ n >>> 15, 1 | n); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
+  let n = 5, ms = 0; const time = performance.now; performance.now = () => ms += 0.05; /* the ways of the servers are sought for so many ms a picture: an even clock, so a busy machine plays the same evening */ fixed = () => { n = n + 0x6d2b79f5 | 0; let q = Math.imul(n ^ n >>> 15, 1 | n); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
+  const THREE = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), { createCrowd } = await import('../../web/sky/echo/crowd.js');
   const stands = new Map(), tray = new Map(); let came = 0, went = 0, C = null, live = false; const inn = { pull: () => true, morsel: () => null, carry: (k, kind, id) => { tray.set(k, kind ? [kind, id] : null); return !!kind; } };
   const food = (s, k, l) => { const id = s.id || s, was = stands.get(id); if (live && k && !(was && was[0] === k && l <= was[1])) { assert.ok(!was, `a new plate on top of another at ${id}`); assert.ok([...tray.values()].some(t => t && t[0] === k && t[1] === id), `${k} for ${id} was on a tray`); came++; } if (live && !k && was) { went++; assert.ok(C.servers.some(S => S.serving === id), 'a hand takes it away'); } if (k) stands.set(id, [k, l]); else stands.delete(id); };
   try {
     const A = plan.AT, cam = new THREE.PerspectiveCamera(170, 1, 0.1, 200); cam.position.set(A.x - 10, A.y + 9, A.z); cam.lookAt(A.x - 10, A.y, A.z + 0.01); cam.updateMatrixWorld(); C = await createCrowd({ look: { tier: 'medium', toon: () => new THREE.MeshBasicMaterial(), outline: null, glsl: { uniforms: {}, pars: '', end: '' }, shades: new Set(), U: {} }, at: { ...A }, seats: plan.SEATS, plan, yard, inn, food });
-    live = true; const me = { x: 99, y: 0, z: 99 }; let room = 0; for (let f = 0; f < 8 * 3600; f++) { C.update(1 / 60, me, cam, 0); for (const S of C.servers) { if (S.serving) { const P = C.people.find(q => q.at?.id === S.serving && q.party); if (P?.soft && !P.act) room++; } else if (!S.busy) assert.ok(!S.serving); } }
+    live = true; n = 5; /* the same evening every time */ const me = { x: 99, y: 0, z: 99 }; let room = 0; for (let f = 0; f < 8 * 3600; f++) { C.update(1 / 60, me, cam, 0); for (const S of C.servers) { if (S.serving) { const P = C.people.find(q => q.at?.id === S.serving && q.party); if (P?.soft && !P.act) room++; } else if (!S.busy) assert.ok(!S.serving); } }
     assert.ok(came > 6 && went > 6 && room > 60, `came ${came}, went ${went}, room ${room}`); assert.ok(C.servers.every(S => S.busy || !S.things.dish.at));
-  } finally { Math.random = chance; C?.dispose(); }
+  } finally { fixed = null; performance.now = time; C?.dispose(); }
 });
