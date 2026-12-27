@@ -102,7 +102,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   function plain(e) {
     const E = e.from, you = prev?.player; if (e.type === 'strike') return true; if (e.type === 'hurt' && e.normal) { player.hurt(e); impact.hurt(e); return true; }
     if (e.type !== 'struck' && !(e.type === 'shot' && e.fly > 0) || !you || !E) return false;
-    const B = beast(E), s = strikeOf(E); if (e.type === 'shot') tells.strikes.shot(E, B, you, e.fly || .3); else if (e.landed !== false) tells.strikes.land(B, E, e.kind || s?.kind || 'bite', you, (e.side || s?.side || 1) < 0); if (e.landed !== false) knock.cue(e, prev); return true;
+    const B = beast(E), s = strikeOf(E); if (e.type === 'shot') tells.strikes.shot(E, B, you, e.fly || .3, E.strike?.q?.range); else if (e.landed !== false) tells.strikes.land(B, E, e.kind || s?.kind || 'bite', you, (e.side || s?.side || 1) < 0); if (e.landed !== false) knock.cue(e, prev); return true;
   }
   function cue(e) {
     if (e.type === 'cast' && e.skill && (!e.from || e.from === prev.player)) { const r = rampOf(whose, e.skill); if (r) look.own(r, SKILLS[e.skill]?.element); charged = { el: r ? 'own' : elementOf(e.element || SKILLS[e.skill]?.element), until: age + 3.2 }; } // LOOK

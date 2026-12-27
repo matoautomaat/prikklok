@@ -2,11 +2,13 @@
 // in rules/wilds.js (herd, chief). Everything here comes from the shared clock and the number of the pack, so every phone shows the same without a message.
 //   const herds = createHerds({ nav, off, sky })
 //   herds.plan(w, home, now) -> { turn, act, x, y, z, left }   what they do in this turn of 16 seconds and where: graze, roam, rest, watch, sleep
+//   and the habit of its kind (tussle, guard, row): herd_life.js
 //   herds.spot(o, now) -> { x, y, z, act, left } or null       the place of one of them: the leader in the middle, the others round it
 import { hash } from './rules/rand.js';
 import { diceFor, turnOf, napOf, TURN, LONG } from './same_wild.js';
 import { bodyOf } from './wild.js';
 import { clear } from '../camera.js';
+import { habitOf } from './herd_life.js'; // LIFE
 
 const NIGHT = new Set(['lampio', 'oeli', 'lumi', 'inkra']); // awake when it is dark, so these sleep by day
 export const numberOf = w => hash('herd', w.home, w.id.slice(w.id.lastIndexOf('.') + 1));
@@ -18,7 +20,7 @@ export function createHerds({ nav, off, sky }) {
     const seed = numberOf(w), turn = turnOf(seed, now), was = kept.get(w.home); if (was && was.seed === seed && was.turn === turn) return was;
     const nap = napOf(seed, turn, chance(sky(), w)), block = Math.floor(turn / LONG), R = diceFor(seed, block), body = bodyOf(w.species, 1), first = turn % LONG === 0, one = diceFor(seed ^ 0x51ab, turn)();
     // a new place every four turns: they go there together, and then graze, rest or look round. In a small room they stay at its middle
-    const P = h.r < 2 ? null : off(h.x, h.y, h.z, body.r, 0, h.r * .9, R, null, 24), o = { seed, turn, act: nap ? 'sleep' : first ? 'roam' : one < .5 ? 'graze' : one < .8 ? 'rest' : 'watch', x: P ? P.x : h.x, y: P ? P.y : h.y, z: P ? P.z : h.z, face: R() * Math.PI * 2, spots: [], left: 0 };
+    const P = h.r < 2 ? null : off(h.x, h.y, h.z, body.r, 0, h.r * .9, R, null, 24), o = { seed, turn, herd: w.herd, act: nap ? 'sleep' : habitOf(w.species, seed, turn, sky()) || (first ? 'roam' : one < .5 ? 'graze' : one < .8 ? 'rest' : 'watch'), x: P ? P.x : h.x, y: P ? P.y : h.y, z: P ? P.z : h.z, face: R() * Math.PI * 2, spots: [], left: 0 };
     if (kept.size > 40) kept.clear(); kept.set(w.home, o); return o;
   }
   function spot(o, now) {

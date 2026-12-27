@@ -20,6 +20,8 @@ import { oneOf, LIFE } from './rules/wilds.js';
 import { createOff } from './bands_show.js';
 import { HERDS } from './reach.js';
 import { createHerds } from './herd.js'; // PACKS
+import { createLife } from './herd_life.js'; // LIFE
+import { createRespawn, AWAY, POLITE, KEEP_OFF } from './respawn.js'; // RESPAWN
 import { turnOf, diceFor, napOf, nearest, LONG } from './same_wild.js';
 
 const SOON = 86, COME = 60, RISE = 30 /* who climbs out of the lava waits till you are near enough to see it */, GONE = 74, FAR = 30, MOST = { high: 10, medium: 8, low: 6 }; // metres: get the model, appear, disappear; how many at once
@@ -44,8 +46,8 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   function set(l) {
     for (const o of list.values()) o.here = false; late = false; const slots = new Map(); for (const o of list.values()) if (o.wild.life != null) slots.set(placeOf(o.wild), o);
     for (const q of l) { const o = list.get(q.id); if (o) { o.here = true; o.wild = q; continue; } const home = q.place ?? homes.get(q.home); if (!home || !BY_ID[q.species]) continue;
-      const old = q.life != null && slots.get(placeOf(q)); if (old && follow(old, q)) continue;
-      list.set(q.id, actor({ wild: q, home, here: true, B: null, b: null, R: dice(q.seed ^ 0x51ab), aware: 0, trust: 0, calm: 0, next: 0, back: q.life != null || !!q.place /* of a tale: you stand there already, so it walks in */, rest: q.place ? 2 - SHOW : q.life == null ? 0 : Math.max(0, (q.herd ? AWHILE : REST) - (T - (fallen.get(placeOf(q)) ?? -99))), mode: '', mt: 0, mate: null, bug: -1, run: 0, met: false, dt: 0, tick: 0, wait: 0, bye: false, told: 0, temper: TEMPERS[q.temper] || TEMPERS.calm })); }
+      const old = q.life != null && slots.get(placeOf(q)); if (old && follow(old, q)) continue; const left = ours(q, home) ? respawn.left(q) : null; // RESPAWN
+      list.set(q.id, actor({ wild: q, home, here: true, B: null, b: null, R: dice(q.seed ^ 0x51ab), aware: 0, trust: 0, calm: 0, next: 0, back: q.life != null || left != null || !!q.place /* of a tale: you stand there already, so it walks in */, rest: q.place ? 2 - SHOW : left != null ? left : q.life == null || ours(q, home) ? 0 : Math.max(0, (q.herd ? AWHILE : REST) - (T - (fallen.get(placeOf(q)) ?? -99))), slow: left != null, young: 0, mode: '', mt: 0, mate: null, bug: -1, run: 0, met: false, dt: 0, tick: 0, wait: 0, bye: false, told: 0, temper: TEMPERS[q.temper] || TEMPERS.calm })); }
     for (const [id, o] of list) if (!o.here && !o.bye && (!o.held || o.won && o.lent)) { /* never out of a fight or a song: it goes at the next round, when you are done */ if (!o.B) list.delete(id); else leave(o); }
   }
   // BUSY: the next life of an animal that nobody beat: it stays where it is and only gets its new id. While it fights, or you are close to it (the ticket
@@ -53,7 +55,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   function follow(o, q) {
     if (q.since < o.wild.since) { if (o.inCombat) return false; list.delete(o.wild.id); o.wild = q; o.here = true; o.won = false; if (!o.lent) o.bye = false; list.set(q.id, o); return true; } // TOGETHER: a friend still fights the life before this one (same_fight.js)
     const over = clock() - o.wild.until, near = o.near2 < 16 || q.herd && mates(o).some(m => m.near2 < 16 || m.inCombat) /* PACKS: the next life is for all of them at once */; if (!o.bye && !o.out && (o.inCombat || o.held && !o.lent || o.lent && !o.won && over < LIFE * 0.9 || near && o.B && !o.lent && !same?.with /* with friends everybody gets the next one at the same moment */ && over < LIFE * 0.6)) { o.here = true; late = true; return true; }
-    if (o.lent || o.bye || o.gift || o.inCombat) { if (o.lent) { vanish(o); list.delete(o.wild.id); if (!o.won) fallen.set(placeOf(q), T); } return false; }
+    if (o.lent || o.bye || o.gift || o.inCombat) { if (o.lent) { vanish(o); list.delete(o.wild.id); if (!o.won) ended(q, AWAY - REST); } return false; }
     list.delete(o.wild.id); o.wild = q; o.here = true; list.set(q.id, o); return true;
   }
   // TOGETHER: a phone shows only a few at once. Friends who stand together count from the middle of their group, so they get the same few; else each from himself
@@ -61,13 +63,14 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   function middle() { hub.on = false; if (!same?.with) return; let n = 1, x = me.x, y = me.y, z = me.z; for (const f of same.folk) if (Math.hypot(f.x - me.x, f.z - me.z) < GROUP) { n++; x += f.x; y += f.y; z += f.z; } if (n < 2) return; hub.on = true; hub.x = x / n; hub.y = y / n; hub.z = z / n; }
   const turnFor = (o, d, dy) => { if (hub.on) { const h = o.home; d = Math.hypot(h.x - hub.x, h.y - hub.y, h.z - hub.z); dy = h.y - hub.y; } return (o.back ? d + Math.abs(dy) * ABOVE + o.wild.slot * (o.wild.demon || o.wild.herd ? .01 /* a group is whole before the next one comes */ : LATER) : d) - (isFoe(o.wild.species) ? HERD : 0); }; // BUSY
   // PACKS
+  const life = createLife({ nav, clock: () => clock(), sound }), planOf = o => herds.plan(o.wild, o.home, clock()); // LIFE: what they do before you come
   const mates = o => { const l = []; if (o.wild.herd) for (const q of list.values()) if (q !== o && q.home === o.home) l.push(q); return l; };
   const LATE = [5, 12, 9]; // PLACE: the few places on a slow phone were taken when you came near: such a pack fades in softly after so many seconds although you look, first from SOFT metres, later from so near; and who stands farther away makes room for it sooner
   const fits = (o, max) => alive < max && !(o.wild.herd > max + OVER - alive) || o.wild.herd > 1 && alive < max + OVER && mates(o).some(m => m.B);
   // LIGHT: on the lightest setting a pack that you come to has the picture to itself: who lives alone further off stays away, and the others are in a simpler form (beasts.js), and what stands further off too (world.js: brawl)
   let lot = false; function crowd() { let n = 0; if (w.tier === 'low') for (const o of list.values()) if (o.wild.herd > 1 && o.wild.chief && o.B && Math.hypot(o.home.x - me.x, o.home.y - me.y, o.home.z - me.z) < (lot ? 27 : 22)) n = o.wild.herd; if (lot !== !!n) { lot = !!n; beasts.spare = lot; } return lot; }
   function together(o) { // what the pack does now, each at its own place in it
-    const P = herds.spot(o, clock()); if (!P) { plan(o, 'do', 'sit', 3); return; } const d = Math.hypot(P.x - o.b.x, P.z - o.b.z), t = Math.min(P.left, 3 + o.R() * 3), wet = ['rain', 'storm'].includes(now(T).weather);
+    const P = herds.spot(o, clock()), G = planOf(o); if (life.go(o, G, P)) return; if (!P) { plan(o, 'do', 'sit', 3); return; } const d = Math.hypot(P.x - o.b.x, P.z - o.b.z), t = Math.min(P.left, 3 + o.R() * 3), wet = ['rain', 'storm'].includes(now(T).weather);
     if (d > .5) plan(o, 'go', P.x, d > 6 ? o.b.run * .6 : o.b.walk * (o.wild.chief ? .85 : 1.05), P.z);
     if (P.act === 'sleep') { if (o.pose !== 'sleep') plan(o, 'do', 'sit', .8 + o.wild.slot * .5); plan(o, 'do', 'sleep', P.left); }
     else if (P.act === 'graze' && !wet) { plan(o, 'do', 'eat', t); plan(o, 'run', q => { if (q.near2 < 14) sound(q, 'eat', .4); }); plan(o, 'wait', .3 + o.R() * .8); }
@@ -76,12 +79,20 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   }
   const HERD = 20, brawling = o => { if (isFoe(o.wild.species)) for (const q of list.values()) if (q.inCombat && q.home === o.home) return true; return false; }; // THE HERD: it is there with all of them, before who only lives near; and nobody of it turns up in the middle of a fight
   const clock = () => (same?.now ? same.now() : Date.now());
+  // RESPAWN: a beaten one is back two minutes after its own defeat (respawn.js). The gate with a door of its own, the demon castle and who belongs to a tale keep their own rules
+  let shelf = null; try { shelf = globalThis.window?.localStorage ?? null; } catch { /* closed */ }
+  const respawn = createRespawn({ now: () => clock(), memory: shelf }), ours = (q, home) => !!home && !home.closed && !q.place && !q.demon && !q.elder && !q.tale && !q.boss;
+  function ended(q, already = 0) { // who fell, and who is on the list for that place already waits as long
+    const home = homes.get(q.home); if (!ours(q, home)) { if (q.life != null) fallen.set(placeOf(q), T); return; } respawn.fell(q, already);
+    for (const o of list.values()) if (!o.B && o.home === home && o.wild.id !== q.id) { const left = respawn.left(o.wild); if (left != null) { o.rest = Math.max(o.rest, left); o.back = o.slow = true; } }
+  }
   const find = id => list.get(id) || (typeof id === 'string' && [...list.values()].find(o => o.wild.life != null && oneOf(o.wild.id) === oneOf(id))) || null; // whoever it is, in whatever life
   // BUSY: you stand on its own place, or nearly. It comes from a few steps off, on your floor, with an open way home, out of the picture when that can be
   const off = (x, y, z) => Math.hypot(x - me.x, y - me.y, z - me.z), room = o => (o.rest < -SHOW * 2.5 ? ROOM - 3 : o.rest < -SHOW * 1.5 ? ROOM - 2 : ROOM); // a small room has no seven metres
   // Q: its own place; the middle of its home can be a pool or a rock that nobody walks to
   function besides(o, b, Q) {
-    const h = Q, least = room(o); let best = null; for (let i = 0; i < 16; i++) {
+    const h = Q, least = room(o); let best = null; const m = o.wild.herd > 1 && mates(o).find(q => q.B && !q.bye && !q.out); /* WHOLE: a pack comes in from one side, together */ if (m) for (let i = 0; i < 14; i++) { const P = nav.find(m.b.x, m.b.y, m.b.z, b.r, 1, 4, o.R, b, 3); if (!P || Math.abs(P.y - h.y) > 1.5 || off(P.x, P.y, P.z) < least) continue; const at = { x: P.x, y: P.y, z: P.z }; nav.put(b, at.x, at.y, at.z); if (nav.straight(b, h.x, h.z)) return at; }
+    for (let i = 0; i < 16; i++) {
       const P = nav.find(h.x, h.y, h.z, b.r, 3, 12, o.R, b, 3); if (!P || Math.abs(P.y - h.y) > 1.5 || off(P.x, P.y, P.z) < least) continue; const at = { x: P.x, y: P.y, z: P.z }; nav.put(b, at.x, at.y, at.z);
       if (!nav.straight(b, h.x, h.z)) continue; if (!seen(at.x, at.y + 0.4, at.z)) return at; best = at; } if (o.rest >= -SHOW) return null; if (best) return best;
     // a pool, a ledge: no straight way leads in from outside. Then in its own home, where it could have come at first too, as far from you as it can and never nearer than CLOSE
@@ -91,7 +102,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
     const h = o.home, q = o.wild, B = beasts.make(q.species, q.stage || 0, { hue: q.hue || 'plain' }); if (!B) return; const f = bodyOf(q.species, q.stage); f.r = B.r || f.r; f.h = B.h || f.h;
     const b = nav.join({ ...f, tag: 'wild', x: h.x, y: h.y, z: h.z, yaw: o.R() * TAU }), a = (q.slot || 0) * 2.3 + o.R(); let P = q.herd && herds.spot(o, clock()) || off_road(h.x + Math.sin(a) * h.r * 0.5, h.y, h.z + Math.cos(a) * h.r * 0.5, b.r, 0, h.r, o.R, b, 24) || nav.find(h.x, h.y, h.z, b.r, 0, h.r * 2.4, o.R, b, 40), own = P && { x: P.x, y: P.y, z: P.z }, near = P && o.back && off(P.x, P.y, P.z) < room(o) + 0.5; if (near) P = besides(o, b, own);
     const at_ = postOf(o); if (at_) { P = { x: at_[0], y: h.y, z: at_[1] }; own = h; } if (!P) { nav.leave(b); beasts.free(B); o.wait = near ? 2 : 5; return; }
-    let at = P; if (same?.with && !q.herd) { at = { ...P }; o.b = b; const q = spot(o, true); if (q && !(o.back && off(q.x, q.y, q.z) < ROOM)) at = q; o.turn = null; } nav.put(b, at.x, at.y, at.z, at_ ? at_[2] : b.yaw); o.b = b; o.B = B; b.o = o; o.fade = 0; o.want = 1; o.shown = -1; o.pose = ''; o.mood = ''; if (q.chief) B.scale?.(BY_ID[q.species].wild ? 1.3 : 1.15); B.mate = q.herd > 1 && !q.chief; w.scene?.add(B.root); alive++; if (B.root) B.root.visible = false; drop(o); o.next = 0; o.mode = ''; o.come = 0; if (h.enter && !o.wild.statue) { comes(o); w.fx?.burst(h.enter === 'wall' ? 'puff' : 'steam', b.x + (h.enter === 'wall' ? 0 : o.cx), b.y + .2, b.z + (h.enter === 'wall' ? 0 : o.cz), { n: 4 }); } if (near) plan(o, 'go', own.x, f.walk, own.z);
+    let at = P; if (same?.with && !q.herd) { at = { ...P }; o.b = b; const q = spot(o, true); if (q && !(o.back && off(q.x, q.y, q.z) < ROOM)) at = q; o.turn = null; } nav.put(b, at.x, at.y, at.z, at_ ? at_[2] : b.yaw); o.b = b; o.B = B; o.young = o.slow ? 2 : 0; o.slow = false; /* RESPAWN: it only looks round at first */ b.o = o; o.fade = 0; o.want = 1; o.shown = -1; o.pose = ''; o.mood = ''; if (q.chief) B.scale?.(BY_ID[q.species].wild ? 1.3 : 1.15); B.mate = q.herd > 1 && !q.chief; w.scene?.add(B.root); alive++; if (B.root) B.root.visible = false; drop(o); o.next = 0; o.mode = ''; o.come = 0; if (h.enter && !o.wild.statue) { comes(o); w.fx?.burst(h.enter === 'wall' ? 'puff' : 'steam', b.x + (h.enter === 'wall' ? 0 : o.cx), b.y + .2, b.z + (h.enter === 'wall' ? 0 : o.cz), { n: 4 }); } if (near) plan(o, 'go', own.x, f.walk, own.z);
     if (h.kind === 'air' && b.wing) { b.up = 1.2; b.lift = 1.2; }
   }
   // THE HERD: a home with `posts` ([x, z, yaw] for each of its places): guards. They stand there and look out; come near, and they cross their poles and lower them at you
@@ -181,7 +192,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
       if (o.trust > 0.85 && !o.glad) { o.glad = true; drop(o); feel(o, 'happy'); plan(o, 'turn', who.x, 0, who.z, 0.9); plan(o, 'do', 'happy', 0); sound(o, 'happy', 0.7); o.next = 1.2; }
       if (o.glad && whoStill > 0.7 && d > 2.2 && idle(o) && (o.next -= dt) <= 0 && leash(o, who.x, who.z)) { const go = d > 4.5 ? d * 0.45 : d - 1.7; plan(o, 'go', b.x - dx / d * go, b.walk * 1.2, b.z - dz / d * go); plan(o, 'do', 'look', 0.7); o.next = 0.4 + o.R() * 0.6; } // you stood still: now it comes to you
       if (o.trust < 0.4) { if (o.glad) feel(o, 'worried'); o.glad = false; }
-      if (d < room - 0.5 && !b.going && o.run <= 0) { const a = Math.atan2(dx, dz) + (o.R() - 0.5) * 0.9, l = 1.6 + o.R(), x = b.x + Math.sin(a) * l, z = b.z + Math.cos(a) * l; drop(o); if (leash(o, x, z) && nav.straight(b, x, z)) { plan(o, 'go', x, b.walk * 1.15, z); plan(o, 'turn', who.x, 0, who.z, 0.7); } else flee(o, near); }
+      if (d < room - 0.5 && !b.going && o.run <= 0) { const a = Math.atan2(dx, dz) + (o.R() - 0.5) * 0.9, l = 1.6 + o.R(), x = b.x + Math.sin(a) * l, z = b.z + Math.cos(a) * l; drop(o); if (leash(o, x, z) && nav.straight(b, x, z)) { plan(o, 'go', x, b.walk * 1.15, z); plan(o, 'turn', who.x, 0, who.z, 0.7); } else { flee(o, near); if (quick && who === me) help?.('say.shy'); /* LIFE: no room for a step aside: it runs at once, and you hear why */ } }
     } else if (e.bold > 0.3) { // curious: stands, looks, comes closer in two goes, sniffs
       if (quick && d < 2.6 && o.run <= 0) { o.run = 1.4; const a = Math.atan2(dx, dz), x = b.x + Math.sin(a) * 1.8, z = b.z + Math.cos(a) * 1.8; if (nav.straight(b, x, z)) { drop(o); plan(o, 'go', x, b.run * 0.6, z); plan(o, 'turn', who.x, 0, who.z, 0.6); } } o.run -= dt;
       if (idle(o) && (o.next -= dt) <= 0) {
@@ -211,7 +222,8 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
     let best = null, bd = 3.6, wait = null, wd = (COME + more) * 2, last = null, ld = 0;
     for (const [id, o] of list) {
       const b = o.b, whole = o.wild.herd ? Math.hypot(o.home.x - me.x, o.home.z - me.z, o.home.y - me.y) : 0, dx = (b ? b.x : o.home.x) - me.x, dz = (b ? b.z : o.home.z) - me.z, dy = (b ? b.y : o.home.y) - me.y, d = Math.sqrt(dx * dx + dz * dz + dy * dy); o.near2 = d; o.kind ||= BY_ID[o.wild.species].rig;
-      if (!o.B) { if (o.bye) { list.delete(id); continue; } o.due = d < COME + more ? (o.due || 0) + dt : 0; /* PLACE */ if (o.won && o.lent || brawling(o) || o.home.closed?.(o)) continue; if (d < SOON + more && !beasts.ready(o.wild.species)) { if (!o.asked) { o.asked = true; Promise.resolve(beasts.load(o.wild.species)).catch(() => { o.asked = false; }); } } else if ((!o.back || (o.rest -= dt) <= 0) && d < (o.home.enter && !same?.with ? RISE : COME + more) && !(lot && !o.wild.herd && !isFoe(o.wild.species) && d > 13) && turnFor(o, whole || d, dy) < wd && (o.wait -= dt) <= 0 && (d > (o.back ? SOFT : FAR) || o.back && same?.with /* at the same moment for everybody: it only fades in */ || o.back && o.rest < -SHOW || o.wild.herd && (o.due > LATE[0] && d > SOFT || o.due > LATE[1] && d > LATE[2]) /* PLACE */ || !seen(o.home.x, o.home.y + 0.4, o.home.z, o.home.r + 1.5))) { wait = o; wd = turnFor(o, whole || d, dy); } continue; }
+      if (!o.B) { if (o.bye) { list.delete(id); continue; } o.due = d < COME + more ? (o.due || 0) + dt : 0; /* PLACE */ if (o.won && o.lent || brawling(o) || o.home.closed?.(o)) continue; if (d < SOON + more && !beasts.ready(o.wild.species)) { if (!o.asked) { o.asked = true; Promise.resolve(beasts.load(o.wild.species)).catch(() => { o.asked = false; }); } } else if ((!o.back || (o.rest -= dt) <= 0) && d < (o.home.enter && !same?.with ? RISE : COME + more) && (!o.slow || d > KEEP_OFF || o.rest < -POLITE) /* RESPAWN: not beside you */ && !(lot && !o.wild.herd && !isFoe(o.wild.species) && d > 13) && turnFor(o, whole || d, dy) < wd && (o.wait -= dt) <= 0 && (d > (o.back ? SOFT : FAR) || o.back && same?.with /* at the same moment for everybody: it only fades in */ || o.back && o.rest < -SHOW || o.wild.herd && (o.due > LATE[0] && d > SOFT || o.due > LATE[1] && d > LATE[2]) /* PLACE */ || !seen(o.home.x, o.home.y + 0.4, o.home.z, o.home.r + 1.5))) { wait = o; wd = turnFor(o, whole || d, dy); } continue; }
+      if (o.young > 0) o.young -= dt;
       if (o.inCombat) continue; // the field encounter owns this rig, including its capture animation
       if (turnFor(o, whole || d, dy) > ld) { ld = turnFor(o, whole || d, dy); last = o; }
       o.dt += dt; if (d > 34 && (turn + b.id) % (d > 50 ? 3 : 2)) continue; const st = Math.min(0.1, o.dt); o.dt = 0; // far away: fewer steps
@@ -230,7 +242,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
     }
     if (wait && fits(wait, max)) appear(wait); else if (last && !(wait && wait.home === last.home) && last !== close && !last.bye && !last.gift && !last.held && (wait && ld > wd + (hub.on ? 3 : wait.wild.herd && wd < 20 ? 2 /* PLACE */ : wait.back ? 9 : 14) || alive > max + (last.wild.herd ? OVER : 0) && ld > 24)) { last.out = true; for (const m of mates(last)) if (m.B && !m.held) m.out = true; } // too many: the one farthest away makes room, softly
     if (best && close && best !== close && close.B && !(close.run > 0.3)) { const l = Math.hypot(close.b.x - me.x, close.b.z - me.z) - close.b.r; if (l < 4 && l < bd + 0.6) { best = close; bd = l; } } close = best; if (best) { Y.wild = best.wild; Y.B = best.B; Y.d = Math.max(0, bd); }
-    charm.update(dt, cid);
+    life.notice(list.values(), me, same?.with ? same.folk : null, T, planOf); charm.update(dt, cid); // LIFE
   }
   // it became a friend. When it walks with you now, pack.js takes over from this very place; else it flies to the camp as a trail of light
   function take(id) { const o = list.get(id); if (!o || !o.B) { list.delete(id); return null; } quit(o); const b = o.b; nav.born = { species: o.wild.species, hue: o.wild.hue || 'plain', x: b.x, y: b.y, z: b.z, yaw: b.yaw, used: false }; o.gift = nav.born; o.gt = 0; o.want = 1; if (close === o) close = null; return nav.born; }
@@ -238,14 +250,14 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   function scare(id) { const o = list.get(id); if (!o || !o.B) return; o.held = false; o.told = 1; quit(o); const b = o.b, a = Math.atan2(b.x - me.x, b.z - me.z); let P = null; for (let i = 0; i < 7 && !P; i++) { const c = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.45, x = b.x + Math.sin(c) * 2, z = b.z + Math.cos(c) * 2; if (nav.free(x, b.y + 0.3, z, b.r, b) && nav.F > b.y - 0.6) P = { x, y: nav.F, z }; } if (P) plan(o, 'leap', P.x, P.y, P.z); plan(o, 'turn', me.x, 0, me.z, 0.9); plan(o, 'do', 'call', 0); feel(o, 'calm'); sound(o, 'call', 0.8); o.bye = true; o.byeT = -2.5; away(o); }
   // THE HERD: beaten after the next six minutes had begun: who is on the list for that place already waits as long as any other
   const later = o => { if (isFoe(o.wild.species)) for (const q of list.values()) if (q !== o && !q.B && q.home === o.home && q.wild.slot === o.wild.slot) q.rest = Math.max(q.rest, REST); };
-  function fell(id) { const o = list.get(id); if (!o) return; if (o.wild.life != null) { fallen.set(placeOf(o.wild), T); later(o); } vanish(o); list.delete(id); }
+  function fell(id) { const o = list.get(id); if (!o) return; ended(o.wild); if (o.wild.life != null) later(o); vanish(o); list.delete(id); }
   C.wilds = () => list; // who stands before a gate (echo/peak_gate.js)
   return { get lot() { return lot; }, /* a pack stands near, on the lightest setting */
     set, update, take, scare, fell, sound, flee(id, far) { const o = list.get(id); if (o?.B && !o.inCombat) { o.held = false; o.told = 1; flee(o, far); } }, // sound, flee: combat/aggro.js
     // Practice arrives beside an actual visitor. Bring it into view even if the camera is already on it.
     async greet(id) { const o = list.get(id); if (!o) return; await beasts.load(o.wild.species); if (list.get(id) !== o) return; if (!o.B) appear(o); return o; },
     get near() { return close ? Y : null; },
-    lend(id, on = true, won = false) { const o = find(id); if (!o) return false; if (on && won && !o.won) { o.won = true; if (o.wild.life != null) { fallen.set(placeOf(o.wild), T); later(o); } } else if (!on) o.won = false; /* a friend beat it: the next one comes for you when it comes for him */ if (o.won && o.wild.life != null && o.wild.id !== id) { vanish(o); list.delete(o.wild.id); late = true; return true; } /* it was the life before this one: this one comes a little later, as for him */ if (!!o.lent !== on) { o.lent = on; if (!o.inCombat) { o.held = on; if (o.B && on) quit(o); o.turn = null; } } return true; }, // a friend fights this one: his is the one you see, yours is out of the picture until he is done
+    lend(id, on = true, won = false) { const o = find(id); if (!o) return false; if (on && won && !o.won) { o.won = true; ended(o.wild, o.wild.id !== id && o.wild.life != null ? Math.min(AWAY - REST, Math.max(0, (clock() - o.wild.since) / 1000)) /* it fell in the life before this one */ : 0); if (o.wild.life != null) later(o); } else if (!on) o.won = false; /* a friend beat it: the next one comes for you when it comes for him */ if (o.won && o.wild.life != null && o.wild.id !== id) { vanish(o); list.delete(o.wild.id); late = true; return true; } /* it was the life before this one: this one comes a little later, as for him */ if (!!o.lent !== on) { o.lent = on; if (!o.inCombat) { o.held = on; if (o.B && on) quit(o); o.turn = null; } } return true; }, // a friend fights this one: his is the one you see, yours is out of the picture until he is done
     bring(id) { const o = list.get(id); if (o && !o.B && beasts.ready(o.wild.species)) { o.rest = -99; appear(o); } return o?.B ? o : null; }, // TOGETHER: you join a fight for one that had not come to you yet
     hold(id, on = true) { const o = list.get(id); if (o?.B) { o.held = on; if (on) { quit(o); o.bye = o.out = false; o.want = 1; } } }, // while you sing to it nobody else moves it
     at(id) { return list.get(id)?.B || null; }, get list() { return list; }, find, get late() { return late; }, nav,

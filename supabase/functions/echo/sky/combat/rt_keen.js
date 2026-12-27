@@ -5,7 +5,7 @@
 //   mild    a fight lasts longer since spells must be earned (FORCE in echo/rules/spells.js), so each blow costs you less: a whole fight costs a careful player a third of his life at most. In a group of three hardly: that is meant to be dangerous (SWARM), and a little less for one above your own level
 // k: grows from level FROM to FULL, the very first animals notice nothing. up: 0 at your own level, 1 when it is five levels above you (the red number on its name); it counts in full from your own level NEW + 1.
 // Not for giants, helpers, practice, the examples of the skill page and Lantern Deep: they have their own measure. No clock, no chance of its own.
-import { airIn } from './rt_herd.js'; // PACKS
+import { airIn, highIn } from './rt_herd.js'; // PACKS
 import { Math } from './rt_exact.js';
 // plain: the normal attack nobody can dodge: five levels above you it still hits harder than at your own level, but only a little, for you eat all of them.
 export const KEEN = { from: 2, full: 12, red: 5, new: 6, most: 1.6, group: .5, three: .75,
@@ -39,7 +39,7 @@ export const paceOf = (F, e) => (1 + EASE.rest * softFor(F) / EASE.soft * behind
 export const heavyOf = (F, e) => 1 + of(F, e, KEEN.heavy);
 export const forceOn = (F, e) => {
   const q = keen(F, e); if (!q) return 1; const u = behind(F, e), [a, b] = e.cue?.plain ? KEEN.plain : e.cue && !e.cue.light ? KEEN.great : KEEN.quick, [x, y] = KEEN.till;
-  return (1 + (a * q.k + b * q.up) * (1 - KEEN.less * clamp((e.level - x) / (y - x), 0, 1)) * (TEMPER[e.species] || 1) * (1 - (e.cue?.plain ? EASE.plain[e.pack > 2 ? 1 : 0] : EASE.less) * u)) * (1 - softFor(F) * u) * ((F.leaving || 0) > 1 ? .5 : 1);
+  return (1 + (a * q.k + b * q.up) * (1 - KEEN.less * clamp((e.level - x) / (y - x), 0, 1)) * (TEMPER[e.species] || 1) * (1 - (e.cue?.plain ? EASE.plain[e.pack > 2 ? 1 : 0] : EASE.less) * u)) * (1 - softFor(F) * u) * ((F.leaving || 0) > 1 ? .5 : 1) * highIn(e, F.stats.level) /* PACKS */;
 };
 // One blow never takes more of your life than this, and in the first START seconds never the last of it: nobody is down before he saw what he met.
 export const START = 5, FIRST = .7;

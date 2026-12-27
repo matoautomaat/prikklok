@@ -21,7 +21,7 @@ export function createAggro({ C, p, wilds, hero, sees, say = () => {} }) {
   const still = o => rest > 0 || (quiet.get(o.home.id) || 0) > clock;
   const own = o => moodOf(o.wild, o.home, hero(), C.start); // what it is, also while it is calm for a moment
   const mood = o => still(o) ? 'yellow' : own(o);
-  const fit = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.held && !o.anger && !o.alarm?.till) && o.fade > .45 && !(o.come > 0);
+  const fit = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.young > 0) /* RESPAWN: back only just now */ && !(o.held && !o.anger && !o.alarm?.till) && o.fade > .45 && !(o.come > 0);
   const calm = o => { o.alarm = null; o.held = false; }; // NOTICE
   const loose = o => { if (o.B?.what === 'notice') o.B.do('idle'); }; // MOVES
   const let_go = o => { loose(o); o.anger = null; o.eye = 0; o.held = false; o.told = 1; o.next = 1.5; drop(o); wilds()?.nav?.stop(o.b); };
