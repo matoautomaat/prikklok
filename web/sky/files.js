@@ -32,7 +32,7 @@ export const FILES = {
   'beasts/kolibij.pack': '975a0f61e9480i',
   'beasts/krakel.pack': 'c6dc1927b24nlm',
   'beasts/kriebelstok.pack': 'a4bcc3753d4uri',
-  'beasts/kwaki.pack': 'e143d4a97a3seu',
+  'beasts/kwaki.pack': '5191a8c9923rue',
   'beasts/lampio.pack': '4bf733746145v3',
   'beasts/lotil.pack': '6219d3d36a3unq',
   'beasts/lumi.pack': 'b2bcc539073z6m',
