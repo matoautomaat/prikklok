@@ -1,8 +1,8 @@
 // The sound of 53 Blue River: a recording of the whole scene (assets/spell/river.mp3). Until it is there, or without it, one made piece. Seconds after the first tick that counts:
 // 0 the line is drawn · OPEN it opens and the river runs · SHUT it closes with one clear tone.
 import { wave, air, grain, fall } from './sound_wave.js';
-const { sin, exp, min, max, PI } = Math, TAU = PI * 2;
-export const OPEN = (48 - 8) / 60, SHUT = (98 - 8) / 60; // open, shut and wind of SPELLS[53], as numbers: this file runs on the thread that makes the sounds, without the rules (tests/sky/sound_river.test.mjs)
+import { SPELLS } from '../echo/rules/spells.js';
+const { sin, exp, min, max, PI } = Math, TAU = PI * 2, R = SPELLS[53], OPEN = (R.open - R.wind) / 60, SHUT = (R.shut - R.wind) / 60;
 const bell = (f, t, k) => t > 0 ? min(1, t / .003) * exp(-t * k) * (.6 * sin(TAU * f * t) + .3 * sin(TAU * f * 2.76 * t) * exp(-t * k)) : 0;
 const LOUD = .85; // how loud the whole piece is
 export default {
