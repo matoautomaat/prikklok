@@ -60,9 +60,9 @@ test('your part is never far above your own level; what is weak for you is weak 
 });
 test('somebody of level 1 fights along against a strong animal and against a group: a real fight, played again by the service, and paid for what it was', async () => {
   const G = await world({ level: 1 }), s = G.phone(), spot = spots(G.now, 2, 'crags')[0] || spots(G.now, 2, 'grove')[0]; assert.ok(spot); const wild = spot.wild[0].level; assert.ok(wild > 6);
-  const a = await ask(s, spot); assert.equal(groupOf(1, 'crags', 'isles'), 1); assert.throws(() => begin(G, s, a, spot), 'alone two at once is too much for level 1');
+  const a = await ask(s, spot); assert.equal(groupOf(1, 'crags', 'isles'), 1); const loose = { ...a, setup: { ...a.setup, animals: a.setup.animals.map(({ herd, chief, ...w }) => w) } }; assert.throws(() => begin(G, s, loose, spot), 'alone two at once is too much for level 1'); if (a.setup.animals[0].herd) assert.equal(begin(G, s, a, spot).F.enemies.length, 2, 'PACKS: who strikes one of a pack has them all, whatever his level');
   const d = begin(G, s, a, spot, { along: true }); assert.equal(d.F.enemies.length, 2); for (const e of d.F.enemies) { assert.ok(e.level <= 1 + PART.up); assert.ok(e.lives >= wild - 6); }
-  assert.equal(fight(G, d, 9000), 'win'); const out = await d.finish(); assert.equal(out.fallen.length, 2); assert.ok(out.won); const most = 2 * .7 * worthOf({ level: 1 + PART.up, mine: 1 }); assert.ok(out.heroXP <= most + 1, out.heroXP + ' of at most ' + most); assert.ok(out.heroXP > 35); for (const e of spot.list) assert.ok(G.me().gone.includes(e.id)); s.close();
+  assert.equal(fight(G, d, 9000), 'win'); const out = await d.finish(); assert.equal(out.fallen.length, 2); assert.ok(out.won); const most = (a.setup.animals[0].chief ? 2.5 : 2) /* PACKS: its leader counts one and a half times */ * .7 * worthOf({ level: 1 + PART.up, mine: 1 }); assert.ok(out.heroXP <= most + 1, out.heroXP + ' of at most ' + most); assert.ok(out.heroXP > 35); for (const e of spot.list) assert.ok(G.me().gone.includes(e.id)); s.close();
 });
 test('somebody of level 40 beside a beginner: his own part falls at once, and is worth next to nothing', async () => {
   const G = await world({ level: 40 }), s = G.phone(), spot = spots(G.now, 1, 'meadow')[0], a = await ask(s, spot), d = begin(G, s, a, spot, { along: true }); const wild = spot.wild[0].level; assert.ok(wild <= 28); assert.equal(d.F.primary.level, wild);
@@ -77,7 +77,7 @@ test('nobody can say afterwards that it was the easier or the dearer one', async
   const G = await world({ level: 3 }), s = G.phone(), spot = spots(G.now, 1, 'grove')[0], a = await ask(s, spot), d = begin(G, s, a, spot, { along: 'yes' }); assert.equal(d.open.along, true, 'only yes or nothing is written down'); s.close();
 });
 test('two people beat the same animal: each is paid in full for his own level, each once', async () => {
-  const G = await world({ level: 20 }), H = await world({ level: 4 }), spot = spots(G.now, 1, 'grove')[0], paid = [];
+  const G = await world({ level: 20 }), H = await world({ level: 4 }), spot = spots(G.now, 1, 'grove').find(q => !q.wild[0].herd) /* PACKS: one that is alone is paid in full */, paid = []; assert.ok(spot);
   for (const W of [G, H]) { const s = W.phone(), a = await ask(s, spot), d = begin(W, s, a, spot, { along: true }); assert.equal(fight(W, d, 9000), 'win'); const out = await d.finish(); paid.push([out.heroXP, worthOf({ level: partOf(W === G ? 20 : 4, spot.wild[0].level), mine: W === G ? 20 : 4 })]); const again = await W.run('huntEnd', { hunt: a.hunt, open: d.open, tape: 'AAAA' }); assert.ok(again.again); s.close(); }
   for (const [got, full] of paid) assert.equal(got, full); assert.ok(paid[1][0] > paid[0][0], 'the same animal is worth more to who is nearer to it');
 });

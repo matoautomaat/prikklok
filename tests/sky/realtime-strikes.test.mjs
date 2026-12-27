@@ -40,7 +40,8 @@ test('the mark is small, on your side, gone within a third of a second, and has 
 });
 test('a shot flies to you, seen all the way', () => {
   const at = []; const ink = { stroke: a => at.push(a.z), quad: a => at.push(a.z) }, S = createStrikes({ ink, bone: o => o.set(0, .7, 0), right: () => new Vector3(1, 0, 0), up: () => new Vector3(0, 1, 0) });
-  S.shot({ species: 'theepo', x: 0, y: 0, z: 0 }, null, { x: 0, y: 0, z: 6 }, .3); let frames = 0; while (S.busy && frames < 60) { S.draw(1 / 60); frames++; } assert.ok(frames >= 17 && frames <= 20, String(frames)); assert.ok(Math.max(...at) > 5);
+  S.shot({ species: 'theepo', x: 0, y: 0, z: 0 }, null, { x: 0, y: 0, z: 6 }, .3); let frames = 0; while (S.busy && frames < 60) { S.draw(1 / 60); frames++; } assert.ok(frames >= 17 && frames <= 20, String(frames)); assert.ok(Math.max(...at) > 5); assert.ok(Math.abs(at[0]) < .3, 'its first picture is where it leaves');
+  at.length = 0; S.shot({ species: 'theepo', x: 0, y: 0, z: 0 }, null, { x: 0, y: 0, z: 12 }, .3, 9); while (S.busy) S.draw(1 / 60); assert.ok(Math.max(...at) > 8 && Math.max(...at) < 9.6, 'out of its reach it falls short: ' + Math.max(...at));
 });
 test('six short dull sounds and one that leaves: different, clean, none longer than a quarter of a second', () => {
   assert.deepEqual(STRIKES.slice(0, 6), KINDS); const all = STRIKES.map(k => strike(k, 0));

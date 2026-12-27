@@ -44,7 +44,7 @@ export function createEntrance({ root, zh, C, camera, cam, me, K, audio, setting
     if (S || !B?.body || !enters(g.id)) return false; const P = planOf(g.id, seen.has(g.id), bowed), R = B.root.position; seen.add(g.id);
     build(); S = { g, B, P, end, t: 0, next: 0, pad: pad(), from: { x: R.x, y: R.y, z: R.z, yaw: B.root.rotation.y }, to: g.at || g };
     B.root.visible = true; B.fade(1).walk(0).lookAt(null); begin(B, P.clip, 'enter'); near(g.id);
-    root.classList.add('rt-film'); lit($.el, 1); if ($.b) { $.b.textContent = g.name?.[zh ? 1 : 0] || ''; $.lv.textContent = level ? (zh ? '等级 ' : 'Level ') + level : ''; const l = (P.kind === 'honor' ? HONOR_SAYS : SAYS)[g.id] || SAYS.any; $.line.textContent = l[zh ? 1 : 0]; }
+    root.classList.add('rt-film'); lit($.el, 1); if ($.b) { $.b.textContent = g.name?.[zh ? 1 : 0] || ''; $.lv.textContent = level ? (zh ? '等级 ' : 'Level ') + level : ''; const l = SAYS[g.id] === null ? ['', ''] : (P.kind === 'honor' ? HONOR_SAYS : SAYS)[g.id] || SAYS.any; $.line.textContent = l[zh ? 1 : 0]; }
     root.addEventListener('pointerdown', tap, true); win?.addEventListener('keydown', key, true); lens.begin(g, B, P); return true;
   }
   function roar() {
@@ -58,7 +58,7 @@ export function createEntrance({ root, zh, C, camera, cam, me, K, audio, setting
     const k = Math.min(1, Math.max(0, (t - P.sees) / Math.max(.2, (P.up || .4) - P.sees))), q = k * k * (3 - 2 * k), a = to.yaw - from.yaw, turn = Math.atan2(Math.sin(a), Math.cos(a)); B.place(from.x + (to.x - from.x) * q, from.y + (to.y - from.y) * q, from.z + (to.z - from.z) * q, from.yaw + turn * q);
     if (t >= P.sees) B.lookAt(me.x, me.y + 1.4, me.z);
     if (at(P.sees + .15) && P.kind !== 'quick') lit($.line, 1); if (at(Math.max(P.sees + 1.9, P.up - .1)) || at(P.roar - .1)) lit($.line, 0);
-    while (S.next < P.does.length && t >= P.does[S.next][0]) word(K, B, P.does[S.next++]);
+    while (S.next < P.does.length && t >= P.does[S.next][0]) { const d = P.does[S.next++]; if (d[1] !== 'own' || !voice()?.also?.(S.g.id, d[2], d[3])) word(K, B, d); }
     if (at(P.roar)) { roar(); lit($.name, 1); }
     lens.frame(t, dt, settings.reduced); const p = pad(); if (p && !S.pad) tap(); if (!S) return; S.pad = p; if (t >= P.end) finish();
   }

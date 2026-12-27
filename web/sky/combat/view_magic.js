@@ -153,7 +153,7 @@ export function magicView(scene, you, ink) {
       ink.bolt(point, top, t, INK.lightning, .85, reduced ? .26 : .48);
     }
     for (const e of F.enemies) {
-      if (e.frost && e.stun && e.hp) {
+      if (e.frost && e.stun && e.hp && !e.boss) { // UNBOWED: no boss is ever locked in ice
         for (let i = 0; i < 9; i++) {
           const angle = i * 2.399;
           point.set(e.x + sin(angle) * .49, e.y + .57, e.z + cos(angle) * .49);
