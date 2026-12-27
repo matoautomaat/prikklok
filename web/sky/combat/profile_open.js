@@ -27,7 +27,8 @@ function position(p) {
 export const clockOf = at => at % 1440000 / 1000;
 
 // BUSY: `life` of a wild animal says which visit it is (wilds.js). In a fight `life` says: a room of Lantern Deep; so it stays out, or all that makes a wild one harder is off.
-export const fighter = ({ life: visit, ...who }) => who;
+// STORY FORM: `full` (its own level) and `need` are for the service only; `story` says that this fight is one below its own level.
+export const fighter = ({ life: visit, full, need, ...who }) => who;
 
 export function placeOpen(C, { animals, stats, land }, open) {
   if (!open || !Number.isSafeInteger(open.at) || !Array.isArray(open.animals) || !open.animals.length || open.animals.length > 8 || open.animals.length > 4 && !animals[0]?.demon) bad();
@@ -55,7 +56,7 @@ export function placeOpen(C, { animals, stats, land }, open) {
     const at = grounded(lairSpot(g));
     if (distance(start, at) > REACH.lair || !visible(start, at)) bad('far');
     if (lead.demon) return { start, enemies: [{ ...guests.strong(lead, lead.level), ...at, yard: { x: at.x, z: at.z }, yaw: Math.atan2(start.x - at.x, start.z - at.z) }], clock, keep: { at, half: g.half || 12, level: lead.level } }; // the demon castle: a lord in the middle of its court
-    return { start, enemies: [{ ...lead, ...at, yard: yardAt(lead.boss, at, g.stand), yaw: Math.atan2(start.x - at.x, start.z - at.z) }], clock };
+    return { start, enemies: [{ ...fighter(lead), ...at, yard: yardAt(lead.boss, at, g.stand), yaw: Math.atan2(start.x - at.x, start.z - at.z) }], clock };
   }
   if (lead.demon) { // the demon castle: a group in its own yard (echo/rules/keep.js); the yard came with the ticket
     const Y = lead.yard, at = grounded({ x: Y.x, y: Y.y, z: Y.z }); if (echo || distance(start, at) > Y.half + REACH.you || !visible(start, at)) bad('far');
