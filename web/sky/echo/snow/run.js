@@ -9,6 +9,8 @@ import { PLACES, inFoot, H } from './places.js';
 import { END } from './cues.js';
 import { createHomeWalk, FAR } from './home_walk.js';
 import { WORDS } from './texts.js';
+import { POINTS } from '../quest_place.js';
+import { HERD } from '../../places/turtle.js';
 import { BAY, LEVEL, LAND, shore, wet } from '../../places/skerry_bay.js';
 const { hypot, min, max, abs, round } = Math, clamp = k => max(0, min(1, k)), nap = s => new Promise(r => setTimeout(r, s * 1000)), FARTHER = 24, TIRED = 30, MELT = 20, WAIT = 8, ANSWER = 6;
 const FILES = { cage: ['./cage.js', 'createCage'], trail: ['./trail.js', 'createTrail'], land: ['./land.js', 'createLand'], castle: ['./castle.js', 'createCastle'], far: ['./far.js', 'createFar'], song: ['./song.js', 'createSong'], screen: ['./screen.js', 'createScreen'] };
@@ -69,6 +71,12 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
     if (s.e !== 1 || !f.B || f.mode !== 'follow' || still || f.bye || title || talk.on || talk.asks) return; if (chat.t < 0) chat.t = 0; chat.t += dt; const STEP = [[2, 'home_1'], [20, 'home_2'], [45, 'home_3']];
     if (land === 'skerry') { if (!chat.right && chat.t > 3) { chat.right = true; K.say(f.B, 'right'); } return; } if (!chat.wrong && !chat.here && chat.t > 6 && land !== 'peak') { chat.wrong = true; K.say(f.B, 'wrong'); return; }
     if (told(s.n + '.m') && !chat.here) return; const q = STEP[chat.i]; if (q && chat.t > q[0]) { chat.i++; K.say(f.B, q[1]); } if (chat.t > 90 && !chat.goal && plain(s) /* five minutes together: the quest on the screen says it plainly at the same moment */) { chat.goal = true; goal(s); }
+  }
+  const AGAIN = 42, wayTo = { t: AGAIN - 7, hush: 0 }; // she shows you where to go: a turn, her arm and one short line. Seven seconds after she comes with you, then never more than once in 40 s
+  function pointing(f, s, dt, still) {
+    if (talk.on || talk.asks || title) wayTo.hush = 2.5; else wayTo.hush -= dt; const q = parts.questmark?.on ? parts.questmark.spot : null; if (s.e !== 1 || !f.B || f.mode !== 'follow') return; wayTo.t += dt;
+    if (!q || still || doing || f.bye || f.held || f.B.floats || wayTo.hush > 0 || wayTo.t < AGAIN || parts.questmark.metres < 12 || quiet < .8 || away(f.follow.b ?? me) > 6) return;
+    if (!f.follow.point(q, 3.2)) return; wayTo.t = 0; const l = q.away ? POINTS.ship : POINTS[q.step] ?? POINTS.any; talk.say(voice(f.B), l.map((o, i) => o.replace('{land}', HERD[q.land]?.name[i] ?? '')));
   }
   const goal = s => { tell(s.n + '.m'); tell('home'); note('goal_2', 'home'); };
   let quiet = 0, zone = null, title = 3.4; // the name of the area stands in the picture for a moment: nobody speaks through it
@@ -140,7 +148,7 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
     if (Q.melt >= 0 && Q.melt < .55 && !still && !scene && d < 70) see(dt); else Q.turned = null;
     const c = palace((up || two || Q.melt >= 0) && (hold(d, 70, 'castle') || scene)), far = P.far;
     if (Q.melt >= 0) { Q.melt += dt / MELT; c?.melt(clamp(Q.melt)); far?.melt(clamp(Q.melt)); if (Q.melt >= 1) { Q.melt = -1; far?.show(0); far?.melt(0); noCastle(); } }
-    if (c && !scene) { if (up) { c.time(END); c.lit(1); } else if (Q.melt < 0) c.time(-1); solid(up && !still); const i = up && Q.body ? c.inside(me.x, me.y, me.z) : 0; c.view(seenAs(c, i)); if (i > .5 && !still && !talk.on) part('song', true)?.far?.(hypot(me.x - H.x, me.z - H.z), 'box'); /* a music box in the hall */ }
+    if (c && !scene) { if (up) { c.time(END); c.lit(1); } else if (Q.melt < 0) c.time(-1); solid(up && !(still && (parts.combat?.on || parts.duel?.on))); /* only a fight takes the stairs away: whoever strokes a friend on them stays standing */ const i = up && Q.body ? c.inside(me.x, me.y, me.z) : 0; c.view(seenAs(c, i)); if (i > .5 && !still && !talk.on) part('song', true)?.far?.(hypot(me.x - H.x, me.z - H.z), 'box'); /* a music box in the hall */ }
     if (far && !scene && Q.melt < 0) { const g = up ? null : friend(); far.time(END); far.lit(1); Q.real = c && !(Q.real > 4) ? (look.isWaiting?.(c.root) ? 0 : (Q.real || 0) + 1) : c ? Q.real : 0; far.show(up ? (Q.shown && Q.real > 4 ? 0 : 1) /* until the near one is really drawn */ : g ? max(.12, clamp((d - 30) / 14)) : 0); heard(g, d); } far?.update?.(dt);
     L?.set({ stage: Q.melt >= 0 ? 'melt' : up ? 'castle' : 'bare', k: Q.melt >= 0 ? clamp(Q.melt) : 1 }); L?.grown?.(up || Q.melt >= 0 ? c ? c.grown() : P.far?.calls ? 61 : 0 : 0); L?.glow(two && !up ? .8 : .16); L?.update(dt); iceScreen(s, d, still); P.screen?.update(dt); if (L?.prints) for (const f of [F.e, F.b]) if (f.B && f.mode && d < 60) { const q = f.B.root.position; L.prints(f.k === 'e' ? 'eira' : 'pal', q.x, q.z, f.B.root.rotation.y, dt); } together(L, far, up); if (scene) return;
     for (const f of [F.e, F.b]) if (s[f.k] === 2) { if (f.k === 'e') { if (up) homeward(f, dt, still); else { halt(); Q.by = 0; } } lives(f, s, up, c, o); } else if (f.B && (f.mode === 'palace' || f.mode === 'home')) drop(f); /* gone with the ice */ if (still) return;
@@ -205,13 +213,13 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
   }
   function sky() { const k = land === 'peak' && P.cage && !scene && !busy() ? P.cage.sky || 0 : 0; if (k || Q.sky) { cam.sky = k; Q.sky = k > 0; } } // from the road the lens looks up at her
   return {
-    get stands() { return !!(Q.shown && P.far?.calls || Q.body); }, /* the palace is in the picture */ get near() { return near; }, get asks() { return talk.asks || !!cinema?.on; }, get cinema() { return cinema; }, get view() { return view; }, get run() { return scene || land === 'skerry' && inFoot(me.x, me.z) || land === 'peak' && state().key === 1 && away(PLACES.yard) < 18; }, get her() { return !!F.e.B && F.e.mode !== 'cage'; }, get level() { return Q.body ? me.y : 0; }, get film() { return film; }, get calm() { return G.calm; }, get parts() { return P; }, get figures() { return F; }, get solids() { return [...bodies.values()].flat(); }, K, places: PLACES,
+    get stands() { return !!(Q.shown && P.far?.calls || Q.body); }, /* the palace is in the picture */ get near() { return near; }, get asks() { return talk.asks || !!cinema?.on; }, get cinema() { return cinema; }, get view() { return view; }, get run() { return scene || land === 'skerry' && inFoot(me.x, me.z) || land === 'peak' && state().key === 1 && away(PLACES.yard) < 18; }, get her() { return !!F.e.B && F.e.mode !== 'cage'; }, get level() { return Q.body ? me.y : 0; }, get film() { return film; }, step: k => (k === 'cage' ? P.cage?.goal ?? null : null), /* the next thing to jump to */ get scene() { return scene; }, get calm() { return G.calm; }, get parts() { return P; }, get figures() { return F; }, get solids() { return [...bodies.values()].flat(); }, K, places: PLACES,
     fell() { G.key ??= 0; P.cage?.swing?.(1); }, stop() { talk.stop(); film?.skip(); done(); },
     update(dt) {
       if (gone) return; T += dt; near = null; quiet = hypot(me.vx, me.vz) > .5 ? 0 : quiet + dt; const s = state(), still = !scene && busy(); named(dt); talk.update(dt); if (fought && !still && within()) outside(); fought = still && !!parts.combat?.on;
       fetching(s); if (land !== 'skerry' || s.e === 1) follows(F.e, s, dt, still || scene); if (land !== 'skerry' || s.b === 1) follows(F.b, s, dt, still || scene); if (land === 'peak') mountain(s, dt, still); else if (land === 'isles') wood(s, dt, still); else if (land === 'skerry') coast(s, dt, still);
       if (!scene) for (const f of [F.e, F.b]) { if (f.B && f.mode === 'follow') f.follow.update(dt); if (f.k === 'b' && f.B) f.B.quiet = !!(talk.on || talk.asks || doing); if (f.B && !f.mode && !doing && !f.coming && !(land === 'isles' && s.b === 0)) drop(f); }
-      for (const f of [F.e, F.b]) { f.B?.update(dt); f.cover?.update(dt); } memories(F.e, s, dt, still || scene); if (!still && !scene && !doing && !talk.asks) { company(F.e, s); company(F.b, s); } if (doing || talk.asks || scene || still) near = null; film?.update?.(dt); lens(dt); sky(); if (land === 'skerry' && !still) { glide(); dip(dt); }
+      for (const f of [F.e, F.b]) { f.B?.update(dt); f.cover?.update(dt); } memories(F.e, s, dt, still || scene); pointing(F.e, s, dt, still || scene); if (!still && !scene && !doing && !talk.asks) { company(F.e, s); company(F.b, s); } if (doing || talk.asks || scene || still) near = null; film?.update?.(dt); lens(dt); sky(); if (land === 'skerry' && !still) { glide(); dip(dt); }
     },
     late(dt) { if (gone) return; film?.late?.(dt); P.castle?.update(dt); }, // after the camera has moved: what looks away from it is not drawn
     dispose() { if (gone) return; cinema?.dispose(); if (Q.sky) cam.sky = 0; for (const f of [F.e, F.b]) if (state()[f.k] === 1) count(f); film?.dispose(); if (scene) { K.night(0); K.hush(false); scene = false; } gone = true; talk.dispose(); for (const f of [F.e, F.b]) drop(f); for (const k in P) { P[k]?.dispose(); P[k] = null; } for (const id of [...bodies.keys()]) K.solids.drop(id); if (Q.own) { cam.indoors = 0; cam.walls = null; } },
