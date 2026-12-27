@@ -61,11 +61,13 @@ export function createPark(X){
       pets.release(to);X.pack()?.calm(false);
       X.hop({...to,quick:true});
     }
+    if(r.aside)X.pack()?.calm(false);
     transition();cam.pitch=r.before.pitch;cam.yaw=r.before.yaw;
     c.up.set(0,1,0);c.fov=r.before.fov;c.updateProjectionMatrix();
     X.sound?.loop?.('dp.ride',null);
     if(done&&!skip)win(g.id);
   }
+  const watched=g=>/^\d/.test(g.kind)||['pan','aim','lens'].includes(g.kind); // you stand still and look at what you must press
   function enter(value,silent=false){
     if(current||closed)return;
     const g=typeof value==='string'?get(value):value;
@@ -80,6 +82,7 @@ export function createPark(X){
       r.seat=seat(g,0);X.pack()?.calm(true);pets.board(r);X.root.classList.add('is-ride');
       if(['cinder','forge','wing'].includes(g.id))X.sound?.loop?.('dp.ride','rush',{vol:.33});
     }
+    else if(watched(g)){X.pack()?.calm(true);X.pack()?.aside?.();r.aside=true;} // your animal would stand between the lens and the stones
     if(g===finale)party.wake(t,silent);
     if(!silent)X.sound?.play?.(g.id==='rail'?'whistle':'dock');
     yaw=pitch=drag=0;zero=cam.yaw;cam.pitch=.25;transition();

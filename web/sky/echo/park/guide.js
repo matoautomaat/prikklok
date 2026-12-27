@@ -13,7 +13,7 @@ export function guide(X,actions){
 .sky .dp button:active{transform:scale(.97)}
 .sky .dp button:hover,.sky .dp button:focus-visible{background:#216e6d;color:#fff4cd}
 .sky .dp-top{position:absolute;top:var(--t);inset-inline:var(--l) var(--r);display:flex;gap:6px;justify-content:center}
-.sky .dp-top:has([data-do=menu]){justify-content:flex-start}
+.sky .dp-top:has([data-do=menu]){justify-content:flex-start;left:calc(var(--l) + var(--mini,0px))}
 .sky .dp button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .sky .dp .sky-i{font-size:20px;pointer-events:none}
 .sky .dp button[data-do=menu]{color:var(--ivory);background:#143e45ea;border-color:#f5dc9a;padding:6px 12px}
