@@ -80,3 +80,7 @@ test('from the road the lens looks up at her, never in a fight, and it lets go',
 test('no grass under the palace: the circle of the coast, and main.js keeps it beside the trodden earth', async () => {
   const l = courses.skerry.bare; assert.match((await import('node:fs')).readFileSync('web/sky/main.js', 'utf8'), /c\.bare = \[\.\.\.\(c\.bare \|\| \[\]\), /); for (const [x, z] of [[-9, -10], [9, -10], [-13, 8], [13, 8], [0, 20]]) assert.ok(l.some(b => Math.hypot(H.x + x - b.x, H.z + z - b.z) < b.r), x + ',' + z);
 });
+test('you stroke a friend on the stairs of the palace: they stay under you; only a fight takes them away', async () => {
+  const others = {}, W = stand('skerry', { ...HOME2, n: 1, base: T0 - M, until: T0 + DAY / 2 }, { at: [H.x, 2, H.z + 11.5], others }), stairs = () => W.run.solids.some(s => s.name === 'stair'); assert.ok(await W.go(20, stairs));
+  W.G.busy = true; await W.go(1); assert.ok(stairs(), 'another scene: the stairs stay'); others.combat = { on: true }; await W.go(1); assert.ok(!stairs(), 'a fight: an open field'); others.combat.on = false; W.G.busy = false; assert.ok(await W.go(3, stairs)); W.end();
+});
