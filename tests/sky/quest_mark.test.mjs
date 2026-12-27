@@ -2,6 +2,7 @@
 // its land really has; in another land the marker is the travel ship; far away it stays on the rim and points there; near it fades. And she shows the way.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { QUESTS } from '../../web/sky/echo/rules/quests.js';
 import { POINTS, WHERE, shipOf, spotOf } from '../../web/sky/echo/quest_place.js';
 import { FULL, NEAR, aside, fade, onScreen } from '../../web/sky/echo/quest_mark.js';
@@ -78,4 +79,10 @@ test('the marker never lies over the name and the button of who stands before yo
 test('right behind you it keeps its side, and a longer quest line does not throw it across the screen', () => {
   for (const [W, H] of [[844, 390], [390, 844]]) { const box = [54, H > W ? 118 : 56, 54, H > W ? H * .42 : H * .57]; let side = 0, flips = 0, last = 0; for (let i = 0; i < 60; i++) { const s = onScreen((i % 2 ? .012 : -.012), .3, true, W, H, box, null, side); side = s.side; if (last && Math.sign(s.x - W / 2) !== last) flips++; last = Math.sign(s.x - W / 2); } assert.equal(flips, 0); }
   const box = [54, 56, 54, 390 * .57]; for (const line of [100, 134, 162, 178]) { const s = onScreen(.9, .5, true, 844, 390, box, [235, line + 30], 0); assert.equal(s.x, 54); assert.ok(s.y >= line + 30); }
+});
+test('the drop waits until the quest line stands with its metres, and a line without metres does not keep it away', () => {
+  const src = readFileSync(new URL('../../web/sky/echo/quest_mark.js', import.meta.url), 'utf8').match(/function settle\(\) \{.*\}/)[0], line = { hidden: true, bottom: 150, text: '', getBoundingClientRect: () => ({ bottom: line.bottom }), lastChild: { lastChild: { get textContent() { return line.text; } } } };
+  const go = new Function('root', `let low = 0, same = 9; ${src} return () => { settle(); return same > 3; };`)({ querySelector: () => line }), bare = new Function('root', `let low = 0, same = 9; ${src} return () => { settle(); return same > 3; };`)({ querySelector: () => null });
+  assert.equal(bare(), true); assert.equal(go(), false); line.hidden = false; assert.equal(go(), false); line.text = '59 m'; line.bottom = 165; assert.equal(go(), false, 'it just grew'); assert.equal(go(), true); line.bottom = 180; assert.equal(go(), true, 'it never blinks for a longer text');
+  line.hidden = true; go(); line.hidden = false; line.text = ''; const l = []; for (let i = 0; i < 7; i++) l.push(go()); assert.equal(l[0], false); assert.equal(l[6], true);
 });
