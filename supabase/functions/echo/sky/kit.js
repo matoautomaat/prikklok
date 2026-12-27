@@ -64,6 +64,9 @@ export function createKit({ seed = 1, level = 1 } = {}) {
     };
     // asked at every step of a fight, also by the server: a hill that is too far away costs next to nothing (a course may still add one later)
     const top = (px, pz) => { let v = y; for (let i = 0; i < hills.length; i++) { const h = hills[i], a = px - x - h[0], b = pz - z - h[1], q = a * a + b * b, rr = h[2] * h[2]; if (q >= rr) continue; const u = 1 - q / rr; if (u > 0) v += h[3] * u * u * (3 - 2 * u); } return v; };
+    // between which heights the top lies (combat/profile_ground.js leaves out land wholly above or below); looked at again when a hill was added. A course that puts another top in its place says nothing, and is asked every time
+    let known = -1, lo = y, hi = y; const span = () => { if (known !== hills.length) { known = hills.length; lo = hi = y; for (const h of hills) if (h[3] < 0) lo += h[3]; else hi += h[3]; } };
+    Object.defineProperties(top, { lo: { get: () => (span(), lo) }, hi: { get: () => (span(), hi) } });
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [bx, bz, r] of blobs) { x0 = Math.min(x0, bx - r); x1 = Math.max(x1, bx + r); z0 = Math.min(z0, bz - r); z1 = Math.max(z1, bz + r); }
     const m = ragged * 1.5 + 0.5, s = add({ kind: 'land', x, y, z, h, look, hx: Math.max(-x0, x1) + m, hz: Math.max(-z0, z1) + m, ...o }); Object.assign(s, { sd, top, blobs, hills, ragged, x0: x + x0 - m, x1: x + x1 + m, z0: z + z0 - m, z1: z + z1 + m }); return s;
   };

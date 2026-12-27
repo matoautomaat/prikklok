@@ -13,7 +13,7 @@ import { createCombat } from '../../web/sky/combat/rules.js';
 import { busyWith } from '../../web/sky/combat/rt_spells.js';
 import { carryOut } from '../../web/sky/combat/rt_carry.js';
 import { newRunner } from '../../web/sky/sim.js';
-import { SPELLS, classOf, needOf } from '../../web/sky/echo/rules/spells.js';
+import { SPELLS, FULL_COSTS, classOf, needOf } from '../../web/sky/echo/rules/spells.js';
 import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
 
 const numbers = (id, rank) => Object.fromEntries(Object.entries(SPELLS[id]).map(([k, v]) => [k, Array.isArray(v) ? v[Math.min(rank, v.length) - 1] : v]));
@@ -54,13 +54,13 @@ test('looking whether it would end it changes nothing at all', () => {
 });
 test('every great spell is either foreseen or late, and no other spell ever has a film', () => { for (const id in BLOWS) assert.ok(GREAT.includes(+id)); for (const id of GREAT) if (![40, 55, 59].includes(id)) assert.ok(BLOWS[id], id + ' has no row in BLOWS (allowed, but then its film always begins at the strike)'); });
 test('a lord of the castle: only in its last part', () => { const F = hall([{ species: 'knell', z: 5 }]), e = F.enemies[0]; F.stats.ranks = {}; F.run(1); e.demon = true; F.horde.border = (q, n) => border(F, q, n); e.hp = 5; assert.equal(trial(F, e, 53, numbers(53, 1)), false, 'its border holds it'); e.reign.phase = 2; const was = JSON.stringify(e); assert.equal(trial(F, e, 53, numbers(53, 1)), true); assert.equal(JSON.stringify(e), was); });
-test('an ordinary animal has no film', () => { const p = Object.assign(newRunner('me'), { ground: true }), F = createCombat({ player: p, enemies: [{ id: 'a', species: 'mosso', level: 1, x: 0, y: 0, z: 3 }], stats: { skills: [53], start: 999, attack: 50 } }); let n = 0; for (let i = 0; i < 300 && !F.result; i++) { F.step({ skill: i === 2 ? 53 : 0 }); n += F.events.filter(e => e.type === 'finale').length; } assert.equal(F.result, 'win'); assert.equal(n, 0); });
-test('after a finishing film: one use is paid, nothing holds the next one back, and the next fight begins with what was saved', () => {
+test('an ordinary animal has no film while not all three are full (with all three it has: finale-full.test.mjs)', () => { const p = Object.assign(newRunner('me'), { ground: true }), F = createCombat({ player: p, enemies: [{ id: 'a', species: 'mosso', level: 1, x: 0, y: 0, z: 3 }], stats: { skills: [53], attack: 50 }, charge: { 53: 2 } }); let n = 0; for (let i = 0; i < 300 && !F.result; i++) { F.step({ skill: i === 2 ? 53 : 0 }); n += F.events.filter(e => e.type === 'finale').length; } assert.equal(F.result, 'win'); assert.equal(n, 0); });
+test('after a finishing film with all three full: those are paid once, and nothing holds the next one back in the next fight', () => {
   for (const id of GREAT.filter(id => BLOWS[id])) {
     const make = charge => createCombat({ player: Object.assign(newRunner('me'), { ground: true }), floor: () => 0, enemies: [{ id: 'g', species: 'nian', boss: 'nian', level: 30, x: 0, y: 0, z: 3 }], stats: { skills: [id, 1, 23], level: 30, attack: 50, hp: 1e7, crit: 0 }, charge });
     const F = make({ [id]: 3 }), count = (F, t) => F.events.filter(q => q.type === t && q.skill === id).length; F.step({}); const e = F.enemies[0]; e.phase = 3; e.hp = 5; let films = 0, casts = 0;
     for (let i = 0; i < 90 && !films; i++) { F.step({ skill: i % 2 ? 0 : id }); films += count(F, 'finale'); casts += count(F, 'cast'); } assert.equal(films, 1, 'film of ' + id);
     F.step({}); casts += count(F, 'cast'); assert.equal(casts, 1, id + ' paid once'); assert.equal(e.hp, 0); assert.equal(F.result, 'win'); assert.ok(!busyWith(F, id), id + ' is over with its film (a hall can go on)');
-    const kept = carryOut(F); assert.ok(kept[id] >= 2 && kept[id] < 2.5, `${id} kept ${kept[id]}`); const G = make(kept); let next = 0; for (let i = 0; i < 90 && !next; i++) { G.step({ skill: i % 2 ? id : 0 }); next += count(G, 'cast'); } assert.equal(next, 1, id + ' at once in the next fight');
+    const kept = carryOut(F); assert.ok(kept[id] >= 3 - FULL_COSTS && kept[id] < 3.5 - FULL_COSTS, `${id} kept ${kept[id]}`); const G = make({ [id]: 1 }); let next = 0; for (let i = 0; i < 90 && !next; i++) { G.step({ skill: i % 2 ? id : 0 }); next += count(G, 'cast'); } assert.equal(next, 1, id + ' at once in the next fight');
   }
 });
