@@ -17,6 +17,8 @@ thousands of random runs and jumps; what only the robot saw is marked. No real p
 | 10 | park halls (Root Caves, Lost Surveyor, Meteor Watch and the five other games you play standing still) | Your big animal stands before the crystals | same as 8 | small. Touch | **repaired**, page only (`echo/park.js`): it goes aside in light when the game begins and is back beside you after Stop. Test `park_corner.test.mjs` |
 | 11 | park | The button "Park map" lay over the small round map | go to the park | small, but always in sight. Touch | **repaired**, page only (`echo/park/guide.js`): it stands beside the map. Same test |
 | 12 | beach, volleyball | Your animal stands on the court beside you during the match | walk onto the court with a grown animal, Play | small. Touch | **repaired**, page only (`echo/beach/volley_play.js`), aside while you play, back when you leave. Same test |
+| 13 | every land, quality on automatic | The far view gets less and stays so: grass only near you, half of the far things gone, no shadows. [Above medium, below low](pictures/view-medium-low.jpg) | a phone measured as medium, one slow stretch (about 10 to 20 s, a big fight or a film): it falls to low and stays there for up to two weeks, also after closing | big, and most likely what the owner saw; not seen on the owner's phone. The rule is older than 095b51e3 | **repaired**, page only (`device.js`): when a land opens it tries the richer picture again, 5 minutes after the first fall, a day after the second. Test `view_back.test.mjs` |
+| 14 | every land | The lens comes 1.5 m closer (6.7 to 5.2 m) for as long as an animal stands beside you, your own too | stand still next to an animal | small, meant that way, the same in 095b51e3 | for the lead: taste |
 
 ## Numbers behind 1 and 2
 - Falling again after coming back, places the robot stood on, before and after the repair: isles 6 of 7,779 to 1, haunt 3 of 3,944 to 0, fair 4 of 3,899 to 0, Bellwater 1 of 3,840 to 0, Skerry 1 of 4,635 to 0. Park: 0 of 17,117 either way.
@@ -52,6 +54,9 @@ thousands of random runs and jumps; what only the robot saw is marked. No real p
 - Beach: music, lie down, volleyball (a whole match lost 0-7, leave the court, play again). Table tennis in the garden: a whole match, Quit, walk on.
 - Party Plaza: Dumpling Rain, the lily pond and Tile Step one after the other with an animal beside you: rule, count, play, stand of honour, Out, walk on each time.
 - Seen, small, not repaired: at the lowest picture quality the thin twigs of the bare trees at the Haunted House look speckled.
+
+- "I see less far", 095b51e3 beside 6d12db1d, the same moves, recorded (lens, angle, fog, quality, pixels, far things): walking 1 minute, book, turned to upright and back, background, an ordinary fight, a giant (Bellhart), table tennis, quality low or medium. Everything is back afterwards, in both the same. The finishing film of 57 (only in the new one): all back. With the CPU four times slower both fall from medium to low after 99 s, far things 207 to 109, and still 109 when opened three days later; with the repair 207 again.
+  Not: five minutes walking, riding (the test animal could not be ridden here), the finishing films of the other spells, a real phone.
 
 ## Not looked at yet
 Park games to their end, two players in one house, the other Party Plaza games in one row, a real phone, a real server.
