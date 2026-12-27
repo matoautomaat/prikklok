@@ -7,7 +7,7 @@
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const R = path.resolve(process.argv[2]), port = +process.argv[3], F = pathToFileURL(R + '/supabase/functions/echo/').href;
 const { createCore } = await import(F + 'rules/core.js'), { verifiedHunts, sayNo } = await import(F + 'server.js'), { memoryDb } = await import(pathToFileURL(R + '/web/sky/echo/rules/memory.js').href);
-const { lastStage } = await import(F + 'rules/grow.js'); const db = memoryDb(), core = createCore(db, undefined, verifiedHunts), log = []; let fail = '', off = 0;
+const { lastStage } = await import(F + 'rules/grow.js'); const db = memoryDb(process.argv[4] ? { data: JSON.parse(fs.readFileSync(process.argv[4], "utf8")) } : {}), core = createCore(db, undefined, verifiedHunts), log = []; let fail = '', off = 0;
 const now = () => Date.now() + off, run = (staff, action, args) => core.run({ staff, tester: /^t_/.test(staff), action, args, now: now(), roll: Math.random });
 const born = {}, ready = me => (born[me] ||= run(me, 'start', { species: 'porsela' }).catch(() => {}));
 const lay = (to, from) => { for (const [k, v] of Object.entries(from)) if (v && typeof v === 'object' && !Array.isArray(v) && to[k] && typeof to[k] === 'object') lay(to[k], v); else to[k] = v; };
