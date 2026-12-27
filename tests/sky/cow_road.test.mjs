@@ -1,8 +1,8 @@
 // THE LONG ROAD to Warlord Ashyoke: can you walk and jump it, do the rocks open the gates, and can nobody get stuck. node --test tests/sky/cow_road.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createRace, newRunner, floorAt } from '../../web/sky/sim.js'; import { makeCourse, YARD } from '../../web/sky/places/peak.js'; import { moor } from '../../web/sky/places/wharf.js';
+import { createRace, newRunner, floorAt } from '../../web/sky/sim.js'; import { makeCourse, YARD } from '../../web/sky/places/peak.js'; import { nextOnRoad } from '../../web/sky/places/peak_road.js'; import { moor } from '../../web/sky/places/wharf.js';
 import { MOVED, FORE, BACK, LIFT, LAVA } from '../../web/sky/places/peak_road.js'; import { createRocks, placeOf, behind, HALF } from '../../web/sky/echo/peak_road_rules.js';
-const { hypot, sin, cos, sign, abs } = Math, course = () => { const C = makeCourse({ level: 1 }); C.late(); moor(C); return C; };
+const { hypot, sin, cos, sign, abs, min } = Math, course = () => { const C = makeCourse({ level: 1 }); C.late(); moor(C); return C; };
 const world = (C, x, y, z) => { const u = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [u], countdown: 0, course: C }); Object.assign(u, { x, y, z, last: { x, y, z } }); W.t = 10; W.step({ me: { x: 0, z: 0, jump: false } }); return { u, W, step(dx = 0, dz = 0, jump = false) { C.tend(u); W.step({ me: { x: dx, z: dz, jump } }); } }; };
 
 test('everything of the yard moved by the same step, and the start lies where the old yard was', () => {
@@ -52,4 +52,11 @@ test('shut gates: with two jumps and the umbrella nobody comes past them, and no
 test('who falls comes back to where he last stood, in under two seconds, and never to the foot of the mountain', () => {
   const C = course(); createRocks(C.cow).free(); for (const [x, y, z] of [[-154, .9, 13], [-165.6, 1.3, 13.2], [-207, .6, 24.4], [-207, .9, 2.4], [-226, .1, -30], [-141, .1, 9]]) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const w = world(C, x, y, z); let t = 0, fell = 0; for (let j = 0; j < 300 && !w.u.dead; j++) w.step(dx, dz, false); if (!(w.u.dead > 0)) continue; fell = 1; for (; t < 240 && !(w.u.ground && !w.u.dead); t++) w.step(0, 0); assert.ok(fell && t < 120, 'too long: ' + t); assert.ok(hypot(w.u.x - x, w.u.z - z) < 32 && w.u.y > -1, `${x},${z} to ${w.u.x},${w.u.z}`); }
   const w = world(C, -172, 1.05, 13.8); w.u.last = null; Object.assign(w.u, { x: -172, y: -2, z: 20, ground: null }); for (let i = 0; i < 200; i++) w.step(); assert.ok(w.u.x < -150 && w.u.y > 0 && w.u.ground, 'opened above the lava: the nearest firm place'); assert.ok(LAVA < -2);
+});
+test('a crooked thumb: thirty degrees off you still stay behind the rock and bring it home', () => {
+  for (const off of [-.5, .5]) { const C = course(), R = createRocks(C.cow), P = player(C, -183, 34.6), c = R.rocks[0]; let t = 0; for (; t < 9 && !c.lock; t += 1 / 60) { P.stick.x = sin(off); P.stick.z = cos(off); P.step(P.stick.x, P.stick.z); R.update(1 / 60, P.u, { stick: P.stick }); } assert.ok(c.lock, `${off}: ${c.at} ${P.u.x}`); R.free(); }
+});
+test('a marker that follows nextOnRoad leads over the road, gate after gate, never past a gate that is before you', () => {
+  const seen = [], me = { x: -46, z: 21 }; for (let i = 0; i < 400; i++) { const q = nextOnRoad(me); if (!q) break; if (seen.at(-1) !== q.at) seen.push(q.at); const d = hypot(q.x - me.x, q.z - me.z) || 1, k = min(1, 3 / d); me.x += (q.x - me.x) * k - (d < 3 ? .9 : 0); me.z += (q.z - me.z) * k; }
+  assert.deepEqual(seen, ['fore', 'road', 'g2', 'g3']); assert.ok(me.x < -219); assert.equal(nextOnRoad({ x: YARD.x, z: YARD.z }), null); assert.equal(nextOnRoad({ x: 0, z: 0 }, true).at, 'lift');
 });

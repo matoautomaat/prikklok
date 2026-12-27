@@ -7,7 +7,7 @@
 // Two: a rock goes no further than AHEAD of the other one, and rolls back when nobody pushes. How far the other one's rock is, is where he stands behind it: every phone
 // already says that, so there is no word more on the line, and who drops out just lets go. Both at the end within HOLD seconds: the gate opens, for each on his own phone.
 export const WITH = 'pet';    // THE SWITCH, the owner decides: 'pet' = a friend, or your own animal when nobody is there. 'friend' = only with a friend
-export const PUSH = 1.8, SLOW = 1.15, AHEAD = .45, BACK = .16, HOLD = 3, HALF = 1.15, YOU = .42, REST = 45; // m/s, m/s for the animal, share, share a second, s, m, m, s nobody near and they go home
+export const PUSH = 1.8, SLOW = 1.15, AHEAD = .45, BACK = .16, HOLD = 3, HALF = 1.15, YOU = .42, REST = 45, CLING = 2.6; // m/s, m/s for the animal, share, share a second, s, m, m, s nobody near and they go home, m/s to the middle
 const { abs, min, max, sign, hypot } = Math, clamp = (v, a, b) => max(a, min(b, v));
 export const placeOf = r => ({ x: r.x + (r.ax === 'x' ? r.at : 0), z: r.z + (r.ax === 'z' ? r.at : 0) });
 export const behind = (r, far = 0) => { const q = placeOf(r), d = -sign(r.to) * (HALF + YOU + far); return r.ax === 'x' ? { x: q.x + d, z: q.z } : { x: q.x, z: q.z + d }; }; // where you stand to push it on
@@ -29,7 +29,7 @@ export function createRocks(cow, { WITH: how = WITH } = {}) {
     rocks, done, heard, share, open, get pet() { return pal; }, get how() { return how; },
     home(i) { for (const r of rocks) if (r.gate === i && !done[i]) { r.at = 0; r.lock = false; } },
     update(dt, me, { stick, others = [], pet = false } = {}) {
-      T += dt; const mine = !done[1] || !done[0] ? rocks.find(r => !r.lock && !done[r.gate] && leans(r, me, stick)) : null, way = mine ? leans(mine, me, stick) : 0;
+      T += dt; const mine = !done[1] || !done[0] ? rocks.find(r => !r.lock && !done[r.gate] && leans(r, me, stick)) : null, way = mine ? leans(mine, me, stick) : 0; if (mine) { const c = placeOf(mine), b = mine.ax === 'x' ? 'z' : 'x', w = stick[b] || 0, k = CLING * dt * (abs(w) > .8 ? 0 : 1); me[b] += clamp(c[b] - me[b], -k, k); if (k && 'vx' in me) me['v' + b] = 0; } // a thumb is never straight: while you push you stay behind the middle of it
       for (const r of rocks) { r.still += dt; r.on = 0; }
       gates.forEach((g, i) => { if (done[i]) return; const all = [me, ...others], q = i ? cow.hall : cow.court; if (all.some(o => hypot(o.x - q.x, o.z - q.z) < 26)) near[i] = T; else if (T - near[i] > REST && rocks.some(r => r.gate === i && r.at)) { this.home(i); say('home', { gate: i }); } });
       // ---- alone

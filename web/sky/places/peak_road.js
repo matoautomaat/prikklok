@@ -20,6 +20,13 @@ const DUNES = [[-88, -22.5, 5.5, 1.5], [-95, -11, 5.5, 1.7], [-101.6, -24.4, 5, 
 export const CART = { x: -99.6, z: -13.4, yaw: .5 }, CHEST = { x: -107.4, z: -36.2, yaw: .6 };
 export const COURT = { x: -188, z: 35, hx: 11, hz: 9 }, HALL = { x: -207, z: -30, hx: 12, hz: 11 };
 export const GATES = [{ id: 'g2', x: -199, z: 35, yaw: -PI / 2, wide: 2.7 }, { id: 'g3', x: -219, z: -30, yaw: -PI / 2, wide: 2.7 }]; // yaw: the way you go through
+// For markers and quest lines: the place to walk to now if you want to be in his yard. null: go straight there. lift: the chain lift already runs for you
+export function nextOnRoad(me, lift = false) {
+  if (me.x < GATES[1].x - .5 && me.x > FORE.x + MOVED[0] - 20) return null;
+  if (me.x > WEST) return lift ? { x: LIFT.low.x, z: LIFT.low.z, at: 'lift' } : hypot(me.x - FORE.x, me.z - FORE.z) < FORE.r ? { x: LINE[2][0], z: LINE[2][1], at: 'road' } : { x: FORE.x, z: FORE.z, at: 'fore' };
+  if (me.x > -134) { const n = LINE.find(q => q[0] < me.x - 5) || LINE.at(-1); return { x: n[0], z: n[1], at: 'road' }; }
+  return me.x > GATES[0].x - .5 ? { x: GATES[0].x, z: GATES[0].z, at: 'g2' } : { x: GATES[1].x, z: GATES[1].z, at: 'g3' };
+}
 const R = 1.15; // half a rock
 // rocks: from, along which axis, how far to the mouth. duo: the two that go together
 export const ROCKS = [
@@ -35,12 +42,13 @@ export function cowRoad(C, K) {
 
   // ---- 1  the cinder road: a land of its own with low dunes; along its edge heaps of slag, so nobody runs off
   const mid = LINE[4], at = ([x, z]) => [x - mid[0], z - mid[1]], blobs = [...LINE.map(p => [...at(p), 7.2]), ...SIDE.map(p => [...at(p), 4.6])];
-  const road = put('road', K.land({ x: mid[0], y: 0, z: mid[1], blobs, hills: DUNES.map(([x, z, r, h]) => [...at([x, z]), r, h]), h: 2.4, k: 3, ragged: 0, ...none }));
+  const road = put('road', K.land({ x: mid[0], y: 0, z: mid[1], blobs, hills: DUNES.map(([x, z, r, h]) => [...at([x, z]), r, h]), h: 2.4, k: 3, ragged: 0, ...none })); road.bare = true;
   const heaps = []; { // round the outline: a point every few metres where the ground ends, not where you come in and go out
     const out = (x, z) => hypot(x - FORE.x, z - FORE.z) < FORE.r + 1.5 || hypot(x + 145, z - 9.6) < 4.4, all = [...LINE, ...SIDE], n = 26;
     for (const [cx, cz] of all) for (let i = 0; i < n; i++) { const a = i * TAU / n, dx = sin(a), dz = cos(a); let d = 0; while (d < 12 && road.sd(cx + dx * d, cz + dz * d) < -.8) d += .2; const x = cx + dx * d, z = cz + dz * d; if (d > 11.9 /* along the road: no edge there */ || out(x, z) || heaps.some(q => hypot(q[0] - x, q[1] - z) < 1.9)) continue; heaps.push([x, z]); }
     for (const [i, [x, z]] of heaps.entries()) { const h = road.top(x, z) + 1.5 + .4 * sin(i * 2.3); disc('heap', x, z, h, 1.25, { h: h + 1.6 }); }
   }
+  for (const [x, z] of [[-82.2, -22.4], [-82.2, -6.2], [-83.8, -23.2], [-84.4, -5.4]]) disc('heap', x, z, 1.8, 1.25, { h: 3.4 }); // where the old yard and the road meet
   disc('cart', CART.x, CART.z, road.top(CART.x, CART.z) + 1.3, 1.5, { h: 2 });
   for (const [x, z] of [[-90, -16.4], [-104.5, -17], [-119, -9], [-132, 2.6], [-141, 9]]) go(road, '1 road', { stroll: true, aim: [x, z] });
 
@@ -59,7 +67,7 @@ export function cowRoad(C, K) {
   const P4 = '4 forge', X = -207; go(disc('rest', X, 35, 0, 4.4), P4, { stroll: true }); box('rest', -201, 35, 0, 3, 2.4);
   const beam = (z, hz) => go(box('beam', X, z, .5, 1.8, hz, { h: 1.2 }), P4, { wait: true }), ram = (z, ph, w = 1.35) => { K.swing('ram', .5, z, X, { ph, w }); C.hazards.at(-1).cow = 1; };
   beam(24.4, 4.4); ram(24.4, 0); beam(12.4, 5.4); ram(15, 1.2, 1.5); ram(9.8, 3.4, 1.5); go(disc('rest', X, 2.4, .8, 2.7), P4, { wait: true });
-  for (let i = 0; i < 3; i++) { const z = -3.9 - 5.3 * i; go(box('plate', X, z, .8 - .25 * i, 2, 1.75, { h: 1.2 }), P4, { wait: true }); const y = .8 - .25 * i, s = disc('press', X, z, y + 1.4, 1.55, { h: 1.4 }); /* round: the rules know only a round one that comes down on you */ K.dropper(s, { P: 4.6, ph: i * 1.55, floor: y, high: 4.6 }); }
+  for (let i = 0; i < 3; i++) { const z = -3.9 - 5.3 * i; go(box('plate', X, z, .8 - .25 * i, 2, 1.75, { h: 1.2 }), P4, { wait: true }); const y = .8 - .25 * i, s = disc('press', X, z, y + 5.2, 1.55, { h: 5.2 }); /* tall: nobody rides on top of it */ /* round: the rules know only a round one that comes down on you */ K.dropper(s, { P: 4.6, ph: i * 1.55, floor: y, high: 4.6 }); }
 
   // ---- 5  the hall of the two rocks: each goes no further than the other lets it
   const h = HALL; go(box('hall', h.x, h.z, 0, h.hx, h.hz, { h: 2.4 }), '5 two rocks', { aim: [-207, -21.8], wait: true }); go(parts.at(-1).s, '5 two rocks', { stroll: true, aim: [-215.6, -28.6] });
@@ -70,9 +78,9 @@ export function cowRoad(C, K) {
 
   // ---- the gates and the rocks. Without their picture a gate stands open: nothing is ever locked by a file that did not come
   const gates = GATES.map(g => ({ ...g, s: put('gate', K.box(g.x, 9, g.z, .35, g.wide, { ...none, h: 9.2, gone: true, wall: true, name: 'cowgate' })) }));
-  const rocks = ROCKS.map(r => { const o = { ...r, at: 0 }; o.s = put('rock', K.box(r.x, 2.1, r.z, R, R, { ...none, h: 2.1, name: 'rock', move: (t, q) => { q[r.ax] += o.at; } })); return o; });
+  const rocks = ROCKS.map(r => { const o = { ...r, at: 0 }; o.s = put('rock', K.box(r.x, 2.1, r.z, R, R, { ...none, h: 2.1, name: 'rock', lens: true, move: (t, q) => { q[r.ax] += o.at; } })); return o; });
   const sealed = () => { for (const r of rocks) for (let d = 0; ; d += 2) { const k = min(d, abs(r.to)) * (r.to < 0 ? -1 : 1), x = r.x + (r.ax === 'x' ? k : 0), z = r.z + (r.ax === 'z' ? k : 0); for (const [a, b] of [[0, 0], [2, 2], [2, -2], [-2, 2], [-2, -2]]) { const l = C.near(x + a, z + b); if (l.length && !l.includes(r.s)) l.push(r.s); } if (d >= abs(r.to)) break; } };
-  const find = (id, kind, x, z, y = road.top(x, z)) => C.finds.push({ id: 'pk_f_road_' + id, area: 'camp', kind, x, y: y + .05, z }); find('chest', 'chest', CHEST.x, CHEST.z); find('cart', 'dumpling', CART.x + 2.6, CART.z - .4); find('hall', 'crystal', -198, -38, 0);
+  const find = (id, kind, x, z, y = road.top(x, z)) => C.finds.push({ id: 'pk_f_road_' + id, area: 'peak', kind, x, y: y + .05, z }); find('chest', 'chest', CHEST.x, CHEST.z); find('cart', 'dumpling', CART.x + 2.6, CART.z - .4); find('hall', 'crystal', -198, -38, 0);
   const rests = [...parts.filter(q => q.what === 'rest').map(q => q.s), court]; // for who opens the game above the lava: the nearest firm place
   const gulf = p => overGulf(p.x, p.z) && p.y < LAVA, fall = p => { // fallen: p.last is where you stood; sim.js puts you there
     if (p.last && !(p.calm > 0)) return; let b = null, bd = 1e9; for (const s of rests) { const d = hypot(s.x - p.x, s.z - p.z); if (d < bd) { bd = d; b = s; } } p.last = { x: b.x, y: b.y, z: b.z }; p.calm = 0;

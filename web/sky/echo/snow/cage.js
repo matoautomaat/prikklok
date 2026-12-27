@@ -108,7 +108,7 @@ export function createCage(K) {
   const A = {
     at, calls: 0, tris: 0, group: G, DOOR, get next() { return wayOn && !st.open ? min(N, (was >= 0 ? was : -1) + 1) : -1; }, // the shield to jump to (N: the ledge), for the camera
     get view() { return up_ > .004 ? { look: up_ } : null; }, // the same for close by, where the ground behind you stops the lens: tilt it (cam.view = cage.view, not in a fight)
-    get sky() { const d = hypot(me.x - yard.x, me.z - yard.z); return st.held && !st.open && !wayOn && me.y < 4 && me.y > -2 ? .6 * clamp((52 - d) / 14) * clamp((d - 5) / 3) : 0; }, // how far the camera should look up to see her (for cam.sky, not in a fight)
+    get sky() { const d = hypot(me.x - yard.x, me.z - yard.z); return st.held && !st.open && !wayOn && me.y < 4 && me.y > -2 ? .6 * clamp((52 - d) / 14) * clamp((d - 5) / 3) * clamp((30 - me.x + yard.x) / 3 /* not in the hall of the two rocks: there you look at the rocks */) : 0; }, // how far the camera should look up to see her (for cam.sky, not in a fight)
     set(s) {
       const before = st.key; if (s.held !== undefined) st.held = !!s.held; if (s.key !== undefined) st.key = +s.key || 0; if (s.open !== undefined) { st.open = !!s.open; gateTo = st.open ? 1 : 0; if (st.open) { gate = 1; bloom = 1; } else bloom = 0; }
       if (st.key === 1 && before !== 1 && !drop && !wayOn) { A.way(true); down.fill(1); took = true; } if (st.key !== 1) { A.way(false); drop = null; key.visible = false; took = false; } lock.visible = !st.open && st.key !== 1; return A;
