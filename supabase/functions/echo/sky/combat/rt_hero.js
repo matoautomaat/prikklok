@@ -5,6 +5,7 @@ import { WAND, comboOf, lightOf, lunge, wandOf } from './rt_wand.js';
 import { send, isSpell, nearly, sum, refused, openSpell, castSpell, stopSpell, paceOf, followed, clouded } from './rt_spells.js';
 import { flight } from './rt_magic.js';
 import { order } from './rt_nature.js';
+import { isUltimate } from '../echo/rules/spells.js'; // GREAT
 import { dodged } from './rt_beat.js'; // BEAT
 import { freeze, rolled, wayOut } from './rt_evade.js'; // EVADE
 import { LEAP, beside, closeIn, leapOf } from './rt_reach.js'; // REACH
@@ -114,6 +115,7 @@ function action(F, input) {
 // touchscreen. Let it finish a light stroke, never queue an entire automatic combo.
 function buffer(F, input) {
   const h = F.hero, a = h.action, key = order(input.skill) ? 0 : input.skill || 0;
+  { const grip = h.grip; h.grip = key; if (key && grip === key && isUltimate(key)) return; } // GREAT: a finger that stays down is one press, never two of them
   if (h.pending && h.pending.until < F.t - 1e-8) h.pending = null;
   const behind = h.evade >= F.t - 1e-8; // the dodge that waits goes first
   if (!input.attack && !key || behind && !key) return; // DODGE: a spell you chose after it comes out of it; a blow you were still tapping does not

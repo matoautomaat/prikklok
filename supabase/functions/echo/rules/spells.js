@@ -52,7 +52,7 @@ for (const [name, ids] of Object.entries(CLASS)) for (const id of ids) SPELLS[id
 export const FIRST = 47, LAST = 65, ORDERS = [62, 63]; // numbers for spells from their own file; LAST is the highest a set, a save or a recording may hold. ORDERS: never a spell, they are what you tell your companion (HELP, HOLD in combat/rt_nature.js)
 for (const m of MORE) {
   if (!Number.isInteger(m.id) || m.id < FIRST || m.id > LAST || ORDERS.includes(m.id) || Object.hasOwn(SPELLS, m.id)) throw new Error('spell number: ' + m.id);
-  if (!CLASSES.includes(m.class) || !(m.opens >= 1 && m.opens <= 60)) throw new Error('class or level of spell ' + m.id);
+  if (!CLASSES.includes(m.class) || !(m.by ? m.opens === 61 : m.opens >= 1 && m.opens <= 60)) throw new Error('class or level of spell ' + m.id);
   SPELLS[m.id] = { how: 'press', wind: 6, busy: 18, breaks: 0, reach: 0, ...m.numbers, class: m.class };
 }
 export const isSpell = id => Object.hasOwn(SPELLS, id);
@@ -63,7 +63,7 @@ export const classOf = id => SPELLS[id]?.class || 'medium';
 export const POINTS = { cut: 1, third: 1.5, more: .3, extra: 2, perfect: 6 };
 // need: points for one use · store: uses that wait for you · start: uses you begin a fight with
 // The owner, 26-12-2026: "you build up into a spell". About nine seconds of cutting for a basic one, eighteen for a medium one, a minute for an ultimate.
-export const CHARGE = { basic: { need: 26, store: 3, start: 1 }, medium: { need: 54, store: 1, start: 0 }, ultimate: { need: 168, store: 1, start: 0 } };
+export const CHARGE = { basic: { need: 26, store: 3, start: 1 }, medium: { need: 54, store: 1, start: 0 }, ultimate: { need: 168, store: 3, start: 0 } }; // an ultimate: three whole ones can wait, each costs the whole 168
 // FORCE: what a blow counts for, times the power in the tables: a cut of your weapon, and a spell of each class. claws: the cuts of the bear (40), its whole force.
 // crowd, soon: in the Hundred Wicks, where hundreds come at you, a cut keeps nearly all it had and a spell fills so much sooner.
 // tests/sky/tools/spell-force.mjs measures it: six or seven tenths of what you do comes from spells.
@@ -71,8 +71,8 @@ export const FORCE = { cut: .6, crowd: .9, soon: 1.6, claws: 1.7, basic: 2.4, me
 export const forceOf = id => (SPELLS[id] ? FORCE[classOf(id)] : 1);
 // up: what you improved about this one spell, { need: times (.8 fills faster), store: uses that can wait }. It stands in stats.up[id]; without it: as above
 export const needOf = (id, cdr = 0, up = null) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (up?.need ?? 1) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
-export const CHARGES = 3; // CHARGES: what an ultimate needs comes in three equal parts, that you see fill one after the other. The whole stays the same
-export const chargesIn = (id, points, need) => (classOf(id) === 'ultimate' ? Math.max(0, Math.min(CHARGES, Math.floor(points / need * CHARGES + 1e-6))) : 0);
+export const CHARGES = CHARGE.ultimate.store; // CHARGES: so many whole ultimates you can save up (the owner, 27-12-2026). You see them fill one after the other, and one press spends one
+export const chargesIn = (id, points, need) => (classOf(id) === 'ultimate' ? Math.max(0, Math.min(CHARGES, Math.floor(points / need + 1e-6))) : 0);
 export const storeOf = (id, up = null) => up?.store ?? CHARGE[classOf(id)].store;
 
 // An older spell plays as its first follower, or as the second when that one is in the set already. Saves keep the old number.
@@ -84,8 +84,9 @@ const ELSE = [1, 16, 38, 23, 19];
 // The level at which each one opens. Nowhere later than an older spell that it follows did, so nobody can lose one.
 const OPENS = { 1: 1, 16: 1, 38: 1, 23: 1, 19: 1, 21: 2, 29: 2, 42: 2, 15: 3, 9: 4, 8: 4, 25: 5, 39: 5, 20: 6, 40: 9, 37: 10, 41: 11, 43: 11, 45: 13, 46: 14 };
 for (const m of MORE) OPENS[m.id] = m.opens;
+export const WON_BY = Object.fromEntries(MORE.filter(m => m.by).map(m => [m.id, m.by])); // VESPER: no level opens these, only your choice after beating this giant (hero.js takePrize; hero.won)
 export const opensAt = id => OPENS[BECOMES[id]?.[0] ?? id] ?? 61; // 61: only after the Iron Sovereign
-export const ownsSpell = (h, id) => Number.isInteger(id) && id > 0 && (isSpell(id) || Object.hasOwn(BECOMES, id)) && (!!h.sovereign || !!h.open || reachOf(h) >= opensAt(id)); // open: the switch for trying everything (hero.js), only for who may (core.js)
+export const ownsSpell = (h, id) => Number.isInteger(id) && id > 0 && (isSpell(id) || Object.hasOwn(BECOMES, id)) && (!!h.sovereign || !!h.open || reachOf(h) >= opensAt(id) || !!h.won?.includes(id)); // open: the switch for trying everything (hero.js), only for who may (core.js)
 
 // ---- at most one ultimate in a set, the unseen fourth place counts too. Here and nowhere else; hero.js asks it before it saves a set.
 export const isUltimate = id => SPELLS[id]?.class === 'ultimate';
@@ -229,23 +230,25 @@ const before = key => GIFTS[key]?.after || null; // a gift for one kind of weapo
 export const pointsOf = h => h.level;
 export const earned = (h, id) => rankOf(usesOf(h, +id)); // +: the keys of a tree are text
 export const rankIn = (h, id) => Math.max(earned(h, id), h.tree?.[id] || 1);
-export const costOf = (h, tree = h.tree || {}) => Object.entries(tree).reduce((n, [k, r]) => n + (GIFTS[k] ? r : UP.test(k) ? k.endsWith('e') ? 1 : r : Math.max(0, r - earned(h, k))), 0);
+export const costOf = (h, tree = h.tree || {}) => Object.entries(tree).reduce((n, [k, r]) => n + (GIFTS[k] ? r : bygone(k) ? 0 : UP.test(k) ? k.endsWith('e') ? 1 : r : Math.max(0, r - earned(h, k))), 0);
 export const freeOf = h => pointsOf(h) - costOf(h);
 export const wants = before;
 
 // ---------- what you improve about one spell, with the same points. Beside its rank (stronger) three more lines, in the same tree:
-//   '38c': 1   uses that can wait, on top of what everybody has, four at the most     '38f': 2   so many steps faster
+//   '38c': 1   uses that can wait, on top of what everybody has, four at the most, not for an ultimate     '38f': 2   so many steps faster
 //   '38e': 1   one element added to it, 1 fire or 2 lightning; choosing the other one costs nothing
 // In a fight it stands in stats.up[id] = { need, store, added }.
-export const UP = /^([1-9][0-9]?)([cfe])$/, FAST = [1, .9, .8, .7], MOST_USES = { basic: 4, medium: 4, ultimate: 4 }, ELEMENTS = ['fire', 'lightning'];
+export const UP = /^([1-9][0-9]?)([cfe])$/, FAST = [1, .9, .8, .7], MOST_USES = { basic: 4, medium: 4, ultimate: 3 }, ELEMENTS = ['fire', 'lightning'];
 // The spells that can carry one: what strikes under its own number, and the shield of light. A spell that has that element itself has only the other.
 const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 58, 59, 61, 64, 65], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 59, 60, 61, 64, 65] };
 export const elementsOf = id => ELEMENTS.filter(k => CARRIES[k].includes(+id));
 export const topUp = (id, line) => (line === 'c' ? MOST_USES[classOf(id)] - storeOf(id) : line === 'f' ? FAST.length - 1 : elementsOf(id).length ? 1 : 0); // steps you can buy
+// Steps somebody once bought to save up more of an ultimate. Everybody has all three now: such a step does nothing any more, costs nothing, and its points are free again.
+export const bygone = k => { const up = UP.exec(k); return !!up && up[2] === 'c' && isSpell(+up[1]) && classOf(+up[1]) === 'ultimate'; };
 export function upsOf(h, ids) {
   const out = {};
   for (const id of ids) {
-    const c = h.tree?.[id + 'c'], f = h.tree?.[id + 'f'], e = h.tree?.[id + 'e']; if (!c && !f && !e) continue;
+    const c = bygone(id + 'c') ? 0 : h.tree?.[id + 'c'], f = h.tree?.[id + 'f'], e = h.tree?.[id + 'e']; if (!c && !f && !e) continue;
     out[id] = { ...(f && { need: FAST[f] }), ...(c && { store: storeOf(id) + c }), ...(e && { added: ELEMENTS[e - 1] }) };
   }
   return out;
@@ -256,6 +259,7 @@ export function judge(h, tree) {
   if (!tree || typeof tree !== 'object' || Array.isArray(tree) || Object.keys(tree).length > 160) return 'bad';
   for (const [k, r] of Object.entries(tree)) {
     const up = UP.exec(k);
+    if (bygone(k)) { if (!Number.isInteger(r) || r < 1 || r > 3) return 'bad'; continue; } // an older save, or a page that was still open
     if (up) {
       const id = +up[1]; if (!isSpell(id) || !Number.isInteger(r) || r < 1 || (up[2] === 'e' ? !elementsOf(id).includes(ELEMENTS[r - 1]) : r > topUp(id, up[2]))) return 'bad';
       if (!ownsSpell(h, id)) return 'locked'; continue;

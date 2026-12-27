@@ -53,6 +53,8 @@ def grown(b):
     e = f(.70, .97); b.tube('water', [e+[.13, .062, .012], e+[.035, .028, 0], e+[-.04, -.045, -.01], e+[-.055, -.22, -.02], e+[-.058, -.44, -.025], e+[-.06, -.60, -.03], e+[-.06, -.665, -.03]], [.030, .044, .038, .034, .036, .040, .012], 'water', 10, 4, flat=.62)
     for x, y, z, r in ((-.052, -.715, -.02, .017), (-.085, -.62, -.06, .013), (-.10, -.69, -.01, .011)): b.lathe('water', [(0, -r), (r*.8, -r*.6), (r, 0), (r*.55, r*.9), (0, r*1.9)], 'water', e+[x, y, z], n=8, more=1, fine=True)
     b.patch(lambda p, n, q: smooth(np.sin(q[:, 0]*2*np.pi*4+np.sin(q[:, 1]*9)*.8), .72, .9), '#FFFFFF', on='water', much=.85)
+# the wide toes go with the foot, not with the leg above it (the pack that is there got this from feet.py, without a new build)
+toes = {k+q+'3': (lambda p, c, s=s, z=z: (p[:, 0]*s > .2) & (p[:, 1] < .08) & (p[:, 2] > z[0]) & (p[:, 2] < z[1])) for k, z in (('f', (.305, 1)), ('h', (-.155, .2))) for q, s in (('l', 1), ('r', -1))}
 raw('kwaki_a', young); raw('kwaki_b', grown); hang('kwaki_b', 'water', ('x_hat', .84), ('x_water', .55), ('x_water', 0)); hat = ('leaf', 'stalk'); glaze = lambda p, c: .55*(c.mean(-1) > .1)
 make('kwaki',
   a=dict(tall=.62, mid=.06, near=5200, shine=lambda p, c: .8*part('kwaki_a', 'bowl')(p, c)+.22*part('kwaki_a', 'flesh')(p, c), stiff={'hips': part('kwaki_a', 'bowl'), 'x_hat': part('kwaki_a', *hat)}, eye=(0, 0, 0), fat={'chest': 1.3, 'head': 1.3}, lift=0, light=1, vivid=1, bones='''
@@ -67,7 +69,7 @@ make('kwaki',
     hl1 hips  .33 .16 .02
     hl2 hl1   .42 .09 .10
     hl3 hl2   .378 .045 .25    > .365 .024 .47'''),
-  b=dict(tall=1.24, mid=-.03, near=6000, quality=78, glow=part('kwaki_b', 'water', k=.4), shine=lambda p, c: .8*part('kwaki_b', 'pot', 'spout')(p, c)+.22*part('kwaki_b', 'flesh')(p, c), stiff={'chest': part('kwaki_b', 'pot', 'spout'), 'x_hat': part('kwaki_b', 'flower', 'flower_heart', *hat)}, eye=(0, 0, 0), fat={'head': 1.2, 'spine': 1.3}, lift=0, light=1, vivid=1, bones='''
+  b=dict(tall=1.24, mid=-.03, near=6000, quality=78, glow=part('kwaki_b', 'water', k=.4), shine=lambda p, c: .8*part('kwaki_b', 'pot', 'spout')(p, c)+.22*part('kwaki_b', 'flesh')(p, c), stiff={'chest': part('kwaki_b', 'pot', 'spout'), 'x_hat': part('kwaki_b', 'flower', 'flower_heart', *hat), **toes}, eye=(0, 0, 0), fat={'head': 1.2, 'spine': 1.3}, lift=0, light=1, vivid=1, bones='''
     hips  -      0 .30 -.36
     spine hips   0 .38 -.16
     chest spine  0 .40 .04

@@ -6,6 +6,7 @@ import { YARD } from '../places/peak.js';
 import { createBed } from './keep/lava.js';
 import { stoneOf, STREAMS } from './peak_yard_art.js';
 import { createWild } from './bellwater/wilds.js';
+import { createGate } from './peak_gate.js'; // THE HORNED GATE
 import { fresh } from './rules/snow.js';
 const { sin, cos, PI, hypot, max, min, floor } = Math, TAU = PI * 2, some = n => (n = sin(n * 127.1) * 43758.5453, n - floor(n));
 // The rim of the turtle's shell stands up along the edge of the land. Where the yard goes out over it, it lies lower (as behind the mountain: peak_terrace.js).
@@ -25,12 +26,13 @@ export function createYard(X, { tell, told, play }) {
   const lord = createWild(X, { id: 'ashyoke', g, key: 'yoke', make: () => ({ update() {}, reset() {}, dispose() {} }), hold: () => (X.parts?.snow ? X.parts.snow.holds() : fresh(X.store?.state.tales?.snow, X.store?.now() ?? 0).key === 1), // while you hold the key of the cage above his yard
     notice() { play('growl', { vol: .9, pitch: .6, at: [g.x, 4, g.z], reach: 30 }); },
     won(r) { ui.say(r ? t('pk.ashyoke', { n: r.core || 0 }) : t('pk.notyet'), { icon: r ? 'crystal' : 'offline', ms: 4200 }); X.parts?.snow?.fell(r); } });
+  const horn = createGate(X, { tell, told, play, beaten: () => X.store?.state?.giants?.ashyoke?.n > 0, friend: () => !!lord.lair.lent(), fighting: () => lord.fighting });
   return {
-    lair: lord.lair, get fighting() { return lord.fighting; }, get body() { return lord.body; }, group,
+    horn, lair: lord.lair, get fighting() { return lord.fighting; }, get body() { return lord.body; }, group,
     update(dt, room) {
-      const d = hypot(me.x - YARD.x, me.z - YARD.z); T += dt; group.visible = !room && d < 90; dim += ((lord.fighting ? .3 : 1) - dim) * min(1, dt * 2); bed.update(T, dim); /* in a fight the only fire on the floor is the one that hurts */ lord.update(dt);
+      const d = hypot(me.x - YARD.x, me.z - YARD.z); T += dt; group.visible = !room && d < 90; dim += ((lord.fighting ? .3 : 1) - dim) * min(1, dt * 2); bed.update(T, dim); /* in a fight the only fire on the floor is the one that hurts */ lord.update(dt); horn.update(dt, room);
       if (!told('yard') && !room && d < 22 && me.y < 4 && me.y > -1) { tell('yard'); ui.say(t('pk.yard'), { icon: 'paw', ms: 3600 }); }
     },
-    dispose() { lord.dispose(); group.removeFromParent(); geo.dispose(); bed.dispose(); stone.material.dispose?.(); for (const f of rim) f(); },
+    dispose() { horn.dispose(); lord.dispose(); group.removeFromParent(); geo.dispose(); bed.dispose(); stone.material.dispose?.(); for (const f of rim) f(); },
   };
 }

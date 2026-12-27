@@ -64,11 +64,11 @@ export const MORE = [
     text: ['Ultimate. You join your palms. A great golden figure with a hundred arms rises behind you, and its hands come down on your target and all who stand near.', '终极：双手合十，百臂金身在你身后升起，万掌自天而降，落在目标与周围的敌人身上。'],
     ranks: [['4.5 m wide, 4 animals', '4.5 米，4 只'], ['4.8 m, 5 animals', '4.8 米，5 只'], ['5.1 m, 6 animals', '5.1 米，6 只'], ['5.5 m, 8 animals', '5.5 米，8 只']],
     numbers: { wind: 8, busy: 212, free: 188, breaks: 0, whole: true, reach: 13, blast: [4.5, 4.8, 5.1, 5.5], quiet: 158, first: 180, wait: 22, every: 10, beats: 8, last: 296, power: [58, 61.5, 65, 69], each: [6.5, 6.9, 7.3, 7.7], end: [74, 78.5, 83, 88], others: .5, targets: [4, 5, 6, 8] } },
-  { id: 64, class: 'ultimate', opens: 15, element: 'shadow', name: ['Starless Hour', '无星之时'], // combat/rt_does_starless.js (62 and 63 are orders for your companion)
+  { id: 64, class: 'ultimate', opens: 61, by: 'vesper', element: 'shadow', name: ['Starless Hour', '无星之时'], // combat/rt_does_starless.js (62 and 63 are orders for your companion)
     text: ['Ultimate. The stars go out and everyone near you is frozen in time. Then one great blow lands on all of them. A giant is too great to freeze, but it feels the blow.', '终极：群星熄灭，周围的敌人被冻结在时间里，随后一记重击同时落在他们身上。巨兽无法被冻结，但逃不过这一击。'],
     ranks: [['9 m around, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只'], ['12 m, 10 animals', '12 米，10 只']],
     numbers: { wind: 8, busy: 226, free: 204, breaks: 0, whole: true, around: true, reach: [9, 10, 11, 12], stop: 40, strike: 190, power: [176, 187, 198, 211], targets: [5, 6, 8, 10], down: 1 } },
-  { id: 65, class: 'ultimate', opens: 16, element: 'water', name: ['Altar of Still Water', '静水祭坛'], // combat/rt_does_altar.js
+  { id: 65, class: 'ultimate', opens: 61, by: 'vesper', element: 'water', name: ['Altar of Still Water', '静水祭坛'], // combat/rt_does_altar.js
     text: ['Ultimate. Still water spreads round you. Whoever stands in it is cut again and again, faster than the eye, and then the water burns violet.', '终极：静水在你四周铺开，水中的敌人被看不见的快刀连连斩中，随后水面燃起紫焰。'],
     ranks: [['8 m around, 4 animals', '8 米，4 只'], ['9 m, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只']],
     numbers: { wind: 8, busy: 268, free: 252, breaks: 0, whole: true, around: true, reach: [8, 9, 10, 11], open: 40, first: 50, every: 10, beats: 18, fire: 240, each: [6, 6.4, 6.8, 7.2], end: [76, 81, 86, 92], targets: [4, 5, 6, 8] } },

@@ -33,7 +33,10 @@
    "pearl",
    "ride",
    "night",
-   "tiles"
+   "tiles",
+   "duck",
+   "train",
+   "cups"
   ],
   "gates": [
    {
@@ -107,6 +110,24 @@
     "x": 13.4,
     "z": 49.5,
     "yaw": -0.73
+   },
+   {
+    "game": "duck",
+    "x": -13.6,
+    "z": 55.2,
+    "yaw": 1.936
+   },
+   {
+    "game": "train",
+    "x": 29.6,
+    "z": 37,
+    "yaw": -1.927
+   },
+   {
+    "game": "cups",
+    "x": 13.6,
+    "z": 55.2,
+    "yaw": -1.936
    }
   ],
   "podium_tops": [

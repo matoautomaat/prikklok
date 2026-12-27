@@ -21,4 +21,4 @@ export function ring(r0, r1, col, on = 0.9) { const m = new THREE.Mesh(new THREE
 export const some = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 export const soft = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 // a tap belongs to the moment of the finger, not to the last picture: on a slow phone that is a twentieth of a second. see(t): a picture was made at t. now(): the time of the game this instant
-export function createMoment() { let t = -3, at = 0; return { see(v) { t = v; at = performance.now(); }, now: () => t + Math.min(0.1, (performance.now() - at) / 1000) }; }
+export function createMoment() { let t = -3, at = 0; return { see(v) { t = v; at = performance.now(); }, now: (when = performance.now()) => t + Math.max(-0.3, Math.min(0.1, (when - at) / 1000)) }; }
