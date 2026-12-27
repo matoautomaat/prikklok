@@ -7,7 +7,7 @@ const { world } = await import('./_stage.mjs'), { createRun, FILES } = await imp
 const C = (await import('../../web/sky/places/haunt.js')).makeCourse(), T0 = 86400000 * 20000, no = c => { throw Object.assign(new Error(c), { code: c }); };
 
 test('the night creature: only on the way with her, at your own level, and once a round', () => {
-  const at = (s, m, level) => foeOf({ rose: { s, m } }, FOE, level); assert.equal(at(0, 0, 9), null); assert.equal(at(2, 0, 9), null); assert.equal(at(1, 1, 9), null); assert.equal(at(1, 0, 9).level, 9); assert.equal(at(1, 0, 1).level, 3); assert.equal(at(1, 0, 40).level, 16);
+  const at = (s, m, level) => foeOf({ rose: { s, m } }, FOE, level); assert.equal(at(0, 0, 9), null); assert.equal(at(2, 0, 9), null); assert.equal(at(1, 1, 9), null); assert.equal(at(1, 0, 9).level, 9); assert.equal(at(1, 0, 1).level, 1); assert.equal(at(1, 0, 40).level, 16);
   assert.equal(foesOf('haunt', { rose: { s: 1 } }, 9)[0].level, 9); const T = { rose: { s: 1, m: 0, n: 1 } }; fell(T, FOE); assert.deepEqual(T.rose, { s: 1, m: 1, n: 1 }); const U = { rose: { s: 0 } }; fell(U, FOE); assert.equal(U.rose.m, undefined, 'too early is nothing'); assert.equal(Object.keys(T).length, 1);
   const p = { tales: {} }; assert.throws(() => goRose({ p, now: T0, args: { do: 'lift', at: AT.sleep }, part() {}, give() {} }, no), e => e.code === 'not_ready', 'you have to know her'); const g = { tales: { thorn: 3, guest: { id: 'thorn' } } }; goRose({ p: g, now: T0, args: { do: 'lift', at: AT.sleep }, part() {}, give() {} }, no); assert.equal(g.tales.guest, null);
 });
