@@ -19,9 +19,9 @@ const S = .25, heights = low => {
 };
 const C = makeCourse({}), body = (x, z) => C.near(x, z).some(s => { if (s.gone || s.kind === 'land' || s.cy < .5) return false; if (s.kind === 'cyl') return Math.hypot(x - s.cx, z - s.cz) < s.r + .35; const c = Math.cos(s.cyaw || 0), n = Math.sin(s.cyaw || 0), dx = x - s.cx, dz = z - s.cz; return Math.abs(dx * c - dz * n) < s.hx + .35 && Math.abs(dx * n + dz * c) < s.hz + .35; });
 
-for (const low of [true, false]) test(`no block of the rim stands in the way in through the Horned Gate, ${low ? 'phone' : 'full'}`, () => {
+for (const low of [true, false]) test(`no block of the rim stands in the way in over the last bridge, ${low ? 'phone' : 'full'}`, () => {
   const H = heights(low), bad = []; let rim = 0;
-  for (const [k, y] of H) { const [i, j] = k.split(',').map(Number), x = i * S, z = j * S; if (y > .6) rim++; if (y > .6 && x > -65 && x < -52 && z > -8 && z < 6 && !body(x, z)) bad.push([x, z, +y.toFixed(1)]); }
+  for (const [k, y] of H) { const [i, j] = k.split(',').map(Number), x = i * S, z = j * S; if (y > .6) rim++; if (y > .6 && x > YARD.x + 8 && x < YARD.x + 18 && Math.abs(z - YARD.z) < 8.3 && !body(x, z)) bad.push([x, z, +y.toFixed(1)]); }
   assert.ok(rim > 1000, 'the rim itself is still there: ' + rim); assert.deepEqual(bad, []);
 });
 

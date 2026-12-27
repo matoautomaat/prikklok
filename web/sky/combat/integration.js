@@ -234,7 +234,7 @@ export function createHunt(context) {
     try { duel = beginOpen(store, { C, W: context.W, player: p, ticket, animals: [{ id: g.id, ...g.at }], startled: false, at: moment(ticket) }); }
     catch (e) { duel = null; if (e?.code === 'old') { tickets.used(ticket); line.renew(); } else lair.rest(1); return false; }
     tickets.used(ticket); lair.begun();
-    checkpoint = { x: g.stand.x, y: g.stand.y, z: g.stand.z, yaw: g.stand.yaw }; // beaten: you stand in its lair again, and can go on at once
+    { const q = g.back || g.stand; checkpoint = { x: q.x, y: q.y, z: q.z, yaw: q.yaw }; } // beaten: you stand in its lair again, and can go on at once
     active = true; ending = false; F = duel.F; next = null; intro = spin = 0; framing.clear(); quiet = mine ? 1 : 0; waitFor = 0;
     lastPitch = cam.pitch; previousShake = cam.shake; cam.near = null;
     const B = parts.resto.lair.take(g.id); B.lookAt(null).walk(0).fade(1); B.root.visible = true; if (B.what === 'bow') B.do('idle'); models.set(g.id, B);
@@ -702,7 +702,7 @@ export function createHunt(context) {
         const up = high.get(e.id) || 0; if (up) high.set(e.id, up > .02 ? up * Math.exp(-7 * dt) : 0); // who flew comes down to you, not in one jump
         B.place(mix(b.x, e.x, a), mix(b.y + (b.lift || 0), e.y + (e.lift || 0), a) + up, mix(b.z, e.z, a), b.yaw + turn(e.yaw - b.yaw) * a);
         // The last blow ends it: it lies still for a moment and is gone in the puff.
-        B.fade(e.hp > 0 ? e.id === 'echo' ? .74 : e.boss ? 1 : thinFor(B.root.position, B, w.camera.position) /* the lens inside it */ : view.fading(e) ? Math.max(0, B.veil - dt * 3) : B.veil);
+        B.fade(e.hp > 0 ? e.id === 'echo' ? .74 : e.boss ? 1 : thinFor(B.root.position, B, w.camera.position, p) /* the lens inside it, or it stands before you */ : view.fading(e) ? Math.max(0, B.veil - dt * 3) : B.veil);
       }
       if (active && F.primary.boss) fought = { id: F.primary.id, at: performance.now() }; if (finale.on) dry = performance.now(); /* who watches a film is there */ if (active && !finale.on) { camera(dt, L); hud.update(F, events, dt); fetchFilm(); }
     }

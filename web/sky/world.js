@@ -11,7 +11,7 @@
 //   light(name, share)     one light over all others ('moon', 'golden', 'dusk' ...; null: none), for a meeting or a memory
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt, DT } from './sim.js';
-import { createCamera } from './camera.js';
+import { createCamera, clear as clear_ } from './camera.js';
 import { createHerds, DOT } from './herd.js';
 import { inTheWay } from './aside.js'; // PLAY
 import { plainLook, plainNature, plainPeople, plainFx, plainPieces } from './plain.js';
@@ -116,6 +116,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     CULL.other = playing && (lair || veil < .1) && cam.view?.clearance?.(camera, hole.value, size); if (lair) hole.value.w += .4; // at the edge the wall stands closer before you than 70 cm
     if (veil > 0.9 && !CULL.every) { camera.getWorldDirection(V); FR.planes[4].normal.copy(V).negate(); FR.planes[4].constant = V.dot(e) + 58; } // through a window you see the garden and the sky, not the isles far behind the hedge
     CULL.dot = DOT[name] * 2 * Math.tan(camera.fov * Math.PI / 360) / (H0 || 390); H?.cull(CULL); nature.cull?.(FR.planes, CULL.every); if (playing && !CULL.hid && C) for (const f of C.falls) if (behind(f, e)) { CULL.hid = true; break; }
+    if (playing && !CULL.hid && C && cam.view?.clearance) { clear_.tight = true; CULL.hid = clear_(C, now.x, now.y + 1.35, now.z, e.x, e.y, e.z) < 1; clear_.tight = false; } // VANISH: in a fight: whatever solid thing stands there, not only the models of herd.js
     if (playing && !CULL.hid) for (const p of posts) if (covers(p, e)) { CULL.hid = true; break; }
     const film = brawl > .5 && scene.children.some(o => o.visible && o.name === 'combat-finale-space'); // FINALE: a friend's film: he is the one you look at, he never steps aside
     for (const c of people.list.values()) { const p = c.root.position, d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); c.eye = d; people.detail(c, d > (c.lightAt || (name === 'high' ? 30 : 16)));
@@ -208,9 +209,9 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
       if (pieces.has('rail_post') && !C.decor.some(d => d.name === 'rail_post')) for (let k = Math.ceil(len / 6), j = 0; j <= k; j++) { const u = Math.min(0.97, Math.max(0.03, j / k)), y = s.y0 + (s.y1 - s.y0) * u, z = s.z + s.lhz * (1 - 2 * u), f = floorAt(C, s.x, z, y - 0.8); posts.push([s.x, y, z, f > y - 7 ? y - f + 0.1 : 2]); } }
     if (posts.length) { const Q2 = many('rail_post', posts.length); posts.forEach(([x, y, z, h], j) => Q2.set(j, matrix(x, y, z, 0, 1, h / 2, 1))); }
   }
-  function ropes() { if (!C.vines.length || !pieces.has('rope')) return; S.ropes = many('rope', C.vines.length, { solid: true }); C.vines.forEach((v, i) => S.ropes.set(i, matrix(v.x, v.y, v.z, 0, v.wide || 1, v.L / 6, v.wide || 1, v.ang(0)))); }
+  function ropes() { const l = S.vines = C.vines.filter(v => v !== C.cow?.chain); /* that one is of iron: echo/peak_road_look.js */ if (!l.length || !pieces.has('rope')) return; S.ropes = many('rope', l.length, { solid: true }); l.forEach((v, i) => S.ropes.set(i, matrix(v.x, v.y, v.z, 0, v.wide || 1, v.L / 6, v.wide || 1, v.ang(0)))); }
   function dangers() {
-    const l = C.hazards, bars = l.filter(h => h.kind === 'bar'), swings = l.filter(h => h.kind === 'swing'), balls = l.filter(h => h.kind === 'ball'); let n = 0; for (const h of bars) n += h.arms;
+    const l = C.hazards, bars = l.filter(h => h.kind === 'bar'), swings = l.filter(h => h.kind === 'swing' && !h.cow), balls = l.filter(h => h.kind === 'ball'); let n = 0; for (const h of bars) n += h.arms;
     if (n && pieces.has('sweeper')) { const P = many('sweeper', n, { solid: true }); let i = 0; for (const h of bars) for (let a = 0; a < h.arms; a++) S.arms.push({ P, i: i++, h, a: a * TAU / h.arms }); }
     if (swings.length && pieces.has('ladle')) { const P = many('ladle', swings.length, { solid: true }); swings.forEach((h, i) => S.bowls.push({ P, i, h })); }
     if (balls.length) { const P = batch([{ geometry: spareBall(), material: look.toon({ kind: 'stone', color: '#B9AE98' }) }], balls.length, { solid: true }); S.balls = balls.map((h, i) => ({ P, i, h })); }
@@ -300,7 +301,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
       if (Math.abs(d.z - now.z) > 160 || Math.abs(d.x - now.x) > 160) continue; const q = d.turn || d.swing, v = q.ang ? q.ang(t) : d.turn ? (q.ph || 0) + q.w * t : q.amp * Math.sin(q.w * t + (q.ph || 0));
       P.set(i, matrix(d.x, d.y, d.z, (d.yaw || 0) + (q.axis === 'y' ? v : 0), d.sx ?? d.s, d.sy ?? d.s, d.sz ?? d.s, (d.rx || 0) + (q.axis === 'x' ? v : 0), (d.rz || 0) + (q.axis === 'z' ? v : 0)));
     }
-    if (S.ropes) for (let i = 0; i < C.vines.length; i++) { const v = C.vines[i]; if (Math.abs(v.z - now.z) < 70 && Math.abs(v.x - now.x) < 90) S.ropes.set(i, matrix(v.x, v.y, v.z, 0, v.wide || 1, v.L / 6, v.wide || 1, v.ang(t))); }
+    if (S.ropes) for (let i = 0; i < S.vines.length; i++) { const v = S.vines[i]; if (Math.abs(v.z - now.z) < 70 && Math.abs(v.x - now.x) < 90) S.ropes.set(i, matrix(v.x, v.y, v.z, 0, v.wide || 1, v.L / 6, v.wide || 1, v.ang(t))); }
     for (const { P, i, h, a: q } of S.arms) P.set(i, matrix(h.x, h.y, h.z, -(h.ang(t) + q), h.len / 5, 1, 1));
     for (const { P, i, h } of S.bowls) P.set(i, matrix(h.x, h.y, h.z, 0, 1, h.L / 7, 1, 0, h.ang(t)));
     if (S.balls) for (const { P, i, h } of S.balls) { h.pos(t, h.o); P.set(i, matrix(h.o.x, h.o.y, h.o.z, 0, h.o.on ? h.r : 0.0001, undefined, undefined, -h.o.roll)); }

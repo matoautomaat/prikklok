@@ -2,7 +2,7 @@
 //   createRule(C, { me, beaten, friend, fighting })  R.update(dt)    R.open, R.fallen    no picture in it (tests/sky/horngate.test.mjs)
 //   createGate(X, { tell, told, play, beaten, friend, fighting })    G.update(dt, room)    G.dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { YARD } from '../places/peak.js';
+import { FORE as YARD, overGulf } from '../places/peak_road.js'; // the old Slag Yard, now the beginning of the road
 import { GATE, FLOORS, FENCE, STAKES, LOW, THINGS, WICKET, beside } from '../places/peak_gate.js';
 import { loadGate } from './peak_gate_models.js';
 const { sin, cos, PI, hypot, max, min, floor, abs } = Math, TAU = PI * 2, some = n => (n = sin(n * 127.1) * 43758.5453, n - floor(n)), ease = k => k * k * (3 - 2 * k);
@@ -13,7 +13,7 @@ const { sin, cos, PI, hypot, max, min, floor, abs } = Math, TAU = PI * 2, some =
 // warlord before, and when a friend fights him. After that the guards come back, but not at once, and never while you are inside or he fights.
 // Whoever of the three has fallen stays away for as long as it counts, also when you went down yourself: the next try meets fewer of them, so nobody is stuck before it (the story of the snow leads through here).
 export const KEEP = 600, AWAY = 150;
-export const inside = p => { if (p.y > 14 /* the cage hangs at 11.5, and you jump there */ || p.y < -4 || p.x > -52.6 /* the road runs right along the palisade */) return false; const dx = p.x - GATE.x, dz = p.z - GATE.z, f = dx * sin(GATE.yaw) + dz * cos(GATE.yaw); return hypot(p.x - YARD.x, p.z - YARD.z) < YARD.r + .4 && !(p.x > -64.7 && p.z > .1 + (p.x + 61.9) * .407 /* the corner beside the left pier lies in his circle, but on this side of the palisade */) || f < -.7 && f > -9 && hypot(p.x + 55.6, p.z + 1.2) < 4.7; };
+export const inside = p => { if (overGulf(p.x, p.z) && p.y > -4) return true; /* on the road */ if (p.y > 14 /* the cage hangs at 11.5, and you jump there */ || p.y < -4 || p.x > -52.6 /* the road runs right along the palisade */) return false; const dx = p.x - GATE.x, dz = p.z - GATE.z, f = dx * sin(GATE.yaw) + dz * cos(GATE.yaw); return hypot(p.x - YARD.x, p.z - YARD.z) < YARD.r + .4 && !(p.x > -64.7 && p.z > .1 + (p.x + 61.9) * .407 /* the corner beside the left pier lies in his circle, but on this side of the palisade */) || f < -.7 && f > -9 && hypot(p.x + 55.6, p.z + 1.2) < 4.7; };
 export function createRule(C, { me, beaten = () => false, friend = () => false, fighting = () => false }) {
   const home = C.homes.find(h => h.id === 'pk_horngate'), stood = [false, false, false], fell = [-1e9, -1e9, -1e9]; let T = 0, open = false, since = -1e9, why = '', none = 0, met = false; const fought = [null, null, null];
   const go = w => { if (open) return; open = true; why = w; since = T; for (const s of [...C.horn.leaves, C.horn.wicket]) s.gone = true; };
@@ -54,7 +54,7 @@ function floors() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g;
 }
 // Many pieces that never move, in one: list of [geometry, matrix]
-function together(list) {
+export function together(list) {
   let n = 0, m = 0; for (const [g] of list) { n += g.attributes.position.count; m += g.index.count; } const P = new Float32Array(n * 3), N = new Int8Array(n * 4), U = new Uint16Array(n * 2), C = new Uint8Array(n * 4), I = new Uint32Array(m), v = new THREE.Vector3(), r = new THREE.Matrix3(); let o = 0, t = 0;
   for (const [g, M] of list) { const p = g.attributes.position, q = g.attributes.normal; r.setFromMatrix4(M); U.set(g.attributes.uv.array, o * 2); C.set(g.attributes.color.array, o * 4); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M).toArray(P, (o + i) * 3); v.fromBufferAttribute(q, i).applyMatrix3(r).normalize(); N[(o + i) * 4] = v.x * 127; N[(o + i) * 4 + 1] = v.y * 127; N[(o + i) * 4 + 2] = v.z * 127; } for (let i = 0; i < g.index.count; i++) I[t++] = g.index.getX(i) + o; o += p.count; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); return g;
@@ -102,7 +102,7 @@ export function createGate(X, { tell, told, play, ...why }) {
   let beasty = null, hush = false; const quiet = on => { if (on === hush) return; hush = on; if (!beasty) { const q = w.scene.getObjectByName('turtle'); beasty = ['lt_head', 'lt_limbs'].map(n => q?.getObjectByName(n)); w.scene.traverse(o => { if (o.name === 'lt_head' && o.parent.getWorldPosition(V).distanceTo(me) > 400) beasty.push(o); }); /* and those on the horizon, a few dots high */ beasty = beasty.filter(o => o?.visible); } for (const o of beasty) o.visible = !on; if (!on) beasty = null; };
   let step = 0;
   return {
-    group, rule, get open() { return k; },
+    group, rule, get open() { return k; }, get pack() { return G; }, // its pieces also stand along the long road
     update(dt, room) {
       const d = hypot(me.x - GATE.x, me.z - GATE.z); T += dt; group.visible = !room && d < 95; rule.update(dt);
       if (rule.open && !was) { was = true; step = 0; rang = T; if (!room && d < 45) { swing = 1; play('hornbell', { vol: .9, at: [GATE.x, 5, GATE.z], reach: 40 }); if (rule.why === 'fallen') ui.say(t('pk.hornopen'), { icon: 'paw', ms: 3600 }); } else k = 1; }
