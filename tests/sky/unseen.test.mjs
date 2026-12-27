@@ -1,12 +1,16 @@
 // What you do not see is not drawn (web/sky/echo/unseen.js), and what is far gets a simpler form (web/sky/echo/lighter.js)
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { askable, decide, RULE, createUnseen } from '../../web/sky/echo/unseen.js'; import { simplify, pick, fit } from '../../web/sky/echo/lighter.js';
+import { askable, decide, RULE, createUnseen, inFilm } from '../../web/sky/echo/unseen.js'; import { simplify, pick, fit } from '../../web/sky/echo/lighter.js';
 
 const state = () => ({ id: 0, last: -9, at: 0, no: 0, gone: false });
 test('what is hidden is left out, asked again after a while, and at once when you moved', () => {
   const s = state(); assert.equal(decide(s, 1, false, false), 'ask'); s.no = 1; assert.equal(decide(s, 2, false, false), 'ask', 'one no is not enough'); s.gone = true;
   for (let n = 3; n < 2 + RULE.hide; n++) assert.equal(decide(s, n, false, false), 'skip', 'picture ' + n); assert.equal(decide(s, 2 + RULE.hide, false, false), 'ask'); assert.equal(decide(s, 3 + RULE.hide, true, false), 'ask', 'you moved');
+});
+test('in a film the turtle under the land is asked at every cut, then seldom, and one picture long', () => {
+  const s = { ...state(), last: 0 }; let drawn = 0; const go = (n, cut, answer) => { const d = inFilm(s, n, cut); if (d !== 'skip') drawn++; if (d === 'ask') { s.wait = true; s.due = n + 2; } if (s.wait && n >= s.due) { s.wait = false; if (answer) { s.no = 0; s.gone = false; } else if (++s.no >= RULE.sure) s.gone = true; } return d; };
+  for (let n = 1; n < 9; n++) go(n, 1, false); assert.ok(s.gone); drawn = 0; for (let n = 9; n < 49; n++) go(n, 1, false); assert.ok(drawn <= 3, 'drawn ' + drawn + ' of 40, however the lens moves'); drawn = 0; assert.equal(go(49, 49, true), 'ask', 'a cut'); assert.equal(go(50, 49, true), 'draw', 'until the answer is there'); assert.equal(go(51, 49, true), 'draw'); for (let n = 52; n < 90; n++) assert.notEqual(go(n, 49, true), 'skip', 'it is seen');
 });
 test('while the answer is on its way it is drawn, and what comes back into the picture is always drawn', () => {
   const s = state(); decide(s, 1, false, false); s.gone = true; assert.equal(decide(s, 2, false, true), 'draw'); assert.equal(decide(s, 3, false, false), 'skip'); assert.notEqual(decide(s, 9, false, false), 'skip', 'it had been out of the picture'); assert.equal(s.gone, false);
