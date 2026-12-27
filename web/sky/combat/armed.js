@@ -3,16 +3,19 @@
 export const SEE = 8, LOSE = 10, HIGH = 5; // metres: the button comes, the button goes again; and how much higher or lower counts
 export const GIANT = 1.5, STRAW = .75; // a giant counts from further away, the straw man from nearer by
 
+// grounds: the slabs over the lava of the demon castle ({ x, y, z, half }). Who stands on one counts only while you are on it too, and not at its rim: from there you jump on, and on glass
+// the weapon lies where the jump was. on: the weapon; away: there is somebody, but you only pass by. Whoever attacks you or stands within your blow brings the weapon anyway.
+export const RIM = 1.6;
 // p: you · list(): the animals of this land · free(o): it can be fought now · straw(d) / giant(): the straw man within d, the giant { d }
-export function createArmed({ p, list = () => [], free = () => true, straw = () => null, giant = () => null }) {
-  let on = false;
+export function createArmed({ p, list = () => [], free = () => true, straw = () => null, giant = () => null, grounds = [] }) {
+  let on = false, away = false;
+  const passes = q => { if (!q) return false; const y = q.base ?? q.y, g = grounds.find(g => Math.abs(q.x - g.x) < g.half + 1 && Math.abs(q.z - g.z) < g.half + 1 && Math.abs(y - g.y) < 2.5); if (!g) return false; const in_ = g.half - (on ? RIM - .6 : RIM); return !(Math.abs(p.x - g.x) < in_ && Math.abs(p.z - g.z) < in_ && p.y > g.y - 1.5 && p.y < g.y + 4); };
   return {
-    get on() { return on; },
+    get on() { return on; }, get away() { return away; },
     look() {
-      const far = on ? LOSE : SEE, g = giant();
-      on = !!(g && g.d < far * GIANT) || !!straw(far * STRAW);
-      if (!on) for (const o of list()) if (free(o) && Math.hypot(o.b.x - p.x, o.b.z - p.z) < far && Math.abs((o.b.base ?? o.b.y) - p.y) < HIGH) { on = true; break; }
-      return on;
+      const far = on ? LOSE : SEE, g = giant(), big = !!(g && g.d < far * GIANT), by = big && passes(g.g?.at || g.g || g.q?.E); let found = big && !by || !!straw(far * STRAW), pass = by;
+      if (!found) for (const o of list()) if (free(o) && Math.hypot(o.b.x - p.x, o.b.z - p.z) < far && Math.abs((o.b.base ?? o.b.y) - p.y) < HIGH) { if (passes(o.b)) pass = true; else { found = true; break; } }
+      on = found; away = pass && !on; return on;
     },
   };
 }
