@@ -58,5 +58,6 @@ test('the snowman sits before you, smaller, together with her; and he has his ow
 if (SHOW) test('table', () => console.table(table));
 test('wings open on your back: she floats further beside you, and without them as before', async () => {
   const { wide } = await import('../../web/sky/echo/tales/beside.js'), w = open => ({ people: { list: new Map([['me', { wings: open === null ? null : { open } }]]) } });
-  assert.equal(wide(w(null), false), 1.6); assert.equal(wide(w(0), true), 2.1); assert.equal(wide(w(1), false), 3.5); assert.equal(wide(w(1), true), 3.5); assert.equal(wide(undefined, false), 1.6);
+  assert.equal(wide(w(null), false), 1.6); assert.equal(wide(w(0), true), 2.1); assert.equal(wide(w(1), false), 3.5); assert.equal(wide(w(1), true), 3.5); assert.equal(wide(undefined, false), 1.6); const { ahead } = await import('../../web/sky/echo/tales/beside.js'), up = open => ({ ...w(open), camera: { aspect: 390 / 844 } });
+  assert.equal(ahead(w(1)), .7); assert.equal(ahead(up(0)), .7); assert.equal(wide(up(0), false), 1.6); /* upright she stays inside the narrow picture (8.4 m from the lens, 64 degrees high), and clear of the wings */ const z = ahead(up(1)), x = wide(up(1), false); assert.ok(x + .4 < (8.4 + z) * Math.tan(32 * Math.PI / 180) * 390 / 844); assert.ok(Math.hypot(x, z) > 3);
 });
