@@ -2,7 +2,7 @@
 // far apart: the shape is there once, and where its bones are now stands in one picture with a row for everybody (41 bones and 4 for colours).
 //   const D = await createDrawing({ w, look, kinds })      D.slot() = a free row    D.rows = Float32Array    D.frame(list, eye, seen) once a picture
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { smiles, closed } from './tales/smile.js';
+import { smiles, closed } from './tales/smile.js'; import { loosen } from './tales/loose.js';
 import { bytes, picture, once, sheet } from '../fetch.js';
 import { spoken } from './tales/mouth.js';
 import { coarse } from '../herd.js';
@@ -67,8 +67,7 @@ const SWAP = [
   ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.07, 0.91, 0.88 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ); shade = mix( shade, k, skK ); shade = mix( shade, vec3( 1.06, 1.0, 0.96 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.5 * skG ); shade = mix( shade, vRoom.rgb * ( 0.66 + 0.36 * up ) * ( 0.84 + 0.16 * half1 ), 0.85 * vRoom.a ); }\n  vec3 sun = skSunCol'],
   ['skQ.w * sat )', 'skQ.w * sat * ( 1.0 - skK ) * ( 1.0 - 0.8 * vRoom.a ) )'], ['* skSunCol * p * lit * skP.x', '* skSunCol * p * lit * ( skP.x + skG * 0.5 )'], ['skP.y * ( pow( nh, 5.0 )', '( skP.y + skG * 0.35 ) * ( pow( nh, 5.0 )'],
 ];
-const PALE = [['e = skQ.x;', 'e = skQ.x + 0.30 * skK;'], ['shade = mix( shade, k, skK );', 'k = mix( k, mix( vec3( 1.05, 0.95, 1.02 ), vec3( 1.98, 1.70, 1.80 ), smoothstep( 0.6, 0.35, skFogCol.g / max( skFogCol.r, 0.01 ) ) ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ) * 1.24, 0.88 ); shade = mix( shade, k, skK ); shade = mix( shade, vec3( 1.06, 1.0, 1.05 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ) * ( 1.32 + 0.75 * smoothstep( 0.25, 0.55, alb.g ) * smoothstep( 0.6, 0.35, skFogCol.g / max( skFogCol.r, 0.01 ) ) ), 0.80 * step( abs( vMade - 0.965 ), 0.012 ) );'], ['0.5 * skG )', '0.88 * min( 1.0, skG * 2.4 ) )']]; // and there: pale, cool skin with a soft border of light; under a red sky (the castle) it stays pale with a cool rose shade, not brown; hair keeps its own colour in the shade, not blue
-const LOCKS = ['#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  if ( abs( vMade - 0.965 ) < 0.012 ) { vec3 e = normalize( ( viewMatrix * vec4( cameraPosition - skW, 0.0 ) ).xyz ); if ( gl_FrontFacing ) normal = normalize( normal + 0.55 * e ); else { normal = e; diffuseColor.rgb *= 0.58; } }']; // a lock of hair is one thin sheet: its inner side lies in its own shadow, without the light border that turned it grey (men_parts/who.py: 0.965)
+const PALE = [['e = skQ.x;', 'e = skQ.x + 0.30 * skK;'], ['shade = mix( shade, k, skK );', 'k = mix( k, vec3( 1.05, 0.95, 1.02 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ) * 1.24, 0.80 ); shade = mix( shade, k, skK );'], ['0.5 * skG )', '0.88 * min( 1.0, skG * 2.4 ) )']]; // and there: pale, cool skin with a soft border of light
 const GLOW = '  col = mix( col, vTone * vGlow * 1.5 + 0.10 * vGlow, vIn );\n';
 // a ghost: his own soft light, brighter at the border, thinner where the mist is thin
 const EDGE = '  { float r = pow( 1.0 - nv, 3.0 ); col += vec3( 0.14, 0.18, 0.30 ) * r * ( 0.35 + 0.65 * up ); }\n'; // a faint edge of light, so that dark clothes stand out in a dark hall
@@ -88,7 +87,7 @@ function wrap(m, key, vert, frag) { // m: a clone of a material of look.js, with
 const END = '  vec3 outgoingLight = skFog( col, skW );';
 
 export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) { // pack: another box of people with the same bones (tales: the hidden princesses)
-  const pic = sheet(here(`../assets/${pack}.webp`), look.tier), [{ extras, parts }, img] = await Promise.all([load(here(`../assets/${pack}.pack`)), picture(pic.url)]), group = new THREE.Group(); group.name = 'folk'; group.userData.world = true; group.matrixAutoUpdate = false; smiles(extras, parts);
+  const pic = sheet(here(`../assets/${pack}.webp`), look.tier), [{ extras, parts }, img] = await Promise.all([load(here(`../assets/${pack}.pack`)), picture(pic.url)]), group = new THREE.Group(); group.name = 'folk'; group.userData.world = true; group.matrixAutoUpdate = false; smiles(extras, parts); loosen(extras, parts);
   const map = new THREE.Texture(await closed(await spoken(img, extras), extras, parts, here)); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; once(map);
   // the picture with all bones
   let room = 16, rows = new Float32Array(room * ROW * 4), dirty = true; const free = []; let used = 0;
@@ -97,7 +96,7 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
 
   // ---------------------------------------------------------------- materials
   const cut = extras.cut ? CUT : '', fair_ = Object.values(extras.folk).some(f => f.fair), ck = extras.cut ? 'folkcut' : fair_ ? 'folkfair' : 'folk';
-  const solid = wrap(look.toon({ kind: 'cloth', map, vertexColors: true }).clone(), ck, [['#include <color_vertex>', TONE], ['#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += skSun * ' + (cut ? '0.30' : '0.10') + ';\n#endif\n#include <shadowmap_vertex>']], [['#include <map_fragment>', NET + cut + PICT], ...(cut ? [LOCKS] : []), ...SWAP, ...(cut ? PALE : []), [END, GLOW + (cut ? EDGE : '') + END], ...(fair_ ? FAIR : [])]); solid.side = THREE.DoubleSide; solid.shadowSide = THREE.BackSide; // a skirt over somebody's arm (carry_pose.js) is seen from below too
+  const solid = wrap(look.toon({ kind: 'cloth', map, vertexColors: true }).clone(), ck, [['#include <color_vertex>', TONE], ['#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += skSun * ' + (cut ? '0.30' : '0.10') + ';\n#endif\n#include <shadowmap_vertex>']], [['#include <map_fragment>', NET + cut + PICT], ...SWAP, ...(cut ? PALE : []), [END, GLOW + (cut ? EDGE : '') + END], ...(fair_ ? FAIR : [])]); solid.side = THREE.DoubleSide; solid.shadowSide = THREE.BackSide; // a skirt over somebody's arm (carry_pose.js) is seen from below too
   const soul = o => { const m = wrap(look.toon({ kind: 'cloth', map, vertexColors: true, transparent: true, opacity: 0.999 }).clone(), 'folkghost', [['#include <color_vertex>', TONE]], [['#include <map_fragment>', PICT], ...SWAP, [END, GHOST + (o.veil ? '' : '') + '  if ( diffuseColor.a < 0.012 ) discard;\n' + END]]); Object.assign(m, o.set); return m; };
   const veil = soul({ veil: true, set: { colorWrite: false, depthWrite: true, alphaTest: 0 } }), mist = soul({ set: { depthWrite: false } });
   const dark = new THREE.MeshDepthMaterial(); dark.onBeforeCompile = p => { p.vertexShader = p.vertexShader.replace('#include <skinning_pars_vertex>', BONES); }; dark.customProgramCacheKey = () => 'folkdark';
@@ -114,7 +113,7 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
   const DOTS = 42, small = g => { const f = coarse(g, [.12], false, 300).pop(); if (!f) return null; const o = share(g, 8), I = g.index.array; o.setIndex(new THREE.BufferAttribute(new I.constructor(f.list), 1)); return o; };
   function put(g, m, name, order = 0) { const o = new THREE.SkinnedMesh(g, m); o.bind(skeleton, one); o.bindMode = THREE.DetachedBindMode; o.frustumCulled = false; o.boundingSphere = far_; o.matrixAutoUpdate = false; o.name = name; o.renderOrder = order; o.visible = false; o.raycast = () => {}; group.add(o); return o; }
   function lot(kind) {
-    let L = lots.get(kind); if (L) return L; const ghost = !!extras.folk[kind].ghost, near = list(geometry(look.tier === 'low' && parts[kind + '-'] ? kind + '-' : kind), 8) /* a weak phone: a lighter near form, if the pack has one */, far = list(geometry(kind + '~'), 8), M = [], dots = ghost ? null : small(far); L = { kind, ghost, own: kind === 'princess' || !!extras.folk[kind].lids, near: [], far: [], dots: [], shade: [], pen: [], room: 8, tris: [parts[kind].f, parts[kind + '~'].f] };
+    let L = lots.get(kind); if (L) return L; const shape = look.tier === 'low' && parts[kind + '-'] ? kind + '-' : kind, ghost = !!extras.folk[kind].ghost, near = list(geometry(shape), 8) /* a weak phone: a lighter near form, if the pack has one */, far = list(geometry(kind + '~'), 8), M = [], dots = ghost ? null : small(far); L = { kind, shape /* which near form was built */, ghost, own: kind === 'princess' || !!extras.folk[kind].lids, near: [], far: [], dots: [], shade: [], pen: [], room: 8, tris: [parts[kind].f, parts[kind + '~'].f] };
     for (const [g, k] of [[near, 'near'], [far, 'far']]) if (ghost) M.push([put(g, veil, 'folk veil', 3), k, g], [put(g, mist, 'folk ghost', 4), k, g]); else { const o = put(g, solid, 'folk'); o.receiveShadow = true; M.push([o, k, g]); }
     if (dots) { const o = put(dots, solid, 'folk'); o.receiveShadow = true; M.push([o, 'dots', dots]); }
     if (!ghost) {
