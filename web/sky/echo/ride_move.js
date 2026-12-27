@@ -87,7 +87,7 @@ export function createGait(C = null) {
       else if (flip) { how = 'kick'; S.kicked = true; } else if (how === 'ground' || how === 'climb') how = vy > 1 ? 'jump' : 'fall'; else if (how === 'glide' || how === 'leap') how = 'fall'; else if (how === 'kick' && S.t > 0.42) how = 'jump';
       if (how !== S.how || S.kicked) { S.how = how; S.t = 0; } S.t += d;
       if (on && !S.ground && !S.first) { S.landed = clamp(-S.vy / 12, 0.25, 1.4); S.pressV -= 1.1 + S.landed * 1.5; } else if (!on && S.ground && vy > 2 && !S.first) S.pressV -= 0.7; // off: a short press while it is already going up, so the jump itself never waits
-      S.ground = on; S.vy = vy; S.vf = on ? vf : S.vf + (vf - S.vf) * Math.min(1, d * 8);
+      S.ground = on; S.vy = vy; S.vf = on ? p.chute ? 0 : vf : S.vf + (vf - S.vf) * Math.min(1, d * 8); /* chute: down a slide it stands and slides, its feet do not run (slide.js) */
       for (let i = 0; i < 2; i++) { S.pressV += (-S.press * 420 - S.pressV * 24) * d / 2; S.press = clamp(S.press + S.pressV * d / 2, -0.13, 0.05); }
       const soon = !on && vy < -2 && how !== 'glide' && C && at.y - floorAt(C, at.x, at.z, at.y + 0.25) < -vy * 0.1; S.soon = soon; /* a tenth of a second before the ground its feet are already where they must stand */ const off = how === 'ground' || soon ? 0 : 1; S.air += (off - S.air) * (1 - Math.exp(-d * (off ? 22 : 26))); S.glide += ((how === 'glide' ? 1 : 0) - S.glide) * (1 - Math.exp(-d * 9));
       // ---- the pose it goes to: between two of them while it flies

@@ -70,6 +70,7 @@ export const aloneStats = s => ({ ...s, attack: Math.round(s.attack * ALONE.atta
 export const TICKET = 180000, NEAR_MAX = 5, KEEP_MAX = 8;
 export const isKeep = id => typeof id === 'string' && id.startsWith('keep.'); // a demon of the castle (keep.js): they come in larger groups
 const mostOf = id => (isKeep(id) ? KEEP_MAX : NEAR_MAX);
+export const SPENT_MAX = 8;
 const AGAIN = 60000, EARLY = 300; // so long the same question gets the same ticket; the clock of a phone may be a little behind
 // TOGETHER: an animal whose visit is over, while somebody else is still fighting it. Who joins him may fight it too. Nothing a page says counts for this:
 // the ticket of the other one lies here, made by this service when the animal was there, and the animal is taken from it. Never one of a tale, that is his own.
@@ -79,24 +80,25 @@ async function stillFought(x, ids) {
   return out;
 }
 export async function readyHunt(x, { wildFor, engine }) {
-  const { p, now, args: { land, version, map, ids } } = x;
+  const { p, now, args: { land, version, map, ids, spent = [] } } = x; // spent: tickets this phone has already begun a fight with
   if (!engine?.open) no('locked');
   if (version !== engine.version || !Number.isSafeInteger(map)) no('old');
   if (typeof land !== 'string' || land.length > 20 || !Array.isArray(ids) || !ids.length || ids.length > mostOf(ids[0]) || new Set(ids).size !== ids.length || ids.some(i => typeof i !== 'string' || i.length > 60)) no('bad');
+  if (!Array.isArray(spent) || spent.length > SPENT_MAX || spent.some(i => typeof i !== 'string' || i.length > 60)) no('bad');
   const big = Object.hasOwn(GIANT, ids[0]) ? giantFor(p, ids[0], now, engine) : null; // GIANT: in its lair, alone
   if (big && (ids.length > 1 || land !== (GIANT[big.id].land || 'peak'))) no('bad'); // BELLHART: it lives somewhere else
   const here = big ? [] : ids.map(id => wildFor(p, id, now)), late = big ? null : await stillFought(x, ids.filter((id, i) => !here[i] && !p.gone.includes(id)));
   let animals = big ? [big] : here.map((w, i) => w ?? late.get(ids[i])).filter(w => w && !p.gone.includes(w.id)).map(w => ({ ...w, family: BY_ID[w.species].family, capturable: false }));
   if (!animals.length) no('gone');
   if (animals.some(w => w.id === 'ashyoke' || w.home?.startsWith('pk_horn') || w.full)) { // STORY FORM: Ashyoke and his guards, for who still needs the key; who else stands there is read from the tickets that this service gave
-    const { needsKey, othersOf, storyOf } = await import('./story_form.js'); // not with the first picture: tests/sky/files.test.mjs
-    const me = { level: (p.hero ??= heroOf(p)).level, needs: needsKey(p.tales?.snow, now) }, list = x.t.running ? await x.t.running(animals.map(w => w.id)) : [];
-    animals = animals.map(w => storyOf(w, me, othersOf(list, w.id, now), now));
+    const { needsHere, othersOf, storyOf } = await import('./story_form.js'); // not with the first picture: tests/sky/files.test.mjs
+    const { level } = p.hero ??= heroOf(p), list = x.t.running ? await x.t.running(animals.map(w => w.id)) : [];
+    animals = animals.map(w => storyOf(w, { level, needs: needsHere(w, p.tales?.snow, now) }, othersOf(list, w.id, now), now));
   }
   if (animals.some(w => w.home !== animals[0].home) || new Set(animals.map(w => oneOf(w.id))).size < animals.length) no('bad'); // BUSY: never the same animal twice in one fight
   const hero = p.hero ??= heroOf(p), tries = hero.tester && hero.open && animals[0].demon && animals[0].level > hero.level, stats = aloneStats(statsOf(tries ? { ...hero, level: animals[0].level } : hero)) /* who tests the game, with everything open: in the demon castle you fight at the level of who stands there */, companions = NOBODY;
   const same = JSON.stringify([land, map, version, stats, companions, animals.map(w => [w.id, w.level])]);
-  let h = p.near?.find(q => !q.out && !q.parts && now - q.at < AGAIN && JSON.stringify([q.land, q.map, q.version, q.stats, q.companions, q.animals.map(w => [w.id, w.level])]) === same);
+  let h = p.near?.find(q => !q.out && !q.parts && !spent.includes(q.id) /* AGAIN: a fight broken off before anybody fell begins again at once, on a new ticket. The old one stays as it was, for its fight may still be going on; who fell on one of them is dead on the other (endOpen) */ && now - q.at < AGAIN && JSON.stringify([q.land, q.map, q.version, q.stats, q.companions, q.animals.map(w => [w.id, w.level])]) === same);
   if (!h) {
     const seed = Math.floor(x.roll() * 4294967296) >>> 0;
     let id = 'open-' + now.toString(36) + '-' + seed.toString(36); while (p.near?.some(q => q.id === id)) id += 'b'; // two questions in one moment

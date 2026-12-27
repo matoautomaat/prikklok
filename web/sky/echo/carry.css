@@ -1,0 +1,4 @@
+/* carrying (carry.js): beside the button "Carry" a smaller one to talk */
+.sky .sky-do.cy-talk { height:36px; padding:0 13px 0 8px; border-radius:18px; order:-1; display:none; background:linear-gradient(rgba(40,62,84,.86),rgba(28,46,66,.9)) }
+.sky .sky-do.cy-talk.is-on { display:flex }
+.cy-talk .sky-i { font-size:20px } .cy-talk b { font-size:14px } .cy-talk::after { inset:-4px }

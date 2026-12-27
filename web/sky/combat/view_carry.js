@@ -84,7 +84,7 @@ export function armory(you, { bare = false } = {}) { // bare: without what a bla
   const arms = { l: { bone: null, q: new T.Quaternion() }, r: { bone: null, q: new T.Quaternion() } };
   const sway = { a: 0, va: 0, b: 0, vb: 0 };
 
-  function hang(m, bone, scale) { if (m.parent !== bone) bone.add(m); m.scale.setScalar(max(.001, scale)); m.visible = !you.before && scale > .02; }
+  function hang(m, bone, scale) { if (m.parent !== bone) bone.add(m); m.scale.setScalar(max(.001, scale)); m.visible = !you.before && !you.full && scale > .02; }
   // m gets the axes: Y exactly along `length`, Z as near as it can to `face`. Both in the axes of the parent bone
   function axes(m, length, face) {
     y.copy(length).normalize(); z.copy(face).addScaledVector(y, -y.dot(face)); if (z.lengthSq() < 1e-6) z.set(y.y, -y.x, .1).addScaledVector(y, -y.dot(z)); z.normalize(); x.crossVectors(y, z);
@@ -130,11 +130,11 @@ export function armory(you, { bare = false } = {}) { // bare: without what a bla
     for (const k of [m, sheath]) if (k) { hang(k, you.bones.hips, scale); k.position.set(s * X, Yy, Z).addScaledVector(dir, -up); axes(k, dir, old); }
   }
   function back(m, fit, scale) { // beside the umbrella and along it, never across: one layer further out, on the side of the right arm
-    const down = you.aside ? side.set(.05, -.998, 0) : side.set(.62, -.785, 0).normalize(), tip = type === 'greatsword' ? 1 : -1; // a sword hilt up, everything else head up
+    const pair = !!you.wings && !you.aside; /* PRINCESS WINGS: straight down between the two */ const down = you.aside || pair ? side.set(pair ? 0 : .05, -.998, 0) : side.set(.62, -.785, 0).normalize(), tip = type === 'greatsword' ? 1 : -1; // a sword hilt up, everything else head up
     // a cloak that streams back carries the lower end along
     let lift = 0; for (const k of CLOAK) { const c = you.bones[k]; if (!c) continue; you.bones.chest.worldToLocal(c.getWorldPosition(p)); if (p.y < -.2) lift = max(lift, (-p.z - fit.back + .07) / max(.2, -.13 - p.y)); }
     lift = min(lift, .8); down.z -= lift;
-    const mid = you.aside ? at.set(.2, -.06, -fit.back) : at.set(-.03, -.13, -fit.back); mid.z -= lift * .22; down.z -= clamp(sway.a, 0, .3) * .25; down.normalize();
+    const mid = you.aside ? at.set(.2, -.06, -fit.back) : pair ? at.set(0, -.10, -fit.back - .035) : at.set(-.03, -.13, -fit.back); mid.z -= lift * .22; down.z -= clamp(sway.a, 0, .3) * .25; down.normalize();
     hang(m, you.bones.chest, scale); y.copy(down).multiplyScalar(tip); m.position.copy(mid).addScaledVector(y, -MIDDLE[type] * scale); old.set(0, 0, -1);
     if (type === 'bow') old.set(-.785, -.62, 0); // flat against the back, the string away from the umbrella
     axes(m, down.multiplyScalar(tip), old);
@@ -195,15 +195,15 @@ export function armory(you, { bare = false } = {}) { // bare: without what a bla
     if (holder && (type === 'sword' || type === 'katana' || type === 'dual')) { hip(holder, null, 1, fit, rest); if (twin) hip(twin, null, -1, fit, rest); }
     else if (holder) { if (holder.parent !== main) main.add(holder); holder.visible = !used; }
     if (closed) { hang(closed, b.hips, used ? 0 : rest); const [X, Yy] = fit.hip; closed.position.set(X + .005, Yy - .11, .03); axes(closed, side.set(fit.lean * -.6, 1, clamp(sway.a, -.3, .4) * .5), old.set(1, 0, 0)); }
-    if (off === 'shield') { if (used && (!BOTH[type] || fight.hero?.action?.skill === 50)) guard(other, fit, .84); else shoulder(other, fit, .74 * (used ? 1 : s), ONBACK[type] && !used ? .045 : -.018 - (fit.flat || 0)); if (fight?.hero?.thrown && fight.stats?.who !== 'bo') other.visible = false; /* SPELLS-TWO: it is on its way */ }
+    if (off === 'shield') { if (used && (!BOTH[type] || fight.hero?.action?.skill === 50)) guard(other, fit, .84); else shoulder(other, fit, .74 * (used ? 1 : s), (ONBACK[type] && !used ? .045 : -.018 - (fit.flat || 0)) + (you.wings ? .06 : 0)); if (fight?.hero?.thrown && fight.stats?.who !== 'bo') other.visible = false; /* SPELLS-TWO: it is on its way */ }
     // The final three-sided loft of the bow is its resting string. In combat a ribbon pulls back to the fingers.
     if (type === 'bow') main.geometry.setDrawRange(0, main.geometry.attributes.position.count - (used ? 18 : 0));
     main.userData.twin = off === 'dual' && used ? other : null; main.userData.cuts = cutting(fight?.hero?.action?.combo); // ARMS: the second blade, and which of the two cuts now (1 right, 2 left, 3 both): for the trails
-    you.load = !used && ONBACK[type] || off === 'shield' && other.parent === b.chest ? { back: fit.back - .035, low: -.52, wide: .3 } : null; // WORN: a cloak lies flat under it
+    you.load = !used && ONBACK[type] || off === 'shield' && other.parent === b.chest || you.wings?.open < .5 ? { back: fit.back - .035, low: -.52, wide: .3 } : null; // WORN: a cloak lies flat under it
     for (const q of pairs) q.set(!fight);
-    fresh = false; main.updateWorldMatrix(true, false);
+   you.fights = used; fresh = false; main.updateWorldMatrix(true, false);
     return main;
   }
-  function dispose() { for (const q of pairs.splice(0)) q.dispose(); holder?.removeFromParent(); for (const m of [main, other, holder, twin, closed]) if (m) disposeMesh(m); main = other = holder = twin = closed = key = null; you.load = null; }
+  function dispose() { for (const q of pairs.splice(0)) q.dispose(); holder?.removeFromParent(); for (const m of [main, other, holder, twin, closed]) if (m) disposeMesh(m); main = other = holder = twin = closed = key = null; you.load = null; you.fights = false; }
   return { update, dispose };
 }

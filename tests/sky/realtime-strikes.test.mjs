@@ -47,7 +47,7 @@ test('six short dull sounds and one that leaves: different, clean, none longer t
   assert.deepEqual(STRIKES.slice(0, 6), KINDS); const all = STRIKES.map(k => strike(k, 0));
   for (const [i, o] of all.entries()) { assert.ok(o.length <= 32000 * .25, STRIKES[i]); let m = 0; for (const v of o) { assert.ok(Number.isFinite(v)); m = Math.max(m, Math.abs(v)); } assert.ok(m > .15 && m < .8, STRIKES[i] + ' ' + m); assert.ok(Math.abs(o[0]) < .02 && Math.abs(o.at(-1)) < .02); assert.notDeepEqual(strike(STRIKES[i], 1), o); }
 });
-test('a friend is told: the word goes round and comes back the same, and it is the last one', () => {
-  assert.equal(Object.keys(SAY).at(-1), 'strike'); for (const kind of KINDS) { const o = unpackEvent(packEvent('strike', 1234, 2, { kind, side: -1, wind: 250, back: 350 })); assert.deepEqual(o, { type: 'strike', t: 1234, who: 2, kind, side: -1, wind: 250, back: 350 }); }
+test('a friend is told: the word goes round and comes back the same, and only newer words stand after it', () => {
+  assert.deepEqual(Object.keys(SAY).slice(Object.keys(SAY).indexOf('grip')), ['grip', 'finale', 'strike', 'epic']); for (const kind of KINDS) { const o = unpackEvent(packEvent('strike', 1234, 2, { kind, side: -1, wind: 250, back: 350 })); assert.deepEqual(o, { type: 'strike', t: 1234, who: 2, kind, side: -1, wind: 250, back: 350 }); }
 });
 test('its number is a small one', () => { assert.equal(classOf({ type: 'hurt', normal: true }), 'plain'); assert.equal(classOf({ type: 'hurt' }), ''); });
