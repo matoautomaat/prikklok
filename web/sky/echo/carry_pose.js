@@ -34,7 +34,7 @@ export function createHold() {
   function head(P, R, CI, chest, dt) { // eyes on you, now and then ahead; the head stays more upright than the back
     const r = cradle.r, w = ease(H.k); H.look += ((P.t % 7 < 4.6 ? 1 : 0) - H.look) * min(1, dt * 3);
     e.set(-0.02, 0, 0); // world: the face between where the body points and your face
-    fwd.set(r[6], r[7], r[8]); left.copy(world).sub(b.set(cradle.x + r[3] * 0.66, cradle.y + r[4] * 0.66, cradle.z + r[5] * 0.66)).normalize(); fwd.multiplyScalar(1 - 0.6 * H.look).addScaledVector(left, 0.6 * H.look); fwd.y = clamp(fwd.y, -0.1, 0.42); fwd.normalize();
+    fwd.set(r[6], r[7], r[8]); left.copy(world).sub(b.set(cradle.x + r[3] * 0.66, cradle.y + r[4] * 0.66, cradle.z + r[5] * 0.66)).normalize(); fwd.multiplyScalar(1 - 0.42 * H.look).addScaledVector(left, 0.42 * H.look); fwd.y = clamp(fwd.y, -0.1, 0.34); fwd.normalize();
     up.set(r[3], r[4], r[5]).multiplyScalar(0.55); up.y += 0.45; left.crossVectors(up, fwd).normalize(); up.crossVectors(fwd, left); // the three axes of the head in the world, then into the figure
     const l = [left, up, fwd]; for (let c = 0; c < 3; c++) { const v = l[c], o = c * 3, x = CI[0] * v.x + CI[3] * v.y + CI[6] * v.z, y = CI[1] * v.x + CI[4] * v.y + CI[7] * v.z, z = CI[2] * v.x + CI[5] * v.y + CI[8] * v.z; R[o] += (x - R[o]) * w; R[o + 1] += (y - R[o + 1]) * w; R[o + 2] += (z - R[o + 2]) * w; }
     for (let o = 0; o < 9; o += 3) { const d = Math.hypot(R[o], R[o + 1], R[o + 2]) || 1; R[o] /= d; R[o + 1] /= d; R[o + 2] /= d; }
