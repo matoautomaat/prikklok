@@ -13,7 +13,7 @@ import { createBack } from './peak_back.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, exp, random } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, k) => a + (b - a) * (1 - exp(-k * dt));
 const NARROW = { crack: 0.85, gap: 0.3, hall_a: 0.25, hall_b: 0.3, heart: 0, down_a: 0.7, descent: 0.7, stairs: 0.45, holle: 0, maze: 0.8, den: 0.7, krakel: 0, slide_a: 0.45, bowl: 0.4, slide_b: 0.45, lake: 0 }; // how close the lens is behind you
-const STOREY = { crack: ['A', 'A2'], gap: ['A', 'pit'], hall_a: ['A', 'A2'], hall_b: ['A'], heart: ['A', 'B', 'door'], down_a: ['A'], descent: ['A', 'B'], stairs: ['A', 'B', 'door'], holle: ['B'], maze: ['B', 'maze'], den: ['B'], krakel: ['B'], slide_a: ['B', 'C'], bowl: ['C'], slide_b: ['C'], lake: ['C'] };
+const STOREY = { crack: ['A', 'A2'], gap: ['A', 'pit'], hall_a: ['A', 'A2'], hall_b: ['A'], heart: ['A', 'AB', 'B', 'door'], down_a: ['A'], descent: ['A', 'AB', 'B'], stairs: ['A', 'AB', 'B', 'door'], holle: ['AB', 'B'], maze: ['AB', 'B', 'maze'], den: ['AB', 'B'], krakel: ['AB', 'B'], slide_a: ['AB', 'B', 'C'], bowl: ['C'], slide_b: ['C'], lake: ['C'] };
 const FOUR = ['nian', 'krakel', 'diepbek', 'donderwiek'], BEFORE = { nian: 'canyon', krakel: 'tempel', diepbek: 'oever', donderwiek: 'under', holle: 'hart' }, TURN = { nian: -0.3 }; // where you stand again when it was too strong; how far a fight turns in its lair, so that no dead tree stands before the lens
 
 export function createPeak(X) {

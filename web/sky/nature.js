@@ -7,6 +7,7 @@ import { Field, Meadow, chop, boxOf } from './herd.js';
 import { loadPack } from './look.js';
 import { picture as fetchPicture, once, sheet, squeeze } from './fetch.js';
 import { QUAY } from './places/wharf.js';
+const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // SPEED: the one of Math is slow on every phone
 
 export const NATURE = ['tree_round', 'tree_gold', 'tree_maple', 'bamboo', 'bush', 'rock_a', 'rock_b', 'rock_c', 'reeds', 'flowers', 'lotus_small', 'islet_far'];
 const HERE = new URL('./assets/nature/', import.meta.url).href, TAU = Math.PI * 2;
@@ -604,7 +605,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   function muster() {
     pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); cone.setFromProjectionMatrix(pv);
     for (const h of herds) { let n = 0, sum = 0; const { near, items } = h;
-      for (let i = 0; i < items.length; i++) { const o = items[i]; ball.center.set(o.x, o.y, o.z); ball.radius = o.r + (h.dark ? 7 : 1); o.at = Math.hypot(o.x - eye.x, o.y - eye.y, o.z - eye.z) - o.r < h.lod && cone.intersectsSphere(ball) ? 1 : 0; if (o.at) { n++; sum = (sum * 31 + i + 1) | 0; } }
+      for (let i = 0; i < items.length; i++) { const o = items[i]; ball.center.set(o.x, o.y, o.z); ball.radius = o.r + (h.dark ? 7 : 1); o.at = hypot(o.x - eye.x, o.y - eye.y, o.z - eye.z) - o.r < h.lod && cone.intersectsSphere(ball) ? 1 : 0; if (o.at) { n++; sum = (sum * 31 + i + 1) | 0; } }
       if (sum !== h.sum) { h.sum = sum; fill(near, items); near.count = n; near.visible = n > 0; } if (h.shade) h.shade.count = h.dark ? near.count : 0; }
   }
   function fill(mesh, items) { let n = 0; const M = mesh.instanceMatrix.array, K = mesh.instanceColor.array; for (let i = 0; i < items.length; i++) { const o = items[i]; if (!o.at) continue; for (let j = 0; j < 16; j++) M[n * 16 + j] = o.m[j]; K[n * 3] = o.c[0]; K[n * 3 + 1] = o.c[1]; K[n * 3 + 2] = o.c[2]; n++; } mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; }
@@ -624,10 +625,10 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       N.nT.value = t; if (me) N.nMe.value.set(me.x, me.y, me.z); const c = look.camera || cam; if (!c) return; cam = c; eye.setFromMatrixPosition(c.matrixWorld);
       // the picture quality may change while you play: less grass and nearer, without building again
       const name = tierName(); if (name !== live) { live = name; paint(); const L = TIER[name]; far = L.far; lod = L.lod; share = Math.min(1, L.grass / T.grass); fine = T.blades && L.blades; N.nFar.value.set(far * 0.3, far); N.nLod.value = Math.min(1, lod / T.lod); for (const h of herds) { h.dark = h.cast && L.shade > 0; h.near.castShadow = h.dark && !(h.shade && look.shades); h.sum = -1; if (h.lod < 1e8) h.lod = Math.min(T.lod, lod) * h.k; } }
-      const fight = clamp((N.nWide.value.x - 1) / 0.4, 0, 1), reach = far * rests, fn = reach * 0.3, dozen = reach * (0.36 - 0.16 * fight); if (N.nFar.value.y !== reach) N.nFar.value.set(fn, reach); for (const q of cells) { const dx = Math.max(q.x0 - eye.x, 0, eye.x - q.x1), dz = Math.max(q.z0 - eye.z, 0, eye.z - q.z1), d = Math.hypot(dx, dz, Math.max(q.y0 - eye.y, 0, eye.y - q.y1)) /* also far below you, as the blades themselves do */, k = clamp((reach - d) / (reach - fn), 0, 1) * (hush > 1 ? 0.75 : 1.16 - 0.30 * fight), up = eye.y - q.y; q.d = d; q.on = k > (q.grass ? 0 : 0.75); const step = Math.max(4, q.n >> 4); q.count = Math.max(1, Math.min(q.n, Math.ceil(q.n * k * share / step) * step)); // in steps: else the row is written again at every pace
+      const fight = clamp((N.nWide.value.x - 1) / 0.4, 0, 1), reach = far * rests, fn = reach * 0.3, dozen = reach * (0.36 - 0.16 * fight); if (N.nFar.value.y !== reach) N.nFar.value.set(fn, reach); for (const q of cells) { const dx = Math.max(q.x0 - eye.x, 0, eye.x - q.x1), dz = Math.max(q.z0 - eye.z, 0, eye.z - q.z1), d = hypot(dx, dz, Math.max(q.y0 - eye.y, 0, eye.y - q.y1)) /* also far below you, as the blades themselves do */, k = clamp((reach - d) / (reach - fn), 0, 1) * (hush > 1 ? 0.75 : 1.16 - 0.30 * fight), up = eye.y - q.y; q.d = d; q.on = k > (q.grass ? 0 : 0.75); const step = Math.max(4, q.n >> 4); q.count = Math.max(1, Math.min(q.n, Math.ceil(q.n * k * share / step) * step)); // in steps: else the row is written again at every pace
         { const light = fine && hush <= 1 && d * d + up * up < 7 ? 0 : d > (q.grass ? dozen : dozen / 2) ? 2 : 1; q.light = light; } }
-      for (const b of bundles) { const d = Math.hypot(Math.max(b.x0 - eye.x, 0, eye.x - b.x1), Math.max(b.z0 - eye.z, 0, eye.z - b.z1)) / (lod * (TIER[live].soon || 1) * (1 - 0.45 * hush)); for (const s of b.show) s.q.on = d >= s.from && d < s.to; }
-      for (const q of isles) { q.far = Math.hypot(Math.max(q.x0 - eye.x, 0, eye.x - q.x1), Math.max(q.z0 - eye.z, 0, eye.z - q.z1)) > (q.far ? far * 1.2 : far * 1.3); for (const s of q.show) s.on = q.far; }
+      for (const b of bundles) { const d = hypot(Math.max(b.x0 - eye.x, 0, eye.x - b.x1), Math.max(b.z0 - eye.z, 0, eye.z - b.z1)) / (lod * (TIER[live].soon || 1) * (1 - 0.45 * hush)); for (const s of b.show) s.q.on = d >= s.from && d < s.to; }
+      for (const q of isles) { q.far = hypot(Math.max(q.x0 - eye.x, 0, eye.x - q.x1), Math.max(q.z0 - eye.z, 0, eye.z - q.z1)) > (q.far ? far * 1.2 : far * 1.3); for (const s of q.show) s.on = q.far; }
       if (leaves) leaves.geometry.instanceCount = Math.ceil(leaves.geometry.attributes.aB.count * motes); muster(); if (N.nOpen.value) openAir(dt || 0);
     },
     // for the small games (echo/games/stage.js): this water, and one tree or stone of ours, to stand in a picture of their own

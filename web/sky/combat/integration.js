@@ -106,7 +106,7 @@ export function createHunt(context) {
     owed = true;
     answer.then(a => { if (disposed) return; if (a.how === 'old') line.renew(); tell({ answer: a }); }, e => { if (disposed || e?.code === 'kept') return; if (e?.code === 'old') line.renew(); tell({ code: e?.code || 'refused' }); });
   }
-  const blocked = () => pause.open || !available() || active || !!rise?.on;
+  const blocked = () => pause.open || !available() || active || !!rise?.on || finale.on /* a giant does not rise behind the film of a friend */;
   const angry = () => { for (const o of parts.wild?.list.values() || []) if (o.anger) return true; return false; }; // GROW
   const fighting = () => active ? F : null; // not a swing in the air and not the moment after the last blow
   // BAG: your things, your skills and the settings are pages of the book. In a fight only a small sheet lies over the field.
@@ -622,12 +622,12 @@ export function createHunt(context) {
   // A friend's great spell ends the giant that you fight too, or fought until a moment ago: you see his film, he is the one in it. Your own fight waits as long.
   let fought = null; async function watch(o) { // o: { skill, late, id, who, me, p, stats, foe, since }
     const at = performance.now(), mine = () => active && F && !F.result && F.enemies.find(e => e.boss && e.id === o.id && e.hp > 0) || null, near = () => fought?.id === o.id && performance.now() - fought.at < 90000 && Math.hypot(o.p.x - p.x, o.p.z - p.z) < 45;
-    if (finale.on || pause.open || disposed || !mine() && !near()) return; if (!finale.ready(o.skill)) await finale.load(o.skill); const since = o.since + (performance.now() - at) / 1000, e = mine() || near() && o.foe?.e; if (!e || since > 5 || finale.on || pause.open || disposed) return;
+    if (finale.on || rise?.on /* you see a giant wake up yourself */ || pause.open || disposed || !mine() && !near()) return; if (!finale.ready(o.skill)) await finale.load(o.skill); const since = o.since + (performance.now() - at) / 1000, e = mine() || near() && o.foe?.e; if (!e || since > 5 || finale.on || rise?.on || pause.open || disposed) return;
     scene.end(); film.give(cam); aside(); controller.reset(); finale.begin(o.skill, { own: false, who: o.who, me: o.me, p: o.p, e, foeBody: mine() ? null : () => o.foe.B, yaw: Math.atan2(e.x - o.p.x, e.z - o.p.z), late: o.late, F: null, stats: o.stats, since, back: () => { cam.glide(.6); } });
   }
   // The page closes or you leave in the middle of it: the blow still lands, so the victory is yours.
   function struck() { if (!F?.finale || F.result || !duel) return; finale.finish(); duel.step(); }
-  function fetchFilm() { if (finale.on || !F.enemies.some(e => e.boss && e.hp > 0 && e.hp < e.max * .35)) return; for (const id of options.stats.skills) if (classOf(id) === 'ultimate') finale.load(id); }
+  function fetchFilm() { if (finale.on || !F.enemies.some(e => e.boss && e.hp > 0 && e.hp < e.max * .9)) return; /* from the first blows on: a film that is not there yet at the last one is not seen at all */ for (const id of options.stats.skills) if (classOf(id) === 'ultimate') finale.load(id); }
   // The body and the lights show how far the scene is, the fight itself has not moved: its own time goes back at once.
   function posed(draw) { if (finale.on && !finale.mine) { const back = finale.foe(); try { draw(); } finally { back(); } return; } if (finale.mine && F) { const was = F.hero.action, back = finale.foe(); F.hero.action = finale.act; try { draw(); } finally { F.hero.action = was; back(); } return; } const a = scene.on && F?.hero.action; if (!a) return draw(); const was = a.t; a.t = Math.max(was, a.contact * .97 * scene.part); try { draw(); } finally { a.t = was; } }
   const lens = createFightLens({ C, cam, camera: w.camera, view: framing }), flick = flicker(); // CAMERA
