@@ -19,7 +19,7 @@ export const LINES = [
   L(25.0, 27.9, 'magda', 'They did not forget to invite me, dear.', '亲爱的，他们没有忘记邀请我。'),
   L(28.6, 32.1, 'teller', 'I made every dress in this house. And I was so afraid to die.', '这屋里的每件衣裳都是我缝的。而我，好怕死。'), L(32.3, 35.4, 'teller', 'Then I saw it: a golden thread in everyone. All their years.', '后来我看见了：每个人心里都有一根金线，那是他们的岁月。'),
   L(35.6, 38.6, 'teller', 'So I made each guest a hat, with a little hook inside.', '于是我给每位客人做了一顶帽子，里面藏着小钩子。'), L(39.0, 41.2, 'teller', 'At midnight, I pulled.', '午夜十二点，我轻轻一拉。'), L(42.0, 45.0, 'teller', 'I sewed their smiles shut. Nobody likes screaming at a party.', '我把他们的笑容缝了起来。派对上，谁也不爱听尖叫。'),
-  L(46.4, 49.2, 'teller', 'Only one girl got away. The roses closed around her.', '只有一个女孩逃掉了。玫瑰把她围了起来。'), L(49.6, 52.4, 'teller', 'The thorns were never her prison. They kept me out.', '荆棘从来不是她的牢笼，是用来挡我的。'),
+  L(47.5, 50, 'teller', 'Only one girl got away. The roses closed around her.', '只有一个女孩逃掉了。玫瑰把她围了起来。'), L(50.1, 52.6, 'teller', 'The thorns were never her prison. They kept me out.', '荆棘从来不是她的牢笼，是用来挡我的。'),
   L(53.8, 57.1, 'magda', 'Ten years from each of them. How many do you have?', '他们每人给了我十年。你有多少年呢？'),
   L(66.4, 68.9, 'guests', 'Stay, Magda. We saved you a place.', '别走，玛格达。我们给你留了位子。'), L(70.0, 72.6, 'teller', 'No. Wait. This is not how I tell it.', '不。等等。我不是这样讲的。'),
   L(75.6, 78.6, 'gold', 'Once, there were guests who finally went home.', '从前，有一群客人，终于回家了。'),

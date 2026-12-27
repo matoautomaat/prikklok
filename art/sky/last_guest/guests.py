@@ -7,7 +7,7 @@ from PIL import Image
 from scipy import ndimage as nd
 from scipy.interpolate import PchipInterpolator as Curve
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '../../../web/sky/assets/rose'); W, H, UP = 512, 820, 2; w, h = W*UP, H*UP; px = 2/w
-X, Y = np.meshgrid(np.linspace(-1, 1, w), np.linspace(2.0, -1.2, h)); ax = np.abs(X); EX, EY = .168, .325
+X, Y = np.meshgrid(np.linspace(-1, 1, w), np.linspace(2.0, -1.2, h)); ax = np.abs(X); Xg, Yg = X, Y; EX, EY = .168, .325
 ss = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1)); bump = lambda d, s: np.exp(-(d/s)**2); hyp = np.hypot
 hexa = lambda s: np.array([int(s[i:i+2], 16) for i in (1, 3, 5)])/255.; lerp = lambda a, b, k: a+(b-a)*np.clip(k, 0, 1)[..., None]
 def noise(size, seed, sx=1., sy=1.):
@@ -28,6 +28,7 @@ def lines(wr, pts, depth, width):
     for i in range(39): a, b = q[i], q[i+1]; e = b-a; u = np.clip(((P-a) @ e)/max(e @ e, 1e-9), 0, 1); d = np.linalg.norm(P-a-u[..., None]*e, axis=-1); m = d < best; best[m] = d[m]; at[m] = (i+u[m])/39
     wr[g] = np.maximum(wr[g], depth*np.exp(-(best/width)**2)*np.sin(np.pi*np.clip(at*.94+.06, 0, 1))**.6)
 def make(n, o):
+    X, Y = Xg, Yg
     G = Guest(); r = np.random.default_rng(100+n); man, age, thin, magda = o['man'], o['age'], o['thin'], o.get('magda'); wx = o.get('wide', 1.)
     dust = hexa(o['cloth']); dust2 = hexa(o['cloth2']); hair = hexa(o['hair'])
     # ---- the body: stiff, straight, both shoulders at the same height
@@ -99,29 +100,31 @@ def make(n, o):
     if st == 'curls': zz += .02*np.cos(X*60)*bump(Y-hl-.03, .05)
     G.lay(cap, zz, np.ones((h, w, 3))*hair*(1+.13*warp1(sq, 130, 54+n)+.09*warp1(sq, 330, 55+n))[..., None]*.80, .6, .025)
     # ---- the hat: a paper cone that has stood in the damp for a hundred years
+    sl = o.get('slip', 0.); sx, sy = sl*.30, -abs(sl)*.10; X, Y = (Xg-sx)*np.cos(sl)-(Yg-.765-sy)*np.sin(sl), .765+(Xg-sx)*np.sin(sl)+(Yg-.765-sy)*np.cos(sl)
     lean, hb0, ht = o['lean'], .765, .80+.10*o.get('high', 0); t = np.clip((Y-hb0)/ht, 0, 1); dent = o.get('dent', .5); cx = lean*(.12*t+.34*t**2.2)+.03*dent*np.sin(t*9+n)*t; wd = (.265*wx)*(1-t)**.93*(1+.10*dent*np.sin(t*15+n*2)*(1-t))+.012; q = (X-cx)/wd; m = edge(np.abs(q)-1, .02)*edge(hb0-.045*(1-np.clip(q, -1, 1)**2)-Y+.0)*edge(Y-hb0-ht); cr = noise(.045, 60+n, 1.6, .7); crs = np.abs(noise(.07, 61+n)); Zh = .24*np.sqrt(np.clip(1-np.clip(np.abs(q), 0, 1)**2, 0, 1))*(1-.8*t)+.005*cr*dent-.012*ss(.12, 0, crs)*dent+.0012*noise(.006, 62+n); Zh -= .055*dent*bump(hyp((q-.25)*wd, Y-hb0-.30*ht), .08)
     a_, b_ = hexa(o['hat']), hexa(o['hat2']); stp = ss(-.12, .12, np.sin((np.arcsin(np.clip(q, -1, 1))*.9+t*7.0)*2.0)+.10*noise(.02, 63+n)); Ch = lerp(np.ones((h, w, 3))*a_, b_, stp); Ch = Ch*(1+.09*noise(.05, 64+n)-.25*ss(.10, 0, crs))[..., None]; Ch = lerp(Ch, hexa('#4b4034'), .45*ss(.6, 1.8, noise(.11, 65+n))+.35*ss(.18, 0, t)); G.lay(m, Zh, Ch, .8, .04)
     by_ = hb0-.045*(1-np.clip((X-cx)/(.285*wx), -1, 1)**2); fr = .012*warp1(X, 220, 66+n); m = edge(np.abs(Y-by_)-.021-fr, .006)*edge(np.abs(X)-.285*wx, .008); G.lay(m, .26*np.sqrt(np.clip(1-(X/(.30*wx))**2, 0, 1))+.012*warp1(X+.1*Y, 200, 67+n), np.ones((h, w, 3))*hexa('#6a5f4c')*(1+.2*warp1(X, 260, 68+n))[..., None], .7, .03)
-    tx, ty = lean*.46+.03*dent*np.sin(9+n), hb0+ht; q = hyp(X-tx, Y-ty)/.045+.16*warp1(np.arctan2(Y-ty, X-tx), 30, 69+n)*.5; G.lay(edge(q-1, .25), .05*np.sqrt(np.clip(1-q**2, 0, 1))+.01*noise(.008, 70+n), np.ones((h, w, 3))*hexa('#77684a'), .4, .02); G.tip = (tx, ty+.03)
+    tx, ty = lean*.46+.03*dent*np.sin(9+n), hb0+ht; q = hyp(X-tx, Y-ty)/.045+.16*warp1(np.arctan2(Y-ty, X-tx), 30, 69+n)*.5; G.lay(edge(q-1, .25), .05*np.sqrt(np.clip(1-q**2, 0, 1))+.01*noise(.008, 70+n), np.ones((h, w, 3))*hexa('#77684a'), .4, .02); G.tip = (tx*np.cos(sl)+(ty+.03-.765)*np.sin(sl)+sx, .765+sy-tx*np.sin(sl)+(ty+.03-.765)*np.cos(sl))
     return G
-P = [dict(man=0, age=.35, thin=.9, cloth='#5b5562', cloth2='#8d8672', hair='#4a4038', style='bun', lean=.5, hat='#7a4a44', hat2='#a3967a', dent=.6), dict(man=1, age=.95, thin=.8, cloth='#3e3d42', cloth2='#6d6250', hair='#8f8b84', style='bald', beard='w', lean=-.4, hat='#5c5a63', hat2='#9a8f76', nose=1.25, dent=.9, wide=1.02),
+P = [dict(man=0, age=.35, thin=.9, cloth='#5b5562', cloth2='#8d8672', hair='#4a4038', style='bun', lean=.5, hat='#7a4a44', hat2='#a3967a', dent=.6), dict(man=1, age=1.7, thin=1.15, open=1.12, cloth='#3e3d42', cloth2='#6d6250', hair='#b3aea4', style='bald', beard='w', lean=-.4, hat='#5c5a63', hat2='#9a8f76', nose=1.25, dent=.9, wide=1.02),
      dict(man=0, age=.85, thin=.6, cloth='#6b5a55', cloth2='#97907c', hair='#8e8a86', style='curls', lean=-.6, hat='#6b5a42', hat2='#a59a80', dent=.8, wide=1.05), dict(man=1, age=.45, thin=1., cloth='#4a4642', cloth2='#7a6f58', hair='#3b332e', style='part', beard='m', lean=.35, hat='#7d4b45', hat2='#a09379', dent=.5, wide=.95),
      dict(man=0, age=.30, thin=1., cloth='#5a6058', cloth2='#8a8470', hair='#5d4b3a', style='loose', lean=.2, hat='#56606a', hat2='#a3987e', dent=.9, wide=.95), dict(man=1, age=.65, thin=.7, cloth='#4b4350', cloth2='#6a5c50', hair='#5f574e', style='back', beard='mw', lean=-.55, hat='#745046', hat2='#998d72', dent=.7, wide=1.04, nose=1.1),
-     dict(man=1, age=.30, thin=.95, cloth='#45484a', cloth2='#7c735e', hair='#45392f', style='back', lean=.6, hat='#5f584a', hat2='#a2967c', dent=1.), dict(man=0, magda=1, age=1., thin=.45, cloth='#77684a', cloth2='#8a5a3a', hair='#cfc9c0', style='old', lean=.3, hat='#8e3a3a', hat2='#c0ae86', skin='#cda88e', dent=.5, wide=1.08, open=1.42, nose=1.15)]
-def hand(n): # an old hand laid over a shoulder from behind: x -1 .. 1, y -1.2 .. 2.0 in the same cell, half as big again as life so that it is cut out finely; the fingers hang down
+     dict(man=1, age=.30, thin=.95, cloth='#45484a', cloth2='#7c735e', hair='#45392f', style='back', lean=.6, slip=.42, hat='#5f584a', hat2='#a2967c', dent=1.), dict(man=0, magda=1, age=1., thin=.45, cloth='#77684a', cloth2='#8a5a3a', hair='#cfc9c0', style='old', lean=.3, hat='#8e3a3a', hat2='#c0ae86', skin='#cda88e', dent=.5, wide=1.08, open=1.42, nose=1.15)]
+def hand(n): # an old hand laid over a shoulder from behind: x -1 .. 1, y -1.2 .. 2.0 in the same cell, half as big again as life so that it is cut out finely; the fingers hang down. From the knuckles on it bends away over the shoulder, to the one who stands behind
+    Y = np.where(Yg > .42, .42+(Yg-.42)*2.3, Yg); back = np.clip(Yg-.36, 0, 1); up = lambda y: y if y < .42 else .42+(y-.42)/2.3
     r = np.random.default_rng(n); Z = np.full((h, w), -9.); wr = np.zeros((h, w)); nail = np.zeros((h, w)); smooth = lambda a, b, k: np.logaddexp(a*k, b*k)/k
     def bone(p, q, ra, rb, z=0.): e = np.array(q)-np.array(p); t = np.clip(((X-p[0])*e[0]+(Y-p[1])*e[1])/(e @ e), 0, 1); rad = ra+(rb-ra)*t; d = hyp(X-p[0]-t*e[0], Y-p[1]-t*e[1])/rad; return np.where(d < 1.25, z+rad*np.sqrt(np.clip(1-d**2, 0, 1)), -9.)
     Z = np.maximum(bone((.02, .55), (.0, 1.5), .30, .24, -.08), bone((-.16, .45), (.18, .50), .22, .22, -.05))
     for i, (x, l, sp) in enumerate([(-.33, .80, -.17), (-.11, 1.0, -.05), (.12, .98, .05), (.33, .76, .16)]):
-        a = np.array([x, .40]); b = a+np.array([sp*.5, -.42*l]); c = b+np.array([sp*.25, -.34*l]); d = c+np.array([-sp*.05, -.26*l])
-        for p, q, ra, rb in ((a, b, .100, .078), (b, c, .080, .064), (c, d, .064, .046)): Z = np.maximum(Z, bone(p, q, ra, rb, .02))
-        for p, ra in ((a, .118), (b, .094), (c, .074)): Z = np.maximum(Z, .03+ra*np.sqrt(np.clip(1-(hyp(X-p[0], (Y-p[1])*.9)/ra)**2, 0, 1))-(hyp(X-p[0], Y-p[1]) > ra)*9)
-        nail = np.maximum(nail, edge(hyp((X-d[0])/.034, (Y-d[1]-.012)/.062)-1, .12)); lines(wr, [(x*.55, 1.0), (x*.8, .7), (x, .42)], .9, .020)
+        a = np.array([x, .40]); b = a+np.array([sp*.5, -.50*l]); c = b+np.array([sp*.25, -.41*l]); d = c+np.array([-sp*.05, -.30*l])
+        for p, q, ra, rb in ((a, b, .086, .066), (b, c, .068, .054), (c, d, .054, .038)): Z = np.maximum(Z, bone(p, q, ra, rb, .02))
+        for p, ra in ((a, .108), (b, .083), (c, .065)): Z = np.maximum(Z, .03+ra*np.sqrt(np.clip(1-(hyp(X-p[0], (Y-p[1])*.9)/ra)**2, 0, 1))-(hyp(X-p[0], Y-p[1]) > ra)*9)
+        nail = np.maximum(nail, edge(hyp((X-d[0])/.034, (Y-d[1]-.012)/.062)-1, .12)); lines(wr, [(x*.55, up(1.0)), (x*.8, up(.7)), (x, .42)], .9, .020)
         for p in (b, c):
             for k in (-1, 0, 1): lines(wr, [(p[0]-.06, p[1]+.026*k), (p[0], p[1]+.026*k+.008), (p[0]+.06, p[1]+.026*k)], .8, .008)
-    Z = np.maximum(Z, bone((-.36, .60), (-.62, .22), .115, .085, -.03)); Z = np.maximum(Z, bone((-.62, .22), (-.66, -.08), .082, .055, -.03)); nail = np.maximum(nail, edge(hyp((X+.66)/.036, (Y+.06)/.058)-1, .12)); m = nd.gaussian_filter((Z > -.2).astype(float), 1.0); Z = np.where(Z < -.2, -.2, Z); Z = nd.gaussian_filter(Z, 5)+.030*nd.gaussian_filter(wr*(Y > .4), 3)-.012*nd.gaussian_filter(wr*(Y <= .4), 2)+.0010*noise(.02, 5)
+    Z = np.maximum(Z, bone((-.36, .60), (-.62, .22), .115, .085, -.03)); Z = np.maximum(Z, bone((-.62, .22), (-.66, -.08), .082, .055, -.03)); nail = np.maximum(nail, edge(hyp((X+.66)/.036, (Y+.06)/.058)-1, .12)); m = nd.gaussian_filter((Z > -.2).astype(float), 1.0); Z = np.where(Z < -.2, -.2, Z); Z = nd.gaussian_filter(Z, 5)+.030*nd.gaussian_filter(wr*(Y > .4), 3)-.012*nd.gaussian_filter(wr*(Y <= .4), 2)+.0010*noise(.02, 5)-1.1*back**1.6
     C = np.ones((h, w, 3))*hexa('#aca395'); C = lerp(C, hexa('#7a727c'), .35+.2*noise(.08, 6)); C = lerp(C, hexa('#66647a'), .5*wr*(Y > .4)); C = lerp(C, hexa('#5d4c48'), .5*wr*(Y <= .4)); C = lerp(C, hexa('#8d8272'), .9*nail); C = lerp(C, hexa('#4a3a34'), .6*np.clip(nd.gaussian_filter(nail, 5)-nail, 0, 1))
-    G = Guest(); G.lay(m, Z, C, .5); cu = edge(np.abs(X-.01)-.36-.05*np.clip(Y-.95, 0, 1))*edge(.92+.02*np.sin(X*40)-Y); G.lay(cu, .30*np.sqrt(np.clip(1-(X/.45)**2, 0, 1))+.012*np.sin(X*40), np.ones((h, w, 3))*hexa('#8d8670'), .7, .04); co = edge(np.abs(X-.01)-.42-.05*np.clip(Y-1.05, 0, 1))*edge(1.08-Y); G.lay(co, .34*np.sqrt(np.clip(1-(X/.52)**2, 0, 1))+.01*noise(.08, 7), np.ones((h, w, 3))*hexa('#3e3b40'), .7, .04); return G
+    G = Guest(); G.lay(m, Z, C, .5); cu = edge(np.abs(X-.01)-.36-.05*np.clip(Y-.95, 0, 1))*edge(.92+.02*np.sin(X*40)-Y); G.lay(cu, -1.1*back**1.6+.30*np.sqrt(np.clip(1-(X/.45)**2, 0, 1))+.012*np.sin(X*40), np.ones((h, w, 3))*hexa('#8d8670'), .7, .04); co = edge(np.abs(X-.01)-.42-.05*np.clip(Y-1.05, 0, 1))*edge(1.08-Y); G.lay(co, -1.1*back**1.6+.34*np.sqrt(np.clip(1-(X/.52)**2, 0, 1))+.01*noise(.08, 7), np.ones((h, w, 3))*hexa('#3e3b40'), .7, .04); return G
 if __name__ == '__main__':
     which = [int(a) for a in sys.argv[3:]] or list(range(8)); small = lambda q: q.reshape(H, UP, W, UP, -1).mean((1, 3)); byte = lambda q: (np.clip(q, 0, 1)*255+.5).astype(np.uint8); S, F, V, tips = np.zeros((H*2, W*4, 4)), np.zeros((H*2, W*4, 4)), [], []
     from concurrent.futures import ProcessPoolExecutor
