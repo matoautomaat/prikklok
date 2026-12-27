@@ -106,7 +106,7 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
     if (step === 'boss' && me.y > PLACES.arena.y - 6) return PLACES.arena; return night.spot(step);
   }
   const R = {
-    get near() { return near; }, get free() { return night.free; }, get her() { return !!B; }, spot, night, get asks() { return talk.asks; }, get run() { return scene || due || night.striking || act?.k === 'dream'; }, /* no other fight now; hers may begin */ get hands() { return scene || !!act; }, get scene() { return scene || due; }, get view() { return act?.o.view ?? null; }, get film() { return film; }, get awake() { return k; }, get act() { return act?.k ?? null; }, show, K, parts: P, places: PLACES, jump: null,
+    get near() { return near; }, get free() { return night.free; }, get her() { return !!B; }, spot, night, get asks() { return talk.asks; }, get calm() { if (state().s !== STEP.chair || scene || me.y > 20) return false; const q = parts.resto?.told?.state; return !!(q?.chair?.on || q?.end) || away(PLACES.kneel) < 16; }, /* the chair, her thanks: only her, nothing else asks for you */ get run() { return scene || due || night.striking || act?.k === 'dream'; }, /* no other fight now; hers may begin */ get hands() { return scene || !!act; }, get scene() { return scene || due; }, get view() { return act?.o.view ?? null; }, get film() { return film; }, get awake() { return k; }, get act() { return act?.k ?? null; }, show, K, parts: P, places: PLACES, jump: null,
     stop() { talk.stop(); night.stop(); over(); act?.o.stop(); act = null; },
     update(dt) {
       if (gone) return; T += dt; near = null; const s = state(), quiet = !scene && busy(); talk.update(dt); body(); day(s, dt);

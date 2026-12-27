@@ -38,6 +38,7 @@ export const QUESTS = [{
   id: 'rose', sign: 'rose', land: 'haunt', title: ['The Hundred-Year Night', '百年长夜'],
   cards: { begin: ['The Hundred-Year Night', '百年长夜'], end: ['The forest is awake', '森林醒了'] },
   live: c => !!c.s.started,
+  day(c) { const s = night(c.s.tales?.rose, c.now); if (!isAwake(s, c.now)) return null; const m = Math.ceil((s.until - c.now) / 60000), h = Math.round(m / 60); return { text: ['The forest is awake', '森林醒了'], left: m > 90 ? [`${h} hours left`, `还有${h}小时`] : [`${m} min left`, `还有${m}分钟`] }; }, // done, and it stays in the line until the dusk
   truth: c => (night(c.s.tales?.rose, c.now).n ? ['Nobody forgot Magda. She sewed the hats, and lived on the years of her guests. One spool always rolls away: so the forest wakes for one day only.', '没有人忘记玛格达。帽子是她缝的，她靠客人们的岁月活着。总有一个线轴滚走，所以森林只醒来一天。'] : null), // only after film 3; until then everybody tells the lie
   read(c) { const s = night(c.s.tales?.rose, c.now), all = isAwake(s, c.now); return { all, begun: s.s > 0, done: [isDone(c.s.tales, 'thorn'), s.s > 0, s.s > 1, s.s > 2, s.s > 3, s.s > 4, false].map(q => all || q), moment: all ? 'end' : 'begin' }; }, // the dusk is back: it can be done again
   steps: [
@@ -54,7 +55,7 @@ export const questOf = id => QUESTS.find(q => q.id === id) || null;
 
 export function questAt(q, c) {
   if (!q.live(c)) return null; const { done, all, moment, begun = false } = q.read(c), n = all ? -1 : done.indexOf(false);
-  return { id: q.id, n, all, moment, truth: q.truth?.(c) ?? null, begun: !!begun && !all, steps: q.steps.map((o, i) => ({ id: o.id, text: o.text, sub: i === n ? o.sub?.(c) ?? null : null, done: done[i], now: i === n })) };
+  return { id: q.id, n, all, moment, truth: q.truth?.(c) ?? null, day: q.day?.(c) ?? null, begun: !!begun && !all, steps: q.steps.map((o, i) => ({ id: o.id, text: o.text, sub: i === n ? o.sub?.(c) ?? null : null, done: done[i], now: i === n })) };
 }
 export function cardOf(q, v, told) {
   const order = Object.keys(q.cards), i = order.indexOf(v.moment), key = k => `qu.${q.id}.${k}`; if (i < 0 || told(key(v.moment))) return null;

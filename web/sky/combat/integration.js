@@ -176,7 +176,7 @@ export function createHunt(context) {
   const armed = createArmed({ p, list: () => racing() ? [] : parts.wild?.list.values() || [], free: o => free(o) && !lets(o), hot: o => wants(o, aggro.mood(o)), straw: d => racing() ? null : yard?.near(p, d), giant: () => { if (racing()) return null; const n = lair?.near(); return n ? { d: n.d, tame: lair.bowed(n.g), hot: lair.mood(n.g.id) === 'red' } : beside.near(); } });
   let power = strength(), open = null, loose = null, waitFor = 0, told = false, lastEnd = 0, was = { x: p.x, z: p.z }, looked = 0;
   // Nobody may attack you now: you do something else, or your hands are not on the game.
-  const mayAttack = () => !blocked() && p.ground && !p.rail && !p.vine && !(p.dead > 0) && !document.hidden && idle() < AWAY && !peace() && !racing() && settled();
+  const mayAttack = () => !blocked() && p.ground && !p.rail && !p.vine && !(p.dead > 0) && !document.hidden && idle() < AWAY && !peace() && !parts.rose?.calm && !racing() && settled();
   // Who fights along: real neighbours of the same home, awake, near it and in its sight. How many depends on how strong you are.
   function pack(first, now) {
     if (first.wild.herd > 1) { const t = tickets.get([first.wild.id], now); return t ? whole.ready(first, o => t.ids.includes(o.wild.id)) : [first]; } // WHOLE: who strikes one of a pack has them all, also who sleeps, is shy or is only just coming
@@ -702,7 +702,7 @@ export function createHunt(context) {
     if (brawl !== wish) w.brawl = brawl = wish > brawl ? Math.min(wish, brawl + dt) : Math.max(wish, brawl - dt * .5);
     w.great = active && w.tier !== 'high' && F && (film.on || scene.on || GREAT(F.hero.action?.skill)) ? new Set(F.enemies.map(e => models.get(e.id)?.root)) : null; // SPEED: quiet.js
     steady.step(); const calm = active || !!rise?.on || !!kept?.on || waitFor > 0 && performance.now() - waitFor < 9000; const mood = calm ? active ? 2 : 1 : 0; if (hushed !== mood) { hushed = mood; still.fight = active; w.look.quiet = calm ? still : null; } // QUIET: scenery that is still on its way waits for a quiet moment, also while your first blow waits
-    look(dt); moods.update(!active && !blocked(), parts.wild?.list.values() || [], aggro.mood, p); packs.update(dt, !active && !blocked(), parts.wild?.list.values() || [], aggro.mood, p);
+    look(dt); moods.update(!active && !blocked() && !parts.rose?.calm, parts.wild?.list.values() || [], aggro.mood, p); packs.update(dt, !active && !blocked() && !parts.rose?.calm, parts.wild?.list.values() || [], aggro.mood, p);
     if (!active) {
       if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); armed.look(); view.mine?.(options.stats.skills); for (const id of options.stats.skills) if (classOf(id) === 'ultimate') finale.want(id); fetchFilm(); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
       if (cursor && !cursor.boss && !cursor.B) cursor = null; // it was put away since the last look
