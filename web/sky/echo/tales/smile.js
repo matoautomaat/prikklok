@@ -4,14 +4,14 @@
 //   The blink: art/sky/tales_lids.py grew the skin round her eyes over them, one small picture (3 kB). It is laid in an empty corner of her own picture, and only the lids look there.
 import { picture } from '../../fetch.js'; import { FULL, fuller } from './lids.js';
 const { abs, round, floor, min, max } = Math, step = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-export const FREE = { shuo: [72, 1448], una: [368, 1584] }, W = 256, H = 96, WIDE = 1024, HIGH = 1792, PAD = 0.06; // where nothing of her looks, in the large picture; whoever stands here smiles and blinks like this. Eira has painted pieces of her own (art/sky/eira_face.py)
+export const FREE = { shuo: [72, 1448], una: [368, 1584], sable: [426, 1692] }, W = 256, H = 96, WIDE = 1024, HIGH = 1792, PAD = 0.06; // where nothing of her looks, in the large picture; whoever stands here blinks like this, and who has a MOUTH below smiles too (Sable only blinks). Eira has painted pieces of her own (art/sky/eira_face.py)
 // a head that leans has a mouth that leans: where the middle of the painted mouth is, seen from the bone, how it slopes, and how much each corner goes up (hers right, hers left)
-const MOUTH = { shuo: [0.0012, 0.0013, 0.136, 1, 0.3], una: [-0.0005, 0.0003, 0.16, 0.95, 0.2] }, LEVEL = [0, 0, 0, 1, 1];
+const MOUTH = { shuo: [0.0012, 0.0013, 0.136, 1, 0.3], una: [-0.0005, 0.0003, 0.16, 0.95, 0.2] };
 export const LIFT = 0.0055, WIDER = 0.10;
 export const wants = (P, face) => (P.cradle ? (face === 'happy' || face === 'soft' ? 1 : 0.45) : face === 'soft' || (P.move === 'wave' && P.t > 0.15 && P.t < 2) ? 1 : 0);
 export function smiles(extras, parts) {
   const N = extras.bones?.human?.map(b => b[0]); if (!N) return; const head = N.indexOf('head'), bone = N.indexOf('smile');
-  for (const key in extras.folk) { const F = extras.folk[key]; if (!F.lids || !FREE[key]) continue; const m = F.rest[bone], [mx, my, lean, r, l] = MOUTH[key] || LEVEL, c = Math.cos(lean), s = Math.sin(lean);
+  for (const key in extras.folk) { const F = extras.folk[key]; if (!F.lids || !MOUTH[key]) continue; const m = F.rest[bone], [mx, my, lean, r, l] = MOUTH[key], c = Math.cos(lean), s = Math.sin(lean);
     for (const q of [parts[key], parts[key + '~'], parts[key + '-']]) { if (!q) continue; const { P, J, W } = q;
       for (let i = 0; i < q.v; i++) {
         const x = P[i * 3] - m[0] - mx, y = P[i * 3 + 1] - m[1] - my, side = x * c + y * s, dx = abs(side), dy = abs(y * c - x * s); if (dx > 0.045 || dy > 0.03 || P[i * 3 + 2] < m[2] - 0.05) continue;

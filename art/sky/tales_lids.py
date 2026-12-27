@@ -8,7 +8,7 @@ from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__)); WEB = os.path.join(HERE, '..', '..', 'web', 'sky'); W, H, PAD = 128, 96, .06
 # a lid that is fuller than the first one, for eyes with long corners: half its width, its upper and lower edge, in half sizes of the first lid (tales_lids.mjs has the same three and makes its shape);
 # and for each eye the line under the brow (height in the middle, slope): over it nothing is painted
-FULL = dict(shuo=(1.10, 1.20, 1.18), una=(1.10, 1.20, 1.18)); BROW = dict(shuo=((1.40, .625), (1.04, 0)), una=((1.29, .68), (1.06, 0)))
+FULL = dict(shuo=(1.10, 1.20, 1.18), una=(1.10, 1.20, 1.18), sable=(1.08, 1.20, 1.18)); BROW = dict(shuo=((1.40, .625), (1.04, 0)), una=((1.29, .68), (1.06, 0)), sable=((1.40, 0), (1.40, 0)))
 READ = """import fs from 'node:fs';import zlib from 'node:zlib';const {read}=await import(process.argv[1]+'/echo/folk_draw.js');let b=fs.readFileSync(process.argv[1]+'/assets/tales_'+process.argv[2]+'.pack');if(b[0]===31)b=zlib.gunzipSync(b);
 const {parts,extras}=read(new Uint8Array(b)),p=parts[process.argv[2]],a=x=>Array.from(x);process.stdout.write(JSON.stringify({B:extras.bones.human.map(b=>b[0]),P:a(p.P),U:a(p.U),J:a(p.J),I:a(p.I)}))"""
 def step(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -44,4 +44,4 @@ def one(who):
     f = f'{WEB}/assets/tales/lid_{who}.webp'; Image.fromarray(np.clip(out + .5, 0, 255).astype('u1')).save(f, quality=94, method=6); print(f, os.path.getsize(f), 'bytes')
 A = lambda *v: np.array(v, float)
 if __name__ == '__main__':
-    for w in sys.argv[1:] or ('shuo', 'una'): one(w)
+    for w in sys.argv[1:] or ('shuo', 'una', 'sable'): one(w)
