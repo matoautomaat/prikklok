@@ -40,6 +40,7 @@ export function createSlide(C, { start = () => {}, wet = false } = {}) { // wet:
     p.act = 0; if (!ride) p.slide = max(p.slide || 0, .3); // an animal keeps its feet under it and slides on them (ride_move.js)
   }
   const deep = (p, t) => p.y - floorAt(C, p.x + p.vx * t, p.z + p.vz * t, p.y + .4); // how far down it is, where you will be
+  const onward = (p, g, t) => { const x = p.x + p.vx * t, z = p.z + p.vz * t; return g.kind === 'land' && !!g.top && (!g.sd || g.sd(x, z, p.y) < 0) && g.top(x, z) > p.y - 3; }; // the land you stand on goes on there, also up a hill: then it is no edge
   // the slide you are on or just above; floor: how high it is there
   let floor = 0; function below(p) {
     for (const s of C.near(p.x, p.z)) { if (!slides(s)) continue; let y = s.cy; if (s.kind === 'ramp') { const k = ((p.x - s.cx) * s.ux + (p.z - s.cz) * s.uz) / s.lhz; if (abs(k) > 1.02 || abs((p.x - s.cx) * s.uz - (p.z - s.cz) * s.ux) > s.lhx) continue; y = (s.y0 + s.y1) / 2 + (s.y1 - s.y0) / 2 * clamp(k, -1, 1); } else if (abs(p.x - s.cx) > s.hx || abs(p.z - s.cz) > s.hz) continue; if (p.y >= y - .1 && p.y < y + 1) { floor = y; return s; } }
@@ -56,7 +57,7 @@ export function createSlide(C, { start = () => {}, wet = false } = {}) { // wet:
       } else if (S.on) { S.on = false; S.air = 0; S.out = RIDE.out + RIDE.run; }
       if (S.out > 0 && !S.on) { // you glide out, and stand up in a run
         S.out -= DT; const low = S.out > RIDE.run, ask = hypot(I.x, I.z), back = ask > .2 && v > .1 && (I.x * p.vx + I.z * p.vz) / (ask * v) < -.2;
-        if (g && v > 4 && deep(p, .4) > 3) { S.out = 0; p.slide = 0; } /* not over the edge: up on your feet at once */ else if (!g || v < 2 || !low && ask > .2) S.out = 0; else { if (low && !ride) p.slide = max(p.slide || 0, .1); if (low && back || ask <= .2) { I.x = p.vx / v; I.z = p.vz / v; } if (low) I.slide = false; }
+        if (g && v > 4 && deep(p, .4) > 3 && !onward(p, g, .4)) { S.out = 0; p.slide = 0; } /* not over the edge: up on your feet at once */ else if (!g || v < 2 || !low && ask > .2) S.out = 0; else { if (low && !ride) p.slide = max(p.slide || 0, .1); if (low && back || ask <= .2) { I.x = p.vx / v; I.z = p.vz / v; } if (low) I.slide = false; }
       }
       p.chute = S.on || S.out > RIDE.run;
     },

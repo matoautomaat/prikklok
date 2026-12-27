@@ -65,10 +65,14 @@ On both maps every country now has its own colour and the plank path lies on the
 The palace stands 106 m further out, on the open sea (`echo/snow/places.js`: `H`; what belongs to the shore, the song, the lantern, the screen, hangs on `SHORE` and did not move). A bridge of ice leads to it: 107 m along, about 17 seconds of running, up in a slow curve to 9 m above the water and down again, swinging 18 m to the west so that from the shore the whole palace stands free beside it. Two places to look out and a pavilion in the middle, four arches, lanterns that grow brighter near you.
 
 - `echo/snow/bridge_plan.js`: where it lies, what you stand on, the railing (it holds you, nobody hangs on it), and where you come back when you fall: on the bridge, beside the place where you fell. `echo/snow/bridge.js`: the picture.
-- The slide ends on a floe east of the palace; from there a short way over the ice leads back to the foot of the bridge.
+- The slide ends on a wide floe east of the palace; from there a short way over the ice leads back to the foot of the bridge.
+- After her song she walks home over it. Who runs ahead does not wait: while the lens does not see her she comes on behind you, and stands at her door about 11 seconds after you (`echo/snow/home_walk.js`, test `tests/sky/snow_home.test.mjs`).
+- Who was saved in the palace or on the bridge and comes back when it is gone wakes at the head of the bridge (`wake` in `places/skerry_bay.js`).
+- The far turtle with the castle has a spot of its own here (`OWN.skerry` in `echo/travel.js`), so that from the shore nothing hangs behind the palace.
 - In the film it runs out of her door towards the land with her last line. It melts with the palace, from the shore outwards.
-- Test: `tests/sky/snow_bridge.test.mjs`. [On the bridge](bridge-walk.webp), [from the palace](bridge-palace.webp), [a clip of the walk](bridge-walk.mp4).
-- Weight at low, twelve places in eight directions each: at most 63 drawings and 122 000 triangles.
+- Test: `tests/sky/snow_bridge.test.mjs`. [On the bridge](bridge-walk.webp), [from the palace](bridge-palace.webp), [a clip of the walk with its sound](../style/ice-bridge-walk.mp4) (picture and sound were taken in two runs over the same way and laid together).
+- Weight at low, eight directions each: at her door at most 57 drawings and 111 000 triangles with the bridge in view, on the terrace 59 and 117 000. What lies under the great roof is not drawn when you stand on it (`echo/snow/seen.js`). Two owners together: at most 110 000 (`tests/play/snow_side.mjs`: side by side on the bridge, the terrace and the floe, running over it, one falls).
+- With you, the ice princess, her snowman, a second princess and a friend, both of you riding, at her door: at most 117 000 lying (844x390) and 96 000 upright (390x844) (`tests/play/snow_end.mjs`). With the princess beside you, behind you or in your arms over the bridge: at most 114 000 (`tests/play/snow_carry.mjs`).
 - Who has no such palace never sees a friend standing on the open sea: he fades with his first steps on the bridge (`echo/snow/haze.js`).
 
 ## What moves, and what does not

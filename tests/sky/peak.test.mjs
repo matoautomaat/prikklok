@@ -131,7 +131,7 @@ function net(from, { jump = false, to = null, n = 30000, G = 0.9 } = {}) { // ev
   const seen = new Set([key()]), line = [{ x: p.x, y: p.y, z: p.z }], far = () => (to ? hypot(p.x - to.x, p.y - to.y, p.z - to.z) : 9);
   for (let i = 0; i < line.length && i < n; i++) for (let k = 0; k < 8; k++) for (const J of jump ? [0, 1] : [0]) {
     put(line[i]); for (let j = 0; j < (J ? 90 : 14); j++) { run(sin(k * PI / 4), cos(k * PI / 4)); I.jump = !!J && (j < 18 || j > 26 && j < 44); step(); if (p.dead > 0 || J && j > 6 && p.ground) break; }
-    if (!p.ground || p.dead > 0) continue; if (far() < 1.4) return true; const id = key(); if (!seen.has(id)) { seen.add(id); line.push({ x: p.x, y: p.y, z: p.z }); } }
+    if (!p.ground || p.dead > 0 || p.x > 56 /* the young turtle beside it: no dish needs it, and it would eat the whole search */) continue; if (far() < 1.4) return true; const id = key(); if (!seen.has(id)) { seen.add(id); line.push({ x: p.x, y: p.y, z: p.z }); } }
   return to ? false : line;
 }
 test('every dish of the mountain can be reached, and from each you come back to the camp', () => {

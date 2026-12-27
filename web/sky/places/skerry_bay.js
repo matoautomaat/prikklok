@@ -13,6 +13,8 @@ export function shore(a) {
 }
 // how far you see the water. Before the land it ends at the shore; on the open side it goes on, and there it falls
 export function brim(a) { a = a > PI ? a - 2 * PI : a; const b = a < LAND.from ? a + 2 * PI : a, k = step(LAND.to, LAND.to + .42, b) * step(2 * PI + LAND.from, 2 * PI + LAND.from - .42, b); return shore(a) + k * (9.4 + 3.7 * sin(b * 3 + .4) + 2.1 * sin(b * 7 + 2) + .9 * sin(b * 13)); }
+// who was saved in the palace of ice or on the long bridge to it, and comes back when it is gone: at the head of the bridge. null: not over this sea
+export const wake = (x, z) => (x > BAY.x - 40 && x < BAY.x + 52 && z < BAY.z + 19 && z > BAY.z - 146 ? [BAY.x, BAY.z + 22] : null);
 export const wet = (x, z) => { const d = hypot(x -= BAY.x, z -= BAY.z); return d < 19 || d < 50 && d < brim(atan2(x, z)); }; // world places
 // what you stand on: the ground of the land, with the bay cut out of it. back: so far behind the edge it goes down already
 export const dip = (top, back = 0) => (x, z) => {

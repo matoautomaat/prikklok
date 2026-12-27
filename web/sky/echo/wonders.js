@@ -72,6 +72,8 @@ function stay(C, x, y, z, r, h) {
 
 // ------------------------------------------------------------ a tune that is sung to you and that you walk after it
 // pads: [{ x, y, z }] in the order of the notes 0..4. ring(i, k): it sounds and lights up. done(tune). Step on them: no button, no hurry, a wrong one only begins again.
+// The shell you walk up is built of thin slices, and thin things do not stop the lens: beside it you stood behind the shell and did not see yourself. Together they are one hill.
+export function oneHill(C, q) { for (const s of C.solids) if (s.kind === 'cyl' && s.look === 'none' && s.x === q.x && s.z === q.z) s.lens = true; }
 export function createTune({ pads, touch, tune, ring, done, wrong }) {
   const HOLD = 0.17; // so long on one spot, s: who only runs across a pad does not play it, and a jump onto it plays it once
   let mode = 'rest', t = 0, i = 0, on = -1, stay = 0, air = 0, rung = false, miss = 0, T = null; const got = [];
@@ -173,7 +175,7 @@ export async function createWonders({ W, C, w, look = w.look, fx = w.fx, audio, 
     } };
   };
 
-  part('sleeper', q => {
+  part('sleeper', q => { oneHill(C, q);
     const o = new THREE.Group(), body = mesh(S.g.sleeper, mat({ kind: 'stone', map: S.map, gloss: 0.3 }), true), far = mesh(S.g.sleeper_far, mat({ kind: 'plain', vertexColors: true })), eg = new THREE.SphereGeometry(1, 14, 10), lid = new THREE.MeshBasicMaterial({ color: '#ffb64a' }), dark = new THREE.MeshBasicMaterial({ color: '#2a1a10' }), eye = new THREE.Group(), s = Math.sin(q.yaw), c = Math.cos(q.yaw), spot = (x, z) => ({ x: q.x + x * c + z * s, z: q.z - x * s + z * c }); own.push(eg, lid, dark);
     const ball = new THREE.Mesh(eg, lid), pupil = new THREE.Mesh(eg, dark); ball.scale.set(0.15, 0.2, 0.3); pupil.scale.set(0.05, 0.13, 0.12); pupil.position.set(0.115, 0, 0.1); eye.add(ball, pupil); eye.position.set(...EYE.at); eye.rotation.y = EYE.turn; o.add(body, far, eye); o.position.set(q.x, q.y, q.z); o.rotation.y = q.yaw; G.add(o); const h = spot(0, 7), pads = [0, 1, 2, 3, 4].map(i => { const a = (i - 2) * 0.42, p = spot(Math.sin(a) * 4.3, 6.6 + Math.cos(a) * 4.3); return { ...p, y: floorAt(C, p.x, p.z, q.y + 2), yaw: q.yaw + a }; }); stay(C, h.x, q.y + 1.7, h.z, 1.05, 1.9); let open = 0, wake = 0;
     const bells = singers(q, S.g.bell, pads, 0.75, { size: () => 1.25, high: 0.75, done(l) { wake = 16; sound().play('call', { species: 'mosso', stage: 1, pitch: 0.55, vol: 1 }); thank(q, h.x, q.y + 2.6, h.z, l); } });

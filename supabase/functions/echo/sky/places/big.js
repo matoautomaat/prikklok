@@ -74,6 +74,7 @@ export function settle(C, was) {
   const yaw = was.yaw || 0; let { x, y, z } = was, old = (was.edition || 1) < (C.edition || 1);
   if (!old && abs(floorAt(C, x, z, y + .6) - y) < 1.2 && !inside(C, x, z, y + .1, -.1)) return { x, y, z, yaw }; // nothing changed here
   if (old) { let m = null, d = 1e9; for (const q of C.moved || []) { const e = hypot(q.from[0] - x, q.from[1] - z) - q.r; if (e < d) { d = e; m = q; } } if (m) { x += m.to[0] - m.from[0]; z += m.to[1] - m.from[1]; } }
+  const w = !old && C.wake?.(x, z); if (w) { [x, z] = w; y = 0; } // over water that was a palace or a bridge: at the head of its way
   for (const [most, wide] of old ? [[14, 60], [80, 60]] : [[3, 12], [80, 60]]) for (let r = 0; r <= wide; r += r < 6 ? 1 : 2) for (let i = 0, n = r ? ceil(r * 2.2) + 5 : 1; i < n; i++) { const a = i / n * 2 * PI, u = x + sin(a) * r, v = z + cos(a) * r, f = safe(C, u, v, min(y, 60), most); if (f != null) return { x: u, y: f, z: v, yaw }; } // first at your own height, then whatever lies below you
   const s = C.start; return { x: s.x, y: s.y, z: s.z, yaw: s.yaw };
 }

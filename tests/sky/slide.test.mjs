@@ -13,7 +13,8 @@ import { PerspectiveCamera, Vector3 } from '../../web/vendor/three-0.188.0/three
 const load = async n => (await import(`../../web/sky/places/${n}.js`)).makeCourse({ level: 2 }), palace = await load('skerry'), bell = await load('bellwater'), peak = await load('peak'); bell.late(); /* the road round the rock */ [...place(H), ...bridge()].map(s => palace.more(s)); /* the floe under the slide comes with them, as in run.js */
 const ramps = C => C.solids.filter(s => s.surf === 'slide' && s.kind === 'ramp' && !s.gone), top = s => (s.y1 > s.y0 ? 1 : -1), named = (C, n) => ramps(C).filter(s => s.name === n).sort((a, b) => Math.max(b.y0, b.y1) - Math.max(a.y0, a.y1));
 const pal = palace.near(H.x + 11.5, H.z - 6).find(s => s.surf === 'slide'); // it is put there later
-const SLIDES = [['the palace', palace, pal, .5], ['the bell tower', bell, named(bell, 'chute')[0], 6.4], ['the hole in the rock', bell, named(bell, 'tunnel')[0], 16.3], ['the first water slide', peak, ramps(peak)[0], null], ['the second water slide', peak, ramps(peak)[1], null]];
+const water = ramps(peak).filter(s => !s.name); // the two in the mountain have no name
+const SLIDES = [['the palace', palace, pal, .5], ['the bell tower', bell, named(bell, 'chute')[0], 6.4], ['the hole in the rock', bell, named(bell, 'tunnel')[0], 16.3], ['the first water slide', peak, water[0], null], ['the second water slide', peak, water[1], null], ['the snow slide on the Daughter\'s Back', peak, named(peak, 'snowslide')[0], null]];
 
 function ride(C, s, hand = () => ({}), { n = 1500, at = .8, o = {}, end = true } = {}) {
   const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }), S = createSlide(C), I = { x: 0, z: 0, jump: false, slide: false, use: false }, k = top(s) * at, y = (s.y0 + s.y1) / 2 + (s.y1 - s.y0) / 2 * k; W.online = true;
