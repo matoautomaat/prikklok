@@ -2,7 +2,7 @@
 //   create(K) -> { play(done), stop(), update(dt), late(dt), dispose(), ready, T, pose(T) }
 //   play(done): done('end') or done('skip') exactly once     stop(): over at once -> done('skip')     dispose(): everything given back, also in the middle     pose(T): one moment without the clock, for a picture
 // Up to second TURN the film draws its own stage in the place of the land: one shot at a time, the land itself rests. In the white moment the stage goes and the real land is there, awake,
-// and the lens comes down to you on PLACES.you. The clock is that of the waltz (K.part('sound').T); without it the film counts by itself.
+// and the lens comes down to you on PLACES.you. The clock is that of the waltz (song.js, cues.js); it also runs without a sound.
 import { THREE, V, clamp, ease, mix } from './wood_paint.js';
 import { createWood, SHOTS } from './wood.js';
 import { loadLand } from './wood_land.js';
@@ -12,14 +12,16 @@ import { lady } from './wood_lady.js';
 import { createFolk } from '../folk.js';
 import { MOVES } from '../folk_moves.js';
 import '../tales/looks.js';
+import { createSong } from './song.js';
+import { CUES } from './cues.js';
 import { WORDS } from './texts.js';
-export const TURN = 65, END = 75, SAID = [68.75, 73.4];
+export const TURN = CUES.light, END = 75, SAID = [CUES.words, 73.4];
 const CSS = `.rosefilm{position:absolute;inset:0;pointer-events:none;z-index:60;color:#fffdf4;user-select:none;-webkit-user-select:none}.rosefilm s{position:absolute;inset:0;background:#000;opacity:0}.rosefilm s+s{background:#fffdf2}.rosefilm p{position:absolute;left:6%;right:6%;bottom:max(7%,env(safe-area-inset-bottom));margin:0;text-align:center;opacity:0;text-shadow:0 1px 3px #23401c,0 0 14px #23401ccc}.rosefilm b{display:block;font:600 clamp(24px,9vmin,54px)/1.2 "PingFang SC","Noto Sans SC","Microsoft YaHei",serif;letter-spacing:.12em}.rosefilm i{display:block;font:500 clamp(17px,6.4vmin,40px)/1.35 system-ui,-apple-system,'Segoe UI',sans-serif}.rosefilm button{position:absolute;pointer-events:auto;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));min-width:44px;height:36px;padding:0 13px;border:1px solid #ffffff55;border-radius:18px;background:#1a162a88;color:#fbf7ff;font:500 13px/1 inherit}`;
 export function create(K) {
-  const w = K.w, low = K.low, cam = w.camera, lens = new THREE.PerspectiveCamera(40, 2, .05, 400), kit = {}; let F = null, L = null, light = null, gone = false, on = false, T = 0, done = null, box = null, own = null, out = 0, stage = false, queue = [], made = null, fail = null, awake = -1;
+  const w = K.w, low = K.low, cam = w.camera, lens = new THREE.PerspectiveCamera(40, 2, .05, 400), kit = {}; let F = null, L = null, light = null, gone = false, on = false, T = 0, done = null, box = null, own = null, out = 0, stage = false, song = null, queue = [], made = null, fail = null, awake = -1;
   const ready = new Promise((yes, no) => { made = yes; fail = no; }); ready.catch(() => {});
   (async () => {
-    F = createWood({ low, kit, still: K.still }); light = createLight(K.look, F.scene); const [land, wings, her] = await Promise.all([loadLand(K.look), loadWings({ low }), lady({ createFolk, MOVES, look: K.look, w: { scene: F.scene, look: K.look, camera: lens, renderer: w.renderer } })]);
+    F = createWood({ low, kit, still: K.still }); light = createLight(K.look, F.scene); song = createSong(K); const [land, wings, her] = await Promise.all([loadLand(K.look), loadWings({ low }), lady({ createFolk, MOVES, look: K.look, w: { scene: F.scene, look: K.look, camera: lens, renderer: w.renderer } }), song.load()]);
     if (gone) { her.F.dispose(); return; } kit.land = land; kit.wings = wings; L = her; kit.glide = L.glide; L.hide(); queue = [...SHOTS]; // one shot a picture is built, so that nothing stands still while you read or walk
   })().catch(e => { console.warn('sky: rose film 2', e?.message); fail(e); });
   function build() { const s = queue.shift(); if (!s) return; F.pose((s.from + s.to) / 2, lens); L?.hide(); if (queue.length) return; F.whole(true); light.on(); Promise.resolve(w.renderer.compileAsync ? w.renderer.compileAsync(F.scene, lens) : null).catch(() => {}).then(() => { made(); }); light.off(); F.whole(false); }
@@ -36,13 +38,13 @@ export function create(K) {
   function pose(t) { T = clamp(t, 0, END); if (!F || !kit.land) return; hold(); stage = T < TURN; wake(stage ? ease((T - 7.5) / 55) : 1); if (stage) { lens.aspect = cam.aspect; L?.hide(); F.pose(T, lens); } else real(T); if (!box) return;
     const h = K.still ? 0 : 1 - ease((T - TURN) / .75), k = Math.max(1 - clamp(T / 1.1), K.still ? F.dip(T) : 0); box.h.style.opacity = stage ? 0 : h; box.k.style.opacity = Math.max(k, out ? clamp(out / .35) : 0); box.p.style.opacity = clamp((T - SAID[0]) / .7) * clamp((SAID[1] - T) / .7); }
   function skip() { if (on && !out) out = 1e-6; }
-  function finish(how) { if (!on) return; on = false; K.part('sound')?.waltz?.(false); raise(how === 'skip'); wake(1); release(); const f = done; done = null; f?.(how); }
+  function finish(how) { if (!on) return; on = false; if (how === 'skip') song?.stop(.5); raise(how === 'skip'); wake(1); release(); const f = done; done = null; f?.(how); }
   return {
     ready, pose, F, get T() { return T; }, get on() { return on; },
-    play(f) { if (on) return; if (!kit.land) return f?.('end'); /* the pictures did not come: the story goes on */ on = true; done = f; T = out = 0; awake = -1; curtain(); wake(0); const s = K.part('sound'); Promise.resolve(s?.load?.()).catch(() => {}).then(() => { if (on) s?.waltz?.(true, { at: T }); }); },
+    play(f) { if (on) return; if (!kit.land) return f?.('end'); /* the pictures did not come: the story goes on */ on = true; done = f; T = out = 0; awake = -1; curtain(); wake(0); song.play(); },
     stop() { finish('skip'); },
-    update(dt) { if (queue.length && !gone) return build(); if (!on) return; const s = K.part('sound')?.T, n = Math.min(dt, .1); T += n; if (typeof s === 'number' && s > .05) T += Math.abs(s - T) > .3 ? s - T : (s - T) * .12; if (out) { out += n; if (out > .42) return finish('skip'); } if (T >= END) finish('end'); },
+    update(dt) { if (queue.length && !gone) return build(); if (!on) return; const n = Math.min(dt, .1), s = song.T; T += n; T += Math.abs(s - T) > .3 ? s - T : (s - T) * .12; /* smooth between two readings of the sound clock */ if (out) { out += n; if (out > .42) return finish('skip'); } if (T >= END) finish('end'); },
     late() { if (on) pose(T); },
-    dispose() { if (gone) return; gone = true; finish('skip'); release(); queue = []; light?.dispose(); L?.F.dispose(); F?.dispose(); F = L = null; },
+    dispose() { if (gone) return; gone = true; finish('skip'); { const s = song; song = null; s && setTimeout(() => s.dispose(), 2800); } /* the last tone rings on over the land */ release(); queue = []; light?.dispose(); L?.F.dispose(); F?.dispose(); F = L = null; },
   };
 }
