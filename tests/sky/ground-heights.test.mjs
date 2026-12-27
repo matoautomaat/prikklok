@@ -13,11 +13,15 @@ for (const land of LANDS) test(land + ': what a piece of land says about its hei
 test('a hill that a course adds later counts too', async () => {
   const C = (await import('../../web/sky/places/peak.js')).makeCourse(), g = C.solids[0], hi = g.top.hi; g.hills.push([0, 0, 9, 7]); assert.equal(g.top.hi, hi + 7); g.hills.push([5, 0, 9, -3]); assert.equal(g.top.lo, g.y - 3);
 });
+test('the rock of the caves is never nearer than its distance says, so steps can be left out', async () => {
+  const C = (await import('../../web/sky/places/peak.js')).makeCourse(); C.late(); const l = C.solids.filter(s => s.even); assert.equal(l.length, 2); let s = 7; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (const q of l) for (let i = 0; i < 20000; i++) { const x = q.x + (rand() * 2 - 1) * (q.hx + 9), z = q.z + (rand() * 2 - 1) * (q.hz + 9), a = rand() * 6.2832, r = i % 2 ? .3 : rand() * 9; assert.ok(Math.abs(q.sd(x, z) - q.sd(x + Math.sin(a) * r, z + Math.cos(a) * r)) <= r + 1e-9, [q.storey, x, z].join()); }
+});
 const SEEDS = [1, 2, 3, 4];
 test('whole fights with all eleven giants are the same with and without, and the one on the summit asks at least two thirds less', async () => {
   const play = async plain => {
     const R = await load(), out = {}, count = {}, done = new Set(); let asked = 0;
-    for (const id of ALL) { const { C } = R.C(id); if (!done.has(C)) { done.add(C); for (const s of C.solids) if (s.kind === 'land') { const f = s.top; s.top = Object.assign((x, z) => { asked++; return f(x, z); }, plain ? {} : { lo: f.lo, hi: f.hi }); } }
+    for (const id of ALL) { const { C } = R.C(id); if (!done.has(C)) { done.add(C); for (const s of C.solids) if (s.kind === 'land') { const f = s.top; s.top = Object.assign((x, z) => { asked++; return f(x, z); }, plain ? {} : { lo: f.lo, hi: f.hi }); if (plain) s.even = false; } }
       asked = 0; const l = out[id] = [];
       for (const seed of SEEDS) { const r = R.fight(id, seed % 2 ? 'good' : 'normal', { seed, watch(F) { if (F.frame % 10 === 0) { const p = F.player, q = F.primary; l.push([p.x, p.y, p.z, q.x, q.y, q.z, q.hp, F.hero.hp, !!F.target].join()); } } }); l.push(JSON.stringify(r)); }
       count[id] = asked; }
