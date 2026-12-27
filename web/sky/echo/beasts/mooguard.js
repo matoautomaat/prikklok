@@ -6,7 +6,7 @@ const HIGH = { y: .045, pitch: -14, bend: -16, twist: -8, arp: 152, ars: -8, are
 const STUCK = { y: -.12, pitch: 24, bend: 18, twist: 5, arp: 62, ars: 0, are: 4, alp: 34, als: -16, ale: 34, clx: 76, cly: 90, np: -20, hp: -14, z: .07, hrz: -.1, hlz: .12, hr: 0, open: 0, glow: 0, sq: 0 };
 const DRAWN = { y: -.13, yaw: -34, twist: -42, bend: 10, lean: -7, hy: 54, ny: 12, arp: 6, ars: 24, are: 10, alp: -8, als: 26, ale: 16, clx: 102, clz: 20, cly: 180, hrz: -.1, hlz: .1 };
 const ROUND = { yaw: 46, twist: 48, lean: 8, hy: -48, ny: -8, arp: 34, ars: -8, are: 0, clx: 100, clz: -6 };
-const RUN = { y: -.05, pitch: 30, bend: 15, np: 14, hp: -18, z: .06, alp: -24, als: 14, ale: 6, arp: -30, are: 20, clx: 60, cly: 90, hrz: 0, hry: 0, hrp: 0, glow: 0, open: 0 };
+const RUN = { y: -.05, pitch: 30, bend: 15, np: 14, hp: -18, z: .06, alp: -24, als: 14, ale: 6, arp: -30, are: 20, clx: 38 /* more, and the blade goes through the ground */, cly: 90, hrz: 0, hry: 0, hrp: 0, glow: 0, open: 0 };
 // The two before the door hold their poles across it: a plain X between them, the blades up. l: tipped to its own left, r: to its own right.
 const CROSS_L = { y: -.05, yaw: 18, twist: 25, hy: -30, ny: -10, bend: 10, np: 0, hp: -4, arp: 20, ars: -39, are: 0, alp: 14, als: 14, ale: 26, clx: 52, clz: -24, cly: 0, hrz: -.06, hlz: .06, glow: .6 };
 const CROSS_R = { ...CROSS_L, yaw: 8, twist: 5, hy: -8, ny: -4, arp: 25, ars: -12, are: 4, clx: -30, clz: 39 };
@@ -51,7 +51,7 @@ export default {
       call: { dur: 1.2, at: .35, mood: 'keen', keys: [[.35, { np: -16, hp: -10, bend: -8, open: 1.1, als: 14 }, 'out'], [.75, { np: -17, open: .9, hr: 4 }], [1.2, {}, 'io']] },
       hit: { dur: .42, mood: 'keen', keys: [[.05, { pitch: -9, bend: -10, twist: -13, np: 6, hr: 8, alp: 24, als: 20, clx: -12 }, 'snap'], [.42, {}, 'out']] },
       sit: { dur: .5, hold: true, mood: 'keen', keys: [[.5, { y: -.22, pitch: 16, bend: 22, np: -8, arp: 48, are: 40, alp: 26, ale: 40, hrz: -.1, clx: -14 }, 'out']] }, // on one knee, hanging on its pole
-      faint: { dur: 1.15, hold: true, blend: .06, mood: 'closed', keys: [[.16, { pitch: -16, bend: -14, np: -20, open: 1, arp: 60, ars: 40, alp: 60, als: 50, clx: -20, clz: 20 }, 'snap'], [.5, { y: -.2, pitch: 8, bend: 14, np: 10, open: .5, arp: 40, ars: 60, clz: 50 }, 'io'], [.85, { y: -.36, pitch: 40, bend: 24, np: 14, hp: 10, alp: 70, als: 30, arp: 20, ars: 40, clz: 92, clx: 16, cly: 0, open: .1, glow: -1.6 }, 'in'], [1.15, { y: -.35, pitch: 38, open: 0, glow: -2 }, 'out']] },
+      faint: { dur: 1.15, hold: true, blend: .06, mood: 'closed', keys: [[.16, { pitch: -16, bend: -14, np: -20, open: 1, arp: 60, ars: 40, alp: 60, als: 50, clx: -20, clz: 20 }, 'snap'], [.5, { y: -.2, pitch: 8, bend: 14, np: 10, open: .5, arp: 40, ars: 60, clz: 50 }, 'io'], [.85, { y: -.36, pitch: 40, bend: 24, np: 14, hp: 10, alp: 70, als: 30, arp: 20, ars: 40, clz: 98, clx: 0, cly: 0, open: .1, glow: -1.6 }, 'in'], /* the pole comes to lie on the ground, not in it */ [1.15, { y: -.35, pitch: 38, open: 0, glow: -2 }, 'out']] },
       look: { dur: 1.7, mood: 'keen', keys: [[.4, { hy: 24, ny: 8, ear: 10 }], [.8, { hy: 24, hr: -4 }], [1.3, { hy: -24, ny: -8, hr: 4 }], [1.7, {}]] },
     },
     idles: { shake: { dur: .9, mood: 'keen', keys: [[.12, { np: 8 }], [.24, { hr: 15 }], [.36, { hr: -15 }], [.48, { hr: 12 }], [.6, { hr: -8 }], [.9, {}]] }, stretch: null, tap: { dur: 1.3, mood: 'keen', keys: [[.25, { arp: 26, y: .01 }, 'out'], [.4, { arp: 0, y: -.02 }, 'in'], [.7, { arp: 26 }, 'out'], [.85, { arp: 0, y: -.02 }, 'in'], [1.3, {}]] } },

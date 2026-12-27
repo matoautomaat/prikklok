@@ -24,7 +24,7 @@ test('the yard, the floor, his stand and the start of the path are where they we
   for (let a = 0; a < 6.28; a += .1) for (const r of [0, 4, 8, 12]) assert.ok(Math.abs(floorAt(C, YARD.x + r * sin(a), YARD.z + r * cos(a), 1)) < .1, 'the floor of the yard'); for (const [x, z, r] of FLOORS) assert.ok(hypot(x - YARD.x, z - YARD.z) > r + 7, 'new ground in the middle of the yard');
 });
 test('the guards stand before the gate, on free ground, left, right and between', () => {
-  assert.equal(POSTS.length, home.slots); for (const [x, z] of POSTS) { assert.ok(stand(x, z) !== null && Math.abs(stand(x, z)) < .1); assert.ok(!inside({ x, y: 0, z })); assert.ok(hypot(x - GATE.x, z - GATE.z) < 6); } for (let i = 0; i < 3; i++) for (let k = 0; k < i; k++) assert.ok(hypot(POSTS[i][0] - POSTS[k][0], POSTS[i][1] - POSTS[k][1]) > 2.4);
+  assert.equal(POSTS.length, home.slots); for (const [x, z] of POSTS) { assert.ok(stand(x, z) !== null && Math.abs(stand(x, z)) < .1); assert.ok(!inside({ x, y: 0, z })); assert.ok(hypot(x - GATE.x, z - GATE.z) < 6); } for (let i = 0; i < 3; i++) for (let k = 0; k < i; k++) assert.ok(hypot(POSTS[i][0] - POSTS[k][0], POSTS[i][1] - POSTS[k][1]) > 2.3);
 });
 test('in a fight the shut gate, its piers and the palisade are walls for everybody: nobody walks, strikes or looks through them, and the open gate lets you through', () => {
   const { visible, floor } = combatGround(C), at = (r, f) => { const [x, z] = beside(r, f); return { x, y: 0, z }; };

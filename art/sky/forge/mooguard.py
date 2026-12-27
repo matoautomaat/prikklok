@@ -7,6 +7,7 @@ Everything is made here; nothing from the library or from outside. The jaw, the 
     /home/user/tools/paintenv/bin/python art/sky/forge/forge.py art/sky/forge/mooguard.py --light --game"""
 import numpy as np
 from solid import *
+from mooguard_stamp import horns # the sign on the blade
 SEED, CELL, SIZE = 9, .0038, 1024
 X, Y, Z = np.eye(3)
 # its left side; the right arm (POSE, written as if it were a left one) is bent, the fist in front, round the pole
@@ -217,9 +218,9 @@ def paint(B):
     m = B.on('ear'); inside = ss(.35, .62, n[m, 2]); C[m] = mix(C[m], ramp(.5+.6*(B.fbm(24, 3, m=m)-.5)+.4*B.slope[m], '#6b3a3c', '#b8786c', '#e8b49c'), .80*inside*ss(.75, .45, B.fbm(26, 6, m=m)))
     # ---- the broken horn: a fresh pale break
     m = B.on('stump'); r0 = h(.052, .010, -.032); out = -P[m][:, 0]-r0[0]; C[m] = mix(C[m], ramp(.5+.9*(B.fbm(50, 3, m=m)-.5)+.3*B.slope[m], '#8a6a44', '#d6bd8c', '#fff0c8'), ss(.55, .75, n[m] @ unit(arr([-.75, .65, .2])))*ss(.09, .11, out))
-    # ---- the cleaver: black from the fire, ground bright to the edge, chips; a hole to hang it up, a stamp
+    # ---- the cleaver: black from the fire, ground bright to the edge, chips; a hole to hang it up, the sign of the horns
     m = B.on('blade'); a, b = (P[m]-HEAD) @ OUT, (P[m]-HEAD) @ UP; w = a+.016*(B.fbm(15, 3, m=m)-.5); bright = ramp(.50+.7*(B.fbm(20, 5, m=m)-.5)+.05*(B.fbm(60, 7, m=m)-.5)+.25*B.slope[m], '#6d747c', '#a9b0b6', '#dfe4e4', '#ffffff'); C[m] = mix(C[m], bright, .92*ss(.138, .152, w)); C[m] = mix(C[m], hexa('#17161a'), .6*ss(.007, .002, np.abs(w-.136))); C[m] = mix(C[m], np.ones(3), .8*ss(.212, .224, a)); scr = ss(.90, .97, np.sin((a*.5+b)*310+7*np.sin(b*31)))*ss(.55, .68, B.fbm(16, 21, m=m)); C[m] = mix(C[m], hexa('#8e9298'), .45*scr)
-    d = np.hypot(a-HOLE[0], b-HOLE[1]); C[m] = mix(C[m], hexa('#8b8f94'), .7*ss(HOLE[2]+.006, HOLE[2]+.003, d)); C[m] = mix(C[m], hexa('#08070a'), ss(HOLE[2]+.0015, HOLE[2]-.001, d)); sq = np.maximum(np.abs(a-.045), np.abs(b-.075)); cut_ = np.minimum.reduce([np.abs(sq-.026), np.where(sq < .026, np.abs(a-.045), 9), np.where((sq < .026) & (np.abs(a-.045) < .019), np.minimum(np.abs(b-.088), np.abs(b-.068)), 9), np.where(sq < .026, np.hypot(np.abs(a-.030), np.abs(b-.080)*.3), 9)]); C[m] = mix(C[m], hexa('#cf9a3a'), .85*ss(.0032, .0018, cut_))
+    d = np.hypot(a-HOLE[0], b-HOLE[1]); C[m] = mix(C[m], hexa('#8b8f94'), .7*ss(HOLE[2]+.006, HOLE[2]+.003, d)); C[m] = mix(C[m], hexa('#08070a'), ss(HOLE[2]+.0015, HOLE[2]-.001, d)); C[m] = mix(C[m], hexa('#cf9a3a'), .88*horns(a, b)) # a pair of horns, large: the sign of mooguard_stamp.py
     # ---- the strips of cloth: a dark line under each turn, a pale edge on it
     F_, A_, m1 = SK['fetlock'], SK['hock'], arr([-1, 1, 1]); K, KR = L_, {**L_, **{k: arr(q) for k, q in POSE.items()}}
     for q, W_ in (('wrap_leg', lambda m: wound(np.abs(P[m])*[1, 0, 0]+P[m]*[0, 1, 1], arr(A_), arr(F_), 5)), ('wrap_l', lambda m: wound(P[m], K['elbow'], K['wrist'], 7)), ('wrap_r', lambda m: wound(P[m], KR['elbow']*m1, KR['wrist']*m1, 7))): m = B.on(q); w = W_(m) % 1; C[m] = mix(C[m]*(.80+.35*w)[:, None], hexa('#24160f'), .80*np.maximum(ss(.13, .03, w), ss(.97, 1., w))); C[m] = mix(C[m], hexa('#f0dcae'), .55*ss(.80, .86, w)*ss(.97, .92, w))
