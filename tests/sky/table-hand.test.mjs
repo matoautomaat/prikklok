@@ -44,3 +44,18 @@ test('nobody waits for food that never comes: every order at a table is brought,
   }
   if (process.env.SAY) console.log('SAY brought', n, 'longest', most.toFixed(0), 's lost', lost.join(', ')); assert.ok(n > 15, n + ' dishes brought'); assert.deepEqual(lost, []); assert.ok(most < 270, 'the longest wait is ' + most.toFixed(0) + ' s'); C.dispose();
 });
+
+test('nobody waits for food that never comes: every order at a table is brought, also in the dark', async () => {
+  const { C, stands } = await make(), me = { x: 99, y: 0, z: 99 }, wait = new Map(), lost = []; let most = 0, n = 0; const dt = 1 / 30;
+  for (let i = 0; i < 30 * 60 * 15; i++) {
+    C.update(dt, me, null, Math.min(1, i / 9000)); // it gets dark meanwhile
+    for (const q of C.parties) for (const P of q.who) { const id = P.at?.id, asked = id && !stands.has(id) && (C.jobs.some(j => j.kind && j.id === id && j.age > 0) || C.servers.some(s => s.list?.some(j => j.kind && j.id === id && !j.done)));
+      if (asked) { const w = (wait.get(P) || 0) + dt; wait.set(P, w); if (w > most) most = w; } else if (wait.has(P)) { if (id && stands.has(id)) n++; else if (id && q.state === 'here') lost.push(P.r.id + ' after ' + wait.get(P).toFixed(0) + ' s'); wait.delete(P); } }
+  }
+  if (process.env.SAY) console.log('SAY brought', n, 'longest', most.toFixed(0), 's lost', lost.join(', ')); assert.ok(n > 15, n + ' dishes brought'); assert.deepEqual(lost, []); assert.ok(most < 270, 'the longest wait is ' + most.toFixed(0) + ' s'); C.dispose();
+});
+
+test('a friend gets up: his plate stays on your table until somebody fetches it', async () => {
+  const { C, stands, tick, free, tray } = await make(); tick(60); const id = free().id; C.hold(id, true); tick(120); assert.equal(C.leaves(id, 'soup', 0.4), true); C.hold(id, false); assert.equal(stands.get(id), 'soup', 'it stands there'); tick(30); assert.equal(stands.get(id), 'soup', 'and does not vanish');
+  const n = tick(60 * 150, () => !stands.has(id)); assert.ok(!stands.has(id), 'somebody takes it away'); assert.ok(C.servers.some(P => hypot(P.x - C.chair(id).x, P.z - C.chair(id).z) < 1.8), 'and stands beside it, after ' + n / 60 + ' s'); assert.equal(C.leaves('none', 'soup', 1), false); C.dispose();
+});
