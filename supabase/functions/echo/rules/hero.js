@@ -60,7 +60,7 @@ const HANDLING = {
   staff: ['Your strikes shoot lightning from far away.', '普通攻击会从远处射出雷电。'],
   bow: ['Hit several targets in one line, up to ten meters away.', '箭矢可同时击中十米内同一直线上的目标。'],
   hammer: ['A heavy blow up close. A blow against you shakes you less.', '近身重击，受击时不易失衡。'],
-  gauntlets: ['Fight up close with fast strikes that often hit twice as hard.', '贴身快攻，更容易打出暴击。'],
+  gauntlets: ['Fight up close with fast strikes that often hit extra hard.', '贴身快攻，更容易打出暴击。'],
   book: ['Fire off shadows and use your powers again sooner.', '发射暗影，缩短技能冷却时间。'],
   wand: ['Three quick bolts, then a big one. Its light is your own element, and your other hand can carry a shield.', '三道快击后接一记重击。光芒随你的属性变化，另一只手还能持盾。'],
   offhand: ['Start with a shield. You also take less damage after it breaks.', '开战时获得护盾，护盾破碎后仍能减伤。'],
