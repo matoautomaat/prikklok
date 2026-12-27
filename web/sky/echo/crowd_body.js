@@ -163,7 +163,7 @@ export async function createBodies(look, recipes) {
     const sit = clamp(k[G.sit], 0, 1), st = 1 - sit, s = P.size, w = P.pace, t = P.age, ph = P.ph * TAU, i7 = P.i * 1.7, C = cos(ph - 0.30), C2 = cos(2 * ph - 1.8), S2 = sin(2 * ph - 1.8), br = sin(P.breath), idle = (1 - w) * st;
     // standing still nobody stands on two legs alike: the weight goes from one to the other now and then
     P.lag += ((P.weight || 0) - P.lag) * min(1, dt * 1.8); const wt = P.lag * idle;
-    const hip = X[I.hips]; hip[0] = k[G.hx] + 0.020 * C * w + 0.030 * wt; hip[1] = P.hip0 + k[G.hy] - (0.020 + 0.013 * C2) * w - 0.007 * abs(wt) + 0.0016 * br; hip[2] = k[G.hz] + 0.008 * S2 * w - 0.006 * idle;
+    const hip = X[I.hips]; hip[0] = k[G.hx] + 0.020 * C * w + 0.030 * wt; P.sink = max(P.need || 0, (P.sink || 0) * (1 - min(1, dt * 7))); P.low = (P.low || 0) + (P.sink - (P.low || 0)) * min(1, dt * 26); P.need = 0; hip[1] = P.hip0 - P.low + k[G.hy] - (0.020 + 0.013 * C2) * w - 0.007 * abs(wt) + 0.0016 * br; hip[2] = k[G.hz] + 0.008 * S2 * w - 0.006 * idle;
     turn(R[I.hips], k[G.ht] + 0.10 * C * w, k[G.hf] + 0.045 * w + 0.018 * S2 * w, k[G.ho] + 0.055 * C * w + 0.045 * wt);
     // the body bends a little by itself towards what the hands reach for
     let far = 0, turnTo = 0; for (const o of [G.R, G.L]) { const u = 1 - clamp(k[o + HANG], 0, 1), m = o === G.R ? -1 : 1, d = hypot(k[o] - m * 0.13, k[o + 2] - k[G.hz] - 0.02) - 0.33; if (d > 0) { far += d * u; turnTo -= m * d * u; } } far = min(far, 0.4); turnTo = clamp(turnTo, -0.3, 0.3);
@@ -183,7 +183,7 @@ export async function createBodies(look, recipes) {
           const cu = cos(up), su = sin(up), py = up >= 0 ? 0.024 : 0, pz = up >= 0 ? 0.082 : -0.064, ay = l.ank - py, az = -0.018 - pz, yy = ay * cu - az * su, zz = ay * su + az * cu + pz; x = cx + S_ * zz; y = py + yy + f.h + (P.lift || 0); z = cz + C_ * zz; if (q > 5 || f.h > 0.01 || up < 0) break; const d = hypot(x - J[0], y - J[1], z - J[2]) - (l.l1 + l.l2) * 0.994; if (d <= 0) break; up += 0.05 + d * 3.5;
         }
       }
-      const kx = m * (0.07 + 0.10 * sit + P.knees * 1.5 * sit) + sin(ya) * 0.7; reach(l.T, l.S, X[l.F], l.up, l.low, l.l1, l.l2, x, y, z, kx, 0.30 * sit, 1); turn(R[l.F], ya, up, 0); if (l.B !== undefined) { child(l.B, l.F); mul(R[l.B], R[l.F], turn(T2, 0, -clamp(up, 0, 1.0) * 0.95, 0)); }
+      const kx = m * (0.07 + 0.10 * sit + P.knees * 1.5 * sit) + sin(ya) * 0.7; reach(l.T, l.S, X[l.F], l.up, l.low, l.l1, l.l2, x, y, z, kx, 0.30 * sit, 1); if (f.on && st > 0.5 && !(P.air > 0)) { const far = hypot(x - J[0], z - J[2]), len = (l.l1 + l.l2) * 0.994, dy = J[1] - y; if (hypot(far, dy) > len) P.need = max(P.need, min(0.09, P.low + dy - sqrt(max(0, len * len - far * far)))); } turn(R[l.F], ya, up, 0); if (l.B !== undefined) { child(l.B, l.F); mul(R[l.B], R[l.F], turn(T2, 0, -clamp(up, 0, 1.0) * 0.95, 0)); }
     }
     // arms
     FREE[0] = k[G.R + HANG] > 0.98 && !filled(P, 'R'); FREE[1] = k[G.L + HANG] > 0.98 && !filled(P, 'L'); const rest = ease(P, dt, idle, FREE);
