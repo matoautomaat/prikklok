@@ -24,7 +24,7 @@ import { createPause } from '../echo/settings.js'; // BAG
 import { createPadMenu } from './pad_menu.js'; // SCREEN
 import { createWaiting } from './waiting.js';
 import { createCombat, stepsOf, TIMING } from './rules.js';
-import { GOT_AWAY, gotAway } from './got_away.js';
+import { awayLine, gotAway } from './got_away.js';
 import { createTickets } from './tickets.js';
 import { createArmed } from './armed.js';
 import { createAggro, REST } from './aggro.js';
@@ -253,7 +253,7 @@ export function createHunt(context) {
   let fallen = null; const shape = createShape(), thinner = dt => { const B = fallen, to = thinBody(shape.balls(B), w.camera.position, p); if (B.body && Math.abs(to - B.veil) > .01) B.fade(to < B.veil ? to : Math.min(to, B.veil + dt * 3)); }; // beaten, and the service still has to answer: the lens is never inside what lies there (giant_shape.js)
   // GIANT: it is over. Whoever has bowed or won stays where it is; the land takes its body back and shows what came of it.
   async function giantOver(result) {
-    const mine = duel, g = open.giant, free = gotAway({ F, own: own === F }), before = hero().level, answer = result === 'escape' ? null : mine.finish(); if (!answer) mine.keep?.(); // CARRY
+    const mine = duel, g = open.giant, free = gotAway({ F, own: own === F }) && awayLine(F), before = hero().level, answer = result === 'escape' ? null : mine.finish(); if (!answer) mine.keep?.(); // CARRY
     ending = true; controller.reset();
     if (result === 'win') { audio.play('finish', { vol: .7 }); pay(answer, hud.name(F.primary), before); await wait(4300); } else if (result === 'lose') await wait(650);
     while (finale.on && !disposed) await wait(100); // FINALE: who lies on the ground sees the film of a friend to its end
@@ -261,7 +261,7 @@ export function createHunt(context) {
     if (result === 'lose') { ui.cloud(true, true); root.classList.add('rt-gone'); await wait(240); if (disposed || duel !== mine) return; }
     if (result === 'win') fallen = models.get(g.id) || null; leave(result); settle(true); lair.rest(result === 'win' ? 8 : 3); if (result === 'win') lair.won(g.id);
     if (result === 'lose') { parts.resto.lair.back(g.id); restore(); ui.cloud(false, true); } // SCREEN: the thumb that still walks goes on walking
-    if (!answer) { parts.resto.lair.back(g.id); if (free) ui.say(word(...GOT_AWAY), { icon: 'paw' }); return; }
+    if (!answer) { parts.resto.lair.back(g.id); if (free) ui.say(word(...free), { icon: 'paw' }); return; }
     const a = await answer.catch(e => { if (result === 'lose' && e?.code !== 'kept') tell({ code: e?.code || 'refused' }); else if (e?.code === 'kept') owed = true; return null; });
     if (disposed) return;
     if (a?.how === 'old') line.renew();
@@ -343,7 +343,7 @@ export function createHunt(context) {
     if (open.giant) return giantOver(result); // GIANT
     const mine = duel, before = hero().level, names = F.enemies.filter(e => e.hp <= 0 && e.id !== 'echo').map(e => hud.name(e)).join(' + ');
     if (names) pay(mine.finish(), names, before, result === 'lose'); else mine.keep?.(); // nobody fell: then only your charges are news (CARRY)
-    if (result !== 'lose') { const free = !names && gotAway({ F, own: own === F }); if (result === 'win') audio.play('finish', { vol: .7 }); leave(result); if (free) ui.say(word(...GOT_AWAY), { icon: 'paw' }); /* one of them fell: then the card speaks */ return; }
+    if (result !== 'lose') { const free = !names && gotAway({ F, own: own === F }) && awayLine(F); if (result === 'win') audio.play('finish', { vol: .7 }); leave(result); if (free) ui.say(word(...free), { icon: 'paw' }); /* one of them fell: then the card speaks */ return; }
     ending = true; controller.reset(); await wait(650); if (disposed || duel !== mine) return;
     ui.cloud(true, true); root.classList.add('rt-gone'); await wait(240); if (disposed || duel !== mine) return;
     leave('lose'); settle(true); restore(); ui.cloud(false, true); /* SCREEN: no input.reset(), a thumb on the stick stays */ if (!names) ui.say(t('lost'), { icon: 'heart' }); // one of them fell: the card tells that, and one thing speaks at a time
