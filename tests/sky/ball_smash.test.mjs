@@ -42,3 +42,8 @@ test('an older page smashes by itself: one in ten seconds burns, the others are 
   const old = { a: { x: 0.1, f: -1.7, h: 1.2 }, x: 0.4, f: 0.98, T: 0.33, spin: 0.35, serve: false, smash: true, bad: 0, curl: 0 }, m = createMatch({ foe: 'friend', first: 1 }), G = 9.8 * (1 + 0.35 * 0.75); m.hear(pack(old, 1)); assert.ok(m.smash); const p = m.L[0], vh = -(p.vh - G * m.L.down) * (0.86 - 0.05 * 0.35); assert.ok(Math.abs(m.L[1].vh - vh) < 0.01, 'its own bounce'); const meet = m.L.meet; for (let i = 0; i < 60; i++) m.step(DT); m.hear(pack(old, 3)); assert.ok(!m.smash && m.L.meet === meet, 'no fire, the same flight'); for (let i = 0; i < 60 * 10; i++) m.step(DT); m.hear(pack(old, 5)); assert.ok(m.smash);
 });
 test('who looks on sees it burn', () => { const O = createOnlook(); O.hear(0, { k: 'b', id: 'pingpong', w: pack(strike({ x: 0.2, f: HOME, h: 1 }, { dir: 0, power: 0.5, lift: 0, smash: true }, SURE, { roll: () => 0.99 }), 1), g: 0, s: [0, 0] }, true); assert.ok(O.m.smash); assert.ok(O.update(DT).some(e => e.e === 'hit' && e.smash)); });
+
+test('the lens never stands in the hedge behind you, not from the deepest corner either', async () => {
+  const { behind } = await import('../../web/sky/echo/ball/table.js'), { ROOM } = await import('../../web/sky/echo/ball/pong.js');
+  for (const tall of [true, false]) for (let x = 0; x <= ROOM.wide; x += 0.1) { assert.ok(behind(ROOM.back, x / 2.2, tall) >= -7.25, `${x} ${tall}`); assert.ok(ROOM.back - behind(ROOM.back, x / 2.2, tall) > 2, 'and never on top of you'); }
+});
