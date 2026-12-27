@@ -30,17 +30,17 @@ const MOODY = { wild: .88, tired: 1.12, sly: 1 };
 const alive = F => { let n = 0; for (const e of F.enemies) if (e.hp > 0 && !e.peaceful && !e.dummy && e.side !== 'friend') n++; return n; };
 const red = q => q.hp > 0 && (q.string || q.cue && !q.cue.plain);
 
-// -> one of its two abilities, or null
+// -> one of its abilities, or null
 export function ability(F, e, d, kit) {
-  e.cools ||= [0, 1].map(i => RED.first[i] + RED.spread * F.rand());
+  e.cools ||= kit.strings.map((_, i) => RED.first[Math.min(i, 1)] + RED.spread * F.rand()); // two of them; Mooguard has three
   if (!(e.strikes > 0) && !(F.t > (e.redAt || 0) + (held(F, e) ? RED.again : RED.alone))) return null;
   if (F.t < (e.redAt || 0) + RED.again || F.t < (F.redAt || 0) + RED.apart || F.enemies.some(q => q !== e && red(q))) return null;
   const off = F.read.off > 1 ? 3 : 0, list = [];
   kit.strings.forEach((s, i) => { if (F.t >= e.cools[i] && d >= s.from && d <= s.to + (s.to > 5 ? off : 0)) list.push(i); });
-  return list.length ? kit.strings[list.length > 1 && (e.met || F.rand() < .3) && F.rand() < .5 ? list[1] : list[0]] : null;
+  return list.length ? kit.strings[list.length > 1 && (e.met || F.rand() < .3) && F.rand() < .5 ? list[list.length > 2 && F.rand() < .5 ? 2 : 1] : list[0]] : null;
 }
 export function used(F, e, s, kit) { // it has begun one
-  const i = kit.strings.indexOf(s); if (i < 0) return; e.cools ||= [0, 0];
+  const i = kit.strings.indexOf(s); if (i < 0) return; e.cools ||= kit.strings.map(() => 0);
   e.cools[i] = F.t + s.cool * (.9 + .2 * F.rand()); e.strikes = 0; e.redAt = F.redAt = F.t;
 }
 export const near = (e, kit) => kit.plain.reach * (kit.plain.far ? 1 : HIT.start);
