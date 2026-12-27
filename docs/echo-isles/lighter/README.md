@@ -19,4 +19,6 @@ The worst of 8 directions (draws / triangles in thousands; far detail of `reach.
 | terrace | 75 / 214 | 71 / 143 |
 | front | 93 / 185 | 82 / 156 |
 
-Walking (camp, trail, grove, ember; before the last join): about 100 held pictures, simple against whole 0.15-0.17% of the dots differ by more than 32 of 255. Something behind a wall can appear up to 5 pictures late, in release 56 too. Frame times on a page slowed down 4 times, drawn without a graphics card, before the last join: 77-86 ms against 81-94 ms, about as much as two runs differ; our own code 3-4 ms longer. Not tried: a real phone, quality high.
+Walking, after joining 5d6a2483 (camp, trail, grove, ember, terrace, by day): 70 held pictures, simple against whole; on average 0.13% of the dots differ by more than 32 of 255. The five that differ most are in `walk.jpg` (left simple, right whole). The same walk without holding a picture: no restart, no error. The most while walking, with `reach.js` at work: 103 draws at the camp, 137k at ember, and **193k at the terrace**, more than the standing counts above. Something behind a wall can appear up to 5 pictures late, in release 56 too.
+
+Frame times on a page slowed down 4 times, drawn without a graphics card, before the joins: 77-86 ms against 81-94 ms, about as much as two runs differ; our own code 3-4 ms longer. Not tried: a real phone, quality high, walking by night.
