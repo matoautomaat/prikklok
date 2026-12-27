@@ -22,3 +22,10 @@ test('a stage that does not come, or comes too late, stops nobody', async () => 
   const g = game(async () => { throw new Error('no line'); }); await g.F.ready.catch(() => {}); const ends = []; g.F.play(h => ends.push(h)); assert.deepEqual(ends, ['end']); g.F.dispose();
   let come; const l = game(() => new Promise(r => { come = r; })); l.F.dispose(); come(l.S); await l.F.ready; assert.equal(l.S.gone, 1);
 });
+test('the next film begins in the same breath: after that one the land is drawn again, no still picture and nothing of this film', async () => {
+  for (const gone of [false, true]) {
+    const g = game(), ends = await begin(g); let drawn = 0; g.S.draw = () => { drawn++; }; for (let i = 0; i < LONG * 20 + 5 && !ends.length; i++) g.w.render(.05); drawn = 0;
+    const had = g.w.render; let stage = true; g.w.render = dt => { if (!stage) had.call(g.w, dt); }; /* film 2 lays its own over it (film2.js, hold) */ g.w.render(.05); await nap(450); stage = false; g.w.render(.05); assert.equal(g.land.length, 1, 'its last part is played in the land itself');
+    if (gone) g.F.dispose(); g.w.render = had; /* and gives back what it found */ if (!gone) g.F.dispose(); for (let i = 0; i < 5; i++) g.w.render(.05); assert.equal(g.land.length, 6); assert.equal(drawn, 0); assert.equal(g.w.render, g.own);
+  }
+});

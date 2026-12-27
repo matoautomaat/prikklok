@@ -1,4 +1,4 @@
-// The entrances of six giants: what each does before the fight (combat/entrance_lands.js), its words (entrance_words.js) and its roar.
+// The entrances of seven giants: what each does before the fight (combat/entrance_lands.js), its words (entrance_words.js) and its roar.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
@@ -7,13 +7,13 @@ import { KNOWN, word, voiced, call } from '../../web/sky/combat/entrance_words.j
 import { compile, sample, CH } from '../../web/sky/echo/beasts/_move.js';
 import { FILES } from '../../web/sky/files.js';
 
-const IDS = ['ashyoke', 'empress', 'bellhart', 'croaker', 'plough', 'skerrok'], at = (c, t) => { const o = new Float32Array(CH.length); sample(compile(c), t, o); return o; };
+const IDS = ['ashyoke', 'empress', 'bellhart', 'croaker', 'plough', 'skerrok', 'uninvited'], at = (c, t) => { const o = new Float32Array(CH.length); sample(compile(c), t, o); return o; };
 const apart = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i]) / (Math.abs(v) + Math.abs(b[i]) > 3 ? 20 : .3)));
 
-test('all six are there, and each has everything', () => {
+test('all seven are there, and each has everything', () => {
   assert.deepEqual(Object.keys(ENTRANCE).sort(), [...IDS].sort());
   for (const [id, E] of Object.entries(ENTRANCE)) {
-    assert.ok(E.wake.dur >= 4 && E.wake.dur <= 6, `${id}: ${E.wake.dur} s`); assert.equal(E.quick.dur, 1.5, id); assert.equal(E.end, E.wake.dur, id);
+    if (id === 'uninvited') assert.equal(E.wake.dur, 8); /* the last of a story: the owner asked for about eight */ else assert.ok(E.wake.dur >= 4 && E.wake.dur <= 6, `${id}: ${E.wake.dur} s`); assert.equal(E.quick.dur, 1.5, id); assert.equal(E.end, E.wake.dur, id);
     assert.ok(0 < E.sees && E.sees < E.up && E.up < E.roar && E.roar < E.end - 1, `${id}: eyes, feet, roar, done`); assert.ok(E.at > .2 && E.at < .7, id);
     assert.ok(E.rest.loop && E.rest.mood === 'closed', `${id} sleeps`);
   }
@@ -37,7 +37,7 @@ test('every word is known, in order, and draws with half the bits on a weak phon
   const all = run(false), few = run(true); assert.ok(few <= all * .56 && few > 0, `${few} of ${all}`); word({}, { id: 'x' }, [0, 'nothing']);
 });
 test('each has a roar of its own, small enough for a phone and in the list of files', () => {
-  const seen = new Set(); for (const [id, E] of Object.entries(ENTRANCE)) { const f = new URL(`../../web/sky/assets/roar/${E.voice}.mp3`, import.meta.url), n = statSync(f).size; assert.ok(n > 8000 && n < 45000, `${id}: ${n} bytes`); assert.ok(FILES[`roar/${E.voice}.mp3`], id); seen.add(readFileSync(f).toString('base64').slice(2000, 2400)); } assert.equal(seen.size, 6);
+  const seen = new Set(); for (const [id, E] of Object.entries(ENTRANCE)) { const f = new URL(`../../web/sky/assets/roar/${E.voice}.mp3`, import.meta.url), n = statSync(f).size; assert.ok(n > 8000 && n < 45000, `${id}: ${n} bytes`); assert.ok(FILES[`roar/${E.voice}.mp3`], id); seen.add(readFileSync(f).toString('base64').slice(2000, 2400)); } assert.equal(seen.size, 7);
 });
 test('the roar waits for nobody: not there yet is a no, and a failed one is asked again', async () => {
   let asked = 0; const tap = { ctx: { decodeAudioData: async () => ({ duration: 2 }) }, loud: 1 }; call(tap, 'plough', async () => { asked++; throw new Error('away'); }); await new Promise(r => setTimeout(r, 5)); call(tap, 'plough', async () => { asked++; return new ArrayBuffer(8); }); await new Promise(r => setTimeout(r, 5)); assert.equal(asked, 2);

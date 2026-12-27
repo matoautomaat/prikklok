@@ -13,6 +13,7 @@ SH, EL, WR, TIP = arr([.094, .738, -.020]), arr([.206, .548, -.074]), arr([.250,
 HIP, KNEE, ANKLE, TOE = arr([.046, .500, -.008]), arr([.054, .275, .018]), arr([.058, .046, -.012]), arr([.064, .012, .070])
 TIPPED = spin((1, 0, 0), 4); inhead = lambda q: HC+arr(q) @ TIPPED.T                                 # her head hangs a little
 HAT, HATWAY = inhead([.010, .038, -.004]), unit(arr([.34, .92, -.12]))
+BENT = arr([HAT, HAT+HATWAY*.026, HAT+HATWAY*.050+[.004, 0, 0], HAT+HATWAY*.069+[.018, 0, .004], HAT+HATWAY*.074+[.037, -.007, .008]])       # the party hat of ../uninvited_lady.py, a hundred years on: sat on, its tip bent
 CORE = arr([0, .682, .030])
 VEIL = arr([[-.034, .835, .100], [-.070, .745, .090], [-.082, .590, .100]])                                 # how the long end of the veil hangs: over her right shoulder, to her waist
 BONES = f'''hips - {t(HIPS)}
@@ -70,13 +71,13 @@ def shape(s):
     s.sweep('knot', 'goldthread', [WR+d*.012+q for q in (up*.014, V([.014, 0, 0]), -up*.014, V([-.014, 0, 0]), up*.0138+d*.007)], [.0038]*5, 4, 9, bone='pl3', both=True, twin=True, far=())
     # ---- head, hat, veil, hair
     s.solid('face', 'skin', moved(face(), HC, TIPPED, H), 1000, lambda P, N: -.0006*ridge(P, 95, 4)*step(.0, .4, fbm(P, 30, 2)), cell=.0016, bone='head', hold=lambda P: step(.010, .035, ((P-HC) @ TIPPED)[:, 2]), dense=2.6)
-    e1 = unit(np.cross(HATWAY, (0, 0, 1))); s.wheel('hat', 'felt', [(0, 1), (.03, .985), (.10, .80), (.21, .50), (.33, .20), (.40, .02), (.37, -.02), (0, -.02)], HAT, HATWAY, R=.104, sides=12, rows=[0, 1, 3, 5, 6, 7], detail=lambda r, a, P: .016*sin(a*3+P[:, 2]*7)-.02*step(.55, .8, ridge(P, 60, 8)), bone='head', dense=1.5, far=(6, [1, 5]))
-    s.solid('pompon', 'wool', ball(HAT+HATWAY*.105, .0105), 70, lambda P, N: .002*noise(P, 260, 3), cell=.003, bone='head', far=())
-    s.solid('eye', 'goldthread', ball(HC+(arr([-.29, .02, .80])*H) @ TIPPED.T, .0062), 40, cell=.0014, bone='head', dense=1.2)
+    s.solid('hat', 'felt', limb(BENT, [.0370, .0290, .0205, .0128, .0050], n=18), 210, lambda P, N: -.0016*step(.5, .75, ridge(P, 60, 8))+.0012*noise(P, 70, 4), cell=.0026, bone='head', dense=1.6)
+    s.solid('pompon', 'wool', ball(BENT[-1]+[.004, -.002, .003], .0125), 80, lambda P, N: .002*noise(P, 260, 3), cell=.003, bone='head', far=())
+    s.solid('eye', 'goldthread', ball(HC+(arr([-.31, .03, .93])*H) @ TIPPED.T, .0092), 100, cell=.0018, bone='head', dense=1.2)
     r = np.random.default_rng(4); teeth = r.uniform(.62, 1., 17)
     def veil(u, v): a = np.radians(20-262*u); y = 1.02-1.06*v**.9; R = .95+.12*v; top = np.sqrt(np.clip(1-np.clip(y, 0, 1)**2, 0, 1)); w = np.where(y > 0, top, 1.); fall = np.clip(v-.55, 0, 1); front = np.clip(cos(a), 0, 1); q = np.c_[sin(a)*(w*R+fall*.75), .20+y*.92-2.5*fall*(1-.25*front), cos(a)*(w*(R+.16*front)+fall*.60)-.10]; return HC+(q*H) @ TIPPED.T
     spots = np.c_[r.uniform(.05, .95, 9), r.uniform(.50, .92, 9), r.uniform(.022, .045, 9)]; away = lambda u, v, S, k=1.: np.any([((u-a)*k)**2+((v-b)*.8)**2 < c*c for a, b, c in S], 0)
-    s.cloth('veil', 'web', veil, (80, 44), 520, lambda u: np.interp(u*16, np.arange(17), teeth), folds=lambda u, v: .0040*sin(u*2*pi*8+2*v)*step(.35, .8, v), detail=lambda P, N: .0005*noise(P, 150, 2), bone='head', dense=1.3, holes=lambda u, v: away(u, v, spots) | (((u-.152)/.034)**2+((v-.56)/.075)**2 < 1))
+    s.cloth('veil', 'web', veil, (80, 44), 520, lambda u: np.interp(u*16, np.arange(17), teeth), folds=lambda u, v: .0040*sin(u*2*pi*8+2*v)*step(.35, .8, v), detail=lambda P, N: .0005*noise(P, 150, 2), bone='head', dense=1.3, holes=lambda u, v: away(u, v, spots) | (((u-.155)/.060)**2+((v-.735)/.105)**2 < 1))
     path = smooth_line(arr([inhead([-.040, .012, .004]), VEIL[0]+[-.012, 0, .010], VEIL[1]+[-.012, .010, .008], (VEIL[1]+VEIL[2])/2+[-.004, 0, .010], VEIL[2]+[.004, -.020, .004]]), 60)
     def fall(u, v): c = np.stack([np.interp(v*59, np.arange(60), path[:, j]) for j in range(3)], 1); w = np.interp(v, [0, .25, .5, 1], [.040, .066, .088, .062]); e = (u-.5)*w; return c+np.c_[e*.80, -.012*np.abs(u-.5)*0, -e*.75-.05*(u-.5)**2]
     teeth5 = r.uniform(.66, 1., 12); spots2 = np.c_[r.uniform(.12, .88, 11), r.uniform(.25, .9, 11), r.uniform(.05, .10, 11)]
@@ -121,14 +122,16 @@ def paint(B):
         y = P[m][:, 1]; f = np.arctan2(P[m][:, 0], P[m][:, 2]+.02); w = B.fbm(6, 13, m=m); g = .5+.5*np.sin(f*76+6*w); v = .42+.24*g+.40*(w-.5)+.45*B.slope[m]-.5*(.60-y)*.6; c = ramp(v, '#1a1628', '#3d3556', '#6d6690', '#b4b8d8'); return mix(c, hexa('#94763c'), .55*ss(.86, .98, g)*ss(.48, .62, B.fbm(7, 22, m=m)))*shut(B, m, .3)
     def oldgold(B, m): v = .45+.5*(B.fbm(20, 2, m=m)-.5)+.5*B.slope[m]; return ramp(v, '#2e1d0c', '#644620', '#96703a', '#c8a45c')
     def goldthread(B, m): v = .52+.5*(B.fbm(16, 2, m=m)-.5)+.6*B.slope[m]; return mix(ramp(v, '#5a2c08', '#b8741a', '#f0b840', '#fff2bc'), hexa('#4a2206'), .75*B.hollow[m])
-    def steel(B, m): k = np.clip((WR[1]-P[m][:, 1])/.28, 0, 1); v = .40+.45*(B.fbm(11, 6, m=m)-.5)+.45*B.slope[m]+.35*k+.14*n[m, 0]; c = ramp(v, '#1b1c26', '#4a4d5e', '#8d92a2', '#e4e6ea'); return mix(c, hexa('#6e4630'), .55*ss(.55, .72, B.fbm(17, 9, m=m))*(1-k))
+    def steel(B, m): k = np.clip((WR[1]-P[m][:, 1])/.28, 0, 1); v = .40+.45*(B.fbm(11, 6, m=m)-.5)+.45*B.slope[m]+.35*k+.14*n[m, 0]; c = ramp(v, '#1b1c26', '#4a4d5e', '#8d92a2', '#e4e6ea'); c = mix(c, hexa('#6e4630'), .55*ss(.55, .72, B.fbm(17, 9, m=m))*(1-k)); return mix(c, hexa('#f0b840'), tips(m))
+    def tips(m): k = np.clip((WR[1]-P[m][:, 1])/.29, 0, 1); w = np.arctan2(P[m][:, 2]-.05, np.abs(P[m][:, 0])-.27); return np.maximum(ss(.80, .93, k), .9*ss(.36, .42, k)*ss(.66, .80, .5+.5*np.sin(k*46+w)))      # the last of the gold thread, wound round the point: you see the blow coming
     def thorn(B, m): v = .38+.6*(B.fbm(15, 4, m=m)-.5)+.45*B.slope[m]+.14*n[m, 1]; c = ramp(v, '#120d10', '#2c1f22', '#54403a', '#8c7460'); return mix(c, hexa('#4c5a3c'), .35*ss(.52, .7, B.fbm(10, 14, m=m)))*shut(B, m, .3)
     def spike(B, m): return ramp(.45+.5*B.slope[m]+.4*(B.fbm(20, 3, m=m)-.5), '#3a2426', '#74504a', '#b08e7c', '#dcc6ae')
     def web(B, m): v = .55+.6*(B.fbm(9, 5, m=m)-.5)+.45*B.slope[m]; c = ramp(v, '#37364a', '#6a6a82', '#9a9cb2', '#cfd2e0'); q = P[m]-HC; a = np.arctan2(q[:, 0], q[:, 2]); l = np.abs(((a*4.5+.6*np.sin(q[:, 1]*70)) % 1)-.5); h = np.abs(((q[:, 1]*52+.35*np.cos(a*4.5*2*pi)) % 1)-.5); return mix(mix(c, hexa('#454560'), .35), hexa('#dfe3f0'), .60*np.maximum(ss(.10, .03, l), ss(.10, .03, h)))*shut(B, m, .25)
     def shawl(B, m): v = .42+.55*(B.fbm(10, 8, m=m)-.5)+.5*B.slope[m]; c = ramp(v, '#17111f', '#33263f', '#594763', '#8f86a4'); g = np.abs(((P[m][:, 1]*22+P[m][:, 0]*9) % 1)-.5); return mix(c, hexa('#7f6472'), .34*ss(.16, .06, g))*shut(B, m, .3)
     def felt(B, m):
-        q = P[m]-HAT; h = q @ HATWAY; w = np.arctan2(q @ unit(np.cross(HATWAY, (0, 0, 1))), q[:, 2]); band = ((h*26+w*.32) % 1) < .5; c = np.where(band[:, None], hexa('#7c5c64'), hexa('#8f8c90'))*(.76+.5*(B.fbm(14, 6, m=m)-.35)+.25*B.slope[m])[:, None]; mould = ss(.40, .60, B.fbm(17, 21, m=m)+.12*ss(.05, 0, h)); return mix(c, ramp(.3+.8*(B.fbm(46, 2, m=m)-.2), '#34383f', '#5c636a', '#8a9294'), .72*mould)*(1-.55*ss(.70, .86, B.fbm(9, 33, m=m)+.5*np.abs(((w*2.2+h*9) % 1)-.5)))[:, None]*shut(B, m, .3)
-    def wool(B, m): return mix(ramp(.5+B.fbm(60, 3, m=m)-.5, '#4e5258', '#7c8084', '#a8aaa8'), hexa('#4a4152'), 0*P[m][:, 1])
+        l = smooth_line(BENT, 60); h = np.argmin(((P[m][:, None]-l[None])**2).sum(-1), 1)/59*.085; q = P[m]-HAT; w = np.arctan2(q @ unit(np.cross(HATWAY, (0, 0, 1))), q[:, 2]); band = ((h*32+w*.32) % 1) < .5       # the same stripes as hers, faded
+        c = np.where(band[:, None], hexa('#a0505c'), hexa('#c2b8a8'))*(.80+.45*(B.fbm(14, 6, m=m)-.35)+.25*B.slope[m])[:, None]; dust = ss(.46, .66, B.fbm(17, 21, m=m)); return mix(c, hexa('#6a6c74'), .50*dust)*(1-.45*ss(.74, .88, B.fbm(9, 33, m=m)+.5*np.abs(((w*2.2+h*9) % 1)-.5)))[:, None]*shut(B, m, .3)
+    def wool(B, m): return mix(ramp(.5+B.fbm(60, 3, m=m)-.5, '#5c6068', '#92969a', '#c4c4c0'), hexa('#4a4152'), 0*P[m][:, 1])
     def skin(B, m):
         q = ((P[m]-HC) @ TIPPED)/H; v = .56+.40*(B.fbm(16, 7, m=m)-.5)+.40*B.slope[m]+.10*n[m, 1]; c = ramp(v, '#4a3c4e', '#7f6d7e', '#ab99a2', '#d6cad0'); x = np.abs(q[:, 0]); front = ss(.2, .5, q[:, 2])
         c = mix(c, hexa('#5b3f56'), .62*front*np.exp(-((x-.30)/.20)**2-((q[:, 1]-.02)/.17)**2)); c = mix(c, hexa('#a8666a'), .32*front*np.exp(-((x-.46)/.16)**2-((q[:, 1]+.22)/.15)**2)); c = mix(c, hexa('#a8666a'), .30*np.exp(-(x/.16)**2-((q[:, 1]+.32)/.14)**2)*front)
@@ -136,4 +139,4 @@ def paint(B):
     eyes = np.zeros(len(P)); C = B.base(thread=thread, strands=strands, tatter=tatter, oldgold=oldgold, goldthread=goldthread, steel=steel, thorn=thorn, spike=spike, web=web, shawl=shawl, felt=felt, wool=wool, skin=skin, hair=dict(cols=('#4c4654', '#837c88', '#b9b2b6', '#e4dedc')), seed=3)
     # gold shines through round the hollow of her chest
     m = B.on('body'); d = np.linalg.norm((P[m]-CORE-[0, 0, .02])/[1, 1, .8], axis=1); warm = ss(.085, .045, d)*(P[m][:, 2] > .0); g = warm*ss(.52, .70, B.fbm(22, 31, m=m)+.25*B.slope[m]); C[m] = mix(C[m], hexa('#7a4c1c'), .35*warm); C[m] = mix(C[m], hexa('#f0b848'), .8*g); C = B.lit(C)
-    B.glow[m] = .6*g; k = B.on('core'); B.glow[k] = .30+.45*np.clip(C[k].max(1)-.35, 0, 1); B.glow[B.on('knot')] = .35; B.glow[B.on('eye')] = 1.; B.glow[B.on('wind0', 'wind1', 'wind2', 'windn')] = .22; B.glow = np.maximum(B.glow, .9*eyes); B.shine[B.on('needle')] = .5; return C
+    B.glow[m] = .6*g; k = B.on('core'); B.glow[k] = .30+.45*np.clip(C[k].max(1)-.35, 0, 1); B.glow[B.on('knot')] = .35; B.glow[B.on('eye')] = 1.; B.glow[B.on('hat', 'pompon')] = .42; B.glow[B.on('veil', 'fall')] = .12; B.glow[B.on('wind0', 'wind1', 'wind2', 'windn')] = .22; B.glow = np.maximum(B.glow, .9*eyes); k = B.on('needle'); B.glow[k] = .55*tips(k); B.shine[B.on('needle')] = .5; return C
