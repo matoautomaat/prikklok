@@ -16,5 +16,5 @@ function before(e, B, eye, me) { // 0: it hides nothing of you, 1: it stands rig
 const BODY = new WeakMap();
 function drawn(B) {
   const m = B.body?.mesh, g = m?.geometry; if (!g) return B; let o = BODY.get(m); if (!o) { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; BODY.set(m, o = { h: 0, r: 0, top: b.max.y, long: Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z) }); }
-  o.h = Math.max(B.h, (o.top * .92 + m.matrix.elements[13]) * B.size); o.r = Math.max(B.r, o.long * .75 * B.size); return o;
+  o.h = Math.max(B.h, (o.top * .92 + m.matrix.elements[13]) * B.size); o.r = Math.max(B.r, o.long * .55 * B.size); return o;
 }
