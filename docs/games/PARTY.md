@@ -48,7 +48,11 @@ Put `on: 1` in your line of `party/list.js`. Then it has its gate, its place on 
 
 ## Computer players and people
 - What `bot(s, i)` returns is done 0.2 to 0.4 s later (`slow` in match.js, state `s.u`): a computer player has eyes and thumbs like a person. Do not add a delay of your own.
+- `slow` holds back x, y and tap, not `c` (which cloud, which tile): return the chosen `c` again every step until the tap is done.
+- Also let somebody only wave the thumb about without looking: they must get something, never 0.
 - Test your game with a person who sees everything 0.2 s late and plays sensibly: about 30 to 60 % of the games should be won against three computer players. Always the same trick (always stop at 60) must not win nearly always.
 - The same points at the end? Export `places(pts, s)` from the rules (`fizz.js`, `pond.js`): 1 = first.
 - Examples: a stick and a button `pond.js`, `fizz.js`, `steamer.js`; one tap `sleep.js`.
 - After new or changed packs: `node art/sky/files.mjs`, or the old file stays in use.
+- Every game is played in daylight, also at night (`light` in `show.js`); a view may return a `light` of its own. Afterwards the hour of the land is back.
+- Picture Day: the button lights up (`now(s)` of the rules, `thumbs.now` in `hands.js`) for the last second and a half; pressing then jumps you into the picture from anywhere. The light never moves any more once the button is lit.
