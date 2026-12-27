@@ -96,7 +96,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   }
   function steer(r) { // the stick is read from the camera. Who keeps pulling it down runs on that way while the camera comes round, until the thumb does something else
     const m = Math.hypot(r.x, r.z), a = Math.atan2(r.x, r.z), b = G.back; if (b) { if (m > 0.25 && Math.abs(wrap(a - b.a)) < 0.6 && cam.hands <= 0) { dir.x = b.x * m; dir.z = b.z * m; return; } G.back = null; cam.round = false; }
-    heading(cam.yaw, r.x, r.z, dir); if (!C.open || m < 0.5 || Math.abs(a) > 0.75 || cam.hands > 0 || !p.ground) { G.backT = 0; return; } if ((G.backT = (G.backT || 0) + DT) > 0.45) { G.back = { a, x: dir.x / m, z: dir.z / m }; G.backT = 0; cam.round = true; }
+    heading(cam.yaw, r.x, r.z, dir); if (!C.open || m < 0.5 || Math.abs(a) > (parts.resto?.grip ? 2.5 : 0.75) /* you push a rock: the camera comes round behind you from the sides too */ || cam.hands > 0 || !p.ground) { G.backT = 0; return; } if ((G.backT = (G.backT || 0) + DT) > 0.45) { G.back = { a, x: dir.x / m, z: dir.z / m }; G.backT = 0; cam.round = true; }
   }
   const buzz = ms => input.tick(ms);
   const feel = createFeel({ audio: () => audio, sights: l => nearby(parts, at, l, starters.map(o => ({ k: 's' + o.species, x: o.x, y: o.y + 0.5, z: o.z, like: true })).concat(G.still > 2 && w.camera ? [{ k: 'you', x: w.camera.position.x, y: w.camera.position.y, z: w.camera.position.z }] : [])) }), felt = { p: null, who: '', still: 0, idle: 0, night: 0, busy: false, lens: null }; // feel: a face, eyes and a small voice for who you are

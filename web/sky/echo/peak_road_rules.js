@@ -18,7 +18,7 @@ export function leans(r, q, stick) {
 }
 const hits = (a, b, at) => { const p = placeOf({ ...a, at }), q = placeOf(b), g = 2 * HALF + .04; return abs(p.x - q.x) < g && abs(p.z - q.z) < g; };
 export function createRocks(cow, { WITH: how = WITH } = {}) {
-  const { rocks, gates } = cow, done = gates.map(() => false), heard = [], solo = rocks.filter(r => !r.duo), duo = rocks.filter(r => r.duo), near = [0, 0]; let T = 0, pal = null, home = false;
+  const { rocks, gates } = cow, done = gates.map(() => false), heard = [], solo = rocks.filter(r => !r.duo), duo = rocks.filter(r => r.duo), near = [0, 0]; let T = 0, pal = null, home = false, hand = false;
   for (const r of rocks) Object.assign(r, { at: 0, on: 0, lock: false, end: -99, was: 0, still: 9 }); for (const g of gates) g.s.gone = false;
   const say = (k, o) => heard.push({ k, ...o }), len = r => abs(r.to), share = r => abs(r.at) / len(r);
   function open(i, quiet) { if (done[i]) return; done[i] = true; gates[i].s.gone = true; for (const r of rocks) if (r.gate === i) { r.at = r.to; r.lock = true; r.on = 0; } if (!quiet) say('open', { gate: i }); }
@@ -26,10 +26,10 @@ export function createRocks(cow, { WITH: how = WITH } = {}) {
     const s = sign(r.to), to = s * clamp(abs(r.at) + d, 0, len(r)); if (to === r.at) return false; for (const q of rocks) if (q !== r && q.gate === r.gate && hits(r, q, to) && !hits(r, q, r.at)) { if (r.still > .5) say('block', { rock: r }); r.still = 0; return false; } r.at = to; return true;
   }
   return {
-    rocks, done, heard, share, open, get pet() { return pal; }, get how() { return how; },
+    rocks, done, heard, share, open, get pet() { return pal; }, get push() { return hand; }, get how() { return how; },
     home(i) { for (const r of rocks) if (r.gate === i && !done[i]) { r.at = 0; r.lock = false; } },
     update(dt, me, { stick, others = [], pet = false } = {}) {
-      T += dt; const mine = !done[1] || !done[0] ? rocks.find(r => !r.lock && !done[r.gate] && leans(r, me, stick)) : null, way = mine ? leans(mine, me, stick) : 0; if (mine) { const c = placeOf(mine), b = mine.ax === 'x' ? 'z' : 'x', w = stick[b] || 0, k = CLING * dt * (abs(w) > .8 ? 0 : 1); me[b] += clamp(c[b] - me[b], -k, k); if (k && 'vx' in me) me['v' + b] = 0; } // a thumb is never straight: while you push you stay behind the middle of it
+      T += dt; const mine = !done[1] || !done[0] ? rocks.find(r => !r.lock && !done[r.gate] && leans(r, me, stick)) : null, way = mine ? leans(mine, me, stick) : 0; hand = !!mine; if (mine) { const c = placeOf(mine), b = mine.ax === 'x' ? 'z' : 'x', w = stick[b] || 0, k = CLING * dt * (abs(w) > .8 ? 0 : 1); me[b] += clamp(c[b] - me[b], -k, k); if (k && 'vx' in me) me['v' + b] = 0; } // a thumb is never straight: while you push you stay behind the middle of it
       for (const r of rocks) { r.still += dt; r.on = 0; }
       gates.forEach((g, i) => { if (done[i]) return; const all = [me, ...others], q = i ? cow.hall : cow.court; if (all.some(o => hypot(o.x - q.x, o.z - q.z) < 26)) near[i] = T; else if (T - near[i] > REST && rocks.some(r => r.gate === i && r.at)) { this.home(i); say('home', { gate: i }); } });
       // ---- alone

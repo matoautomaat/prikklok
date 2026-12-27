@@ -1,7 +1,7 @@
 // WOLKENTUIN, the dark mountain: THE LONG ROAD to Warlord Ashyoke. Behind the Horned Gate (peak_gate.js) lies the old Slag Yard; from there a road of cinder goes
 // west, out over a gulf of lava: a walk, a crossing, a gate you open alone, the forge, a gate you open with two, a bridge, and then his yard.
 // Ground and measures only. The rocks and the gates: echo/peak_road_rules.js; the picture: echo/peak_road.js. docs/peak/ROAD.md has the map.
-//   cowRoad(C, K)      -> C.cow = { parts, rocks, gates, way, lift, back }        called last in peak.js, before the course is closed
+//   cowRoad(C, K)      -> C.cow = { lens, parts, rocks, gates, way, lift, back }        called last in peak.js, before the course is closed
 //   C.cow.sealed()     after K.seal: a rock is found everywhere along its groove
 //   overGulf(x, z)     out here there are no caves under you: only the lava, LAVA high. gulf(p): fallen in; the rule of sim.js puts you back where you last stood
 //   parts: what the picture draws, [{ what, s }];  way: every step for the walker of tests/sky/cow_road.test.mjs
@@ -20,6 +20,13 @@ const DUNES = [[-88, -22.5, 5.5, 1.5], [-95, -11, 5.5, 1.7], [-101.6, -24.4, 5, 
 export const CART = { x: -99.6, z: -13.4, yaw: .5 }, CHEST = { x: -107.4, z: -36.2, yaw: .6 };
 export const COURT = { x: -188, z: 35, hx: 11, hz: 9 }, HALL = { x: -207, z: -30, hx: 12, hz: 11 };
 export const GATES = [{ id: 'g2', x: -199, z: 35, yaw: -PI / 2, wide: 2.7 }, { id: 'g3', x: -219, z: -30, yaw: -PI / 2, wide: 2.7 }]; // yaw: the way you go through
+// For markers and quest lines: the place to walk to now if you want to be in his yard. null: go straight there. lift: the chain lift already runs for you
+export function nextOnRoad(me, lift = false) {
+  if (me.x < GATES[1].x - .5 && me.x > FORE.x + MOVED[0] - 20) return null;
+  if (me.x > WEST) return lift ? { x: LIFT.low.x, z: LIFT.low.z, at: 'lift' } : hypot(me.x - FORE.x, me.z - FORE.z) < FORE.r ? { x: LINE[2][0], z: LINE[2][1], at: 'road' } : { x: FORE.x, z: FORE.z, at: 'fore' };
+  if (me.x > -134) { const n = LINE.find(q => q[0] < me.x - 5) || LINE.at(-1); return { x: n[0], z: n[1], at: 'road' }; }
+  return me.x > GATES[0].x - .5 ? { x: GATES[0].x, z: GATES[0].z, at: 'g2' } : { x: GATES[1].x, z: GATES[1].z, at: 'g3' };
+}
 const R = 1.15; // half a rock
 // rocks: from, along which axis, how far to the mouth. duo: the two that go together
 export const ROCKS = [
@@ -60,7 +67,7 @@ export function cowRoad(C, K) {
   const P4 = '4 forge', X = -207; go(disc('rest', X, 35, 0, 4.4), P4, { stroll: true }); box('rest', -201, 35, 0, 3, 2.4);
   const beam = (z, hz) => go(box('beam', X, z, .5, 1.8, hz, { h: 1.2 }), P4, { wait: true }), ram = (z, ph, w = 1.35) => { K.swing('ram', .5, z, X, { ph, w }); C.hazards.at(-1).cow = 1; };
   beam(24.4, 4.4); ram(24.4, 0); beam(12.4, 5.4); ram(15, 1.2, 1.5); ram(9.8, 3.4, 1.5); go(disc('rest', X, 2.4, .8, 2.7), P4, { wait: true });
-  for (let i = 0; i < 3; i++) { const z = -3.9 - 5.3 * i; go(box('plate', X, z, .8 - .25 * i, 2, 1.75, { h: 1.2 }), P4, { wait: true }); const y = .8 - .25 * i, s = disc('press', X, z, y + 1.4, 1.55, { h: 1.4 }); /* round: the rules know only a round one that comes down on you */ K.dropper(s, { P: 4.6, ph: i * 1.55, floor: y, high: 4.6 }); }
+  for (let i = 0; i < 3; i++) { const z = -3.9 - 5.3 * i; go(box('plate', X, z, .8 - .25 * i, 2, 1.75, { h: 1.2 }), P4, { wait: true }); const y = .8 - .25 * i, s = disc('press', X, z, y + 5.2, 1.55, { h: 5.2 }); /* tall: nobody rides on top of it */ /* round: the rules know only a round one that comes down on you */ K.dropper(s, { P: 4.6, ph: i * 1.55, floor: y, high: 4.6 }); }
 
   // ---- 5  the hall of the two rocks: each goes no further than the other lets it
   const h = HALL; go(box('hall', h.x, h.z, 0, h.hx, h.hz, { h: 2.4 }), '5 two rocks', { aim: [-207, -21.8], wait: true }); go(parts.at(-1).s, '5 two rocks', { stroll: true, aim: [-215.6, -28.6] });
@@ -71,12 +78,13 @@ export function cowRoad(C, K) {
 
   // ---- the gates and the rocks. Without their picture a gate stands open: nothing is ever locked by a file that did not come
   const gates = GATES.map(g => ({ ...g, s: put('gate', K.box(g.x, 9, g.z, .35, g.wide, { ...none, h: 9.2, gone: true, wall: true, name: 'cowgate' })) }));
-  const rocks = ROCKS.map(r => { const o = { ...r, at: 0 }; o.s = put('rock', K.box(r.x, 2.1, r.z, R, R, { ...none, h: 2.1, name: 'rock', lens: true, move: (t, q) => { q[r.ax] += o.at; } })); return o; });
+  const rocks = ROCKS.map(r => { const o = { ...r, at: 0 }; o.s = put('rock', K.box(r.x, 2.1, r.z, R, R, { ...none, h: 2.1, name: 'rock', move: (t, q) => { q[r.ax] += o.at; } })); return o; });
   const sealed = () => { for (const r of rocks) for (let d = 0; ; d += 2) { const k = min(d, abs(r.to)) * (r.to < 0 ? -1 : 1), x = r.x + (r.ax === 'x' ? k : 0), z = r.z + (r.ax === 'z' ? k : 0); for (const [a, b] of [[0, 0], [2, 2], [2, -2], [-2, 2], [-2, -2]]) { const l = C.near(x + a, z + b); if (l.length && !l.includes(r.s)) l.push(r.s); } if (d >= abs(r.to)) break; } };
   const find = (id, kind, x, z, y = road.top(x, z)) => C.finds.push({ id: 'pk_f_road_' + id, area: 'peak', kind, x, y: y + .05, z }); find('chest', 'chest', CHEST.x, CHEST.z); find('cart', 'dumpling', CART.x + 2.6, CART.z - .4); find('hall', 'crystal', -198, -38, 0);
   const rests = [...parts.filter(q => q.what === 'rest').map(q => q.s), court]; // for who opens the game above the lava: the nearest firm place
   const gulf = p => overGulf(p.x, p.z) && p.y < LAVA, fall = p => { // fallen: p.last is where you stood; sim.js puts you there
     if (p.last && !(p.calm > 0)) return; let b = null, bd = 1e9; for (const s of rests) { const d = hypot(s.x - p.x, s.z - p.z); if (d < bd) { bd = d; b = s; } } p.last = { x: b.x, y: b.y, z: b.z }; p.calm = 0;
   };
-  return C.cow = { parts, way, court: COURT, hall: HALL, rocks, gates, road, heaps, chain: v, lift: LIFT, back: BACK, sealed, gulf, fall, air: p => { if (p.glide && p.x < -140) p.silk = min(p.silk, FOLD); } };
+  const lens = parts.filter(q => ['wall', 'ridge', 'middle', 'gate', 'rock', 'press'].includes(q.what)).map(q => q.s);
+  return C.cow = { lens, parts, way, court: COURT, hall: HALL, rocks, gates, road, heaps, chain: v, lift: LIFT, back: BACK, sealed, gulf, fall, air: p => { if (p.glide && p.x < -140) p.silk = min(p.silk, FOLD); } };
 }

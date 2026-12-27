@@ -4,6 +4,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { FORE, LAVA, CART, overGulf, nextOnRoad } from '../places/peak_road.js';
 import { OLDSLAG } from '../places/peak.js';
+import { createFarFortress, roadPaint } from './cowroad_far.js'; // his fortress far away, the sea of lava, the second gate: art/sky/forge/cowroad.py
 import { createRocks, behind, placeOf, SLOW } from './peak_road_rules.js';
 import { createGate } from './peak_gate.js'; // THE HORNED GATE
 import { fresh } from './rules/snow.js';
@@ -42,9 +43,16 @@ export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
   { const B = still.get('court'); for (const r of cow.rocks) { const b = r.gate ? still.get('hall') : B, l = abs(r.to) + 1.2, m = r.to / 2; b.add(new THREE.BoxGeometry(r.ax === 'x' ? l : .7, .04, r.ax === 'z' ? l : .7), r.x + (r.ax === 'x' ? m : 0), .02, r.z + (r.ax === 'z' ? m : 0), 0, 0x241f28); const e = r.to + (r.to < 0 ? -1.2 : 1.2); b.add(new THREE.BoxGeometry(2.7, .06, 2.7), r.x + (r.ax === 'x' ? e : 0), .03, r.z + (r.ax === 'z' ? e : 0), 0, 0xe0702a); } }
   for (const [k, B] of still) { const m = mesh(B.done()); m.name = 'cow ' + k; }
   const hot = new THREE.MeshBasicMaterial({ color: 0xd9541c }), pool = new THREE.PlaneGeometry(186, 132); pool.rotateX(-PI / 2); own.push(hot, pool); const lava = new THREE.Mesh(pool, hot); lava.position.set(-177, LAVA, -4); lava.name = 'cow lava'; group.add(lava);
+  // ---- the look, piece by piece; until it is there, and if it never comes, the plain blocks stand
+  let far = null, look2 = null, turned = 0; const low = w.tier === 'low', g2 = cow.gates[0];
+  createFarFortress(w.look, { x: -338, y: LAVA, z: -30, yaw: PI / 2, sea: { x: -236, z: -12, r: 152 } }).then(F => {
+    if (gone) return F.dispose(); far = F; group.add(F.group); lava.visible = false; const paint = roadPaint(F.models, LAVA), put = (name, at = [0, 0, 0]) => { const m = new THREE.Mesh(F.models.geo(name, low), paint); m.position.set(...at); m.castShadow = m.receiveShadow = true; return m; }, G = new THREE.Group(), at = F.models.at;
+    G.position.set(g2.x, 0, g2.z); G.rotation.y = PI / 2; G.scale.x = -1; /* the wheel on the south side: north of it the hammers swing */ const door = put('gate2_door', at.gate2_door), wheel = put('gate2_wheel', at.gate2_wheel); G.add(put('gate2'), door, wheel); G.name = 'cow gate2'; group.add(G); own.push(paint); look2 = { door, wheel, y: at.gate2_door[1] }; const m = movers.find(q => q.s === g2.s); if (m) m.m.visible = false; g2.drawn = true;
+  }).catch(e => console.warn('sky: the look of the long road', e?.message));
   // the hammers and the chain are drawn by world.js, like every swing and every rope
-  function pose(T) {
-    for (const { s, m, what } of movers) { m.position.set(s.cx ?? s.x, s.cy ?? s.y, s.cz ?? s.z); if (what === 'gate') { const g = cow.gates.find(q => q.s === s); g.k = min(1, max(0, (g.k ?? (s.gone ? 1 : 0)) + (s.gone ? .012 : -.05))); m.position.y = s.y - 9 * g.k * .92; m.visible = g.k < 1; } }
+  function pose(T, dt) {
+    far?.update(T); if (look2) { const k = g2.k ?? 0; look2.door.position.y = look2.y + 5.6 * k * k * (3 - 2 * k); if (R.done[0]) turned += dt * .7; look2.wheel.rotation.z = -turned; } // the lava turns the wheel, the wheel lifts the door
+    for (const { s, m, what } of movers) { m.position.set(s.cx ?? s.x, s.cy ?? s.y, s.cz ?? s.z); if (what === 'gate') { const g = cow.gates.find(q => q.s === s); g.k = min(1, max(0, (g.k ?? (s.gone ? 1 : 0)) + (s.gone ? .012 : -.05))); m.position.y = s.y - 9 * g.k * .92; m.visible = g.k < 1 && !g.drawn; } }
   }
 
   // ------------------------------------------------------------ what you did, and who else is here
@@ -53,7 +61,7 @@ export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
   const guest = () => { const s = snow(); return s.key === 1 || s.e === 1; }; // who holds the key of the cage, or has her along, has been there already: nobody is locked in or out
   if (told('cow1')) R.open(0, true); if (told('cow2')) R.open(1, true); const lift = () => told('cow2') || guest() || fights();
   const horn = createGate(X, { tell, told, play, beaten: () => store?.state?.giants?.ashyoke?.n > 0, friend: fights, fighting: () => !!yard()?.fighting });
-  const at = r => { const q = placeOf(r); return [q.x, 1, q.z]; }; let near = null, T = 0, quiet = 0, noise = 0, named = false, was = p.dead > 0;
+  const at = r => { const q = placeOf(r); return [q.x, 1, q.z]; }; let near = null, T = 0, quiet = 0, noise = 0, grip = false, named = false, was = p.dead > 0;
   function news() {
     for (const h of R.heard.splice(0)) {
       if (h.k === 'mouth') { play('land_stone', { vol: 1, at: at(h.rock), reach: 30 }); const q = placeOf(h.rock); w.fx?.burst?.('dust', q.x, .2, q.z, { n: 9, scale: 1.8 }); X.feel?.tick?.(24); }
@@ -74,19 +82,19 @@ export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
   const offer = (id, q, r, icon, key, use, name) => { const d = hypot(p.x - q.x, p.z - q.z); if (d > r || abs(p.y - (q.y || 0)) > 2.4 || near && near.d < d) return; near = { id: 'cow.' + id, d, x: q.x, z: q.z, icon, label: t(key), name, use }; };
   const hint = (k, key, x, z, r, ms = 4200) => { if (!told(k) && hypot(me.x - x, me.z - z) < r) { tell(k); ui.say(t(key), { icon: 'paw', ms }); } };
   return {
-    group, R, horn, get near() { return near; }, get pal() { return pal; }, get open() { return R.done; }, lift,
+    group, R, horn, get near() { return near; }, get pal() { return pal; }, get grip() { return grip; }, get open() { return R.done; }, lift,
     get next() { return nextOnRoad(me, lift()); }, // for a marker or a quest line
     update(dt, room) {
       T += dt; horn.update(dt, room); group.visible = !room && me.x < 0; near = null; if (guest() || fights()) for (const g of cow.gates) g.s.gone = true; else cow.gates.forEach((g, i) => { if (!R.done[i] && g.s.gone && abs(me.x - g.x) > 3) g.s.gone = false; });
-      if (me.x < -160 && !room) { const l = mates(); R.update(dt, p, { stick: X.stick, others: l, pet: !!pal?.ready }); trot(dt); news(); const on = R.rocks.find(r => r.on); if (on && (noise -= dt) < 0) { noise = .55; play('land_stone', { vol: .35, pitch: .6, at: at(on), reach: 24 }); const q = placeOf(on); w.fx?.burst?.('dust', q.x, .08, q.z, { n: 3, scale: 1 }); }
+      if (me.x < -160 && !room) { const l = mates(); R.update(dt, p, { stick: X.stick, others: l, pet: !!pal?.ready }); trot(dt); news(); grip = R.push; const on = R.rocks.find(r => r.on); if (on && (noise -= dt) < 0) { noise = .55; play('land_stone', { vol: .35, pitch: .6, at: at(on), reach: 24 }); const q = placeOf(on); w.fx?.burst?.('dust', q.x, .08, q.z, { n: 3, scale: 1 }); }
         if (!R.done[1] && p.ground && !pal && R.how === 'pet' && hypot(me.x - cow.hall.x, me.z - cow.hall.z) < 14 && !l.some(o => hypot(o.x - cow.hall.x, o.z - cow.hall.z) < 14)) for (const r of R.rocks) if (r.duo) offer('pair', { ...behind(r) }, 2.6, 'paw', 'pk.two.pet', send);
-      } else if (pal) home();
+      } else { grip = false; if (pal) home(); }
       if (p.ground && lift() && ride) { const { low, high } = cow.lift, go = q => () => ride({ ...q, x: q.x - 1.6 * sin(q.yaw), z: q.z - 1.6 * cos(q.yaw) }); offer('up', low, 2.2, 'rope', 'pk.chaingo', go(high)); offer('down', high, 2.2, 'rope', 'pk.chaingo', go(low)); }
-      if (group.visible) pose(C.time?.() ?? X.W?.t ?? T);
+      if (group.visible) pose(X.W?.t ?? T, dt);
       if (!named && !room && me.x < -88) { named = true; ui.place?.(t('pk.roadname')); }
       if (room || me.y > 8 || me.y < -1) return; hint('yard', 'pk.yard', FORE.x, FORE.z, 13); hint('road', 'pk.road', CART.x, CART.z, 9); hint('rocks', 'pk.rocks', cow.court.x, cow.court.z, 11); hint('two', 'pk.two', cow.hall.x, cow.hall.z, 11);
       if (p.dead > 0 && !was && overGulf(p.x, p.z) && !told('lava')) { tell('lava'); ui.say(t('pk.lava'), { icon: 'paw', ms: 2600 }); } was = p.dead > 0;
     },
-    dispose() { gone = true; home(); horn.dispose(); R.free(); group.removeFromParent(); for (const o of own) o.dispose?.(); for (const f of rim) f(); },
+    dispose() { gone = true; home(); horn.dispose(); R.free(); far?.dispose(); group.removeFromParent(); for (const o of own) o.dispose?.(); for (const f of rim) f(); },
   };
 }

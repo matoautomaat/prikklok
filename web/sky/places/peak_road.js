@@ -1,7 +1,7 @@
 // WOLKENTUIN, the dark mountain: THE LONG ROAD to Warlord Ashyoke. Behind the Horned Gate (peak_gate.js) lies the old Slag Yard; from there a road of cinder goes
 // west, out over a gulf of lava: a walk, a crossing, a gate you open alone, the forge, a gate you open with two, a bridge, and then his yard.
 // Ground and measures only. The rocks and the gates: echo/peak_road_rules.js; the picture: echo/peak_road.js. docs/peak/ROAD.md has the map.
-//   cowRoad(C, K)      -> C.cow = { parts, rocks, gates, way, lift, back }        called last in peak.js, before the course is closed
+//   cowRoad(C, K)      -> C.cow = { lens, parts, rocks, gates, way, lift, back }        called last in peak.js, before the course is closed
 //   C.cow.sealed()     after K.seal: a rock is found everywhere along its groove
 //   overGulf(x, z)     out here there are no caves under you: only the lava, LAVA high. gulf(p): fallen in; the rule of sim.js puts you back where you last stood
 //   parts: what the picture draws, [{ what, s }];  way: every step for the walker of tests/sky/cow_road.test.mjs
@@ -78,12 +78,13 @@ export function cowRoad(C, K) {
 
   // ---- the gates and the rocks. Without their picture a gate stands open: nothing is ever locked by a file that did not come
   const gates = GATES.map(g => ({ ...g, s: put('gate', K.box(g.x, 9, g.z, .35, g.wide, { ...none, h: 9.2, gone: true, wall: true, name: 'cowgate' })) }));
-  const rocks = ROCKS.map(r => { const o = { ...r, at: 0 }; o.s = put('rock', K.box(r.x, 2.1, r.z, R, R, { ...none, h: 2.1, name: 'rock', lens: true, move: (t, q) => { q[r.ax] += o.at; } })); return o; });
+  const rocks = ROCKS.map(r => { const o = { ...r, at: 0 }; o.s = put('rock', K.box(r.x, 2.1, r.z, R, R, { ...none, h: 2.1, name: 'rock', move: (t, q) => { q[r.ax] += o.at; } })); return o; });
   const sealed = () => { for (const r of rocks) for (let d = 0; ; d += 2) { const k = min(d, abs(r.to)) * (r.to < 0 ? -1 : 1), x = r.x + (r.ax === 'x' ? k : 0), z = r.z + (r.ax === 'z' ? k : 0); for (const [a, b] of [[0, 0], [2, 2], [2, -2], [-2, 2], [-2, -2]]) { const l = C.near(x + a, z + b); if (l.length && !l.includes(r.s)) l.push(r.s); } if (d >= abs(r.to)) break; } };
   const find = (id, kind, x, z, y = road.top(x, z)) => C.finds.push({ id: 'pk_f_road_' + id, area: 'peak', kind, x, y: y + .05, z }); find('chest', 'chest', CHEST.x, CHEST.z); find('cart', 'dumpling', CART.x + 2.6, CART.z - .4); find('hall', 'crystal', -198, -38, 0);
   const rests = [...parts.filter(q => q.what === 'rest').map(q => q.s), court]; // for who opens the game above the lava: the nearest firm place
   const gulf = p => overGulf(p.x, p.z) && p.y < LAVA, fall = p => { // fallen: p.last is where you stood; sim.js puts you there
     if (p.last && !(p.calm > 0)) return; let b = null, bd = 1e9; for (const s of rests) { const d = hypot(s.x - p.x, s.z - p.z); if (d < bd) { bd = d; b = s; } } p.last = { x: b.x, y: b.y, z: b.z }; p.calm = 0;
   };
-  return C.cow = { parts, way, court: COURT, hall: HALL, rocks, gates, road, heaps, chain: v, lift: LIFT, back: BACK, sealed, gulf, fall, air: p => { if (p.glide && p.x < -140) p.silk = min(p.silk, FOLD); } };
+  const lens = parts.filter(q => ['wall', 'ridge', 'middle', 'gate', 'rock', 'press'].includes(q.what)).map(q => q.s);
+  return C.cow = { lens, parts, way, court: COURT, hall: HALL, rocks, gates, road, heaps, chain: v, lift: LIFT, back: BACK, sealed, gulf, fall, air: p => { if (p.glide && p.x < -140) p.silk = min(p.silk, FOLD); } };
 }
