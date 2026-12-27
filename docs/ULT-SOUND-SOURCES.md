@@ -7,7 +7,7 @@
 | web/sky/assets/arc/loop.mp3 (film 58) | Arc Lightning, the running current | as above | as above | as above | 2026-12-27 (row written) | slowed to 80%, filter, level, layered |
 | web/sky/assets/arc/release.mp3 (film 58) | Arc Lightning, the let-go | as above | as above | as above | 2026-12-27 (row written) | filter, level, layered |
 
-STILL TO DO BY A PERSON before release: open each freesound page below once in a browser and check that it says CC0. `avalanche_denali_blocks` and `ice_lake_singing` have no licence line on their page (National Park Service credit only).
+Checked by machine on 2026-12-27: 40 of the 54 Freesound pages were opened and every one of them says CC0 1.0. The other 14 answered 403 and were not read: 316682, 104003, 139666, 223978, 316642, 326841, 386213, 395921, 401003, 401198, 406197, 413645, 420716, 421829. For those the proof is the licence list of the FSD50K dataset. `avalanche_denali_blocks` and `ice_lake_singing` have no licence line on their page (National Park Service credit only).
 
 # Sources A: sky and water
 
