@@ -20,7 +20,7 @@ node tests/sky/snow/record.cjs out.mp4 [--song song.wav] [--jobs 4]             
 
 ## The stage (V3: on the sea)
 The film brings its own stage and light and does not ask the land for anything. While a picture is drawn everything of the land is hidden (`draw` in film.js) and is back right after it; so her places (z 31, shore at z 30) are film places only and move no story spot.
-`film_sea.js` = dark bay, snowy shore, the feathers (one shape for all: in her hands, under her feet, the two wings, the crest of the wave), the wave that becomes the gate, its doors. `film_light.js` = three rows of light: night, dawn, sunrise (`stageOf`), and for near shots her own soft key from beside the lens (`FACE`).
+`film_sea.js` = dark bay, snowy shore, the feathers (one shape for all: in her hands, under her feet, the two wings, the crest of the wave), the wave that becomes the gate, its doors. `film_props.js` = lamps, frost on the rail and light on the floor of the terrace (81 to 83.4) and lamps and leaves of ice round the feet of the highest terrace (86.4 to 90.6): four strokes, film only. `film_light.js` = three rows of light: night, dawn, sunrise (`stageOf`), and for near shots her own soft key from beside the lens (`FACE`).
 The palace keeps its own clock (GROW in cues.js); `WARP` in film.js says which second of the palace belongs to which second of the film. At T 92.45 (film 104.45) in a short dark the stage goes and the real bay is there.
 
 ## Shots (seconds of the scene)
@@ -31,8 +31,10 @@ The film (108 s) is longer than the song (96 s). At 90.9 the scene stands still 
 Sounds the song does not have are made there too, without a file: the palace breaking out of the sea at 77.95, wind from 94, bells from 96.2. `tests/sky/snow/sound.cjs` writes song and sounds as one wav for the recorder.
 
 ## Her light
-The lamp of the game is orange. During the film the shade of the painted people is brighter (`moonlit`, their `skTint`, given back at the end) and the lamp only gives a little warmth. `tests/sky/snow/faces.cjs` = twelve angles of her face. Her face is new (`art/sky/eira_face.py`): `P.face` = `'open'` calm, `'happy'` a smile, `'talk'` sings, `'shut'` eyes closed.
+The lamp of the game is orange. During the film the shade of the painted people is brighter (`moonlit`, their `skTint`, given back at the end) and the lamp only gives a little warmth. `tests/sky/snow/faces.cjs` = twelve angles of her face. She cannot smile: the face is painted, only lids and mouth move.
 
 ## Tested
-`tests/sky/snow_film.test.mjs` (12 tests, the last in Chromium), `snow_song` (10), `snow_castle` (10), `snow_people` (16): passed on 26-12. Budget, own stills: low at most 31 calls / 99k triangles, medium 36 / 122k while the stage is there; the last seconds in the real land 62 / 153k on low.
-Seen as stills, 844x390 and 390x844. Not tried: a real phone, the film started by the quest itself, `K.still` seen, sounds by ear.
+`tests/sky/snow_film.test.mjs` (12 tests, the last in Chromium), `snow_song` (10), `snow_castle` (10), `snow_people` (16): passed on 27-12 after joining c31d5699. Budget, own stills: low at most 31 calls / 103k triangles, medium 39 / 127k while the stage is there; the last seconds in the real land 62 / 153k on low.
+Seen as stills, 844x390 and 390x844. Not tried: a real phone, the film started by the quest itself, `K.still` seen, sounds by ear. The recording docs/ice/film_v3.mp4 was made on 27-12 from the code of 8cf8c877, with her final face (1d14775f) and the ice colour 44593d06. Known: from 9 to 14 s the white tip of one loose piece shows against the inside of the hood, right of her face; it does not follow the bones of her hair (24 to 27), so TUCK in people.js does not reach it.
+
+**Less movement (27-12).** The lens stands still in every shot, and they walk on. In five shots that led her or him out of the picture; those have a still place of their own (`CALM` in film.js): the walk along the shore (20), her hand on the shore, upright only (46.9), over the feathers (55), the stair (65.6), the terrace (81). `snow_film.test.mjs` keeps the walkers in the picture. Seen at 844x390 and 390x844; the normal film is unchanged.

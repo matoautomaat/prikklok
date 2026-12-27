@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createFar, buildFar } from '../../web/sky/echo/snow/far.js';
-import { planes, pick } from '../../web/sky/echo/snow/seen.js';
+import { planes, pick, createBeside } from '../../web/sky/echo/snow/seen.js';
 import { MARKS } from '../../web/sky/echo/snow/ice.js';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { makeCourse } from '../../web/sky/places/skerry.js';
@@ -62,4 +62,10 @@ test('what is left out looks away from every place you can reach before it is so
     const I = G[n].index.array, O = planes(G[n]), to = new I.constructor(I.length), k = pick(I, O, to, x, y, z), in_ = new Set(); for (let i = 0; i < k; i += 3) in_.add(`${to[i]} ${to[i + 1]} ${to[i + 2]}`); all += I.length; kept += k;
     for (const [a, b, c] of [[0, 0, 0], [5, 5, 5], [-5, 5, -5], [5, -5, -5], [-5, -5, 5]]) for (let i = 0; i < O.length / 4; i++) if (O[i * 4] * (x + a) + O[i * 4 + 1] * (y + b) + O[i * 4 + 2] * (z + c) - O[i * 4 + 3] > 0) assert.ok(in_.has(`${I[i * 3]} ${I[i * 3 + 1]} ${I[i * 3 + 2]}`), n); }
   assert.ok(kept < all * .8, 'and it helps ' + kept / all); console.log('kept', (kept / all).toFixed(2));
+});
+test('beside the picture it is left out, before you it is drawn, also after it was warmed up far below the sea', () => {
+  const root = new THREE.Object3D(), list = NAMES.map(n => { const o = new THREE.Mesh(G[n]); root.add(o); return o; }), beside = createBeside(root), cam = new THREE.PerspectiveCamera(50, .46, .1, 900), on = () => list.filter(o => o.layers.isEnabled(0)).length;
+  const look = (x, z) => { cam.position.set(H.x, 3, H.z + 32); cam.lookAt(H.x + x, 6, H.z + 32 + z); cam.updateMatrixWorld(); beside(list, cam); return on(); };
+  root.position.set(H.x, -400, H.z); beside(list, null); assert.equal(on(), NAMES.length); assert.equal(look(0, -30), 0, 'far below: nothing to see');
+  root.position.y = 0; assert.ok(look(0, -30) >= NAMES.length - 1, 'it stands: ' + on()); assert.equal(look(0, 30), 0, 'behind you'); beside(list, null); assert.equal(on(), NAMES.length);
 });

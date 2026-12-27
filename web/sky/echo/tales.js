@@ -47,7 +47,7 @@ export function createTales(X) {
     if (o.still || !a) return; o.still = true; try { const G = guest(); if (G) await G.visit({ id: o.id, a, line, talk, gone: () => closed || o.d > 40 }); else if (line) await say(o, a, line, lasts(t, line)); } finally { o.still = false; }
   }
   const say = (o, who, line, sec) => talk.say(who, line, sec);
-  async function story(id) { try { story_ ??= (await import('./tales/book.js')).createStory({ ui, t, store, told, audio: X.audio }); if (!closed) story_.open(id); } catch { /* the page is in the book; it opens another time */ } }
+  async function story(id) { try { story_ ??= (await import('./tales/book.js')).createStory({ ui, t, store, told, audio: X.audio, save, rest: X.rest }); if (!closed) story_.open(id); } catch { /* the page is in the book; it opens another time */ } }
   // ------------------------------------------------------------ what you can do here
   const N = {}; function offer(o, id, x, z, y, r, icon, label, name, use) { const d = hypot(x - me.x, z - me.z); if (d > r || abs(y - me.y) > 1.7 || near && near.d <= d) return; near = Object.assign(N, { id: o.id + '.' + id, d, x, y, z, icon, label, name, use }); }
   const L = (s, k, d) => t.of(s[k] ?? d);

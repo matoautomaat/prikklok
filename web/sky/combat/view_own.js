@@ -7,6 +7,7 @@
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { compile } from '../echo/beasts/_move.js';
 import { INK } from './view_ink.js';
+import mooguard from '../echo/beasts/mooguard.js';
 
 const { sin, cos, PI, min, max } = Math, TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -16,7 +17,33 @@ const TURF = .32; // above the grass: what lies on the ground itself is hidden b
 const both = (o, four, arms) => o.four ? four : arms; // front paws that stand, or arms
 const clip = (keys, dur = 1.9, mood = 'keen') => compile({ dur, at: 1, mood, keys });
 
+const MOO = mooguard.grown.do;
+const blade = (e, r, out, yaw = e.yaw) => { out.set(e.x + sin(yaw) * r, (e.y || 0) + .12, e.z + cos(yaw) * r); return out; }; // where the end of its pole is over the ground
+const hoof = i => ({ B, e, k, n }) => { k.bone(a, B, 'hr3', 'hips'); a.y = (e.y || 0) + .08; k.kick(k.ground(a), e.yaw + PI, (6 + i * 2) * n, 1.8 + i * .4, DUST, .8); };
+const rung = ({ B, k }) => { k.bone(a, B, 'x_bell', 'neck'); k.wave(a, .5, BELL); };
+
 export const OWN = {
+  // Mooguard, three heavy ones. Its body: echo/beasts/mooguard.js. The pole goes up, stands still, comes down in one line and sticks: it tugs twice, and that is your moment.
+  cleave: {
+    clip: () => compile(MOO.blow_cleave),
+    beats: () => [[.12, 'heft', null, 0], [.42, 'heft', null, 1], [1, 'chop', ({ e, k, n }) => { blade(e, 2.7, a); k.ground(a); for (const s of [1.2, -1.2]) k.kick(a, e.yaw + s, 9 * n, 2.6, DUST, 1.3); }],
+      [1.66, 'tug', ({ e, k, n }) => k.kick(k.ground(blade(e, 2.7, a)), e.yaw + PI, 5 * n, 1.2, DUST), 0], [2, 'tug', ({ e, k, n }) => k.kick(k.ground(blade(e, 2.7, a)), e.yaw + PI, 5 * n, 1.2, DUST), 1]],
+    see({ B, e, q, t, ink }) { // the edge catches the light once, when it no longer turns
+      const s = (t - q.lock) * q.duration; if (s < 0 || s > .22 || t >= 1) return; const u = s / .22; a.set(e.x - cos(e.yaw) * B.r * .5, (e.y || 0) + B.h * 1.45, e.z + sin(e.yaw) * B.r * .5); flash(ink, a, .5, u, 0xffffff);
+    },
+  },
+  // Low and wide. Right under the pole nothing happens: the ground shows where.
+  reap: {
+    clip: () => compile(MOO.blow_reap),
+    beats: o => [[.14, 'heft', null, 0], [o.lock, 'heft', null, 2], [1, 'scythe', ({ e, k, n }) => { for (let i = -2; i <= 2; i++) k.kick(k.ground(blade(e, 2.9, a, e.yaw + i * .6)), e.yaw + i * .6 + 1.3, 3 * n, 2, DUST, .6); }]],
+    see({ e, q, t, ink }) { if (t < q.lock || t >= 1) return; blade(e, 2.6, a, e.yaw - 1.75); ink.speck(a, b.set(0, .5, 0), DUST, .25, .05, 3); },
+  },
+  // Three times the hoof, the bell goes with it, then it only runs.
+  stampede: {
+    clip: () => compile(MOO.blow_stampede),
+    beats: o => [[.2, 'hoof', hoof(0), 0], [.24, 'clonk', rung, 0], [.4, 'hoof', hoof(1), 1], [.44, 'clonk', rung, 1], [.6, 'hoof', hoof(2), 2], [Math.max(o.lock, .64), 'clonk', rung, 2], [1, 'gallop', hoof(2), 0], [1.22, 'gallop', hoof(2), 1], [1.44, 'gallop', hoof(2), 0], [1.66, 'gallop', hoof(2), 1]],
+    see({ B, e, q, t, n, ink }) { if (t < q.lock || t >= 1 || Math.random() > .5 * n) return; for (const s of [-.1, .1]) { a.set(e.x + sin(e.yaw) * B.r * 1.3 + cos(e.yaw) * s, (e.y || 0) + B.h * .5, e.z + cos(e.yaw) * B.r * 1.3 - sin(e.yaw) * s); ink.speck(a, b.set(sin(e.yaw) * 1.6 + s * 4, -.3, cos(e.yaw) * 1.6), 0xffffff, .35, .09, 0); } }, // it steams from its nose
+  },
   // Sleet Crane: one leg up, the bill draws back along its line and ice grows on the tip; then everything is still. It goes like a spear, and its bill sticks.
   lunge: {
     clip: o => clip([
@@ -277,13 +304,13 @@ export const REACT = {
   vliero: { light: { roll: 15, wt: -26, w: 18 }, big: { w: 62, pitch: -20, up: -.2 } }, tingel: { light: { hr: 17 }, big: { np: 32, hp: 18 } }, dakko: { light: { tail: 16, sq: -.03 }, big: { y: -.1, tail: 46, fx: .05, hx: .05 } },
   geodor: { light: { hr: 10, hy: 8 }, big: { np: 24, y: -.08, hr: 18 } }, lumi: { light: { ear: 48, up: .04 }, big: { as: 55, tail: -34 } }, inkra: { light: { bend: 14, twist: 12, taily: 24 }, big: { w: -46, tail: -40, bend: 18 } },
   kwaki: { light: { hr: 12, lean: 7 }, big: { lean: 22, hr: 16 } }, zegella: { light: { sq: .05, lean: 6 }, big: { lean: 17, np: 22 } }, lotil: { light: { hr: 6, np: 9 }, big: { np: 24, y: -.06 } },
-  snippo: { light: { hr: 14, ear: 18 }, big: { np: 30, hp: 16 } }, trommo: { light: { sq: -.06, y: -.02 }, big: { ap: 70, y: -.05 } }, oeli: { light: { roll: 9, w: 18 }, big: { w: 70, sq: .06 } }, lampio: { light: { lean: 14, taily: 26 }, big: { roll: 34, taily: 60 } }, sleet: { light: { hr: 13, np: -8 }, big: { wf: -.9, w: 60, np: -24, pitch: -8 } },
+  snippo: { light: { hr: 14, ear: 18 }, big: { np: 30, hp: 16 } }, trommo: { light: { sq: -.06, y: -.02 }, big: { ap: 70, y: -.05 } }, oeli: { light: { roll: 9, w: 18 }, big: { w: 70, sq: .06 } }, lampio: { light: { lean: 14, taily: 26 }, big: { roll: 34, taily: 60 } }, mooguard: { light: { hr: 9, bend: 5 }, big: { bend: -12, hr: 16, alp: 40, als: 24 } }, sleet: { light: { hr: 13, np: -8 }, big: { wf: -.9, w: 60, np: -24, pitch: -8 } },
 };
 // How each kind lies when it is over: on top of going down on its side, once it has landed. Always eyes shut, never hurt.
 export const REST = {
   vonkel: { tail: -26, tailc: 34, hp: 12 }, theepo: { hp: 8, sq: -.05 }, porsela: { lean: 12, as: -26, ap: 24, ae: 30 }, zijdra: { w: -62, wf: .8, tail: -12 }, bambas: { hz: .16, hfy: .05, ear: -44, tailc: 20 }, mosso: { sq: -.12, y: -.05, hp: 12 },
   vliero: { w: -48, wf: .9, spin: 40, tail: -22 }, tingel: { np: 18, hp: 16, ear: -20 }, dakko: { sq: -.1, tail: -18, hp: 12 }, geodor: { np: 20, hp: 18, y: -.08 }, lumi: { tailc: 40, tail: -20, hp: 14, ear: -24 }, inkra: { np: 14, tailc: 24, taily: 20, w: -30 },
-  kwaki: { lean: 9, sq: -.08 }, zegella: { sq: -.12, y: -.05, np: 12 }, lotil: { np: 16, hp: 14, sq: -.06 }, snippo: { np: 14, tailc: 30, ear: -26 }, trommo: { ap: 26, hp: 12 }, oeli: { w: 34, wt: -20, hp: 12 }, lampio: { lean: 14, w: -34, taily: 26 }, sleet: { np: 30, hp: 20, wf: -.5, w: -14 },
+  kwaki: { lean: 9, sq: -.08 }, zegella: { sq: -.12, y: -.05, np: 12 }, lotil: { np: 16, hp: 14, sq: -.06 }, snippo: { np: 14, tailc: 30, ear: -26 }, trommo: { ap: 26, hp: 12 }, oeli: { w: 34, wt: -20, hp: 12 }, lampio: { lean: 14, w: -34, taily: 26 }, mooguard: { alp: 20, bend: 6 }, sleet: { np: 30, hp: 20, wf: -.5, w: -14 },
 };
 export const shapeOf = B => { const by = B.body?.form.rig.by || {}; return { four: by.fr1 !== undefined, arms: by.pr1 !== undefined, wings: by.wl1 !== undefined }; };
 const made = {};
