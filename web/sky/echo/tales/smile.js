@@ -4,7 +4,7 @@
 //   The blink: art/sky/tales_lids.py grew the skin round her eyes over them, one small picture (3 kB). It is laid in an empty corner of her own picture, and only the lids look there.
 import { picture } from '../../fetch.js'; import { FULL, fuller } from './lids.js';
 const { abs, round, floor, min, max } = Math, step = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-export const FREE = { shuo: [72, 1448], eira: [376, 1536], una: [368, 1584] }, W = 256, H = 96, WIDE = 1024, HIGH = 1792, PAD = 0.06; // where nothing of her looks, in the large picture; whoever stands here smiles and blinks like this
+export const FREE = { shuo: [72, 1448], una: [368, 1584] }, W = 256, H = 96, WIDE = 1024, HIGH = 1792, PAD = 0.06; // where nothing of her looks, in the large picture; whoever stands here smiles and blinks like this. Eira has painted pieces of her own (art/sky/eira_face.py)
 // a head that leans has a mouth that leans: where the middle of the painted mouth is, seen from the bone, how it slopes, and how much each corner goes up (hers right, hers left)
 const MOUTH = { shuo: [0.0012, 0.0013, 0.136, 1, 0.3], una: [-0.0005, 0.0003, 0.16, 0.95, 0.2] }, LEVEL = [0, 0, 0, 1, 1];
 export const LIFT = 0.0055, WIDER = 0.10;

@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import fs
 import { read } from '../../web/sky/echo/folk_draw.js'; import { smiles, wants, FREE } from '../../web/sky/echo/tales/smile.js'; import { FULL, fuller } from '../../web/sky/echo/tales/lids.js';
 const at = p => new URL(`../../web/sky/assets/${p}`, import.meta.url), pack = w => { let b = fs.readFileSync(at(`tales_${w}.pack`)); if (b[0] === 0x1f) b = zlib.gunzipSync(b); return read(new Uint8Array(b)); };
 const sums = q => { const s = []; for (let i = 0; i < q.v; i++) s.push(q.W[i * 4] + q.W[i * 4 + 1] + q.W[i * 4 + 2] + q.W[i * 4 + 3]); return s; };
-for (const w of ['shuo', 'eira', 'una']) test(`${w}: the same shape, and corners of the mouth that can move`, () => {
+for (const w of ['shuo', 'una']) test(`${w}: the same shape, and corners of the mouth that can move`, () => {
   const { extras, parts } = pack(w), old = pack(w).parts, bone = extras.bones.human.findIndex(b => b[0] === 'smile'); smiles(extras, parts);
   for (const k in parts) { for (const c of ['P', 'N', 'U', 'C', 'I']) if (parts[k][c]) assert.deepEqual(parts[k][c], old[k][c], `${k} ${c}`); assert.deepEqual(sums(parts[k]), sums(old[k])); }
   const q = parts[w]; let n = 0; for (let i = 0; i < q.J.length; i++) if (q.J[i] === bone && q.W[i]) n++; assert.ok(n > 8, `${n} corners`);

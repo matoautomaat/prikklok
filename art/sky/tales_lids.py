@@ -44,4 +44,4 @@ def one(who):
     f = f'{WEB}/assets/tales/lid_{who}.webp'; Image.fromarray(np.clip(out + .5, 0, 255).astype('u1')).save(f, quality=94, method=6); print(f, os.path.getsize(f), 'bytes')
 A = lambda *v: np.array(v, float)
 if __name__ == '__main__':
-    for w in sys.argv[1:] or ('shuo', 'eira', 'una'): one(w)
+    for w in sys.argv[1:] or ('shuo', 'una'): one(w)

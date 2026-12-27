@@ -19,7 +19,7 @@ export function createMatesGuest({ C, w }) {
     },
     after(F, dt) { if (held !== F || !B) return; hold.place(dt); B.root.position.set(B.P.x, B.P.y, B.P.z); B.root.rotation.y = B.yaw = B.P.yaw; B.fade(F.c.root.visible ? 1 : 0).update(dt); },
     update(L, dt, own) {
-      const F = L.find(F => whom(F.P) && F.d < 34 && F.c?.root.visible), alone = w.look?.tier === 'low' && w.herOwn, id = F && whom(F.P), now = F && !alone ? F.P.id + id : '';
+      const F = L.find(F => whom(F.P) && !(F.P.guest === 'ice' && w.herSnow) && F.d < 34 && F.c?.root.visible), alone = w.look?.tier === 'low' && w.herOwn, id = F && whom(F.P), now = F && !alone ? F.P.id + id : '';
       if (held && !L.includes(held)) free(); if (now !== key && !held) { if (!now) { if (B && (k -= dt * 2) <= 0) drop(); else B?.fade(max(0, k)).update(dt); return; } if (coming !== now) come(F, id); if (!B || key !== now) return; }
       if (!B || held) return; const y = F.o.yaw || 0, tx = F.x - cos(y) * 1.3 - sin(y) * .7, tz = F.z + sin(y) * 1.3 - cos(y) * .7, up = !!F.p?.glide, g = floorAt(C, s.x, s.z, max(s.y, F.y) + .7); if (!(hypot(tx - s.x, tz - s.z) < 12)) { s.x = tx; s.z = tz; s.y = F.y; k = 0; }
       const dx = tx - s.x, dz = tz - s.z, d = hypot(dx, dz), v = min(9, d * 3), m = d > .25 ? min(d, v * dt) / d : 0; s.x += dx * m; s.z += dz * m; const to = up ? F.y + .1 : g > -1e8 && Math.abs(g - F.y) < 2.5 ? g : F.y; s.y += (to - s.y) * min(1, dt * 8); s.yaw = wrap(s.yaw + wrap((d > .4 ? atan2(dx, dz) : atan2(F.x - s.x, F.z - s.z)) - s.yaw) * min(1, dt * 6));
