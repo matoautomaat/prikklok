@@ -51,7 +51,7 @@ export default { id: 65, long: LONG, late: SIGN, files: {}, sounds: {},
     const arm = (s, yaw, up, fore, much) => { const m = s === 'l' ? 1 : -1; aim(bones['upperarm_' + s], bones['forearm_' + s], dir(up[0] * m, up[1], up[2], yaw, a), much); aim(bones['forearm_' + s], bones['hand_' + s], dir(fore[0] * m, fore[1], fore[2], yaw, b), much); };
     const nod = (x, y, z) => { const h = bones.head; if (h) { h.quaternion.multiply(q.setFromEuler(E.set(x, y, z))); h.updateMatrixWorld(true); } }, E = new T.Euler();
     // two lights of his own: one warm from below at one side, one cool along the edge; later violet from the fire behind him
-    const you = K.you, light0 = you?.lightAt; if (you) you.lightAt = 1e9; // of a friend too: never the simple figure for far off, the two lights lie on the full one
+    const you = K.you, light0 = you?.lightAt; // while he is close, of a friend too, the full figure (the two lights lie on it); small before the altar the simple one will do
     const paint = LIT.clone(), near2 = you?.skeleton ? (you.near || []).filter(o => o.isSkinnedMesh && o.geometry) : [], two = near2.length && new T.Group(); // over the very shapes that are drawn from near: the simple one for far away does not lie on them
     if (two) { two.name = 'spell-two-lights'; two.visible = false; for (const o of near2) { const m = new T.SkinnedMesh(o.geometry, paint); m.name = 'spell-two-lights'; m.bindMode = T.DetachedBindMode; m.bind(o.skeleton || you.skeleton, new T.Matrix4()); m.frustumCulled = false; m.boundingSphere = new T.Sphere(); m.renderOrder = 7; m.userData.first = m.userData.always = true; two.add(m); } w.scene.add(two); }
     const lit2 = (warm, wk, cool, ck, yaw, on) => { if (!two) return; two.visible = on && wk + ck > .01; two.children.forEach((m, i) => { m.geometry = near2[i].geometry; m.visible = near2[i].visible; }); const U = paint.uniforms; U.warm.value.set(warm).multiplyScalar(wk); U.cool.value.set(cool).multiplyScalar(ck); dir(.95, -.05, .5, yaw, U.a.value).normalize(); dir(-.75, .45, -.7, yaw, U.b.value).normalize(); };
@@ -69,7 +69,7 @@ export default { id: 65, long: LONG, late: SIGN, files: {}, sounds: {},
     // a giant that was in the air when the film began stands on the water here
     let above = 0; const high = B => { const g = B.body?.move?.gp; if (!g || !B.body.mesh) return 0; let y = 1e9; for (let i = 1; i < g.length; i += 3) y = min(y, g[i]); y = B.body.mesh.localToWorld(c.set(0, y, 0)).y - B.root.position.y; return y > .3 * k ? y - .12 * k : 0; };
     let took = false; const M7 = Array.from({ length: N }, () => new T.Matrix4());
-    return { step(t, dt) {
+    return { step(t, dt) { if (you) you.lightAt = t < SIGN || t >= FACE && t < SIDE || t > BACK ? 1e9 : light0;
       O.copy(place.parent.position); say(t); const inside = t >= SIGN && t < BACK; if (two) two.visible = false; haze.mesh.visible = t < SIGN; tow.show = pond.show = 0; bare(t < LONG - .02);
       const yaw0 = S.me.yaw;
       if (!inside) { // the place where it began
