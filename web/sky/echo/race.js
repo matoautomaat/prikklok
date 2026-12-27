@@ -36,15 +36,15 @@ export function createRace({ start, finish, me, clock = Date.now, common = clock
       begin(m.id, m.at, left); add(from); send({ in: 1, id }); return;
     }
     if (m.id !== id) return; const q = add(from); if (!q) return;
-    if (m.done) { let v = Number(m.s); if (q.s != null || !(v >= 1 && v <= LONGEST)) return; if (met) { const e = (clock() - go) / 1000; if (e < 1) return; if (v > e + 3 || v < e - 12) v = Math.max(1, e); } /* a time that cannot be: then the moment we heard it */ q.s = low(v); q.out = false; tell('mate', q); } else if (m.stop && q.s == null) { q.out = true; tell('mate', q); }
+    if (m.done) { let v = Number(m.s); if (q.s != null || !(v >= 1 && v <= LONGEST)) return; if (met) { const e = (clock() - go) / 1000; if (e < 1) return; if (v > e + 3 || v < (q.seen != null ? q.seen - 3 : e - 12)) v = Math.max(1, e); } /* a time that cannot be: then the moment we heard it */ q.s = low(v); q.out = false; tell('mate', q); } else if (m.stop && q.s == null) { q.out = true; tell('mate', q); }
   }
   function stop(why = 'asked') { if (phase !== 'count' && phase !== 'run') return; send({ stop: 1, id }); phase = 'idle'; id = null; mates.clear(); tell('stop', why); }
-  function there() { s = low(s); better = had == null || s < had; if (better && !met) keep(s); /* with friends a fall costs only a ledge: that is no time beside the ones you climbed alone */ phase = 'done'; const m = { done: 1, id, s }; send(m); again = [2, 6].map(t => ({ t: clock() + t * 1000, m })); /* a message can get lost */ tell('done', R); }
+  function there() { s = low(s); better = had == null || s < had; if (better && !met) keep(s); /* with friends a fall costs only a ledge: that is no time beside the ones you climbed alone */ phase = 'done'; const m = { done: 1, id, s }; send(m); again = [2, 6, ...(met ? Array.from({ length: 45 }, (_, i) => 10 + i * 4) : [])].map(t => ({ t: clock() + t * 1000, m })); /* a message can get lost, and with friends somebody's phone may sleep: said until everybody has his own time, three minutes at most */ tell('done', R); }
   const R = {
     get phase() { return phase; }, get s() { return s; }, get had() { return had; }, get better() { return better; }, get id() { return id; }, mates, start, finish,
     get near() { return near(start, REACH); }, get left() { return phase === 'count' ? Math.max(0, (go - clock()) / 1000) : 0; },
     press() { stop('again'); const i = newId(random), when = Math.round(common() + COUNT * 1000); begin(i, when, COUNT); send({ start: 1, id: i, at: when }); },
-    get met() { return met; }, lift() { last = null; }, lost(i, out = true) { const q = mates.get(i); if (!q || q.s != null || q.out === out) return; q.out = out; tell('mate', q); },
+    get met() { return met; }, climbs(i) { const q = mates.get(i); if (q && q.s == null) q.seen = (clock() - go) / 1000; }, /* he was still under way then: his time cannot be before it */ lift() { last = null; }, lost(i, out = true) { const q = mates.get(i); if (!q || q.s != null || q.out === out) return; q.out = out; tell('mate', q); },
     meet(i, when, people) { if (!isId(i)) return false; stop('again'); let left = (when - common()) / 1000; if (!(left > 0.6 && left < COUNT + 0.3)) left = COUNT - 0.15; /* a phone whose clock is wrong counts from now: never without 3-2-1 */ begin(i, when, left); met = true; for (const q of people) add(q); return true; },
     stop, close() { if (phase === 'done') phase = 'idle'; }, // who comes later is still told
     list() { const l = [...mates.values()].map(q => ({ me: false, name: q.name, s: q.s, out: q.out })); l.push({ me: true, name: '', s: phase === 'done' ? s : null, out: false }); return l.sort((a, b) => (a.s ?? 1e9) - (b.s ?? 1e9) || a.out - b.out || b.me - a.me); },
@@ -52,7 +52,7 @@ export function createRace({ start, finish, me, clock = Date.now, common = clock
     join(m) { off?.(); off = null; M = m || null; if (M) off = M.hear(hear) || null; return () => { if (M === m) R.join(null); }; },
     update() {
       const t = clock(), gap = seen == null ? 0 : t - seen; seen = t; if (wait && gap > wait * 1000 && !mates.size && (phase === 'run' || phase === 'count')) go += gap;
-      while (again.length && again[0].t <= t) send(again.shift().m);
+      while (again.length && again[0].t <= t) { const a = again.shift(); if (again.length && again[0].t <= t) continue; /* I slept myself: once is enough */ if (met && again.length < 45 && [...mates.values()].every(q => q.s != null)) again = []; else send(a.m); }
       if (phase === 'count') { const n = Math.min(3, Math.ceil((go - t) / 1000 / BEAT)); if (n > 0) { if (n !== beat) tell('beat', beat = n); return; } phase = 'run'; last = null; tell('go'); }
       if (phase !== 'run') return; s = Math.max(s, (t - go) / 1000);
       const y = me.y; if (last != null && y - last > 6) return stop('carried'); last = y; // something took you up in one go: that is no climbing

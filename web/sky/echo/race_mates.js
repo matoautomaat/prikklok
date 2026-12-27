@@ -11,9 +11,9 @@ import { createWay, placeOf } from './race_way.js';
 import { icon } from '../icons.js';
 
 const { sin, cos, max, min, exp, hypot, atan2, PI } = Math, wrap = a => a - PI * 2 * Math.round(a / (PI * 2));
-export const GAME = 'climb', SCENE = 4.2, SILENT = 9000, TELL = 500, KEEP = 2000, LIGHT = 26, SHOWN = 1700; // s that the winner stands there; ms without a word: he is gone; ms between two words when you move, and when you do not; m from where a friend is a light; ms that a dot shows a fall at least
+export const GAME = 'climb', SCENE = 4.2, SILENT = 9000, TELL = 500, KEEP = 2000, LIGHT = 26, SHOWN = 1700, SLEPT = 2000; // s that the winner stands there; ms without a word: he is gone; ms between two words when you move, and when you do not; m from where a friend is a light; ms that a dot shows a fall at least; ms without a picture: my own phone slept
 const TEXTS = {
-  'rm.with': ['With a friend', '和朋友比赛'], 'rm.who': ['Who climbs along?', '和谁一起爬？'], 'rm.none': ['Nobody else is here now', '现在这里没有别人'], 'rm.asked': ['asked…', '已邀请…'], 'rm.ask': ['{n} asks: race to the castle?', '{n}：比赛爬上城堡吗？'], 'rm.join': ['Race', '比赛'], 'rm.no': ['Not now', '先不了'],
+  'rm.with': ['Race a friend', '和朋友比赛'], 'rm.who': ['Who climbs along?', '和谁一起爬？'], 'rm.none': ['Nobody else is here now', '现在这里没有别人'], 'rm.asked': ['asked…', '已邀请…'], 'rm.ask': ['{n} asks: race to the castle?', '{n}：比赛爬上城堡吗？'], 'rm.join': ['Race', '比赛'], 'rm.no': ['Not now', '先不了'],
   'rm.wait': ['It begins in a moment', '马上开始'], 'rm.late': ['No answer this time', '这次没有回应'], 'rm.nope': ['{n} cannot come now', '{n}现在不方便'], 'rm.win': ['You win!', '你赢了！'], 'rm.wins': ['{n} wins!', '{n}赢了！'], 'rm.both': ['Together at the top!', '同时到顶！'], 'rm.first': ['First to the top!', '第一个到顶！'],
   'rm.again': ['Again', '再来'], 'rm.out': ['Done', '结束'], 'rm.more': ['{n} wants to go again', '{n}想再来一次'], 'rm.left': ['{n} stopped. You can climb on', '{n}停下了，你可以继续爬'], 'rm.you': ['You', '你'], 'rm.gone': ['stopped', '停下了'], 'rm.place': ['Place {a} of {b}', '第{a}名，共{b}人'],
 };
@@ -40,7 +40,7 @@ export function createMates(X, { R, S, time }) {
   const place = el('b'), road = el('div', 'rm-road'); runEl.append(place, road);
   let door = null, deaf = null, room = null, mute = false, leave = false, list = false, chip = null, wait = false, shown = '', drawn = ''; // the room asks and is asked; as soon as a race begins it is left without a word, because race.js goes on by itself
   const dots = new Map(); let mine_ = 0; // who -> his dot; until when mine shows a fall
-  let Q = null, sent = '', sentAt = 0, end = null, scene = 0, soon = 0; const asks = []; // Q: this race { id, who: Map id -> { id, name, at, heard, tint } }
+  let Q = null, sent = '', sentAt = 0, awake = 0, end = null, scene = 0, soon = 0; const asks = []; // Q: this race { id, who: Map id -> { id, name, at, heard, tint } }
   const free = () => X.play?.() !== false && !R_busy(), R_busy = () => R.phase === 'run' || R.phase === 'count' || scene > 0, here = id => !!door?.list().some(q => q.id === id), others = () => (Q ? [...Q.who.values()].map(q => { const m = R.mates.get(q.id); return { ...q, s: m?.s ?? null, out: !!m?.out }; }) : []);
 
   // ------------------------------------------------------------ asking
@@ -54,7 +54,7 @@ export function createMates(X, { R, S, time }) {
       gone(id) { const i = asks.findIndex(o => o.id === id); if (i >= 0) asks.splice(i, 1); if (chip?.id === id) chip = null; if (end) card(); draw(); },
       no(P) { ui.say(note('nope', { n: P.name || '' }), { icon: 'person', ms: 3000 }); wait = false; if (end) card(); draw(); }, late() { wait = false; ui.say(note('late'), { icon: 'person', ms: 3000 }); if (end) card(); draw(); }, go: begin,
     } });
-    deaf = door.hear((P, m) => { if (m.k !== 'p' || m.id !== Q?.id) return; const q = Q.who.get(P.id); if (!q) return; const at = min(m.s, Y.n); if (m.h > 0 || at < q.at - 1.5) q.fell = common() + SHOWN; /* also when the word that he falls was lost */ q.at = at; q.heard = common(); if (R.mates.get(q.id)?.out && !q.stopped) R.lost(q.id, false); });
+    deaf = door.hear((P, m) => { if (m.k !== 'p' || m.id !== Q?.id) return; const q = Q.who.get(P.id); if (!q) return; const at = min(m.s, Y.n); if (m.h > 0 || at < q.at - 1.5) q.fell = common() + SHOWN; /* also when the word that he falls was lost */ q.at = at; q.heard = common(); if (at < Y.n - 1.5) R.climbs(P.id); if (R.mates.get(q.id)?.out && !q.stopped) R.lost(q.id, false); });
   }
   const yes = o => { asks.length = 0; chip = null; if (free() && room.yes(o)) ui.say(note('wait'), { icon: 'flag', ms: 2400 }); else ui.say(note('late'), { icon: 'flag', ms: 2400 }); draw(); };
   const ask = q => { if (room?.ask(q.id, GAME, 0)) X.audio?.play?.('pick'); draw(true); };
@@ -66,7 +66,7 @@ export function createMates(X, { R, S, time }) {
     if (X.parts?.ride?.on) X.parts.ride.stop(true); scene = 0; X.anim = null; const now = common(), who = new Map(); m.ids.forEach((id, i) => { if (i !== mine) who.set(id, { id, name: m.names[i] || '…', at: 0, heard: now, tint: TINT[i] }); });
     Q = { id: m.id, who, mine, tint: TINT[mine] }; Y.reset(); mine_ = 0; sent = ''; dots.clear(); road.textContent = ''; sentAt = 0; soon = 0; const g = standAt(S, mine, (x, z) => C.solids[0].top?.(x, z)); X.hop?.({ ...g, quick: true }); R.lift(); R.meet(m.id, m.at, [...who.values()]); draw();
   }
-  function telling() { const t_ = common(), s = Math.round(Y.at * 100) / 100, h = Y.falling ? 1 : 0, now = s + '|' + h, drop = h && !sent.endsWith('1'); if (!drop && t_ - sentAt < (now !== sent ? TELL : KEEP) && t_ >= sentAt) return; sentAt = t_; sent = now; door?.send({ k: 'p', id: Q.id, s, u: 0, h }); } // h: he falls, said at once
+  function telling() { const t_ = common(), s = Math.round(Y.at * 100) / 100, h = Y.falling ? 1 : 0, now = s + '|' + h, drop = h && !sent.endsWith('1'); if (!drop && t_ - sentAt < (now !== sent ? TELL : KEEP) && t_ >= sentAt) return; sent = now; sentAt = door?.send({ k: 'p', id: Q.id, s, u: 0, h }) ? t_ : t_ - KEEP + 300; /* nobody heard it: soon again */ } // h: he falls, said at once
   function race(dt) {
     if (R.phase === 'run' && (Y.update(p, dt) || Y.falling)) mine_ = common() + SHOWN;
     const now = common(); for (const q of Q.who.values()) if (now - q.heard > SILENT && !(R.mates.get(q.id)?.s != null)) R.lost(q.id); // his phone is away: you climb on, and when he speaks again he is back
@@ -89,7 +89,7 @@ export function createMates(X, { R, S, time }) {
 
   // ------------------------------------------------------------ on the screen
   function draw(force) {
-    const idle = !R_busy() && !end, near = idle && !chip && !room?.joining && hypot(p.x - S.start.x, p.z - S.start.z) < 6 && Math.abs(p.y - S.start.y) < 2.5 && X.play?.() !== false, l = near ? door?.list() || [] : [], busy = room?.waiting || [], k = near && l.length ? [list, ...l.map(q => q.id + q.name), '|', ...busy].join() : '';
+    const idle = !R_busy() && !end, near = idle && !chip && !room?.joining && hypot(p.x - S.start.x, p.z - S.start.z) < 14 && Math.abs(p.y - S.start.y) < 2.5 && X.play?.() !== false, l = near ? door?.list() || [] : [], busy = room?.waiting || [], k = near && l.length ? [list, ...l.map(q => q.id + q.name), '|', ...busy].join() : '';
     if (k !== drawn || force) { drawn = k; askEl.hidden = !k; askEl.textContent = ''; if (k) { askEl.append(btn(note('with'), () => { list = !list; draw(true); }, '', 'person')); if (list) { const e = el('div', 'rm-list', note('who')); for (const q of l.slice(0, 5)) { const b = btn(q.name + (busy.includes(q.id) ? ' · ' + note('asked') : ''), () => ask(q), 'is-main'); b.disabled = busy.includes(q.id) || busy.length > 2; e.append(b); } askEl.append(e); } } else list = false; }
     const c = chip && idle ? chip.id : ''; if (c !== chipEl.dataset_) { chipEl.dataset_ = c; chipEl.textContent = ''; chipEl.hidden = !c; if (c) { const o = chip; chipEl.append(el('span', '', note('ask', { n: o.name || '…' })), btn(note('join'), () => yes(o), 'is-main')); const x = btn('', () => { chip = null; asks.length = 0; room?.no(o); draw(); }, '', 'close'); x.ariaLabel = note('no'); chipEl.append(x); } }
     const on = R.met && Q && (R.phase === 'run' || R.phase === 'count'); if (runEl.hidden === !!on) runEl.hidden = !on; if (!on) return; const all = others(), me = placeOf({ s: null, at: Y.at }, all), many = 1 + all.filter(q => !q.out).length, now = common(), row = [...all.map(q => ({ ...q, fall: q.s == null && !q.out && q.fell > now })), { me: true, id: 'me', at: Y.at, tint: Q.tint, fall: mine_ > now }], line = [me, many, ...row.map(q => q.at.toFixed(1) + q.out + q.s + q.fall)].join(); if (line === shown) return; shown = line;
@@ -111,6 +111,7 @@ export function createMates(X, { R, S, time }) {
     told(m) { if (!Q || !R.met) return; const q = Q.who.get(m?.id); if (m?.out && q && R.phase === 'run') ui.say(note('left', { n: m.name }), { icon: 'person', ms: 3600 }); if (end) { soon = max(soon, 0.3); card(); } draw(); },
     stopped() { if (R.met && !end) { Q = null; draw(); } },
     update(dt) {
+      const now = common(); if (Q && awake && now - awake > SLEPT) { sentAt = 0; for (const q of Q.who.values()) q.heard = now; } awake = now; /* it was my phone that was away, not theirs */
       if (leave) { leave = false; mute = true; room?.leave(); mute = false; } room?.tick(); if (Q && R.met && (R.phase === 'run' || R.phase === 'count')) race(dt);
       if (end) { if (R.phase === 'done' && Q) telling(); if (R.phase !== 'done') { end = null; endEl.hidden = true; finish(); Q = null; } else { const s = others().map(q => q.s == null && !q.out ? Math.floor(q.at / Y.n * 100) : '').join() + others().map(q => here(q.id)).join(); if (s !== end.line) { end.line = s; card(); } for (const q of Q.who.values()) if (common() - q.heard > SILENT) R.lost(q.id); if (!end.seen && settled() && (soon -= dt) <= 0) winner(); } }
       if (scene > 0) { p.vx = p.vz = 0; p.yaw = wrap(p.yaw + wrap(0 - p.yaw) * (1 - exp(-9 * dt))); if ((scene -= dt) <= 0) finish(); }

@@ -26,7 +26,7 @@ function world(names, { lag = 150, lose = () => false, skew = [] } = {}) {
 }
 // climbs along the ledges, `sec` seconds for all of it, and stands at the gate
 const climb = (T, q, sec, to = 1) => { const l = q.M.way.steps.slice(0, -1).filter(s => s.l[0] && !s.air), t0 = T.ms; return () => { const k = (T.ms - t0) / 1000 / sec * l.length; if (q.R.phase !== 'run') return; if (k >= l.length * to) { if (to < 1) return; Object.assign(q.p, { x: S.finish.x, y: S.finish.y, z: S.finish.z, ground: { kind: 'land' } }); return; } const s = l[Math.floor(k)].l[0]; q.R.lift(); Object.assign(q.p, { x: s.cx, y: s.cy, z: s.cz, ground: s }); }; };
-const both = (o, n = ['an', 'bo']) => { const T = world(n, o), P = T.phones; T.run(0.5); P[0].tap('With a friend'); for (const q of P.slice(1)) P[0].tap(q.name); T.run(0.5); for (const q of P.slice(1)) q.tap('Race'); T.run(0.5); return [T, ...P]; };
+const both = (o, n = ['an', 'bo']) => { const T = world(n, o), P = T.phones; T.run(0.5); P[0].tap('Race a friend'); for (const q of P.slice(1)) P[0].tap(q.name); T.run(0.5); for (const q of P.slice(1)) q.tap('Race'); T.run(0.5); return [T, ...P]; };
 
 test('the words and the seats: four at most, in English and Chinese', () => {
   assert.ok(KEYS.includes(GAME)); assert.equal(SEATS[GAME], 4); assert.ok(gameWord({ k: 'ask', id: 'abcdefgh', to: 'bo00', g: GAME, v: 0 })); assert.equal(gameWord({ k: 'p', id: 'abcdefgh', s: 'x', u: 0, h: 0 }), null); const T = world(['an']), all = T.phones[0].X.t.all; for (const k in all) { assert.equal(all[k].length, 2, k); assert.match(all[k][1], /[\u4e00-\u9fff]/, k); assert.doesNotMatch(all[k][0], /[\u4e00-\u9fff]/, k); }
@@ -43,7 +43,7 @@ test('asked, yes, and both hear the same 3-2-1; the winner is the same on both p
   assert.deepEqual(a.R.list().map(q => q.s), b.R.list().map(q => q.s)); assert.equal(a.best, null); assert.equal(b.best, null);
 });
 test('a phone whose clock is seconds wrong still gets its 3-2-1, together with the others', () => {
-  for (const ms of [5000, 2500, -5000, -2000]) { const [T, a, b] = both({ skew: [0, ms] }); assert.equal(b.R.phase, 'count', String(ms)); T.run(4); for (const q of [a, b]) assert.equal(q.R.phase, 'run'); assert.ok(Math.abs(a.R.s - b.R.s) < 0.6, `${ms}: ${a.R.s} ${b.R.s}`); }
+  for (const ms of [5000, 2500, -5000, -2000, 30000, -30000]) { const [T, a, b] = both({ skew: [0, ms] }); assert.equal(b.R.phase, 'count', String(ms)); T.run(4); for (const q of [a, b]) assert.equal(q.R.phase, 'run'); assert.ok(Math.abs(a.R.s - b.R.s) < 0.6, `${ms}: ${a.R.s} ${b.R.s}`); }
 });
 test('Again: one asks, the other says yes with the same button; both press at once and it is still one race', () => {
   for (const together of [false, true]) { const [T, a, b] = both(); T.run(4); const go = [climb(T, a, 10), climb(T, b, 11)]; T.run(12, () => go.forEach(f => f())); T.run(6); const id = a.R.id; b.tap('Again'); if (!together) { T.run(1); assert.match(a.layer.textContent, /bo wants to go again/); } a.tap('Again'); T.run(3); assert.notEqual(a.R.id, id); assert.equal(a.R.id, b.R.id); T.run(2); for (const q of [a, b]) { assert.equal(q.R.phase, 'run'); assert.equal(Math.floor(q.M.way.at), 0); assert.ok(q.p.y < 2, 'at the foot'); assert.ok(!q.M.open); } }
@@ -60,6 +60,14 @@ test('one stops, or his phone goes dark: the other climbs on, wins and sees it; 
   { const [T, a, b] = both(); T.run(4); b.up = false; b.dead = true; T.run(8); assert.ok(!a.M.others[0].out); T.run(3); assert.ok(a.M.others[0].out); assert.match(a.layer.textContent, /1\/1/); b.up = true; b.dead = false; T.run(3); assert.ok(!a.M.others[0].out, 'he speaks again'); assert.match(a.layer.textContent, /\d\/2/); }
   { const [T, a, b] = both(); T.run(4); a.M.join(null); T.run(2); assert.equal(a.R.phase, 'run', 'without a line you climb on'); T.run(11, climb(T, a, 10)); assert.equal(a.R.phase, 'done'); void b; }
 });
+test('a phone that sleeps for 20 seconds: nobody is called stopped when it wakes, it sees the right place, and hears the time of who came first meanwhile', () => {
+  for (const closed of [false, true]) { // also when the winner has put his card away long before
+    const [T, a, b, c] = both({}, ['an', 'bo', 'cy']); T.run(4); const ca = climb(T, a, 20), cc = climb(T, c, 60), cb = climb(T, b, 70); T.run(8, () => { ca(); cb(); cc(); });
+    const said = b.said.length; b.up = false; b.dead = true; T.run(20, () => { ca(); cc(); }); assert.equal(a.R.phase, 'done'); assert.equal(c.R.phase, 'run'); assert.ok(a.M.others.find(q => q.name === 'bo').out); assert.match(c.layer.textContent, /2\/2/); if (closed) a.tap('Done');
+    b.up = true; b.dead = false; T.run(0.1); assert.deepEqual(b.said.slice(said), [], 'nobody stopped'); assert.ok(b.M.others.every(q => !q.out)); assert.ok(b.R.s > 27, 'the clock ran on'); T.run(6, () => { cc(); cb(); }); assert.deepEqual(b.said.slice(said), []); assert.match(b.layer.textContent, /3\/3/); assert.match(c.layer.textContent, /2\/3/);
+    const A = b.M.others.find(q => q.name === 'an'); assert.ok(Math.abs(A.s - a.R.s) < 0.02, `his own time: ${A.s} ${a.R.s}`); T.run(45, () => { cc(); cb(); }); for (const q of [b, c]) { assert.equal(q.R.phase, 'done'); assert.match(q.layer.textContent, /an wins!/); }
+  }
+});
 test('lost words: one in three does not come, and both still know who won', () => {
   let n = 0; const [T, a, b] = both({ lose: (q, m) => (m.k === 'p' || m.done) && ++n % 3 === 0 }); T.run(4); const go = [climb(T, a, 14), climb(T, b, 12)]; T.run(16, () => go.forEach(f => f())); T.run(8); assert.match(a.layer.textContent, /bo wins!/); assert.match(b.layer.textContent, /You win!/);
 });
@@ -67,8 +75,8 @@ test('a time that cannot be is not believed, and nobody else can start or end ou
   const [T, a, b] = both(), say = m => { for (const f of [...a.runs]) f({ id: b.id, name: 'bo' }, m); }; T.run(1.2); const id = a.R.id; say({ done: 1, id, s: 5 }); assert.equal(a.M.others[0].s, null, 'not before it began'); say({ start: 1, id: 'zzzzzzzz', at: T.ms + 100 }); assert.equal(a.R.id, id); T.run(43); say({ done: 1, id, s: 1.5 }); assert.ok(a.M.others[0].s > 38, String(a.M.others[0].s)); assert.equal(a.best, null);
 });
 test('no; no answer; and who is busy is not asked twice', () => {
-  { const T = world(['an', 'bo']), [a, b] = T.phones; T.run(0.5); a.tap('With a friend'); a.tap('bo'); T.run(0.5); b.tap('Not now'); T.run(0.5); assert.match(a.said.join(), /bo cannot come now/); assert.equal(a.R.phase, 'idle'); b.free = false; a.tap('bo'); T.run(1); assert.equal(a.said.length, 2); assert.ok(!/asks/.test(b.layer.textContent)); }
-  { const T = world(['an', 'bo']), [a, b] = T.phones; T.run(0.5); a.tap('With a friend'); a.tap('bo'); T.run(36); assert.match(a.said.join(), /No answer/); assert.ok(!/asks/.test(b.layer.textContent), 'the question went away by itself'); }
+  { const T = world(['an', 'bo']), [a, b] = T.phones; T.run(0.5); a.tap('Race a friend'); a.tap('bo'); T.run(0.5); b.tap('Not now'); T.run(0.5); assert.match(a.said.join(), /bo cannot come now/); assert.equal(a.R.phase, 'idle'); b.free = false; a.tap('bo'); T.run(1); assert.equal(a.said.length, 2); assert.ok(!/asks/.test(b.layer.textContent)); }
+  { const T = world(['an', 'bo']), [a, b] = T.phones; T.run(0.5); a.tap('Race a friend'); a.tap('bo'); T.run(36); assert.match(a.said.join(), /No answer/); assert.ok(!/asks/.test(b.layer.textContent), 'the question went away by itself'); }
 });
 test('three together', () => {
   const [T, a, b, c] = both({}, ['an', 'bo', 'cy']); T.run(5); assert.equal(new Set([a, b, c].map(q => q.R.id)).size, 1); const go = [climb(T, a, 14), climb(T, b, 12), climb(T, c, 16)]; T.run(18, () => go.forEach(f => f())); T.run(1); for (const q of [a, b, c]) { assert.equal(q.R.list().length, 3); assert.ok(q.M.busy); } assert.match(c.layer.textContent, /bo wins!/); for (const q of [a, b, c]) q.M.dispose();

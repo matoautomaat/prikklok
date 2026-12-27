@@ -8,7 +8,7 @@ export const DEEP = 4.5, HOLD = 0.12, WRONG = 0.3; // m under the ledge (and und
 const { hypot, atan2, min, max, PI } = Math, clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 
 export function createWay(C, finish) {
-  const L = C.plan.path, steps = [], own = new Map(); // solid -> its numbers on the way (some floors you cross twice)
+  const L = C.plan.path, lawn = C.solids[0], steps = [], own = new Map(); // solid -> its numbers on the way (some floors you cross twice)
   for (const q of C.way) { const l = [].concat(q.s).filter(Boolean); steps.push({ l, along: !!q.along, air: !!(q.vine || q.lift), aim: q.aim }); for (const s of new Set(l)) own.set(s, [...(own.get(s) || []), steps.length - 1]); if (l.some(s => Math.abs(s.cy - finish.y) < 1 && hypot(s.cx - finish.x, s.cz - finish.z) < 1)) break; }
   const n = steps.length, road = steps.findIndex(q => q.along); let best = -1, frac = 0, held = null, T = 0, falling = false;
   const nearest = s => { const l = own.get(s); return l ? l.reduce((a, b) => (Math.abs(b - best) < Math.abs(a - best) ? b : a)) : -1; }; // of a floor you cross twice: the time that fits
@@ -24,7 +24,7 @@ export function createWay(C, finish) {
     update(p, dt) {
       if (p.vine || p.lift && own.has(p.lift)) { held = null; return land(nearest(own.has(p.vine) ? p.vine : p.lift)) && false; } // on the rope or in the steam: never a fall
       const g = p.ground, k = path(p), i = g ? (k >= 0 ? road : nearest(g)) : -1; let fell = false;
-      if (g) { if (held !== g) { held = g; T = 0; } T += dt; if (i >= 0 ? T >= HOLD : T > WRONG && p.y < high(best) - 0.8) fell = land(i >= 0 ? i : under(p.y)); } else held = null;
+      if (g) { if (held !== g) { held = g; T = 0; } T += dt; if (i >= 0 ? T >= HOLD : T > WRONG && (g === lawn || p.y < high(best) - 0.8)) fell = land(i >= 0 ? i : g === lawn ? -1 : under(p.y)); /* a hill in the grass is no ledge */ } else held = null;
       const b = next(best), a = best >= 0 && !steps[best].air && steps[best].l[0]; if (best === road && road >= 0) { if (i === road) frac = k * 0.99; } else if (best >= 0) frac = b && a && !falling ? clamp(1 - hypot(b.cx - p.x, b.cz - p.z) / max(1, hypot(b.cx - a.cx, b.cz - a.cz))) * 0.95 : 0;
       if (!g && !falling && best >= 0 && best + 1 < n && p.y < min(high(best), b ? b.cy : 1e9) - DEEP) { falling = true; return true; }
       return fell;

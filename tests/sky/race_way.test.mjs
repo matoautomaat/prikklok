@@ -37,3 +37,6 @@ test('who is first: the time, then who is higher; who stopped is passed', () => 
   assert.equal(placeOf({ s: null, at: 5 }, [{ s: null, at: 4 }]), 1); assert.equal(placeOf({ s: null, at: 5 }, [{ s: null, at: 5.1 }]), 1); assert.equal(placeOf({ s: null, at: 5 }, [{ s: null, at: 6 }]), 2); assert.equal(placeOf({ s: null, at: 5 }, [{ s: null, at: 6, out: true }]), 1);
   assert.equal(placeOf({ s: null, at: 40 }, [{ s: 90, at: 0 }]), 2); assert.equal(placeOf({ s: 90, at: 50 }, [{ s: null, at: 49 }]), 1); assert.equal(placeOf({ s: 90, at: 50 }, [{ s: 90, at: 50 }]), 1, 'the same time: both first'); assert.equal(placeOf({ s: 91, at: 50 }, [{ s: 90 }, { s: 80 }]), 3);
 });
+test('a hill in the grass is no ledge: who lands on it is at the foot again', () => {
+  poseCourse(C, 5); for (const y of [0, 1.2, 2, 3]) { const Z = createWay(C, C.race.finish), q = { x: M[4].s.cx ?? M[4].s[0].cx, y: 9, z: 0, ground: [].concat(M[4].s)[0] }; for (let i = 0; i < 0.3 / DT; i++) Z.update(q, DT); assert.ok(Z.at >= 5); for (let i = 0; i < 0.5 / DT; i++) Z.update({ x: -34, y, z: -14, ground: C.solids[0] }, DT); assert.ok(Z.at < 1, `${y}: ${Z.at}`); }
+});
