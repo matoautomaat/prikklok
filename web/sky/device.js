@@ -65,6 +65,7 @@ export function lowerTier(tier) { const t = TIERS[Math.max(0, TIERS.indexOf(tier
 //   turn(ms)   first thing in every requestAnimationFrame: false = leave this one out (that is how the rhythm stays even)
 //   frame(dt)  for every picture that is drawn, with the seconds since the one before
 //   calm(v)    30 pictures a second are enough: 1 for now (you stand still: nothing is judged meanwhile), 2 to save the battery (also a little less sharp), 0 no longer
+//   may()      sharper again means a new picture to draw in: only when nothing else goes on, else it waits for the first calm moment
 //   hot()      it went well for minutes and now it does not: the phone is warm. Answer true if something was done about it (calm(2)), else the picture gets simpler
 const SHARP = [1, 0.94, 0.88, 0.82, 0.77, 0.72], RATES = [1 / 144, 1 / 120, 1 / 90, 1 / 60]; // Scale the game buffer only. HUD and text retain the native resolution.
 export function frameMode(saver, state, active, still, push = 0, idle = 0) {
@@ -78,7 +79,7 @@ const SETTLE = 20, SOON = 8, RARELY = 300;
 // Single long pictures (a land that arrives, a fight that begins) are no slowness: fewer pixels would not have helped. So one late picture in a window never counts, only what LASTS (windows of 1.2 seconds in a row)
 // or stays UNEVEN costs sharpness, and it comes back after CLIMB windows that went well. A step that proves too much within PROOF seconds is left alone for LATER seconds, then for three times as long: no going up and down.
 const LASTS = 4, UNEVEN = 6, CLIMB = 15, PROOF = 60, LATER = 120;
-export function createPace({ sharp, lower, from = 0, keep = () => {}, hot = () => false }) {
+export function createPace({ sharp, lower, from = 0, keep = () => {}, hot = () => false, may = () => true }) {
   let i = 0, slow, n, late, bad, good, top, first, trial, stop, long, uneven; // long: windows in a row that this rhythm was held
   let period = 1 / 60, skip = 1, turns = false, prev = 0, count = 0, slower = 0, age = 0, hitch = 0, wait = SOON, well = 0; const raw = new Float32Array(48), order = new Float32Array(48), tried = {}; let r = 0, ask = 0, gap = 1, saves = null; // ask: pictures left out to hear the screen itself; saves: does the phone keep to 30 by itself, to save its battery
   let mode = 0, held = 0, up = -PROOF, ban = 0, rest = LATER, over = 0, back = 2; /* back: how sharp it was before it asked for a quicker rhythm; up: when it last became sharper; ban: until then not sharper than top; over: windows the new step was too much */ const each = () => (mode ? Math.max(skip, Math.round(1 / 30 / period)) : skip), SAVE = 2; // held: windows that went well, since the start
@@ -103,7 +104,7 @@ export function createPace({ sharp, lower, from = 0, keep = () => {}, hot = () =
     if (n < 20 || slow < 1.2) return;
     const f = slow / n, k = f / goal, l = late > 1 ? late / n : 0; slow = n = late = hitch = 0; if (stop) { if (age < stop) return; stop = 0; bad = first = 0; } if (top && age > ban) top = 0; // given up for a while, not for good
     if (k < 1.06 && l < 0.02) { // it holds
-      bad = first = over = 0; if (uneven) uneven--; long++; well++; held++; if (trial) trial--; if (i > (mode ? Math.max(top, SAVE) : top) && ++good >= CLIMB) { good = 0; trial = 3; up = age; go(i - 1); return; }
+      bad = first = over = 0; if (uneven) uneven--; long++; well++; held++; if (trial) trial--; if (i > (mode ? Math.max(top, SAVE) : top) && ++good >= CLIMB && may()) { good = 0; trial = 3; up = age; go(i - 1); return; }
       const present = period * (skip - 1) < 1 / 61; // faster than 60 is a present: asked for once, after two minutes. 60 itself is worth asking for again and again
       if (!mode && skip > 1 && (present ? i <= top + 1 && long > 100 && !tried['up' + skip] : well > wait)) { tried['up' + skip] = true; back = i; rhythm(period, skip - 1); fresh(present ? i : Math.max(i, SHARP.length - 2)); trial = 3; }
       return;
