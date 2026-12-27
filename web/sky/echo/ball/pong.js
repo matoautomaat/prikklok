@@ -90,7 +90,7 @@ export function createMatch({ foe = 'easy', roll = Math.random, first = 0, to = 
   const shove = w => { const q = men[w]; m.back = !!m.s?.smash; if (m.back) { q.vf = -2.7; q.vx *= 0.3; q.stuck = max(q.stuck, 0.22); } }; // who returns a smash slides back about a foot
   function mine(sw, e, r) { // your swing meets the ball, or not
     sw = may(0, sw);
-    if (r.d > ARM && (r.d > ARM + LUNGE || sw.tap || r.gap < ARM && sw.dir * r.side < -0.2)) { lost = true; m.last = { k: 'far', d: r.d }; m.held = null; say('air', { who: 0, far: true }); return; } // out of reach. A lunge asks for a swipe that does not go away from the ball
+    if (r.d > ARM && (r.d > ARM + LUNGE || sw.tap && !m.s.smash /* a smash leaves no time to swipe: there a tap throws you at it too */ || r.gap < ARM && sw.dir * r.side < -0.2)) { lost = true; m.last = { k: 'far', d: r.d }; m.held = null; say('air', { who: 0, far: true }); return; } // out of reach. A lunge asks for a swipe that does not go away from the ball
     const j = judge(e), off = poor(r), far = spent(men[0], r), s = strike(here(0), sw, j, { far, off, rally: m.rally, roll }); m.last = { k: j.k, ms: e, far, off }; m.balls++; shove(0); launch(0, s, { k: far > 0.15 || off > 0.6 ? (j.k === 'perfect' ? 'good' : j.k) : j.k, power: sw.power * j.clean * (1 - 0.5 * far) });
   }
   function serveNow(w, sw) { if (toss) return; if (sw.grade === 'green' && abs(sw.dir) < 0.3) sw = { ...sw, dir: (-men[1 - w].x > 0 ? -1 : 1) * 0.95 }; /* the corner he stands furthest from */ m.back = false; toss = { w, sw, t: 0 }; say('toss', { who: w }); }

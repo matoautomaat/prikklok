@@ -7,6 +7,7 @@ const FLAME = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M17 2c1 6 8 
 const CSS = `.pb{position:absolute;right:calc(env(safe-area-inset-right,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:190px;height:236px;pointer-events:none;color:#fff;font:700 12px/1 system-ui,"PingFang SC","Noto Sans SC",sans-serif}
 .pb-b{position:absolute;border-radius:50%;display:grid;place-items:center;align-content:center;gap:2px;background:rgba(28,34,38,.62);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4);transition:transform .08s}.pb-b.is-in{transform:scale(.9)}.pb-b svg{width:46%;display:block}
 .pb-hit{right:0;bottom:0;width:88px;height:88px}.pb-smash{right:6px;bottom:104px;width:72px;height:72px;box-shadow:none;background:radial-gradient(circle,rgba(110,34,16,.92) 0 60%,transparent 61%),conic-gradient(#ffb52e calc(var(--k)*360deg),rgba(28,34,38,.6) 0)}
+.pb-hit.is-now{background:rgba(214,84,18,.9);box-shadow:inset 0 0 0 3px #ffe27a,0 0 18px 4px rgba(255,140,40,.75)}
 .pb-smash.is-cool svg{filter:grayscale(1) brightness(.75)}.pb-smash:not(.is-cool){animation:pb-r 1.6s ease-in-out infinite}@keyframes pb-r{50%{filter:brightness(1.25) drop-shadow(0 0 7px rgba(255,140,40,.8))}}
 .pb-bar{position:absolute;right:112px;bottom:0;width:36px;height:204px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 3px rgba(28,34,38,.7);background:linear-gradient(0deg,#d8432f ${pct(MID - YELLOW)},#f6c33a 0 ${pct(MID - GREEN)},#35c26b 0 ${pct(MID + GREEN)},#f6c33a 0 ${pct(MID + YELLOW)},#d8432f 0)}
 .pb-m{position:absolute;right:104px;bottom:0;width:52px;height:8px;margin-bottom:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #20262a}.pb-bar[hidden],.pb-m[hidden]{display:none}.pb-m.is-green{box-shadow:0 0 0 2px #20262a,0 0 14px 5px #7dffad}
@@ -23,7 +24,8 @@ export function createButtons(host, t, doc = host.ownerDocument) {
     el: box, known,
     spot(x, y) { for (const [k, e, more] of [['smash', smash, 6], ['hit', hit, 10]]) { const r = e.getBoundingClientRect(); if (Math.hypot(x - r.x - r.width / 2, y - r.y - r.height / 2) < r.width / 2 + more) return k; } return ''; },
     press(k) { hit.classList.toggle('is-in', k === 'hit'); smash.classList.toggle('is-in', k === 'smash'); },
-    show({ cool = 0, bar = null, hint = '' }) {
+    show({ cool = 0, bar = null, hint = '', alarm = false }) {
+      put('a', alarm, v => hit.classList.toggle('is-now', v));
       put('k', Math.round((1 - cool / COOL) * 60) / 60, v => smash.style.setProperty('--k', v)); put('c', cool > 0, v => smash.classList.toggle('is-cool', v)); put('b', !bar, v => { rail.hidden = mark.hidden = v; });
       if (bar) { mark.style.transform = `translateY(${(-bar.p * rail.offsetHeight).toFixed(1)}px)`; put('g', bar.grade === 'green', v => mark.classList.toggle('is-green', v)); }
       const k = hint && !known[hint] ? hint : ''; put('t', k, v => { tip.hidden = !v; if (v) { tip.dataset.k = v; tip.textContent = t('pp.tip.' + v); } });
