@@ -11,3 +11,6 @@ for (const [w, h] of SIZES) test(`no button over another at ${w} x ${h}`, { skip
     if (mount && name === 'carry and talk') continue; /* nobody is lifted from an animal */ await p.setContent(page([touch, arms, mount, w < h ? 'is-upright' : ''].join(' '), act)); const r = await p.evaluate(over); assert.ok(r.n >= (mount ? 3 : 1), 'the buttons are there'); assert.deepEqual(r.out, [], `${name}: ${touch || 'keys'} ${arms} ${mount}`);
   } await p.close();
 });
+test('the word above the jump button gives way to a button on the same place', { skip: !chromium && 'no browser here' }, async () => {
+  const p = await browser.newPage(); for (const [w, h] of SIZES) for (const on of ['is-on', '']) { await p.setViewportSize({ width: w, height: h }); await p.setContent(page('is-touch rt-arms' + (w < h ? ' is-upright' : '') + '" data-view="play', ACT['set down']).replace('sky-act is-on', 'sky-act ' + on).replace('<div class="sky-btns">', '<div class="sky-hint is-on" data-at="jump">Once more</div><div class="sky-btns">')); assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.sky-hint')).opacity), on ? '0' : '1', `${w} x ${h} ${on}`); } await p.close();
+});
