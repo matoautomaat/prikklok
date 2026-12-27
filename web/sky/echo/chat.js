@@ -35,7 +35,7 @@ export function apart(L, S = null) { // two who stand together: the balloon of t
 }
 export function room(L, S) { // all balloons on the free glass, the newest first; for which there is no room is not shown (b.no): it can be read back in the line
   const K = []; for (const b of [...L].sort((a, b) => b.n - a.n)) {
-    const Q = apart([...K, b].map(o => Object.assign(o, { x: o.X, y: o.y0 })), S); b.no = Q.some((a, i) => a.y - a.h < 4 || a.y > S.low + 1 || a.x - a.w / 2 < 2 || corner(a, S) || leftish(a, S) || Q.some((o, j) => j > i && cross(a, o))); if (!b.no) K.push(b);
+    const Q = apart([...K, b].map(o => Object.assign(o, { x: o.X, y: o.y0 })), S); b.no = Q.some((a, i) => a.y - a.h < Math.max(4, S.top - 6) /* the row of buttons at the top stays free */ || a.y > S.low + 1 || a.x - a.w / 2 < 2 || corner(a, S) || leftish(a, S) || Q.some((o, j) => j > i && cross(a, o))); if (!b.no) K.push(b);
   }
   apart(K.map(o => Object.assign(o, { x: o.X, y: o.y0 })), S); return L;
 }
