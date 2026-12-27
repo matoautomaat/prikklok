@@ -16,7 +16,7 @@ export function createFed({ w, C }) {
     see(F, doing, at) {
       const f = fedOf(doing?.what); if (!f || !at) return; let o = L.get(F); if (!o && L.size >= 3) return; // three bowls at once is enough
       if (!o || o.since !== doing.since) {
-        if (o) drop(F, o); const x = at.x + Math.sin(at.yaw || 0) * (f.feast ? 1.6 : 0.8), z = at.z + Math.cos(at.yaw || 0) * (f.feast ? 1.6 : 0.8), g = new THREE.Mesh(bowlOf(f.family, f.feast), bowlPaint(w)); g.userData.first = true; g.position.set(x, floorAt(C, x, z, at.y + 0.6) + 0.01, z); w.scene.add(g); o = { g, since: doing.since, turn, next: 900 }; L.set(F, o);
+        if (o) drop(F, o); const x = at.x + Math.sin(at.yaw || 0) * (f.feast ? 1.6 : 0.8), z = at.z + Math.cos(at.yaw || 0) * (f.feast ? 1.6 : 0.8), g = new THREE.Mesh(bowlOf(f.family, f.feast), bowlPaint(w)); g.name = 'their bowl'; g.userData.first = true; g.position.set(x, floorAt(C, x, z, at.y + 0.6) + 0.01, z); w.scene.add(g); o = { g, since: doing.since, turn, next: 900 }; L.set(F, o);
       }
       o.turn = turn; if (doing.for > o.next && doing.for < 9000) { o.next += 1500; const p = o.g.position; charm.hearts(p.x, p.y + 0.55, p.z, 3, 0.25); if (f.feast) w.fx?.burst?.('sparkle', p.x, p.y + 0.6, p.z); }
     },
