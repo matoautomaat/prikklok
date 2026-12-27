@@ -129,7 +129,7 @@ const EYE = { lan: 1.3455, bo: 1.3635, xin: 1.3941, asami: 1.3457, masker: 1.345
 const SWAP = {
   worn: [[], [
     ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'float skA = diffuseColor.a / max( opacity, 0.01 ), skK = smoothstep( 0.76, 0.66, skA ), skG = clamp( ( 1.0 - skA ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],
-    ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.16, 0.83, 0.82 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ); shade = mix( shade, k, skK ); }\n  vec3 sun = skSunCol'],
+    ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.07, 0.91, 0.88 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ); shade = mix( shade, k, skK ); }\n  vec3 sun = skSunCol'],
     ['skQ.w * sat )', 'skQ.w * sat * ( 1.0 - skK ) )'],
     ['* skSunCol * p * lit * skP.x', '* skSunCol * p * lit * ( skP.x + skG * 1.1 )'],
     ['skP.y * ( pow( nh, 5.0 )', '( skP.y + skG * 0.45 ) * ( pow( nh, 5.0 )'],
@@ -311,7 +311,7 @@ export async function createPeople(scene, look) {
       d.set(0, 1, 0).applyQuaternion(q1); const low = a.y + d.y * LONG, y = clamp((0.03 - a.y) / LONG, -0.98, 0.7), w = Math.hypot(d.x, d.z); if (low < 0.03 && w > 0.05) { const m = Math.sqrt(1 - y * y) / w; q1.premultiply(q2.setFromUnitVectors(d, b.set(d.x * m, y, d.z * m))); }
     }
     if (k > 0) { M3.multiplyMatrices(M2, c.bones[SHAFT.bone].matrixWorld); b.copy(HAND.at).applyMatrix4(M3); q2.setFromRotationMatrix(M.extractRotation(M3)).multiply(HAND.q); if (c.lend) { b.copy(c.lend); q2.set(0, 0, 0, 1); } /* your arms are full: who you carry holds it (echo/carry_pose.js) */ a.lerp(b, k); a.y += Math.sin(k * Math.PI) * 0.12; q1.slerp(q2, k); }
-    if (UNDER[c.who] || c.caped) g.visible = !c.before && k > 0.04; // caped: a cloak lies over it (combat/view_worn.js)
+    if (UNDER[c.who] || c.caped || c.full !== undefined) g.visible = !c.before && (k > 0.04 || !UNDER[c.who] && !c.caped && !c.full); /* full: somebody lies in your arms, nothing sticks through them (echo/carry_pose.js) */ // caped: a cloak lies over it (combat/view_worn.js)
     g.position.copy(a); g.quaternion.copy(q1); g.morphTargetInfluences[0] = c.open;
   }
 
