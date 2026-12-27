@@ -9,7 +9,7 @@ import { FILES } from '../../files.js';
 import { wordsOf } from './words.js';
 const at = f => { const v = FILES[f]; return new URL('../../assets/' + f, import.meta.url).href + (v ? '?v=' + v : ''); }; // its version is in its address, as fetch.js does
 export const FILMS = { 64: 'starless', 65: 'still_water' };
-export const filmOf = id => at(`film/${FILMS[id]}.mp4`), stillOf = id => at(`film/${FILMS[id]}.jpg`);
+export const filmOf = id => at(`film/${FILMS[id]}.mp4`), stillOf = id => at(`film/${FILMS[id]}.jpg`), faceOf = who => at(`tales/${who}.webp`);
 const LATE = 12; // so many seconds without one new piece: the line is gone
 const CSS = `.vf{position:absolute;inset:0;z-index:96;background:#000;opacity:0;transition:opacity .3s;pointer-events:auto;touch-action:none;overflow:hidden;cursor:pointer}.vf.is-on{opacity:1}
 .vf video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none}

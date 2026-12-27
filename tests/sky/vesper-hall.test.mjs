@@ -7,8 +7,8 @@ import { hallOf } from '../../web/sky/echo/vesper/door.js';
 import { FILMS } from '../../web/sky/echo/vesper/film.js';
 import { MEN } from '../../web/sky/echo/rules/tales.js';
 import { SKILLS } from '../../web/sky/combat/rt_skills.js';
-import { WHO, STAND, packOf } from '../../web/sky/echo/tales/looks.js';
-import { LOOKS } from '../../web/sky/echo/folk_moves.js';
+import { packOf } from '../../web/sky/echo/tales/looks.js';
+import { LOOKS, MOVES } from '../../web/sky/echo/folk_moves.js';
 import { FILES } from '../../web/sky/files.js';
 import { makeCourse } from '../../web/sky/places/castle.js';
 import { createWay } from '../../web/sky/echo/demon/way.js';
@@ -18,7 +18,8 @@ test('every line in English and in Chinese, short enough for a phone', () => {
   go(MAN, 'MAN'); go(SAYS, 'SAYS'); assert.ok(n > 25); for (const id in MEN) { assert.equal(MAN[id].skill, MEN[id]); assert.ok(SKILLS[MEN[id]] && FILMS[MEN[id]], id); for (const k of ['hail', 'yours', 'waits', 'again', 'later', 'along', 'go', 'tired']) assert.ok(MAN[id][k], id + ' ' + k); }
 });
 test('all three are grown men with a figure that is there', () => {
-  for (const id of ['orin', 'kael', 'vesperman']) { assert.ok(WHO[id].tall >= 1.75 && WHO[id].tall <= 1.95, id); const [kind, v] = STAND[id] || [id, 0], pack = `${packOf(kind)}.pack`; assert.ok(LOOKS[kind], id); if (LOOKS[kind].each) assert.ok((LOOKS[kind].each[v % LOOKS[kind].each.length].tall ?? LOOKS[kind].tall) >= 1.7, `${id}: no child stands in`); assert.ok(FILES[pack], pack); }
+  for (const id of ['orin', 'kael', 'vesperman']) { assert.ok(LOOKS[id].tall >= 1.75 && LOOKS[id].tall <= 1.95, id); const pack = `${packOf(id)}.pack`; assert.equal(pack, `tales_${id}.pack`); assert.ok(FILES[pack], pack); if (id !== 'vesperman') assert.ok(FILES[`tales/${id}.webp`], id + ' has a face on the card'); }
+  for (const id of ['orin', 'kael']) for (const m of ['float', 'nod', 'bow']) assert.equal(typeof MOVES[id][m], 'function', `${id} ${m}`); assert.equal(typeof MOVES.orin.blindfold, 'function'); for (const m of ['knees', 'hands', 'rise', 'ground']) assert.equal(typeof MOVES.vesperman[m], 'function', m);
 });
 test('the monster is away once it is beaten, comes back when you ask, and as ever when the people do not come', () => {
   const X = { me: { x: 0, y: 0, z: 0 }, store: { state: { hero: { bosses: {} } } } }, H = hallOf(X, { x: 500, y: 0, z: 0 }, () => null); H.update(.1); assert.equal(H.part, null, 'far off nothing is fetched'); assert.equal(H.absent(), false);
