@@ -24,3 +24,9 @@ test('skerry: between the lawn, the hedge and Coral Beach there is ground, down 
   for (let z = 42; z <= 71; z++) for (let x = -32; x <= -21; x++) if (!C.near(x, z).some(o => o.kind === 'land' && !o.gone && !o.ridge && o.sd(x, z) < 0)) bad.push([x, z].join());
   assert.deepEqual(bad, []);
 });
+test('skerry: the white frost of the Rime Flats lies on ground, and no ice drifts against that shore', async () => { // white is what you walk onto; a patch hung over the edge and you fell through it
+  const { makeCourse } = await import('../../../web/sky/places/skerry.js'), { drift } = await import('../../../web/sky/echo/skerry/northsea.js'), C = makeCourse({ level: 1 }); C.late?.(); moor(C); const bad = [], holds = (x, z) => C.near(x, z).some(o => o.kind === 'land' && !o.gone && !o.ridge && o.sd(x, z) < 0);
+  const camps = C.homes.filter(h => h.area === 'rime'); assert.ok(camps.length > 1);
+  for (const h of camps) for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? 2.2 + i * .62 : 0, s = i ? 1.55 : 2.7; /* the patches of echo/skerry/build.js, part 'rime' */ for (let k = 0; k < 24; k++) { const x = h.x + sin(a) * r + sin(k * PI / 12) * s, z = h.z + cos(a) * r + cos(k * PI / 12) * s; if (!holds(x, z)) bad.push([x.toFixed(1), z.toFixed(1)].join()); } }
+  assert.deepEqual(bad, []); for (let x = -40; x <= 40; x += 4) for (let z = -290; z < -240; z += 2) if (!holds(x, z) && C.solids[0].sd(x, z) < 8 /* against the lawn: the back of the hedge nobody reaches */) assert.ok(drift(C.solids[0], x, z) < .5, `ice at ${x},${z}`);
+});
