@@ -3,16 +3,16 @@
 // What the quests are and which step is now: rules/quests.js. Nothing here is kept but "this card was shown" and "I hid this line".
 //   createQuest({ ui, t, store, save, me, calm(), hide() }) -> { update(dt), now: the quest in the line or null, card: is one shown, dispose() }
 //     far(): what the marker says, the metres and the land when it is another one (quest_mark.js)
-//     near(): the small thing to do close by, [the word of texts.js, its values], or null     here: the key of this land     later: the big story waits, the line says the near thing first
+//     near(): the small thing to do close by, [the word of texts.js, its values], or null     here: the key of this land     later: the big story waits, the line says the near thing first     seek(id): the player opened its page in the book: then it goes first, with the marker, until the next visit
 //     calm() true: you stand in the world and nobody fights, asks or plays a film     hide() true: indoors, on a ride, in a mini-game
 import { QUESTS, cardOf, questAt } from './rules/quests.js';
 import { heroOf } from './rules/hero.js';
 import { SIGNS } from './quest_sign.js';
 
-// THE BIG STORY WAITS: until you are this strong the thing close by stands first, and the story small under it. Not in the land of the story itself: who goes there gets the whole line and the marker.
-export const LATER = { snow: { below: 12, from: 20, steps: ['seek', 'foe'], land: 'peak' } };
+// THE BIG STORY WAITS: until you are this strong the thing close by stands first, and the story small under it (no level: its foes stand close to yours). Not in the land of the story itself: who goes there gets the whole line and the marker.
+export const LATER = { snow: { below: 12, steps: ['seek', 'foe'], land: 'peak' } };
 export const waits = (v, level, here) => { const q = v && LATER[v.id]; return !!q && level < q.below && q.steps.includes(v.steps[v.n]?.id) && here !== q.land; };
-export const laterSays = (title, from) => [`Later: ${title[0]}, from level ${from}`, `以后：${title[1]}（${from}级起）`];
+export const alsoSays = title => [`Also: ${title[0]}`, `还有：${title[1]}`];
 const SHORT = { 'wish.nest': ['Help out: {n}', '去帮忙：{n}'], 'wish.any': ['Meet someone new close by', '附近有新面孔'] }; // the line is one line
 const CSS = `.qu-line{position:absolute;left:calc(var(--l) - 4px);top:calc(var(--t) + var(--mini,0px) + 3px);display:flex;align-items:center;gap:7px;max-width:min(214px,46vw);min-height:44px;padding:3px 11px 4px 6px!important;border:0;border-radius:15px;text-align:left;color:#fff7e2;background:linear-gradient(90deg,rgba(16,38,58,.68),rgba(16,38,58,.5))!important;pointer-events:auto;cursor:pointer;opacity:.9;transition:opacity .4s ease,transform .4s ease;-webkit-tap-highlight-color:transparent}
 .qu-line[hidden]{display:none}.qu-line svg{width:22px;height:22px;flex:none;color:#bfeaff}.qu-line span{display:block;min-width:0}.qu-line b{display:block;font:600 11.5px/1.25 var(--sans);color:#d9f1fb;text-shadow:0 1px 2px rgba(8,26,38,.7);letter-spacing:.01em}.qu-line em{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:500 13.5px/1.22 var(--serif);font-style:normal;text-shadow:0 1px 2px rgba(8,26,38,.7)}.qu-line small{display:block;font:700 12px/1.3 var(--sans);color:#ffd873;text-shadow:0 1px 2px rgba(8,26,38,.8)}.qu-line small:empty{display:none}
@@ -32,7 +32,7 @@ export function createQuest(X) {
   const { ui, t, store, save, calm, hide } = X, esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), doc = ui.root.ownerDocument, told = k => save.told(k), of = l => esc(t.of(l));
   const css = doc.createElement('style'); css.textContent = CSS; doc.head.append(css);
   const line = doc.createElement('button'); line.type = 'button'; line.className = 'qu-line'; line.dataset.do = 'quest'; line.hidden = true; ui.root.querySelector('.sky-hud').append(line);
-  let wait = 0, still = 0, was = '', now = null, later = false, card = null, clock = 0, gone = false, away = '';
+  let wait = 0, still = 0, was = '', now = null, later = false, sought = null, card = null, clock = 0, gone = false, away = '';
   const ctx = () => ({ s: store.state, now: store.now(), told, areas: save.areas, level: heroOf(store.state).level });
   function show(q, l, v) { // the card: only to look at
     card?.remove(); const e = card = ui.layer('qu-card'); e.setAttribute('role', 'status'); e.innerHTML = `<div>${SIGNS[q.sign]}<small>${of(v.moment === 'end' ? ['QUEST COMPLETE', '任务完成'] : v.moment === 'begin' ? ['NEW QUEST', '新任务'] : ['QUEST', '任务'])}</small><b>${of(l)}</b><i></i></div>`;
@@ -41,12 +41,12 @@ export function createQuest(X) {
   function look() {
     const c = ctx(), l = QUESTS.map(q => [q, questAt(q, c)]).filter(o => o[1]), quiet = calm() && !hide(); if (!quiet) still = 0;
     for (const [q, v] of l) { const k = cardOf(q, v, told); if (!k) continue; if (!k.card) { for (const s of [...k.skip, k.key]) save.tell(s); continue; } if (card || still < REST[v.moment]) continue; for (const s of k.skip) save.tell(s); save.tell(k.key); show(q, k.card, v); }
-    const at = l.find(([q, v]) => !v.all && told(`qu.${q.id}.begin`) && !save.settings.noquest.includes(q.id)); now = at?.[1] ?? null; later = waits(now, c.level, X.here); const near = later ? X.near?.() : null, said = near ? SHORT[near[0]] ? t.of(SHORT[near[0]]).replace('{n}', near[1]?.n ?? '') : t(...near) : '', key = now && !hide() && !card ? `${now.id}.${now.n}${later ? '.later.' + said : ''}` : ''; line.hidden = !key; line.classList.toggle('is-later', later);
-    if (key && key !== was) { was = key; const [q, v] = at, s = v.steps[v.n]; line.innerHTML = later ? `${SIGNS[q.sign]}<span><b>${said ? esc(said) : of(q.title)}</b><em>${of(said ? laterSays(q.title, LATER[q.id].from) : [`Later, from level ${LATER[q.id].from}`, `以后再去（${LATER[q.id].from}级起）`])}</em><small></small></span>` : `${SIGNS[q.sign]}<span><b>${of(q.title)}</b><em>${of(s.text)}</em><small></small></span>`; away = ''; line.dataset.v = q.id; line.classList.remove('is-new'); void line.offsetWidth; line.classList.add('is-new'); }
+    const at = l.find(([q, v]) => !v.all && told(`qu.${q.id}.begin`) && !save.settings.noquest.includes(q.id)); now = at?.[1] ?? null; later = now?.id !== sought && waits(now, c.level, X.here); const near = later ? X.near?.() : null, said = near ? SHORT[near[0]] ? t.of(SHORT[near[0]]).replace('{n}', near[1]?.n ?? '') : t(...near) : '', key = now && !hide() && !card ? `${now.id}.${now.n}${later ? '.later.' + said : ''}` : ''; line.hidden = !key; line.classList.toggle('is-later', later);
+    if (key && key !== was) { was = key; const [q, v] = at, s = v.steps[v.n]; line.innerHTML = later ? `${SIGNS[q.sign]}<span><b>${said ? esc(said) : of(q.title)}</b><em>${of(said ? alsoSays(q.title) : s.text)}</em><small></small></span>` : `${SIGNS[q.sign]}<span><b>${of(q.title)}</b><em>${of(s.text)}</em><small></small></span>`; away = ''; line.dataset.v = q.id; line.classList.remove('is-new'); void line.offsetWidth; line.classList.add('is-new'); }
     if (key && !later) { const k = X.far?.() || ''; if (k !== away) { away = k; line.querySelector('small').textContent = k; } }
   }
   return {
-    get now() { return now; }, get later() { return later; }, get card() { return !!card; },
+    get now() { return now; }, get later() { return later; }, seek(id) { sought = id; wait = 0; }, get card() { return !!card; },
     update(dt) { still += dt; if (gone || (wait -= dt) > 0) return; wait = .5; look(); },
     dispose() { gone = true; clearTimeout(clock); card?.remove(); line.remove(); css.remove(); },
   };
