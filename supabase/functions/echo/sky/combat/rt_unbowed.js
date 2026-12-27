@@ -5,11 +5,12 @@
 //   restless()  the last word of every step of a boss: whoever has not moved, turned or struck in this step, sways one step. So it holds for whatever stopped it, new things too.
 //   cold()      ice makes a boss at most a fifth slower, others as they always were
 // No clock and no chance: the service plays the same fight again.
+import { TOWER } from './rt_bellhart.js';
 import { Math } from './rt_exact.js';
 import { DT, clamp, dist, turn, yawTo } from './rt_space.js';
 import { walk } from './rt_walk.js';
 
-export const UNBOWED = { shake: .25, gait: 1, weave: 2.4, turn: .022, sway: .012, beat: 4.2, near: 3, wide: { ashyoke: 3.3 }, lair: 9 }; // seconds of the shake · metres a second, and how quickly it comes back again · radians a step it still turns after you, and to and fro · how quickly · how close to you, how far from home
+export const UNBOWED = { shake: .25, gait: 1, weave: 2.4, turn: .022, sway: .012, beat: 4.2, near: 3, wide: { ashyoke: 3.3, empress: 2.6 }, lair: 9 }; // seconds of the shake · metres a second, and how quickly it comes back again · radians a step it still turns after you, and to and fro · how quickly · how close to you, how far from home
 const EVEN = 1 / 32768; // less than this in one step is no movement: two of the fine grid of rt_threats.js
 
 const drags = e => e.stun > 0 || e.broken > 0 || e.open > 0;
@@ -25,6 +26,7 @@ export function restless(F, e, was, busy) {
   // To and fro across your line, and a step back when you stand under it: it keeps its place in the fight, and it is never still.
   const home = e.home && dist(e, e.home) > lair, side = Math.sin(F.t * UNBOWED.weave) < 0 ? -1 : 1, at = { x: e.x, z: e.z };
   walk(F, e, home ? yawTo(e, e.home) + .5 * side : to + side * (Math.PI / 2 + (d < (UNBOWED.wide[e.boss] || UNBOWED.near) ? .8 : 0)), UNBOWED.gait);
+  if (e.boss === 'bellhart' && Math.abs(e.x - e.home.x) < TOWER.x && e.z < e.home.z - TOWER.z) { e.x = at.x; e.z = Math.max(at.z, e.home.z - TOWER.z); } // its tower stands there
   if (dist(e, at) < UNBOWED.gait * DT * .1) e.detour = 0; // a wall: it only turns, until it weaves back
   return true;
 }

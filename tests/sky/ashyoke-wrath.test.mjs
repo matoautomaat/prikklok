@@ -23,6 +23,9 @@ for (const [kind, n] of [['good', 14], ['normal', 14], ['careless', 14]]) for (l
   o.F = F0; seen.fights.push(o);
 }
 
+// The great blow by hand: somebody stands still in his last act and is healed every time.
+{ const { D } = R.walk(ID, 3), F = D.F, e = F.primary; e.summoned = { left: 0 }; for (let i = 0; i < 60 * 80 && !F.result; i++) { F.hero.hp = F.hero.max; e.hp = Math.round(e.max * .3); D.advance({}); for (const v of F.events) if (v.type === 'knock' && v.great) seen.share.great.push(v.share); } }
+
 test('a special takes about a quarter, a third, a half; the great blow more; and never from full to dead', () => {
   const s = seen.share, say = JSON.stringify(Object.fromEntries(Object.entries(s).map(([k, l]) => [k, [l.length, Math.min(...l).toFixed(2), Math.max(...l).toFixed(2)]])));
   assert.ok(s[1].length > 10 && s[2].length > 10 && s[3].length > 5 && s.great.length > 1, say);

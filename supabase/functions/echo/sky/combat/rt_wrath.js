@@ -37,18 +37,18 @@ export function thrown(F, e, w) {
   if (h.action?.skill) { if (!h.action.s?.whole) stopSpell(F); } else h.action = null;
   h.pending = null; h.dodge = 0; h.combo = 0; h.comboTime = 0;
   const yaw = dist(e, p) > .3 ? yawTo(e, p) : e.yaw, far = w.great ? THROW.great : THROW.far[i], breath = w.great ? THROW.gasp : THROW.breath[i];
-  h.thrown = { yaw, left: far, t: THROW.time }; h.winded = breath;
+  h.hurled = { yaw, left: far, t: THROW.time }; h.winded = breath;
   emit(F, 'knock', p, { from: e, yaw, far, time: THROW.time, breath, great: w.great, act: e.phase, share: w.share });
 }
 // Once a step, before your own hands. -> what is left of what you pressed
 export function gasping(F, input) {
-  const h = F.hero, p = F.player, t = h.thrown;
+  const h = F.hero, p = F.player, t = h.hurled;
   if (t) {
     const k = Math.min(1, DT / t.t), n = t.left * (1 - (1 - k) * (1 - k)), q = trace(F, p, t.yaw, n);
-    p.x = q.x; p.z = q.z; if (p.ground) p.y = q.y; t.left -= n; t.t -= DT; if (t.t < 1e-8 || !(h.hp > 0)) h.thrown = null;
+    p.x = q.x; p.z = q.z; if (p.ground) p.y = q.y; t.left -= n; t.t -= DT; if (t.t < 1e-8 || !(h.hp > 0)) h.hurled = null;
   }
   if (!(h.winded > 0)) return input;
-  h.winded = Math.max(0, h.winded - DT); if (!h.thrown && input.dodge) { h.winded = 0; return { ...input, attack: false, skill: 0 }; }
+  h.winded = Math.max(0, h.winded - DT); if (!h.hurled && input.dodge) { h.winded = 0; return { ...input, attack: false, skill: 0 }; }
   return { ...input, attack: false, skill: 0, dodge: false };
 }
-export const gait = h => (h.thrown ? .1 : h.winded > 0 ? THROW.slow : 1); // for the next step on the ground
+export const gait = h => (h.hurled ? .1 : h.winded > 0 ? THROW.slow : 1); // for the next step on the ground

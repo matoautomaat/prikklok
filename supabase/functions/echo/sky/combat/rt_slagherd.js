@@ -24,7 +24,7 @@ export function climb(F, e, make) {
   const i = HERD3.n - S.left--; S.t = HERD3.every;
   let at = null; for (let k = 0; k < 9 && !at; k++) { const q = spot(e.home, turn(S.base + (i - 1) * 1.5 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .5), HERD3.far - (k > 4 ? 2 : 0)), y = F.floor(q.x, q.z, e.home.y); if (Number.isFinite(y) && Math.abs(y - e.home.y) < .8 && dist(q, F.player) > HERD3.clear && dist(q, e) > 2.6) at = { x: q.x, y, z: q.z }; }
   if (!at) at = { x: e.home.x, y: e.home.y, z: e.home.z };
-  const q = make({ ...at, id: 'slag-' + i, species: 'mooguard', family: 'stone', level: e.level, yaw: yawTo(at, F.player), herd: 3, pack: 3, ...(e.story && { story: true }) }, F.enemies.length);
+  const q = make({ ...at, id: 'slag-' + i, species: 'mooguard', stage: 1, family: 'stone', level: e.level, yaw: yawTo(at, F.player), herd: 3, pack: 3, ...(e.story && { story: true }) }, F.enemies.length);
   q.max = q.hp = Math.max(20, Math.round(q.max * HERD3.life)); Object.assign(q, { slag: true, called: true, born: HERD3.rise, lift: -HERD3.deep, rest: HERD3.calm, sees: true, cools: [F.t + 4 + 2 * i, F.t + 7 + 2 * i] });
   F.enemies.push(q); emit(F, 'climb', q, { from: e, time: HERD3.rise });
 }
@@ -36,4 +36,4 @@ export const slower = F => (alive(F).length ? HERD3.slower : 0);
 // One of them fell: a breath for you.
 export function lost(F, dead) { const h = F.hero, n = Math.min(h.max - h.hp, Math.round(h.max * HERD3.breath)); if (dead.slag && n > 0 && h.hp > 0) { h.hp += n; emit(F, 'heal', F.player, { amount: n, element: 'water', gift: dead }); } }
 // He fell: what he made is slag again.
-export function crumble(F, dead) { for (const q of F.enemies) if (q.slag && q.hp > 0) { q.hp = 0; q.cue = q.string = null; emit(F, 'death', q, { from: dead, element: 'fire', slag: true, yaw: yawTo(dead, q), force: .2 }); } }
+export function crumble(F, dead) { for (const q of F.enemies) if (q.slag && q.hp > 0) { q.hp = 0; q.cue = q.string = null; emit(F, 'death', q, { from: q, element: 'fire', slag: true, yaw: yawTo(dead, q), force: .2 }); } }

@@ -54,7 +54,7 @@ test('from a thousand places there is a way out of every blow of his, on foot, f
     // one fight, driven by hand
     const W = R.walk(ID, seed); const { D } = W, F = D.F, e = F.primary; let last = null, from = null;
     for (let i = 0; i < 60 * 150 && n < 1000; i++) {
-      F.hero.hp = F.hero.max; F.hero.safe = 0; F.hero.spared = F.hero.winded = 0; F.hero.thrown = F.hero.lashed = null; e.summoned ||= { left: 0 }; /* one blow at a time: no breath lost, and his herd stays away */ if (i === 60 * 30 || i === 60 * 90) e.hp = Math.round(e.max * (i === 60 * 30 ? .67 : .33));
+      F.hero.hp = F.hero.max; F.hero.safe = 0; F.hero.spared = F.hero.winded = 0; F.hero.hurled = F.hero.lashed = null; e.summoned ||= { left: 0 }; /* one blow at a time: no breath lost, and his herd stays away */ if (i === 60 * 30 || i === 60 * 90) e.hp = Math.round(e.max * (i === 60 * 30 ? .67 : .33));
       const p = F.player, c = e.cue; if (c && c !== last) { last = c; if (OWN.includes(c.id) || c.id === 'anvil') { n++; count[c.id] = (count[c.id] || 0) + 1; } from = c.light ? null : c.id; }
       for (const s of F.warnings) if (!known.has(s) && s.range > .2) known.set(s, F.t);
       const live = F.warnings.filter(s => !s.done && s.range > .2 && s.tagged !== -1 && F.t - known.get(s) >= SEES && true), soon = s => (s.lies ? (s.started ? 0 : s.at - s.t) : s.at - (s.source.cue?.t ?? 0));
