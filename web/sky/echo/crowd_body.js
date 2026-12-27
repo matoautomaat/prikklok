@@ -217,6 +217,7 @@ export async function createBodies(look, recipes) {
     const arch = joy > 0.5, open = k[G.ty] > 0.14; on('eyes', arch ? 0 : 1, arch ? 0 : lid); on('joy', arch ? 1 : 0, arch ? clamp(joy, 0.6, 1) : 0); on('brow', 1, 1, k[G.brow] * 0.007); on('talk', open ? k[G.tx] : 0, open ? k[G.ty] : 0); on('smile', open ? 0 : k[G.sx], open ? 0 : k[G.sy]);
     // what is in the hands, or stands on the table
     for (const e of P.own) { const at = e.at; if (!at) continue; if (at === 'R' || at === 'L') held(P, e, at === 'R' ? 0 : 1); else if (at[0] !== 'on') { turn(T3, at[3] || 0, at[4] || 0, at[5] || 0); flat(P, e.slot, T3, at[0], at[1], at[2], e.k, e.k, e.ky); } } for (const e of P.own) if (e.at && e.at[0] === 'on') { const b = (P.i * NB + P.things[e.at[1]].slot) * 16, y = e.at[2] || 0, x = e.at[3] || 0, z = e.at[4] || 0, o = (P.i * NB + e.slot) * 16; for (let i = 0; i < 12; i++) M[o + i] = M[b + i] * (i > 3 && i < 8 ? e.ky ?? e.k ?? 1 : e.k || 1); /* ky: how full a glass is */ for (let i = 0; i < 3; i++) M[o + 12 + i] = M[b + 12 + i] + M[b + i] * x + M[b + 4 + i] * y + M[b + 8 + i] * z; M[o + 15] = 1 + P.room; }
+    for (const e of P.own) e.set = !!e.at; // it has its place now
     for (const e of P.own) if (e.mix > 0 && e.at) { const o = (P.i * NB + e.slot) * 16 + 12; if (e.mix === 1) { e.off = [0, 1, 2].map(i => e.off[i] - M[o + i]); const l = hypot(...e.off); e.T = 0.14 + l * 1.3; if (l > 0.7) { e.mix = 0; continue; } } const u = sm(0, 1, e.mix); for (let i = 0; i < 3; i++) M[o + i] += e.off[i] * u; e.mix = max(0, e.mix - dt / e.T - 1e-6); }
     moved = true;
   }
@@ -238,7 +239,7 @@ export async function createBodies(look, recipes) {
     P.grasp = by; // x here: to the left of the person is plus
     P.tip = (x, y, z, grip, name = 'sticks') => by('R', name, x, y, z, grip);
     P.bare = (t, v) => { const e = P.things[t]; if (e && !!e.bare !== v) { e.bare = v; dirty = true; } }; // bare: somebody else draws it (table_carry.js)
-    P.put = (t, at = null) => { const e = P.things[t]; if (!e) return; if (!!e.at !== !!at) dirty = true; if (e.soft && e.at && at && (typeof at === 'string' ? at : at[0] === 'on') !== (typeof e.at === 'string' ? e.at : e.at[0] === 'on')) { const o = (P.i * NB + e.slot) * 16; e.off = [M[o + 12], M[o + 13], M[o + 14]]; e.mix = 1; } else if (!at || !e.at) e.mix = 0; e.at = at; }; // soft: what goes from hand to table (plates) glides over, it does not jump
+    P.put = (t, at = null) => { const e = P.things[t]; if (!e) return; if (!!e.at !== !!at) { dirty = true; e.set = false; } if (e.soft && e.at && at && (typeof at === 'string' ? at : at[0] === 'on') !== (typeof e.at === 'string' ? e.at : e.at[0] === 'on')) { const o = (P.i * NB + e.slot) * 16; e.off = [M[o + 12], M[o + 13], M[o + 14]]; e.mix = 1; } else if (!at || !e.at) e.mix = 0; e.at = at; }; // soft: what goes from hand to table (plates) glides over, it does not jump
     P.snap = () => { P.f.set(P.g); P.c.set(P.g); P.v.fill(0); P.w.fill(0); P.co = cos(P.yaw); P.si = sin(P.yaw); plant(P); P.pace = 0; };
     P.there = (side, d = 0.014) => { const o = side === 'R' ? G.R : G.L; return hypot(P.g[o] - P.c[o], P.g[o + 1] + P.rise[side === 'R' ? 0 : 1] - P.c[o + 1], P.g[o + 2] - P.c[o + 2]) < d; };
     P.goals = () => { P.g.set(NEUTRAL); }; P.snap();

@@ -153,7 +153,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   const gone = P => P.veil < 0.5, inHand = at => typeof at === 'string' || at?.[0] === 'on'; // gone: he stood between you and the lens (fade.js). Then what he holds goes too: nothing hangs in the air
   function veils() { for (const P of all) { const g = P.on && gone(P); if (g || P.bared) for (const n in P.things) if (!(P.things.tray && (n === 'dish' || n === 'dish2' || n === 'plate'))) P.bare(n, g && inHand(P.things[n].at)); P.bared = g; } }
   function onTray(P, n) {
-    const e = P.things[n], j = e.of, s = j && seat.get(j.id), hid = gone(P) && inHand(e.at), q = s && P.seen && !hid && P.d < 18 ? B.spout(P, n, 0, 0, 0) : null; let yaw = 0; if (q) { const a = stand(s), p = plateAt(s); yaw = s.yaw + PI + P.yaw - atan2(p[0] - a[0], p[2] - a[1]); }
+    const e = P.things[n], j = e.of, s = j && seat.get(j.id), hid = gone(P) && inHand(e.at); const q = s && P.seen && !hid && e.set && P.d < 18 ? B.spout(P, n, 0, 0, 0) : null; let yaw = 0; /* set: far away he moves on every few pictures, and what he just took has no place before that */ if (q) { const a = stand(s), p = plateAt(s); yaw = s.yaw + PI + P.yaw - atan2(p[0] - a[0], p[2] - a[1]); }
     P.bare(n, !!inn.carry(P.r.id + n, q ? j.kind : null, j?.id, ...(q || [0, 0, 0]), yaw, j?.left ?? 1) || hid);
   }
   const settled = (P, name) => dt => !(P.things[name].mix > 0); // it lies still
