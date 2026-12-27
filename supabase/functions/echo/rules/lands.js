@@ -156,6 +156,16 @@ export const LANDS = {
     { id: 'pk_crown12', area: 'crown', x: -52, y: -19, z: -70, r: 1.8, slots: 1, kind: 'ledge', busy: 1 },
     { id: 'pk_crown13', area: 'crown', x: -34, y: -19, z: -60, r: 1.8, slots: 1, kind: 'ledge', busy: 1 },
     { id: 'pk_crown14', area: 'crown', x: -53, y: -19, z: -36, r: 1.8, slots: 1, kind: 'ledge', busy: 1 },
+    { id: 'pk_grove4', area: 'grove', x: 95, y: 5.99, z: 16, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'pk_grove5', area: 'grove', x: 116, y: 7.11, z: 17.5, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'pk_grove6', area: 'grove', x: 146, y: 7.86, z: 19, r: 2.6, slots: 1, kind: 'grass', busy: 1 },
+    { id: 'pk_grove7', area: 'grove', x: 107.5, y: 10.67, z: 50, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'pk_crags9', area: 'crags', x: 90.5, y: 15.62, z: -5, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'pk_crags10', area: 'crags', x: 161, y: 6.1, z: -31, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'pk_crags11', area: 'crags', x: 147.5, y: 7.17, z: -34, r: 2.6, slots: 1, kind: 'grass', busy: 1 },
+    { id: 'pk_moon21', area: 'moon', x: 206.5, y: 7.88, z: 18.5, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'pk_moon22', area: 'moon', x: 215, y: 6.93, z: 10, r: 2.6, slots: 1, kind: 'grass', busy: 1 },
+    { id: 'pk_moon23', area: 'moon', x: 157.5, y: 22.35, z: -58.5, r: 2.6, slots: 1, kind: 'grass', busy: 1 },
     { id: 'pk_horncamp', area: 'crags', x: -61.2, y: 0, z: 28, r: 2.6, slots: 2, kind: 'grass', busy: 1, herd: 'mooguard' },
     { id: 'pk_horngate', area: 'crags', x: -58.32, y: 0, z: 5.45, r: 3, slots: 3, kind: 'grass', busy: 1, herd: 'mooguard' },
   ], FINDS: [
@@ -173,6 +183,8 @@ export const LANDS = {
     { id: 'pk_dish3', area: 'camp', kind: 'dish', x: -22, y: 46.05, z: 25.5 },
     { id: 'pk_dish4', area: 'camp', kind: 'dish', x: -3.4, y: 58.25, z: 12.13 },
     { id: 'pk_dish5', area: 'camp', kind: 'dish', x: -35, y: -18.95, z: -32 },
+  ], DISCOVER: [
+    { id: 'pk_cave', kind: 'cave', level: 18 },
   ] },
   park: { HOMES: [], FINDS: [] },
   bellwater: { HOMES: [

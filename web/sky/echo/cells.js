@@ -25,11 +25,11 @@ export function createCells({ w, root, name }) {
     let n = 0; for (const c of q.list) if (c.on) { q.index.array.set(c.l, n); n += c.l.length; } q.index.clearUpdateRanges(); q.index.addUpdateRange(0, n); q.index.needsUpdate = true; q.o.geometry.setDrawRange(0, n); q.n = n; return n > 0;
   }
   return {
-    sets, add(geometry, { shade = true, far = 1e9, from = 0, whole = null } = {}) { wait.push({ geometry, shade, far, from, whole }); },
+    sets, add(geometry, { shade = true, far = 1e9, from = 0, whole = null, wide = null } = {}) { wait.push({ geometry, shade, far, from, whole, wide }); }, // wide: [metres of the net, from how far]: seen from there with fewer triangles
     done(material, n = material.name) {
       const count = wait.reduce((s, q) => s + q.geometry.attributes.position.count, 0), at = {}, lit = [], dark = []; let o = 0; const keys = wait[0]?.geometry.attributes.uv && material.map ? [...KEYS, 'uv'] : KEYS; for (const k of keys) at[k] = new Float32Array(count * (WIDE[k] || 3));
       for (const q of wait) { const A = q.geometry.attributes, I = q.geometry.index.array, idx = new Uint32Array(I.length); for (const k of keys) at[k].set(A[k].array, o * (WIDE[k] || 3)); for (let i = 0; i < I.length; i++) idx[i] = I[i] + o; o += A.position.count;
-        const l = q.whole ? [{ l: [...idx], box: q.whole.clone(), on: false }] : squares(at.position, idx, 0, idx.length); for (const c of l) { c.far = q.far; c.from = q.from; if (q.shade) dark.push({ ...c, box: c.box.clone(), on: false }); c.box.expandByScalar(PAD); lit.push(c); } q.geometry.dispose(); }
+        const l = q.whole ? [{ l: [...idx], box: q.whole.clone(), on: false }] : squares(at.position, idx, 0, idx.length); for (const c of l) { c.far = q.far; c.from = q.from; if (q.shade) dark.push({ ...c, box: c.box.clone(), on: false }); c.box.expandByScalar(PAD); lit.push(c); } if (q.wide && q.wide[1] < q.far) { const P = at.position, of = new Map(); l.forEach((c, n) => { for (const v of c.l) { const k = spot(P, v), was = of.get(k); of.set(k, was === undefined || was === n ? n : -1); } }); for (const c of l) { const few = coarse(P, c.l, q.wide[0], v => of.get(spot(P, v)) === -1); if (few.length > c.l.length * .8) continue; c.far = q.wide[1]; lit.push({ l: few, box: c.box, on: false, from: q.wide[1], far: q.far }); } } q.geometry.dispose(); }
       wait = []; const attributes = Object.fromEntries(keys.map(k => [k, new THREE.BufferAttribute(at[k], WIDE[k] || 3)])), big = count > 65535, s = { lit: make(attributes, lit, material, `${name}-${n}`, big), dark: null };
       if (dark.length) { s.dark = make(attributes, dark, material, `${name}-${n} shade`, big); s.dark.o.castShadow = true; s.dark.o.count = 0; look.shades?.add(s.dark.o); } sets.push(s); return s;
     },
@@ -58,27 +58,30 @@ export function coarse(pos, idx, size, stay = null) {
 // take the wider net. Its legs hang under the land, a paw now and then past the edge: they always have the wider net. Nothing is left out. Stronger phones: all as it was.
 //   const T = carrier(w)     T.update()  once a picture     T.dispose()  all as it was
 const NET = 2.2, OWNNET = 1.8, HEADNET = 3, LEGNET = 5, FARNET = 24, HEADFAR = 240, LASTNET = 3.4; // metres; a great land is so large that its own head can be HEADFAR away: then the net LASTNET
-export function carrier(w) {
-  let legs = null, head = null, shell = null, o = null, looked = 0; const others = new Map(); const eye = new THREE.Frustum(), pv = new THREE.Matrix4(), p = new THREE.Vector3(), low = w.tier === 'low';
+export function carrier(w, mine = 'turtle', { medium = false, wide: far = false } = {}) { // mine: the name of its group (the mountain of the giants has two). wide: a third, coarser net from 130 m, only for the mountain. medium: stronger phones too take the wider net, but only from much further off (two whole turtles in one look)
+  let legs = null, head = null, shell = null, o = null, looked = 0; const others = new Map(); const eye = new THREE.Frustum(), pv = new THREE.Matrix4(), p = new THREE.Vector3(), low = w.tier === 'low', close = low ? FARNET : 80;
+  const near = q => { for (; q; q = q.parent) if (/^turtle/.test(q.name)) return true; return false; }; // one that carries this land, not one far out
   const swap = (m, index) => { const g = m.geometry, n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(index); n.boundingBox = g.boundingBox; n.boundingSphere = g.boundingSphere; return { m, old: g, mine: n }; };
-  function find() {
-    const t = w.scene.getObjectByName('turtle'); if (!t) return; o = t; t.updateWorldMatrix(true, true);
+  const extras = []; function find() {
+    const t = w.scene.getObjectByName(mine); if (!t) return; o = t; t.updateWorldMatrix(true, true);
+    if (far) for (const [n, net] of [['lt_growth', NET * 1.8], ['lt_mane', 5]]) t.getObjectByName(n)?.traverse(q => { if (!q.isMesh || !q.geometry.index) return; const g = q.geometry; g.boundingSphere || g.computeBoundingSphere(); extras.push(swap(q, q.name === 'leaf' ? [] /* fringes of a hand wide */ : coarse(g.attributes.position.array, g.index.array, net / (n === 'lt_growth' ? q.matrixWorld.getMaxScaleOnAxis() : 1)))); }); // what grows on its shell, and its mane: from very far they need little
     const l = t.getObjectByName('lt_limbs'); if (l?.geometry.index) { const g = l.geometry; legs = swap(l, coarse(g.attributes.position.array, whole(g), LEGNET)); l.geometry = legs.mine; }
-    const h = t.getObjectByName('lt_head'); if (h?.geometry.index) { const g = h.geometry; head = swap(h, coarse(g.attributes.position.array, whole(g), OWNNET)); head.last = swap(h, coarse(g.attributes.position.array, whole(g), LASTNET)).mine; }
+    const h = t.getObjectByName('lt_head'); if (h?.geometry.index) { const g = h.geometry; head = swap(h, coarse(g.attributes.position.array, whole(g), OWNNET)); head.tiny = swap(h, coarse(g.attributes.position.array, whole(g), far ? HEADNET : LASTNET)).mine; }
     const s = t.getObjectByName('lt_shell')?.children.find(q => q.isMesh && q.geometry.index && !q.isInstancedMesh); if (s) { const g = s.geometry, P = g.attributes.position.array, k = s.matrixWorld.getMaxScaleOnAxis(), side = SIDE / k;
       const near = squares(P, whole(g), 0, whole(g).length, side), of = new Map(); near.forEach((c, n) => { for (const v of c.l) { const q = spot(P, v), was = of.get(q); of.set(q, was === undefined || was === n ? n : -1); } }); let all = 0;
-      const cells = near.flatMap(c => { const b = c.box.applyMatrix4(s.matrixWorld), at = { box: b, x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }, l = coarse(P, c.l, NET / k, v => of.get(spot(P, v)) === -1); all += Math.max(l.length, c.l.length); return [{ ...at, l: c.l, near: true }, { ...at, l, near: false }]; });
+      const cells = near.flatMap(c => { const b = c.box.applyMatrix4(s.matrixWorld), at = { box: b, x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }, l = coarse(P, c.l, NET / k, v => of.get(spot(P, v)) === -1); all += Math.max(l.length, c.l.length); if (!far) return [{ ...at, l: c.l, from: 0, to: close }, { ...at, l, from: close, to: 1e9 }]; const wide = coarse(P, c.l, NET * (low ? 3.2 : 5) / k, v => of.get(spot(P, v)) === -1); return [{ ...at, l: c.l, from: 0, to: close }, { ...at, l, from: close, to: 130 }, { ...at, l: wide.length < l.length ? wide : l, from: 130, to: 1e9 }]; });
       shell = swap(s, new THREE.BufferAttribute(new Uint32Array(all), 1).setUsage(THREE.DynamicDrawUsage)); shell.cells = cells; s.geometry = shell.mine; }
   }
   return {
-    update() {
-      if (!low) return; if (!o) { find(); if (!o) return; } const c = w.camera, e = c.position;
-      if (++looked % 60 === 1) w.scene.traverse(q => { if (q.name === 'lt_head' && q !== head?.m && !others.has(q) && q.geometry.index) { const g = q.geometry, n = swap(q, coarse(g.attributes.position.array, whole(g), HEADNET)); others.set(q, n); q.geometry = n.mine; } }); // the turtles far out, a few dots high
-      if (head) { p.setFromMatrixPosition(head.m.skeleton.bones[5].matrixWorld); const d = p.distanceTo(e), g = d > HEADFAR ? head.last : d > FARNET + 14 ? head.mine : head.old; if (head.m.geometry !== g) head.m.geometry = g; }
-      if (shell) { eye.setFromProjectionMatrix(pv.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let same = true, n = 0; for (const q of shell.cells) { const on = q.near === (Math.hypot(q.x - e.x, q.z - e.z) < FARNET) && eye.intersectsBox(q.box); if (on !== q.on) { q.on = on; same = false; } } if (same) return;
+    update(hidden = false) { // hidden: a mountain stands before its head
+      if (!low && !(medium && w.tier === 'medium')) return; if (!o) { find(); if (!o) return; } const c = w.camera, e = c.position;
+      if ((low || far) && ++looked % 60 === 1) w.scene.traverse(q => { if (q.name === 'lt_head' && q !== head?.m && !(far && near(q)) && !others.has(q) && q.geometry.index) { const g = q.geometry, n = swap(q, coarse(g.attributes.position.array, whole(g), HEADNET)); others.set(q, n); q.geometry = n.mine; } }); // the turtles far out, a few dots high
+      if (head) { p.setFromMatrixPosition(head.m.skeleton.bones[5].matrixWorld); const d = p.distanceTo(e), g = d > (far ? 135 : HEADFAR) ? head.tiny : d > close + 14 ? head.mine : head.old; if (head.m.geometry !== g) head.m.geometry = g; head.m.visible = !hidden; }
+      for (const q of extras) { if (q.m.isSkinnedMesh) p.setFromMatrixPosition(head.m.skeleton.bones[5].matrixWorld); else p.copy(q.old.boundingSphere.center).applyMatrix4(q.m.matrixWorld); const g = p.distanceTo(e) > 145 ? q.mine : q.old; if (q.m.geometry !== g) q.m.geometry = g; }
+      if (shell) { eye.setFromProjectionMatrix(pv.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let same = true, n = 0; for (const q of shell.cells) { const d = Math.hypot(q.x - e.x, q.z - e.z), on = d >= q.from && d < q.to && !hidden && eye.intersectsBox(q.box); if (on !== q.on) { q.on = on; same = false; } } if (same) return;
         const I = shell.mine.index; for (const q of shell.cells) if (q.on) { I.array.set(q.l, n); n += q.l.length; } I.clearUpdateRanges(); I.addUpdateRange(0, n); I.needsUpdate = true; shell.mine.setDrawRange(0, n); shell.m.visible = n > 0; }
     },
-    dispose() { for (const q of [legs, head, shell, ...others.values()]) if (q) { q.m.geometry = q.old; q.m.visible = true; q.mine.setIndex(null); q.mine.dispose(); q.last?.setIndex(null); q.last?.dispose(); } },
+    dispose() { if (head?.tiny) { head.tiny.setIndex(null); head.tiny.dispose(); } for (const q of [legs, head, shell, ...extras, ...others.values()]) if (q) { q.m.geometry = q.old; q.m.visible = true; q.mine.setIndex(null); q.mine.dispose(); q.last?.setIndex(null); q.last?.dispose(); } },
   };
 }
 

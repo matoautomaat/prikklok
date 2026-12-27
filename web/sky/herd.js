@@ -51,7 +51,7 @@ export class Field extends THREE.BatchedMesh {
     let n = 0, end = -1; const A = this._multiDrawStarts, B = this._multiDrawCounts, w = this.wide;
     for (const q of this.list) { if ((!q.on || q.isle?.far) && !every) continue; const to = eye && q.isle?.to || 1e9, least = eye && q.from || 0, part = to < 1e9 || least > 0; let f = null; if (q.forms && dot && eye && !every && !part) { const most = away(q.box, eye) * dot; for (const o of q.forms) if (o.cell <= most) f = o; }
       if (f) { if (!within(planes, q.box) || skip && holds(skip, q.box) || veil && veil(q.box)) continue; if (f.from === end) B[n - 1] += f.count; else { A[n] = f.from * w; B[n++] = f.count; } end = f.from + f.count; continue; }
-      for (const c of q.cuts) { if (!every && (c.tile && (q.last ? !c.tile.last : c.tile.far !== q.away || q.thin && c.tile.last) || part && (away2(c.box, eye) > to * to || away2(c.box, eye) < least * least) || !within(planes, c.box) || skip && holds(skip, c.box) || veil && veil(c.box))) continue; const from = q.at + c.from; if (from === end) B[n - 1] += c.count; else { A[n] = from * w; B[n++] = c.count; } end = from + c.count; } }
+      for (const c of q.cuts) { if (!every && (c.tile && (q.last ? !c.tile.last : c.tile.far !== (c.away ?? q.away) || q.thin && c.tile.last) || part && (away2(c.box, eye) > to * to || away2(c.box, eye) < least * least) || !within(planes, c.box) || skip && holds(skip, c.box) || veil && veil(c.box))) continue; const from = q.at + c.from; if (from === end) B[n - 1] += c.count; else { A[n] = from * w; B[n++] = c.count; } end = from + c.count; } }
     this._multiDrawCount = n; this.visible = n > 0;
   }
   dispose() { this.gone = true; this.held = null; return super.dispose(); }

@@ -9,6 +9,7 @@
 //   C.tend(p)       once a step: which of the two roads you are on (its resting places are C.checkpoints)
 //   C.inside(x,y,z) '' outside, or the room you are in: crack hall_a hall_b heart stairs holle descent maze krakel slide_a bowl slide_b lake
 //   C.plan          everything the picture (art/sky/peak.py) and echo/peak.js need;  C.roads.up / .down  the two ways, for tests/sky/peak.test.mjs
+import { inFog, eastOf, toneAt as eastTone, RESTS as EASTRESTS, heightOf as eastTop, HOMES as EASTHOMES, LAID as EASTLAID, SHORT as EASTSHORT } from './peak_east.js'; // the Daughter's Back, the young turtle beside this one
 import { empressWay } from './peak_way.js';
 import { hornedGate } from './peak_gate.js';
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
@@ -100,6 +101,11 @@ function labyrinth() { // always the same one: a tree of ways, and four walls th
 
 export const PIECES = {};
 export const TEXTS = {
+  'area.east': ['The Daughter\'s Back', '幼龟之背'], 'area.e_fog': ['The Fog Hollows', '雾谷'],
+  'pe.ring': ['Ring', '敲钟'], 'pe.answer': ['The whole valley answers.', '整个山谷都在回应。'], 'pe.light': ['Light', '点亮'], 'pe.lamps': ['{n} more lamps in the fog', '雾里还有 {n} 盏灯'], 'pe.last': ['One more lamp in the fog', '雾里还有一盏灯'], 'pe.face': ['It was asleep. Now it looks at you.', '它睡着了。现在，它在看你。'], 'pe.warm': ['Warm your hands', '烤烤火'], 'pe.map': ['Look at the map', '看看地图'],
+  'pe.tale1': ['The shepherd is out. The fire says: sit a while.', '牧人不在。火说：坐一会儿吧。'], 'pe.tale2': ['Scratched in the wood: "She turns over once in a hundred years. Hold your cup."', '木头上刻着：“她一百年翻一次身。拿稳杯子。”'], 'pe.tale3': ['Wool on a nail, tea in the pot. Somebody comes back every evening.', '钉子上挂着羊毛，壶里有茶。每天傍晚都有人回来。'],
+  'pe.h.bell': ['A cross in the lake: a bell on an island. The ice carries you.', '湖中间画着叉：岛上有一口钟。冰能托住你。'], 'pe.h.lamps': ['Seven dots in the fog. Somebody should light them.', '雾里有七个点。该有人把它们点亮。'], 'pe.h.face': ['A ring of stones below the scree. From there you see who sleeps.', '碎石坡下有一圈石头。站在那里，就看得见谁在睡。'], 'pe.h.rope': ['A post on the high rim, with a rope drawn down into the fog.', '高高的边缘上有根木桩，画着一条绳子垂进雾里。'], 'pe.h.ridge': ['High on the snow ridge: a rope lift, the same as at the camp.', '雪岭高处有一架绳梯，和营地的一样。'], 'pe.h.all': ['You have been everywhere on this map. Well walked.', '这张地图上的地方你都去过了。走得真好。'],
+  'pe.rope': ['Let the rope down', '放下绳子'], 'pe.roped': ['The rope hangs. From now on it is a short way.', '绳子挂好了，以后这里就是近路。'], 'pe.down': ['Down into the fog', '下到雾里'], 'pe.up': ['Up to the rim', '上到边缘'], 'pk.to.ridge': ['The Snow Ridge', '雪岭'], 'pe.open': ['Seven lamps. The fog opens, and it stays open.', '七盏灯都亮了。雾散开了，以后也不会再合上。'],
   'area.camp': ['Last Campfire', '最后的营火'], 'area.peak': ['Giants\' Mountain', '巨兽山'], 'area.under': ['Under the Mountain', '山腹深处'],
   'pk.camp': ['The mountain is not asleep', '山，没有睡着'], 'pk.up': ['Up, to the clouds', '往上，穿过云层'], 'pk.down': ['It is dark here. Your lantern lights up', '好暗，灯笼亮了'], 'pk.again': ['Back to your resting place', '回到休息的地方'], 'pk.rest': ['You can rest here', '在这里歇一歇'], 'pk.crack': ['A crack in the rock', '岩石上有一道裂缝'],
   'pk.none': ['No rope lift anywhere yet', '还没找到别的绳梯'], 'pk.door': ['Closed door', '紧闭的门'], 'pk.door2': ['{n} more lights', '还差 {n} 盏光'], 'pk.open': ['The four lights are lit. The door opens', '四盏光都亮了，大门开了'], 'pk.lift': ['A rope lift: now you get back here fast', '绳梯好了，以后很快就能回来'], 'pk.liftgo': ['Rope lift', '绳梯'], 'pk.where': ['Where to?', '去哪里？'],
@@ -116,9 +122,10 @@ export function makeCourse({ level = 2 } = {}) {
   const g = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1).map(([x, z, r]) => [z, x, r]), hills: [[-24, 56, 12, 1.2], [27, 54, 12, 1.6], [44, 20, 9, 1.4], [40, -44, 12, 2], [-42, -34, 12, 2.4]], h: 8, ragged: 0.25 }); g.area = 'camp';
   turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: PI / 2 });
   { const own = C.lawn = g.sd, most = RAD(0) * 1.06 - 3.5; g.sd = (x, z) => { const a = own(x, z), dx = x - M[0], dz = z - M[1], d = hypot(dx, dz); return d > 52 || most - d < a ? a : max(a, R(atan2(dx, dz), 0) - 3.5 - d); }; } // under the mountain there is no lawn: there are the caves
+  g.vast = false; C.old = (x, z) => g.top(x, z); eastOf(C, K, { top: (x, z) => g.top(x, z) });
   const plan = C.plan = { ribbons: [], slabs: [], cyls: [], rocks: [], ROOM, WAYS, bridges: [], climbs: [], teeth: [], bones: [], claws: [], maze: null, rests: [], lifts: {}, glow: [], door: { x: 0, y: -12, z: -51.5, w: 6.4, h: 9 }, crack: null, cloud: [78, 95] };
   const wait = [], later = o => { const ref = { s: null, ...o }; wait.push(ref); return ref; }, up = [], down = []; let road = up; C.roads = { up, down };
-  const cps = { up: [], down: [] }, rest = (key, x, y, z, r = 1.6, yaw = PI) => { K.checkpoint({ x, y, z, hx: r, hz: r }); const c = C.checkpoints.pop(); c.fx = sin(yaw); c.fz = cos(yaw); c.key = key; const l = cps[road === up ? 'up' : 'down']; l.push(c); plan.rests.push({ key, x, y, z, yaw, road: road === up ? 'up' : 'down', i: l.length - 1 }); road.push({ rest: l.length - 1, x, y, z }); };
+  const cps = { up: [], down: [], east: [] }, rest = (key, x, y, z, r = 1.6, yaw = PI) => { K.checkpoint({ x, y, z, hx: r, hz: r }); const c = C.checkpoints.pop(); c.fx = sin(yaw); c.fz = cos(yaw); c.key = key; const l = cps[road === up ? 'up' : 'down']; l.push(c); plan.rests.push({ key, x, y, z, yaw, road: road === up ? 'up' : 'down', i: l.length - 1 }); road.push({ rest: l.length - 1, x, y, z }); };
 
   // ---- what you walk on
   const ribbon = (pts, w, o = {}) => { const s = later({ kind: 'land', look: 'none', ...boxOf(pts, w + 0.5), y: max(...pts.map(p => p[1])), h: o.h ?? 1.6, sd: line(pts, w), top: high(pts), surf: o.surf || 'normal' }); if (!o.hidden) plan.ribbons.push({ pts, w, inside: !!o.inside }); return s; };
@@ -231,7 +238,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // where am I
   const IN_ = [['heart', O('heart'), -12], ['hall_a', O('hall_a'), -5], ['hall_b', O('hall_b'), -9], ['holle', O('holle'), -24], ['krakel', O('krakel'), -20], ['maze', rect(H.maze.x, H.maze.z, H.maze.hx, H.maze.hz), -19], ['bowl', O('bowl'), -33], ['lake', O('lake'), -44], ['gap', W('gap'), -7], ['down_a', W('down_a'), -10.5], ['descent', W('descent'), -15.5], ['stairs', W('stairs'), -18], ['den', W('den'), -19.5], ['slide_a', slideA, -26], ['slide_b', slideB, -38], ['crack', W('crack'), -2.5]];
-  C.inside = (x, y, z) => { if (y > 6 || C.off) return ''; if (y > -1.2 && outside(x, z) < 1.4) return ''; let b = '', bd = 1e9; for (const [k, f, fy] of IN_) { const d = max(0, f(x, z)) + max(0, abs(y - fy) - (k === 'lake' || k === 'heart' ? 9 : 7)); if (d < bd - 0.01) { bd = d; b = k; } } return bd < 4 ? b : y < -3 ? b : ''; };
+  C.inside = (x, y, z) => { if (y > 6 || C.off || x > 52 && y > -1.2) return ''; if (y > -1.2 && outside(x, z) < 1.4) return ''; let b = '', bd = 1e9; for (const [k, f, fy] of IN_) { const d = max(0, f(x, z)) + max(0, abs(y - fy) - (k === 'lake' || k === 'heart' ? 9 : 7)); if (d < bd - 0.01) { bd = d; b = k; } } return bd < 4 ? b : y < -3 ? b : ''; };
 
   // ---------------------------------------------------------- the giants: x, y, z = where it stands; stand = where you stand; r = the round. See gi/SHARED.md
   const lair = (id, x, y, z, yaw, stand, r, name, first) => C.guards.push({ id, giant: true, x, y, z, yaw, stand, r, name, team: [[id, GIANT[id].level]], first });
@@ -276,11 +283,16 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [area, x, z, n] of [['meadow', -14, 37, 2], ['meadow', -37, 47, 2], ['meadow', 38, 47, 2], ['meadow', 24, 62, 1], ['grove', -26, 24, 2], ['grove', -47, 27, 3], ['grove', -37, 15, 2], ['ember', 51, 1, 3], ['crags', -48, 17, 3], ['crags', -27, -51, 2], ['crags', 43, -38, 2], ['moon', -21, -65, 3], ['moon', -5, -55, 2]]) home('grass', area, x, top(x, z), z, 2.8, n);
   for (const [area, a, n] of [['ember', .75, 1], ['ember', 2.15, 1], ['crags', 3.2, 2], ['crags', 4.25, 1], ['crags', L1 + 1.2, 1], ['moon', L1 + 2.9, 2], ['moon', L1 + 4.2, 1], ['moon', L1 + 5.4, 1], ['moon', L2 + 2.5, 1], ['crown', L2 + 4.1, 2], ['crown', L2 + 5.1, 1], ['crown', L3 + .8, 1], ['crown', L3 + 2.2, 1]]) { const q = onWay(a); home('ledge', area, q[0], q[1], q[2], 1, n); }
   for (const [area, x, y, z, n] of [['crags', 21, -5, 3, 2], ['crags', -14, -9, 0, 2], ['moon', 1, -12, -21, 1], ['moon', -14, -12, -33, 2], ['moon', -7, -12, -46, 1], ['crown', -34, -19, -37, 1], ['crown', -52, -19, -70, 1], ['crown', -34, -19, -60, 1], ['crown', -53, -19, -36, 1]]) home('ledge', area, x, y, z, 1.8, n);
+  for (const [area, x, z, n] of EASTHOMES) home('grass', area, x, eastTop(x, z), z, 2.6, n); // the new country: always last, so that nobody gets another number
+  for (const [kind, id, x, z, yaw, hue, level] of EASTLAID) lay(K, C, kind, { id, x, z, y: eastTop(x, z), yaw, hue, level });
   for (const k of [8, 9, 10, 11]) C.homes.find(h => h.id === 'pk_meadow' + k).fierce = false; // more to learn on, not more that come at you
   hornedGate(C, K); // THE HORNED GATE: the way into Ashyoke's yard, and who guards it (places/peak_gate.js)
   for (const h of C.homes) h.busy = 1; // never empty, and always back (echo/rules/wilds.js)
-  C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }];
-  C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : z > 36 ? C.areas[0] : C.areas[1]);
+  C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }, { key: 'east', x: 160, y: 0, z: -12, r: 90, mood: 'daybreak', tune: 'meadow' }, { key: 'e_fog', x: 180, y: 0, z: 42, r: 24, mood: 'hollow', tune: 'moon' }];
+  { const own = (x, z) => C.areaAt(x, z)?.key; C.toneAt = (x, z) => (x > 50 && C.lawn(x, z) > -3 ? eastTone(x, z) : own(x, z)); }
+  { const q = EASTSHORT.lift; plan.lifts.ridge = { x: q.x, y: eastTop(q.x, q.z), z: q.z, yaw: q.yaw }; }
+  for (const [key, x, z, yaw] of EASTRESTS) { K.checkpoint({ x, y: eastTop(x, z), z, hx: 1.6, hz: 1.6 }); const c = C.checkpoints.pop(); c.fx = sin(yaw); c.fz = cos(yaw); c.key = key; cps.east.push(c); }
+  C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : x > 60 ? C.areas[!C.fogOpen && inFog(x, z) ? 4 : 3] : z > 36 ? C.areas[0] : C.areas[1]);
   // things to discover (docs/echo-isles/DISCOVER.md): at the foot of the mountain and at three resting places of the path up; the yard and the terrace stay as they are
   lay(K, C, 'nest', { id: 'pk_nest', x: -13, y: 0, z: 66.5, yaw: 1.5 }); lay(K, C, 'spring', { id: 'pk_spring', x: 26, y: 0, z: -59.5, yaw: -.42, size: .8, hue: 'basalt' }); lay(K, C, 'flock', { id: 'pk_birds', x: 14, y: 0, z: 66, size: .8 });
   lay(K, C, 'bench', { id: 'pk_bench', x: 36.65, y: 14.68, z: 1.67, yaw: 1.5, size: .9 }); lay(K, C, 'harp', { id: 'pk_harp', x: 23.87, y: 57.2, z: -23.77, yaw: -2.67, size: .9, hue: 'basalt' }); lay(K, C, 'bench', { id: 'pk_bench2', x: -2.5, y: 111.7, z: -28.4, yaw: 3.13, size: .9 });
@@ -295,7 +307,7 @@ export function makeCourse({ level = 2 } = {}) {
   const none = [], all_ = C.near; C.off = null; C.near = (x, z) => (C.off ? none : all_(x, z));
   C.tend = p => {
     if (C.off) { if (p.y > C.off.y + 1.5 || p.y > -0.5) C.off = null; else C.off.y = min(C.off.y, p.y); } else if (!p.ground && p.y < -1.2 && p.y > -10 && C.lawn(p.x, p.z) > 0.2) C.off = { y: p.y };
-    const r = p.y < 6 && C.inside(p.x, p.y, p.z) ? 'down' : 'up'; if (r !== C.road && p.ground) { C.road = r; const list = C.cps[r]; C.checkpoints.length = 0; C.checkpoints.push(...list); C.settle(p); p.fallsHere = 0; }
+    const r = p.x > 56 && p.y > -1 ? 'east' : p.y < 6 && C.inside(p.x, p.y, p.z) ? 'down' : 'up'; if (r === 'east' && r === C.road && p.ground) C.settle(p); /* there no order: always the nearest */ if (r !== C.road && p.ground) { C.road = r; const list = C.cps[r]; C.checkpoints.length = 0; C.checkpoints.push(...list); C.settle(p); p.fallsHere = 0; }
   };
   return C;
 }
