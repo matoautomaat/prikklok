@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createTrack, clockOf, LOUD } from '../../web/sky/combat/finale_track.js';
+import { createTrack, clockOf, filmOf, LOUD } from '../../web/sky/combat/finale_track.js';
 import { SPELLS, FIRST, LAST, ORDERS } from '../../web/sky/echo/rules/spells.js';
 import { createTape, decodeTape } from '../../web/sky/combat/profile_codec.js';
 const tick = () => new Promise(r => setTimeout(r, 2));
@@ -28,7 +28,7 @@ test('room for the spells 64 and 65: a recording can hold them, the two orders s
   if (added.length) assert.throws(() => createTape().push({ skill: added[0] }), 'a number that is no spell yet is refused'); assert.throws(() => createTape().push({ held: 63 })); assert.throws(() => createTape().push({ skill: 66 }));
 });
 test('where a film runs slower its sound does not: the numbers of the film are those of its cues', async () => {
-  for (const [id, dir] of [[48, 'tide-dragon'], [49, 'cold-lines'], [57, 'hound-of-the-deep']]) { const J = JSON.parse(readFileSync(new URL(`../../docs/spells/${dir}/cues.json`, import.meta.url))), code = readFileSync(new URL(`../../web/sky/combat/finale_${id}.js`, import.meta.url), 'utf8'), slow = JSON.parse(/export default \{ id: \d+, slow: (\[\[.*?\]\]),/.exec(code)[1]);
+  for (const [id, dir] of [[48, 'tide-dragon'], [49, 'cold-lines'], [57, 'hound-of-the-deep'], [47, 'sky-hand'], [8, 'meteor-rain']]) { const J = JSON.parse(readFileSync(new URL(`../../docs/spells/${dir}/cues.json`, import.meta.url))), code = readFileSync(new URL(`../../web/sky/combat/finale_${id}.js`, import.meta.url), 'utf8'), slow = JSON.parse(/export default \{ id: \d+, slow: (\[\[.*?\]\]),/.exec(code)[1]);
     for (const c of J.cues) assert.ok(Math.abs(clockOf(c.t, slow) - c.real) < (slow.some(q => c.t > q[0] && c.t < q[1]) ? .2 : .06) /* within a slow moment the list knows only its mean speed */, `${id}: ${c.t} ${clockOf(c.t, slow)} ${c.real}`); assert.ok(Math.abs(clockOf(J.late, slow) - J.lateReal) < .06); }
   assert.equal(clockOf(3), 3);
 });
@@ -41,4 +41,16 @@ test('the seven recorded films: each hit is heard within 60 ms of where it is se
   const SLOW = { 37: [[8.52, 8.74, .45]], 40: [[8.5, 8.82, .62]], 53: [[7.3, 7.65, .6]], 57: [[4.63, 4.66, .17], [5.99, 6.02, .16], [7.43, 7.46, .16], [8.37, 8.7, .42], [9.08, 9.5, .62], [9.62, 9.65, .16]], 59: [[3.45, 4.05, .8], [8.35, 8.65, .55]] };
   const HITS = [[37, 5.02, 4.792], [37, 8.52, 8.288], [37, 9.75, 9.79], [40, .35, .27], [40, 4.75, 4.662], [40, 6.95, 6.875], [40, 8.5, 8.41], [40, 11.05, 11.14], [53, 6.15, 5.96], [53, 7.55, 7.49], [57, .62, .42], [57, 1.95, 1.708], [57, 4.62, 4.383], [57, 5.98, 5.91], [57, 7.42, 7.48], [57, 9.62, 10.54], [58, 5.95, 5.7], [58, 9.9, 9.64], [59, 4.35, 4.505], [59, 6.4, 6.56], [59, 8.35, 8.51], [59, 9.65, 10.026], [61, 7.8, 7.49], [61, 10.55, 10.24]];
   for (const [id, film, heard] of HITS) { const code = readFileSync(new URL(`../../web/sky/combat/finale_${id}.js`, import.meta.url), 'utf8'), lead = +(/ lead: ([.\d]+),/.exec(code)?.[1] || 0), off = clockOf(film, SLOW[id]) - lead - heard; assert.ok(Math.abs(off) < .06, `${id} at ${film}: ${(off * 1000).toFixed()} ms`); }
+});
+test('a slow moment lasts as long on a slow phone as on a quick one', () => {
+  const slow = [[8.15, 8.24, .16], [9.18, 9.25, .5]]; for (let t = 0; t < 12; t += .013) assert.ok(Math.abs(filmOf(clockOf(t, slow), slow) - t) < 1e-9); assert.equal(filmOf(3), 3);
+  for (const fps of [15, 24, 60]) { let t = 0, n = 0; while (t < 9.25) { t = filmOf(clockOf(t, slow) + 1 / fps, slow); n++; } assert.ok(Math.abs(n / fps - clockOf(9.25, slow)) <= 1 / fps + 1e-6); }
+});
+test('64 and 65 run at one speed: every cue is heard at its second of the film, and the track is there', () => {
+  for (const [id, dir, late] of [[64, 'starless-hour', 9.2], [65, 'still-water-altar', 4.5]]) { const at = p => new URL(`../../${p}`, import.meta.url), J = JSON.parse(readFileSync(at(`docs/spells/${dir}/cues.json`))), code = readFileSync(at(`web/sky/combat/finale_${id}.js`), 'utf8');
+    assert.ok(!/export default \{ id: \d+, slow:/.test(code)); assert.deepEqual(J.slow, []); assert.equal(J.lateReal, late); for (const c of J.cues) assert.equal(c.real, c.t, c.what); assert.ok(readFileSync(at(`web/sky/assets/ult/f${id}.mp3`)).length > 2e5); }
+});
+test('a film that still makes itself ready is silent, and its track begins once, with the first picture that moves', async () => {
+  const { R, ctx, sounds } = phone(); R.unpack(48); await tick(); assert.ok(R.start(48, 0, true)); assert.equal(R.on, 48); assert.equal(sounds().length, 0); ctx.currentTime += 1.3; R.follow(0, true); assert.equal(sounds().length, 0);
+  R.follow(.04); for (let i = 1; i < 30; i++) { ctx.currentTime += 1 / 30; R.follow(.04 + i / 30); } assert.deepEqual(sounds().map(s => s.from), [.04]);
 });

@@ -70,3 +70,14 @@ test('Hot Lines, Starless Hour and Altar of Still Water: a friend who comes in 5
     const track = createTrack({ tap: { ctx, sfx: {} } }, { get: async () => new ArrayBuffer(8) }), at = clockOf(5, def.slow) - (def.lead || 0); track.unpack(id); for (let i = 0; i < 50 && !track.ready(id); i++) await new Promise(ok => setTimeout(ok, 2)); assert.ok(track.start(id, at)); assert.deepEqual(began, [+at.toFixed(3)]); track.stop();
   }
 });
+
+test('the film begins: the whole recording with its last step is on the phone at once, and it is sent and paid once, whatever happens', async () => {
+  const { createTape, decodeTape } = await import('../../web/sky/combat/profile_codec.js'), { createStore } = await import('../../web/sky/echo/store.js');
+  const a = createTape(), b = createTape(), some = [{}, { x: .4, y: .9, yaw: 1 }, { x: .4, y: .9, yaw: 1.1 }, {}, {}, { attack: true }, {}, {}]; for (let n = 1; n < 40; n++) { const i = some[n * 5 % some.length]; a.push(i); b.push(i); const before = a.encode(), ahead = a.encode({}), c = createTape(); for (let m = 1; m <= n; m++) c.push(some[m * 5 % some.length]); c.push({}); assert.equal(ahead, c.encode(), 'as if the step was taken'); assert.equal(a.encode(), before, 'the recording itself is where it was'); assert.equal([...decodeTape(ahead)].length, n + 1); } assert.equal(a.encode(), b.encode());
+  const make = () => { const M = new Map(); return { M, getItem: k => M.get(k) ?? null, setItem: (k, v) => M.set(k, v), removeItem: k => M.delete(k) }; }, wait = () => new Promise(ok => setTimeout(ok, 30)), kept = box => JSON.parse(box.M.get('echo.hunt.two') || '[]'), service = sent => async (action, args) => { if (action === 'huntEnd') sent.push(args); return { ok: true, now: Date.now() }; };
+  // the phone closes the game without a word: next time it is sent, once
+  { const box = make(), sent = [], one = createStore({ call: service(sent), id: 'two', store: box }), rid = one.hold('huntEnd', { hunt: 'h1', tape: 'abc' }); assert.equal(kept(box)[0].args.rid, rid); await wait(); assert.equal(sent.length, 0, 'not while the film plays'); /* gone, no close() */ const again = createStore({ call: service(sent), id: 'two', store: box }); again.do('hello').catch(() => {}); await wait(); assert.deepEqual(sent.map(q => [q.hunt, q.rid]), [['h1', rid]]); assert.deepEqual(kept(box), []); again.close(); one.close(); }
+  // the film ends as always: one request, and nothing stays behind
+  { const box = make(), sent = [], s = createStore({ call: service(sent), id: 'two', store: box }), rid = s.hold('huntEnd', { hunt: 'h2', tape: 'abc' }); await s.do('huntEnd', { hunt: 'h2', rid, tape: 'abcd' }); assert.deepEqual(sent.map(q => [q.tape, q.rid]), [['abcd', rid]]); assert.deepEqual(kept(box), []); s.close(); }
+  assert.match(of('combat/integration.js'), /function epic\(o\) \{ const \{ skill, to, late \} = o; duel\?\.hold\?\.\(\)/);
+});

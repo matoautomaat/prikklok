@@ -10,6 +10,8 @@ export const LOUD = .9, APART = .12; // seconds that sound and picture may diffe
 const name = id => `ult/f${id}.mp3`, FADE = .03;
 // film second -> second on the clock. slow: [[from, to, speed], ...] of the film (its cues.json)
 export const clockOf = (t, slow = []) => { let n = t; for (const [a, b, k] of slow) n += Math.max(0, Math.min(t, b) - a) * (1 / k - 1); return n; };
+// and back: which film second belongs to a second on the clock. So a slow moment lasts as long at 24 pictures a second as at 60, and a blow falls on its sound
+export const filmOf = (n, slow = []) => { for (const [a, b, k] of slow) { if (n <= a) return n; if (n < a + (b - a) / k) return a + (n - a) * k; n -= (b - a) * (1 / k - 1); } return n; };
 export function createTrack(audio, { files = FILES, get = id => bytes(new URL('../assets/' + name(id), import.meta.url).href, { more: { priority: 'low' } }) } = {}) {
   const packed = new Map(), open = new Map(); let on = null; // packed: as it came, small. open: unpacked, ten megabytes: only for the film that comes next
   const has = id => Object.hasOwn(files, name(id)), tap = () => audio?.tap || null;
@@ -24,7 +26,7 @@ export function createTrack(audio, { files = FILES, get = id => bytes(new URL('.
   }
   return {
     has, want, unpack, ready: id => !!open.get(id), get on() { return on?.id ?? null; },
-    start(id, t = 0) { this.stop(); const b = open.get(id); if (!b) return false; on = { id, b, s: null }; sound(t); return true; },
+    start(id, t = 0, hold = false) { this.stop(); const b = open.get(id); if (!b) return false; on = { id, b, s: null }; if (!hold) sound(t); /* a film that still makes itself ready: follow() lets it sound with the first picture that moves */ return true; },
     follow(t, hold = false) { if (!on) return; const c = tap(); if (hold || !c) return quiet(.03); if (on.s && Math.abs(c.ctx.currentTime - on.s.zero - t) > APART) quiet(.02); if (!on.s) sound(t); },
     stop() { if (!on) return; quiet(); open.delete(on.id); on = null; },
   };

@@ -5,7 +5,7 @@
  "longReal": 27.0,
  "late": 4.5,
  "lateReal": 4.5,
- "note": "t: second of the film. real: the same here, nothing runs slower. heavy: 1 soft, 5 the hardest; a silence can be a 5. BigSoundBank.com, Joseph Sardin, CC0 1.0. Which ones and how they are mixed: art/sky/altar_sound.py",
+ "note": "t: second of the film. real: the same here, nothing runs slower. heavy: 1 soft, 5 the hardest; a silence can be a 5. The mix: art/sky/ult_sound/65.py",
  "track": "web/sky/assets/ult/f65.mp3",
  "slow": [],
  "cues": [

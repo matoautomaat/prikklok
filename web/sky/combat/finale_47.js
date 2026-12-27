@@ -56,7 +56,7 @@ const print = hue => new T.ShaderMaterial({ transparent: true, side: T.DoubleSid
 
 // A tall picture is taken from 1.35 times as far off (finale.js), above the clouds 1.6 times: that is among the trees, and inside a cloud. Here the lens stays where it is, and on the island sees wider.
 let aspect = 2; const close = shots => shots.map(s => s.on === 'me' || s.from > CLENCH ? s : { ...s, get keys() { return aspect > .85 ? s.keys : s.keys.map(([t, e, l, fov, roll]) => [t, e.map((x, i) => l[i] + (x - l[i]) / (s.on === 'space' ? 1.6 : 1.35)), l, s.on === 'space' ? fov : min(74, fov * 1.17), roll]); } });
-export default { id: 47, long: LONG, late: DIVE,
+export default { id: 47, slow: [[8.15, 8.24, 0.16], [9.18, 9.25, 0.5]], long: LONG, late: DIVE,
   sounds: { ...own.make[47],
     tear: () => { const r = grain(4701); return wave(1.7, (t, s) => { const u = min(1, t / 1.2), z = air(s, r, .12 + .2 * u, .02); return (z * (1.1 + 1.6 * (abs(sin(t * 31) * sin(t * 7.3)) > .55 ? 1 : 0)) + .5 * sin(TAU * (38 + 16 * u) * t)) * min(1, t / .12) * exp(-max(0, t - 1) * 5); }, .8, .1); },
     choir: () => wave(2.9, t => { const e = min(1, t / 1.3) * min(1, (2.9 - t) / .7); let o = 0; for (const [f, k] of [[110, .5], [164.8, .4], [220, .42], [277.2, .3], [329.6, .26], [440, .16]]) o += k * sin(TAU * f * t + .9 * sin(TAU * 5.1 * t + f)) * (.8 + .2 * sin(t * 3 + f)); return o * e; }, .55, .1),
