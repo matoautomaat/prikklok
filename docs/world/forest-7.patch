@@ -1,0 +1,76 @@
+From b2bcde3dd944d8d390920f88023a2aedd350bafe Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 22:04:29 +0000
+Subject: [PATCH] The awake forest: flowers in loose groups of different size
+ and height, a few alone, no rows
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01S2rYGN1xBsrpKtvD9LYa4D
+---
+ web/sky/early.js            | 2 +-
+ web/sky/echo/awake/awake.js | 5 +++--
+ web/sky/echo/awake/paint.js | 4 ++--
+ web/sky/release.txt         | 2 +-
+ 4 files changed, 7 insertions(+), 6 deletions(-)
+
+diff --git a/web/sky/early.js b/web/sky/early.js
+index efc71be5c..c7455f65b 100644
+--- a/web/sky/early.js
++++ b/web/sky/early.js
+@@ -15,7 +15,7 @@ const SCRIPTS = /* LIST */ {
+   bellwater: 'places/bellwater.js places/turtle.js places/rim.js places/rim_table.js places/bellspire.js echo/bellwater.js combat/lair.js combat/profile_open.js combat/profile_ground.js combat/profile_path.js combat/rules.js combat/rt_space.js combat/rt_target.js combat/rt_assist.js combat/rt_hits.js combat/rt_nature.js combat/rt_habits.js combat/rt_kits.js combat/rt_walk.js combat/rt_brain.js combat/rt_wilds.js combat/rt_croaker.js combat/rt_autumn.js combat/rt_waters.js combat/rt_plough.js combat/rt_empress.js combat/rt_ashyoke.js combat/rt_uninvited.js combat/rt_mountain.js combat/rt_rhythm.js combat/rt_bellhart.js combat/rt_peril.js combat/rt_skerrok.js combat/rt_keen.js combat/rt_herd.js combat/rt_gap.js combat/rt_spells.js combat/rt_skills.js combat/rt_magic.js combat/rt_more.js combat/rt_does_two.js combat/rt_does_mirror.js combat/rt_wand.js combat/rt_does_thunder.js combat/rt_does_hound.js combat/rt_does_sky.js combat/rt_aloft.js combat/rt_does_courier.js combat/rt_broad.js combat/rt_does_hotlines.js combat/rt_does_palms.js combat/rt_does_starless.js combat/rt_does_altar.js combat/rt_added.js combat/rt_finale.js combat/rt_full.js combat/rt_joints.js combat/rt_tricks.js combat/rt_beat.js combat/rt_threats.js combat/rt_sight.js combat/rt_guests.js combat/rt_plain.js combat/rt_strike.js combat/rt_carry.js combat/rt_hero.js combat/rt_evade.js combat/rt_reach.js combat/rt_brink.js combat/rt_rim.js echo/rules/keep_places.js combat/profile_version.js echo/rules/tale_foes.js echo/bellwater/build.js echo/cells.js echo/lighter.js echo/beasts/bellhart_bells.js echo/beasts/croaker_throat.js echo/beasts/plough_bristles.js echo/bellwater/wilds.js combat/entrance_lands.js echo/beasts/_move.js echo/bellwater/spire.js echo/bellwater/spire_build.js echo/folk.js echo/folk_draw.js echo/tales/smile.js echo/tales/mouth.js echo/crowd_pack.js echo/folk_dragon.js echo/folk_moves.js echo/tales/loose.js echo/rules/tales.js echo/rules/snow.js echo/travel.js echo/turtles.js echo/turtle_body.js echo/turtle_voice.js echo/homeshell.js echo/park/skyline.js echo/berth.js echo/ship.js echo/harbour.js echo/houses.js echo/bands_show.js echo/quest_sign.js',
+   skerry: 'places/skerry.js places/turtle.js places/rim.js places/rim_table.js combat/rt_skerrok.js combat/rt_space.js combat/rt_target.js combat/rt_hits.js combat/rt_nature.js combat/rt_habits.js combat/rt_kits.js combat/rt_walk.js combat/rt_brain.js combat/rt_wilds.js combat/rt_croaker.js combat/rt_autumn.js combat/rt_waters.js combat/rt_plough.js combat/rt_empress.js combat/rt_ashyoke.js combat/rt_uninvited.js combat/rt_mountain.js combat/rt_rhythm.js combat/rt_bellhart.js combat/rt_peril.js combat/rt_keen.js combat/rt_herd.js combat/rt_gap.js combat/rt_spells.js combat/rt_skills.js combat/rt_magic.js combat/rt_more.js combat/rt_does_two.js combat/rt_does_mirror.js combat/rt_wand.js combat/rt_does_thunder.js combat/rt_does_hound.js combat/rt_does_sky.js combat/rt_aloft.js combat/rt_does_courier.js combat/rt_broad.js combat/rt_does_hotlines.js combat/rt_does_palms.js combat/rt_does_starless.js combat/rt_does_altar.js combat/rt_added.js combat/rt_finale.js combat/rt_full.js combat/rt_joints.js combat/rt_tricks.js combat/rt_beat.js places/skerry_beach.js places/skerry_bay.js echo/skerry.js combat/lair.js combat/profile_open.js combat/profile_ground.js combat/profile_path.js combat/rules.js combat/rt_assist.js combat/rt_threats.js combat/rt_sight.js combat/rt_guests.js combat/rt_plain.js combat/rt_strike.js combat/rt_carry.js combat/rt_hero.js combat/rt_evade.js combat/rt_reach.js combat/rt_brink.js combat/rt_rim.js echo/rules/keep_places.js combat/profile_version.js echo/rules/tale_foes.js echo/skerry/build.js echo/cells.js echo/lighter.js combat/entrance_lands.js echo/beasts/_move.js echo/folk.js echo/folk_draw.js echo/tales/smile.js echo/tales/mouth.js echo/crowd_pack.js echo/folk_dragon.js echo/folk_moves.js echo/tales/loose.js echo/rules/snow.js echo/snow/texts.js echo/rules/tales.js echo/beach.js echo/beach/sea.js echo/beach/sign.js echo/travel.js echo/turtles.js echo/turtle_body.js echo/turtle_voice.js echo/homeshell.js echo/park/skyline.js echo/berth.js echo/ship.js echo/harbour.js echo/houses.js echo/bands_show.js echo/quest_sign.js',
+ } /* END */;
+-export const STAMP = '397aacd6cc4f'; // of this release: files.mjs writes it, echo/release.js holds it against release.txt
++export const STAMP = '2dfe8c149355'; // of this release: files.mjs writes it, echo/release.js holds it against release.txt
+ const HOME = 'isles', here = p => new URL(p, import.meta.url).href;
+ 
+ // the files of assets/ before the first picture. all: whatever you see first; tier: which size of the pictures
+diff --git a/web/sky/echo/awake/awake.js b/web/sky/echo/awake/awake.js
+index e959e4abd..8d0036d59 100644
+--- a/web/sky/echo/awake/awake.js
++++ b/web/sky/echo/awake/awake.js
+@@ -80,8 +80,9 @@ export function createAwake({ w, look, C, H }) {
+     for (let z = box[2]; z < box[3]; z += step) for (let x = box[0]; x < box[1]; x += step) { // the fields
+       const px = x + R() * step, pz = z + R() * step; if (!free(px, pz)) continue; const f = fieldAt(px, pz), edge = smooth(.2, 1.6, road(px, pz)), n = R(); let kind = R() < .16 ? f.second : f.kind; if (quiet(px, pz)) { if (n < .3) put(R() < .7 ? 'white' : 'yellow', px, top(px, pz) - .05, pz, rr(.2, .3), 9); continue; }
+       const q = deepAt(px, pz); if (q > R() * .8 + .1) { const c = sin(px * .42 + pz * .23) + sin(pz * .51 - px * .17), sun = lit(px, pz) > .75, u = R(); if (u > .74) continue; const name = edge < .7 ? 'white' : c > .55 ? (u < .5 ? 'lupin' : 'blue') : c < -.75 ? (u < .16 ? 'fern' : u < .5 ? 'white' : 'tall') : u < .36 ? 'fern' : u < .5 ? 'tall' : u < .6 ? 'blue' : ''; if (name) put(name, px, top(px, pz) - .05, pz, name === 'fern' ? rr(.65, 1.25) : name === 'tall' ? rr(.4, .8) : name === 'lupin' ? rr(.5, .85) : rr(.32, .5), 9, { wide: name === 'fern' ? 1.3 : 1, light: rr(.95, 1.12) * (sun ? 1.15 : 1) }); if (R() < .10) put('moss', px, top(px, pz) + .03 + R() * .02, pz, rr(1, 2.2), 8); continue; }
+-      if (n > (f.much * .95 + .06) * (.45 + .55 * edge)) { const rim = land.sd(px, pz) > -5; if (n > (rim ? .55 : .84)) put('tall', px, top(px, pz) - .04, pz, rim ? rr(.7, 1.25) : rr(.4, .72), 9, { light: rr(1.0, 1.25) }); continue; }
+-      if (edge < .7 && kind === 'lupin') kind = 'white'; const t = kind === 'lupin' ? rr(.6, 1.05) : rr(.34, .62); put(kind, px, top(px, pz) - .04, pz, t, 9, { wide: R() < .5 ? -1.05 : 1.05, light: rr(.92, 1.1) }); }
++      const flock = wave(px * 5.3, pz * 5.3, .21, .27, 1.7) * .5 + wave(px, pz, 2.1, 1.7, 4.4) * .22; /* groups, big and small, with grass between them and a few alone */
++      if (n > (f.much * .95 + .06) * (.45 + .55 * edge) * (R() < .07 ? 1 : clamp(.62 + flock * .95, .04, 1.25))) { const rim = land.sd(px, pz) > -5; if (n > (rim ? .55 : .84)) put('tall', px, top(px, pz) - .04, pz, rim ? rr(.7, 1.25) : rr(.4, .72), 9, { light: rr(1.0, 1.25) }); continue; }
++      if (edge < .7 && kind === 'lupin') kind = 'white'; const t = kind === 'lupin' ? rr(.6, 1.05) : rr(.34, .62); put(kind, px, top(px, pz) - .04, pz, t * rr(.78, 1.28), 9, { wide: (R() < .5 ? -1 : 1) * rr(.8, 1.2), light: rr(.92, 1.1) }); }
+     const ring = (x, z, r0, r1, n, name, s0, s1, o) => { for (let i = 0; i < n; i++) { const a = R() * 6.283, r = rr(r0, r1), u = x + cos(a) * r, v = z + sin(a) * r; if (free(u, v)) put(name, u, top(u, v) - .06, v, rr(s0, s1), 9, o); } };
+     for (const [, x, z, , s] of GROVE) { ring(x, z, .5 * s, 1.5 * s, 5, 'fern', .6, 1.0, { wide: 1.25 }); ring(x, z, .6, 2.4, 3, 'blush', .5, .75); for (let i = 0; i < 4; i++) { const a = R() * 6.3, r = rr(.4, 1.6); put('moss', x + cos(a) * r, top(x + cos(a) * r, z + sin(a) * r) + .03 + i * .008, z + sin(a) * r, rr(1.1, 2), 8); } }
+     // under the crowns leaves and blossom hang down; roses climb up the trees by the pond and the path
+diff --git a/web/sky/echo/awake/paint.js b/web/sky/echo/awake/paint.js
+index b9ed92977..f6e9f520c 100644
+--- a/web/sky/echo/awake/paint.js
++++ b/web/sky/echo/awake/paint.js
+@@ -13,7 +13,7 @@ export function flowerSheet(low) {
+   const bloom = (x, y, r, n, petal, light, heart, w = .42) => { const a0 = R() * 3; for (let i = 0; i < n; i++) { const a = a0 + i / n * PI * 2; oval(x + cos(a) * r * .6, y + sin(a) * r * .56, r * .46, r * w * .62, a, i % 2 ? petal : light); } oval(x, y, r * .27, r * .24, 0, heart); };
+   const rose = (x, y, r, dark, mid, light) => { oval(x, y, r, r * .94, 0, dark); for (let i = 0; i < 5; i++) { const a = i * 1.26 + x; oval(x + cos(a) * r * .42, y + sin(a) * r * .38, r * .58, r * .44, a + 1.4, mid); } for (let i = 0; i < 4; i++) { const a = i * 1.57 + y; oval(x + cos(a) * r * .22, y + sin(a) * r * .2 - r * .06, r * .42, r * .3, a + 1.3, light); } g.strokeStyle = dark; g.lineWidth = r * .1; g.beginPath(); for (let t = 0; t < 9; t += .3) { const q = r * .045 * t; g.lineTo(x + cos(t + x) * q, y - r * .06 + sin(t + x) * q * .85); } g.stroke(); };
+   const leaves = (n, x0, x1, y0, y1, a = 9) => { for (let i = 0; i < n; i++) { const x = rr(x0, x1), y = rr(y0, y1), t = rr(0, 3.1), z = rr(.7, 1.15) * a; oval(x, y, z, z * .52, t, GREEN[(i * 7) % 4]); g.strokeStyle = 'rgba(210,240,140,.45)'; g.lineWidth = .9; g.beginPath(); g.moveTo(x - cos(t) * z * .8, y - sin(t) * z * .8); g.lineTo(x + cos(t) * z * .8, y + sin(t) * z * .8); g.stroke(); } };
+-  const field = (i, n, f, h = 62) => cell(i, () => { tuft(13, h); const l = Array.from({ length: n }, (_, j) => [17 + 94 * ((j * .618 + .13) % 1), 18 + 56 * ((j * .4142 + i * .23) % 1) + 10 * abs((j * .618 + .13) % 1 - .5)]).sort((a, b) => a[1] - b[1]); for (const [x, y] of l) stem(64 + (x - 64) * .35, S, x, y, 1.9, '#5d9a35'); for (const [x, y] of l) f(x, y); });
++  const field = (i, n, f, h = 62) => cell(i, () => { tuft(13, h); const l = []; for (let t = 0; t < 900 && l.length < n; t++) { const m = l.length && R() < .5 ? l[(R() * l.length) | 0] : [rr(20, 108), rr(20, 78)], a = R() * 6.3, d = rr(17, 26), x = m[0] + cos(a) * d, y = m[1] + sin(a) * d * .9; if (x > 15 && x < 113 && y > 16 && y < 92 && l.every(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 > 240 + 260 * ((l.length * 7) % 3 === 0))) l.push([x, y]); } l.sort((p, q) => p[1] - q[1]); /* loose, in little groups, never in a row */ for (const [x, y] of l) stem(64 + (x - 64) * .35, S, x, y, 1.9, '#5d9a35'); for (const [x, y] of l) f(x, y); });
+   field(0, 9, (x, y) => bloom(x, y, rr(11, 14), 9, '#2f63d8', '#5d92f4', '#1d3a9c'));
+   field(1, 10, (x, y) => bloom(x, y, rr(10, 13), 5, '#ffc81e', '#ffe352', '#e89a12', .75));
+   field(2, 8, (x, y) => { oval(x, y + 1, 13, 12, 0, '#b9c6dc'); bloom(x, y, rr(12, 14.5), 10, '#f4f6fb', '#dfe6f4', '#f5b01e', .36); oval(x, y, 4.6, 4.2, 0, '#f5b01e'); });
+@@ -27,7 +27,7 @@ export function flowerSheet(low) {
+   cell(9, () => { oval(56, 64, 40, 15, 0, '#fff4e6'); oval(82, 64, 18, 13, 0, '#f26a24'); oval(48, 60, 15, 10, .2, '#f0591c'); oval(28, 65, 9, 7, 0, '#f58238'); g.fillStyle = 'rgba(255,214,176,.95)'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(20, 64); g.quadraticCurveTo(8, 64 + s * 6, 2, 64 + s * 20); g.quadraticCurveTo(16, 64 + s * 12, 24, 64); g.fill(); oval(70, 64 + s * 17, 11, 5, s * .8, 'rgba(255,214,176,.95)'); } oval(92, 58, 2, 2, 0, '#2b1a12'); oval(92, 70, 2, 2, 0, '#2b1a12'); });
+   cell(11, () => { for (let j = 0; j < 7; j++) { const x = 14 + j * 16.5, l = rr(70, 122); g.strokeStyle = '#6f8f3a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + 7, l * .5, x - 2, l); g.stroke(); for (let y = 3; y < l; y += 7.5) { const z = 7.6 * (1 - .45 * y / l), q = x + 5 * sin(y / l * 3.1); for (const s of [-1, 1]) oval(q + s * z * .7, y + 2, z, z * .46, s * .75, GREEN[(j + (y | 0)) % 4]); } if (j % 2) for (let i = 0; i < 4; i++) rose(x + rr(-5, 5), l * rr(.35, 1) - 5, rr(4.5, 6.5), '#e98aa6', '#f9b6c8', '#fff0f3'); } }); // hangs down: its top is the top of the picture
+   field(12, 11, (x, y) => { const q = (x * 7 | 0) % 4; bloom(x, y, rr(9, 13), q === 1 ? 5 : 9, ['#2f63d8', '#ffc81e', '#ffffff', '#f0628c'][q], ['#5d92f4', '#ffe352', '#f1f4ff', '#ff9ab6'][q], q === 2 ? '#ffc02c' : '#7a4a12'); });
+-  field(13, 8, (x, y) => rose(x, y, rr(9, 12), '#e98aa6', '#f9b6c8', '#fff0f3'), 70);
++  field(13, 7, (x, y) => { const z = rr(7, 13.5), q = (x * 5 | 0) % 3; for (const e of [-1, 1]) oval(x + e * z * .9, y + z * .8, z * .55, z * .26, e * .6, '#6fa53a'); rose(x, y, z, ['#e98aa6', '#dd6f92', '#eda4b6'][q], ['#f9b6c8', '#f39ab4', '#fdd3dc'][q], ['#fff0f3', '#ffd9e2', '#fffafa'][q]); }, 70);
+   cell(14, () => { for (let i = 0; i < 420; i++) { const a = R() * 6.3, d = Math.sqrt(R()) * 58, x = 64 + cos(a) * d, y = 64 + sin(a) * d; oval(x, y, rr(2, 4.4), rr(1.6, 3), a, ['#5f9a2a', '#82b837', '#a8d24a', '#4c8328'][i % 4]); } });
+   cell(15, () => { tuft(30, 118); });
+   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = low ? 2 : 4; t.flipY = false; return t;
+diff --git a/web/sky/release.txt b/web/sky/release.txt
+index c3b44a863..bae5c5918 100644
+--- a/web/sky/release.txt
++++ b/web/sky/release.txt
+@@ -1 +1 @@
+-397aacd6cc4f
++2dfe8c149355
+-- 
+2.43.0
+
