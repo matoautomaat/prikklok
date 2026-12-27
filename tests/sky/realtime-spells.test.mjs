@@ -39,7 +39,7 @@ test('the list is whole: eighteen with four ranks, two languages and a charge, a
   for (const id of EIGHTEEN) {
     const s = SKILLS[id], d = SPELLS[id];
     assert.ok(d && s.name && s.zh && s.text && s.info && s.ranks.length === 4 && s.ranks.flat().every(Boolean), 'words of ' + id);
-    assert.ok(needOf(id, 0) > 0 && needOf(id, .4) < needOf(id, 0) && storeOf(id) === (d.class === 'basic' ? 3 : 1));
+    assert.ok(needOf(id, 0) > 0 && needOf(id, .4) < needOf(id, 0) && storeOf(id) === (d.class === 'medium' ? 1 : 3));
   }
   for (let id = 1; id <= 37; id++) assert.ok(SPELLS[id] || BECOMES[id]?.every(n => SPELLS[n]), 'old ' + id);
   for (let id = 0; id <= LAST; id++) if (id < 47 || SPELLS[id]) {
@@ -79,12 +79,12 @@ test('only your own weapon charges: not time, not a spell, not a cut in the air;
   const H = world([1, 39]); H.hero.charge[39] = 0; run(H, 200, press(1)); assert.ok(lost(H)[0] > 0); assert.equal(H.hero.charge[39], 0, 'a spell charges no spell');
   const K = world(39); fill(K, 0); K.hero.protection = .1; K.hero.dodge = .1; hurt(K, { source: K.enemies[0], kind: 'disc', x: 0, y: 0, z: 0, yaw: 0, range: 3, damage: 20, element: 'physical' }); assert.equal(K.hero.charge[39], POINTS.perfect);
 });
-test('three uses of a basic spell wait, one of the others; each use takes its own part, and a fight begins the same for everybody', () => {
-  const F = world([16, 39, 37]); assert.deepEqual([16, 39, 37].map(id => usesNow(F, id)), [3, 1, 1]);
+test('three uses of a basic spell and of an ultimate wait, one of a medium one; each use takes its own part, and a fight begins the same for everybody', () => {
+  const F = world([16, 39, 37]); assert.deepEqual([16, 39, 37].map(id => usesNow(F, id)), [3, 1, 3]);
   run(F, 20, press(16)); assert.equal(usesNow(F, 16), 2);
   const G = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0 }, floor: () => 0, enemies: [{ species: 'dakko', id: 'a', level: 1, x: 0, y: 0, z: 3 }], stats: { skills: [16, 39, 37] } });
   assert.deepEqual([16, 39, 37].map(id => usesNow(G, id)), [CHARGE.basic.start, 0, 0]);
-  const H = world(37); run(H, 90, press(37)); const again = run(H, 90, press(37)); assert.equal(count(of(again, 'cast')), 0, 'no spamming');
+  const H = world(37); H.hero.charge[37] = needOf(37, 0); run(H, 90, press(37)); const again = run(H, 90, press(37)); assert.equal(count(of(again, 'cast')), 0, 'no spamming');
 });
 test('a cut is the small thing: one use of any striking spell is worth clearly more than one cut, and an ultimate more than all others', () => {
   const cutOf = F => { run(F, 20, i => ({ attack: !i })); return lost(F)[0]; }, one = cutOf(world(1));

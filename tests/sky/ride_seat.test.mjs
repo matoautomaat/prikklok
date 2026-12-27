@@ -16,6 +16,7 @@ globalThis.self ??= globalThis;
 globalThis.fetch = async uri => new Response(readFileSync(new URL(uri)));
 globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} });
 globalThis.document = { createElement: () => ({ remove() {} }), head: { append() {} } };
+const { createLap } = await import('../../web/sky/echo/skirt_lap.js');
 const { createBeasts } = await import('../../web/sky/echo/beasts.js'), { createRide } = await import('../../web/sky/echo/ride.js');
 function toon() { const m = new T.MeshBasicMaterial(); m.sk = { u: { skQ: { value: new T.Vector4() } } }; m.clone = toon; return m; }
 const beasts = await createBeasts({ toon, tier: 'low' }), camera = new T.PerspectiveCamera(54, 2, 0.1, 500), DT = 1 / 60, ALL = SPECIES.map(s => s.id), SHOW = process.argv.includes('--show');
@@ -135,11 +136,16 @@ test('the flower of Lotil opens behind your back, not through it', () => {
 test('the neck of Theepo stays out of your face in a jump', () => {
   const T_ = rig('theepo'), { p } = T_; p.vz = 11; T_.step(80); p.vy = 10.3; p.ground = null; let most = 0; for (let i = 0; i < 6; i++) { T_.step(4, () => { p.vy -= 27 * DT; }); most = Math.max(most, touch(T_, 0.1, ['neck', 'head'])); } T_.done(); assert.ok(most < 4, most + ' points of its neck in your face');
 });
-test('who sits in a long dress gathers it: the panels lose their wide hem, so it falls over the knees and does not stand there as a box', () => {
-  const s = readFileSync(new URL('../../web/sky/people.js', import.meta.url), 'utf8'), G = new Function('return ' + s.match(/GATHER = (\{.*?\} \});/)[1])(), body = s.match(/const lap = (.*?);\s*for \(const \[q, y\] of c\.gather\) (.*?;) else/s); assert.ok(G.asami && body, 'the dress is gathered');
-  for (const k of ['x_k0', 'x_k1', 'x_k5']) { const v = G.asami[k]; assert.ok(v[0] < 0.7 && v[1] >= 0.95, k + ': narrow, and as long as it is'); }
+test('who sits in a long dress: it lies on the thighs, narrow, and falls over the knees; it does not stand there as a box', () => {
+  const s = readFileSync(new URL('../../web/sky/people.js', import.meta.url), 'utf8'), G = new Function('return ' + s.match(/GATHER = (\{.*?\} \});/)[1])(), lap = new Function('return ' + s.match(/LAP = (\{.*?\} \})/)[1])(); assert.match(s, /createLap\(by, LAP\[who\]\)/); assert.match(s, /c\.lap\.set\(/);
   for (const k of ['x_k0', 'x_k1', 'x_k5', 'x_m0', 'x_m1', 'x_m5']) assert.ok(G.masker[k].length === 3 && G.masker[k][1] <= 0.8, k + ': the robe of the Mask King ends on his thighs and is no box');
-  for (const k of ['x_m0', 'x_m1', 'x_m5']) { const at = (sat, on) => { const q = { scale: { set(...v) { this.v = v; } } }, c = { sat, gather: [[q, G.asami[k]]] }; new Function('c', 'k', `const lap = ${body[1]}; for (const [q, y] of c.gather) ${body[2]}`)(c, on); return q.scale.v; }; assert.deepEqual(at(0, 0), [1, 1, 1], 'standing nothing changes'); assert.ok(at(0, 1)[1] >= 1, 'over the knees'); assert.ok(at(0.4, 1)[1] < 0.75, 'cross-legged it lies in the lap'); }
+  const { root, bones: B } = figure(1), ring = 6, bone = (k, up, x, y, z) => { const b = B[k] = new T.Bone(); b.position.set(x, y, z); B[up].add(b); }; for (let i = 0; i < ring; i++) { const a = i * Math.PI / 3, x = Math.sin(a), z = Math.cos(a); bone('x_k' + i, 'hips', 0.1 * x, 0.05, 0.08 * z); bone('x_m' + i, 'x_k' + i, 0.06 * x, -0.435, 0.05 * z); } // as in the dress of Asami
+  const L = createLap(B, lap.asami), at = (k, y = 0) => { root.updateMatrixWorld(true); return V().set(0, y, 0).applyMatrix4(B[k].matrixWorld); }, was = [...Array(ring).keys()].map(i => at('x_m' + i));
+  const pose = (thigh, out, shin) => { for (const [n, q] of [['l', 1], ['r', -1]]) { B['thigh_' + n].rotation.set(thigh, 0, out * q); B['shin_' + n].rotation.set(shin, 0, 0); } L.set(thigh ? 1 : 0); };
+  for (const [name, a, b, c] of [['on a seat', -1.45, 0, 1.45], ['knees a little apart', -1.3, 0.35, 1.2], ['cross-legged', -1.35, 0.9, 2.2]]) { pose(a, b, c);
+    for (let i = 0; i < ring; i++) { const m = at('x_m' + i), knees = ['l', 'r'].map(n => at('shin_' + n)), near = i % 3 ? knees[i < 3 ? 0 : 1] : knees[0].clone().lerp(knees[1], 0.5); assert.ok(m.distanceTo(near) < 0.12, `${name}: panel ${i} is ${(m.distanceTo(near) * 100).toFixed(0)} cm from the knee`); }
+    if (name !== 'cross-legged') for (let i = 0; i < ring; i++) assert.ok(at('x_m' + i).y - at('x_m' + i, -0.15).y > 0.12, `${name}: panel ${i} falls`); }
+  pose(0, 0, 0); was.forEach((v, i) => assert.ok(at('x_m' + i).distanceTo(v) < 1e-6, 'standing nothing changes'));
 });
 test('people see who rides Snippo and Bambas: from the front your face is not behind the mane or the ears', () => {
   const bad = []; for (const k of ['snippo', 'bambas']) { const R = rig(k), { p } = R; for (const v of [0, P.RUN * RIDES[k].speed]) { p.vz = v; R.step(75); let free = 0, all = 0; for (let i = 0; i < 6; i++) { R.step(7); const S = skin(R.b), h = here(R.c.bones.head), e = V().set(p.x + 0.43, h.y - 0.05, p.z + 3.57);
