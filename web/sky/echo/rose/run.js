@@ -4,11 +4,13 @@
 // One part = one file with create(K); what it has to give back stands at the top of that file. A part that does not come is left out, and the story goes on.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { STEP, awakeAt, isAwake } from '../rules/rose.js';
+import { isDone } from '../rules/tales.js';
 import { createTalk } from '../tales/talk.js';
+import { createNight } from './night.js';
 import { PLACES } from './places.js';
 import { WORDS } from './texts.js';
 const { hypot, abs, min, max } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ANSWER = 6, READY = 12, LONG = 110;
-export const FILES = ['forest', 'film1', 'film2', 'dream', 'boss', 'figure', 'sound', 'house', 'choice', 'folk'];
+export const FILES = ['forest', 'film1', 'film2', 'dream', 'boss', 'figure', 'sound'];
 const her_ = async w => (await import('../tales/figure.js')).createFigure({ w, look: w.look, id: 'thorn' });
 export function createRun(X, { busy, state, elowen = her_, load = k => import(`./${k}.js`) }) { // the last two: another figure and other parts, for a test
   const { C, w, me, p, ui, store, parts = {} } = X, look = X.look ?? w.look, talk = createTalk({ ui, t: X.t, w, me }), now = () => store.now(), at = () => [+me.x.toFixed(2), +me.z.toFixed(2)], away = q => hypot(me.x - q.x, me.z - q.z);
@@ -18,7 +20,7 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
   const K = {
     X, C, w, THREE, look, me, get audio() { return X.audio; }, get tier() { return look.tier; }, get low() { return look.tier === 'low'; }, still: !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, places: PLACES, now, state, nap, t: word,
     ground, hop: q => X.hop?.({ yaw: p.yaw, quick: true, ...q }), her: () => B, part: k => part(k, true), // part: another part, or null while it is not here yet
-    say: (who, k, sec, reach) => talk.say(voice(who), WORDS[k], sec, reach), ask: (who, k, l, tap) => talk.ask(voice(who), WORDS[k], l.map(q => WORDS[q]), tap), note: (k, icon = 'heart', ms = 4200) => ui.say(word(k), { icon, ms }), tell_: k => ui.say(`(${k})`, { icon: 'note', ms: 2500 }), // tell_: only a stand-in uses it
+    say: (who, k, sec, reach) => talk.say(voice(who), WORDS[k], sec, reach), ask: (who, k, l, tap) => talk.ask(voice(who), WORDS[k], l.map(q => WORDS[q]), tap), note: (k, icon = 'heart', ms = 4200) => ui.say(word(k), { icon, ms }), tell_: k => ui.say(`(${k})`, { icon: 'note', ms: 2500 }), sorry: () => sorry({ why: 'slow' }), // tell_: only a stand-in uses it
     async call(what, more = {}, sec = ANSWER) { // never throws: { ok, rose, gave, first, again, why }
       let clock; const late = new Promise(r => { clock = setTimeout(() => r({ ok: false, why: 'slow' }), sec * 1000); }), ask = store.do('rose', { do: what, ...more }).then(a => ({ ok: true, rose: a.rose, gave: a.got, first: a.first, again: a.again }), e => ({ ok: false, why: e?.code || 'refused' })); try { return await Promise.race([ask, late]); } finally { clearTimeout(clock); }
     },
@@ -38,26 +40,39 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
   async function ask(what, more) { const r = await K.call(what, { at: at(), ...more }); if (!gone && !r.ok) sorry(r); return !gone && r.ok ? r : null; }
   const land = (q, yaw = Math.PI, dz = 0) => K.hop({ x: q.x, y: (q.y || ground(q.x, q.z)) + .05, z: q.z + dz, yaw });
   // ------------------------------------------------------------ Elowen
-  function body() { if (B || making || retry > T) return; making = true; elowen(w).then(b => { if (gone) return b.end(); B = b; B.fade(1); }).catch(e => { console.warn('sky: rose figure', e?.message); retry = T + 15; }).finally(() => { making = false; }); }
+  function body() { if (B || making || retry > T || !isDone(store.state.tales, 'thorn')) return; /* first you find her, in her small tale */ making = true; elowen(w).then(b => { if (gone) return b.end(); B = b; B.fade(0); }).catch(e => { console.warn('sky: rose figure', e?.message); retry = T + 15; }).finally(() => { making = false; }); }
   function stands(q, yaw = 0) { if (B) { const y = q.y || ground(q.x, q.z); if (B.at !== q) { B.at = q; B.place(q.x, y, q.z, yaw).fade(1); } if (!scene && away(q) < 14) B.lookAt(me.x, me.y + 1.4, me.z); } }
-  // ------------------------------------------------------------ the steps. What stands here in the frame is the shortest way from one to the next
+  const night = createNight(K, { her: () => B, state, ask: (...a) => ask(...a), offers: (...a) => offers(...a), busy: () => busy() || scene });
+  // ------------------------------------------------------------ the house: the candles, the chair and the people of the awake day are in story.js; it borrows the haunted house
+  let house = null, calls = false, looked = false, sat = false;
+  const stepOf = () => { const s = state(); if (gone || scene) return 0; if (isAwake(s, now())) return 'day'; if (s.s >= STEP.candles && s.s <= STEP.boss) return 3; return s.s === STEP.chair ? 6 : k > .02 && s.s === STEP.sleep ? 'day' : 0; };
+  function rooms() {
+    if (house || calls || !parts.resto?.story || !stepOf()) return; calls = true; const S = () => part('sound', true);
+    Promise.resolve(parts.resto.story({
+      step: stepOf, lit: () => state().c, async light(i) { const r = await K.call('light', { at: at(), i }); if (!r.ok) throw new Error(r.why); },
+      async done(n) { if (n === 3) looked = true; if (n !== 6 || state().s !== STEP.chair) return; for (let i = 0; i < 4 && !gone; i++) { const r = await K.call('wake', { at: at() }); if (r.ok) return void show('both'); await nap(2); } sat = true; sorry({ why: 'slow' }); }, // no line: a button lets you try again
+      films: { wings: () => show('film1'), forest: () => show('film2') }, waltz(on) { const o = S(); if (!o || o.stub) return false; o.waltz(on, { at: PLACES.meadow }); return true; },
+    })).then(o => { house = o; }).catch(e => { console.warn('sky: rose house', e?.message); }).finally(() => { calls = false; if (!house) wait.house = T + 15; });
+  }
+  // ------------------------------------------------------------ the steps
+  const into = () => offers('dream', PLACES.bed, 3, 'hand', 'b_dream', 'name', () => (state().s === STEP.boss ? land(PLACES.arena, Math.PI, 12) : dream()));
   const TODO = {
-    [STEP.sleep]() { stands(PLACES.sleep); offers('lift', PLACES.sleep, 2.6, 'hand', 'b_lift', 'name', () => ask('lift')); },
-    [STEP.carry]() { stands(PLACES.moss); offers('bed', PLACES.bed, 3, 'hand', 'b_bed', 'name', () => ask('bed')); },
-    [STEP.candles](s) { stands(PLACES.bed); part('house', true)?.set(s); },
-    [STEP.dream](s) { stands(PLACES.bed); part('dream', away(PLACES.bed) < 12 || act?.k === 'dream'); part('house', !act)?.set(s); },
-    [STEP.boss]() { part('dream', true); part('boss', true); stands(PLACES.bed); if (act) return; if (away(PLACES.arena) < PLACES.arena.r + 4 && me.y > PLACES.arena.y - 6) offers('boss', PLACES.arena, PLACES.arena.r + 2, 'hand', 'b_boss', 'uninvited', boss, 6); else offers('dream', PLACES.bed, 3, 'hand', 'b_dream', 'name', () => { land(PLACES.arena, Math.PI, 12); }); },
-    [STEP.chair](s) { part('dream', true); part('forest', true); part('film1', true); part('film2', true); part('sound', true); stands(PLACES.bed); if (away(PLACES.arena) < PLACES.arena.r + 12 && me.y > PLACES.arena.y - 6) { part('boss', true)?.kneel(); part('choice', true)?.set(s); } else offers('dream', PLACES.bed, 3, 'hand', 'b_dream', 'name', () => { land(PLACES.arena, Math.PI, 12); }); },
+    [STEP.sleep]() { night.sleep(); },
+    [STEP.carry](s) { night.carry(s); },
+    [STEP.candles]() { night.bed(); },
+    [STEP.dream]() { night.bed(); part('dream', away(PLACES.bed) < 12 || act?.k === 'dream'); if (!act && (looked || !parts.resto?.story)) into(); }, // first the chair with no name on it
+    [STEP.boss]() { part('dream', true); part('boss', true); night.bed(); if (act) return; if (away(PLACES.arena) < PLACES.arena.r + 4 && me.y > PLACES.arena.y - 6) offers('boss', PLACES.arena, PLACES.arena.r + 2, 'hand', 'b_boss', 'uninvited', boss, 6); else into(); },
+    [STEP.chair]() { for (const q of ['forest', 'film1', 'film2', 'sound']) part(q, true); night.bed(); if (act) return; if (me.y > PLACES.foot.y - 12) return void land(PLACES.bed, Math.PI, 2.4); /* you wake up beside her */ part('dream', false); part('boss', false); if (sat) offers('wake', PLACES.kneel, 4, 'heart', 'b_wake', 'name', wake); },
   };
   async function dream() { const D = await come('dream'); if (!D) return sorry({ why: 'slow' }); act = { k: 'dream', o: D }; land(PLACES.foot); D.start(async () => { for (let i = 0; i < 8 && !gone; i++) { const r = await K.call('climbed', { at: at() }); if (r.ok) break; if (i === 7) sorry(r); else await nap(2); } /* no line for a moment: you are up there, so it asks again */ if (act?.o === D) act = null; }); }
-  async function boss() { const O = await come('boss'); if (!O) return sorry({ why: 'slow' }); act = { k: 'boss', o: O }; O.start(async () => { for (let i = 0; i < 40 && !gone && state().s === STEP.boss; i++) await nap(.1); if (act?.o === O) act = null; if (!gone && O.stub && state().s === STEP.boss) R.jump?.('chair'); /* only the page without a server has a jump: ./try.js */ }, () => { if (act?.o === O) act = null; }); }
-  async function wake() { if (!await ask('wake')) return false; await show('both'); return true; }
+  async function boss() { const O = await come('boss'); if (!O) return sorry({ why: 'slow' }); act = { k: 'boss', o: O }; O.start(async () => { for (let i = 0; i < 40 && !gone && state().s === STEP.boss; i++) await nap(.1); await nap(1); if (act?.o === O) act = null; if (!gone && O.stub && state().s === STEP.boss) R.jump?.('chair'); /* only the page without a server has a jump: ./try.js */ }, () => { if (act?.o === O) act = null; }); }
+  async function wake() { if (!await ask('wake')) return false; sat = false; await show('both'); return true; }
   // ------------------------------------------------------------ the films: first film 1, then film 2 in the same picture, and you stand in the land as it is now
   async function show(which) {
     if (scene || gone) return; const list = which === 'both' ? ['film1', 'film2'] : [which], l = []; for (const k of list) { const o = await come(k); if (o) l.push([k, o]); } if (list.includes('film2')) await come('forest'); await come('sound'); if (gone || scene) return;
     land(PLACES.you); // before it: during a scene nobody can be put elsewhere
     await X.show(async () => {
-      scene = true; talk.stop(); parts.ride?.stop?.(); parts.pack?.aside?.(); stands(PLACES.meadow, Math.PI); X.audio?.hush?.(true, 'rose');
+      scene = true; talk.stop(); parts.ride?.stop?.(); parts.pack?.aside?.(); parts.carry?.drop?.(true); night.awake(); stands(PLACES.meadow, Math.PI); X.audio?.hush?.(true, 'rose');
       try { for (const [k, o] of l) { if (gone || !scene) break; film = o; if (k === 'film1') P.forest?.setAwake(0); await new Promise(done => { try { o.play(done); } catch (e) { console.warn('sky: rose ' + k, e?.message); done('end'); } }); film = null; } } finally { over(); }
     }, LONG); if (!gone) { land(PLACES.you); K.note('awake', 'heart', 5200); }
   }
@@ -71,15 +86,15 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
   }
   function friend() { let u = 0; for (const [, f] of parts.friends?.figs || []) u = max(u, f.P?.rose || 0); return u; }
   const R = {
-    get near() { return near; }, get asks() { return talk.asks; }, get run() { return scene || act?.k === 'dream'; }, /* no other fight now; hers may begin */ get hands() { return scene || !!act; }, get scene() { return scene; }, get view() { return act?.o.view ?? null; }, get film() { return film; }, get awake() { return k; }, get act() { return act?.k ?? null; }, show, K, parts: P, places: PLACES, jump: null,
-    stop() { talk.stop(); over(); act?.o.stop(); act = null; },
+    get near() { return near; }, get free() { return night.free; }, get her() { return !!B; }, spot(step) { const q = parts.resto?.told?.state?.chair; return step === 'chair' ? q && !q.on ? q : PLACES.kneel : night.spot(step); }, night, get asks() { return talk.asks; }, get run() { return scene || night.striking || act?.k === 'dream'; }, /* no other fight now; hers may begin */ get hands() { return scene || !!act; }, get scene() { return scene; }, get view() { return act?.o.view ?? null; }, get film() { return film; }, get awake() { return k; }, get act() { return act?.k ?? null; }, show, K, parts: P, places: PLACES, jump: null,
+    stop() { talk.stop(); night.stop(); over(); act?.o.stop(); act = null; },
     update(dt) {
       if (gone) return; T += dt; near = null; const s = state(), quiet = !scene && busy(); talk.update(dt); body(); day(s, dt);
-      if (!scene) { if (isAwake(s, now())) { stands(PLACES.meadow, Math.PI); for (const q of ['dream', 'boss', 'figure', 'house', 'choice']) part(q, false); } else TODO[s.s]?.(s); if (s.s !== STEP.candles && s.s !== STEP.dream) part('house', false); if (s.s !== STEP.chair) part('choice', false); part('folk', k > 0)?.set(k, s); }
-      B?.update(dt); for (const q in P) P[q]?.update?.(dt); for (const q in P) { const o = P[q]?.near; if (o && !(near && near.d <= o.d)) near = o; } if (doing || talk.asks || scene || quiet) near = null;
+      if (!scene) { if (stepOf() === 'day') { looked = sat = false; night.hide(); /* she is with the others on the lawn: day.js */ for (const q of ['dream', 'boss', 'figure']) part(q, false); } else if (isDone(store.state.tales, 'thorn')) TODO[s.s]?.(s); if (!(wait.house > T)) rooms(); }
+      night.update(dt); B?.update(dt); for (const q in P) P[q]?.update?.(dt); for (const q in P) { const o = P[q]?.near; if (o && !(near && near.d <= o.d)) near = o; } if (doing || talk.asks || scene || quiet) near = null;
     },
     late(dt) { if (!gone) for (const q in P) P[q]?.late?.(dt); }, // after the camera has moved
-    dispose() { if (gone) return; over(); gone = true; act = null; talk.dispose(); B?.end(); B = null; for (const q in P) { P[q]?.dispose(); P[q] = null; } for (const id of [...bodies.keys()]) K.solids.drop(id); },
+    dispose() { if (gone) return; over(); gone = true; act = null; night.dispose(); talk.dispose(); if (house) parts.resto?.story?.(null); B?.end(); B = null; for (const q in P) { P[q]?.dispose(); P[q] = null; } for (const id of [...bodies.keys()]) K.solids.drop(id); },
   };
   return R;
 }
