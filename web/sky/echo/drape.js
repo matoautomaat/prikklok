@@ -50,13 +50,13 @@ function* laying(part, I, REST, tuck = true) { // -> null, or { at: which points
 }
 
 // Many a skirt goes from the hip to the hem in one long piece: nothing there can bend. So it gets rows of points round the knee: every piece is cut at these heights
-const ROWS = [0.2, 0.12, 0.06, 0, -0.06, -0.12];
-function* rowing(part, I, REST, S) { // -> the same shape with more points (the first ones are the old ones), S: one more list of directions
+const ROWS = [0.2, 0.12, 0.06, 0, -0.06, -0.12], FEW = [0.13, 0.03, -0.07]; // FEW: for the light form, seen from five metres and further: half the triangles for the same bend
+function* rowing(part, I, REST, S, rows = ROWS) { // -> the same shape with more points (the first ones are the old ones), S: one more list of directions
   const { P, J, W, N, U, C } = part, v0 = part.v, add = [], known = new Map(), hy = (REST[I.thl][1] + REST[I.thr][1]) / 2, ky = (REST[I.shl][1] + REST[I.shr][1]) / 2, SK = new Set(['skf', 'skb', 'skl', 'skr', 'thl', 'thr', 'shl', 'shr'].map(k => I[k])), high = i => (i < v0 ? P[i * 3 + 1] : add[i - v0].y);
   const on = i => { let s = 0; for (let j = 0; j < 4; j++) if (SK.has(J[i * 4 + j])) s += W[i * 4 + j]; return s > 25; };
   const cut = (a, b, y) => { if (a > b) [a, b] = [b, a]; const k = a + ',' + b + ',' + y; let i = known.get(k); if (i === undefined) { i = v0 + add.length; known.set(k, i); add.push({ a, b, y, t: (y - high(a)) / (high(b) - high(a)) }); } return i; };
   let list = []; for (let f = 0; f < part.I.length; f += 3) list.push([part.I[f], part.I[f + 1], part.I[f + 2]]); const still = []; list = list.filter(t => { const ok = t.some(on) && t.some(i => P[i * 3 + 1] < hy); if (!ok) still.push(t); return ok; });
-  for (const y of [hy - 0.06, ...ROWS.map(d => ky + d)]) { yield; const next = []; for (const t of list) { const h = t.map(high), up = h.map(q => q > y + 0.004), dn = h.map(q => q < y - 0.004); if (!up.includes(true) || !dn.includes(true)) { next.push(t); continue; }
+  for (const y of [hy - 0.06, ...rows.map(d => ky + d)]) { yield; const next = []; for (const t of list) { const h = t.map(high), up = h.map(q => q > y + 0.004), dn = h.map(q => q < y - 0.004); if (!up.includes(true) || !dn.includes(true)) { next.push(t); continue; }
     const m = h.findIndex((_, j) => !up[j] && !dn[j]); if (m >= 0) { const a = t[m], b = t[(m + 1) % 3], c = t[(m + 2) % 3], n = cut(b, c, y); next.push([a, b, n], [a, n, c]); continue; } // one corner is on the line
     const lone = up.filter(Boolean).length === 1 ? up.indexOf(true) : dn.indexOf(true), a = t[lone], b = t[(lone + 1) % 3], c = t[(lone + 2) % 3], p = cut(a, b, y), q = cut(a, c, y); next.push([a, p, q], [p, b, c], [p, c, q]); } list = next; }
   yield; const v = v0 + add.length, more = (a, s) => { const o = new a.constructor(v * s); o.set(a); return o; }, o = { P: more(P, 3), N: more(N, 4), U: more(U, 2), C: more(C, 4), J: more(J, 4), W: more(W, 4), S: S ? more(S, 4) : null, I: new part.I.constructor([...still, ...list].flat()), v }; o.f = o.I.length / 3;
@@ -68,8 +68,8 @@ function* rowing(part, I, REST, S) { // -> the same shape with more points (the 
 export const createDrape = (...a) => whole(draping(...a));
 export function* draping(list, THREE, I, REST, tuck) { // the same, a little at a time: for (;;) { const q = work.next(); if (q.done) ... q.value }
   // list: [{ part, all }]: near and light; all: every geometry that is drawn from that shape ({ g, own: true if it has a list of corners of its own })
-  const L = []; for (const { part, all } of list) {
-    const A0 = all[0].g.attributes, q = yield* rowing(part, I, REST, A0.skN?.array), n = yield* laying(q, I, REST, tuck); if (!n) continue; yield; const pick = (a, s) => { const o = new a.constructor(n.at.length * s); n.at.forEach((i, k) => { for (let m = 0; m < s; m++) o[k * s + m] = a[i * s + m]; }); return o; };
+  const L = []; for (const { part, all } of list) { const light = list[0].part !== part; /* the second is the light form */
+    const A0 = all[0].g.attributes, q = yield* rowing(part, I, REST, A0.skN?.array, light ? FEW : ROWS), n = yield* laying(q, I, REST, tuck); if (!n) continue; yield; const pick = (a, s) => { const o = new a.constructor(n.at.length * s); n.at.forEach((i, k) => { for (let m = 0; m < s; m++) o[k * s + m] = a[i * s + m]; }); return o; };
     const A = {}; for (const [k, a] of [['position', q.P], ['normal', q.N], ['uv', q.U], ['color', q.C], ['skinIndex', q.J], ['skinWeight', q.W], ['skN', q.S]]) if (a && A0[k]) A[k] = new THREE.BufferAttribute(a, A0[k].itemSize, A0[k].normalized);
     for (const { g } of all) { g.dispose(); for (const k in A) if (g.attributes[k]) g.setAttribute(k, A[k]); } // the old lists leave the card
     yield; L.push({ n, A, all: all.filter(o => !o.own).map(o => o.g), short: all[0].g.index, long: new THREE.BufferAttribute(q.I, 1), was: { P: pick(q.P, 3), J: pick(q.J, 4), W: pick(q.W, 4), N: pick(q.N, 4), S: A.skN ? pick(q.S, 4) : null } });

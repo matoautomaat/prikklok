@@ -18,9 +18,9 @@ for (const id of IDS) {
   });
 
   test(id + ': act 1 teaches, act 2 leaves floor behind, act 3 changes the arena; a breath between them; never more than two dangers', () => {
-    const seen = [new Set(), new Set(), new Set()], arena = ACTS[id].arena.kind; let was = 1, since = 0, three = 0;
+    const seen = [new Set(), new Set(), new Set()], arena = ACTS[id].arena.id || ACTS[id].arena.kind; let was = 1, since = 0, three = 0;
     for (let seed = 1; seed <= 6 || (seed <= 20 && !seen[1].has('floor')); seed++) { was = 1; /* at its new level Skerrok lays his floor in one fight of five */ R.fight(id, 'good', { seed, watch: F => { const e = F.primary; if (e.phase !== was) { assert.equal(e.phase, was + 1); was = e.phase; since = F.t; } if (was > 1 && F.t - since < CHANGE - .05) assert.ok(!e.cue, 'no blow in the first second of an act');
-      for (const s of F.warnings) if (s.lies) seen[e.phase - 1].add(s.id); if (groups(F) + F.enemies.filter(q => q.cue && q.hp).length > 2) three++; assert.ok(!e.cue || F.warnings.length < 24); } }); }
+      for (const s of F.warnings) if (s.lies && s.id !== 'wall' /* a blow of the Uninvited that stays: her walls of thread */) seen[e.phase - 1].add(s.id); if (groups(F) + F.enemies.filter(q => q.cue && q.hp).length > 2) three++; assert.ok(!e.cue || F.warnings.length < 24); } }); }
     assert.equal(seen[0].size, 0); assert.ok(seen[1].has('floor') && !seen[1].has(arena)); assert.ok(seen[2].has(arena)); assert.equal(three, 0);
   });
 
