@@ -1,0 +1,55 @@
+// WOLKENTUIN, the long road to Warlord Ashyoke: his forge fortress 熔角堡 as you see it from far away, in its sea of lava, with the smoke of its chimneys. Only a picture: nobody walks here.
+//   const F = await createFarFortress(look, { x, y, z, yaw, sea: { x, z, r } })   F.group   F.update(t)   F.dispose()      (x, y, z): the lava under the middle of the crag; yaw 0: he looks to +z; sea: the lava, its middle and half its width
+//   F.models: the whole pack (geo, paint), so that whoever draws the road loads it once
+// Four things to draw: the stone, the bowl of the sea, the lava, the smoke.
+import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { loadGate } from './peak_gate_models.js';
+import { createBed } from './keep/lava.js';
+const PACK = './assets/peak/cowroad.pack', { sin, cos } = Math;
+export const loadRoad = look => loadGate(look, PACK, 'cowroad');
+
+// where it comes out (in the measure of the fortress), how wide it begins, how high it stands
+const PLUMES = [[0, 69, -8, 5.2, 74], [6.5, 60, -9, 3.4, 46], [-12.6, 54, -13, 3.4, 50]], EACH = 9;
+function smoke(look) {
+  const n = PLUMES.length * EACH, P = new Float32Array(n * 12), S = new Float32Array(n * 16), I = []; let v = 0;
+  PLUMES.forEach(([x, y, z, wide, high], p) => { for (let i = 0; i < EACH; i++) for (let c = 0; c < 4; c++, v++) { P.set([x, y, z], v * 3); S.set([c % 2 * 2 - 1, c > 1 ? 1 : -1, (i + p * .37) / EACH, wide + high / 1000], v * 4); if (c === 0) I.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('puff', new THREE.BufferAttribute(S, 4)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(20, 90, -8), 90);
+  const U = look.U, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time: { value: 0 }, fogN: U.fogN, fogCol: U.fogCol, low: U.skyLow }, vertexShader: `attribute vec4 puff; uniform float time; varying vec4 k; varying float far; varying float seed;
+void main() { float wide = floor( puff.w * 10.0 ) / 10.0, high = ( puff.w - wide ) * 1000.0, a = fract( puff.z + time * 0.022 ); seed = floor( puff.z * 9.0 + 0.5 ) * 2.4 + position.x;
+  vec3 p = position; p.y += high * a; p.x += high * 0.75 * a * a + sin( a * 7.0 + seed ) * wide * 0.35; float r = wide * ( 0.9 + 2.6 * a ), t = seed + a * 1.2; vec4 q = modelViewMatrix * vec4( p, 1.0 );
+  q.xy += mat2( cos( t ), sin( t ), - sin( t ), cos( t ) ) * puff.xy * r; k = vec4( puff.xy, a, r ); far = length( q.xyz ); gl_Position = projectionMatrix * q; }`,
+  fragmentShader: `uniform vec4 fogN; uniform vec3 fogCol, low; varying vec4 k; varying float far; varying float seed;
+void main() { float l = length( k.xy ), w = sin( k.x * 5.0 + seed ) * sin( k.y * 5.0 + seed * 1.7 ) * 0.10, o = smoothstep( 1.0, 0.45, l + w ) * smoothstep( 0.0, 0.10, k.z ) * smoothstep( 1.0, 0.45, k.z ) * 0.62; if ( o < 0.01 ) discard;
+  float f = clamp( ( far - fogN.x ) / ( fogN.y - fogN.x ), 0.0, 1.0 ); vec3 c = mix( vec3( 0.045, 0.034, 0.045 ), vec3( 0.95, 0.24, 0.045 ), exp( - k.z * 9.0 ) * 0.9 ); c = mix( c, fogCol, 0.10 + 0.55 * f * k.z ); gl_FragColor = vec4( c, o );
+  #include <colorspace_fragment>
+}` });
+  const mesh = new THREE.Mesh(g, m); mesh.name = 'cowroad-smoke'; mesh.renderOrder = 6; return mesh;
+}
+// The same paint for far away: less haze than the game would lay over it (it is the thing you walk towards), and the light of the sea on whatever looks down or stands low
+function farPaint(paint, x, y, z, bowl, haze = .42, warm = 1) {
+  const m = paint.clone(), first = paint.onBeforeCompile, key = paint.customProgramCacheKey; m.name = 'cowroad-far';
+  m.onBeforeCompile = function (s, r) { first.call(this, s, r); s.uniforms.seaAt = { value: new THREE.Vector4(x, y, z, bowl) }; s.uniforms.haze = { value: new THREE.Vector2(haze, warm) }; s.fragmentShader = 'uniform vec4 seaAt; uniform vec2 haze;\n' + s.fragmentShader.replace('vec3 outgoingLight = skFog( col, skW );', `{ vec3 q = skW - seaAt.xyz; float h = max( q.y, 0.0 ), l = length( q.xz ), face = mix( 1.0, smoothstep( 0.0, 0.8, - dot( N.xz, q.xz ) / l ), seaAt.w ); // the bowl only shines on its inside
+    col += alb * vec3( 3.0, 0.50, 0.08 ) * ( exp( - h / 9.0 ) + 0.42 * exp( - h / 34.0 ) ) * clamp( 0.62 - 0.62 * N.y, 0.0, 1.0 ) * face * haze.y; }
+  vec3 outgoingLight = mix( col, skFog( col, skW ), haze.x );`); };
+  m.customProgramCacheKey = function () { return key.call(this) + '|far'; }; return m;
+}
+// For what stands on the road itself (gates, rocks, hammers): the same light from below, the haze of the game. y: how high the lava lies
+export const roadPaint = (models, y) => farPaint(models.paint, 0, y, 0, 0, 1, .38);
+
+// The current of so wide a sea: dark crust that creeps, and bright rivers from his mouth to the lip. x, z: where he stands in it (-1 to 1); S, C: the way he looks
+function current(t, { x, z, S, C }) {
+  const d = t.image.data, n = t.image.width, h = (a, b) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, soft = (a, b) => { const i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, p = u * u * (3 - 2 * u), q = v * v * (3 - 2 * v); return (h(i, j) * (1 - p) + h(i + 1, j) * p) * (1 - q) + (h(i, j + 1) * (1 - p) + h(i + 1, j + 1) * p) * q; };
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = (j * n + i) * 4, a = (i + .5) / n * 2 - 1 - x, b = (j + .5) / n * 2 - 1 - z, on = a * S + b * C, side = a * C - b * S; let hot = 0, turn = 0;
+    for (const [o, w, wave, wide] of [[0, .10, 3.1, .085], [.34, .16, 2.3, .05], [-.42, .13, 2.7, .06]]) { const m = o * Math.min(1, Math.max(0, on) * 1.6) + w * sin(on * wave * 1.7 + o * 5), g = Math.exp(-(((side - m) / wide) ** 2)); if (g > hot) { hot = g; turn = w * wave * 1.7 * cos(on * wave * 1.7 + o * 5); } }
+    if (on < 0) hot *= Math.exp(on * 9); const mouth = Math.exp(-(on * on + side * side) / .05), v = (.10 + .55 * hot) * 95; d[k] = 127.5 + (S + C * turn) * v; d[k + 1] = 127.5 + (C - S * turn) * v; d[k + 2] = 255 * Math.min(.95, .20 + .30 * soft(a * 7 + 9, b * 7 + 9) + .62 * hot + .4 * mouth); }
+  t.needsUpdate = true;
+}
+export async function createFarFortress(look, { x, y, z, yaw = 0, sea = { x, z, r: 98 }, light = look.tier === 'low' }) {
+  const models = await loadRoad(look), S = sin(yaw), C = cos(yaw), R = sea.r, paint = farPaint(models.paint, x, y, z, 0), stone = farPaint(models.paint, sea.x, y, sea.z, 1), group = new THREE.Group(), body = new THREE.Mesh(models.geo('fortress', light), paint), bowl = new THREE.Mesh(models.geo('caldera', light), stone), puffs = smoke(look);
+  const lip = [-.27, -.09, .08, .24].map((q, i) => ({ x: sea.x + S * R + C * q * R, y: y + .3, z: sea.z + C * R - S * q * R, foot: y - 34, a: Math.atan2(C, S), wide: [.09, .15, .11, .06][i] * R, fade: 1 })), bed = createBed(look, { x: sea.x, y, z: sea.z, r: R, falls: lip });
+  bed.mesh.material.uniforms.fogN = { value: new THREE.Vector4(140, 900, -1e4, -1e4) };
+  current(bed.mesh.material.uniforms.flow.value, { x: (x - sea.x) / R, z: (z - sea.z) / R, S, C });
+  const his = new THREE.Group(); his.position.set(x, y, z); his.rotation.y = yaw; his.add(body, puffs); bowl.position.set(sea.x, y, sea.z); bowl.rotation.y = yaw; bowl.scale.set(R / 98, 1, R / 98); group.add(his, bowl, bed.mesh); group.name = 'cowroad-far';
+  const calm = [[sea.x, sea.z], [x, z], [sea.x + S * R * .6, sea.z + C * R * .6]].map(([a, b]) => { const o = new THREE.Object3D(); o.position.set(a, y + 6, b); return o; }); // give these to look.part([...lands, ...calm]): the clouds in front of it bow down
+  return { group, models, calm, update(t) { bed.update(t); puffs.material.uniforms.time.value = t % 5000; }, dispose() { group.removeFromParent(); bed.dispose(); puffs.geometry.dispose(); puffs.material.dispose(); paint.dispose(); stone.dispose(); models.dispose(); } };
+}
