@@ -73,3 +73,7 @@ test('a marker that follows nextOnRoad leads over the road, gate after gate, nev
   const seen = [], me = { x: -46, z: 21 }; for (let i = 0; i < 400; i++) { const q = nextOnRoad(me); if (!q) break; if (seen.at(-1) !== q.at) seen.push(q.at); const d = hypot(q.x - me.x, q.z - me.z) || 1, k = min(1, 3 / d); me.x += (q.x - me.x) * k - (d < 3 ? .9 : 0); me.z += (q.z - me.z) * k; }
   assert.deepEqual(seen, ['fore', 'road', 'stone', 'g2', 'forge', 'g3']); assert.ok(me.x < -219); assert.equal(nextOnRoad({ x: YARD.x, z: YARD.z }), null); assert.equal(nextOnRoad({ x: 0, z: 0 }, true).at, 'lift');
 });
+
+test('a rock never pushes the lens onto your head: only what is fixed or can crush you stops it', () => {
+  const C = course(), rocks = C.cow.parts.filter(q => q.what === 'rock').map(q => q.s); assert.equal(rocks.length, 5); assert.ok(C.cow.lens.length > 10); assert.ok(rocks.every(s => !C.cow.lens.includes(s)));
+});
