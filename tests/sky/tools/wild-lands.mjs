@@ -5,7 +5,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { WHO as THREE } from './hunt-giants.mjs';
 
 // The fourth one: hardly casts, sees late, presses the dodge button late, taps on, and wears what was found some levels ago.
-export const WHO = { ...THREE, clumsy: { rate: 2.2, heed: .5, dodge: .4, react: .5, greedy: .6, spell: .12, ring: .5, late: .1, poor: 1 } };
+export const WHO = { ...THREE, clumsy: { rate: 2.2, heed: .5, dodge: .4, react: .5, greedy: .6, spell: .12, ring: .5, late: .1, poor: 1 }, press: { rate: 5, heed: 0, dodge: 0, react: .4, greedy: 1, spell: 0, ring: 0 } }; // press: only the blow button, sees nothing
 
 const DT = 1 / 60, roll = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 const to = (a, b) => Math.atan2(b.x - a.x, b.z - a.z), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -22,12 +22,14 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
     for (const l of rows) h.skills.push([...l, 1, 16, 19, 23].find(id => hero.unlockAt(id) <= level && !h.skills.includes(id)));
     return hunt.aloneStats(hero.statsOf({ ...h, gear: G })); // as readyHunt gives them to somebody who fights alone
   }
-  function fight(species, kind, { level, above = 0, seed = 1, group = 1, gear = Math.max(0, GEAR(level) - (WHO[kind].poor || 0)), set = WHO[kind].poor ? 'plain' : 'best', most = 10800, leave = 0, echo = group === 1, story = false } = {}) {
+  function fight(species, kind, { level, above = 0, seed = 1, group = 1, story = false, gear = Math.max(0, GEAR(level) - (WHO[kind].poor || 0)), set = WHO[kind].poor ? 'plain' : 'best', most = 10800, leave = 0, echo = group === 1, herd = false /* PACKS: one kind with its leader, a level higher (packs.mjs) */, mates = false, each = null, saved = 0 /* so many whole ultimates you walk in with */, great = 0 /* which one: in the place of your last skill, whatever weapon it asks for */ } = {}) {
     const q = WHO[kind], rand = roll(seed * 104729 + 7), r = (a, b) => a + (b - a) * rand(), p = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true };
-    const F = rules.createCombat({ player: p, stats: stats(level, gear, set), seed: seed * 7919 + 11, floor: () => 0, enemies: Array.from({ length: group }, (_, i) => ({ ...real(species, level + above, seed + i), id: 'w' + i, ...(story && { story }), x: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2.4, y: 0, z: 5 + i, yaw: Math.PI, ...(group > 1 ? { pack: group } : {}) })).concat(echo ? [{ id: 'echo', species, level: level + above, x: 2.08, y: 0, z: 6.72, yaw: Math.PI, capturable: false }] : []) }); // echo: whoever is alone brings one, as in the open world (integration.js second)
+    const st = stats(level, gear, set); if (great) { const old = st.skills.find(spells.isUltimate) ?? st.skills.at(-1); st.skills = [...st.skills.filter(id => id !== old), great]; st.ranks = { ...st.ranks, [great]: st.ranks?.[old] || 1 }; }
+    const F = rules.createCombat({ player: p, stats: st, seed: seed * 7919 + 11, floor: () => 0, enemies: Array.from({ length: group }, (_, i) => ({ ...real(species, level + above, seed + i), id: 'w' + i, ...(story && { story }), x: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2.4, y: 0, z: 5 + i, yaw: Math.PI, ...(group > 1 ? { pack: group } : {}), herd: herd ? group : undefined, chief: herd && !i || undefined, ...(herd && { species, stage: i ? 0 : 1, level: level + above + (i ? 0 : 1), mates: mates || undefined }) })).concat(echo ? [{ id: 'echo', species, level: level + above, x: 2.08, y: 0, z: 6.72, yaw: Math.PI, capturable: false }] : []) }); // echo: whoever is alone brings one, as in the open world (integration.js second)
+    for (const id of saved ? F.stats.skills.filter(spells.isUltimate) : []) F.hero.charge[id] = saved * spells.needOf(id, F.stats.cdr, F.stats.up?.[id]);
     const seen = new Map(), out = { hits: {}, lost: 0, blows: 0, most: 0 }; let next = 0, way = null, till = 0, tried = 0, off = null, turnTo = rand() < .5 ? 1 : -1;
     while (!F.result && F.frame < most) {
-      const h = F.hero, e = F.target?.hp > 0 ? F.target : F.enemies.find(z => z.hp > 0), dd = far(p, e), look = to(p, e), I = {}; let go = null; const mind = [];
+      if (!F.enemies.some(z => z.hp > 0)) { F.step({}); continue; } /* all down, the fight not yet over (older rules) */ const h = F.hero, e = F.target?.hp > 0 ? F.target : F.enemies.find(z => z.hp > 0), dd = far(p, e), look = to(p, e), I = {}; let go = null; const mind = [];
       for (const w of F.warnings) {
         if (w.done || w.tagged && !w.lies) continue; const cue = w.source.cue, key = w.lies ? w : cue?.marks.includes(w) ? cue : w; let o = seen.get(key);
         if (!o) seen.set(key, o = { at: F.t + q.react * r(.8, 1.35), heed: rand() < (w.lies || w.lasts ? q.ring : q.heed), roll: rand() < q.dodge, lead: r(.06, .24) - (q.late || 0), greedy: rand() < q.greedy });
@@ -53,7 +55,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
         if (id && !h.action && !h.rage) { I.skill = tried = id; I.held = id; next += .25; } else if (dd < 3.8) { I.attack = true; tried = 0; }
       }
       if (go != null) { I.x = Math.sin(go); I.z = Math.cos(go); } // the stick, for who walks away
-      F.step(I); if (!h.flight && !h.dodge) p.ground = true;
+      F.step(I); each?.(F); if (!h.flight && !h.dodge) p.ground = true;
       for (const v of F.events) if (v.type === 'hurt') { const k = v.shape?.source?.cue?.id || v.shape?.id || v.shape?.move; out.hits[k] = (out.hits[k] || 0) + 1; out.lost += v.amount; out.blows++; out.most = Math.max(out.most, v.amount / F.hero.max); }
       if (F.frame % 300 === 0) for (const k of seen.keys()) if (k.done || !F.warnings.includes(k) && !F.enemies.some(z => z.cue === k)) seen.delete(k);
     }

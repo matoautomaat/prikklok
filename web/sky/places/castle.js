@@ -10,6 +10,7 @@
 //   C.plan      where everything is, for echo/castle.js;  C.way  the way up, for the walker in tests/sky/castle.test.mjs
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
 import { createKit } from '../kit.js';
+import { lay } from './discover.js';
 import { GIANT } from '../echo/rules/giants.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js'; // ship
@@ -237,6 +238,10 @@ export function makeCourse({ level = 2 } = {}) {
   demonCastle(K, { C, top });
   C.guards.push(...C.demon.COURTS.map(q => ({ id: q.id, giant: true, x: q.x, y: q.y, z: q.z, yaw: q.yaw, stand: q.stand, half: q.half, r: q.half, notice: 8, begins: 5, name: GIANT[q.id].name, team: [[q.id, q.level]] }))); // the lords of the demon castle, each in its court (echo/keep/foes.js)
   C.areas = [{ key: 'castle', x: 0, y: 0, z: 40, r: 40, mood: 'high' }, { key: 'demon', x: C.demon.LAKE.x, y: C.demon.LAVA, z: C.demon.LAKE.z, r: 60, mood: 'demon' }]; C.areaAt = x => C.areas[x < EDGE + 10 ? 1 : 0];
+  // things to discover (docs/echo-isles/DISCOVER.md): behind the hills, under the castle in the air and along the edge; nothing on the way to the demon castle
+  lay(K, C, 'cave', { id: 'cs_cave', x: -14.5, y: 0, z: -12, yaw: -2.36, size: .9, level: 38 }); lay(K, C, 'tree', { id: 'cs_tree', x: 39.5, y: 0, z: -39.5, yaw: -.78, size: .95, level: 42 }); lay(K, C, 'wreck', { id: 'cs_ship', x: -12, y: 0, z: -64, yaw: 2.2, size: .95, level: 42 });
+  lay(K, C, 'bench', { id: 'cs_bench', x: 36, y: top(36, 30.5), z: 30.5, yaw: PI / 2 }); lay(K, C, 'harp', { id: 'cs_harp', x: 29, y: 0, z: -55, yaw: .8 }); lay(K, C, 'spring', { id: 'cs_spring', x: -34, y: 0, z: 50, yaw: 2.54 });
+  lay(K, C, 'nest', { id: 'cs_nest', x: -36, y: 0, z: -31 }); lay(K, C, 'flock', { id: 'cs_birds', x: -34, y: 0, z: 12.5 });
   K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0;
 
   // ---------------------------------------------------------- no net: who falls, falls all the way, comes down on their feet on the lawn or in the lake and runs on.

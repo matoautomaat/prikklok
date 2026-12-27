@@ -1,5 +1,6 @@
 // CLOUD HOP: the sky it is played in, the clouds you stand on and the coins. Blue far below, so that white clouds and gold are seen at once on a small screen.
 import { THREE } from '../games/stage.js';
+import { whole } from '../lighter.js';
 const mix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
 // one shape many times: clear(), add(x, y, z, yaw, size), done()
 export function flock(St, h, n, o = {}) {
@@ -25,7 +26,7 @@ export function createHeaven(St, bow_ = true) {
 // loose lumps of a model that are not wanted here: gone(x, y, z) is asked for the middle of every lump (corners that touch are one lump)
 export function without(meshes, gone) {
   for (const m of meshes) {
-    const g = m.geometry, P = g.attributes.position, n = g.index ? g.index.count : P.count, at = i => (g.index ? g.index.getX(i) : i), by = new Map(), up = [], root = k => { while (up[k] !== k) k = up[k] = up[up[k]]; return k; }, id = Array.from({ length: P.count }, (_, i) => { const k = `${P.getX(i).toFixed(2)},${P.getY(i).toFixed(2)},${P.getZ(i).toFixed(2)}`; if (!by.has(k)) { by.set(k, up.length); up.push(up.length); } return by.get(k); });
+    const g = m.geometry, P = g.attributes.position, n = g.index ? whole(g).length : P.count, at = i => (g.index ? g.index.getX(i) : i), by = new Map(), up = [], root = k => { while (up[k] !== k) k = up[k] = up[up[k]]; return k; }, id = Array.from({ length: P.count }, (_, i) => { const k = `${P.getX(i).toFixed(2)},${P.getY(i).toFixed(2)},${P.getZ(i).toFixed(2)}`; if (!by.has(k)) { by.set(k, up.length); up.push(up.length); } return by.get(k); });
     for (let i = 0; i < n; i += 3) { const a = root(id[at(i)]); up[root(id[at(i + 1)])] = a; up[root(id[at(i + 2)])] = root(a); }
     const sum = new Map(); for (let i = 0; i < P.count; i++) { const k = root(id[i]), s = sum.get(k) || [0, 0, 0, 0]; s[0] += P.getX(i); s[1] += P.getY(i); s[2] += P.getZ(i); s[3]++; sum.set(k, s); }
     const l = []; for (let i = 0; i < n; i += 3) { const s = sum.get(root(id[at(i)])); if (!gone(s[0] / s[3], s[1] / s[3], s[2] / s[3])) l.push(at(i), at(i + 1), at(i + 2)); }

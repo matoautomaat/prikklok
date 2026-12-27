@@ -48,7 +48,7 @@ test('Falling Star: the great bolt breaks into sparks for two others', () => {
 test('as strong as a sword within a tenth, with the weapon alone, for every person, and not behind a staff', () => {
   // A staff hits a little softer since HEAVY (spells.js), because its fights end soonest; whole fights: tools/tree-force.mjs and realtime-kinds.test.mjs.
   for (const [level, tier] of [[1, 0], [25, 3], [45, 5]]) for (const who of ['own', 'lan', 'xin', 'bo']) {
-    const o = { spells: false, seed: 11 }, w = force('wand' + tier, who, level, o), sword = force('sword' + tier, who, level, o), staff = force('staff' + tier, who, level, o);
+    const all = kind => [1, 2, 3, 4, 5, 6].reduce((n, seed) => n + force(kind + tier, who, level, { spells: false, seed }), 0), w = all('wand'), sword = all('sword'), staff = all('staff'); // PLAIN: six fights instead of one, one alone swings by a tenth
     assert.ok(w / sword > .9 && w / sword < 1.1 && w / staff > .9, [who, level, w / sword, w / staff].join(' '));
   }
 });

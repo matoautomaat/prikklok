@@ -138,7 +138,7 @@ export const finish = F => end(F, works); // FINALE: the first thing of the step
 // It really works from here on: one use is gone, and it counts for your rank.
 function works(F, a) {
   a.paid = true; a.pulses++;
-  spend(F, a.skill); if (isUltimate(a.skill)) F.hero.great = { id: a.skill, until: F.t + (OVER[a.skill] || 0) * DT }; // GREAT
+  spend(F, a.skill); if (isUltimate(a.skill)) F.hero.casts = (F.hero.casts || 0) + 1 /* PACKS: greatLeft in rt_herd.js */, F.hero.great = { id: a.skill, until: F.t + (OVER[a.skill] || 0) * DT }; // GREAT
   emit(F, 'cast', F.player, { element: SKILLS[a.skill].element, skill: a.skill, rank: a.rank, shape: null });
 }
 // Broken off by a dodge or a hard blow. Before it works it costs nothing and nothing comes of it later.
