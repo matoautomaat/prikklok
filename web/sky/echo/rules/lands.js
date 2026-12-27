@@ -53,6 +53,10 @@ export const LANDS = {
     { id: 'cs_f_castle16', area: 'castle', kind: 'shard', x: 16, y: 6, z: 63.6 },
     { id: 'cs_f_castle17', area: 'castle', kind: 'dumpling', x: -18.4, y: 4.7, z: 5 },
     { id: 'dc_f1', area: 'castle', kind: 'chest', x: -156, y: -2.4, z: 19.1 },
+  ], DISCOVER: [
+    { id: 'cs_cave', kind: 'cave', level: 38 },
+    { id: 'cs_tree', kind: 'tree', level: 42 },
+    { id: 'cs_ship', kind: 'wreck', level: 42 },
   ] },
   haunt: { HOMES: [
     { id: 'hn_gate_w', area: 'haunt', x: -13, y: 0, z: 25, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
@@ -80,7 +84,11 @@ export const LANDS = {
     { id: 'hn_attic_e', area: 'haunt', x: -0.5, y: 9.2, z: -14, r: 1.6, slots: 2, kind: 'wood', busy: 1 },
     { id: 'hn_jars', area: 'haunt', x: -12.2, y: -3.6, z: -21, r: 1.2, slots: 1, kind: 'wood', busy: 1 },
     { id: 'hn_vault', area: 'haunt', x: -7.4, y: -3.6, z: -13.6, r: 1.4, slots: 2, kind: 'wood', busy: 1 },
-  ], FINDS: [] },
+  ], FINDS: [], DISCOVER: [
+    { id: 'hn_cave', kind: 'cave', level: 15 },
+    { id: 'hn_ruin', kind: 'ruin', level: 15 },
+    { id: 'hn_tree', kind: 'tree', level: 18 },
+  ] },
   fair: { HOMES: [], FINDS: [] },
   peak: { HOMES: [
     { id: 'pk_moon1', area: 'moon', x: -18, y: 0, z: -55, r: 3, slots: 2, kind: 'grass', busy: 1 },

@@ -52,12 +52,9 @@ export const KITS = {
   trommo: w('close', 2.4, 2.3, ['claw', 2.1, 1.1, 2.6], [0, 3.8, 'H', 'offbeat!', 50, 9], [0, 7, 'L', 'tremor!66', 50, 11]),
   oeli: w('help', 6, 3, ['spit', 2.2, .85, 9.5, 'far'], [0, 8, 'H', 'eyes!', 46, 9], [0, 10, 'L', 'ray!72', 46, 11]),
   sleet: w('ring', 5, 2.6, ['nip', 2, 1.05, 2.9], [1.5, 8, 'H', 'lunge!', 56, 10], [0, 6, 'H', 'whiteout!76', 54, 12]),
+  // MOOGUARD: slow feet, long rests, and nothing small about it: a heavy shove, the great cleave and, from further away, the run
+  mooguard: w('close', 2.9, 1.9, ['shove', 2.6, 1.1, 2.7], [0, 5, 'H', 'cleave!', 78, 9], [1.6, 11, 'S', 'stampede!', 60, 12]),
   lampio: w('help', 5, 2.8, ['spit', 2.1, .85, 9, 'far'], [0, 4, 'H', 'tassel!', 48, 9], [0, 8, 'L', 'tide!78', 48, 11]),
-  // slow feet, long rests, and nothing small about it. wait: it takes its time between two strings
-  // AFTER THE RELEASE WITH THE PLAIN HITS (claude/w-hero 0071fe2d, rt_plain.js) this line in its place, tried in a trial join, not live:
-  //   mooguard: w('close', 2.9, 1.9, ['shove', 2.6, 1.1, 2.7], [0, 5, 'H', 'cleave!', 78, 9], [1.6, 11, 'S', 'stampede!', 60, 12]),   and HERD.mooguard.power in rt_threats.js [1, 1.25, .72]
-  //   (as first asked for, without its own blows: w('close', 2.4, 2.4, ['shove', 2.2, 1.2, 2.7], [2, 8, 'H', 'ram!', 58, 10], [0, 4.5, 'H', 'quake!', 54, 12]); then the gate is harder still)
-  mooguard: { ...k('close', 2.9, 1.9, [0, 3.6, '', 'shove28 26 back26', 46], [0, 5, 'H', 'cleave!', 78], [0, 4.6, 'R', 'reap!', 56], [0, 4.4, 'L', 'back28 26 reap! 40 cleave!', 84], [1.6, 11, 'S', 'stampede!', 60]), wait: [66, 104] },
 };
 // The five giants: a list of strings for each of their three parts. Same words. Their light blows are 1.6 times as long.
 const g = (keep, gait, ...parts) => parts.map(p => { const q = k('close', keep, gait, ...p); for (const s of q.strings) s.steps = parse(s.line, 0); return q; });

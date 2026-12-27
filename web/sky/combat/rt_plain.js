@@ -9,16 +9,19 @@ import { Math } from './rt_exact.js';
 import { DT, clamp, disc, dist, emit, spot, trace, yawTo } from './rt_space.js';
 import { hurt } from './rt_hits.js';
 import { rate, walk } from './rt_walk.js';
+import { full, herded } from './rt_herd.js'; // PACKS
 import { paceOf, swarm } from './rt_keen.js';
 
 export const HIT = {
   power: 2.75, sign: .4, far: .5, lock: .7, // its strength (times the force of its kind), seconds you see it coming, the same for a shot, the part of it in which it still steps in
   step: 3, near: 1.3, start: .85, high: 1.7, // metres a second it steps in, how close it comes, from which part of its reach it begins, how high above it you are out of reach
-  young: [.55, 4, 10], // up to this level of the monster it strikes so much softer, and from there on in full
+  grow: [[4, .55], [5, .625], [10, .85], [20, .78], [30, 1.12], [35, 1.5], [40, 1.55]], // so many times as strong by the level of the monster, on top of what a level gives anyway: soft for who begins, whole from ten on
+  three: [[8, 1], [10, 1.27], [20, 1.27], [30, 1.7], [40, 1.45]], // and so many times when three of them come together: whoever has the spells of these levels would sweep them away
   least: 1.6, most: 2.7, // seconds between two of one monster, whatever its mood
   room: [0, .85, .85, .75, .65], // seconds between two of different monsters, by how many there are
 };
 export const RED = {
+  inside: .7, // in a room of the haunted house all these times are this much shorter
   power: 1.04, // so much harder than when they came all the time
   first: [2.4, 5.5], spread: 1.5, // seconds before its first and its other one
   again: 4.5, alone: 8, // so long after a red one of its own at least; and never two in a row, unless it could not strike in between for so long
@@ -30,17 +33,18 @@ const alive = F => { let n = 0; for (const e of F.enemies) if (e.hp > 0 && !e.pe
 const red = q => q.hp > 0 && (q.string || q.cue && !q.cue.plain);
 
 // -> one of its two abilities, or null
+const soon = F => F.inside ? RED.inside : 1; // SIGHT: in a house a red one waits until the lens sees it, so it is ready a little earlier
 export function ability(F, e, d, kit) {
   e.cools ||= [0, 1].map(i => RED.first[i] + RED.spread * F.rand());
-  if (!(e.strikes > 0) && !(F.t > (e.redAt || 0) + (held(F, e) ? RED.again : RED.alone))) return null;
-  if (F.t < (e.redAt || 0) + RED.again || F.t < (F.redAt || 0) + RED.apart || F.enemies.some(q => q !== e && red(q))) return null;
+  if (!(e.strikes > 0) && !(F.t > (e.redAt || 0) + (held(F, e) ? RED.again : RED.alone) * soon(F))) return null;
+  if (F.t < (e.redAt || 0) + RED.again * soon(F) || F.t < (F.redAt || 0) + RED.apart * soon(F) || F.enemies.some(q => q !== e && red(q))) return null;
   const off = F.read.off > 1 ? 3 : 0, list = [];
   kit.strings.forEach((s, i) => { if (F.t >= e.cools[i] && d >= s.from && d <= s.to + (s.to > 5 ? off : 0)) list.push(i); });
   return list.length ? kit.strings[list.length > 1 && (e.met || F.rand() < .3) && F.rand() < .5 ? list[1] : list[0]] : null;
 }
 export function used(F, e, s, kit) { // it has begun one
   const i = kit.strings.indexOf(s); if (i < 0) return; e.cools ||= [0, 0];
-  e.cools[i] = F.t + s.cool * (.9 + .2 * F.rand()); e.strikes = 0; e.redAt = F.redAt = F.t;
+  e.cools[i] = F.t + s.cool * soon(F) * (.9 + .2 * F.rand()); e.strikes = 0; e.redAt = F.redAt = F.t;
 }
 export const near = (e, kit) => kit.plain.reach * (kit.plain.far ? 1 : HIT.start);
 export const held = (F, e) => F.t - (e.done || 0) > LONG;
@@ -49,14 +53,17 @@ export function may(F, e) {
   const at = F.t + HIT.sign;
   if (at < (F.hitAt || 0)) return false;
   let n = 0; for (const q of F.enemies) if (q !== e && q.hp > 0 && q.cue?.plain) n++;
+  if (full(F, e)) return false; // PACKS
   return n < (swarm(F, e) > .4 ? 2 : 1);
 }
 // It comes to where it can reach you; quickest when your spells kept it off for long, never after somebody who only runs away.
 export function come(F, e, d, kit) { if (d > near(e, kit) - .1) walk(F, e, yawTo(e, F.player), held(F, e) && e.firm > 0 ? 7.6 : Math.min(6.2, kit.gait * (F.read.off > 1 || F.read.fled > .25 ? 1.8 : 1.5))); }
 
+const along = (l, x) => { if (x <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (x <= l[i][0]) return l[i - 1][1] + (l[i][1] - l[i - 1][1]) * (x - l[i - 1][0]) / (l[i][0] - l[i - 1][0]); return l.at(-1)[1]; };
+export const grown = e => along(HIT.grow, e.level) * (e.pack > 2 && !herded(e) /* PACKS: theirs are in rt_herd.js */ ? along(HIT.three, e.level) : 1);
 export function strike(F, e, kit, share, then, element = 'physical') { // what comes from its body is physical, what it shoots is of its own element
   const k = kit.plain, duration = k.far ? HIT.far : HIT.sign, yaw = yawTo(e, F.player);
-  const [low, a, b] = HIT.young, damage = HIT.power * k.force * (low + (1 - low) * clamp((e.level - a) / (b - a), 0, 1)) * (1 + .014 * Math.min(60, e.level - 1)) * share;
+  const damage = HIT.power * k.force * grown(e) * (1 + .014 * Math.min(60, e.level - 1)) * share;
   const s = { source: e, element, move: k.far ? 'bolt' : 'tail', plain: true, damage, progress: 0, locked: false, at: duration, projectile: !!k.far, low: false, ...disc(e, k.reach), yaw };
   e.cue = { id: k.id, move: s.move, element, duration, damage, range: k.reach, size: 1, rest: 1, t: 0, marks: [s], yaw, own: false, light: true, plain: true, far: !!k.far, step: 0, lock: HIT.lock, arc: 0, side: 1, open: (then?.open || 0) * DT, after: then?.after || null };
   if (held(F, e)) { e.firm = Math.max(e.firm || 0, duration + .1); e.nerve = Math.max(e.nerve || 0, duration + .1); }

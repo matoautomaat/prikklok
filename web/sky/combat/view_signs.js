@@ -41,11 +41,11 @@ export function createSigns(ink, music, k) {
     if (e.leads) crown(B, e);
     if (e.mend > 0) busy(B, e);
     if (e.spur > 0 && random() < (low ? .06 : .16)) { k.bone(a, B, 'chest', 'hips'); a.x += (random() - .5) * B.r; a.z += (random() - .5) * B.r; ink.speck(a, d.set(0, 1.3, 0), RED, .4, .05, -1); }
-    if (!q?.light) return;
+    if (!q?.light || q.plain /* a normal attack: view_strike.js */) return;
     const u = q.t / q.duration, big = e.boss ? 2 : 1; if (u >= 1) return;
     const at = spot(B, e, q), lock = q.lock, w = u < lock ? u / lock : 1, r = (.1 + .16 * w * w + (u > .82 ? .22 * (u - .82) / .18 : 0)) * big;
-    if (u > .12) star(at, q.plain ? r * .7 : r, u < lock || q.plain ? col(e.cue) : RED /* red: only what you can dodge */, .35 + .6 * w, u < lock ? (1 - w) * .8 : 0);
-    const s = q.marks?.[0]; if (!s || q.plain) return;
+    if (u > .12) star(at, r, u < lock ? col(e.cue) : RED, .35 + .6 * w, u < lock ? (1 - w) * .8 : 0);
+    const s = q.marks?.[0]; if (!s) return;
     if (SHOW.has(s.move)) { p.set(s.x, s.y ?? e.y, s.z); k.ground(p); const R = s.range; if (strong) { ink.loop(p, .05, R, .045 + .05 * u, RED, .5 + .4 * u); ink.loop(p, .045, R * (.12 + .5 * u), R * .32 * u + .02, 0x5a1020, .16); }
       if (q.id === 'lob') { g.copy(p); g.y += .25 + 4.2 * (1 - u) * (1 - u * .4); const o = min(1, u * 3), z = .16 * big; star(g, z * 1.5, col(q), o, age * 6); ink.stroke(d.copy(g).setY(g.y + .5 + .5 * (1 - u)), g, z, col(q), .5 * o, 1); } }
     else if (strong && (s.move === 'bolt' || s.move === 'beam')) { const l = s.range, x = sin(s.yaw), z = cos(s.yaw), y = .07; for (let i = 0, n = low ? 6 : 10; i < n; i++) { const t = i / n, t2 = (i + .55) / n; a.set(s.x + x * l * t, s.y + y, s.z + z * l * t); b.set(s.x + x * l * t2, s.y + y, s.z + z * l * t2); ink.stroke(k.ground(a), k.ground(b), .045 + .04 * u, RED, (.25 + .5 * u) * (1 - t * .75), .9); } }
@@ -57,7 +57,7 @@ export function createSigns(ink, music, k) {
     const h = hits[next++ % hits.length]; Object.assign(h, { left: 1, id: q.id, e: E, yaw: s.yaw ?? E.yaw, range: s.range, x: s.x, y: s.y ?? E.y ?? 0, z: s.z, color: col(e), n: 0, big: E.boss ? 1.7 : 1, turn: E.string ? E.beat % 2 : 0 }); stand(E, h);
     const P = F?.player, d = P ? Math.hypot(P.x - h.bx, P.z - h.bz) : 9, a0 = P ? Math.atan2(P.x - h.bx, P.z - h.bz) : 0, off = Math.abs(Math.atan2(sin(a0 - h.yaw), cos(a0 - h.yaw)));
     h.far = P && off < .35 && d < (h.range || 6) + .4 ? max(.3, d - .5) : h.range || 6; h.reach = min(h.range || 1, 1.5 * h.big); if (d < h.reach + .5 && (off < 1.2 || Math.hypot(h.bx - E.x, h.bz - E.z) > .15)) { h.yaw = a0; h.reach = max(.2, d - .12); }
-    if (!q.plain && SHOW.has(s.move) || ['shove', 'dash', 'thump', 'pounce'].includes(q.id)) { p.set(h.x, h.y + .06, h.z); if (q.id === 'dash' || q.id === 'shove') p.set(E.x, h.y + .06, E.z); k.ground(p); k.kick(p, h.yaw, low ? 3 : 7, 1.9 * h.big, DUST, .9); k.kick(p, h.yaw + PI, low ? 3 : 7, 1.9 * h.big, DUST, .9); }
+    if (SHOW.has(s.move) || ['shove', 'dash', 'thump', 'pounce'].includes(q.id)) { p.set(h.x, h.y + .06, h.z); if (q.id === 'dash' || q.id === 'shove') p.set(E.x, h.y + .06, E.z); k.ground(p); k.kick(p, h.yaw, low ? 3 : 7, 1.9 * h.big, DUST, .9); k.kick(p, h.yaw + PI, low ? 3 : 7, 1.9 * h.big, DUST, .9); }
     if (q.id === 'lob') { p.set(h.x, h.y + .2, h.z); ink.burst(p, h.color, 9, .8, 6); }
     music.cue({ type: 'quick', name: q.id, land: true, giant: !!E.boss, to: E }); return true;
   }
