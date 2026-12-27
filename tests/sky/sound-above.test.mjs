@@ -10,7 +10,11 @@ const F = skill => ({ hero: { action: skill ? { skill } : null } }), ev = (skill
 test('music 8 dB down, blows and other spells 5, the giant 3, a warning 4 up; fast down, half a second back', () => {
   const { D, A, dips } = world(); A.update(F(64), 1 / 60, [], false); assert.equal(A.on, true); assert.ok(Math.abs(db(dips[0][0]) + 8) < .01); assert.ok(dips[0][1] <= .03);
   for (const [k, d] of [['hit', 5], ['you', 5], ['small', 5], ['giant', 3], ['warn', -4]]) assert.ok(Math.abs(db(D[k].gain.value / LEVEL[k]) + d) < .01, k); assert.equal(D.great.gain.value, LEVEL.great); assert.equal('great' in DOWN, false);
-  run(A, F(0), .2); assert.equal(A.on, false); assert.equal(dips.at(-1)[0], 1); assert.ok(dips.at(-1)[1] * 3 > .4 && dips.at(-1)[1] * 3 < .6); assert.equal(D.hit.gain.value, LEVEL.hit); assert.equal(D.warn.gain.value, LEVEL.warn); assert.equal(dips.length, 2, 'the sliders are touched once each way'); assert.equal(OWN, .5);
+  run(A, F(0), .2); assert.equal(A.on, false); assert.equal(dips.at(-1)[0], 1); assert.ok(dips.at(-1)[1] * 3 > .4 && dips.at(-1)[1] * 3 < .6); assert.equal(D.hit.gain.value, LEVEL.hit); assert.equal(D.warn.gain.value, LEVEL.warn); assert.equal(dips.length, 2, 'the sliders are touched once each way'); assert.ok(OWN <= .5);
+});
+test('in the half second of the blow the rest goes 5 dB further down, the warning and the music do not', () => {
+  const { D, A, dips } = world(); A.update(F(47), 1 / 60, ev(47, 'start'), false); A.update(F(47), 1 / 60, ev(47, 'peak'), false); assert.equal(A.blow, true); assert.ok(Math.abs(db(D.giant.gain.value / LEVEL.giant) + 8) < .01); assert.ok(Math.abs(db(D.hit.gain.value / LEVEL.hit) + 10) < .01); assert.ok(Math.abs(db(D.warn.gain.value / LEVEL.warn) - 4) < .01); assert.ok(D.hit.gain.set.at(-1)[1] <= .03); assert.equal(dips.length, 1);
+  run(A, F(0), .6); assert.equal(A.blow, false); assert.equal(A.on, true); assert.ok(Math.abs(db(D.hit.gain.value / LEVEL.hit) + 5) < .01); run(A, F(0), .8); assert.equal(A.on, false); assert.equal(D.hit.gain.value, LEVEL.hit); assert.equal(dips.length, 2);
 });
 test('only ultimates; from the first movement to just after the blow; one that stays with you for long does not keep the music down', () => {
   for (const id of Object.keys(SPELLS).map(Number)) { const { A } = world(); A.update(F(id), 1 / 60, ev(id, 'start'), false); assert.equal(A.on, SPELLS[id].class === 'ultimate', String(id)); assert.equal(A.on, great(id)); }

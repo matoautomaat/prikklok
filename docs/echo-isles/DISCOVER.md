@@ -41,6 +41,19 @@ Twenty ideas in three sizes. **Bold** = **built and ready to be laid down** (twe
 ## Already in the game, so not made again
 Lucky cats and big chests (`echo/finds.js`), sliding rocks (`echo/trials.js`), stones that sing a tune (`echo/wonders.js`), temples, the sleeping hill, the falling star.
 
+## Where they stand now
+![six of them, walked to by touch on the lowest quality](discover-lands.jpg)
+
+| land | what | the ones you have to look for |
+|---|---|---|
+| Home isles (7) | hollow tree, sky ship, hot spring, singing cave, nest, bench, wind harp | the tree, the ship, the spring and the cave each have a new little isle of their own; the bench is on the highest little isle, by the tea table: ride the water that flows up and glide over; the harp stands above the falls |
+| Haunted house (8) | cave, ruin, hollow tree, nest, harp, bench, birds, hot spring | all in the garden, none in the house |
+| Giants' mountain (6) | nest, hot spring, birds at the foot; two benches and a harp at the resting places of the path | nothing on the climbing faces |
+| Sky castle (8) | cave, hollow tree, sky ship, bench, harp, hot spring, nest, birds | the ship lies behind the castle |
+
+Nothing stands in Bellwater, Ebbstone Coast, the demon castle or the park. No sunken shrine, smugglers' cave or gate was laid down: these lands have no room for the first two that is not a fighting ground, and no wall where a gate is a real short cut.
+What `tests/sky/discover.test.mjs` keeps watch over: 6 to 10 in a land, level ground, away from monsters, guards, animals, finds and chests, not in a wind that carries you up, a tree or a ship at least 14 m from monsters (there the jump button is the sword), at most one other close by.
+
 ## How a land sets one down
 In `web/sky/places/<land>.js`, after the ground is there (`C.ground = at`) and before `K.seal(...)`:
 
@@ -50,7 +63,7 @@ lay(K, C, 'cave', { id: 'sk_cave', x: -30, z: 12, yaw: 1.2, size: 1, hue: 'basal
 ```
 
 One line gives the picture, what you stand on, the button, the sound, the words and the gift. `yaw` is where its front looks (0 = south, +z). `hue`: `basalt`, `moss` or `sand`. `level` decides how good the gift is.
-After that: `node tests/sky/lands.test.mjs --write`, then `node tests/echo/copy.mjs`, so the service knows it too.
+After that: `node tests/sky/lands.test.mjs --write` (the isles: `node tests/sky/isles.test.mjs --write`), then `node tests/echo/copy.mjs`, so the service knows it too.
 Keep the round piece of ground free and nearly flat: no wild home, lamp, tree or road through it. A road to its front is welcome.
 - `door` kinds (`ruin`, `gate`): no monsters within 14 m. The service walks a fight again with the door shut. `tests/sky/discover.test.mjs` checks this, the level ground and the ids for Ebbstone Coast and Bellwater.
 - Not in a tide pool with steep banks (you must jump to every crystal), not where a giant or a boss lives (there is no button there), not behind something tall.
@@ -61,10 +74,10 @@ Keep the round piece of ground free and nearly flat: no wild home, lamp, tree or
 | what | where |
 |---|---|
 | models: near, light and far, a file for every kind | `art/sky/discover.py` -> `web/sky/assets/discover/*.pack`, then `node art/sky/files.mjs` |
-| what you stand on and bump into | `web/sky/places/discover.js` (also on the service) |
+| what you stand on and bump into | the end of `web/sky/kit.js`, handed on by `web/sky/places/discover.js` (also on the service) |
 | picture, button, sitting, gift | `web/sky/echo/discover.js` |
 | what each kind does; its words | `web/sky/echo/discover/life.js`, `words.js` |
 | gifts, and the answer of a ruin | `web/sky/echo/rules/treasures.js`, action `discover`, kept in `discovered` |
 
 Going live: the function first, then the web. A page that asks an older service gets a refusal: the place still works, only the gift does not come.
-Cost on the lowest quality, measured in the page: at most 8 drawings and 13,600 triangles near, one drawing from about 50 m on. A block shows its next form only when all of it is ready. The blocks come right after the wild animals, so what you can bump into is there early. A kind is fetched only when one of it is within 210 m.
+Cost on the lowest quality, measured in the page: at most 8 drawings and 13,600 triangles near, one drawing from about 26 m on, and nothing at all from where it would be a few dots (50 to 90 m, by its size). A block shows its next form only when all of it is ready. The blocks come right after the wild animals, so what you can bump into is there early. A kind is fetched only when one of it is within 210 m.

@@ -3,7 +3,7 @@
 const RATE = 32000, { sin, PI, min, max, exp, abs, ceil } = Math, TAU = PI * 2;
 const grain = seed => () => { seed |= 0; seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 2147483648 - 1; };
 const drop = (t, from, to, k) => sin(TAU * (to * t + (from - to) / k * (1 - exp(-k * t)))), at = (t, t0, k) => t > t0 ? exp(-(t - t0) * k) : 0, swell = (t, a, b) => t > a && t < b ? sin(PI * (t - a) / (b - a)) : 0;
-// d: seconds; f(t, air, r): one moment of it. air(up, down): the grain between two heights. All of them equally loud.
+// d: seconds; f(t, air, r): one moment of it. air(up, down): the grain between two heights..
 const FORM = {
   bite: [.17, (t, air) => .8 * at(t, .004, 42) * drop(t, 210, 95, 40) + (at(t, 0, 260) + .9 * at(t, .034, 210)) * air(.85, .3) * 2.2 + .35 * at(t, .034, 90) * sin(TAU * 640 * t)], // two rows of teeth, one just behind the other, on something soft
   claw: [.19, (t, air) => .6 * at(t, .03, 38) * drop(t, 180, 90, 36) + air(.62, .16) * (swell(t, 0, .05) + .8 * swell(t, .026, .08) + .6 * swell(t, .052, .115)) * 1.9], // three short scratches through cloth
@@ -14,6 +14,8 @@ const FORM = {
   fly: [.2, (t, air) => swell(t, 0, .19) * air(.42 - t * 1.1, .12) * 1.6 + .3 * swell(t, 0, .07) * drop(t, 300, 520, 20)], // it leaves
 };
 export const STRIKES = Object.keys(FORM);
+// EVEN: equal samples are not equally loud to an ear. With these every one lands about 2 dB under your own light blow (tests/sky/tools/strike-loudness.mjs): the claw was 3 dB above it, the beak 7 below.
+export const EVEN = { bite: 1.12, claw: .55, butt: .94, peck: 1.88, slap: 1.07, shot: 1.17, fly: .8 };
 export function strike(kind, n = 0) {
   const [d, f] = FORM[kind], o = new Float32Array(ceil(d * RATE)), r = grain(907 + STRIKES.indexOf(kind) * 131 + n * 17), pace = 1 + (n - .5) * .09; let a = 0, b = 0, m = 0, e = 0, c = 0;
   const air = (up, down) => { a += (r() - a) * up; b += (a - b) * down; return a - b; };

@@ -16,7 +16,7 @@ export async function createDiscover({ w, C, me, p, X, cam, fx, audio, ui, t, st
   t.add(Object.fromEntries(Object.entries(WORDS).map(([k, v]) => ['ds.' + k, v])));
   const alone = () => {}; // gather.js leaves a piece with its own onBeforeRender by itself: a batch that is made anew is away for a moment, and with it the crown of the tree
   const ready = g => !g || g.children.every(m => m.layers.mask); // look.js keeps a new part unseen until the graphics card has it: the next form comes only when all of it is there, never a tree without its crown
-  const low = w.tier === 'low', NEAR = low ? 15 : w.tier === 'high' ? 34 : 26, LIGHT = low ? 46 : 70, FAR = low ? 190 : 260, seen = sight(w), packs = new Map(), stones = new Map(), farMats = new Map(), own = [], joined = [], list = [];
+  const low = w.tier === 'low', NEAR = low ? 8 : w.tier === 'high' ? 34 : 26, LIGHT = low ? 26 : 70, FAR = o => (low ? 28 + REACH[o.kind] * o.size * 7 : 260), /* low: the far one is as fine as the light one and a single drawing; what is small is not drawn where it would be a few dots */ seen = sight(w), packs = new Map(), stones = new Map(), farMats = new Map(), own = [], joined = [], list = [];
   let T = 0, near = null, tick = 0, closed = false, seat = null, pull = 0, making = false;
 
   // ---------------------------------------------------------------- what the lives may use
@@ -80,7 +80,7 @@ export async function createDiscover({ w, C, me, p, X, cam, fx, audio, ui, t, st
       T += dt; for (const q of later) q.t -= dt; if (later[0]?.t <= 0 && calm()) ui.say(later.shift().w, { icon: 'star', ms: 3200 }); if (seat && !seat.out && hypot(p.x - seat.x, p.z - seat.z) > 5) { seat = null; X.anim = null; X.face = undefined; } /* carried away while you sat */ const e = camera.position; let next = null;
       for (const o of list) {
         o.d = hypot(o.x - me.x, o.z - me.z); const r = hypot(o.x - e.x, o.z - e.z), k = o.size; if (!o.made) { if (r < FETCH && !(o.wait > T) && (!next || r < next.r)) next = { o, r }; continue; }
-        o.seen = r < REACH[o.kind] * k + 4 || seen(o.x, o.y + HIGH[o.kind] * k, o.z, REACH[o.kind] * k * 1.25); const g = REACH[o.kind] * k * .5, s = r < NEAR + g + (o.show === 'hi' ? 2 : 0) ? 'hi' : r < LIGHT + g + (o.show === 'lo' ? 3 : 0) ? 'lo' : r < FAR ? 'far' : ''; o.show = s;
+        o.seen = r < REACH[o.kind] * k + 4 || seen(o.x, o.y + HIGH[o.kind] * k, o.z, REACH[o.kind] * k * 1.25); const g = REACH[o.kind] * k * .5, s = r < NEAR + g + (o.show === 'hi' ? 2 : 0) ? 'hi' : r < LIGHT + g + (o.show === 'lo' ? 3 : 0) ? 'lo' : r < FAR(o) + (o.show ? 3 : 0) ? 'far' : ''; o.show = s;
         if (o.hi) { if (!s || !o[o.on] || ready(o[s])) o.on = s; for (const k of ['hi', 'lo', 'far']) if (o[k]) o[k].visible = false; if (o[o.on]) o[o.on].visible = o.seen; } o.life.update(dt, o.d, night);
       }
       if (next && !making && (T > 5 || next.r < 30)) make(next.o); // the start of the land goes first

@@ -6,6 +6,8 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { YARD } from '../places/peak.js';
 const { sin, cos, PI, hypot, max, min, floor, abs, exp, round, atan2 } = Math, TAU = PI * 2, some = n => (n = sin(n * 127.1) * 43758.5453, n - floor(n)), R = YARD.r, at = (r, a, y) => [sin(a) * r, y, cos(a) * r], turn = (a, b) => abs(atan2(sin(a - b), cos(a - b)));
 const GATE = PI / 2, WIDE = .60, FLOOR = 12.75; // the way in, half as wide; how far the slabs go: the trough lies behind them
+// and the way in through the Horned Gate (places/peak_gate.js), beside it: from the last heap that stops you to the old way in. No column stands here, also not beside the palisade where nothing stops you: you would walk through it
+const mouth = a => (a = ((a % TAU) + TAU) % TAU) > .53 && a < GATE, open = (r, a) => { const x = YARD.x + sin(a) * r, z = YARD.z + cos(a) * r; return mouth(a) || x > -65.4 && x < -52 && z > .1 + (x + 61.9) * .407 - .9; };
 export const LIPS = [-2.42, -1.62, -.70, .02], SPOUTS = [-2.02, -1.0]; // where it spills over the edge; where it comes out of the wall
 const world = ([x, y, z], w, torn = 0) => [x + YARD.x, y, z + YARD.z, w, torn];
 export const STREAMS = [
@@ -25,7 +27,7 @@ export function stoneOf(low = false) {
 
   // ---- the floor: slabs that broke apart. Between them a gap, here a hair, there a channel
   const seeds = [[.2, -.1]]; for (const [r, n] of [[4.0, 6], [7.3, 11], [10.3, 16], [13.4, 22]]) for (let i = 0; i < n; i++) { const a = (i + .5 * some(r) + .62 * (some(i * 3.1 + r) - .5)) * TAU / n, q = r + 1.5 * (some(i * 7.7 + r * 2) - .5); seeds.push([sin(a) * q, cos(a) * q]); }
-  const edge = a => turn(a, GATE) < WIDE + .12 ? R + .25 * some(floor(a * 9)) : FLOOR + .28 * sin(a * 7) + .16 * sin(a * 17 + 1), CINDER = [0x5b5257, 0x665b5e, 0x524a51, 0x70625f, 0x5e5455];
+  const edge = a => turn(a, GATE) < WIDE + .12 || mouth(a) ? R + .25 * some(floor(a * 9)) : FLOOR + .28 * sin(a * 7) + .16 * sin(a * 17 + 1), CINDER = [0x5b5257, 0x665b5e, 0x524a51, 0x70625f, 0x5e5455];
   const gap = (x, z) => { const k = .5 + .5 * sin(x * .43 + 1.3 * sin(z * .31)) * cos(z * .37 - .6 * sin(x * .29)), q = max(0, k - .52) / .48; return .03 + .27 * q * q; }; // half the width of the joint
   seeds.forEach(([sx, sz], i) => {
     let l = Array.from({ length: 20 }, (_, k) => { const a = k * TAU / 20; return [sx + sin(a) * 5, sz + cos(a) * 5]; });
@@ -37,7 +39,7 @@ export function stoneOf(low = false) {
   });
 
   // ---- the rim: columns of basalt, two rows, each stands against the next. The outer ones go down over the edge and hang there broken off
-  const column = (r, a, wide, top, foot, n, lean = 0) => { const k = low ? 5 : 6, t = some(n) * 2, x = sin(a) * r, z = cos(a) * r, ring = (y, s, o) => Array.from({ length: k }, (_, j) => { const w = -j * TAU / k + t; return [x + sin(a) * o + sin(w) * wide * s, y, z + cos(a) * o + cos(w) * wide * s]; }), hi = ring(top, .93, lean), lo = ring(foot, foot < -1 ? .72 : 1.04, 0), col = [0x474650, 0x53515a, 0x3c3b46, 0x5d5a61][floor(some(n * 3) * 4)], dim = .85 + .25 * some(n * 5); hi.forEach((p, j) => { p[1] += .16 * (some(n * 7 + j) - .5); });
+  const column = (r, a, wide, top, foot, n, lean = 0) => { if (open(r, a)) return; const k = low ? 5 : 6, t = some(n) * 2, x = sin(a) * r, z = cos(a) * r, ring = (y, s, o) => Array.from({ length: k }, (_, j) => { const w = -j * TAU / k + t; return [x + sin(a) * o + sin(w) * wide * s, y, z + cos(a) * o + cos(w) * wide * s]; }), hi = ring(top, .93, lean), lo = ring(foot, foot < -1 ? .72 : 1.04, 0), col = [0x474650, 0x53515a, 0x3c3b46, 0x5d5a61][floor(some(n * 3) * 4)], dim = .85 + .25 * some(n * 5); hi.forEach((p, j) => { p[1] += .16 * (some(n * 7 + j) - .5); });
     for (let j = 0; j < k; j++) { const q = (j + 1) % k; quad(hi[j], lo[j], lo[q], hi[q], col, dim * (.86 + .22 * some(n + j * 2))); put([x + sin(a) * lean, top + .07, z + cos(a) * lean], hi[j], hi[q], 0x716c73, dim); } };
   const from = GATE + WIDE + .05, span = TAU - 2 * (WIDE + .05), inn = 50, out = 44;
   for (let i = 0; i < inn; i++) { const a = from + span * (i + .5) / inn, d = dip(a), h = heap(a); column(14 + .5 * some(i * 1.7), a, .86 + .24 * some(i * 4.7), d < 1 ? -.12 + (h + .12) * d * d : h * (.68 + .5 * some(i * 2.3)) - .3 * lift(a), -.3, i + 1); }

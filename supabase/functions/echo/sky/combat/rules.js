@@ -30,7 +30,7 @@ const defaults = {
   resist: 0, leech: 0, staggerResist: 0, family: 'sword', perk: null, shield: false, mastery: {}, ranks: {}, skills: STARTER,
 };
 
-export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = false, charge = null, at = null /* MIRROR: when it begins, in the time of the world */, horde = null /* WICKS */, keep = null /* the demon castle: rt_keep.js */,
+export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = false, charge = null, at = null /* MIRROR: when it begins, in the time of the world */, horde = null /* WICKS */, keep = null /* the demon castle: rt_keep.js */, inside = false /* SIGHT: between the walls of a house */,
   visible = () => true, floor = (x, z, y) => y } = {}) {
   const st = { ...defaults, ...stats }, shield = st.shield ? 9 + (st.guard || 0) : 0; // BAG
   const hero = {
@@ -47,7 +47,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
     player, hero, enemies: hostiles, primary: hostiles[0], target: hostiles[0], aim: player.yaw || 0, locked: false,
     companions: companions.slice(0, 3).map(companion),
     stats: st, pack, seed, rand: rng(seed), floor, visible, nonlethal, result: null,
-    at, t: 0, frame: 0, quiet: 0, hold: false, warnings: [], fields: [], events: [], aids: [],
+    at, inside, t: 0, frame: 0, quiet: 0, hold: false, warnings: [], fields: [], events: [], aids: [],
     preview: (id, aim) => preview(F, id, aim),
     step(input = {}) {
       if (F.wait) return null; // WICKS: a choice lies open, nothing moves

@@ -1,6 +1,6 @@
 // The flight round her palace after the song: three calm shots, nothing jumps, one tap ends it, and afterwards she stands beside you before a palace that is really drawn.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { SHOTS, LONG, CALM, DIP, along, eyeAt } from '../../web/sky/echo/snow/flight.js'; import { PLACES } from '../../web/sky/echo/snow/places.js'; import { WORDS } from '../../web/sky/echo/snow/texts.js'; import { BAY } from '../../web/sky/places/skerry_bay.js'; import { makeCourse } from '../../web/sky/places/skerry.js';
+import { SHOTS, LONG, CALM, DIP, along, eyeAt } from '../../web/sky/echo/snow/flight.js'; import { PLACES } from '../../web/sky/echo/snow/places.js'; import { WORDS } from '../../web/sky/echo/snow/texts.js'; import { solids as bridge, onBridge, highOf } from '../../web/sky/echo/snow/bridge_plan.js'; import { makeCourse } from '../../web/sky/places/skerry.js';
 import { SIZES, chromium, game, press, serve, stands, story, wait } from './snow/cinema_page.mjs';
 const far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 
@@ -12,10 +12,10 @@ test('inside a shot the lens never jumps and never turns back', () => {
   let was = eyeAt(0); for (let t = 1 / 60; t < LONG; t += 1 / 60) { const q = eyeAt(t); if (q.n === was.n) assert.ok(far(q.e, was.e) < .75 && far(q.l, was.l) < .3 && Math.abs(q.f - was.f) < .15, 'T ' + t.toFixed(2)); else assert.equal(q.n, was.n + 1); was = q; }
 });
 test('the second shot shows all of it: from the water to the light on the highest tower, on a phone on its side', () => {
-  const up = (e, p) => Math.atan2(p[1] - e[1], Math.hypot(p[0] - e[0], p[2] - e[2])) * 180 / Math.PI; for (let t = LONG / 3 + .01; t < LONG * 2 / 3; t += .1) { const q = eyeAt(t), mid = up(q.e, q.l), top = up(q.e, [BAY.x, 61.3, BAY.z - 5]) - mid, foot = up(q.e, [BAY.x, 0, BAY.z]) - mid; assert.ok(top < q.f / 2 - 1 && foot > -q.f / 2 + 1, `T ${t.toFixed(1)}: ${foot.toFixed(1)} to ${top.toFixed(1)} of ${q.f / 2}`); }
+  const up = (e, p) => Math.atan2(p[1] - e[1], Math.hypot(p[0] - e[0], p[2] - e[2])) * 180 / Math.PI; for (let t = LONG / 3 + .01; t < LONG * 2 / 3; t += .1) { const q = eyeAt(t), mid = up(q.e, q.l), top = up(q.e, [PLACES.H.x, 61.3, PLACES.H.z - 5]) - mid, foot = up(q.e, [PLACES.H.x, 0, PLACES.H.z]) - mid; assert.ok(top < q.f / 2 - 1 && foot > -q.f / 2 + 1, `T ${t.toFixed(1)}: ${foot.toFixed(1)} to ${top.toFixed(1)} of ${q.f / 2}`); }
 });
 test('the lens goes through no ground, no tree and no rock on the way', () => {
-  const C = makeCourse(); for (let t = 0; t <= LONG; t += .05) { const q = eyeAt(t), [x, y, z] = q.e; assert.ok(y > (C.ground(x, z) ?? -9) + 2, 'T ' + t.toFixed(2)); if (q.n < 2) for (const s of C.solids) if (s.kind !== 'land' && s.h && y < (s.y ?? 0) + s.h + 9) assert.ok(Math.hypot(x - (s.x ?? s.cx), z - (s.z ?? s.cz)) > 4, `T ${t.toFixed(2)}: ${x.toFixed(0)}, ${z.toFixed(0)}`); }
+  const C = makeCourse(); for (const s of bridge()) C.more(s); for (let t = 0; t <= LONG; t += .05) { const q = eyeAt(t), [x, y, z] = q.e; assert.ok(!onBridge(x, z, 2.5) || y > highOf(z) + 6, `the bridge, T ${t.toFixed(2)}`); assert.ok(y > (C.ground(x, z) ?? -9) + 2, 'T ' + t.toFixed(2)); if (q.n < 2) for (const s of C.solids) if (s.kind !== 'land' && s.h && y < (s.y ?? 0) + s.h + 9) assert.ok(Math.hypot(x - (s.x ?? s.cx), z - (s.z ?? s.cz)) > 4, `T ${t.toFixed(2)}: ${x.toFixed(0)}, ${z.toFixed(0)}`); }
 });
 test('less movement: one view that stands still', () => { const a = eyeAt(0, true); for (let t = 0; t < CALM; t += .2) { const q = eyeAt(t, true); assert.deepEqual([q.e, q.l, q.f], [a.e, a.l, a.f]); } assert.equal(eyeAt(CALM / 2, true).dark, 0); });
 

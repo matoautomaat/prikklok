@@ -76,8 +76,8 @@ export function makeCourse({ level = 2 } = {}) {
   const slope = (a, b, w, o = {}) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = hypot(dx, dz), s = K.ramp((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (Math.abs(dx) * .5 + Math.abs(dz / l) * w), (Math.abs(dz) * .5 + Math.abs(dx / l) * w), a[2], b[2], { ...none, h: .5, name: 'slope', ...o }); s.lhx = w; s.lhz = l / 2; s.ux = dx / l; s.uz = dz / l; return s; };
   C.slopes = {}; for (const [k, [a, b]] of Object.entries(L.SLOPES)) C.slopes[k] = slope(a, b, k[0] === 'l' ? 1.9 : 2.3);
   // the ledge where the way up the wall of the gorge turns, and the hanging bridge from wall to wall
-  K.box(135.6, 14, -186, 4.4, 2.2, { ...none, h: .5, name: 'ledge' }); K.box(140, GORGE, -154.4, 4.2, 1.8, { ...none, h: .5, name: 'ledge' });
-  { const H = L.HANGING; K.box(H.x, H.y, H.z, H.hx, H.w, { ...none, h: .3, name: 'hanging' }); for (const s of [-1, 1]) K.box(H.x, H.y + .9, H.z + s * (H.w + .08), H.hx - 1.5, .08, { ...none, h: .9, name: 'rail' }); }
+  K.box(135.6, 14, -186, 4.4, 2.2, { ...none, h: .5, name: 'ledge', tread: true }); K.box(140, GORGE, -154.4, 4.2, 1.8, { ...none, h: .5, name: 'ledge', tread: true });
+  { const H = L.HANGING; K.box(H.x, H.y, H.z, H.hx, H.w, { ...none, h: .3, name: 'hanging', tread: true }); for (const s of [-1, 1]) K.box(H.x, H.y + .9, H.z + s * (H.w + .08), H.hx - 1.5, .08, { ...none, h: .9, name: 'rail' }); }
   // ---- the bridge: up, level, down
   { const B = BRIDGE; slope([B.x - B.hx, B.z, B.foot], [B.x - 5, B.z, B.foot + B.y], B.w); K.box(B.x, B.foot + B.y, B.z, 5.05, B.w, { ...none, h: .4, name: 'bridge' }); slope([B.x + B.hx, B.z, B.foot], [B.x + 5, B.z, B.foot + B.y], B.w);
     for (const s of [-1, 1]) K.box(B.x, B.foot + B.y + .85, B.z + s * (B.w + .1), 5, .1, { ...none, h: .9, name: 'rail' }); }

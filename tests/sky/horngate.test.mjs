@@ -1,4 +1,4 @@
-// THE HORNED GATE on the dark mountain: the way into Warlord Ashyoke's yard. It is shut while its three guards stand, and nobody is ever locked in or out for good.
+// THE HORNED GATE on the dark mountain: the way into 牛肉面's yard. It is shut while its three guards stand, and nobody is ever locked in or out for good.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { C, shut, reach, stand } from './horngate_walker.mjs';

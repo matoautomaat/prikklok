@@ -81,6 +81,7 @@ export function createTells(ink, music, floor, camera = null) {
   const tolls = new WeakMap(), moves = createMoves(), signs = createSigns(ink, music, k), omens = createOmens(ink, k);
   // What the rules tell about the others: it springs back, it calls, it mends. true: this was one of the quick blows.
   function heard(e, F, beast) {
+    if (e.plain && (e.type === 'warn' || e.type === 'impact')) return true; // a normal attack: view_strike.js shows it, no sign before it
     if (e.type === 'warn') return signs.warn(e); if (e.type === 'impact') return signs.impact(e, F);
     const E = e.from, B = E && beast(E); if (!B?.body || !(E.hp > 0)) return false;
     if (e.type === 'spring') { B.stop(); B.start(leapOf(), 'leap'); k.kick(ground(a.set(E.x, (E.y || 0) + .05, E.z)), E.yaw, 8, 1.8, dust, .8); }
@@ -104,7 +105,7 @@ export function createTells(ink, music, floor, camera = null) {
   function ending(e) { const s = seen.get(e), q = s?.q; if (!q || q.t < q.duration - .02 || e.stun) return null; s.end ??= age; return e.open > 0 || age - s.end < .7 ? q : null; }
   // NOTICE: the last moment before every blow lands: a small star of light by its eyes. The same for all of them, so you learn it once.
   function glint(B, e, reduced) {
-    const q = e.cue, left = q && !q.started ? q.duration - q.t : 0; if (!(left > 0 && left < GLINT) || !B.body || e.stun) return;
+    const q = e.cue, left = q && !q.plain && !q.started ? q.duration - q.t : 0; if (!(left > 0 && left < GLINT) || !B.body || e.stun) return;
     const u = 1 - left / GLINT, k = reduced ? .6 : Math.sin(Math.min(1, u * 1.15) * Math.PI) ** .6, h = Math.min(.75, Math.max(.22, (B.h || .8) * .26)) * k; if (!(k > .02)) return;
     bone(a, B, 'head', 'neck', 'chest'); a.x += Math.sin(e.yaw) * B.h * .14; a.z += Math.cos(e.yaw) * B.h * .14; a.y += B.h * .06; const x = Math.cos(e.yaw), z = -Math.sin(e.yaw), up = .5 * u;
     for (const [c, s, l] of [[Math.cos(up), Math.sin(up), 1], [-Math.sin(up), Math.cos(up), .7]]) { b.set(a.x - x * c * h * l, a.y - s * h * l, a.z - z * c * h * l); v.set(a.x + x * c * h * l, a.y + s * h * l, a.z + z * c * h * l); ink.stroke(b, v, .05 * k + .012, 0xfff6d8, .95 * k, .1); }

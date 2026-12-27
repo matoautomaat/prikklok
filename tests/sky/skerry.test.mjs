@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeCourse, DEN, ROCKS, STACKS, POOLS, STAND, TEXTS } from '../../web/sky/places/skerry.js';
 import { WAYS, SPOKES, WALLS } from '../../web/sky/places/skerry_plan.js';
+import { CLIMBS } from '../../web/sky/places/skerry_climb.js';
 import { walk as measure } from './tools/measure_lands.mjs';
 import { HUMP, TIDE } from '../../web/sky/combat/rt_skerrok.js';
 import { settle } from '../../web/sky/places/big.js';
@@ -36,7 +37,7 @@ test('nothing stands on the shore but the giant, and its slide is free', () => {
   for (const [x, z, r] of [...STACKS, ...POOLS]) assert.ok(Math.hypot(x - DEN.x, z - DEN.z) - r > 15.5, `${x} ${z}`); assert.ok(C.checkpoints.every(c => Math.hypot(c.x - DEN.x, c.z - DEN.z) > 15)); assert.ok(Math.hypot(STAND.x - DEN.x, STAND.z - DEN.z) > 15);
 });
 test('homes and finds lie on solid ground beside the ways; every text is there twice', () => {
-  for (const q of [...C.homes, ...C.finds]) { assert.ok(Math.abs(C.ground(q.x, q.z) + .05 - q.y) < .12, q.id); assert.ok([...POOLS].every(([x, z, r]) => Math.hypot(q.x - x, q.z - z) > r), q.id); assert.ok(STACKS.every(([x, z, r]) => Math.hypot(q.x - x, q.z - z) > r + .8), q.id); assert.ok(Math.hypot(q.x - DEN.x, q.z - DEN.z) > 18, q.id); } assert.ok(C.homes.length >= 23); assert.equal(C.finds.length, 12); for (const id of ['sk_dune', 'sk_pools', 'sk_stones', 'sk_palms', 'sk_hill', 'sk_east', 'sk_wharf', 'sk_rime1', 'sk_rime2']) assert.ok(C.homes.some(h => h.id === id), 'the old homes keep their names'); for (let i = 1; i < 6; i++) assert.ok(C.finds.some(f => f.id === 'sk_f' + i));
+  for (const q of [...C.homes, ...C.finds]) { const c = CLIMBS.find(k => k.id === q.id); assert.ok(Math.abs(C.ground(q.x, q.z) + (c ? c.steps.at(-1)[3] : 0) + .05 - q.y) < .12, q.id); /* on a climb: on its last step */ assert.ok([...POOLS].every(([x, z, r]) => Math.hypot(q.x - x, q.z - z) > r), q.id); assert.ok(STACKS.every(([x, z, r]) => Math.hypot(q.x - x, q.z - z) > r + .8), q.id); assert.ok(Math.hypot(q.x - DEN.x, q.z - DEN.z) > 18, q.id); } assert.ok(C.homes.length >= 23); assert.equal(C.finds.length, 13 + CLIMBS.length); for (const id of ['sk_dune', 'sk_pools', 'sk_stones', 'sk_palms', 'sk_hill', 'sk_east', 'sk_wharf', 'sk_rime1', 'sk_rime2']) assert.ok(C.homes.some(h => h.id === id), 'the old homes keep their names'); for (let i = 1; i < 6; i++) assert.ok(C.finds.some(f => f.id === 'sk_f' + i));
   for (const [k, v] of Object.entries(TEXTS)) assert.ok(v.length === 2 && /[一-鿿]/.test(v[1]), k);
 });
 test('an old save stands on the same piece of the new coast, on solid ground', () => {

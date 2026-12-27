@@ -588,7 +588,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     const l = [...ids, ...x.p.team.walk, ...x.p.team.fight, ...x.list.map(c => c.id)].map(id => x.list.find(c => c.id === id)).filter(Boolean), need = l.find(c => !c.stage && (x.p.bag.shards[BY_ID[c.species].family] | 0) < BY_ID[c.species].grows.shards);
     return BY_ID[(need ?? l[0] ?? x.list[0]).species].family;
   }
-  const small = c => ({ species: c.species, stage: c.stage, level: c.level, temper: c.temper, hue: c.hue });
+  const small = c => ({ species: c.species, stage: c.chief ? BY_ID[c.species].wild || 0 : c.stage, /* PACKS: who leads one is grown; as a friend it begins like every other */ level: c.level, temper: c.temper, hue: c.hue });
   const isWorn = c => c.left !== undefined || c.used !== undefined;
   const worn = ({ left: _, used: __, ...c }, left = 1, used = {}) => ({ ...c, ...(left < 1 ? { left: left > 0 ? Math.max(0.001, round(left)) : 0 } : {}), ...(Object.keys(used).length ? { used } : {}) }); // how it came out of a fight
   const among = f => { for (const l of PLACES) { const w = f(l); if (w) return w; } return null; }; // the isles first, then every land on its own

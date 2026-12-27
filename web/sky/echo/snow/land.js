@@ -7,7 +7,7 @@ import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { maker, spot, box, pole, ball, turned, lights, gem, hex, blend, ease, clamp, O } from '../tales/shapes.js';
 import { bench, clearing } from '../habitat/shapes_a.js';
 import { plumsOf } from './plants.js';
-import { H as MID } from './places.js';
+import { SHORE as MID } from './places.js';
 import { createBay, FALL } from './bay.js';
 import { LAND, LEVEL, brim, shore } from '../../places/skerry_bay.js';
 const { sin, cos, PI, min, max, hypot, abs, atan2, sqrt, floor } = Math, TAU = PI * 2, RAD = PI / 180;
@@ -132,7 +132,7 @@ export function createLand(K) {
 
   const A = {
     calls: 0, tris: 0, group: G, figures, H, sea: { y: LEVEL, shore, mesh: bay.water }, // for the film
-    set(s) { if (s.stage) { stage = s.stage; const k = s.k ?? 1; castle = stage === 'castle' ? k : 0; wet = stage === 'melt' ? sin(PI * clamp(k)) ** .7 : 0; if (figures.tove) figures.tove.mood(stage === 'castle' ? 'happy' : 'open'); } return A; },
+    set(s) { if (s.stage) { stage = s.stage; const k = s.k ?? 1; castle = 0 * k; /* the palace stands far out: this water does not mirror it */ wet = stage === 'melt' ? sin(PI * clamp(k)) ** .7 : 0; if (figures.tove) figures.tove.mood(stage === 'castle' ? 'happy' : 'open'); } return A; },
     grown(k) { up = k; return A; }, // metres: how high the palace stands already, for the mirror in the water
     glow(k) { gl = clamp(k); return A; }, // 0..1: how far the light has run from where she kneels
     aurora(k) { wideTo = clamp(k); return A; }, // 0: over the headland, at night. 1: over the whole coast

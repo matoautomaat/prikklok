@@ -23,3 +23,15 @@ test('film 64: what is made during the fight is what three.js will ask for in th
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, 1.4, .1, .1, 1.4, 0, 0, 1.4, -.1], 3)); const s = silk({ head: { geometry: g } }, { eyeY: 1.4 }, lamps()), sky = skies();
   for (const o of [s.band, s.tails, galaxies(11), starburst(20), sphere(), ...Object.values(sky.mats).map(m => new T.Mesh(sky.ball.geometry, m))]) assert.ok(had.has(key(o)), o.type + ' ' + o.material.fragmentShader.slice(0, 80));
 });
+test('film 65: the mirror in the water asks for no second program of what it shows: drawn straight to the screen it takes the colours of the screen, and the water turns them back', async () => {
+  const T = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), { water } = await import('../../web/sky/combat/finale_65_stage.js'), pond = water(true), cam = new T.PerspectiveCamera(50, 2, .1, 900), seen = []; cam.position.set(0, 3, 9); cam.updateMatrixWorld(); let now = null;
+  const r = { outputColorSpace: T.SRGBColorSpace, autoClear: true, info: { autoReset: true }, shadowMap: { autoUpdate: true }, xr: { enabled: false }, state: { buffers: { depth: { setMask() {} } } }, getRenderTarget: () => now, setRenderTarget(q) { now = q; }, getDrawingBufferSize: v => v.set(200, 100), clear() {}, render() { seen.push([now.isXRRenderTarget, now.texture.colorSpace, pond.U.raw.value]); } };
+  pond.mesh.onBeforeRender(r, null, cam); assert.equal(now, null); const post = now = new T.WebGLRenderTarget(8, 8); pond.mesh.onBeforeRender(r, null, cam); assert.equal(now, post); assert.deepEqual(seen, [[true, T.SRGBColorSpace, 1], [false, T.NoColorSpace, 0]]); pond.dispose();
+});
+test('a friend says which films with paint of their own he carries, and whoever fights beside him makes that paint too', async () => {
+  const fs = await import('node:fs'), { PAINTED, painted, theirs } = await import('../../web/sky/combat/finale_early.js'), { createTeller, meet } = await import('../../web/sky/echo/mates_say.js'), dir = new URL('../../web/sky/combat/', import.meta.url);
+  assert.deepEqual(fs.readdirSync(dir).filter(f => /^finale_\d+\.js$/.test(f) && /^ {2}spare\b/m.test(fs.readFileSync(new URL(f, dir), 'utf8'))).map(f => +f.match(/\d+/)[0]).sort(), PAINTED, 'the list is the films that have a spare');
+  const S = createTeller(), P = {}; S.wear({ hero: { skills: [65, 1, 23] } }); const was = S.dress; meet(P, JSON.parse(JSON.stringify(S.hi()))); assert.deepEqual(P.great, [65]); S.wear({ hero: { skills: [1, 23] } }); assert.notEqual(S.dress, was, 'another choice is told again'); assert.equal('g' in S.hi(), false); meet(P, S.hi()); assert.deepEqual(P.great, []);
+  for (const bad of [null, 'x', { 0: 65 }, [1e9, '65', null, {}]]) assert.deepEqual(painted(bad), []);
+  const at = (x, ...great) => ({ x, y: 0, z: 0, great }), me = { x: 0, z: 0 }; assert.deepEqual(theirs([at(20, 64), at(3, 65), at(90, 57), { x: 1, z: 0 }], me), [65, 64]); assert.deepEqual(theirs([at(3, 65)], me, [65]), []); assert.equal(theirs([at(3, 57, 64, 65)], me).length, 2);
+});

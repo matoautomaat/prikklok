@@ -14,6 +14,8 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createRestoSound } from './resto_sound.js';
 import { createTable } from './ball/table.js';
 import { createTablemates, sayOf } from './table_me.js';
+import { createSeatLens, trayOf } from './seat_lens.js';
+import { OUT_TABLES } from '../places/resto_yard.js';
 
 const { sin, cos, abs, min, max, PI, hypot, sqrt, sign, atan2 } = Math;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); };
@@ -158,25 +160,28 @@ export function createRestoPlay(env) {
   function leave() { if (!A || A.out) return; if (DO[A.kind].leave?.(A) === false) return; out(); }
   function out() { if (!A || A.out) return; A.out = true; A.k = min(A.k, 1); noCue(); F.face = undefined; }
   function done() { const a = A; A = null; outKey = ''; noCue(); DO[a.kind].end?.(a); for (const k of ['bat', 'bat2', 'pong', 'hoop', 'box']) hide(k); X.anim = null; X.bend = X.body = null; X.face = undefined; near = null; lookT = 0; }
-  let pend = null; const stand = (x, z, yaw, v, then) => { pend = { x, z, yaw, v, then }; }; // your runner goes on from there: set within a step of the rules, so nothing flickers
+  const spot_ = { x: 0, z: 0, sits: false }; let pend = null; const stand = (x, z, yaw, v, then) => { pend = { x, z, yaw, v, then }; }; // your runner goes on from there: set within a step of the rules, so nothing flickers
   function land() { const { x, z, yaw, v, then } = pend; pend = null; world(x, v ? v.y : 0.03, z, O); p.x = O.x; p.y = O.y; p.z = O.z; p.yaw = wrap(yaw + at.yaw); p.vx = p.vy = p.vz = 0; p.ground = null; if (v) { p.vx = sin(p.yaw) * v.f; p.vz = cos(p.yaw) * v.f; p.vy = v.up; p.jumps = 1; p.kick = 0.9; } then(); }
 
   const T = createTable({ P, ahead, world, site: v => { const x = v.x - at.x, z = v.z - at.z; return { x: x * co - z * si, y: v.y - at.y, z: x * si + z * co }; }, F, S, H, prop, hide, cue, noCue, glow: k => { ringGlow = k; }, buzz, burst, crowd, cam, w, ui, t, you, me, out, wrap, at, look, part: env.part, pack: () => (typeof pack === 'function' ? pack() : pack) });
   world.yaw = at.yaw; const seatFood = (seat, kind, k) => { const g = seat.room === 'garden'; (g && garden?.food || inn?.food)?.(g ? seat : seat.id, kind, k); };
   const M = createTablemates({ scene: w.scene, mat: () => look.toon({ kind: 'plain', color: '#ffffff', vertexColors: true }), plan, world, site: (x, z, yaw) => { const a = x - at.x, b = z - at.z; return [a * co - b * si, a * si + b * co, wrap(yaw - at.yaw)]; }, spotOf: s => crowd?.around?.(s) || { a: 0.52, f: -0.1, side: 1, p: 0, tight: false, f0: 0.15 }, pull: (id, m) => !!(inn?.pull?.(id, m) || garden?.pull?.(id, m)), morsel: id => inn?.morsel?.(id) || null,
     plate: s => { const f = s.far ?? 0.47; return [s.x + sin(s.yaw) * f, s.y + (s.top ?? plan.TABLE_H) + 0.02, s.z + cos(s.yaw) * f]; }, seats: () => [...(inn?.seats || plan.SEATS), ...(garden?.seats || [])], food: seatFood, hold: (id, on) => crowd?.hold?.(id, on), folk: () => crowd?.folk?.() || [] });
+  const eyes = cam && createSeatLens({ cam, aspect: () => w.camera.aspect, folk: () => (crowd?.folk?.() || []).map(o => { const q = world(o.x, o.y, o.z, {}); return { x: q.x, y: q.y, z: q.z, h: o.h, r: o.r }; }) }); // your head and your plate in the picture
+  const tray = c => { const id = String(c.table).split('.')[0], a = trayOf(id, plan.TABLES, plan.KINDS) || trayOf(id, OUT_TABLES, plan.KINDS), q = a && world(a[0], 0, a[1], {}); return q && [q.x, q.z]; }; // the oil and the salt
+  const stands = c => { const b = crowd?.chair?.(c.id) && crowd.way?.stand?.(crowd.chair(c.id)); if (!b) return null; const q = world(b[0], 0, b[1], {}); return [q.x, q.z]; };
   const DO = {
     // ---------------------------------------------------------- a chair, and what comes to the table
     sit: { // how you sit down, eat and stand up again is in table_me.js: here only what the taps do
-      exit: 'up', art: 'bowl', view: { dist: 3.4 }, body: (c, dt) => M.me.body(c, dt),
-      go(a, s) { const c = s.seat; crowd?.hold?.(c.id, true); a.meal = null; a.wait = 1.1; M.me.start(c, { x: site.x, z: site.z, yaw: wrap(me.yaw - at.yaw) }); if (c.table && !c.sofa) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; } side(c.yaw + (a.dish ? 2.35 : 2.7), 0.3); },
+      exit: 'up', art: 'bowl', get view() { return eyes?.view || { dist: 3.4 }; }, body: (c, dt) => M.me.body(c, dt),
+      go(a, s) { const c = s.seat; crowd?.hold?.(c.id, true); a.meal = null; a.wait = 1.1; M.me.start(c, { x: site.x, z: site.z, yaw: wrap(me.yaw - at.yaw) }); if (c.table && !c.sofa) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; } if (a.dish && eyes) { const q = world(c.x, c.y, c.z, {}); eyes.start({ x: q.x, y: q.y, z: q.z, yaw: wrap(c.yaw + at.yaw), h: c.h ?? plan.SEAT_H, top: c.top ?? plan.TABLE_H, far: c.far ?? 0.47, server: stands(c), tray: tray(c) }); } else side(c.yaw + 2.7, 0.3); },
       serve(a) { // somebody brings it; nobody there, or too slow: it is simply there
-        const id = a.s.seat.id, there = () => { if (A !== a || a.meal || a.out || a.up) return; a.meal = newMeal(a.dish); a.meal.t = -0.6; S.play('plate', a.s); once('eat', 'bowl'); M.me.serve(a.dish, PLATE); plate(a, 1); }; a.late = 14;
+        const id = a.s.seat.id, there = () => { if (A !== a || a.meal || a.out || a.up) return; a.meal = newMeal(a.dish); a.meal.t = -0.6; S.play('plate', a.s); once('eat', 'bowl'); M.me.serve(a.dish, PLATE); plate(a, 1); }; a.late = 70;
         const q = crowd?.serve?.(id, a.dish); if (q?.then) q.then(there, () => (a.late = 0)); else a.late = 0.5; a.there = there;
       },
       tick(a, dt) {
         const D = M.me, m = a.meal, c = a.s.seat, was = D.state; if (hypot(H.x, H.z) > 0.6 && a.t > 0.8) { a.stick = (a.stick || 0) + dt; if (a.stick > 0.22) DO.sit.leave(a, true); } else a.stick = 0; // walk away, and you stand up
-        if (!m || m.left <= 0 && !(a.fin > 0)) M.idle(D); D.step(dt, M.who(D)); Object.assign(F, { x: D.root.x, y: D.root.y, z: D.root.z, yaw: D.root.yaw, anim: D.low > 0.5 ? 'sit' : 'idle', l: null, r: null, face: D.face });
+        if (!m || m.left <= 0 && !(a.fin > 0)) M.idle(D); D.step(dt, M.who(D)); Object.assign(F, { x: D.root.x, y: D.root.y, z: D.root.z, yaw: D.root.yaw, anim: D.low > 0.5 ? 'sit' : 'idle', l: null, r: null, face: D.face }); spot_.x = D.root.x; spot_.z = D.root.z; spot_.sits = D.state === 'sits'; crowd?.sat?.(spot_); eyes?.update(dt);
         if (!a.creak && (D.seat && D.w > 0.9 && a.t > 0.5)) { a.creak = 1; S.play('chair', a.s); } if (D.state === 'done') { if (was !== 'done') { p.yaw = wrap(D.root.yaw + at.yaw); out(); } return; } if (a.up || D.state !== 'sits') return;
         if (!a.dish) return; if (a.wait > 0) { if ((a.wait -= dt) <= 0) DO.sit.serve(a); return; } if (!m) { if (a.late > 0 && (a.late -= dt) <= 0) { a.there(); crowd?.callOff?.(a.s.seat.id, true); } return; }
         m.t += dt; const full = m.left > 0;
@@ -185,7 +190,7 @@ export function createRestoPlay(env) {
         else if (a.clear > 0 && (a.clear -= dt) <= 0) plate(a, 0, true);
       },
       leave(a, fast) { if (!a.up) { a.up = true; noCue(); near = null; S.play('chair', a.s); if (a.meal) plate(a, 0, true); M.me.leave(fast); } return false; }, // first stand up
-      end(a) { crowd?.hold?.(a.s.seat.id, false); if (a.meal) plate(a, 0, true); M.me.stop(); },
+      end(a) { eyes?.stop(); crowd?.sat?.(null); crowd?.hold?.(a.s.seat.id, false); if (a.meal) plate(a, 0, true); M.me.stop(); },
     },
     // ---------------------------------------------------------- up and down
     tramp: {
@@ -275,7 +280,7 @@ export function createRestoPlay(env) {
   }
   const plateAt = (a, f) => { const c = a.s.seat; O2[0] = c.x + sin(c.yaw) * 0.47; O2[1] = c.y + (c.top ?? plan.TABLE_H) + 0.02; O2[2] = c.z + cos(c.yaw) * 0.47; return f(O2); }, O2 = [0, 0, 0];
   function plate(a, k, gone = false) { // how much is left; whoever draws the food in this room, or a plate of my own
-    const seat = a.s.seat, out = seat.room === 'garden', f = out && garden?.food || inn?.food; if (f) return f(out ? seat : seat.id, gone ? null : a.meal.kind, k);
+    const seat = a.s.seat, out = seat.room === 'garden', f = out && garden?.food || inn?.food; if (gone ? crowd?.fetch?.(seat.id) : crowd?.left?.(seat.id, k)) return; /* the server takes it with what is still on it */ if (gone && a.gone) return; if (gone) a.gone = true; if (f) return f(out ? seat : seat.id, gone ? null : a.meal.kind, k);
     const m = prop('dish'); m.visible = !gone; if (gone) return; plateAt(a, q => world(q[0], q[1], q[2], m.position)); m.scale.set(1, max(0.35, k), 1);
   }
   function gift() { // hearts for who walks with you; a dumpling when the world has one for this place (only what the server knows already)
@@ -297,7 +302,7 @@ export function createRestoPlay(env) {
   }
 
   const api = {
-    get near() { return near; }, get busy() { return A ? A.kind : ''; }, get word() { return A?.kind === 'sit' ? sayOf(A.s.seat.id, A.up ? 'up' : A.meal?.kind, A.meal?.left) : ''; } /* what friends hear */, mates: M, get view() { return A ? DO[A.kind].view || null : null; }, spots, sound: S, get state() { return A; }, table: T,
+    get near() { return near; }, get busy() { return A ? A.kind : ''; }, get word() { return A?.kind === 'sit' ? sayOf(A.s.seat.id, A.up ? 'up' : A.meal?.kind, A.meal?.left) : ''; } /* what friends hear */, mates: M, get seen() { return eyes?.on ? eyes : null; }, get view() { return A ? DO[A.kind].view || null : null; }, spots, sound: S, get state() { return A; }, table: T,
     hands(r) { if (pend) land(); const j = !!r.jump; if (j && !H.held) H.tap = true; if (!j && H.hold) H.up = true; H.hold = j && !(H.held && !H.hold); H.held = j; H.x = r.x; H.z = r.z; },
     update(dt, n = night) {
       night = n; here(); T.listen(dt); M.update(); S.update?.(dt, site, plan.inRoom(site.x, site.z), night, cam ? cam.yaw - at.yaw : 0); ringGlow = max(0, ringGlow - dt * 3.5);

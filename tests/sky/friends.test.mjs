@@ -117,3 +117,9 @@ test('the animal a friend is fighting stays in your land after its visit, throug
   s.F.foes.all.set('b', { kind: 'wild', over: null, P: { id: 'b', name: 'Bo' }, L: [{ id: w.id, seen: true, f: {} }] }); assert.ok(s.F.stay(l, now).some(q => q.id === w.id)); assert.equal(s.F.stay(l, now).length, l.length); s.F.foes.all.clear(); assert.equal(s.F.stay(l, now), l);
   assert.match((await import('node:fs')).readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), /parts\.friends\?\.stay\?\.\(l, now\)/);
 });
+
+test('a friend in a palace that you do not have fades in half a second, name and all, and comes back; where he is stays known', async t => {
+  const G = { in: false }, s = setup(t, o => createFriends({ ...o, haze: () => ({ hides: () => G.in, near: () => false }) })); s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }); await s.till(() => s.people.list.size && b.T.people.size, b); await s.go(6, b); const f = [...s.F.figs.values()][0], body = f.c.root; assert.equal(f.thin, 1); assert.equal(body.visible, true); const shown = f.tag.visible;
+  G.in = true; await s.go(4, b); assert.ok(f.thin > 0 && f.thin < 1, 'half way: ' + f.thin); assert.equal(body.visible, true); await s.go(8, b); assert.equal(f.thin, 0); assert.equal(body.visible, false); assert.equal(f.tag.visible, false); assert.equal(s.F.dots.length, 1); assert.deepEqual(s.F.names, ['Bo']); assert.equal(s.F.figs.size, 1);
+  G.in = false; await s.go(12, b); assert.equal(f.thin, 1); assert.equal(f.tag.visible, shown); s.F.dispose(); b.T.close();
+});

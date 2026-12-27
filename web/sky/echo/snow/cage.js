@@ -32,6 +32,8 @@ function chain(m, a, b, { size = .3, sag = 0, col = IRON, sides = 5 } = {}) {
   const A = V(...a), B = V(...b), l = A.distanceTo(B), n = max(2, Math.round(l / (size * 1.75))), d = B.clone().sub(A).normalize(), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d), p = V();
   for (let i = 0; i < n; i++) { const k = (i + .5) / n; p.lerpVectors(A, B, k); p.y -= sag * 4 * k * (1 - k); const g = new THREE.TorusGeometry(size * .42, size * (sides === 4 ? .085 : .1), 3, sides); g.scale(1, 2.1, 1); g.rotateY(i % 2 * PI / 2); g.applyQuaternion(q); m.add(g, (x, y, z) => blend(col, DARK, .3 + .3 * sin(i * 2.1)), { at: [p.x, p.y, p.z] }); }
 }
+const HORNS = [283, 333]; // where on the rim the two horns stand. They are over two metres thick: from the yard they can stand between you and the lens, then their iron opens round you (world.js, opens)
+export const inTheWay = () => HORNS.flatMap(d => { const a = d * RAD; return [15.2, 16.8].map(q => ({ x: -68 + q * sin(a), y: 0, z: -14 + q * cos(a) })); });
 const horn = (m, deg, tip, low) => { // its foot on the rim, bowed outward, its tip leaning in over the cage
   const a = deg * RAD, fx = -68 + 15.2 * sin(a), fz = -14 + 15.2 * cos(a), ox = sin(a), oz = cos(a), S = O;
   const line = [[fx, -.8, fz], [fx + ox * 1.5, 3.4, fz + oz * 1.9], [fx + ox * 2.1, 8, fz + oz * 2.7], [fx + ox * 1.1, 12.6, fz + oz * 1.7], tip];
@@ -47,7 +49,7 @@ function rib(m, i, low) {
 }
 
 function ironOf(low) {
-  const m = maker(); horn(m, 283, off(-1.3, 17, -1.6), low); horn(m, 333, off(-1.3, 17, 1.6), low); for (let i = 0; i < N; i++) rib(m, i, low);
+  const m = maker(); HORNS.forEach((d, i) => horn(m, d, off(-1.3, 17, i ? 1.6 : -1.6), low)); for (let i = 0; i < N; i++) rib(m, i, low);
   for (const s of [-1, 1]) chain(m, off(-1.25, 16.75, s * 1.7), off(0, FLOOR.ring, s * .1), { size: .34 });
   // the ledge: three thick planks in a frame of iron, on chains of its own from the south horn
   const S = spot([LEDGE.x, LEDGE.z], TURN, LEDGE.y); for (let i = 0; i < 4; i++) box(m, S, i % 2 ? '#5d4436' : '#6d5040', [-.675 + i * .45, -.13, 0], [.42, .2, 1.72]); for (const s of [-1, 1]) { box(m, S, '#4b505e', [0, -.17, s * .84], [1.86, .26, .13]); box(m, S, '#4b505e', [s * .88, -.17, 0], [.13, .26, 1.8]); } for (const s of [-1, 1]) chain(m, S.at(s * .84, 0, -.84), off(-1.5, 16.4, -1.9), { size: .24 });
@@ -91,11 +93,11 @@ export function createCage(K) {
   const { w, look, low } = K, yard = K.places?.yard ?? { x: -68, z: -14 }, me = K.me, B = bench({ row: { id: 'cage' }, look, ground: () => 0 }), G = B.G; G.name = 'snow cage';
   const iron = look.toon({ kind: 'stone', vertexColors: true, gloss: 3, side: THREE.DoubleSide }), plain = look.toon({ kind: 'plain', vertexColors: true, gloss: 2, side: THREE.DoubleSide }), cold = look.toon({ kind: 'plain', vertexColors: true, gloss: 6, glow: .5, side: THREE.DoubleSide });
   const st = { held: true, key: 0, open: false }, sway = new THREE.Group(), door = new THREE.Group(); sway.position.set(FLOOR.x, FLOOR.ring, FLOOR.z); sway.name = 'cage sway'; G.add(sway);
-  B.still(B.mesh(ironOf(low), { mat: iron, name: 'cage iron', shadow: false })); const hang = (m, mat, name, up) => { const o = B.mesh(m, { mat, name, shadow: false }); up.add(o); return o; };
+  { const o = B.still(B.mesh(ironOf(low), { mat: iron, name: 'cage iron', shadow: false })); w.opens?.(o, inTheWay()); } const hang = (m, mat, name, up) => { const o = B.mesh(m, { mat, name, shadow: false }); up.add(o); return o; };
   const lamp = hang(lanternOf(low), iron, 'cage lantern', sway); lamp.position.y = FLOOR.y - FLOOR.ring; door.position.set(hinge[0], FLOOR.y - FLOOR.ring, hinge[2]); sway.add(door); hang(doorOf(low), iron, 'cage door', door);
   const lock = hang(ringOf(maker(), 1.5), cold, 'cage lock', sway); { const a = DOOR - .5, r = bow(.42) + .08; lock.position.set(sin(a) * r, FLOOR.y - FLOOR.ring + 1.1, cos(a) * r); lock.rotation.y = a; }
   const key = B.mesh(keyOf(), { mat: cold, name: 'ice key', shadow: false }); key.visible = false;
-  const shields = B.many(shieldOf(low), N, { mat: plain, name: 'ox shields', shadow: false }); { const a = [0, 1, 2].map(i => SHIELDS.map(s => [s[0], s[2], s[1]][i])), lo = a.map(v => min(...v)), hi = a.map(v => max(...v)); shields.boundingSphere = new THREE.Sphere(new THREE.Vector3(...lo.map((v, i) => (v + hi[i]) / 2)), Math.hypot(...lo.map((v, i) => hi[i] - v)) / 2 + 5); shields.frustumCulled = true; } /* 6,500 triangles you did not see from the court of the Horned Gate */ { const c = new THREE.Color(); for (let i = 0; i < N; i++) shields.setColorAt(i, c.setRGB(1, 1, 1).lerp(new THREE.Color(.62, 1.05, 1.45), clamp((i - 3) / 4))); } const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = V(), Z = V();
+  const shields = B.many(shieldOf(low), N, { mat: plain, name: 'ox shields', shadow: false }); w.opens?.(shields); /* their chains hang right before the lens while you stand at her door */ { const a = [0, 1, 2].map(i => SHIELDS.map(s => [s[0], s[2], s[1]][i])), lo = a.map(v => min(...v)), hi = a.map(v => max(...v)); shields.boundingSphere = new THREE.Sphere(new THREE.Vector3(...lo.map((v, i) => (v + hi[i]) / 2)), Math.hypot(...lo.map((v, i) => hi[i] - v)) / 2 + 5); shields.frustumCulled = true; } /* 6,500 triangles you did not see from the court of the Horned Gate */ { const c = new THREE.Color(); for (let i = 0; i < N; i++) shields.setColorAt(i, c.setRGB(1, 1, 1).lerp(new THREE.Color(.62, 1.05, 1.45), clamp((i - 3) / 4))); } const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = V(), Z = V();
   let count = 0, ride = null, dust = 0; const L = lights(B, look.U, 53); L.mesh.name = 'cage light'; w.scene.add(G);
 
   const down = new Float32Array(N), tip = new Float32Array(N), nod = new Float32Array(N); let solid = null, up_ = 0, T = 0, sw = 0, swT = 0, falling = -1, drop = null, gate = 0, gateTo = 0, bloom = 0, took = false, wayOn = false, spark = 0, turned_ = null, dead = false, at = { x: FLOOR.x, y: FLOOR.y + .05, z: FLOOR.z, yaw: 1.73, tilt: 0 };
@@ -105,6 +107,7 @@ export function createCage(K) {
 
   const A = {
     at, calls: 0, tris: 0, group: G, DOOR, get next() { return wayOn && !st.open ? min(N, (was >= 0 ? was : -1) + 1) : -1; }, // the shield to jump to (N: the ledge), for the camera
+    get goal() { const n = A.next, s = n < N ? SHIELDS[n] : [LEDGE.x, LEDGE.z, LEDGE.y]; return n < 0 ? null : { x: s[0], y: s[2], z: s[1] }; }, // where that is, for the light that shows the way (quest_mark.js)
     get view() { return up_ > .004 ? { look: up_ } : null; }, // the same for close by, where the ground behind you stops the lens: tilt it (cam.view = cage.view, not in a fight)
     get sky() { const d = hypot(me.x - yard.x, me.z - yard.z); return st.held && !st.open && !wayOn && me.y < 4 && me.y > -2 ? .6 * clamp((52 - d) / 14) * clamp((d - 5) / 3) : 0; }, // how far the camera should look up to see her (for cam.sky, not in a fight)
     set(s) {

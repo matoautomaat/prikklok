@@ -43,6 +43,34 @@ Play it with a program that taps like a thumb, against the real rules: `tests/pl
 
 Red dots on the map are the 27 places kept free for things to discover (`SPOTS` in the plan, with the kinds of `docs/echo-isles/DISCOVER.md`): about one each 15 seconds.
 
+## Walked as a player (27-12)
+Lying phone, tier low, from the ship to Coral Beach, the ice palace, Skerrok and back. Longest pieces with nothing to see, do or fight within 16 m:
+
+| where | before | now | what lies there now |
+|---|---|---|---|
+| Saltgrass, from the first ridge to the barred gate | 13 s in one piece, 30 s with one animal home | 7 s | a climb with a chest, a bench over the lagoon, an animal home |
+| Rime Flats, from the palace over the frozen floor | 23 s | under 12 s | a climb of ice with a chest, the birds and the second home of the Sleet Crane beside the way (both lay out of sight), a crystal |
+| from Skerrok up to the Gull Cliffs | 17 s | 7 s | a climb with a chest: from its top you see the shore of the giant; an animal home on the height |
+
+![before and after](skerry-empty.webp)
+
+The climbs: `places/skerry_climb.js`, one jump a step. `tests/sky/skerry_climb.test.mjs` climbs them and measures the round: never more than twelve seconds with nothing. `tests/play/skerry_climb.mjs` does it in the page with two thumbs and opens the chests.
+Still thin, not touched: the spokes to the light (west 13 s, north 13 s, east 16 s) and the way round the hill.
+
+On both maps every country now has its own colour and the plank path lies on them; the big map writes the names of the five main places (`places/skerry_map.js`, read by `echo/map.js`). Still so: the ways to the Ebb Rocks are drawn as sea, also when they lie dry. East of the palace the snow hides the path for some 40 m: the map shows it, the ground does not.
+
+## The long bridge to the palace of ice
+![from the shore](bridge-shore.webp)
+
+The palace stands 106 m further out, on the open sea (`echo/snow/places.js`: `H`; what belongs to the shore, the song, the lantern, the screen, hangs on `SHORE` and did not move). A bridge of ice leads to it: 107 m along, about 17 seconds of running, up in a slow curve to 9 m above the water and down again, swinging 18 m to the west so that from the shore the whole palace stands free beside it. Two places to look out and a pavilion in the middle, four arches, lanterns that grow brighter near you.
+
+- `echo/snow/bridge_plan.js`: where it lies, what you stand on, the railing (it holds you, nobody hangs on it), and where you come back when you fall: on the bridge, beside the place where you fell. `echo/snow/bridge.js`: the picture.
+- The slide ends on a floe east of the palace; from there a short way over the ice leads back to the foot of the bridge.
+- In the film it runs out of her door towards the land with her last line. It melts with the palace, from the shore outwards.
+- Test: `tests/sky/snow_bridge.test.mjs`. [On the bridge](bridge-walk.webp), [from the palace](bridge-palace.webp), [a clip of the walk](bridge-walk.mp4).
+- Weight at low, twelve places in eight directions each: at most 63 drawings and 122 000 triangles.
+- Who has no such palace never sees a friend standing on the open sea: he fades with his first steps on the bridge (`echo/snow/haze.js`).
+
 ## What moves, and what does not
 - **Coral Beach keeps every coordinate.** So it is the middle of the land that moves: the turtle now lies at (75, -99). Who saved a game on the beach stands where they stood.
 - The wharf moves by (170, -6), Skerrok with his rocks and his sea by (199, -167), the snow quest by (-29, -179). Each group moves as a whole (`MOVE`), so within a group no distance changes: the fight, the films and the clearing stay as they were.
@@ -56,7 +84,7 @@ Red dots on the map are the 27 places kept free for things to discover (`SPOTS` 
 ## Limits
 On the weakest phones the goal is 90 drawings and 130 000 triangles, never above 120 and 220 000. Two regions are never both near, that is what the distance is for.
 
-The palace of ice at low, forty looks from five places (before / now, heaviest): doorstep 192 000 / 138 000, hall 168 000 / 112 000, terrace 174 000 / 127 000, top bridge 150 000 / 123 000, rail 184 000 / 122 000. On the doorstep it goes from 125 000 to 130 000, once 138 000, by where the lens and your animal are: there you see the hall and the coast at once. From inside, the land is drawn only through the gate (`echo/snow/seen.js`). On every great land the ground has a third, coarser form from 180 m on, and the light under the lanterns is drawn within 110 m.
+The palace of ice at low, forty looks from five places (before / now, heaviest): doorstep 192 000 / 140 000, hall 168 000 / 112 000, terrace 174 000 / 127 000, top bridge 150 000 / 123 000, rail 184 000 / 122 000. On the doorstep you see the hall and the coast at once: 96 views, at most 129 000; with the lens pressed against the gate two spots of 137 000 to 140 000 are left. Hall, mirror and spiral stair lie in slices there and only what the gate shows is drawn (`echo/snow/seen.js`, `createSlices`); compared pixel by pixel with everything drawn, at most some 30 loose pixels differ. From inside, the land is drawn only through the gate (`echo/snow/seen.js`). On every great land the ground has a third, coarser form from 180 m on, and the light under the lanterns is drawn within 110 m.
 
 ## Pictures
 

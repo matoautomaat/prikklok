@@ -46,7 +46,7 @@ for (const [name, extra] of [['alone', []], ['two together', [{ species: 'vonkel
     let pressed = 0, hurt = 0; const bad = [];
     for (const { id: species } of SPECIES.filter(k => !k.boss && !k.giant)) for (let seed = 1; seed <= 3; seed++) {
       const F = fight({ foes: [{ species, z: 4 }, ...extra], seed, level: 14 }), done = new Set(); let mine = null, wait = 0;
-      for (let i = 0; i < 60 * 40 && !F.result; i++) {
+      for (let i = 0; i < 60 * 75 /* PLAIN: red ones come seldom now, so longer */ && !F.result; i++) {
         const o = !F.hero.dodge && !F.hero.dodgeCd && wayOut(F), fresh = o && !done.has(o.marks[0]);
         if (fresh && !wait) wait = 1 + (i * 7 + seed * 13) % 50;
         const go = fresh && --wait === 0; if (!fresh) wait = 0;
