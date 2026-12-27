@@ -1,5 +1,6 @@
 // The formulas behind the sounds of a blow (sound_hits.js plays them). Nothing here but numbers, so another thread can work them out too (sound_maker.js).
 import { FALLS, triumph } from './sound_death.js'; // DEATHS
+import { strike } from './sound_strike.js'; // STRIKES
 
 export const RATE = 32000;
 const { sin, cos, PI, min, max, exp, abs, floor, random, pow } = Math, TAU = PI * 2;
@@ -165,6 +166,7 @@ export const ELEMENTS = {
 };
 // Every sample by name: [what it is kept under, how it is made]. The same words go to the other thread.
 export const SAMPLES = {
+  strike: (k, n) => ['k' + k + n, () => strike(k, n)], // STRIKES
   body: (m, s, n) => ['b' + m + s + n, () => thump(m, s, n)], ring: n => ['r' + n, () => ring(n)], low: () => ['low', low], tock: () => ['tock', tock], ping: () => ['ping', ping], snap: () => ['snap', snap], reply: () => ['reply', reply], boom: () => ['boom', boom], stars: () => ['stars', stars], home: () => ['home', home], falls: k => ['f' + k, FALLS[k]], triumph: () => ['triumph', triumph], close: id => ['z' + (CLOSING[id] || 'soft'), () => closing(id)],
   element: k => ['e' + k, ELEMENTS[k]], cry: (id, st, call, n) => ['v' + id + st + call + n, () => cry(id, st, call, n)],
 };

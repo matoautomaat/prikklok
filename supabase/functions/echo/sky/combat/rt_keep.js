@@ -64,7 +64,7 @@ export function openKeep(F, { at, half, level, load = {} }) {
     step() {
       if (H.boss) H.boss.phase = 1 + (H.boss.reign?.phase || 0); // for the hint afterwards
       H.alive = 0; for (const e of F.enemies) if (e.hp > 0) H.alive++;
-      for (const e of F.enemies) if (e.hp > 0 && KINDS[e.species]) { const h = half - Math.min(half / 2, .4 + (e.wide || 0) / 2); e.x = Math.max(at.x - h, Math.min(at.x + h, e.x)); e.z = Math.max(at.z - h, Math.min(at.z + h, e.z)); } // the ground may go on, they do not: nobody leaves his own place
+      for (const e of F.enemies) if (e.hp > 0 && KINDS[e.species]) { const h = half - Math.min(half / 2, .4 + (e.wide || 0) / 2); e.x = Math.max(at.x - h, Math.min(at.x + h, e.x)); e.z = Math.max(at.z - h, Math.min(at.z + h, e.z)); const y = F.floor(e.x, e.z, at.y); if (Number.isFinite(y) && Math.abs(y - e.y) > .42) e.y = y; } // the ground may go on, they do not: nobody leaves his own place, and nobody hangs above its floor or stands in it
       const hot = !!F.player.breeze?.lava; if (hot && !H.hot && F.hero.hp > 0) F.hero.hp = Math.max(1, F.hero.hp - Math.floor(F.hero.max * LAVA)); H.hot = hot; // into the lava: it throws you back (places/demon.js), and never takes the last bit
       if (F.frame % 15 === 1) seat();
       for (let i = F.enemies.length - 1; i >= 0; i--) if (F.enemies[i].called && F.enemies[i].bye && F.frame >= F.enemies[i].bye) F.enemies.splice(i, 1); // the ones that live here stay in the list: their reward is counted from it

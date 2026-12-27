@@ -56,6 +56,7 @@
 .rt-life u,.rt-label u { position:absolute; inset:0; display:block; transform-origin:left; background:#ffeec4; transition:transform .42s cubic-bezier(.5,0,.4,1) .26s }
 .rt-enemy.dazed .rt-stun i { background:#ffcf4a; box-shadow:0 0 6px #ffcf4a }
 .rt-number.hurt { color:#ffb4a0 }
+.rt-number.hurt.plain { font-size:12px; opacity:.9 }
 .rt-number.shield { color:#9adfff }
 .rt-number.heal { color:#79ffb9 }
 /* The four buttons themselves: diamond.css. Here only the small signs above them. */
