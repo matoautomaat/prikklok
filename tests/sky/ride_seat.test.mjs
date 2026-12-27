@@ -9,7 +9,7 @@ import { RIDES, lastStage, rideOf } from '../../web/sky/echo/rules/grow.js';
 import { BY_ID, SPECIES } from '../../web/sky/echo/rules/species.js';
 import { SEATS, seatOf } from '../../web/sky/echo/ride_seat.js';
 import { MORE } from '../../web/sky/echo/ride_dash.js';
-import { P } from '../../web/sky/sim.js';
+import { P, floorAt } from '../../web/sky/sim.js';
 import { makeCourse as castle } from '../../web/sky/places/castle.js';
 
 globalThis.self ??= globalThis;
@@ -124,4 +124,29 @@ test('astride your legs hang down on everybody: arms, wings and a cape are no ba
 
 test('the head of Inkra, Vonkel, Lumi and Oeli stays under your face, standing and running', () => {
   const bad = []; for (const k of ['inkra', 'vonkel', 'lumi', 'oeli']) { const R = rig(k); for (const v of [0, 9]) { R.p.vz = v; R.step(75); const l = []; for (let i = 0; i < 11; i++) { R.step(16); const h = here(R.c.bones.head); l.push(Math.max(-9, ...skin(R.b).out.filter(q => q.z > h.z + 0.05 && Math.abs(q.x - h.x) < 0.09).map(q => q.y)) - h.y); } const top = l.sort((a, b) => a - b)[5]; /* the middle one: now and then it looks up or round */ if (process.env.TOP) console.log(k, v, l.map(q => q.toFixed(2)).join(' ')); if (top > 0.1) bad.push(`${k} ${v}: ${top.toFixed(2)} over your chin`); } R.done(); } assert.deepEqual(bad, []);
+});
+test('no foot in the shell of Dakko and Mosso, no shin in the fur of Trommo while it stands', () => {
+  const bad = []; for (const [k, names] of [['dakko', ['foot_l', 'foot_r']], ['mosso', ['foot_l', 'foot_r']], ['trommo', ['shin_l', 'shin_r', 'foot_l', 'foot_r']]]) { const R = rig(k); R.step(75); const s = skin(R.b); for (const n of names) if (inside(s, here(R.c.bones[n]))) bad.push(`${k} ${n}`); R.done(); } assert.deepEqual(bad, []);
+});
+const touch = (R, r, names) => { const l = names.map(n => here(R.c.bones[n])); return skin(R.b).out.filter(q => l.some(h => h.distanceTo(q) < r)).length; }; // r: how thick you are there
+test('the flower of Lotil opens behind your back, not through it', () => {
+  const L = rig('lotil'); L.step(75); const flower = touch(L, 0.095, ['spine', 'chest']); L.done(); assert.ok(flower < 4, flower + ' points of it in your trunk');
+});
+test('the neck of Theepo stays out of your face in a jump', () => {
+  const T_ = rig('theepo'), { p } = T_; p.vz = 11; T_.step(80); p.vy = 10.3; p.ground = null; let most = 0; for (let i = 0; i < 6; i++) { T_.step(4, () => { p.vy -= 27 * DT; }); most = Math.max(most, touch(T_, 0.1, ['neck', 'head'])); } T_.done(); assert.ok(most < 4, most + ' points of its neck in your face');
+});
+test('who sits in a long dress gathers it: the panels lose their wide hem, so it falls over the knees and does not stand there as a box', () => {
+  const s = readFileSync(new URL('../../web/sky/people.js', import.meta.url), 'utf8'), G = new Function('return ' + s.match(/GATHER = (\{.*?\} \});/)[1])(), body = s.match(/const lap = (.*?);\s*for \(const \[q, y\] of c\.gather\) (.*?;) else/s); assert.ok(G.asami && body, 'the dress is gathered');
+  for (const k of ['x_k0', 'x_k1', 'x_k5']) { const v = G.asami[k]; assert.ok(v[0] < 0.7 && v[1] >= 0.95, k + ': narrow, and as long as it is'); }
+  for (const k of ['x_k0', 'x_k1', 'x_k5', 'x_m0', 'x_m1', 'x_m5']) assert.ok(G.masker[k].length === 3 && G.masker[k][1] <= 0.8, k + ': the robe of the Mask King ends on his thighs and is no box');
+  for (const k of ['x_m0', 'x_m1', 'x_m5']) { const at = (sat, on) => { const q = { scale: { set(...v) { this.v = v; } } }, c = { sat, gather: [[q, G.asami[k]]] }; new Function('c', 'k', `const lap = ${body[1]}; for (const [q, y] of c.gather) ${body[2]}`)(c, on); return q.scale.v; }; assert.deepEqual(at(0, 0), [1, 1, 1], 'standing nothing changes'); assert.ok(at(0, 1)[1] >= 1, 'over the knees'); assert.ok(at(0.4, 1)[1] < 0.75, 'cross-legged it lies in the lap'); }
+});
+test('people see who rides Snippo and Bambas: from the front your face is not behind the mane or the ears', () => {
+  const bad = []; for (const k of ['snippo', 'bambas']) { const R = rig(k), { p } = R; for (const v of [0, P.RUN * RIDES[k].speed]) { p.vz = v; R.step(75); let free = 0, all = 0; for (let i = 0; i < 6; i++) { R.step(7); const S = skin(R.b), h = here(R.c.bones.head), e = V().set(p.x + 0.43, h.y - 0.05, p.z + 3.57);
+    for (const dx of [-0.09, 0, 0.09]) for (const dy of [0.03, 0.11, 0.19]) { const d = V().set(h.x + dx, h.y + dy, h.z + 0.1).sub(e), far = d.length(), ray = new T.Ray(e, d.normalize()); let open = true; for (let j = 0; j < S.index.length && open; j += 3) { const q = ray.intersectTriangle(S.out[S.index[j]], S.out[S.index[j + 1]], S.out[S.index[j + 2]], false, hit); if (q && q.distanceTo(e) < far - 0.02) open = false; } all++; if (open) free++; } }
+    if (free / all < 0.7) bad.push(`${k} ${v.toFixed(0)} m/s: ${Math.round(free / all * 100)}% to be seen`); } R.done(); } assert.deepEqual(bad, []);
+});
+test('Kwaki stays on the ground, running straight, in a bend and over the hills: no toe, no leg and no belly goes through it', () => {
+  const bad = [], land = castle(); for (const [name, om, C] of [['straight', 0], ['bend', 2.2], ['hills', 0, land]]) { const R = rig('kwaki', 1, ...(C ? [C] : [])), { p } = R, run = P.RUN * RIDES.kwaki.speed, floor = (x, z) => C ? floorAt(C, x, z, p.y + 0.6) : 0; if (C) { p.x = -6; p.z = -8; p.y = 1; p.yaw = Math.PI / 2; } const go = () => { p.yaw += DT * om; p.vx = Math.sin(p.yaw) * run; p.vz = Math.cos(p.yaw) * run; p.y = floor(p.x, p.z); }; let low = 0;
+    go(); R.step(60, go); for (let i = 0; i < 24; i++) { R.step(3, go); for (const v of skin(R.b).out) if (v.y < p.y + 0.35) { const y = floor(v.x, v.z); if (Math.abs(y - p.y) < 0.6) low = Math.min(low, v.y - y); } } if (process.env.TOP) console.log(name, low.toFixed(3)); if (low < -0.09) bad.push(`${name}: ${(low * 100).toFixed(0)} cm`); R.done(); } assert.deepEqual(bad, []);
 });
