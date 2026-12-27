@@ -6,16 +6,12 @@
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { compile } from '../echo/beasts/_move.js';
 import { single } from './view_habits.js';
+import { KINDS, KIND_OF } from './rt_strike.js';
 import { kindOf as natureOf, mirror, planOf } from './view_moves.js';
 
 const { sin, cos, PI, min, max, hypot } = Math, TAU = PI * 2;
-export const WIND = .25, KINDS = ['bite', 'claw', 'butt', 'peck', 'slap', 'shot'];
-// What suits each of them. The rules say it too (e.strike.kind); this is for who says nothing.
-export const KIND_OF = {
-  vonkel: 'bite', theepo: 'shot', porsela: 'claw', zijdra: 'shot', bambas: 'claw', mosso: 'claw', vliero: 'peck', tingel: 'shot', dakko: 'claw', geodor: 'butt',
-  lumi: 'bite', inkra: 'bite', kwaki: 'butt', zegella: 'butt', lotil: 'bite', snippo: 'bite', trommo: 'slap', oeli: 'claw', sleet: 'peck', lampio: 'slap',
-  wickimp: 'claw', wickblister: 'butt', wickcantor: 'shot', wickslag: 'butt', wicktoller: 'slap', wicklamp: 'shot', wickpurse: 'slap', wickwarden: 'butt', wicktwin: 'slap', wickkite: 'claw',
-};
+export { KINDS, KIND_OF };
+export const WIND = .25; // which kind suits whom: rt_strike.js, the rules say it too
 export function strikeOf(e) {
   const s = e?.strike; if (!s || !(e.hp > 0) || e.stun > 0 || e.broken > 0) return null;
   return { kind: KINDS.includes(s.kind) ? s.kind : KIND_OF[e.species] || 'bite', t: s.t || 0, wind: s.wind || WIND, back: s.back || .35, side: s.side || 1, n: s.n || 0, key: s };

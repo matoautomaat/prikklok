@@ -52,6 +52,7 @@ export function clash(F, e, list, big = false) { // big: the blow it is about to
   const was = F.blow && F.blow.e !== e && F.blow.e.hp ? F.blow.t - F.t : -9, more = roomFor(F, e), each = SPACE * (1 - SWARM.shut * swarm(F, e)), after = big || F.blow?.big ? each + more : each; // KEEN
   for (const at of list) {
     if (Math.abs(at - was) < after) return true;
+    for (const q of F.enemies) if (q !== e && q.hp > 0 && q.cue?.plain && Math.abs(q.cue.duration - q.cue.t - at) < each + .05) return true; // PLAIN: a normal attack has no sign on the floor, but it falls too
     for (const w of F.warnings) {
       if (w.source === e) continue;
       const room = big || !w.source.cue?.light ? each + more : each, left = w.at - w.source.cue.t, run = w.route ? w.route.range : w.move === 'charge' ? Math.min(w.range, dist(w.source, F.player)) : 0;

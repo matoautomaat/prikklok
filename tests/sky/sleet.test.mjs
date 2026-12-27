@@ -33,11 +33,11 @@ const fight = (id, start, walk) => { // one heavy blow, and somebody who only wa
   }
   assert.ok(q, id + ' never began'); return { hurt, open, warned, move: q.move };
 };
-test('its three blows: more than a second to see, they hit who stays, and miss who walks', () => {
-  for (const k of ['lunge', 'sleetfall', 'whiteout']) assert.ok(KITS.sleet.strings.some(s => s.line.includes(k + '!')), k);
-  const moves = new Set(), aside = (p, e, q, d) => { p.x += d; }, back = (p, e, q, d) => { p.z += d; }, round = (p, e, q, d) => { const a = Math.atan2(p.x - e.x, p.z - e.z) + d / Math.hypot(p.x - e.x, p.z - e.z), r = Math.hypot(p.x - e.x, p.z - e.z); p.x = e.x + Math.sin(a) * r; p.z = e.z + Math.cos(a) * r; };
-  for (const [id, at, walk] of [['lunge', 4, aside], ['sleetfall', 5, back], ['whiteout', 2.2, round]]) {
+test('its two red blows: more than a second to see, they hit who stays, and miss who walks', () => {
+  for (const k of ['lunge', 'whiteout']) assert.ok(KITS.sleet.strings.some(s => s.line.includes(k + '!')), k);
+  const moves = new Set(), aside = (p, e, q, d) => { p.x += d; }, round = (p, e, q, d) => { const a = Math.atan2(p.x - e.x, p.z - e.z) + d / Math.hypot(p.x - e.x, p.z - e.z), r = Math.hypot(p.x - e.x, p.z - e.z); p.x = e.x + Math.sin(a) * r; p.z = e.z + Math.cos(a) * r; };
+  for (const [id, at, walk] of [['lunge', 4, aside], ['whiteout', 2.2, round]]) {
     const stay = fight(id, at), go = fight(id, at, walk); moves.add(stay.move); assert.ok(stay.warned > 1, `${id}: ${stay.warned} s`); assert.ok(stay.hurt > 0, id + ' hits nobody'); assert.equal(go.hurt, 0, id + ' cannot be walked away from'); assert.ok(go.open >= .7, `${id}: open ${go.open} s`);
   }
-  assert.equal(moves.size, 3); // three shapes on the ground, never two alike
+  assert.equal(moves.size, 2); // two shapes on the ground, never two alike
 });

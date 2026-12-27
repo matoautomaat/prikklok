@@ -5,7 +5,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { WHO as THREE } from './hunt-giants.mjs';
 
 // The fourth one: hardly casts, sees late, presses the dodge button late, taps on, and wears what was found some levels ago.
-export const WHO = { ...THREE, clumsy: { rate: 2.2, heed: .5, dodge: .4, react: .5, greedy: .6, spell: .12, ring: .5, late: .1, poor: 1 } };
+export const WHO = { ...THREE, clumsy: { rate: 2.2, heed: .5, dodge: .4, react: .5, greedy: .6, spell: .12, ring: .5, late: .1, poor: 1 }, press: { rate: 5, heed: 0, dodge: 0, react: .4, greedy: 1, spell: 0, ring: 0 } }; // press: only the blow button, sees nothing
 
 const DT = 1 / 60, roll = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 const to = (a, b) => Math.atan2(b.x - a.x, b.z - a.z), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
