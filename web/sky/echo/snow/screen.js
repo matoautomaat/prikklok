@@ -6,7 +6,7 @@ import { maker, spot, box, gem, blend, hex } from '../tales/shapes.js';
 import { picture } from '../../fetch.js';
 import { heightAt } from './land.js';
 import { H, SCREEN as Q } from './places.js';
-const { sin, cos, min, max, abs } = Math, W = 2.1, T = W * 9 / 16, UP = .62, ICE = hex('#a9d9f2'), DEEP = hex('#5f9fd0'), FROST = hex('#eef9ff');
+const { sin, cos, min, max } = Math, W = 2.1, T = W * 9 / 16, UP = .62, ICE = hex('#a9d9f2'), DEEP = hex('#5f9fd0'), FROST = hex('#eef9ff');
 function frameOf(y) {
   const m = maker(), S = spot([Q.x, Q.z], Q.yaw, y), ice = (x, y_, z) => blend(blend(DEEP, ICE, .5 + .5 * sin(x * 5 + y_ * 4)), FROST, .3 + .3 * sin(y_ * 7 + z * 5) ** 2), w = W / 2 + .07, top = UP + T + .07;
   for (const s of [-1, 1]) box(m, S, '#9ed2ef', [s * w, (top + .1) / 2 - .1, 0], [.15, top + .3, .17]); box(m, S, '#cdeafa', [0, top + .02, 0], [W + .42, .13, .2]); box(m, S, '#9ed2ef', [0, UP - .08, 0], [W + .2, .12, .18]);
@@ -20,7 +20,7 @@ export function createScreen(K) {
   pane.position.set(...S.at(0, UP + T / 2, .02)); pane.rotation.y = Q.yaw; G.add(ice, pane); w.scene.add(G);
   async function still() { asked = true; try { const { STILL } = await import('./cinema.js'), i = await picture(STILL.split('?')[0]); if (gone) return; map = new THREE.Texture(i); map.colorSpace = THREE.SRGBColorSpace; map.needsUpdate = true; dark.map = map; dark.needsUpdate = true; } catch { /* then it is only blue ice */ } }
   return {
-    group: G, at: { x: Q.x + sin(Q.yaw) * 1.5, z: Q.z + cos(Q.yaw) * 1.5 }, solids: [{ kind: 'box', name: 'snow screen', x: Q.x, z: Q.z, y: y + UP + T + .2, hx: W / 2 + .2, hz: .1, yaw: Q.yaw, turns: true, h: UP + T + .4 }],
+    group: G, at: { x: Q.x + sin(Q.yaw) * 1.5, z: Q.z + cos(Q.yaw) * 1.5 }, solids: [{ kind: 'box', name: 'snow screen', x: Q.x, z: Q.z, y: y + UP + T + .2, hx: W / 2 + .2, hz: .15, yaw: Q.yaw, turns: true, h: UP + T + .4 }],
     shown(on) { G.visible = on; if (on && !asked) still(); },
     update(dt) { if (!G.visible) return; k = map ? min(1, k + dt) : 0; dark.color.setRGB(.14 + .72 * k, .25 + .61 * k, .44 + .42 * k).multiplyScalar(max(.6, 1 - .35 * (look.U?.night?.value || 0))); },
     dispose() { gone = true; G.removeFromParent(); geo.dispose(); pane.geometry.dispose(); ice.material.dispose(); dark.dispose(); map?.dispose(); },

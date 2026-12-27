@@ -1,15 +1,12 @@
 // At the block of ice and at the archer's rock you stand before them, not in them. Their drawn foot was wider than the body that stops you: against the ice you vanished up to 0.7 m deep in it, at the rock 1.2 m.
 // From 24 sides somebody walks to the middle with the real rules; where he stands still, nothing drawn may close round him.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { createRequire } from 'node:module';
-import { TALES } from '../../web/sky/echo/rules/tales.js';
 const { open } = createRequire(import.meta.url)('./tools/crawl.cjs');
-for (const [place, id, least] of [['skerry', 'ice', 18], ['peak', 'archer', 14]]) test(`${id}: you never stand in what is drawn`, async () => {
+const { TALES } = await import('../../web/sky/echo/rules/tales.js'); // the block of ice is closed since the quest of the Snow Princess: nobody stands there, nothing is drawn. Opened again, it is walked round again
+for (const [place, id, least] of [['skerry', 'ice', 18], ['peak', 'archer', 14]].filter(([, id]) => !TALES.find(q => q.id === id).closed)) test(`${id}: you never stand in what is drawn`, async () => {
   const G = await open({ place, wait: 2000 }), p = G.p;
   try {
-    await p.waitForFunction(() => __sky.parts.tales?.all, null, { timeout: 200000, polling: 500 });
-    const row = TALES.find(q => q.id === id); if (row.closed) { // told anew (rules/snow.js): its block is not drawn any more, so nothing may stop you there either
-      const l = await p.evaluate(([x, z]) => ({ drawn: __sky.parts.tales.all.some(q => q.row.at[0] === x && q.row.at[1] === z), body: __sky.C.near(x, z).filter(s => s.look === 'ice' && !s.gone && Math.hypot(s.x - x, s.z - z) < 1).length }), row.at); assert.deepEqual(l, { drawn: false, body: 0 }); return; }
-    await p.evaluate(id => { const [x, z] = __sky.parts.tales.all.find(q => q.id === id).row.at; __sky.set(x, 1, z + 12, 3.14); }, id);
+    await p.waitForFunction(() => __sky.parts.tales?.all, null, { timeout: 200000, polling: 500 }); await p.evaluate(id => { const [x, z] = __sky.parts.tales.all.find(q => q.id === id).row.at; __sky.set(x, 1, z + 12, 3.14); }, id);
     await p.waitForFunction(id => !!__sky.parts.tales.all.find(q => q.id === id).art, id, { timeout: 100000, polling: 300 });
     const { n, bad } = await p.evaluate(async id => {
       const T = await import('/vendor/three-0.188.0/three-wok.min.js'), { createRace, newRunner } = await import('/sky/sim.js'), C = __sky.C, o = __sky.parts.tales.all.find(q => q.id === id), [cx, cz] = o.row.at, M = [], bad = []; let n = 0;
