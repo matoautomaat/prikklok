@@ -25,11 +25,11 @@ class Gathered extends THREE.BatchedMesh {
   onBeforeRender(...a) { this.follow?.(); super.onBeforeRender(...a); }
 }
 
-export function createGather({ scene, renderer, camera, dress, kin = () => null, mixed = null, most = 16, dot = () => 0, waiting = null, ask = () => null }) {
+export function createGather({ scene, renderer, camera, dress, kin = () => null, mixed = null, most = 16, dot = () => 0, shades = () => true, waiting = null, ask = () => null }) {
   const all = []; let wait = EVERY, off = false, closed = false;
   const shown = o => { let n = o; for (; n && n !== scene; n = n.parent) if (!n.visible) return false; return !!n; };
   const inside = o => { let n = o; while (n && n !== scene) n = n.parent; return !!n; };
-  const places = l => l.reduce((n, o) => n + (o.isInstancedMesh ? o.instanceMatrix.count : 1), 0), M = new THREE.Matrix4(), S = new THREE.Sphere(), V = new THREE.Vector3(), eye = new THREE.Vector3(); let job = null, making = [], shade = renderer.shadowMap?.enabled ?? true;
+  const places = l => l.reduce((n, o) => n + (o.isInstancedMesh ? o.instanceMatrix.count : 1), 0), M = new THREE.Matrix4(), S = new THREE.Sphere(), V = new THREE.Vector3(), eye = new THREE.Vector3(); let job = null, making = [], dark = () => (renderer.shadowMap?.enabled ?? true) && shades(), shade = dark(); /* does a light cast shadows at all? On a simple phone none does, and then it is no difference between two pieces */
   const bin = new Map(), number = new Map(); // of every kin: its paints, so many at a time
   const keyOf = o => { const k = paintOf(o, kin, shade); if (!k) return null; const w = kin(o.material); if (w === null) return k; let n = number.get(o.material); if (n === undefined) { n = bin.get(w) || 0; bin.set(w, n + 1); number.set(o.material, n); } return k + '#' + Math.floor(n / most); };
   const had = new WeakMap(); function* asked(g, map) { let r = had.get(g); if (!r) { had.set(g, r = { l: null }); ask().ask(request(g, HERD, { painted: map })).then(l => { r.l = l.map(f => ({ cell: f.cell, list: f.idx })); }); } while (!r.l) yield true; return r.l.map(f => ({ ...f })); } // made beside the game (thin.js); true: come back later
@@ -65,7 +65,7 @@ export function createGather({ scene, renderer, camera, dress, kin = () => null,
     step(dt, quiet = true) { // quiet: nothing is going on, so there is time to look for new ones
       for (const q of all) if (q.met >= 0 && !q.live && !off && ++q.met > 3 && !waiting(q.b) && q.b.layers.mask) begin(q);
       for (const q of all) if (q.live) for (const i of q.items) if (!i.gone && (i.o.material !== i.material || i.o.geometry !== i.geometry || i.at && i.o.instanceMatrix !== i.at || !entire(i.geometry))) { i.gone = true; i.o.layers.mask = i.mask; }
-      const lit = renderer.shadowMap?.enabled ?? true; if (lit !== shade) { this.clear(); shade = lit; } if (!quiet) return; if (job) { begun(); return; } if ((wait -= dt) > 0) return; wait = EVERY; for (const q of [...all]) if (q.items.every(i => i.gone || !inside(i.o))) drop(q); if (look()) { wait = .1; begun(); }
+      const lit = dark(); if (lit !== shade) { this.clear(); shade = lit; } if (!quiet) return; if (job) { begun(); return; } if ((wait -= dt) > 0) return; wait = EVERY; for (const q of [...all]) if (q.items.every(i => i.gone || !inside(i.o))) drop(q); if (look()) { wait = .1; begun(); }
     },
     clear() { job = null; bin.clear(); number.clear(); for (const q of [...all]) { q.live = false; turn(q); drop(q); } wait = EVERY; }, dispose() { this.clear(); closed = true; },
   };
