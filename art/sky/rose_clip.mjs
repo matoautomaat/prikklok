@@ -20,17 +20,19 @@ const climb = async (D, i) => { await D.p.waitForFunction(() => __sky.parts.rose
 const SCENES = [
   { id: 'midnight', rose: 'midnight', sec: 8, roll: 19, before: async D => { await D.set(44, .5, -14.6, P); await D.nap(3); await D.act(); await D.nap(2); await D.press('.tl-q button'); await D.set(44.9, .5, -15.3, P); await pin(P - .5)(D); await view(null, .08, { dist: 2.5, up: 1.2 })(D); } },
   { id: 'arms', rose: 'moss', sec: 5, roll: 1.2, before: async D => { await lifted(D); await D.set(20, 0, 4, -1.35); await pin(1.85)(D); await view(null, .08, { dist: 2.9, up: 1.15 })(D); }, at: [[0, key('KeyS', 1)], [4.9, key('KeyS', 0)]] },
-  { id: 'carry', rose: 'moss', sec: 5, roll: 1, before: async D => { await lifted(D); await D.set(2.2, 0, 21, P + .08); await pin(P + .08)(D); await view(null, .16)(D); }, at: [[0, key('KeyW', 1)], [4.9, key('KeyW', 0)]] },
-  { id: 'candles', rose: 'dream', sec: 6, roll: 2, before: async D => { await D.set(-8.6, .6, -8.6, 2.6); await pin(2.6)(D); await view(null, .2, { dist: 2.6, up: 1.4 })(D); await D.nap(4); }, at: [[2, key('KeyW', 1)], [3.2, key('KeyW', 0)]] },
-  { id: 'dream', rose: 'dream', sec: 7, roll: 1.5, before: async D => { await climb(D, 0); await view(null, .1)(D); }, at: [[0, key('KeyW', 1)], [6.9, key('KeyW', 0)]] },
-  { id: 'dream2', rose: 'dream', sec: 5, roll: 1.5, before: async D => { await climb(D, 11); await view(null, .02, { dist: 8.5, up: 1.6 })(D); } },
+  { id: 'carry', rose: 'moss', sec: 5, roll: 1, before: async D => { await lifted(D); await D.set(0, 0, 18.5, P); await pin(P)(D); await view(null, .14)(D); }, at: [[0, key('KeyW', 1)], [4.9, key('KeyW', 0)]] },
+  { id: 'candles', rose: 'dream', sec: 6, roll: 2, before: async D => { await D.set(-8.6, .6, -8.6, 2.6); await pin(2.6)(D); await view(null, .2, { dist: 2.6, up: 1.4 })(D); await D.nap(4); }, },
+  { id: 'dream', rose: 'boss', sec: 7, roll: 1.5, before: async D => { await climb(D, 0); await view(null, .1)(D); }, at: [[0, key('KeyW', 1)], [6.9, key('KeyW', 0)]] },
+  { id: 'dream2', rose: 'boss', sec: 5, roll: 1.5, before: async D => { await climb(D, 11); await view(null, .02, { dist: 8.5, up: 1.6 })(D); } },
+  { id: 'her', rose: 'boss', sec: 7, roll: .3, before: async D => { await D.nap(6); await D.act(); } },
+  { id: 'fight', rose: 'boss', sec: 6, roll: 26, before: async D => { await D.nap(6); await D.act(); } },
   { id: 'film1', rose: 'film1', sec: 8, roll: 20 },
   { id: 'film2', rose: 'film2', sec: 14, roll: 46 },
   { id: 'awake', rose: 'awake', sec: 12, roll: 2, before: async D => { await D.set(-2, 0, 17, 3.3); await view(3.3, .16)(D); await D.nap(12); }, at: [[0, key('KeyW', 1)], [11.8, key('KeyW', 0)]] },
 ];
 const only = opt('only')?.split(','), list = SCENES.filter(s => !only || only.includes(s.id)), TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
 const server = createServer((q, a) => { try { const p = resolve(WEB, '.' + decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!p.startsWith(WEB + sep)) throw 0; const b = readFileSync(p); a.writeHead(200, { 'content-type': TYPE[extname(p)] || 'application/octet-stream' }); a.end(b); } catch { a.writeHead(404); a.end(); } }); await new Promise(ok => server.listen(0, '127.0.0.1', ok));
-const b = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] }), HIDE = '.sky>:not(canvas):not(.tl-layer):not([class*="film"]),[class*="film"] button{visibility:hidden!important}', ff = a => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...a]);
+const b = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] }), HIDE = '.sky>:not(canvas):not(.tl-layer):not([class*="film"]),.sky button,.sky-act,.sky-pad{opacity:0!important}', ff = a => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...a]);
 for (const s of list) {
   const N = Math.round(s.sec * FPS), file = i => join(dir, `${s.id}_${String(i).padStart(4, '0')}.jpg`); if (!still && existsSync(file(N - 1))) { console.log(s.id, 'is there'); continue; } const t0 = Date.now();
   const p = await (await b.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true, deviceScaleFactor: still ? 1 : +opt('sharp', 1.5) })).newPage(); p.setDefaultTimeout(240000); p.on('pageerror', e => console.error(s.id, 'page:', e.message)); await p.clock.install();
