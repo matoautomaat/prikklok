@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
+import { createCamera } from '../../web/sky/camera.js';
 import * as E from '../../web/sky/echo/beach/eat.js';
 import { cleanDoing } from '../../web/sky/echo/mates_say.js';
 import { NAMES, bake } from '../../web/sky/echo/lands_sound.js';
@@ -37,4 +38,14 @@ test('the food of somebody who went away does not stay hanging in the air', () =
 test('the sounds are there, soft and short, and the words in both languages', () => {
   for (const n of ['lick', 'crunch', 'munch', 'yum']) { assert.ok(NAMES.includes(n)); const it = bake(n); let r; while (!(r = it.next()).done); assert.ok(r.value.length / 32000 < .8); assert.ok(r.value.every(Number.isFinite)); assert.ok(r.value.some(v => Math.abs(v) > .5)); }
   for (const k of ['eat', 'sit', 'yum', 'light']) assert.ok(E.WORDS[k][0] && /[\u4e00-\u9fff]/.test(E.WORDS[k][1]), k);
+});
+test('the lens comes near within 1.2 s while you eat, does not jump, leaves your turning alone, and is back 1.2 s after you walk', () => {
+  for (const [aspect, sit] of [[844 / 390, false], [844 / 390, true], [390 / 844, false]]) {
+    const cam = createCamera(new THREE.PerspectiveCamera(50, aspect, .1, 500)), N = E.createNear(), p = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: {} }, L = { C: null, snap: true }; let was = null, wasY = 0;
+    const run = (sec, o) => { for (let i = 0; i < sec * 60; i++) { N.step(DT, { biting: false, food: true, sit, away: false, ...o }, cam.now.dist); cam.view = N.view; if (o.away) { p.vz = 3; p.z += p.vz * DT; } cam.follow(p, DT, L); L.snap = false; const d = cam.now.dist, y = cam.now.look; if (was !== null) { assert.ok(Math.abs(d - was) < .25, `a jump of ${d - was}`); assert.ok(Math.abs(y - wasY) < .08, `a jump up or down of ${y - wasY}`); } was = d; wasY = y; } return was; };
+    const far = run(4, {}), yaw = cam.yaw; assert.equal(N.view, null, 'only holding it changes nothing'); assert.ok(far > 5);
+    const in_ = run(1.2, { biting: true }); assert.ok(in_ < 2.7 + .05 * far, `after 1.2 s ${in_}`); assert.equal(cam.yaw, yaw);
+    assert.ok(run(3, {}) < 2.8, 'between two bites it stays'); const out = run(1.2, { away: true }); assert.ok(out > far * .92, `walking ${out} of ${far}`); run(2, { away: true }); assert.equal(N.view, null);
+    p.vz = 0; run(2, {}); run(2, { biting: true }); run(1.5, { food: false }); assert.ok(N.view?.dist, 'you see the Yum'); run(3, { food: false }); assert.equal(N.view, null, 'and then it goes back');
+  }
 });
