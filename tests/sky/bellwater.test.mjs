@@ -80,3 +80,14 @@ test('the ground of the stag is closed: wall, tower or cliff all round, open onl
   assert.deepEqual(strange.map(q => q.map(Math.round)), []); assert.ok(folds.length > 12);
   for (const s of folds) assert.ok(s.y - STAG.y > 1.2, 'too low to stop anybody');
 });
+
+test('what is left out of the picture is never ground you can see', () => {
+  const C = makeCourse(), deck = C.lands[0], upper = C.lands.find(s => s.part === 'upper'); let left = 0;
+  for (let x = -210; x <= 210; x += 3) for (let z = -240; z <= 40; z += 3) for (const s of C.lands) {
+    if (s.sd(x, z) > 0) continue; const y = s.top(x, z), out = C.hides(x, y, z, s); left += out;
+    if (out) assert.ok(C.lands.some(b => b.sd(x, z) < -1.9 && b.top(x, z) > y + .5 && b.top(x, z) - b.h - 2 < y), `ground at ${x}, ${z} (${s.part || 'deck'}) is left out in the open`);
+  }
+  assert.ok(left > 2000, 'nothing is left out any more: ' + left);
+  assert.ok(C.hides(0, deck.top(0, -150), -150, deck), 'the low ground under the high country'); assert.ok(!C.hides(0, upper.top(0, -150), -150, upper), 'the high country itself');
+  assert.ok(!C.hides(0, -9, -150, deck), 'the underside of the deck, that you see from the sky');
+});
