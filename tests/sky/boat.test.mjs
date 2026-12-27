@@ -6,7 +6,7 @@ import { createRace, newRunner, DT } from '../../web/sky/sim.js';
 import { LANDS } from '../../web/sky/courses.js';
 import { HERD } from '../../web/sky/places/turtle.js';
 import { berth, onShip, outline, floorOf, MASTS, CAPTAIN, SEAT, UP2, STERN, BOW, width } from '../../web/sky/echo/ship.js';
-import { drawn } from '../../web/sky/echo/berth.js';
+import { shown } from '../../web/sky/echo/berth.js';
 import { harbourWood, plates, posts, arrive } from '../../web/sky/echo/harbour.js';
 
 const world = async key => {
@@ -55,5 +55,5 @@ test('there is room on the quay for more lands: no two signs in each other', () 
 
 test('the ship is ready when its pieces are joined into one drawing', () => { // gather.js empties the layers of what it joins. The ship took that for "still being made": no button to travel for as long as you played
   const kids = [{ material: {}, layers: { mask: 0 } }, { material: {}, layers: { mask: 0 } }], group = { traverse: f => kids.forEach(f) }, late = new Set([group]), look = { isWaiting: g => late.has(g) };
-  assert.equal(drawn(look, group), false, 'still being made'); late.clear(); assert.equal(drawn(look, group), true, 'joined pieces have no layers of their own');
+  assert.equal(shown(look, group), false, 'still being made'); late.clear(); assert.equal(shown(look, group), true, 'joined pieces have no layers of their own');
 });
