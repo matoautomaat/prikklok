@@ -59,3 +59,14 @@ test('Escape in a film never opens the sheet of the settings behind it, and if t
   assert.equal(run(true), ''); assert.equal(run(false), 'modal,sheet');
   const name = of('echo/settings.js').match(/box\.className = '([\w-]+)'; box\.hidden = true/)[1]; assert.ok(of('combat/diamond.css').split('\n').find(l => l.includes('.rt-film >')).includes(`:not(.${name})`), name);
 });
+
+test('Hot Lines, Starless Hour and Altar of Still Water: a friend who comes in 5 s late is still in the film, and at the same second of its sound', async () => {
+  const { createTrack, clockOf } = await import('../../web/sky/combat/finale_track.js'), { FILES } = await import('../../web/sky/files.js'), engine = of('combat/finale.js');
+  assert.match(engine, /going\.heard = clockOf\(S\.t \+ going\.ahead, def\.slow\)/, 'the sound jumps as far ahead as the picture');
+  for (const id of [60, 64, 65]) {
+    const def = (await import(`../../web/sky/combat/finale_${id}.js`)).default; assert.equal(def.id, id); assert.ok(def.long > 5 + 1.5, id + ' is over before the friend is there'); assert.ok(!def.late || def.late < def.long); assert.ok(def.shots.at(-1).to >= def.long - .01, id + ' has a picture to its end');
+    if (!Object.hasOwn(FILES, `ult/f${id}.mp3`)) { assert.equal(id, 60, id + ' has no sound'); continue; }
+    const began = [], ctx = { currentTime: 7, decodeAudioData: (b, ok) => { ok({ duration: def.long }); }, createBufferSource: () => ({ connect() {}, stop() {}, start: (at, from) => began.push(+(from - (at - 7)).toFixed(3)) }), createGain: () => ({ connect() {}, disconnect() {}, gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} } }) };
+    const track = createTrack({ tap: { ctx, sfx: {} } }, { get: async () => new ArrayBuffer(8) }), at = clockOf(5, def.slow) - (def.lead || 0); track.unpack(id); for (let i = 0; i < 50 && !track.ready(id); i++) await new Promise(ok => setTimeout(ok, 2)); assert.ok(track.start(id, at)); assert.deepEqual(began, [+at.toFixed(3)]); track.stop();
+  }
+});
