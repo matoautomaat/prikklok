@@ -4,6 +4,13 @@ const { PI, sin, cos, max, min, abs, floor, hypot, round } = Math, TAU = PI * 2,
 export const SNOW = 0xf1f6ff, SNOWS = 0xb9cbf0, MOSS = 0x8ba060, GREY = [0x85858d, 0x74757f, 0x97969b, 0x686973, 0x8b8681];
 // triangles, each with a normal of its own
 export function facets() { const P = [], K = [], c = new T.Color(); return { tri(a, b, d, ...cs) { P.push(...a, ...b, ...d); for (let i = 0; i < 3; i++) { c.set(cs[i] ?? cs[0]); K.push(c.r, c.g, c.b); } }, get n() { return P.length / 9; }, done() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(K, 3)); g.computeVertexNormals(); return g; } }; }
+// faces that meet at a blunt angle take one light together, so a wall is one wall and not folded paper; a real edge (a rib, a ledge) stays sharp
+function weld(g, blunt) {
+  const P = g.attributes.position.array, N = g.attributes.normal.array, at = new Map(), F = [], n = P.length / 3; for (let i = 0; i < n; i += 3) { const o = i * 3, x = P[o + 3] - P[o], y = P[o + 4] - P[o + 1], z = P[o + 5] - P[o + 2], X = P[o + 6] - P[o], Y = P[o + 7] - P[o + 1], Z = P[o + 8] - P[o + 2]; F.push(hypot(y * Z - z * Y, z * X - x * Z, x * Y - y * X)); }
+  const key = i => round(P[i * 3] * 50) + ' ' + round(P[i * 3 + 1] * 50) + ' ' + round(P[i * 3 + 2] * 50), keys = Array.from({ length: n }, (_, i) => key(i)); keys.forEach((k, i) => at.has(k) ? at.get(k).push(i) : at.set(k, [i])); const out = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { let x = 0, y = 0, z = 0; for (const j of at.get(keys[i])) { const c = N[i * 3] * N[j * 3] + N[i * 3 + 1] * N[j * 3 + 1] + N[i * 3 + 2] * N[j * 3 + 2]; if (c < blunt) continue; const w = Math.sqrt(F[floor(j / 3)]); x += N[j * 3] * w; y += N[j * 3 + 1] * w; z += N[j * 3 + 2] * w; } const l = hypot(x, y, z) || 1; out[i * 3] = x / l; out[i * 3 + 1] = y / l; out[i * 3 + 2] = z / l; }
+  g.setAttribute('normal', new T.Float32BufferAttribute(out, 3)); return g;
+}
 const mix = (a, b, k) => new T.Color(a).lerp(new T.Color(b), max(0, min(1, k)));
 const up = (a, b, d) => { const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], X = d[0] - a[0], Y = d[1] - a[1], Z = d[2] - a[2], nx = y * Z - z * Y, ny = z * X - x * Z, nz = x * Y - y * X; return ny / (hypot(nx, ny, nz) || 1); };
 
@@ -48,11 +55,14 @@ export function crag(seed, H, R, { low = false, cut = 0, apart = 0, slim = 1.12,
   const net = U.map((_, k) => Array.from({ length: n }, (_, j) => at(k, j))), lies = net.map((l, k) => l.map((p, j) => { // how much snow lies on a corner: more as you go up, more where it is not steep, most in a gully. Worked out over the neighbours, so it flows
     const e = net[max(0, k - 1)][j], o = net[min(last, k + 1)][j], y = up(net[k][(j + n - 1) % n], net[k][(j + 1) % n], o), y2 = up(net[k][(j + 1) % n], net[k][(j + n - 1) % n], e), flat = max(0, (abs(y) + abs(y2)) / 2), u = p[1] / H; return u < from * .35 ? 0 : min(1, .78 * soft(from * .8, dome ? 1 : from + .62, u) + .75 * soft(.3, .75, flat) * soft(from * .35, from + .15, u) + (j % 2 ? .1 : 0) * soft(from, 1, u) + .35 * soft(.8, .95, u)); }));
   const ROCK = [0x6f707b, 0x5d5f6c, 0x82828a, 0x676772, 0x787370], DARK = new T.Color(0x2b2e40);
-  for (let k = 0; k < last; k++) for (let j = 0; j < n; j++) { const A = net[k][j], B = net[k][(j + 1) % n], D = net[k + 1][j], G = net[k + 1][(j + 1) % n], flip = some(seed + j * 3 + k) < .5, base = new T.Color(ROCK[floor(some(seed + j * 7 + (k >> 1) * 3) * 5)]).lerp(new T.Color(ROCK[(k >> 1) % 5]), .4), deep = (q, jj) => (((jj + n) % n) % 2 ? q.clone().lerp(DARK, .42) : q);
+  for (let k = 0; k < last; k++) for (let j = 0; j < n; j++) { const A = net[k][j], B = net[k][(j + 1) % n], D = net[k + 1][j], G = net[k + 1][(j + 1) % n], flip = fold(A, B, G, D) > fold(B, G, D, A),  base = new T.Color(ROCK[floor(some(seed + j * 7 + (k >> 1) * 3) * 5)]).lerp(new T.Color(ROCK[(k >> 1) % 5]), .4), deep = (q, jj) => (((jj + n) % n) % 2 ? q.clone().lerp(DARK, .42) : q);
     for (const [p, js] of flip ? [[[A, B, D], [j, j + 1, j]], [[B, G, D], [j + 1, j + 1, j]]] : [[[A, B, G], [j, j + 1, j + 1]], [[A, G, D], [j, j + 1, j]]]) { const ks = flip ? (p[1] === B && p[2] === D ? [k, k, k + 1] : [k, k + 1, k + 1]) : p[1] === B ? [k, k, k + 1] : [k, k + 1, k + 1]; F.tri(...p, ...p.map((v, i) => mix(deep(base, js[i]), SNOW, lies[ks[i]][(js[i] + n) % n]))); } }
   { const c = [0, 0, 0]; for (let j = 0; j < n; j++) { const a = net[last][j]; for (let i = 0; i < 3; i++) c[i] += a[i] / n; } c[1] = max(c[1], H) + H * .02; for (let j = 0; j < n; j++) F.tri(net[last][j], net[last][(j + 1) % n], c, SNOW); }
-  return F.done();
+  return weld(F.done(), .5);
 }
+// four corners are cut in two along the line that folds them least: fold(a, b, c, d) is how much a-b-c and a-c-d lean from each other
+const face = (a, b, d) => { const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], X = d[0] - a[0], Y = d[1] - a[1], Z = d[2] - a[2], n = [y * Z - z * Y, z * X - x * Z, x * Y - y * X], l = hypot(...n) || 1; return n.map(q => q / l); };
+const fold = (a, b, c, d) => { const p = face(a, b, c), q = face(a, c, d); return 1 - p[0] * q[0] - p[1] * q[1] - p[2] * q[2]; };
 const soft = (a, b, x) => { x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const foot = (g, x, z, r) => min(g(x + r, z), g(x - r, z), g(x, z + r), g(x, z - r));
 export function splitPeak({ E, g, low, part, stone }) {

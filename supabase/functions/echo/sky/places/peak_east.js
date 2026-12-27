@@ -76,7 +76,7 @@ export const STONES = (() => { const o = []; for (let i = 0; i < 900 && o.length
   for (let i = 0; i < 90; i++) { const l = lines[2 + (i & 1)], p = l[floor(some(i) * (l.length - 1))], e = 4.5 + 6 * some(i + 60), a = some(i + 90) * TAU, x = p[0] + sin(a) * e, z = p[1] + cos(a) * e, s = .7 + 1.4 * some(i + 30); if (x < 70 || s > 1.1 && road(x, z) < 6 + s || !room(x, z, s)) continue; o.push([x, z, s, a]); } return o; })();
 
 export function eastOf(C, K, { top }) {
-  const D = DAUGHTER, e = C.east = K.land({ x: D.x, y: 0, z: D.z, blobs: BLOBS.map(([x, z, r]) => [x - D.x, z - D.z, r]), h: 8, ragged: .5 }); e.area = 'camp'; e.vast = true; e.plain = .34; e.top = heightOf; C.big = { key: 'peak', size: 1 };
+  const D = DAUGHTER, e = C.east = K.land({ x: D.x, y: 0, z: D.z, blobs: BLOBS.map(([x, z, r]) => [x - D.x, z - D.z, r]), h: 8, ragged: .5 }); e.area = 'camp'; e.vast = e.afar = true; e.plain = .34; e.top = heightOf; C.big = { key: 'peak', size: 1 };
   K.water(0, LAKE.y, 0, LAKE.blobs); for (const [k, l] of Object.entries(ROADS)) { const c = curve(l).filter((_, i, a) => i % 3 === 0 || i === a.length - 1); K.path(1.9, ...c.map(p => [p[0], p[1]])); C.trails.push({ from: k, to: k, w: 1.9, east: true, pts: c.map(([x, z]) => [x, heightOf(x, z), z]) }); }
   C.tones = TONES; C.fields = FIELDS; C.crag = { x: 54, y: 14 }; C.skyOff = x => 1 + 1.3 * step((x - 48) / 50); C.young = { ...D, rim: .55 }; C.ground = (x, z) => (x > 50 && e.sd(x, z) < 0 ? heightOf(x, z) : top(x, z));
   const post = (x, z, r, h, y = heightOf(x, z)) => K.cyl(x, y + h, z, r, { look: 'none', h: h + 1 });

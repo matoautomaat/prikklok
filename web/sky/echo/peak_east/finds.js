@@ -11,7 +11,7 @@ const TALES = ['pe.tale1', 'pe.tale2', 'pe.tale3'];
 
 // a trough of ice from a to b, straight along z
 function chute({ x, z0, z1, y0, y1, w }, n) {
-  const F = facets(), row = [[-w - .42, -.75, DEEP], [-w - .4, .5, SNOW], [-w - .1, .52, SNOW], [-w + .22, .05, ICE], [0, -.02, 0xdff3fb], [w - .22, .05, ICE], [w + .1, .52, SNOW], [w + .4, .5, SNOW], [w + .42, -.75, DEEP]];
+  const F = facets(), row = [[-w - .42, -.75, 0x9acce2], [-w - .4, .5, SNOW], [-w - .1, .52, SNOW], [-w + .22, .05, ICE], [0, -.02, 0xdff3fb], [w - .22, .05, ICE], [w + .1, .52, SNOW], [w + .4, .5, SNOW], [w + .42, -.75, 0x9acce2]];
   const at = (i, k) => { const u = i / n, [X, Y] = row[k]; return [x + X * (1 + (k % 8 ? 0 : .1 * some(i * 3 + k))), y0 + (y1 - y0) * u + Y + (k === 0 || k === 8 ? -.5 * some(i * 7 + k) : 0), z0 + (z1 - z0) * u]; };
   for (let i = 0; i < n; i++) for (let k = 0; k + 1 < row.length; k++) { const a = at(i, k), b = at(i, k + 1), c = at(i + 1, k), d = at(i + 1, k + 1), p = row[k][2], q = row[k + 1][2]; F.tri(a, c, b, p, p, q); F.tri(b, c, d, q, p, q); } return F.done();
 }
