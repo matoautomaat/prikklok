@@ -175,7 +175,7 @@ export const FILES = {
   'party_train.pack': '99c5cf542d10ey',
   'party_wok.pack': 'a65c1aecdfh56',
   'peak/cinder.webp': '081dda2a37sp4',
-  'peak/cowroad.pack': 'da48eec3db725k',
+  'peak/cowroad.pack': '842f03863777ws',
   'peak/horngate.pack': '55bfaf174e60zh',
   'peak.pack': '0a3952178crmqe',
   'people/asami_0.webp': '97f1ccc3e2xtc',

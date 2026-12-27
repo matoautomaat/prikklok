@@ -33,7 +33,7 @@ export async function dressRoad(X, { cow, group, slag = [], pack = () => null })
     if (what === 'beam') lay('beam', s.x, s.y, s.z, 0, s.hx / 1.8, 1, s.hz / 4.4);
     if (what === 'plate') { lay('tile', s.x, s.y, s.z); lay('press_frame', s.x, s.y, s.z); }
     if (what === 'ridge') lay('ridge', s.x, s.y - 11, s.z, PI / 2 + (i % 2 ? PI : 0), 1.04, 1, 1.1);
-    if (what === 'middle') lay('middle', s.x, s.y - 2.6, s.z, 0, s.hx / 6.8, 1, 1);
+    if (what === 'middle') { lay('middle', s.x, s.y - 2.6, s.z, 0, s.hx / 6.8, 1, 1); w.opens?.(new THREE.Group(), Array.from({ length: 9 }, (_, k) => ({ x: s.x + s.hx * (k / 4 - 1), y: 0, z: s.z }))); } // the lens goes past it: between the two of you it opens round you
     if (what === 'bridge') lay('bridge', s.x, s.y, s.z, 0, s.hx / 7.5, 1, 1);
     if (what === 'court' || what === 'hall') for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) lay('tile', s.x + s.hx * (a - 1.5) / 2, 0, s.z + s.hz * (b - 1) / 1.5, 0, s.hx / 8, 1, s.hz / 5.25);
     if (what === 'wall') { // the walls beside a gate are the gate itself

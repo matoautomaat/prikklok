@@ -74,8 +74,8 @@ test('a marker that follows nextOnRoad leads over the road, gate after gate, nev
   assert.deepEqual(seen, ['fore', 'road', 'stone', 'g2', 'forge', 'g3']); assert.ok(me.x < -219); assert.equal(nextOnRoad({ x: YARD.x, z: YARD.z }), null); assert.equal(nextOnRoad({ x: 0, z: 0 }, true).at, 'lift');
 });
 
-test('a rock never pushes the lens onto your head: only what is fixed or can crush you stops it', () => {
-  const C = course(), rocks = C.cow.parts.filter(q => q.what === 'rock').map(q => q.s); assert.equal(rocks.length, 5); assert.ok(C.cow.lens.length > 10); assert.ok(rocks.every(s => !C.cow.lens.includes(s)));
+test('a rock or the low wall of the hall never pushes the lens onto your head: only what is high or can crush you stops it', () => {
+  const C = course(), rocks = C.cow.parts.filter(q => q.what === 'rock' || q.what === 'middle').map(q => q.s); assert.equal(rocks.length, 6); assert.ok(C.cow.lens.length > 10); assert.ok(rocks.every(s => !C.cow.lens.includes(s)));
 });
 
 test('nobody is ever locked in: from the inside each gate opens, from the outside it asks for its rocks', async () => {

@@ -157,7 +157,12 @@ def parts(new, dull, r):
     # ---- masonry
     M = new('court_wall', light=.8); M.put('wall', (0, -4, 0), None, (1.5, 3.15, 1.1), dull()).put('wall', (0, 8.3, 0), None, (1.42, .2, 1.45), 1.15*dull()); M.put('pier', (-2.9, -4, .75), None, (1.1, 2.9, 1.1), dull()); M.put('fire', (.3, 3.1, .60), None, (.16, 1.1, 1.), 1.); [M.put('spike', (x, 9., .3), ry(-90) @ rz(-14), (.9, 1.1, .9), 1.) for x in (-1.6, 1.4)]           # 5.8 wide: put them side by side
     M = new('mouth', light=.85); M.put('fire', (0, .0, .1), None, (1.6, 1.3, 1.), 1.); [M.put('girder', (s*1.55, -.2, .55), None, (.8, .56, .9), dull()) for s in (-1, 1)]; M.put('girder', (-1.9, 3.1, .6), rz(-90), (.9, .59, 1.), dull()); [M.put('mask', (0, 4.7, .62), t, (.95, .95, 1.5), 1.7) for t in (None, FLIP)]   # a furnace mouth in a wall, 2.6 wide: there a rock goes in
-    M = new('middle', light=.85); [M.put('wall', (-4.55+4.55*i, -.1, 0), None, (1.17, .68, .75), dull()) for i in range(3)]; [M.put('head', (-6.4+6.4*i, 2.4, 0), None, (.62, .4, .8), dull()) for i in range(3)]; [M.put('mask', (4.55*(i-1), 1.55, .50), t, (.62, .62, 1.2), 1.6) for i in range(3) for t in (None, FLIP)]
+    # between the two rocks: a low foot of stone and an iron fence, so that you see the other one push. 14 wide, 2.6 high
+    M = new('middle', light=.85, ground=False); [M.put('wall', (-4.55+4.55*i, -.1, 0), None, (1.17, .17, .75), dull()) for i in range(3)]
+    for x in (-6.75, -2.25, 2.25, 6.75): M.put('girder', (x, .3, 0), None, (.62, .34, .8), dull()); M.put('head', (x, 2.38, 0), None, (.40, .26, .52), dull())
+    for y, k in ((2.32, .42), (1.02, .34)): M.put('girder', (-6.8, y, 0), rz(-90), (k, 2.125, k), dull())
+    for x in (-5.65, -4.5, -3.35, -1.15, 0, 1.15, 3.35, 4.5, 5.65): M.put('strap', (x, .5, 0), None, (.36, .66, .9), dull())
+    [M.put('mask', (x, 1.45, .22), t, (.40, .40, 1.), 1.6) for x in (-6.75, 6.75) for t in (None, FLIP)]
     # ---- the third gate: stone, two channels where the rocks go in; free 5.4, 6 high. gate3_door: two halves that slide apart
     G = new('gate3', light=.75)
     for s in (-1, 1):
@@ -167,7 +172,7 @@ def parts(new, dull, r):
     G.put('wall', (0, 6.0, .0), None, (2.7, .72, 1.5), dull()).put('face', (0, 9.9, .15), None, (1.75, 1.45, 1.6), 1.1)
     D = new('gate3_door', light=.85, ground=False); D.put('slab', (0, 0, 0), None, (.0001+1.34, 3., 1.2), 1.1*dull()); [D.put('strap', (-1.3, y, .14), rz(-90), (1.4, .93, 1.4), dull()) for y in (.8, 5.1)]; D.put('head', (.85, 2.4, .2), None, (.42, .8, .45), dull())                 # 2.7 wide, 0 in its middle: once at x -1.35, once turned over at 1.35
     # ---- what hangs and rides
-    M = new('chain', light=1., ground=False); chain(M, (0, 0, 0), (0, -8.4, 0), 0, .85, 8, 1.25); M.put('head', (0, -9.4, 0), None, (.62, .5, .75), 1.)                                                    # 0 = where it hangs, 9.4 long
+    M = new('chain', light=1., ground=False); chain(M, (0, 0, 0), (0, -10.6, 0), 0, .52, 16, 1.25); M.put('head', (0, -11.1, 0), None, (.34, .26, .40), 1.)                                                    # 0 = where it hangs; you hang on it down to 9.4: the weight below your feet
     M = new('lift', light=1., ground=False); M.put('raft', (0, 0, 0), None, (1.7, 1.2, 1.7), 1.); [chain(M, (x*1.25, -.05, z*1.25), (0, 5.2, 0), 0, .5, 5, 1.2, True, 'ring') for x, z in ((1, 1), (-1, 1), (1, -1), (-1, -1))]; [M.put('spike', (np.cos(a)*1.45, -.05, np.sin(a)*1.45), ry(-np.degrees(a)), .75, 1.) for a in (.0, 1.57, 3.14, 4.71)]
     M = new('bridge', light=.85, ground=False)                                                                                                                                                         # 15 long (x), 4.2 wide
     for i in range(5): M.put('slab', (-6.+3*i, -.18, -2.1), rx(90), (1.48, 2.1, 1.1), dull()); M.put('girder', (-6.+3*i, -.5, -2.3), rx(90), (.5, .72, .5), dull(), i % 2 == 0)
