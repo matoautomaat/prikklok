@@ -33,26 +33,31 @@ def mask(poly, soft=.12): im = Image.new('L', (PW, PH)); ImageDraw.Draw(im).poly
 def stroke(c, soft=.10): d = np.gradient(c[:, :2], axis=0); n = np.stack([-d[:, 1], d[:, 0]], 1) / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9); w = np.maximum(c[:, 2:3], 0) / 2; return mask(np.concatenate([c[:, :2] + n * w, (c[:, :2] - n * w)[::-1]]), soft)
 both = lambda f: sum(f(s) for s in (-1, 1)); blob = lambda x, y, a, b: np.exp(-((XX - x) / a) ** 2 - ((YY - y) / b) ** 2)
 def over(im, m, col): return im + (np.asarray(col, float) - im) * np.clip(m, 0, 1)[..., None]
+LINE_X, LINE_Y = (0, 7, 18, 31, 42, 50.5, 56.5, 61), (1676, 1671, 1664, 1654.5, 1641, 1627, 1611, 1592) # her hair begins here, parted in the middle: lower than it was, so her forehead is not so bare
+def fringe(im): # painted hair above that line; the strands run along it, from the part down to her temples
+    above = YY - np.interp(abs(XX), LINE_X, LINE_Y); along = abs(XX) + (1676 - YY) * .6; side = np.where(XX < 0, 1.7, 0); n = lambda f, g, o: np.sin(above * f + np.sin(along * g + o + side) * 1.5 + o + side)
+    im = over(im, st(-9, .4, above) * .46, LILAC); wob = .5 * np.sin(along * .55 + side) + .35 * np.sin(along * 1.3 + side); hair = A(229, 225, 239) + (n(1.5, .10, 0) * 7 + n(3.3, .07, 2) * 5 + n(.55, .05, 1) * 6)[..., None] * A(1, 1, .75); hair = hair - (st(2.2, 0, above) * 20)[..., None] * A(1, 1, .7); hair = hair - (st(3.0, .2, abs(XX)) * st(1660, 1672, YY) * 34)[..., None] * A(1, 1, .8)
+    return im + (hair.clip(0, 252) - im) * st(-.5, .5, above + wob)[..., None]
 def skin():
     im = np.broadcast_to(FAIR, (PH, PW, 3)).copy(); ex, ey = EYE; ax = abs(XX)
     im = over(im, both(lambda s: blob(s * 35, 1594, 11, 5.5)) * .34, BLUSH); im = over(im, blob(0, NOSE + 6, 9, 4) * .12, BLUSH) # blush: small and low
     # shadow, so she is not flat: under the fringe, on one side of her face, along the jaw (that makes it slim) and under the chin
-    hair = np.interp(YY, (1590, 1606, 1622, 1637, 1652, 1667, 1679), (61, 61, 59, 54, 45, 34, 20)); im = over(im, st(-15, 1, ax - hair) * st(1596, 1622, YY) * .46, LILAC); im = over(im, st(1652, 1676, YY) * .34, LILAC)
+    hair = np.interp(YY, (1590, 1606, 1622, 1637, 1652, 1667, 1679), (61, 57, 52, 44, 33, 14, 4)); im = over(im, st(-15, 1, ax - hair) * st(1596, 1622, YY) * .46, LILAC); im = over(im, st(1650, 1676, YY) * .22, LILAC)
     im = over(im, st(16, 60, -XX) * st(1606, 1588, YY) * .42, LILAC); jaw = np.interp(YY, (1534, 1542, 1552, 1564, 1580, 1600), (15, 23, 32, 40, 48, 56)); im = over(im, st(-5, 7, ax - jaw) * st(1612, 1590, YY) * .52, A(214, 170, 190)); im = over(im, blob(0, 1537, 30, 6) * .30, LILAC)
     im = over(im, both(lambda s: blob(s * 13, ey + 3, 5, 12)) * .24, A(222, 172, 186)); im = over(im, both(lambda s: blob(s * ex, ey + 9, 18, 6)) * .34, A(228, 176, 190)) # round the eyes
     im = over(im, blob(-3.6, NOSE + 11, 2.6, 11) * .30, A(222, 172, 186)); im = over(im, blob(1.0, NOSE + 5.5, 1.5, 3.6) * .70, A(255, 248, 244)) # the bridge of the nose: shade on one side, light on the tip
-    im = over(im, blob(0, NOSE - 2.6, 3.4, 1.1) * .55, A(206, 138, 150)); return over(im, blob(26, 1599, 9, 4) * .28, A(255, 244, 238))
+    im = over(im, blob(0, NOSE - 2.6, 3.4, 1.1) * .55, A(206, 138, 150)); return fringe(over(im, blob(26, 1599, 9, 4) * .28, A(255, 244, 238)))
 def brows(im):
     for s in (-1, 1):
-        im = over(im, stroke(curve((s * 9, 1634.6, 1.4), (s * 15, 1636.8, 3.5), (s * 24, 1638.5, 3.5), (s * 34, 1638.0, 2.5), (s * 43, 1634.6, .2)), .3) * .74, A(150, 138, 164))
-        for k in range(9): x = 9.5 + k * 3.4; y = np.interp(x, (9, 15, 24, 34, 43), (1634.4, 1636.6, 1638.3, 1637.8, 1634.6)); im = over(im, stroke(curve((s * x, y - .9, .1), (s * (x + 3), y + .7, .5), (s * (x + 7), y + .9 - k * .16, .1)), .12) * .24, A(112, 100, 130)) # single hairs
+        im = over(im, stroke(curve((s * 7.8, 1634.9, 1.5), (s * 14, 1636.5, 4.0), (s * 24, 1637.6, 4.4), (s * 34, 1637.0, 3.1), (s * 43.5, 1633.4, .2)), .3) * .74, A(150, 138, 164))
+        for k in range(9): x = 9.5 + k * 3.4; y = np.interp(x, (9, 15, 24, 34, 43), (1634.7, 1636.2, 1637.4, 1636.8, 1633.4)); im = over(im, stroke(curve((s * x, y - .9, .1), (s * (x + 3), y + .7, .5), (s * (x + 7), y + .9 - k * .16, .1)), .12) * .24, A(112, 100, 130)) # single hairs
     return im
 TOP = ((13.6, -5.4), (17.2, -1.0), (22.5, 3.0), (29, 5.0), (36, 4.9), (42.4, 3.0), (47.2, .5)); LOW = ((47.2, .5), (44.6, -3.9), (38, -6.9), (30, -7.6), (21.5, -7.0), (13.6, -5.4)) # a long, calm eye; the outer corner a little higher
 def eyes(im):
     ey = EYE[1]
     for s in (-1, 1):
         q = lambda P, w: curve(*[(s * x, ey + y, v) for (x, y), v in zip(P, w)]); up, lo = q(TOP, [0] * 7), q(LOW, [0] * 6); hole = mask(np.concatenate([up, lo]), .14); e = np.broadcast_to(A(250, 246, 251), im.shape).copy(); e = over(e, st(-1, 6, YY - ey) * .75, A(178, 164, 204))
-        cx, cy = s * 31.2, ey - .5; RX, RY = 10.0, 10.8; r = np.hypot((XX - cx) / RX, (YY - cy) / RY); a = (YY - cy) / RY; g_ = st(.45, -.70, a)[..., None]; iris = A(84, 74, 112) * (1 - g_) + A(214, 204, 230) * g_ # grey lilac: dark above, bright below
+        cx, cy = s * 31.2, ey - .5; RX, RY = 11.5, 11.8; r = np.hypot((XX - cx) / RX, (YY - cy) / RY); a = (YY - cy) / RY; g_ = st(.22, -.72, a)[..., None]; iris = A(84, 74, 112) * (1 - g_) + A(214, 204, 230) * g_ # grey lilac: dark above, bright below
         ang = np.arctan2(YY - cy, XX - cx); iris *= (1 + .06 * np.sin(ang * 19) * st(.35, .8, r))[..., None]; iris = over(iris, st(.80, .99, r) * .80, A(80, 66, 104)); iris = over(iris, st(1.05, .85, np.hypot((XX - cx) / 3.4, (YY - cy) / 4.6)) * .88, A(50, 40, 70)); iris = over(iris, blob(cx, cy - 6.0, 5.2, 1.9) * .80, A(255, 240, 238))
         e = e + (iris - e) * st(1.02, .96, r)[..., None]; e = over(e, st(.8, 4.8, YY - ey) * .50, A(66, 50, 88)); im = im + (e - im) * hole[..., None]
         im = over(im, stroke(q(((17.5, 4.2), (23, 7.8), (30, 9.5), (37.5, 9.0), (45, 6.0)), (.1, .6, .75, .6, .1)), .16) * .70, A(176, 118, 138)) # the fold
@@ -79,9 +84,9 @@ def sing(im):
     y = LIP; YY, XX = y + (globals()['YY'] - y) / .68, globals()['XX'] / .68; blob = lambda x, y, a, b: np.exp(-((XX - x) / a) ** 2 - ((YY - y) / b) ** 2); hole = np.concatenate([curve((-8.2, y + .8, 0), (-4, y + 2.7, 0), (0, y + 2.5, 0), (4, y + 2.7, 0), (8.2, y + .8, 0)), curve((8.2, y + .8, 0), (5.2, y - 5.2, 0), (0, y - 7.4, 0), (-5.2, y - 5.2, 0), (-8.2, y + .8, 0))]); m = mask(np.c_[hole[:, 0] * .68, y + (hole[:, 1] - y) * .68], .16); rim = np.clip(nd.gaussian_filter(m, 1.0 * D) * 2.6, 0, 1)
     im = over(im, rim * .60, A(236, 146, 148)); inside = np.broadcast_to(A(134, 58, 74), im.shape).copy(); inside = over(inside, blob(0, y - 6.6, 5.4, 3.0) * 1.0, A(226, 126, 132)); inside = over(inside, st(y + .6, y + 1.2, YY) * st(6.4, 5.6, abs(XX)), A(252, 246, 246)); return im + (inside - im) * m[..., None]
 
-# thin loose locks from her temples along both cheeks (x, y, how wide), not the same on both sides
-HAIR = .6; LOCKS = [((19, 1672, .8), (36, 1658, 2.6), (50, 1634, 3.4), (55, 1606, 3.2), (50, 1580, 2.6), (42, 1558, 1.8), (41, 1540, .2)), ((26, 1668, .6), (43, 1650, 1.6), (56, 1624, 2.2), (59, 1596, 2.0), (55, 1570, 1.4), (50, 1552, .2)), ((12, 1673, .4), (27, 1661, .9), (41, 1642, 1.1), (50, 1618, 1.0), (49, 1596, .2)),
-    ((-19, 1672, .8), (-37, 1657, 2.4), (-52, 1632, 3.0), (-56, 1602, 2.8), (-51, 1576, 2.2), (-45, 1556, 1.4), (-45, 1544, .2)), ((-24, 1669, .6), (-44, 1648, 1.5), (-57, 1620, 2.0), (-60, 1590, 1.8), (-56, 1562, .2))]
+# two soft loose locks from the part along her temples to the jaw, and a thin one beside each: under 200 triangles (x, y, how wide), not the same on both sides
+HAIR = .6; LOCKS = [(20, 3, ((8, 1675, 1.0), (21, 1667, 3.6), (36, 1654.5, 4.8), (48, 1636, 5.4), (54, 1612, 5.0), (52, 1588, 4.2), (46, 1564, 3.0), (42, 1540, .3))), (20, 3, ((-8, 1675, 1.0), (-22, 1666, 3.4), (-38, 1652, 4.8), (-50, 1632, 5.0), (-55, 1606, 4.6), (-52, 1582, 3.6), (-47, 1560, 2.4), (-46, 1545, .3))),
+    (12, 2, ((24, 1664, .4), (42, 1645, 1.1), (50, 1622, 1.2), (49, 1598, 1.0), (45, 1580, .2))), (12, 2, ((-30, 1660, .4), (-47, 1640, 1.0), (-59, 1610, 1.2), (-59, 1580, 1.0), (-54, 1556, .2)))] # how many points long, how many across, the way
 
 def main(show=None):
     extras, parts = read(old('tales_eira.pack')); src = np.asarray(Image.open(io.BytesIO(old('tales_eira.webp'))).convert('RGB'), float); names = [b[0] for b in extras['bones']['human']]; rest = A(*extras['folk']['eira']['rest']); near = parts[0]; ix = names.index
@@ -105,7 +110,7 @@ def main(show=None):
     tiles = dict(eyes=(closed, 0, (10.5, 1606.5, 58.5, 1639.5)), smile=(smile, 352, (-22, 1551.5, 22, 1573.5)), talk=(song, 704, (-22, 1551.5, 22, 1573.5))); tw, th = 304, 240; strip = np.broadcast_to(FAIR, (H - BODY - LAB, W, 3)).copy(); K = {}
     for n, (im, u0, (a, b, c, d)) in tiles.items(): gy, gx = np.mgrid[0:th, 0:tw]; strip[8:8 + th, u0 + 8:u0 + 8 + tw] = pick(im, a + (gx + .5) / tw * (c - a), d - (gy + .5) / th * (d - b)); K[n] = lambda px, py, u0=u0, b_=(a, b, c, d): ((u0 + 8 + (abs(px) - b_[0] if b_[0] > 0 else px - b_[0]) / (b_[2] - b_[0]) * tw) / W, (BODY + LAB + 8 + (b_[3] - py) / (b_[3] - b_[1]) * th) / H)
     # a lock of white hair, for the thin loose ones before her cheeks; it lies between two tiles
-    gx = (np.arange(28) + .5) / 28; lock = A(236, 232, 246) * (1 - .16 * abs(gx * 2 - 1) ** 2 + .05 * np.sin(gx * 17))[:, None] + A(4, 4, 3) * np.exp(-((gx - .4) / .12) ** 2)[:, None]; sheet_lock = np.broadcast_to(lock.clip(0, 255), (240, 28, 3)); strip[8:248, 322:350] = sheet_lock
+    gx = (np.arange(28) + .5) / 28; lock = A(234, 230, 243) * (1 - .15 * abs(gx * 2 - 1) ** 2 + .045 * np.sin(gx * 21) + .03 * np.sin(gx * 47))[:, None]; sheet_lock = np.broadcast_to(lock.clip(0, 255), (240, 28, 3)); strip[8:248, 322:350] = sheet_lock
     sheet = np.concatenate([body, lab2, strip]).clip(0, 255).astype('u1'); pic = Image.fromarray(sheet)
     # ---- the small painted skins, a hair before the face
     out = []
@@ -119,15 +124,15 @@ def main(show=None):
                 t = np.array([q for r in range(ny - 1) for o in range(nx - 1) for q in ((r * nx + o, (r + 1) * nx + o, (r + 1) * nx + o + 1), (r * nx + o, (r + 1) * nx + o + 1, r * nx + o + 1))]); t = t[:, ::-1] if side < 0 else t
                 for key, val in zip('VNUCJW', (np.c_[gx, gy, gz] / 1000, N, np.stack(K[name](gx, gy), 1), np.c_[shade_, np.full(k, .6), np.zeros(k), np.full(k, .6)], J, Q)): P[key].append(val)
                 T.append(t + n); n += k
-        for path in LOCKS if p is near else ():
-            c = curve(*path, n=5); k = len(c); d = np.gradient(c[:, :2], axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); across = np.c_[-d[:, 1], d[:, 0]]; pts, nn, uu = [], [], []
-            for o in (-1, 0, 1): q2 = c[:, :2] + across * c[:, 2:3] / 2 * o; i, j = ((Y1 - q2[:, 1]) * s).astype(int).clip(0, deep.shape[0] - 1), ((q2[:, 0] - X0) * s).astype(int).clip(0, deep.shape[1] - 1); pts.append(np.c_[q2, deep[i, j]]); nn.append(np.c_[across * o * .6, np.full(k, .8)]); uu.append(np.c_[np.full(k, (336 + o * 12) / W), (BODY + LAB + 12 + np.linspace(0, 230, k)) / H])
+        for k, wide, path in LOCKS if p is near else ():
+            c = curve(*path, n=30); c = c[np.linspace(0, len(c) - 1, k).round().astype(int)]; d = np.gradient(c[:, :2], axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); across = np.c_[-d[:, 1], d[:, 0]]; pts, nn, uu = [], [], []
+            for o in np.linspace(-1, 1, wide): q2 = c[:, :2] + across * c[:, 2:3] / 2 * o; i, j = ((Y1 - q2[:, 1]) * s).astype(int).clip(0, deep.shape[0] - 1), ((q2[:, 0] - X0) * s).astype(int).clip(0, deep.shape[1] - 1); pts.append(np.c_[q2, deep[i, j]]); nn.append(np.c_[across * o * .6, np.full(k, .8)]); uu.append(np.c_[np.full(k, (336 + o * 12) / W), (BODY + LAB + 12 + np.linspace(0, 230, k)) / H])
             z_ = nd.gaussian_filter1d(np.max([q3[:, 2] for q3 in pts], 0), 2, mode='nearest') + 2.4 + 3 * np.linspace(0, 1, k) ** 2; z_ = np.maximum(z_, np.max([q3[:, 2] for q3 in pts], 0) + 1.2)
-            for o, q3 in enumerate(pts): q3[:, 2] = z_ + (.5 if o == 1 else 0)
-            t = np.array([q for o in range(2) for r in range(k - 1) for q in ((o * k + r, (o + 1) * k + r, (o + 1) * k + r + 1), (o * k + r, (o + 1) * k + r + 1, o * k + r + 1))]); vv = np.concatenate(pts); e1, e2 = vv[t[:, 1]] - vv[t[:, 0]], vv[t[:, 2]] - vv[t[:, 0]]; t[np.cross(e1, e2)[:, 2] < 0] = t[np.cross(e1, e2)[:, 2] < 0][:, ::-1]
+            for o, q3 in enumerate(pts): q3[:, 2] = z_ + (.8 if wide == 3 and o == 1 else 0)
+            t = np.array([q for o in range(wide - 1) for r in range(k - 1) for q in ((o * k + r, (o + 1) * k + r, (o + 1) * k + r + 1), (o * k + r, (o + 1) * k + r + 1, o * k + r + 1))]); vv = np.concatenate(pts); e1, e2 = vv[t[:, 1]] - vv[t[:, 0]], vv[t[:, 2]] - vv[t[:, 0]]; t[np.cross(e1, e2)[:, 2] < 0] = t[np.cross(e1, e2)[:, 2] < 0][:, ::-1]
             m_ = len(vv); N = np.concatenate(nn); N /= np.linalg.norm(N, axis=1, keepdims=True); J = np.zeros((m_, 4), int); J[:, 0] = ix('head'); Q = np.zeros((m_, 4)); Q[:, 0] = 1
             for key, val in zip('VNUCJW', (vv / 1000, N, np.concatenate(uu), np.c_[np.full(m_, 1.), np.full(m_, HAIR), np.zeros(m_), np.full(m_, .8)], J, Q)): P[key].append(val)
-            T.append(t + n); n += m_
+            T.append(t + n); n += m_; print('lock', len(t), 'triangles')
         r = {k: np.concatenate(v_) for k, v_ in P.items()} | dict(F=np.concatenate(T), name=p['name'])
         sk = (np.isin(r['J'][:, 0], [ix('head')]) & (abs(r['C'][:, 3] - .6) < .02)); use = np.unique(r['F']); m2 = np.full(len(r['V']), -1); m2[use] = np.arange(len(use)); out.append({k: (r[k][use] if k in 'VNUCJW' else r[k]) for k in ('V', 'N', 'U', 'C', 'J', 'W', 'name')} | dict(F=m2[r['F']]))
     extras['folk']['eira'] |= dict(face='fair', fair=True); folk.write(out, extras, f'{DST}/tales_eira.pack')
