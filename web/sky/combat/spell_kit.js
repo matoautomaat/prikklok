@@ -16,21 +16,30 @@ const SHEET = 1024, GAP = 6, cells = new Map(); let sheet = null, users = 0;
 // cell('leaf', 64, 64, (g, w, h) => ...) while your file loads. g: a 2d canvas, already black, white brush. The TOP of a picture is
 // the end of a mark (the tip of a flame), the bottom is where it starts.
 export function cell(name, w, h, draw) { if (cells.has(name)) throw new Error('mark twice: ' + name); cells.set(name, { w, h, draw, u0: 0, v0: 0, u1: 1, v1: 1 }); }
+// Every mark gets its place, high ones first, each as low as it can lie: under a low one there is room for another. -> how high the sheet is. A mark is never left out: too many, and the sheet grows.
+export const cellsOf = () => [...cells.values()];
+export function arrange(list) {
+  const sky = new Int32Array(SHEET + 1); let top = 0; list.sort((a, b) => b.h - a.h || b.w - a.w);
+  for (const c of list) {
+    let bx = GAP, by = Infinity; for (let x = GAP; x + c.w + GAP <= SHEET; x++) { let y = 0; for (let i = x - GAP; i < x + c.w; i++) if (sky[i] > y) { y = sky[i]; if (y >= by) break; } if (y < by) { bx = x; by = y; } }
+    c.x = bx; c.y = by + GAP; sky.fill(c.y + c.h, bx - GAP, bx + c.w); top = max(top, c.y + c.h + GAP);
+  }
+  return top > SHEET ? Math.ceil(top / 256) * 256 : SHEET;
+}
 function makeSheet() {
   if (typeof document === 'undefined') { const t = new T.DataTexture(new Uint8Array(1), 1, 1, T.RedFormat); t.needsUpdate = true; return t; } // the tests have no paper
-  const data = new Uint8Array(SHEET * SHEET), list = [...cells.values()].sort((a, b) => b.h - a.h); const rows = []; let end = GAP;
+  const list = [...cells.values()], HIGH = arrange(list), data = new Uint8Array(SHEET * HIGH);
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256; const g = canvas.getContext('2d', { willReadFrequently: true });
   for (const c of list) {
-    let r = rows.find(r => r.h >= c.h && r.x + c.w + GAP <= SHEET); if (!r) { if (end + c.h + GAP > SHEET) { console.error('the sheet of the spells is full'); continue; } rows.push(r = { x: GAP, y: end, h: c.h }); end += c.h + GAP; } const { x, y } = r; // the first row with room: low marks fill the ends of the high rows
+    const { x, y } = c;
     if (canvas.width < c.w || canvas.height < c.h) { canvas.width = max(canvas.width, c.w); canvas.height = max(canvas.height, c.h); }
     g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, canvas.width, canvas.height);
     g.beginPath(); g.rect(0, 0, c.w, c.h); g.clip(); g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round'; c.draw(g, c.w, c.h); g.restore();
     const d = g.getImageData(0, 0, c.w, c.h).data;
     for (let j = 0; j < c.h; j++) for (let i = 0; i < c.w; i++) data[(y + c.h - 1 - j) * SHEET + x + i] = d[(j * c.w + i) * 4]; // v goes up
-    c.u0 = (x + .5) / SHEET; c.u1 = (x + c.w - .5) / SHEET; c.v0 = (y + .5) / SHEET; c.v1 = (y + c.h - .5) / SHEET;
-    r.x += c.w + GAP;
+    c.u0 = (x + .5) / SHEET; c.u1 = (x + c.w - .5) / SHEET; c.v0 = (y + .5) / HIGH; c.v1 = (y + c.h - .5) / HIGH;
   }
-  const t = new T.DataTexture(data, SHEET, SHEET, T.RedFormat);
+  const t = new T.DataTexture(data, SHEET, HIGH, T.RedFormat);
   t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 

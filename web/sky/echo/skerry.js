@@ -4,6 +4,7 @@
 import { AGAIN } from '../combat/lair.js'; // seconds until a beaten one is there again
 import { DEN, PRINTS } from '../places/skerry.js';
 import { build } from './skerry/build.js';
+import { repose } from '../combat/entrance_lands.js'; // ENTRANCE: how it sleeps
 import { createFolk } from './folk.js';
 import { TALES_ON } from './habitat/ground.js';
 import { clueOf } from './rules/tales.js'; // the second time you ask, they let something slip
@@ -25,7 +26,7 @@ export function createSkerry(X) {
     S.root.visible = !lent && away <= T; if (away > T) return;
     if (S.body && !plain) plain = afar(S, () => (fighting || lent || state !== 'sleep' ? 0 : restful(hypot(me.x - DEN.x, me.z - DEN.z) - 5))); // it is long: 5 m more
     if (S.in < 1 && S.body) { S.in = min(1, S.in + dt * 1.6); S.fade(S.in); }
-    if (state === 'sleep') { if (S.body && T > next && S.what !== 'sleep') { next = T + 1; S.do('sleep'); } S.lookAt(null).mood('closed'); if ((breath -= dt) < 0) { breath = 6.4; if (d < 34) play('shorebreath', at(.55)); if (d < 27 && !told('breath')) { tell('breath'); ui.say(t('sk.breath'), { icon: 'breeze', ms: 3000 }); } } }
+    if (state === 'sleep') { if (S.body && T > next && S.what !== 'repose' && S.what !== 'enter') { next = T + 1; repose(S, ID); } S.lookAt(null).mood('closed'); if ((breath -= dt) < 0) { breath = 6.4; if (d < 34) play('shorebreath', at(.55)); if (d < 27 && !told('breath')) { tell('breath'); ui.say(t('sk.breath'), { icon: 'breeze', ms: 3000 }); } } }
     else { S.lookAt(me.x, me.y + 1.4, me.z); const a = atan2(me.x - DEN.x, me.z - DEN.z), y = S.root.rotation.y, q = atan2(sin(a - y), cos(a - y)); S.place(DEN.x, DEN.y, DEN.z, y + max(-.6 * dt, min(.6 * dt, q))); S.walk(0, Math.abs(q) > .12 ? .3 : 0); }
     if (!p.rail && d < 14 && me.y < 3) { const y = S.root.rotation.y; for (const [k, r] of BODY) { const x = me.x - DEN.x - sin(y) * k, z = me.z - DEN.z - cos(y) * k, e = hypot(x, z); if (e < r && e > .01) { const u = min(r - e, 6 * dt); p.x += x / e * u; p.z += z / e * u; } } }
   }
@@ -46,7 +47,7 @@ export function createSkerry(X) {
     for (const c of crew) { const e = hypot(me.x - c.x, me.z - c.z); if (e < 2.6 && (!near || e < near.d)) near = { id: 'crew', d: e, x: c.x, z: c.z, icon: 'person', label: t('sk.talk'), name: t('sk.crewname'), use() { c.a.play?.('wave', { once: true }); const l = TALES_ON ? clueOf('skerry', store?.state.tales) : [], n = asked++; ui.say(l.length && n % 2 ? t.of(l[(n >> 1) % l.length]) : t(c === crew[0] ? 'sk.crew' : 'sk.crew2'), { icon: 'person', ms: 3800 }); } }; }
   }
   return {
-    lair: LAIR, L, get stag() { return S; }, get near() { return near || sands.near; }, get busy() { return sands.busy; }, get view() { return sands.view; }, get word() { return sands.word; }, sands, mate: (F, V, dt) => sands.mate?.(F, V, dt), first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),
+    lair: LAIR, L, get stag() { return S; }, get near() { return near || sands.near; }, get busy() { return sands.busy; }, get view() { return sands.view; }, get word() { return sands.word; }, get pace() { return sands.pace; }, get games() { return sands.games; }, sands, mate: (F, V, dt) => sands.mate?.(F, V, dt), first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),
     update(dt) { T += dt; L.update(dt, me); sands.update(dt, fighting); folk(dt); beast(dt); offers(); },
     pose(at, X) { sands.pose(at, X); }, hands(r) { sands.hands(r); }, stop() { sands.stop(); }, dispose() { gone = true; sands.dispose(); F?.dispose?.(); if (S) { plain?.(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
   };

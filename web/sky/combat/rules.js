@@ -15,15 +15,15 @@ import { bring } from './rt_does_mirror.js'; // MIRROR
 import { tricks } from './rt_tricks.js'; // REWARD
 import { rhythm } from './rt_beat.js'; // BEAT
 import { guests } from './rt_guests.js'; // WICKS
-import { actsOf } from './rt_peril.js'; // PERIL
+import { GIANTS } from './rt_kits.js'; // PERIL
 import { STARTER } from './rt_skills.js';
 import { preview, playHero } from './rt_hero.js';
 export { TIMING } from './rt_hero.js';
 export { contains } from './rt_space.js';
 export { STARTER, SKILLS, REACTIONS } from './rt_skills.js';
 
-export const MAX_STEPS = 3 * 60 * 60, SHORT = 2 * 60 * 60; // Three active minutes with a giant that fights in three acts, two with any other animal: what the service can check quickly, also on the mountain.
-export const stepsOf = F => F.horde?.keep && F.horde.boss ? MAX_STEPS : actsOf(F.primary) && F.primary.life === undefined ? MAX_STEPS : SHORT; // life: a room of Lantern Deep
+export const MAX_STEPS = 4 * 60 * 60, SHORT = 2 * 60 * 60; // Four active minutes with a giant that fights in three acts and with a lord of the castle (RHYTHM: it rests, so it takes longer), two with any other animal: what the service can check quickly, also on the mountain.
+export const stepsOf = F => F.horde?.keep && F.horde.boss ? MAX_STEPS : GIANTS[F.primary?.boss] && F.primary.life === undefined ? MAX_STEPS : SHORT; // life: a room of Lantern Deep
 
 const defaults = {
   hp: 100, level: 1, attack: 1, defence: 0, crit: .05, critDamage: 1.5, attackSpeed: 1, speed: 1, cdr: 0, elemental: 0,
@@ -36,7 +36,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
   const hero = {
     hp: st.hp, max: st.hp, shield, shieldMax: shield, action: null, left: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0, stride: 1, slip: null, evadeStick: undefined, /* EVADE */
     protection: 0, hover: 0, flight: null, safe: 0, speed: st.speed, cd: {}, overcharge: 0, answer: 0, // DODGE
-    charge: chargeStart(st.skills, st.cdr, st.start) /* BAG */, full: {}, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0, // SPELLS
+    charge: chargeStart(st.skills, st.cdr, st.start) /* BAG */, full: {}, gems: {} /* CHARGES */, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0, // SPELLS
   };
   { const had = carryIn(st, charge); for (const id in had) had[id] = Math.min(needOf(+id, st.cdr, st.up?.[id]) * storeOf(+id, st.up?.[id]), had[id] + (st.start || 0)); Object.assign(hero.charge, had); } // CARRY: what you still had; BAG: and your head start
   const pack = enemies.some(e => e.pack); // BRAIN: real neighbours together, not an animal with its Echo

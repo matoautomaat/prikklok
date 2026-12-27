@@ -9,6 +9,7 @@ import { DT, clamp, dist, emit, spot, turn, yawTo } from './rt_space.js';
 import { tickStatuses } from './rt_hits.js';
 import { enemy } from './rt_threats.js';
 import { rate } from './rt_brain.js';
+import { yardOf } from './rt_beat.js';
 import { KINDS, blow, fall, think } from './rt_demons.js';
 import { bossStep, border, worth } from './rt_demon_boss.js';
 import { guests } from './rt_guests.js';
@@ -21,9 +22,9 @@ const LIMIT = { react: [2, 15], burst: [6, 60], chain: [4, 60], hit: [30, 15] };
 const animal = level => (139 + 4 * level) * 1.45 * (1 + .03 * clamp(level - 14, 0, 30));
 const SMALL = .2, ONE = .012, ELITE = 1.6, LORD = { knell: 17, vesper: 19, ozmarel: 21, vhorrak: 23 };
 export const expectAt = level => 1.3 * (100 + 3 * (level - 1)) * (1 + .008 * Math.max(0, level - 10)); // the life somebody of that level has
-export function strong({ props = null, role, ...raw }, level) {
+export function strong({ props = null, role, ...raw }, level, lord = false) { // lord: called by one, so without what the yards have more
   const K = KINDS[raw.species], part = role || K.role, A = animal(level);
-  const max = Math.round(part === 'boss' ? A * (LORD[raw.species] || 18) : A * (K.role === 'small' ? SMALL : ONE * K.life) * (part === 'elite' ? ELITE : 1));
+  const max = Math.round(part === 'boss' ? A * (LORD[raw.species] || 18) : A * (K.role === 'small' ? SMALL : ONE * K.life) * (part === 'elite' ? ELITE : 1) * (lord ? 1 : yardOf(level)[part === 'small' ? 'small' : 'big']));
   return { ...raw, level, max, demon: true, role: part, boss: part === 'boss' ? raw.species : undefined, props: props?.length ? props : null, wide: K.r };
 }
 const own = (e, i) => Object.assign(e, { helper: false, index: i % 8, born: 0, rest: .3 + .25 * (i % 5), blow: null, points: 0, great: false, afar: false, seat: null, near: 99, chills: 0, open: 0, touch: 0, touch2: 0, called: false });
@@ -32,7 +33,7 @@ export function openKeep(F, { at, half, level, load = {} }) {
   const used = {}, seats = []; let ready = 0, next = 0;
   F.enemies.forEach(own); F.pack = F.enemies.length > 1;
   const H = F.horde = {
-    keep: true, at: { ...at }, half, stage: 1, expect: expectAt(level), fury: 0, left: 0, alive: F.enemies.length, load: { helpers: KEEP.helpers, ...load },
+    keep: true, level, at: { ...at }, half, stage: 1, expect: expectAt(level), fury: 0, left: 0, alive: F.enemies.length, load: { helpers: KEEP.helpers, ...load },
     boss: F.enemies.find(e => e.role === 'boss') || null, worth: (e, from) => worth(F, e, from), border: (e, amount) => border(F, e, amount),
     may(what) { const [most, steps] = LIMIT[what] || LIMIT.react, w = Math.floor(F.frame / steps), u = used[what] ||= { w: -1, n: 0 }; if (u.w !== w) { u.w = w; u.n = 0; } return u.n < most && !!++u.n; },
     ask(e, points = 1, heavy = false, far = false) { // who may strike now: never more at once than you can read
@@ -46,7 +47,7 @@ export function openKeep(F, { at, half, level, load = {} }) {
       let n = 0, came = 0; for (const q of F.enemies) if (q.hp > 0 && q.called) n++;
       for (const q of places) if (n + came < H.load.helpers) {
         const y = F.floor(q.x, q.z, at.y); if (!Number.isFinite(y)) continue;
-        const e = own(enemy({ ...strong({ species: kind }, level), id: 'called' + ++next, x: even(q.x), y, z: even(q.z), yaw: even(yawTo(q, F.player)), max: 1 }, 0), next); Object.assign(e, { called: true, born: KEEP.born, near: dist(q, F.player) }); F.enemies.push(e); came++;
+        const e = own(enemy({ ...strong({ species: kind }, level, !!H.boss), id: 'called' + ++next, x: even(q.x), y, z: even(q.z), yaw: even(yawTo(q, F.player)), max: 1 }, 0), next); Object.assign(e, { called: true, born: KEEP.born, near: dist(q, F.player) }); F.enemies.push(e); came++;
       }
       return came;
     },
@@ -63,7 +64,7 @@ export function openKeep(F, { at, half, level, load = {} }) {
     step() {
       if (H.boss) H.boss.phase = 1 + (H.boss.reign?.phase || 0); // for the hint afterwards
       H.alive = 0; for (const e of F.enemies) if (e.hp > 0) H.alive++;
-      for (const e of F.enemies) if (e.hp > 0 && KINDS[e.species]) { const h = half - Math.min(half / 2, .4 + (e.wide || 0) / 2); e.x = Math.max(at.x - h, Math.min(at.x + h, e.x)); e.z = Math.max(at.z - h, Math.min(at.z + h, e.z)); } // the ground may go on, they do not: nobody leaves his own place
+      for (const e of F.enemies) if (e.hp > 0 && KINDS[e.species]) { const h = half - Math.min(half / 2, .4 + (e.wide || 0) / 2); e.x = Math.max(at.x - h, Math.min(at.x + h, e.x)); e.z = Math.max(at.z - h, Math.min(at.z + h, e.z)); const y = F.floor(e.x, e.z, at.y); if (Number.isFinite(y) && Math.abs(y - e.y) > .42) e.y = y; } // the ground may go on, they do not: nobody leaves his own place, and nobody hangs above its floor or stands in it
       const hot = !!F.player.breeze?.lava; if (hot && !H.hot && F.hero.hp > 0) F.hero.hp = Math.max(1, F.hero.hp - Math.floor(F.hero.max * LAVA)); H.hot = hot; // into the lava: it throws you back (places/demon.js), and never takes the last bit
       if (F.frame % 15 === 1) seat();
       for (let i = F.enemies.length - 1; i >= 0; i--) if (F.enemies[i].called && F.enemies[i].bye && F.frame >= F.enemies[i].bye) F.enemies.splice(i, 1); // the ones that live here stay in the list: their reward is counted from it

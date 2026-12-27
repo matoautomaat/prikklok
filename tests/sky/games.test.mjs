@@ -10,10 +10,11 @@ import * as track from '../../web/sky/echo/games/rules/track.js';
 import { gameWord, KEYS } from '../../web/sky/echo/games/word.js';
 import { createTable } from '../../web/sky/echo/games/table.js';
 import { createRoom } from '../../web/sky/echo/games/room.js';
-import { GAMES, PARK, FAIR, COURSES, WORDS } from '../../web/sky/echo/games/list.js';
+import { GAMES, PARK, COURSES, VIEWS, WORDS } from '../../web/sky/echo/games/list.js';
+import { ORDER } from '../../web/sky/echo/party/list.js';
+import { gates, STAGE } from '../../web/sky/echo/party/plaza.js';
 import { byId, makeCourse as parkCourse } from '../../web/sky/places/park.js';
 import { ROUND, LEGS, BOARD, arrows, calm, reach, strolls } from '../../web/sky/echo/games/calm.js';
-import { JETTIES, makeCourse } from '../../web/sky/places/fair.js';
 import { floorAt } from '../../web/sky/sim.js';
 
 const RULES = { memory, four, cards }, seats = { memory: 2, four: 2, cards: 3 };
@@ -50,9 +51,9 @@ test('the courses: a round of 25 to 90 seconds, no bend too sharp, the charge pa
   }
 });
 test('the line: only the small words of a game get through', () => {
-  const id = 'abcdefgh', ok = [{ k: 'ask', id, to: 'abcd1234ef', g: 'four', v: 0 }, { k: 'in', id }, { k: 'go', id, g: 'cards', v: 0, seed: 5, ids: ['aaaa1', 'bbbb2'], at: 1e12 }, { k: 'l', id, n: 0, l: [1, 2, 99] }, { k: 'p', id, s: 10.5, u: -2, h: 0.1 }, { k: 'd', id, s: 31.2 }, { k: 'q', id, d: '["in",1]' }, { k: 'x', id }];
+  const id = 'abcdefgh', ok = [{ k: 'ask', id, to: 'abcd1234ef', g: 'four', v: 0 }, { k: 'in', id }, { k: 'go', id, g: 'cards', v: 0, seed: 5, ids: ['aaaa1', 'bbbb2'], at: 1e12 }, { k: 'l', id, n: 0, l: [1, 2, 99] }, { k: 'p', id, s: 10.5, u: -2, h: 0.1 }, { k: 'd', id, s: 31.2 }, { k: 'q', id, d: '["in",1]' }, { k: 'x', id }, { k: 't', id, e: 1, g: 0, s: [3, 6] }, { k: 'm', id, g: 2, s: [0, 1] }, { k: 'b', id, w: [4, 200, -1600, 1000, -620, 900, 400, 120, 0, 2], g: 0, s: [1, 1] }];
   for (const m of ok) assert.deepEqual(gameWord({ ...m, more: '<b>' }), m);
-  for (const m of [null, 5, {}, [], { k: 'in' }, { k: 'in', id: 'ABCDEFGH' }, { ...ok[0], g: 'dice' }, { ...ok[0], v: 1.5 }, { ...ok[2], ids: ['aaaa1'] }, { ...ok[2], ids: ['aaaa1', 'aaaa1'] }, { ...ok[2], seed: -1 }, { ...ok[3], l: [1000] }, { ...ok[3], l: Array(41).fill(1) }, { ...ok[3], l: ['1'] }, { ...ok[4], s: NaN }, { ...ok[4], u: Infinity }, { k: 'prize', id }, { k: 'q', id }, { k: 'q', id, d: 5 }, { k: 'q', id, d: '[' }, { k: 'q', id, d: '["\u4f60"]' }, { k: 'q', id, d: '[\n]' }, { k: 'q', id, d: 'a'.repeat(1601) }]) assert.equal(gameWord(m), null, JSON.stringify(m));
+  for (const m of [null, 5, {}, [], { k: 'in' }, { k: 'in', id: 'ABCDEFGH' }, { ...ok[0], g: 'dice' }, { ...ok[0], v: 1.5 }, { ...ok[2], ids: ['aaaa1'] }, { ...ok[2], ids: ['aaaa1', 'aaaa1'] }, { ...ok[2], seed: -1 }, { ...ok[3], l: [1000] }, { ...ok[3], l: Array(41).fill(1) }, { ...ok[3], l: ['1'] }, { ...ok[4], s: NaN }, { ...ok[4], u: Infinity }, { k: 'prize', id }, { k: 't', id, e: 2, g: 0, s: [0, 0] }, { k: 't', id, e: 0, g: 0, s: [0] }, { k: 'm', id, g: 0, s: [0, 100] }, { k: 'b', id, w: [1, 2], g: 0, s: [0, 0] }, { k: 'b', id, w: Array(10).fill(1.5), g: 0, s: [0, 0] }, { k: 'q', id }, { k: 'q', id, d: 5 }, { k: 'q', id, d: '[' }, { k: 'q', id, d: '["\u4f60"]' }, { k: 'q', id, d: '[\n]' }, { k: 'q', id, d: 'a'.repeat(1601) }]) assert.equal(gameWord(m), null, JSON.stringify(m));
 });
 // two or three phones on one line that loses and delays words
 function line(n, lose = 0, seed = 4) { let now = 1e6; const R = rng(seed), wire = [], people = Array.from({ length: n }, (_, i) => ({ id: 'aaaa' + i, name: 'N' + i })), doors = people.map(p => { const ears = new Set(); return { me: p.id, ears, list: () => people.filter(q => q !== p), hear: f => (ears.add(f), () => ears.delete(f)), send(m) { const g = gameWord(m); assert.ok(g, JSON.stringify(m)); for (const [i, q] of people.entries()) if (q !== p && R() >= lose) wire.push({ t: now + 40 + R() * 300, i, p, g }); return true; } }; }); return { doors, now: () => now, pass(ms) { now += ms; for (const w of wire.filter(w => w.t <= now).sort((a, b) => a.t - b.t)) { wire.splice(wire.indexOf(w), 1); for (const f of [...doors[w.i].ears]) f(w.p, w.g); } } }; }
@@ -70,8 +71,9 @@ test('asking a friend: yes brings both to the same seed and seats, no and silenc
   R[0].ask('aaaa1', 'cards', 0); R[0].ask('aaaa2', 'cards', 0); run(500); const l = got.filter(g => g[0] === 'asked'); assert.equal(l.length, 2); R[1].yes(l.find(g => g[1] === 1)[2]); R[2].no(l.find(g => g[1] === 2)[2]); run(1500); assert.equal(got.filter(g => g[0] === 'go').length, 2); R[0].leave(); R[1].leave(); run(500); got.length = 0; R[0].ask('aaaa1', 'race', 0); run(40000); assert.ok(got.some(g => g[0] === 'late' && g[1] === 0)); assert.ok(!got.some(g => g[0] === 'go'));
 });
 test('every game has its place, its words in English and Chinese, and you can stand there', () => {
-  assert.deepEqual(Object.keys(GAMES).sort(), [...KEYS].sort()); for (const g of Object.values(GAMES)) for (const w of [g.name, g.tip]) { assert.equal(w.length, 2); assert.match(w[1], /[\u4e00-\u9fff]/); assert.doesNotMatch(w[0], /[\u4e00-\u9fff]/); } for (const w of Object.values(WORDS)) assert.equal(w.length, 2);
-  for (const p of PARK) { assert.ok(byId[p.gate], p.gate); assert.ok(GAMES[p.game]); if (COURSES[p.game]) assert.ok(COURSES[p.game][p.v]); } assert.equal(new Set([...PARK, ...FAIR].map(p => p.game)).size, KEYS.length); const C = makeCourse(); for (const o of FAIR) { const [x, z] = JETTIES[o.id]; assert.ok(Math.abs(floorAt(C, x, z, 1, 0.2) - 0.12) < 0.01, o.id); }
+  assert.deepEqual([...Object.keys(GAMES), 'party', ...ORDER].sort(), [...KEYS].sort()); for (const g of Object.values(GAMES)) for (const w of [g.name, g.tip]) { assert.equal(w.length, 2); assert.match(w[1], /[\u4e00-\u9fff]/); assert.doesNotMatch(w[0], /[\u4e00-\u9fff]/); } for (const w of Object.values(WORDS)) assert.equal(w.length, 2);
+  for (const p of PARK) { assert.ok(byId[p.gate], p.gate); assert.ok(GAMES[p.game]); if (COURSES[p.game]) assert.ok(COURSES[p.game][p.v]); } assert.equal(new Set(PARK.map(p => p.game)).size, Object.keys(GAMES).length);
+  const C = parkCourse(); for (const g of [...gates, { id: 'stage', x: STAGE[0], z: STAGE[1] }]) { assert.ok(Math.abs(floorAt(C, g.x, g.z, 1, 0.2)) < 0.15, `${g.id}: you can stand there`); for (const p of PARK) assert.ok(Math.hypot(byId[p.gate].x - g.x, byId[p.gate].z - g.z) > 7, `${g.id} and ${p.gate}: one button at a time`); }
 });
 test('the round walk: four games in order, arrows on free ground, and the calm park still has everybody', () => {
   const C = parkCourse({ level: 0 }), L = arrows(); assert.deepEqual(ROUND, PARK.slice(0, 4).map(p => p.gate)); assert.ok(L.length > 25 && L.length < 70, String(L.length));
@@ -79,3 +81,5 @@ test('the round walk: four games in order, arrows on free ground, and the calm p
   ROUND.forEach((id, i) => { const [x, z] = LEGS[i].at(-1); assert.ok(Math.hypot(x - byId[id].x, z - byId[id].z) < 8, id); }); const long = LEGS.flat().slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - LEGS.flat()[i][0], p[1] - LEGS.flat()[i][1]), 0); assert.ok(long < 220, String(long));
   const all = [...Array(14).keys()]; assert.equal(all.filter(i => strolls(i, false)).length, 7); assert.equal(all.filter(i => strolls(i, true)).length, 14); calm.on = false; assert.equal(all.filter(i => strolls(i, false)).length, 14); assert.equal(reach(), 55); calm.on = true;
 });
+
+test('every game that moves has a picture of its own that exists', async () => { const { existsSync } = await import('node:fs'); for (const [k, [file]] of Object.entries(VIEWS)) { assert.ok(GAMES[k], k); assert.ok(existsSync(new URL('../../web/sky/echo/games/' + file.slice(2), import.meta.url)), file); } for (const k of Object.keys(GAMES)) assert.ok(VIEWS[k] || RULES[k], k); });

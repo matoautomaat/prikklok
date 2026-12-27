@@ -4,19 +4,21 @@
 //   brunt    he lowers his head and runs along a straight line that stands still early. From act 2 on lava stays where he ran
 //   stamp    one hoof, close round him, and then the floor bursts in a ring further out: get out, and in again
 //   cracks   from act 2: two cracks cross where you stand, and then two more between them. Walk out into a quarter, then a small step aside
+//            A run that ends in the slag round the yard leaves him there with his horns in it: the best moment there is
 //   chains   from act 2: the chains of his horns go round. Only close at his chest they do not reach
 //   anvil    his great blow: three times both fists on the floor. The free slices turn on with every blow, always the same way: walk along
 //   slab     the changed arena of act 3: a part of the yard glows, burns for a while, and then another part
 // Every mark has its own moment (at); one that comes later shows itself SIGN before it lands. He never leaves his yard (KEEPS).
 // Part of what the service plays again: no clock, no chance of its own but F.rand.
 import { Math } from './rt_exact.js';
-import { DT, disc, dist, lane, spot, trace, turn, yawTo } from './rt_space.js';
+import { DT, disc, dist, emit, lane, spot, trace, turn, yawTo } from './rt_space.js';
 
 export const ID = 'ashyoke', SIGN = 1, KEEPS = 11.5;
 export const STAMP = { near: 4.1, far: 9.2, every: 1.2 };
 export const CRACKS = { long: 17, wide: 1.8, every: 1.1 };
 export const CHAINS = { inner: 3.7, range: 10.4 };
 export const ANVIL = { range: 26, n: 3, times: 3, every: 1.5, turn: .42 };
+export const HORNS = 2.5; // seconds his horns stick in the slag round his yard, when the last run of a pattern takes him to it
 export const STRIDE = 6; // metres a second on his way to the middle
 export const GAP = { anvil: .94 }; // how wide a free slice is, radians: rt_peril.js takes it from here
 const Q = Math.PI / 4, mark = (shape, at, more) => ({ ...shape, at, ...more });
@@ -47,6 +49,11 @@ export const ashyoke = {
     return null;
   },
   track() {}, begin() {}, hush() {}, ended: () => false,
+  // RHYTHM: his run took him all the way to the slag: his horns stick in it, and he stands there dazed. Only the last run of a pattern, or the next blow would not come.
+  rammed(F, e, q, s, bare) {
+    if (q.id !== 'brunt' || e.string && e.beat < e.string.steps.length - 1 || dist(e, e.home) < KEEPS - 1.6) return 0;
+    e.stuck = HORNS; emit(F, 'stuck', e, { time: HORNS }); bare(F, e, HORNS); return HORNS;
+  },
   step(F, e) { const q = e.cue; if (q?.id === 'anvil' && q.t < q.duration) { const d = dist(e, e.home); if (d > .05) Object.assign(e, trace(F, e, yawTo(e, e.home), Math.min(d, STRIDE * DT))); }
     else if (!q) { const d = dist(e, e.home); if (d > KEEPS) { const k = KEEPS / d; e.x = e.home.x + (e.x - e.home.x) * k; e.z = e.home.z + (e.z - e.home.z) * k; } } // a leap back never carries him over the edge
     if (q?.set) for (const s of q.marks) { if (s.full && q.t + 1e-8 >= s.wait) { const f = s.full; s.full = null; Object.assign(s, f); } if (s.wait) s.progress = Math.max(0, Math.min(1, (q.t - s.wait) / (s.at - s.wait))); } },

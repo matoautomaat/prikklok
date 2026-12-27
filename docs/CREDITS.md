@@ -4,6 +4,7 @@
   and Night Skies Division (<https://www.nps.gov/subjects/sound/sounds-thunder.htm>), filtered, retimed and layered with synthesized electrical sounds.
   A work of the U.S. federal government, public domain in the United States; credit as they ask. Made small by `art/sky/arc_sound.sh`.
 - **Great spells** (`web/sky/assets/spell/`: `meteor_small`, `meteor_big`, `verdict_rise`, `verdict_hit`, `river`, `dragon_roar`, `bear_roar`, `bear_snarl`, `hound_growl`, `hound_roar`): made with a sound generator for this game.
+- **Roars of six giants** (`web/sky/assets/roar/`): own work, made by formula in `art/sky/roars.py`; nothing recorded, nothing from a film or another game.
 - **Empress Ithrassa** (`web/sky/assets/beasts/empress.pack`): the body was made with a 3D generator for this game, an original creature. Made small, given bones and packed by
   `art/sky/beasts/empress.py`; the loose rings of her body, the small ones and the shed shells are our own code.
 - **Warlord Ashyoke** (`web/sky/assets/beasts/ashyoke.pack`): the body was made with a 3D generator for this game, an original creature. Made small, given bones and packed by
@@ -12,6 +13,9 @@
   Made small and put on our own skeleton by `art/sky/beach_men.py`.
 - **Thunder Wyrm** (`web/sky/assets/spell/wyrm.pack`, `wyrm.webp`): the head was made with a 3D generator for this game and then simplified and repainted
   by `art/sky/thunder_wyrm.py`, which also makes the body. Its strike also plays two recordings of Arc Lightning (above); all other sounds are worked out in the game.
+- **The Snow Will Know Me 《雪会认得我》** (`web/sky/assets/snow_song.mp3`, `snow_hum.mp3`), the song of the snow quest: made with a paid music generator for this game, own words.
+  `art/sky/music/snow_song.py` cuts it to the clock of the film and adds our own soft support under the last chorus and the last chord; the untouched recording is `art/sky/music/snow_song_original.mp3`.
+  The hum is the voice of the same recording, taken out with Demucs (MIT).
 - **Kite Weather** (`web/sky/assets/song/kite.mp3`): the song of the dance of that name. Melody, chords, drums and the wordless voice were written for this game and are worked out as numbers by
   `art/sky/kite_song.py` (numpy, scipy, ffmpeg); no recording, no sample. The steps (`web/sky/echo/dance_kite.js`) are our own too.
 - **Big Fan** (`web/sky/assets/song/fan.mp3`): the song of that dance. Tune, drums, plucked strings and the shout were written for this game and are worked out as numbers by `art/sky/fan_song.py`;
