@@ -10,9 +10,9 @@ import { SEAT, SOFT, WAYS } from './ride_fit.js';
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ease = k => k * k * (3 - 2 * k), { sin, cos, min, max, abs, exp, hypot, PI } = Math, Y = new THREE.Vector3(0, 1, 0);
 export const UP = 0.62, DOWN = 0.5; // seconds: up behind you, and down again
 // Where she sits, metres from your own seat, looked at one by one: back (behind you), left, high (more or less than the back itself says), turn (how far to the left), me: so far you move up yourself
-export const PLACE = { back: 0.36, left: 0.02, high: 0, turn: 1.2 };
+export const PLACE = { back: 0.33, left: 0.1, high: 0, turn: 1.2 };
 export const PLACES = {
-  snippo: { high: -0.1 }, mosso: { back: 0.32, high: 0.07 }, trommo: { high: 0.21 }, inkra: { high: -0.12 }, lampio: { left: 0.06 },
+  snippo: { high: -0.1 }, mosso: { back: 0.32, high: 0.07 }, trommo: { high: 0.21 }, inkra: { high: -0.12 }, lampio: { left: 0.1 }, geodor: { back: 0.27, high: -0.05 },
   zijdra: { high: 0.14, out: 1.5 }, vliero: { high: 0.03, out: 1.3 }, lotil: { high: 0.04 }, // out: wide wings, her feet lie on them
 };
 export const placeOf = id => ({ ...PLACE, ...(Object.prototype.hasOwnProperty.call(PLACES, id) ? PLACES[id] : null) });
@@ -23,7 +23,7 @@ MOVES.any.pillion = (P, g, t, { hand }) => { // what she does with face and trun
 
 export function createTwo() {
   const p = V(), a = V(), b = V(), at = V(), from = V(), world = V(), old = V(), left = V(), up = V(), fwd = V(), q = Q(), lie = Q(), back = Q(), fromQ = Q(), turned = Q(), oldQ = Q(), m = new THREE.Matrix4();
-  const cradle = { up: 0, leg: [0, -1, 0], r: new Float64Array(9), x: 0, y: 0, z: 0, lap: SKIRTS.elowen, slim: 0.5, hair: 0, swing: [0, 0], grab: [{ x: 0, y: 0, z: 0, k: 0 }, { x: 0, y: 0, z: 0, k: 0 }], head, dress: dressed };
+  const cradle = { rides: true, up: 0, leg: [0, -1, 0], r: new Float64Array(9), x: 0, y: 0, z: 0, lap: SKIRTS.elowen, slim: 0.5, hair: 0, swing: [0, 0], grab: [{ x: 0, y: 0, z: 0, k: 0 }, { x: 0, y: 0, z: 0, k: 0 }], head, dress: dressed };
   const H = { k: 0, on: false, c: null, P: null, ride: null, t: 0, look: 0, falls: false, place, cradle, lift: 0, at: null };
   let sway = 0, vx = 0, vz = 0;
   function head(P, R, CI, chest, dt) { // along the way over your shoulder, now and then to you, now and then to the side
@@ -47,7 +47,7 @@ export function createTwo() {
       sway += (clamp(S.lean, -0.4, 0.4) - sway) * (1 - exp(-dt * 6)); lie.copy(back).multiply(q.setFromAxisAngle(Y, W.turn)); q.setFromAxisAngle(a.set(1, 0, 0), sin(H.t * 1.7) * 0.012); lie.multiply(q); turned.copy(lie); old.copy(world); oldQ.copy(turned);
     } else { world.copy(old); turned.copy(oldQ); }
     if (w < 1) { a.copy(from).lerp(world, w); a.y += sin(PI * w) * 0.22; world.copy(a); q.copy(fromQ).slerp(turned, w); turned.copy(q); }
-    m.makeRotationFromQuaternion(turned); const E = m.elements; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C.r[i * 3 + j] = E[i * 4 + j]; C.x = world.x; C.y = world.y; C.z = world.z; C.up = w;
+    m.makeRotationFromQuaternion(turned); const E = m.elements; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C.r[i * 3 + j] = E[i * 4 + j]; C.x = world.x; C.y = world.y; C.z = world.z; C.up = w; c.behind = w;
     // her arms round your waist: one from behind round your far side, one over your near side to the front
     const N = B.spine.matrixWorld, s = clamp((B.chest.position.y + B.spine.position.y) / 0.24, 0.75, 1.25); hug(C.grab[0], N, -0.15 * s, 0.07 * s, 0.07, w); hug(C.grab[1], N, 0.09 * s, 0.11 * s, 0.17, w);
     const v = min(1, hypot(c.vx || 0, c.vz || 0) / 9), fast = S?.fast || 0, rush = S?.rush || 0; P.hug = rush; C.hair += (max(v, fast) - C.hair) * min(1, dt * 4); const sw = 0.05 + 0.1 * fast; C.swing[0] = H.out + 0.06 - 0.1 * fast + sin(H.t * (1.5 + 3.4 * fast)) * sw; C.swing[1] = H.out + 0.1 - 0.1 * fast + sin(H.t * (1.5 + 3.4 * fast) + 0.8) * sw;
@@ -59,6 +59,6 @@ export function createTwo() {
   return Object.assign(H, {
     take(c, P, ride, kind) { H.c = c; H.P = P; H.ride = ride; H.on = true; H.k = 0; H.t = 0; H.falls = false; H.fit = null; H.lift = 0; H.at = placeOf(kind); H.out = H.at.out || 0; const sk = SKIRTS[P.kind === 'princess' ? 'braid' : P.kind] || SKIRTS.elowen; cradle.lap = sk; cradle.slim = sk[6]; set_(P); P.play('pillion'); return true; },
     down(q) { if (H.falls || !H.on) return; set_(q); H.falls = true; },
-    off() { if (H.P) { H.P.cradle = null; H.P.hug = 0; H.P.play('idle'); /* never left sitting on the ground */ } H.on = false; H.c = H.P = H.ride = null; H.k = 0; },
+    off() { if (H.c) H.c.behind = 0; if (H.P) { H.P.cradle = null; H.P.hug = 0; H.P.play('idle'); /* never left sitting on the ground */ } H.on = false; H.c = H.P = H.ride = null; H.k = 0; },
   });
 }

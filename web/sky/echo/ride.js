@@ -55,7 +55,7 @@ export function createRide({ root = null, store, p, X, C = null, pack = () => nu
     if (t >= LAST) { b?.walk(0); settle(); }
   }
   const ride = {
-    get on() { return !!B; }, get two() { return two; }, get kind() { return kind; }, get free() { return !!B || !!free(); }, get id() { return id; }, get can() { return can(); }, get speed() { return B ? (rideOf(mine())?.speed ?? 1) * dash.scale : 1; }, get back() { return B; }, get lens() { return B ? 1.06 + 0.08 * dash.k : 1; }, get tip() { return B ? 0.3 * dash.k : 0; }, dash, sprint: () => !!B && up > 0.6 && dash.go(), step(dt) { dash.step(dt); }, go, sit,
+    get on() { return !!B; }, get two() { return two; }, get kind() { return kind; }, get free() { return !!B || !!free(); }, get id() { return id; }, get can() { return can(); }, get speed() { return B ? (rideOf(mine())?.speed ?? 1) * dash.scale : 1; }, get back() { return B; }, get lens() { return B ? 1.06 + 0.08 * dash.k + 0.08 * (two?.her ? two.two.k : 0) : 1; }, get tip() { return B ? Math.max(0.3 * dash.k, 0.17 * (two?.her ? two.two.k : 0)) : 0; } /* with somebody behind you a little higher and further: you still see yourself */, dash, sprint: () => !!B && up > 0.6 && dash.go(), step(dt) { dash.step(dt); }, go, sit,
     toggle: () => (B ? (stop(true), true) : start()), start, stop,
     pose(at, dt) { // it stands where your feet would be; you sit on it
       dash.tick(dt); if (small.size) shrink(dt); if (!B) { if (end.B) { if (free()) after(at, dt); else settle(); } return; } if (!free() || id !== store.state.team.walk[0] || pack()?.at(id) !== B || !B.body) return stop();
