@@ -70,7 +70,7 @@ export async function createDiscover({ w, C, me, p, X, cam, fx, audio, ui, t, st
     } catch (e) { console.warn('sky: discover ' + o.kind, e?.message); o.wait = 1e9; } finally { making = false; }
   }
   // a line that comes by itself waits until a fight or a film is over: under it nobody would see it
-  const later = [], calm = () => !ui.root?.classList.contains('is-quiet') && (ui.root?.dataset.view ?? 'play') === 'play';
+  const later = [], calm = () => !['is-quiet', 'rt-film'].some(k => ui.root?.classList.contains(k)) && (ui.root?.dataset.view ?? 'play') === 'play';
   const free = () => p.ground && !(p.dead > 0) && !p.rail && !p.vine;
 
   return {
