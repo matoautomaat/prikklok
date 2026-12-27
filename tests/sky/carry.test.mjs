@@ -58,3 +58,8 @@ test('the skirt of who sits: over the knee, falling at the shin, and as it was w
 });
 test('the words are there in both languages', () => { const s = readFileSync(new URL('../../web/sky/texts.js', import.meta.url), 'utf8'); assert.match(s, /'do\.carry': \['Carry', '抱起'\], 'do\.down': \['Set down', '放下'\]/); });
 test('a slow phone: no button for somebody whose picture is not ready yet, or you hold nothing', () => { const g = world(); g.her.stage = g.S.waits = {}; g.step(1); assert.ok(!g.Y.near); g.S.waits = null; g.step(0.2); assert.equal(g.Y.near?.id, 'apple'); });
+
+test('past the side of a stair you brush the wall for a moment: she stays in your arms; down a wall for real you need your hands', async () => {
+  const { HOLD } = await import('../../web/sky/echo/carry.js'), g = world(); g.step(1); g.Y.toggle(); g.step(NOD + LIFT + 0.1); g.p.ground = null; g.p.sinking = true; g.step(0.25); assert.ok(g.Y.arms); g.p.sinking = false; g.step(0.1); g.p.sinking = true; g.step(0.25); assert.ok(g.Y.arms, 'every time anew'); g.step(HOLD); assert.ok(!g.Y.arms); g.step(1); assert.ok(!g.Y.on);
+  g.p.ground = {}; g.step(1); assert.ok(!g.Y.toggle(), 'nobody is lifted there'); g.p.sinking = false; g.step(1); assert.ok(g.Y.toggle());
+});
