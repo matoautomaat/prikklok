@@ -45,7 +45,7 @@ export function createWood(K, R) {
     const f = F.b; if (s.b !== 1 || s.e === 1 || f.mode !== 'follow' || !f.B || f.held || f.bye) { guide = null; return; } if (hypot(me.x - STAND[0], me.z - STAND[1]) > 95 && !guide) return; guide ||= createGuide(me, f.follow, WAYS.isles); if (guide.update(dt)) { f.B.do?.('wave'); f.B.voice?.('hello'); K.say(f.B, s.e === 2 ? 'pal_ship' : 'pal_feather'); }
   }
   return {
-    get on() { return !!S?.on || meets; }, get view() { return S?.view || (meets && S ? S.sees() : null); }, get stones() { return S; }, get guide() { return guide; },
+    get on() { return !!S?.on || meets; }, get still() { return !!S && hypot(me.x - STAND[0], me.z - STAND[1]) < 5; }, /* here the lens does not turn by itself to who stands beside you: it would look into the wood, with a stone right before it (120 draws instead of 85) */ get view() { return S?.view || (meets && S ? S.sees() : null); }, get stones() { return S; }, get guide() { return guide; },
     update(s, dt, still) {
       T += dt; link(); step(dt); const d = min(...L.map(away), away(PLACES.stones)), up = R.stands(s), mine = s.b === 0 && !up, f = F.b, hear = guest && T - guest.T < KEEP ? guest : null;
       const trail = R.part('trail', mine && R.hold(d, 46, 'trail')); S = R.part('stones', (mine || busy || hear || S?.broken > 0) && !(up && !busy) && R.hold(away(PLACES.stones), 46, 'stones')); if (still && S?.on) S.stop(); quiet(!!S?.on || meets); listens();
