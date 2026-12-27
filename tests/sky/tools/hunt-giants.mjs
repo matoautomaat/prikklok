@@ -34,7 +34,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
   }
   // LIVE: what the service writes on a ticket for this giant (echo/rules/hunt.js): the same animal, and who fights alone has more strength and life
   const NOW = 1760000000000, ticket = id => hunt.giantFor({ lair: { id, at: NOW }, giants: Object.fromEntries(Object.keys(giants.GIANT).map(k => [k, { n: 1 }])) }, id, NOW, {});
-  function fight(id, kind, { seed = 1, above = 0, gear = 2, watch = null, most = 14400, given = null, live = false, saved = 0, as = 0, him = 0, story = undefined } = {}) { // given: a fight that was opened elsewhere (with a ticket of the service)
+  function fight(id, kind, { seed = 1, above = 0, gear = 2, watch = null, most = 18000, given = null, live = false, saved = 0, as = 0, him = 0, story = undefined } = {}) { // given: a fight that was opened elsewhere (with a ticket of the service)
     const { C, land: l } = place(id), g = C.guards.find(q => q.id === id), level = as || him || g.team[0][1], s = open.lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = 9 / d;
     const p = given ? given.F.player : Object.assign(sim.newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, z: s.z + (g.stand.z - s.z) * k, y: g.stand.y, yaw: g.stand.yaw, ground: true });
     const setup = { version: version.HUNT_VERSION, map: C.seed, land: l, seed: seed * 7919 + 11, stats: (live ? hunt.aloneStats : q => q)(stats(level + above, gear)), charge: {}, animals: [{ ...(live ? ticket(id) : { id, species: id, boss: id, family: undefined }), level, ...(story && { story }) }] };
