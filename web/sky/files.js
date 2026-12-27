@@ -160,6 +160,7 @@ export const FILES = {
   'party_tiles.pack': '64b0e8330811va',
   'party_train.pack': '99c5cf542d10ey',
   'party_wok.pack': 'a65c1aecdfh56',
+  'peak/cinder.webp': '081dda2a37sp4',
   'peak/cowroad.pack': 'da48eec3db725k',
   'peak/horngate.pack': '55bfaf174e60zh',
   'peak.pack': '0a3952178crmqe',

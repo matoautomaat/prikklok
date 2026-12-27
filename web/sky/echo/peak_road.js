@@ -4,6 +4,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { FORE, LAVA, CART, overGulf, nextOnRoad } from '../places/peak_road.js';
 import { OLDSLAG } from '../places/peak.js';
+import { createGround } from './peak_ground.js';
 import { dressRoad } from './peak_road_look.js'; // his fortress far away, the sea of lava, the gates and every piece of the road
 import { createRocks, behind, placeOf, SLOW } from './peak_road_rules.js';
 import { createGate } from './peak_gate.js'; // THE HORNED GATE
@@ -34,11 +35,12 @@ function dunes(road, B) { // the cinder road: squares of a metre and a half, its
 export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
   const { C, w, ui, t, store } = X, me = X.me, p = X.p, cow = C.cow, group = new THREE.Group(), own = []; group.name = 'cowroad'; group.userData.first = 1; /* what you stand on comes before what is only scenery (look.js) */ w.scene.add(group);
   const stone = w.look.toon({ kind: 'stone', vertexColors: true, side: THREE.DoubleSide }); own.push(stone); const mesh = g => { const m = new THREE.Mesh(g, stone); m.receiveShadow = true; group.add(m); own.push(g); return m; };
+  const cinder = createGround(w.look), ground = g => { const m = mesh(cinder.lay(g)); m.material = cinder.paint; return m; }; own.push(cinder); // what you walk on: ash, with cracks that glow
   const rim = lower(w.scene);
   const plain = []; // the plain blocks: they go when the look is there
   { const B = builder(); OLDSLAG.forEach(([q, i]) => { const h = 1.7 + .5 * sin(i * 2.7); B.add(new THREE.DodecahedronGeometry(1.45, 0), FORE.x + (FORE.r - .5) * sin(q), h - 1.1, FORE.z + (FORE.r - .5) * cos(q), i, TINT.heap); }); plain.push(mesh(B.done())); }
-  { const B = builder(); B.add(new THREE.CylinderGeometry(FORE.r, FORE.r * .94, 1.6, 14), FORE.x, -.8, FORE.z, 0, 0x413a41); mesh(B.done()); }
-  mesh(dunes(cow.road));
+  { const B = builder(); B.add(new THREE.CylinderGeometry(FORE.r, FORE.r * .94, 1.6, 14), FORE.x, -.8, FORE.z, 0, 0x413a41); ground(B.done()); }
+  ground(dunes(cow.road));
   // what stands still, a mesh for every stretch, so that what lies behind you is not drawn; what moves, each on its own
   const still = new Map(), movers = []; for (const { what, s } of cow.parts) { if (what === 'road') continue; if (s.move || what === 'gate') { const B = builder(); B.add(shape(s), 0, -s.h / 2, 0, 0, TINT[what]); const m = mesh(B.done()); m.name = what; m.castShadow = true; movers.push({ what, s, m }); continue; }
     const k = s.x > -145 ? 'road' : s.z > 24 && s.x > -200 ? 'court' : s.x > -196 ? 'cross' : s.z > -18 ? 'forge' : 'hall', B = still.get(k) || still.set(k, builder()).get(k); if (what === 'heap') B.add(new THREE.DodecahedronGeometry(1.4, 0), s.x, s.y - 1.05, s.z, s.x, TINT.heap); else B.add(shape(s), s.x, s.y - s.h / 2, s.z, 0, TINT[what]); }
