@@ -13,14 +13,14 @@ export function createTalk({ ui, t, w, me, top = () => 56, reach = 7, low = () =
   function say(who, line, sec = lasts(t, line), reach = 16) { /* reach: from how far you can read it; someone who calls from high up may be above the picture: then it hangs at its edge */ open(); hush(); const e = document.createElement('div'); e.className = 'tl-b'; e.textContent = t.of(line); layer.append(e); b = { e, who, T: sec, reach }; if (who?.talk && who.on) who.talk(true); return nap(sec + .1); }
   function ask(who, line, answers) {
     open(); q?.end(null); say(who, line, 60); return new Promise(done => {
-      const e = document.createElement('div'); e.className = 'tl-q'; const end = v => { if (!q || q.e !== e) return; e.remove(); q = null; hush(); done(v); }; q = { e, who, end };
+      const e = document.createElement('div'); e.className = 'tl-q'; const end = v => { if (!q || q.e !== e) return; e.remove(); q = null; hush(); done(v); }; q = { e, who, end, x: me.x, z: me.z };
       answers.forEach((a, i) => { const k = document.createElement('button'); k.type = 'button'; k.textContent = t.of(a); k.onclick = ev => { ev.stopPropagation(); end(i === 0); }; e.append(k); }); layer.append(e);
     });
   }
   return {
     say, ask, hush, get on() { return !!b; }, get asks() { return !!q; }, stop() { q?.end(null); hush(); },
     update(dt) {
-      const far = o => hypot((o.x ?? me.x) - me.x, (o.z ?? me.z) - me.z); if (q && far(q.who ?? me) > reach) q.end(null);
+      const far = o => hypot((o.x ?? me.x) - me.x, (o.z ?? me.z) - me.z); if (q && (far(q.who ?? me) > reach || far(q) > reach)) q.end(null); /* whoever walks with you is never far: then it counts from where the question was asked */
       if (!b) return; if ((b.T -= dt) < 0) return hush(); const h = b.who?.at?.('head') ?? b.who, W = innerWidth, H = innerHeight; if (!h) return; V.set(h.x, h.y + (b.who?.aloft ? 1.25 : .22), h.z).project(w.camera); const under = low(); b.e.classList.toggle('is-low', under); if (under) { b.e.classList.add('is-on'); b.e.classList.remove('is-high'); b.e.style.transform = `translate(${W / 2}px,${H - (W > H ? 16 : 168)}px) translate(-50%,-100%)`; return; } const on = V.z < 1 && (abs(V.x) < 1.1 || b.reach > 16) && far(h) < b.reach, hw = b.e.offsetWidth / 2 + 8; b.e.classList.toggle('is-on', on); const sy = (1 - V.y) / 2 * H, tall = b.e.offsetHeight, high = sy - 12 < tall + top(); b.e.classList.toggle('is-high', on && high);
       if (on) b.e.style.transform = `translate(${clamp((V.x + 1) / 2 * W, hw, W - hw).toFixed(1)}px,${(high && b.reach > 16 ? tall + max(top(), sy + 44) /* under who calls, not over them */ : clamp(sy - 12, tall + top(), H - 150)).toFixed(1)}px) translate(-50%,-100%)`;
     },
