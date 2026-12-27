@@ -56,10 +56,10 @@ export function createHall(X, q, lord, lost) {
     const s = scene, a = A.vesperman; s.t += dt; shown.vesperman = min(1, s.t / .9); if (s.t < 2.6 && (s.ash = (s.ash || 0) - dt) < 0) { s.ash = .16; fx?.burst?.('fireflies', q.x, q.y + .8 + s.t * .5, q.z, { n: 3 }); }
     const each = 6.4 / max(2, s.L.length), i = min(s.L.length - 1, s.t < .7 ? -1 : (s.t - .7) / each | 0); if (i > s.i) { s.i = i; talk.say(a, s.L[i], each - .2); }
     if (s.t > 3 && !s.men) { s.men = true; for (const k of ['orin', 'kael']) fx?.burst?.('glow', q.x, q.y + 1.2, q.z, { scale: 1.6 }); sound('pick', { vol: .7 }); }
-    if (s.men) { const k = clamp((s.t - 3) / 2.8, 0, 1), e = ease(k); for (const id of ['orin', 'kael']) { const o = PLACE[id]; shown[id] = min(1, k * 2.4); A[id].set(q.x + (o.x - q.x) * e, q.y, q.z + (o.z - q.z) * e, k < 1 ? atan2(o.x - q.x, o.z - q.z) : A[id].yaw + wrap(q.yaw - A[id].yaw) * min(1, dt * 5)); } }
+    if (s.men) { const k = clamp((s.t - 3) / 2.8, 0, 1), e = ease(k); for (const id of ['orin', 'kael']) { const o = PLACE[id]; shown[id] = away(id) ? 0 /* he stands beside you already */ : min(1, k * 2.4); A[id].set(q.x + (o.x - q.x) * e, q.y, q.z + (o.z - q.z) * e, k < 1 ? atan2(o.x - q.x, o.z - q.z) : A[id].yaw + wrap(q.yaw - A[id].yaw) * min(1, dt * 5)); } }
     if (s.t >= LONGEST - .5) end();
   }
-  function end() { if (!scene) return; scene.x.remove(); scene = null; turned = null; talk.stop(); for (const id of ORDER) { const o = PLACE[id]; shown[id] = 1; if (hypot(A[id].x - o.x, A[id].z - o.z) > .4) A[id].set(o.x, o.y, o.z, q.yaw); } }
+  function end() { if (!scene) return; scene.x.remove(); scene = null; turned = null; talk.stop(); for (const id of ORDER) { const o = PLACE[id]; shown[id] = id !== 'vesperman' && away(id) ? 0 : 1; if (hypot(A[id].x - o.x, A[id].z - o.z) > .4) A[id].set(o.x, o.y, o.z, q.yaw); } }
 
   // ------------------------------------------------------------ one of the two: his power, and whether you want it
   function shut() { const b = panel; panel = null; if (!b) return; parts.prize?.film?.hide?.(); b.e.classList.remove('is-on'); setTimeout(() => b.e.remove(), 240); }
@@ -91,7 +91,7 @@ export function createHall(X, q, lord, lost) {
   function around(d) {
     calm = there() && d < 9; near = null; const free = there() && !scene && !busy && !panel && !talk.asks && quiet();
     for (const id of ORDER) {
-      const a = A[id], b = tags[id], on = free && shown[id] > .9 && !(id !== 'vesperman' && away(id)), e = hypot(a.x - me.x, a.z - me.z); let vis = on && e < 15 && abs(a.y - me.y) < 3;
+      const a = A[id], b = tags[id], on = free && shown[id] > .9 && !(id !== 'vesperman' && away(id)), e = hypot(a.x - me.x, a.z - me.z); let vis = on && e < (id === 'vesperman' ? 7 : 15) && abs(a.y - me.y) < 3;
       if (vis) { const h = a.at('head'); V.set(h.x, h.y + .1, h.z).project(w.camera); vis = V.z < 1 && abs(V.x) < .96 && abs(V.y) < 1; if (vis) { const text = `${esc(t.of(MAN[id].who))}${id !== 'vesperman' && may(id) ? `<small>${esc(zh ? SKILLS[MAN[id].skill].zh : SKILLS[MAN[id].skill].name)}</small>` : ''}`; if (b.text !== text) b.innerHTML = b.text = text; const W = innerWidth, Hh = innerHeight; b.style.transform = `translate(${((V.x + 1) / 2 * W).toFixed(1)}px,${clamp((1 - V.y) / 2 * Hh, 100, Hh - 60).toFixed(1)}px) translate(-50%,-100%)`; } }
       b.classList.toggle('is-on', vis && !(e < 1.1));
       if (on && e < 2.6 && abs(a.y - me.y) < 1.7 && !(near && near.d <= e)) near = Object.assign(N, { id: 'hall.' + id, d: e, x: a.x, y: a.y, z: a.z, icon: 'person', label: id !== 'vesperman' && has(id) ? say_('come') : say_('talk'), name: t.of(MAN[id].who), use: () => go(id) });
