@@ -9,8 +9,8 @@ import gzip, io, json, os, struct, subprocess, sys, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE]
 from PIL import Image, ImageDraw; from scipy import ndimage as nd; import tales_head as TH, folk
 BASE, DST = '72618df2', os.path.join(HERE, '../../web/sky/assets'); A = lambda *a: np.array(a, float)
-W, H, BODY, LAB = TH.W, TH.H, TH.BODY, TH.LAB; EYE, LIP, NOSE = (34., 1621.5), 1563., 1580.
-FAIR = A(252, 229, 221); BLUSH, ROSE, LASH = A(244, 172, 166), A(214, 130, 130), A(62, 46, 66)
+W, H, BODY, LAB = TH.W, TH.H, TH.BODY, TH.LAB; EYE, LIP, NOSE = (31., 1619.8), 1563.5, 1580.
+FAIR = A(252, 229, 221); BLUSH, ROSE, LASH = A(244, 168, 166), A(208, 132, 140), A(66, 46, 82); LILAC = A(202, 180, 212)
 st = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
 old = lambda f: subprocess.run(['git', 'show', f'{BASE}:web/sky/assets/{f}'], cwd=HERE, stdout=subprocess.PIPE, check=True).stdout
 
@@ -34,52 +34,58 @@ def stroke(c, soft=.10): d = np.gradient(c[:, :2], axis=0); n = np.stack([-d[:, 
 both = lambda f: sum(f(s) for s in (-1, 1)); blob = lambda x, y, a, b: np.exp(-((XX - x) / a) ** 2 - ((YY - y) / b) ** 2)
 def over(im, m, col): return im + (np.asarray(col, float) - im) * np.clip(m, 0, 1)[..., None]
 def skin():
-    im = np.broadcast_to(FAIR, (PH, PW, 3)).copy(); ex, ey = EYE
-    im = over(im, both(lambda s: blob(s * 37, 1597, 17, 8)) * .30, BLUSH); im = over(im, blob(0, NOSE + 5, 13, 6) * .20, BLUSH) # blush: cheeks, and a breath of it over the nose
-    im = over(im, both(lambda s: blob(s * 15, ey + 2, 5, 13)) * .22, A(226, 176, 178)); im = over(im, both(lambda s: blob(s * 66, 1580, 13, 40)) * .30, A(232, 184, 186)); im = over(im, both(lambda s: blob(s * ex, ey + 9, 21, 9)) * .30, A(236, 186, 188)) # round the eyes, very light
-    im = over(im, blob(0, 1546, 20, 6) * .30, A(238, 190, 186)); im = over(im, blob(0, NOSE + 5.5, 1.7, 2.6) * .75, A(255, 247, 243)) # under the chin; light on the tip of the nose
-    for s in (-1, 1): im = over(im, stroke(curve((s * 1.7, NOSE - 2.6, .1), (s * 3.6, NOSE - 2.9, 1.0), (s * 5.2, NOSE - 1.7, .1)), .22) * .62, ROSE)
-    return over(im, blob(0, NOSE - 4.6, 5.2, 1.9) * .46, ROSE)
+    im = np.broadcast_to(FAIR, (PH, PW, 3)).copy(); ex, ey = EYE; ax = abs(XX)
+    im = over(im, both(lambda s: blob(s * 35, 1594, 11, 5.5)) * .34, BLUSH); im = over(im, blob(0, NOSE + 6, 9, 4) * .12, BLUSH) # blush: small and low
+    # shadow, so she is not flat: under the fringe, on one side of her face, along the jaw (that makes it slim) and under the chin
+    hair = np.interp(YY, (1590, 1606, 1622, 1637, 1652, 1667, 1679), (61, 61, 59, 54, 45, 34, 20)); im = over(im, st(-15, 1, ax - hair) * st(1596, 1622, YY) * .46, LILAC); im = over(im, st(1652, 1676, YY) * .34, LILAC)
+    im = over(im, st(16, 60, -XX) * st(1606, 1588, YY) * .42, LILAC); jaw = np.interp(YY, (1534, 1542, 1552, 1564, 1580, 1600), (15, 23, 32, 40, 48, 56)); im = over(im, st(-5, 7, ax - jaw) * st(1612, 1590, YY) * .52, A(214, 170, 190)); im = over(im, blob(0, 1537, 30, 6) * .30, LILAC)
+    im = over(im, both(lambda s: blob(s * 13, ey + 3, 5, 12)) * .24, A(222, 172, 186)); im = over(im, both(lambda s: blob(s * ex, ey + 9, 18, 6)) * .34, A(228, 176, 190)) # round the eyes
+    im = over(im, blob(-3.6, NOSE + 11, 2.6, 11) * .30, A(222, 172, 186)); im = over(im, blob(1.0, NOSE + 5.5, 1.5, 3.6) * .70, A(255, 248, 244)) # the bridge of the nose: shade on one side, light on the tip
+    im = over(im, blob(0, NOSE - 2.6, 3.4, 1.1) * .55, A(206, 138, 150)); return over(im, blob(26, 1599, 9, 4) * .28, A(255, 244, 238))
 def brows(im):
-    for s in (-1, 1): im = over(im, stroke(curve((s * 13, 1638.6, 1.2), (s * 19.5, 1640.2, 3.2), (s * 28, 1641.5, 3.1), (s * 36, 1640.3, 2.0), (s * 42.5, 1637.6, .2)), .22) * .88, A(158, 148, 166))
+    for s in (-1, 1):
+        im = over(im, stroke(curve((s * 9, 1634.6, 1.4), (s * 15, 1636.8, 3.5), (s * 24, 1638.5, 3.5), (s * 34, 1638.0, 2.5), (s * 43, 1634.6, .2)), .3) * .74, A(150, 138, 164))
+        for k in range(9): x = 9.5 + k * 3.4; y = np.interp(x, (9, 15, 24, 34, 43), (1634.4, 1636.6, 1638.3, 1637.8, 1634.6)); im = over(im, stroke(curve((s * x, y - .9, .1), (s * (x + 3), y + .7, .5), (s * (x + 7), y + .9 - k * .16, .1)), .12) * .24, A(112, 100, 130)) # single hairs
     return im
-SX = lambda x: 16.2 + (x - 17) * .87 # the whole eye and its lashes stay on the fine part of the sheet
-TOP = ((17.0, -4.6), (20.5, .2), (26, 4.6), (33.5, 6.7), (41, 6.1), (47.5, 3.0), (52.4, -.6)); LOW = ((52.4, -.6), (47, -5.4), (38.5, -8.2), (29, -8.1), (21.5, -6.6), (17.0, -4.6)) # an eye that is open and rests
+TOP = ((13.6, -5.4), (17.2, -1.0), (22.5, 3.0), (29, 5.0), (36, 4.9), (42.4, 3.0), (47.2, .5)); LOW = ((47.2, .5), (44.6, -3.9), (38, -6.9), (30, -7.6), (21.5, -7.0), (13.6, -5.4)) # a long, calm eye; the outer corner a little higher
 def eyes(im):
     ey = EYE[1]
     for s in (-1, 1):
-        q = lambda P, w: curve(*[(s * SX(x), ey + y, v) for (x, y), v in zip(P, w)]); up, lo = q(TOP, [0] * 7), q(LOW, [0] * 6); hole = mask(np.concatenate([up, lo]), .12); e = np.broadcast_to(A(253, 251, 254), im.shape).copy(); e = over(e, st(3, 10, YY - ey) * .62, A(196, 186, 214))
-        cx, cy = s * SX(34.6), ey + .7; RX, RY = 10.0, 11.9; r = np.hypot((XX - cx) / RX, (YY - cy) / RY); a = (YY - cy) / RY; iris = A(84, 78, 122) * (1 - st(.55, -.75, a))[..., None] + A(188, 194, 232) * st(.55, -.75, a)[..., None]
-        ang = np.arctan2(YY - cy, XX - cx); iris *= (1 + .05 * np.sin(ang * 23) * st(.35, .8, r))[..., None]; iris = over(iris, st(.80, .98, r) * .85, A(66, 58, 96)); iris = over(iris, st(.46, .38, r) * .92, A(44, 38, 66)); iris = over(iris, blob(cx, cy - 6.2, 5.6, 2.4) * .55, A(226, 230, 252))
-        e = e + (iris - e) * st(1.02, .96, r)[..., None]
-        e = over(e, st(2.2, 6.6, YY - ey) * .55, A(74, 60, 96))
-        im = im + (e - im) * hole[..., None]
-        im = over(im, stroke(q(((20.5, 5.0), (27, 9.7), (34.5, 11.6), (43, 10.4), (51, 6.2)), (.1, .7, .9, .8, .1)), .2) * .55, A(196, 138, 144)) # the fold
-        im = over(im, stroke(q(((51.4, -2.2), (46.8, -6.0), (38.5, -8.8), (29, -8.6)), (1.2, .9, .6, .1)), .18) * .62, A(150, 96, 108)) # the lower line, only outside
-        im = over(im, stroke(q((*TOP[:-1], (53.2, .4), (58.2, 3.4)), (.6, 1.8, 2.7, 3.2, 3.6, 3.8, 2.8, .1)), .13), LASH)
-        for x, y, u, v in ((48.2, 3.4, 53.4, 6.2), (43.6, 6.4, 47.6, 9.4)): im = over(im, stroke(q(((x, y), ((x + u) / 2 + .6, (y + v) / 2 - .3), (u, v)), (1.5, .9, .1)), .13), LASH)
-        g = lambda x, y, r_: st(1.12, .88, np.hypot(XX - x, YY - y) / r_); im = over(im, g(cx - 3.4, cy + 2.6, 2.4), A(255, 255, 255)); im = over(im, g(cx + 3.8, cy - 5.0, 1.0) * .8, A(255, 255, 255)) # one clear light, the same side in both
+        q = lambda P, w: curve(*[(s * x, ey + y, v) for (x, y), v in zip(P, w)]); up, lo = q(TOP, [0] * 7), q(LOW, [0] * 6); hole = mask(np.concatenate([up, lo]), .14); e = np.broadcast_to(A(250, 246, 251), im.shape).copy(); e = over(e, st(-1, 6, YY - ey) * .75, A(178, 164, 204))
+        cx, cy = s * 31.2, ey - .5; RX, RY = 10.0, 10.8; r = np.hypot((XX - cx) / RX, (YY - cy) / RY); a = (YY - cy) / RY; g_ = st(.45, -.70, a)[..., None]; iris = A(84, 74, 112) * (1 - g_) + A(214, 204, 230) * g_ # grey lilac: dark above, bright below
+        ang = np.arctan2(YY - cy, XX - cx); iris *= (1 + .06 * np.sin(ang * 19) * st(.35, .8, r))[..., None]; iris = over(iris, st(.80, .99, r) * .80, A(80, 66, 104)); iris = over(iris, st(1.05, .85, np.hypot((XX - cx) / 3.4, (YY - cy) / 4.6)) * .88, A(50, 40, 70)); iris = over(iris, blob(cx, cy - 6.0, 5.2, 1.9) * .80, A(255, 240, 238))
+        e = e + (iris - e) * st(1.02, .96, r)[..., None]; e = over(e, st(.8, 4.8, YY - ey) * .50, A(66, 50, 88)); im = im + (e - im) * hole[..., None]
+        im = over(im, stroke(q(((17.5, 4.2), (23, 7.8), (30, 9.5), (37.5, 9.0), (45, 6.0)), (.1, .6, .75, .6, .1)), .16) * .70, A(176, 118, 138)) # the fold
+        im = over(im, stroke(q(((46.6, -1.2), (43.8, -4.8), (37.5, -7.6), (28, -8.0)), (1.1, .8, .5, .1)), .18) * .70, A(150, 100, 122)) # the lower line, only outside
+        im = over(im, stroke(q((*TOP[:-1], (47.6, 1.2), (51.4, 3.2)), (.5, 1.2, 2.0, 2.7, 3.2, 3.5, 2.8, .1)), .16), LASH)
+        for x, y, u, v, w in ((46.6, 1.0, 51.6, .6, 1.4), (44.6, 3.0, 49.8, 6.0, 1.7), (40.4, 4.8, 44.8, 9.0, 1.5), (35.4, 5.8, 38.2, 9.4, 1.2), (30, 6.0, 31.2, 8.8, .9)): im = over(im, stroke(q(((x, y), ((x + u) / 2 + .7, (y + v) / 2 - .5), (u, v)), (w, w * .62, .1)), .13), LASH)
+        for x in (36.5, 40.5, 43.6): y = np.interp(x, (30, 38, 44.6), (-7.8, -7.2, -4.2)); im = over(im, stroke(q(((x, y), (x + .9, y - 1.3), (x + 2.3, y - 2.3)), (.55, .4, .1)), .12) * .7, A(110, 74, 104))
+        g = lambda x, y, r_: st(1.12, .88, np.hypot(XX - x, YY - y) / r_); im = over(im, g(cx + 2.6, cy + 2.6, 2.0), A(255, 255, 255)); im = over(im, g(cx - 3.6, cy - 3.6, 1.0) * .9, A(255, 255, 255)) # one big and one small light, the same side in both
     return im
 def shut(im): # closed, as if she listens
     ey = EYE[1] - 5
     for s in (-1, 1):
-        q = lambda P, w: curve(*[(s * SX(x), ey + y, v) for (x, y), v in zip(P, w)]); im = over(im, blob(s * 34, ey + 6, 15, 7) * .34, A(238, 178, 180)); im = over(im, stroke(q(((22, 11), (34, 15.5), (47, 11)), (.1, .8, .1)), .2) * .45, A(196, 138, 144))
-        im = over(im, stroke(q(((17.8, 1.6), (24, -2.2), (34, -4.0), (44, -2.0), (51.5, 2.8)), (.5, 1.5, 1.9, 2.1, .4)), .14), LASH * 1.12)
-        for x, y, u, v in ((50, 1.4, 54.8, -.4), (46.4, -1.2, 50.2, -4.4), (41.6, -2.9, 44, -6.4)): im = over(im, stroke(q(((x, y), ((x + u) / 2 + .3, (y + v) / 2 - .3), (u, v)), (1.3, .8, .1)), .13), LASH * 1.12)
+        q = lambda P, w: curve(*[(s * x, ey + y, v) for (x, y), v in zip(P, w)]); im = over(im, blob(s * 31, ey + 6, 14, 6) * .34, A(232, 178, 190)); im = over(im, stroke(q(((19, 9), (30, 13), (42, 9.6)), (.1, .7, .1)), .18) * .55, A(176, 118, 138))
+        im = over(im, stroke(q(((14.4, .6), (21, -2.6), (30, -4.0), (39.5, -2.4), (47, 1.6)), (.5, 1.6, 2.1, 2.4, .5)), .15), LASH)
+        for x, y, u, v in ((45.6, .8, 51, -.6), (42.4, -1.2, 47.4, -4.4), (38, -2.8, 41.6, -6.8), (33, -3.8, 34.8, -7.2)): im = over(im, stroke(q(((x, y), ((x + u) / 2 + .3, (y + v) / 2 - .5), (u, v)), (1.5, .9, .1)), .13), LASH)
     return im
-LINE = A(176, 88, 98)
-def lips(im, wide=12.5, up=1.3, dip=-.4, full=1.):
+LINE = A(172, 92, 106)
+def lips(im, wide=10.6, up=1.5, dip=-.4, full=.82):
     y = LIP; c = curve((-wide, y + up, .1), (-wide * .55, y + dip + .3, .75), (0, y + dip - .2, .95), (wide * .55, y + dip + .3, .75), (wide, y + up, .1))
     top = curve((-wide * .82, y + up * .6, 0), (-3.4, y + 2.5, 0), (0, y + 1.75, 0), (3.4, y + 2.5, 0), (wide * .82, y + up * .6, 0)); low = curve((wide * .76, y + up * .3, 0), (4.6, y - 4.1 * full, 0), (0, y - 4.8 * full, 0), (-4.6, y - 4.1 * full, 0), (-wide * .76, y + up * .3, 0))
-    im = over(im, mask(np.concatenate([top, c[::-1]]), .35) * .62, A(228, 142, 146)); im = over(im, mask(np.concatenate([c, low]), .45) * .66, A(240, 156, 156)); im = over(im, blob(0, y - 2.6, 3.4, .9) * .55, A(255, 226, 222)); im = over(im, stroke(c, .16) * .9, LINE)
-    im = over(im, both(lambda s: blob(s * (wide + .5), y + up + .2, 1.3, 1.2)) * .35, LINE); return over(im, blob(0, y - 8.0, 6.4, 1.6) * .42, ROSE)
+    im = over(im, mask(np.concatenate([top, c[::-1]]), .35) * .62, A(228, 142, 146)); im = over(im, mask(np.concatenate([c, low]), .45) * .66, A(240, 156, 156)); im = over(im, blob(1, y - 2.2, 2.6, .8) * .75, A(255, 226, 222)); im = over(im, stroke(c, .16) * .9, LINE)
+    im = over(im, both(lambda s: blob(s * (wide + .5), y + up + .2, 1.0, .9)) * .22, LINE); return over(im, blob(0, y - 7.2, 5, 1.3) * .34, ROSE)
 def sing(im):
-    y = LIP; hole = np.concatenate([curve((-8.2, y + .8, 0), (-4, y + 2.7, 0), (0, y + 2.5, 0), (4, y + 2.7, 0), (8.2, y + .8, 0)), curve((8.2, y + .8, 0), (5.2, y - 5.2, 0), (0, y - 7.4, 0), (-5.2, y - 5.2, 0), (-8.2, y + .8, 0))]); m = mask(hole, .16); rim = np.clip(nd.gaussian_filter(m, 1.25 * D) * 2.6, 0, 1)
+    y = LIP; YY, XX = y + (globals()['YY'] - y) / .68, globals()['XX'] / .68; blob = lambda x, y, a, b: np.exp(-((XX - x) / a) ** 2 - ((YY - y) / b) ** 2); hole = np.concatenate([curve((-8.2, y + .8, 0), (-4, y + 2.7, 0), (0, y + 2.5, 0), (4, y + 2.7, 0), (8.2, y + .8, 0)), curve((8.2, y + .8, 0), (5.2, y - 5.2, 0), (0, y - 7.4, 0), (-5.2, y - 5.2, 0), (-8.2, y + .8, 0))]); m = mask(np.c_[hole[:, 0] * .68, y + (hole[:, 1] - y) * .68], .16); rim = np.clip(nd.gaussian_filter(m, 1.0 * D) * 2.6, 0, 1)
     im = over(im, rim * .60, A(236, 146, 148)); inside = np.broadcast_to(A(134, 58, 74), im.shape).copy(); inside = over(inside, blob(0, y - 6.6, 5.4, 3.0) * 1.0, A(226, 126, 132)); inside = over(inside, st(y + .6, y + 1.2, YY) * st(6.4, 5.6, abs(XX)), A(252, 246, 246)); return im + (inside - im) * m[..., None]
+
+# thin loose locks from her temples along both cheeks (x, y, how wide), not the same on both sides
+HAIR = .6; LOCKS = [((19, 1672, .8), (36, 1658, 2.6), (50, 1634, 3.4), (55, 1606, 3.2), (50, 1580, 2.6), (42, 1558, 1.8), (41, 1540, .2)), ((26, 1668, .6), (43, 1650, 1.6), (56, 1624, 2.2), (59, 1596, 2.0), (55, 1570, 1.4), (50, 1552, .2)), ((12, 1673, .4), (27, 1661, .9), (41, 1642, 1.1), (50, 1618, 1.0), (49, 1596, .2)),
+    ((-19, 1672, .8), (-37, 1657, 2.4), (-52, 1632, 3.0), (-56, 1602, 2.8), (-51, 1576, 2.2), (-45, 1556, 1.4), (-45, 1544, .2)), ((-24, 1669, .6), (-44, 1648, 1.5), (-57, 1620, 2.0), (-60, 1590, 1.8), (-56, 1562, .2))]
 
 def main(show=None):
     extras, parts = read(old('tales_eira.pack')); src = np.asarray(Image.open(io.BytesIO(old('tales_eira.webp'))).convert('RGB'), float); names = [b[0] for b in extras['bones']['human']]; rest = A(*extras['folk']['eira']['rest']); near = parts[0]; ix = names.index
-    plain = skin(); face = lips(brows(eyes(plain))); closed = brows(shut(plain)); smile = lips(plain, 16, 3.6, -1.1, .92); song = sing(plain)
+    plain = skin(); face = lips(brows(eyes(plain))); closed = brows(shut(plain)); smile = lips(plain, 13.4, 3.0, -.9, .84); song = sing(plain)
     at = lambda im, x, y: nd.map_coordinates(im, [(Y1 - y) * D - .5, (x - X0) * D - .5], order=1, mode='nearest'); pick = lambda im, x, y: np.stack([at(nd.gaussian_filter(im[..., c], D / 9), x, y) for c in range(3)], -1)
     # ---- which place of the face every point of the label is
     piece = np.isin(near['J'][:, 0], [ix('eyes'), ix('talk')]); F = near['F'][~piece[near['F']].any(1)]; V = near['V'] * 1000; v = near['U'][:, 1] * H - BODY; lab = F[(v[F].min(1) > -.5) & (v[F].max(1) < LAB + .5)]; h = LAB
@@ -98,6 +104,8 @@ def main(show=None):
     # ---- three tiles in the empty strip below: what is shown on them, in millimetres
     tiles = dict(eyes=(closed, 0, (10.5, 1606.5, 58.5, 1639.5)), smile=(smile, 352, (-22, 1551.5, 22, 1573.5)), talk=(song, 704, (-22, 1551.5, 22, 1573.5))); tw, th = 304, 240; strip = np.broadcast_to(FAIR, (H - BODY - LAB, W, 3)).copy(); K = {}
     for n, (im, u0, (a, b, c, d)) in tiles.items(): gy, gx = np.mgrid[0:th, 0:tw]; strip[8:8 + th, u0 + 8:u0 + 8 + tw] = pick(im, a + (gx + .5) / tw * (c - a), d - (gy + .5) / th * (d - b)); K[n] = lambda px, py, u0=u0, b_=(a, b, c, d): ((u0 + 8 + (abs(px) - b_[0] if b_[0] > 0 else px - b_[0]) / (b_[2] - b_[0]) * tw) / W, (BODY + LAB + 8 + (b_[3] - py) / (b_[3] - b_[1]) * th) / H)
+    # a lock of white hair, for the thin loose ones before her cheeks; it lies between two tiles
+    gx = (np.arange(28) + .5) / 28; lock = A(236, 232, 246) * (1 - .16 * abs(gx * 2 - 1) ** 2 + .05 * np.sin(gx * 17))[:, None] + A(4, 4, 3) * np.exp(-((gx - .4) / .12) ** 2)[:, None]; sheet_lock = np.broadcast_to(lock.clip(0, 255), (240, 28, 3)); strip[8:248, 322:350] = sheet_lock
     sheet = np.concatenate([body, lab2, strip]).clip(0, 255).astype('u1'); pic = Image.fromarray(sheet)
     # ---- the small painted skins, a hair before the face
     out = []
@@ -111,6 +119,15 @@ def main(show=None):
                 t = np.array([q for r in range(ny - 1) for o in range(nx - 1) for q in ((r * nx + o, (r + 1) * nx + o, (r + 1) * nx + o + 1), (r * nx + o, (r + 1) * nx + o + 1, r * nx + o + 1))]); t = t[:, ::-1] if side < 0 else t
                 for key, val in zip('VNUCJW', (np.c_[gx, gy, gz] / 1000, N, np.stack(K[name](gx, gy), 1), np.c_[shade_, np.full(k, .6), np.zeros(k), np.full(k, .6)], J, Q)): P[key].append(val)
                 T.append(t + n); n += k
+        for path in LOCKS if p is near else ():
+            c = curve(*path, n=5); k = len(c); d = np.gradient(c[:, :2], axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); across = np.c_[-d[:, 1], d[:, 0]]; pts, nn, uu = [], [], []
+            for o in (-1, 0, 1): q2 = c[:, :2] + across * c[:, 2:3] / 2 * o; i, j = ((Y1 - q2[:, 1]) * s).astype(int).clip(0, deep.shape[0] - 1), ((q2[:, 0] - X0) * s).astype(int).clip(0, deep.shape[1] - 1); pts.append(np.c_[q2, deep[i, j]]); nn.append(np.c_[across * o * .6, np.full(k, .8)]); uu.append(np.c_[np.full(k, (336 + o * 12) / W), (BODY + LAB + 12 + np.linspace(0, 230, k)) / H])
+            z_ = nd.gaussian_filter1d(np.max([q3[:, 2] for q3 in pts], 0), 2, mode='nearest') + 2.4 + 3 * np.linspace(0, 1, k) ** 2; z_ = np.maximum(z_, np.max([q3[:, 2] for q3 in pts], 0) + 1.2)
+            for o, q3 in enumerate(pts): q3[:, 2] = z_ + (.5 if o == 1 else 0)
+            t = np.array([q for o in range(2) for r in range(k - 1) for q in ((o * k + r, (o + 1) * k + r, (o + 1) * k + r + 1), (o * k + r, (o + 1) * k + r + 1, o * k + r + 1))]); vv = np.concatenate(pts); e1, e2 = vv[t[:, 1]] - vv[t[:, 0]], vv[t[:, 2]] - vv[t[:, 0]]; t[np.cross(e1, e2)[:, 2] < 0] = t[np.cross(e1, e2)[:, 2] < 0][:, ::-1]
+            m_ = len(vv); N = np.concatenate(nn); N /= np.linalg.norm(N, axis=1, keepdims=True); J = np.zeros((m_, 4), int); J[:, 0] = ix('head'); Q = np.zeros((m_, 4)); Q[:, 0] = 1
+            for key, val in zip('VNUCJW', (vv / 1000, N, np.concatenate(uu), np.c_[np.full(m_, 1.), np.full(m_, HAIR), np.zeros(m_), np.full(m_, .8)], J, Q)): P[key].append(val)
+            T.append(t + n); n += m_
         r = {k: np.concatenate(v_) for k, v_ in P.items()} | dict(F=np.concatenate(T), name=p['name'])
         sk = (np.isin(r['J'][:, 0], [ix('head')]) & (abs(r['C'][:, 3] - .6) < .02)); use = np.unique(r['F']); m2 = np.full(len(r['V']), -1); m2[use] = np.arange(len(use)); out.append({k: (r[k][use] if k in 'VNUCJW' else r[k]) for k in ('V', 'N', 'U', 'C', 'J', 'W', 'name')} | dict(F=m2[r['F']]))
     extras['folk']['eira'] |= dict(face='fair', fair=True); folk.write(out, extras, f'{DST}/tales_eira.pack')
