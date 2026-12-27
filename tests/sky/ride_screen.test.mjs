@@ -11,6 +11,13 @@ for (const [w, h] of SIZES) test(`no button over another at ${w} x ${h}`, { skip
     if (mount && name === 'carry and talk') continue; /* nobody is lifted from an animal */ await p.setContent(page([touch, arms, mount, w < h ? 'is-upright' : ''].join(' '), act)); const r = await p.evaluate(over); assert.ok(r.n >= (mount ? 3 : 1), 'the buttons are there'); assert.deepEqual(r.out, [], `${name}: ${touch || 'keys'} ${arms} ${mount}`);
   } await p.close();
 });
+// with friends there are three round buttons below the book: who is there, talking, music (40 px wide, the last one ends 190 px from the top, as measured in the game)
+test('with friends too: the small Talk button beside Carry or Set down never lies over the round buttons at the side', { skip: !chromium && 'no browser here' }, async () => {
+  const p = await browser.newPage(), round = [58, 104, 150].map(y => `<i class="sky-tb side" style="position:absolute;display:block;left:auto;bottom:auto;right:14px;top:${y}px;width:40px;height:40px;border-radius:50%"></i>`).join('');
+  for (const [w, h] of SIZES) for (const touch of ['is-touch', '']) for (const arms of ['', 'rt-arms']) for (const name of ['set down and talk', 'carry and talk']) {
+    await p.setViewportSize({ width: w, height: h }); await p.setContent(page([touch, arms, w < h ? 'is-upright' : ''].join(' '), '<p class="sky-tag" style=""><b>Sable</b></p>' + ACT[name]).replace('<div class="sky-btns">', round + '<div class="sky-btns">')); const r = await p.evaluate(over); assert.ok(r.n >= 5, r.n + ' buttons'); assert.deepEqual(r.out, [], `${name} ${w} x ${h} ${touch || 'keys'} ${arms}`); assert.ok(await p.evaluate(() => [...document.querySelectorAll('.sky-do b')].every(b => b.getClientRects().length === 1 && b.offsetHeight < 30)), 'every word on one line');
+  } await p.close();
+});
 test('the word above the jump button gives way to a button on the same place', { skip: !chromium && 'no browser here' }, async () => {
   const p = await browser.newPage(); for (const [w, h] of SIZES) for (const on of ['is-on', '']) { await p.setViewportSize({ width: w, height: h }); await p.setContent(page('is-touch rt-arms' + (w < h ? ' is-upright' : '') + '" data-view="play', ACT['set down']).replace('sky-act is-on', 'sky-act ' + on).replace('<div class="sky-btns">', '<div class="sky-hint is-on" data-at="jump">Once more</div><div class="sky-btns">')); assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.sky-hint')).opacity), on ? '0' : '1', `${w} x ${h} ${on}`); } await p.close();
 });

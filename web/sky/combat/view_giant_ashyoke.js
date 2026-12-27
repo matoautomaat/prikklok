@@ -1,6 +1,7 @@
 // Warlord Ashyoke in the real-time fight: his clips on the clock of the rules (0..1 the sign, 1 the blow, then seconds), the chains of his horns when they go round,
 // the cracks that fill with light before they open, and his three hammer blows. Rules: rt_ashyoke.js. Dust, light and the end: view_giant_four.js (giant).
 import { giant } from './view_giant_four.js';
+import { herdCue, herdSee } from './view_wrath.js'; // HIS HERD, and what throws you back
 import { ANVIL, CHAINS } from './rt_ashyoke.js';
 const { sin, cos, min, max, PI, random, floor, hypot } = Math, TAU = PI * 2, LAVA = 0xff5a14, GOLD = 0xffc24a, WHITE = 0xfff3c4, SLAG = 0x4a3f3c, IRON = 0x34302f, EDGE = 0xb98f6a;
 const clip = (dur, keys, blend = .16) => { const o = {}; for (const [, p] of keys) for (const k in p) o[k] = 0; return { dur, at: 1, blend, mood: 'keen', keys: [...keys, [dur, o, 'io']] }; };
@@ -19,6 +20,8 @@ const CLIPS = {
   chains: clip(2.2, [[.3, { twist: -30, hy: -24, as: 40, ae: 20, bend: 6 }, 'io'], [.55, { twist: 26, hy: 22, as: 46 }, 'io'], [.8, { twist: -34, hy: -28, as: 52, bend: 8 }, 'io'], [1, { twist: 36, hy: 30, as: 62, bend: 10, glow: .6 }, 'in'], [1.4, { twist: 10, hy: 8, as: 40 }, 'out']]),
   // the furnace opens; both fists over his head
   anvil: clip(1 + (ANVIL.times - 1) * ANVIL.every + 1.1, [[.2, { bend: 14, ap: 30, ae: 60, y: -.04, glow: .8 }, 'io'], [.6, { bend: -20, ap: 140, ae: 34, np: -10, y: .04, sq: .08, glow: 2 }, 'io'], [.93, { bend: -24, ap: 160, ae: 26, np: -14, y: .07, sq: .1, glow: 2.6 }], [1, { ap: 44, ae: 4, np: 4, bend: 34, y: -.08, sq: -.05, glow: 2.6 }, 'in'], ...pounds]),
+  // he throws back his head and calls, long; then one fist on the anvil
+  herdcall: clip(1.9, [[.14, { bend: 16, np: 14, hp: 8, ap: -20, ae: 40, glow: .8 }, 'io'], [.3, { bend: -24, np: -24, hp: -22, ap: -26, as: 56, ae: 24, y: .03, sq: .08, glow: 2.4 }, 'out'], [.46, { hr: 8 }], [.6, { hr: -8, bend: -25 }], [.72, { hr: 0, bend: -20, arp: 60, are: 40 }, 'io'], [.9, { arp: 165, are: 30, twist: -14, bend: -14, np: -8 }, 'out'], [1, { arp: 46, are: 2, twist: 12, bend: 34, np: 14, y: -.08, glow: 2.6 }, 'in'], [1.5, { arp: 46, bend: 32, glow: 1 }]]),
   claw: clip(1.6, [[.6, { twist: -22, arp: -20, are: 66, ars: 16, bend: -5 }, 'io'], [1, { twist: 22, arp: 80, are: 6, ars: 2, bend: 18 }, 'in'], [1.2, { twist: 18, arp: 66 }, 'out']], .12),
   back: clip(1.6, [[.6, { twist: 24, alp: 40, ale: 76, als: -10 }, 'io'], [1, { twist: -24, alp: 60, ale: 6, als: 44, bend: 10 }, 'in'], [1.2, { twist: -20 }, 'out']], .12),
 };
@@ -38,7 +41,7 @@ export default { ashyoke: { ...base,
   build(A) { base.build.call(this, A); this.clips = { ...CLIPS }; this.end = { dur: 4.2, blend: .3, hold: true, mood: 'closed', keys: [[.5, { bend: -22, np: -18, hp: -12, as: 54, ae: 20, glow: 2.4 }, 'out'], [1.3, { bend: -8, hr: 10, as: 30, twist: 10, glow: 1.4 }], [2.5, { y: -.14, pitch: 12, bend: 26, np: 18, hp: 14, hr: 0, twist: 0, ap: 40, as: 8, ae: 10, glow: .2 }, 'io'], [4.2, { y: -.16, pitch: 15, bend: 30, np: 22, ap: 44, glow: -.4 }, 'io']] }; },
   cover: .24, ahead: .16,
   see(K, B, e, s, dt, wind) {
-    base.see(K, B, e, s, dt, wind); const { ink, p, q, r } = K, c = e.cue, t = K.age; if (!c) return;
+    base.see(K, B, e, s, dt, wind); const { ink, p, q, r } = K, c = e.cue, t = K.age; herdSee(K, s, dt); if (!c) return;
     if (c.id === 'chains' && c.marks[0]) { // two chains go round with him, further and further out; what lies inside stays free
       const u = c.t / c.duration, over = max(0, c.t - c.duration), a = min(1, u * 4) * max(0, 1 - over / .5), R = CHAINS.inner + (CHAINS.range - CHAINS.inner) * ease(u * 1.05), y = t * 3 + 7 * u * u + over * 14; if (a > .02) { K.bone(p, B, 'head', 0, .02, 0); const X = p.x, Y = p.y, Z = p.z; for (const d of [0, PI]) { p.set(X, Y, Z); chain(K, p, y + d, R, e, a, .35 + .5 * u); } }
       if (u < 1) { q.set(e.x, K.ground(e.x, e.z, e.y) + .1, e.z); ink.loop(q, 0, CHAINS.inner - .35, .16, 0xb8ffd9, .75 * a); } if ((s.ring = (s.ring || 0) - dt) < 0 && u < 1) { s.ring = .3 - .14 * u; K.sound.play('clank', .5, 0, .7 + .3 * u); } }
@@ -61,6 +64,6 @@ export default { ashyoke: { ...base,
     // the floor that bursts: tongues of lava, in the ring of the hoof; and round the hammer a wall of them runs out (the wall itself: view_peril.js)
     const n = K.low ? 14 : 24, mid = k.set === 'stamp' ? (m.inner + m.range) / 2 : 3 + 9 * u; for (let i = 0; i < n; i++) { const g = i * TAU / n + k.seed, R = mid + sin(i * 2.7) * (k.set === 'stamp' ? 1.7 : .4), h = (1.5 + (i * .37) % 1.3) * sin(PI * min(1, u * 1.2 + .12)) * (k.set === 'stamp' ? 1 : .5); q.set(m.x + sin(g) * R, y, m.z + cos(g) * R); r.set(q.x, y + h, q.z); if (q.distanceTo(K.eye) < 2.8) continue; ink.stroke(q, r, .7 * a, LAVA, .8 * a, .1); ink.stroke(q, r, .28 * a, WHITE, .9 * a, .1); }
   },
-  cue(K, B, e, s, ev) { base.cue(K, B, e, s, ev); if (ev.type === 'act') { K.sound.play('clank', 1, 0, .5); if (ev.arena) K.dust(e, 18, 4, 7, SLAG); } },
+  cue(K, B, e, s, ev) { base.cue(K, B, e, s, ev); if (ev.type === 'act') { K.sound.play('clank', 1, 0, .5); if (ev.arena) K.dust(e, 18, 4, 7, SLAG); } herdCue(K, B, e, s, ev); },
 } };
 const c4 = (e, m) => `${e.cue?.marks[0] ? floor(e.cue.marks[0].x * 10) : 0}:${m.at}`;
