@@ -5,6 +5,7 @@
 //   bar       cuts alone fill it slowly, those three fill it fast
 //   half way  once, at half its life, a wild animal changes: wild, tired or sly (MOOD)
 // Nobody has to dodge to win. No clock and no chance of its own: the same calls replay on the server.
+import { HERD3 } from './rt_slagherd.js'; // HIS HERD
 import { Math } from './rt_exact.js';
 import { DT, emit } from './rt_space.js';
 import { KEEN, forceOn } from './rt_keen.js';
@@ -71,7 +72,7 @@ export function weightOf(F, e) {
   if (!wild(e)) return 1;
   const l = Math.max(0, Math.min(1, (e.level - FULL[0]) / (FULL[1] - FULL[0])));
   const far = deep ? 0 : HARDER.wild * (e.pack ? HARDER.pack : 1) * Math.max(0, Math.min(1, (e.level - HARDER.from) / (HARDER.to - HARDER.from)));
-  return (1 + (MORE - 1) * l + far) * (1 + ABOVE * l * Math.max(0, Math.min(TOP, e.level - F.stats.level))) * forceOn(F, e) * (deep ? 1 : KEEN.mild(e, F.stats.level)) * theirs(F, e) * (e.story ? SOFTER.guards.blow : 1); // KEEN, GAP
+  return (1 + (MORE - 1) * l + far) * (1 + ABOVE * l * Math.max(0, Math.min(TOP, e.level - F.stats.level))) * forceOn(F, e) * (deep ? 1 : KEEN.mild(e, F.stats.level)) * theirs(F, e) * (e.story ? SOFTER.guards.blow : 1) * (e.slag && !e.story ? HERD3.blow : 1); // KEEN, GAP, HIS HERD
 }
 
 // A heavy blow that reaches you breaks your row of cuts: the strong third one starts again from the first. Quick blows do not.

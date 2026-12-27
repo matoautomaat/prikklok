@@ -9,7 +9,7 @@
 // Everything here is part of what the service plays again: no clock, no chance of its own.
 //   events: weak { to, place, time } · weakhit { to, place, amount, first } · shut { to, place } · stuck { to, time } · clasp { to, left }
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
-import { DT, dist, emit, spot, turn, trace, yawTo } from './rt_space.js';
+import { DT, contains, dist, emit, spot, turn, trace, yawTo } from './rt_space.js';
 import { UNBOWED } from './rt_unbowed.js'; // no boss is ever held
 import { PARTS, bells, hart, hush as quiet, onNeck, stomped } from './rt_bellhart.js'; // BELLHART
 import { WILDS, wild } from './rt_wilds.js'; // WILDS
@@ -62,6 +62,7 @@ function aside(F, e) {
   const p = F.player, h = F.hero, d = dist(e, p);
   if (e.under || d >= ROOM || !h.hp || h.dodge || h.flight || h.hidden || h.hover || !p.ground || Math.abs(p.y - e.y) > 2) return;
   const q = trace(F, p, d < .05 ? e.yaw : yawTo(e, p), Math.min(ROOM - d, STEP * DT));
+  if (e.boss === 'ashyoke' && e.cue?.set && e.cue.marks.some(s => !s.done && s.tagged !== -1 && !contains(s, p) && contains(s, q))) return; // his body never pushes you into what is about to land
   p.x = q.x; p.z = q.z; p.y = q.y;
 }
 // Away from you, and as near to the middle of its lair as that goes.
