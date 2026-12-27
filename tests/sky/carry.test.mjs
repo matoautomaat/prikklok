@@ -69,3 +69,9 @@ test('on a small phone, with your own princess beside you, you see that of a fri
   const src = (await import('node:fs')).readFileSync(new URL('../../web/sky/echo/mates_guest.js', import.meta.url), 'utf8'), near = +/const NEAR = (\d+)/.exec(src)[1]; assert.ok(near >= 10 && near <= 20, 'near: ' + near);
   assert.match(src, /tier === 'low' && w\.herOwn && F\?\.d > \(key === F\?\.P\.id \+ id \? NEAR \+ 4 : NEAR\)/, 'further off she stays a little longer than she came'); const G = createMatesGuest({ C: {}, w }); G.update([], .016, false); G.dispose();
 });
+
+test('on a small phone the princess of a friend is drawn light from five metres (P.far), and does not switch to and fro at the border; elsewhere never', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../../web/sky/echo/mates_guest.js', import.meta.url), 'utf8'), LIGHT = +/const LIGHT = (\d+)/.exec(src)[1], body = /const light = \(\) => \{(.*)\};\n/.exec(src)[1]; assert.equal(LIGHT, 5); assert.match(src, /if \(B\) light\(\);\n/, 'asked every frame, also while he carries her or rides');
+  const run = new Function('B', 'w', 'LIGHT', 'hypot', body), P = { x: 0, y: 0, z: 0 }, at = (tier, z) => { run({ P }, { look: { tier }, camera: { position: { x: 0, y: 1, z } } }, LIGHT, Math.hypot); return P.far; };
+  assert.equal(at('low', 3), false); assert.equal(at('low', 4.8), false); assert.equal(at('low', 5.2), true); assert.equal(at('low', 4.8), true, 'still light just inside'); assert.equal(at('low', 4.2), false); assert.equal(at('medium', 9), false); assert.equal(at('high', 30), false);
+});
