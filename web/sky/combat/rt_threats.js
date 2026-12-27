@@ -200,7 +200,8 @@ const HIGH = .03; // HARDER: outside Lantern Deep the strong ones last longer ag
 const EXTRA = 1.2, LONGER = .28 /* PLAIN: was .33; fewer red ones to answer make a fight longer by themselves */, GREAT = 2;
 // Damage. LIGHTLY: a quick blow. ECHO: the second one of a pair.
 const LIGHTLY = .75, ECHO = .7;
-const OWN = { mooguard: { life: [1, 1.75, 1.4], power: [1, 1.25, .72] } }; // MOOGUARD: for one, two and three together: stronger than neighbours by chance. Three of them last less and strike softer each: at 1.75 and 1.25 the three before the gate, one to three levels above a player of level 38, could hardly be beaten
+const OWN = { mooguard: { life: [1, 1.75, 1.4], power: [1, 1.25, .7] } }; // MOOGUARD: for one, two and three together: stronger than neighbours by chance. Three of them last less and strike softer each: at 1.75 and 1.25 the three before the gate, one to three levels above a player of level 38, could hardly be beaten; and .7, for normal blows count too now and a third blow of a loose group is worth .9 (it was .74)
+const mightIn = e => OWN[e.species]?.power[e.pack - 1] || 1; // its heavy blows and its normal ones alike
 const FAMILY = { ember: 'fire', tide: 'water', storm: 'lightning', dusk: 'shadow' };
 const OF_ITS_OWN = { sleet: 'ice' }; // light blows of another stuff than its family
 const BODILY = new Set(['nip', 'claw', 'back', 'shove', 'dash', 'pounce']);
@@ -260,7 +261,7 @@ function begin(F, e, blow) {
   if (!blow) e.queue = null;
   e.shaken = false; e.held = 0;
   const duration = blow?.ticks ? blow.ticks * DT : windup * (e.phase === 3 && !blow ? .9 : 1);
-  const damage = Math.round(power * (1 + .014 * Math.min(60, e.level - 1)) * (e.pack ? blowIn(e) /* PACKS */ * (OWN[e.species]?.power[e.pack - 1] || 1) : e.index ? ECHO : 1) * (e.boss ? MIGHT[e.boss] || 1 /* GIANT */ : forceOf(e.level) * (blow?.heavy && !e.helper && e.level && kitOf(e)?.plain ? RED.power : 1) /* PLAIN */));
+  const damage = Math.round(power * (1 + .014 * Math.min(60, e.level - 1)) * (e.pack ? blowIn(e) /* PACKS */ * mightIn(e) : e.index ? ECHO : 1) * (e.boss ? MIGHT[e.boss] || 1 /* GIANT */ : forceOf(e.level) * (blow?.heavy && !e.helper && e.level && kitOf(e)?.plain ? RED.power : 1) /* PLAIN */));
   const q = e.cue = { id, move, element, duration, damage, range, size, rest: e.boss ? rest * .68 : rest, t: 0, marks: [], yaw: yawTo(e, F.player),
     own, light, step: light && !e.stationary ? LIGHT[id][4] : 0, lock: more?.lock || (light ? .5 : .37), inner: more?.inner || 0, arc: e.stationary ? 0 : more?.arc || 0, side: more?.arc && F.rand() < .5 ? -1 : 1, open: more?.open || 0 };
   e.move = move;
@@ -480,7 +481,7 @@ function beside(F, e, d) {
   return true;
 }
 // PLAIN: an ordinary monster whose turn it is. One of its two red abilities when one is ready, else its normal attack, and it comes to where it can reach you.
-const shareOf = e => (e.pack ? blowIn(e) /* PACKS */ : e.index ? ECHO : 1) * forceOf(e.level);
+const shareOf = e => (e.pack ? blowIn(e) /* PACKS */ * mightIn(e) : e.index ? ECHO : 1) * forceOf(e.level);
 function plain(F, e, d, kit) {
   if (e.next && F.t > e.nextTill) e.next = null;
   const in_ = d <= near(e, kit), seen = !(kit.plain.far || herded(e)) || framed(F, e) /* SIGHT */;
