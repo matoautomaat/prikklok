@@ -3,10 +3,10 @@
 // frights, once per visit each, announced and never two close together (echo/haunt_rules.js). At the gate you choose once: scary or soft.
 //   const L = createHaunt(X)   near, busy, view, update(dt, real), hands(r), pose(at), stop(), first(), where(name), dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { LEVEL, ROOMS, STAIRS, CANDLES, SEATS, TABLE, STONES, POND, ROUND, GATE, GHOSTS, THINGS } from '../places/haunt.js';
+import { LEVEL, ROOMS, CANDLES, SEATS, TABLE, STONES, POND, ROUND, GATE, GHOSTS, THINGS } from '../places/haunt.js';
 import { createHouse, SIGN } from './haunt_house.js';
 import { createFolk } from './folk.js';
-import { lensAt } from '../lens.js';
+import { createHouseLens } from './haunt_lens.js';
 import * as RU from './haunt_rules.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, exp } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), lerp = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, k) => a + (b - a) * (1 - exp(-k * dt));
@@ -188,15 +188,12 @@ export function createHaunt(X) {
   }
 
   // ------------------------------------------------------------ the lens stays in the room
-  const O = {}, sp = { back: 3, rise: 0.6 }, walls = []; let wallsAt = -9; const N = new THREE.Vector3(), P0 = new THREE.Vector3(), forward = new THREE.Vector3();
+  const shot = createHouseLens({ C, cam, camera });
   const stopLens = ui.each(dt => {
     if (!H || gone) return; const U = look.U; if (U?.lamps) U.lamps.value[0].set(lan.x, lan.y + 0.1, lan.z, lan.power * 1.15 * (1 - 0.8 * (U.dark?.value || 0)));
     if (film) { filmCam(dt); return; } const inn = inside(); kIn = clamp(kIn + (inn ? 1 : -1) * dt / 0.5); const k = ease(kIn); cam.indoors = k; w.veil = k; w.hush = k; if (!inn && abs(camera.position.x) < 3.6) { const u = ease((3.6 - abs(camera.position.z - GATE.z)) / 1.8), y = camera.position.y; if (u > 0 && y > 2) { camera.position.y = lerp(y, 2, u); camera.updateMatrixWorld(); } } /* the lens goes under the roof of the gate, not through it */ if (busy === 'sit') { seated(dt); return; } if (k <= 0 || fighting) { seatMove = 1; return; } // a fight keeps its own picture
-    const n = cam.now, tall = camera.aspect < 0.85, hx = n.x, hz = n.z, hy = n.y + 1.32, yaw = n.yaw, e = clamp(n.pitch, 0.02, 0.9), D = cam.view?.dist ?? (tall ? 3.1 : 2.9); if (T - wallsAt > 0.25 || hypot(hx - (walls.x || 0), hz - (walls.z || 0)) > 1) { wallsAt = T; walls.length = 0; walls.x = hx; walls.z = hz; for (const s of C.solids) if ((s.wall || s.lens) && abs(s.cx - hx) < (s.r || s.hx) + 5 && abs(s.cz - hz) < (s.r || s.hz) + 5) walls.push(s); }
-    lensAt(walls, hx, hy, hz, yaw, clamp(sin(e) * D, 0.2, 1.7), cos(e) * D, O); sp.back = O.back < sp.back ? max(O.back, calm(sp.back, O.back, dt, 22)) : calm(sp.back, O.back, dt, 3.5); if (sp.back > O.hard) sp.back = O.hard; sp.rise = min(O.cap, calm(sp.rise, O.rise, dt, 9));
-    N.set(hx - sin(yaw) * sp.back, hy + sp.rise, hz - cos(yaw) * sp.back); const more = max(0, stairAt(N.x, N.z, n.y) + 0.6 - N.y); N.y += more; /* going down: the stairs behind you are higher than you are */ P0.copy(camera.position); camera.position.lerpVectors(P0, N, k); const up = min(0, n.pitch - 0.02); V.set(hx + sin(yaw) * 3, hy - sp.rise * 0.72 - more * 0.9 + 0.12 - Math.tan(up) * 5, hz + cos(yaw) * 3); if (k < 1) { camera.getWorldDirection(forward); forward.multiplyScalar(5).add(P0); V.lerpVectors(forward, V, k); } camera.lookAt(V); frameSeat(dt);
+    shot.step(dt, k, me); frameSeat(dt);
   });
-  function stairAt(x, z, y) { for (const { a, b, w: hw } of STAIRS) { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz, k = ((x - a[0]) * dx + (z - a[1]) * dz) / l2, off = abs((x - a[0]) * dz - (z - a[1]) * dx) / Math.sqrt(l2); if (k < 0 || k > 1 || off > hw + 0.1) continue; const h = lerp(a[2], b[2], k); if (h > y && h < y + 3) return h; } return -99; }
   function seated(dt) {
     sitT += dt;
     if (greeting < guests.length && sitT >= 0.7 + greeting * 2.3) {

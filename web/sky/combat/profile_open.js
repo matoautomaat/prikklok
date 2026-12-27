@@ -80,7 +80,7 @@ export function placeOpen(C, { animals, stats, land }, open) {
     if (distance(enemies[0], at) > REACH.echo || !visible(enemies[0], at)) bad('far');
     enemies.push({ ...at, id: 'echo', species: lead.species, level: beside ? partOf(stats.level, lead.level) : lead.level, family: lead.family, capturable: false, ...((lead.tale || lead.elder) && { tale: true }) }); // GAP: the Echo of one that stands firm stands firm too
   }
-  return { start, enemies, clock };
+  return { start, enemies, clock, inside: C.homes.some(h => h.id === lead.home && h.area === 'haunt' && h.kind === 'wood') /* SIGHT: in a room of the haunted house */ };
 }
 // What a fight needs, made of the ticket and the beginning.
 export function openSetup(C, ticket, open) {

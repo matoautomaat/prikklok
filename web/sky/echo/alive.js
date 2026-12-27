@@ -8,6 +8,7 @@
 // Two strokes for everything: one BatchedMesh for all bodies, one mesh of small flat pictures for shadows, light, rings and prints. The
 // shapes come from assets/alive.pack (art/sky/alive.py): every point hangs on at most one hinge, and every body has four numbers that bend
 // it. Whoever is further than 45 m away (small things 28) sleeps: not drawn, not moved.
+import { createFront } from './before.js';
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
 import { floorAt } from '../sim.js';
@@ -167,8 +168,9 @@ export async function createAlive({ w, C, look = w.look, at = null, audio = null
   // ---- the gates: run through, and the chimes ring, up when you go one way and down when you go the other
   part('gates', () => {
     const l = all('gates').map((P, n) => ({ P, n, g: body('gate'), c: body('chime'), side: 0, a: 0, ring: -1, i: 0, up: 1 })), been = new Set(); let song = -1;
-    return { l, been, tick() { for (const o of l) { const v = to(o.P[0], o.P[1]) < SLEEP; if (v && !o.g.on) { const y = ground(o.P[0], o.P[1], at && Math.abs(o.P[1] - at.z) < 40 ? at.y + 1 : 6) ?? 0; Object.assign(o.g, { x: o.P[0], y, z: o.P[1], yaw: o.P[2] }); Object.assign(o.c, { x: o.P[0], y: y + 2.3, z: o.P[1], yaw: o.P[2] }); } show(o.g, v); show(o.c, v); } },
-      update(dt) { for (const o of l) { if (!o.g.on) continue; const dx = me.x - o.P[0], dz = me.z - o.P[1], c = Math.cos(o.P[2]), s = Math.sin(o.P[2]), lx = dx * c - dz * s, lz = dx * s + dz * c, sg = lz > 0 ? 1 : -1; if (Math.abs(lz) < 1.4 && Math.abs(lx) < 1.05 && me.y < o.g.y + 2.4) { if (o.side && sg !== o.side) { o.a = 1; o.ring = 0; o.i = 0; o.up = sg; been.add(o.n); if (been.size === l.length && l.length > 1) { been.clear(); song = 0.9; } } o.side = sg; } else o.side = 0;
+    const posts = l.flatMap(o => [-1, 1].map(i => (o.posts ||= [])[i > 0 ? 1 : 0] = { x: o.P[0] + i * 1.2 * Math.cos(o.P[2]), y: -99, z: o.P[1] - i * 1.2 * Math.sin(o.P[2]) })), front = createFront(w, L.B, posts); // CLEAR: a gate between the lens and the fight opens
+    return { l, been, front, tick() { for (const o of l) { const v = to(o.P[0], o.P[1]) < SLEEP; if (v && !o.g.on) { const y = ground(o.P[0], o.P[1], at && Math.abs(o.P[1] - at.z) < 40 ? at.y + 1 : 6) ?? 0; Object.assign(o.g, { x: o.P[0], y, z: o.P[1], yaw: o.P[2] }); for (const q of o.posts) q.y = y; Object.assign(o.c, { x: o.P[0], y: y + 2.3, z: o.P[1], yaw: o.P[2] }); } show(o.g, v); show(o.c, v); } },
+      update(dt) { front.step(w.camera, me); for (const o of l) { if (!o.g.on) continue; const dx = me.x - o.P[0], dz = me.z - o.P[1], c = Math.cos(o.P[2]), s = Math.sin(o.P[2]), lx = dx * c - dz * s, lz = dx * s + dz * c, sg = lz > 0 ? 1 : -1; if (Math.abs(lz) < 1.4 && Math.abs(lx) < 1.05 && me.y < o.g.y + 2.4) { if (o.side && sg !== o.side) { o.a = 1; o.ring = 0; o.i = 0; o.up = sg; been.add(o.n); if (been.size === l.length && l.length > 1) { been.clear(); song = 0.9; } } o.side = sg; } else o.side = 0;
         if (o.ring >= 0 && (o.ring -= dt) <= 0) { note(o.up > 0 ? o.i : 4 - o.i, 'bl', to(o.P[0], o.P[1]), 0.8); o.i++; o.ring = o.i < 5 ? 0.09 : -1; } o.a = Math.max(0, o.a - dt * 0.35); const wind = 0.06 + 0.05 * (U.wind.value.z || 1); o.c.q[0] = Math.sin(T * 5.3 + o.n) * (0.42 * o.a) + Math.sin(T * 1.3 + o.n * 2) * wind; o.c.q[1] = o.c.q[0]; o.g.q[0] = Math.sin(T * 1.9 + o.n) * (wind * 2 + 0.6 * o.a) + 0.1; put(o.c); put(o.g); }
         if (song > 0 && (song -= dt) <= 0) { song = -1; [0, 2, 4, 3, 4].forEach((n, i) => setTimeout(() => note(n, 'fl'), i * 170)); found('chimes', me.x, me.y + 1.8, me.z); } } };
   });
