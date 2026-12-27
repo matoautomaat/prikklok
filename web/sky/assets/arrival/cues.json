@@ -1,0 +1,158 @@
+{
+ "demon": {
+  "long": 14.6,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {
+   "knell": 4.95,
+   "ozmarel": 6.6,
+   "vhorrak": 8.25,
+   "vesper": 9.95
+  },
+  "home2": 11.9
+ },
+ "castle": {
+  "long": 13.4,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {
+   "cs_hall": 4.95,
+   "cs_throne": 6.7,
+   "cs_dragon": 8.5
+  },
+  "home2": 10.8
+ },
+ "haunt": {
+  "long": 12.0,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {
+   "haunt_butler": 4.95
+  },
+  "pieces2": [
+   6.6,
+   8.0
+  ],
+  "home2": 9.6
+ },
+ "fair": {
+  "long": 12.0,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {},
+  "pieces2": [
+   4.95,
+   6.45,
+   7.95
+  ],
+  "home2": 9.6
+ },
+ "peak": {
+  "long": 16.0,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {
+   "nian": 4.9,
+   "krakel": 6.12,
+   "diepbek": 7.34,
+   "donderwiek": 8.56,
+   "holle": 9.78,
+   "empress": 11.0,
+   "ashyoke": 12.22
+  },
+  "home2": 13.6
+ },
+ "park": {
+  "long": 12.0,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {},
+  "pieces2": [
+   4.95,
+   6.45,
+   7.95
+  ],
+  "home2": 9.6
+ },
+ "bellwater": {
+  "long": 13.4,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {
+   "croaker": 4.95,
+   "plough": 6.7,
+   "bellhart": 8.5
+  },
+  "home2": 10.8
+ },
+ "skerry": {
+  "long": 12.4,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {
+   "skerrok": 4.95
+  },
+  "pieces2": [
+   7.1,
+   8.5
+  ],
+  "home2": 10.0
+ },
+ "isles": {
+  "long": 12.0,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {},
+  "pieces2": [
+   4.95,
+   6.45,
+   7.95
+  ],
+  "home2": 9.6
+ }
+}

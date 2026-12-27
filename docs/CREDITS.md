@@ -7,6 +7,8 @@
 - **Starless Hour and Altar of Still Water** (`web/sky/assets/ult/f64.mp3`, `f65.mp3`): mixed by `art/sky/ult_sound/64.py` and `65.py` from real recordings (public domain or CC0) with tones of our own. Every recording, with its maker, page and licence: [`ULT-SOUND-SOURCES-64-65.md`](ULT-SOUND-SOURCES-64-65.md).
   The first sound of both films (`art/sky/spells/starless_sound.py`, `art/sky/altar_sound.py`) is no longer in the game; those scripts would write over the new one.
   The hands (`starless_hands.bin`) are made by `art/sky/spells/starless_hands.mjs`; eyes, silk, wormhole, black hole and sphere are our own code.
+- **The sound of the arrival films** (`web/sky/assets/arrival/`): nine short pieces mixed by `art/sky/arrival_sound/make.py` from real recordings (public domain or CC0) with instruments of our own.
+  Every recording with its maker, page and licence: [ARRIVAL-SOUND-SOURCES.md](ARRIVAL-SOUND-SOURCES.md).
 - **The sound of seven long films** (`web/sky/assets/ult/f37`, `f40`, `f53`, `f57`, `f58`, `f59`, `f61`): mixed by the scripts in `art/sky/ult_sound/` from real recordings of nature, animals, metal, bells and voices,
   with tones of our own. Every recording, with its maker, page and licence as written there: [`ULT-SOUND-SOURCES.md`](ULT-SOUND-SOURCES.md). Those used are CC0 (Freesound, iNaturalist, archive.org), carry the Public Domain Mark
   (archive.org, radio aporee, NOAA PMEL), or are works of the U.S. National Park Service, public domain in the United States; credit: National Park Service. Films 53 and 58 also hold pieces of Arc Lightning (above).
