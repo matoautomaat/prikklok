@@ -343,7 +343,7 @@ export function createPark(X){
     get menuOpen(){return book.open;},
     get busy(){return current?.g.id||false;},get ride(){return current;},
     get view(){return current?{dist:4,up:1}:null;},
-    get near(){return current?{id:'out',icon:'back',label:word('Stop','退出'),use:()=>leave()}:near;},
+    get near(){return current?{id:'out',icon:'back',label:word('Leave','退出'),use:()=>leave()}:near;},
     seek(seconds){if(current)current.start=t-Math.max(0,seconds);},
     hands(h){stick=h.x||0;if(h.jump&&!held){if(current?.g.kind==='dash')jump();else turn();}held=!!h.jump;},
     stop(){book.close();leave();},
