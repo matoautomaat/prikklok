@@ -54,3 +54,14 @@ test('only a look: nothing in how you move knows them, and the service neither',
 test('friends get it with your look, and what they send is cleaned', async () => {
   assert.match(at('echo/together.js'), /cleanWing\(l\.wing\)/); assert.match(at('profile.js'), /cleanWing\(l\.wing\)/); void spread;
 });
+
+test('the card of new wings: not over the open book, and gone when they were put on there', async t => {
+  const { createMoment } = await import('../../web/sky/wings/moment.js');
+  assert.match(readFileSync(new URL('../../web/sky/wings/moment.js', import.meta.url), 'utf8'), /\.sky-book\.is-on~\.wg-card\{opacity:0;pointer-events:none\}/);
+  const made = [], el = () => { const c = new Set(), e = { gone: false, dataset: {}, style: {}, classList: { add: k => c.add(k), remove: k => c.delete(k), toggle() {}, contains: k => c.has(k) }, setAttribute() {}, addEventListener() {}, append() {}, remove() { e.gone = true; } }; made.push(e); return e; };
+  globalThis.document = { createElement: el, head: el() }; globalThis.requestAnimationFrame = f => f(); t.after(() => { delete globalThis.document; delete globalThis.requestAnimationFrame; });
+  const save = { look: { wing: '' }, told: () => false, tell() {}, setLook(l) { Object.assign(save.look, l); } }, you = { root: { position: { x: 0, y: 0, z: 0 } }, wings: {} };
+  const M = createMoment({ store: { state: { tales: { snow: { n: 1 } } } }, save, w: { people: { dress() {} }, fx: {} }, you, ui: { say() {} }, root: el(), p: {}, lang: 'en', quiet: () => true, parts: {}, audio: {} }); t.after(() => M.dispose());
+  await M.open('ice'); const card = made.find(e => e.className === 'wg-card'); assert.ok(card.classList.contains('is-on')); M.look(1.2); assert.ok(card.classList.contains('is-on'), 'it waits for your answer');
+  save.look.wing = 'ice'; M.look(1.2); assert.ok(!card.classList.contains('is-on'), 'they are on your back: nothing left to ask'); assert.equal(save.look.wing, 'ice');
+});
