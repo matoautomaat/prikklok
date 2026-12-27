@@ -6,7 +6,7 @@
 // drawn (and asked) again. What comes back into the picture is always drawn at once. The answer comes a picture or two later, never do we wait for it.
 // In the same place: what is only a speck is left out, and what is far gets its simpler form (lighter.js). Nobody who owns such a thing has to know.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { simplify, pick, fit, keep, createSlicer, wide, squares, FINE } from './lighter.js'; import { request } from './thin.js';
+import { simplify, pick, fit, keep, ours, createSlicer, wide, squares, FINE } from './lighter.js'; import { request } from './thin.js';
 
 export const RULE = { near: 9, ask: 8, hide: 20, step: .6, far: .045, turn: .99996, sure: 2, speck: 5 }; // near: metres in which nothing is left out; ask: pictures between two questions; hide: most pictures left out in a row; step: metres you may move meanwhile, far: and for every metre it is away that much more; turn: cosine of what you may turn (half a degree) for what lies on the edge of the picture; sure: no's in a row before we believe it; speck: points on the screen
 const HOUSE = /^(garden|house):/; const TURTLE = /^lt_/; // the turtles under the lands: they hardly move, so how far off they are is known well enough
@@ -53,11 +53,12 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
     const r = g.drawRange, a = r.start, b = r.count; r.start = f.start; r.count = f.count; try { draw.call(self, c, scene, g, m, o, group); } finally { r.start = a; r.count = b; }
   }
   renderer.renderBufferDirect = function (c, scene, g, m, o, group) {
+    if (!group) ours(g);
     if (!group) keep(g);
     if (live && g.drawRange.count === 0 && !group) { if (blank.has(o)) return; blank.add(o); } // nothing in it now (rain on a dry day): once, so its paint is ready, and then not until there is something
     if (!live || group || c.layers.mask & NONE) return draw.call(this, c, scene, g, m, o, group);
     if (o.isSkinnedMesh && !TURTLE.test(o.name)) return put(this, c, scene, g, m, o, group, null, alive(o, g, m, c === cam)); // who moves by bones, a person: always drawn, and in a form as fine as it is near
-    if (c !== cam) return put(this, c, scene, g, m, o, group, null, m.isMeshDepthMaterial && !o.isSkinnedMesh ? .1 : 0); // a shadow is coarse of itself
+    if (c !== cam) return put(this, c, scene, g, m, o, group, null, m.isMeshDepthMaterial && !o.isSkinnedMesh ? g.userData.shade || .1 : 0); // a shadow is coarse of itself; userData.shade: the maker of a thing says how coarse its own may be, in metres
     const s = m === o.material ? of(o) : null; if (!s?.ok) return draw.call(this, c, scene, g, m, o, group); measure(o, s);
     if (S?.room && s.r > 0 && s.r < 99 && o.frustumCulled && !o.isInstancedMesh && g.boundingSphere && S.walled(V.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld), s.r)) { s.last = n; left++; return; }
     if (s.r < 3 && s.d > 12) { const px = 2 * s.r / (s.d + s.r) * zoom; s.tiny = px < RULE.speck * (s.tiny ? 1.25 : 1); if (s.tiny) { s.last = n; left++; return; } } else s.tiny = false;
