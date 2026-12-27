@@ -64,7 +64,7 @@ I make the places; which monsters come is for whoever builds the packs. New home
 
 Counted in the sketch, lowest quality, whole land loaded, 8 directions at 8 places:
 
-- 61 of 64 looks stay under 130,000 triangles. No look counted above 61 drawings (goal: under 90).
+- 61 of 64 looks stay under 130,000 triangles. The 12 heaviest use at most 57 drawings, separate pictures up to 61 (goal: under 90).
 - **3 are over**, all from the high ridge towards the old mountain: 161,000, 145,000 and 136,000. The rock of the old mountain is drawn in full there, about 53,000 triangles.
   Its far version must come first. That touches how the old mountain is drawn, not its shape.
 - Creatures, finds and the young turtle herself (head and legs) are not in the sketch, so not in these numbers.
