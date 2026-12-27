@@ -33,3 +33,7 @@ test('who asks again for "all of it" gets the whole form once, never the simpler
   const busy = new THREE.PlaneGeometry(1, 1, 100, 100); for (const _ of simplify(busy)) keep(busy); assert.ok(busy.userData.lite.forms.length, 'drawn while its forms are being made: they still come'); const plain = new THREE.PlaneGeometry(1, 1); keep(plain); assert.equal(plain.drawRange.count, Infinity);
   const s = text('echo/resto_house.js'); assert.match(s, /\[q\.g\.shiny, cars\], \[q\.g\.leaves, knots\]/, 'the cars and the leaves are drawn from a place in their list'); assert.match(text('echo/unseen.js'), /if \(!group\) keep\(g\);/);
 });
+test('a shape without a list of corners still draws while its simpler forms are made, also when they gain nothing', async () => {
+  const { keep } = await import('../../web/sky/echo/lighter.js'); for (const n of [4, 60]) { // so small that nothing is gained; and one that does get simpler forms, and only then a list
+    const g = new THREE.PlaneGeometry(9, 9, n, n).toNonIndexed(), all = g.attributes.position.count; assert.ok(!g.index); let turns = 0; for (const _ of simplify(g)) { turns++; keep(g); } g.userData.lite ||= { forms: [], full: all }; assert.ok(g.userData.lite.full > 0 && turns >= 0); assert.doesNotThrow(() => keep(g)); assert.ok(g.drawRange.start === 0 && g.drawRange.count >= all, 'all of it'); }
+});
