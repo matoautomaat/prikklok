@@ -99,7 +99,8 @@ export function createGuests({ B, seat, chairs, used, dishOf, old = new Set(), s
 
   // A mouthful. The tool goes to a real piece on the plate; from the moment it is lifted that piece is no longer on the plate but between the sticks,
   // and the mouth closes over it. Noodles hang and are drawn in, soup is a level spoon you blow on, rice comes out of the little bowl in the left hand.
-  const lower_ = P => { const d = dishOf.get(P.at.id); if (d) { d[1] = max(0, d[1] - 0.055); food(P.at, d[0], d[1]); } };
+  const BITE = 0.030; // how much of the plate goes at a time: they eat calmly, so most guests have something before them
+  const lower_ = P => { const d = dishOf.get(P.at.id); if (d) { d[1] = max(0, d[1] - BITE); food(P.at, d[0], d[1]); } };
   function eat(P) {
     const g = P.g, ty = TY(P), e = EDGE(P), s = P.size, d0 = dishOf.get(P.at.id), kind = d0?.[0] || '', wet = spoons(kind) && !!P.things.spoon, tool = wet ? 'spoon' : P.main, noodle = kind === 'noodles' && tool === 'sticks' && !!P.things.strand, bowl = !wet && P.has.has('bowl') && R() < 0.7, n = P.r.kid ? 2 : R() < 0.5 ? 3 : 2, l = [...upTool(P, tool)], far = P.at.far / s, kid = P.r.kid ? 0.8 : 1, hold = wet ? 'spoon' : 'sticks', up = u => { const m = P.mouth; return [0.05 - 0.02 * u, ty + 0.10 + (m[1] - 0.165 - ty - 0.10) * u, e + 0.07 + (m[2] + 0.115 - e - 0.07) * u]; }; let hi = 0, from = [0, ty + 0.04, far], rice = false, bit = 'bite', str = 0;
     if (bowl) l.push([0.40, () => { const [a, b, c] = local(P, ...P.spot.bowl); P.hand('L', a - 0.05, b + 0.02, c - 0.07, 'palm'); P.hand('R', 0.12, ty + 0.10, e + 0.08, 'sticks'); gazeDish(P, a, c); }, 'L', 0.03], () => P.put('bowl', 'L'));
