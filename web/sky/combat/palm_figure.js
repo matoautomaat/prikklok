@@ -4,7 +4,7 @@
 //   G.show({ x, y, z, yaw, size (metres high), k, lit, sky, glow })   G.arm(M, bend, k)  G.palm(M, bend, k, heat): for this picture   G.done()   G.hide()   G.dispose()
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { WHEEL, armAt } from './palms_when.js';
-const V = (...a) => new T.Vector3(...a), MOST = 128, NEAREST = 8; // NEAREST: FILM WEIGHT: on a weak phone the long film draws so many hands of light with their real fingers, the nearest; fifty came down at once and cost 35,000 triangles
+const V = (...a) => new T.Vector3(...a), MOST = 128, NEAREST = 16; // NEAREST: FILM WEIGHT: on a weak phone the long film draws so many hands of light with their real fingers, the nearest; fifty came down at once and cost 35,000 triangles
 export const PACKS = ['body', 'arm'].map(n => new URL(`../assets/spells/golden_${n}.pack`, import.meta.url).href);
 const DEPTH = `uniform float near_; vec4 seen(vec3 w, float more) { vec4 v = viewMatrix * vec4(w, 1.), p = projectionMatrix * v; float d = -v.z, n = near_ + more; if (d > n) { float q = n + (d - n) * .012; p.z = (projectionMatrix[2][2] * -q + projectionMatrix[3][2]) / q * p.w; } return p; }`;
 // the hand bends back at the wrist: from an open palm that greets you to one that presses flat on the ground
