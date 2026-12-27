@@ -5,6 +5,7 @@
   A work of the U.S. federal government, public domain in the United States; credit as they ask. Made small by `art/sky/arc_sound.sh`.
 - **Great spells** (`web/sky/assets/spell/`: `meteor_small`, `meteor_big`, `verdict_rise`, `verdict_hit`, `river`, `dragon_roar`, `bear_roar`, `bear_snarl`, `hound_growl`, `hound_roar`): made with a sound generator for this game.
 - **Starless Hour and Altar of Still Water** (`web/sky/assets/ult/f64.mp3`, `f65.mp3`): mixed by `art/sky/ult_sound/64.py` and `65.py` from real recordings (public domain or CC0) with tones of our own. Every recording, with its maker, page and licence: [`ULT-SOUND-SOURCES-64-65.md`](ULT-SOUND-SOURCES-64-65.md).
+  The short sounds of both spells in the fight (`web/sky/assets/spell/starless_*.mp3`, `altar_*.mp3`): `fight_64_65.py`, the same recordings.
   The first sound of both films (`art/sky/spells/starless_sound.py`, `art/sky/altar_sound.py`) is no longer in the game; those scripts would write over the new one.
   The hands (`starless_hands.bin`) are made by `art/sky/spells/starless_hands.mjs`; eyes, silk, wormhole, black hole and sphere are our own code.
 - **The sound of seven long films** (`web/sky/assets/ult/f37`, `f40`, `f53`, `f57`, `f58`, `f59`, `f61`): mixed by the scripts in `art/sky/ult_sound/` from real recordings of nature, animals, metal, bells and voices,
@@ -30,4 +31,5 @@
 - **Coral Nights** (`web/sky/assets/music/coral_nights.mp3`), the track of the DJ on Coral Beach: our own melody, chords, rhythm and sounds, all worked out
   by `art/sky/music/coral_nights.py` (Python with numpy and scipy, packed with ffmpeg). No recordings, no samples and nothing of an existing song; the voices are made by the script too and sing no words.
   `art/sky/music/listen.py` measures it: loudness, spectrum, a small speaker, the seam of the loop.
+- **Party Plaza** (`web/sky/echo/party/sound.js`, `fx.js`): tunes, voices and every hit, success and near miss are worked out in the page by our own code; no recordings, no samples.
 - All other sound in Wolkentuin is made in the browser by our own code (`web/sky/audio.js`, `web/sky/combat/view_sound.js`).
