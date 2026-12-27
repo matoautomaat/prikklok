@@ -8,6 +8,7 @@ import { createHouse, SIGN } from './haunt_house.js';
 import { createFolk } from './folk.js';
 import { createHouseLens } from './haunt_lens.js';
 import * as RU from './haunt_rules.js';
+import { standsAt } from './rules/story_form.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, exp } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), lerp = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, k) => a + (b - a) * (1 - exp(-k * dt));
 const wrap = a => { while (a > PI) a -= PI * 2; while (a < -PI) a += PI * 2; return a; }, G = LEVEL.ground, F1 = LEVEL.first, AT = LEVEL.attic, B = LEVEL.cellar;
@@ -208,6 +209,7 @@ export function createHaunt(X) {
   return {
     get wish() { if (S.soft === null || !H) return null; if (S.lit.length < RU.COUNT) return { key: 'ht.goal', text: ['haunt.five'], icon: 'lantern', soft: true }; return S.sat ? null : { key: 'ht.table', text: ['haunt.table'], icon: 'lantern', x: -5.9, y: G, z: -12.7 }; }, // the one line at the top
     get inside() { return 0.01; }, // you carry the lantern of this house everywhere, also in the garden: so no second one (echo/night.js), no name label and no great dragon low over the roof. Hardly more than 0: you walk as fast as outside
+    get lair() { return X.parts?.rose?.conductor?.parts.boss?.lair ?? null; }, stands: (id, full) => (X.store ? standsAt(id, full, X.store.state, X.store.now()) : full), // THE UNINVITED: she is there only while the story says so (rose/boss.js)
     get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get act() { return act; }, get time() { return T; }, get house() { return H; }, get folk() { return F; }, get state() { return S; }, fear, HERE,
     update(dt, r) { real = r; if (!H || !F || gone || !L.lamp) return; step(min(0.1, dt)); if (S.soft === null && !asked && !busy && !film && zone() === 'out' && me.z < 32 && me.z > 20) { asked = true; ask(); } },
     pose(at, x) { if (busy === 'sit') { const s = SEATS[0]; at.x = s.x; at.y = s.y + 0.03; at.z = s.z; at.yaw = s.yaw; at.vx = at.vy = at.vz = 0; at.moving = false; if (x) Object.assign(x, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, anim: 'sit' }); onChair = x; } else if (onChair) { onChair.anim = null; onChair = null; } }, hands() { }, stop() { if (busy === 'sit') up(); if (sheetOpen) { sheetOpen.remove(); sheetOpen = null; busy = ''; } }, first: () => ready, where: n => { const q = HERE[n] || HERE.gate; return { x: q[0], y: q[1], z: q[2], yaw: q[3] }; },

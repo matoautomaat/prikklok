@@ -7,7 +7,7 @@ const M = 60_000, day = (t, left) => ({ n: 1, base: t + left - DAY, until: t + l
   midnight: {}, carry: { s: STEP.carry, t0: t }, house: { s: STEP.candles, t0: t - M }, dream: { s: STEP.dream, c: ALL, t0: t - 5 * M, d0: t }, boss: { s: STEP.boss, c: ALL, t0: t - 9 * M, d0: t - 4 * M }, chair: { s: STEP.chair, c: ALL, t0: t - 9 * M, d0: t - 4 * M },
   film1: day(t, DAY - M), film2: day(t, DAY - M), films: day(t, DAY - M), awake: day(t, DAY - M), dusk: day(t, 1.5 * M), gone: { n: 1 },
 });
-const WHERE = { midnight: [Q.sleep, 5], carry: [Q.moss, 4], house: [Q.bed, 2.5], dream: [Q.bed, 2], boss: [Q.arena, 12], chair: [Q.arena, 2] }, nap = ms => new Promise(r => setTimeout(r, ms));
+const WHERE = { midnight: [Q.sleep, 5], carry: [Q.moss, 4], house: [Q.bed, 2.5], dream: [Q.bed, 2], boss: [Q.arena, 12], chair: [Q.arena, 10] }, nap = ms => new Promise(r => setTimeout(r, ms));
 export async function begin(id, what) { // before the game opens; true = the saved world is ready
   const KEY = 'echo.world.' + id, rose = S(Date.now())[what]; if (!rose) return true; let w = null; try { w = JSON.parse(localStorage.getItem(KEY)); } catch { /* none yet */ }
   if (!w?.players?.[id]) return false; (w.players[id].tales ??= {}).rose = rose; localStorage.setItem(KEY, JSON.stringify(w)); localStorage.removeItem('echo.state.' + id); return true;

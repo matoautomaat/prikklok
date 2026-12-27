@@ -122,7 +122,7 @@ async function account(level) {
 }
 async function begin(s) {
   const { C } = R.C(ID), g = C.guards.find(q => q.id === ID); await s.do('lair', { id: ID }); const a = await s.do('hunt', { ready: true, land: 'haunt', version: HUNT_VERSION, map: C.seed, ids: [ID] });
-  return beginOpen(s, { C, player: Object.assign(newRunner('me'), { x: g.stand.x, y: 0, z: g.stand.z, yaw: g.stand.yaw, ground: true }), ticket: { hunt: a.hunt, at: a.at, setup: a.setup }, animals: [{ id: ID, ...lairSpot(g) }], at: s.t });
+  return beginOpen(s, { C, player: Object.assign(newRunner('me'), { x: g.stand.x, y: g.stand.y, z: g.stand.z, yaw: g.stand.yaw, ground: true }), ticket: { hunt: a.hunt, at: a.at, setup: a.setup }, animals: [{ id: ID, ...lairSpot(g) }], at: s.t });
 }
 test('a win counts once and the service plays the same fight, in the story form the first time; losing takes nothing', async () => {
   const s = await account(30); let d, F, i = 0, cut = 0; do { cut = 0; d = await begin(s); F = d.F; assert.equal(F.primary.level, 32); assert.ok(F.primary.story); R.fight(ID, 'good', { seed: ++i, given: d, watch: f => { cut += f.events.filter(v => v.type === 'cut').length; } }); if (F.result !== 'win') await d.finish(); } while (F.result !== 'win' && i < 12); assert.equal(F.result, 'win', 'nobody won');

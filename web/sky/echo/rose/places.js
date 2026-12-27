@@ -5,6 +5,6 @@ import { CANDLES, LEVEL, POND } from '../../places/haunt.js';
 const at = (x, z, y = 0, more = {}) => ({ land: 'haunt', x, y, z, ...more });
 export const PLACES = {
   sleep: at(...AT.sleep), moss: at(27, -7, 0), bed: at(...AT.bed, LEVEL.ground), candles: CANDLES.map((c, i) => at(...FLAMES[i], c.y, { id: c.id })), // she falls asleep, the moss halfway, where she lies in the hall, the five candles
-  foot: at(0, -78, 40, { r: 5 }), arena: at(0, -112, 74, { r: 17 }), chair: at(0, -122, 74), // the dream: where the climb begins, the round floor of the Uninvited at its top, the empty chair. You are brought there and back: hop()
+  foot: at(0, -78, 40, { r: 5 }), arena: at(0, -112, 74, { r: 17 }), chair: at(0, -112, 74), // the dream: where the climb begins, the round floor of the Uninvited at its top (places/haunt.js: SEAT, the service knows it), the empty chair in the middle of it. You are brought there and back: hop()
   meadow: at(...AT.meadow), you: at(AT.meadow[0], AT.meadow[1] + 3.4), pond: at(POND.x, POND.z, POND.y, { r: POND.r }), // where Elowen changes, where you stand before and after the films (looking at her, to -z), and where she stands while the forest is awake
 };
