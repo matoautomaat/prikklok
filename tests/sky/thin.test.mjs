@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { thin, request, createThinner, LEAST } from '../../web/sky/echo/thin.js';
+import { thin, request, createThinner, ornament, LEAST } from '../../web/sky/echo/thin.js';
 import { simplify, squares } from '../../web/sky/echo/lighter.js';
 import { createGather } from '../../web/sky/echo/gather.js';
 const run = g => { let r = g.next(), n = 0; while (!r.done) { r = g.next(); n++; } return { made: r.value, n }; };
@@ -63,4 +63,10 @@ test('a model that changes while its pieces are being joined: no picture ever fa
     } finally { console.warn = warn; }
     const joined = list.filter(o => !o.layers.mask).length; assert.equal(joined, { index: 0, paint: 5, shape: 6, broken: 0 }[what], what); A.dispose(); assert.ok(list.every(o => o.layers.mask));
   }
+});
+test('a ring of light on a stone, drawn apart: the stone never swells over it, however simple it gets', () => {
+  const bowl = hill(36, 10, (x, z) => (x * x + z * z) * .06), at = (x, z) => (x * x + z * z) * .06 + .04, P = [], I = []; for (let i = 0; i <= 32; i++) { const a = i / 32 * Math.PI * 2; for (const r of [2, 2.3]) P.push(Math.cos(a) * r, at(Math.cos(a) * r, Math.sin(a) * r), Math.sin(a) * r); if (i < 32) I.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); }
+  const ring = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(P, 3)).setIndex(I), S = ornament(ring, bowl), high = ring.clone().translate(0, .5, 0); assert.ok(S, 'the ring lies on it'); assert.equal(ornament(high, bowl), null, 'what floats above it does not'); assert.equal(ornament(bowl, ring), null);
+  const over = l => { let n = 0; for (let i = 0; i < S.length; i += 3) if (height(bowl, l, S[i], S[i + 2]) > S[i + 1]) n++; return n; }, go = upon => { const r = request(bowl, [.3, .6], { painted: false, upon }); return run(thin(r.pos, r.idx, r.extra, r.cells, 600, 0, r.upon)).made; };
+  const plain = go(null), kept = go(S); assert.ok(plain.some(f => over(f.idx) > 0), 'left alone it does swell over it'); assert.ok(kept.length); for (const f of kept) assert.equal(over(f.idx), 0, 'cell ' + f.cell); assert.ok(kept.at(-1).idx.length < bowl.index.count * .5);
 });
