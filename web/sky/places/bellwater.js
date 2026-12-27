@@ -10,7 +10,7 @@ import { MID, TOPR, TOPY, TEXTS as SPIRE, raise, spire } from './bellspire.js'; 
 import { GIANT } from '../echo/rules/giants.js';
 import * as L from './bellwater_land.js'; // the plan in numbers: how the land lies
 import { MOVED, UP, go } from './bellwater_land.js';
-import { country } from './bellwater_country.js'; // what stands in the regions
+import { country, SEEP } from './bellwater_country.js'; // what stands in the regions
 
 const { PI, hypot, atan2, sqrt } = Math, { GORGE } = L;
 export const WORLD = 2, PACK = false, PIECES = {}; // no pack of its own: echo/bellwater/build.js makes its few shapes, the trees are the ones everybody has
@@ -69,7 +69,7 @@ export function makeCourse({ level = 2 } = {}) {
   K.water(0, -.5, 0, BED.map(([x, z]) => [x, z, 3.8])); K.water(0, UP - .5, 0, BED2.map(([x, z]) => [x, z, 3.8]));
   for (const [x, z, r] of L.LAKES) K.water(x, -.4, z, [[0, 0, r], [-r * .5, r * .4, r * .7], [r * .5, -r * .3, r * .7]]);
   K.water(TEMPLE.x, UP - 2.2, TEMPLE.z, [[0, 0, TEMPLE.r]]); K.water(BASIN.x, BELLS + .05, BASIN.z, [[0, 0, BASIN.r]]);
-  K.falls(69, UP - .4, -69.4, 6, UP, 0); K.falls(121, GORGE - .2, -201.4, 7, GORGE - UP, 0);
+  K.falls(69, UP - .4, -69.4, 6, UP, 0); K.falls(121, GORGE - .2, -201.4, 7, GORGE - UP, 0); K.water(SEEP.x, SEEP.y, SEEP.z, [[0, 0, SEEP.r]]); K.falls(SEEP.wall, UP - .25, SEEP.z, 1.1, UP - .25 - SEEP.y, PI / 2);
   for (const k of ['lakes', 'garden', 'temple', 'wood', 'bay']) K.path(2.8, ...L.ROADS[k]); K.path(2.6, ...L.ROADS.fields); K.path(2.6, ...L.ROADS.gorge.slice(0, 13)); K.path(2.6, ...L.ROADS.gorge.slice(15, 18)); K.path(2.6, ...L.ROADS.bells.slice(1, 5)); K.path(2.4, ...L.ROADS.bells.slice(5, 9)); K.path(2.6, ...L.ROADS.bells.slice(9)); K.path(1.7, ...OUTER);
   // a slope from one place to another, whichever way it goes: a: [x, z, y] its foot, b: its head
   const slope = (a, b, w, o = {}) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = hypot(dx, dz), s = K.ramp((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (Math.abs(dx) * .5 + Math.abs(dz / l) * w), (Math.abs(dz) * .5 + Math.abs(dx / l) * w), a[2], b[2], { ...none, h: .5, name: 'slope', ...o }); s.lhx = w; s.lhz = l / 2; s.ux = dx / l; s.uz = dz / l; return s; };
