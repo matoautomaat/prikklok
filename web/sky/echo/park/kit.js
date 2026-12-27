@@ -16,7 +16,12 @@ export function kit(X){
   root.name='Disney Park';w.scene.add(root);
   const marker=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3(), buckets=new Map(), labels=[], materials=new Set(), textures=new Set();
   const base=w.look.toon({kind:'stone',gloss:.18}), lit=w.look.toon({kind:'plain',glow:.63}), leaf=w.look.toon({kind:'cloth',sway:.046});
-  const paint=craft(geo,w,textures);
+  // Simpler forms for copies that are small on the screen. `limit`: how wide per metre away (.01 is about 7 points on a phone) before the full form comes.
+  const far={
+    ball:new T.SphereGeometry(1,8,4),post:new T.CylinderGeometry(1,1,1,5),pole:new T.CylinderGeometry(1.04,1.04,1,4,1,true),
+    hoop:new T.TorusGeometry(1,.05,3,16)
+  }, limit={ball:.011,post:.0085,pole:.0035,hoop:.016,tiles:.055,bell:.03,turret:.03,cliff:.04};
+  const paint=craft(geo,w,textures,far);
   let range=mobile?104:148,local=null;
   const mobileGeometry=[];
   // Fold each moving prop into one vertex-coloured draw. Static kit pieces
@@ -49,12 +54,12 @@ export function kit(X){
       o.applyMatrix4(marker.matrix);local.add(o);return o;
     }
     const reach=range>80&&(y>12||b>9||Math.max(a,d)>22||hypot(x,z)<29&&Math.max(a,b,d)>4)?0:range;
-    const key=type+'/'+reach+'/'+m.id;
-    if(!buckets.has(key))buckets.set(key,{type,range:reach,m,cells:new Map(),size:0});
-    const bucket=buckets.get(key),cellId=Math.floor(x/32)*1024+Math.floor(z/32);
+    const key=type+'/'+m.id;
+    if(!buckets.has(key))buckets.set(key,{type,m,cells:new Map(),size:0});
+    const bucket=buckets.get(key),cellId=reach+'/'+Math.floor(x/32)+'/'+Math.floor(z/32);
     let cell=bucket.cells.get(cellId);
     if(!cell){
-      cell={box:new T.Box3(),items:[],shown:0,lit:false};
+      cell={box:new T.Box3(),items:[],shown:0,lit:false,range:reach,casts:type!=='shade'&&reach>0&&reach<160&&w.tier!=='low'};
       bucket.cells.set(cellId,cell);
     }
     // Transform the actual bounds, including long diagonals and rotated roofs.
@@ -63,7 +68,7 @@ export function kit(X){
     cell.box.union(bounds.copy(geometry.boundingBox).applyMatrix4(marker.matrix));
     if(!geometry.boundingSphere)geometry.computeBoundingSphere();
     const ball=geometry.boundingSphere.clone().applyMatrix4(marker.matrix);
-    cell.items.push({mat:marker.matrix.clone(),color:new T.Color(c),r:ball.radius,ball,lit:true});bucket.size++;
+    cell.items.push({mat:marker.matrix.clone(),color:new T.Color(c),r:ball.radius,wide:type==='post'||type==='pole'||type==='turret'?Math.max(a,d):ball.radius,ball,lit:true,small:false});bucket.size++;
   }
   const box=(...a)=>shape('box',...a),post=(c,x,y,z,r,h)=>shape(r<.13?'pole':'post',c,x,y,z,r,h,r);
   function beam(c,a,b,r=.1,width=0){
@@ -139,9 +144,26 @@ export function kit(X){
   const bounds=new T.Box3(),view=new T.Frustum(),projection=new T.Matrix4(),point=new T.Vector3();
   // Less than a point or so of the screen: only a flicker, so it is not drawn. Per metre it is away: how large a thing must be.
   const least=mobile?.0018:.0014;
-  // The shadow map reaches no further than some metres round you, so only what lies in it is drawn there. They come first in the buffer.
+  // The shadow map reaches no further than some metres round you, so only what lies in it is drawn there: all copies of one shape together,
+  // whatever their cloth, in the simpler form. These drawings are for the light alone, in the picture they count nothing.
+  const darks=new Map();
+  function dark(b){
+    const id=b.type+b.m.side;let d=darks.get(id);
+    if(!d){
+      let size=0;for(const o of buckets.values())if(o.type+o.m.side===id&&[...o.cells.values()].some(q=>q.casts))size+=o.size;
+      const m=new T.InstancedMesh(far[b.type]||geo[b.type],b.m,size);m.name='shadow of '+b.type;m.castShadow=true;m.frustumCulled=false;m.count=0;root.add(m);
+      darks.set(id,d={m,n:0,dirty:true,from:[]});m.onBeforeShadow=()=>{m.count=d.n;};m.onAfterShadow=()=>{m.count=0;};
+    }
+    if(!d.from.includes(b))d.from.push(b);return d;
+  }
   const sun=w.look.sun,sunView=new T.Frustum(),sunAt=new T.Vector3(),sunWas=new T.Vector3();
   const lights=()=>!!sun?.castShadow&&w.tier!=='low'&&!!sun.shadow?.camera;
+  function sent(m,n){
+    m.count=n;m.visible=!!n;
+    if(n)for(const attr of [m.instanceMatrix,m.instanceColor]){
+      attr.clearUpdateRanges();attr.addUpdateRange(0,n*attr.itemSize);attr.needsUpdate=true;
+    }
+  }
   const lastEye=new T.Vector3(),lastAngle=new T.Quaternion();
   let cx=Infinity,cz=Infinity,prevFov=0,prevAspect=0;
   function refresh(x,z,camera){
@@ -167,33 +189,37 @@ export function kit(X){
       if(!b.mesh){
         for(const cell of b.cells.values())cell.items.sort((p,q)=>q.r-p.r);
         b.mesh=new T.InstancedMesh(geo[b.type],b.m,b.size);
-        b.mesh.receiveShadow=true;b.mesh.castShadow=b.type!=='shade'&&b.range>0&&b.range<160&&w.tier!=='low';
+        b.mesh.receiveShadow=true;if([...b.cells.values()].some(q=>q.casts))b.dark=dark(b);
         root.add(b.mesh);b.mesh.frustumCulled=false;
-        const m=b.mesh;let all=0;m.userData.near=0;
-        m.onBeforeShadow=()=>{all=m.count;m.count=Math.min(all,m.userData.near);};m.onAfterShadow=()=>{m.count=all;};
+        if(far[b.type]&&b.size>3){b.away=new T.InstancedMesh(far[b.type],b.m,b.size);b.away.receiveShadow=true;b.away.frustumCulled=false;root.add(b.away);}
       }
       for(const cell of b.cells.values()){
-        const on=(!b.range||cell.box.distanceToPoint(point)<b.range)&&(!c||view.intersectsBox(cell.box));
+        const on=(!cell.range||cell.box.distanceToPoint(point)<cell.range)&&(!c||view.intersectsBox(cell.box));
         let k=0;
         if(on){k=cell.items.length;if(c){const small=Math.floor(cell.box.distanceToPoint(c.position)/6)*6*least;while(k&&cell.items[k-1].r<small)k--;}}
-        const lit=k>0&&b.mesh.castShadow&&(!known||sunView.intersectsBox(cell.box));
+        const lit=k>0&&cell.casts&&(!known||sunView.intersectsBox(cell.box));
         if(lit&&known&&(moved||!cell.lit)){
-          for(const q of cell.items){const now=sunView.intersectsSphere(q.ball);if(now!==q.lit){q.lit=now;dirty=true;}}
+          for(const q of cell.items){const now=sunView.intersectsSphere(q.ball);if(now!==q.lit){q.lit=now;b.dark.dirty=true;}}
         }
-        if(k!==cell.shown||lit!==cell.lit){cell.shown=k;cell.lit=lit;dirty=true;}
+        if(k!==cell.shown||lit!==cell.lit){if(b.dark&&(lit||cell.lit))b.dark.dirty=true;dirty||=k!==cell.shown;cell.shown=k;cell.lit=lit;}
+        if(b.away&&c)for(let i=0;i<k;i++){
+          const q=cell.items[i],now=q.wide<limit[b.type]*(q.small?1.12:1)*q.ball.center.distanceTo(c.position);
+          if(now!==q.small){q.small=now;dirty=true;}
+        }
       }
       if(!dirty)continue;
-      const m=b.mesh;let n=0;
-      for(let turn=0;turn<2;turn++){
-        for(const cell of b.cells.values())if(cell.shown&&(turn||cell.lit))for(let k=0;k<cell.shown;k++){
-          const q=cell.items[k];if((cell.lit&&q.lit)===!turn){m.setMatrixAt(n,q.mat);m.setColorAt(n++,q.color);}
-        }
-        if(!turn)m.userData.near=n;
+      const m=b.mesh,a=b.away;let n=0,few=0;
+      for(const cell of b.cells.values())for(let k=0;k<cell.shown;k++){
+        const q=cell.items[k];
+        if(a&&q.small){a.setMatrixAt(few,q.mat);a.setColorAt(few++,q.color);}
+        else{m.setMatrixAt(n,q.mat);m.setColorAt(n++,q.color);}
       }
-      m.count=n;m.visible=!!n;
-      if(n)for(const attr of [m.instanceMatrix,m.instanceColor]){
-        attr.clearUpdateRanges();attr.addUpdateRange(0,n*attr.itemSize);attr.needsUpdate=true;
-      }
+      sent(m,n);if(a)sent(a,few);
+    }
+    for(const d of darks.values())if(d.dirty){
+      d.dirty=false;let n=0;
+      for(const b of d.from)for(const cell of b.cells.values())if(cell.lit)for(let k=0;k<cell.shown;k++)if(cell.items[k].lit)d.m.setMatrixAt(n++,cell.items[k].mat);
+      d.n=n;d.m.visible=n>0;if(n){const attr=d.m.instanceMatrix;attr.clearUpdateRanges();attr.addUpdateRange(0,n*16);attr.needsUpdate=true;}
     }
     // Every sign has two faces: the one that looks away from you is no drawing.
     // A sign immediately in front of the lens can cover the entire path.
@@ -220,8 +246,8 @@ export function kit(X){
   }
   function dispose(){
     shadows?.dispose();
-    root.removeFromParent();for(const b of buckets.values())b.mesh?.dispose();
-    for(const o of [...Object.values(geo),...textures,...materials,...mobileGeometry])o.dispose();
+    root.removeFromParent();for(const b of buckets.values()){b.mesh?.dispose();b.away?.dispose();}for(const d of darks.values())d.m.dispose();darks.clear();
+    for(const o of [...Object.values(geo),...Object.values(far),...textures,...materials,...mobileGeometry])o.dispose();
     buckets.clear();labels.length=0;
   }
   return {root,box,post,shape,model,band,beam,sign,lamp,tree,tower,refresh,feet,dispose};

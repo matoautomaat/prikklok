@@ -17,6 +17,7 @@ import { LAMPS, SOLIDS, POLE, POLE2, LANTERN } from '../places/resto_front.js';
 import { SIGNS } from '../places/resto_yard.js';
 import { DOORS } from '../places/resto_plan.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
+import { breather } from './crowd_pack.js';
 export { SOLIDS };
 
 const LIGHTS = [{ x: SIGNS.machines[0], y: 1.5, z: SIGNS.machines[1] - 1.6, power: 1 }, { x: SIGNS.tower[0], y: 2.8, z: SIGNS.tower[1] - 1.4, power: 0.8 }, ...LAMPS.filter((_, i) => i % 2 === 0).map(([x, y, z]) => ({ x: x + 0.4, y, z, power: 0.7 }))];
@@ -27,10 +28,11 @@ const FADES = [[...POLE, 0.35, 0.45, 0, 9], [...POLE2, 0.35, 0.45, 0, 8], [...LA
 // the shapes of a pack: places back in metres, the picture's U as often round as it was painted, colours as light
 async function shapes(name) {
   const g = await import('../look.js').then(m => m.loadPack(name)), out = {}; let info = null; g.scene.traverse(o => { if (o.userData?.scale) info = o.userData; });
-  g.scene.traverse(o => { if (!o.isMesh) return; const s = o.geometry.attributes, n = s.position.count, k = info.scale / 8192, b = new THREE.BufferGeometry(), P = new Float32Array(n * 3), C = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { P[i * 3] = s.position.getX(i) * k; P[i * 3 + 1] = s.position.getY(i) * k; P[i * 3 + 2] = s.position.getZ(i) * k; C[i * 3] = s.color.getX(i) ** 2.2; C[i * 3 + 1] = s.color.getY(i) ** 2.2; C[i * 3 + 2] = s.color.getZ(i) ** 2.2; }
+  const meshes = [], breath = breather(); g.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+  for (const o of meshes) { await breath(); const s = o.geometry.attributes, n = s.position.count, k = info.scale / 8192, b = new THREE.BufferGeometry(), P = new Float32Array(n * 3), C = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { if (i % 1000 === 999) await breath(); P[i * 3] = s.position.getX(i) * k; P[i * 3 + 1] = s.position.getY(i) * k; P[i * 3 + 2] = s.position.getZ(i) * k; C[i * 3] = s.color.getX(i) ** 2.2; C[i * 3 + 1] = s.color.getY(i) ** 2.2; C[i * 3 + 2] = s.color.getZ(i) ** 2.2; }
     if (info.uk) { const U = new Float32Array(n * 2); for (let i = 0; i < n; i++) { U[i * 2] = s.uv.getX(i) * info.uk; U[i * 2 + 1] = s.uv.getY(i); } b.setAttribute('uv', new THREE.BufferAttribute(U, 2)); }
-    b.setAttribute('position', new THREE.BufferAttribute(P, 3)); b.setAttribute('normal', s.normal); b.setAttribute('color', new THREE.BufferAttribute(C, 3)); b.setIndex(o.geometry.index); b.computeBoundingSphere(); b.name = o.name; out[o.name] = b; });
+    b.setAttribute('position', new THREE.BufferAttribute(P, 3)); b.setAttribute('normal', s.normal); b.setAttribute('color', new THREE.BufferAttribute(C, 3)); b.setIndex(o.geometry.index); b.computeBoundingSphere(); b.name = o.name; out[o.name] = b; }
   return { g: out, info };
 }
 async function paint(look) { const s = sheet(new URL('../assets/resto_house.webp', import.meta.url).href, look.tier, look.lean), t = new THREE.Texture(squeeze(await picture(s.url), s.most)); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.anisotropy = look.tier === 'low' ? 2 : 6; once(t).needsUpdate = true; return t; }
