@@ -12,7 +12,7 @@
 // Measured with tests/sky/tools/packs.mjs in the usual gear of each level: an ordinary player wins nearly always at his own level and keeps about 70 % of his life, a careless one nine in ten; five levels up about half.
 import { isUltimate } from '../echo/rules/spells.js';
 import { GAP } from './rt_gap.js';
-export const HERD = { turns: 2, life: [1, .75, .55, .47, .4], blow: [1, 1.05, 1, 1.02, 1.02], grow: [[8, .37], [10, .71], [14, .62], [20, .8], [25, .82], [30, .86], [40, .95]], leader: 1.15, great: .5, high: .65, air: 1, mates: { turns: 1, life: .75, blow: .6 } };
+export const HERD = { turns: 2, life: [1, .75, .55, .47, .4], blow: [1, 1.05, 1, 1.02, 1.02], grow: [[8, .37], [10, .71], [14, .62], [20, .8], [25, .82], [30, .8], [40, .84]], leader: 1.15, great: .5, high: .72, air: 1, mates: { turns: 1, life: .75, blow: .6 } };
 // Animals that only happen to stand together (no `herd`), and the demons: as they always were.
 const LOOSE = { life: [1, .66, .5, .42], blow: [1, .8, .9, .82] }; // the third and fourth were .74 and .68 before the softer animals of 27-12
 const at = (l, n) => l[Math.max(1, Math.min(l.length, n)) - 1];

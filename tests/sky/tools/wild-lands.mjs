@@ -29,7 +29,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
     for (const id of saved ? F.stats.skills.filter(spells.isUltimate) : []) F.hero.charge[id] = saved * spells.needOf(id, F.stats.cdr, F.stats.up?.[id]);
     const seen = new Map(), out = { hits: {}, lost: 0, blows: 0, most: 0 }; let next = 0, way = null, till = 0, tried = 0, off = null, turnTo = rand() < .5 ? 1 : -1;
     while (!F.result && F.frame < most) {
-      const h = F.hero, e = F.target?.hp > 0 ? F.target : F.enemies.find(z => z.hp > 0), dd = far(p, e), look = to(p, e), I = {}; let go = null; const mind = [];
+      if (!F.enemies.some(z => z.hp > 0)) { F.step({}); continue; } /* all down, the fight not yet over (older rules) */ const h = F.hero, e = F.target?.hp > 0 ? F.target : F.enemies.find(z => z.hp > 0), dd = far(p, e), look = to(p, e), I = {}; let go = null; const mind = [];
       for (const w of F.warnings) {
         if (w.done || w.tagged && !w.lies) continue; const cue = w.source.cue, key = w.lies ? w : cue?.marks.includes(w) ? cue : w; let o = seen.get(key);
         if (!o) seen.set(key, o = { at: F.t + q.react * r(.8, 1.35), heed: rand() < (w.lies || w.lasts ? q.ring : q.heed), roll: rand() < q.dodge, lead: r(.06, .24) - (q.late || 0), greedy: rand() < q.greedy });
