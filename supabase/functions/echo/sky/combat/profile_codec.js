@@ -73,6 +73,7 @@ function writer(data = '', bits = 0, word = 0) {
   return {
     write,
     copy: () => writer(data, bits, word),
+    mark: () => [data, bits, word], back(m) { [data, bits, word] = m; },
     finish: () => data + (bits ? alphabet[(word << (6 - bits)) & 63] : ''),
   };
 }
@@ -126,7 +127,9 @@ export function createTape() {
     last = a;
     return unpack(a);
   }
-  function encode() {
+  // next: one more step behind it, only in this copy; the recording itself goes on where it was
+  function encode(next) {
+    if (next) { const was = [last, before, count, repeats, stream.mark()]; push(next); const all = encode(); [last, before, count, repeats] = was; stream.back(was[4]); return all; }
     if (!count) bad();
     // A copy: you may go on recording after this, even mid-character.
     const snapshot = stream.copy();

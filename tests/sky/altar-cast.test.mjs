@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import altar from '../../web/sky/combat/view_altar.js';
+import altar, { plain } from '../../web/sky/combat/view_altar.js';
 import { SPELLS } from '../../web/sky/echo/rules/spells.js';
 const W = SPELLS[65], K = 1 / 60;
 
@@ -36,4 +36,8 @@ test('the fight ends during the fire: it burns out by itself; before the fire ev
 });
 test('it is broken off, and a picture of somebody else is not ours', () => {
   const { it, kit } = play(); it.event({ skill: 65, stage: 'start', targets: [], reach: 8 }, kit.F); assert.ok(it.on); it.event({ skill: 64, stage: 'break', targets: [] }, kit.F); assert.ok(it.on); it.event({ skill: 65, stage: 'break', targets: [] }, kit.F); assert.equal(it.on, null);
+});
+test('on a small phone the tiniest faces stay out, and nearly all of the surface is still there', () => {
+  const g = new T.SphereGeometry(1, 40, 40), area = o => { const P = o.attributes.position, I = o.index, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(); let s = 0; for (let i = 0; i < I.count; i += 3) { a.fromBufferAttribute(P, I.getX(i)); b.fromBufferAttribute(P, I.getX(i + 1)).sub(a); c.fromBufferAttribute(P, I.getX(i + 2)).sub(a); s += b.cross(c).length(); } return s; };
+  const q = plain(g, .9); assert.ok(q.index.count < g.index.count * .85); assert.ok(area(q) >= area(g) * .899); assert.equal(q.attributes.position, g.attributes.position, 'no second copy of the points'); assert.ok(g.index.count, 'the whole one is not touched');
 });

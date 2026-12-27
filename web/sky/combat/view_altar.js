@@ -4,6 +4,7 @@
 // The lens: spell_scene.js · the sound: sound_more_starless.js · marks: spell_kit.js.
 import { clamp, smooth, mix, noise } from './spell_kit.js';
 import { POSE } from './spell_pose.js';
+import { BufferGeometry, Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
 import { SPELLS } from '../echo/rules/spells.js';
 const { sin, cos, min, max, PI, floor } = Math, TAU = PI * 2, K = 1 / 60, W = SPELLS[65], LAST = W.first + W.every * (W.beats - 1), GONE = W.fire + 84;
 const NIGHT = 0x04070f, DEEP = 0x0b2036, FOAM = 0xdcefff, VIOLET = 0x7a3cf0, PALE = 0xe9dcff, FIRE = 0x8a24e8, HOT = 0xffd0f4;
@@ -17,10 +18,19 @@ POSE[65] = (row, a, t) => {
   set(row, HOME, span(n, W.busy - 18, W.busy));
 };
 
+// So small and so far off on a small phone, the tiniest faces of the altar (tiles, candle sticks) are less than a point: they stay out. share: how much of its surface is kept
+export function plain(geo, share = .95) {
+  const P = geo.attributes.position, I = geo.index, n = (I ? I.count : P.count) / 3, at = i => I ? I.getX(i) : i, a = new Vector3(), b = new Vector3(), c = new Vector3(), size = new Float32Array(n), list = Array.from({ length: n }, (_, i) => i); let all = 0;
+  for (let i = 0; i < n; i++) { a.fromBufferAttribute(P, at(i * 3)); b.fromBufferAttribute(P, at(i * 3 + 1)).sub(a); c.fromBufferAttribute(P, at(i * 3 + 2)).sub(a); all += size[i] = b.cross(c).length(); }
+  list.sort((x, y) => size[y] - size[x]); const keep = []; let sum = 0; for (const i of list) { if (sum >= all * share) break; sum += size[i]; keep.push(at(i * 3), at(i * 3 + 1), at(i * 3 + 2)); }
+  const g = new BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(keep); g.boundingSphere = geo.boundingSphere; g.boundingBox = geo.boundingBox; return g;
+}
+
 export default { ids: [65], make(kit) {
   const V = kit.V, a = V(), b = V(), c = V(), away = V(), side = V(); let on = null, after = null, stage = null, asked = false, gone = false; // on: { n, reach, x, y, z, hit, spots, blow } · after: the fight is over, the fire still burns out
   const shake = k => { if (!kit.reduced) kit.cam?.kick?.(13 + k); }, foes = f => { for (const id of on.hit) { const e = kit.byId(id); if (e?.hp > 0) f(e); } };
-  function fetchStage() { asked = true; import('./finale_65_stage.js').then(async m => { const G = await m.altar(); if (gone) return; const tower = m.tower(G), fire = m.fire(kit.low, .5); tower.mesh.visible = false; tower.mesh.name = 'spell-altar-short'; stage = { tower, fire }; kit.scene.add(tower.mesh, fire.mesh); }).catch(() => {}); }
+  function fetchStage() { asked = true; import('./finale_65_stage.js').then(async m => { const G = await m.altar(); if (gone) return; const tower = m.tower(G), fire = m.fire(kit.low, .5); tower.mesh.visible = false; tower.mesh.name = 'spell-altar-short'; light(tower.mesh.children[0]); stage = { tower, fire }; kit.scene.add(tower.mesh, fire.mesh); }).catch(() => {}); }
+  let full = null, few = null; const light = body => { full ??= body.geometry; body.geometry = kit.low ? few ??= plain(full) : full; };
   const hide = () => { if (stage) stage.tower.mesh.visible = stage.fire.mesh.visible = false; };
 
   function sign(n) { // light between the palms, and the drop that falls from it
@@ -69,7 +79,7 @@ export default { ids: [65], make(kit) {
       if (!on) return; if (s === 'pulse') { on.hit = ev.targets; for (const id of ev.targets) if (!on.spots.some(q => q.id === id)) on.spots.push({ id, at: V().set(on.x, on.y + 1, on.z), size: 1 }); if (ev.n && ev.n % 3 === 0) shake(.7); }
       if (s === 'peak') { on.hit = ev.targets; on.blow = true; shake(9); kit.as(0); for (const id of ev.targets) { const e = kit.byId(id); if (!e) continue; kit.chest(a, e); kit.fly({ cell: 'star', at: a, life: .3, size: 2, to: 3.4, edge: FIRE, core: 0xffffff, add: .8 }); for (let i = 0; i < (kit.low ? 4 : 9); i++) { const q = i * 2.399; kit.fly({ cell: 'dot', at: a, v: b.set(sin(q) * 2.6, 3 + noise(i) * 4, cos(q) * 2.6), life: 1, size: .16, to: .03, edge: FIRE, core: HOT, add: .8, g: 2, drag: 1.2, long: .05 }); } } }
     },
-    step(F, dt, H) {
+    step(F, dt, H) { if (F.finale) { on = after = null; hide(); return; } /* a long film has begun: what an earlier cast left does not burn in it */
       if (!asked && F.stats?.skills?.includes(65)) fetchStage(); if (after) { after = null; hide(); } if (!on) return;
       const act = H.action?.skill === 65 ? H.action : null; on.n = act ? act.t / K : on.n + dt / K; if (on.n > GONE) { on = null; hide(); return; }
       if (on.n < W.first + 10 || !on.set) { away.set(on.x - kit.camera.position.x, 0, on.z - kit.camera.position.z).normalize(); side.set(1, 0, 0).applyQuaternion(kit.camera.quaternion).setY(0).normalize(); }
@@ -78,6 +88,6 @@ export default { ids: [65], make(kit) {
     get on() { return on; }, get busy() { return !!after; }, // the last of them fell: the fire goes out by itself, it is not cut off
     after(dt) { on = after; on.n += dt / K; const burn = (on.n - W.fire) * K; if (on.n > GONE) { on = after = null; hide(); return; } kit.as(65); lake(on.n, burn); altar(on.n, burn); burns(burn); on = null; },
     clear() { if (on?.blow) { after = on; after.hit = []; } else if (!after) hide(); on = null; },
-    dispose() { gone = true; if (stage) { stage.tower.mesh.removeFromParent(); stage.fire.mesh.removeFromParent(); stage.tower.dispose(); stage.fire.dispose(); stage = null; } },
+    dispose() { gone = true; if (stage) { stage.tower.mesh.removeFromParent(); stage.fire.mesh.removeFromParent(); stage.tower.dispose(); stage.fire.dispose(); stage = null; few?.dispose(); } },
   };
 } };
