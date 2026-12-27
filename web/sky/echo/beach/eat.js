@@ -97,13 +97,16 @@ export function createEating({ scene, mat, sound = () => {}, camera = null, sunn
 }
 
 // The lens while you eat: standing or sitting it comes near, so that you see the bites on a phone, and it goes back when you walk (away), some seconds after the last bite, or when the food is gone.
-// Only the distance and a little of the height; turning the view stays with the player.   N.step(dt, { biting, food, sit, away })   N.view: for cam.view, or null
+// Only the distance and a little of the height; turning the view stays with the player.   N.step(dt, { biting, food, sit, away }, now)   now: how far the lens is (cam.now.dist)   N.view: for cam.view, or null
+// The spring of the lens (camera.js, LENS) is calm: about two seconds. Here it has to be there within 1.2 s, so it gets a goal a little further on, exactly so much that it moves like a spring of the speed QUICK.
+const LENS = 2.6, QUICK = 5.5, NEAR = 2.7;
 export function createNear() {
-  const V = { dist: undefined, soon: 5.5, look: 0 }; let close = 0, back = 0;
+  const V = { dist: NEAR, look: 0 }; let close = 0, back = 0, x = 0, v = 0, far = 0;
   return { get view() { return close > 0 || back > 0 ? V : null; },
-    step(dt, { biting, food, sit, away }) {
-      const was = close > 0; close = biting ? 5 : max(0, close - dt); if (!food) close = min(close, 1.6); if (away) close = 0;
+    step(dt, { biting, food, sit, away }, now) {
+      const was = close > 0, on = was || back > 0; close = biting ? 5 : max(0, close - dt); if (!food) close = min(close, 1.6); if (away) close = 0;
       if (close > 0) back = 0; else if (was) back = 1.2; else back = max(0, back - dt);
-      V.dist = close > 0 ? 2.7 : undefined; V.look += ((close > 0 ? sit ? -.75 : -.12 : 0) - V.look) * (1 - Math.exp(-6 * dt)); // who sits has his face lower
+      if (close > 0 && !on) { x = far = now; v = 0; } if (close > 0 || back > 0) { const to = close > 0 ? min(NEAR, far) : far, e = Math.exp(-QUICK * dt), d = x - to, b = v + QUICK * d; x = to + (d + b * dt) * e; v = (v - b * QUICK * dt) * e; const a = QUICK * QUICK * (to - x) - 2 * QUICK * v; V.dist = x + 2 * v / LENS + a / (LENS * LENS); }
+      V.look += ((close > 0 ? sit ? -.75 : -.12 : 0) - V.look) * (1 - Math.exp(-6 * dt)); // who sits has his face lower
     } };
 }

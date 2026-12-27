@@ -46,7 +46,7 @@ export function createPlay({ X, L, S, crowd, dj = () => null, match = () => null
   function drop() { if (!M.food) return; M.drop(); if (body && F.body === body) F.body = null; button(); }
   const near_ = createNear(); // who stands or sits and eats is seen from nearby (eat.js)
   function eating(dt) { // every picture, also when you walked away from the beach with it
-    if (light > 0) light -= dt; if (M.food && match()?.busy) drop(); /* a match starts: both hands free */ if (button() && (press || want) && M.bite(!want)) want = false; M.step(dt); E.update(dt); near_.step(dt, { biting: M.biting, food: !!M.food, sit: !!lie?.sit, away: still < .12 || fight || swim > .1 || !!lie && !lie.sit || p.dead > 0 || !!match()?.busy || !!X.dance?.()?.dance || !!X.sit });
+    if (light > 0) light -= dt; if (M.food && match()?.busy) drop(); /* a match starts: both hands free */ if (button() && (press || want) && M.bite(!want)) want = false; M.step(dt); E.update(dt); near_.step(dt, { biting: M.biting, food: !!M.food, sit: !!lie?.sit, away: still < .12 || fight || swim > .1 || !!lie && !lie.sit || p.dead > 0 || !!match()?.busy || !!X.dance?.()?.dance || !!X.sit }, cam.now.dist);
     if (M.biting && still > .3 && !lie && !fight) { const d = wrap(cam.yaw + PI - .55 - p.yaw); if (abs(d) > .1) p.yaw = wrap(p.yaw + d * min(1, dt * 6)); } // who stands still turns a little to you, so that you see it
   }
 
