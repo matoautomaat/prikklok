@@ -12,7 +12,7 @@
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt, DT } from './sim.js';
 import { createCamera } from './camera.js';
-import { createHerds } from './herd.js';
+import { createHerds, DOT } from './herd.js';
 import { inTheWay } from './aside.js'; // PLAY
 import { plainLook, plainNature, plainPeople, plainFx, plainPieces } from './plain.js';
 
@@ -115,7 +115,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     lair = playing && cam.view?.clearance && C?.guards?.find(inLair) || null; // LAIR: a cave counts as indoors and kept the hole shut; in the lair of a giant it opens like outside, for a pillar or a crystal before you
     CULL.other = playing && (lair || veil < .1) && cam.view?.clearance?.(camera, hole.value, size); if (lair) hole.value.w += .4; // at the edge the wall stands closer before you than 70 cm
     if (veil > 0.9 && !CULL.every) { camera.getWorldDirection(V); FR.planes[4].normal.copy(V).negate(); FR.planes[4].constant = V.dot(e) + 58; } // through a window you see the garden and the sky, not the isles far behind the hedge
-    H?.cull(CULL); nature.cull?.(FR.planes, CULL.every); if (playing && !CULL.hid && C) for (const f of C.falls) if (behind(f, e)) { CULL.hid = true; break; }
+    CULL.dot = DOT[name] * 2 * Math.tan(camera.fov * Math.PI / 360) / (H0 || 390); H?.cull(CULL); nature.cull?.(FR.planes, CULL.every); if (playing && !CULL.hid && C) for (const f of C.falls) if (behind(f, e)) { CULL.hid = true; break; }
     if (playing && !CULL.hid) for (const p of posts) if (covers(p, e)) { CULL.hid = true; break; }
     for (const c of people.list.values()) { const p = c.root.position, d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); people.detail(c, d > (c.lightAt || (name === 'high' ? 30 : 16)));
       if (c !== people.list.get('me') && (c.aside || brawl > .5)) { const b = c.root.visible || c.aside ? brawl > .5 && inTheWay(p, e, now, CULL.other, c.aside) : false; if (b) c.root.visible = false; else if (c.aside) c.root.visible = true; c.aside = !!b; } } // PLAY: a villager between the lens and your fight steps out of the picture
@@ -317,8 +317,10 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   function rest(i, on, dt) { bellOn[i] += ((on ? 1 : 0) - bellOn[i]) * Math.min(1, dt * 3); }
 
   // ------------------------------------------------------------ the size, and the drawing
-  let W0 = 0, H0 = 0, D0 = 0, sharp = 1;
+  let W0 = 0, H0 = 0, D0 = 0, sharp = 1, stale = true;
+  const sized = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { stale = true; }) : null; sized?.observe(canvas); // SPEED: asking how large it is makes the phone lay out the whole page again, so only when it changed
   function resize(force = false) {
+    if (sized && !force && !stale && (window.devicePixelRatio || 1) === D0) return; stale = false;
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, dpr = window.devicePixelRatio || 1;
     if (!force && w === W0 && h === H0 && dpr === D0) return;
     W0 = w; H0 = h; D0 = dpr; camera.aspect = w / h;
@@ -364,6 +366,6 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     setTier(t) { if (!Q[t] || t === name) return false; name = t; T = Q[t]; look.setTier(t); fx.tier?.(t); resize(true); return true; },
     sharpness(v) { if (v === sharp) return; sharp = v; resize(true); },
     ring() { if (S) S.gongT = 0; },
-    dispose() { over = true; unseen?.dispose(); clear(); people.clear(); fx.dispose(); nature.dispose?.(); pieces.dispose?.(); for (const m of [...own, ...holes.values(), ...loose.values()]) m.dispose(); for (const b of blobs) b.m.geometry.dispose(); look.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
+    dispose() { over = true; sized?.disconnect(); unseen?.dispose(); clear(); people.clear(); fx.dispose(); nature.dispose?.(); pieces.dispose?.(); for (const m of [...own, ...holes.values(), ...loose.values()]) m.dispose(); for (const b of blobs) b.m.geometry.dispose(); look.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
   };
 }

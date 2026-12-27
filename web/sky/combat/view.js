@@ -174,6 +174,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     magic.strike(e, age, k);
     switch (e.type) {
       case 'arc':
+        if (!e.by && e.combo && prev.hero?.edge && e.element === 'physical') { f.time = 0; break; } // LONG: its long arrow is there already (view_more_long.js)
         if (e.by && helper(e.by, prev.player)) torso(start, e.by);
         else if (e.combo && you.bones) start.copy(muzzle);
         else if (e.from === prev.player && you.bones) you.bones.hand_l.getWorldPosition(start);
@@ -259,23 +260,23 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   function ranged(F, m, family) {
     const A = F.hero.action, shooting = A?.kind === 'swing';
     m.updateWorldMatrix(true, false);
-    muzzle.set(0, family === 'staff' ? 1.02 : 0, 0).applyMatrix4(m.matrixWorld);
+    muzzle.set(0, m.userData.far /* LONG */ || (family === 'staff' ? 1.02 : 0), 0).applyMatrix4(m.matrixWorld);
     if (family === 'bow') {
       if (m.parent !== you.bones.hand_r) return;
-      c.set(0, 0, -.19).applyMatrix4(m.matrixWorld);
+      const horn = m.userData.horn /* LONG */ || [.71, -.71, -.19]; c.set(0, 0, horn[2]).applyMatrix4(m.matrixWorld);
       if (shooting) {
         you.bones.hand_l.getWorldPosition(d);
         const draw = min(1, A.t / A.contact * 1.51) * max(0, 1 - (A.t - A.contact) / .037);
         c.lerp(d, min(1, draw));
-        if (A.t < A.contact) {
+        if (A.t < A.contact && !m.userData.horn) {
           b.copy(muzzle).lerp(c, -.41);
           ink.stroke(c, b, .033, 0xfff5ac);
           ink.stroke(muzzle, b, .089, 0xf9fcff, 1, .02);
         }
       }
       for (let side = -1; side <= 1; side += 2) {
-        a.set(0, .71 * side, -.19).applyMatrix4(m.matrixWorld);
-        ink.stroke(a, c, .014, 0xffecb5);
+        a.set(0, horn[side > 0 ? 0 : 1], horn[2]).applyMatrix4(m.matrixWorld);
+        ink.stroke(a, c, m.userData.horn ? .03 : .014, m.userData.horn ? 0xa8dcff : 0xffecb5);
       }
     } else if (shooting) {
       const hue = family === 'staff' ? ice : INK.shadow;

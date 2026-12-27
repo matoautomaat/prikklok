@@ -4,7 +4,7 @@
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { SPELLS, FORCE, forceOf, POINTS, CHARGE, needOf, storeOf, isUltimate, chargesIn } from '../echo/rules/spells.js';
 import { SKILLS } from './rt_skills.js';
-import { DT, clamp, contains, disc, dist, emit, follow, lane, spot, tick, trace, turn, yawTo } from './rt_space.js';
+import { DT, clamp, contains, disc, dist, emit, follow, lane, spot, tick, trace, turn, yawTo, soil } from './rt_space.js';
 import { field, heal, hit, hold } from './rt_hits.js';
 import { blink, takeOff } from './rt_magic.js';
 import { DOES } from './rt_more.js';
@@ -167,7 +167,7 @@ function paced(h) {
   return 1;
 }
 
-function beside(F, yaw, far) { return trace(F, F.player, yaw, far, F.hero.land ?? F.player.y); }
+function beside(F, yaw, far) { return trace(F, F.player, yaw, far, soil(F)); }
 function place(F, a) {
   const p = F.player, e = !a.aimed && F.target, far = e ? Math.min(a.s.reach, dist(p, e)) : a.s.reach * .7;
   return beside(F, e ? yawTo(p, e) : a.yaw, far);
@@ -204,10 +204,10 @@ const STEPS = {
         const along = Math.cos(turn(yawTo(p, q) - yaw)) * dist(p, q), off = Math.abs(Math.sin(turn(yawTo(p, q) - yaw)) * dist(p, q));
         if (along > .6 && off < .5) far = Math.min(far, along - .6);
       }
-      const end = trace(F, p, yaw, far, h.land ?? p.y);
+      const end = trace(F, p, yaw, far, soil(F));
       if (dist(p, end) < .6) return stopSpell(F);
       works(F, a);
-      a.from = { x: p.x, y: p.y, z: p.z }; a.ghost = end; a.low = h.land ?? p.y; a.behind = e;
+      a.from = { x: p.x, y: p.y, z: p.z }; a.ghost = end; a.low = soil(F); a.behind = e;
       h.safe = Math.max(6 * DT, h.safe); h.hidden = 5 * DT;
       tell(F, 15, 'start', end, { from: a.from, yaw });
     }
@@ -224,7 +224,7 @@ const STEPS = {
       const end = beside(F, a.yaw, s.reach), far = dist(p, end), q = spot(end, a.yaw, .4);
       if (far < .3) return stopSpell(F);
       works(F, a);
-      a.from = { x: p.x, y: h.land ?? p.y, z: p.z }; a.far = far; a.bump = far < s.reach - .05 && Number.isFinite(F.floor(q.x, q.z, end.y));
+      a.from = { x: p.x, y: soil(F), z: p.z }; a.far = far; a.bump = far < s.reach - .05 && Number.isFinite(F.floor(q.x, q.z, end.y));
       h.safe = Math.max(s.busy * DT - .1, h.safe);
       const road = lane(a.from, a.yaw, far + .6, s.width);
       a.list = foesOf(F).filter(e => contains(e.boss ? { ...road, range: far + BIG, width: s.width + BIG } : road, e) && F.visible(a.from, e))
@@ -236,12 +236,12 @@ const STEPS = {
     const T1 = s.wind + s.out;
     if (n >= s.back && a.from) { // and back to where you stood
       const left = dist(p, a.from); if (n === s.back) tell(F, 21, 'pulse', p, { targets: [], back: true, yaw: yawTo(p, a.from) });
-      if (left > .02) { const q = trace(F, p, yawTo(p, a.from), Math.min(left, Math.max(.16, left * .27)), h.land ?? p.y); p.x = q.x; p.z = q.z; if (p.ground) p.y = q.y; }
+      if (left > .02) { const q = trace(F, p, yawTo(p, a.from), Math.min(left, Math.max(.16, left * .27)), soil(F)); p.x = q.x; p.z = q.z; if (p.ground) p.y = q.y; }
       p.vx = p.vz = 0;
     }
     if (n <= s.wind || n > T1) return;
     const k = (n - s.wind) / s.out, dest = spot(a.from, a.yaw, a.far * (1 - (1 - k) * (1 - k)));
-    const q = trace(F, p, yawTo(p, dest), Math.min(1.6, dist(p, dest)), h.land ?? p.y);
+    const q = trace(F, p, yawTo(p, dest), Math.min(1.6, dist(p, dest)), soil(F));
     p.x = q.x; p.z = q.z; p.vx = p.vz = 0; if (p.ground) p.y = q.y;
     const gone = dist(a.from, p);
     for (const e of a.list) {
