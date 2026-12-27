@@ -153,3 +153,15 @@ test('he beats it while you still fight it too, and then you go down: it is beat
   const R = await rig(); R.go(20); const o = R.near(), f = foeOf(o); o.inCombat = true; R.fight([f]); assert.notEqual(R.go(90, f => f?.over === 'win'), null); R.F = null; R.go(2); assert.ok(R.M.away.has(o.wild.id) && !o.lent, 'yours goes on while you fight');
   o.inCombat = false; R.go(3); assert.ok(o.lent && !(o.fade > .01), 'gone for you too'); assert.ok(o.won, 'and it counts as fallen (peak_gate.js looks at that)'); R.M.leave(R.P); R.go(3); assert.ok(!o.lent && !o.won, 'he goes: it is yours again'); R.M.dispose();
 });
+
+test('a friend fights demons: you see the demons themselves, not a stand-in (their only form is the grown one)', async () => {
+  const { DEMON_KINDS } = await import('../../web/sky/echo/rules/giants.js'), kinds = DEMON_KINDS.filter(k => k.id.startsWith('wick')).map(k => k.id); assert.equal(kinds.length, 10);
+  for (const id of kinds) {
+    const R = await rig(); await R.beasts.load(id); const { me } = R; let seen = null; R.fight([{ id: 'keep.x.0', species: id, stage: 0, level: 12, x: me.x + 4, y: me.y, z: me.z, yaw: 0 }]);
+    R.go(6, () => { seen = R.one()?.B || seen; return !!seen; }); assert.ok(seen, id + ' is shown'); assert.equal(seen.stage, 1, id + ' in its own form');
+  }
+});
+test('the Echo of an animal that lives grown in the wild: your friend sees it as grown as you do, never as its young', async () => {
+  const R = await rig(); await R.beasts.load('sleet'); const { me } = R; let seen = null; R.fight([{ id: 'echo', echo: true, species: 'sleet', stage: 0, level: 12, x: me.x + 4, y: me.y, z: me.z, yaw: 0 }]);
+  R.go(6, () => { seen = R.one()?.B || seen; return !!seen; }); assert.ok(seen); assert.equal(seen.stage, 1);
+});

@@ -16,3 +16,7 @@ test('wherever you stand on her way, on the snow, the bridge, the stairs or befo
 });
 test('while she speaks to you she stands still', () => { let a; const r = walk({ sec: 4, each(r) { r.wait = r.t > 2; if (r.t > 3 && !a) a = { ...r.B.root.position }; } }), p = r.B.root.position; assert.ok(!r.end && Math.hypot(p.x - a.x, p.z - a.z) < .05); });
 test('you stand on her place at the door: she stops beside you', () => { const r = walk({ me: { x: TO.x, y: TO.y, z: TO.z } }); assert.ok(r.end && r.off < 1.4 && r.near > .4, `${r.t} ${r.off} ${r.near}`); });
+test('to her place by the sea, without a palace: straight there, never to a bridge that is not there', () => {
+  const C = makeCourse(), to = PLACES.eira, root = { position: { x: to.x - 5, y: C.ground(to.x - 5, to.z + 3) ?? 0, z: to.z + 3 }, rotation: { y: 0 } }, B = { root, h: 1.6, place(x, y, z, yaw) { Object.assign(root.position, { x, y, z }); root.rotation.y = yaw; } }, goal = { x: to.x, y: C.ground(to.x, to.z) ?? 0, z: to.z, yaw: 0 };
+  const W = createHomeWalk({ C, me: { x: to.x - 9, y: 0, z: to.z + 6, vx: 0, vz: 0, yaw: 0 }, w: {}, places: PLACES }, B, goal, []); let t = 0, far = 0, end = false; for (; t < 20 && !end; t += 1 / 30) { end = W.update(1 / 30); far = Math.max(far, Math.hypot(root.position.x - to.x, root.position.z - to.z)); } W.dispose(); assert.ok(end, 'she arrives'); assert.ok(t < 10, 'seconds: ' + t); assert.ok(far < 6.5, 'never away from it: ' + far);
+});

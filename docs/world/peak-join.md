@@ -12,18 +12,14 @@ Never for release. The long road (`0e594197`), then the great lands as they were
 | `echo/peak.js` | both: `road2` and `east` are put away |
 | `echo/peak_rock.js` | both; the mountain seen from the road (`peak_away.js`) takes the **second** far net only, never all three |
 | `herd.js` | both conditions in one line: the road's distances, then the tiles of the great lands |
-| `nature.js` | the great lands; from the road's side: `!s.bare`, `get fields()`, `dot`, `LATER` / `q.raw` for what has no tiles, the depth of water. **Left out**: the lighter home isles (`MIX`, `LAP`, `LAST`), that is for whoever joins the great lands; `far_ground.test.mjs` is red until then |
+| `nature.js` | the great lands; from the road's side: `!s.bare`, `get fields()`, `dot`, `LATER` / `q.raw` for what has no tiles, the depth of water. The lighter home isles: see below |
 | `world.js` | the road's `pools()` (only lights in view) instead of the 110 m rule |
 | `echo/quest_far.js` | new: no road when you and the goal are nearest to the same bend |
 | `main.js` | both; new line: on the plate of the chain lift its button comes first (below) |
 | `cells.js`, `beasts.js`, `snow/*`, `rules/snow.js`, `discover.js`, `skerry.js` | both, no choice to make |
 | `tests/sky/peak.test.mjs` | the map may be 480 m wide (it is 431 x 181) |
 
-**OPEN, for whoever joins the great lands with the road**
-
-| What | Where | Done when |
-|---|---|---|
-| The lighter home isles on the lightest setting: near you the full ground, from 32 m the simpler one, from 70 m the simplest | `nature.js`: `MIX`, `LAP`, `LAST`, `isles[].last`, `.to`, `.out`; `herd.js`: `isle.to`, `from`. Only for land without tiles (`!s.vast`) | `tests/sky/far_ground.test.mjs` is green |
+**The lighter home isles** (`MIX`, `LAP`, `LAST` in `nature.js`, `isle.to` / `from` in `herd.js`) are in the great lands since `8e9cbbdf`; `far_ground.test.mjs` is green here. With the road: keep the great lands' form of both files. The slides of this land and of the road share `echo/slide.js`: the glide goes on where the ground you stand on rises (`onward`).
 
 Generated files: always make them again (`copy.mjs`, `files.mjs`). The edits by hand: `peak-join.patch`.
 
