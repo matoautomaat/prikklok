@@ -5,6 +5,7 @@
 //   once     one attack punishes you once, however many parts it has, and for `spare` seconds nothing else of this kind can: there is always a way out in between.
 //   thrown   it throws you back; and for a moment you are out of breath: slow, no blow and no spell. As soon as you stand again you can dodge.
 //   floor    what the glowing ground takes at most each time: it moves you on, it does not punish (it was the heaviest thing of his last act before). It spares you too just after a special.
+//   cool     and so many seconds after any heavy blow it does not burn you at all: you lie there or are getting up, that is no mistake of yours.
 //   heavy    a plain blow of his that took so much of your life counts too: for `spare` seconds after any heavy blow, special or not, a plain one takes at most `sting`
 //            (in his last act two fists came .7 s after each other, for 40% each) and a special passes you by.
 //   quick    a big blow has a warning you can answer: what lands sooner than so many seconds after you could see it takes at most so much (his two fists: under half a second).
@@ -16,7 +17,7 @@ import { theirs } from './rt_gap.js';
 import { stopSpell } from './rt_spells.js'; // SPELLS
 
 export const WRATH = {
-  ashyoke: { of: ['brunt', 'cracks', 'chains', 'stamp'], great: 'anvil', share: [.23, .355, .53], hammers: .64, most: .65, spare: 1.5, floor: .16, breath: .1, heavy: .2, sting: .1, quick: [.9, .18] },
+  ashyoke: { of: ['brunt', 'veer', 'cracks', 'chains', 'stamp', 'about', 'tread'], great: 'anvil', share: [.23, .355, .53], hammers: .64, most: .65, spare: 1.5, floor: .16, cool: 2.4, breath: .1, heavy: .2, sting: .1, quick: [.9, .18] },
 };
 export const THROW = { far: [2.4, 3, 3.6], great: 4.4, time: .36, breath: [.55, .65, .75], gasp: .95, slow: .5 }; // metres and seconds of the throw · seconds out of breath, by act and after the great blow · how fast you walk then
 const USUAL = .09, ARMOUR = [.8, 1.1]; // what the usual gear of every level keeps off, and how much more or less yours can do
@@ -31,13 +32,13 @@ export function wrath(F, e, s) {
 }
 // It punished you a moment ago: this one passes you by.
 export const spared = (F, e, w) => F.hero.lashed === w.q || F.t < (F.hero.spared || 0);
-export function lash(F, e, w) { F.hero.lashed = w.q; F.hero.spared = F.t + WRATH[e.boss].spare; }
+export function lash(F, e, w) { F.hero.lashed = w.q; F.hero.spared = F.t + WRATH[e.boss].spare; F.hero.unburnt = F.t + WRATH[e.boss].cool; }
 // What lies on his ground, and his plain blows. -> the most it may take now
 export function scorch(F, e, s) {
   const W = WRATH[e.boss], h = F.hero, soon = F.t < (h.spared || 0); if (!W || e.life !== undefined) return Infinity;
-  return s.lies ? (soon ? 0 : W.floor * h.max) : soon ? W.sting * h.max : s.at < W.quick[0] ? W.quick[1] * h.max : Infinity;
+  return s.lies ? (soon || h.hurled || h.winded > 0 || F.t < (h.unburnt || 0) ? 0 : W.floor * h.max) : soon ? W.sting * h.max : s.at < W.quick[0] ? W.quick[1] * h.max : Infinity;
 }
-export function sore(F, e, took) { const W = WRATH[e.boss]; if (W && e.life === undefined && took >= W.heavy * F.hero.max) F.hero.spared = F.t + W.spare; }
+export function sore(F, e, took) { const W = WRATH[e.boss]; if (W && e.life === undefined && took >= W.heavy * F.hero.max) { F.hero.spared = F.t + W.spare; F.hero.unburnt = F.t + W.cool; } }
 // It took life of yours: back you go.
 export function thrown(F, e, w) {
   const h = F.hero, p = F.player, i = e.phase - 1; if (!(h.hp > 0) || h.flight || h.hidden > 0) return;
