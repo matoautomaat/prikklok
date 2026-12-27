@@ -295,7 +295,7 @@ export function makeCourse({ level = 2 } = {}) {
   // Made after everything above, in the free sky beside the edges. What they ask and give stands in echo/rules/trials.js; echo/trials.js plays them.
   C.trials = [];
   { const rule = (kind, area) => TRIALS.find(q => q.id === `${kind}_${area}`), CELL = 1.7;
-    const deck = (x, z, y, turned, l = 2.5) => K.box(x, y + 0.07, z, turned ? 2 : l, turned ? l : 2, { look: 'deck', h: 0.35, yaw: turned ? PI / 2 : 0 }); // over the seam between two islands
+    const deck = (x, z, y, turned, l = 2.5) => { const s = K.box(x, y + 0.07, z, turned ? 2 : l, turned ? l : 2, { look: 'deck', h: 0.35, yaw: turned ? PI / 2 : 0 }); s.lhx = l; s.lhz = 2; }; /* lhx, lhz: before it is turned, that is how it is drawn */ // over the seam between two islands
     // (x, z): the middle; the outer row of the drawing is a low rim of half a square. dx, dz: the deck that ties it to its zone
     const board = (key, x, y, z, dx, dz, turned, l) => {
       area = key; const q = rule('push', key), w = q.rows[0].length, h = q.rows.length, a = (w - 1) * CELL / 2, b = (h - 1) * CELL / 2, r = 2.6;

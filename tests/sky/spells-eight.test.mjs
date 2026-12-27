@@ -88,8 +88,8 @@ test('53 carries them along and puts them down again', () => {
   const F = world({ id: 53, at: [[0, 3]] }); let high = 0, at = null; const all = play(F, 53, 140, F => { const e = F.enemies[0]; high = Math.max(high, e.lift || 0); if (e.lift > 0 && at === null) at = Math.hypot(e.x, e.z); }), e = F.enemies[0];
   assert.ok(Math.hypot(e.x, e.z) - at > 1.8, 'carried ' + (Math.hypot(e.x, e.z) - at)); assert.ok(high > .4 && !(e.lift > 0), 'up and down again'); assert.equal(told(all, 53, 'land').length, 1);
 });
-test('53 is an ultimate like the others: one use, as many points as they, as strong for one body; it never runs past the one you mean, takes nobody over an edge and moves no giant', () => {
-  const s = SPELLS[53]; assert.equal(s.class, 'ultimate'); assert.equal(needOf(53), CHARGE.ultimate.need); assert.equal(storeOf(53), 1); assert.ok(s.busy / 60 > 1.8 && s.busy / 60 < 2.4);
+test('53 is an ultimate like the others: three can wait, as many points as they, as strong for one body; it never runs past the one you mean, takes nobody over an edge and moves no giant', () => {
+  const s = SPELLS[53]; assert.equal(s.class, 'ultimate'); assert.equal(needOf(53), CHARGE.ultimate.need); assert.equal(storeOf(53), 3); assert.ok(s.busy / 60 > 1.8 && s.busy / 60 < 2.4);
   for (let r = 0; r < 4; r++) { const all = s.power[r] * (s.beats - 1) + s.last[r]; assert.ok(Math.abs(all - SPELLS[47].power[r]) < 2, 'rank ' + (r + 1) + ' ' + all); }
   const B = world({ id: 53, at: [[3, -4]] }); play(B, 53, 140); assert.ok(lost(B.enemies[0]) > 0, 'it turns to who is there');
   const E = world({ id: 53, at: [[0, 3]], floor: (x, z) => z > 4 ? NaN : 0 }); play(E, 53, 140); assert.ok(E.enemies[0].z <= 4 && Number.isFinite(E.enemies[0].y)); assert.ok(lost(E.enemies[0]) > 0);
