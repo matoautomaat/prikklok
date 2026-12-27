@@ -13,6 +13,7 @@ const at = (l, n) => l[Math.max(1, Math.min(l.length, n)) - 1];
 const along = (l, x) => { if (x <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (x <= l[i][0]) return l[i - 1][1] + (l[i][1] - l[i - 1][1]) * (x - l[i - 1][0]) / (l[i][0] - l[i - 1][0]); return l.at(-1)[1]; };
 export const herded = e => e.herd > 1 && e.pack > 1;
 export const turnsOf = e => (herded(e) ? e.mates ? HERD.mates.turns : HERD.turns : 0); // 0: no pack, the usual rule
+export function full(F, e) { const most = turnsOf(e); let n = 0; if (most) for (const q of F.enemies) if (q !== e && q.hp > 0 && (q.string || q.cue)) n++; return most > 0 && n >= most; } // as many of its pack as may strike are at it already: a normal attack is a turn too
 export const lifeIn = e => at((herded(e) ? HERD : LOOSE).life, e.pack) * (e.mates && herded(e) ? HERD.mates.life : 1) * (e.leads ? HERD.leader : 1);
 export const blowIn = e => at((herded(e) ? HERD : LOOSE).blow, e.pack) * (herded(e) ? along(HERD.grow, e.level) * (e.mates ? HERD.mates.blow : 1) : 1);
 export const airIn = e => (herded(e) ? HERD.air : 1);

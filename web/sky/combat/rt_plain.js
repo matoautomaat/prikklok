@@ -9,7 +9,7 @@ import { Math } from './rt_exact.js';
 import { DT, clamp, disc, dist, emit, spot, trace, yawTo } from './rt_space.js';
 import { hurt } from './rt_hits.js';
 import { rate, walk } from './rt_walk.js';
-import { herded } from './rt_herd.js'; // PACKS
+import { full, herded } from './rt_herd.js'; // PACKS
 import { paceOf, swarm } from './rt_keen.js';
 
 export const HIT = {
@@ -51,6 +51,7 @@ export function may(F, e) {
   const at = F.t + HIT.sign;
   if (at < (F.hitAt || 0)) return false;
   let n = 0; for (const q of F.enemies) if (q !== e && q.hp > 0 && q.cue?.plain) n++;
+  if (full(F, e)) return false; // PACKS
   return n < (swarm(F, e) > .4 ? 2 : 1);
 }
 // It comes to where it can reach you; quickest when your spells kept it off for long, never after somebody who only runs away.
