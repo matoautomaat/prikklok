@@ -366,6 +366,7 @@ export const FILES = {
   'say/lan.mp3': '1115772bf34qm5',
   'say/masker.mp3': 'db078408d879x8',
   'say/pal.mp3': '68b506120a14g9',
+  'say/stones.mp3': '977fd454478ch9',
   'say/xin.mp3': '17328a65c94s0y',
   'scute.webp': '1d771e99035i02',
   'scute_n.webp': 'b3ffaff1523t0y',

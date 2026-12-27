@@ -104,7 +104,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
 
   // -------------------------------------------------- one animal of his
   function add(S, f) {
-    const giant = S.kind === 'giant' && !!BY_ID[f.id], q = { f, id: f.id, key: keyOf(f, S.F?.foes[0]), giant, big: giant && !!giantOf({ boss: f.id }), /* big: view_giant.js draws it; a lord of the demon castle is drawn like any other one */ B: null, bar: createBar(doc, S.P.name), fade: 1, dead: false, over: false, hit: null, off: null, lent: false, d: 1e3, n: 0, stretch: 0 };
+    const giant = S.kind === 'giant' && !!BY_ID[f.id], q = { f, id: f.id, key: keyOf(f, S.F?.foes[0]), giant, lord: S.kind === 'giant' && !giant ? S.L[0]?.id || null : null /* who came to help a giant */, big: giant && !!giantOf({ boss: f.id }), /* big: view_giant.js draws it; a lord of the demon castle is drawn like any other one */ B: null, bar: createBar(doc, S.P.name), fade: 1, dead: false, over: false, hit: null, off: null, lent: false, d: 1e3, n: 0, stretch: 0 };
     q.E = { id: f.id, species: f.species, level: f.level, boss: giant ? f.id : f.boss ? 'raijin' : null, leads: f.leads, x: 0, y: 0, z: 0, yaw: 0, lift: 0, hp: 100, max: 100, windup: 0, cue: null, move: '', sequence: 0, phase: 1, stun: 0, broken: 0, open: 0, weak: 0, stuck: 0, shock: 0, home: null };
     scene.add(q.bar.s); S.L.push(q); return q;
   }
@@ -117,6 +117,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
     const B = q.B; q.B = null; bodies.delete(q.E); if (B) { undress(B); const c = crowd(); if (!keep || !deaths?.keep(B, () => c?.free(B))) c?.free(B); }
   }
   function drop(q) { if (q.lent && !away.has(q.id)) { q.lent = false; back(q); } strip(q, true); q.bar.dispose(); }
+  const aided = q => !!q.lord && !!ours(q.lord); // you fight the same giant: his helpers in the friend's part are no more drawn than that giant itself; you would see six cows where three are yours
   const lies = q => q.big && q.dead && q.B?.body && q.fade > 0; // a giant takes longer to go down than the fight is told
   const down = q => { for (const S of all.values()) for (const o of S.L) if (o !== q && o.id === q.id && lies(o)) return true; return false; }; // the same giant is still lying down from the fight before
   let seenFilm = false; // FINALE: whose film you are watching. He left or came back meanwhile and his fight is gone: his giant is beaten, it stays for the picture and then lies down
@@ -195,8 +196,8 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
       deaths?.settle(dt); let top = 0; const cam = camera.position, dot = 2 * Math.tan((camera.fov || 50) * PI / 360) / (w.renderer.domElement.clientHeight || 800);
       for (const S of all.values()) { const first = S.L.find(q => q.B?.body && !q.dead) /* of a group only one carries the name, or it stands there three times */; for (const q of S.L) {
         const E = q.E; if (!q.seen) continue; q.d = hypot(E.x - me.x, E.y - me.y, E.z - me.z); const far = q.giant ? FARGIANT : FAR;
-        if (!q.B) { const own = (q.giant ? down(q) || !!ours(q.id) : mineAt(q)) || !q.dead && !q.over && host(q.key) !== q; if (!q.dead && !q.over && q.d < far && !own) body(q); if (!q.B) continue; } // the one that you are fighting yourself is not drawn twice
-        const B = q.B; if (q.giant && ours(q.id) || !q.dead && (q.d > far + 8 || mineAt(q))) { if (q.lent) { q.lent = false; back(q); } strip(q); q.bar.s.visible = false; continue; } if (!B.body) continue;
+        if (!q.B) { const own = (q.giant ? down(q) || !!ours(q.id) : mineAt(q) || aided(q)) || !q.dead && !q.over && host(q.key) !== q; if (!q.dead && !q.over && q.d < far && !own) body(q); if (!q.B) continue; } // the one that you are fighting yourself is not drawn twice
+        const B = q.B; if (q.giant && ours(q.id) || aided(q) || !q.dead && (q.d > far + 8 || mineAt(q))) { if (q.lent) { q.lent = false; back(q); } strip(q); q.bar.s.visible = false; continue; } if (!B.body) continue;
         if (!q.lent && !away.has(q.id)) { const from = lend(q); q.lent = true; if (from && hypot(from.x - E.x, from.z - E.z) < 4) { q.off = { x: from.x - E.x, y: from.y - E.y - E.lift, z: from.z - E.z, yaw: wrap(from.yaw - E.yaw) }; q.fade = 1; } } // it steps out of its own life, from where it stood for you
         else if (q.lent && !q.over && tick % 15 === 0) lend(q); // yours was put away because you were far, and has come again
         const dying = q.dead && !q.big; if (!dying) {

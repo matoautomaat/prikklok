@@ -5,6 +5,6 @@ const CAGE = [['M9 27V14C9 9 12 6.500 16 6.500S23 9 23 14V27Z', 2.2], ['M13.500 
 const icon = l => `<svg class="sky-i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${l.map(([d, w]) => `<path d="${d}" style="stroke-width:${w}"/>`).join('')}</svg>`;
 export function createMarks({ C, store, save }, { land, state }) {
   const told = k => save.told('sn.' + k), up = () => isStanding(state(), store.now()), make = (id, q, lines, on) => ({ id: 'sn_' + id, x: q.x, z: q.z, icon: icon(lines), lines, on });
-  const list = land === 'peak' ? [make('cage', PLACES.cage, CAGE, () => told('hint') && state().e === 0 && !up())] : land === 'isles' ? [make('pal', PLACES.trail[0], BOWL, () => told('pal') && state().b === 0 && !up())] : [make('home', PLACES.open, PANE, up /* the owner: you discover her home yourself, no mark before the palace stands */)];
+  const list = land === 'peak' ? [make('cage', PLACES.cage, CAGE, () => told('hint') && state().e === 0 && !up())] : land === 'isles' ? [make('pal', PLACES.stones, BOWL, () => told('stones') && state().b === 0 && !up()), make('trail', PLACES.trail[0], BOWL, () => told('pal') && !told('stones') && state().b === 0 && !up())] : [make('home', PLACES.open, PANE, up /* the owner: you discover her home yourself, no mark before the palace stands */)];
   (C.marks ||= []).push(...list); return { dispose() { C.marks = C.marks.filter(q => !list.includes(q)); } };
 }
