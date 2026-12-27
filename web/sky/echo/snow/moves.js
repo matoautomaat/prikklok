@@ -14,7 +14,7 @@ const REST = [-.16, .93, .17], LOW = [-.20, .84, .24], SKY = [-.27, 1.56, .22];
 
 export const SNOW = {
   // she hums on her knees, her hands in her lap
-  listen(P, g, t, { hand }) { hand(g, 0, -.03, .90, .25, 'fold'); hand(g, 1, .0, .88, .27, 'fold'); g[G.lean] = .10 + .02 * sin(t * .8); g[G.hp] = .14; g[G.hr] = .07 * sin(t * .55); g[G.roll] = .03 * sin(t * .55); P.face = t % 5 > 3.4 ? 'shut' : 'happy'; },
+  listen(P, g, t, { hand }) { hand(g, 0, -.03, .90, .25, 'fold'); hand(g, 1, .0, .88, .27, 'fold'); g[G.lean] = .08 + .02 * sin(t * .8); g[G.hp] = .02; g[G.hr] = .07 * sin(t * .55); g[G.roll] = .03 * sin(t * .55); P.face = t % 5 > 3.4 ? 'shut' : 'open'; /* alone in the snow: calm, her smile comes later */ },
   // the open palm goes down and lies on the snow
   kneel_palm(P, g, t, { hand }) { const k = keys(t, [-1.5, 0], [-.9, -.12], [0, 1]), [x, y, z] = at(t, [-1.5, [-.03, .90, .25]], [-.8, [-.10, 1.06, .34]], [0, [-.10, .74, .50]]); hand(g, 0, x, y, z, t < -.75 ? 'palm' : 'table', .1); hand(g, 1, -.02, 1.02, .14, 'fold'); g[G.lean] = .10 + .62 * k; g[G.hp] = .10 + .16 * k; g[G.hr] = .10 * k; P.face = t > .3 && t < 1.4 ? 'shut' : 'open'; },
   // both hands rise as if they lift a cloth out of water; again and softer on every half line

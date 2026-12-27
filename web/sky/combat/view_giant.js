@@ -135,7 +135,7 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
 
   function dying(G, s, B, e, dt) {
     hole(B, now.player); cut(B, e, s, now.player, dt);
-    if (s.end < 0) { s.end = 0; s.beat = 0; s.strikes.length = 0; play(B, s, act(G, 'end'), 'g-end'); B.time = 0; }
+    if (s.end < 0) { s.end = 0; s.beat = 0; s.strikes.length = 0; play(B, s, act(G, 'end'), 'g-end'); B.time = 0; if (performance.now() - B.felled < 1500) { s.end = s.beat = (G.down || 1.9) + .1; B.time = B.now ? B.now.dur - .05 : 0; } } B.felled = 0; // FINALE: his long film left him on the ground (finale_fall.js), he does not get up to fall again
     s.end += dt; s.open = max(0, s.open - dt * .5); if (B.veil < 1) B.fade(min(1, B.veil + dt * 3)); B.mood(s.end > 1.6 ? 'closed' : 'worried'); stay(B, dt); G.last(K, B, e, s, dt); draw(G, B, e, s, dt);
   }
 
