@@ -30,8 +30,8 @@ export function walled(H, e, b) {
   const lo = Math.min((x0 - x) / near, (x0 - x) / back), hi = max((x1 - x) / near, (x1 - x) / back); return hi < (-EAST - x) / far || lo > (EAST - x) / far;
 }
 // The rooms, while the lens is before the door: they are seen through the gate alone, so they are drawn when the gate is in the picture. SPARE: how much wider than the picture, for a lens that turns quickly
-export function createRooms(root, SPARE = 1.1) {
-  const lens = new THREE.Frustum(), m = new THREE.Matrix4(), inv = new THREE.Matrix4(), room = new THREE.Box3(new THREE.Vector3(-10, 3.8, -16.5), new THREE.Vector3(10, 16, 6.3)), gate = new THREE.Box3(new THREE.Vector3(-3.3, 3.8, 5.8), new THREE.Vector3(3.3, 9, 7.4)), box = new THREE.Box3();
+export function createRooms(root, SPARE = 1.04) {
+  const lens = new THREE.Frustum(), m = new THREE.Matrix4(), inv = new THREE.Matrix4(), room = new THREE.Box3(new THREE.Vector3(-10, 3.8, -16.5), new THREE.Vector3(10, 16, 5.6)), gate = new THREE.Box3(new THREE.Vector3(-3.3, 3.8, 5.8), new THREE.Vector3(3.3, 9, 7.4)), box = new THREE.Box3();
   return (list, camera) => {
     if (camera) { m.copy(camera.projectionMatrix); m.elements[0] /= SPARE; m.elements[5] /= SPARE; lens.setFromProjectionMatrix(m.multiply(inv.copy(camera.matrixWorld).invert())); }
     const on = !camera || lens.intersectsBox(box.copy(gate).translate(root.position)) && lens.intersectsBox(box.copy(room).translate(root.position)); for (const o of list) if (o) on ? o.layers.enable(0) : o.layers.disable(0);
