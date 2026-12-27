@@ -137,14 +137,10 @@ def curve(f, extra='', step=.1):   # momentary loudness
         if ' M:' in l and ' t:' in l: r.append((float(l.split(' t:')[1].split()[0]), float(l.split(' M:')[1].split()[0]), float(l.split(' S:')[1].split()[0])))
     return r
 def finish(id, film, render, cues):
-    """mp3 always goes a little over, so the ceiling comes down until the finished file stays under -1 dB"""
-    os.makedirs(OUT, exist_ok=True); os.makedirs(WORK + '/out', exist_ok=True); wav = f'{WORK}/out/{id}.wav'; mp3 = f'{OUT}/f{id}.mp3'; top = -2.
-    for _ in range(4):
-        sf.write(wav, limit(render, db(top)), SR, 'PCM_24')
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-c:a', 'libmp3lame', '-b:a', '96k', '-joint_stereo', '1', '-map_metadata', '-1', '-id3v2_version', '0', mp3], check=True)
-        over = lufs(mp3)['peak'] + 1.05
-        if over <= 0: break
-        top -= max(.2, over)
+    """as loud as the other films, with the highest top under -1.5 dB: even.py"""
+    from even import even
+    os.makedirs(OUT, exist_ok=True); os.makedirs(WORK + '/out', exist_ok=True); wav = f'{WORK}/out/{id}.wav'; mp3 = f'{OUT}/f{id}.mp3'
+    sf.write(wav, even(limit(render, db(-2.)), mp3, ('-id3v2_version', '0')), SR, 'PCM_24')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{FILMS}/{film}.mp4', '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', f'{WORK}/out/{id}_with_sound.mp4'], check=True); os.remove(wav)
     tell(id, mp3, cues)
 def tell(id, mp3, cues=()):
