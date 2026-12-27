@@ -5,14 +5,13 @@
 //   open({ shelf, kind, spot }) | open('paper')      cast(): what stands on the left: { key, thing(), art }
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { esc } from '../ui.js';
-import { FAMILIES } from './rules/species.js';
 import { LANTERNS, MATERIALS } from './rules/catch.js';
 import { lampArt, stoneArt } from './craft_art.js';
 import { stoneShape } from './craft_shapes.js';
 import { createMake, KINDS } from './book_make.js';
 import { thingOf } from './faces.js';
 
-export const SHELVES = [['stuff', 'bag.stuff'], ['use', 'bag.use'], ['dear', 'bag.dear']], STUFF = [...Object.keys(MATERIALS), 'crystal', ...Object.keys(FAMILIES).map(k => 'f_' + k), 'dust', 'coins'];
+export const SHELVES = [['stuff', 'bag.stuff'], ['use', 'bag.use'], ['dear', 'bag.dear']], STUFF = [...Object.keys(MATERIALS), 'crystal', 'dust', 'coins'];
 
 export function createBag(ctx) {
   const { store, t, icon, audio, hooks, say, w, C } = ctx, S = () => store.state, of = q => t.of(q);
@@ -21,9 +20,9 @@ export function createBag(ctx) {
   const lamps = () => KINDS.filter(k => S().bag.lanterns[k] > 0);
 
   // ------------------------------------------------------------ what you have of it, how it looks, what it is called
-  const count = k => { const b = S().bag; return (k === 'crystal' ? b.crystals : k === 'dust' ? ctx.hero().dust : k === 'coins' ? S().coins : k.startsWith('f_') ? b.shards?.[k.slice(2)] : b.stones?.[k]) | 0; };
-  const name = k => (k === 'crystal' ? up(t('make.crystals')) : k === 'dust' || k === 'coins' ? say('bag.' + k) : k.startsWith('f_') ? say('bag.shards', { f: of(FAMILIES[k.slice(2)].name) }) : of(MATERIALS[k].name)), up = q => q[0].toUpperCase() + q.slice(1);
-  const art = k => (k === 'crystal' ? stoneArt('crystal') : k === 'dust' ? icon('spark') : k === 'coins' ? COIN : k.startsWith('f_') ? icon('shard') : stoneArt(k)), tint = k => (k.startsWith('f_') ? FAMILIES[k.slice(2)].color : k === 'dust' ? '#b98f3f' : '');
+  const count = k => { const b = S().bag; return (k === 'crystal' ? b.crystals : k === 'dust' ? ctx.hero().dust : k === 'coins' ? S().coins : b.stones?.[k]) | 0; };
+  const name = k => (k === 'crystal' ? up(t('make.crystals')) : k === 'dust' || k === 'coins' ? say('bag.' + k) : of(MATERIALS[k].name)), up = q => q[0].toUpperCase() + q.slice(1);
+  const art = k => (k === 'crystal' ? stoneArt('crystal') : k === 'dust' ? icon('spark') : k === 'coins' ? COIN : stoneArt(k)), tint = k => (k === 'dust' ? '#b98f3f' : '');
   const tile = (data, on, n, inner, text, cls = '') => `<button type="button" class="bg-tile ${cls}${on ? ' is-on' : ''}${n ? '' : ' is-none'}" ${data} aria-pressed="${on}" aria-label="${esc(text + (n > 1 || !n ? ', ' + n : ''))}">${inner}${n != null && n !== true ? `<b>${n > 999 ? '999+' : n}</b>` : ''}<span>${esc(text).replace(/(\S{4})(lantaarn|steen|boom|trommel|molentjes|lamp|vijver)/, '$1&shy;$2')}</span></button>`;
   const tabs = () => `<div class="you-tabs" role="tablist">${SHELVES.map(([k, q]) => `<button type="button" role="tab" data-shelf="${k}" aria-selected="${shelf === k}">${esc(say(q))}</button>`).join('')}</div>`;
   const card = (title, lines, buttons = '') => `<div class="you-card bg-card"><h1>${esc(title)}</h1>${lines}${buttons ? `<div class="you-do">${buttons}</div>` : ''}</div>`, line = (q, cls = '') => `<p class="${cls}">${q}</p>`;
@@ -32,8 +31,8 @@ export function createBag(ctx) {
   const page = {
     stuff() {
       const n = count(stuff);
-      return `<div class="bg-tiles sky-roll">${STUFF.map(k => tile(`data-kind="${k}"`, k === stuff, count(k), `<i class="bg-art" ${tint(k) ? `style="color:${tint(k)}"` : ''}>${art(k)}</i>`, k.startsWith('f_') ? of(FAMILIES[k.slice(2)].name) : name(k))).join('')}</div>
-        ${card(name(stuff), line(esc(['crystal', 'dust', 'coins'].includes(stuff) ? say(`bag.${stuff}.of`) : stuff.startsWith('f_') ? say('bag.shards.of') : t('make.at.' + stuff))) + line(esc(say('bag.have', { n })), 'is-soft'))}`;
+      return `<div class="bg-tiles sky-roll">${STUFF.map(k => tile(`data-kind="${k}"`, k === stuff, count(k), `<i class="bg-art" ${tint(k) ? `style="color:${tint(k)}"` : ''}>${art(k)}</i>`, name(k))).join('')}</div>
+        ${card(name(stuff), line(esc(['crystal', 'dust', 'coins'].includes(stuff) ? say(`bag.${stuff}.of`) : t('make.at.' + stuff))) + line(esc(say('bag.have', { n })), 'is-soft'))}`;
     },
     use() {
       const b = S().bag, own = lamps(), L = hooks.light?.(); if (use !== 'food' && !own.includes(use)) use = 'food'; const n = use === 'food' ? b.dumplings | 0 : b.lanterns[use];

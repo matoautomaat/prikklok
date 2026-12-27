@@ -16,7 +16,7 @@ export function createAsk({ root, t, store, ui, audio }) {
   let sheet = null, shut = null;
   const name = who => t.of((TRAINER[who] || GUARD[who] || KEEPER[who]).name), many = o => (o && typeof o === 'object' ? Object.values(o).reduce((n, v) => n + v, 0) : o | 0);
   function told(a) { // one line: what you got, and the road that opened
-    const g = a.got || {}, l = [[g.crystals, ['crystal', '水晶']], [g.dumplings, ['dumplings', '饺子']], [many(g.shards), ['shards', '碎片']], [many(g.stones), ['stones', '石头']], [many(g.lanterns), ['lanterns', '灯笼']]].filter(q => q[0] > 0).map(([n, w]) => t.of([`${n} ${w[0]}`, `${n}个${w[1]}`]));
+    const g = a.got || {}, l = [[g.crystals, ['crystal', '水晶']], [g.dumplings, ['dumplings', '饺子']], [many(g.stones), ['stones', '石头']], [many(g.lanterns), ['lanterns', '灯笼']]].filter(q => q[0] > 0).map(([n, w]) => t.of([`${n} ${w[0]}`, `${n}个${w[1]}`]));
     if (g.thing) l.unshift(t('t_' + g.thing)); const road = a.road && t.of(TEMPLE[TRAINER[a.who].area].opens);
     ui.say([l.length ? t.of(['You get: ', '你得到：']) + l.join(', ') : t.of(['Well done!', '真棒！']), road].filter(Boolean).join('. '), { icon: 'star', ms: road ? 6000 : 3800 });
   }

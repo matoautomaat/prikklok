@@ -19,7 +19,6 @@ const S = {
   // what you carry
   crystals: ['Crystals', '共鸣晶'],
   dumplings: ['Dumplings', '饺子'],
-  shards: ['Shards', '星片'],
   jump: ['Jump', '跳'],
   book: ['Book', '图鉴'],
 
@@ -43,7 +42,6 @@ const S = {
   'do.sleeper': ['Play three notes', '奏三个音'],
   'do.upfall': ['Ride up', '随水而上'],
   'do.under': ['Look', '看看'],
-  'do.star': ['Touch', '触碰'],
   'do.choir': ['Sing along', '一起唱'],
   'do.trail': ['Follow the trail', '跟着足迹'],
   'do.sleep': ['Asleep', '睡着了'],
@@ -71,7 +69,6 @@ const S = {
   'wish.more1': ['One more friend and the echo stone wakes up', '再交一个朋友，回声石就会醒来'],
 
   // a quiet line that goes away by itself
-  'star.turtle': ['Constellation found: the turtle', '找到星座：海龟'], 'star.wok': ['Constellation found: the wok', '找到星座：炒锅'], 'star.dragon': ['Constellation found: the dragon', '找到星座：龙'],
   'say.friend': ['{n} comes with you', '{n}跟你走了'],
   'say.levels': ['Levels are counted anew: every fight is fair again. You start at 10, all you own is still yours, higher areas await you.', '等级已重新计算，每场战斗重新公平。你从10级开始，拥有的一切仍是你的，更高的区域等着你。'],
   'say.crown': ['You can now become the Iron Sovereign, with all his powers', '你现在可以化身钢铁君主，使出他的全部招式'],
@@ -247,7 +244,6 @@ const S = {
   feed: ['Feed', '喂食'],
   grow: ['Let it grow', '成长'],
   growAt: ['Grows from level {k}', '{k}级后可以成长'],
-  growNeed: ['{k} more shards to grow', '还差{k}枚星片'],
   hearts: ['{k} of 5 hearts', '5颗心中的{k}颗'],
   'bar.power': ['Strength', '力量'],
   'bar.defense': ['Defense', '防御'],

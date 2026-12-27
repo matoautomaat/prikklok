@@ -21,7 +21,7 @@ import { LANTERNS, LODES, MATERIALS, canMake, leadLamp, make, meetingStars, setL
 
 // what can wait for a connection, and what it will look like when it is done
 const LATER = {
-  gather(s, a, now, C) { const bag = { ...s.bag }, back = { ...s.back }; for (const id of a.ids) { const f = C?.finds?.find(q => q.id === id) ?? LODES.find(q => q.id === id), m = MATERIALS[f?.kind]; back[id] = now + (m?.back ?? 6e5); if (m) bag.stones = { ...bag.stones, [f.kind]: (bag.stones[f.kind] | 0) + m.n }; else if (f?.kind === 'crystal') { bag.crystals++; if (bag.lanterns.paper < 5) bag.lanterns = { ...bag.lanterns, paper: bag.lanterns.paper + 1 }; } else if (f?.kind === 'dumpling') bag.dumplings++; } return { ...s, bag, back }; }, // shards and chests: the server says what was in them
+  gather(s, a, now, C) { const bag = { ...s.bag }, back = { ...s.back }; for (const id of a.ids) { const f = C?.finds?.find(q => q.id === id) ?? LODES.find(q => q.id === id), m = MATERIALS[f?.kind]; back[id] = now + (m?.back ?? 6e5); if (m) bag.stones = { ...bag.stones, [f.kind]: (bag.stones[f.kind] | 0) + m.n }; else if (f?.kind === 'crystal') { bag.crystals++; if (bag.lanterns.paper < 5) bag.lanterns = { ...bag.lanterns, paper: bag.lanterns.paper + 1 }; } else if (f?.kind === 'dumpling') bag.dumplings++; } return { ...s, bag, back }; }, // chests: the server says what was in them
   team: (s, a) => ({ ...s, party: a.party || s.party, team: { fight: a.fight || (a.party?.length >= 3 ? a.party.slice(0, 3) : s.team.fight), walk: a.walk?.slice(0, 1) || a.party?.slice(0, 1) || s.team.walk }, creatures: a.moves ? s.creatures.map(c => (a.moves[c.id] ? { ...c, moves: a.moves[c.id] } : c)) : s.creatures }),
   follow: followGuess,
   rest: s => ({ ...s, creatures: s.creatures.map(({ left, used, ...c }) => c) }),
@@ -29,7 +29,7 @@ const LATER = {
   light(s, a) { const r = a.take !== undefined ? takeLamp(s, a.take) : a.use === 'set' ? setLamp(s, a) : leadLamp(s, a.lantern); return typeof r === 'string' ? s : { ...s, bag: r.bag, lamps: r.lamps ?? s.lamps }; },
   scan: (s, a, now) => (BY_ID[a.species] && !BY_ID[a.species].foe ? { ...s, pages: { ...s.pages, [a.species]: withStars(s.pages?.[a.species], ['seen', ...meetingStars(now), ...(a.big ? ['big'] : [])]) } } : s), trial: s => s,
   feed(s, a) { const n = Math.min(a.n || 1, s.bag.dumplings); return { ...s, bag: { ...s.bag, dumplings: s.bag.dumplings - n }, creatures: s.creatures.map(c => (c.id === a.id ? addXp(c, n * 26).creature : c)) }; },
-  grow(s, a) { const c = s.creatures.find(q => q.id === a.id); if (!c || !canGrow(c, s.bag.shards)) return s; const k = BY_ID[c.species]; return { ...s, bag: { ...s.bag, shards: { ...s.bag.shards, [k.family]: s.bag.shards[k.family] - k.grows.shards } }, creatures: s.creatures.map(q => (q === c ? grown(c) : q)) }; },
+  grow(s, a) { const c = s.creatures.find(q => q.id === a.id); if (!c || !canGrow(c)) return s; return { ...s, creatures: s.creatures.map(q => (q === c ? grown(c) : q)) }; },
   pet: s => s,
   place(s, a) { const spots = { ...s.spots }; for (const k in spots) if (k === a.spot || spots[k] === a.item) delete spots[k]; if (a.item) spots[a.spot] = a.item; return { ...s, spots }; },
   share: (s, a) => ({ ...s, share: a.on }),

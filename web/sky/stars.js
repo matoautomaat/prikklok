@@ -1,10 +1,10 @@
 // WOLKENTUIN: the night sky. Thousands of stars, the river of stars, the moon as it really is tonight, and three figures
-// of our own that you can find. No picture is loaded: the stars are points (one call, sharp on every screen), the river and
+// of our own that shine up while you look at them: only to see, nothing to find or to keep. No picture is loaded: the stars are points (one call, sharp on every screen), the river and
 // the moon are worked out in the air itself (look.js puts RIVER and MOON in its sky).
 //   catalogue(n)      { pos, a } : where they stand, and [size, turn to appear 0..1, chance, warmth]
 //   FIGURES           turtle, wok, dragon: { key, az, el, deg, p: [[x, y, size]], l: [[from, to]] }
 //   moonAge(ms)       0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter: of the real moon
-//   createStars(U)    { group, update(dt, camera, height), figures, on } on = (key, first) => {}: you have found one
+//   createStars(U)    { group, update(dt, camera, height), figures }
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 
 const D = Math.PI / 180, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), dice = a => () => (a = (a * 16807) % 2147483647) / 2147483647;
@@ -81,14 +81,14 @@ export function createStars(U, { few = false } = {}) {
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); lg.setAttribute('to', new THREE.Float32BufferAttribute(T, 3)); lg.setAttribute('k', new THREE.Float32BufferAttribute(K, 4)); lg.setIndex(I);
   const lines = new THREE.Mesh(lg, new THREE.ShaderMaterial({ ...add, name: 'figures', side: THREE.DoubleSide, uniforms: uni, vertexShader: LINE_V, fragmentShader: LINE_F })); lines.renderOrder = -99; lines.visible = false;
   for (const o of [points, lines]) { o.frustumCulled = false; o.matrixAutoUpdate = false; group.add(o); }
-  const S = FIGURES.map(f => ({ key: f.key, mid: new THREE.Vector3(...dirOf(f.az, f.el)), hold: 0, k: 0, seen: false })), ahead = new THREE.Vector3(), m = new THREE.Vector3();
-  const out = { group, points, lines, figures: S, on: null, uni,
+  const S = FIGURES.map(f => ({ key: f.key, mid: new THREE.Vector3(...dirOf(f.az, f.el)), hold: 0, k: 0 })), ahead = new THREE.Vector3(), m = new THREE.Vector3();
+  const out = { group, points, lines, figures: S, uni,
     set few(v) { g.setDrawRange(0, v ? 1900 : Infinity); },
     // height: of the picture in dots; hour 0..1: the sky turns a little in a night
     update(dt, camera, height, hour = 0.87) {
       const st = U.stars.value; points.visible = st > 0.01; uni.spin.value = (hour - 0.87) * 1.1; uni.px.value = Math.max(1, height / 844) * 0.92; if (!points.visible) { lines.visible = false; for (const s of S) s.hold = s.k = 0; return; }
       camera.getWorldDirection(ahead); let any = false; const c = Math.cos(uni.spin.value), n = Math.sin(uni.spin.value);
-      S.forEach((s, i) => { m.set(s.mid.x * c - s.mid.z * n, s.mid.y, s.mid.x * n + s.mid.z * c); const near = st > 0.75 && ahead.dot(m) > 0.962; s.hold = near ? Math.min(4.5, s.hold + dt) : Math.max(0, Math.min(s.hold, 3) - dt); const want = s.hold > 0.9 ? 1 : 0; if (want && s.k === 0) { out.on?.(s.key, !s.seen); s.seen = true; } s.k += clamp(want - s.k, -dt * 0.7, dt * 0.55); uni.show.value[i] = s.k; any ||= s.k > 0.01; });
+      S.forEach((s, i) => { m.set(s.mid.x * c - s.mid.z * n, s.mid.y, s.mid.x * n + s.mid.z * c); const near = st > 0.75 && ahead.dot(m) > 0.962; s.hold = near ? Math.min(4.5, s.hold + dt) : Math.max(0, Math.min(s.hold, 3) - dt); const want = s.hold > 0.9 ? 1 : 0; s.k += clamp(want - s.k, -dt * 0.7, dt * 0.55); uni.show.value[i] = s.k; any ||= s.k > 0.01; });
       lines.visible = any;
     },
     dispose() { for (const o of [points, lines]) { o.geometry.dispose(); o.material.dispose(); } } };

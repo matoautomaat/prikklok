@@ -56,9 +56,7 @@ export function createNight({ w, C, look, you, resto = () => null, duel = () => 
     if ((step -= dt) > 0) return; step = 0.12; const d = dusk.value = look.dusk ?? 0, up = d >= last; last = d;
     for (let i = 0; i < L.length; i++) { const l = L[i], moon = C.areaAt?.(l.x, l.z)?.mood === 'moon', want = moon || d > T[i]; if (want === !!l.eve) continue; l.eve = want; if (!want && !up) l.lit = false; }
   }
-  // ---- the figures in the sky: found once, for good
-  const names = { turtle: 1, wok: 1, dragon: 1 }; if (look.stars) look.stars.on = key => { if (!names[key] || save?.told?.('star.' + key)) return; save?.tell?.('star.' + key); ui?.say?.(t('star.' + key), { ms: 3600 }); };
   lampsOn(1);
   return { lights, extra, get on() { return on; }, update(dt) { lampsOn(dt); mat.uniforms.px.value = w.renderer.domElement.height * w.camera.projectionMatrix.elements[5] * 0.5; carry(dt); glows.visible = U.dark.value > 0.02; },
-    dispose() { w.scene.remove(group); g.dispose(); mat.dispose(); lg.dispose(); look.glows?.([]); look.torch?.(0, -999, 0, 0); if (look.stars) look.stars.on = null; } };
+    dispose() { w.scene.remove(group); g.dispose(); mat.dispose(); lg.dispose(); look.glows?.([]); look.torch?.(0, -999, 0, 0); } };
 }

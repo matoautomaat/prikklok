@@ -187,8 +187,8 @@ T('the same call again, or many at the same moment, never counts twice', async (
   assert.equal(got.reduce((n, a) => n + a.found.length, 0), 1);
   const same = await Promise.all(Array.from({ length: 6 }, () => core.run({ staff: S.bo, action: 'feed', args: { id: P.state.creatures[0].id, n: 2, rid: 'feed-same' }, now: at() })));
   assert.equal(same.at(-1).bag.dumplings, P.state.bag.dumplings - 2); assert.equal(Math.max(...same.map(a => a.bag.crystals)), before + 1);
-  const eat = await Promise.allSettled(Array.from({ length: 6 }, (_, i) => core.run({ staff: S.bo, action: 'feed', args: { id: P.state.creatures[0].id, n: 1, rid: 'eat-' + i }, now: at() })));
-  assert.equal(eat.filter(r => r.status === 'fulfilled').length, 2); assert.ok(eat.filter(r => r.status === 'rejected').every(r => r.reason.code === 'no_dumplings'));
+  const left = P.state.bag.dumplings - 2, eat = await Promise.allSettled(Array.from({ length: left + 4 }, (_, i) => core.run({ staff: S.bo, action: 'feed', args: { id: P.state.creatures[0].id, n: 1, rid: 'eat-' + i }, now: at() })));
+  assert.equal(eat.filter(r => r.status === 'fulfilled').length, left); assert.ok(left >= 2 && eat.filter(r => r.status === 'rejected').every(r => r.reason.code === 'no_dumplings'));
   for (const k of ['mosso', 'vonkel']) await joinIn(P.db, P.staff, ++P.now, k); await P.do('hello');
   const d = await P.do('duel', { vs: 'meadow1' }), xp = async () => (await sql`select sum(level * 1000 + xp)::int as n from public.echo_creatures where staff_id = ${S.bo}`)[0].n;
   const ends = await Promise.all(Array.from({ length: 5 }, (_, i) => core.run({ staff: S.bo, action: 'duelEnd', args: { duel: d.duel, acts: [], rid: 'end-' + i }, now: at() })));

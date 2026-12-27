@@ -4,7 +4,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createNav } from './nav.js';
 
-const KIND = { crystal: 'f_crystal', dumpling: 'f_dumpling', shard: 'f_shard' }, GLOW = { crystal: '#8ff0ff', dumpling: '#ffe2a6', shard: '#ffd35e', chest: '#ffcf6a' };
+const KIND = { crystal: 'f_crystal', dumpling: 'f_dumpling' }, GLOW = { crystal: '#8ff0ff', dumpling: '#ffe2a6', chest: '#ffcf6a' };
 const SEE = 58, FIGHT = 11, MAX = 14; // metres, and how many of one kind are drawn at once
 const FAR = 14; // from here on, in the low picture, a closed chest is two drawings: the same shape and colours, only the fine differences in shine are gone
 

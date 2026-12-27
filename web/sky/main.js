@@ -153,7 +153,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   }
   const faults = {}; // a part that keeps failing is left out: the walk goes on
   function guard(k, f) { const o = parts[k]; if (!o || faults[k] > 4) return; try { return f(o); } catch (e) { faults[k] = (faults[k] || 0) + 1; if (faults[k] < 3) console.error('sky: ' + k, e); if (faults[k] > 4) try { o.stop?.(); } catch { /* it is left out anyway */ } } }
-  const bag = ms => { const b = store.state.bag; ui.bag({ crystals: b.crystals, dumplings: b.dumplings, shards: Object.values(b.shards).reduce((a, v) => a + v, 0) }, ms); };
+  const bag = ms => { const b = store.state.bag; ui.bag({ crystals: b.crystals, dumplings: b.dumplings }, ms); };
 
   // The first friend: three wait for you on the lawn. You walk up to one.
   async function choices() {

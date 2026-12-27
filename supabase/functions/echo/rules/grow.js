@@ -27,11 +27,8 @@ export function addXp(c, n) {
   return { creature: { ...c, level, xp }, ups };
 }
 
-// shards: a number, or the whole bag by family ({ ember: 4, ... })
-export function canGrow(c, shards) {
-  const s = BY_ID[c.species], have = typeof shards === 'number' ? shards : shards?.[s.family] | 0;
-  return !c.stage && c.level >= s.grows.level && have >= s.grows.shards;
-}
+// Growing up asks only for the level. (The star pieces it once took as well are out of the game: the owner, 27-12.)
+export const canGrow = c => !c.stage && c.level >= BY_ID[c.species].grows.level;
 export const grown = c => ({ ...c, stage: 1 });
 
 // the same creature at another level, for a friendly battle: everybody equal, how it looks stays
@@ -52,7 +49,7 @@ export const PAL_SKILLS = {
 };
 const NONE = K('find', 'Good Nose', '好鼻子');
 export const skillOf = species => PAL_SKILLS[species] || NONE;
-export const SKILL_NOTE = { find: ['Shows you something close by.', '带你找到附近的东西。'], light: ['Lights the dark for you.', '为你照亮黑暗。'], lift: ['Lifts you up high.', '把你高高托起。'], dig: ['Digs up a stone or a shard.', '帮你挖出石头或碎片。'], warm: ['Makes you something warm to eat.', '为你做一份热点心。'] };
+export const SKILL_NOTE = { find: ['Shows you something close by.', '带你找到附近的东西。'], light: ['Lights the dark for you.', '为你照亮黑暗。'], lift: ['Lifts you up high.', '把你高高托起。'], dig: ['Digs up a stone or a crystal.', '帮你挖出石头或水晶。'], warm: ['Makes you something warm to eat.', '为你做一份热点心。'] };
 export const HELP_REST = 15 * 60000; // dig and warm: so long until it brings something again
 // { } -> the one that walks with you digs or cooks. The others (find, light, lift) are only to see, on the phone itself
 export function palHelp(x, no) {
@@ -60,7 +57,7 @@ export function palHelp(x, no) {
   const { kind } = skillOf(c.species); if (kind !== 'dig' && kind !== 'warm') no('bad');
   if (now < (p.helped ?? 0) + HELP_REST) no('not_now');
   p.helped = now; x.part('helped'); x.star(c.species, 'shown'); // the star for its talent
-  return { id: c.id, kind, got: x.give(kind === 'warm' ? { dumplings: 1 } : x.roll() < 0.5 ? { shards: { [BY_ID[c.species].family]: 1 } } : { stones: { quartz: 1 } }) };
+  return { id: c.id, kind, got: x.give(kind === 'warm' ? { dumplings: 1 } : x.roll() < 0.5 ? { crystals: 1 } : { stones: { quartz: 1 } }) };
 }
 
 // ---- RIDING: everybody who has reached its last form carries you, only to look around (echo/ride.js). Who that is comes from species.js, so nobody is forgotten;

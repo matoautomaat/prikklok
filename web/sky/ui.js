@@ -23,7 +23,7 @@ export function createUI(root, t) {
   const wide = (k, label, cls = '') => `<button type="button" class="sky-bar ${cls}" data-do="${k}"><span>${esc(label)}</span></button>`;
 
   // ------------------------------------------------------------ over the walk
-  const BAG = [['crystals', 'crystal'], ['dumplings', 'dumpling'], ['shards', 'shard']];
+  const BAG = [['crystals', 'crystal'], ['dumplings', 'dumpling']];
   const hud = mk('sky-hud', `<div class="sky-bag" data-do="make" aria-live="off">${BAG.map(([k, ic]) => `<span data-n="${k}" title="${esc(t(k))}">${icon(ic)}<b>0</b></span>`).join('')}</div>
     <div class="sky-wish" role="status"><span></span><b></b></div>
     <div class="sky-tools"><span class="sky-off" title="${esc(t('say.offline'))}">${icon('offline')}</span>${btn('book', 'book', t('book'))}</div>
@@ -37,7 +37,7 @@ export function createUI(root, t) {
   function bag(o, ms = 0) {
     let news = false;
     for (const [k] of BAG) { const v = o[k] | 0; if (was[k] === v) continue; num[k].querySelector('b').textContent = v; if (was[k] != null) { news = true; flash(num[k], v > was[k] ? 'is-new' : 'is-less'); num[k].classList.add('is-on'); } was[k] = v; num[k].classList.toggle('is-zero', !v); }
-    if (news || ms) { if (ms) for (const [k] of BAG) num[k].classList.toggle('is-on', k !== 'shards' || was.shards > 0); bagEl.classList.add('is-on'); soon('bag', Math.max(ms, 3600), () => { bagEl.classList.remove('is-on'); soon('bag2', 500, () => { for (const k in num) num[k].classList.remove('is-on'); }); }); }
+    if (news || ms) { if (ms) for (const [k] of BAG) num[k].classList.add('is-on'); bagEl.classList.add('is-on'); soon('bag', Math.max(ms, 3600), () => { bagEl.classList.remove('is-on'); soon('bag2', 500, () => { for (const k in num) num[k].classList.remove('is-on'); }); }); }
   }
   let wishNow = '';
   function wish(text, ic = 'paw', ms = 9000) { // null: nothing to wish for
