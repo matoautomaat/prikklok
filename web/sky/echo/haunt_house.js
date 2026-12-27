@@ -4,6 +4,7 @@
 //   H.zone, H.sees (Set of what is drawn), H.doors, H.put(name, zone) -> a loose thing, H.halo(...), H.puff(...), H.dispose()
 // The lamps are no real lamps: how open a spot lies, how much moon comes in and how much of the room's own lamps lie baked in the points (art/sky/haunt.py);
 // the lantern you carry is one point in the shader. Only the rooms you can see through open doors are drawn.
+import { createFront } from './before.js';
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
 import { loadPack } from '../look.js';
@@ -111,14 +112,10 @@ export async function createHouse({ w, look, C }) {
   const O = { ...U, uAmb: col(0.20, 0.25, 0.40), uMoon: col(0.50, 0.62, 0.86) }, uni = o => ({ ...look.glsl.uniforms, ...o });
   const mat = (name, uniforms, defines, more = {}, vs = VERT, fs = FRAG(look.glsl.pars)) => { const m = new THREE.ShaderMaterial({ name: 'haunt:' + name, vertexShader: vs, fragmentShader: fs, uniforms: uni(uniforms), defines, ...more }); own.push(m); return m; };
   const IN = mat('in', U, { OUTSIDE: '0.0' }), OUT = mat('out', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1 }), LOOSE = mat('loose', U, { OUTSIDE: '0.0', CUT: 1 }, { side: THREE.DoubleSide });
-  // CLEAR: what stands alone in the garden and is taller than you. world.js opens it when it stands between the lens and you; before the animal you fight it has to open
-  // as well (a play test, 27-12-2026: a tree and a pole stood before the fight), so then STAND goes to the line between the lens and you, as if something stood there
-  const POSTS = [...GROVE.map(([, x, z]) => ({ x, y: 0.4, z })), ...STONES.map(([x, z]) => ({ x, y: 0.4, z })), ...[-1, 1].map(i => ({ x: GATE.x + i * 2.35, y: 0, z: GATE.z })), { x: SIGN.x, y: 0, z: SIGN.z }], STAND = { x: 0, y: -99, z: 0 };
-  function clearFor(c, me) {
-    STAND.y = -99; const q = w.cam?.view?.focus; if (!q) return; const ex = c.position.x, ez = c.position.z, dx = q.x - ex, dz = q.z - ez, l = Math.hypot(dx, dz) || 1;
-    for (const p of POSTS) { const a = ((p.x - ex) * dx + (p.z - ez) * dz) / l; if (a > 0.3 && a < l - 0.3 && abs((p.x - ex) * dz - (p.z - ez) * dx) / l < 0.85 * max(0.5, a / l)) { STAND.x = (ex + me.x) / 2; STAND.y = me.y; STAND.z = (ez + me.z) / 2; return; } }
-  }
-  const WOOD = mat('wood', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1 }); if (w.dissolve && w.thin) { w.dissolve(WOOD, false, w.veiled); w.thin(WOOD, '1.8', '3.6', w.veiled); w.opens?.(new THREE.Group(), [...POSTS, STAND]); } // CLEAR: a bare tree between the lens and you opens, as every tree outside this garden does
+  // CLEAR: what stands alone in the garden and is taller than you opens before you and before the animal you fight (before.js)
+  const POSTS = [...GROVE.map(([, x, z]) => ({ x, y: 0.4, z })), ...STONES.map(([x, z]) => ({ x, y: 0.4, z })), ...[-1, 1].map(i => ({ x: GATE.x + i * 2.35, y: 0, z: GATE.z })), { x: SIGN.x, y: 0, z: SIGN.z }];
+  const WOOD = mat('wood', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1 }); if (w.dissolve && w.thin) { w.dissolve(WOOD, false, w.veiled); w.thin(WOOD, '1.8', '3.6', w.veiled); } // CLEAR: a bare tree between the lens and you opens, as every tree outside this garden does
+  const front = createFront(w, new THREE.Group(), POSTS);
   const over = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, FX = mat('fx', U, {}, { ...over, side: THREE.DoubleSide }, VERT, FXF);
   let warm = () => 0; const SEES = new Set(), hall = { warm: {}, dim: {} }; // dim: how much of the moonbeams is left in a room (somebody stands before the window)
   const dress = (m, zone, fixed) => { m.userData.zone = zone; m.matrixAutoUpdate = false; m.onBeforeRender = (_, __, ___, ____, mt) => { const v = fixed ?? hall.warm[m.userData.zone] ?? 0; mt.uniforms.uWarm.value = v; mt.uniforms.uFade.value = hall.dim[m.userData.zone] ?? 1; mt.uniformsNeedUpdate = true; }; return m; };
@@ -165,7 +162,7 @@ export async function createHouse({ w, look, C }) {
   // ------------------------------------------------------------ every picture
   let T = 0, zone = 'out', V = new THREE.Vector3(); const F = new THREE.Vector3();
   function update(dt, { me, eye, lan, warm: f, sound }) {
-    clearFor(w.camera, me);
+    front.step(w.camera, me);
     T += dt; warm = f; const room = roomAt(me.x, me.y, me.z); zone = room ? ZONE(room) : 'out'; const er = roomAt(eye.x, eye.y - 0.3, eye.z, 0.3), ez = er ? ZONE(er) : 'out'; w.camera.getWorldDirection(F); thin(w.camera);
     SEES.clear(); const open = q => (q.door ? byId[q.id].open : 1), sees = q => { V.set(q.x - eye.x, q.y - eye.y, q.z - eye.z); const l = V.length(); return l < 3.4 || V.dot(F) / l > 0.35; }; inSight(zone, open, sees, SEES); if (ez !== zone) inSight(ez, open, sees, SEES, 1); if (SEES.has('out') && me.y < 4 && hypot(me.x + 9, me.z + 4) < 17) SEES.add('vault');
     for (const z of ['hall', 'dining', 'kitchen', 'library', 'music', 'back', 'west', 'run', 'child', 'attic', 'jars', 'vault', 'out']) { const g = f(z), v = hall.warm[z] ?? g; hall.warm[z] = abs(g - v) < 0.002 ? g : calm(v, g, dt, 0.9); } hall.warm.leaf = hall.warm[zone] * 0.8;
