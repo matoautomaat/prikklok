@@ -21,6 +21,7 @@ const now = `<g>${blobs(C.x, C.z + 8, lawn(L.SIZE), '#6d5a45', 3)}${blobs(C.x, C
  ${line(L.RIVERS.lower, '#4fa3b8', 8)}${L.LAKES.map(([x, z, r]) => blobs(x, z, [[0, 0, r]], '#4fa3b8')).join('')}
  ${['field1', 'field2', 'village', 'upper'].map(k => { const [y, , b] = L.HIGHLAND[k]; return high(y, b, TINT[k]); }).join('')}${line(L.RIVERS.upper, '#4fa3b8', 8)}
  ${Object.entries(L.RIDGES).map(([k, r]) => ridge(r, SUN[k])).join('')}
+ ${Object.values(L.HEADS).map(([y, , b]) => high(y, b, '#97a85c')).join('')}
  ${['gorgeE', 'gorgeW', 'gorgeN', 'moor', 'eyrie'].map(k => { const [y, , b] = L.HIGHLAND[k]; return high(y, b, TINT[k]); }).join('')}
  <circle cx="${L.TEMPLE.x}" cy="${L.TEMPLE.z}" r="${L.TEMPLE.r}" fill="#5aa7b4" stroke="#8d8577" stroke-width="3"/>${line([[121, -203], [121, -196]], '#e9fbff', 9)}${line([[69, -71], [69, -64]], '#e9fbff', 8)}
  ${blobs(L.MOVED.spire[2][0], L.MOVED.spire[2][1], [[0, 0, 13]], '#9a8c79')}
