@@ -349,6 +349,7 @@ export const FILES = {
   'rose/chair.pack': '20bd07d07810ev',
   'rose/clock13.pack': 'f25b523b4c12oq',
   'rose/day.mp3': 'a1070c4995jex9',
+  'rose/guest.mp3': '2dd38a9560m6pc',
   'rose/lady.pack': 'eb862685841un1',
   'rose/quest.mp3': '59f3df73a47qx9',
   'rose/song.mp3': '747ad55acbnaz5',
