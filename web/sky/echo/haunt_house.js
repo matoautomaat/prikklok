@@ -5,10 +5,11 @@
 // The lamps are no real lamps: how open a spot lies, how much moon comes in and how much of the room's own lamps lie baked in the points (art/sky/haunt.py);
 // the lantern you carry is one point in the shader. Only the rooms you can see through open doors are drawn.
 import { createFront } from './before.js';
+import { createCover } from './haunt_cover.js';
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
 import { loadPack } from '../look.js';
-import { DOORS, GROVE, FENCE, STONES, GATE, CANDLES, POND } from '../places/haunt.js';
+import { DOORS, GROVE, FENCE, STONES, GATE, CANDLES, POND, THINGS } from '../places/haunt.js';
 import { ZONE, WAYS, roomAt, inSight } from './haunt_rules.js';
 
 const { min, max, abs, hypot, sin, cos, PI, exp } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), calm = (a, b, dt, k) => a + (b - a) * (1 - exp(-k * dt));
@@ -111,7 +112,7 @@ export async function createHouse({ w, look, C }) {
   const U = { map: { value: map }, uAmb: col(0.085, 0.105, 0.195), uMoon: col(0.52, 0.66, 0.98), uMoonDir: { value: new THREE.Vector3(-0.45, 0.62, 0.64).normalize() }, uLampC: col(1.16, 0.80, 0.46), uLanC: col(1.75, 1.10, 0.52), uPane: col(0.62, 0.80, 1.12), uLamp: col(1.55, 1.02, 0.5), uLan: { value: new THREE.Vector4(0, -99, 0, 0) }, uWarm: { value: 0 }, uFade: { value: 1 } };
   const O = { ...U, uAmb: col(0.20, 0.25, 0.40), uMoon: col(0.50, 0.62, 0.86) }, uni = o => ({ ...look.glsl.uniforms, ...o });
   const mat = (name, uniforms, defines, more = {}, vs = VERT, fs = FRAG(look.glsl.pars)) => { const m = new THREE.ShaderMaterial({ name: 'haunt:' + name, vertexShader: vs, fragmentShader: fs, uniforms: uni(uniforms), defines, ...more }); own.push(m); return m; };
-  const IN = mat('in', U, { OUTSIDE: '0.0' }), OUT = mat('out', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1 }), LOOSE = mat('loose', U, { OUTSIDE: '0.0', CUT: 1 }, { side: THREE.DoubleSide });
+  const cover = createCover(THINGS), WHO = [], IN = mat('in', { ...U, ...cover.uniforms }, { OUTSIDE: '0.0' }, { alphaToCoverage: !!w.veiled }, VERT, cover.frag(FRAG(look.glsl.pars), !!w.veiled)), OUT = mat('out', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1 }), LOOSE = mat('loose', U, { OUTSIDE: '0.0', CUT: 1 }, { side: THREE.DoubleSide });
   // CLEAR: what stands alone in the garden and is taller than you opens before you and before the animal you fight (before.js)
   const POSTS = [...GROVE.map(([, x, z]) => ({ x, y: 0.4, z })), ...STONES.map(([x, z]) => ({ x, y: 0.4, z })), ...[-1, 1].map(i => ({ x: GATE.x + i * 2.35, y: 0, z: GATE.z })), { x: SIGN.x, y: 0, z: SIGN.z }];
   const WOOD = mat('wood', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1 }); if (w.dissolve && w.thin) { w.dissolve(WOOD, false, w.veiled); w.thin(WOOD, '1.8', '3.6', w.veiled); } // CLEAR: a bare tree between the lens and you opens, as every tree outside this garden does
@@ -162,7 +163,7 @@ export async function createHouse({ w, look, C }) {
   // ------------------------------------------------------------ every picture
   let T = 0, zone = 'out', V = new THREE.Vector3(); const F = new THREE.Vector3();
   function update(dt, { me, eye, lan, warm: f, sound }) {
-    front.step(w.camera, me);
+    front.step(w.camera, me); WHO.length = 0; WHO.push(me); if (w.cam?.view?.inn) WHO.push(...w.cam.view.inn); cover.step(dt, w.camera.position, WHO);
     T += dt; warm = f; const room = roomAt(me.x, me.y, me.z); zone = room ? ZONE(room) : 'out'; const er = roomAt(eye.x, eye.y - 0.3, eye.z, 0.3), ez = er ? ZONE(er) : 'out'; w.camera.getWorldDirection(F); thin(w.camera);
     SEES.clear(); const open = q => (q.door ? byId[q.id].open : 1), sees = q => { V.set(q.x - eye.x, q.y - eye.y, q.z - eye.z); const l = V.length(); return l < 3.4 || V.dot(F) / l > 0.35; }; inSight(zone, open, sees, SEES); if (ez !== zone) inSight(ez, open, sees, SEES, 1); if (SEES.has('out') && me.y < 4 && hypot(me.x + 9, me.z + 4) < 17) SEES.add('vault');
     for (const z of ['hall', 'dining', 'kitchen', 'library', 'music', 'back', 'west', 'run', 'child', 'attic', 'jars', 'vault', 'out']) { const g = f(z), v = hall.warm[z] ?? g; hall.warm[z] = abs(g - v) < 0.002 ? g : calm(v, g, dt, 0.9); } hall.warm.leaf = hall.warm[zone] * 0.8;
@@ -173,7 +174,7 @@ export async function createHouse({ w, look, C }) {
     for (let i = puffs.length - 1; i >= 0; i--) { const q = puffs[i]; q.t += dt; if (q.t > q.life) { puffs.splice(i, 1); continue; } const u = q.t / q.life; mist.add(q.x + q.vx * q.t, q.y + q.vy * q.t, q.z + q.vz * q.t, q.r * (0.5 + 0.8 * u), q.c, q.a * sin(PI * min(1, u * 1.15 + 0.02))); } mist.end();
   }
   const STAR = STONES.map(([x, z]) => ({ x, y: top(x, z) + 1.04, z }));
-  return { group, geo, info, U, O, IN, LOOSE, OUT, doors: byId, list: doors, rooms, put, many, halos, WARMC, stones: STAR, top, get zone() { return zone; }, sees: SEES, warm: hall.warm, dim: hall.dim, update,
+  return { group, geo, info, cover, U, O, IN, LOOSE, OUT, doors: byId, list: doors, rooms, put, many, halos, WARMC, stones: STAR, top, get zone() { return zone; }, sees: SEES, warm: hall.warm, dim: hall.dim, update,
     puff(x, y, z, n = 5, c = [0.40, 0.48, 0.64], a = 0.26, r = 0.8) { for (let i = 0; i < n && puffs.length < 12; i++) puffs.push({ x, y, z, vx: (Math.random() - 0.5) * 0.9, vy: 0.15 + Math.random() * 0.4, vz: (Math.random() - 0.5) * 0.9, r: r * (0.7 + Math.random() * 0.6), a, c, t: 0, life: 1.4 + Math.random() }); },
     dispose() { group.removeFromParent(); for (const d of doors) d.solid.away(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose?.(); map.dispose(); } };
 }
