@@ -6,6 +6,7 @@ import { KINDS, KIND_OF } from './view_strike.js'; // STRIKES
 import { MATTER, kindOf } from './view_impact.js';
 import { DEEP, TOGETHER, greatOf } from './view_force.js';
 import { styleOf } from './view_death.js';
+import { EVEN } from './sound_strike.js'; // STRIKES
 import { FALLS } from './sound_death.js'; // DEATHS
 import { ELEMENTS, RATE, SAMPLES, VOICE } from './sound_hit_made.js';
 import { away } from './sound_away.js';
@@ -82,7 +83,7 @@ export function hits(audio) {
   // STRIKES: a plain blow on you, or a shot that leaves: short, dull, softer than any ability
   function plain(e) {
     const tap = open(); if (!tap) return; line(tap); const kind = e.type === 'shot' ? 'fly' : KINDS.includes(e.kind) ? e.kind : KIND_OF[e.from?.species] || 'bite';
-    sound(recipes.strike(kind, pick('k' + kind, 2)), (kind === 'fly' ? .3 : .55) * (e.far || 1), 0, .95 + random() * .1);
+    sound(recipes.strike(kind, pick('k' + kind, 2)), (kind === 'fly' ? .3 : .55) * EVEN[kind] * (e.far || 1), 0, .95 + random() * .1);
   }
   function cue(e, F) {
     if (e.type === 'struck' || e.type === 'shot' && e.fly > 0) { plain(e); return true; } if (e.type === 'strike' || e.type === 'hurt' && e.normal) return true; // STRIKES
