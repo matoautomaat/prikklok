@@ -1,5 +1,6 @@
 // Wolkentuin field encounters. Borrow a live visitor and the existing runner for one
 // encounter. The story, map, inventory and friend animations stay in their owners.
+import { createShape, thinBody } from './giant_shape.js';
 import { floorAt } from '../sim.js';
 import { heading, clear, turn } from '../camera.js';
 import { createSmall } from './view_giant_empress.js'; // THE EMPRESS
@@ -42,6 +43,7 @@ import { door } from './rt_does_mirror.js'; // MIRROR
 import { readReward, inOrder } from './reward_words.js'; // REWARD
 import { places, FAR } from './find_spot.js'; // FINDS
 import { keepFinds } from './recent.js'; // FINDS
+const WAIT = 1.5; // FINALE: seconds that a last blow waits for a film that is not there yet
 
 const mix = (a, b, t) => a + (b - a) * t;
 const wait = t => new Promise(ok => setTimeout(ok, t));
@@ -110,7 +112,7 @@ export function createHunt(context) {
   const fighting = () => active ? F : null; // not a swing in the air and not the moment after the last blow
   // BAG: your things, your skills and the settings are pages of the book. In a fight only a small sheet lies over the field.
   const menu = (tab, id) => {
-    if (F?.wait) return; // WICKS
+    if (F?.wait || finale.on /* no sheet behind a film: Escape skips it */) return; // WICKS
     if (active) { if (tab === 'settings') { input.surface('modal'); controller.reset(); pause.show(); } return; }
     if (available()) { controller.reset(); context.openBook?.(tab === 'settings' ? 'set' : tab, id); }
   };
@@ -159,10 +161,11 @@ export function createHunt(context) {
   // GIANT: the five of the dark mountain, in their own lair (lair.js)
   const lair = C.guards?.some(g => g.giant) && land !== 'isles' ? createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees: visible, reach: () => DRAW[options.stats.family] || WEAPON, clock: () => store.now(), enters }) : null;
   // The weapon button is only there with something to fight around you (armed.js).
-  const armed = createArmed({ p, list: () => parts.wild?.list.values() || [], free, straw: d => yard?.near(p, d), giant: () => { const n = lair?.near(); return n ? { d: n.d, tame: lair.bowed(n.g) } : beside.near(); } });
+  const racing = () => !!parts.resto?.race?.along; // the race to the castle with a friend (echo/race_mates.js): the big button jumps, and nobody attacks you
+  const armed = createArmed({ p, list: () => racing() ? [] : parts.wild?.list.values() || [], free, straw: d => racing() ? null : yard?.near(p, d), giant: () => { if (racing()) return null; const n = lair?.near(); return n ? { d: n.d, tame: lair.bowed(n.g) } : beside.near(); } });
   let power = strength(), open = null, loose = null, waitFor = 0, told = false, lastEnd = 0, was = { x: p.x, z: p.z }, looked = 0;
   // Nobody may attack you now: you do something else, or your hands are not on the game.
-  const mayAttack = () => !blocked() && p.ground && !p.rail && !p.vine && !(p.dead > 0) && !document.hidden && idle() < AWAY && !peace() && settled();
+  const mayAttack = () => !blocked() && p.ground && !p.rail && !p.vine && !(p.dead > 0) && !document.hidden && idle() < AWAY && !peace() && !racing() && settled();
   // Who fights along: real neighbours of the same home, awake, near it and in its sight. How many depends on how strong you are.
   function pack(first) {
     const most = first.wild.demon ? 8 : groupOf(options.stats.level, first.wild.area, land), l = [first]; // KEEP: demons come all together
@@ -239,6 +242,7 @@ export function createHunt(context) {
     controller.reset(); if (mine) controller.strike(); hud.begin(F, encounter); root.classList.add('rt-live', 'rt-open'); live(true);
     return true;
   }
+  let fallen = null; const shape = createShape(), thinner = dt => { const B = fallen, to = thinBody(shape.balls(B), w.camera.position, p); if (B.body && Math.abs(to - B.veil) > .01) B.fade(to < B.veil ? to : Math.min(to, B.veil + dt * 3)); }; // beaten, and the service still has to answer: the lens is never inside what lies there (giant_shape.js)
   // GIANT: it is over. Whoever has bowed or won stays where it is; the land takes its body back and shows what came of it.
   async function giantOver(result) {
     const mine = duel, g = open.giant, before = hero().level, answer = result === 'escape' ? null : mine.finish(); if (!answer) mine.keep?.(); // CARRY
@@ -247,13 +251,13 @@ export function createHunt(context) {
     while (finale.on && !disposed) await wait(100); // FINALE: who lies on the ground sees the film of a friend to its end
     if (disposed || duel !== mine) return;
     if (result === 'lose') { ui.cloud(true, true); root.classList.add('rt-gone'); await wait(240); if (disposed || duel !== mine) return; }
-    leave(result); settle(true); lair.rest(result === 'win' ? 8 : 3); if (result === 'win') lair.won(g.id);
+    if (result === 'win') fallen = models.get(g.id) || null; leave(result); settle(true); lair.rest(result === 'win' ? 8 : 3); if (result === 'win') lair.won(g.id);
     if (result === 'lose') { parts.resto.lair.back(g.id); restore(); ui.cloud(false, true); } // SCREEN: the thumb that still walks goes on walking
     if (!answer) { parts.resto.lair.back(g.id); return; }
     const a = await answer.catch(e => { if (result === 'lose' && e?.code !== 'kept') tell({ code: e?.code || 'refused' }); else if (e?.code === 'kept') owed = true; return null; });
     if (disposed) return;
     if (a?.how === 'old') line.renew();
-    if (result === 'win') parts.resto.lair.won(g.id, a && a.won ? a : null); else ui.say(a?.hint ? t.of(a.hint) : t('lost'), { icon: a?.hint ? 'lantern' : 'heart', ms: a?.hint ? 6500 : undefined });
+    fallen = null; if (result === 'win') parts.resto.lair.won(g.id, a && a.won ? a : null); else ui.say(a?.hint ? t.of(a.hint) : t('lost'), { icon: a?.hint ? 'lantern' : 'heart', ms: a?.hint ? 6500 : undefined });
   }
   // HANDS: the straw figure begins and ends like any fight in the open, but nothing is asked of the service or written down.
   function exercise() {
@@ -308,7 +312,7 @@ export function createHunt(context) {
     const sight = F.visible; F.visible = (a, b) => !a.dummy && !b.dummy && sight(a, b);
     if (!open.practice) lastEnd = Math.ceil(duel.open.at + F.frame * 1000 / 60);
     loose = { press: false, left: down.length || owned.size ? 1.5 : .05, fallen: down, how: how === 'win' ? 'win' : null };
-    active = ending = false; scene.end(); duel = encounter = open = null; cooldown = 0;
+    active = ending = false; scene.end(); held = null; duel = encounter = open = null; cooldown = 0;
     cam.view = null; if (!lens.yours && lastPitch != null) cam.pitch = lastPitch; /* CAMERA */ cam.shake = previousShake; film.give(cam); /* SPELLS-TWO */ aside(); /* COURIER */ cam.glide(.9);
     root.classList.remove('rt-live', 'rt-open', 'rt-gone'); hud.end(); controller.reset(); refresh(); live(false);
     return down;
@@ -616,16 +620,23 @@ export function createHunt(context) {
   const scene = createScene({ root, zh, memory: context.save, camera: w.camera, bodies: () => [...models.values()].map(B => B.root), giant: () => !!F?.enemies.some(e => e.boss && e.hp > 0), free: (a, b) => clear(C, a.x, a.y, a.z, b.x, b.y, b.z) });
   // FINALE (finale.js): the long film of a great spell that ends a giant, a boss or a lord. No step is taken while it is on, so nobody is hurt and the recording knows nothing of it.
   const you = context.you, finale = createFinale({ root, w, C, zh, audio, floor, cam, input, settings, beast: e => e && models.get(e.id) || undefined });
-  function epic({ skill, to, late, yaw }) { scene.end(); film.give(cam); aside(); controller.reset(); return finale.begin(skill, { me: you, p, e: to, yaw: Math.atan2(to.x - p.x, to.z - p.z), late, F, stats: options.stats, back: () => { cam.glide(.6); } }); }
+  // Its film is still on its way (a great spell in the first moments of a fight, a slow line): the short front view stands there meanwhile, 1.5 s at most, and no step is taken. Then the film, or, if it is not there even now, the blow as always.
+  let held = null; const letGo = () => { if (held) scene.end(); held = null; };
+  function waits(dt) { if (!held || pause.open) return; held.left -= dt; const o = held.o; if (F !== held.F || !F?.finale) letGo(); else if (finale.ready(o.skill)) { held = null; epic(o); } else if (held.left <= 0 || !scene.on) letGo(); }
+  function epic(o) { const { skill, to, late } = o; duel?.hold?.(); /* decided: safe on the phone before the first picture */ if (!finale.ready(skill)) { finale.load(skill); held = { o, F, left: WAIT }; scene.end(); film.give(cam); aside(); controller.reset(); scene.begin(skill, null, F.stats.who, WAIT + .3); return false; } scene.end(); film.give(cam); aside(); controller.reset(); return finale.begin(skill, { me: you, p, e: to, yaw: Math.atan2(to.x - p.x, to.z - p.z), late, F, stats: options.stats, back: () => { cam.glide(.6); } }); }
   // A friend's great spell ends the giant that you fight too, or fought until a moment ago: you see his film, he is the one in it. Your own fight waits as long.
   let fought = null; async function watch(o) { // o: { skill, late, id, who, me, p, stats, foe, since }
-    const at = performance.now(), mine = () => active && F && !F.result && F.enemies.find(e => e.boss && e.id === o.id && e.hp > 0) || null, near = () => fought?.id === o.id && performance.now() - fought.at < 90000 && Math.hypot(o.p.x - p.x, o.p.z - p.z) < 45;
-    if (finale.on || rise?.on /* you see a giant wake up yourself */ || pause.open || disposed || !mine() && !near()) return; if (!finale.ready(o.skill)) await finale.load(o.skill); const since = o.since + (performance.now() - at) / 1000, e = mine() || near() && o.foe?.e; if (!e || since > 5 || finale.on || rise?.on || pause.open || disposed) return;
+    const at = performance.now(), mine = () => active && F && (!F.result || F.result === 'lose' && !root.classList.contains('rt-gone')) /* who lies there sees it with his own giant: giantOver() waits */ && F.enemies.find(e => e.boss && e.id === o.id && e.hp > 0) || null, near = () => fought?.id === o.id && performance.now() - fought.at < 90000 && Math.hypot(o.p.x - p.x, o.p.z - p.z) < 45;
+    if (finale.on || rise?.on /* you see a giant wake up yourself */ || pause.open || disposed || !mine() && !near()) return; if (!finale.ready(o.skill)) await finale.load(o.skill); for (let n = 0; n < 20 && !mine() && near() && o.foe && !o.foe.B; n++) await wait(50); /* how big it is on the screen is measured at the start */ const since = o.since + (performance.now() - at) / 1000, e = mine() || near() && o.foe?.e; if (!e || since > 5 || finale.on || rise?.on || pause.open || disposed) return;
     scene.end(); film.give(cam); aside(); controller.reset(); finale.begin(o.skill, { own: false, who: o.who, me: o.me, p: o.p, e, foeBody: mine() ? null : () => o.foe.B, yaw: Math.atan2(e.x - o.p.x, e.z - o.p.z), late: o.late, F: null, stats: o.stats, since, back: () => { cam.glide(.6); } });
   }
   // The page closes or you leave in the middle of it: the blow still lands, so the victory is yours.
-  function struck() { if (!F?.finale || F.result || !duel) return; finale.finish(); duel.step(); }
-  function fetchFilm() { if (finale.on || !F.enemies.some(e => e.boss && e.hp > 0 && e.hp < e.max * .9)) return; /* from the first blows on: a film that is not there yet at the last one is not seen at all */ for (const id of options.stats.skills) if (classOf(id) === 'ultimate') finale.load(id); }
+  function struck() { if (!F?.finale || F.result || !duel) return; letGo(); finale.finish(); duel.step(); }
+  // Your page goes out of the picture in the middle of it, and a phone may never bring it back: the blow lands now and the recording is kept at once (store.js). giantOver() gets the same answer.
+  const parting = e => { if (e.type !== 'pagehide' && !root.ownerDocument.hidden || !active || !F?.finale || F.result || F.horde) return; struck(); if (F.result === 'win') duel.finish()?.catch?.(() => {}); }, page = root.ownerDocument.defaultView;
+  root.ownerDocument.addEventListener('visibilitychange', parting); page.addEventListener('pagehide', parting);
+  // The films of your great spells come while the giant is near or rises, and at the latest with the first step of a fight with a boss: you can walk in with a full one.
+  function fetchFilm() { if (finale.on || !(active ? F?.enemies.some(e => e.boss && e.hp > 0) : rise?.on || lair?.near(true))) return; for (const id of options.stats.skills) if (classOf(id) === 'ultimate') finale.load(id); }
   // The body and the lights show how far the scene is, the fight itself has not moved: its own time goes back at once.
   function posed(draw) { if (finale.on && !finale.mine) { const back = finale.foe(); try { draw(); } finally { back(); } return; } if (finale.mine && F) { const was = F.hero.action, back = finale.foe(); F.hero.action = finale.act; try { draw(); } finally { F.hero.action = was; back(); } return; } const a = scene.on && F?.hero.action; if (!a) return draw(); const was = a.t; a.t = Math.max(was, a.contact * .97 * scene.part); try { draw(); } finally { a.t = was; } }
   const lens = createFightLens({ C, cam, camera: w.camera, view: framing }), flick = flicker(); // CAMERA
@@ -661,13 +672,14 @@ export function createHunt(context) {
     framing.room = F.hero.flight === 'dive' ? .9 : Math.max(0, (framing.room || 0) - dt * 1.8); // SPELLS: the whole bird of fire stays in the picture
     cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY; follow.zoom = L.zoom || 0;
     const walls = cam.walls; if (huge && !C.under) cam.walls = null; /* GIANT: it knows the rock from C and has looked for a free side; between walls camera.js would climb until it saw only your crown */
-    cam.follow(me, dt, follow); cam.walls = walls; film.step(F, dt, settings.reduced); /* SPELLS-TWO */ aside(); scene.step(dt); scene.lens(me); rise?.after(dt); /* ENTRANCE */
+    cam.follow(me, dt, follow); cam.walls = walls; film.step(F, dt, settings.reduced); /* SPELLS-TWO */ aside(); scene.step(dt); waits(dt); if (!finale.on) scene.lens(me); rise?.after(dt); /* ENTRANCE */
   }
   let hushed = 0; const still = () => active && (!F || !F.player.action && !F.enemies.some(e => e.hp > 0 && e.cue));
   // COURIER: who hangs before the machine while it changes is not drawn for that moment. Only those put away here come back here.
   const away = new Map(), shown = id => { away.get(id).visible = true; away.delete(id); };
   function aside() { cam.hidden = film.hidden; cam.stage = film.stage; for (const id of away.keys()) if (!film.hidden.has(id)) shown(id); for (const id of film.hidden) { const r = models.get(id)?.root; if (r) { r.visible = false; away.set(id, r); } } }
   function frame(dt, a, L) {
+    if (fallen) thinner(dt);
     cooldown = Math.max(0, cooldown - dt); rolled = Math.max(0, rolled - dt);
     // HANDS: a fight costs strokes: on a phone what stands further off takes its light form sooner as long as it lasts.
     const wish = active && w.tier !== 'high' ? BRAWL : 0;
@@ -676,7 +688,7 @@ export function createHunt(context) {
     steady.step(); const calm = active || !!rise?.on || !!kept?.on || waitFor > 0 && performance.now() - waitFor < 9000; const mood = calm ? active ? 2 : 1 : 0; if (hushed !== mood) { hushed = mood; still.fight = active; w.look.quiet = calm ? still : null; } // QUIET: scenery that is still on its way waits for a quiet moment, also while your first blow waits
     look(dt); moods.update(!active && !blocked(), parts.wild?.list.values() || [], aggro.mood, p);
     if (!active) {
-      if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); armed.look(); view.mine?.(options.stats.skills); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
+      if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); armed.look(); view.mine?.(options.stats.skills); for (const id of options.stats.skills) if (classOf(id) === 'ultimate') finale.want(id); fetchFilm(); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
       if (cursor && !cursor.boss && !cursor.B) cursor = null; // it was put away since the last look
       const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || lair?.hand() || beside.hit(blow()) || /* GIANT, TOGETHER */ cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !(armed.on || cursor || near) || !cursor && !near && root.classList.contains('has-act') && !armed.big && !beside.near(), rolled / TIMING.dodgeCd, parts.resto?.near?.id === 'cards'); controller.idle();
     }
@@ -715,12 +727,12 @@ export function createHunt(context) {
   }
   older();
   return { menu, mirror: mirror.walk, practice: yard && toYard /* BAG */, joining, join, along, meet, swarm, move, step, frame, presented, train, challenge, back, bosses, get on() { return active || !!rise?.on; }, get rising() { return rise?.told || null; }, rise, get live() { return active || !!loose; }, get paused() { return preparing || pause.open || ending || scene.on || finale.on || !!F?.wait; },
-    get fight() { return fighting(); }, get tale() { return F && { F, on: active, kind: !active ? 'air' : open?.giant || encounter?.giant ? 'giant' : open?.practice ? 'yard' : F.primary.boss ? 'boss' : 'wild' }; } /* for who plays along (echo/mates_say.js): to look at, never to touch */, watch, get film() { const S = finale.S; return S ? { who: finale.who, at: S.me.p, yaw: S.me.yaw, act: finale.act, id: S.def.id, t: S.t, long: S.def.long, shot: S.def.shots.findIndex(q => S.t < q.to), marks: S.kit.marks } : null; }, get open() { return !!open; }, mood: o => o?.giant ? lair?.mood(o.id.replace('giant.', '')) ?? null : o ? aggro.mood(o) : null /* it just made way for the next one: gone from the list, its name still on the screen */, lair, aggro, tickets, get settings() { return settings; }, card: hud.card,
+    get fight() { return fighting(); }, get tale() { return F && { F, on: active, kind: !active ? 'air' : open?.giant || encounter?.giant ? 'giant' : open?.practice ? 'yard' : F.primary.boss ? 'boss' : 'wild' }; } /* for who plays along (echo/mates_say.js): to look at, never to touch */, watch, stance: () => finale.foe(), get film() { const S = finale.S; return S ? { who: finale.who, at: S.me.p, yaw: S.me.yaw, act: finale.act, id: S.def.id, t: S.t, long: S.def.long, shot: S.def.shots.findIndex(q => S.t < q.to), marks: S.kit.marks } : null; }, get open() { return !!open; }, mood: o => o?.giant ? lair?.mood(o.id.replace('giant.', '')) ?? null : o ? aggro.mood(o) : null /* it just made way for the next one: gone from the list, its name still on the screen */, lair, aggro, tickets, get settings() { return settings; }, card: hud.card,
     pose(X, dt, alpha) {
       options.alpha = alpha;
       posed(() => view.pose(F, X, dt, options)); if (finale.mine) { X.yaw = finale.S.me.yaw; you.root.visible = true; }
     },
     stop() { const at = rise?.at; if (at) { rise.stop(); parts.resto?.lair?.back(at.id); } if (open) halfway(); else { struck(); if (F?.result === 'win' && !ending) { finish('win'); return; } } resolve?.({ how: 'left' }); }, // FINALE
-    dispose() { disposed = true; rise?.dispose(); seen.dispose(); if (hushed) w.look.quiet = null; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); pause.dispose(); moods.dispose(); grow.dispose(); scene.dispose(); finale.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
+    dispose() { disposed = true; root.ownerDocument.removeEventListener('visibilitychange', parting); page.removeEventListener('pagehide', parting); rise?.dispose(); seen.dispose(); if (hushed) w.look.quiet = null; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); pause.dispose(); moods.dispose(); grow.dispose(); scene.dispose(); finale.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
   };
 }
