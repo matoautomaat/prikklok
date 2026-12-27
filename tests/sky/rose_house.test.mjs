@@ -45,3 +45,4 @@ test('she only asks, thanks and sits: what comes after that is the film; and on 
 test('a hat is light, and its foot is as wide as a head', async () => {
   const { hatShape, FIT } = await import('../../web/sky/echo/rose/hats.js'), g = hatShape(); g.computeBoundingBox(); const b = g.boundingBox; assert.ok(g.index.count / 3 < 420); assert.ok(b.max.y > .24 && b.max.y < .32); assert.ok(b.max.x - b.min.x < .22); for (const k of ['lady', 'butler', 'lantern', 'imp']) assert.equal(FIT[k].length, 2);
 });
+test('no candle is lit through the wall from the garden', () => { assert.match(code('house.js'), /zone !== 'out'[^)]*\) put\('rose\.' \+ c\.id/); });
