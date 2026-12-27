@@ -16,7 +16,7 @@ import { theirs } from './rt_gap.js';
 import { stopSpell } from './rt_spells.js'; // SPELLS
 
 export const WRATH = {
-  ashyoke: { of: ['brunt', 'cracks', 'chains', 'stamp'], great: 'anvil', share: [.23, .34, .52], hammers: .62, most: .65, spare: 1.5, floor: .16, breath: .24, heavy: .2, sting: .1, quick: [.9, .18] },
+  ashyoke: { of: ['brunt', 'cracks', 'chains', 'stamp'], great: 'anvil', share: [.23, .35, .46], hammers: .62, most: .65, spare: 1.5, floor: .16, breath: .2, heavy: .2, sting: .1, quick: [.9, .18] },
 };
 export const THROW = { far: [2.4, 3, 3.6], great: 4.4, time: .36, breath: [.55, .65, .75], gasp: .95, slow: .5 }; // metres and seconds of the throw · seconds out of breath, by act and after the great blow · how fast you walk then
 const USUAL = .09, ARMOUR = [.8, 1.1]; // what the usual gear of every level keeps off, and how much more or less yours can do
