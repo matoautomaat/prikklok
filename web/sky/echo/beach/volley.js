@@ -11,12 +11,18 @@ const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647, KINDS = ['ser
 export const judge = e => { const a = abs(e); return a <= PERFECT ? 'perfect' : a <= GOOD ? 'good' : a <= NEARLY ? (e < 0 ? 'early' : 'late') : 'miss'; };
 const WELL = { perfect: 1, good: .78, early: .42, late: .42, miss: 0 };
 
+// who is only learning: what your strokes do to `ease` (0..1). The higher it is, the more the other side plays along while you are behind: softer, nearer to you, with more mistakes, and the moment is judged more mildly. Blind tapping (wild) and doing nothing (idle: balls let go, one after the other) get none of it
+const SAVE = .85; // so often a beginner's figure still just gets it, badly, while he needs the help
+const EASE = { perfect: -.2, good: -.12, early: .16, late: .16, miss: .24 };
 export function createVolley({ court: K, ground = () => 0, seed = 4711, level = .5 }) {
   const R = dice(seed), rnd = (a, b) => a + (b - a) * R(), on = { touch() {}, point() {}, over() {}, judge() {}, tell() {}, act() {} };
   const at = (s, d, u) => [K.x + s * d, K.z - s * u], dOf = (s, x) => (x - K.x) * s, uOf = (s, z) => (K.z - z) * s, gy = (x, z) => ground(x, z), other = i => i ^ 1, base = s => (s < 0 ? 0 : 2);
   const seats = [0, 1, 2, 3].map(i => { const side = i < 2 ? -1 : 1, [x, z] = at(side, 3.6, i & 1 ? 1.7 : -1.7); return { i, side, who: 'bot', x, z, y: 0, vx: 0, vz: 0, yaw: -side * PI / 2, act: 'ready', at: 0, busy: 0, air: 0, lean: 0, whiff: 0 }; });
-  const ball = { x: K.x, y: 1, z: K.z, held: -1, spin: 0 }, score = [0, 0]; let f = null, phase = 'wait', T = 0, server = 0, turnOf = [0, 0], n = 0, strokes = 0, poss = 0, match = 0, last = null, lvl = level, host = true, best = 0, dived = -9, fall = 0, silent = 0; const slip = [0, 0, 0];
+  const ball = { x: K.x, y: 1, z: K.z, held: -1, spin: 0 }, score = [0, 0]; let f = null, phase = 'wait', T = 0, server = 0, turnOf = [0, 0], n = 0, strokes = 0, poss = 0, match = 0, last = null, lvl = level, host = true, best = 0, dived = -9, fall = 0, silent = 0, ease = .4, wild = 0, idle = 0; const slip = [0, 0, 0];
   const say = (s, act, busy = 0) => { s.act = act; s.at = 0; s.busy = busy; on.act(s); }, mine = s => s.who === 'me' || s.who === 'bot' && host, human = s => s.who !== 'bot', pace = () => 1 + min(.38, strokes * .017), sideIx = s => (s < 0 ? 0 : 1);
+
+  const teach = (s, k) => { if (s.who === 'me') { ease = clamp(ease + EASE[k]); wild *= .5; } };
+  const help = () => { const o = foe(); if (!o || wild > 1 || idle > 1) return 0; const mine = score[sideIx(-o)], his = score[sideIx(o)]; return clamp((ease - .35) * 3) * (min(mine, his) >= TO - 1 ? .5 : clamp(.7 + .3 * (his - mine))); };
 
   // ---- the ball goes from here to there: everything about it in one thing, so another phone can play the same flight
   function launch(q) { // { by, kind, to, d, u, h, T, up, hard, touch, side, out, net }
@@ -29,7 +35,7 @@ export function createVolley({ court: K, ground = () => 0, seed = 4711, level = 
   const lies = (s, p, T) => { const l = hypot(p[0] - s.x, p[2] - s.z), can = SWIFT * max(0, T - .22) + REACH; return l <= can ? 0 : l <= can + DIVE ? 1 : 2; }; // 0: he gets there, 1: only with a dive, 2: never
   function begin() { // who plays it, and how: a figure decides at once, a person when he swipes
     phase = 'rally'; ball.held = -1; fall = 0; silent = 0; const s = seats[f.to]; for (const q of seats) q.whiff = q.leap = 0; if (!s) return; if (f.kind === 'serve' || f.touch === 0) f.dive = lies(s, f.b, f.T); if (human(s) || !host) return;
-    const skill = s.side === foe() ? lvl : .62, hard = f.hard ? .20 * f.well : 0; let p = f.touch === 0 ? (f.dive === 0 ? .97 - hard + skill * .06 : f.dive === 1 ? .16 + .42 * skill : 0) : f.kind === 'dig' ? .985 : 1; f.plan = { ok: R() < p, q: clamp(.45 + .5 * skill + rnd(-.25, .2), .2, 1) };
+    const skill = s.side === foe() ? lvl : .62, hard = f.hard ? .20 * f.well : 0; let p = f.touch === 0 ? (f.dive === 0 ? .97 - hard + skill * .06 : f.dive === 1 ? .16 + .42 * skill : 0) : f.kind === 'dig' ? .985 : 1; if (s.side === foe()) p -= (f.touch === 0 ? .7 : .3) * help(); f.plan = { ok: R() < p, q: clamp(.45 + .5 * skill + rnd(-.25, .2), .2, 1) };
   }
   const foe = () => { const a = seats.slice(0, 2).some(human), b = seats.slice(2).some(human); return a && !b ? 1 : b && !a ? -1 : 0; }; // the side without people: they get better as you win
   const who = (s, d, u, T) => { const two = [seats[base(s)], seats[base(s) + 1]], p = at(s, d, u), far = q => hypot(p[0] - q.x, p[1] - q.z) - (human(q) ? .5 : 0); return far(two[0]) <= far(two[1]) ? two[0] : two[1]; };
@@ -57,7 +63,7 @@ export function createVolley({ court: K, ground = () => 0, seed = 4711, level = 
   const floor_ = Math.floor;
   // a figure chooses: away from who stands there, and as the match asks for it
   function choose(s) { const t = -s.side, two = [seats[base(t)], seats[base(t) + 1]], folk = two.filter(human), skill = s.side === foe() ? lvl : .55, back = two[(f.front ^ 1) & 1]; let u = 0; if (folk.length && human(back) && R() < .8) u = uOf(t, back.z) + (R() < .5 ? -1 : 1) * rnd(.6, 1.9 + 1.3 * skill); else { const free = two.map(q => uOf(t, q.z)); u = rnd(-3, 3); for (let i = 0; i < 2; i++) { const v = rnd(-3, 3); if (min(...free.map(a => abs(a - v))) > min(...free.map(a => abs(a - u))) && R() < .4 + skill * .5) u = v; } }
-    const wild = R() < .15 - .09 * skill; return { dir: clamp(-u / 3.35, -.98, .98) * (wild ? 1.3 : 1), power: clamp(.22 + .62 * skill + rnd(-.2, .2)), lift: -1, u }; }
+    const h = s.side === foe() ? help() : 0, wide = R() < .15 - .09 * skill + .15 * h; if (h && folk.length && R() < h) u = uOf(t, folk[0].z) + rnd(-.5, .5); return { dir: clamp(-u / 3.35, -.98, .98) * (wide ? 1.3 : 1), power: clamp(.22 + .62 * skill + rnd(-.2, .2) - .35 * h), lift: -1, u }; }
   function play(s, q, w, how) { // the ball is with him
     ball.y = max(ball.y, gy(ball.x, ball.z) + .35); if (f.touch === 0) return dig(s, q, w); if (f.touch === 1) return set(s, q, w); return over(s, q, w, how);
   }
@@ -71,11 +77,11 @@ export function createVolley({ court: K, ground = () => 0, seed = 4711, level = 
   const cross = g => g.T * clamp((K.x - g.a[0]) / (g.b[0] - g.a[0] || 1)), left = i => { const k = need(i); return !f || !k ? 9 : k === 'block' ? (f.kind === 'spike' ? cross(f) - f.t : f.T - f.t + .11) : f.T - f.t; };
   function swing(w, i, { ago = 0, wide = 1 } = {}) { // ago: seconds since the finger did it; wide: a little more time for who begins
     const s = seats[i]; if (!s) return ''; const k = need(i), W = { dir: clamp(w.dir || 0, -1, 1), power: clamp(w.power || 0), lift: clamp(w.lift || 0, -1, 1) }; if (!k) return ''; if (k === 'serve') { serve(s, W); return 'serve'; }
-    const e = (-left(i) - ago) / wide; if (e < -SOON) return ''; if (s.whiff) return '';
+    const e = (-left(i) - ago) / (wide * (1 + .5 * help())); if (e < -SOON) { if (s.who === 'me') wild++; return ''; } if (s.whiff) return '';
     if (k === 'jump' || k === 'smash') { if (k === 'jump' && W.lift > .3 && e < -.08) { s.leap = 1; if (e > -JUMP) { up(s, 'jump'); on.tell({ w: 'j', i, a: 'jump' }); } return 'jump'; } if (W.lift > .3 && (s.air || s.leap)) return ''; }
-    const how = judge(e); if (k === 'block') { if (W.lift < .25) return ''; s.whiff = 1; up(s, 'block'); on.tell({ w: 'j', i, a: 'block' }); on.judge(how, i, k); if (how !== 'miss') { s.wall = { q: how === 'perfect' ? 1 : WELL[how], n }; } return how; }
-    if (k === 'dive') { const side = sign(uOf(s.side, f.b[2]) - uOf(s.side, s.z)); if (abs(W.dir) < .3 || sign(W.dir) !== side && abs(uOf(s.side, f.b[2]) - uOf(s.side, s.z)) > .7) { if (e > -NEARLY) { s.whiff = 1; on.judge('miss', i, k); } return 'miss'; } }
-    s.whiff = 1; on.judge(how, i, k); if (how === 'miss') { say(s, 'whiff', .4); return how; } if (e >= 0) play(s, WELL[how], W, how); else f.swing = { q: WELL[how], w: W, how }; return how;
+    const real = judge(e), h = real === 'miss' && k !== 'block' && abs(e) < .6 ? help() : 0, how = h && R() < h * SAVE ? (e < 0 ? 'early' : 'late') : real; if (k === 'block') { if (W.lift < .25) return ''; s.whiff = 1; up(s, 'block'); on.tell({ w: 'j', i, a: 'block' }); on.judge(how, i, k); if (how !== 'miss') { s.wall = { q: how === 'perfect' ? 1 : WELL[how], n }; } return how; }
+    if (k === 'dive') { const side = sign(uOf(s.side, f.b[2]) - uOf(s.side, s.z)); if (abs(W.dir) < .3 || sign(W.dir) !== side && abs(uOf(s.side, f.b[2]) - uOf(s.side, s.z)) > .7) { if (e > -NEARLY) { s.whiff = 1; teach(s, 'miss'); on.judge('miss', i, k); } return 'miss'; } }
+    s.whiff = 1; if (s.who === 'me') idle = 0; teach(s, real); on.judge(how, i, k); if (how === 'miss') { say(s, 'whiff', .4); return how; } if (e >= 0) play(s, WELL[how], W, how); else f.swing = { q: WELL[how], w: W, how }; return how;
   }
 
   // ---- a point
@@ -117,7 +123,8 @@ export function createVolley({ court: K, ground = () => 0, seed = 4711, level = 
     if (s && f.t >= f.T && mine(s)) { if (f.swing) { const w = f.swing; return play(s, w.q, w.w, w.how); } if (f.plan?.ok) { ball.x = f.b[0]; ball.y = f.b[1]; ball.z = f.b[2]; const w = f.touch === 2 ? choose(s) : { dir: f.touch === 1 ? clamp(uOf(s.side, seats[other(s.i)].z) + rnd(-1.2, 1.2), -2.8, 2.8) : rnd(-.6, .6), power: .4, lift: 0 }; return play(s, f.plan.q, w, 'good'); }
       if (human(s) && f.touch === 2 && s.air && f.t > f.T + .12 && !s.whiff) return play(s, .4, { dir: 0, power: .3, lift: 1 }, 'good'); // you jumped and did nothing: it drops softly over
     }
-    if (ball.y <= gy(ball.x, ball.z) + .13) { ball.y = gy(ball.x, ball.z) + .13; const decide = s ? mine(s) : host; if (decide || host && (silent += dt) > 1.2) return point(f.net ? -f.side : f.out ? f.side : -f.side, f.net ? 'net' : f.out ? 'out' : 'floor'); }
+    if (s && s.who === 'me' && !s.whiff && !f.swing && f.dive < 2 && f.t > f.T + .16 && f.luck == null) { const h = help(); f.luck = h > 0 && R() < h * SAVE; if (f.luck) { idle++; teach(s, 'miss'); return play(s, .38, { dir: 0, power: .2, lift: 1 }, 'late'); } }
+    if (ball.y <= gy(ball.x, ball.z) + .13) { ball.y = gy(ball.x, ball.z) + .13; const decide = s ? mine(s) : host; if (s && s.who === 'me' && !s.whiff && f.dive < 2 && !f.shy) { f.shy = 1; idle++; teach(s, 'miss'); } if (decide || host && (silent += dt) > 1.2) return point(f.net ? -f.side : f.out ? f.side : -f.side, f.net ? 'net' : f.out ? 'out' : 'floor'); }
   }
   function lunge(s) { const l = hypot(f.b[0] - s.x, f.b[2] - s.z) || 1, r = max(0, l - 1.5); s.to = [s.x + (f.b[0] - s.x) / l * r, s.z + (f.b[2] - s.z) / l * r]; s.yaw = atan2(f.b[0] - s.x, f.b[2] - s.z); }
 
@@ -131,7 +138,7 @@ export function createVolley({ court: K, ground = () => 0, seed = 4711, level = 
     if (m.w === 's') { if (m.ma === match && m.n < n && silent < 2.5) return false; if (m.ma === match && m.n === n && m.ph === phase && (!f || !m.f || m.f[0] === f.by)) { score[0] = m.sc[0]; score[1] = m.sc[1]; server = m.sv; lvl = m.lv; return true; } score[0] = m.sc[0]; score[1] = m.sc[1]; server = m.sv; n = m.n; match = m.ma; lvl = m.lv; strokes = m.st; poss = m.ps; if (m.ph === 'rally' && m.f) { f = unpack(m.f); f.n = n; begin(); f.t = min(f.T, m.t + late); } else { f = null; phase = m.ph; T = m.t + late; if (phase === 'point') wait = m.t + 2; } return true; }
   }
   const V = {
-    seats, ball, slip, score, on, need, left, swing, update, hear, at, dOf, uOf, cross, get flight() { return f; }, get phase() { return phase; }, get T() { return T; }, get server() { return server; }, get strokes() { return strokes; }, get best() { return best; }, get last() { return last; }, get level() { return lvl; }, set level(v) { lvl = clamp(v, .3, .95); }, get host() { return host; }, set host(v) { if (v && !host && f && seats[f.to]?.who === 'bot' && !f.plan) { host = true; f.plan = { ok: f.dive < 2 && R() < .9, q: .7 }; } host = v; }, get n() { return n; }, get match() { return match; }, get wait() { return wait; },
+    seats, ball, slip, score, on, need, left, swing, update, hear, at, dOf, uOf, cross, get flight() { return f; }, get phase() { return phase; }, get T() { return T; }, get server() { return server; }, get strokes() { return strokes; }, get best() { return best; }, get last() { return last; }, get level() { return lvl; }, get ease() { return ease; }, get help() { return help(); }, set level(v) { lvl = clamp(v, .3, .95); }, get host() { return host; }, set host(v) { if (v && !host && f && seats[f.to]?.who === 'bot' && !f.plan) { host = true; f.plan = { ok: f.dive < 2 && R() < .9, q: .7 }; } host = v; }, get n() { return n; }, get match() { return match; }, get wait() { return wait; },
     state: () => ({ w: 's', sc: [...score], sv: server, n, ma: match, lv: Math.round(lvl * 100) / 100, st: strokes, ps: poss, ph: phase, t: Math.round((f ? min(f.t, f.T) : T) * 1000) / 1000, f: f ? pack(f) : 0 }),
     start(first = 0) { begin_(first); }, again() { if (phase !== 'over') return; const s = score[0] > score[1] ? 0 : 2; begin_(s); on.tell({ w: 'a', sv: s }); }, skip() { if (phase === 'point' && T > .5) wait = min(wait, T); },
     sit(i, who) { const s = seats[i]; if (s.who !== who) { s.who = who; s.whiff = 0; s.wall = null; if (f?.to === i) f.plan = null; } return s; }, stand(i) { const s = seats[i]; s.who = 'bot'; s.wall = null; if (f?.to === i && host) f.plan = { ok: f.dive < 2 && R() < .8, q: .6 }; return s; },

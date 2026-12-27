@@ -16,15 +16,16 @@ const CSS = `.pp{position:absolute;inset:0;pointer-events:none;font:700 17px/1 s
 .pp-a{right:calc(50% + 6px)}.pp-a b{background:${MINE}}.pp-b{left:calc(50% + 6px);flex-direction:row-reverse;padding:5px 6px 5px 12px}.pp-b b{background:${THEIRS}}.pp-n.is-up b{animation:pp-up .5s ease-out}.pp-n i{width:6px;height:6px;border-radius:50%;background:#fff;opacity:0}.pp-n.is-on i{opacity:.95}
 @keyframes pp-up{0%{transform:scale(1)}35%{transform:scale(1.7)}100%{transform:scale(1)}}
 .pp-r{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);left:50%;transform:translateX(-50%);font-size:15px;opacity:0;text-shadow:0 1px 5px rgba(0,0,0,.55);transition:opacity .25s;font-variant-numeric:tabular-nums}.pp-r.is-on{opacity:.95}
+.pp-t{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);padding:9px 16px;border-radius:20px;background:rgba(28,34,38,.72);color:#fff;font:600 15px/1.2 inherit;font-family:inherit;white-space:nowrap;opacity:0;transition:opacity .2s,background .06s,color .06s}.pp-t.is-on{opacity:1}.pp-t.is-now{background:${MINE};color:#2a2110}
 .pp-m{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 62px);transform:translateX(-50%);display:flex;gap:8px;align-items:center;white-space:nowrap}.pp-m[hidden]{display:none}.pp-m button{pointer-events:auto;min-height:44px;padding:0 15px;border:0;border-radius:22px;background:rgba(28,34,38,.6);color:#fff;font:600 14px/1 inherit;font-family:inherit}.pp-m button.is-on{background:#fff4d6;color:#3a2f1c}.pp-m .pp-go{background:${MINE};color:#2a2110;font-size:16px;padding:0 22px}
 @media (orientation:landscape){.pp-a{right:auto;left:calc(env(safe-area-inset-left,0px) + 16px)}.pp-b{left:auto;right:calc(env(safe-area-inset-right,0px) + 64px)}}
-@media (orientation:portrait){.pp-m{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}.pp-m button{padding:0 12px;font-size:13px}}`;
+@media (orientation:portrait){.pp-t{bottom:calc(env(safe-area-inset-bottom,0px) + 104px);font-size:13px}.pp-m{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}.pp-m button{padding:0 12px;font-size:13px}}`;
 
 export function createTable(env) {
   const { P: PLAY, ahead, world, F, S, H, prop, hide, cue, noCue, glow, buzz, burst, crowd, cam, w, ui, t, you, me, out, wrap, at, look } = env, win = globalThis, doc = win.document, root = ui.root; // without a page (a test) there is only the play itself: no glass, no finger
   const st = [createStance(), createStance()], Q = [0, 0, 0], view = { dist: 3, orbit: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0.2, dist: 3, fov: 50, up: 0, look: 0, side: 0 }, ease: 7 }; let swing = null, bar = null, A = null, m = null, stop = 0, real = 0, tail = null, shade = null, mark = null, joy = [0, 0], joyN = 0, film = [], replay = null, clapped = 0, lastNow = 0, hinted = false, heldAt = 0, stick = 0;
   const saved = (() => { try { const o = JSON.parse(win.localStorage.getItem(KEY)); return WHO.includes(o?.foe) ? { foe: o.foe, row: o.row | 0, best: o.best | 0 } : null; } catch { return null; } })() || { foe: 'easy', row: 0, best: 0 }, keep = () => { try { win.localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* closed */ } };
-  const put = (x, f) => ahead(Q, f, -x), spot = (x, f, h, o) => { const [a, b] = put(x, f); return world(a, h, b, o); }, V = {}, V2 = {}, name = () => (A?.friend ? A.friend.name : t('pp.' + m.foe));
+  const put = (x, f) => ahead(Q, f, -x), spot = (x, f, h, o) => { const [a, b] = put(x, f); return world(a, h, b, o); }, V = {}, V2 = {}, V3 = {}, name = () => (A?.friend ? A.friend.name : t('pp.' + m.foe));
 
   // ---------------------------------------------------------------- the ball: its tail, its shadow, the ring where it came down
   function make() {
@@ -58,13 +59,15 @@ export function createTable(env) {
   // ---------------------------------------------------------------- the glass: score, rally, who you play
   function glass() {
     if (!ui.layer) return;
-    if (!doc.getElementById('pp-css')) { const e = doc.createElement('style'); e.id = 'pp-css'; e.textContent = CSS; doc.head.append(e); } bar = ui.layer('pp'); bar.innerHTML = `<div class="pp-f"></div><div class="pp-n pp-a"><b>0</b><span></span><i></i></div><div class="pp-n pp-b"><b>0</b><span></span><i></i></div><div class="pp-r"></div><div class="pp-m" hidden></div>`;
+    if (!doc.getElementById('pp-css')) { const e = doc.createElement('style'); e.id = 'pp-css'; e.textContent = CSS; doc.head.append(e); } bar = ui.layer('pp'); bar.innerHTML = `<div class="pp-f"></div><div class="pp-n pp-a"><b>0</b><span></span><i></i></div><div class="pp-n pp-b"><b>0</b><span></span><i></i></div><div class="pp-r"></div><div class="pp-t"></div><div class="pp-m" hidden></div>`;
     bar.querySelector('.pp-m').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) again(); else if (b.dataset.foe) other(b.dataset.foe); });
   }
   const flash = () => { const e = bar && el('pp-f'); e?.animate?.([{ opacity: 0.34 }, { opacity: 0 }], { duration: 170, easing: 'ease-out' }); }; let shake = 0, slow = 0;
   const el = k => bar.querySelector('.' + k);
   function score(up = -1) { if (!bar) return; const a = el('pp-a'), b = el('pp-b'); [a, b].forEach((e, i) => { e.firstChild.textContent = m.score[i]; e.classList.remove('is-up'); if (up === i) { void e.offsetWidth; e.classList.add('is-up'); } }); a.children[1].textContent = t('pp.you'); b.children[1].textContent = name(); turns(); }
   const turns = () => { if (!bar) return; el('pp-a').classList.toggle('is-on', m.phase === 'serve' && m.server === 0); el('pp-b').classList.toggle('is-on', m.phase === 'serve' && m.server === 1); };
+  // one line until you have struck three balls: first that it is your serve, then when to swipe. It lights up the moment the ball is there
+  let struck = 0; function tip() { if (!bar) return; const e = el('pp-t'), serve = m.phase === 'serve' && m.server === 0, on = struck < 3 && !replay && (serve ? !m.tossing : m.phase === 'fly' && m.to === 0 || m.phase === 'serve'), k = serve ? 'pp.serve' : 'pp.how'; e.classList.toggle('is-on', on); e.classList.toggle('is-now', on && (serve || m.due < 0.16)); if (on && e.dataset.k !== k) { e.dataset.k = k; e.textContent = t(k); } }
   function menu(k) { if (!bar) return; const e = el('pp-m'); if (e.dataset.k === k) return; e.dataset.k = k; e.hidden = !k; if (!k) return; const l = A.friend ? '' : WHO.map(q => `<button type="button" data-foe="${q}" class="${q === m.foe ? 'is-on' : ''}">${t('pp.' + q)}</button>`).join(''); e.innerHTML = (k === 'end' ? `<button type="button" class="pp-go" data-go="1">${t('pp.again')}</button>` : '') + l; }
 
   // ---------------------------------------------------------------- a friend at the other end (duo.js)
@@ -78,10 +81,11 @@ export function createTable(env) {
   on.hit = (q, s, g) => { if (g > A.g) next(g); if (replay) { replay = null; cut = 2; for (const o of st) o.reset(); } m.pause = false; if (m.hear(q)) for (const e of m.step(0)) told(e); };
   const posts = new Map(); // how you see who stands there: your friend as the play knows him, somebody else simply ready to play
   function mate(F, V, dt) {
-    const o = duo.ends.find(q => q?.id === F.P.id); let p = posts.get(F.P.id); if (!o) { if (p) { p.bat?.removeFromParent(); if (F.c?.umb) F.c.umb.visible = true; if (V.body === p.body) V.body = undefined; posts.delete(F.P.id); } return; }
+    const o = duo.ends.find(q => q?.id === F.P.id); let p = posts.get(F.P.id); if (!o) { if (p) { p.bat?.removeFromParent(); if (F.c?.umb) F.c.umb.visible = true; if (V.body === p.body) V.body = undefined; F.pal = null; posts.delete(F.P.id); } return; }
     if (!p) { const s = createStance(); posts.set(F.P.id, p = { s, q: { x: 0.2, f: HOME, side: 1, prep: 0, u: 9, mood: 0, wait: true }, bat: null, body: c => { p.bat ||= prop('bat').clone(); pose(c, '', 0, 1, p.s.P); hold(c, p.s, p.bat); if (c.umb) c.umb.visible = false; } }); }
     const you_ = A?.friend?.id === o.id && m, q = you_ ? (replay ? replay.now[1] : seen[1]) : p.q; if (q.x === undefined) return; p.s.step(q, max(dt, 1e-3), real); const yaw = PLAY.pingpong.at[2] + (o.end ? PI : 0), [a, b] = ahead([PLAY.pingpong.at[0], PLAY.pingpong.at[1], yaw], q.f, -q.x), w0 = world(a, 0, b, V2);
-    V.put = [w0.x, w0.y, w0.z]; V.yaw = wrap(yaw + at.yaw); V.anim = 'idle'; V.body = p.body; V.look = undefined; V.face = q.mood > 0 ? 'happy' : q.mood < 0 ? 'sad' : undefined;
+    V.put = [w0.x, w0.y, w0.z]; { const [c, d] = ahead([PLAY.pingpong.at[0], PLAY.pingpong.at[1], yaw], HOME - 0.3, -1.95), z = world(c, 0, d, V3); F.pal = [z.x, z.y, z.z]; } // his animal waits beside him, not before your eyes
+    V.yaw = wrap(yaw + at.yaw); V.anim = 'idle'; V.body = p.body; V.look = undefined; V.face = q.mood > 0 ? 'happy' : q.mood < 0 ? 'sad' : undefined;
   }
 
   // ---------------------------------------------------------------- somebody on the other side
@@ -113,7 +117,7 @@ export function createTable(env) {
     if (e.e === 'hit') {
       if (A.friend && e.who === 0) duo.hit(e.word);
       const o = seen[e.who], big = e.smash, p = here(); o.hit = 0; o.air = 0; swing?.hint(false); hinted = true; if (e.who) o.kind ||= 'fh'; else if (big) o.kind = 'sm'; o.dive = m.men[e.who].dive; S.play(big ? 'smash' : 'pong', s, { at: p, pitch: (e.who ? 0.93 : 1) + e.power * 0.14, vol: 0.75 + e.power * 0.5 }); if (o.dive > 0.7) { const [x, z] = put((e.who ? -1 : 1) * (o.x + 0.2 * m.men[e.who].side), (e.who ? -1 : 1) * o.f); burst('dust', x, 0.02, z, { n: 5, floor: 'grass' }); }
-      if (e.who === 0) { if (e.k === 'perfect' || big) { stop = 0.04; glow(1); burst('glow', ...p, { scale: big ? 0.5 : 0.22 }); buzz(big ? 26 : 16); } else buzz(e.k === 'good' ? 10 : 6); if (e.k === 'perfect') S.play('sweet', s, { at: p, vol: 0.5, pitch: 1 + min(12, m.rally) * 0.03 }); if (big) { burst('stars', ...p, { n: 7, scale: 0.6 }); stop = 0.05; slow = A.friend ? 0 : 0.26; shake = 1; flash(); S.play('oh', s, { at: [p[0], 1.4, p[2]], vol: 0.8 }); } } else if (big) { stop = 0.03; shake = 0.7; burst('glow', ...p, { scale: 0.5 }); }
+      if (e.who === 0) { if (!e.serve) struck++; if (e.k === 'perfect' || big) { stop = 0.04; glow(1); burst('glow', ...p, { scale: big ? 0.5 : 0.22 }); buzz(big ? 26 : 16); } else buzz(e.k === 'good' ? 10 : 6); if (e.k === 'perfect') S.play('sweet', s, { at: p, vol: 0.5, pitch: 1 + min(12, m.rally) * 0.03 }); if (big) { burst('stars', ...p, { n: 7, scale: 0.6 }); stop = 0.05; slow = A.friend ? 0 : 0.26; shake = 1; flash(); S.play('oh', s, { at: [p[0], 1.4, p[2]], vol: 0.8 }); } } else if (big) { stop = 0.03; shake = 0.7; burst('glow', ...p, { scale: 0.5 }); }
       const r = bar ? el('pp-r') : { classList: { toggle() {} } }; r.textContent = m.rally > 3 ? t('pp.rally', { n: m.rally }) : ''; r.classList.toggle('is-on', m.rally > 3); if (m.rally >= 8 && m.rally % 4 === 0) people(true); if (e.smash && e.who === 0) crowd?.clap?.(1.2); menu(''); turns(); return;
     }
     if (e.e === 'bounce') { const f = e.f ?? 0, x = e.who === 0 && !e.own || e.own && e.who === 1 ? -e.x : e.x; S.play('tock', s, { at: here(), vol: 0.8 }); mark.k = 1; mark.who = m.striker; const [a, b] = put(B.x, B.f); world(a, TABLE.h + 0.006, b, mark.position); return; }
@@ -149,14 +153,14 @@ export function createTable(env) {
   const act = {
     art: 'bat', view, body,
     go(a) {
-      A = a; make(); clear(true); calm(true); const q = PLAY.pingpong.at; Q[0] = q[0]; Q[1] = q[1]; Q[2] = wrap(q[2] + (a.s.far ? PI : 0)); glass(); if (root) swing ||= createSwing({ root }); swing?.on({ from: 0 }); hinted = false; st[0].reset(); seen[0] = {}; seen[1] = {}; watching = false; A.g = 0; start(saved.foe); ask(saved.foe); menu('new'); duo.stand(a.s.far ? 1 : 0, 0, m.score); lastNow = win.performance.now(); wait = 0; lens(true); cam?.glide?.(0.6); ui.say(t('pp.how'), { icon: 'bat', ms: 4200 });
+      A = a; make(); clear(true); calm(true); const q = PLAY.pingpong.at; Q[0] = q[0]; Q[1] = q[1]; Q[2] = wrap(q[2] + (a.s.far ? PI : 0)); glass(); if (root) swing ||= createSwing({ root }); swing?.on({ from: 0 }); hinted = false; st[0].reset(); seen[0] = {}; seen[1] = {}; watching = false; A.g = 0; start(saved.foe); ask(saved.foe); menu('new'); duo.stand(a.s.far ? 1 : 0, 0, m.score); lastNow = win.performance.now(); wait = 0; lens(true); cam?.glide?.(0.6);
     },
     tick(a, dt) {
       real += dt; shake = max(0, shake - dt * 4.5); const now = win.performance.now(); if (hypot(H.x, H.z) > 0.6 && a.t > 0.8) { if ((stick += dt) > 0.3) return out(); } else stick = 0; if (H.tap) swing?.tap(); F.anim = 'idle';
       const once = again_(dt); if (!once) {
         hush(true); if (a.k >= 1 && !a.out && !ready(dt)) { swing?.clear(); lastNow = now; } else if (a.k >= 1 && !a.out) {
-          if (m.phase === 'serve' && m.server === 0 && m.ph > 1.2 && !hinted) swing?.hint(true); const s = swing?.read(); if (s) { if (m.phase === 'end') again(); else m.swing({ ...s, late: lastNow - s.at }); } lastNow = now;
-          if (stop > 0) { stop -= dt; dt = max(0, -stop); } if (slow > 0) { slow -= dt; dt *= 0.35; } /* a hard one hangs for a moment (not with a friend: his clock goes on) */ for (const e of dt > 0 ? m.step(dt) : []) told(e); turns();
+          if (m.phase === 'serve' && m.server === 0 && m.ph > 0.6 && !hinted) swing?.hint(true); const s = swing?.read(); if (s) { if (m.phase === 'end') again(); else m.swing({ ...s, late: lastNow - s.at }); } lastNow = now;
+          if (stop > 0) { stop -= dt; dt = max(0, -stop); } if (slow > 0) { slow -= dt; dt *= 0.35; } /* a hard one hangs for a moment (not with a friend: his clock goes on) */ for (const e of dt > 0 ? m.step(dt) : []) told(e); turns(); tip();
         }
         lookAt(0, dt); lookAt(1, dt); record(dt);
       } else { lastNow = now; }
