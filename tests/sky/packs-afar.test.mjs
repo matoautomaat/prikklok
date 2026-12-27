@@ -4,6 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KEYS, T0, afar, land, packsOf, world } from './tools/whole.mjs';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
+import { LIST } from '../../web/sky/echo/rules/tale_foes.js';
+import { createNav } from '../../web/sky/echo/nav.js';
 
 test('the pack before you is there, whole, from forty metres', async t => {
   const set = [], walk = []; for (const k of KEYS) { set.push(...await afar(k, 'low', 40)); walk.push(...await afar(k)); } const first = set.filter(q => !q.before), slow = first.filter(q => q.s > 5), mid = l => l.map(q => q.seen).sort((a, b) => a - b), w = mid(walk), n = mid(walk.filter(q => q.nearest));
@@ -15,4 +17,11 @@ test('while you fight on the lightest setting who lives further off is away, and
     const X = world(C, l, { x: h.x + 2, y: h.y, z: h.z + 2 }), run = s => { for (let i = 0; i < s * 20; i++) X.step(h); }, mine = q.map(w => w.id), far = () => [...X.wild.list.values()].filter(o => o.B && o.home !== mineHome && o.near2 > 18), mineHome = h; run(30); const before = far().length, own = mine.map(id => X.wild.list.get(id)).filter(o => o?.B); if (!before || own.length < q.length) continue;
     for (const o of own) { o.inCombat = true; o.held = true; } run(3); assert.equal(far().length, 0, h.id); assert.ok(own.every(o => o.B), 'the fight itself stays'); for (const o of own) { o.inCombat = false; o.held = false; } let s = 0; while (s < 40 && far().length < Math.min(before, 2)) { run(.5); s += .5; } slowest = Math.max(slowest, s); n++; }
   t.diagnostic(`${n} fights, others back within ${slowest} s`); assert.ok(n >= 3); assert.ok(slowest <= 15);
+});
+test('STORY: who stands before a hidden princess counts as a pack, also with a real pack near on the lightest setting', async t => {
+  let near = 0; for (const [id, w] of Object.entries(LIST)) { if (w.slot) continue; const { land: key } = w.place, C = await land(key), G = createNav(C), l = wildsAt(T0, C.homes), P = packsOf(C, l), h = w.place, who = Object.values(LIST).filter(q => q.home === w.home), by = P.map(p => ({ p, d: Math.hypot(p.h.x - h.x, p.h.z - h.z) })).sort((a, b) => a.d - b.d)[0];
+    // between them and the nearest pack, some twenty metres from them: there the pack has the picture to itself
+    let at = null; const v = Math.atan2(by.p.h.x - h.x, by.p.h.z - h.z); for (let i = 0; i < 24 && !at; i++) { const a = v + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .25, x = h.x + Math.sin(a) * 20, z = h.z + Math.cos(a) * 20; for (const up of [0, 2, 5, -3]) if (!at && G.free(x, h.y + up + .6, z, .4)) at = { x, y: G.F, z }; } if (!at) continue;
+    const X = world(C, [...l, ...who], at); let s = 0, lot = false, went = 0; const there = new Set(); while (s < 60) { s += X.step(h); lot ||= X.wild.lot; for (const q of who) { const b = !!X.wild.list.get(q.id)?.B; if (b) there.add(q.id); else if (there.delete(q.id)) went++; } } near += lot; const o = who.map(q => X.wild.list.get(q.id)); assert.ok(o.every(o => o?.B && !o.out && o.fade > .6), `${id} ${lot} ${o.map(o => !!o?.B)}`); assert.equal(went, 0, `${id} goes away and comes back`); }
+  t.diagnostic(`${near} of them with a pack near`); assert.ok(near >= 2);
 });
