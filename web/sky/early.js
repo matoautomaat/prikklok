@@ -24,7 +24,7 @@ export function first({ place = HOME, look = {}, tier = null }) {
   if (who !== 'xin') all.push(`people/${who}_own.pack`); // how this person jumps, slides and lands (Xin does it the general way: WAYS in moves.js)
   const land = { isles: ['home.pack'], castle: ['castle.pack', 'folk.pack'], haunt: ['haunt.pack', 'folk.pack'], fair: ['fair.pack', 'folk.pack'], peak: ['peak.pack'], bellwater: ['folk.pack'], skerry: ['folk.pack'] }[place] || [], sheets = [...(place === 'park' ? [] : ['isles']) /* the park has nothing of the isles */, ...({ castle: ['castle', 'folk'], haunt: ['haunt', 'folk'], fair: ['folk'], bellwater: ['folk'], skerry: ['folk'] }[place] || []), ...(place === HOME ? [] : ['turtle', 'turtle_skin'])];
   if (place !== HOME) all.push('turtle.pack'); all.splice(1, 0, ...land); if (!tier) return all;
-  return [...['garden/garden', 'look/far', 'look/clouds', 'look/bank', 'look/hills', 'nature/leaves', 'nature/cliff', 'fx/fx', ...sheets].map(n => `${n}${s}.webp`), `people/${who}_${palette}${tier === 'high' ? '' : 's'}.webp`];
+  return [...['garden/garden', 'look/clouds', 'look/bank', 'nature/leaves', 'nature/cliff', 'fx/fx', ...sheets].map(n => `${n}${s}.webp`), `people/${who}_${palette}${tier === 'high' ? '' : 's'}.webp`];
 }
 
 let begun = false;

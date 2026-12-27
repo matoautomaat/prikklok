@@ -37,7 +37,7 @@ test('all scripts of the list are there, each once, and home comes without the o
   assert.ok(S.start.length + S.home.length <= 79, 'the first picture asks for ' + (S.start.length + S.home.length) + ' scripts');
 });
 test('what is asked for beforehand exists, for every land, quality and person', () => {
-  for (const place of LANDS) for (const tier of [null, 'low', 'medium', 'high']) for (const who of ['lan', 'bo', 'xin', 'asami', 'masker']) { const l = first({ place, tier, look: { who, palette: 0, umbrella: 0 } }); assert.equal(new Set(l).size, l.length); for (const f of l) assert.ok(FILES[f], `${place} ${tier} ${who}: assets/${f} is not there`); }
+  for (const place of LANDS) for (const tier of [null, 'low', 'medium', 'high']) for (const who of ['lan', 'bo', 'xin', 'asami', 'masker']) { const l = first({ place, tier, look: { who, palette: 0, umbrella: 0 } }); assert.equal(new Set(l).size, l.length); assert.ok(!l.some(f => /look\/(far|hills)/.test(f)), 'the far things of the old gardens: no land draws them (look.js, scenery)'); for (const f of l) assert.ok(FILES[f], `${place} ${tier} ${who}: assets/${f} is not there`); }
 });
 
 const A = new URL('assets/nature.pack', SKY).href, good = readFileSync(new URL('assets/nature.pack', SKY)), answer = b => ({ ok: true, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) });
