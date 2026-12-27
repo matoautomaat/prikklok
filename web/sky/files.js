@@ -90,6 +90,8 @@ export const FILES = {
   'dragons.webp': '4e80e7ddb71v9a',
   'dragons_s.webp': '5a6afbf7cazge',
   'fair.pack': '30c5d24f846zaf',
+  'film/eira.jpg': '83958b051awqf',
+  'film/eira.mp4': '7a7a7a7d388521d',
   'folk.pack': 'e8792327e79rr4',
   'folk.webp': '676e4ff6f46axy',
   'folk_s.webp': 'c668ccf3853mde',
