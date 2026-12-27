@@ -10,6 +10,7 @@
 //   m.best  { x, f }  where you would stand well for this ball      m.due  seconds until the ball is there for you
 //   what happens: { e: 'toss' | 'hit' | 'bounce' | 'net' | 'grass' | 'air' | 'miss' | 'brake' | 'point' | 'end', who, ... }
 //   a friend: every own stroke comes out as `word` in 'hit' ([...numbers]); m.hear(word) plays his, m.see(x, f): there he runs. m.miss is said by the one who missed
+//   look: true: somebody who looks on. Nobody here strikes; m.hear, m.see and m.miss take who (0|1) and both walk by themselves to where the ball will be (ball/onlook.js)
 import { judge } from './swing.js';
 const { abs, max, min, sqrt, hypot, sign, round } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 
@@ -62,15 +63,15 @@ const LOW = [-3400, -4300, 100, -800, 200, 180, -1000, -3200], HIGH = [3400, -10
 export function unpack(w) { if (!Array.isArray(w) || w.length !== 10 || !w.every(Number.isInteger) || w[0] < 0 || w[0] > 9999 || w[9] < 0 || w[9] > 11) return null; for (let i = 0; i < 8; i++) if (w[i + 1] < LOW[i] || w[i + 1] > HIGH[i]) return null; const v = w.slice(1, 9).map(q => q / 1000); return { a: { x: v[0], f: v[1], h: v[2] }, x: v[3], f: v[4], T: v[5], spin: v[6], curl: v[7], serve: !!(w[9] & 1), smash: !!(w[9] & 2), bad: w[9] >> 2 }; }
 
 // ============================================================ the match
-export function createMatch({ foe = 'easy', roll = Math.random, first = 0, to = TO } = {}) {
+export function createMatch({ foe = 'easy', roll = Math.random, first = 0, to = TO, look = false } = {}) {
   const K = FOES[foe] || null, man = () => ({ x: 0.1, f: HOME, vx: 0, vf: 0, side: 1, dive: 0, stuck: 0, wait: 0, aim: 0, goal: [0.1, HOME] }), men = [man(), man()];
-  const m = { foe, K, men, score: [0, 0], phase: 'serve', server: first, first, t: 0, ph: 0, to: 0, rally: 0, best_: 0, balls: 0, ball: { x: 0, f: -1.7, h: 1, on: true, spin: 0 }, L: null, s: null, due: 9, n: 0, slow: 1, smash: false, won: null, last: null, held: null, rest: 0, best: null };
+  const m = { foe, K, look, men, score: [0, 0], phase: 'serve', server: first, first, t: 0, ph: 0, to: 0, rally: 0, best_: 0, balls: 0, ball: { x: 0, f: -1.7, h: 1, on: true, spin: 0 }, L: null, s: null, due: 9, n: 0, slow: 1, smash: false, won: null, last: null, held: null, rest: 0, best: null };
   let out = [], free = null, gone = 0 /* how long the ball was on its way when the point fell: it simply flies on */, toss = null, plan = null, lost = false, lag = 0, lock = null, stick = [0, 0], fast = false; const say = (e, o) => out.push({ e, ...o }), O = {};
   const total = () => m.score[0] + m.score[1], who = () => { const k = total(); return (m.first + (min(...m.score) >= to - 1 ? k : k >> 1)) % 2; };
-  function begin() { m.last = null; m.phase = 'serve'; m.ph = 0; free = null; m.server = who(); m.L = m.s = null; m.rally = 0; m.smash = false; m.held = m.best = null; toss = plan = lock = null; lost = false; for (const q of men) q.dive = q.aim = 0; if (K) men[1].goal = [0.1, HOME]; }
+  function begin() { m.last = null; m.phase = 'serve'; m.ph = 0; free = null; m.server = who(); m.L = m.s = null; m.rally = 0; m.smash = false; m.held = m.best = null; toss = plan = lock = null; lost = false; for (const q of men) q.dive = q.aim = 0; if (K) men[1].goal = [0.1, HOME]; if (look) for (const q of men) q.goal = [0.1, HOME]; }
   function launch(w, s, j) { // w strikes: s is in his own view
     m.s = s; m.L = fly(s); free = lock = plan = null; gone = 0; lost = false; if (w === 0) m.sent = m.t; m.striker = w; m.to = 1 - w; m.phase = 'fly'; m.ph = 0; m.n++; m.held = null; toss = null; if (!s.serve) m.rally++; m.best_ = max(m.best_, m.rally); m.smash = !!s.smash; m.ball.spin = s.spin; m.slow = w === 0 && !K ? 1 + min(0.8, lag / max(0.5, m.L.second || 0.5)) : 1; // a friend far away: your ball takes a little longer on your glass, so nobody sees it wait in the air
-    const r = men[1 - w], h = men[w]; h.aim = 0; r.dive = 0; m.best = null; if (m.L.meet) { const x = -m.L.x, side = x < r.x ? -1 : 1, place = [clamp(x - side * SIDE, -ROOM.wide, ROOM.wide), clamp(-m.L.f - FRONT, ROOM.back, ROOM.front)]; if (w === 1) m.best = { x: place[0], f: place[1] }; else if (K) { r.wait = K.eye; run(r); r.ran = hypot(r.goal[0] - r.x, r.goal[1] - r.f); } } if (w === 1 && K) h.goal = [0.1 - s.x * 0.2, HOME]; // he goes back to the middle, a little to where your ball will come from
+    const r = men[1 - w], h = men[w]; h.aim = 0; r.dive = 0; m.best = null; if (m.L.meet) { const x = -m.L.x, side = x < r.x ? -1 : 1, place = [clamp(x - side * SIDE, -ROOM.wide, ROOM.wide), clamp(-m.L.f - FRONT, ROOM.back, ROOM.front)]; if (w === 1) m.best = { x: place[0], f: place[1] }; else if (look) { r.goal = place; r.wait = 0.12; } else if (K) { r.wait = K.eye; run(r); r.ran = hypot(r.goal[0] - r.x, r.goal[1] - r.f); } } if (w === 1 && K || look) h.goal = [0.1 - s.x * 0.2, HOME]; // he goes back to the middle, a little to where your ball will come from
     m.down = m.over = false; m.own = !s.serve; m.done = false; say('hit', { who: w, k: j?.k || 'good', smash: !!s.smash, lob: !!s.lob, serve: !!s.serve, spin: s.spin, power: j?.power ?? 0.5, x: s.a.x, h: s.a.h, bad: s.bad, word: w === 0 ? pack(s, m.n) : null });
   }
   function point(w, why) { if (m.phase === 'point' || m.phase === 'end') return; m.score[w]++; m.won = w; m.why = why; m.phase = 'point'; gone = m.ph; m.ph = 0; m.held = m.best = null; const [a, b] = m.score, end = max(a, b) >= to && abs(a - b) >= 2; m.big = m.smash && why !== 'net' && why !== 'grass' || m.rally > 12 || m.rally > 4 && why === 'miss' && !!m.L?.short; say('point', { who: w, why, big: m.big, rally: m.rally, short: !!m.L?.short, end }); m.over = end; }
@@ -79,7 +80,7 @@ export function createMatch({ foe = 'easy', roll = Math.random, first = 0, to = 
   const pass = (w, x, f) => { const L = m.L; if (!L?.second) return null; const p = L.at(-1), t0 = L.down + 0.02, t1 = L.second - 0.05, tt = p.vf > 0.05 ? p.t0 + (-(f + FRONT) - p.f) / p.vf : 99, t = clamp(tt, t0, t1), o = at(p, t, {}), X = -o.x, F = -o.f, gap = max(0, F - f - FRONT), side = X < x ? -1 : 1; return { t, x: X, f: F, h: o.h, side, d: hypot(gap, X - x), gap }; };
   const reach = w => { const q = men[w], r = w === 0 && lock ? { ...lock } : pass(w, q.x, q.f); if (r) { r.d = hypot(max(0, r.f - q.f - FRONT), r.x - q.x); r.side = r.x < q.x ? -1 : 1; } return r; };
   const poor = r => clamp(r.d < 0.18 ? (0.18 - r.d) / 0.18 * 0.8 : (r.d - 0.42) / 0.26), stretch = r => clamp((r.d - ARM) / LUNGE); // too close to the body, or at the end of the arm
-  const seen = t => { const a = m.to === 0 && lock ? lock.t : m.to === 1 && !K ? m.L.meet : 0; return !a || t <= a ? t : a + min(t - a, 0.3) * 0.45 + max(0, t - a - 0.3); }; // past the best moment the ball hangs a little, so that a late stroke still meets it
+  const seen = t => { const a = m.to === 0 && lock ? lock.t : (m.to === 1 || look) && !K ? m.L.meet : 0; return !a || t <= a ? t : a + min(t - a, 0.3) * 0.45 + max(0, t - a - 0.3); }; // past the best moment the ball hangs a little, so that a late stroke still meets it
   const here = w => { where(m.L, seen(m.ph), O); return { x: clamp(-O.x, -3.3, 3.3), f: clamp(-O.f, -4.2, -0.12), h: clamp(O.h, 0.12, 2.2) }; }; // struck where it is, not where it should have been
   const spent = (q, r) => { const far = stretch(r); q.side = r.side; q.dive = far > 0 ? 0.35 + 0.65 * far : 0; if (far > 0) { q.stuck = STUCK; q.vx = r.side * 1.6 * far; q.vf = 0; } return far; }; // a lunge: you throw yourself at it, and need a moment to get up
   function mine(sw, e, r) { // your swing meets the ball, or not
@@ -110,18 +111,18 @@ export function createMatch({ foe = 'easy', roll = Math.random, first = 0, to = 
   const go = (q, dt, v) => { if (q.wait > 0) { q.wait -= dt; return walk(q, dt, v, 0, 0); } const x = q.goal[0] - q.x, f = q.goal[1] - q.f, l = hypot(x, f), k = min(1, l * 7 / v) / (l || 1); walk(q, dt, v, x * k, f * k); };
 
   Object.defineProperties(m, Object.getOwnPropertyDescriptors({ // not assign: lag, tossing and lost are read anew every time
-    reach, move(x, f) { stick[0] = clamp(x || 0, -1, 1); stick[1] = clamp(f || 0, -1, 1); }, see(x, f) { men[1].goal = [clamp(x, -ROOM.wide, ROOM.wide), clamp(f, ROOM.back, ROOM.front)]; men[1].wait = 0; },
+    reach, move(x, f) { stick[0] = clamp(x || 0, -1, 1); stick[1] = clamp(f || 0, -1, 1); }, see(x, f, by = 1) { men[by].goal = [clamp(x, -ROOM.wide, ROOM.wide), clamp(f, ROOM.back, ROOM.front)]; men[by].wait = 0; },
     swing(s) {
       const late = (s.late || 0) / 1000; if (m.phase === 'serve') { if (m.server === 0 && !toss && m.ph > 0.25) serveNow(0, s); return; }
       if (m.phase !== 'fly' || m.to !== 0 || !m.L.meet || m.held || lost || m.rest > 0) return; const r = reach(0), e = (m.ph - late - r.t) * 1000;
       if (e < -EDGE || m.ph < m.L.down && e < -EDGE * 0.8) { if (m.ph > 0.12) { m.rest = 0.42; say('air', { who: 0 }); } return; } // much too soon: you hit nothing, and have to come back
       if (m.ph < r.t) { m.held = { s, at: m.ph - late }; say('swing', { who: 0, in: r.t - m.ph }); return; } mine(s, e, r); // a little early: the bat is on its way, the ball is struck when it is there
     },
-    hear(w) { const s = unpack(w); if (!s || m.phase === 'end') return false; if (m.phase === 'fly' && m.to === 1 && m.L.meet) lag = mix(lag, clamp(m.t - m.sent - m.L.meet, 0, 1.2), lag ? 0.3 : 0.7); if (m.phase === 'point') begin(); const q = men[1]; if (!s.serve) { const side = s.a.x < q.x ? -1 : 1; if (abs(s.a.x - q.x) > ARM + LUNGE || abs(s.a.f - FRONT - q.f) > 0.9) { q.x = clamp(s.a.x - side * SIDE, -ROOM.wide, ROOM.wide); q.f = clamp(s.a.f - FRONT, ROOM.back, ROOM.front); q.goal = [q.x, q.f]; } q.side = side; } launch(1, s, { k: 'good', power: clamp((0.62 - s.T) / 0.3) }); return true; },
-    miss() { if (m.phase === 'fly' && m.to === 1) point(0, 'miss'); }, // the friend says he missed it
+    hear(w, by = 1) { const s = unpack(w); if (!s || m.phase === 'end') return false; if (!look && m.phase === 'fly' && m.to === 1 && m.L.meet) lag = mix(lag, clamp(m.t - m.sent - m.L.meet, 0, 1.2), lag ? 0.3 : 0.7); if (m.phase === 'point') begin(); const q = men[by]; if (!s.serve) { const side = s.a.x < q.x ? -1 : 1; if (abs(s.a.x - q.x) > ARM + LUNGE || abs(s.a.f - FRONT - q.f) > 0.9) { q.x = clamp(s.a.x - side * SIDE, -ROOM.wide, ROOM.wide); q.f = clamp(s.a.f - FRONT, ROOM.back, ROOM.front); q.goal = [q.x, q.f]; } q.side = side; } launch(by, s, { k: 'good', power: clamp((0.62 - s.T) / 0.3) }); return true; },
+    miss(by = 1) { if (m.phase === 'fly' && m.to === by) point(1 - by, 'miss'); }, // the friend says he missed it
     again(f = m.first ^ 1) { m.score = [0, 0]; m.last = null; m.first = f; m.balls = m.best_ = 0; begin(); }, get lag() { return lag; }, get tossing() { return toss; }, get lost() { return lost; }, get locked() { return !!lock; },
     step(dt) {
-      m.t += dt; m.rest = max(0, m.rest - dt); const B = m.ball; m.due = 9; if (m.phase !== 'end') walk(men[0], dt, FEET, stick[0], stick[1], true);
+      m.t += dt; m.rest = max(0, m.rest - dt); const B = m.ball; m.due = 9; if (look) go(men[0], dt, FEET * 1.25); else if (m.phase !== 'end') walk(men[0], dt, FEET, stick[0], stick[1], true);
       if (m.phase === 'end') return take();
       go(men[1], dt, K ? K.feet * (m.phase === 'fly' && m.to === 1 ? 1 : 0.85) : FEET * 1.25); m.ph += dt / (m.phase === 'fly' ? m.slow : 1);
       if (m.phase === 'serve') {
@@ -130,13 +131,13 @@ export function createMatch({ foe = 'easy', roll = Math.random, first = 0, to = 
         return take();
       }
       if (m.phase === 'point') { ball(dt); if (m.ph > (m.big ? 1.4 : 1.05)) { if (m.pause) { /* once more from the side: it goes on when that is over */ } else if (m.over) { m.phase = 'end'; say('end', { who: m.won }); } else begin(); } return take(); }
-      const L = m.L, w = m.striker; if (m.to === 0 && L.meet && !lock) { const r = pass(0, men[0].x, men[0].f); if (m.ph >= r.t) lock = r; } ball(dt);
+      const L = m.L, w = m.striker; if (m.to === 0 && L.meet && !lock && !look) { const r = pass(0, men[0].x, men[0].f); if (m.ph >= r.t) lock = r; } ball(dt);
       if (m.s.serve && !m.own && m.ph >= L[0].T) { m.own = true; say('bounce', { who: w, x: L[1].x, own: true }); }
       if (L.net && !m.done && m.ph >= L.net) { m.done = true; say('net', { who: w }); } if (L.over && m.ph >= L.end && !m.done) { m.done = true; say('grass', { who: w }); }
       if ((L.net || L.over) && m.ph >= L.end) { point(1 - w, L.net ? 'net' : 'grass'); return take(); }
       if (L.net || L.over) return take();
       if (!m.down && m.ph >= L.down) { m.down = true; say('bounce', { who: 1 - w, x: m.s.x, f: m.s.f }); }
-      if (m.to === 0) { const r = reach(0); m.due = r.t - m.ph; if (m.held && m.ph >= r.t) { const h = m.held; m.held = null; mine(h.s, (h.at - r.t) * 1000, r); } else if (m.ph > max(L.second, r.t + EDGE / 1000) + 0.17) { if (m.last?.k !== 'far') m.last = { k: 'miss' }; m.balls++; say('miss', { who: 0, word: true }); point(1, lost ? 'far' : 'miss'); } } // 0.17: a tap is only known when the finger goes up
+      if (look) return take(); if (m.to === 0) { const r = reach(0); m.due = r.t - m.ph; if (m.held && m.ph >= r.t) { const h = m.held; m.held = null; mine(h.s, (h.at - r.t) * 1000, r); } else if (m.ph > max(L.second, r.t + EDGE / 1000) + 0.17) { if (m.last?.k !== 'far') m.last = { k: 'miss' }; m.balls++; say('miss', { who: 0, word: true }); point(1, lost ? 'far' : 'miss'); } } // 0.17: a tap is only known when the finger goes up
       else if (K) { const r = reach(1), q = men[1]; if (!plan) run(q); if (!plan && m.ph >= r.t - 0.26) { his(r); q.aim = plan.sw ? plan.sw.dir : 0; } if (!lost && plan && m.ph >= r.t) theirs(); else if (lost && m.ph > max(L.second, r.t + 0.2)) point(0, 'miss'); }
       return take();
     },
