@@ -32,3 +32,13 @@ test('where a film runs slower its sound does not: the numbers of the film are t
     for (const c of J.cues) assert.ok(Math.abs(clockOf(c.t, slow) - c.real) < (slow.some(q => c.t > q[0] && c.t < q[1]) ? .2 : .06) /* within a slow moment the list knows only its mean speed */, `${id}: ${c.t} ${clockOf(c.t, slow)} ${c.real}`); assert.ok(Math.abs(clockOf(J.late, slow) - J.lateReal) < .06); }
   assert.equal(clockOf(3), 3);
 });
+test('a track that begins later than its film waits for its first second, and follows from there', async () => {
+  const { R, ctx, sounds } = phone(), at = []; R.unpack(48); await tick(); const make = ctx.createBufferSource; ctx.createBufferSource = () => { const n = make(), s = n.start; n.start = (a, from) => { at.push(a); s.call(n, a, from); }; return n; };
+  R.start(48, -.31); assert.ok(Math.abs(at[0] - 100.31) < 1e-9 && sounds()[0].from === 0); for (let i = 1; i <= 60; i++) { ctx.currentTime += 1 / 30; R.follow(i / 30 - .31); } assert.equal(sounds().length, 1); R.follow(1.69, true); R.follow(1.69); assert.equal(sounds()[1].from, 1.69);
+});
+test('the seven recorded films: each hit is heard within 60 ms of where it is seen (the track\'s own cues beside the moments in the film)', () => {
+  // [film, second in the film, second in the track]. The slow parts between are those of the film: S.slow
+  const SLOW = { 37: [[8.52, 8.74, .45]], 40: [[8.5, 8.82, .62]], 53: [[7.3, 7.65, .6]], 57: [[4.63, 4.66, .17], [5.99, 6.02, .16], [7.43, 7.46, .16], [8.37, 8.7, .42], [9.08, 9.5, .62], [9.62, 9.65, .16]], 59: [[3.45, 4.05, .8], [8.35, 8.65, .55]] };
+  const HITS = [[37, 5.02, 4.792], [37, 8.52, 8.288], [37, 9.75, 9.79], [40, .35, .27], [40, 4.75, 4.662], [40, 6.95, 6.875], [40, 8.5, 8.41], [40, 11.05, 11.14], [53, 6.15, 5.96], [53, 7.55, 7.49], [57, .62, .42], [57, 1.95, 1.708], [57, 4.62, 4.383], [57, 5.98, 5.91], [57, 7.42, 7.48], [57, 9.62, 10.54], [58, 5.95, 5.7], [58, 9.9, 9.64], [59, 4.35, 4.505], [59, 6.4, 6.56], [59, 8.35, 8.51], [59, 9.65, 10.026], [61, 7.8, 7.49], [61, 10.55, 10.24]];
+  for (const [id, film, heard] of HITS) { const code = readFileSync(new URL(`../../web/sky/combat/finale_${id}.js`, import.meta.url), 'utf8'), lead = +(/ lead: ([.\d]+),/.exec(code)?.[1] || 0), off = clockOf(film, SLOW[id]) - lead - heard; assert.ok(Math.abs(off) < .06, `${id} at ${film}: ${(off * 1000).toFixed()} ms`); }
+});
