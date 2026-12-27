@@ -45,3 +45,14 @@ test('a guest gets up and sits down again with the chair, and his dish really ge
   const P = C.people.find(q => q.r.id === 'g03'); for (const f of ['bite', 'scampi']) if (f === 'scampi') C.dishes.set(P.at.id, [f, 1]); C.now.eat(P); let least = 1; for (let i = 0; i < 1200 && P.act === 'eat'; i++) { tick(1); least = min(least, C.dishes.get(P.at.id)?.[1] ?? 1); } assert.ok(least < 0.95 && least > 0.7, 'some bites less: ' + least); for (const n of ['bite', 'shrimp', 'rice']) assert.ok(!P.things[n]?.at, n + ' is eaten');
   const l = P.level = 0.8; C.now.drink(P); tick(420); assert.ok(P.level < l, 'the glass gets emptier'); C.dispose();
 });
+
+test('with the servers: the dish on the tray is the dish that comes, it only comes where no plate stands, and who is served makes room', async () => { // the test before this one has made the way for the files
+  const THREE = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), { createCrowd } = await import('../../web/sky/echo/crowd.js'); let n = 5; const chance = Math.random; Math.random = () => { n = n + 0x6d2b79f5 | 0; let q = Math.imul(n ^ n >>> 15, 1 | n); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
+  const stands = new Map(), tray = new Map(); let came = 0, went = 0, C = null, live = false; const inn = { pull: () => true, morsel: () => null, carry: (k, kind, id) => { tray.set(k, kind ? [kind, id] : null); return !!kind; } };
+  const food = (s, k, l) => { const id = s.id || s, was = stands.get(id); if (live && k && !(was && was[0] === k && l <= was[1])) { assert.ok(!was, `a new plate on top of another at ${id}`); assert.ok([...tray.values()].some(t => t && t[0] === k && t[1] === id), `${k} for ${id} was on a tray`); came++; } if (live && !k && was) { went++; assert.ok(C.servers.some(S => S.serving === id), 'a hand takes it away'); } if (k) stands.set(id, [k, l]); else stands.delete(id); };
+  try {
+    const A = plan.AT, cam = new THREE.PerspectiveCamera(170, 1, 0.1, 200); cam.position.set(A.x - 10, A.y + 9, A.z); cam.lookAt(A.x - 10, A.y, A.z + 0.01); cam.updateMatrixWorld(); C = await createCrowd({ look: { tier: 'medium', toon: () => new THREE.MeshBasicMaterial(), outline: null, glsl: { uniforms: {}, pars: '', end: '' }, shades: new Set(), U: {} }, at: { ...A }, seats: plan.SEATS, plan, yard, inn, food });
+    live = true; const me = { x: 99, y: 0, z: 99 }; let room = 0; for (let f = 0; f < 8 * 3600; f++) { C.update(1 / 60, me, cam, 0); for (const S of C.servers) { if (S.serving) { const P = C.people.find(q => q.at?.id === S.serving && q.party); if (P?.soft && !P.act) room++; } else if (!S.busy) assert.ok(!S.serving); } }
+    assert.ok(came > 6 && went > 6 && room > 60, `came ${came}, went ${went}, room ${room}`); assert.ok(C.servers.every(S => S.busy || !S.things.dish.at));
+  } finally { Math.random = chance; C?.dispose(); }
+});

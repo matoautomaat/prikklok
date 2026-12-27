@@ -13,7 +13,7 @@ const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z), { sin, cos, max
 // what somebody has at the table, for the dishes his party likes
 export const tableOf = (w, likes) => [...new Set([w.fork ? 'fork' : 'sticks', w.drink, ...(w.drink === 'beer' ? ['fill'] : w.drink === 'juice' ? ['fillred'] : []), 'napkin', 'bite', ...(w.bowl ? ['bowl', 'rice'] : []), ...(w.pot ? ['teapot', 'tea'] : []), ...likes.flatMap(k => [biteOf(k), ...(spoons(k) ? ['spoon'] : [])])])];
 
-export function createGuests({ B, seat, chairs, used, dishOf, solids, way, plan, me, food, plateAt, local, eyesAt, eyesOn, eyesMe, calm, carry, arms, pull, morsel, server }) {
+export function createGuests({ B, seat, chairs, used, dishOf, old = new Set(), solids, way, plan, me, food, plateAt, local, eyesAt, eyesOn, eyesMe, calm, carry, arms, pull, morsel, server }) {
   const { TABLE_H, SEAT_H } = plan;
   // ---------------------------------------------------------------- on a chair
   const high = P => (P.r.kid ? 0.10 : 0.012); // a cushion for who is small
@@ -172,7 +172,7 @@ export function createGuests({ B, seat, chairs, used, dishOf, solids, way, plan,
   }
   function stream(P, cup) { const e = B.spout(P, 'teapot', 0, 0.092, 0.122); if (!e) return; const [x, y, z] = e, h = max(0.02, y - cup[1] - 0.045); P.put('tea', [x + (cup[0] - x) * 0.15, y, z + (cup[2] - z) * 0.15, 0]); P.things.tea.ky = h; }
   function pick(P) { // what now?
-    const q = P.party, dish_ = dishOf.get(P.at.id), left = dish_?.[1] || 0; if (P.after) { const f = P.after; P.after = null; f(P); return; } if (P.gift) { const f = P.gift; P.gift = null; f(P); if (P.steps) return; } if (P.want) { const f = P.want; P.want = null; if (f(P)) return; } if (left > 0.03) P.hungry = true; else if (P.hungry && dish_) { P.hungry = false; return start(P, 'full', full(P), true); } const mine = q.talker === P;
+    const q = P.party, dish_ = old.has(P.at.id) ? null : dishOf.get(P.at.id) /* never from the plate of who sat here before */, left = dish_?.[1] || 0; if (P.after) { const f = P.after; P.after = null; f(P); return; } if (P.gift) { const f = P.gift; P.gift = null; f(P); if (P.steps) return; } if (P.want) { const f = P.want; P.want = null; if (f(P)) return; } if (left > 0.03) P.hungry = true; else if (P.hungry && dish_) { P.hungry = false; return start(P, 'full', full(P), true); } const mine = q.talker === P;
     if (mine) return start(P, 'tell', tell(P), true); const r = R(); if (q.talker && r < 0.35) return start(P, 'rest', rest(P), true); if (left > 0.03 && r < 0.72) return start(P, 'eat', eat(P)); if (r < 0.86 && !(P.level < 0.06)) return start(P, 'drink', drink(P)); start(P, 'rest', rest(P), true);
   }
   function dine(P, dt) {

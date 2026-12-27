@@ -293,7 +293,7 @@ def face(p, y, z, k=1., shut=False, cheeks=True): # two eyes and a smile, on som
         else: blob(p, (q * .24 * k, y, z), (.07 * k, .10 * k, .04), INK, 6, n=4)
         if cheeks: blob(p, (q * .46 * k, y - .16 * k, z - .06 * k), (.09 * k, .055 * k, .04), ROSE, 6, n=4)
     if not shut: smile(p, z + .02, y - .13 * k, .10 * k, INK, .022 * k)
-# ---- the twelve pictures, each inside a circle of r 1, flat back at z 0, facing +z: on the gates and on the wheel. You know the game without reading
+# ---- the fifteen pictures, each inside a circle of r 1, flat back at z 0, facing +z: on the gates and on the wheel. You know the game without reading
 def ic_steamer(p):
     for y, t in ((-.52, STRAW), (-.12, STRAW * .94)):
         with p.at(0, y, .12): p.lathe([(0, .17), (.70, .17), (.70, -.17), (0, -.17)], 12, 'plaster', b=0, tint=t, squash=(1, .42)); p.lathe([(.73, .05), (.73, -.05)], 12, 'plaster', b=0, tint=RED, squash=(1, .43))
@@ -351,11 +351,29 @@ def ic_tile(p):
     slab(p, 0, -.02, .12, .98, 1.22, .24, WHITE, .09); slab(p, 0, -.02, .01, 1.02, 1.26, .12, JADE, .06)
     with p.at(0, .12, .25): petals = [blob(p, (sin(a) * .24, cos(a) * .24 - .02, .0), (.12 + .05 * abs(cos(a)), .16, .05), ROSE, 7, n=4) for a in (-1.35, -.68, 0, .68, 1.35)]; blob(p, (0, -.08, .03), (.12, .10, .05), GOLD, 7, n=4)
     slab(p, 0, -.38, .25, .50, .07, .04, JADE, 0); slab(p, 0, -.50, .25, .34, .07, .04, JADE, 0)
+def ic_duck(p): # a red and white beam, and two eyes that just look over the edge of the cart
+    for i in range(5): slab(p, (i - 2) * .36, .46, .20, .35, .34, .26, (RED, WHITE)[i % 2], .03)
+    blob(p, (0, -.10, .10), (.36, .34, .24), hue('#ffd9b0'), 11, n=5); blob(p, (0, .08, .08), (.40, .20, .27), BARK * .8, 11, n=4)
+    for q in (-1, 1): blob(p, (q * .14, -.10, .32), (.075, .10, .04), INK, 6, n=4)
+    slab(p, 0, -.52, .22, 1.20, .52, .34, P4[1], .07); slab(p, 0, -.27, .22, 1.32, .12, .42, GOLD, .04); [blob(p, (q * .38, -.80, .22), (.16, .16, .12), INK * 1.6, 8, n=4) for q in (-1, 1)]
+def ic_train(p): # the snail in front of the little train
+    C = hue('#2f9fb0'); blob(p, (-.10, .06, .04), (.72, .66, .24), C, 13, n=6)
+    for r, t in ((.46, GOLD), (.32, WHITE), (.17, GOLD)):
+        with p.at(-.12, .12, .24 + (.46 - r) * .15, rx=PI / 2): p.lathe([(0, .03), (r, .03), (r, -.10)], 14, 'plaster', b=0, tint=t)
+    blob(p, (.42, -.34, .20), (.40, .34, .26), hue('#ffb7a0'), 11, n=5)
+    with p.at(.42, -.36, .20): face(p, .06, .24, .62)
+    for q in (-1, 1): pole(p, (.42 + q * .13, -.06, .2), (.42 + q * .20, .20, .2), .035, 'plaster', 5, tint=hue('#ffb7a0')); blob(p, (.42 + q * .20, .24, .2), (.08, .08, .08), WHITE, 6, n=4)
+    slab(p, 0, -.74, .10, 1.30, .14, .26, RED, .05)
+def ic_cups(p): # a cup with a swirl round it
+    with p.at(0, -.24, .16): p.lathe([(0, .30), (.52, .30, 'plaster', {'tint': hue('#8a5a3c')}), (.60, .32, 'plaster', {'tint': GOLD}), (.56, .0, 'plaster', {'tint': P4[0]}), (.36, -.34, 'plaster', {'tint': P4[0]}), (0, -.38)], 16, 'plaster', b=0, soft=50, tint=P4[0], squash=(1, .42)); p.lathe([(.74, -.36), (.70, -.42), (0, -.44)], 16, 'plaster', b=0, tint=WHITE, squash=(1, .42)); face(p, -.02, .25, .8)
+    p.sweep([(.50, -.14, .16), (.78, -.10, .16), (.80, -.34, .16), (.44, -.42, .16)], [(-.06, -.06), (.06, -.06), (.06, .06), (-.06, .06)], 'plaster', up=(0, 0, 1), soft=80, tint=GOLD)
+    t = np.linspace(.2, 5.6, 8 if p.lo else 14); p.sweep([(cos(a) * (.10 + .075 * a), .52 + sin(a) * (.05 + .045 * a), .16) for a in t], [(-.05, -.04), (.05, -.04), (.05, .04), (-.05, .04)], 'plaster', up=(0, 0, 1), soft=60, tint=WHITE)
 ICON = [('steamer', ic_steamer, hue('#e2472f'), None), ('pond', ic_leaf, hue('#2f8fb8'), None), ('fizz', ic_lantern, hue('#3b4f9a'), None), ('sleep', ic_sleep, hue('#3a5fa8'), None), ('wok', ic_wok, hue('#ffb93a'), None), ('cloud', ic_cloud, hue('#4aa8e8'), None),
-        ('photo', ic_camera, hue('#f58fa8'), None), ('count', ic_chicken, hue('#46a860'), None), ('pearl', ic_magnet, hue('#7a4fa8'), None), ('ride', ic_ride, hue('#f0a03a'), None), ('night', ic_torch, hue('#2c3566'), None), ('tiles', ic_tile, hue('#d9503f'), None)]
+        ('photo', ic_camera, hue('#f58fa8'), None), ('count', ic_chicken, hue('#46a860'), None), ('pearl', ic_magnet, hue('#7a4fa8'), None), ('ride', ic_ride, hue('#f0a03a'), None), ('night', ic_torch, hue('#2c3566'), None), ('tiles', ic_tile, hue('#d9503f'), None),
+        ('duck', ic_duck, hue('#8a5fb0'), None), ('train', ic_train, hue('#ffcf5a'), None), ('cups', ic_cups, hue('#3fae9a'), None)]
 # where the gates stand in the park, from the middle of the square (0, 0, 26): x, z, and the point they look at. Two arms beside the roads; the street, the four roads, both stands and the bell show stay free
-GATE = [(-13.4, 23.5), (-13.2, 14.4), (-15.2, 7.4), (-27.2, -3.8), (-21.2, -14.4), (-12.8, -13.8), (15.8, -14.0), (23.6, -16.2), (25.0, -3.2), (15.2, 8.3), (13.2, 14.4), (13.4, 23.5)]
-LOOK = [(-4, 34), (-3, 26), (-2, 18), (0, 4), (-4, 12), (-1, 8), (1, 8), (4, 12), (0, 4), (2, 18), (3, 26), (4, 34)]
+GATE = [(-13.4, 23.5), (-13.2, 14.4), (-15.2, 7.4), (-27.2, -3.8), (-21.2, -14.4), (-12.8, -13.8), (15.8, -14.0), (23.6, -16.2), (25.0, -3.2), (15.2, 8.3), (13.2, 14.4), (13.4, 23.5), (-13.6, 29.2), (29.6, 11.0), (13.6, 29.2)]
+LOOK = [(-4, 34), (-3, 26), (-2, 18), (0, 4), (-4, 12), (-1, 8), (1, 8), (4, 12), (0, 4), (2, 18), (3, 26), (4, 34), (0, 24), (0, 0), (0, 24)]
 def gateyaw(i): (x, z), (a, b) = GATE[i], LOOK[i]; return math.atan2(a - x, b - z)
 def gate(p, i): # 3.2 wide, 3.7 high, open 2.4 wide and 2.1 high; faces +z
     _, pic, bg, _ = ICON[i]; post = bg * 1.0
@@ -372,7 +390,7 @@ STAGE, WHEEL = (6.5, -7.0), (6.5, 4.1, -13.0)      # in the same measure: the st
 def pointer(p, x, y, z): p.put('plaster', [(x - .34, y + .62, z), (x + .34, y + .62, z), (x, y - .12, z)], [(0, 0, 1)] * 3, uv('plaster', [.1, .15, .12], [.1, .1, .3]), BASE * WHITE * np.ones((3, 3)), [[0, 2, 1]])
 @part('plaza', reach=1.2)
 def pt_plaza(p): # everything that stands still: gates, stage, the wheel's stand, drums to sit on, poles with lanterns. Put its origin on the middle of the square, foot y 0
-    order = [0, 1, 2, 3, 4, 5]
+    order = [12, 0, 1, 2, 3, 4, 5]
     for i in order:
         with p.at(GATE[i][0], 0, GATE[i][1], ry=gateyaw(i)): gate(p, i)
     with p.at(STAGE[0], 0, STAGE[1]):
@@ -388,17 +406,17 @@ def pt_plaza(p): # everything that stands still: gates, stage, the wheel's stand
         pole(p, (x + s * 4.1, 0, z - .6), (x + s * 4.1, 5.0, z - .6), .12, 'plaster', 7, tint=RED); blob(p, (x + s * 4.1, 5.12, z - .6), (.22, .22, .22), GOLD, 7, n=4); garland(p, (x + s * 4.1, 4.9, z - .6), (x + s * 1.7, y + 3.3, z - .6), 2, .3, .32)
     for i, a in enumerate((-.42, -.66, -.90)):
         with p.at(STAGE[0] + cos(a) * 7.4, 0, STAGE[1] + sin(a) * 7.4): p.lathe([(0, .55), (.40, .55, 'plaster', {'tint': CREAM}), (.46, .50), (.52, .28), (.46, .06), (.40, 0)], 18 if p.lo else 10, 'plaster', b=0, soft=60, tint=P4[i])
-    for i in range(6, 12):
+    for i in (6, 7, 13, 8, 9, 10, 11, 14):
         with p.at(GATE[i][0], 0, GATE[i][1], ry=gateyaw(i)): gate(p, i)
 @part('plaza', lo=False, reach=.8)
-def pt_wheel(p): # origin = its hub, r 3.3, turns round z, looks to +z. Picture i (the order of the list) stands at i/12 of the round, clockwise from the top
-    n = 12
+def pt_wheel(p): # origin = its hub, r 3.3, turns round z, looks to +z. Picture i (the order of the list) stands at i/15 of the round, clockwise from the top
+    n = len(ICON)
     for i in range(n):
         a0, a1 = (i - .5) * TAU / n, (i + .5) * TAU / n; m = 3; t = np.linspace(a0, a1, m + 1); c = ICON[i][2]
         p.put('plaster', [(sin(a0) * 0, 0, .10)] + [(sin(a) * 3.0, cos(a) * 3.0, .10) for a in t], [(0, 0, 1)] * (m + 2), uv('plaster', [.12] + [.1 + .05 * k for k in range(m + 1)], [.5] + [.1] * (m + 1)), BASE * c * np.ones((m + 2, 3)), [[0, k + 2, k + 1] for k in range(m)])
         with p.at(rz=-i * TAU / n):
             was, p.lo = p.lo, True # they are small here: always the light form
-            with p.at(0, 2.18, .12, k=.62): ICON[i][1](p)
+            with p.at(0, 2.30, .12, k=.52): ICON[i][1](p)
             p.lo = was
         with p.at(rz=-(i + .5) * TAU / n): p.box((0, 1.75, .13), (.07, 2.6, .07), 'plaster', b=0, tint=GOLD, faces='xXZ'); blob(p, (0, 3.12, .26), (.13, .13, .10), WHITE, 7, 'lamp', 4)
     with p.at(rx=PI / 2): p.lathe([(3.0, .10), (3.0, .22), (3.3, .22), (3.36, .1), (3.3, -.14), (0, -.14)], 24 if p.lo else 34, 'plaster', b=0, soft=40, tint=GOLD); p.lathe([(0, .46), (.40, .40), (.62, .26), (.66, .08)], 16, 'plaster', b=0, soft=60, tint=RED); p.lathe([(0, .60), (.2, .54), (.24, .40)], 10, 'plaster', b=0, soft=70, tint=GOLD)
