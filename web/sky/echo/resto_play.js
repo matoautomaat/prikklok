@@ -14,7 +14,6 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createRestoSound } from './resto_sound.js';
 import { createTable } from './ball/table.js';
 import { createTablemates, sayOf } from './table_me.js';
-import { lensAt } from '../lens.js'; // where the lens fits round your chair
 
 const { sin, cos, abs, min, max, PI, hypot, sqrt, sign, atan2 } = Math;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); };
@@ -149,8 +148,6 @@ export function createRestoPlay(env) {
   const hearts = (x, y, z) => { world(x, y, z, O); fx.burst?.('hearts', O.x, O.y, O.z); }, burst = (k, x, y, z, o) => { world(x, y, z, O); fx.burst?.(k, O.x, O.y, O.z, o); }, buzz = n => input?.tick?.(n);
   const side = (v, pitch) => { if (!cam) return; const yaw = wrap(v + at.yaw), turn = abs(wrap(yaw - cam.yaw)); if (turn > 0.45) cam.glide?.(0.26 + 0.36 * turn / PI); cam.yaw = yaw; if (pitch != null) cam.pitch = pitch; cam.hands = 0.6; };
 
-  // at a table against the wall the lens was pushed up over your head and your plate fell out of the picture: the first side with room for it, else the roomiest
-  function roomy(c, want, back = 3.2) { if (!cam?.walls) return want; let best = want, most = -1; world(c.x, c.y + 1.1, c.z, O); const { x, y, z } = O; for (const v of [want, -want, 1.9, -1.9, 2.8, -2.8]) { const r = lensAt(cam.walls, x, y, z, wrap(c.yaw + v + at.yaw), 0.9, back, {}); if (r.back > most + 0.15) { most = r.back; best = v; } if (most > back * 0.88) break; } return best; }
   function go(s) {
     if (A || !DO[s.kind]) return; A = { s, kind: s.kind, t: 0, k: 0, out: false, fromYaw: me.yaw }; Object.assign(F, { anim: null, face: undefined, tilt: 0, knee: 0, lean: 0, nod: 0, l: null, r: null, k: 0 }); H.tap = H.up = H.hold = false; H.held = true; H.x = H.z = 0;
     p.vx = p.vz = 0; DO[s.kind].go(A, s); input?.show?.(DO[s.kind].art || 'jump', 'back', true); near = null; exit();
@@ -172,7 +169,7 @@ export function createRestoPlay(env) {
     // ---------------------------------------------------------- a chair, and what comes to the table
     sit: { // how you sit down, eat and stand up again is in table_me.js: here only what the taps do
       exit: 'up', art: 'bowl', view: { dist: 3.4 }, body: (c, dt) => M.me.body(c, dt),
-      go(a, s) { const c = s.seat; crowd?.hold?.(c.id, true); a.meal = null; a.wait = 1.1; M.me.start(c, { x: site.x, z: site.z, yaw: wrap(me.yaw - at.yaw) }); if (c.table && !c.sofa) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; } side(c.yaw + roomy(c, a.dish ? 2.35 : 2.7), 0.3); },
+      go(a, s) { const c = s.seat; crowd?.hold?.(c.id, true); a.meal = null; a.wait = 1.1; M.me.start(c, { x: site.x, z: site.z, yaw: wrap(me.yaw - at.yaw) }); if (c.table && !c.sofa) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; } side(c.yaw + (a.dish ? 2.35 : 2.7), 0.3); },
       serve(a) { // somebody brings it; nobody there, or too slow: it is simply there
         const id = a.s.seat.id, there = () => { if (A !== a || a.meal || a.out || a.up) return; a.meal = newMeal(a.dish); a.meal.t = -0.6; S.play('plate', a.s); once('eat', 'bowl'); M.me.serve(a.dish, PLATE); plate(a, 1); }; a.late = 14;
         const q = crowd?.serve?.(id, a.dish); if (q?.then) q.then(there, () => (a.late = 0)); else a.late = 0.5; a.there = there;
