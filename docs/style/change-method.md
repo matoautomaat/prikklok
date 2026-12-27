@@ -1,7 +1,7 @@
 # How a princess changes: the method
 
-Learned on Elowen's trial film (`change-elowen.mp4`, stills `change-elowen-sheet.webp`; code `art/sky/change/`). A trial: the live game loads none of it.
-The next princess is **one new file like `elowen.js`**: her pattern, her colours (`tint`), her poses, her list of shots. The other files stay as they are.
+Learned on Elowen's trial film (`change-elowen.mp4`, stills `change-elowen-sheet.webp`; code `web/sky/echo/change/`, workshop `art/sky/change/`). It plays in the game as film 1 of the Hundred-Year Night (`web/sky/echo/rose/film1.js`).
+The next princess is **one new file like `rose/film1_shots.js`**, in the folder of her own story: her pattern, her colours (`tint`), her poses, her list of shots. The other files stay as they are.
 
 ## What is there
 | `stage.js`, for everybody | |
