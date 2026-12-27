@@ -6,3 +6,7 @@ export const SIGNS = { snow: S([['M10.500 9.500 9 3.500 13 6 16 2.500 19 6 23 3.
   lights: S([['M9.500 28V17A6.500 6.500 0 0 1 22.500 17V28Z', 2], ['M16 11V28', 1.6], ['M4.500 17.500V18.500M8 7.500 8.500 8.200M24 7.500 23.500 8.200M27.500 17.500V18.500', 3.2]]),
   embers: S([['M16 3.500C17 8.500 22.500 10.500 22.500 16A6.500 6.500 0 0 1 9.500 16C9.500 13 11.500 12 12 9.500 14 10.500 15.500 7.500 16 3.500Z', 2], ['M5 28V24H27V28M11.500 24V28M16 24V28M20.500 24V28', 1.8]]),
 };
+export const GOLD = '#ffc53a';
+// the sign of the marker that shows where the quest is (quest_mark.js): a drop that points down, with a mark in it. The big map draws the same lines (map.js)
+export const DROP = 'M16 31C10 23 5 18.500 5 12.500A11 11 0 0 1 27 12.500C27 18.500 22 23 16 31Z', MARK = ['M16 6.500V13.500', 'M16 18V18.200'];
+export const PIN = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${DROP}" fill="${GOLD}" stroke="#5a3606" stroke-width="1.6" stroke-linejoin="round"/>${MARK.map(d => `<path d="${d}" fill="none" stroke="#4a2b04" stroke-width="3.600" stroke-linecap="round"/>`).join('')}</svg>`;

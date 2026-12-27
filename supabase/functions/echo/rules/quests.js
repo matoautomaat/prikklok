@@ -41,7 +41,7 @@ export const questOf = id => QUESTS.find(q => q.id === id) || null;
 
 export function questAt(q, c) {
   if (!q.live(c)) return null; const { done, all, moment } = q.read(c), n = all ? -1 : q.pick?.(c, done) ?? done.indexOf(false);
-  return { id: q.id, n, all, moment, hard: n >= 0 && isHard(q.steps[n], c) ? q.steps[n].level(c) : 0, steps: q.steps.map((o, i) => ({ id: o.id, text: o.text, sub: i === n ? o.sub?.(c) ?? null : null, done: done[i], now: i === n })) };
+  return { id: q.id, n, all, moment, hard: n >= 0 && isHard(q.steps[n], c) ? q.steps[n].level(c) : 0, steps: q.steps.map((o, i) => ({ id: o.id, text: o.text, sub: i === n ? o.sub?.(c) ?? null : null, done: done[i], now: i === n, ...(i === n && o.stage ? { stage: o.stage(c) } : {}) /* how far that story is: it may go on at another place (quest_place.js) */ })) };
 }
 export const contextOf = ({ store, save, land, area }) => ({ s: store.state, now: store.now(), told: k => save.told(k), areas: save.areas, level: heroOf(store.state).level, land, area });
 export function lineOf(c, { hidden = [], first = '' } = {}) {
