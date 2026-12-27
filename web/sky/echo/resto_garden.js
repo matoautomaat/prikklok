@@ -18,6 +18,7 @@ import { KINDS } from '../places/resto_plan.js';
 import { HEDGES, PAVILION, POND, PLAY, OUT_TABLES, SOFAS, LAMPS, TREES, BUSHES, POTS } from '../places/resto_yard.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
 import { breather } from './crowd_pack.js';
+import { createChairs } from './garden_chairs.js';
 
 const TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), wrap = a => a - TAU * Math.round(a / TAU);
 const place = (x, z, yaw, a, b) => [x + a * Math.cos(yaw) + b * Math.sin(yaw), z - a * Math.sin(yaw) + b * Math.cos(yaw)]; // a to the side, b ahead
@@ -110,7 +111,7 @@ function school(mat, geo) {
 
 // ------------------------------------------------------------ all of it
 export function createRestoGarden({ w, look, at }) {
-  const group = new THREE.Group(), own = [], O = {}, U = { gLamp: { value: 0.5 } }, me = look.U.me.value, half = PLAY.swing.half, turn = [0, 0], M = new THREE.Matrix4(), tilt = new THREE.Matrix4(), T = PLAY.trampoline; let gone = false, map = null, koi = null, rest = null, depth = 0, indoors = 0, swung = true;
+  const group = new THREE.Group(), own = [], O = {}, U = { gLamp: { value: 0.5 } }, me = look.U.me.value, half = PLAY.swing.half, turn = [0, 0], M = new THREE.Matrix4(), tilt = new THREE.Matrix4(), T = PLAY.trampoline; let gone = false, map = null, koi = null, rest = null, depth = 0, indoors = 0, swung = true, chairs = null;
   group.name = 'resto:garden'; group.position.set(at.x, at.y, at.z); group.rotation.y = at.yaw; const add = (name, o, shade = 0) => { o.castShadow = shade > 0; o.receiveShadow = shade > -1; o.matrixAutoUpdate = false; o.updateMatrix(); group.add(O[name] = o); return o; };
   const cos = Math.cos(at.yaw), sin = Math.sin(at.yaw), site = { x: 0, y: 0, z: 0 }, [sx, sz, syaw] = PLAY.swing.at;
   const ready = shapes(look).then(q => {
@@ -118,6 +119,7 @@ export function createRestoGarden({ w, look, at }) {
     const main = patch(soft, 'main', U), leaves = patch(leaf, 'leaves', U), swim = patch(soft, 'koi', U, { head: 'attribute vec3 aK;', vert: `${WAG} vMapUv.y += aK.y * ${(96 / 1536).toFixed(5)};` }); leaves.defines = { ...leaves.defines, FD_LEAF: '' }; own.push(main, leaves, swim); swim.userData.whole = true;
     leaves.onBeforeCompile = (f => function (s, r) { f.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nnormal = normalize(vNormal); // a card has the light of the bush it belongs to, on both sides'); })(leaves.onBeforeCompile);
     { const { position: p, normal: u } = g.east.attributes, a = p.array, x = PAVILION.bar[0] + 0.14, z = PAVILION.bar[3]; for (let i = 0; i < a.length; i += 3) if (a[i + 1] < 0.03 && Math.abs(u.getY(i / 3)) < 0.5 && Math.abs(a[i] - x) < 0.15 && Math.abs(a[i + 2] - z) < 0.15) a[i + 1] = -0.3; p.needsUpdate = true; } // this post stands at the end of the counter: its foot goes below the ground, so it stays whole when the counter fades
+    chairs = createChairs(g.east.attributes.position, g.east.index, SEATS);
     for (const n of ['east', 'west', 'far']) add(n, new THREE.Mesh(g[n], main), n === 'east' ? 1 : 0);
     { const e = g.east, { solid, all } = e.userData; O.east.onBeforeShadow = () => e.setDrawRange(solid, all - solid); O.east.onAfterShadow = () => e.setDrawRange(0, solid); } // the boxes throw the shadow of everything here
     add('leaves', new THREE.Mesh(g.leaves, leaves), 0);
@@ -142,7 +144,7 @@ export function createRestoGarden({ w, look, at }) {
     group, ready, solids: SOLIDS, seats: SEATS, lights: LIGHTS, fades: FADES,
     swings: [0, 1].map(i => { const [x, z] = place(sx, sz, syaw, i ? half : -half, 0); return { at: { x, y: 0.48, z }, top: PLAY.swing.top - 0.05, yaw: syaw, get angle() { return turn[i]; }, set(a) { if (a !== turn[i]) { turn[i] = a; swung = true; } } }; }),
     mat(m = 0) { if (!rest || Math.abs(m - depth) < 1e-4) return; depth = m; const p = O.mat.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.array[i * 3 + 1] = rest[i * 2] - m * rest[i * 2 + 1]; p.needsUpdate = true; },
-    koi: fish, fish,
+    koi: fish, fish, pull: (id, m) => !!chairs?.pull(id, m), // who sits down there draws the chair back: garden_chairs.js
     inside(k) { indoors = +k || 0; },
     update(dt, cam, night = 0) {
       const x = me.x - at.x, z = me.z - at.z; site.x = x * cos - z * sin; site.y = me.y - at.y; site.z = x * sin + z * cos; U.gLamp.value = 0.42 + 1.0 * clamp(night);

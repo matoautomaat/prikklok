@@ -48,10 +48,10 @@ export function createSea({ C, w }) {
   // the old rim of the turtle is worn away in the bay: here the land runs into the water
   function rim() {
     if (cut) return true; const T = w.scene.getObjectByName('turtle'); if (!T) return false; T.updateMatrixWorld(true); const V = new THREE.Vector3(), back = new THREE.Matrix4(); cut = 1;
-    T.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || !/^lt_(shell|growth)/.test(o.parent?.name + o.name)) return; const q = o.geometry.clone(), A = q.attributes.position; back.copy(o.matrixWorld).invert(); let any = false;
+    T.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || !/^lt_(shell|growth)/.test(o.parent?.name + o.name)) return; const A = o.geometry.attributes.position, was = A.array.slice(); /* in place: on a weak phone cells.js draws this same geometry square by square, a copy would stand still */ back.copy(o.matrixWorld).invert(); let any = false;
       for (let i = 0; i < A.count; i++) { V.fromBufferAttribute(A, i).applyMatrix4(o.matrixWorld); const k = min(1, max(0, (V.x + 104) / 7)) * min(1, max(0, (-22 - V.x) / 6)) * min(1, max(0, (V.z - 26) / 4)); if (!k || V.y < -9) continue; V.y = min(V.y, mix(V.y, -9, k)); V.applyMatrix4(back); A.setXYZ(i, V.x, V.y, V.z); any = true; }
-      if (any) { o.geometry = q; own.push(q); } else q.dispose(); });
+      if (any) { A.needsUpdate = true; own.push({ dispose() { A.array.set(was); A.needsUpdate = true; } }); } });
     return true;
   }
-  return { eve(k, d) { U.uEve.value.set(d.x * k, 0, d.y * k); }, root, sand, sea, rim, level: () => U.uLevel.value, get t() { return t; }, update(dt) { t += dt; U.uT.value = t; U.uLevel.value = level(t); eye.setFromProjectionMatrix(pv.multiplyMatrices(w.camera.projectionMatrix, w.camera.matrixWorldInverse)); sea.visible = all.some(b => eye.intersectsBox(b)); }, dispose() { root.removeFromParent(); for (const o of own) o.dispose(); } };
+  return { eve(k, d) { U.uEve.value.set(d.x * k, 0, d.y * k); }, root, sand, sea, rim, level: () => U.uLevel.value, get t() { return t; }, update(dt) { t += dt; U.uT.value = t; U.uLevel.value = level(t); eye.setFromProjectionMatrix(pv.multiplyMatrices(w.camera.projectionMatrix, w.camera.matrixWorldInverse)); const c = w.camera.position, past = C.big && c.z < -150 && c.y < 14; sand.visible = !past; sea.visible = !past && all.some(b => eye.intersectsBox(b)); /* past: low behind the cliff in the north */ }, dispose() { root.removeFromParent(); for (const o of own) o.dispose(); } };
 }

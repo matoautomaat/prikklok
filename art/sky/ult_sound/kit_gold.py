@@ -5,6 +5,7 @@ Everything is stereo float at 48 kHz, shape (2, n). Fixed seeds: the same record
 import os, json, subprocess
 from fractions import Fraction
 import numpy as np
+from even import even
 from scipy import signal as sg
 from scipy.ndimage import map_coordinates, maximum_filter1d, uniform_filter1d
 HZ = 48000
@@ -45,7 +46,7 @@ def hit(name, a, b, r=1, o=.1):  # a blow: begins exactly where it begins, so al
 def mid(name, a, b, r=1, o=.1, lo=300, hi=1500, k=3.): return level(fade(drive(bp(hit(name, a, b, r, o) * 1.6, lo, hi), k), .0008, o))  # only what a phone can play of a real blow, pushed until it is thick
 def crack(long=.8, r=1.):  # sky, stone and iron between 300 and 1500 Hz: the punch of a big blow on a small speaker
     n = int(long * HZ); y = np.zeros((2, n))
-    for name, a, k, g, w in (('thunder_tearing_sky', .15, .8, 0, 1.6), ('thunder_giant_crack_long', 0, .85, 0, 1.4), ('avalanche_denali_blocks', 1.5, .7, -3, 1.6), ('boom_dam_blast', .1, 1.5, -2, 1.3)): x = wide(mid(name, a, a + long * k * r, k * r, .2), w)[:, :n]; y[:, :x.shape[1]] += x * db(g)
+    for name, a, k, g, w in (('thunder_tearing_sky', .15, .8, 0, 1.6), ('thunder_giant_crack_long', 0, .85, 0, 1.4), ('rock_quarry_blows', .4, .7, -2, 1.6), ('boom_dam_blast', .1, 1.5, -2, 1.3)): x = wide(mid(name, a, a + long * k * r, k * r, .2), w)[:, :n]; y[:, :x.shape[1]] += x * db(g)
     return level(shape(y, (0, 2), (.05, 0), (long * .4, -3), (long, -18)))
 
 def warp(x, f, long):  # f(t) -> speed at every moment: passing by, winding up
@@ -150,7 +151,6 @@ def cues(id):
     with open(f'{HERE}/cues/{id}.json') as f: c = json.load(f)
     return c, {q['id']: q for q in c['cues']}
 def finish(id, y, film):
-    os.makedirs(GAME, exist_ok=True); os.makedirs(f'{WORK}/out', exist_ok=True); w = f'{WORK}/work/f{id}.f32'; os.makedirs(f'{WORK}/work', exist_ok=True); y.T.astype(np.float32).tofile(w); mp3 = os.path.normpath(f'{GAME}/f{id}.mp3'); raw = ['-f', 'f32le', '-ar', str(HZ), '-ac', '2', '-i', w]
+    os.makedirs(GAME, exist_ok=True); os.makedirs(f'{WORK}/out', exist_ok=True); w = f'{WORK}/work/f{id}.f32'; os.makedirs(f'{WORK}/work', exist_ok=True); mp3 = os.path.normpath(f'{GAME}/f{id}.mp3'); y = even(y.T, mp3).T; y.T.astype(np.float32).tofile(w); raw = ['-f', 'f32le', '-ar', str(HZ), '-ac', '2', '-i', w]
     run = lambda *a: subprocess.run(['nice', '-n', '10', 'ffmpeg', '-v', 'error', '-y', *a], check=True)
-    run(*raw, '-c:a', 'libmp3lame', '-b:a', '96k', '-joint_stereo', '1', '-map_metadata', '-1', mp3)
     run('-i', film, *raw, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', f'{WORK}/out/{id}_with_sound.mp4'); os.remove(w); print(mp3, os.path.getsize(mp3), 'bytes', f'{y.shape[1] / HZ:.3f} s')

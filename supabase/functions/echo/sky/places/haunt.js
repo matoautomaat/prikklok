@@ -3,7 +3,8 @@
 // it here, the picture from the same numbers in art/sky/haunt.py, and echo/haunt.js brings it to life.
 // x east, z south (the gate), y up. The front door looks to +z.
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
-import { createKit } from '../kit.js';
+import { createKit, hideFood } from '../kit.js';
+import { lay } from './discover.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js'; // ship
 
@@ -70,6 +71,8 @@ export const SEATS = [ // yaw: where you look. The first one is for you, the oth
   { x: -6.45, z: -12.7, yaw: -Math.PI / 2, you: true }, { x: -8, z: -14.05, yaw: 0 }, { x: -8, z: -11.35, yaw: Math.PI }, { x: -10.2, z: -14.05, yaw: 0 }, { x: -10.2, z: -11.35, yaw: Math.PI }, { x: -12.4, z: -14.05, yaw: 0 }, { x: -12.4, z: -11.35, yaw: Math.PI }, { x: -13.95, z: -12.7, yaw: Math.PI / 2 },
 ].map(s => ({ ...s, y: G }));
 // what stands in the rooms and stops you: x z half sizes, bottom, height; yaw only for the picture. The model has the same name in the pack
+// what stands under a dust sheet (ghostsheet() in art/sky/haunt.py): x z, half its width and depth, y, h. You walked through all three
+export const SHEETS = [[-9.5, -21.4, 0.7, 0.6, A, 1.15], [-12.6, -13.2, 0.9, 0.7, A, 0.9], [6.6, -19.4, 0.5, 0.5, G, 1]];
 export const THINGS = [
   ['table', TABLE.x, TABLE.z, 3.1, 0.72, G, 0.8], ['sideboard', -14.55, -9.6, 0.4, 1.1, G, 1.0, 1.571], ['hearth', -8.9, -16.7, 1.35, 0.32, G, 2.4],
   ['clock', -4.6, -9.6, 0.36, 0.42, G, 2.5, 1.571], ['armour', 4.5, -9.4, 0.4, 0.4, G, 1.9, -1.571],
@@ -95,7 +98,7 @@ export const FENCE = [-1, 1].flatMap(s => Array.from({ length: 9 }, (_, i) => ({
 export const GHOSTS = [
   { key: 'lampion', kind: 'lantern', name: ['Lantern Ghost', '灯笼鬼'], element: 'fire', shy: true, likes: 'dumpling', size: 1.2, voice: 'hoo', hp: 40, power: 9, speed: 8, moves: ['flicker', 'warm', 'boo'], about: ['Afraid of the dark. That is why it glows.', '它怕黑，所以会发光。'] },
   { key: 'sluier', kind: 'lady', name: ['Mist Lady', '雾夫人'], element: 'water', shy: false, likes: 'crystal', size: 2.3, voice: 'ooh', hp: 58, power: 12, speed: 6, moves: ['mist', 'chill', 'sigh'], about: ['Has looked for her fan for a hundred years.', '她找扇子找了一百年。'] },
-  { key: 'knipoog', kind: 'imp', name: ['Winky', '眨眼小鬼'], element: 'wind', shy: false, likes: 'shard', size: 0.85, voice: 'hihi', hp: 32, power: 8, speed: 12, moves: ['tickle', 'hide', 'boo'], about: ['Hides socks. Always just one.', '专门藏袜子，每次只藏一只。'] },
+  { key: 'knipoog', kind: 'imp', name: ['Winky', '眨眼小鬼'], element: 'wind', shy: false, likes: 'crystal', size: 0.85, voice: 'hihi', hp: 32, power: 8, speed: 12, moves: ['tickle', 'hide', 'boo'], about: ['Hides socks. Always just one.', '专门藏袜子，每次只藏一只。'] },
   { key: 'schuifel', kind: 'follower', name: ['Shuffler', '跟影'], element: 'dark', shy: true, likes: 'dumpling', size: 2.35, voice: '...', hp: 64, power: 14, speed: 4, moves: ['creep', 'freeze', 'shadow'], about: ['Only moves when you are not looking.', '你不看它，它才会动。'] },
   { key: 'butler', kind: 'butler', name: ['Mister Silver', '银管家'], element: 'light', shy: false, likes: 'crystal', size: 1.85, voice: 'ahem', hp: 60, power: 11, speed: 7, moves: ['polish', 'serve', 'bow'], about: ['Sets the table every evening.', '每晚都会摆好餐桌。'] },
 ];
@@ -146,6 +149,7 @@ export function makeCourse({ level = 2 } = {}) {
     wall(n.x0 - T, n.x0, n.z0, n.z1, A, A + 4); wall(n.x1, n.x1 + T, n.z0, n.z1, A, A + 4); wall(n.x0, n.x1, n.z1, n.z1 + T, A, 14.6); for (let i = 0; i < 4; i++) { const a = 3.4 * i / 4, b = 3.4 * (i + 1) / 4, y = n.y0 + n.knee + (n.y1 - n.y0 - n.knee) * (1 - b / 3.4) + 0.1; for (const s of [-1, 1]) wall(Math.min(s * a, s * b), Math.max(s * a, s * b), n.z0 - 3.2, n.z1, y, y + 1); } }
   // what stands in the rooms
   for (const [name, x, z, hx, hz, y, h] of THINGS) { const round = /globe|barrel|bigjar|mannequin|stool/.test(name); round ? K.cyl(x, y + h, z, hx, { ...none, h, name }) : K.box(x, y + h, z, hx, hz, { ...none, h, name, lens: h > 2.05 || undefined }); }
+  for (const [x, z, hx, hz, y, h] of SHEETS) K.box(x, y + h, z, hx * 0.85, hz * 0.85, { ...none, h, name: 'sheet' });
   for (const s of SEATS) if (!s.you) K.cyl(s.x, s.y + 0.9, s.z, 0.26, { ...none, h: 0.9, name: 'chair' });
   // ---- the garden: gate, fence, trees, lanterns
   for (const s of [-1, 1]) K.box(GATE.x + s * 2.35, 3.2, GATE.z, 0.5, 0.5, { ...none, h: 3.4, name: 'gate' }); for (const f of FENCE) K.box(f.x, 1.7, f.z, 1.2, 0.12, { ...none, h: 1.9, name: 'fence' });
@@ -164,7 +168,12 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [n, x, z, slots] of [['gate_w', -13, 25, 2], ['gate_e', 11, 21, 2], ['lawn_w', -6, 16, 1], ['pond', 24, 13, 2], ['hill', -27, 6, 3], ['front_w', -21, 36, 2], ['front_e', 22, 32, 2], ['side_e', 35, 0, 3], ['side_w', -30, -9, 2], ['back_w', -22, -22, 2], ['back_e', 20, -23, 2], ['back', -3, -31, 2], ['graves', 10, -36, 2], ['wood', -23, -43, 3], ['far_w', -46, 12, 2], ['far_e', 53, 14, 1]]) home(n, x, z, g.top(x, z), 2.6, slots, 'grass');
   for (const [n, x, z, y, r, slots] of [['back_hall', 2, -22, G, 1.2, 2], ['library', 8, -13.4, G, 1.1, 1], ['music', 9.4, -21, G, 1.4, 2], ['kitchen', -12.4, -21.6, G, 1.2, 1], ['child', 9.6, -13.6, F, 1.4, 2], ['attic_w', -9.5, -14, A, 1.6, 2], ['attic_e', -0.5, -14, A, 1.6, 2], ['jars', -12.2, -21, B, 1.2, 1], ['vault', -7.4, -13.6, B, 1.4, 2]]) home(n, x, z, y, r, slots, 'wood'); // weaker by the gate, stronger beside and behind the house, strongest inside (echo/rules/wilds.js)
   C.guards.push({ id: 'haunt_butler', x: -7.0, y: G, z: -19.6, yaw: 0.6, kind: 'butler', name: ['Mister Silver', '银管家'], ring: { x: -7.7, y: G, z: -18.7, a: 1.37 } }); // his team: echo/rules/guards.js
+  // things to discover (docs/echo-isles/DISCOVER.md): round the back, on the hill and along the edge, away from the road, the doors and the monsters
+  lay(K, C, 'cave', { id: 'hn_cave', x: -56, y: 0, z: -17.5, yaw: 2.9, hue: 'basalt', level: 15 }); lay(K, C, 'ruin', { id: 'hn_ruin', x: 45, y: 0, z: 31, yaw: -2.17, hue: 'basalt', level: 15 }); lay(K, C, 'tree', { id: 'hn_tree', x: 28, y: 0, z: -40, yaw: -.61, level: 18 });
+  lay(K, C, 'nest', { id: 'hn_nest', x: 33.5, y: g.top(33.5, -19), z: -19, yaw: 1.2 }); lay(K, C, 'harp', { id: 'hn_harp', x: -64, y: 0, z: 7, yaw: Math.PI / 2, hue: 'basalt' }); lay(K, C, 'bench', { id: 'hn_bench', x: 66, y: 0, z: 4, yaw: Math.PI / 2 });
+  lay(K, C, 'flock', { id: 'hn_birds', x: -40, y: 0, z: 34 }); lay(K, C, 'spring', { id: 'hn_spring', x: -1, y: 0, z: -46, yaw: .4, hue: 'basalt' });
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'haunt', z1: 200, z0: -200 }] });
+  hideFood(C, 'haunt', g.top); // FOOD
   return C;
 }
 

@@ -79,7 +79,7 @@ test("Sovereign's Verdict: a sword for everybody it chose, still before the fall
 test("Sovereign's Verdict: the swell stops for the silence, the blow has its own sound, and the formulas stand in", () => {
   for (const there of [true, false]) {
     const heard = [], ok = (id, name) => (there || !(name in RECORDS[37])) && heard.push(name) && true, S = { play: ok, loop: (id, name) => ok(id, name) ? { stop: () => heard.push('stop') } : null };
-    for (const stage of ['wind', 'pulse', 'peak']) s1.cue({ skill: 37, stage, rank: 2 }, {}, S); assert.deepEqual(heard, there ? ['swell', 'stop', 'fell'] : ['rise', 'stop', 'struck']);
+    for (const stage of ['wind', 'pulse', 'peak']) s1.cue({ skill: 37, stage, rank: 2 }, {}, S); assert.deepEqual(heard, there ? ['swell', 'stop', 'heart', 'fell'] : ['rise', 'stop', 'heart', 'struck']);
   }
 });
 

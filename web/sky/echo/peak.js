@@ -10,6 +10,7 @@ import { createRock } from './peak_rock.js';
 import { createGiants, freeEye } from './giants.js';
 import { AGAIN, inItsPlace } from '../combat/lair.js';
 import { createBack } from './peak_back.js';
+import { createShown } from './peak_story.js'; // STORY FORM
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, exp, random } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, k) => a + (b - a) * (1 - exp(-k * dt));
 const NARROW = { crack: 0.85, gap: 0.3, hall_a: 0.25, hall_b: 0.3, heart: 0, down_a: 0.7, descent: 0.7, stairs: 0.45, holle: 0, maze: 0.8, den: 0.7, krakel: 0, slide_a: 0.45, bowl: 0.4, slide_b: 0.45, lake: 0 }; // how close the lens is behind you
@@ -216,7 +217,7 @@ export function createPeak(X) {
     inOut(dt); look2(dt); if (w.nature?.guest) { const e = camera.position; w.nature.guest.above = e.y > 0.5 && C.lawn(e.x, e.z) < -2; } if (R) { R.update(dt, { me, eye: camera.position, lan, room, open: Q.opened ? 1 : 0, lit: lit(), t: X.W?.t ?? T }); eyes(EYES); signs(dt); R.end(); crawler(); for (const k in lifts) lifts[k].visible = (!!lifts[k].room) === !!room; } giants(dt); behind(dt); storm(dt); lairs(); again = back.step(dt, { y: p.y, ground: !!p.ground, room }); offers();
     shake = max(0, shake - dt * 0.35); still = hypot(p.vx, p.vz) < 0.3 ? still + dt : 0; const hush = GI.hush ? 0.03 : quiet ? 0.12 : 1; X.sound?.quiet?.(true); loop('air', room ? 'cave_air' : 'storm_air', { vol: (room ? 0.9 : 0.35 + clamp(me.y / 90) * 0.65) * hush }); loop('water', room === 'slide_a' || room === 'slide_b' || room === 'bowl' ? 'wind' : null, { vol: 0.5, cut: 1400 });
     if (p.cp !== cp || C.road !== road) { const same = C.road === road; road = C.road; cp = p.cp; const c = C.checkpoints[cp]; if (c?.y > 10) back.at(Q.rests.find(q => q.key === c.key)); if (same && cp > 0 && c && !told('r.' + c.key)) { tell('r.' + c.key); X.audio?.play?.('lantern'); w.fx.burst?.('dust', c.x, c.y + 0.4, c.z); ui.say(t(c.key === 'gate' ? 'pk.up' : 'pk.rest'), { icon: 'lantern', ms: 2200 }); if (c.key === 'oever') lift('diepbek'); } }
-    if ((lampT -= dt) < 0) { lampT = 0.3; w.lampsOf([lan, ...(room ? [] : [{ x: Q.camp.x, y: Q.camp.y + 1, z: Q.camp.z, power: 1.2, lit: true }])]); if (lit() !== shown) shown = lit(); }
+    if ((lampT -= dt) < 0) { lampT = 0.3; w.lampsOf([lan, ...(room ? [] : [{ x: Q.camp.x, y: Q.camp.y + 1, z: Q.camp.z, power: 1.2, lit: true }]), ...(X.hornfires || [])]); if (lit() !== shown) shown = lit(); }
   }
   let lampT = 0; const L3 = new THREE.Vector3(), stopLens = ui.each?.(dt => { // after the camera: a film, and the ground that shakes softly
     if (gone) return;
@@ -245,7 +246,7 @@ export function createPeak(X) {
   const where = n => { const q = HERE[n] || HERE.camp; return { x: q[0], y: q[1], z: q[2], yaw: q[3] }; };
   const ready = createRock({ w, look, C }).then(o => { if (gone) return o.dispose(); R = o; if (Q.opened) R.door = 1; for (const q of LIFT) if (open(q.id)) lift(q.id); if (room) { hide(false); hide(true); } }).catch(e => console.warn('sky: the mountain without its picture', e));
   return {
-    get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get room() { return room; }, get rock() { return R; }, GI, SIGNS, get giants() { return tags; }, get wish() { return wish(); }, get playing() { return playing; }, lair: LAIR, meet, sight, bowed, lights, opening, choose, update, where, first: () => ready, hands() {}, pose() {}, light: (x, y, z) => R?.light(x, y, z) || [0.4, 0.45, 0.6, 0.5], get menuOpen() { return !!sheet; }, stop() { sheet?.(); },
+    get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get room() { return room; }, get rock() { return R; }, GI, SIGNS, get giants() { return tags; }, get wish() { return wish(); }, get playing() { return playing; }, lair: LAIR, ...createShown(store), meet, sight, bowed, lights, opening, choose, update, where, first: () => ready, hands() {}, pose() {}, light: (x, y, z) => R?.light(x, y, z) || [0.4, 0.45, 0.6, 0.5], get menuOpen() { return !!sheet; }, stop() { sheet?.(); },
     sign(k) { const s = SIGNS.find(q => q.key === k); if (s) { s.t = 0; s.go = s.b = 0; } }, flash: () => R?.flash(1), get shake() { return shake; },
     dispose() { gone = true; sheet?.(); stopLens?.(); for (const [, r] of naps.splice(0)) r(); hide(false); cam.indoors = 0; cam.walls = null; w.veil = 0; w.hush = 0; w.lampsOf(); const N = look.U?.fogN?.value; if (N) { N.z = -9; N.w = -33; } GI.dispose(); way?.dispose(); terrace?.dispose(); yard?.dispose(); bird?.removeFromParent(); chain?.removeFromParent(); chain?.dispose(); css.remove(); root.remove(); R?.dispose(); },
   };

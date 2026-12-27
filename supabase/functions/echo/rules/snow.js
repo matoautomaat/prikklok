@@ -8,7 +8,8 @@
 // played again, and one round takes at least a day. Everything may be sent twice and gives the same state.
 export const FOLLOW = 480, DAY = 86_400_000, SLACK = 5, TICK = 30, SOON = 60_000, NEAR = 8, HOME = 16, STAGE = 20;
 export const AT = { cage: [-76.27, -7.54], hide: [-66, -10], open: [-83, -201] }; // peak, isles, skerry: the other places are in ../snow/places.js
-export const FIRST = { crystals: 12, dumplings: 4, lanterns: { sky: 1 } }, LATER = { crystals: 5 };
+export const SMALL = [-54, -22]; // `open` on the coast before it grew: a page that was still open when the great coast came counts too
+export const FIRST = { crystals: 12, lanterns: { sky: 1 } }, LATER = { crystals: 5 };
 const EMPTY = { n: 0, key: 0, e: 0, b: 0, el: 0, bl: 0, ea: 0, ba: 0, t0: 0, until: 0, base: 0 }, TOP = { key: 1, e: 2, b: 2, el: FOLLOW, bl: FOLLOW }, PAGE = 5;
 const whole = (v, top = 9e15) => (Number.isFinite(v) && v > 0 ? Math.min(top, Math.floor(v)) : 0);
 export function fresh(s, now) {
@@ -40,11 +41,11 @@ export function goSnow(x, no) {
       s[L] = Math.max(0, Math.round(s[L] - Math.min(args.s, Math.max(0, (now - s[A]) / 1000) + SLACK))); s[A] = Math.max(now, s[A]); if (!s[L]) s[who] = 2; return put();
     }
     case 'home':
-      his(); if (s[who] === 2) return again(); if (s[who] !== 1) no('not_ready'); if (!near(args.at, AT.open, HOME)) no('far'); s[who] = 2; s[L] = 0; return put();
+      his(); if (s[who] === 2) return again(); if (s[who] !== 1) no('not_ready'); if (!near(args.at, AT.open, HOME) && !near(args.at, SMALL, HOME)) no('far'); s[who] = 2; s[L] = 0; return put();
     case 'walk':
       his(); if (s[who] === 1) return again(); if (s[who] !== 2 || up) no('not_ready'); s[who] = 1; s[L] = FOLLOW; s[A] = now; return put();
     case 'rise': {
-      if (up) return again(); if (s.e !== 2 || s.b !== 2 || now - s.t0 < SOON) no('not_ready'); if (!near(args.at, AT.open, STAGE)) no('far');
+      if (up) return again(); if (s.e !== 2 || s.b !== 2 || now - s.t0 < SOON) no('not_ready'); if (!near(args.at, AT.open, STAGE) && !near(args.at, SMALL, STAGE)) no('far');
       const first = s.n === 0, page = (p.tales.ice | 0) < PAGE; s.base = now; s.until = now + DAY; s.n++; if (page) p.tales.ice = PAGE;
       return put({ first, got: x.give(first ? FIRST : LATER), ...(page ? { page: 'ice' } : {}) });
     }

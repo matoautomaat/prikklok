@@ -23,7 +23,7 @@ export async function beginCombat(store, { C, W, land = 'isles', enemies, player
 // Throws when somebody stands where the service would not have it; then nothing has begun.
 export function beginOpen(store, { C, W, player, ticket, animals, startled, at, along = false }) {
   const p = player, v = Math.min(1, 7.9 / Math.max(.001, Math.hypot(p.vx, p.vz)));
-  const had = ahead(store, ticket.charge), open = { at, from: had.id, ...(startled ? { startled: true } : {}), ...(along ? { along: true } : {}), ...(C.door?.s?.gone ? { door: true } : {}), start: { x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, vx: p.vx * v || 0, vz: p.vz * v || 0 }, animals: animals.map(({ id, x, y, z, yaw }) => ({ id, x, y, z, yaw: yaw || 0 })) };
+  const had = ahead(store, ticket.charge), open = { at, from: had.id, ...(startled ? { startled: true } : {}), ...(along ? { along: true } : {}), ...(C.door?.s?.gone ? { door: true } : {}), ...(C.horn && !C.horn.wicket.gone ? { shut: true } : {}) /* the Horned Gate: you walk against it, so the service has to know */, start: { x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, vx: p.vx * v || 0, vz: p.vz * v || 0 }, animals: animals.map(({ id, x, y, z, yaw }) => ({ id, x, y, z, yaw: yaw || 0 })) };
   C.apart?.(true);
   try { return record(store, fightPath(C, openSetup(C, { ...ticket.setup, charge: had.v }, open), player, W), ticket.hunt, open, had); } catch (e) { C.apart?.(false); throw e; }
 }
@@ -49,7 +49,7 @@ function record(store, path, hunt, open, had) {
   }
   // FINALE: the long film begins, so it is decided; the last blow falls in the next step. The whole recording with that step goes on the phone now. Should the
   // phone close the game during the film without a word, the store sends it the next time you open the game. finish() has the same request id: it is paid once.
-  function hold() { if (rid || pending || staged || F.result || F.horde?.ticket || !store.hold) return; try { rid = store.hold('huntEnd', { hunt, ...(open ? { open } : {}), tape: recording.encode({}) }); } catch (e) { console.error('sky: laying a fight ready', e); } }
+  function hold() { if (F.finale?.full && !F.finale.ends) return; /* FULL: this film does not end the fight, so there is nothing to lay ready */ if (rid || pending || staged || F.result || F.horde?.ticket || !store.hold) return; try { rid = store.hold('huntEnd', { hunt, ...(open ? { open } : {}), tape: recording.encode({}) }); } catch (e) { console.error('sky: laying a fight ready', e); } }
   // The store keeps the whole recording on the phone until the service has answered, and cuts a long one in parts.
   function finish() {
     if (pending) return pending;

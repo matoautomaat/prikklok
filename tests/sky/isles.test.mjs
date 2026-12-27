@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { makeCourse, SIZE, WORLD } from '../../web/sky/places/isles.js';
 import { createRace, newRunner, floorAt } from '../../web/sky/sim.js';
+import { KEEPS } from '../../web/sky/echo/rules/treasures.js';
 
 const C = makeCourse(), lands = C.solids.filter(s => s.kind === 'land'), HOMES = new URL('../../web/sky/echo/rules/homes.js', import.meta.url);
 const at = (x, z) => `at ${x.toFixed(1)}, ${z.toFixed(1)}`, flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -17,7 +18,8 @@ function facts() {
   return ['// ECHO ISLES: the homes, finds, stones, places and wonders of the world as plain data, for the server (it cannot load the world itself).',
     '// Written by `node tests/sky/isles.test.mjs --write` from places/isles.js: change it there, never here.', `export const VERSION = ${WORLD};`,
     list('HOMES', C.homes.map(({ id, area, x, y, z, r, slots, kind, busy }) => ({ id, area, x, y, z, r, slots, kind, ...(busy ? { busy } : {}) }))), list('FINDS', C.finds.map(({ id, area, kind, x, y, z }) => ({ id, area, kind, x, y, z }))),
-    list('STONES', C.stones.map(({ id, area, x, y, z }) => ({ id, area, x, y, z }))), list('SPOTS', C.spots.map(({ id, size }) => ({ id, size }))), list('WONDERS', C.wonders.map(({ id, kind, area, x, y, z }) => ({ id, kind, area, x, y, z }))), ''].join('\n');
+    list('STONES', C.stones.map(({ id, area, x, y, z }) => ({ id, area, x, y, z }))), list('SPOTS', C.spots.map(({ id, size }) => ({ id, size }))), list('WONDERS', C.wonders.map(({ id, kind, area, x, y, z }) => ({ id, kind, area, x, y, z }))),
+    list('DISCOVER', C.discover.filter(q => KEEPS.includes(q.kind)).map(({ id, kind, level }) => ({ id, kind, level }))), ''].join('\n'); // the things to discover that the service keeps
 }
 if (process.argv.includes('--write')) { writeFileSync(HOMES, facts()); console.log('written', HOMES.pathname); }
 
@@ -93,7 +95,7 @@ test('the contract: every field, and enough of everything', () => {
   assert.equal(C.open, true); const keys = ['camp', 'meadow', 'grove', 'falls', 'ember', 'crags', 'moon', 'resto']; assert.deepEqual(C.areas.map(a => a.key), keys); for (const a of C.areas) { for (const k of ['x', 'z', 'r', 'y']) assert.ok(Number.isFinite(a[k]), `${a.key}.${k}`); assert.equal(typeof a.mood, 'string'); }
   assert.ok(C.homes.length >= 34); for (const k of ['grass', 'water', 'ledge', 'air', 'wood']) assert.ok(C.homes.filter(h => h.kind === k).length >= 3, k); for (const k of keys.slice(1, 7)) assert.ok(C.homes.filter(h => h.area === k).length >= (k === 'moon' ? 2 : 6), k);
   assert.ok(C.finds.length >= 55); assert.deepEqual(C.stones.map(s => s.area).sort(), keys.slice(0, 6).sort()); assert.ok(C.perches.length >= 14); for (const k of ['nest', 'grass', 'water', 'rock', 'branch']) assert.ok(C.perches.some(p => p.kind === k), k);
-  assert.equal(C.spots.length, 8); for (const k of ['giant', 'sleeper', 'upfall', 'under', 'star', 'choir', 'trail']) assert.ok(C.wonders.some(w => w.kind === k), k); assert.ok(C.trails.length >= 5);
+  assert.equal(C.spots.length, 8); for (const k of ['giant', 'sleeper', 'upfall', 'under', 'choir', 'trail']) assert.ok(C.wonders.some(w => w.kind === k), k); assert.ok(!C.wonders.some(w => w.kind === 'star') && C.finds.every(f => ['crystal', 'chest', 'dish', 'feast'].includes(f.kind)), 'no star to find'); assert.ok(C.trails.length >= 5);
   for (const l of [C.homes, C.finds, C.stones, C.spots, C.wonders]) assert.equal(new Set(l.map(q => q.id)).size, l.length, 'an id twice'); assert.ok(C.lanterns.length <= 64, 'the picture has room for 64 lanterns'); assert.ok(C.checkpoints.length <= 64);
   for (const l of [C.homes, C.finds, C.stones]) for (const q of l) { const a = C.areaAt(q.x, q.z); assert.equal(a.key, q.area, `${q.id} ${at(q.x, q.z)}`); }
 });

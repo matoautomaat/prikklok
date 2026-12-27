@@ -55,7 +55,8 @@ export function createLens({ C, camera, cam, me, K }) {
       if (j) camera.rotateZ(j * .12 * sin(T * 29));
     },
     // The lens of the fight has its own numbers from its first picture on; only what you see comes from here to there, softly.
-    end(to) { if (!shots) return; shots = null; last.t = 0; last.p.copy(camera.position); last.q.copy(camera.quaternion); last.fov = camera.fov; cam.yaw = atan2(to.x - me.x, to.z - me.z); const { fov, k, ...was } = first; cam.cut({ ...was, fov, x: me.x, y: me.y, z: me.z, yaw: cam.yaw }); camera.position.copy(last.p); camera.quaternion.copy(last.q); },
+    // Was the last thing you saw its head, far from you: then no flight (you were out of the picture for up to half a second), but a cut, as between two shots.
+    end(to) { if (!shots) return; const glide = now?.whose === 'you'; shots = null; last.t = glide ? 0 : BACK; last.p.copy(camera.position); last.q.copy(camera.quaternion); last.fov = camera.fov; cam.yaw = atan2(to.x - me.x, to.z - me.z); const { fov, k, ...was } = first; cam.cut({ ...was, fov, x: me.x, y: me.y, z: me.z, yaw: cam.yaw }); if (!glide) return; camera.position.copy(last.p); camera.quaternion.copy(last.q); },
     after(dt) {
       if (last.t >= BACK) return; last.t += dt; const k = soft(last.t / BACK); last.a.copy(camera.position); last.b.copy(camera.quaternion); camera.position.lerpVectors(last.p, last.a, k); camera.position.y += .9 * sin(Math.PI * k); camera.quaternion.slerpQuaternions(last.q, last.b, k); camera.fov = last.fov + (camera.fov - last.fov) * k; camera.updateProjectionMatrix();
     },

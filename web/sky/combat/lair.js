@@ -10,7 +10,8 @@ import { lairSpot } from './profile_open.js';
 export const NOTICE = 7.5, SIGN = .9, KEEPS = 11, ASK = 24, BODY = 2.8; // metres it sees you; seconds of its sign; you are out of it again; a ticket is asked; half of its body
 export const AGAIN = 600; // seconds a beaten one stays away or leaves you alone; whoever sails off and comes back finds it there again
 export const FAR_TOO_STRONG = 10; // so many levels above you it leaves the first blow to you
-export function createLair({ C, p, land, tickets, hero, sees, reach, clock, enters = () => false }) { // enters(id): it has an entrance of its own (entrance.js): no sign first, it sleeps until that begins
+export function createLair({ C, p, land, tickets, hero, sees, reach, clock, enters = () => false, stands = g => g.team[0][1] }) { // stands(g): the level it has for you now (echo/rules/story_form.js)
+  // enters(id): it has an entrance of its own (entrance.js): no sign first, it sleeps until that begins
   const all = (C.guards || []).filter(g => g.giant).map(g => ({ ...g, at: lairSpot(g) }));
   let eye = null, still = 0, asked = 0, T = 0; const beaten = new Map(); // id -> when it may fight again
   const keeps = g => g.notice ? g.notice + 3 : KEEPS; // a guard of a land can bring its own notice and begins (places/bellwater.js)
@@ -21,8 +22,8 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock, ente
     for (const q of all) { const k = flat(q); if (k < d && Math.abs(p.y - q.at.y) < 4) { d = k; g = q; } }
     const B = g && (!(beaten.get(g.id) > T) && L.body(g.id) || too && L.lent?.(g.id)); return B ? { g, B, d } : null;
   }
-  const bowed = g => !g.begins && !g.wild && land().bowed(g.id); // only the five bow and are yours; who lives outside (wild: the empress, Warlord Ashyoke) comes at you again once AGAIN is over
-  const mood = id => { const g = all.find(q => q.id === id), L = land(); if (!g || !L || turns(id)) return null; return bowed(g) || !g.begins && hero().level + FAR_TOO_STRONG < g.team[0][1] ? 'yellow' : 'red'; };
+  const bowed = g => !g.begins && !g.wild && land().bowed(g.id); // only the five bow and are yours; who lives outside (wild: the empress, 牛肉面) comes at you again once AGAIN is over
+  const mood = id => { const g = all.find(q => q.id === id), L = land(); if (!g || !L || turns(id)) return null; return bowed(g) || !g.begins && hero().level + FAR_TOO_STRONG < stands(g) ? 'yellow' : 'red'; };
   const turns = id => tickets.why(id) === 'asleep';
   const ticket = g => tickets.get([g.id], clock());
   const arm = g => reach() + (bowed(g) ? 9 : BODY); // from here your blow reaches it

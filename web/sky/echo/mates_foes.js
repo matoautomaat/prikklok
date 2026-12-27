@@ -155,7 +155,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
     const E = q.E, s = strikeOf(E); if (!s || E.cue || q.over || !you) { E.strike = null; return 0; } const k = E.strike, was = k.t; k.t += dt; if (k.t > k.wind + max(k.back, (k.fly || 0) + .05)) { E.strike = null; return 0; }
     brush(); marks ||= createStrikes({ ink, lens: camera, bone: boneOf, right: () => ux.setFromMatrixColumn(camera.matrixWorld, 0), up: () => uy.setFromMatrixColumn(camera.matrixWorld, 1) });
     const far = hypot(you.x - E.x, you.z - E.z); if (was < k.wind && k.t >= k.wind && far < 30 && q.d < 40) s.kind === 'shot' ? (marks.shot(E, q.B, you, k.fly = min(.4, far / 22)), k.hit = k.wind + k.fly) : k.hit = k.wind;
-    if (k.hit && !k.done && k.t >= k.hit) { k.done = true; if (far < 30) marks.land(q.B, E, s.kind, you, s.side < 0); } return s.kind === 'shot' ? 0 : stepOf(q.B, s.kind, far) * lungeAt({ ...s, t: k.t });
+    if (k.hit && !k.done && k.t >= k.hit) { k.done = true; if (far < 30) marks.land(q.B, E, s.kind, you, s.side < 0); } return s.kind === 'shot' ? 0 : Math.min(.4, stepOf(q.B, s.kind, far)) * lungeAt({ ...s, t: k.t }); // little: the rules bring it close already
   }
 
   // WILD TOGETHER: a set of blows: every mark lands at its own moment. old: another one has begun, so what was still to land has landed, unless it was broken off
@@ -188,7 +188,7 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
     },
     draw(dt, show = true, own = false, movie = false) {
       seenFilm = movie; tick++; if (!all.size && !away.size && !still) { if (ink && kit.busy) { ink.start(low()); kit.draw(dt); ink.finish(dt); } return; }
-      const t = clock(); if (tick % 30 === 0) for (const [id, v] of away) { if (t && t > v.until) again(id); else { const o = mine(id); if (o && !o.lent && !o.inCombat && (o.wild.life == null || o.wild.id === id)) /* its next life is a new one, for everybody */ wild().lend(id, true); } } // also when it was put away and came again
+      const t = clock(); if (tick % 30 === 0) for (const [id, v] of away) { if (t && t > v.until) again(id); else { const o = mine(id); if (o && !o.lent && !o.inCombat && (o.wild.life == null || o.wild.id === id)) /* its next life is a new one, for everybody */ wild().lend(id, true, true); /* beaten, also when your own fight with it only ended after his: else the Horned Gate waits for guards that nobody sees (peak_gate.js) */ } } // also when it was put away and came again
       if (show !== shown) { shown = show; for (const S of all.values()) for (const q of S.L) { if (q.B) q.B.root.visible = show; q.bar.s.visible = false; } }
       const set = [ink, look]; ink?.start(low()); look?.start(dt, { low: low(), reduced }); // before the bodies: a giant draws its own blows while it moves
       deaths?.settle(dt); let top = 0; const cam = camera.position, dot = 2 * Math.tan((camera.fov || 50) * PI / 360) / (w.renderer.domElement.clientHeight || 800);

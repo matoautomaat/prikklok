@@ -32,19 +32,30 @@ export function chooseTier(sums, { touch = false, memory = 8, pixels = 2e6 } = {
   return sums > 1100 * need ? 'high' : sums > 170 ? 'medium' : 'low';
 }
 
+// One heavy fight or a warm phone made the picture simpler, and that stayed for two weeks: grass and things only nearby, "I see less far". So what fell gets another chance, only when a land
+// opens (never while you play: the change is a hitch): five minutes after the first fall, a day after the second, and after the third not before it is measured again. Whoever then held it for ten minutes begins anew.
+const AGAIN = [5 * 6e4, 864e5], HELD = 6e5;
+export function risen(d, best, now) { // pure: what is known of this device -> the same, or one step richer
+  const i = TIERS.indexOf(d.tier); if (i < 0 || i >= TIERS.indexOf(best) || d.lost || !(now - d.at >= (AGAIN[(d.falls || 1) - 1] ?? Infinity))) return d; // lost: its memory was full, that is no question of speed
+  return { ...d, tier: TIERS[i + 1], step: 0, falls: d.falls || 1, up: now };
+}
+export const fallen = (d, tier, now) => ({ ...d, v: 3, tier, step: 0, at: now, falls: d.up && now - d.up < HELD ? (d.falls || 1) + 1 : 1, up: 0 });
 export function deviceTier(touch) {
-  const d = read(); if (d.v === 3 && TIERS.includes(d.tier) && Date.now() - d.at < 14 * 864e5) return d.tier; // every two weeks again
+  const about = { touch, memory: navigator.deviceMemory || 8, pixels: innerWidth * innerHeight * Math.min(2, devicePixelRatio || 1) ** 2 };
+  const d = read(); if (d.v === 3 && TIERS.includes(d.tier) && Date.now() - d.at < 14 * 864e5) { const r = risen(d, chooseTier(d.sums || 0, about), Date.now()); if (r !== d) write(r); return r.tier; } // every two weeks again
   let sums = 0; try { sums = strength(); } catch { /* the safe choice below */ }
-  const tier = chooseTier(sums, { touch, memory: navigator.deviceMemory || 8, pixels: innerWidth * innerHeight * Math.min(2, devicePixelRatio || 1) ** 2 });
+  const tier = chooseTier(sums, about);
   write({ v: 3, tier, sums: Math.round(sums), at: Date.now() }); return tier;
 }
+// what strength() said when it was measured, for the speed report: only with that number can the limit in chooseTier be set by real phones. Not measured (the picture was chosen by hand): undefined
+export const scoreOf = () => { const s = read().sums; return Number.isFinite(s) ? s : undefined; };
 // how sharp it could be last time: start there, so the first seconds are smooth too
 export const lastStep = tier => { const d = read(); return d.tier === tier && Number.isInteger(d.step) ? Math.max(0, Math.min(SHARP.length - 1, d.step - 1)) : 0; };
 export const keepStep = (tier, step) => write({ ...read(), v: 3, tier, step });
 // the graphics card was taken away while playing (a phone out of memory): from now on lighter pictures, two steps at most. Forgotten when it is measured again
 export const lostCard = () => { const d = read(); write({ ...d, lost: Math.min(2, (d.lost || 0) + 1) }); }, leanOf = () => read().lost || 0;
-// it turned out too heavy while playing: one step simpler, also next time
-export function lowerTier(tier) { const t = TIERS[Math.max(0, TIERS.indexOf(tier) - 1)]; write({ ...read(), v: 3, tier: t, at: Date.now() }); return t; }
+// it turned out too heavy while playing: one step simpler, also next time, until it gets another chance (risen)
+export function lowerTier(tier) { const t = TIERS[Math.max(0, TIERS.indexOf(tier) - 1)]; write(fallen(read(), t, Date.now())); return t; }
 
 // Keeps the pictures even. That comes first: a screen that shows every picture equally long feels smoother than one that is sometimes faster.
 // The screen has its own rhythm (60, 90 or 120 times a second); we look for the highest one this phone holds. Too slow for a while: a little

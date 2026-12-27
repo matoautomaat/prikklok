@@ -11,8 +11,8 @@ const OURS = {
 }; LONG.kiss = 1.9; for (const k of [...Object.keys(WHO), 'princess']) Object.assign(MOVES[k], OURS);
 
 // Who is made as a whole (art/sky/tales3d.py) has a box of her own; the braid princess lives in the box of the castle.
-const OWN = new Set(['sable', 'neris', 'shuo', 'juno', 'eira', 'elowen', 'maud', 'samira', 'una', 'tove']); export const packOf = k => (OWN.has(k) ? 'tales_' + k : LOOKS[k] && !WHO[k] ? 'folk' : 'tales');
-export async function people({ createFolk, w, look, kinds }) { // people out of several boxes, led as one
-  const by = new Map(); for (const k of kinds) by.set(packOf(k), [...(by.get(packOf(k)) || []), k]); const l = await Promise.all([...by].map(([pack, ks]) => createFolk({ w, look, kinds: ks, pack }))), of = Object.fromEntries([...by.values()].flatMap((ks, i) => ks.map(k => [k, l[i]])));
+const OWN = new Set(['sable', 'neris', 'shuo', 'juno', 'eira', 'elowen', 'maud', 'samira', 'una', 'tove', 'orin', 'kael', 'vesperman' /* men.js */]); export const packOf = k => (OWN.has(k) ? 'tales_' + k : LOOKS[k] && !WHO[k] ? 'folk' : 'tales');
+export async function people({ createFolk, w, look, kinds, along }) { // people out of several boxes, led as one. along: who walks with you: the demon castle does not draw the people of the island far behind you, but these it does (demon/way.js)
+  const by = new Map(); for (const k of kinds) by.set(packOf(k), [...(by.get(packOf(k)) || []), k]); const l = await Promise.all([...by].map(([pack, ks]) => createFolk({ w, look, kinds: ks, pack }))), of = Object.fromEntries([...by.values()].flatMap((ks, i) => ks.map(k => [k, l[i]]))); if (along) for (const F of l) F.group.userData.along = true;
   return { all: l, make: (k, o) => of[k].make(k, o), show(on) { for (const F of l) F.group.visible = on; }, update(dt) { for (const F of l) F.update(dt); }, dispose() { for (const F of l) F.dispose(); } };
 }

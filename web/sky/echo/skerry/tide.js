@@ -1,15 +1,16 @@
 // The great Ebbstone Coast, the Ebb Rocks: a warm sea that comes in over the low ways and draws back, again and again. It never takes you by surprise: as long as you
-// are out there it stays out, and whoever waits on the shore waits ten seconds at most. Where the ways lie: EBB in places/skerry_plan.js. Only a picture and one soft
+// or a friend are out there it stays out, and whoever waits on the shore waits less than twenty seconds. All phones see the same sea: it follows the clock of the service. Where the ways lie: EBB in places/skerry_plan.js. Only a picture and one soft
 // wall of surf (C.surf); no score, no harm, nothing to lose.
-//   const D = createTide(X)     D.update(dt)     D.k how far it is in, 0..1     D.dispose()
+//   const D = createTide(X)     D.update(dt)     D.mate(F) a friend, each time he is drawn     D.k how far it is in, 0..1     D.dispose()
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { EBB } from '../../places/skerry_plan.js';
 import { ebbAt } from '../../places/skerry_ground.js';
 const { PI, sin, cos, hypot, min, max, abs } = Math, soft = (a, b, v) => { v = max(0, min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
-const MID = { x: 256, z: 42, dir: PI * .39 }, TO = 230, OUT = 48, IN = 26, TURN = 7, WAIT = 9; // seconds it stays out, stays in, takes to turn; and at most when somebody waits
+const MID = { x: 256, z: 42, dir: PI * .39 }, TO = 230, OUT = 40, IN = 10.5, TURN = 7, ROUND = OUT + IN + 2 * TURN; // seconds it stays out, stays in, takes to turn; the round begins when it is out
+export const tideAt = s => { const q = ((s % ROUND) + ROUND) % ROUND; return max(0, min(1, (q - OUT) / TURN, (ROUND - q) / TURN)); }; // how far it is in, 0..1, at that second of the clock
 const BOX = { x: 206, z: -8, w: 104 }; // the piece of which the picture knows how deep it is
 export function createTide(X) {
-  const { C, w, me, ui, t, save } = X, look = w.look, low = w.tier === 'low', land = C.solids[0], told = k => save.told('sk.' + k), P = [], K = [], I = [], na = low ? 40 : 60, nr = low ? 9 : 14;
+  const { C, w, me, ui, t, save, store } = X, look = w.look, low = w.tier === 'low', land = C.solids[0], told = k => save.told('sk.' + k), P = [], K = [], I = [], na = low ? 40 : 60, nr = low ? 9 : 14;
   for (let j = 0; j <= nr; j++) for (let i = 0; i <= na; i++) { const a = MID.dir + (i / na * 2 - 1) * PI, u = j / nr, r = TO * u * u, side = abs(a - MID.dir), x = MID.x + sin(a) * r, z = MID.z + cos(a) * r; P.push(x, 0, z); K.push(r, max(1 - soft(1.95, 2.45, side), 1 - soft(44, 72, r))); }
   for (let j = 0; j < nr; j++) for (let i = 0; i < na; i++) { const p = j * (na + 1) + i, q = [p, p + 1, p + na + 1, p + na + 2]; if (!q.some(v => K[v * 2 + 1] > 0) || q.every(v => land.sd(P[v * 3], P[v * 3 + 2]) < -5 && C.ground(P[v * 3], P[v * 3 + 2]) > -.2)) continue; if (j) I.push(p, p + na + 1, p + 1); I.push(p + 1, p + na + 1, p + na + 2); }
   const g = new T.BufferGeometry(); g.setIndex(I); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aK', new T.Float32BufferAttribute(K, 2));
@@ -31,20 +32,20 @@ export function createTide(X) {
         c = mix(c, vec3(1.0, 1.0, 0.98), clamp(foam, 0.0, 1.0)); float light = mix(1.0, 0.27, skNight); c = mix(c * light, c * light * vec3(0.72, 0.86, 1.15), skNight);
         float al = max(mix(0.45, 0.95, smoothstep(0.0, 0.9, deep)), clamp(foam, 0.0, 1.0)); gl_FragColor = vec4(skFog(c, vec3(vW.x, 0.0, vW.z)), al * vK.y * (1.0 - smoothstep(150.0, 222.0, vK.x))); ${look.glsl.end} }` });
   const o = new T.Mesh(g, m); o.name = 'tide sea'; o.renderOrder = 1; o.matrixAutoUpdate = o.frustumCulled = false; o.visible = false; w.scene.add(o);
-  const box = new T.Box3(new T.Vector3(MID.x - 80, -2, MID.z - TO), new T.Vector3(MID.x + TO, 0, MID.z + TO)), eye = new T.Frustum(), pv = new T.Matrix4(); let k = 0, to = 0, left = OUT, seen = false;
-  const before = EBB.ways.slice(0, 2).some.bind(EBB.ways.slice(0, 2)), out = () => { // on a rock or a way, and past the surf: on the shore side of it you are not out there
+  const box = new T.Box3(new T.Vector3(MID.x - 80, -2, MID.z - TO), new T.Vector3(MID.x + TO, 0, MID.z + TO)), eye = new T.Frustum(), pv = new T.Matrix4(); let k = 0, was = 0, age = 0, off = 0, seen = false; const mates = new Map(), clock = () => (store?.now ? store.now() / 1000 : age) + off;
+  const before = EBB.ways.slice(0, 2).some.bind(EBB.ways.slice(0, 2)), out = (me) => { // on a rock or a way, and past the surf: on the shore side of it you are not out there
     const e = ebbAt(me.x, me.z); return !!e && (e.rock > .2 || e.way > .5 && me.y < -.5) && !before(([, [a, b], [c, d]]) => hypot(me.x - a, me.z - b) < 13 && (me.x - a) * (c - a) + (me.z - b) * (d - b) < 0);
   };
   return {
-    o, get k() { return k; }, get level() { return EBB.low + (EBB.high - EBB.low) * k; }, get out() { return out(); }, turn(v) { to = v; left = v ? IN : OUT; },
+    o, get k() { return k; }, get level() { return EBB.low + (EBB.high - EBB.low) * k; }, get out() { return out(me); }, turn(v) { off = 0; off = (v ? OUT : -TURN) - clock() % ROUND; }, mate(F) { mates.set(F, age); }, // turn: for the tests and the pictures
     update(dt) {
       const d = hypot(me.x - MID.x, me.z - MID.z); U.uT.value += dt; o.visible = d < 190 && eye.setFromProjectionMatrix(pv.multiplyMatrices(w.camera.projectionMatrix, w.camera.matrixWorldInverse)).intersectsBox(box);
-      const there = out(), waits = !there && C.surf.some(s => hypot(me.x - s.x, me.z - s.z) < 9); left -= dt;
-      if (there) { to = 0; left = max(left, 12); } else if (waits && to) left = min(left, WAIT); else if (waits && k < .05) left = max(left, 6); // who stands before a bare path gets the time to go
-      if (left <= 0) { to = to ? 0 : 1; left = to ? IN : OUT; } k = max(0, min(1, k + (to ? 1 : -1) * dt / TURN)); U.uY.value = this.level + .035 * sin(U.uT.value * .9); // all of it by the same slow breath
+      age += dt; const there = out(me), waits = !there && C.surf.some(s => hypot(me.x - s.x, me.z - s.z) < 9); let held = there; for (const [F, at] of mates) if (age - at > 2) mates.delete(F); else held ||= out(F);
+      const to = held ? 0 : tideAt(clock()), v = dt / (there ? 3 : TURN) * 1.02; k = to > k ? min(to, k + v) : max(to, k - v); // whoever is out there keeps it away; after that it finds the clock again
+      U.uY.value = this.level + .035 * sin(U.uT.value * .9); // all of it by the same slow breath
       for (const s of C.surf) s.gone = there || k < .35;
       if (waits && k > .6 && !told('flood')) { save.tell('sk.flood'); ui.say(t('sk.flood'), { icon: 'paw', ms: 3400 }); } if (waits && seen && k < .3 && !told('ebb')) { save.tell('sk.ebb'); ui.say(t('sk.ebb'), { icon: 'paw', ms: 3000 }); } if (waits && k > .6) seen = true;
-      if (waits && to !== this.was) { this.was = to; X.sound?.play?.('surf', { vol: .5 }); }
+      { const way = k > was ? 1 : k < was ? -1 : 0; was = k; if (way && way !== this.way && waits) X.sound?.play?.('surf', { vol: .5 }); if (way) this.way = way; }
     },
     dispose() { for (const s of C.surf) s.gone = true; o.removeFromParent(); g.dispose(); m.dispose(); map.dispose(); },
   };

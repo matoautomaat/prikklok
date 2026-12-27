@@ -117,6 +117,9 @@ const S = {
   wall: [0.46, 0.42, () => [thud(170, 1, 0.1), N({ d: 0.05, f: 1100, f2: 500, g: 0.9, c: 2.6 }), tick(6, 0, 0.12, 1600, 4200, 0.4), air({ t: 0.03, d: 0.34, f: 800, f2: 2600, p: 0.6, g: 0.65, a: 0.03 })], 3],
   touch: [0.24, 0.2, () => [N({ d: 0.05, f: 900, f2: 400, g: 1, c: 2.4 }), thud(160, 0.4, 0.07), air({ d: 0.16, f: 2200, f2: 1300, g: 0.35 })], 2],
   mantle: [0.34, 0.42, () => [N({ d: 0.05, f: 700, g: 0.9, c: 2.8 }), N({ t: 0.09, d: 0.05, f: 820, g: 0.8, c: 2.8 }), air({ t: 0.1, d: 0.28, f: 600, f2: 1500, g: 0.6 }), air({ t: 0.1, d: 0.16, f: 1300, g: 0.16, a: 0.04 })], 2],
+  // PRINCESS WINGS: ice that opens: a breath of air, and small glass bells that run up; shut: two of them down
+  wings_glide: [0.42, 1.1, () => [air({ d: 0.34, f: 420, f2: 1500, g: 0.9, a: 0.07 }), many(6, (i) => M({ t: 0.03 + i * 0.045, f: 1320 * [1, 1.125, 1.335, 1.5, 1.78, 2][i] * rnd(0.995, 1.005), r: GLASS, k: 0.34, g: 0.17, a: 0.004 })), many(3, (i) => air({ t: 0.42 + i * 0.4, d: 0.24, f: 380, f2: 620, g: 0.5 - i * 0.13, a: 0.08 })), air({ t: 0.2, d: 0.8, f: 3800, f2: 5200, g: 0.12, a: 0.2 })], 2],
+  wings_fold: [0.26, 0.5, () => [air({ d: 0.2, f: 1100, f2: 420, g: 0.6, a: 0.02 }), M({ t: 0.02, f: 1760, r: GLASS, k: 0.2, g: 0.14 }), M({ t: 0.1, f: 1320, r: GLASS, k: 0.26, g: 0.16 })], 2],
   glide: [0.5, 0.7, () => [N({ d: 0.13, f: 240, f2: 520, q: 0.8, g: 1.2, a: 0.02, c: 1.6 }), N({ t: 0.05, d: 0.06, f: 900, q: 0.9, g: 0.9, c: 2 }), M({ t: 0.02, f: 620, r: HOLLOW, k: 0.05, g: 0.35 }), M({ t: 0.09, f: 780, r: HOLLOW, k: 0.05, g: 0.3 }), many(3, (i) => N({ t: 0.16 + i * 0.1, d: 0.09, f: 520 - i * 60, q: 0.8, g: 0.4 - i * 0.1, a: 0.02 })), air({ t: 0.08, d: 0.55, f: 1100, f2: 2100, g: 0.4, a: 0.1 })], 2],
   fold: [0.32, 0.32, () => [N({ d: 0.12, f: 700, f2: 280, q: 0.8, g: 1, a: 0.02 }), M({ t: 0.07, f: 700, r: HOLLOW, k: 0.05, g: 0.45 }), air({ d: 0.2, f: 2000, f2: 900, g: 0.4 })], 2],
   lift: [0.56, 1.3, () => [air({ d: 1.15, f: 500, f2: 3000, p: 0.7, g: 1, a: 0.12, c: 1.4 }), N({ d: 1, f: 4200, f2: 5600, q: 0.6, g: 0.4, a: 0.06, c: 1.6, w: 9, wd: 0.3 }), thud(110, 0.8, 0.22), T({ d: 0.8, f: 170, f2: 420, g: 0.1, a: 0.2, h: [1, 0.3] })], 2, false, 0.15],
@@ -271,7 +274,7 @@ function bakery(done) {
 
 export function createAudio(testCtx) {
   let ctx = null, timer = 0, bakeTimer = 0, bakeTimer2 = 0, dead = false, unlockAt = -1e9, sleepT = 0;
-  let sfxV = 1, musV = 0.8, full = 0.4, fullAt = -9, energy = 0, gladT = -99, coinT = -9, coinN = 0, goodT = -9, goodN = 0;
+  let sfxV = 1, musV = 0.8, low = 1, full = 0.4, fullAt = -9, energy = 0, gladT = -99, coinT = -9, coinN = 0, goodT = -9, goodN = 0;
   let G = null; // graph
   const bufs = new Map(), voices = [], notes = [], loops = new Map(), TOP = 24; // sounds, notes and loops together; the notes leave two places free
   const HUSH = new Set(), band = createBand(), WISH = { mode: '', area: 'camp', phase: 'noon', weather: 'clear', full: 0.4 }, M = { on: false, ready: false, at: 0 }, NONE = {};
@@ -485,7 +488,7 @@ export function createAudio(testCtx) {
     },
     set({ sfx, music } = {}) {
       sfxV = clamp(num(sfx, sfxV), 0, 1); musV = clamp(num(music, musV), 0, 1);
-      if (G) { glide(G.sfx.gain, sfxV); glide(G.amb.gain, sfxV); glide(G.sfxWet.gain, sfxV); glide(G.mus.gain, musV); glide(G.musOut.gain, musV); }
+      if (G) { glide(G.sfx.gain, sfxV); glide(G.amb.gain, sfxV); glide(G.sfxWet.gain, sfxV); glide(G.mus.gain, musV * low); glide(G.musOut.gain, musV * low); }
     },
     play(name, o) {
       if (Object.hasOwn(TUNES, name)) return tune(name, o); if (o?.species && KINDS.includes(name)) return creature(name, o, U.p); if (name === 'land') return on(name, null, o);
@@ -495,7 +498,8 @@ export function createAudio(testCtx) {
     on, flow, voice, grunt,
     get tap() { return awake() ? { ctx, sfx: G.amb, wet: G.sfxWet, mus: G.mus, musWet: G.musWet, loud: sfxV, music: musV } : null; }, // for the sounds of one place (echo/resto_sound.js): where they go in; null while nothing may sound
     step(surface, o) { if (G) U.foot = ctx.currentTime; U.side = -U.side; stepOn(U.p ? floorAt(U.p, surface) : floorKind(surface), { pan: U.side * 0.07, ...o }); },
-    hush(k = 1, s = .3) { if (G) { const p = G.duck.gain; p.cancelScheduledValues(ctx.currentTime); p.setTargetAtTime(.86 * k, ctx.currentTime, s); } }, // FINALE: the music steps back for a film; hush() gives it back
+    dip(k = 1, s = .17) { low = k; if (G) { glide(G.mus.gain, musV * low, s); glide(G.musOut.gain, musV * low, s); } }, // all music steps back under a great spell (combat/sound_above.js); dip() gives it back
+    dim(k = 1, s = .3) { if (G) { const p = G.duck.gain; p.cancelScheduledValues(ctx.currentTime); p.setTargetAtTime(.86 * k, ctx.currentTime, s); } }, // FINALE: the music steps back for a film; dim() gives it back. Not hush: that is the silence of a place, below
     quiet: false, // true: this place has a sound of its own, the calm music waits (echo/lands_sound.js); a battle still has its music
     hush(on, who = 'place', keep = false) { const was = HUSH.size > 0; if (on) HUSH.add(who); else HUSH.delete(who); if (was === HUSH.size > 0) return; this.quiet = !was; if (!keep) this.music(was ? 'walk' : 'off'); }, // more than one may ask for silence: the music of the land waits for the last of them
     music(mode) {
@@ -507,7 +511,8 @@ export function createAudio(testCtx) {
     sky(o) { if (!o) return; WISH.phase = o.phase || 'noon'; WISH.weather = o.weather || 'clear'; skyK = clamp(num(o.k, 0.5), 0, 1); },
     wind(v) { if (!G) return; const w = clamp(num(v, 0), 0, 1); blow(w); if (!w) for (const k of ['flap', 'hum', 'scrape', 'swish', 'steam']) hold(k, 0); },
     suspend() { if (!ctx || offline || dead || sleepT) return; if (G) glide(G.out.gain, 0, 0.012); sleepT = setTimeout(() => { sleepT = 0; if (ctx) ctx.suspend().catch(() => {}); }, 60); },
-    resume() { if (!ctx || dead) return; clearTimeout(sleepT); sleepT = 0; if (!offline && ctx.state !== 'running') ctx.resume().catch(() => {}); boot(); glide(G.out.gain, 1, 0.02); },
+    resume() { if (!ctx || dead) return; const awake_ = ctx.state === 'running' && !sleepT; clearTimeout(sleepT); sleepT = 0; if (!offline && ctx.state !== 'running') ctx.resume().catch(() => {}); boot(); if (!awake_ || ctx.currentTime > api.fades) glide(G.out.gain, api.faded, 0.02); }, // a tap in the middle of a fade does not break it off
+    faded: 1, fades: 0, fade(k = 1, s = 1.2) { api.faded = k; if (!G) return; const p = G.out.gain, t = ctx.currentTime; api.fades = t + s; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(k, t + s); }, // everything together, slowly: the dark before a film (echo/snow/curtain.js)
     close() { dead = true; if (doc) for (const k of TOUCH) doc.removeEventListener(k, wake, { capture: true }); clearInterval(timer); if (worker) worker.terminate(); worker = null; clearTimeout(bakeTimer); clearTimeout(bakeTimer2); clearTimeout(throat.timer); clearTimeout(sleepT); if (ctx && ctx.close && !offline) ctx.close().catch(() => {}); ctx = G = null; M.on = false; bufs.clear(); jobs.clear(); loops.clear(); todo.length = 0; },
   };
   if (testCtx) { ctx = testCtx; api.test = { pump(t) { hall(); pump(t); ambient(); calm(); }, names: all, voices, notes, loops, band, wish: WISH, live: () => live(ctx.currentTime, 0.001), near: () => [U.fall, U.brook], bake() { const r = {}; for (const j of [...todo]) { const t = performance.now(); need(j.id, true); r[j.id] = performance.now() - t; } todo.length = 0; return r; }, bytes: () => [...bufs.values()].reduce((n, b) => n + (b.buf ? b.buf.length * b.buf.numberOfChannels * 4 : (b.chans || []).reduce((m, c) => m + c.byteLength, 0)), 0), sizes: () => [...bufs].map(([k, b]) => [k, b.buf ? b.buf.length * b.buf.numberOfChannels * 4 : (b.chans || []).reduce((m, c) => m + c.byteLength, 0)]), left: () => jobs.size }; boot(); }

@@ -11,6 +11,7 @@ import { PARTY, ORDER, NAME, COLOURS, ROUNDS, wheel, say as words } from './list
 import { createMatch, advance } from './match.js';
 import { HZ, places } from './rules/kit.js';
 import { createThumbs } from './hands.js';
+import { createWall } from '../games/clock.js';
 import { createSound } from './sound.js';
 import { createFx } from './fx.js';
 import { createActors, createRings, createPuffs } from './actors.js';
@@ -62,7 +63,7 @@ export function createParty(X, { door = () => null, stamp = () => false } = {}) 
   }
   const later = ms => { if (R.at != null) R.at += ms; }; // as long as there is no start yet (the game is still loading) there is nothing to move: null + 33 would be a start long ago
   let jolt = 0, joltT = 0; // the camera is hit (env.kick)
-  const nowMs = () => (R?.net ? common() : clock * 1000);
+  const wall = createWall(), nowMs = () => (R?.net ? common() : clock * 1000);
   async function round(o) {
     const S = R; drop(); endBar(); S.view?.stop(); Object.assign(S, o, { M: null, view: null, over: 0, done: false, shown: null, phase: '', heat: false, begun: false, busy: 0, stop: false, spun: o.quick || !S.party ? 0 : WHEEL }); S.at = o.at ?? null; dom.sun.hidden = true; thumbs.set('tap', '', false); chips(); const nr = S.r;
     let got; try { got = await game(o.g); } catch (e) { console.warn('sky: no party game', e); if (R === S && S.r === nr) { ui.say(say('failed')); close(); } return; } if (dead || R !== S || S.r !== nr) return;
@@ -95,10 +96,10 @@ export function createParty(X, { door = () => null, stamp = () => false } = {}) 
     const A = R.actors.act; A.forEach((a, i) => { const q = s.p[i], [x, z] = at(i, k); Object.assign(a, { x, z, y: 0, s: SIZE, roll: 0, pitch: 0, anim: null, face: undefined, on: true, ring: true, lift: 0, hit: q.h, vx: q.vx, vz: q.vz }); const d = Math.atan2(Math.sin(q.a - a.yaw), Math.cos(q.a - a.yaw)); a.yaw += d * (1 - Math.exp(-dt * 14)); }); R.view.v.draw(s, s.t - 1 + k, dt, A); R.view.rings.draw(A); R.view.puffs.update(dt); if (R.view.there) R.actors.pose(R.view.St, dt, time); else { R.scene = R.hall; stand(dt, 'cover'); }
   }
   function update(dt) {
-    rooms()?.tick(); if (!layer) return; dt = Math.min(dt, 0.1); time += dt; if ((noteT -= dt) < 0) dom.note.classList.add('is-off'); if (!sheet || R?.net) clock += dt; dom.w = layer.clientWidth; dom.h = layer.clientHeight; dom.ask.style.visibility = room?.people().length && !(R?.phase === 'play') ? '' : 'hidden'; if (!R?.hall) return;
-    if (!R.shown_) { if (((R.dark = (R.dark || 0) + dt) < (R.net ? 6 : PATIENCE) && !here(R.hall)) || R.actors.waiting && R.dark < 6) { R.scene = null; if (!R.net) later(dt * 1000); return; } R.shown_ = true; } // until the plaza is there you still see the park, never an empty sky
+    rooms()?.tick(); const real = wall.tick(); /* by the wall, not by the pictures: a slow phone plays as fast */ if (!layer) return; dt = Math.min(dt, 0.1); time += dt; if ((noteT -= dt) < 0) dom.note.classList.add('is-off'); if (!sheet || R?.net) clock += real; dom.w = layer.clientWidth; dom.h = layer.clientHeight; dom.ask.style.visibility = room?.people().length && !(R?.phase === 'play') ? '' : 'hidden'; if (!R?.hall) return;
+    if (!R.shown_) { if (((R.dark = (R.dark || 0) + dt) < (R.net ? 6 : PATIENCE) && !here(R.hall)) || R.actors.waiting && R.dark < 6) { R.scene = null; if (!R.net) later(real * 1000); return; } R.shown_ = true; } // until the plaza is there you still see the park, never an empty sky
     if (!R.view) { R.scene = R.hall; stand(dt, 'wheel'); return; } const there = here(R.view); // the round waits for its stage, however slow the phone is; never a game in an empty sky. With friends the clock cannot stand still: then you see the plaza until it is there
-    if (!R.net && !R.begun && (!there || R.actors.waiting && R.busy < 8)) { if ((R.busy += dt) > PATIENCE) { ui.say(say('failed')); close(); return; } later(dt * 1000); } else R.begun = true;
+    if (!R.net && !R.begun && (!there || R.actors.waiting && R.busy < 8)) { if ((R.busy += dt) > PATIENCE) { ui.say(say('failed')); close(); return; } later(real * 1000); } else R.begun = true;
     const T = (nowMs() - R.at) / 1000, a = R.spun, b = a + (R.quick ? 0 : RULE), c = b + COUNT, M = R.M;
     if (T < a) { if (phase('wheel')) { sound.play('plaza'); } spin(T, a); stand(dt, 'wheel'); R.scene = R.hall; return; }
     if (!R.over) R.scene = R.view; dom.sun.hidden = dom.sun.hidden || !R.over;
@@ -113,7 +114,7 @@ export function createParty(X, { door = () => null, stamp = () => false } = {}) 
   const mark = () => { const a = R.actors.act[R.mine]; dom.you.style.transform = spot(a.x, a.y + (R.view.v.above ?? 2.5) * a.s, a.z, dom.row.offsetTop + dom.row.offsetHeight + 34) + ' translate(-50%, -100%)'; }; // never under the scores
   function finish() { // who won, once
     if (R.done) return; R.done = true; phase('end'); big(''); const s = R.M.s, last = R.party && R.r % ROUNDS === 0; let pl = (R.G.places || places)(s.pts, s); R.crowns = R.crowns.map((v, i) => v + (pl[i] === 1 ? 1 : 0)); R.score = R.score.map((v, i) => v + 4 - pl[i]); R.M.bots.forEach((v, i) => { R.seats[i].away = v && i !== R.mine; }); if (last) pl = places(R.crowns.map((v, i) => v * 100 + R.score[i])); R.place = pl; R.shown = last; const first = pl.map((v, i) => (v === 1 ? i : -1)).filter(i => i >= 0), me = first.includes(R.mine); let k = 0; R.stand = Array(4); for (let p = 1; p < 5; p++) pl.forEach((v, i) => { if (v === p) R.stand[i] = k++; });
-    dom.sun.hidden = false; const st = on.gate && !R.stamped && stamp(on.gate); R.stamped = true; dom.sun.innerHTML = `${esc(first.length > 1 && me ? say('both') : me ? say('youwin') : say(first.length > 1 ? 'win' : 'wins', { n: first.map(i => R.seats[i].name).join(' & ') }))}<small>${esc(last ? nameOf('party') : nameOf(R.g))}${st ? '<br>' + say('stamp') : ''}</small>`; dom.time.hidden = true; if (R.party) score(R.crowns.map(v => '♛' + v)); sound.win(me); setTimeout(() => R && sound.play('plaza'), 1300); first.forEach(i => sound.voice(i, 'wee')); R.party_ = 0;
+    dom.sun.hidden = false; const st = on.gate && !R.stamped && stamp(on.gate); R.stamped = true; dom.sun.innerHTML = `${esc(first.length > 1 && me ? say('both') : me ? say('youwin') : say(first.length > 1 ? 'win' : 'wins', { n: first.map(i => R.seats[i].name).join(' & ') }))}<small>${esc(last ? nameOf('party') : nameOf(R.g))}${st ? '<br>' + say('stamp') : ''}</small>`; dom.time.hidden = true; if (R.party) score(R.crowns.map(v => '♛' + v)); sound.win(me); const round = R; setTimeout(() => R === round && R.over && sound.play('plaza'), 1300); first.forEach(i => sound.voice(i, 'wee')); R.party_ = 0;
   }
   function spin(T, a) { const i = ORDER.indexOf(R.g), k = Math.min(1, T / (a - 0.9)), u = 1 - (1 - k) ** 3, PIECE = Math.PI * 2 / ORDER.length, end = i * PIECE + Math.PI * 6; R.hall.turn.rotation.z = end * u; const n = Math.floor(end * u / PIECE); if (n !== R.tick) { R.tick = n; if (k < 1) sound.tick(); } if (k >= 1) { if (dom.bigText !== nameOf(R.g)) { big(nameOf(R.g), true); sound.gold(); } } else big(''); }
   const show = [, ['cheer', 'dance1'], ['laugh', 'dance2'], ['wave', 'laugh'], ['sad', 'wave']]; // the winner dances, who came last is a good loser

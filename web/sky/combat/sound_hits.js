@@ -2,10 +2,12 @@
 // of, the ring of the blade, a low knock for a heavy one, a little of the element, and the small cry of that one kind.
 // The samples are made while the two of you stand ready, one a picture, so nothing has to be worked out during a blow.
 //   cue(event, fight) -> true when it took care of the sound   ready(fight)   update(fight, still) every picture   stop()
+import { great, OWN } from './sound_above.js';
 import { KINDS, KIND_OF } from './view_strike.js'; // STRIKES
 import { MATTER, kindOf } from './view_impact.js';
 import { DEEP, TOGETHER, greatOf } from './view_force.js';
 import { styleOf } from './view_death.js';
+import { EVEN } from './sound_strike.js'; // STRIKES
 import { FALLS } from './sound_death.js'; // DEATHS
 import { ELEMENTS, RATE, SAMPLES, VOICE } from './sound_hit_made.js';
 import { away } from './sound_away.js';
@@ -61,7 +63,9 @@ export function hits(audio) {
     if (away.feed('hit', queue, out, { key: q => q[0], how: q => q[2], has: k => store.has(k), put: (q, d) => home0 && buffer(q[0], () => d) })) return;
     const t = performance.now(); do { const [k, f] = queue.shift(); buffer(k, f); } while (queue.length && performance.now() - t < 3); // never more than one over three thousandths of a second
   }
+  let part = 1, struck = -9; // ABOVE: the blows of your own great spell fall softer, or they would lie over its sound (sound_above.js)
   function sound([key, make], vol, lag = 0, rate = 1) {
+    vol *= part;
     if (key[0] === 'v' && !store.has(key) && (out.has(key) || away.on && queue.some(q => q[0] === key))) return false; // its cry is still being made: one silent blow, no hiccup
     const buf = buffer(key, make); if (!buf || !(vol > 0)) return false;
     const c = home0, now = c.currentTime; for (let i = live.length - 1; i >= 0; i--) if (live[i].end < now) live.splice(i, 1);
@@ -82,9 +86,10 @@ export function hits(audio) {
   // STRIKES: a plain blow on you, or a shot that leaves: short, dull, softer than any ability
   function plain(e) {
     const tap = open(); if (!tap) return; line(tap); const kind = e.type === 'shot' ? 'fly' : KINDS.includes(e.kind) ? e.kind : KIND_OF[e.from?.species] || 'bite';
-    sound(recipes.strike(kind, pick('k' + kind, 2)), (kind === 'fly' ? .3 : .55) * (e.far || 1), 0, .95 + random() * .1);
+    sound(recipes.strike(kind, pick('k' + kind, 2)), (kind === 'fly' ? .3 : .55) * EVEN[kind] * (e.far || 1), 0, .95 + random() * .1);
   }
-  function cue(e, F) {
+  function cue(e, F) { const now = home0?.currentTime ?? 0, own = e.type === 'hit' && e.skill && great(e.skill); if (own) struck = now; part = own || (e.type === 'stagger' || e.type === 'interrupt') && now - struck < .1 ? OWN : 1; /* he goes down by it */ const done = tell(e, F); part = 1; return done; }
+  function tell(e, F) {
     if (e.type === 'struck' || e.type === 'shot' && e.fly > 0) { plain(e); return true; } if (e.type === 'strike' || e.type === 'hurt' && e.normal) return true; // STRIKES
     if (!['hit', 'hurt', 'interrupt', 'stagger', 'death', 'mood'].includes(e.type)) return false;
     const tap = open(); if (!tap) return false; line(tap); if (!store.has('low')) return false;
@@ -112,7 +117,7 @@ export function hits(audio) {
     if (e.combo && w.ring) sound(recipes.ring(e.combo), w.ring, 0, .97 + random() * .06);
     if (w.low) sound(recipes.low(), w.low); if (w.tock) sound(recipes.tock(), w.tock); if (w.snap && kind !== 'interrupt') sound(recipes.snap(), w.snap);
     if (ELEMENTS[e.element] && kind !== 'tick') sound(recipes.element(e.element), w.element || .36, .008);
-    const great = DEEP[greatOf(e)]; if (great && !(home0.currentTime - deep < TOGETHER)) { deep = home0.currentTime; sound(recipes.low(), great[0][0], 0, great[0][1]); if (great[1]) sound(recipes.boom(), great[1][0], .01, great[1][1]); }
+    const deeps = DEEP[greatOf(e)]; if (deeps && !(home0.currentTime - deep < TOGETHER)) { deep = home0.currentTime; sound(recipes.low(), deeps[0][0], 0, deeps[0][1]); if (deeps[1]) sound(recipes.boom(), deeps[1][0], .01, deeps[1][1]); }
     if (e.crit) sound(recipes.ping(), .4, .012);
     // An animal no longer cries out with every blow (it hurt the ears): only when you break its move, when it falls down, and at its end.
     return true;

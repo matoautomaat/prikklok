@@ -140,6 +140,6 @@ def run(cook):
     """python <id>.py library cues.json out.mp3 [film.mp4 film_with_sound.mp4]"""
     global LIB
     a = sys.argv[1:]; LIB = a[0]; sheet = json.load(open(a[1])); lr = cook(sheet)
-    pcm = lr.T.astype(np.float32).tobytes()
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '96k', '-joint_stereo', '1', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', a[2]], input=pcm, check=True)
+    from even import even
+    pcm = even(lr.T, a[2], ('-fflags', '+bitexact', '-flags:a', '+bitexact')).astype(np.float32).tobytes()
     if len(a) > 4: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a[3], '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', a[4]], input=pcm, check=True)

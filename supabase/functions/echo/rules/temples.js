@@ -109,7 +109,7 @@ export const trainerTeam = (t, ease = 0, friends = 60) => t.team.slice(0, Math.m
 // what he gives when you beat him again: something small that lies in his own zone
 export function givesAgain(t) {
   const near = { meadow: 'quartz', grove: 'amber', falls: 'jade', ember: 'amber', crags: 'jade', moon: 'jade', crown: 'star' }[t.area];
-  return { easy: { dumplings: 1, stones: { [near]: 1 } }, hard: { crystals: 1, dumplings: 1, stones: { [near]: 2 } }, rare: { crystals: 1, stones: { [near]: 2, star: 1 } } }[t.rank];
+  return { easy: { stones: { [near]: 1 } }, hard: { crystals: 1, stones: { [near]: 2 } }, rare: { crystals: 1, stones: { [near]: 2, star: 1 } } }[t.rank];
 }
 // A save from before the temples: every zone where you beat somebody at the old stones is open, and all before it.
 export function roadsOf(keepers = {}) {

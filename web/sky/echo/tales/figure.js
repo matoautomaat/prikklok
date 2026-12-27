@@ -6,14 +6,14 @@ import { createFolk } from '../folk.js';
 import { bench } from '../habitat/shapes_a.js';
 import { people } from './looks.js';
 import { maker, hex, blend, pole, O, PI } from './shapes.js';
-export const WHO_WALKS = { braid: ['princess', '#e79ab0', '#fff3dc'], apple: ['sable', '#c8323e', '#fbeedd'], sea: ['neris', '#3f9f9c', '#e6fbf2'], soldier: ['shuo', '#b8392f', '#e9c36a'], frog: ['juno', '#5f9a4e', '#fff0c4'], ice: ['eira', '#8fbfe6', '#f4fbff'], thorn: ['elowen', '#a86a86', '#f3e6ea'], reader: ['maud', '#b0803c', '#fbf0d6'], carpet: ['samira', '#6a4a9c', '#f0b440'], archer: ['una', '#2f6a56', '#e9dcc0'] };
+export const WHO_WALKS = { braid: ['princess', '#e79ab0', '#fff3dc'], apple: ['sable', '#c8323e', '#fbeedd'], sea: ['neris', '#3f9f9c', '#e6fbf2'], soldier: ['shuo', '#b8392f', '#e9c36a'], frog: ['juno', '#5f9a4e', '#fff0c4'], ice: ['eira', '#8fbfe6', '#f4fbff'], thorn: ['elowen', '#a86a86', '#f3e6ea'], reader: ['maud', '#b0803c', '#fbf0d6'], carpet: ['samira', '#6a4a9c', '#f0b440'], archer: ['una', '#2f6a56', '#e9dcc0'], tove: ['tove', '#d9534a', '#f4fbff'] /* only in somebody's arms */ };
 const SAME = { happy: 'laugh', call: 'wave', hop: null };
 function brolly(a, b) { // eight ribs, two colours, a hooked stick; it opens from its top
   const m = maker(), n = 8, g = new THREE.SphereGeometry(.62, n * 2, 5, 0, PI * 2, 0, PI * .44), A = hex(a), C = hex(b); g.scale(1, .62, 1);
   m.add(g, (x, y, z, r) => blend(blend(A, C, Math.floor((Math.atan2(r.x, r.z) / PI / 2 + 1) * n) % 2 ? 1 : 0), A, 0), { at: [0, .62, 0] }); pole(m, O, '#8a5a3a', [0, -.12, 0], [0, 1.08, 0], .013, .011, 6); m.add(new THREE.TorusGeometry(.045, .012, 5, 10, PI), '#8a5a3a', { at: [.045, -.12, 0], turn: [0, 0, PI] }); return m;
 }
 export async function createFigure({ w, look = w.look, id }) {
-  const [kind, c1, c2] = WHO_WALKS[id], F = await people({ createFolk, w, look, kinds: [kind] }), P = F.make(kind), K = bench({ row: { id: 'umbrella' }, look, ground: () => 0 }), top = K.mesh(brolly(c1, c2), { name: 'her umbrella' }), root = new THREE.Group(); top.visible = false; w.scene.add(K.G); P.show(false).fade(0); P.mood('happy');
+  const [kind, c1, c2] = WHO_WALKS[id], F = await people({ createFolk, w, look, kinds: [kind], along: true }), P = F.make(kind), K = bench({ row: { id: 'umbrella' }, look, ground: () => 0 }), top = K.mesh(brolly(c1, c2), { name: 'her umbrella' }), root = new THREE.Group(); top.visible = false; w.scene.add(K.G); P.show(false).fade(0); P.mood('happy');
   let on = false, open = 0, idle = 0;
   const B = {
     root, r: .3, h: 1.62, P, id, yaw: 0, get busy() { return P.move !== 'idle'; }, get floats() { return on; },

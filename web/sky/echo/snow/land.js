@@ -7,9 +7,9 @@ import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { maker, spot, box, pole, ball, turned, lights, gem, hex, blend, ease, clamp, O } from '../tales/shapes.js';
 import { bench, clearing } from '../habitat/shapes_a.js';
 import { plumsOf } from './plants.js';
-import { H as MID } from './places.js';
+import { SHORE as MID } from './places.js';
 import { createBay, FALL } from './bay.js';
-import { LAND, LEVEL, WIDE, shore } from '../../places/skerry_bay.js';
+import { LAND, LEVEL, brim, shore } from '../../places/skerry_bay.js';
 const { sin, cos, PI, min, max, hypot, abs, atan2, sqrt, floor } = Math, TAU = PI * 2, RAD = PI / 180;
 export const H = { x: MID.x, z: MID.z }, CLEAR = { x: 0, z: 24, r: 5 }; // the open place, where she kneels
 const V = (x, y, z) => new THREE.Vector3(x, y, z), step = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, some = n => (n = sin(n * 127.1) * 43758.5453, n - floor(n)), turn = a => atan2(sin(a), cos(a));
@@ -44,9 +44,9 @@ function snowPaint(look, U) { // the snow: a coat that breaks up into patches at
   const m = look.toon({ kind: 'stone', vertexColors: true, gloss: .5 }).clone(), make = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.onBeforeCompile = function (s, r) { make.call(this, s, r); Object.assign(s.uniforms, { uC: U.castle, uW: U.wet, uGl: U.glow, uAu: U.aurora });
     s.vertexShader = s.vertexShader.replace('void main() {', 'attribute float aCov; varying float vCov; varying vec2 vL;\nvoid main() { vCov = aCov; vL = position.xz;');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform float uC, uW, uGl, uAu; varying float vCov; varying vec2 vL;\n${NOISE}void main() { float sq = .5 + .30 * n2(vL * vec2(.55, .95)) + .20 * n2(vL * 2.3 + 3.0), sE = vCov - sq * .92; if (vCov < .995 && sE < 0.0) discard;`)
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform float uC, uW, uGl, uAu; varying float vCov; varying vec2 vL;\n${NOISE}void main() { float sq = .5 + .30 * n2(vL * vec2(.21, .33)) + .12 * n2(vL * .8 + 3.0), sE = vCov - sq * .7, gr = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))); if (vCov < .995 && sE < .025 * gr) discard; // it thins out, grain by grain`)
       .replace('vec3 outgoingLight = skFog( col, skW );', `{ float d = length(vL), rp = .5 + .5 * sin(dot(vL, vec2(1.3, 3.1)) + 2.4 * n2(vL * .5)), ln = smoothstep(.72, 1.0, rp) * smoothstep(3.0, 8.0, length(vL - vec2(0.0, 17.0))); col *= mix(vec3(.86, .885, .925), vec3(1.0), skNight); float dl = .5 + .5 * n2(vL * vec2(.16, .27) + 4.0); col = mix(col, col * vec3(.62, .78, 1.0), smoothstep(.35, 1.0, dl) * .42 * smoothstep(1.0, 9.0, length(vL - vec2(0.0, 17.0)))); col = mix(col, col * vec3(.80, .88, 1.0), ln * .5);
-        col = mix(col, col * vec3(.72, .86, .98), smoothstep(.09, 0.0, sE) * step(vCov, .995) * .7);
+        col = mix(col, col * vec3(.72, .86, .98), smoothstep(.2, 0.0, sE) * step(vCov, .995) * .3);
         vec2 c = floor(vL * 7.0), f = fract(vL * 7.0) - .5; float h = fract(sin(dot(c, vec2(12.99, 78.23))) * 43758.5); float tw = step(.94, h) * smoothstep(.22, .05, length(f + (h - .98) * 9.0)) * pow(max(0.0, sin(skTime * 1.3 + h * 900.0 + dot(E.xz, vec2(31.0, 17.0)))), 6.0) * smoothstep(34.0, 8.0, length(skW - cameraPosition)); col += tw * mix(vec3(.9, .95, 1.0), vec3(.35, .5, .6), skNight);
         float ring = smoothstep(30.0, 14.0, d); vec3 honey = vec3(1.0, .72, .38), soft = vec3(.42, .68, 1.0); col += uC * ring * alb * mix(soft, honey, .5 + .5 * n2(vL * .22 + 1.0)) * mix(.06, .30, skNight);
         col += uAu * skNight * alb * mix(vec3(.10, .42, .30), vec3(.42, .16, .30), .5 + .5 * sin(vL.x * .09 + skTime * .11)) * .30; col += skNight * alb * vec3(.05, .085, .14);
@@ -101,7 +101,7 @@ function lower(scene) {
   if (!turtle) return own; turtle.updateMatrixWorld(true);
   for (const name of ['lt_shell', 'lt_growth']) for (const m of turtle.getObjectByName(name)?.children || []) {
     const P = m.geometry?.attributes.position; if (!P) continue; const was = []; back.copy(m.matrixWorld).invert();
-    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const x = v.x - H.x, z = v.z - H.z, d = hypot(x, z), a = (atan2(x, z) + TAU) % TAU, in_ = d < shore(a) + (a < LAND.to || a > TAU + LAND.from ? 7 : .3), k = in_ ? 1 : a > LAND.to - .1 && a < TAU + LAND.from + .06 ? 1 - clamp((d - WIDE - 4) / 11) : 0; if (!k || v.y < (in_ ? -3.2 : -1.6)) continue; was.push(i, P.getX(i), P.getY(i), P.getZ(i)); v.y += (-3.2 - v.y) * k * k * (3 - 2 * k); v.applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z); }
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const x = v.x - H.x, z = v.z - H.z, d = hypot(x, z), a = (atan2(x, z) + TAU) % TAU, in_ = d < shore(a) + (a < LAND.to || a > TAU + LAND.from ? 7 : .3), k = in_ ? 1 : a > LAND.to - .1 && a < TAU + LAND.from + .06 ? 1 - clamp((d - brim(a) - 3) / 9) : 0; if (!k || v.y < (in_ ? -3.2 : -1.6)) continue; was.push(i, P.getX(i), P.getY(i), P.getZ(i)); v.y += (-3.2 - v.y) * k * k * (3 - 2 * k); v.applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z); }
     if (!was.length) continue; P.needsUpdate = true; own.push(() => { for (let i = 0; i < was.length; i += 4) P.setXYZ(was[i], was[i + 1], was[i + 2], was[i + 3]); P.needsUpdate = true; });
   }
   return own;
@@ -121,6 +121,7 @@ export function createLand(K) {
   const pg = own(new THREE.InstancedBufferGeometry()); pg.setAttribute('position', new THREE.Float32BufferAttribute([-1.3, 0, -1.3, 1.3, 0, -1.3, 1.3, 0, 1.3, -1.3, 0, 1.3], 3)); pg.setIndex([0, 2, 1, 0, 3, 2]); const iP = new THREE.InstancedBufferAttribute(new Float32Array(PRINTS * 4), 4).setUsage(THREE.DynamicDrawUsage), iS = new THREE.InstancedBufferAttribute(new Float32Array(PRINTS * 3).fill(-99), 3).setUsage(THREE.DynamicDrawUsage); pg.setAttribute('iP', iP); pg.setAttribute('iS', iS); pg.instanceCount = PRINTS;
   const now = { value: 0 }, feet = new THREE.Mesh(pg, own(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { now, night: LU.night }, ...PRINT }))); feet.name = 'footprints'; feet.frustumCulled = false; feet.renderOrder = 3; G.add(feet);
   const N = 18, L = lights(B, LU, N); L.mesh.name = 'frost light'; L.mesh.renderOrder = 6; w.scene.add(G);
+  let below = null, under = false; const deep = on => { if (on === under) return; under = on; if (!below?.length) { below = []; const t = w.scene.getObjectByName('turtle'); for (const k of ['lt_limbs', 'lt_head']) { const o = t?.getObjectByName(k); if (o) below.push(o); } } for (const o of below) o.visible = !on; }; // on the shore of the bay the turtle's head and legs lie under the land: not drawn
   const rim = lower(w.scene), solid = K.solids?.add(solidsOf(at));
 
   // Tove on her dune, with the few things she has there
@@ -131,7 +132,7 @@ export function createLand(K) {
 
   const A = {
     calls: 0, tris: 0, group: G, figures, H, sea: { y: LEVEL, shore, mesh: bay.water }, // for the film
-    set(s) { if (s.stage) { stage = s.stage; const k = s.k ?? 1; castle = stage === 'castle' ? k : 0; wet = stage === 'melt' ? sin(PI * clamp(k)) ** .7 : 0; if (figures.tove) figures.tove.mood(stage === 'castle' ? 'happy' : 'open'); } return A; },
+    set(s) { if (s.stage) { stage = s.stage; const k = s.k ?? 1; castle = 0 * k; /* the palace stands far out: this water does not mirror it */ wet = stage === 'melt' ? sin(PI * clamp(k)) ** .7 : 0; if (figures.tove) figures.tove.mood(stage === 'castle' ? 'happy' : 'open'); } return A; },
     grown(k) { up = k; return A; }, // metres: how high the palace stands already, for the mirror in the water
     glow(k) { gl = clamp(k); return A; }, // 0..1: how far the light has run from where she kneels
     aurora(k) { wideTo = clamp(k); return A; }, // 0: over the headland, at night. 1: over the whole coast
@@ -142,19 +143,19 @@ export function createLand(K) {
     },
     update(dt) {
       if (dead) return; T += dt; now.value = T; const x = me.x - H.x, z = me.z - H.z, d = hypot(x, z), far = d > 52, night = LU.night.value, near = d < 46, dT = hypot(me.x - dune.x, me.z - dune.z);
-      snow.far(far); bay.update(dt, T, d); trees.far(far); stone.visible = d < 60; drift.visible = near && !K.still; feet.visible = d < 40 && next > 0; trees.o.castShadow = !low && !far; things.visible = dT < 46;
+      deep(d < 42 && me.y > -.5 && me.y < 27); snow.far(far); bay.update(dt, T, d); trees.far(far || me.y > 13 || low && me.y > 3.8 && d < 20); /* from the palace they are far below you */ stone.visible = d < 60; drift.visible = near && !K.still; feet.visible = d < 40 && next > 0; trees.o.castShadow = !low && !far; things.visible = dT < 46;
       auTo = max(wideTo, night > .35 ? 1 : 0); au += (auTo - au) * min(1, dt * .5); U.aurora.value = au * (K.still ? .8 : 1); wide.value += (wideTo - wide.value) * min(1, dt * .4); sky.visible = au * night > .02 && (d < 150 || wideTo > 0);
       U.castle.value += (castle - U.castle.value) * min(1, dt * 1.5); U.up.value = up; U.wet.value = wet; U.glow.value = gl; seam.visible = gl > .001 && d < 70;
       if (d < 38 || me.y > -3) A.prints(0, me.x, me.z, me.yaw ?? 0, dt);
       // lights: the cold flame, two columns that still drip, mist at the foot of the fall
       let j = 0; const put = q => L.set(j++, q), fx = at.x - H.x, fz = at.z - H.z, f = lit * (.8 + .12 * sin(T * 5.3) + .08 * sin(T * 8.1)); L.mesh.visible = d < 75; put({ x: fx, y: 1.12, z: fz, s: .55, c: '#dff6ff', kind: 0, a: f }); put({ x: fx, y: 1.1, z: fz, s: 1.9, c: '#7fcfff', kind: 0, a: f * (.32 + .3 * night) }); put({ x: fx, y: .12, z: fz, s: 2.6, c: '#8fd8ff', kind: 2, a: f * (.16 + .42 * night) });
       for (let i = 0; i < 3; i++) { const u = (T * .5 + i / 3) % 1; put({ x: fx + .1 * sin(T * 3 + i * 2), y: 1.1 + u * .5, z: fz + .1 * cos(T * 2.6 + i), s: .13 * (1 - u), c: '#e8fbff', kind: 0, a: f * .8 * (1 - u) }); }
-      for (let i = 0; i < 4; i++) { const a = FALL.from + (FALL.to - FALL.from) * (i < 2 ? .3 : .72), u = (T * .62 + i * .5 + (i > 1 ? .23 : 0)) % 1; put({ x: sin(a) * (WIDE + 3.6), y: -3 - 9 * u * u, z: cos(a) * (WIDE + 3.6), s: .2, c: '#e6fbff', kind: 0, a: .9 * (1 - u) }); } for (let i = 0; i < 4; i++) { const a = FALL.from + (FALL.to - FALL.from) * (i + .5) / 4; put({ x: sin(a) * (WIDE + 3.8), y: -13.5 + .5 * sin(T * .4 + i), z: cos(a) * (WIDE + 3.8), s: 4.2 + .5 * sin(T * .3 + i * 2), c: '#e4f4fb', kind: 0, a: .2 }); }
+      for (let i = 0; i < 4; i++) { const a = FALL.from + (FALL.to - FALL.from) * (i < 2 ? .3 : .72), u = (T * .62 + i * .5 + (i > 1 ? .23 : 0)) % 1; put({ x: sin(a) * (brim(a) + 1.6), y: -3 - 9 * u * u, z: cos(a) * (brim(a) + 1.6), s: .2, c: '#e6fbff', kind: 0, a: .9 * (1 - u) }); } for (let i = 0; i < 4; i++) { const a = FALL.from + (FALL.to - FALL.from) * (i + .5) / 4; put({ x: sin(a) * (brim(a) + 2.2), y: -13.5 + .5 * sin(T * .4 + i), z: cos(a) * (brim(a) + 2.2), s: 4.2 + .5 * sin(T * .3 + i * 2), c: '#e4f4fb', kind: 0, a: .2 }); }
       while (j < N) put({ a: 0 });
       if (dT < 44 && !figures.tove && !coming) coming = people().catch(e => { console.warn('sky: snow, she is not there', e?.message); }); const v = figures.tove; if (v) { v.show(dT < 50); if (dT < 50) { if (dT < 9) v.look(me.x, me.y + 1.5, me.z); else v.look(null); if ((wave_ -= dt) < 0) { wave_ = stage === 'castle' ? 7 : 24; if (dT < 22 || stage === 'castle') v.play('wave', { once: true }); } folk.update(dt); } }
       if (count-- > 0) return; count = 20; let c = 0, t = 0; G.traverseVisible(o => { if (o.isMesh || o.isPoints) { c++; if (o.isMesh) t += (o.geometry.index?.count ?? 0) / 3 * (o.geometry.isInstancedBufferGeometry ? o.geometry.instanceCount : 1); } }); A.calls = c; A.tris = t; void calls;
     },
-    dispose() { if (dead) return; dead = true; if (solid !== undefined) K.solids.drop(solid); for (const f of rim) f(); if (figures.tove) { figures.tove.show(false); folk.dispose(); figures.tove = null; } G.removeFromParent(); L.mesh.dispose?.(); B.dispose(); },
+    dispose() { if (dead) return; dead = true; deep(false); if (solid !== undefined) K.solids.drop(solid); for (const f of rim) f(); if (figures.tove) { figures.tove.show(false); folk.dispose(); figures.tove = null; } G.removeFromParent(); L.mesh.dispose?.(); B.dispose(); },
   };
   A.update(0); return A;
 }

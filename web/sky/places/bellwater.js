@@ -3,7 +3,7 @@
 // x east, z south (the wharf), y up. The road: wharf, marsh, bridge, grove, shelf, twin bells. Every step of it can be walked; whoever has the
 // chime rung gets a lift straight up, and from the tower there are two quick ways home: a rail down its back, and over the roofs with the umbrella.
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone and on the server
-import { createKit } from '../kit.js';
+import { createKit, hideFood } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js';
 import { MID, TOPR, TOPY, TEXTS as SPIRE, raise, spire } from './bellspire.js'; // the climbing rock beside the harbour
@@ -76,8 +76,8 @@ export function makeCourse({ level = 2 } = {}) {
   const slope = (a, b, w, o = {}) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = hypot(dx, dz), s = K.ramp((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (Math.abs(dx) * .5 + Math.abs(dz / l) * w), (Math.abs(dz) * .5 + Math.abs(dx / l) * w), a[2], b[2], { ...none, h: .5, name: 'slope', ...o }); s.lhx = w; s.lhz = l / 2; s.ux = dx / l; s.uz = dz / l; return s; };
   C.slopes = {}; for (const [k, [a, b]] of Object.entries(L.SLOPES)) C.slopes[k] = slope(a, b, k[0] === 'l' ? 1.9 : 2.3);
   // the ledge where the way up the wall of the gorge turns, and the hanging bridge from wall to wall
-  K.box(135.6, 14, -186, 4.4, 2.2, { ...none, h: .5, name: 'ledge' }); K.box(140, GORGE, -154.4, 4.2, 1.8, { ...none, h: .5, name: 'ledge' });
-  { const H = L.HANGING; K.box(H.x, H.y, H.z, H.hx, H.w, { ...none, h: .3, name: 'hanging' }); for (const s of [-1, 1]) K.box(H.x, H.y + .9, H.z + s * (H.w + .08), H.hx - 1.5, .08, { ...none, h: .9, name: 'rail' }); }
+  K.box(135.6, 14, -186, 4.4, 2.2, { ...none, h: .5, name: 'ledge', tread: true }); K.box(140, GORGE, -154.4, 4.2, 1.8, { ...none, h: .5, name: 'ledge', tread: true });
+  { const H = L.HANGING; K.box(H.x, H.y, H.z, H.hx, H.w, { ...none, h: .3, name: 'hanging', tread: true }); for (const s of [-1, 1]) K.box(H.x, H.y + .9, H.z + s * (H.w + .08), H.hx - 1.5, .08, { ...none, h: .9, name: 'rail' }); }
   // ---- the bridge: up, level, down
   { const B = BRIDGE; slope([B.x - B.hx, B.z, B.foot], [B.x - 5, B.z, B.foot + B.y], B.w); K.box(B.x, B.foot + B.y, B.z, 5.05, B.w, { ...none, h: .4, name: 'bridge' }); slope([B.x + B.hx, B.z, B.foot], [B.x + 5, B.z, B.foot + B.y], B.w);
     for (const s of [-1, 1]) K.box(B.x, B.foot + B.y + .85, B.z + s * (B.w + .1), 5, .1, { ...none, h: .9, name: 'rail' }); }
@@ -122,7 +122,7 @@ export function makeCourse({ level = 2 } = {}) {
     ['row', 'grove', 100, -92, 2.6, 3, 'wood'], ['foot', 'ember', 160, -178, 2.6, 2, 'grass'], ['far', 'ember', 162, -192, 2.6, 2, 'grass'], ['under', 'ember', 88, -188, 2.6, 2, 'grass'], ['shelf', 'crags', ...to('eyrie', 48, -38), 2.2, 2, 'grass'], ['north', 'crags', -8, -222, 2.6, 2, 'grass'], ['bush', 'grove', 134, -136, 2.6, 2, 'grass']].forEach(q => home(...q));
   const mine = C.finds.length; spire(K, C); const extra = C.finds.splice(mine); // SPIRE: before the seal
   for (const h of C.homes) { h.busy = 1; if (h.id === 'bw_mist' || h.id === 'bw_shelf') h.fierce = false; } // never empty, and always back (echo/rules/wilds.js); these two stand by the road up to the bells: they do not attack first
-  [['dumpling', 10, 37], ['shard', ...to('croaker', -42, 3)], ['crystal', -186, -186], ['dumpling', ...to('plough', 52, 19)], ['crystal', ...to('eyrie', 47, -36)], ['shard', ...to('bells', -33, -38)]].forEach(([kind, x, z], i) => C.finds.push({ id: 'bw_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z })); extra.forEach((f, i) => C.finds.push({ ...f, id: 'bw_f' + (7 + i) }));
+  [['', 10, 37], ['', ...to('croaker', -42, 3)], ['crystal', -186, -186], ['', ...to('plough', 52, 19)], ['crystal', ...to('eyrie', 47, -36)], ['', ...to('bells', -33, -38)]].forEach(([kind, x, z], i) => kind && C.finds.push({ id: 'bw_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z })); extra.forEach((f, i) => f.kind && C.finds.push({ ...f, id: 'bw_f' + (7 + i) })); // '': a number that is used no more
 
   // ---- Bellhart. notice, begins: metres at which it lifts its head, and at which it comes (combat/lair.js)
   C.guards.push({ id: 'bellhart', giant: true, x: STAG.x, y: STAG.y, z: STAG.z, yaw: PI, stand: { ...STAND, yaw: atan2(STAG.x - STAND.x, STAG.z - STAND.z) }, r: STAG.r, name: ['Bellhart', '钟鹿'], team: [['bellhart', GIANT.bellhart.level]], notice: 10, begins: 6 });
@@ -132,6 +132,7 @@ export function makeCourse({ level = 2 } = {}) {
   { const { x, z } = BOAR, sx = x - 4.6, sz = z + 6.6; C.guards.push({ id: 'plough', giant: true, x, y: at(x, z), z, yaw: 0, stand: { x: sx, y: at(sx, sz), z: sz, yaw: atan2(x - sx, z - sz) }, r: 15, name: ['Maple Plough', '枫犁'], team: [['plough', GIANT.plough.level]], notice: 7, begins: 4 }); }
   country(K, C, { at, near, STAG });
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 320, zones: [{ key: 'bellwater', z1: 200, z0: -340 }] });
+  hideFood(C, 'bellwater'); // FOOD
   return C;
 }
 

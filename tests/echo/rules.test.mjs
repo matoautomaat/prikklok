@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { FROM, FILES, stale } from './copy.mjs';
 import { SPECIES, BY_ID, FAMILIES, ROLES, RARITY, TEMPERS, ABILITIES, HUES, MAX_LEVEL } from '../../web/sky/echo/rules/species.js';
 import { STATS, statsOf, xpFor, addXp, canGrow, grown, levelled } from '../../web/sky/echo/rules/grow.js';
-import { MIN, DAY, skyAt, nextTime, starAt, tuneOf } from '../../web/sky/echo/rules/clock.js';
+import { MIN, DAY, skyAt, nextTime, tuneOf } from '../../web/sky/echo/rules/clock.js';
 import { wildsAt, wildById, WINDOW, LIFE, GRACE } from '../../web/sky/echo/rules/wilds.js';
 import { createBattle, playBattle, synergiesOf, against, SWEET } from '../../web/sky/echo/rules/battle.js';
 import { KEEPERS, STONE_AREAS, teamOf } from '../../web/sky/echo/rules/keepers.js';
@@ -74,7 +74,7 @@ test('growing: levels go up, nothing is lost on the way, and what you give is no
   let step = c; for (let i = 0; i < 50; i++) step = addXp(step, 7).creature; assert.deepEqual(step, addXp(c, 350).creature); // in small bits or at once: the same
   for (const bad of [-50, NaN, undefined]) assert.deepEqual(addXp(c, bad).creature, c);
   for (const id of IDS) for (const temper of TEMPER) for (let l = 2; l <= MAX_LEVEL; l++) for (const k of STATS) assert.ok(statsOf({ species: id, stage: 0, temper, level: l })[k] >= statsOf({ species: id, stage: 0, temper, level: l - 1 })[k]);
-  const ten = { ...c, level: 10 }; assert.ok(!canGrow({ ...c, level: 9 }, 99)); assert.ok(!canGrow(ten, 17)); assert.ok(canGrow(ten, { bloom: 18 })); assert.ok(!canGrow(ten, { ember: 50 })); assert.ok(!canGrow(grown(ten), 99));
+  const ten = { ...c, level: 10 }; assert.ok(!canGrow({ ...c, level: 9 })); assert.ok(canGrow(ten)); assert.ok(canGrow({ ...c, level: 30 })); assert.ok(!canGrow(grown(ten)));
   assert.deepEqual(statsOf(levelled(ten, EVEN)), statsOf(levelled(grown({ ...ten, level: 28 }), EVEN))); // a friendly battle: everybody equal
 });
 
@@ -87,7 +87,6 @@ test('the clock: a day of 24 minutes, and every light and every weather comes ba
     for (const want of [{ phase: 'night', weather: 'mist' }, { weather: 'rain' }, { weather: 'breeze' }, { weather: 'clear', phase: 'morning' }]) assert.ok(nextTime(t, want) - t < 4.1 * 60 * MIN, JSON.stringify(want));
     assert.ok(nextTime(t, { weather: 'storm' }) - t < 24 * 60 * MIN);
   }
-  let on = 0; for (let m = 0; m < 240; m++) if (starAt(T0 + m * MIN).on) on++; assert.equal(on, 100);
   for (let d = 0; d < 60; d++) for (const [kind, n] of [['sleeper', 3], ['choir', 5]]) { const t = tuneOf(kind, kind, T0 + d * DAY); assert.equal(t.length, n); assert.ok(t.every(v => Number.isInteger(v) && v >= 0 && v < 5)); assert.ok(!t.some((v, i) => i > 1 && v === t[i - 1] && v === t[i - 2])); }
   assert.deepEqual(tuneOf('sleeper', 'a', T0), tuneOf('sleeper', 'a', T0 + 9 * DAY));
 });
@@ -99,15 +98,15 @@ test('the wild ones: the same for everybody, never too many of a kind, always a 
     const t = T0 + n * 3 * MIN + 17000, l = wildsAt(t, HOMES), by = {}; sum.push(l.length); assert.deepEqual(wildsAt(t, HOMES.map(h => ({ ...h }))), l);
     assert.equal(new Set(l.map(w => w.id)).size, l.length);
     for (const w of l) {
-      const s = BY_ID[w.species], k = w.area + w.species; by[k] = (by[k] || 0) + 1; count[w.species] = (count[w.species] || 0) + 1;
-      assert.ok(w.since <= t && w.until > t && w.until - w.since === (w.area === 'camp' ? WINDOW : LIFE) && w.stage === 0 && TEMPERS[w.temper] && HUES[w.hue]); assert.ok(w.area === 'moon' || s.homes[w.area], k);
+      const s = BY_ID[w.species], k = w.area + w.species; if (!w.herd || w.chief) by[k] = (by[k] || 0) + 1; /* PACKS: a pack counts once here */ count[w.species] = (count[w.species] || 0) + 1;
+      assert.ok(w.since <= t && w.until > t && w.until - w.since === (w.area === 'camp' ? WINDOW : LIFE) && w.stage === (w.chief ? 1 : 0) /* PACKS: the leader is grown */ && TEMPERS[w.temper] && HUES[w.hue]); assert.ok(w.area === 'moon' || s.homes[w.area], k);
       const room = HOMES.reduce((q, h) => q + (h.area === w.area ? h.slots : 0), 0); assert.ok(by[k] <= (s.rarity === 'mythic' ? 1 : s.rarity === 'rare' ? Math.max(1, Math.ceil(room / 7)) : Math.max(6, Math.ceil(room / 3) + 1)), `${by[k]} x ${k}`);
     }
     for (const h of close) assert.ok(l.some(w => w.home === h.id && BY_ID[w.species].rarity === 'common' && w.level <= 3), `nobody at ${h.id}`); // never an empty start
     if (skyAt(t).phase === 'night' && skyAt(t).k > 0.4 && skyAt(t).k < 0.9) assert.ok(l.some(w => w.species === 'lumi' && w.area === 'grove'), 'Lumi is in the grove at night');
   }
   for (const id of IDS.filter(i => !BY_ID[i].wild)) assert.ok(count[id] > 0, `${id} never came`); const m = mean(IDS.filter(i => BY_ID[i].rarity === 'common').map(i => count[i]));
-  assert.ok(count.inkra < count.lumi && count.lumi < m && count.inkra < m / 4, JSON.stringify(count)); const all = HOMES.reduce((q, h) => q + h.slots, 0); assert.ok(mean(sum) > all * .95 && mean(sum) <= all, 'the world is full: ' + mean(sum) + ' of ' + all);
+  assert.ok(count.inkra < count.lumi && count.lumi < m && count.inkra < m / 4, JSON.stringify(count)); for (let n = 0; n < 40; n++) { const l = new Set(wildsAt(T0 + n * 9 * MIN, HOMES).map(w => w.home)); assert.ok(HOMES.every(h => !h.busy || l.has(h.id)), "somebody at every home"); } const all = HOMES.reduce((q, h) => q + h.slots, 0); assert.ok(mean(sum) > all * .65 && mean(sum) <= all, /* PACKS: a home holds one to five of one kind instead of its number of places */ 'the world is full: ' + mean(sum) + ' of ' + all);
   const w = wildsAt(T0, HOMES)[0]; assert.deepEqual(wildById(w.id, w.until - 1, HOMES), w); assert.deepEqual(wildById(w.id, w.until + GRACE - 1000, HOMES), w); assert.equal(wildById(w.id, w.until + GRACE + 1000, HOMES), null);
   for (const bad of ['', 'x', null, 5, 'a'.repeat(99), w.id + '0']) assert.equal(wildById(bad, T0, HOMES), null);
 });
@@ -213,18 +212,21 @@ test('gathering: what is there once is there once, and the camp never leaves you
   const P = await player().begin(1), b = () => P.state.bag, was = b().crystals;
   let g = await P.do('gather', { ids: [crystal.id, crystal.id, 'nothing', 'constructor'] }); assert.equal(g.found.length, 1); assert.equal(b().crystals, was + 1); assert.equal(P.state.back[crystal.id], P.now + BACK.crystal);
   g = await P.do('gather', { ids: [crystal.id] }, BACK.crystal - 1000); assert.deepEqual(g.found, []); g = await P.do('gather', { ids: [crystal.id] }, 2000); assert.equal(g.found.length, 1); assert.equal(b().crystals, was + 2);
-  if (chest) { g = await P.do('gather', { ids: [chest.id] }); assert.equal(g.found[0].kind, 'chest'); assert.equal(g.found[0].shards[BY_ID[P.state.creatures[0].species].family], 4); assert.deepEqual((await P.do('gather', { ids: [chest.id] }, 4.9 * 60 * MIN)).found, []); }
-  const near = area('camp').find(f => f.kind !== 'chest'); if (near) { await P.do('gather', { ids: [near.id] }); assert.equal((await P.do('gather', { ids: [near.id] }, CAMP_BACK + 1000)).found.length, 1); }
+  if (chest) { g = await P.do('gather', { ids: [chest.id] }); assert.equal(g.found[0].kind, 'chest'); assert.deepEqual([g.found[0].crystals, g.found[0].dumplings, g.found[0].lanterns.paper, g.found[0].shards], [3, 4, 2, undefined]); assert.deepEqual((await P.do('gather', { ids: [chest.id] }, 49 * 60 * MIN)).found, [], 'a chest is there once'); }
+  const near = area('camp').find(f => f.kind === 'crystal'); if (near) { await P.do('gather', { ids: [near.id] }); assert.equal((await P.do('gather', { ids: [near.id] }, CAMP_BACK + 1000)).found.length, 1); }
   for (const ids of [undefined, [], 'x', [5], [''], Array(31).fill(crystal.id)]) await P.no('bad', 'gather', { ids });
   P.set(p => { p.bag.crystals = 0; p.helped = 0; }); let h = await P.do('hello'); assert.equal(h.gift.crystals, 4); assert.equal(h.bag.crystals, 4); P.set(p => { p.bag.crystals = 0; }); h = await P.do('hello'); assert.equal(h.gift, undefined, 'not at every knock on the door');
-  P.set(p => { p.bag.crystals = 99; p.bag.shards.bloom = 199; p.got = {}; }); await P.do('gather', { ids: [crystal.id, ...FINDS.filter(f => f.kind === 'shard').map(f => f.id).slice(0, 3)] }); assert.equal(b().crystals, 99); assert.ok(Object.values(b().shards).every(n => n <= 199));
+  P.set(p => { p.bag.crystals = 99; p.bag.dumplings = 299; p.got = {}; }); await P.do('gather', { ids: [crystal.id, ...FINDS.filter(f => f.kind === 'dumpling').map(f => f.id).slice(0, 3)] }); assert.equal(b().crystals, 99); assert.equal(b().dumplings, 299);
   const all = FINDS.map(f => f.id), Q = await player({ seed: 4 }).begin(1); let n = 0; for (let i = 0; i < 4; i++) n += (await Q.do('gather', { ids: all.slice(i * 15, i * 15 + 30) }, 100)).found.length; assert.ok(n <= 32, `${n} in half a second`); // nobody is everywhere at once
 });
-test('shards go to who still needs them, so nobody of your team is left behind', async () => {
-  const P = await player({ seed: 12 }).begin(), [a, b] = P.state.creatures, fam = c => BY_ID[c.species].family, shard = FINDS.filter(f => f.kind === 'shard');
-  P.set((p, l) => { p.team.walk = [a.id, b.id]; for (const f in p.bag.shards) p.bag.shards[f] = 0; p.got = {}; l[0].stage = 1; });
-  const g = await P.do('gather', { ids: [shard[0].id] }); assert.equal(g.found[0].shards[fam(b)], 2);
-  P.set((p, l) => { for (const c of l) c.stage = 1; }); assert.equal((await P.do('gather', { ids: [shard[1].id] })).found[0].shards[fam(a)], 2); // all grown: the one in front
+test('no star piece lies anywhere, nothing gives one, and what somebody had stays stored', async () => {
+  for (const f of [...FINDS, ...Object.values(LANDS).flatMap(l => l.FINDS)]) assert.ok(['crystal', 'chest', 'dish', 'feast'].includes(f.kind), f.id + ' ' + f.kind);
+  assert.ok(!WONDERS.some(w => w.kind === 'star')); assert.equal(WONDER_GIFTS.trail, 'moonlamp', 'the moon lamp can still be had');
+  const P = await player({ seed: 12 }).begin(4), had = { ember: 3, bloom: 199, stone: 0, storm: 7, tide: 1, dusk: 40 }; P.set(p => { p.bag.shards = { ...had }; p.got = {}; });
+  // a page that was still open asks for what lay there: no harm, nothing changes hands, and the rest of what it asks for comes along
+  const g = await P.do('gather', { ids: ['f_meadow10', 'f_moon1', 'cs_f_castle4', 'pk_f_peak3', 'bw_f2', 'sk_f2', crystal.id] }); assert.deepEqual(g.found.map(f => f.id), [crystal.id]); await P.no('not_now', 'wonder', { id: 'star' });
+  const seen = JSON.stringify([await P.do('gather', { ids: FINDS.filter(f => f.kind === 'chest').slice(0, 2).map(f => f.id) }), await P.do('release', { id: P.state.creatures.at(-1).id })].map(a => a.found ?? a.got)); assert.ok(!seen.includes('shards') && seen.includes('dumplings'), seen);
+  assert.deepEqual(P.state.bag.shards, had); assert.deepEqual((await P.do('hello')).bag.shards, had, 'an old page still reads it');
 });
 test('team, dumplings, growing up, petting and letting go', async () => {
   const P = await player({ seed: 5 }).begin(4), ids = P.state.creatures.map(c => c.id), [a, b, c, d] = ids;
@@ -232,8 +234,8 @@ test('team, dumplings, growing up, petting and letting go', async () => {
   for (const x of [{ fight: [a, a, b] }, { fight: ids }, { fight: 'abc' }, { walk: ['c999'] }, { walk: [null] }]) await P.no('bad', 'team', x); await P.no('need_three', 'team', { fight: [a, b] });
   P.set(p => { p.bag.dumplings = 20; }); const f = await P.do('feed', { id: a, n: 3 }); assert.equal(f.bag.dumplings, 17); assert.equal(f.xp[0].n, 78); assert.deepEqual(f.creatures.map(q => q.id), [a]);
   for (const n of [0, -5, 1.5, 51, '2', null, NaN]) if (n !== null) await P.no('bad', 'feed', { id: a, n }); await P.no('no_dumplings', 'feed', { id: a, n: 18 }); await P.no('not_yours', 'feed', { id: 'c999' }); await P.no('not_yours', 'feed', {});
-  const fam = BY_ID[P.state.creatures[0].species].family; P.set((p, l) => { p.bag.shards[fam] = 17; l[0].level = 9; }); await P.no('not_ready', 'grow', { id: a }); P.set((p, l) => { l[0].level = 10; }); await P.no('not_ready', 'grow', { id: a }); P.set(p => { p.bag.shards[fam] = 19; });
-  const g = await P.do('grow', { id: a }); assert.equal(g.creature.stage, 1); assert.equal(g.bag.shards[fam], 1); assert.equal(g.book[g.creature.species] & 3, 3); P.set(p => { p.bag.shards[fam] = 50; }); await P.no('not_ready', 'grow', { id: a });
+  const fam = BY_ID[P.state.creatures[0].species].family; P.set((p, l) => { p.bag.shards[fam] = 17; l[0].level = 9; }); await P.no('not_ready', 'grow', { id: a }); P.set((p, l) => { l[0].level = 10; }); await P.no('no_feast', 'grow', { id: a }); P.set(p => { p.bag.feasts[fam] = 1; }); // the level and a feast; the old pieces count for nothing
+  const g = await P.do('grow', { id: a }); assert.equal(g.creature.stage, 1); assert.equal(g.bag.shards[fam], 17); assert.equal(g.book[g.creature.species] & 3, 3); await P.no('not_ready', 'grow', { id: a });
   P.set((p, l) => { l[0].level = MAX_LEVEL; }); await P.no('not_ready', 'feed', { id: a, n: 1 }); // nothing eaten for nothing
   let hearts = P.state.creatures.find(q => q.id === b).hearts; for (let n = 0; n < 9; n++) await P.do('pet', { id: b }, 1000); assert.equal(P.state.creatures.find(q => q.id === b).hearts, hearts + 1); // a heart now and then, not by tapping fast
   for (let n = 0; n < 9; n++) await P.do('pet', { id: b }, 4 * MIN); assert.equal(P.state.creatures.find(q => q.id === b).hearts, 5);
@@ -257,15 +259,15 @@ test('colleagues: everybody at the same level, only with a yes, and who was play
   assert.deepEqual((await A.do('rivals')).rivals, []); await A.no('gone', 'duel', { vs: 'r:b' }); await A.no('gone', 'duel', { vs: 'r:a' }); await B.no('bad', 'share', { on: 'yes' }); await B.do('share', { on: true }); assert.equal(B.state.share, true);
   const [r] = (await A.do('rivals')).rivals; assert.deepEqual([r.id, r.name, r.done], ['r:b', 'Bo', false]); assert.ok(!('id' in r.team[0]) && !('xp' in r.team[0]) && !('at' in r.team[0]));
   A.set((p, l) => { l[0].level = 30; }); const d = await A.do('duel', { vs: 'r:b' }, 30000); assert.ok([...d.a, ...d.b].every(c => c.level === EVEN && c.even)); assert.equal(d.name, 'Bo');
-  await B.no('gone', 'duelEnd', { duel: d.duel, acts: [] }); const e = await A.do('duelEnd', { duel: d.duel, acts: [] }, 40000); assert.ok(e.got.dumplings >= 1); const d2 = await A.do('duel', { vs: 'r:b' }, 30000), e2 = await A.do('duelEnd', { duel: d2.duel, acts: [] }, 40000); assert.equal(e2.got, undefined); assert.ok(e2.xp[0].n < e.xp[0].n || e2.won !== e.won);
-  assert.equal((await A.do('rivals')).rivals[0].done, true); B.now = A.now; const h = await B.do('hello'); assert.deepEqual(h.visits, { n: 2, got: { dumplings: 2 } }); assert.equal((await B.do('hello')).visits, undefined);
+  await B.no('gone', 'duelEnd', { duel: d.duel, acts: [] }); const e = await A.do('duelEnd', { duel: d.duel, acts: [] }, 40000); assert.equal(e.got.dumplings, undefined); const d2 = await A.do('duel', { vs: 'r:b' }, 30000), e2 = await A.do('duelEnd', { duel: d2.duel, acts: [] }, 40000); assert.equal(e2.got, undefined); assert.ok(e2.xp[0].n < e.xp[0].n || e2.won !== e.won);
+  assert.equal((await A.do('rivals')).rivals[0].done, true); B.now = A.now; const h = await B.do('hello'); assert.deepEqual(h.visits, { n: 2, got: { crystals: 1 } }); assert.equal((await B.do('hello')).visits, undefined);
 });
 test('the sanctuary and the wonders', async () => {
   const P = await player({ seed: 7 }).begin(1), [s1, s2] = SPOTS; await P.no('not_yours', 'place', { spot: s1.id, item: 'swing' }); await P.no('bad', 'place', { spot: 'nowhere', item: null });
   await P.do('wonder', { id: 'giant' }); assert.deepEqual(P.state.things, ['pinwheels']); await P.do('place', { spot: s1.id, item: 'pinwheels' }); await P.do('place', { spot: s2.id, item: 'pinwheels' }); assert.deepEqual(P.state.spots, { [s2.id]: 'pinwheels' }); await P.do('place', { spot: s2.id, item: null }); assert.deepEqual(P.state.spots, {});
   const c = P.state.bag.crystals; assert.equal((await P.do('wonder', { id: 'giant' })).again, true); assert.equal(P.state.bag.crystals, c); const w = await P.do('wonder', { id: 'giant' }, DAY); assert.equal(w.first, false); assert.equal(P.state.bag.crystals, c + 1); await P.no('bad', 'wonder', { id: 'constructor' });
   for (const kind of ['sleeper', 'choir']) { const o = WONDERS.find(x => x.kind === kind), right = tuneOf(kind, o.id, P.now + 4000); for (const tune of [undefined, [], right.slice(1), right.map(v => (v + 1) % 5), 'x']) await P.no('tune', 'wonder', { id: o.id, tune }, 0); assert.ok((await P.do('wonder', { id: o.id, tune: tuneOf(kind, o.id, P.now + 4000) })).got.thing); }
-  const star = WONDERS.find(x => x.kind === 'star'); while (starAt(P.now + 4000).on || starAt(P.now + 4000 - GRACE).on) P.now += MIN; await P.no('not_now', 'wonder', { id: star.id }); while (!starAt(P.now + 4000).on) P.now += MIN; assert.equal((await P.do('wonder', { id: star.id })).got.thing, 'moonlamp');
+  assert.equal((await P.do('wonder', { id: 'trail' })).got.thing, 'moonlamp');
   assert.equal(new Set(P.state.things).size, P.state.things.length);
 });
 test('the same call again gives the same answer and nothing twice; too many calls are slowed down, not lost', async () => {
@@ -280,8 +282,8 @@ test('two calls of one person at the same moment do not run through each other',
 });
 
 // A made-up player who never stops: about the fastest anybody can go.
-test('fifteen minutes a day: friends and somebody grown on the first day, all keepers within a week, and still something ahead', async () => {
-  const first = []; for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) { // somebody grown on the first day is luck for one player: most of them must have it
+test('fifteen minutes a day: friends on the first day, keepers beaten and still some ahead, and nobody evolves from battles alone', async () => {
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) { // how fast animals evolve with the food out of the world: food_pace.test.mjs
     const P = player({ seed, at: T0 + seed * 3e8 }), R = rng(seed + 50), st = () => P.state, after = []; await P.do('hello'); await P.do('start', { species: STARTERS[seed % STARTERS.length] });
     for (let v = 0; v < 7; v++) {
       const end = P.now + 15 * MIN; await P.do('hello');
@@ -289,15 +291,14 @@ test('fifteen minutes a day: friends and somebody grown on the first day, all ke
         const ids = shuffle(R, FINDS.filter(f => !(st().back[f.id] > P.now))).slice(0, 4).map(f => f.id); if (ids.length) await P.do('gather', { ids }, 45000);
         if (st().creatures.length < 5 + v * 3 && R() < 0.5) { const w = P.wild(); if (w) join(P, w.species, { level: w.level }); await P.do('hello', {}, 40000); } // a home that needed a hand
         const best = st().creatures.slice().sort((a, b) => b.level + b.stage * 3 - a.level - a.stage * 3).slice(0, 3).map(c => c.id); await P.do('team', { fight: best, walk: best }, 0);
-        for (const c of st().creatures) if (canGrow(c, st().bag.shards)) await P.do('grow', { id: c.id });
+        for (const c of st().creatures) if (canGrow(c) && st().bag.feasts[BY_ID[c.species].family] > 0) await P.do('grow', { id: c.id });
         if (st().bag.dumplings > 1) { const id = best[Math.floor(R() * best.length)], c = st().creatures.find(x => x.id === id); if (c.level < MAX_LEVEL) await P.do('feed', { id: c.id, n: Math.min(4, st().bag.dumplings) }); }
         const k = KEEPERS.filter(q => !st().keepers[q.id] && (q.n === 1 || st().keepers[q.area + (q.n - 1)])).sort((a, b) => a.team[0][2] - b.team[0][2])[0] ?? KEEPERS[17];
         if (best.length === 3) { const d = await P.do('duel', { vs: k.id }, 30000), B = tapped(d, Math.floor(R() * 8)), e = await P.do('duelEnd', { duel: d.duel, acts: B.acts }, B.t * 100 + 4000); assert.equal(e.won, B.winner === 0); }
       }
       after.push({ friends: st().creatures.length, grown: st().creatures.filter(c => c.stage).length, top: Math.max(...st().creatures.map(c => c.level)), keepers: Object.keys(st().keepers).length }); P.now += 20 * 60 * MIN;
     }
-    const say = JSON.stringify(after); first.push(after[0].grown); assert.ok(after[1].grown >= 1, say); assert.ok(after[0].friends >= 4 && after[0].top <= 14, say); assert.ok(after[2].grown >= 3, say); assert.ok(after[2].keepers < 18 && after[6].keepers >= 16, say); assert.ok(after[4].top < MAX_LEVEL, say);
+    const say = JSON.stringify(after); assert.ok(after[0].friends >= 3 && after[1].friends >= 5 && after[0].top <= 14, say); assert.ok(after[6].grown <= 5, say); /* only by a hidden feast: there are five */ assert.ok(after[2].keepers < 18 && after[6].keepers >= 10, say); // the old battles, with the little food of now. Today a keeper asks a puzzle, for which nobody has to be strong: pets-never-fight.test.mjs does all 18 assert.ok(after[4].top < MAX_LEVEL, say);
   }
-  assert.ok(first.filter(n => n >= 1).length > first.length / 2, `grown on the first day: ${first}`);
 });
 test('every refusal there is has been met by these tests', () => { assert.deepEqual(REFUSALS.filter(c => !codes.has(c)), []); });

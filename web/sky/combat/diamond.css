@@ -58,6 +58,7 @@
 .sky.rt-arms .sky-tb-act { width:var(--rs); height:var(--rs); right:var(--sx); bottom:var(--sy); font-size:38px; opacity:1; visibility:visible; transform:none }
 .sky.rt-arms .sky-tb-act.is-dim { opacity:.5 }
 .sky.rt-foe .sky-tb,.sky.rt-live .sky-tb { opacity:0 !important; visibility:hidden !important }
+.sky.rt-foe .sky-hint:is([data-at=jump],[data-at=act]) { opacity:0 } /* the sword stands there now: a tap strikes, it does not jump */
 .sky.rt-arms .sky-act { right:var(--rx); bottom:var(--rk) }
 .sky.rt-arms.is-ride .sky-act { right:calc(var(--r) + 14px); bottom:calc(var(--b) + 27px) } /* in a ride: under the button of the view (sky.css), not behind it */
 .sky.rt-arms:not(.is-touch):not(.rt-foe):not(.is-ride) .sky-act { bottom:calc(var(--ry) + 4px); right:calc(var(--rx) + 4px) } /* no jump button with a mouse */
@@ -117,6 +118,6 @@
 .rt-miss { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); padding:3px 8px; border-radius:11px; background:#0b1420f2; color:#fff6dc; font:700 13px/17px var(--sans); white-space:nowrap; opacity:0; transition:opacity .15s }
 .is-missing .rt-miss { opacity:1 } .is-missing .rt-arcs g[data-arc="1"] .bg { animation:rt-miss .36s ease-in-out 3 alternate } @keyframes rt-miss { to { stroke:#fff } }
 @media (prefers-reduced-motion: reduce) { .is-missing .rt-arcs g[data-arc="1"] .bg { animation:none; stroke:#fff } }
-.sky .rt-diamond .is-full[data-charges="3"] { animation-name:rt-burn3 } @keyframes rt-burn3 { from { box-shadow:inset 0 0 0 2.5px #fff3c4,0 0 20px 11px color-mix(in srgb,var(--glow,#ffe4a0) 80%,transparent) } to { box-shadow:inset 0 0 0 2.5px #fff,0 0 34px 18px var(--glow,#ffe4a0) } }
+.sky .rt-diamond .is-full[data-charges="3"] { animation-name:rt-burn3 } @keyframes rt-burn3 { from { box-shadow:inset 0 0 0 2.5px #fff3c4,0 0 20px 11px color-mix(in srgb,var(--glow,#ffe4a0) 80%,transparent) } to { box-shadow:inset 0 0 0 2.5px #fff,0 0 0 5px #ffe9a8cc,0 0 38px 21px var(--glow,#ffe4a0) } }
 .rt-diamond .is-full[data-charges="3"] i { inset:-23px } .rt-diamond [data-charges="3"] .rt-arcs .fg { stroke:color-mix(in srgb,var(--glow,#ffe4a0) 35%,#fff) } .rt-diamond [data-charges="3"] .rt-arcs .un { stroke:color-mix(in srgb,var(--glow,#ffe4a0) 60%,#0b1420) }
-@media (prefers-reduced-motion: reduce) { .sky .rt-diamond .is-full[data-charges="3"] { animation:none; box-shadow:inset 0 0 0 2.5px #fff,0 0 26px 13px var(--glow,#ffe4a0) } }
+@media (prefers-reduced-motion: reduce) { .sky .rt-diamond .is-full[data-charges="3"] { animation:none; box-shadow:inset 0 0 0 2.5px #fff,0 0 0 4px #ffe9a8cc,0 0 30px 16px var(--glow,#ffe4a0) } }

@@ -90,7 +90,7 @@ export function spire(K, C) {
   const home = (n, area, t, k, r, slots) => { const q = lane(t, k); C.homes.push({ id: 'bw_spire_' + n, area, x: q.x, y: q.y, z: q.z, r, slots, kind: 'ledge' }); };
   home('sand', 'meadow', 198, .5, 2, 2); home('ledge', 'grove', 972, .5, 1.6, 1);
   const find = (kind, q, y = q.y) => C.finds.push({ id: 'bw_f' + (C.finds.length + 1), area: 'camp', kind, x: +q.x.toFixed(2), y: y + .05, z: +q.z.toFixed(2) });
-  find('chest', spot(180 - A0 + 60, 5.6), TOPY); find('chest', LONELY); find('chest', NEEDLE); find('dumpling', LOOK); find('shard', lane(1228, .55)); find('crystal', { x: TUNNEL.x, z: 90 + DZ }, tunnelY(90 + DZ)); find('crystal', lane(660, .5));
+  find('chest', spot(180 - A0 + 60, 5.6), TOPY); find('chest', LONELY); find('chest', NEEDLE); find('', LOOK); find('', lane(1228, .55)) /* a number that is used no more */; find('crystal', { x: TUNNEL.x, z: 90 + DZ }, tunnelY(90 + DZ)); find('crystal', lane(660, .5));
 }
 export function raise(C) {
   for (const [a, b, k] of PARTS) { if (k === 'gap') continue; const n = Math.ceil((b - a) / 90); for (let i = 0; i < n; i++) { const t0 = a + (b - a) * i / n, t1 = a + (b - a) * (i + 1) / n, m = A((t0 + t1) / 2); sector(C, t0, t1, k === 'grey' && a < 800 ? { conv: [sin(m) * .75, cos(m) * .75] } : {}); } } // on the grey path you slide a little to the outside

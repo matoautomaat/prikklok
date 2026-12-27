@@ -2,16 +2,19 @@
 // palace, the shore of Skerrok, and in the middle the hill with the lighthouse. Between two of them always lies another country. This file is what you stand on and
 // who lives where; skerry_plan.js is the plan, skerry_ground.js the ground; echo/skerry.js brings it to life. x east, z south, y up. docs/world/skerry.md
 import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and on the server
-import { createKit } from '../kit.js';
+import { createKit, hideFood } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js';
 import { beads } from './big.js';
 import { HUMP, HUMPS } from '../combat/rt_skerrok.js';
 import { BEACH_TEXTS, dig, layBeach, widen } from './skerry_beach.js'; // Coral Beach, in the south-west
 import { EBB, LAMP, MOVE, REGIONS, SKIN, SPOKES, TURTLE, WALLS, WAYS, moved } from './skerry_plan.js';
+import { feet } from './rim.js';
 import { FIELDS, LAGOON, POOLS, SEA, TONES, ebbAt, heightOf, toneAt } from './skerry_ground.js';
 import { laySmall } from './skerry_small.js'; // pillars of ice, a niche with a light
 import { layFinds } from './skerry_discover.js';
+import { chartOf } from './skerry_map.js'; // its colours and names on the map
+import { layClimbs } from './skerry_climb.js'; // three small climbs with a chest on top
 import { layBay, wet as inBay } from './skerry_bay.js'; // the round water of the Rime Flats, in the north-west
 import { GIANT } from '../echo/rules/giants.js';
 
@@ -50,7 +53,7 @@ export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 57 + (.5 - level) / 7919, level }), { C } = K, none = { look: 'none' };
   Object.assign(C, { seed: WORLD, open: true, live: ['./echo/skerry.js', 'createSkerry'], texts: TEXTS, homes: [], finds: [], stones: [], perches: [], spots: [], wonders: [], trails: [], guards: [], cats: [], treasures: [] });
   // ---- the ground: one lawn as wide as the turtle, and Coral Beach beside it; the three humps of the giant are the only hills of the kit, all else is heightOf
-  const g = K.land({ x: 0, y: 0, z: 0, blobs: widen([...lawn(TURTLE.size).map(([x, z, r]) => [x + TURTLE.x, z + TURTLE.z, r]), [-86, 24, 19], [-102, 10, 18], [-68, 26, 16], ...EBB.rocks, ...EBB.ways.flatMap(w => beads(w, 2.4).map(([x, z]) => [x, z, 2.7]))]), h: 7, ragged: .5, hills: ROCKS.map(q => [q.x, q.z, q.r, HUMP.h]) }); g.area = 'sk_wharf';
+  const g = K.land({ x: 0, y: 0, z: 0, blobs: widen([...lawn(TURTLE.size).map(([x, z, r]) => [x + TURTLE.x, z + TURTLE.z, r]), [-86, 24, 19], [-102, 10, 18], [-68, 26, 16], [-114, 17, 13], [-108, 27, 9], [-117, 30, 9], [115, 61, 7.5], [-21, 50, 6.5], [-21, 56, 6.5], [-22, 62, 6.5], [-24, 68, 5.5], [-28.5, 72.5, 4.6], /* between the lawn, the hedge and Coral Beach */ [30, -253, 8.5], /* under the frost of the second camp of the Rime Flats */ ...[[-30, 12], [108, 117], [144, 192], [285, 297]].flatMap(([a, b]) => feet('skerry', TURTLE, a, b).map(([x, z]) => [x, z, 8])) /* to the foot of the hedge */, ...EBB.rocks, ...EBB.ways.flatMap(w => beads(w, 2.4).map(([x, z]) => [x, z, 2.7]))]), h: 7, ragged: .5, hills: ROCKS.map(q => [q.x, q.z, q.r, HUMP.h]) }); g.area = 'sk_wharf';
   C.big = { key: 'skerry', size: TURTLE.size }; g.vast = true; g.plain = .32; // near and far form for each piece of 24 m (nature.js)
   { const humps = g.top; g.top = (x, z) => (x > DEN.x - 20 && x < DEN.x + 20 && z > DEN.z - 20 && z < DEN.z + 20 ? humps(x, z) : 0) + heightOf(x, z); } dig(g);
   const at = (x, z) => g.top(x, z); C.ground = at; Object.assign(C, { toneAt, tones: TONES, fields: FIELDS });
@@ -97,15 +100,19 @@ export function makeCourse({ level = 2 } = {}) {
   const home = (n, area, x, z, r, slots, kind = 'grass') => C.homes.push({ id: 'sk_' + n, area, x, y: at(x, z), z, r, slots, kind, busy: 1 }); // busy: never empty, and always back (echo/rules/wilds.js)
   home('dune', 'meadow', -72, -42, 2.6, 2); home('pools', 'falls', 220, 18, 2.6, 2); home('stones', 'crags', 134, -192, 2.6, 2);
   home('palms', 'meadow', 36, -40, 2.6, 2); home('hill', 'falls', -118, -120, 2.6, 2); home('east', 'falls', 238, -104, 2.6, 2); home('wharf', 'meadow', 142, 28, 2.6, 2);
-  home('rime1', 'rime', -12, -236, 3, 1); home('rime2', 'rime', 34, -252, 3, 1); // the Rime Flats: only the Sleet Crane, away from the headland of the snow quest (levels: echo/rules/wilds.js)
+  home('rime1', 'rime', -12, -236, 3, 1); home('rime2', 'rime', 14, -208, 3, 1); // the Rime Flats: only the Sleet Crane, away from the headland of the snow quest (levels: echo/rules/wilds.js)
   home('salt1', 'meadow', 130, 18, 2.6, 2); home('salt2', 'meadow', 15, 29, 2.6, 2); home('dune2', 'ember', -106, -2, 2.6, 2); home('dune3', 'ember', -124, -60, 2.6, 2); home('pine1', 'grove', -80, -96, 2.6, 2); home('pine2', 'grove', -46, -118, 2.6, 2);
   home('stones2', 'crags', 158, -208, 2.6, 2); home('stones3', 'crags', 122, -168, 2.6, 2); home('cliff1', 'crags', 264, -66, 2.6, 2); home('cliff2', 'crags', 216, -110, 2.6, 2); home('pools2', 'falls', 186, -52, 2.6, 2); home('pools3', 'falls', 250, -4, 2.6, 1); /* one alone, so that the pools are never empty */ home('heath1', 'meadow', 24, -100, 2.6, 2); home('heath2', 'meadow', 142, -112, 2.6, 2); home('heath3', 'meadow', 120, -60, 2.6, 2);
-  [['dumpling', 184, 22], ['shard', 242, -38], ['crystal', 160, -192], ['dumpling', -112, -20], ['crystal', 236, -168], ['dumpling', 70, -4], ['shard', -94, -140], ['crystal', 40, -204], ['dumpling', 270, -100], ['shard', 74, -92], ['crystal', -52, -50], ['shard', 176, -112]].forEach(([kind, x, z], i) => C.finds.push({ id: 'sk_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
+  [['', 184, 22], ['', 242, -38], ['crystal', 160, -192], ['', -112, -20], ['crystal', 236, -168], ['', 70, -4], ['', -94, -140], ['crystal', 40, -204], ['', 270, -100], ['', 74, -92], ['crystal', -52, -50], ['', 176, -112]].forEach(([kind, x, z], i) => kind && C.finds.push({ id: 'sk_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
+
+  home('salt3', 'meadow', 122, -32, 2.6, 2); home('cliff3', 'crags', 262, -118, 2.6, 2); layClimbs(C, post, at); C.finds.push({ id: 'sk_f16', area: 'camp', kind: 'crystal', x: -28, y: at(-28, -230) + .05, z: -230 }); // where a walk was too empty
 
   // ---- Skerrok. notice, begins: metres at which it opens its eyes, and at which it comes (combat/lair.js)
   C.guards.push({ id: 'skerrok', giant: true, x: DEN.x, y: 0, z: DEN.z, yaw: atan2(STAND.x - DEN.x, STAND.z - DEN.z), stand: { ...STAND, yaw: atan2(DEN.x - STAND.x, DEN.z - STAND.z) }, r: DEN.r, name: ['Skerrok', '礁古蜥'], team: [['skerrok', GIANT.skerrok.level]], notice: 12.5, begins: 9 });
+  C.chart = chartOf({ planks: WALK, den: DEN });
   layFinds(K, C); // what there is to discover on the way
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 320, zones: [{ key: 'skerry', z1: 200, z0: -300 }] });
+  hideFood(C, 'skerry'); // FOOD
   return C;
 }
 

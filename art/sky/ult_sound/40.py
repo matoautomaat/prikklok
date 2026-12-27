@@ -39,11 +39,12 @@ def hush_of_snow(c):
 
 
 def night_valley(c):
-    """wind over the snow on A and D, and the frozen lake that sings under the stars"""
+    """wind over the snow on A and D, and a wind harp, four times too slow, that sings under the stars like a frozen lake"""
     t, g = c['t'], gain(c); D.put(clip('wind_organ_pipe_howl', 21, 25, 220 / 232.3, low=90, high=1600, fi=.4, fo=1.2, wide=.9), t - .05, g - 13, bus='bed', send=-6)
     D.put(clip('wind_organ_pipe_howl', 44, 47, 146.8 / 232.3, low=80, high=1200, fi=.5, fo=1.2, wide=.9), t - .05, g - 13, bus='bed', send=-6)
-    D.put(ring(clip('ice_lake_singing', 1.2, 4.6, 1, low=150, fi=.5, fo=1), [293.7, 440, 587.3, 880], 90, [1, .8, .6, .3]), t, g - 16, bus='bed', send=-3)
-    D.put(clip('ice_lake_singing', 1.4, 4.4, 293.7 / 288, low=120, high=3000, fi=.4, fo=1), t, g - 17, bus='bed', send=-5)
+    swell = [(0, -8), (1.1, 0), (1.7, -8), (2.6, -5), (3.4, -10)]
+    D.put(ring(clip('wind_harp_slow', 24, 25.7, .5, low=150, fi=.5, fo=1, shape=swell), [293.7, 440, 587.3, 880], 90, [1, .8, .6, .3]), t, g - 18, bus='bed', send=-3)
+    D.put(clip('wind_harp_slow', 2.6, 4.1, 293.7 / 582, low=120, high=3000, fi=.4, fo=1, shape=swell), t, g - 17, bus='bed', send=-5)
 
 
 def star(c):
@@ -54,7 +55,7 @@ def becomes_bear(c):
     """the lines join and there is a body: the same notes far below, and a breath of snow"""
     t, g = c['t'], gain(c); D.put(clip('gong_warm_deep', 0, 4, 146.8 / 222.3, high=1500, fi=.02, fo=2.4), t, g - 7, send=-6)
     for n, k in (('D4', -13), ('A4', -17), ('D5', -20)): D.put(bowl(n, 1.8, high=4000, fi=.05), t + .05, g + k, send=-5, pan=(.3 if n == 'A4' else -.2))
-    D.put(clip('ice_pond_cracking', 2.4, 4.2, 1.3, low=500, high=6000, fi=.3, fo=.4, wide=.9, norm=.02), t - .3, g - 17, send=-7); D.put(clip('avalanche_denali_blocks', 1.4, 2.4, .7, high=2500, fi=.2, fo=.5), t, g - 13, send=-8)
+    D.put(clip('ice_pond_cracking', 2.4, 4.2, 1.3, low=500, high=6000, fi=.3, fo=.4, wide=.9, norm=.02), t - .3, g - 17, send=-7); D.put(clip('rock_quarry_blows', .9, 1.9, .7, high=1800, fi=.2, fo=.5), t, g - 13, send=-8)
 
 
 def bear_wakes(c):
@@ -81,7 +82,7 @@ def lands(c):
     t, g = c['t'], gain(c); D.dip(t, t + .5, -10, .02, .4); body(t, g + 1)
     D.put(clip('thunder_close_wallshaker', .45, 3.2, .92, low=45, drive=2, eq=[(300, 4)], fo=2, wide=.7), t, g - 1, send=-9, hit=True); D.put(clip('ice_boom_hydrophone', 5.35, 6.6, .7, high=6000, drive=2, eq=[(300, 5)], fo=.6), t, g - 2, send=-8, hit=True)
     D.put(clip('ice_crack_snap', .72, 1.3, .55, high=6500, drive=2.5, eq=[(320, 5)], norm=.02), t + .02, g - 2, send=-9, pan=-.4, hit=True); D.put(clip('ice_crack_snap', .72, 1.1, .42, high=5000, drive=2.5, eq=[(260, 5)], norm=.02), t + .11, g - 4, send=-9, pan=.5, hit=True)
-    D.put(clip('glacier_calving_deep', 14.3, 17, 1.3, low=60, drive=3, eq=[(280, 5)], fo=1.4), t + .05, g - 6, send=-10); D.put(clip('avalanche_denali_blocks', 2.9, 4.6, .8, high=5000, fo=.9), t + .06, g - 7, send=-9, pan=.3)
+    D.put(clip('glacier_calving_deep', 14.3, 17, 1.3, low=60, drive=3, eq=[(280, 5)], fo=1.4), t + .05, g - 6, send=-10); D.put(clip('rock_quarry_blows', 4.14, 5.59, .68, high=2600, fo=.9), t + .06, g - 5.5, send=-9, pan=.3)
     D.put(clip('wave_crash_rocks_a', 5.6, 7.4, .8, low=400, high=6000, fi=.1, fo=1.6, wide=1), t + .08, g - 15, send=-10); D.put(clip('gong_warm_deep', 0, 5, 146.8 / 222.3, high=2200, fo=3.5), t, g - 6, send=-7)
 
 
@@ -142,7 +143,7 @@ def white(c): D.put(clip('thunder_reverse_swell', 12.5, 13.1, 1.7, low=100, high
 def ground_torn(c):
     t, g = c['t'], gain(c); D.dip(t, t + .4, -8, .02, .4); body(t, g + 1); D.put(clip('boom_dam_blast', .9, 3.2, .85, low=50, drive=1.8, eq=[(280, 4)], fo=1.6, wide=.6), t, g - 1, send=-9, hit=True)
     D.put(clip('ice_crack_snap', .72, 1.3, .48, high=5500, drive=2.5, eq=[(300, 5)], norm=.02), t + .01, g - 2, send=-8, pan=.3, hit=True); D.put(clip('glacier_calving_deep', 7.2, 9.6, 1.2, low=60, drive=3.5, eq=[(280, 5)], fo=1.2), t, g - 6, send=-9, pan=-.3)
-    D.put(clip('avalanche_denali_blocks', .1, 1.7, .75, high=4500, eq=[(300, 4)], fo=1), t + .1, g - 5, send=-9, pan=.4); D.put(clip('gong_bronze_dark', 0, 4, 220 / 302.9, low=60, high=2200, fo=3), t, g - 9, send=-7)
+    D.put(clip('rock_quarry_blows', .38, 1.98, .75, high=2600, eq=[(300, 4)], fo=1), t + .1, g - 5, send=-9, pan=.4); D.put(clip('gong_bronze_dark', 0, 4, 220 / 302.9, low=60, high=2200, fo=3), t, g - 9, send=-7)
 
 
 def bows(c):

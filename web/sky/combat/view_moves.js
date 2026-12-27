@@ -59,6 +59,7 @@ const KIND = {
   sleet: { k: 1, w: .25, guard: { np: -8, hp: 10, wf: -.1 }, sway: [.6, { hy: 9, np: 5 }], nip: { c: { np: -36, hp: 28, fwd: -.12, pitch: -8, wf: -.35, w: 14 }, h: { np: 42, hp: -20, fwd: .3, pitch: 14, jaw: 8 }, f: { jaw: 0, wf: 0, w: 0 } }, back: { c: { yaw: -30, wf: -.85, w: 30, np: -14 }, h: { yaw: 34, wf: -1, w: -18, np: 8 }, f: { yaw: 0, wf: 0, w: 0 } }, spit: { c: { np: -30, hp: 6, wf: -.3, w: 16 }, h: { np: 26, hp: -16, jaw: 18 }, f: { jaw: 0 } }, puff: { c: { wf: -.9, w: 48, pitch: -14, np: -12 }, h: { wf: -.9, w: -34, pitch: 14, np: 10 }, f: { wf: 0, w: 0 } }, lob: { c: { np: -28, hp: -36, wf: -.4, w: 20 }, h: { np: 20, hp: -4, jaw: 12, w: -14 }, f: { jaw: 0, wf: 0, w: 0 } }, pounce: { c: { y: -.12, wf: -.4, np: 10 }, air: { wf: -1, w: 40, hfy: .06 }, h: { wf: -.9, w: 50, np: 24 }, f: { wf: 0, w: 0 } } },
   lampio: { k: 1.1, w: .15, guard: { up: .05, pitch: -3 }, sway: [.8, { yaw: 11, up: .07, roll: 4 }], bow: 1.1, back: { c: { yaw: -58, pitch: 12, roll: -24, up: .12, w: 40 }, h: { spin: 180, yaw: 0, roll: -10, glow: 1.2, up: .06, twist: 0 }, f: { spin: 360, roll: 0, yaw: 0 } }, claw: { h: { glow: 1.2 }, c: { glow: .5 } }, spit: { c: { glow: .8, pitch: -20 }, h: { glow: 1.6, pitch: 16 } } },
 };
+KIND.mooguard = { own: 1, k: 1, w: 1, guard: { y: -.03, np: 5, hp: -4, arp: 6 }, sway: [.5, { hr: 4, bend: 2 }] }; // own: its blows and its rest are its own clips (echo/beasts/mooguard.js): the pole stays in its right hand
 const PLAIN = { k: 1, w: .5, guard: { y: -.04, np: 5 }, sway: [1.2, { hr: 5 }] };
 export const kindOf = B => KIND[B.id] || PLAIN;
 
@@ -93,7 +94,7 @@ export function leftOf(B, e) {
   if (q.id === 'claw') return !!s && e.beat > 1 && s.steps[e.beat - 1]?.id === 'claw';
   return (s ? e.beat : e.sequence || 0) % 2 === 1;
 }
-export const poseOf = (B, e) => e.cue?.light && !e.dummy ? clipOf(B, e.cue.id, leftOf(B, e)) : null;
+export const poseOf = (B, e) => e.cue?.light && !e.dummy && !(KIND[B.id]?.own && B.body.form.acts['blow_' + e.cue.id]) ? clipOf(B, e.cue.id, leftOf(B, e)) : null;
 // The heavy one that is held back: it seems to go, draws in again, and only then it comes (`time`: the part of its pose at a part of the sign).
 export const heldBack = e => !!e.string?.steps[e.beat]?.ticks && !e.cue?.light && !e.cue?.own;
 
@@ -101,7 +102,7 @@ export const late = u => u < .24 ? u / .24 * .54 : u < .36 ? .54 : u < .5 ? .54 
 
 // After a whole string it has to catch its breath: this is when you come in. Longer than any opening, the opening itself ends it.
 export function recoverOf(B) {
-  const form = B.body.form; if (form.blows?.breath) return form.blows.breath;
+  const form = B.body.form; if (KIND[B.id]?.own && form.acts.rest) return form.acts.rest; if (form.blows?.breath) return form.blows.breath;
   const w = kindOf(B).w, P = planOf(B), k = .75 + .5 * w, low = P === 'air' ? { up: -.26 * k, w: -34, y: 0, lean: 14 } : P === 'slug' ? { sq: -.12, lean: 7 } : { y: -.12 * k, lean: 7 };
   const more = P === 'two' ? { ap: 22, ae: 16, pitch: 15 * k } : P === 'crab' ? { ap: -14, ae: 8, pitch: 6 } : P === 'bird' ? { wf: -.5, w: -24, pitch: 12 } : P === 'air' ? { pitch: 26 } : { pitch: 9 * k }, keys = [[.13, { ...low, ...more, np: 24 * k, hp: 12, ear: -26, tail: -18, open: .3, hr: 0, bend: 5 }, 'out']];
   for (let i = 0; i < 6; i++) { const t = .13 + (i + 1) * (.21 + .06 * w), o = i % 2; keys.push([t, { open: o ? .25 : .85, np: (o ? 27 : 18) * k, lean: [-6, 4, 8, -3, 5, 2][i], bend: o ? 6 : 1, hr: [7, 4, -6, -3, 5, 0][i], sq: (P === 'slug' ? -.09 : 0) + (o ? -.025 : .03) }, 'io']); }
@@ -158,7 +159,7 @@ export function createMoves() {
   // The bite and the claw really come to you: the whole body shoots forward to where you are, and is back before the next one.
   const DART = { nip: 1, claw: .75, back: .75 };
   function reach(s, F, dt) {
-    const { B, e } = s, q = e.cue, m = q?.light && DART[q.id], hit = !q && strikeOf(e);
+    const { B, e } = s, q = e.cue, hit = (!q || q.plain) && strikeOf(e), m = !hit && q?.light && DART[q.id];
     if (m && !e.stun) {
       const u = q.t / q.duration, P = B.root.position, gap = hypot(F.player.x - P.x, F.player.z - P.z) - .25 - B.r * (B.size / B.tall) * .9;
       s.far = clamp(gap * m, 0, 1.1) / (B.body.form.size * B.size); s.lunge = u > .8 ? s.far * clamp((u - .8) / .17) ** 1.6 : 0;

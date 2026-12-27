@@ -24,6 +24,7 @@ export function contains(s, p) {
   }
   if (d2 > s.range * s.range) return false;
   if (s.gap && d2 > 1 && Math.abs(offGap(s.gap, Math.atan2(x, z))) <= s.gap.angle / 2) return false; // GIANT: krakel's dry curve, the free slices of a great blow
+  if (s.kind === 'cone' && s.inner && d2 < s.inner * s.inner) return false; // MOOGUARD: under the pole
   if (s.kind === 'cone' && d2 > 0) return Math.abs(turn(Math.atan2(x, z) - s.yaw)) <= s.angle / 2;
   return s.kind !== 'ring' || d2 >= s.inner * s.inner;
 }

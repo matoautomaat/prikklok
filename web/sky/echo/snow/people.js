@@ -15,7 +15,7 @@ import { NB, DATA } from '../folk_draw.js';
 
 const URL_ = new URL('../../assets/snow_rags.pack', import.meta.url).href, { min, max, sin, cos, abs, PI, hypot, sqrt } = Math;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), soft = x => { x = clamp(x); return x * x * (3 - 2 * x); }, step = (a, b, x) => soft((x - a) / (b - a));
-const HEAD = 3, CHEST = 2, HIPS = 0, LIFE = .40, BANDS = { wrap: [5, 4, 4], shawl: [4, 5], hood: [4, 5] }, WIDE = 3; // a piece is three threads wide
+const HEAD = 3, CHEST = 2, HIPS = 0, LIFE = .40, BANDS = { wrap: [5, 4, 4], shawl: [4, 5], hood: [4, 5] }, WIDE = 3, FINE = 2; // a piece is three threads wide
 
 // ------------------------------------------------------------------ the pack: columns of steps, then the picture
 export async function openRags(raw) {
@@ -76,11 +76,11 @@ export function weave(D) {
   function cowl(k) {
     const wide = step(0, .30, k), sink = step(.42, 1, k);
     for (let i = 0; i < hood.r; i++) for (let j = 0; j < hood.c; j++) {
-      const n = hood.at + i * hood.c + j, m = i * hood.c + j, e = abs(j / (hood.c - 1) * 2 - 1), up = step(0, .45, i / (hood.r - 1)); let x = rest[n * 3], y = rest[n * 3 + 1], z = rest[n * 3 + 2];
+      const n = hood.at + i * hood.c + j, m = i * hood.c + j, e = abs(j / (hood.c - 1) * 2 - 1), up = step(0, .45, i / (hood.r - 1)); let x = rest[n * 3], y = rest[n * 3 + 1], z = rest[n * 3 + 2]; x *= 1 + .09 * up * (1 - k); // room for the locks beside her ears
       if (k > 0) {
         const g = 2.55 * up * e ** 1.4 * step(.04, .74, k), c = cos(g), s = sin(g), by = y - 1.60, bz = z + .035; let ry = by * c + bz * s, rz = bz * c - by * s; const l = hypot(ry, rz), over = step(.13, .04, abs(x)) * up, need = .262 * over * step(0, .2, k) * step(1, .7, k); if (l > 1e-4 && l < need) { ry *= need / l; rz *= need / l; } // over the points of the crown
         const o = wide * up * e * .062 * step(.02, .10, abs(x)), sx = j * 2 < hood.c - 1 ? 1 : -1; x += sx * o; y = 1.60 + ry; z = -.035 + rz;
-        const late = clamp(sink * 1.12 - .12 * (1 - e)); x += (A.down[m * 3] - x) * late; y += (A.down[m * 3 + 1] - y) * late; z += (A.down[m * 3 + 2] - z) * late; const bow = sin(PI * late) * .05 * up; z -= bow;
+        const late = clamp(sink * 1.12 - .12 * (1 - e)); x += (A.down[m * 3] - x) * late; y += (A.down[m * 3 + 1] - y) * late; z += (A.down[m * 3 + 2] - z) * late; const bow = sin(PI * late) * .05 * up; z -= bow; const lie = late * up; x *= 1 - .16 * lie * step(.08, .20, abs(x)); y -= lie * (.040 + .011 * sin(j * 1.7)); // it lies down in folds, near her neck: no stiff collar
       }
       lay(null, A.knotBone, A.knotWeight, n, q3, 0, x, y, z); const c = CHEST * 12, t = sink * up; if (t > 0) { const a = R[c] * x + R[c + 1] * y + R[c + 2] * z + R[c + 3], b = R[c + 4] * x + R[c + 5] * y + R[c + 6] * z + R[c + 7], d = R[c + 8] * x + R[c + 9] * y + R[c + 10] * z + R[c + 11]; q3[0] += (a - q3[0]) * t; q3[1] += (b - q3[1]) * t; q3[2] += (d - q3[2]) * t; }
       const s = k_(shawl, 1, neckOf[j]) * 3, f = .45 * (1 - up); for (let a = 0; a < 3; a++) P[n * 3 + a] = q3[a] + (P[s + a] - T[s + a]) * f;
@@ -112,6 +112,13 @@ export function weave(D) {
     }
     if (hem) for (let i = shawl.at; i < hood.at; i++) if (h_[i] > 0) for (let a = 0; a < 3; a++) P[i * 3 + a] += V[i * 3 + a] * h_[i] * k;
   }
+  // a hand that is under the wool is folded away there, or its fingertips come through. A hand that looks out from under the hem stays as it is
+  function fingers(M) {
+    for (const h of [6, 10]) { const m = h === 6 ? 1 : -1, at = (b, x, y, z) => [0, 1, 2].map(a => M[b * 16 + a] * x * m + M[b * 16 + 4 + a] * y + M[b * 16 + 8 + a] * z + M[b * 16 + 12 + a]);
+      const near = p => { let b = 0, l = 9; for (let i = shawl.at; i < hood.at; i++) { const x = p[0] - P[i * 3], y = p[1] - P[i * 3 + 1], z = p[2] - P[i * 3 + 2], q = x * x + y * y + z * z; if (q < l) { l = q; b = i; } } const o = b * 3; return [(p[0] - P[o]) * V[o] + (p[1] - P[o + 1]) * V[o + 1] + (p[2] - P[o + 2]) * V[o + 2], (b - shawl.at) / shawl.c | 0]; };
+      const w = at(h, .414, 1.111, -.035), [hw, rw] = near(w), [ht, rt] = near(at(h + 1, .50, 1.005, .03)), k = step(.045, .032, hw) * step(.030, .018, ht) * (max(rw, rt) < shawl.r - 1 ? 1 : 0); if (k <= 0) continue;
+      const s = 1 - .92 * k; for (const b of [h, h + 1]) for (let c = 0; c < 4; c++) for (let a = 0; a < 3; a++) { const o = b * 16 + c * 4 + a; M[o] = c < 3 ? M[o] * s : w[a] + (M[o] - w[a]) * s; } }
+  }
   function hang(M, hoodk = 1, floor = -1e9, rounds = 4) {
     for (let b = 0; b < NB; b++) { const m = b * 16, o = b * 12; for (let r = 0; r < 3; r++) { const a = M[m + r], c = M[m + 4 + r], d = M[m + 8 + r], t = M[m + 12 + r]; for (let k = 0; k < 4; k++) R[o + r * 4 + k] = a * S[o + k] + c * S[o + 4 + k] + d * S[o + 8 + k] + (k === 3 ? t : 0); } }
     for (let i = 0; i < own; i++) lay(A.own, A.ownBone, A.ownWeight, i, P, (N + i) * 3);
@@ -133,7 +140,7 @@ export function weave(D) {
     if (rounds && hoodk < .8) { normals(0, hood.at); for (let i = shawl.at; i < shawl.at + shawl.c * 6; i++) { // what lies under the lowered hood sinks a little into the folds
       const o = i * 3; let b = -1, d = .006; for (let q = hood.at; q < N; q++) { const x = P[o] - P[q * 3], y = P[o + 1] - P[q * 3 + 1], z = P[o + 2] - P[q * 3 + 2], l = x * x + y * y + z * z; if (l < d) { d = l; b = q * 3; } }
       if (b < 0) continue; const h = (P[o] - P[b]) * V[o] + (P[o + 1] - P[b + 1]) * V[o + 1] + (P[o + 2] - P[b + 2]) * V[o + 2] + .016; if (h > 0) { const u = min(h, .012 + .048 * step(.2, .05, hoodk)) * step(.8, .6, hoodk); P[o] -= V[o] * u; P[o + 1] -= V[o + 1] * u; P[o + 2] -= V[o + 2] * u; } } }
-    normals(); return P;
+    normals(); if (rounds) fingers(M); return P;
   }
   // how far under each knot her skin is when she stands: that much stays
   { const I = new Float32Array(NB * 16); for (let b = 0; b < NB; b++) { for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) I[b * 16 + c * 4 + r] = D.stand[b * 12 + c * 3 + r]; I[b * 16 + 15] = 1; } hang(I, 1, -1e9, 0); ways(); for (let i = 0; i < all; i++) { const o = over(i); TH[i] = o > .03 ? 9 : clamp(o, -.02, -.004); } for (let e = 0; e < UA.length; e++) { const o = UA[e] * 3, q = UB[e] * 3, h = (P[q] - P[o]) * V[o] + (P[q + 1] - P[o + 1]) * V[o + 1] + (P[q + 2] - P[o + 2]) * V[o + 2], s = hypot(P[q] - P[o], P[q + 1] - P[o + 1], P[q + 2] - P[o + 2]); UH.push(max(-.013, h - .30 * max(0, sqrt(max(0, s * s - h * h)) - .02))); } }
@@ -153,6 +160,10 @@ const CUT = `if ( rgFade < 0.995 ) { float n = fract( 52.9829189 * fract( dot( f
     float k = mix( t, ( w - abs( rgX ) ) * 0.5, smoothstep( 0.12, 0.45, vPale ) ); rgA = clamp( 0.5 + k / max( fwidth( k ), 0.0001 ), 0.0, 1.0 ); }`;
 const PALE = `#include <map_fragment>
   float rgM = smoothstep( 0.5 - 0.5 * min( 1.0, fwidth( diffuseColor.a ) ), 0.5 + 0.5 * min( 1.0, fwidth( diffuseColor.a ) ) + 0.001, diffuseColor.a ); diffuseColor.a = min( rgA, mix( rgM, 1.0, smoothstep( 0.2, 0.5, vPale ) ) );
+  #ifdef USE_MAP
+  { vec2 u = vMapUv * vec2( 380.0, 330.0 ); float n = clamp( 1.0 - fwidth( u.x ) * 0.9, 0.0, 1.0 ) * clamp( 1.0 - fwidth( u.y ) * 0.9, 0.0, 1.0 ), t = sin( u.x * 6.2832 ) * 0.5 + sin( u.y * 6.2832 ) * 0.5, l = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) );
+    diffuseColor.rgb *= pow( max( l, 0.02 ) / 0.20, -0.30 ) * vec3( 0.84, 0.83, 0.95 ) * ( 1.0 + 0.11 * n * t ); } // wool: the painted lights of the folds are softer, and one sees the threads from near
+  #endif
   if ( vPale > 0.0 ) { float q = smoothstep( 0.10, 0.02, abs( rgX ) ), h = 0.5 + 0.5 * sin( ( rgY - abs( rgX ) * 0.30 ) * 70.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.86, 0.90, 0.96 ) * ( 0.95 + 0.05 * h ) * ( 1.0 - 0.10 * q ) * mix( 0.90, 1.04, rgY ), vPale ); }
   if ( ! gl_FrontFacing ) diffuseColor.rgb *= mix( vec3( 0.56, 0.50, 0.52 ), vec3( 1.0 ), vPale );`;
 const LIT = `  col = mix( col, alb * ( skShade * 0.95 + skSunCol * 0.42 + 0.10 ), 0.80 * vPale ); // a feather has a little light of its own
@@ -163,7 +174,7 @@ function dress(m, key, uniforms, line) { // m: a clone of a material of look.js,
   m.onBeforeCompile = function (p) {
     base.onBeforeCompile.call(this, p); Object.assign(p.uniforms, uniforms); p.vertexShader = VERT_IN + set(p.vertexShader, [['#include <begin_vertex>', '#include <begin_vertex>\n vRg = feather; vGone = gone; vPale = pale;']]);
     if (!line) p.vertexShader = p.vertexShader.replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += skSun * 0.12; // her own body gives no ragged shade on what lies on it\n#endif\n#include <shadowmap_vertex>');
-    p.fragmentShader = FRAG_IN + set(p.fragmentShader, [['#include <map_fragment>', CUT + '\n' + PALE + (line ? '\n if ( vPale > 0.02 ) discard;' : '')], ...(line ? [] : [['sh = getShadowMask()', 'sh = mix( getShadowMask(), 1.0, smoothstep( 0.0, 0.3, vPale ) )'], ['  vec3 outgoingLight = skFog( col, skW );', LIT]])]);
+    p.fragmentShader = FRAG_IN + set(p.fragmentShader, [['#include <map_fragment>', CUT + '\n' + PALE + (line ? '\n if ( vPale > 0.02 ) discard;' : '')], ...(line ? [] : [['sh = getShadowMask()', 'sh = mix( getShadowMask(), 1.0, smoothstep( 0.0, 0.3, vPale ) )'], ['col += alb * glim *', 'col += alb * mix( glim, dot( glim, vec3( 0.3, 0.5, 0.2 ) ) * vec3( 1.02, 0.96, 0.98 ), 0.75 ) *'], ['  vec3 outgoingLight = skFog( col, skW );', LIT]])]);
   };
   m.customProgramCacheKey = function () { return base.customProgramCacheKey.call(this) + key; }; return m;
 }
@@ -173,14 +184,16 @@ export function createCover(K, figure, { get = bytes } = {}) {
   let on = 1, hood = 1, fray = 0, mesh = null, pen = null, map = null, mat = null, geo = null, C = null, bits = [], rope = null, dead = false, was = -1;
 
   // the shape: pieces of three threads wide that share no point, so each can go on its own; and the rope, that is one piece
-  let pos, nor, gone, pale, knot;
+  let pos, nor, gone, pale, knot; const mid = []; // points between the knots of shawl and hood lie on a smooth bend through them (16 knots, 4 along a border)
+  const bend = f => [-.5 * f + f * f - .5 * f ** 3, 1 - 2.5 * f * f + 1.5 * f ** 3, .5 * f + 2 * f * f - 1.5 * f ** 3, -.5 * f * f + .5 * f ** 3];
+  function between(n, i, j, at) { const a = Math.floor(i), b = Math.floor(j), u = i - a, v = j - b; if (!u && !v) return; const l = [], p = u ? bend(u) : [0, 1, 0, 0], q = v ? bend(v) : [0, 1, 0, 0]; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (p[r] && q[c]) l.push(C.k(n, clamp(a + r - 1, 0, n.r - 1), b + c - 1) * 3, p[r] * q[c]); mid.push([at * 3, Float64Array.from(l)]); }
   function build(D) {
     C = weave(D); const A = D.at, uv = [], fe = [], I = []; knot = [];
     C.nets.forEach((n, ni) => { const [x, y, wide, high] = n.box, half = .5 / D.size, sides = n.ring ? n.c : n.c - 1; let i0 = 0;
-      BANDS[n.name].forEach((rows, band) => { for (let j0 = 0; j0 < sides; j0 += WIDE) { const base = knot.length, id = bits.length, b = { net: ni, band, j: j0 / WIDE, across: sides / WIDE, base, n: (rows + 1) * (WIDE + 1), rows, wide: WIDE, odd: (id * .6180339 + .13) % 1, a: 0, tear: 0, x: 0, y: 0, z: 0 };
-        for (let i = 0; i <= rows; i++) for (let j = 0; j <= WIDE; j++) { knot.push(C.k(n, i0 + i, j0 + j)); uv.push(x + half + (j0 + j) / sides * (wide - 2 * half), y + half + (i0 + i) / (n.r - 1) * (high - 2 * half)); fe.push(j / WIDE * 2 - 1, i / rows, b.odd); }
-        for (let i = 0; i < rows; i++) for (let j = 0; j < WIDE; j++) { const a = base + i * (WIDE + 1) + j, c = a + WIDE + 1, q = (i + j) % 2 ? [a, c, c + 1, a, c + 1, a + 1] : [a, c, a + 1, a + 1, c, c + 1]; if (n.out < 0) for (let t = 0; t < 6; t += 3) [q[t], q[t + 1]] = [q[t + 1], q[t]]; I.push(...q); }
-        bits.push(b); } i0 += rows; }); });
+      const f = n.name === 'wrap' || K.tier === 'low' || look.tier === 'low' ? 1 : FINE; BANDS[n.name].forEach((rows_, band) => { const rows = rows_ * f, W = WIDE * f; for (let j0 = 0; j0 < sides; j0 += WIDE) { const base = knot.length, id = bits.length, b = { net: ni, band, j: j0 / WIDE, across: sides / WIDE, base, n: (rows + 1) * (W + 1), rows, wide: W, odd: (id * .6180339 + .13) % 1, a: 0, tear: 0, x: 0, y: 0, z: 0 };
+        for (let i = 0; i <= rows; i++) for (let j = 0; j <= W; j++) { knot.push(C.k(n, i0 + Math.round(i / f), j0 + Math.round(j / f))); between(n, i0 + i / f, j0 + j / f, knot.length - 1); uv.push(x + half + (j0 + j / f) / sides * (wide - 2 * half), y + half + (i0 + i / f) / (n.r - 1) * (high - 2 * half)); fe.push(j / W * 2 - 1, i / rows, b.odd); }
+        for (let i = 0; i < rows; i++) for (let j = 0; j < W; j++) { const a = base + i * (W + 1) + j, c = a + W + 1, q = (i + j) % 2 ? [a, c, c + 1, a, c + 1, a + 1] : [a, c, a + 1, a + 1, c, c + 1]; if (n.out < 0) for (let t = 0; t < 6; t += 3) [q[t], q[t + 1]] = [q[t + 1], q[t]]; I.push(...q); }
+        bits.push(b); } i0 += rows_; }); });
     // who goes when: from the hem up; the last ten together
     const mean = b => { let s = 0; for (let i = 0; i < b.n; i++) s += C.rest[knot[b.base + i] * 3 + 1]; return s / b.n; }; 
     const rank = b => C.nets[b.net].name === 'wrap' ? [.46, .27, .0][b.band] : C.nets[b.net].name === 'shawl' ? [.86, .50][b.band] : [.93, .97][b.band]; for (const b of bits) b.birth = rank(b) + .26 * b.odd + .02 * (1 - mean(b));
@@ -198,17 +211,17 @@ export function createCover(K, figure, { get = bytes } = {}) {
     const D = await openRags(await get(URL_)); if (dead) return false; build(D);
     if (typeof createImageBitmap === 'function' && D.web.length) { const b = await createImageBitmap(new Blob([D.web], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); if (dead) { b.close?.(); return false; } map = new THREE.Texture(b); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true; once(map); }
     mat = dress(look.toon({ kind: 'cloth', map, side: THREE.DoubleSide, alphaTest: .5 }).clone(), 'rags2', U); mat.alphaToCoverage = true;
-    mat.sk?.u.skTint.value.set(1.34, 1.04, .84); // warm in the shade too: poor, not cold
+    mat.sk?.u.skTint.value.set(1.42, 1.08, .86); mat.sk?.u.skP.value.set(0, 0, .10, 0); // old wool: no shine at all, only its own folds
     const make = m => { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; o.matrixAutoUpdate = false; o.raycast = () => {}; o.userData.always = true; o.visible = false; return o; };
     mesh = make(mat); mesh.name = 'poor clothes'; mesh.receiveShadow = true;
-    if (look.outline && look.tier !== 'low') { const l = look.outline(mesh, .8); l.removeFromParent(); pen = make(dress(l.material.clone(), 'rags2', U, true)); pen.name = 'poor clothes line'; w.scene.add(pen); }
+    if (look.outline && look.tier !== 'low') { const l = look.outline(mesh, .5); l.removeFromParent(); pen = make(dress(l.material.clone(), 'rags2', U, true)); pen.name = 'poor clothes line'; w.scene.add(pen); }
     w.scene.add(mesh); return true;
   }
   const ready = load().catch(e => { console.warn('rags', e); return false; });
 
   // What would stick out of the wool lies under it as long as it is there: a few locks at the sides, and a boot in a big step (that one goes through her own
   // dress too). It is her own row of numbers for this picture only; her hair and her legs stay what they are.
-  const LEG = [12, 15], TUCK = [[24, .58], [25, .42], [26, .46]], AHEAD = -.08, BEHIND = -.13, hip = [.058, 1.082, -.017], foot = [.096, .108, -.024]; let mine = NaN;
+  const LEG = [12, 15], TUCK = [[24, .54], [25, .34], [26, .34], [27, .40]], AHEAD = -.08, BEHIND = -.13, hip = [.058, 1.082, -.017], foot = [.096, .108, -.024]; let mine = NaN;
   function tuck(row, k) {
     if (row[24 * 16] === mine) return; for (const [b, s] of TUCK) { const o = b * 16, q = 1 - (1 - s) * k; row[o] *= q; row[o + 1] *= q; row[o + 2] *= q; } mine = row[24 * 16];
     const fx = row[8], fz = row[10], l = hypot(fx, fz) || 1, at = (o, r, x, a) => row[o + a] * x + row[o + 4 + a] * r[1] + row[o + 8 + a] * r[2] + row[o + 12 + a], hx = at(0, hip, 0, 0), hy = at(0, hip, 0, 1), hz = at(0, hip, 0, 2);
@@ -232,6 +245,7 @@ export function createCover(K, figure, { get = bytes } = {}) {
   }
   function draw(M, ground) {
     const p = C.P, v = C.V, n = rope.base; for (let i = 0; i < n; i++) { const o = i * 3, q = knot[i] * 3; pos[o] = p[q]; pos[o + 1] = p[q + 1]; pos[o + 2] = p[q + 2]; nor[o] = v[q]; nor[o + 1] = v[q + 1]; nor[o + 2] = v[q + 2]; }
+    for (const [o, l] of mid) { let x = 0, y = 0, z = 0, a = 0, b = 0, c = 0; for (let i = 0; i < l.length; i += 2) { const q = l[i], g = l[i + 1]; x += p[q] * g; y += p[q + 1] * g; z += p[q + 2] * g; a += v[q] * g; b += v[q + 1] * g; c += v[q + 2] * g; } const h = 1 / (hypot(a, b, c) || 1); pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; nor[o] = a * h; nor[o + 1] = b * h; nor[o + 2] = c * h; }
     const hx = M[HIPS * 16 + 12] + M[HIPS * 16 + 4] * 1.13, hz = M[HIPS * 16 + 14] + M[HIPS * 16 + 6] * 1.13, face = Math.atan2(M[8], M[10]), fr = new Map(), at = k => { let f = fr.get(k); if (!f) fr.set(k, f = rope.frame(k)); return f; };
     const ra = clamp((fray - rope.birth) / .30), lift = ra * ra * .55, open = 1 + .55 * step(0, 1, ra);
     if (ra < 1) for (let i = 0; i < rope.n; i++) { let x = 0, y = 0, z = 0, a = 0, b = 0, c = 0; for (const [k, g, l, m] of rope.tie[i]) { const f = at(k), yx = f[4] * f[2] - f[5] * f[1], yy = f[5] * f[0] - f[3] * f[2], yz = f[3] * f[1] - f[4] * f[0]; x += g * (p[k * 3] + f[0] * l[0] + f[3] * l[1] + yx * l[2]); y += g * (p[k * 3 + 1] + f[1] * l[0] + f[4] * l[1] + yy * l[2]); z += g * (p[k * 3 + 2] + f[2] * l[0] + f[5] * l[1] + yz * l[2]); a += g * (f[0] * m[0] + f[3] * m[1] + yx * m[2]); b += g * (f[1] * m[0] + f[4] * m[1] + yy * m[2]); c += g * (f[2] * m[0] + f[5] * m[1] + yz * m[2]); }

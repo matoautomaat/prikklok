@@ -3,17 +3,18 @@
 // the springs of folk.js run late by a known time, so hands and body are asked that much ahead (AHEAD, BODY) and arrive on the beat.
 import { MOVES, LONG, G } from '../folk_moves.js';
 import { LINES, MOUTH } from './cues.js';
-const { sin, min, max, abs, PI } = Math;
+const { sin, cos, min, max, abs, PI } = Math;
 const smooth = k => (k = min(1, max(0, k))) * k * (3 - 2 * k);
 export const keys = (t, ...p) => { if (t <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (t < p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * smooth((t - p[i - 1][0]) / (p[i][0] - p[i - 1][0])); return p.at(-1)[1]; };
 const at = (t, ...p) => [0, 1, 2].map(i => keys(t, ...p.map(q => [q[0], q[1][i]]))); // a hand along marks: [second, [x, y, z]]
 export const AHEAD = .16, BODY = .46, QUICK = 2.6;
+const mix_ = (a, b, k) => a + (b - a) * k;
 const both = (g, h, [x, y, z], grip, bend) => { h(g, 0, x, y, z, grip, bend); h(g, 1, x, y, z, grip, bend); };
 const REST = [-.16, .93, .17], LOW = [-.20, .84, .24], SKY = [-.27, 1.56, .22];
 
 export const SNOW = {
   // she hums on her knees, her hands in her lap
-  listen(P, g, t, { hand }) { hand(g, 0, -.03, .90, .25, 'fold'); hand(g, 1, .0, .88, .27, 'fold'); g[G.lean] = .10 + .02 * sin(t * .8); g[G.hp] = .14; g[G.hr] = .07 * sin(t * .55); g[G.roll] = .03 * sin(t * .55); P.face = t % 5 > 3.4 ? 'shut' : 'happy'; },
+  listen(P, g, t, { hand }) { hand(g, 0, -.03, .90, .25, 'fold'); hand(g, 1, .0, .88, .27, 'fold'); g[G.lean] = .08 + .02 * sin(t * .8); g[G.hp] = .02; g[G.hr] = .07 * sin(t * .55); g[G.roll] = .03 * sin(t * .55); P.face = t % 5 > 3.4 ? 'shut' : 'open'; /* alone in the snow: calm, her smile comes later */ },
   // the open palm goes down and lies on the snow
   kneel_palm(P, g, t, { hand }) { const k = keys(t, [-1.5, 0], [-.9, -.12], [0, 1]), [x, y, z] = at(t, [-1.5, [-.03, .90, .25]], [-.8, [-.10, 1.06, .34]], [0, [-.10, .74, .50]]); hand(g, 0, x, y, z, t < -.75 ? 'palm' : 'table', .1); hand(g, 1, -.02, 1.02, .14, 'fold'); g[G.lean] = .10 + .62 * k; g[G.hp] = .10 + .16 * k; g[G.hr] = .10 * k; P.face = t > .3 && t < 1.4 ? 'shut' : 'open'; },
   // both hands rise as if they lift a cloth out of water; again and softer on every half line
@@ -51,11 +52,39 @@ export const SNOW = {
   // between two gestures she only sings
   sing(P, g, t, { hand }) { const w = .03 * sin(t * 1.4); hand(g, 0, -.20, 1.04 + w, .28, 'palm'); hand(g, 1, -.20, 1.04 - w, .28, 'palm'); g[G.hp] = -.06; g[G.roll] = .03 * sin(t * 1.05); P.face = 'happy'; },
   hello(P, g, t, { hand }) { hand(g, 0, -.33 + .09 * sin(t * 8), 1.54, .12, 'wave'); hand(g, 1, ...REST, 'open'); g[G.lean] = .14; g[G.hp] = .16; P.face = 'happy'; },
+  // ---- on the sea
+  // she stands, her hands folded under the wool, and listens
+  fold(P, g, t, { hand }) { const up = keys(t, [5.2, 0], [6.8, 1]); hand(g, 0, .02, .98, .20, 'fold'); hand(g, 1, .045, .95, .22, 'fold'); g[G.lean] = .04 - .05 * up; g[G.hp] = .10 - .26 * up + .012 * sin(t * .8); g[G.roll] = .025 * sin(t * .5); P.face = up > .5 ? 'happy' : 'open'; },
+  walk_on(P, g, t, { hand }) { hand(g, 0, .02, 1.02, .20, 'fold'); hand(g, 1, -.20, .86, .14, 'open'); g[G.lean] = .07; g[G.hp] = .06 + .03 * sin(t * .6); P.face = 'happy'; },
+  // both hands come together before her breast and open: something small begins to shine
+  cup_light(P, g, t, { hand }) { const c = keys(t, [-1.2, 0], [0, 1]), o = keys(t, [.6, 0], [3.4, 1]); both(g, hand, [mix_(-.16, -.045 - .035 * o, c), mix_(.94, 1.06 - .02 * o, c), mix_(.18, .31 + .02 * o, c)], c > .6 ? 'cup' : 'fold', .42); g[G.lean] = .03; g[G.hp] = .20 - .03 * o + .01 * sin(t * .9); P.face = 'happy'; },
+  // on her knees she holds it out to him
+  show_him(P, g, t, { hand }) { const c = keys(t, [-1.3, 0], [0, 1]), y = 1.14 - .10 * c + .012 * sin(t * 1.2); both(g, hand, [-.05, y, .30 + .17 * c], 'cup', .35); g[G.lean] = .05 + .12 * c; g[G.hp] = -.06 * c; P.face = 'happy'; },
+  // the flat hand comes down on the shore
+  touch(P, g, t, { hand }) { const k = keys(t, [-.9, 0], [0, 1]), [x, y, z] = at(t, [-.9, [-.10, 1.06, .34]], [0, [-.05, 1.05, .85]]); hand(g, 0, x, y, z, 'table', .08); hand(g, 1, -.04, 1.0, .15, 'fold'); g[G.lean] = .10 + 1.02 * k; g[G.hp] = .10 - .10 * k; P.face = 'open'; },
+  // the wind comes up from below: she only lifts her face
+  gust(P, g, t, { hand }) { both(g, hand, [-.10, .92, .30], 'tray', .2); g[G.lean] = -.02; g[G.hp] = -.05; P.face = 'open'; },
+  // her two hands open slowly to the sides, low: so go the wings
+  unfold(P, g, t, { hand }) { const k = keys(t, [-1.2, 0], [0, 1]); both(g, hand, [-.14 - .42 * k, .92 + .20 * k, .30 - .10 * k], 'table', .1); g[G.hp] = -.04; P.face = 'happy'; },
+  // light steps: her hands balance a little beside her
+  over_water(P, g, t, { hand }) { const w = .035 * sin(t * PI * 2.2); hand(g, 0, -.38, 1.02 + w, .12, 'open', .15); hand(g, 1, -.38, 1.02 - w, .12, 'open', .15); g[G.lean] = .08; g[G.hp] = -.03; P.face = 'happy'; },
+  // one hand draws a round in the air, and the wave goes the same way
+  draw_ring(P, g, t, { hand }) { const a = PI * (1.05 - 2 * smooth((t + 1.25) / 2.1)), r = .30 * smooth((t + 1.6) / .5); hand(g, 0, -(.12 + r * cos(a)) , 1.36 + r * sin(a), .34, 'wave', .08); hand(g, 1, ...REST, 'open'); g[G.twist] = -.18 * cos(a); g[G.hp] = -.12; P.face = 'open'; },
+  // both hands on her heart
+  heart(P, g, t, { hand }) { const c = keys(t, [-.6, 0], [0, 1]); hand(g, 0, mix_(-.16, -.035, c), mix_(.98, 1.14, c), mix_(.24, .245, c), 'fold', .35); hand(g, 1, mix_(-.16, -.05, c), mix_(.94, 1.07, c), mix_(.24, .265, c), 'fold', .3); g[G.hp] = .10 * c - .10 * keys(t, [1, 0], [1.8, 1]); g[G.roll] = .02 * sin(t); P.face = t > .1 && t < 1.2 ? 'shut' : 'happy'; },
+  // one turn; her hands go out a little, no more
+  one_turn(P, g, t, { hand }) { const k = keys(t, [-.7, 0], [0, 1], [1.0, .8], [1.6, .1]); both(g, hand, [-.18 - .30 * k, .98 + .16 * k, .22 - .06 * k], 'open', .12); g[G.up] = .012 * k; g[G.hp] = -.05; P.face = 'shut'; },
+  // her eyes were shut, and open
+  wake(P, g, t, { hand }) { both(g, hand, [-.17, .96, .22], 'open', .1); g[G.hp] = .05 - .07 * keys(t, [-.2, 0], [.5, 1]); P.face = t < 0 ? 'shut' : 'happy'; },
+  // still, one hand on her heart: she is home
+  home(P, g, t, { hand }) { hand(g, 0, -.03, 1.13, .16, 'fold', .3); hand(g, 1, -.17, .92, .18, 'open'); g[G.hp] = -.10 + .008 * sin(t * .9); g[G.roll] = .035; P.face = 'happy'; },
+  stand(P, g, t, { hand }) { both(g, hand, [-.18, .92, .18], 'open', .1); g[G.hp] = -.08; P.face = 'happy'; },
 };
 // [from second, gesture, its beat, size]
-export const SCORE = [[-9, 'listen', 0], [7.5, 'kneel_palm', 9], [11.05, 'lift_cloth', 12], [22.8, 'sweep_sea', 24], [25.6, 'sweep_sea', 27, .55], [29.4, 'sing', 30], [35.2, 'call_left', 36], [36.75, 'call_right', 37.5], [38.2, 'count', 39], [46.1, 'inhale', 47.2], [47.38, 'heave', 48], [48.88, 'heave', 49.5], [50.38, 'heave', 51], [52.0, 'sing', 52], [53.1, 'wave_in', 54], [56.1, 'draw_line', 57], [58.7, 'breathe', 60], [61.2, 'rise_open', 62], [64.2, 'rise_open', 65, 1.35], [66.2, 'rise_open', 67, 1.35], [68.2, 'rise_open', 69, 1.35], [70.9, 'take_feather', 72.05], [72.15, 'feather_heart', 72.75], [77.2, 'give_forward', 78], [82.65, 'look_up', 83.4], [86.15, 'wave_down', 87], [89.4, 'sing', 90], [92.6, 'hello', 93]];
+export const SCORE = [[-9, 'fold', -9], [8.9, 'fold', 9], [19.9, 'walk_on', 20], [33.3, 'cup_light', 35], [40.9, 'show_him', 43], [46.3, 'touch', 47.35], [49.2, 'gust', 49.5], [50.4, 'unfold', 52], [54.8, 'over_water', 55], [57.8, 'draw_ring', 59.2], [60.1, 'heart', 60.9], [62.2, 'one_turn', 63], [64.3, 'wake', 65], [65.5, 'rise_open', 66.6], [71.8, 'stand', 72], [74, 'count', 74.75], [77.2, 'heave', 78], [78.9, 'rise_open', 79.5, 1.35], [81, 'stand', 82], [88.4, 'home', 89]];
+export const BEATS = [35, 43, 47.35, 52, 60.9, 63, 66.6, 78, 79.5]; // here a gesture is at its furthest: within .1 s
 export const turnOf = T => { let q = SCORE[0]; for (const s of SCORE) if (s[0] <= T) q = s; return q; };
-export const kneels = T => keys(T, [11.05, 1], [13.1, 0]);
+export const kneels = T => keys(T, [41.4, 0], [42.9, 1], [50.4, 1], [52.4, 0]);
 // how far her mouth is open: from the sung syllables, or, as long as they are not there, softly while a line runs
 export function mouth(T) { if (MOUTH.length) return keys(T, ...MOUTH); const l = LINES.find(q => T >= q[0] && T < q[1] - .35); return l ? .5 + .35 * sin((T - l[0]) / (l[1] - l[0]) * l[2].length * 2 * PI) : 0; }
 const wild = { g: new Float64Array(39) };

@@ -94,6 +94,8 @@ export const RECIPE = {
   tilefall: [1.5, 0.5, b => { hit(b, 0, 210, IRON, { v: 0.5, d: 0.25 }); for (let i = 0; i < 12; i++) hit(b, 0.05 + rnd() * 0.8, 500 + rnd() * 1300, IRON, { v: 0.16 * (1 - i / 14), d: 0.12 }); air(b, 0, 0.7, 260, { q: 0.6, v: 0.6, a: 0.02, c: 3 }); }],
   wings: [3.4, 0.6, b => { for (const t of [0, 1.1, 2.2]) { air(b, t, 1.05, 90, { f1: 220, q: 0.8, v: 1.2 - t * 0.25, a: 0.42, c: 1.7 }); air(b, t + 0.1, 0.8, 520, { f1: 260, q: 0.8, v: 0.2, a: 0.3, c: 2 }); } }],
   thunder: [5, 0.6, b => { air(b, 0, 4.8, 120, { f1: 46, q: 0.8, v: 1.1, a: 0.12, c: 1.6, wob: 0.5, wr: 3.1 }); air(b, 0.5, 3.6, 62, { f1: 40, q: 1.3, v: 1, a: 0.3, c: 1.3, wob: 0.4, wr: 4.7 }); }],
+  hornbell: [5, 0.6, b => { for (const [t, v] of [[0, 1], [1.25, 0.72], [2.45, 0.46]]) { hit(b, t, 92, [[1, 0.9, 1], [1.48, 0.5, 0.8], [2.09, 0.55, 0.62], [2.71, 0.34, 0.45], [3.9, 0.2, 0.26]], { v: 0.36 * v, d: 2.5 }); hit(b, t, 141, IRON, { v: 0.2 * v, d: 0.3 }); air(b, t, 0.12, 900, { f1: 300, q: 0.8, v: 0.4 * v, a: 0.04, c: 3 }); } }], // the bell of the Horned Gate: large, low, and dented
+  hornleaf: [3.4, 0.62, b => { hit(b, 0, 70, IRON, { v: 0.55, d: 0.5 }); creak(b, 0.25, 2.3, 74, { v: 0.36, up: 0.72, rate: 17 }); air(b, 0.2, 2.6, 105, { f1: 66, q: 1.2, v: 0.8, a: 0.25, c: 0.8, wob: 0.3, wr: 7 }); hit(b, 2.75, 44, WOOD, { v: 1, d: 0.6 }); hit(b, 2.78, 120, IRON, { v: 0.35, d: 0.45 }); }],
   stonedoor: [6, 0.62, b => { air(b, 0, 5.6, 78, { f1: 56, q: 1.5, v: 1.1, a: 0.2, c: 0.6, wob: 0.3, wr: 9 }); creak(b, 0.3, 4.8, 58, { v: 0.32, up: 0.8, rate: 13 }); hit(b, 5.3, 48, WOOD, { v: 0.9, d: 0.7 }); }],
   deep: [4.2, 0.46, b => { tone(b, 0, 4, 98, { f1: 61, v: 0.4, a: 0.35, c: 1.3, h: [1, 0.2, 0.06], vib: 0.012, vr: 3 }); tone(b, 0.4, 3.4, 147, { f1: 90, v: 0.12, a: 0.4, c: 1.3, h: [1, 0.1], vib: 0.02, vr: 2.6 }); for (let i = 0; i < 8; i++) tone(b, 1 + rnd() * 2.4, 0.16, 180 + rnd() * 120, { f1: 420, v: 0.07, a: 0.2, c: 2 }); }],
   hum4: [2.6, 0.42, b => { for (const m of [45, 52, 57, 64]) tone(b, 0, 2.5, hz(m), { v: 0.16, a: 0.15, c: 1.4, h: [1, 0.3, 0.1], vib: 0.004 }); hit(b, 0, hz(81), BELL, { v: 0.12, d: 2.2 }); }],
@@ -101,7 +103,9 @@ export const RECIPE = {
   '*song_fair': [WALTZ.beat * 48, 0.5, b => organ(b, WALTZ)], '*song_carousel': [TURN.beat * 24, 0.42, b => organ(b, TURN, { lead: [1, 0.3, 0.05, 0.02], vol: 0.08 })],
   '*song_musicbox': [BOX.beat * 28, 0.32, function* (b) { for (const [q, m] of BOX.tune) { const out = 1 + 0.011 * Math.sin(q * 1.7) + (q > 18 ? -0.004 * (q - 18) : 0); hit(b, q * BOX.beat + rnd() * 0.02, hz(m) * out, TINE, { v: 0.34, d: 1.7 }); if (q % 6 === 0) hit(b, q * BOX.beat, hz(m) * out * 1.012, TINE, { v: 0.12, d: 1.4 }); yield; } for (const [q, m] of BOX.low) { hit(b, q * BOX.beat, hz(m) * 0.994, TINE, { v: 0.26, d: 2.2 }); yield; } }],
 };
-const R = Object.fromEntries(Object.entries(RECIPE).map(([k, v]) => [k.replace('*', ''), { long: v[0], vol: v[1], make: v[2], round: k[0] === '*' }]));
+const entry = ([k, v]) => [k.replace('*', ''), { long: v[0], vol: v[1], make: v[2], round: k[0] === '*' }], R = Object.fromEntries(Object.entries(RECIPE).map(entry));
+// sounds of a part of a land that comes later (the volleyball match). They are made here and not on the other thread, which does not know them: keep them short
+export const learn = o => { Object.assign(RECIPE, o); for (const e of Object.entries(o)) { const [k, r] = entry(e); R[k] = { ...r, here: true }; } };
 export const NAMES = Object.keys(R);
 // one sound, in steps (it yields between them): the sheet, 0.8 s longer when it goes round, and at the end that part lies over the beginning
 export function* bake(name) {
@@ -121,7 +125,7 @@ export function createLandSound(audio, { key = 'isles', C = null, me = { x: 0, y
   }
   // made on another thread (this same file); without that, in small bits between the pictures
   let hand = null; try { if (typeof Worker === 'function' && typeof document !== 'undefined') { hand = new Worker(new URL(import.meta.url), { type: 'module' }); hand.onmessage = e => { if (dead) return; bufs.set(e.data.name, e.data.b); job = null; }; hand.onerror = () => { hand?.terminate(); hand = null; job = null; }; } } catch { hand = null; }
-  const work = () => { if (hand) { if (job) return; const n = wait.shift(); if (n) { job = { name: n }; hand.postMessage(n); } return; } if (!job) { const n = wait.shift(); if (!n) return; job = { name: n, it: bake(n) }; } const t0 = performance.now(); while (performance.now() - t0 < 5) { const r = job.it.next(); if (r.done) { bufs.set(job.name, r.value); job = null; return; } } };
+  const work = () => { if (hand && !job?.it && (job || !wait.length || !R[wait[0]].here)) { if (job) return; const n = wait.shift(); if (n) { job = { name: n }; hand.postMessage(n); } return; } if (!job) { const n = wait.shift(); if (!n) return; job = { name: n, it: bake(n) }; } const t0 = performance.now(); while (performance.now() - t0 < 5) { const r = job.it.next(); if (r.done) { bufs.set(job.name, r.value); job = null; return; } } };
   const buf = n => { const b = bufs.get(n); if (!b) { need(n, true); return null; } if (b instanceof Float32Array) { const q = G.ctx.createBuffer(1, b.length, SR); q.copyToChannel ? q.copyToChannel(b, 0) : q.getChannelData(0).set(b); bufs.set(n, q); return q; } return b; };
   const from = (at, reach) => { if (!at || !Number.isFinite(me.x + me.y + me.z)) return { v: 1, pan: 0 }; const x = Array.isArray(at) ? at[0] : at.x, y = Array.isArray(at) ? at[1] : at.y, z = Array.isArray(at) ? at[2] : at.z, d = Math.hypot(x - me.x, (y - me.y) * 0.7, z - me.z), yaw = me.look ?? me.yaw ?? 0; return { v: 1 / (1 + (d / reach) ** 2), pan: d < 0.5 ? 0 : clamp(-((x - me.x) * Math.cos(yaw) - (z - me.z) * Math.sin(yaw)) / Math.max(4, d) * 0.7, -0.7, 0.7) }; };
   const glide = (p, v, s = 0.25) => p.setTargetAtTime(v, G.ctx.currentTime, s), panner = (v, to) => { if (!G.ctx.createStereoPanner) return to; const p = G.ctx.createStereoPanner(); p.pan.value = v; p.connect(to); return p; };
@@ -131,7 +135,7 @@ export function createLandSound(audio, { key = 'isles', C = null, me = { x: 0, y
   function loop(id, name, o = {}) { const l = loops.get(id); if (!name) { if (l) l.want = null; return; } if (l && l.name === name) { l.want = { vol: 1, reach: 9, ...o }; return; } if (l) end(l); loops.set(id, { name, want: { vol: 1, reach: 9, ...o }, s: null, bus: o.bus || 'out' }); }
   const end = l => { if (l.s) { const { s, g } = l; try { g.gain.setTargetAtTime(0, G.ctx.currentTime, 0.3); s.stop(G.ctx.currentTime + 1.6); s.onended = () => g.disconnect(); } catch { /* it is over already */ } l.s = null; } };
   const api = {
-    play, loop, has: n => !!R[n], get ready() { return !wait.length && !job; }, wind(v) { blow = v; }, quiet(on = true) { still = !!on; },
+    play, loop, has: n => !!R[n], soon(l) { for (const n of l) need(n); } /* made before it is asked for: the first one is not silent */, get ready() { return !wait.length && !job; }, wind(v) { blow = v; }, quiet(on = true) { still = !!on; },
     song(name, o = {}) { if (!name) { if (song) { loop('song', null); song = null; quiet_(key === 'haunt'); } return; } song = name; quiet_(true); loop('song', 'song_' + name, { bus: 'mus', reach: 40, ...(name === 'fair' ? { vol: 0.8, at: C?.organ || null, reach: 46 } : {}), ...o }); },
     update(dt) {
       if (dead) return; work(); if (!graph()) return; loop('boat', blow > 0.02 ? 'wind' : null, { vol: blow, cut: 900 + 2400 * blow });

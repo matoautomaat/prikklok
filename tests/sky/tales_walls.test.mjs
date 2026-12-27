@@ -1,8 +1,8 @@
 // In the corners of the princesses nobody walks through a wall that is drawn: from 36 sides somebody runs to the middle with the real rules, and a step may not go through the picture at knee and chest at once.
-// The shell by the sea let you out at the back between two posts; the shelves of the reader and the cottage of the seven were drawn turned while their bodies stood straight.
+// The archer's steps are plates on a stone that stands nearer to the rock: the air under the plate stopped you, the stone did not. The shell by the sea let you out at the back between two posts; the shelves of the reader and the cottage of the seven were drawn turned while their bodies stood straight.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { createRequire } from 'node:module';
 const { open } = createRequire(import.meta.url)('./tools/crawl.cjs');
-for (const [place, id, mesh] of [['skerry', 'sea', 'grotto'], ['castle', 'reader', 'library'], ['bellwater', 'apple', 'cottage']]) test(`${id}: you do not walk through what is drawn`, async () => {
+for (const [place, id, mesh] of [['skerry', 'sea', 'grotto'], ['castle', 'reader', 'library'], ['bellwater', 'apple', 'cottage'], ['peak', 'archer', 'the way']]) test(`${id}: you do not walk through what is drawn`, async () => {
   const G = await open({ place, wait: 2000 }), p = G.p;
   try {
     await p.waitForFunction(() => __sky.parts.tales?.all, null, { timeout: 200000, polling: 500 }); await p.evaluate(id => { const [x, z] = __sky.parts.tales.all.find(q => q.id === id).row.at; __sky.set(x, 1, z + 9, 3.14); }, id);

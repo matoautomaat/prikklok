@@ -20,10 +20,16 @@ export const TELLS = {
   offbeat: [['Two taps', '两下轻敲'], ['Two taps do nothing. The third one does.', '前两下没事，第三下才危险。']],
   eyes: [['Eyes closed', '闭上眼睛'], ['When its eyes close, step aside.', '它一闭眼，就往旁边走。']],
   lunge: [['Drawn bill', '收紧长喙'], ['Bill back: step aside, and strike while it is stuck.', '长喙一收就闪开，等喙卡住时再出手。']],
+  cleave: [['Raised cleaver', '高举大刀'], ['Step out of the line. Strike while the blade is stuck.', '闪出那条线，趁刀卡住时出手。']],
   tassel: [['Swinging lamp', '摇晃的灯穗'], ['When the lamp swings, step back at an angle.', '灯穗一摆，就往斜后方退。']],
 };
+// The other heavy blows of a kind that has more than one of its own.
+export const MORE = {
+  reap: [['Low sweep', '贴地横扫'], ['Go in close, under the pole, or stay far away.', '贴近它钻到杆下，或者远远退开。']],
+  stampede: [['Scraping hoof', '蹄子刨地'], ['It runs straight. Step aside and it stumbles.', '它只会直冲，闪开它就会绊倒。']],
+};
 // The name of the first move that is being made right now, or nothing.
-export const tellOf = e => e?.cue?.own && TELLS[e.cue.id]?.[0] || null;
+export const tellOf = e => e?.cue && (e.cue.own && TELLS[e.cue.id] || MORE[e.cue.id])?.[0] || null;
 // When to say what to do: calmly, after its first move is over, in the first fight with this kind since you opened the game;
 // and once more in any fight in which that move has hit you. Never while you still have to get away.
 const known = new Set();
@@ -32,7 +38,7 @@ export function createTeacher() {
   return (F, events = F.events) => {
     if (fight !== F) { fight = F; open = null; said = hurt = told = false; }
     const e = F.primary, q = e.cue; if (e.boss || F.result) return null;
-    for (const v of events) if (v.type === 'hurt' && v.from === e && open) hurt = true;
+    for (const v of events) if (v.type === 'hurt' && v.from === e && !v.plain && open) hurt = true;
     if (q?.own && TELLS[q.id]) { open = q; return null; }
     if (!open || q || F.enemies?.some(o => o.cue)) return null; // also not while its Echo is winding up
     const id = open.id, done = open.t >= open.duration; open = null;

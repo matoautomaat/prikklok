@@ -37,13 +37,14 @@ test('a body walks round what stands in its way and never leaves the ground', ()
 test('the wild ones: only a few at once, on their feet; a curious one comes when you stand still, who said goodbye goes', () => {
   const S = stage(), { C, beasts, nav } = S, wild = createWild({ ...S, sky: () => ({ phase: 'morning', weather: 'clear' }) }); S.parts.push(wild); wild.set(wildsAt(1.8e12, C.homes));
   let off = 0, most = 0; S.run(40, () => { most = Math.max(most, beasts.live.length); for (const o of wild.list.values()) if (o.B && !o.b.wing && !o.b.J.on && !(nav.floor(o.b.x, o.b.z, o.b.y + 0.3) > -1e9)) off++; });
-  assert.ok(beasts.live.length >= 4 && most <= 8, `${most} at once`); assert.equal(off, 0);
+  assert.ok(beasts.live.length >= 4 && most <= (([...wild.list.values()].some(q => q.B && q.wild.herd)) ? 11 : 8) /* PACKS: a pack is shown whole or not at all, so at most three more */, `${most} at once`); assert.equal(off, 0);
   // more of them live here now and some are busy with each other: most of the curious ones still come to look
-  const curious = w => [...w.list.values()].filter(q => q.B && q.temper.bold > 0.3 && q.pose !== 'sleep').map(q => q.wild.id), all = curious(wild); let came = 0; assert.ok(all.length >= 2); wild.dispose(); assert.equal(nav.bodies.length, 0);
+  const curious = w => [...w.list.values()].filter(q => q.B && q.temper.bold > 0.3 && q.pose !== 'sleep').map(q => q.wild.id), seen = curious(wild).length; let came = 0, asked = 0; assert.ok(seen >= 2); wild.dispose(); assert.equal(nav.bodies.length, 0);
   const visit = (S, w, id) => { const q = w.list.get(id), { me } = S; me.x = q.b.x + 9; me.z = q.b.z; me.y = q.b.y; S.walk(q.b.x + 4, q.b.z, 1.2); S.run(16); return far(q, me) < 3.2; }; let one = null;
-  for (const id of all) { const T = stage(), w = createWild({ ...T, sky: () => ({ phase: 'morning', weather: 'clear' }) }); T.parts.push(w); w.set(wildsAt(1.8e12, C.homes)); T.run(40); if (w.list.get(id)?.B && visit(T, w, id)) { came++; one ||= id; } w.dispose(); }
-  assert.ok(came * 2 >= all.length, `${came} of ${all.length} came to look`);
-  const T = stage(), w = createWild({ ...T, sky: () => ({ phase: 'morning', weather: 'clear' }) }); T.parts.push(w); w.set(wildsAt(1.8e12, C.homes)); T.run(40); assert.ok(visit(T, w, one)); assert.ok(w.near?.wild.id); const o = w.list.get(one);
+  const field = at => { const T = stage(), w = createWild({ ...T, sky: () => ({ phase: 'morning', weather: 'clear' }) }); T.parts.push(w); w.set(wildsAt(at, C.homes)); T.run(40); return [T, w]; };
+  for (let k = 0; k < 8; k++) { const at = 1.8e12 + k * 420000, [, f] = field(at), ids = curious(f); f.dispose(); for (const id of ids) { const [T, w] = field(at); asked++; if (w.list.get(id)?.B && visit(T, w, id)) { came++; one ||= { id, at }; } w.dispose(); } } // PACKS: of one moment only two or three are curious, so eight moments
+  assert.ok(asked >= 10 && came * 2 >= asked, `${came} of ${asked} came to look`);
+  const [T, w] = field(one.at); assert.ok(visit(T, w, one.id)); assert.ok(w.near?.wild.id); const o = w.list.get(one.id);
   const born = w.take(o.wild.id); assert.equal(born.species, o.wild.species); T.run(3); assert.equal(w.at(o.wild.id), null); w.dispose(); assert.equal(T.nav.bodies.length, 0);
 });
 
@@ -72,7 +73,7 @@ test('hopelessly far away it comes back in a puff of light', () => {
 });
 
 test('one of them points at what lies hidden, once', () => {
-  const S = stage(), { C, me } = S, pack = createPack(S), f = C.finds.find(q => q.id === 'f_camp1'); S.parts.push(pack); S.nav.finds = [{ f, gone: false }]; me.x = f.x + 7; me.z = f.z; me.y = 2.2; pack.set(three); S.run(2.5); const o = pack.list.find(q => q.mode === 'point'); assert.ok(o, 'somebody noticed'); S.run(3);
+  const S = stage(), { me } = S, pack = createPack(S), f = { id: 'is_dish1', kind: 'dish', x: -16, y: 2.2, z: -6.4 }; S.parts.push(pack); S.nav.finds = [{ f, gone: false }]; me.x = f.x + 7; me.z = f.z; me.y = 2.2; pack.set(three); S.run(2.5); const o = pack.list.find(q => q.mode === 'point'); assert.ok(o, 'somebody noticed'); S.run(3);
   assert.ok(Math.hypot(o.b.x - f.x, o.b.z - f.z) < 7); S.nav.finds[0].gone = true; S.run(0.5); assert.equal(o.mode, ''); S.nav.finds[0].gone = false; S.run(8); assert.ok(!pack.list.some(q => q.mode === 'point'));
 });
 

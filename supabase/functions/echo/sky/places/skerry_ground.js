@@ -46,9 +46,11 @@ export function ebbAt(x, z) {
 export function lamp(x, z) { const d = hypot(x - LAMP.x, z - LAMP.z); return d >= LAMP.r ? 0 : LAMP.h * step((LAMP.r - d) / (LAMP.r - 9)); }
 
 // level floors under what stands there (places/skerry_discover.js): [x, z, how wide, how high]
-const FLOORS = [[-110, -84, 8, 2.1], [-44, -138, 7, 1.9]];
+const FLOORS = [[-110, -84, 8, 2.1], [-44, -138, 7, 1.9], [204, -46, 7.6, 0]]; // the last: the shell of Neris (echo/tales/sea.js)
+// in the west the dunes run flat before the hedge of the turtle: a dune against it would be a ramp over it, and off the world (tests/sky/big/over.test.mjs)
+const calm = (x, z, v) => { if (v <= .2 || x > -78 || z > 16 || z < -64) return v; const d = (x + 141) * .8 - (z + 49) * .6, k = max(step((d - 2) / 11), step((z - 8) / 8)); return .2 + (v - .2) * k; };
 export function heightOf(x, z) {
-  let v = rough(x, z); for (const [a, b, r, h] of FLOORS) { const u = 1 - max(0, hypot(x - a, z - b) - r) / 9; if (u > 0) { const k = min(1, u); v += (h - v) * k * k * (3 - 2 * k); } } return v;
+  let v = calm(x, z, rough(x, z)); for (const [a, b, r, h] of FLOORS) { const u = 1 - max(0, hypot(x - a, z - b) - r) / 9; if (u > 0) { const k = min(1, u); v += (h - v) * k * k * (3 - 2 * k); } } return v;
 }
 function rough(x, z) {
   const i = floor((x - X0) / CELL), j = floor((z - Z0) / CELL); const e = ebbAt(x, z); let v = cliff(x, z) + lamp(x, z) ; if (i < 0 || j < 0 || i >= NX || j >= NX) return v;

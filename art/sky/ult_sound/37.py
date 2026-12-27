@@ -57,14 +57,14 @@ M.close(Q['still']['t'] + .008, .01)
 t, v = at('hand'); M.add(sweep(cut('river_rapids_close', 3, 3.3, .9, i=.16, o=.08), 3500, 500), t - .12, v - 1, -.2); br = lp(hp(cut('rock_breathing_like_dragon', 9.2, 9.6, 1.2, i=.12, o=.12), 300), 2600, 3); M.add(br, t - .1, v - 3, send=-12)
 for i in range(12):  # each one: a grain of dry steel, a thud of stone, and the one before it is silent
     t, v = at(f'stab{i}'); v += 3; p = .85 * np.sin((i * 5 % 12) / 12 * 2 * np.pi + .26); f = note('D4 F4 A4 D4 F4 A4 D5 A4 F4 D5 A4 D5'.split()[i]); M.choke(t, 13, .004)
-    M.add(die(shelf(hit('sword_clash_ring_low', 0, .1, .9 * f / note('D4') * .75, .05), 6500, -6), 38), t, v, p, send=-22); M.add(die(mid('avalanche_denali_blocks', [.1, 1.5, 2.6, 3.1][i % 4], [.1, 1.5, 2.6, 3.1][i % 4] + .1, 1.3, .05, 300, 1600), 30), t, v, p * .7, send=-22)
+    M.add(die(shelf(hit('sword_clash_ring_low', 0, .1, .9 * f / note('D4') * .75, .05), 6500, -6), 38), t, v, p, send=-22); M.add(die(mid('rock_quarry_blows', [.39, 4.2, 6.59, 7.7][i % 4], [.39, 4.2, 6.59, 7.7][i % 4] + .1, 1.3, .05, 300, 1600), 30), t, v, p * .7, send=-22)
     M.add(die(mid('anvil_strike_forge', 0, .1, .8 * f / note('D4'), .05, 400, 2600), 40), t, v, p, send=-20); M.add(body(f * 1.6, f, .07, 60, 45), t, v - 2, p * .5, send=-22); M.add(bowl(f * 2, .25, 26), t, v - 6, p, send=-16)
 
 # ---- black. One struck note
 M.close(Q['black']['t'] + .004, .02)
 t, v = at('blow'); slam(t, v, 2.2, note('D1')); M.add(church(note('D3'), 0, 2.3, 7, o=.7), t, v - 1, send=-6, room=BIG); M.add(church(note('D2'), 0, 2.3, 9, o=1.5), t, v - 1, send=-8, room=BIG); M.add(shape(church(note('D3'), 8.02, 14, 9, i=.3, o=1.), (0, -2), (3, -8)), t + .75, v - 8, send=-6, room=BIG)
 M.add(wide(cut('gong_tamtam_huge', .12, 6, .66, i=.001, o=2), 1.5), t, v - 5, send=-9, room=BIG); M.add(cut('gong_warm_deep', .22, 5, .9885, i=.001, o=2), t, v - 3, send=-8, room=BIG); M.add(hit('anvil_strike_forge', 0, 1.4, .3, .9), t, v - 2, send=-3, room=BIG); M.add(shelf(hit('sword_clash_ring_low', 0, 1., .5, .6), 6000, -4), t, v - 5, .3, send=-2, room=BIG)
-M.add(shape(wide(hit('thunder_close_wallshaker', .3, 2.4, .9, 1.2), 1.3), (0, 0), (.3, -5), (1.2, -14)), t, v - 1, send=-12); M.add(shape(wide(hit('boom_dam_blast', .1, 1.8, .8, .9), 1.5), (0, 0), (.3, -4), (1., -13)), t, v - 1, send=-13); M.add(wide(hit('avalanche_denali_blocks', 2.6, 4., .8, .8), 1.7), t + .03, v - 8, send=-10)
+M.add(shape(wide(hit('thunder_close_wallshaker', .3, 2.4, .9, 1.2), 1.3), (0, 0), (.3, -5), (1.2, -14)), t, v - 1, send=-12); M.add(shape(wide(hit('boom_dam_blast', .1, 1.8, .8, .9), 1.5), (0, 0), (.3, -4), (1., -13)), t, v - 1, send=-13); M.add(wide(lp(hit('rock_quarry_blows', 4.18, 5.37, .68, .8), 2400), 1.7), t + .03, v - 7, send=-10)
 for f, p, g in ((note('D3'), 0, 0), (note('A3'), -.5, -2), (note('D4'), .5, -2)): a = f / 331; M.add(shape(cut('voice_chant_layered', 1, 1 + 2.8 * a, a, i=.15, o=1.2), (0, 0), (2.6, -8)), t + .05, v - 14 + g, p, send=-3, room=BIG)
 t, v = at('after')
 for i, n in enumerate('D4 A4 D5'.split()): M.add(bowl(note(n), 1.9, 1.7), t + .10 + .2 * i, v, (-.4, .4, 0)[i], send=-2, room=BIG); M.add(church(note(n), 0, 1.2, 12, o=.6), t + .10 + .2 * i, v - 8, send=-4, room=BIG)

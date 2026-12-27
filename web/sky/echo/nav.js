@@ -22,7 +22,7 @@ export function createNav(C) { let n = all.get(C); if (!n) all.set(C, n = build(
 function build(C) {
   const bodies = [], bad = new Set(), q = { d: 0, pen: 0, top: 0 }; let F = -Infinity, ids = 1;
   // things you may walk past but not over: what moves, bounces or breaks, and small bodies that belong to scenery (a pond's rim, a fire)
-  const watch = s => { const w = s.kind === 'cyl' ? s.r : Math.min(s.hx, s.hz); if (s.move || s.spin || s.bounce || s.crack || s.crumble || s.blink || s.vis || s.crush || s.push || s.climb || (s.surf && s.surf !== 'normal') || (s.look === 'none' && s.kind !== 'ramp' && s.kind !== 'land' && w < 2)) bad.add(s); };
+  const watch = s => { const w = s.kind === 'cyl' ? s.r : Math.min(s.hx, s.hz); if (s.move || s.spin || s.bounce || s.crack || s.crumble || s.blink || s.vis || s.crush || s.push || s.climb || (s.surf && s.surf !== 'normal') || (s.look === 'none' && !s.tread /* a small sill or bridge of a road */ && s.kind !== 'ramp' && s.kind !== 'land' && w < 2)) bad.add(s); };
   C.solids.forEach(watch);
 
   function probe(s, x, z, y) { // how far it is to this solid (pen < 0: inside) and how high it is there
@@ -183,5 +183,5 @@ export function live(nav, o, dt, me) { // the plan, a step further
 export function show(o, dt) { // and that is how it looks
   const b = o.b, B = o.B, slow = Math.hypot(b.vx, b.vz); B.place(b.x, b.y, b.z, b.yaw, b.pitch); B.walk(b.J.on ? Math.min(b.run, slow) : Math.max(b.v, slow * 0.8), b.w);
   if (o.et > 0) { o.et -= dt; if (o.et > 0) { B.lookAt(o.ex, o.ey, o.ez); o.eyes = true; } else if (o.eyes) { B.lookAt(null); o.eyes = false; } }
-  if (o.fade !== o.want) o.fade = o.want > o.fade ? Math.min(o.want, o.fade + dt * 1.6) : Math.max(o.want, o.fade - dt * 1.9); const f = o.fade * (1 - o.shy); if (f !== o.shown) { o.shown = f; B.fade(f); B.root.visible = f > 0.01; }
+  if (o.fade !== o.want) o.fade = o.want > o.fade ? Math.min(o.want, o.fade + dt * 1.6) : Math.max(o.want, o.fade - dt * 1.9); const f = o.fade * (1 - o.shy) * (o.thin ?? 1); if (f !== o.shown) { o.shown = f; B.fade(f); B.root.visible = f > 0.01; }
 }

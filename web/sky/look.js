@@ -254,7 +254,7 @@ const FRAG = `
   float up = N.y * 0.5 + 0.5; vec3 amb = mix( skDown, skUp, smoothstep( 0.12, 0.85, up ) );
   vec3 shade = skShade * skTint * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh );
   #ifdef SK_SKIN // skin keeps its blood in the shade: peach and rose, never grey
-    shade = mix( shade, vec3( 1.16, 0.83, 0.82 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ) * ( 1.0 - 0.85 * skNight );
+    shade = mix( shade, vec3( 1.07, 0.91, 0.88 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ) * ( 1.0 - 0.85 * skNight );
   #endif
   vec3 sun = skSunCol * mix( 0.93, 1.05, smoothstep( 0.55, 1.0, h ) );
   float edge = smoothstep( 0.25, 0.75, lit ) * smoothstep( 1.0, 0.8, lit ); // the thin warm line where light meets shade
@@ -325,16 +325,29 @@ class Toon extends THREE.MeshLambertMaterial {
   copy(m) {
     super.copy(m); const s = m.sk; if (s) { this.sk = { ...s, u: {} }; for (const k in s.u) { const v = s.u[k].value; this.sk.u[k] = { value: v.clone ? v.clone() : v }; } } return this;
   }
-  customProgramCacheKey() { const s = this.sk || {}; return `sk${s.cls || ''}${s.face ? 'f' : ''}${s.sway ? 's' : ''}${s.brush && !shared.low ? 'b' : ''}${shared.low ? 'l' : ''}`; }
+  customProgramCacheKey() { const s = this.sk || {}; return `sk${s.cls || ''}${s.face ? 'f' : ''}${s.sway ? 's' : ''}${s.brush && !shared.low ? 'b' : ''}${shared.low ? 'l' : ''}${s.mix ? 'm' : ''}`; }
   onBeforeCompile(p) {
-    const s = this.sk || this.setKind({}).sk, d = [s.cls && `SK_${s.cls}`, s.face && 'SK_FACE', s.sway && 'SK_SWAY', s.brush && !shared.low && 'SK_BRUSH', shared.low && 'SK_LOW'].filter(Boolean).map(x => `#define ${x}\n`).join('');
+    const s = this.sk || this.setKind({}).sk, d = [s.cls && `SK_${s.cls}`, s.face && 'SK_FACE', s.sway && 'SK_SWAY', s.brush && !shared.low && 'SK_BRUSH', shared.low && 'SK_LOW', s.mix && 'SK_MIX'].filter(Boolean).map(x => `#define ${x}\n`).join('');
     Object.assign(p.uniforms, shared.u, s.u);
     p.vertexShader = d + p.vertexShader.replace('#include <common>', `#include <common>\n${VERT_PARS}${s.face ? 'uniform vec3 skFwd;' : ''}`)
       .replace('#include <project_vertex>', `${VERT_SWAY}\n#include <project_vertex>\n${VERT_WORLD}`)
       .replace('#include <shadowmap_vertex>', `#if defined( SK_SKIN ) && defined( USE_SHADOWMAP )\n worldPosition.xyz += skSun * 0.30; // the hair does not throw ragged shadows on the skin\n#endif\n#include <shadowmap_vertex>`).replace('#include <fog_vertex>', '').replace('#include <fog_pars_vertex>', '');
     const f = p.fragmentShader, a = f.indexOf('#include <lights_lambert_fragment>'), b = f.indexOf('#include <premultiplied_alpha_fragment>');
     p.fragmentShader = d + f.slice(0, a).replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>\n${FRAG_PARS}`).replace('#include <fog_pars_fragment>', '') + FRAG + f.slice(b);
+    if (s.mix) { const N = `${MIX}`; // which paint: a number of every corner. The rest is the same, the numbers of the paint come from a short list
+      p.vertexShader = p.vertexShader.replace('#include <common>', `#include <common>\nattribute float paint; flat varying vec4 skP, skQ; flat varying vec3 skTint, skDi; uniform vec4 skPs[ ${N} ], skQs[ ${N} ]; uniform vec3 skTs[ ${N} ], skCs[ ${N} ];`).replace('#include <project_vertex>', '#include <project_vertex>\n{ int i = int( paint + 0.5 ); skP = skPs[ i ]; skQ = skQs[ i ]; skTint = skTs[ i ]; skDi = skCs[ i ]; }');
+      p.fragmentShader = p.fragmentShader.replace('uniform vec4 skP; uniform vec4 skQ; uniform vec3 skTint;', 'flat varying vec4 skP, skQ; flat varying vec3 skTint;').replace('uniform vec3 diffuse;', 'flat varying vec3 skDi;\n#define diffuse skDi').replace("alb *= mix( vec3( 1.0 ), mix( vec3( 0.93", "bt = mix( vec4( 0.5 ), bt, step( 0.001, skQ.y ) ); alb *= mix( vec3( 1.0 ), mix( vec3( 0.93"); }
   }
+}
+// SPEED: wood, stone, roof and cloth of one sheet of pictures are the same paint with a few other numbers (how it shines, how hard its shade is, its tint). So one stroke can draw them all.
+//   kin(m): a word that is the same for all paints that may go together, or null       mixed([m, m, ...]): that one paint; every corner says by `paint` which of the list it is (at most MIX)
+export const MIX = 16; const ALONE = new Set(['uuid', 'id', 'name', 'sk', 'color', 'userData', 'version', 'needsUpdate', '_listeners']), OPENS = /^sk[^|]*(\|home|\|hole1\|thin4\.6e?a)$/; // paints that open up round you, all in the same way: the loose things (world.js: holed) and the homes (habitat/shapes_a.js)
+export function kin(m) {
+  if (!m?.sk || m.sk.face || m.sk.sway || m.sk.mix) return null; let own = ''; if (Object.hasOwn(m, 'onBeforeCompile') || Object.hasOwn(m, 'customProgramCacheKey')) { own = m.customProgramCacheKey(); if (!OPENS.test(own)) return null; } const l = [m.sk.cls, own]; for (const k of Object.keys(m).sort()) { if (ALONE.has(k)) continue; const v = m[k]; if (v === null || v === undefined || typeof v === 'function') continue; l.push(k + (typeof v !== 'object' ? v : v.isTexture ? v.uuid : v.isColor ? v.getHexString() : v.isVector2 ? v.toArray().join() : Object.keys(v).length ? JSON.stringify(v) : '')); } return l.join('|');
+}
+export function mixed(list) {
+  const m = list[0].clone(), u = m.sk.u; for (const k of ['onBeforeCompile', 'customProgramCacheKey']) if (Object.hasOwn(list[0], k)) m[k] = list[0][k]; const all = f => { const l = []; for (let i = 0; i < MIX; i++) l.push(f(list[i] || list[0])); return { value: l }; }; m.name = 'mixed'; m.color.set('#ffffff'); m.sk.mix = list.length; m.sk.brush = list.some(q => q.sk.brush);
+  Object.assign(u, { skPs: all(q => q.sk.u.skP.value), skQs: all(q => q.sk.u.skQ.value), skTs: all(q => q.sk.u.skTint.value), skCs: all(q => q.color) }); return m; // the very numbers of the paints themselves: a lamp that is lit shines here too
 }
 
 // the coloured line round a shape: its back, a little larger, in a darker and richer tone of the surface itself
@@ -360,6 +373,10 @@ class Line extends THREE.MeshBasicMaterial {
       #include <opaque_fragment>`);
   }
 }
+// The triangles of a thing itself. Behind them in the same list its simpler forms may lie (echo/lighter.js), the same thing once more: who makes something out of a drawn shape
+// (gloves out of a hand, hair flat under a helmet) takes this list, or it wears itself several times
+const cut = new WeakMap();
+export function whole(g) { const I = g.index, n = g.userData?.lite?.full; if (!I || !(n > 0) || n >= I.count) return I; let q = cut.get(I); if (!q) cut.set(I, q = new THREE.BufferAttribute(I.array.slice(0, n), 1)); return q; }
 // one normal per place, so the line has no gaps at hard edges
 export function smoothNormals(g) {
   if (g.attributes.skN) return; const p = g.attributes.position, n = g.attributes.normal, m = new Map(), id = new Uint32Array(p.count), sum = [];
@@ -442,19 +459,35 @@ function createSky(U, base, tier, lean) {
   const ring = (n, y0, y1, rep) => { const g = new THREE.CylinderGeometry(10, 10, 1, n, 1, true), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const k = p.getY(i) > 0 ? 1 : 0; p.setY(i, 10 * Math.tan((k ? y1 : y0) * Math.PI / 180)); u.setXY(i, u.getX(i) * rep, k); } return g; };
   const round = `varying vec2 v; varying vec3 s, d; uniform vec3 disc, sun; uniform float turn; void main() { v = uv; v.x += turn; d = position; vec3 p = position, f = normalize( vec3( p.x, 0.0, p.z ) ); s = vec3( dot( sun, vec3( - f.z, 0.0, f.x ) ), sun.y, - dot( sun, f ) ); ${flat} }`;
   const see = { transparent: true, side: THREE.BackSide };
-  const bankAt = (y0, y1, rep, order, haze) => add(ring(64, y0, y1, rep), { ...see, uniforms: { map: { value: bank }, turn: { value: 0 }, haze: { value: haze } }, vertexShader: round,
-    fragmentShader: `${CLOUDLIGHT} uniform sampler2D map; uniform vec3 disc, skFogCol; uniform float haze; varying vec2 v; varying vec3 s, d; void main() { vec4 t = texture2D( map, v ); if ( t.a < 0.01 ) discard; float q = pow( max( dot( normalize( d ), disc ), 0.0 ), 6.0 ); vec3 c = skCloud( t, normalize( s ), -1.0, q, haze );
-      c = mix( c, mix( skFogCol, low, 0.45 + 0.55 * q ), smoothstep( 0.42, 0.02, v.y ) ); gl_FragColor = vec4( c, t.a * smoothstep( 0.0, 0.16, v.y ) * pic );${END} }` }, order);
-  const back = bankAt(-3.2, 10.5, 5, -92, 0.42), front = bankAt(-5, 8.5, 6, -84, 0.16);
-
-  // the high clouds: every one a card in one draw
   const cards = (list, o, order) => { const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); for (const k in list) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(list[k]), 4)); g.instanceCount = Object.values(list)[0].length / 4; return add(g, { transparent: true, ...o }, order); };
   const rect = ([x, y, w, h]) => [x / 2048, 1 - (y + h) / 1024, w / 2048, h / 1024];
-  const high = cards({ cA: HIGH.flatMap(([, az, el, , sp]) => [az * Math.PI / 180, el * Math.PI / 180, sp, 0]), cB: HIGH.flatMap(([k, , el, wd, , fl]) => { const w = 2 * Math.tan(wd * Math.PI / 360); return [w, w * CLOUD[k][3] / CLOUD[k][2], fl ? -1 : 1, clamp(0.34 - el * 0.011, 0, 0.3)]; }), cC: HIGH.flatMap(([k]) => rect(CLOUD[k])) }, { uniforms: { map: { value: clouds }, stars: U.stars },
-    vertexShader: `attribute vec4 cA, cB, cC; uniform float skTime; uniform vec3 sun; varying vec2 v; varying vec3 s, d; varying vec2 k;
-      void main() { float a = cA.x + skTime * 0.0011 * cA.z, e = cA.y; vec3 f = vec3( sin( a ) * cos( e ), sin( e ), - cos( a ) * cos( e ) ), r = vec3( cos( a ), 0.0, sin( a ) ), u = cross( r, f ); vec3 p = f + r * position.x * cB.x + u * position.y * cB.y;
-        v = cC.xy + vec2( cB.z > 0.0 ? uv.x : 1.0 - uv.x, uv.y ) * cC.zw; s = vec3( dot( sun, r ), dot( sun, u ), - dot( sun, f ) ); d = p; k = cB.zw; ${flat} }`,
-    fragmentShader: `${CLOUDLIGHT} uniform sampler2D map; uniform vec3 disc; uniform float stars; varying vec2 v; varying vec3 s, d; varying vec2 k; void main() { vec4 t = texture2D( map, v ); if ( t.a < 0.01 ) discard; vec3 c = skCloud( t, normalize( s ), k.x, pow( max( dot( normalize( d ), disc ), 0.0 ), 6.0 ), k.y ); gl_FragColor = vec4( c, t.a * pic * ( 1.0 - 0.80 * stars ) );${END} }` }, -90);
+
+  // All that is endlessly far and see-through is ONE draw. What is in it lies in the order in which it is painted: high towers of cloud, the back wall, far showers with the light of a low sun
+  // through the gaps, the high clouds, the front wall. kind: 0 towers, 1 back wall, 2 front wall, 3 a high cloud, 4 the showers. In the old gardens there are no towers and showers (wide 0), and hills
+  // and trees stand behind the front wall, so there that one is drawn by itself
+  const turns = { value: V(0.11, 0, 0.4) }, wide = { value: 1 }; let front, wall;
+  { const P = [], UV = [], B = [], K = [], I = []; let split = 0;
+    const row = (y0, y1, rep, kind, haze) => { const g = ring(64, y0, y1, rep), p = g.attributes.position, u = g.attributes.uv, x = g.index.array, o = K.length; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); UV.push(u.getX(i), u.getY(i)); B.push(0, 0, -1, haze); K.push(kind); } for (let i = 0; i < x.length; i += 3) I.push(o + x[i], o + x[i + 2], o + x[i + 1]); /* seen from inside */ g.dispose(); };
+    row(-2, 19, 3, 0, 0.52); row(-3.2, 10.5, 5, 1, 0.42); row(-1.5, 15, 1, 4, 0);
+    for (const [k, az, el, wd, sp, fl] of HIGH) { const w = 2 * Math.tan(wd * Math.PI / 360), h = w * CLOUD[k][3] / CLOUD[k][2], r = rect(CLOUD[k]), o = K.length; for (const [x, y] of [[0, 1], [1, 1], [0, 0], [1, 0]]) { P.push(az * Math.PI / 180, el * Math.PI / 180, sp); UV.push(r[0] + (fl ? 1 - x : x) * r[2], r[1] + y * r[3]); B.push((x - 0.5) * w, (y - 0.5) * h, fl ? -1 : 1, clamp(0.34 - el * 0.011, 0, 0.3)); K.push(3); } I.push(o, o + 2, o + 1, o + 2, o + 3, o + 1); }
+    split = I.length; row(-5, 8.5, 6, 2, 0.16);
+    const g = new THREE.BufferGeometry(), g2 = new THREE.BufferGeometry(); for (const [n, l, k] of [['position', P, 3], ['uv', UV, 2], ['cB', B, 4], ['kind', K, 1]]) { const a = new THREE.Float32BufferAttribute(l, k); g.setAttribute(n, a); g2.setAttribute(n, a); } g.setIndex(I); g2.setIndex(g.index); g2.setDrawRange(split, Infinity);
+    wall = add(g, { transparent: true, uniforms: { wallPic: { value: bank }, map: { value: clouds }, stars: U.stars, rain: U.rain, sunny: U.sunny, turns, wide },
+      vertexShader: `attribute vec4 cB; attribute float kind; uniform vec3 sun, turns; uniform float skTime, wide; varying vec2 v; varying vec3 s, d, k;
+        void main() { vec3 p = position; v = uv; k = vec3( cB.zw, kind );
+          if ( kind > 2.5 && kind < 3.5 ) { float a = p.x + skTime * 0.0011 * p.z, e = p.y; vec3 f = vec3( sin( a ) * cos( e ), sin( e ), - cos( a ) * cos( e ) ), r = vec3( cos( a ), 0.0, sin( a ) ), u = cross( r, f ); p = f + r * cB.x + u * cB.y; s = vec3( dot( sun, r ), dot( sun, u ), - dot( sun, f ) ); }
+          else { vec3 f = normalize( vec3( p.x, 0.0, p.z ) ); s = vec3( dot( sun, vec3( - f.z, 0.0, f.x ) ), sun.y, - dot( sun, f ) ); v.x += kind < 0.5 ? turns.x : kind < 1.5 ? turns.y : kind < 2.5 ? turns.z : 0.0; }
+          d = p; ${flat} if ( wide < 0.5 && ( kind < 0.5 || kind > 3.5 ) ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 ); }`,
+      fragmentShader: `${CLOUDLIGHT} uniform sampler2D wallPic, map, skBrush; uniform vec3 disc, skFogCol, skGlow; uniform float skTime, stars, rain, sunny; varying vec2 v; varying vec3 s, d, k;
+        void main() { vec3 n = normalize( d ), c; float o;
+          if ( k.z > 3.5 ) { float a = ( v.x + skTime * 0.00025 ) * 6.28318, w = sin( a * 3.0 + 1.0 ) * 0.6 + sin( a * 5.0 + 2.2 ) * 0.4, m = smoothstep( 0.35 - 0.6 * rain, 0.95, w );
+            float b = texture2D( skBrush, vec2( v.x * 7.0 + v.y * 0.22, v.y * 0.10 - skTime * 0.006 ) ).r, f = smoothstep( 0.02, 0.22, v.y ) * smoothstep( 0.98, 0.50, v.y ), h = m * f * ( 0.30 + 0.70 * smoothstep( 0.35, 0.75, b ) ) * ( 0.34 + 0.30 * rain );
+            vec3 r = normalize( vec3( - disc.z, 0.0001, disc.x ) ); vec2 q = vec2( dot( n, r ), n.y - disc.y ); float l = length( q ), ray = texture2D( skBrush, vec2( atan( q.x, - q.y ) * 0.55, 0.2 + skTime * 0.0015 ) ).g; float g = max( 0.0, dot( n, disc ) ) * exp( - l * 2.6 ) * smoothstep( 0.42, 0.66, ray ) * smoothstep( 0.0, 0.3, v.y ) * smoothstep( 1.0, 0.7, v.y ) * smoothstep( 0.85, 0.35, disc.y ) * sunny * ( 1.0 - rain ) * 0.42;
+            c = mix( mix( cShade, cMid, 0.45 ), skFogCol, 0.45 ); o = h + g - h * g; if ( o < 0.004 ) discard; c = mix( c, mix( low, skGlow, 0.5 ), g / o ); }
+          else { bool high = k.z > 2.5; vec4 t; if ( high ) t = texture2D( map, v ); else t = texture2D( wallPic, v ); if ( t.a < 0.01 ) discard; float q = pow( max( dot( n, disc ), 0.0 ), 6.0 ); c = skCloud( t, normalize( s ), k.x, q, k.y );
+            if ( high ) o = t.a * ( 1.0 - 0.80 * stars ); else { c = mix( c, mix( skFogCol, low, 0.45 + 0.55 * q ), smoothstep( 0.42, 0.02, v.y ) ); o = t.a * smoothstep( 0.0, 0.16, v.y ); } }
+          gl_FragColor = vec4( c, o * pic );${END} }` }, -92);
+    front = new THREE.Mesh(g2, wall.material); front.frustumCulled = false; front.renderOrder = -84; front.matrixAutoUpdate = false; front.visible = false; group.add(front); wall.userData.split = split; }
 
   // big clouds rising out of the sea; they stand in the world, and those you left behind come back in front of you
   // two sets: big ones over a wide field, small ones close by
@@ -480,17 +513,6 @@ function createSky(U, base, tier, lean) {
     for (let i = 0; i < NB; i++) { const n = order[i], b = B0[n], q = i * 4, d = dist[n], big = b.T === FIELD ? 0.62 + d / 520 : few ? 0 : 1; A[q] = b.px; A[q + 1] = b.y + lift; A[q + 2] = b.pz; const h = Math.max(b.h * big, 0.001), low = h * (b.low = !lands.length ? 1 : b.low === undefined || (n + tick) % 6 === 0 ? bow(eye, b.px - eye.x, b.pz - eye.z, d, b.w * big, b.y + lift, h) / h : b.low) * (beneath(b.px, b.pz, b.w * big) ? clamp((own.y + ROOF - b.y - lift) / (0.78 * h), 0.02, 1) : 1); A[q + 3] = b.w * big * (0.55 + 0.45 * low / h); B[q] = low; B[q + 1] = b.fl; B[q + 2] = clamp((d - b.w * 0.42 - 8) / 30) * clamp((b.T / 2 - d) / 60); C[q] = b.r[0]; C[q + 1] = b.r[1]; C[q + 2] = b.r[2]; C[q + 3] = b.r[3]; }
     bg.attributes.cA.needsUpdate = bg.attributes.cB.needsUpdate = bg.attributes.cC.needsUpdate = true;
   }
-
-  // the open world: nothing stands at its edge but weather. High towers of cloud behind the wall, far showers that hang under them, and the light of a low sun that falls through the gaps
-  let edge = null; const weather = () => {
-    const tall = bankAt(-2, 19, 3, -94, 0.52); tall.material.uniforms.turn.value = 0.11;
-    const falls = add(ring(64, -1.5, 15, 1), { ...see, uniforms: { rain: U.rain, sunny: U.sunny }, vertexShader: `varying vec2 v; varying vec3 d; void main() { v = uv; d = position; vec3 p = position; ${flat} }`,
-      fragmentShader: `uniform sampler2D skBrush; uniform vec3 disc, low, cMid, cShade, skFogCol, skGlow; uniform float skTime, rain, sunny, pic; varying vec2 v; varying vec3 d; void main() { float a = ( v.x + skTime * 0.00025 ) * 6.28318, w = sin( a * 3.0 + 1.0 ) * 0.6 + sin( a * 5.0 + 2.2 ) * 0.4, m = smoothstep( 0.35 - 0.6 * rain, 0.95, w );
-        float s = texture2D( skBrush, vec2( v.x * 7.0 + v.y * 0.22, v.y * 0.10 - skTime * 0.006 ) ).r, f = smoothstep( 0.02, 0.22, v.y ) * smoothstep( 0.98, 0.50, v.y ), k = m * f * ( 0.30 + 0.70 * smoothstep( 0.35, 0.75, s ) ) * ( 0.34 + 0.30 * rain );
-        vec3 n = normalize( d ), r = normalize( vec3( - disc.z, 0.0001, disc.x ) ); vec2 q = vec2( dot( n, r ), n.y - disc.y ); float l = length( q ), ray = texture2D( skBrush, vec2( atan( q.x, - q.y ) * 0.55, 0.2 + skTime * 0.0015 ) ).g; float g = max( 0.0, dot( n, disc ) ) * exp( - l * 2.6 ) * smoothstep( 0.42, 0.66, ray ) * smoothstep( 0.0, 0.3, v.y ) * smoothstep( 1.0, 0.7, v.y ) * smoothstep( 0.85, 0.35, disc.y ) * sunny * ( 1.0 - rain ) * 0.42;
-        vec3 c = mix( mix( cShade, cMid, 0.45 ), skFogCol, 0.45 ); float o = k + g - k * g; if ( o < 0.004 ) discard; gl_FragColor = vec4( mix( c, mix( low, skGlow, 0.5 ), g / o ), o * pic );${END} }` }, -91);
-    return [tall, falls];
-  };
 
   // the old gardens: hills like towers at the edge of the world, the golden tree and islands far away. They stand in the world itself, so they pass by as you go.
   // Made (and fetched) only when such a garden is built
@@ -532,8 +554,8 @@ function createSky(U, base, tier, lean) {
   }
 
   let there = 0; const ready = Promise.all([p1, p2, p3, p4]).then(() => { there = 1; return true; });
-  return { group, ready, come() { uni.pic.value = 1; }, part(l) { lands = l || []; for (const b of B0) b.low = undefined; }, under(t) { own = t?.size > 1.5 ? t : null; }, rays(l) { spots = l && l.length ? l.map(q => ({ ...q, q: 0 })) : null; }, open(v, up = 0) { if (v) edge ||= weather(); else old ||= scenery(); for (const m of edge || []) m.visible = v; for (const m of old?.made || []) m.visible = !v; lift = up; level.value = -40 + up; }, sink(v) { lift = v; level.value = -40 + v; }, way(x, z) { vx = x; vz = z; },
-    update(eye, me, dt) { const t = U.time.value; if (there) uni.pic.value = Math.min(1, uni.pic.value + dt * 1.4); shine(me); drift(eye); back.material.uniforms.turn.value = t * 0.00035; front.material.uniforms.turn.value = -t * 0.0006 + 0.4; const g = tier().sea; if (g !== grade) { grade = g; seaMesh.geometry.dispose(); seaMesh.geometry = seaGrid(g); } },
+  return { group, ready, come() { uni.pic.value = 1; }, part(l) { lands = l || []; for (const b of B0) b.low = undefined; }, under(t) { own = t?.size > 1.5 ? t : null; }, rays(l) { spots = l && l.length ? l.map(q => ({ ...q, q: 0 })) : null; }, open(v, up = 0) { if (v) wide.value = 1; else old ||= scenery(), wide.value = 0; front.visible = !v; wall.geometry.setDrawRange(0, v ? Infinity : wall.userData.split); for (const m of old?.made || []) m.visible = !v; lift = up; level.value = -40 + up; }, sink(v) { lift = v; level.value = -40 + v; }, way(x, z) { vx = x; vz = z; },
+    update(eye, me, dt) { const t = U.time.value; if (there) uni.pic.value = Math.min(1, uni.pic.value + dt * 1.4); shine(me); drift(eye); turns.value.y = t * 0.00035; turns.value.z = -t * 0.0006 + 0.4; const g = tier().sea; if (g !== grade) { grade = g; seaMesh.geometry.dispose(); seaMesh.geometry = seaGrid(g); } },
     dispose() { old?.dispose(); for (const t of [clouds, bank, sea, wisps]) t.dispose(); group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); } };
 }
 // rings round the camera, each wider than the one before
@@ -730,9 +752,9 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   // On a phone the light figure throws the shadow of a person: nobody sees the difference, and it is a quarter of the work. What the lens sees
   // is chosen before the shadows are drawn, so for the shadow the two may change places for a moment. figures: the people (people.list)
-  let figures = null; const shades = new Set(), turned = [], fit = sun.shadow.updateMatrices, back = () => { for (const c of turned) { for (const m of c.near) m.visible = true; c.away.visible = false; } turned.length = 0; for (const m of shades) m.visible = false; };
+  let figures = null; const shades = new Set(), turned = [], plates = [], fit = sun.shadow.updateMatrices, back = () => { for (const c of turned) { for (const m of c.near) m.visible = true; c.away.visible = false; } turned.length = 0; for (const m of plates) m.geometry = m.userData.full; plates.length = 0; for (const m of shades) m.visible = false; };
   // shades: meshes that are only there for the shadow (nature.js: the light trees)
-  sun.shadow.updateMatrices = function (l) { for (const m of shades) m.visible = m.count > 0; if (figures && T.name !== 'high') for (const c of figures.values()) if (!c.isFar && c.away && c.near[0]?.visible) { for (const m of c.near) m.visible = false; c.away.visible = true; turned.push(c); } fit.call(this, l); };
+  sun.shadow.updateMatrices = function (l) { for (const m of shades) m.visible = m.count > 0; if (figures && T.name !== 'high') for (const c of figures.values()) { const a = c.armour, u = a?.userData; if (u?.light && a.geometry === u.full) { a.geometry = u.light; plates.push(a); } /* WORN */ if (!c.isFar && c.away && c.near[0]?.visible) { for (const m of c.near) m.visible = false; c.away.visible = true; turned.push(c); } } fit.call(this, l); };
   function setTier(t) {
     T = of(t) || T; const low = T.name === 'low', was = shared.low; shared.low = low; stars.few = low; shadows(); for (const o of own) o.visible = T.outline;
     if (was !== low) { for (const m of mats.values()) m.needsUpdate = true; scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m instanceof Toon) m.needsUpdate = true; }); }
@@ -806,5 +828,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, places, time, tint, veil: lay_, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, get fighting() { return !!land; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
+  return { U, toon, kin, mixed, MIX, outline, sky, sun, hemi, places, time, tint, veil: lay_, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, get fighting() { return !!land; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
 }

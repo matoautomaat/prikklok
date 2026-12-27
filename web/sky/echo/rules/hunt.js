@@ -7,7 +7,7 @@ import { GIANT, GIANTS, FIRST_FOUR, NEAR } from './giants.js';
 import { LIE, meetingStars } from './catch.js';
 import { isHard, heroOf, statsOf, reward } from './hero.js';
 import { shareOf, fallenXP, worthOf, partOf, PART } from './mood.js';
-import { oneOf, STILL } from './wilds.js';
+import { oneOf, packIds, STILL } from './wilds.js';
 
 const no = code => { throw Object.assign(new Error(code), { code }); };
 // Leave room for the auth token, action, hunt UUID and request ID.
@@ -67,7 +67,7 @@ const having = p => ({ from: p.charge?.id || '', charge: p.charge?.v || {} }); /
 const NOBODY = [];
 export const ALONE = { attack: 1.14, hp: 1.3 };
 export const aloneStats = s => ({ ...s, attack: Math.round(s.attack * ALONE.attack * 1000) / 1000, hp: Math.round(s.hp * ALONE.hp) });
-export const TICKET = 180000, NEAR_MAX = 4, KEEP_MAX = 8;
+export const TICKET = 180000, NEAR_MAX = 5, KEEP_MAX = 8;
 export const isKeep = id => typeof id === 'string' && id.startsWith('keep.'); // a demon of the castle (keep.js): they come in larger groups
 const mostOf = id => (isKeep(id) ? KEEP_MAX : NEAR_MAX);
 const AGAIN = 60000, EARLY = 300; // so long the same question gets the same ticket; the clock of a phone may be a little behind
@@ -86,12 +86,17 @@ export async function readyHunt(x, { wildFor, engine }) {
   const big = Object.hasOwn(GIANT, ids[0]) ? giantFor(p, ids[0], now, engine) : null; // GIANT: in its lair, alone
   if (big && (ids.length > 1 || land !== (GIANT[big.id].land || 'peak'))) no('bad'); // BELLHART: it lives somewhere else
   const here = big ? [] : ids.map(id => wildFor(p, id, now)), late = big ? null : await stillFought(x, ids.filter((id, i) => !here[i] && !p.gone.includes(id)));
-  const animals = big ? [big] : here.map((w, i) => w ?? late.get(ids[i])).filter(w => w && !p.gone.includes(w.id)).map(w => ({ ...w, family: BY_ID[w.species].family, capturable: false }));
+  let animals = big ? [big] : here.map((w, i) => w ?? late.get(ids[i])).filter(w => w && !p.gone.includes(w.id)).map(w => ({ ...w, family: BY_ID[w.species].family, capturable: false }));
   if (!animals.length) no('gone');
+  if (animals.some(w => w.id === 'ashyoke' || w.home?.startsWith('pk_horn') || w.full)) { // STORY FORM: Ashyoke and his guards, for who still needs the key; who else stands there is read from the tickets that this service gave
+    const { needsHere, othersOf, storyOf } = await import('./story_form.js'); // not with the first picture: tests/sky/files.test.mjs
+    const { level } = p.hero ??= heroOf(p), list = x.t.running ? await x.t.running(animals.map(w => w.id)) : [];
+    animals = animals.map(w => storyOf(w, { level, needs: needsHere(w, p.tales?.snow, now) }, othersOf(list, w.id, now), now));
+  }
   if (animals.some(w => w.home !== animals[0].home) || new Set(animals.map(w => oneOf(w.id))).size < animals.length) no('bad'); // BUSY: never the same animal twice in one fight
   const hero = p.hero ??= heroOf(p), tries = hero.tester && hero.open && animals[0].demon && animals[0].level > hero.level, stats = aloneStats(statsOf(tries ? { ...hero, level: animals[0].level } : hero)) /* who tests the game, with everything open: in the demon castle you fight at the level of who stands there */, companions = NOBODY;
-  const same = JSON.stringify([land, map, version, stats, companions, animals.map(w => w.id)]);
-  let h = p.near?.find(q => !q.out && !q.parts && now - q.at < AGAIN && JSON.stringify([q.land, q.map, q.version, q.stats, q.companions, q.animals.map(w => w.id)]) === same);
+  const same = JSON.stringify([land, map, version, stats, companions, animals.map(w => [w.id, w.level])]);
+  let h = p.near?.find(q => !q.out && !q.parts && now - q.at < AGAIN && JSON.stringify([q.land, q.map, q.version, q.stats, q.companions, q.animals.map(w => [w.id, w.level])]) === same);
   if (!h) {
     const seed = Math.floor(x.roll() * 4294967296) >>> 0;
     let id = 'open-' + now.toString(36) + '-' + seed.toString(36); while (p.near?.some(q => q.id === id)) id += 'b'; // two questions in one moment
@@ -162,7 +167,7 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
     if (out.won) {
       out.fallen.push({ id: w.id, species: w.species });
       Object.assign(out, reward(p.hero ??= heroOf(p), { boss: big, level: w.level, hard: isHard(w), casts: r.casts, reactions: r.reactions }, x.roll));
-      const core = GIANT[big].core; if (core) { p.hero.dust += core; out.dust = (out.dust || 0) + core; out.core = core; } // BELLHART: the core of its bell, always
+      const core = w.full ? Math.round(GIANT[big].core * w.level / w.full) : GIANT[big].core; if (core) { p.hero.dust += core; out.dust = (out.dust || 0) + core; out.core = core; } // BELLHART: the core of its bell, always
       x.part('hero');
       x.learn(out, x.p.team.walk.map(id => ({ id, n: 8 + w.level * 2 })));
     }
@@ -171,21 +176,23 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
     return close(out);
   }
   // Every animal that fell is paid, also when you ran or lost afterwards. The first one, or the leader of the group, gives the equipment.
-  const down = h.animals.filter(w => r.fallen.includes(w.id)), many = asked.length, lead = many > 2 ? leader(asked.map(id => h.animals.find(w => w.id === id))) : null;
-  const main = down.includes(lead) ? lead : down[0], got = { shards: {}, stones: {} }; let learn = 0;
+  const down = h.animals.filter(w => r.fallen.includes(w.id)), many = Math.max(asked.length, first.herd || 1) /* PACKS: each is worth its part of the whole pack, however many you took on */, lead = down.find(w => w.chief) ?? (asked.length > 2 ? leader(asked.map(id => h.animals.find(w => w.id === id))) : null);
+  // PACKS: one reward a pack: the equipment comes with the last one of it, also when you needed two fights for that. Each of them falls once, so that happens once.
+  const whole = !(first.herd > 1) || packIds(first).every(id => p.gone.includes(id) || r.fallen.includes(id));
+  const main = down.includes(lead) ? lead : down[0], got = { stones: {} }; let learn = 0; // no food from a fight (treasures.js, FOOD)
   const as = w => (open.along === true ? { ...w, level: partOf(h.stats.level, w.level), elder: w.elder && w.level <= h.stats.level + PART.up } : w); // TOGETHER: your part was of your own level, and that is what it is worth
   for (const w of [main, ...down.filter(q => q !== main)]) if (w) {
-    const a = as(w), share = w.demon ? w.pay : shareOf(many) * (w === lead ? 1.5 : 1), xp = w.demon ? worthOf({ level: a.level, mine: Math.min(h.stats.level, p.hero?.level || 1), share }) : fallenXP({ level: a.level, mine: h.stats.level, many, leads: w === lead }), plain = out.unchecked || w !== main;
+    const a = as(w), share = w.demon ? w.pay : shareOf(many) * (w === lead ? 1.5 : 1), xp = w.demon ? worthOf({ level: a.level, mine: Math.min(h.stats.level, p.hero?.level || 1), share }) : fallenXP({ level: a.level, mine: h.stats.level, many, leads: w === lead }), plain = out.unchecked || w !== main || !whole;
     const q = reward(p.hero ??= heroOf(p), { level: a.level, hard: isHard(a), casts: w === main ? r.casts : [], reactions: w === main ? r.reactions : [], plain, xp, more: w.demon ? Math.min(2, down.length - 1) : down.length - 1 }, x.roll);
     together(out, q);
     out.fallen.push({ id: w.id, species: w.species, xp: q.heroXP });
     learn += (8 + a.level * 2) * share;
-    if (w.demon) { if (w !== main) p.hero.wins--; /* a crowd is one win */ else { got.shards[w.family] = 1; got.stones = leaves(x, w); } continue; } // in no book, and a whole crowd leaves as much as one animal
-    p.spar[w.species] = (p.spar[w.species] || 0) + 1;
-    got.shards[w.family] = (got.shards[w.family] || 0) + (a.elder ? 4 : 1);
+    if (w.demon) { if (w !== main) p.hero.wins--; /* a crowd is one win */ else got.stones = leaves(x, w); continue; } // in no book, and a whole crowd leaves as much as one animal
+    if (!BY_ID[w.species].foe) p.spar[w.species] = (p.spar[w.species] || 0) + 1;
     if (w === main) got.stones = leaves(x, w);
     x.star(w.species, 'seen', ...meetingStars(open.at));
   }
+  if (first.herd > 1) out.pack = { n: first.herd, whole: whole && down.length > 0 };
   if (down.length) {
     p.gone = fresh([...p.gone, ...down.map(w => w.id)], now);
     for (const q of p.near) if (q !== h && !q.out) q.dead = [...(q.dead || []), ...down.map(w => w.id)].slice(-12); // another ticket for the same animal stays without a reward, also much later
@@ -314,9 +321,9 @@ export async function endHunt(x, { wildFor, engine, fresh, giantResult }) {
     x.part('hero');
     if (!boss) {
       p.gone = fresh([...p.gone, w.id], now);
-      p.spar[w.species] = (p.spar[w.species] || 0) + 1;
+      if (!BY_ID[w.species].foe) p.spar[w.species] = (p.spar[w.species] || 0) + 1;
       x.part('gone', 'spar');
-      out.got = x.give({ shards: { [w.family]: w.elder ? 4 : 1 }, stones: leaves(x, w) });
+      out.got = x.give({ stones: leaves(x, w) });
     } else if (Object.hasOwn(VERSUS, boss)) out.got = x.give({ stones: leaves(x, { ...w, area: 'crags' }) });
     x.learn(out, x.p.team.walk.map(id => ({ id, n: 8 + w.level * 2 })));
   }

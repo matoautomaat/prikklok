@@ -10,7 +10,7 @@
 // For the picture (world.js): a solid with look 'none' is the body of a model in C.decor: draw nothing for it.
 // For the rules (echo/rules/homes.js): homes, finds, stones, wonders and spots as plain data; node tests/sky/isles.test.mjs --write makes that file.
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
-import { createKit } from '../kit.js';
+import { createKit, lay, hideFood } from '../kit.js';
 import { AT, SITE, HOUSE, FLOOR, CEIL } from './resto_plan.js';
 import { RIDGE } from './resto_front.js';
 import { GROUND } from './resto_yard.js';
@@ -67,8 +67,8 @@ export function makeCourse({ level = 2 } = {}) {
   // (saved games know a find by its id: new ones only at the end of the list of their area)
   const count = {}, id = k => { const n = k + area; count[n] = (count[n] || 0) + 1; return n + count[n]; };
   const home = (kind, x, z, r = 2.6, slots = 3, y = top(x, z)) => C.homes.push({ id: id(''), area, x, y, z, r, slots, kind, ...(area === 'camp' ? {} : { busy: 1 }) }); // busy: always somebody to fight, and always back (echo/rules/wilds.js); only the camp stays quiet
-  const KIND = { c: 'crystal', d: 'dumpling', s: 'shard', x: 'chest' };
-  const find = (k, x, z, y = top(x, z)) => C.finds.push({ id: id('f_'), area, kind: KIND[k], x, y, z });
+  const KIND = { c: 'crystal', d: 'dumpling', x: 'chest' }; // '-': a number that is used no more (a star piece lay there until 27-12): the others keep their own
+  const find = (k, x, z, y = top(x, z)) => { const n = id('f_'); if (k !== '-') C.finds.push({ id: n, area, kind: KIND[k], x, y, z }); };
   const stone = (x, z, yaw, rx, rz, r = 9) => { const y = top(x, z); put('echostone', x, y + SIZE.echostone[1] - 0.05, z, { yaw }); C.stones.push({ id: 's_' + area, area, x, y, z, yaw, r, rx, rz }); }; // (rx, rz): the middle of the open round
   const safe = (x, z, h = 3, y = top(x, z)) => K.checkpoint({ x, y, z, hx: h, hz: h });
   const wonder = (kind, x, y, z, yaw, r, o = {}) => { const w = { id: kind, kind, area, x, y, z, yaw, r, ...o }; C.wonders.push(w); return w; };
@@ -129,7 +129,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [x, y, z, yaw] of [[-12.6, 6.4, -1.6, 0.9], [13.6, 5.2, -8.2, -0.8]]) C.perches.push({ x, y, z, yaw, kind: 'branch' });
   for (const [k, x, z, yaw, size] of [[1, 9.4, -12.4, 0, 'l'], [2, -12.4, 8, 0.8, 'l'], [3, 11.2, 4.6, -0.8, 'm'], [4, 2.6, -13.2, 0, 'm'], [5, 12, -5.2, -1.2, 'm'], [6, -4.4, 7.4, 0.4, 's'], [7, 4.8, 0.4, 0, 's'], [8, -4.6, -6.4, 0.5, 's']]) C.spots.push({ id: 'p' + k, x, y: top(x, z), z, yaw, size });
   for (const [x, z] of [[-2.2, 20.4], [4.4, 20.4], [2.8, -15], [14.6, -1.2], [-14.8, 5.6], [-1.4, 1]]) lamp(x, z);
-  find('d', -16, -6.4); find('c', 13.4, 9); find('c', 5, -15.6);
+  find('-', -16, -6.4); find('c', 13.4, 9); find('c', 5, -15.6);
   K.path(3, [1, 20], [0.6, 12], [1.4, 5], [1.8, -4], [0.6, -14]); K.path(2.6, [1.8, -1.4], [9, -1.6], [16, -4]); K.path(2.6, [1.2, 6], [-4, 9], [-10, 8], [-13.6, 3], [-16, -3]);
 
   // ========================================================== the meadow
@@ -144,7 +144,7 @@ export function makeCourse({ level = 2 } = {}) {
   rock('rock_a', 36, -23, 0.9); rock('rock_a', -2.6, 46, 0.9); grow('flowers', [[-11.4, -32.4], [14, -24.4], [11, 24], [-28, 15]]); // two boulders for the whole meadow, flowers where the others were
   for (const [x, z] of [[-3, -23], [4.4, -40], [21.6, -5], [33, -6], [-22, -7.6], [-35, 14.6], [-2.6, 28], [16, 24], [27, 30]]) lamp(x, z);
   home('grass', 12, 33, 3, 4); home('grass', -12, 26, 3, 4); home('grass', 35, 17, 3, 4); home('grass', -6, -29, 3, 4); home('wood', -34.4, 4.4, 2.6, 4); home('water', -28, -5, 3, 4); home('water', 27.4, -12, 2.6, 4); home('ledge', 17.6, -32, 2.6, 4); home('air', 22, -15, 3, 4); home('ledge', -34, 26, 2.6, 2);
-  for (const [k, x, z] of [['c', -38.6, -26.6], ['c', 25.6, -34], ['c', 36.6, 24], ['c', -10, 40], ['c', -40, 1], ['c', 12, -28], ['d', -23, 23], ['d', 14, -35], ['d', 37, -21], ['s', -38, 21], ['x', 28, -31], ['x', -2, 57]]) find(k, x, z, k === 'd' && x === -23 ? 2.8 : undefined);
+  for (const [k, x, z] of [['c', -38.6, -26.6], ['c', 25.6, -34], ['c', 36.6, 24], ['c', -10, 40], ['c', -40, 1], ['c', 12, -28], ['-', -23, 23], ['-', 14, -35], ['-', 37, -21], ['-', -38, 21], ['x', 28, -31], ['x', -2, 57]]) find(k, x, z, k === 'd' && x === -23 ? 2.8 : undefined);
   safe(0, -30); safe(34, 3); safe(-26, 3); safe(4, 31);
   K.path(3, [0, -16], [0, -28], [0, -41]); harbour(C, 'isles'); K.path(2.6, [0.2, -26.5], [2.8, -31.8], [7, -34.2], [10, -35.8]); /* to the ship */ K.path(3, [17, -4], [23, -2], [32, -2], [37, -10], [41, -18]); K.path(3, [-17, -4], [-24, 3], [-36, 13]); K.path(3, [1, 22], [4, 28], [16, 26.4], [26, 26.4], [41, 28]);
 
@@ -158,7 +158,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [x, z] of [[-63.6, 17.4], [-71, 14.6], [-61, 28], [-73, 3], [-64, -4]]) thing('lantern_float', x, z, 0, 1, 2.4);
   for (const [x, z] of [[-57.4, 17.2], [-53, 10.8], [-63.4, 10], [-68.8, 14.6], [-70.8, 6], [-61.2, -12.8], [-58.8, -17.2], [-64.4, 22.8]]) thing('shroom_s', x, z, x, 1.15); for (const [x, z] of [[-55, 16.4], [-58, 11], [-67.8, 9.4], [-66, 22.4], [-59.4, -14.4]]) thing('lantern_float', x, z, 0, 0.9, 2.7);
   home('wood', -55, 24.2, 2.6, 4); home('wood', -74, 5.4, 2.6, 4); home('wood', -58, -6, 2.6, 4); home('wood', -61, 38, 2.6, 4); home('water', -76, 25, 2.8, 4); home('grass', -64, 32, 2.8, 4); home('ledge', -83, 15, 2.6, 2); home('grass', -44, -34, 2.8, 2);
-  for (const [k, x, z] of [['c', -85, 14], ['c', -78, -8], ['c', -49, 34], ['c', -50, 7], ['d', -80, 21], ['d', -53, 38], ['s', -82, 2], ['x', -73, 29], ['x', -56, -17], ['c', -58, -37]]) find(k, x, z);
+  for (const [k, x, z] of [['c', -85, 14], ['c', -78, -8], ['c', -49, 34], ['c', -50, 7], ['-', -80, 21], ['-', -53, 38], ['-', -82, 2], ['x', -73, 29], ['x', -56, -17], ['c', -58, -37]]) find(k, x, z);
   wonder('choir', -58, top(-58, 30), 30, 0.6, 5, { stones: [0, 1, 2, 3, 4].map(i => { const a = 0.6 + (i - 2) * 0.62, x = -58 + Math.sin(a) * 4, z = 30 + Math.cos(a) * 4; return [x, top(x, z), z, a + PI]; }) }); safe(-52, 13); safe(-66, 11); safe(-62, 27); safe(-47, -35);
   K.path(3, [-39, 13], [-50, 13], [-60, 15], [-66, 12], [-70, 2]); K.path(2.4, [-64, 14], [-62, 27]); K.path(2.6, [-69, -2], [-62, -10], [-57, -19]); K.path(2.6, [-57, -28], [-50, -36], [-44, -42]);
 
@@ -175,7 +175,7 @@ export function makeCourse({ level = 2 } = {}) {
   rock('rock_a', -13, -69.4, 0.9, 0.4); grow('bush', [[-1, -69.8, 1.2], [8.2, -69.6], [-14, -73], [3, -88], [16, -68], [-37, -64.6], [40, -39], [8, -87]]); grow('flowers', [[-20, -62], [8, -52], [-14, -81], [30, -50], [-6, -90]]);
   for (const [x, z] of [[-2.4, -52], [9.6, -64], [15.4, -58], [9.6, -76], [-36, -57], [31, -58], [35, -40], [-15, -76]]) lamp(x, z);
   home('water', -7, -66, 2.8, 4); home('water', -10.4, -79.6, 2.2, 4); home('grass', -20, -66, 2.8, 4); home('ledge', 8, -85, 2.2, 4); home('water', -31.6, -74.4, 2, 2); home('grass', 1, -62, 2.6, 4); home('air', -10, -92, 2.8, 2); home('ledge', -47, -58, 2.6, 2);
-  for (const [k, x, z, y] of [['c', -25, -61], ['c', 17, -66], ['c', 10, -86], ['c', -28, -82], ['d', -16, -94], ['d', 42, -46], ['s', -7, -75, -0.98], ['x', 33, -89], ['x', -46, -60], ['c', 29, -86], ['d', -30.6, -76]]) find(k, x, z, y);
+  for (const [k, x, z, y] of [['c', -25, -61], ['c', 17, -66], ['c', 10, -86], ['c', -28, -82], ['-', -16, -94], ['-', 42, -46], ['-', -7, -75], ['x', 33, -89], ['x', -46, -60], ['c', 29, -86], ['-', -30.6, -76]]) find(k, x, z, y);
   { const l = wind(25, -82, 1.8, 5.5, 31, 'water', 8); wonder('upfall', 25, 6.36, -82, 0, 1.8, { y1: 31, lift: l.id }); } wind(2.8, -86.6, 1.7, 5.2, 14); safe(0, -54); safe(5, -78); safe(32, -52); safe(-41, -57); safe(22, -79);
   road('bridge_w', 18.4, -0.5, -55, 26.4, 1.45, -55);
   K.path(3, [0, -48], [0, -54], [8, -58], [21, -55]); K.path(3, [12, -56.4], [13, -58]); K.path(2.4, [13, -73], [10, -80], [0, -84], [-14, -78]); K.path(3, [-6, -57], [-14, -59.6], [-28, -60]); K.path(3, [26, -55], [33, -52], [37, -42], [43, -36]);
@@ -192,7 +192,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [x, z] of [[49.6, -20], [61.4, -24], [61.6, -42], [56.6, -51], [43, -53.6], [44, -68.6], [58, -69.6], [66, -2]]) lamp(x, z);
   thing('windvane', 60, -67, 1); grow('bush', [[57.6, -35], [27.6, -70], [60, -29], [72, -40], [30, -62], [70, -66], [70.4, -9.6]]);
   home('ledge', 56, -13, 2.6, 4); home('grass', 55.5, -36, 2.6, 4); home('ledge', 71, -45, 2.6, 4); home('air', 67.6, -56.4, 2.4, 4); home('grass', 35, -66, 2.6, 4); home('air', 71, -80, 2.6, 4); home('ledge', 63, -79, 2.6, 2);
-  for (const [k, x, z] of [['c', 71, -14], ['c', 50, -30], ['c', 63.4, -58.6], ['c', 58, -45], ['c', 31, -76], ['d', 60, -82], ['d', 30, -60], ['s', 82.2, -49.6], ['x', 71.4, -71], ['x', 75.6, -57.6], ['d', 67.6, -14.4], ['c', 63, -88.4]]) find(k, x, z);
+  for (const [k, x, z] of [['c', 71, -14], ['c', 50, -30], ['c', 63.4, -58.6], ['c', 58, -45], ['c', 31, -76], ['-', 60, -82], ['-', 30, -60], ['-', 82.2, -49.6], ['x', 71.4, -71], ['x', 75.6, -57.6], ['-', 67.6, -14.4], ['c', 63, -88.4]]) find(k, x, z);
   wind(58, -39.6, 1.9, -2, 13); wind(64, -62, 1.9, 5, 25); wind(67.4, -68.4, 1.5, 20.8, 32); wind(83, -87, 2.4, -9, 13); wind(56, -88, 2, 0, 25); wonder('under', 65, 10, -75, 0, 6, { ledge: [62.6, 4.5, -86.6] }); safe(56, -20); safe(66, -47); safe(38, -62); safe(65, -75); safe(70, 1);
   K.path(3, [41, -18], [49, -18], [57, -20], [64, -28]); K.path(3, [50, -36], [54, -30], [57, -21]); K.path(2.6, [64, -38], [63, -48], [58, -56]); K.path(2.6, [45, -56], [40, -64], [45, -72]); K.path(3, [58, -19], [66, -10]);
 
@@ -208,7 +208,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [x, z, n] of [[79, 22, 'jars'], [66, 40, 'jars'], [80, 49.4, 'jars']]) { thing(n, x, z, x); body(x, top(x, z) + 1, z, 0.95, 1); } put('jar_big', 63, top(63, 37.6) + 1.85, 37.6);
   for (const [x, z] of [[47.6, 23.4], [61, 20.4], [68.4, 31.6], [73.2, 31.6], [78.4, 40], [73.6, 54], [66, 10.6]]) lamp(x, z);
   home('ledge', 52, 22, 2.6, 4); home('grass', 70, 22.6, 2.4, 4); home('ledge', 71, 37, 2.4, 4); home('water', 60, 45, 2.6, 2); home('wood', 81, 32, 2.6, 4); home('water', 64, 15.4, 2.6, 2); home('grass', 78, 46, 2.6, 4);
-  for (const [k, x, z] of [['c', 77, 15], ['c', 44.6, 34], ['c', 83, 32], ['c', 55, 46], ['d', 85, 45], ['d', 52, 39], ['s', 86, 51], ['x', 67, 51], ['x', 79, 34], ['c', 72, 56]]) find(k, x, z);
+  for (const [k, x, z] of [['c', 77, 15], ['c', 44.6, 34], ['c', 83, 32], ['c', 55, 46], ['-', 85, 45], ['-', 52, 39], ['-', 86, 51], ['x', 67, 51], ['x', 79, 34], ['c', 72, 56]]) find(k, x, z);
   wind(82.4, 36.4, 1.8, 0, 12); safe(56, 28); safe(68, 37); safe(75, 49);
   K.path(3, [44, 28], [54, 28], [60, 21], [64.8, 21]); K.path(2.6, [64.8, 32], [70, 32], [76, 31]); K.path(2.6, [76, 39.4], [76, 46], [71, 52]); K.path(2.6, [69, 12], [66, 20]);
 
@@ -216,7 +216,7 @@ export function makeCourse({ level = 2 } = {}) {
   area = 'moon'; pool(-12.24, [98, -100, 5.4]); thing('inkgate', 91, -108, 0.6);
   for (const [x, z] of [[94.2, -102.4], [101.8, -97.6]]) put('inkstone', x, -12.1, z);
   for (const [n, x, z, s] of [['rock_b', 105, -103, 1.7], ['rock_a', 102.4, -106.6, 1.4]]) rock(n, x, z, s, x); grow('reeds', [[93, -98, 1.3], [102, -95, 1.4], [97, -106, 1.3], [88, -101, 1.2]]);
-  home('water', 98, -100, 2.6, 4); home('grass', 91, -103, 2.6, 2); for (const [k, x, z] of [['s', 89, -109], ['x', 106, -97], ['d', 105, -91], ['c', 86, -104], ['c', 96, -108]]) find(k, x, z);
+  home('water', 98, -100, 2.6, 4); home('grass', 91, -103, 2.6, 2); for (const [k, x, z] of [['-', 89, -109], ['x', 106, -97], ['-', 105, -91], ['c', 86, -104], ['c', 96, -108]]) find(k, x, z);
   wind(88, -98.4, 1.8, -12.2, 33, 'ink', 9); safe(93, -104);
 
   // ========================================================== Chen's Garden: made last, so everything before it stays exactly as it was
@@ -242,7 +242,7 @@ export function makeCourse({ level = 2 } = {}) {
   trail('falls', 'falls', [8, -57], [13, -56], [13, -73.6], [11, -80], [19.6, -81], [22, -79]);
   trail('camp', 'resto', [4, 28], [7, 38], [10.3, 45.5], [10.5, 64], [10.5, 73], [5, 80], [2, 91.2]);
 
-  const star = [[-10, 38], [37, 17], [-33, -26], [33, -49], [66, -47]]; area = 'meadow'; wonder('star', star[0][0], top(...star[0]), star[0][1], 0, 2, { pts: star.map(([x, z]) => [x, top(x, z), z]) });
+  area = 'meadow';
   wonder('trail', 8, top(8, 32), 32, 0, 1.5, { routes: [[[8, 32], [-6, 28], [-24, 12], [-37, 4]], [[0, -30], [-12, -24], [-28, -5]]].map(r => r.map(([x, z]) => [x, top(x, z), z])) });
   area = 'crags'; wonder('giant', 100, 13, -86, 0, 12, { period: 1440, pts: [[14, 0, 134], [72, 2, 98], [112, 5, 40], [112, 8, -20], [100, 13, -70], [94, 14, -104], [60, 13, -114], [20, 9, -116], [-14, 6, -114], [-60, 3, -98], [-98, 0, -50], [-108, -1, 10], [-98, -2, 76], [-46, -1, 134]] });
 
@@ -375,11 +375,20 @@ export function makeCourse({ level = 2 } = {}) {
     rock('rock_b', -13.1, 37.9, 0.7, 0.6, -0.45); rock('rock_c', -13.2, 41.3, 0.8, 2, -0.45); rock('rock_c', -25, 39.4, 0.9, 1); rock('rock_a', -23.9, 44.2, 0.55, 2.2);
     grow('reeds', [[-14.9, 38.6, 0.9], [-17.9, 44.6, 0.8], [-24.4, 42.6, 0.9], [-23.7, 37.3, 0.7]]); grow('bush', [[-23.4, 35.4, 0.7], [-14.6, 44.6, 0.6]]); }
 
+  // ========================================================== things to discover (docs/echo-isles/DISCOVER.md)
+  // Only added, nothing moved. The home isles are full, so the large ones stand on small isles of their own, in the open sky beside the edge: you see them from the road, and a step or two brings you there.
+  { area = 'grove'; isle(-2.6, [[-100, 5.6, 8.4]], [], { h: 6 }); put('lily', -89.2, -2.4, 10.4); lay(K, C, 'tree', { id: 'is_tree', x: -100, y: -2.6, z: 5.6, yaw: 1.3, size: .95, level: 6 });
+    area = 'falls'; isle(4.4, [[-38.4, -97.4, 9.8]], [], { h: 7 }); put('raft', -31.5, 4.9, -86.6); lay(K, C, 'wreck', { id: 'is_ship', x: -38.4, y: 4.4, z: -97.4, yaw: .9, size: .9, level: 9 });
+    area = 'ember'; isle(3, [[56.6, 61.4, 6.6]], [], { h: 5 }); lay(K, C, 'spring', { id: 'is_spring', x: 56.6, y: 3, z: 61.4, yaw: 2.9, hue: 'sand' });
+    area = 'meadow'; isle(-.4, [[34.4, 71, 12]], [], { h: 8 }); put('slab_l', 20.4, .2, 70); lay(K, C, 'cave', { id: 'is_cave', x: 34.4, y: -.4, z: 71, yaw: -1.2, size: .95, level: 3 });
+    lay(K, C, 'nest', { id: 'is_nest', x: .5, y: top(.5, 44.6), z: 44.6, yaw: 3.0 }); lay(K, C, 'bench', { id: 'is_bench', x: 46.4, y: 22.5, z: -88.4, yaw: .5 }); lay(K, C, 'harp', { id: 'is_harp', x: -2.6, y: 10.8, z: -91.6, yaw: .3, size: .8 }); }
+
   // ---------------------------------------------------------- close the world
   C.areas = AREAS.map(([key, mood]) => { const l = discs.filter(d => d[0] === key), r = Math.max(...l.map(d => d[3])), [, x, z] = l.find(d => d[3] === r); return { key, x, z, r: Math.max(...l.map(d => Math.hypot(d[1] - x, d[2] - z) + d[3])), y: top(x, z), mood, name: 'area_' + key }; });
   Object.assign(C.areas.find(a => a.key === 'resto'), { view: { lx: AT.x - 3, ly: AT.y + 4, lz: AT.z } }); // the film looks at the front
   const areaOf = Object.fromEntries(C.areas.map(a => [a.key, a]));
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -30, wide: 200, zones: [] });
+  hideFood(C, 'isles'); // FOOD
   const near = discs.filter(d => d[0] !== 'camp').map(d => ({ x: d[1], z: d[2], r: d[3], a: areaOf[d[0]] })); // every blade of grass asks this
   C.areaAt = (x, z) => { if (A.sd(x, z) < 1) return areaOf.camp; let best = areaOf.meadow, v = 1e9; for (let i = 0; i < near.length; i++) { const d = near[i], e = Math.sqrt((x - d.x) * (x - d.x) + (z - d.z) * (z - d.z)) - d.r; if (e < v) { v = e; best = d.a; } } return best; };
   C.zones = C.areas; C.zoneAt = (x, z) => C.areas.indexOf(C.areaAt(x, z));

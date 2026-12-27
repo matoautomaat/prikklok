@@ -69,6 +69,22 @@ Learned on the Gongback, whose first round was blurry close by and broke up far 
 Everything in `made/gong.py` is our own shape. The paint reads two scans that are already in `../paint_forge/scans`: `rust.jpg` (ambientCG Rust004) and `leather.jpg` (ambientCG Leather026), both CC0.
 Anything else from outside: CC0 only, and write source and licence here.
 
+## Lessons from the Mooguard
+
+- `small=dict(near=.., far=..)` in `PACK` changes the light pack only: the crowd size of a figure with many loose pieces needs about 2,900 triangles, at 1,800 it loses its clothes.
+- A blade is drawn by hand (`cleaver()` in `mooguard.py`): the reducer eats a flat shape. The face must be one true plane with corners of its own, or it shades with a fold.
+- A regular pattern in the paint (a sine for grinding lines) looks like a fault of the shadow on a phone. Use noise.
+- `hold=` keeps flat pieces (blade, apron) in the far levels.
+- An angry face is made of three things: a brow in real clay that cuts off the inner top of the eye, an eye half as high as you think, and mouth corners that hang. Corners pulled up over a round row of teeth smile, whatever the brow does.
+- `B.glow` on the eyes and a thin rim under them is what survives at phone size. Black nostrils that are too large read there as a second pair of eyes.
+- A strap must take its direction from the skin below it (`strip(..., skin=)`), not from the plane it goes round in, or one edge stands off the body.
+
+## Buildings and things that stand still: `scenery.py`
+
+`horngate.py` is the example. A recipe makes every piece (beam, log, horn, bell, boulder) once, and `models()` places the pieces: the pack holds each piece once and a list of placings,
+so thirteen models with a light copy fit in 290 kB. `python art/sky/forge/horngate.py --game` is the whole road (about 80 s; `--from paint` and `--from pack` for the later steps).
+In the game `web/sky/echo/peak_gate_models.js` puts them together. Paint real ember no paler than `#ffa634`: by its colour the shader knows what shines at night.
+
 ## Known limits
 
 - `human()` and `skull()` are a start, not a finished figure. The face is a plain mask: every new figure needs its own head work.

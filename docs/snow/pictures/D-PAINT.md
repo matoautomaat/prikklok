@@ -36,3 +36,6 @@ Medium not measured again after the join. Melting was looked at in still picture
 | film T 66 / T 70 | 124k / 132k | 203k / 210k |
 
 On medium the test page once reloaded itself after eleven pictures; the cause is not known, two pictures were made again in a new page.
+
+## The ice, 26-12, second colour
+`d_ice_colour_low.jpg`: before (top left), after (top right), evening light (below). One change in `ice.js`: thick ice is dark blue inside with light clouds in it, thin ice and every edge is nearly white, the evening sky lies pink on the thin parts, the windows are amber. Same draws, same triangles, same number of texture reads. The palace from far away uses the same material and follows. Seen on low (day, evening, growing at T 58, hall, far) and on medium (day). Not tried: a real phone, the speed.

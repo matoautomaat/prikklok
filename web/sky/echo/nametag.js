@@ -4,7 +4,7 @@
 //   createNametag({ C, w, me, ui, audio, store, save, root, t, wilds }) -> { update(dt, show), get now, dispose() }
 //   show: false in a fight, a film, indoors and in the book; then it is gone at once
 import { clear } from '../camera.js';
-import { FAMILIES, BY_ID } from './rules/species.js';
+import { FAMILIES, BY_ID, isFoe } from './rules/species.js';
 import { meetingStars } from './rules/catch.js';
 import { nameOf } from './rules/grow.js';
 import { isHard, EASY } from './rules/hero.js';
@@ -34,13 +34,13 @@ export function createNametag({ C, w, me, ui, audio, store, save, root, t, wilds
   function write(q) { // only when something changed
     const s = store.state, x = q.wild, big = q.o.giant, st = big ? q.o.have ? CAUGHT : MET : stateOf(s, x.species), who = mood(q.o) /* GIANT: also the five */, mine = s.hero?.level || 1, now = `${x.id}.${st}.${fresh === x.id}.${who}.${mine}`; if (now === key) return; const other = !key.startsWith(x.id + '.'); key = now;
     if (other) { el.classList.remove('is-in'); void el.offsetWidth; el.classList.add('is-in'); }
-    dot.style.background = FAMILIES[BY_ID[x.species].family].color; name.textContent = big ? t.of(q.o.name) : nameOf(x, zh); level.textContent = t('level', { k: x.level }) + (big || isHard(x) && mine - x.level < EASY ? ' ★' : ''); level.style.color = x.level > mine + 4 ? '#ff8f7d' : x.level > mine ? '#ffc46b' : ''; /* how it stands to you; the star: a difficult one, those have the better things */ lamp.innerHTML = icon(st === CAUGHT ? 'lamp1' : 'lamp0'); word.parentNode.style.display = x.demon ? 'none' : ''; /* a demon is nobody's friend */ word.textContent = t(big ? st === CAUGHT ? 'dex.bowed' : 'dex.giant' : st === CAUGHT ? 'tag.have' : 'tag.open');
+    dot.style.background = FAMILIES[BY_ID[x.species].family].color; name.textContent = big ? t.of(q.o.name) : nameOf(x, zh); level.textContent = t('level', { k: x.level }) + (big || isHard(x) && mine - x.level < EASY ? ' ★' : ''); level.style.color = x.level > mine + 4 ? '#ff8f7d' : x.level > mine ? '#ffc46b' : ''; /* how it stands to you; the star: a difficult one, those have the better things */ const foe = x.demon || isFoe(x.species); lamp.innerHTML = icon(st === CAUGHT ? 'lamp1' : 'lamp0'); word.parentNode.style.display = foe ? 'none' : ''; /* a demon or a Mooguard is nobody's friend */ word.textContent = t(big ? st === CAUGHT ? 'dex.bowed' : 'dex.giant' : st === CAUGHT ? 'tag.have' : 'tag.open');
     el.querySelector('.rt-mood')?.remove(); if (who) { dot.insertAdjacentHTML('beforebegin', `<u class="rt-mood is-${who}" title="${says(who, (nl, cn) => zh ? cn : nl)}">${MARK[who]}</u>`); } dot.hidden = !!who; name.style.color = who === 'red' ? '#ff8f7d' : who ? '#ffe27a' : '';
     el.classList.toggle('is-have', st === CAUGHT); el.classList.toggle('is-new', fresh === x.id); word.parentNode.dataset.new = t('tag.new'); el.querySelector('.sky-i.is-crown')?.remove(); if (x.elder) dot.insertAdjacentHTML('afterend', icon('crown', 'is-crown'));
   }
   function off() { if (shown) { shown = null; el.classList.remove('is-on'); root.classList.remove('is-near', 'is-near-it'); } button = null; }
   function tell(q) { // the book: the first time from where you see it, later only from close by and only for a star that is still open
-    if (q.wild.demon) return; const x = q.wild, s = store.state, st = stateOf(s, x.species), stars = ['seen', ...meetingStars(store.now?.() ?? Date.now()), ...(x.stage === 1 ? ['big'] : [])]; if (!s.started || st !== UNMET && (q.d > CLOSE || !worthScan(s.pages?.[x.species], stars))) return;
+    if (q.wild.demon || isFoe(q.wild.species)) return; const x = q.wild, s = store.state, st = stateOf(s, x.species), stars = ['seen', ...meetingStars(store.now?.() ?? Date.now()), ...(x.stage === 1 ? ['big'] : [])]; if (!s.started || st !== UNMET && (q.d > CLOSE || !worthScan(s.pages?.[x.species], stars))) return;
     const k = x.species + (st === UNMET ? '' : '.' + stars.join('.')), n = told.get(k) || 0; if (n < 0 || n >= TRIES) return; told.set(k, -1); store.do('scan', { wild: x.id, species: x.species, ...(x.stage === 1 ? { big: true } : {}) }).then(() => {}, () => told.set(k, n + 1));
   }
   return {
@@ -48,7 +48,7 @@ export function createNametag({ C, w, me, ui, audio, store, save, root, t, wilds
     update(dt, show) {
       T += dt; if (!show) { if (shown || m.id) { off(); m.id = null; } next = T + 0.35; return; } if (T < next) return; next = T + EVERY; look();
       const n = wilds()?.near?.wild?.id ?? null, q = chooseTag(L, m, T, n); if (!q) return off(); if (q.away) return; // the one you left stands there a moment longer
-      if (shown?.id !== q.id) { since = T; if (!q.o.giant && stateOf(store.state, q.wild.species) === UNMET) { fresh = q.id; audio.play?.('pick', { vol: 0.5 }); } } shown = q; write(q); el.classList.add('is-on'); root.classList.add('is-near');
+      if (shown?.id !== q.id) { since = T; if (!q.o.giant && !isFoe(q.wild.species) && stateOf(store.state, q.wild.species) === UNMET) { fresh = q.id; audio.play?.('pick', { vol: 0.5 }); } } shown = q; write(q); el.classList.add('is-on'); root.classList.add('is-near');
       const mine = String(ui.acting || '').startsWith('wild.' + q.id); if (mine !== button) { button = mine; root.classList.toggle('is-near-it', mine); } if (T - since > 0.6 && q.seen && !q.o.giant) tell(q);
     },
     dispose() { off(); el.remove(); },

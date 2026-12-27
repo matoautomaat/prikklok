@@ -32,7 +32,7 @@ def ground_opens(c):
     t, g = c['t'], gain(c)
     D.put(clip('glacier_calving_deep', 7.2, 9.2, 1.5, low=60, drive=4, fo=.6), t, g - 7, send=-14, bus='bed')
     D.put(clip('ice_crack_snap', .7, 1.25, .5, high=3800, drive=2, eq=[(300, 5)]), t, g - 6, send=-10, pan=-.4, hit=True)
-    D.put(clip('avalanche_denali_blocks', 2.5, 4.2, .8, high=4500, eq=[(280, 4)], fo=.5), t + .12, g - 8, send=-10, pan=.3, bus='bed')
+    D.put(clip('rock_quarry_blows', 4.94, 6.39, .68, high=2600, eq=[(280, 4)], fo=.5), t + .12, g - 8, send=-10, pan=.3, bus='bed')
     D.put(clip('rock_rubble_slide', 4.5, 6.6, .75, low=120, high=4200, fi=.1, fo=.8), t + .1, g - 13, pan=[(0, -.5), (1.5, .5)], bus='bed')
 
 
@@ -65,7 +65,7 @@ def growl_deep(c):
 def paw(c):
     t, g, s = c['t'], gain(c), c['side']; body(t, g - 2, s)
     D.put(clip('boom_dam_blast', .88, 1.16, .8, low=60, drive=2, fo=.2), t, g - 5, send=-18, pan=s, hit=True)
-    D.put(clip('avalanche_denali_blocks', 2.95, 3.25, .85, high=5000, eq=[(300, 4)], fo=.2), t, g - 5, send=-20, pan=s, bus='bed')
+    D.put(clip('rock_quarry_blows', 4.18, 4.48, .85, high=2600, eq=[(300, 4)], fo=.2), t, g - 5, send=-20, pan=s, bus='bed')
     D.put(clip('volcano_yasur_blast', 6.5, 6.8, 1.1, low=60, drive=4, eq=[(300, 5)], fi=.012, fo=.2), t, g - 9, pan=s, send=-22, bus='bed')
     for i in range(3): D.put(clip('horn_clash_bighorn', .1, .4, .8 + .07 * i, low=150, high=4000, norm=.02), t + .05 + i * .037, g - 13, pan=s)  # its claws
 
@@ -197,7 +197,7 @@ def last_breath(c):
 
 
 def ground_closes(c):
-    t, g = c['t'], gain(c); D.put(clip('thunder_deep_monster_roll', 2, 3.2, 1.2, low=50, drive=3.5, eq=[(260, 4)], fi=.15, fo=.6), t - .1, g - 10, send=-12); D.put(clip('avalanche_denali_blocks', .1, .8, .7, high=3000, eq=[(280, 4)], fo=.3), t + .05, g - 9, send=-9)
+    t, g = c['t'], gain(c); D.put(clip('thunder_deep_monster_roll', 2, 3.2, 1.2, low=50, drive=3.5, eq=[(260, 4)], fi=.15, fo=.6), t - .1, g - 10, send=-12); D.put(clip('rock_quarry_blows', 4.16, 4.86, .7, high=2000, eq=[(280, 4)], fo=.3), t + .05, g - 9, send=-9)
     D.put(clip('gong_warm_deep', 0, 1.2, 146.8 / 222.3, high=1200, fo=.6), t + .05, g - 7, send=-6); D.put(drop(73.4, 36.7, 8, 4, .5), t + .05, g - 8)
 
 

@@ -78,13 +78,14 @@ function palmOf(you) {
   if (you.look?.who !== 'masker') return null; const map = you.body?.material?.map, g = you.body?.geometry, hand = you.skeleton.bones.indexOf(you.bones.hand_r); if (!map || !g?.attributes.uv || hand < 0) return null;
   const J = g.attributes.skinIndex, W = g.attributes.skinWeight, U = g.attributes.uv, l = []; for (let i = 0; i < J.count; i++) if (J.getX(i) === hand && W.getX(i) > .9) l.push(i); if (!l.length) return null; const i = l[l.length >> 1]; return { map: { value: map }, cheek: { value: new T.Vector2(U.getX(i), U.getY(i)) } };
 }
+const skinPaint = (fragmentShader, uniforms) => new T.ShaderMaterial({ toneMapped: false, vertexShader: SKIN, fragmentShader, uniforms });
 // The figure in the light of the film. dress(true) every picture of the film, dress(false) gives everything back
 export function figure(you, L) {
   const sight = you.sight, face = { map: { value: null }, mid: { value: V() }, eyes: { value: V() }, mouth: { value: .68 }, open: { value: 0 }, wide: { value: 1 }, glow: { value: 0 }, t: { value: 0 }, smile: { value: 0 }, say: { value: 0 }, line: { value: V(.745, .712, .118) }, gaze: { value: new T.Vector2() }, cell: { value: new T.Vector2(3, 0) }, lips: { value: new T.Vector2(3, 0) }, part: { value: 0 }, eyeY: { value: 0 }, ...L }, was = new Map();
   face.eyes.value = sight?.skEyes?.value?.clone() || new T.Vector4(.2, .42, .12, .07); face.mouth.value = sight?.skMouth?.value || .68; const ew = face.eyes.value; ew.z *= 1.04;
   const part = { value: 0 }, eyeY = { value: 1.38 };
-  const mk = (m, hairy) => { const map = m?.material?.map || null; return new T.ShaderMaterial({ toneMapped: false, vertexShader: SKIN, fragmentShader: CLOTH, uniforms: { map: { value: map }, hasMap: { value: map ? 1 : 0 }, hairy: { value: hairy ? 1 : 0 }, part: hairy ? part : { value: 0 }, eyeY, ...L } }); };
-  const head = you.head, own = !head?.material?.map; if (!own) face.map.value = head.material.map; const mats = new Map([[you.body, mk(you.body)], [you.hair, mk(you.hair, true)], [head, own ? mk(head) : new T.ShaderMaterial({ toneMapped: false, vertexShader: SKIN, fragmentShader: FACE, uniforms: face })]]);
+  const mk = (m, hairy) => { const map = m?.material?.map || null; return skinPaint(CLOTH, { map: { value: map }, hasMap: { value: map ? 1 : 0 }, hairy: { value: hairy ? 1 : 0 }, part: hairy ? part : { value: 0 }, eyeY, ...L }); };
+  const head = you.head, own = !head?.material?.map; if (!own) face.map.value = head.material.map; const mats = new Map([[you.body, mk(you.body)], [you.hair, mk(you.hair, true)], [head, own ? mk(head) : skinPaint(FACE, face)]]);
   // the line of the lips in the calm drawing: the darkest place under where the mouth begins, in the middle and beside it
   try { const im = face.map.value?.image, c = document.createElement('canvas'), W = im.width / 4 | 0, H = im.height / 2 | 0; c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, W, H, 0, 0, W, H); const at = u => { const y0 = face.mouth.value * H | 0, d = x.getImageData(u * W | 0, y0, 1, H * .9 - y0 | 0).data; let best = 0, dark = 1e9; for (let i = 0; i < d.length; i += 4) { const l = d[i] + d[i + 1] + d[i + 2]; if (l < dark) { dark = l; best = i / 4; } } return dark < 520 ? (y0 + best) / H : 0; }; const m = at(.5), s = (at(.42) + at(.58)) / 2; if (m && at(.42) && at(.58)) face.line.value.set(m, m + (s - m) * (.118 / .08) ** 2, .118); } catch { }
   // where the eyes really are, in the shape of rest: the points of the face nearest to them in its picture
@@ -105,6 +106,13 @@ const SILK = `varying vec3 vN,vP;varying vec2 vU;${NOISE}${LIGHT} void main(){ve
  vec2 q=vec2(vU.x*STAR,vU.y*.62);float a=atan(q.y,q.x),r=length(q),s=.16+.34*pow(abs(cos(a*2.)),9.)+.13*pow(abs(sin(a*2.)),14.);float st=smoothstep(s+.03,s-.03,r);alb=mix(alb,vec3(.86,.9,1.)*(.72+.28*sin((q.x+q.y)*70.)),st);
  #endif
  vec3 c=lamp(alb,N,vP,.12)+Lc*pow(1.-sheen,6.)*.10*(1.-ink);gl_FragColor=vec4(c,1.);${END}}`;
+const VERT = `varying vec3 vN,vP;varying vec2 vU;uniform float y0,lift,hook,t,high;${NOISE}
+ vec3 at(float a,float v,float r){float w=exp(-pow((a-hook)/.42,2.)),l=smoothstep(0.,1.,clamp(lift*1.25-.35*abs(a-hook)/1.6,0.,1.)),pull=lift*w;float hh=high*(1.-.30*l),y=y0+v*hh+l*.066+pull*.012*(1.-v)*.5;
+   float fold=sin(v*7.+a*3.)*.0010+sin(v*13.-a*7.+l*5.)*.0009*(.4+l)+(n(vec3(a*5.,v*2.,l*2.))-.5)*.0028*(.3+l*1.4);r+=fold+pull*.016*(1.-smoothstep(.75,1.,lift))*(1.-v*.5)-l*.006*smoothstep(1.6,.2,abs(a));return vec3(sin(a)*r,y,cos(a)*r);}
+ void main(){vU=uv;vec3 p=at(position.x,position.y,position.z),dx=at(position.x+.02,position.y,position.z)-p,dy=at(position.x,position.y+.05,position.z)-p;vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*cross(dx,dy));gl_Position=projectionMatrix*viewMatrix*w;}`;
+const bandPaint = u => new T.ShaderMaterial({ side: T.DoubleSide, toneMapped: false, uniforms: u, defines: { STAR: '4.6' }, vertexShader: VERT, fragmentShader: SILK }), tailPaint = tu => new T.ShaderMaterial({ side: T.DoubleSide, toneMapped: false, uniforms: tu, vertexShader: `varying vec3 vN,vP;varying vec2 vU;uniform float y0,t,back,blow;
+  vec3 at(vec2 q,float s){float u=q.x+.5,l=u*.46;float a=(.9*u*u+.12*sin(t*2.1-u*5.+s*2.)*u)*blow;return vec3(s*(.012+.05*u+.02*sin(t*1.7+u*4.+s))+q.y*.012*sin(u*3.+s),y0-.01-l*cos(a)*.9-q.y*.034*(1.-.25*u)*(.4+.6*blow),-back-l*sin(a)-.055*smoothstep(0.,.25,u)-q.y*.02);}
+  void main(){float s=float(gl_InstanceID)*2.-1.;vU=vec2(position.x*3.+2.,position.y*2.);vec3 p=at(position.xy,s),a=at(position.xy+vec2(.02,0.),s)-p,b=at(position.xy+vec2(0.,.05),s)-p;vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*cross(a,b));gl_Position=projectionMatrix*viewMatrix*w;}`, fragmentShader: SILK });
 export function silk(you, fig, L) {
   const N = 112, R = 8, pos = you.head.geometry.attributes.position, hp = you.hair?.geometry?.attributes.position, y0 = fig.eyeY, cz = .0, prof = new Float32Array(N), p = V(); // how far the head reaches in every direction, at the height of the eyes
   for (let i = 0; i < pos.count; i++) { p.fromBufferAttribute(pos, i); if (abs(p.y - y0) > .032) continue; const a = atan2(p.x, p.z - cz), r = hypot(p.x, p.z - cz), k = Math.round((a / PI * .5 + .5) * N); for (let j = -3; j <= 3; j++) { const q = (k + j + N) % N, d = (q / N - .5) * 2 * PI; prof[q] = max(prof[q], r * cos(min(1, abs(atan2(sin(d - a), cos(d - a)))))); } }
@@ -112,15 +120,9 @@ export function silk(you, fig, L) {
   const P = [], U = [], I = []; for (let j = 0; j <= R; j++) for (let i = 0; i <= N; i++) { const a = (i / N - .5) * 2 * PI, r = prof[i % N] + .0035; P.push(a, j / R * 2 - 1, r); U.push(a, j / R * 2 - 1); } for (let j = 0; j < R; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1; I.push(a, b, d, a, d, c); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I);
   const u = { ...L, y0: { value: y0 }, lift: { value: 0 }, hook: { value: .55 }, t: { value: 0 }, high: { value: .0225 } };
-  const VERT = `varying vec3 vN,vP;varying vec2 vU;uniform float y0,lift,hook,t,high;${NOISE}
-  vec3 at(float a,float v,float r){float w=exp(-pow((a-hook)/.42,2.)),l=smoothstep(0.,1.,clamp(lift*1.25-.35*abs(a-hook)/1.6,0.,1.)),pull=lift*w;float hh=high*(1.-.30*l),y=y0+v*hh+l*.066+pull*.012*(1.-v)*.5;
-    float fold=sin(v*7.+a*3.)*.0010+sin(v*13.-a*7.+l*5.)*.0009*(.4+l)+(n(vec3(a*5.,v*2.,l*2.))-.5)*.0028*(.3+l*1.4);r+=fold+pull*.016*(1.-smoothstep(.75,1.,lift))*(1.-v*.5)-l*.006*smoothstep(1.6,.2,abs(a));return vec3(sin(a)*r,y,cos(a)*r);}
-  void main(){vU=uv;vec3 p=at(position.x,position.y,position.z),dx=at(position.x+.02,position.y,position.z)-p,dy=at(position.x,position.y+.05,position.z)-p;vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*cross(dx,dy));gl_Position=projectionMatrix*viewMatrix*w;}`;
-  const m = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, toneMapped: false, uniforms: u, defines: { STAR: '4.6' }, vertexShader: VERT, fragmentShader: SILK })); m.frustumCulled = false; m.matrixAutoUpdate = false;
+  const m = new T.Mesh(g, bandPaint(u)); m.frustumCulled = false; m.matrixAutoUpdate = false;
   // the two ends of the knot, behind the head, on the wind
-  const tg = new T.PlaneGeometry(1, 1, 26, 3), tu = { ...L, y0: u.y0, t: u.t, back: { value: prof[0] + .004 }, blow: { value: 1 } }, tails = new T.InstancedMesh(tg, new T.ShaderMaterial({ side: T.DoubleSide, toneMapped: false, uniforms: tu, vertexShader: `varying vec3 vN,vP;varying vec2 vU;uniform float y0,t,back,blow;
-  vec3 at(vec2 q,float s){float u=q.x+.5,l=u*.46;float a=(.9*u*u+.12*sin(t*2.1-u*5.+s*2.)*u)*blow;return vec3(s*(.012+.05*u+.02*sin(t*1.7+u*4.+s))+q.y*.012*sin(u*3.+s),y0-.01-l*cos(a)*.9-q.y*.034*(1.-.25*u)*(.4+.6*blow),-back-l*sin(a)-.055*smoothstep(0.,.25,u)-q.y*.02);}
-  void main(){float s=float(gl_InstanceID)*2.-1.;vU=vec2(position.x*3.+2.,position.y*2.);vec3 p=at(position.xy,s),a=at(position.xy+vec2(.02,0.),s)-p,b=at(position.xy+vec2(0.,.05),s)-p;vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*cross(a,b));gl_Position=projectionMatrix*viewMatrix*w;}`, fragmentShader: SILK }), 2); tails.frustumCulled = false; tails.matrixAutoUpdate = false;
+  const tg = new T.PlaneGeometry(1, 1, 26, 3), tu = { ...L, y0: u.y0, t: u.t, back: { value: prof[0] + .004 }, blow: { value: 1 } }, tails = new T.InstancedMesh(tg, tailPaint(tu), 2); tails.frustumCulled = false; tails.matrixAutoUpdate = false;
   return { band: m, tails, u, tu, prof };
 }
 
@@ -128,13 +130,14 @@ export function silk(you, fig, L) {
 let hands = null; const unzip = async b => { const u = new Uint8Array(b); return u[0] !== 0x1f || u[1] !== 0x8b ? u : typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : T.gunzipSync(u); };
 export const handShapes = () => hands ||= bytes(new URL('../assets/spell/starless_hands.bin', import.meta.url).href).then(unzip).then(u => { const b = u.buffer.slice(u.byteOffset, u.byteOffset + u.length), h = new Uint32Array(b, 0, 6), out = {}; let at = 24;
   for (const [i, k] of ['cross', 'palm', 'hook'].entries()) { const n = h[i * 2], m = h[i * 2 + 1]; out[k] = { P: new Int16Array(b.slice(at, at + n * 6)), N: new Int8Array(b.slice(at + n * 6, at + n * 10)), C: new Uint8Array(b.slice(at + n * 10, at + n * 14)), I: new Uint16Array(b.slice(at + n * 14, at + n * 14 + m * 2)) }; at += n * 14 + m * 2; } return out; }).catch(e => { hands = null; console.warn('sky: no hands for spell 64', e?.message); return null; });
-export function handOf(shape, skin, L) {
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(shape.P, 3)); g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(shape.N, 4), 3, 0, true)); g.setAttribute('paint', new T.BufferAttribute(shape.C, 4, true)); g.setIndex(new T.BufferAttribute(shape.I, 1));
-  const m = new T.Mesh(g, new T.ShaderMaterial({ toneMapped: false, side: T.DoubleSide, uniforms: { ...L, ...skin }, vertexShader: 'attribute vec4 paint;varying vec3 vN,vP,vO;varying vec4 vC;void main(){vC=paint;vO=position*1e-5;vec4 w=modelMatrix*vec4(vO,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}',
+const handPaint = uniforms => new T.ShaderMaterial({ toneMapped: false, side: T.DoubleSide, uniforms, vertexShader: 'attribute vec4 paint;varying vec3 vN,vP,vO;varying vec4 vC;void main(){vC=paint;vO=position*1e-5;vec4 w=modelMatrix*vec4(vO,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader: `uniform sampler2D map;uniform vec2 cheek;varying vec3 vN,vP,vO;varying vec4 vC;${NOISE}${LIGHT} void main(){vec3 N=normalize(vN),alb=texture2D(map,cheek).rgb;alb*=mix(vec3(1.),vec3(1.0,.80,.76),max(vC.y*.30,vC.z*.5));alb=mix(alb,alb*vec3(1.05,.93,.95)+.05,vC.x);
      // the sleeve: the same dark silk, wound round the wrist
      float s=smoothstep(-.021,-.0225,vO.y+.0015*sin(atan(vO.x,vO.z)*3.)),wr=fract((vO.y+.006*sin(atan(vO.x,vO.z)))*62.);if(s>.5){alb=mix(vec3(.018,.022,.055),vec3(.055,.065,.15),smoothstep(0.,.9,wr));alb=mix(alb,vec3(.5,.57,.74),smoothstep(.10,.04,abs(vO.y+.0265)*26.));N=normalize(N+vec3(0.,(wr-.5)*.5,0.));}
-     vec3 c=lamp(alb,N,vP,.07);vec3 E=normalize(cameraPosition-vP);c+=vC.x*Lc*.30*smoothstep(.93,.99,dot(N,normalize(normalize(Ld)+E)))*(1.-ink);gl_FragColor=vec4(c,1.);${END}}` })); m.frustumCulled = false; return m;
+     vec3 c=lamp(alb,N,vP,.07);vec3 E=normalize(cameraPosition-vP);c+=vC.x*Lc*.30*smoothstep(.93,.99,dot(N,normalize(normalize(Ld)+E)))*(1.-ink);gl_FragColor=vec4(c,1.);${END}}` });
+export function handOf(shape, skin, L) {
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(shape.P, 3)); g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(shape.N, 4), 3, 0, true)); g.setAttribute('paint', new T.BufferAttribute(shape.C, 4, true)); g.setIndex(new T.BufferAttribute(shape.I, 1));
+  const m = new T.Mesh(g, handPaint({ ...L, ...skin })); m.frustumCulled = false; return m;
 }
 
 // ------------------------------------------------------------------ the skies: one ball round the lens, five paintings
@@ -169,9 +172,7 @@ export function galaxies(n) {
 }
 
 // ------------------------------------------------------------------ the beaten giant as a cut-out: its head and the rest apart, for every giant that has a neck
-export function cutout(B, name) {
-  const F = B.body.form, bones = F.bones.map(b => [b[0], b[1]]), root = bones.findIndex(b => b[0] === name), under = i => { for (; i >= 0; i = bones[i][1]) if (i === root) return 1; return 0; }, is = new Float32Array(96); bones.forEach((_, i) => { if (i < 96) is[i] = root >= 0 ? under(i) : 0; });
-  const mk = part => new T.ShaderMaterial({ toneMapped: false, side: T.DoubleSide, uniforms: { is: { value: is }, part: { value: part }, edge: C(0xbcd4ff), k: { value: 0 }, gone: { value: 0 }, t: { value: 0 }, away: { value: V() } }, vertexShader: `uniform float is[96];uniform vec3 away;varying float vH;varying vec3 vN,vP;
+const cutPaint = (part, is) => new T.ShaderMaterial({ toneMapped: false, side: T.DoubleSide, uniforms: { is: { value: is }, part: { value: part }, edge: C(0xbcd4ff), k: { value: 0 }, gone: { value: 0 }, t: { value: 0 }, away: { value: V() } }, vertexShader: `uniform float is[96];uniform vec3 away;varying float vH;varying vec3 vN,vP;
 #include <common>
 #include <skinning_pars_vertex>
 void main(){
@@ -182,7 +183,9 @@ void main(){
 #include <skinning_vertex>
 vH=0.;for(int i=0;i<4;i++)vH+=skinWeight[i]*is[int(skinIndex[i]+.5)];vec4 w=modelMatrix*vec4(transformed,1.);w.xyz+=away;vP=w.xyz;vN=normalize(mat3(modelMatrix)*objectNormal);gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader: `uniform float part,k,gone,t;uniform vec3 edge;varying float vH;varying vec3 vN,vP;${NOISE} void main(){if((vH>.5)!=(part>.5))discard;float g=n(vP*4.)*.7+n(vP*13.)*.3;if(g<gone)discard;vec3 E=normalize(cameraPosition-vP);float f=1.-abs(dot(normalize(vN),E)),seam=smoothstep(.10,.0,abs(vH-.5))*smoothstep(.2,.9,part>.5?-vN.y+.45:vN.y+.35);vec3 c=vec3(.001,.001,.004)+edge*(smoothstep(.80,1.,f)*.20*k+seam*seam*1.5*k)+edge*k*star(vP,9.,.95)*.9;c+=edge*2.*smoothstep(.10,.0,g-gone)*step(.001,gone);gl_FragColor=vec4(c,1.);${END}}` });
-  const src = B.body.mesh, make = part => { const m = new T.SkinnedMesh(src.geometry, mk(part)); m.bindMode = src.bindMode; m.bind(src.skeleton, src.bindMatrix); m.frustumCulled = false; m.boundingSphere = new T.Sphere(V(), 1e3); m.matrixAutoUpdate = false; m.visible = false; return m; };
+export function cutout(B, name) {
+  const F = B.body.form, bones = F.bones.map(b => [b[0], b[1]]), root = bones.findIndex(b => b[0] === name), under = i => { for (; i >= 0; i = bones[i][1]) if (i === root) return 1; return 0; }, is = new Float32Array(96); bones.forEach((_, i) => { if (i < 96) is[i] = root >= 0 ? under(i) : 0; });
+  const src = B.body.mesh, make = part => { const m = new T.SkinnedMesh(src.geometry, cutPaint(part, is)); m.bindMode = src.bindMode; m.bind(src.skeleton, src.bindMatrix); m.frustumCulled = false; m.boundingSphere = new T.Sphere(V(), 1e3); m.matrixAutoUpdate = false; m.visible = false; return m; };
   const at = (n, out) => { const i = bones.findIndex(b => b[0] === n); if (i < 0) return null; const M = B.body.frame.boneMatrices, q = F.bones[i]; out.set(q[2], q[3], q[4]).applyMatrix4(MT.fromArray(M, i * 16)).applyMatrix4(src.matrixWorld); return out; }, MT = new T.Matrix4();
   // stars where the body was: points of its skin, as it stands now
   const dust = (n = 2600) => { const g = src.geometry, P = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight, half = P.count >> 1, out = new Float32Array(n * 3), rnd = new Float32Array(n * 3), v = V(), w = V(), M = B.body.frame.boneMatrices; let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const j = Math.floor(r() * half); v.fromBufferAttribute(P, j); w.set(0, 0, 0); let sum = 0; for (let a = 0; a < 4; a++) { const k = W.getComponent(j, a); if (k > 0) { sum += k; w.addScaledVector(q3.copy(v).applyMatrix4(MT.fromArray(M, J.getComponent(j, a) * 16)), k); } } w.multiplyScalar(1 / (sum || 1)).applyMatrix4(src.matrixWorld); out.set([w.x, w.y, w.z], i * 3); rnd.set([r(), r(), r()], i * 3); } return { out, rnd }; }, q3 = V();
@@ -206,4 +209,11 @@ export function sphere() {
      float s=pow(max(0.,dot(reflect(-E,N),normalize(vec3(-.45,.75,.5)))),60.);c+=vec3(1.)*s*.8;
      if(crack>0.&&burst<=0.){vec3 jp=vO+(vec3(n(vO*9.),n(vO*9.+5.),n(vO*9.+9.))-.5)*.16;float w=web(jp*1.9+1.),w2=web(jp*5.2+3.),go=crack*2.6-distance(normalize(vO),normalize(vec3(-.35,.55,.75)));float l=smoothstep(.030,.004,w)*step(0.,go)+.45*smoothstep(.030,.0,w2)*step(.55,go)*step(.45,n(vO*3.+2.));c=mix(c,vec3(.04,.05,.13),l*.5);c+=vec3(.55,.80,1.)*l*(.7+1.3*crack)+vec3(.6,.8,1.)*exp(-abs(go)*9.)*l;}
      if(burst>0.){c=mix(c,vec3(.75,.88,1.)*(.5+.9*step(.5,fract(vR*9.+burst*3.))),.55);c+=vec3(.7,.85,1.)*exp(-burst*5.)*1.6;}gl_FragColor=vec4(c,1.);${END}}` })); m.frustumCulled = false; m.u = u; return m;
+}
+// Everything that this film is painted with, once, for the fight before it (finale_spare.js). Nobody wears it and there are no numbers in it: three.js knows a program by its code
+export function paints() {
+  const g = new T.PlaneGeometry(1, 1), skin = new T.BufferGeometry(), on = m => new T.Mesh(g, m), worn = m => new T.SkinnedMesh(skin, m); for (const [n, k] of [['normal', 3], ['uv', 2], ['skinIndex', 4], ['skinWeight', 4]]) skin.setAttribute(n, new T.Float32BufferAttribute(3 * k, k));
+  const hand = new T.PlaneGeometry(1, 1); hand.setAttribute('paint', new T.Float32BufferAttribute(16, 4));
+  const sheet = new T.PlaneGeometry(1, 1); sheet.deleteAttribute('normal'); // the silk has none, and that makes another program
+  return [...[FACE, CLOTH].map(f => worn(skinPaint(f, {}))), worn(cutPaint(1, new Float32Array(96))), new T.Mesh(sheet, bandPaint({})), new T.InstancedMesh(g, tailPaint({}), 1), new T.Mesh(hand, handPaint({})), ...Object.values(skies().mats).map(on), galaxies(1), starburst(1), sphere()];
 }

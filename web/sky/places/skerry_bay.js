@@ -4,14 +4,16 @@
 import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and on the server
 const { sin, hypot, atan2, min, max, abs, PI } = Math, D = PI / 180;
 export const BAY = { x: -83, z: -222 }, LEVEL = -1.1, BED = -2.8, WIDE = 33; // the middle; how high the water stands, its floor, how far it goes
-export const LAND = { from: -31 * D, to: 103 * D }; // between these there is shore; round the rest a rim of frozen breakers holds the water, and beyond it there is air
+export const LAND = { from: -31 * D, to: 103 * D }; // between these there is shore; round the rest the sea is open: the water runs on to the edge of the island and falls into the clouds
 const step = (a, b, x) => { const k = max(0, min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 // how far the water comes from the middle, in that direction. South a point of snow runs out to 19.6 m: there you arrive, and there the bridge ends
 export function shore(a) {
   a = a > PI ? a - 2 * PI : a; const s = abs(a), k = a < 0 ? step(13 * D, 34 * D, s) : step(13 * D, 42 * D, s), r = a < 0 ? WIDE : 27.2 + (WIDE - 27.2) * step(98 * D, 122 * D, s);
   return 19.6 + (r - 19.6) * k + k * step(PI, 2.6, s) * (.45 * sin(a * 9 + 1) + .25 * sin(a * 17));
 }
-export const wet = (x, z) => { const d = hypot(x -= BAY.x, z -= BAY.z); return d < 19 || d < 34 && d < shore(atan2(x, z)); }; // world places
+// how far you see the water. Before the land it ends at the shore; on the open side it goes on, and there it falls
+export function brim(a) { a = a > PI ? a - 2 * PI : a; const b = a < LAND.from ? a + 2 * PI : a, k = step(LAND.to, LAND.to + .42, b) * step(2 * PI + LAND.from, 2 * PI + LAND.from - .42, b); return shore(a) + k * (9.4 + 3.7 * sin(b * 3 + .4) + 2.1 * sin(b * 7 + 2) + .9 * sin(b * 13)); }
+export const wet = (x, z) => { const d = hypot(x -= BAY.x, z -= BAY.z); return d < 19 || d < 50 && d < brim(atan2(x, z)); }; // world places
 // what you stand on: the ground of the land, with the bay cut out of it. back: so far behind the edge it goes down already
 export const dip = (top, back = 0) => (x, z) => {
   const a = x - BAY.x, b = z - BAY.z, q = a * a + b * b; if (q > 1764) return top(x, z); const d = hypot(a, b); if (d < 18.5) return BED; const r = shore(atan2(a, b)); let h = top(x, z); if (h < 0 && d >= r) h *= step(3, 10, d - r); /* a firm bank of snow, also beside the bed of the old sea */ if (d >= r + back) return h;

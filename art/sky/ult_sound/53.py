@@ -26,7 +26,7 @@ q = C['line']; T(s, q - s + .1, D2, -27, .25, .1, 1., ((1, 1), (2, .7), (3, .3),
 A('whale_humpback_song_b', s + .75, 1.85, .7, 1.1, -18, A3 / WHALE, fi=.35, fo=.7, lo=90, hi=3600, eq=((600, 5, .7),), pan=[(0, -.6), (1.8, .1)], heaven=.9)                         # an octave down: a voice as big as a planet
 A('whale_humpback_song_a', s + 1.75, 21.4, .55, .75, -20, .75, fi=.3, fo=.5, lo=110, hi=3000, pan=[(0, .7), (1.3, .2)], heaven=.9)
 A('whale_humpback_song_b', s + 1.35, 8.1, .3, 1.0, -23, D4 / WHALE, fi=.25, fo=.6, lo=200, hi=3600, pan=[(0, .6), (1.3, -.2)], heaven=1.)
-A('ice_lake_singing', s + .3, 2.0, .2, 1.4, -30, D3 / 288. * 1.0, fi=.2, fo=.8, lo=70, hi=2400, pan=.5, heaven=.7)
+A('wind_harp_slow', s + .3, 14., .2, 1.4, -31, D3 / 582., fi=.2, fo=.8, lo=70, hi=2400, pan=.5, heaven=.7)
 for i, f in enumerate((D4, F4, A4, D5, A5)): T(C['orbits'] + .06 * i + .17 * i, q - C['orbits'] - .23 * i, f, -30 - i, .5, .12, 1., ((1, 1), (2, .15)), 1.2, shape=[(0, -6), (2., 4)], pan=(-.7, .6, -.4, .5, -.1)[i], heaven=.5)      # the lines they draw, already the chord, very softly
 A('wind_organ_pipe_howl', q, 24, q - C['align'], .02, -24, (.62, .95), fi=.7, fo=.03, lo=120, hi=2600, heaven=.2); A('thunder_reverse_swell', q, 12.95, .8, .03, -21, (.8, 1.1), fi=.7, fo=.03, hi=3600); M.snaps(rush(C['align'], q, .16, .06), -31, 0, .4, 5, heaven=.25)
 
