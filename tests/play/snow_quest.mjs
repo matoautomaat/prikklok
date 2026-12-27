@@ -15,7 +15,7 @@ const state = async () => (await api('/state?me=' + O.me)).tales?.snow || {};
 async function climb() { let falls = 0, jumps = 0; const t = Date.now(), up_ = (await S(() => __sky.parts.snow.conductor.solids.map(s => ({ x: s.x ?? s.cx, z: s.z ?? s.cz, y: s.cy ?? s.y, edge: s.r ?? s.hx })))).sort((a, b) => a.y - b.y); if (!up_.length) return { ok: false, why: 'nothing to climb' };
   for (let i = 0; i < up_.length;) { if (!i) { const a = up_[0], l = Math.hypot(a.x + 68, a.z + 14) || 1; await go(a.x - (a.x + 68) / l * 4.5, a.z - (a.z + 14) / l * 4.5, .8, { most: 25 }); } const r = await G.leap(up_[i]); jumps += r.jumps; if (r.ok) { if (i === 2) await see('shield3', 'where is the next one?'); i++; continue; } falls++; const y = (await me()).y; i = up_.findLastIndex(s => y > s.y - .4) + 1; if (falls > 12) return { ok: false, falls, jumps, stood: i, of: up_.length }; }
   return { falls, jumps, of: up_.length, s_: Math.round((Date.now() - t) / 1000) }; }
-async function answer(k, most = 40) { const q = await press(re(k), most); return q || { ok: false, why: 'no button "' + w(k) + '"' }; }
+async function answer(k, most = 40) { if (k === 'b_rise') await until(() => S(() => __sky.parts.snow?.near?.id === 'rise'), most); /* the quest card under the map has the same words */ const q = await press(re(k), most); return q || { ok: false, why: 'no button "' + w(k) + '"' }; }
 
 await G.strong(root); 
 await step('hint', async () => { await see('arrive'); await carry(-49, -12, -1.6, .3); await wait(3000); const g = await see('entrance', 'do I see her from the way in?'); return { ok: g.words.some(s => re('cage_far').test(s)) || !!(await until(() => words(re('cage_far')), 25)) }; });
