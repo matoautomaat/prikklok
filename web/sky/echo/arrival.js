@@ -26,6 +26,9 @@ export function lensOf(shot, P, u, aspect, C = null) {
   return { e, l, f };
 }
 
+// is there ground to walk on, a step and a half ahead?
+export const firm = (C, me, yaw, far = 1.4) => { const y = floorAt(C, me.x + Math.sin(yaw) * far, me.z + Math.cos(yaw) * far, me.y + .8); return Number.isFinite(y) && Math.abs(y - me.y) < 1; };
+
 const CSS = `.ar{position:absolute;inset:0;z-index:7;overflow:hidden;color:#fff6e4;pointer-events:none;font-family:var(--serif,serif)}
 .ar::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 75% 80% at 50% 48%,#0000 55%,#0a040a8c 100%);opacity:0;transition:opacity .6s}.ar.is-on::before{opacity:1}
 .ar>s{position:absolute;inset:0;background:#05040a;opacity:0}.ar.is-on>s{animation:ar-open .55s ease-out}@keyframes ar-open{0%{opacity:1}25%{opacity:1}100%{opacity:0}}
@@ -54,7 +57,7 @@ export async function createArrival(X) {
   const lord = id => D.lord?.(X, id), real = id => { const B = lord(id)?.body; return B?.body && B.root.visible ? B : null; };
   function make(id) { if (bodies.has(id) || !beasts()) return; const B = beasts().make(id, 1, {}), q = P[id]; B.place(q.x, q.y, q.z, q.yaw); B.root.userData.first = 2; B.fade(0); w.scene.add(B.root); B.bored = 1e9; /* only its breath: no bow and no look round in the middle of its picture */ if (!real(id)) q.h = B.h; bodies.set(id, B); }
   const there = s => !s.boss || !!real(s.boss) || !!bodies.get(s.boss)?.body && !w.look.isWaiting?.(bodies.get(s.boss).root);
-  const sweep = () => { for (const B of bodies.values()) { B.shade(0); B.fade(1); B.lookAt(null); B.root.removeFromParent(); beasts()?.free(B); } bodies.clear(); };
+  const sweep = () => { for (const B of bodies.values()) { rim(B); B.shade(0); B.fade(1); B.lookAt(null); B.root.removeFromParent(); beasts()?.free(B); } bodies.clear(); };
 
   // ---- the sheet: bars, title, a name, one word to go on
   function build() {
@@ -62,6 +65,8 @@ export async function createArrival(X) {
     el.innerHTML = '<s></s><i></i><i></i><div class="ar-t" aria-live="polite"><b></b><em></em><u></u><span></span></div><div class="ar-n"><b></b><span></span></div><button type="button" class="ar-s">Skip / 跳过</button>'; el.append(css);
     $ = { t: el.querySelector('.ar-t'), n: el.querySelector('.ar-n') }; $.t.children[0].textContent = D.title[a]; $.t.children[1].textContent = D.title[b]; $.t.children[1].lang = zh ? 'en' : 'zh'; $.t.children[3].textContent = D.line[a];
   }
+  // what is the darkest thing in the land still has to be read: the fire of the place lies along its edge (the same light as in combat/finale_stage.js)
+  const rim = (B, q) => B?.body?.mat?.eb?.ebSoak?.value.set(...(q ? [q[0], q[1], q[2], -q[3]] : [1, 1, 1, 0]));
   const lit = (e, on) => e?.classList.toggle('is-on', !!on);
   function named(s) { lit($.n, 0); if (!s.boss) return; const G = GIANT[s.boss], out = !!lord(s.boss)?.away, n = G.team?.[0]?.[1] ?? C.guards.find(g => g.id === s.boss)?.team?.[0]?.[1]; $.n.classList.toggle('is-r', s.side === 'r'); $.n.children[0].textContent = G.name[zh ? 1 : 0]; $.n.children[1].textContent = (n ? (zh ? `${n} 级` : `Level ${n}`) : '') + (out ? (zh ? ' · 暂时离开' : ' · away for now') : ''); void $.n.offsetWidth; lit($.n, 1); }
 
@@ -77,14 +82,17 @@ export async function createArrival(X) {
   }
   function off() {
     const s = S; if (!s) return; S = null; root.classList.remove('is-arrival'); root.removeEventListener('pointerdown', tap, true); win?.removeEventListener('keydown', key, true); lit(el, 0); lit($.t, 0); lit($.n, 0); $.n?.style.removeProperty('transition');
-    for (const o of s.far) o.visible = true; if (s.way) s.way.lens = null; w.look.torch?.(0, -999, 0, 0); w.look.settle?.(null); sweep(); audio?.hush?.(); X.sound?.loop?.('arrival', null); s.end?.();
+    rim(real(s.shots[s.i]?.boss)); for (const o of s.far) o.visible = true; if (s.way) s.way.lens = null; w.look.torch?.(0, -999, 0, 0); w.look.settle?.(null); sweep(); audio?.hush?.(); X.sound?.loop?.('arrival', null); s.end?.();
   }
-  const follow = (dt, snap) => { cam.near = null; cam.view = null; cam.follow(me, dt, { ...L, lookX: 0, lookY: 0, snap }); };
+  const follow = (dt, snap) => { const far = X.parts.ride?.lens || 1; cam.near = null; cam.view = null; cam.zoom *= far; cam.follow(me, dt, { ...L, lookX: 0, lookY: 0, snap }); cam.zoom /= far; }; // on an animal a little further back, as main.js does
+  // the friendly lands come back one by one, each while it is outside the picture: nothing ever appears before your eyes
+  const seen = new THREE.Frustum(), box = new THREE.Box3();
+  function back() { if (!S.far.length) return; seen.setFromProjectionMatrix(m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); S.far = S.far.filter(o => { if (seen.intersectsBox(box.setFromObject(o))) return true; o.visible = true; return false; }); }
   function next() {
-    const old = S.shots[S.i]; if (old?.boss) { const B = bodies.get(old.boss); B?.fade(0); }
+    const old = S.shots[S.i]; if (old?.boss) { const B = bodies.get(old.boss); rim(B || real(old.boss)); B?.fade(0); }
     S.i++; S.t = S.hold = 0; const s = S.shots[S.i]; if (!s) return null; lit($.t, 0); named(s);
-    if (s.boss) { const B = real(s.boss) || bodies.get(s.boss); if (B && B === bodies.get(s.boss)) { B.fade(1); const out = !!lord(s.boss)?.away; B.shade(out ? 1 : 0); if (out) B.body?.mat?.eb?.ebFlash.value.set(.006, .003, .007, .97); /* darker than in the book: here it stands against a red sky */ B.mood(s.gaze ? 'keen' : 'calm'); B.glow(out ? 0 : s.glow || 0); } if (!lord(s.boss)?.away) for (const [n, vol, pitch] of VOICE[s.boss] || ANY) sound(n, { vol, pitch }); }
-    if (s.home) { for (const o of S.far) o.visible = true; S.far.length = 0; w.look.settle?.(null); cam.yaw = p.yaw; S.snap = true; }
+    if (s.boss) { const B = real(s.boss) || bodies.get(s.boss); if (B && B === bodies.get(s.boss)) { B.fade(1); const out = !!lord(s.boss)?.away; B.shade(out ? 1 : 0); if (out) B.body?.mat?.eb?.ebFlash.value.set(.006, .003, .007, .97); /* darker than in the book: here it stands against a red sky */ B.mood(s.gaze ? 'keen' : 'calm'); B.glow(out ? 0 : s.glow || 0); } if (s.rim && !lord(s.boss)?.away) rim(B, s.rim); if (!lord(s.boss)?.away) for (const [n, vol, pitch] of VOICE[s.boss] || ANY) sound(n, { vol, pitch }); }
+    if (s.home) { w.look.settle?.(null); S.yaw = D.inward ? D.inward(C, me) : p.yaw; cam.yaw = p.yaw = S.yaw; S.snap = true; } // whoever came in slantwise is turned to the way in, while nobody sees it
     return s;
   }
   function frame(dt) {
@@ -98,14 +106,14 @@ export async function createArrival(X) {
     if (s.home) { follow(dt, S.snap); S.snap = false; pos.copy(camera.position); quat.copy(camera.quaternion); }
     const f1 = camera.fov, k = s.home ? soft((u - .42) / .56) : 0; eye.set(...e); aim.set(...l); camera.up.copy(UP); camera.quaternion.setFromRotationMatrix(m4.lookAt(eye, aim, UP)); camera.position.copy(eye); camera.fov = f;
     if (s.home) { camera.position.lerp(pos, k); camera.quaternion.slerp(quat, k); camera.fov = f + (f1 - f) * k; if (u > .8) { root.classList.contains('is-arrival') && lit(el, 0); } }
-    camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); if (s.home) camera.fov = f1; // the camera of every day goes on from its own number
+    camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); if (s.home) back(); if (s.home) camera.fov = f1; // the camera of every day goes on from its own number
     if (s.gaze) (real(s.boss) || bodies.get(s.boss))?.lookAt(eye.x, eye.y, eye.z);
     if (s.lamp && !lord(s.boss)?.away) { const [x, y, z] = at(P, [s.boss, ...s.lamp]); w.look.torch?.(x, y, z, s.lamp[3]); } else w.look.torch?.(0, -999, 0, 0);
     if (S.way) { const q = S.way.lens ||= {}; q.x = camera.position.x; q.y = camera.position.y; q.z = camera.position.z; q.home = !!s.home && u > .35; } S.walk = !!s.walk && S.t > s.walk;
   }
   return {
     get on() { return !!S; }, get now() { return S && { i: S.i, t: S.t, n: S.shots.length, s: S.shots[S.i], hold: S.hold }; }, land: D, bodies, play, long: f => long(f ? D.first : D.later),
-    steer: () => (S?.walk ? { x: Math.sin(p.yaw) * .62, z: Math.cos(p.yaw) * .62 } : { x: 0, z: 0 }),
+    steer() { const a = S?.yaw ?? p.yaw, v = S?.walk && firm(C, me, a) ? .62 / max(1, X.parts.ride?.speed || 1) : 0; return { x: Math.sin(a) * v, z: Math.cos(a) * v }; }, // never off an edge; // an animal walks in as calmly as you do
     update(dt) {
       if (gone) return; if (S) return frame(dt); const q = was; was = { x: me.x, y: me.y, z: me.z }; fell = p.dead > 0 ? FELL : max(0, fell - dt); if (p.dead > 0 || q && Math.hypot(me.x - q.x, me.z - q.z) > 4) armed = false; // thrown, carried or put down: that is not walking in
       if (E.armed(me)) armed = true; if (!armed || !E.near(me)) return; if (!wanted()) { if (E.here(me)) armed = false; return; } fetch_(!save.filmed(D.key) && !calm);

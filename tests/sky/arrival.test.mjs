@@ -1,9 +1,10 @@
 // The arrival film of a land (echo/arrival.js) and its table of shots (echo/arrival_shots.js): how long, who is in it, never in a wall, when it may play and that everything is given back.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { LANDS, at, long } from '../../web/sky/echo/arrival_shots.js';
-import { REST, createArrival, curve, due, lensOf, pace } from '../../web/sky/echo/arrival.js';
+import { REST, createArrival, curve, due, firm, lensOf, pace } from '../../web/sky/echo/arrival.js';
 import { createCamera } from '../../web/sky/camera.js';
 import { createProfile } from '../../web/sky/profile.js';
 import { GIANT } from '../../web/sky/echo/rules/giants.js';
@@ -58,6 +59,26 @@ test('you walk in: it plays, all four stand there in their turn, and everything 
   assert.equal(seen.size, 4); assert.ok(t > 12 && t < 16.5, `${t}`); assert.ok(walked); await s.run(.2);
   assert.ok(s.far.visible && !s.root.classList.contains('is-arrival') && s.state.held === null && s.way.lens === null && !s.state.scene); assert.equal(s.freed.length, s.made.length); assert.equal(s.camera.up.y, 1); assert.ok(s.heard.some(h => h[0] === 'gong' && h[1].vol > 0));
   await s.walk(); assert.ok(!s.A.on, 'not again within ten minutes');
+});
+test('you ride in: the film leaves you on the back of your animal, and it walks in as calmly as you do', async () => {
+  const main = readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), pack = readFileSync(new URL('../../web/sky/echo/pack.js', import.meta.url), 'utf8');
+  assert.match(main, /\(!scene \|\| parts\.arrival\?\.on/, 'riding goes on while the film is on'); assert.match(pack, /if \(!o\.taken \|\| o\.ridden\) continue;/, 'the end of the film does not take the animal from under you');
+  const s = await stage(); s.X.parts.ride = { on: true, speed: 1.7, lens: 1.06 }; await s.walk(); let v = 0; while (s.A.on) { v = Math.max(v, Math.hypot(s.A.steer().x, s.A.steer().z)); s.A.update(STEP); await null; } assert.ok(Math.abs(v - .62 / 1.7) < 1e-9); assert.ok(Math.abs(s.X.cam.zoom - 1) < 1e-9, 'your own distance stays');
+});
+test('whoever walks in slantwise, or looks away, still goes through the gate and never off the pier', () => {
+  const g = C.demon.gate, D = LANDS.castle; for (const dx of [10.9, 8, 5, 3]) for (let dz = -4.5; dz <= 4.5; dz += .5) {
+    const me = { x: g.x + dx, y: g.y, z: g.z + dz }, a = D.inward(C, me); assert.ok(Math.sin(a) < -.7, 'inward'); for (let d = 0; d < 5.6 && firm(C, me, a); d += .2) { me.x += Math.sin(a) * .2; me.z += Math.cos(a) * .2; }
+    assert.ok(firm(C, me, a, 0), `on the stone from ${dx} ${dz}`); assert.ok(me.x < g.x + dx - 3 || dx < 5);
+  }
+  assert.ok(!firm(C, { x: g.x + 8, y: g.y, z: g.z + 5 }, 0), 'the edge is seen'); // straight on over the side
+});
+test('the pieces of the place are different pieces: the keep is in none but the last, and the bridge is in the middle of its own', () => {
+  const D = LANDS.castle, P = D.places(C), cam = new THREE.PerspectiveCamera(), v = new THREE.Vector3(), on = (s, u, p) => { const { e, l, f } = lensOf(s, P, u, wide, C); cam.fov = f; cam.aspect = wide; cam.updateProjectionMatrix(); cam.position.set(...e); cam.lookAt(...l); cam.updateMatrixWorld(true); v.set(...p).project(cam); return v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < .81; };
+  const [lava, bridge] = D.first.filter(s => !s.boss && !s.title && !s.home), K = C.demon.KEEP; for (const u of [0, .5, 1]) { for (const s of [lava, bridge]) for (const y of [0, 10, 20]) assert.ok(!on(s, u, [K.x, y, K.z])); assert.ok(on(bridge, u, [P.bridge.x, -3, P.bridge.z])); }
+});
+test('the friendly lands come back while they are outside the picture', async () => {
+  const s = await stage(), ball = new THREE.Mesh(new THREE.SphereGeometry(12), new THREE.MeshBasicMaterial()); s.far.add(ball); s.far.position.set(C.demon.KEEP.x - 60, 12, C.demon.KEEP.z + 40); s.far.updateMatrixWorld(true); await s.walk(); let t = 0; while (s.A.on && !s.far.visible) { s.A.update(STEP); await null; t += STEP; }
+  assert.ok(s.A.on, 'before the end'); const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(s.camera.projectionMatrix, s.camera.matrixWorldInverse)); assert.ok(!f.intersectsBox(new THREE.Box3().setFromObject(s.far)));
 });
 test('one tap ends it, and the lens is behind you at once', async () => {
   const s = await stage(); await s.walk(); await s.run(1); s.root.on.pointerdown({ preventDefault() {}, stopPropagation() {} }); await s.run(STEP); assert.ok(!s.A.on); await s.run(.1); assert.ok(!s.state.scene); assert.ok(Math.hypot(s.camera.position.x - s.me.x, s.camera.position.z - s.me.z) < 12);
