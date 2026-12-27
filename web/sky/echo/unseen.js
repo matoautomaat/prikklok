@@ -8,7 +8,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { simplify, pick, fit, keep, ours, createSlicer, wide, squares, FINE } from './lighter.js'; import { request } from './thin.js'; import { createOutside } from './outside.js'; // FILM WEIGHT
 
-export const RULE = { near: 9, ask: 8, hide: 20, step: .6, far: .045, turn: .99996, sure: 2, speck: 5 }; // near: metres in which nothing is left out; ask: pictures between two questions; hide: most pictures left out in a row; step: metres you may move meanwhile, far: and for every metre it is away that much more; turn: cosine of what you may turn (half a degree) for what lies on the edge of the picture; sure: no's in a row before we believe it; speck: points on the screen
+export const RULE = { near: 9, ask: 8, hide: 20, step: .6, far: .045, turn: .99996, sure: 2, speck: 5, deep: 8, nap: [6, 3], still: [.995, .999] }; // near: metres in which nothing is left out; ask: pictures between two questions; hide: most pictures left out in a row; step: metres you may move meanwhile, far: and for every metre it is away that much more; turn: cosine of what you may turn (half a degree) for what lies on the edge of the picture; sure: no's in a row before we believe it; speck: points on the screen; deep: after so many no's in a row it is asked only every nap pictures, and not drawn while the answer is on its way: the turtle under your land always (7 to 13 thousand triangles in most pictures of the fair, and not one dot of them to be seen), the rest (a house behind a house) in a heavy picture only; still: and only while the lens hardly turns, so nothing comes late at the edge
 const HEAVY = 80000; // triangles of the last picture
 const HOUSE = /^(garden|house):/; const TURTLE = /^lt_/; // the turtles under the lands: they hardly move, so how far off they are is known well enough
 const THROUGH = 2.4; const NONE = 1 << 30; // the layer in which look.js tries new things out
@@ -17,9 +17,9 @@ const SOFT = new Set(['alive:flat', 'dragons:soft', 'home light', 'wonders:shine
 // may it be asked: one plain, solid thing of the scenery. Not who moves by bones (but the turtles under the lands), not smoke and sparks (they may flash up at any moment), not the big batches and the meadow (they know themselves what is in view, and what is in them changes as you turn)
 export const askable = o => (!!o.isMesh || !!o.isPoints) && (!o.isSkinnedMesh || TURTLE.test(o.name)) && !o.isBatchedMesh && !Array.isArray(o.material) && (!o.material.transparent && !o.geometry.isInstancedBufferGeometry || SOFT.has(o.name)) && o.material.depthTest !== false && o.userData.always !== true;
 // pure: what to do with one thing in this picture. s: its state, n: the number of the picture. -> 'draw', 'ask' or 'skip'
-export function decide(s, n, moved, wait) {
+export function decide(s, n, moved, wait, nap = 0) { // nap: pictures it may sleep once it was hidden for long
   if (s.last !== n - 1) { s.no = 0; s.gone = false; s.at = n + s.id % RULE.ask - RULE.ask; } // it was out of the picture: seen until we know better
-  s.last = n; if (wait) return 'draw'; // drawn while the answer is on its way, so it never flickers
+  s.last = n; if (nap && s.gone && s.no >= RULE.deep && (wait || n - s.at < nap)) return 'skip'; if (wait) return 'draw'; // drawn while the answer is on its way, so it never flickers
   if (s.gone && !moved && n - s.at < RULE.hide) return 'skip';
   if (s.gone || s.no || n - s.at >= RULE.ask) { s.at = n; return 'ask'; } return 'draw';
 }
@@ -32,7 +32,7 @@ export function inFilm(s, n, cut, turn = {}) {
   if (s.last !== n - 1) return decide(s, n, true, s.wait); s.last = n; if (s.wait) return s.gone && s.at > cut ? 'skip' : 'draw'; if (s.gone && s.at >= cut && n - s.at < RULE.hide * (turn.heavy ? 3 : 1)) return 'skip'; if (s.gone && !free()) return 'skip'; if (s.gone || s.no || s.at < cut || n - s.at >= RULE.ask) { s.at = n; return 'ask'; } return 'draw';
 }
 
-export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask = () => null } = {}) { // ask: the one (thin.js) that makes the simpler forms, beside the game
+export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask = () => null, heavy = () => false } = {}) { // ask: the one (thin.js) that makes the simpler forms, beside the game
   const gl = renderer.getContext(), draw = renderer.renderBufferDirect, states = new WeakMap(), asked = [], free = [], V = new THREE.Vector3(), eye = new THREE.Vector3(), dir = new THREE.Vector3(), M = new THREE.Matrix4(), F = new THREE.Frustum(); let cam = null, film = false, cut = 0, was = null, turn = { n: 0, heavy: false }, n = 0, ids = 0, left = 0, live = false, zoom = 400, size = 1.2;
   if (!gl.createQuery || !draw) return { begin() {}, end() {}, get left() { return 0; }, dispose() {} };
   const out = createOutside(), S = createSlicer(renderer), ANY = gl.ANY_SAMPLES_PASSED_CONSERVATIVE, todo = [], painted = new WeakSet(), bare = new WeakSet(), blank = new WeakSet(), sizes = new WeakMap(); // bare: it may only be cut in squares, its corners stay
@@ -73,7 +73,7 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
     if (S?.room && s.r > 0 && s.r < 99 && o.frustumCulled && !o.isInstancedMesh && g.boundingSphere && S.walled(V.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld), s.r)) { s.last = n; left++; return; }
     if (s.r < 3 && s.d > 12) { const px = 2 * s.r / (s.d + s.r) * zoom; s.tiny = px < RULE.speck * (s.tiny ? 1.25 : 1); if (s.tiny) { s.last = n; left++; return; } } else s.tiny = false;
     const room = s.d > (s.r < 2.5 ? 2.5 : 6) && (!o.isSkinnedMesh || TURTLE.test(o.name)) && !o.isPoints ? s.d / zoom * size * (s.d > 9 ? 1 : .6) / s.scale : 0; /* what you carry too, but finer: it is near */ if (!g.userData.lite && (room && s.d > 14 && todo.length < 40 || s.d <= 14 && !o.isSkinnedMesh && !o.isInstancedMesh && o.isMesh && todo.length < 60 && broad(g, s.scale)) && (!m.isShaderMaterial || m.userData.still) && (!m.map || g.attributes.uv && !m.transparent && !m.alphaTest || !m.transparent && broad(g, s.scale)) && fit(g) && !todo.includes(g)) { sizes.set(g, s.scale); if (o.isSkinnedMesh) whole.add(g); /* drawn in one piece, so its squares need not fit */ if (m.isShaderMaterial && !(ask() && g.attributes.aL) || m.alphaTest) bare.add(g); /* aL: the rooms of the restaurant, the light lies in their corners; thin.js looks at that too */ s.d <= 14 ? todo.unshift(g) : todo.push(g); if (m.map) painted.add(g); }
-    const what = s.d < RULE.near && s.r < 12 ? (s.last = n, s.gone = false, s.no = 0, 'draw') : film && TURTLE.test(o.name) ? inFilm(s, n, cut, turn) : decide(s, n, s.eye.distanceTo(eye) > Math.max(RULE.step, Math.min(s.r > 60 ? 3 : s.d * RULE.far, 3)) || s.edge && s.dir.dot(dir) < RULE.turn || went(o, s), s.wait);
+    const what = s.d < RULE.near && s.r < 12 ? (s.last = n, s.gone = false, s.no = 0, 'draw') : film && TURTLE.test(o.name) ? inFilm(s, n, cut, turn) : decide(s, n, s.eye.distanceTo(eye) > Math.max(RULE.step, Math.min(s.r > 60 ? 3 : s.d * RULE.far, 3)) || s.edge && s.dir.dot(dir) < RULE.turn || went(o, s), s.wait, o.isSkinnedMesh ? s.dir.dot(dir) > RULE.still[0] ? RULE.nap[0] : 0 : heavy() && !went(o, s) && s.dir.dot(dir) > RULE.still[1] ? RULE.nap[1] : 0);
     if (what === 'skip') { left++; return; }
     if (what === 'draw') return put(this, c, scene, g, m, o, group, s, room);
     const q = free.pop() || gl.createQuery(); s.wait = true; s.eye.copy(eye); s.dir.copy(dir); s.edge = rim(o, s); s.own.setFromMatrixPosition(o.matrixWorld); gl.beginQuery(ANY, q); try { put(this, c, scene, g, m, o, group, s, room); } finally { gl.endQuery(ANY); } asked.push({ q, s });
