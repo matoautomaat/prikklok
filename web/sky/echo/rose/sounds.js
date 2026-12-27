@@ -1,6 +1,6 @@
 // WOLKENTUIN, the Hundred-Year Night: the short sounds of the quest, all in one file (assets/rose/quest.mp3; the table: sound_table.js).
 //   const S = createSounds(K)   S.load() as soon as the quest is near
-//   S.play(name, { vol, pan, dist, rate, late })   chime tower tick tock snap candle puff laugh giggle drop crown murmur spin        -> true if it was heard. dist: metres
+//   S.play(name, { vol, pan, dist, rate, late })   chime tower tick tock snap candle puff laugh giggle drop crown splash needle bud murmur spin        -> true if it was heard. dist: metres
 //   S.hold(name, vol, { pan, dist, rate })         a sound that lasts: 'spin' (the thread) or 'murmur' (the ghosts). Call it every picture; when nobody calls, it stops
 //   S.thirteen({ dist, step })                      all clocks strike thirteen -> { times, long, stop() }: times = seconds of every stroke of the great clock, to let the hands jump with it
 import { AT } from './sound_table.js';

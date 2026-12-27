@@ -17,7 +17,10 @@ S = {
     'candle': (end(hall(add((0, filt(clip('match'), 'low', 5200) * .6), (.35, sum(g * np.sin(2 * np.pi * f * tt(1.3)) * np.exp(-tt(1.3) / d) for f, g, d in ((1175, .10, .35), (1760, .07, .28), (2349, .04, .2))) * np.minimum(1, tt(1.3) / .05))), 1.1, .25), 1.9, .5), .75), 'puff': (end(clip('puff'), .5, .1), .35),
     'murmur': (end(ghost(add((0, ta), (.3, tb * .8))), 7.6, 1.6), .7), 'laugh': (end(ghost(add((0, la), (.5, lb * .8))), 4.2, 1.4), .45), 'giggle': (end(ghost(lc), 2.6, 1), .35),
     'drop': (end(hall(add((0, clip('drop')), (.004, np.sin(2 * np.pi * 1319 * tt(1.6)) * np.exp(-tt(1.6) / .4) * .12)), 1.6, .4, 6000), 2.2, 1), .5),
-    'crown': (end(hall(add((0, clip('crown', cut=(0, 1.6)) * .8), (.02, clip('drop2') * .5), (.32, clip('drop3') * .3), (.0, sum(g * np.sin(2 * np.pi * f * tt(2)) * np.exp(-tt(2) / .5) for f, g in ((1319, .10), (1976, .06), (2637, .04))))), 1.8, .35, 6000), 2.6, 1.2), .6)}
+    'crown': (end(hall(add((0, clip('crown', cut=(0, 1.6)) * .8), (.02, clip('drop2') * .5), (.32, clip('drop3') * .3), (.0, sum(g * np.sin(2 * np.pi * f * tt(2)) * np.exp(-tt(2) / .5) for f, g in ((1319, .10), (1976, .06), (2637, .04))))), 1.8, .35, 6000), 2.6, 1.2), .6),
+    'needle': (end(hall(add((0, clip('snap', cut=(0, .12)) * .25), (.002, string(2794, .5, .15) * .22), (.05, string(196, 1.1, .3) * .10)), 1.4, .4), 1.6, .7), .5),  # a small prick, and the thread that hums after it
+    'bud': (end(hall(add(*[(.07 * i, sum(g * np.sin(2 * np.pi * f * r * tt(1.2)) * np.exp(-tt(1.2) / d) for r, g, d in ((1, .2, .4), (3.93, .05, .1))) * np.minimum(1, tt(1.2) / .003)) for i, f in enumerate((587, 740, 880, 1175, 1480))]), 1.6, .5), 2.2, 1), .45),  # five notes of the music box, up: a bud opens
+    'splash': (end(hall(add((0, clip('splash')), (.03, clip('drop') * .4)), 1.2, .25, 6000), 1.6, .7), .55)}
 if __name__ == '__main__':
     x, t, T = [], .1, {}; x.append(np.zeros(int(.1 * SR)))
     for name, (y, g) in S.items(): y = y / np.abs(y).max() * g; T[name] = [round(t, 3), round(len(y) / SR, 3)]; x += [y, np.zeros(int(.12 * SR))]; t += len(y) / SR + int(.12 * SR) / SR

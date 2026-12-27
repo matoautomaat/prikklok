@@ -24,7 +24,7 @@ for (const tale in FOES) for (const step in FOES[tale]) {
 const down = (tales, h) => { const n = h.tale === 'rose' ? tales?.rose?.m : tales?.[`${h.tale}.f${h.step}`]; return Number.isInteger(n) ? n : 0; };
 export const allFell = (tales, tale, step) => { const q = own(FOES, tale)?.[step], h = HOMES[`t_${tale}${step}`]; return !!q && (down(tales, h) & (1 << q.who.length) - 1) === (1 << q.who.length) - 1; };
 const at = (tales, k) => (k === 'rose' ? tales?.rose?.s : tales?.[k]), there = (tales, w) => (Number.isInteger(at(tales, w.place.tale)) ? at(tales, w.place.tale) : 0) === w.place.step && !(down(tales, w.place) & w.bit);
-const LOW = 3, fit = (w, level) => (w.place.tale === 'rose' && level > 0 && level < w.level ? { ...w, level: Math.max(LOW, level) } : w);
+const LOW = 1, fit = (w, level) => (w.place.tale === 'rose' && level > 0 && level < w.level ? { ...w, level: Math.max(LOW, level) } : w);
 export const foesOf = (land, tales, level = 0) => Object.values(LIST).filter(w => w.place.land === land && there(tales, w)).map(w => fit(w, level)); // level: of your hero
 export function foeOf(tales, id, level = 0) { const w = typeof id === 'string' ? own(LIST, id) : null; if (!w || !there(tales, w)) return null; const { place: _, bit: __, ...q } = fit(w, level); return q; }
 export function fell(tales, id) { const w = own(LIST, id); if (w?.place.tale === 'rose') { if (tales.rose && there(tales, w)) tales.rose = { ...tales.rose, m: 1 }; } else if (w) { const k = `${w.place.tale}.f${w.place.step}`; tales[k] = down(tales, w.place) | w.bit; } return !!w; }
