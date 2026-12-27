@@ -33,3 +33,8 @@ test('the ribbons of a blade are not drawn while there are none', async () => {
   const { createInk } = await import('../../web/sky/combat/view_ink.js'), scene = new T.Scene(), I = createInk(scene, new T.PerspectiveCamera()), m = scene.children[0]; assert.equal(m.visible, false);
   I.start(true); I.burst(new T.Vector3(), 0xffffff, 9); I.finish(1 / 60); assert.equal(m.visible, true); for (let i = 0; i < 90; i++) { I.start(true); I.finish(1 / 60); } assert.equal(m.visible, false); I.dispose(); assert.equal(scene.children.length, 0);
 });
+
+test('what is made out of a shape that has simpler forms behind it, is made of the shape alone', async () => {
+  const { whole } = await import('../../web/sky/whole.js'), { simplify } = await import('../../web/sky/echo/lighter.js'), g = new T.TorusKnotGeometry(1, .3, 120, 12), before = Array.from(g.index.array); assert.equal(whole(g), g.index);
+  for (const _ of simplify(g)); assert.ok(g.userData.lite.forms.length && g.index.count > before.length, 'it has simpler forms now'); assert.deepEqual(Array.from(whole(g).array), before); assert.equal(whole(g), whole(g)); assert.equal(whole(new T.BufferGeometry()), null);
+});
