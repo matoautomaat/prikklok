@@ -17,7 +17,8 @@ test('what stands on a table of the terrace is drawn, near the house and far fro
     await stand(-12, 12.6); await p.waitForFunction(() => __sky.parts.resto?.part?.('inn') && __sky.parts.resto.part('garden') && __sky.parts.resto.part('crowd'), null, { polling: 300 });
     for (const [x, z, id, rooms] of [[-12, 12.6, 't2.0', true], [-15.4, 22.6, 't5.0', false]]) {
       await stand(x, z); await wait(3000); await p.evaluate(id => { const R = __sky.parts.resto, s = R.part('garden').seats.find(q => q.id === id); R.part('inn').food(s, 'rice', 1); }, id); await wait(1500); const a = await look();
-      assert.equal(a.rooms, rooms, id); assert.ok(a.on, id + ': the dishes are drawn'); assert.ok(a.drawn > 0, id + ': there is something to draw'); await p.evaluate(id => __sky.parts.resto.part('inn').food(id, null), id); await wait(1500); const c = await look(); assert.ok(c.drawn < a.drawn, `${id}: taken away again, ${a.drawn} to ${c.drawn}`);
+      assert.equal(a.rooms, rooms, id); assert.ok(a.on, id + ': the dishes are drawn'); assert.ok(a.drawn > 0, id + ': there is something to draw'); // counted right before and in the pictures right after: a second later another guest may have got a plate, and that is counted too
+      const gone = await p.evaluate(async id => { const I = __sky.parts.resto.part('inn'), n = () => I.loose.children.find(q => q.name === 'dishes').geometry.drawRange.count, was = n(); I.food(id, null); for (let i = 0; i < 8; i++) { await new Promise(requestAnimationFrame); if (n() !== was) break; } return [was, n()]; }, id); assert.ok(gone[1] < gone[0], `${id}: taken away again, ${gone[0]} to ${gone[1]}`);
     }
     assert.deepEqual(bad, []);
   } finally { await b.close(); s.close(); }
