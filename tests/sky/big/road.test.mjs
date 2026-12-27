@@ -38,6 +38,13 @@ test('there and back again: every home on both lands (only the ledge and the san
       assert.ok(i < 4000, `${h.id} ${way}: stops at ${[me.x, me.y, me.z].map(Math.round)} after ${m} m`);
     } }
 });
+test('the mountain: only its valley has drawn roads, so to the other places the light goes straight there and not first round the valley', async () => {
+  const { createRoad } = await import('../../../web/sky/echo/quest_road.js'), { createNav } = await import('../../../web/sky/echo/nav.js'), C = await open('peak'), nav = createNav(C), at = (x, z) => ({ x, y: nav.floor(x, z, 9), z });
+  for (const [from, to, most] of [[[0, 52], [-4, -60], 200], [[0, 52], [-60, -14], 130], [[100, 20], [-4, -60], 190], [[-4, -60], [0, 52], 200], [[0, 52], [151, 7], 230], [[0, 52], [180, 42], 260]]) {
+    const R = createRoad(C), o = {}, me = at(...from), end = at(...to); let i = 0, m = 0, bits = 0; for (; i < 4000 && hypot(me.x - end.x, me.z - end.z) + abs(me.y - end.y) > 6; i++) { R.next(me, end, o, i / 12); while (R.busy) { R.work(0); bits++; } if (!o.found) continue; const d = hypot(o.x - me.x, o.z - me.z) || 1; me.x += (o.x - me.x) / d * .5; me.z += (o.z - me.z) / d * .5; m += .5; const y = nav.floor(me.x, me.z, me.y + 1.1); if (y > -100) me.y = y; }
+    assert.ok(i < 4000, `${from} -> ${to}: stops at ${[me.x, me.y, me.z].map(Math.round)} after ${m} m`); assert.ok(m < most, `${from} -> ${to}: ${m} m`); assert.ok(bits < 1500, `${bits} pieces of work`);
+  }
+});
 test('no crack in the ground on any road', async () => {
   const { createNav } = await import('../../../web/sky/echo/nav.js');
   for (const k of ['bellwater', 'skerry']) { const C = await open(k), nav = createNav(C); for (const t of C.trails) for (let i = 1; i < t.pts.length; i++) { const [a, b] = [t.pts[i - 1], t.pts[i]], L = hypot(b[0] - a[0], b[2] - a[2]); let y = nav.floor(a[0], a[2], a[1] + 1.5), hole = -1; for (let d = 0; d <= L; d += .1) { const u = d / L, x = a[0] + (b[0] - a[0]) * u, z = a[2] + (b[2] - a[2]) * u, f = nav.floor(x, z, y + 1.5); if (f < y - 3) { if (hole < 0) hole = d; if (d - hole > 2.5) { y = f; hole = -1; } } else { assert.ok(hole < 0, `${k}: ${(d - hole).toFixed(1)} m at ${[x, y, z].map(Math.round)}`); y = f; } } } }
