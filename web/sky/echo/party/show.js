@@ -32,7 +32,7 @@ export function createParty(X, { door = () => null, stamp = () => false } = {}) 
   const mods = {}, loaded = {}, cam = new THREE.PerspectiveCamera(34, 1, 0.3, 400); let layer = null, dom = {}, on = null, R = null, room = null, roomDoor = null, chip = null, sheet = null, wait = null, dead = false, clock = 0, time = 0, aspect = 0, thumbs = null, busy = 0, noteT = 0;
   // ---------------------------------------------------------------- friends
   function rooms() {
-    const d = door(); if (d === roomDoor) return room; if (R?.net) { R.net = false; R.M?.alone(); R.at += clock * 1000 - common(); } room?.close(); room = null; roomDoor = d; if (!d) return null;
+    const d = door(); if (d === roomDoor) return room; if (R?.net) { R.net = false; R.M?.alone(); later(clock * 1000 - common()); } room?.close(); room = null; roomDoor = d; if (!d) return null;
     room = createRoom({ door: d, now: common, mine: g => g === 'party' || !!PARTY[g]?.on, on: { asked, gone: id => { if (chip?.id === id) drop(); }, no: () => friends(), late: () => { note(say('late')); if (wait) { wait = null; if (!R) close(); } friends(); }, go: m => { wait = null; drop(); shut(); open({ game: m.g, gate: on?.game === m.g ? on.gate : null }, m); }, word } }); return room;
   }
   const drop = () => { chip?.e.remove(); chip = null; }, shut = () => { sheet?.remove(); sheet = null; }, note = s => { if (!layer) return void ui.say(s, { ms: 2600 }); dom.note.textContent = s; dom.note.classList.remove('is-off'); noteT = 2.6; };
@@ -53,9 +53,10 @@ export function createParty(X, { door = () => null, stamp = () => false } = {}) 
   }
   const keys = e => { if (e.code === 'Escape' && layer) { e.preventDefault(); e.stopPropagation(); if (sheet) shut(); else close(); } else if ((e.code === 'Enter' || e.code === 'Space') && dom.end && !sheet) { e.preventDefault(); e.stopPropagation(); again(); } };
   async function open(spot, go = null) {
-    if (dead) return; make(); clean(); on = { game: spot.game, gate: spot.gate || null }; const mine = on, seed = go ? go.seed : Math.floor(Math.random() * 4294967295), seats = go ? go.ids.map((id, i) => (i === go.mine ? { me: true, id, name: say('you') } : { id, name: go.names[i] || '…' })) : [{ me: true, name: say('you') }]; let b = 0; while (seats.length < 4) seats.push({ bot: true, name: BOTS[b++ % 4][zh] });
+    if (dead) return; make(); clean(); busy = 0; on = { game: spot.game, gate: spot.gate || null }; const mine = on, seed = go ? go.seed : Math.floor(Math.random() * 4294967295), seats = go ? go.ids.map((id, i) => (i === go.mine ? { me: true, id, name: say('you') } : { id, name: go.names[i] || '…' })) : [{ me: true, name: say('you') }]; let b = 0; while (seats.length < 4) seats.push({ bot: true, name: BOTS[b++ % 4][zh] });
     R = { r: 0, by: 9, net: !!go, seats, mine: go ? go.mine : 0, party: spot.game === 'party', list: spot.game === 'party' ? wheel(seed) : [spot.game], score: [0, 0, 0, 0] }; const S = R; try { await pack('party_plaza'); if (S.party) for (const g of new Set(S.list)) game(g).catch(() => {}); if (dead || on !== mine || R !== S) return; S.actors = createActors(X, seats, S.mine); S.hall = hall(S.actors); round({ r: 1, g: S.list[0], seed, at: go ? go.at : null, quick: false, crowns: Array(4).fill(0), by: 0 }); } catch (e) { console.warn('sky: no party', e); ui.say(say('failed')); close(); }
   }
+  const later = ms => { if (R.at != null) R.at += ms; }; // as long as there is no start yet (the game is still loading) there is nothing to move: null + 33 would be a start long ago
   const nowMs = () => (R?.net ? common() : clock * 1000);
   async function round(o) {
     const S = R; drop(); endBar(); S.view?.stop(); Object.assign(S, o, { M: null, view: null, over: 0, done: false, shown: null, phase: '', heat: false, stop: false, spun: o.quick || !S.party ? 0 : WHEEL }); S.at = o.at ?? null; dom.sun.hidden = true; thumbs.set('tap', '', false); chips(); const nr = S.r;
@@ -90,8 +91,8 @@ export function createParty(X, { door = () => null, stamp = () => false } = {}) 
   }
   function update(dt) {
     rooms()?.tick(); if (!layer) return; dt = Math.min(dt, 0.1); time += dt; if ((noteT -= dt) < 0) dom.note.classList.add('is-off'); if (!sheet || R?.net) clock += dt; dom.w = layer.clientWidth; dom.h = layer.clientHeight; dom.ask.style.visibility = room?.people().length && !(R?.phase === 'play') ? '' : 'hidden'; if (!R?.hall) return;
-    if (!R.shown_) { if ((R.hall.St.ready === false || R.actors.waiting) && (R.dark = (R.dark || 0) + dt) < 6) { R.scene = null; if (!R.net) R.at += dt * 1000; return; } R.shown_ = true; } // until the plaza is there you still see the park, never an empty sky
-    if (!R.view) { R.scene = R.hall; stand(dt, 'wheel'); return; } if (!R.net && !R.begun && (R.view.St.ready === false || R.actors.waiting) && (busy += dt) < 8) R.at += dt * 1000; else R.begun = true;
+    if (!R.shown_) { if ((R.hall.St.ready === false || R.actors.waiting) && (R.dark = (R.dark || 0) + dt) < 6) { R.scene = null; if (!R.net) later(dt * 1000); return; } R.shown_ = true; } // until the plaza is there you still see the park, never an empty sky
+    if (!R.view) { R.scene = R.hall; stand(dt, 'wheel'); return; } if (!R.net && !R.begun && (R.view.St.ready === false || R.actors.waiting) && (busy += dt) < 8) later(dt * 1000); else R.begun = true;
     const T = (nowMs() - R.at) / 1000, a = R.spun, b = a + (R.quick ? 0 : RULE), c = b + COUNT, M = R.M;
     if (T < a) { if (phase('wheel')) { sound.play('plaza'); } spin(T, a); stand(dt, 'wheel'); R.scene = R.hall; return; }
     if (!R.over) R.scene = R.view; dom.sun.hidden = dom.sun.hidden || !R.over;
