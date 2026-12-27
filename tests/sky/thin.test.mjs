@@ -50,3 +50,17 @@ test('the worker first shows that it can, then a pile lies ready; if it breaks w
   const g = hill(), sent = [], hand = { postMessage(m) { sent.push(m.id); }, terminate() {} }, T = createThinner({ spawn: () => hand }), all = []; for (let i = 0; i < 60; i++) all.push(T.ask(request(g, [.15]))); assert.equal(sent.length, 1, 'one at first');
   hand.onmessage({ data: { id: sent[0], made: [] } }); assert.ok(sent.length > 10 && sent.length < 60, sent.length + ' sent'); assert.equal(new Set(sent).size, sent.length, 'nothing twice'); const had = sent.length - 1; hand.onerror(); while (T.waiting) { T.step([], 50); await null; } const made = await Promise.all(all); assert.equal(made.filter(m => !m.length).length, had + 1); assert.equal(made.filter(m => m.length).length, 60 - had - 1); T.dispose();
 });
+test('a model that changes while its pieces are being joined: no picture ever fails, and it still ends up joined or whole', async () => {
+  for (const what of ['index', 'paint', 'shape', 'broken']) {
+    const scene = new THREE.Scene(), paint = new THREE.MeshLambertMaterial(), geo = new THREE.SphereGeometry(1, 24, 16), list = Array.from({ length: 6 }, (_, i) => { const o = new THREE.Mesh(geo, paint); o.position.x = i * 3; scene.add(o); return o; }); scene.updateMatrixWorld(true); let answer = null, asks = 0;
+    const T = { ask: () => { asks++; return new Promise(r => { answer = r; }); } }, warn = console.warn; let warned = 0; console.warn = () => { warned++; }; let bad = what === 'broken';
+    const A = createGather({ scene, camera: null, renderer: { compileAsync: () => Promise.resolve() }, dress: m => { if (bad) throw new Error('no'); return m.clone(); }, waiting: () => false, ask: () => T }), pic = async () => { A.step(3); await new Promise(r => setTimeout(r)); };
+    try {
+      for (let i = 0; i < 5; i++) await pic(); assert.equal(asks, 1, 'it is waiting for the simpler forms');
+      if (what === 'index') { const I = [...geo.index.array]; geo.setIndex([...I, ...I]); geo.setDrawRange(0, I.length); } // unseen.js: the simpler forms behind the whole one
+      if (what === 'paint') list[2].material = new THREE.MeshLambertMaterial(); if (what === 'shape') list[2].geometry = new THREE.BoxGeometry();
+      answer([]); for (let i = 0; i < 30; i++) { await pic(); answer?.([]); } assert.equal(warned, what === 'broken' ? 1 : 0, what + ': said once, not every picture');
+    } finally { console.warn = warn; }
+    const joined = list.filter(o => !o.layers.mask).length; assert.equal(joined, { index: 0, paint: 5, shape: 6, broken: 0 }[what], what); A.dispose(); assert.ok(list.every(o => o.layers.mask));
+  }
+});
