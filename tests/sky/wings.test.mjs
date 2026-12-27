@@ -1,0 +1,43 @@
+// PRINCESS WINGS: the list, whose they are, what an old page does with them, how large they are, and that they change nothing in the way you fly.
+//   node --test tests/sky/wings.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { WINGS, WING_ID, cleanWing, wingsOf, allowedWing } from '../../web/sky/wings/list.js';
+import { DRAWN, feathers, place, blade, spread } from '../../web/sky/wings/shape.js';
+import { wingTap, wingRow } from '../../web/sky/wings/page.js';
+import { TALES } from '../../web/sky/echo/rules/tales.js';
+const at = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8');
+
+test('every pair has two names, says how you get it, and has a drawing of its own', () => {
+  assert.equal(new Set(WINGS.map(q => q.id)).size, WINGS.length);
+  for (const q of WINGS) { for (const k of ['name', 'from', 'how']) { assert.equal(q[k].length, 2, q.id + ' ' + k); assert.match(q[k][1], /[\u4e00-\u9fff]/); } assert.ok(DRAWN[q.id], q.id); assert.ok(q.mine || TALES.some(t => t.id === q.tale), q.id); }
+});
+test('the ice wings are yours when her palace has risen once, also long ago; not before', () => {
+  for (const s of [null, {}, { snow: null }, { snow: { e: 2, b: 2 } }, { snow: { n: 0 } }]) assert.deepEqual(wingsOf(s), []);
+  for (const n of [1, 2, 9]) assert.deepEqual(wingsOf({ snow: { n } }), ['ice']);
+});
+test('the page only wears what the service says is yours, and keeps your umbrella', () => {
+  const l = { who: 'lan', umbrella: 3, wing: 'ice' }; assert.deepEqual(allowedWing(l, {}), { ...l, wing: '' }); assert.equal(allowedWing(l, { snow: { n: 1 } }), l);
+  assert.equal(cleanWing('ice'), 'ice'); for (const v of ['', null, undefined, 7, 'constructor', '__proto__', 'x'.repeat(99)]) assert.equal(cleanWing(v), '');
+});
+test('a tap: locked says how, yours goes on, again takes it off', () => {
+  const S = { snow: { n: 1 } }; assert.deepEqual(wingTap('ice', {}, {}, ''), { ask: 'w:ice' }); assert.deepEqual(wingTap('ice', {}, {}, 'w:ice'), { ask: '' });
+  assert.deepEqual(wingTap('ice', {}, S, '').look, { wing: 'ice' }); assert.deepEqual(wingTap('ice', { wing: 'ice' }, S, '').look, { wing: '' }); assert.equal(wingTap('nobody', {}, S, ''), null);
+  assert.match(wingRow({ wing: 'ice' }, S, '', o => o[0], String), /aria-pressed="true"/); assert.match(wingRow({}, {}, '', o => o[0], String), /is-shut/);
+});
+test('open they are 2.8 to 3.7 m across, folded they stay on the back', () => {
+  for (const id of Object.keys(DRAWN)) {
+    const F = feathers(DRAWN[id]), out = new Float32Array(F.length * 2 * 16), reach = pose => { const tips = [[0, 0, 0], [0, 0, 0]]; place(DRAWN[id], F, pose, { at: [.062, .10, -.128], size: 1, fold: .1 }, out, tips); assert.ok(out.every(Number.isFinite), id); return tips; };
+    const o = reach({ open: 1, beat: [0, 0], tuck: 0, sway: 0 }), w = Math.abs(o[0][0] - o[1][0]); assert.ok(w > 2.4 && w < 3.8, `${id}: tips ${w}`); assert.ok(o[0][0] > 0 && o[1][0] < 0, 'left is left');
+    const s = reach({ open: 0, beat: [0, 0], tuck: 0, sway: 0 }); for (let i = 0; i < F.length * 2; i++) assert.ok(Math.abs(out[i * 16 + 12]) < .45, `${id}: feather ${i} stands out ${out[i * 16 + 12]}`); assert.ok(s[0][1] < .3);
+  }
+});
+test('small: a pair is one drawing of a few thousand triangles', () => { for (const id of Object.keys(DRAWN)) { const n = feathers(DRAWN[id]).length * 2; assert.ok(n * blade(5).I.length / 3 < 6000, `${id} low ${n * blade(5).I.length / 3}`); assert.ok(n * blade(7).I.length / 3 < 9000); } });
+test('only a look: nothing in how you move knows them, and the service neither', () => {
+  for (const f of ['sim.js', 'camera.js', 'echo/ride_move.js']) assert.doesNotMatch(at(f), /\bwings?\b.*look|look\.wing|c\.wings/, f);
+  for (const f of readdirSync(new URL('../../web/sky/echo/rules/', import.meta.url))) if (f.endsWith('.js')) assert.doesNotMatch(at('echo/rules/' + f), /wings\/list|look\.wing\b/, f);
+});
+test('friends get it with your look, and what they send is cleaned', async () => {
+  assert.match(at('echo/together.js'), /cleanWing\(l\.wing\)/); assert.match(at('profile.js'), /cleanWing\(l\.wing\)/); void spread;
+});

@@ -6,6 +6,7 @@ import { esc, ring } from '../ui.js';
 import { PEOPLE, UMBRELLA_COLOURS } from '../people.js';
 import { PERSON, found } from './rules/treasures.js';
 import { MEET, CHEST, bustOf, shapeOf } from './finds_hints.js';
+import { ROW, wingRow, wingName, wingHow, wingTap } from '../wings/page.js'; // PRINCESS WINGS
 import { trophyNote, wearList, peopleList } from './book_finds.js';
 import { WEAR, WEAR_ID, FREE, LEFT_OUT } from './rules/wear.js';
 import { ITEMS, SLOTS, RARITY, statsOf, titleOf, changeHero, nextXP, goalFor, goalOf, improveCost, makeCost, plusOf, statsOfItem, fullFrom } from './rules/hero.js';
@@ -117,22 +118,22 @@ export function createYou(ctx) {
 
   // ------------------------------------------------------------ your clothes: a row for the head, the face, the back, the umbrella and the colour. One tap and it is on, again and it is off
   const heardOf = k => !PERSON[k].secret || peopleList(S()).some(q => q.id === k && (q.got || q.told)), mayBe = k => !PERSON[k] || found(S()).owned.people.includes(k); // the last secret: not a word before the first giant has bowed. Somebody you have not found yet is a dark shape
-  const has = id => found(S()).owned.wear.includes(id), wears = q => (q.slot === 'cloth' ? save.look.palette === q.n : q.slot === 'umbrella' ? save.look.umbrella === q.n : save.look[q.slot] === q.id);
+  const has = id => found(S()).owned.wear.includes(id), wears = q => (q.slot === 'cloth' ? save.look.palette === q.n : q.slot === 'umbrella' ? save.look.umbrella === q.n && !save.look.wing : save.look[q.slot] === q.id);
   const where = id => { const q = wearList(S()).find(o => o.id === id); return !q ? t('wear.later') : q.trophy ? trophyNote(t, q) : q.cats ? t('find.at', { n: q.cats }) : q.who ? t('find.of', { name: of(PERSON[q.who].name) }) : CHEST[q.chest] ? of(CHEST[q.chest]) : t('find.in', { area: t('area.' + q.area) }); };
   function wardrobe() {
-    const l = save.look, dots = (L, k, cls) => L.slice(0, FREE).map(([a, b], i) => `<button type="button" role="radio" class="sky-dot ${cls}" data-look="${k}" data-v="${i}" aria-checked="${l[k] === i}" aria-label="${esc(t(k === 'palette' ? 'colour' : 'umbrella'))} ${i + 1}" style="--a:${a};--b:${b}"><i></i></button>`).join('');
+    const l = save.look, dots = (L, k, cls) => L.slice(0, FREE).map(([a, b], i) => `<button type="button" role="radio" class="sky-dot ${cls}" data-look="${k}" data-v="${i}" aria-checked="${l[k] === i && !(k === 'umbrella' && l.wing)}" aria-label="${esc(t(k === 'palette' ? 'colour' : 'umbrella'))} ${i + 1}" style="--a:${a};--b:${b}"><i></i></button>`).join('');
     return [['head', 'wear.head'], ['face', 'wear.face'], ['back', 'wear.back'], ['umbrella', 'umbrella', () => dots(UMBRELLA_COLOURS, 'umbrella', 'is-silk')], ['cloth', 'colour', () => dots(PEOPLE[l.who].colors, 'palette', '')]].filter(([slot]) => !LEFT_OUT[l.who]?.includes(slot)).map(([slot, name, free]) => {
-      const W = WEAR.filter(q => q.slot === slot), on = W.find(wears), no = W.find(q => q.id === ask && !has(q.id));
-      return `<div class="sky-pick"><h2>${esc(t(name))}${on ? `<small>${esc(of(on.name))}</small>` : ''}</h2><div class="sky-dots">${free ? free() : ''}${W.map(q => { const i = WEAR.indexOf(q); return has(q.id) ? `<button type="button" class="sky-wear" data-wear="${q.id}" aria-pressed="${q === on}" aria-label="${esc(of(q.name))}"><i style="background-position:${i % 6 * 20}% ${(i / 6 | 0) / 3 * 100}%"></i></button>` : `<button type="button" class="sky-wear is-shut" data-wear="${q.id}" aria-expanded="${q === no}" aria-label="?">${shapeOf(q.id)}</button>`; }).join('')}</div>${no ? `<p class="sky-hid">${esc(where(no.id))}</p>` : ''}</div>`;
+      const W = WEAR.filter(q => q.slot === slot), on = W.find(wears), no = W.find(q => q.id === ask && !has(q.id)), fly = slot === 'umbrella', how = fly && wingHow(ask, S(), of), worn_ = on ? of(on.name) : fly ? wingName(l, of) : '';
+      return `<div class="sky-pick"><h2>${esc(fly ? of(ROW) : t(name))}${worn_ ? `<small>${esc(worn_)}</small>` : ''}</h2><div class="sky-dots">${free ? free() : ''}${W.map(q => { const i = WEAR.indexOf(q); return has(q.id) ? `<button type="button" class="sky-wear" data-wear="${q.id}" aria-pressed="${q === on}" aria-label="${esc(of(q.name))}"><i style="background-position:${i % 6 * 20}% ${(i / 6 | 0) / 3 * 100}%"></i></button>` : `<button type="button" class="sky-wear is-shut" data-wear="${q.id}" aria-expanded="${q === no}" aria-label="?">${shapeOf(q.id)}</button>`; }).join('')}${fly ? wingRow(l, S(), ask, of, esc) : ''}</div>${no || how ? `<p class="sky-hid">${esc(how || where(no.id))}</p>` : ''}</div>`;
     }).join('');
   }
   const people = () => `<div class="sky-two" role="radiogroup">${Object.keys(PEOPLE).filter(k => !PERSON[k] || (PERSON[k].live && heardOf(k))).map(k => mayBe(k) ? `<button type="button" role="radio" data-look="who" data-v="${k}" class="${ctx.coming?.() === k ? 'is-coming' : ''}" aria-checked="${save.look.who === k}">${esc(t('who.' + k))}</button>` : `<button type="button" class="is-shut" data-shut="${k}" aria-expanded="${shut === k}" aria-label="?">${PERSON[k].secret ? '<b>???</b>' : bustOf(k)}</button>`).join('')}</div>${shut && !mayBe(shut) && MEET[shut] ? `<p class="sky-hid">${esc(of(MEET[shut]))}</p>` : ''}`;
   const person = () => { dress(); const h = H(); return personCard(save.look, { zh: ctx.zh, level: reachOf(h), shown: n => shownOf(h, n), sovereign: h.sovereign || h.open, art: id => skillArt(SKILLS[id], h.who), name: id => (ctx.zh ? SKILLS[id].zh : SKILLS[id].name) }); };
-  function putOn(id) { const q = WEAR_ID[id]; if (!has(id)) { ask = ask === id ? '' : id; return; } ask = ''; const on = wears(q), k = q.slot === 'cloth' ? 'palette' : q.slot; hooks.look({ [k]: q.n ? (on ? 0 : q.n) : on ? '' : q.id }); near(on ? null : q.slot); } // it turns so that you see what you put on
+  function putOn(id) { const q = WEAR_ID[id]; if (!has(id)) { ask = ask === id ? '' : id; return; } ask = ''; const on = wears(q), k = q.slot === 'cloth' ? 'palette' : q.slot; hooks.look({ ...(k === 'umbrella' ? { wing: '' } : {}), [k]: q.n ? (on ? 0 : q.n) : on ? '' : q.id }); near(on ? null : q.slot); } // it turns so that you see what you put on
   // Your own hero: the mirror stands here, with the clothes. Nothing is kept until you say so
   const mirror = createMirror({ t, icon, esc, save, audio: k => audio.play?.(k), show: own => hooks.look({}, { ...save.look, own }), turn(to, close) { back = 0; ctx.figure({ focus: close ? 'mirror' : null, hold: false, face: 'open' }); ctx.stage.face?.(to); }, light: k => ctx.stage.light?.(k), again() {} });
   const unmirror = () => { if (!mirror.on) return false; mirror.leave(); ctx.stage.face?.(null); return true; };
-  const near = slot => { ctx.figure({ focus: { head: 'head', face: 'head', back: 'back', umbrella: 'umbrella' }[slot] || null, hold: false }); back = slot ? 4 : 0; }; // and comes closer for a moment; an umbrella opens
+  const near = slot => { ctx.figure({ focus: { head: 'head', face: 'head', back: 'back', umbrella: 'umbrella', wings: 'wings' }[slot] || null, hold: false }); back = slot ? 4 : 0; }; // and comes closer for a moment; an umbrella opens
 
   // ------------------------------------------------------------ doing
   const stand = () => { const h = shown(H()); if (side === 'gear') ctx.figure({ stats: statsOf(h), focus: FOCUS[place] || null, hold: !!FOCUS[place] }); else if (!mirror.on) ctx.figure({ stats: statsOf(H()), focus: null, hold: false }); };
@@ -173,7 +174,8 @@ export function createYou(ctx) {
       if (d.do) { act(d.do).then(ok => { if (ok) { stand(); ctx.again(); } }); return false; }
       if (d.shut) { shut = shut === d.shut ? '' : d.shut; audio.play?.('tap'); return true; }
       if (d.wear) { putOn(d.wear); audio.play?.('tap'); return true; }
-      if (d.look) { hooks.look({ [d.look]: d.look === 'who' ? d.v : +d.v }); if (d.look === 'who') { ctx.come(d.v); if (save.look.who === d.v) audio.speak?.pick(d.v); } near(d.look === 'umbrella' ? 'umbrella' : null); audio.play?.('tap'); return true; }
+      if (d.wing) { const r = wingTap(d.wing, save.look, S(), ask); if (!r) return false; ask = r.ask; if (r.look) { hooks.look(r.look); near(r.near); } audio.play?.('tap'); return true; }
+      if (d.look) { hooks.look({ ...(d.look === 'umbrella' ? { wing: '' } : {}), [d.look]: d.look === 'who' ? d.v : +d.v }); if (d.look === 'who') { ctx.come(d.v); if (save.look.who === d.v) audio.speak?.pick(d.v); } near(d.look === 'umbrella' ? 'umbrella' : null); audio.play?.('tap'); return true; }
       return false;
     },
     // Esc or B: first from the tiles to the start, then the book closes
