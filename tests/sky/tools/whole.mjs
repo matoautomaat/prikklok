@@ -44,3 +44,12 @@ export async function stroll(key, secs = 300, pace = 4.5) {
     me.vx = me.vz = 0; while (!whole() && r.wait < 20) r.wait += X.step(h); for (let i = 0; i < 160; i++) t += X.step(h); t += r.wait; if (Math.abs(me.y - h.y) < 2.5) out.push(r); }
   return out;
 }
+// jam(key, home, whole, shut): the first one is there, the others wait outside, because you stand in the middle of their small room and no place is far enough from you. You strike.
+// shut: and nowhere is any free floor beside it either
+export async function jam(key, home, whole, shut = false) {
+  const C = await land(key), G = combatGround(C), l = wildsAt(T0, C.homes), { h, q } = packsOf(C, l).find(p => p.h.id === home), X = world(C, l, { x: h.x, y: h.y, z: h.z }), nav = X.wild.nav; let s = 0;
+  try {
+    const L = q.map(w => X.wild.list.get(w.id)), first = L[0], rest = L.slice(1); while (s < 60 && !(first.B && first.fade >= .45)) { for (const o of rest) o.rest = 9; s += X.step(h); }
+    for (const o of rest) { o.rest = 0; o.back = true; } X.me.x = first.b.x + 1; X.me.z = first.b.z; nav.find = () => null; if (shut) nav.free = () => false; return { n: q.length, late: rest.filter(o => !o.B).length, ...whole({ C, G, X, first, q, h, l }) };
+  } finally { X.wild.dispose(); }
+}
