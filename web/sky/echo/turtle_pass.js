@@ -7,7 +7,7 @@ const AHEAD = 112, BESIDE = 44, UP = 66, BEND = 0.95, NECK = 92, LIFT = 11.5; //
 const soft = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 
 export function passBy({ T, look, scene, key, veil, from, out, far, own = null }) {
-  const veil_ = { ...veil, id: veil.id + 'pass', value: { value: veil.value.value.clone().set(5, 60, -58, -104) } }, G = T.whole(key, veil_), dx = Math.sin(out), dz = Math.cos(out), sx = -dz, sz = dx; // d: the way out, s: beside it, where the lens looks past the sails. The way bends a little from its face
+  const veil_ = { ...veil, own: true, id: veil.id + 'pass', value: { value: veil.value.value.clone().set(5, 60, -58, -104) } }, G = T.whole(key, veil_), dx = Math.sin(out), dz = Math.cos(out), sx = -dz, sz = dx; // d: the way out, s: beside it, where the lens looks past the sails. The way bends a little from its face
   const face = { x: from.x + dx * AHEAD + sx * BESIDE, y: from.y + UP - 30, z: from.z + dz * AHEAD + sz * BESIDE }; let fx = -sx - dx * 0.62, fz = -sz - dz * 0.62; const l = Math.hypot(fx, fz); fx /= l; fz /= l; // it looks across the way, a little towards you
   G.group.position.set(face.x - fx * NECK, from.y + UP, face.z - fz * NECK); G.group.rotation.y = Math.atan2(-fz, fx); scene.add(G.group); far.group.visible = false;
   const eye = { x: from.x, y: from.y, z: from.z }; let seen = false, shut = false, clear = 0, legs; G.eye = eye;

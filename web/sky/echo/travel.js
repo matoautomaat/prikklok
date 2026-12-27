@@ -143,20 +143,21 @@ export function openFerryMap(root, here, lang, input, done, more = null, level =
 // ------------------------------------------------------------ the part itself
 export async function createTravel(o) {
   const { C, w, me, ui, look, pieces, root, t, lang, X, p, here, from, back, go, show, set, stay, save } = o, scene = w.scene, camera = w.camera, stage = root.parentElement || root, boat = createBerth({ ...o, word: say, fly: k => fly(k), choose: () => choose() }), J = { ...boat.spot, yaw: boat.sky }, dock = { get group() { return boat.port?.quay; } }; // J: where you arrive, and the way the others in the sky are counted from
-  const T = await createTurtles({ look, pieces }), own = C.turtle ? T.near(C.turtle, boat.notch, here) : null, far = [], clean = [() => boat.dispose()]; let gone = false, rider = null, trip = null, map = null, near = null, tap = null, now = 0, wind = 0;
-  T.voice = createTurtleVoice(() => o.audio); // now and then the great turtle calls
+  const kin = [], stony = () => (stone ||= import('./stone_turtles.js').then(m => m.createStoneTurtles({ look, pieces, kin })).then(q => { if (gone) q.dispose(); else Z = q; return q; }).catch(e => { stone = null; console.warn('sky: without the stone turtle', e?.message); return null; })); let stone = null, Z = null, gone = false; // Z: the look of its own that only Bellwater has (stone_turtles.js)
+  if (here === 'bellwater') stony(); const T = await createTurtles({ look, pieces }), own = C.turtle ? (here === 'bellwater' && await stony() || T).near(C.turtle, boat.notch, here) : null, far = [], clean = [() => boat.dispose()]; let rider = null, trip = null, map = null, near = null, tap = null, now = 0, wind = 0;
+  T.voice = createTurtleVoice(() => o.audio); if (Z) Z.voice = T.voice; // now and then the great turtle calls
   let shell = null; if (here === 'isles') createHomeShell({ T, look, pieces, at: 0 }).then(H => { if (gone) H.dispose(); else { shell = T.add(H); scene.add(H.group); } }).catch(e => console.warn('sky: without the turtle under the isles', e?.message)); // the one under the home world: it comes up out of the clouds when all else is there, and nothing waits for it
   if (own) scene.add(own.group); const berth = boat.berth, B = { ...berth, tilt: 0, bank: 0 };
   // the others in the sky: they stay as far as they are, whichever way you walk, and have a haze of their own
-  const hazed = { id: 1, own: true, value: { value: new THREE.Vector4(40, 2600, -400, -900) } }, seat = new THREE.Vector3();
-  const aim = (f, a = f.slot.a) => { const q = J.yaw + a, { d, h, i } = f.slot; f.off = [Math.sin(q) * d, h, Math.cos(q) * d]; f.group.rotation.y = q + Math.PI / 2 + [0.55, -0.50, 0.72, -0.66][i % 4]; }; // its face to you, turned a little, so you see its side too
-  FAN(here).forEach((o, i) => { const f = T.far(HERD[o.key]?.far || o.key, hazed); f.key = o.key; if (o.key === 'park') clean.push(skyline(f.body)); f.slot = { ...o, i, a: turnOf(o, J, C.start) }; aim(f); scene.add(f.group); far.push(f); });
+  const hazed = { id: 1, value: { value: new THREE.Vector4(40, 2600, -400, -900) } }, seat = new THREE.Vector3();
+  const aim = (f, a = f.slot.a) => { const q = J.yaw + a, { d, h, i } = f.slot; f.off = [Math.sin(q) * d, h, Math.cos(q) * d]; f.group.rotation.y = q + (i % 2 ? 0.45 : -0.35) + (i % 3 === 2 ? Math.PI : 0); }; // turned a little, so you see its side and its face
+  FAN(here).forEach((o, i) => { const f = T.far(HERD[o.key]?.far || o.key, hazed); f.key = o.key; if (o.key === 'park') clean.push(skyline(f.body)); f.slot = { ...o, i, a: turnOf(o, J, C.start) }; aim(f); scene.add(f.group); far.push(f); kin.push(f); });
   look.part?.(far.map(f => f.group)); clean.push(() => look.part?.([])); // the clouds stay under them
   const mist = here === 'haunt' ? 2000 : 3400;
 
   // ---------------------------------------------------------- the map
   function choose() {
-    if (map || trip) return;
+    if (map || trip) return; if (here !== 'bellwater') stony(); // while you choose
     map = openFerryMap(root, here, lang, o.input, destination => {
       map = null;
       if (destination?.house) fly('house', { visit: destination.visit }); else if (destination) fly(destination);
@@ -184,7 +185,7 @@ export async function createTravel(o) {
       let skip = false; const off = listenTap(() => { if (trip?.t > 0.9) skip = true; }); clean.push(off);
       try {
         from_(); const a = { x: me.x, y: me.y, z: me.z, yaw: X.yaw }, hop = boat.aboard() ? 0.25 : 1.5; o.audio?.play?.('jump'); boat.leave(); // you come beside the captain
-        const goal = far.find(f => f.key === to); const face = goal && PASSES[to] && passBy({ T, look, scene, key: to, veil: hazed, from: berth, out: boat.H.yaw, far: goal, own: (own || shell)?.group }), least = face && !save?.told?.('face_' + to) ? PASSES[to] : TRIP; if (face) { trip.pass = face; save?.tell?.('face_' + to); } // made while you step on board, so it is there before it comes into the picture
+        const goal = far.find(f => f.key === to); const face = goal && PASSES[to] && Z && passBy({ T: Z, look, scene, key: to, veil: hazed, from: berth, out: boat.H.yaw, far: goal, own: (own || shell)?.group }), least = face && !save?.told?.('face_' + to) ? PASSES[to] : TRIP; if (face) { trip.pass = face; save?.tell?.('face_' + to); } // made while you step on board, so it is there before it comes into the picture
         await run((dt, q) => { q.t += dt; const u = clamp(q.t / 0.62), k = soft(u); place(); rider = { x: mix(a.x, seat.x, k), y: mix(a.y, seat.y, k) + Math.sin(Math.PI * u) * hop, z: mix(a.z, seat.z, k), yaw: a.yaw + wrap(B.yaw + Math.PI - a.yaw) * k, air: u < 1 && hop > 1 }; boat.open = k; boat.calm = u; lens(dt, { k: 1.5 }); return u >= 1; });
         sound?.play?.('sail'); sound?.wind?.(1); if (goal && Math.abs(wrap(J.yaw + goal.slot.a - boat.H.yaw)) > 1.2) aim(goal, wrap(boat.H.yaw - J.yaw) + 0.05); /* it hung above the land behind you: you fly out over the rim, never over the roofs */ const bear = face ? face.bear : goal ? Math.atan2(-goal.off[0], -goal.off[2]) : berth.yaw; let v = 0, yaw = berth.yaw; boat.beat = 1; trip.t = 0;
         await run((dt, q) => { // away from the rim, up, and round to the other turtle
@@ -192,7 +193,7 @@ export async function createTravel(o) {
           const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += (1.4 + 3.4 * soft(u / 2)) * dt * soft(u / 0.9); wind = clamp(v / 24); ride(); const o_ = soft((u - 0.8) / 2.4); if (goal) { goal.close = 0.6 + 0.4 * Math.exp(-Math.max(0, u - 1) / 3); goal.low = soft(u / 3); } /* it comes nearer above the sail */ lens(dt, { back: mix(9.2, 11.5, o_), up: mix(3.6, 6.4, o_), look: mix(16, 34, o_), high: mix(1.6, 3.2, o_), k: 2.2 + 1.2 * soft(u / 2), ...face?.step(dt, u, B) }); if (state === 'fail') return true; return state === 'ready' && (u > least || skip && u > 0.5) || u > LAND_WAIT;
         });
         if (state !== 'ready') { ui.cloud(true, true); await nap(430); home(); ui.cloud(false, true); ui.say(say('wind', lang), { icon: 'breeze' }); return; } // nothing was taken down: you stand on the jetty again
-        openVeil(stage, to, lang); sound?.play?.('cloud'); import('../look.js').then(m => m.forgetPacks(new RegExp(`/(base|nature|people|moves|turtle|folk|${pack})\\.pack`))).catch(() => {}); let s = 0; await run(dt => { s += dt; const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += 2 * dt; ride(); lens(dt, { back: mix(11.5, 7, soft(s)), up: mix(6.4, 4.6, soft(s)), look: 34, high: 3.2, k: 4 }); return s > 0.62; }); go(to, more);
+        openVeil(stage, to, lang); sound?.play?.('cloud'); import('../look.js').then(m => m.forgetPacks(new RegExp(`/(base|nature|people|moves|(?:stone_)?turtle|folk|${pack})\\.pack`))).catch(() => {}); let s = 0; await run(dt => { s += dt; const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += 2 * dt; ride(); lens(dt, { back: mix(11.5, 7, soft(s)), up: mix(6.4, 4.6, soft(s)), look: 34, high: 3.2, k: 4 }); return s > 0.62; }); go(to, more);
       } finally { off(); }
     }, LAND_WAIT + 6).finally(() => { if (!gone && trip && !veil) home(); });
   }
@@ -209,14 +210,14 @@ export async function createTravel(o) {
   return {
     get menuOpen() { return !!map; }, get near() { return near; }, get sound() { return sound; }, get busy() { return !!trip; }, get turtle() { return own; }, get shell() { return shell; }, far, boat, dock, fly, land, choose, home,
     update(dt, real, elapsed = dt) {
-      now = real; const f = look.U?.fogN?.value; T.update(dt, real, me); if (trip?.step) advanceFlight(trip, elapsed); if (spin > 0) { spin = Math.max(0, spin - dt / 2.4); const k = 1 - soft(spin); B.yaw = berth.yaw - Math.PI * (1 - k) * 0 ; Object.assign(B, { x: berth.x, y: berth.y, z: berth.z, tilt: 0, bank: 0, yaw: berth.yaw + Math.PI * (1 - k) }); } put();
+      now = real; const f = look.U?.fogN?.value; T.update(dt, real, me); Z?.update(dt, real, me); if (trip?.step) advanceFlight(trip, elapsed); if (spin > 0) { spin = Math.max(0, spin - dt / 2.4); const k = 1 - soft(spin); B.yaw = berth.yaw - Math.PI * (1 - k) * 0 ; Object.assign(B, { x: berth.x, y: berth.y, z: berth.z, tilt: 0, bank: 0, yaw: berth.yaw + Math.PI * (1 - k) }); } put();
       if (rider) { me.x = rider.x; me.y = rider.y; me.z = rider.z; X.x = rider.x; X.y = rider.y; X.z = rider.z; X.yaw = me.yaw = rider.yaw; }
-      for (const q of far) { const k = q.close ?? 1; q.group.position.set(camera.position.x * ALONG + q.off[0] * k, mix(q.off[1], camera.position.y + q.slot.d * k * 0.2, q.low || 0), camera.position.z * ALONG + q.off[2] * k); } hazed.value.value.set(260, mist, -23, -58);
+      for (const q of far) { const k = q.close ?? 1; q.group.position.set(camera.position.x * ALONG + q.off[0] * k, mix(q.off[1], camera.position.y + q.slot.d * k * 0.2, q.low || 0), camera.position.z * ALONG + q.off[2] * k); } hazed.value.value.set(260, mist, -500, -1200);
       boat.update(dt, real, !!trip); near = !trip && !map && boat.ready() ? boat.near() : null;
       if (first && !trip && o.store?.state?.started === false && Math.hypot(me.x - J.x, me.z - J.z) < 5) { first = false; ui.say(say('friend', lang), { icon: 'friend', ms: 4200 }); } // no friend yet, so no button yet: say why
       if (hint && !trip && o.store?.state?.started !== false && (hint -= dt) < 0) { hint = 1; const d = Math.hypot(me.x - J.x, me.z - J.z); if (d < 24) { hint = 0; save.tell?.('boat'); ui.say(say('hint', lang), { icon: 'glide', ms: 4200 }); } } // once, the first time you come near
       sound?.update?.(dt, { me, wind, real });
     },
-    dispose() { gone = true; for (const f of clean) f(); map?.dispose(); sound?.dispose?.(); T.dispose(); },
+    dispose() { gone = true; for (const f of clean) f(); map?.dispose(); sound?.dispose?.(); T.dispose(); Z?.dispose(); },
   };
 }

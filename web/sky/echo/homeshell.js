@@ -3,7 +3,6 @@
 //   const H = await createHomeShell({ T, look, pieces, at }) -> { group, face, update(dt, t, me), look(turn, nod, seconds), close(s), gaze, rise(k), dispose }
 // at: 1 = it is there, 0 = it comes up out of the clouds. T: createTurtles (turtles.js), for its paint and its living body. It carries the isles as they are: nothing of it can be stood on or bumped into, and all of it lies
 // deeper than the height where you are lost (-30) as far as you can fall. Six things to draw: the shell, the head, the limbs (one skin that bends), the mane, the eyes and the clouds round its paws.
-import { coated } from './turtle_looks.js';
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 
 const S = 8, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = u => u * u * (3 - 2 * u);
@@ -23,7 +22,7 @@ export async function createHomeShell({ T, look, pieces, at = 0 }) {
   const hazeOf = { id: 'home', value: { value: new THREE.Vector4(60, 900, -21, -88) } };
   const shell = new THREE.Mesh(pieces.parts('hs_shell')[0].geometry, T.haze(T.M.shell, hazeOf)); shell.scale.setScalar(S * 2); shell.name = 'shell'; group.add(shell);
   // the animal: the same living body as the other turtles (turtle_body.js), more than twice as large and even slower
-  const body = T.B.make({ level: 'm', veil: coated(hazeOf, 'isles'), puffs: true, seed: 5, spec: { brush: false, neck: [NECK.x, NECK.y, NECK.z, NECK.k, NECK.lift], legs: LEGS, tail: TAIL, pace: 0.34, turn: BACK, trunk: false } }); group.add(body.group);
+  const body = T.B.make({ level: 'm', veil: hazeOf, puffs: true, seed: 5, spec: { brush: false, neck: [NECK.x, NECK.y, NECK.z, NECK.k, NECK.lift], legs: LEGS, tail: TAIL, pace: 0.34, turn: BACK, trunk: false } }); group.add(body.group);
 
   let up = at ? 1 : 0, sunk = 0, until = 5, gone = false;
   const api = { group, shell, body, size: 2, bones: body.bones, place: PLACE, face: { x: PLACE.x + Math.cos(PLACE.yaw) * 238, y: -14, z: PLACE.z - Math.sin(PLACE.yaw) * 238 }, get up() { return up; }, get gaze() { return body.gaze; }, rise(k) { up = k; }, close(s = 2) { body.close(s); }, open(s) { body.open(s); }, get calling() { return body.calling; },

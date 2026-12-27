@@ -169,27 +169,23 @@ def tail():
 
 # ------------------------------------------------------------------ the shell: a net round the oval
 PLATES = 26
-def shell(name='lt_shell', cols=PLATES * 8, rows=None, scale=SCALE, kind='shell', tone=None, old=False):
+def shell(name='lt_shell', cols=PLATES * 8, rows=None, scale=SCALE, kind='shell', tone=None):
     prof = A((-6, -4.5, 0), (-2.4, -2.6, .1), (-.5, -.5, .2), (.8, .75, .45), (2.4, 1.35, .8), (4.6, 1.3, 1), (7, .5, 1), (9.4, -1.3, 1), (11.4, -3.9, .95), (12.7, -7, .8), (13.1, -9.6, .45), (12.2, -11.6, .1), (9, -12.6, .05), (5, -13.2, 0), (1, -14.2, 0)).reshape(-1, 3)
     belly = A((.94, -16.4), (.84, -20.4), (.70, -24.6), (.52, -28), (.34, -30.2), (.16, -31.3), (0, -31.6)).reshape(-1, 2)
     if rows: prof = prof[rows[0]]; belly = belly[rows[1]]
     th = np.linspace(0, TAU, cols + 1); e = np.stack([HX * np.cos(th), 0 * th, HZ * np.sin(th)], 1); nn = unit(np.stack([np.cos(th) / HX, 0 * th, np.sin(th) / HZ], 1)); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(e, axis=0), axis=1))]; s /= s[-1]
     if cols == PLATES * 8:                                                              # columns close to the seams, so that every plate has a crisp groove round it
         want = np.concatenate([(np.arange(PLATES)[:, None] + A(.0005, .05, .115, .3, .5, .7, .885, .95)).ravel(), [PLATES - .0005]]) / PLATES; th = np.interp(want, s, th); e = np.stack([HX * np.cos(th), 0 * th, HZ * np.sin(th)], 1); nn = unit(np.stack([np.cos(th) / HX, 0 * th, np.sin(th) / HZ], 1)); s = want
-    if cols == PLATES * 2: want = np.arange(cols + 1) / cols; th = np.interp(want, s, th); e = np.stack([HX * np.cos(th), 0 * th, HZ * np.sin(th)], 1); nn = unit(np.stack([np.cos(th) / HX, 0 * th, np.sin(th) / HZ], 1)); s = want    # far away: a column in every groove and one on every plate
-    pl = s * PLATES + (1e-9 if cols == PLATES * 2 else 0); i = np.floor(pl); x = pl - i - .5; cush = 1 - np.abs(2 * x) ** 9; keel = np.exp(-(x / .15) ** 2); r = np.random.default_rng(2); hi = r.uniform(.75, 1.35, PLATES + 1); hi[-1] = hi[0]; w = i.astype(int) % PLATES
-    if old: cush = 1 - np.abs(2 * x) ** 14; keel = np.exp(-(x / .11) ** 2) * 1.25; saw = np.clip(1 - np.abs(x - .16) / np.where(x > .16, .34, .66), 0, 1) ** 1.3; wear = np.random.default_rng(8).uniform(.35, 1.25, PLATES + 1)[w]    # seen near: flat old plates that lie over each other like tiles, each ending in a worn point
+    pl = s * PLATES; i = np.floor(pl); x = pl - i - .5; cush = 1 - np.abs(2 * x) ** 9; keel = np.exp(-(x / .15) ** 2); r = np.random.default_rng(2); hi = r.uniform(.75, 1.35, PLATES + 1); hi[-1] = hi[0]; w = i.astype(int) % PLATES
     tall = hi[w] * (1 + .12 * np.sin(th * 5)); Rw = []
     for d, y, k in prof:
-        lift = cush * k * (1 + .35 * x) if not old else cush * k * (.62 + .95 * x); o = d + (.0 if y > 0 else 1) * lift * 1.6 + ((1.5 + 1.1 * keel) * lift if 9 < d else 0); yy = np.where(y > 0, y * tall * 1.35, y) + (1.1 + .75 * keel) * lift - 1.0 * k * (1 - cush); o = o + (2.7 * saw * wear * np.exp(-((y + 8.6) / 3.0) ** 2) * (d > 9) if old else 0); Rw.append(e + nn * o[:, None] * 1.0 + np.stack([0 * th, yy, 0 * th], 1))
-    for k, y in belly: k, y = (k * 1.07, y - 1.6) if cols == PLATES * 2 else (k, y); Rw.append(e * k + np.stack([0 * th, y + .5 * np.sin(th * 9 + y) * (k > .3), 0 * th], 1))
+        lift = cush * k * (1 + .35 * x); o = d + (.0 if y > 0 else 1) * lift * 1.6 + ((1.5 + 1.1 * keel) * lift if 9 < d else 0); yy = np.where(y > 0, y * tall * 1.35, y) + (1.1 + .75 * keel) * lift - 1.0 * k * (1 - cush); Rw.append(e + nn * o[:, None] * 1.0 + np.stack([0 * th, yy, 0 * th], 1))
+    for k, y in belly: Rw.append(e * k + np.stack([0 * th, y + .5 * np.sin(th * 9 + y) * (k > .3), 0 * th], 1))
     P = np.array(Rw); m, n = P.shape[:2]; np0 = len(prof); a = np.gradient(P, axis=0); b = np.gradient(P, axis=1); q = P[:, 1] - P[:, -2]; b[:, 0] = b[:, -1] = q / 2; N = np.cross(a, b); N[-1] = A(0, -1, 0); N = unit(N); k = np.sign((N[np0 // 2] * nn).sum()); N = N * k; N[-1] = A(0, -1, 0); X = P.reshape(-1, 3); NN = N.reshape(-1, 3)
     I = np.arange(m * n).reshape(m, n); T = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); w3 = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); T = np.where((np.einsum('ij,ij->i', w3, NN[T].sum(1)) < 0)[:, None], T[:, ::-1], T); T = T[np.linalg.norm(np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]), axis=1) > 1e-3]
     n1, n2 = noise(X, .32, 21)[:, None], noise(X, .09, 22)[:, None]; seam = np.repeat(cush[None], m, 0).reshape(-1, 1); row = np.repeat(np.arange(m), n)[:, None]; pc = r.uniform(-1, 1, (PLATES, 1))[np.tile(w, m)]
     base, low = (mix(STONE, hexc('#E4D8BC'), .5), SLATE) if tone is None else (mix(STONE, tone, .55), mix(SLATE, tone * .7, .5)); C = mix(low, base, sm(0, .75, seam)) * (1 + .07 * pc + .05 * n1); C = mix(C, JADE * 1.05, sm(.1, .8, n2 + .3 * pc) * .45); ring = np.maximum(np.abs(2 * np.tile(x, m))[:, None], np.abs(row - 6.2) / 6.5); C = mix(C, C * hexc('#FFF0CC') * 1.12, sm(.8, .1, ring) * .6)
-    if cols == PLATES * 2: C = mix(C, mix(hexc('#8B9080'), hexc('#66705C'), sm(-.4, .8, n1 + .6 * pc)) * (1 + .10 * pc) * mix(.42, 1, seam) * .80, .78); seam = np.where(row >= np0 - 2, .6, seam)     # old horn, and no pleats on the belly
     under = (row >= np0 - 3); C = np.where(under, mix(mix(CREAM, SAND, .55) * .92, DEEP * 1.1, sm(-.3, .8, n2 + .35 * n1) * .5) * (.93 + .07 * np.sign(np.sin(np.tile(th, m)[:, None] * 6) * np.sin(row * 1.4))), C); moss = sm(.80, 1.2, NN[:, 1:2] * .7 + .6 * n2 + .2 * n1 + .5 * (1 - seam)); C = mix(C, mix(MOSS, LIME, sm(-.8, .9, n1 + .4 * n2)), np.maximum(moss * .8, sm(4.6, 1.8, row + 1.1 * n1) * .92) * (~under)); C = C * mix(.46, 1, sm(.05, .75, seam)); lip = np.exp(-((row - (np0 - 4)) / .9) ** 2); C = C * (1 - .32 * lip) * mix(.62, 1, sm(-1.1, .25, NN[:, 1:2])); C = np.where(row < 2, C * .55, C)
-    if cols == PLATES * 2: C = np.where(row >= np0 - 1, hexc('#A39A80') * (1 + .10 * n1) * np.where(row == np0 - 1, .50, .92), C)      # a pale belly, so the mist round it shows
     u = np.repeat((s * 34)[None], m, 0); ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, n // 8], axis=0), axis=1))] / 11.5; put(name, kind, X, NN, C, T, uv=np.stack([u, np.repeat(ln[:, None], n, 1)], -1).reshape(-1, 2), scale=scale)
 
 # ------------------------------------------------------------------ simple solids for what stands on a far one, and for the boat
@@ -205,29 +201,8 @@ def turn(prof, at, cols, seg=9, a0=0, a1=TAU, squash=(1, 1)):
     prof = A(*prof).reshape(-1, 2); th = np.linspace(a0, a1, seg + 1); P = np.stack([prof[:, :1] * np.cos(th) * squash[0], prof[:, 1:] * np.ones((1, seg + 1)), prof[:, :1] * np.sin(th) * squash[1]], -1); a = np.gradient(P, axis=0); b = np.stack([-np.sin(th), 0 * th, np.cos(th)], -1)[None]; N = unit(np.cross(a, b * np.ones_like(P))); k = np.sign((N * (P - [0, prof[:, 1].mean(), 0])).sum()) or 1; N *= k; m, n = P.shape[:2]; I = np.arange(m * n).reshape(m, n)
     T = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); X = P.reshape(-1, 3); w = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); keep = np.linalg.norm(w, axis=1) > 1e-6; T = np.where((np.einsum('ij,ij->i', w, N.reshape(-1, 3)[T].sum(1)) < 0)[:, None], T[:, ::-1], T)[keep]; cols = np.asarray(cols, float); C = np.repeat(cols[:, None], n, 1).reshape(-1, 3) if cols.ndim == 2 else np.tile(cols, (m * n, 1)); return X + A(*at), N.reshape(-1, 3), C, T
 def far_body(tone):
-    """the brink in one light piece, with tongues of root below. The animal under it is alive, also far away: lb_*_f of lion.py, echo/turtle_body.js"""
-    import scute as Q
-    pr = A((1, .5), (6.5, 2.2), (12.2, -3), (13.6, -9), (9.5, -15.5), (-2, -15.0)).reshape(-1, 2); R, s, th, nn = Q.brink(44, pr, 1.1); m, n = R.shape[:2]; I = np.arange(m * n).reshape(m, n); t = np.concatenate([np.stack([I[:-1, :-1], I[1:, 1:], I[1:, :-1]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[:-1, 1:], I[1:, 1:]], -1).reshape(-1, 3)]); a = np.gradient(R, axis=0); b = np.gradient(R, axis=1); b[:, 0] = b[:, -1] = (R[:, 1] - R[:, -2]) / 2; N = unit(np.cross(a, b)); N *= np.sign((N[3] * nn).sum()); X, N = R.reshape(-1, 3), N.reshape(-1, 3); w = np.cross(X[t[:, 1]] - X[t[:, 0]], X[t[:, 2]] - X[t[:, 0]]); t = np.where((np.einsum('ij,ij->i', w, N[t].sum(1)) < 0)[:, None], t[:, ::-1], t)
-    row = np.repeat(np.arange(m), n)[:, None]; j = noise(X, .21, 21)[:, None]; C = mix(hexc('#8B8069'), tone * .75, .25) * (1 + .22 * j); C = np.where(row < 2, mix(MOSS, LIME, .35) * (.85 + .25 * j), C); C = np.where(row == 2, mix(C, MOSS, sm(-.3, .4, j)), C); C = np.where(row >= 4, hexc('#4C3B2C') * (.9 - .25 * (row - 4)), C)
-    r = np.random.default_rng(5); V2, N2, C2, T2 = [], [], [], []
-    for q in range(44): c = r.integers(0, n - 1); p = R[3 if r.random() < .5 else 4, c]; side = unit(np.cross(nn[c], A(0, 1, 0))); wd, l, k = r.uniform(1.4, 3.2), r.uniform(8, 20), len(V2); V2 += [p - side * wd + A(0, 1.5, 0), p + side * wd + A(0, 1.5, 0), p + A(0, -l, 0) + side * r.normal()]; N2 += [nn[c]] * 3; C2 += [mix(MOSS, LIME, .3) * .9, MOSS * .9, MOSS * .55]; T2.append((k, k + 1, k + 2) if np.cross(V2[k + 1] - V2[k], V2[k + 2] - V2[k]) @ nn[c] > 0 else (k, k + 2, k + 1))
-    X, N, C, t = np.r_[X, V2], np.r_[N, N2], np.r_[C, C2], np.r_[t, np.array(T2) + len(X)]; U = X[:, [0, 1]] / 40; return [X / SCALE, N, (U - np.floor(U.min(0))) / 4, np.clip(C, 0, 1), t]
-# the mountain on its back: a high round dome all grown over
-DOME = 54.0
-def on_dome(x, z, up=0.0): r2 = (x / (HX + 7)) ** 2 + (z / (HZ + 7)) ** 2; return DOME * max(0, 1 - r2 ** 1.25) ** .62 + up
-def dome(leaf, under, crowns=54, seed=4, bare=(), ground=None):
-    """leaf: colours of the crowns; bare: [(x, z, r)] clearings where no tree stands"""
-    r = np.random.default_rng(seed); prof = [(1.0, .0), (.965, .24), (.86, .50), (.66, .74), (.40, .91), (0, 1.0)]; V, N, C, F = turn([((HX + 7) * a, DOME * b) for a, b in prof], (0, 0, 0), np.array([under * k for k in (.55, .7, .85, 1, 1.05, 1.1)]), 18, squash=(1, (HZ + 7) / (HX + 7)))
-    if ground is not None:
-        for x, z, q in bare: C = mix(C, ground, sm(q * 1.7, q * .8, np.hypot(V[:, 0] - x, V[:, 2] - z))[:, None])
-    yield 'skin', (V, N, C, F); g = 0; tries = 0; spots = []
-    while g < crowns and tries < 4000:
-        tries += 1; a = r.uniform(0, TAU); q = r.uniform(.02, 1) ** .5 * .99; x, z = q * (HX + 7) * math.cos(a), q * (HZ + 7) * math.sin(a); s = r.uniform(11.0, 16.0) * mix(.9, 1.0, q)
-        if any(math.hypot(x - bx, z - bz) < br + s * .45 for bx, bz, br in bare) or any(math.hypot(x - u, (z - w) * 1.1) < (s + t) * .46 for u, w, t in spots): continue
-        spots.append((x, z, s)); g += 1; y = on_dome(x, z); c = leaf[r.integers(0, len(leaf))] * r.uniform(.88, 1.1); out = unit(A(x / HX, .9, z / HZ)); th = np.arange(6) / 6 * TAU + r.uniform(0, 1); ring = lambda k, h, j: np.array([A(x, y, z) + A(0, h * s, 0) + out * s * .10 + A(math.cos(t) * k * s * r.uniform(.85, 1.15), r.uniform(-.06, .06) * s, math.sin(t) * k * s * r.uniform(.85, 1.15)) for t in th]); V = np.r_[ring(.84, -.40, 0), ring(.88, .20, 1), [A(x, y + s * .70, z) + out * s * .16]]; m = A(x, y - .25 * s, z) - out * s * .15; N = unit(V - m); T_ = [t_ for i in range(6) for t_ in ((i, 6 + i, 6 + (i + 1) % 6), (i, 6 + (i + 1) % 6, (i + 1) % 6), (6 + i, 12, 6 + (i + 1) % 6))]; yield 'skin', (V, N, np.r_[[c * .42] * 6, [c * .92] * 6, [c * 1.25]], np.array(T_))
-def henge(x, z, r, n=7, h=6.5):
-    """an old ring of standing stones"""
-    for i in range(n): a = i / n * TAU; px, pz = x + r * math.cos(a), z + r * math.sin(a); y = on_dome(px, pz); yield 'skin', box((px - 1.3, y - 1.5, pz - 1), (px + 1.3, y + h * (.8 + .3 * ((i * 7) % 3) / 2), pz + 1), hexc('#B9B4A2'), a, .75)
+    """the shell in one light piece. The animal in it is alive, also far away: lb_*_f of lion.py, echo/turtle_body.js"""
+    n = '_far'; OUT.pop(n, None); shell(n, PLATES * 2, (np.r_[3, 5, 7, 9, 11], np.r_[1, 3, 6]), kind='skin', tone=tone); r = OUT.pop(n)['skin']; r[2] = r[0][:, [0, 1]] * SCALE / 40; r[2] = r[2] - np.floor(r[2].min(0)); return r
 # where the parts hang on the shell (travel.js has the same numbers): shoulders [at, yaw, roll, size, side]
 HEAD = [A(80, -9.5, 0)]; TAIL = [A(-83, -10.5, 0)]
 LEGS = [(A(50, -10, 49), -.95, -.16, 1.0, 1), (A(50, -10, -49), .95, -.16, 1.0, -1), (A(-52, -11, 46), -2.25, -.2, .84, 1), (A(-52, -11, -46), 2.25, -.2, .84, -1)]
@@ -276,21 +251,16 @@ def isles():
     for x, y, z, r, c in ((-34, 20, -14, 8, hexc('#F0B23C')), (-20, 20, -10, 6, hexc('#7FAE4A')), (30, 34, -22, 9, hexc('#F0B23C')), (8, 1, 16, 8, hexc('#6FA048')), (-40, 1, 16, 7, hexc('#E58A6A')), (46, 1, 12, 7, hexc('#7FAE4A')), (0, 14, -36, 6, hexc('#7FAE4A')), (22, 1, 28, 5, hexc('#F0B23C'))): yield from tree(x, y, z, r, c)
     for y, r in ((1, 7), (8, 6), (14.5, 5)): yield 'skin', turn([(r, 0), (r, 4.6)], (-10, y, 6), RED * .95, 6); yield 'skin', turn([(r * 1.7, 4.4), (r * .9, 6.4), (0, 8.4)], (-10, y, 6), np.array([hexc('#2F6E6A'), hexc('#3F8A80'), hexc('#58A898')]), 6)
     yield 'glow', box((40, 1, -12), (41.5, 32, -7), A(.86, .97, 1)); yield 'glow', turn([(0, 0), (1.4, 1.2), (0, 3)], (-10, 24, 6), WARM, 5)
-def bellwater(crowns=54):
-    """a green mountain with the split bell tower on its top, a stone ring in a clearing, a river that falls over the edge, and maples"""
-    CREAM, ROOF, GOLD_ = hexc('#F1DCB4'), hexc('#3F7F86'), hexc('#D9A13F'); yield from dome([hexc('#6E9A45'), hexc('#5C8A44'), hexc('#83AC4E'), hexc('#7FA34A'), hexc('#4F7D45'), hexc('#CF6A33'), hexc('#E0A23F')], hexc('#4A6F38'), crowns, 4, ((-12, -6, 12), (36, 20, 10), (20, 47, 3), (8, 28, 3)), hexc('#A9C368'))
-    y = on_dome(-12, -6) - 2; yield from henge(36, 20, 9.0)
-    for s, le in ((-1, -1.2), (1, 1.6)): x = -12 + s * 6.2; yield 'skin', box((x - 4.4, y, -10.4), (x + 4.4, y + 30, -1.6), CREAM, 0, 1.0, (le, 0)); yield 'skin', box((x - 5.2 + le * .6, y + 18, -11.2), (x + 5.2 + le * .6, y + 20.4, -.8), RED); yield 'skin', turn([(8.4, 0), (5.4, 1.6), (1.8, 5.8), (0, 9)], (x + le, y + 34, -6), np.array([ROOF * 1.15, ROOF, ROOF, ROOF * .9]), 6); yield 'skin', box((x + le - 3, y + 30, -9), (x + le + 3, y + 34, -3), RED * .8); yield 'glow', box((x - 1.4, y + 8, -1.7), (x + 1.4, y + 14, -1.1), WARM)
-    P = [(4, 14), (8, 28), (15, 40), (21, 51), (23, 60)]; BANK, MIDDLE = hexc('#4F93A6'), hexc('#A9D6DE'); V, N, C, F = [], [], [], []
-    def band(rows, up):                                                         # rows: [(three points: bank, middle, bank), colours]
-        k = len(V)
-        for q, c in rows: V.extend(q); C.extend(c); N.extend([up] * 3)
-        for i in range(len(rows) - 1):
-            for a in (0, 1): p = k + 3 * i + a; F.extend([(p, p + 3, p + 4), (p, p + 4, p + 1)])
-    band([([A(x + d * (1.5 + .25 * i), on_dome(x, z, 1.6), z) for d in (-1, .15 * (-1) ** i, 1)], [BANK, MIDDLE, BANK]) for i, (x, z) in enumerate(P)], A(0, .8, .6))
-    for x, w, y, z in ((21.6, 1.3, -25, 70.4), (25.0, 1.9, -36, 70.9), (28.4, 1.2, -19, 70.2)):    # it falls over the edge in three veils, each thinner to its end, until only mist is left
-        band([([A(x + (25 - x) * .5 * (1 - u) + d * w * (1 - u ** 1.6), 1 - (1 - y) * u, z - 1.2 * (1 - u)) for d in (-1, 0, 1)], [mix(BANK, hexc('#DCEBF0'), .25 + .75 * u), mix(MIDDLE, hexc('#F1F7F8'), .3 + .7 * u), mix(BANK, hexc('#DCEBF0'), .25 + .75 * u)]) for u in (0, .12, .35, .65, .97)], A(0, .3, .95))
-    yield 'glow', (np.array(V), np.array(N), np.array(C), np.array(F))
+def bellwater():
+    """a green isle with a river, a high shelf, the split bell tower and maples round it"""
+    CREAM, ROOF, GOLD_ = hexc('#F1DCB4'), hexc('#3F7F86'), hexc('#D9A13F'); yield from lawn(hexc('#A3BE66'))
+    for x, z, r, h in ((-24, -16, 27, 15), (32, -20, 24, 27)): yield 'skin', turn([(r * 1.05, 0), (r * .92, h * .7), (r * .8, h), (0, h + 1.2)], (x, 0, z), np.array([STONE * .74, STONE * .96, hexc('#8FB455'), hexc('#A8C868')]), 9, squash=(1, .72))
+    for s, le in ((-1, -1.5), (1, 2)):
+        x = -24 + s * 7.5; yield 'skin', box((x - 5, 15, -21), (x + 5, 62, -11), CREAM, 0, 1.0, (le, 0)); yield 'skin', box((x - 6, 34, -22), (x + 6, 37, -10), RED); yield 'skin', box((x - 6 + le, 61, -22), (x + 6 + le, 64, -10), RED)
+        for a in (-4.4, 4.4): yield 'skin', stick((x + a + le, 64, -16), (x + a + le, 75, -16), .8, RED)
+        yield 'skin', turn([(9.6, 0), (6, 1.8), (2, 6.5), (0, 10)], (x + le, 75, -16), np.array([ROOF * 1.15, ROOF, ROOF, ROOF * .9]), 6); yield 'glow', turn([(0, -6), (3.2, -5.6), (2, -2), (0, 0)], (x + le, 74, -16), GOLD_, 6); yield 'glow', box((x - 1.6, 44, -11.2), (x + 1.6, 50, -10.6), WARM)
+    for x, z, r in ((-8, 26, 9), (8, 18, 8), (18, 6, 7)): yield 'glow', turn([(r, 1.9), (0, 2.7)], (x, 0, z), hexc('#8FD3D6'), 9, squash=(1, .7))
+    for x, y, z, r, c in ((42, 1, 14, 9, hexc('#D9622F')), (30, 1, 22, 7, hexc('#E9A23B')), (54, 1, 2, 7, hexc('#C24A26')), (36, 27, -20, 7, hexc('#E9A23B')), (-46, 1, 14, 8, hexc('#7FAE4A')), (-56, 1, -6, 6, hexc('#D9622F'))): yield from tree(x, y, z, r, c)
 def skerry():
     """a pale coast with a bay, rows of basalt columns, and between them the back of something that sleeps"""
     ROCK, HIDE_, SEA_ = hexc('#6C7488'), hexc('#4E8C86'), hexc('#7FCBD2'); yield from lawn(hexc('#C9C08C'))
@@ -351,5 +321,4 @@ def jetty():
 if __name__ == '__main__':
     dst = [a for a in sys.argv[1:] if not a.startswith('--')][0]          # the shell from near is made by scute.py, the body by lion.py; head(), arm(), paw() and tail() are the old stiff ones, no longer in the pack
     for k, tone, f in (('isles', hexc('#8FA45A'), isles), ('castle', hexc('#A9B4C8'), castle), ('haunt', hexc('#6C7488'), haunt), ('fair', hexc('#D49A7C'), fair), ('peak', hexc('#5E6878'), peak), ('bellwater', hexc('#93A862'), bellwater), ('skerry', hexc('#7C97A0'), skerry)): far(k, tone, f)
-    for kind, (V, N, C, T) in bellwater(0): put('lt_hull_bellwater', kind, V, N, C, T, uv=V[:, :2] / 40)         # without its trees: echo/turtle_forest.js sets better ones on it when the ship passes close by
     boat(); jetty(); write(dst)
