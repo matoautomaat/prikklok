@@ -34,7 +34,7 @@ The village and the temple are resting places on the way, not main places: from 
 The shortest way there is (walk, one jump up, drop up to 7 m; the measuring tool of the world architect): wharf → Croaker 46 s, wharf → Spire Bay 47 s, Croaker → Beds 54 s, Beds → Plough 45 s, Plough → Bellhart 63 s, wharf → Bellhart 168 s.
 Going back is quicker, because you may jump down: Bellhart → wharf 111 s on foot. The rail and the roofs are quicker still. Beds → Croaker is 31 s that way.
 
-Every 15 to 20 s something small. Eleven things to discover are laid down (`FOUND` in `places/bellwater_country.js`): bench, nest, flock, cave, wreck, harp, ruin, spring, tree and two gates.
+Every 15 to 20 s something small. Twelve things to discover are laid down (`FOUND` in `places/bellwater_country.js`): bench, nest, flock, cave, wreck, harp, ruin, spring, tree, two gates and, on the shore of the Reed Lakes, the sunken shrine (level 8).
 
 Monsters: 21 homes, 19 of them with a round of 2.2 m or more, so the packs of two to five (`claude/w-demons`, not in here yet) come by themselves when that branch is joined, bigger where the levels are higher.
 
