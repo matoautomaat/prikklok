@@ -9,8 +9,9 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createDrawing, NB, ROW, DATA } from './folk_draw.js';
 import { createDragons } from './folk_dragon.js';
 import { MOVES, LOOKS, FACES, MOODS, G, NG, FIRM, GRIPS, LONG } from './folk_moves.js';
+const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // SPEED: the one of Math is slow on every phone
 
-const { sin, cos, sqrt, min, max, abs, PI, exp, hypot, floor, atan2 } = Math, TAU = PI * 2, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), near = a => ((a + PI) % TAU + TAU) % TAU - PI, ease = t => t * t * (3 - 2 * t);
+const { sin, cos, sqrt, min, max, abs, PI, exp, floor, atan2 } = Math, TAU = PI * 2, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), near = a => ((a + PI) % TAU + TAU) % TAU - PI, ease = t => t * t * (3 - 2 * t);
 export const KINDS = Object.keys(LOOKS);
 // ------------------------------------------------------------------ sums with turns: nine numbers, three columns after each other
 const mat = () => new Float64Array(9);
@@ -33,7 +34,7 @@ async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
   const bodies = new Map();
   function body(key) {
     let K = bodies.get(key); if (K) return K; const REST = D.extras.folk[key].rest, dist = (a, b) => hypot(...[0, 1, 2].map(i => REST[I[b]][i] - REST[I[a]][i])), sub = (a, b) => [0, 1, 2].map(i => REST[I[a]][i] - REST[I[b]][i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    K = { REST, parts: !!D.extras.folk[key].face, lids: D.extras.folk[key].face === 'lids' ? 2 : D.extras.folk[key].lids ? 1 : 0 /* painted eyes: a piece of skin comes over them (1: tales3d.py; 2: a somewhat wider mouth too) */, L1: dist('ual', 'fal'), L2: dist('fal', 'hal'), K1: dist('thl', 'shl'), K2: dist('shl', 'ftl'), LIMB: {}, LEG: {}, hip: REST[0][1], ankle: REST[I.ftl][1], wide: D.extras.folk[key].wide ?? REST[I.ftl][0] }; K.arm = (K.L1 + K.L2) / STD.arm; K.leg = (K.K1 + K.K2) / 0.761; K.up = REST[I.head][1] / 1.225;
+    K = { REST, parts: !!D.extras.folk[key].face, lids: D.extras.folk[key].face === 'fair' ? 3 /* eyes shut, a smile and a singing mouth are painted pieces of their own: art/sky/eira_face.py */ : D.extras.folk[key].face === 'lids' ? 2 : D.extras.folk[key].lids ? 1 : 0 /* painted eyes: a piece of skin comes over them (1: tales3d.py; 2: a somewhat wider mouth too) */, L1: dist('ual', 'fal'), L2: dist('fal', 'hal'), K1: dist('thl', 'shl'), K2: dist('shl', 'ftl'), LIMB: {}, LEG: {}, hip: REST[0][1], ankle: REST[I.ftl][1], wide: D.extras.folk[key].wide ?? REST[I.ftl][0] }; K.arm = (K.L1 + K.L2) / STD.arm; K.leg = (K.K1 + K.K2) / 0.761; K.up = REST[I.head][1] / 1.225;
     for (const [s, m] of [['l', 1], ['r', -1]]) { const d = sub('fa' + s, 'ua' + s), e = sub('ha' + s, 'fa' + s); K.LIMB[s] = [back(mat(), frame(mat(), ...d, ...cross(d, [0, 0, 1]))), back(mat(), frame(mat(), ...e, ...cross(e, [0, 0, 1]))), back(mat(), frame(mat(), ...e, -0.766 * m, -0.643, 0))]; K.LEG[s] = [['shl', 'thl'], ['ftl', 'shl']].map(([a, b]) => { const q = sub(a.slice(0, 2) + s, b.slice(0, 2) + s); return back(mat(), frame(mat(), ...q, ...cross([0, 0, 1], q))); }); }
     bodies.set(key, K); return K;
   }
@@ -75,18 +76,19 @@ async function folk_({ w, look = w.look, kinds = KINDS, pack }) {
     const lids = P.K.lids, arch = f[1] > 0.5, open = f[5] > 0.14, lid = P.blink < 0.11 ? 0.05 : clamp(f[0], 0.05, 1.2), h = I.head, r = R[h], a = REST[h], s = X[h], kx = big * (1 + sq * 0.10), ky = big * (1 - sq * 0.16);
     for (const n of FB) {
       const b = I[n], q = REST[b], dx = (q[0] - a[0]) * kx, dy = (q[1] - a[1]) * ky + (n === 'brow' ? f[6] * 0.007 : 0), dz = (q[2] - a[2]) * kx, o = X[b]; o[0] = s[0] + r[0] * dx + r[3] * dy + r[6] * dz; o[1] = s[1] + r[1] * dx + r[4] * dy + r[7] * dz; o[2] = s[2] + r[2] * dx + r[5] * dy + r[8] * dz; R[b].set(r);
-      const [x, y] = lids ? /* a painted face: lids over the eyes, an open mouth over the smile */ (n === 'eyes' ? (P.blink < 0.11 || f[0] < 0.3 ? [1, 1] : [0, 0]) : n === 'talk' && open ? (lids === 2 ? [f[4] + 0.12, f[5] + 0.1] : [f[4], f[5]]) : [0, 0]) : n === 'eyes' ? (arch ? [0, 0] : [1, lid]) : n === 'joy' ? (arch ? [1, clamp(f[1], 0.6, 1)] : [0, 0]) : n === 'smile' ? (open ? [0, 0] : [f[2], f[3]]) : n === 'talk' ? (open ? [f[4], f[5]] : [0, 0]) : [1, 1]; write(P, b, kx * x, ky * y, kx * (y ? 1 : 0));
+      const [x, y] = lids ? /* a painted face: lids over the eyes, an open mouth over the smile */ (n === 'eyes' ? (P.blink < 0.11 || f[0] < 0.3 ? [1, 1] : [0, 0]) : n === 'talk' && open && lids === 3 ? [0.90 + 0.14 * f[4], 0.62 + 0.55 * f[5]] : n === 'smile' && lids === 3 && !open && f[2] > 1.06 ? [1, 1] : n === 'talk' && open ? (lids === 2 ? [f[4] + 0.12, f[5] + 0.1] : [f[4], f[5]]) : [0, 0]) : n === 'eyes' ? (arch ? [0, 0] : [1, lid]) : n === 'joy' ? (arch ? [1, clamp(f[1], 0.6, 1)] : [0, 0]) : n === 'smile' ? (open ? [0, 0] : [f[2], f[3]]) : n === 'talk' ? (open ? [f[4], f[5]] : [0, 0]) : [1, 1]; write(P, b, kx * x, ky * y, kx * (y ? 1 : 0));
     }
   }
   // ---------------------------------------------------------------- one figure, one moment
   const swing = (a, i, to, firm, dt, soft = 0.55) => { a.v[i] += ((to - a.p[i]) * firm - a.v[i] * 2 * soft * sqrt(firm)) * dt; a.p[i] += a.v[i] * dt; return a.p[i]; };
   function hand(g, side, x, y, z, grip, bend) { const o = side ? G.L : G.R, m = side ? -1 : 1, q = GRIPS[grip] || GRIPS.hang; g[o] = x * m; g[o + 1] = y; g[o + 2] = z; for (let j = 0; j < 6; j++) g[o + 3 + j] = q[j] * (j % 3 ? 1 : m); g[side ? G.fL : G.fR] = bend ?? q[6]; } // x: to the middle is plus, for both
   const tool = { hand, clamp, ease, near };
+  const SIDES = [G.R, G.L], CLOSED = [[0, 0.99, 0.12, 0.1, 0.25, 0.95], [0, 0.99, 0.12, -0.1, 0.25, 0.95]];
   function pose(P, dt) {
     const g = P.g, k = P.c, v = P.v, K = P.K, L = P.L, kind = P.kind; REST = K.REST; M = D.rows; at0 = P.slot * ROW * 4; P.t += dt * P.speed; P.life += dt;
     // 1 what does it want
     g.fill(0); g[G.eyes] = 1; g[G.swing] = 1; g[G.big] = 1; const stand = MOVES[kind] || MOVES.any; (stand.base || MOVES.any.base)(P, g, P.life, tool); const f = stand[P.move] || MOVES.any[P.move]; P.quick = 1; P.face = null; if (f) f(P, g, P.t, tool); if ((P.end && P.was === 'sit') || P.seated) { g[G.sit] = 1; g[G.up] = min(g[G.up], 0.02); g[G.lean] *= 0.6; } // who sits stays seated when he waves or eats
-    { const rn = (P.move === 'idle' || P.move === 'walk') && g[G.swing] > 0.3 ? clamp((hypot(P.vx, P.vz) / P.size - 1.9) / 1.1, 0, 1) : 0; if (rn > 0) { g[G.lean] += 0.13 * rn; for (const o of [G.R, G.L]) { const c = [0, 0.99, 0.12, o === G.R ? 0.1 : -0.1, 0.25, 0.95]; for (let j = 1; j < 6; j++) g[o + j] += (c[j] - g[o + j]) * rn; } g[G.fR] += rn * 0.7; g[G.fL] += rn * 0.7; } } // running: elbows bent, hands closed
+    { const rn = (P.move === 'idle' || P.move === 'walk') && g[G.swing] > 0.3 ? clamp((hypot(P.vx, P.vz) / P.size - 1.9) / 1.1, 0, 1) : 0; if (rn > 0) { g[G.lean] += 0.13 * rn; for (const o of SIDES) { const c = o === G.R ? CLOSED[0] : CLOSED[1]; for (let j = 1; j < 6; j++) g[o + j] += (c[j] - g[o + j]) * rn; } g[G.fR] += rn * 0.7; g[G.fL] += rn * 0.7; } } // running: elbows bent, hands closed
     if (P.end && P.t > P.end) { const then = P.then, m = P.was; P.end = 0; P.then = null; P.play(m); then?.(); }
     if (P.eye) { const dx = P.eye[0] - P.x, dz = P.eye[2] - P.z, d = hypot(dx, dz), y = near(atan2(dx, dz) - P.yaw), up = atan2(P.eye[1] - (P.y + REST[I.head][1] * P.size), max(0.3, d)); if (abs(y) < 2.0) { const q = clamp(y, -1.25, 1.25); g[G.hy] = g[G.hy] * 0.3 + q * 0.72; g[G.twist] += q * 0.28; g[G.hp] = g[G.hp] * 0.5 - clamp(up, -0.6, 0.6) * 0.8; } }
     // 2 it goes there like on a spring

@@ -2,7 +2,7 @@
 // and never an older one after a newer one; nothing tells you where her home is before you had time to find it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { QUESTS, cardOf, plain, questAt } from '../../web/sky/echo/rules/quests.js';
+import { HOME, QUESTS, cardOf, plain, questAt } from '../../web/sky/echo/rules/quests.js';
 import { DAY, FOLLOW } from '../../web/sky/echo/rules/snow.js';
 import { GIANT } from '../../web/sky/echo/rules/giants.js';
 
@@ -10,7 +10,7 @@ const Q = QUESTS[0], T = 1e12, at = (snow, o = {}) => { const told = new Set(o.t
 
 test('the present step is read from the story', () => {
   assert.equal(step(null), 'seek'); assert.equal(step(null, { told: ['sn.hint'] }), 'foe'); assert.equal(step({ key: 1 }), 'cage'); assert.equal(step({ e: 1, el: FOLLOW }), 'pal'); assert.equal(step({ e: 1, el: 400, b: 1 }), 'home');
-  assert.equal(step({ e: 2, b: 2 }), 'home', 'she went ahead: you still have to find it'); assert.equal(step({ e: 2, b: 2 }, { areas: ['rime'] }), 'song'); assert.equal(step({ n: 1, e: 2, b: 2, until: T + 5 }), 'done'); assert.equal(step({ n: 1 }), 'done', 'melted: still done');
+  assert.equal(step({ e: 2, b: 2 }), 'home', 'she went ahead: you still have to find it'); assert.equal(step({ e: 2, b: 2 }, { areas: [HOME] }), 'song'); assert.equal(step({ n: 1, e: 2, b: 2, until: T + 5 }), 'done'); assert.equal(step({ n: 1 }), 'done', 'melted: still done');
   assert.equal(step({ n: 1, until: T - DAY }), 'done'); assert.equal(step({ n: 1, key: 1 }), 'done', 'once more is no new quest'); assert.equal(questAt(Q, { ...at(null), s: { tales: {} } }), null, 'not before your first animal');
 });
 test('the snowman first: his step is ticked, the present one stays the mountain', () => { const v = questAt(Q, at({ b: 1, bl: 100 })); assert.equal(v.steps[v.n].id, 'seek'); assert.equal(v.steps.find(s => s.id === 'pal').done, true); });
@@ -25,4 +25,7 @@ test('what a hint says, and when', () => {
 });
 test('every text in two languages, and nobody says her name before the end', () => {
   for (const q of QUESTS) { const l = [q.title, ...Object.values(q.cards), ...q.steps.map(s => s.text)]; for (const o of l) { assert.equal(o.length, 2); assert.match(o[0], /^[\x20-\x7e]+$/); assert.match(o[1], /[\u4e00-\u9fff]/); } assert.ok(l.filter(o => o !== q.cards.end).every(o => !/Eira|霜澜/.test(o.join()))); }
+});
+test('the place of her home is one that the land really has: there the step is done', async () => {
+  const C = (await import('../../web/sky/places/skerry.js')).makeCourse(); assert.ok(C.areas.some(a => a.key === HOME)); assert.equal(C.areaAt(-54, -20).key, HOME, 'where she stands and sings');
 });

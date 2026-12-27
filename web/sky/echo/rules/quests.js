@@ -11,6 +11,7 @@ export const FAR_BELOW = 6, PLAIN = 300; // levels under a foe: then we say how 
 export const plain = s => s.e === 2 || s.e === 1 && s.el <= FOLLOW - PLAIN; // she remembers more now, or she went ahead
 const snow = c => fresh(c.s.tales?.snow, c.now), FOE = 43;
 
+export const HOME = 'sk_rime'; // the Rime Flats, as the land calls them (places/skerry.js)
 export const QUESTS = [{
   id: 'snow', sign: 'snow', title: ['A princess is lost', '走失的公主'],
   cards: { begin: ['A princess is lost', '有位公主不见了'], free: ['The princess is free', '公主自由了'], end: ['Princess Eira is home', '霜澜公主回家了'] },
@@ -18,7 +19,7 @@ export const QUESTS = [{
   read(c) {
     const s = snow(c), up = isStanding(s, c.now), all = up || s.n > 0; // done once is done, also when the ice has gone back to the sea
     const free = s.e > 0, key = free || s.key > 0, seen = key || c.told('sn.hint');
-    return { all, done: [seen, key, free, s.b > 0, s.e === 2 && c.areas.includes('rime'), false].map(q => all || q), moment: all ? 'end' : free ? 'free' : 'begin' };
+    return { all, done: [seen, key, free, s.b > 0, s.e === 2 && c.areas.includes(HOME), false].map(q => all || q), moment: all ? 'end' : free ? 'free' : 'begin' };
   },
   steps: [
     { id: 'seek', text: ['Search the Giants\' Mountain', '去巨兽山找找'], sub: c => (c.level < FOE - FAR_BELOW ? ['Somebody hums there, high above a bull. Strong foe: level 43. Friends can help.', '牛将的头顶上，有人在哼歌。强敌：43级，可以叫朋友帮忙。'] : ['Somebody hums there, high above a bull.', '牛将的头顶上，高高的地方，有人在哼歌。']) },

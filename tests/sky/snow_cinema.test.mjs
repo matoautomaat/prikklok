@@ -1,7 +1,7 @@
-// The cinema of the snow quest: one card after her song, an ice screen that stays, a button on her page; the film is fetched only when chosen, in pieces as an iPhone asks, and a line that breaks costs nothing.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { createRequire } from 'node:module'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+// The cinema of the snow quest: an ice screen that stays, a button on her page; the film is fetched only when chosen or when it comes by itself (snow_cinema_story.test.mjs), in pieces as an iPhone asks.
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import { WORDS } from '../../web/sky/echo/snow/texts.js'; import { FILES } from '../../web/sky/files.js'; import { PLACES, SCREEN, inFoot } from '../../web/sky/echo/snow/places.js'; import { PLUMS } from '../../web/sky/echo/snow/plants.js'; import { H } from '../../web/sky/echo/snow/places.js'; import { solids } from '../../web/sky/echo/snow/castle_plan.js'; import { createProfile } from '../../web/sky/profile.js';
-const ROOT = fileURLToPath(new URL('../../web/', import.meta.url)), read = f => fs.readFileSync(ROOT + f, 'utf8'), wait = ms => new Promise(r => setTimeout(r, ms));
+import { ROOT, SIZES, before, chromium, game, playing, press, serve, wait } from './snow/cinema_page.mjs'; const read = f => fs.readFileSync(ROOT + f, 'utf8');
 
 test('the film stands in no list of what is fetched beforehand', () => {
   assert.ok(FILES['film/eira.mp4'] && FILES['film/eira.jpg'], 'its version is known');
@@ -19,26 +19,7 @@ test('words in both languages, and the screen stands free', () => {
 });
 test('seen once stays in the save that there already is', () => { const m = new Map(), box = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) }, a = createProfile('x', box); assert.ok(!a.told('sn.cinema')); a.tell('sn.cinema'); a.flush?.(); return wait(1200).then(() => assert.ok(createProfile('x', box).told('sn.cinema'))); });
 
-// ---- in the page, with fingers. The server gives pieces (206), and can hold them back or break off
-const T = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', mp4: 'video/mp4' };
-function serve() {
-  const S = { film: [], mode: 'good', open: new Set() }, srv = http.createServer((q, s) => {
-    const u = new URL(q.url, 'http://x'), f = path.join(ROOT, path.normalize(decodeURIComponent(u.pathname))), type = T[f.split('.').pop()] || 'application/octet-stream'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } const size = fs.statSync(f).size;
-    if (!f.endsWith('.mp4')) { s.writeHead(200, { 'content-type': type, 'content-length': size }); return fs.createReadStream(f).pipe(s); }
-    const m = /bytes=(\d+)-(\d*)/.exec(q.headers.range || ''), a = m ? +m[1] : 0, b = m && m[2] ? Math.min(size - 1, +m[2]) : size - 1; S.film.push({ range: q.headers.range, v: u.searchParams.get('v'), mode: S.mode }); if (S.mode === 'gone') return s.destroy();
-    s.writeHead(m ? 206 : 200, { 'content-type': type, 'accept-ranges': 'bytes', 'content-length': b - a + 1, ...(m && { 'content-range': `bytes ${a}-${b}/${size}` }) }); S.open.add(s); s.on('close', () => S.open.delete(s)); if (S.mode === 'silent') return s.flushHeaders();
-    fs.createReadStream(f, { start: a, end: S.mode === 'short' ? Math.min(b, a + 900000) : b }).on('end', () => { if (S.mode === 'short') setTimeout(() => s.destroy(), 200); }).pipe(s, { end: S.mode !== 'short' });
-  }); return new Promise(r => srv.listen(0, '127.0.0.1', () => r(Object.assign(S, { port: srv.address().port, end: () => { for (const s of S.open) s.destroy(); srv.close(); srv.closeAllConnections?.(); } }))));
-}
-let chromium = null; try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { /* no browser here */ }
-const SIZES = [[844, 390], [390, 844]], only = process.env.SNOW_SHOTS;
-async function game(S, [width, height], snow, lang = 'en') {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), bad = []; p.on('pageerror', e => bad.push(e.message));
-  await p.goto(`http://127.0.0.1:${S.port}/sky/play.html?place=skerry&tier=low&hour=.4&weather=clear&lang=${lang}&combat=0&snow=${snow}`); await p.waitForFunction(() => window.__sky && __sky.state === 'play' && __sky.parts.snow?.conductor, null, { timeout: 170000 });
-  return { b, p, bad, near: id => p.waitForFunction(id => __sky.parts.snow.conductor.near?.id === id && __sky.parts.snow.conductor.cinema, id, { timeout: 90000 }), shot: n => only && p.screenshot({ path: `${only}/${n}_${width}.png` }), frames: () => p.evaluate(() => __sky.w.renderer.info.render.frame), v: () => p.evaluate(() => { const v = document.querySelector('.cine video'); return v && { t: v.currentTime, paused: v.paused, muted: v.muted, inline: v.playsInline, w: v.videoWidth, h: v.videoHeight, cls: v.parentNode.className }; }) };
-}
-const press = (p, w) => p.waitForFunction(w => { const o = __sky.offer; if (o?.label !== w) return false; __sky.act(); return true; }, w, { timeout: 170000 }); // an animal of yours beside you may have the button first
-const before = p => p.evaluate(({ x, z, yaw }) => __sky.set(x + Math.sin(yaw) * 1.6, 1, z + Math.cos(yaw) * 1.6, yaw + Math.PI), SCREEN), playing = p => p.waitForFunction(() => { const v = document.querySelector('.cine video'); return v && v.currentTime > .4 && !v.paused; }, null, { timeout: 40000 });
+// ---- in the page, with fingers
 
 for (const size of SIZES) test(`with fingers at ${size.join('x')}: the ice screen, sound from the tap, pause, the cross, and the game goes on`, { skip: !chromium && 'no Playwright', timeout: 400000 }, async () => {
   const S = await serve(); let g; try {
@@ -56,20 +37,5 @@ test('no connection, a line that breaks and a line that says nothing: try again 
   const S = await serve(); let g; try {
     g = await game(S, SIZES[1], 'gone', 'zh'); const { p } = g, lost = ms => p.waitForSelector('.cine.is-lost .cine-n', { timeout: ms }), again = async () => { const b = await p.locator('.cine-n').boundingBox(); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); }; await before(p); await g.near('cinema'); await wait(400);
     S.mode = 'gone'; await press(p, WORDS.b_film[1]); await lost(30000); assert.equal(await p.locator('.cine-n').textContent(), WORDS.try_film[1]); await g.shot('lost'); S.mode = 'silent'; await again(); await wait(1500); assert.ok((await g.v()).cls.includes('is-wait')); await g.shot('wait'); await lost(30000); S.mode = 'short'; await again(); await playing(p); S.mode = 'gone'; await lost(90000); const t = (await g.v()).t; assert.ok(t > 1, 'it had begun'); S.mode = 'good'; await again(); await p.waitForFunction(t => { const v = document.querySelector('.cine video'); return !v.paused && v.currentTime > t - .5 && v.currentTime < t + 60; }, t, { timeout: 40000 }); assert.ok(!(await g.v()).cls.includes('is-lost')); assert.deepEqual(g.bad, []);
-  } finally { await g?.b.close(); S.end(); }
-});
-const sings = p => p.evaluate(({ x, z }) => __sky.set(x, 1, z, 3), PLACES.open).then(() => p.waitForFunction(() => __sky.parts.snow.conductor.cinema, null, { timeout: 90000 })).then(() => press(p, WORDS.b_rise[0])), story = p => p.waitForFunction(() => __sky.parts.snow.conductor.film?.on, null, { timeout: 90000 });
-for (const size of SIZES) test(`the painted film comes first, then the story film, then the palace; and the button on her page, at ${size.join('x')}`, { skip: !chromium && 'no Playwright', timeout: 600000 }, async () => {
-  const S = await serve(); let g; try {
-    g = await game(S, size, 'rise'); const { p } = g; await sings(p); await playing(p); await g.shot('first'); const a = await p.evaluate(() => { const c = __sky.parts.snow.conductor, v = document.querySelector('.cine video'); return { muted: v.muted, film: !!c.film, solids: c.solids.length, card: !!document.querySelector('.cine-v') }; }); assert.deepEqual([a.muted, a.film, a.card], [false, false, false]); assert.ok(S.film.length > 0); assert.ok(a.solids < 100, 'no palace before her song');
-    const c = await p.locator('.cine-x').boundingBox(); await p.touchscreen.tap(c.x + 22, c.y + 22); await story(p); await wait(1500); await p.evaluate(() => __sky.parts.snow.conductor.film.skip()); await p.waitForFunction(() => !__sky.parts.snow.conductor.film && __sky.parts.snow.conductor.solids.length > 100, null, { timeout: 60000 }); await wait(1500); assert.equal(await p.locator('.cine-v, .cine').count(), 0, 'no second film and no card after it');
-    await p.evaluate(async () => { const { createStory } = await import('./echo/tales/book.js'), g = window.__sky; window.__book = createStory({ ui: g.ui, t: g.t, store: g.store, told: k => g.save.told(k), audio: null, save: g.save, rest: on => { window.__rest = on; } }); window.__book.open('ice'); }); await p.waitForSelector('.st-film', { timeout: 20000 }); await wait(500); await g.shot('page'); const b = await p.locator('.st-film').boundingBox(); assert.ok(b.y + b.height <= size[1] && b.height >= 44, 'the button can be reached'); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await playing(p); assert.equal(await p.evaluate(() => window.__rest), true);
-    const x = await p.locator('.cine-x').boundingBox(); await p.touchscreen.tap(x.x + 22, x.y + 22); await wait(600); assert.equal(await p.evaluate(() => window.__rest), false); assert.ok(await p.locator('.st-film').count(), 'back on the page'); await p.evaluate(() => window.__book.close()); assert.deepEqual(g.bad, []);
-  } finally { await g?.b.close(); S.end(); }
-});
-for (const size of SIZES) test(`no line, or the phone refuses: a calm card, and the story goes on, at ${size.join('x')}`, { skip: !chromium && 'no Playwright', timeout: 600000 }, async () => {
-  const S = await serve(); let g; try {
-    S.mode = 'gone'; g = await game(S, size, 'rise'); const { p } = g; await sings(p); await p.waitForSelector('.cine-v.is-on', { timeout: 60000 }); await wait(900); await g.shot('card'); const box = await p.locator('.cine-c').boundingBox(); assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= size[0] && box.y + box.height <= size[1], 'the card fits'); assert.deepEqual(await p.locator('.cine-c button').allTextContents(), [WORDS.b_film[0], WORDS.b_later[0]]); assert.ok(await p.evaluate(() => document.querySelector('.cine-c img').naturalWidth > 100));
-    const later = await p.locator('.cine-c button').nth(1).boundingBox(); await p.touchscreen.tap(later.x + 20, later.y + 20); await story(p); assert.equal(await p.locator('.cine-v, .cine').count(), 0); assert.deepEqual(g.bad, []);
   } finally { await g?.b.close(); S.end(); }
 });
