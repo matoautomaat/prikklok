@@ -12,6 +12,8 @@ import { createHome } from '../../web/sky/echo/home.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { THINGS } from '../../web/sky/echo/rules/core.js';
 
+// The clock of these tests is the time in the game. What the packs do goes by the clock (wild.js), so with the real one the result hung on the minute at which you ran them.
+let now = 1.8e12; Date.now = () => now;
 const DT = 1 / 60, LONG = { hop: 0.62, call: 1.5, happy: 1.35, eat: 2.2, look: 1.7, play: 2.5, wake: 1.5 };
 const isles = () => { const C = makeCourse({}); poseCourse(C, 0); return C; };
 function creatures() { // beasts.js without a picture
@@ -22,7 +24,7 @@ function creatures() { // beasts.js without a picture
 }
 function stage(at, tier = 'medium') {
   const C = isles(), beasts = creatures(), me = { ...(at || C.start), vx: 0, vz: 0 }, W = { ev: [], t: 0 }, w = { tier, camera: null, fx: { burst() {} }, scene: { add() {}, remove() {} } }, nav = createNav(C), S = { C, beasts, me, W, w, nav, parts: [], t: 0,
-    run(sec, each) { for (let i = 0; i < sec * 60; i++) { S.t += DT; beasts.update(DT); for (const p of S.parts) p.update(DT, S.t); W.ev.length = 0; each?.(); } me.vx = me.vz = 0; },
+    run(sec, each) { for (let i = 0; i < sec * 60; i++) { S.t += DT; now += DT * 1000; beasts.update(DT); for (const p of S.parts) p.update(DT, S.t); W.ev.length = 0; each?.(); } me.vx = me.vz = 0; },
     walk(x, z, v, each) { const n = Math.max(1, Math.round(Math.hypot(x - me.x, z - me.z) / v * 60)), dx = (x - me.x) / n, dz = (z - me.z) / n; for (let i = 0; i < n; i++) { me.x += dx; me.z += dz; me.vx = dx * 60; me.vz = dz * 60; const f = nav.floor(me.x, me.z, me.y + 0.6); if (f > -1e9) me.y = f; S.run(DT, each); me.vx = dx * 60; me.vz = dz * 60; } me.vx = me.vz = 0; } };
   return S;
 }
@@ -41,7 +43,7 @@ test('the wild ones: only a few at once, on their feet; a curious one comes when
   // more of them live here now and some are busy with each other: most of the curious ones still come to look
   const curious = w => [...w.list.values()].filter(q => q.B && q.temper.bold > 0.3 && q.pose !== 'sleep').map(q => q.wild.id), seen = curious(wild).length; let came = 0, asked = 0; assert.ok(seen >= 2); wild.dispose(); assert.equal(nav.bodies.length, 0);
   const visit = (S, w, id) => { const q = w.list.get(id), { me } = S; me.x = q.b.x + 9; me.z = q.b.z; me.y = q.b.y; S.walk(q.b.x + 4, q.b.z, 1.2); S.run(16); return far(q, me) < 3.2; }; let one = null;
-  const field = at => { const T = stage(), w = createWild({ ...T, sky: () => ({ phase: 'morning', weather: 'clear' }) }); T.parts.push(w); w.set(wildsAt(at, C.homes)); T.run(40); return [T, w]; };
+  const field = at => { now = at; const T = stage(), w = createWild({ ...T, sky: () => ({ phase: 'morning', weather: 'clear' }) }); T.parts.push(w); w.set(wildsAt(at, C.homes)); T.run(40); return [T, w]; };
   for (let k = 0; k < 8; k++) { const at = 1.8e12 + k * 420000, [, f] = field(at), ids = curious(f); f.dispose(); for (const id of ids) { const [T, w] = field(at); asked++; if (w.list.get(id)?.B && visit(T, w, id)) { came++; one ||= { id, at }; } w.dispose(); } } // PACKS: of one moment only two or three are curious, so eight moments
   assert.ok(asked >= 10 && came * 2 >= asked, `${came} of ${asked} came to look`);
   const [T, w] = field(one.at); assert.ok(visit(T, w, one.id)); assert.ok(w.near?.wild.id); const o = w.list.get(one.id);
