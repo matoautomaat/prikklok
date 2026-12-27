@@ -33,3 +33,6 @@ test('who asks again for "all of it" gets the whole form once, never the simpler
   const busy = new THREE.PlaneGeometry(1, 1, 100, 100); for (const _ of simplify(busy)) keep(busy); assert.ok(busy.userData.lite.forms.length, 'drawn while its forms are being made: they still come'); const plain = new THREE.PlaneGeometry(1, 1); keep(plain); assert.equal(plain.drawRange.count, Infinity);
   const s = text('echo/resto_house.js'); assert.match(s, /\[q\.g\.shiny, cars\], \[q\.g\.leaves, knots\]/, 'the cars and the leaves are drawn from a place in their list'); assert.match(text('echo/unseen.js'), /if \(!group\) keep\(g\);/);
 });
+test('a shape without a list of corners may be drawn while its simpler forms are still being made: no picture is lost', async () => {
+  const { keep } = await import('../../web/sky/echo/lighter.js'), g = new THREE.PlaneGeometry(9, 9, 60, 60).toNonIndexed(); let seen = 0; for (const _ of simplify(g)) if (!g.index) { assert.ok(g.userData.lite.full > 0); keep(g); seen++; } assert.ok(seen > 0, 'it was drawn in between'); keep(g); assert.ok(g.index && g.userData.lite.forms.length, 'and the forms still come');
+});
