@@ -35,7 +35,7 @@
   The hum is the voice of the same recording, taken out with Demucs (MIT).
 - **The Forest Awakes 《林子醒了》** (`art/sky/music/rose_song_original.mp3`, in the game `web/sky/assets/rose/song.mp3`), the song of the second film of the Hundred-Year Night: made with a paid music generator for this game, own words.
   Drop, wind, birds and swell under it are ours (`art/sky/music/rose_song.py`).
-- **The sound of the Hundred-Year Night** (`web/sky/assets/rose/`): our own music for the awake day, on the chorus of that song and Elowen's lullaby, made by `art/sky/rose_sound/`, played with the recorded orchestra VSCO 2 Community Edition
+- **The sound of the Hundred-Year Night** (`web/sky/assets/rose/`): our own music for the awake day, on the chorus of that song and Elowen's lullaby, and the sound of the film The Last Guest (`guest.mp3`), made by `art/sky/rose_sound/`, played with the recorded orchestra VSCO 2 Community Edition
   (Versilian Studios, CC0). Birds, water, wind, bees, clocks, thread, candle, ghosts and drops are real recordings, all CC0 or Public Domain Mark. Every recording, with its maker, page and licence: [`ROSE-SOUND-SOURCES.md`](ROSE-SOUND-SOURCES.md).
 - **Coral Nights** (`web/sky/assets/music/coral_nights.mp3`), the track of the DJ on Coral Beach: our own melody, chords, rhythm and sounds, all worked out
   by `art/sky/music/coral_nights.py` (Python with numpy and scipy, packed with ffmpeg). No recordings, no samples and nothing of an existing song; the voices are made by the script too and sing no words.
