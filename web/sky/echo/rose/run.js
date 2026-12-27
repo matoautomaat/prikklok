@@ -3,15 +3,15 @@
 //   createRun(X, { busy, state }) -> { near, view, run, asks, scene, show('film1' | 'film2' | 'both'), K, parts, stop(), update(dt), late(dt), dispose() }
 // One part = one file with create(K); what it has to give back stands at the top of that file. A part that does not come is left out, and the story goes on.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
-import { STEP, awakeAt, isAwake } from '../rules/rose.js';
+import { DAY, STEP, awakeAt, isAwake } from '../rules/rose.js';
 import { isDone } from '../rules/tales.js';
 import { createTalk } from '../tales/talk.js';
 import { createNight } from './night.js';
 import { CHAIR } from './house_plan.js';
 import { PLACES } from './places.js';
 import { WORDS } from './texts.js';
-const { hypot, abs, min, max } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ANSWER = 6, READY = 12, LONG = 110;
-export const FILES = ['forest', 'film1', 'film2', 'dream', 'boss', 'figure', 'sound'];
+const { hypot, abs, min, max } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ANSWER = 6, READY = 12, LONG = 260, WITH = 20_000;
+export const FILES = ['forest', 'film3', 'film1', 'film2', 'dream', 'boss', 'figure', 'sound'];
 const her_ = async w => (await import('../tales/figure.js')).createFigure({ w, look: w.look, id: 'thorn' });
 export function createRun(X, { busy, state, elowen = her_, load = k => import(`./${k}.js`) }) { // the last two: another figure and other parts, for a test
   const { C, w, me, p, ui, store, parts = {} } = X, look = X.look ?? w.look, talk = createTalk({ ui, t: X.t, w, me }), now = () => store.now(), at = () => [+me.x.toFixed(2), +me.z.toFixed(2)], away = q => hypot(me.x - q.x, me.z - q.z);
@@ -51,8 +51,8 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
     if (house || calls || !parts.resto?.story || !stepOf()) return; calls = true; const S = () => part('sound', true);
     Promise.resolve(parts.resto.story({
       step: stepOf, lit: () => state().c, async light(i) { const r = await K.call('light', { at: at(), i }); if (!r.ok) throw new Error(r.why); },
-      async done(n) { if (n === 3) looked = true; if (n !== 6 || state().s !== STEP.chair) return; for (let i = 0; i < 4 && !gone; i++) { const r = await K.call('wake', { at: at() }); if (r.ok) return void show('both'); await nap(2); } sat = true; sorry({ why: 'slow' }); }, // no line: a button lets you try again
-      films: { wings: () => show('film1'), forest: () => show('film2') }, waltz(on) { const o = S(); if (!o || o.stub) return false; o.waltz(on, { at: PLACES.meadow }); return true; },
+      async done(n) { if (n === 3) looked = true; if (n !== 6 || state().s !== STEP.chair) return; for (let i = 0; i < 4 && !gone; i++) { const r = await K.call('wake', { at: at() }); if (r.ok) return void show('all'); await nap(2); } sat = true; sorry({ why: 'slow' }); }, // no line: a button lets you try again
+      films: { wings: () => show('film1'), forest: () => show('film2'), truth: () => show('film3') }, waltz(on) { const o = S(); if (!o || o.stub) return false; o.waltz(on, { at: PLACES.meadow }); return true; },
     })).then(o => { house = o; }).catch(e => { console.warn('sky: rose house', e?.message); }).finally(() => { calls = false; if (!house) wait.house = T + 15; });
   }
   // ------------------------------------------------------------ the steps
@@ -63,24 +63,24 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
     [STEP.candles]() { night.bed(); },
     [STEP.dream]() { night.bed(); part('dream', away(PLACES.bed) < 12 || act?.k === 'dream'); if (!act && (looked || !parts.resto?.story)) into(); }, // first the chair with no name on it
     [STEP.boss]() { part('dream', true); part('sound', true); part('boss', true); night.bed(); if (act) return; if (away(PLACES.arena) < PLACES.arena.r + 4 && me.y > PLACES.arena.y - 6) offers('boss', PLACES.arena, PLACES.arena.r + 2, 'hand', 'b_boss', 'uninvited', boss, 6); else into(); },
-    [STEP.chair]() { for (const q of ['forest', 'film1', 'film2', 'sound']) part(q, true); night.bed(); if (act) return; if (me.y > 20) return void land(PLACES.bed, Math.PI, 2.4); /* you wake up beside her */ part('dream', false); part('boss', false); if (sat) offers('wake', PLACES.kneel, 4, 'heart', 'b_wake', 'name', wake); },
+    [STEP.chair]() { for (const q of ['forest', 'film3', 'film1', 'film2', 'sound']) part(q, true); night.bed(); if (act) return; if (me.y > 20) return void land(PLACES.bed, Math.PI, 2.4); /* you wake up beside her */ part('dream', false); part('boss', false); if (sat) offers('wake', PLACES.kneel, 4, 'heart', 'b_wake', 'name', wake); },
   };
   async function dream() { const D = await come('dream'); if (!D) return sorry({ why: 'slow' }); act = { k: 'dream', o: D }; D.start(async () => { for (let i = 0; i < 8 && !gone; i++) { const r = await K.call('climbed', { at: at() }); if (r.ok) break; if (i === 7) sorry(r); else await nap(2); } /* no line for a moment: you are up there, so it asks again */ const up = !gone && state().s >= STEP.boss; if (up) setTimeout(() => { if (act?.o === D) act = null; }, 2600); return up; }, () => { if (act?.o === D) act = null; }); }
   async function boss() { const O = await come('boss'); if (!O) return sorry({ why: 'slow' }); act = { k: 'boss', o: O }; O.start(async () => { for (let i = 0; i < 40 && !gone && state().s === STEP.boss; i++) await nap(.1); await nap(1); if (act?.o === O) act = null; if (!gone && O.stub && state().s === STEP.boss) R.jump?.('chair'); /* only the page without a server has a jump: ./try.js */ }, () => { if (act?.o === O) act = null; }); }
-  async function wake() { if (!await ask('wake')) return false; sat = false; await show('both'); return true; }
+  async function wake() { if (!await ask('wake')) return false; sat = false; await show('all'); return true; }
   // ------------------------------------------------------------ the films: first film 1, then film 2 in the same picture, and you stand in the land as it is now
   let due = false; // the films are coming: the land waits for them
-  async function show(which) { if (due || scene || gone) return; due = true; try { await films(which); } finally { due = false; } }
-  async function films(which) {
-    const list = which === 'both' ? ['film1', 'film2'] : [which], l = []; for (const k of list) { const o = await come(k); if (o) l.push([k, o]); } if (list.includes('film2')) await come('forest'); await come('sound'); if (gone || scene) return;
+  async function show(which, guest = false) { if (due || scene || gone) return; due = true; try { await films(which, guest); } finally { due = false; } }
+  async function films(which, guest) {
+    const list = which === 'all' ? ['film3', 'film1', 'film2'] /* the truth, she changes, the forest changes */ : [which], l = []; for (const k of list) { const o = await come(k); if (o) l.push([k, o]); } if (list.includes('film2')) await come('forest'); await come('sound'); if (gone || scene) return;
     let began = false; const film_ = async () => {
       began = true; scene = true; talk.stop(); parts.ride?.stop?.(); parts.pack?.aside?.(); parts.carry?.drop?.(true); night.awake(); stands(PLACES.meadow, 0); X.audio?.hush?.(true, 'rose');
-      try { for (const [k, o] of l) { if (gone || !scene) break; film = o; if (k === 'film1') P.forest?.setAwake(0); await new Promise(done => { try { o.play(done); } catch (e) { console.warn('sky: rose ' + k, e?.message); done('end'); } }); film = null; } } finally { over(); }
+      try { for (const [k, o] of l) { if (gone || !scene) break; film = o; if (k !== 'film2') P.forest?.setAwake(0); await new Promise(done => { try { o.play(done, { first: which === 'all' && !guest && state().n < 2, guest }); } catch (e) { console.warn('sky: rose ' + k, e?.message); done('end'); } }); film = null; } } finally { over(); }
     };
     for (let i = 0; i < 200 && !began && !gone; i++) { land(PLACES.you); /* before it: during a scene nobody can be put elsewhere */ await X.show(film_, LONG); if (!began) await nap(.2); } // you were just petting somebody: the films wait for that, they are not lost
     if (!gone) { land(PLACES.you); K.note('awake', 'heart', 5200); }
   }
-  function over() { if (!scene) return; const f = film; film = null; f?.stop?.(); scene = false; k = awakeAt(max(state().until, friend()), now()); P.forest?.setAwake(k); /* also after a skip: the land as it is now, at once */ X.audio?.hush?.(false, 'rose'); P.sound?.stop(!!f); /* told to its end: the last tone rings on */ part('film1', false); part('film2', false); }
+  function over() { if (!scene) return; const f = film; film = null; f?.stop?.(); scene = false; k = awakeAt(max(state().until, friend()), now()); P.forest?.setAwake(k); /* also after a skip: the land as it is now, at once */ X.audio?.hush?.(false, 'rose'); P.sound?.stop(!!f); /* told to its end: the last tone rings on */ for (const q of ['film3', 'film1', 'film2']) part(q, false); }
   // ------------------------------------------------------------ the day: how awake the land is, for you or for a friend who is here with you
   let k = 0, dusk = false;
   function day(s, dt) {
@@ -94,6 +94,10 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
     load('film1').then(m => { if (!gone && m.dress && parts.resto?.told?.day?.her === E) worn = { E, W: m.dress(K, E) }; }).catch(e => { console.warn('sky: rose wings', e?.message); retry = T + 15; }).finally(() => { dressing = false; });
   }
   function friend() { let u = 0; for (const [, f] of parts.friends?.figs || []) u = max(u, f.P?.rose || 0); return u; }
+  // a friend beside you wakes the forest: you see the films with him, when your hands are free
+  const seen = new Set(); function beside() {
+    const t = now(); for (const [, f] of parts.friends?.figs || []) { const u = f.P?.rose || 0; if (u <= t || seen.has(u)) continue; seen.add(u); if (T > 3 && t - (u - DAY) < WITH && hypot(f.P.x - me.x, f.P.z - me.z) < 30 && !act && !night.arms && !night.striking && !busy() && !talk.asks) show('all', true); }
+  }
   function spot(step) { // where the marker points now, or null: the place in quest_place.js
     const s = state(), T = parts.resto?.told?.state, inside = X.cam?.indoors > .5;
     if (step === 'chair') return T?.chair && !T.chair.on ? T.chair : PLACES.kneel;
@@ -106,6 +110,7 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
     stop() { talk.stop(); night.stop(); over(); act?.o.stop(); act = null; },
     update(dt) {
       if (gone) return; T += dt; near = null; const s = state(), quiet = !scene && busy(); talk.update(dt); body(); day(s, dt);
+      if (!scene && !due) beside();
       if (!scene) { if (stepOf() === 'day') { looked = sat = false; night.hide(); /* she is with the others on the lawn: day.js */ for (const q of ['dream', 'boss', 'figure']) part(q, false); } else if (isDone(store.state.tales, 'thorn')) TODO[s.s]?.(s); if (!(wait.house > T)) rooms(); }
       night.update(dt); B?.update(dt); wings(dt); for (const q in P) P[q]?.update?.(dt); for (const q in P) { const o = P[q]?.near; if (o && !(near && near.d <= o.d)) near = o; } if (doing || talk.asks || scene || quiet) near = null;
     },
