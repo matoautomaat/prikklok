@@ -1,6 +1,6 @@
 // The smile and the blink of the painted faces (web/sky/echo/tales/smile.js): her shape stays as it was, nothing of her looks at the corner where the closed eyes are laid.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import zlib from 'node:zlib';
-import { read } from '../../web/sky/echo/folk_draw.js'; import { smiles, wants, FREE } from '../../web/sky/echo/tales/smile.js';
+import { read } from '../../web/sky/echo/folk_draw.js'; import { smiles, wants, FREE } from '../../web/sky/echo/tales/smile.js'; import { FULL, fuller } from '../../web/sky/echo/tales/lids.js';
 const at = p => new URL(`../../web/sky/assets/${p}`, import.meta.url), pack = w => { let b = fs.readFileSync(at(`tales_${w}.pack`)); if (b[0] === 0x1f) b = zlib.gunzipSync(b); return read(new Uint8Array(b)); };
 const sums = q => { const s = []; for (let i = 0; i < q.v; i++) s.push(q.W[i * 4] + q.W[i * 4 + 1] + q.W[i * 4 + 2] + q.W[i * 4 + 3]); return s; };
 for (const w of ['shuo', 'eira', 'una']) test(`${w}: the same shape, and corners of the mouth that can move`, () => {
@@ -17,4 +17,10 @@ test('the closed eyes lie in an empty corner of her picture', () => {
 });
 test('she smiles in your arms, while she waves and when somebody asks, and never by herself', () => {
   assert.equal(wants({ move: 'idle', t: 1 }, 'open'), 0); assert.equal(wants({ move: 'walk', t: 1 }, 'happy'), 0); assert.ok(wants({ cradle: {}, move: 'held', t: 9 }, 'open') > 0); assert.equal(wants({ move: 'wave', t: 1 }, 'open'), 1); assert.equal(wants({ move: 'wave', t: 3 }, 'open'), 0); assert.equal(wants({ move: 'idle', t: 1 }, 'soft'), 1);
+});
+test('the fuller lids: one sheet over each eye, no piece turned round, and nothing else of her moves', () => {
+  for (const w in FULL) { const { extras, parts } = pack(w), old = pack(w).parts[w], q = parts[w], lid = extras.bones.human.findIndex(b => b[0] === 'eyes'), mid = extras.folk[w].rest[lid][0], eyes = [[], []]; for (let i = 0; i < q.v; i++) if (q.J[i * 4] === lid) eyes[q.P[i * 3] > mid ? 0 : 1].push(i);
+    eyes.forEach((l, k) => { assert.equal(l.length, 49); assert.equal(FULL[w][k].length, 4 + 42 * 3); fuller(q, l, FULL[w][k]); }); const own = new Set(eyes.flat()), at = i => [q.P[i * 3], q.P[i * 3 + 1], q.P[i * 3 + 2]]; let n = 0;
+    for (let i = 0; i < q.I.length; i += 3) { if (!own.has(q.I[i])) continue; const [a, b, c] = [0, 1, 2].map(j => at(q.I[i + j])); assert.ok((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0, `${w}: piece ${i / 3} is turned round`); n++; } assert.equal(n, 120);
+    for (let i = 0; i < q.v; i++) if (own.has(i)) assert.ok(Math.abs(q.P[i * 3 + 2] - old.P[i * 3 + 2]) < 0.03, `${w}: far from her face`); else for (let j = 0; j < 3; j++) assert.equal(q.P[i * 3 + j], old.P[i * 3 + j]); }
 });
