@@ -525,7 +525,7 @@ function createSky(U, base, tier, lean) {
   }
 
   let there = 0; const ready = Promise.all([p1, p2, p3, p4]).then(() => { there = 1; return true; });
-  return { group, ready, come() { uni.pic.value = 1; }, part(l) { lands = l || []; for (const b of B0) b.low = undefined; }, rays(l) { spots = l && l.length ? l.map(q => ({ ...q, q: 0 })) : null; }, open(v, up = 0) { if (!v) old ||= scenery(); wide.value = v ? 1 : 0; front.visible = !v; wall.geometry.setDrawRange(0, v ? Infinity : wall.userData.split); for (const m of old?.made || []) m.visible = !v; lift = up; level.value = -40 + up; }, sink(v) { lift = v; level.value = -40 + v; }, way(x, z) { vx = x; vz = z; },
+  return { group, ready, come() { uni.pic.value = 1; }, part(l) { lands = l || []; for (const b of B0) b.low = undefined; }, rays(l) { spots = l && l.length ? l.map(q => ({ ...q, q: 0 })) : null; }, open(v, up = 0) { if (v) wide.value = 1; else old ||= scenery(), wide.value = 0; front.visible = !v; wall.geometry.setDrawRange(0, v ? Infinity : wall.userData.split); for (const m of old?.made || []) m.visible = !v; lift = up; level.value = -40 + up; }, sink(v) { lift = v; level.value = -40 + v; }, way(x, z) { vx = x; vz = z; },
     update(eye, me, dt) { const t = U.time.value; if (there) uni.pic.value = Math.min(1, uni.pic.value + dt * 1.4); shine(me); drift(eye); turns.value.y = t * 0.00035; turns.value.z = -t * 0.0006 + 0.4; const g = tier().sea; if (g !== grade) { grade = g; seaMesh.geometry.dispose(); seaMesh.geometry = seaGrid(g); } },
     dispose() { old?.dispose(); for (const t of [clouds, bank, sea, wisps]) t.dispose(); group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); } };
 }
