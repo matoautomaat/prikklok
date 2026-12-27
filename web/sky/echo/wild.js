@@ -19,6 +19,7 @@ import { skyAt } from './rules/clock.js';
 import { oneOf, LIFE } from './rules/wilds.js';
 import { createOff } from './bands_show.js';
 import { createHerds } from './herd.js'; // PACKS
+import { createLife } from './herd_life.js'; // LIFE
 import { turnOf, diceFor, napOf, nearest, LONG } from './same_wild.js';
 
 const SOON = 86, COME = 60, GONE = 74, FAR = 30, MOST = { high: 10, medium: 8, low: 6 }; // metres: get the model, appear, disappear; how many at once
@@ -59,13 +60,14 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   function middle() { hub.on = false; if (!same?.with) return; let n = 1, x = me.x, y = me.y, z = me.z; for (const f of same.folk) if (Math.hypot(f.x - me.x, f.z - me.z) < GROUP) { n++; x += f.x; y += f.y; z += f.z; } if (n < 2) return; hub.on = true; hub.x = x / n; hub.y = y / n; hub.z = z / n; }
   const turnFor = (o, d, dy) => { if (hub.on) { const h = o.home; d = Math.hypot(h.x - hub.x, h.y - hub.y, h.z - hub.z); dy = h.y - hub.y; } return o.back ? d + Math.abs(dy) * ABOVE + o.wild.slot * (o.wild.demon || o.wild.herd ? .01 /* a group is whole before the next one comes */ : LATER) : d; }; // BUSY
   // PACKS
+  const life = createLife({ nav, clock: () => clock(), sound }), planOf = o => herds.plan(o.wild, o.home, clock()); // LIFE: what they do before you come
   const mates = o => { const l = []; if (o.wild.herd) for (const q of list.values()) if (q !== o && q.home === o.home) l.push(q); return l; };
   const LATE = [5, 12, 9]; // PLACE: the few places on a slow phone were taken when you came near: such a pack fades in softly after so many seconds although you look, first from SOFT metres, later from so near; and who stands farther away makes room for it sooner
   const fits = (o, max) => alive < max && !(o.wild.herd > max + OVER - alive) || o.wild.herd > 1 && alive < max + OVER && mates(o).some(m => m.B);
   // LIGHT: on the lightest setting a pack that you come to has the picture to itself: who lives alone further off stays away, and the others are in a simpler form (beasts.js), and what stands further off too (world.js: brawl)
   let lot = false; function crowd() { let n = 0; if (w.tier === 'low') for (const o of list.values()) if (o.wild.herd > 1 && o.wild.chief && o.B && Math.hypot(o.home.x - me.x, o.home.y - me.y, o.home.z - me.z) < (lot ? 27 : 22)) n = o.wild.herd; if (lot !== !!n) { lot = !!n; beasts.spare = lot; } return lot; }
   function together(o) { // what the pack does now, each at its own place in it
-    const P = herds.spot(o, clock()); if (!P) { plan(o, 'do', 'sit', 3); return; } const d = Math.hypot(P.x - o.b.x, P.z - o.b.z), t = Math.min(P.left, 3 + o.R() * 3), wet = ['rain', 'storm'].includes(now(T).weather);
+    const P = herds.spot(o, clock()), G = planOf(o); if (life.go(o, G, P)) return; if (!P) { plan(o, 'do', 'sit', 3); return; } const d = Math.hypot(P.x - o.b.x, P.z - o.b.z), t = Math.min(P.left, 3 + o.R() * 3), wet = ['rain', 'storm'].includes(now(T).weather);
     if (d > .5) plan(o, 'go', P.x, d > 6 ? o.b.run * .6 : o.b.walk * (o.wild.chief ? .85 : 1.05), P.z);
     if (P.act === 'sleep') { if (o.pose !== 'sleep') plan(o, 'do', 'sit', .8 + o.wild.slot * .5); plan(o, 'do', 'sleep', P.left); }
     else if (P.act === 'graze' && !wet) { plan(o, 'do', 'eat', t); plan(o, 'run', q => { if (q.near2 < 14) sound(q, 'eat', .4); }); plan(o, 'wait', .3 + o.R() * .8); }
@@ -215,7 +217,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
     }
     if (wait && fits(wait, max)) appear(wait); else if (last && !(wait && wait.home === last.home) && last !== close && !last.bye && !last.gift && !last.held && (wait && ld > wd + (hub.on ? 3 : wait.wild.herd && wd < 20 ? 2 /* PLACE */ : wait.back ? 9 : 14) || alive > max + (last.wild.herd ? OVER : 0) && ld > 24)) { last.out = true; for (const m of mates(last)) if (m.B && !m.held) m.out = true; } // too many: the one farthest away makes room, softly
     if (best && close && best !== close && close.B && !(close.run > 0.3)) { const l = Math.hypot(close.b.x - me.x, close.b.z - me.z) - close.b.r; if (l < 4 && l < bd + 0.6) { best = close; bd = l; } } close = best; if (best) { Y.wild = best.wild; Y.B = best.B; Y.d = Math.max(0, bd); }
-    charm.update(dt, cid);
+    life.notice(list.values(), me, same?.with ? same.folk : null, T, planOf); charm.update(dt, cid); // LIFE
   }
   // it became a friend. When it walks with you now, pack.js takes over from this very place; else it flies to the camp as a trail of light
   function take(id) { const o = list.get(id); if (!o || !o.B) { list.delete(id); return null; } quit(o); const b = o.b; nav.born = { species: o.wild.species, hue: o.wild.hue || 'plain', x: b.x, y: b.y, z: b.z, yaw: b.yaw, used: false }; o.gift = nav.born; o.gt = 0; o.want = 1; if (close === o) close = null; return nav.born; }
