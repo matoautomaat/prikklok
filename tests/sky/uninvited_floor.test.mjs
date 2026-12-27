@@ -1,0 +1,37 @@
+// The Uninvited on her floor in the page (echo/rose/boss.js): she waits for "step closer", is lent to the fight, comes back when you lose, and kneels when you win.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
+import { create } from '../../web/sky/echo/rose/boss.js';
+import { PLACES } from '../../web/sky/echo/rose/places.js';
+import { STEP } from '../../web/sky/echo/rules/rose.js';
+import { SEAT, makeCourse } from '../../web/sky/places/haunt.js';
+import { floorAt } from '../../web/sky/sim.js';
+
+const C = makeCourse({ level: 1 }), g = C.guards.find(q => q.id === 'uninvited');
+function make({ answers = true } = {}) {
+  const said = [], asked = [], V = () => ({ x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }); } }), B = { what: '', time: 0, body: { form: { acts: {} } }, root: { visible: true, position: V(), rotation: { y: 0 }, removeFromParent() { said.push('gone'); } } };
+  for (const k of ['fade', 'glow', 'walk', 'lookAt', 'mood']) B[k] = () => B; B.stop = () => { B.what = ''; return B; }; B.do = n => { B.what = n; said.push(n); return B; }; B.place = (x, y, z, yaw) => { B.root.position.set(x, y, z); B.root.rotation.y = yaw; return B; };
+  let step = STEP.boss; const me = { x: g.stand.x, y: g.stand.y, z: g.stand.z }, scene = { add() {}, remove() {} };
+  const K = { X: { store: { do: async (a, q) => { asked.push([a, q.id]); if (!answers) throw new Error('away'); } }, beasts: { make: () => B, free() {} }, parts: {}, ui: { say: k => said.push(k) }, t: k => k }, C, w: { scene }, me, places: PLACES, look: { toon: o => new THREE.MeshBasicMaterial({ vertexColors: !!o?.vertexColors }), U: {} }, state: () => ({ s: step }) };
+  const R = create(K), out = []; return { R, B, said, asked, out, K, step(v) { step = v; }, begin() { R.start(() => out.push('won'), () => out.push('lost')); }, run(s) { for (let i = 0; i < s * 20; i++) R.update(.05); } };
+}
+const wait = () => new Promise(r => setTimeout(r, 5));
+
+test('the floor of the quest is the floor the service knows, and nobody walks off it', () => {
+  assert.deepEqual([PLACES.arena.x, PLACES.arena.y, PLACES.arena.z, PLACES.arena.r], [SEAT.x, SEAT.y, SEAT.z, SEAT.r]); assert.equal(g.x, SEAT.x); assert.equal(g.z, SEAT.z);
+  for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, x = SEAT.x + Math.sin(a) * 14.5, z = SEAT.z + Math.cos(a) * 14.5; assert.ok(Math.abs(floorAt(C, x, z, SEAT.y + .2) - SEAT.y) < .01); }
+  });
+test('until you step closer she mends and nothing begins; then the service hears of it', async () => {
+  const q = make(); q.run(3); assert.equal(q.B.what, 'repose'); assert.equal(q.R.lair.body('uninvited'), null); assert.equal(q.R.lair.awake('uninvited'), false);
+  q.begin(); assert.equal(q.R.lair.body('uninvited'), q.B); q.R.lair.heard('uninvited'); await wait(); assert.ok(q.R.lair.heard('uninvited')); assert.deepEqual(q.asked[0], ['lair', 'uninvited']);
+});
+test('lost: she is back in the middle, the button is told once, and it can begin again', () => {
+  const q = make(); q.run(1); q.begin(); assert.equal(q.R.lair.take('uninvited'), q.B); q.run(2); assert.equal(q.R.lair.awake('uninvited'), false); q.B.place(4, 74, -105, 1); q.R.lair.back('uninvited'); assert.deepEqual(q.out, ['lost']); assert.equal(q.B.root.position.x, g.x); q.R.lair.back('uninvited'); assert.deepEqual(q.out, ['lost']);
+  q.run(1); assert.equal(q.B.what, 'repose'); q.begin(); assert.equal(q.R.lair.body('uninvited'), q.B);
+});
+test('won: she does not go, she kneels where she fell, and the chair stands with her', () => {
+  const q = make(); q.run(1); q.begin(); q.R.lair.take('uninvited'); q.B.place(5, 74, -108, 1); q.R.lair.won('uninvited'); assert.deepEqual(q.out, ['won']); assert.equal(q.B.what, 'kneel'); q.step(STEP.chair); q.run(20); assert.equal(q.B.what, 'kneel'); assert.equal(q.B.root.position.x, 5); assert.ok(q.B.root.visible && q.R.chair.mesh.visible); assert.ok(!q.said.includes('gone'));
+});
+test('a win the service did not count: after a while she mends again', () => { const q = make(); q.run(1); q.begin(); q.R.lair.take('uninvited'); q.R.lair.won('uninvited'); q.run(10); assert.equal(q.B.what, 'repose'); });
+test('no line: it says so after a while and the button comes back', () => { const q = make({ answers: false }); q.run(1); q.begin(); q.run(15); assert.deepEqual(q.out, ['lost']); assert.ok(q.said.includes('say.offline')); });
