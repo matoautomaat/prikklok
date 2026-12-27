@@ -22,7 +22,7 @@ export function createNav(C) { let n = all.get(C); if (!n) all.set(C, n = build(
 function build(C) {
   const bodies = [], bad = new Set(), q = { d: 0, pen: 0, top: 0 }; let F = -Infinity, ids = 1;
   // things you may walk past but not over: what moves, bounces or breaks, and small bodies that belong to scenery (a pond's rim, a fire)
-  const watch = s => { const w = s.kind === 'cyl' ? s.r : Math.min(s.hx, s.hz); if (s.move || s.spin || s.bounce || s.crack || s.crumble || s.blink || s.vis || s.crush || s.push || s.climb || (s.surf && s.surf !== 'normal') || (s.look === 'none' && s.kind !== 'ramp' && s.kind !== 'land' && w < 2)) bad.add(s); };
+  const watch = s => { const w = s.kind === 'cyl' ? s.r : Math.min(s.hx, s.hz); if (s.move || s.spin || s.bounce || s.crack || s.crumble || s.blink || s.vis || s.crush || s.push || s.climb || (s.surf && s.surf !== 'normal') || (s.look === 'none' && !s.tread /* a small sill or bridge of a road */ && s.kind !== 'ramp' && s.kind !== 'land' && w < 2)) bad.add(s); };
   C.solids.forEach(watch);
 
   function probe(s, x, z, y) { // how far it is to this solid (pen < 0: inside) and how high it is there
