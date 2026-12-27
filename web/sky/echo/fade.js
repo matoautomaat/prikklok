@@ -42,5 +42,5 @@ export function createFade(w) {
     for (const q of on.values()) if ((q.hold -= dt) < 0) q.to = 1; for (const [b, to] of list) { const q = on.get(b); if (q) { q.to = to; q.hold = 0.2; } else if (on.size < MANY) on.set(b, { a: 1, to, hold: 0.2 }); }
     let i = 0; for (const [b, q] of on) { q.a = q.to < q.a ? Math.max(q.to, q.a - dt * 3.6) : Math.min(q.to, q.a + dt * 2.6); if (q.a >= 1 && q.to >= 1) { on.delete(b); continue; } const w_ = b.yaw || 0; A[i].set(b.x, b.z, Math.sin(w_), Math.cos(w_)); B[i].set(b.hx ?? b.r, b.hz ?? b.r, b.y0, b.y1); K[i] = q.a; i++; } N.value = i;
   }
-  return { over, update, U, set(n, l) { if (l) sets.set(n, l); else sets.delete(n); }, get now() { return [...on.keys()]; }, clear() { sets.clear(); on.clear(); N.value = 0; }, dispose() { w.scene.onBeforeRender = () => {}; } };
+  return { over, update, U, veil: b => on.get(b)?.a ?? 1 /* how much of it is still there */, set(n, l) { if (l) sets.set(n, l); else sets.delete(n); }, get now() { return [...on.keys()]; }, clear() { sets.clear(); on.clear(); N.value = 0; }, dispose() { w.scene.onBeforeRender = () => {}; } };
 }
