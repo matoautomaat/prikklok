@@ -5,7 +5,8 @@
 //   grow   and so many times by the level of each: how strong you are does not grow evenly, so without this a pack of 14 was the hardest of all
 //   air    how much of the usual mercy for who is losing (EASE in rt_keen.js) is left: a pack does not wait for you
 //   mates  beside a friend (open.along): he keeps half of them busy, so with you only one strikes at a time and each of them has less left for you
-// Measured for an ordinary player in the plainest gear: 65 to 80 % won at your own level, whoever only presses the button loses, two friends win it. Measured: tests/sky/tools/packs.mjs.
+// The danger is that they press you from all sides, not a heavy blow (the owner, 27-12-2026: "a bit too hard"): no blow takes more than 40 % of your life at your own level.
+// Measured with tests/sky/tools/packs.mjs in the usual gear of each level: an ordinary player wins nine in ten or more, a careless one nearly always against two and about half against five.
 export const HERD = { turns: 2, life: [1, .85, .66, .56, .48], blow: [1, 1.05, 1, 1.02, 1.02], grow: [[8, .37], [10, .71], [14, .64], [20, .87], [25, .94], [30, 1], [40, 1.12]], leader: 1.3, air: .2, mates: { turns: 1, life: .75, blow: .6 } };
 // Animals that only happen to stand together (no `herd`), and the demons: as they always were.
 const LOOSE = { life: [1, .66, .5, .42], blow: [1, .8, .74, .68] };
