@@ -28,10 +28,10 @@ def skirt(s, lo, a0=0., wide=1., gap=(.02, .20), folds=13, inside=True, seed=2, 
     P, u, y = net(26 if lo else 60, 6 if lo else 10); wrap(s, P, uv('skirt', u[None].repeat(len(y), 0), ((1.108 - y) / (1.108 - y0))[:, None].repeat(len(u), 1)), w_skirt, tag='skirt')
     if inside: # the lining has its corners exactly behind those of the cloth: whatever he does, it stays behind
         if lo: Q, uu, yy = net(26, 4, -.014); Q, yy = Q[1:], yy[1:]
-        else: Q, uu, yy = net(60, 10, -.014); Q, uu, yy = Q[1::2, ::2], u[::2], y[1::2]
+        else: yo = y0 + (1.108 - y0) * (1 - np.linspace(0, 1, 10))[:, None]; Q, uu, yy = net(60, 10, -.014 - .024 * np.exp(-((yo - .52) / .17) ** 2)); Q, uu, yy = Q[1::2, ::2], u[::2], y[1::2] # deeper at the knee, where the cloth bends
         wrap(s, Q, uv('inner', (uu * 4 % 1.0001)[None].repeat(len(yy), 0), ((1.108 - yy) / 1.05)[:, None].repeat(len(uu), 1)), w_skirt, tag='lining', inside=True)
-def under(s, lo, cell='skirt', a=.95, y0=.10, d=-.022, u=(.36, .64), folds=7): # the inner robe that closes the front: from knee to knee, behind the opening
-    n, m = (8, 4) if lo else (18, 9); x_ = np.linspace(-a, a, n + 1); y = np.linspace(1.06, y0, m)[:, None]; q = table(SK)(y); t = np.clip((1.04 - y) / .95, 0, 1); fd = np.sin(folds * x_) * .010 * t; x, z = ring(x_[None], q[..., 0] + d + fd, q[..., 1] + d + fd, q[..., 2] + d, 2 / 2.1); P = np.stack([x, y + 0 * x, z], -1)
+def under(s, lo, cell='skirt', a=.70, y0=.10, d=-.022, u=(.36, .64), folds=7): # the inner robe that closes the front: from knee to knee, behind the opening
+    n, m = (8, 4) if lo else (18, 9); x_ = np.linspace(-a, a, n + 1); y = np.linspace(1.06, y0, m)[:, None]; q = table(SK)(y); t = np.clip((1.04 - y) / .95, 0, 1); fd = np.sin(folds * x_) * .010 * t; dd = d - .035 * np.exp(-((y - .54) / .2) ** 2); x, z = ring(x_[None], q[..., 0] + dd + fd, q[..., 1] + dd + fd, q[..., 2] + dd, 2 / 2.1); P = np.stack([x, y + 0 * x, z], -1)
     def w(V): k = step(.66, .40, V[:, 1]) * .92; h = step(1.03, .84, V[:, 1]) * .92 * (1 - k); r = step(-.12, .12, V[:, 0]); return mixw(len(V), hips=1 - k - h, thl=h * r, thr=h * (1 - r), shl=k * r, shr=k * (1 - r))
     wrap(s, P, uv(cell, np.linspace(*u, n + 1)[None].repeat(m, 0), np.linspace(.12, .80, m)[:, None].repeat(n + 1, 1)), w, .8, tag='under')
 def tier(s, lo, cell, a0, gap, y1=.66, wide=1.05, folds=9, off=.016, v0=.40, seed=8): # a second, shorter layer over the skirt, open in front, with its own hem
@@ -39,8 +39,8 @@ def tier(s, lo, cell, a0, gap, y1=.66, wide=1.05, folds=9, off=.016, v0=.40, see
 def legs(s, lo, cell='boot', cloth='boot'):
     n = 7 if lo else 12
     for m in (1, -1):
-        q = 'l' if m > 0 else 'r'; wl = lambda V: (lambda k, f: mixw(len(V), **{'th' + q: 1 - k, 'sh' + q: k * (1 - f), 'ft' + q: f}))(step(.60, .46, V[:, 1]), step(.135, .075, V[:, 1])); X = m * A(.074, .086, .092, .094, .095, .096); Y = A(.96, .74, .53, .40, .22, .085); Z = A(0, .006, .010, -.004, -.016, -.020)
-        tube(s, np.stack([X, Y, Z], 1), A(.040, .040, .028, .040, .044, .044), A(0, 0, 1), n, cell, wl, .9 if cell == 'boot' else 1., caps=False, tag='leg')
+        q = 'l' if m > 0 else 'r'; wl = lambda V: (lambda k, f: mixw(len(V), **{'th' + q: 1 - k, 'sh' + q: k * (1 - f), 'ft' + q: f}))(step(.60, .46, V[:, 1]), step(.135, .075, V[:, 1])); X = m * A(.0935, .094, .095, .0955, .096); Y = A(.44, .40, .31, .20, .085); Z = A(.000, -.004, -.010, -.016, -.020) # from below the knee: higher up the robe is closed (under), and a knee would come through it
+        tube(s, np.stack([X, Y, Z], 1), A(.020, .040, .044, .044, .044), A(0, 0, 1), n, cell, wl, .9 if cell == 'boot' else 1., caps=False, tag='leg')
         C = A((0, .058, -.060), (0, .056, -.045), (0, .054, -.010), (0, .044, .045), (0, .034, .095), (0, .028, .130), (0, .024, .148)) + [m * .096, 0, 0]; C[:, 0] += m * np.linspace(0, .020, 7); tube(s, C, A((.026, .040), (.036, .052), (.041, .054), (.045, .043), (.045, .033), (.036, .026), (.018, .016)), A(0, 1, 0), n, 'boot', hold(**{'ft' + q: 1}), .85, tag='foot', v0=.5)
 def w_arm(q, hang=None):
     def f(V):

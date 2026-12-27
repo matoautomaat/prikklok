@@ -9,7 +9,7 @@ const { sin, cos, min, max, PI } = Math, W = '#FFFFFF', soft = t => { t = min(1,
 const K = (t, ...p) => { if (t <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (t < p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * soft((t - p[i - 1][0]) / (p[i][0] - p[i - 1][0])); return p.at(-1)[1]; };
 const SIT = [-1.22, 0.10, -0.95, 0.94, 0.62, 0.92], FLOOR = [-1.30, 0.55, -1.0, 0.72, 0.62, 0.72]; // how the robe lies: on a seat, on the ground
 const DOWN = [[0.10, 0.02, -0.40, 1.25], [0.10, 0.02, -0.40, 1.25]], ONE = [[0.11, 0, 0.30, 0], [0.10, 0.02, -0.38, 1.25]], CROSS = [[-0.05, -0.02, 0.27, 0.5], [-0.09, -0.02, 0.36, 0.5]];
-const man = (tall, more) => ({ face: 'person', tall, elbow: 0.30, slim: 0.36, heavy: 0.85, lap: SIT, sets: [[W, W, '#6cbcff', '#e6bd63', W, W, W, W]], ...more }); // colour 2: the light in Orin's eyes, 3: the gold of Kael's mask
+const man = (tall, more) => ({ face: 'person', tall, elbow: 0.30, heavy: 0.85, lap: SIT, sets: [[W, W, '#6cbcff', '#e6bd63', W, W, W, W]], ...more }); // colour 2: the light in Orin's eyes, 3: the gold of Kael's mask
 export const MEN = { orin: man(1.84), kael: man(1.85, { elbow: 0.42 }), vesperman: man(1.82, { heavy: 0.72 }) };
 const low = (P, g, up) => { g[G.up] = up; g[G.side] = g[G.roll] = 0; };
 const kneel = (P, g, k) => { if (k > 0.02) P.knee = DOWN; low(P, g, -0.455 * k); };
