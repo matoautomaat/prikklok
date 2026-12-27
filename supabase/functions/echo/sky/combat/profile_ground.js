@@ -6,11 +6,11 @@ import { Math } from './rt_exact.js';
 import { big, inside } from '../camera.js';
 import { P } from '../sim.js';
 
-const PAD = 0.32, WIDE = PAD + 1e-6, { sqrt, abs, ceil, max, min, cos, sin } = Math, STEP = P.STEP;
+const PAD = 0.32, WIDE = PAD + 1e-6, { sqrt, abs, ceil, max, min, cos, sin } = Math, STEP = P.STEP, floorOf = Math.floor;
 const reach = s => s.kind === 'cyl' ? s.r : s.turns ? s.hx + s.hz : max(s.hx, s.hz); // from the middle, never less than it is
 
 export function combatGround(C) {
-  const can = []; let count = 0;
+  const can = [], free = []; let count = 0; // free: up to which step of this line a rock is known to be out of the way
   // what could stand between two points as far as this square of the map knows
   function choose(list, ax, ay, az, x0, x1, y0, y1, z0, z1) {
     count = 0;
@@ -24,7 +24,7 @@ export function combatGround(C) {
         if (y0 > hi + WIDE || y1 < lo - s.h - WIDE || !big(s)) continue;
       }
       if (inside(s, ax, ay, az)) continue; // you stand in it
-      can[count++] = s;
+      free[count] = 0; can[count++] = s;
     }
   }
   // Is this point really in it, without the room that is kept round everything?
@@ -41,13 +41,18 @@ export function combatGround(C) {
   // never see or touch you there, and stood waiting for ever. (Without eyes, for walking: nobody goes that close to a wall.)
   function visible(a, b, eyes = false) {
     const ax = a.x, ay = a.y + 1, az = a.z, bx = b.x, by = b.y + 1, bz = b.z, dx = bx - ax, dy = by - ay, dz = bz - az;
-    const l = sqrt(dx * dx + dy * dy + dz * dz), n = ceil(l / 0.3);
+    const l = sqrt(dx * dx + dy * dy + dz * dz), n = ceil(l / 0.3), step = sqrt(dx * dx + dz * dz) / n + 1e-9;
     const x0 = min(ax, bx) - 1e-6, x1 = max(ax, bx) + 1e-6, y0 = min(ay, by), y1 = max(ay, by), z0 = min(az, bz) - 1e-6, z1 = max(az, bz) + 1e-6;
     let list = null; count = 0;
     for (let i = 1; i <= n; i++) {
       const u = i / n, x = ax + dx * u, y = ay + dy * u, z = az + dz * u, near = C.near(x, z);
       if (near !== list) { list = near; choose(list, ax, ay, az, x0, x1, y0, y1, z0, z1); }
-      for (let k = 0; k < count; k++) { const s = can[k]; if (inside(s, x, y, z) && !(eyes && inside(s, bx, by, bz) && !core(s, x, y, z))) return false; }
+      for (let k = 0; k < count; k++) {
+        const s = can[k];
+        // s.even: its sd never changes faster than you go. So far from the rock, the next steps cannot be in it either
+        if (s.even) { if (i < free[k]) continue; const d = s.sd(x, z); if (d >= PAD) { free[k] = i + max(1, floorOf((d - WIDE) / step)); continue; } }
+        if (inside(s, x, y, z) && !(eyes && inside(s, bx, by, bz) && !core(s, x, y, z))) return false;
+      }
     }
     return true;
   }
