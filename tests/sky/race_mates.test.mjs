@@ -1,4 +1,4 @@
-// WOLKENTUIN, the race to the sky castle with a friend (echo/race_mates.js): asking, the same start, who is first, the last ledge, one who leaves or falls
+// WOLKENTUIN, the race to the sky castle with a friend (echo/race_mates.js): asking, the same start, who is first, a fall, one who leaves or falls
 // silent, the winner for both, and Again; over a line that is 150 ms late and loses words.
 //   node tests/sky/race_mates.test.mjs
 import test from 'node:test';
@@ -45,9 +45,12 @@ test('asked, yes, and both hear the same 3-2-1; the winner is the same on both p
 test('Again: one asks, the other says yes with the same button; both press at once and it is still one race', () => {
   for (const together of [false, true]) { const [T, a, b] = both(); T.run(4); const go = [climb(T, a, 10), climb(T, b, 11)]; T.run(12, () => go.forEach(f => f())); T.run(6); const id = a.R.id; b.tap('Again'); if (!together) { T.run(1); assert.match(a.layer.textContent, /bo wants to go again/); } a.tap('Again'); T.run(3); assert.notEqual(a.R.id, id); assert.equal(a.R.id, b.R.id); T.run(2); for (const q of [a, b]) { assert.equal(q.R.phase, 'run'); assert.equal(Math.floor(q.M.way.at), 0); assert.ok(q.p.y < 2, 'at the foot'); assert.ok(!q.M.open); } }
 });
-test('a fall: back on the last ledge, the clock runs on, and it is no ride up; alone it stays as it was', () => {
-  const [T, a, b] = both(); T.run(4); const go = climb(T, a, 30, 0.5); T.run(16, go); const at = Math.floor(a.M.way.at), y = a.p.y, n = a.hops; a.p.ground = null; for (let i = 0; i < 40 && a.hops === n; i++) { a.p.y -= 0.4; T.run(1 / 30); } assert.equal(a.hops, n + 1); assert.ok(Math.abs(a.p.y - y) < 1.5, `${a.p.y} ${y}`); T.run(0.5); assert.equal(a.R.phase, 'run'); assert.equal(Math.floor(a.M.way.at), at); assert.equal(b.R.phase, 'run');
-  const W = world(['an']), q = W.phones[0]; q.R.press(); W.run(COUNT + 1); const c = climb(W, q, 30, 0.5); W.run(16, c); const h = q.hops; q.p.ground = null; W.run(6, () => { q.p.y = Math.max(0, q.p.y - 0.4); }); assert.equal(q.hops, h); assert.equal(q.p.y, 0); assert.equal(q.R.phase, 'run');
+test('a fall is the one of the climb alone: nobody is put back, the clock runs on, and both see it on the little road; then the other is first', () => {
+  const dots = q => { const l = []; const walk = e => { if (e.className?.includes('is-fall')) l.push(e); e.kids?.forEach(walk); }; q.layer.kids.forEach(walk); return l.length; };
+  for (const lose of [undefined, (q, m) => m.h > 0]) { // also when the word that he falls does not come
+    const [T, a, b] = both({ lose }); T.run(4); const go = climb(T, a, 30, 0.5), low = climb(T, b, 60, 0.2); T.run(16, () => { go(); low(); }); assert.match(a.layer.textContent, /1\/2/); assert.equal(dots(a) + dots(b), 0); const n = a.hops, h = a.p.y; assert.ok(h > 15);
+    a.p.ground = null; T.run(0.6, () => { a.p.y -= 0.5; }); assert.equal(dots(a), 1); assert.equal(dots(b), lose ? 0 : 1, 'at once'); T.run(5, () => { a.p.y = Math.max(0, a.p.y - 0.5); if (a.p.y === 0) a.p.ground ||= { kind: 'land' }; }); assert.equal(a.p.y, 0); assert.equal(a.hops, n, 'nobody puts him anywhere'); assert.equal(a.R.phase, 'run'); assert.ok(a.M.way.at < 1); assert.ok(b.M.others[0].at < 1); assert.match(a.layer.textContent, /2\/2/); assert.match(b.layer.textContent, /1\/2/); if (lose) assert.ok(b.M.others[0].fell, 'seen by the drop'); T.run(3); assert.equal(dots(a) + dots(b), 0, 'and it is over'); assert.equal(b.said.length + a.said.length <= 2, true, 'no pop-up for it');
+  }
 });
 test('one stops, or his phone goes dark: the other climbs on, wins and sees it; who comes back is there again', () => {
   { const [T, a, b] = both(); T.run(4); b.R.stop(); T.run(1); assert.equal(b.R.phase, 'idle'); assert.ok(a.M.others[0].out); assert.match(a.said.join(), /bo stopped/); assert.equal(a.R.phase, 'run'); T.run(11, climb(T, a, 10)); assert.equal(a.R.phase, 'done'); T.run(1); assert.match(a.layer.textContent, /You win!/); assert.ok(a.M.busy); a.tap('Done'); assert.ok(!a.M.open); assert.equal(a.R.phase, 'idle'); }

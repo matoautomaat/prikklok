@@ -6,7 +6,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createRace, words, COUNT } from './race.js';
 import { maker } from './finds_shapes.js';
-import { createMates } from './race_mates.js'; // with a friend: asking, who is first, the last ledge, the winner
+import { createMates } from './race_mates.js'; // with a friend: asking, who is first, who falls, the winner
 
 const { sin, cos, exp, hypot, atan2, max, PI } = Math, wrap = a => a - PI * 2 * Math.round(a / (PI * 2)), calm = (a, b, dt, w) => a + (b - a) * (1 - exp(-w * dt));
 const TEXTS = {

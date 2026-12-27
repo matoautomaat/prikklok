@@ -7,7 +7,7 @@
 //     wait: s. No update() for longer than this (your book is open, the phone is in your pocket) and nobody runs along: the clock stood still as well. 0: never
 //   R.press()  strike the gong      R.stop()  the little cross      R.close()  the card at the top away      R.update()  every picture
 //   R.meet(id, at, people)  a race that was agreed with friends (race_mates.js): begins at common() = at; [{ id, name }] run along      R.met  this is such a race
-//   R.lift()   you were put back on a ledge: that is no ride up      R.lost(id, out)  he is gone, or here again
+//   R.lift()   you were set down somewhere (the start): that is no ride up      R.lost(id, out)  he is gone, or here again
 //   R.phase    'idle' | 'count' | 'run' | 'done'      R.s  seconds      R.list()  who stood there first: [{ me, name, s, out }]      R.place
 //
 // The door for friends: R.join(mates) -> leave()
