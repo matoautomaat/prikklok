@@ -2,7 +2,7 @@
 // node tests/play/snow_stones_two.mjs <game address> <pictures> [the same options as snow_play.mjs]     The address comes from snow_serve.mjs.
 import * as G from './snow_play.mjs'; const { O, api, S, carry, wait, until } = G, bad = [];
 O.me = 'stones_a'; const T = (await api('/now')).now, who = (e, b) => ({ tales: { snow: { n: 0, key: 0, e, b, el: 0, bl: b ? 400 : 0, ea: 0, ba: b ? T : 0, t0: T - 3e5, until: 0, base: 0 } } });
-await api('/state?me=stones_a'); await api('/state?me=stones_a', who(2, 0)); await api('/state?me=stones_b'); await api('/state?me=stones_b', who(2, 1)); await G.open('isles'); await G.together(); await carry(-66.6, -4.4, Math.PI);
+await api('/state?me=stones_a'); await api('/state?me=stones_a', who(2, 0)); await api('/state?me=stones_b'); await api('/state?me=stones_b', who(2, 1)); await G.open('isles'); await G.together(); await G.open('isles'); await carry(-66.6, -4.4, Math.PI);
 const b = await G.guest('stones_b', 'isles'); await b.at(-64.6, -3.6, Math.PI); const A = G.page, B = b.page;
 const look = q => q.evaluate(() => { const s = __sky.parts.snow?.conductor?.wood?.stones; return s ? { m: s.mode, r: s.tune?.round, g: s.tune?.got, n: s.tune?.next, open: s.broken, white: +s.white.toFixed(2) } : null; }), front = async q => { await q.bringToFront(); await q.waitForTimeout(120); };
 if (!await until(async () => (await S(() => __sky.parts.friends?.figs?.size)) > 0 && (await B.evaluate(() => __sky.parts.friends?.figs?.size)) > 0, 160, 1000)) bad.push('they do not see each other');
