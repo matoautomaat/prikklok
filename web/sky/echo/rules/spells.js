@@ -52,7 +52,7 @@ for (const [name, ids] of Object.entries(CLASS)) for (const id of ids) SPELLS[id
 export const FIRST = 47, LAST = 65, ORDERS = [62, 63]; // numbers for spells from their own file; LAST is the highest a set, a save or a recording may hold. ORDERS: never a spell, they are what you tell your companion (HELP, HOLD in combat/rt_nature.js)
 for (const m of MORE) {
   if (!Number.isInteger(m.id) || m.id < FIRST || m.id > LAST || ORDERS.includes(m.id) || Object.hasOwn(SPELLS, m.id)) throw new Error('spell number: ' + m.id);
-  if (!CLASSES.includes(m.class) || !(m.opens >= 1 && m.opens <= 60)) throw new Error('class or level of spell ' + m.id);
+  if (!CLASSES.includes(m.class) || !(m.by ? m.opens === 61 : m.opens >= 1 && m.opens <= 60)) throw new Error('class or level of spell ' + m.id);
   SPELLS[m.id] = { how: 'press', wind: 6, busy: 18, breaks: 0, reach: 0, ...m.numbers, class: m.class };
 }
 export const isSpell = id => Object.hasOwn(SPELLS, id);
@@ -84,8 +84,9 @@ const ELSE = [1, 16, 38, 23, 19];
 // The level at which each one opens. Nowhere later than an older spell that it follows did, so nobody can lose one.
 const OPENS = { 1: 1, 16: 1, 38: 1, 23: 1, 19: 1, 21: 2, 29: 2, 42: 2, 15: 3, 9: 4, 8: 4, 25: 5, 39: 5, 20: 6, 40: 9, 37: 10, 41: 11, 43: 11, 45: 13, 46: 14 };
 for (const m of MORE) OPENS[m.id] = m.opens;
+export const WON_BY = Object.fromEntries(MORE.filter(m => m.by).map(m => [m.id, m.by])); // VESPER: no level opens these, only your choice after beating this giant (hero.js takePrize; hero.won)
 export const opensAt = id => OPENS[BECOMES[id]?.[0] ?? id] ?? 61; // 61: only after the Iron Sovereign
-export const ownsSpell = (h, id) => Number.isInteger(id) && id > 0 && (isSpell(id) || Object.hasOwn(BECOMES, id)) && (!!h.sovereign || !!h.open || reachOf(h) >= opensAt(id)); // open: the switch for trying everything (hero.js), only for who may (core.js)
+export const ownsSpell = (h, id) => Number.isInteger(id) && id > 0 && (isSpell(id) || Object.hasOwn(BECOMES, id)) && (!!h.sovereign || !!h.open || reachOf(h) >= opensAt(id) || !!h.won?.includes(id)); // open: the switch for trying everything (hero.js), only for who may (core.js)
 
 // ---- at most one ultimate in a set, the unseen fourth place counts too. Here and nowhere else; hero.js asks it before it saves a set.
 export const isUltimate = id => SPELLS[id]?.class === 'ultimate';
