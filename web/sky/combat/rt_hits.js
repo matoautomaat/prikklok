@@ -9,6 +9,8 @@ import { boost, weight } from './rt_tricks.js'; // REWARD
 import { mostBy, worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
 import { aside, mostOn } from './rt_keen.js'; // KEEN
 import { mine, leastBy, neverBy } from './rt_gap.js'; // GAP: what your level is worth against its level
+import { greatLeft, greatTook } from './rt_herd.js'; // PACKS
+import { gapOf } from './rt_gap.js';
 import { lighter, juggled } from './rt_aloft.js'; // SKYHOLD
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
 import { also } from './rt_added.js'; // BAG
@@ -191,7 +193,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   const plate = secondary ? 1 : guarded(F, e, from, combo);
   scale *= plate;
   const gap = mine(F, e, skill); // GAP: no single blow takes more than half the life of a wild animal near your level: nobody falls at once, whatever you wear. Far below you it does
-  const exact = Math.min(Math.max(amount * scale * gap.k, secondary ? 0 : e.max * gap.least) + (h.copy ? 0 : e.crumb || 0), e.max * gap.most), total = Math.max(1, Math.round(exact)); if (!h.copy) e.crumb = rest(exact - total); // BAG
+  const exact = Math.min(Math.max(amount * scale * gap.k, secondary ? 0 : e.max * gap.least) + (h.copy ? 0 : e.crumb || 0), e.max * gap.most, greatLeft(F, e, skill, gapOf(F, e)) /* PACKS */), total = Math.max(1, Math.round(exact)); if (!h.copy) e.crumb = rest(exact - total); // BAG
   touched(F, e, total, secondary); /* GIANT */
   const blocked = flags.end ? 0 : Math.min(e.shield, total);
   if (blocked) {
@@ -204,7 +206,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   const added = flags.added || !secondary && skill && st.up?.[skill]?.added; // BAG
   if (flags.state === 'burn') { if (!e.burn) e.ember = .55; e.burn = 3; e.burnSkill = 0; } else if (flags.state === 'chill') { e.frost = Math.max(e.frost || 0, 1); e.slow = 2; } // WICKS: a gift sets the state and wakes nothing
   if (dmg > 0) {
-    e.hp -= dmg;
+    e.hp -= dmg; greatTook(F, e, skill, dmg); // PACKS
     e.flinch = heavy ? .19 : .11;
     // Busy with its own blow: a light cut only makes it shiver, a strong one in the last half of the wind-up breaks it off.
     const tier = tierOf(flags, skill), q = e.cue, busy = !!q && q.t >= q.duration * .5 && q.t < q.duration && !e.stun;
