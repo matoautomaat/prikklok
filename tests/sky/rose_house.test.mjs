@@ -28,7 +28,17 @@ test('partners look at each other and the couple moves without a jump', () => {
 test('the tune is whole bars of three, as long as its bass', () => { const beats = P.TUNE.reduce((n, q) => n + q[1], 0); assert.equal(beats % 3, 0); assert.equal(beats / 3, P.BASS.length); });
 test('every word is there in English and Chinese, and short', () => {
   for (const [k, v] of Object.entries(P.WORDS)) { assert.equal(v.length, 2, k); assert.ok(v[0] && v[0].length <= 68, k + ' ' + v[0].length); assert.match(v[1], /[\u4e00-\u9fff]/, k); assert.doesNotMatch(v[0], /[\u4e00-\u9fff]/, k); }
-  const code = ['house.js', 'day.js'].map(f => readFileSync(new URL('../../web/sky/echo/rose/' + f, import.meta.url), 'utf8')).join('\n'); for (const m of code.matchAll(/WORDS\.([a-z]\w*)/g)) assert.ok(P.WORDS[m[1]], m[1]);
+  const code = ['house_scene.js', 'folk_scene.js'].map(f => readFileSync(new URL('../../web/sky/echo/rose/' + f, import.meta.url), 'utf8')).join('\n'); for (const m of code.matchAll(/WORDS\.([a-z]\w*)/g)) assert.ok(P.WORDS[m[1]], m[1]);
 });
-test('the scenes only show: they never write a save and never call the service', () => { for (const f of ['house.js', 'day.js', 'chair.js', 'thread.js', 'story.js', 'table.js']) { const s = readFileSync(new URL('../../web/sky/echo/rose/' + f, import.meta.url), 'utf8'); assert.doesNotMatch(s, /localStorage|store\.(run|act|send)|fetch\(/, f); } });
-test('who speaks outside your picture is still read', async () => { const s = readFileSync(new URL('../../web/sky/echo/rose/voice.js', import.meta.url), 'utf8'), outside = new Function('return ' + s.match(/outside = (.*);/)[1])(); assert.equal(outside(0, 0, .9), false); assert.equal(outside(1.3, 0, .9), true); assert.equal(outside(0, 0, 1.1), true); });
+test('the scenes only show: they never write a save and never call the service', () => { for (const f of ['house_scene.js', 'folk_scene.js', 'choice_chair.js', 'choice_thread.js', 'house_story.js', 'house_part.js', 'house.js', 'choice.js', 'folk.js']) { const s = readFileSync(new URL('../../web/sky/echo/rose/' + f, import.meta.url), 'utf8'); assert.doesNotMatch(s, /localStorage|store\.(run|act|send)|fetch\(/, f); } });
+test('who speaks outside your picture is still read', async () => { const s = readFileSync(new URL('../../web/sky/echo/rose/house_voice.js', import.meta.url), 'utf8'), outside = new Function('return ' + s.match(/outside = (.*);/)[1])(); assert.equal(outside(0, 0, .9), false); assert.equal(outside(1.3, 0, .9), true); assert.equal(outside(0, 0, 1.1), true); });
+
+test('the fifth candle counts at once: the part asks the state itself, not the copy of the picture before', async () => {
+  const { create } = await import('../../web/sky/echo/rose/house.js'), { STEP, ALL } = await import('../../web/sky/echo/rules/rose.js');
+  let state = { s: STEP.candles, c: ALL & ~1 }, opts = null, ended = false; const story = { on: true };
+  const resto = { house: {}, told: null, async story(o) { if (!o) { ended = true; return null; } opts = o; this.told = story; return story; } };
+  const K = { X: { parts: { resto } }, me: { x: 0, z: 0 }, state: () => state, async call() { state = { s: STEP.dream, c: ALL }; return { ok: true }; }, offer: () => null };
+  const H = create(K); H.set(state); H.update(); await new Promise(r => setTimeout(r, 0)); assert.equal(opts.step(), 3); assert.notEqual(opts.lit(), ALL);
+  await opts.light(0); assert.equal(opts.lit(), ALL, 'no picture has passed yet');
+  K.call = async () => ({ ok: false, why: 'slow' }); await assert.rejects(opts.light(0)); H.dispose(); assert.ok(ended, 'the house is given back');
+});

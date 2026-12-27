@@ -24,7 +24,7 @@ export function createRoseDay(X, { step = () => 0, waltz = null } = {}) {
   const who = q => (q === 'butler' ? H.butler : H.guests[q]);
   const set = (a, x, z, yaw, up, lift = 0) => { const u = a.kind === 'lady' || a.kind === 'butler' ? 0 : lift; a.set(x, ground(x, z) + up + u, z, yaw); };
   let half = 0; const slot = () => couple(T + half * BAR * 6, 2, o); // the couple you are in: does a friend dance already, then across the floor from them
-  const friend = () => { for (const [, f] of parts.friends?.figs || []) { const q = f.o ?? f.P; if (q && hypot(q.x - LAWN.x, q.z - LAWN.z) < LAWN.r + .4) return q; } return null; };
+  const friend = () => { for (const q of parts.friends?.dots || []) { if (hypot(q.x - LAWN.x, q.z - LAWN.z) < LAWN.r + .4) return q; } return null; };
   function enter() { const L = parts.resto; if (!L?.host || !L.house || !L.folk || L.busy || parts.combat?.on) return; const h = L.host(Q); if (!h) return; H = h; for (const a of [...H.guests, H.butler]) { a.fade(1); a.show(true); a.mood('happy'); a.born = true; a.look(null); } COUPLES.flat().forEach(q => who(q).play('waltz')); LAMPS.forEach(i => H.guests[i].play('float')); H.guests[WAITS].play('float');
     const y = ground(MAGDA.x, MAGDA.z); seat = createChair({ w }); seat.stand({ ...MAGDA, y }); M ||= H.folk.make('lady', { variant: 1, size: .72 }); M.play('sit'); M.set(MAGDA.x, y + .02, MAGDA.z, MAGDA.yaw); M.mood('happy'); M.fade(1); M.show(true); }
   function leave() { if (!H) return; step_out(true); talk.stop(); if (music) { waltz?.(false); music = false; } near = null; M?.show(false); seat?.dispose(); seat = null; const L = parts.resto; if (L?.hosted === Q) L.host(null); H = null; }
