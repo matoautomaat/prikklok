@@ -9,7 +9,7 @@
 //   C.tend(p)       once a step: which of the two roads you are on (its resting places are C.checkpoints)
 //   C.inside(x,y,z) '' outside, or the room you are in: crack hall_a hall_b heart stairs holle descent maze krakel slide_a bowl slide_b lake
 //   C.plan          everything the picture (art/sky/peak.py) and echo/peak.js need;  C.roads.up / .down  the two ways, for tests/sky/peak.test.mjs
-import { inFog, eastOf, toneAt as eastTone, RESTS as EASTRESTS, heightOf as eastTop, HOMES as EASTHOMES, LAID as EASTLAID } from './peak_east.js';
+import { inFog, eastOf, toneAt as eastTone, RESTS as EASTRESTS, heightOf as eastTop, HOMES as EASTHOMES, LAID as EASTLAID, SHORT as EASTSHORT } from './peak_east.js';
 import { lay } from './discover.js'; // the Daughter's Back, the young turtle beside this one
 import { empressWay } from './peak_way.js';
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
@@ -99,7 +99,10 @@ function labyrinth() { // always the same one: a tree of ways, and four walls th
 export const PIECES = {};
 export const TEXTS = {
   'area.east': ['The Daughter\'s Back', '幼龟之背'], 'area.e_fog': ['The Fog Hollows', '雾谷'],
-  'pe.ring': ['Ring', '敲钟'], 'pe.answer': ['The whole valley answers.', '整个山谷都在回应。'], 'pe.light': ['Light', '点亮'], 'pe.lamps': ['{n} more lamps in the fog', '雾里还有 {n} 盏灯'], 'pe.last': ['One more lamp in the fog', '雾里还有一盏灯'], 'pe.open': ['Seven lamps. The fog opens, and it stays open.', '七盏灯都亮了。雾散开了，以后也不会再合上。'],
+  'pe.ring': ['Ring', '敲钟'], 'pe.answer': ['The whole valley answers.', '整个山谷都在回应。'], 'pe.light': ['Light', '点亮'], 'pe.lamps': ['{n} more lamps in the fog', '雾里还有 {n} 盏灯'], 'pe.last': ['One more lamp in the fog', '雾里还有一盏灯'], 'pe.face': ['It was asleep. Now it looks at you.', '它睡着了。现在，它在看你。'], 'pe.warm': ['Warm your hands', '烤烤火'], 'pe.map': ['Look at the map', '看看地图'],
+  'pe.tale1': ['The shepherd is out. The fire says: sit a while.', '牧人不在。火说：坐一会儿吧。'], 'pe.tale2': ['Scratched in the wood: "She turns over once in a hundred years. Hold your cup."', '木头上刻着：“她一百年翻一次身。拿稳杯子。”'], 'pe.tale3': ['Wool on a nail, tea in the pot. Somebody comes back every evening.', '钉子上挂着羊毛，壶里有茶。每天傍晚都有人回来。'],
+  'pe.h.bell': ['A cross in the lake: a bell on an island. The ice carries you.', '湖中间画着叉：岛上有一口钟。冰能托住你。'], 'pe.h.lamps': ['Seven dots in the fog. Somebody should light them.', '雾里有七个点。该有人把它们点亮。'], 'pe.h.face': ['A ring of stones below the scree. From there you see who sleeps.', '碎石坡下有一圈石头。站在那里，就看得见谁在睡。'], 'pe.h.rope': ['A post on the high rim, with a rope drawn down into the fog.', '高高的边缘上有根木桩，画着一条绳子垂进雾里。'], 'pe.h.ridge': ['High on the snow ridge: a rope lift, the same as at the camp.', '雪岭高处有一架绳梯，和营地的一样。'], 'pe.h.all': ['You have been everywhere on this map. Well walked.', '这张地图上的地方你都去过了。走得真好。'],
+  'pe.rope': ['Let the rope down', '放下绳子'], 'pe.roped': ['The rope hangs. From now on it is a short way.', '绳子挂好了，以后这里就是近路。'], 'pe.down': ['Down into the fog', '下到雾里'], 'pe.up': ['Up to the rim', '上到边缘'], 'pk.to.ridge': ['The Snow Ridge', '雪岭'], 'pe.open': ['Seven lamps. The fog opens, and it stays open.', '七盏灯都亮了。雾散开了，以后也不会再合上。'],
   'area.camp': ['Last Campfire', '最后的营火'], 'area.peak': ['Giants\' Mountain', '巨兽山'], 'area.under': ['Under the Mountain', '山腹深处'],
   'pk.camp': ['The mountain is not asleep', '山，没有睡着'], 'pk.up': ['Up, to the clouds', '往上，穿过云层'], 'pk.down': ['It is dark here. Your lantern lights up', '好暗，灯笼亮了'], 'pk.again': ['Back to your resting place', '回到休息的地方'], 'pk.rest': ['You can rest here', '在这里歇一歇'], 'pk.crack': ['A crack in the rock', '岩石上有一道裂缝'],
   'pk.none': ['No rope lift anywhere yet', '还没找到别的绳梯'], 'pk.door': ['Closed door', '紧闭的门'], 'pk.door2': ['{n} more lights', '还差 {n} 盏光'], 'pk.open': ['The four lights are lit. The door opens', '四盏光都亮了，大门开了'], 'pk.lift': ['A rope lift: now you get back here fast', '绳梯好了，以后很快就能回来'], 'pk.liftgo': ['Rope lift', '绳梯'], 'pk.where': ['Where to?', '去哪里？'],
@@ -282,6 +285,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const h of C.homes) h.busy = 1; // never empty, and always back (echo/rules/wilds.js)
   C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }, { key: 'east', x: 160, y: 0, z: -12, r: 90, mood: 'daybreak', tune: 'meadow' }, { key: 'e_fog', x: 180, y: 0, z: 42, r: 24, mood: 'hollow', tune: 'moon' }];
   { const own = (x, z) => C.areaAt(x, z)?.key; C.toneAt = (x, z) => (x > 50 && C.lawn(x, z) > -3 ? eastTone(x, z) : own(x, z)); }
+  { const q = EASTSHORT.lift; plan.lifts.ridge = { x: q.x, y: eastTop(q.x, q.z), z: q.z, yaw: q.yaw }; }
   for (const [key, x, z, yaw] of EASTRESTS) { K.checkpoint({ x, y: eastTop(x, z), z, hx: 1.6, hz: 1.6 }); const c = C.checkpoints.pop(); c.fx = sin(yaw); c.fz = cos(yaw); c.key = key; cps.east.push(c); }
   C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : x > 60 ? C.areas[!C.fogOpen && inFog(x, z) ? 4 : 3] : z > 36 ? C.areas[0] : C.areas[1]);
   C.checkpoints.length = 0; C.checkpoints.push(...cps.up); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0; C.cps = cps; C.road = 'up';

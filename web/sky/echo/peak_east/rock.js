@@ -57,7 +57,7 @@ const soft = (a, b, x) => { x = max(0, min(1, (x - a) / (b - a))); return x * x 
 const foot = (g, x, z, r) => min(g(x + r, z), g(x - r, z), g(x, z + r), g(x, z - r));
 export function splitPeak({ E, g, low, part, stone }) {
   const { x, z, h, yaw, apart, foot: R } = E.HORN;
-  const clear = (X, Z, w) => (a, b) => E.road(X + a * cos(w) + b * sin(w), Z + b * cos(w) - a * sin(w)) > 4.6; // the road stays open, and there is room for the lens
+  const clear = (X, Z, w) => (a, b) => { const x = X + a * cos(w) + b * sin(w), z = Z + b * cos(w) - a * sin(w); return E.road(x, z) > 4.6 && E.chuteAt(x, z) > 2; }; // the road stays open, and there is room for the lens
   part(stone, 1e9, M => { for (const m of [-1, 1]) { const X = x + cos(yaw) * m * apart, Z = z - sin(yaw) * m * apart; M.put(crag(m < 0 ? 3 : 8, m < 0 ? h : h * .77, R, { low, cut: m, apart, slim: .92, from: .2, free: clear(X, Z, yaw) }), 0xffffff, X, foot(g, X, Z, 5) - .5, Z, { yaw, own: true }); }
     E.CRAGS.forEach(([a, b, H, r], i) => M.put(crag(i * 7 + 20, H, r, { low, free: clear(a, b, some(i) * TAU), from: i < E.LEAN ? .3 : .62, slim: 1.05, dome: i < E.LEAN ? 0 : 1, wings: E.WINGS[i]?.map(([w, big, hi]) => [w - some(i) * TAU, big, hi]) }), 0xffffff, a, foot(g, a, b, r * .8) + 0, b, { own: true, yaw: some(i) * TAU })); });
   part(stone, low ? 90 : 140, M => { for (let i = 0; i < (low ? 16 : 26); i++) { const a = i * 2.4, r = 19 + 8 * some(i + 3), X = x + sin(a) * r * 1.2, Z = z + cos(a) * r, s = .7 + 2 * some(i + 8) ** 2; if (E.road(X, Z) < 9.5 + s /* the lens hangs up to 7 m beside the road */ || !E.inside(X, Z)) continue; M.put(block(i + 700, SNOW, s > 1.4 ? 1 : 0), 0xffffff, X, g(X, Z) + s * .1, Z, { own: true, yaw: a, s: [s * 1.2, s * .9, s] }); } });
