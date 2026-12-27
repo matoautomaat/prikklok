@@ -10,6 +10,7 @@ import { HUMP, HUMPS } from '../combat/rt_skerrok.js';
 import { BEACH_TEXTS, dig, layBeach, widen } from './skerry_beach.js'; // Coral Beach, in the south-west
 import { EBB, LAMP, MOVE, REGIONS, SKIN, SPOKES, TURTLE, WALLS, WAYS, moved } from './skerry_plan.js';
 import { FIELDS, LAGOON, POOLS, SEA, TONES, ebbAt, heightOf, toneAt } from './skerry_ground.js';
+import { laySmall } from './skerry_small.js'; // pillars of ice, a niche with a light
 import { layFinds } from './skerry_discover.js';
 import { layBay, wet as inBay } from './skerry_bay.js'; // the round water of the Rime Flats, in the north-west
 import { GIANT } from '../echo/rules/giants.js';
@@ -58,7 +59,7 @@ export function makeCourse({ level = 2 } = {}) {
   layBay(K, C, g); // the bay of the ice palace, cut out of the ground; round it no grass, flowers or stones (C.bare)
   C.shore = [{ x: 0, y: 0, z: 0, blobs: [[DEN.x, DEN.z, 16.5], [DEN.x - 9, DEN.z - 5, 13], [DEN.x + 9, DEN.z - 5, 13], [DEN.x - 5, DEN.z + 8, 10], [DEN.x + 7, DEN.z + 7, 11], // sand without grass: where the sea was,
     [160, 38, 9], [178, 40, 9], [168, 24, 7], [192, 34, 8], // by the boats,
-    [-90, 22, 15], [-72, 10, 13], [-88, -8, 17], [-112, -8, 15], [-124, -30, 19], [-104, -34, 16], [-84, -30, 15], [-70, -20, 13], [-108, -54, 15], [-88, -52, 13], [-68, -42, 12], // in the dunes,
+    [-124, -30, 12], // under the wreck (the dunes are sand by their colour, skerry_ground.js: a shore is painted as wet ground, with a hard edge),
     [292, -128, 9], [290, -114, 9], [291, -100, 9], [290, -86, 9], [289, -72, 8], [286, -58, 8], [284, -142, 7], ...EBB.ways.flatMap(w => w.map(([x, z]) => [x, z, 4]))] }]; // and at the foot of the cliffs
   for (const l of Object.values(WAYS)) K.path(3.4, ...l); K.path(2.6, ...SPOKES.lampSouth); K.path(2.6, ...SPOKES.lampWest); K.path(2.6, ...SPOKES.lampNorth); K.path(2.6, ...SPOKES.lampEast); K.path(2.4, ...SPOKES.ring); K.path(2.2, ...SPOKES.climb);
   // ---- what stands in the way
@@ -73,9 +74,10 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [n, x, z, s, a] of [['rock_a', 170, -46, 1.2, 0], ['rock_b', 214, -52, 1.1, 1], ['rock_c', 148, -160, .9, 2], ['rock_a', 238, -8, 1.2, 3], ['rock_b', 90, -208, 1.3, 4], ['rock_c', 263, -34, 1.1, 5], ['rock_a', 60, -130, 1.1, 0], ['rock_b', 108, -66, 1.2, 1], ['rock_c', 130, -112, 1.1, 2]]) { K.decor(n, x, at(x, z) - .1, z, a, s); post(x, z, .9 * s, .9, 'rock'); }
   for (const [x, z] of [[163, 26], [176, 24], [134, 8], [116, -24], [52, -16], [30, 14], [14, -6], [100, -52], [68, -56], [112, -112], [140, -84], [204, -88], [-32, -62], [14, -92]]) K.decor('flowers', x, at(x, z), z, x, 1);
   for (const [x, z, hx, hz, h] of [[-7 + WX, 45 + WZ, 1.2, .8, .9], [8.4 + WX, 44.6 + WZ, 1.5, .9, .8]]) K.box(x, h, z, hx, hz, { ...none, h: h + .3, name: 'crate' });
-  for (const [x, z, yaw] of HUTS) K.box(x, at(x, z) + 3.4, z, 2.1, 1.7, { ...none, yaw, h: 3.9, name: 'hut' });
+  for (const [x, z, yaw] of HUTS) K.box(x, at(x, z) + 3.4, z, 2.1, 1.7, { ...none, yaw, turns: true, h: 3.9, name: 'hut' });
   post(HOUSE.x, HOUSE.z, HOUSE.r, HOUSE.h, 'lighthouse');
-  { const { x0, z0, x1, z1, w, y } = WALK, l = hypot(x1 - x0, z1 - z0); K.box((x0 + x1) / 2, y, (z0 + z1) / 2, w, l / 2, { ...none, yaw: atan2(x1 - x0, z1 - z0), h: .3, name: 'planks' }); }
+  laySmall(post, (x, z) => K.lantern(x, at(x, z), z, { yaw: 0, lit: true }));
+  { const { x0, z0, x1, z1, w, y } = WALK, l = hypot(x1 - x0, z1 - z0); K.box((x0 + x1) / 2, y, (z0 + z1) / 2, w, l / 2, { ...none, yaw: atan2(x1 - x0, z1 - z0), turns: true, h: .3, name: 'planks' }); }
 
   // the surf before the two ways to the Ebb Rocks: it stands in your way only while the sea is in and you are not out there (echo/skerry/tide.js)
   C.surf = EBB.ways.slice(0, 2).map(w => { const [a, b] = w[1], [c, d] = w[2], yaw = atan2(c - a, d - b); return Object.assign(K.box(a, 3.2, b, 4, .5, { h: 6, yaw, turns: true, look: 'none', name: 'surf' }), { gone: true }); });
@@ -98,7 +100,7 @@ export function makeCourse({ level = 2 } = {}) {
   home('rime1', 'rime', -12, -236, 3, 1); home('rime2', 'rime', 34, -252, 3, 1); // the Rime Flats: only the Sleet Crane, away from the headland of the snow quest (levels: echo/rules/wilds.js)
   home('salt1', 'meadow', 130, 18, 2.6, 2); home('salt2', 'meadow', 15, 29, 2.6, 2); home('dune2', 'ember', -106, -2, 2.6, 2); home('dune3', 'ember', -124, -60, 2.6, 2); home('pine1', 'grove', -80, -96, 2.6, 2); home('pine2', 'grove', -46, -118, 2.6, 2);
   home('stones2', 'crags', 158, -208, 2.6, 2); home('stones3', 'crags', 122, -168, 2.6, 2); home('cliff1', 'crags', 264, -66, 2.6, 2); home('cliff2', 'crags', 216, -110, 2.6, 2); home('pools2', 'falls', 186, -52, 2.6, 2); home('pools3', 'falls', 250, -4, 2.6, 1); /* one alone, so that the pools are never empty */ home('heath1', 'meadow', 24, -100, 2.6, 2); home('heath2', 'meadow', 142, -112, 2.6, 2); home('heath3', 'meadow', 120, -60, 2.6, 2);
-  [['dumpling', 184, 22], ['shard', 242, -38], ['crystal', 160, -192], ['dumpling', -134, -22], ['crystal', 236, -168], ['dumpling', 70, -4], ['shard', -94, -140], ['crystal', 40, -204], ['dumpling', 270, -100], ['shard', 74, -92], ['crystal', -52, -50], ['shard', 176, -112]].forEach(([kind, x, z], i) => C.finds.push({ id: 'sk_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
+  [['dumpling', 184, 22], ['shard', 242, -38], ['crystal', 160, -192], ['dumpling', -112, -20], ['crystal', 236, -168], ['dumpling', 70, -4], ['shard', -94, -140], ['crystal', 40, -204], ['dumpling', 270, -100], ['shard', 74, -92], ['crystal', -52, -50], ['shard', 176, -112]].forEach(([kind, x, z], i) => C.finds.push({ id: 'sk_f' + (i + 1), area: 'camp', kind, x, y: at(x, z) + .05, z }));
 
   // ---- Skerrok. notice, begins: metres at which it opens its eyes, and at which it comes (combat/lair.js)
   C.guards.push({ id: 'skerrok', giant: true, x: DEN.x, y: 0, z: DEN.z, yaw: atan2(STAND.x - DEN.x, STAND.z - DEN.z), stand: { ...STAND, yaw: atan2(DEN.x - STAND.x, DEN.z - STAND.z) }, r: DEN.r, name: ['Skerrok', '礁古蜥'], team: [['skerrok', GIANT.skerrok.level]], notice: 12.5, begins: 9 });

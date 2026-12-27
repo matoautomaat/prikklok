@@ -1,6 +1,6 @@
 // Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
 // The browser and the Echo function use these same tables for comparisons and actual combat.
-import { FORCE, TWO, HEAVY, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits, gifts, judge, rankIn, upsOf, AFFINITY, PERSONS, setFor, startFor } from './spells.js'; // BAG
+import { FORCE, TWO, HEAVY, HANDS, KINDS, PLACES, holds, keep, playKit, swapKit, fits, gifts, judge, rankIn, upsOf, AFFINITY, PERSONS, setFor, startFor, WON_BY } from './spells.js'; // BAG
 export { AFFINITY, PERSONS, ownerOf, mayUse, setFor } from './spells.js';
 import { nextXP, worthOf, heldOf, reachOf, rebase, MARK } from './mood.js'; // LEVELS
 import { SPELLS, STARTER_SETS, mayCarry, opensAt, ownsSpell, rankOf, usesOf } from './spells.js';
@@ -243,7 +243,8 @@ export function changeHero(h, a) {
       delete h.open; const mine = l => { const used = new Set(l.filter(id => unlocked(h, id))), rest = STARTER_SETS.flat().filter(id => unlocked(h, id)); return l.map(id => { if (unlocked(h, id)) return id; const k = rest.find(q => !used.has(q)); used.add(k); return k; }); };
       h.skills = mine(h.skills); h.sets = h.sets.map(mine); h.kits = Object.fromEntries(Object.entries(h.kits || {}).map(([k, l]) => [k, mine(l)]));
     }
-  } else if (a.form !== undefined) {
+  } else if (a.prize !== undefined) takePrize(h, a.prize); // VESPER
+  else if (a.form !== undefined) {
     if (!h.sovereign || typeof a.form !== 'boolean') no('locked');
     h.form = a.form;
   } else if (a.restore !== undefined) {
@@ -361,6 +362,22 @@ export function mendHero(h, shown = false) {
   if (!h || h.quest >= 3 || !(h.quest === 2 || h.quest === 1 && h.bosses?.sovereign > 0)) return wand || eased ? 'more' : false;
   crown(h);
   return true;
+}
+// VESPER: the two skills that no level opens. Whoever beats Pale Vesper, at the top of the Demon Castle, chooses one of them; who beats
+// her again takes the other. Pure: the phone reads it, the service decides (hero.js, changeHero: { prize: id }).
+//   hero.bosses.vesper   how often the service saw you beat her (hero.js reward), wins of before this too
+//   hero.won             [ids] what you chose. One choice for each win, never the same one twice
+export const PRIZES = Object.keys(WON_BY).map(Number);
+export const leftOf = h => PRIZES.filter(id => !h?.won?.includes(id)); // what you can still choose
+export function waiting(h) { // how many choices wait for you now
+  let n = 0; for (const by of new Set(Object.values(WON_BY))) { const all = PRIZES.filter(id => WON_BY[id] === by), had = all.filter(id => h?.won?.includes(id)).length; n += Math.max(0, Math.min(all.length, h?.bosses?.[by] | 0) - had); }
+  return n;
+}
+export const mayTake = (h, id) => Number.isInteger(id) && Object.hasOwn(WON_BY, id) && !h?.won?.includes(id) && waiting({ ...h, bosses: { [WON_BY[id]]: h?.bosses?.[WON_BY[id]] } }) > 0;
+export function takePrize(h, id) {
+  if (!Number.isInteger(id) || !Object.hasOwn(WON_BY, id)) no();
+  if (!mayTake(h, id)) no('locked'); // no win that is still free, or you have it already
+  h.won = [...(h.won || []), id];
 }
 // Somebody came along by itself. It has nothing to do with the hero's story.
 export function befriended(h) { h.friends = (h.friends || 0) + 1; }

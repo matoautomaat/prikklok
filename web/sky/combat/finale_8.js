@@ -24,7 +24,7 @@ const world = () => new T.ShaderMaterial({ toneMapped: false, uniforms: { sun: {
   #include <colorspace_fragment>
   }` });
 
-export default { id: 8, long: OVER, late: HUSH - .2, files: { small: new URL('../assets/spell/meteor_small.mp3', import.meta.url).href, big: new URL('../assets/spell/meteor_big.mp3', import.meta.url).href },
+export default { id: 8, slow: [[7.2, 8.1, 0.72]], long: OVER, late: HUSH - .2, files: { small: new URL('../assets/spell/meteor_small.mp3', import.meta.url).href, big: new URL('../assets/spell/meteor_big.mp3', import.meta.url).href },
   sounds: {
     fist: () => { const r = grain(181); return wave(1.1, (t, s) => 1.1 * fall(140, 38, 16, t) * exp(-t * 5) + .7 * air(s, r, .22, .03) * exp(-t * 9) + (r() > .996 ? .5 : 0) * r() * exp(-t * 3), .9, .1); },
     call: () => { const r = grain(182); return wave(1, (t, s) => air(s, r, .08 + .4 * min(1, t * 1.4), .03) * sin(PI * min(1, t)) ** .7 * 1.3, .55, .1); }, // the flame that goes up

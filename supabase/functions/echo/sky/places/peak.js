@@ -280,7 +280,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [kind, id, x, z, yaw, hue, level] of EASTLAID) lay(K, C, kind, { id, x, z, y: eastTop(x, z), yaw, hue, level });
   for (const k of [8, 9, 10, 11]) C.homes.find(h => h.id === 'pk_meadow' + k).fierce = false; // more to learn on, not more that come at you
   for (const h of C.homes) h.busy = 1; // never empty, and always back (echo/rules/wilds.js)
-  C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }, { key: 'east', x: 160, y: 0, z: -12, r: 90, mood: 'daybreak' }, { key: 'e_fog', x: 180, y: 0, z: 42, r: 24, mood: 'hollow' }];
+  C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }, { key: 'east', x: 160, y: 0, z: -12, r: 90, mood: 'daybreak', tune: 'meadow' }, { key: 'e_fog', x: 180, y: 0, z: 42, r: 24, mood: 'hollow', tune: 'moon' }];
   { const own = (x, z) => C.areaAt(x, z)?.key; C.toneAt = (x, z) => (x > 50 && C.lawn(x, z) > -3 ? eastTone(x, z) : own(x, z)); }
   for (const [key, x, z, yaw] of EASTRESTS) { K.checkpoint({ x, y: eastTop(x, z), z, hx: 1.6, hz: 1.6 }); const c = C.checkpoints.pop(); c.fx = sin(yaw); c.fz = cos(yaw); c.key = key; cps.east.push(c); }
   C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : x > 60 ? C.areas[!C.fogOpen && inFog(x, z) ? 4 : 3] : z > 36 ? C.areas[0] : C.areas[1]);

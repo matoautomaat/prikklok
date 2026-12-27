@@ -92,6 +92,11 @@ test('a room played again gives the same end, life and all, also with every boon
   assert.ok(wins >= 3);
 });
 
+test('a room refuses every spell that is not in your set, 64 and 65 too; an order for your companion is no spell', () => {
+  const room = skill => { const tape = createTape(); tape.push({ skill }); return serverEngine.endRoom(ticket({ stats: { skills: [1, 38, 23] } }), tape.encode(), Infinity).tick; };
+  for (const id of [8, 60, 61, 64, 65]) assert.throws(() => room(id), undefined, id + ''); for (const id of [1, 62, 63]) assert.equal(room(id), 1);
+});
+
 const strong = p => { p.hero = { ...heroOf(p), level: 30, xp: 0 }; };
 async function world(seed = 9, change) {
   const roll = rng(seed), db = memoryDb(), core = createCore(db, undefined, async () => serverEngine); let now = Date.UTC(2026, 0, 5), n = 0;

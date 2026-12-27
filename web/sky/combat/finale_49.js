@@ -51,7 +51,7 @@ const pale = () => { const o = new T.Mesh(new T.SphereGeometry(300, 20, 12), new
 
 //            blade           right arm        chest          weight          left arm
 const LOW = [2.5, -.35, 1.15, -.62, .5, .62, .72, 0, 0, .4, -.02, 1.05, -.8, .35], STILL = [1.75, -.12, 1.35, -.1, 1, .72, .5, -.1, -.03, .3, .16, 1.9, -.35, .7], HOME = [2.7, -.55, 1.2, -.55, .32, .42, .3, 0, 0, .34, .02, .95, -.75, .32], UP = [.1, -1.1, .2, -1.1, .8, 0, -.04, 0, 0, .02, 0, .2, -1.1, .75];
-export default { id: 49, long: LONG, late: HUSH, files: {},
+export default { id: 49, slow: [[4.4, 4.7, 0.6], [10.3, 10.6, 0.45]], long: LONG, late: HUSH, files: {},
   sounds: {
     frost: () => { const r = grain(4901); return wave(2.2, (t, s) => { const c = max(0, sin(t * 97 + 9 * sin(t * 13))) ** 9; return min(1, t / .4) * exp(-t * .9) * (.6 * air(s, r, .5, .3) * (.15 + c) + .16 * sin(TAU * 1760 * t) * exp(-t * 2) + .1 * sin(TAU * 2637 * t) * exp(-t * 3)); }, .4, .3); },
     breath: () => { const r = grain(4902); return wave(1.1, (t, s) => air(s, r, .14, .05) * sin(PI * min(1, t / 1.05)) ** 2, .4, .1); },

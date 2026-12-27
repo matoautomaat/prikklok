@@ -56,3 +56,21 @@ Put `on: 1` in your line of `party/list.js`. Then it has its gate, its place on 
 - After new or changed packs: `node art/sky/files.mjs`, or the old file stays in use.
 - Every game is played in daylight, also at night (`light` in `show.js`); a view may return a `light` of its own. Afterwards the hour of the land is back.
 - Picture Day: the button lights up (`now(s)` of the rules, `thumbs.now` in `hands.js`) for the last second and a half; pressing then jumps you into the picture from anywhere. The light never moves any more once the button is lit.
+
+## What makes it funny (round three, 27-12-2026)
+- **A big thing at the end.** The last ten seconds bring something everybody sees coming: the giant bun that makes flat whoever stands under it and not in the middle, the giant chicken that throws everybody over, the big lantern that costs two hearts, the high fire, the last train with one golden door. It must be announced, and it must still be possible to win with it.
+- **Losing looks funny, not sad.** A hen on the head of who counted wrong, a bell, stars round a dizzy head, a wave after the train. Who comes last on the podium waves too.
+- `env.kick(0.3 .. 1.5)`: the camera is hit. Small for something of your own, 1 and more only for the big moment. `env.shake()` kicks as well. Neither does anything for who wants less movement.
+- **A finger that turns round** cannot be sent as a place: six times a second is too seldom to see which way it goes. Export `feel()` from the rules (`cups.js`): the phone measures the speed itself and only that goes over the line, as `x`.
+- **A tap that must be exact** says when it was: `pick` gives `s.t % 100`, the rules count from there (`duck.js`), so a slow line costs nothing.
+- `how: [English, Chinese]` in the list: what the finger does, when "drag anywhere" says too little.
+- Models of the newest three: `art/sky/party_more.py`. It and `party.py` need `bpy` and the tools of the demon castle (`demon.py`, `demon2.py`, `demon3.py`, `demon_tex.py` from commit `df82c142`, not on main) in the same folder.
+
+## Sounds
+- `env.sound` is the instrument of your game (`party/fx.js`): `gold()` success, `pop(n)` a small one, `bonk()` a hit, `near()` nearly. The rest (`tone`, `hiss`, `boom`, `boing` ...) is the general set of `party/sound.js`. What happens to somebody else is softer by itself.
+- A new game needs a line in `FX` (what it is made of) and one in `CLOSE` (when was it close for you: just safe, or just too late). A near miss is played by `show.js`; do not call it yourself.
+- `tests/sky/tools/party-sounds.cjs` measures them: loudest point under 0.4, about -18 dB for a hit and -20 to -25 dB for the others. It cannot say whether they are pretty.
+
+## Waiting for the stage
+- A round begins only when everything on the stage has its paint (`here()` in `show.js`; `ready` of the stage). Put everything on the stage in the first frame, hidden things too: what comes later is not waited for.
+- Testing? Never pin `Math.random` to one number for the whole page: three.js makes the ids of its textures with it, they become the same, and figures lose their clothes and turn black. Pin it only for the caller you mean.
