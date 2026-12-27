@@ -22,3 +22,7 @@ test('every file of the castle is there and has something in it, for the page an
   for (const n of ['rt_castle', 'rt_demons', 'rt_keep', 'rt_plain']) assert.ok(existsSync(new URL('../../supabase/functions/echo/sky/combat/' + n + '.js', import.meta.url)), 'the service: ' + n);
   for (const n of ['thrust', 'hew', 'reap', 'rake', 'pounce', 'gob', 'stab', 'swing', 'drip']) assert.ok(BLOWS[n], 'the blow ' + n);
 });
+test('the end of the road: the service keeps a win over Pale Vesper as giants.vesper.n, her court has its lane of lights, every court two fires where you go on', async () => {
+  const { makeCourse } = await import('../../web/sky/places/castle.js'), { listOf } = await import('../../web/sky/echo/demon/way.js'), { GIANT } = await import('../../web/sky/echo/rules/giants.js'), D = makeCourse().demon, L = listOf(D);
+  assert.equal(GIANT.vesper.id, 'vesper'); assert.equal(D.COURTS.at(-1).id, 'vesper'); const { lane } = await import('../../web/sky/echo/demon/scenery.js'), q = D.COURTS[3], l = lane(D); assert.equal(l.length, 8); for (const o of l) assert.ok(Math.abs(o.x - q.x) < q.half && Math.abs(o.z - q.z) < q.half && o.y === q.y); assert.equal(L.filter(q => q.road).length, 6);
+});

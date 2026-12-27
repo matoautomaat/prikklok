@@ -3,6 +3,8 @@
 // Everything is measured from the yards and courts, so it goes along when they move. A thing gets a list of places and takes the first one where no floor is within reach
 // (`gap` metres); is there none, it is left out. So it can never come between you and the lens, whatever the course becomes.
 const { PI, hypot, abs, cos, sin, max, min } = Math;
+// Pale Vesper is the end of the road: a lane of pale lights along the edge of her court, up to her throne. They stand on the floor, as the fires of a court do
+export const lane = D => { const q = D.COURTS[3]; return [8, 3.6, -.8, -5.2].flatMap(u => [-1, 1].map(s => ({ look: 'dk_light', x: q.x + u, y: q.y, z: q.z + s * (q.half - 1), yaw: s < 0 ? 0 : PI }))); };
 export function extras(D) {
   const L = [], taken = [], { LAVA, KEEP, LAKE, COURTS, YARDS } = D, put = (look, x, y, z, o = {}) => L.push({ look, x, y, z, yaw: 0, ...o });
   const free = (x, z, r, wide = 27) => D.parts.every(({ s }) => s.hx === undefined ? hypot(x - s.x, z - s.z) > s.r + r : hypot(max(0, abs(x - s.x) - s.hx), max(0, abs(z - s.z) - s.hz)) > r) && hypot(x - KEEP.x, z - KEEP.z) > wide && taken.every(q => hypot(x - q[0], z - q[1]) > r + q[2] - 2);
