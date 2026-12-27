@@ -1,0 +1,18 @@
+// AFAR (a play test, 27-12-2026: "in 11 of 16 rounds the pack was missing at 40, 28 and 20 metres and came up right before me"): on the lightest setting only a few animals are there at once.
+// The pack you look at gets its places before who lives alone and before what is behind you. Real ground of every land, no picture. (echo/wild.js: rank)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { KEYS, T0, afar, land, packsOf, world } from './tools/whole.mjs';
+import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
+
+test('the pack before you is there, whole, from forty metres', async t => {
+  const set = [], walk = []; for (const k of KEYS) { set.push(...await afar(k, 'low', 40)); walk.push(...await afar(k)); } const first = set.filter(q => !q.before), slow = first.filter(q => q.s > 5), mid = l => l.map(q => q.seen).sort((a, b) => a - b), w = mid(walk), n = mid(walk.filter(q => q.nearest));
+  t.diagnostic(`set down at 40 m, ${first.length} views without a nearer pack in it: ${first.length - slow.length} whole within 5 s; all ${set.length} views: ${set.filter(q => q.s <= 5).length}. Walking up: middle ${w[w.length >> 1].toFixed(0)} m, as the nearest pack ${n[n.length >> 1].toFixed(0)} m`);
+  assert.ok(first.length > 80); assert.ok(slow.length <= first.length * .03, JSON.stringify(slow.slice(0, 5))); assert.ok(set.filter(q => q.s <= 5).length >= set.length * .6); assert.ok(w[w.length >> 1] >= 34); assert.ok(n[Math.floor(n.length * .1)] >= 45);
+});
+test('while you fight on the lightest setting who lives further off is away, and it is back soon after', async t => {
+  const C = await land('isles'), l = wildsAt(T0, C.homes), P = packsOf(C, l); let n = 0, slowest = 0; for (const { h, q } of P.slice(0, 8)) {
+    const X = world(C, l, { x: h.x + 2, y: h.y, z: h.z + 2 }), run = s => { for (let i = 0; i < s * 20; i++) X.step(h); }, mine = q.map(w => w.id), far = () => [...X.wild.list.values()].filter(o => o.B && o.home !== mineHome && o.near2 > 18), mineHome = h; run(30); const before = far().length, own = mine.map(id => X.wild.list.get(id)).filter(o => o?.B); if (!before || own.length < q.length) continue;
+    for (const o of own) { o.inCombat = true; o.held = true; } run(3); assert.equal(far().length, 0, h.id); assert.ok(own.every(o => o.B), 'the fight itself stays'); for (const o of own) { o.inCombat = false; o.held = false; } let s = 0; while (s < 40 && far().length < Math.min(before, 2)) { run(.5); s += .5; } slowest = Math.max(slowest, s); n++; }
+  t.diagnostic(`${n} fights, others back within ${slowest} s`); assert.ok(n >= 3); assert.ok(slowest <= 15);
+});
