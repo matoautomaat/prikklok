@@ -19,3 +19,19 @@ Requests on a second visit: about 460 now, 26-30 with bundles. A small change re
 First visit, slow 4G: 25.6 / 26.0 / 33.2. **Nothing changed:** none of it wins time. The number of requests is not what a second visit waits for.
 
 The prototype and its tools are only in the history: commit `3d210f18fd8f` (`art/sky/proto/`, `tests/sky/tools/proto_*.cjs`). Not for release.
+
+## What a second visit waits for (release 65, 27-12)
+
+4G, isles, tier low, median of 3, seconds. "4x slowed" slows the page's own work four times; the drawing is done by a program instead of a graphics card and is not slowed, so **that line says little about a phone**.
+
+| Piece | normal | 4x slowed |
+|---|---|---|
+| Scripts and files in, read and started, until the land begins | 0.7 | 1.7 |
+| Building the land (70 isles: edges, cliffs, grass, map); the models are unpacked in between | 1.4 | 4.2 |
+| Placing the things, you, the lanterns | 0.2 | 0.6 |
+| First drawing: making 51 programs and handing over the pictures | 4.3 | 5.2 |
+| (of which drawing alone, once they are made) | (0.07) | not measured |
+| From there until you can walk | 0.5 | 0.6 |
+| **Together** | **7.1** | **12.2** |
+
+Tried: making the programs of the sky, stars and sparks while the land is built. 7.1 / 6.6 became 6.3 on the normal machine (two runs of the comparison), 12.2 became 12.6 slowed. **Not built in.** The land cannot come later without starting with half a world.
