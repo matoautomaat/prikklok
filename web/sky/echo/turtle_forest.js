@@ -14,12 +14,12 @@ export function dome(many = 150, bare = [], big = 1, seed = 41) { // big: fewer,
     if (bare.some(b => Math.hypot(x - b[0], z - b[1]) < b[2] + s * 0.7) || l.some(o => Math.hypot(x - o.x, z - o.z, 0.8 * (rise(x, z) - o.y)) < (s + o.s) * 0.56)) continue; l.push({ x, y: rise(x, z) + s * 0.12, z, s, c: g.map(v => v * k * 1.65), a: r() * 6.28, h: 0.85 + 0.4 * r() }); }
   return l;
 }
-// PROPOSAL, not in the game yet: trees on the rim round the flat land, high at the inside and going down outwards like the side of a hill, so from beside it the
-// land lies in a green mountain. gaps: [[angle, half width]] where you look out: the face, the harbour, and windows between
-export function fringe(gaps = [], many = 230, seed = 23) {
-  const r = dice(seed), l = [], rows = [[4.5, 28, 8.6], [8.5, 17, 7.6], [12.5, 7, 6.6], [15.5, -3, 5.0]]; for (let n = 0; n < many; n++) {
-    const a = n / many * Math.PI * 2 * 7 + 0.2 * r(), t = ((a + Math.PI) % (Math.PI * 2)) - Math.PI, [d, h, s] = rows[n % 4]; let k = 1; for (const [b, w] of gaps) k = Math.min(k, (Math.abs(((t - b + Math.PI * 3) % (Math.PI * 2)) - Math.PI) - w) / 0.22); if (k <= 0) continue; k = Math.min(1, k);
-    const nx = Math.cos(a) / 75, nz = Math.sin(a) / 55, w = Math.hypot(nx, nz), g = r() < 0.12 ? AUTUMN[1] : GREEN[Math.floor(r() * 6)], q = 0.85 + 0.3 * r(), y = h > 0 ? h * (0.35 + 0.65 * k) * (0.8 + 0.4 * r()) : h; for (let j = 0; j < (n % 4 < 2 ? 2 : 1); j++) l.push({ x: 75 * Math.cos(a) + nx / w * (d + j * 1.5), y: y - j * s * 1.1, z: 55 * Math.sin(a) + nz / w * (d + j * 1.5), s: s * q * (1 + j * 0.1), c: g.map(v => v * 1.65 * q * (1 - 0.25 * j)), a: r() * 6.28, h: 0.9 + 0.4 * r() }); }
+// PROPOSAL, not in the game yet: groves on the rim round the flat land: low, uneven, with wide gaps, so that from the land you still see the other turtles and from
+// outside the towers. gaps: [[angle, half width]] where nothing stands: the face, the harbour. many: how many trees at most (weakest phones 70, others 130)
+export function fringe(gaps = [], many = 130, seed = 23) {
+  const r = dice(seed), l = [], far = (a, b) => Math.abs(((a - b + Math.PI * 5) % (Math.PI * 2)) - Math.PI), groves = [], N = 9, big = many < 100 ? 1.25 : 1; for (let i = 0; i < N; i++) { const a = (i + 0.25 + 0.5 * r()) / N * Math.PI * 2; if (!gaps.some(([b, w]) => far(a, b) < w + 0.12)) groves.push([a, 0.13 + 0.10 * r(), 7 + 7 * r()]); } // angle, half width, height
+  for (let n = 0; n < many; n++) { const [b, w, h] = groves[n % groves.length], q = 2 * r() - 1, a = b + q * w, k = 1 - q * q, row = Math.floor(n / groves.length) % 3, d = [4.5, 8.5, 12.5][row], s = [5.6, 5.2, 4.6][row] * (0.7 + 0.5 * r()) * big, nx = Math.cos(a) / 75, nz = Math.sin(a) / 55, u = Math.hypot(nx, nz), g = r() < 0.12 ? AUTUMN[1] : GREEN[Math.floor(r() * 6)], v = 1.65 * (0.85 + 0.3 * r());
+    l.push({ x: 75 * Math.cos(a) + nx / u * d, y: [h * (0.35 + 0.65 * k) * (0.7 + 0.4 * r()), 3 * k, -3][row], z: 55 * Math.sin(a) + nz / u * d, s, c: g.map(c => c * v), a: r() * 6.28, h: 0.9 + 0.4 * r() }); }
   return l;
 }
 export function wood(THREE, geometry, material, list) {
