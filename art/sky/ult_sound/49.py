@@ -11,7 +11,7 @@ A('rock_breathing_like_dragon', .05, 9.4, .0, .75, -24, 1.25, fi=.2, fo=.4, lo=5
 t = C('frost creeps'); A('ice_slow_crack', t, 2.75, .0, .98, -22, (1.5, 2.1), fi=.35, fo=.04, lo=500, hi=9000, wide=1.5, shape=[(0, -9), (.95, 0)]); A('lake_ice_crackle', t, 4.6, 0, .98, -24, 1.4, fi=.3, fo=.04, lo=700, hi=9000, wide=1.4, pan=[(0, -.5), (.9, .5)])
 T(t, 1.0, D2, -27, .6, .04, 2 ** (2 / 12), drive=1.4); T(t, 1.0, D4, -35, .7, .04, 2 ** (2 / 12))
 STOP = C('the snow stops'); s = C.every('stroke '); GO = s[0]
-A('ice_lake_singing', STOP + .12, 1.2, 0, GO - STOP - .1, -35, 1.05, fi=.3, fo=.02, lo=200, hi=1200, bus='last')                      # only the lake, very far
+A('wind_harp_slow', STOP + .12, 1.2, 0, GO - STOP - .1, -35, .525, fi=.3, fo=.02, lo=200, hi=1200, bus='last')                      # only a wind harp, very far
 
 # 2 · twelve strokes: the lake gives way, left and right, quicker and quicker
 way = [-.75, .75, -.5, .6, -.85, .85, -.4, .5, -.8, .8, -.3, 0]
@@ -26,7 +26,7 @@ t = s[11]; P(t, -5, .9, 0, 4, 2.2, sat=.5, valley=.6, eq=((300, 4, .8),)); P(t, 
 H('glacier_calving_deep', t + .05, 3.67, 1.2, -17, 1.2, fo=.9, sat=.5, valley=.3); H('gong_tamtam_huge', t, .3, 1.6, -25, .5, lo=60, hi=1800, win=.3, fo=1.2)
 
 # 3 · silence, and the lake that sings; you kneel with your back to it
-q = C('silence; you kneel'); A('ice_lake_singing', t + .9, 4.6, .0, 3.0, -27, .9, fi=.7, fo=.5, lo=160, hi=1500, wide=1.2, heaven=.7, bus='bed'); A('ice_lake_singing', q, 14.4, 0, 1.75, -26, .74, fi=.6, fo=.08, lo=120, hi=1400, heaven=.6, pan=-.3, bus='bed')
+q = C('silence; you kneel'); A('wind_harp_slow', t + .9, 4.6, .0, 3.0, -27, .45, fi=.7, fo=.5, lo=160, hi=1500, wide=1.2, heaven=.7, bus='bed'); A('wind_harp_slow', q, 14.4, 0, 1.75, -26, .37, fi=.6, fo=.08, lo=120, hi=1400, heaven=.6, pan=-.3, bus='bed')
 A('wind_organ_pipe_howl', t + .8, 30, 0, 2.6, -34, D3 / 220, fi=1, fo=.8, hi=900, bus='bed'); T(q - .6, 2.25, D1 * 2, -29, 1.2, .06, drive=1.3, bus='bed')
 b, c = C('the blade slides'), C('click'); A('sword_draw', b + .08, .05, .0, c - b - .14, -20, .42, fi=.08, fo=.1, lo=350, hi=7500, heaven=.4, shape=[(0, -4), (.6, -1), (1.2, 0)], pan=.15); A('knife_unsheathe', b, .62, .05, .5, -24, .7, lo=300, hi=7000, heaven=.3, pan=.15)
 T(b, c - b - .02, D3, -33, 1.1, .01, 1.5, ((1, 1), (2, .5), (3, .3)), 2.5); M.holes = [(STOP, GO - .004, -34, .03), (c - .16, c - .001, -48, .05)]                 # and before the click: nothing at all
@@ -37,7 +37,7 @@ h = C('breaks like glass'); H('glass_heavy_break', h, .05, 1.0, -7, .82, sat=.6,
 P(h, -8, .62, 0, 4, 1.6, sat=.6, valley=.5); H('thunder_tearing_sky', h, .2, 1.1, -13, .9, sat=.5, hi=5000, wide=1.3, valley=.3, win=.05); H('boom_dam_blast', h, .97, 1.2, -14, .8, hi=2500, sat=.4, win=.05); M.drop(h, 200, D1, -9, 1.3, 8, .5, 2.2)
 d = C('pieces drift'); A('chimes_raw', d - .1, 1.1, 0, 1.5, -27, 1.35, fi=.3, fo=.9, lo=700, hi=9000, wide=1.4, heaven=.6, pan=[(0, -.5), (1.3, .6)])
 for i, u in enumerate((.1, .27, .39, .58, .74, .95)): H('glass_clink', d + u, .44, .3, -26 - i, .9 + .13 * (i * 5 % 4), pan=(-1) ** i * .8, lo=500, hi=10000, heaven=.7, bus='fx')
-A('ice_lake_singing', d, 6.2, 0, 1.0, -28, .85, fi=.4, fo=.3, lo=160, hi=1500, heaven=.4)
+A('wind_harp_slow', d, 6.2, 0, 1.0, -28, .425, fi=.4, fo=.3, lo=160, hi=1500, heaven=.4)
 
 # 5 · the ice grows, and takes him
 g, w = C('ice grows'), C('the ice bursts'); long = w - g
@@ -48,7 +48,7 @@ A('thunder_reverse_swell', w - .06, 12.95, .55, .0, -17, 1.2, fi=.4, fo=.01, hi=
 
 # 6 · it bursts: the whole lake at once, and the mountain behind it
 P(w, -4, .72, 0, 4, 1.5, sat=.7, valley=.6, eq=((280, 5, .8),)); P(w + .03, -7, .36, 0, 4, 1.6, sat=.6, hi=2400, valley=.5); H('thunder_close_wallshaker', w, .46, 1.6, -8, .92, sat=.6, wide=1.3, valley=.25); H('thunder_direct_hit', w, .43, .9, -10, .85, sat=.6, hi=7000)
-H('glass_heavy_break', w, .05, .9, -11, .6, sat=.5, valley=.3); H('glass_windows_30', w + .02, .03, 1.2, -13, .6, sat=.4, wide=1.5, eq=((3400, -4, .7),)); H('ice_pond_cracking', w, 4.53, 1., -9, .62, sat=.6, wide=1.4, valley=.4); H('glacier_calving_deep', w + .06, 3.67, 1.4, -12, 1., fo=1., sat=.6); H('avalanche_denali_blocks', w + .16, 2.66, 1.1, -16, .8, sat=.4, valley=.3)
+H('glass_heavy_break', w, .05, .9, -11, .6, sat=.5, valley=.3); H('glass_windows_30', w + .02, .03, 1.2, -13, .6, sat=.4, wide=1.5, eq=((3400, -4, .7),)); H('ice_pond_cracking', w, 4.53, 1., -9, .62, sat=.6, wide=1.4, valley=.4); H('glacier_calving_deep', w + .06, 3.67, 1.4, -12, 1., fo=1., sat=.6); H('rock_quarry_blows', w + .16, 6.63, 1.1, -16, .8, sat=.4, valley=.3)
 M.drop(w, 200, D1, -8, 1.6, 7, .8, 2.3); M.drop(w + .13, 110, D1, -14, .9, 9)
 for i, u in enumerate((.32, .45, .52, .66, .8)): H('ice_crack_snap', w + u, (.75, 2.17, 1.02, .25, 2.17)[i], .3, -21 - 1.5 * i, .8 + .1 * i, pan=(-1) ** i * .8, valley=.5, bus='fx')
 e = C('one long clear tone'); T(e, C.long - e, D5, -20, .02, .5, parts=((1, 1), (2.76, .2), (.5, .5)), decay=1.4, beat=.9, bus='last'); A('bowl_tibetan_long', e, .1, .01, C.long - e, -20, D4 / 276., fi=.005, fo=.5, hi=4000, heaven=.8, bus='last'); A('chimes_raw', e + .05, 4.2, 0, .7, -33, 1., fi=.2, fo=.4, lo=900, heaven=.6, bus='last')
