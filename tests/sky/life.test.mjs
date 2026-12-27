@@ -77,6 +77,12 @@ test('one of them points at what lies hidden, once', () => {
   assert.ok(Math.hypot(o.b.x - f.x, o.b.z - f.z) < 7); S.nav.finds[0].gone = true; S.run(0.5); assert.equal(o.mode, ''); S.nav.finds[0].gone = false; S.run(8); assert.ok(!pack.list.some(q => q.mode === 'point'));
 });
 
+test('while Pet is on your screen the one you may stroke waits for your hand; afterwards it goes its own way again', () => {
+  // measured the same way without waiting: at least one of the three walks off within a minute, or this says nothing
+  const off = wait => { const S = stage(), { me } = S, pack = createPack(S); S.parts.push(pack); pack.set(three); S.run(9); let gone = 0; for (const o of pack.list) { for (let i = 0; i < 40 && (pack.going(o.id) || o.B.busy); i++) S.run(0.25); const x = o.b.x, z = o.b.z; let far_ = 0; S.run(60, () => { if (wait) pack.stay(o.id); far_ = Math.max(far_, Math.hypot(o.b.x - x, o.b.z - z)); }); if (far_ > 0.35) gone++; } pack.dispose(); return gone; };
+  assert.ok(off(false) > 0, 'without waiting they walk about'); assert.equal(off(true), 0, 'it walked away under your thumb');
+});
+
 test('in a battle somebody else may move them; afterwards they walk on from there', () => {
   const S = stage(), { me } = S, pack = createPack(S); S.parts.push(pack); pack.set(three); S.run(3); pack.calm(true); S.run(1); const B = pack.at('a'); B.place(me.x + 4, me.y, me.z - 3, 1); S.run(0.5); assert.equal(B.root.position.x, me.x + 4, 'left alone'); pack.calm(false); S.run(DT); assert.ok(Math.hypot(B.root.position.x - me.x - 4, B.root.position.z - me.z + 3) < 0.4); S.run(6); assert.ok(far(pack.list[0], me) < 4);
   pack.set([{ ...three[0], stage: 1 }, three[1]]); assert.equal(pack.at('a').stage, 1); assert.equal(pack.at('c'), null);
