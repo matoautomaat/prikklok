@@ -7,6 +7,7 @@
 //   floor    what the glowing ground takes at most each time: it moves you on, it does not punish (it was the heaviest thing of his last act before). It spares you too just after a special.
 //   heavy    a plain blow of his that took so much of your life counts too: for `spare` seconds after any heavy blow, special or not, a plain one takes at most `sting`
 //            (in his last act two fists came .7 s after each other, for 40% each) and a special passes you by.
+//   quick    a big blow has a warning you can answer: what lands sooner than so many seconds after you could see it takes at most so much (his two fists: under half a second).
 //   breath   what you get back of your life when he goes into his next act.
 // His plain blows (fists, horns) stay as they were (rt_beat.js). Part of what the service plays again: no clock, no chance.
 import { Math } from './rt_exact.js';
@@ -15,7 +16,7 @@ import { theirs } from './rt_gap.js';
 import { stopSpell } from './rt_spells.js'; // SPELLS
 
 export const WRATH = {
-  ashyoke: { of: ['brunt', 'cracks', 'chains', 'stamp'], great: 'anvil', share: [.23, .33, .5], hammers: .62, most: .65, spare: 1.5, floor: .16, breath: .24, heavy: .2, sting: .1 },
+  ashyoke: { of: ['brunt', 'cracks', 'chains', 'stamp'], great: 'anvil', share: [.23, .34, .52], hammers: .62, most: .65, spare: 1.5, floor: .16, breath: .24, heavy: .2, sting: .1, quick: [.9, .18] },
 };
 export const THROW = { far: [2.4, 3, 3.6], great: 4.4, time: .36, breath: [.55, .65, .75], gasp: .95, slow: .5 }; // metres and seconds of the throw · seconds out of breath, by act and after the great blow · how fast you walk then
 const USUAL = .09, ARMOUR = [.8, 1.1]; // what the usual gear of every level keeps off, and how much more or less yours can do
@@ -34,7 +35,7 @@ export function lash(F, e, w) { F.hero.lashed = w.q; F.hero.spared = F.t + WRATH
 // What lies on his ground, and his plain blows. -> the most it may take now
 export function scorch(F, e, s) {
   const W = WRATH[e.boss], h = F.hero, soon = F.t < (h.spared || 0); if (!W || e.life !== undefined) return Infinity;
-  return s.lies ? (soon ? 0 : W.floor * h.max) : soon ? W.sting * h.max : Infinity;
+  return s.lies ? (soon ? 0 : W.floor * h.max) : soon ? W.sting * h.max : s.at < W.quick[0] ? W.quick[1] * h.max : Infinity;
 }
 export function sore(F, e, took) { const W = WRATH[e.boss]; if (W && e.life === undefined && took >= W.heavy * F.hero.max) F.hero.spared = F.t + W.spare; }
 // It took life of yours: back you go.
