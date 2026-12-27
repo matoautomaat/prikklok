@@ -430,7 +430,7 @@ export function createHunt(context) {
     was.x = p.x; was.z = p.z;
     if ((looked -= dt) <= 0) { looked = .1; seen.step(active ? open?.list?.map(o => o.B).filter(Boolean) || [] : close()); ahead(); }
     if (lair) { if (!active) power = strength(); if (!active && !rise.on) { const n = lair.near(true); if (n && enters(n.g.id)) { view.giants.ready(n.g.id); rise.near(n.g.id); } } if (kept.step()) return; const g = lair.update(dt, mayAttack() && seen.shown(giant()), active); if (g && !blocked()) { enter(g, false); return; } } // GIANT
-    const o = aggro.update(dt, mayAttack(), q => !!tickets.get([q.wild.id], store.now()) && seen.shown(q.B) && arrive.up(q, parts.wild.list.values(), store.now() / 1000) /* CASTLE: the whole yard */);
+    const o = aggro.update(dt, mayAttack(), q => !!tickets.get([q.wild.id], store.now()) && arrive.up(q, parts.wild.list.values(), store.now() / 1000) /* CASTLE: the whole yard */ && seen.shown(q.B));
     if (o && !blocked() && !engage(o, false) && tickets.get([o.wild.id], store.now())) { aggro.home(o); aggro.calm(REST.fled, o.home.id); } // no fight can stand here (you are on the deck of the boat, or on a visitor's table): it does not stay and stare at you, it goes home
   }
   // An isolated browser profile for the review links, using the same spawn clock and collection.
