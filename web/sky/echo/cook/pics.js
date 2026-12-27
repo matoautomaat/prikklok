@@ -10,7 +10,6 @@ export const PICS = {
   pearls: GLASS + [[13, 23], [17, 24], [20, 22], [16, 5], [12, 4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.700"${F}/>`).join(''), milk: GLASS + DOWN_ + P('M10.200 21h11.600', T), ice: GLASS + P('M12 4h6v5h-6ZM13 17h5v5h-5Z', T), tea: GLASS + DOWN_ + P('M9.700 16h12.600M10.200 21h11.600', T), shake: P('M11 8h11l-1.500 18h-8ZM10 8h13M13 4h7') + P('M5 12v5M7.500 20v4M27 12v5M24.800 20v4', T),
   squeeze: P('M4 21h24M7 21c0-7 4-11 9-11s9 4 9 11M8 25h16') + P('M16 3v5M12 6h8M12 21l4-8 4 8', T), decant: P('M5 5h9l2 8H7ZM14 6l5 2') + P('M19 9c1 3 1 6 1 8', T) + P('M14 18h12l-1.500 10h-9Z'), swirl: GLASS + P('M18 22 22 3') + P('M12 16c1.500-2.500 7-2.500 8 0', T), straw: GLASS + P('M15 23 19 3h4'),
 };
-export const TOOL = { stir: 'sticks', lift: 'strainer', shake: 'strainer', toss: 'wok', heat: 'wok', fry: 'ladle', oil: 'oil' };
 export const pic = (n, dish) => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PICS[n === 'shake' && dish === 'noodles' ? 'dry' : n] || PICS.top}</svg>`;
 const ORANGE = '#f0a23a', DISH = (d) => `<svg viewBox="0 0 48 48" aria-hidden="true">${d}</svg>`, f = (d, c, o = '') => `<path d="${d}" fill="${c}"${o}/>`, l = (d, c, w = 2) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
 // the dish itself, in colour
