@@ -8,7 +8,7 @@ import { maker, spot, ball, box } from '../tales/shapes.js';
 import { PLACES } from './places.js';
 import { WORDS } from './texts.js';
 const { hypot, abs, min } = Math, SIDE = Math.PI / 2;
-export const STROKE = .8, MOSS = 2.6, BED = 3.4; // seconds between two strokes of the clock; metres: here you lay her down
+export const STROKE = 1.15, MOSS = 2.6, BED = 3.4; // seconds between two strokes of the clock; metres: here you lay her down
 const LIES = { moss: { ...PLACES.moss, up: .2 }, bed: { ...PLACES.bed, up: .3 } };
 export function createNight(K, { her, state, ask, offers, busy }) {
   const { me, w, X } = K, away = q => hypot(me.x - q.x, me.z - q.z), q = { id: 'thorn', kind: 'rose', a: null, B: null, name: '', still: false, asleep: true, hold, label: () => (homeward() ? K.t('b_bed') : null) };
@@ -36,7 +36,7 @@ export function createNight(K, { her, state, ask, offers, busy }) {
   }
   // ------------------------------------------------------------ midnight
   async function strike() {
-    if (striking || asleep) return; striking = true; const S = K.part('sound'), at = [PLACES.sleep.x, 2, PLACES.sleep.z], real = S && !S.stub, P = her()?.P, stop = () => gone || state().s !== STEP.sleep; if (real) S.play('clock13', { at });
+    if (striking || asleep) return; striking = true; const S = K.part('sound'), at = [PLACES.sleep.x, 2, PLACES.sleep.z], real = S && !S.stub, P = her()?.P, stop = () => gone || state().s !== STEP.sleep; if (real) S.thirteen({ dist: 10, step: STROKE });
     try {
       for (let i = 1; i <= 13; i++) { if (!real) X.audio?.play?.('note', { n: i === 13 ? 1 : 2, on: 'gz', vol: .8 }, ...at); if (i === 3) K.say(P, 'm_1', 3.4); if (i === 9) K.say(P, 'm_2', 2.6); await K.nap(STROKE); if (stop()) return; }
       K.say(P, 'm_3', 2.8); await K.nap(1.4); if (stop()) return; asleep = true; w.fx?.burst?.('petals', at[0], at[1], at[2]); await K.nap(1.6); if (!stop() && away(PLACES.sleep) < 20) K.note('m_note', 'hand', 5200);

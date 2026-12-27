@@ -57,14 +57,14 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
   // ------------------------------------------------------------ the steps
   const into = () => offers('dream', PLACES.bed, 3, 'hand', 'b_dream', 'name', () => (state().s === STEP.boss ? land(PLACES.arena, Math.PI, 12) : dream()));
   const TODO = {
-    [STEP.sleep]() { night.sleep(); },
+    [STEP.sleep]() { part('sound', away(PLACES.sleep) < 40); night.sleep(); },
     [STEP.carry](s) { night.carry(s); },
     [STEP.candles]() { night.bed(); },
     [STEP.dream]() { night.bed(); part('dream', away(PLACES.bed) < 12 || act?.k === 'dream'); if (!act && (looked || !parts.resto?.story)) into(); }, // first the chair with no name on it
-    [STEP.boss]() { part('dream', true); part('boss', true); night.bed(); if (act) return; if (away(PLACES.arena) < PLACES.arena.r + 4 && me.y > PLACES.arena.y - 6) offers('boss', PLACES.arena, PLACES.arena.r + 2, 'hand', 'b_boss', 'uninvited', boss, 6); else into(); },
-    [STEP.chair]() { for (const q of ['forest', 'film1', 'film2', 'sound']) part(q, true); night.bed(); if (act) return; if (me.y > PLACES.foot.y - 12) return void land(PLACES.bed, Math.PI, 2.4); /* you wake up beside her */ part('dream', false); part('boss', false); if (sat) offers('wake', PLACES.kneel, 4, 'heart', 'b_wake', 'name', wake); },
+    [STEP.boss]() { part('dream', true); part('sound', true); part('boss', true); night.bed(); if (act) return; if (away(PLACES.arena) < PLACES.arena.r + 4 && me.y > PLACES.arena.y - 6) offers('boss', PLACES.arena, PLACES.arena.r + 2, 'hand', 'b_boss', 'uninvited', boss, 6); else into(); },
+    [STEP.chair]() { for (const q of ['forest', 'film1', 'film2', 'sound']) part(q, true); night.bed(); if (act) return; if (me.y > 20) return void land(PLACES.bed, Math.PI, 2.4); /* you wake up beside her */ part('dream', false); part('boss', false); if (sat) offers('wake', PLACES.kneel, 4, 'heart', 'b_wake', 'name', wake); },
   };
-  async function dream() { const D = await come('dream'); if (!D) return sorry({ why: 'slow' }); act = { k: 'dream', o: D }; land(PLACES.foot); D.start(async () => { for (let i = 0; i < 8 && !gone; i++) { const r = await K.call('climbed', { at: at() }); if (r.ok) break; if (i === 7) sorry(r); else await nap(2); } /* no line for a moment: you are up there, so it asks again */ if (act?.o === D) act = null; }); }
+  async function dream() { const D = await come('dream'); if (!D) return sorry({ why: 'slow' }); act = { k: 'dream', o: D }; D.start(async () => { for (let i = 0; i < 8 && !gone; i++) { const r = await K.call('climbed', { at: at() }); if (r.ok) break; if (i === 7) sorry(r); else await nap(2); } /* no line for a moment: you are up there, so it asks again */ const up = !gone && state().s >= STEP.boss; if (up) setTimeout(() => { if (act?.o === D) act = null; }, 2600); return up; }, () => { if (act?.o === D) act = null; }); }
   async function boss() { const O = await come('boss'); if (!O) return sorry({ why: 'slow' }); act = { k: 'boss', o: O }; O.start(async () => { for (let i = 0; i < 40 && !gone && state().s === STEP.boss; i++) await nap(.1); await nap(1); if (act?.o === O) act = null; if (!gone && O.stub && state().s === STEP.boss) R.jump?.('chair'); /* only the page without a server has a jump: ./try.js */ }, () => { if (act?.o === O) act = null; }); }
   async function wake() { if (!await ask('wake')) return false; sat = false; await show('both'); return true; }
   // ------------------------------------------------------------ the films: first film 1, then film 2 in the same picture, and you stand in the land as it is now
@@ -80,7 +80,7 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
   // ------------------------------------------------------------ the day: how awake the land is, for you or for a friend who is here with you
   let k = 0, dusk = false;
   function day(s, dt) {
-    const to = awakeAt(max(s.until, friend()), now()), f = part('forest', to > 0 || k > 0 || scene || s.s === STEP.chair); P.sound?.forest?.(scene ? 0 : k); if (!f || scene) return;
+    const to = awakeAt(max(s.until, friend()), now()), f = part('forest', to > 0 || k > 0 || scene || s.s === STEP.chair); if (k > 0 || to > 0) part('sound', true); P.sound?.forest?.(scene ? 0 : k); if (!f || scene) return;
     if (to > 0 && to < 1 && !dusk) { dusk = true; K.note('dusk', 'heart', 5200); } else if (to === 1) dusk = false;
     if (k === 0 && to === 1 && T < 20) k = 1; else k += max(-dt / 8, min(dt / 8, to - k)); /* the day goes along with the clock; anything else (a friend comes or goes) takes eight seconds, never a jump */ if (f.k !== k) f.setAwake(k); if (!to && !k && s.s !== STEP.chair) part('forest', false);
   }
