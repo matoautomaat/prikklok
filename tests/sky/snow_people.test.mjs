@@ -90,9 +90,10 @@ test('you run into her: she makes room at once', () => {
 test('a jump of forty metres: they are with you again, and they do not pop up in the picture', () => {
   const { E, T, me, step } = walk([[-60, 14], [-65, 9], [-66, 2]], 2); me.x = 0; me.z = 6; me.y = nav.floor(0, 6, 3); for (let i = 0; i < 60 * 6; i++) step(); for (const F of [E, T]) { assert.equal(F.hidden, false); assert.ok(Math.hypot(F.b.x - me.x, F.b.z - me.z) < 5); assert.equal(F.shown, 1); } E.dispose(); T.dispose();
 });
-test('wait a moment: she stays, at most three minutes; in a fight they are gone; afterwards they are back', () => {
+test('wait a moment: she stays, at most three minutes; in a fight they step aside and look on, and they are never lost', () => {
   const { E, T, me, step, K } = walk([[-60, 14], [-65, 9], [-66, 2]], 2); E.hold(); const x = E.b.x, z = E.b.z; me.z -= 9; for (let i = 0; i < 600; i++) step(); assert.equal(E.state, 'hold'); assert.ok(Math.hypot(E.b.x - x, E.b.z - z) < .8); for (let i = 0; i < 60 * WAIT; i++) E.update(DT); assert.equal(E.state, 'follow'); for (let i = 0; i < 400; i++) step(); assert.ok(Math.hypot(E.b.x - me.x, E.b.z - me.z) < 5);
-  K.fight = () => true; for (let i = 0; i < 240; i++) step(); assert.ok(E.hidden && T.hidden); K.fight = () => false; for (let i = 0; i < 300; i++) step(); assert.ok(!E.hidden && !T.hidden); E.dispose(); T.dispose();
+  const far = F => Math.hypot(F.b.x - me.x, F.b.z - me.z); K.fight = () => true; for (let i = 0; i < 240; i++) step(); for (const F of [E, T]) { assert.ok(!F.hidden && F.shown === 1, F.who); assert.ok(far(F) > 3.5 && far(F) < 14, F.who + far(F)); }
+  me.x = 0; me.z = 6; me.y = nav.floor(0, 6, 3); for (let i = 0; i < 120; i++) step(); for (const F of [E, T]) assert.ok(!F.hidden && F.shown > .5 && far(F) < 14, 'the fight went on elsewhere: two seconds, and they are there ' + F.who); K.fight = () => false; for (let i = 0; i < 300; i++) step(); for (const F of [E, T]) assert.ok(!F.hidden && far(F) < 5); E.dispose(); T.dispose();
 });
 test('goodbye: a word, some steps toward home, and out of sight at the end; nothing of them stays in the world', async () => {
   const was = nav.bodies.length, { E, T, me, a, b, K, step } = walk([[-60, 14], [-65, 9], [-66, 2]], 2), said = []; K.say = (who, key) => said.push(who + ' ' + key); const from = { x: E.b.x, z: E.b.z }, out = [E.leave([-66, -40]), T.leave([-66, -40])]; let far = 0; for (let i = 0; i < 60 * 12 && (E.on || T.on); i++) { step(); if (E.b) far = Math.max(far, Math.hypot(E.b.x - from.x, E.b.z - from.z)); }
