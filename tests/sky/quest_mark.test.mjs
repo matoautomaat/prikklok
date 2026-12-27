@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { QUESTS } from '../../web/sky/echo/rules/quests.js';
 import { POINTS, WHERE, shipOf, spotOf } from '../../web/sky/echo/quest_place.js';
-import { FULL, NEAR, fade, onScreen } from '../../web/sky/echo/quest_mark.js';
+import { FULL, NEAR, aside, fade, onScreen } from '../../web/sky/echo/quest_mark.js';
 import { LANDS, openPlace, placeOf } from '../../web/sky/courses.js';
 import { makeCourse as isles } from '../../web/sky/places/isles.js';
 import { clearOf } from '../../web/sky/echo/tales/clear.js';
@@ -68,4 +68,14 @@ test('a speech balloon never lies over the small map or the quest line, lying an
     assert.ok(o.x - half >= line.right || o.y - tall >= line.bottom, `${W}: ${x}, ${sy}`); assert.ok(o.x + half <= W && o.x - half >= 0 && Math.abs(o.tail) < half); if (cx - half >= line.right) assert.deepEqual([o.x, o.y], [cx, y]);
   }
   assert.deepEqual(clearOf(100, 90, 90, 50, null, 390, 100), { x: 100, y: 90, tail: 0 });
+});
+test('the marker never lies over the name and the button of who stands before you, nor over a balloon', () => {
+  for (const [W, H, act] of [[844, 390, { left: 737, top: 198, right: 831, bottom: 272 }], [390, 844, { left: 282, top: 655, right: 377, bottom: 730 }]]) for (const boxes of [[act], [act, { left: act.left - 170, top: act.top - 70, right: act.right - 40, bottom: act.top - 8 }], [act, { left: W / 2 - 100, top: 18, right: W / 2 + 100, bottom: 60 }], [{ left: 15, top: 10, right: 103, bottom: 98 }, { left: 10, top: 109, right: 190, bottom: 162 }, { left: 40, top: 170, right: 340, bottom: 228 }]]) for (const half of [26, 85]) for (let x = half; x < W; x += 11) for (let y = 60; y < H; y += 9) {
+    const o = aside(x, y, half, 50, 0, boxes, 8); for (const b of boxes) assert.ok(o.x + half <= b.left || o.x - half >= b.right || o.y <= b.top || o.y - 50 >= b.bottom, `${W} ${half}: ${x}, ${y} -> ${o.x}, ${o.y}`); assert.ok(o.y - 50 >= 8 && o.x > 0);
+  }
+  const o = aside(200, 150, 30, 50, 0, []); assert.deepEqual([o.x, o.y], [200, 150]);
+});
+test('right behind you it keeps its side, and a longer quest line does not throw it across the screen', () => {
+  for (const [W, H] of [[844, 390], [390, 844]]) { const box = [54, H > W ? 118 : 56, 54, H > W ? H * .42 : H * .57]; let side = 0, flips = 0, last = 0; for (let i = 0; i < 60; i++) { const s = onScreen((i % 2 ? .012 : -.012), .3, true, W, H, box, null, side); side = s.side; if (last && Math.sign(s.x - W / 2) !== last) flips++; last = Math.sign(s.x - W / 2); } assert.equal(flips, 0); }
+  const box = [54, 56, 54, 390 * .57]; for (const line of [100, 134, 162, 178]) { const s = onScreen(.9, .5, true, 844, 390, box, [235, line + 30], 0); assert.equal(s.x, 54); assert.ok(s.y >= line + 30); }
 });
