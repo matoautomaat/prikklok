@@ -2,10 +2,10 @@
 // own slider, so a warning is never drowned by your own sword; one limiter behind them keeps the whole under the ceiling; and no more
 // than MOST voices sound at once: the least important one gives way, softly (a sound cut off at once clicks).
 // Measured with K-weighting over a tenth of a second (LUFS), see tests/sky/realtime-hit-feel.test.mjs for the order they must keep.
-export const LEVEL = { hit: .62, warn: 2.8, you: 2.2, small: .8 };
+export const LEVEL = { hit: .62, warn: 2.8, you: 2.2, small: .8, giant: .8, great: 1.05 }; // giant: his own voice and feet · great: your ultimate (sound_above.js)
 export const WHOLE = .7; // all of it, against the music and the rest of the game
 export const MOST = 20;
-export const RANK = { small: 0, you: 1, hit: 2, warn: 3 };
+export const RANK = { small: 0, giant: 1, you: 1, hit: 2, great: 2.5, warn: 3 };
 const desks = new WeakMap();
 export function fade(c, s, g) {
   try { if (g?.gain?.setTargetAtTime && c) { g.gain.cancelScheduledValues?.(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, .006); s.stop(c.currentTime + .035); } else s.stop(); } catch { /* over already */ }
