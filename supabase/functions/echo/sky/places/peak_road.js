@@ -77,7 +77,7 @@ export function cowRoad(C, K) {
   // ---- 5  the hall of the two rocks: each goes no further than the other lets it
   const h = HALL; go(box('hall', h.x, h.z, 0, h.hx, h.hz, { h: 2.4 }), '5 two rocks', { aim: [-207, -21.8], wait: true }); go(parts.at(-1).s, '5 two rocks', { stroll: true, aim: [-215.6, -28.6] });
   wall(h.x - 7.4, h.z + h.hz, 4.6, .6); wall(h.x + 7.4, h.z + h.hz, 4.6, .6); wall(h.x, h.z - h.hz, h.hx, .6); wall(h.x + h.hx, h.z, .6, h.hz); wall(h.x - h.hx, -23, .7, 4); wall(h.x - h.hx, -37, .7, 4);
-  box('middle', -206.4, h.z, 2.6, 6.8, .5, { h: 3, wall: true });
+  box('middle', -205.4, h.z, 2.6, 5.8, .5, { h: 3, wall: true });
   // ---- 6  the last bridge, and beside it the place where the lift comes up
   go(box('bridge', -226.2, -30, 0, 7.6, 2.1, { h: 1 }), '6 bridge', { stroll: true, aim: [-232, -30] }); disc('rest', LIFT.high.x, LIFT.high.z, 0, 3.1);
 

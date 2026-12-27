@@ -9,7 +9,7 @@ WHAT IS IN THE PACK. Metres, y up, the front looks to +z. Each also as <name>_li
   gate2           the threshold = 0. Free between the piers: 5.4 wide (x -2.7..2.7), 6.0 high
   gate2_door      put it at (0, 0, -.35) of the gate; it goes straight UP by 5.6 to open
   gate2_wheel     its axle: put it at (-6.6, 4.3, .2) of the gate and turn it round z (the lava falls on its outer side: rotation.z grows)
-  gate3           stone, for two rocks: free 5.4 wide, 6 high, the channels at x -5.95 and 5.95 (2.6 wide). gate3_door: a half, 2.7 wide; at x -1.35, and turned over (rotation.z = pi, y 6) at 1.35
+  gate3           stone, for two rocks: free 5.4 wide, 6 high, the channels at x -5.4 and 5.4 (2.6 wide). gate3_door: a half, 2.7 wide; at x -1.35, and turned over (rotation.z = pi, y 6) at 1.35
   rock groove goal pillar rest sink boat beam tile press hammer hammer_frame court_wall middle ridge chain lift bridge heap cart: said at each in parts(). What you stand on has its top at 0
 """
 import numpy as np, sys, os
@@ -144,21 +144,26 @@ def parts(new, dull, r):
     for z in (-3.2, 0, 3.2): M.put('strap', (-1.75, .02, z), rz(-90) @ ry(-90), (1., 1.25, .5), dull(), False)
     # a hammer: 0 = what it swings on, its face 7 m lower
     M = new('hammer', light=.85, ground=False); [M.put('girder', (0, -5.6, z), None, (.9, .875, .7), dull()) for z in (-.24, .24)]; M.put('head', (0, -7., 0), None, (1.55, 1.5, 1.9), 1.); M.put('mask', (0, -5.72, 1.62), None, (.62, .62, 1.), 1.7); M.put('mask', (0, -5.72, 1.62), FLIP, (.62, .62, 1.), 1.7); M.put('mask', (0, -5.72, -1.62), ry(180), (.62, .62, 1.), 1.7); M.put('mask', (0, -5.72, -1.62), ry(180) @ FLIP, (.62, .62, 1.), 1.7); M.put('pier', (0, 0, -1.1), rx(90), (.8, .55, .8), dull())
-    M = new('hammer_frame', light=.8)                                                                                                                                                                     # what it hangs in: 0 = the way, the axle 8 m up
-    for s in (-1, 1): M.put('girder', (s*3.4, -4, -.9), rz(6*s) @ rx(4), (1.1, 1.95, 1.1), dull()).put('girder', (s*3.4, -4, .9), rz(6*s) @ rx(-4), (1.1, 1.95, 1.1), dull())
-    M.put('girder', (-3.2, 8., 0), rz(-90), (1.3, 1., 1.5), dull()); [M.put('spike', (s*2.6, 8.3, 0), np.diag([s, 1., 1.]), 1.5, 1.) for s in (-1, 1)]
+    M = new('hammer_frame', light=.8)                                                                                                                                                                     # what it hangs in: 0 = the way (z), the axle 8 m up along z; two trestles, so that it swings free between them, across the way
+    for t in (-1, 1):
+        for s in (-1, 1): M.put('girder', (s*5., -4, t*2.35), rz(22.6*s), (.95, 2.06, .95), dull())
+        M.put('spike', (0, 8.4, t*2.5), ry(90*t), (1.4, 1.4, 1.4), 1.)
+    M.put('girder', (0, 8., -2.75), rx(90), (1.3, .86, 1.3), dull())
+    M = new('press_frame', light=.8)                                                                                                                                                                      # what a press goes up and down in: 0 = its plate
+    for t in (-1, 1): [M.put('girder', (s*3.1, -4, t*1.25), None, (1., 2.2, 1.), dull()) for s in (-1, 1)]; M.put('girder', (-3.5, 9.6, t*1.25), rz(-90), (1.1, 1.09, 1.), dull())
     M = new('tile', light=1., ground=False); [M.put('slab', (-2+0*i, -.17, -.88+1.76*i), rz(-90) @ ry(90), (.86, 2., 1.05), 1.1*dull()) for i in range(2)]; [M.put('girder', (-2, -.02, s*1.72), rz(-90), (.3, .625, .25), dull()) for s in (-1, 1)]    # 4 x 3.5
     M = new('press', light=.9, ground=False); M.put('raft', (0, 0, 0), rx(180), (1.55, 1.9, 1.55), 1.); M.put('stack', (0, .7, 0), None, (1.75, .42, 1.75), dull()); [M.put('girder', (x, 2., 0), None, (.7, .85, .8), dull()) for x in (-.7, .7)]; [M.put('spike', (np.cos(a)*1.25, .75, np.sin(a)*1.25), ry(-np.degrees(a)), (.9, .8, .9), 1.) for a in np.arange(6)/6*2*np.pi]; M.put('head', (0, 6.9, 0), None, (1.7, .5, 1.6), dull())    # round, 1.55; 0 = its face, hot
     M = new('ridge', light=.8, ground=False); [M.put('pier', (x, -5, z), ry(a), (k, (16-d)/4, k), dull()) for x, z, a, k, d in ((-2.2, 0, 0, 1.9, .4), (0, .3, 25, 2.0, 0), (2.2, -.1, 50, 1.9, .7), (-1.2, .9, 10, 1.2, 3.), (1.3, 1., 40, 1.1, 5.))]                                                     # 6 wide, top 11: put them side by side
     # ---- masonry
     M = new('court_wall', light=.8); M.put('wall', (0, -4, 0), None, (1.5, 3.15, 1.1), dull()).put('wall', (0, 8.3, 0), None, (1.42, .2, 1.45), 1.15*dull()); M.put('pier', (-2.9, -4, .75), None, (1.1, 2.9, 1.1), dull()); M.put('fire', (.3, 3.1, .60), None, (.16, 1.1, 1.), 1.); [M.put('spike', (x, 9., .3), ry(-90) @ rz(-14), (.9, 1.1, .9), 1.) for x in (-1.6, 1.4)]           # 5.8 wide: put them side by side
+    M = new('mouth', light=.85); M.put('fire', (0, .0, .1), None, (1.6, 1.3, 1.), 1.); [M.put('girder', (s*1.55, -.2, .55), None, (.8, .56, .9), dull()) for s in (-1, 1)]; M.put('girder', (-1.9, 3.1, .6), rz(-90), (.9, .59, 1.), dull()); [M.put('mask', (0, 4.7, .62), t, (.95, .95, 1.5), 1.7) for t in (None, FLIP)]   # a furnace mouth in a wall, 2.6 wide: there a rock goes in
     M = new('middle', light=.85); [M.put('wall', (-4.55+4.55*i, -.1, 0), None, (1.17, .68, .75), dull()) for i in range(3)]; [M.put('head', (-6.4+6.4*i, 2.4, 0), None, (.62, .4, .8), dull()) for i in range(3)]; [M.put('mask', (4.55*(i-1), 1.55, .50), t, (.62, .62, 1.2), 1.6) for i in range(3) for t in (None, FLIP)]
     # ---- the third gate: stone, two channels where the rocks go in; free 5.4, 6 high. gate3_door: two halves that slide apart
     G = new('gate3', light=.75)
     for s in (-1, 1):
-        G.put('pier', (s*3.35, -1, 0), None, (1.35, 2.35, 1.6), dull()).put('pier', (s*8.6, -1, -.1), ry(20), (1.7, 2.6, 1.7), dull()).put('wall', (s*5.95, 3.0, -.1), None, (1.05, 1.45, 1.5), dull())              # between them, below, the mouth of the channel
-        G.put('fire', (s*5.95, .0, -1.1), None, (1.6, 1.3, 1.), 1.); G.put('girder', (s*4.55, .0, -2.2), rx(90), (.5, 1.1, .5), dull()).put('girder', (s*7.35, .0, -2.2), rx(90), (.5, 1.1, .5), dull()); G.put('girder', (s*5.95-1.9, 2.75, .72), rz(-90), (.6, .6, .9), dull())
-        [G.put('mask', (s*5.95, 5.6, .88), t, (1.15, 1.15, 1.4), 1.6) for t in (None, FLIP)]; G.put('tower', (s*4.6, 8.5, 0), np.diag([s, 1., 1.]), (1.25, 1.05, 1.25), 1.); G.put('slag', (s*9.6, .3, 1.2), ry(50*s), (1.7, 1.3, 1.5), dull())
+        G.put('pier', (s*3.35, -1, 0), None, (1.35, 2.35, 1.6), dull()).put('pier', (s*8.05, -1, -.1), ry(20), (1.7, 2.6, 1.7), dull()).put('wall', (s*5.4, 3.0, -.1), None, (1.05, 1.45, 1.5), dull())              # between them, below, the mouth of the channel
+        G.put('fire', (s*5.4, .0, -1.1), None, (1.6, 1.3, 1.), 1.); G.put('girder', (s*4.0, .0, -2.2), rx(90), (.5, 1.1, .5), dull()).put('girder', (s*6.8, .0, -2.2), rx(90), (.5, 1.1, .5), dull()); G.put('girder', (s*5.4-1.9, 2.75, .72), rz(-90), (.6, .6, .9), dull())
+        [G.put('mask', (s*5.4, 5.6, .88), t, (1.15, 1.15, 1.4), 1.6) for t in (None, FLIP)]; G.put('tower', (s*4.6, 8.5, 0), np.diag([s, 1., 1.]), (1.25, 1.05, 1.25), 1.); G.put('slag', (s*9.05, .3, 1.2), ry(50*s), (1.7, 1.3, 1.5), dull())
     G.put('wall', (0, 6.0, .0), None, (2.7, .72, 1.5), dull()).put('face', (0, 9.9, .15), None, (1.75, 1.45, 1.6), 1.1)
     D = new('gate3_door', light=.85, ground=False); D.put('slab', (0, 0, 0), None, (.0001+1.34, 3., 1.2), 1.1*dull()); [D.put('strap', (-1.3, y, .14), rz(-90), (1.4, .93, 1.4), dull()) for y in (.8, 5.1)]; D.put('head', (.85, 2.4, .2), None, (.42, .8, .45), dull())                 # 2.7 wide, 0 in its middle: once at x -1.35, once turned over at 1.35
     # ---- what hangs and rides
@@ -169,7 +174,7 @@ def parts(new, dull, r):
     for s in (-1, 1):
         for i in range(4): M.put('pier', (-7.2+4.8*i, -.8, s*2.25), None, (.42, .55, .42), dull()); (i < 3) and chain(M, (-7.2+4.8*i, 1.25, s*2.25), (-2.4+4.8*i, 1.25, s*2.25), .45, .46, 4, 1.1, True, 'ring')
     # ---- along the way
-    M = new('heap', light=.85); [M.put('slag' if i % 2 else 'slag2', (x, .05, z), ry(a), (k, k*h, k), .55*dull()) for i, (x, z, a, k, h) in enumerate(((0, 0, 10, 4.6, .72), (1.7, .7, 80, 3., .6), (-1.8, -.3, 200, 3.2, .62), (.6, -1.4, 140, 2.6, .5), (-2.9, .8, 30, 1.3, .7), (2.9, -.6, 300, 1.2, .7)))]
+    M = new('heap', light=.45); [M.put('slag' if i % 2 else 'slag2', (x, .05, z), ry(a), (k, k*h, k), .55*dull()) for i, (x, z, a, k, h) in enumerate(((0, 0, 10, 4.6, .72), (1.7, .7, 80, 3., .6), (-1.8, -.3, 200, 3.2, .62), (.6, -1.4, 140, 2.6, .5), (-2.9, .8, 30, 1.3, .7), (2.9, -.6, 300, 1.2, .7)))]
     M = new('cart', light=.85); M.put('head', (0, .55, 0), None, (.95, .68, 1.6), 1.); M.put('slag', (0, 1.72, .3), ry(30), (1.45, .8, 1.7), 1.); M.put('slag2', (.2, 1.7, -.7), ry(100), (1.2, .7, 1.2), 1.)
     for x in (-1.08, 1.08):
         for z in (-.85, .85): M.put('raft', (x, .52, z), rz(-90*np.sign(x)), (.52, .8, .52), .9)
