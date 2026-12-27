@@ -4,6 +4,10 @@
   and Night Skies Division (<https://www.nps.gov/subjects/sound/sounds-thunder.htm>), filtered, retimed and layered with synthesized electrical sounds.
   A work of the U.S. federal government, public domain in the United States; credit as they ask. Made small by `art/sky/arc_sound.sh`.
 - **Great spells** (`web/sky/assets/spell/`: `meteor_small`, `meteor_big`, `verdict_rise`, `verdict_hit`, `river`, `dragon_roar`, `bear_roar`, `bear_snarl`, `hound_growl`, `hound_roar`): made with a sound generator for this game.
+- **The sound of seven long films** (`web/sky/assets/ult/f37`, `f40`, `f53`, `f57`, `f58`, `f59`, `f61`): mixed by the scripts in `art/sky/ult_sound/` from real recordings of nature, animals, metal, bells and voices,
+  with tones of our own. Every recording, with its maker, page and licence as written there: [`ULT-SOUND-SOURCES.md`](ULT-SOUND-SOURCES.md). Those used are CC0 (Freesound, iNaturalist, archive.org), carry the Public Domain Mark
+  (archive.org, radio aporee, NOAA PMEL), or are works of the U.S. National Park Service, public domain in the United States; credit: National Park Service. Films 53 and 58 also hold pieces of Arc Lightning (above).
+  Still to do by a person: open the Freesound pages once and see that they say CC0; two National Park Service recordings have no licence line of their own.
 - **Roars of six giants** (`web/sky/assets/roar/`): own work, made by formula in `art/sky/roars.py`; nothing recorded, nothing from a film or another game.
 - **Empress Ithrassa** (`web/sky/assets/beasts/empress.pack`): the body was made with a 3D generator for this game, an original creature. Made small, given bones and packed by
   `art/sky/beasts/empress.py`; the loose rings of her body, the small ones and the shed shells are our own code.

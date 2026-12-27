@@ -6,6 +6,7 @@ In the mix every recording is cut, slowed down or sped up, filtered, pressed and
 
 **Not read on the page itself:** where the table says "page itself not opened", the licence was read in the list that comes with the FSD50K dataset (made from freesound). A person should open those pages once before release. `avalanche_denali_blocks` and `ice_lake_singing` have no licence line, only the credit of the U.S. National Park Service.
 No sound was fetched from BigSoundBank: that site asks programs not to.
+`python3 art/sky/ult_sound/fetch.py <this file>` builds the folder of recordings again (seven of them tried: six the same, `lake_ice_crackle` nearly, its filter there was steeper).
 
 | recording | film | maker: title | page | licence | how it was cut |
 |---|---|---|---|---|---|
@@ -49,7 +50,7 @@ No sound was fetched from BigSoundBank: that site asks programs not to.
 | rock_breathing_like_dragon | 8, 48, 49 | ironsloth: Royan, France - Rock breathing like an asleep dragon [Royan] | https://archive.org/details/aporee_28417_32754 | Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/) | cut 14-44 s, high-pass 60 Hz, fades, level to -1 dB peak, 48 kHz 24 bit |
 | rock_rubble_slide | 8, 47 | zvukac: 2534, 435 43 Horní Jiřetín, Czechia - avalanche | https://archive.org/details/aporee_41691_47535 | Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/) | cut 118-142 s, high-pass 180 Hz, fades, level to -1 dB peak, 48 kHz 24 bit, one channel kept (the two were out of phase) |
 | sea_iceberg_groan_train | 8, 47, 48 | NOAA PMEL Acoustics Program: Acoustics Monitoring Program - Iceberg Grounding (train) | https://archive.org/details/noaa-pmel-acoustics-train | Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/) | cut 14-34 s, high-pass 60 Hz, fades, level to -1 dB peak, 48 kHz 24 bit |
-| sea_lion_bull | 48 | Felix BLUME: Caleta Portales - Sea Lion (radio aporee) | https://archive.org/details/aporee_37576_43021 | Public Domain Mark 1.0 (read in the licence field of the archive.org item) | cut 55.8-57.2 s, high-pass 70 Hz, level to -1.4 dB peak |
+| sea_lion_bull | 48 | Felix BLUME: Caleta Portales - Sea Lion (radio aporee) | https://archive.org/details/aporee_37576_43021 | Public Domain Mark 1.0 (read in the licence field of the archive.org item) | cut 55.733-57.2 s, high-pass 70 Hz, level to -1.4 dB peak |
 | splash_drops | 48 | giddster: Water splash & drops 2 | https://freesound.org/s/386440/ | CC0 1.0 (read in the licence list of the FSD50K dataset, page itself not opened) | whole clip, high-pass 30 Hz, 48 kHz 24 bit |
 | sword_draw | 49 | Denys: Drawing a sword | https://freesound.org/s/394338/ | CC0 1.0 (read in the licence list of the FSD50K dataset, page itself not opened) | whole clip, high-pass 30 Hz, 48 kHz 24 bit |
 | thunder_close_wallshaker | 8, 47, 48, 49 | Ionizing: big_lightning_with_dc_spike_reverse | https://freesound.org/people/Ionizing/sounds/22033/ | CC0 1.0 (read on the page) | cut 0.6-14.6 s, high-pass 25 Hz, fades, level to -1 dB peak, 48 kHz 24 bit |
