@@ -26,6 +26,7 @@ export function createStance(old = false) {
     if (S.old && u > 0.5 && !(q.prep > 0.1)) { C.L[0] = 0.07; C.L[1] = 1.02; C.L[2] = -0.17; C.tip = 0.06; C.y = -0.02; } // the old master waits with one hand behind his back
     if (q.toss != null) { const k = q.toss; if (k <= 0) { C.R = [-0.30, 1.0, 0.10]; C.L = [0.10, 1.02, 0.34]; C.tw = -0.25; C.tip = 0.24; } else { blend(k < 0.62 ? K([-0.30, 1.0, 0.10], [0.10, 1.02, 0.34], -0.25, 0.24, -0.08, READY.blade, READY.face) : A.back, k < 0.62 ? A.back : at, soft(k < 0.62 ? k / 0.62 : (k - 0.62) / 0.38)); C.L = [0.10, 1.02 + 0.42 * sin(min(1, k * 1.6) * PI * 0.6), 0.34]; nod = -0.18 * sin(k * PI); } }
     const run = min(1, hypot(q.vx || 0, q.vf || 0) / 3.4); if (run > 0.05 && !quick) { lean = (q.vx || 0) * 0.055; C.tip += max(-0.1, (q.vf || 0) * 0.05); C.y -= 0.05 * run; up = 0.03 * run * abs(sin(t * 13)); } // leaning into the run
+    if (q.aim && u < 0) { turn = -q.aim * 0.4; C.x -= q.aim * 0.05; } // where he looks and turns, there it goes: who reads it sets off sooner
     if (q.wait) { up = 0.018 * sin(t * 9); sway = 0.03 * sin(t * 4.5); }
     if (q.mood) mood(q.mood, q.moodT, q.n || 0, t);
     const k = cold || dt > 0.12 ? 1 : 1 - Math.exp(-dt * (quick || q.toss > 0.5 ? 52 : 15)); cold = false; for (let i = 0; i < 3; i++) { P.R[i] += (C.R[i] - P.x * 0.8 * (i === 0) - P.y * (i === 1) - P.R[i]) * k; P.L[i] += (C.L[i] - P.x * 0.8 * (i === 0) - P.y * (i === 1) - P.L[i]) * k; blade[i] += (C.blade[i] - blade[i]) * k; face[i] += (C.face[i] - face[i]) * k; }
