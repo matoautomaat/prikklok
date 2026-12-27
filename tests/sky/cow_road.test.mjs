@@ -39,6 +39,15 @@ test('two: alone a rock stops before the middle and rolls back; with two on two 
     assert.ok(Q[0].done[1] && Q[1].done[1], `line ${late}: ${Q.map(q => q.rocks.slice(3).map(r => q.share(r).toFixed(2)))}`); assert.ok(at[0] < 16 && at[1] < 16, String(at)); Q.forEach(q => q.free());
   }
 });
+test('two on a bad line: it comes in jerks, stands still for two seconds, shoots past and comes back; one of them lets go half way. The gate opens on both', () => {
+  for (const [who, hole] of [[0, 0], [1, 0], [0, 2], [1, 2], [0, 3.2], [1, 3.2]]) {
+    const X = [course(), course()], Q = X.map(c => createRocks(c.cow, { WITH: 'friend' })), U = X.map((c, i) => player(c, -200, i ? -35.4 : -24.6)), seen = [0, 1].map(i => ({ id: 'f' + i, x: U[i].u.x, y: 0, z: U[i].u.z, v: 0, at: 0, px: U[i].u.x })); let t = 0;
+    for (; t < 45 && !(Q[0].done[1] && Q[1].done[1]); t += 1 / 60) for (const i of [0, 1]) {
+      const rest = i === who && t > 4 && t < 6.5, u = U[i].u, f = seen[i], still = hole && t > 3 && t < 3 + hole; if (!still && t - f.at > .3) { f.v = (u.x - f.px) / (t - f.at); f.px = u.x; f.at = t; f.x = u.x; f.z = u.z; } else if (t - f.at < .6) f.x += f.v / 60; // what the other sees: five words a second, and in between it guesses on
+      const go = rest || Q[i].done[1] ? 0 : -1; U[i].stick.x = go; U[i].stick.z = 0; U[i].step(go, 0); Q[i].update(1 / 60, u, { stick: U[i].stick, others: [seen[1 - i]] }); }
+    assert.ok(Q[0].done[1] && Q[1].done[1], `lets go: ${who}, hole ${hole}: ${Q.map(q => q.rocks.slice(3).map(r => q.share(r).toFixed(2)))}`); assert.ok(t < 24, 'seconds: ' + t); Q.forEach(q => q.free());
+  }
+});
 test('two: somebody drops out half way: nothing breaks, the rocks roll back, and your animal can take the place', () => {
   const C = course(), R = createRocks(C.cow), P = player(C, -200, -24.6), s = R.rocks[3], n = R.rocks[4], o = { x: -200.4, y: 0, z: -35.4 }; P.push(s, R, 2.6, () => { o.x -= 1.8 / 60; return { others: [o] }; }); assert.ok(R.share(n) > .15 && R.share(s) > .3, `${R.share(s)} ${R.share(n)}`);
   P.push(s, R, 8); assert.ok(!R.done[1]); assert.ok(R.share(n) < .05 && R.share(s) < .55); const t = P.push(s, R, 30, { pet: true }); assert.ok(R.done[1], 'with your animal'); assert.ok(t > 4 && t < 14, 'seconds with your animal: ' + t); R.free();
