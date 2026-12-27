@@ -5,7 +5,7 @@ import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { maker, spot, box, gem, blend, hex } from '../tales/shapes.js';
 import { picture } from '../../fetch.js';
 import { heightAt } from './land.js';
-import { H, SCREEN as Q } from './places.js';
+import { SHORE as H, SCREEN as Q } from './places.js';
 const { sin, cos, min, max } = Math, W = 2.1, T = W * 9 / 16, UP = .62, ICE = hex('#a9d9f2'), DEEP = hex('#5f9fd0'), FROST = hex('#eef9ff');
 function frameOf(y) {
   const m = maker(), S = spot([Q.x, Q.z], Q.yaw, y), ice = (x, y_, z) => blend(blend(DEEP, ICE, .5 + .5 * sin(x * 5 + y_ * 4)), FROST, .3 + .3 * sin(y_ * 7 + z * 5) ** 2), w = W / 2 + .07, top = UP + T + .07;
