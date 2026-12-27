@@ -38,7 +38,10 @@ test('never two in a row without time to get away, and you have your breath back
   assert.ok(seen.fights.some(o => o.breath > .5)); assert.ok(seen.fights.every(o => o.breath <= THROW.gasp + .02));
 });
 test('and no two heavy blows of any kind within a second and a half: his plain fists count too', () => {
-  const l = seen.fights.flatMap(o => o.heavy); assert.ok(l.length > 40, String(l.length)); assert.ok(Math.min(...l) >= W.spare - .02, String(Math.min(...l)));
+  const l = seen.fights.flatMap(o => o.heavy);
+  // At level 5 in the story form his two fists in the last act came .72 s after each other, 40% each, in these very fights.
+  for (const seed of [12, 13, 29, 32]) { let last = null; R.fight(ID, 'normal', { seed, story: true, him: 7, above: -2, watch(F) { for (const v of F.events) if (v.type === 'hurt' && v.from === F.primary && v.amount >= .2 * F.hero.max) { if (last !== null) l.push(F.t - last); last = F.t; } } }); }
+  assert.ok(l.length > 40, String(l.length)); assert.ok(Math.min(...l) >= W.spare - .02, String(Math.min(...l)));
 });
 test('once, at half his life, three of them, one after another; and none of them strikes at once', () => {
   let n = 0; for (const o of seen.fights) { assert.ok(o.calls <= 1); if (!o.calls) { assert.equal(o.climbs.length, 0); continue; } assert.ok(o.half <= HERD3.at && o.half > .2, String(o.half)); if (o.climbs.length < 3) { assert.ok(o.F.result); continue; } n++;
