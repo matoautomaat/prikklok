@@ -17,9 +17,8 @@ const SOFT = new Set(['alive:flat', 'dragons:soft', 'home light', 'wonders:shine
 export const askable = o => (!!o.isMesh || !!o.isPoints) && (!o.isSkinnedMesh || TURTLE.test(o.name)) && !o.isBatchedMesh && !Array.isArray(o.material) && (!o.material.transparent && !o.geometry.isInstancedBufferGeometry || SOFT.has(o.name)) && o.material.depthTest !== false && o.userData.always !== true;
 // pure: what to do with one thing in this picture. s: its state, n: the number of the picture. -> 'draw', 'ask' or 'skip'
 export function decide(s, n, moved, wait) {
-  if (s.last !== n - 1) { s.no = 0; s.gone = s.apart = false; s.at = n + s.id % RULE.ask - RULE.ask; } // it was out of the picture: seen until we know better
+  if (s.last !== n - 1) { s.no = 0; s.gone = false; s.at = n + s.id % RULE.ask - RULE.ask; } // it was out of the picture: seen until we know better
   s.last = n; if (wait) return 'draw'; // drawn while the answer is on its way, so it never flickers
-  if (!s.gone) s.apart = false; else if (!s.apart) { s.apart = true; s.at = n - 1 - s.id % (RULE.hide - 1); } // a whole street goes in one picture: they are asked again one after another, or every twentieth picture would draw all of it
   if (s.gone && !moved && n - s.at < RULE.hide) return 'skip';
   if (s.gone || s.no || n - s.at >= RULE.ask) { s.at = n; return 'ask'; } return 'draw';
 }
