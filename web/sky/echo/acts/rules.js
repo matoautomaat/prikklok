@@ -13,8 +13,9 @@ export const ACTS = {
   tea: { steps: [by('leaves', 0.9, 1, 3), by('pour', 2.4, 2.8), auto('steep', 1.4), auto('flower', 0.6)], thing: 'tea' },
   bubble: { steps: [by('pearls', 0.9, 1, 5), by('milk', 1.1, 1.3), by('tea', 1.4, 1.6), by('ice', 0.7, 0.8, 3), auto('straw', 0.7)], thing: 'bubble' },
   juice: { steps: [by('squeeze', 1.9, 1.8, 6, { of: 0 }), auto('decant', 1, { of: 0 }), by('squeeze', 1.9, 1.8, 6, { of: 1 }), auto('decant', 1, { of: 1 }), by('ice', 0.7, 0.8, 3), auto('straw', 0.7)], thing: 'juice' },
+  wok: { steps: [by('oil', 0.8, 0.9), by('heat', 1.4, 1.8), by('toss', 2.6, 2.8, 4), by('fry', 1.8, 2), by('plate', 0.6, 0.8)], thing: 'wok' },
 };
-export const THINGS = { dumplings: 'eat', greens: 'eat', noodles: 'eat', plates: '', tea: 'drink', bubble: 'drink', juice: 'drink' }; // what somebody at a table does with it; plates go to the pass only
+export const THINGS = { wok: 'eat', dumplings: 'eat', greens: 'eat', noodles: 'eat', plates: '', tea: 'drink', bubble: 'drink', juice: 'drink' }; // what somebody at a table does with it; plates go to the pass only
 export const begin = kind => ({ kind, i: 0, q: 0, u: 0, n: 0, w: 0, t: 0, go: 0, done: false });
 export const step = S => ACTS[S.kind].steps[S.i];
 export function push(S, d) { if (!S.done && step(S).need && d > 0) S.w = Math.min(S.w + d, 0.9); } // what you slid too fast is kept for a moment, so the hands stay calm
@@ -37,9 +38,12 @@ export const PLACES = {
   fold: [{ x: -21.12, z: -1.24, yaw: Math.PI / 2, top: 0.9, side: -1 }, { x: -21.12, z: -1.80, yaw: Math.PI / 2, top: 0.9, side: 1 }],
   cut: [{ x: -17.82, z: 1.0, yaw: 0, top: 0.9, side: 1 }, { x: -17.08, z: 1.0, yaw: 0, top: 0.9, side: 1 }],
   noodles: [{ x: -23.80, z: -1.80, yaw: -Math.PI / 2, top: 0.92, side: -1 }, { x: -23.80, z: -1.18, yaw: -Math.PI / 2, top: 0.92, side: 1 }],
+  wok: [{ x: -23.80, z: -0.263, yaw: -Math.PI / 2, top: 0.9, side: 1 }],
   wash: [{ x: -21.24, z: 1.0, yaw: 0, top: 0.9, side: -1 }, { x: -20.72, z: 1.0, yaw: 0, top: 0.9, side: 1 }],
   tea: [{ x: -14.16, z: -2.82, yaw: -Math.PI / 2, top: 0.92, side: 1 }], bubble: [{ x: -14.16, z: -1.90, yaw: -Math.PI / 2, top: 0.92, side: 1 }], juice: [{ x: -14.16, z: -1.05, yaw: -Math.PI / 2, top: 0.92, side: 1 }],
 };
 export const POT = [-24.42, -1.488]; // the noodle pot on the third hearth, between its two places
 export const SHELF = [[-15.36, 1.154, -1.76], [-15.36, 1.154, -1.98]]; // two free places in the hatch
 export const HATCH = { x: -15.35, z: -1.4, r: 1.35 };
+// is a waiter on his way to this guest, with food or for the old plate? What he has done already does not count: he keeps that job in mind until he is back at the bar
+export const attended = (servers, id) => !!servers?.some(q => q.job?.id === id && !q.job.done || q.list?.some(j => j.id === id && !j.done));

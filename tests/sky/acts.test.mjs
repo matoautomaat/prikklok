@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { ACTS, THINGS, PLACES, SHELF, begin, step, push, tap, tick, follow, word, heard } from '../../web/sky/echo/acts/rules.js';
+import { ACTS, THINGS, PLACES, SHELF, begin, step, push, tap, tick, follow, word, heard, attended } from '../../web/sky/echo/acts/rules.js';
 import { shape, NAMES } from '../../web/sky/echo/acts/shapes.js';
 import { paint, idle, thing, LENS, HINT, WIDE } from '../../web/sky/echo/acts/paint.js';
 import { ONCE } from '../../web/sky/echo/acts/sound.js';
@@ -48,4 +48,10 @@ test('texts in English and Chinese, a hint for every step you do yourself', () =
 test('the kitchen game is gone: no orders, no clock, no score, no way in', () => {
   assert.equal(existsSync(new URL('../../web/sky/echo/kitchen', import.meta.url)), false); const read = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8');
   for (const f of ['echo/resto.js', 'main.js', 'texts.js', 'early.js', 'echo/resto_kitchen.js']) assert.doesNotMatch(read(f), /kitchen\/door|kitchen\/index|do\.cook/, f); assert.doesNotMatch(read('echo/acts/index.js') + read('echo/acts/rules.js'), /localStorage|removeItem|setInterval|Date\.now/); // what somebody once had stays where it is: nothing here writes or wipes
+});
+test('a guest can be served as soon as the waiter has done his work there, not only when he is back at the bar', () => {
+  const food = { id: 'b1.5', kind: 'soup' }, plate = { id: 'b1.5', clear: true }, next = { id: 'b1.7', clear: true };
+  assert.equal(attended([{ job: food, list: [food] }], 'b1.5'), true); assert.equal(attended([{ job: next, list: [next, plate] }], 'b1.5'), true); assert.equal(attended([{ job: food }], 'b1.5'), true);
+  plate.done = true; assert.equal(attended([{ job: plate, list: [plate, next] }], 'b1.5'), false); assert.equal(attended([{ job: plate, list: [plate, next] }], 'b1.7'), true);
+  assert.equal(attended([{ job: { bill: {} } }, { job: null, list: null }, {}], 'b1.5'), false); assert.equal(attended(undefined, 'b1.5'), false);
 });
