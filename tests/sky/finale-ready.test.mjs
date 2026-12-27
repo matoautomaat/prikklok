@@ -23,3 +23,8 @@ test('film 64: what is made during the fight is what three.js will ask for in th
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, 1.4, .1, .1, 1.4, 0, 0, 1.4, -.1], 3)); const s = silk({ head: { geometry: g } }, { eyeY: 1.4 }, lamps()), sky = skies();
   for (const o of [s.band, s.tails, galaxies(11), starburst(20), sphere(), ...Object.values(sky.mats).map(m => new T.Mesh(sky.ball.geometry, m))]) assert.ok(had.has(key(o)), o.type + ' ' + o.material.fragmentShader.slice(0, 80));
 });
+test('film 65: the mirror in the water asks for no second program of what it shows: drawn straight to the screen it takes the colours of the screen, and the water turns them back', async () => {
+  const T = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), { water } = await import('../../web/sky/combat/finale_65_stage.js'), pond = water(true), cam = new T.PerspectiveCamera(50, 2, .1, 900), seen = []; cam.position.set(0, 3, 9); cam.updateMatrixWorld(); let now = null;
+  const r = { outputColorSpace: T.SRGBColorSpace, autoClear: true, info: { autoReset: true }, shadowMap: { autoUpdate: true }, xr: { enabled: false }, state: { buffers: { depth: { setMask() {} } } }, getRenderTarget: () => now, setRenderTarget(q) { now = q; }, getDrawingBufferSize: v => v.set(200, 100), clear() {}, render() { seen.push([now.isXRRenderTarget, now.texture.colorSpace, pond.U.raw.value]); } };
+  pond.mesh.onBeforeRender(r, null, cam); assert.equal(now, null); const post = now = new T.WebGLRenderTarget(8, 8); pond.mesh.onBeforeRender(r, null, cam); assert.equal(now, post); assert.deepEqual(seen, [[true, T.SRGBColorSpace, 1], [false, T.NoColorSpace, 0]]); pond.dispose();
+});
