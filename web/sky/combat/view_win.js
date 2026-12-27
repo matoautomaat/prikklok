@@ -54,7 +54,7 @@ export function createWinCard({ box, t, word, settings, open, learn = null, hero
   // It also says how it ended: who fell after beating one of them did not win.
   const head = (names, lost, late) => `<strong role="status">${late ? word('Your fight counts', '战斗已计入') : lost ? word('Nice try', '打得不错') : word('You won', '胜利')}${names ? ` <small>${lost && !late ? word('you beat ', '击败了 ') : ''}${safe(names)}</small>` : ''}</strong>`;
   const hide = () => { clearTimeout(timer); el.hidden = true; el.classList.remove('on', 'is-still', 'is-going'); now = null; };
-  const later = ms => { clearTimeout(timer); timer = setTimeout(() => { if (el.matches?.(':hover') && !settings.touch) return later(900); el.classList.replace('on', 'is-going'); timer = setTimeout(hide, 420); }, ms); };
+  const later = ms => { clearTimeout(timer); timer = setTimeout(() => { if (el.matches?.(':hover') && !settings.touch) return later(900); el.classList.remove('on'); el.classList.add('is-going'); timer = setTimeout(hide, 420); }, ms); };
   function thing(g, h) {
     const item = ITEMS[g.id] || g.item, stub = !ITEMS[g.id];
     if (g.dust) return `<div class="rt-won-item is-double">${parts.gem(item, 'is-dull')}<span class="rt-won-text"><small>${word('You had it already', '已拥有')}</small><b>${safe(t.of(item.name))}</b><small class="rt-won-dust">${word(`Became ${g.dust} dust`, `化为 ${g.dust} 星屑`)} ${dustArt}</small></span></div>`;

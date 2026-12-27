@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const read = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8'), css = f => read(f).match(/const CSS = `([\s\S]*?)`;/)[1].replace(/\$\{[^}]*\}/g, 'gold');
 test('the quest line, Ride and the marker wait until the card of a win is gone', async () => {
-  const gone = +read('combat/view_win.js').match(/classList\.replace\('on', 'is-going'\); timer = setTimeout\(hide, (\d+)\)/)[1], b = await chromium.launch(); try {
+  const gone = +read('combat/view_win.js').match(/classList\.add\('is-going'\); timer = setTimeout\(hide, (\d+)\)/)[1], b = await chromium.launch(); try {
     for (const [width, height] of [[360, 740], [390, 844], [844, 390]]) {
       const p = await b.newPage({ viewport: { width, height } });
       await p.setContent(`<style>:root{--l:14px;--t:14px;--r:14px;--mini:92px;--quw:200px;--quh:53px;--sans:sans-serif;--serif:serif}${read('combat/reward.css')}${read('echo/pals.css')}</style><div class="sky" data-view="play" style="position:absolute;inset:0"><button class="qu-line">Search the mountain</button><div class="pl on by-line"><button class="pl-ride">Ride</button></div><div class="qm-layer"><div class="qm">19 m</div></div><div class="rt"><div class="rt-won" hidden><strong>You won</strong></div></div></div><style>${css('echo/quest.js')}${css('echo/quest_mark.js')}</style>`);
