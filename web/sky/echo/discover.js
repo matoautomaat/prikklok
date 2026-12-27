@@ -2,6 +2,7 @@
 // picture, near, light and far, their one button and what the service keeps of them. Nothing is fetched before you come near one of its kind.
 //   createDiscover(X) -> { near, busy, view, update(dt, eye, night), pose(at, x), hands(r), stop(), dispose(), list }
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { floorAt } from '../sim.js';
 import { sight } from './wild.js';
 import { LIFE } from './discover/life.js';
 import { STORY, WORDS } from './discover/words.js';
@@ -30,7 +31,7 @@ export async function createDiscover({ w, C, me, p, X, cam, fx, audio, ui, t, st
   const place = (m, o, x, y, z, yaw = 0) => { m.position.set(...at(o, x, y, z)); m.rotation.y = o.yaw + yaw; m.scale.setScalar(o.size); m.updateMatrix(); m.matrixAutoUpdate = false; m.updateMatrixWorld(true); return m; };
   const H = {
     low, me, look: w.look, at, local, flat, place, seen: o => o.seen,
-    ground: (x, z) => C.ground?.(x, z) ?? 0, eye: () => w.camera.position, speed: () => hypot(p.vx || 0, p.vz || 0), air: () => !p.ground, ready: () => store.state.started !== undefined && store.state.rev > 0,
+    ground(x, z, y = 0) { if (C.ground) return C.ground(x, z); const f = floorAt(C, x, z, y + 1.2); return f > y - 6 ? f : y; }, /* a land without C.ground: what you would stand on there */ eye: () => w.camera.position, speed: () => hypot(p.vx || 0, p.vz || 0), air: () => !p.ground, ready: () => store.state.started !== undefined && store.state.rev > 0,
     had: o => !!store.state.discovered?.includes(o.id), fade: (o, r) => max(0, 1 - o.d / r), play: (n, q) => audio?.play?.(n, q), note: (o, n, vol, on) => audio?.play?.('note', { n, on, vol: vol * max(0, 1 - o.d / 30) }),
     fx: (k, [x, y, z], q) => fx?.burst?.(k, x, y, z, q), tick: n => input?.tick?.(n), hero: null,
     mesh(m, o) { m.name = 'discover-' + o.kind; w.scene.add(m); own.push(m); o.all.push(m); m.castShadow = false; return m; },
@@ -46,12 +47,12 @@ export async function createDiscover({ w, C, me, p, X, cam, fx, audio, ui, t, st
     nearest(o, l, r) { let b = null, e = r; for (const q of l) { const d = flat(o, q.x, q.z); if (d < e) { e = d; b = q; } } return b; },
     // may the button be here? x, y, z: what you look at; tall: how much higher or lower you may stand
     spot(o, x, y, z, r, q, tall = 2.2) { const d = flat(o, x, z); if (d > r || abs(local(o)[1] - y + .6) > tall) return null; const a = at(o, x, y, z); return { d: d * .8, x: a[0], y: a[1], z: a[2], icon: q.icon, label: t('ds.' + q.label), name: q.name ? t('ds.' + q.name) : undefined, id: o.id + '.' + (q.id ?? q.label), use: q.use }; },
-    say: (k, icon, ms = 3400) => ui.say(t('ds.' + k), { icon, ms }), once(o, k, icon) { if (save?.told?.('ds.' + k)) return; save?.tell?.('ds.' + k); H.say(k, icon); },
+    say: (k, icon, ms = 3400) => ui.say(t('ds.' + k), { icon, ms }), once(o, k, icon) { if (!calm() || save?.told?.('ds.' + k)) return; save?.tell?.('ds.' + k); H.say(k, icon); },
     tale(o, k) { const l = STORY[k]; let n = 0; for (const c of o.id) n += c.charCodeAt(0); return t.of(l[(n + (o.read = (o.read ?? -1) + 1)) % l.length]); }, story: (o, k) => { audio?.play?.('pick'); ui.say(H.tale(o, k), { icon: 'book', ms: 6500 }); },
     // the service keeps it, once; the story comes at once, the gift behind it
     async keep(o, tale, answer, line) {
       const again = H.had(o); if (tale) H.story(o, tale); else if (line) H.say(line, 'star', 3600); if (again || o.asked) return; o.asked = true; audio?.play?.('find'); X.react?.('wow');
-      try { const r = await store.do('discover', { id: o.id, ...(answer ? { answer } : {}) }); if (closed || r.again || !r.got) return; const g = r.got, sum = q => Object.values(q || {}).reduce((a, b) => a + b, 0), l = [['crystals', g.crystals], ['dumplings', g.dumplings], ['stones', sum(g.stones)]].filter(q => q[1] > 0).map(([k, n]) => t('ds.' + k, { n })); if (l.length) setTimeout(() => { if (!closed) ui.say(t('ds.got', { w: l.join(' + ') }), { icon: 'star', ms: 3200 }); }, tale ? 5200 : 0); }
+      try { const r = await store.do('discover', { id: o.id, ...(answer ? { answer } : {}) }); if (closed || r.again || !r.got) return; const g = r.got, sum = q => Object.values(q || {}).reduce((a, b) => a + b, 0), l = [['crystals', g.crystals], ['dumplings', g.dumplings], ['stones', sum(g.stones)]].filter(q => q[1] > 0).map(([k, n]) => t('ds.' + (n === 1 && k === 'stones' ? 'stone' : k), { n })); if (l.length) later.push({ t: tale ? 5.2 : 0, w: t('ds.got', { w: l.join(' + ') }) }); }
       catch { o.asked = false; } // without a line the store keeps it and sends it later; refused: it may be asked again
     },
     sits: o => seat?.o === o && !seat.out && seat.u > .9,
@@ -68,12 +69,14 @@ export async function createDiscover({ w, C, me, p, X, cam, fx, audio, ui, t, st
       o.life.build?.(); o.made = true;
     } catch (e) { console.warn('sky: discover ' + o.kind, e?.message); o.wait = 1e9; } finally { making = false; }
   }
+  // a line that comes by itself waits until a fight or a film is over: under it nobody would see it
+  const later = [], calm = () => !ui.root?.classList.contains('is-quiet') && (ui.root?.dataset.view ?? 'play') === 'play';
   const free = () => p.ground && !(p.dead > 0) && !p.rail && !p.vine;
 
   return {
     list, get near() { return near; }, get busy() { return !!seat; }, get view() { return seat && !seat.out ? seat.view : null; }, get seat() { return seat; }, stop() { if (seat) seat.out = true; },
     update(dt, camera, night = 0) {
-      T += dt; const e = camera.position; let next = null;
+      T += dt; for (const q of later) q.t -= dt; if (later[0]?.t <= 0 && calm()) ui.say(later.shift().w, { icon: 'star', ms: 3200 }); if (seat && !seat.out && hypot(p.x - seat.x, p.z - seat.z) > 5) { seat = null; X.anim = null; X.face = undefined; } /* carried away while you sat */ const e = camera.position; let next = null;
       for (const o of list) {
         o.d = hypot(o.x - me.x, o.z - me.z); const r = hypot(o.x - e.x, o.z - e.z), k = o.size; if (!o.made) { if (r < FETCH && !(o.wait > T) && (!next || r < next.r)) next = { o, r }; continue; }
         o.seen = r < REACH[o.kind] * k + 4 || seen(o.x, o.y + HIGH[o.kind] * k, o.z, REACH[o.kind] * k * 1.25); const g = REACH[o.kind] * k * .5, s = r < NEAR + g + (o.show === 'hi' ? 2 : 0) ? 'hi' : r < LIGHT + g + (o.show === 'lo' ? 3 : 0) ? 'lo' : r < FAR ? 'far' : ''; o.show = s;

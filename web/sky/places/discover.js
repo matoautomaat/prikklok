@@ -33,7 +33,7 @@ const BUILD = {
     const d = WRECK.deck; L.ramp(0, -1.7, 1.9, 3.5, d(1.8), d(-5.2), 1.6); L.ramp(0, 3.5, 1.45, 1.7, d(5.2), d(1.8), 1.2); L.box(0, .95, 6.0, .75, .8, 1.6);
     for (const s of [-1, 1]) { L.ramp(s * 2.0, -2.2, .13, 4, d(1.8) + .46, d(-6.2) + .46, 2); L.ramp(s * 1.6, 3.5, .15, 1.7, d(5.2) + .5, d(1.8) + .46, 1.4); }
     L.box(0, 3.52, -5.15, 1.75, 1.15, 1.6); L.box(1.35, 2.97, -3.75, .36, .25, .9); L.box(-1.05, 3.95, -5.5, .31, .21, .5);
-    L.cyl(0, 9.7, -1, .22, 9.5); for (let i = 0; i < 4; i++) { const q = WRECK.yard(i); L.box(sin(q.a) * q.r, q.y, cos(q.a) * q.r - 1, .475, .475, .12); } L.cyl(0, 8.15, -1, 1.12, .3); L.box(0, 8.47, -1.45, .26, .17, .3);
+    L.box(0, 7.7, -1.55, 1.9, .35, 3.1, { lens: true }).gone = true; /* the sail: only for the lens, or it would hang between you and the wheel */ L.cyl(0, 9.7, -1, .22, 9.5); for (let i = 0; i < 4; i++) { const q = WRECK.yard(i); L.box(sin(q.a) * q.r, q.y, cos(q.a) * q.r - 1, .475, .475, .12); } L.cyl(0, 8.15, -1, 1.12, .3); L.box(0, 8.47, -1.45, .26, .17, .3);
     for (const [x, y, z, r] of [[2.6, .7, -1.5, .9], [2.3, .8, -4.6, 1.1], [-2, .8, -4.2, 1.0], [.9, .8, -7.0, 1.0], [1.8, .6, 6.6, .6]]) L.cyl(x, y, z, r, 1.6);
   },
   harp(L) { for (const s of [-1, 1]) { L.cyl(s * 2.6, 3, 0, .5, 3.6); L.cyl(s * 2.6, .30, .5, .42, .8); } },
