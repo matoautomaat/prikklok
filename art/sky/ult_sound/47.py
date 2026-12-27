@@ -16,14 +16,14 @@ A('wind_organ_pipe_howl', 0, 20, 0, b, -32, D3 / 220, fi=.3, fo=.05, hi=1600, bu
 A('thunder_deep_monster_roll', a + .2, 3, 0, b - a - .28, -21, (.8, 1.2), fi=.8, fo=.03, hi=500, sat=.5, valley=.5, bus='bed'); A('rock_rubble_slide', a + .5, 5, 0, b - a - .58, -26, 1., fi=.6, fo=.03, lo=200, pan=.3); M.holes = [(b - .07, b - .001, -34, .03)]
 
 # 2 · torn out: roots, rock, a country that tears
-H('thunder_close_wallshaker', b, .46, 1.2, -11, .95, sat=.5, wide=1.2, valley=.3); H('avalanche_denali_blocks', b, 3.0, 1.2, -11, .7, sat=.5, valley=.4); H('wood_dry_branch_break', b, 1.06, .4, -14, .45, lo=100, sat=.5, valley=.4); H('boom_dam_blast', b, .97, .9, -13, .85, hi=3000, sat=.4, win=.05); M.drop(b, 170, D1, -11, 1.1, 8, .5, 2.)
+H('thunder_close_wallshaker', b, .46, 1.2, -11, .95, sat=.5, wide=1.2, valley=.3); H('rock_quarry_blows', b, .42, 1.2, -11, .7, sat=.5, valley=.4); H('wood_dry_branch_break', b, 1.06, .4, -14, .45, lo=100, sat=.5, valley=.4); H('boom_dam_blast', b, .97, .9, -13, .85, hi=3000, sat=.4, win=.05); M.drop(b, 170, D1, -11, 1.1, 8, .5, 2.)
 u = C('stones fall'); c = C('above the clouds'); A('rock_rubble_slide', b + .05, 7.8, .02, c - b - .1, -16, (.8, .6), fi=.02, fo=.3, lo=90, sat=.3, wide=1.4); A('glacier_calving_deep', u, 9.2, .05, c - u - .1, -17, (.9, 1.4), fi=.1, fo=.12, sat=.5, valley=.4); stones(u + .1, 9, -18, .11, 3)
 T(b + .1, c - b - .15, D2, -21, .5, .06, 2., ((1, 1), (2, .5)), 2.); A('wind_wires_howl_gust', u, 9, 0, c - u - .03, -22, (.7, 1.5), fi=.6, fo=.02, lo=250)
 
 # 3 · above the clouds: suddenly almost nothing. Wind, evening; then something as large as a country comes up
 d, e, f, g = C('the clouds bulge'), C('the palm lights'), C('the hand turns'), C('it dives')
 A('wind_organ_pipe_howl', c + .02, 34, 0, g - c, -27, D3 / 220, fi=.15, fo=.05, hi=1600, heaven=.4, bus='bed'); A('wind_wires_howl_gust', c + .02, 1, 0, 1.4, -30, .7, fi=.1, fo=.8, lo=300, hi=4000, pan=-.5, bus='bed'); T(c, g - c, D4, -36, .8, .2, bus='bed')
-A('thunder_deep_monster_roll', d, 2, 0, g - d, -18, (.7, .95), fi=.6, fo=.05, hi=700, sat=.5, valley=.6); A('glacier_calving_deep', d + .1, 13.5, 0, g - d - .15, -18, (.6, .8), fi=.4, fo=.05, sat=.5, valley=.4); T(d, e - d + .4, D1, -20, .7, .3, 2., drive=2.); A('avalanche_denali_blocks', d + .3, 1.6, .02, .9, -23, .4, fi=.3, fo=.4, valley=.6)
+A('thunder_deep_monster_roll', d, 2, 0, g - d, -18, (.7, .95), fi=.6, fo=.05, hi=700, sat=.5, valley=.6); A('glacier_calving_deep', d + .1, 13.5, 0, g - d - .15, -18, (.6, .8), fi=.4, fo=.05, sat=.5, valley=.4); T(d, e - d + .4, D1, -20, .7, .3, 2., drive=2.); A('rock_quarry_blows', d + .3, 4.8, .02, .9, -23, .4, fi=.3, fo=.4, valley=.6)
 bell(e, -10, .5, 1.6, heaven=1., fo=1.2); H('horn_clash_bighorn', e, .28, .15, -20, .8, lo=300); A('voice_chant_layered', e, 2, 0, g - e, -19, .75, fi=.25, fo=.05, lo=100, hi=2500, heaven=1., bus='fx'); T(e, g - e, D3, -27, .1, .05, parts=((1, 1), (2, .5), (3, .35), (4, .2)), beat=.8)
 A('wood_dry_branch_break', f, .3, .02, .6, -21, .28, fi=.02, lo=50, hi=1500, sat=.6, valley=.5); A('sea_iceberg_groan_train', f, 6, 0, g - f - .04, -18, (.5, .33), fi=.1, fo=.03, lo=70, hi=2200, sat=.5, valley=.5)                      # a wrist of rock
 A('thunder_reverse_swell', g - .04, 12.95, .65, 0, -18, 1.1, fi=.4, fo=.01, hi=4000); M.holes.append((g - .05, g - .001, -30, .02))
@@ -39,15 +39,15 @@ A('whoosh_swipes', w + .12, 4.22, .12, .4, -14, .5, fi=.1, fo=.2, lo=90, hi=5000
 q, r, z = C('it squeezes'), C('it lets go'), C('the hand strikes')
 bell(x, -10, .5, .55, sat=.5, valley=.4, fo=.15); H('thunder_close_wallshaker', x, 2.12, .6, -10, .8, sat=.6, valley=.3, fo=.2); H('horn_clash_bighorn', x, .28, .3, -11, .4, sat=.6, valley=.4, lo=60); H('footfall_stomps_heavy', x, 7.72, .6, -9, .45, sat=.6, valley=.4); M.drop(x, 180, D1, -10, .6, 9, .6, 2.2)
 A('sea_iceberg_groan_train', x + .12, 3, 0, q - x - .12, -16, (.6, .95), fi=.1, fo=.02, lo=80, hi=3000, sat=.6, valley=.4); A('ice_slow_crack', x + .15, 2.9, 0, q - x - .15, -18, (.4, .6), fi=.05, fo=.02, lo=60, hi=3500, sat=.6, valley=.4); T(x + .1, q - x - .12, D1 * 2, -20, .4, .01, 2 ** (7 / 12), ((1, 1), (2, .6), (3, .4)), 2.5)
-H('volcano_yasur_blast', q, 6.08, .5, -12, 1.2, sat=.6, valley=.3, fo=.3); H('glass_concrete_dumpster', q, .03, .4, -14, .5, sat=.5, lo=80, hi=5000); H('avalanche_denali_blocks', q, 3.24, .5, -13, .8, sat=.5, valley=.3); M.drop(q, 150, D1 * 1.5, -13, .45, 11)
+H('volcano_yasur_blast', q, 6.08, .5, -12, 1.2, sat=.6, valley=.3, fo=.3); H('glass_concrete_dumpster', q, .03, .4, -14, .5, sat=.5, lo=80, hi=5000); H('rock_quarry_blows', q, 4.25, .5, -13, .8, sat=.5, valley=.3); M.drop(q, 150, D1 * 1.5, -13, .45, 11)
 A('wind_wires_howl_gust', r, 9.3, 0, z - r - .1, -17, (1.4, .7), fi=.03, fo=.03, lo=200, hi=6000, pan=[(0, .5), (.35, 0)]); T(r, z - r - .1, D3 * 2, -24, .03, .01, .33, ((1, 1), (2, .4)), 1.5); M.holes += [(r - .16, r - .001, -28, .06), (z - .085, z - .001, -60, .02)]     # half a breath with nothing in it
 
 # 6 · it strikes
 v, o = C('the wave runs'), C('its print glows')
 bell(z, -6, .25, C.long - z, sat=.3, heaven=.6, fo=1.6, hi=4000); H('bell_great_church', z, .13, C.long - z, -13, .5, fo=1.6, heaven=.8, win=.08)
 H('thunder_close_wallshaker', z, .46, 1.7, -7, .75, sat=.7, wide=1.3, valley=.2); H('thunder_strike_wide_tail', z, 1.12, 1.9, -10, .8, sat=.5, wide=1.4, valley=.2, fo=1.4, win=.05); H('boom_dam_blast', z, .97, 1.4, -10, .65, hi=2800, sat=.6, win=.05); H('volcano_yasur_blast', z, 6.08, 1.3, -11, .7, sat=.6, valley=.3)
-H('footfall_stomps_heavy', z, 7.72, .8, -9, .4, sat=.6, valley=.3); H('avalanche_denali_blocks', z + .02, 3.24, 1.3, -11, .6, sat=.5, valley=.4); H('horn_clash_bighorn', z, .15, .25, -12, .5, sat=.5); M.drop(z, 200, D1, -7, 2., 7, .9, 2.4); M.drop(z + .16, 100, D1, -13, 1.1, 8)
-A('avalanche_denali_blocks', v, .5, .05, 1.0, -16, .55, fi=.1, fo=.6, lo=80, wide=1.5, sat=.3, valley=.3); A('rock_rubble_slide', v - .1, 8.2, 0, 1.3, -20, .8, fi=.1, fo=.8, lo=120, wide=1.5); stones(v + .15, 9, -20, .11, 8)
+H('footfall_stomps_heavy', z, 7.72, .8, -9, .4, sat=.6, valley=.3); H('rock_quarry_blows', z + .02, 4.25, 1.3, -11, .6, sat=.5, valley=.4); H('horn_clash_bighorn', z, .15, .25, -12, .5, sat=.5); M.drop(z, 200, D1, -7, 2., 7, .9, 2.4); M.drop(z + .16, 100, D1, -13, 1.1, 8)
+A('rock_quarry_blows', v, 8.3, .05, 1.0, -16, .55, fi=.1, fo=.6, lo=80, wide=1.5, sat=.3, valley=.3); A('rock_rubble_slide', v - .1, 8.2, 0, 1.3, -20, .8, fi=.1, fo=.8, lo=120, wide=1.5); stones(v + .15, 9, -20, .11, 8)
 T(o, C.long - o, D4, -31, .3, .7, parts=((1, 1), (1.5, .5), (2, .4), (3, .15)), beat=1.1, bus='last'); A('voice_chant_layered', o - .1, 6, 0, C.long - o + .1, -27, .75, fi=.4, fo=.7, lo=100, hi=2200, heaven=1., bus='last')
 
 if __name__ == '__main__':
