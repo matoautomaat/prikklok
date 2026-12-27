@@ -82,7 +82,7 @@ export function createReady(audio, where) {
     if (still) { for (const E of [...live.keys()]) if (!live.get(E).done) drop(E); return; }
     if (queue.length) hold(...queue.shift());
     for (const E of F.enemies) {
-      const q = E.hp > 0 && E.cue || null, h = live.get(E); if (h && h.q !== q) drop(E); if (!q) continue;
+      const q = E.hp > 0 && !E.cue?.plain /* sound_strike.js */ && E.cue || null, h = live.get(E); if (h && h.q !== q) drop(E); if (!q) continue;
       const lock = q.duration * (q.lock ?? .4);
       if (!live.has(E)) {
         live.set(E, { q, done: q.t >= lock, now: null, mute: !!E.boss || !(lock > .03) }); // a giant has its own voice (sound_giant.js); only the tick is the same

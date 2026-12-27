@@ -10,7 +10,7 @@ export const lasts = (t, l) => clamp(1.8 + t.of(l).length * (t.lang === 'zh' ? .
 export function createTalk({ ui, t, w, me, top = () => 56 }) {
   const V = new THREE.Vector3(), nap = s => new Promise(r => setTimeout(r, s * 1000)); let layer = null, b = null, q = null, look = 0, line = null;
   function open() { if (layer) return; if (!css++) { sheet = document.createElement('style'); sheet.textContent = CSS; document.head.append(sheet); } layer = ui.layer('tl-layer'); }
-  function hush() { if (b) { b.who?.talk?.(false); b.e.remove(); b = null; } }
+  function hush() { look = 0; if (b) { b.who?.talk?.(false); b.e.remove(); b = null; } }
   function say(who, line, sec = lasts(t, line), reach = 16) { /* reach: from how far you can read it; someone who calls from high up may be above the picture: then it hangs at its edge */ open(); hush(); const e = document.createElement('div'); e.className = 'tl-b'; e.textContent = t.of(line); layer.append(e); b = { e, who, T: sec, reach }; if (who?.talk && who.on) who.talk(true); return nap(sec + .1); }
   function ask(who, line, answers, tap) { // tap(which): in the tap itself, for a phone that gives sound only then
     open(); q?.end(null); say(who, line, 60); return new Promise(done => {
@@ -24,7 +24,7 @@ export function createTalk({ ui, t, w, me, top = () => 56 }) {
       const far = o => hypot((o.x ?? me.x) - me.x, (o.z ?? me.z) - me.z); if (q && (far(q.who ?? me) > 7 || far(q) > 7)) q.end(null); /* whoever walks with you is never far: then it counts from where the question was asked */
       if (!b) return; if ((b.T -= dt) < 0) return hush(); const h = b.who?.at?.('head') ?? b.who, W = innerWidth, H = innerHeight; if (!h) return; V.set(h.x, h.y + (b.who?.aloft ? 1.25 : .22), h.z).project(w.camera); const on = V.z < 1 && (abs(V.x) < 1.1 || b.reach > 16) && far(h) < b.reach, hw = b.e.offsetWidth / 2 + 8; b.e.classList.toggle('is-on', on); const sy = (1 - V.y) / 2 * H, tall = b.e.offsetHeight, high = sy - 12 < tall + top(); b.e.classList.toggle('is-high', on && high);
       if (on) {
-        if ((look -= dt) <= 0) { look = .3; const l = document.querySelector?.('.qu-line'), r = l && !l.hidden && l.getBoundingClientRect?.(); line = r?.width ? r : null; }
+        if ((look -= dt) <= 0) { look = .3; const at = q => { const l = document.querySelector?.(q), r = l && !l.hidden && l.getBoundingClientRect?.(); return r?.width ? r : null; }; line = at('.qu-line') || at('.sky-mini'); /* no quest: the small map alone */ }
         const o = clearOf(clamp((V.x + 1) / 2 * W, hw, W - hw), high && b.reach > 16 ? tall + max(top(), sy + 44) /* under who calls, not over them */ : clamp(sy - 12, tall + top(), H - 150), b.e.offsetWidth / 2, tall, line, W, sy);
         b.e.style.transform = `translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px) translate(-50%,-100%)`; b.e.style.setProperty?.('--tail', o.tail.toFixed(0) + 'px');
       }

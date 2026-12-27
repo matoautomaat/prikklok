@@ -9,6 +9,11 @@
 // BUSY: the homes of the other lands (busy: 1) are never empty, and one of a kind more may live there. Such a window has four lives of 90 seconds:
 // the same animal in the same place, but a new meeting with an id of its own (home.slot.life.window). So whoever you beat is back within a minute and
 // a half, for everybody the same, one reward a meeting. The page only changes the id of the ones that you did not beat (echo/wild.js).
+//
+// PACKS (the owner, 26-12-2026: "some monsters come in 1, some in packs of 2, 3, 4, 5. You should see that they are packed there"): at every home where
+// one fights, except in the demon castle and round the first camp, ONE kind lives: one alone or a pack of up to five. How many: what the kind is like (PACK), how
+// strong the area is and how much room there is. Slot 0 leads it: the grown form, a level above the others (`chief`). `herd` says how many they are.
+// One home is one life, so a pack comes back as a whole; who strikes one has them all (combat/profile_open.js), and the reward is one (hunt.js).
 import { BY_ID, SPECIES, RARITY, TEMPERS, HUES } from './species.js';
 import { hash, rng, pick } from './rand.js';
 import { MIN, skyAt } from './clock.js';
@@ -160,21 +165,36 @@ const herdOff = id => hash('herd', id) % WINDOW, herdAt = (ms, homes) => homes.f
   const off = herdOff(h.id), n = Math.floor((ms - off) / WINDOW), from = n * WINDOW + off, life = Math.floor((ms - from) / LIFE), [lo, hi] = bandOf(h.id) ?? LEVELS[h.area] ?? LEVELS.meadow;
   return Array.from({ length: Math.max(1, h.slots | 0) }, (_, k) => { const seed = hash('wild', h.id, k, n), R = rng(seed); return { id: `${h.id}.${k}.${life}.${n}`, home: h.id, slot: k, area: h.area, species: h.herd, stage: BY_ID[h.herd].wild, level: lo + Math.floor(R() * (hi - lo + 1)), temper: 'brave', hue: 'plain', seed, life, since: from + life * LIFE, until: from + (life + 1) * LIFE }; });
 });
+// PACKS
+const PACK = { bambas: [3, 5], vonkel: [3, 5], snippo: [2, 5], vliero: [2, 5], porsela: [2, 4], kwaki: [2, 4], trommo: [2, 4], sleet: [2, 4], oeli: [2, 4], lumi: [2, 4], lotil: [2, 3], mosso: [1, 3], dakko: [1, 3], zegella: [1, 3], lampio: [1, 3], tingel: [1, 3], theepo: [1, 2], zijdra: [1, 2], geodor: [1, 2], inkra: [1, 1] };
+export const PACK_MOST = 5, ROOMY = 2, TIGHT = 1.4; // metres round a home: below the first at most three, below the second two
+const mostAt = hi => (hi <= 7 ? 2 /* where somebody below level six comes first */ : hi <= 13 ? 4 : PACK_MOST);
+// How many live at this home in window n. 0: no pack rule here, every slot is dealt by itself.
+function packAt(s, sp, n) {
+  const a = areaOf(s.home.id); if (!a || a.land === 'castle' || s.near || !s.home.busy) return 0;
+  const [least, hi] = PACK[sp.id] ?? [1, 1], lo = least + (a.lo >= 17 && hi > 2 ? 1 : 0) /* higher up they stick together more */, most = Math.min(mostAt(a.hi), s.home.r < TIGHT ? 2 : s.home.r < ROOMY ? 3 : PACK_MOST);
+  return Math.min(most, lo + Math.floor(rng(hash('pack', s.home.id, n))() * (hi - lo + 1)));
+}
+// Who belongs to the same pack in the same life: the ids of all of them, the leader first.
+export const packIds = w => (w?.herd > 1 ? Array.from({ length: w.herd }, (_, i) => w.id.replace(/^([^.]+)\.\d+/, '$1.' + i)) : [w.id]);
 
 // Everybody who is out there now: { id, home, slot, area, species, stage, level, temper, hue, seed, since, until }
 export function wildsAt(ms, homes) {
   const out = [];
   for (const A of areasOf(homes)) A.slots.forEach((s, i) => {
-    const n = Math.floor((ms - s.off) / WINDOW), sp = windowOf(A, n)[i];
-    if (!sp) return;
-    const seed = hash('wild', s.home.id, s.k, n), R = rng(seed), own = bandOf(s.home.id), [lo, hi] = s.near && !(own?.[0] > LEVELS.camp[0]) ? LEVELS.camp : own ?? LEVELS[A.key] ?? LEVELS.meadow, night = skyAt(n * WINDOW + s.off + WINDOW / 2).phase === 'night';
-    const from = n * WINDOW + s.off, life = s.home.busy ? Math.floor((ms - from) / LIFE) : -1;
-    out.push({
-      id: life < 0 ? `${s.home.id}.${s.k}.${n}` : `${s.home.id}.${s.k}.${life}.${n}`, home: s.home.id, slot: s.k, area: A.key, species: sp.id, stage: sp.wild || 0, level: lo + Math.floor(R() * (hi - lo + 1)),
-      temper: tempers[Math.floor(R() * tempers.length)], hue: pick(R, hues, h => HUES[h].weight * (h === 'moon' ? (night ? 3 : 0) : 1)), seed, ...(life < 0 ? { since: from, until: from + WINDOW } : { life, since: from + life * LIFE, until: from + (life + 1) * LIFE }),
-    });
+    const n = Math.floor((ms - s.off) / WINDOW), W = windowOf(A, n), sp = W[i], many = W[i - s.k] ? packAt(s, W[i - s.k], n) : 0;
+    if (many) { if (!s.k) for (let k = 0; k < many; k++) out.push(oneAt(A, s, k, n, ms, sp, many)); } else if (sp) out.push(oneAt(A, s, s.k, n, ms, sp, 0));
   });
   return [...out, ...herdAt(ms, homes)];
+}
+function oneAt(A, s, k, n, ms, sp, many) {
+  const seed = hash('wild', s.home.id, k, n), R = rng(seed), own = bandOf(s.home.id), [lo, hi] = s.near && !(own?.[0] > LEVELS.camp[0]) ? LEVELS.camp : own ?? LEVELS[A.key] ?? LEVELS.meadow, night = skyAt(n * WINDOW + s.off + WINDOW / 2).phase === 'night';
+  const from = n * WINDOW + s.off, life = s.home.busy ? Math.floor((ms - from) / LIFE) : -1, one = R(), pack = many > 1, chief = pack && !k;
+  const all = pack ? rng(hash('wild', s.home.id, 0, n)) : null, low = pack ? lo + Math.floor(all() * Math.max(1, hi - lo)) : 0, mind = pack ? all() : 0; // of a pack: one level and one temper for all, the leader a level higher
+  return {
+    id: life < 0 ? `${s.home.id}.${k}.${n}` : `${s.home.id}.${k}.${life}.${n}`, home: s.home.id, slot: k, area: A.key, species: sp.id, stage: chief ? 1 : sp.wild || 0, level: pack ? Math.min(hi, low + (chief ? 1 : 0)) : lo + Math.floor(one * (hi - lo + 1)),
+    temper: tempers[Math.floor((pack ? (R(), mind) : R()) * tempers.length)], hue: pick(R, hues, h => HUES[h].weight * (h === 'moon' ? (night ? 3 : 0) : 1)), seed, ...(pack && { herd: many, ...(chief && { chief: true }) }), ...(life < 0 ? { since: from, until: from + WINDOW } : { life, since: from + life * LIFE, until: from + (life + 1) * LIFE }),
+  };
 }
 
 // One of them by its id, when it is there now or left a moment ago; else null.
@@ -186,8 +206,8 @@ export function wildById(id, ms, homes) {
 // Somebody you met while there was no connection: who that was, up to three days later. Only for the study page, never to catch it.
 export const LATE = 3 * 24 * 60 * MIN;
 export function wildThen(id, ms, homes) {
-  const [, home, k, life = 0, n] = (typeof id === 'string' && id.length <= 60 && id.match(/^([^.]+)\.(\d+)(?:\.(\d+))?\.(\d+)$/)) || [], q = home && (homes.some(h => h.herd && h.id === home) ? { off: herdOff(home) } : areasOf(homes).flatMap(a => a.slots).find(s => s.home.id === home && s.k === +k)); if (!q) return null;
-  const at = +n * WINDOW + q.off + life * LIFE + 1; return at <= ms && at > ms - LATE ? wildsAt(at, homes).find(w => w.id === id) ?? null : null;
+  const [, home, k, life = 0, n] = (typeof id === 'string' && id.length <= 60 && id.match(/^([^.]+)\.(\d+)(?:\.(\d+))?\.(\d+)$/)) || [], off = !home ? null : homes.some(h => h.herd && h.id === home) ? herdOff(home) : +k < PACK_MOST ? areasOf(homes).flatMap(a => a.slots).find(s => s.home.id === home)?.off : null; if (off == null) return null;
+  const at = +n * WINDOW + off + life * LIFE + 1; return at <= ms && at > ms - LATE ? wildsAt(at, homes).find(w => w.id === id) ?? null : null;
 }
 
 // BUSY: which animal it is, whatever its life: the id without it. Two ids of one animal never stand in one fight (hunt.js).

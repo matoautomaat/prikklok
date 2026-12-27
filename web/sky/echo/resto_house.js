@@ -46,6 +46,7 @@ export function createRestoHouse({ w, look, at }) {
     const mine = (o, bare) => { const m = look.toon(o).clone(); if (!bare) m.map = map; own.push(m); return m; }; // our own copies: they go when the house goes
     const b = add('body', q.g.body, mine({ kind: 'stone', vertexColors: true, gloss: 1.2 }), true), all = () => order.rooms + order.top + order.shell + order.high + order.yard; add('shiny', q.g.shiny, mine({ kind: 'roof', vertexColors: true, gloss: 1.7 }), false);
     { const g = q.g.body, l = [order.rooms, order.top, order.shell, order.high, order.yard, order.cast, order.castroof], rest = g.index.count - l.reduce((a, b) => a + b, 0); if (rest >= 0) g.userData.sections = rest ? [...l, rest] : l; } // the pieces of its list, for lighter.js
+    for (const [g, n] of [[q.g.shiny, cars], [q.g.leaves, knots]]) if (n > 0 && n < g.index.count) g.userData.sections = [n, g.index.count - n];
     b.onBeforeShadow = () => b.geometry.setDrawRange(all(), order.cast + (k > 0.5 ? 0 : order.castroof)); b.onAfterShadow = see;
     lit = mine({ kind: 'plain', vertexColors: true, glow: 0.12 }); add('lit', q.g.lit, lit, false);
     add('leaves', q.g.leaves, mine({ kind: 'leaf', vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42 }), false);

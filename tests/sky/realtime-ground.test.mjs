@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCombat } from '../../web/sky/combat/rules.js';
-import { KITS } from '../../web/sky/combat/rt_kits.js';
+import { KITS, LIGHT } from '../../web/sky/combat/rt_kits.js';
 import { DT } from '../../web/sky/combat/rt_space.js';
 import { PerspectiveCamera } from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createGround, groundOf, signsOf } from '../../web/sky/combat/view_ground.js';
@@ -11,10 +11,12 @@ import { loadPrefs, savePrefs } from '../../web/sky/combat/preferences.js';
 // Every string of every kind once, against somebody who stands still.
 function run(species, slot, look, d = 3) {
   const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ground: true }, enemies: [{ id: 'a', species, level: 8, x: 0, y: 0, z: d, yaw: Math.PI }], floor: () => 0, seed: 7, stats: { hp: 1e6, skills: [1] } });
-  const e = F.primary, s = KITS[species].strings[slot]; Object.assign(e, { string: s, beat: 0, rest: 0 }); let seen = false;
+  const e = F.primary, s = typeof slot === 'number' ? KITS[species].strings[slot] : slot; Object.assign(e, { string: s, beat: 0, rest: 0 }); let seen = false;
   for (let i = 0; i < 900; i++) { F.step({}); for (const w of F.warnings) { seen = true; look(w, w.source.cue, F); } if (seen && !e.string && !F.warnings.length) break; }
 }
-const each = look => { for (const k in KITS) KITS[k].strings.forEach((s, i) => { for (const d of [2.6, 5]) run(k, i, look, d); }); };
+// PLAIN, 26-12: ordinary monsters no longer use the quick blows as a red attack, giants and helpers still do. So every one of them once here, on its own.
+const QUICK = Object.keys(LIGHT).map(id => ({ from: 0, to: 99, tag: '', line: id + '28', open: 30, cool: 9, steps: [{ id, heavy: false, ticks: 32, gap: 0 }] }));
+const each = look => { for (const k in KITS) KITS[k].strings.forEach((s, i) => { for (const d of [2.6, 5]) run(k, i, look, d); }); QUICK.forEach((s, i) => { for (const k of ['vonkel', 'theepo', 'geodor']) for (const d of [2.6, 5]) run(k, s, look, d); }); };
 
 test('a quick blow puts nothing on the ground, only what falls has its shadow and a front that runs is seen', () => {
   let n = 0;
