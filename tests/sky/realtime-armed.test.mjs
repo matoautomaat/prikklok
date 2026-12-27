@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createArmed, SEE, LOSE, HIGH, aloft, wants, friendly } from '../../web/sky/combat/armed.js';
+import { createArmed, SEE, LOSE, HIGH, aloft, wants } from '../../web/sky/combat/armed.js';
+import { friendly } from '../../web/sky/echo/button.js';
 
 const animal = (x, z, more = {}) => ({ b: { x, y: 0, z }, ...more });
 
@@ -31,6 +32,11 @@ test('the straw man and a giant bring it too', () => {
   assert.equal(createArmed({ p, straw: d => d >= 6.5 ? {} : null }).look(), false);
   assert.equal(createArmed({ p, giant: () => ({ d: 11.9 }) }).look(), true);
   assert.equal(createArmed({ p, giant: () => ({ d: 12.1 }) }).look(), false);
+});
+test('a giant that wants to fight you counts too: Carry, Talk and Pet wait; one that has bowed, or far too strong, lets them be', () => {
+  let g = { d: 11, hot: true }; const A = createArmed({ p: { x: 0, y: 0, z: 0 }, giant: () => g }); A.look(); assert.equal(A.foe, true); g.d = 14.9; A.look(); assert.equal(A.foe, true, 'it does not blink on the border'); g.d = 15.1; A.look(); assert.equal(A.foe, false);
+  g = { d: 8, tame: true, hot: false }; A.look(); assert.equal(A.on, true); assert.equal(A.foe, false); g = null; A.look(); assert.equal(A.foe, false);
+  assert.match(readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8'), /tame: lair\.bowed\(n\.g\), hot: lair\.mood\(n\.g\.id\) === 'red'/);
 });
 test('before a giant the weapon keeps its button, also with your pet beside you', () => {
   let g = { d: 8 }; const A = createArmed({ p: { x: 0, y: 0, z: 0 }, giant: () => g });
@@ -69,6 +75,7 @@ test('who wants to fight: a red one, one that comes, one that has just been warn
 test('only the words and hands of a companion wait; what you can do in the place itself stays', () => {
   for (const k of ['carry.apple', 'tales.apple.talk', 'guest.ice', 'snow.talk_e', 'pet.7', 'wild.7pet', 'home.7pet', 'home.7feed']) assert.equal(friendly(k), true, k);
   for (const k of ['carry.down', 'snow.open', 'snow.key', 'snow.tea', 'home.camp', 'chest.3', 'travel.boat', 'temple.1', 'resto.door', 'village.shop']) assert.equal(friendly(k), false, k);
+  for (const k of ['pack.nian', 'along.sk_falls1.0.1.7']) assert.equal(friendly(k), false, 'helping a friend never waits: ' + k);
   const read = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8');
   assert.match(read('combat/integration.js'), /contains\('has-act'\) && !armed\.big && !armed\.foe/); assert.match(read('main.js'), /parts\.combat\?\.waits\(key\)/);
 });
