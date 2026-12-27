@@ -3,17 +3,20 @@
 //   const D = await createDrawing({ w, look, kinds })      D.slot() = a free row    D.rows = Float32Array    D.frame(list, eye, seen) once a picture
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { bytes, picture, once, sheet } from '../fetch.js';
+import { coarse } from '../herd.js';
+import { breather } from './crowd_pack.js';
 
 const here = p => new URL(p, import.meta.url).href, { min, max, hypot } = Math;
 export const NB = 41, ROW = 180, DATA = NB * 16; // numbers of one row: 180 x 4; from DATA on the colours
 
 // ------------------------------------------------------------------ the pack (art/sky/folk.py): rows of small steps, low and high bytes apart
-export function read(b) {
+export function read(b) { const w = steps(b); let r = w.next(); while (!r.done) r = w.next(); return r.value; }
+function* steps(b) { // a piece of the work at a time
   const text = (i, n) => new TextDecoder().decode(b.subarray(i, i + n)); if (text(0, 4) !== 'FLK1') throw new Error('folk: another kind of file');
   const n = new DataView(b.buffer, b.byteOffset).getUint32(4, true), { extras, parts: list } = JSON.parse(text(8, n)), nv = list.reduce((a, p) => a + p[1], 0), nf = list.reduce((a, p) => a + p[2], 0), parts = {}; let at = 8 + n;
   const row = k => { const lo = b.subarray(at, at + k), hi = b.subarray(at + k, at + 2 * k); let i = 0; at += 2 * k; return () => { const z = lo[i] | hi[i++] << 8; return z & 1 ? -(z + 1) / 2 : z / 2; }; };
   const index = row(nf * 3), rows = Array.from({ length: 11 }, () => row(nv)), joint = row(nv * 4), weight = row(nv * 4), sum = new Int32Array(11);
-  for (const [name, v, f, scale] of list) {
+  for (const [name, v, f, scale] of list) { yield;
     const I = new Uint16Array(f * 3), P = new Float32Array(v * 3), N = new Int8Array(v * 4), U = new Uint16Array(v * 2), C = new Uint8Array(v * 4), J = new Uint8Array(v * 4), W = new Uint8Array(v * 4); let k = 0; sum.fill(0);
     for (let i = 0; i < f * 3; i++) I[i] = k += index();
     for (let i = 0; i < v; i++) {
@@ -30,7 +33,7 @@ export function read(b) {
 async function load(url) {
   let b = new Uint8Array(await bytes(url));
   if (b[0] === 0x1f && b[1] === 0x8b) b = typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : THREE.gunzipSync(b);
-  return read(b);
+  const breath = breather(), w = steps(b); let r = w.next(); while (!r.done) { await breath(); r = w.next(); } return r.value;
 }
 function even(q) { // one direction per place, for the line round it
   const m = new Map(), k = i => `${Math.round(q.P[i * 3] * 4096)},${Math.round(q.P[i * 3 + 1] * 4096)},${Math.round(q.P[i * 3 + 2] * 4096)}`, o = new Int8Array(q.v * 4), id = []; for (let i = 0; i < q.v; i++) { const s = k(i); let a = m.get(s); if (!a) m.set(s, a = [0, 0, 0]); id.push(a); for (let j = 0; j < 3; j++) a[j] += q.N[i * 4 + j]; }
@@ -98,32 +101,36 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
   }
   const share = (g, n) => { const o = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) if (k !== 'aSlot') o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); o.boundingSphere = g.boundingSphere; list(o, n); trash.push(o); return o; }; // the same shape with a list of its own
   const list = (g, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aSlot', a); g.instanceCount = 0; return g; };
+  // Forty metres off somebody is fifteen points tall: the light form once more, with every corner less than a point from its neighbour joined to it
+  const DOTS = 42, small = g => { const f = coarse(g, [.12], false, 300).pop(); if (!f) return null; const o = share(g, 8), I = g.index.array; o.setIndex(new THREE.BufferAttribute(new I.constructor(f.list), 1)); return o; };
   function put(g, m, name, order = 0) { const o = new THREE.SkinnedMesh(g, m); o.bind(skeleton, one); o.bindMode = THREE.DetachedBindMode; o.frustumCulled = false; o.boundingSphere = far_; o.matrixAutoUpdate = false; o.name = name; o.renderOrder = order; o.visible = false; o.raycast = () => {}; group.add(o); return o; }
   function lot(kind) {
-    let L = lots.get(kind); if (L) return L; const ghost = !!extras.folk[kind].ghost, near = list(geometry(kind), 8), far = list(geometry(kind + '~'), 8), M = []; L = { kind, ghost, own: kind === 'princess' || !!extras.folk[kind].lids, near: [], far: [], shade: [], pen: [], room: 8, tris: [parts[kind].f, parts[kind + '~'].f] };
+    let L = lots.get(kind); if (L) return L; const ghost = !!extras.folk[kind].ghost, near = list(geometry(kind), 8), far = list(geometry(kind + '~'), 8), M = [], dots = ghost ? null : small(far); L = { kind, ghost, own: kind === 'princess' || !!extras.folk[kind].lids, near: [], far: [], dots: [], shade: [], pen: [], room: 8, tris: [parts[kind].f, parts[kind + '~'].f] };
     for (const [g, k] of [[near, 'near'], [far, 'far']]) if (ghost) M.push([put(g, veil, 'folk veil', 3), k, g], [put(g, mist, 'folk ghost', 4), k, g]); else { const o = put(g, solid, 'folk'); o.receiveShadow = true; M.push([o, k, g]); }
+    if (dots) { const o = put(dots, solid, 'folk'); o.receiveShadow = true; M.push([o, 'dots', dots]); }
     if (!ghost) {
       const g = share(far, 8), o = put(g, solid, 'folk shade'); o.castShadow = true; o.receiveShadow = true; o.customDepthMaterial = dark; o.count = 0; look.shades?.add(o); M.push([o, 'shade', g]);
       if (look.outline) { const g2 = share(near, 8), h = new THREE.SkinnedMesh(g2, solid); h.bind(skeleton, one); h.bindMode = THREE.DetachedBindMode; h.boundingSphere = far_; const l = look.outline(h, 0.8); if (!pen) { pen = wrap(l.material.clone(), fair_ ? 'folkfair' : 'folk', [['#include <color_vertex>', TONE], ...(fair_ ? [['w = skWide * 0.00235', 'w = skWide * mix( 0.62, 0.42, step( color.a, 0.7 ) ) * 0.00235']] : [])], [['#include <map_fragment>', NET + PICT], ...(fair_ ? [['( 1.0 - 0.86 * skNight )', '( 1.0 - 0.45 * skNight )'], ['vec3( 0.42, 0.27, 0.32 )', 'mix( vec3( 0.46, 0.42, 0.56 ), vec3( 0.66, 0.38, 0.40 ), step( vMade, 0.7 ) )']] : [])]); } l.removeFromParent(); const o2 = put(g2, pen, 'folk line'); M.push([o2, 'pen', g2]); }
     }
     L.meshes = M; lots.set(kind, L); return L;
   }
-  for (const k of kinds) lot(k);
+  { const breath = breather(); for (const k of kinds) { await breath(); lot(k); } }
 
   // ---------------------------------------------------------------- once a picture: who is drawn how
   const LOD = { high: [11, 7, 9], medium: [6.5, 4.5, 6], low: [4, 0, 0] };
   const stat = { tris: 0, calls: 0, near: 0, far: 0 };
   function frame(all, eye) {
-    const [d0, d1, d2] = LOD[look.tier] || LOD.medium; for (const L of lots.values()) { L.near.length = L.far.length = L.shade.length = L.pen.length = 0; } stat.tris = stat.calls = stat.near = stat.far = 0;
+    const [d0, d1, d2] = LOD[look.tier] || LOD.medium; for (const L of lots.values()) { L.near.length = L.far.length = L.dots.length = L.shade.length = L.pen.length = 0; } stat.tris = stat.calls = stat.near = stat.far = 0;
     for (const a of all) {
       const L = lots.get(a.kindKey); if (!L || !a.on || a.shown < 0.015) continue; const k = a.reach || 1;
-      if (a.seen) { a.close = a.d < (L.own ? (look.tier === 'low' ? 8 : 11) : d0) * k /* a princess: one or two at a time, her face stays */ + (a.close ? 0.7 : 0); (a.close ? L.near : L.far).push(a.slot); if (a.close && a.d < d1 * k && a.shown > 0.99) L.pen.push(a.slot); }
+      if (a.seen) { a.close = a.d < (L.own ? (look.tier === 'low' ? 8 : 11) : d0) * k /* a princess: one or two at a time, her face stays */ + (a.close ? 0.7 : 0); a.tiny = a.d > DOTS * k - (a.tiny ? 2 : 0); (a.close ? L.near : a.tiny ? L.dots : L.far).push(a.slot); if (a.close && a.d < d1 * k && a.shown > 0.99) L.pen.push(a.slot); }
       if (!L.ghost && a.d < d2 * 2 * k && a.shown > 0.5 && !a.indoors) L.shade.push(a.slot);
     }
+    for (const L of lots.values()) if (L.far.length && L.dots.length < 3 || L.meshes.every(q => q[1] !== 'dots')) { for (const i of L.dots) L.far.push(i); L.dots.length = 0; } // a drawing more for two people is no gain
     for (const L of lots.values()) for (const [o, k, g] of L.meshes) {
       const n = L[k].length; let at = g.attributes.aSlot; if (n > at.count) { list(g, max(n, at.count * 2)); at = g.attributes.aSlot; }
       if (n) { let same = g.instanceCount === n; for (let i = 0; i < n; i++) if (at.array[i] !== L[k][i]) { at.array[i] = L[k][i]; same = false; } if (!same) at.needsUpdate = true; } g.instanceCount = n;
-      if (k === 'shade') { o.count = n; continue; } o.visible = n > 0 && (k !== 'pen' || look.tier !== 'low'); if (o.visible) { stat.calls++; stat.tris += n * g.index.count / 3; if (k === 'near' && o.name !== 'folk veil') stat.near += n; if (k === 'far' && o.name !== 'folk veil') stat.far += n; }
+      if (k === 'shade') { o.count = n; continue; } o.visible = n > 0 && (k !== 'pen' || look.tier !== 'low'); if (o.visible) { stat.calls++; stat.tris += n * g.index.count / 3; if (k === 'near' && o.name !== 'folk veil') stat.near += n; if ((k === 'far' || k === 'dots') && o.name !== 'folk veil') stat.far += n; }
     }
     dirty = true;
   }
