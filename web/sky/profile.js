@@ -3,7 +3,7 @@
 // creatures are not here: those are kept by the server (echo/store.js).
 import { WEAR_ID, SLOTS, cleanOwn } from './echo/rules/wear.js'; // cleanOwn: your own hero, beside the look there was, only when you made one
 // PRINCESS WINGS: every tale of a princess gives a pair of wings to wear in place of the umbrella. Only a look: you glide exactly as fast and as long.
-// One row here and one painting (art/sky/wings.py) a pair. soon: her big story is still to come: you see them with your clothes, and nobody can wear them yet. Nothing is kept about them: whose they are follows from the story, and
+// One row here and one painting (art/sky/wings.py) a pair. soon: her big story is still to come: you see them with your clothes and on your own figure there, and nobody can wear them yet. Nothing is kept about them: whose they are follows from the story, and
 // that the service keeps (rules/snow.js, rules/tales.js): steps = how many steps the tale has, or mine() for a story that is told in another way.
 // look.wing = the id, '' = your umbrella (look.umbrella stays what it was, so a page that knows no wings simply shows that one).
 // The table stands in this file because the first picture needs it and may not ask for one script more (tests/sky/files.test.mjs); wings/list.js hands it on.
