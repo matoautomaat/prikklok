@@ -13,3 +13,5 @@ Five stones of ice, low to high: **0** A flat, **1** B flat, **2** C, **3** D fl
 
 "Later" is for a player who plays the quest again after the palace has melted. `three-lines.mp3`: rounds 1 to 3, first the stones, then her voice.
 Tones, dull tone, hum and crack are made by `art/sky/snow/stones_sound.py`; her voice is cut out of the song that is in the game already.
+
+![Round three: the middle stone sings](place.jpg)
