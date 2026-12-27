@@ -25,3 +25,15 @@ test('heavy loose pieces are not gathered into one drawing: alone they get a sim
   const { paintOf, HEAVY } = await import('../../web/sky/echo/gather.js'), m = new THREE.MeshLambertMaterial(), at = n => new THREE.Mesh(new THREE.PlaneGeometry(1, 1, n, n), m); assert.ok(paintOf(at(10)), 'a small one goes with the others'); const big = at(40); assert.ok(big.geometry.index.count / 3 >= HEAVY); assert.equal(paintOf(big), null);
   const leaf = new THREE.Mesh(big.geometry, new THREE.MeshLambertMaterial({ alphaTest: .5 })); assert.ok(paintOf(leaf), 'cut-out leaves never get a simpler form, so they may be gathered');
 });
+test('who asks again for "all of it" gets the whole form once, never the simpler ones behind it too; and what is drawn from a place in its list keeps that place', async () => {
+  const { keep, wide } = await import('../../web/sky/echo/lighter.js'), g = new THREE.PlaneGeometry(9, 9, 60, 60), n = g.index.count, half = n / 2, owns = (g, from, to) => { const s = new Set(); for (let i = from; i < to; i++) s.add(g.index.getX(i)); return s; }; assert.ok(wide(g));
+  const before = [owns(g, 0, half), owns(g, half, n)]; g.userData.sections = [half, n - half]; for (const _ of simplify(g)); const l = g.userData.lite; assert.equal(l.full, n); assert.ok(l.cuts.length > 4 && g.index.count > n);
+  for (const [i, a, b] of [[0, 0, half], [1, half, n]]) assert.deepEqual([...owns(g, a, b)].sort((x, y) => x - y), [...before[i]].sort((x, y) => x - y), 'part ' + i);
+  g.setDrawRange(half, Infinity); keep(g); assert.deepEqual([g.drawRange.start, g.drawRange.count], [half, n - half]); g.setDrawRange(0, Infinity); keep(g); assert.equal(g.drawRange.count, n); g.setDrawRange(30, 60); keep(g); assert.deepEqual([g.drawRange.start, g.drawRange.count], [30, 60]);
+  const busy = new THREE.PlaneGeometry(1, 1, 100, 100); for (const _ of simplify(busy)) keep(busy); assert.ok(busy.userData.lite.forms.length, 'drawn while its forms are being made: they still come'); const plain = new THREE.PlaneGeometry(1, 1); keep(plain); assert.equal(plain.drawRange.count, Infinity);
+  const s = text('echo/resto_house.js'); assert.match(s, /\[q\.g\.shiny, cars\], \[q\.g\.leaves, knots\]/, 'the cars and the leaves are drawn from a place in their list'); assert.match(text('echo/unseen.js'), /if \(!group\) keep\(g\);/);
+});
+test('a shape without a list of corners still draws while its simpler forms are made, also when they gain nothing', async () => {
+  const { keep } = await import('../../web/sky/echo/lighter.js'); for (const n of [4, 60]) { // so small that nothing is gained; and one that does get simpler forms, and only then a list
+    const g = new THREE.PlaneGeometry(9, 9, n, n).toNonIndexed(), all = g.attributes.position.count; assert.ok(!g.index); let turns = 0; for (const _ of simplify(g)) { turns++; keep(g); } g.userData.lite ||= { forms: [], full: all }; assert.ok(g.userData.lite.full > 0 && turns >= 0); assert.doesNotThrow(() => keep(g)); assert.ok(g.drawRange.start === 0 && g.drawRange.count >= all, 'all of it'); }
+});

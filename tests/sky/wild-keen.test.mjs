@@ -76,3 +76,9 @@ test('a red one and its Echo do not end you before you saw what you met: no blow
   assert.equal(clash(G(true), { level: 20, hp: 9 }, [SPACE + .1], true), false, 'at your own level nothing changes');
   let lost = 0; for (const s of all) for (const level of [13, 20, 30]) for (const seed of [1, 2]) { const r = R.fight(s, 'clumsy', { level, above: 5, seed }); if (r.result === 'lose') { lost++; assert.ok(r.seconds >= START - .1, `${s} ${level}: ${r.seconds}`); } } assert.ok(lost > 20);
 });
+test('a blow never gets softer when the level of the monster goes up: from three below you to eight above, alone and in a group, normal and red', async () => {
+  const { weightOf } = await import('../../web/sky/combat/rt_beat.js'), { grown } = await import('../../web/sky/combat/rt_plain.js'), { forceOf } = await import('../../web/sky/combat/rt_nature.js');
+  for (const mine of [5, 14, 22, 25, 38]) for (const pack of [undefined, 3]) for (const plain of [true, false]) { let was = 0; for (let up = -3; up <= 8; up++) {
+    const level = mine + up, e = { level, pack, species: 'bambas', cue: plain ? { light: true, plain } : { light: false } }, F = { t: 9, stats: { level: mine }, hero: { max: 1000, hp: 1000 }, enemies: [{ max: 1, hp: 1 }] };
+    const now = weightOf(F, e) * forceOf(level) * (plain ? grown(e) * (1 + .014 * (level - 1)) : 1); assert.ok(now >= was, `you ${mine}, it ${up}, ${pack || 1}, ${plain ? 'normal' : 'red'}: ${now.toFixed(2)} after ${was.toFixed(2)}`); was = now; } }
+});
