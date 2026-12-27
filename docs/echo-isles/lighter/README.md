@@ -90,17 +90,17 @@ Tried and taken out again: everything a little coarser together while the pictur
 Not tried: a real phone, two players, quality high, upright.
 
 ## The heavy views of the home isle: a pack of wild animals and a friend beside you (27-12)
-Quality low, eight directions standing, on top of release 62. The largest pack that comes in each area: crags five, ember and falls four, grove and meadow never more than two. The most of the eight directions, draws / triangles:
+Quality low, eight directions standing, on top of `main` 12b8c7527. The largest pack that comes in each area: crags five, ember and falls four, grove and meadow never more than two. The most of the eight directions, draws / triangles:
 
 | | lying, day | lying, night | upright, day | upright, night |
 | --- | --- | --- | --- | --- |
-| crags (5) | 90 / 135k | 94 / 132k | 78 / 90k | 72 / 91k |
-| ember (4) | 93 / 140k | 93 / 147k | 75 / 94k | 73 / 91k |
-| falls (4) | 89 / 134k | 95 / 130k | 76 / 93k | 74 / 89k |
-| grove (2) | 95 / 119k | 94 / 124k | 80 / 89k | 80 / 89k |
-| meadow (2) | 89 / 121k | 95 / 122k | 70 / 82k | 74 / 87k |
+| crags (5) | 92 / 119k | 88 / 119k | 71 / 88k | 70 / 85k |
+| ember (4) | 92 / 130k | 92 / 133k | 72 / 92k | 74 / 92k |
+| falls (4) | 90 / 123k | 96 / 131k | 77 / 100k | 75 / 99k |
+| grove (2) | 91 / 114k | 90 / 109k | 77 / 88k | 86 / 97k |
+| meadow (2) | 92 / 111k | 94 / 111k | 77 / 80k | 74 / 80k |
 
-Upright all 80 directions are under 90 draws and 130k. **Lying 13 of the 80 are a little over**; it was up to 105 draws in the crags before. Two runs differ by some 3 draws and 5k, because animals and passers-by walk on. Measured again on release 65, lying by day only: 7 of 40 a little over, at most 97 draws and 142k (both in ember). The rest is about sixty different things that are all in view.
+Upright all 80 directions are under 90 draws and 130k. **Lying 7 of the 80 are a little over**; it was up to 106 draws in the crags before, and 13 of 80 (at most 147k) before `reach.js` got its thrift: in a heavy picture what is far may be coarser (already in `main`). That also makes the comparison less close: lying, .68% of the dots differ on average instead of .37%; at real size you do not see it and nothing is missing. Two runs differ by some 3 draws and 5k, because animals and passers-by walk on. The rest is about sixty different things that are all in view.
 
 - **Loose pieces go together near a pack too** (`gather.js`). Near a pack the game counts half as if there were a fight, and then this work stood still, just where it was needed; now only a real fight stops it. It also refused every piece that already had simpler forms, and on a phone without shadows it kept pieces apart for the shadow they do not throw.
 - **Glows out of the picture are not drawn**, also outside a fight (`quiet.js`, only on the lightest setting).
