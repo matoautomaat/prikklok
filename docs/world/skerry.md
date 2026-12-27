@@ -56,7 +56,7 @@ Red dots on the map are the 27 places kept free for things to discover (`SPOTS` 
 ## Limits
 On the weakest phones the goal is 90 drawings and 130 000 triangles, never above 120 and 220 000. Two regions are never both near, that is what the distance is for.
 
-The palace of ice at low, forty looks from five places (before / now, heaviest): doorstep 192 000 / 138 000, hall 168 000 / 112 000, terrace 174 000 / 127 000, top bridge 150 000 / 123 000, rail 184 000 / 122 000. On the doorstep it goes from 125 000 to 130 000, once 138 000, by where the lens and your animal are: there you see the hall and the coast at once. From inside, the land is drawn only through the gate (`echo/snow/seen.js`). On every great land the ground has a third, coarser form from 180 m on, and the light under the lanterns is drawn within 110 m.
+The palace of ice at low, forty looks from five places (before / now, heaviest): doorstep 192 000 / 140 000, hall 168 000 / 112 000, terrace 174 000 / 127 000, top bridge 150 000 / 123 000, rail 184 000 / 122 000. On the doorstep you see the hall and the coast at once: 96 views, at most 129 000; with the lens pressed against the gate two spots of 137 000 to 140 000 are left. Hall, mirror and spiral stair lie in slices there and only what the gate shows is drawn (`echo/snow/seen.js`, `createSlices`); compared pixel by pixel with everything drawn, at most some 30 loose pixels differ. From inside, the land is drawn only through the gate (`echo/snow/seen.js`). On every great land the ground has a third, coarser form from 180 m on, and the light under the lanterns is drawn within 110 m.
 
 ## Pictures
 
