@@ -5,7 +5,7 @@
 export const MORE = [
   // 47 to 54: combat/rt_does_two.js
   { id: 47, class: 'ultimate', opens: 8, element: 'gravity', name: ['Sky Hand', '擎天落'],
-    text: ['Ultimate. You rise, lift everyone around you with one hand and throw them down.', '终极：你升上天空，一手托起周围的敌人，再重重摔下。'],
+    text: ['Ultimate. You rise, lift everyone around you with one hand and throw them down. A giant stays on its feet, but feels the blow.', '终极：你升上天空，一手托起周围的敌人，再重重摔下。巨兽不会离地，但逃不过这一击。'],
     ranks: [['9 m around, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只'], ['12 m, 10 animals', '12 米，10 只']],
     numbers: { wind: 8, busy: 168, free: 146, breaks: 0, whole: true, around: true, reach: [9, 10, 11, 12], grab: 60, slam: 112, land: 120, power: [165, 175, 186, 198], targets: [5, 6, 8, 10], down: 1 } },
   { id: 48, class: 'ultimate', opens: 10, element: 'water', name: ['Tide Dragon', '沧海游龙'],
@@ -41,7 +41,7 @@ export const MORE = [
     ranks: [['17 s', '17 秒'], ['20 s', '20 秒'], ['23 s', '23 秒'], ['26 s', '26 秒']],
     numbers: { need: 260, wind: 20, busy: 34, breaks: 0, lasts: [1020, 1200, 1380, 1560], every: 44, share: .12, light: [1780, 1890, 2010, 2130] } },
   { id: 56, class: 'medium', opens: 5, element: 'gravity', name: ['Skyhold', '悬空咒'], // combat/rt_does_sky.js, rt_aloft.js
-    text: ['Up to two animals hang in the air, cannot act and take harder hits. Fire, ice and lightning do something extra to them. Heavy ones and giants are only shaken.', '让最多两只动物悬在空中，无法行动，受到的伤害更高。火、冰、雷法术会触发额外效果。沉重的动物和巨兽只会被短暂掀起。'],
+    text: ['Up to two animals hang in the air, cannot act and take harder hits. Fire, ice and lightning do something extra to them. Heavy ones are only shaken, and a giant walks on.', '让最多两只动物悬在空中，无法行动，受到的伤害更高。火、冰、雷法术会触发额外效果。沉重的动物只会被短暂掀起，巨兽则照走不误。'],
     ranks: [['3.5 s, 25% harder', '3.5 秒，伤害 +25%'], ['3.8 s, 28%', '3.8 秒，+28%'], ['4.1 s, 31%', '4.1 秒，+31%'], ['4.5 s, 35%', '4.5 秒，+35%']],
     numbers: { wind: 18, busy: 24, breaks: 0, around: true, reach: 9, lasts: [210, 228, 246, 270], harder: [1.25, 1.28, 1.31, 1.35], power: [18, 19, 20, 22], targets: 2 } },
   { id: 57, class: 'ultimate', opens: 7, element: 'shadow', name: ['Hound of the Deep', '深渊之犬'], // combat/rt_does_hound.js

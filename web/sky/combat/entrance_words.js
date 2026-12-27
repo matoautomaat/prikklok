@@ -5,6 +5,7 @@ import { desk } from './sound_level.js';
 const { sin, cos, PI, random } = Math, SLAG = 0x4a3f3c, GOLD = 0xffc24a, LAVA = 0xff7a2a, STONE = 0xb7aec2, WATER = 0xbfe9f2, SAND = 0xd9c39a, LEAVES = [0xe2622a, 0xf0a63a, 0xc23b2a], EARTH = { nian: SLAG, krakel: 0x5f7f74, diepbek: WATER, donderwiek: 0x8a8fa6, holle: 0x7f86a8, ashyoke: SLAG, empress: STONE, skerrok: SAND, bellhart: 0xa9b87a, plough: 0x8a6a4a, uninvited: 0x8b8496 };
 const few = (K, n) => Math.ceil(n * (K.low ? .5 : 1)), some = l => l[random() * l.length | 0];
 const WORDS = {
+  own: (K, B) => K.sound.play('snort', .8, 0, .55), // a sound of its own file (entrance.js asks giant_voice.js for it first)
   say: (K, B, name, vol = 1, rate = 1) => K.sound.play(name, vol, 0, rate),
   shake: (K, B, k) => K.quake(k),
   dust(K, B, bone, n = 6) { K.dust(K.bone(K.p, B, bone), n, .8, 1.6, EARTH[B.id]); },

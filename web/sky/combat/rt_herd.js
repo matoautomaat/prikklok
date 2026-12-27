@@ -10,6 +10,7 @@
 //          was gone in two seconds by one that you had saved). Not for animals far below you (`few` in rt_gap.js): there it still fells them all
 // The danger is that they press you from all sides, not a heavy blow (the owner, 27-12-2026: "a bit too hard"): no blow takes more than 40 % of your life at your own level.
 // Measured with tests/sky/tools/packs.mjs in the usual gear of each level: an ordinary player wins nearly always at his own level and keeps about 70 % of his life, a careless one nine in ten against three and seven in ten or more against five, who only presses the button hardly ever; five levels up about half.
+import { crowded } from './rt_slagherd.js'; // HIS HERD
 import { isUltimate } from '../echo/rules/spells.js';
 import { GAP } from './rt_gap.js';
 export const HERD = { turns: 2, life: [1, .75, .55, .47, .4], blow: [1, 1.05, 1, 1, .98], grow: [[8, .37], [10, .71], [14, .62], [20, .84], [25, .96], [30, 1.08], [40, 1.22]], leader: 1.15, great: .5, high: .8, air: [1, .5, .5, .35, .25], mates: { turns: 1, life: .75, blow: .6 } };
@@ -19,7 +20,7 @@ const at = (l, n) => l[Math.max(1, Math.min(l.length, n)) - 1];
 const along = (l, x) => { if (x <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (x <= l[i][0]) return l[i - 1][1] + (l[i][1] - l[i - 1][1]) * (x - l[i - 1][0]) / (l[i][0] - l[i - 1][0]); return l.at(-1)[1]; };
 export const herded = e => e.herd > 1 && e.pack > 1;
 export const turnsOf = e => (herded(e) ? e.mates ? HERD.mates.turns : HERD.turns : 0); // 0: no pack, the usual rule
-export function full(F, e) { const most = turnsOf(e); let n = 0; if (most) for (const q of F.enemies) if (q !== e && q.hp > 0 && (q.string || q.cue)) n++; return most > 0 && n >= most; } // as many of its pack as may strike are at it already: a normal attack is a turn too
+export function full(F, e) { const most = turnsOf(e); let n = 0; if (most) for (const q of F.enemies) if (q !== e && q.hp > 0 && (q.string || q.cue)) n++; return most > 0 && n >= most || crowded(F, e) /* HIS HERD */; } // as many of its pack as may strike are at it already: a normal attack is a turn too
 export const lifeIn = e => at((herded(e) ? HERD : LOOSE).life, e.pack) * (e.mates && herded(e) ? HERD.mates.life : 1) * (e.leads ? HERD.leader : 1);
 export const blowIn = e => at((herded(e) ? HERD : LOOSE).blow, e.pack) * (herded(e) ? along(HERD.grow, e.level) * (e.mates ? HERD.mates.blow : 1) : 1);
 // GREAT: what one ultimate may still take from this animal, and how much it took. `casts` counts the ultimates of the hero (rt_spells.js), so the next one has its own share.
