@@ -1,26 +1,40 @@
-"""Hair: a cap on the skull with a drawn hairline, and locks on it: flat, pointed, each with its own curve. y from the chin, angle from the front (minus = his right)."""
+"""Hair: a smooth, high volume on the skull, and over it locks in layers. y from the chin, angle from the front (minus = his right).
+Two ways, same lines of growth: WAY = 'cards' (curved strips with painted strands, cut out at the tips) or 'solid' (closed, sculpted locks)."""
 from kit import *; from head import CHIN, ZH
-RX, RF, RB, RY, YC, ZC = .0765, .0870, .1010, .1160, .134, -.002 # the round of the skull
+WAY = [os.environ.get('HAIR', 'cards')]
+RX, RF, RB, RY, YC, ZC = .0775, .0880, .1040, .1290, .134, -.002 # the round of the skull with the hair that lies on it
+STRIP = dict(full=(.01, .25), wide=(.27, .47), soft=(.48, .66), torn=(.67, .84), fine=(.85, .99)) # what lies where in the cell 'hair'
 def surf(a, y, d=0.): # a place on the hair: a in degrees
     a = np.radians(np.asarray(a, float)); y = np.asarray(y, float); d = np.asarray(d, float); h = np.clip((y - YC) / (RY + d), 0, 1); r = np.sqrt(np.maximum(1 - h ** 2.15, 0)); low = np.clip((YC - y) / .13, 0, 1); r = r * (1 - .12 * low ** 2); c = np.cos(a); return np.stack([np.sin(a) * (RX + d) * r, np.minimum(y, YC + RY + d) + CHIN, ZH + ZC + c * np.where(c > 0, RF + d, RB + d) * r], -1)
-LINE = [(-180, .020), (-140, .022), (-118, .050), (-104, .118), (-92, .136), (-82, .128), (-74, .098), (-69, .115), (-60, .160), (-42, .184), (-20, .190), (0, .187)]
+S = lambda *q: np.array([surf(*p) if len(p) == 3 else surf(p[0], p[1], .0) for p in q])
+LINE = [(-180, .020), (-140, .022), (-118, .050), (-104, .118), (-92, .136), (-82, .128), (-74, .098), (-69, .115), (-60, .156), (-42, .180), (-20, .188), (0, .186)]
 def line(a, up=0.): t = table(LINE)(-np.abs(np.asarray(a, float)))[..., 0]; return t + up * step(100, 60, np.abs(a))
-def cap(s, lo, cell='hair', d=.008, up=0.):
-    n = 24 if lo else 36; a = np.linspace(-180, 180, n + 1); k = np.linspace(0, 1, 5 if lo else 8)[:, None]; b = line(a, up)[None]; y = b + (YC + RY + d - .0005 - b) * (1 - (1 - k) ** 1.5); dd = d * step(0, .16, k) + .0010; P = surf(a[None].repeat(len(k), 0), y, dd); j = s.k; s.sheet(P, uv(cell, (np.abs(a) / 180 * 1.6 % 1.0)[None].repeat(len(k), 0), .05 + .5 * (1 - k).repeat(n + 1, 1)), hold(head=1), .8, flip=True, tag='cap')
+def cap(s, lo, cell='hair', d=.010, up=0., part=0., turn=0.): # the volume: strands run from the hairline to the crown
+    n = 24 if lo else 32; a = np.linspace(-180, 180, n + 1); k = np.linspace(0, 1, 6 if lo else 10)[:, None]; b = line(a, up)[None]; y = b + (YC + RY + d - .0005 - b) * (1 - (1 - k) ** 1.6); dd = d * step(0, .22, k) + .0010; P = surf((a[None] + turn * k), y, dd); w = np.abs((a / 180 * 4 + 40) % 2 - 1); s.sheet(P, uv(cell, (.012 + .236 * w)[None].repeat(len(k), 0), (.04 + .62 * (1 - k)).repeat(n + 1, 1)), hold(head=1), .8, flip=True, tag='cap')
 def w_hair(V, front=False):
     y = V[:, 1]; b = step(-.045, -.085, V[:, 2]) if not front else np.zeros(len(V)); lv = [1.66, 1.53, 1.35, 1.17, .99]; t = np.interp(-y, [-q for q in lv], [0, 1, 2, 3, 4]); w = np.zeros((len(V), NB)); names = ['head', 'h1', 'h2', 'h3', 'h4']; i = np.clip(t.astype(int), 0, 3); f = step(0, 1, t - i)
     for j in range(len(V)): w[j, I[names[i[j]]]] += (1 - f[j]) * b[j]; w[j, I[names[i[j] + 1]]] += f[j] * b[j]
     c = step(1.62, 1.49, y) * .85; w[:, I['head']] += (1 - b) * (1 - c); w[:, I['chest']] += (1 - b) * c; return w
-def lock(s, C, w, th, out, cell='hair', n=8, u=None, v=(0, 1), prof=None, front=False, Wt=None, sides=4, made=.8, r=None, tag='lock'): # out: where its flat side looks (point: the middle of the head, or a direction for each)
-    C = curve(np.asarray(C, float), n); k = np.linspace(0, 1, n); p = (prof or (lambda t: np.minimum(1, .45 + t * 3) * (1 - t ** 2.2) ** .9 + .02))(k); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); O = C - A(0, CHIN + .12, ZH - .01) if out is None else np.broadcast_to(out, C.shape); O = O - T * (O * T).sum(1, keepdims=True); O /= np.linalg.norm(O, axis=1, keepdims=True) + 1e-9; X = np.cross(T, O); ring_ = A((-1, -.15), (0, 1), (1, -.15), (0, -.7), (-1, -.15)) if sides == 4 else A((-1, -.2), (-.45, .85), (.45, .85), (1, -.2), (0, -.8), (-1, -.2))
-    P = C[:, None] + X[:, None] * (ring_[None, :, 0] * w * p[:, None])[..., None] + O[:, None] * (ring_[None, :, 1] * th * np.minimum(1, p * 1.3)[:, None])[..., None]; u0 = u if u is not None else (abs(math.sin(C[0] @ A(371, 117, 511) + C[-1] @ A(97, 31, 71))) * .75); du = min(.24, w * 7); U = uv(cell, (u0 + du * (ring_[:, 0] * .5 + .5))[None].repeat(n, 0), (v[0] + (v[1] - v[0]) * k)[:, None].repeat(len(ring_), 1)); vol = np.einsum('ij,ij->i', np.cross(P[:-1, 0] - P[:-1, 1], P[1:, 1] - P[:-1, 1]), O[:-1]).sum()
-    s.sheet(P, U, Wt or (lambda V: w_hair(V, front)), made, flip=vol < 0, tag=tag)
-S = lambda *q: np.array([surf(*p) if len(p) == 3 else surf(p[0], p[1], .0) for p in q]) # places on the head
-back = lambda x, y, z=-.135: A(x, y, z)
-def curtain(s, lo, y1=1.0, wide=.115, seed=1, n=15, cell='hair', z=-.128, top=.075): # long hair down the back: a closed mass, then locks over it
-    a = np.linspace(-118, 118, 9 if lo else 15); m = 6 if lo else 9; Y = np.linspace(CHIN + top, y1 + .10, m); P = []
-    for i, y in enumerate(Y): t = i / (m - 1); x = np.sin(np.radians(a)) * (.080 + (wide - .080) * step(0, .45, t)) * (1 - .30 * t ** 3); q = -np.cos(np.radians(a)); zz = -.082 - .034 * step(0, .25, t) - np.maximum(-q * 0 + np.cos(np.radians(a)), 0) * .030; P.append(np.stack([x, y + (.05 * np.sin(np.arange(len(a)) * 2.4) if i == m - 1 else 0 * x), zz], -1))
-    P = np.array(P)
-    for sg in (1, -1): Q = P - A(0, 0, .010) * sg * .5; s.sheet(Q, uv(cell, (np.linspace(0, 1.0, len(a)))[None].repeat(m, 0), np.linspace(.3, .98, m)[:, None].repeat(len(a), 1)), w_hair, .8, flip=sg < 0, tag='curtain')
-    R = np.random.default_rng(seed); n = n if not lo else n // 2 + 1
-    for i in range(n): k = (i + .5) / n * 2 - 1; j = (R.random(4) - .5); a = 180 - k * 78; x = k * wide * .92; zz = z - .016 * (1 - k * k) - .008 * R.random(); e = y1 + .05 * abs(k) + .10 * R.random(); C = [surf(180 - k * 60, .205 + .02 * R.random(), .012), surf(a, .13, .020), surf(a, .06, .020), A(x * .85, CHIN - .06, zz + .012), A(x + j[0] * .02, 1.36, zz), A(x + j[1] * .035, 1.18, zz - .004), A(x * .9 + j[2] * .05, e, zz + .004)]; lock(s, C, (.0185 if not lo else .031) * (.85 + .4 * R.random()), .008, None if False else A(k * .5, .05, -1), cell, 7 if lo else 11, prof=lambda t: np.minimum(1, .5 + t * 2.4) * (1 - t ** 5) ** .9 * (1 - .25 * t) + .015)
+def lock(s, C, w, out=None, strip='wide', n=8, front=False, Wt=None, cell='hair', bow=.35, v=(0, 1), prof=None, th=.45, tag='lock', solid=None, cols=None):
+    """One lock along the points C, half as wide as w. out: where its flat side looks (None: away from the head)."""
+    solid = WAY[0] == 'solid' if solid is None else solid; C = curve(np.asarray(C, float), 160); e = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; k = np.linspace(0, 1, n); q = k * e[-1]; q = q if e[-1] < .35 else e[-1] * k ** 1.45; C = np.stack([np.interp(q, e, C[:, j]) for j in range(3)], 1); k = q / e[-1]; T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9; O = C - A(0, CHIN + .10, ZH - .012) if out is None else np.broadcast_to(out, C.shape); O = O - T * (O * T).sum(1, keepdims=True); O /= np.linalg.norm(O, axis=1, keepdims=True) + 1e-9; X = np.cross(T, O)
+    if solid and front: # a lock before the face: thick, pointed, four sides
+        p = (prof or (lambda t: np.minimum(1, .12 + t * 3.4) * (1 - t ** 2.2) ** .85 + .015))(k); x = A(-1, .1, 1, 0, -1); z = A(0, 1, 0, -.6, 0) * th; q = X[:, None] * (x[None] * w * .92 * p[:, None])[..., None] + O[:, None] * (z[None] * w * p[:, None])[..., None]; uu = A(0, .5, 1, .5, 0)
+    elif solid: p = (prof or (lambda t: np.minimum(1, .40 + t * 3) * (1 - t ** 2.4) ** .9 + .02))(k); x = A(-1, -.55, 0, .55, 1, 0, -1); z = A(-.1, .75, 1.0, .75, -.1, -.7, -.1) * th; q = X[:, None] * (x[None] * w * p[:, None])[..., None] + O[:, None] * (z[None] * w * np.minimum(1, p * 1.2)[:, None])[..., None]; uu = A(0, .22, .5, .78, 1, .5, 0)
+    else: p = (prof or (lambda t: np.minimum(1, .55 + t * 2.2) * (1 - .22 * t)))(k); x = A(-1, 0, 1) if (cols or (3 if w < .012 or n < 7 else 4)) == 3 else A(-1, -.38, .38, 1); q = X[:, None] * (x[None] * w * p[:, None])[..., None] + O[:, None] * ((-bow * x[None] ** 2) * w * p[:, None])[..., None]; uu = x * .5 + .5
+    P = C[:, None] + q; a, b = STRIP['full' if solid and cell == 'hair' else strip] if cell == 'hair' else (0, 1); h = abs(math.sin(C[0] @ A(371, 117, 511) + C[-1] @ A(97, 31, 71)))
+    if solid and cell == 'hair': a = a + (b - a) * .55 * h; b = a + .108
+    elif h > .5: uu = 1 - uu
+    U = uv(cell, (a + (b - a) * uu)[None].repeat(n, 0), (v[0] + (v[1] - v[0]) * k)[:, None].repeat(len(uu), 1)); m = 1; vol = np.einsum('ij,ij->i', np.cross(P[:-1, m + 1] - P[:-1, m], P[1:, m] - P[:-1, m]), O[:-1]).sum(); s.sheet(P, U, Wt or (lambda V: w_hair(V, front)), .8, flip=vol > 0, tag=tag)
+def back(s, lo, y1=1.0, wide=.112, seed=1, n=11, layers=3, wave=.012, top=.15): # the long hair down his back: a few wavy layers to the waist, loose locks over them
+    R = np.random.default_rng(seed); solid = WAY[0] == 'solid'; layers = 2 if lo else layers
+    for j in range(layers):
+        f = j / max(1, layers - 1); m = 6 if lo else 11; c = 9 if lo else 13; a = np.linspace(-1, 1, c); Y = np.linspace(CHIN + top - .02 * f, y1 + .13 * f + .02, m); P = []; ph = R.random(3) * 6.28; wd = wide * (1.02 - .20 * f)
+        for i, y in enumerate(Y): t = i / (m - 1); g = np.radians(118 - 16 * f) * a; w = .064 + (wd - .064) * step(0, .42, t) - .022 * t ** 3; x = np.sin(g) * w + wave * step(.1, .6, t) * np.sin(t * 7.5 + ph[0] + a * 1.8); z = -.070 - .046 * step(0, .3, t) - .010 * f - np.maximum(np.cos(g), 0) * .036 - wave * .6 * step(.1, .6, t) * np.sin(t * 6.8 + ph[1] + a * 2.6) - .0035 * np.cos(a * 17 + ph[2]) * step(.05, .3, t); P.append(np.stack([x, y - .02 * np.abs(a) * -t, z], -1))
+        P = np.array(P); u = STRIP['full'][0] + (STRIP['full'][1] - STRIP['full'][0]) * np.abs(np.linspace(-1.9, 1.9, c) % 2 - 1) if solid else np.linspace(.27, .84, c) if j % 2 else np.linspace(.84, .27, c)
+        s.sheet(P, uv('hair', u[None].repeat(m, 0), np.linspace(.06, 1, m)[:, None].repeat(c, 1)), w_hair, .8, tag='curtain')
+        if solid: s.sheet(P + A(0, 0, .012), uv('hair', u[None].repeat(m, 0), np.linspace(.06, 1, m)[:, None].repeat(c, 1)), w_hair, .8, flip=True, tag='curtain')
+    n = n // 2 if lo or solid else n
+    for i in range(n):
+        k = (i + .5) / n * 2 - 1 + .05 * (R.random() - .5); j = R.random(6) - .5; x = k * wide * .98; z = -.140 - .016 * (1 - k * k) - .008 * R.random(); e = y1 + .03 + .20 * R.random() * (.4 + abs(k)); C = [surf(180 - k * 74, .222 + .02 * R.random(), .012), surf(180 - k * 82, .150, .017), surf(180 - k * 84, .06, .019), A(x * .90, CHIN - .06, z + .016), A(x + wave * 1.3 * j[0], 1.40, z), A(x + wave * 2.4 * j[1], 1.27, z - .006), A(x - wave * 2.2 * j[1], 1.15, z - .002), A(x * .92 + .05 * j[2], e, z - .004)]
+        lock(s, C, (.024 if solid else .021) * (.8 + .5 * R.random()), A(k * .6, .05, -1), ('wide', 'soft', 'torn')[i % 3], 8 if lo else 13, th=.34)

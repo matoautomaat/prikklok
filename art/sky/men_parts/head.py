@@ -1,8 +1,10 @@
 """The head of a man: one net with the nose, the lips and the jaw in it. y is measured from the chin, z from the middle of the skull.
 The picture of the face lies on it as seen from the front; past the cheek it is unrolled."""
 from kit import *
-CHIN = 1.592; ZH = .004; FU, FV0, FV1 = .120, -.012, .210 # the picture of the face: that far to both sides, from below the chin to the hair
-STD = [(0, .019, .0800, .050), (.010, .0345, .0820, .055), (.022, .0445, .0805, .062), (.040, .0530, .0790, .072), (.062, .0600, .0805, .085), (.085, .0650, .0820, .095), (.110, .0690, .0830, .101), (.135, .0715, .0850, .105), (.165, .0730, .0850, .104), (.195, .0690, .0740, .094), (.220, .0560, .0530, .074), (.238, .0340, .0280, .044), (.246, .0010, .0010, .001)]
+CHIN = 1.592; ZH = .004; FU, FV0, FV1 = .095, -.012, .210 # the picture of the face: that far to both sides, from below the chin to the hair
+STD = [(0, .0150, .0810, .050), (.010, .0270, .0825, .055), (.022, .0372, .0805, .062), (.040, .0484, .0790, .072), (.062, .0580, .0800, .085), (.085, .0642, .0820, .095), (.110, .0690, .0830, .101), (.135, .0715, .0850, .105), (.165, .0730, .0850, .104), (.195, .0690, .0740, .094), (.220, .0560, .0530, .074), (.238, .0340, .0280, .044), (.246, .0010, .0010, .001)]
+def final(V): # drawn first with a long face; here the lower half becomes shorter and the head sinks a little into the collar
+    V = np.array(V, float); y = V[..., 1]; Y = np.maximum(y - CHIN, 0); V[..., 1] = y - .008 * step(1.50, 1.59, y) - np.minimum(Y, .115) * .096; return V
 def section(o={}): return table([(y, w * o.get('wide', 1) * (1 + o.get('jaw', 0) * max(0, 1 - y / .07)), f, b) for y, w, f, b in STD])
 g = lambda x, s: np.exp(-(x / s) ** 2)
 def relief(x, y, o={}):
@@ -14,12 +16,12 @@ def point(a, y, S, o={}): # a: how far round from the front; y from the chin
 def scalp(o={}): S = section(o); return lambda a, y, d=0.: (lambda P: P + (lambda n: n / np.linalg.norm(n, axis=-1, keepdims=True))(P - A(0, .125, -.008)) * np.asarray(d)[..., None] + A(0, CHIN, ZH))(point(np.asarray(a, float), np.asarray(y, float), S))
 def faceuv(x, y): return uv('face', x / FU / 2 + .5, (FV1 - y) / (FV1 - FV0))
 def head(s, lo, o={}):
-    S = section(o); d = [0, 9, 20, 34, 52, 76, 100, 140, 180] if lo else [0, 2.6, 5.4, 8.6, 12.4, 17, 22, 28, 35, 43, 53, 65, 80, 98, 122, 150, 180]; a = np.radians(np.r_[-np.array(d[:0:-1]), d]); y = A(0, .012, .030, .044, .060, .067, .090, .116, .138, .17, .21, .246) if lo else A(0, .006, .013, .021, .0275, .033, .0372, .0412, .0452, .050, .056, .0595, .063, .067, .072, .079, .087, .096, .105, .112, .118, .125, .132, .139, .148, .160, .175, .195, .220, .246)
+    S = section(o); d = [0, 9, 20, 34, 52, 76, 100, 140, 180] if lo else [0, 2.6, 5.4, 8.6, 12.4, 17, 22, 28, 35, 43, 53, 66, 84, 110, 145, 180]; a = np.radians(np.r_[-np.array(d[:0:-1]), d]); y = A(0, .012, .030, .044, .060, .067, .090, .116, .138, .17, .21, .246) if lo else A(0, .006, .013, .021, .0275, .033, .0372, .0412, .0452, .050, .056, .0595, .063, .067, .072, .079, .087, .096, .105, .112, .118, .125, .132, .139, .148, .160, .175, .195, .220, .246)
     r = rise(a)[None]; Y = r + y[:, None] * (.246 - r) / .246; P = point(a[None], Y, S, o); mid = len(a) // 2; ds = np.linalg.norm(np.diff(P[..., [0, 2]], axis=1), axis=-1); dx = np.abs(np.diff(P[..., 0], axis=1)); am = np.abs(a[1:] + a[:-1]) / 2; k = step(.75, 1.05, am); du = dx * (1 - k) + ds * .72 * k; U = np.zeros(P.shape[:2]); U[:, mid + 1:] = np.cumsum(du[:, mid:], 1); U[:, :mid] = -np.cumsum(du[:, :mid][:, ::-1], 1)[:, ::-1]
     under = P[:1].copy(); rows = [] # below the jaw, to the neck
     for t in ((.55,) if lo else (.3, .7)): q = under.copy(); q[..., 0] *= 1 - .45 * t; q[..., 2] = q[..., 2] * (1 - .62 * t) - .012 * t; q[..., 1] += .012 * t * np.maximum(np.cos(a), 0) - .004 * (1 - t) * t; rows.append(q)
     P = np.concatenate(rows[::-1] + [P]); U = np.concatenate([U[:1]] * len(rows) + [U]); Yv = P[..., 1].copy(); Yv[:len(rows)] = FV0 + .002; T = faceuv(np.clip(U, -FU, FU), Yv)
-    V = P + A(0, CHIN, ZH); s.sheet(V, T, hold(head=1), .6, tag='face')
+    V = P + A(0, CHIN, ZH); s.sheet(V, T, hold(head=1), .6, flip=True, tag='face') # wound to the outside, or the ink line covers it
     # lit as one round egg, with a little of the real shape: what is painted does the rest
     n = s.N[-1]; Q = P.reshape(-1, 3); egg = Q * [1 / .066, 1 / .26, 1 / .085] - [0, .30, -.38]; egg /= np.linalg.norm(egg, axis=1, keepdims=True); low = np.repeat(np.arange(len(P)) < len(rows), P.shape[1])[:, None]; n = n * .16 + egg * .84; n = np.where(low, n * .4 + A(0, -.45, .5), n); s.N[-1] = n / np.linalg.norm(n, axis=1, keepdims=True); return s
 def front(o={}): # how far forward the face is at a place of the picture
@@ -35,6 +37,6 @@ def ears(s, lo, o={}):
         P = np.array(R); U = np.stack([(P[..., 2] - c[2]) / .05 + .5, .5 - (P[..., 1] - c[1]) / .074], -1); s.sheet(P, uv('ear', U[..., 0], U[..., 1]), hold(head=1), .6, flip=m > 0, tag='ear')
 def lids(s, eyes, z0): # a painted, closed eye before each open one; and the open mouth
     for m in (1, -1):
-        cx, cy, w, h = eyes; X = np.linspace(-1.12, 1.12, 9); Y = np.linspace(1.15, -1.15, 6); gx, gy = np.meshgrid(X, Y); x = m * cx + gx * w * m; y = cy + gy * h; z = z0(x, y); z = np.maximum(z, z0(m * cx, cy) - np.abs(gx) * w * .5) + .0017; e = np.maximum(np.abs(gx), np.abs(gy)) / 1.12; P = np.stack([x, y + CHIN, z + ZH - .0010 * step(.8, 1, e)], -1); s.sheet(P, uv('lid', gx / 2.24 + .5, .5 - gy / 2.3), hold(eyes=1), .6, flip=m > 0, N=np.broadcast_to(A(m * .28, .12, .95), P.shape), tag='lid')
+        cx, cy, w, h = eyes; X = np.linspace(-1.12, 1.12, 9); Y = np.linspace(1.15, -1.15, 6); gx, gy = np.meshgrid(X, Y); x = m * cx + gx * w * m; y = cy + gy * h; z = z0(x, y); z = np.maximum(z, z0(m * cx, cy) - np.abs(gx) * w * .5) + .0017; e = np.maximum(np.abs(gx), np.abs(gy)) / 1.12; P = np.stack([x, y + CHIN, z + ZH - .0010 * step(.8, 1, e)], -1); s.sheet(P, uv('lid', gx / 2.24 + .5, .5 - gy / 2.3), hold(eyes=1), .6, flip=m < 0, N=np.broadcast_to(A(m * .28, .12, .95), P.shape), tag='lid')
 def mouth(s, y, z0, r=(.0125, .0085)):
     a = np.linspace(0, 2 * math.pi, 14); R = [np.stack([np.cos(a) * r[0] * k, y + np.sin(a) * r[1] * k * np.where(np.sin(a) > 0, .7, 1), np.zeros(14)], -1) for k in (1, .01)]; P = np.array(R); P[..., 2] = z0(P[..., 0], P[..., 1]) + .0022 + ZH; P[..., 1] += CHIN; U = uv('line', .5 + .4 * np.cos(a)[None] * np.array([[1], [0]]), .90 - .06 * np.sin(a)[None] * np.array([[1], [0]])); s.sheet(P, U, hold(talk=1), 1., N=np.broadcast_to(A(0, 0, 1), P.shape), flip=True, tag='mouth')

@@ -55,6 +55,9 @@ const VARY = 'varying vec3 vTone; varying float vMade, vIn, vFade, vGlow; varyin
 const PICT = `#ifdef USE_MAP
   { vec4 t = texture2D( map, vMapUv ); diffuseColor.rgb *= mix( t.rgb, t.rgb * vTone, clamp( t.a * 2.0 - 1.0, 0.0, 1.0 ) ); }
   #endif`;
+const CUT = `#ifdef USE_MAP
+  if ( texture2D( map, vMapUv ).a < 0.5 ) discard;
+  #endif\n`; // a pack with extras.cut: hair and filigree are cut out of the picture (art/sky/men_parts)
 const NET = `if ( vFade < 0.995 ) { float n = fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ); if ( n > vFade ) discard; }\n`; // who goes away becomes a fine net
 // one material for cloth, metal, skin and hair: the fourth channel says which (as people.js does for Lan and Bo)
 const SWAP = [
@@ -62,6 +65,7 @@ const SWAP = [
   ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.16, 0.83, 0.82 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ); shade = mix( shade, k, skK ); shade = mix( shade, vec3( 1.06, 1.0, 0.96 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.5 * skG ); shade = mix( shade, vRoom.rgb * ( 0.66 + 0.36 * up ) * ( 0.84 + 0.16 * half1 ), 0.85 * vRoom.a ); }\n  vec3 sun = skSunCol'],
   ['skQ.w * sat )', 'skQ.w * sat * ( 1.0 - skK ) * ( 1.0 - 0.8 * vRoom.a ) )'], ['* skSunCol * p * lit * skP.x', '* skSunCol * p * lit * ( skP.x + skG * 0.5 )'], ['skP.y * ( pow( nh, 5.0 )', '( skP.y + skG * 0.35 ) * ( pow( nh, 5.0 )'],
 ];
+const PALE = [['e = skQ.x;', 'e = skQ.x + 0.30 * skK;'], ['shade = mix( shade, k, skK );', 'k = mix( k, vec3( 1.05, 0.95, 1.02 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ) * 1.24, 0.80 ); shade = mix( shade, k, skK );'], ['0.5 * skG )', '0.88 * min( 1.0, skG * 2.4 ) )']]; // and there: pale, cool skin with a soft border of light
 const GLOW = '  col = mix( col, vTone * vGlow * 1.5 + 0.10 * vGlow, vIn );\n';
 // a ghost: his own soft light, brighter at the border, thinner where the mist is thin
 const GHOST = `  { float rim = pow( 1.0 - nv, 1.6 ), a = clamp( vMade, 0.0, 1.0 ); vec3 own = alb * mix( vec3( 0.80 ), vSoul.rgb, 0.45 ) * ( 0.62 + 0.38 * up ); col = mix( col, own, 0.66 ) + vSoul.rgb * ( rim * 0.62 + ( 1.0 - a ) * 0.22 ) * vGlow; col = mix( col, vTone * vGlow * 1.35, vIn );
@@ -82,7 +86,8 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
   function slot() { if (free.length) return free.pop(); if (used === room) { room *= 2; const r = new Float32Array(room * ROW * 4); r.set(rows); rows = r; skeleton.boneTexture.dispose(); skeleton.boneTexture = picOf(); } return used++; }
 
   // ---------------------------------------------------------------- materials
-  const solid = wrap(look.toon({ kind: 'cloth', map, vertexColors: true }).clone(), 'folk', [['#include <color_vertex>', TONE], ['#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += skSun * 0.10;\n#endif\n#include <shadowmap_vertex>']], [['#include <map_fragment>', NET + PICT], ...SWAP, [END, GLOW + END]]);
+  const cut = extras.cut ? CUT : '', ck = extras.cut ? 'folkcut' : 'folk';
+  const solid = wrap(look.toon({ kind: 'cloth', map, vertexColors: true }).clone(), ck, [['#include <color_vertex>', TONE], ['#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += skSun * ' + (cut ? '0.30' : '0.10') + ';\n#endif\n#include <shadowmap_vertex>']], [['#include <map_fragment>', NET + cut + PICT], ...SWAP, ...(cut ? PALE : []), [END, GLOW + END]]); if (cut) solid.side = THREE.DoubleSide;
   const soul = o => { const m = wrap(look.toon({ kind: 'cloth', map, vertexColors: true, transparent: true, opacity: 0.999 }).clone(), 'folkghost', [['#include <color_vertex>', TONE]], [['#include <map_fragment>', PICT], ...SWAP, [END, GHOST + (o.veil ? '' : '') + '  if ( diffuseColor.a < 0.012 ) discard;\n' + END]]); Object.assign(m, o.set); return m; };
   const veil = soul({ veil: true, set: { colorWrite: false, depthWrite: true, alphaTest: 0 } }), mist = soul({ set: { depthWrite: false } });
   const dark = new THREE.MeshDepthMaterial(); dark.onBeforeCompile = p => { p.vertexShader = p.vertexShader.replace('#include <skinning_pars_vertex>', BONES); }; dark.customProgramCacheKey = () => 'folkdark';
@@ -104,7 +109,7 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
     if (dots) { const o = put(dots, solid, 'folk'); o.receiveShadow = true; M.push([o, 'dots', dots]); }
     if (!ghost) {
       const g = share(far, 8), o = put(g, solid, 'folk shade'); o.castShadow = true; o.receiveShadow = true; o.customDepthMaterial = dark; o.count = 0; look.shades?.add(o); M.push([o, 'shade', g]);
-      if (look.outline) { const g2 = share(near, 8), h = new THREE.SkinnedMesh(g2, solid); h.bind(skeleton, one); h.bindMode = THREE.DetachedBindMode; h.boundingSphere = far_; const l = look.outline(h, 0.8); if (!pen) { pen = wrap(l.material.clone(), 'folk', [['#include <color_vertex>', TONE]], [['#include <map_fragment>', NET + PICT]]); } l.removeFromParent(); const o2 = put(g2, pen, 'folk line'); M.push([o2, 'pen', g2]); }
+      if (look.outline) { const g2 = share(near, 8), h = new THREE.SkinnedMesh(g2, solid); h.bind(skeleton, one); h.bindMode = THREE.DetachedBindMode; h.boundingSphere = far_; const l = look.outline(h, 0.8); if (!pen) { pen = wrap(l.material.clone(), ck, [['#include <color_vertex>', TONE]], [['#include <map_fragment>', NET + cut + PICT]]); } l.removeFromParent(); const o2 = put(g2, pen, 'folk line'); M.push([o2, 'pen', g2]); }
     }
     L.meshes = M; lots.set(kind, L); return L;
   }
