@@ -47,3 +47,8 @@ test('the lens never stands in the hedge behind you, not from the deepest corner
   const { behind } = await import('../../web/sky/echo/ball/table.js'), { ROOM } = await import('../../web/sky/echo/ball/pong.js');
   for (const tall of [true, false]) for (let x = 0; x <= ROOM.wide; x += 0.1) { assert.ok(behind(ROOM.back, x / 2.2, tall) >= -7.25, `${x} ${tall}`); assert.ok(ROOM.back - behind(ROOM.back, x / 2.2, tall) > 2, 'and never on top of you'); }
 });
+
+test('who looks on does not see the fire through a hedge, who plays always sees it', async () => {
+  const { createFire } = await import('../../web/sky/echo/ball/fire.js'), all = [], F = createFire({ add: o => all.push(o) }); assert.equal(all.length, 2);
+  assert.ok(all.every(o => !o.material.depthTest)); F.hides(true); assert.ok(all.every(o => o.material.depthTest)); F.hides(false); assert.ok(all.every(o => !o.material.depthTest)); F.dispose();
+});

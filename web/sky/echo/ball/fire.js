@@ -12,7 +12,7 @@ export function createFire(scene) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage)); const sparks = new THREE.Points(g, new THREE.PointsMaterial(mat({ map: picture(false), size: 0.34, vertexColors: true }))); sparks.frustumCulled = false; for (const o of [ball, sparks]) { o.name = 'pong'; o.visible = false; o.userData.first = true; scene.add(o); } sparks.renderOrder = 6; ball.renderOrder = 8;
   let i = 0, was = null, turn = 0, left = 0;
   return {
-    get on() { return ball.visible; },
+    get on() { return ball.visible; }, hides(v) { for (const o of [ball, sparks]) o.material.depthTest = v; }, // true, for who looks on: a hedge or a body before it hides it
     update(dt, at) {
       ball.visible = !!at; if (at) {
         turn += dt * 26; ball.position.set(at.x, at.y, at.z); ball.material.rotation = turn; ball.scale.setScalar(0.46 + 0.05 * sin(turn * 2.3)); const a = was || at, d = Math.hypot(at.x - a.x, at.y - a.y, at.z - a.z), n = d < 3 ? min(9, 1 + Math.ceil(d / 0.09)) : 1; // so many that there is no gap between two pictures
