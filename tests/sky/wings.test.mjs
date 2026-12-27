@@ -19,7 +19,7 @@ test('the ice wings are yours when her palace has risen once, also long ago; not
 });
 test('the place where the service keeps it is the place this list looks at', async () => { // real rules, a real save: the round of the palace is counted in tales.snow.n
   const src = at('echo/rules/snow.js'); assert.match(src, /p\.tales\.snow = \{ n:/); const { createCore } = await import('../../web/sky/echo/rules/core.js'), { memoryDb } = await import('../../web/sky/echo/rules/memory.js'), db = memoryDb(), core = createCore(db), go = async (action, args) => core.run({ staff: 'v', action, args: { ...args, rid: 'wing-' + action }, now: 1.8e12, roll: .1 });
-  await go('start', { species: 'porsela' }); const D = db.dump(); (D.players.v.tales ??= {}).snow = { n: 1 }; const two = createCore(memoryDb(D)), a = await two.run({ staff: 'v', action: 'open', args: { rid: 'wing-open' }, now: 1.8e12 + 1000, roll: .1 }), s = a.state || a.view || a; assert.deepEqual(wingsOf(s.tales ? s : { tales: s.changed?.tales }), ['ice'], JSON.stringify(Object.keys(a)));
+  await go('start', { species: 'porsela' }); const D = db.dump(); (D.players.v.tales ??= {}).snow = { n: 1 }; const two = createCore(memoryDb({ data: D })), a = await two.run({ staff: 'v', action: 'hello', args: { rid: 'wing-hello' }, now: 1.8e12 + 1000, roll: .1 }), s = a.state || a.view || a; assert.deepEqual(wingsOf(s.tales ? s : { tales: s.changed?.tales }), ['ice'], JSON.stringify(Object.keys(a)));
 });
 test('the page only wears what the service says is yours, and keeps your umbrella', () => {
   const l = { who: 'lan', umbrella: 3, wing: 'ice' }; assert.deepEqual(allowedWing(l, {}), { ...l, wing: '' }); assert.equal(allowedWing(l, { tales: { snow: { n: 1 } } }), l);
