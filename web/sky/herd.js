@@ -90,6 +90,17 @@ function formed(g, m) { // the same model with those forms behind its list
   const l = m.alphaTest || m.transparent ? [] : coarse(g, FORMS, !!m.map, LEAST); if (!l.length) return null; const n = g.index.count, all = new Uint32Array(l.reduce((a, q) => a + q.list.length, n)); all.set(g.index.array.subarray(0, n)); let at = n; for (const q of l) { all.set(q.list, at); q.start = at; q.count = q.list.length; q.list = null; at += q.count; }
   const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(new THREE.BufferAttribute(all, 1)); o.forms = l; return o;
 }
+// A house you stand under is mostly beside and behind you, and was drawn whole all the same. A large heavy model gets its triangles in order, room after room (halved three times along its longest side), so that only the rooms in view are drawn. Not one dot of it changes.
+export const ROOMS = { r: 5, least: 1500, most: 6, deep: 3 }; // metres across the middle; triangles; more places than this: never
+export function rooms(g, deep = ROOMS.deep) {
+  const P = g.attributes.position, n = g.index.count, src = g.index.array.slice(0, n), all = new Uint32Array(n), out = []; let at = 0; const mid = [0, 1, 2].map(k => { const a = new Float32Array(n / 3); for (let i = 0; i < a.length; i++) a[i] = (P.getComponent(src[i * 3], k) + P.getComponent(src[i * 3 + 1], k) + P.getComponent(src[i * 3 + 2], k)) / 3; return a; });
+  (function half(l, d) {
+    if (d && l.length > 200) { let k = 0, w = -1; for (let j = 0; j < 3; j++) { let a = 1e9, b = -1e9; for (const t of l) { a = Math.min(a, mid[j][t]); b = Math.max(b, mid[j][t]); } if (b - a > w) { w = b - a; k = j; } } const by = Float32Array.from(l, t => mid[k][t]).sort()[l.length >> 1], a = l.filter(t => mid[k][t] < by), b = l.filter(t => mid[k][t] >= by); if (a.length && b.length) { half(a, d - 1); half(b, d - 1); return; } }
+    const box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], from = at; for (const t of l) for (let c = 0; c < 3; c++) { const v = all[at++] = src[t * 3 + c]; for (let j = 0; j < 3; j++) { const q = P.getComponent(v, j); box[j] = Math.min(box[j], q); box[j + 3] = Math.max(box[j + 3], q); } }
+    out.push({ start: from, count: at - from, x: (box[0] + box[3]) / 2, y: (box[1] + box[4]) / 2, z: (box[2] + box[5]) / 2, a: (box[3] - box[0]) / 2, b: (box[4] - box[1]) / 2, c: (box[5] - box[2]) / 2 });
+  })([...Array(n / 3).keys()], deep);
+  const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(new THREE.BufferAttribute(all, 1)); return { g: o, rooms: out };
+}
 // one more number for every corner: which paint of its batch it wears (look.js: mixed)
 export function painted(g, k) { const o = new THREE.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setIndex(g.index); o.setAttribute('paint', new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count).fill(k), 1)); return o; }
 //   kin(material), mixed(materials): which paints go together and what they are then; without them every paint is a batch of its own
@@ -104,7 +115,7 @@ export function createHerds(group, { dress, holed, kin = () => null, mixed = nul
   function add(parts, n, { cast = true, lo = null, solid = false, whole = false } = {}) { // whole: never a simpler form of it (a piece of something: its border has to fit)
     const box = new THREE.Box3(); for (const p of parts) { p.geometry.boundingBox || p.geometry.computeBoundingBox(); box.union(p.geometry.boundingBox); }
     const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), r = size.length() / 2, at = N; N += n; if (N * 16 > data.length) { const d = new Float32Array(N * 32); d.set(data); data = d; }
-    const near = parts.map(range), far = lo ? lo.map(range) : null; for (const l of [near, far]) if (l) for (const q of l) { q.b.most += n; if (l === far || !far && !whole) q.away = true; } // away: the one that is seen from afar
+    const near = parts.map(range), far = lo ? lo.map(range) : null; for (const l of [near, far]) if (l) for (const q of l) { q.b.most += n; if (l === far || !far && !whole) q.away = true; } if (r >= ROOMS.r && n <= ROOMS.most && !whole) for (const q of near) if (!q.away && q.count >= ROOMS.least * 3) { q.split = true; q.b.most += n * (2 ** ROOMS.deep - 1); } // away: the one that is seen from afar
     // a heavy model may change to the light one sooner than a light one
     const P = { n, at, near, far, cast, solid, r, sph: new Float32Array(n * 4), half: size.multiplyScalar(0.5), heavy: Math.min(2.4, Math.max(0.6, Math.sqrt(tris(parts) / 1500))) };
     P.set = (i, m) => {
@@ -117,10 +128,10 @@ export function createHerds(group, { dress, holed, kin = () => null, mixed = nul
   function finish() {
     const w = Math.max(4, Math.ceil(Math.sqrt(N * 4) / 4) * 4), d = new Float32Array(w * w * 4); d.set(data.subarray(0, N * 16)); M = new THREE.DataTexture(d, w, w, THREE.RGBAFormat, THREE.FloatType); M.needsUpdate = true; data = null;
     for (const b of flock.values()) { let later = 0;
-      for (const [g, r] of b.geo) { const o = r.away ? formed(g, b.m) : null; if (o) { r.with = o; r.forms = o.forms; b.idx += o.index.count - g.index.count; } if (r.away && !b.m.alphaTest && !b.m.transparent) later += g.index.count * ROOM; } b.full = b.idx; b.idx += Math.ceil(later); // later: room for the finer steps that echo/thin.js makes
+      for (const [g, r] of b.geo) { const o = r.away ? formed(g, b.m) : null; if (o) { r.with = o; r.forms = o.forms; b.idx += o.index.count - g.index.count; } if (r.split && !r.away && !b.m.transparent) { const q = rooms(g); r.with = q.g; r.rooms = q.rooms; } if (r.away && !b.m.alphaTest && !b.m.transparent) later += g.index.count * ROOM; } b.full = b.idx; b.idx += Math.ceil(later); // later: room for the finer steps that echo/thin.js makes
       const make = (m, src) => { const h = new Herd(1, src ? 1 : b.verts, src ? 1 : b.idx, m); if (src) h.geometry = src.geometry; h._matricesTexture = M; h.frustumCulled = false; h.receiveShadow = true; h.visible = false; group.add(h); return h; };
       const many = b.paints.length > 1, h = b.near = make(dress(many ? mixed(b.paints) : b.m)); h.name = 'herd'; h.castShadow = true;
-      const wide = [...b.geo.keys()].some(bright); for (const [g, r] of b.geo) { const info = h._geometryInfo[h.addGeometry(many ? painted(slim(r.with || g, wide), r.k) : slim(r.with || g, wide))]; r.start = info.start; r.base = info.vertexStart; if (r.forms) for (const f of r.forms) f.start += r.start; r.with = null; } handOver(h.geometry, later > 0); if (later) { const I = h.geometry.index; b.held = I.array; b.longer = to => { b.held = null; if (to > b.full) { I.addUpdateRange(b.full, to - b.full); I.needsUpdate = true; } letGo(I); if (to === b.full) I.array = new I.array.constructor(0); }; } const bytes = h.geometry.index.array.BYTES_PER_ELEMENT; for (const r of b.geo.values()) { r.start *= bytes; if (r.forms) for (const f of r.forms) f.start *= bytes; }
+      const wide = [...b.geo.keys()].some(bright); for (const [g, r] of b.geo) { const info = h._geometryInfo[h.addGeometry(many ? painted(slim(r.with || g, wide), r.k) : slim(r.with || g, wide))]; r.start = info.start; r.base = info.vertexStart; if (r.rooms) for (const q of r.rooms) q.start += r.start; if (r.forms) for (const f of r.forms) f.start += r.start; r.with = null; } handOver(h.geometry, later > 0); if (later) { const I = h.geometry.index; b.held = I.array; b.longer = to => { b.held = null; if (to > b.full) { I.addUpdateRange(b.full, to - b.full); I.needsUpdate = true; } letGo(I); if (to === b.full) I.array = new I.array.constructor(0); }; } const bytes = h.geometry.index.array.BYTES_PER_ELEMENT; for (const r of b.geo.values()) { r.start *= bytes; if (r.rooms) for (const q of r.rooms) q.start *= bytes; r.wide = bytes; if (r.forms) for (const f of r.forms) f.start *= bytes; }
       h.lit = new List(b.most); h.dark = new List(b.most); const v = b.veil = make(holed(h.material), h); v.name = 'veil'; v.lit = v.dark = new List(b.most);
     }
   }
@@ -135,7 +146,7 @@ export function createHerds(group, { dress, holed, kin = () => null, mixed = nul
   // e: the lens. me: you. seen(x, y, z, r): is it in the picture. T: { tiny, far, near, sees, thin: an old tree (P.tree) that goes thin before the lens has its light form too }. dot: how many metres a model may be coarse, for each metre it is away (DOT points of the screen). open: may things open up around you. every: all of it, once, to warm up
   const len = (a, b, c) => Math.sqrt(a * a + b * b + c * c); // Math.hypot is slow and leaves garbage, and this runs a few hundred times a picture
   function cull(o) {
-    const { e, me, seen, T, open, every } = o; o.hid = false; // hid: something really covers you
+    const { e, me, seen, T, open, every, planes } = o; o.hid = false; // hid: something really covers you
     if (!M) return; if (M.fresh) { M.fresh = false; M.needsUpdate = true; } for (const b of flock.values()) { b.near.lit.n = b.near.dark.n = b.veil.lit.n = 0; }
     for (const P of all) {
       const { sph, near, far, at, n } = P, dark = P.cast && T.near, lod = T.far * P.heavy;
@@ -144,10 +155,17 @@ export function createHerds(group, { dress, holed, kin = () => null, mixed = nul
         const d = len(x - e.x, y - e.y, z - e.z); if (r < 0.002 || r < T.tiny * d || r < 9 && d > T.sees) continue;
         if (dark && len(x - me.x, 0, z - me.z) < T.near + r) for (const p of far || near) p.b.near.dark.put(at + i, p);
         if (!seen(x, y, z, r)) continue; const hid = open && !P.solid ? between(P, i, e, me) || (o.other && between(P, i, e, o.other)) : 0, veil = hid > 0 || open && !P.solid && d - r < (r < 2.5 ? 3.6 : 1.4); /* CLEAR: a lamp or a post right before the lens goes thin, also beside the line to you */ if (hid === 2) o.hid = true;
-        for (const p of (!veil || T.thin && P.tree) && far && r < lod * d && (!T.keep || d - r > T.keep || r < T.base * P.heavy * d) ? far : near) { let f = p; if (!veil && p.forms && o.dot && d > 9) { const most = (d - r) * o.dot * P.r / r; for (const c of p.forms) if (c.cell <= most) f = c; } (veil ? p.b.veil : p.b.near).lit.put(at + i, f); }
+        for (const p of (!veil || T.thin && P.tree) && far && r < lod * d && (!T.keep || d - r > T.keep || r < T.base * P.heavy * d) ? far : near) { let f = p; if (!veil && p.forms && o.dot && d > 9) { const most = (d - r) * o.dot * P.r / r; for (const c of p.forms) if (c.cell <= most) f = c; } const L = (veil ? p.b.veil : p.b.near).lit; if (f === p && p.rooms && planes) inRooms(L, at + i, p, planes); else L.put(at + i, f); }
       }
     }
     for (const b of flock.values()) { const h = b.near; h.dark.done(); h.visible = h.lit.done() + h.dark.n > 0; h.castShadow = h.dark.n > 0; b.veil.visible = b.veil.lit.done() > 0; }
+  }
+  const run = { start: 0, count: 0 };
+  const inView = (P, m, o, q) => { const x = m[o] * q.x + m[o + 4] * q.y + m[o + 8] * q.z + m[o + 12], y = m[o + 1] * q.x + m[o + 5] * q.y + m[o + 9] * q.z + m[o + 13], z = m[o + 2] * q.x + m[o + 6] * q.y + m[o + 10] * q.z + m[o + 14]; for (let i = 0; i < 6; i++) { const p = P[i], n = p.normal; if (n.x * x + n.y * y + n.z * z + p.constant < -.05 - Math.abs(n.x * m[o] + n.y * m[o + 1] + n.z * m[o + 2]) * q.a - Math.abs(n.x * m[o + 4] + n.y * m[o + 5] + n.z * m[o + 6]) * q.b - Math.abs(n.x * m[o + 8] + n.y * m[o + 9] + n.z * m[o + 10]) * q.c) return false; } return true; };
+  function inRooms(L, i, p, planes) { // the rooms in view, those that lie one after the other in one go
+    const m = M.image.data; run.count = 0;
+    for (const q of p.rooms) { if (!inView(planes, m, i * 16, q)) continue; if (run.count && run.start + run.count * p.wide === q.start) run.count += q.count; else { if (run.count) L.put(i, run); run.start = q.start; run.count = q.count; } }
+    if (run.count) L.put(i, run);
   }
   function dispose() { H.gone = true; for (const b of flock.values()) for (const h of [b.near, b.veil]) if (h) { h.removeFromParent(); h.lit.tex.dispose(); h.dark.tex.dispose(); h.geometry.dispose(); h.material.dispose(); } M?.dispose(); flock.clear(); all.length = 0; }
   const H = { add, finish, cull, dispose, all, flock, gone: false }; return H;
