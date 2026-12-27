@@ -8,6 +8,7 @@ import { beginOpen } from '../../web/sky/combat/profile_record.js';
 import { lairSpot } from '../../web/sky/combat/profile_open.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { load } from './tools/hunt-giants.mjs';
+import { isUltimate } from '../../web/sky/echo/rules/spells.js';
 
 const C = makeCourse(), g = C.guards.find(q => q.id === 'skerrok'), s = lairSpot(g);
 function shore(id) {
@@ -18,7 +19,7 @@ function shore(id) {
 // From one side of a hump to a giant on the other side. -> how high the way went
 function cross(id, rock, angle, side) {
   const { p, D } = shore(id), F = D.F, e = F.primary, at = (r, a) => { const x = rock.x + Math.sin(a) * r, z = rock.z + Math.cos(a) * r; return { x, z, y: C.ground(x, z) }; };
-  Object.assign(p, at(3.7, angle), { vx: 0, vy: 0, vz: 0 }); Object.assign(e, at(3.1, angle + side)); p.yaw = Math.atan2(e.x - p.x, e.z - p.z); F.hero.charge[id] = 999;
+  Object.assign(p, at(3.7, angle), { vx: 0, vy: 0, vz: 0 }); Object.assign(e, at(3.1, angle + side)); p.yaw = Math.atan2(e.x - p.x, e.z - p.z); F.hero.charge[id] = isUltimate(id) ? 400 : 999; // with all three of an ultimate it is its film (finale-full.test.mjs), and nobody runs
   let high = 0, went = 0, own = 0, busy = 0, n = 0, on = false; const where = `${id} rock ${ROCKS.indexOf(rock)} angle ${angle.toFixed(1)} side ${side}`;
   for (; n < 330 && !F.result; n++) {
     e.stun = 9; const was = { x: p.x, z: p.z }; D.advance(n === 2 ? { x: 0, z: 0, skill: id, held: id } : { x: 0, z: 0 }); on ||= F.hero.action?.skill === id;

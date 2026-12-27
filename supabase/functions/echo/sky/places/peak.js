@@ -67,13 +67,15 @@ function line(pts, w) {
     return d - w;
   };
 }
+// lo, hi: no point of this top lies lower or higher. A fight on the summit then does not ask about the caves (combat/profile_ground.js); says nothing new, only sooner
+const between = (top, lo, hi) => Object.assign(top, { lo, hi }), flatAt = y => between(() => y, y, y);
 function high(pts) {
-  const l = pieces(pts), n = l.length;
-  return (x, z) => {
+  const l = pieces(pts), n = l.length, Y = pts.map(p => p[1]);
+  return between((x, z) => {
     let d = 1e9, dd = 1e18, y = 0;
     for (let i = 0; i < n; i++) { const s = l[i], u = clamp(((x - s.x) * s.dx + (z - s.z) * s.dz) / s.l), a = x - s.x - s.dx * u, b = z - s.z - s.dz * u; if (a * a + b * b > dd) continue; const e = hypot(a, b); if (e < d) { d = e; dd = e * e * SURE; y = mix(s.y0, s.y1, u); } }
     return y;
-  };
+  }, min(...Y), max(...Y));
 }
 const round = (cx, cz, r) => (x, z) => hypot(x - cx, z - cz) - r, rect = (cx, cz, hx, hz) => (x, z) => { const a = abs(x - cx) - hx, b = abs(z - cz) - hz; return hypot(max(a, 0), max(b, 0)) + min(max(a, b), 0); };
 const boxOf = (pts, m) => { const X = pts.map(p => p[0]), Z = pts.map(p => p[2]), x0 = min(...X) - m, x1 = max(...X) + m, z0 = min(...Z) - m, z1 = max(...Z) + m; return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, x0, x1, z0, z1 }; };
@@ -161,7 +163,7 @@ export function makeCourse({ level = 2 } = {}) {
     // in pieces of about eight steps: an outline, and a height that knows a little more of the path on both sides, so no piece ends in a step
     const cuts = [0]; let on = 0; const hang = new Set(); for (let i = 1; i < N; i++) { if (pts[i - 1].bridge > 0) on = 1; if (on) hang.add(i - 1); if (i === N - 1 || marks.has(i) || pts[i].bridge || i - cuts.at(-1) >= 8) cuts.push(i); if (pts[i].bridge < 0) on = 0; }
     plan.fires = []; const fire = (x, y, z) => { plan.fires.push({ x, y, z }); K.cyl(x, y + 1.5, z, 0.5, { look: 'none', h: 1.8 }); }; // a bowl of fire at every resting place, on the side of the mountain
-    plan.edges = []; const edge = (l, h = 0.62) => { later({ kind: 'land', look: 'none', edge: true, ...boxOf(l, 0.7), y: max(...l.map(q => q[1])) + h, h: 1.5, sd: line(l, 0.17), top: (f => (x, z) => f(x, z) + h)(high(l)) }); };
+    plan.edges = []; const edge = (l, h = 0.62) => { later({ kind: 'land', look: 'none', edge: true, ...boxOf(l, 0.7), y: max(...l.map(q => q[1])) + h, h: 1.5, sd: line(l, 0.17), top: (f => between((x, z) => f(x, z) + h, f.lo + h, f.hi + h))(high(l)) }); };
     const open = i => { const [, y, , a] = pts[i]; return y < 1.5 || a > 5.39 && a < 5.51; }, rim = (i, s = 1) => { const q = pts[i], [nx, nz] = side(i), w = (width[max(0, i - 1)] + width[i]) / 2 - 0.12; const x = q[0] + nx * s * w, z = q[2] + nz * s * w; return [x, q[1] > 44.5 && q[1] < 45.6 && hypot(x - ROOM.quarry.x, z - ROOM.quarry.z) < 23 ? 45.6 : q[1], z]; }; // beside the old quarry the wall stands on its foot, which lies a little higher than the path
     for (let c = 1; c < cuts.length; c++) {
       const i = cuts[c - 1], j = cuts[c], w = width[i], l = pts.slice(i, j + 1).map(xyz), more = pts.slice(max(0, i - 3), min(N, j + 4)).map(xyz), air = hang.has(i);
@@ -190,15 +192,15 @@ export function makeCourse({ level = 2 } = {}) {
   // the old quarry: a round of rock with the sky above it; the way in is a crack beside the canyon, behind a stone
   { const q = ROOM.quarry, a = 5.45, [px, , pz] = P(a, 46.4, 1.2), ux = (q.x - px) / hypot(q.x - px, q.z - pz), uz = (q.z - pz) / hypot(q.x - px, q.z - pz), sx = -uz, sz = ux, e = [[px, 46.4, pz], [px + ux * 2.2, 46.3, pz + uz * 2.2], [px + ux * 3.6 + sx * 1.6, 46.2, pz + uz * 3.6 + sz * 1.6], [px + ux * 7.6 + sx * 1.6, 46, pz + uz * 7.6 + sz * 1.6]], gate = line(e, 1.15), feet = plan.canyon.map(l => line(l, 1.9)); // so far you can go to the outer wall: where the picture has it
     K.cyl(q.x, q.y, q.z, q.r + 0.6, { look: 'none', h: 4 }); ribbon(e, 1.3); plan.crackUp = { pts: e, w: 1.15 }; plan.quarry = q;
-    const s = later({ kind: 'land', look: 'none', x: q.x, z: q.z, hx: q.wall + 1, hz: q.wall + 1, y: 60, h: 14.4, wall: true, rim: true, sd: (x, z) => { const d = hypot(x - q.x, z - q.z); let m = max(d - q.wall, q.r - d); m = max(m, -gate(x, z, -m)); for (const f of feet) m = max(m, -f(x, z, -m)); return m; }, top: () => 60 }); plan.ring = s;
-    plan.arch = later({ kind: 'land', look: 'none', x: q.x, z: q.z, hx: q.wall + 3, hz: q.wall + 3, y: 60, h: 8.4, wall: true, rim: true, sd: (x, z) => { const d = hypot(x - q.x, z - q.z); return max(d - q.wall, q.r - d, -plan.ring.sd(x, z)); }, top: () => 60 }); // the rock goes on above the canyon and above the way in: you fall ONTO it, not through it, and walk under it
+    const s = later({ kind: 'land', look: 'none', x: q.x, z: q.z, hx: q.wall + 1, hz: q.wall + 1, y: 60, h: 14.4, wall: true, rim: true, sd: (x, z) => { const d = hypot(x - q.x, z - q.z); let m = max(d - q.wall, q.r - d); m = max(m, -gate(x, z, -m)); for (const f of feet) m = max(m, -f(x, z, -m)); return m; }, top: flatAt(60) }); plan.ring = s;
+    plan.arch = later({ kind: 'land', look: 'none', x: q.x, z: q.z, hx: q.wall + 3, hz: q.wall + 3, y: 60, h: 8.4, wall: true, rim: true, sd: (x, z) => { const d = hypot(x - q.x, z - q.z); return max(d - q.wall, q.r - d, -plan.ring.sd(x, z)); }, top: flatAt(60) }); // the rock goes on above the canyon and above the way in: you fall ONTO it, not through it, and walk under it
     C.roads.nian = [{ walk: [[px, 46.4, pz], ...e.slice(1), [q.x - ux * 9, 46, q.z - uz * 9]] }]; plan.rests.push({ key: 'nian', x: q.x - ux * 12.5, y: 46, z: q.z - uz * 12.5, yaw: atan2(ux, uz) });
     for (let i = 0; i < 11; i++) { const b = i * 0.62 + 0.4, r = 12.8 + 1.4 * sin(i * 3.1); if (hypot(q.x + r * sin(b) - (q.x - ux * 14), q.z + r * cos(b) - (q.z - uz * 14)) < 6) continue; const x = q.x + r * sin(b), z = q.z + r * cos(b); plan.bones.push({ x, y: 46, z, yaw: b * 2.3, s: 0.9 + 0.35 * abs(sin(i * 5)) }); K.cyl(x, 49, z, 0.5, { look: 'none', h: 3 }); } }
   // the rock itself, as far out as the picture has it at every height (peak_face.js): it keeps the lens out, and who falls slides down along it. No tops to
   // stand on: only what you see (a path, a stone, a ledge) holds you. face: its outline changes with the height, so sd() also wants to know how high (sim.js)
-  const face = later({ kind: 'land', look: 'none', face: true, wall: true, rim: true, x: M[0], z: M[1], hx: 47, hz: 47, y: 125.9, h: 125.4, sd: (x, z, y) => { let d = rockAt(x, z, y); if (d > 1) return d; if (y < 7) return max(d, -split(x, z)); if (z > M[1] + 8) for (const q of plan.climbs) if (abs(x - q.x) < q.w + 0.9 && y > q.y0 - 1 && y < q.y1 + 2) d = max(d, z - q.z + 0.6); return d; }, top: () => 125.9 }), split = line(WAYS.crack.p, WAYS.crack.w); // open: the crack to the caves; and where you climb, the climbing wall is the front
+  const face = later({ kind: 'land', look: 'none', face: true, wall: true, rim: true, x: M[0], z: M[1], hx: 47, hz: 47, y: 125.9, h: 125.4, sd: (x, z, y) => { let d = rockAt(x, z, y); if (d > 1) return d; if (y < 7) return max(d, -split(x, z)); if (z > M[1] + 8) for (const q of plan.climbs) if (abs(x - q.x) < q.w + 0.9 && y > q.y0 - 1 && y < q.y1 + 2) d = max(d, z - q.z + 0.6); return d; }, top: flatAt(125.9) }), split = line(WAYS.crack.p, WAYS.crack.w); // open: the crack to the caves; and where you climb, the climbing wall is the front
   block(2.4, 6, 3.5, 7.45, 73.6, 9); // the rock right of the third climbing wall
-  const foot = later({ kind: 'land', look: 'none', face: true, wall: true, x: ROOM.quarry.x, z: ROOM.quarry.z, hx: ROOM.quarry.wall + 2, hz: ROOM.quarry.wall + 2, y: 45.6, h: 46.2, top: () => 45.6, sd: (x, z, y) => { // what the old quarry stands on: a cone that hangs on the mountain, and under it a leg down to the grass (`base` in rockface(), art/sky/peak.py). It had no body: you walked into the stone
+  const foot = later({ kind: 'land', look: 'none', face: true, wall: true, x: ROOM.quarry.x, z: ROOM.quarry.z, hx: ROOM.quarry.wall + 2, hz: ROOM.quarry.wall + 2, y: 45.6, h: 46.2, top: flatAt(45.6), sd: (x, z, y) => { // what the old quarry stands on: a cone that hangs on the mountain, and under it a leg down to the grass (`base` in rockface(), art/sky/peak.py). It had no body: you walked into the stone
     if (y < 12.8) return hypot(x - ROOM.quarry.x, z - ROOM.quarry.z) - 18.6 + (46 - y) * 0.3; const low = max(0, 45.6 - y); let d = hypot(x - ROOM.quarry.x, z - ROOM.quarry.z) - ROOM.quarry.wall + 0.15 - min(1, low * 0.4) + low * 0.28; if (d < 1) for (const t of plan.teeth) if (y > t.y - 1.9 && y < t.y + 5) d = max(d, t.r + 0.7 - hypot(x - t.x, z - t.z)); return d; } });
 
   // ---------------------------------------------------------- DOWN
@@ -225,7 +227,7 @@ export function makeCourse({ level = 2 } = {}) {
     B: { y: -12.6, h: 16, box: [-78, 24, -116, 8], u: all([W('descent'), rect(H.maze.x, H.maze.z, H.maze.hx, H.maze.hz), W('den'), O('krakel'), W('slide_0'), slideA, W('stairs'), O('holle')]) },
     AB: { y: -7.6, h: 5.4, box: [-78, 24, -116, 8], u: all([(x, z) => 0.6 - outside1(x, z), O('heart'), W('descent'), W('stairs'), rect(H.maze.x, H.maze.z, H.maze.hx, H.maze.hz), W('den'), O('krakel'), W('slide_0'), slideA, O('holle')]) } /* A ends where the mountain ends; from there to the end of the caves there was nothing between the lawn (down to -8) and B: you jumped over the wall of the stairs onto a black floor */,
     C: { y: -26.8, h: 30, box: [-52, 58, -30, 46], u: all([slideA, O('bowl'), slideB, O('lake')]) } };
-  C.rock = {}; for (const k in dig) { const { y, h, box: [x0, x1, z0, z1], u } = dig[k]; C.rock[k] = later({ kind: 'land', look: 'none', wall: true, name: 'high', storey: k, x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, y, h, sd: (x, z) => -u(x, z), top: () => y }); }
+  C.rock = {}; for (const k in dig) { const { y, h, box: [x0, x1, z0, z1], u } = dig[k]; C.rock[k] = later({ kind: 'land', look: 'none', wall: true, name: 'high', storey: k, x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, y, h, sd: (x, z) => -u(x, z), top: flatAt(y) }); }
   C.door = later({ kind: 'box', look: 'none', wall: true, name: 'door', x: 0, z: -51.5, hx: 3.6, hz: 0.6, y: -2, h: 11 });
   // the way into the caves is easy to find: a path from the camp, lamps along it, and a bowl of fire on either side of the opening
   { const [p, q] = WAYS.crack.p, l = hypot(p[0] - q[0], p[2] - q[2]), ox = (p[0] - q[0]) / l, oz = (p[2] - q[2]) / l; plan.mouth = { x: q[0], y: 0, z: q[2], ox, oz, out: 5 };
