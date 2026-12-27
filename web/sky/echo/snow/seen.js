@@ -20,3 +20,27 @@ export function createSeen() {
     dispose() { for (const e of L) { e.mesh.geometry = e.full; e.s.dispose(); } L.length = 0; },
   };
 }
+// What stands wholly beside the picture is not drawn: a box fits closer than the ball of the drawing library. AIR: metres to spare, for a lens that turns quickly. No camera: all of it is drawn.
+// The boxes are kept without the place of the root: the palace is warmed up far below the sea before it stands where you see it
+// Who stands in the hall sees the land only through the round gate: walls and floor are thick ice. e: the lens, b: a box [x0, y0, z0, x1, y1, z1], both in world places; H: the middle of the palace; false: it may be seen
+const EAST = 3.1, SILL = 7.2; // half the width of the gate with room to spare, and how far south of the middle the wall ends
+export function walled(H, e, b) {
+  const x = e.x - H.x, z = e.z - H.z, far = SILL - z; if (far < .8 || abs(x) > 9.6 || z < -16 || e.y > 13.2 || e.y < 4) return false; // not in the hall, or right in the gate
+  const x0 = b[0] - H.x, x1 = b[3] - H.x, z1 = b[5] - H.z; if (z1 < SILL) return true; const near = max(b[2] - H.z, SILL) - z, back = z1 - z;
+  const lo = Math.min((x0 - x) / near, (x0 - x) / back), hi = max((x1 - x) / near, (x1 - x) / back); return hi < (-EAST - x) / far || lo > (EAST - x) / far;
+}
+// The rooms, while the lens is before the door: they are seen through the gate alone, so they are drawn when the gate is in the picture. SPARE: how much wider than the picture, for a lens that turns quickly
+export function createRooms(root, SPARE = 1.04) {
+  const lens = new THREE.Frustum(), m = new THREE.Matrix4(), inv = new THREE.Matrix4(), room = new THREE.Box3(new THREE.Vector3(-10, 3.8, -16.5), new THREE.Vector3(10, 16, 5.6)), gate = new THREE.Box3(new THREE.Vector3(-3.3, 3.8, 5.8), new THREE.Vector3(3.3, 9, 7.4)), box = new THREE.Box3();
+  return (list, camera) => {
+    if (camera) { m.copy(camera.projectionMatrix); m.elements[0] /= SPARE; m.elements[5] /= SPARE; lens.setFromProjectionMatrix(m.multiply(inv.copy(camera.matrixWorld).invert())); }
+    const on = !camera || lens.intersectsBox(box.copy(gate).translate(root.position)) && lens.intersectsBox(box.copy(room).translate(root.position)); for (const o of list) if (o) on ? o.layers.enable(0) : o.layers.disable(0);
+  };
+}
+export function createBeside(root, AIR = 4) {
+  const lens = new THREE.Frustum(), m = new THREE.Matrix4(), inv = new THREE.Matrix4(), boxes = new Map(), box = new THREE.Box3();
+  return (list, camera) => {
+    if (camera) lens.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, inv.copy(camera.matrixWorld).invert()));
+    for (const o of list) { if (!o) continue; let b = boxes.get(o); if (!b) { o.geometry.computeBoundingBox(); boxes.set(o, b = o.geometry.boundingBox.clone().expandByScalar(AIR)); } if (!camera || lens.intersectsBox(box.copy(b).translate(root.position))) o.layers.enable(0); else o.layers.disable(0); }
+  };
+}

@@ -8,7 +8,7 @@ import { makeCourse as skerry } from '../../web/sky/places/skerry.js';
 import { newRunner, createRace, DT } from '../../web/sky/sim.js';
 import { SHIELDS, LEDGE, FLOOR, wayUp, createCage } from '../../web/sky/echo/snow/cage.js';
 import { H, solidsOf, heightAt, createLand } from '../../web/sky/echo/snow/land.js';
-import { BAY, BED, LAND, LEVEL, shore, wet } from '../../web/sky/places/skerry_bay.js';
+import { BAY, BED, LAND, LEVEL, brim, shore, wet } from '../../web/sky/places/skerry_bay.js';
 import { PLUMS } from '../../web/sky/echo/snow/plants.js';
 import { PLACES } from '../../web/sky/echo/snow/places.js';
 const { hypot, sin, cos, PI } = Math;
@@ -50,6 +50,9 @@ test('the bay: round dark water with a firm edge; who the story needs stands on 
   for (let d = -180; d < 180; d += 3) { const a = d * PI / 180, R = shore(a); assert.ok(R > 19.4 && R < 34, d + ' ' + R); for (const r of [0, R * .5, R - .8]) { const [x, z] = P(a, r); assert.ok(g(x + H.x, z + H.z) <= BED + .01 && wet(x + H.x, z + H.z), `${d} ${r}`); assert.equal(heightAt(g, x, z), LEVEL); } if (a < LAND.from || a > LAND.to) continue; const [x, z] = P(a, R + 1), y = g(x + H.x, z + H.z); assert.ok(y > -.1 && !wet(x + H.x, z + H.z), `${d} ${y}`); assert.ok(heightAt(g, x, z) - y < .5, 'the snow is low where you walk'); }
   for (const k of ['open', 'player', 'eira', 'pal', 'lantern']) assert.ok(hypot(PLACES[k].x - H.x, PLACES[k].z - H.z) > shore(Math.atan2(PLACES[k].x - H.x, PLACES[k].z - H.z)) + .8, k);
   for (const [x, z] of PLUMS) assert.ok(hypot(x, z) > shore(Math.atan2(x, z)) + 1, 'a plum in the water'); for (const q of [...C.homes, ...C.finds, ...C.lanterns, ...C.decor, ...C.solids.filter(s => s.kind !== 'land')]) assert.ok(!wet(q.x, q.z), q.id || q.name || 'something'); for (const s of solidsOf()) assert.ok(!wet(s.x, s.z), s.name);
+});
+test('the open side: the water runs out to the edge of the island, without a rim, and who falls in there comes back too', () => {
+  let far = 0; for (let d = -180; d < 180; d += 3) { const a = d * PI / 180, S = shore(a), B = brim(a); assert.ok(B >= S - 1e-9 && B < 50, `${d}`); if (a >= LAND.from && a <= LAND.to) assert.ok(B - S < 1e-9, 'water on the shore ' + d); else if (B - S > 2.5) far++; if (B - S > 1) assert.ok(wet(BAY.x + sin(a) * (B - .5), BAY.z + cos(a) * (B - .5)) && !wet(BAY.x + sin(a) * (B + 1), BAY.z + cos(a) * (B + 1)), `${d}`); assert.ok(Math.abs(brim(a) - brim(a + 2 * PI * (a < 0))) < 1e-6, 'the same the other way round ' + d); } assert.ok(far > 45, far);
 });
 test('every point of the turtle comes back, and nothing is left behind', () => {
   const C = skerry(), scene = new THREE.Scene(), turtle = new THREE.Group(), geo = []; turtle.name = 'turtle'; turtle.scale.setScalar(1.3); turtle.position.set(-29, -2, -179); scene.add(turtle); for (const n of ['lt_shell', 'lt_growth']) { const q = new THREE.Group(); q.name = n; const g = new THREE.PlaneGeometry(200, 200, 60, 60).rotateX(-PI / 2).translate(0, 4, 0); geo.push(g); q.add(new THREE.Mesh(g)); turtle.add(q); }

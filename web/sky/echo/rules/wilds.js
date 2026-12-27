@@ -9,7 +9,7 @@
 // BUSY: the homes of the other lands (busy: 1) are never empty, and one of a kind more may live there. Such a window has four lives of 90 seconds:
 // the same animal in the same place, but a new meeting with an id of its own (home.slot.life.window). So whoever you beat is back within a minute and
 // a half, for everybody the same, one reward a meeting. The page only changes the id of the ones that you did not beat (echo/wild.js).
-import { SPECIES, RARITY, TEMPERS, HUES } from './species.js';
+import { BY_ID, SPECIES, RARITY, TEMPERS, HUES } from './species.js';
 import { hash, rng, pick } from './rand.js';
 import { MIN, skyAt } from './clock.js';
 
@@ -43,8 +43,10 @@ export const BANDS = {
     flanks: [23, 25, ['The Flanks', '山腰两侧'], 'grove1 grove2 grove3 meadow7 crags1 ember1'], path: [23, 25, ['The Lower Path', '下山道'], 'ember2 ember3 moon6 crags4 moon7 crags5'],
     shoulder: [26, 28, ['The Far Slopes', '后坡'], 'moon3 moon4 crags3'], halls: [26, 28, ['The First Halls', '前洞'], 'moon8 moon9 moon10 crags7 crags8'],
     high: [29, 31, ['The Upper Path', '上山道'], 'crags6 moon14 moon15 moon16 moon17 crown1 crown7 crown8 crown9 crown10'], heart: [32, 34, ['Heart of the Mountain', '山心'], 'moon11 moon18 moon19 moon20'],
-    maze: [35, 37, ['The Maze', '迷宫'], 'crown2 crown3 crown4 crown5 crown11 crown12 crown13 crown14'], bowl: [38, 40, ['The Deep Bowl', '深谷'], 'crown6'],
+    maze: [35, 37, ['The Maze', '迷宫'], 'crown2 crown3 crown4 crown5 crown11 crown12 crown13 crown14'],
+    horncamp: [37, 39, ['The Outer Camp', '牛角关外营'], 'horncamp'], bowl: [38, 40, ['The Deep Bowl', '深谷'], 'crown6'],
     hollow: [38, 40, ['The Hollow of the Empress', '女皇谷'], 'moon1 moon2 moon5 moon12 moon13 crags2'],
+    horngate: [39, 41, ['The Horned Gate', '牛角关'], 'horngate'],
   },
   skerry: { sk_wharf: [23, 25, null, 'wharf'], sk_salt: [23, 25, null, 'palms salt*'], sk_dunes: [23, 25, null, 'dune dune2 dune3'], sk_lamp: [26, 28, null, 'heath*'], sk_pines: [26, 28, null, 'hill pine*'], sk_pools: [26, 28, null, 'pools pools2 pools3'],
     sk_cliffs: [29, 31, null, 'east cliff*'], sk_stones: [29, 31, null, 'stones stones2 stones3'], sk_rime: [32, 34, null, 'rime*'] /* the ids are older than the great coast: `hill` and `east` moved */ },
@@ -80,6 +82,7 @@ const known = new WeakMap(); // list of homes -> its areas, worked out once
 function areasOf(homes) {
   let A = known.get(homes);
   if (A) return A;
+  const all = homes; homes = homes.filter(h => !h.herd); // THE HERD: that home is not dealt, and it changes nothing for the others
   const near = homes.filter(h => living(h.area) === 'meadow' && (h.near || h.kind === 'grass' || h.kind === 'wood')).map(h => ({ h, d: h.near ? -1 : h.x * h.x + h.z * h.z })).sort((a, b) => a.d - b.d || (a.h.id < b.h.id ? -1 : 1)).slice(0, NEAR).map(o => o.h.id);
   const by = new Map();
   for (const h of homes) { if (!by.has(h.area)) by.set(h.area, []); by.get(h.area).push(h); }
@@ -90,7 +93,7 @@ function areasOf(homes) {
     const first = i => (slots[i].near && !slots[i].k ? 0 : 1), order = slots.map((s, i) => i).sort((a, b) => first(a) - first(b) || a - b); // the homes near the camp choose first
     return { key, slots, order, cache: new Map(), busy: list.some(h => h.busy) };
   });
-  known.set(homes, A);
+  known.set(all, A);
   return A;
 }
 
@@ -153,6 +156,12 @@ function windowOf(A, n) {
   return cache.get(n);
 }
 
+// THE HERD: a home with `herd` always has that one kind, all its places full, grown and bold. It lives by the clock of a BUSY home: beaten is back with the next life.
+const herdOff = id => hash('herd', id) % WINDOW, herdAt = (ms, homes) => homes.filter(h => h.herd).flatMap(h => {
+  const off = herdOff(h.id), n = Math.floor((ms - off) / WINDOW), from = n * WINDOW + off, life = Math.floor((ms - from) / LIFE), [lo, hi] = bandOf(h.id) ?? LEVELS[h.area] ?? LEVELS.meadow;
+  return Array.from({ length: Math.max(1, h.slots | 0) }, (_, k) => { const seed = hash('wild', h.id, k, n), R = rng(seed); return { id: `${h.id}.${k}.${life}.${n}`, home: h.id, slot: k, area: h.area, species: h.herd, stage: BY_ID[h.herd].wild, level: lo + Math.floor(R() * (hi - lo + 1)), temper: 'brave', hue: 'plain', seed, life, since: from + life * LIFE, until: from + (life + 1) * LIFE }; });
+});
+
 // Everybody who is out there now: { id, home, slot, area, species, stage, level, temper, hue, seed, since, until }
 export function wildsAt(ms, homes) {
   const out = [];
@@ -166,7 +175,7 @@ export function wildsAt(ms, homes) {
       temper: tempers[Math.floor(R() * tempers.length)], hue: pick(R, hues, h => HUES[h].weight * (h === 'moon' ? (night ? 3 : 0) : 1)), seed, ...(life < 0 ? { since: from, until: from + WINDOW } : { life, since: from + life * LIFE, until: from + (life + 1) * LIFE }),
     });
   });
-  return out;
+  return [...out, ...herdAt(ms, homes)];
 }
 
 // One of them by its id, when it is there now or left a moment ago; else null.
@@ -178,8 +187,8 @@ export function wildById(id, ms, homes) {
 // Somebody you met while there was no connection: who that was, up to three days later. Only for the study page, never to catch it.
 export const LATE = 3 * 24 * 60 * MIN;
 export function wildThen(id, ms, homes) {
-  const [, home, k, life = 0, n] = (typeof id === 'string' && id.length <= 60 && id.match(/^([^.]+)\.(\d+)(?:\.(\d+))?\.(\d+)$/)) || [], A = home && areasOf(homes).find(a => a.slots.some(s => s.home.id === home && s.k === +k)); if (!A) return null;
-  const at = +n * WINDOW + A.slots.find(s => s.home.id === home && s.k === +k).off + life * LIFE + 1; return at <= ms && at > ms - LATE ? wildsAt(at, homes).find(w => w.id === id) ?? null : null;
+  const [, home, k, life = 0, n] = (typeof id === 'string' && id.length <= 60 && id.match(/^([^.]+)\.(\d+)(?:\.(\d+))?\.(\d+)$/)) || [], q = home && (homes.some(h => h.herd && h.id === home) ? { off: herdOff(home) } : areasOf(homes).flatMap(a => a.slots).find(s => s.home.id === home && s.k === +k)); if (!q) return null;
+  const at = +n * WINDOW + q.off + life * LIFE + 1; return at <= ms && at > ms - LATE ? wildsAt(at, homes).find(w => w.id === id) ?? null : null;
 }
 
 // BUSY: which animal it is, whatever its life: the id without it. Two ids of one animal never stand in one fight (hunt.js).

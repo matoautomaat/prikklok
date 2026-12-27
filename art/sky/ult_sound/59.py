@@ -35,7 +35,7 @@ M.add(lp(horn(.34), 1700), t + .17, v - 3, .35, send=0, room=SKY); M.add(shape(l
 
 # ---- the bridge of light
 a = at('drive')[0]; p = Q['pass']['t'] - a; z = Q['climb']['t'] - a; e = engine(0, z, lambda t: np.interp(t, [0, p * .75, p, p + .1, z], [.85, 1.5, 1.85, 1.2, 1.05])); M.add(sweep(shape(e, (0, -7), (p * .6, -3), (p, 4), (z, -6)), 1200, 7000, .8), a, at('drive')[1] + 3, send=-14); M.add(shape(wide(hp(e, 500), 1.8), (0, -30), (p, 0), (z, -8)), a, at('drive')[1] - 5)
-t, v = at('roll'); x = cut('avalanche_denali_blocks', .1, 1.9, 1.05, i=.1, o=.3); g = .55 + .45 * np.sin(2 * np.pi * np.cumsum(9 + 5 * np.arange(x.shape[1]) / x.shape[1]) / HZ); M.add(shape(lp(x * g, 2600), (0, -6), (1.3, 0), (1.7, -10)), t, v, send=-12)
+t, v = at('roll'); x = cut('rock_quarry_blows', 4.18, 5.71, .89, i=.1, o=.3); g = .55 + .45 * np.sin(2 * np.pi * np.cumsum(9 + 5 * np.arange(x.shape[1]) / x.shape[1]) / HZ); M.add(shape(lp(x * g, 1700), (0, -6), (1.3, 0), (1.7, -10)), t, v + 1, send=-12)
 for i, n in enumerate('D4 F4 A4 D5 F5 A5 D6 F6'.split()): M.add(bowl(note(n), 1.6, 3), t + .08 + i * .17, v - 20, (-1) ** i * .6, send=-3, room=SKY)  # the shine of the road
 M.add(shape(wide(loop(cut('elec_tesla_note_D3', .2, 1.4, 1, i=.1, o=.1), z, .2), 1.4), (0, -14), (p, 0), (z, -20)), t, v - 24)
 for i in range(6): t, v = at(f'lamp{i}'); s = (-1) ** i; M.add(shape(sweep(cut('river_rapids_close', 3 + i * .3, 3.22 + i * .3, 1.1, i=.09, o=.1), 3500, 500), (0, 0)), t - .09, v + 2, .8 * s); M.add(hit('anvil_strike_forge', 0, .4, 1.0 + .08 * i, .2), t, v - 1, .7 * s, send=-8)
@@ -56,7 +56,7 @@ M.ride((0, -1), (1.1, -4), (2.3, -4), (2.65, -2.5), (3.2, -6), (4.4, -4.5)); M.c
 t, v = at('down')
 def slam(t, v, f=note('D2'), long=1.2, c=.6): M.add(crack(c), t, v + 2, send=-14); M.add(sub(f * 2, f / 2, long, 7, 4), t, v - 5); M.add(body(330, note('D3'), .5, 20, 7), t, v - 2, send=-14); M.add(body(700, note('D4'), .25, 30, 13), t, v - 5, send=-12)
 slam(t, v); M.add(hit('footfall_giant_metal', 0, 1.6, .8, .8), t, v, send=-10); M.add(wide(hit('boom_dam_blast', .1, 1.5, .95, .7), 1.4), t, v - 1, send=-14); M.add(wide(hit('van_metal_door_slam', .25, 1.3, .8, .6), 1.6), t, v - 3, send=-10); M.add(shape(wide(hit('thunder_direct_hit', 0, 1., 1, .5), 1.5), (0, 0), (.5, -8)), t, v - 3, send=-14); M.add(hit('anvil_strike_forge', 0, .8, .4, .5), t, v - 5, send=-6)
-M.add(shape(wide(cut('avalanche_denali_blocks', 1.5, 2.6, .9, i=.01, o=.6), 1.7), (0, -2), (1, -14)), t + .06, v - 9, send=-10); M.add(lp(cut('van_hiss_steam_burst', 0, .9, .9, i=.01, o=.4), 5500), t + .16, v - 14, -.5, send=-10); M.add(lp(cut('van_hiss_steam_burst', 0, .7, .8, i=.01, o=.4), 5500), t + .27, v - 15, .5, send=-10)
+M.add(shape(wide(lp(cut('rock_quarry_blows', 5.3, 6.24, .77, i=.01, o=.6), 2200), 1.7), (0, -2), (1, -14)), t + .06, v - 8, send=-10); M.add(lp(cut('van_hiss_steam_burst', 0, .9, .9, i=.01, o=.4), 5500), t + .16, v - 14, -.5, send=-10); M.add(lp(cut('van_hiss_steam_burst', 0, .7, .8, i=.01, o=.4), 5500), t + .27, v - 15, .5, send=-10)
 M.close(Q['horn']['t'] + .0, .3)
 t, v = at('horn'); M.add(blast(.16), t, v + 6, send=-22); M.add(blast(.5, (0, 0), (.13, 0), (.2, -22), (.5, -40)), t + .215, v + 7, send=-26); M.add(sub(150, note('D2'), .4, 9, 6), t + .215, v - 6)
 R = t + .41; M.add(lion('lion_wild_roar_series', .05, .62, .8), R, v + 8); M.add(lion('lion_roar_long', 1.05, .55), R + .05, v - 6, .3)  # and the lion comes out of it
@@ -95,8 +95,8 @@ for i in range(n):
 
 # ---- DELIVERED
 M.close(Q['stamp']['t'] - .058, .012)
-t, v = at('stamp'); slam(t, v, note('D2'), 1.1); M.add(hit('anvil_strike_forge', 0, 1., .3, .7), t, v - 2, send=-5, room=SKY); M.add(wide(hit('van_metal_door_slam', .25, 1.4, .7, .8), 1.4), t, v - 1, send=-9); M.add(hit('footfall_giant_metal', .25, 1.5, .9, .6), t, v - 1, send=-10); M.add(wide(hit('boom_dam_blast', .1, 1.2, .9, .6), 1.4), t, v - 1, send=-12); M.add(cut('gong_warm_deep', .22, 3, .9885, i=.002, o=1), t, v - 7, send=-5, room=SKY); M.add(hit('avalanche_denali_blocks', 2.6, 3.5, .8, .5), t + .01, v - 7, send=-9)
-M.add(shape(wide(lp(cut('geyser_dragons_mouth_breath', 17.7, 18.9, 1.2, i=.05, o=.6), 6000), 1.4), (0, -4), (.9, -12)), t + .08, v - 12, send=-10); M.add(shape(wide(shelf(cut('elec_sparkler_embers', 5, 6., 1, i=.02, o=.5), 7000, -5), 1.6), (0, 0), (.9, -12)), t + .06, v - 15)
+t, v = at('stamp'); slam(t, v, note('D2'), 1.1); M.add(hit('anvil_strike_forge', 0, 1., .3, .7), t, v - 2, send=-5, room=SKY); M.add(wide(hit('van_metal_door_slam', .25, 1.4, .7, .8), 1.4), t, v - 1, send=-9); M.add(hit('footfall_giant_metal', .25, 1.5, .9, .6), t, v - 1, send=-10); M.add(wide(hit('boom_dam_blast', .1, 1.2, .9, .6), 1.4), t, v - 1, send=-12); M.add(cut('gong_warm_deep', .22, 3, .9885, i=.002, o=1), t, v - 7, send=-5, room=SKY); M.add(lp(hit('rock_quarry_blows', 4.18, 4.95, .68, .5), 2400), t + .01, v - 7, send=-9)
+M.add(shape(wide(lp(cut('waterfall_huge', 10.1, 11., .9, i=.05, o=.6), 1500), 1.4), (0, -4), (.9, -12)), t + .08, v - 14, send=-10); M.add(shape(wide(shelf(cut('elec_sparkler_embers', 5, 6., 1, i=.02, o=.5), 7000, -5), 1.6), (0, 0), (.9, -12)), t + .06, v - 15)
 t, v = at('letters')
 for k in range(9): M.add(lp(cut('wing_beats_raven', .85 + k * .16, .97 + k * .16, 1.5, i=.01, o=.05), 5000), t + k * .11, v - k * .6, .8 * np.sin(k * 2.2), send=-8)
 
