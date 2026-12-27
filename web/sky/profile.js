@@ -24,6 +24,9 @@ export const WING_ID = Object.fromEntries(WINGS.map(q => [q.id, q]));
 export const cleanWing = v => (typeof v === 'string' && Object.hasOwn(WING_ID, v) && !WING_ID[v].soon ? v : '');
 export const wingsOf = s => WINGS.filter(q => mine(q)(s)).map(q => q.id);
 export const allowedWing = (look, s) => (look?.wing && !wingsOf(s).includes(look.wing) ? { ...look, wing: '' } : look);
+// Her story was taken away on the service and you may earn her wings once more: then the moment you get them (wings/moment.js) comes once more too. Only on an answer that brings the stories
+// themselves, never on the empty state of the start or on what this phone remembers without a line. Only the mark of a pair that is not yours, nothing else.
+export const wingsAgain = (save, s, answer) => { if (answer?.tales && s.tales === answer.tales) { const own = wingsOf(s); for (const q of WINGS) if (!own.includes(q.id)) save.untell('wing.' + q.id); } };
 export const helm = { shown: true }; // WORN: do you see your helmet (echo/helm.js)
 
 const num = (v, a, b, d) => (typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
@@ -69,7 +72,7 @@ export function createProfile(who = 'me', store = globalThis.localStorage) {
     best: k => d.best[k] ?? null, beat(k, s) { if (!(s >= 1 && s < 36000) || d.best[k] <= s) return false; d.best[k] = s; save(); return true; },
     get dex() { return d.dex; }, setDex(o) { d.dex = marks(o); save(); },
     get seen() { return d.seen; }, see(l) { d.seen = [...new Set([...(d.seen || []), ...l])].slice(-300); save(); }, get sword() { return d.sword; }, keepSword(id) { if (d.sword !== id) { d.sword = id; save(); } }, // BAG
-    visit: k => add(d.areas, k), told: k => d.told.includes(k), tell: k => add(d.told, k),
+    visit: k => add(d.areas, k), told: k => d.told.includes(k), tell: k => add(d.told, k), untell(k) { const i = d.told.indexOf(k); if (i >= 0) { d.told.splice(i, 1); save(); } },
     stand(place, p, t) { d.at = { place, x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, z: Math.round(p.z * 100) / 100, yaw: Math.round(p.yaw * 100) / 100, t }; save(); }, // where you go on after a reload
   };
 }
