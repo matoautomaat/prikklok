@@ -20,14 +20,15 @@ export function sizes(w, h, touch = true) {
 
 // What the button of this spell has to tell, from the state of the fight alone.
 //   full 0..1: how far the first use is charged · uses: how many wait · store: how many can · ring 0..1 or -1: something runs · held: under your finger now
+//   charges: whole ultimates that wait, 0..3 · whole: the same with what is on its way (1.4)
 //   dots / most: extra cuts or releases that still come
 const ring01 = v => Math.max(0, Math.min(1, v));
 // The pause after a dodge, 1 to 0.
 export const pauseOf = F => ring01(F.hero.dodgeCd / (F.hero.cloud?.left ? F.hero.cloud.s.ready : TIMING.dodgeCd));
 export function stateOf(F, id) {
-  const h = F.hero, sp = SPELLS[id] || {}, out = { full: 1, uses: 1, store: storeOf(id, F.stats.up?.[id]), shut: !!h.rage && id !== 40, ring: -1, held: false, on: false, dots: 0, most: 0, charges: 0 };
+  const h = F.hero, sp = SPELLS[id] || {}, out = { full: 1, uses: 1, store: storeOf(id, F.stats.up?.[id]), shut: !!h.rage && id !== 40, ring: -1, held: false, on: false, dots: 0, most: 0, charges: 0, whole: 0 };
   const need = needOf(id, F.stats.cdr, F.stats.up?.[id]), a = h.action, left = o => Math.max(0, Math.min(1, (o.until - F.t) / (o.most || 1)));
-  if (h.charge) { out.charges = chargesIn(id, h.charge[id] || 0, need); /* CHARGES */ const n = (h.charge[id] || 0) / need; out.uses = Math.min(out.store, Math.floor(n + 1e-6)); out.full = Math.max(0, Math.min(1, n)); if (out.uses) out.full = 1; }
+  if (h.charge) { out.charges = chargesIn(id, h.charge[id] || 0, need); /* CHARGES */ const n = (h.charge[id] || 0) / need; out.whole = n; out.uses = Math.min(out.store, Math.floor(n + 1e-6)); out.full = Math.max(0, Math.min(1, n)); if (out.uses) out.full = 1; }
   if (a?.kind === 'channel' && a.skill === id) {
     out.held = true;
     out.ring = Number.isFinite(a.charge) ? a.charge : Math.max(0, 1 - a.t / (a.duration || sp.busy / 60 || 1));
@@ -95,7 +96,7 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
     ids.forEach((id, i) => {
       const b = spells[i], q = stateOf(F, id), full = !q.shut && (q.full >= 1 || q.held);
       set(i, 'p', Math.round(q.full * 100), v => b.style.setProperty('--fill', v + '%'));
-      arcs[i]?.draw(q.full, q.charges, F.frame > 2); // CHARGES
+      arcs[i]?.draw(q.whole, q.charges, F.frame > 2); // CHARGES
       set(i, 'full', full, v => {
         b.classList.toggle('is-full', v);
         if (v && F.frame > 2) b.animate?.([{ filter: 'brightness(1.7)', scale: '1.09' }, { filter: 'brightness(1)', scale: '1' }], 300);
