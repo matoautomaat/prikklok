@@ -56,7 +56,7 @@ export const FILES = {
   'beasts/tingel.pack': '1f53a415243706',
   'beasts/tjili.pack': 'bcd11535e141rp',
   'beasts/trommo.pack': '8eeaaa571d43az',
-  'beasts/uninvited.pack': '662b13b1a42r1b',
+  'beasts/uninvited.pack': 'f19c33e0d92slc',
   'beasts/vesper.pack': 'd863cab76c340c',
   'beasts/vhorrak.pack': '1f2745b27e2tg5',
   'beasts/vliero.pack': '0be8ddb40f42cr',
