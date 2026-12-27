@@ -276,9 +276,9 @@ def isles():
     for x, y, z, r, c in ((-34, 20, -14, 8, hexc('#F0B23C')), (-20, 20, -10, 6, hexc('#7FAE4A')), (30, 34, -22, 9, hexc('#F0B23C')), (8, 1, 16, 8, hexc('#6FA048')), (-40, 1, 16, 7, hexc('#E58A6A')), (46, 1, 12, 7, hexc('#7FAE4A')), (0, 14, -36, 6, hexc('#7FAE4A')), (22, 1, 28, 5, hexc('#F0B23C'))): yield from tree(x, y, z, r, c)
     for y, r in ((1, 7), (8, 6), (14.5, 5)): yield 'skin', turn([(r, 0), (r, 4.6)], (-10, y, 6), RED * .95, 6); yield 'skin', turn([(r * 1.7, 4.4), (r * .9, 6.4), (0, 8.4)], (-10, y, 6), np.array([hexc('#2F6E6A'), hexc('#3F8A80'), hexc('#58A898')]), 6)
     yield 'glow', box((40, 1, -12), (41.5, 32, -7), A(.86, .97, 1)); yield 'glow', turn([(0, 0), (1.4, 1.2), (0, 3)], (-10, 24, 6), WARM, 5)
-def bellwater():
+def bellwater(crowns=54):
     """a green mountain with the split bell tower on its top, a stone ring in a clearing, a river that falls over the edge, and maples"""
-    CREAM, ROOF, GOLD_ = hexc('#F1DCB4'), hexc('#3F7F86'), hexc('#D9A13F'); yield from dome([hexc('#6E9A45'), hexc('#5C8A44'), hexc('#83AC4E'), hexc('#7FA34A'), hexc('#4F7D45'), hexc('#CF6A33'), hexc('#E0A23F')], hexc('#4A6F38'), 54, 4, ((-12, -6, 12), (36, 20, 10), (20, 47, 3), (8, 28, 3)), hexc('#A9C368'))
+    CREAM, ROOF, GOLD_ = hexc('#F1DCB4'), hexc('#3F7F86'), hexc('#D9A13F'); yield from dome([hexc('#6E9A45'), hexc('#5C8A44'), hexc('#83AC4E'), hexc('#7FA34A'), hexc('#4F7D45'), hexc('#CF6A33'), hexc('#E0A23F')], hexc('#4A6F38'), crowns, 4, ((-12, -6, 12), (36, 20, 10), (20, 47, 3), (8, 28, 3)), hexc('#A9C368'))
     y = on_dome(-12, -6) - 2; yield from henge(36, 20, 9.0)
     for s, le in ((-1, -1.2), (1, 1.6)): x = -12 + s * 6.2; yield 'skin', box((x - 4.4, y, -10.4), (x + 4.4, y + 30, -1.6), CREAM, 0, 1.0, (le, 0)); yield 'skin', box((x - 5.2 + le * .6, y + 18, -11.2), (x + 5.2 + le * .6, y + 20.4, -.8), RED); yield 'skin', turn([(8.4, 0), (5.4, 1.6), (1.8, 5.8), (0, 9)], (x + le, y + 34, -6), np.array([ROOF * 1.15, ROOF, ROOF, ROOF * .9]), 6); yield 'skin', box((x + le - 3, y + 30, -9), (x + le + 3, y + 34, -3), RED * .8); yield 'glow', box((x - 1.4, y + 8, -1.7), (x + 1.4, y + 14, -1.1), WARM)
     P = [(4, 14), (8, 28), (15, 40), (21, 51), (23, 60)]; V, N, C, F = [], [], [], []
@@ -344,4 +344,5 @@ def jetty():
 if __name__ == '__main__':
     dst = [a for a in sys.argv[1:] if not a.startswith('--')][0]          # the shell from near is made by scute.py, the body by lion.py; head(), arm(), paw() and tail() are the old stiff ones, no longer in the pack
     for k, tone, f in (('isles', hexc('#8FA45A'), isles), ('castle', hexc('#A9B4C8'), castle), ('haunt', hexc('#6C7488'), haunt), ('fair', hexc('#D49A7C'), fair), ('peak', hexc('#5E6878'), peak), ('bellwater', hexc('#93A862'), bellwater), ('skerry', hexc('#7C97A0'), skerry)): far(k, tone, f)
+    for kind, (V, N, C, T) in bellwater(0): put('lt_hull_bellwater', kind, V, N, C, T, uv=V[:, :2] / 40)         # without its trees: echo/turtle_forest.js sets better ones on it when the ship passes close by
     boat(); jetty(); write(dst)

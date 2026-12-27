@@ -11,6 +11,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createTurtles } from './turtles.js';
 import { createHomeShell } from './homeshell.js';
+import { passBy, PASSES } from './turtle_pass.js';
 import { createTurtleVoice } from './turtle_voice.js';
 import { skyline } from './park/skyline.js';
 import { createBerth, SHIP } from './berth.js';
@@ -166,10 +167,11 @@ export async function createTravel(o) {
   // ---------------------------------------------------------- flying
   const put = () => boat.put(B); put();
   const eye = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, k: 0 }, ahead = () => [-Math.sin(B.yaw), -Math.cos(B.yaw)];
-  function lens(dt, { back: bk = 9.2, up = 3.6, look: lk = 16, side = 0.9, high = 1.6, k = 3, hard = false, to = null, part = 0 } = {}) { // behind the ship, to its open side, and it comes there softly
-    bk *= 1.85; up += 3.2; high = high * 1.6 + 0.6; side = -8; // it is a big ship
+  function lens(dt, { back: bk = 9.2, up = 3.6, look: lk = 16, side = 0.9, high = 1.6, k = 3, hard = false, to = null, part = 0, see = null, share = 0, wide = 0 } = {}) { // behind the ship, to its open side, and it comes there softly
+    bk *= 1.85; up += 3.2; high = high * 1.6 + 0.6; side = -8 - wide; // it is a big ship
     let [fx, fz] = ahead(); if (to && part > 0) { const q = Math.atan2(fx, fz), a = q + wrap(Math.atan2(to.x - B.x, to.z - B.z) - q) * part; fx = Math.sin(a); fz = Math.cos(a); } /* half way between where the boat goes and what there is to see */ const x = B.x - fx * bk - fz * side, y = B.y + up, z = B.z - fz * bk + fx * side, a = hard ? 1 : 1 - Math.exp(-dt * k); eye.x = mix(eye.x, x, a); eye.y = mix(eye.y, y, a); eye.z = mix(eye.z, z, a); eye.tx = mix(eye.tx, B.x + fx * lk, a); eye.ty = mix(eye.ty, B.y + high, a); eye.tz = mix(eye.tz, B.z + fz * lk, a);
-    camera.position.set(eye.x, eye.y, eye.z); camera.up.set(0, 1, 0); camera.lookAt(eye.tx, eye.ty, eye.tz); if (Math.abs(camera.fov - 56) > 0.1) { camera.fov = mix(camera.fov, 56, hard ? 1 : 1 - Math.exp(-dt * 2)); camera.updateProjectionMatrix(); }
+    const w = see ? share : 0, far_ = w ? Math.hypot(see.x - eye.x, see.z - eye.z) : 0, l_ = Math.hypot(eye.tx - eye.x, eye.tz - eye.z) || 1, k_ = far_ / l_; // see: the ship keeps its place, only the look turns to what there is to see
+    camera.position.set(eye.x, eye.y, eye.z); camera.up.set(0, 1, 0); if (w) camera.lookAt(mix(eye.x + (eye.tx - eye.x) * k_, see.x, w), mix(eye.y + (eye.ty - eye.y) * k_, see.y, w), mix(eye.z + (eye.tz - eye.z) * k_, see.z, w)); else camera.lookAt(eye.tx, eye.ty, eye.tz); if (Math.abs(camera.fov - 56) > 0.1) { camera.fov = mix(camera.fov, 56, hard ? 1 : 1 - Math.exp(-dt * 2)); camera.updateProjectionMatrix(); }
   }
   const from_ = () => { const d = new THREE.Vector3(); camera.getWorldDirection(d); Object.assign(eye, { x: camera.position.x, y: camera.position.y, z: camera.position.z, tx: camera.position.x + d.x * 12, ty: camera.position.y + d.y * 12, tz: camera.position.z + d.z * 12 }); };
   const run = f => new Promise(r => { const q = trip; q.step = dt => { if (f(dt, q)) { q.step = null; r(); } }; });
@@ -182,18 +184,19 @@ export async function createTravel(o) {
       let skip = false; const off = listenTap(() => { if (trip?.t > 0.9) skip = true; }); clean.push(off);
       try {
         from_(); const a = { x: me.x, y: me.y, z: me.z, yaw: X.yaw }, hop = boat.aboard() ? 0.25 : 1.5; o.audio?.play?.('jump'); boat.leave(); // you come beside the captain
+        const goal = far.find(f => f.key === to); const face = goal && PASSES[to] && passBy({ T, look, scene, key: to, veil: hazed, from: berth, out: boat.H.yaw, far: goal, own: (own || shell)?.group }), least = face && !save?.told?.('face_' + to) ? PASSES[to] : TRIP; if (face) { trip.pass = face; save?.tell?.('face_' + to); } // made while you step on board, so it is there before it comes into the picture
         await run((dt, q) => { q.t += dt; const u = clamp(q.t / 0.62), k = soft(u); place(); rider = { x: mix(a.x, seat.x, k), y: mix(a.y, seat.y, k) + Math.sin(Math.PI * u) * hop, z: mix(a.z, seat.z, k), yaw: a.yaw + wrap(B.yaw + Math.PI - a.yaw) * k, air: u < 1 && hop > 1 }; boat.open = k; boat.calm = u; lens(dt, { k: 1.5 }); return u >= 1; });
-        sound?.play?.('sail'); sound?.wind?.(1); const goal = far.find(f => f.key === to); if (goal && Math.abs(wrap(J.yaw + goal.slot.a - boat.H.yaw)) > 1.2) aim(goal, wrap(boat.H.yaw - J.yaw) + 0.05); /* it hung above the land behind you: you fly out over the rim, never over the roofs */ const bear = goal ? Math.atan2(-goal.off[0], -goal.off[2]) : berth.yaw; let v = 0, yaw = berth.yaw; boat.beat = 1; trip.t = 0;
+        sound?.play?.('sail'); sound?.wind?.(1); if (goal && Math.abs(wrap(J.yaw + goal.slot.a - boat.H.yaw)) > 1.2) aim(goal, wrap(boat.H.yaw - J.yaw) + 0.05); /* it hung above the land behind you: you fly out over the rim, never over the roofs */ const bear = face ? face.bear : goal ? Math.atan2(-goal.off[0], -goal.off[2]) : berth.yaw; let v = 0, yaw = berth.yaw; boat.beat = 1; trip.t = 0;
         await run((dt, q) => { // away from the rim, up, and round to the other turtle
           q.t += dt; const u = q.t; v = Math.min(24, v + dt * (u < 0.7 ? 3 : 9)); B.y += 3 * dt * soft(u / 0.7); boat.steer(clamp(wrap(bear - B.yaw) * 1.6, -2.4, 2.4) + 0.12 * Math.sin(u * 1.3)); /* straight up first; the captain turns the wheel */ const turn = soft((u - 1.2) / 2.8), was = yaw; yaw = berth.yaw + wrap(bear - berth.yaw) * turn; B.yaw = yaw; B.bank = mix(B.bank, clamp(wrap(yaw - was) / Math.max(dt, 0.004) * 0.3, -0.2, 0.2), 1 - Math.exp(-dt * 4)); B.tilt = mix(B.tilt, 0.02 + 0.09 * soft(u / 1.6), 1 - Math.exp(-dt * 3));
-          const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += (1.4 + 3.4 * soft(u / 2)) * dt * soft(u / 0.9); wind = clamp(v / 24); ride(); const o_ = soft((u - 0.8) / 2.4); if (goal) { goal.close = 0.6 + 0.4 * Math.exp(-Math.max(0, u - 1) / 3); goal.low = soft(u / 3); } /* it comes nearer above the sail */ lens(dt, { back: mix(9.2, 11.5, o_), up: mix(3.6, 6.4, o_), look: mix(16, 34, o_), high: mix(1.6, 3.2, o_), k: 2.2 + 1.2 * soft(u / 2) }); if (state === 'fail') return true; return state === 'ready' && (u > TRIP || skip && u > 0.5) || u > LAND_WAIT;
+          const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += (1.4 + 3.4 * soft(u / 2)) * dt * soft(u / 0.9); wind = clamp(v / 24); ride(); const o_ = soft((u - 0.8) / 2.4); if (goal) { goal.close = 0.6 + 0.4 * Math.exp(-Math.max(0, u - 1) / 3); goal.low = soft(u / 3); } /* it comes nearer above the sail */ lens(dt, { back: mix(9.2, 11.5, o_), up: mix(3.6, 6.4, o_), look: mix(16, 34, o_), high: mix(1.6, 3.2, o_), k: 2.2 + 1.2 * soft(u / 2), ...face?.step(dt, u, B) }); if (state === 'fail') return true; return state === 'ready' && (u > least || skip && u > 0.5) || u > LAND_WAIT;
         });
         if (state !== 'ready') { ui.cloud(true, true); await nap(430); home(); ui.cloud(false, true); ui.say(say('wind', lang), { icon: 'breeze' }); return; } // nothing was taken down: you stand on the jetty again
         openVeil(stage, to, lang); sound?.play?.('cloud'); import('../look.js').then(m => m.forgetPacks(new RegExp(`/(base|nature|people|moves|turtle|folk|${pack})\\.pack`))).catch(() => {}); let s = 0; await run(dt => { s += dt; const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += 2 * dt; ride(); lens(dt, { back: mix(11.5, 7, soft(s)), up: mix(6.4, 4.6, soft(s)), look: 34, high: 3.2, k: 4 }); return s > 0.62; }); go(to, more);
       } finally { off(); }
     }, LAND_WAIT + 6).finally(() => { if (!gone && trip && !veil) home(); });
   }
-  function home() { for (const f of far) { f.close = 1; f.low = 0; aim(f); } rider = null; trip = null; wind = 0; sound?.wind?.(0); boat.home(); Object.assign(B, berth, { tilt: 0, bank: 0 }); put(); set(J.x, J.y, J.z, J.face); }
+  function home() { for (const f of far) { f.close = 1; f.low = 0; aim(f); } trip?.pass?.dispose(); rider = null; trip = null; wind = 0; sound?.wind?.(0); boat.home(); Object.assign(B, berth, { tilt: 0, bank: 0 }); put(); set(J.x, J.y, J.z, J.face); }
   const place = () => { put(); boat.seat(seat); }, ride = () => { place(); rider = { x: seat.x, y: seat.y, z: seat.z, yaw: B.yaw + Math.PI }; };
 
   function land() { // you stand before the harbour at once and the clouds open: no second film

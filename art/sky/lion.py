@@ -428,7 +428,7 @@ def hair_sheet(size=1024):
     i = edt(al < .5, return_distances=False, return_indices=True); return np.concatenate([np.where(al[..., None] > .5, col, col[tuple(i)]), al[..., None]], -1)
 # ------------------------------------------------------------------ all of it
 #            fine net, high, phone, far          (head and trunk: one half)
-MANY = dict(head=(.33, 17000, 6050, 600), limb=(.40, 5600, 1500, 190), tail=(.42, 2400, 620, 96), trunk=(0, 9999, 640, 110), strand=(0, 9999, 9999, 0), lid_u=(0, 999, 999, 0), lid_d=(0, 999, 999, 0))
+MANY = dict(head=(.33, 17000, 4400, 600), limb=(.40, 5600, 1500, 190), tail=(.42, 2400, 620, 96), trunk=(0, 9999, 640, 110), strand=(0, 9999, 9999, 0), lid_u=(0, 999, 999, 0), lid_d=(0, 999, 999, 0))
 def main(dst):
     global T0; T0 = time.time(); keep = opt('--keep', '') or None; import garden as G, gzip
     BODIES.update(head=head(), limb=limb(), tail=tail()); fine = 1.5 if FAST else 1

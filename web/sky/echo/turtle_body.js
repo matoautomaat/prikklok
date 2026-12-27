@@ -125,7 +125,7 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
       const [a, b, r] = g, idle = 0.018 * Math.sin(t * 0.31 + seed); n0.scale.set(nk, nk * (1 + 0.012 * breath), nk * (1 + 0.016 * breath)); n0.rotation.set(0, a * 0.16, lift + b * 0.25 + 0.016 * breath); n1.rotation.set(r * 0.25, a * 0.26, b * 0.25 + 0.012 * Math.sin(t * BREATH + seed - 0.6)); n2.rotation.set(r * 0.35, a * 0.28, b * 0.2 - lift * 0.35 + 0.012 * Math.sin(t * BREATH + seed - 1.1)); head.rotation.set(r * 0.4 + idle, a * 0.30, b * 0.3 - lift * 0.65 - 0.02 * breath);
     };
     const api = { group, head: face, bones, skel, meshes: [face, limbs, tress, ...balls].filter(Boolean), legs, wake: W, get gaze() { return [g[0], g[1]]; },
-      look(a, b, s = 3) { from = [...g]; to = [clamp(a, -can(), can()), clamp(b, -0.32, 0.36), clamp(a, -1, 1) * 0.10 * (Math.random() < 0.5 ? 1 : -0.6)]; turn = 0; long = s; until = 8 + s; },
+      look(a, b, s = 3, eyes = 0) { hold = Math.max(hold, eyes); /* so long its eyes stay on you */ from = [...g]; to = [clamp(a, -can(), can()), clamp(b, -0.32, 0.36), clamp(a, -1, 1) * 0.10 * (Math.random() < 0.5 ? 1 : -0.6)]; turn = 0; long = s; until = 8 + s; },
       close(s = 2) { shut = Math.max(shut, s); }, open(s = 3) { call = callFor = s; }, get calling() { return call > 0 ? 1 - call / callFor : -1; },
       // which way the face goes to see somebody (in metres of the body)
       glance(p) { e.set(p.x, p.y, p.z); group.worldToLocal(e); const x = e.x - nx - 14 * nk, y = e.y - ny - 5 * nk - reach[1] * soft(up_), z = e.z - nz; return [Math.atan2(-z, x), clamp(Math.atan2(y, Math.hypot(x, z)), -0.32, 0.3), Math.hypot(x, y, z)]; },

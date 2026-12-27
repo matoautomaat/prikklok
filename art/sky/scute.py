@@ -52,6 +52,18 @@ def rim(cols=PLATES * 7):
         for w_ in range(4): V[w_ * (m_ + 1) + m_] = V[w_ * (m_ + 1)]
         V = np.array(V + [at + A(0, z_ * hh, 0)]); n_ = unit(V - at + A(0, .2, 0)); f = [x for w_ in range(3) for g_ in range(m_) for x in ((w_ * (m_ + 1) + g_, (w_ + 1) * (m_ + 1) + g_, (w_ + 1) * (m_ + 1) + g_ + 1), (w_ * (m_ + 1) + g_, (w_ + 1) * (m_ + 1) + g_ + 1, w_ * (m_ + 1) + g_ + 1))] + [(3 * (m_ + 1) + g_, 4 * (m_ + 1), 3 * (m_ + 1) + g_ + 1) for g_ in range(m_)]; u0 = r.integers(0, 4) / 4; uu = np.r_[[(u0 + .02 + .21 * (g_ / m_), .03 + .24 * (1 - w_ / 4)) for w_ in range(4) for g_ in range(m_ + 1)], [(u0 + .125, .02)]]; sh = r.uniform(.8, 1); BV.append(V); BN.append(n_); BU.append(uu); BC.append(np.stack([np.r_[np.repeat([.34, .66, .92, 1.0], m_ + 1), 1.0] * sh] * 3, 1)); BT.append(np.array(f) + k); k += len(V)
     return np.concatenate(BV) / 8, np.concatenate(BN), np.concatenate(BU), np.concatenate(BC), np.concatenate(BT)
+def crown(cols=11, rows=6):
+    """one tree crown, half-width 1 (kept as 1/8), made of lobes: drawn many times by echo/turtle_forest.js. The turf of the sheet as leaves"""
+    r = np.random.default_rng(12); lobes = [(unit(A(math.cos(a), h, math.sin(a))), q) for a, h, q in [(i * 1.256 + r.uniform(-.2, .2), r.uniform(-.1, .35), r.uniform(.44, .56)) for i in range(5)] + [(.5, 1.6, .5), (2.7, 1.3, .54), (4.4, 1.5, .5)]]; V, U, C = [], [], []
+    for j in range(rows):
+        e = math.radians(np.interp(j, [0, rows - 1], [-42, 90]))
+        for i in range(cols + 1):
+            a = (i % cols + .5 * (j % 2)) / cols * TAU; d = A(math.cos(e) * math.cos(a), math.sin(e), math.cos(e) * math.sin(a)); R = .52
+            for c, q in lobes: b = d @ c * .52; k = q * q - (.52 ** 2 - b * b); R = max(R, b + math.sqrt(k)) if k > 0 else R
+            V.append(d * R * A(1, .82, 1)); U.append((.02 + .21 * i / cols, .03 + .22 * (1 - j / (rows - 1)))); C.append([(.36 + .64 * j / (rows - 1)) * mix(.62, 1.12, min(1, max(0, (R - .6) / .42)))] * 3)
+    V = np.array(V); w = cols + 1; f = [x for j in range(rows - 1) for i in range(cols) for x in ((j * w + i, (j + 1) * w + i, (j + 1) * w + i + 1), (j * w + i, (j + 1) * w + i + 1, j * w + i + 1))]; f = [t for t in f if len({tuple(np.round(V[q], 4)) for q in t}) == 3]; f = np.array(f); n = np.zeros_like(V); g = np.cross(V[f[:, 1]] - V[f[:, 0]], V[f[:, 2]] - V[f[:, 0]]); [np.add.at(n, f[:, q], g) for q in range(3)]
+    for j in range(rows): n[j * w] = n[j * w + cols] = n[j * w] + n[j * w + cols]
+    n[-w:] = A(0, 1, 0); n = unit(n * np.sign((n * V).sum())); return V / 8, unit(n * .7 + unit(V) * .5), np.array(U), np.clip(np.array(C), 0, 1), f
 def growth():
     r = np.random.default_rng(31); S, F_ = [], []                              # S: stone (scute sheet), F_: leaves and roots (mane sheet)
     edge = lambda th, d, y=0.: A(HX * math.cos(th), y, HZ * math.sin(th)) + unit(A(math.cos(th) / HX, 0, math.sin(th) / HZ)) * d
@@ -104,4 +116,4 @@ def growth():
     return one(S), one(F_)
 if __name__ == '__main__':
     import garden as G; dst = sys.argv[1]; col, nm = sheet(); picture(col, dst + '/scute.webp', 2048, 66); picture(col, dst + '/scute_s.webp', 1024, 68); picture(nm * .5 + .5, dst + '/scute_n.webp', 1024, 72)
-    s, f = growth(); b = G.glb([('lt_shell', {'scute': rim()}), ('lt_growth', {'scute': s, 'leaf': f})], {}); g = gzip.compress(b, 9, mtime=0); open(dst + '/shellnear.pack', 'wb').write(g); print(len(g) // 1000, 'kB', 'growth', len(s[4]), len(f[4]))
+    s, f = growth(); b = G.glb([('lt_shell', {'scute': rim()}), ('lt_growth', {'scute': s, 'leaf': f}), ('lt_crown', {'scute': crown()})], {}); g = gzip.compress(b, 9, mtime=0); open(dst + '/shellnear.pack', 'wb').write(g); print(len(g) // 1000, 'kB', 'growth', len(s[4]), len(f[4]))
