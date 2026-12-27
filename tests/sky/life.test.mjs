@@ -102,3 +102,9 @@ test('who goes along starts from where it stood, and a thing you put down stands
   const S = stage({ x: 1, y: 2.2, z: 6 }, 'high'), pack = createPack(S), home = createHome({ ...S, sky: () => ({ phase: 'morning', weather: 'clear' }) }); S.parts.push(pack, home); home.set(ten, { p5: 'mill' }); S.run(4); const p = S.C.spots.find(q => q.id === 'p5'); assert.ok(!S.nav.free(p.x, p.y + 0.3, p.z, 0.3), 'the mill is solid');
   const o = home.list.find(q => q.B && far(q, S.me) < 12), at = { ...o.b }; pack.set([o.c]); home.set(ten.filter(c => c.id !== o.id), {}); S.run(DT * 2); const B = pack.at(o.id); assert.ok(B && Math.hypot(B.root.position.x - at.x, B.root.position.z - at.z) < 0.5); assert.equal(home.at(o.id), null); assert.ok(S.nav.free(p.x, p.y + 0.3, p.z, 0.3), 'and gone again');
 });
+
+test('one whose time is over does not stand before you where no blow counts: come near and it slips away', () => {
+  const S = stage(), { C, me } = S, eye = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; S.w.camera = { matrixWorld: { elements: eye }, fov: 60, aspect: 2 }; const wild = createWild({ ...S, sky: () => ({ phase: 'morning', weather: 'clear' }) }); S.parts.push(wild); const l = wildsAt(1.8e12, C.homes); wild.set(l); S.run(20);
+  const o = [...wild.list.values()].find(q => q.B && !q.bye && !q.out); assert.ok(o); const id = o.wild.id; me.x = o.b.x + 2; me.z = o.b.z; me.y = o.b.y; wild.set(l.filter(q => q.id !== id)); assert.ok(o.bye);
+  let t = 0; const look = () => { eye[12] = o.b.x; eye[13] = o.b.y + 1; eye[14] = o.b.z + 6; }; look(); S.run(12, () => { if (wild.at(id)) { t += DT; me.x = o.b.x + 2; me.z = o.b.z; look(); } }); assert.ok(t > .8, 'it says goodbye first: ' + t.toFixed(1)); assert.ok(t < 5, t.toFixed(1) + ' s in your way'); wild.dispose();
+});

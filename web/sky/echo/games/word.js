@@ -3,6 +3,7 @@
 //   { k: 'ask', id, to, g, v }   will you play        { k: 'in' | 'no', id }        { k: 'go', id, g, v, seed, ids, at }   it begins at this common time
 //   { k: 'q', id, d }  the kitchen game that was here until 26-12-2026: an old open page may still send it. It is let through and nobody answers it
 //   { k: 'l', id, n, l }  the moves from number n     { k: 'p', id, s, u, h }  where I drive     { k: 'd', id, s }  my result     { k: 'x', id }  I leave
+import { volleyWord } from './volley_word.js'; // { k: 'v', id, w }: the match over the net at Coral Beach
 export const KEYS = ['memory', 'four', 'cards', 'race', 'bell', 'wake'];
 const obj = v => v && typeof v === 'object' && !Array.isArray(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, num = (v, a, b) => typeof v === 'number' && v >= a && v <= b, who = v => typeof v === 'string' && /^[a-z0-9]{4,16}$/.test(v);
 export function gameWord(m) {
@@ -13,6 +14,7 @@ export function gameWord(m) {
   if (k === 'l') return int(m.n, 0, 400) && Array.isArray(m.l) && m.l.length < 41 && m.l.every(q => int(q, 0, 999)) ? { k, id, n: m.n, l: m.l.slice() } : null;
   if (k === 'p') return num(m.s, 0, 9999) && num(m.u, -20, 20) && num(m.h, -4, 4) ? { k, id, s: m.s, u: m.u, h: m.h } : null;
   if (k === 'q') return typeof m.d === 'string' && /^[\x20-\x7e]{2,1600}$/.test(m.d) ? { k, id, d: m.d } : null;
+  if (k === 'v') { const w = volleyWord(m.w); return w && { k, id, w }; }
   if (k === 'd') return num(m.s, 0, 9999) ? { k, id, s: m.s } : null;
   return null;
 }
