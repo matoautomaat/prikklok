@@ -9,7 +9,7 @@ import { HOME, TABLE, createMatch } from './pong.js';
 import { agree, createDuo, first } from './duo.js';
 import { createStance, strokeKind, wear } from './pong_body.js';
 const { sin, cos, abs, min, max, PI, hypot, round, sqrt } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k, soft = k => { k = clamp(k); return k * k * (3 - 2 * k); };
-export const WHO = ['easy', 'good', 'master'], KEY = 'sky.pong'; const MINE = '#ffb52e', THEIRS = '#4fb4ff', TAIL = 16;
+export const WHO = ['easy', 'good', 'master'], KEY = 'sky.pong'; const MINE = '#ffb52e', THEIRS = '#4fb4ff', TAIL = 16, PLACE = { easy: 0.8, good: 0.3, master: 0, friend: 0.3 };
 const CSS = `.pp{position:absolute;inset:0;pointer-events:none;font:700 17px/1 system-ui,"PingFang SC","Noto Sans SC",sans-serif;color:#fff}
 .pp-f{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 55% 45%,#fffdf0 0,#ffe9b0 55%,rgba(255,214,130,.5) 100%)}
 .pp-n{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);display:flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border-radius:20px;background:rgba(28,34,38,.5)}.pp-n b{min-width:26px;height:26px;border-radius:13px;display:grid;place-items:center;color:#20262a;font-size:18px;font-variant-numeric:tabular-nums}.pp-n span{font-size:13px;font-weight:600;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -18,12 +18,13 @@ const CSS = `.pp{position:absolute;inset:0;pointer-events:none;font:700 17px/1 s
 .pp-r{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);left:50%;transform:translateX(-50%);font-size:15px;opacity:0;text-shadow:0 1px 5px rgba(0,0,0,.55);transition:opacity .25s;font-variant-numeric:tabular-nums}.pp-r.is-on{opacity:.95}
 .pp-t{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);padding:9px 16px;border-radius:20px;background:rgba(28,34,38,.72);color:#fff;font:600 15px/1.2 inherit;font-family:inherit;white-space:nowrap;opacity:0;transition:opacity .2s,background .06s,color .06s}.pp-t.is-on{opacity:1}.pp-t.is-now{background:${MINE};color:#2a2110}
 .pp-m{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 62px);transform:translateX(-50%);display:flex;gap:8px;align-items:center;white-space:nowrap}.pp-m[hidden]{display:none}.pp-m button{pointer-events:auto;min-height:44px;padding:0 15px;border:0;border-radius:22px;background:rgba(28,34,38,.6);color:#fff;font:600 14px/1 inherit;font-family:inherit}.pp-m button.is-on{background:#fff4d6;color:#3a2f1c}.pp-m .pp-go{background:${MINE};color:#2a2110;font-size:16px;padding:0 22px}
+.is-ran .sky-hint{display:none!important}
 @media (orientation:landscape){.pp-a{right:auto;left:calc(env(safe-area-inset-left,0px) + 16px)}.pp-b{left:auto;right:calc(env(safe-area-inset-right,0px) + 64px)}}
-@media (orientation:portrait){.pp-t{bottom:calc(env(safe-area-inset-bottom,0px) + 104px);font-size:13px}.pp-m{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}.pp-m button{padding:0 12px;font-size:13px}}`;
+@media (orientation:portrait){.pp-t{bottom:calc(env(safe-area-inset-bottom,0px) + 50px);font-size:13px}.pp-m{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}.pp-m button{padding:0 12px;font-size:13px}}`;
 
 export function createTable(env) {
   const { P: PLAY, ahead, world, F, S, H, prop, hide, cue, noCue, glow, buzz, burst, crowd, cam, w, ui, t, you, me, out, wrap, at, look } = env, win = globalThis, doc = win.document, root = ui.root; // without a page (a test) there is only the play itself: no glass, no finger
-  const st = [createStance(), createStance()], Q = [0, 0, 0], view = { dist: 3, orbit: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0.2, dist: 3, fov: 50, up: 0, look: 0, side: 0 }, ease: 7 }; let swing = null, bar = null, A = null, m = null, stop = 0, real = 0, tail = null, shade = null, mark = null, joy = [0, 0], joyN = 0, film = [], replay = null, clapped = 0, lastNow = 0, hinted = false, heldAt = 0, stick = 0;
+  const st = [createStance(), createStance()], Q = [0, 0, 0], view = { dist: 3, orbit: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0.2, dist: 3, fov: 50, up: 0, look: 0, side: 0 }, ease: 7 }; let swing = null, bar = null, A = null, m = null, stop = 0, real = 0, tail = null, shade = null, mark = null, place = null, joy = [0, 0], joyN = 0, film = [], replay = null, clapped = 0, lastNow = 0, hinted = false, heldAt = 0, free_ = false;
   const saved = (() => { try { const o = JSON.parse(win.localStorage.getItem(KEY)); return WHO.includes(o?.foe) ? { foe: o.foe, row: o.row | 0, best: o.best | 0 } : null; } catch { return null; } })() || { foe: 'easy', row: 0, best: 0 }, keep = () => { try { win.localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* closed */ } };
   const put = (x, f) => ahead(Q, f, -x), spot = (x, f, h, o) => { const [a, b] = put(x, f); return world(a, h, b, o); }, V = {}, V2 = {}, V3 = {}, name = () => (A?.friend ? A.friend.name : t('pp.' + m.foe));
 
@@ -31,7 +32,7 @@ export function createTable(env) {
   function make() {
     if (tail) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TAIL * 6), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TAIL * 8), 4).setUsage(THREE.DynamicDrawUsage)); const I = []; for (let i = 0; i < TAIL - 1; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(I);
     const flat = (o = {}) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide, ...o }); tail = new THREE.Mesh(g, flat({ vertexColors: true })); tail.frustumCulled = false; tail.renderOrder = 6; tail.p = [];
-    shade = new THREE.Mesh(new THREE.CircleGeometry(0.036, 14).rotateX(-PI / 2), flat({ color: '#10201c', opacity: 0.42 })); shade.renderOrder = 4; mark = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 28).rotateX(-PI / 2), flat({ color: '#fff4d6', opacity: 0 })); mark.renderOrder = 5; for (const o of [tail, shade, mark]) { o.name = 'pong'; o.visible = false; if (o !== shade) o.material.depthTest = false; o.userData.first = true; w.scene.add(o); }
+    shade = new THREE.Mesh(new THREE.CircleGeometry(0.036, 14).rotateX(-PI / 2), flat({ color: '#10201c', opacity: 0.42 })); shade.renderOrder = 4; mark = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 28).rotateX(-PI / 2), flat({ color: '#fff4d6', opacity: 0 })); mark.renderOrder = 5; place = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.27, 36).rotateX(-PI / 2), flat({ color: '#fff4d6', opacity: 0 })); place.renderOrder = 3; place.k = 0; for (const o of [tail, shade, mark, place]) { o.name = 'pong'; o.visible = false; if (o !== shade && o !== place) o.material.depthTest = false; o.userData.first = true; w.scene.add(o); }
   }
   // the bats and the ball that always lie on the table are put away while you play: they are part of the garden, so their points go into the table top for a while
   let away = null; function clear(on) {
@@ -46,7 +47,14 @@ export function createTable(env) {
   // The garden (with the table in it) and the people are loaded each on their own: no match before the table stands there and the other one is at his end. He gets five seconds, then it begins all the same.
   const stands = () => { if (!env.part) return true; const g = env.part('garden'); return !!g && g.group?.visible !== false; }; let wait = 0;
   function ready(dt) { if (!stands()) return false; if (A.friend || !crowd?.rival || !A.o || A.o.here) { wait = 0; return true; } return (wait += dt) > 5; }
+  // your own animals sit down beside the table and look on, as they do while you sing (pack.js watch): never between you and the ball
+  let herd = null; function sit(on) { if (!on) { if (herd) { herd.nav.song = null; herd.calm?.(false); } herd = null; return; } const P = env.pack?.(); if (herd || !P?.nav || P.nav.quiet) return; herd = P; const [x, z, y] = PLAY.pingpong.at, c = world(x, 0, z, {}), yaw = Q[2]; P.nav.song = { x: c.x, y: c.y, z: c.z, good: (px, pz) => { V3.x = px; V3.y = 0; V3.z = pz; const q = env.site(V3), dx = q.x - x, dz = q.z - z; return abs(dx * cos(yaw) - dz * sin(yaw)) > 1.9 && dx * sin(yaw) + dz * cos(yaw) > -1.95; } }; P.calm?.(true); }
   let far = null; function calm(on) { if (!on) { for (const o of far || []) if (!o.parent) w.scene.add(o); far = null; } else if (!far && w.look?.tier === 'low') { far = w.scene.children.filter(o => /^(far_|homeshell)/.test(o.name)); for (const o of far) o.removeFromParent(); } }
+
+  // your own body is see-through while it would hide the ball: its cloth can do that during the match (made ready when you step up, so nothing stutters later)
+  let ghosts = null, thin = 1; function ghost(on) { if (!on) { for (const m of ghosts || []) { m.transparent = false; m.opacity = 1; m.needsUpdate = true; } ghosts = null; return; } if (ghosts || !you?.root?.traverse) return; ghosts = []; thin = 1; you.root.traverse(o => { if (o.isMesh && o.visible && o.name !== 'line') for (const m of [o.material].flat()) if (!m.transparent && !ghosts.includes(m) && m !== prop('bat').material) { m.transparent = true; m.needsUpdate = true; ghosts.push(m); } }); }
+  const E = new THREE.Vector3(), before = (x, f, h) => { const o = spot(x, f, h, V2); E.set(o.x, o.y, o.z).project(w.camera); return E; };
+  function veil(dt) { let k = 1; if (!replay && m.phase === 'fly' && m.ball.on) { const q = m.men[0], a = before(m.ball.x, m.ball.f, m.ball.h), x = a.x, y = a.y, b = before(q.x, q.f, 1.45), bx = b.x, by = b.y, c = before(q.x + 0.42, q.f, 1); if (abs(x - bx) < abs(c.x - bx) && y < by + 0.12 && m.ball.f > q.f) k = 0.34; } thin += (k - thin) * (1 - Math.exp(-dt * (k < thin ? 16 : 7))); for (const m of ghosts || []) m.opacity = thin; }
 
   const hot = () => (m?.s ? clamp((0.52 - m.s.T) / 0.16) : 0);
   function drawTail(x, y, z, k, who) { // k: how strongly
@@ -77,7 +85,7 @@ export function createTable(env) {
   on.here = o => { A.friend = o; A.g = 0; start('friend', first(duo.mine, 0)); tellAll(); st[1] = createStance(); crowd?.rival?.(false); ui.say(t('pp.here', { n: o.name }), { icon: 'bat', ms: 3000 }); };
   on.away = o => { A.friend = null; const s = m.score.slice(), end = m.phase === 'end'; ask(saved.foe); start(saved.foe); if (!end) { m.score[0] = s[0]; m.score[1] = s[1]; score(); } ui.say(t('pp.away', { n: o.name, m: t('pp.' + saved.foe) }), { icon: 'bat', ms: 3000 }); };
   on.move = e => { Q[2] = wrap(PLAY.pingpong.at[2] + (e ? PI : 0)); lens(true); cam?.glide?.(0.6); };
-  on.word = q => sync(q.s, q.g); on.miss = (s, g) => { if (g !== A.g) return; for (const e of (m.miss(), m.step(0))) told(e); sync(s, g); };
+  on.walk = (x, f) => { if (m) m.see(x, f); }; on.word = q => sync(q.s, q.g); on.miss = (s, g) => { if (g !== A.g) return; for (const e of (m.miss(), m.step(0))) told(e); sync(s, g); };
   on.hit = (q, s, g) => { if (g > A.g) next(g); if (replay) { replay = null; cut = 2; for (const o of st) o.reset(); } m.pause = false; if (m.hear(q)) for (const e of m.step(0)) told(e); };
   const posts = new Map(); // how you see who stands there: your friend as the play knows him, somebody else simply ready to play
   function mate(F, V, dt) {
@@ -97,8 +105,8 @@ export function createTable(env) {
   // what a stance needs to know about somebody, in his own view
   const seen = [{}, {}];
   function lookAt(i, dt) {
-    const q = m.men[i], o = seen[i], L = m.L, fly = m.phase === 'fly'; o.x = q.x; o.f = q.f; o.mood = 0; o.wait = m.phase === 'serve' && m.server !== i; o.toss = null; o.hit = (o.hit ?? 9) + dt;
-    if (fly && m.to === i && L.meet && !m.lost) { const late = m.ph > L.meet, mx = late ? m.ball.x * (i ? -1 : 1) : -L.x, before = m.ph - L.meet, held = i === 0 ? !!m.held : before > -0.13; o.kind = strokeKind(L.h, q.side, L.h > 1.13 && (i ? true : (m.held?.s.power ?? 0) > 0.6)); o.ball = [-(mx - q.x), late ? m.ball.h : L.h, max(0.2, (late ? m.ball.f * (i ? -1 : 1) : -L.f) - q.f)]; o.prep = soft((before + 0.62) / 0.3) * (i || swing?.held || before > -0.5 ? 1 : 0.6); o.u = held && before > -0.12 ? min(0, before) : -9; o.dive = q.dive; }
+    const q = m.men[i], o = seen[i], L = m.L, fly = m.phase === 'fly'; o.x = q.x; o.f = q.f; o.vx = q.vx; o.vf = q.vf; o.aim = q.aim; o.mood = 0; o.wait = m.phase === 'serve' && m.server !== i; o.toss = null; o.hit = (o.hit ?? 9) + dt;
+    if (fly && m.to === i && L.meet && !m.lost) { const w = m.reach(i), late = m.ph > w.t, mx = late ? m.ball.x * (i ? -1 : 1) : w.x, before = m.ph - w.t, held = i === 0 ? !!m.held : before > -0.13, h = late ? m.ball.h : w.h; o.kind = strokeKind(h, w.side, h > 1.2 && (i ? true : (m.held?.s.power ?? 0) > 0.6)); o.ball = [clamp(q.x - mx, -1, 1), clamp(h, 0.35, 1.75), clamp((late ? m.ball.f * (i ? -1 : 1) : w.f) - q.f, 0.2, 0.75)]; o.prep = soft((before + 0.62) / 0.3) * (i || swing?.held || before > -0.5 ? 1 : 0.6); o.u = held && before > -0.12 ? min(0, before) : -9; o.dive = q.dive; }
     else if (o.hit < 0.6) { o.u = o.hit; o.prep = 0; } else { o.u = 9; o.prep = 0; o.dive = 0; }
     if (o.air > 0) { o.air -= dt; o.u = 0.34 - o.air - 0.1; }
     if (m.phase === 'serve' && m.server === i) { o.toss = m.tossing ? m.tossing.t / 0.36 : 0; o.ball = [-(0.2 - q.x), 1.03, 0.36]; o.kind = 'fh'; }
@@ -112,7 +120,7 @@ export function createTable(env) {
   // ---------------------------------------------------------------- what happened, for eye, ear and hand
   function told(e) {
     const s = A.s, B = m.ball, at_ = (x, f, h) => { const [a, b] = put(x, f); return [a, h, b]; }, here = () => at_(B.x, B.f, B.h);
-    if (e.e === 'toss') return;
+    if (e.e === 'toss') return; if (e.e === 'brake') { const [x, z] = put(m.men[0].x + clamp(m.men[0].vx, -1, 1) * 0.2, m.men[0].f); burst('dust', x, 0.02, z, { n: 4, scale: 0.8, floor: 'grass' }); return; }
     if (e.e === 'swing') { heldAt = 1; return; }
     if (e.e === 'hit') {
       if (A.friend && e.who === 0) duo.hit(e.word);
@@ -140,28 +148,29 @@ export function createTable(env) {
 
   // ---------------------------------------------------------------- the lens: low behind your shoulder, a little beside you; once more: from the side
   function lens(first) {
-    aside(!!replay); const o = view.orbit, tall = (w.camera.aspect || 1) < 0.85, x = m.men[0].x; if (replay) { const [a, b] = put(0, tall ? -0.45 : 0.1), k = wrap(Q[2] + (tall ? 0.76 : PI / 2 + 0.22) + at.yaw); world(a, 0.95, b, o); o.yaw = k; o.pitch = tall ? 0.2 : 0.13; o.dist = tall ? 6.4 : 3.9; o.fov = tall ? 68 : 46; o.side = 0; view.ease = cut-- > 0 ? 400 : 9; return; }
-    const d = tall ? 2.35 : 1.95, px = x * (tall ? 0.72 : 0.62) - (tall ? 0.16 : 0.5), [a, b] = put(px, -1.98 + 0.15); world(a, 0, b, o); o.up = 0; const eye = tall ? 2.55 : 2.45, aim = tall ? 0.8 : 0.86, far = tall ? 2.7 : 2.55; // the eye at `eye` behind you, looking at the far half of the table
-    o.yaw = wrap(Q[2] + at.yaw - Math.atan2(px * 0.55, 4.6) * -1); o.pitch = Math.atan2(eye - aim, d + far); o.dist = d / cos(o.pitch); o.y += eye - sin(o.pitch) * o.dist; o.fov = tall ? 66 : 30; o.look = 0; if (shake > 0) { const a = cam?.shake === false ? 0 : shake * shake * 0.035; o.x += sin(real * 91) * a; o.y += sin(real * 73 + 1) * a; } view.ease = cut-- > 0 ? 400 : first ? 4 : 6.5;
+    aside(!!replay); const o = view.orbit, tall = (w.camera.aspect || 1) < 0.85, x = m.men[0].x; if (replay) { const [a, b] = put(0, tall ? -0.45 : 0.1), k = wrap(Q[2] + (tall ? 0.76 : PI / 2 + 0.22) + at.yaw); world(a, 0.95, b, o); o.yaw = k; o.pitch = tall ? 0.2 : 0.13; o.dist = tall ? 6.8 : 4.7; o.fov = tall ? 68 : 46; o.side = 0; view.ease = cut-- > 0 ? 400 : 9; return; }
+    const f = m.men[0].f, wide = abs(x) / 2.2, ex = x * 0.94 - (tall ? 0.1 : 0.42), ef = f - (tall ? 2.3 : 2.85), eye = (tall ? 2.05 : 2.3) + 0.12 * wide, ax = x * 0.3, af = tall ? 0.25 : 0.45, aim = tall ? 0.7 : 0.3; // the eye low and close behind you, and it goes with you; it looks at the far half, so the table stands askew when you are wide
+    const dx = ax - ex, df = af - ef, l = hypot(dx, df); o.yaw = wrap(Q[2] + at.yaw - Math.atan2(dx, df)); o.pitch = Math.atan2(eye - aim, l); o.dist = 2.4; { const k = 2.4 * cos(o.pitch) / l, [a, b] = put(ex + dx * k, ef + df * k); world(a, eye - 2.4 * sin(o.pitch), b, o); } o.up = 0; o.fov = tall ? 64 : 47; o.look = 0; if (shake > 0) { const a = cam?.shake === false ? 0 : shake * shake * 0.035; o.x += sin(real * 91) * a; o.y += sin(real * 73 + 1) * a; } view.ease = cut-- > 0 ? 400 : first ? 4 : 8;
   }
 
   // ---------------------------------------------------------------- the bat in your own hand: along the stroke, whatever the wrist does
   const BX = new THREE.Vector3(), BY = new THREE.Vector3(), BZ = new THREE.Vector3(), BM = new THREE.Matrix4(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion();
   function hold(c, s, bat) { const h = c.bones.hand_r; if (bat.parent !== h) h.add(bat); BY.fromArray(s.blade).normalize(); BZ.fromArray(s.face); BX.crossVectors(BY, BZ).normalize(); BZ.crossVectors(BX, BY); q1.setFromRotationMatrix(BM.makeBasis(BX, BY, BZ)); q0.identity(); for (let k = h; k?.isBone; k = k.parent) q0.premultiply(k.quaternion); bat.quaternion.copy(q0.invert().multiply(q1)); bat.position.set(-0.045, -0.052, 0.012); bat.visible = true; }
-  const body = (c, dt) => { if (!A || !m) return; pose(c, '', 0, soft(A.k), st[0].P); hold(c, st[0], prop('bat')); if (c.umb) { c.umb.visible = false; umb = c.umb; } }; let umb = null; // the umbrella on your back stays by the table
+  const body = (c, dt) => { if (!A || !m) return; pose(c, '', 0, soft(A.k), st[0].P); hold(c, st[0], prop('bat')); if (c.umb) { c.umb.visible = false; umb = c.umb; } for (const o of c.bones.hips?.children || []) if (/^combat-/.test(o.name) && o.layers.mask) { belt.push([o, o.layers.mask]); o.layers.mask = 0; } }; let umb = null; const belt = []; /* no sword at your hip here */ // the umbrella on your back stays by the table
 
   const act = {
     art: 'bat', view, body,
     go(a) {
-      A = a; make(); clear(true); calm(true); const q = PLAY.pingpong.at; Q[0] = q[0]; Q[1] = q[1]; Q[2] = wrap(q[2] + (a.s.far ? PI : 0)); glass(); if (root) swing ||= createSwing({ root }); swing?.on({ from: 0 }); hinted = false; st[0].reset(); seen[0] = {}; seen[1] = {}; watching = false; A.g = 0; start(saved.foe); ask(saved.foe); menu('new'); duo.stand(a.s.far ? 1 : 0, 0, m.score); lastNow = win.performance.now(); wait = 0; lens(true); cam?.glide?.(0.6);
+      A = a; make(); ghost(true); clear(true); calm(true); const q = PLAY.pingpong.at; Q[0] = q[0]; Q[1] = q[1]; Q[2] = wrap(q[2] + (a.s.far ? PI : 0)); glass(); if (root) swing ||= createSwing({ root }); swing?.on({ from: 0.46 }); hinted = false; free_ = false; st[0].reset(); seen[0] = {}; seen[1] = {}; watching = false; A.g = 0; start(saved.foe); ask(saved.foe); menu('new'); duo.stand(a.s.far ? 1 : 0, 0, m.score); lastNow = win.performance.now(); wait = 0; lens(true); cam?.glide?.(0.6);
     },
     tick(a, dt) {
-      real += dt; shake = max(0, shake - dt * 4.5); const now = win.performance.now(); if (hypot(H.x, H.z) > 0.6 && a.t > 0.8) { if ((stick += dt) > 0.3) return out(); } else stick = 0; if (H.tap) swing?.tap(); F.anim = 'idle';
+      real += dt; shake = max(0, shake - dt * 4.5); const now = win.performance.now(); if (hypot(H.x, H.z) < 0.1) free_ = true; m.move(free_ && !replay && !a.out ? H.x : 0, free_ && !replay && !a.out ? -H.z : 0); /* the thumb that brought you here lets go first */ if (m.men[0].vx || m.men[0].vf) root?.classList.add('is-ran'); if (H.tap) swing?.tap(); F.anim = 'idle';
       const once = again_(dt); if (!once) {
-        hush(true); if (a.k >= 1 && !a.out && !ready(dt)) { swing?.clear(); lastNow = now; } else if (a.k >= 1 && !a.out) {
+        hush(true); if (a.k >= 1) sit(true); if (a.k >= 1 && !a.out && !ready(dt)) { swing?.clear(); lastNow = now; } else if (a.k >= 1 && !a.out) {
           if (m.phase === 'serve' && m.server === 0 && m.ph > 0.6 && !hinted) swing?.hint(true); const s = swing?.read(); if (s) { if (m.phase === 'end') again(); else m.swing({ ...s, late: lastNow - s.at }); } lastNow = now;
           if (stop > 0) { stop -= dt; dt = max(0, -stop); } if (slow > 0) { slow -= dt; dt *= 0.35; } /* a hard one hangs for a moment (not with a friend: his clock goes on) */ for (const e of dt > 0 ? m.step(dt) : []) told(e); turns(); tip();
         }
+        if (A.friend) { const q = m.men[0]; duo.walk(clamp(q.x + q.vx * 0.2, -2.2, 2.2), clamp(q.f + q.vf * 0.2, -4.37, -1.5)); } // a little ahead, because the word takes a moment
         lookAt(0, dt); lookAt(1, dt); record(dt);
       } else { lastNow = now; }
       const q = replay ? replay.now[0] : seen[0], b = replay ? replay.ball : m.ball; st[0].step(q, max(dt, 1e-3), real); [F.x, F.z] = put(q.x, q.f); F.y = st[0].lift * 0.6; F.yaw = Q[2]; F.face = q.mood > 0 ? 'happy' : q.mood < 0 ? 'sad' : q.u > -0.2 && q.u < 0.2 ? 'effort' : undefined; F.l = F.r = null; F.lean = F.knee = F.tilt = F.nod = 0;
@@ -172,10 +181,11 @@ export function createTable(env) {
       const L = m.L; if (!replay && m.phase === 'fly' && m.to === 0 && L.down && m.ph < L.down && !m.s.bad) { const k = 1 - m.ph / L.down; spot(-m.s.x, -m.s.f, TABLE.h + 0.006, mark.position); mark.visible = true; mark.scale.setScalar(0.07 + 0.16 * k); mark.material.opacity = 0.35 + 0.5 * (1 - k); mark.material.color.set('#fff4d6'); } // where it will come down on your half
       if (!replay && m.phase === 'fly' && m.to === 0 && m.L.meet && m.due > -0.1) { const [x, z] = put(b.x, b.f); cue(x, b.h, z, 0.1, max(0, m.due) / 0.75, clamp((m.L.meet - m.due) * 6)); } else noCue();
       if (watching && crowd) { const [x, z] = put(b.x, b.f); (crowd.look_on.ball ||= { x: 0, y: 0, z: 0 }).x = x; crowd.look_on.ball.y = b.h; crowd.look_on.ball.z = z; }
-      lens(false);
+      { const q = !replay && m.phase === 'fly' && m.to === 0 && m.ph < m.L.second ? m.best : null, on = q ? PLACE[m.foe] ?? 0.4 : 0; if (q) { place.q = q; } place.k += (on - place.k) * (1 - Math.exp(-max(dt, 1e-3) * 12)); place.visible = place.k > 0.02; if (place.q) spot(place.q.x, place.q.f, 0.035, place.position); const near = q ? 1 - clamp((hypot(q.x - m.men[0].x, q.f - m.men[0].f) - 0.12) / 0.3) : 0; place.material.opacity = place.k; place.material.color.set(near > 0.5 ? MINE : '#fff4d6'); place.scale.setScalar(1.25 - 0.25 * near); } // the soft ring on the grass: stand there
+      veil(max(dt, 1e-3)); lens(false);
     },
-    end() { duo.stand(null); clear(false); calm(false); aside(false); hush(false); crowd?.rival?.(false); people(false); swing?.off(); bar?.remove(); bar = null; for (const o of [tail, shade, mark]) if (o) o.visible = false; tail?.p && (tail.p.length = 0); if (umb) { umb.visible = true; umb = null; } A = m = replay = null; cam?.glide?.(0.6); },
+    end() { duo.stand(null); ghost(false); sit(false); clear(false); calm(false); aside(false); hush(false); crowd?.rival?.(false); people(false); swing?.off(); root?.classList.remove('is-ran'); bar?.remove(); bar = null; for (const o of [tail, shade, mark, place]) if (o) o.visible = false; tail?.p && (tail.p.length = 0); if (umb) { umb.visible = true; umb = null; } for (const [o, l] of belt.splice(0)) o.layers.mask = l; A = m = replay = null; cam?.glide?.(0.6); },
   };
   const free = s => { const e = s.far ? 1 : 0; if (duo.ends[e] || !stands()) return false; const o = duo.ends[1 - e], k = o ? o.id : ''; if (s.with !== k) { s.with = k; s.label = o ? t('pp.with', { n: o.name }) : t('resto.pong'); } return true; };
-  return { act, mate, games, free, listen: dt => duo.update(dt), duo, get match() { return m; }, get swing() { return swing; }, get replay() { return replay; }, dispose() { swing?.dispose(); for (const o of [tail, shade, mark]) if (o) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); } } };
+  return { act, mate, games, free, listen: dt => duo.update(dt), duo, get match() { return m; }, get swing() { return swing; }, get replay() { return replay; }, dispose() { swing?.dispose(); for (const o of [tail, shade, mark, place]) if (o) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); } } };
 }

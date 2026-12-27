@@ -1,22 +1,27 @@
 // TABLE TENNIS, the rules: a real ball over a real table, no picture in here. Everything is seen from you: x to your right, f along the table away from you
 // (your edge -1.37, the net 0, the other edge 1.37), h the height above the grass. The other one sees the same mirrored (mirror()).
+// You walk yourself: nobody moves you. Behind the table there is room, and the ball flies on after the bounce until it comes down a second time: go to it.
 //
 //   const m = createMatch({ foe: 'easy' | 'good' | 'master' | null (a friend), roll })      m.step(dt) -> list of what happened, m.t runs in seconds
-//   m.swing({ dir, power, lift, late })      late: ms between the moment you moved and now (a tap is known a little later), so it is judged fairly
+//   m.move(x, f)   the stick, -1..1: to the right, to the table. Let go and you stand still
+//   m.swing({ dir, power, lift, late, tap })      late: ms between the moment you moved and now (a tap is known a little later), so it is judged fairly
 //   m.phase 'serve' (m.server 0 you, 1 the other) | 'fly' (m.to: who has to strike) | 'point' | 'end'      m.score [you, other]      m.ball { x, f, h, spin, on }
-//   m.men[0|1] { x, f, want, dive }      where both stand, each in his OWN view      m.due  seconds until the ball is there for you      m.wide  how wide the window is
-//   what happens: { e: 'toss' | 'hit' | 'bounce' | 'net' | 'grass' | 'air' | 'miss' | 'point' | 'end', who, ... }
-//   a friend: every own stroke comes out as `word` in 'hit' ([...numbers]); m.hear(word) plays his. m.miss is said by the one who missed
-import { judge, windowOf } from './swing.js';
+//   m.men[0|1] { x, f, vx, vf, side, dive, stuck, aim }      where both are, each in his OWN view      m.reach(w) { t, x, f, h, d, side }  where and when the ball passes who (0|1) as he stands now, d: how far from him
+//   m.best  { x, f }  where you would stand well for this ball      m.due  seconds until the ball is there for you
+//   what happens: { e: 'toss' | 'hit' | 'bounce' | 'net' | 'grass' | 'air' | 'miss' | 'brake' | 'point' | 'end', who, ... }
+//   a friend: every own stroke comes out as `word` in 'hit' ([...numbers]); m.hear(word) plays his, m.see(x, f): there he runs. m.miss is said by the one who missed
+import { judge } from './swing.js';
 const { abs, max, min, sqrt, hypot, sign, round } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 
-export const TABLE = { half: 1.37, wide: 0.7625, h: 0.76, net: 0.1525 }, R = 0.024, TO = 5, G = 9.8, HOME = -1.98, LINE = -1.6, BATH = 0.98; // LINE: where the ball is met, HOME: where you stand
-const TOP = TABLE.h + R;
-// how strong they are. feet m/s, eye: s before he runs, arm: how far he reaches, miss: how often a plain ball goes wrong, fast: how much a hard one troubles him, aim: how often he places it away from you, hard: power, spin
+export const TABLE = { half: 1.37, wide: 0.7625, h: 0.76, net: 0.1525 }, R = 0.024, TO = 7, G = 9.8, HOME = -2.1, LINE = -1.12, BATH = 0.98; // HOME: the middle, where you do well to go back to; LINE: nearer to the net nobody can stand and strike
+export const ROOM = { wide: 2.2, back: -4.37, front: -1.5 }, ARM = 0.55, LUNGE = 0.6, FRONT = 0.38, FEET = 3.4, STUCK = 0.35; // where you can walk; metres your bat reaches, what a lunge adds, how far before you you strike; m/s; s to get up after a lunge
+const TOP = TABLE.h + R, QUICK = 20, BRAKE = 26, SIDE = 0.33;
+// how strong they are. feet m/s, eye: s before he runs, miss: how often a ball he had to run for goes wrong, fast: how much a hard one troubles him, save: how often a lunge gets it, aim: how often he plays away from where you stand, hard: power,
+// smash: how often he smashes a high one, short, lob: how often he drops one short when you are deep, and lifts one when he is in trouble, spin, up: how much harder he plays with every stroke of the rally
 export const FOES = {
-  easy: { feet: 2.25, eye: 0.23, arm: 0.51, miss: 0.018, fast: 0.05, aim: 0.46, hard: [0.18, 0.54], smash: 0.3, spin: 0.15, kind: 1 }, // kind: plays along with who is only learning (help)
-  good: { feet: 2.35, eye: 0.21, arm: 0.525, miss: 0.029, fast: 0.075, aim: 0.58, hard: [0.27, 0.67], smash: 0.6, spin: 0.35 },
-  master: { feet: 2.8, eye: 0.17, arm: 0.56, miss: 0.017, fast: 0.05, aim: 0.76, hard: [0.4, 0.86], smash: 0.85, spin: 0.75 },
+  easy: { feet: 3.15, eye: 0.195, miss: 0.054, fast: 0.08, save: 0.71, aim: 0.76, hard: [0.51, 0.865], smash: 0.87, short: 0.175, lob: 0.775, spin: 0.39, up: 0.021 },
+  good: { feet: 3.38, eye: 0.174, miss: 0.033, fast: 0.056, save: 0.795, aim: 0.845, hard: [0.61, 0.96], smash: 0.93, short: 0.23, lob: 0.86, spin: 0.54, up: 0.025 },
+  master: { feet: 3.9, eye: 0.13, miss: 0.018, fast: 0.03, save: 0.9, aim: 0.95, hard: [0.8, 1], smash: 1, short: 0.28, lob: 0.95, spin: 0.8, up: 0.03 },
 };
 
 // ============================================================ the flight: pieces of a throw, one after the other
@@ -32,97 +37,110 @@ export function fly(s) { // s: { a, x, f, T, spin, serve, bad: 0 | 1 out | 2 net
   let T = s.T, p; if (s.bad === 2) { p = throwTo(t, T, a, { x: s.x, f: 0.6, h: TOP - 0.5 }, g); const u = -a.f / p.vf, h = clamp(p.h + p.vh * u - g * u * u / 2, TABLE.h + 0.05, TABLE.h + TABLE.net - 0.02); p = throwTo(t, u, a, { x: a.x + (s.x - a.x) * 0.6, f: -0.02, h }, g); L.push(p); L.push(piece(t + u, 0.16, a.x + (s.x - a.x) * 0.6, -0.03, h, 0.1, -0.5, 0, G * 2)); L.net = t + u; L.end = t + u + 0.5; return L; }
   for (let i = 0; i < 12; i++) { p = throwTo(t, T, a, { x: s.x, f: s.f, h: TOP }, g); if (s.bad === 1 || overNet(p) > 0.03) break; T *= 1.07; } // always just over the net: a very hard low ball becomes a little slower by itself
   L.push(p); t += T; if (s.bad === 1) { L.push(piece(t, 0.4, s.x, s.f, TOP, p.vx, p.vf, p.vh - g * T, g)); L.end = t + 0.4; L.over = true; return L; }
-  L.down = t; const vin = p.vh - g * T, vh = clamp(-vin * (0.86 - 0.05 * s.spin), 1.75, 3.5), k = s.spin > 0 ? 0.86 + 0.2 * s.spin : 0.86 + 0.42 * s.spin, vf = p.vf * k, vx = p.vx * k + (s.curl || 0); // after the bounce: over it jumps on, under it stays behind
-  const back = 2 * vh / G, line = (-LINE - s.f) / vf, U = min(line, back * 0.86); L.push(piece(t, 1.4, s.x, s.f, TOP, vx, vf, vh, G)); L.meet = t + U; L.end = t + U; const o = at(L.at(-1), L.meet, {}); L.x = o.x; L.f = o.f; L.h = o.h; return L; // meet: where and when the other one strikes it
+  L.down = t; const vin = p.vh - g * T, vh = clamp(-vin * (0.86 - 0.05 * s.spin), 1.75, 4.3), k = s.spin > 0 ? 0.86 + 0.2 * s.spin : 0.86 + 0.42 * s.spin, vf = p.vf * k, vx = p.vx * k + (s.curl || 0); // after the bounce: over it jumps on, under it stays behind
+  // it comes down a second time: on the table when it is a short one, else on the grass
+  const back = 2 * vh / G, on = abs(s.x + vx * back) < TABLE.wide && s.f + vf * back < TABLE.half, U = on ? back : (vh + sqrt(vh * vh + 2 * G * (TOP - R))) / G; L.push(piece(t, 9, s.x, s.f, TOP, vx, vf, vh, G)); L.second = t + U; L.short = on; L.end = L.second;
+  // the good place to meet it: when it has just begun to fall, but not nearer to the net than anybody can reach
+  const u = min(U - 0.05, max(vh / G * 1.1, vf > 0.2 ? (-LINE - s.f) / vf : 0)); L.meet = t + u; const o = at(L.at(-1), L.meet, {}); L.x = o.x; L.f = o.f; L.h = o.h; return L;
 }
 export const where = (L, t, o = {}) => { let i = 0; while (i < L.length - 1 && t >= L[i + 1].t0) i++; at(L[i], t, o); return o; };
 export const mirror = o => { o.x = -o.x; o.f = -o.f; return o; };
 
-// what a swing makes of a ball that hangs at a (your view): s { dir, power, lift }, j what the moment was, far 0..1 how far you had to reach, rally: how long it goes already
-export function strike(a, s, j, { far = 0, rally = 0, roll = Math.random, serve = false, pace = 0 } = {}) {
-  const side = a.x < -0.05 ? -1 : 1, high = clamp((a.h - 1.0) / 0.22), sure = j.clean * (1 - 0.45 * far), hard = s.power * sure, wild = s.power > 0.78 && (j.k === 'early' || j.k === 'late');
+// what a swing makes of a ball that hangs at a (your view): s { dir, power, lift }, j what the moment was, far 0..1 how much of a lunge it was, off 0..1 how badly you stood to it (too close, or stretched), rally: how long it goes already
+export function strike(a, s, j, { far = 0, off = 0, rally = 0, roll = Math.random, serve = false, slow = 1 } = {}) {
+  const side = a.x < -0.05 ? -1 : 1, high = clamp((a.h - 1.12) / 0.25), sure = j.clean * (1 - 0.5 * far) * (1 - 0.35 * off), hard = s.power * sure, bad_ = j.k === 'early' || j.k === 'late', wild = s.power > 0.78 && bad_, D = max(1, (0.9 - a.f) / 2.55);
   let x = clamp(s.dir * 0.62 + (s.tap || !s.dir ? a.x * 0.3 : 0) + j.pull * side * 0.42, -0.71, 0.71), spin = s.lift > 0.25 ? s.lift * (0.5 + 0.5 * s.power) : s.lift < -0.25 && s.power < 0.75 ? s.lift * 0.9 : 0.12;
-  const smash = !serve && high > 0.35 && s.power > 0.68 && s.lift < 0.6 && (j.k === 'perfect' || j.k === 'good' && high > 0.6) && far < 0.5, short = spin < -0.2 && !smash;
-  if (smash) spin = 0.35; let f = smash ? 0.98 : short ? 0.4 : 0.72 + 0.3 * hard; let T = smash ? 0.24 : short ? 0.58 : mix(0.6, 0.35, hard) - min(0.12, rally * 0.009) + pace * 0.02; if (far > 0.3 || j.k === 'early' || j.k === 'late') T += 0.08; if (serve) { T = mix(0.46, 0.34, hard); f = short ? 0.45 : 0.85; }
-  let bad = 0; const p = serve ? (wild ? 0.2 : 0) : (wild ? 0.42 : j.k === 'early' || j.k === 'late' ? 0.05 + 0.05 * s.power : 0) + far * 0.1 * s.power; if (p && roll() < p) { bad = roll() < 0.55 ? 1 : 2; if (bad === 1) { f = 1.52 + 0.3 * roll(); T *= 1.1; } }
-  return { a: { x: a.x, f: a.f, h: a.h }, x, f, T, spin, serve, bad, smash, curl: spin > 0.5 || short ? s.dir * 0.12 : 0 };
+  const smash = !serve && high > 0.3 && s.power > 0.62 && s.lift < 0.6 && (j.k === 'perfect' || j.k === 'good' && high > 0.5) && far < 0.25 && off < 0.7, lob = !serve && !smash && s.lift > 0.4 && (a.f < -2.45 || far > 0 || a.h < 0.62), short = spin < -0.2 && !smash; // lob: from far behind the table a swipe up is a high ball that buys time
+  if (smash) spin = 0.35; if (lob) spin = 0.1; let f = smash ? 0.98 : lob ? 0.95 : short ? 0.4 : 0.72 + 0.3 * hard, T = smash ? 0.24 * D ** 0.9 : lob ? 1.02 + 0.06 * (D - 1) : short ? 0.56 * D ** 0.6 : mix(0.62, 0.37, hard) * D ** 0.8 - min(0.1, rally * 0.006);
+  if (!smash && !lob) T += 0.26 * far + 0.16 * off + (bad_ ? 0.1 : 0) + (a.h < 0.6 ? 0.12 : 0); /* a poor ball goes high and slow */ if (serve) { T = mix(0.46, 0.34, hard) * D ** 0.6; f = short ? 0.45 : 0.85; } T = min(1.35, T * slow);
+  let bad = 0; const p = serve ? (wild ? 0.2 : 0) : (wild ? 0.42 : bad_ ? 0.05 + 0.05 * s.power : 0) + (far * 0.12 + off * 0.06) * (0.4 + s.power); if (p && roll() < p) { bad = roll() < 0.55 ? 1 : 2; if (bad === 1) { f = 1.52 + 0.3 * roll(); T *= 1.1; } }
+  return { a: { x: a.x, f: a.f, h: a.h }, x, f, T, spin, serve, bad, smash, lob, curl: spin > 0.5 || short ? s.dir * 0.12 : 0 };
 }
 // one stroke as a few whole numbers, for the other phone. Both phones make their flight from exactly these
 export const pack = (s, n) => [n, ...[s.a.x, s.a.f, s.a.h, s.x, s.f, s.T, s.spin, s.curl].map(v => round(v * 1000)), (s.serve ? 1 : 0) + (s.smash ? 2 : 0) + s.bad * 4];
-const LOW = [-1700, -2200, 700, -800, 200, 180, -1000, -200], HIGH = [1700, -200, 1800, 800, 1900, 900, 1000, 200];
+const LOW = [-3400, -4300, 100, -800, 200, 180, -1000, -200], HIGH = [3400, -100, 2300, 800, 2300, 1600, 1000, 200];
 export function unpack(w) { if (!Array.isArray(w) || w.length !== 10 || !w.every(Number.isInteger) || w[0] < 0 || w[0] > 9999 || w[9] < 0 || w[9] > 11) return null; for (let i = 0; i < 8; i++) if (w[i + 1] < LOW[i] || w[i + 1] > HIGH[i]) return null; const v = w.slice(1, 9).map(q => q / 1000); return { a: { x: v[0], f: v[1], h: v[2] }, x: v[3], f: v[4], T: v[5], spin: v[6], curl: v[7], serve: !!(w[9] & 1), smash: !!(w[9] & 2), bad: w[9] >> 2 }; }
 
 // ============================================================ the match
-const EASE = { perfect: -0.24, good: -0.15, early: 0.2, late: 0.2, miss: 0.28 };
-const ARM = 0.52, STRETCH = 0.62, FEET = 2.5, SEES = 0.13; // you: what you reach standing, what a lunge adds, how fast you go along the table, when you start
 export function createMatch({ foe = 'easy', roll = Math.random, first = 0, to = TO } = {}) {
-  const K = FOES[foe] || null, man = () => ({ x: 0.2, f: HOME, want: 0.2, side: 1, far: 0, dive: 0, wait: 0 }), men = [man(), man()];
-  const m = { foe, K, men, score: [0, 0], phase: 'serve', server: first, first, t: 0, ph: 0, to: 0, rally: 0, best: 0, balls: 0, ball: { x: 0, f: -1.7, h: 1, on: true, spin: 0 }, L: null, s: null, wide: 1, due: 9, n: 0, slow: 1, smash: false, won: null, last: null, held: null, rest: 0, ease: 0.35, wild: 0 };
-  let out = [], free = null, gone = 0 /* how long the ball was on its way when the point fell: it simply flies on */, toss = null, plan = null, lost = false, lag = 0; const say = (e, o) => out.push({ e, ...o }), O = {};
-  // the easiest one sees how you do: a ball you miss or barely touch makes m.ease grow, a clean one makes it small again. While you are behind he then plays slower, to where you stand, and errs more often; the moment is judged more mildly too.
-  // Never when you are well ahead. m.wild: strokes at nothing, one after the other: who only taps blindly gets none of it
-  const teach = k => { m.ease = clamp(m.ease + EASE[k]); m.wild *= 0.6; }, help = () => (K?.kind && m.wild < 1 ? clamp((m.ease - 0.5) * 1.8) * (min(...m.score) >= to - 1 ? 0.5 /* near the end the same for whoever leads, or it would never end */ : clamp(0.5 + 0.5 * (m.score[1] - m.score[0]))) : 0);
+  const K = FOES[foe] || null, man = () => ({ x: 0.1, f: HOME, vx: 0, vf: 0, side: 1, dive: 0, stuck: 0, wait: 0, aim: 0, goal: [0.1, HOME] }), men = [man(), man()];
+  const m = { foe, K, men, score: [0, 0], phase: 'serve', server: first, first, t: 0, ph: 0, to: 0, rally: 0, best_: 0, balls: 0, ball: { x: 0, f: -1.7, h: 1, on: true, spin: 0 }, L: null, s: null, due: 9, n: 0, slow: 1, smash: false, won: null, last: null, held: null, rest: 0, best: null };
+  let out = [], free = null, gone = 0 /* how long the ball was on its way when the point fell: it simply flies on */, toss = null, plan = null, lost = false, lag = 0, lock = null, stick = [0, 0], fast = false; const say = (e, o) => out.push({ e, ...o }), O = {};
   const total = () => m.score[0] + m.score[1], who = () => { const k = total(); return (m.first + (min(...m.score) >= to - 1 ? k : k >> 1)) % 2; };
-  function begin() { m.last = null; m.phase = 'serve'; m.ph = 0; free = null; m.server = who(); m.L = m.s = null; m.rally = 0; m.smash = false; m.held = null; toss = plan = null; lost = false; for (const q of men) { q.want = 0.2; q.dive = q.far = 0; q.wait = 0; } }
+  function begin() { m.last = null; m.phase = 'serve'; m.ph = 0; free = null; m.server = who(); m.L = m.s = null; m.rally = 0; m.smash = false; m.held = m.best = null; toss = plan = lock = null; lost = false; for (const q of men) q.dive = q.aim = 0; if (K) men[1].goal = [0.1, HOME]; }
   function launch(w, s, j) { // w strikes: s is in his own view
-    m.s = s; m.L = fly(s); free = null; gone = 0; if (w === 0) m.sent = m.t; m.striker = w; m.to = 1 - w; m.phase = 'fly'; m.ph = 0; m.n++; m.held = null; toss = null; if (!s.serve) m.rally++; m.best = max(m.best, m.rally); m.smash = !!s.smash; m.ball.spin = s.spin; m.slow = w === 0 && !K ? 1 + min(0.8, lag / max(0.5, m.L.end)) : 1; // a friend far away: your ball takes a little longer on your glass, so nobody sees it wait in the air
-    const r = men[1 - w], h = men[w]; h.want = 0.2 + s.a.x * 0.12; h.wait = 0.22; h.dive = 0; if (m.L.meet) { const x = -m.L.x; r.side = x < -0.1 ? -1 : 1; r.goal = x - r.side * 0.36; r.wait = (w === 0 ? K?.eye ?? 0.2 : SEES); r.far = 0; if (w === 0 && K) plan = null; else if (w === 1 && m.last && (m.last.k === 'early' || m.last.k === 'late')) r.wait = 0.24; } // from his side it is mirrored
-    m.down = m.over = false; m.own = !s.serve; m.done = false; say('hit', { who: w, k: j?.k || 'good', smash: !!s.smash, serve: !!s.serve, spin: s.spin, power: j?.power ?? 0.5, x: s.a.x, h: s.a.h, bad: s.bad, word: w === 0 ? pack(s, m.n) : null });
+    m.s = s; m.L = fly(s); free = lock = plan = null; gone = 0; lost = false; if (w === 0) m.sent = m.t; m.striker = w; m.to = 1 - w; m.phase = 'fly'; m.ph = 0; m.n++; m.held = null; toss = null; if (!s.serve) m.rally++; m.best_ = max(m.best_, m.rally); m.smash = !!s.smash; m.ball.spin = s.spin; m.slow = w === 0 && !K ? 1 + min(0.8, lag / max(0.5, m.L.second || 0.5)) : 1; // a friend far away: your ball takes a little longer on your glass, so nobody sees it wait in the air
+    const r = men[1 - w], h = men[w]; h.aim = 0; r.dive = 0; m.best = null; if (m.L.meet) { const x = -m.L.x, side = x < r.x ? -1 : 1, place = [clamp(x - side * SIDE, -ROOM.wide, ROOM.wide), clamp(-m.L.f - FRONT, ROOM.back, ROOM.front)]; if (w === 1) m.best = { x: place[0], f: place[1] }; else if (K) { r.wait = K.eye; run(r); r.ran = hypot(r.goal[0] - r.x, r.goal[1] - r.f); } } if (w === 1 && K) h.goal = [0.1 - s.x * 0.2, HOME]; // he goes back to the middle, a little to where your ball will come from
+    m.down = m.over = false; m.own = !s.serve; m.done = false; say('hit', { who: w, k: j?.k || 'good', smash: !!s.smash, lob: !!s.lob, serve: !!s.serve, spin: s.spin, power: j?.power ?? 0.5, x: s.a.x, h: s.a.h, bad: s.bad, word: w === 0 ? pack(s, m.n) : null });
   }
-  function point(w, why) { if (m.phase === 'point' || m.phase === 'end') return; m.score[w]++; m.won = w; m.why = why; m.phase = 'point'; gone = m.ph; m.ph = 0; m.held = null; const [a, b] = m.score, end = max(a, b) >= to && abs(a - b) >= 2; m.big = m.smash && why !== 'net' && why !== 'grass' || m.rally > 12; say('point', { who: w, why, big: m.big, rally: m.rally, end }); m.over = end; }
-  // where the ball is met, in the view of who has to strike it; and how far away that is for him
-  const meet = w => { const L = m.L; return { x: -L.x, f: -L.f, h: L.h }; };
-  const seen = t => (t <= m.L.meet || !m.L.meet ? t : m.L.meet + min(t - m.L.meet, 0.3) * 0.45 + max(0, t - m.L.meet - 0.3)); // past the best moment the ball hangs a little, so that a late stroke still meets it
-  const here = w => { where(m.L, seen(m.ph), O); return { x: clamp(-O.x, -1.65, 1.65), f: clamp(-O.f, -2.15, -0.25), h: clamp(O.h, 0.72, 1.75) }; }; // struck where it is, not where it should have been
-  function mine(sw, e) { // your swing meets the ball
-    const a = here(0), q = men[0], j = judge(e, m.wide), far = clamp((abs(meet(0).x - q.x - q.side * 0.36) - ARM + 0.36) / STRETCH), s = strike(a, sw, j, { far, rally: m.rally, roll }); m.last = { k: j.k, ms: e, far }; m.balls++; teach(j.k); q.dive = far > 0.55 ? far : 0; launch(0, s, { k: j.k, power: sw.power * j.clean });
+  function point(w, why) { if (m.phase === 'point' || m.phase === 'end') return; m.score[w]++; m.won = w; m.why = why; m.phase = 'point'; gone = m.ph; m.ph = 0; m.held = m.best = null; const [a, b] = m.score, end = max(a, b) >= to && abs(a - b) >= 2; m.big = m.smash && why !== 'net' && why !== 'grass' || m.rally > 12; say('point', { who: w, why, big: m.big, rally: m.rally, short: !!m.L?.short, end }); m.over = end; }
+
+  // ---- the ball and somebody: when does it pass the place just before him, and how far is that from him
+  const pass = (w, x, f) => { const L = m.L; if (!L?.second) return null; const p = L.at(-1), t0 = L.down + 0.02, t1 = L.second - 0.05, tt = p.vf > 0.05 ? p.t0 + (-(f + FRONT) - p.f) / p.vf : 99, t = clamp(tt, t0, t1), o = at(p, t, {}), X = -o.x, F = -o.f, gap = max(0, F - f - FRONT), side = X < x ? -1 : 1; return { t, x: X, f: F, h: o.h, side, d: hypot(gap, X - x), gap }; };
+  const reach = w => { const q = men[w], r = w === 0 && lock ? { ...lock } : pass(w, q.x, q.f); if (r) { r.d = hypot(max(0, r.f - q.f - FRONT), r.x - q.x); r.side = r.x < q.x ? -1 : 1; } return r; };
+  const poor = r => clamp(r.d < 0.18 ? (0.18 - r.d) / 0.18 * 0.8 : (r.d - 0.42) / 0.26), stretch = r => clamp((r.d - ARM) / LUNGE); // too close to the body, or at the end of the arm
+  const seen = t => { const a = m.to === 0 && lock ? lock.t : m.to === 1 && !K ? m.L.meet : 0; return !a || t <= a ? t : a + min(t - a, 0.3) * 0.45 + max(0, t - a - 0.3); }; // past the best moment the ball hangs a little, so that a late stroke still meets it
+  const here = w => { where(m.L, seen(m.ph), O); return { x: clamp(-O.x, -3.3, 3.3), f: clamp(-O.f, -4.2, -0.12), h: clamp(O.h, 0.12, 2.2) }; }; // struck where it is, not where it should have been
+  const spent = (q, r) => { const far = stretch(r); q.side = r.side; q.dive = far > 0 ? 0.35 + 0.65 * far : 0; if (far > 0) { q.stuck = STUCK; q.vx = r.side * 1.6 * far; q.vf = 0; } return far; }; // a lunge: you throw yourself at it, and need a moment to get up
+  function mine(sw, e, r) { // your swing meets the ball, or not
+    if (r.d > ARM && (r.d > ARM + LUNGE || sw.tap || r.gap < ARM && sw.dir * r.side < -0.2)) { lost = true; m.last = { k: 'far', d: r.d }; m.held = null; say('air', { who: 0, far: true }); return; } // out of reach. A lunge asks for a swipe that does not go away from the ball
+    const j = judge(e), off = poor(r), far = spent(men[0], r), s = strike(here(0), sw, j, { far, off, rally: m.rally, roll }); m.last = { k: j.k, ms: e, far, off }; m.balls++; launch(0, s, { k: far > 0.15 || off > 0.6 ? (j.k === 'perfect' ? 'good' : j.k) : j.k, power: sw.power * j.clean * (1 - 0.5 * far) });
   }
   function serveNow(w, sw) { if (toss) return; toss = { w, sw, t: 0 }; say('toss', { who: w }); }
-  function his() { // the other one thinks: when he is there and how good
-    const a = meet(1), q = men[1], s0 = m.s, hard = clamp((0.62 - s0.T) / 0.38), off = abs(q.goal - q.x), reach = off - K.arm; plan = { ok: true };
-    if (reach > 0.12) { plan.ok = false; plan.far = true; q.dive = 1; return; } const far = clamp((off - 0.12) / (K.arm + 0.02)); q.far = far; q.dive = far > 0.7 ? far : 0; const nice = help(), poor = weak() && nice < 0.2, miss = 0.8 * nice + (K.miss + min(0.1, m.rally * 0.0055)) * (poor ? 0.4 : 1) + K.fast * hard * (0.35 + far) + 0.14 * far * far + abs(s0.spin) * 0.03 + (s0.smash ? 0.25 : 0);
-    if (roll() < miss) { plan.ok = false; plan.late = true; if (roll() < 0.25) plan.bad = roll() < 0.5 ? 1 : 2; if (!plan.bad) return; }
-    const you = men[0], away = you.x > 0.1 ? -1 : 1, dir = nice && roll() < nice ? you.x * 0.8 + (roll() - 0.5) * 0.4 : roll() < K.aim + (poor ? 0.35 : 0) ? -away * -1 * (0.6 + 0.4 * roll()) : (roll() - 0.5) * 1.1, u = roll(), high = a.h > 1.04;
-    let power = mix(K.hard[0], K.hard[1], roll()) * (1 - far * 0.5) + (poor ? 0.3 : 0) - 0.3 * nice, lift = u < K.spin ? (roll() < 0.6 ? 0.8 : -0.8) : 0; if (high && !far && roll() < K.smash * (poor ? 1 : 0.55) * (1 - nice)) { power = 0.95; lift = 0; } plan.sw = { dir: -dir, power: clamp(power), lift }; plan.late_ = far;
+
+  // ---- the other one: he runs to where he can meet it, thinks, and plays
+  function run(q) { // the place he can be at in time, as near as may be to the good one
+    let b = null, k = 1e9; const L = m.L, p = L.at(-1); for (let t = L.down + 0.03; t < L.second - 0.05; t += 0.04) { const o = at(p, t, O), X = -o.x, F = -o.f, side = X < q.x ? -1 : 1, x = clamp(X - side * SIDE, -ROOM.wide, ROOM.wide), f = clamp(F - FRONT, ROOM.back, ROOM.front), need = q.wait + q.stuck + 0.12 + hypot(x - q.x, f - q.f) / K.feet - (t - m.ph), c = max(0, need) * 10 + abs(t - L.meet) + hypot(x - q.x, f - q.f) * 0.15; if (c < k) { k = c; b = [x, f]; } } q.goal = b || q.goal;
   }
-  function theirs() { if (!plan.ok && !plan.bad) { lost = true; say('air', { who: 1 }); return; } const s = strike(here(1), plan.sw || { dir: 0, power: 0.4, lift: 0 }, { k: plan.late_ > 0.6 ? 'late' : 'good', pull: 0, clean: 0.95 }, { far: plan.late_ || 0, rally: m.rally, roll: plan.bad ? () => 0.5 : () => 0.99 }); if (plan.bad) { s.bad = plan.bad; if (s.bad === 1) s.f = 1.56; s.smash = false; } else s.T += 0.25 * help(); launch(1, s, { k: 'good', power: plan.sw?.power || 0.4 }); }
-  const walk = (q, dt, v) => { if (q.wait > 0) { q.wait -= dt; return; } const d = q.want - q.x; q.v = clamp(d * 9, -v, v); q.x += abs(q.v * dt) > abs(d) ? d : q.v * dt; };
+  function his(r) { // how good he is there
+    const q = men[1], s0 = m.s, hard = clamp((0.62 - s0.T) / 0.38), a = { h: r.h, f: r.f }, far = stretch(r); plan = { ok: true, r }; if (r.d > ARM + LUNGE || far > 0 && roll() > K.save * (1 - 0.45 * far)) { plan.ok = false; if (r.d < 1.8) q.dive = 1; return; }
+    const press = clamp((q.ran - 0.75) / 0.95); // an easy ball to where he stands never goes wrong: he has to be made to run, or be hurried, or the rally has to be long
+    if (roll() < K.miss * press + K.fast * hard * (0.4 + press) + abs(s0.spin) * 0.05 * press + (s0.smash ? K.fast : 0) + 0.12 * poor(r) * press + max(0, m.rally - 10) * 0.005) { plan.ok = false; if (roll() < 0.25) plan.bad = roll() < 0.5 ? 1 : 2; if (!plan.bad) return; }
+    const you = men[0], x = -you.x, deep = you.f < -2.75, high = r.h > 1.2, trouble = far > 0 || q.f < -2.9 || r.h < 0.6, u = roll(); let dir = (roll() - 0.5) * 1.3, lift = roll() < K.spin ? 0.7 : 0, power = clamp(mix(K.hard[0], K.hard[1], roll()) + m.rally * K.up); // x: where you are, as he sees it
+    if (u < K.aim) dir = (abs(x) < 0.25 ? (roll() < 0.5 ? -1 : 1) : -sign(x)) * (0.65 + 0.35 * roll()); else if (u < K.aim + 0.12) dir = clamp(x / 0.62, -1, 1); // to the corner you left, now and then right at your body
+    if (high && far === 0 && roll() < K.smash) { power = 0.95; lift = 0; } else if (trouble && roll() < K.lob) { lift = 0.9; power = 0.5; } else if (deep && r.f > -2.6 && roll() < K.short * 2.2 || roll() < K.short * 0.35) { lift = -0.85; power = 0.3; } plan.sw = { dir, power, lift };
+  }
+  function theirs() { const q = men[1], r = plan.r = reach(1); if (!plan.ok && !plan.bad) { lost = true; say('air', { who: 1 }); return; } const off = poor(r), far = spent(q, r), s = strike(here(1), plan.sw || { dir: 0, power: 0.4, lift: 0 }, { k: 'good', pull: 0, clean: 0.95 }, { far, off, rally: m.rally, roll: () => 0.99, slow: m.balls < 5 ? 1.18 : 1 }); if (plan.bad) { s.bad = plan.bad; if (s.bad === 1) s.f = 1.56; s.smash = s.lob = false; } launch(1, s, { k: 'good', power: plan.sw?.power || 0.4 }); }
+
+  // ---- feet. You: only the stick. He: to his goal
+  function walk(q, dt, v, wx, wf, own) {
+    if (q.stuck > 0) { q.stuck -= dt; const k = Math.exp(-dt * 7); q.vx *= k; q.vf *= k; } else { const l = hypot(wx, wf); if (l > 1) { wx /= l; wf /= l; } const dx = wx * v - q.vx, df = wf * v - q.vf, d = hypot(dx, df), a = (hypot(wx, wf) * v < hypot(q.vx, q.vf) - 0.1 ? BRAKE : QUICK) * dt, k = d > a ? a / d : 1; q.vx += dx * k; q.vf += df * k; }
+    const sp = hypot(q.vx, q.vf); q.x = clamp(q.x + q.vx * dt, -ROOM.wide, ROOM.wide); q.f = clamp(q.f + q.vf * dt, ROOM.back, ROOM.front); if (abs(q.x) >= ROOM.wide) q.vx = 0; if (q.f >= ROOM.front || q.f <= ROOM.back) q.vf = 0; if (own) { if (sp > 2.7) fast = true; else if (fast && sp < 1.4) { fast = false; say('brake', { who: 0 }); } }
+  }
+  const go = (q, dt, v) => { if (q.wait > 0) { q.wait -= dt; return walk(q, dt, v, 0, 0); } const x = q.goal[0] - q.x, f = q.goal[1] - q.f, l = hypot(x, f), k = min(1, l * 7 / v) / (l || 1); walk(q, dt, v, x * k, f * k); };
 
   Object.defineProperties(m, Object.getOwnPropertyDescriptors({ // not assign: lag, tossing and lost are read anew every time
+    reach, move(x, f) { stick[0] = clamp(x || 0, -1, 1); stick[1] = clamp(f || 0, -1, 1); }, see(x, f) { men[1].goal = [clamp(x, -ROOM.wide, ROOM.wide), clamp(f, ROOM.back, ROOM.front)]; men[1].wait = 0; },
     swing(s) {
       const late = (s.late || 0) / 1000; if (m.phase === 'serve') { if (m.server === 0 && !toss && m.ph > 0.25) serveNow(0, s); return; }
-      if (m.phase === 'fly' && m.to === 1) m.wild += 0.5; if (m.phase !== 'fly' || m.to !== 0 || !m.L.meet || m.held || lost) return; if (m.rest > 0) return; const e = (m.ph - late - m.L.meet) * 1000;
-      if (e < -TIME_EDGE() ) { if (m.ph > 0.12) { m.rest = 0.42; m.wild++; say('air', { who: 0 }); } return; } // much too soon: you hit nothing, and have to come back
-      if (e < 0 && m.ph < m.L.meet) { m.held = { s, e }; say('swing', { who: 0, in: m.L.meet - m.ph }); return; } mine(s, e); // a little early: the bat is on its way, the ball is struck when it is there
+      if (m.phase !== 'fly' || m.to !== 0 || !m.L.meet || m.held || lost || m.rest > 0) return; const r = reach(0), e = (m.ph - late - r.t) * 1000;
+      if (e < -EDGE || m.ph < m.L.down && e < -EDGE * 0.8) { if (m.ph > 0.12) { m.rest = 0.42; say('air', { who: 0 }); } return; } // much too soon: you hit nothing, and have to come back
+      if (m.ph < r.t) { m.held = { s, at: m.ph - late }; say('swing', { who: 0, in: r.t - m.ph }); return; } mine(s, e, r); // a little early: the bat is on its way, the ball is struck when it is there
     },
-    hear(w) { const s = unpack(w); if (!s || m.phase === 'end') return false; if (m.phase === 'fly' && m.to === 1 && m.L.meet) lag = mix(lag, clamp(m.t - m.sent - m.L.meet, 0, 1.2), lag ? 0.3 : 0.7); if (m.phase === 'point') begin(); launch(1, s, { k: 'good', power: clamp((0.62 - s.T) / 0.3) }); return true; },
+    hear(w) { const s = unpack(w); if (!s || m.phase === 'end') return false; if (m.phase === 'fly' && m.to === 1 && m.L.meet) lag = mix(lag, clamp(m.t - m.sent - m.L.meet, 0, 1.2), lag ? 0.3 : 0.7); if (m.phase === 'point') begin(); const q = men[1]; if (!s.serve) { const side = s.a.x < q.x ? -1 : 1; if (abs(s.a.x - q.x) > ARM + LUNGE || abs(s.a.f - FRONT - q.f) > 0.9) { q.x = clamp(s.a.x - side * SIDE, -ROOM.wide, ROOM.wide); q.f = clamp(s.a.f - FRONT, ROOM.back, ROOM.front); q.goal = [q.x, q.f]; } q.side = side; } launch(1, s, { k: 'good', power: clamp((0.62 - s.T) / 0.3) }); return true; },
     miss() { if (m.phase === 'fly' && m.to === 1) point(0, 'miss'); }, // the friend says he missed it
-    again(f = m.first ^ 1) { m.score = [0, 0]; m.last = null; m.first = f; m.balls = m.best = 0; m.last = null; begin(); }, get lag() { return lag; }, get tossing() { return toss; }, get lost() { return lost; },
+    again(f = m.first ^ 1) { m.score = [0, 0]; m.last = null; m.first = f; m.balls = m.best_ = 0; begin(); }, get lag() { return lag; }, get tossing() { return toss; }, get lost() { return lost; }, get locked() { return !!lock; },
     step(dt) {
-      m.t += dt; m.rest = max(0, m.rest - dt); m.wide = windowOf({ balls: m.balls, behind: m.score[1] - m.score[0] }) * tight(); const B = m.ball; m.due = 9;
+      m.t += dt; m.rest = max(0, m.rest - dt); const B = m.ball; m.due = 9; if (m.phase !== 'end') walk(men[0], dt, FEET, stick[0], stick[1], true);
       if (m.phase === 'end') return take();
-      walk(men[0], dt, FEET); walk(men[1], dt, K ? K.feet : FEET); m.ph += dt / (m.phase === 'fly' ? m.slow : 1);
+      go(men[1], dt, K ? K.feet * (m.phase === 'fly' && m.to === 1 ? 1 : 0.85) : FEET * 1.25); m.ph += dt / (m.phase === 'fly' ? m.slow : 1);
       if (m.phase === 'serve') {
-        const w = m.server; if (toss) { toss.t += dt; const u = toss.t / 0.36, h = BATH + 0.05 + 1.9 * u * (1 - u) * 0.5; B.x = mix(-0.12, 0.2, min(1, u)); B.f = -1.62; B.h = h; if (w) mirror(B); B.on = true; if (toss.t >= 0.36) { const a = { x: 0.2, f: -1.62, h: BATH + 0.05 }; if (w === 0) { const s = strike(a, toss.sw, { k: 'good', pull: 0, clean: 1 }, { serve: true, roll }); launch(0, s, { k: 'good', power: toss.sw.power }); } else launch(1, strike(a, toss.sw, { k: 'good', pull: 0, clean: 1 }, { serve: true, roll }), { k: 'good', power: 0.4 }); } }
-        else { B.x = -0.12; B.f = -1.62; B.h = BATH + 0.05; if (w) mirror(B); B.on = true; if (w === 1 && K && m.ph > 0.8) serveNow(1, { dir: (roll() - 0.5) * 2 * (0.4 + K.aim * 0.6), power: mix(K.hard[0], K.hard[1], roll()) * 0.8, lift: roll() < K.spin ? 0.7 : 0 }); }
+        const w = m.server, q = men[w], x = q.x - 0.1, f = q.f + 0.36; if (toss) { toss.t += dt; const u = toss.t / 0.36, h = BATH + 0.05 + 1.9 * u * (1 - u) * 0.5; B.x = mix(x - 0.22, x + 0.1, min(1, u)); B.f = f; B.h = h; if (w) mirror(B); B.on = true; if (toss.t >= 0.36) { const a = { x: x + 0.1, f, h: BATH + 0.05 }; q.side = 1; if (w === 0) { const s = strike(a, toss.sw, { k: 'good', pull: 0, clean: 1 }, { serve: true, roll }); launch(0, s, { k: 'good', power: toss.sw.power }); } else launch(1, strike(a, toss.sw, { k: 'good', pull: 0, clean: 1 }, { serve: true, roll, slow: m.balls < 5 ? 1.18 : 1 }), { k: 'good', power: 0.4 }); } }
+        else { B.x = x - 0.22; B.f = f; B.h = BATH + 0.05; if (w) mirror(B); B.on = true; const you = men[0], away = abs(you.x) > 0.8 || you.f < -3; if (w === 1 && K && m.ph > (away ? 2.4 : 1)) { const x = -you.x, d = roll() < K.aim * 0.7 ? (abs(x) < 0.2 ? (roll() < 0.5 ? -1 : 1) : -sign(x)) * (0.5 + 0.5 * roll()) : (roll() - 0.5) * 1.4; serveNow(1, { dir: d, power: mix(K.hard[0], K.hard[1], roll()) * 0.8, lift: roll() < K.spin ? 0.7 : 0 }); } } // are you still far away, then he waits a little
         return take();
       }
       if (m.phase === 'point') { ball(dt); if (m.ph > (m.big ? 1.4 : 1.05)) { if (m.over) { m.phase = 'end'; say('end', { who: m.won }); } else if (!m.pause) begin(); } return take(); }
-      const L = m.L, w = m.striker; ball(dt);
+      const L = m.L, w = m.striker; if (m.to === 0 && L.meet && !lock) { const r = pass(0, men[0].x, men[0].f); if (m.ph >= r.t) lock = r; } ball(dt);
       if (m.s.serve && !m.own && m.ph >= L[0].T) { m.own = true; say('bounce', { who: w, x: L[1].x, own: true }); }
       if (L.net && !m.done && m.ph >= L.net) { m.done = true; say('net', { who: w }); } if (L.over && m.ph >= L.end && !m.done) { m.done = true; say('grass', { who: w }); }
       if ((L.net || L.over) && m.ph >= L.end) { point(1 - w, L.net ? 'net' : 'grass'); return take(); }
       if (L.net || L.over) return take();
       if (!m.down && m.ph >= L.down) { m.down = true; say('bounce', { who: 1 - w, x: m.s.x, f: m.s.f }); }
-      const q = men[1 - w]; q.want = clamp(q.goal, -1.25, 1.25);
-      if (m.to === 0) { m.due = L.meet - m.ph; if (m.held && m.ph >= L.meet) mine(m.held.s, m.held.e); else if (m.ph > L.meet + TIME_EDGE() / 1000 + 0.17) { m.last = { k: 'miss' }; m.balls++; teach('miss'); say('miss', { who: 0, word: true }); point(1, 'miss'); } } // 0.17: a tap is only known when the finger goes up
-      else if (K) { if (!plan && m.ph >= L.meet - 0.16) his(); if (!lost && m.ph >= L.meet + (plan?.late_ || 0) * 0.05) theirs(); else if (lost && m.ph > L.meet + 0.3) point(0, 'miss'); }
+      if (m.to === 0) { const r = reach(0); m.due = r.t - m.ph; if (m.held && m.ph >= r.t) { const h = m.held; m.held = null; mine(h.s, (h.at - r.t) * 1000, r); } else if (m.ph > max(L.second, r.t + EDGE / 1000) + 0.17) { if (m.last?.k !== 'far') m.last = { k: 'miss' }; m.balls++; say('miss', { who: 0, word: true }); point(1, lost ? 'far' : 'miss'); } } // 0.17: a tap is only known when the finger goes up
+      else if (K) { const r = reach(1), q = men[1]; if (!plan) run(q); if (!plan && m.ph >= r.t - 0.26) { his(r); q.aim = plan.sw ? plan.sw.dir : 0; } if (!lost && plan && m.ph >= r.t) theirs(); else if (lost && m.ph > max(L.second, r.t + 0.2)) point(0, 'miss'); }
       return take();
     },
   }));
-  const weak = () => !!m.last && (m.last.k === 'early' || m.last.k === 'late'); // your last stroke was a poor one: you are out of balance for a moment
-  const tight = () => (m.phase === 'fly' && m.to === 0 && m.L.meet && !m.s.serve ? clamp(0.55 + (m.L.meet - 0.5) * 0.9, 0.62, 1) * (weak() ? mix(0.74, 1, min(1, help() * 2)) : 1) * (1 - min(0.42, max(0, m.rally - 6) * 0.024)) * (1 + 0.5 * help()) : 1); // a hard ball asks for a better moment
-  const TIME_EDGE = () => 280 * m.wide;
   function ball(dt) { // on its way as thrown; once it lies on the table or in the grass it hops until it is still
     if (!m.L) return; const B = m.ball, floor = () => (abs(O.x) < TABLE.wide && abs(O.f) < TABLE.half && O.h > TABLE.h - 0.1 ? TOP : R);
     if (free) { free.vh -= G * dt; O.x = free.x += free.vx * dt; O.f = free.f += free.vf * dt; O.h = free.h += free.vh * dt; const y = floor(); if (free.h < y) { O.h = free.h = y; free.vh = abs(free.vh) * 0.5; free.vx *= 0.7; free.vf *= 0.7; } }
@@ -132,15 +150,20 @@ export function createMatch({ foe = 'easy', roll = Math.random, first = 0, to = 
   const take = () => { const l = out; out = []; return l; };
   begin(); return m;
 }
+const EDGE = 280; // ms: outside this there is no stroke
 
 // ============================================================ a robot that plays as people do, for the test and for a friend who went away
-export function robot(kind, roll = Math.random) { // 'good' | 'normal' | 'careless' (taps blindly)
-  const N = () => sqrt(-2 * Math.log(roll() + 1e-9)) * Math.cos(6.283 * roll()), Z = { good: [48, 12], normal: [105, 18] }[kind]; let n = -1, when = 0, t = 0;
+export function robot(kind, roll = Math.random) { // 'good' | 'normal' | 'careless' (taps blindly and stands still). A person: he needs a moment to see it, sometimes sets off the wrong way, runs, is back too late
+  const N = () => sqrt(-2 * Math.log(roll() + 1e-9)) * Math.cos(6.283 * roll()), Z = { good: [42, 8, 0.2, 0.02, 0.05], normal: [78, 12, 0.28, 0.08, 0.1] }[kind]; let n = -1, when = 0, t = 0, wrong = 0, blur = [0, 0], early = 0, asleep = false; const O = {};
   return (m, dt) => {
     if (kind === 'careless') { t -= dt; if (t < 0) { t = 0.35 + 0.5 * roll(); m.swing({ dir: 0, power: 0.45, lift: 0, tap: true }); } return; }
-    if (m.phase === 'serve' && m.server === 0 && m.ph > 0.7) return m.swing({ dir: (roll() - 0.5) * 1.6, power: 0.4 + 0.3 * roll(), lift: 0 }); if (m.phase !== 'fly' || m.to !== 0 || !m.L.meet) return;
-    if (n !== m.n) { n = m.n; when = m.L.meet + (Z[1] + N() * Z[0]) / 1000; if (kind === 'normal' && roll() < 0.035) when = 99; } if (m.ph < when) return; when = 99;
-    const foe = -m.men[1].x, away = foe > 0 ? -1 : 1, high = m.L.h > 1.06; if (kind === 'good') return m.swing({ dir: away * (0.7 + 0.3 * roll()), power: high ? 0.95 : 0.62 + 0.15 * roll(), lift: !high && roll() < 0.3 ? 0.7 : 0 });
-    m.swing({ dir: roll() < 0.42 ? away * (0.5 + 0.5 * roll()) : (roll() - 0.5) * 1.4, power: high && roll() < 0.4 ? 0.9 : 0.3 + 0.45 * roll(), lift: roll() < 0.2 ? 0.6 : 0, tap: false });
+    const q = m.men[0], to = (x, f) => { const dx = x - q.x, df = f - q.f, l = hypot(dx, df); if (l < 0.06) return m.move(0, 0); const k = min(1, l * 5 / FEET) / l; m.move(dx * k, df * k); };
+    if (m.phase === 'serve' && m.server === 0) { to(0.1, HOME); if (m.ph > 0.9) m.swing({ dir: (roll() - 0.5) * 1.8, power: 0.4 + 0.3 * roll(), lift: 0 }); return; } if (m.phase !== 'fly' || m.to !== 0 || !m.L.meet) return to(0.1, HOME);
+    if (n !== m.n) { n = m.n; early = (Z[1] + N() * Z[0]) / 1000; asleep = kind === 'normal' && roll() < 0.02; wrong = roll() < Z[3] ? 0.16 : 0; blur = [N() * Z[4], N() * Z[4]]; when = 0; } if (when > 90) return;
+    if (m.ph < Z[2]) return m.move(0, 0); if (m.ph < Z[2] + wrong) return m.move(m.best.x < q.x ? 1 : -1, 0); // the wrong way
+    { const L = m.L, p = L.at(-1); let b = [m.best.x, m.best.f], k = 1e9; for (let u = max(L.down + 0.03, m.ph); u < L.second - 0.05; u += 0.04) { const o = at(p, u, O), X = -o.x, F = -o.f, side = X < q.x ? -1 : 1, x = X - side * SIDE, f = clamp(F - FRONT, ROOM.back, ROOM.front), l = hypot(x - q.x, f - q.f), c = max(0, l / FEET + 0.1 - (u - m.ph)) * 10 + abs(u - L.meet) + l * 0.1; if (c < k) { k = c; b = [x, f]; } } to(b[0] + blur[0], b[1] + blur[1]); }
+    const r = m.reach(0); if (asleep || m.ph < r.t + early) return; when = 99; const foe = -m.men[1].x, away = abs(foe) < 0.2 ? (roll() < 0.5 ? -1 : 1) : foe > 0 ? -1 : 1, high = r.h > 1.2, side = r.side, far = r.d > ARM, deep = q.f < -2.6 || far;
+    let dir = roll() < (kind === 'good' ? 0.85 : 0.5) ? away * (0.6 + 0.4 * roll()) : (roll() - 0.5) * 1.5; if (far && dir * side < 0) dir = side * 0.3; const lift = deep && !high && roll() < (kind === 'good' ? 0.7 : 0.45) ? 0.85 : roll() < 0.12 && !deep ? -0.8 : roll() < 0.2 ? 0.5 : 0;
+    m.swing({ dir, power: high && roll() < (kind === 'good' ? 0.95 : 0.6) ? 0.9 : lift < 0 ? 0.3 : kind === 'good' ? 0.6 + 0.15 * roll() : 0.35 + 0.4 * roll(), lift: high ? 0 : lift, tap: false });
   };
 }
