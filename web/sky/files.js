@@ -523,7 +523,6 @@ export const FILES = {
   'wear.webp': 'f61f13434f1qqk',
   'wear_cloth.webp': '028951e1871p4k',
   'wear_icons.webp': 'cc3b358d6f1oa6',
-  'wings/thorn.webp': '3491d327d01vr2',
   'wonders.pack': 'd002f4b7452xvk',
   'wonders.webp': '52340a93854dqo',
   'wonders_s.webp': '0f08cdf95f1qpu',
