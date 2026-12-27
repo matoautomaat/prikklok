@@ -215,7 +215,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       vec3 e = abs(p - c) / box * 2.0; transformed = p + q * (1.0 - smoothstep(0.75, 1.0, max(e.x, max(e.y, e.z)))) * (nOpen > 0.5 ? step(fract(aB.x * 7.13 + aB.w * 0.25), nAir[1]) : 1.0); }` });
 
   // ---------------------------------------------------------------- the world being built
-  let parts = [], T = TIER.medium, cells = [], meadows = [], herds = [], bundles = [], s2b = new Map(), cam = null, live = '', far = 36, lod = 24, share = 1, fine = 1, group = null, hush = 0, rests = 1, below = null, guest = null; /* hush: 0..1, everything further away takes its light form sooner (world.js) */
+  let parts = [], T = TIER.medium, cells = [], meadows = [], herds = [], bundles = [], s2b = new Map(), cam = null, live = '', far = 36, lod = 24, share = 1, fine = 1, group = null, hush = 0, rests = 1, further = 0, below = null, guest = null; /* hush: 0..1, everything further away takes its light form sooner (world.js) */
   const put = (geo, mat, o = {}) => { const m = new THREE.Mesh(own(geo), mat); m.receiveShadow = o.receive !== false; m.castShadow = !!o.cast; m.matrixAutoUpdate = false; if (o.order) m.renderOrder = o.order; if (o.depth) m.customDepthMaterial = o.depth; m.name = o.name || 'nature'; group.add(m); parts.push(m); return m; };
   const fours = nor => { const n = nor.length / 3, o = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) o[i * 4 + c] = clamp(Math.round(nor[i * 3 + c] * 127), -127, 127); return new THREE.BufferAttribute(o, 4, true); }; // in fours: an iPhone copies whatever does not come in steps of four bytes
   const bytes = (a, T, k) => { const o = new T(a.length), m = T === Uint8Array ? 255 : 127, lo = T === Uint8Array ? 0 : -127; for (let i = 0; i < o.length; i++) o[i] = clamp(Math.round(a[i] * k * m), lo, m); return o; };
@@ -227,8 +227,8 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
 
   // The ground of an island: big triangles where it is flat, small ones on hills and along the edge.
   function topOf(s, F = T.rim, bend = 0.024, far = false) {
-    const ROOT = 8, nx = Math.ceil((s.x1 - s.x0) / (F * ROOT)) * ROOT + 2 * ROOT, nz = Math.ceil((s.z1 - s.z0) / (F * ROOT)) * ROOT + 2 * ROOT, ox = (s.x0 + s.x1) / 2 - nx * F / 2, oz = (s.z0 + s.z1) / 2 - nz * F / 2;
-    const size = new Uint8Array(nx * nz), X = i => ox + i * F, Z = j => oz + j * F, W = nx + 1, tops = new Float32Array(W * (nz + 1)).fill(NaN), H = (i, j) => { const k = j * W + i; let v = tops[k]; if (v !== v) v = tops[k] = s.top(X(i), Z(j)); return v; };
+    const top = s.drawn || s.top /* a shore over which something else lies: places/skerry_bay.js */, ROOT = 8, nx = Math.ceil((s.x1 - s.x0) / (F * ROOT)) * ROOT + 2 * ROOT, nz = Math.ceil((s.z1 - s.z0) / (F * ROOT)) * ROOT + 2 * ROOT, ox = (s.x0 + s.x1) / 2 - nx * F / 2, oz = (s.z0 + s.z1) / 2 - nz * F / 2;
+    const size = new Uint8Array(nx * nz), X = i => ox + i * F, Z = j => oz + j * F, W = nx + 1, tops = new Float32Array(W * (nz + 1)).fill(NaN), H = (i, j) => { const k = j * W + i; let v = tops[k]; if (v !== v) v = tops[k] = top(X(i), Z(j)); return v; };
     const sdv = new Float32Array(W * (nz + 1)); for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) sdv[j * W + i] = s.sd(X(i), Z(j));
     const mark = (i, j, n) => { for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) size[(j + b) * nx + i + a] = n; };
     const cut = (i, j, n) => { // may this square stay whole?
@@ -241,7 +241,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     for (let again = true; again;) { again = false; // neighbours differ one step at most
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const n = size[j * nx + i]; if (n < 4 || i % n || j % n) continue; let small = false; for (let a = 0; a < n && !small; a++) small = Math.min(at(i + a, j - 1), at(i + a, j + n), at(i - 1, j + a), at(i + n, j + a)) < n / 2; if (small) { const h = n / 2; mark(i, j, h); mark(i + h, j, h); mark(i, j + h, h); mark(i + h, j + h, h); again = true; } } }
     const pos = [], nor = [], idx = [], ids = new Map();
-    const vert = (x, z) => { const y = s.top(x, z), e = 0.12, a = s.top(x - e, z) - s.top(x + e, z), b = s.top(x, z - e) - s.top(x, z + e), l = Math.hypot(a, 2 * e, b); pos.push(x, y, z); nor.push(a / l, 2 * e / l, b / l); return pos.length / 3 - 1; };
+    const vert = (x, z) => { const y = top(x, z), e = 0.12, a = top(x - e, z) - top(x + e, z), b = top(x, z - e) - top(x, z + e), l = Math.hypot(a, 2 * e, b); pos.push(x, y, z); nor.push(a / l, 2 * e / l, b / l); return pos.length / 3 - 1; };
     const P = (i, j) => { const k = j * 2 * (W * 2) + i * 2; let v = ids.get(k); if (v === undefined) ids.set(k, v = vert(X(i), Z(j))); return v; };
     const E = (i, j, i2, j2) => { const k = (j + j2) * (W * 2) + i + i2 + 0.5; let v = ids.get(k); if (v === undefined) { let a = 0, b = 1; const va = sdv[j * W + i]; for (let q = 0; q < 12; q++) { const m = (a + b) / 2, d = s.sd(X(i + (i2 - i) * m), Z(j + (j2 - j) * m)); if ((d < 0) === (va < 0)) a = m; else b = m; } const m = (a + b) / 2; ids.set(k, v = vert(X(i + (i2 - i) * m), Z(j + (j2 - j) * m))); } return v; };
     const segs = new Map();
@@ -252,7 +252,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       for (let a = 0; a < 4; a++) { const b = (a + 1) % 4; if (v[a] < 0) poly.push(P(...c[a])); if ((v[a] < 0) !== (v[b] < 0)) { const e = E(...c[a], ...c[b]); poly.push(e); many++; if (v[a] < 0) from = e; else to = e; } }
       if (poly.length < 3) continue;
       if (poly.length === 4 && !many) { // folded along its better diagonal, or with a point in the middle where the ground bends
-        const y = k => pos[poly[k] * 3 + 1], mid = s.top(X(i + 0.5), Z(j + 0.5)), a = Math.abs(mid - (y(0) + y(2)) / 2), b = Math.abs(mid - (y(1) + y(3)) / 2);
+        const y = k => pos[poly[k] * 3 + 1], mid = top(X(i + 0.5), Z(j + 0.5)), a = Math.abs(mid - (y(0) + y(2)) / 2), b = Math.abs(mid - (y(1) + y(3)) / 2);
         if (Math.min(a, b) > 0.018) { const m = vert(X(i + 0.5), Z(j + 0.5)); for (let k = 0; k < 4; k++) idx.push(m, poly[k], poly[(k + 1) % 4]); continue; } if (b < a) { idx.push(poly[1], poly[2], poly[3], poly[1], poly[3], poly[0]); continue; } }
       for (let a = 1; a < poly.length - 1; a++) idx.push(poly[0], poly[a], poly[a + 1]); if (many === 2) segs.set(from, to); }
     // the edge as closed lines, with the land always on the same side
@@ -467,7 +467,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   // ---------------------------------------------------------------- water, falls, mist
   function pools(C) {
     const all = { buf: {} };
-    for (const v of C.water) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [bx, bz, r] of v.blobs) { x0 = Math.min(x0, v.x + bx - r); x1 = Math.max(x1, v.x + bx + r); z0 = Math.min(z0, v.z + bz - r); z1 = Math.max(z1, v.z + bz + r); } x0 -= 1; z0 -= 1; x1 += 1; z1 += 1; const F = 0.5, nx = Math.ceil((x1 - x0) / F), nz = Math.ceil((z1 - z0) / F), pos = [], nor = [], aW = [], idx = [], ink = C.open && C.areaAt?.(v.x, v.z)?.key === 'moon' ? 1 : 0, id = new Int32Array((nx + 1) * (nz + 1)).fill(-1), sh = new Float32Array((nx + 1) * (nz + 1));
+    for (const v of C.water) { if (v.own) continue; /* it has a picture of its own */ let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [bx, bz, r] of v.blobs) { x0 = Math.min(x0, v.x + bx - r); x1 = Math.max(x1, v.x + bx + r); z0 = Math.min(z0, v.z + bz - r); z1 = Math.max(z1, v.z + bz + r); } x0 -= 1; z0 -= 1; x1 += 1; z1 += 1; const F = 0.5, nx = Math.ceil((x1 - x0) / F), nz = Math.ceil((z1 - z0) / F), pos = [], nor = [], aW = [], idx = [], ink = C.open && C.areaAt?.(v.x, v.z)?.key === 'moon' ? 1 : 0, id = new Int32Array((nx + 1) * (nz + 1)).fill(-1), sh = new Float32Array((nx + 1) * (nz + 1));
       for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) sh[j * (nx + 1) + i] = shoreOf(v, x0 + i * F, z0 + j * F);
       const V = (i, j) => { const k = j * (nx + 1) + i; if (id[k] < 0) { const x = x0 + i * F, z = z0 + j * F, deep = v.land ? v.y - v.land.top(x, z) : 1; id[k] = pos.length / 3; pos.push(x, v.y, z); nor.push(0, 1, 0); aW.push(Math.max(deep, Math.min(0.55, Math.max(0, sh[k]) * 0.35)), sh[k], ink); } return id[k]; };
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * (nx + 1) + i; if (Math.max(sh[k], sh[k + 1], sh[k + nx + 1], sh[k + nx + 2]) < -0.02) continue; const a = V(i, j), b = V(i, j + 1), c = V(i + 1, j + 1), d = V(i + 1, j); idx.push(a, b, c, a, c, d); }
@@ -625,7 +625,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       N.nT.value = t; if (me) N.nMe.value.set(me.x, me.y, me.z); const c = look.camera || cam; if (!c) return; cam = c; eye.setFromMatrixPosition(c.matrixWorld);
       // the picture quality may change while you play: less grass and nearer, without building again
       const name = tierName(); if (name !== live) { live = name; paint(); const L = TIER[name]; far = L.far; lod = L.lod; share = Math.min(1, L.grass / T.grass); fine = T.blades && L.blades; N.nFar.value.set(far * 0.3, far); N.nLod.value = Math.min(1, lod / T.lod); for (const h of herds) { h.dark = h.cast && L.shade > 0; h.near.castShadow = h.dark && !(h.shade && look.shades); h.sum = -1; if (h.lod < 1e8) h.lod = Math.min(T.lod, lod) * h.k; } }
-      const fight = clamp((N.nWide.value.x - 1) / 0.4, 0, 1), reach = far * rests, fn = reach * 0.3, dozen = reach * (0.36 - 0.16 * fight); if (N.nFar.value.y !== reach) N.nFar.value.set(fn, reach); for (const q of cells) { const dx = Math.max(q.x0 - eye.x, 0, eye.x - q.x1), dz = Math.max(q.z0 - eye.z, 0, eye.z - q.z1), d = hypot(dx, dz, Math.max(q.y0 - eye.y, 0, eye.y - q.y1)) /* also far below you, as the blades themselves do */, k = clamp((reach - d) / (reach - fn), 0, 1) * (hush > 1 ? 0.75 : 1.16 - 0.30 * fight), up = eye.y - q.y; q.d = d; q.on = k > (q.grass ? 0 : 0.75); const step = Math.max(4, q.n >> 4); q.count = Math.max(1, Math.min(q.n, Math.ceil(q.n * k * share / step) * step)); // in steps: else the row is written again at every pace
+      const fight = clamp((N.nWide.value.x - 1) / 0.4, 0, 1), reach = far * rests * (1 + .27 * further), fn = reach * 0.3, dozen = reach * (0.36 - 0.16 * fight); if (N.nFar.value.y !== reach) N.nFar.value.set(fn, reach); for (const q of cells) { const dx = Math.max(q.x0 - eye.x, 0, eye.x - q.x1), dz = Math.max(q.z0 - eye.z, 0, eye.z - q.z1), d = hypot(dx, dz, Math.max(q.y0 - eye.y, 0, eye.y - q.y1)) /* also far below you, as the blades themselves do */, k = clamp((reach - d) / (reach - fn), 0, 1) * (hush > 1 ? 0.75 : 1.16 - 0.30 * fight), up = eye.y - q.y; q.d = d; q.on = k > (q.grass ? 0 : 0.75); const step = Math.max(4, q.n >> 4); q.count = Math.max(1, Math.min(q.n, Math.ceil(q.n * k * share / step) * step)); // in steps: else the row is written again at every pace
         { const light = fine && hush <= 1 && d * d + up * up < 7 ? 0 : d > (q.grass ? dozen : dozen / 2) ? 2 : 1; q.light = light; } }
       for (const b of bundles) { const d = hypot(Math.max(b.x0 - eye.x, 0, eye.x - b.x1), Math.max(b.z0 - eye.z, 0, eye.z - b.z1)) / (lod * (TIER[live].soon || 1) * (1 - 0.45 * hush)); for (const s of b.show) s.q.on = d >= s.from && d < s.to; }
       for (const q of isles) { q.far = hypot(Math.max(q.x0 - eye.x, 0, eye.x - q.x1), Math.max(q.z0 - eye.z, 0, eye.z - q.z1)) > (q.far ? far * 1.2 : far * 1.3); for (const s of q.show) s.on = q.far; }
@@ -634,6 +634,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     // for the small games (echo/games/stage.js): this water, and one tree or stone of ours, to stand in a picture of their own
     get water() { return water(); }, kin: (name, lo) => ['', '_leaf'].map(p => ({ geometry: lo && model[name + p + '_lo'] || model[name + p], material: ROCKS[name] && !p ? rock() : leaf() })).filter(q => q.geometry),
     set motes(v) { motes = v; }, set rest(v) { rests = v; }, // SPEED: how much of the usual distance the grass keeps (quiet.js)
+    set reach(v) { further = v; }, // REACH: 0..1, there is room to show the grass further (echo/reach.js)
     set hush(v) { hush = v; }, set hole(v) { N.nHole = v; }, // the round hole of the world
     set brawl(v) { N.nWide.value.set(1 + 0.4 * v, 0.75 + 0.25 * v); }, // PLAY: in a fight a crown before you is gone, and further round you; a quarter of every leaf was still a wall of dots
     // once a picture, with the lens as it is now: the squares you see

@@ -244,7 +244,7 @@ const FRAG = `
   float up = N.y * 0.5 + 0.5; vec3 amb = mix( skDown, skUp, smoothstep( 0.12, 0.85, up ) );
   vec3 shade = skShade * skTint * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh );
   #ifdef SK_SKIN // skin keeps its blood in the shade: peach and rose, never grey
-    shade = mix( shade, vec3( 1.16, 0.83, 0.82 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ) * ( 1.0 - 0.85 * skNight );
+    shade = mix( shade, vec3( 1.07, 0.91, 0.88 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ) * ( 1.0 - 0.85 * skNight );
   #endif
   vec3 sun = skSunCol * mix( 0.93, 1.05, smoothstep( 0.55, 1.0, h ) );
   float edge = smoothstep( 0.25, 0.75, lit ) * smoothstep( 1.0, 0.8, lit ); // the thin warm line where light meets shade
@@ -645,7 +645,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   let plain = null; const daylight = on => { plain = on && open ? { ...Object.fromEntries(Object.keys(share).map(k => [k, 0])), clear: 1 } : null; }; // for a portrait (echo/faces.js): the light of an open field, also when you stand in a cave. time(…, true) makes it so
   function air_(dt, instant) { // all of it together, ten times a second
     let lit = 0; for (const k in share) { share[k] = instant ? goal[k] : calm(share[k], goal[k], dt, 1.1); if (share[k] < 0.002 && !goal[k]) share[k] = 0; lit += share[k] * (AREA[k].night || 0); } for (const k in wet) wet[k] = instant ? aim[k] : calm(wet[k], aim[k], dt, 7);
-    if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; } lightOf(want, day, hour, plain || share, wet, over, overK); const night = day.moon; U.night.value = Math.max(night, lit); // where it is always evening the lamps are on
+    if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; } lightOf(want, day, hour, plain || share, wet, laid ?? over, laid ? laidK : overK); const night = day.moon; U.night.value = Math.max(night, lit, laid === AREA.moon ? laidK : 0); // where it is always evening the lamps are on
     U.rain.value = Math.max(wet.rain, wet.storm) * (1 - 0.6 * (share.moon || 0)) * (1 - (share.demon || 0));
     for (let j = 0; j < AIR.length; j++) { let v = 0; for (const k in share) if (share[k] > 0) v += share[k] * mix(INAIR[k][0][j], INAIR[k][1][j], night); if (j < 3) v *= 1 - 0.8 * U.rain.value; if (j === 1 || j === 2) v *= 1 + 0.9 * wet.breeze; air[AIR[j]] = instant ? v : calm(air[AIR[j]], v, dt, 1.5); }
   }
@@ -660,6 +660,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     storm += dt; if (wet.storm > 0.5 && storm > 15 + (Math.floor(hour * 997) % 11)) { storm = 0; } flash = wet.storm * (storm < 0.5 ? storm * 2 : Math.exp(-(storm - 0.5) * 2.4)) * (storm < 4 ? 1 : 0);
     if ((airT -= dt) < 0) { const m = U.me.value; if (Math.abs(m.x - ox.x) + Math.abs(m.z - ox.z) > 0.4) { ox.x = m.x; ox.z = m.z; walk(m.x, m.z); } air_(0.1 - Math.min(airT, 0), false); airT = 0.1; }
   }
+  let laid = null, laidK = 0; const lay_ = (name, k = 1) => { laid = k > 0 && AREA[name] || null; laidK = laid ? k : 0; air_(0, false); }; // a film: exactly this much of that light, at once and before any tint (echo/snow/film.js)
   function tint(name, k = 0.6) { if (name && AREA[name]) { over = AREA[name]; overTo = k; } else overTo = 0; }
   // ---- who walks in the grass: said again in every picture, the nearest count
   let pressed = 0; function press(x, y, z, r = 0.5) { const m = U.me.value, d = (x - m.x) ** 2 + (z - m.z) ** 2; if (d > 900) return; const l = U.bodies.value; let i = pressed; if (i < BODIES) pressed++; else { let far = d; i = -1; for (let j = 0; j < BODIES; j++) { const q = (l[j].x - m.x) ** 2 + (l[j].z - m.z) ** 2; if (q > far) { far = q; i = j; } } if (i < 0) return; } l[i].set(x, y, z, r); }
@@ -717,9 +718,9 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   // On a phone the light figure throws the shadow of a person: nobody sees the difference, and it is a quarter of the work. What the lens sees
   // is chosen before the shadows are drawn, so for the shadow the two may change places for a moment. figures: the people (people.list)
-  let figures = null; const shades = new Set(), turned = [], fit = sun.shadow.updateMatrices, back = () => { for (const c of turned) { for (const m of c.near) m.visible = true; c.away.visible = false; } turned.length = 0; for (const m of shades) m.visible = false; };
+  let figures = null; const shades = new Set(), turned = [], plates = [], fit = sun.shadow.updateMatrices, back = () => { for (const c of turned) { for (const m of c.near) m.visible = true; c.away.visible = false; } turned.length = 0; for (const m of plates) m.geometry = m.userData.full; plates.length = 0; for (const m of shades) m.visible = false; };
   // shades: meshes that are only there for the shadow (nature.js: the light trees)
-  sun.shadow.updateMatrices = function (l) { for (const m of shades) m.visible = m.count > 0; if (figures && T.name !== 'high') for (const c of figures.values()) if (!c.isFar && c.away && c.near[0]?.visible) { for (const m of c.near) m.visible = false; c.away.visible = true; turned.push(c); } fit.call(this, l); };
+  sun.shadow.updateMatrices = function (l) { for (const m of shades) m.visible = m.count > 0; if (figures && T.name !== 'high') for (const c of figures.values()) { const a = c.armour, u = a?.userData; if (u?.light && a.geometry === u.full) { a.geometry = u.light; plates.push(a); } /* WORN */ if (!c.isFar && c.away && c.near[0]?.visible) { for (const m of c.near) m.visible = false; c.away.visible = true; turned.push(c); } } fit.call(this, l); };
   function setTier(t) {
     T = of(t) || T; const low = T.name === 'low', was = shared.low; shared.low = low; stars.few = low; shadows(); for (const o of own) o.visible = T.outline;
     if (was !== low) { for (const m of mats.values()) m.needsUpdate = true; scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m instanceof Toon) m.needsUpdate = true; }); }
@@ -793,5 +794,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, get fighting() { return !!land; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
+  return { U, toon, outline, sky, sun, hemi, places, time, tint, veil: lay_, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, get fighting() { return !!land; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
 }

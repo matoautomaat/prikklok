@@ -7,6 +7,8 @@ import { build } from './skerry/build.js';
 import { repose } from '../combat/entrance_lands.js'; // ENTRANCE: how it sleeps
 import { createFolk } from './folk.js';
 import { TALES_ON } from './habitat/ground.js';
+import { snowClue } from './rules/snow.js';
+import { WORDS } from './snow/texts.js';
 import { clueOf } from './rules/tales.js'; // the second time you ask, they let something slip
 import { afar, restful } from './cells.js';
 import { createBeach } from './beach.js'; // Coral Beach
@@ -44,7 +46,7 @@ export function createSkerry(X) {
   function offers() {
     if (!told('prints') && hypot(me.x - PRINTS[2][0], me.z - PRINTS[2][1]) < 4.5) { tell('prints'); ui.say(t('sk.prints'), { icon: 'paw', ms: 3400 }); }
     near = null; if (fighting || !p.ground) return;
-    for (const c of crew) { const e = hypot(me.x - c.x, me.z - c.z); if (e < 2.6 && (!near || e < near.d)) near = { id: 'crew', d: e, x: c.x, z: c.z, icon: 'person', label: t('sk.talk'), name: t('sk.crewname'), use() { c.a.play?.('wave', { once: true }); const l = TALES_ON ? clueOf('skerry', store?.state.tales) : [], n = asked++; ui.say(l.length && n % 2 ? t.of(l[(n >> 1) % l.length]) : t(c === crew[0] ? 'sk.crew' : 'sk.crew2'), { icon: 'person', ms: 3800 }); } }; }
+    for (const c of crew) { const e = hypot(me.x - c.x, me.z - c.z); if (e < 2.6 && (!near || e < near.d)) near = { id: 'crew', d: e, x: c.x, z: c.z, icon: 'person', label: t('sk.talk'), name: t('sk.crewname'), use() { c.a.play?.('wave', { once: true }); const l = TALES_ON ? [...(snowClue(store?.state.tales?.snow, store?.now() ?? 0) === 'cage' ? [WORDS.hint_nets] : []), ...clueOf('skerry', store?.state.tales)] : [], n = asked++; if (l[0] === WORDS.hint_nets) store && X.save?.tell('sn.hint'); ui.say(l.length && n % 2 ? t.of(l[(n >> 1) % l.length]) : t(c === crew[0] ? 'sk.crew' : 'sk.crew2'), { icon: 'person', ms: 3800 }); } }; }
   }
   return {
     lair: LAIR, L, get stag() { return S; }, get near() { return near || sands.near; }, get busy() { return sands.busy; }, get view() { return sands.view; }, get word() { return sands.word; }, get pace() { return sands.pace; }, get games() { return sands.games; }, sands, mate: (F, V, dt) => sands.mate?.(F, V, dt), first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),

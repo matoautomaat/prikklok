@@ -52,6 +52,8 @@ export const KITS = {
   trommo: w('close', 2.4, 2.3, ['claw', 2.1, 1.1, 2.6], [0, 3.8, 'H', 'offbeat!', 50, 9], [0, 7, 'L', 'tremor!66', 50, 11]),
   oeli: w('help', 6, 3, ['spit', 2.2, .85, 9.5, 'far'], [0, 8, 'H', 'eyes!', 46, 9], [0, 10, 'L', 'ray!72', 46, 11]),
   sleet: w('ring', 5, 2.6, ['nip', 2, 1.05, 2.9], [1.5, 8, 'H', 'lunge!', 56, 10], [0, 6, 'H', 'whiteout!76', 54, 12]),
+  // MOOGUARD: slow feet, long rests, and nothing small about it: a heavy shove, the great cleave and, from further away, the run
+  mooguard: w('close', 2.9, 1.9, ['shove', 2.6, 1.1, 2.7], [0, 5, 'H', 'cleave!', 78, 9], [1.6, 11, 'S', 'stampede!', 60, 12]),
   lampio: w('help', 5, 2.8, ['spit', 2.1, .85, 9, 'far'], [0, 4, 'H', 'tassel!', 48, 9], [0, 8, 'L', 'tide!78', 48, 11]),
 };
 // The five giants: a list of strings for each of their three parts. Same words. Their light blows are 1.6 times as long.
