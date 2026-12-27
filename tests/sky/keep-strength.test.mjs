@@ -18,7 +18,7 @@ test('the numbers of the yards go evenly from one level to the next, and not for
   assert.ok(strong({ species: 'wickimp' }, 20).max > strong({ species: 'wickimp' }, 20, true).max * 5); assert.equal(strong({ species: 'knell' }, 16).max, strong({ species: 'knell' }, 16, true).max);
 });
 test('a blow without a mark never takes much, however hard the yard is', () => {
-  const F = { horde: { keep: true, level: 19 }, hero: { max: 1000 }, stats: { level: 19 } }, e = id => ({ demon: true, species: 'wickstilt', level: 19, blow: { id } });
+  const F = { horde: { keep: true, level: 19 }, hero: { max: 1000 }, stats: { level: 19 } }, e = id => ({ demon: true, species: 'wickstilt', level: 19, blow: { id, plain: id === 'stab' } });
   assert.equal(mostBy(F, e('stab')), YARD.least * 1000); assert.equal(mostBy(F, e('swing')), YARD.most * 1000); assert.ok(weightOf(F, e('swing')) > weightOf(F, e('stab')) * 2);
 });
 test('the mark of an animal that is no longer in the list is nothing, not an error', () => { // main.js asks with list.get(id) of the one you stood by: a new life got a new id in between

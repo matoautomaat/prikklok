@@ -7,17 +7,17 @@ import { BLOWS } from '../../web/sky/combat/rt_demons.js';
 import { YARDS } from '../../web/sky/echo/rules/keep_places.js';
 import { hall } from './demons_hall.mjs';
 
-const KIT = { halberdier: ['thrust', 'hew', 'reap'], wickcrawl: ['claw', 'pounce', 'spit'], wickstilt: ['stab', 'swing', 'drip'] };
+const KIT = { halberdier: ['thrust', 'hew', 'reap'], wickcrawl: ['rake', 'pounce', 'gob'], wickstilt: ['stab', 'swing', 'drip'] };
 const near = (f, e, far) => { const p = f.player, d = Math.hypot(p.x - e.x, p.z - e.z) || 1; if (d > far) { p.x += (e.x - p.x) / d * .1; p.z += (e.z - p.z) / d * .1; } };
-const blows = (F, id) => { const n = {}; let was = null; return { n, look(f) { const q = f.enemies.find(e => e.species === id)?.blow; if (q && q !== was) (n[q.id] ||= []).push({ t: f.t, marks: q.marks.length }); was = q; } }; };
+const blows = (F, id) => { const n = {}; let was = null; return { n, look(f) { const q = f.enemies.find(e => e.species === id)?.blow; if (q && q !== was) (n[q.id] ||= []).push({ t: f.t, marks: f.warnings.filter(s => q.marks.includes(s)).length }); was = q; } }; };
 
 test('one normal blow each and two red ones, and the red ones wait', () => {
   for (const [id, [plain, ...red]] of Object.entries(KIT)) {
-    assert.ok(BLOWS[plain].normal && red.length === 2 && red.every(k => !BLOWS[k].normal && BLOWS[k].cool >= 8), id);
+    assert.ok(BLOWS[plain].plain && red.length === 2 && red.every(k => !BLOWS[k].plain && BLOWS[k].again >= 8), id);
     const F = hall([{ species: id, z: 5 }]), B = blows(F, id); F.run(60, f => { f.hero.hp = f.hero.max || 1e6; near(f, f.enemies[0], 2.2); B.look(f); });
     const all = Object.values(B.n).flat().length, plains = B.n[plain]?.length || 0; assert.ok(plains / all > .6, `${id}: ${JSON.stringify(Object.fromEntries(Object.entries(B.n).map(([k, v]) => [k, v.length])))}`);
     assert.ok(B.n[plain].every(q => q.marks === 0), id + ' no mark on a normal blow');
-    for (const k of red) for (let i = 1; i < (B.n[k]?.length || 0); i++) assert.ok(B.n[k][i].t - B.n[k][i - 1].t >= BLOWS[k].cool * .88, `${id} ${k}`);
+    for (const k of red) for (let i = 1; i < (B.n[k]?.length || 0); i++) assert.ok(B.n[k][i].t - B.n[k][i - 1].t >= BLOWS[k].again * .88, `${id} ${k}`);
   }
 });
 test('a normal blow lands on who stays in its reach, a dodge does not stop it, walking away does', () => {

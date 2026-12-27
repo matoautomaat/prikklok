@@ -15,7 +15,6 @@ export function createEntry({ flats, sprites, FLAT, SPRITE, drop, shake, ground,
   const dust = (x, y, z, n, wide, colour = '#4a4650') => { for (let i = 0; i < n; i++) { const a = i / n * TAU + random() * .4, d = drop(x + sin(a) * .3, y + .1, z + cos(a) * .3, sin(a) * wide, .8 + random() * 1.6, cos(a) * wide, .07 + random() * .1, colour, .7); d.base = y; } };
   return {
     cue(e) {
-      if (e.type === 'miss') return true;
       if (e.type === 'late') {
         const y = ground(e); if (e.how === 'gate') { if (hall) hall.gate = { x: e.x, z: e.z, open: 3.2 }; shake(.2); }
         for (const q of e.list) if (e.how === 'lava') hot(q.x + (q.out?.[0] || 0) * 1.6, y - 1.2, q.z + (q.out?.[1] || 0) * 1.6, 4, 5, .8);

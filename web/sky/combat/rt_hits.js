@@ -273,16 +273,17 @@ export function chain(F, first, skill, power) {
   }
 }
 
+// s.plain: a normal attack of a monster (rt_plain.js). It has measured its reach itself; no roll, no moment of grace keeps it off, and it gives none either.
 export function hurt(F, s) {
   const h = F.hero, p = F.player, st = F.stats, e = s.source;
-  if (F.result || !e.hp || h.safe || !F.visible(e, p, true)) return false;
+  if (F.result || !e.hp || (s.plain ? h.hidden > 0 || !(h.hp > 0) : h.safe) || !F.visible(e, p, true)) return false;
   // A sideways escape from the locked lane is still perfect if the invulnerable
   // window overlaps contact. Running clear before the dodge earns no bonus.
   // Contact of a charge is the moment the shoulder comes past you, not its start.
-  if (!contains(s, p) && !(h.protection && h.escaped?.includes(s) && (!s.route || beside(s, p)))) return false;
+  if (!s.plain && !contains(s, p) && !(h.protection && h.escaped?.includes(s) && (!s.route || beside(s, p)))) return false;
   if (s.low && p.y - F.floor(p.x, p.z, p.y) > .65) return false;
-  const meta = { from: e, element: s.element, shape: s };
-  if (h.protection) {
+  const meta = { from: e, element: s.element, shape: s, ...(s.plain && { plain: true }) };
+  if (h.protection && !s.plain) {
     if (!h.perfect) {
       h.perfect = h.saved = true; h.dodgeCd *= .36; h.overcharge = Math.max(h.overcharge, 1.4); h.answer = ANSWER.open; charge(F, POINTS.perfect + (F.stats.calm || 0)); // BAG
       const all = e.cue?.marks || [s];
@@ -295,16 +296,16 @@ export function hurt(F, s) {
   let amount = Math.max(1, Math.round(exact));
   // SPELLS: blown away by 29, caught by a blade or the fox, or kept off by the line round you.
   if (h.gust > 0 && s.projectile) return true;
-  h.safe = .48; h.graze = rest(exact - amount);
+  if (!s.plain) h.safe = .48; h.graze = rest(exact - amount);
   if (e.cue?.light && caught(F, amount)) return true;
   raged(F);
   if (!(amount = warded(F, amount, e))) return true;
   const blocked = Math.min(amount, h.shield);
   if (blocked) { h.shield -= blocked; emit(F, 'shield', p, { ...meta, amount: blocked }); }
   if (blocked < amount) {
-    h.hp = Math.max(0, h.hp - amount + blocked); h.flinch = .18 * (1 - st.staggerResist);
+    h.hp = Math.max(0, h.hp - amount + blocked); if (!s.plain) h.flinch = .18 * (1 - st.staggerResist);
     emit(F, 'hurt', p, { ...meta, amount: amount - blocked });
-    jolted(F, amount - blocked); shaken(F, e); // BEAT
+    if (!s.plain) { jolted(F, amount - blocked); shaken(F, e); } // BEAT
     if (!h.hp && st.perk === 'phoenix' && !h.revived) {
       h.revived = true; h.hp = Math.ceil(h.max * .4); h.safe = 2;
       emit(F, 'heal', p, { amount: h.hp, element: 'fire' });

@@ -19,11 +19,11 @@ Who stands on a yard follows from its **level** (`web/sky/echo/rules/keep_groups
 ## The three that live only here
 | | how it moves | normal blow | red mark (at most two, with a pause) |
 |---|---|---|---|
-| **Tallow Crawler** 蜡爬魔 | a body of candle wax on four long arms, low and quick, comes out of the lava | claw | pounce (8 s), spit (12 s) |
+| **Tallow Crawler** 蜡爬魔 | a body of candle wax on four long arms, low and quick, comes out of the lava | rake | pounce (8 s), gob (12 s) |
 | **Cage Stilter** 锁笼高跷魔 | thin, on two iron poles, its head a cage with a fire; far steps, turns slowly | stab | swing: a ring, safe right under it (9 s); burning drops (13 s) |
 | **Ash Halberdier** 灰烬戟卫 | the heavy guard from the 3D workshop | thrust | hew (12 s), sweep (17 s) |
 
-The rows are in `web/sky/combat/rt_castle.js`, the shapes in `art/sky/forge/made/`, the movement in `web/sky/echo/beasts/`. A **normal blow** has no mark and lands when you are in range. It is a stand-in until the shared rule for normal blows is there; then `B.normal` in `rt_demons.js` goes over to it.
+The rows are in `web/sky/combat/rt_castle.js`, the shapes in `art/sky/forge/made/`, the movement in `web/sky/echo/beasts/`. A **normal blow** has no mark and lands when you are in range. That is the shared rule of all ordinary monsters (`rt_plain.js`; `plain: true` in `BLOWS`). How hard it hits in a yard: `YARD.plain` in `rt_beat.js`.
 
 ## For who changes something
 - Late arrivals: `web/sky/combat/rt_late.js` (rules, the service plays them again), `web/sky/combat/view_entry.js` (picture), `web/sky/echo/demon/dens.js` and `web/sky/echo/keep/pieces_den.js` (the iron mouth and the perch).

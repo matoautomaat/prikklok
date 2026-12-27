@@ -53,7 +53,7 @@ export function combatFraming() {
 export function threat(F, near = 12) {
   let best = null, soon = Infinity;
   for (const e of F.enemies) {
-    const q = e.cue; if (!q || e.hp <= 0 || !(q.duration > q.t)) continue;
+    const q = e.cue; if (!q || q.plain /* no red: no need to look */ || e.hp <= 0 || !(q.duration > q.t)) continue;
     const left = q.duration - q.t, d = Math.hypot(e.x - F.player.x, e.z - F.player.z);
     if (d < near && left < soon) { soon = left; best = e; }
   }
