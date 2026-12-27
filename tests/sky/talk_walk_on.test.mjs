@@ -12,3 +12,6 @@ test('she walks with you: the question ends seven metres on, as "you walked on"'
 test('she stands still and you stay: the question stays, and a tap answers it', async () => {
   const { layer, K } = make(), a = K.ask({ x: 1, y: 0, z: 1 }, ['Shall we?', '走吗?'], [['Yes', '好'], ['No', '不']]); for (let i = 0; i < 100; i++) K.update(.016); assert.equal(K.asks, true); layer.kids.at(-1).kids[1].onclick({ stopPropagation() {} }); assert.equal(await a, false);
 });
+test('three answers give their number, two give yes or no', async () => {
+  const { layer, K } = make(), who = { x: 1, y: 0, z: 1 }, l = ['a', 'b']; for (const i of [0, 1, 2]) { const a = K.ask(who, l, [l, l, l]); layer.kids.at(-1).kids[i].onclick({ stopPropagation() {} }); assert.equal(await a, i); } for (const i of [0, 1]) { const a = K.ask(who, l, [l, l]); layer.kids.at(-1).kids[i].onclick({ stopPropagation() {} }); assert.equal(await a, i === 0); }
+});
