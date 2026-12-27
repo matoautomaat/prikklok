@@ -36,6 +36,7 @@ import { SKILLS } from './rt_skills.js';
 import { RATE } from './sound_wave.js';
 import { alive, cutOf } from './finale_alive.js'; // FULL: he lives on
 import { createTrack, clockOf, filmOf } from './finale_track.js'; // one recorded track for a whole film: assets/ult/f<id>.mp3. slow: [[from, to, speed], ...] in a film: its slow parts, equally long at every frame rate, and where its track is when the film begins late. lead: .23 = its track begins that many seconds after the film
+import { filmLight } from '../echo/film_light.js'; // FILM WEIGHT
 
 const { sin, cos, min, max, PI, hypot, atan2, abs } = Math, V = () => new T.Vector3(), LAYER = 21, SKIP = 1.5, JOIN = 5 /* until this second of a friend's film its track may still join in */, UP = new T.Vector3(0, 1, 0);
 const EASE = { soft: smooth, line: x => x, in: x => x * x, out: x => 1 - (1 - x) * (1 - x) };
@@ -131,7 +132,7 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
     begin(id, o, done) {
       if (going) return false; const def = defs.get(id); if (!def || !o.e) { load(id); return false; } making = o;
       const S = stage(def, o), B = at_(o.e, o); S.mesh = S.brush; S.dist = max(2.5, hypot(o.e.x - o.p.x, o.e.z - o.p.z)); const tall = B?.h ? B.h * B.size / B.tall : 3; S.foe.tall = max(1.6, o.tall || tall); S.foe.k = clamp(S.foe.tall / 7, .32, 1.7);
-      if (B?.root) S.foe.p.set(B.root.position.x, o.e.y, B.root.position.z); S.dist = max(S.dist, hypot(S.foe.p.x - o.p.x, S.foe.p.z - o.p.z)); space.position.set(o.p.x, o.p.y + 60, o.p.z);
+      if (B?.root) S.foe.p.set(B.root.position.x, o.e.y, B.root.position.z); S.dist = max(S.dist, hypot(S.foe.p.x - o.p.x, S.foe.p.z - o.p.z)); space.position.set(o.p.x, o.p.y + 60, o.p.z); space.userData.light = filmLight(o.me); /* FILM WEIGHT */
       S.t = S.was = o.late ? def.late || 0 : 0; lens.fov = w.camera.fov; lens.layers = w.camera.layers.mask; S.low = w.tier === 'low' || settings.particles === 'low'; let it = null; try { it = def.make(S); } catch (e) { console.error('sky: a film', e); S.kit.dispose(); S.space.removeFromParent(); S.near.removeFromParent(); making = null; return false; } S.space.traverse(m => { m.layers.set(LAYER); m.userData.always = true; /* never left out: echo/unseen.js */ }); S.near.traverse(m => { m.userData.always = true; });
       going = { S, it, done, o, real: 0, clock: performance.now(), shot: null, cut: o.live ? cutOf(def) : Infinity, end: null, down: false, ahead: min(5, max(0, o.since || 0)) }; going.heard = clockOf(S.t + going.ahead, def.slow); if (!track.start(id, going.heard - (def.lead || 0), !S.speed) && o.own === false) track.unpack(id); /* the film of a friend comes unasked: its track is on its way, and joins in below */ now = { def, S, get t() { return S.t; } }; veil(true, S); root.classList.add('rt-film'); box.classList.add('on'); audio?.dim?.(.35, .3); if (o.own !== false) audio?.speak?.say?.(id); making = null; rest(); return true;
     },
