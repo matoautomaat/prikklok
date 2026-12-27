@@ -1,7 +1,7 @@
 // WOLKENTUIN, the long road to Ashyoke: the rocks you push and the gates they open. Pure, no picture (tests/sky/cow_road.test.mjs). Ground: places/peak_road.js.
 //   const R = createRocks(C.cow, { WITH })      R.update(dt, me, { stick, others, pet })     R.open(gate), R.home(gate)     R.done -> [gate, gate]
 //     me, others: { x, y, z } (me also .ground);  stick: { x, z } where your thumb goes;  pet: true once you gave your animal the sign
-//     R.heard: what happened since the last time, [{ k: 'move' | 'stop' | 'mouth' | 'open' | 'block' | 'home', rock?, gate? }]
+//     R.heard: what happened since the last time, [{ k: 'move' | 'stop' | 'mouth' | 'open' | 'block' | 'side' | 'home', rock?, gate? }]
 // Alone: three rocks, each in its own groove, forward and back. One that lies in its mouth stays there. Nobody can get it stuck, for a rock only ever stands in the way of one
 // that has to come after it. Walk away without finishing and after a while they stand where they stood.
 // Two: a rock goes no further than AHEAD of the other one, and rolls back when nobody pushes. How far the other one's rock is, is where he stands behind it: every phone
@@ -16,9 +16,11 @@ export function leans(r, q, stick) {
   if (!(q.y < 1.2 && q.y > -.6) || !stick) return 0; const c = placeOf(r), [a, b, s, w] = r.ax === 'x' ? [q.x - c.x, q.z - c.z, stick.x, stick.z] : [q.z - c.z, q.x - c.x, stick.z, stick.x];
   if (abs(b) > HALF + .1 || abs(a) > HALF + YOU + .22 || abs(a) < HALF - .1 || abs(s) < .35 || abs(s) < abs(w) * .8 || sign(s) === sign(a)) return 0; return sign(s) * sign(r.to);
 }
+// somebody leans on it from its side: across the groove it never goes, and that has to be felt
+export const across = (r, q, stick) => !!stick && !leans(r, q, stick) && !!leans({ ...placeOf(r), at: 0, ax: r.ax === 'x' ? 'z' : 'x', to: 1 }, q, stick);
 const hits = (a, b, at) => { const p = placeOf({ ...a, at }), q = placeOf(b), g = 2 * HALF + .04; return abs(p.x - q.x) < g && abs(p.z - q.z) < g; };
 export function createRocks(cow, { WITH: how = WITH } = {}) {
-  const { rocks, gates } = cow, done = gates.map(() => false), heard = [], solo = rocks.filter(r => !r.duo), duo = rocks.filter(r => r.duo), near = [0, 0]; let T = 0, last = -99, pal = null, home = false, hand = null;
+  const { rocks, gates } = cow, done = gates.map(() => false), heard = [], solo = rocks.filter(r => !r.duo), duo = rocks.filter(r => r.duo), near = [0, 0]; let T = 0, last = -99, side = -99, pal = null, home = false, hand = null;
   for (const r of rocks) Object.assign(r, { at: 0, on: 0, lock: false, end: -99, was: 0, still: 9 }); for (const g of gates) g.s.gone = false;
   const news = (k, o) => heard.push({ k, ...o }), len = r => abs(r.to), share = r => abs(r.at) / len(r);
   function open(i, quiet) { if (done[i]) return; done[i] = true; gates[i].s.gone = true; for (const r of rocks) if (r.gate === i) { r.at = r.to; r.lock = true; r.on = 0; } if (!quiet) news('open', { gate: i }); }
@@ -30,6 +32,7 @@ export function createRocks(cow, { WITH: how = WITH } = {}) {
     home(i) { for (const r of rocks) if (r.gate === i && !done[i]) { r.at = 0; r.lock = false; } },
     update(dt, me, { stick, others = [], pet = false } = {}) {
       T += dt; const mine = !done[1] || !done[0] ? rocks.find(r => !r.lock && !done[r.gate] && leans(r, me, stick)) : null, way = mine ? leans(mine, me, stick) : 0; hand = mine && way > 0 ? (mine.ax === 'x' ? sign(mine.to) * Math.PI / 2 : mine.to > 0 ? 0 : Math.PI) : null; /* which way you push: for the lens */ if (mine) { const c = placeOf(mine), b = mine.ax === 'x' ? 'z' : 'x', w = stick[b] || 0, k = CLING * dt * (abs(w) > .8 ? 0 : 1); me[b] += clamp(c[b] - me[b], -k, k); if (k && 'vx' in me) me['v' + b] = 0; } // a thumb is never straight: while you push you stay behind the middle of it
+      if (!mine && T - side > 1.4) { const r = rocks.find(r => !r.lock && !done[r.gate] && across(r, me, stick)); if (r) { side = T; news('side', { rock: r }); } }
       for (const r of rocks) { r.still += dt; r.on = 0; }
       gates.forEach((g, i) => { if (done[i]) return; const all = [me, ...others], q = i ? cow.hall : cow.court; if (all.some(o => hypot(o.x - q.x, o.z - q.z) < 26)) near[i] = T; else if (T - near[i] > REST && rocks.some(r => r.gate === i && r.at)) { this.home(i); news('home', { gate: i }); } });
       // ---- alone

@@ -84,3 +84,14 @@ test('nobody is ever locked in: from the inside each gate opens, from the outsid
   assert.deepEqual(open(-68, -14), [false, false]); assert.deepEqual(open(-196.6, 35), [false, false], 'the court of the three rocks'); assert.deepEqual(open(-207, 24), [true, false], 'the forge'); assert.deepEqual(open(-199.2, -24.6), [true, false], 'behind a rock of the hall');
   assert.deepEqual(open(-215, -30), [true, false], 'before the last gate'); assert.deepEqual(open(-222, -30), [true, true], 'where a lost fight puts you'); assert.deepEqual(open(-248, -30), [true, true]);
 });
+
+test('leaning on a rock from its side is heard, and it stays where it is', () => {
+  const C = course(), R = createRocks(C.cow);
+  for (const r of C.cow.rocks) { const c = placeOf(r), side = r.ax === 'x' ? { x: c.x, z: c.z + HALF + .4 } : { x: c.x + HALF + .4, z: c.z }, stick = r.ax === 'x' ? { x: 0, z: -1 } : { x: -1, z: 0 }; R.heard.length = 0;
+    for (let i = 0; i < 60; i++) R.update(1 / 60, { ...side, y: 0, ground: true }, { stick }); assert.equal(R.heard.filter(h => h.k === 'side').length, 1, 'once, not sixty times'); assert.equal(R.heard[0].rock, r); assert.ok(abs(r.at) < 1e-9);
+    R.heard.length = 0; for (let i = 0; i < 120; i++) R.update(1 / 60, { ...behind(r), y: 0, ground: true }, { stick: r.ax === 'x' ? { x: sign(r.to), z: 0 } : { x: 0, z: sign(r.to) } }); assert.ok(!R.heard.some(h => h.k === 'side'), 'pushing it on is no push from the side'); }
+});
+test('on the long road the picture never turns by itself for the animal beside you; elsewhere it does', async () => {
+  const { beside } = await import('../../web/sky/echo/reach.js'), C = course(), turned = x => { const cam = { yaw: 0, hands: 0 }, p = { x, y: 0, z: 0, vx: 0, vz: 0, ground: true }; for (let i = 0; i < 90; i++) beside(cam, p, 1 / 60, { x: x + .3, z: 2 }, { C }); return abs(cam.yaw); };
+  assert.equal(turned(-207), 0); assert.equal(turned(-100), 0); assert.ok(turned(-60) > .2);
+});

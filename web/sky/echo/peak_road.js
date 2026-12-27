@@ -66,6 +66,8 @@ export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
   function news() {
     for (const h of R.heard.splice(0)) {
       if (h.k === 'mouth') { play('land_stone', { vol: 1, at: at(h.rock), reach: 30 }); const q = placeOf(h.rock); w.fx?.burst?.('dust', q.x, .2, q.z, { n: 9, scale: 1.8 }); X.feel?.tick?.(24); }
+      if (h.k === 'side' || h.k === 'block') { const q = placeOf(h.rock); play('land_stone', { vol: .5, pitch: .75, at: at(h.rock), reach: 20 }); w.fx?.burst?.('dust', q.x, .1, q.z, { n: 4, scale: 1 }); X.feel?.tick?.(12); }
+      if (h.k === 'side' && T > quiet) { quiet = T + 6; ui.say(t('pk.rock.side'), { icon: 'paw', ms: 2600 }); }
       if (h.k === 'block' && T > quiet) { quiet = T + 6; ui.say(t(h.rock.duo ? 'pk.two.wait' : 'pk.rock.block'), { icon: 'paw', ms: 2600 }); }
       if (h.k === 'open') { play('hornleaf', { vol: 1, at: [cow.gates[h.gate].x, 2, cow.gates[h.gate].z], reach: 40 }); tell('cow' + (h.gate + 1)); ui.say(t(h.gate ? 'pk.gate3' : 'pk.gate2'), { icon: 'paw', ms: 3600 }); if (h.gate) { home(); setTimeout(() => { if (!gone) ui.say(t('pk.chain'), { icon: 'rope', ms: 4200 }); }, 5200); } }
     }
