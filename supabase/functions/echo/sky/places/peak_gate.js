@@ -24,18 +24,19 @@ export const THINGS = { // name: [[x, z, yaw], ...]; what stands about, against 
   brazier: [[...beside(-5, 3.4), 0], [...beside(4.6, 3), 0], [-56.6, 32.6, 0], [-64.6, 20.4, 0]],
   stone: [[-50.3, 20.6, 2.1]],
 };
-const TOP = 10; // nobody gets over it with two jumps and an umbrella: the wall goes on above the points of the palisade
+const WALL = 1.32, TOP = 10; // nobody gets over it with two jumps and an umbrella: the wall goes on above the points of the palisade
 const SOLID = { outpost: [.55, 5], rack: [1.1, 2], heap: [1.15, 1.2], banner: [.2, 5], brazier: [.6, 1.4], stone: [1, 3.2] }; // round: how wide, how high
 export function hornedGate(C, K) {
   for (const [x, z, r] of FLOORS) K.cyl(x, 0, z, r, { look: 'none', h: 2.6 });
   const wall = (x, z, yaw, half, thick, o = {}) => K.box(x, TOP, z, half, thick, { look: 'none', h: TOP + .4, yaw, turns: true, ...o });
   for (const [x, z, yaw, k] of FENCE) wall(x, z, yaw, 1.5 * k, .3);
-  for (const s of [-1, 1]) { const [x, z] = beside(s * 3.6, 0); K.box(x, TOP, z, .92, .8, { look: 'none', h: TOP + .4, yaw: YAW, turns: true }); }
+  for (const s of [-1, 1]) { const [x, z] = beside(s * 3.6, 0); K.box(x, TOP, z, .92, .8, { look: 'none', h: TOP + .4, yaw: YAW, turns: true }); wall(...beside(s * 4.01, 0), YAW, WALL, .3, { lens: false }); }
   for (const k in SOLID) for (const [x, z] of THINGS[k]) K.cyl(x, SOLID[k][1], z, SOLID[k][0], { look: 'none', h: SOLID[k][1] + .3 });
   for (const [x, z, yaw] of THINGS.platform) K.box(x, 3.3, z, 1.7, 1.6, { look: 'none', h: 3.6, yaw, turns: true });
-  // Not one of the leaves is wide enough to count as a wall in a fight (camera.js: big): there an open and a shut gate are the same, here and on the server
-  const shut = o => ({ look: 'none', h: TOP + .2, turns: true, gone: true, name: 'horn', ...o }), leaf = s => { const [x, z] = beside(s * 1.34, -.2); return K.box(x, TOP, z, 1.3, .22, shut({ yaw: YAW })); };
-  const leaves = [leaf(-1), leaf(1)], wicket = K.box(WICKET.x, TOP, WICKET.z, 1.3, .25, shut({ yaw: WICKET.yaw }));
+  // In a fight only what is wider than 1.3 counts as a wall (camera.js: big). So the leaves are, and beside each pier stands a wall as thin as the palisade: nobody walks or strikes
+  // through the shut gate. Whether it was shut goes along with the fight (profile_record.js: shut), so the service plays it with the same walls.
+  const shut = o => ({ look: 'none', h: TOP + .2, turns: true, gone: true, lens: false, name: 'horn', ...o }), leaf = s => { const [x, z] = beside(s * 1.34, -.2); return K.box(x, TOP, z, WALL, .22, shut({ yaw: YAW })); };
+  const leaves = [leaf(-1), leaf(1)], wicket = K.box(WICKET.x, TOP, WICKET.z, WALL, .25, shut({ yaw: WICKET.yaw }));
   K.path(1.7, [-42.6, 18.4], [-47, 22.4], [-52.4, 24.7]);
   const live = (id, x, z, r, slots, more) => C.homes.push({ id, area: 'crags', x, y: 0, z, r, slots, kind: 'grass', herd: 'mooguard', fierce: true, ...more }); // own names: nobody else is counted again
   live('pk_horncamp', CAMP.x, CAMP.z, CAMP.r, 2); { const [x, z] = beside(0, 4.2); live('pk_horngate', x, z, 3, 3, { posts: POSTS }); }

@@ -6,8 +6,11 @@ import { YARD } from '../../web/sky/places/peak.js';
 import { GATE, POSTS, FLOORS, beside } from '../../web/sky/places/peak_gate.js';
 import { createRule, inside, KEEP, AWAY } from '../../web/sky/echo/peak_gate.js';
 import { makeCourse as serverCourse } from '../../supabase/functions/echo/sky/places/peak.js';
-import { big } from '../../web/sky/camera.js';
+import { big, clear } from '../../web/sky/camera.js';
+import { combatGround } from '../../web/sky/combat/profile_ground.js';
 import { floorAt } from '../../web/sky/sim.js';
+import { createWild } from '../../web/sky/echo/wild.js';
+import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 const { hypot, sin, cos } = Math, H = C.horn, doors = [...H.leaves, H.wicket], home = C.homes.find(h => h.id === 'pk_horngate'), road = [-46, 21], yard = `${YARD.x},${YARD.z}`, court = '-60,12';
 
 test('shut: from the road you reach the camp and the court but not the yard, on foot or with two jumps and the umbrella', () => {
@@ -23,16 +26,40 @@ test('the yard, the floor, his stand and the start of the path are where they we
 test('the guards stand before the gate, on free ground, left, right and between', () => {
   assert.equal(POSTS.length, home.slots); for (const [x, z] of POSTS) { assert.ok(stand(x, z) !== null && Math.abs(stand(x, z)) < .1); assert.ok(!inside({ x, y: 0, z })); assert.ok(hypot(x - GATE.x, z - GATE.z) < 6); } for (let i = 0; i < 3; i++) for (let k = 0; k < i; k++) assert.ok(hypot(POSTS[i][0] - POSTS[k][0], POSTS[i][1] - POSTS[k][1]) > 2.4);
 });
-test('a fight has the same walls with the gate open or shut, here and on the server', () => {
-  for (const s of doors) assert.ok(!big(s)); const S = serverCourse({ level: 1 }); S.late(); assert.equal(S.seed, C.seed); assert.equal(S.solids.length, C.solids.length); assert.deepEqual(S.homes, C.homes.map(h => { const { closed, ...q } = h; return q; }));
+test('in a fight the shut gate, its piers and the palisade are walls for everybody: nobody walks, strikes or looks through them, and the open gate lets you through', () => {
+  const { visible, floor } = combatGround(C), at = (r, f) => { const [x, z] = beside(r, f); return { x, y: 0, z }; };
+  const walk = () => { const s = new Set(['-60,12']), todo = [[-60, 12]]; let through = 0, over = 0; while (todo.length) { const [x, z] = todo.pop(); for (const [dx, dz] of [[.25, 0], [-.25, 0], [0, .25], [0, -.25]]) { const X = x + dx, Z = z + dz, k = X + ',' + Z; if (s.has(k) || X < -74 || X > -48 || Z < -14 || Z > 20 || !(Math.abs(floor(X, Z, 0)) < .42) || !visible({ x, y: 0, z }, { x: X, y: 0, z: Z })) continue; s.add(k); todo.push([X, Z]); if (inside({ x: X, y: 0, z: Z })) through++; if (X > -51.8) over++; } } return { through, over, all: s.size }; };
+  shut(true); const a = walk(); assert.ok(a.all > 1500, a.all + ' places in the court'); assert.equal(a.through, 0, 'through the shut gate'); assert.equal(a.over, 0, 'through the palisade');
+  for (let r = -5; r <= 5; r += .1) for (const q of [-1.5, 0, 1.5]) assert.ok(!visible(at(r, 2.2), at(r + q, -2.4)), 'seen through at ' + r.toFixed(1));
+  shut(false); const b = walk(); assert.ok(b.through > 500, b.through + ' places in the yard'); assert.ok(visible(at(0, 3), at(0, -3))); for (const s of doors) assert.ok(big(s));
+  const S = serverCourse({ level: 1 }); S.late(); assert.equal(S.seed, C.seed); assert.equal(S.solids.length, C.solids.length); assert.deepEqual(S.homes, C.homes.map(h => { const { closed, ...q } = h; return q; }));
 });
 
 const rig = (o = {}) => { const me = { x: -46, y: 0, z: 21 }, list = new Map(), t = { beaten: false, friend: false, fight: false }, put = k => list.set('g' + k, { id: 'g' + k, home, wild: { slot: k } }); C.wilds = () => list; if (!o.none) for (let k = 0; k < 3; k++) put(k); const R = createRule(C, { me, beaten: () => t.beaten, friend: () => t.friend, fighting: () => t.fight }); const run = s => { for (let i = 0; i < s * 10; i++) R.update(.1); }; list.set('else', { home: C.homes[0], wild: { slot: 0 } }); return { me, list, t, put, R, run }; };
+test('the lens of a fight looks through the shut gate, so with your back against it you still see the fight; the rules never do', () => {
+  shut(true); const look = r => { const [ax, az] = beside(r, 3), [bx, bz] = beside(r, -4); return clear(C, ax, 1, az, bx, 3, bz); };
+  for (const r of [-1.9, -.6, .6, 1.9]) { assert.ok(look(r) < 1, `a blow goes through at ${r}`); clear.tight = true; const free = look(r); clear.tight = false; assert.equal(free, 1, `the lens stops at ${r}`); } shut(false);
+});
 test('it is shut while they stand and opens when the last has fallen; one by one is good too', () => {
   const g = rig(); g.run(60); assert.ok(!g.R.open && doors.every(s => !s.gone)); g.list.delete('g0'); g.run(5); assert.ok(!g.R.open); g.list.delete('g1'); g.run(5); assert.ok(!g.R.open); assert.equal(g.R.fallen, 2); g.list.delete('g2'); g.run(1); assert.ok(g.R.open && doors.every(s => s.gone)); assert.equal(g.R.why, 'fallen'); g.R.free();
   const q = rig(); q.run(1); q.list.delete('g0'); q.run(100); q.put(0); q.run(1); q.list.delete('g1'); q.run(100); q.put(1); q.list.delete('g2'); q.run(1); assert.ok(q.R.open, 'one that came back meanwhile has fallen all the same'); q.R.free();
   const n = rig(); n.run(1); for (let k = 0; k < 3; k++) { n.put(k); n.list.get('g' + k).rest = 15; } n.run(1); assert.ok(n.R.open, 'their next life is on the list at once, but not there yet'); n.R.free();
   const w = rig(); w.run(1); w.list.delete('g0'); w.run(1); w.put(0); w.run(KEEP + 5); w.list.delete('g1'); w.run(1); w.put(1); w.run(1); w.list.delete('g2'); w.run(1); assert.ok(!w.R.open, 'too long ago'); w.R.free();
+});
+test('the next six minutes begin in the middle of the fight: who has fallen has fallen, and who got away with his life still stands', () => {
+  const o = k => ({ id: 'n' + k, home, wild: { slot: k }, B: null, rest: 0 }), begin = () => { const g = rig(); g.run(1); for (let k = 0; k < 3; k++) { g.list.get('g' + k).inCombat = true; g.list.get('g' + k).B = {}; } g.run(5); for (let k = 0; k < 3; k++) g.list.set('n' + k, o(k)); g.run(5); assert.ok(!g.R.open); return g; };
+  const g = begin(); for (let k = 0; k < 3; k++) g.list.delete('g' + k); g.run(.2); assert.ok(g.R.open); assert.equal(g.R.why, 'fallen'); assert.ok(home.closed()); g.R.free();
+  const l = begin(); l.list.delete('g0'); for (const k of ['g1', 'g2']) l.list.get(k).inCombat = false; l.run(1); assert.equal(l.R.fallen, 1); l.list.delete('g1'); l.list.delete('g2'); l.run(20); assert.ok(!l.R.open, 'two only walked home'); assert.equal(l.R.fallen, 1); l.R.free();
+});
+test('the real animals of the land: their places are taken again only after a rest, also when the next six minutes began in the fight', () => {
+  const B = () => ({ r: .6, h: 2, root: { position: {}, rotation: {}, visible: true }, place() { return this; }, walk() {}, do() {}, mood() {}, lookAt() { return this; }, glow() { return this; }, fade() { return this; }, scale() {} }), me = { x: -56, y: 0, z: 13, vx: 0, vz: 0 };
+  let now = 20000 * 86400000; while (wildsAt(now, C.homes).find(w => w.home === home.id).id.split('.').pop() === wildsAt(now + 12000, C.homes).find(w => w.home === home.id).id.split('.').pop()) now += 1000; // twelve seconds before the next six minutes
+  const W = createWild({ C, W: { ev: [] }, w: { tier: 'low', camera: null, fx: { burst() {} }, scene: { add() {}, remove() {} } }, beasts: { ready: () => true, load: () => Promise.resolve(), free() {}, make: B }, me, sky: () => ({ phase: 'noon', weather: 'clear' }) }), R = createRule(C, { me });
+  const run = s => { for (let i = 0; i < s * 30; i++) { now += 1000 / 30; if (i % 30 === 0) W.set(wildsAt(now, C.homes)); W.update(1 / 30, now / 1000); R.update(1 / 30); } }, there = () => [...W.list.values()].filter(o => o.home === home && o.B);
+  const real = Date.now; Date.now = () => now; try {
+    run(6); const l = there(); assert.equal(l.length, 3); for (const o of l) { o.inCombat = true; o.held = true; } run(20); assert.ok(!R.open); assert.equal([...W.list.values()].filter(o => o.home === home).length, 6, 'the next three are on the list, so this says something'); assert.equal(there().length, 3);
+    for (const o of l) W.fell(o.wild.id); run(.1); assert.ok(R.open); assert.equal(R.why, 'fallen'); for (const o of W.list.values()) if (o.home === home) assert.ok(o.rest > 10); run(60); assert.equal(there().length, 0, 'they stand there again at once');
+  } finally { Date.now = real; R.free(); W.dispose(); }
 });
 test('once open it stays open, and they come back later, but never into the back of who is inside', () => {
   const g = rig(); assert.ok(!home.closed()); g.run(1); for (let k = 0; k < 3; k++) g.list.delete('g' + k); g.run(1); assert.ok(home.closed()); g.run(AWAY + 5); assert.ok(!home.closed()); Object.assign(g.me, { x: YARD.x, z: YARD.z }); assert.ok(home.closed()); Object.assign(g.me, { x: -46, z: 21 }); g.t.fight = true; assert.ok(home.closed()); g.t.fight = false; for (let k = 0; k < 3; k++) g.put(k); g.run(60); assert.ok(g.R.open); g.R.free(); assert.equal(home.closed, undefined);

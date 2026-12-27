@@ -12,18 +12,19 @@ const { sin, cos, PI, hypot, max, min, floor, abs } = Math, TAU = PI * 2, some =
 // three has fallen (within KEEP seconds; one that came back meanwhile does not count), for who stands inside, whichever way he came, for who has beaten the
 // warlord before, and when a friend fights him. After that the guards come back, but not at once, and never while you are inside or he fights.
 export const KEEP = 300, AWAY = 150;
-export const inside = p => { if (p.y > 12 || p.y < -4 || p.x > -52.6 /* the road runs right along the palisade */) return false; const dx = p.x - GATE.x, dz = p.z - GATE.z, f = dx * sin(GATE.yaw) + dz * cos(GATE.yaw); return hypot(p.x - YARD.x, p.z - YARD.z) < YARD.r + .4 || f < -.7 && f > -9 && hypot(p.x + 55.6, p.z + 1.2) < 4.7; };
+export const inside = p => { if (p.y > 12 || p.y < -4 || p.x > -52.6 /* the road runs right along the palisade */) return false; const dx = p.x - GATE.x, dz = p.z - GATE.z, f = dx * sin(GATE.yaw) + dz * cos(GATE.yaw); return hypot(p.x - YARD.x, p.z - YARD.z) < YARD.r + .4 && !(p.x > -64.7 && p.z > .1 + (p.x + 61.9) * .407 /* the corner beside the left pier lies in his circle, but on this side of the palisade */) || f < -.7 && f > -9 && hypot(p.x + 55.6, p.z + 1.2) < 4.7; };
 export function createRule(C, { me, beaten = () => false, friend = () => false, fighting = () => false }) {
-  const home = C.homes.find(h => h.id === 'pk_horngate'), stood = [false, false, false], fell = [-1e9, -1e9, -1e9]; let T = 0, open = false, since = -1e9, why = '', none = 0, met = false;
+  const home = C.homes.find(h => h.id === 'pk_horngate'), stood = [false, false, false], fell = [-1e9, -1e9, -1e9]; let T = 0, open = false, since = -1e9, why = '', none = 0, met = false; const fought = [null, null, null];
   const go = w => { if (open) return; open = true; why = w; since = T; for (const s of [...C.horn.leaves, C.horn.wicket]) s.gone = true; };
   for (const s of [...C.horn.leaves, C.horn.wicket]) s.gone = false;
   home.closed = () => open && (T - since < AWAY && why === 'fallen' || inside(me) || fighting() || friend()); // echo/wild.js asks this before one of them comes back
   return {
     get open() { return open; }, get why() { return why; }, get fallen() { return fell.filter(t => T - t < KEEP).length; },
     update(dt) {
-      T += dt; if (open) return; const list = C.wilds?.(); if (fighting()) return; if (list) for (const o of list.values()) if (o.inCombat) return; // never in the middle of a fight: the service plays it again with the gate as it was when it began
+      T += dt; if (open) return; const list = C.wilds?.(); if (fighting()) return; let busy = false; if (list) for (const o of list.values()) if (o.inCombat) { busy = true; if (o.home === home) fought[o.wild.slot] = o; } if (busy) return; // never in the middle of a fight: the service plays it again with the gate as it was when it began
       if (list?.size) {
         const now = [false, false, false]; for (const o of list.values()) if (o.home === home && !(o.won && o.lent) && (o.B || !(o.rest > 0)) /* its next life is on the list at once, but still on its way */) now[o.wild.slot] = met = true;
+        for (let k = 0; k < 3; k++) { const o = fought[k]; if (!o) continue; fought[k] = null; if (![...list.values()].includes(o)) { fell[k] = T; stood[k] = false; met = true; } } // who was in the fight and is gone has fallen, also when the next six minutes had already put a new one on the list for his place
         for (let k = 0; k < 3; k++) { if (stood[k] && !now[k]) fell[k] = T; stood[k] = now[k]; }
         none = now.some(Boolean) ? 0 : none + dt; if (fell.every((t, k) => T - t < KEEP || !now[k] && none > 0) && met || none > 3) return go('fallen'); // none at all: they fell just before you came into the land
       }
