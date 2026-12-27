@@ -1,15 +1,19 @@
 // ECHO ISLES: three more big stories as quests (quests.js says what a quest is): the hidden princesses, the giants up to the Hollow Emperor, the road to
 // the demon castle. As there: only read from what these stories already keep (tales, giants, guards), nothing kept here and nothing given. So whoever did a
 // step long ago has it ticked at once. Every one of them may be done in the order you like, only the great door waits for its four lights.
+import { GUARD } from './guards.js';
 import { TALES, TALE, isDone, stepOf } from './tales.js';
+import { FOES } from './tale_foes.js';
 import { FIRST_FOUR, GIANT, GIANTS, KEEP_LORDS } from './giants.js';
 
-const BELOW = 6; // levels under a foe: then we say that friends can help
+export const HARD = 5; // so many levels above your hero: then the line rather shows something else, and we say that friends can help
+export const isHard = (step, c) => (step.level?.(c) ?? 0) >= c.level + HARD;
 const won = (c, id) => c.s.giants?.[id]?.n > 0, met = (c, id) => !!c.s.giants?.[id], snowed = c => c.s.tales?.snow?.n > 0, been = (c, id) => c.told(`qu.${id}.begin`);
-const foe = (id, text) => c => { const l = GIANT[id].level; return c.level < l - BELOW ? [`${text[0]} Strong foe: level ${l}. Friends can help.`, `${text[1]}强敌：${l}级，可以叫朋友帮忙。`] : [`${text[0]} Level ${l}.`, `${text[1]}${l}级。`]; };
+const foe = (id, text) => c => { const l = GIANT[id].level; return l >= c.level + HARD ? [`${text[0]} Strong foe: level ${l}. Friends can help.`, `${text[1]}强敌：${l}级，可以叫朋友帮忙。`] : [`${text[0]} Level ${l}.`, `${text[1]}${l}级。`]; };
 
 // ---- the hidden princesses: nine of them; Eira has a quest of her own. Nobody says a name before you know her.
-const her = (id, text, sub) => ({ id, land: TALE[id].land, text, sub: c => { const n = stepOf(c.s.tales, id); return id === 'carpet' && n === 2 ? ['She waits where no guard climbs: on top of the Bell Spire.', '她在卫兵爬不上去的地方等你：钟石峰顶。'] : n > 0 ? ['You helped already. Go back, there is more to do.', '你已经帮过忙了。回去看看，还有事要做。'] : sub; } });
+const DRAGON = Math.max(...GUARD.cs_dragon.team.map(q => q[2]));
+const her = (id, text, sub) => ({ id, land: TALE[id].land, text, level: c => (id === 'braid' ? DRAGON : Math.max(0, ...Object.entries(FOES[id] || {}).filter(([i]) => +i >= stepOf(c.s.tales, id)).flatMap(([, q]) => q.who.map(w => w[1])))) /* the strongest who still stands before her */, sub: c => { const n = stepOf(c.s.tales, id); return id === 'carpet' && n === 2 ? ['She waits where no guard climbs: on top of the Bell Spire.', '她在卫兵爬不上去的地方等你：钟石峰顶。'] : n > 0 ? ['You helped already. Go back, there is more to do.', '你已经帮过忙了。回去看看，还有事要做。'] : sub; } });
 const FAIR = [
   her('frog', ['Find the frog who can cook', '找到会做菜的青蛙'], ['Something smells good among the lily pads of the Home Isle.', '家园岛的荷叶间，飘来一阵香味。']),
   her('apple', ['Who buys bread for seven?', '谁总买七份面包？'], ['Bellwater, behind the hill of the maples.', '钟水那边，枫林小山的后头。']),
@@ -26,12 +30,12 @@ const found = (c, id) => isDone(c.s.tales, id, c.told) || id === 'braid' && !!c.
 export const HIDDEN = {
   id: 'hidden', sign: 'hidden', title: ['The hidden princesses', '藏起来的公主们'],
   cards: { begin: ['The hidden princesses', '藏起来的公主们'], end: ['Every princess is found', '公主们都找到了'] },
-  live: c => !!c.s.started && (been(c, 'hidden') || snowed(c) || HIDDEN.here(c) > 0 || FAIR.some(q => found(c, q.id) || stepOf(c.s.tales, q.id) > 0)),
+  live: c => !!c.s.started && (been(c, 'hidden') || snowed(c) || c.told('sn.hint') /* the bull is still too strong for many: then there is this */ || HIDDEN.here(c) > 0 || FAIR.some(q => found(c, q.id) || stepOf(c.s.tales, q.id) > 0)),
   here: c => (c.area !== 'demon' && c.land !== 'isles' && FAIR.some(q => q.land === c.land && !found(c, q.id)) ? 2 : c.land === 'isles' && !found(c, 'frog') && snowed(c) ? 2 : 0),
   read(c) { const done = FAIR.map(q => found(c, q.id)), all = done.every(Boolean); return { done, all, moment: all ? 'end' : 'begin' }; },
-  pick(c, done) { // the one you are helping, then one in the land where you are, then the first
-    const on = i => !done[i] && stepOf(c.s.tales, FAIR[i].id) > 0, near = i => !done[i] && FAIR[i].land === c.land, L = FAIR.map((_, i) => i);
-    return L.find(i => on(i) && near(i)) ?? L.find(near) ?? L.find(on) ?? done.indexOf(false);
+  pick(c, done) { // only what he can do now, if there is any; of those the one you are helping, then one in the land where you are, then the first
+    const free = FAIR.map((_, i) => i).filter(i => !done[i]), can = free.filter(i => !isHard(FAIR[i], c)), L = can.length ? can : free, on = i => stepOf(c.s.tales, FAIR[i].id) > 0, near = i => FAIR[i].land === c.land;
+    return L.find(i => on(i) && near(i)) ?? L.find(near) ?? L.find(on) ?? L[0];
   },
   steps: FAIR,
 };
@@ -46,27 +50,32 @@ export const LIGHTS = {
   here: c => (c.land === 'peak' ? 3 : 0),
   read(c) { const done = GIANTS.map(g => won(c, g.id)), all = done.every(Boolean); return { done, all, moment: all ? 'end' : FIRST_FOUR.every(id => won(c, id)) ? 'door' : 'begin' }; },
   steps: [
-    { id: 'nian', text: ['Wake the old one in the quarry', '叫醒采石场的老兽'], sub: foe('nian', ['Smoke hangs over the Giants\' Mountain, where people once cut stone.', '巨兽山从前采石的地方，冒着烟。']) },
-    { id: 'krakel', text: ['Follow the ticking', '跟着哒哒声走'], sub: foe('krakel', ['Deep under the Giants\' Mountain.', '在巨兽山的山底下。']) },
-    { id: 'diepbek', text: ['Find the lamp on black water', '找到黑水上的小灯'], sub: foe('diepbek', ['Go down inside the mountain, as deep as you can.', '往山腹里走，能走多深就走多深。']) },
-    { id: 'donderwiek', text: ['Climb above the weather', '爬到云雨之上'], sub: foe('donderwiek', ['At the very top of the Giants\' Mountain it is quiet.', '巨兽山的最高处，非常安静。']) },
-    { id: lord, text: ['Open the great door', '打开那扇大门'], sub: foe(lord, ['In the heart of the mountain. He is awake now.', '在山的中心。他已经醒了。']) },
+    { id: 'nian', text: ['Wake the old one in the quarry', '叫醒采石场的老兽'], level: () => GIANT.nian.level, sub: foe('nian', ['Smoke hangs over the Giants\' Mountain, where people once cut stone.', '巨兽山从前采石的地方，冒着烟。']) },
+    { id: 'krakel', text: ['Follow the ticking', '跟着哒哒声走'], level: () => GIANT.krakel.level, sub: foe('krakel', ['Deep under the Giants\' Mountain.', '在巨兽山的山底下。']) },
+    { id: 'diepbek', text: ['Find the lamp on black water', '找到黑水上的小灯'], level: () => GIANT.diepbek.level, sub: foe('diepbek', ['Go down inside the mountain, as deep as you can.', '往山腹里走，能走多深就走多深。']) },
+    { id: 'donderwiek', text: ['Climb above the weather', '爬到云雨之上'], level: () => GIANT.donderwiek.level, sub: foe('donderwiek', ['At the very top of the Giants\' Mountain it is quiet.', '巨兽山的最高处，非常安静。']) },
+    { id: lord, text: ['Open the great door', '打开那扇大门'], level: () => GIANT[lord].level, sub: foe(lord, ['In the heart of the mountain. He is awake now.', '在山的中心。他已经醒了。']) },
   ],
 };
 
 // ---- the road over the lava to the demon castle
 const inKeep = c => c.areas.includes('demon') || KEEP_LORDS.some(g => met(c, g.id));
-export const EMBERS = {
+// Who beats Pale Vesper chooses one of two ultimates. That is kept by the story of the hero; CHOICE only reads it: { chosen(state) -> true when it is done }.
+// Not there yet: null, and then neither the step nor the promise is shown, so nobody climbs up for something that does not come.
+export const CHOICE = null;
+export const embersWith = choice => ({
   id: 'embers', sign: 'embers', title: ['The road of embers', '余烬之路'],
   cards: { begin: ['The road of embers', '余烬之路'], end: ['The demon castle is quiet', '魔王城安静了'] },
   live: c => !!c.s.started && (been(c, 'embers') || snowed(c) || c.land === 'castle' || inKeep(c)),
   here: c => (c.land !== 'castle' ? 0 : c.area === 'demon' ? 3 : 1),
-  read(c) { const lords = KEEP_LORDS.map(g => won(c, g.id)), done = [inKeep(c), ...lords], all = lords.every(Boolean); return { done, all, moment: all ? 'end' : 'begin' }; },
+  read(c) { const lords = KEEP_LORDS.map(g => won(c, g.id)), done = [inKeep(c), ...lords, ...(choice ? [lords[3] && choice.chosen(c.s)] : [])], all = done.every(Boolean); return { done, all, moment: all ? 'end' : 'begin' }; },
   steps: [
     { id: 'gate', text: ['Find the iron gate', '找到铁门'], sub: () => ['A red glow hangs in the west of the Sky Castle.', '天空城堡的西边，天上泛着红光。'] },
-    { id: 'knell', text: ['Silence the cracked bell', '让裂钟安静下来'], sub: foe('knell', ['It rings over the lava, behind the iron gate.', '铁门后面，熔岩那边传来钟声。']) },
-    { id: 'ozmarel', text: ['Face the judge of ash', '面对灰烬判官'], sub: foe('ozmarel', ['In the halls of ash somebody still gives judgement.', '灰烬大厅里，还有人在宣判。']) },
-    { id: 'vhorrak', text: ['Put out the walking fire', '熄灭会走的火'], sub: foe('vhorrak', ['High on the gallery that hangs on chains.', '在铁链吊着的高高悬廊上。']) },
-    { id: 'vesper', text: ['Go up to the soft song', '去听最高处的歌声'], sub: foe('vesper', ['At the very top somebody sings very softly.', '最高的地方，有人在轻轻地唱。']) },
+    { id: 'knell', text: ['Silence the cracked bell', '让裂钟安静下来'], level: () => GIANT.knell.level, sub: foe('knell', ['It rings over the lava, behind the iron gate.', '铁门后面，熔岩那边传来钟声。']) },
+    { id: 'ozmarel', text: ['Face the judge of ash', '面对灰烬判官'], level: () => GIANT.ozmarel.level, sub: foe('ozmarel', ['In the halls of ash somebody still gives judgement.', '灰烬大厅里，还有人在宣判。']) },
+    { id: 'vhorrak', text: ['Put out the walking fire', '熄灭会走的火'], level: () => GIANT.vhorrak.level, sub: foe('vhorrak', ['High on the gallery that hangs on chains.', '在铁链吊着的高高悬廊上。']) },
+    { id: 'vesper', text: ['Go up to the soft song', '去听最高处的歌声'], level: () => GIANT.vesper.level, sub: foe('vesper', choice ? ['A new ultimate waits at the top.', '顶层有新的绝技在等你。'] : ['At the very top somebody sings very softly.', '最高的地方，有人在轻轻地唱。']) },
+    ...(choice ? [{ id: 'choose', text: ['Choose your ultimate', '选择你的绝技'], sub: () => ['Two are waiting for you. Take the one you like.', '有两个在等你，选你喜欢的那个。'] }] : []),
   ],
-};
+});
+export const EMBERS = embersWith(CHOICE);

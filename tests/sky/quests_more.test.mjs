@@ -3,13 +3,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { QUESTS, cardOf, contextOf, lineOf, questAt, questOf } from '../../web/sky/echo/rules/quests.js';
-import { FAIR_ONES, REST_OF } from '../../web/sky/echo/rules/quests_more.js';
+import { CHOICE, FAIR_ONES, HARD, REST_OF, embersWith } from '../../web/sky/echo/rules/quests_more.js';
 import { TALE, TALES } from '../../web/sky/echo/rules/tales.js';
 import { FIRST_FOUR, GIANT, GIANTS, KEEP_LORDS } from '../../web/sky/echo/rules/giants.js';
 import { SIGNS } from '../../web/sky/echo/quest_sign.js';
 
 const T = 1e12, won = (...l) => Object.fromEntries(l.map(id => [id, { met: 1, n: 1 }])), all = id => TALE[id].steps.length;
-const at = (o = {}) => { const told = new Set(o.told || []); return { s: { started: true, giants: {}, tales: {}, guards: {}, ...o.s }, now: T, told: k => told.has(k), areas: o.areas || [], level: o.level ?? 45, land: o.land, area: o.area }; };
+const at = (o = {}) => { const told = new Set(o.told || []); return { s: { started: true, giants: {}, tales: {}, guards: {}, ...o.s }, now: T, told: k => told.has(k), areas: o.areas || [], level: o.level ?? 60, land: o.land, area: o.area }; };
 const step = (id, o) => { const v = questAt(questOf(id), at(o)); return v && (v.n < 0 ? 'done' : v.steps[v.n].id); }, line = (o, w) => lineOf(at(o), w)?.[0].id ?? null, DONE = { snow: { n: 1 } };
 
 test('the princesses: all of them are in it, the one of the land where you are comes first, the one you are helping before that', () => {
@@ -42,4 +42,17 @@ test('texts: two languages, short enough for the line, and no princess is named'
   }
   const foe = l => questOf('lights').steps[0].sub(at({ level: l }))[0]; assert.match(foe(5), new RegExp(`Strong foe: level ${GIANT.nian.level}`)); assert.doesNotMatch(foe(34), /Strong/);
 });
-test('what the screen and the book look at is the same', () => { const save = { told: () => false, areas: ['demon'] }, c = contextOf({ store: { state: { started: true, giants: {}, tales: {} }, now: () => T }, save, land: 'castle', area: 'demon' }); assert.equal(lineOf(c)[0].id, 'embers'); assert.equal(lineOf(c)[1].steps[1].now, true); });
+test('what the screen and the book look at is the same', () => { const save = { told: () => false, areas: ['demon'] }, c = contextOf({ store: { state: { started: true, hero: { level: 20, xp: 0 }, giants: {}, tales: {} }, now: () => T }, save, land: 'castle', area: 'demon' }); assert.equal(lineOf(c)[0].id, 'embers'); assert.equal(lineOf(c)[1].steps[1].now, true); });
+test('nobody is sent to a sure defeat: what he can do now comes first, else the level is said calmly', () => {
+  assert.equal(HARD, 5); const S = o => ({ land: 'peak', ...o }), k = (o, w) => { const l = lineOf(at(o), w); return l && [l[0].id, l[1].steps[l[1].n].id, l[1].hard]; };
+  assert.deepEqual(k(S({ level: 29, s: { tales: DONE } })), ['hidden', 'soldier', 0], 'the giants begin at 34'); assert.deepEqual(k(S({ level: 30, s: { tales: DONE } })), ['lights', 'nian', 0]);
+  assert.deepEqual(k(S({ level: 5, s: { tales: DONE } })), ['hidden', 'frog', 0], 'nothing on this mountain yet: another land'); assert.deepEqual(k({ land: 'bellwater', level: 5, s: { tales: DONE } }), ['hidden', 'carpet', 0], 'seven before thirteen');
+  assert.deepEqual(k({ land: 'isles', level: 20 }), ['snow', 'seek', 0], 'to look for her is for everybody'); assert.deepEqual(k({ land: 'isles', level: 20, told: ['sn.hint'] }), ['hidden', 'frog', 0], 'the bull is 43'); assert.deepEqual(k({ land: 'isles', level: 39, told: ['sn.hint'] }), ['snow', 'foe', 0]);
+  const L = { ...DONE, ...Object.fromEntries(FAIR_ONES.map(id => [id, all(id)])) }, old = { told: ['cs.done'], level: 20, s: { tales: L, giants: won('knell') } }; assert.deepEqual(k(old), ['lights', 'nian', GIANT.nian.level], 'nothing easier is left: calmly, with its level'); assert.deepEqual(k(old, { first: 'embers' }), ['embers', 'ozmarel', 30], 'your own choice stays');
+  assert.equal(step('hidden', { told: ['cs.done'], level: 20, s: { tales: { ...L, archer: 0, soldier: 1 } } }), 'soldier'); assert.equal(questAt(questOf('hidden'), at({ told: ['cs.done'], level: 5, s: { tales: { ...L, archer: 1 } } })).hard, 0, 'her fight is over: only the climb is left');
+});
+test('the choice of an ultimate: only when it is really there', () => {
+  if (!CHOICE) assert.ok(!questOf('embers').steps.some(s => s.id === 'choose' || /ultimate/.test(s.sub(at())[0])), 'no promise yet');
+  const q = embersWith({ chosen: s => !!s.pick }), lords = won(...KEEP_LORDS.map(g => g.id)), a = questAt(q, at({ s: { giants: lords } })); assert.equal(a.steps[a.n].id, 'choose'); assert.equal(a.all, false); assert.equal(questAt(q, at({ s: { giants: lords, pick: 1 } })).all, true);
+  const v = questAt(q, at({ s: { giants: won('knell', 'ozmarel', 'vhorrak') } })); assert.match(v.steps[v.n].sub[0], /^A new ultimate waits at the top/); for (const s of q.steps) for (const o of [s.text, s.sub(at())]) { assert.equal(o.length, 2); assert.match(o[1], /[\u4e00-\u9fff]/); }
+});

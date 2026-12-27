@@ -1,4 +1,4 @@
-// The quests of the other big stories, looked at with a thumb: node tests/play/quests_more.mjs <game address> <pictures> [the options of snow_play.mjs]. The service first: snow_serve.mjs. steps=lands,fold,fight  root=<the checkout>
+// The quests of the other big stories, looked at with a thumb: node tests/play/quests_more.mjs <game address> <pictures> [the options of snow_play.mjs]. The service first: snow_serve.mjs. steps=lands,fold,fight,weak  root=<the checkout>
 // Lands one after the other; the card, the line, what it lies over, the fold and the book. Writes quests.json.
 import fs from 'node:fs'; import path from 'node:path'; import * as G from './snow_play.mjs';
 const { S, wait, see, until, api, O, tap, find } = G, out = [], sel = q => S(`(()=>{const e=document.querySelector(${JSON.stringify(q)});return e&&!e.hidden&&e.getClientRects().length?e.innerText||'(sign)':null})()`);
@@ -8,12 +8,15 @@ const note = async (name, o = {}) => { const q = { name, line: await sel('.qu-li
 const only = O.steps ? O.steps.split(',') : ['lands', 'fold', 'fight'], lay = o => api('/state?me=' + O.me, o), hit = async q => { await S(`document.querySelector(${JSON.stringify(q)})?.scrollIntoView({block:'center'})`); await wait(200); const a = await find(q); if (a) await tap(...a); await wait(700); return !!a; };
 async function land(place, name, at) { await G.open(place); if (at) { await G.carry(...at); } const c = await until(() => sel('.qu-card'), 45); await see(name + '_card'); await wait(4200); await until(() => sel('.qu-line'), 10); await see(name); await note(name, { card: c }); }
 const won = (...l) => Object.fromEntries(l.map(id => [id, { met: 1, n: 1, at: 1, lost: 0 }]));
-await lay({ tales: { snow: { n: 1 } } }); if (only.includes('lands')) { await land('bellwater', 'bellwater'); await land('castle', 'castle');
+await lay({ tales: { snow: { n: 1 } } }); if (only.includes('lands')) { await G.strong(path.resolve(O.root));  await land('bellwater', 'bellwater'); await land('castle', 'castle');
 await lay({ tales: { reader: 3 }, guards: { cs_dragon: { n: 1, at: 1 } } }); await land('castle', 'embers');
 await land('peak', 'peak', [-9, 30, 3.1]); }
-if (only.includes('fold')) { await lay({ giants: won('nian', 'krakel', 'diepbek', 'donderwiek') }); await land('peak', 'door');
+if (only.includes('fold')) { await G.strong(path.resolve(O.root));  await lay({ giants: won('nian', 'krakel', 'diepbek', 'donderwiek') }); await land('peak', 'door');
 await hit('.qu-fold'); await see('folded'); await note('folded'); await hit('.qu-main'); await note('open again'); await S(() => __sky.save.tell('qu.hidden.begin')); await hit('.qu-main'); await until(() => sel('.qb'), 20); await wait(900); await see('book'); const page = await S(() => [...document.querySelectorAll('.qb')].map(e => e.innerText.replace(/\n+/g, ' | ')));
 await hit('[data-first=hidden]'); await see('book_other'); await note('chosen', { page, first: await S(() => __sky.save.settings.firstquest) }); await hit('[data-do=close]'); await wait(1500); await see('chosen'); await note('the chosen one'); await hit('.qu-fold'); await G.open('isles'); await wait(4000); await see('fold_kept'); await note('fold kept'); }
 if (only.includes('fight')) { // a real fight with the first lord of the demon castle: the step has to be ticked without loading again
   await G.strong(path.resolve(O.root)); await lay({ tales: { reader: 3 }, guards: { cs_dragon: { n: 1, at: 1 } } }); await G.open('castle'); await G.carry(-100, -8, -1.571, -2.9); await wait(5000); await until(() => sel('.qu-line'), 40); await note('before the lord'); await G.go(-109.5, -8, 1, { most: 20 }); const r = await G.fight(400); await wait(6000); await until(() => sel('.qu-line'), 40); await see('lord'); await note('after the lord', { won: r, kept: (await api('/state?me=' + O.me)).giants.knell }); }
+if (only.includes('weak')) { // a hero who is not strong yet: another step that he can do; and when nothing is left, the level
+  const { heroOf } = await import(path.resolve(O.root) + '/web/sky/echo/rules/hero.js'); await lay({ hero: { ...heroOf(null), level: 20 } }); await G.open('peak'); await wait(9000); await until(() => sel('.qu-line'), 40); await see('weak'); await note('weak, on the mountain'); await lay({ tales: { frog: 2, apple: 4, carpet: 3, sea: 3, thorn: 3, reader: 3, soldier: 4, archer: 4 }, guards: { cs_dragon: { n: 1, at: 1 } }, giants: won('knell') });
+  await G.open('peak'); await wait(9000); await until(() => sel('.qu-line'), 40); await see('level'); await note('nothing easier left'); }
 console.log('errors', JSON.stringify([...new Set(G.book.flatMap(b => b.errs))])); await G.close(); process.exit(0);
