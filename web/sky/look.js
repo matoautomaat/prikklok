@@ -363,6 +363,10 @@ class Line extends THREE.MeshBasicMaterial {
       #include <opaque_fragment>`);
   }
 }
+// The triangles of a thing itself. Behind them in the same list its simpler forms may lie (echo/lighter.js), the same thing once more: who makes something out of a drawn shape
+// (gloves out of a hand, hair flat under a helmet) takes this list, or it wears itself several times
+const cut = new WeakMap();
+export function whole(g) { const I = g.index, n = g.userData?.lite?.full; if (!I || !(n > 0) || n >= I.count) return I; let q = cut.get(I); if (!q) cut.set(I, q = new THREE.BufferAttribute(I.array.slice(0, n), 1)); return q; }
 // one normal per place, so the line has no gaps at hard edges
 export function smoothNormals(g) {
   if (g.attributes.skN) return; const p = g.attributes.position, n = g.attributes.normal, m = new Map(), id = new Uint32Array(p.count), sum = [];
