@@ -640,6 +640,8 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       for (const q of tiles.values()) q.far = Math.hypot(Math.max(q.x0 - eye.x, 0, eye.x - q.x1), Math.max(q.z0 - eye.z, 0, eye.z - q.z1)) > Math.max(30, far) * (q.far ? 1.2 : 1.3);
       if (leaves) leaves.geometry.instanceCount = Math.ceil(leaves.geometry.attributes.aB.count * motes); muster(); if (N.nOpen.value) openAir(dt || 0);
     },
+    // for the small games (echo/games/stage.js): this water, and one tree or stone of ours, to stand in a picture of their own
+    get water() { return water(); }, kin: (name, lo) => ['', '_leaf'].map(p => ({ geometry: lo && model[name + p + '_lo'] || model[name + p], material: ROCKS[name] && !p ? rock() : leaf() })).filter(q => q.geometry),
     set motes(v) { motes = v; }, set rest(v) { rests = v; }, // SPEED: how much of the usual distance the grass keeps (quiet.js)
     set hush(v) { hush = v; }, set hole(v) { N.nHole = v; }, // the round hole of the world
     set brawl(v) { N.nWide.value.set(1 + 0.4 * v, 0.75 + 0.25 * v); }, // PLAY: in a fight a crown before you is gone, and further round you; a quarter of every leaf was still a wall of dots
