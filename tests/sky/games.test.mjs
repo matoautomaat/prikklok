@@ -83,3 +83,10 @@ test('the round walk: four games in order, arrows on free ground, and the calm p
 });
 
 test('every game that moves has a picture of its own that exists', async () => { const { existsSync } = await import('node:fs'); for (const [k, [file]] of Object.entries(VIEWS)) { assert.ok(GAMES[k], k); assert.ok(existsSync(new URL('../../web/sky/echo/games/' + file.slice(2), import.meta.url)), file); } for (const k of Object.keys(GAMES)) assert.ok(VIEWS[k] || RULES[k], k); });
+test('again with a friend: the question reaches somebody who still looks at the result, but nobody in the middle of a round', () => {
+  const L = line(2), got = []; let over = false; const R = L.doors.map((door, i) => createRoom({ door, now: L.now, on: { asked: o => got.push(['asked', i, o]), go: o => got.push(['go', i, o]), free: () => over } })), run = ms => { for (let t = 0; t < ms; t += 100) { L.pass(100); for (const r of R) r.tick(); } }, ask = () => { got.length = 0; R[0].leave(); R[0].ask('aaaa1', 'four', 0); run(600); return got.find(g => g[0] === 'asked'); };
+  const o = ask(); R[1].yes(o[2]); run(1200); assert.ok(R[1].live && R[0].live); assert.equal(ask(), undefined, 'in the middle: not disturbed'); over = true; const q = ask(); assert.ok(q, 'the round is over: asked'); assert.ok(R[1].yes(q[2])); run(1200); const go = got.filter(g => g[0] === 'go'); assert.equal(go.length, 2); assert.equal(go[0][2].seed, go[1][2].seed); assert.equal(R[1].live.id, R[0].live.id);
+});
+test('a tap counts at the moment of the finger, also when the picture was late', async t => {
+  const { createMoment } = await import('../../web/sky/echo/games/kit.js'); let now = 1000; t.mock.method(performance, 'now', () => now); const M = createMoment(); M.see(5); now = 1080; assert.ok(Math.abs(M.now() - 5.08) < 1e-9); assert.ok(Math.abs(M.now(940) - 4.94) < 1e-9, 'before the last picture'); assert.ok(Math.abs(M.now(5000) - 5.1) < 1e-9 && M.now(0) >= 4.7);
+});
