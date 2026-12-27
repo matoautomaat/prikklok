@@ -5,6 +5,7 @@ import { createShape, thinBody } from './giant_shape.js';
 import { floorAt } from '../sim.js';
 import { heading, clear, turn } from '../camera.js';
 import { thinFor } from './view_inside.js';
+import { wrath } from './view_wrath.js'; // WRATH
 import { createSmall } from './view_giant_empress.js'; // THE EMPRESS
 import { BY_ID } from '../echo/rules/species.js';
 import { MATERIALS } from '../echo/rules/catch.js';
@@ -249,7 +250,7 @@ export function createHunt(context) {
     try { duel = beginOpen(store, { C, W: context.W, player: p, ticket, animals: [{ id: g.id, ...g.at }], startled: false, at: moment(ticket) }); }
     catch (e) { duel = null; if (e?.code === 'old') { tickets.used(ticket); line.renew(); } else lair.rest(1); return false; }
     tickets.used(ticket); lair.begun();
-    checkpoint = { x: g.stand.x, y: g.stand.y, z: g.stand.z, yaw: g.stand.yaw }; // beaten: you stand in its lair again, and can go on at once
+    { const q = g.back || g.stand; checkpoint = { x: q.x, y: q.y, z: q.z, yaw: q.yaw }; } // beaten: you stand in its lair again, and can go on at once
     active = true; ending = false; F = duel.F; next = null; intro = spin = 0; framing.clear(); quiet = mine ? 1 : 0; waitFor = 0;
     lastPitch = cam.pitch; previousShake = cam.shake; cam.near = null;
     const B = parts.resto.lair.take(g.id); B.lookAt(null).walk(0).fade(1); B.root.visible = true; if (B.what === 'bow') B.do('idle'); models.set(g.id, B);
@@ -479,6 +480,7 @@ export function createHunt(context) {
     active = true; encounter = n; lastPitch = cam.pitch; previousShake = cam.shake; cam.near = null;
     const q = n.wild, visitor = q && parts.wild.list.get(q.id), boss = n.boss?.id || n.giant;
     const point = visitor?.b || n.boss || n;
+    if (boss === 'ashyoke') beasts.load('mooguard').catch(() => {}); // HIS HERD: their bodies are there before he calls them
     const primary = { id: q?.id || boss, x: point.x, y: point.y, z: point.z, yaw: locate(point, p), species: q?.species || n.giant || 'inkra', stage: q?.stage || (boss ? 1 : 0), boss };
     if (visitor) { parts.wild.hold(q.id); visitor.inCombat = true; }
     if (n.B) models.set(primary.id, n.B);
@@ -623,7 +625,7 @@ export function createHunt(context) {
     for (const event of F.events) {
       if (last && (event.type === 'spell' || event === last)) { if (event === last) epic(event); continue; }
       const more = event.type === 'death' && open && !open.giant && passes(event.to); if (!more) events.push(event); /* TOGETHER: your part of it is done, a friend's is not: it does not fall yet */ if (active && worth(event) && !FILM[event.skill] /* SPELLS-TWO: these have their front view in the spell itself */) scene.begin(event.skill, event.skill === 55 ? door(F, event.yaw) : null, F.stats.who);
-      if (event.type === 'perfect' || event.type === 'hurt') input.tick(event.normal || event.plain ? 6 : 18); // STRIKES: normal, of an animal; plain, of a demon
+      if (event.type === 'perfect' || event.type === 'hurt') input.tick(event.normal || event.plain ? 6 : 18); if (event.type === 'knock') { input.tick(event.great ? 70 : 45); wrath(root, event, settings.reduced); } // STRIKES: normal, of an animal; plain, of a demon. WRATH
       if (open && event.type === 'death' && event.to?.id !== 'echo' && F.pack && !F.result) hud.notice(hud.name(event.to) + '  ·  +' + fallXP(event.to) + ' XP');
       if (event.type === 'caught' && !event.guest) hud.notice(word('Dodge to break free!', '闪避，挣脱出来！'), 1500, 1); // THE EMPRESS
       if (event.type === 'splash' || event.type === 'heal' || event.type === 'reaction') parts.pack?.greet?.();

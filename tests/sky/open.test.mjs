@@ -37,3 +37,14 @@ test('the door: the loading picture at once, a button after a few times, and the
     }
   } finally { await b.close(); s.close(); }
 });
+test('the line falls away during a style: no empty screen, it is asked for again and the game comes', async () => {
+  const { chromium } = createRequire(import.meta.url)('playwright'), b = await chromium.launch(), open = []; try {
+    for (const cut of ['/sky/sky.css', '/sky/combat/open.css']) {
+      let n = 0; const errs = [], F = { '/p.html': '<!doctype html><head><link rel="stylesheet" href="/sky/sky.css"></head><body></body>', '/sky/open.js': read('open.js'), '/sky/main.js': 'export const start = async o => { o.root.append("PLAYS"); return { close() {} }; };' };
+      const s = createServer((q, r) => { const u = q.url.split('?')[0]; if (u === cut && n++ < 2) return q.socket.destroy(); /* twice: a browser may ask once more by itself */ if (u.endsWith('.css')) F[u] ??= read(u.slice(5)); r.writeHead(F[u] ? 200 : 404, { 'content-type': u.endsWith('.js') ? 'text/javascript' : u.endsWith('.css') ? 'text/css' : 'text/html' }); r.end(F[u] || ''); }); open.push(s); await new Promise(r => s.listen(0, r));
+      const p = await b.newPage({ viewport: { width: 390, height: 844 } }); p.on('pageerror', e => errs.push(e.message)); await p.goto(`http://127.0.0.1:${s.address().port}/p.html`); await p.evaluate(() => { import('/sky/open.js').then(m => m.start({ root: document.body, lang: 'en' })); });
+      await p.waitForFunction(() => document.body.textContent.includes('PLAYS'), null, { timeout: 25000 }); assert.deepEqual(errs, [], cut);
+      assert.ok(await p.evaluate(() => [...document.styleSheets].some(s => { try { return s.href.endsWith('/sky/sky.css') && s.cssRules.length > 20; } catch { return false; } })), 'the styles are there: ' + cut); await p.close();
+    }
+  } finally { await b.close(); for (const s of open) s.close(); }
+});
