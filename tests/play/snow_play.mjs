@@ -33,6 +33,7 @@ const glass = () => S(() => {
 const me = () => S(() => { const g = __sky, P = g.p, F = g.parts?.combat?.fight; return { x: P.x, y: P.y, z: P.z, ground: !!P.ground, yaw: g.cam.yaw, state: g.state, place: g.C?.key || g.C?.id, foe: F && !F.result ? F.primary?.species || 'foe' : null, foeHp: F ? Math.round(F.primary?.hp ?? 0) : 0, hp: F ? Math.round(F.hero?.hp ?? 0) : 0, won: F?.result || null, near: g.parts?.snow?.near?.id || null }; });
 export async function see(step, note = '') {
   const f = `${String(++n).padStart(2, '0')}_${step}.jpg`; await p.screenshot({ path: path.join(OUT, f), type: 'jpeg', quality: 82 }).catch(e => errs.push('picture ' + e.message.slice(0, 80)));
+  await p.waitForFunction(() => globalThis.__sky?.w, null, { timeout: 60000 }).catch(() => {}); // the boat loads the page again
   const r = await S(() => { const i = __sky.w?.renderer?.info.render, a = []; return { calls: i?.calls, tris: i?.triangles }; }), g = await glass(), m = await me(), o = { file: f, step, note, at: [m.x, m.y, m.z].map(v => +v.toFixed(1)), s: Math.round((Date.now() - t0) / 1000), ...r, ...g, snow: await snow(), errs: errs.splice(0) };
   book.push(o); fs.writeFileSync(path.join(OUT, 'book.json'), JSON.stringify(book, null, 1)); console.log(`${f}  ${o.s}s  ${o.calls}/${o.tris}  ${note}${o.over.length ? '  OVER ' + o.over.slice(0, 3).join(' | ') : ''}${o.errs.length ? '  ERR ' + o.errs.slice(0, 2).join(' | ') : ''}`); return o;
 }
