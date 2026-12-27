@@ -4,15 +4,15 @@
 //   HOMES[id]          where they live: a home as in the lands; y is the ground there (tests/echo/tales.test.mjs measures it)
 //   foesOf(land, tales) -> [wild]       who stands there now      foeOf(tales, id) -> wild or null      fell(tales, id)      allFell(tales, tale, step)
 export const FOES = {
-  apple: { 1: { land: 'bellwater', area: 'grove', at: [50.6, 0, 30.4], r: 2.6, who: [['bambas', 11], ['mosso', 11], ['lotil', 13]] } },
+  apple: { 1: { land: 'bellwater', area: 'grove', at: [-71.4, 8, -123.6], r: 2.6, who: [['bambas', 11], ['mosso', 11], ['lotil', 13]] } },
   soldier: {
     1: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.2, who: [['bambas', 23, 1]] },
     2: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['snippo', 23, 1], ['vonkel', 23, 1]] },
     3: { land: 'peak', area: 'meadow', at: [44.8, 0, -6.6], r: 2.4, who: [['zegella', 25, 1], ['trommo', 25, 1]] },
   },
-  carpet: { 1: { land: 'bellwater', area: 'meadow', at: [12.6, 0, 37.2], r: 2, who: [['snippo', 7], ['vonkel', 7]] } }, // the levels of the land around them (BANDS in wilds.js)
+  carpet: { 1: { land: 'bellwater', area: 'meadow', at: [172.6, 0, -36.3], r: 2, who: [['snippo', 7], ['vonkel', 7]] } }, // the levels of the land around them (BANDS in wilds.js)
   archer: { 0: { land: 'peak', area: 'moon', at: [-5, 0, -66], r: 2.2, who: [['trommo', 38, 1], ['sleet', 39, 1]] } },
-  ice: { 1: { land: 'skerry', area: 'rime', at: [-28, 0, -12], r: 2, who: [['sleet', 33, 1]] } },
+  ice: { 1: { land: 'skerry', area: 'rime', at: [-57, 0, -191], r: 2, who: [['sleet', 33, 1]] } },
 };
 const AWAY = 8e15, own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
 export const HOMES = {}, LIST = {};

@@ -12,9 +12,9 @@ const RED = '#c0604c', BLUE = '#6f88a6', GREY = '#a7a3ac', WOOD = '#94705a', LAN
   fair: { tint: ['#ead9a2', '#cdb676'], on: [[-27, 5, 7, RED, 8], [27, 5, 7, BLUE, 8], [41, 19, 3.5, GREY], [30, -29, 42, -19, '#6d5c86'], [-10, -36, 10, -32, RED], [-4, 29.5, 4, 32.5, RED], ...[[-7, 24], [-7, 17], [-7, 11], [7, 24], [7, 17], [7, 11]].map(([x, z], i) => [x * 1.15, z, 2, i % 2 ? RED : '#3f8d84', 6]), [0, -3, 3.4, '#8fc7cf']] },
   peak: { tint: ['#bcc6b4', '#93a08f'], hole: ['#a09fb0', '#6d6d80'], on: [] },
   park: { tint: ['#cfdb9a', '#a9bf74'], on: [] },
-  bellwater: { tint: ['#d3da96', '#a8bb70'], on: [[-24, -46, -18, -40, '#f4e2bf'], [-6, 2.4, 14, 7.6, RED], [6, 43.5, 11, 46.5, GREY]] },
-  skerry: { tint: ['#dccfa0', '#a9b887'], on: [[6, -24, 20, '#a8a48e'], [-4.5, -18.5, 3, GREY], [17, -20, 3, GREY], [5, -36, 3, GREY]] },
-}, WOODS = { tree_round: ['#8fae5c', 2.4], tree_gold: ['#dfb04c', 2.4], tree_maple: ['#d08a4c', 2.4], elder_a: ['#5f8a5e', 4.4], elder_b: ['#5f8a5e', 4.4], bamboo: ['#9fbf62', 1.6] };
+  bellwater: { tint: ['#d3da96', '#a8bb70'], on: [[-82, -234, -76, -228, '#f4e2bf'], [62, -100.1, 82, -95.9, RED], [103, -173.7, 141, -170.3, WOOD], [6, 43.5, 11, 46.5, GREY]] },
+  skerry: { tint: ['#dccfa0', '#a9b887'], on: [[205, -191, 20, '#a8a48e'], [194.5, -185.5, 3, GREY], [216, -187, 3, GREY], [204, -203, 3, GREY], [80, -100, 4, RED, 6], [-83, -222, 13, '#dcecf6']] },
+}, WOODS = { tree_round: ['#8fae5c', 2.4], tree_gold: ['#dfb04c', 2.4], tree_maple: ['#d08a4c', 2.4], tree_blossom: ['#eba3b8', 2.6], tree_elder: ['#4f7a4c', 5.6], elder_a: ['#5f8a5e', 4.4], elder_b: ['#5f8a5e', 4.4], bamboo: ['#9fbf62', 1.6] };
 // the small map is read in a blink: the ground deeper and fuller of colour, so roads, water and houses stand out
 const deep = ([r, g, b]) => { const m = (r + g + b) / 3; return [r, g, b].map(v => Math.max(0, Math.min(255, (m + (v - m) * 1.55) * 0.66))); };
 const K = 4, EDGE = 5; // dots of the painting per metre; metres of air round it

@@ -14,7 +14,7 @@ import { createHomeShell } from './homeshell.js';
 import { createTurtleVoice } from './turtle_voice.js';
 import { skyline } from './park/skyline.js';
 import { createBerth, SHIP } from './berth.js';
-import { HERD } from '../places/turtle.js';
+import { HERD, grown } from '../places/turtle.js';
 import { LANDS, openPlace, placeOf } from '../courses.js';
 import { LIMIT } from '../fetch.js';
 import { addHouses } from './houses.js'; // HOUSE
@@ -30,7 +30,7 @@ const TRIP = 1.5; // how long at least you see it fly
 const SLOTS = [{ a: 0.36, h: 66, d: 620 }, { a: 0.17, h: 132, d: 700, in: true }, { a: -0.42, h: 48, d: 680 }, { a: -1.15, h: 86, d: 660 }, { a: 1.12, h: 76, d: 690 }, { a: -1.98, h: 92, d: 670 }, { a: 1.66, h: 66, d: 680 }]; // four round the horizon when you look out over the rim, so from the shore each land you can visit is really to be seen, and one high above the land in the very first view (in: counted from where you look when you start)
 export const ALONG = 0.8; // so much of your way the far ones go along with you
 // where a tree, a house or the mountain of the land itself stands before one of them, it has another spot (measured all round from the shore: tests/sky/far.test.mjs)
-const OWN = { isles: { 0: { a: 0.38, d: 680 }, 2: { a: -0.16, h: 106 }, 3: { a: -1.75 }, 5: { a: 2.58, h: 66, d: 680 } }, haunt: { 1: { a: -2.74, h: 112, in: false, d: 680 } }, fair: { 0: { a: 0.32, d: 680 }, 1: { a: 1.42, h: 104, in: false }, 4: { a: 0.88 }, 5: { a: -1.9, h: 128, d: 680 }, 6: { a: 2.62 } }, skerry: { 5: { a: 2.5, h: 66, d: 680 } }, peak: { 1: { a: 2.54, h: 128, in: false, d: 680 } }, bellwater: { 1: { a: 2.42, h: 90, in: false, d: 680 } }, park: { 0: { a: 0.32, d: 680 }, 5: { a: -1.12, h: 128, d: 680 }, 1: { a: 0.87, h: 112, in: false }, 3: { a: -1.68 }, 4: { a: 1.75 }, 6: { a: 2.9 } } };
+const OWN = { isles: { 0: { a: 0.38, d: 680 }, 2: { a: -0.16, h: 106 }, 3: { a: -1.75 }, 5: { a: 2.58, h: 66, d: 680 } }, haunt: { 1: { a: -2.74, h: 112, in: false, d: 680 } }, fair: { 0: { a: 0.32, d: 680 }, 1: { a: 1.42, h: 104, in: false }, 4: { a: 0.88 }, 5: { a: -1.9, h: 128, d: 680 }, 6: { a: 2.62 } }, skerry: { 5: { a: 2.5, h: 66, d: 680 } }, peak: { 1: { a: 2.54, h: 128, in: false, d: 680 } }, bellwater: { 1: { a: 2.42, h: 90, in: false, d: 680 }, 6: { h: 106 } }, park: { 0: { a: 0.32, d: 680 }, 5: { a: -1.12, h: 128, d: 680 }, 1: { a: 0.87, h: 112, in: false }, 3: { a: -1.68 }, 4: { a: 1.75 }, 6: { a: 2.9 } } };
 export const FAN = (here, all = LANDS) => { const i = Math.max(0, all.indexOf(here)); return all.map((_, k) => all[(i + k) % all.length]).slice(1).map((key, k) => ({ key, ...SLOTS[k % SLOTS.length], ...OWN[here]?.[k] })); };
 // turn of a slot from the jetty J of a land where you start at S, and where it hangs for a lens at e (x, z): the way it goes along makes it far
 export const turnOf = (o, J, S) => (o.in ? wrap(S.yaw - J.yaw + o.a) : o.a);
@@ -149,7 +149,7 @@ export async function createTravel(o) {
   // the others in the sky: they stay as far as they are, whichever way you walk, and have a haze of their own
   const hazed = { id: 1, value: { value: new THREE.Vector4(40, 2600, -400, -900) } }, seat = new THREE.Vector3();
   const aim = (f, a = f.slot.a) => { const q = J.yaw + a, { d, h, i } = f.slot; f.off = [Math.sin(q) * d, h, Math.cos(q) * d]; f.group.rotation.y = q + (i % 2 ? 0.45 : -0.35) + (i % 3 === 2 ? Math.PI : 0); }; // turned a little, so you see its side and its face
-  FAN(here).forEach((o, i) => { const f = T.far(HERD[o.key]?.far || o.key, hazed); f.key = o.key; if (o.key === 'park') clean.push(skyline(f.body)); f.slot = { ...o, i, a: turnOf(o, J, C.start) }; aim(f); scene.add(f.group); far.push(f); });
+  FAN(here).forEach((o, i) => { const f = T.far(HERD[o.key]?.far || o.key, hazed); f.key = o.key; const G = grown(HERD[o.key]?.size); f.group.scale.setScalar(G); if (o.key === 'park') clean.push(skyline(f.body)); f.slot = { ...o, i, d: o.d * (1 + (G - 1) * 0.3), a: turnOf(o, J, C.start) }; aim(f); scene.add(f.group); far.push(f); });
   look.part?.(far.map(f => f.group)); clean.push(() => look.part?.([])); // the clouds stay under them
   const mist = here === 'haunt' ? 2000 : 3400;
 

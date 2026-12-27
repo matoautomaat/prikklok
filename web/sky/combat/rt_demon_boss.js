@@ -110,9 +110,10 @@ export function bossStep(F, e) {
       if (P.arena === 'last') { if (P.less) edge(F, e, P.less, P.share); if (P.stripes) stripes(F, e); emit(F, 'arena', middle(F), { change: 'last', element: 'fire' }); } }
     if (S.change <= 0) { clump(F, e, S, D); D.begin?.(F, e, S.phase); e.rest = 1; } return;
   }
-  S.far = d > FAR.from ? S.far + DT : 0; S.wide = Math.max(0, S.wide - dt);
+  S.wide = Math.max(0, S.wide - dt);
   if (e.blow) { blow(F, e, S, dt); return; }
   if (e.open > 0) { e.open = Math.max(0, e.open - dt); return; }
+  S.far = d > FAR.from ? S.far + DT : 0; // only while it can walk: counted during its blow and its rest as well, it stood there grabbing into the air for ever
   const to = yawTo(e, p); e.yaw = turn(e.yaw + clamp(turn(to - e.yaw), -.07, .07));
   if (S.enter > 0) { S.enter -= DT; walk(F, e, to, 1.4); if (S.enter <= 0) { D.begin?.(F, e, S.phase); emit(F, 'roar', e, { from: e }); } return; }
   const first = BLOWS[head(D, S)], reach = first.signature || first.run ? 99 : D.near + 1.4;

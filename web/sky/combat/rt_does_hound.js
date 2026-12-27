@@ -2,6 +2,7 @@
 // before it, and it is pulled down again. Numbers: echo/rules/spells_more.js. No picture, no clock; the service plays it again. Ticks after the button.
 //   Your own part ends at `free`; from then on the hound does its work alone (F.hero.hound) while you walk, strike and dodge. The one after another:
 //   crack (small animals are thrown clear of the sign) · paw · second · up · breath (it chooses, and is held to it) · beam .. over · sink · gone
+import { soil } from './rt_space.js';
 import { Math } from './rt_exact.js';
 import { FIRM } from './rt_hits.js';
 
@@ -11,7 +12,7 @@ const ids = l => l.map(e => e.id);
 
 // Where it comes up: floor all round it at your own height, nothing between it and you, no giant on that place.
 export function lair(F, yaw, T) {
-  const p = F.player, y = F.hero.land ?? p.y, giants = F.enemies.filter(e => e.boss && e.hp > 0), list = giants.length ? BESIDE : PLACES; let best = null, most = -1e9;
+  const p = F.player, y = soil(F), giants = F.enemies.filter(e => e.boss && e.hp > 0), list = giants.length ? BESIDE : PLACES; let best = null, most = -1e9;
   list.forEach(([on, side], i) => {
     const q = { x: T.even(p.x + Math.sin(yaw) * on + Math.cos(yaw) * side), y, z: T.even(p.z + Math.cos(yaw) * on - Math.sin(yaw) * side) }; let good = -i * .3;
     for (let k = 0; k < 5; k++) { const w = k * Math.PI / 2, g = F.floor(q.x + (k ? Math.sin(w) * ROOM : 0), q.z + (k ? Math.cos(w) * ROOM : 0), y); if (!Number.isFinite(g) || Math.abs(g - y) > .7) good -= k ? 2 : 8; else if (!k) q.y = g; }
