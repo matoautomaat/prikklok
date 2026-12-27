@@ -17,6 +17,6 @@ export function meadow(K, C, { at, near }) {
   const stones = along(LINE, 1.35).map(([x, z], i) => [x + (i % 2 ? .22 : -.22), z]).filter(([x, z]) => near(x, z) > 1.5 && !wet(x, z, .3) && clear(x, z, .3));
   const beds = []; for (const [hue, pts] of BANDS) along(pts, 1.5).forEach(([x, z], i) => { const u = x + (i % 3 - 1) * .5, v = z + (i % 2 ? .5 : -.5); if (near(u, v) < 2.7 || wet(u, v, 1) || !clear(u, v, .9) || hypot(u - REST.x, v - REST.z) < REST.r + 1.2) return; beds.push([u, v, hue]); });
   C.meadow = { stones: stones.map(([x, z]) => [x, at(x, z), z]), rest: { ...REST, y: at(REST.x, REST.z) }, beds };
-  // MATERIALS in echo/rules/catch.js: they come back by themselves. A number never means something else
-  for (const [id, kind, x, z] of [['bw_f14', 'reed', .9, 9], ['bw_f15', 'quartz', -2.4, -1.2], ['bw_f16', 'jade', -2.1, -15.6]]) C.finds.push({ id, area: 'camp', kind, x, y: at(x, z) + .05, z });
+  // crystals: they come back by themselves. A number never means something else
+  for (const [id, x, z] of [['bw_f14', .9, 9], ['bw_f15', -2.4, -1.2], ['bw_f16', -2.1, -15.6]]) C.finds.push({ id, area: 'camp', kind: 'crystal', x, y: at(x, z) + .05, z });
 }

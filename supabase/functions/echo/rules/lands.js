@@ -222,9 +222,9 @@ export const LANDS = {
     { id: 'bw_dish3', area: 'camp', kind: 'dish', x: 22, y: 8.05, z: -255 },
     { id: 'bw_dish4', area: 'camp', kind: 'dish', x: 192, y: 8.05, z: -166 },
     { id: 'bw_dish5', area: 'camp', kind: 'dish', x: -208, y: 5.05, z: -131 },
-    { id: 'bw_f14', area: 'camp', kind: 'reed', x: 0.9, y: -0.11, z: 9 },
-    { id: 'bw_f15', area: 'camp', kind: 'quartz', x: -2.4, y: 0.05, z: -1.2 },
-    { id: 'bw_f16', area: 'camp', kind: 'jade', x: -2.1, y: 0.05, z: -15.6 },
+    { id: 'bw_f14', area: 'camp', kind: 'crystal', x: 0.9, y: -0.11, z: 9 },
+    { id: 'bw_f15', area: 'camp', kind: 'crystal', x: -2.4, y: 0.05, z: -1.2 },
+    { id: 'bw_f16', area: 'camp', kind: 'crystal', x: -2.1, y: 0.05, z: -15.6 },
   ], DISCOVER: [
     { id: 'bw_cave', kind: 'cave', level: 14 },
     { id: 'bw_wreck', kind: 'wreck', level: 9 },
