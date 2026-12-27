@@ -20,9 +20,9 @@ export function createPals({ root, store, faces, ui, t, audio, p, C, fx, pack = 
   const show = v => { open = v; el.classList.toggle('open', v); clearTimeout(shut); if (v) shut = setTimeout(() => show(false), 6000); };
   function draw() {
     const s = store.state, own = id => s.creatures.find(c => c.id === id), now = own(s.team.walk[0]), l = [...new Set([...(s.favs || []), ...s.team.walk])].map(own).filter(Boolean);
-    const up = !!ride()?.on, k = JSON.stringify([now?.id, up, now?.stage, l.map(c => [c.id, c.stage, c.hue]), s.started]); if (k === key) return; key = k;
+    const up = !!ride()?.on, may = !!ride()?.free /* not in a game, at a table or indoors: a button that does nothing only puzzles you */, k = JSON.stringify([now?.id, up, may, now?.stage, l.map(c => [c.id, c.stage, c.hue]), s.started]); if (k === key) return; key = k;
     el.classList.toggle('on', !!s.started && !!s.creatures.length);
-    main.innerHTML = `<button type="button" data-open aria-label="${esc(now ? nameOf(now, zh) : say('Who comes along?', '谁跟着你？'))}">${now ? faceOf(now) : icon('paw')}</button>${rideOf(now) && ride() ? `<button type="button" class="pl-ride" data-ride aria-pressed="${up}">${esc(up ? say('Get off', '下来') : say('Ride', '骑'))}</button>` : ''}`;
+    main.innerHTML = `<button type="button" data-open aria-label="${esc(now ? nameOf(now, zh) : say('Who comes along?', '谁跟着你？'))}">${now ? faceOf(now) : icon('paw')}</button>${rideOf(now) && may ? `<button type="button" class="pl-ride" data-ride aria-pressed="${up}">${esc(up ? say('Get off', '下来') : say('Ride', '骑'))}</button>` : ''}`;
     row.innerHTML = l.map(c => `<button type="button" data-go="${esc(c.id)}" aria-pressed="${c === now}" aria-label="${esc(nameOf(c, zh))}">${faceOf(c)}</button>`).join('') + (now ? `<button type="button" data-go="" aria-label="${esc(say('Walk alone', '自己走'))}">${icon('close')}</button>` : '');
     faces.fill(el);
   }
