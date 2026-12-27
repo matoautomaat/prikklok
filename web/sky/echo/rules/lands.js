@@ -217,7 +217,7 @@ export const LANDS = {
     { id: 'sk_rime2', area: 'rime', x: 34, y: 0, z: -252, r: 3, slots: 1, kind: 'grass', busy: 1 },
     { id: 'sk_salt1', area: 'meadow', x: 130, y: 0, z: 18, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_salt2', area: 'meadow', x: 15, y: 1.43, z: 29, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
-    { id: 'sk_dune2', area: 'ember', x: -106, y: 3.09, z: -2, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
+    { id: 'sk_dune2', area: 'ember', x: -106, y: 0.2, z: -2, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_dune3', area: 'ember', x: -124, y: 3.35, z: -60, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_pine1', area: 'grove', x: -80, y: 0, z: -96, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_pine2', area: 'grove', x: -46, y: 3.26, z: -118, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
