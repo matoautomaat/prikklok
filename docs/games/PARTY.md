@@ -26,7 +26,7 @@ export function create(St, env) {
   St.put('pt_steamer', [[x, y, z, yaw, size]], { lo: env.low });      // what stands still
   const mark = St.crowd('pt_mark', 16, true);                         // many of one thing that move: clear(), add(x, y, z, yaw, size, roll, pitch), done()
   return {
-    box: { x: 7, back: -6, front: 6.7, high: 2.4 }, tilt: 0.8,         // what must always be in the picture (metres); how steeply it looks down (radians)
+    box: { x: 7, back: -6, front: 6.7, high: 2.4 }, tilt: 0.8,         // what must always be in the picture (metres); how steeply it looks down (radians). Upright it becomes at least 1.05, unless the view gives its own `tall: 0.7`
     draw(s, t, dt, act) {},                                            // every picture. t: the step with its fraction. act[i]: { x, y, z, yaw, s, anim, face, roll, pitch, on, ring, lift }, already standing where the rules say: change what you like
     on(word, i, x, z) {},                                              // what emit() said
     pick(x, y, s, cam) { return 3; },                                  // hands 'tap' only, when it matters where: a number 0..99 that comes back as I[i].c; null: that tap is nothing
@@ -45,3 +45,14 @@ Put `on: 1` in your line of `party/list.js`. Then it has its gate, its place on 
 - `node art/sky/files.mjs` when files came or went.
 - Tier low: at most **90 draw calls and 130 000 triangles**. Play it at 844x390 and 390x844, in English and Chinese.
 - No prize that is worth anything: crowns count for this party only. Nothing copied from an existing game.
+
+## Computer players and people
+- What `bot(s, i)` returns is done 0.2 to 0.4 s later (`slow` in match.js, state `s.u`): a computer player has eyes and thumbs like a person. Do not add a delay of your own.
+- `slow` holds back x, y and tap, not `c` (which cloud, which tile): return the chosen `c` again every step until the tap is done.
+- Also let somebody only wave the thumb about without looking: they must get something, never 0.
+- Test your game with a person who sees everything 0.2 s late and plays sensibly: about 30 to 60 % of the games should be won against three computer players. Always the same trick (always stop at 60) must not win nearly always.
+- The same points at the end? Export `places(pts, s)` from the rules (`fizz.js`, `pond.js`): 1 = first.
+- Examples: a stick and a button `pond.js`, `fizz.js`, `steamer.js`; one tap `sleep.js`.
+- After new or changed packs: `node art/sky/files.mjs`, or the old file stays in use.
+- Every game is played in daylight, also at night (`light` in `show.js`); a view may return a `light` of its own. Afterwards the hour of the land is back.
+- Picture Day: the button lights up (`now(s)` of the rules, `thumbs.now` in `hands.js`) for the last second and a half; pressing then jumps you into the picture from anywhere. The light never moves any more once the button is lit.

@@ -297,7 +297,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
   }
   function hurt(e) { // you: clear, but you keep walking (the tap of the phone: integration.js)
     const from = e.from, dir = from ? away(e, from).clone() : n.set(0, 0, 0).clone();
-    nudge(dir, { push: .045, zoom: 0 });
+    nudge(dir, { push: e.normal ? .014 : .045, zoom: 0 }); // STRIKES: hardly for a plain blow
   }
 
   // ---- once a picture, after the bodies have been put where the rules say

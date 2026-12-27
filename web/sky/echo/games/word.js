@@ -3,9 +3,9 @@
 //   { k: 'ask', id, to, g, v }   will you play        { k: 'in' | 'no', id }        { k: 'go', id, g, v, seed, ids, at }   it begins at this common time
 //   { k: 'q', id, d }  the kitchen game that was here until 26-12-2026: an old open page may still send it. It is let through and nobody answers it
 //   { k: 'l', id, n, l }  the moves from number n     { k: 'p', id, s, u, h }  where I drive     { k: 'd', id, s }  my result     { k: 'x', id }  I leave
+import { volleyWord } from './volley_word.js'; // { k: 'v', id, w }: the match over the net at Coral Beach
 export const KEYS = ['memory', 'four', 'cards', 'race', 'bell', 'wake', 'party', 'steamer', 'pond', 'fizz', 'sleep', 'wok', 'cloud', 'photo', 'count', 'pearl', 'ride', 'night', 'tiles'];
 // PARTY PLAZA (echo/party/match.js):  { k: 'i', id, r, t, x, y, h, n, c }  my thumb     { k: 's', id, r, b, t, m, n, d }  how it is, from the phone that decides     { k: 'n', id, r, g, seed, at, q, c }  the next round
-import { volleyWord } from './volley_word.js'; // { k: 'v', id, w }: the match over the net at Coral Beach
 const obj = v => v && typeof v === 'object' && !Array.isArray(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, num = (v, a, b) => typeof v === 'number' && v >= a && v <= b, who = v => typeof v === 'string' && /^[a-z0-9]{4,16}$/.test(v);
 const four = (l, most) => Array.isArray(l) && l.length > 0 && l.length < 5 && l.every(v => int(v, 0, most));
 export function gameWord(m) {

@@ -86,7 +86,8 @@ test('invented trees and sets are refused and change nothing', () => {
   refuse(h, { tree: { 37: 2 } }, 'locked'); refuse(h, { tree: { wrist: 1 } }, 'locked'); refuse(h, { tree: { hand: 1, 1: 2 } }, 'not_ready'); refuse(h, { tree: { hand: 2 } }, 'not_ready');
   for (const a of [{ kit: 'offhand', skills: [1, 16, 38, 23] }, { kit: '__proto__', skills: [1, 16, 38, 23] }, { kit: 3, skills: [1, 16, 38, 23] }, { kit: 'staff' }, { kit: 'staff', skills: [1, 16] }, { skills: [1, 16] }, { skills: [1, 16, 38, 23, 19] }, { skills: [1, 1, 16] }, { skills: null }, { skills: 'abc' }, { kit: 'staff', skills: [1, 1, 16, 38] }, { kit: 'staff', skills: 'abcd' }, {}]) refuse(h, a, 'bad');
   for (const skills of [[1, 16, 38, 37], [1, 16, 21], [1, 16, 38, '23'], [1, 16, 0], [1, 16, null], [1, 16, 1.5], [1, 16, -1], [1, 16, 47]]) refuse(h, { kit: 'staff', skills }, 'locked');
-  h.level = 60; for (const [kit, id] of [['staff', 21], ['staff', 29], ['staff', 51], ['bow', 52], ['greatsword', 29], ['book', 21]]) for (const skills of [[1, 16, id], [id, 1, 16, 38]]) refuse(h, { kit, skills }, 'locked');
+  h.level = 60; for (const [kit, id] of [['staff', 21], ['staff', 29], ['staff', 51], ['bow', 51], ['greatsword', 29], ['book', 21]]) for (const skills of [[1, 16, id], [id, 1, 16, 38]]) refuse(h, { kit, skills }, 'locked');
+  for (const kit of ['staff', 'wand', 'book', 'bow']) { const q = structuredClone(h); changeHero(q, { kit, skills: [1, 16, 52] }); assert.ok((q.sets?.[kit] || q.kits?.[kit] || q.skills).includes(52), kit); } // LONG: 52 is for every weapon
   refuse(h, { equip: 'greatsword6' }, 'not_yours');
 });
 

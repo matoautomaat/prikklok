@@ -1,9 +1,11 @@
 // PARTY PLAZA in the park: the square with its gates, the stage and the wheel (models: art/sky/party.py, which holds the same places). It comes when you are near.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { ORDER, PARTY } from './list.js';
-export const AT = [0, 26], STAGE = [0, 19], HUB = [0, 4.1, 13];
-const GATE = [[-13.4, 23.5], [-13.2, 14.4], [-15.2, 7.4], [-27.2, -3.8], [-21.2, -14.4], [-12.8, -13.8], [12.8, -13.8], [21.2, -14.4], [25, -3.2], [15.2, 8.3], [13.2, 14.4], [13.4, 23.5]], LOOK = [[-4, 34], [-3, 26], [-2, 18], [0, 4], [-4, 12], [-1, 8], [1, 8], [4, 12], [0, 4], [2, 18], [3, 26], [4, 34]];
-export const gates = ORDER.map((id, i) => { const [x, z] = GATE[i], [a, b] = LOOK[i]; return { id, x: x + AT[0], z: z + AT[1], yaw: Math.atan2(a - x, b - z) }; });
+export const AT = [0, 26], STAGE = [6.5, 19], HUB = [6.5, 4.1, 13];
+// inside a party the stage is the middle of the picture: where the square and the wheel stand, seen from there (never write these numbers a second time)
+export const HALL = { square: [AT[0] - STAGE[0], 0, AT[1] - STAGE[1]], hub: [HUB[0] - STAGE[0], HUB[1], HUB[2] - STAGE[1]] };
+const GATE = [[-13.4, 49.5, 0.73], [-13.2, 40.4, 0.721], [-15.2, 33.4, 0.894], [-27.2, 22.2, 1.292], [-21.2, 11.6, 0.577], [-12.8, 12.2, 0.496], [15.8, 12.0, -0.592], [23.6, 9.8, -0.607], [25.0, 22.8, -1.29], [15.2, 34.3, -0.937], [13.2, 40.4, -0.721], [13.4, 49.5, -0.73]]; // the same as in docs/party/places.json
+export const gates = ORDER.map((id, i) => ({ id, x: GATE[i][0], z: GATE[i][1], yaw: GATE[i][2] }));
 export const spots = [{ id: 'party', game: 'party', x: STAGE[0], z: STAGE[1], y: 0, r: 6.6, high: 3.4 }, ...gates.filter(g => PARTY[g.id].on).map(g => ({ id: 'pt_' + g.id, game: g.id, x: g.x, z: g.z, r: 3.4, high: 4.6 }))];
 export function createPlaza(X) {
   const { w, me, C } = X, G = new THREE.Group(), solid = []; let state = 0, turn = null, gone = false, tick = 0, t = 0; G.position.set(AT[0], 0, AT[1]); G.visible = false; w.scene.add(G);
