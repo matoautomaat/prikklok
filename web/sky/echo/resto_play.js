@@ -296,7 +296,7 @@ export function createRestoPlay(env) {
       if (s.kind === 'pong' && !T.free(s)) continue;
       let d; if (s.pond) { const q = s.pond; if (room) continue; d = hypot(max(q[0] - site.x, 0, site.x - q[2]), max(q[1] - site.z, 0, site.z - q[3])); world(clamp(site.x, q[0], q[2]), 0, clamp(site.z, q[1], q[3]), s); }
       else { d = hypot(s.sx - site.x, s.sz - site.z); if (abs(s.sy - site.y) > 1.3 || s.seat && (s.seat.room === 'garden' ? !!room : !room) && d > 0.6) continue; }
-      if (d > s.r || d - s.plus >= bd || s.seat && (crowd?.taken?.(s.seat.id) || M.taken(s.seat.id))) continue; b = s; bd = d - s.plus; b.d = max(0.1, bd);
+      if (d > s.r + (s === near && s.seat ? 0.35 : 0) /* once offered it does not go from under your thumb */ || d - s.plus >= bd || s.seat && (crowd?.taken?.(s.seat.id) || M.taken(s.seat.id))) continue; b = s; bd = d - s.plus; b.d = max(0.1, bd);
     }
     return b;
   }
