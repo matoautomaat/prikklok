@@ -48,6 +48,7 @@ import { door } from './rt_does_mirror.js'; // MIRROR
 import { readReward, inOrder } from './reward_words.js'; // REWARD
 import { places, FAR } from './find_spot.js'; // FINDS
 import { keepFinds } from './recent.js'; // FINDS
+export { prepare } from './spell_kit.js'; // main.js waits for it before it makes the fights
 const WAIT = 1.5; // FINALE: seconds that a last blow waits for a film that is not there yet
 
 const mix = (a, b, t) => a + (b - a) * t;

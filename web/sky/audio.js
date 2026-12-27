@@ -308,9 +308,12 @@ export function createAudio(testCtx) {
   const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
   const glide = (p, v, tau = 0.05, t = ctx.currentTime) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, tau); };
   const panner = (v, to) => { if (!ctx.createStereoPanner) return to; const p = ctx.createStereoPanner(); p.pan.value = clamp(v, -1, 1); p.connect(to); return p; };
-  const hall = () => { // the echo comes from the bakery too; until it is there the sounds are dry
-    if (!G || G.hall.buffer || !need('hall')) return; const { chans } = bufs.get('hall'), r = ctx.sampleRate, n = (chans[0].length * r / SR) | 0, b = ctx.createBuffer(2, n, r);
-    chans.forEach((c, k) => { const d = b.getChannelData(k), q = SR / r; for (let i = 0; i < n - 2; i++) { const x = i * q, y = x | 0; d[i] = c[y] + (c[y + 1] - c[y]) * (x - y); } }); G.hall.buffer = b; bufs.get('hall').chans = null;
+  let laying = null; const hall = (all = false) => { // the echo comes from the bakery too; until it is there the sounds are dry
+    if (!G || G.hall.buffer || !laying && !need('hall')) return; laying ||= layHall(); while (!laying.next().done) if (!all) return; laying = null; // a piece a beat: in one go it held up the picture of your first touch
+  };
+  const layHall = function* () {
+    const { chans } = bufs.get('hall'), r = ctx.sampleRate, n = (chans[0].length * r / SR) | 0, b = ctx.createBuffer(2, n, r);
+    for (const [k, c] of chans.entries()) { const d = b.getChannelData(k), q = SR / r; for (let i = 0; i < n - 2; i++) { const x = i * q, y = x | 0; d[i] = c[y] + (c[y + 1] - c[y]) * (x - y); if (i % 16384 === 16383) yield; } } G.hall.buffer = b; bufs.get('hall').chans = null;
   };
   const build = () => {
     const clip = ctx.createWaveShaper(), cv = new Float32Array(2049); // soft ceiling: straight up to 0.7, never past 0.96
@@ -515,7 +518,7 @@ export function createAudio(testCtx) {
     faded: 1, fades: 0, fade(k = 1, s = 1.2) { api.faded = k; if (!G) return; const p = G.out.gain, t = ctx.currentTime; api.fades = t + s; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(k, t + s); }, // everything together, slowly: the dark before a film (echo/snow/curtain.js)
     close() { dead = true; if (doc) for (const k of TOUCH) doc.removeEventListener(k, wake, { capture: true }); clearInterval(timer); if (worker) worker.terminate(); worker = null; clearTimeout(bakeTimer); clearTimeout(bakeTimer2); clearTimeout(throat.timer); clearTimeout(sleepT); if (ctx && ctx.close && !offline) ctx.close().catch(() => {}); ctx = G = null; M.on = false; bufs.clear(); jobs.clear(); loops.clear(); todo.length = 0; },
   };
-  if (testCtx) { ctx = testCtx; api.test = { pump(t) { hall(); pump(t); ambient(); calm(); }, names: all, voices, notes, loops, band, wish: WISH, live: () => live(ctx.currentTime, 0.001), near: () => [U.fall, U.brook], bake() { const r = {}; for (const j of [...todo]) { const t = performance.now(); need(j.id, true); r[j.id] = performance.now() - t; } todo.length = 0; return r; }, bytes: () => [...bufs.values()].reduce((n, b) => n + (b.buf ? b.buf.length * b.buf.numberOfChannels * 4 : (b.chans || []).reduce((m, c) => m + c.byteLength, 0)), 0), sizes: () => [...bufs].map(([k, b]) => [k, b.buf ? b.buf.length * b.buf.numberOfChannels * 4 : (b.chans || []).reduce((m, c) => m + c.byteLength, 0)]), left: () => jobs.size }; boot(); }
+  if (testCtx) { ctx = testCtx; api.test = { pump(t) { hall(true); pump(t); ambient(); calm(); }, names: all, voices, notes, loops, band, wish: WISH, live: () => live(ctx.currentTime, 0.001), near: () => [U.fall, U.brook], bake() { const r = {}; for (const j of [...todo]) { const t = performance.now(); need(j.id, true); r[j.id] = performance.now() - t; } todo.length = 0; return r; }, bytes: () => [...bufs.values()].reduce((n, b) => n + (b.buf ? b.buf.length * b.buf.numberOfChannels * 4 : (b.chans || []).reduce((m, c) => m + c.byteLength, 0)), 0), sizes: () => [...bufs].map(([k, b]) => [k, b.buf ? b.buf.length * b.buf.numberOfChannels * 4 : (b.chans || []).reduce((m, c) => m + c.byteLength, 0)]), left: () => jobs.size }; boot(); }
   if (offline) bakeHere(); else bakeAway();
   if (doc) for (const k of TOUCH) doc.addEventListener(k, wake, { capture: true, passive: true });
   return api;
