@@ -4,6 +4,7 @@ import { createKit } from '../../web/sky/kit.js'; import { createRace, newRunner
 import { DEN, HUES, KINDS, ROOM, TREE, WRECK, lay, stair } from '../../web/sky/places/discover.js'; import { KEEPS, answerOf, giftOf } from '../../web/sky/echo/rules/treasures.js';
 import { STORY, WORDS } from '../../web/sky/echo/discover/words.js'; import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/core.js'; import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { LANDS } from '../../web/sky/echo/rules/lands.js'; import { makeCourse as skerry } from '../../web/sky/places/skerry.js'; import { makeCourse as bellwater } from '../../web/sky/places/bellwater.js';
+import { HABITATS } from '../../web/sky/echo/rules/habitat.js'; import { CORNERS } from '../../web/sky/echo/habitat/ground.js';
 const { sin, cos, hypot, PI } = Math;
 
 function land(kind, o = {}) { const K = createKit({ seed: 1, level: 2 }), { C } = K, g = K.land({ x: 0, y: 0, z: 0, blobs: [[0, 0, 60]], h: 5 }); C.ground = (x, z) => g.top(x, z); const q = lay(K, C, kind, { id: 'x_' + kind, x: 7, z: -5, yaw: .8, ...o }); K.checkpoint({ x: 0, y: 0, z: 40, hx: 3, hz: 3 }); K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'x', z1: 200, z0: -200 }] }); return { C, q, w: (x, y, z) => [q.x + (x * cos(q.yaw) + z * sin(q.yaw)) * q.size, q.y + y * q.size, q.z + (z * cos(q.yaw) - x * sin(q.yaw)) * q.size] }; }
@@ -86,9 +87,19 @@ test('sitting: no fight begins, no ride, one button; and a late line waits until
   D.near.use(); await run(20); assert.ok(D.busy); p.x = 60; await run(1); assert.ok(!D.busy, 'carried away: you do not stay behind on the bench'); D.dispose();
 });
 // whoever lays things down in a land: enough room, a flat floor, and no monsters at a door that can open (the service walks a fight again with the door shut)
-test('in the lands: each has its own id, stands on level ground, and the service knows it', () => {
-  const ids = new Set(); for (const [k, C] of Object.entries({ skerry: skerry(), bellwater: bellwater() })) for (const q of C.discover ?? []) {
-    assert.ok(!ids.has(q.id), q.id); ids.add(q.id); for (let i = 0; i < 12; i++) { const r = ROOM[q.kind] * q.size * .6, y = C.ground(q.x + sin(i * PI / 6) * r, q.z + cos(i * PI / 6) * r); assert.ok(Math.abs(y - q.y) < .8, `${q.id}: the ground beside it is ${(y - q.y).toFixed(2)} m off`); }
-    if (KEEPS.includes(q.kind)) assert.deepEqual(LANDS[k].DISCOVER?.find(r => r.id === q.id), { id: q.id, kind: q.kind, level: q.level }, 'node tests/sky/lands.test.mjs --write'); if (q.door) for (const h of C.homes) assert.ok(hypot(h.x - q.x, h.z - q.z) > 14, `${q.id}: monsters live at its door (${h.id})`);
+test('in the lands: each has its own id, stands on level ground, and the service knows it', async () => {
+  const ids = new Set(), of = async k => (await import(`../../web/sky/places/${k}.js`)).makeCourse({ level: 2 }), HOME = await import('../../web/sky/echo/rules/homes.js');
+  for (const [k, C] of Object.entries({ skerry: skerry(), bellwater: bellwater(), isles: await of('isles'), haunt: await of('haunt'), peak: await of('peak'), castle: await of('castle') })) {
+    const l = C.discover ?? [], own = !C.ground, ground = C.ground ?? ((x, z, y) => floorAt(C, x, z, y + 1)); C.late?.(); if (own) assert.ok(l.length >= 6 && l.length <= 10, `${k}: ${l.length}`);
+    for (const q of l) {
+      assert.ok(!ids.has(q.id), q.id); ids.add(q.id); const path = q.id.startsWith('pk_') && q.y > 5; // on the way up the mountain there is only the width of the path: its own walk is below
+      for (let i = 0; i < 12 && !path; i++) { const r = ROOM[q.kind] * q.size * (own ? .98 : .6), y = ground(q.x + sin(i * PI / 6) * r, q.z + cos(i * PI / 6) * r, q.y); assert.ok(Math.abs(y - q.y) < (own ? 1.05 : .8), `${q.id}: the ground beside it is ${(y - q.y).toFixed(2)} m off`); }
+      const row = (k === 'isles' ? HOME : LANDS[k]).DISCOVER?.find(r => r.id === q.id); if (KEEPS.includes(q.kind)) assert.deepEqual(row, { id: q.id, kind: q.kind, level: q.level }, 'node tests/sky/lands.test.mjs --write, and isles.test.mjs --write'); if (q.door) for (const h of C.homes) assert.ok(hypot(h.x - q.x, h.z - q.z) > 14, `${q.id}: monsters live at its door (${h.id})`);
+      if (!own) continue; const far = (h, r, what) => assert.ok(Math.abs((h.y ?? 0) - q.y) > 8 || hypot(h.x - q.x, h.z - q.z) > r, `${q.id} is in the way of ${what} ${h.id ?? ''}`), R = ROOM[q.kind] * q.size * (path ? .5 : 1);
+      for (const h of C.homes) far(h, h.r + R, 'the monsters'); if (['tree', 'wreck'].includes(q.kind)) for (const h of C.homes) far(h, 14, 'your jump: near monsters its button is the sword,');  for (const h of C.guards ?? []) far(h, 9 + R, 'the fight with'); for (const h of HABITATS) if (h.land === k) for (const s of h.steps) for (const t of [...(s.marks ?? []), ...[...(s.parts ?? s.spots ?? s.things ?? []), ...(s.holes ?? [])].map(t => t.at)]) if (t) far({ id: h.id, x: t[0], z: t[1], y: h.y }, R, 'the search for');
+      for (const w of C.lifts ?? []) if (w.y1 > q.y && w.y0 < q.y + 3) assert.ok(hypot(w.x - q.x, w.z - q.z) > w.r + R * .8, `${q.id} stands in the wind that carries you up`);
+      for (const [x, z, r] of CORNERS[k] ?? []) far({ x, z }, r + R, 'a princess'); for (const n of ['finds', 'cats', 'treasures', 'stones', 'spots', 'temples', 'pads']) for (const h of C[n] ?? []) far({ id: h.id, x: h.x, z: h.z, y: Math.abs(h.y - q.y) < 3 ? h.y : 1e3 }, R * .8, n);
+      assert.ok(l.filter(o => o !== q && Math.abs(o.y - q.y) < 12 && hypot(o.x - q.x, o.z - q.z) < 24.5).length <= 1, `${q.id}: three close together`);
+    }
   }
 });
