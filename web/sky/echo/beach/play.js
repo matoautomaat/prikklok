@@ -7,7 +7,7 @@ import { fresh } from '../dances.js';
 import { hold, pose } from '../dance_body.js';
 import { doingOf } from '../mates_say.js';
 import { ICE } from './build.js';
-import { FOODS, WORDS, createEating, heardOf, sayOf, stepsOf } from './eat.js';
+import { FOODS, WORDS, createEating, createNear, heardOf, sayOf, stepsOf } from './eat.js';
 import { BEDS, CART, COURT, DEEP, FLOOR, GRILL, HAMMOCK, OUT, STAGE, TOWELS, TOWER, shoreOf } from '../../places/skerry_beach.js';
 const { sin, cos, min, max, hypot, atan2, PI, abs } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), soft = k => { k = clamp(k); return k * k * (3 - 2 * k); }, wrap = a => atan2(sin(a), cos(a)), put = (o, ...v) => { for (let i = 0; i < v.length; i++) o[i] = v[i]; };
 export { FOODS }; export const LIE = 'beach.lie', SWIM = .92, LIGHT = 60, PACE = 1.1; // SWIM: how deep the water must be; LIGHT: seconds you run PACE times as fast on the sand after eating
@@ -44,8 +44,9 @@ export function createPlay({ X, L, S, crowd, dj = () => null, match = () => null
   function up() { if (!lie) return; const b = lie; lie = null; if (!b.sit) { cam.glide?.(.7); cam.pitch = max(.18, last.pitch); } if (b.h > .2) { const s = b.sway ? 0 : 1; p.x = b.x + cos(b.yaw) * 1.0 * s + (b.sway ? 0 : 0); p.z = b.z - sin(b.yaw) * 1.0 * s + (b.sway ? 1.1 : 0); } p.y = g(p.x, p.z); if (body && F.body === body) F.body = null; F.anim = null; F.face = undefined; }
   function take(k) { M.take(k); press = want = false; eat.firstChild.innerHTML = k === 'stick' ? STICK : CONE(ICE[+k.slice(3)][0]); bar.hidden = true; X.audio?.play?.('pop', { vol: .5 }); X.input?.tick?.(12); }
   function drop() { if (!M.food) return; M.drop(); if (body && F.body === body) F.body = null; button(); }
+  const near_ = createNear(); // who stands or sits and eats is seen from nearby (eat.js)
   function eating(dt) { // every picture, also when you walked away from the beach with it
-    if (light > 0) light -= dt; if (button() && (press || want) && M.bite(!want)) want = false; M.step(dt); E.update(dt);
+    if (light > 0) light -= dt; if (M.food && match()?.busy) drop(); /* a match starts: both hands free */ if (button() && (press || want) && M.bite(!want)) want = false; M.step(dt); E.update(dt); near_.step(dt, { biting: M.biting, food: !!M.food, sit: !!lie?.sit, away: still < .12 || fight || swim > .1 || !!lie && !lie.sit || p.dead > 0 || !!match()?.busy || !!X.dance?.()?.dance || !!X.sit });
     if (M.biting && still > .3 && !lie && !fight) { const d = wrap(cam.yaw + PI - .55 - p.yaw); if (abs(d) > .1) p.yaw = wrap(p.yaw + d * min(1, dt * 6)); } // who stands still turns a little to you, so that you see it
   }
 
@@ -81,11 +82,11 @@ export function createPlay({ X, L, S, crowd, dj = () => null, match = () => null
   const end = ui.each(() => { for (const o of X.pack?.()?.list || []) { const q = o.B?.root; if (!q || o.taken || q.position.x > -20 || q.position.z < 58) continue; const h = (o.B.size?.h || o.B.h || .8) * .55, y = S.level() - h; if (q.position.y < y) q.position.y = y + .04 * sin(T.t * 2.2 + q.position.x); } });
   const word = () => (lie || M.food ? sayOf(lie ? (lie.sit ? 'sit' : 'lie') : '', M.food, M.n) : '');
   const Y = {
-    get near() { return near; }, get busy() { return lie ? word() : match()?.busy || ''; }, get view() { return lie && !lie.sit ? VIEW : null; }, get word() { return !lie && match()?.busy || word(); }, get lie() { return lie; }, get food() { return M.food; }, get eater() { return M; }, get eats() { return E; }, get light() { return light; },
+    get near() { return near; }, get busy() { return lie ? word() : match()?.busy || ''; }, get view() { return lie && !lie.sit ? VIEW : near_.view; }, get word() { return !lie && match()?.busy || word(); }, get lie() { return lie; }, get food() { return M.food; }, get eater() { return M; }, get eats() { return E; }, get light() { return light; },
     get pace() { return light > 0 && !fight && !lie && !match()?.busy && me.z > 44 && me.x < -34 && me.y < 2 && me.z < shoreOf(me.x) + .5 ? PACE : 1; }, /* only the feet, only on the sand */ get swim() { return swim; }, beds, down, up, take,
     away(dt) { fight = false; still = hypot(p.vx, p.vz) < .3 ? still + dt : 0; eating(dt); },
     update(dt, sea, fighting = false) {
-      T.t += dt; fight = fighting; if (M.food && match()?.busy) drop(); /* both hands for the ball */ still = hypot(p.vx, p.vz) < .3 ? still + dt : 0; if (bump > 0) bump -= dt; eating(dt); if (lie) { lie.t += dt; Object.assign(p, { x: lie.x, z: lie.z, y: g(lie.x, lie.z), vx: 0, vy: 0, vz: 0 }); if (X.quiet?.()) up(); } water(dt, sea); offers();
+      T.t += dt; fight = fighting; still = hypot(p.vx, p.vz) < .3 ? still + dt : 0; if (bump > 0) bump -= dt; eating(dt); if (lie) { lie.t += dt; Object.assign(p, { x: lie.x, z: lie.z, y: g(lie.x, lie.z), vx: 0, vy: 0, vz: 0 }); if (X.quiet?.()) up(); } water(dt, sea); offers();
       const Q = crowd()?.game; if (Q?.inside && still > .25 && !lie) { const d = wrap(Q.dir - p.yaw); if (abs(d) > .5) p.yaw = wrap(p.yaw + d * min(1, dt * 4)); } if (Q && Q.mine >= 0) { const [x, , z] = Q.spot, s = max(.12, Q.left / 1.6) + .5; ring.visible = true; ring.position.set(x, g(x, z) + .09, z); ring.scale.setScalar(s); ring.material.color.set(Q.left < .85 ? 0xffd34d : 0xffffff); } else ring.visible = false;
     },
     pose(at, x) { const on = lie || swim > .02 || bump > 0 || M.on; if (on && (!x.body || x.body === body)) { x.body = body; if (M.face) { x.face = M.face; faced = true; } else if (faced) { x.face = undefined; faced = false; } if (lie) { if (!M.face) x.anim = 'idle'; x.face = T.t % 11 < 7 && lie.t > 1.5 && !lie.sit ? 'shut' : 'smile'; x.yaw = lie.yaw; } } else if (!on && x.body === body) x.body = null; if (lie) x.yaw = at.yaw = lie.yaw; },
