@@ -1,7 +1,7 @@
 // The girl in the cage, her snowman and the palace of ice: what the service decides (web/sky/echo/rules/snow.js).
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { goSnow, fresh, isStanding, snowClue, keyFell, AT, FOLLOW, DAY, SOON, SLACK, FIRST, LATER } from '../../web/sky/echo/rules/snow.js';
-import { helpTale, isDone, TALE } from '../../web/sky/echo/rules/tales.js';
+import { goSnow, fresh, isStanding, snowClue, keyFell, AT, FOLLOW, KEEP, DAY, SOON, SLACK, FIRST, LATER } from '../../web/sky/echo/rules/snow.js';
+import { guestOf, helpTale, isDone, TALE } from '../../web/sky/echo/rules/tales.js';
 import { REFUSALS, REFUSALS_2, REFUSALS_3, createCore } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { WORDS } from '../../web/sky/echo/snow/texts.js';
@@ -33,10 +33,11 @@ test('from a wrong place, or without a place, nothing happens', () => {
   const W = world(); W.win(); for (const at of [undefined, null, 'x', [], [NaN, 0], ['-78', '-14'], [-78], [-78, -14, 0], { 0: -78, 1: -14 }]) { assert.equal(W.code('open', { at }), 'far'); assert.equal(W.code('pal', { at }), 'far'); }
   W.go('open', { at: AT.cage }); assert.equal(W.code('home', { who: 'e', at: AT.cage }), 'far'); for (const who of [undefined, 'x', '__proto__', 'constructor', 0]) for (const d of ['spent', 'home', 'walk']) assert.equal(W.code(d, { who, s: 1, at: AT.open }), 'bad'); for (const d of [undefined, 'toString', 'key', 7]) assert.equal(W.code(d), 'bad');
 });
-test('the walk: only the clock of the service counts, it never grows, and at the end she waits at home', () => {
+test('the walk has no end: how long you walked is counted for her hint only, and she goes home only when you say so', () => {
   const W = world(); W.win(); W.go('open', { at: AT.cage }); assert.equal(W.s.el, FOLLOW); for (const s of [NaN, -1, Infinity, '30', undefined, null, [30]]) assert.equal(W.code('spent', { who: 'e', s }), 'bad'); assert.equal(W.s.el, FOLLOW);
   W.go('spent', { who: 'e', s: 1e9 }); assert.equal(W.s.el, FOLLOW - SLACK, 'no more than the clock did'); assert.equal(W.code('spent', { who: 'b', s: 1 }), 'bad'); W.now -= 9e6; W.go('spent', { who: 'e', s: 0 }); assert.equal(W.s.el, FOLLOW - SLACK); W.now += 9e6;
-  let last = W.s.el; for (let i = 0; i < 40 && W.s.e === 1; i++) { W.now += 30000; W.go('spent', { who: 'e', s: 30 }); assert.ok(W.s.el <= last); last = W.s.el; } assert.equal(W.s.e, 2); assert.equal(W.go('spent', { who: 'e', s: 30 }).again, true); twice(W, 'walk', { who: 'e' }); assert.equal(W.s.e, 1); assert.equal(W.s.el, FOLLOW);
+  let last = W.s.el; for (let i = 0; i < 240; i++) { W.now += 30000; W.go('spent', { who: 'e', s: 30 }); assert.ok(W.s.el <= last); last = W.s.el; } assert.equal(W.s.e, 1, 'two hours, and she is still with you'); assert.equal(W.s.el, KEEP, 'a page of before the change never sees her last half minute');
+  assert.equal(W.code('back', { who: 'b' }), 'not_ready'); assert.equal(W.code('back', { who: 'x' }), 'bad'); twice(W, 'back', { who: 'e' }); assert.equal(W.s.e, 2); assert.equal(W.go('spent', { who: 'e', s: 30 }).again, true); twice(W, 'walk', { who: 'e' }); assert.equal(W.s.e, 1); assert.equal(W.s.el, FOLLOW);
 });
 test('hints: first the cage, then the snowman, nothing while the palace stands', () => {
   const W = world(); assert.equal(snowClue(undefined, T0), 'cage'); W.win(); W.go('open', { at: AT.cage }); assert.equal(snowClue(W.p.tales.snow, W.now), 'pal'); steps.b(W); assert.equal(snowClue(W.p.tales.snow, W.now), null); W.go('home', home('e')); W.now += SOON; W.go('rise', { at: AT.open }); assert.equal(snowClue(W.p.tales.snow, W.now), null); assert.equal(snowClue(W.p.tales.snow, W.now + DAY), 'cage');
@@ -50,6 +51,12 @@ test('she walks along as before only while her palace stands, and never twice', 
   const walk = W => { try { return helpTale({ p: W.p, now: W.now, args: { walk: 'ice' }, part() {} }, no); } catch (e) { return e.code; } };
   const W = world({ tales: { ice: 5, guest: { id: 'ice', left: 300, at: T0 } } }); W.win(); W.go('open', { at: AT.cage }); assert.equal(W.p.tales.guest, null); assert.equal(walk(W), 'not_ready'); W.go('home', home('e')); steps.b(W); W.now += SOON; W.go('rise', { at: AT.open }); assert.equal(walk(W).walk, 'ice');
   const V = world({ tales: { apple: 9, guest: { id: 'apple', left: 300, at: T0 } } }); V.win(); V.go('open', { at: AT.cage }); assert.equal(V.p.tales.guest.id, 'apple');
+});
+test('the palace melts while she walks with you: she is in her cage again, and never in two places', () => {
+  const W = world({ tales: { ice: 5 } }), walk = args => { try { return helpTale({ p: W.p, now: W.now, args, part() {} }, no); } catch (e) { return e.code; } }; steps.e(W); steps.b(W); W.now += SOON; W.go('rise', { at: AT.open }); assert.equal(walk({ walk: 'ice' }).walk, 'ice'); assert.equal(guestOf(W.p.tales, W.now).id, 'ice');
+  W.now += DAY - 1; assert.ok(guestOf(W.p.tales, W.now)); W.now += 1; assert.equal(guestOf(W.p.tales, W.now), null); assert.equal(W.s.e, 0); assert.equal(W.s.b, 0); assert.equal(snowClue(W.p.tales.snow, W.now), 'cage'); assert.equal(walk({ walk: 'ice' }), 'not_ready'); assert.equal(W.p.tales.guest, null);
+  for (const go of [() => walk({ spent: 30 }), () => walk({ home: true }), () => W.go('pal', { at: AT.hide })]) { W.p.tales.guest = { id: 'ice', left: 600, at: W.now }; go(); assert.equal(W.p.tales.guest, null); }
+  W.p.tales.guest = { id: 'ice', left: 600, at: W.now }; steps.e(W); assert.equal(W.p.tales.guest, null, 'the next round'); W.p.tales.guest = { id: 'apple', left: 1, at: 0 }; assert.equal(guestOf(W.p.tales, W.now).id, 'apple', 'the others do not melt');
 });
 test('through the real service: refused in known words, sent along, kept, and paid into the bag', async () => {
   const all = [...REFUSALS, ...REFUSALS_2, ...REFUSALS_3]; for (const c of ['bad', 'not_ready', 'far', 'not_now']) assert.ok(all.includes(c)); const box = { data: null }, core = createCore(memoryDb(box)); let n = 0; const go = (action, args = {}, plus = 0) => core.run({ staff: 'xin', action, args, now: T0 + plus + 900 * ++n });
