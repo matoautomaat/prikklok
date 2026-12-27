@@ -20,7 +20,6 @@ export const WORDS = {
   home_1: ['Home is by the sea, where the sand turns white.', '我的家在海边，沙子变成白雪的地方。'],
   home_2: ['A very old turtle sleeps under the snow there.', '那里的雪下面，睡着一只很老很老的石龟。'],
   home_3: ['Black stones stand along the shore, and somebody mends nets.', '岸边立着黑石头，有人在补渔网。'],
-  goal_1: ['Find the home she remembers', '找到她记忆中的家'],
   goal_2: ['Bring her to the frost side of Ebbstone Coast', '带她去退潮石岸的霜雪那边'],
   wrong: ['It is lovely here. But the wind does not know me.', '这里很美，可是风不认识我。'],
   right: ['I can smell the salt... This is the sea!', '我闻到盐的味道了……就是这片海！'],

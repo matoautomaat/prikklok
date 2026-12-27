@@ -1,8 +1,7 @@
-// The cinema of the snow quest: first the painted film and then the palace, an ice screen that stays, a button on her page; the film is fetched only when chosen, in pieces as an iPhone asks, and a line that breaks costs nothing.
-import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
+// The cinema of the snow quest: an ice screen that stays, a button on her page; the film is fetched only when chosen or when it comes by itself (snow_cinema_story.test.mjs), in pieces as an iPhone asks.
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import { WORDS } from '../../web/sky/echo/snow/texts.js'; import { FILES } from '../../web/sky/files.js'; import { PLACES, SCREEN, inFoot } from '../../web/sky/echo/snow/places.js'; import { PLUMS } from '../../web/sky/echo/snow/plants.js'; import { H } from '../../web/sky/echo/snow/places.js'; import { solids } from '../../web/sky/echo/snow/castle_plan.js'; import { createProfile } from '../../web/sky/profile.js';
-import { serve, game, press, before, playing, wait, chromium, SIZES } from './snow/cinema_page.mjs';
-const ROOT = fileURLToPath(new URL('../../web/', import.meta.url)), read = f => fs.readFileSync(ROOT + f, 'utf8');
+import { ROOT, SIZES, before, chromium, game, playing, press, serve, wait } from './snow/cinema_page.mjs'; const read = f => fs.readFileSync(ROOT + f, 'utf8');
 
 test('the film stands in no list of what is fetched beforehand', () => {
   assert.ok(FILES['film/eira.mp4'] && FILES['film/eira.jpg'], 'its version is known');
@@ -21,6 +20,7 @@ test('words in both languages, and the screen stands free', () => {
 test('seen once stays in the save that there already is', () => { const m = new Map(), box = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) }, a = createProfile('x', box); assert.ok(!a.told('sn.cinema')); a.tell('sn.cinema'); a.flush?.(); return wait(1200).then(() => assert.ok(createProfile('x', box).told('sn.cinema'))); });
 
 // ---- in the page, with fingers
+
 for (const size of SIZES) test(`with fingers at ${size.join('x')}: the ice screen, sound from the tap, pause, the cross, and the game goes on`, { skip: !chromium && 'no Playwright', timeout: 400000 }, async () => {
   const S = await serve(); let g; try {
     g = await game(S, size, 'gone'); const { p } = g; await before(p); await g.near('cinema'); await wait(1500); await g.shot('screen'); assert.equal(S.film.length, 0, 'nothing of the film before you choose it');

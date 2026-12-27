@@ -1,8 +1,9 @@
 // WOLKENTUIN, the snow quest: where everything is. One table for all parts; nobody writes a number of his own. What the service checks stands in ../rules/snow.js.
 // World places: x, z, y. "Local" on the headland means x - H.x, z - H.z.
 import { AT } from '../rules/snow.js';
+import { BAY } from '../../places/skerry_bay.js';
 const at = (land, x, z, y = 0, more = {}) => ({ land, x, y, z, ...more });
-export const H = at('skerry', -54, -43); // the middle of the castle; its front looks to +z
+export const H = at('skerry', BAY.x, BAY.z); // the middle of the castle; its front looks to +z
 export const PLACES = {
   H, open: at('skerry', ...AT.open), player: at('skerry', -52.2, -18.5), eira: at('skerry', -52, -20.5), pal: at('skerry', -49, -21), lantern: at('skerry', -58.5, -22),
   tove: at('skerry', -15.4, 34.6), beachview: at('skerry', H.x + 30, H.z + 78, 7),

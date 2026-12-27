@@ -1,7 +1,7 @@
-// The cinema in the page, for snow_cinema.test.mjs and snow_cinema_story.test.mjs: a server that gives pieces, a game at one moment of the quest, and fingers.
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import { SCREEN } from '../../../web/sky/echo/snow/places.js';
-const ROOT = fileURLToPath(new URL('../../../web/', import.meta.url)); export const wait = ms => new Promise(r => setTimeout(r, ms));
-// ---- in the page, with fingers. The server gives pieces (206), and can hold them back or break off
+// A page with the film of the snow quest, for the tests of the cinema: the server gives pieces (206), and can hold them back or break off.
+import { createRequire } from 'node:module'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import { WORDS } from '../../../web/sky/echo/snow/texts.js'; import { PLACES, SCREEN } from '../../../web/sky/echo/snow/places.js';
+export const ROOT = fileURLToPath(new URL('../../../web/', import.meta.url)), wait = ms => new Promise(r => setTimeout(r, ms));
 const T = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', mp4: 'video/mp4' };
 export function serve() {
   const S = { film: [], mode: 'good', open: new Set() }, srv = http.createServer((q, s) => {
@@ -13,7 +13,7 @@ export function serve() {
   }); return new Promise(r => srv.listen(0, '127.0.0.1', () => r(Object.assign(S, { port: srv.address().port, end: () => { for (const s of S.open) s.destroy(); srv.close(); srv.closeAllConnections?.(); } }))));
 }
 export let chromium = null; try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { /* no browser here */ }
-export const SIZES = [[844, 390], [390, 844]]; const only = process.env.SNOW_SHOTS;
+export const SIZES = [[844, 390], [390, 844]], only = process.env.SNOW_SHOTS;
 export async function game(S, [width, height], snow, lang = 'en') {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), bad = []; p.on('pageerror', e => bad.push(e.message));
   await p.goto(`http://127.0.0.1:${S.port}/sky/play.html?place=skerry&tier=low&hour=.4&weather=clear&lang=${lang}&combat=0&snow=${snow}`); await p.waitForFunction(() => window.__sky && __sky.state === 'play' && __sky.parts.snow?.conductor, null, { timeout: 170000 });
@@ -21,4 +21,4 @@ export async function game(S, [width, height], snow, lang = 'en') {
 }
 export const press = (p, w) => p.waitForFunction(w => { const o = __sky.offer; if (o?.label !== w) return false; __sky.act(); return true; }, w, { timeout: 170000 }); // an animal of yours beside you may have the button first
 export const before = p => p.evaluate(({ x, z, yaw }) => __sky.set(x + Math.sin(yaw) * 1.6, 1, z + Math.cos(yaw) * 1.6, yaw + Math.PI), SCREEN), playing = p => p.waitForFunction(() => { const v = document.querySelector('.cine video'); return v && v.currentTime > .4 && !v.paused; }, null, { timeout: 40000 });
-
+export const sings = p => p.evaluate(({ x, z }) => __sky.set(x, 1, z, 3), PLACES.open).then(() => p.waitForFunction(() => __sky.parts.snow.conductor.cinema, null, { timeout: 90000 })).then(() => press(p, WORDS.b_rise[0])), story = p => p.waitForFunction(() => __sky.parts.snow.conductor.film?.on, null, { timeout: 90000 });

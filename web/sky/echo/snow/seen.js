@@ -20,3 +20,12 @@ export function createSeen() {
     dispose() { for (const e of L) { e.mesh.geometry = e.full; e.s.dispose(); } L.length = 0; },
   };
 }
+// What stands wholly beside the picture is not drawn: a box fits closer than the ball of the drawing library. AIR: metres to spare, for a lens that turns quickly. No camera: all of it is drawn.
+// The boxes are kept without the place of the root: the palace is warmed up far below the sea before it stands where you see it
+export function createBeside(root, AIR = 4) {
+  const lens = new THREE.Frustum(), m = new THREE.Matrix4(), inv = new THREE.Matrix4(), boxes = new Map(), box = new THREE.Box3();
+  return (list, camera) => {
+    if (camera) lens.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, inv.copy(camera.matrixWorld).invert()));
+    for (const o of list) { if (!o) continue; let b = boxes.get(o); if (!b) { o.geometry.computeBoundingBox(); boxes.set(o, b = o.geometry.boundingBox.clone().expandByScalar(AIR)); } if (!camera || lens.intersectsBox(box.copy(b).translate(root.position))) o.layers.enable(0); else o.layers.disable(0); }
+  };
+}
