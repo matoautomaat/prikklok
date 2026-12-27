@@ -52,3 +52,7 @@ test('two tickets for one animal, both won: the second win pays nothing, whichev
     const [x, y] = turn ? [b, a] : [a, b]; const out = await x.finish(); assert.ok(out.won, 'the first ticket still counts after a second one was asked for'); const rich = worth(G.me()), late = await y.finish().catch(e => e); assert.ok(!late?.won, JSON.stringify(late?.code)); assert.equal(worth(G.me()), rich); s.close();
   }
 });
+test('others come to live there: they are asked for at once, but the same ones only once in five seconds', async () => {
+  const asked = []; let T = 1000; const L = createTickets({ store: { do: async (action, args) => { asked.push(args.ids.join()); throw Object.assign(new Error('gone'), { code: 'gone' }); } }, land: 'isles', map: 1, me: () => 'me', clock: () => T }), want = async (ids, s) => { for (const end = T + s * 1000; T < end; T += 100) { L.want('h', ids, T); await nap(0); } };
+  await want(['h.0.1'], 2); assert.equal(asked.length, 1); await want(['h.0.2', 'h.1.2'], 2); assert.deepEqual(asked, ['h.0.1', 'h.0.2,h.1.2']); await want(['h.1.2', 'h.0.2'], 2); assert.equal(asked.length, 2, 'the same ones in another order'); await want(['h.0.2'], 5); assert.equal(asked.length, 3);
+});
