@@ -138,23 +138,21 @@ export const clueOf = (land, tales) => TALES.filter(q => (q.heard ?? q.land) ===
 // Where you have to be for a step: a fight is at its own home, the others as at the home of a visitor
 const isThere = (row, i, at) => { const h = row.steps[i].kind === 'fight' ? HOMES[`t_${row.id}${i}`] : null; return h ? Array.isArray(at) && at.every(Number.isFinite) && (at[0] - h.x) * (at[0] - h.x) + (at[1] - h.z) * (at[1] - h.z) < 1600 : nearStep(row.steps[i], at); };
 
-// ---- SHE WALKS WITH YOU. Who has a page may ask her along: about ten minutes of play (the page tells how much was played, the service lets no more pass than
-// the clock did), then she goes home and wants a moment for herself. Nobody loses anything by it, and there is no limit to how often.
-//   p.tales.guest = { id, left: s, at }     p.tales.rest = { id: until }
-export const WALK = 600, REST = 120000, SLACK = 5;
+// ---- SHE WALKS WITH YOU. Who has a page may ask her along, and she stays until you send her home or ask somebody else: no clock (the owner, 27-12). Only the
+// princess of the ice belongs to her palace: when it melts she is back in her cage (snow.js), so she cannot walk with you any longer.
+//   p.tales.guest = { id, left, at }     left never runs any more: it is there for pages that were open before, which still count it down for themselves
+export const WALK = 600;
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 export const MEN = { orin: 64, kael: 65 }; // VESPER: two men may walk with you as well, each once he taught you his skill (rules/hero.js: won). They are no tale and have no page
 const walks = id => has(TALE, id) || has(MEN, id);
-export const guestOf = tales => { const g = tales?.guest; return g && walks(g.id) && g.left > 0 ? g : null; };
-export const restOf = (tales, id, now) => Math.max(0, (Number(tales?.rest?.[id]) || 0) - now); // ms until she would like to come again
+export const guestOf = (tales, now) => { const g = tales?.guest; return g && walks(g.id) && (g.id !== 'ice' || isStanding(tales.snow, now)) ? g : null; }; // now: the clock of the service
 export const isSaved = (p, id) => { if (has(MEN, id)) return !!p.hero?.won?.includes(MEN[id]); const q = TALE[id]; return !!q && (q.told ? !!p.guards?.cs_dragon : stepOf(p.tales, id) >= q.steps.length); }; // the castle: you came past its dragon
-function goHome(p, id, now) { p.tales.guest = null; p.tales.rest = { ...Object.fromEntries(Object.entries(p.tales.rest || {}).filter(([k, v]) => walks(k) && v > now)), [id]: now + REST }; }
-function walkTale({ p, args, now, part }, no) { // { walk: id } | { spent: s } | { home: true }
-  const T = p.tales ??= {}, g = guestOf(T); part?.('tales');
-  if (args.walk !== undefined) { const id = args.walk; if (!walks(id)) no('bad'); if (g?.id === id) return { walk: id, stay: g.left, again: true }; if (!isSaved(p, id) || id === 'ice' && !isStanding(p.tales.snow, now)) no('not_ready'); if (restOf(T, id, now)) no('tired'); if (g) goHome(p, g.id, now); T.guest = { id, left: WALK, at: now }; return { walk: id, stay: WALK }; }
+function walkTale({ p, args, now, part }, no) { // { walk: id } | { home: true } | { spent: s } from a page that was open before: nothing is taken
+  const T = p.tales ??= {}, g = guestOf(T, now); part?.('tales'); delete T.rest; if (!g) T.guest = null;
+  if (args.walk !== undefined) { const id = args.walk; if (!walks(id)) no('bad'); if (g?.id === id) return { walk: id, stay: WALK, again: true }; if (!isSaved(p, id) || id === 'ice' && !isStanding(p.tales.snow, now)) no('not_ready'); T.guest = { id, left: WALK, at: now }; return { walk: id, stay: WALK }; }
   if (!g) return { walk: null, again: true };
-  if (args.home === true) { goHome(p, g.id, now); return { walk: null }; }
-  const s = args.spent; if (!Number.isFinite(s) || s < 0) no('bad'); const left = Math.round(g.left - Math.min(s, Math.max(0, (now - g.at) / 1000) + SLACK)); T.guest = { id: g.id, left: Math.max(1, left), at: now }; return { walk: g.id, stay: T.guest.left }; // the last second is hers: she says goodbye herself
+  if (args.home === true) { T.guest = null; return { walk: null }; }
+  if (!Number.isFinite(args.spent) || args.spent < 0) no('bad'); T.guest = { id: g.id, left: WALK, at: now }; return { walk: g.id, stay: WALK };
 }
 
 // { id, step, at: [x, z], answer }. In order, only at the place, only the right answer; done once is done for ever and nothing comes twice

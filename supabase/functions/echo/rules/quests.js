@@ -18,8 +18,8 @@ export const QUESTS = [{
   cards: { begin: ['A princess is lost', '有位公主不见了'], free: ['The princess is free', '公主自由了'], end: ['Princess Eira is home', '霜澜公主回家了'] },
   live: c => !!c.s.started,
   read(c) {
-    const s = snow(c), up = isStanding(s, c.now), all = up || s.n > 0; // done once is done, also when the ice has gone back to the sea
-    const free = s.e > 0, key = free || s.key > 0, seen = key || c.told('sn.hint');
+    const s = snow(c), up = isStanding(s, c.now), all = up; // when the ice has gone back to the sea she is in her cage again, and the story begins again (the owner, 27-12)
+    const free = s.e > 0, key = free || s.key > 0, seen = key || c.told(s.n ? `sn.${s.n}.hint` : 'sn.hint') /* every round its own */;
     return { all, done: [seen, key, free, s.b > 0, s.e === 2 && c.areas.includes(HOME), false].map(q => all || q), moment: all ? 'end' : free ? 'free' : 'begin' };
   },
   steps: [

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCore } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
-import { MEN, TALE, WALK, REST, guestOf, isSaved } from '../../web/sky/echo/rules/tales.js';
+import { MEN, TALE, WALK, guestOf, isSaved } from '../../web/sky/echo/rules/tales.js';
 import { PRIZES, waiting } from '../../web/sky/echo/rules/hero.js';
 import { verifiedHunts } from '../../supabase/functions/echo/server.js';
 const code = c => e => e?.code === c;
@@ -19,11 +19,11 @@ test('he walks along only after he taught you; the other one waits for the next 
   await P.do('hero', { prize: 64 }); assert.equal((await P.do('tale', { walk: 'orin' })).stay, WALK); await assert.rejects(P.do('tale', { walk: 'kael' }), code('not_ready')); await assert.rejects(P.do('hero', { prize: 65 })); assert.equal(waiting((await P.read()).hero), 0);
   await db.tx('a', async t => { const p = await t.player(); p.hero.bosses.vesper = 2; await t.savePlayer(p); }); await P.do('hero', { prize: 65 }); assert.deepEqual((await P.read()).hero.won.slice().sort(), [64, 65]); assert.equal(waiting((await P.read()).hero), 0);
 });
-test('one guest at a time, a rest after the walk, and walking gives nothing', async () => {
+test('one guest at a time, no clock and no rest (the owner, 27-12), and walking gives nothing', async () => {
   const { db, core, clock } = world(), P = await player(core, db, 'b', 2, clock); await P.do('hero', { prize: 64 }); await P.do('hero', { prize: 65 }); await db.tx('b', async t => { const p = await t.player(); (p.tales ??= {}).carpet = TALE.carpet.steps.length; await t.savePlayer(p); });
   const rich = p => JSON.stringify([p.hero.won, p.hero.xp, p.hero.gold, p.hero.bag, p.pearls]), had = rich(await P.read());
-  await P.do('tale', { walk: 'orin' }); await P.do('tale', { walk: 'kael' }); assert.equal(guestOf((await P.read()).tales).id, 'kael'); await assert.rejects(P.do('tale', { walk: 'orin' }), code('tired'));
-  await P.do('tale', { walk: 'carpet' }); assert.equal(guestOf((await P.read()).tales).id, 'carpet', 'a princess or a prince, never both'); clock.now += REST + 1e3; await P.do('tale', { walk: 'orin' }); await P.do('tale', { home: true }); assert.equal(guestOf((await P.read()).tales), null); assert.equal(rich(await P.read()), had);
+  await P.do('tale', { walk: 'orin' }); await P.do('tale', { walk: 'kael' }); assert.equal(guestOf((await P.read()).tales).id, 'kael'); clock.now += 9e8; assert.equal(guestOf((await P.read()).tales, clock.now).id, 'kael', 'ten days later he is still there'); await P.do('tale', { walk: 'orin' }); assert.equal(guestOf((await P.read()).tales).id, 'orin', 'asked again at once: he comes');
+  await P.do('tale', { walk: 'carpet' }); assert.equal(guestOf((await P.read()).tales).id, 'carpet', 'a princess or a prince, never both'); await P.do('tale', { walk: 'orin' }); await P.do('tale', { home: true }); assert.equal(guestOf((await P.read()).tales), null); assert.equal(rich(await P.read()), had);
 });
 test('two friends: each his own choice and his own guest', async () => {
   const { db, core, clock } = world(), A = await player(core, db, 'c', 1, clock), B = await player(core, db, 'd', 1, clock); await A.do('hero', { prize: 64 }); await B.do('hero', { prize: 65 }); await A.do('tale', { walk: 'orin' }); await B.do('tale', { walk: 'kael' });

@@ -17,3 +17,6 @@ test('a hall where a name can be tapped from far off (reach 17): beside him seve
   me.x = 7.5; K.update(.016); assert.equal(K.asks, true); me.x = 8.5; K.update(.016); assert.equal(K.asks, false); assert.equal(await a, null);
   me.x = 15; a = ask(); for (let x = 15; x > 2; x--) { me.x = x; K.update(.016); assert.equal(K.asks, true, 'walking up to him, at ' + x); } me.x = 15; K.update(.016); assert.equal(K.asks, true); me.x = 18.5; K.update(.016); assert.equal(K.asks, false); assert.equal(await a, null);
 });
+test('three answers give their number, two give yes or no', async () => {
+  const { layer, K } = make(), who = { x: 1, y: 0, z: 1 }, l = ['a', 'b']; for (const i of [0, 1, 2]) { const a = K.ask(who, l, [l, l, l]); layer.kids.at(-1).kids[i].onclick({ stopPropagation() {} }); assert.equal(await a, i); } for (const i of [0, 1]) { const a = K.ask(who, l, [l, l]); layer.kids.at(-1).kids[i].onclick({ stopPropagation() {} }); assert.equal(await a, i === 0); }
+});

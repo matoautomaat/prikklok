@@ -8,7 +8,7 @@ export const MAN = {
     again: ['Beat him once more, and my power is yours as well.', '再打败他一次，我的绝技也归你。'],
     later: [['It is quiet up here now. I like that.', '这上面现在很安静。我喜欢。'], ['I count the stars again every evening.', '我又开始每晚数星星了。']],
     along: [['I had forgotten how loud the wind can be.', '我都忘了，风原来这么响。'], ['Tell me when it is dark. I will show you my star.', '天黑了告诉我，我指给你看我的那颗星。'], ['You walk fast. I do not mind.', '你走得真快。我不介意。']],
-    go: ['I go back to the hall now. Thank you for the road.', '我该回大厅了。谢谢你带我走这一程。'], tired: ['Give me a moment. Then I will come.', '让我歇一会儿，马上就来。'],
+    go: ['I go back to the hall now. Thank you for the road.', '我该回大厅了。谢谢你带我走这一程。'],
   },
   kael: {
     skill: 65, who: ['Kael', '静渊'], side: 1,
@@ -18,7 +18,7 @@ export const MAN = {
     again: ['Beat him once more, and my altar is yours as well.', '再打败他一次，我的祭坛也归你。'],
     later: [['Still water sees everything.', '静水什么都看得见。'], ['Sit down for a while if you like.', '想的话，坐一会儿吧。']],
     along: [['So this is where the river goes.', '原来河是流到这儿的。'], ['You laugh more than the last guest.', '你比上一位客人爱笑。'], ['I would like some tea later.', '等会儿我想喝杯茶。']],
-    go: ['The water calls me home. It was a good walk.', '水在叫我回去了。这一路很好。'], tired: ['A little rest first. Then I will come.', '先歇一歇，然后我就来。'],
+    go: ['The water calls me home. It was a good walk.', '水在叫我回去了。这一路很好。'],
   },
   vesperman: {
     who: ['Vesper', '薄暮'],

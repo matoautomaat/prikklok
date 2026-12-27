@@ -5,7 +5,7 @@
 import { createFolk } from '../folk.js';
 import { people } from '../tales/looks.js';
 import { createTalk, lasts } from '../tales/talk.js';
-import { MEN, guestOf, restOf } from '../rules/tales.js';
+import { MEN, guestOf } from '../rules/tales.js';
 import { waiting } from '../rules/hero.js';
 import { SKILLS } from '../../combat/rt_skills.js';
 import { SHORT } from '../skill_says.js';
@@ -84,7 +84,7 @@ export function createHall(X, q, lord, lost) {
     } finally { busy = false; }
   }
   async function ask(id, words = MAN[id].later[line++ % 2]) { // he asks nothing himself: a small button, and walking on is an answer too
-    const a = A[id]; if (away(id)) return; if (restOf(store.state.tales, id, store.now())) return void await talk.say(a, MAN[id].tired, 3); if (!parts.guest?.bring) return void await talk.say(a, words, lasts(t, words));
+    const a = A[id]; if (away(id)) return; if (!parts.guest?.bring) return void await talk.say(a, words, lasts(t, words));
     if (await talk.ask(a, words, [SAYS.come, SAYS.another]) !== true || closed) return; a.play('nod', { once: true }); await parts.guest.bring(id, { x: a.x, y: a.y, z: a.z, yaw: a.yaw });
   }
   async function go(id) {
