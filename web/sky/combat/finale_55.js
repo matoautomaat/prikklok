@@ -17,7 +17,7 @@ export const open = (t, i) => smooth((t - RING - .12 - .11 * i) / .55) * (1 - sm
 export const out = t => t < SWING ? 0 : smooth((t - SWING) / .5) * .35 + .65 * smooth((t - STRIKE + .2) / .25);
 
 let aspect = 2; const back = shots => shots.map(s => s.on !== 'foe' ? s : { ...s, get keys() { return aspect > .85 ? s.keys : s.keys.map(([t, e, l, fov, roll]) => [t, e.map((x, i) => l[i] + (x - l[i]) * (i === 1 ? 1.2 : 1.42)), l, fov, roll]); } }); // a tall picture: further back, or he hides everybody round him
-export default { id: 55, long: LONG, late: 0, /* it always comes at a blow of one of the three (rt_finale.js): the whole film then */
+export default { id: 55, slow: [[6.38, 6.54, .4]], long: LONG, late: 0, /* it always comes at a blow of one of the three (rt_finale.js): the whole film then */
   sounds: { ...own.make[55],
     rise: () => { const r = grain(5501); return wave(1.9, (t, s) => { let o = 0; for (let i = 0; i < 7; i++) o += .3 * glass([392, 466.2, 523.3, 587.3, 698.5, 784, 932.3][i], t - .1 - i * .11, 2.2); return o + .5 * air(s, r, .25, .04) * min(1, t / .2) * exp(-t * 1.4) + .35 * sin(TAU * (52 + 14 * t) * t) * min(1, t / .1) * exp(-t * 1.5); }, .75, .1); },
     fold: () => { const r = grain(5502); return wave(2, (t, s) => { const u = t / 2, e = min(1, t / .25) * min(1, (2 - t) / .15); let o = 0; for (const [f, k] of [[261.6, .4], [392, .35], [587.3, .3], [880, .2], [1318.5, .14]]) o += k * sin(TAU * f * (1 + .06 * u * u) * t + 1.6 * u * sin(TAU * 6.2 * t + f)); return e * (o * (.45 + .55 * u) + .6 * air(s, r, .1 + .7 * u, .05) * u * u); }, .6, .08); },

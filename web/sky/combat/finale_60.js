@@ -21,7 +21,7 @@ const calm = v => { const p = [v >> 16, v >> 8 & 255, v & 255], k = min(1, 46 / 
 
 const deepOf = v => { const p = [v >> 16, v >> 8 & 255, v & 255], k = min(1, 40 / max(...p)); return p.reduce((o, c) => o << 8 | c * k, 0); }; // a blow makes the picture dark for a moment, in your colour, never light
 
-export default { id: 60, long: LONG, late: STILL - .35, files: {},
+export default { id: 60, slow: [[7.7, 7.77, .3], [8.65, 8.81, .35]], long: LONG, late: STILL - .35, files: {},
   sounds: { ...own.make[60],
     ink: () => { const r = grain(6001); return wave(1.6, (t, s) => { const u = t / 1.6; return min(1, t / .3) * (1 - u) ** .7 * (1.1 * air(s, r, .5 * (1 - u) ** 2 + .02, .03) + .55 * sin(TAU * (74 - 30 * u) * t)); }, .75, .12); },
     night: () => wave(2.4, t => { const e = min(1, t / .7) * min(1, (2.4 - t) / .8); return e * (.6 * sin(TAU * 41 * t) + .35 * sin(TAU * 61.5 * t + .6 * sin(TAU * .8 * t)) + .12 * sin(TAU * 123 * t + 2 * sin(TAU * 3 * t))); }, .6, .1),
