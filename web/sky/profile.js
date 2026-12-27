@@ -3,16 +3,25 @@
 // creatures are not here: those are kept by the server (echo/store.js).
 import { WEAR_ID, SLOTS, cleanOwn } from './echo/rules/wear.js'; // cleanOwn: your own hero, beside the look there was, only when you made one
 // PRINCESS WINGS: every tale of a princess gives a pair of wings to wear in place of the umbrella. Only a look: you glide exactly as fast and as long.
-// A new story gives wings with one row here and one drawing in DRAWN (wings/shape.js). Nothing is kept about them: whose they are follows from the story, and
+// One row here and one painting (art/sky/wings.py) a pair. soon: her big story is still to come: you see them with your clothes and on your own figure there, and nobody can wear them yet. Nothing is kept about them: whose they are follows from the story, and
 // that the service keeps (rules/snow.js, rules/tales.js): steps = how many steps the tale has, or mine() for a story that is told in another way.
 // look.wing = the id, '' = your umbrella (look.umbrella stays what it was, so a page that knows no wings simply shows that one).
 // The table stands in this file because the first picture needs it and may not ask for one script more (tests/sky/files.test.mjs); wings/list.js hands it on.
 export const WINGS = [
   { id: 'ice', tale: 'ice', name: ['Ice Wings', '冰晶之翼'], from: ['Eira', '霜澜'], how: ['Sing her palace of ice awake with Eira', '和霜澜一起唱醒冰宫'], mine: s => (s?.tales?.snow?.n | 0) >= 1, dot: ['#EAF8FF', '#5FB6EC'] }, // her palace has risen at least once
+  { id: 'braid', tale: 'braid', soon: 1, name: ['Braid Wings', '金辫之翼'], from: ['The princess of the tower', '塔里的公主'], dot: ['#FFD58A', '#E58FA8'] },
+  { id: 'apple', tale: 'apple', soon: 1, name: ['Seven Lamp Wings', '七灯之翼'], from: ['Sable', '乌苓'], dot: ['#E8364A', '#5A1E4E'] },
+  { id: 'sea', tale: 'sea', soon: 1, name: ['Tide Wings', '潮汐之翼'], from: ['Neris', '海璃'], dot: ['#5FD6E0', '#8A7BE0'] },
+  { id: 'soldier', tale: 'soldier', soon: 1, name: ['Banner Wings', '战旗之翼'], from: ['Lin Shuo', '林朔'], dot: ['#E0344A', '#7A35B8'] },
+  { id: 'frog', tale: 'frog', soon: 1, name: ['Lily Wings', '荷叶之翼'], from: ['Juno', '荷妮'], dot: ['#8FE07A', '#F28AB4'] },
+  { id: 'thorn', tale: 'thorn', soon: 1, name: ['Night Rose Wings', '夜蔷薇之翼'], from: ['Elowen', '艾萝温'], dot: ['#6A35C4', '#FF8FC4'] },
+  { id: 'reader', tale: 'reader', soon: 1, name: ['Ink Wings', '墨卷之翼'], from: ['Maud', '墨德'], dot: ['#F6E6C4', '#8A2440'] },
+  { id: 'carpet', tale: 'carpet', soon: 1, name: ['Mosaic Wings', '拼花之翼'], from: ['Samira', '茉娅'], dot: ['#FFB23C', '#2E3F9C'] },
+  { id: 'archer', tale: 'archer', soon: 1, name: ['Knot Wings', '藤结之翼'], from: ['Una', '尤娜'], dot: ['#B8F08A', '#3FA85C'] },
 ];
-export const mine = q => q.mine || (s => q.steps > 0 && (s?.tales?.[q.tale] | 0) >= q.steps);
+export const mine = q => (q.soon ? () => false : q.mine) || (s => q.steps > 0 && (s?.tales?.[q.tale] | 0) >= q.steps);
 export const WING_ID = Object.fromEntries(WINGS.map(q => [q.id, q]));
-export const cleanWing = v => (typeof v === 'string' && Object.hasOwn(WING_ID, v) ? v : '');
+export const cleanWing = v => (typeof v === 'string' && Object.hasOwn(WING_ID, v) && !WING_ID[v].soon ? v : '');
 export const wingsOf = s => WINGS.filter(q => mine(q)(s)).map(q => q.id);
 export const allowedWing = (look, s) => (look?.wing && !wingsOf(s).includes(look.wing) ? { ...look, wing: '' } : look);
 export const helm = { shown: true }; // WORN: do you see your helmet (echo/helm.js)
