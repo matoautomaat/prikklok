@@ -2,7 +2,7 @@
 // The track of the coaster is made here from the numbers of the ride, so the rails always lie right under the wheels.
 //   const S = await createScene(X, group)      S.update(dt, t, o): where everything is; S.draw(dt): after the lens, just before the picture
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { createHerds } from '../herd.js';
+import { createHerds, DOT } from '../herd.js';
 import * as R from '../places/fair_rides.js';
 
 const { sin, cos, min, max, abs, PI, hypot, floor, round, exp, sqrt, atan2 } = Math, TAU = PI * 2, V = THREE.Vector3;
@@ -72,9 +72,15 @@ export async function createScene(X, group) {
   let c0 = 0, c1 = 0; for (let s = 0; s < CA.L; s += 1) { R.rail(CA, s, O); let d = 1e9; for (let i = 0; i < FA.N; i++) { const q = FA.p[i]; d = min(d, hypot(q[0] - O.x, q[1] - O.y, q[2] - O.z)); } if (d > 0.25) { if (!c0) c0 = s; c1 = s; } } rails(CA, c0 - 1.5, c1 + 1.5);
   rails(GH, 0, GH.L, { spine: false, gauge: 0.34, r: 0.05, color: [0.75, 0.7, 0.9], row: 'bronze' });
   const inst = (geo, mat, n, cast = true) => { const m = new THREE.InstancedMesh(keep(geo), mat, n); m.castShadow = cast; m.receiveShadow = true; m.name = 'track'; track.add(m); return m; }, basis = (m, o, x = 0, y = 0, z = 0) => { const lx = o.u[1] * o.f[2] - o.u[2] * o.f[1], ly = o.u[2] * o.f[0] - o.u[0] * o.f[2], lz = o.u[0] * o.f[1] - o.u[1] * o.f[0], [ux, uy, uz] = o.u, [fx, fy, fz] = o.f; return m.set(lx, ux, fx, o.x + lx * x + ux * y + fx * z, ly, uy, fy, o.y + ly * x + uy * y + fy * z, lz, uz, fz, o.z + lz * x + uz * y + fz * z, 0, 0, 0, 1); };
+  // The sleepers and the bulbs lie all round the fair: only those in view are drawn, and from afar a sleeper is one plank (the first `plank` corners of it).
+  const lines = [], row = (m, plank = 0) => ({ m, plank, all: m.instanceMatrix.array.slice(), n: m.count, was: new THREE.Vector3(1e9, 0, 0), dir: new THREE.Vector3(), now: new THREE.Vector3() }), show = (q, c) => {
+    c.getWorldDirection(q.now); if (q.was.distanceToSquared(c.position) < 1 && q.dir.dot(q.now) > 0.9998 && q.fov === c.fov && q.wide === c.aspect) return; q.was.copy(c.position); q.dir.copy(q.now); q.fov = c.fov; q.wide = c.aspect;
+    const { all, m, n } = q, to = m.instanceMatrix.array; let k = 0, near = 1e9; for (let i = 0; i < n; i++) { const a = i * 16, x = all[a + 12], y = all[a + 13], z = all[a + 14]; if (!seen(x, y, z, 3)) continue; near = min(near, (x - c.position.x) ** 2 + (y - c.position.y) ** 2 + (z - c.position.z) ** 2); for (let j = 0; j < 16; j++) to[k + j] = all[a + j]; k += 16; }
+    m.count = k / 16; m.visible = k > 0; if (k) { const M = m.instanceMatrix; M.clearUpdateRanges(); M.addUpdateRange(0, k); M.needsUpdate = true; } if (q.plank) m.geometry.setDrawRange(0, near > 900 ? q.plank : Infinity);
+  };
   { const tie = shape().box(0, -0.14, 0, 0.98, 0.09, 0.15, [1, 0.92, 0.75], 'plank').box(0, -0.3, 0, 0.12, 0.3, 0.12, [1, 0.9, 0.6], 'jade').done(), n1 = floor(FA.L / 1.5), n2 = floor((c1 - c0) / 1.5), a = inst(tie, wood, n1 + n2, false); for (let i = 0; i < n1; i++) { R.rail(FA, i * 1.5, O); a.setMatrixAt(i, basis(M, O)); } for (let i = 0; i < n2; i++) { R.rail(CA, c0 + i * 1.5, O); a.setMatrixAt(n1 + i, basis(M, O)); } a.computeBoundingSphere();
-    const k = floor(FA.L / 2.6), b = inst(new THREE.OctahedronGeometry(0.12), glowing('#FFE0A6', 1), k * 2, false); for (let i = 0; i < k; i++) { R.rail(FA, i * 2.6, O); b.setMatrixAt(i * 2, basis(M, O, 0.56, -0.12)); b.setMatrixAt(i * 2 + 1, basis(M, O, -0.56, -0.12)); } b.computeBoundingSphere();
-    const g2 = floor(GH.L / 1.1), c = inst(shape().box(0, -0.12, 0, 1, 0.1, 0.22, [0.6, 0.55, 0.75], 'plank').done(), wood, g2, false); for (let i = 0; i < g2; i++) { R.rail(GH, i * 1.1, O); c.setMatrixAt(i, basis(M, O)); } c.computeBoundingSphere();
+    lines.push(row(a, 36)); const k = floor(FA.L / 2.6), b = inst(new THREE.OctahedronGeometry(0.12), glowing('#FFE0A6', 1), k * 2, false); for (let i = 0; i < k; i++) { R.rail(FA, i * 2.6, O); b.setMatrixAt(i * 2, basis(M, O, 0.56, -0.12)); b.setMatrixAt(i * 2 + 1, basis(M, O, -0.56, -0.12)); } b.computeBoundingSphere(); lines.push(row(b));
+    const g2 = floor(GH.L / 1.1), c = inst(shape().box(0, -0.12, 0, 1, 0.1, 0.22, [0.6, 0.55, 0.75], 'plank').done(), wood, g2, false); for (let i = 0; i < g2; i++) { R.rail(GH, i * 1.1, O); c.setMatrixAt(i, basis(M, O)); } c.computeBoundingSphere(); lines.push(row(c));
     const L = C.fair.posts, col = inst(shape().lathe([[0.34, 0], [0.2, 0.1], [0.16, 0.92], [0.24, 1]].map(([r, y]) => [r, y]).reverse(), 7, [1, 0.94, 0.86], 'lacquer').done(), wood, L.length); L.forEach(([x, y, z, h, s], i) => { R.rail(FA, s, O); const px = O.x - O.u[0] * 0.55, py = O.y - O.u[1] * 0.55, pz = O.z - O.u[2] * 0.55; M.makeScale(1, max(0.05, py - y), 1).setPosition(px, y, pz); col.setMatrixAt(i, M); }); col.computeBoundingSphere(); }
   C.fair.balloons.forEach(([x, y, z, s], i) => { R.rail(FA, s, O); P.balloon.set(i, M.makeRotationY(i * 1.3).setPosition(O.x + (i % 2 ? 0.75 : -0.75), O.y + 2.9 + (i % 3) * 0.5, O.z)); });
 
@@ -103,7 +109,7 @@ export async function createScene(X, group) {
       for (const q of seats) { const m = q.mine, p = P['rider' + q.k]; let o = O; if (m?.[0] === 'boat') { R.sailor(m[1], t, O); const b = others[m[1]]; O.x = b.px || O.x; O.z = b.pz || O.z; } else o = q.f(t); if (!o || m && ride && ride.def.key === m[0] && ride.i === m[1]) p.set(q.i, GONE); else p.set(q.i, basis(M, O, q.x, q.y, q.z).multiply(SWAY.makeRotationZ(0.08 * sin(t * (1.7 + q.i % 3 * 0.35) + q.i * 1.9)))); }
       if (B && hypot(w.camera.position.x - Ca.x, w.camera.position.z - Ca.z) < 70) { for (const b of herd) if (b) b.root.visible = true; B.update(dt, t, w.camera); for (const b of herd) if (b) b.root.traverse(o => { if (o.castShadow) o.castShadow = false; }); /* they stand under a roof */ for (const b of herd) if (b?.body && w.tier !== 'high' && b.root.position.distanceTo(w.camera.position) > 4.5) b.body.level = max(b.body.level, 1); } else for (const b of herd) if (b) b.root.visible = false;
     },
-    draw() { const c = w.camera; c.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); CULL.T.far = S.calmer ? max(FAR, 1.4) : FAR; CULL.T.near = S.calmer ? min(NEAR, 4) : NEAR; CULL.T.tiny = S.calmer ? TINY * 2 : TINY; H.cull(CULL); },
+    draw() { const c = w.camera; c.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); CULL.T.far = S.calmer ? max(FAR, 1.4) : FAR; CULL.T.near = S.calmer ? min(NEAR, 4) : NEAR; CULL.T.tiny = S.calmer ? TINY * 2 : TINY; CULL.dot = DOT[w.tier] * 2 * Math.tan(c.fov * Math.PI / 360) / (innerHeight || 390); H.cull(CULL); for (const q of lines) show(q, c); },
     dispose() { over = true; H.dispose(); B?.dispose?.(); for (const g of own) g.dispose(); track.removeFromParent(); },
   }; const AX = new V(); return S;
 }
