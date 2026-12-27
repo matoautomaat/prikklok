@@ -187,5 +187,5 @@ function coming(o, dt) { o.come = Math.max(0, o.come - dt); const u = 1 - Math.m
 export function show(o, dt) { // and that is how it looks
   const b = o.b, B = o.B, slow = Math.hypot(b.vx, b.vz); const c = o.come > 0 ? coming(o, dt) : null; B.place(b.x + (c ? c.x : 0), b.y + (c ? c.y : 0), b.z + (c ? c.z : 0), b.yaw, b.pitch); B.walk(b.J.on ? Math.min(b.run, slow) : Math.max(b.v, slow * 0.8), b.w);
   if (o.et > 0) { o.et -= dt; if (o.et > 0) { B.lookAt(o.ex, o.ey, o.ez); o.eyes = true; } else if (o.eyes) { B.lookAt(null); o.eyes = false; } }
-  if (o.fade !== o.want) o.fade = o.want > o.fade ? Math.min(o.want, o.fade + dt * 1.6) : Math.max(o.want, o.fade - dt * 1.9); const f = o.fade * (1 - o.shy); if (f !== o.shown) { o.shown = f; B.fade(f); B.root.visible = f > 0.01; }
+  if (o.fade !== o.want) o.fade = o.want > o.fade ? Math.min(o.want, o.fade + dt * 1.6) : Math.max(o.want, o.fade - dt * 1.9); const f = o.fade * (1 - o.shy) * (o.thin ?? 1); if (f !== o.shown) { o.shown = f; B.fade(f); B.root.visible = f > 0.01; }
 }
