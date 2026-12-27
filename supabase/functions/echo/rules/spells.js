@@ -71,7 +71,9 @@ export const FORCE = { cut: .6, crowd: .9, soon: 1.6, claws: 1.7, basic: 2.4, me
 export const forceOf = id => (SPELLS[id] ? FORCE[classOf(id)] : 1);
 // up: what you improved about this one spell, { need: times (.8 fills faster), store: uses that can wait }. It stands in stats.up[id]; without it: as above
 export const needOf = (id, cdr = 0, up = null) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (up?.need ?? 1) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
-export const CHARGES = CHARGE.ultimate.store; // CHARGES: so many whole ultimates you can save up (the owner, 27-12-2026). You see them fill one after the other, and one press spends one
+export const CHARGES = CHARGE.ultimate.store; // CHARGES: so many whole ultimates you can save up (the owner, 27-12-2026). You see them fill one after the other, and one press spends one, or all of them when they are all full: FULL_COSTS
+export const FULL_COSTS = CHARGES; // FULL: an ultimate that you press while all of them are full always plays its whole film (combat/rt_full.js) and takes them all (the owner, 27-12-2026: "3 charge consume all 3 charge for ultimate play"). With 1 here three saved would be three uses
+export const worthOf = (h, id) => (id && h.filmed?.[id] ? FULL_COSTS : 1); // FULL: what the whole film took it also gives: every blow of that use counts for so many, so saving is never a loss. h.filmed: this use was pressed with all of them full (combat/rt_finale.js)
 export const chargesIn = (id, points, need) => (classOf(id) === 'ultimate' ? Math.max(0, Math.min(CHARGES, Math.floor(points / need + 1e-6))) : 0);
 export const storeOf = (id, up = null) => up?.store ?? CHARGE[classOf(id)].store;
 

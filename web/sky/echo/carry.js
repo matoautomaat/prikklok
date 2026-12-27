@@ -73,7 +73,7 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
     pose(dt) { // before your figure is drawn
       T += dt; still = hypot(p.vx, p.vz) < 0.6 && p.ground ? still + dt : 0; if (p.ground && !(p.dead > 0) && !p.ground.move) { safe.x = p.x; safe.y = p.y; safe.z = p.z; } const to = S && S.step !== 'down' ? 1.13 : 1; lens += (to - lens) * min(1, dt * 3); if (!S) return;
       if (!S.a.on && S.kind !== 'castle' || S.kind === 'guest' && guest()?.figure?.P !== S.a) { S.at = null; hold.off(); S.a.taken = false; if (X.body === body) X.body = null; S = null; return; }
-      if (!free() || p.dead > 0) drop(true); if (!S) return; S.t += dt; hold.glide += ((p.glide ? 1 : 0) - hold.glide) * min(1, dt * 7);
+      if (!free() || p.dead > 0) drop(true); if (!S) return; S.t += dt; hold.glide += ((p.glide && !you.wings /* PRINCESS WINGS: no stick to hold */ ? 1 : 0) - hold.glide) * min(1, dt * 7);
       if (S.step === 'nod') { // a friendly nod, half a step towards you
         const a = S.a, yaw = atan2(me.x - a.x, me.z - a.z), d = hypot(me.x - a.x, me.z - a.z); a.look(me.x, me.y + 1.45, me.z); const m = d > 0.72 ? min(d - 0.72, dt * 2.6) : 0; a.set(a.x + sin(yaw) * m, a.y + (me.y - a.y) * min(1, dt * 6), a.z + cos(yaw) * m, a.yaw + wrap(yaw - a.yaw) * min(1, dt * 9));
         if (d > 5) return end(); hold.ready(a, 4); if (S.t >= NOD) { S.step = 'arms'; S.t = 0; a.look(null); hold.take(you, a); sound('bounce', { vol: 0.4 }); }

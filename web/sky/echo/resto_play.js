@@ -14,7 +14,8 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createRestoSound } from './resto_sound.js';
 import { createTable } from './ball/table.js';
 import { createTablemates, sayOf } from './table_me.js';
-import { createSeatLens } from './seat_lens.js';
+import { createSeatLens, trayOf } from './seat_lens.js';
+import { OUT_TABLES } from '../places/resto_yard.js';
 
 const { sin, cos, abs, min, max, PI, hypot, sqrt, sign, atan2 } = Math;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); };
@@ -167,12 +168,13 @@ export function createRestoPlay(env) {
   const M = createTablemates({ scene: w.scene, mat: () => look.toon({ kind: 'plain', color: '#ffffff', vertexColors: true }), plan, world, site: (x, z, yaw) => { const a = x - at.x, b = z - at.z; return [a * co - b * si, a * si + b * co, wrap(yaw - at.yaw)]; }, spotOf: s => crowd?.around?.(s) || { a: 0.52, f: -0.1, side: 1, p: 0, tight: false, f0: 0.15 }, pull: (id, m) => !!(inn?.pull?.(id, m) || garden?.pull?.(id, m)), morsel: id => inn?.morsel?.(id) || null,
     plate: s => { const f = s.far ?? 0.47; return [s.x + sin(s.yaw) * f, s.y + (s.top ?? plan.TABLE_H) + 0.02, s.z + cos(s.yaw) * f]; }, seats: () => [...(inn?.seats || plan.SEATS), ...(garden?.seats || [])], food: seatFood, hold: (id, on) => crowd?.hold?.(id, on), folk: () => crowd?.folk?.() || [] });
   const eyes = cam && createSeatLens({ cam, aspect: () => w.camera.aspect, folk: () => (crowd?.folk?.() || []).map(o => { const q = world(o.x, o.y, o.z, {}); return { x: q.x, y: q.y, z: q.z, h: o.h, r: o.r }; }) }); // your head and your plate in the picture
+  const tray = c => { const id = String(c.table).split('.')[0], a = trayOf(id, plan.TABLES, plan.KINDS) || trayOf(id, OUT_TABLES, plan.KINDS), q = a && world(a[0], 0, a[1], {}); return q && [q.x, q.z]; }; // the oil and the salt
   const stands = c => { const b = crowd?.chair?.(c.id) && crowd.way?.stand?.(crowd.chair(c.id)); if (!b) return null; const q = world(b[0], 0, b[1], {}); return [q.x, q.z]; };
   const DO = {
     // ---------------------------------------------------------- a chair, and what comes to the table
     sit: { // how you sit down, eat and stand up again is in table_me.js: here only what the taps do
       exit: 'up', art: 'bowl', get view() { return eyes?.view || { dist: 3.4 }; }, body: (c, dt) => M.me.body(c, dt),
-      go(a, s) { const c = s.seat; crowd?.hold?.(c.id, true); a.meal = null; a.wait = 1.1; M.me.start(c, { x: site.x, z: site.z, yaw: wrap(me.yaw - at.yaw) }); if (c.table && !c.sofa) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; } if (a.dish && eyes) { const q = world(c.x, c.y, c.z, {}); eyes.start({ x: q.x, y: q.y, z: q.z, yaw: wrap(c.yaw + at.yaw), h: c.h ?? plan.SEAT_H, top: c.top ?? plan.TABLE_H, far: c.far ?? 0.47, server: stands(c) }); } else side(c.yaw + 2.7, 0.3); },
+      go(a, s) { const c = s.seat; crowd?.hold?.(c.id, true); a.meal = null; a.wait = 1.1; M.me.start(c, { x: site.x, z: site.z, yaw: wrap(me.yaw - at.yaw) }); if (c.table && !c.sofa) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; } if (a.dish && eyes) { const q = world(c.x, c.y, c.z, {}); eyes.start({ x: q.x, y: q.y, z: q.z, yaw: wrap(c.yaw + at.yaw), h: c.h ?? plan.SEAT_H, top: c.top ?? plan.TABLE_H, far: c.far ?? 0.47, server: stands(c), tray: tray(c) }); } else side(c.yaw + 2.7, 0.3); },
       serve(a) { // somebody brings it; nobody there, or too slow: it is simply there
         const id = a.s.seat.id, there = () => { if (A !== a || a.meal || a.out || a.up) return; a.meal = newMeal(a.dish); a.meal.t = -0.6; S.play('plate', a.s); once('eat', 'bowl'); M.me.serve(a.dish, PLATE); plate(a, 1); }; a.late = 70;
         const q = crowd?.serve?.(id, a.dish); if (q?.then) q.then(there, () => (a.late = 0)); else a.late = 0.5; a.there = there;
