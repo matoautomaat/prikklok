@@ -429,6 +429,7 @@ export const FILES = {
   'tales/frog.webp': 'fec98b1414t7e',
   'tales/ice.webp': 'e412ea9de5knc',
   'tales/kael.webp': '4b4f2ad5fcho6',
+  'tales/lid_sable.webp': 'de7d3c16de2fu',
   'tales/lid_shuo.webp': '1ff7d538fd2vc',
   'tales/lid_una.webp': '70c660fe953ac',
   'tales/orin.webp': 'd71ebc7079jnu',
