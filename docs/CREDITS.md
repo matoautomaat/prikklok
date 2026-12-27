@@ -4,8 +4,8 @@
   and Night Skies Division (<https://www.nps.gov/subjects/sound/sounds-thunder.htm>), filtered, retimed and layered with synthesized electrical sounds.
   A work of the U.S. federal government, public domain in the United States; credit as they ask. Made small by `art/sky/arc_sound.sh`.
 - **Great spells** (`web/sky/assets/spell/`: `meteor_small`, `meteor_big`, `verdict_rise`, `verdict_hit`, `river`, `dragon_roar`, `bear_roar`, `bear_snarl`, `hound_growl`, `hound_roar`): made with a sound generator for this game.
-- **Starless Hour** (`web/sky/assets/ult/f64.mp3`): mixed by `art/sky/spells/starless_sound.py` from our own sounds, worked out as numbers, and fourteen recordings from
-  freesound.org, all Creative Commons 0 (looked up on 26-12-2026): 510767 (Keleti), 850705 (IENBA), 494796 (brandondelehoy), 396293 (BJCurlee), 855116 (Oldome), 449126 (HarpyHarpHarp), 848312 (dwswords), 805170 (mrspivey), 452670 (kyles), 746365 (RyanKingArt), 438894 (craigsmith), 389612 (_stubb), 752217 (susssounds), 757207 (HenKonen).
+- **Starless Hour and Altar of Still Water** (`web/sky/assets/ult/f64.mp3`, `f65.mp3`): mixed by `art/sky/ult_sound/64.py` and `65.py` from real recordings (public domain or CC0) with tones of our own. Every recording, with its maker, page and licence: [`ULT-SOUND-SOURCES-64-65.md`](ULT-SOUND-SOURCES-64-65.md).
+  The first sound of both films (`art/sky/spells/starless_sound.py`, `art/sky/altar_sound.py`) is no longer in the game; those scripts would write over the new one.
   The hands (`starless_hands.bin`) are made by `art/sky/spells/starless_hands.mjs`; eyes, silk, wormhole, black hole and sphere are our own code.
 - **The sound of seven long films** (`web/sky/assets/ult/f37`, `f40`, `f53`, `f57`, `f58`, `f59`, `f61`): mixed by the scripts in `art/sky/ult_sound/` from real recordings of nature, animals, metal, bells and voices,
   with tones of our own. Every recording, with its maker, page and licence as written there: [`ULT-SOUND-SOURCES.md`](ULT-SOUND-SOURCES.md). Those used are CC0 (Freesound, iNaturalist, archive.org), carry the Public Domain Mark
