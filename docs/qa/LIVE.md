@@ -120,3 +120,16 @@ Not tried: a real phone.
 Chinese: from the climb to the cage up to the palace every step ended well, nothing was cut off or left in English in the pictures I looked at. The key was given. The film started, my program did not follow it to its end.
 Two players: the second one sees the palace of the first, from her own jetty and from near. Nothing else was tried with two.
 Ashyoke at level 5 (he is level 7) with the starting sword: beaten once, after 102 s of the game with 30 of 148 health left, and the key came. Nine other fights with hands that dodge too early or late were lost with 18 to 33% of his life left, two ended by row 33. In the simulator, 40 fights each: careless 5%, normal 43%, good 98%. In his first two acts a blow takes 3 to 15 health, in the last one 35 to 60 of 148: three blows and it is over.
+
+## Played on 27-12-2026 after the joined release: page batch 2, release 62, release 63 and one order for the button
+By simulated touch in Chromium, tier low, made-up players; places, levels and the story were set by the test. **Not tried in any of these:** a real phone, the real service, two real players.
+
+- **Joined release 6520c957, Ebbstone's giant Skerrok, upright:** won in 116 seconds, the win was accepted, the lens was never in rock.
+- **Page batch 2 (859913b2):** two great spells within half a second of each other with a third player standing by: everybody sees the films, all three win, and lens, buttons, walking and music come back.
+- **Pet button hid Join:** a wild animal beside you took the button a friend's fight needed (34 looks in one round). Repaired in `echo/friends.js` and `main.js`, now part of de9f5ff0.
+- **Release 62 (023786b7), the princess:** on foot and behind you on the animal in the fair, the park and on the beach (riding only lying): never in a wall or in the ground, the lens never in rock. On the beach she was once 16 to 18.5 m behind while the limit is 14. Small, not looked into. Two players who each have a princess: one giant together, upright, played once on de9f5ff0, both princesses still there. **Not played:** the restaurant with several guests and the princess.
+- **Release 63 (0bc493f8):** a new player's first line "Also: A princess is lost" reads well and leads to the right place (lying). A pack and the Nian with the princess beside you: she steps aside and comes back. Captain: greets. An animal that wants to fight: only Attack is shown.
+  - Sharpness with a browser slowed five times, in a window of 260 x 140 with most of the world hidden: 260 to 187 pixels wide, and back to 260 in about two and a half minutes, one small step at a time. Once it dipped to 200 for a few seconds when the game tried 60 pictures a second again; release 62 makes the same jump.
+  - The sea grotto from afar: the lighter shape at 35 and 54 m, the full one from 26 m. Looks normal; the moment of change was not watched.
+  - Open, small: beside the head of the stone turtle, upright, you can be hidden completely at one spot. Not checked whether that is older than 63.
+- **One order for the button (de9f5ff0, on release 62):** a pack with two players, five of the five rounds that began joined at the first touch; a giant with a princess at each player's side, "Join in" alone and at the first touch; red animals and a red giant, only Attack. The whole suite was not run by me on this one.
