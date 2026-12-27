@@ -127,7 +127,7 @@ export const TUNES = {
   crystal_no(say, key) { say('fl', up(key) + penta(4), 0.2, 0.32, h({ up: 0.03 }, 0, 0.1)); say('fl', up(key) + penta(3), 0.2, 0.7, h({ up: 0.03, bend: 1.03 }, 0.36, 0.2)); say('gz', key + penta(0), 0.2, 1.4, h(null, 0.4, 0.4)); },
   friend(say, key) { [[5, 0], [7, 0.2], [8, 0.4], [7, 0.6], [10, 0.8]].forEach(([s, at], i) => { say('fl', up(key) + penta(s), 0.24, i > 3 ? 1.1 : 0.19, h({ up: 0.02 }, at, 0.12)); say('gz', key + penta(s), 0.24, 1.2, h(null, at, 0.4)); }); [0, 2, 3].forEach(s => say('gz', key + penta(s), 0.28, 2.2, h(null, 0.8, 0.6))); say('bl', up(key) + penta(12), 0.12, 0, h(null, 1.05)); },
   // one note of the five, for things that play a tune: { n: 0.., on: 'bl' | 'gz' | 'fl' | 'pp', vol }
-  note(say, key, { n = 0, on = 'bl', vol = 1 } = NONE) { let m = up(key) + penta(n); const w = LOWEST[on] ? on : 'bl'; while (m < LOWEST[w]) m += 12; say(w, m, 0.4 * vol, w === 'bl' ? 0 : 1.2, h({ up: w === 'fl' ? 0.03 : 0 }, 0, 0.4)); },
+  note(say, key, { n = 0, on = 'bl', vol = 1, off = 0 } = NONE) { let m = up(key) + penta(n) + off; /* off: so many half tones beside the tune */ const w = LOWEST[on] ? on : 'bl'; while (m < LOWEST[w]) m += 12; say(w, m, 0.4 * vol, w === 'bl' ? 0 : 1.2, h({ up: w === 'fl' ? 0.03 : 0 }, 0, 0.4)); },
 };
 
 /* ---------- voices, signs and small life: [loudness, seconds, layers(), variants, stereo, how much hall] ---------- */
