@@ -35,3 +35,9 @@ test('a friend says which films with paint of their own he carries, and whoever 
   for (const bad of [null, 'x', { 0: 65 }, [1e9, '65', null, {}]]) assert.deepEqual(painted(bad), []);
   const at = (x, ...great) => ({ x, y: 0, z: 0, great }), me = { x: 0, z: 0 }; assert.deepEqual(theirs([at(20, 64), at(3, 65), at(90, 57), { x: 1, z: 0 }], me), [65, 64]); assert.deepEqual(theirs([at(3, 65)], me, [65]), []); assert.equal(theirs([at(3, 57, 64, 65)], me).length, 2);
 });
+import { headOff } from '../../web/sky/combat/finale_64_look.js'; import { strawBody, Straw } from '../../web/sky/combat/practice.js';
+test('film 64 also plays on the practice field: a straw figure has no head to take off, and that stops nothing', () => {
+  const straw = new Straw(strawBody(), new T.MeshBasicMaterial(), { x: 0, y: 0, z: 0, yaw: 0, k: 1 }); assert.equal(straw.body, null); assert.equal(headOff(straw, 'straw-1'), null); assert.equal(headOff(null, ''), null);
+  const o = readPack(new Uint8Array(gunzipSync(readFileSync(new URL('../../web/sky/assets/beasts/nian.pack', import.meta.url))))).at(-1), bones = o.bones.map(b => Array.isArray(b) ? b : [b.name, b.parent ?? -1, 0, 0, 0]), n = bones.map(() => new T.Bone());
+  const mesh = new T.SkinnedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial()); mesh.bind(new T.Skeleton(n)); const cut = headOff({ body: { form: { bones, h: 1 }, mesh, frame: { boneMatrices: new Float32Array(bones.length * 16) } } }, 'nian'); assert.ok(cut.head.isSkinnedMesh && cut.body.isSkinnedMesh, 'who has bones is divided as before');
+});
