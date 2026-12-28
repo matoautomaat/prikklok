@@ -69,7 +69,7 @@ def make(n, o):
     if part == 'body': m = nd.gaussian_filter(np.roll(edge(ax-hw)*(hw > .004), int(.045/px), 0), .045/px); G.O *= 1-.72*m; return G # the head is a layer of its own in the film; its shadow falls on the neck
     if part == 'head': G = Guest()
     if st in ('bun', 'curls', 'loose', 'old'):
-        vol = {'bun': .06, 'curls': .10, 'loose': .07, 'old': .09}[st]; q = hyp(X/(.40*wx+vol), (Y-.50)/(.46+vol)); q2 = hyp((ax-.37*wx)/(.10 if st != 'bun' else .05), (Y-.12)/(.30 if st == 'curls' else .20)); bh = np.maximum(edge(q-1, .02), edge(q2-1, .06)*(st != 'bun')); G.lay(bh, .16*np.sqrt(np.clip(1-q**2, 0, 1))+.007*warp1(sr+.3*Y+.04*noise(.1, 3), 60, 21+n), np.ones((h, w, 3))*hair*.55*(1+.16*warp1(sr+.3*Y, 90, 22+n))[..., None], .5)
+        vol = {'bun': .06, 'curls': .10, 'loose': .07, 'old': .09}[st]; q = hyp(X/(.40*wx+vol), (Y-.50)/(.46+vol)); q2 = hyp((ax-.37*wx)/(.10 if st != 'bun' else .05), (Y-.12)/(.30 if st == 'curls' else .20)); bh = np.maximum(edge(q-1, .02), edge(q2-1, .06)*(st != 'bun')); sb = sr+.3*Y+.05*noise(.12, 3); fin = magda and o.get('bare'); G.lay(bh, .16*np.sqrt(np.clip(1-q**2, 0, 1))+(.009*warp1(sb, 15, 21+n)+.0012*warp1(sb, 260, 23+n) if fin else .007*warp1(sr+.3*Y+.04*noise(.1, 3), 60, 21+n)), np.ones((h, w, 3))*hair*.55*(1+(.16*warp1(sb, 15, 21+n)+.16*warp1(sb, 260, 23+n) if fin else .16*warp1(sr+.3*Y, 90, 22+n)))[..., None], .5)
     q = hyp((ax-.375*wx)/.045, (Y-.24)/.095); G.lay(edge(q-1, .08), .10*np.sqrt(np.clip(1-q**2, 0, 1))-.05*bump(hyp((ax-.37*wx)/.6, Y-.25), .035), np.ones((h, w, 3))*skin0*.80, .4, .03)
     # ---- the head
     head = edge(ax-hw, .005)*(hw > .004); u = np.clip(ax/np.maximum(hw, .02), 0, 1); Z = .40*np.sqrt(np.clip(1-u**2.5, 0, 1))*(.55+.45*np.sqrt(np.clip(1-((Y-.35)/.60)**2, 0, 1))); ey = hyp((ax-EX)/1.05, Y-EY)
@@ -113,7 +113,17 @@ def make(n, o):
     if st == 'curls': hl = hl+.022*np.cos(X*60)
     cap = edge(ax-hw-(.018 if man else .035)*ss(.1, .4, Y), .008)*edge(hl-Y+.006*noise(.008, 50+n), .010)*(Y < (.922 if o.get('bare') and man else 1.02)); sq = {'part': X*1.3+.55*Y+.8*X*Y, 'back': X/np.maximum(.55+.5*(Y-.6), .2), 'bald': X*.4+1.1*Y}.get(st, X/np.maximum(.42+.6*(Y-.60), .16)); sq = sq+.010*noise(.05, 51+n); zz = .13*np.sqrt(np.clip(1-(ax/(.42*wx))**2, 0, 1))+.0045*warp1(sq, 105, 52+n)+.0018*warp1(sq, 300, 53+n)
     if st == 'curls': zz += .02*np.cos(X*60)*bump(Y-hl-.03, .05)
-    G.lay(cap, zz, np.ones((h, w, 3))*hair*(1+.13*warp1(sq, 130, 54+n)+.09*warp1(sq, 330, 55+n))[..., None]*.80, .6, .025)
+    if magda and o.get('bare'): # thin old hair, combed back: uneven locks, fine strands, grey under white, and some that came loose
+        sq = sq+.030*noise(.16, 60)+.006*noise(.03, 61); lo = np.clip(.5+.5*warp1(sq+.25*(Y-.7), 17, 62), 0, 1); fi = .5*warp1(sq, 210, 63)+.5*warp1(sq, 430, 64); zz = .125*np.sqrt(np.clip(1-(ax/(.42*wx))**2, 0, 1))+.012*np.sqrt(lo)+.0011*fi; cap = edge(ax-hw-.035*ss(.1, .4, Y), .008)*edge(hl-Y+.016*warp1(sq, 90, 65)+.010*warp1(sq, 300, 66), .012)*(Y < 1.02); tone = .62+.34*lo+.16*fi+.10*noise(.10, 67); G.lay(cap, zz, np.ones((h, w, 3))*hair*tone[..., None]*lerp(np.ones((h, w, 3)), np.array([1.03, .97, .88]), np.clip(.5+.5*warp1(sq, 40, 68), 0, 1)), .5, .02)
+        ls = np.zeros((h, w)); q0 = np.random.default_rng(77)
+        for i in range(46):
+            g = 1 if i % 2 else -1; kd = i % 3; x = q0.uniform(.03, .33); b_ = q0.normal(0, .02)
+            if kd == 0: pts = [(g*x, .74-.45*max(0, x-.12)), (g*(x+.03), .66-.5*max(0, x-.12)), (g*(x+.055+b_), .575-.5*max(0, x-.12)), (g*(x+.06+2*b_), .52-.5*max(0, x-.12)+b_)]
+            elif kd == 1: y0 = q0.uniform(.40, .66); pts = [(g*.36, y0), (g*(.375+b_), y0-.08), (g*(.355+b_), y0-.17), (g*(.375+1.5*b_), y0-.25+b_)]
+            else: a_ = q0.uniform(.25, 1.35); pts = [(g*(.40*np.cos(a_)), .52+.44*np.sin(a_)), (g*(.455*np.cos(a_+.10)), .52+.505*np.sin(a_+.10)), (g*(.475*np.cos(a_+.24)), .52+.50*np.sin(a_+.24)+b_*.5)]
+            lines(ls, pts, 1., .0042)
+        lm = np.clip(ls*1.6, 0, 1); G.lay(lm*(lm > .3), np.where(G.A > .5, G.Z, .05)+.006, np.ones((h, w, 3))*hair*.92, .45, .006)
+    else: G.lay(cap, zz, np.ones((h, w, 3))*hair*(1+.13*warp1(sq, 130, 54+n)+.09*warp1(sq, 330, 55+n))[..., None]*.80, .6, .025)
     if not o.get('bare'): hat(G, n, o)
     return G
 P = [dict(man=0, age=.35, thin=.9, cloth='#5b5562', cloth2='#8d8672', hair='#4a4038', style='bun', lean=.5, hat='#7a4a44', hat2='#a3967a', dent=.6), dict(man=1, age=1.7, thin=1.15, open=1.12, cloth='#3e3d42', cloth2='#6d6250', hair='#b3aea4', style='bald', beard='w', lean=-.4, hat='#5c5a63', hat2='#9a8f76', nose=1.25, dent=.9, wide=1.02),
