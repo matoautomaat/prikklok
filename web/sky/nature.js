@@ -3,7 +3,7 @@
 // The models and the painted pictures come from art/sky/nature.py. Nothing here
 // decides anything about the game, and nothing is made while you play.
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
-import { Field, Meadow, chop, boxOf } from './herd.js';
+import { Field, Meadow, chop, boxOf, inside, round } from './herd.js';
 import { loadPack } from './look.js';
 import { picture as fetchPicture, once, sheet, squeeze } from './fetch.js';
 import { QUAY } from './places/wharf.js';
@@ -30,16 +30,19 @@ function clouds() {
 
 // ---------------------------------------------------------------- what every shader here knows
 // The wind walks over the garden in long waves; the meadow has large soft patches of colour.
-const COMMON = `uniform sampler2D nNoise, nMap; uniform float nT; uniform vec3 nMe; uniform vec4 nBox; uniform vec4 nBody[6]; uniform sampler2D nTone; uniform float nRain, nOpen; uniform vec2 nFar; uniform vec3 nWind; uniform float nLod; uniform sampler2D nPaint;
+const COMMON = `uniform sampler2D nNoise, nMap; uniform float nT; uniform vec3 nMe; uniform vec4 nBox; uniform vec4 nBody[6]; uniform sampler2D nTone; uniform float nRain, nOpen; uniform vec2 nFar; uniform vec3 nWind; uniform float nLod; uniform sampler2D nPaint; uniform vec4 nWake; uniform sampler2D nBloom;
   #define NW normalize(nWind.xy + vec2(0.0001))
   float nGust(vec2 p) { vec2 w = NW, q = vec2(dot(p, w), dot(p, vec2(-w.y, w.x))); float a = texture2D(nNoise, vec2(q.x * 0.040 - nT * 0.115, q.y * 0.013 + nT * 0.004)).r, b = texture2D(nNoise, vec2(q.x * 0.110 - nT * 0.230, q.y * 0.045)).g; return smoothstep(0.34, 0.80, a * 0.74 + b * 0.30); }
   #ifdef NPAINTED // a weak phone reads it from one small picture: paint()
-  vec3 nMeadow(vec2 p) { vec3 c = texture2D(nPaint, (p - nBox.xy) * nBox.zw).rgb; return c * c; }
+  vec3 nMeadow0(vec2 p) { vec3 c = texture2D(nPaint, (p - nBox.xy) * nBox.zw).rgb; return c * c; }
   #else
-  vec3 nMeadow(vec2 p) { vec4 a = texture2D(nNoise, p * 0.0137), b = texture2D(nNoise, p * 0.049 + 0.31);
+  vec3 nMeadow0(vec2 p) { vec4 a = texture2D(nNoise, p * 0.0137), b = texture2D(nNoise, p * 0.049 + 0.31);
     vec3 c = mix(${lin('#829A3C')}, ${lin('#9FAE46')}, smoothstep(0.32, 0.62, a.g)); c = mix(c, ${lin('#C6C460')}, smoothstep(0.48, 0.74, b.b) * 0.75); c = mix(c, ${lin('#6FA84E')}, smoothstep(0.54, 0.76, b.r) * 0.55);
     vec4 o = texture2D(nTone, (p - nBox.xy) * nBox.zw); return mix(c, o.rgb * o.rgb * (0.62 + 1.05 * dot(c, vec3(0.34, 0.56, 0.1))) * mix(vec3(1.0), vec3(1.16, 1.0, 0.84), (b.g - 0.5) * 1.6), o.a); } // every area has its own grass (nTone)
   #endif
+  // AWAKE (echo/awake/): the haunted garden wakes up in a ring that runs out from one point. nWake: [x, z, how far it has come, how much everywhere]
+  float nAwake(vec2 p) { return max(nWake.w, nWake.z > 0.0 ? 1.0 - smoothstep(nWake.z - 5.0, nWake.z, distance(p, nWake.xy)) : 0.0); }
+  vec3 nMeadow(vec2 p) { vec3 c = nMeadow0(p); if (nWake.z + nWake.w > 0.0) { vec4 n = texture2D(nNoise, p * 0.031 + 0.17), m = texture2D(nNoise, p * 0.11); vec3 s = mix(${lin('#4F9230')}, ${lin('#8BB236')}, smoothstep(0.34, 0.70, n.g)); s = mix(s, ${lin('#2F7A3A')}, smoothstep(0.50, 0.78, n.r) * 0.75); s *= 0.84 + 0.30 * m.b; float a = texture2D(nBloom, p / 128.0 + 0.5).a, d = max(smoothstep(0.45, 0.98, a), smoothstep(0.56, 0.66, m.r * 0.7 + n.b * 0.3) * 0.7); s *= mix(vec3(0.38, 0.60, 0.52), vec3(1.0), d); c = mix(c, s, nAwake(p)); } return c; } // nBloom: the flower fields from above (the brighter, the more of them); a: 1 in the sun, 0.43 in the long shadow of a tree, 0 in the brook
   // where a blade is pushed: by you, and by whoever else walks here. xy: which way, z: how much
   vec3 nPush(vec3 at, vec2 tip) { vec2 m = tip - nMe.xz; float n = length(m), k = (1.0 - smoothstep(0.20, 0.95, n)) * step(abs(nMe.y - at.y - 0.3), 1.2); vec3 r = vec3(m / (n + 0.05), k);
     if (nOpen > 0.5) for (int i = 0; i < 6; i++) { vec4 b = nBody[i]; if (abs(b.y - at.y - 0.3) > 1.4) continue; m = tip - b.xz; n = length(m); k = 1.0 - smoothstep(b.w * 0.45, b.w * 1.35 + 0.25, n); if (k > r.z) r = vec3(m / (n + 0.05), k); } return r; }
@@ -72,14 +75,14 @@ export async function createNature(look) {
   const model = {}; gltf.scene.traverse(o => { if (o.isMesh) model[o.name] = o.geometry; });
   const flat = new THREE.DataTexture(new Uint8Array([255, 255, 255, 0]), 1, 1); flat.needsUpdate = true; const flat0 = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); flat0.needsUpdate = true;
   const N = { nNoise: { value: noise }, nMap: { value: flat }, nT: { value: 0 }, nMe: { value: new THREE.Vector3(0, -99, 0) }, nBox: { value: new THREE.Vector4(0, 0, 1, 1) }, nFar: { value: new THREE.Vector2(12, 32) }, nLod: { value: 1 }, nGrass: { value: grassTex }, nRock: { value: rockTex }, nCliff: { value: cliffTex }, nSun: U.sunDir, nSunCol: U.sunCol, nHole: { value: new THREE.Vector4(0, 0, 0.01, 0) }, nWide: { value: new THREE.Vector2(1, 0.75) }, nSkyLow: U.skyLow, nSkyTop: U.skyTop, nWind: U.wind,
-    nTone: { value: flat0 }, nPaint: { value: flat0 }, nOpen: { value: 0 }, nMoss: { value: 1 }, nBody: U.bodies || { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 0)) }, nRain: U.rain || { value: 0 }, nNight: U.night || { value: 0 }, nMoon: U.moon || { value: 0 }, nStars: U.stars || { value: 0 }, nMoonAt: U.moonAt || { value: new THREE.Vector3(0, 1, 0) }, nWay: U.way || { value: new THREE.Vector3(0, 0, -1) }, nAir: { value: new Float32Array(8) } };
+    nTone: { value: flat0 }, nPaint: { value: flat0 }, nWake: { value: new THREE.Vector4(0, 0, 0, 0) /* its w starts at 1: that woke every land */ }, nBloom: { value: flat0 }, nOpen: { value: 0 }, nMoss: { value: 1 }, nBody: U.bodies || { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 0)) }, nRain: U.rain || { value: 0 }, nNight: U.night || { value: 0 }, nMoon: U.moon || { value: 0 }, nStars: U.stars || { value: 0 }, nMoonAt: U.moonAt || { value: new THREE.Vector3(0, 1, 0) }, nWay: U.way || { value: new THREE.Vector3(0, 0, -1) }, nAir: { value: new Float32Array(8) } };
   const trash = [], own = x => { trash.push(x); return x; }; // trash: what belongs to the world that is standing now
 
   // The colour of the meadow does not change, but every bit of ground, grass, rock and paving asks for it in every picture, and that is three looks
   // and a lot of mixing. On a low quality it is painted once for the whole land (half a metre a dot, 1 MB at most) and after that it is one look.
   const painted = () => !!look.paint && tierName() === 'low'; let done = false;
   function paint() {
-    if (done || !painted() || !group) return; done = true; const { z, w } = N.nBox.value, k = 512 * Math.min(z, w), t = look.paint(`varying vec2 vUv; ${COMMON} void main() { gl_FragColor = vec4(sqrt(nMeadow(nBox.xy + vUv / nBox.zw)), 1.0); }`, N, Math.ceil(k / z), Math.ceil(k / w)); trash.push(t); N.nPaint.value = t.texture;
+    if (done || !painted() || !group) return; done = true; const { z, w } = N.nBox.value, k = 512 * Math.min(z, w), t = look.paint(`varying vec2 vUv; ${COMMON} void main() { gl_FragColor = vec4(sqrt(nMeadow0(nBox.xy + vUv / nBox.zw)), 1.0); }`, N, Math.ceil(k / z), Math.ceil(k / w)); trash.push(t); N.nPaint.value = t.texture;
   }
 
   // ---------------------------------------------------------------- materials
@@ -114,11 +117,12 @@ export async function createNature(look) {
       vec3 trod = mix(${lin('#8E6E3E')}, ${lin('#D8BA80')}, clamp(0.20 + 0.34 * worn + (q.g - 0.5) * 0.7 + (t.r - 0.5) * 1.7 + (t2.r - 0.5) * 0.6, 0.0, 1.0)); // warm earth with grit in it, lightest where most feet go; grass creeps in from the sides and stands in it in patches
       c = mix(c, trod, way * (1.0 - 0.80 * tuft * (1.0 - worn * 0.35)) * 0.94); float dirt = steep; c = mix(c, earth, dirt * 0.9); float shore = 1.0 - smoothstep(-0.02, 0.34, wet + wob * 0.6); c = mix(c, sand, shore); c *= mix(1.0, 0.62, 1.0 - smoothstep(-0.5, 0.05, wet));
       c *= mix(vec3(0.42, 0.50, 0.52), vec3(1.0), smoothstep(-0.30, 0.55, thing)); // soft dark where something stands on the land
+      if (nWake.z + nWake.w > 0.0) { c *= mix(vec3(1.0), vec3(0.62, 0.84, 0.66), far * nAwake(nP.xz) * (1.0 - way)); c = mix(c, mix(${lin('#7FD0D8')}, ${lin('#2C8EC4')}, smoothstep(-0.2, -1.4, wet)) * (0.85 + 0.3 * t.g), (1.0 - smoothstep(-0.7, -0.1, wet)) * nAwake(nP.xz) * 0.85); vec4 f = texture2D(nBloom, nP.xz / 128.0 + 0.5); float s = texture2D(nNoise, nP.xz * 1.7).r * 0.6 + texture2D(nNoise, nP.xz * 0.8).b * 0.4, m = max(f.r, max(f.g, f.b)); f.rgb /= m + 0.001; c = mix(c, f.rgb * f.rgb * mix(0.62, 1.0, smoothstep(0.45, 0.98, f.a)), smoothstep(0.12, 0.6, m) * nAwake(nP.xz) * (1.0 - way) * mix(0.08, 0.58, far) * smoothstep(0.38, 0.60, s)); } // the flower fields from afar
       diffuseColor.rgb = c; }` });
   const TUFT = `attribute vec4 aA, aB; attribute vec4 aC; varying vec3 nC; varying float nH;
     float nSize(float away) { return smoothstep(0.0, 0.16, clamp((nFar.y - away) / (nFar.y - nFar.x), 0.0, 1.0) * 1.16 - aB.z); }`;
   const BEND = `float away = distance(cameraPosition, aA.xyz), big = nSize(away), h = position.y, a = aB.x * 6.2831853, ca = cos(a), sa = sin(a), g = nGust(aA.xz), s = aA.w * big * smoothstep(0.9, 3.4, away); vec3 q = position; // blades right before the lens lie down: you look over them
-    
+    if (nWake.z + nWake.w > 0.0) s *= mix(1.0, smoothstep(0.12, 0.38, texture2D(nBloom, aA.xz / 128.0 + 0.5).a), nAwake(aA.xz)); // none in the brook
     q.xz = vec2(ca * q.x + sa * q.z, ca * q.z - sa * q.x) * big; `;
   const grass = () => dress('grass', { color: '#ffffff', kind: 'plain', side: THREE.DoubleSide }, {
     shade: GREEN, head: TUFT, normal: 'objectNormal = normalize(vec3(aC.x, 1.0, aC.y));',
@@ -177,23 +181,23 @@ export async function createNature(look) {
     { vec2 p = nP.xz; float t = nT; vec4 a = texture2D(nNoise, p * 0.085 + vec2(t * 0.012, t * 0.017)), b = texture2D(nNoise, p * 0.13 - vec2(t * 0.019, -t * 0.008)), c4 = texture2D(nNoise, p * 0.45 + vec2(-t * 0.03, t * 0.04));
       float deep = nW.x, shore = nW.y, d = smoothstep(0.0, 0.75, deep + (a.r - 0.5) * 0.16);
       vec3 c = mix(${lin('#8FE3CB')}, ${lin('#3CBFB4')}, smoothstep(0.0, 0.42, d)); c = mix(c, ${lin('#17899B')}, smoothstep(0.36, 1.0, d));
-      float net = 1.0 - smoothstep(0.0, 0.055, abs(a.b - b.b + (c4.r - 0.5) * 0.12)); c += net * 0.16 * (1.0 - d * 0.5); // light that plays on the bottom
+      float net = 1.0 - smoothstep(0.0, 0.055, abs(a.b - b.b + (c4.r - 0.5) * 0.12)); float woke = nWake.z + nWake.w > 0.0 ? nAwake(p) : 0.0; c = mix(c, mix(${lin('#52CFE0')}, ${lin('#0B56C8')}, smoothstep(0.06, 0.70, d)) * vec3(0.18, 0.92, 1.62), woke * 0.96); c += net * mix(vec3(0.16), vec3(0.22, 0.38, 0.44), woke) * (1.0 - d * 0.5); // light that plays on the bottom
       float w = (c4.g - 0.5) * 0.22 + (a.g - 0.5) * 0.20, e = shore + w * 0.6, line = 1.0 - smoothstep(0.035, 0.075, e), roll = fract(t * 0.16), back = (1.0 - smoothstep(0.035, 0.06, abs(e - 0.14 - roll * 0.75))) * (1.0 - roll) * smoothstep(0.35, 0.6, c4.b + 0.12);
       vec2 m = p - nMe.xz; float r = length(m), wade = step(abs(nMe.y - nP.y + 0.2), 0.8) * (1.0 - smoothstep(0.6, 1.9, r)); float ring = wade * smoothstep(0.86, 0.98, sin(r * 9.0 - t * 6.0 + (c4.r - 0.5) * 2.0) * 0.5 + 0.5) * 0.8 + (1.0 - smoothstep(0.33, 0.41, r + (c4.g - 0.5) * 0.2)) * step(0.01, wade);
       if (nOpen > 0.5) { for (int i = 0; i < 6; i++) { vec4 o = nBody[i]; if (abs(o.y - nP.y + 0.2) > 0.9) continue; float q = length(p - o.xz) / max(o.w * 1.6, 0.4), k = 1.0 - smoothstep(0.6, 1.9, q); ring += k * smoothstep(0.86, 0.98, sin(q * 9.0 - t * 5.0 + (c4.r - 0.5) * 2.0) * 0.5 + 0.5) * 0.7; }
         if (nRain > 0.01) for (int i = 0; i < 2; i++) { vec2 g = p * 1.7 + float(i) * 0.37, id = floor(g); float h = nDots(id + float(i) * 17.0), age = fract(t * 1.1 + h * 7.0), hit = step(nDots(id * 1.7 + floor(t * 1.1 + h * 7.0)), nRain * 0.8); vec2 f = fract(g) - 0.5 - 0.22 * vec2(sin(h * 40.0), cos(h * 50.0)); ring += hit * (1.0 - age) * (1.0 - smoothstep(0.02, 0.06, abs(length(f) - age * 0.28))) * 0.8; } }
       if (e < -0.03) discard; float foam = clamp(line + back * 0.8 + ring * 0.75, 0.0, 1.0);
       vec3 v = normalize(cameraPosition - nP); vec3 nn = normalize(vec3((a.r - b.g) * 0.5, 1.0, (a.b - b.r) * 0.5)); float fr = pow(1.0 - clamp(dot(v, nn), 0.0, 1.0), 3.0); vec3 rr = reflect(-v, nn);
-      c = mix(c, mix(nSkyLow, nSkyTop, clamp(0.12 + rr.y * 0.7, 0.0, 0.5)), fr * 0.26 * (1.0 - foam));
+      c = mix(c, mix(nSkyLow, nSkyTop, clamp(0.12 + rr.y * 0.7, 0.0, 0.5)), fr * (0.26 - 0.12 * woke) * (1.0 - foam));
 float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(nNoise, p * 2.1 - vec2(t * 0.04, t * 0.06)).r, star = smoothstep(0.55, 0.62, sp) * smoothstep(0.45, 0.95, dot(rr, nSun)); // small sparks on the side of the sun
-      nShine = nSunCol * star * 1.1 * (1.0 - foam);
+      nShine = nSunCol * star * 1.1 * (1.0 - foam); if (woke > 0.0) { vec2 g = p * 3.1, id = floor(g); float h = nDots(id), q = length(g - id - 0.3 - 0.4 * vec2(h, fract(h * 37.0))), b = pow(0.5 + 0.5 * sin(t * (1.6 + 2.0 * h) + h * 60.0), 14.0); nShine += vec3(1.0, 0.99, 0.94) * woke * step(0.45, h) * smoothstep(0.15, 0.03, q) * b * 2.2; vec2 s = normalize(nSun.xz), f = -normalize(v.xz), z = vec2(dot(p, vec2(-s.y, s.x)), dot(p, s)); float path = smoothstep(0.80, 0.985, dot(f, s)), gold = 0.0; for (int i = 0; i < 2; i++) { vec2 e = z * (i == 0 ? vec2(0.95, 3.1) : vec2(1.9, 5.3)) + vec2(0.0, t * (i == 0 ? 0.10 : -0.14)); float row = floor(e.y); e.x += nDots(vec2(row, 7.0 + float(i))) * 9.0 + 0.10 * sin(t * 0.7 + row); vec2 cell = vec2(floor(e.x), row), u = e - cell - 0.5; float h = nDots(cell * 1.3 + 5.0); gold = max(gold, step(h, path * 0.72) * smoothstep(1.0, 0.82, length(u * vec2(2.1 + 1.6 * fract(h * 31.0), 2.5 + 1.5 * fract(h * 13.0)))) * (0.55 + 0.45 * sin(t * (1.0 + h * 2.0) + h * 60.0))); } gold *= woke * (1.0 - foam); c = mix(c, vec3(1.0, 0.60, 0.16), gold); nShine += vec3(0.62, 0.30, 0.03) * gold; } // small white sparkles, and the way of gold that the low sun lays over the water, in flat dabs as in the painted film
       if (nOpen > 0.5) { // the moon in the water, and at the hidden isle a pool as black as ink
-        vec3 wob = normalize(rr + vec3((c4.r - 0.5) * 0.05 + (a.r - b.g) * 0.10, 0.0, (c4.b - 0.5) * 0.05)); float md = dot(normalize(vec3(wob.x, max(wob.y, 0.02), wob.z)), nMoonAt), disc = smoothstep(0.9875, 0.9895, md) + 0.30 * smoothstep(0.90, 0.99, md); float ink = nW.z;
+        vec3 wob = normalize(rr + vec3((c4.r - 0.5) * 0.05 + (a.r - b.g) * 0.10, 0.0, (c4.b - 0.5) * 0.05)); float md = dot(normalize(vec3(wob.x, max(wob.y, 0.02), wob.z)), nMoonAt), disc = smoothstep(0.9875, 0.9895, md) + 0.30 * smoothstep(0.90, 0.99, md); float ink = nW.z * (1.0 - woke);
         vec3 black = mix(${lin('#1B2A44')}, ${lin('#070C18')}, d) + net * 0.03 + mix(nSkyLow, nSkyTop, 0.5) * (0.10 + 0.45 * fr); float curl = smoothstep(0.03, 0.0, abs(a.g + 0.35 * c4.b - 0.66 - 0.06 * sin(t * 0.13))) * smoothstep(0.2, 0.6, d); c = mix(c, black * (1.0 - curl * 0.75), ink); foam *= 1.0 - 0.72 * ink;
         nShine += vec3(0.95, 0.97, 1.0) * disc * nMoon * mix(0.40, 0.85, ink) * (1.0 - foam); d = max(d, ink);
         if (nStars > 0.05) { vec3 u = normalize(rr + vec3((a.r - b.g) * 0.03, 0.0, (a.b - b.r) * 0.03)); vec2 g = vec2(atan(u.x, u.z) * 26.0, u.y * 34.0), id = floor(g); float h = nDots(id + 3.0), h2 = nDots(id * 1.3 + 41.0), q = length(g - id - 0.25 - 0.5 * vec2(h2, fract(h * 57.0))); // the stars in still water: they tremble
           nShine += mix(vec3(0.70, 0.82, 1.0), vec3(1.0, 0.84, 0.62), h2) * step(0.66, h) * smoothstep(0.16, 0.03, q) * (0.25 + 0.75 * h2) * (0.7 + 0.3 * sin(t * 2.3 + h * 60.0)) * nStars * mix(0.42, 0.75, ink) * (1.0 - foam) * smoothstep(0.02, 0.2, u.y); } }
-      diffuseColor = vec4(mix(c, vec3(1.0), foam), max(mix(0.50, 0.95, d), foam)); }`, glow: 'totalEmissiveRadiance += nShine + diffuseColor.rgb * 0.10 * (1.0 - 0.94 * skNight);' });
+      diffuseColor = vec4(mix(c, vec3(1.0), foam), max(mix(mix(0.50, 0.95, d), mix(0.50, 0.88, d), woke), foam)); }`, glow: 'totalEmissiveRadiance += nShine + diffuseColor.rgb * 0.10 * (1.0 - 0.94 * skNight);' });
   // Falling water: long painted streaks in three layers that fall at their own speed, foam at the lip, and it dissolves on its way down. aF: [across -1..1, metres fallen, layer, how thin]
   const fallMat = () => dress('fall', { color: '#ffffff', kind: 'plain', side: THREE.DoubleSide }, { clear: true, shade: [1.45, 1.45, 1.12], head: 'attribute vec4 aF; attribute vec2 aL; varying vec4 nF; varying vec2 nL;', vertex: `nF = aF; nL = aL; { float k = smoothstep(0.0, 6.0, aF.y); transformed.xz += NW * (nGust(position.xz) * 0.5 + sin(nT * 0.9 + aF.y * 0.35) * 0.12) * k; }`,
     fragHead: 'varying vec4 nF; varying vec2 nL;', colour: `
@@ -555,7 +559,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     const n = T.air / 50, MANY = { fire: 44, seed: 30, steam: 16, dust: 40, ink: 12, rain: 260 }, R = dice(303), B = []; for (const k in MANY) for (let i = 0; i < MANY[k] * n; i++) B.push(R(), R(), R(), AIRS[k]);
     const g = own(new THREE.InstancedBufferGeometry()), q = new THREE.PlaneGeometry(1, 1); g.setAttribute('position', q.attributes.position); g.setIndex(q.index); g.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(B), 4)); g.instanceCount = B.length / 4; g.userData = { dry: B.length / 4 - Math.ceil(MANY.rain * n), all: B.length / 4 }; const m = new THREE.Mesh(g, airMat()); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 6; m.name = 'air'; group.add(m); air = m;
   }
-  let air = null, leaves = null, motes = 1, wetness = 0;
+  let fliers = null, air = null, leaves = null, motes = 1, wetness = 0;
   function openAir(dt) { // once a picture
     const a = look.air, v = N.nAir.value; if (!a) return; let sum = 0; for (const k in AIRS) { v[AIRS[k]] = k === 'rain' ? N.nRain.value : a[k] || 0; if (k !== 'petal') sum += v[AIRS[k]]; } if (air) { air.visible = sum > 0.01; air.geometry.instanceCount = v[6] > 0.01 ? air.geometry.userData.all : Math.ceil(air.geometry.userData.dry * motes); }
     const rain = N.nRain.value, night = N.nNight.value; if (rain > 0.5) wetness = 1; else if (rain < 0.35) wetness = Math.max(0, wetness - dt / 100); // the far rainbow stays a minute and a half
@@ -573,6 +577,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     const pos = [], col = [], idx = []; for (const m of [-1, 1]) { const b = pos.length / 3; for (const [x, z, c] of [[0, -0.18, 0.5], [1, -0.55, 1], [0.92, 0.02, 0.9], [0, 0.12, 0.5], [0.62, 0.55, 0.85]]) { pos.push(m * x, 0, z); col.push(c, c, c); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3, b + 3, b + 2, b + 4); }
     const g = own(new THREE.InstancedBufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(A), 4)); g.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(B), 4)); g.instanceCount = A.length / 4;
     const m = new THREE.Mesh(g, wing()); m.frustumCulled = false; m.matrixAutoUpdate = false; m.name = 'wings'; group.add(m); void lands; void map;
+    fliers = { m, l: C.open ? Array.from({ length: A.length / 4 }, (_, i) => [A[i * 4], A[i * 4 + 1], A[i * 4 + 2], A[i * 4 + 3] * 1.5 + 1.2]) : null }; // the ball each of them stays in (see wing()); in a straight land the birds go along with you: always drawn
   }
 
   // ---------------------------------------------------------------- trees, rocks and the rest
@@ -636,13 +641,13 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       if (leaves) leaves.geometry.instanceCount = Math.ceil(leaves.geometry.attributes.aB.count * motes); muster(); if (N.nOpen.value) openAir(dt || 0);
     },
     // for the small games (echo/games/stage.js): this water, and one tree or stone of ours, to stand in a picture of their own
-    get water() { return water(); }, kin: (name, lo) => ['', '_leaf'].map(p => ({ geometry: lo && model[name + p + '_lo'] || model[name + p], material: ROCKS[name] && !p ? rock() : leaf() })).filter(q => q.geometry),
+    get water() { return water(); }, wake: N.nWake.value, set bloom(t) { N.nBloom.value = t || flat0; }, know: N, /* echo/awake/: the ring of the waking garden, and its flower fields from above */ kin: (name, lo) => ['', '_leaf'].map(p => ({ geometry: lo && model[name + p + '_lo'] || model[name + p], material: ROCKS[name] && !p ? rock() : leaf() })).filter(q => q.geometry),
     set motes(v) { motes = v; }, set rest(v) { rests = v; }, // SPEED: how much of the usual distance the grass keeps (quiet.js)
     set reach(v) { further = v; }, // REACH: 0..1, there is room to show the grass further (echo/reach.js)
     set hush(v) { hush = v; }, set hole(v) { N.nHole = v; }, // the round hole of the world
     set brawl(v) { N.nWide.value.set(1 + 0.4 * v, 0.75 + 0.25 * v); }, // PLAY: in a fight a crown before you is gone, and further round you; a quarter of every leaf was still a wall of dots
     // once a picture, with the lens as it is now: the squares you see
-    cull(planes, every, dot = 0) { if (cam) eye.setFromMatrixPosition(cam.matrixWorld); for (const m of meadows) m.cull(planes, every); const veil = guest && (b => guest.behind(eye, b)); for (const f of fields) f.cull(planes, every, f.name === 'cliff' && guest?.above ? ALL : f.name === 'cliff' || f.name === 'fringe' ? below : null, veil, eye, dot); if (guest?.field.parent?.visible) guest.field.cull(planes, every, null, veil, eye, dot); },
+    cull(planes, every, dot = 0, walls = null) { if (fliers?.l) fliers.m.visible = every || fliers.l.some(b => inside(planes, b) && !walls?.(round(b))); if (cam) eye.setFromMatrixPosition(cam.matrixWorld); for (const m of meadows) m.cull(planes, every, walls); const veil = guest ? b => !!walls?.(b) || guest.behind(eye, b) : walls; /* walls(box): behind the walls of the room you are in */ for (const f of fields) f.cull(planes, every, f.name === 'cliff' && guest?.above ? ALL : f.name === 'cliff' || f.name === 'fringe' ? below : null, veil, eye, dot); if (guest?.field.parent?.visible) guest.field.cull(planes, every, null, veil, eye, dot); },
     get fields() { return fields; },
     set guest(v) { guest = v; }, get guest() { return guest; }, // a mountain on the land (echo/peak_rock.js): its own Field, what stands behind it, and above: you stand on the land, so its outside edge is out of sight
     set below(b) { below = b; }, // the rock of the island you stand on: you never see it from there

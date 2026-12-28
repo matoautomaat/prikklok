@@ -71,6 +71,8 @@ Anything else from outside: CC0 only, and write source and licence here.
 
 ## Lessons from the Mooguard
 
+- `like={'over': 'skirt'}` in `PACK`: a layer that lies on a cloth (an apron, a branch on a skirt) takes the bones of that cloth there, so the lower one does not push through it when a knee bends.
+- `along={'fall': [('head', .85), ('x_hair1', .775)]}`: down a long piece (a veil, a plait) these bones take over at these heights. `only={'skirt': ['hips', 'hl', 'hr']}`: other bones have no say in a piece, so a hand that hangs beside a skirt does not pull it along. `s.cloth(..., holes=f(u, v))`: a torn cloth, no triangles where the function says so.
 - `small=dict(near=.., far=..)` in `PACK` changes the light pack only: the crowd size of a figure with many loose pieces needs about 2,900 triangles, at 1,800 it loses its clothes.
 - A blade is drawn by hand (`cleaver()` in `mooguard.py`): the reducer eats a flat shape. The face must be one true plane with corners of its own, or it shades with a fold.
 - A regular pattern in the paint (a sine for grinding lines) looks like a fault of the shadow on a phone. Use noise.
@@ -87,6 +89,7 @@ In the game `web/sky/echo/peak_gate_models.js` puts them together. Paint real em
 
 ## Known limits
 
+- Without the Blender program the `bpy` package of pip does the same work: a small script that runs `build.py` with it, given as `BLENDER`.
 - `human()` and `skull()` are a start, not a finished figure. The face is a plain mask: every new figure needs its own head work.
 - The far level of a figure with many loose pieces does not go as low as asked (the husk stops near 2,150 triangles, asked 1,300), unless the recipe says with `far=` what may go.
 - Bumps are painted for light from above and its right. They do not change when the body turns.

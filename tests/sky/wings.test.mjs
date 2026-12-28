@@ -40,8 +40,8 @@ test('open they are about 2.4 m across, folded they lie on the back; left is lef
     pose({}); for (const [x, y, z] of tips) assert.ok(Math.abs(x) < .55 && y < .2 && z < 0, `${id}: folded tip ${x} ${y} ${z}`); pose({ open: 1, beat: [.5, .5] }); const front = tips[0][2]; pose({ open: 1, beat: [-.5, -.5] }); assert.ok(front > tips[0][2], id + ': a beat goes to the front');
   }
 });
-test('the nine whose big story is still to come: in the row with a lock, never worn, by nobody, not from a friend either', () => {
-  const all = { tales: { snow: { n: 1 }, ...Object.fromEntries(TALES.map(q => [q.id, 99])) } }, soon = WINGS.filter(q => q.soon); assert.equal(WINGS.length, 10); assert.equal(soon.length, 9); assert.deepEqual(wingsOf(all), ['ice']);
+test('the eight whose big story is still to come: in the row with a lock, never worn, by nobody, not from a friend either', () => {
+  const all = { tales: { snow: { n: 1 }, ...Object.fromEntries(TALES.map(q => [q.id, 99])) } }, soon = WINGS.filter(q => q.soon); assert.equal(WINGS.length, 10); assert.equal(soon.length, 8); assert.deepEqual(wingsOf(all), ['ice'], 'her small tale alone gives no rose wings'); assert.deepEqual(wingsOf({ tales: { rose: { n: 1 } } }), ['thorn']);
   for (const q of soon) { assert.equal(cleanWing(q.id), ''); assert.equal(allowedWing({ wing: q.id }, all).wing, ''); const r = wingTap(q.id, {}, all, ''); assert.equal(r.look, undefined); assert.equal(r.near, 'wings'); for (const i of [0, 1]) assert.ok(wingHow('w:' + q.id, all, o => o[i]).includes(q.name[i])); }
   const html = wingRow({}, all, '', o => o[0], String); assert.equal(html.split('is-shut').length - 1, ROWS.length - 1); for (const q of ROWS) assert.ok(html.includes(q.name[0]));
 });
@@ -100,3 +100,10 @@ test('her story taken away on the service: the moment of her wings comes once mo
   tales = own; s = await page(); assert.equal(await cards(s), 1, 'earned again: the card'); assert.equal(await cards(s), 0, 'once'); assert.ok(save.told('wing.ice')); s.close();
 });
 test('the page listens before the first answer of the service', () => { const m = at('main.js'); assert.ok(m.indexOf('wingsAgain(save, s, what.answer)') > 0 && m.indexOf('wingsAgain(save, s, what.answer)') < m.indexOf('store.open()')); });
+test('her wings and `Quest complete` never lie on top of each other: each waits for the other', async () => {
+  const { createMoment } = await import('../../web/sky/wings/moment.js'), made = [], doc = globalThis.document, el = () => ({ className: '', style: {}, classList: { add() {}, remove() {}, toggle() {} }, append() {}, remove() {}, addEventListener() {}, querySelector: () => el(), querySelectorAll: () => [], setAttribute() {}, textContent: '', innerHTML: '' });
+  globalThis.document = { createElement: () => { const e = el(); made.push(e); return e; }, head: el(), body: el() }; globalThis.requestAnimationFrame = f => f();
+  try { const parts = { quest: { card: true } }, M = createMoment({ store: { state: { tales: { snow: { n: 1 } } } }, save: { told: () => false, tell() {}, look: {} }, w: { people: { dress() {} }, fx: {} }, you: { root: { position: { x: 0, y: 0, z: 0 } }, wings: {} }, ui: { say() {} }, root: el(), p: {}, lang: 'en', quiet: () => true, parts, audio: {} }), cards = () => made.filter(e => e.className === 'wg-card').length, run = async n => { for (let i = 0; i < n; i++) { M.look(1.2); await new Promise(r => setTimeout(r)); } };
+    await run(6); assert.equal(cards(), 0); assert.ok(!M.on); parts.quest.card = false; await run(4); assert.ok(M.on || cards() > 0, 'then it comes'); M.dispose(); } finally { globalThis.document = doc; delete globalThis.requestAnimationFrame; }
+  assert.match(at('main.js').split('\n').find(l => l.includes("need_('quest'")), /calm: \(\) => [^,]*!parts\.gift\?\.on/);
+});

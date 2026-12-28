@@ -1,0 +1,11 @@
+{
+  "about": "The moments of The Last Guest (docs/stories/last-guest.md) in seconds; the clock of the picture counts. guest.py writes them to web/sky/echo/rose/guest_cues.js and hangs every sound on them. teller: where a line of the teller appears.",
+  "end": 85,
+  "lamp": [[2.2, 2.36], [4.0, 4.16], [5.6, 5.76], [7.0, 7.16]],
+  "teller": [0.9, 4.4, 17.8, 20.9, 28.6, 32.3, 35.6, 39.0, 42.0, 47.5, 50.1, 70.0, 79.8, 82.6],
+  "hat": 9.0, "wave": 13.3, "crown": 15.0, "eye": 17.2, "needle": 22.0, "shadow": 24.4,
+  "party": 28.2, "strokes": 33.0, "beat": 0.52, "pull": 39.6, "sew": 41.2, "thirteen": 43.8, "midnight": 44.7, "back": 45.4, "truth": 46.0,
+  "smile": [52.9, 55.6], "card": 56.2, "thread": 57.9, "candles": [58.8, 59.6, 60.4, 61.2],
+  "chairs": [63.25, 64.23, 64.94], "last": 65.6, "place": 66.4, "hand": 69.2, "strike": [69.5, 69.76], "unravel": [70.2, 73.0], "hatfall": 73.2,
+  "boot": 74.4, "open": 75.45, "breath": 76.0, "window": 76.4, "empty": 79.2, "spool": [82.0, 84.4], "hum": 82.4
+}

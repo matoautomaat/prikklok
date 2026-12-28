@@ -44,10 +44,11 @@ function crowd(S, look, scene) { // all bodies in one stroke
   m.onBeforeCompile = function (s, r) { first.call(this, s, r); s.uniforms.alPose = { value: pose }; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${BEND_PARS}`).replace('#include <beginnormal_vertex>', BEND_N).replace('#include <begin_vertex>', BEND_V).replace(/w = instanceMatrix \* w;\s*#endif/, '$&\n    #ifdef USE_BATCHING\n      w = batchingMatrix * w;\n    #endif'); 
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);'); }; m.customProgramCacheKey = function () { return key.call(this) + '|alive'; }; // a wing, a ribbon, a kite: thin things get the same light on both sides
   const B = new THREE.BatchedMesh(MOST, list.reduce((n, g) => n + g.attributes.position.count, 0), list.reduce((n, g) => n + g.index.count, 0), m), id = {}; for (const k in S.g) id[k] = B.addGeometry(S.g[k]);
-  B.name = 'alive'; B.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); B.sortObjects = false; B.frustumCulled = false; B.receiveShadow = true; scene.add(B); const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), white = new THREE.Color(1, 1, 1); let on = 0;
-  const body = (name, o = {}) => { if (id[name] == null) throw new Error('no shape ' + name); const i = B.addInstance(id[name]); B.setVisibleAt(i, false); B.setColorAt(i, white); return { i, name, on: false, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, s: 1, q: [0, 0, 0, 0], dir: null, ...o }; };
+  B.name = 'alive'; B.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); B.sortObjects = false; B.frustumCulled = false; B.receiveShadow = true; scene.add(B); const bodies = [], wide = {}; for (const k in S.g) { const g = S.g[k]; g.computeBoundingSphere(); wide[k] = g.boundingSphere.center.length() + g.boundingSphere.radius; } const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), white = new THREE.Color(1, 1, 1); let on = 0;
+  const body = (name, o = {}) => { if (id[name] == null) throw new Error('no shape ' + name); const i = B.addInstance(id[name]); B.setVisibleAt(i, false); B.setColorAt(i, white); const b = { i, name, on: false, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, s: 1, q: [0, 0, 0, 0], dir: null, ...o }; bodies.push(b); return b; };
   return { B, pose, body, get on() { return on; },
-    show(b, v = true) { if (b.on === v) return; b.on = v; on += v ? 1 : -1; B.setVisibleAt(b.i, v); B.visible = on > 0; }, model(b, name) { if (b.name !== name) { b.name = name; B.setGeometryIdAt(b.i, id[name]); } }, tint(b, c) { B.setColorAt(b.i, c); },
+    walls(walled) { for (const b of bodies) { if (!b.on) continue; const r = wide[b.name] * Math.max(b.s, b.long || 0) + .3, h = !!walled?.(P.set(b.x, b.y, b.z), r); if (h !== !!b.hid) { b.hid = h; B.setVisibleAt(b.i, !h); } } }, // who is behind the walls of the room you are in (walls.js) is not drawn
+    show(b, v = true) { if (b.on === v) return; b.on = v; b.hid = false; on += v ? 1 : -1; B.setVisibleAt(b.i, v); B.visible = on > 0; }, model(b, name) { if (b.name !== name) { b.name = name; B.setGeometryIdAt(b.i, id[name]); } }, tint(b, c) { B.setColorAt(b.i, c); },
     put(b) { if (b.dir) Q.setFromUnitVectors(UP, b.dir); else Q.setFromEuler(E.set(b.pitch, b.yaw, b.roll)); B.setMatrixAt(b.i, M.compose(P.set(b.x, b.y, b.z), Q, b.long ? V.set(b.s, b.long, b.s) : V.set(b.s, b.s, b.s))); pose.image.data.set(b.q, b.i * 4); pose.needsUpdate = true; },
     dispose() { scene.remove(B); B.dispose(); m.dispose(); pose.dispose(); S.map.dispose(); for (const g of list) g.dispose(); } };
 }
@@ -280,7 +281,7 @@ export async function createAlive({ w, C, look = w.look, at = null, audio = null
       T += dt; night = dark; near = null; speed = Math.hypot(me.vx || 0, me.vz || 0); still = speed < 0.4 ? still + dt : 0; F.clear();
       if ((tick -= dt) < 0) { tick = 0.5 / Math.max(1, parts.length); const q = parts[turn++ % parts.length]; try { q?.tick?.(); } catch (e) { fault(q, e); } } // one part looks round at a time
       for (const q of parts) if (q.bad < 4) try { q.update(dt); } catch (e) { fault(q, e); }
-      F.done();
+      F.done(); L.walls(w.unseen?.walled);
     },
     stop() { parts.find(q => q.name === 'scope')?.stop(); },
     dispose() { this.stop(); L.dispose(); F.dispose(); parts.length = 0; },
