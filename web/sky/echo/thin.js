@@ -110,7 +110,7 @@ export function createThinner({ spawn = hire } = {}) {
       const all = b.held, w = all.BYTES_PER_ELEMENT; let to = b.full; made.forEach((forms, i) => { const r = l[i][1], base = r.base, more = [], by = Math.max(fine.has(l[i][0]) ? 3 : 1, care?.(b.m) || 1); for (const f of forms) { if (to + f.idx.length > all.length) continue; for (let k = 0; k < f.idx.length; k++) all[to + k] = f.idx[k] + base; more.push({ cell: f.cell * by, start: to * w, count: f.idx.length }); to += f.idx.length; } if (more.length) r.next = more; }); b.longer(to); for (const [, r] of l) if (r.next) { r.forms = r.next; r.next = null; } }
   }
   let crowds = null; return {
-    ask, request, parts, crowd, get waiting() { return todo.length; },
+    ask, request, parts, crowd, ground, get waiting() { return todo.length; },
     step(fields, ms = .8, H = null) { // fields: what stands there now. Once a picture
       if (H && H !== crowds) { crowds = H; crowd(H); } if (fields !== seen) { seen = fields; for (const f of fields) if (f.held) ground(f); } if (able || !todo.length) return;
       const end = performance.now() + ms; do { job ||= thin(todo[0].r.pos, todo[0].r.idx, todo[0].r.extra, todo[0].r.cells, 600, todo[0].r.hold, todo[0].r.upon); const r = job.next(); if (r.done) { job = null; todo.shift().done(r.value); if (!todo.length) return; } } while (performance.now() < end);
