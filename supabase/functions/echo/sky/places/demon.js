@@ -4,23 +4,27 @@
 //   who lives there: echo/rules/keep_places.js, the same numbers
 //   way, side       every step for the walker of tests/sky/demon.test.mjs;  parts: what the picture has to draw
 //   rings           a ring of embers throws you in a bow to `to`; open: the boss that has to be beaten first (0: always)
-//   fall(p, emit)   called from C.fall after every step: the lava throws you back to the last firm slab. Only what is in p counts, so the service sees the same
+//   fall(p, emit)   called from C.fall after every step: you fall freely; the lava bounces you up where you fell (p.hops: how often since you stood). Only what is in p counts, so the service sees the same
+//   vents           columns of hot air from a black rock in the lake, or the floor of the keep, up to what is above: the way back after a fall
 // u: metres away from the island (west), v: to the south. In the keep an angle: 0 = south, 90 = east, 180 = north.
 import { Math } from '../combat/rt_exact.js';
 import { YARDS, COURTS } from '../echo/rules/keep_places.js';
-const TAU = Math.PI * 2, { sin, cos, hypot, min, max, floor, PI } = Math, rad = a => a * PI / 180, smooth = k => k * k * (3 - 2 * k);
+const TAU = Math.PI * 2, { sin, cos, hypot, min, max, floor, abs, sqrt, PI } = Math, P_GLIDE = 2.6 /* sim.js P.GLIDE */, rad = a => a * PI / 180, smooth = k => k * k * (3 - 2 * k);
 export const LAVA = -7, EDGE = -57, X0 = -58, Z0 = -8, at = (u, v) => ({ x: X0 - u, z: Z0 + v });
 const [COURT, CINDER, GALLERY, THRONE] = COURTS, RIM = .4;
 export const LAKE = { ...at(92, 2), hx: 90, hz: 72 }, KEEP = { x: THRONE.x, z: THRONE.z, r: 14, out: 15.2, floor: -1, roof: THRONE.y, sill: GALLERY.y };
+// [x, z] of the low rocks; [x, z, how high] of the vents: to dc12 and the last road, and on both sides of the gallery
+export const ROCKS = [[-72, 16], [-92, 22], [-114, 38], [-132, 30], [-78, 42], [-100, 48], [-122, 49], [-145, 47], [-88, 60], [-112, 61], [-134, 60], [-158, 60], [-205, 60], [-224, 50], [-222, 22], [-226, 2], [-222, -20], [-228, -40], [-212, -71], [-196, -75], [-140, -72], [-118, -58], [-98, -68], [-74, -64], [-76, -42], [-97, -50]], VENTS = [[-155.5, 23.5, 28], [-171, 43, 25], [-202.6, 40, 25]];
+export const HOP = 20; // m/s: how hard the hot air over the lava bounces you. 7.4 m high: onto every yard down there
 export const TEXTS = {
-  'area.demon': ['The demon castle', '魔王城'], 'dc.gate': ['The iron gate', '铁门'], 'dc.lava': ['The lava throws you back', '熔岩把你抛了回来'],
+  'area.demon': ['The demon castle', '魔王城'], 'dc.gate': ['The iron gate', '铁门'], 'dc.lava': ['Hop to a rock. The hot air columns carry you up', '跳到石头上，热气柱会送你上去'],
   'dc.short': ['A ring of embers at the gate now brings you here', '门口亮起火环，可以直接回到这里'], 'dc.ring': ['Stand in the ring', '站进火环'],
 };
 
 export function demonCastle(K, { C, top }) {
   const parts = [], way = [], side = [], rings = [], D = C.demon = { parts, way, side, rings, LAKE, KEEP, COURTS, YARDS, LAVA };
   const none = { look: 'none', demon: 1 }, wave = (t, sec, ph = 0) => sin((t / sec + ph) * TAU);
-  // what: how the picture draws it. firm: the lava brings you back to it
+  // what: how the picture draws it. firm: it stays where it is
   const firm = s => !s.move && !s.conv && !s.blink && !s.crumble && !s.swivel && !s.spin;
   const box = (what, u, v, y, hu, hv, o = {}) => { const q = at(u, v), s = K.box(q.x, y, q.z, hu, hv, { ...none, h: 1.6, ...o }); s.firm = firm(s); parts.push({ what, s }); return s; };
   const disc = (what, u, v, y, r, o = {}) => { const q = at(u, v), s = K.cyl(q.x, y, q.z, r, { ...none, h: 1.4, ...o }); s.firm = firm(s); parts.push({ what, s }); return s; };
@@ -97,8 +101,22 @@ export function demonCastle(K, { C, top }) {
   COURTS.forEach((q, i) => { if (i < 3) throwRing(pier.x + 9.8 - 2.7 * i, pier.y, pier.z + 3.7, { x: q.x + (i < 2 ? 9 : 0), y: q.y, z: q.z - (i < 2 ? 0 : 9) }, i + 1); throwRing(q.x + 10.8, q.y, q.z + 10.8, gate, i + 1); });
   throwRing(isle.x - 3.8, isle.y, isle.z - 3.8, { x: COURT.x, y: COURT.y, z: COURT.z + 9 }, 0);
 
-  // ---- the lava. It never ends anything: you fly in a bow back to where you stood firmly
+  // ---- after a fall: black rocks low in the lake, so that one is never far, and vents that carry you up again. A vent is always on
+  const rock = (x, z, r = 2.2) => O('rock', x, z, -5.9, r);
+  for (const [x, z] of ROCKS) rock(x, z);
+  const vent = (x, z, y0, y1) => { const l = K.lift(x, z, 1.5, y0, y1, { v: 11, look: 'none', hover: true }); (D.vents ||= []).push(l); return l; };
+  for (const [x, z, y1] of VENTS) { rock(x, z, 2.4); vent(x, z, -5.9, y1); }
+  { const q = ring(195, 7), c = at(q.u, q.v); vent(c.x, c.z, KEEP.floor, 21); } // in the keep: from the floor to two thirds of the wall
+
+  // ---- the lava. It never ends anything and never carries you back: a burst of hot air bounces you up where you fell, and you steer
   const inset = (s, x, z) => { if (s.kind === 'cyl') { const dx = x - s.x, dz = z - s.z, l = hypot(dx, dz), k = l ? min(1, max(0, s.r - 1.3) / l) : 0; return { x: s.x + dx * k, y: s.y, z: s.z + dz * k }; } const hx = max(0, s.hx - 1.2), hz = max(0, s.hz - 1.2); return { x: max(s.x - hx, min(s.x + hx, x)), y: s.y, z: max(s.z - hz, min(s.z + hz, z)) }; };
+  const inLake = p => abs(p.x - LAKE.x) < LAKE.hx && abs(p.z - LAKE.z) < LAKE.hz, solid = parts.map(q => q.s).filter(s => s.firm && !s.turns && s.y < 4 && hypot(s.x - KEEP.x, s.z - KEEP.z) > KEEP.r /* not through its wall */ && s.y > LAVA + 1 && (s.r || min(s.hx, s.hz)) > 1.2);
+  const shore = (p, high, skip = 0) => { const l = []; for (const s of solid) if (s.y <= high) { const q = inset(s, p.x, p.z); l.push({ to: q, d: hypot(q.x - p.x, q.z - p.z) }); } l.sort((a, b) => a.d - b.d); return l[min(skip, l.length - 1)]; }; // the nearest place to stand, or the one after it
+  const reach = .05, roofs = solid.concat(parts.map(q => q.s).filter(s => s.spin && s.r && s.y < 4)), over = p => roofs.find(s => s.y - s.h < LAVA + 8.8 /* a hop and your head */ && s.y - s.h > LAVA - 1 && (s.r ? hypot(p.x - s.x, p.z - s.z) < s.r + reach : abs(p.x - s.x) < s.hx + reach && abs(p.z - s.z) < s.hz + reach)) || null;
+  const outOf = (s, p) => { // the shortest way out from under it that does not end under or against the next one
+    const dx = p.x - s.x, dz = p.z - s.z, l = hypot(dx, dz) || 1, ways = s.r ? [[dx / l, dz / l, s.r - l], [dz / l, -dx / l, s.r], [-dz / l, dx / l, s.r]] : [[1, 0, s.hx - dx], [-1, 0, s.hx + dx], [0, 1, s.hz - dz], [0, -1, s.hz + dz]];
+    ways.sort((a, b) => a[2] - b[2]); return ways.find(([a, b, d]) => !solid.some(o => o !== s && (o.r ? hypot(p.x + a * (d + 1) - o.x, p.z + b * (d + 1) - o.z) < o.r + .5 : abs(p.x + a * (d + 1) - o.x) < o.hx + .5 && abs(p.z + b * (d + 1) - o.z) < o.hz + .5))) || ways[0];
+  };
   D.throwTo = (p, to, sec = 1.25, high = 5) => { p.breeze = { bow: true, x: to.x, z: to.z, y: to.y, x0: p.x, y0: p.y, z0: p.z, t: 0, T: sec, high }; p.vine = p.lift = null; };
   D.arc = (a, b, l) => { const k = (D.gate.x - a.x) / (b.x - a.x || 1), h = 7 + l / 12; return k > 0 && k < 1 ? min(36, max(h, (D.gate.y + 13 - a.y - (b.y - a.y) * k) / (4 * k * (1 - k)))) : h; }; // so high that you fly over the gate, not through it
   D.fall = (p, emit) => {
@@ -107,10 +125,16 @@ export function demonCastle(K, { C, top }) {
       if (k >= 1) { p.breeze = null; p.vy = -2; } return true;
     }
     if (p.x > EDGE + 8) { if (p.ground) p.firm = null; return false; }
-    if (p.ground?.demon) { if (p.ground.firm) p.firm = { ...inset(p.ground, p.x, p.z) }; return true; }
-    if (!p.firm) return false;
-    if (p.firm.y > 12 && !p.lift && !p.vine && p.y < p.firm.y - (hypot(p.x - KEEP.x, p.z - KEEP.z) < KEEP.out ? 5.5 : 12)) { D.throwTo(p, p.firm, 1.1, max(4, p.firm.y - p.y)); p.breeze.lava = true; emit('lava', p); return true; } // high up you do not fall all the way: the hot air throws you back to the same slab
-    if (p.y < LAVA) { D.throwTo(p, p.firm, 1.25, max(4.5, p.firm.y - p.y + 1)); p.breeze.lava = true; emit('lava', p); }
+    if (p.ground?.demon) { if (!p.ground.blink && !p.ground.crumble) p.hops = p.lean = 0; /* a coal or a crust goes away under you: that is not standing */ if (p.ground.firm) p.firm = { ...inset(p.ground, p.x, p.z) }; return true; }
+    if (q || !p.firm) return false; // you fell off the turtle: its warm wind takes you back to the grass (castle.js)
+    if (p.y >= LAVA) {
+      if (p.hops > 1 && p.lean !== p.hops && hypot(p.vx, p.vz) < 2) { const { to, d } = shore(p, 0, floor((p.hops - 2) / 2) % 4); if (p.y > to.y + .3 || p.vy < 0) { p.lean = p.hops; if (d > .1) { const v = min(9, 1 + sqrt(14 * d)); p.vx = (to.x - p.x) / d * v; p.vz = (to.z - p.z) / d * v; p.nudge = 1.4; } } } // nobody steers: once in every hop, as soon as you are above it, it leans to the nearest low rock
+      return true;
+    }
+    if (!inLake(p)) { const to = shore(p, 1e9).to, l = hypot(to.x - p.x, to.z - p.z); D.throwTo(p, to, 1.1 + l / 40, 5 + l / 12); return true; } // off the world: onto the nearest rock
+    if (p.hops >= 9 && hypot(p.vx, p.vz) < 2) { D.throwTo(p, shore(p, 1e9).to, 1.2, 8); p.hops = 0; return true; } // a phone that was put down, or pressed against a wall for a quarter of a minute: then it does help
+    p.y = LAVA; p.vy = HOP; p.hops = (p.hops || 0) + 1; p.jumps = 1; p.air = 1; p.silk = P_GLIDE; p.glide = p.cut = p.dived = p.long = p.sinking = false; p.dive = p.slide = p.belly = p.stun = p.kick = 0; p.lift = null; p.wasWall = -1; emit('lava', p);
+    const s = over(p); if (s) { const [nx, nz] = outOf(s, p); p.vx = nx * 7; p.vz = nz * 7; p.vy = 4; p.nudge = .3; } // under a slab: out from under it first
     return true;
   };
   return D;
