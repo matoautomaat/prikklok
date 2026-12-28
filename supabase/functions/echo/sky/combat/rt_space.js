@@ -74,7 +74,7 @@ export function emit(F, type, to, meta = {}) {
 
 export function seek(F, input) {
   const p = F.player, aim = input.aim, adjust = Number.isFinite(aim), old = F.target;
-  const valid = e => e && e.hp > 0 && !e.peaceful && dist(p, e) <= 18 && F.visible(p, e);
+  const valid = e => e && e.hp > 0 && !e.peaceful && !(e.born > 0) && dist(p, e) <= 18 && F.visible(p, e);
   if (!valid(old)) { F.locked = false; F.target = null; }
   if (input.cycle) {
     F.target = nextOf(F); // CAMERA: round you, not in the order of the list (rt_target.js)

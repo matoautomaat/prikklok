@@ -23,7 +23,7 @@ export function createWood(K, R) {
   K.stand = (q, yaw) => { goal = { ...q, yaw, t: 2.4 }; }; /* from every side where the song is offered: who stayed behind stood behind the lens */ K.back = () => { const c = X.cam; if (c?.now) c.yaw = c.now.yaw; c?.glide?.(.9); }; K.busy = () => !!S?.on;
   function step(dt) { const p = X.p; if (!goal || !p) return; const dx = goal.x - p.x, dz = goal.z - p.z, d = hypot(dx, dz); if ((goal.t -= dt) < 0 || d < .06) { p.vx = p.vz = 0; p.yaw = goal.yaw; goal = null; return; } const v = min(d / dt, 3.4) * dt; if (d > 7.5) { goal = null; return; } p.x += dx / d * v; p.z += dz / d * v; p.px = p.x; p.pz = p.z; }
   // ------------------------------------------------------------ with a friend: every stone he touches sounds here too, and yours there. Who has the quest gets Tuantuan
-  function link() { const d = X.parts?.friends?.play || null; if (d === door) return; off?.(); off = null; door = d; if (d) off = d.hear((P, m) => { if (dead || m?.k !== 'y' || m.id !== ID || hypot(me.x - STAND[0], me.z - STAND[1]) > 46) return; guest = { n: m.n, r: m.r, T }; if (S) S.hear(m); }); }
+  function link() { const d = X.parts?.friends?.play || null; if (d === door) return; off?.(); off = null; door = d; if (d) off = d.hear((P, m) => { if (dead || m?.k !== 'y' || m.id !== ID || hypot(me.x - STAND[0], me.z - STAND[1]) > 46) return; guest = { n: m.n, r: m.r, T, m: S ? null : m }; if (S) S.hear(m); }); }
   const tell = m => door?.send({ k: 'y', id: ID, ...m });
   async function all() { // the third line is played: the service hears it, the ice breaks
     const s = K.state(), mine = s.b === 0; if (freed || busy) return false; busy = true; R.doing(true); try {
@@ -52,7 +52,7 @@ export function createWood(K, R) {
       if (trail) { trail.set({ on: true, pal: f.mode === 'hide' ? f.B : null, all: have(s) > 0 }); if (!still) trail.update(dt); if (!told && !still && away(L[2]) < 3.5) { told = true; R.tell('pal'); } }
       if (!S) { if (f.mode === 'hide' && !busy) R.drop(f); if (!still && !busy) leads(s, dt); return; }
       if (mine && away(PLACES.stones) < 22 && R.body(f) && f.mode === '') { f.mode = 'hide'; f.B.place(HE[0], me.y, HE[1], 0).fade(0); }
-      if (mine) freed = false; S.set(mine || busy ? { n: s.n, done: have(s), onRound: r => { for (let i = 1; i <= r; i++) R.tell(mark(s, i)); }, onAll: all, tell } : { n: hear ? hear.n : s.n, done: hear ? hear.r : ROUNDS, onRound: null, onAll: all, tell });
+      if (mine) freed = false; S.set(mine || busy ? { n: s.n, done: have(s), onRound: r => { for (let i = 1; i <= r; i++) R.tell(mark(s, i)); }, onAll: all, tell } : { n: hear ? hear.n : s.n, done: hear ? hear.r : ROUNDS, onRound: null, onAll: all, tell }); if (guest?.m && T - guest.T < KEEP) { const m = guest.m; guest.m = null; S.hear(m); } /* his last note came while the stones were still being fetched */
       if (!still) { S.update(dt); if (mine && away(PLACES.stones) < 9) R.tell('stones'); } const q = K.up?.() ? null : S.near; /* not from an animal, not out of the air */ if (q && !still && (q.id === 'hear' || f.mode === 'hide' || !mine)) R.offer(q.id, q.at, 9, q.icon, q.label, q.use, q.d); if (!still && !busy) leads(s, dt);
     },
     stop() { S?.stop(); }, dispose() { quiet(false); dead = true; off?.(); off = null; S = null; sheet?.remove(); sheet = null; },
