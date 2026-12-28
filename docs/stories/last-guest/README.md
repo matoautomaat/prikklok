@@ -7,5 +7,7 @@ Since 28-12 there is also (the owner said yes to animating it):
 - `finished-shots-2-3.mp4`: 8.6 to 17.2 s in full quality (1280x592): Magda turns the hat in her hands, then puts it on you.
 - `finished-shots-2-3-painted.mp4`: the same two shots laid in brush marks.
 
+- `stills-28-12.jpg`: twelve pictures in the look the owner chose (smooth and dark, no brush marks), with her new skin, eyes and hair. The clips above are from before that.
+
 How it is recorded: `art/sky/last_guest/film/README.md`. The newer shots are there, not in `web/`.
 Not finished: the other shots in full quality, an upright version, and joining it into the quest (`play(done, { first, guest })`). Nothing in the game opens it.

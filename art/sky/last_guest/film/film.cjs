@@ -7,6 +7,7 @@ const PAGE = fs.readFileSync(__dirname + '/film.html', 'utf8').replace('$WHO', w
     await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => window.ok || window.bad); const bad = await p.evaluate(() => window.bad); if (bad) throw new Error(bad);
     const l = process.env.T ? process.env.T.split(',').map(Number) : Array.from({ length: Math.round((to - from) * fps) }, (_, i) => +from + i / fps), a = Date.now(); let gl = 0;
     for (const t of l) { gl += await p.evaluate(([t, j]) => window.go(t, j), [t, !!process.env.T]); const name = `${out}/${process.env.T ? 't' + t : 'f' + String(Math.round(t * fps)).padStart(5, '0')}`;
+      if (process.env.NOWORDS) { if (t === l[0]) await p.addStyleTag({ content: '.rosetale{visibility:hidden!important}' }); await p.screenshot({ path: name + '.jpg', type: 'jpeg', quality: 97 }); continue; } // NOWORDS=1: the picture without words, for the finished film
       if (!process.env.LAYERS) { await p.screenshot({ path: name + '.jpg', type: 'jpeg', quality: 95 }); continue; } // LAYERS=1: the picture without words, and the words alone on nothing
       await p.addStyleTag({ content: '.nowords .rosetale{visibility:hidden}.onlywords,.onlywords body{background:none!important}.onlywords canvas{visibility:hidden}' }); const as = c => p.evaluate(c => { document.documentElement.className = c; }, c);
       await as('nowords'); await p.screenshot({ path: name + '.png' }); await as('onlywords'); await p.screenshot({ path: name + '_words.png', omitBackground: true }); await as(''); }

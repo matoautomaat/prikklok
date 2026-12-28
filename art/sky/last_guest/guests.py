@@ -20,6 +20,8 @@ class Guest:
         Z = nd.gaussian_filter(Z, fine); gy, gx = np.gradient(Z, px); nx, ny = -gx, gy; k = 1/np.sqrt(1+nx**2+ny**2); ao = np.clip(1+sum(a*(Z-nd.gaussian_filter(Z, q/px)) for a, q in ((4.0, .012), (2.6, .035), (1.4, .09))), .15, 1.15)
         s.O *= 1-drop*nd.gaussian_filter(np.roll(mask, int(.02/px), 0), soft/px)*(1-mask); m = mask[..., None]; s.C = s.C*(1-m)+C*m; s.N = s.N*(1-m)+np.dstack([nx*k, ny*k])*m; s.O = s.O*(1-mask)+ao*mask; s.I *= 1-mask; s.Z = s.Z*(1-mask)+Z*mask; s.A = np.maximum(s.A, mask)
 edge = lambda d, q=.006: ss(q, -q, d)
+def round_(x, xs, ys): # a smooth line through the points, no corners
+    from scipy.interpolate import CubicSpline; return CubicSpline(xs, ys, bc_type='natural')(np.clip(x, xs[0], xs[-1]))
 def lines(wr, pts, depth, width):
     p = np.array(pts, float); t = np.linspace(0, 1, 40); k = np.linspace(0, 1, len(p)); q = np.c_[np.interp(t, k, p[:, 0]), np.interp(t, k, p[:, 1])]; q = nd.gaussian_filter1d(q, 3, axis=0, mode='nearest'); lo, hi = q.min(0)-width*4, q.max(0)+width*4
     x0, x1 = np.clip(((np.array([lo[0], hi[0]])+1)/2*w).astype(int), 0, w); y0, y1 = np.clip(((2.0-np.array([hi[1], lo[1]]))/3.2*h).astype(int), 0, h)
@@ -69,12 +71,15 @@ def make(n, o):
     if part == 'body': m = nd.gaussian_filter(np.roll(edge(ax-hw)*(hw > .004), int(.045/px), 0), .045/px); G.O *= 1-.72*m; return G # the head is a layer of its own in the film; its shadow falls on the neck
     if part == 'head': G = Guest()
     if st in ('bun', 'curls', 'loose', 'old'):
-        vol = {'bun': .06, 'curls': .10, 'loose': .07, 'old': .09}[st]; q = hyp(X/(.40*wx+vol), (Y-.50)/(.46+vol)); q2 = hyp((ax-.37*wx)/(.10 if st != 'bun' else .05), (Y-.12)/(.30 if st == 'curls' else .20)); bh = np.maximum(edge(q-1, .02), edge(q2-1, .06)*(st != 'bun')); sb = sr+.3*Y+.05*noise(.12, 3); fin = magda and o.get('bare'); G.lay(bh, .16*np.sqrt(np.clip(1-q**2, 0, 1))+(.009*warp1(sb, 15, 21+n)+.0012*warp1(sb, 260, 23+n) if fin else .007*warp1(sr+.3*Y+.04*noise(.1, 3), 60, 21+n)), np.ones((h, w, 3))*hair*.55*(1+(.16*warp1(sb, 15, 21+n)+.16*warp1(sb, 260, 23+n) if fin else .16*warp1(sr+.3*Y, 90, 22+n)))[..., None], .5)
+        vol = {'bun': .06, 'curls': .10, 'loose': .07, 'old': .09}[st]; q = hyp(X/(.40*wx+vol), (Y-.50)/(.46+vol)); q2 = hyp((ax-.37*wx)/(.10 if st != 'bun' else .05), (Y-.12)/(.30 if st == 'curls' else .20)); bh = np.maximum(edge(q-1, .02), edge(q2-1, .06)*(st != 'bun')); sb = sr+.3*Y+.05*noise(.12, 3); fin = magda and o.get('bare')
+        if fin: # the locks at her jaw hang down in thin uneven strands, they are no shells
+            u2 = (ax-.365*wx)/(.030+.052*np.sqrt(np.clip(1-((Y-.14)/.26)**2, 0, 1))); s2 = u2*.16+.03*noise(.06, 71)*.3+.05*np.sin(Y*13); low = .035-.125*np.clip(.5+.45*warp1(s2+3*(X > 0), 34, 72), 0, 1)**1.3-.035*np.clip(warp1(s2+3*(X > 0), 190, 73), -1, 1)-.05*(1-np.clip(np.abs(u2), 0, 1)); q2 = np.abs(u2)+.20*warp1(Y*.2+5*(X > 0), 30, 74); lk = edge(q2-1, .10)*ss(low-.012, low+.040, Y)*edge(Y-.42, .05); bh = np.maximum(edge(q-1+.004*warp1(sr, 300, 75), .022), lk); own = lk*ss(.30, .20, Y); sb = np.where(own < .5, sb, s2*1.6+9)
+        G.lay(bh, .16*np.sqrt(np.clip(1-q**2, 0, 1))+(.009*warp1(sb, 15, 21+n)+.0012*warp1(sb, 260, 23+n) if fin else .007*warp1(sr+.3*Y+.04*noise(.1, 3), 60, 21+n)), np.ones((h, w, 3))*hair*.55*(1+(.16*warp1(sb, 15, 21+n)+.16*warp1(sb, 260, 23+n) if fin else .16*warp1(sr+.3*Y, 90, 22+n)))[..., None], .5)
     q = hyp((ax-.375*wx)/.045, (Y-.24)/.095); G.lay(edge(q-1, .08), .10*np.sqrt(np.clip(1-q**2, 0, 1))-.05*bump(hyp((ax-.37*wx)/.6, Y-.25), .035), np.ones((h, w, 3))*skin0*.80, .4, .03)
     # ---- the head
     head = edge(ax-hw, .005)*(hw > .004); u = np.clip(ax/np.maximum(hw, .02), 0, 1); Z = .40*np.sqrt(np.clip(1-u**2.5, 0, 1))*(.55+.45*np.sqrt(np.clip(1-((Y-.35)/.60)**2, 0, 1))); ey = hyp((ax-EX)/1.05, Y-EY)
     Z += .035*bump(ax-.15, .12)*bump(Y-.435, .050)-.075*bump(ey, .110)-.030*bump(hyp(ax-.075, (Y-.33)*.8), .05)+.052*bump(ey, .072)                                             # brow, socket, the ball under the lid
-    Z += .050*bump(hyp((ax-.250)*1.0, (Y-.165)*1.3), .085)-(.030+.050*thin)*bump(hyp((ax-.235)*1.1, (Y+.005)*.9), .095)-.030*bump(hyp(ax-.355, Y-.45), .10)                       # cheekbone, hollow, temple
+    Z += (.040*bump(hyp((ax-.250)*1.0, (Y-.165)*1.2), .125) if magda and o.get('bare') else .050*bump(hyp((ax-.250)*1.0, (Y-.165)*1.3), .085))-(.030+.050*thin)*bump(hyp((ax-.235)*1.1, (Y+.005)*.9), .095)-.030*bump(hyp(ax-.355, Y-.45), .10)                       # cheekbone, hollow, temple
     ny_ = np.clip((.40-Y)/.30, 0, 1); br = o.get('nose', 1.); Z += br*(.030+.095*ny_**1.4)*bump(ax, (.040 if o.get('bare') else .030)+.026*ny_)*ss(.055, .10, Y)*ss(.46, .36, Y)+.055*bump(hyp(X, (Y-.105)*1.15), .044)+.036*bump(hyp(ax-.052, Y-.088), .024)-.05*bump(hyp(ax-.028, (Y-.066)*1.6), .015)
     kind, alive = o.get('kind'), o.get('alive'); smile = 0 if magda else 1; my = -.052; ML = (lambda x: my+(1.05*np.abs(x)**1.75 if smile else (.95*np.abs(x)**1.6 if kind else -.75*np.abs(x)**1.9))); mw = .108; d = Y-ML(X); inn = np.clip(1-(ax/mw)**2, 0, 1); Z += .040*bump(hyp(X, (Y+.045)*1.0), .13)+.045*bump(hyp(X, (Y+.165)*1.1), .070)-.020*bump(Y+.105, .022)*bump(X, .08)-.010*bump(X, .012)*ss(-.03, .0, Y)*ss(.06, .04, Y)
     lu, ll = .026*inn**.8, .032*inn**.7; U_, L_ = np.clip(d/np.maximum(lu, 1e-3), 0, 1), np.clip(-d/np.maximum(ll, 1e-3), 0, 1); Z += .016*np.sin(np.pi*U_**.7)*(d > 0)*(ax < mw)*inn**.5+.021*np.sin(np.pi*L_**.62)*(d < 0)*(ax < mw)*inn**.5-.016*bump(d, .006)*ss(mw+.02, mw-.02, ax)
@@ -83,7 +88,7 @@ def make(n, o):
     elif smile: Z += .030*bump(hyp(ax-.255, Y-.075), .055)-.022*bump(d, .010)*ss(.10, .13, ax)*ss(.262, .235, ax)+.010*bump(np.abs(d)-.020, .010)*ss(.10, .13, ax)*ss(.262, .235, ax)                       # pulled up, further than a face can
     # the eyes: too wide open, the lids heavy with a hundred years
     ex = (ax-EX)/.094; un = np.clip((ex+1)/2, 0, 1); op = o.get('open', 1.28); up_ = -.008+.004*un+.050*op*np.sin(np.pi*un**.90)**.85; lo_ = -.008+.004*un-.036*op*np.sin(np.pi*un**1.08)**.9; yy = Y-EY; ins = np.where(np.abs(ex) < 1, np.minimum(up_-yy, yy-lo_), -.02-.05*(np.abs(ex)-1)); ball = edge(-ins, .0025); sd = nd.distance_transform_edt(ins < 0)*px; out = ins < 0
-    Z += .010*bump(sd-.010, .008)*out; fy = yy-(np.interp(ex, [-1.4, -1, -.5, 0, .5, 1, 1.4], [-.004, .012, .058, .073, .064, .026, -.01])*op**.5); Z += .017*np.tanh(fy/.007)*bump(fy, .035)*ss(1.35, 1.0, np.abs(ex)); by = yy-np.interp(ex, [-1.2, -.6, 0, .6, 1.3], [-.022, -.062, -.074, -.062, -.020]); Z += .012*np.tanh(-by/.008)*bump(by, .032)*ss(1.4, .9, np.abs(ex)) # the fold over the lid, the bag under it
+    Z += .010*bump(sd-.010, .008)*out; fy = yy-((round_ if o.get('bare') else np.interp)(ex, [-1.4, -1, -.5, 0, .5, 1, 1.4], [-.004, .012, .058, .073, .064, .026, -.01])*op**.5); Z += .017*np.tanh(fy/.007)*bump(fy, .035)*ss(1.35, 1.0, np.abs(ex)); by = yy-(round_ if o.get('bare') else np.interp)(ex, [-1.2, -.6, 0, .6, 1.3], [-.022, -.062, -.074, -.062, -.020]); Z += .012*np.tanh(-by/.008)*bump(by, .032)*ss(1.4, .9, np.abs(ex)) # the fold over the lid, the bag under it
     wr = np.zeros((h, w))
     for g in (-1, 1):
         for i in range(int(3+5*age)): a = .55-.24*i+r.normal(0, .04); l = r.uniform(.05, .09); lines(wr, [(g*(EX+.108), EY-.01+.03*a), (g*(EX+.108+l*.5), EY-.01+.03*a+l*.5*a), (g*(EX+.108+l), EY-.01+.03*a+l*a*1.2)], r.uniform(.4, .9)*(.4+.6*age), .0042)
@@ -96,9 +101,14 @@ def make(n, o):
     lips = np.where(d > 0, ss(1.05, .80, d/np.maximum(lu, 1e-3)), ss(1.05, .80, -d/np.maximum(ll, 1e-3)))*ss(mw, mw-.015, ax)
     C = np.ones((h, w, 3))*skin0; C = lerp(C, skin0*np.array([.90, .86, .84]), .35+.25*noise(.05, 310+n)); C = lerp(C, hexa('#6f6470'), .70*bump(ey, .098)); C = lerp(C, hexa('#5a4048'), .55*bump(hyp((ax-EX), (yy+.050)*1.3), .058)); C = lerp(C, grey, .45*bump(hyp(ax-.24, Y+.01), .10)); C = lerp(C, hexa('#9b8078'), .30*bump(hyp(X, Y-.09), .06)+.25*bump(hyp(ax-.24, Y-.13), .06)); C = lerp(C, grey*.95, .4*ss(-.10, -.20, Y)+.35*ss(.55, .75, Y))
     if alive or kind: C = lerp(C, skin0*np.array([1.05, .80, .70]), .55*bump(hyp(ax-.225, Y-.145), .085)+.30*bump(hyp(X, Y-.10), .05)); C = lerp(C, skin0, .35)
-    if kind: Z += .020*bump(hyp((ax-.225), (Y-.150)*1.3), .07)
+    if kind: Z += .010*bump(hyp((ax-.225), (Y-.150)*1.3), .11)
     vn = np.abs(noise(.045, 320+n)); C = lerp(C, hexa('#62657c'), (.05 if alive else .22)*ss(.10, 0, vn)*ss(.22, .34, ax)); C = lerp(C, hexa('#54403e'), .60*wr); C = lerp(C, hexa('#8a4e4c'), .75*bump(sd-.003, .0055)*out); C = lerp(C, hexa('#9a5c55' if alive else '#7a6663' if not magda else '#9a5f58'), .75*lips); C = lerp(C, hexa('#2c1a1c'), .9*bump(d, .0035)*ss(mw+.012, mw-.01, ax)); C = lerp(C, hexa('#2a1f22'), .8*bump(hyp(ax-.028, (Y-.066)*1.6), .011))
-    bw = yy-(.098+.030*(1-ex**2)*(1 if not magda else .8 if kind else .4)+(.022*(-ex) if magda and not kind else -.004*ex if kind else .010*ex)); hb = ss(.016, .004, np.abs(bw)+.006*warp1(ax*3+Y*2, 160, 31+n))*ss(1.35, .9, np.abs(ex-.05)); C = lerp(C, hair*.7, (.85 if man else .60)*hb); Z += .006*hb
+    bw = yy-(.098+.030*(1-ex**2)*(1 if not magda else .8 if kind else .4)+(.022*(-ex) if magda and not kind else -.004*ex if kind else .010*ex)); hb = ss(.016, .004, np.abs(bw)+.006*warp1(ax*3+Y*2, 160, 31+n))*ss(1.35, .9, np.abs(ex-.05)); 
+    if magda and o.get('bare'): # her brows are nearly gone: a few fine hairs
+        bh_ = np.zeros((h, w)); q1 = np.random.default_rng(91)
+        for i in range(120): g = 1 if i % 2 else -1; e_ = q1.uniform(-1.15, 1.1); y0 = EY+.098+.030*(1-e_**2)*(.8 if kind else .4)+(.022*(-e_) if not kind else -.004*e_)+q1.normal(0, .0065); l = q1.uniform(.014, .030); x0 = EX+.094*e_; lines(bh_, [(g*x0, y0), (g*(x0+l*.6), y0+.004), (g*(x0+l), y0-.001)], q1.uniform(.5, 1), .0021)
+        hb = np.clip(bh_, 0, 1); C = lerp(C, hair*.80, .75*hb); Z += .0022*hb; hb = 0*hb
+    C = lerp(C, hair*.7, (.85 if man else .60)*hb); Z += .006*hb
     if o.get('spots', age > .6):
         for i in range(12): x, y, q = r.uniform(-.3, .3), r.uniform(.45, .8) if i % 2 else r.uniform(-.1, .2), r.uniform(.006, .016); C = lerp(C, hexa('#6e5443'), .45*ss(1.2, .6, hyp(X-x, Y-y)/q+.2*noise(.006, 9)))
     G.lay(head, Z, C, .75, .05); G.I = np.maximum(G.I, ball*head); G.C = lerp(G.C, hexa('#77706a'), ball); G.N *= (1-ball)[..., None]

@@ -11,3 +11,5 @@ The `.js` files are the newer versions of the ones in `web/sky/echo/rose/` (`las
 Time, on a machine with 4 cores and no graphics card, 1280x592 drawn at twice the size, two browsers at once, for one second of film in one browser: Magda alone (shot 3) 70 s; the dinner (36.5-37.5) 86 s; the seven sewn guests (48-49) 162 s. That was before the hands of `last_arms.js`; with them and with LAYERS=1, shot 2 took 77 s and shot 3 124 s for a second of film.
 
 `LAYERS=1` before step 3 writes the picture without words (`f00312.png`) and the words apart (`f00312_words.png`). The painted version is made from these: `python3 art/sky/last_guest/paint/paint.py IN OUT` (3.3 to 5 s a picture on one core, so about 2 minutes for a second of film; one shot at a time, because the marks follow what they paint). Two at the same time: start the second when the first has made a picture, they share one helper file in /tmp.
+
+`NOWORDS=1` leaves the words out of the picture: the finished film has none, the page draws them. The owner chose the smooth look on 28-12, so the painted one is not used.
