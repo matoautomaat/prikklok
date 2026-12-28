@@ -16,9 +16,9 @@ export function leafy(THREE, m) {
   const f = m.onBeforeCompile, q = m.customProgramCacheKey, leaf = { value: tile };
   m.onBeforeCompile = function (s, r) { f.call(this, s, r); s.uniforms.uLeaf = leaf;
     s.vertexShader = 'varying vec4 vLeaf;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-{ vec3 lq = transformed * 8.0;
+{ vec3 lq = transformed * length( modelMatrix[0].xyz );
 #ifdef USE_INSTANCING
-  lq *= length( instanceMatrix[0].xyz ) / 8.0;
+  lq *= length( instanceMatrix[0].xyz );
 #endif
   vLeaf = vec4( lq, smoothstep( 0.35, 0.75, abs( normalize( normal ).y ) ) ); }`);
     s.fragmentShader = 'uniform sampler2D uLeaf;\nvarying vec4 vLeaf;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>

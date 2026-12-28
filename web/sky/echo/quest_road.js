@@ -24,7 +24,7 @@ export function* seek(C, from, to, body = C.big ? FULL : BODY, most = C.big ? WI
       const h = left(X(i), y, Z(k)), o = { i, k, y, g, h, f: g + h * .75, up: q }; seen.set(key, o); push(o); }
   } return !heap.length || n > most; };
   for (;;) { const was = gates.map(s => s.gone); for (const s of gates) s.gone = true; let end; try { end = work(); } finally { gates.forEach((s, i) => { s.gone = was[i]; }); } if (end) break; yield; }
-  const l = []; for (let q = best; q; q = q.up) l.unshift([X(q.i), q.y, Z(q.k)]); return { path: l, there: best.h < 5, cells: n };
+  const l = []; for (let q = best; q; q = q.up) l.unshift([X(q.i), q.y, Z(q.k)]); return { path: l, there: best.h < (C.big && !(nav.floor(to.x, to.z, to.y + 1.2) > to.y - 4) ? 14 : 5) /* the ship lies beside the land: as far as the quay */, cells: n };
 }
 
 export function createRoad(C) {
