@@ -6,6 +6,7 @@ import { caught, jolted, raged, warded, charge, forceOf, FORCE, POINTS } from '.
 import { classOf, worthOf } from '../echo/rules/spells.js'; // FORCE, FULL
 import { worth, daze, touched, partsOf } from './rt_joints.js'; // GIANT
 import { boost, weight } from './rt_tricks.js'; // REWARD
+import { FLINCH, bared, flinch, shaky, stout } from './rt_flinch.js'; // FLINCH
 import { mostBy, worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
 import { aside, mostOn } from './rt_keen.js'; // KEEN
 import { mine, leastBy, neverBy } from './rt_gap.js'; // GAP: what your level is worth against its level
@@ -88,7 +89,7 @@ function react(F, e, name, element, skill) {
 const PUSH = { third: .18, spell: .12, heavy: .45 };
 const STAGGER = { medium: 1.3, ultimate: 2 }; // FORCE: a great spell shakes an animal harder
 export const SLIDE = .2; // seconds in which it slides back
-export const DOWN = { small: 2, boss: 1.6 }; // seconds it sits dazed when its bar is full
+export const DOWN = { small: 2, boss: 1.6 }; // seconds when its bar is full: so long the guard of a boss is broken (rt_flinch.js); small + FIRM: another one stands firm for so long
 // Held, frozen or shocked once, an animal stands firm for a moment: nobody keeps it from ever acting.
 export const FIRM = 5;
 // -> whether it took.
@@ -136,7 +137,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   if (!e?.hp || e.peaceful || F.result || F.finale || (e.under || e.born > 0) && !flags.end) return false; // under: the empress below the floor
   const h = F.hero, st = F.stats, { secondary, heavy, combo = 0, from = F.player } = flags;
   const crit = !secondary && F.rand() < st.crit;
-  let scale = st.attack * (crit ? st.critDamage : 1) * (e.vulnerable || e.broken ? 1.3 : 1);
+  let scale = st.attack * (crit ? st.critDamage : 1) * (e.bared > 0 && !e.boss ? skill ? FLINCH.spell : FLINCH.more : e.vulnerable || e.bared > 0 || e.broken ? 1.3 : 1);
   if (skill) scale *= forceOf(skill); else if (combo > 0 && !secondary) scale *= h.rage ? FORCE.claws : h.copy ? FORCE.cut : Math.max(F.horde ? FORCE.crowd : 0, st.cut ?? FORCE.cut); // FORCE: a cut is the small thing, a spell the great one; what a weapon does by itself stays whole
   if (h.rage && (skill || from === F.player)) scale *= h.rage.k; // SPELLS: how strong a spell is stands in its table, echo/rules/spells.js
   if (element !== 'physical') scale *= 1 + st.elemental * (skill ? 1 : .35); // SPEED: things that make an element stronger are for spells; a cut of a staff, a book or fire gets a third of it
@@ -214,10 +215,10 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     const tier = tierOf(flags, skill), q = e.cue, busy = !!q && q.t >= q.duration * .5 && q.t < q.duration && !e.stun;
     const beside = aside(F, e); // SWARM
     const strong = tier === 'third' || tier === 'heavy', tears = !!q?.light && (flags.tear || h.rage && combo > 0) && q.t < q.duration && !e.stun, // SPELLS: 1 and 40 stop a light blow
-      broke = (tears || busy && strong && !q.light && !firm(e, from, tier === 'heavy')) && !e.boss && e.hp > 0 && !(e.nerve > 0) && !(beside && !skill);
+      broke = (tears || busy && strong && !q.light && !firm(e, from, tier === 'heavy')) && !e.boss && e.hp > 0 && !(e.nerve > 0) && !(beside && !skill) && (!!skill || !!h.rage || flinch(F, e)); // FLINCH: a weapon
     emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, ...(flags.bolt && { bolt: flags.bolt }), crit, heavy: !!heavy, tier, braced: (busy || now.kind === 'armour') && !broke, broke, ...(added && { added }), ...(flags.gift && { gift: flags.gift }), ...(flags.answer && { answer: true }), ...(now.kind && now.kind !== 'answer' && { [now.kind]: true }) });
     if (broke) {
-      e.nerve = NERVE; e.stun = Math.max(e.stun, tears ? .3 : .55);
+      e.nerve = NERVE; if (skill || h.rage) e.stun = Math.max(e.stun, tears ? .3 : .55);
       emit(F, 'interrupt', e, { from, element, skill, combo });
     }
     if (flags.answer) answered(F, e); // BEAT
@@ -231,12 +232,12 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
       emit(F, 'death', e, { from, element, skill, combo, heavy: !!heavy, yaw: dist(from, e) > .05 ? yawTo(from, e) : e.yaw + Math.PI, force: Math.min(1, total / (e.max * .2)), leads: !!e.leads, last: last(F, e), ...(flags.gift && { gift: flags.gift, again: !!flags.again }) });
       if (st.perk === 'void') well(F, e, 3, 0, 1.3);
       fell(F, e); // BRAIN
-    } else if (!e.broken) {
+    } else if (!e.broken && !(e.boss && e.bared > 0)) {
       const force = (secondary ? 1 : heavy ? 26 : (flags.stagger || 9) * (e.boss ? 1 : (skill && STAGGER[classOf(skill)]) || 1)) * plate * now.bar * (1 - beside) + now.plus + (broke && !tears ? TORN : 0), soft = opened(F, e, from, strong, combo); // BRAIN: the soft side counts in full
-      e.stagger = Math.min(e.cue?.string?.great || e.string?.great ? 98 : 100, e.stagger + force * (e.boss ? .48 * daze(e, secondary) : e.helper ? 1 : e.firm > 0 ? .3 : .6) + soft + weight(F, e)); // REWARD: weight PERIL: its great blow it finishes; the next hit after that brings it down
+      e.stagger = Math.min(e.cue?.string?.great || e.string?.great ? 98 : stout(e) || shaky(F, e) ? 100 : 99 /* FLINCH: full, but not so soon again */, e.stagger + force * (e.boss ? .48 * daze(e, secondary) : e.helper ? 1 : e.firm > 0 ? .3 : .6) + soft + weight(F, e)); // REWARD: weight PERIL: its great blow it finishes; the next hit after that brings it down
       if (e.stagger >= 100) {
-        e.stun = e.broken = e.boss ? DOWN.boss : DOWN.small; if (!e.boss && !e.helper) e.firm = DOWN.small + FIRM; emit(F, 'stagger', e, { from, element, combo }); broken(e);
-      } else if (flags.stun) hold(e, flags.stun * (1 - beside));
+        e.stagger = 0; bared(e, e.boss ? DOWN.boss : FLINCH.bare); if (!e.boss) { flinch(F, e); if (!e.helper) e.firm = DOWN.small + FIRM; } /* FLINCH: a boss goes on */ emit(F, 'stagger', e, { from, element, combo }); broken(e);
+      } else if (flags.stun) flinch(F, e, flags.stun * (1 - beside));
     }
   }
   return dmg > 0;
@@ -247,7 +248,7 @@ export function splashFrost(F, shape, seconds) {
     if (!e.hp || e.peaceful || !contains(shape, e) || !F.visible(shape, e)) continue;
     if (e.wet) react(F, e, 'slick', 'ice', 0);
     e.frost = seconds;
-    hold(e, seconds);
+    flinch(F, e, seconds);
   }
 }
 export function well(F, at, radius, skill, duration = 2.2) {
@@ -341,6 +342,8 @@ function timers(e) { // SPEED
   if (e.poison > 0) e.poison = less(e.poison);
   if (e.nerve > 0) e.nerve = less(e.nerve);
   if (e.firm > 0) e.firm = less(e.firm);
+  if (e.steady > 0) e.steady = less(e.steady); // FLINCH
+  if (e.bared > 0) e.bared = less(e.bared);
 }
 export function tickStatuses(F, e) {
   const broken = e.broken;

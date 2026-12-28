@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createCore } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { SHOWN, isShown } from '../../supabase/functions/echo/server.js';
+import { winDust } from '../../web/sky/echo/rules/forge.js';
 import { heroOf, statsOf, fullFrom, mendHero, gain, reward, changeHero, nextXP, ITEMS, setFor, titleOf } from '../../web/sky/echo/rules/hero.js';
 import { SPELLS, opensAt, ownsSpell, costOf, freeOf } from '../../web/sky/echo/rules/spells.js';
 import { worthOf, animalsFor, heldOf, reachOf, undoRebase, rebase, shownOf, FREE, START, TOP_LEVEL } from '../../web/sky/echo/rules/mood.js';
@@ -93,8 +94,7 @@ test('put back when somebody has climbed past the old level: the new level and t
   const h = old(13), was = structuredClone(h); mendHero(h); for (let i = 0; i < 5; i++) gain(h, h.next); h.xp = 7; changeHero(h, { tree: { feet: 2 } }); assert.equal(h.level, 15);
   undoRebase(h); assert.equal(h.level, 15); assert.equal(h.xp, 7); assert.equal(h.next, nextXP(15)); assert.deepEqual(h.tree, { feet: 2 }); assert.deepEqual(h.per.lan.tree, was.per.lan.tree, 'who has given out nothing since gets the own ones back');
 });
-test('an animal 12 levels below you gives nothing better than green and one dust, also an old or a strong one', () => {
-  for (const [level, wild] of [[60, 48], [60, 18], [37, 20], [29, 17]]) for (let i = 0; i < 60; i++) { const h = heroOf({}); h.level = level; h.next = nextXP(level); h.wins = 9; let n = i; const dust = h.dust;
-    const out = reward(h, { level: wild, hard: true, casts: [], reactions: [], more: 3 }, () => (n = (n * 7919 + 13) % 997) / 997); for (const g of out.gained || []) assert.ok(ITEMS[g.id].rarity <= 1, g.id); assert.equal(h.dust - dust, 1 + (out.gained || []).reduce((s, g) => s + (g.dust || 0), 0)); }
-  let blue = 0; for (let i = 0; i < 60; i++) { const h = heroOf({}); h.level = 28; h.wins = 9; let n = i; const out = reward(h, { level: 17, hard: true, casts: [], reactions: [] }, () => (n = (n * 7919 + 13) % 997) / 997); blue += (out.gained || []).filter(g => ITEMS[g.id].rarity > 1).length; } assert.ok(blue > 0, 'eleven below: as it was');
+test('an animal 12 levels below you gives one dust, one nearer gives more, and neither gives gear', () => {
+  for (const [level, wild, dust] of [[60, 48, 1], [60, 18, 1], [37, 20, 1], [29, 17, 1], [28, 17, 2]]) for (let i = 0; i < 60; i++) { const h = heroOf({}); h.level = level; h.next = nextXP(level); h.wins = 9; let n = i; const had = h.dust;
+    const out = reward(h, { level: wild, casts: [], reactions: [], more: 3 }, () => (n = (n * 7919 + 13) % 997) / 997); assert.ok(!out.gained?.some(g => !g.level), 'no gear'); assert.equal(h.dust - had, dust === 1 ? 1 : winDust(wild, level, undefined, 3)); }
 });
