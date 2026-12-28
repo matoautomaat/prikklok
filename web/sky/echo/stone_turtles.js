@@ -1,5 +1,5 @@
 // WOLKENTUIN, the lands: the lion turtle of Bellwater as an old stone guardian lion. Only that land has this look; all others keep turtles.js + turtle_body.js.
-// It has files of its own (assets/stone_*, art/sky/stone/), names in its packs begin with ls_ and sb_. Fetched only on Bellwater, or when you open the map of the ferry.
+// It has files of its own (assets/stone_*, art/sky/stone/), names in its packs begin with ls_ and sb_. Fetched only on Bellwater, when you open the map of the ferry, or when you stand before the sign of Bellwater on a quay.
 //   const T = await createStoneTurtles({ look, pieces })
 //   T.near({ x, y, z, size, yaw }, jetty, key)   the one you are on: an old shell with what grows on it, and the living animal in it (turtle_body.js)
 //   T.far('castle')                  a light one with its land on its back, that swims too
