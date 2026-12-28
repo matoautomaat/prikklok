@@ -1,6 +1,6 @@
 // WOLKENTUIN, the hundred-year night, film 2: the far shots, and Elowen herself.
 import { THREE, V, rgb, dice, clamp, ease, mix, span, hypot, paint, water, lens, sin, cos, min, max, abs, PI } from './wood_paint.js';
-import { mouth } from './wood_cuts.js';
+import { mouth } from './words.js';
 import { pile, place, point, shade, mesh, many, limb, egg, rose, bloom, tuft, grass, wing, deer, flutter, flap, kingfisher, swallow, tree, ghost, arm, splash } from './wood_things.js';
 import { garden, top, POND } from './wood_land.js';
 import { bark, pad, lily, blade, trunk } from './wood_near.js';

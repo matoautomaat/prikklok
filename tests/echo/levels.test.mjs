@@ -50,13 +50,13 @@ test('worn things above your level work partly: nobody naked, nobody as strong a
   assert.deepEqual(heldOf(FREE, { attack: 9 }), {}); assert.deepEqual(heldOf(10, { attack: .4, hp: 50 }), {}); assert.ok(all(10, 6) >= all(10, 5) && all(10, 5) >= all(10, 4), 'the better one stays the better one');
   assert.ok(fullFrom(h) > 10 && fullFrom(h) <= FREE); assert.equal(fullFrom({ ...h, gear: { weapon: 'sword0' } }), 10); assert.ok(statsOf({ ...h, level: 1 }).attack > 1);
 });
-test('so many animals of your own level: about 7 from 5, 13 from 10, 23 from 20, 39 from 35, always more', () => {
-  for (const [l, n] of [[5, 7], [10, 13], [20, 23], [35, 39]]) { const got = nextXP(l) / worthOf({ level: l, mine: l }); assert.ok(Math.abs(got - n) < .6, l + ': ' + got); }
+test('so many animals of your own level: about 6 from 5, 10 from 10, 18 from 20, 31 from 35, always more (the owner, 28-12-2026: a bit more from monsters)', () => {
+  for (const [l, n] of [[5, 5.6], [10, 10.4], [20, 18.4], [35, 31.2]]) { const got = nextXP(l) / worthOf({ level: l, mine: l }); assert.ok(Math.abs(got - n) < .6, l + ': ' + got); }
   for (let l = 1; l < TOP_LEVEL - 1; l++) { assert.ok(nextXP(l + 1) > nextXP(l)); assert.ok(animalsFor(l + 1) > animalsFor(l)); } assert.equal(nextXP(TOP_LEVEL), 0);
 });
-test('far below you: next to nothing. A giant of your level: a third of a level. Nobody jumps through half the game', () => {
+test('far below you: next to nothing. A giant of your level: most of a level (the owner, 28-12-2026: bosses much more). Nobody jumps through half the game', () => {
   for (let l = 13; l < 60; l++) assert.ok(worthOf({ level: l - 12, mine: l }) <= 4); for (let l = 2; l < 59; l++) for (let w = 1; w < 59; w++) assert.ok(worthOf({ level: w + 1, mine: l }) >= worthOf({ level: w, mine: l }), l + ' ' + w);
-  for (const l of [5, 10, 20, 30, 45]) assert.ok(Math.abs(worthOf({ level: l, mine: l, boss: 'nian' }) / nextXP(l) - 1 / 3) < .01);
+  for (const l of [5, 10, 20, 30, 45]) assert.ok(Math.abs(worthOf({ level: l, mine: l, boss: 'nian' }) / nextXP(l) - .8) < .01);
   for (const l of [1, 5, 10, 20]) { const h = heroOf({}); h.level = l; h.next = nextXP(l); reward(h, { level: 45, boss: 'empress', casts: [], reactions: [] }, () => .5); assert.ok(h.level - l <= (l < 5 ? 5 : 2), l + ' -> ' + h.level); }
 });
 test('with the flag of the service: 40 becomes 12, the screen goes on from 40; without it 40 becomes 10 and nothing is added', async () => {

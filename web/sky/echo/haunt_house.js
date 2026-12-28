@@ -4,7 +4,7 @@
 //   H.zone, H.sees (Set of what is drawn), H.doors, H.put(name, zone) -> a loose thing, H.halo(...), H.puff(...), H.dispose()
 // The lamps are no real lamps: how open a spot lies, how much moon comes in and how much of the room's own lamps lie baked in the points (art/sky/haunt.py);
 // the lantern you carry is one point in the shader. Only the rooms you can see through open doors are drawn.
-import { createFront } from './before.js';
+import { createFront } from './before.js'; import { createThinner, request } from './thin.js';
 import { createCover } from './haunt_cover.js';
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
@@ -27,7 +27,7 @@ void main() {
   #ifdef CUT
     if (tx.a < 0.42) discard;
   #endif
-  vec3 E = normalize(cameraPosition - vW), N = normalize(vN); float side = dot(N, E); if (side < 0.0 && vL.a < 0.0) N = -N;
+  const vec3 HOME = vec3(1.0, 0.66, 0.22); vec3 E = normalize(cameraPosition - vW), N = normalize(vN); float side = dot(N, E); if (side < 0.0 && vL.a < 0.0) N = -N;
   float gloss = vL.a < 0.5 ? vL.a * 2.04 : 0.0, give = vL.a > 0.505 ? (vL.a - 0.51) * 2.04 : 0.0; bool lamp = vL.b > vL.g; vec3 alb = tx.rgb;
   #ifdef OUT
     float wk = max(uWake.w, uWake.z > 0.0 ? 1.0 - smoothstep(uWake.z - 5.0, uWake.z, distance(vW.xz, uWake.xy)) : 0.0);
@@ -37,7 +37,7 @@ void main() {
     if (lamp && give > 0.93 && uWarm < 0.03) discard;
     vec3 g = lamp ? uLamp * uWarm : mix(uPane, uLamp * 0.8, OUTSIDE * uWarm); vec3 c = alb * (uAmb * 0.8 + uLanC * fall * hl * hl) * (1.0 - give * uWarm) * (lamp && give > 0.5 ? 0.42 : 1.0) + alb * g * give;
     #ifdef OUT
-      if (!lamp) c = mix(c, mix(vec3(0.20, 0.42, 0.62), vec3(0.78, 0.92, 1.0), smoothstep(-0.2, 0.7, reflect(-E, N).y)) * (0.35 + 1.5 * dot(alb, vec3(0.333))), wk); // a window by day: the sky in it
+      if (!lamp) c = mix(c, mix(mix(vec3(0.20, 0.42, 0.62), vec3(0.78, 0.92, 1.0), smoothstep(-0.2, 0.7, reflect(-E, N).y)), HOME * 1.25, 0.8 * step(dot(N, uSun), 0.05)) * (0.35 + 1.5 * dot(alb, vec3(0.333))), wk); // a window by day: the sky in it
     #endif
     #ifdef OUT
       if (lamp) c *= 1.0 - 0.62 * wk; // and nobody needs the lamps
@@ -48,14 +48,14 @@ void main() {
   } else {
     #ifdef OUT
       float moon = max(dot(N, uMoonDir), 0.0) * 0.85 + 0.15; vec3 light = uAmb * (0.25 + 0.75 * vL.r) * (0.8 + 0.2 * N.y) + uMoon * moon * vL.g + uLampC * uWarm * 0.10;
-      if (wk > 0.0) { float sun = max(dot(N, uSun), 0.0) * smoothstep(0.04, 0.45, vL.r); light = mix(light, vec3(0.62, 0.72, 0.90) * (0.30 + 0.70 * vL.r) * (0.86 + 0.14 * N.y) + vec3(0.20, 0.23, 0.08) * max(-N.y * 0.5 + 0.5, 0.0) * vL.r + uSunC * sun * 1.15, wk); alb = mix(alb, AWAKE, wk); }
+      if (wk > 0.0) { float sun = max(dot(N, uSun), 0.0) * smoothstep(0.04, 0.45, vL.r); light = mix(light, vec3(0.88, 0.76, 0.78) * (0.30 + 0.70 * vL.r) * (0.86 + 0.14 * N.y) + vec3(0.20, 0.23, 0.08) * max(-N.y * 0.5 + 0.5, 0.0) * vL.r + uSunC * sun * 1.15, wk); alb = mix(alb, AWAKE, wk); }
     #else
       vec3 light = uAmb * (0.16 + 0.84 * vL.r) * (0.92 + 0.10 * N.y) + uMoon * vL.g + uLampC * vL.b * uWarm * 1.15 + uAmb * uWarm * 0.8 * vL.r + uLampC * uWarm * 0.26 * (0.35 + 0.65 * vL.r);
     #endif
     light += uLanC * fall * hl * hl * (0.45 + 0.55 * vL.r); vec3 c = alb * light;
     if (gloss > 0.01) { vec3 m = reflect(-E, N); float s = max(dot(m, d / r), 0.0); c += (uLanC * fall * 0.6 * pow(s, 26.0) + uMoon * vL.g * 0.25 * pow(1.0 - abs(side), 3.0) + uLampC * uWarm * vL.b * 0.12 * pow(max(m.y, 0.0), 6.0)) * gloss * (alb * 0.7 + 0.3); }
     #ifdef OUT
-      if (wk > 0.0) { float pane = smoothstep(0.10, 0.03, max(alb.r, alb.g) / 1.4) * step(alb.r * 1.15, alb.b) * step(abs(N.y), 0.3); c = mix(c, mix(vec3(0.16, 0.36, 0.56), vec3(0.62, 0.82, 0.95), smoothstep(-0.2, 0.7, reflect(-E, N).y)), pane * wk * 0.72); } // a dark room behind the glass: by day the sky lies in it
+      if (wk > 0.0) { float pane = smoothstep(0.10, 0.03, max(alb.r, alb.g) / 1.4) * step(alb.r * 1.15, alb.b) * step(abs(N.y), 0.3); vec3 sky = mix(vec3(0.16, 0.36, 0.56), vec3(0.62, 0.82, 0.95), smoothstep(-0.2, 0.7, reflect(-E, N).y)); c = mix(c, mix(sky, HOME * 1.1, 0.8 * step(dot(N, uSun), 0.05)), pane * wk * 0.72); } // a dark room behind the glass: by day the sky lies in it
     #endif
     gl_FragColor = vec4(skFog(c, vW), 1.0);
   }
@@ -145,13 +145,14 @@ export async function createHouse({ w, look, C }) {
     many('gate', WOOD, [{ x: GATE.x, y: 0, z: GATE.z }], 'out'), many('fence', WOOD, FENCE.map(f => ({ ...f, y: 0, yaw: 0 })), 'out'), many('stonelamp', WOOD, STONES.map(([x, z], i) => ({ x, y: top(x, z), z, yaw: i * 1.7 })), 'out', 0.75), many('signpost', WOOD, [{ x: SIGN.x, y: 0, z: SIGN.z, yaw: SIGN.yaw }], 'out', 0.4)];
 
   // SPEED: a thousand triangles a tree, and most of the grove stands behind you: only the trees that may be in view. With a wide edge: the camera is that of the picture before
-  const grove = garden.slice(1, 3).map(o => { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); return { o, all: o.instanceMatrix.array.slice(), sum: -1, balls: Array.from({ length: o.count }, (_, i) => { o.getMatrixAt(i, M); return g.boundingSphere.clone().applyMatrix4(M); }) }; }), LENS = new THREE.Frustum();
+  const grove = garden.slice(1, 3).map(o => { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); return { o, all: o.instanceMatrix.array.slice(), sum: '', far: null, balls: Array.from({ length: o.count }, (_, i) => { o.getMatrixAt(i, M); return g.boundingSphere.clone().applyMatrix4(M); }) }; }), LENS = new THREE.Frustum();
+  // a tree further on has a simpler form of itself (thin.js, made beside the game): half the triangles, its bark moves less than two dots of a phone. Until that is there, and on a strong computer, every tree is whole
+  let forms = null; if (look.tier !== 'high') { forms = createThinner(); Promise.all(grove.map(async g => { const k = Math.cbrt(Math.abs(M.fromArray(g.all).determinant())), l = await forms.ask(request(g.o.geometry, [.15, .25], { scale: k })), f = l[0]; if (!f || !forms) return; const s = new THREE.BufferGeometry(); for (const a in g.o.geometry.attributes) s.setAttribute(a, g.o.geometry.attributes[a]); s.setIndex(new THREE.BufferAttribute(f.idx, 1)); s.boundingSphere = g.o.geometry.boundingSphere; const o = dress(new THREE.InstancedMesh(s, g.o.material, g.balls.length), 'out'); o.name = g.o.name + ' far'; o.count = 0; o.boundingSphere = g.o.boundingSphere; o.updateMatrix(); own.push(o, s); group.add(o); garden.push(o); g.far = o; g.sum = ''; })).finally(() => { forms?.dispose(); forms = null; }); }
   function thin(c) {
-    LENS.setFromProjectionMatrix(M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+    forms?.step([], .8); LENS.setFromProjectionMatrix(M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
     for (const g of grove) {
-      let sum = 1; for (let i = 0; i < g.balls.length; i++) { const b = g.balls[i], far = 2 + b.center.distanceTo(c.position) * .12 + b.radius; let on = 1; for (let k = 0; k < 5 && on; k++) if (LENS.planes[k].distanceToPoint(b.center) < -far) on = 0; sum = sum * 2 + on; }
-      if (sum === g.sum) continue; g.sum = sum; let n = 0; const A = g.o.instanceMatrix.array, l = g.balls.length; for (let i = 0; i < l; i++) if (Math.floor(sum / 2 ** (l - 1 - i)) % 2) { for (let k = 0; k < 16; k++) A[n * 16 + k] = g.all[i * 16 + k]; n++; }
-      g.o.count = n; g.o.instanceMatrix.needsUpdate = true;
+      let sum = ''; for (let i = 0; i < g.balls.length; i++) { const b = g.balls[i], d = b.center.distanceTo(c.position), far = 2 + d * .12 + b.radius; let on = 1; for (let k = 0; k < 5 && on; k++) if (LENS.planes[k].distanceToPoint(b.center) < -far) on = 0; if (on && g.far && d > (g.sum[i] === '2' ? 14 : 15)) on = 2; sum += on; }
+      if (sum === g.sum) continue; g.sum = sum; for (const [o, kind] of [[g.o, '1'], [g.far, '2']]) { if (!o) continue; let n = 0; const A = o.instanceMatrix.array; for (let i = 0; i < sum.length; i++) if (sum[i] === kind) { for (let k = 0; k < 16; k++) A[n * 16 + k] = g.all[i * 16 + k]; n++; } o.count = n; o.instanceMatrix.needsUpdate = true; }
     }
   }
 
@@ -186,12 +187,12 @@ export async function createHouse({ w, look, C }) {
     turnDoors(dt, me, sound); U.uLan.value.set(lan.x, lan.y, lan.z, lan.power);
     for (const o of rooms) o.visible = SEES.has(o.userData.zone); for (const o of garden) o.visible = SEES.has('out'); for (const o of loose) if (o.userData.on !== undefined) o.visible = o.userData.on && SEES.has(o.userData.zone);
     // mist over the lawn, and what somebody blew
-    mist.start(); const still = 1 - (hall.awake || 0); if (SEES.has('out') && still > 0.01) for (const m of fog) { const x = m.x + sin(T * m.v * 0.5 + m.p) * 4, z = m.z + cos(T * m.v * 0.37 + m.p) * 3; if (z < -5 && abs(x) < 17) continue; mist.add(x, 0.7, z, m.r, [0.50, 0.60, 0.68], (0.20 + 0.06 * sin(T * 0.3 + m.p)) * still); } for (let i = 0; i < 3; i++) if (SEES.has('out')) mist.add(POND.x + sin(T * 0.2 + i * 2) * 3, 0.55, POND.z + cos(T * 0.17 + i * 2.2) * 3, 3.4, [0.44, 0.62, 0.60], 0.24 * still);
+    mist.start(); const still = (1 - (hall.awake || 0)) ** 2; if (SEES.has('out') && still > 0.01) for (const m of fog) { const x = m.x + sin(T * m.v * 0.5 + m.p) * 4, z = m.z + cos(T * m.v * 0.37 + m.p) * 3; if (z < -5 && abs(x) < 17) continue; mist.add(x, 0.7, z, m.r, [0.50, 0.60, 0.68], (0.20 + 0.06 * sin(T * 0.3 + m.p)) * still); } for (let i = 0; i < 3; i++) if (SEES.has('out')) mist.add(POND.x + sin(T * 0.2 + i * 2) * 3, 0.55, POND.z + cos(T * 0.17 + i * 2.2) * 3, 3.4, [0.44, 0.62, 0.60], 0.24 * still);
     for (let i = puffs.length - 1; i >= 0; i--) { const q = puffs[i]; q.t += dt; if (q.t > q.life) { puffs.splice(i, 1); continue; } const u = q.t / q.life; mist.add(q.x + q.vx * q.t, q.y + q.vy * q.t, q.z + q.vz * q.t, q.r * (0.5 + 0.8 * u), q.c, q.a * sin(PI * min(1, u * 1.15 + 0.02))); } mist.end();
   }
   const STAR = STONES.map(([x, z]) => ({ x, y: top(x, z) + 1.04, z }));
   return { group, geo, info, cover, U, O, IN, LOOSE, OUT, doors: byId, list: doors, rooms, put, many, halos, WARMC, stones: STAR, top, get zone() { return zone; }, sees: SEES, warm: hall.warm, dim: hall.dim, set awake(v) { hall.awake = v; }, get awake() { return hall.awake || 0; }, update,
     puff(x, y, z, n = 5, c = [0.40, 0.48, 0.64], a = 0.26, r = 0.8) { for (let i = 0; i < n && puffs.length < 12; i++) puffs.push({ x, y, z, vx: (Math.random() - 0.5) * 0.9, vy: 0.15 + Math.random() * 0.4, vz: (Math.random() - 0.5) * 0.9, r: r * (0.7 + Math.random() * 0.6), a, c, t: 0, life: 1.4 + Math.random() }); },
-    dispose() { group.removeFromParent(); for (const d of doors) d.solid.away(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose?.(); map.dispose(); } };
+    dispose() { forms?.dispose(); forms = null; group.removeFromParent(); for (const d of doors) d.solid.away(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose?.(); map.dispose(); } };
 }
 export const SIGN = { x: 3.4, z: 26.2, yaw: 0.25 }; void CANDLES;
