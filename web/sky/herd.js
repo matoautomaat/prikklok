@@ -108,7 +108,7 @@ export function createHerds(group, { dress, holed, kin = () => null, mixed = nul
     // a heavy model may change to the light one sooner than a light one
     const P = { n, at, near, far, cast, solid, r, sph: new Float32Array(n * 4), half: size.multiplyScalar(0.5), heavy: Math.min(2.4, Math.max(0.6, Math.sqrt(tris(parts) / 1500))) };
     P.set = (i, m) => {
-      const e = m.elements, k = i * 4, s = P.sph; (M ? M.image.data : data).set(e, (at + i) * 16); if (M) M.fresh = true;
+      const e = m.elements, k = i * 4, s = P.sph; const d = M ? M.image.data : data, o = (at + i) * 16; if (M && !M.fresh) for (let j = 0; j < 16; j++) if (d[o + j] !== Math.fround(e[j])) { M.fresh = true; break; } /* the same place again: nothing goes to the card */ d.set(e, o);
       s[k] = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12]; s[k + 1] = e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13]; s[k + 2] = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14];
       s[k + 3] = r * Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]));
     };

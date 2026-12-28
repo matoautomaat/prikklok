@@ -22,7 +22,7 @@ export function createFoes(X) {
       return { ...view, draw(F, dt, how) {
         age += dt; sprites.start(age); flats.start(age);
         if (!F) { calm.enemies.length = 0; for (const q of X.parts?.wild?.list.values() || []) if (q.wild.demon && q.B && q.fade > .3) calm.enemies.push(q.lit ||= { id: q.wild.id, species: q.wild.species, hp: 1, o: q }); }
-        if (F || calm.enemies.length) view.draw(F || calm, dt, how); sprites.finish(); flats.finish();
+        view.draw(F || (calm.enemies.length ? calm : null), dt, how); /* null too: else the heartbeat of the last fight stays as loud as it was */ sprites.finish(); flats.finish();
       } };
     } };
   }
