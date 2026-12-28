@@ -21,6 +21,7 @@ import { bytes, picture as fetchPicture, once, sheet, squeeze } from './fetch.js
 import { createStars, moonSun, RIVER } from './stars.js';
 
 const { Color, Vector2, Vector3, Vector4 } = THREE, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
+let added = 0; { const O = THREE.Object3D.prototype, add = O.add; O.add = function (...l) { added++; return add.apply(this, l); }; } // counts whatever is put anywhere in a world: meet() below
 const mod = (a, b) => ((a % b) + b) % b, dice = a => () => (a = (a * 16807) % 2147483647) / 2147483647; // the same row of chances every time
 const here = p => new URL(p, import.meta.url).href, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 
@@ -735,10 +736,13 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     const end = Math.min(q[3], 1600); for (let i = 0; i < 3; i++) { const l = best[i], v = U.lamps.value[i]; if (l) v.set(l.x, l.y + (l.up ?? 0), l.z, (l.power ?? 1) * (known.get(l) ?? 1) * now.lamp * clamp((1 - Math.sqrt(q[i] / end)) * 6)); else v.w = 0; } // the one that is about to change places with the next is out by then: no light ever jumps
   }
   // the small map of light: seen from above, a metre a dot; colour in the root, and how high the light hangs. Only made again when a lamp goes on or off
-  const heat = new Float32Array(GLOWS * GLOWS * 5), WARM = [1, 0.56, 0.22];
+  const heat = new Float32Array(GLOWS * GLOWS * 5), WARM = [1, 0.56, 0.22]; let painted_ = [];
+  // The peak and the haunted house hand in their lamps three times a second. The same lamps, not a hand's breadth moved and only flickering a little (the near lamps show that by themselves): the map stays
+  const lies = b => { const l = [[b.x, b.y, b.z]]; for (const q of all) { const k = known.get(q) * (q.power ?? 1); if (k >= 0.01) l.push([q.x, q.y, q.z, k, q.r, q.color]); } return l; };
+  const alike = (a, b) => a.length === b.length && a.every((q, i) => { const o = b[i]; return i ? Math.abs(q[0] - o[0]) < 0.15 && Math.abs(q[1] - o[1]) < 0.15 && Math.abs(q[2] - o[2]) < 0.15 && Math.abs(q[3] - o[3]) <= 0.15 * o[3] && q[4] === o[4] && String(q[5]) === String(o[5]) : q.every((v, j) => v === o[j]); });
   function shineMap(dt) {
-    const b = U.glowBox.value; if (!b.z) return; let moved = fresh_; for (const l of all) { const w = l.lit === false ? 0 : 1, k = known.get(l) ?? (fresh_ ? w : 0); if (k !== w) { known.set(l, clamp(k + (w > k ? dt * 1.6 : -dt * 1.6))); moved = true; } else if (!known.has(l)) known.set(l, k); }
-    if (!moved) return; fresh_ = false; heat.fill(0); const n = GLOWS, s = b.z * n;
+    const b = U.glowBox.value; if (!b.z) return; let moved = fresh_, fades = false; for (const l of all) { const w = l.lit === false ? 0 : 1, k = known.get(l) ?? (fresh_ ? w : 0); if (k !== w) { known.set(l, clamp(k + (w > k ? dt * 1.6 : -dt * 1.6))); moved = fades = true; } else if (!known.has(l)) known.set(l, k); }
+    if (!moved) return; fresh_ = false; const list = lies(b); if (!fades && alike(list, painted_)) return; painted_ = list; heat.fill(0); const n = GLOWS, s = b.z * n;
     for (const l of all) { const k = known.get(l) * (l.power ?? 1); if (k < 0.01) continue; const r = l.r ?? 6.5, u = (l.x - b.x) * s - 0.5, v = (l.z - b.y) * s - 0.5, R = r * s, c = l.color || WARM; for (let j = Math.max(0, Math.ceil(v - R)); j <= Math.min(n - 1, v + R); j++) for (let i = Math.max(0, Math.ceil(u - R)); i <= Math.min(n - 1, u + R); i++) { const d = Math.hypot(i - u, j - v) / R; if (d >= 1) continue; const a = (1 - d) ** 2 * k, o = (j * n + i) * 5; heat[o] += a * c[0]; heat[o + 1] += a * c[1]; heat[o + 2] += a * c[2]; const h = a + 0.02; if (h > heat[o + 4]) { heat[o + 4] = h; heat[o + 3] = l.y; } } }
     const t = U.glows.value, o = t.image.data; for (let i = 0; i < n * n; i++) { for (let c = 0; c < 3; c++) o[i * 4 + c] = 255 * Math.sqrt(Math.min(1, heat[i * 5 + c])); o[i * 4 + 3] = clamp((heat[i * 5 + 3] - 1.6 + 40) / 96) * 255; } t.needsUpdate = true;
   }
@@ -786,7 +790,8 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   const knows = o => { const k = kind(o); if (!Array.isArray(o.material)) return !!((paints.get(o.material) || 0) & k); return o.material.every(m => (paints.get(m) || 0) & k); }, learn = o => { const k = kind(o); for (const m of listOf(o.material)) paints.set(m, (paints.get(m) || 0) | k); };
   const ALWAYS = new THREE.Sphere(new THREE.Vector3(), 1e5); // a crowd that is always drawn: three.js would else work out where every point of everybody stands, only to know how far off they are
   const look_ = o => { if (!o.material || met.get(o) === o.material) return; if (o.isSkinnedMesh && !o.frustumCulled && !o.boundingSphere) o.boundingSphere = ALWAYS; const first = !met.has(o); met.set(o, o.material); if (knows(o)) return; if (!open_ || !first) { learn(o); return; } let root = o; while (root.parent && root.parent !== scene) root = root.parent; waits.push({ o, root, mask: o.layers.mask || 1 /* SPEED: a fight may have hidden it just now (world.js) */, pics: null, ok: false }); o.layers.mask = 0; };
-  function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; opened = performance.now(); behind = []; scene.traverse(o => { if (o.material) behind.push(o); }); return; } scene.traverse(look_); if (waits.length) { if (!making) ready_(); } else if (behind.length && !quiet && ++beat % 3 === 0) earlier(); }
+  let known_ = -1, round = 0; // walking past every thing in the world (650 to 1000) only when something was added since the last time; and once in 45 pictures for who got another paint
+  function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; opened = performance.now(); behind = []; scene.traverse(o => { if (o.material) behind.push(o); }); known_ = added; return; } if (known_ !== added || ++round >= 45) { known_ = added; round = 0; scene.traverse(look_); } if (waits.length) { if (!making) ready_(); } else if (behind.length && !quiet && ++beat % 3 === 0) earlier(); }
   // What stood behind you when the curtain opened is ready, but was never drawn: you turn round, or a fight turns you, and it all has its first drawing in one picture. So it gets that before, a dot at a time, every third picture
   let behind = [], beat = 0; const long = o => listOf(o.material).some(m => m instanceof Toon), stays = o => { while (o.parent) o = o.parent; return o === scene; };
   function earlier() { while (behind.length) { const o = behind.pop(); if (stays(o) && !listOf(o.material).every(m => (inked.get(m) || 0) & kind(o)) && taste(o, true)) return; } }

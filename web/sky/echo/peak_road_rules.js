@@ -64,3 +64,7 @@ export function createRocks(cow, { WITH: how = WITH } = {}) {
   };
 }
 const pal_ = (l, me) => { const [a, b] = l.map(r => { const q = placeOf(r); return hypot(me.x - q.x, me.z - q.z); }); return a < b ? l[0] : l[1]; }; // the one you stand at
+// You ask your animal for something while it cannot come yet: the wish stays a few seconds and is tried again, instead of a button that does nothing. send() says whether it went.
+export function createCall(send, most = 6) {
+  let left = 0; return { get waits() { return left > 0; }, ask() { left = send() ? 0 : most; }, update(dt, may) { if (!(left > 0)) return; if (!may) { left = 0; return; } left -= dt; if (send()) left = 0; } };
+}
