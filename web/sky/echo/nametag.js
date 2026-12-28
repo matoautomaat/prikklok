@@ -48,7 +48,7 @@ export function createNametag({ C, w, me, ui, audio, store, save, root, t, wilds
     update(dt, show) {
       T += dt; if (!show) { if (shown || m.id) { off(); m.id = null; } next = T + 0.35; return; } if (T < next) return; next = T + EVERY; look();
       const n = wilds()?.near?.wild?.id ?? null, q = chooseTag(L, m, T, n); if (!q) return off(); if (q.away) return; // the one you left stands there a moment longer
-      if (shown?.id !== q.id) { since = T; if (!q.o.giant && !isFoe(q.wild.species) && stateOf(store.state, q.wild.species) === UNMET) { fresh = q.id; audio.play?.('pick', { vol: 0.5 }); } } shown = q; write(q); el.classList.add('is-on'); root.classList.add('is-near');
+      if (shown?.id !== q.id) { since = T; if (!q.o.giant && !isFoe(q.wild.species) && stateOf(store.state, q.wild.species) === UNMET) { fresh = q.id; audio.play?.('pick', { vol: 0.5 }); } } shown = q; write(q); if (!el.classList.contains('is-on')) el.classList.add('is-on'); if (!root.classList.contains('is-near')) root.classList.add('is-near'); /* the same again is also a change of the page */
       const mine = String(ui.acting || '').startsWith('wild.' + q.id); if (mine !== button) { button = mine; root.classList.toggle('is-near-it', mine); } if (T - since > 0.6 && q.seen && !q.o.giant) tell(q);
     },
     dispose() { off(); el.remove(); },

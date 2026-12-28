@@ -55,7 +55,7 @@ export function createMinimap({ C, me, ui, root, save, store, w, goal, quest, fr
     if (quick) { tick = 0.25; show(!!land && save.settings.minimap !== false && !hide()); }
     if (save.settings.minimap !== false) paint(); if (!on) return;
     if (quick) { marks(); lay(); dark.style.opacity = (Math.min(1, night?.() || 0) * 0.42).toFixed(2); const n = under(); if (n !== thin) { thin = n; e.classList.toggle('is-thin', n); } }
-    if (Math.abs(me.x - lx) + Math.abs(me.z - lz) > 0.06) { lx = me.x; lz = me.z; land.style.transform = `translate3d(${(size / 2 - (lx - X0) * m).toFixed(2)}px,${(size / 2 - (lz - Z0) * m).toFixed(2)}px,0)`; if (!quick) lay(); }
+    if (Math.abs(me.x - lx) + Math.abs(me.z - lz) > 0.25 / m) { /* less than a dot of a sharp phone nobody sees, and every step of it makes the phone put the page together again */ lx = me.x; lz = me.z; land.style.transform = `translate3d(${(size / 2 - (lx - X0) * m).toFixed(2)}px,${(size / 2 - (lz - Z0) * m).toFixed(2)}px,0)`; if (!quick) lay(); }
     if (Math.abs(me.yaw - turn) > 0.02) { turn = me.yaw; way.style.transform = `rotate(${(Math.PI - turn).toFixed(3)}rad)`; }
     const E = w.camera?.matrixWorld?.elements; if (E) { const a = Math.atan2(-E[8], E[10]); if (Math.abs(a - look) > 0.02) { look = a; beam.style.transform = `rotate(${a.toFixed(3)}rad)`; } } // where you look
   });
