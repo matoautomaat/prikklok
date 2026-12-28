@@ -74,9 +74,11 @@ void main(){
   gl_FragColor = vec4(c, 1.);
   #include <colorspace_fragment>
 }`;
+const skinOf = look => new T.ShaderMaterial({ uniforms: { sun: { value: look.sun }, hue: { value: look.hue }, dim: { value: 1 }, t: { value: 0 }, melt: { value: 0 }, glow: { value: 0 } }, vertexShader, fragmentShader, toneMapped: false });
+export function handPaint() { const g = new T.BufferGeometry(), A = { position: 3, normal: 3, skinIndex: 4, skinWeight: 4 }; for (const k in A) g.setAttribute(k, new T.BufferAttribute(new Float32Array(A[k] * 3), A[k])); return new T.SkinnedMesh(g, skinOf({ sun: V(), hue: new T.Color() })); } // its paint only, for the film that makes it ready (finale_47.js)
 export function createHand() {
   const G = shape(), bones = JOINTS.map(() => new T.Bone()), look = { melt: 0, glow: 0, dim: 1, hue: new T.Color(0xffb84a), sun: V(.4, .7, .3) }; JOINTS.forEach(([p, from], i) => { bones[i].position.copy(p); if (from >= 0) { bones[i].position.sub(JOINTS[from][0]); bones[from].add(bones[i]); } });
-  const mat = new T.ShaderMaterial({ uniforms: { sun: { value: look.sun }, hue: { value: look.hue }, dim: { value: 1 }, t: { value: 0 }, melt: { value: 0 }, glow: { value: 0 } }, vertexShader, fragmentShader, toneMapped: false }), mesh = new T.SkinnedMesh(G, mat); mesh.name = 'sky-hand'; mesh.frustumCulled = false; mesh.boundingSphere = new T.Sphere(V(), 99); mesh.userData.first = true; mesh.add(bones[0]); mesh.updateMatrixWorld(true); mesh.bind(new T.Skeleton(bones));
+  const mat = skinOf(look), mesh = new T.SkinnedMesh(G, mat); mesh.name = 'sky-hand'; mesh.frustumCulled = false; mesh.boundingSphere = new T.Sphere(V(), 99); mesh.userData.first = true; mesh.add(bones[0]); mesh.updateMatrixWorld(true); mesh.bind(new T.Skeleton(bones));
   const X = V(), Y = V(), Z = V(), M = new T.Matrix4(), shut = V(.5, .8, .1).normalize().cross(V(-1, .25, .55)).normalize(), q = V();
   return { mesh, look, bones,
     curl(k, thumb = k, spread = 0) { for (let f = 0; f < 4; f++) for (let i = 0; i < 3; i++) bones[2 + f * 3 + i].rotation.set([1.5, 1.6, 1.05][i] * k * (1 + .06 * (f - 1.5) * (1 - k)) - (i ? 0 : .1 * spread), 0, i ? 0 : [-.16, -.04, .08, .2][f] * spread * (1 - k)); for (let i = 0; i < 3; i++) bones[14 + i].quaternion.setFromAxisAngle(shut, [.75, .6, .75][i] * thumb - (i ? 0 : .22 * spread)); },

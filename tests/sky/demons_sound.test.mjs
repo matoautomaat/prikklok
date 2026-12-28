@@ -26,4 +26,8 @@ test('the layers: heart always, choir for somebody of rank, bronze from the seco
   const q = fake(), V = createWicksSound(q.audio); boss.blow = null; for (let i = 0; i < 60; i++) V.update(fight(boss), 1 / 60); assert.equal(q.made.filter(s => s.loop && s.on).length, 3); V.stop(); assert.equal(q.made.filter(s => s.on && s.loop).length, 0);
   const gains = [], p = fake(), g = p.ctx.createGain; p.ctx.createGain = () => { const o = g(); gains.push(o); return o; }; const W = createWicksSound(p.audio), run = (f, dt) => { for (let i = 0; i < 90; i++) W.update(f, dt); }; run(fight(boss), 1 / 60); const under = gains.slice(-3); assert.ok(under.every(o => o.gain.value > 0)); run(fight(boss), 0); assert.ok(under.every(o => o.gain.value === 0), 'paused'); run(fight(boss), 1 / 60); run(null, 1 / 60); assert.ok(under.every(o => o.gain.value === 0), 'over');
 });
+test('after the fight the layers die away and are put away, and the next fight has them again', () => {
+  const q = fake(), V = createWicksSound(q.audio), boss = foe({ boss: 1, reign: { phase: 1 } }), run = (f, s) => { for (let i = 0; i < s * 60; i++) V.update(f, 1 / 60); }, n = () => q.made.filter(s => s.loop && s.on).length;
+  run(fight(boss), 2); assert.equal(n(), 3); run(null, 2); assert.equal(n(), 3, 'a short silence is no end'); run(null, 5); assert.equal(n(), 0); run({ enemies: [foe()] }, 5); assert.equal(n(), 0, 'one that only stands there makes no sound'); run(fight(boss), 1); assert.equal(n(), 3);
+});
 test('no sound allowed: nothing happens and nothing breaks', () => { const V = createWicksSound({ tap: null }); V.update(fight(foe()), .1); V.pop(); V.bell({ loud: true }); V.roar(); V.phase(); V.arena({ change: 'bell' }); V.fallen(); V.stop(); createWicksSound(null).update(null, .1); });

@@ -5,7 +5,7 @@
 // A blow that comes while the strokes hang already starts the film at `late` (6.25 s): `files: { late: address }` is the recording from there; without it that short way keeps the sounds of CUES.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createStrokes, createCuts } from './finale_lines.js';
-import { createSheet } from './view_sheet.js';
+import { createSheet } from './view_sheet.js'; import { keeper } from './finale_spare.js';
 import own from './sound_more_hotlines.js';
 import { wave, air, grain, fall } from './sound_wave.js';
 const { sin, cos, PI, min, max, exp, abs, sqrt } = Math, TAU = PI * 2, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
@@ -21,6 +21,9 @@ const calm = v => { const p = [v >> 16, v >> 8 & 255, v & 255], k = min(1, 46 / 
 
 const deepOf = v => { const p = [v >> 16, v >> 8 & 255, v & 255], k = min(1, 40 / max(...p)); return p.reduce((o, c) => o << 8 | c * k, 0); }; // a blow makes the picture dark for a moment, in your colour, never light
 
+// What the film paints with, made unseen during the fight as well: the strokes in the air and on the ground, and what he comes apart in. The number of strokes is in the paint, so all eight
+const keep = keeper(), paints = () => { const lines = WAY.map(() => [V(), V(1)]), C = { edge: new T.Color(), hot: new T.Color(), white: new T.Color() }, cuts = createCuts(WAY.map(() => [V(), V()]), C); // the body has no shape yet when the film begins, and three.js keeps the paint it made then: so none here either
+  return [createStrokes(lines, 1, C, false, 1).mesh, createStrokes(lines, 1, C, true).mesh, cuts.mesh, cuts.ash]; };
 export default { id: 60, slow: [[7.7, 7.77, .3], [8.65, 8.81, .35]], long: LONG, late: STILL - .35, files: {},
   sounds: { ...own.make[60],
     ink: () => { const r = grain(6001); return wave(1.6, (t, s) => { const u = t / 1.6; return min(1, t / .3) * (1 - u) ** .7 * (1.1 * air(s, r, .5 * (1 - u) ** 2 + .02, .03) + .55 * sin(TAU * (74 - 30 * u) * t)); }, .75, .12); },
@@ -43,8 +46,9 @@ export default { id: 60, slow: [[7.7, 7.77, .3], [8.65, 8.81, .35]], long: LONG,
     if (i >= 0 && t < STILL - .1) { const u = smooth((t - STROKES[i] + .1) / .17), s = i % 2 ? 1 : -1, up = -.2 + .7 * abs(WAY[i]) / 1.22, heavy = i === 7 ? 1.25 : 1; set(row, [mix(1.25, -1.45, u) * s * heavy, mix(.35, up, u), mix(.9, -1, u) * s, mix(-.2, up * .7, u), .96, mix(.34, -.4, u) * s * heavy, -.04, .03 * s, 0, .07 + .04 * u, .03, .5, -.15, .75], k(WRITE, WRITE + .15)); }
     set(row, WAIT, k(STILL - .35, STILL)); set(row, SHEATHE, k(STILL + .15, STILL + .55)); set(row, SHUT, smooth(clamp((t - STILL - .6) / (CLICK - STILL - .6)) ** 3)); // and the hand stays on the hilt
   },
+  spare: space => keep.make(space, paints),
   make(S) {
-    const f = S.foe, u = f.k, K = S.kit, scene = S.w.scene, a = V(), b = V(), c = V(), d = V(), n = V(); K.as?.(60); const dye = v => K.dye ? K.dye(v) : v, col = v => new T.Color(dye(v)), C = { edge: col(EDGE), hot: col(HOT), white: col(WHITE) }, look = { deep: DEEP, high: calm(dye(HIGH)), rim: dye(EDGE), hot: dye(HOT), white: WHITE };
+    const early = keep.take(), f = S.foe, u = f.k, K = S.kit, scene = S.w.scene, a = V(), b = V(), c = V(), d = V(), n = V(); K.as?.(60); const dye = v => K.dye ? K.dye(v) : v, col = v => new T.Color(dye(v)), C = { edge: col(EDGE), hot: col(HOT), white: col(WHITE) }, look = { deep: DEEP, high: calm(dye(HIGH)), rim: dye(EDGE), hot: dye(HOT), white: WHITE };
     const O = S.to('foe', 0, 0, 0, V()), X = S.to('foe', 1, 0, 0, V()).sub(O).normalize(), Z = S.to('foe', 0, 0, 1, V()).sub(O).normalize(), Y = V(0, 1, 0), track = S.late ? this?.files?.late && 'late' : this?.files?.film && 'film'; let begun = false;
     const planes = [], lines = WAY.map((w, i) => { // each stroke lies in a flat plane that also goes through him: there he will come apart
       const along = V().addScaledVector(X, cos(w)).addScaledVector(Y, sin(w)); n.copy(X).multiplyScalar(-sin(w)).addScaledVector(Y, cos(w)).addScaledVector(Z, LEAN[i]).normalize(); const mid = S.to('foe', -sin(w) * BESIDE[i], 3.8 + cos(w) * BESIDE[i], 0, V()), to = V().copy(Z).addScaledVector(n, -Z.dot(n)).normalize(), on = V().copy(along).addScaledVector(n, -along.dot(n)).normalize(); planes.push([n.clone(), mid]);
@@ -96,7 +100,7 @@ export default { id: 60, slow: [[7.7, 7.77, .3], [8.65, 8.81, .35]], long: LONG,
       if (cover > 0 && (burning < 0 || burning < 1.1)) sheet.step({ cover: night || fire ? 1 : cover * .995, burn: burning, look, from }, hold); else sheet.step(null);
       if (t > OPEN) K.light(HOT, .5 * exp(-(t - OPEN)), S.to('foe', 0, 3, 0, c), 0); if (t > 2 && t < OPEN) S.wind(.1, .1, -1, .15);
     }, dispose() {
-      sheet.clear(); sheet.dispose(); brush.dispose(); ground.dispose(); cuts.dispose(); const B = f.body; if (B) { B.white = 0; const q = skin(); if (q?.ebSoak) q.ebSoak.value.w = 0; if (q?.ebEdge) q.ebEdge.value = 0; B.ink?.(); } if (me?.rotation) me.rotation.y = turned;
+      sheet.clear(); sheet.dispose(); brush.dispose(); ground.dispose(); cuts.dispose(); const B = f.body; if (B) { B.white = 0; const q = skin(); if (q?.ebSoak) q.ebSoak.value.w = 0; if (q?.ebEdge) q.ebEdge.value = 0; B.ink?.(); } if (me?.rotation) me.rotation.y = turned; early?.();
       if (hid) { const [m, mask] = hid, back = () => { m.layers.mask = mask; }; if (S.t < OPEN || !K.F || S.lives) back(); /* a friend's film: your own giant still stands */ else setTimeout(back, 5200); } // skipped before he fell: he falls in his own way
     } };
   } };

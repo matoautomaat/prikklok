@@ -73,3 +73,8 @@ test('an added element: a small extra on who was hit, short, never too many, and
   A.see(Array.from({ length: 20 }, (_, i) => hit('fire', { to: { id: 'e' + i, x: i, y: 0, z: 0 } }))); assert.ok(A.count <= 6); A.clear(); assert.equal(A.count, 0); assert.ok(adds(hit('lightning')));
   const S = sounds(tools); for (const kind of ADDED) { const d = S[kind](); assert.ok(d.length < RATE / 2 && d.every(Number.isFinite)); }
 });
+
+test('every brush mark of the spells finds its place on the sheet, and none lies over another', async () => {
+  const { arrange, cellsOf } = await import('../../web/sky/combat/spell_kit.js'), list = cellsOf(), high = arrange(list); assert.ok(list.length > 50, String(list.length)); for (const c of list) assert.ok(c.x > 0 && c.y > 0 && c.x + c.w < 1024 && c.y + c.h < high);
+  for (const [i, a] of list.entries()) for (const b of list.slice(i + 1)) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+});
