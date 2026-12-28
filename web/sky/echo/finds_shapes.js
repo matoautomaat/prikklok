@@ -68,7 +68,7 @@ export function catLight(far = false) {
 }
 // turns the waving paw in the shader, each cat at its own moment. paint: a material of look.toon
 export function waving(paint) {
-  const m = paint.clone(), first = paint.onBeforeCompile, key = paint.customProgramCacheKey, [x, y, z] = SHOULDER; m.name = 'cats';
+  const m = paint.clone(), first = paint.onBeforeCompile, key = paint.customProgramCacheKey, [x, y, z] = SHOULDER; m.name = 'cats'; m.userData.reach = .6; /* the paw goes no further (around.js) */
   m.onBeforeCompile = function (s, r) { first.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float arm;').replace('#include <begin_vertex>', `#include <begin_vertex>
   if (arm > 0.5) { float w = 0.0;
     #ifdef USE_INSTANCING

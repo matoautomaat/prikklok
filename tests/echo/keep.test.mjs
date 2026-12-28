@@ -51,6 +51,10 @@ test('a group is fought, seen by the service and paid once', async () => {
   const wins = G.me().hero.wins, out = await d.finish(); assert.ok(out.won, JSON.stringify(out)); assert.equal(out.fallen.length, foes.length); assert.ok(out.heroXP > 0 && G.me().hero.wins === wins + 1);
   assert.ok(!Object.keys(G.me().spar || {}).some(k => k.startsWith('wick'))); await assert.rejects(ask(G, foes), code('gone')); G.store.close();
 });
+test('a group that you stand before stays 54 seconds longer (echo/wild.js): the service still takes the fight, and pays it once', async () => {
+  const G = await world(), foes = PAGE.foesAt(G.now, 'isles'); G.now = foes[0].until + 53500; assert.ok(!PAGE.foesAt(G.now, 'isles').some(q => foes.some(w => w.id === q.id))); const a = await ask(G, foes); assert.equal(a.setup.animals.length, foes.length);
+  const d = begin(G, a, foes); assert.equal(fight(G, d), 'win'); const out = await d.finish(); assert.ok(out.won, JSON.stringify(out)); assert.equal(out.fallen.length, foes.length); await assert.rejects(ask(G, foes)); G.store.close();
+});
 test('the long film ends a fight in the castle: the recording is on the phone before it begins, but never for a hall of the Hundred Wicks', async () => {
   const laid = G => [...G.phone.entries()].filter(([k]) => k.startsWith('echo.hunt.')).flatMap(([, v]) => JSON.parse(v || '[]'));
   for (const hall of [false, true]) {
