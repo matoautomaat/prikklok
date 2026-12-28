@@ -7,7 +7,7 @@ import { framed, gaze, into, steady } from './rt_sight.js'; // SIGHT: nobody str
 import { AGAIN, COUNTER, forceOf, lifeOf, natureOf } from './rt_nature.js';
 import { GIANTS, LIGHT } from './rt_kits.js';
 import { joints, ended, rammed, curve, pour, MIGHT, reachOf, partsOf, hush as silence } from './rt_joints.js'; // GIANT
-import { SOFTER } from './rt_beat.js'; // STORY FORM
+import { SOFTER, softLife } from './rt_beat.js'; // STORY FORM
 import { kitOf, rate, read, choose, free, take, finish, clash, mend, hush, roam, shown as inView, RUN } from './rt_brain.js';
 import { act as doing, answer, begin as habit, due, open as opening, patient, spent, stop } from './rt_habits.js'; // the one habit of every kind
 import { apart, coast, cold, walk } from './rt_walk.js';
@@ -150,6 +150,15 @@ const patterns = {
   cracks: ['set', 'fire', 1.25, 17, 9, 0, 1.4, { open: 1, lock: .02 }],
   chains: ['set', 'physical', 1.2, 18, 10.4, 0, 1.4, { open: 1, lock: .02 }],
   anvil: ['burst', 'fire', 3.4, 19, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  // THE UNINVITED (rt_uninvited.js): one needle ahead, the other low round her front, walls of thread, stopped clocks, their hands, needles in a fan, thorns, and all of it loose
+  prick: ['beam', 'physical', 1, 17, 9.5, 1.5, 1.3, { open: .8, lock: .55 }],
+  hem: ['tail', 'physical', 1.2, 17, 5.9, 2.3, 1.3, { open: .8, lock: .45 }],
+  weave: ['set', 'physical', 1.15, 14, 9, 0, 1.3, { open: .8, lock: .02 }],
+  dial: ['set', 'shadow', 1.7, 19, 9, 0, 1.4, { open: 1, lock: .02 }],
+  hours: ['set', 'shadow', 1.3, 18, 13, 0, 1.4, { open: 1, lock: .02 }],
+  tacks: ['set', 'physical', 1.05, 18, 14, 0, 1.4, { open: 1, lock: .02 }],
+  briars: ['set', 'physical', 1.15, 19, 9, 0, 1.4, { open: 1, lock: .02 }],
+  unravel: ['burst', 'shadow', 3.3, 20, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   herdcall: ['set', 'fire', 1.7, 0, .1, 0, 1, { open: 0, lock: .02 }],
   // PERIL. The great blows (their free slices: rt_peril.js), and a leap over you that comes down behind you: its shadow is there first
   embers: ['burst', 'fire', 4.2, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
@@ -194,6 +203,7 @@ const bosses = {
   skerrok: ['maw flop lash', 'slide spouts lash maw', 'flop lash slide spouts'], // SKERROK
   empress: ['venom shears legs burrow', 'venom coil shears burrow clasp', 'burrow coil clasp legs'], // THE EMPRESS
   ashyoke: ['hook brunt stamp', 'cracks brunt chains', 'brunt cracks stamp'],
+  uninvited: ['prick hem weave', 'dial weave hours', 'tacks briars hem'],
   raijin: ['thunder sweep horns storm', 'plunge storm live flash', 'flash horns final storm'],
   sovereign: ['lance crush ray', 'void orbit flash', 'thunder orbit crush final'],
 };
@@ -224,7 +234,7 @@ function hurtsAt(F, e, b) {
 }
 const soonest = l => l.length === 2 ? l[1] : l[0]; // a run hurts when it arrives, a shower with its first stone
 function lifeAt(raw, i, boss, level, species) {
-  if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : 1) * (boss === 'bellhart' ? DEER : WILDS[boss]?.life || 1) * (raw.story ? SOFTER.life : 1) /* STORY FORM */ * (raw.life === undefined && (actsOf({ boss })?.life || 1) * (LIFE[boss] || 1) || 1) /* PERIL, RHYTHM: Lantern Deep has its own measure */;
+  if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : 1) * (boss === 'bellhart' ? DEER : WILDS[boss]?.life || 1) * (raw.story ? softLife(boss, level) : 1) /* STORY FORM */ * (raw.life === undefined && (actsOf({ boss })?.life || 1) * (LIFE[boss] || 1) || 1) /* PERIL, RHYTHM: Lantern Deep has its own measure */;
   const second = i && !raw.pack, plain = ((second ? 60 : 139) + 4 * level) * lifeOf(species, second) * (raw.story ? SOFTER.guards.life : 1);
   return plain * (raw.life === undefined ? 1 + FIRM[0] + (FIRM[1] - FIRM[0]) * Math.max(clamp((level - 2) / 6, 0, 1), raw.pack > 1 ? 0 : clamp(level - 4, 0, 1)) : 1) * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20) + (raw.life === undefined ? HIGH * (raw.pack > 1 ? .4 : 1) * clamp(level - (raw.pack > 1 ? 14 : 13), 0, 30) : 0) /* HARDER */) * (raw.pack ? lifeIn(raw) /* PACKS */ * (OWN[species]?.life[raw.pack - 1] || 1) : 1);
 }

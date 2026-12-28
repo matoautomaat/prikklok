@@ -40,8 +40,8 @@ test('open they are about 2.4 m across, folded they lie on the back; left is lef
     pose({}); for (const [x, y, z] of tips) assert.ok(Math.abs(x) < .55 && y < .2 && z < 0, `${id}: folded tip ${x} ${y} ${z}`); pose({ open: 1, beat: [.5, .5] }); const front = tips[0][2]; pose({ open: 1, beat: [-.5, -.5] }); assert.ok(front > tips[0][2], id + ': a beat goes to the front');
   }
 });
-test('the nine whose big story is still to come: in the row with a lock, never worn, by nobody, not from a friend either', () => {
-  const all = { tales: { snow: { n: 1 }, ...Object.fromEntries(TALES.map(q => [q.id, 99])) } }, soon = WINGS.filter(q => q.soon); assert.equal(WINGS.length, 10); assert.equal(soon.length, 9); assert.deepEqual(wingsOf(all), ['ice']);
+test('the eight whose big story is still to come: in the row with a lock, never worn, by nobody, not from a friend either', () => {
+  const all = { tales: { snow: { n: 1 }, ...Object.fromEntries(TALES.map(q => [q.id, 99])) } }, soon = WINGS.filter(q => q.soon); assert.equal(WINGS.length, 10); assert.equal(soon.length, 8); assert.deepEqual(wingsOf(all), ['ice'], 'her small tale alone gives no rose wings'); assert.deepEqual(wingsOf({ tales: { rose: { n: 1 } } }), ['thorn']);
   for (const q of soon) { assert.equal(cleanWing(q.id), ''); assert.equal(allowedWing({ wing: q.id }, all).wing, ''); const r = wingTap(q.id, {}, all, ''); assert.equal(r.look, undefined); assert.equal(r.near, 'wings'); for (const i of [0, 1]) assert.ok(wingHow('w:' + q.id, all, o => o[i]).includes(q.name[i])); }
   const html = wingRow({}, all, '', o => o[0], String); assert.equal(html.split('is-shut').length - 1, ROWS.length - 1); for (const q of ROWS) assert.ok(html.includes(q.name[0]));
 });

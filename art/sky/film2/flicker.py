@@ -1,0 +1,7 @@
+# How restless is a piece of film? python flicker.py <folder> [first] [how many]: each picture is laid on the next one along the movement (optical flow); what is left is flicker. In steps of 255.
+import sys, glob, numpy as np, cv2
+F = sorted(glob.glob(sys.argv[1] + '/*.png')); a = int(sys.argv[2]) if len(sys.argv) > 2 else 0; F = F[a:a + int(sys.argv[3])] if len(sys.argv) > 3 else F[a:]
+I = [cv2.resize(cv2.imread(f), (768, 354), interpolation=cv2.INTER_AREA) for f in F]; G = [cv2.cvtColor(i, cv2.COLOR_BGR2GRAY) for i in I]; h, w = G[0].shape; X, Y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32)); D = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); R = []
+for i in range(len(G) - 1): f = D.calc(G[i + 1], G[i], None); R.append(np.abs(cv2.remap(I[i], X + f[..., 0], Y + f[..., 1], cv2.INTER_LINEAR).astype(float) - I[i + 1]).mean(-1)[8:-8, 8:-8])
+R = np.array(R); M = R.mean(0); part = lambda n, s: '%s %.2f' % (n, M[s].mean()); H, W = M.shape
+print(len(F), 'pictures; left over: mean %.2f, middle %.2f, worst twentieth %.2f, more than 12: %.2f %%' % (R.mean(), np.median(R), np.percentile(R, 95), 100 * (R > 12).mean()), '|', part('sky', np.s_[:H // 6, W * 4 // 10:W // 2]), part('house', np.s_[H * 3 // 10:H // 2, W * 4 // 10:W * 6 // 10]), part('grass', np.s_[H * 3 // 4:, W // 8:W * 4 // 10]), part('leaves right', np.s_[H // 8:H // 2, W * 3 // 4:]), part('blossom left', np.s_[H // 8:H // 2, :W // 6]), '| jumps', [round(x, 2) for x in R.mean((1, 2))[:: max(1, len(R) // 12)]])
