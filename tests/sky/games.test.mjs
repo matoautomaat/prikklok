@@ -5,12 +5,10 @@ import { rng } from '../../web/sky/echo/rules/rand.js';
 import * as memory from '../../web/sky/echo/games/rules/memory.js';
 import * as four from '../../web/sky/echo/games/rules/four.js';
 import * as cards from '../../web/sky/echo/games/rules/cards.js';
-import * as bell from '../../web/sky/echo/games/rules/bell.js';
-import * as track from '../../web/sky/echo/games/rules/track.js';
 import { gameWord, KEYS } from '../../web/sky/echo/games/word.js';
 import { createTable } from '../../web/sky/echo/games/table.js';
 import { createRoom } from '../../web/sky/echo/games/room.js';
-import { GAMES, PARK, COURSES, VIEWS, WORDS } from '../../web/sky/echo/games/list.js';
+import { GAMES, PARK, WORDS } from '../../web/sky/echo/games/list.js';
 import { ORDER } from '../../web/sky/echo/party/list.js';
 import { gates, STAGE } from '../../web/sky/echo/party/plaza.js';
 import { byId, makeCourse as parkCourse } from '../../web/sky/places/park.js';
@@ -38,18 +36,6 @@ test('four in a row: straight, upright and slanting, a full column is full', () 
 test('Last Lantern: 44 cards that never get lost, and only what fits', () => {
   for (let i = 0; i < 60; i++) { const s = cards.start(i, 4), R = rng(i); while (!s.over) { const all = [...s.deck, ...s.pile, ...s.hands.flat()].sort((a, b) => a - b); assert.deepEqual(all, [...Array(44).keys()]); const bad = s.hands[s.turn].find(c => !cards.fits(s, c)); if (bad != null) assert.equal(cards.play(s, bad), false); assert.equal(cards.play(s, s.hands[(s.turn + 1) % 4][0]), false); const wild = s.hands[s.turn].find(c => c >= 40); if (wild != null) assert.equal(cards.play(s, wild), false, 'a rainbow needs an element'); assert.ok(cards.play(s, cards.bot(s, R))); } }
 });
-test('Bell Skip: on the beat is good, asleep is wet, no two ripples closer than a hop, two at once in sight', () => {
-  for (let seed = 0; seed < 50; seed++) { const at = bell.ripples(seed); assert.deepEqual(at, bell.ripples(seed)); for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= bell.HOP); assert.ok(at.at(-1) > 22 && at.at(-1) < 60, String(at.at(-1))); }
-  const run = off => { const s = bell.start(3); let t = 0; const told = new Set(); while (!s.over && t < 90) { t += 1 / 60; const i = s.i; if (i < s.at.length && off != null && t >= s.at[i] + off && !told.has(i)) { told.add(i); bell.hop(s, t); } bell.step(s, t); assert.ok(bell.shown(s).length <= 2); if (s.i < s.at.length) assert.equal(bell.shown(s)[0], s.i); } return s; };
-  const good = run(0), late = run(0.15), none = run(null); assert.equal(good.points, bell.most); assert.equal(good.long, bell.COUNT); assert.ok(late.points > 60 && late.points < good.points); assert.equal(none.points, 0); assert.ok(none.hits.every(h => h === 'wet')); assert.ok(bell.rival(3) < bell.most);
-});
-test('the courses: a round of 25 to 90 seconds, no bend too sharp, the charge pays, the side is soft', () => {
-  for (const l of Object.values(COURSES)) for (const name of l) {
-    const C = track.course(name), run = f => { const c = track.begin(C, 2); while (!c.done && c.t < 120) { track.drive(C, c, f(c)); assert.ok(Math.abs(c.u) <= C.w && c.v >= 0 && Number.isFinite(c.s)); } return c; };
-    for (const p of C.l) assert.ok(Math.abs(p.k) * C.v < 1.3, name); const sharp = run(c => track.helm(C, c, 0.9)), plain = run(c => ({ ...track.helm(C, c, 0.9), hold: false })), none = run(() => ({ steer: 0 })), wild = run(c => ({ steer: Math.sin(c.t * 3), hold: c.t % 1 < 0.5 }));
-    assert.ok(sharp.done > 25 && sharp.done < plain.done - 1.5, `${name} ${sharp.done} ${plain.done}`); assert.ok(sharp.fired > 4); for (const c of [plain, none, wild]) assert.ok(c.done > 25 && c.done < 90, `${name} ${c.done}`);
-  }
-});
 test('the line: only the small words of a game get through', () => {
   const id = 'abcdefgh', ok = [{ k: 'ask', id, to: 'abcd1234ef', g: 'four', v: 0 }, { k: 'in', id }, { k: 'go', id, g: 'cards', v: 0, seed: 5, ids: ['aaaa1', 'bbbb2'], at: 1e12 }, { k: 'l', id, n: 0, l: [1, 2, 99] }, { k: 'p', id, s: 10.5, u: -2, h: 0.1 }, { k: 'd', id, s: 31.2 }, { k: 'q', id, d: '["in",1]' }, { k: 'x', id }, { k: 't', id, e: 1, g: 0, s: [3, 6] }, { k: 'm', id, g: 2, s: [0, 1] }, { k: 'b', id, w: [4, 200, -1600, 1000, -620, 900, 400, 120, 0, 2], g: 0, s: [1, 1] }];
   for (const m of ok) assert.deepEqual(gameWord({ ...m, more: '<b>' }), m);
@@ -72,7 +58,7 @@ test('asking a friend: yes brings both to the same seed and seats, no and silenc
 });
 test('every game has its place, its words in English and Chinese, and you can stand there', () => {
   assert.deepEqual([...Object.keys(GAMES), 'party', 'climb', ...ORDER].sort(), [...KEYS].sort()); for (const g of Object.values(GAMES)) for (const w of [g.name, g.tip]) { assert.equal(w.length, 2); assert.match(w[1], /[\u4e00-\u9fff]/); assert.doesNotMatch(w[0], /[\u4e00-\u9fff]/); } for (const w of Object.values(WORDS)) assert.equal(w.length, 2);
-  for (const p of PARK) { assert.ok(byId[p.gate], p.gate); assert.ok(GAMES[p.game]); if (COURSES[p.game]) assert.ok(COURSES[p.game][p.v]); } assert.equal(new Set(PARK.map(p => p.game)).size, Object.keys(GAMES).length);
+  for (const p of PARK) { assert.ok(byId[p.gate], p.gate); assert.ok(GAMES[p.game]); } assert.equal(new Set(PARK.map(p => p.game)).size, Object.keys(GAMES).length);
   const C = parkCourse(); for (const g of [...gates, { id: 'stage', x: STAGE[0], z: STAGE[1] }]) { assert.ok(Math.abs(floorAt(C, g.x, g.z, 1, 0.2)) < 0.15, `${g.id}: you can stand there`); for (const p of PARK) assert.ok(Math.hypot(byId[p.gate].x - g.x, byId[p.gate].z - g.z) > 7, `${g.id} and ${p.gate}: one button at a time`); }
 });
 test('the round walk: four games in order, arrows on free ground, and the calm park still has everybody', () => {
@@ -82,7 +68,7 @@ test('the round walk: four games in order, arrows on free ground, and the calm p
   const all = [...Array(14).keys()]; assert.equal(all.filter(i => strolls(i, false)).length, 7); assert.equal(all.filter(i => strolls(i, true)).length, 14); calm.on = false; assert.equal(all.filter(i => strolls(i, false)).length, 14); assert.equal(reach(), 55); calm.on = true;
 });
 
-test('every game that moves has a picture of its own that exists', async () => { const { existsSync } = await import('node:fs'); for (const [k, [file]] of Object.entries(VIEWS)) { assert.ok(GAMES[k], k); assert.ok(existsSync(new URL('../../web/sky/echo/games/' + file.slice(2), import.meta.url)), file); } for (const k of Object.keys(GAMES)) assert.ok(VIEWS[k] || RULES[k], k); });
+test('every game at a gate can be played: at the table or in the party frame', async () => { const { PARTY } = await import('../../web/sky/echo/party/list.js'); for (const k of Object.keys(GAMES)) assert.ok(PARTY[k] || RULES[k], k); });
 test('again with a friend: the question reaches somebody who still looks at the result, but nobody in the middle of a round', () => {
   const L = line(2), got = []; let over = false; const R = L.doors.map((door, i) => createRoom({ door, now: L.now, on: { asked: o => got.push(['asked', i, o]), go: o => got.push(['go', i, o]), free: () => over } })), run = ms => { for (let t = 0; t < ms; t += 100) { L.pass(100); for (const r of R) r.tick(); } }, ask = () => { got.length = 0; R[0].leave(); R[0].ask('aaaa1', 'four', 0); run(600); return got.find(g => g[0] === 'asked'); };
   const o = ask(); R[1].yes(o[2]); run(1200); assert.ok(R[1].live && R[0].live); assert.equal(ask(), undefined, 'in the middle: not disturbed'); over = true; const q = ask(); assert.ok(q, 'the round is over: asked'); assert.ok(R[1].yes(q[2])); run(1200); const go = got.filter(g => g[0] === 'go'); assert.equal(go.length, 2); assert.equal(go[0][2].seed, go[1][2].seed); assert.equal(R[1].live.id, R[0].live.id);
@@ -90,12 +76,8 @@ test('again with a friend: the question reaches somebody who still looks at the 
 test('a tap counts at the moment of the finger, also when the picture was late', async t => {
   const { createMoment } = await import('../../web/sky/echo/games/kit.js'); let now = 1000; t.mock.method(performance, 'now', () => now); const M = createMoment(); M.see(5); now = 1080; assert.ok(Math.abs(M.now() - 5.08) < 1e-9); assert.ok(Math.abs(M.now(940) - 4.94) < 1e-9, 'before the last picture'); assert.ok(Math.abs(M.now(5000) - 5.1) < 1e-9 && M.now(0) >= 4.7);
 });
-test('a slow phone drives as fast as a quick one: the same run at 8, 20 and 60 pictures a second ends within 2 percent, by the wall and by its own time', async () => {
-  const { createWall, createPace } = await import('../../web/sky/echo/games/clock.js'), { course, begin, drive, helm, STEP } = track;
-  for (const name of ['garden', 'ember', 'lantern', 'reed']) {
-    const run = (fps, rough = 0) => { const C = course(name), c = begin(C, 0), R = rng(3); let now = 5000, T = 0, wall = 0, most = 0; const W = createWall(undefined, () => now), P = createPace(STEP); W.tick(); let hand = null;
-      while (!c.done && wall < 200) { const d = 1000 / fps * (1 + (R() - 0.5) * rough); now += d; wall += d / 1000; T += W.tick(); hand = helm(C, c, 0.5, 0); /* the thumb is read once a picture */ most = Math.max(most, P.run(T, () => drive(C, c, hand))); } return { wall, own: c.done, most }; };
-    const best = run(60); for (const [fps, rough] of [[8, 0], [20, 0], [60, 0.8], [10, 0.8]]) { const r = run(fps, rough), say = `${name} ${fps}: ${JSON.stringify(r)} against ${JSON.stringify(best)}`; assert.ok(r.own > 0, say); assert.ok(Math.abs(r.wall - r.own) < 0.02 * r.own + 0.15, 'its own time is the time on the wall. ' + say); if (!rough) assert.ok(Math.abs(r.own / best.own - 1) < 0.02, say); assert.ok(r.most <= 16, say); }
-  }
+test('the clock counts the wall, not the pictures', async () => {
+  const { createWall } = await import('../../web/sky/echo/games/clock.js');
+  for (const fps of [8, 20, 60]) { let now = 5000, T = 0; const W = createWall(undefined, () => now); W.tick(); for (let i = 0; i < fps * 30; i++) { now += 1000 / fps; T += W.tick(); } assert.ok(Math.abs(T - 30) < 1e-6, `${fps}: ${T}`); }
   let now = 0; const W = createWall(undefined, () => now); W.tick(); now = 60000; assert.equal(W.tick(), 0.25, 'a phone that was put away does not jump ahead');
 });

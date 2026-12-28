@@ -1,6 +1,7 @@
 // What the film of spell 64 (Starless Hour, finale_64.js) is drawn with: its own light on the one who casts it, eyes with real lids and a small galaxy in them, a silk
 // blindfold, hands near enough to fill the picture, and the skies: dusk, torn white, the wormhole, the black hole that bends the light of the stars, and the sphere.
 // Works for everybody who can be worn: the skin, the face and where the eyes are come from the figure itself (people.js: sight).
+import { splitOf } from './finale_pieces.js';
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { bytes } from '../fetch.js';
 import { NOISE } from './finale_stage.js';
@@ -183,7 +184,9 @@ void main(){
 #include <skinning_vertex>
 vH=0.;for(int i=0;i<4;i++)vH+=skinWeight[i]*is[int(skinIndex[i]+.5)];vec4 w=modelMatrix*vec4(transformed,1.);w.xyz+=away;vP=w.xyz;vN=normalize(mat3(modelMatrix)*objectNormal);gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader: `uniform float part,k,gone,t;uniform vec3 edge;varying float vH;varying vec3 vN,vP;${NOISE} void main(){if((vH>.5)!=(part>.5))discard;float g=n(vP*4.)*.7+n(vP*13.)*.3;if(g<gone)discard;vec3 E=normalize(cameraPosition-vP);float f=1.-abs(dot(normalize(vN),E)),seam=smoothstep(.10,.0,abs(vH-.5))*smoothstep(.2,.9,part>.5?-vN.y+.45:vN.y+.35);vec3 c=vec3(.001,.001,.004)+edge*(smoothstep(.80,1.,f)*.20*k+seam*seam*1.5*k)+edge*k*star(vP,9.,.95)*.9;c+=edge*2.*smoothstep(.10,.0,g-gone)*step(.001,gone);gl_FragColor=vec4(c,1.);${END}}` });
-export function cutout(B, name) {
+// The giant with its head apart. null: it has no bones to divide (the straw figures of the practice field), and the film goes on without that
+export const headOff = (B, id) => { const bones = B?.body?.form?.bones; return bones ? cutout(B, splitOf(id || '', bones).cut.find(c => c[0] === 'head')?.[1] || 'head') : null; };
+function cutout(B, name) {
   const F = B.body.form, bones = F.bones.map(b => [b[0], b[1]]), root = bones.findIndex(b => b[0] === name), under = i => { for (; i >= 0; i = bones[i][1]) if (i === root) return 1; return 0; }, is = new Float32Array(96); bones.forEach((_, i) => { if (i < 96) is[i] = root >= 0 ? under(i) : 0; });
   const src = B.body.mesh, make = part => { const m = new T.SkinnedMesh(src.geometry, cutPaint(part, is)); m.bindMode = src.bindMode; m.bind(src.skeleton, src.bindMatrix); m.frustumCulled = false; m.boundingSphere = new T.Sphere(V(), 1e3); m.matrixAutoUpdate = false; m.visible = false; return m; };
   const at = (n, out) => { const i = bones.findIndex(b => b[0] === n); if (i < 0) return null; const M = B.body.frame.boneMatrices, q = F.bones[i]; out.set(q[2], q[3], q[4]).applyMatrix4(MT.fromArray(M, i * 16)).applyMatrix4(src.matrixWorld); return out; }, MT = new T.Matrix4();
