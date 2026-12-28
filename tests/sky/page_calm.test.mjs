@@ -14,6 +14,11 @@ test('three ultimates wait: the button breathes, and the browser paints nothing 
     assert.equal(seen.full, 2); assert.equal(seen.run.filter(n => n === 'rt-burn3').length, 2, 'it does breathe');
     const cdp = await c.newCDPSession(p), ev = []; cdp.on('Tracing.dataCollected', e => ev.push(...e.value)); await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline'] } }); await p.evaluate(() => { document.querySelector('.rt-weapon').style.background = '#123'; }); await p.waitForTimeout(3000); const end = new Promise(r => cdp.once('Tracing.tracingComplete', r)); await cdp.send('Tracing.end'); await end;
     const n = ev.filter(e => e.name === 'Paint').length / 3; assert.ok(n > 0, 'the one change we made ourselves was seen'); assert.ok(n < 5, n.toFixed(0) + ' paints a second'); // it was 153 a second
+    const runs = how => p.evaluate(async how => { const r = document.querySelector('.sky'); r.className = 'sky is-touch is-playing rt-arms ' + how; await new Promise(q => setTimeout(q, 700)); return document.getAnimations().filter(a => a.playState === 'running').map(a => a.animationName || a.transitionProperty); }, how);
+    await p.evaluate(() => { document.querySelector('.sky').insertAdjacentHTML('beforeend', '<div class="sky-hint is-on" data-at="stick"><div class="sky-hint-in"><span class="sky-swipe"><i class="sky-i"></i></span></div></div>'); });
+    const fight = await runs('rt-live'); assert.ok(fight.includes('rt-burn3') && fight.includes('rt-walk') && fight.includes('sky-up'), 'in a fight they move: ' + fight); // else the next lines prove nothing
+    assert.deepEqual(await runs('rt-live rt-film'), [], 'nothing moves under the film of an ultimate'); assert.deepEqual((await runs('')).filter(n => n !== 'sky-up'), [], 'the fight is over: the hidden buttons stand still');
+    await p.evaluate(() => document.querySelector('.sky-hint').classList.remove('is-on')); assert.deepEqual(await runs(''), [], 'the hint has gone: its hand stands still');
   } finally { await b.close(); S.end(); }
 });
 test('standing still: the buttons are not written again, and the page hardly changes', { timeout: 200000 }, async () => {
