@@ -73,8 +73,9 @@ export function carrier(w) {
   return {
     update() {
       if (!low) return; if (!o) { find(); if (!o) return; } const c = w.camera, e = c.position;
-      if (++looked % 60 === 1) w.scene.traverse(q => { if (q.name === 'lt_head' && q !== head?.m && !others.has(q) && q.geometry.index) { const g = q.geometry, n = swap(q, coarse(g.attributes.position.array, whole(g), HEADNET)); others.set(q, n); q.geometry = n.mine; } }); // the turtles far out, a few dots high
-      if (head) { p.setFromMatrixPosition(head.m.skeleton.bones[5].matrixWorld); const g = p.distanceTo(e) > FARNET + 14 ? head.mine : head.old; if (head.m.geometry !== g) head.m.geometry = g; }
+      if (++looked % 60 === 1) w.scene.traverse(q => { if (q.name === 'lt_head' && !q.geometry.userData.spots && q !== head?.m && !others.has(q) && q.geometry.index) { const g = q.geometry, n = swap(q, coarse(g.attributes.position.array, whole(g), HEADNET)); others.set(q, n); q.geometry = n.mine; } }); // the turtles far out, a few dots high
+      let off = false; if (o.userData.stone && legs) { p.copy(e); o.worldToLocal(p); off = Math.hypot(p.x / 84, p.z / 64) > 1; const g = off ? legs.old : legs.mine; if (legs.m.geometry !== g) legs.m.geometry = g; } // the stone one: off the land you see its paws and its face, then its whole skin
+      if (head) { p.setFromMatrixPosition(head.m.skeleton.bones[5].matrixWorld); const g = !off && p.distanceTo(e) > FARNET + 14 ? head.mine : head.old; if (head.m.geometry !== g) head.m.geometry = g; }
       if (shell) { eye.setFromProjectionMatrix(pv.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let same = true, n = 0; for (const q of shell.cells) { const on = q.near === (Math.hypot(q.x - e.x, q.z - e.z) < FARNET) && eye.intersectsBox(q.box); if (on !== q.on) { q.on = on; same = false; } } if (same) return;
         const I = shell.mine.index; for (const q of shell.cells) if (q.on) { I.array.set(q.l, n); n += q.l.length; } I.clearUpdateRanges(); I.addUpdateRange(0, n); I.needsUpdate = true; shell.mine.setDrawRange(0, n); shell.m.visible = n > 0; }
     },
