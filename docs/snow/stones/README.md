@@ -16,4 +16,4 @@ Tones, dull tone, hum and crack are made by `art/sky/snow/stones_sound.py`; her 
 
 ![Round three: the middle stone sings](place.jpg)
 
-`stones.mp4`: the whole thing with sound, tier low, 844 x 390. The sound is laid under it from the list of what the page played.
+`stones.mp4`: half a minute with sound, tier low, 844 x 390 (the first line, then the last one and the hug; the middle is cut out). The sound is laid under it from the list of what the page played.
