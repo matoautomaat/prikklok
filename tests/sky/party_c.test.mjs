@@ -41,9 +41,18 @@ test('race: at the gate of the parcels; everybody stays on the road, the strips 
   const c = race.start(1, 2); Object.assign(c.p[0], { x: -2, z: 4, a: Math.PI / 2 }); Object.assign(c.p[1], { x: -0.3, z: 4 }); for (let k = 0; k < 6; k++) advance(race, c, i => (i ? NO : { ...NO, x: 1, tap: !k }), none); assert.ok(c.p[1].h > 0 && !c.p[0].h);
   const z = race.start(1, 2), [x, y] = race.spot(...race.STRIPS[0]); Object.assign(z.p[0], { x, z: y }); advance(race, z, still, none); assert.ok(z.z[0] > 0);
 });
-test('bell and race too, though not on the wheel: an instrument of their own and near misses, and nothing is heard twice', async () => {
+test('bell, race and wake too, though not on the wheel: an instrument of their own and near misses, and nothing is heard twice', async () => {
   const { FX, CLOSE, createFx } = await import('../../web/sky/echo/party/fx.js'), { MORE } = await import('../../web/sky/echo/party/list.js'), { TUNES } = await import('../../web/sky/echo/party/sound.js'), { news } = await import('../../web/sky/echo/party/show.js');
   for (const g in MORE) { assert.ok(FX[g] && CLOSE[g] && TUNES[g], g); const G = await import(`../../web/sky/echo/party/rules/${g}.js`); let n = 0;
     for (let k = 0; k < 12; k++) { const F = createFx({ tone() {}, hiss() {} }, g), s = G.start(k * 77 + 5, 4), done = new Set(), last = new Map(); let heard = 0; while (!s.over) { advance(G, s, still, [1, 1, 1, 1]); for (const [t, w, i, x, z] of s.ev) { if (news(last, w + i, t)) heard++; const id = [t, w, i, x, z].join(); if (done.has(id)) continue; done.add(id); if (F.hear(w, i, 0, x, z, s, t)) n++; } F.after(s); } assert.ok(heard > 5 && heard <= done.size); }
     assert.ok(n >= 6 && n < 360, `${g}: ${n / 12} a game`); }
+});
+test('wake: two in a boat with one oar each; one oar turns, two together go straight and further; both get the lantern; fair', async () => {
+  const wake = await import('../../web/sky/echo/party/rules/wake.js'), { write, read } = await import('../../web/sky/echo/party/match.js'), alone = () => { const s = wake.start(1, 4); s.q = []; s.w[0] = [0, 0, 0, 0, 0, 0]; s.w[1] = [5, 0, 0, 0, 0, 0]; return s; };
+  const row = who => { const s = alone(); for (let k = 0; k < 12; k++) { s.q = []; advance(wake, s, i => (who.includes(i) && !k ? TAP : NO), none); } return s; }, l = row([0]), r = row([1]), b = row([0, 1]);
+  assert.ok(l.w[0][4] < -0.2 && r.w[0][4] > 0.2 && Math.abs(b.w[0][4]) < 1e-6); assert.ok(b.w[0][1] > l.w[0][1] * 2.2, 'together goes more than twice as far'); assert.equal(row([]).w[0][1], 0);
+  const g = alone(); g.q = [[0, 0.5, 1, 0]]; advance(wake, g, still, none); assert.deepEqual(g.pts, [3, 3, 0, 0]);
+  const whole = (seed, n, bots) => { const s = wake.start(seed, n); while (!s.over) { advance(wake, s, still, bots); const w = write(s); assert.ok(w.length < 1500); if (s.t % 50 === 0) assert.ok(read(w, s)); for (const o of s.w) assert.ok(H(o[0], o[1]) <= wake.R - wake.SHIP + 0.6); } assert.equal(s.t, wake.secs * 30); return s; };
+  for (const n of [2, 3, 4]) for (let k = 0; k < 6; k++) { const a = whole(k * 91, n, [1, 1, 1, 1]); assert.deepEqual(a, whole(k * 91, n, [1, 1, 1, 1])); assert.ok(Math.min(...a.pts) > 8, a.pts.join()); }
+  let won = 0; for (let k = 0; k < 60; k++) { const s = whole(k * 1237 + 5, 4, [1, 1, 1, 1]); assert.equal(s.pts[0], s.pts[1]); if (s.pts[0] > s.pts[2]) won++; } assert.ok(won > 16 && won < 44, `${won}`); const lazy = whole(4, 4, [0, 1, 1, 1]); assert.ok(lazy.pts[0] < lazy.pts[2], 'who never rows does not win');
 });

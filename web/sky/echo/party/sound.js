@@ -4,7 +4,7 @@ const hz = m => 440 * 2 ** ((m - 69) / 12), PENTA = [0, 2, 4, 7, 9];
 export const TUNES = { plaza: ['0.2.4.5.7.5.4.2.', 62, 116], steamer: ['4.42.024.5.4.2..', 62, 132], pond: ['7.5.4.527.5.2.0.', 60, 126], fizz: ['0202535.7575420.', 57, 142], sleep: ['0...2..4..2.0...', 55, 92],
   wok: ['0.02.4420.24.720', 59, 138], cloud: ['7..5..4.2..4..5.', 64, 104], photo: ['4.4.5.7.4.2.0.2.', 65, 124], count: ['0.0.2.4.7.7.5.42', 60, 146], tiles: ['4.2.0.2.4.5.7.25', 58, 120],
   duck: ['0.0420.0.0475.42', 55, 148], train: ['0.4.2.4.5.4.2.0.', 62, 128], cups: ['0.4.7.4.5.4.2.4.', 65, 136],
-  pearl: ['0.4.2.5.4.7.5.2.', 64, 124], ride: ['00.20.4.55.42.0.', 58, 146], night: ['4...7.5.4...2.0.', 60, 104], bell: ['0.0.4.4.5.5.4...', 65, 128], race: ['0245.542.7.5.420', 60, 150] };
+  pearl: ['0.4.2.5.4.7.5.2.', 64, 124], ride: ['00.20.4.55.42.0.', 58, 146], night: ['4...7.5.4...2.0.', 60, 104], bell: ['0.0.4.4.5.5.4...', 65, 128], race: ['0245.542.7.5.420', 60, 150], wake: ['0..42..45..42.0.', 62, 122] };
 // how loud: far enough under every sound of the game, and each tune a little louder or softer so that they all feel the same (measured: tests/sky/tools/party-tunes.cjs). The music switch is behind it (the bus "mus")
 const LEVEL = 0.44, EVEN = { fizz: 0.93, sleep: 1.17, wok: 0.96, cups: 0.98, night: 1.07, race: 0.96 };
 export function createSound(X) {

@@ -1,6 +1,7 @@
 // PARTY PLAZA: every game sounds like what it is made of. The pictures ask for the same few words (gold, pop, bonk); here each game plays them on its own instrument, and says "just!" or "nearly!" by itself.
 //   const F = createFx(sound, 'duck')   F.gold() F.pop(n) F.bonk() F.near() F.whose(mine)   F.hear(event, seat, mine, x, z, s, t): was that close for you?
 // All of it is worked out on the spot out of sines, triangles and noise: no recordings. tests/sky/tools/party-sounds.cjs measures it.
+import { boat } from './rules/wake.js';
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 // one note: [how many times the ground tone, how loud, how long]; soft: how it begins
 const WOOD = { n: [[1, 0.24, 0.26], [3.93, 0.07, 0.07]] }, BELL = { n: [[1, 0.17, 0.75], [2.76, 0.06, 0.4], [5.4, 0.025, 0.2]] }, GLASS = { n: [[1, 0.16, 0.6], [2, 0.07, 0.45], [4.02, 0.02, 0.2]] }, PLUCK = { n: [[1, 0.2, 0.34], [2, 0.08, 0.2], [3, 0.03, 0.12]], type: 'triangle' },
@@ -24,6 +25,7 @@ export const FX = {
   night: { play: BELL, key: 78, win: [0, 4, 9, 12], fast: 0.1, low: [200, 80], dust: [2800, 700, 0.16, 0.16] }, // small bells and fire
   bell: { play: PLUCK, key: 74, win: [0, 4, 7, 12], fast: 0.05, low: [210, 90], dust: [1300, 400, 0.1, 0.2] }, // a tight rope
   race: { play: WOOD, key: 76, win: [0, 7, 12, 19], fast: 0.05, low: [260, 95], dust: [1800, 600, 0.08, 0.2] }, // shells and wheels
+  wake: { play: DROP, key: 77, win: [0, 5, 7, 12], fast: 0.07, low: [180, 75], dust: [1200, 380, 0.16, 0.2] }, // oars and water
 };
 const far = (a, x, z) => Math.hypot(a.x - x, a.z - z);
 // when it was close for you: you were just safe, or just too late
@@ -37,6 +39,7 @@ export const CLOSE = {
   pearl: (k, i, me, x, z, s) => k === 'pull' && i !== me && s.q.some(q => q[5] === me) && far(s.p[me], x, z) > 4.3 && far(s.p[me], x, z) < 6, // just out of reach with your pearls
   ride: (k, i, me) => k === 'over' && i === me, night: (k, i, me, x, z, s) => k === 'blow' && Math.abs(x ? s.p[me].x - x : s.p[me].z - z) < 2.2, // over the beast; the wind goes past you
   bell: (k, i, me) => k === 'trip' && Math.abs(i - me) === 1, race: (k, i, me, x, z, s) => k === 'bonk' && i !== me && !s.p[me].h && far(s.p[me], x, z) < 2.6, // right beside you
+  wake: (k, i, me, x, z, s) => (k === 'get' || k === 'gold') && boat(s.n, i) !== boat(s.n, me) && far(s.p[me], x, z) < 2.6, // the other boat was just before you
 };
 export function createFx(S, g) {
   const Q = FX[g] || FX.steamer, I = Q.play; let loud = 1, was = { w: -1 }, last = -99;
