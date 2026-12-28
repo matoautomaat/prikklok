@@ -48,7 +48,7 @@ export function createWatch({ root, zh = false, C, cam, me, friends = () => null
   function step(dt, near = null) {
     if (near) at(near); const mine = own(); for (const id of new Set([...pack()?.parts.values() || []].map(q => q.id))) at(id);
     for (const [id, b] of all) {
-      const won = pack()?.fallen?.get(id); if (won) { pack().fallen.delete(id); joint?.late(id, won.hunt); b.n = 0; b.seen.clear(); b.by = ''; b.q = NEW; tickets?.again?.(id); if (on?.id === id && !on.end) on.end = SEEN; continue; } // a friend beat it: it is down for you too, and who struck it is paid
+      const won = pack()?.fallen?.get(id); if (won) { pack().fallen.delete(id); joint?.late(id, won.hunt, true); b.n = 0; b.seen.clear(); b.by = ''; b.q = NEW; tickets?.again?.(id); if (on?.id === id && !on.end) on.end = SEEN; continue; } // a friend beat it: it is down for you too, and who struck it is paid
       const l = fight(id); if (!l.length && b.by && !b.q) joint?.late(id, b.by); /* he stopped and the last word did not come: was it a win, then with this ticket */ for (const [who, s] of b.seen) if (s.live && !l.some(q => q.who === who)) { s.live = false; s.n++; } // he fell, or he left
       for (const q of l) { const s = b.seen.get(q.who); if (s) s.live = true; else b.seen.set(q.who, { n: 0, name: q.name, live: true }); if (q.hunt) b.by = q.hunt; }
       if (l.length) { b.q = 0; b.over = false; } else if (!b.n && !b.seen.size) { b.q = 0; continue; } /* a page that just opened has seen nothing and says nothing about it */ else b.q += dt;

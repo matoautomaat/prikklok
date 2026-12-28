@@ -47,6 +47,7 @@ export function stateOf(F, id) {
   return out;
 }
 
+export const put = (e, name, v) => { if (e.classList.contains(name) !== v) e.classList.toggle(name, v); }; // only when it changes: a class written again counts as a change of the page, and this is asked for every picture
 // root: the whole game (sizes and which hand plays); parent: where the buttons go
 export function createDiamond({ root, parent = root, word, zh = false, settings = {}, touch = () => root.classList.contains('is-touch') }) {
   const box = document.createElement('div');
@@ -91,7 +92,14 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
     if (!v && pause > 0) dodge.animate?.([{ filter: 'brightness(1.9)', scale: settings.reduced ? '1' : '1.12' }, { filter: 'brightness(1)', scale: '1' }], 260); // you can again
     pause = v; dodge.classList.toggle('is-wait', v > 0); dodge.classList.toggle('has-ring', v > 0); dodge.style.setProperty('--ring', 100 - v);
   }
+  // Saving the battery: star and glow go along with the picture of the game (30 a second) and not with the glass (60), so the glass rests in between. They look the same.
+  let lit = 0; const MOVES = ['rt-walk', 'rt-burn3', 'rt-told'];
+  function along() {
+    const now = performance.now(), d = Math.min(100, lit ? now - lit : 0); lit = now; if (!root.classList.contains('is-saving') || !box.getAnimations) return;
+    for (const a of box.getAnimations({ subtree: true })) if (MOVES.includes(a.animationName) && a.playState === 'paused') a.currentTime = (a.currentTime || 0) + d;
+  }
   function update(F, events) {
+    along();
     rests(pauseOf(F));
     ids.forEach((id, i) => {
       const b = spells[i], q = stateOf(F, id), full = !q.shut && (q.full >= 1 || q.held);
@@ -111,12 +119,12 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
     for (const e of events) if (e.type === 'spent') shake(dodge); else if (e.type === 'short') { const i = ids.indexOf(e.skill); if (i >= 0) { shake(spells[i]); if (e.why === 'short') arcs[i]?.missing(); } }
     // Nobody left to fight: a moment later the spells go back.
     calm = F.enemies.some(q => q.hp > 0 && q.side !== 'friend') ? 0 : calm + 1;
-    box.classList.toggle('is-open', calm < FOLD);
+    put(box, 'is-open', calm < FOLD);
   }
   return {
     el: box, size, begin, hold, update, shake: i => shake(spells[i]),
     // on: the open field; calm: nothing to fight here, or something peaceful to do and no wild animal within your blow
-    rest(on, calmNow = false, pauseNow = 0) { const foe = on && !calmNow; box.classList.remove('is-open'); box.classList.toggle('is-ready', foe); root.classList.toggle('rt-foe', foe); if (foe) rests(pauseNow); },
+    rest(on, calmNow = false, pauseNow = 0) { const foe = !!on && !calmNow; put(box, 'is-open', false); put(box, 'is-ready', foe); put(root, 'rt-foe', foe); if (foe) rests(pauseNow); },
     end() { box.classList.remove('is-open'); },
     dispose() { root.classList.remove('rt-foe'); root.style.removeProperty('--rs'); root.style.removeProperty('--ra'); box.remove(); },
   };

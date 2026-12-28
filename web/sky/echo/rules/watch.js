@@ -5,7 +5,7 @@
 // says it with the question for the next ticket (`over`). A page that lies there wins another try, never a reward: what is paid is decided in shared.js.
 // Only fetched when somebody has fallen beside a friend: the first picture does without.
 export const FALLS = 2; // so many falls, and you watch. The one number: the page takes it from here too (combat/watch.js)
-export const KEEP = 18e5; // ms: a battle nobody has said a word about for so long is over
+export const KEEP = 15e5; // ms: a battle nobody has said a word about for so long is over
 const TICKET = /^[a-z0-9][a-z0-9-]{1,59}$/i, of = (p, id, now) => p.falls?.find(q => q.id === id && !q.over && now - q.at < KEEP);
 export const fallsOf = (p, id, now) => of(p, id, now)?.n || 0;
 export const mustWatch = (p, id, now) => fallsOf(p, id, now) >= FALLS;

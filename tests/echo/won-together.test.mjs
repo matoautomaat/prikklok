@@ -110,3 +110,26 @@ test('you fell beside him, beat the other one of the pack yourself later, and on
   const p = G.of('b'), h = p.near.find(q => q.id === b.hunt); Object.assign(h.held.r, { result: 'lose', struck: [Y] }); h.claims[Y] = A.hunt; h.dead = [Y]; p.gone.push(Y); felled(p, 'next', G.now + 200000, 1800, [Y]); felled(G.of('a'), A.hunt, b.open.at, 3600, [X, Y]); G.now += 300000; // the next fight, in which Y fell and was paid; then his win
   const o = await G.run('b', 'huntEnd', { hunt: b.hunt, ask: true }); assert.deepEqual(o.fallen.map(q => q.id), [X]); assert.ok(p.gone.includes(Y) || G.of('b').gone.includes(Y)); G.a.close(); G.b.close();
 });
+test('three at one animal: a fells it, b and c struck it and are paid once each by their own level, also when c only heard it from b, in whatever order the three come in', async () => {
+  for (const order of ['abc', 'acb', 'bac', 'bca', 'cab', 'cba']) for (const from of ['a', 'b']) {
+    const G = await world({ a: 40, b: 12, c: 14 }), at = spot(G.now), id = at.list[0].id, T = {}, D = {}; for (const k of 'abc') T[k] = await ask(G, k, at); for (const k of 'abc') D[k] = begin(G, k, T[k], at);
+    for (const k of 'bc') { strike(D[k], () => D[k].struck.has(id)); assert.ok(D[k].struck.has(id)); assert.equal(D[k].F.result, null); } assert.equal(strike(D.a), 'win'); D.b.heard(0, id, T.a.hunt); D.b.step({}); D.c.heard(0, id, T[from].hunt); D.c.step({}); G.now += 60000;
+    const xp = Object.fromEntries([...'abc'].map(k => [k, G.of(k).hero.xp + G.of(k).hero.level * 1e6])), sum = k => G.of(k).hero.xp + G.of(k).hero.level * 1e6;
+    for (const k of order) await G.run(k, 'huntEnd', { hunt: D[k].hunt, open: D[k].open, ...(Object.keys(D[k].claims).length && { together: D[k].claims }), tape: D[k].tape() });
+    for (let i = 0; i < 3; i++) for (const k of 'cb') { G.now += 1500; await G.run(k, 'huntEnd', { hunt: D[k].hunt, ask: true }); }
+    const say = `${order}, c heard it from ${from}: `; for (const k of 'abc') { assert.ok(sum(k) > xp[k], say + k + ' is paid ' + JSON.stringify(G.of(k).near.find(q => q.id === D[k].hunt))); assert.ok(G.of(k).gone.includes(id), say + k); assert.equal(G.of(k).hero.wins, 10, say + k + ' once'); }
+    const was = [...'abc'].map(k => purse(G.of(k))); for (const k of 'abc') { await G.run(k, 'hello'); await G.run(k, 'huntEnd', { hunt: D[k].hunt, ask: true }); } assert.deepEqual([...'abc'].map(k => purse(G.of(k))), was, say + 'never twice'); for (const k of 'abc') G[k].close();
+  }
+});
+test('three at one pack, each heard one of them in a roundabout way: no circle of waiting, all three are paid once for all of it, in whatever order they come in', async () => {
+  for (const order of ['abc', 'acb', 'bac', 'bca', 'cab', 'cba']) {
+    const G = await world({ a: 60, b: 60, c: 60 }), at = spot(G.now, 3), ids = at.list.map(q => q.id), T = {}, D = {}, dead = k => D[k].F.enemies.filter(e => !(e.hp > 0)).map(e => e.id); for (const k of 'abc') T[k] = await ask(G, k, at); for (const k of 'abc') D[k] = begin(G, k, T[k], at);
+    const hear = (k, id, from) => { D[k].heard(D[k].F.enemies.findIndex(e => e.id === id), id, T[from].hunt); D[k].step({}); assert.ok(dead(k).includes(id)); };
+    strike(D.a, () => D.a.struck.size > 0); assert.equal(dead('a').length, 0); strike(D.c, () => dead('c').length === 1); const [X] = dead('c'); hear('a', X, 'c'); hear('b', X, 'a'); // c fells X, b knows it from a
+    strike(D.b, () => dead('b').length === 2); const Y = dead('b').find(id => id !== X); hear('a', Y, 'b'); hear('c', Y, 'a'); // b fells Y, c knows it from a
+    strike(D.c); for (const id of ids) if (id !== X && id !== Y) { hear('a', id, 'c'); hear('b', id, 'c'); } for (const k of 'abc') assert.equal(D[k].F.result, 'win'); G.now += 90000;
+    const paid = { a: [], b: [], c: [] }, send = async (k, more) => { const o = await G.run(k, 'huntEnd', { hunt: D[k].hunt, ...more }); if (!o.wait && !o.again) paid[k].push(...o.fallen.map(q => q.id)); };
+    for (const k of order) await send(k, { open: D[k].open, together: D[k].claims, tape: D[k].tape() }); for (let i = 0; i < 4; i++) for (const k of order) { G.now += 1500; await send(k, { ask: true }); }
+    for (const k of 'abc') { assert.deepEqual(paid[k].sort(), [...ids].sort(), order + ': ' + k); assert.ok(ids.every(id => G.of(k).gone.includes(id)), order + ': ' + k); G[k].close(); }
+  }
+});

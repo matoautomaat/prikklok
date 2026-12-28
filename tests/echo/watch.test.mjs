@@ -13,9 +13,10 @@ import { lairSpot } from '../../web/sky/combat/profile_open.js';
 import { serverEngine } from '../../web/sky/combat/profile_server.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { createWatch, QUIET, OUT, NEW, lineOf } from '../../web/sky/combat/watch.js';
-import { createTogether } from '../../web/sky/combat/won_together.js';
+import { createTogether, settled, ASK, RING } from '../../web/sky/combat/won_together.js';
 import { createPack } from '../../web/sky/echo/mates_pack.js';
 import { createTickets } from '../../web/sky/combat/tickets.js';
+import { createAlong } from '../../web/sky/echo/mates_along.js';
 import { createLair } from '../../web/sky/combat/lair.js';
 
 const C = makeCourse(), T0 = 1760000000000, id = 'nian', g = C.guards.find(q => q.id === id), copy = o => JSON.parse(JSON.stringify(o)); C.late();
@@ -101,5 +102,10 @@ test('a page that was opened again hears it from the service, and no way in is l
   const p = { x: 0, y: 0, z: 0 }, land = { body: () => ({}), lent: () => ({}), bowed: () => false, awake: () => true, heard: () => true, notice() {}, calm() {} }, G1 = { id, giant: true, x: 0, y: 0, z: 0, yaw: 0, stand: { x: 0, y: 0, z: 9, yaw: 0 }, r: 12, team: [[id, 20]] }; let out = true;
   const L = createLair({ C: { guards: [G1] }, p, land: () => land, tickets: { why: () => '', get: () => ({}), want() { assert.ok(!out); } }, hero: () => ({ level: 30 }), sees: () => true, reach: () => 3, clock: () => 0, friend: () => true, out: () => out }); Object.assign(p, { x: L.all[0].at.x, z: L.all[0].at.z + 1 }); for (let i = 0; i < 50; i++) assert.equal(L.update(.1, true), null); assert.deepEqual([L.near(true), L.hand(), L.about()], [null, null, id]); out = false; assert.ok(L.hand());
   code = ''; k.again(id); k.want(id, [id], 0); await nap(); assert.equal(sent.length, 2, 'at once'); assert.equal(sent[1].over, true); assert.ok(k.get([id], 0));
+});
+test('who waits asks once more as soon as the page sees the friend win, not only at the next long turn; and never more than once for that', async () => {
+  let T = 0, win = 40000; const at = [], more = Object.assign(() => ({}), { rung: () => T >= win }), nap = async ms => { T += ms; }, store = { do: async () => { at.push(T); return T > win ? { won: true } : { wait: true }; } };
+  const a = await settled(store, 'h', { wait: true }, nap, more); assert.ok(a.won); assert.ok(at.at(-1) - win <= RING + 500, String(at.at(-1) - win)); const slowly = []; T = 0; const s2 = { do: async () => { slowly.push(T); return T > 90000 ? {} : { wait: true }; } }; await settled(s2, 'h', { wait: true }, nap, more); const plain = []; T = 0; await settled({ do: async () => { plain.push(T); return T > 90000 ? {} : { wait: true }; } }, 'h', { wait: true }, nap); assert.ok(slowly.length <= plain.length + 1); assert.ok(ASK.at(-1) > 10 * RING);
+  const A = createAlong(), J = createTogether({ friends: () => ({ along: A, pack: createPack() }) }), e = { id: 'w1', hp: 5 }, F = { enemies: [e], primary: e }, f = o => ({ kind: 'wild', n: 1, over: null, hunt: 'open-x', foes: [{ id: 'w1', seen: true, life: .5 }], ...o }); A.own(F); A.hear('b', 'Bo', f()); A.own(F); const out = J.beside({ struck: new Set(['w1']), open: { animals: [{ id: 'w1' }] } }, F); assert.deepEqual(out, { w1: 'open-x' }); A.own(null); assert.equal(out.rung(), false); A.hear('b', 'Bo', f({ over: 'win' })); A.own(null); assert.equal(out.rung(), true);
 });
 test('the words are there in English and Chinese, short enough for a phone', () => { for (const w of ['once', 'on', 'wait', 'over', 'leave', 'next']) for (const zh of [false, true]) { const s = lineOf(w, zh, 'Bo'); assert.ok(s && !s.includes('{') && s.length <= 48, s); assert.equal(/[一-鿿]/.test(s), zh); } });

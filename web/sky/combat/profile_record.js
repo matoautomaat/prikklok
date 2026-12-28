@@ -58,7 +58,7 @@ function record(store, path, hunt, open, had) {
   // The store keeps the whole recording on the phone until the service has answered, and cuts a long one in parts.
   // beside: you fell, and friends still fight it (TOGETHER)
   function finish(beside = null, by = null) { // by: WATCH, the ticket of a friend beside whom you fell
-    if (pending) return pending; const was = JSON.stringify(beside), more = beside && (() => (JSON.stringify(beside) === was ? {} : theirs(beside)));
+    if (pending) return pending; const was = JSON.stringify(beside), more = beside && (() => (JSON.stringify(beside) === was ? {} : theirs(beside))); if (more) more.rung = () => !!beside.rung?.();
     posted = true; pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), ...(F.horde?.ticket ? { picks: F.picks } : {}), ...(rid ? { rid } : {}), ...theirs(beside), ...(by && { beside: by }), tape: recording.encode() }).then(a => a?.wait ? settled(store, hunt, a, undefined, more) : a).catch(error => { pending = null; throw error; });
     if (F.result && !F.horde?.ticket) sent(store, pending, hunt, had, left); // CARRY
     return pending;

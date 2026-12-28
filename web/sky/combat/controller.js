@@ -43,12 +43,13 @@ export function createController({ root, input, cam, settings, skills, fight, av
   const skillOf = k => k.startsWith('skill') ? skills()[+k.slice(-1)] || 0 : 0;
   // The first blow in the open. start() gives an answer at once and puts this press on the recording itself.
   const open = () => { if (available() && !paused()) start(); };
+  const early = new Map(); // a thumb or key that lay on the weapon before the fight began. The beginning wipes the hands (reset); read() takes these over, or whoever holds strikes once and then stands still
   const foe = () => root.classList.contains('rt-foe'); // the big button is the weapon already
   function press(key, src, e) {
     if (pressed.has(src)) return;
     if (key === 'big') key = fight()?.hero.hover > 0 ? 'jump' : 'attack'; // the space bar is the big button
     if (!enabled()) {
-      if (key === 'attack') open(); else if (key === 'dodge' && available()) roll();
+      if (key === 'attack') { early.set(src, { x: e?.clientX, y: e?.clientY, at: e?.timeStamp, mouse: e?.pointerType === 'mouse' }); open(); } else if (key === 'dodge' && available()) roll();
       return;
     }
     const skill = skillOf(key), tap = { key, skill, x: e?.clientX, y: e?.clientY, at: e?.timeStamp, aim: undefined, cancel: false, elapsed: 0, mouse: e?.pointerType === 'mouse' };
@@ -59,7 +60,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
     if (!e || !skill) { tap.sent = true; if (key !== 'down') queue(key, undefined, tap); }
   }
   function release(src, cancelled = false, e = null) {
-    const tap = pressed.get(src); if (!tap) return;
+    early.delete(src); const tap = pressed.get(src); if (!tap) return;
     pressed.delete(src);
     const i = pending.findIndex(a => a.tap === tap);
     if (tap.key === 'attack' && tap.x != null) {
@@ -91,7 +92,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
     if (available() && ['KeyK', 'KeyI'].includes(e.code)) { stop(e); if (!e.repeat) menu(e.code === 'KeyK' ? 'skills' : 'gear'); return; }
     if (!enabled()) {
       const k = keys[e.code], side = foe() && available();
-      if (e.code === 'KeyJ' && !e.repeat) open(); else if (side && (k === 'big' || k === 'dodge')) { stop(e); if (!e.repeat) press(k, e.code); }
+      if (e.code === 'KeyJ' && !e.repeat) press('attack', e.code); else if (side && (k === 'big' || k === 'dodge')) { stop(e); if (!e.repeat) press(k, e.code); }
       return;
     }
     if (e.code === 'Escape' || e.code === 'KeyP') { stop(e); if (!e.repeat) back(); return; }
@@ -136,7 +137,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
     if (meaning(dx, dy, ms, g.left) === 'tap') { const id = pick(e.clientX, e.clientY); if (id != null) { want = id; tries = 0; } }
   }
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) listen(win, k, e => lift(e, k !== 'pointerup'), true);
-  listen(win, 'blur', reset);
+  listen(win, 'blur', () => { early.clear(); reset(); });
   // Which hands play now: the corner of a button shows the key of the controller or of the keyboard.
   const hand = on => root.classList.toggle('is-pad', on);
   const device = () => {
@@ -161,6 +162,8 @@ export function createController({ root, input, cam, settings, skills, fight, av
     poll();
     const out = { assist: settings.assist, held: 0 };
     if (!enabled()) { reset(); return out; }
+    for (const [src, q] of early) if (!pressed.has(src)) pressed.set(src, { ...q, key: 'attack', skill: 0, aim: undefined, cancel: false, elapsed: 0, sent: true, again: true });
+    early.clear();
     let aiming = null;
     const air = fight().hero.hover > 0;
     for (const [src, t] of pressed) {
@@ -217,6 +220,6 @@ export function createController({ root, input, cam, settings, skills, fight, av
     get holding() { for (const t of pressed.values()) if (!t.cancel) return true; return false; }, // a finger that lies still on a button is a hand on the game too
     escape: () => queue('escape'),
     strike: () => queue('attack'), // the press that began the fight is its first blow
-    dispose() { reset(); for (const f of off) f(); },
+    dispose() { early.clear(); reset(); for (const f of off) f(); },
   };
 }

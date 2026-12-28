@@ -178,7 +178,7 @@ async function settleOpen(x, h, held, close, { fresh, giantResult }) {
   const { p, now } = x, { open, unchecked } = held, hunt = h.id, big = h.animals[0].boss, asked = open.animals.map(a => a.id), first = h.animals.find(w => w.id === asked[0]);
   const { felled, judge } = await shared(), theirs = (held.r.shared || []).map(q => q.id).filter(id => id !== 'echo'), J = await judge({ ...x, trust: h.trust, battle: big && p.falls ? (await falls()).inBattle(p, big, hunt) : 0 }, h, { r: held.r, open, big });
   if (J.wait) {
-    felled(p, hunt, open.at, held.r.tick, J.sure, [], {}, J.maybe); // what fell by your own hand is true already, also for the friend who waits for you
+    felled(p, hunt, open.at, held.r.tick, J.sure, [], J.roots, J.maybe); // what fell by your own hand is true already, also for the friend who waits for you
     if (!h.held) {
       h.held = held; delete h.parts; delete h.sent;
       if (!big && theirs.length) { p.gone = fresh([...p.gone, ...held.r.fallen], now); x.part('gone'); }
