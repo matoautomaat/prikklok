@@ -293,28 +293,21 @@ const SPOILS = { raijin: 'thunder', nian: 'infernal', krakel: 'moon', diepbek: '
 const SPOIL_OF = Object.fromEntries(Object.entries(SPOILS).map(([boss, id]) => [id, boss]));
 const RARE = ['echo', 'blood', 'phoenix', 'comet'];
 const pools = TIERS.map((_, i) => Object.keys(ITEMS).filter(id => ITEMS[id].rarity === i && !ITEMS[id].perk && ITEMS[id].slot !== 'cloak'));
-// Who drops what (the owner, 25-12). An ordinary animal: now and then something green, never better. A difficult one: more often, and from blue up.
-// A giant: always, from the high kinds. Your very first win gives something green for certain.
-export const DROP = { normal: 1 / 6, hard: 1 / 3 };
-export const EASY = 12; // so far below you nothing is difficult: green at the best, and one dust
-export const HARD = 17; // from this level, and every old one (elder), an animal is difficult
-export const isHard = w => !!w && (!!w.elder || w.level >= HARD);
-const drops = (h, boss, hard, roll) => !!boss || h.wins <= 1 || roll() < (hard ? DROP.hard : DROP.normal);
-function loot(h, boss, hard, roll) {
+// Who drops what (the owner, 28-12): only a giant leaves weapons and gear, always, from the high kinds. Every other animal gives XP and dust.
+export const EASY = 12; // so far below you a win is only one dust
+function loot(h, boss, roll) {
   const pick = list => list[Math.floor(roll() * list.length)];
   if (SPOILS[boss] && !h.bosses[boss]) return SPOILS[boss];
   const miss = list => list.filter(id => !h.bag.includes(id)), fresh = list => { const l = miss(list); return l.length ? l : list; };
   const wish = list => list.includes(h.goal) && !h.bag.includes(h.goal) ? (roll(), h.goal) : null; // what you work towards goes first in its own kind
-  if (!boss && !hard) return wish(pools[1]) ?? pick(miss(pools[1]).length || !miss(pools[0]).length ? fresh(pools[1]) : fresh(pools[0])); // everything green you have already: then the plain ones you miss
-  if (roll() < (boss ? 0.35 : 0.045)) return wish(RARE) ?? pick(fresh(RARE)); // a rare one you miss before one you have, as with all others
-  const r = roll(), grade = r < 0.01 ? 6 : r < 0.03 ? 5 : r < 0.1 ? 4 : r < 0.35 ? 3 : 2;
-  const pool = pools[Math.max(grade, boss ? 4 : 0)];
+  if (roll() < 0.35) return wish(RARE) ?? pick(fresh(RARE)); // a rare one you miss before one you have, as with all others
+  const r = roll(), pool = pools[r < 0.01 ? 6 : r < 0.03 ? 5 : 4];
   return wish(pool) ?? pick(fresh(pool));
 }
 // Called once, only after the outcome and casts have been recomputed from the fight.
 // plain: a fight from before an update that nobody can recompute: experience, no equipment.
-export function reward(h, { boss, level, hard = false, casts, reactions, plain, xp, more = 0 }, roll) { // xp: counted already, one of several beaten together (fallenXP)
-  const far = !boss && h.level - level >= EASY; if (far) hard = false;
+export function reward(h, { boss, level, casts, reactions, plain, xp, more = 0 }, roll) { // xp: counted already, one of several beaten together (fallenXP)
+  const far = !boss && h.level - level >= EASY;
   const out = { heroXP: xp ?? worthOf({ level, boss, mine: h.level }) };
   const was = h.level; // before this win
   Object.assign(out, gain(h, out.heroXP));
@@ -331,7 +324,7 @@ export function reward(h, { boss, level, hard = false, casts, reactions, plain, 
   if (mastery.length) out.mastery = mastery;
   let dust = 0; // all of this win together
   if (!plain) {
-    const wish = h.goal, thing = drops(h, boss, hard, roll) ? give(h, loot(h, boss, hard, roll)) : null;
+    const wish = h.goal, thing = boss ? give(h, loot(h, boss, roll)) : null;
     h.dust += dust = SPOILS[boss] && !h.bosses[boss] ? 0 : far ? 1 : winDust(level, was, boss, more); // the first time a giant gives its own thing, that is the gift
     if (thing) out.gained = [...(out.gained || []), thing];
     // loot is what a page from before shows as a new thing. A double is no new thing, so that page hears nothing of it.
