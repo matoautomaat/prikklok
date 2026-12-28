@@ -72,7 +72,17 @@ export function makeDb(sql) {
           select a.w from public.echo_players p
             cross join lateral jsonb_array_elements(case when jsonb_typeof(p.data->'near') = 'array' then p.data->'near' else '[]'::jsonb end) as h(t)
             cross join lateral jsonb_array_elements(case when jsonb_typeof(h.t->'animals') = 'array' then h.t->'animals' else '[]'::jsonb end) as a(w)
-           where p.staff_id <> ${staff} and p.updated_at > now() - interval '15 minutes' and h.t->'out' is null and a.w->>'id' = any (string_to_array(${ids.join(',')}, ',')) limit 20`).map(r => r.w),
+           where p.staff_id <> ${staff} and p.updated_at > now() - interval '15 minutes' and h.t->'out' is null and h.t->'held' is null and a.w->>'id' = any (string_to_array(${ids.join(',')}, ',')) limit 20`).map(r => r.w),
+        // TOGETHER: what is known of these tickets of somebody else (rules/shared.js): what fell in that fight, or whether it is still open. Only the fight, not who
+        won: async tickets => (await q`
+          with own as (select p.data from public.echo_players p where p.staff_id <> ${staff} and p.updated_at > now() - interval '3 days'), ids as (select string_to_array(${tickets.join(',')}, ',') as l)
+          select f.w->>'id' as id, null as state, f.w as win from own cross join ids cross join lateral jsonb_array_elements(case when jsonb_typeof(own.data->'felled') = 'array' then own.data->'felled' else '[]'::jsonb end) as f(w) where f.w->>'id' = any (ids.l)
+          union all
+          select h.t->>'id', case when h.t->'out' is not null then 'done' when h.t->'held' is not null then 'held' else 'open' end, null::jsonb from own cross join ids cross join lateral jsonb_array_elements(
+            (case when jsonb_typeof(own.data->'near') = 'array' then own.data->'near' else '[]'::jsonb end) || (case when jsonb_typeof(own.data->'hunts') = 'array' then own.data->'hunts' else '[]'::jsonb end) || (case when jsonb_typeof(own.data->'hunt') = 'object' then jsonb_build_array(own.data->'hunt') else '[]'::jsonb end)) as h(t) where h.t->>'id' = any (ids.l)
+          union all
+          select f.id::text, 'done', null::jsonb from public.echo_fights f where f.staff_id <> ${staff} and f.result is not null and f.id = any (string_to_array(${tickets.filter(id => UUID.test(id)).join(',')}, ',')::uuid[])
+          limit 40`).map(r => ({ id: r.id, ...(r.state && { state: r.state }), ...(r.win && { win: r.win }) })),
         visits: async (id, since) => (await q`select count(*)::int as n from public.echo_duels where kind = 'rival' and vs = ${'r:' + id} and done_at > ${when(since)}`)[0].n,
       });
     }),

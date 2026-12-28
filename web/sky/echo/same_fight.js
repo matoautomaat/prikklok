@@ -6,6 +6,8 @@
 //   stillThere(list, ids, now, homes) -> the list with those in it, each in the place of its next life. The same list when there is nothing to keep
 import { wildThen, STILL } from './rules/wilds.js';
 
+export const AHEAD = 15000; // the clock of your friend may be ahead: the animal he strikes has come for him and for the service, and for you only some seconds later. It stands there for you too then
+
 export const placeOf = w => w.home + '.' + w.slot;
 export function fought(all) {
   const ids = []; for (const S of all?.values() || []) if (S.kind === 'wild' && !S.over) for (const q of S.L) if (q.seen && !q.dead && !q.over && !q.f?.echo && q.id !== 'echo' && !ids.includes(q.id)) ids.push(q.id);
@@ -18,7 +20,7 @@ export function busyWith(all, w) {
 }
 export function stillThere(list, ids, now, homes) {
   let out = list; for (const id of ids) {
-    if (out.some(q => q.id === id)) continue; const w = wildThen(id, now, homes); if (!w || now >= w.until + STILL) continue;
+    if (out.some(q => q.id === id)) continue; const w = wildThen(id, now, homes) ?? wildThen(id, now + AHEAD, homes); if (!w || now >= w.until + STILL) continue;
     const place = placeOf(w); out = out.filter(q => q.place || placeOf(q) !== place); out.push(w);
   }
   return out;

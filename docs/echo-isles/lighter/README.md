@@ -108,3 +108,14 @@ Upright all 80 directions are under 90 draws and 130k. **Lying 7 of the 80 are a
 
 Still different if you enlarge the picture: the wall of the nest at the path of lights has no dark side from some 18 metres (taking a corner beside it was tried: it made holes), the dark patch on a hill far away is lighter, the shell-shaped isle is a little more angular, one leg of a leaf shelter goes thin upright, the cap of a chimney is shorter.
 Not tried: a real phone, two real players (the friend was a second page on the same machine), quality high, walking through these areas, Bellwater and Ebbstone (their bigger lands come first).
+
+## And a princess and your grown pet beside you as well (28-12)
+The same views with four kinds of company at once: the wild pack, a friend, a princess who walks with you and your own grown pet. Quality low, all five areas, day and night: **upright all 80 directions are under 90 draws and 130k; lying 8 of the 80 are over** (at most 96 draws or 138k). On the join with release 68, lying, crags, ember and grove: 8 of 48 over, at most 93 draws / 137k in the ember, and 98 draws in the grove: there you stand between the five singing stones, that are new.
+
+**What must never be left out** was compared in pairs, simple against whole: the clothes of guests and princess, the plate before you at the table (sitting, eating, looking round), a princess in your arms, wings (running, jumping, gliding, landing, riding). Nothing of it is missing or simpler.
+
+- **The restaurant has its own measure** (`rooms` in `unseen.js`). In a heavy picture what is far may be coarser, and that was counted on top of the restaurant's own rule: the round window behind the bar got corners, small things on the bar were gone. Back as it was: half as many differing dots (.19% to .11%). The price is some 3 to 10k triangles: **the front door and the dining room are not under the limit**, the terrace is on its edge. Front door 137, 148 and 151k in three of eight directions, dining room once 140k, terrace 130k; draws at most 90.
+- **The films of the great spells** (`tests/sky/tools/film-weight.cjs`, three friends, princess, riding pet): film 8 at most 86k (was 97k), film 61 at most 115k (was 117k).
+- **Fewer questions about the release** (`release.js`). After every part that came in the server was asked whether it is still the same release, one by one. Now the next five scripts come in while the question runs and one answer counts for all that were in before it was asked. No part of another release starts, as before; no answer vouches for nobody. 31 questions became 15, friends come after 81 s instead of 101 s (with a server that takes 150 ms: 86 instead of 107), on this slow machine without a graphics card.
+
+Not tried: a real phone, two real players, quality high, walking with all this company.
