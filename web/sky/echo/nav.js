@@ -26,7 +26,7 @@ function build(C) {
   C.solids.forEach(watch);
 
   function probe(s, x, z, y) { // how far it is to this solid (pen < 0: inside) and how high it is there
-    const dx = x - s.cx, dz = z - s.cz;
+    let dx = x - s.cx, dz = z - s.cz; if (s.turns && s.cyaw) { const c = Math.cos(s.cyaw), n = Math.sin(s.cyaw), a = dx * c - dz * n; dz = dx * n + dz * c; dx = a; } // it stands turned (a palisade, a beam): from its own side, as in sim.js
     if (s.kind === 'land') { if (dx > s.hx + 1 || dx < -s.hx - 1 || dz > s.hz + 1 || dz < -s.hz - 1) { q.d = q.pen = 9; q.top = s.y; return; } q.pen = s.face ? s.sd(x, z, y) : s.sd(x, z); q.d = q.pen > 0 ? q.pen : 0; q.top = s.top(x, z); return; }
     if (s.kind === 'cyl') { q.pen = Math.sqrt(dx * dx + dz * dz) - s.r; q.d = q.pen > 0 ? q.pen : 0; q.top = s.cy; return; }
     const ex = Math.abs(dx) - s.hx, ez = Math.abs(dz) - s.hz;

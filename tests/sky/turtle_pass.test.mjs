@@ -32,3 +32,6 @@ test('a second passage starts in the mist again, and the skins that were made fo
   const go = () => passBy({ T, look: {}, scene: { add() {} }, key: 'bellwater', veil: { id: 'v', value: { value: V } }, from: { x: 0, y: 5, z: 0 }, out: 0, far: { group: {} } });
   const a = go(); for (let u = 0; u < 2; u += 0.1) a.step(0.1, u, { x: 0, y: 5, z: 0 }); assert.ok(seen[0].value.value.x > 200, 'it comes out of the mist'); a.dispose(); go(); assert.equal(seen[1].value, seen[0].value); assert.equal(seen[0].value.value.x, 5);
 });
+test('its face is fetched on both ways to the ship: the map, and the sign of Bellwater on the quay', () => {
+  const s = read('web/sky/echo/travel.js'); assert.match(s, /function choose\(\) \{[^}]*stony\(\)/); assert.ok(s.includes("near?.id === 'boat.bellwater' && by !== near.id) stony()"), 'at the sign, once for every time you come there'); assert.ok(read('web/sky/echo/berth.js').includes("id: 'boat.' + q.key"));
+});
