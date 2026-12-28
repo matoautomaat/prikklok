@@ -15,8 +15,8 @@ export function passBy({ T, look, scene, key, veil, from, out, far, own = null }
   return { bear: Math.atan2(-bx, -bz), group: G.group, live: G.live, face,
     step(dt, u, ship) {
       if (!look.isWaiting?.(G.group)) clear = Math.min(1, clear + dt / 1.3); const c = clear * clear, F = veil_.value.value; F.x = 5 + 255 * c; F.y = 60 + 3340 * c * c; // it comes out of the mist
-      eye.x = ship.x; eye.y = ship.y + 2; eye.z = ship.z; if (!seen && u > 0.6) { seen = true; G.group.updateMatrixWorld(true); const [a, b] = G.live.glance({ x: from.x + bx * 80, y: ship.y + 12, z: from.z + bz * 80 }); G.live.look(a, b, 5.5, 20); } if (legs === undefined && u > 1.7) { legs = null; own?.traverse(o => { if (o.name === 'lt_limbs' && o.visible) { legs = o; o.visible = false; } }); } /* the legs under the land you leave: behind you now */ if (!shut && u > 2.6) { shut = true; G.live.close(0.35); }
+      eye.x = ship.x; eye.y = ship.y + 2; eye.z = ship.z; if (!seen && u > 0.6) { seen = true; G.group.updateMatrixWorld(true); const [a, b] = G.live.glance({ x: from.x + bx * 80, y: ship.y + 12, z: from.z + bz * 80 }); G.live.look(a, b, 5.5, 20); } if (legs === undefined && u > 1.7) { legs = null; own?.traverse(o => { if (o.name === 'lt_limbs' && o.visible) { legs = o; o.visible = false; if (o.userData) o.userData.away = true; } }); } /* the legs under the land you leave: behind you now */ if (!shut && u > 2.6) { shut = true; G.live.close(0.35); }
       return { see: face, share: 0.62 * soft((u - 0.4) / 1.6), wide: 10 * soft((u - 1.4) / 2.4), up: 3.6 + LIFT * soft((u - 0.9) / 1.3) };
     },
-    dispose() { if (legs) legs.visible = true; far.group.visible = true; G.dispose(); } };
+    dispose() { if (legs) { legs.visible = true; if (legs.userData) legs.userData.away = false; } far.group.visible = true; G.dispose(); } };
 }
