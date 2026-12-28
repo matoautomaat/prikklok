@@ -22,10 +22,12 @@ void main(){
   #include <colorspace_fragment>
   float a = k * (.34 + .66 * rim) * line; gl_FragColor = vec4(gl_FragColor.rgb * a, a * .68);
 }`;
+const light = () => new T.ShaderMaterial({ uniforms: { color: { value: new T.Color() }, k: { value: 0 } }, vertexShader, fragmentShader, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor });
+export function doublePaint() { const g = new T.BufferGeometry(), A = { position: 3, normal: 3, skinIndex: 4, skinWeight: 4 }; for (const k in A) g.setAttribute(k, new T.BufferAttribute(new Float32Array(A[k] * 3), A[k])); return new T.SkinnedMesh(g, light()); } // its paint only, for a film that makes it ready (finale_49.js)
 export function createDoubles(kit, most = 8) {
   const list = [], M = new T.Matrix4(), R = new T.Matrix4(), none = new T.Matrix4(); let next = 0;
   function make() {
-    const mat = new T.ShaderMaterial({ uniforms: { color: { value: new T.Color() }, k: { value: 0 } }, vertexShader, fragmentShader, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor });
+    const mat = light();
     const m = new T.SkinnedMesh(kit.you.away.geometry, mat); m.name = 'spell-double'; m.frustumCulled = false; m.boundingSphere = new T.Sphere(); m.renderOrder = 6; m.userData.first = true; m.visible = false; m.bindMode = T.DetachedBindMode; kit.scene.add(m);
     return { m, left: 0, life: 1, k: 1, bones: null, of: null };
   }

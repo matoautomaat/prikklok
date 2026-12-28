@@ -75,12 +75,13 @@ void main(){
   #include <colorspace_fragment>
   gl_FragColor = vec4(gl_FragColor.rgb * a, min(1., cover * a));
 }`;
+// Its paint on its own: what lays its outline down first, and its light. Also for a film that makes it ready during the fight (finale_40.js)
+const inks = uniforms => { const skin = new T.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }), own = paint(skin); return { skin, own, first: new T.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: 'void main(){ gl_FragColor = vec4(0.); }', transparent: true, depthWrite: true, colorWrite: false }) }; };
+export function bearPaints() { const g = new T.BufferGeometry(), A = { position: 3, normal: 3, fur: 4, skinIndex: 4, skinWeight: 4 }, { first, skin } = inks({}); for (const k in A) g.setAttribute(k, new T.BufferAttribute(new Float32Array(A[k] * 3), A[k])); return [first, skin].map(m => new T.SkinnedMesh(g, m)); }
 export function createSpirit(scene, { low = false } = {}) {
   shared ||= shape(); users++;
   const uniforms = { k: { value: 0 }, time: { value: 0 }, foot: { value: 0 }, size: { value: 1 }, thin: { value: 1 }, airy: { value: 0 }, clear: { value: .84 }, me: { value: new T.Vector4() }, foe: { value: new T.Vector4() } };
-  const skin = new T.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor });
-  const own = paint(skin);
-  const first = new T.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: 'void main(){ gl_FragColor = vec4(0.); }', transparent: true, depthWrite: true, colorWrite: false });
+  const { skin, own, first } = inks(uniforms);
   const root = new T.Group(), J = JOINTS.map(([name, , x, y, z]) => { const b = new T.Bone(); b.name = 'bear_' + name; b.position.set(x, y, z); return b; }), by = {}; JOINTS.forEach(([name, p], i) => { by[name] = J[i]; (p < 0 ? root : J[p]).add(J[i]); });
   const bones = new T.Skeleton(J, shared.at.map(v => new T.Matrix4().makeTranslation(-v.x, -v.y, -v.z))), none = new T.Matrix4();
   const parts = [first, skin].map((m, i) => { const o = new T.SkinnedMesh(shared.g, m); o.name = i ? 'spirit-bear' : 'spirit-bear-first'; o.bindMode = T.DetachedBindMode; o.bind(bones, none); o.frustumCulled = false; o.boundingSphere = new T.Sphere(); o.renderOrder = 8 + i * .1; o.userData.first = true; o.visible = false; scene.add(o); return o; });
