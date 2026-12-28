@@ -57,7 +57,7 @@ test('ice makes a boss at most a fifth slower, an ordinary animal half', async (
   const { go } = await import('../../web/sky/combat/rt_walk.js'); const F = { floor: () => 0, visible: () => true }, far = (boss, slow) => go(F, { x: 0, y: 0, z: 0, boss, slow }, 0, 3);
   assert.ok(far('nian', 1) >= far('nian', 0) * .8 - 1e-6); assert.ok(far(undefined, 1) < far(undefined, 0) * .6);
 });
-test('what you earned stays: with his bar full he staggers, takes more, and does not strike meanwhile', () => {
-  const F = meet('nian', [1]), e = F.primary; for (let i = 0; i < 130; i++) F.step({}); const plain = e.hp; hit(F, e, 10); const one = plain - e.hp; e.stagger = 100; hit(F, e, 10, 'physical', 0, { heavy: true }); assert.ok(e.broken > 1); const was = e.hp; hit(F, e, 10); assert.ok(was - e.hp > one * 1.2);
-  for (let i = 0; i < 80; i++) { F.step({}); assert.ok(!e.cue); }
+test('what you earned stays: with his bar full his guard is open and he takes more; but he goes on, he is never stunned (the owner, 28-12)', () => {
+  const F = meet('nian', [1]), e = F.primary; for (let i = 0; i < 130; i++) F.step({}); const plain = e.hp; hit(F, e, 10); const one = plain - e.hp; e.stagger = 100; hit(F, e, 10, 'physical', 0, { heavy: true }); assert.ok(e.bared > 1); const was = e.hp; hit(F, e, 10); assert.ok(was - e.hp > one * 1.2);
+  let struck = 0; for (let i = 0; i < 400; i++) { F.hero.hp = F.hero.max; F.step({}); assert.ok(!(e.stun > 0) && !(e.broken > 0)); struck += !!e.cue; } assert.ok(struck > 0);
 });

@@ -21,7 +21,7 @@ export function fightPath(C, setup, player = newRunner('me'), live = null) {
   // exploration. Keep cosmetic fields, the checkpoint and collection counters.
   const runner = newRunner(player.id || 'me', player);
   for (const key of ['cp','falls','fallsHere','lights','gems','coins','hits']) runner[key] = player[key] || 0;
-  Object.assign(player, runner, setup.start, { back: 0, calm: 0, trail: 0, nudge: 0, lift: null });
+  Object.assign(player, runner, setup.start, { back: 0, calm: 0, trail: 0, nudge: 0, lift: null, breeze: null, firm: C.demon && setup.start.x < C.demon.LAKE.x + C.demon.LAKE.hx - 5 ? { ...setup.start } : null /* places/demon.js: here the lava lets you hop, also when the fight begins in the air; the same for the service, which does not know where you walked */ });
   const F = createCombat({ ...setup, player, ...combatGround(C) });
   const hold = rim(C, F.enemies); hold(player); // VESPER: his court has no way down while he fights
   const shared = [], struck = new Set(), own = {}; // TOGETHER: who a friend beat and in which step; who your blows reached; who fell by your own hand, and when

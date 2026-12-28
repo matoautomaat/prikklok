@@ -5,7 +5,8 @@ import { Math } from './rt_exact.js';
 import { GIFTS } from '../echo/rules/wicks_gifts.js';
 import { FIELDS } from './rt_horde.js';
 import { cone, contains, disc, dist, emit, lane, spot, trace, turn, yawTo } from './rt_space.js';
-import { field, hit, hold } from './rt_hits.js';
+import { flinch } from './rt_flinch.js';
+import { field, hit } from './rt_hits.js';
 import { giftsTwo } from './rt_gifts_two.js';
 
 const N = 16.5; // the middle blow of the stick; your attack comes on top in hit()
@@ -37,7 +38,7 @@ export function gifts(F) {
   }
   function chill(e, r) {
     e.chills++; const cold = e.chills >= RIME.need[r - 1]; say('rime', r, e, disc(e, cold ? 1 : .6), e); strike(e, 'rime', r, 'ice', { state: 'chill' });
-    if (!cold) return; e.chills = 0; const freeze = q => { if (q.hp > 0 && !q.boss) { q.frost = RIME.time; hold(q, q.role === 'elite' ? .5 : RIME.time); } };
+    if (!cold) return; e.chills = 0; const freeze = q => { if (q.hp > 0 && !q.boss) { q.frost = RIME.time; flinch(F, q); } };
     freeze(e); if (r === 3) around(disc(e, RIME.near), q => { if (q !== e) freeze(q); });
   }
   function hook(r, yaw) {
@@ -56,7 +57,7 @@ export function gifts(F) {
   Object.assign(G, { lamps: [], storm: null, heat: 1, trail: 0, laid: 0, through: null, steps: 0, stepped: -9, double: -9, blows: 0, cold: COLD.every, again: 0, ring: 0, lamp: 0, cloud: 0, fly: -9, low: false });
   const full = () => F.fields.length >= FIELDS, near = r => { let n = 0; for (const e of F.enemies) if (e.hp > 0 && !(e.born > 0) && dist(e, p) < r) n++; return n; }, count = id => { let n = 0; for (const s of F.fields) if (s.gift === id) n++; return n; };
   const closest = (from, far, not = []) => { let best = null, least = far; for (const e of F.enemies) if (e.hp > 0 && !(e.born > 0) && !not.includes(e)) { const d = dist(from, e); if (d < least) { least = d; best = e; } } return best; };
-  const push = (e, yaw, left, time = .2) => { if (e.hp > 0 && !e.boss && left > .1) e.shove = { yaw, left, time }; }, ice = (e, time) => { if (e.hp > 0 && !e.boss) { e.frost = Math.max(e.frost || 0, time); hold(e, e.role === 'elite' ? .5 : time); } };
+  const push = (e, yaw, left, time = .2) => { if (e.hp > 0 && !e.boss && left > .1) e.shove = { yaw, left, time }; }, ice = (e, time) => { if (e.hp > 0 && !e.boss) { e.frost = Math.max(e.frost || 0, time); flinch(F, e, time); } };
   function fire(r, last) { if (full()) return; field(F, { ...disc(p, STEP.r), gift: 'hotstep' }, 'fire', 0, .05, q => around(q, e => strike(e, 'hotstep', r, 'fire', { state: 'burn', from: q })), STEP.lasts, STEP.beat); if (last && r === 3 && !full()) { const at = disc(p, 2); field(F, { ...at, gift: 'cinder' }, 'fire', 0, .12, q => { say('hotstep', 3, q, at); around(q, e => hit(F, e, N, 'fire', 0, { secondary: true, gift: 'hotstep', from: q })); }); } }
   function dodging(r1, r2) {
     const h = F.hero, on = h.dodge > 0;
