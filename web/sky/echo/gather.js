@@ -19,10 +19,10 @@ export function paintOf(o, kin = () => null, shade = true) { // shade: are there
   return [kin(m) ?? m.uuid, shade && o.castShadow ? 1 : 0, shade && o.receiveShadow ? 1 : 0, o.renderOrder, ...Object.keys(g.attributes).sort().map(k => k + kind(g.attributes[k]))].join('|');
 }
 class Gathered extends THREE.BatchedMesh {
-  onBeforeRender(...a) { this.follow?.(); super.onBeforeRender(...a); }
+  onBeforeRender(...a) { this.follow?.(a[2]); super.onBeforeRender(...a); }
 }
 
-export function createGather({ scene, renderer, camera, dress, kin = () => null, mixed = null, most = 16, dot = () => 0, waiting = null, ask = () => null }) {
+export function createGather({ scene, renderer, camera, dress, kin = () => null, mixed = null, most = 16, dot = () => 0, waiting = null, ask = () => null, past = null }) {
   const all = []; let wait = EVERY, off = false, closed = false;
   const shown = o => { let n = o; for (; n && n !== scene; n = n.parent) if (!n.visible) return false; return !!n; };
   const inside = o => { let n = o; while (n && n !== scene) n = n.parent; return !!n; };
@@ -42,9 +42,9 @@ export function createGather({ scene, renderer, camera, dress, kin = () => null,
     const I = b.geometry.index.array; for (const by of shapes.values()) for (const r of by.values()) for (const q of r.ids) { const at = b._nextIndexStart, { info } = r; for (let i = 0; i < q.list.length; i++) I[at + i] = q.list[i] + info.vertexStart; b._nextIndexStart = at + q.list.length; q.id = b._geometryCount++; b._geometryInfo.push({ ...info, start: at, count: q.list.length, reservedIndexCount: q.list.length }); q.list = null; }
     const items = []; for (const o of list) { const r = shapes.get(o.geometry).get(paints.indexOf(o.material)), c = o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); for (let k = 0; k < (o.isInstancedMesh ? o.instanceMatrix.count : 1); k++) { const id = b.addInstance(r.whole); b.setMatrixAt(id, o.matrixWorld); items.push({ o, id, k: o.isInstancedMesh ? k : -1, r, c, form: r.whole, own: new THREE.Matrix4(), m: o.matrixWorld.clone(), at: o.instanceMatrix || null, on: true, mask: maskOf(o), material: o.material, geometry: o.geometry }); } }
     handOver(b.geometry); b.visible = false; const q = { b, items, key, live: false, met: -1, old }; all.push(q);
-    b.items = items; b.follow = () => { const T = dot(); if (T) eye.setFromMatrixPosition(camera.matrixWorld); let last = null, vis = false; for (const i of items) { const o = i.o; if (o !== last) { last = o; vis = !i.gone && shown(o); } const on = vis && (i.k < 0 || i.k < o.count); if (on !== i.on) b.setVisibleAt(i.id, i.on = on); if (!on) continue;
-        let w = o.matrixWorld; if (i.k >= 0) w = M.fromArray(i.at.array, i.k * 16).premultiply(o.matrixWorld); if (!i.m.equals(w)) b.setMatrixAt(i.id, i.m.copy(w)); if (!T || !i.r.ids.length) continue;
-        const s = i.m.getMaxScaleOnAxis(), d = V.copy(i.c.center).applyMatrix4(i.m).distanceTo(eye) - i.c.radius * s; let f = i.r.whole; if (d > 9) for (const q of i.r.ids) if (q.cell * s <= d * T) f = q.id; if (f !== i.form) b.setGeometryIdAt(i.id, i.form = f); } };
+    b.items = items; b.follow = lens => { const T = dot(); if (T) eye.setFromMatrixPosition(camera.matrixWorld); let last = null, vis = false; for (const i of items) { const o = i.o; if (o !== last) { last = o; vis = !i.gone && shown(o); } const on = vis && (i.k < 0 || i.k < o.count); if (!on) { if (i.on) b.setVisibleAt(i.id, i.on = false); continue; }
+        let w = o.matrixWorld; if (i.k >= 0) w = M.fromArray(i.at.array, i.k * 16).premultiply(o.matrixWorld); if (!i.m.equals(w)) b.setMatrixAt(i.id, i.m.copy(w));
+        const s = i.m.getMaxScaleOnAxis(); V.copy(i.c.center).applyMatrix4(i.m); const open = !(past && lens === camera && past(V.x, V.y, V.z, i.c.radius * s)); /* behind the walls of the room you are in: not drawn, but its shadow is */ if (open !== i.on) b.setVisibleAt(i.id, i.on = open); if (!open || !T || !i.r.ids.length) continue; const d = V.distanceTo(eye) - i.c.radius * s; let f = i.r.whole; if (d > 9) for (const q of i.r.ids) if (q.cell * s <= d * T) f = q.id; if (f !== i.form) b.setGeometryIdAt(i.id, i.form = f); } };
     // its paint is made ready behind your back; until then every piece still draws itself. waiting: does the garden still hold it back (look.js)? Twice the same picture is no harm, a hole is
     scene.add(b); const ready = () => { if (closed || !all.includes(q)) return; if (waiting) { q.met = 0; b.visible = !off; } else begin(q); }; b.visible = true; const p = renderer.compileAsync ? renderer.compileAsync(b, camera, scene) : Promise.resolve(); b.visible = false; p.then(ready, ready);
   }
