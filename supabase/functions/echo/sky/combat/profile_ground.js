@@ -9,6 +9,9 @@ import { P } from '../sim.js';
 const PAD = 0.32, WIDE = PAD + 1e-6, { sqrt, abs, ceil, max, min, cos, sin } = Math, STEP = P.STEP, floorOf = Math.floor;
 const reach = s => s.kind === 'cyl' ? s.r : s.turns ? s.hx + s.hz : max(s.hx, s.hz); // from the middle, never less than it is
 
+// A rail or a short piece of wall is a wall in a fight too, also when it is too short to be in the way of the lens (big): a dash took you through it, out over the edge or into the next room. At least 1.8 m long, at most .7 thick, at least 1 high.
+export const wall = s => s.kind === 'box' && max(s.hx, s.hz) >= .9 - 1e-9 && min(s.hx, s.hz) <= .35 + 1e-9 && s.h >= 1;
+
 export function combatGround(C) {
   const can = [], free = []; let count = 0; // free: up to which step of this line a rock is known to be out of the way
   // what could stand between two points as far as this square of the map knows
@@ -21,7 +24,7 @@ export function combatGround(C) {
       else {
         const r = reach(s) + WIDE; if (x1 < s.cx - r || x0 > s.cx + r || z1 < s.cz - r || z0 > s.cz + r) continue;
         const ramp = s.kind === 'ramp', hi = ramp ? max(s.y0, s.y1) : s.cy, lo = ramp ? min(s.y0, s.y1) : s.cy;
-        if (y0 > hi + WIDE || y1 < lo - s.h - WIDE || !big(s)) continue;
+        if (y0 > hi + WIDE || y1 < lo - s.h - WIDE || !big(s) && !wall(s)) continue;
       }
       if (inside(s, ax, ay, az)) continue; // you stand in it
       free[count] = 0; can[count++] = s;

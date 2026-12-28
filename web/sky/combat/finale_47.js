@@ -3,7 +3,7 @@
 // How a film is made: finale.js. The hand itself: sky_hand.js.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clamp, smooth, mix, noise } from './spell_kit.js';
-import { createHand, ready } from './sky_hand.js';
+import { createHand, ready, handPaint } from './sky_hand.js'; import { keeper } from './finale_spare.js';
 import { createFall } from './finale_fall.js';
 import { wave, air, grain, fall } from './sound_wave.js';
 import own from './sound_more_great.js';
@@ -26,14 +26,15 @@ function heaven() { // the evening above the clouds: a low sun, a high dark with
 }
 function sea(low, hue) { // clouds from above: hills that roll, and swell where the hand comes through
   const g = new T.PlaneGeometry(230, 190, low ? 74 : 120, low ? 62 : 100).rotateX(-PI / 2); g.translate(0, 0, -45);
-  return new T.Mesh(g, new T.ShaderMaterial({ toneMapped: false, uniforms: { hue, t: { value: 0 }, up: { value: 0 }, open: { value: 0 } }, vertexShader: `uniform float t,up,open;varying vec3 vW,vN;varying float vH;${fbm}
+  return new T.Mesh(g, billows(hue));
+}
+const billows = hue => new T.ShaderMaterial({ toneMapped: false, uniforms: { hue, t: { value: 0 }, up: { value: 0 }, open: { value: 0 } }, vertexShader: `uniform float t,up,open;varying vec3 vW,vN;varying float vH;${fbm}
     float hill(vec2 p){float r=length(p),a=f(p*.075+vec2(t*.10,t*.05)),b=1.-abs(2.*n(p*.17-vec2(t*.13,0.))-1.);return (a*a*11.+b*2.6)*(1.-.55*open*exp(-r*r*.012))+up*8.*exp(-r*r*.012)-open*15.*exp(-r*r*.022)+up*1.6*sin(r*.55-t*5.)*exp(-r*.05);}
     void main(){vec3 p=position;float e=1.1,q=hill(p.xz);vN=normalize(vec3(q-hill(p.xz+vec2(e,0.)),e*.8,q-hill(p.xz+vec2(0.,e))));p.y+=q-6.;vH=q;vW=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
     fragmentShader: `uniform vec3 hue;uniform float open,up;varying vec3 vW,vN;varying float vH;${fbm} void main(){vec3 N=normalize(vN);float g=f(vW.xz*.55+vH*.2);N=normalize(N+vec3(g-.5,0.,n(vW.xz*.9+5.)-.5)*.7);float l=smoothstep(-.25,.9,dot(N,normalize(vec3(-.55,.42,-.45)))),r=length(vW.xz);vec3 c=mix(vec3(.10,.07,.17),vec3(.96,.55,.32),l);c=mix(c,vec3(1.,.86,.64),smoothstep(.72,1.,l)*.8);c*=.62+.075*clamp(vH,0.,7.);
     c+=hue*(up*.6+open*.35)*exp(-r*r*.009);float far=smoothstep(40.,135.,length(vW.xz-vec2(0.,30.)));c=mix(c,vec3(.60,.27,.15),far);gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
-    }` }));
-}
+    }` });
 const hole = hue => new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false, toneMapped: false, uniforms: { hue, t: { value: 0 }, k: { value: 0 }, open: { value: 0 } }, vertexShader: plain, // the same clouds from below: they turn, and make way
   fragmentShader: `uniform vec3 hue;uniform float t,k,open;varying vec3 vP;${fbm} void main(){float r=length(vP.xy),a=atan(vP.y,vP.x)+2.2/(r+.35)+t*.25;vec2 q=vec2(cos(a),sin(a))*r;float w=f(q*4.2+3.)*.7+f(q*9.)*.3,edge=.04+.24*open;float x=r-edge-(w-.5)*.2;float full=smoothstep(0.,.10,x)*smoothstep(1.,.45,r+(w-.5)*.35);vec3 c=mix(vec3(.035,.03,.06),vec3(.30,.19,.17),w*w*1.4);c+=mix(hue,vec3(1.,.7,.4),.45)*exp(-max(x,0.)*13.)*(.35+1.1*w)*open+vec3(1.,.9,.6)*exp(-max(x,0.)*45.)*open;float in_=(1.-smoothstep(0.,.10,x))*open*(.55-.35*r/edge);c=mix(vec3(1.,.72,.34),c,smoothstep(0.,.10,x));gl_FragColor=vec4(c,k*max(full,in_));
   #include <colorspace_fragment>
@@ -56,6 +57,8 @@ const print = hue => new T.ShaderMaterial({ transparent: true, side: T.DoubleSid
 
 // A tall picture is taken from 1.35 times as far off (finale.js), above the clouds 1.6 times: that is among the trees, and inside a cloud. Here the lens stays where it is, and on the island sees wider.
 let aspect = 2; const close = shots => shots.map(s => s.on === 'me' || s.from > CLENCH ? s : { ...s, get keys() { return aspect > .85 ? s.keys : s.keys.map(([t, e, l, fov, roll]) => [t, e.map((x, i) => l[i] + (x - l[i]) / (s.on === 'space' ? 1.6 : 1.35)), l, s.on === 'space' ? fov : min(74, fov * 1.17), roll]); } });
+// What the film paints with, made unseen during the fight as well
+const keep = keeper(), paints = () => { const g = new T.PlaneGeometry(1, 1), hue = { value: new T.Color() }; return [new T.Mesh(g, heaven()), new T.Mesh(g, billows(hue)), new T.Mesh(g, hole(hue)), new T.Mesh(g, stone(hue)), new T.InstancedMesh(g, stone(hue), 1), new T.Mesh(g, print(hue)), handPaint()]; };
 export default { id: 47, slow: [[8.15, 8.24, 0.16], [9.18, 9.25, 0.5]], long: LONG, late: DIVE,
   sounds: { ...own.make[47],
     tear: () => { const r = grain(4701); return wave(1.7, (t, s) => { const u = min(1, t / 1.2), z = air(s, r, .12 + .2 * u, .02); return (z * (1.1 + 1.6 * (abs(sin(t * 31) * sin(t * 7.3)) > .55 ? 1 : 0)) + .5 * sin(TAU * (38 + 16 * u) * t)) * min(1, t / .12) * exp(-max(0, t - 1) * 5); }, .8, .1); },
@@ -72,8 +75,9 @@ export default { id: 47, slow: [[8.15, 8.24, 0.16], [9.18, 9.25, 0.5]], long: LO
     { from: FALL, to: LONG, on: 'foe', dark: .55, ease: 'soft', keys: [[FALL, [10.5, 2.5, 16], [0, 7.4, 0], 56, 0], [HIT, [10.5, 2.7, 16], [0, 4.2, 0], 58, .02], [HIT + .85, [9.5, 6, 16], [0, 1.8, 0], 54, 0], [LONG, [6, 12.5, 14.5], [0, .8, 1.5], 52, 0]] },
   ]),
   pose(row, t, set, S) { const k = S.span; set(row, OPEN, k(.15, .8)); set(row, LIFT, k(TEAR - .35, TEAR + .15)); row[4] += .02 * sin(t * 23) * k(TEAR, TEAR + .3); row[13] += .03 * sin(t * 23); set(row, HOLD, k(GRIP - .28, GRIP)); set(row, DOWN, k(FALL - .04, FALL + .16)); set(row, REST, k(HIT + .6, HIT + 1.3)); },
+  spare: space => keep.make(space, paints),
   make(S) {
-    aspect = S.w.camera.aspect; const near0 = S.w.camera.near;
+    const early = keep.take(); aspect = S.w.camera.aspect; const near0 = S.w.camera.near;
     const f = S.foe, u = f.k, K = S.kit, tall = f.tall, world = S.w.scene, size = 8.4 * u, B = K.beast?.(f.e), a = V(), b = V(), c = V(), d = V(), p = V(), n = V(), tips = V(), O = S.to('foe', 0, 0, 0, V()), side = V(), front = V(), body = B?.root, turned = body ? [body.rotation.x, body.rotation.z] : null;
     // how much air there is above it (a cave): it hangs lower there, and there are no clouds
     let roof = 99; { const ray = new T.Raycaster(), all = []; ray.far = 40; world.traverseVisible(o => { if (o.isMesh && !o.isSkinnedMesh && !o.userData.first) all.push(o); }); for (const [x, z] of [[0, 0], [4, 0], [-4, 0], [0, 5]]) { ray.set(S.to('foe', x, 5 / u, z, V()), V(0, 1, 0)); const h = ray.intersectObjects(all, false)[0]; if (h) roof = min(roof, h.distance + 5); } }
@@ -128,7 +132,7 @@ export default { id: 47, slow: [[8.15, 8.24, 0.16], [9.18, 9.25, 0.5]], long: LO
         for (let i = 0; i < 3; i++) { const w = q * 1.5 - i * .16; if (w <= 0 || w >= 1) continue; const r = 16 * u * (1 - (1 - w) ** 2); K.style(GOLD, PALE, (1 - w) * .95, .6).hoop('wave', O.x, O.y, O.z, r * .82, r, { times: 9, h0: .05, h1: 1.8 * u * (1 - w) }); }
         const s = exp(-q * 2); K.style(GOLD, PALE, .9 * s, .6).hoop('streak', O.x, O.y, O.z, 2.4 * u, 3.6 * u, { times: 16, h0: .1, h1: 7 * u * min(1, q * 7) * (1 - .3 * q) }); f.tint(WARM, .8 * s); 
         if (dt && !S.reduced && q < 1.6) for (let i = 0; i < (lite ? 2 : 5); i++) { const w = Math.random() * TAU, r = Math.random() * 4.5 * u; K.fly({ cell: Math.random() < .4 ? 'star' : 'leafy', at: a.set(O.x + sin(w) * r, O.y + (1 + Math.random() * 12 * (1 - q * .4)) * u, O.z + cos(w) * r - 1), v: b.set(sin(w) * .8, 1.4 + Math.random() * 2, cos(w) * .8), life: 1.3, size: .3 * u, to: .04, edge: GOLD, core: PALE, add: .8, spin: 4, drag: .5 }); } }
-    }, dispose() { if (S.w.camera.near !== near0) { S.w.camera.near = near0; S.w.camera.updateProjectionMatrix?.(); } fallen.dispose(); for (const m of mine) { m.removeFromParent(); if (m !== hand.mesh) m.geometry.dispose(); } bits.dispose(); lid.material.dispose(); mark.material.dispose(); rock.dispose(); hand.dispose(); if (body) { body.rotation.x = turned[0]; body.rotation.z = turned[1]; } } };
+    }, dispose() { if (S.w.camera.near !== near0) { S.w.camera.near = near0; S.w.camera.updateProjectionMatrix?.(); } fallen.dispose(); for (const m of mine) { m.removeFromParent(); if (m !== hand.mesh) m.geometry.dispose(); } bits.dispose(); lid.material.dispose(); mark.material.dispose(); rock.dispose(); hand.dispose(); if (body) { body.rotation.x = turned[0]; body.rotation.z = turned[1]; } early?.(); } };
   } };
 const space = S => S.space.parent.position;
 if (typeof window !== 'undefined') setTimeout(ready, 200); // the hand is made in small bites while you still fight
