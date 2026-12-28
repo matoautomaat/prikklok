@@ -55,10 +55,11 @@ export async function createOrders(env) {
     const P = o.P, c = w.camera; if (P?.at) { o.x = P.x; o.z = P.z; o.y = P.y + P.seat + 0.80 * P.size + 0.34; } V.set(at.x + o.x * ca + o.z * sa, at.y + o.y, at.z - o.x * sa + o.z * ca).applyMatrix4(c.matrixWorldInverse); const d = V.length(), front = V.z < -0.1; V.applyMatrix4(c.projectionMatrix);
     const far = clamp(5 / max(d, 0.1), 0.74, 1), size = 30 * far, q = placeOf((V.x + 1) / 2, (1 - V.y) / 2, front, w_, h_); if (!q.edge) q.y = max(44, q.y - size * 0.55); const s = q.edge ? 0.78 : far; o.edge ??= q.edge; if (o.edge !== q.edge) { o.edge = q.edge; o.dx = (o.px ?? q.x) - q.x; o.dy = (o.py ?? q.y) - q.y; } const f = Math.exp(-9 * dt); o.dx = (o.dx || 0) * f; o.dy = (o.dy || 0) * f; // to the edge and back it glides
     for (const b of open) { if (b === o) break; if (!b.gone && abs(b.px - q.x) < 50 && abs(b.py - q.y) < 50) q.y = b.py + (q.edge || q.y >= b.py ? 54 : -54); }
-    o.px = q.x + o.dx; o.py = q.y + o.dy; o.e.style.transform = `translate3d(${o.px.toFixed(1)}px,${o.py.toFixed(1)}px,0) scale(${s.toFixed(3)})`; const a = o.e.firstChild, turn_ = q.edge ? q.turn : 0; if (turn_ !== o.turn) { o.turn = turn_; a.style.transform = `rotate(${turn_.toFixed(3)}rad)`; } o.e.classList.toggle('is-low', o.py < 100); o.e.classList.toggle('is-edge', q.edge);
+    o.px = q.x + o.dx; o.py = q.y + o.dy; const move = `translate3d(${o.px.toFixed(1)}px,${o.py.toFixed(1)}px,0) scale(${s.toFixed(3)})`; if (move !== o.move) o.e.style.transform = o.move = move; const a = o.e.firstChild, turn_ = q.edge ? q.turn : 0; if (turn_ !== o.turn) { o.turn = turn_; a.style.transform = `rotate(${turn_.toFixed(3)}rad)`; } const low = o.py < 100; if (low !== o.low) o.e.classList.toggle('is-low', o.low = low); if (q.edge !== o.rim) o.e.classList.toggle('is-edge', o.rim = q.edge);
     const out = hushed(P.veil, !!env.part?.('play')?.seen, q, h_); if (o.out !== out) { o.out = out; o.e.classList.toggle('is-out', out); }
   }
-  const off = ui.each(dt => { if (!open.length) return; const r = ui.root, w_ = r.clientWidth || innerWidth, h_ = r.clientHeight || innerHeight; w.camera.updateMatrixWorld(); for (const o of open) if (!o.gone) put(o, w_, h_, min(0.1, dt)); }); // after the lens has moved
+  let stale = true, wide = 0, high = 0; const sized = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { stale = true; }) : null; sized?.observe(ui.root); // asking how large the page is makes the phone lay it out again, so only when it changed
+  const off = ui.each(dt => { if (!open.length) return; if (stale) { stale = !sized; const r = ui.root; wide = r.clientWidth || innerWidth; high = r.clientHeight || innerHeight; } const w_ = wide, h_ = high; w.camera.updateMatrixWorld(); for (const o of open) if (!o.gone) put(o, w_, h_, min(0.1, dt)); }); // after the lens has moved
   let last = performance.now();
   function update() { // by the real clock, as the service counts
     if (dead) return; const now_ = performance.now(), dt = min(5, (now_ - last) / 1000); last = now_; const [x, z] = site(me), y = me.y - at.y, in_ = !!plan.inRoom(x, z, inside ? 0.4 : -0.2) && y > -1 && y < plan.CEIL; outT = in_ ? min(0, outT + dt) : outT + dt; if (in_ && !inside && outT >= 0) enter(); else if (!in_ && inside && outT > OUT) leave(); sound.update(dt);
@@ -80,7 +81,7 @@ export async function createOrders(env) {
       mode(o, 'heart'); sound.play('thanks', 1); input?.tick?.(12); if (!ticket) { send('drop', { id: o.id }).then(known, () => {}); return true; }
       send('bring', { id: o.id, ticket, log }).then(a => { known(a); if (dead || o.gone || !a.got?.coins) return; o.t = 0; o.e.lastChild.textContent = t(a.got.xp ? 'order.got' : 'order.coins').replace('{c}', a.got.coins).replace('{x}', a.got.xp); o.e.classList.add('has-line'); }, () => {}); return true;
     },
-    dispose() { if (dead) return; if (inside) send('out').catch(() => {}); dead = true; turn++; off(); sheet.remove(); css.remove(); sound.dispose(); open.length = waiting.length = 0; },
+    dispose() { if (dead) return; if (inside) send('out').catch(() => {}); dead = true; turn++; off(); sized?.disconnect(); sheet.remove(); css.remove(); sound.dispose(); open.length = waiting.length = 0; },
   };
   return O;
 }
