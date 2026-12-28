@@ -12,7 +12,7 @@ export const WAND = {
   time: [0, .42, .42, .42, .64], quick: .2, // quick: the great one as the answer to a perfect dodge
   points: [0, 1.3, 1.3, 1.3, 1.9], // what a blow that lands gives your spells: as much in a second as a sword does
   step: .5, room: 1.7, // metres forward with the great one, and never nearer than this
-  up: { far: .9, down: .45, high: .55 },
+  up: { far: .9, down: .35, high: .5 }, // FLINCH
 };
 const COMBO = [0, 1, 2, 1, 3];
 export const wandOf = F => F.stats.family === 'wand' && !F.hero.rage; // a bear has no wand

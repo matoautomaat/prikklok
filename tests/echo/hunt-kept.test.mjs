@@ -63,7 +63,7 @@ for (const [name, trouble] of Object.entries(troubles)) test('the last answer do
     let bad = 3; s.line[side] = action => { if (action === 'huntEnd' && bad-- > 0) return trouble(); };
     const answer = d.finish(); await nap(1); assert.equal(s.unsettled, 1); assert.ok(s.storage.m.get('echo.hunt.me').includes(d.hunt), 'on the phone at once');
     const a = await answer;
-    assert.ok(a.won && a.loot, side); assert.equal(a.hero.wins, 1); assert.equal(G.me().hero.wins, 1);
+    assert.ok(a.won && a.dust && !a.loot, side); assert.equal(a.hero.wins, 1); assert.equal(G.me().hero.wins, 1);
     assert.equal(s.state.hero.xp, G.me().hero.xp); assert.equal(s.unsettled, 0); assert.equal(s.storage.m.get('echo.hunt.me'), '[]'); assert.deepEqual(s.late(), []);
     assert.equal(s.line.sent.filter(k => k === 'huntEnd').length, 4); s.close();
   }

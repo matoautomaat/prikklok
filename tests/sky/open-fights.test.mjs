@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { actor, live } from '../../web/sky/echo/nav.js';
-import { createAggro, BEGIN, REST, SIGN, noticeOf, paceOf } from '../../web/sky/combat/aggro.js';
+import { createAggro, BEGIN, REST, SIGN, noticeOf, paceOf, STRAY, strayed } from '../../web/sky/combat/aggro.js';
+import { REACH } from '../../web/sky/combat/profile_open.js'; import { readFileSync } from 'node:fs';
 import { moodOf, groupOf } from '../../web/sky/echo/rules/mood.js';
 import { MARK, says } from '../../web/sky/combat/moods.js';
 
@@ -85,4 +86,14 @@ test('no fight can stand where you are (the deck of the boat is not there for th
 });
 test('after you got away the next pack lets you breathe for a few seconds too, not only the one you ran from', () => {
   const q = near(4.5); q.aggro.calm(REST.fled, 'another home'); q.aggro.calm(REST.away); assert.equal(q.run(REST.away - 1), null); assert.ok(q.run(6)); // what integration.js does when you get away
+});
+test('who came along too far for a fight runs on until it is back where one can begin, and till then your weapon does not point at it', () => {
+  assert.ok(STRAY < REACH.home, 'the rules refuse a fight further from its home than this');
+  const q = field(R), o = q.add(R.id, 0, 200); q.p.z = 100; o.b.run = 3; o.b.z = 170; q.aggro.home(o); assert.ok(strayed(o)); q.run(6.1); assert.ok(strayed(o)); assert.equal(o.anger?.k, 'home', 'it stood still halfway');
+  q.run(8); assert.ok(!strayed(o)); assert.equal(o.anger, null); assert.equal(o.held, false); assert.equal(strayed({ B: {} }), false); assert.ok(!o.out);
+  const z = field(R), s = z.add(R.id, 0, 200); z.p.z = 100; s.b.z = 175; z.aggro.home(s); s.b.stuck = 2; z.run(.1); assert.equal(s.out, true, 'a wall in its way: it fades and comes back at home'); assert.equal(s.held, false);
+  assert.match(readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8'), /const free = o => [^\n]*!strayed\(o\)/);
+});
+test('what a friend drew away goes home on your phone too, though you never fought it', () => {
+  const q = field(R), o = q.add(R.id, 0, 200); q.p.z = 100; o.b.run = 3; o.b.z = 170; assert.ok(strayed(o)); assert.ok(!o.anger); q.run(.1); assert.equal(o.anger?.k, 'home', 'it stays standing there'); q.run(14); assert.ok(!strayed(o)); assert.equal(o.anger, null); assert.equal(o.held, false);
 });

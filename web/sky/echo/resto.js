@@ -24,6 +24,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => new Promis
 // places to stand, in metres of the site: x, z, where you look
 export const HERE = { resto: [7.5, 1.5, -1.571], front: [-2.75, -3.9, 3.1], entry: [-1.7, 1.5, -1.571], south: [-2.75, 5.5, 0], bar: [-7.7, -1.8, 3.35], kitchen: [-16.6, 0.3, -1.571], veranda: [-9.3, 8.6, -1.571], terrace: [-10.7, 15, 0.2], pond: [-6.9, 15.9, -0.9], outbar: [-7.4, 15.5, 1.571], lawn: [-26.5, 12.5, -1.571], machines: [5.2, 13.4, 0], bridge: [15, -40, 0], sign: [12.8, 11.5, -2.4], back: [-20, -16.5, 1.2], herbs: [-22, 5.4, 3.14] };
 // part: [file, what makes it, how near, what it needs besides the usual]
+import { createEager } from './resto_eager.js';
 const PARTS = [['house', './resto_house.js', 'createRestoHouse', NEAR], ['garden', './resto_garden.js', 'createRestoGarden', NEAR], ['inn', './resto_in.js', 'createRestoIn', CLOSE], ['kitchen', './resto_kitchen.js', 'createRestoKitchen', CLOSE], ['crowd', './crowd.js', 'createCrowd', CLOSE], ['play', './resto_play.js', 'createRestoPlay', CLOSE], ['acts', './acts/index.js', 'createActs', CLOSE], ['orders', './orders/index.js', 'createOrders', CLOSE]];
 
 // a few round balls, one mesh
@@ -114,7 +115,7 @@ export function createResto(X) {
   }
 
   // ------------------------------------------------------------ every picture
-  let slow = 0, time = 0, here_ = null, at_home = false;
+  const eager = createEager(look, w.scene), also = { table: group, get you() { return X.you?.root; } }; let slow = 0, time = 0, here_ = null, at_home = false;
   function update(dt, t) {
     const q = site(me); time += dt; if (cloud.visible) { cloud.position.y = (here_ || RIDE.resto).y + 0.55 + Math.sin(time * 1.3) * 0.1; cloud.rotation.y = Math.sin(time * 0.4) * 0.3; }
     if ((slow -= dt) < 0) {
@@ -126,7 +127,7 @@ export function createResto(X) {
       cloud.visible = !!here_; if (here_) cloud.position.set(here_.x, here_.y + 0.55, here_.z);
       if (wants < NEAR && PARTS.some(p => wants < p[3] && !P[p[0]] && !missing.has(p[0]))) come(); else if (wants > AWAY && bodies.walls) drop();
     }
-    away_?.update(dt, w.camera, look.U.night.value); if (wants > AWAY) { at_home = false; if (far.parent) distant(true); return; }
+    eager(own, !!room || wants < 4, also); away_?.update(dt, w.camera, look.U.night.value); if (wants > AWAY) { at_home = false; if (far.parent) distant(true); return; }
     // indoors: only when you are really through the door, and only out again when you are really outside
     const low = q.y < CEIL - 0.4 && q.y > -1, was = room; room = low ? plan.inRoom(q.x, q.z, room ? 0.3 : -0.35) || null : null; if (room !== was && !!room !== !!was) X.on?.(!!room);
     up ||= painted(own.house) && painted(own.inn); if (w.unseen) w.unseen.room = room && up ? walls : null; /* only when the walls stand and are drawn: before that you look right through them */
