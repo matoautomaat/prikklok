@@ -27,6 +27,7 @@
 //     S.space a THREE.Group: only drawn in shots on 'space'      S.near a THREE.Group in the numbers of the world, for the other shots (pieces of a giant); the director clears both away      S.play(name, loud)
 //     S.foe.gone = true: the giant is not drawn this picture (say it every picture) · S.foe.body {root, body}: how it is drawn, to copy its shape and its colours from; never change it
 // A phone (S.low): at most 90 things to draw and 130,000 triangles in every shot. Test: node tests/sky/tools/finale.cjs <id> --strip.
+import { createTurns } from './finale_spare.js';
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createKit, clamp, smooth, mix, noise } from './spell_kit.js';
 import { POSE } from './spell_pose.js';
@@ -64,10 +65,11 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   function prepare(d) { const c = audio?.tap?.ctx; for (const [k, url] of Object.entries(d.files || {})) if (c && !buffers.has(d.id + k)) { buffers.set(d.id + k, null); fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(b => buffers.set(d.id + k, b)).catch(() => {}); }
     const todo = Object.entries(d.sounds || {}); const one = () => { const n = todo.shift(), ctx = audio?.tap?.ctx; if (!n || !ctx || buffers.get(d.id + n[0])) return; const l = n[1](), b = ctx.createBuffer(1, l.length, RATE); b.getChannelData(0).set(l); buffers.set(d.id + n[0], b); setTimeout(one, 60); }; setTimeout(one, 60); }
 
-  // What a film needs of the graphics card is made while you still fight, unseen (look.js does that by itself for what stands in the world): def.spare(space, body of the giant) puts it there and
+  // What a film needs of the graphics card is made while you still fight, unseen (look.js does that by itself for what stands in the world): def.spare(space, body of the giant, low) puts it there and
   // gives back what takes it away again, or null: not yet. Only paint, no shapes and no pictures. rest(): the giant is far away or gone
-  const spares = new Map(); function soon(id, e) { const d = defs.get(id); if (!d?.spare || going || spares.has(id)) return; const g = new T.Group(); g.name = 'combat-finale-spare'; g.visible = false; g.userData.first = true; try { const off = d.spare(g, at_(e)); if (!off) return; w.scene.add(g); spares.set(id, () => { off(); g.removeFromParent(); }); } catch (err) { console.error('sky: a film', err); spares.set(id, () => {}); } }
-  const rest = () => { for (const off of spares.values()) off(); spares.clear(); };
+  // ONE BY ONE: all of it at once held a fight of two up for 0.2 s right at its start. So one paint in a while, and none while the giant has only just come (createTurns: finale_spare.js)
+  const turns = createTurns(), spares = new Map(); function soon(id, e) { turns.step(); const d = defs.get(id); if (!d?.spare || going || spares.has(id) || !turns.free) return; const g = new T.Group(); g.name = 'combat-finale-spare'; g.visible = false; g.userData.first = true; try { const off = d.spare(g, at_(e), w.tier === 'low' || settings.particles === 'low'); if (!off) return; turns.add(g); w.scene.add(g); spares.set(id, () => { turns.drop(g); off(); g.removeFromParent(); }); } catch (err) { console.error('sky: a film', err); spares.set(id, () => {}); } }
+  const rest = () => { for (const off of spares.values()) off(); spares.clear(); turns.rest(); };
   const at_ = (e, o = making || going?.o) => (o?.foeBody && e === o.e ? o.foeBody() : beast(e)); let making = null; // the giant of a friend's fight has its body there
   // ------------------------------------------------------------ what the makers of a film get
   function stage(def, o) { // o: { me: { root, bones, skeleton, away }, p, e, B, yaw, late, F }
