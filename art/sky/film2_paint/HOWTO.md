@@ -7,7 +7,7 @@ Needs python3 with numpy, scipy, Pillow and a C compiler (`cc`). No graphics car
 python3 art/sky/film2_paint/shore.py <dir with her pictures> out.png 1        # quick, 1280 x 592, about 5 s
 python3 art/sky/film2_paint/shore.py <dir with her pictures> out.png 2 101.04  # good, 2560 x 1184, about 16 s; make it half as large afterwards. Last number: the second
 ```
-`shore.py` is the example (37 lines). Copy it to `<your shot>.py`; keep `kit.py`, `brushes.py` and `brush.c` as they are. If you miss something in the kit, tell castle artist 2, or put it in your own file.
+`shore.py` is the example (90 lines). Copy it to `<your shot>.py`; keep `kit.py`, `brushes.py` and `brush.c` as they are. If you miss something in the kit, tell castle artist 2, or put it in your own file.
 A shot without Elowen: give any directory, do not call `her`, and give `finish` a black glow: `np.zeros((H, W, 3))`.
 
 ## The order in a picture (far to near)
@@ -59,3 +59,10 @@ About half of a picture is dark, burning light is at most a tenth. **Shade is bl
 
 ## The seven points every picture must meet
 Strong low sun and large dark masses · lens low, something soft in front · one subject · trees as overlapping masses with holes · nothing plastic · deep blue water with sparkles · few colour families.
+
+## Shared pieces (new)
+- `land.py`: the dark wood, the tree, the brink and the reeds of the chosen picture. `land_lens.py`: where the lens stands in the shots with Elowen (the same numbers as `rose_her/her.js`).
+- `creature.py`: animals. `Creature().limb([(x, y, z, r), ...], tag)` builds a body of round pieces that flow into each other; `paint` lays brush marks on its skin along the hair; `twotone` gives shade, light and the burning edge of the low sun.
+- Shots: `deer.py` (11), `fisher.py` (12), `sing.py` (13), `glide.py` (15), `hand.py` (16). Without her: `python3 art/sky/film2_paint/deer.py . out.png 2`. With her: first `rose_her/shoot.cjs <dir> --layers --at 48.9,60,64.8 --h 1184 --w 2560`.
+- `her()` reads from `cam.json` where her face is, and keeps its lines sharp there. `finish(cover=...)`: what stands before the sun. `kit.NEAR = .03` for very close shots (else nothing nearer than .2 m is painted).
+- `brushes.py` compiles to a name of its own, so that many painters can start at once.

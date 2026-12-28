@@ -28,5 +28,6 @@ EDGE = step(1, .94, np.maximum(np.abs(X), np.abs(Y))); KIND, ALL = {}, []
 for name, l in SET: KIND[name] = (len(ALL), len(l)); ALL += l
 SHEET = np.ascontiguousarray(np.stack([np.stack([np.clip(a, 0, 1) * EDGE, t], -1) for a, t in ALL]).astype(np.float32))
 def pick(name, n, rng): a, k = KIND[name]; return a + rng.integers(0, k, n)
-so = os.path.join('/tmp', 'brush_%d.so' % os.getuid()); subprocess.check_call(['cc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', os.path.join(HERE, 'brush.c'), '-o', so, '-lm']); C = ctypes.CDLL(so); F = np.ctypeslib.ndpointer(np.float32, flags='C'); C.lay.argtypes = [F, ctypes.c_int, ctypes.c_int, F, ctypes.c_int, F, ctypes.c_long]
+so = os.path.join('/tmp', 'brush_%d_%d.so' % (os.getuid(), os.getpid())); subprocess.check_call(['cc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', os.path.join(HERE, 'brush.c'), '-o', so, '-lm']); C = ctypes.CDLL(so); os.remove(so);  # a name of its own: many painters may start at once
+F = np.ctypeslib.ndpointer(np.float32, flags='C'); C.lay.argtypes = [F, ctypes.c_int, ctypes.c_int, F, ctypes.c_int, F, ctypes.c_long]
 def lay(im, marks): m = np.ascontiguousarray(marks, np.float32); C.lay(im, im.shape[1], im.shape[0], SHEET, B, m, len(m)); return im

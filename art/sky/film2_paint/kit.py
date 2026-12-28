@@ -1,6 +1,6 @@
 # Film 2, painted: the tools every shot is made with. HOWTO.md tells how. Every brush mark has a place in a world of three dimensions (metres, y up), so when the lens moves the paint moves along and does not swim.
 #   import kit; kit.start(eye=..., look=..., ...); from kit import *      start first: the names below are made by it
-import sys
+import json, os, sys
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -29,9 +29,10 @@ def ray0(x, y): return FW0 + RT0 * ((x - W / 2) / FOC)[:, None] + UP0 * ((H / 2 
 nearsun = lambda P, k: np.exp(-np.abs(see0(P)[0] - SX0) / H * k)
 wind = lambda x, y=0., z=0.: np.sin(1.9 * x + 1.1 * z - 2.6 * T) * .6 + np.sin(3.7 * x + 2.3 * y - 4.1 * T + 1) * .3 + np.sin(9 * x + 7 * y - 6.3 * T) * .1  # gusts run through it from left to right
 canvas = lambda: np.zeros((H, W, 4), np.float32)
+NEAR = .2  # nothing nearer than this is painted (metre); very close shots: kit.NEAR = .03
 def marks(P, size, col, name, ang=0., long=1., cover=1., hair=1.):  # brush marks that stand in the world, far ones first
     n = len(P); x, y, z = see(P); s = np.broadcast_to(size, n) * FOC / z; o = np.argsort(-z); m = np.empty((n, 11), np.float32); f = lambda v: np.broadcast_to(v, n)
-    m[:, 0], m[:, 1], m[:, 2], m[:, 3], m[:, 4] = x, y, s * f(long), s, f(ang); m[:, 5:8] = np.broadcast_to(col, (n, 3)); m[:, 8] = f(cover); m[:, 9] = br.pick(name, n, G); m[:, 10] = f(hair); return m[o][z[o] > .2]
+    m[:, 0], m[:, 1], m[:, 2], m[:, 3], m[:, 4] = x, y, s * f(long), s, f(ang); m[:, 5:8] = np.broadcast_to(col, (n, 3)); m[:, 8] = f(cover); m[:, 9] = br.pick(name, n, G); m[:, 10] = f(hair); return m[o][z[o] > NEAR]
 # light that comes through leaves: how much wood lies between a mark and the sun
 def through(P, C, r, dense):
     L = np.zeros(len(P)); d = SUN[None]
@@ -105,8 +106,9 @@ def flat(im, r):  # paint on her: inside a small window the calmest quarter wins
     f = im.astype(np.float32); s = max(1, round(r * K)); best, out = np.full(f.shape[:2], 9., np.float32), f.copy(); from_ = [(-s, -s), (-s, s), (s, -s), (s, s), (0, -s), (0, s), (s, 0), (-s, 0)]; m = np.stack([gaussian_filter(f[..., i], s * .6) for i in range(4)], -1); v = sum(gaussian_filter(f[..., i] ** 2, s * .6) - m[..., i] ** 2 for i in range(4))
     for dy, dx in from_: M = np.roll(m, (dy, dx), (0, 1)); V = np.roll(v, (dy, dx), (0, 1)); b = V < best; best = np.where(b, V, best); out = np.where(b[..., None], M, out)
     return out
-def her(im, head, reach=(.10, .12), hair=None):  # head: where her head is in the world; hair(): a layer of loose hair that lies over her wings and under her head
-    q = Image.open(f'{HER}/her{T0}.png').resize((W, H), Image.LANCZOS); a = np.asarray(q, np.float32) / 255; g = np.asarray(Image.open(f'{HER}/glow{T0}.png').convert('RGB').resize((W, H)), np.float32) / 255; p = a.copy(); p[..., :3] *= a[..., 3:]; f = flat(p, .8); wing = np.clip((p[..., 2] - np.maximum(p[..., 0] * .55, p[..., 1] * 1.25)) * 9, 0, 1) * (a[..., 3] > .5); wing = gaussian_filter(wing, 2 * K)[..., None]; f = mix(f, p, np.clip(wing * 1.3, 0, .8)); x, y, _ = see([head]); face = np.exp(-(((XX - x[0]) / (H * reach[0])) ** 2 + ((YY - y[0]) / (H * reach[1])) ** 2) ** 2)[..., None]; f = mix(f, p, np.clip(face * 1.2, 0, 1)); im[..., :3] = im[..., :3] * (1 - f[..., 3:]) + f[..., :3]; 
+def alpha(name='her'): return np.asarray(Image.open(f'{HER}/{name}{T0}.png').resize((W, H), Image.LANCZOS), np.float32)[..., 3] / 255  # where she is
+def her(im, head, reach=(.10, .12), hair=None, light=(1., 1., 1.)):  # head: where her head is in the world; light: less than 1 when the sun stands behind her; hair(): a layer of loose hair that lies over her wings and under her head
+    q = Image.open(f'{HER}/her{T0}.png').resize((W, H), Image.LANCZOS); a = np.asarray(q, np.float32) / 255; g = np.asarray(Image.open(f'{HER}/glow{T0}.png').convert('RGB').resize((W, H)), np.float32) / 255; a = a.copy(); rim = np.clip((a[..., :3].min(-1) - .52) * 4, 0, 1) * np.clip((a[..., 2] - a[..., 0] + .07) * 9, 0, 1) * (YY < H * 2); warm = np.exp(-np.hypot(U, Vv) / .55)[..., None]; a[..., :3] = mix(a[..., :3], a[..., :3] * mix(np.array([.70, .52, .72], np.float32), np.array([.96, .74, .60], np.float32), warm), (rim * .95)[..., None]); see_ = np.clip((a[..., 2] - np.maximum(a[..., 0] * .55, a[..., 1] * 1.25)) * 9, 0, 1); a[..., :3] *= 1 + see_[..., None] * warm * np.array([.30, .12, -.10], np.float32); a[..., 3] *= 1 - .14 * gaussian_filter(see_, 2 * K); g = g * .7; p = a.copy(); p[..., :3] *= a[..., 3:]; f = flat(p, .8); wing = np.clip((p[..., 2] - np.maximum(p[..., 0] * .55, p[..., 1] * 1.25)) * 9, 0, 1) * (a[..., 3] > .5); wing = gaussian_filter(wing, 2 * K)[..., None]; f = mix(f, p, np.clip(wing * 1.3, 0, .8)); where = os.path.join(HER, 'cam.json'); C_ = json.load(open(where)).get(T0, {}) if os.path.exists(where) else {}; x, y, _ = see([C_.get('face', head)]); face = np.exp(-(((XX - x[0]) / (H * reach[0])) ** 2 + ((YY - y[0]) / (H * reach[1])) ** 2) ** 2)[..., None]; f = mix(f, p, np.clip(face * 1.2, 0, 1)); im[..., :3] = im[..., :3] * (1 - f[..., 3:]) + f[..., :3] * mix(np.array(light, np.float32), 1., wing); 
     if hair is None: return g
     l = hair(); hx = np.asarray(head, float); l[..., 3] *= 1 - np.clip(a[..., 3] - wing[..., 0] * 1.4, 0, 1) * step(hx[0] + .16, hx[0] + .10, EYE[0] + (XX - W / 2) / FOC * (EYE[2] - hx[2])); over(im, l); return g
 LOCKS = [(.070, 1.43, .30, .034, -.16, 1.3), (.080, 1.47, .40, .046, -.06, .8), (.080, 1.55, .34, .034, .14, -.3), (.080, 1.515, .50, .054, .05, .3)]  # root (from her middle), length, half width, rise, how late the wave comes
@@ -115,8 +117,8 @@ def lock(root, l, wide, rise, late, m, thin=1.):  # one broad painted lock: dark
     for i, o in enumerate(np.linspace(-1, 1, f) if m else [0.]):
         q = c + N * (o * w * .86)[:, None]; px, py, _ = see(q); col = hexa('7c4a28', 'a8692f', 'c98a3e', 'e3ae55', 'ffdf98')[int(np.clip(2.1 + 1.9 * o + .9 * np.sin(i * 2.4 + late * 5), 0, 4))]; L.append(marks(q, np.maximum(w * (1.9 / f if m else 1), .0011), col, 'dab', np.arctan2(np.gradient(py), np.gradient(px)), np.maximum(2.4, .024 * l / .4 / np.maximum(w * (1.9 / f if m else 1), .0011)), .95 if m else .8, .5))
     return np.concatenate(L)
-def finish(im, light, glow, front=None, sun=1.):  # light: it eats the edges of all that is dark near the sun, beams under the leaves, bloom, the last colour. sun = 0: no sun in the picture
-    c = lin(im[..., :3]) + lin(glow) * .9 + (light[..., :3] * light[..., 3:]) ** 2 * .9; r = np.hypot(U, Vv); c += (np.exp(-(r / .040) ** 2)[..., None] * [5., 4.4, 3.] + np.exp(-r / .16)[..., None] * [.62, .42, .17] + np.exp(-r / .55)[..., None] * [.13, .070, .018]) * sun
+def finish(im, light, glow, front=None, sun=1., cover=None):  # light: it eats the edges of all that is dark near the sun, beams under the leaves, bloom, the last colour. sun = 0: no sun in the picture; cover: what stands before the sun (0..1 for every point)
+    c = lin(im[..., :3]) + lin(glow) * .9 + (light[..., :3] * light[..., 3:]) ** 2 * .9; r = np.hypot(U, Vv); c += (np.exp(-(r / .040) ** 2)[..., None] * [5., 4.4, 3.] + np.exp(-r / .16)[..., None] * [.62, .42, .17] + np.exp(-r / .55)[..., None] * [.13, .070, .018]) * sun * (1 if cover is None else 1 - .80 * np.clip(cover, 0, 1)[..., None])
     an = np.arctan2(Vv, U); ray = sum(w * np.sin(an * f + p) for w, f, p in ((.5, 9, 1), (.35, 17, 2.4), (.25, 31, .3), (.2, 5, 4))); c += (step(.05, .95, ray) * np.exp(-r / .50) * step(.03, .2, r))[..., None] * np.array([.30, .20, .08]) * .55 * sun
     over_ = lambda c, l: c * (1 - l[..., 3:]) + lin(l[..., :3]) * l[..., 3:]; c = c if front is None else over_(c, front); c = np.maximum(c, 0); hot = np.maximum(c - .62, 0); hot = np.minimum(hot, 2.5)
     for s, k in ((3, .22), (9, .20), (28, .24)): c += np.stack([gaussian_filter(hot[..., i], s * K) for i in range(3)], -1) * k
