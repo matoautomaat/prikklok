@@ -157,6 +157,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     close() { page()?.leave(); on = false; dex.leave(); theatre(); calm(false); clear(); floor.visible = false; drag = null; hint.classList.remove('is-on'); },
     back() { const P = page(); if (!P?.back?.()) return false; audio.play?.('tap'); draw(); return true; }, // one step back in the page itself
     changed() { if (on) dirty = true; },
+    get shows() { return !!live?.on && !!live.playing && !live.resting; }, // something is being shown on the stage: then not fewer pictures
     frame(dt, tm) {
       real = tm; if (dirty) { page()?.changed(); draw(false); } faces.pump(false); page()?.frame?.(dt, sheet, el);
       if (live?.on) { const r = stage.getBoundingClientRect(), e = around.querySelector('.you-col'), side = e ? e.offsetWidth + 6 : 0; rect.left = r.left + side; rect.width = r.width - 2 * side; rect.top = r.top; rect.height = r.height; const q = hooks.fight?.()?.settings; low.low = w.tier === 'low' || q?.particles === 'low'; low.reduced = !!q?.reduced; live.frame(dt, tm, rect, low); return; }

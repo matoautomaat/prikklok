@@ -3,7 +3,7 @@
 // Afterwards the water lies still as glass and it swims on, only there, under your feet. How a film is made: finale.js.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { wave, air, grain, fall } from './sound_wave.js';
-import { paint } from './own_paint.js';
+import { paint } from './own_paint.js'; import { keeper } from './finale_spare.js';
 const { sin, cos, exp, min, max, abs, PI, pow, hypot } = Math, TAU = PI * 2, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = x => min(1, max(0, x)), mix = (a, b, k) => a + (b - a) * k, smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 // a character's own colour is light all through; a sea is dark. So only what shines of it takes that colour
 const sea = q => q && [0x020a1e, 0x0a3478, 0x2f78d0, q[3], q[4]], skinOf = q => q && [0x061434, 0x1f57ac, 0x7fb0f0, q[3], q[4]], once = f => { let a, b = null; return q => q === a ? b : (a = q, b = f(q)); }, seaOf = once(sea), scaleOf = once(skinOf);
@@ -47,8 +47,7 @@ function ray() { // a fin: its root at 0, along +x, its tips swept back
   const P = [], I = [], W = [], n = 7; for (let i = 0; i < n; i++) { const u = i / (n - 1), a = .25 + u * 1.35, o = 2.5 - 1.1 * u; for (let j = 0; j < 4; j++) { const v = j / 3; P.push(V(cos(a) * o * v, .1 * sin(u * PI) * v * (i % 2 ? 1 : -.4), -.3 * u - sin(a) * o * v)); W.push(v); if (i && j) { const q = i * 4 + j; I.push(q, q - 1, q - 4, q - 1, q - 5, q - 4); } } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P.flatMap(p => [p.x, p.y, p.z]), 3)); g.setAttribute('along', new T.Float32BufferAttribute(P.map(() => -5), 1)); g.setAttribute('round', new T.Float32BufferAttribute(W, 1)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
-function createSeaDragon(group) {
-  const N = 60, M = 12, mat = new T.ShaderMaterial({ ...over, depthWrite: true, uniforms: uni({ k: 1, time: 0, hot: 0, light: V(0, 1, 0) }),
+const scales = () => new T.ShaderMaterial({ ...over, depthWrite: true, uniforms: uni({ k: 1, time: 0, hot: 0, light: V(0, 1, 0) }),
     vertexShader: 'attribute float along,round;varying vec3 vN,vP;varying vec2 vU;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;vU=vec2(along,round);gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader: `uniform float k,time,hot;varying vec3 vN,vP;varying vec2 vU;${NOISE}
     void main(){vec3 N=normalize(vN),E=normalize(cameraPosition-vP);if(!gl_FrontFacing&&dot(N,E)<0.)N=-N;float f=pow(1.-abs(dot(N,E)),2.2),up=.5+.5*N.y;vec3 c;float a=k;
@@ -62,7 +61,9 @@ function createSeaDragon(group) {
         c=mix(deep,sea,up*.75+.25*ca)+foam*(f*.62+s*(.16+.4*up)+ca*.3*up)+belly*vec3(.05,.22,.3)*(.5+.5*sin(vU.x*148.));c+=vec3(.1,.5,.8)*pow(.5+.5*sin(vU.x*24.-time*7.),8.)*.35;if(vU.x>.86)a*=smoothstep(1.,.86,vU.x);}
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
-      gl_FragColor=vec4(gl_FragColor.rgb*a,a);}` }), own = paint(mat);
+      gl_FragColor=vec4(gl_FragColor.rgb*a,a);}` });
+function createSeaDragon(group) {
+  const N = 60, M = 12, mat = scales(), own = paint(mat);
   const cnt = N * (M + 1) + N * 2, geo = new T.BufferGeometry(), pos = new T.BufferAttribute(new Float32Array(cnt * 3), 3), nor = new T.BufferAttribute(new Float32Array(cnt * 3), 3), al = new Float32Array(cnt), ro = new Float32Array(cnt), ix = [], fin = N * (M + 1);
   for (let i = 0; i < N; i++) { for (let j = 0; j <= M; j++) { const q = i * (M + 1) + j; al[q] = i / (N - 1); ro[q] = j / M; if (i + 1 < N && j < M) ix.push(q, q + M + 1, q + 1, q + 1, q + M + 1, q + M + 2); } const q = fin + i * 2; al[q] = al[q + 1] = -5; ro[q + 1] = 1; if (i + 1 < N) ix.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
   geo.setAttribute('position', pos.setUsage(T.DynamicDrawUsage)); geo.setAttribute('normal', nor.setUsage(T.DynamicDrawUsage)); geo.setAttribute('along', new T.BufferAttribute(al, 1)); geo.setAttribute('round', new T.BufferAttribute(ro, 1)); geo.setIndex(ix);
@@ -136,6 +137,8 @@ const eyelid = () => new T.ShaderMaterial({ depthWrite: false, depthTest: false,
 
 //            blade        right arm      chest          weight          left arm
 const REST = [-.2, 1.2, -.3, .75, .9, -.1, .02, 0, 0, .06, 0, .25, -.6, .5], SKY = [-.12, 1.5, -.2, 1.4, 1, -.06, -.2, .02, 0, .02, -.02, .35, -.35, .8], BRACE = [-.5, 1.1, -.45, .95, .85, -.25, .06, 0, .02, .2, -.06, .7, .3, .7], CUT = [.5, -.5, .4, -.38, 1, .5, .42, -.06, -.02, .28, .14, 1.4, -.35, .75], DOWN = [.35, -.95, .5, -.95, .85, .05, .06, 0, 0, .05, 0, .35, -1.05, .75];
+// What the film paints with, each on its own (paint: in the colour of who casts it, so another program than without). Made unseen during the fight as well
+const keep = keeper(), paints = () => { const g = new T.PlaneGeometry(1, 1), d = g.clone(); for (const n of ['along', 'round']) d.setAttribute(n, new T.BufferAttribute(new Float32Array(4), 1)); return [[d, scales()], [g, ceiling()], [g, glass()], [g, wall()], [g, water()], [g, eyelid()]].map(([q, m]) => { paint(m); return new T.Mesh(q, m); }); };
 export default { id: 48, slow: [[7.91, 8.31, 0.56]], long: 11.4, late: TEAR, files: { roar: new URL('../assets/spell/dragon_roar.mp3', import.meta.url).href },
   sounds: {
     drop: () => wave(1.1, t => exp(-t * 7) * sin(TAU * (620 * t + 900 * t * t)) * min(1, t / .003) + .28 * exp(-t * 4) * sin(TAU * 1244 * t) + .2 * exp(-t * 3) * sin(TAU * 830 * t), .7, .2),
@@ -157,8 +160,9 @@ export default { id: 48, slow: [[7.91, 8.31, 0.56]], long: 11.4, late: TEAR, fil
     { from: CALM, to: 11.4, on: 'me', hide: 'foe', dark: .8, hot: .25, ease: 'soft', keys: [[CALM, [2.1, 1.0, -3.1], [-.2, .9, 2.2], 52], [10.6, [2.9, 4.6, -4.6], [-.3, 0, 1.6], 54, .03], [11.4, [3, 5.6, -5], [-.3, 0, 1.3], 54, .05]] },
   ],
   pose(row, t, set, S) { const k = S.span; set(row, REST, k(0, .5)); set(row, SKY, k(.35, 1.1)); if (t < TEAR) row[2] += .012 * sin(t * 29) * k(1, 2); set(row, BRACE, k(HANG - .3, HANG + .2)); set(row, SKY, k(6.5, 7)); set(row, CUT, k(TEAR + .35, TEAR + .62)); set(row, DOWN, k(CALM - .2, CALM + .25)); },
+  spare: space => keep.make(space, paints),
   make(S) {
-    const K = S.kit, G = new T.Group(), F = S.foe, me = S.me.p, lite = S.low; G.name = 'spell-finale'; G.userData.first = true; K.scene.add(G); const add = (g, m, order = 5) => { const o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = order; o.userData.always = true; o.visible = false; G.add(o); return o; };
+    const early = keep.take(), K = S.kit, G = new T.Group(), F = S.foe, me = S.me.p, lite = S.low; G.name = 'spell-finale'; G.userData.first = true; K.scene.add(G); const add = (g, m, order = 5) => { const o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = order; o.userData.always = true; o.visible = false; G.add(o); return o; };
     const old = K.scene.children.filter(o => /^spell-(dragon|double)/.test(o.name)).map(o => [o, o.layers.mask]); for (const [o] of old) o.layers.mask = 0; // the small one of the fight itself makes place
     const dragon = createSeaDragon(G), HIGH = max(10, 15 * F.k), top = F.p.y + HIGH, plane = new T.PlaneGeometry(150, 150, lite ? 46 : 64, lite ? 46 : 64).rotateX(-PI / 2), sky = add(plane, ceiling(), 4), flood = add(new T.CircleGeometry(46, 40).rotateX(-PI / 2), glass(), 3), ringG = new T.PlaneGeometry(1, 1, lite ? 56 : 84, 7), crown = add(ringG, wall(), 5), surge = add(ringG, wall(), 5), pillar = add(ringG, wall(), 5); const own = [sky, flood, crown, surge, pillar].map(m => paint(m.material));
     const deep = new T.Mesh(new T.SphereGeometry(300, 24, 16), water()), eye = new T.Mesh(new T.PlaneGeometry(1, 1), eyelid()); deep.frustumCulled = eye.frustumCulled = false; deep.renderOrder = -9; eye.renderOrder = 8; S.space.add(deep, eye); own.push(paint(deep.material));
@@ -204,5 +208,5 @@ export default { id: 48, slow: [[7.91, 8.31, 0.56]], long: 11.4, late: TEAR, fil
         const u = flood.material.uniforms; flood.visible = true; flood.position.set(me.x, max(me.y, F.p.y) + .16, me.z); u.time.value = t; u.k.value = 1; u.here.value.copy(me); u.foe.value.copy(F.p); u.glow.value = .22 * S.span(10.1, 11); u.ring.value = t > LAST ? t - LAST : -1; const go = t * 1.05; sideV.set(fwd.z, 0, -fwd.x); bodyOn(u.body, (q, o) => { const w = go - q * 2.9, r = 3.1 + .5 * sin(q * 7 - t * 2); o.set(me.x + fwd.x * 1.7 + sin(w) * r, 0, me.z + fwd.z * 1.7 + cos(w) * r); }, .62);
         if (t > 10) dragon.pose(K, (q, o) => { const w = go - q * 3.6, r = 3.1 + .35 * sin(q * 7 - t * 2); o.set(me.x + fwd.x * 1.7 + sin(w) * r, flood.position.y - .1 + .3 * S.span(10, 10.8) * (1 - q * .8) + .1 * sin(q * 11 - t * 2.4), me.z + fwd.z * 1.7 + cos(w) * r); }, .3, { open: .12, time: t, k: S.span(10, 10.7), flap: .4 }); // it swims round you once more, its back out of the water
         F.mood('daze'); F.push(1.1 * F.k); F.tint(0x4a90c0, .3); if (dt && t < 10.4 && Math.random() < .5 * (1 - S.lin(CALM, 11))) rain(-7, 1); K.light(0x4ad4ff, .35 * S.span(10.1, 11), a.set(me.x, me.y - .3, me.z)); if (t > LAST - .45 && t < LAST) { const q = (t - LAST + .45) / .45; a.copy(tip).setY(mix(max(tip.y, me.y + .9), me.y + .16, q * q)); a.x = me.x + fwd.x * .4; a.z = me.z + fwd.z * .4; K.style(SEA, 0xffffff, 1, .9).board('dot', a, .16); } }
-    }, dispose() { for (const [o, m] of old) o.layers.mask = m; dragon.dispose(); for (const m of [sky, flood, crown, surge, pillar]) { m.geometry.dispose(); m.material.dispose(); } G.removeFromParent(); } };
+    }, dispose() { for (const [o, m] of old) o.layers.mask = m; dragon.dispose(); for (const m of [sky, flood, crown, surge, pillar]) { m.geometry.dispose(); m.material.dispose(); } G.removeFromParent(); early?.(); } };
   } };

@@ -1,7 +1,7 @@
 // Standing on the stone lion turtle of Bellwater, as a player does, and looking over the rim: NODE_PATH=$(npm root -g) OUT=<folder> node tests/sky/tools/stone-stand.cjs [low|medium|high] [wide|tall] [head,head2,paw,edge,lawn,arrive]
 // Says for each view the draws and triangles, and how often her head changed its form in 20 s of standing still.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '../../..'), T = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'application/json', svg: 'image/svg+xml' };
-const VIEWS = { head: [83, 2, 1.571, 0.6], head2: [66, 2, 1.571, 0.55], front: [76, 2, 1.571, 0.75], paw: [46, -44, 2.6, 0.7], edge: [66, 22, 1.9, 0.2], lawn: [52, -8, 1.8, 0.2], grove: [56, 32, 1.0, 0.3], arrive: null }; // x, z, which way you look, how far down
+const VIEWS = { head: [83, 2, 1.571, 0.6], head2: [66, 2, 1.571, 0.55], front: [76, 2, 1.571, 0.75], paw: [46, -44, 2.6, 0.7], edge: [66, 22, 1.9, 0.2], lawn: [52, -8, 1.8, 0.2], grove: [56, 32, 1.0, 0.3], leafheap: [64, 37, 1.1, 0.35], south: [30, 44, 0.6, 0.4], west: [-70, 4, -1.571, 0.5], arrive: null }; // x, z, which way you look, how far down
 (async () => {
   const [tier = 'low', shape = 'wide', want = Object.keys(VIEWS).join()] = process.argv.slice(2), out = process.env.OUT || '.';
   const s = http.createServer((q, a) => { try { const f = path.join(R, 'web', q.url.split('?')[0]); a.setHeader('content-type', T[f.split('.').pop()] || 'application/octet-stream'); a.end(fs.readFileSync(f)); } catch { a.statusCode = 404; a.end(); } }).listen(0);
