@@ -13,6 +13,7 @@ import { floorAt } from '../../web/sky/sim.js';
 import { createRoad, seek } from '../../web/sky/echo/quest_road.js';
 import { LIFT, WEST, backOnRoad, nextOnRoad } from '../../web/sky/places/peak_road.js';
 import { createNav } from '../../web/sky/echo/nav.js';
+import { FENCE } from '../../web/sky/places/peak_gate.js';
 import { createFollow } from '../../web/sky/echo/snow/follow.js';
 
 const land = {}; for (const k of LANDS) land[k] = k === 'isles' ? isles() : (await openPlace(placeOf(k))).makeCourse({ level: 2 });
@@ -110,4 +111,9 @@ test('home from the bull: behind the last gate the marker hangs over the chain l
   const C = land.peak, ship = shipOf(C), bridge = { x: -222, y: 0, z: -30 }, to = backOnRoad(bridge, ship, true); assert.equal(to.at, 'lift'); assert.deepEqual([to.x, to.z], [LIFT.high.x, LIFT.high.z]);
   const j = seek(C, bridge, { x: to.x, y: 0, z: to.z }); let q; while (!(q = j.next()).done); assert.ok(q.value.there, 'a road on foot to the lift');
   assert.equal(backOnRoad(bridge, ship, false), null, 'the lift does not run for you yet'); assert.equal(backOnRoad(LIFT.low, ship, true), null, 'ridden down: straight to the ship'); assert.equal(backOnRoad(bridge, { x: -240, z: -30 }, true), null, 'what lies in his yard: go there'); assert.equal(backOnRoad({ x: -188, z: 35 }, ship, true), null, 'before the last gate: not through a wall'); assert.ok(LIFT.low.x > WEST && LIFT.high.x < WEST);
+});
+
+test('from the chain lift to the ship the light goes through the Horned Gate, never through a panel of the palisade, however it is turned', () => {
+  const C = land.peak, j = seek(C, { x: LIFT.low.x, y: 0, z: LIFT.low.z }, { x: 0, y: 0, z: 71.2 }); let q; while (!(q = j.next()).done); assert.ok(q.value.there); const l = q.value.path;
+  for (let i = 1; i < l.length; i++) for (let k = 0; k < 8; k++) { const x = l[i - 1][0] + (l[i][0] - l[i - 1][0]) * k / 8, z = l[i - 1][2] + (l[i][2] - l[i - 1][2]) * k / 8; for (const [fx, fz, yaw, w] of FENCE) { const dx = x - fx, dz = z - fz, a = dx * Math.cos(yaw) - dz * Math.sin(yaw), b = dx * Math.sin(yaw) + dz * Math.cos(yaw); assert.ok(Math.abs(a) > 1.5 * w || Math.abs(b) > .3, `through the palisade at ${x.toFixed(1)}, ${z.toFixed(1)}`); } }
 });
