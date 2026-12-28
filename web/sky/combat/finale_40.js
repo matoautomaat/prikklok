@@ -3,7 +3,7 @@
 // and goes back to where it lives. The bear itself: spirit_bear.js. The numbers of the shots on 'space': finale_stage.js. How a film is made: finale.js.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { wave, air, grain, fall } from './sound_wave.js';
-import { createSpirit } from './spirit_bear.js';
+import { createSpirit, bearPaints } from './spirit_bear.js'; import { keeper } from './finale_spare.js'; import { piecePaints } from './finale_pieces.js';
 import { openStage, dome, broken } from './finale_stage.js';
 const { sin, cos, exp, min, max, abs, PI, pow, tan } = Math, TAU = PI * 2, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => min(b, max(a, x)), soft = x => { x = clamp(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, rnd = n => { const x = sin(n * 127.1 + 31.7) * 43758.5453; return x - Math.floor(x); };
 const BEATS = [.35, 1.05, 1.7, 2.25, 2.75, 3.15, 6.35, 11.05], SKY = 1.45, FACE = 3.45, LEAP = 4.1, LAND = 4.75, STILL = 5.95, ROAR = 6.95, RAISE = 8.15, TEAR = 8.5, BACK = 9.0, BOW = 9.95, HOME = 10.75, LONG = 12;
@@ -14,6 +14,11 @@ const STARS = [['head', 0, .2, .95, 1.5], ['head', .37, .75, 0, 1], ['head', -.3
 const JOIN = [[1, 3], [2, 3], [3, 0], [1, 4], [2, 5], [4, 6], [5, 6], [4, 7], [5, 8], [7, 9], [8, 10], [6, 11], [6, 12], [11, 13], [12, 14]], WHEN = [1.7, 1.7, 1.75, 2.25, 2.25, 2.32, 2.32, 2.75, 2.75, 2.85, 2.85, 3.0, 3.0, 3.08, 3.08];
 const thump = (t, f = 62) => t > 0 ? fall(f * 1.9, f * .72, 26, t) * exp(-t * 11) * min(1, t / .004) : 0;
 
+// The winter valley with its stars. Its paint, the bear's and that of the pieces are made unseen during the fight as well: spare
+const valley = (S, gold) => dome(S, `float y=p.y,a=atan(p.x,-p.z);vec3 c=mix(vec3(.018,.035,.085),vec3(.003,.005,.018),smoothstep(0.,.7,y));c+=vec3(.05,.075,.12)*exp(-max(y,0.)*9.); float m=n(p*vec3(2.,4.5,2.)+vec3(2.,0.,4.));c+=vec3(.03,.04,.085)*smoothstep(.45,.8,m)*smoothstep(0.,.3,y);
+      c+=vec3(.85,.92,1.)*(star(p,46.,.93)*.55+star(p,85.,.95)*.35+star(p,21.,.965))*smoothstep(.04,.2,y)*(1.+beat*.9); c+=gold*beat*.05*exp(-abs(y-.35)*3.);
+      for(int i=0;i<2;i++){float o=float(i)*9.,q=a+(p.y)*(1.1+o*.05),r=.075-.10*float(i)+.10*n(vec3(a*2.2+o,1.,0.))+.05*n(vec3(a*7.+o,2.,0.))+.014*n(vec3(a*26.+o,3.,0.)); if(y<r){float d=r-y,g=n(vec3(q*9.+o,d*5.,4.))-n(vec3(q*9.+.45+o,d*5.,4.)),f=n(vec3(q*31.+o,d*16.,6.))-n(vec3(q*31.+.5+o,d*16.,6.)),l=smoothstep(-.12,.3,g+f*.5)*exp(-d*(5.+7.*float(i)));c=mix(i==0?vec3(.012,.022,.05):vec3(.004,.008,.02),i==0?vec3(.16,.22,.34):vec3(.06,.09,.16),l)*(1.+beat*.5);}} c+=gold*fire*(.35*exp(-max(y+.04,0.)*9.)); return mix(c,vec3(.0012,.001,.002),night);`, { beat: { value: 0 }, night: { value: 0 }, fire: { value: 0 }, gold: { value: new T.Color(gold) } }, 'uniform float beat,night,fire;uniform vec3 gold;');
+const keep = keeper();
 export default { id: 40, lead: .09, long: LONG, late: 0, files: { roar: new URL('../assets/spell/bear_roar.mp3', import.meta.url).href, snarl: new URL('../assets/spell/bear_snarl.mp3', import.meta.url).href },
   sounds: {
     beat: () => wave(.75, t => thump(t) + .72 * thump(t - .17, 54) + .25 * sin(TAU * 58 * t) * exp(-t * 6) * min(1, t / .02), .95, .15),
@@ -37,12 +42,11 @@ export default { id: 40, lead: .09, long: LONG, late: 0, files: { roar: new URL(
     { from: BOW, to: LONG, on: 'me', hide: 'foe', dark: .88, hot: .12, ease: 'soft', keys: [[BOW, [4.6, 2.1, -3.4], [0, 1.7, 2.6], 56, 0], [HOME, [5.0, 1.5, -.6], [0, 1.6, 1.6], 52, 0], [LONG, [2.7, .95, 1.8], [0, 1.15, .15], 38, 0]] },
   ],
   pose(row, t, set, S) { const k = S.span; set(row, HEART, k(0, .3)); row[10 + 1] += .012 * beatOf(t); row[7] += .03 * beatOf(t); if (t > 3.5) set(row, OPEN, 1); set(row, SHOUT, k(ROAR - .05, ROAR + .16)); if (t > ROAR) row[7] += .02 * sin(t * 47); set(row, LOAD, k(RAISE - .12, RAISE + .1)); set(row, RIP, k(TEAR - .13, TEAR - .02)); set(row, GIVE, k(BACK + .3, BOW)); set(row, HEART, k(HOME + .1, HOME + .5)); },
+  spare: (space, body) => keep.make(space, () => [valley({ space: { add() {} } }, 0), ...bearPaints(), ...piecePaints(body)]),
   make(S) {
-    const stage = openStage(S, 40), down = broken(S, { seed: 40 }), K = S.kit, g = S.space, dye = stage.dye, low = S.low, EMBER = dye(0xb8500c), GOLD = dye(0xffb63c), PALE = dye(0xfff3c8), INK = 0x05070c;
+    const early = keep.take(), stage = openStage(S, 40), down = broken(S, { seed: 40 }), K = S.kit, g = S.space, dye = stage.dye, low = S.low, EMBER = dye(0xb8500c), GOLD = dye(0xffb63c), PALE = dye(0xfff3c8), INK = 0x05070c;
     const bear = createSpirit(S.w.scene, { low }), J = bear.joints, root = J.hips.parent, mine = new Set(bear.parts), put = new Map(); bear.colour(K.ramp); for (const o of bear.parts) o.userData.always = true;
-    const sky = dome(S, `float y=p.y,a=atan(p.x,-p.z);vec3 c=mix(vec3(.018,.035,.085),vec3(.003,.005,.018),smoothstep(0.,.7,y));c+=vec3(.05,.075,.12)*exp(-max(y,0.)*9.); float m=n(p*vec3(2.,4.5,2.)+vec3(2.,0.,4.));c+=vec3(.03,.04,.085)*smoothstep(.45,.8,m)*smoothstep(0.,.3,y);
-      c+=vec3(.85,.92,1.)*(star(p,46.,.93)*.55+star(p,85.,.95)*.35+star(p,21.,.965))*smoothstep(.04,.2,y)*(1.+beat*.9); c+=gold*beat*.05*exp(-abs(y-.35)*3.);
-      for(int i=0;i<2;i++){float o=float(i)*9.,q=a+(p.y)*(1.1+o*.05),r=.075-.10*float(i)+.10*n(vec3(a*2.2+o,1.,0.))+.05*n(vec3(a*7.+o,2.,0.))+.014*n(vec3(a*26.+o,3.,0.)); if(y<r){float d=r-y,g=n(vec3(q*9.+o,d*5.,4.))-n(vec3(q*9.+.45+o,d*5.,4.)),f=n(vec3(q*31.+o,d*16.,6.))-n(vec3(q*31.+.5+o,d*16.,6.)),l=smoothstep(-.12,.3,g+f*.5)*exp(-d*(5.+7.*float(i)));c=mix(i==0?vec3(.012,.022,.05):vec3(.004,.008,.02),i==0?vec3(.16,.22,.34):vec3(.06,.09,.16),l)*(1.+beat*.5);}} c+=gold*fire*(.35*exp(-max(y+.04,0.)*9.)); return mix(c,vec3(.0012,.001,.002),night);`, { beat: { value: 0 }, night: { value: 0 }, fire: { value: 0 }, gold: { value: new T.Color(GOLD) } }, 'uniform float beat,night,fire;uniform vec3 gold;');
+    const sky = valley(S, GOLD);
     const a = V(), b = V(), c = V(), d = V(), e = V(), at = V(), w = (x, y, z, out) => S.to('space', x, y, z, out), pts = Array.from({ length: 30 }, () => V()), pose = { x: 0, y: 0, z: 0, yaw: 0 }; let shot = null, act = null, home = null;
     // the bear of the fight goes away for the film
     const others = () => { for (const o of S.w.scene.children) if (o.name.startsWith('spirit-bear') && o.isMesh && !mine.has(o) && !put.has(o)) { put.set(o, o.layers.mask); o.layers.mask = 0; } };
@@ -90,5 +94,5 @@ export default { id: 40, lead: .09, long: LONG, late: 0, files: { roar: new URL(
           if (go < 1) { S.glow(home || b, .25 + .2 * bow, GOLD, bow * (1 - go)); if (go > 0 && dt) for (let i = 0; i < (low ? 4 : 8); i++) { const n = ['chest', 'head', 'hips', 'fore_l', 'fore_r'][Math.floor(Math.random() * 5)]; J[n].localToWorld(a.set((Math.random() - .5) * 1.1, (Math.random() - .3) * .9, (Math.random() - .5) * .8)); K.fly({ cell: Math.random() < .3 ? 'star' : 'dot', at: a, v: d.copy(c).sub(a).multiplyScalar(1.7), life: .6, size: .16, to: .03, edge: GOLD, core: PALE, add: .9 }); } }
           const last = beatOf(t), in_ = S.span(HOME + .3, HOME + .7) * (1 - .6 * S.span(LONG - .5, LONG)); d.copy(K.camera.position).sub(c).normalize(); a.copy(c).addScaledVector(d, .22); S.glow(a, .2 + .7 * last, GOLD, in_ * (.4 + .6 * last)); K.light(GOLD, max(.4 * bow * (1 - go), in_ * (.25 + .7 * last)), c, .5); for (const o of [0, .17]) { const u = (t - 11.05 - o) / .7; if (u > 0 && u < 1) S.ring(c, .12 + 2 * (1 - (1 - u) ** 2), .05 * (1 - u) + .01, GOLD, .8 * (1 - u)); } } }
       down.step(t, dt);
-    }, dispose() { down.close(); stage.close(); bear.dispose(); for (const [o, m] of put) if (!o.layers.mask) o.layers.mask = m; } };
+    }, dispose() { down.close(); stage.close(); bear.dispose(); for (const [o, m] of put) if (!o.layers.mask) o.layers.mask = m; early?.(); } };
   } };
