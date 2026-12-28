@@ -1,0 +1,6 @@
+// SHELL DASH: what you sit in, a turtle shell on wheels. h: a heap (games/low.js), c: the colour of the shell.
+export function cart(h, c) {
+  h.box(0, 0.26, 0, 1.25, 0.26, 2.2, '#9a6a3e').tube(0, 0.48, 0.2, 1.0, 0.94, 0.16, 16, '#ffe7ad').tube(0, 0.62, 0.2, 0.96, 0.78, 0.26, 16, c).tube(0, 0.88, 0.2, 0.78, 0.5, 0.12, 16, c); for (let a = 0; a < 6; a++) h.ball(Math.sin(a * 1.047) * 0.82, 0.74, 0.2 + Math.cos(a * 1.047) * 0.82, 0.17, '#ffe7ad', 8, 0.7);
+  h.ball(0, 0.78, -1.2, 0.36, '#b9d97a', 14).ball(-0.17, 0.96, -1.44, 0.085, '#24383b', 8).ball(0.17, 0.96, -1.44, 0.085, '#24383b', 8).ball(-0.19, 0.99, -1.5, 0.03, '#ffffff', 5).ball(0.15, 0.99, -1.5, 0.03, '#ffffff', 5);
+  for (const x of [-0.8, 0.8]) for (const z of [-0.72, 0.9]) for (let a = 0; a < 14; a++) { const t = a / 14 * 6.2832, u = (a + 1) / 14 * 6.2832, r = 0.33, y = 0.33, s = Math.sign(x), p = (q, k, X_) => [X_, y + Math.sin(q) * k, z + Math.cos(q) * k], o = x + s * 0.13, n = x - s * 0.13, w = (A, B, C, D, col) => (s > 0 ? h.quad(D, C, B, A, col) : h.quad(A, B, C, D, col)); w(p(t, r, n), p(u, r, n), p(u, r, o), p(t, r, o), '#3b4a4d'); w(p(t, r, o), p(u, r, o), p(u, 0.17, o), p(t, 0.17, o), '#3b4a4d'); w(p(t, 0.17, o + s * 0.01), p(u, 0.17, o + s * 0.01), p(u, 0, o + s * 0.05), p(t, 0, o + s * 0.05), '#ffe7ad'); } return h;
+}
