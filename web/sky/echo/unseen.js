@@ -99,7 +99,7 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
       let k = 0; for (const a of asked) { if (!gl.getQueryParameter(a.q, gl.QUERY_RESULT_AVAILABLE)) { asked[k++] = a; continue; } const seen = gl.getQueryParameter(a.q, gl.QUERY_RESULT), s = a.s; free.push(a.q); s.wait = false; if (seen) { s.no = 0; s.gone = false; } else if (++s.no >= RULE.sure) s.gone = true; } asked.length = k;
       turn.heavy = renderer.info?.render.triangles > HEAVY; live = !this.off && on(); film = movie && !this.whole; cam = camera; seer = null; n++; left = 0; size = dots(); zoom = height / 2 / Math.tan(camera.fov * Math.PI / 360); eye.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(dir); F.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (film) { out.begin(F.planes); if (!was) was = { eye: eye.clone(), dir: dir.clone(), n: -9 }; if (was.n !== n - 1 || was.eye.distanceTo(eye) > 1.5 || was.dir.dot(dir) < .95) cut = n; was.eye.copy(eye); was.dir.copy(dir); was.n = n; } if (S?.room) S.view(seer = camera); S?.cover?.begin(eye, dir); if (!live) S?.cover?.end(); if (live && calm && (job || todo.length || ripe.length)) work();
     },
-    end() { live = false; S?.cover?.end(renderer.info.render.calls); },
+    end() { live = false; S?.cover?.end(renderer.info.render.calls, renderer.info.render.triangles); },
     dispose() { live = false; todo.length = 0; job = null; renderer.renderBufferDirect = draw; S?.dispose(); for (const a of asked) gl.deleteQuery(a.q); for (const q of free) gl.deleteQuery(q); asked.length = free.length = 0; },
   };
 }
