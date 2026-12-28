@@ -11,7 +11,7 @@ import { makeCourse as isles } from '../../web/sky/places/isles.js';
 import { clearOf } from '../../web/sky/echo/tales/clear.js';
 import { floorAt } from '../../web/sky/sim.js';
 import { createRoad, seek } from '../../web/sky/echo/quest_road.js';
-import { nextOnRoad } from '../../web/sky/places/peak_road.js';
+import { LIFT, WEST, backOnRoad, nextOnRoad } from '../../web/sky/places/peak_road.js';
 import { createNav } from '../../web/sky/echo/nav.js';
 import { createFollow } from '../../web/sky/echo/snow/follow.js';
 
@@ -108,4 +108,10 @@ test('at the right edge the drop and its metres stay off the small buttons there
 });
 test('a cage high above you or a place deep below, behind you to the left, has its drop at the left, wherever it stood before', () => {
   const f = 1.7; for (const [W, H] of [[844, 390], [390, 844]]) { const box = [54, H > W ? 118 : 56, 54, H > W ? H * .42 : H * .57]; for (const y of [-14, -3, 0, 3, 14]) for (const deg of [35, 50, 80, 89, 91, 100, 130, 145]) for (const s of [-1, 1]) for (const was of [-1, 0, 1]) { const a = deg / 57.296, X = Math.sin(a) * 12 * s, Z = Math.cos(a) * 12, back = Z < 0, q = onScreen(X / Z * f * H / W, y / Z * f, back, W, H, box, null, was); if (!q.rim) continue; assert.equal(Math.sign(q.x - W / 2), s, `${W} ${y} ${deg} ${s} ${was}: ${q.x}`); } }
+});
+
+test('home from the bull: behind the last gate the marker hangs over the chain lift, not over the lava, and the light gets there', () => {
+  const C = land.peak, ship = shipOf(C), bridge = { x: -222, y: 0, z: -30 }, to = backOnRoad(bridge, ship, true); assert.equal(to.at, 'lift'); assert.deepEqual([to.x, to.z], [LIFT.high.x, LIFT.high.z]);
+  const j = seek(C, bridge, { x: to.x, y: 0, z: to.z }); let q; while (!(q = j.next()).done); assert.ok(q.value.there, 'a road on foot to the lift');
+  assert.equal(backOnRoad(bridge, ship, false), null, 'the lift does not run for you yet'); assert.equal(backOnRoad(LIFT.low, ship, true), null, 'ridden down: straight to the ship'); assert.equal(backOnRoad(bridge, { x: -240, z: -30 }, true), null, 'what lies in his yard: go there'); assert.equal(backOnRoad({ x: -188, z: 35 }, ship, true), null, 'before the last gate: not through a wall'); assert.ok(LIFT.low.x > WEST && LIFT.high.x < WEST);
 });
