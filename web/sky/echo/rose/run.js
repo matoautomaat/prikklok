@@ -61,12 +61,13 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
   }
   // ------------------------------------------------------------ the steps
   const into = () => offers('dream', PLACES.bed, 3, 'hand', 'b_dream', 'name', () => (state().s === STEP.boss ? land(PLACES.arena, Math.PI, 12) : dream()));
+  const ahead = () => { for (const q of reel()) if (PAINTED[q]) part(q, true); }; // a painted film is a file of some size: it comes while you walk home with her
   const TODO = {
     [STEP.sleep]() { part('sound', away(PLACES.sleep) < 40); night.sleep(); },
-    [STEP.carry](s) { night.carry(s); },
-    [STEP.candles]() { night.bed(); },
-    [STEP.dream]() { night.bed(); part('dream', away(PLACES.bed) < 12 || act?.k === 'dream'); if (!act && (looked || !parts.resto?.story)) into(); }, // first the chair with no name on it
-    [STEP.boss]() { part('dream', true); part('sound', true); part('boss', true); night.bed(); if (act || P.boss?.taken) return; if (away(PLACES.arena) < PLACES.arena.r + 4 && me.y > PLACES.arena.y - 6) { if (parts.combat?.mustWatch?.('uninvited')) return; /* fell twice beside friends: you watch until it is over */ offers('boss', PLACES.arena, PLACES.arena.r + 2, 'hand', 'b_boss', 'uninvited', boss, 6); if (near?.id === 'boss') near.d = 0; /* she goes before a pet that stands beside you */ } else into(); },
+    [STEP.carry](s) { night.carry(s); ahead(); },
+    [STEP.candles]() { ahead(); night.bed(); },
+    [STEP.dream]() { ahead(); night.bed(); part('dream', away(PLACES.bed) < 12 || act?.k === 'dream'); if (!act && (looked || !parts.resto?.story)) into(); }, // first the chair with no name on it
+    [STEP.boss]() { ahead(); part('dream', true); part('sound', true); part('boss', true); night.bed(); if (act || P.boss?.taken) return; if (away(PLACES.arena) < PLACES.arena.r + 4 && me.y > PLACES.arena.y - 6) { if (parts.combat?.mustWatch?.('uninvited')) return; /* fell twice beside friends: you watch until it is over */ offers('boss', PLACES.arena, PLACES.arena.r + 2, 'hand', 'b_boss', 'uninvited', boss, 6); if (near?.id === 'boss') near.d = 0; /* she goes before a pet that stands beside you */ } else into(); },
     [STEP.chair]() { for (const q of ['forest', ...reel(), 'sound']) part(q, true); night.bed(); if (act) return; if (me.y > 20 && P.boss?.stays) return; if (me.y > 20) return void land(PLACES.bed, Math.PI, 2.4); /* you wake up beside her */ part('dream', false); part('boss', false); if (sat) offers('wake', PLACES.kneel, 4, 'heart', 'b_wake', 'name', wake); },
   };
   async function dream() { const D = await come('dream'); if (!D) return sorry({ why: 'slow' }); act = { k: 'dream', o: D }; D.start(async () => { for (let i = 0; i < 8 && !gone; i++) { const r = await K.call('climbed', { at: at() }); if (r.ok) break; if (i === 7) sorry(r); else await nap(2); } /* no line for a moment: you are up there, so it asks again */ const up = !gone && state().s >= STEP.boss; if (up) setTimeout(() => { if (act?.o === D) act = null; }, 2600); return up; }, () => { if (act?.o === D) act = null; }); }

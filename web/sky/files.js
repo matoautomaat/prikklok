@@ -356,7 +356,7 @@ export const FILES = {
   'rose/hat.pack': 'e2d3c1a33cz1h',
   'rose/lady.pack': 'dd9fa3d5d11uyt',
   'rose/quest.mp3': '59f3df73a47qx9',
-  'rose/song.mp3': '747ad55acbnaz5',
+  'rose/song.mp3': '08635805f9naz5',
   'rose/spool.pack': '2337e0781bl39',
   'rose/stream.mp3': '49c10ac99126s9',
   'rose/wind.mp3': '19b93840302wml',
