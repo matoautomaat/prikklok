@@ -17,10 +17,11 @@ export const keyOf = (f, first) => (f.id === 'echo' ? 'echo.' + (first?.id ?? ''
 export const ALONG = ['wild', 'boss'];
 
 export function createAlong({ zh = false } = {}) {
+  const fallen = new Set(); // tickets with which a friend beat something, for who fell beside him and waits (combat/won_together.js). A whole pack: only with the last of it, for he is paid at the end and you after him
   const parts = new Map(), me = new Map(), keys = new Map(); // parts: friend -> key -> { who, name, n, life, done, hunt }; me: key -> your animal; keys: your animal -> its key
   const of = k => { const l = []; for (const m of parts.values()) { const q = m.get(k); if (q) l.push(q); } return l; }, busy = k => of(k).some(q => !q.done);
   return {
-    parts, of,
+    parts, of, fallen,
     hear(key, name, f) {
       let m = parts.get(key); const on = f && ALONG.includes(f.kind); if (!on) { if (m) { for (const [k, q] of m) if (!q.done) m.delete(k); if (!m.size) parts.delete(key); } return; }
       if (!m) { if (f.over && !(f.over === 'win' && me.size) || parts.size >= MOST) return; parts.set(key, m = new Map()); }
@@ -32,6 +33,7 @@ export function createAlong({ zh = false } = {}) {
     leave(key) { parts.delete(key); },
     own(F) {
       me.clear(); keys.clear(); if (F) for (const e of F.enemies) if (!e.dummy) { const k = keyOf(e, F.primary); me.set(k, e); keys.set(e, k); }
+      for (const m of parts.values()) for (const q of m.values()) if (q.done && q.hunt && ![...m.values()].some(o => !o.done && o.hunt === q.hunt)) { fallen.add(q.hunt); if (fallen.size > 40) fallen.delete(fallen.values().next().value); }
       for (const [who, m] of parts) { for (const [k, q] of m) if (q.done && !(me.get(k)?.hp > 0) && !busy(k)) m.delete(k); if (!m.size) parts.delete(who); } // everybody is done with it
     },
     mine(k) { const e = me.get(k); return e?.hp > 0 ? e : null; }, others: k => of(k).filter(q => !q.done).map(q => q.name), key: e => keys.get(e) ?? null, get any() { for (const k of me.keys()) if (of(k).length) return true; return false; },

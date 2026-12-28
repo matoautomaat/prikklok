@@ -34,7 +34,7 @@ export function beginOpen(store, { C, W, player, ticket, animals, startled, at, 
 export const beginHall = (store, { C, W, player, setup, hunt }) => record(store, fightPath(C, setup, player, W), hunt, null, null);
 function record(store, path, hunt, open, had) {
   const { F } = path, recording = createTape(), first = JSON.stringify(carryOut(F));
-  let rid = null, posted = false /* the end is on its way */, pending = null, staged = null, cut = null, left = null; // left: the charges at the end; cut: the recording up to the last animal that fell, for when the fight breaks off halfway
+  let rid = null, posted = false /* the end is on its way */, pending = null, staged = null, cut = null, hits = 0 /* had you struck anything in it? */, left = null; // left: the charges at the end; cut: the recording up to the last animal that fell, for when the fight breaks off halfway
   const claims = {}; let heard = []; // TOGETHER: what friends beat: { id: his ticket }, and who still has to fall here
   const theirs = more => { const l = { ...more, ...claims }; return Object.keys(l).length ? { together: l } : {}; };
   const told = input => { const i = !input.skill && heard.length ? heard.shift() : -1; return i < 0 ? input : { ...input, skill: FELL + i }; }; // it takes the place of a spell for one step; a spell you call in that same step goes first
@@ -50,16 +50,17 @@ function record(store, path, hunt, open, had) {
     if (!staged) path.advance(recording.push(told(input)));
     else { const a = staged; staged = null; path.contact(a); }
     if (F.result) left ??= carryOut(F);
-    if (open && !F.result && F.events.some(e => e.type === 'death' && e.to && e.to.id !== 'echo')) cut = recording.encode();
+    // A friend felled one of the pack, and only after that you strike the first time: that blow is your part in it, so it belongs in the recording too
+    if (open && !F.result && (F.events.some(e => e.type === 'death' && e.to && e.to.id !== 'echo') || cut && !hits && path.struck.size)) { cut = recording.encode(); hits = path.struck.size; }
   }
   // FINALE: the long film begins, so it is decided; the last blow falls in the next step. The whole recording with that step goes on the phone now. Should the
   // phone close the game during the film without a word, the store sends it the next time you open the game. finish() has the same request id: it is paid once.
   function hold() { if (F.finale?.full && !F.finale.ends) return; /* FULL: this film does not end the fight, so there is nothing to lay ready */ if (rid || pending || staged || F.result || F.horde?.ticket || !store.hold) return; try { rid = store.hold('huntEnd', { hunt, ...(open ? { open } : {}), ...theirs(), tape: recording.encode({}) }); } catch (e) { console.error('sky: laying a fight ready', e); } }
   // The store keeps the whole recording on the phone until the service has answered, and cuts a long one in parts.
   // beside: you fell, and friends still fight it (TOGETHER)
-  function finish(beside = null) {
-    if (pending) return pending;
-    posted = true; pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), ...(F.horde?.ticket ? { picks: F.picks } : {}), ...(rid ? { rid } : {}), ...theirs(beside), tape: recording.encode() }).then(a => a?.wait ? settled(store, hunt, a) : a).catch(error => { pending = null; throw error; });
+  function finish(beside = null, by = null) { // by: WATCH, the ticket of a friend beside whom you fell
+    if (pending) return pending; const was = JSON.stringify(beside), more = beside && (() => (JSON.stringify(beside) === was ? {} : theirs(beside))); if (more) more.rung = () => !!beside.rung?.();
+    posted = true; pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), ...(F.horde?.ticket ? { picks: F.picks } : {}), ...(rid ? { rid } : {}), ...theirs(beside), ...(by && { beside: by }), tape: recording.encode() }).then(a => a?.wait ? settled(store, hunt, a, undefined, more) : a).catch(error => { pending = null; throw error; });
     if (F.result && !F.horde?.ticket) sent(store, pending, hunt, had, left); // CARRY
     return pending;
   }
