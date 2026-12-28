@@ -12,7 +12,7 @@ const R = () => S(() => { const d = __sky, r = d.parts.rose.conductor, q = d.sto
 const only = O.steps.split(',').filter(Boolean);
 async function step(name, f, most = 240) {
   FN[name] = f; if (!only.includes(name)) return; const t = Date.now(); let r; try { r = await Promise.race([f(), new Promise((_, no) => setTimeout(() => no(new Error('took longer than ' + most + ' s')), most * 1000))]); } catch (e) { r = { ok: false, why: e.message.slice(0, 240) }; }
-  await up(1).catch(() => {}); await up(3).catch(() => {}); const o = { step: name, ok: r?.ok !== false, s: Math.round((Date.now() - t) / 1000), ...r, rose: await state().catch(() => null) }; story.push(o); fs.writeFileSync(path.join(G.OUT, 'rose.json'), JSON.stringify(story, null, 1)); console.log((o.ok ? 'OK   ' : 'BAD  ') + name, o.s + ' s', JSON.stringify(o)); if (!o.ok) await see(name + '_BAD').catch(() => {});
+  await up(1).catch(() => {}); await up(3).catch(() => {}); const o = { step: name, ok: r?.ok !== false, s: Math.round((Date.now() - t) / 1000), ...r, rose: await state().catch(() => null) }; if (!o.ok) o.service = (await api('/log').catch(() => [])).filter(q => q.st > 200 || /hunt|lair/.test(q.action)).slice(-14).map(q => [q.action, q.st, q.code ?? q.how ?? '', q.won ?? ''].join(' ')); story.push(o); fs.writeFileSync(path.join(G.OUT, 'rose.json'), JSON.stringify(story, null, 1)); console.log((o.ok ? 'OK   ' : 'BAD  ') + name, o.s + ' s', JSON.stringify(o)); if (!o.ok) await see(name + '_BAD').catch(() => {});
 }
 const UP = /^\W*(Elowen|艾萝温)?\W*(Carry|抱起)/, lift = async () => { await carry(44, -14.9, Math.PI, .4); if (await press(/Talk|聊聊/, 12)) { await press(/stay|陪你/i, 12); await wait(15000); } return press(UP, 40); };
 
