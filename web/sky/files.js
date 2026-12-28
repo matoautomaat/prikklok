@@ -120,7 +120,7 @@ export const FILES = {
   'isles.pack': '1978b059e9ke7x',
   'isles.webp': '3d3ecb3441eg9o',
   'isles_s.webp': 'f8b87f8c424xlm',
-  'lands/bellwater.webp': '73e90cd058fau',
+  'lands/bellwater.webp': 'a300c59aeafem',
   'lands/castle.webp': 'd352ca5323e1s',
   'lands/fair.webp': '735bf44aa2hys',
   'lands/haunt.webp': '0ddf6d4526b98',
