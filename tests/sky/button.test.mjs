@@ -89,6 +89,7 @@ test('somebody else you walked up to goes before the one who walks with you; she
   for (const [k, id] of [['tales', 'sea.talk'], ['habitat', 'h1.ask'], ['snow', 'cage']]) { const W = world(); W.near_(...mine(0.3)); W.near_(k, id, 1.6, { label: 'Talk' }); assert.equal(W.look(1).endsWith(id), true, k); }
   const W = world(); W.near_(...mine(0.3)); W.near_('tales', 'apple.talk', 0.3, { label: 'Talk' }); assert.equal(W.look(1), 'carry.apple'); assert.equal(W.second.label, 'Talk');
 });
+test('at the ship "Sail along" goes before "Carry" of the princess beside you', () => { assert.ok(rank('travel.ship') < rank('carry.ice')); assert.ok(rank('travel.ship') < rank('pet.a')); assert.ok(rank('pack.nian') < rank('travel.ship'), 'a fight of a friend still first'); });
 test('alone at the two rocks with a princess: your animal at the second rock goes first, however near she stands', () => {
   const W = world(); W.near_('resto', 'cow.pair', 1.9); assert.equal(W.look(1), 'resto.cow.pair'); W.near_('carry', 'apple', 0.4); assert.equal(W.look(1), 'resto.cow.pair'); assert.equal(W.look(3), 'resto.cow.pair'); W.near.resto = null; assert.equal(W.look(1), 'carry.apple');
 });
