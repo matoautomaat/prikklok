@@ -8,6 +8,7 @@ import { LIE, meetingStars } from './catch.js';
 import { isHard, heroOf, statsOf, reward } from './hero.js';
 import { shareOf, fallenXP, worthOf, partOf, PART } from './mood.js';
 import { oneOf, packIds, STILL } from './wilds.js';
+const falls = () => import('./watch.js'); // WATCH: twice down beside a friend, and you watch
 const shared = () => import('./shared.js'); // TOGETHER: who beats it beats it for everybody. Only fetched when a fight is over: the first picture does without
 
 const no = code => { throw Object.assign(new Error(code), { code }); };
@@ -36,6 +37,7 @@ export function tidyHunts(p, now) {
   if (p.hunts) p.hunts = p.hunts.filter(h => now - h.until < HUNT_KEEP);
   if (!p.hunts?.length) delete p.hunts;
   if (p.felled) p.felled = p.felled.filter(q => now - q.to < HUNT_KEEP); if (!p.felled?.length) delete p.felled; // TOGETHER: what fell in your last fights, for who fought beside you
+  if (p.falls) p.falls = p.falls.filter(q => now - q.at < HUNT_KEEP); if (!p.falls?.length) delete p.falls; // WATCH
   if (p.near) p.near = p.near.filter(h => now - h.at < HUNT_KEEP);
   if (!p.near?.length) delete p.near;
   if (p.hunted) p.hunted = p.hunted.filter(q => now - q[1] < HUNT_KEEP);
@@ -89,6 +91,7 @@ export async function readyHunt(x, { wildFor, engine }) {
   if (!Array.isArray(spent) || spent.length > SPENT_MAX || spent.some(i => typeof i !== 'string' || i.length > 60)) no('bad');
   const big = Object.hasOwn(GIANT, ids[0]) ? giantFor(p, ids[0], now, engine) : null; // GIANT: in its lair, alone
   if (big && (ids.length > 1 || land !== (GIANT[big.id].land || 'peak'))) no('bad'); // BELLHART: it lives somewhere else
+  let down = 0; if (big && p.falls) { const W = await falls(); if (x.args.over === true) W.close(p, big.id, now); if (W.mustWatch(p, big.id, now)) no('watch'); down = W.fallsOf(p, big.id, now); } // WATCH
   const here = big ? [] : ids.map(id => wildFor(p, id, now)), late = big ? null : await stillFought(x, ids.filter((id, i) => !here[i] && !p.gone.includes(id)));
   let animals = big ? [big] : here.map((w, i) => w ?? late.get(ids[i])).filter(w => w && !p.gone.includes(w.id)).map(w => ({ ...w, family: BY_ID[w.species].family, capturable: false }));
   if (!animals.length) no('gone');
@@ -110,7 +113,7 @@ export async function readyHunt(x, { wildFor, engine }) {
   }
   x.part('hero', 'charge');
   const { id: hunt, at, late: _, ...setup } = h;
-  return { hunt, ready: true, at, setup };
+  return { hunt, ready: true, at, setup, ...(down && { falls: down }) };
 }
 // GIANT: one of the five, for somebody who stands in its lair. `engine.bosses`: false = none in real time, a list = only these.
 export function giantFor(p, id, now, engine) {
@@ -141,6 +144,7 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
   const { p, now, args: { hunt, open, retreat } } = x;
   if (h.out) { x.part('charge'); return { ...h.out, again: true }; }
   const close = out => { h.out = out; for (const k of Object.keys(h)) if (!['id', 'at', 'out'].includes(k)) delete h[k]; return out; };
+  if (h.held && x.args.together !== undefined && h.animals[0].boss && p.falls && (await falls()).inBattle(p, h.animals[0].boss, hunt)) h.claims = { ...h.claims, ...(await shared()).claimsOf(x.args.together) }; // WATCH: he fell too, came back on a new ticket and won it with that one
   if (h.held) return settleOpen(x, h, h.held, close, { fresh, giantResult }); // TOGETHER: played already, it only waits for the fight of a friend
   if (retreat === true) return close({ hunt, won: false, how: 'left' });
   const claims = (await shared()).claimsOf(x.args.together), tape = gather(h, x.args, now);
@@ -166,12 +170,13 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
   }
   fought(p, open.at, r.tick);
   const { charge: _, left: __, ...played } = r; h.claims = claims; if (engine.practice) h.trust = true;
-  return settleOpen(x, h, { r: played, open: { at: open.at, along: open.along === true, animals: asked.map(id => ({ id })) }, unchecked }, close, { fresh, giantResult });
+  const n = big && r.result === 'lose' && x.args.beside !== undefined ? await (await falls()).fell(x, big, hunt, x.args.beside) : 0; // WATCH
+  const out = await settleOpen(x, h, { r: played, open: { at: open.at, along: open.along === true, animals: asked.map(id => ({ id })) }, unchecked }, close, { fresh, giantResult }); return n ? { ...out, falls: n } : out;
 }
 // What it was worth, once everything is known. Is the fight of a friend not in yet, then this one waits here (h.held).
 async function settleOpen(x, h, held, close, { fresh, giantResult }) {
   const { p, now } = x, { open, unchecked } = held, hunt = h.id, big = h.animals[0].boss, asked = open.animals.map(a => a.id), first = h.animals.find(w => w.id === asked[0]);
-  const { felled, judge } = await shared(), theirs = (held.r.shared || []).map(q => q.id).filter(id => id !== 'echo'), J = await judge({ ...x, trust: h.trust }, h, { r: held.r, open, big });
+  const { felled, judge } = await shared(), theirs = (held.r.shared || []).map(q => q.id).filter(id => id !== 'echo'), J = await judge({ ...x, trust: h.trust, battle: big && p.falls ? (await falls()).inBattle(p, big, hunt) : 0 }, h, { r: held.r, open, big });
   if (J.wait) {
     felled(p, hunt, open.at, held.r.tick, J.sure, [], J.roots, J.maybe); // what fell by your own hand is true already, also for the friend who waits for you
     if (!h.held) {
@@ -190,6 +195,7 @@ async function settleOpen(x, h, held, close, { fresh, giantResult }) {
   if (big) { // GIANT: the same reward and the same saved record as the fight turn by turn
     const w = h.animals[0];
     if (out.won) {
+      if (p.falls) (await falls()).clean(p, big); // WATCH: the battle is over
       out.fallen.push({ id: w.id, species: w.species });
       Object.assign(out, reward(p.hero ??= heroOf(p), { boss: big, level: w.level, hard: isHard(w), casts: r.casts, reactions: r.reactions }, x.roll));
       const core = w.full ? Math.round(GIANT[big].core * w.level / w.full) : GIANT[big].core; if (core) { p.hero.dust += core; out.dust = (out.dust || 0) + core; out.core = core; } // BELLHART: the core of its bell, always
