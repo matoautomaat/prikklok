@@ -9,13 +9,17 @@ import { createRule, inside, KEEP, AWAY } from '../../web/sky/echo/peak_gate.js'
 import { makeCourse as serverCourse } from '../../supabase/functions/echo/sky/places/peak.js';
 import { big, clear } from '../../web/sky/camera.js';
 import { combatGround } from '../../web/sky/combat/profile_ground.js';
-import { floorAt } from '../../web/sky/sim.js';
+import { floorAt, createRace, newRunner, DT } from '../../web/sky/sim.js';
 import { createWild } from '../../web/sky/echo/wild.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 const { hypot, sin, cos } = Math, H = C.horn, doors = [...H.leaves, H.wicket], home = C.homes.find(h => h.id === 'pk_horngate'), road = [-46, 21], yard = `${YARD.x},${YARD.z}`, court = '-60,12';
 
 test('shut: from the road you reach the camp and the court but not the yard, on foot or with two jumps and the umbrella', () => {
   shut(true); for (const jump of [false, true]) { const s = reach(...road, { jump }); assert.ok(s.has('-61,28'), 'no way into the camp'); assert.ok(s.has(court), 'no way to the gate'); assert.ok(![...s].some(k => { const [x, z] = k.split(',').map(Number); return inside({ x, y: 0, z }); }), 'somebody got past the gate' + (jump ? ' with jumps' : '')); }
+});
+test('shut: no crack in the palisade beside the road either, every ten centimetres of it, straight on and slanting', () => { // the walker above only tries whole metres: beside the right pier there was a gap of seventy centimetres
+  shut(true); const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C });
+  for (let z = -19; z <= 20; z += .1) for (const lean of [-.7, 0, .7]) { Object.assign(p, newRunner('me'), { x: -50.6, y: .02, z }); p.last = { x: p.x, y: 0, z }; for (let t = 0; t < .7; t += DT) { W.step({ me: { x: -1 / hypot(1, lean), z: lean / hypot(1, lean) } }); W.ev.length = 0; } assert.ok(!inside(p), `through the palisade at z ${z.toFixed(1)}, now at ${p.x.toFixed(1)},${p.z.toFixed(1)}`); }
 });
 test('open: the way goes on through the gate to the road, and from there back out, also by the old path along the wicket', () => {
   shut(false); const s = reach(...road); assert.ok(s.has(yard) && s.has('-57,-3')); const b = reach(YARD.x, YARD.z); assert.ok(b.has(road.join()) && b.has(court)); assert.ok(b.has('-49,-13'), 'the old path');

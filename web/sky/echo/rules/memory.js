@@ -32,7 +32,8 @@ export function memoryDb({ data = null, onChange = null, people = {}, demo = fal
         rival: async id => copy(friends.find(f => f.id === id)) ?? (S.players[id]?.share ? { id, name: names[id] ?? '?', team: copy(teamOf(id)) } : null),
         houses: async me => [...Object.keys(S.players).filter(id => id !== me && S.players[id].house).map(id => ({ id, name: names[id] ?? '?' })), ...friends.map(f => ({ id: f.id, name: f.name }))],
         house: async id => { const f = friends.find(q => q.id === id); return f ? { id, name: f.name, house: DEMO_HOUSE } : S.players[id]?.house ? { id, name: names[id] ?? '?', house: copy(S.players[id].house) } : null; },
-        running: async ids => Object.entries(S.players).filter(([id]) => id !== staff).flatMap(([, p]) => (p.near || []).filter(h => !h.out).flatMap(h => h.animals || [])).filter(w => ids.includes(w.id)).map(copy),
+        running: async ids => Object.entries(S.players).filter(([id]) => id !== staff).flatMap(([, p]) => (p.near || []).filter(h => !h.out && !h.held).flatMap(h => h.animals || [])).filter(w => ids.includes(w.id)).map(copy),
+        won: async tickets => Object.entries(S.players).filter(([id]) => id !== staff).flatMap(([, p]) => [...(p.felled || []).filter(q => tickets.includes(q.id)).map(q => ({ id: q.id, win: copy(q) })), ...[...(p.near || []), ...(p.hunts || []), p.hunt].filter(h => h && tickets.includes(h.id)).map(h => ({ id: h.id, state: h.out ? 'done' : h.held ? 'held' : 'open' }))]).concat(Object.values(S.fights).filter(f => f.staff !== staff && f.result && tickets.includes(f.id)).map(f => ({ id: f.id, state: 'done' }))), // TOGETHER
         visits: async (me, since) => Object.values(S.duels).filter(d => d.vs === 'r:' + me && d.won !== null && d.done > since).length,
       });
       if (w.player) S.players[staff] = w.player;
