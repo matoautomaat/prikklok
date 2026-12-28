@@ -8,6 +8,7 @@ import { LIE, meetingStars } from './catch.js';
 import { isHard, heroOf, statsOf, reward } from './hero.js';
 import { shareOf, fallenXP, worthOf, partOf, PART } from './mood.js';
 import { oneOf, packIds, STILL } from './wilds.js';
+const shared = () => import('./shared.js'); // TOGETHER: who beats it beats it for everybody. Only fetched when a fight is over: the first picture does without
 
 const no = code => { throw Object.assign(new Error(code), { code }); };
 // Leave room for the auth token, action, hunt UUID and request ID.
@@ -34,6 +35,7 @@ export function tidyHunts(p, now) {
   }
   if (p.hunts) p.hunts = p.hunts.filter(h => now - h.until < HUNT_KEEP);
   if (!p.hunts?.length) delete p.hunts;
+  if (p.felled) p.felled = p.felled.filter(q => now - q.to < HUNT_KEEP); if (!p.felled?.length) delete p.felled; // TOGETHER: what fell in your last fights, for who fought beside you
   if (p.near) p.near = p.near.filter(h => now - h.at < HUNT_KEEP);
   if (!p.near?.length) delete p.near;
   if (p.hunted) p.hunted = p.hunted.filter(q => now - q[1] < HUNT_KEEP);
@@ -70,6 +72,7 @@ export const aloneStats = s => ({ ...s, attack: Math.round(s.attack * ALONE.atta
 export const TICKET = 180000, NEAR_MAX = 5, KEEP_MAX = 8;
 export const isKeep = id => typeof id === 'string' && id.startsWith('keep.'); // a demon of the castle (keep.js): they come in larger groups
 const mostOf = id => (isKeep(id) ? KEEP_MAX : NEAR_MAX);
+export const SPENT_MAX = 8;
 const AGAIN = 60000, EARLY = 300; // so long the same question gets the same ticket; the clock of a phone may be a little behind
 // TOGETHER: an animal whose visit is over, while somebody else is still fighting it. Who joins him may fight it too. Nothing a page says counts for this:
 // the ticket of the other one lies here, made by this service when the animal was there, and the animal is taken from it. Never one of a tale, that is his own.
@@ -79,10 +82,11 @@ async function stillFought(x, ids) {
   return out;
 }
 export async function readyHunt(x, { wildFor, engine }) {
-  const { p, now, args: { land, version, map, ids } } = x;
+  const { p, now, args: { land, version, map, ids, spent = [] } } = x; // spent: tickets this phone has already begun a fight with
   if (!engine?.open) no('locked');
   if (version !== engine.version || !Number.isSafeInteger(map)) no('old');
   if (typeof land !== 'string' || land.length > 20 || !Array.isArray(ids) || !ids.length || ids.length > mostOf(ids[0]) || new Set(ids).size !== ids.length || ids.some(i => typeof i !== 'string' || i.length > 60)) no('bad');
+  if (!Array.isArray(spent) || spent.length > SPENT_MAX || spent.some(i => typeof i !== 'string' || i.length > 60)) no('bad');
   const big = Object.hasOwn(GIANT, ids[0]) ? giantFor(p, ids[0], now, engine) : null; // GIANT: in its lair, alone
   if (big && (ids.length > 1 || land !== (GIANT[big.id].land || 'peak'))) no('bad'); // BELLHART: it lives somewhere else
   const here = big ? [] : ids.map(id => wildFor(p, id, now)), late = big ? null : await stillFought(x, ids.filter((id, i) => !here[i] && !p.gone.includes(id)));
@@ -96,13 +100,13 @@ export async function readyHunt(x, { wildFor, engine }) {
   if (animals.some(w => w.home !== animals[0].home) || new Set(animals.map(w => oneOf(w.id))).size < animals.length) no('bad'); // BUSY: never the same animal twice in one fight
   const hero = p.hero ??= heroOf(p), tries = hero.tester && hero.open && animals[0].demon && animals[0].level > hero.level, stats = aloneStats(statsOf(tries ? { ...hero, level: animals[0].level } : hero)) /* who tests the game, with everything open: in the demon castle you fight at the level of who stands there */, companions = NOBODY;
   const same = JSON.stringify([land, map, version, stats, companions, animals.map(w => [w.id, w.level])]);
-  let h = p.near?.find(q => !q.out && !q.parts && now - q.at < AGAIN && JSON.stringify([q.land, q.map, q.version, q.stats, q.companions, q.animals.map(w => [w.id, w.level])]) === same);
+  let h = p.near?.find(q => !q.out && !q.held && !q.parts && !spent.includes(q.id) /* AGAIN: a fight broken off before anybody fell begins again at once, on a new ticket. The old one stays as it was, for its fight may still be going on; who fell on one of them is dead on the other (endOpen) */ && now - q.at < AGAIN && JSON.stringify([q.land, q.map, q.version, q.stats, q.companions, q.animals.map(w => [w.id, w.level])]) === same);
   if (!h) {
     const seed = Math.floor(x.roll() * 4294967296) >>> 0;
     let id = 'open-' + now.toString(36) + '-' + seed.toString(36); while (p.near?.some(q => q.id === id)) id += 'b'; // two questions in one moment
     h = { id, at: now, land, version, map, seed, stats, companions, animals, ...(late?.size ? { late: [...late.keys()] } : {}) }; // late: they were given because of a friend
-    const list = [...(p.near || []), h], done = list.filter(q => q.out).slice(-NEAR_MAX);
-    p.near = [...done, ...list.filter(q => !q.out).slice(-NEAR_MAX - 2)];
+    const list = [...(p.near || []), h], done = list.filter(q => q.out).slice(-NEAR_MAX), held = list.filter(q => q.held && !q.out).slice(-NEAR_MAX); // held: it waits for the win of a friend
+    p.near = [...done, ...held, ...list.filter(q => !q.out && !q.held).slice(-NEAR_MAX - 2)];
   }
   x.part('hero', 'charge');
   const { id: hunt, at, late: _, ...setup } = h;
@@ -137,8 +141,9 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
   const { p, now, args: { hunt, open, retreat } } = x;
   if (h.out) { x.part('charge'); return { ...h.out, again: true }; }
   const close = out => { h.out = out; for (const k of Object.keys(h)) if (!['id', 'at', 'out'].includes(k)) delete h[k]; return out; };
+  if (h.held) return settleOpen(x, h, h.held, close, { fresh, giantResult }); // TOGETHER: played already, it only waits for the fight of a friend
   if (retreat === true) return close({ hunt, won: false, how: 'left' });
-  const tape = gather(h, x.args, now);
+  const claims = (await shared()).claimsOf(x.args.together), tape = gather(h, x.args, now);
   if (typeof tape !== 'string') return { hunt, ...tape };
   if (!open || typeof open !== 'object' || !Number.isSafeInteger(open.at) || !Array.isArray(open.animals) || !open.animals.length || open.animals.length > mostOf(open.animals[0]?.id)) no('bad');
   if (open.at < h.at - EARLY || open.at > h.at + TICKET || open.at > now + EARLY) no('old');
@@ -146,12 +151,11 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
   if (!asked.length || asked.some(id => !h.animals.some(w => w.id === id))) no('bad');
   const big = h.animals[0].boss; // GIANT
   if (!big && asked.some(id => p.gone.includes(id) || h.dead?.includes(id) || !h.late?.includes(id) && !wildFor(p, id, open.at))) no('gone');
-  const first = h.animals.find(w => w.id === asked[0]), out = { hunt, wild: first.id, species: first.species };
-  let r;
+  let r, unchecked;
   if (big && h.version !== engine.version) return close({ hunt, won: false, how: 'old' }); // GIANT: it opens doors, so it has to be seen
   if (h.version !== engine.version) { // begun before an update: counts for the first one, without equipment (see endHunt)
-    r = { result: 'win', casts: [], reactions: [], fallen: [first.id], tick: 60 };
-    out.unchecked = true;
+    r = { result: 'win', casts: [], reactions: [], fallen: [asked[0]], tick: 60 };
+    unchecked = true;
   } else {
     if (['taps', 'lantern', 'attempt'].some(k => x.args[k] !== undefined)) no('bad');
     r = await engine.open({ ...h, charge: carried(p, open.from ?? '', open.at) }, open, tape, engine.practice ? Infinity : 60 + Math.floor((now - open.at) * .06));
@@ -161,6 +165,27 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
     if (whole) carry(x, hunt, open.from ?? '', r.charge); // broken off: what you had stays what it was
   }
   fought(p, open.at, r.tick);
+  const { charge: _, left: __, ...played } = r; h.claims = claims; if (engine.practice) h.trust = true;
+  return settleOpen(x, h, { r: played, open: { at: open.at, along: open.along === true, animals: asked.map(id => ({ id })) }, unchecked }, close, { fresh, giantResult });
+}
+// What it was worth, once everything is known. Is the fight of a friend not in yet, then this one waits here (h.held).
+async function settleOpen(x, h, held, close, { fresh, giantResult }) {
+  const { p, now } = x, { open, unchecked } = held, hunt = h.id, big = h.animals[0].boss, asked = open.animals.map(a => a.id), first = h.animals.find(w => w.id === asked[0]);
+  const { felled, judge } = await shared(), theirs = (held.r.shared || []).map(q => q.id).filter(id => id !== 'echo'), J = await judge({ ...x, trust: h.trust }, h, { r: held.r, open, big });
+  if (J.wait) {
+    felled(p, hunt, open.at, held.r.tick, J.sure, [], J.roots, J.maybe); // what fell by your own hand is true already, also for the friend who waits for you
+    if (!h.held) {
+      h.held = held; delete h.parts; delete h.sent;
+      if (!big && theirs.length) { p.gone = fresh([...p.gone, ...held.r.fallen], now); x.part('gone'); }
+    }
+    return { hunt, wait: true };
+  }
+  if (h.held && !big) { // it stood in the list of what is away since it waited: only what is really beaten stays there
+    const back = held.r.shared?.length ? held.r.fallen.filter(id => !J.gone.includes(id) && !h.dead?.includes(id)) : []; if (back.length) { p.gone = p.gone.filter(id => !back.includes(id)); x.part('gone'); }
+    const had = id => h.dead?.includes(id) || !theirs.length && p.gone.includes(id); if (J.pay.some(had)) J.pay = J.r.fallen = J.pay.filter(id => !had(id)); // you fell, came back, and were paid for it in your next fight
+  }
+  const r = J.r, out = { hunt, wild: first.id, species: first.species, ...(unchecked && { unchecked }), ...(J.refused.length && { refused: J.refused }), ...(J.by.length && { together: true }) };
+  felled(p, hunt, open.at, r.tick, J.gone, J.by, J.roots);
   Object.assign(out, { won: r.result === 'win', how: r.result, fallen: [] });
   if (big) { // GIANT: the same reward and the same saved record as the fight turn by turn
     const w = h.animals[0];
@@ -178,7 +203,7 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
   // Every animal that fell is paid, also when you ran or lost afterwards. The first one, or the leader of the group, gives the equipment.
   const down = h.animals.filter(w => r.fallen.includes(w.id)), many = Math.max(asked.length, first.herd || 1) /* PACKS: each is worth its part of the whole pack, however many you took on */, lead = down.find(w => w.chief) ?? (asked.length > 2 ? leader(asked.map(id => h.animals.find(w => w.id === id))) : null);
   // PACKS: one reward a pack: the equipment comes with the last one of it, also when you needed two fights for that. Each of them falls once, so that happens once.
-  const whole = !(first.herd > 1) || packIds(first).every(id => p.gone.includes(id) || r.fallen.includes(id));
+  const whole = !(first.herd > 1) || packIds(first).every(id => p.gone.includes(id) || J.gone.includes(id));
   const main = down.includes(lead) ? lead : down[0], got = { shards: {}, stones: {} }; let learn = 0;
   const as = w => (open.along === true ? { ...w, level: partOf(h.stats.level, w.level), elder: w.elder && w.level <= h.stats.level + PART.up } : w); // TOGETHER: your part was of your own level, and that is what it is worth
   for (const w of [main, ...down.filter(q => q !== main)]) if (w) {
@@ -195,12 +220,12 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
   }
   if (first.herd > 1) out.pack = { n: first.herd, whole: whole && down.length > 0 };
   if (down.length) {
-    p.gone = fresh([...p.gone, ...down.map(w => w.id)], now);
-    for (const q of p.near) if (q !== h && !q.out) q.dead = [...(q.dead || []), ...down.map(w => w.id)].slice(-12); // another ticket for the same animal stays without a reward, also much later
+    for (const q of p.near) if (q !== h && !q.out) q.dead = [...(q.dead || []), ...J.gone].slice(-12); // another ticket for the same animal stays without a reward, also much later
     x.part('gone', 'spar', 'hero');
     out.got = x.give(got);
     x.learn(out, x.p.team.walk.map(id => ({ id, n: Math.round(learn) }))); // it waited for you, and learns from it
   }
+  if (J.gone.length) { p.gone = fresh([...new Set([...p.gone, ...J.gone])], now); x.part('gone'); } // also one that a friend beat before you had struck it
   return close(out);
 }
 // Several rewards of one fight in one answer (each field: hero.js reward()).
@@ -290,18 +315,19 @@ export async function endHunt(x, { wildFor, engine, fresh, giantResult }) {
     await x.t.endFight(hunt, out, now);
     return out;
   }
-  if (x.args.retreat === true) return close({ hunt, won: false, how: 'left' });
+  if (x.args.retreat === true && !h.held) return close({ hunt, won: false, how: 'left' });
   // `old`: begun by a version whose fights nobody can play again. Closed, for good: nothing paid, nothing given, only its own
   // hold and parts go. The phone says that the game was renewed.
   const old = { hunt, won: false, how: 'old' };
   if (now - f.at > HUNT_KEEP) no('gone');
   if (!f.start || !f.setup?.enemies?.length || !f.setup.stats) return close(old);
   if (now < f.at) no('old');
-  const whole = gather(h, x.args, now);
+  const { claimsOf, felled, judge } = await shared(), claims = claimsOf(x.args.together), whole = h.held ? '' : gather(h, x.args, now);
   if (typeof whole !== 'string') return { hunt, ...whole };
   const w = f.setup.enemies[0], boss = w.boss, out = { hunt, wild: w.id, species: w.species };
   let r;
-  if (engine.version !== undefined && f.setup.version !== engine.version) {
+  if (h.held) r = h.held.r; // TOGETHER: played already, it only waited for the fight of a friend
+  else if (engine.version !== undefined && f.setup.version !== engine.version) {
     if (boss) return close(old); // it opens doors (hero.js, giants.js), so it has to be seen. He stands there again at once
     // Begun before an update: nobody can play it again exactly, and that is not the fault of who played. It counts, without
     // equipment. Its recording is never read: the buttons may mean something else now. No new fight can get here: a page with older rules cannot begin one.
@@ -314,7 +340,13 @@ export async function endHunt(x, { wildFor, engine, fresh, giantResult }) {
     if (r.result) carry(x, hunt, f.setup.from ?? '', r.charge);
   }
   delete h.parts; delete h.sent;
-  if (r.tick) fought(p, f.at, r.tick);
+  if (r.tick && !h.held) fought(p, f.at, r.tick);
+  if (boss && !out.unchecked) { // TOGETHER: a boss that a friend beat, as in the open world
+    if (!h.held) { const { charge: _, left: __, ...played } = r; r = { ...played, fallen: r.fallen ?? (r.result === 'win' ? [w.id] : []) }; h.claims = claims; if (engine.practice) h.trust = true; }
+    const J = await judge({ ...x, trust: h.trust }, h, { r, open: { at: f.at }, big: boss });
+    if (J.wait) { h.held = { r }; return { hunt, wait: true }; }
+    r = J.r; felled(p, hunt, f.at, r.tick, J.gone, J.by, J.roots); if (J.by.length) out.together = true; if (J.refused.length) out.refused = J.refused;
+  }
   Object.assign(out, { won: r.result === 'win', how: r.result });
   if (r.result !== 'win' && r.result !== 'lose' && r.result !== 'escape') no('bad');
   if (out.won) {
@@ -340,3 +372,9 @@ export const isRoom = id => typeof id === 'string' && id.startsWith('deep-');
 export const newWicks = () => ({ v: 1, best: { depth: 0, kills: 0 }, prizes: [], run: null });
 export const showWicks = p => { const d = p.wicks ?? newWicks(); if (!d.run) return d; const { fight: _, ...run } = d.run; return { ...d, run }; };
 export const isWick = id => typeof id === 'string' && id.startsWith('wick-');
+
+// TOGETHER: the fights that wait for the win of a friend are asked again before the next hunt and when you open the game. Nothing of it can stop what you came for.
+export async function settleHeld(x, end) {
+  const l = [...x.p.near || [], ...x.p.hunts || [], x.p.hunt].filter(h => h?.held && !h.out).slice(0, 6), args = x.args;
+  for (const h of l) try { x.args = { hunt: h.id, ask: true }; await end(x); } catch (e) { if (!e?.code) console.error('echo: a fight that waits', e); } finally { x.args = args; }
+}

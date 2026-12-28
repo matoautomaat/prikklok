@@ -265,11 +265,12 @@ export async function createBodies(look, recipes) {
     let s = 0; P.forms.forEach((f, i) => { if (f.cell <= (P.d - 1) * FINE * (P.glass ? 1.7 : 1) * (P.coarse > i ? 1.08 : 1)) s = i + 1; }); P.coarse = s; // a little slack, so it does not go to and fro
   }
   const now = () => { if (dirty) { dirty = false; choose(); } }; // what was put away after update: gone in this same picture
+  const send = (a, n) => { a.clearUpdateRanges(); if (n) { a.addUpdateRange(0, n); a.needsUpdate = true; } }; // only the part that is drawn goes to the graphics card: the list of everybody is 1.4 MB, and somebody turns or takes something five times in 25 pictures
   function choose() {
     const a = geo.index.array, b = low.index.array; let n = 0, m = 0, l = 0; const add = r => { a.set(idx.subarray(r[0], r[0] + r[1]), n); n += r[1]; };
     for (const P of all) { if (P.seen) { const f = !P.close && P.coarse ? P.forms[P.coarse - 1] : null; if (P.lost); /* gone before the lens */ else if (f) { a.set(f.idx, n); n += f.idx.length; } else add(P.close ? P.full : P.light); for (const t of P.own) if (t.bare) continue; else if (t.at && P.d < 9) add(t[P.close ? 'full' : 'light']); else if (t.at && P.d < 18 && (t.name === 'tray' || t.name === 'dish' || t.name === 'dish2' || t.name === 'wok')) add(t.light); } if (P.dark) { b.set(idx.subarray(P.light[0], P.light[0] + P.light[1]), m); m += P.light[1]; } }
-    if (line) { let c = 0; for (const P of order) if (P.close && !P.lost && P.d < 4.5 && c < 3 && l + P.full[1] <= edge.index.count && (n + l + P.full[1]) / 3 < CAP) { c++; edge.index.array.set(idx.subarray(P.full[0], P.full[0] + P.full[1]), l); l += P.full[1]; } edge.setDrawRange(0, l); edge.index.needsUpdate = l > 0; if (look.tier !== 'low') line.visible = l > 0; }
-    geo.setDrawRange(0, n); geo.index.needsUpdate = true; mesh.visible = n > 0; low.setDrawRange(0, m); low.index.needsUpdate = true; dark.count = m; B.tris = (n + l) / 3; B.shade = m / 3;
+    if (line) { let c = 0; for (const P of order) if (P.close && !P.lost && P.d < 4.5 && c < 3 && l + P.full[1] <= edge.index.count && (n + l + P.full[1]) / 3 < CAP) { c++; edge.index.array.set(idx.subarray(P.full[0], P.full[0] + P.full[1]), l); l += P.full[1]; } edge.setDrawRange(0, l); send(edge.index, l); if (look.tier !== 'low') line.visible = l > 0; }
+    geo.setDrawRange(0, n); send(geo.index, n); mesh.visible = n > 0; low.setDrawRange(0, m); send(low.index, m); dark.count = m; B.tris = (n + l) / 3; B.shade = m / 3;
   }
   function dispose() { look.shades?.delete(dark); group.removeFromParent(); geo.dispose(); low.dispose(); edge.dispose(); skin.dispose(); map.dispose(); skeleton.dispose(); spots.g.dispose(); spots.m.dispose(); spots.o.dispose(); }
   const eyes = P => ({ x: P.x, y: P.y + P.size * (P.rest[I.head][1] + 0.127 + P.c[G.hy]), z: P.z }); // where somebody's eyes are: for who looks at whom

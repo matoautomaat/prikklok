@@ -107,7 +107,7 @@ export function halt(F, e, rest) {
 export function after(F, e) {
   const m = mind(e); if (m.frame === F.frame) return; m.frame = F.frame;
   const l = e.after; if (!l?.length) return;
-  for (let i = l.length - 1; i >= 0; i--) if (l[i].tick(F, e, l[i])) { if (l[i].mark) wipe(F, l[i].mark); l.splice(i, 1); }
+  for (let i = l.length - 1; i >= 0; i--) { const o = l[i]; if (o?.tick(F, e, o) && l[i] === o) { if (o.mark) wipe(F, o.mark); l.splice(i, 1); } }
 }
 export const later = (e, o) => { (e.after ||= []).push(o); return o; };
 // It throws you back, in a quarter of a second, never through a wall.

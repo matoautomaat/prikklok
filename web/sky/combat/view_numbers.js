@@ -15,6 +15,7 @@ export const pop = u => u < .06 ? .4 + 1.2 * (u / .06) : u < .19 ? 1.6 - .6 * (u
 export const tenfold = n => { const v = Math.ceil(n) * 10; return v < 1000 ? '' + v : (Math.floor(v / 100) / 10).toFixed(1).replace('.0', '') + 'k'; };
 const CROWD = 8, HEAP = 200, demon = o => !!BY_ID[o?.species]?.demon;
 
+const hide = (e, v) => { if (e.hidden !== v) e.hidden = v; }; // the same again is also a change of the page
 export function createNumbers({ field, camera, settings, clock = () => performance.now() }) {
   const at = camera.position.clone(), list = [], room = m => BIG.has(m.kind) ? WIDE : KEEP; let turn = 0, tens = false; const text = n => tens ? tenfold(n) : Math.ceil(n);
   // Away from the one who strikes when he stands beside it in the picture; otherwise left and right in turn.
@@ -48,12 +49,12 @@ export function createNumbers({ field, camera, settings, clock = () => performan
   function draw(cw, ch, busy) {
     const now = clock(), P = camera.projectionMatrix.elements[5];
     for (const m of list) {
-      const u = (now - m.start) / m.life; m.bx = -1e4; if (!(u < 1)) { m.el.hidden = true; continue; }
+      const u = (now - m.start) / m.life; m.bx = -1e4; if (!(u < 1)) { hide(m.el, true); continue; }
       const far = Math.max(.5, at.set(m.x, m.y, m.z).distanceTo(camera.position)); at.project(camera);
-      m.el.hidden = at.z > 1 || at.z < -1; if (m.el.hidden) continue;
+      hide(m.el, at.z > 1 || at.z < -1); if (m.el.hidden) continue;
       m.lift += (m.up - m.lift) * .3;
       const wide = m.r * P * ch / 2 / far, beside = Math.min(cw * .2, wide) + 20, ease = 1 - (1 - Math.min(1, u * 1.7)) ** 3;
-      m.el.hidden = Math.abs(at.x) * cw / 2 > cw / 2 + wide; if (m.el.hidden) continue; // nothing of that body is in the picture: no number stuck to the edge
+      hide(m.el, Math.abs(at.x) * cw / 2 > cw / 2 + wide); if (m.el.hidden) continue; // nothing of that body is in the picture: no number stuck to the edge
       const big = BIG.has(m.kind), edge = Math.max(big ? 36 : 28, m.el.textContent.length * (big ? 13 : 9)), x = Math.min(cw - edge, Math.max(edge, (1 + at.x) * cw / 2 + m.side * (beside + (settings.reduced ? 0 : 10 * ease))));
       // Under the top bar an older one cannot go higher: then the newer ones wait below it instead of on top of it.
       let above = 0; for (const o of list) if (o !== m && o.id === m.id && o.side === m.side && o.start < m.start && now - o.start < o.life) above += Math.max(room(o), room(m)) + 2;
@@ -63,7 +64,7 @@ export function createNumbers({ field, camera, settings, clock = () => performan
       const w = m.el.textContent.length * (big ? 10 : 5.5) + 4, h = big ? 15 : 9; let to = 0;
       for (let i = 0; i < 4; i++) { const o = list.find(o => o !== m && o.id !== m.id && o.bx > -1e4 && Math.abs(o.bx - x) < o.bw + w && Math.abs(o.by - y - to) < o.bh + h - .5); if (!o) break; const up = o.by - o.bh - h; to = (up >= 84 && !(to > 0) ? up : o.by + o.bh + h) - y; }
       m.slip = m.slip === null ? to : m.slip + (to - m.slip) * .35; y += m.slip; m.bx = x; m.by = y; m.bw = w; m.bh = h;
-      if (busy?.(x, y)) { m.el.hidden = true; continue; }
+      if (busy?.(x, y)) { hide(m.el, true); continue; }
       m.el.style.transform = 'translate(-50%,-50%) translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) scale(' + (settings.reduced ? 1 : pop(u)).toFixed(2) + ')';
       m.el.style.opacity = Math.min(1, .5 + u * 3, (1 - u) * 3.4).toFixed(2);
     }
