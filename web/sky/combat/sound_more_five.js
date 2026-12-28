@@ -11,9 +11,10 @@ export default {
       clang: () => { const r = grain(502); return wave(.7, (t, s) => 1.1 * bell(880, t, 7) + .5 * bell(1320, t, 9) + .3 * fall(260, 90, 30, t) * exp(-t * 26) + .5 * air(s, r, .8, .4) * exp(-t * 50), .8, .05); },
       hold: () => { const r = grain(503); return wave(.35, (t, s) => .5 * fall(210, 80, 25, t) * exp(-t * 22) + .8 * bell(620, t, 13) + .4 * air(s, r, .4, .1) * exp(-t * 40), .6, .04); },
     },
-    51: { // the dragon round you: wind with a breath in it
+    51: { // wind round you, and the breath of the dragon with the last turn
       whirl: () => { const r = grain(513); return wave(1.5, (t, s) => { const b = air(s, r, .06 + .05 * sin(TAU * 3.33 * t), .03); return swell(t, .3, 1.5) * (1.5 * b + .25 * sin(TAU * 74 * t) * (.6 + .4 * sin(TAU * 27 * t))); }, .32, .1); },
       turn: () => { const r = grain(511); return wave(.34, (t, s) => 1.4 * air(s, r, .16 + .5 * sin(PI * min(1, t / .3)), .1) * sin(PI * min(1, t / .34)) ** 1.5, .55, .03); },
+      spirit: () => { const r = grain(514); return wave(.9, (t, s) => swell(t, .22, .9) * (1.1 * air(s, r, .12 + .1 * sin(PI * min(1, t / .9)), .05) + .22 * sin(TAU * 82 * t) * (.6 + .4 * sin(TAU * 27 * t))), .5, .08); },
       low: () => { const r = grain(512); return wave(.6, (t, s) => 1.3 * air(s, r, .5 * exp(-t * 5) + .08, .06) * min(1, t / .03) * exp(-t * 6) + .7 * fall(180, 55, 16, t) * exp(-t * 9), .8, .05); },
     },
     52: {
@@ -29,7 +30,7 @@ export default {
   cue(ev, F, S) {
     const s = ev.stage;
     if (ev.skill === 50) { if (s === 'start') S.play(50, 'whirr', .55); if (s === 'pulse') S.play(50, 'clang', .7, { rate: 1 + .07 * ev.n }); if (s === 'land') S.play(50, 'hold', .6); }
-    if (ev.skill === 51) { if (s === 'start') { whirling?.stop(.05); whirling = S.loop(51, 'whirl', .5, true); } if (s === 'break') { whirling?.stop(.12); whirling = null; } if (s === 'pulse') S.play(51, 'turn', .55, { rate: .96 + .04 * ev.n }); if (s === 'peak') S.play(51, 'low', .75); }
+    if (ev.skill === 51) { if (s === 'start') { whirling?.stop(.05); whirling = S.loop(51, 'whirl', .5, true); } if (s === 'break') { whirling?.stop(.12); whirling = null; } if (s === 'pulse') { S.play(51, 'turn', .55, { rate: .96 + .04 * ev.n }); if (ev.n === 4) S.play(51, 'spirit', .6); } /* the last turn before the low cut: there it is */ if (s === 'peak') S.play(51, 'low', .75); }
     if (ev.skill === 52) { if (s === 'start') S.play(52, 'grow', .55); if (s === 'end') S.play(52, 'melt', .35); }
     if (ev.skill === 54) { if (s === 'wind') S.play(54, 'weave', .5); if (s === 'start') S.play(54, 'dash', .5); if (s === 'peak') S.play(54, 'burst', .62); }
   },
