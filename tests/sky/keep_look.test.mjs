@@ -9,7 +9,9 @@ import { rng } from '../../web/sky/echo/rules/rand.js';
 
 const box = (look, o) => { const M = maker(); draw(M, { look, x: 0, y: 0, z: 0, ...o }, rng(5)); const g = M.done(); g.computeBoundingBox(); return { M, g, b: g.boundingBox }; }, near = (a, b, e, m) => assert.ok(Math.abs(a - b) <= e, `${m}: ${a} is not ${b}`);
 const ASK = { kp_slab: { hx: 5, hz: 4, h: 1.2 }, kp_way: { hx: 2, hz: 8, h: 1 }, kp_round: { r: 1.95, h: .8 }, kp_sink: { r: 1.75, h: .9 }, kp_glide: { hx: 1.8, hz: 1.4, h: .7 }, kp_tile: { hx: 1.4, hz: 1.4, h: .4 }, kp_grate: { r: 3 }, kp_log: { hx: 4.6, r: .8 }, kp_belt: { hx: 1.8, hz: 4, h: .6 }, kp_ledge: { hx: 1.5, hz: 1, h: .5 }, kp_stair: { hx: 1.5, hz: 3, y0: 0, y1: 3 },
-  kp_wall: { hx: 10, hz: 1, h: 11 }, kp_tower: { r: 3, h: 14 }, kp_chain: { to: [6, 1, 0] }, kp_spike: { r: 1, h: 5 }, kp_candles: { r: 1 }, kp_keep: { r: 14, h: 31.2 }, kp_lift: { r: 1.5, h: 17 }, kp_ring: { r: 1.2 }, kp_window: {}, kp_banner: {}, kp_brazier: {}, kp_saint: {}, kp_throne: {}, kp_gate: {} };
+  kp_wall: { hx: 10, hz: 1, h: 11 }, kp_tower: { r: 3, h: 14 }, kp_chain: { to: [6, 1, 0] }, kp_spike: { r: 1, h: 5 }, kp_candles: { r: 1 }, kp_keep: { r: 14, h: 31.2 }, kp_lift: { r: 1.5, h: 17 }, kp_ring: { r: 1.2 }, kp_window: {}, kp_banner: {}, kp_brazier: {}, kp_saint: {}, kp_throne: {}, kp_gate: {}, kp_den: {}, kp_perch: {},
+  // pieces_course.js: what turns, swings and comes and goes
+  kp_arm: { hx: 9, hz: 1.7, h: .7 }, kp_bar: { hx: 4.7, hz: 1.25, h: .7 }, kp_crown: { arm: 9 }, kp_hub: { r: 2.5, h: .5 }, kp_pillar: { r: 1.5, h: 4 }, kp_landing: { hx: 1.2, hz: 2.2, h: 1.2 }, kp_posts: { w: 2.7 }, kp_hammer: { L: 7, r: .8 }, kp_gallows: { h: 7.95, w: 4 }, kp_crust: { r: 1.7, h: .6 }, kp_coal: { hx: 1.45, hz: 1.45, h: .7 }, kp_coalr: { r: 1.6, h: .7 }, kp_dial: { r: 3, h: 1.4 }, kp_rotor: { hx: 1.9, hz: .3, h: .3 }, kp_post: { r: .55, h: 4 }, kp_bearing: { h: 4.4 } };
 const solid = (o = {}) => ({ x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, cx: 0, cy: 0, cz: 0, ...o });
 const world = () => { const stone = new THREE.MeshLambertMaterial({ vertexColors: true }); stone.sk = { brush: true }; stone.clone = () => Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { sk: { ...stone.sk } }); const U = { fogN: { value: new THREE.Vector4(30, 300, 0, 0) }, fogCol: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) } }; return { scene: new THREE.Scene(), look: { U, toon: () => stone } }; };
 
@@ -19,12 +21,12 @@ test('every piece can be made, with sound numbers', () => {
   assert.throws(() => draw(maker(), { look: 'kp_nothing' }, rng(1)));
 });
 test('what you stand on ends where the ground ends: its top is y, its edge is the edge', () => {
-  for (const look of ['kp_slab', 'kp_tile', 'kp_glide', 'kp_ledge']) { const o = ASK[look], { b } = box(look, o); near(b.max.y, 0, .03, look + ' top'); near(b.max.z, o.hz, .001, look + ' z'); if (look !== 'kp_glide') near(b.max.x, o.hx, .001, look + ' x'); }
-  for (const look of ['kp_round', 'kp_sink', 'kp_grate']) { const { b } = box(look, ASK[look]); near(b.max.y, 0, .03, look + ' top'); near(b.max.x, ASK[look].r, .01, look); near(b.min.z, -ASK[look].r, .03, look); }
+  for (const look of ['kp_slab', 'kp_tile', 'kp_glide', 'kp_ledge', 'kp_arm', 'kp_bar', 'kp_landing', 'kp_coal']) { const o = ASK[look], { b } = box(look, o); near(b.max.y, 0, .03, look + ' top'); near(b.max.z, o.hz, .001, look + ' z'); if (look !== 'kp_glide') near(b.max.x, o.hx, .001, look + ' x'); }
+  for (const look of ['kp_round', 'kp_sink', 'kp_grate', 'kp_hub', 'kp_crust', 'kp_coalr', 'kp_dial']) { const { b } = box(look, ASK[look]); near(b.max.y, 0, .03, look + ' top'); near(b.max.x, ASK[look].r, .01, look); near(b.min.z, -ASK[look].r, .03, look); }
   { const { b } = box('kp_log', ASK.kp_log); near(b.max.y, 0, .03, 'log'); near(b.min.y, -1.6, .03, 'log'); } { const { b } = box('kp_stair', ASK.kp_stair); near(b.max.y, 3, .2, 'stair'); }
 });
 test('the top of a slab lies the right way up, whole: straight down you always meet stone at y', () => {
-  for (const look of ['kp_slab', 'kp_round', 'kp_way', 'kp_sink', 'kp_tile']) { const o = ASK[look], { g } = box(look, o), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial()), R = rng(3), ray = new THREE.Raycaster(); // one-sided: what lies upside down is not met
+  for (const look of ['kp_slab', 'kp_round', 'kp_way', 'kp_sink', 'kp_tile', 'kp_arm', 'kp_bar', 'kp_landing', 'kp_coal', 'kp_coalr', 'kp_crust', 'kp_dial', 'kp_hub']) { const o = ASK[look], { g } = box(look, o), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial()), R = rng(3), ray = new THREE.Raycaster(); // one-sided: what lies upside down is not met
     for (let i = 0; i < 60; i++) { const a = R() * 6.283, q = Math.sqrt(R()) * .97, x = o.r ? Math.cos(a) * o.r * q : (R() * 2 - 1) * o.hx * .98, z = o.r ? Math.sin(a) * o.r * q : (R() * 2 - 1) * o.hz * .98; ray.set(new THREE.Vector3(x, 1, z), new THREE.Vector3(0, -1, 0)); const h = ray.intersectObject(m)[0]; assert.ok(h, look + ' hole'); near(h.point.y, 0, .08, look); } }
 });
 test('the keep: from inside you meet its wall, never its outer face, and both doors are open', () => {
