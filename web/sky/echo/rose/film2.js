@@ -42,7 +42,7 @@ export function create(K) {
   function finish(how) { if (!on) return; on = false; if (how === 'skip') mine ? song?.stop(.5) : K.part('sound')?.waltz(false); raise(how === 'skip'); wake(1); release(); const f = done; done = null; f?.(how); }
   return {
     ready, pose, F, get T() { return T; }, get on() { return on; },
-    play(f) { if (on) return; if (!kit.land) return f?.('end'); /* the pictures did not come: the story goes on */ on = true; done = f; T = out = 0; awake = -1; curtain(); wake(0); mine ? song.play() : K.part('sound').waltz(true); },
+    play(f, { from = 0 } = {}) { if (on) return; if (!kit.land) return f?.('end'); /* the pictures did not come: the story goes on */ on = true; done = f; T = from; out = 0; awake = -1; curtain(); wake(0); mine ? song.play({ from }) : K.part('sound').waltz(true, { from }); },
     stop() { finish('skip'); },
     update(dt) { if (queue.length && !gone) return build(); if (!on) return; const n = Math.min(dt, .1), s = song.T; T += n; T += Math.abs(s - T) > .3 ? s - T : (s - T) * .12; /* smooth between two readings of the sound clock */ if (out) { out += n; if (out > .42) return finish('skip'); } if (T >= END) finish('end'); },
     late() { if (on) pose(T); },

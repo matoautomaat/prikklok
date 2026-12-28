@@ -9,12 +9,12 @@ const CSS = `.wg-card{position:absolute;z-index:40;left:50%;bottom:max(16px,env(
 .sky .wg-card button{min-height:44px;padding:6px 16px;border-radius:22px;font:600 15px/1.2 var(--sans);color:#0e3350;background:#eafaff;white-space:nowrap}.sky .wg-card button.is-later{background:none;color:#e3f6ff;padding:6px 8px;margin-left:-6px}
 .sky-book.is-on~.wg-card{opacity:0;pointer-events:none}
 .wg-card.is-up{bottom:auto;top:max(14px,env(safe-area-inset-top))}
-@media (orientation:portrait){.wg-card,.wg-card.is-up{bottom:auto;top:max(168px,calc(env(safe-area-inset-top) + 150px))}}`;
+@media (orientation:portrait){.wg-card,.wg-card.is-up{bottom:auto;top:max(168px,calc(env(safe-area-inset-top) + 150px));gap:8px;padding-left:14px}.wg-card>div{min-width:0}.wg-card small{white-space:normal}.sky .wg-card button{padding:6px 12px;flex:none}.sky .wg-card button.is-later{padding:6px;margin-left:-4px}}`;
 const WORDS = { from: n => [`${n[0]} gives you her wings`, `${n[1]}把她的翅膀送给你`], wear: ['Wear them', '戴上'], later: ['Later', '以后'], there: ['They are with your clothes, beside the umbrellas', '在你的衣服里，伞的旁边'] };
 export function createMoment(X) {
   const { store, save, w, you, ui, root, p, lang, quiet, parts } = X, of = l => l[lang === 'zh' ? 1 : 0]; let still = 0, wait = 0, on = null, gone = false, sheet = null;
   const fresh = () => wingsOf(store.state).find(id => !save.told('wing.' + id));
-  function look(dt) { if (on?.box && !on.done && save.look.wing === on.id) return close(false, true); /* put on in your clothes meanwhile: nothing to ask */ if (on?.box) on.box.classList.toggle('is-up', !!parts.snow?.asks); /* a question of two answers has that place */ if (gone || on) return; if (parts.snow?.film || parts.snow?.asks || parts.snow?.tea?.busy /* you sit at her tea table */) wait = AFTER; else wait -= dt; still = quiet() ? still + dt : 0; if (wait > 0 || still < CALM) return; const id = fresh(); if (id) open(id); }
+  function look(dt) { if (on?.box && !on.done && save.look.wing === on.id) return close(false, true); /* put on in your clothes meanwhile: nothing to ask */ if (on?.box) on.box.classList.toggle('is-up', !!parts.snow?.asks); /* a question of two answers has that place */ if (gone || on) return; if (parts.rose?.conductor?.scene /* ROSE: first the films, then `Quest complete` */ || parts.snow?.film || parts.snow?.asks || parts.snow?.tea?.busy /* you sit at her tea table */) wait = AFTER; else wait -= dt; still = quiet() ? still + dt : 0; if (wait > 0 || still < CALM) return; const id = fresh(); if (id) open(id); }
   async function open(id) {
     const q = WING_ID[id], o = on = { id, box: null, t: 0, done: false }; w.people.dress(you, { ...save.look, wing: id }); for (let i = 0; i < 40 && !gone && !you.wings; i++) await new Promise(r => setTimeout(r, 100));
     if (gone || on !== o) return; if (!you.wings || !quiet()) { on = null; still = 0; w.people.dress(you, save.look); return; } // not now: it comes again
