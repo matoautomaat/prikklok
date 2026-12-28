@@ -11,7 +11,7 @@ import { DT, dist } from '../../web/sky/combat/rt_space.js';
 import { ID, KEEPS, SIGN, marksOf } from '../../web/sky/combat/rt_ashyoke.js';
 import { WILD_GIANTS, GIANTS, GIANT } from '../../web/sky/echo/rules/giants.js';
 import { OPEN_GIANTS } from '../../supabase/functions/echo/server.js';
-import { YARD } from '../../web/sky/places/peak.js';
+import { YARD } from '../../web/sky/places/peak.js'; import { FORE, LINE, BACK } from '../../web/sky/places/peak_road.js';
 import { WAY } from '../../web/sky/places/peak_way.js';
 import { createRace, newRunner } from '../../web/sky/sim.js';
 import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/core.js';
@@ -22,7 +22,7 @@ import { lairSpot } from '../../web/sky/combat/profile_open.js';
 import { PLACES } from '../../web/sky/echo/snow/places.js';
 import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
 
-const R = await load(), OWN = ['hook', 'brunt', 'stamp', 'cracks', 'chains'], SPEED = 5, SEES = .3;
+const R = await load(), OWN = ['hook', 'brunt', 'stamp', 'cracks', 'chains', 'about', 'tread'], SPEED = 5, SEES = .3;
 const many = (n, kind, watch, more = {}) => Array.from({ length: n }, (_, i) => R.fight(ID, kind, { seed: i + 1, watch, live: true, ...more }));
 
 test('he is in the book as one of the wild ones, in English and Chinese, and the service lets him be hunted', () => {
@@ -30,9 +30,9 @@ test('he is in the book as one of the wild ones, in English and Chinese, and the
   const { C } = R.C(ID), g = C.guards.find(q => q.id === ID); assert.ok(g.wild && g.giant); assert.deepEqual(g.team, [[ID, G.level]]); for (const l of [G.name, G.hint, G.note, ...G.hints]) { assert.equal(l.length, 2); assert.match(l[1], /[一-龥]/); }
 });
 
-test('three acts: the first only teaches three blows, the floor and the chains come with the second, the great blow with the third', () => {
+test('three acts: the first only teaches four blows, the floor and the chains come with the second, the great blow with the third', () => {
   const by = [new Set(), new Set(), new Set()]; many(4, 'good', F => { const c = F.primary.cue; if (c && !c.light) by[F.primary.phase - 1].add(c.id); });
-  assert.deepEqual([...by[0]].sort(), ['brunt', 'hook', 'stamp']); for (const k of ['cracks', 'chains']) assert.ok(by[1].has(k), k); assert.ok(by[2].has('anvil') && !by[1].has('anvil')); assert.equal(KITS[ID].length, 3); assert.equal(ACTS[ID].great.id, 'anvil');
+  assert.deepEqual([...by[0]].sort(), ['about', 'brunt', 'hook', 'stamp']); for (const k of ['cracks', 'chains', 'tread']) assert.ok(by[1].has(k), k); assert.ok(by[2].has('anvil') && !by[1].has('anvil')); assert.equal(KITS[ID].length, 3); assert.equal(ACTS[ID].great.id, 'anvil');
 });
 
 test('every heavy mark is seen long enough before it lands, never more than two dangers lie there at once, and after his great blow he stands open', () => {
@@ -54,7 +54,7 @@ test('from a thousand places there is a way out of every blow of his, on foot, f
     // one fight, driven by hand
     const W = R.walk(ID, seed); const { D } = W, F = D.F, e = F.primary; let last = null, from = null;
     for (let i = 0; i < 60 * 150 && n < 1000; i++) {
-      F.hero.hp = F.hero.max; F.hero.safe = 0; if (i === 60 * 30 || i === 60 * 90) e.hp = Math.round(e.max * (i === 60 * 30 ? .67 : .33));
+      F.hero.hp = F.hero.max; F.hero.safe = 0; F.hero.spared = F.hero.winded = F.hero.unburnt = 0; F.hero.hurled = F.hero.lashed = null; e.summoned ||= { left: 0 }; /* one blow at a time: no breath lost, and his herd stays away */ if (i === 60 * 30 || i === 60 * 90) e.hp = Math.round(e.max * (i === 60 * 30 ? .67 : .33));
       const p = F.player, c = e.cue; if (c && c !== last) { last = c; if (OWN.includes(c.id) || c.id === 'anvil') { n++; count[c.id] = (count[c.id] || 0) + 1; } from = c.light ? null : c.id; }
       for (const s of F.warnings) if (!known.has(s) && s.range > .2) known.set(s, F.t);
       const live = F.warnings.filter(s => !s.done && s.range > .2 && s.tagged !== -1 && F.t - known.get(s) >= SEES && true), soon = s => (s.lies ? (s.started ? 0 : s.at - s.t) : s.at - (s.source.cue?.t ?? 0));
@@ -82,27 +82,27 @@ test('he never leaves his yard, and his run stops before its edge', () => {
 });
 
 test('a friend who looks on can lay the same marks from a few numbers', () => {
-  const seen = new Set(); many(6, 'good', F => { const c = F.primary.cue; if (!c?.set || seen.has(c)) return; seen.add(c); const q = c.ring || F.primary, l = marksOf(c.id, { x: q.x, y: q.y, z: q.z, yaw: c.ring ? c.ring.gap : c.yaw, first: c.first, phase: F.primary.phase, duration: c.duration });
+  const seen = new Set(); many(6, 'good', F => { const c = F.primary.cue; if (!c?.set || c.id === 'herdcall' || seen.has(c)) return; seen.add(c); const q = c.ring || F.primary, l = marksOf(c.id, { x: q.x, y: q.y, z: q.z, yaw: c.ring ? c.ring.gap : c.yaw, first: c.first, phase: F.primary.phase, duration: c.duration });
     assert.equal(l.length, c.marks.length, c.id); l.forEach((s, i) => { const o = { ...c.marks[i], ...c.marks[i].full }; for (const k of ['x', 'z', 'range', 'at']) assert.ok(Math.abs(s[k] - o[k]) < .3, c.id + ' ' + k); }); }); assert.ok(seen.size > 20);
 });
 
-test('from the road round the mountain you walk into his yard without one jump', () => {
-  const { C } = R.C(ID), p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }), from = WAY[10], g = C.guards.find(q => q.id === ID); Object.assign(p, { x: from[0], y: .5, z: from[1] }); p.last = { x: p.x, y: p.y, z: p.z };
-  let t = 0; for (; Math.hypot(g.stand.x - p.x, g.stand.z - p.z) > .6 && t < 12; t += DT) { const x = g.stand.x - p.x, z = g.stand.z - p.z, l = Math.hypot(x, z); W.step({ me: { x: x / l, z: z / l, jump: false, slide: false, use: false } }); }
-  assert.ok(t < 12, `stops at ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`); assert.ok(p.ground && Math.abs(p.y - g.stand.y) < .3);
+test('without one jump you walk from the road round the mountain through the Horned Gate onto the long road, and from the last gate over the bridge into his yard', () => {
+  const { C } = R.C(ID), g = C.guards.find(q => q.id === ID), walk = (from, to) => { const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }); Object.assign(p, { x: from[0], y: .5, z: from[1] }); p.last = { x: p.x, y: p.y, z: p.z };
+    for (const [x1, z1] of to) { let t = 0; for (; Math.hypot(x1 - p.x, z1 - p.z) > .6 && t < 12; t += DT) { const x = x1 - p.x, z = z1 - p.z, l = Math.hypot(x, z); W.step({ me: { x: x / l, z: z / l, jump: false, slide: false, use: false } }); } assert.ok(t < 12, `stops at ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`); } return p; };
+  const a = walk([WAY[10][0], WAY[10][1]], [[FORE.x, FORE.z], ...LINE]); assert.ok(a.ground); const b = walk([BACK.x, BACK.z], [[g.stand.x, g.stand.z]]); assert.ok(b.ground && Math.abs(b.y - g.stand.y) < .3);
 });
 
 test('the whole fight stays in its target, everybody sees the second act, and no single blow decides it', () => {
   let worst = 0; const watch = F => { for (const v of F.events) if (v.type === 'hurt') worst = Math.max(worst, v.amount / F.hero.max); }, of = (kind, n) => { const l = many(n, kind, watch), w = l.filter(q => q.result === 'win'); return { l, share: w.length / n, middle: w.map(q => q.seconds).sort((a, b) => a - b)[w.length >> 1] }; };
   const good = of('good', 32), normal = of('normal', 32), careless = of('careless', 16), all = `good ${good.share}, normal ${normal.share}, careless ${careless.share}, ${normal.middle} s`;
-  assert.ok(good.share >= .65 && good.share >= normal.share, all); assert.ok(normal.share >= .35 && normal.share <= .8, all); assert.ok(careless.share <= .3 && careless.share < normal.share, all); assert.ok(normal.middle > 85 && normal.middle < 160, all);
-  assert.ok(careless.l.every(q => q.phase[1] > 0)); assert.ok(worst > .15 && worst <= .36, worst.toFixed(2)); assert.ok(MOST[ID] <= .35);
+  assert.ok(good.share >= .65 && good.share >= normal.share, all); assert.ok(normal.share >= .35 && normal.share <= .8, all); assert.ok(careless.share <= .3 && careless.share < normal.share, all); assert.ok(normal.middle > 140 && normal.middle < 210 /* the longer fight of 27-12: two and a half to three and a half minutes */, all);
+  assert.ok(careless.l.every(q => q.phase[1] > 0)); assert.ok(worst > .4 && worst <= .66 /* the owner, 27-12: his specials punish (rt_wrath.js); never from full to dead */, worst.toFixed(2)); assert.ok(MOST[ID] <= .35);
 });
 
 async function account(level) {
   const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine })); let n = 0;
   const s = { t: 1760000000000, state: emptyState(), async do(action, args = {}) {
-    s.t += action === 'huntEnd' ? 181000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'yoke-' + ++n, ...args }));
+    s.t += action === 'huntEnd' ? 301000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'yoke-' + ++n, ...args }));
     const out = await core.run({ staff: 'me', action, args: s.last, now: s.t, roll: .1 }); s.state = applyAnswer(s.state, out); return out;
   } };
   await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });

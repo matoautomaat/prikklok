@@ -5,7 +5,7 @@ import { heroOf, ITEMS } from './profile.js';
 import { shownOf } from '../echo/rules/mood.js'; // LEVELS
 import { REACTIONS } from './rt_skills.js';
 import { glyph } from './glyph.js';
-import { createDiamond } from './diamond.js';
+import { createDiamond, put } from './diamond.js';
 import { createHints } from './hints.js';
 import { createNumbers, jolt } from './view_numbers.js';
 import { ready } from './view_ready.js';
@@ -94,8 +94,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   // around you (armed.js) or because something peaceful to do here needs the room.
   let asked = 0, glass = 0, glassFor = 0;
   function explore(on, n, calm = !n && root.classList.contains('has-act'), pause = 0, door = false) { // door: you stand before one, its button is there: no line over it
-    journey.hidden = !on; diamond.size(cw, ch); diamond.hold(ITEMS[store.state.hero?.gear?.weapon]?.family); diamond.rest(on, calm, pause);
-    root.classList.toggle('rt-near', !!(on && n));
+    if (journey.hidden === !!on) journey.hidden = !on; diamond.size(cw, ch); diamond.hold(ITEMS[store.state.hero?.gear?.weapon]?.family); diamond.rest(on, calm, pause);
+    put(root, 'rt-near', !!(on && n));
     const now = performance.now(), dt = Math.min(.25, (now - asked) / 1000); asked = now;
     hints.open(on && !!n && !door, dt);
   }
@@ -111,7 +111,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     write(status, [h.answer > 0 && word('Strike back!','反击！') /* DODGE */, h.hover > 0 && word('Flight','飞行') + ' ' + Math.ceil(h.hover), h.combo > 1 && '×' + h.combo, h.overcharge && !h.answer && word('Storm','风暴')].filter(Boolean).slice(0, 2).join('  ·  '));
     const n = practice?.count(); // straw has no life to show: what your blow, your string and a second were worth
     if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Hit ${n.hit}  ·  combo ${n.string}  ·  per second ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
-    else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Stunned','眩晕') : tellOf(e) ? word(...tellOf(e)) : all ? all.line : !wild ? word('Phase ','阶段 ') + e.phase : e.wet > 0 ? word('Wet · use lightning','潮湿 · 可用雷击') : '');
+    else write(story, e.hp <= 0 ? '' : e.stun > 0 ? e.boss ? word('Staggering','踉跄') : word('Stunned','眩晕') : tellOf(e) ? word(...tellOf(e)) : all ? all.line : !wild ? word('Phase ','阶段 ') + e.phase : e.wet > 0 ? word('Wet · use lightning','潮湿 · 可用雷击') : '');
     if (F.horde?.ticket && F.stats.skills.length !== spellsNow) { spellsNow = F.stats.skills.length; diamond.begin(F); } // WICKS: a spell you have just chosen gets its button
     diamond.size(cw, ch); diamond.update(F, events); hints.fight(F, events, dt);
     const now = F.t ?? F.frame / 60; if (now < praised) praised = -99;

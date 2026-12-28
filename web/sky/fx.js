@@ -415,7 +415,7 @@ export function createFx(scene, look = null) {
       if (m.run > 0.085) { m.run = 0; const a = Math.random() * TAU, q = rnd(0.7, 1.7), d = rnd(1.2, 3.2), i = 1 / fast; strip(ST.line, x + uz * Math.cos(a) * q + p.vx * i * d, Math.max(y + 0.15, y + 0.75 + Math.sin(a) * q * 0.8 + p.vy * i * d), z - ux * Math.cos(a) * q + p.vz * i * d, -p.vx * i, -p.vy * i, -p.vz * i, rnd(0.8, 1.3)); }
     } else drops(m.r);
     // the umbrella: strokes along its rim, and long lines of air underneath
-    if (p.glide && c?.wings && c.wings.open > .5) { const W = c.wings; // PRINCESS WINGS: two lines from the tips, and what falls out of the feathers
+    if (p.glide && c?.wings && c.wings.open > .5) { const W = c.wings; // PRINCESS WINGS: two lines from the tips, and the glitter that falls from them
       for (let i = 0; i < 2; i++) { if (m.g[i] < 0) m.g[i] = take(0.022, 0.75, FROST, 0.62); const q = W.tips[i]; if (m.g[i] >= 0 && Math.abs(q.x - x) + Math.abs(q.z - z) < 6) feed(m.g[i], q.x, q.y, q.z); }
       if (m.run > (W.t < 1.2 ? 0.03 : 0.07) / Math.max(.4, much)) { m.run = 0; const q = W.tips[Math.random() < .5 ? 0 : 1], k = rnd(.25, 1); put(FX.frost, x + (q.x - x) * k + R(.12), y + 1.1 + (q.y - y - 1.1) * k + R(.1), z + (q.z - z) * k + R(.12), p.vx * .25 + R(.25), rnd(-.4, .2), p.vz * .25 + R(.25), rnd(.8, 1.7)); }
     } else if (p.glide) { m.spin += dt * 1.6;

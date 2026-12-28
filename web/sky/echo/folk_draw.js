@@ -93,9 +93,14 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
   const pic = sheet(here(`../assets/${pack}.webp`), look.tier), [{ extras, parts }, img] = await Promise.all([load(here(`../assets/${pack}.pack`)), picture(pic.url)]), group = new THREE.Group(); group.name = 'folk'; group.userData.world = true; group.matrixAutoUpdate = false; smiles(extras, parts); loosen(extras, parts);
   const map = new THREE.Texture(await closed(await spoken(img, extras), extras, parts, here)); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; once(map);
   // the picture with all bones
-  let room = 16, rows = new Float32Array(room * ROW * 4), dirty = true; const free = []; let used = 0;
-  const skeleton = new THREE.Skeleton([]), picOf = () => { const t = new THREE.DataTexture(rows, ROW, room, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }; skeleton.boneTexture = picOf(); skeleton.update = () => { if (dirty) { skeleton.boneTexture.needsUpdate = true; dirty = false; } };
-  function slot() { if (free.length) return free.pop(); if (used === room) { room *= 2; const r = new Float32Array(room * ROW * 4); r.set(rows); rows = r; skeleton.boneTexture.dispose(); skeleton.boneTexture = picOf(); } return used++; }
+  // Only who is drawn goes to the card: their rows lie packed together at the top of `out`, aSlot says which of those is theirs, and only that part is sent.
+  let room = 16, rows = new Float32Array(room * ROW * 4), out = new Float32Array(rows.length), dirty = true, made = false; const free = [], sent = [], at_ = []; let used = 0;
+  const skeleton = new THREE.Skeleton([]), picOf = () => { made = false; const t = new THREE.DataTexture(out, ROW, room, THREE.RGBAFormat, THREE.FloatType); t.onUpdate = () => { made = true; }; t.addEventListener('dispose', () => { if (skeleton.boneTexture === t) { made = false; dirty = true; t.image.height = room; } }); t.needsUpdate = true; return t; }; skeleton.boneTexture = picOf();
+  skeleton.update = () => { // (the first time the whole picture, for the card makes its room by that)
+    if (!dirty) return; dirty = false; const W = ROW * 4, t = skeleton.boneTexture; if (made && !sent.length) return; for (let i = 0; i < sent.length; i++) { const o = sent[i] * W, q = i * W; for (let j = 0; j < W; j++) out[q + j] = rows[o + j]; } t.image.height = made ? sent.length : room; t.needsUpdate = true;
+  };
+  const packed = i => { const k = at_[i]; if (k !== undefined && sent[k] === i) return k; at_[i] = sent.length; return sent.push(i) - 1; };
+  function slot() { if (free.length) return free.pop(); if (used === room) { room *= 2; const r = new Float32Array(room * ROW * 4); r.set(rows); rows = r; out = new Float32Array(rows.length); skeleton.boneTexture.dispose(); skeleton.boneTexture = picOf(); dirty = true; } return used++; }
 
   // ---------------------------------------------------------------- materials
   const fair_ = Object.values(extras.folk).some(f => f.fair), cut = extras.cut ? CUT : '', ck = fair_ ? 'folkfair' : cut ? 'folkcut' : 'folk', solid = wrap(look.toon({ kind: 'cloth', map, vertexColors: true }).clone(), ck, [['#include <color_vertex>', TONE], ['#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += skSun * ' + (cut ? '0.30' : '0.10') + ';\n#endif\n#include <shadowmap_vertex>']], [['#include <map_fragment>', NET + cut + PICT], ...(cut ? [LOCKS] : []), ...SWAP, ...(cut ? PALE : []), [END, GLOW + (cut ? EDGE + INNER : '') + END], ...(fair_ ? FAIR : [])]); solid.side = THREE.DoubleSide; solid.shadowSide = THREE.BackSide; // a skirt over somebody's arm (carry_pose.js) is seen from below too
@@ -119,11 +124,11 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
     if (L.asked || !look.thinner?.request) return; L.asked = true; const g = L.meshes.find(q => q[1] === 'far')[2], I = g.index.array; if (L.own || I.length < 900) return; // a princess keeps her face
     look.thinner.ask(look.thinner.request(g, STEPS, { painted: true })).then(l => { if (gone || !l.length) return; const all = new I.constructor(l.reduce((a, f) => a + f.idx.length, I.length)); all.set(I); let at = I.length; L.forms = l.map(f => { all.set(f.idx, at); const o = { cell: f.cell * CARE, from: at, count: f.idx.length }; at += o.count; return o; }); g.setIndex(new THREE.BufferAttribute(all, 1)); g.setDrawRange(0, I.length); L.whole = I.length; }).catch(() => {});
   }
-  function formOf(L, g, all) { let d = 1e9; for (const a of all) if (a.seen && !a.close && a.kindKey === L.kind && a.d < d) d = a.d; const most = d * (DOT[look.tier] ?? DOT.medium) * 2 * Math.tan(w.camera.fov * Math.PI / 360) / (globalThis.innerHeight || 390); let f = null; for (const o of L.forms) if (o.cell <= most) f = o; g.setDrawRange(f ? f.from : 0, f ? f.count : L.whole); }
+  function formOf(L, g, all) { let d = 1e9; for (const a of all) if (a.seen && !a.close && a.kindKey === L.kind && a.d < d) d = a.d; const most = d * (DOT[look.tier] ?? DOT.medium) * (1 + .6 * (look.thrift?.() || 0)) * 2 * Math.tan(w.camera.fov * Math.PI / 360) / (globalThis.innerHeight || 390); let f = null; for (const o of L.forms) if (o.cell <= most) f = o; g.setDrawRange(f ? f.from : 0, f ? f.count : L.whole); }
   let gone = false;
   function put(g, m, name, order = 0) { const o = new THREE.SkinnedMesh(g, m); o.bind(skeleton, one); o.bindMode = THREE.DetachedBindMode; o.frustumCulled = false; o.boundingSphere = far_; o.matrixAutoUpdate = false; o.name = name; o.renderOrder = order; o.visible = false; o.raycast = () => {}; group.add(o); return o; }
   function lot(kind) {
-    let L = lots.get(kind); if (L) return L; const shape = look.tier === 'low' && parts[kind + '-'] ? kind + '-' : kind, ghost = !!extras.folk[kind].ghost, near = list(geometry(shape), 8) /* a weak phone: a lighter near form, if the pack has one */, far = list(geometry(kind + '~'), 8), M = [], dots = ghost ? null : small(far); L = { kind, shape /* which near form was built */, ghost, own: kind === 'princess' || !!extras.folk[kind].lids, near: [], far: [], dots: [], shade: [], pen: [], room: 8, tris: [parts[kind].f, parts[kind + '~'].f] };
+    let L = lots.get(kind); if (L) return L; const shape = look.tier === 'low' && parts[kind + '-'] ? kind + '-' : kind, ghost = !!extras.folk[kind].ghost, near = list(geometry(shape), 8) /* a weak phone: a lighter near form, if the pack has one */, far = list(geometry(kind + '~'), 8), M = [], dots = ghost ? null : small(far); L = { kind, shape /* which near form was built */, ghost, own: kind === 'princess' || !!extras.folk[kind].lids, near: [], far: [], dots: [], shade: [], pen: [], room: 8, fine: parts[kind + '~'].f > 3000, tris: [parts[kind].f, parts[kind + '~'].f] };
     for (const [g, k] of [[near, 'near'], [far, 'far']]) if (ghost) M.push([put(g, veil, 'folk veil', 3), k, g], [put(g, mist, 'folk ghost', 4), k, g]); else { const o = put(g, solid, 'folk'); o.receiveShadow = true; M.push([o, k, g]); }
     if (dots) { const o = put(dots, solid, 'folk'); o.receiveShadow = true; M.push([o, 'dots', dots]); }
     if (!ghost) {
@@ -135,19 +140,20 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
   { const breath = breather(); for (const k of kinds) { await breath(); lot(k); } }
 
   // ---------------------------------------------------------------- once a picture: who is drawn how
+  const HER = { any: 5, samira: 6.5, una: 6.5 }; // metres, on a light phone: from here on the light form of who has a good one (fine: 3900 of 12500 triangles, made from the same shape and picture) is the same picture, her face too. Curls and a wide hood a little further
   const LOD = { high: [11, 7, 9], medium: [6.5, 4.5, 6], low: [4, 0, 0] };
   const stat = { tris: 0, calls: 0, near: 0, far: 0 };
   function frame(all, eye) {
     const [d0, d1, d2] = LOD[look.tier] || LOD.medium; for (const L of lots.values()) { L.near.length = L.far.length = L.dots.length = L.shade.length = L.pen.length = 0; } stat.tris = stat.calls = stat.near = stat.far = 0;
     for (const a of all) {
       const L = lots.get(a.kindKey); if (!L || !a.on || a.shown < 0.015) continue; const k = a.reach || 1;
-      if (a.seen) { a.close = a.d < (L.own ? (look.tier === 'low' ? 8 : 11) : d0) * k /* a princess: one or two at a time, her face stays */ + (a.close ? 0.7 : 0) + (a.cradle ? 6 : 0) /* in your arms: the lens stands just at the border, and only the near form can blink */; a.tiny = a.d > DOTS * k - (a.tiny ? 2 : 0); (a.close ? L.near : a.tiny ? L.dots : L.far).push(a.slot); if (a.close && a.d < d1 * k && a.shown > 0.99) L.pen.push(a.slot); }
+      if (a.seen) { a.close = !a.far /* asked by who made it: always the light form */ && a.d < (L.own ? (look.tier === 'low' ? min(L.fine ? HER[L.kind] || HER.any : 8, look.film ? look.film.face(w.camera) : 99) : 11) : d0) * k /* a princess: one or two at a time, her face stays */ + (a.close ? look.film && look.tier === 'low' ? .3 : 0.7 : 0) + (a.cradle ? (look.tier === 'low' && L.fine && !HER[L.kind] ? 0 : 6) : 0) /* in your arms: the lens stands just at the border, and only the near form can blink */; a.tiny = a.d > DOTS * k - (a.tiny ? 2 : 0); (a.close ? L.near : a.tiny ? L.dots : L.far).push(a.slot); if (a.close && a.d < d1 * k && a.shown > 0.99) L.pen.push(a.slot); }
       if (!L.ghost && a.d < d2 * 2 * k && a.shown > 0.5 && !a.indoors) L.shade.push(a.slot);
     }
     for (const L of lots.values()) if (L.far.length && L.dots.length < 3 || L.meshes.every(q => q[1] !== 'dots')) { for (const i of L.dots) L.far.push(i); L.dots.length = 0; } // a drawing more for two people is no gain
-    for (const L of lots.values()) for (const [o, k, g] of L.meshes) {
-      const n = L[k].length; let at = g.attributes.aSlot; if (n > at.count) { list(g, max(n, at.count * 2)); at = g.attributes.aSlot; }
-      if (n) { let same = g.instanceCount === n; for (let i = 0; i < n; i++) if (at.array[i] !== L[k][i]) { at.array[i] = L[k][i]; same = false; } if (!same) at.needsUpdate = true; } g.instanceCount = n;
+    sent.length = 0; for (const L of lots.values()) for (const [o, k, g] of L.meshes) {
+      const n = k === 'pen' && look.tier === 'low' ? 0 : L[k].length; let at = g.attributes.aSlot; if (n > at.count) { list(g, max(n, at.count * 2)); at = g.attributes.aSlot; }
+      if (n) { let same = g.instanceCount === n; for (let i = 0; i < n; i++) { const s = packed(L[k][i]); if (at.array[i] !== s) { at.array[i] = s; same = false; } } if (!same) at.needsUpdate = true; } g.instanceCount = n;
       if (k === 'far' && n) { if (L.forms) formOf(L, g, all); else simpler(L); }
       if (k === 'shade') { o.count = n; continue; } o.visible = n > 0 && (k !== 'pen' || look.tier !== 'low'); if (o.visible) { stat.calls++; stat.tris += n * min(g.index.count, g.drawRange.count) / 3; if (k === 'near' && o.name !== 'folk veil') stat.near += n; if ((k === 'far' || k === 'dots') && o.name !== 'folk veil') stat.far += n; }
     }

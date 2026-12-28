@@ -7,6 +7,7 @@ import { createFire } from './view_fire.js';
 import { createAir } from './spell_sky.js';
 import { rockShape, vertexShader, fragmentShader } from './view_spell_meteor.js';
 import { wave, air, grain, fall } from './sound_wave.js';
+import { keeper } from './finale_spare.js';
 const { sin, cos, exp, min, max, abs, PI } = Math, TAU = PI * 2, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const RED = 0x9c1206, FIRE = 0xe8420c, HOT = 0xffb044, PALE = 0xfff0c0, CRUST = 0x2a1410;
 const FIST = .62, UP = 1.5, WAKE = 2.2, AIR = 3.5, SKY = 4.75, SMALL = [5.72, 5.95, 6.16, 6.36, 6.54, 6.7, 6.86, 7], HUSH = 7.2, BIG = 8.1, CALM = 9.35, OVER = 10.9, DROP = .62; // DROP: how long a small one is seen falling
@@ -24,6 +25,7 @@ const world = () => new T.ShaderMaterial({ toneMapped: false, uniforms: { sun: {
   #include <colorspace_fragment>
   }` });
 
+const stone = () => new T.ShaderMaterial({ vertexShader, fragmentShader }), keep = keeper(), GREAT = low => (low ? 11 : 18); let boulder = null; // the great rock itself takes ten milliseconds: it is made by itself, and waits. The paint of the film is made unseen during the fight: spare
 export default { id: 8, slow: [[7.2, 8.1, 0.72]], long: OVER, late: HUSH - .2, files: { small: new URL('../assets/spell/meteor_small.mp3', import.meta.url).href, big: new URL('../assets/spell/meteor_big.mp3', import.meta.url).href },
   sounds: {
     fist: () => { const r = grain(181); return wave(1.1, (t, s) => 1.1 * fall(140, 38, 16, t) * exp(-t * 5) + .7 * air(s, r, .22, .03) * exp(-t * 9) + (r() > .996 ? .5 : 0) * r() * exp(-t * 3), .9, .1); },
@@ -47,12 +49,13 @@ export default { id: 8, slow: [[7.2, 8.1, 0.72]], long: OVER, late: HUSH - .2, f
     const k = S.span, on = k(.05, .38) * (1 - k(SKY + .1, SKY + .5)); set(row, KNEE, on); row[13] = mix(row[13], .7, on * (1 - S.lin(FIST - .1, FIST))); // down on one knee, then the fist
     set(row, CALLS, k(SKY + .1, SKY + .55)); if (t > SKY + .5 && t < BIG) row[4] += .02 * sin(t * 37); set(row, DOWN, k(BIG - .32, BIG - .08)); set(row, REST, k(CALM - .3, CALM + .4));
   },
+  spare(space, body, low) { if (!boulder) { const fine = GREAT(low); boulder = [fine, rockShape(fine)]; return null; /* the paint in a next moment */ } const off = keep.make(space, () => { const g = new T.PlaneGeometry(1, 1), rock = new T.InstancedMesh(rockShape(1), stone(), 1); rock.geometry.setAttribute('heat', new T.InstancedBufferAttribute(new Float32Array(1), 1)); return [rock, new T.Mesh(g, night()), new T.Mesh(g, world())]; }); return () => { off(); boulder = null; }; },
   make(S) {
-    const K = S.kit, g = S.space, fire = createFire(K), red = createAir(K), a = V(), b = V(), c = V(), d = V(), hand = V(), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), size = V(), gone = [], own = o => (gone.push(o), o);
-    const skin = own(new T.ShaderMaterial({ vertexShader, fragmentShader })), MOST = 26;
-    const heap = (fine, most, home) => { const geo = own(rockShape(fine)), heat = new T.InstancedBufferAttribute(new Float32Array(most), 1).setUsage(T.DynamicDrawUsage); geo.setAttribute('heat', heat); const m = own(new T.InstancedMesh(geo, skin, most)); m.name = 'spell-rocks'; m.frustumCulled = false; m.count = 0; home.add(m);
+    const early = keep.take(), K = S.kit, g = S.space, fire = createFire(K), red = createAir(K), a = V(), b = V(), c = V(), d = V(), hand = V(), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), size = V(), gone = [], own = o => (gone.push(o), o);
+    const skin = own(stone()), MOST = 26;
+    const heap = (fine, most, home) => { const geo = own(boulder?.[0] === fine ? boulder[1] : rockShape(fine)), heat = new T.InstancedBufferAttribute(new Float32Array(most), 1).setUsage(T.DynamicDrawUsage); geo.setAttribute('heat', heat); const m = own(new T.InstancedMesh(geo, skin, most)); m.name = 'spell-rocks'; m.frustumCulled = false; m.count = 0; home.add(m);
       return { m, begin() { m.count = 0; }, put(p, r, hot, t, i) { if (m.count >= most || r < .01) return; M.compose(p, Q.setFromEuler(E.set(t + i, t * .64 + i * 2, i * 1.3)), size.setScalar(r)); m.setMatrixAt(m.count, M); heat.setX(m.count++, hot); }, end() { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = heat.needsUpdate = true; } }; };
-    const rocks = heap(3, MOST, K.scene), great = heap(S.low ? 11 : 18, 1, g), kin = heap(2, 14, g); rocks.m.userData.first = true;
+    const rocks = heap(3, MOST, K.scene), great = heap(GREAT(S.low), 1, g), kin = heap(2, 14, g); rocks.m.userData.first = true;
     const ball = own(new T.SphereGeometry(1, 56, 36)), sky = new T.Mesh(ball, own(night())), earth = new T.Mesh(ball, own(world())); sky.scale.setScalar(900); sky.frustumCulled = false; sky.renderOrder = -9; earth.scale.setScalar(120); g.add(sky, earth);
     const f = S.foe, k = f.k, R = 2.9 * k, tall = S.w.camera.aspect < .85, from = S.to('foe', tall ? .3 : .8, 1, tall ? -.12 : -.35, V()).sub(f.p).normalize(), aim = V().copy(f.p).setY(f.p.y + f.tall * .5), CALL = V(.12, 1, .1).normalize(); earth.material.uniforms.call.value.copy(CALL);
     const small = SMALL.map((at, i) => { const x = (i % 2 ? 1 : -1) * (1.9 + 2.1 * noise(i + 4)), p = S.to('foe', x, 0, 2.6 * noise(i * 3 + 1) - .7, V()); p.y = S.ground(p.x, p.z); return { at, i, p, r: (.5 + .24 * noise(i + 9)) * k }; });
@@ -106,5 +109,5 @@ export default { id: 8, slow: [[7.2, 8.1, 0.72]], long: OVER, late: HUSH - .2, f
     return { step(t, dt) {
       for (const [when, name, loud] of [[FIST, 'fist', .9], [FIST + .1, 'call', .7], [UP, 'deep', .8], [AIR - .15, 'roar', .85], [BIG - .95, 'comes', .6], [BIG, 'big', 1], [BIG + .7, 'ash', .6]]) if (S.at(when)) S.play(name, loud);
       const up = t >= UP && t < SKY; if (up) { rocks.begin(); rocks.end(); if (S.at(WAKE)) { S.flash(.35, '#ff9a50'); S.shake(.2); } if (t > SKY - .22) S.flash(.9 * S.lin(SKY - .22, SKY), '#ffb060'); above(t, dt); } else below(t, dt);
-    }, dispose() { rocks.m.removeFromParent(); for (const o of gone) o.dispose(); } };
+    }, dispose() { rocks.m.removeFromParent(); for (const o of gone) o.dispose(); early?.(); } };
   } };
