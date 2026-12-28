@@ -90,7 +90,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     if (play()) parts.ride?.step?.(DT); I.runScale = play() ? (parts.ride?.speed ?? 1) * (parts.resto?.pace ?? 1) : 1; old.x = p.x; old.y = p.y; old.z = p.z; old.yaw = p.yaw;
     const combat = parts.combat;
     if (combat?.paused) return;
-    if (combat?.on) { const q = input.read(); if (q.x || q.z) G.hand = real; combat.move(q, I); }
+    if (combat?.on) { G.push = 0; /* how you walked up to it is no hand on the game: it stayed 1, and who put the phone away was never sent home */ const q = input.read(); if (q.x || q.z) G.hand = real; combat.move(q, I); }
     else if (play() && parts.resto?.busy) { guard('resto', o => o.hands(input.read())); Object.assign(old, { x: p.x, y: p.y, z: p.z, yaw: p.yaw }); I.x = I.z = 0; I.jump = I.slide = false; } // you sit or swing: the hands are for that
     else if (play() && parts.village?.busy) { guard('village', o => o.hands(input.read())); I.x = I.z = 0; I.jump = I.slide = false; } // you sit next to somebody
     else if (play() && parts.discover?.busy) { guard('discover', o => o.hands(input.read())); I.x = I.z = 0; I.jump = I.slide = false; } // you sit at a thing to discover
