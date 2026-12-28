@@ -1,7 +1,7 @@
 From 7d69c97f3968e8443ad383b2ef6802db4f774b96 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 22:47:48 +0000
-Subject: [PATCH 1/4] Film 2 recorded: what grows, from far (flora.py) and from
+Subject: [PATCH 1/5] Film 2 recorded: what grows, from far (flora.py) and from
  close by (flora_close.py), crowns for the trunks of the game, and the still
  of the bark that wakes (bark.py)
 
@@ -392,7 +392,7 @@ index 000000000..2ef6502dd
 From 7ca09458467651a8e3b9beaa3cecbf1a8f81af25 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 23:19:15 +0000
-Subject: [PATCH 2/4] Film 2 recorded: the meadow near the house (meadow.py),
+Subject: [PATCH 2/5] Film 2 recorded: the meadow near the house (meadow.py),
  old oak bark with three depths of cracks, the garden behind it wakes, the
  drop falls
 
@@ -556,7 +556,7 @@ index 000000000..d0fd67592
 From c80f5b94a0a37f9b78a357bcd7738698585b3b36 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 23:41:47 +0000
-Subject: [PATCH 3/4] Film 2 recorded, route C: close and low in the flowers at
+Subject: [PATCH 3/5] Film 2 recorded, route C: close and low in the flowers at
  sunrise, the wood upside down in a drop
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
@@ -704,7 +704,7 @@ index 000000000..b4be6ddb4
 From 6991093d6b7c7c60a4119426d2550c10d75e85bb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 23:52:05 +0000
-Subject: [PATCH 4/4] Film 2 painted, the drop: brush marks on real plants, the
+Subject: [PATCH 4/5] Film 2 painted, the drop: brush marks on real plants, the
  painted wood upside down in the drop
 
 drop.py needs the kit of castle artist 2 (art/sky/film2_paint, af065e2b2) beside it.
@@ -841,6 +841,315 @@ index 000000000..3d2432df3
 +f = canvas(); c = np.maximum(fit(q['front'], 1), 0); a = np.clip(fit(q['cover'].astype(np.float32), 1), 0, 1); c = c / np.maximum(a, .02)[..., None]; v = np.clip(np.sqrt(lum(c)) * .95, 0, 1); pk = (c[..., 0] > c[..., 1] * 1.25)[..., None]; ramp = lambda pal, v: np.stack([np.interp(v, np.linspace(0, 1, len(pal)), pal[:, i]) for i in range(3)], -1)
 +f[..., :3] = np.where(pk, ramp(PINK[:5], v), ramp(hexa('0a2a38', '15464a', '4f8a3c', 'b4c848', 'f7e87c'), v)); f[..., 3] = a * .96; f = blur(f, 3.)
 +finish(im, sp, np.zeros((H, W, 3)), f, sun=.8)
+-- 
+2.43.0
+
+
+From 7ebc232a374b27704646eaa7ebef928fe6c0773b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 00:05:01 +0000
+Subject: [PATCH 5/5] Film 2 painted: the leaf, the drop asleep, the bud that
+ opens, and the bark that wakes
+
+They need the kit of castle artist 2 (art/sky/film2_paint, af065e2b2) beside them.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01S2rYGN1xBsrpKtvD9LYa4D
+---
+ art/sky/film2/bark.py         |  7 ++-
+ art/sky/film2_paint/bark.py   | 51 ++++++++++++++++++++
+ art/sky/film2_paint/close.py  | 88 +++++++++++++++++++++++++++++++++++
+ art/sky/film2_paint/drop.py   | 25 ++--------
+ art/sky/film2_paint/glass.py  | 10 ++++
+ art/sky/film2_paint/maps.py   | 21 +++++++++
+ art/sky/film2_paint/plants.py |  7 +++
+ 7 files changed, 186 insertions(+), 23 deletions(-)
+ create mode 100644 art/sky/film2_paint/bark.py
+ create mode 100644 art/sky/film2_paint/close.py
+ create mode 100644 art/sky/film2_paint/glass.py
+ create mode 100644 art/sky/film2_paint/maps.py
+ create mode 100644 art/sky/film2_paint/plants.py
+
+diff --git a/art/sky/film2/bark.py b/art/sky/film2/bark.py
+index 9242f276c..21b2a684b 100644
+--- a/art/sky/film2/bark.py
++++ b/art/sky/film2/bark.py
+@@ -2,7 +2,10 @@
+ # The colour climbs up the grey trunk; behind it moss grows, small ferns roll open, two mushrooms stand by, a drop runs down and hangs.
+ import os, sys, time; from flora_close import *
+ OUT = sys.argv[1]; T, N, SC = (float((sys.argv + [d] * 9)[i]) for i, d in ((2, 39.6), (3, 48), (4, 1))); T0 = time.time(); begin(samples=int(N), scale=SC); R = random.Random(5); u = R.uniform
+-SUN = light(elev=20, az=-104, power=9., warm='#ffc67e', soft=1.4, sky=1.25); FX, FY, FZ = -.16, .52, .02; reach = lambda t: -.05 + .80 * ease((t - 37.7) / 3.0)  # how far the front has come, from the foot of the trunk
++PAINTED = os.environ.get('PAINT')  # the painted picture has the sun low behind the trunk, and only a weak light from the left on the bark
++SUN = light(elev=5.5, az=35.5, power=13., warm='#ffc67e', soft=1., sky=1.) if PAINTED else light(elev=20, az=-104, power=9., warm='#ffc67e', soft=1.4, sky=1.25)
++if PAINTED: l_ = bpy.data.lights.new('side', 'SUN'); l_.energy = 2.6; l_.color = lin('#ffd9a8'); l_.angle = .3; put(l_).rotation_euler = Vector((-1., -.35, .75)).to_track_quat('Z', 'Y').to_euler()
++FX, FY, FZ = -.16, .52, .02; reach = lambda t: -.05 + .80 * ease((t - 37.7) / 3.0)  # how far the front has come, from the foot of the trunk
+ ago = lambda x, y, z, slow=.30: ease((reach(T) - .03 - math.dist((x, y, z), (FX, FY, FZ))) / slow)
+ hill = lambda x, y: .05 * noise.noise(Vector((x * 1.3, y * 1.3, 3))); v, q, c, _ = grid(80, 80, lambda a, b: ((mix(-9, 9, a), mix(-2, 16, b), hill(mix(-9, 9, a), mix(-2, 16, b))), (0, 0, 0))); put(mesh('ground', v, q, mat('soil', rough=.95, bump=(60., .6), make=lambda n: n.ramp(n.noise(n('NewGeometry').outputs['Position'], 9., 6.), [(.35, lin('#2b2416')), (.65, lin('#55562a'))]))))
+ AT = (.08, 1., 0.)
+@@ -30,4 +33,6 @@ if z > hill(-.20, .385) + .04: put(dew([(0, 0, 0, .0016 + .0022 * g)], [(0, 0, -
+ put(dew(D, M).data); front(FX, FY, FZ, reach(T), .10); at(T); FRONT.update(r=far_(T), edge=2.5)
+ for s_ in HOLD[FAR[0]:]: s_.default_value = (0, 0, 0)
+ for o_, f_ in CLOCK[FAR[1]:]: o_.default_value = f_(T)
++if PAINTED:  # for the painter (film2_paint/bark.py)
++    import buffers; from bpy_extras.object_utils import world_to_camera_view as see; cam = bpy.context.scene.camera; buffers.save(OUT, cam, [], see(bpy.context.scene, cam, EYE + Vector(SUN) * 1000), (EYE, SUN)); print([m.name for m in bpy.data.materials]); sys.exit()
+ T1 = time.time(); shoot(OUT, sun=SUN, haze=(3., 40., .22), expo=1.55, ray=.5); print('built %.0f s, picture %.0f s' % (T1 - T0, time.time() - T1))
+diff --git a/art/sky/film2_paint/bark.py b/art/sky/film2_paint/bark.py
+new file mode 100644
+index 000000000..59a1f5e89
+--- /dev/null
++++ b/art/sky/film2_paint/bark.py
+@@ -0,0 +1,51 @@
++# Film 2 painted, the bark that wakes, 37.6 to 40.9 s: colour climbs up the grey trunk against the low sun, moss follows, a drop hangs under a mushroom.
++#   PAINT=1 python art/sky/film2/bark.py <x.png> 39.9 48 1   makes <x.npz>;   python3 art/sky/film2_paint/bark.py <x.npz> <out.png> [scale] [second]
++import plants, sys; plants.lens([.335, 0, -1.02], 40., lake=-.55, rest=39.9); from maps import *
++ease = lambda t: (lambda x: x * x * (3 - 2 * x))(np.clip(t, 0, 1)); REACH = -.05 + .80 * ease((SEC - 37.7) / 3.); FOOT = np.array([-.16, .02, -.52]); far_off = np.linalg.norm(POS - FOOT, axis=-1); AWAKE = 1 - step(REACH - .17, REACH - .05, far_off + .035 * np.sin(POS[..., 0] * 31) * np.sin(POS[..., 1] * 23)); AWAKE[D > 1.9] = 1; WAVE = np.exp(-((far_off - REACH + .10) / .04) ** 2) * (D < 1.9)
++gy, gx = np.gradient(soft(lum(RGB), 1.2)); flow = np.arctan2(gx, -gy); up_ = lambda a: np.where(np.sin(a) > 0, a - np.pi, a)
++# ---- behind the trunk: morning, wood, foxgloves in the light
++im = sky(low='ffd08c', high='4f86b8', clouds=((.80, .10, .10, 16), (.95, .22, .08, 14))); far(im, gap=S[0] / -S[2])
++back = D > 1.9; ap = KIND == 3; l = canvas(); wood = ap & back; v = np.clip(light(wood, 2.5) * .7 + .4 * SUNG, 0, 1); br.lay(l, hang(*(p := pick(wood, 5000)), G.uniform(4, 8, 5000), tones(v[p], LEAF, EDGE, .06), 'leaf', G.uniform(-3, 3, 5000), 1.1)); over(im, blur(l, 2.2))
++soil = back & np.isin(KIND, (2, 6, 7)); v = np.clip(light(soil, 2.) * .66 + .50 * SUNG, 0, 1); l = canvas(); p = pick(soil & (YY > hor), 5000); br.lay(l, hang(*p, 13, GRASS[G.integers(0, 2, 5000)] * 1.1, 'dab', G.normal(0, .3, 5000), 2.2)); p = pick(soil, 9000); br.lay(l, hang(*p, G.uniform(3, 7, 9000), tones(v[p], GRASS, [.22, .42, .66, .88], .08), 'blade', -np.pi / 2 + G.normal(.05, .20, 9000), 5)); over(im, blur(l, 1.8))
++bl = back & (KIND == 1); v = np.clip(light(bl, 1.6) * .75 + .35 * SUNG, 0, 1); l = canvas(); p = pick(bl, 6000); br.lay(l, hang(*p, G.uniform(3, 6.5, 6000), tones(v[p], PINK, PE, .05), 'petal', G.uniform(-3, 3, 6000), 1.2)); over(im, blur(l, 1.3))
++b = np.exp(-((YY - hor - 6 * K) / (H * .06)) ** 2) * .32; im[..., :3] = mix(im[..., :3], mix(hexa('8fb3c4')[0], hexa('ffdf9c')[0], np.clip(SUNNEAR * 1.5, 0, 1)[..., None]), b[..., None])
++# ---- the trunk: one dark mass, cracks and plates in long strokes along the grain, a burning edge on the side of the sun
++body = ~back & ~np.isin(KIND, (0,)); trunk = ~back & (KIND == 8); SLEEP = hexa('0b1a2c', '1a3048', '2f4c68', '53728a', '86a3b0'); WOKEN = hexa('0c1824', '26262f', '55382f', '935a38', 'd9984f'); TE = [.20, .42, .68, .90]
++v = .55 * light(trunk, 1.5, 3, 98) + .45 * light(trunk, 7., 3, 98); near_edge = np.exp(-edt(body) / (26 * K)) * step(.55 * W, .75 * W, XX); v = np.clip(v * .84 + .5 * near_edge, 0, 1); ground = canvas(); ground[..., :3] = mix(hexa('16263a')[0], hexa('122a30')[0], AWAKE[..., None]); ground[..., 3] = body; over(im, clip(ground, body)); bark_ = lambda v_, a: mix(tones(v_, SLEEP, TE, .05), tones(v_, WOKEN, TE, .05), a[:, None])
++l = canvas(); a = paint(trunk, SLEEP, TE, v); b = paint(trunk, WOKEN, TE, v); l[..., :3] = mix(a[..., :3], b[..., :3], AWAKE[..., None]); l[..., 3] = trunk; grain = -np.pi / 2 - .30 * (XX / W - .52) * -1.6
++for n, px, ln, al in ((1500, (4, 8), 4, .42), (2300, (1.2, 2.8), 9, .45)): p = pick(trunk, n); w = np.abs(np.sin(flow[p])) > .85; br.lay(l, hang(*p, G.uniform(*px, n), bark_(v[p], AWAKE[p]), 'dash', np.where(w, up_(flow[p]), grain[p] + G.normal(0, .09, n)), ln * G.uniform(.6, 1.3, n), al, 1.2))
++g = np.hypot(gx, gy) * trunk; dark = trunk & (light(trunk, .8, 2, 98) < .24); dark &= np.abs(np.sin(flow)) > .86; p = pick(dark, 1500); br.lay(l, hang(*p, G.uniform(1.2, 2.6, 1500), hexa('07111e')[0], 'dash', up_(flow[p]), G.uniform(4, 8, 1500), .55)); clip(l, trunk, 1); over(im, l)
++# ---- moss: small leaves in tufts, dark in the depth, gold where the sun or the wave of waking touches it
++moss = ~back & (KIND == 7); v = light(moss, 1.1, 5, 98); broad = light(moss, 9., 5, 95); patch = .5 + .5 * np.sin(POS[..., 0] * 19 + 1.2 * np.sin(POS[..., 1] * 23)) * np.cos(POS[..., 1] * 27 + POS[..., 0] * 9); hill = step(.70 * H, .80 * H, YY); v = np.clip(.42 * v + .30 * broad - .10 + (.10 + .24 * patch) * (1 - hill) + .10 * hill + .70 * SUNG ** 1.6 + .34 * WAVE - .12, 0, 1); l = canvas(); n = 9000; p = pick(moss, n); br.lay(l, hang(*p, G.uniform(5, 9, n), tones(v[p] * .55, LEAF[:4], EDGE[:3], .05), 'leaf', G.uniform(-3, 3, n), 1.1, .95)); n = 17000; p = pick(moss, n); o = np.argsort(p[0]); p = p[0][o], p[1][o]; br.lay(l, hang(*p, G.uniform(3.6, 6.4, n), tones(v[p], LEAF, [.12, .28, .50, .76, .94], .045), 'leaf', G.uniform(-3, 3, n), 1.1, 1, .8)); over(im, l)
++low = ~back & (KIND == 2) & (POS[..., 1] < .035) & (XX > .8 * W); p = pick(low, 1500); br.lay(im, hang(*p, G.uniform(3, 6, 1500), tones(.1 + .5 * SUNG[p] * G.random(1500) + .2, GRASS, [.22, .42, .66, .88], .08), 'blade', -np.pi / 2 + G.normal(.05, .3, 1500), 4)); fern = ~back & (KIND == 2) & ~low; v = np.clip(light(fern, .9) * .8 + .5 * SUNG + .08, 0, 1); l0 = canvas(); fd = binary_dilation(fern, iterations=max(1, round(K))); l0[..., :3] = mix(hexa('1b3048')[0], hexa('123c3c')[0], AWAKE[..., None]); l0[..., 3] = soft(fd.astype(np.float32), .8) * .9; over(im, l0); 
++def frond(root, out, l, roll, lit):  # one arched stalk with leaflets on both sides that grow smaller to the tip; roll: how far its end is still curled
++    k = 30; t = np.linspace(0, 1, k); bend = 1.45 - 1.9 * t ** 1.6 - roll * 5.5 * np.maximum(t - .62, 0) / .38; dx = np.cumsum(np.cos(bend)) / k * l; dy = np.cumsum(np.sin(bend)) / k * l; C = np.array(root) + np.stack([dx * out, dy, dx * .25], 1); x, y, _ = see(C); a = np.arctan2(np.gradient(y), np.gradient(x)); L = [marks(C, .0011 * (1.3 - t), hexa('5f7f3a')[0], 'dash', a, 5)]
++    sx = np.clip(x.astype(int), 0, W - 1); sy = np.clip(y.astype(int), 0, H - 1); v = np.clip(.26 + .34 * t * lit + .62 * SUNG[sy, sx], 0, .93); size = l * .17 * np.sin(np.pi * np.clip(t * .86 + .12, 0, 1)) ** .8 * (1 - .5 * roll * t); down = np.array([0, 0, .002])
++    for side in (-1, 1):
++        b = a + side * 1.05; Q = C + (np.cos(b) * size * .95)[:, None] * RT - (np.sin(b) * size * .95)[:, None] * UP + down; w = AWAKE[sy, sx][:, None]; c = mix(tones(v - .10, hexa('1b3048', '2f4c68', '53728a', '86a3b0', 'b8c8c4'), [.2, .42, .66, .88]), tones(v + (.10 if side < 0 else -.04), GRASS, [.20, .38, .60, .90], .03), w); L.append(marks(Q[2:], size[2:] * .20, c[2:], 'petal', b[2:], 5.0))
++    return np.concatenate(L)
++for x, y, s_ in ((.55, .56, 1.1), (-.52, .60, 1.1), (-.36, .44, .95), (.33, .40, 1.05), (.02, .33, .55)):
++    m = G.integers(6, 9)
++    for o in np.linspace(-1, 1, m)[np.argsort(-np.abs(np.linspace(-1, 1, m)))]: br.lay(im, frond([x + .012 * o, .015, -y], (o + G.normal(0, .06)) * .95 + .04, .17 * s_ * G.uniform(.75, 1.1), max(0, G.normal(.10, .15)), G.uniform(.5, 1.)))
++# the edge of the trunk and of the moss burns where the sun looks round it
++e = edt(body); y, x = np.nonzero((e < 2.2 * K) & (KIND == 8) & (XX > .60 * W) & (YY < .97 * H)); ty, tx = np.gradient(soft(e, 2.)); n = 2600; i = G.integers(0, len(y), n); br.lay(im, hang(y[i], x[i], G.uniform(1., 2.4, n), hexa('f0b066', 'ffd98a', 'fff0b8')[G.integers(0, 3, n)], 'dash', np.arctan2(tx[y[i], x[i]], -ty[y[i], x[i]]), 5, np.clip(1.25 * SUNG[y[i], x[i]] - .12, 0, .95)))
++# ---- mushrooms: apricot, light shines through the rim
++cap = KIND == 9; dew = (KIND == 5) & (D < 1.9); lab, k = label(cap | (dew & binary_dilation(cap, iterations=int(4 * K)))); CAP = hexa('4a2f4e', '9c4a48', 'e08850', 'ffc27a', 'fff0c4')
++for i in range(1, k + 1):
++    m = lab == i
++    if m.sum() < 250 * K * K: continue
++    y, x = np.nonzero(m); t = (YY - y.min()) / max(1, y.max() - y.min()); s_ = (XX - x.mean()) / (np.ptp(x) / 2); under = m & (t > .60) & (np.abs(s_) < .34); hat = soft((m & ~under).astype(np.float32), 1.6) > .5; stem = np.zeros_like(m); wide_ = np.where(t > .5, .155 + .05 * (t - .6) + .03 * np.exp(-((t - 1.) / .12) ** 2), 0); stem = (t > .56) & (YY <= y.max() + 1) & (np.abs(s_ - .10) < wide_) & ~hat; m = hat | stem; v = np.clip(.20 + .55 * light(hat, 1.4, 3, 98) + .30 * s_ - .25 * step(.3, .62, t) + .15, 0, 1); l = paint(hat, CAP, [.14, .36, .62, .88], v); n = 700; p = pick(hat, n); br.lay(l, hang(*p, G.uniform(1.4, 3, n), tones(v[p], CAP, [.14, .36, .62, .88], .04), 'dash', .9 * s_[p] * (1 - t[p]) + G.normal(0, .05, n), 6, .55)); vs = np.clip(.45 + .5 * (s_ - .10) / .16 - .35 * step(.72, .60, t), 0, 1); q_ = paint(stem, hexa('3a3f5e', '7a7690', 'c9b2a8', 'ffe6c0'), [.2, .5, .85], vs); l[..., :3] = np.where(stem[..., None], q_[..., :3], l[..., :3]); l[..., 3] = np.maximum(l[..., 3], stem); l[..., 3] *= soft((soft(m.astype(np.float32), 1.) > .5).astype(np.float32), .5); over(im, l)
++    rim = hat & (edt(m) < 1.8 * K) & (s_ > -.5) & (t < .6); y, x = np.nonzero(rim); ey, ex = np.gradient(soft(edt(m), 1.5)); j = G.integers(0, len(y), 420); br.lay(im, hang(y[j], x[j], 1.2, hexa('fff0b8', 'ffd98a')[G.integers(0, 2, 420)], 'dash', np.arctan2(ex[y[j], x[j]], -ey[y[j], x[j]]), 4, .8))
++light_ = np.zeros((H, W, 4), np.float32)
++drop = dew & (np.hypot(XX - .294 * W, YY - .907 * H) < 16 * K); dew &= ~drop; calm = np.stack([soft(im[..., i], 5.) for i in range(3)], -1); beads(im, dew); glass(im, light_, .2945 * W, .884 * H, 15 * K, np.stack([soft(calm[..., i], 14.) for i in range(3)], -1), SX - .16 * W, .40 * H, gain=(.44, .34), low='ffe9a8', side=1); br.lay(light_, np.array([[.2945 * W - 4 * K, .884 * H + 25 * K, 3.4 * K, 3.4 * K, 0, 1, .93, .7, 1, br.pick('disc', 1, G)[0], 0]], np.float32))
++lab, k = label(dew); big = [(np.sum(lab == i), i) for i in range(1, k + 1)]; big = [i for s_, i in sorted(big)[::-1][:9]]
++for i in big: y, x = np.nonzero(lab == i); r = np.sqrt(len(y) / np.pi); c = np.zeros((1, 11), np.float32); c[0] = [x.mean() + .3 * r, y.mean() - .35 * r, r * 1.9 + 3 * K, r * 1.9 + 3 * K, 0, 1, .97, .85, .8, br.pick('star', 1, G)[0], 0]; br.lay(light_, c)
++# ---- the wave of waking: gold dust at its edge; pollen in the sun
++p = pick((WAVE > .5) & body, 260); br.lay(light_, hang(*p, G.uniform(1., 4.2, 260) ** 1.2, hexa('ffe08a', 'fff3cc', 'd8f08a')[G.integers(0, 3, 260)], 'disc', 0, 1, G.uniform(.2, .8, 260)))
++n = 120; P = E + np.stack([G.uniform(.05, .95, n), G.uniform(-.25, .38, n), -np.ones(n)], 1) * G.uniform(.5, 2.4, n)[:, None]; x, y, z = see(P); d = np.exp(-np.hypot((x - SX) / H, (y - SY) / H) * 1.5); br.lay(light_, marks(P, z * G.uniform(1.2, 4.6, n) * K / FOC, hexa('ffe2a4', 'fff3cc', 'ffd08a')[G.integers(0, 3, n)], 'disc', 0, 1, .10 + .75 * d))
++# ---- close before the lens: blades and a blossom, soft
++f = canvas()
++def near(x, y, z, h, a, w, v): P = E + np.array([[x, y, -z]]) + np.array([[np.cos(a) * h * .5, -np.sin(a) * h * .5, 0]]); m = marks(P, h * .55, tones(np.array([v]), GRASS, [.2, .4, .65, .9], .02), 'blade', a); m[:, 3] *= w; br.lay(f, m)
++for x, h, a, v in ((-.20, .30, -1.25, .15), (-.17, .26, -1.05, .45), (-.23, .34, -1.45, .1), (-.13, .15, -1.2, .7), (.36, .22, -1.75, .3), (.33, .28, -1.9, .75), (.385, .30, -1.6, .15), (-.09, .11, -1.3, .3), (.29, .13, -1.7, .5)): near(x, -.155, .34, h, a, .34, v)
++for j in range(5): br.lay(f, marks(E + np.array([[-.165, .068, -.34]]) + np.array([[np.cos(j * 1.256) * .016, np.sin(j * 1.256) * .013, 0]]), .015, PINK[2 + j % 3], 'petal', j * -1.256, 1.3))
++s = finish(im, light_, np.zeros((H, W, 3)), blur(f, 7.), sun=.85); Image.fromarray((s[:, ::-1] * 255 + .5).astype(np.uint8)).save(OUT)  # the other way round: in the whole film the sun stands at the left
+diff --git a/art/sky/film2_paint/close.py b/art/sky/film2_paint/close.py
+new file mode 100644
+index 000000000..92cb32e11
+--- /dev/null
++++ b/art/sky/film2_paint/close.py
+@@ -0,0 +1,88 @@
++# Film 2 painted, three shots close by, made of brush marks that all have a place in the world (nothing from Blender):
++#   python3 close.py leaf out.png 2 4.6     0 to 5 s: one dead leaf on a twig before a cold line of light; at its point a drop swells
++#   python3 close.py drop out.png 2 7.5     5 to 9.3 s: that drop, the sleeping wood upside down in it; it lets go at 9.3
++#   python3 close.py bud  out.png 2 26.9    24.2 to 28.2 s: a bud, grey with dew; open at 26.5 with light in its heart
++import sys, numpy as np, kit; from PIL import ImageDraw
++SHOT = sys.argv[1]; NOW = float(sys.argv[4]) if len(sys.argv) > 4 else {'leaf': 4.6, 'drop': 7.5, 'bud': 26.9}[SHOT]; REST = {'leaf': 0., 'drop': 5., 'bud': 24.2}[SHOT]
++ease = lambda t: (lambda x: x * x * (3 - 2 * x))(np.clip(t, 0, 1)); cr = .050 * ease(NOW / 5.) if SHOT == 'leaf' else 0.
++kit.start(eye=[0, .90, 0], look=[0, .90 + (.004 if SHOT == 'bud' else .02), -1.], fov=26, sun=(-30., .5, -1.), lake=.20, rest=REST, seed=5); from kit import *; from glass import glass
++rose = SHOT == 'bud'; LOW, HIGH, LINE = ('d99a86', '2f4a7c', 'ffc9a4') if rose else ('6f7ba3', '16244a', 'd6e2f6'); NIGHT = hexa('0a1428', '101f3a', '1c3152', '35507a', '7f97c0', 'c6d6f0'); DAWN = hexa('0c1730', '182a4c', '2f4468', '6a5f86', 'c98a94', 'ffd0b0'); AIR = DAWN if rose else NIGHT
++at = lambda x, y, d: EYE + np.stack([np.broadcast_to(np.asarray(v, float), np.broadcast(x, y, d).shape) for v in (x, y, -np.asarray(d, float))], -1)  # a place before the lens: right, up, away
++LX = -.24 * H + W / 2  # where the light will come up
++# ---- the world asleep
++def world(calm=False):
++    im = canvas(); h = np.clip((hor - YY) / hor, 0, 1)[..., None]; near = np.exp(-np.abs(XX - LX) / H * 1.1)[..., None]; im[..., :3] = mix(hexa(LOW)[0], hexa(HIGH)[0], step(-.10, .80, h) ** .8); im[..., :3] = mix(im[..., :3], hexa(LINE)[0], np.exp(-(h / (.070 + .06 * near)) ** 1.6) * (.35 + .65 * near)); im[..., 3] = 1
++    n = 300; m = np.zeros((n, 11), np.float32); y = G.uniform(0, 1, n) ** .8; m[:, 0] = G.uniform(-.05, 1.05, n) * W; m[:, 1] = y * hor; m[:, 2] = G.uniform(.10, .30, n) * H; m[:, 3] = m[:, 2] * G.uniform(.10, .24, n); m[:, 4] = G.normal(-.06, .06, n); m[:, 5:8] = mix(hexa(HIGH)[0] * 1.5, hexa(LOW)[0] * 1.12, y[:, None] ** 1.5); m[:, 8] = .30; m[:, 9] = br.pick('puff', n, G); m[:, 10] = 1; br.lay(im, m)
++    far(im, ((-150, 0, 10, '5a6890' if not rose else '8a7690', '7f8db2' if not rose else 'd9a097', 1500, 1.5), (-95, 0, 11, '2e4068', '44588a' if not rose else '8a6a88', 2300, 1.15), (-58, 0, 9.5, '152544', '22375e', 4200, .66)), gap=-.24); im[..., :3] = mix(im[..., :3], hexa(LINE)[0], (np.exp(-((YY - hor + 1.5 * K) / (H * .012)) ** 2) * near[..., 0] ** .8 * .85)[..., None])
++    def wood(l):  # two dark masses, the light between them
++        keep = G.bit_generator.state; C, r = [], []
++        for x, z, h_, w in ((4.6, -13, 7.4, 1.9), (6.4, -12, 9., 2.3), (3.1, -15, 5.2, 1.5), (8.6, -12, 8.4, 2.3), (5.4, -10.5, 3.4, 1.4), (-6.6, -14, 8.6, 2.2), (-8.4, -13, 9.4, 2.4), (-5.6, -13, 4.2, 1.4), (-10., -14, 7.6, 2.)): k = 38; t = G.random(k); a = G.random(k) * 6.283; d = w * np.sin(np.pi * np.clip(t * .82 + .16, 0, 1)) ** .7 * G.random(k) ** .5; C.append(np.stack([x + d * np.cos(a), .3 + t * h_, z + d * np.sin(a) * .6], 1)); r.append(np.repeat(G.uniform(.34, .80, (k, 1)), 3, 1) * [1.15, .8, 1.])
++        C, r = np.concatenate(C), np.concatenate(r); i = G.integers(0, len(C), 15000); N = G.normal(size=(15000, 3)); N /= np.linalg.norm(N, axis=1)[:, None]; P = C[i] + N * r[i] * G.random((15000, 1)) ** .3; P[:, 1] = np.maximum(P[:, 1], LAKE); side = -N[:, 0] * np.sign(P[:, 0]) * .30 + N[:, 1] * .16 - .10 * N[:, 2]; v = np.clip(.16 + side + .20 * np.exp(-np.abs(P[:, 0] + 2.5) / 3.5), 0, 1); br.lay(l, marks(P, .17 * G.uniform(.65, 1.25, 15000), tones(v, AIR, [.16, .32, .48, .64, .85], .04), 'mass', G.uniform(-3, 3, 15000), 1.1, 1., .8)); G.bit_generator.state = keep
++    mir = im.copy(); up = np.clip(np.round(2 * hor - np.arange(H)), 0, H - 1).astype(int); mir[:] = im[up]; mir[..., 3] = 1; mirror(True); wood(mir); mirror(False); pond(im, mir); w = canvas(); wood(w); over(im, blur(w, .8))
++    n = 900; q = G.random(n) ** 1.6; m = np.zeros((n, 11), np.float32); u = pulse(n); m[:, 0] = LX + G.normal(size=n) * (.10 + .30 * q) * H; m[:, 1] = hor + 1 + q * (H - hor) * .9; m[:, 2] = (3 + 12 * q) * K; m[:, 3] = (.5 + 1.5 * q) * K; m[:, 5:8] = hexa(LINE, LOW, 'ffffff' if not rose else 'ffe2c4')[G.integers(0, 3, n)]; m[:, 8] = .85 * u; m[:, 9] = br.pick('dash', n, G); br.lay(im, m); return im
++# ---- a curved sheet (leaf, petal): steps of colour, long strokes along it, an edge that takes the light. P: nu x nv points in the world, V: how light, 0 to 1
++def sheet(im, P, V, pal, edge, n=900, px=(1.2, 3.), rim=None, rimk=None, veil=1.):
++    x, y, z = see(P); nu, nv = V.shape; o = Image.new('RGB', (W, H)); d = ImageDraw.Draw(o); a = Image.new('L', (W * 2, H * 2)); da = ImageDraw.Draw(a); c = (pal[np.searchsorted(edge, V)] * 255).astype(int); zz = z[:-1, :-1]; order = np.argsort(-zz.ravel())
++    for k in order: i, j = divmod(int(k), nv - 1); q = [(x[a_, b_], y[a_, b_]) for a_, b_ in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]; d.polygon(q, fill=tuple(c[i, j]), outline=tuple(c[i, j])); da.polygon([(p * 2, r * 2) for p, r in q], fill=255, outline=255)
++    M = np.asarray(a.resize((W, H), Image.LANCZOS), np.float32) / 255; l = canvas(); l[..., :3] = np.stack([gaussian_filter(np.asarray(o, np.float32)[..., i] / 255, .6 * K) for i in range(3)], -1); l[..., 3] = 1; i = G.integers(1, nu - 1, n); j = G.integers(1, nv - 1, n); an = np.arctan2(y[i, np.minimum(j + 1, nv - 1)] - y[i, j - 1], x[i, np.minimum(j + 1, nv - 1)] - x[i, j - 1]); L = np.hypot(np.ptp(x), np.ptp(y))
++    s = G.uniform(*px, n) * K * z[i, j] / FOC; br.lay(l, marks(P[i, j], s, tones(V[i, j], pal, edge, .035), 'dash', an, G.uniform(.04, .11, n) * L * z[i, j] / FOC / s, .62, 1.1)); l[..., 3] = M * veil; over(im, l)
++    if rim is not None:
++        for i in (0, nu - 1): Q = P[i]; an = np.arctan2(np.gradient(y[i]), np.gradient(x[i])); k = 2 * nv; j = G.integers(0, nv, k); br.lay(im, marks(Q[j], G.uniform(.7, 1.5, k) * K * z[i, j] / FOC, hexa(*rim)[G.integers(0, len(rim), k)], 'dash', an[j], 6., np.clip((rimk[int(i > 0)][j] if rimk is not None else np.full(k, .7)), 0, 1)))
++    return M
++def drops(im, sp, P, s, body, low, spark=.8):  # dew: a dark bead, light gathered below, one glint
++    x, y, z = see(P); r = s * FOC / z; n = len(P)
++    for dx, dy, k, c, al in ((0, 0, 1.12, body, .62), (.12, .30, .74, low, .72), (-.34, -.38, .22, 'ffffff', 1.)): m = np.zeros((n, 11), np.float32); m[:, 0], m[:, 1] = x + dx * r, y + dy * r; m[:, 2:4] = (k * r)[:, None]; m[:, 5:8] = hexa(c)[0]; m[:, 8] = al; m[:, 9] = br.pick('disc' if k != .74 else 'soft', n, G); br.lay(im, m)
++    k = np.argsort(-r)[:7]; m = np.zeros((len(k), 11), np.float32); m[:, 0], m[:, 1] = x[k] - .34 * r[k], y[k] - .38 * r[k]; m[:, 2:4] = (r[k] * 1.5 + 2 * K)[:, None]; m[:, 5:8] = hexa('fffaf0')[0]; m[:, 8] = spark * pulse(len(k), .7); m[:, 9] = br.pick('star', len(k), G); br.lay(sp, m)
++def twig(im, A, w, cold):  # a bare twig along the points A, dark, one thin edge of light above
++    t = np.linspace(0, 1, 220); C = np.stack([np.interp(t, np.linspace(0, 1, len(A)), np.array(A)[:, i]) for i in range(3)], 1); C[:, 1] = gaussian_filter(C[:, 1], 9); C[:, 0] = gaussian_filter(C[:, 0], 5); wd = w * (1.15 - .65 * t) * (1 + .10 * np.sin(t * 31) + .22 * np.exp(-((t * 5) % 1 - .5) ** 2 * 160)); x, y, _ = see(C); an = np.arctan2(np.gradient(y), np.gradient(x)); br.lay(im, marks(C, wd, hexa('0c1428')[0], 'disc')); n = 260; j = G.integers(0, 220, n); o = G.uniform(-.7, .7, n); Q = C[j] + (o * wd[j])[:, None] * UP; br.lay(im, marks(Q, wd[j] * .14, tones(.4 + .5 * o, hexa('0c1428', '1c2a48', '33466e', '54688f'), [.3, .55, .8], .1), 'dash', an[j], 7, .8)); j = G.integers(0, 220, 200); br.lay(im, marks(C[j] + (.88 * wd[j])[:, None] * UP, wd[j] * .10, hexa(cold)[0], 'dash', an[j], 9, .75))
++sp = np.zeros((H, W, 4), np.float32); im = world(); lum_ = im[..., :3] @ [.3, .55, .15]
++def circles(n, lo, hi, cols, al, y0=.2, y1=.9): m = np.zeros((n, 11), np.float32); m[:, 0] = LX + G.normal(size=n) * .55 * H; m[:, 1] = G.uniform(y0, y1, n) * H; m[:, 2:4] = (G.uniform(lo, hi, n) * K)[:, None]; m[:, 5:8] = hexa(*cols)[G.integers(0, len(cols), n)]; m[:, 8] = G.uniform(.15, 1, n) ** 1.6 * al * pulse(n, .5); m[:, 9] = br.pick('disc', n, G); br.lay(sp, m)
++sway = .6 * np.sin(1.3 * T) + .4 * np.sin(2.1 * T + 1)
++def leafsheet(top, l, w, a=0., curl=1., nu=44, nv=90):  # a dead leaf that hangs: top = its stalk, a = swing; it rolls in at the edges and its point turns to the lens
++    s, v = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(0, 1, nv), indexing='ij'); half = w * np.sin(np.pi * np.clip(v, 0, 1) ** .72) ** .85 * (1 - .15 * v) * (1 + (.035 * np.sin(v * 31 + 2 * s) + .045 * np.sin(v * 13 + 4 * s + 1) + .02 * np.sin(v * 71)) * np.abs(s) ** 4) + .0002; x = s * half * (1 - .20 * curl * s * s) + .10 * l * np.sin(v * 2.6) ; y = -l * v * (1 - .04 * s * s); z = -.55 * curl * half * s * s + .10 * l * v ** 2.2 + .0011 * np.sin(v * 24 + 3 * s) * np.abs(s); c_, s_ = np.cos(a), np.sin(a); x, y = x * c_ - y * s_, x * s_ + y * c_
++    rib = np.exp(-(s / .035) ** 2); side = np.abs(((v * 9 - np.abs(s) * 2.3) % 1) - .5); veins = np.exp(-((side - .5) / .06) ** 2) * (v < .93); return np.array(top) + np.stack([x, y, -z * -1.], -1), s, v, rib, veins
++if SHOT == 'leaf':
++    d = .30 - cr; im = blur(im, 5.); circles(26, 5, 17, (LINE, 'a9bfe8'), .55, .35, .75)
++    top = at(.012, .040, .30); twig(im, [at(-.13, .056, .33), at(-.06, .050, .32), at(.012, .0425, .301), at(.07, .046, .30), at(.13, .063, .29)], .0024, 'a9bfe8'); D_ = cr * np.array([0, 0, 1.])
++    P, s, v, rib, ve = leafsheet(top + D_, .074, .0185, .05 + .02 * sway); V = np.clip(.12 + .16 * np.sin(s * 1.6 - .5) * -1 + .24 * np.clip(1 - np.abs(s + .35) / .8, 0, 1) - .12 * v + .24 * rib + .13 * ve + .20 * np.abs(s) ** 6, 0, 1); V += .05 * np.sin(v * 13 + s * 4)
++    st = np.linspace(0, 1, 30)[:, None]; S_ = mix(at(.008, .0432, .30) + D_, top + D_, st) + np.stack([0 * st[:, 0], .002 * np.sin(np.pi * st[:, 0]), 0 * st[:, 0]], 1); br.lay(im, marks(S_, .0011, hexa('1c2a48')[0], 'disc'))
++    sheet(im, P, V, hexa('0b1226', '1a2340', '352f50', '5c4c66', '8f86a2', 'cbd6ee'), [.12, .28, .46, .66, .86], 2400, (1.2, 3.4), ('d6e2f6', 'a9bfe8'), [np.linspace(.9, .75, 90), np.linspace(.25, .5, 90)])
++    q = P[8:-8:3, 6:-8:4].reshape(-1, 3); q = q[G.choice(len(q), 26, replace=False)] + [0, 0, .001]; drops(im, sp, q, .0004 + .0011 * G.random(26) ** 3, '24365c', 'a9bfe8', .5)
++    k = ease((NOW - 1.8) / 3.2); tip = see(P[22, -1][None]); x, y = float(tip[0][0]), float(tip[1][0]); r = (4 + 15.5 * k) * K; W_ = np.stack([gaussian_filter(im[..., i], 5 * K) for i in range(3)], -1); glass(im, sp, x, y - 10 * K, r, W_, LX, hor - .06 * H, gain=(.60, .42), rim=('0b1730', '1c2f55'), low='e4eefc', glint=.5 + .5 * k); GLOW = (x, y + r, k)
++elif SHOT == 'drop':
++    k = ease((NOW - 5) / 4.2); r = (.232 + .026 * k) * H; calm = np.stack([gaussian_filter(im[..., i], .9 * K) for i in range(3)], -1); bg = np.stack([gaussian_filter(np.asarray(Image.fromarray((np.clip(im[..., i], 0, 1) * 255).astype(np.uint8)).crop((int(W * .12), int(H * .18), int(W * .72), int(H * .78))).resize((W, H), Image.BICUBIC), np.float32) / 255, 17 * K) for i in range(3)], -1); im[..., :3] = bg; circles(34, 14, 52, (LINE, 'a9bfe8', '8fa8dc'), .34, .30, .85)
++    P, s, v, rib, ve = leafsheet(at(-.010, .1175, .30), .080, .024, -.045, .7, 60, 120); V = np.clip(.20 + .20 * np.clip(1 - np.abs(s + .4) / .8, 0, 1) - .10 * v + .24 * rib + .14 * ve + .16 * np.abs(s) ** 6 + .05 * np.sin(v * 17 + s * 4), 0, 1); LEAFP = hexa('0b1226', '1a2340', '352f50', '5c4c66', '8f86a2', 'cbd6ee'); sheet(im, P, V, LEAFP, [.12, .28, .46, .66, .86], 3600, (2.4, 7.), ('d6e2f6', 'a9bfe8'), [np.linspace(.9, .8, 120), np.linspace(.3, .5, 120)])
++    tip = see(P[30, -1][None]); x, y = float(tip[0][0]), float(tip[1][0]); glass(im, sp, x, y - 10 * K, r, calm, W * .485, hor - .015 * H, gain=(.70, .50), rim=('081226', '1c2f55'), low='c8daf6', glint=.9, tall=1.50); GLOW = (x, y + r * 1.4, 1.)
++    q = P[6:-6:4, 40:-14:5].reshape(-1, 3); q = q[G.choice(len(q), 16, replace=False)] + [0, 0, .001]; drops(im, sp, q, .0006 + .0019 * G.random(16) ** 2.5, '24365c', 'a9bfe8', .6)
++else:
++    o_ = ease((NOW - 25.2) / 1.6); warm = ease((NOW - 24.9) / 1.7); im = blur(im, 9.); m = np.zeros((46, 11), np.float32); m[:, 0] = G.uniform(-.02, 1.02, 46) * W; m[:, 1] = G.normal(.60, .17, 46) * H; m[:, 2:4] = (G.uniform(16, 50, 46) * K)[:, None]; m[:, 5:8] = mix(np.tile(hexa('3a4f7e'), (46, 1)), hexa('e08cae', 'f0a59a', 'c97fb4', 'ffcfae')[G.integers(0, 4, 46)], warm); m[:, 8] = G.uniform(.16, .60, 46) * (.12 + .88 * warm); m[:, 9] = br.pick('disc', 46, G); c = canvas(); br.lay(c, m); over(im, blur(c, 2.5))
++    base = at(.002, -.012, .235); GREY = hexa('14203c', '2b3a5e', '4c5f88', '7c8fb4', 'b0c0dc', 'dfe8f6'); PINK = hexa('4a2f6e', '99508f', 'e0709c', 'f7a3b0', 'ffd3b8', 'fff2cc'); PAL = mix(GREY, PINK, warm); E_ = [.14, .32, .52, .72, .90]
++    # stalk and two leaves
++    t = np.linspace(0, 1, 160); C = base + np.stack([.030 * t ** 2 + .003 * np.sin(t * 5), -.078 * t, .010 * t], 1); x, y, _ = see(C); an = np.arctan2(np.gradient(y), np.gradient(x)); GR = mix(GREY[:5] * .8, hexa('0c2433', '143a3f', '2a5f43', '7fa63a', 'e6dc6a'), warm)
++    lf = []
++    for a, l, v0, sd in ((2.35, .062, .42, 1), (.62, .055, .60, -1)):
++        s, v = np.meshgrid(np.linspace(-1, 1, 30), np.linspace(0, 1, 70), indexing='ij'); root = C[int(v0 * 159)]; hw = .0085 * np.sin(np.pi * v ** .8) ** .9 + .0002; f = np.array([np.cos(a), np.sin(a), 0]); g = np.array([-np.sin(a), np.cos(a), 0]); Q = root + v[..., None] * l * f + (s * hw)[..., None] * g + (-.022 * v ** 2)[..., None] * np.array([0, 1, 0]) + (.004 * s * s)[..., None] * np.array([0, 0, 1.]); V = np.clip(.34 - .22 * s * sd + .25 * np.exp(-(s / .05) ** 2) - .10 * v + .12 * (np.abs(((v * 8 - np.abs(s) * 1.6) % 1) - .5) > .44), 0, 1); sheet(im, Q, V, GR, [.18, .36, .60, .86], 700, (1.4, 3.6), ('ffd9a0', 'ffc9a4') if warm > .5 else ('b0c0dc',), [np.full(70, .3 + .5 * warm)] * 2)
++    br.lay(im, marks(C, .0022, GR[0], 'disc')); n = 260; j = G.integers(0, 160, n); oo = G.uniform(-.75, .75, n); br.lay(im, marks(C[j] + (oo * .0022)[:, None] * RT + [0, 0, .001], .0004, tones(.45 - .5 * oo, GR, [.18, .36, .60, .86], .08), 'dash', an[j], 8, .85))
++    # petals: back ones first; o_ 0 = closed bud, 1 = open cup. Light from the heart shines through them
++    def petal(a, k, ring): 
++        s, v = np.meshgrid(np.linspace(-1, 1, 40), np.linspace(0, 1, 70), indexing='ij'); L_ = .049 * (1. - .10 * ring) * (1 + .05 * np.sin(a * 5)); op = o_ * (1.02 - .22 * ring); lean = .16 + 1.05 * op; hw = L_ * (.40 + .22 * op) * (np.clip(v * 1.5 + .06, 0, 1) ** .8 * np.sqrt(np.clip(1 - np.clip((v - .52) / .48, 0, 1) ** 2.4, .0004, 1))) * (1 - .12 * np.exp(-(s / .2) ** 2) * v ** 8); th = lean * (1.35 * v ** .8 if op > .05 else v) - (1 - op) * 1.05 * np.maximum(v - .35, 0); rad = .0035 + np.cumsum(np.sin(th), 1) / 70 * L_ + (1 - op) * .0085 * np.sin(np.pi * v ** .8); up = np.cumsum(np.cos(th), 1) / 70 * L_ * (1 - .05 * s * s) + .0016 * np.sin(s * 6 + a * 3) * v ** 3 * op; phi = a + s * hw / np.maximum(rad + .006, .0075) * .82 + (1 - op) * 1.1 * v
++        X = rad * np.cos(phi); Z = rad * np.sin(phi); tilt = .50 * o_; Y_, Z_ = up * np.cos(tilt) - Z * np.sin(tilt), up * np.sin(tilt) + Z * np.cos(tilt); Q = base + np.stack([X + .06 * up, Y_, Z_], -1); heart = np.exp(-v * 3.6) * warm * o_; inside = Z < 0; vein = .5 + .5 * np.sin(s * 24 + 2.5 * np.sin(v * 4 + a)); V = .40 - .10 * v - .13 * vein ** 4 * v + .58 * heart + .16 * np.where(inside, .7, -.45 * Z / .03) * (.4 + .6 * o_) - .15 * (X / .035) + .16 * v ** 7 * warm + .05 * (1 - ring); return Q, np.clip(V, 0, 1)
++    rows = [(i * 2 * np.pi / 5 + .55 + ring * .63, ring) for ring in (0, 1) for i in range(5)]; rows.sort(key=lambda p: np.sin(p[0]) - .001 * p[1]); LATE = []
++    def heart():
++        if o_ < .05: return
++        c0 = base + np.array([0, .006, .004]); hx, hy, hz = see((c0 + [0, .004, 0])[None]); m = np.zeros((1, 11), np.float32); m[0] = [hx[0], hy[0], .15 * H, .10 * H, 0, 1, .86, .52, .72 * o_, br.pick('soft', 1, G)[0], 0]; br.lay(im, m); br.lay(sp, m * [1, 1, .6, .6, 1, 1, 1, 1, .7, 1, 1])
++        for i in range(34): a = i * 2.4; e = .12 + .62 * o_ * ((i % 11) / 11) ** .6; l = .017 * (.8 + .3 * ((i * 7) % 5) / 5); u_ = np.array([np.cos(a) * np.sin(e), np.cos(e) * np.cos(.5 * o_) - np.sin(a) * np.sin(e) * .48, np.sin(a) * np.sin(e) * .88 + .45 * o_ * np.cos(e)]); t_ = np.linspace(0, 1, 12)[:, None]; Q = c0 + u_ * l * t_; qx, qy, _ = see(Q); br.lay(im, marks(Q, .00030, hexa('ffe08a')[0], 'dash', np.arctan2(np.gradient(qy), np.gradient(qx)), 5)); br.lay(im, marks(Q[-1:], .0011, hexa('ee9a34', 'ffd968', 'fff4c0')[i % 3], 'petal', a, 1.3))
++    lit = 0
++    for a, ring in rows:
++        if np.sin(a) > .12 and not lit: heart(); lit = 1
++        Q, V = petal(a, 0, ring); sheet(im, Q, V, PAL, E_, 1100, (1.2, 3.6), ('fff0c8', 'ffd6a0') if warm > .4 else ('dfe8f6', 'b0c0dc'), [np.full(70, .35 + .4 * warm)] * 2); LATE.append(Q)
++    if not lit: heart()
++    for a in (-1.0, .9, -.5, .45, 0.): # the green cup that holds the petals
++        t_ = np.linspace(0, 1, 26); s, v = np.meshgrid(np.linspace(-1, 1, 14), t_, indexing='ij'); hw = .0042 * np.sin(np.pi * (v * .86 + .14)) ** .7; g = a * (.55 + .35 * o_); Q = base + np.array([0, -.0035, .006]) + np.stack([np.sin(g) * .017 * v + s * hw * np.cos(g) + .06 * .015 * v, np.cos(g) * .016 * v - s * hw * np.sin(g) * .6 - .003 * o_ * v ** 2, .003 * (1 - s * s) + .004 * v], -1); sheet(im, Q, np.clip(.46 - .18 * s - .2 * v + .22 * np.exp(-(s / .12) ** 2), 0, 1), GR, [.18, .36, .60, .86], 160, (1., 2.4), ('ffd9a0',) if warm > .5 else ('b0c0dc',), [np.full(26, .25 + .35 * warm)] * 2)
++    q = np.concatenate([Q[4:-4:5, 12:-4:6].reshape(-1, 3) for Q in LATE[-4:]]); q = q[G.choice(len(q), 24, replace=False)] + [0, 0, .0012]; drops(im, sp, q, .0004 + .0013 * G.random(24) ** 2.5, '5a4a78' if warm > .5 else '3a4f7e', 'ffd3b8' if warm > .5 else 'c6d6f0', .7)
++    n = int(70); P = base + np.stack([G.normal(0, .035, n), G.uniform(0, .07, n), G.normal(.0, .02, n)], 1) + np.stack([0 * np.zeros(n), .010 * T * G.random(n), np.zeros(n)], 1); z = see(P)[2]; br.lay(sp, marks(P, z * G.uniform(1., 3.4, n) * K / FOC, hexa('ffe2a4', 'fff3cc', 'ffb9a4')[G.integers(0, 3, n)], 'disc', 0, 1, warm * o_ * G.uniform(.2, .9, n))); GLOW = (*[float(v[0]) for v in see((base + [0, .012, 0])[None])[:2]], warm * o_)
++# ---- before the lens, large and soft
++f = canvas(); BL = mix(NIGHT[:5], hexa('0a2230', '123c3c', '2f6b3c', '9dbb3e', 'f7e87c'), .0 if not rose else .55 * ease((NOW - 24.9) / 1.7))
++for x, h, a, v in {'leaf': ((-.105, .13, -1.25, .3), (-.12, .15, -1.05, .7), (-.088, .09, -1.4, .1), (.118, .12, -1.85, .25), (.105, .08, -2.05, .6)), 'drop': ((-.125, .14, -1.2, .3), (.125, .13, -1.9, .5), (.112, .09, -1.7, .1)), 'bud': ((-.105, .15, -1.2, .35), (-.118, .12, -.95, .75), (.112, .15, -1.9, .3), (.10, .09, -2.1, .8), (-.08, .08, -1.45, .1))}[SHOT]: P = at(x, -.052, .21) + np.array([[np.cos(a) * h * .5, -np.sin(a) * h * .5, 0]]); m = marks(P, h * .55, tones(np.array([v]), BL, [.2, .4, .65, .9], .02), 'blade', a + .03 * sway); m[:, 3] *= .32; br.lay(f, m)
++glow = np.zeros((H, W, 3)); gx, gy, gk = GLOW; glow += (np.exp(-np.hypot((XX - gx) / H, (YY - gy) / H) * (9. if SHOT != 'bud' else 4.5)) * gk * (.20 if SHOT != 'bud' else .36))[..., None] * (hexa('c8daf6')[0] if SHOT != 'bud' else hexa('ffc890')[0])
++finish(im, sp, glow, blur(f, 8.), sun=0)
+diff --git a/art/sky/film2_paint/drop.py b/art/sky/film2_paint/drop.py
+index 3d2432df3..e13f4d77b 100644
+--- a/art/sky/film2_paint/drop.py
++++ b/art/sky/film2_paint/drop.py
+@@ -2,21 +2,7 @@
+ #   PAINT=1 python art/sky/film2/dawn.py <x.png> 40 1 1        makes <x.npz>: the real plants, their light and the place in the world of every point (Blender, 4 minutes)
+ #   python3 art/sky/film2_paint/drop.py <x.npz> <out.png> [scale]
+ # The kit paints sky, far wood and water. Everything else is brush marks that hang on points of the real plants.
+-import sys, numpy as np, kit
+-from scipy.ndimage import gaussian_filter, zoom, label, binary_erosion, binary_dilation, distance_transform_edt as edt
+-q = np.load(sys.argv[1]); MM = 42.; turn = lambda v: np.stack([v[..., 0], v[..., 2], -v[..., 1]], -1).astype(np.float64); E = turn(q['eye']); S = turn(q['sunv'])
+-kit.start(eye=E, look=E + [.012, .028, -1.], fov=2 * np.degrees(np.arctan(296 / (MM / 36 * 1280))), sun=S, sunx=S[0] * 12, lake=-.62)
+-from kit import *
+-h0, w0 = q['depth'].shape; fit = lambda a, o: np.stack([zoom(a[..., i].astype(np.float32), (H / h0, W / w0), order=o) for i in range(a.shape[-1])], -1) if a.ndim == 3 else zoom(a, (H / h0, W / w0), order=o)
+-RGB = np.maximum(fit(q['rgb'], 1), 0); D = fit(q['depth'], 0); KIND = fit(q['kind'], 0); POS = turn(fit(q['pos'], 0)); lum = lambda c: c @ [.3, .55, .15]; soft = lambda a, s: gaussian_filter(a, s * K)
+-def light(mask, s, lo=8, hi=97):  # 0 to 1: how light a thing is inside itself, a little smoothed, without what lies beside it
+-    l = lum(RGB); m = mask.astype(np.float32); v = soft(l * m, s) / np.maximum(soft(m, s), 1e-3); v = np.sqrt(np.maximum(v, 0)); a, b = np.percentile(v[mask], (lo, hi)); return np.clip((v - a) / (b - a), 0, 1)
+-def pick(mask, n): y, x = np.nonzero(mask); i = G.integers(0, len(y), n); return y[i], x[i]
+-def hang(y, x, px, col, name, ang, long, cover=1., hair=1.): P = POS[y, x]; z = np.maximum(see(P)[2], .05); return marks(P, px * K * z / FOC, col, name, ang, long, cover, hair)  # px: half width in points at 1280
+-def clip(l, mask, grow=0): m = binary_dilation(mask, iterations=max(1, round(grow * K))) if grow else mask; l[..., 3] *= soft(m.astype(np.float32), .5); return l
+-def paint(mask, pal, edge, v, base=1.):  # the flat first layer: clear steps of colour with soft paint borders
+-    i = np.searchsorted(edge, v); l = canvas(); l[..., :3] = np.stack([soft(pal[i][..., k].astype(np.float32), .7) for k in range(3)], -1); l[..., 3] = mask * base; return l
+-PINK = hexa('3c3a72', '7f4a92', 'd9679c', 'f59bb0', 'ffcdb4', 'fff0cc'); PE = [.10, .27, .50, .73, .91]; SUNG = np.exp(-np.hypot(U, Vv) * 1.9)
++import plants; plants.lens([.012, .028, -1.], 42., lake=-.62); from maps import *
+ # ---- far
+ gap = S[0] / -S[2]; im = sky(low='ffd08c', high='4f86b8', clouds=((.30, .10, .16, 26), (.12, .22, .10, 14), (.88, .12, .10, 16))); far(im, gap=gap); mir = im.copy(); up = np.clip(np.round(2 * hor - np.arange(H)), 0, H - 1).astype(int); mir[:] = im[up]; mir[..., 3] = 1; pond(im, mir)
+ wood = (KIND == 3) & (D > 5); v = light(wood, 3.); v = np.clip(v * .62 + .55 * SUNG ** 1.6 * v ** .5, 0, 1); l = canvas(); br.lay(l, hang(*(p := pick(wood, 9000)), 13, WOOD[0] * G.uniform(.9, 1.25, (9000, 1)), 'mass', G.uniform(-3, 3, 9000), 1.1)); p = pick(wood, 15000); br.lay(l, hang(*p, G.uniform(5, 11, 15000), tones(v[p], WOOD, [.13, .30, .50, .70, .90], .05), 'mass', G.uniform(-3, 3, 15000), 1.1, 1, .8)); over(im, blur(l, 1.5))
+@@ -35,7 +21,7 @@ def field(z0, z1, n, px, ln, bl):
+     return l
+ over(im, blur(field(1.6, 60, 5200, 2.2, 4, 3.), 1.6)); over(im, blur(field(.8, 1.6, 4200, 2.4, 6, 4.), 1.2)); over(im, blur(field(0, .8, 3600, 2.6, 8, 5.), .5))
+ # ---- the one flower: flat shapes of colour, long strokes from its heart to the rim, veins, and an edge that burns
+-HEART = hexa('5e2f4a', 'b8562e', 'ee9a34', 'ffd968', 'fff4c0'); over(im, paint(gold, HEART, [.15, .38, .62, .86], light(gold, .6)))
++over(im, paint(gold, HEART, [.15, .38, .62, .86], light(gold, .6)))
+ cy, cx = [np.average(a, weights=(stalk & (YY < H * .42)).astype(float)) for a in (YY, XX)]; vh = light(whole, 1.3, 4, 98); vh = np.clip(vh + .10 * SUNG - .02, 0, 1); lay = canvas(); lay[...] = paint(whole, PINK, PE, vh)
+ n = 5200; p = pick(whole, n); a = np.arctan2(p[0] - cy, p[1] - cx); br.lay(lay, hang(*p, G.uniform(2.2, 5.5, n), tones(vh[p], PINK, PE, .035), 'dash', a + G.normal(0, .06, n), G.uniform(4, 9, n), .62, 1.1))
+ n = 900; p = pick(whole & (vh > .3), n); a = np.arctan2(p[0] - cy, p[1] - cx); br.lay(lay, hang(*p, .9, np.clip(PINK[np.clip(np.searchsorted(PE, vh[p]) - 1, 0, 5)] * .97, 0, 1), 'dash', a, G.uniform(16, 38, n), .55, .5)); clip(lay, whole)
+@@ -43,12 +29,7 @@ rimd = edt(whole); r = whole & (rimd < 2.0 * K) & (vh > .22); y, x = np.nonzero(
+ g_ = stalk; vs = light(g_, .8); STEM = hexa('102f38', '2f6b3c', '7fa63a', 'dcd060', 'fff0a8'); heart = g_ & (np.hypot(XX - cx, YY - cy) < .125 * H) & (YY < cy + .035 * H); l = paint(g_, STEM, [.2, .45, .7, .9], vs); hh = paint(heart, HEART, [.15, .38, .62, .86], light(heart, .6)); l[heart] = hh[heart]
+ m = g_ & ~heart; p = pick(m, 1500); br.lay(l, hang(*p, G.uniform(1.2, 3, 1500), tones(vs[p], STEM, [.2, .45, .7, .9], .05), 'dash', flow[p], 7, .7)); clip(l, g_); over(im, l); e = edt(m); ty, tx = np.gradient(soft(e, 2.)); y, x = np.nonzero(m & ~np.roll(m, -round(2.2 * K), 1) & (D < .35)); i = G.integers(0, len(y), 700); br.lay(im, hang(y[i], x[i], 1.1, hexa('dcd060', 'fff0a8')[G.integers(0, 2, 700)], 'dash', np.arctan2(tx[y[i], x[i]], -ty[y[i], x[i]]), 3.5, .75))
+ # ---- small dew: a dark bead, light below, a spark above
+-lab, k = label(dew); hot = np.zeros((H, W, 4), np.float32); m = []
+-for i in range(1, k + 1):
+-    y, x = np.nonzero(lab == i); r = np.sqrt(len(y) / np.pi)
+-    if r < 1.2 * K or y.mean() < 0: continue
+-    c = np.zeros((3, 11), np.float32); c[:, 0], c[:, 1] = x.mean(), y.mean(); c[:, 2:4] = np.array([[1.15], [.8], [.34]]) * r; c[1, 1] += .28 * r; c[1, 0] -= .1 * r; c[2, 0] += .32 * r; c[2, 1] -= .36 * r; c[:, 5:8] = hexa('8a4a86', 'ffd9b8', 'ffffff'); c[:, 8] = .55, .8, 1; c[:, 9] = br.pick('disc', 3, G); m.append(c)
+-br.lay(im, np.concatenate(m))
++beads(im, dew)
+ # ---- the great drop: the painted world stands upside down in it
+ y, x = np.nonzero(DROP); y0, y1, x0, x1 = y.min(), y.max(), x.min(), x.max(); r = (x1 - x0) / 2 * 1.36; mx, my = (x0 + x1) / 2 + 2 * K, y0 + 4 * K + r * 1.36; a, b = (XX - mx) / r, (YY - my) / r; c_ = np.clip(-b / 1.40, 0, 1); wide = np.where(b < 0, np.sqrt(1 - c_ ** 2) * (1 - .36 * c_ ** 1.2), np.sqrt(np.clip(1 - b * b, 0, 1))); rr = np.where((b > 1) | (b < -1.40), 9., np.maximum(np.abs(a) / np.maximum(wide, 1e-3), np.where(b < 0, np.hypot(a, b / 1.40), np.hypot(a, b)))); DROP = rr < 1; far_in = np.minimum(rr, .999); bend = np.arcsin(far_in) / np.maximum(far_in, 1e-3)
+ sx, sy = np.clip(SX - .06 * H - a * bend * H * .62, 0, W - 1), np.clip(hor - .10 * H - b * bend * H * .42, 0, H - 1); CALM = WORLD.copy(); mead = step(hor + .045 * H, hor + .06 * H, YY + 6 * K * np.sin(XX / K / 17))[..., None]; CALM = mix(CALM, mix(hexa('6fa544')[0], hexa('123c3c')[0], step(hor, hor + .4 * H, YY)[..., None]), mead); n = 420; p = pick((YY > hor + .06 * H) & (YY < hor + .26 * H), n); cc = np.dstack([CALM, np.ones((H, W))]).astype(np.float32).copy(); m = np.zeros((n, 11), np.float32); m[:, 0], m[:, 1] = p[1], p[0]; m[:, 2] = 22 * K; m[:, 3] = 9 * K; m[:, 5:8] = PINK[G.integers(2, 5, n)]; m[:, 8] = .9; m[:, 9] = br.pick('petal', n, G); br.lay(cc, m); CALM = cc[..., :3]; w = np.stack([map_coordinates(soft(CALM[..., i], 4.), (sy, sx), order=1) for i in range(3)], -1); w = mix(w, w * w * (3 - 2 * w), .5) * 1.22
+diff --git a/art/sky/film2_paint/glass.py b/art/sky/film2_paint/glass.py
+new file mode 100644
+index 000000000..a7cf3cb2e
+--- /dev/null
++++ b/art/sky/film2_paint/glass.py
+@@ -0,0 +1,10 @@
++# The great drop: a drop of water that hangs, with the painted world upside down in it. Start the kit first.
++from kit import *
++soft = lambda a, s: gaussian_filter(a, s * K)
++def glass(im, spark, mx, top, r, world, cx, cy, gain=(.62, .42), rim=('0c2a44', '7a4a86'), low='fff0c0', glint=1., tall=1.62, side=-1):  # a drop that hangs at (mx, top), r = half width in points: `world` (a calm painted picture, H x W x 3) stands upside down in it, seen round (cx, cy)
++    my = top + r * tall; a, b = (XX - mx) / r, (YY - my) / r; c_ = np.clip(-b / tall, 0, 1); wide = np.where(b < 0, np.maximum(np.cos(c_ * np.pi / 2), 0) ** 1.45 + .055 * step(.5, 1, c_), np.sqrt(np.clip(1 - b * b, 0, 1))); rr = np.where((b > 1) | (b < -tall), 9., np.maximum(np.abs(a) / np.maximum(wide, 1e-3), np.where(b < 0, np.abs(a), np.hypot(a, b)))); M = rr < 1; k = np.hypot(np.clip(a, -1, 1), np.clip(b, -1.1, 1)); k = np.minimum(k, .999); bend = np.arcsin(k) / np.maximum(k, 1e-3)
++    sx, sy = np.clip(cx - a * bend * H * gain[0], 0, W - 1), np.clip(cy - b * bend * H * gain[1], 0, H - 1); w = np.stack([map_coordinates(world[..., i], (sy, sx), order=1) for i in range(3)], -1); w = mix(w, w * w * (3 - 2 * w), .5) * 1.22; neck = step(.45, 1.15, -b)[..., None]; w = mix(w, world[int(np.clip(cy + .25 * H, 0, H - 1)), int(np.clip(cx, 0, W - 1))] * (.75 + .5 * np.exp(-((a + .10) / .16) ** 2))[..., None], neck * .8)
++    edge = step(.72, 1.0, rr)[..., None]; w = mix(w, mix(hexa(rim[0])[0], hexa(rim[1])[0], np.clip(-b, 0, 1)[..., None]), edge * .66); s = np.exp(-(((a + .10) / .50) ** 2 + ((b - .82) / .11) ** 2))[..., None]; w = mix(w, hexa(low)[0], s * .7); l = canvas(); l[..., :3] = np.clip(w, 0, 1); l[..., 3] = soft(M.astype(np.float32), .5); over(im, l)
++    n = 160; t = np.linspace(0, 1, n); an = 2.75 - .95 * t; c = np.zeros((n, 11), np.float32); c[:, 0], c[:, 1] = mx - side * .74 * r * np.cos(an), my - .74 * r * np.sin(an); c[:, 2:4] = (r * .075 * np.sin(np.pi * t) + .3)[:, None]; c[:, 5:8] = 1; c[:, 8] = .35 * glint; c[:, 9] = br.pick('soft', n, G); br.lay(im, c); c = np.zeros((2, 11), np.float32)
++    for i, (name, s_) in enumerate((('star', 1.0 * r * .55 + 5 * K), ('disc', r * .07))): c[i] = [mx + side * .36 * r, my - .58 * r, s_, s_, 0, 1, .99, .93, glint, br.pick(name, 1, G)[0], 0]
++    br.lay(spark, c); return M
+diff --git a/art/sky/film2_paint/maps.py b/art/sky/film2_paint/maps.py
+new file mode 100644
+index 000000000..ce21e658f
+--- /dev/null
++++ b/art/sky/film2_paint/maps.py
+@@ -0,0 +1,21 @@
++# made by plants.lens: the maps at the size of the picture, and the tools that lay marks on them
++from plants import *; from kit import *
++h0, w0 = q['depth'].shape; fit = lambda a, o: np.stack([zoom(a[..., i].astype(np.float32), (H / h0, W / w0), order=o) for i in range(a.shape[-1])], -1) if a.ndim == 3 else zoom(a, (H / h0, W / w0), order=o)
++RGB = np.maximum(fit(q['rgb'], 1), 0); D = fit(q['depth'], 0); KIND = fit(q['kind'], 0); POS = turn(fit(q['pos'], 0)); lum = lambda c: c @ [.3, .55, .15]; soft = lambda a, s: gaussian_filter(a, s * K)
++def light(mask, s, lo=8, hi=97):  # 0 to 1: how light a thing is inside itself, a little smoothed, without what lies beside it
++    l = lum(RGB); m = mask.astype(np.float32); v = soft(l * m, s) / np.maximum(soft(m, s), 1e-3); v = np.sqrt(np.maximum(v, 0)); a, b = np.percentile(v[mask], (lo, hi)); return np.clip((v - a) / (b - a), 0, 1)
++def pick(mask, n): y, x = np.nonzero(mask); i = G.integers(0, len(y), n); return y[i], x[i]
++def hang(y, x, px, col, name, ang, long, cover=1., hair=1.): P = POS[y, x]; z = np.maximum(see(P)[2], .05); return marks(P, px * K * z / FOC, col, name, ang, long, cover, hair)  # px: half width in points at 1280
++def clip(l, mask, grow=0): m = binary_dilation(mask, iterations=max(1, round(grow * K))) if grow else mask; l[..., 3] *= soft(m.astype(np.float32), .5); return l
++def paint(mask, pal, edge, v, base=1.):  # the flat first layer: clear steps of colour with soft paint borders
++    i = np.searchsorted(edge, v); l = canvas(); l[..., :3] = np.stack([soft(pal[i][..., k].astype(np.float32), .7) for k in range(3)], -1); l[..., 3] = mask * base; return l
++PINK = hexa('3c3a72', '7f4a92', 'd9679c', 'f59bb0', 'ffcdb4', 'fff0cc'); PE = [.10, .27, .50, .73, .91]; SUNG = np.exp(-np.hypot(U, Vv) * 1.9); HEART = hexa('5e2f4a', 'b8562e', 'ee9a34', 'ffd968', 'fff4c0')
++def beads(im, dew):  # small dew: a dark bead, light below, a spark above
++    lab, k = label(dew); m = []
++    for i in range(1, k + 1):
++        y, x = np.nonzero(lab == i); r = np.sqrt(len(y) / np.pi)
++        if r < 1.2 * K or y.mean() < 0: continue
++        c = np.zeros((3, 11), np.float32); c[:, 0], c[:, 1] = x.mean(), y.mean(); c[:, 2:4] = np.array([[1.15], [.8], [.34]]) * r; c[1, 1] += .28 * r; c[1, 0] -= .1 * r; c[2, 0] += .32 * r; c[2, 1] -= .36 * r; c[:, 5:8] = hexa('8a4a86', 'ffd9b8', 'ffffff'); c[:, 8] = .55, .8, 1; c[:, 9] = br.pick('disc', 3, G); m.append(c)
++    # ---- the great drop: the painted world stands upside down in it
++    return br.lay(im, np.concatenate(m)) if m else im
++from glass import glass
+diff --git a/art/sky/film2_paint/plants.py b/art/sky/film2_paint/plants.py
+new file mode 100644
+index 000000000..2dd3a620f
+--- /dev/null
++++ b/art/sky/film2_paint/plants.py
+@@ -0,0 +1,7 @@
++# For the shots very close to plants: brush marks that hang on points of the real plants. Blender has drawn their light, what is what and the place in the world of every point (film2/buffers.py).
++#   from plants import *; q = load(npz, look, mm, ...) starts the kit with the same lens
++import sys, numpy as np, kit
++from scipy.ndimage import gaussian_filter, zoom, label, binary_erosion, binary_dilation, map_coordinates, distance_transform_edt as edt
++turn = lambda v: np.stack([v[..., 0], v[..., 2], -v[..., 1]], -1).astype(np.float64)  # Blender has z up
++q = np.load(sys.argv[1]); E, S = turn(q['eye']), turn(q['sunv'])
++def lens(way, mm, **k): kit.start(eye=E, look=E + way, fov=2 * np.degrees(np.arctan(296 / (mm / 36 * 1280))), sun=S, sunx=S[0] * 12, **k); import maps; return maps
 -- 
 2.43.0
 
