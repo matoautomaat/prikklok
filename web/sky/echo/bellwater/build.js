@@ -1,7 +1,7 @@
 // Bellwater Reach, everything that stands there: a few rounded shapes, put together into one drawing for each part of the land (seven strokes in all,
 // and the parts behind you are left out). All numbers come from the plan in places/bellwater.js, so you always stand on what you see.
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
-import { createCells } from '../cells.js';
+import { createCells, nearby } from '../cells.js';
 import { BASIN, BELLS, BRIDGE, FURROWS, GROVE, LIFT, HOIST, POOL, RAIL, RIVER, ROOF, ROOFS, ROOTS, SHELF, TOP, TOWER, TRACKS } from '../../places/bellwater.js';
 import { country } from './country.js';
 import { beds, board, meadow } from './meadow.js';
@@ -56,7 +56,8 @@ export function build({ C, w, lang }) {
   const look = w.look, root = new T.Group(), g = C.ground, low = w.tier === 'low', parts = {}; root.name = 'bellwater'; const R = rand(77);
   const mat = look.toon({ kind: 'wood', vertexColors: true, gloss: .25 }), warm = look.toon({ kind: 'plain', vertexColors: true, glow: .55 });
   // SPEED: every piece goes into one drawing (echo/cells.js); far: small and low, so from there you do not see it. Only the rail is a drawing of its own
-  const all = createCells({ w, root, name: 'bw' }), part = (name, f, far) => { const M = maker(low, low); f(M); all.add(M.done(), { far }); if (M.bits) all.add(M.done(true), { far: low ? 17 : 24 }); };
+  const all = createCells({ w, root, name: 'bw' }), later = [], glows = [], part = (name, f, far, spots = null) => { const make = () => { const M = maker(low, low); f(M); return [{ geometry: M.done(), far }, M.bits ? { geometry: M.done(true), far: low ? 17 : 24 } : null].filter(Boolean); };
+    if (far && spots && !spots.some(nearby(C, far + 6))) later.push(function* () { return make(); }); else for (const { geometry, ...o } of make()) all.add(geometry, o); }; // spots: where its things stand. Out of sight from where you arrive: made a moment later
   // ---- the wharf: a mast with a yard, crates and rope, a small gate you walk out under
   part('wharf', M => {
     M.beam(COL.wood, [-6.6, 0, 48.5], [-6.6, 9.3, 48.5], .2); M.ball(COL.ridge, -6.6, 9.4, 48.5, .26); M.beam(COL.rope, [-6.6, 9, 48.5], [-10.4, .2, 46], .035); M.beam(COL.rope, [-6.6, 9, 48.5], [-3.6, .2, 45.4], .035); M.slab(COL.stone, -6.6, .3, 48.5, 1.6, .5, 1.6);
@@ -85,12 +86,12 @@ export function build({ C, w, lang }) {
   // ---- the old roots round it: three thick arms that come out of the ground and go back in. Only the middle is solid (places/bellwater.js)
   part('roots', M => { for (const [x, z, r] of ROOTS) for (let k = 0; k < 4; k++) { const a = x + k * PI / 2 + .3 * sin(k * 3 + z), n = 5, at = i => { const u = i / n * 2 - 1, d = u * r * 1.5; return [x + sin(a) * d + cos(a) * .22 * (k - 1.5), g(x, z) - .12 + (.62 + .14 * (k % 2)) * (1 - u * u), z + cos(a) * d - sin(a) * .22 * (k - 1.5)]; }; for (let i = 0; i < n; i++) M.beam(k % 2 ? COL.wood : COL.dark, at(i), at(i + 1), .2 - .02 * k, true); } }, 48);
   // ---- every stair of the land, the ledges in the wall of the gorge, and the hanging bridge: it hangs through a little, your feet stay on the plan
-  for (const k in C.slopes) part('stair_' + k, M => stair(M, C.slopes[k], low), 110);
+  for (const k in C.slopes) part('stair_' + k, M => stair(M, C.slopes[k], low), 110, [C.slopes[k]]);
   part('gorge', M => {
     for (const s of C.solids.filter(q => q.name === 'ledge')) { M.slab(COL.plank, s.x, s.y, s.z, s.hx * 2, .3, s.hz * 2, { r: .2 }); for (const e of [-1, 1]) M.beam(COL.wood, [s.x + e * (s.hx - .5), s.y - .2, s.z], [s.x + e * (s.hx - .5), s.y - 6.4, s.z], .16); }
     const H = HANGING, n = Math.round(H.hx * 2 / .8), dip = k => 1 - (k * 2 - 1) * (k * 2 - 1); for (let i = 0; i < n; i++) M.box(i % 2 ? COL.plank : 0xb47f52, H.x - H.hx + (i + .5) * H.hx * 2 / n, H.y - .07, H.z, .7, .14, H.w * 2);
     for (const s of [-1, 1]) { const z = H.z + s * (H.w + .08), at = k => [H.x + (k * 2 - 1) * H.hx, H.y + 1.9 - .95 * dip(k), z]; for (let i = 0; i < 12; i++) { M.beam(COL.rope, at(i / 12), at((i + 1) / 12), .07); const a = at((i + .5) / 12); M.beam(COL.rope, a, [a[0], H.y - .1, z], .035); } for (const e of [0, 1]) { const a = at(e); M.beam(COL.red, [a[0], H.y - 1.2, z], [a[0], H.y + 2.9, z], .19); M.lamp(a[0], H.y + 3.2, z, .8); } }
-  }, low ? 150 : undefined);
+  }, low ? 150 : undefined, [HANGING, ...C.solids.filter(q => q.name === 'ledge')]);
   // ---- the split tower: two halves that lean apart, a bell in each, the floor under them, the way along the back and the rail
   part('tower', M => {
     const t = TOWER, y0 = t.y; for (const s of [-1, 1]) { const x = t.x + s * (t.gap + 1.6); M.slab(COL.stone, x, y0 + 1.2, t.z, 4, 1.8, 6, { r: .4 }); M.slab(COL.cream, x, y0 + t.h - 1, t.z, 3.1, t.h - 2.2, 5.1, { r: .25 }); for (const h of [5, 10, 15]) { M.slab(COL.red, x, y0 + h, t.z, 3.4, .4, 5.4, { r: .25 }); M.box(COL.glow, x, y0 + h - 1.6, t.z + 2.6, 1.2, 1.5, .1); M.box(COL.dark, x, y0 + h - 1.6, t.z + 2.66, .1, 1.5, .06); M.box(COL.dark, x, y0 + h - 1.6, t.z + 2.66, 1.2, .1, .06); }
@@ -115,9 +116,9 @@ export function build({ C, w, lang }) {
     const [cx, cz] = LIFT.chime; M.beam(COL.red, [cx, BELLS - .2, cz], [cx, BELLS + 2.5, cz], .13); M.box(COL.red, cx, BELLS + 2.3, cz, 1.7, .14, .14); M.roof(cx, BELLS + 2.5, cz, 1.2, .55, .5, { up: .25, top: .3, rows: 3 }); for (let i = 0; i < 4; i++) M.beam(COL.bronze, [cx - .6 + i * .4, BELLS + 2.2, cz], [cx - .6 + i * .4, BELLS + 1.7 - i * .16, cz], .06);
     for (const [x, z, s, a] of [[-33, -17, 1.3, .3], [-35.4, -21, .9, 1], [-31.5, -39, 1.4, 2], [-8.6, -38.6, 1, .6], [-14, -13.6, 1.1, 1.4]].map(([a, b, ...r]) => [...go('bells', a, b), ...r])) M.slab(COL.stone2, x, BELLS + .55 * s, z, 1.6 * s, .9 * s, 1.1 * s, { yaw: a, r: .3 });
     const [ex, ez] = go('eyrie', 45.5, -36); M.slab(COL.stone, ex, SHELF + .25, ez, 3.4, .5, 3.4, { r: .6 }); for (const [x, z] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) M.beam(COL.red, [ex + x, SHELF + .2, ez + z], [ex + x, SHELF + 3, ez + z], .13); M.roof(ex, SHELF + 2.9, ez, 2.3, 2.3, 1.7, { up: .6 }); M.lamp(ex, SHELF + 2.4, ez);
-  }, low ? 150 : undefined);
-  const lit = []; const glow = (name, f, far) => lit.push([f, far]), land = country({ C, w, look, low, part: Object.assign(part, { maker: () => maker(low) }), glow, COL, root, lathe });
-  const things = all.done(mat, 'things'); for (const [f, far] of lit) { const M = maker(low); f(M); all.add(M.done(), { far, shade: false }); } all.done(warm, 'glow'); parts.things = things.lit.o;
+  }, low ? 150 : undefined, [BASIN, { x: go('eyrie', 45.5, -36)[0], z: go('eyrie', 45.5, -36)[1] }]);
+  const lit = []; const glow = (name, f, far, spots) => (far && spots && !spots.some(nearby(C, far + 6)) ? glows : lit).push([f, far]), land = country({ C, w, look, low, part: Object.assign(part, { maker: () => maker(low) }), glow, COL, root, lathe });
+  const things = all.done(mat, 'things'); for (const [f, far] of lit) { const M = maker(low); f(M); all.add(M.done(), { far, shade: false }); } all.done(warm, 'glow'); parts.things = things.lit.o; all.later(later, mat, 'things2'); all.later(glows.map(([f, far]) => function* () { const M = maker(low); f(M); return { geometry: M.done(), far, shade: false }; }), warm, 'glow2');
   // ---- reeds: one drawing; they bow away from whoever walks through
   const blade = maker(); for (let i = 0; i < 6; i++) { const a = i * 2.4, r = .1 + i * .05, h = 1.1 + (i % 3) * .32; blade.put(new T.ConeGeometry(.045, h, 3, 1, true).translate(0, h / 2, 0), i % 2 ? 0x7fa05a : 0x97b567, sin(a) * r, 0, cos(a) * r, { rx: .12 * cos(a), rz: -.12 * sin(a) }); if (i % 3 === 0) blade.put(new T.CylinderGeometry(.06, .06, .3, 4, 1, true), 0x8a5a36, sin(a) * r * 1.5, h * .96, cos(a) * r * 1.5); }
   const onRoad = (x, z) => C.trails.some(t => t.pts.some((p, i) => { if (!i) return false; const a = t.pts[i - 1], dx = p[0] - a[0], dz = p[2] - a[2], k = max(0, min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1))); return hypot(a[0] + dx * k - x, a[2] + dz * k - z) < 2.1; })), spots = []; const WET = [[POOL.x, POOL.z, POOL.r], [POOL.x, POOL.z, POOL.r], ...LAKES, ...RIVER.slice(1, 9).map(q => [...q, 0])]; for (let i = 0; i < 4000 && spots.length < (low ? 300 : 520); i++) { const [cx, cz, big] = WET[i % WET.length], a = R() * TAU, r = big ? big - .6 + R() * 5 : 4 + R() * 1.6, x = cx + sin(a) * r, z = cz + cos(a) * r, y = g(x, z); if (y < -.75 || y > .1 || abs(z - BRIDGE.z) < 3.4 && abs(x - BRIDGE.x) < 13 || onRoad(x, z) || C.discover.some(q => q.kind === 'shrine' && hypot(q.x - x, q.z - z) < 13) || C.near(x, z).some(s => s.name === 'tree' && hypot(s.x - x, s.z - z) < 1)) continue; spots.push({ x, y: y - .1, z, s: .8 + R() * .7, a, k: 0, i: -1 }); }
@@ -128,7 +129,7 @@ export function build({ C, w, lang }) {
   const wing = new T.BufferGeometry(); wing.setAttribute('position', new T.Float32BufferAttribute([0, 0, .16, 0, 0, -.16, .55, .02, -.06], 3)); wing.setIndex([0, 1, 2, 0, 2, 1]); wing.computeVertexNormals(); const birds = new T.InstancedMesh(wing, look.toon({ kind: 'plain', color: 0x5c4638, side: T.DoubleSide }), 14); birds.visible = false; birds.frustumCulled = false; root.add(birds); let up = -1;
   w.scene.add(root); let T0 = 0, look0 = 0, ship = null, hoist = 0; const bent = new Set();
   return {
-    root, parts, reeds, sail, fly() { up = 0; birds.visible = true; },
+    root, parts, reeds, sail, see: me => all.update(me), fly() { up = 0; birds.visible = true; },
     set hoist(k) { hoist = k; },
     update(dt, me) {
       T0 += dt; let touched = false; all.update(me); land.update(dt, me); name.update(me);

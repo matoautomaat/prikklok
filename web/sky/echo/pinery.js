@@ -42,7 +42,7 @@ function boughCloth() {
     g.restore(); }
   const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.name = 'bough'; return t;
 }
-export function createPinery({ w, all, low, near = low ? 32 : 60, far = low ? 130 : 175 }) {
+export function createPinery({ w, all, low, near = low ? 32 : 60, far = low ? 130 : 175, soon = null }) { // soon(tree): does it stand so near to where you arrive that it has to be there at once? The others come while you play (cells.js: later)
   const map = boughCloth(), trees = [], mine = { pbMe: { value: new T.Vector3(0, 0, -1) } }, m = w.look.toon({ kind: 'plain', map, vertexColors: true, side: T.DoubleSide, alphaTest: .4, rim: 0 }), first = m.onBeforeCompile, key = m.customProgramCacheKey, me = new T.Vector3();
   m.name = 'bough'; m.customProgramCacheKey = function () { return key.call(this) + '|bough'; };
   m.onBeforeCompile = function (p, r) { first.call(this, p, r); Object.assign(p.uniforms, mine);
@@ -53,8 +53,9 @@ export function createPinery({ w, all, low, near = low ? 32 : 60, far = low ? 13
       vec3 e = - vViewPosition; float k = clamp( dot( e, pbMe ) / dot( pbMe, pbMe ), 0.0, 1.0 ), see = smoothstep( mix( 2.3, 0.5, k ), mix( 4.0, 1.3, k ), length( e - pbMe * k ) ); // how far from the line between lens and player
       see = min( see, mix( 0.10, 1.0, smoothstep( 4.0, 9.0, length( e ) + 6.0 * ( 1.0 - smoothstep( -0.5, 1.5, dot( e, viewMatrix[ 1 ].xyz ) ) ) ) ) ); // the lens stands under a tree: its whole crown goes thin
       if ( see < 0.99 && see <= fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) ) discard; }`); };
-  let o = null; // a tree is never cut in squares: near and far form have the same box, so there is always exactly one of them
-  return { tree(x, y, z, { i, s = 1, snow = 0, how = null }) { const S = shape(true), F = shape(true); boughs(S, x, y, z, i, s, snow, low, how); boughs(F, x, y, z, i, s, snow, low, how, true); const a = S.done(), b = F.done(); a.computeBoundingBox(); trees.push([a, b, a.boundingBox]); },
-    done() { for (const [a, b, box] of trees) { all.add(a, { far: near, whole: box }); all.add(b, { from: near, far, whole: box, shade: false }); } o = trees.length && all.done(m, 'bough').lit.o; if (o) o.onBeforeRender = (r, s, c) => { mine.pbMe.value.copy(me).applyMatrix4(c.matrixWorldInverse); }; },
+  // a tree is never cut in squares: near and far form have the same box, so there is always exactly one of them
+  const rest = [], pair = ([a, b, box]) => [{ geometry: a, far: near, whole: box }, { geometry: b, from: near, far, whole: box, shade: false }], hang = q => { if (q?.lit.o) q.lit.o.onBeforeRender = (r, s, c) => { mine.pbMe.value.copy(me).applyMatrix4(c.matrixWorldInverse); }; };
+  return { tree(...q) { if (soon && !soon({ x: q[0], z: q[2] })) rest.push(q); else trees.push(this.grow(...q)); }, grow(x, y, z, { i, s = 1, snow = 0, how = null }) { const S = shape(true), F = shape(true); boughs(S, x, y, z, i, s, snow, low, how); boughs(F, x, y, z, i, s, snow, low, how, true); const a = S.done(), b = F.done(); a.computeBoundingBox(); return [a, b, a.boundingBox]; },
+    done() { for (const [a, b] of trees.map(pair)) for (const { geometry, ...q } of [a, b]) all.add(geometry, q); if (trees.length) hang(all.done(m, 'bough')); const G = this.grow.bind(this); all.later(rest.map(q => function* () { const t = G(...q); yield; return pair(t); }), m, trees.length ? 'bough2' : 'bough', hang); },
     update(p) { me.set(p.x, p.y + 1.1, p.z); }, dispose() { map.dispose(); m.dispose(); } };
 }

@@ -79,7 +79,7 @@ export function createBellwater(X) {
     if (people?.near && (!near || people.near.d < near.d)) near = people.near;
   }
   return {
-    lair: LAIR, L, boat, get stag() { return S; }, get toad() { return toad.body; }, get boar() { return boar.body; }, spire, get near() { return near && spire.near ? (near.d < spire.near.d ? near : spire.near) : near || spire.near; }, get busy() { return spire.busy; }, get view() { return spire.view; }, first: () => ready, where: k => (k === 'bells' ? { ...g.stand } : C.start),
+    later: () => { L.see(me); return L.root.children.filter(o => !o.visible); }, /* world.js: warm */ lair: LAIR, L, boat, get stag() { return S; }, get toad() { return toad.body; }, get boar() { return boar.body; }, spire, get near() { return near && spire.near ? (near.d < spire.near.d ? near : spire.near) : near || spire.near; }, get busy() { return spire.busy; }, get view() { return spire.view; }, first: () => ready, where: k => (k === 'bells' ? { ...g.stand } : C.start),
     update(dt, real, now) { T += dt; turtle.update(); spire.update(dt, now); L.update(dt, me); boat.update(dt); wharf(dt); stag(dt); toad.update(dt); boar.update(dt); road(dt); offers(); },
     pose(at, x) { spire.pose(x); }, hands() { spire.hands(); }, stop() {}, dispose() { gone = true; turtle.dispose(); boat.dispose(); spire.dispose(); toad.dispose(); boar.dispose(); F?.dispose?.(); if (S) { plain?.(); S.bells.dispose(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
   };

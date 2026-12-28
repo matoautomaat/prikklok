@@ -47,7 +47,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   let laid = null, landed = 0; /* ms of making the ground, for the speed report */ const rocks = part('nature', async () => (look.veiled = !!renderer.getContext().getContextAttributes?.()?.antialias, (await script(() => import('./nature.js'))).createNature(look)), () => plainNature(look), 0.1);
   const ground = (async () => { // a piece at a time, so what comes in meanwhile is not kept waiting and the bar goes on. If it goes wrong build() does it once more
     const [N, Q, k] = await Promise.all([rocks, plan, kit]); let was = 0; if (!Q || !N.making) return step(0.15); const l = { C: Q.C, G: new THREE.Group() }; let t = performance.now(); const t0 = t;
-    for (const v of N.making(Q.C, l.G, Q.C.open ? { sizes: { ...k.PIECES, ...Q.PIECES } } : undefined)) { step(0.15 * (v - was)); was = v; if (performance.now() - t > 24) { await breath(); t = performance.now(); } } step(0.15 * (1 - was)); laid = l; landed = performance.now() - t0;
+    for (const v of N.making(Q.C, l.G, Q.C.open ? { sizes: { ...k.PIECES, ...Q.PIECES }, near: Q.C.big && (Q.C.arrive || Q.C.start) } : undefined)) { step(0.15 * (v - was)); was = v; if (performance.now() - t > 24) { await breath(); t = performance.now(); } } step(0.15 * (1 - was)); laid = l; landed = performance.now() - t0;
   })().catch(e => console.warn('sky: ground ' + (e?.message || e)));
   const [nature, pieces, people, fx] = await Promise.all([rocks, part('pieces', async () => { const K = await kit, p = await K.createPieces(look, { preloadIsles }), Q = await plan; await p.need(Q ? K.needs(Q.C) : []); return p; }, plainPieces, 0.25),
     part('people', async () => (await script(() => import('./people.js'))).createPeople(scene, dresser), () => plainPeople(scene, look), 0.25), part('fx', async () => (await script(() => import('./fx.js'))).createFx(scene, look), plainFx, 0.05), ground,
@@ -259,7 +259,10 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     let before = null, i = 0, sum = 0; const N = 8;
     try { for (let k = 1; k <= N; k++) { for (const q of l) q[0].layers.mask = 0; for (; i < l.length && (k === N || sum < all * k / N); i++) { l[i][0].layers.mask = l[i][1]; sum += l[i][2]; } look.render(0); const f = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); await done(before); before = f; tell((k - 1) / N); await new Promise(r => setTimeout(r, 0)); } await done(before); } finally { for (const [o, m] of l) o.layers.mask = m; }
   }
-  async function warm(tell = () => {}) { // drawn very small: it is about what the card has to know, nobody sees this picture
+  // SPEED: later: what a great land has standing out of sight from where you arrive. On a weak phone every new kind of paint costs a tenth of a second, so these wait: they come into the world as soon
+  // as the picture is open, and look.meet makes them ready in the background, one at a time, before they are ever drawn
+  async function warm(tell = () => {}, later = null) { const held = [], hide = o => { if (o.parent) held.push([o, o.parent]); }; if (name === 'low' && later) { const l = []; for (const o of later) hide(o); /* and what waits unseen anywhere else: not the ground, and no near or far form of what does stand there */ const walk = (o, seen) => { if (o.userData?.nature || held.some(q => q[0] === o)) return; seen &&= o.visible; if (!seen && o.material && !/^(herd|veil|far|stars|figures)$/.test(o.name)) l.push(o); for (const c of o.children) walk(c, seen); }; walk(scene, true); for (const o of l) if (!o.children.length) hide(o); } for (const [o] of held) o.removeFromParent(); try { await warm_(tell); } finally { for (const [o, p] of held) p.add(o); } }
+  async function warm_(tell) { // drawn very small: it is about what the card has to know, nobody sees this picture
     // Compile variants as usual, but a phone has no shadow pass. Warm the
     // landing view without forcing every distant tree and cliff into one
     // uncullable draw or allocating the shadow-only stand-ins.
