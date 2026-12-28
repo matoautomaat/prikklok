@@ -1,7 +1,7 @@
 From 7d69c97f3968e8443ad383b2ef6802db4f774b96 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 22:47:48 +0000
-Subject: [PATCH 1/5] Film 2 recorded: what grows, from far (flora.py) and from
+Subject: [PATCH 1/6] Film 2 recorded: what grows, from far (flora.py) and from
  close by (flora_close.py), crowns for the trunks of the game, and the still
  of the bark that wakes (bark.py)
 
@@ -392,7 +392,7 @@ index 000000000..2ef6502dd
 From 7ca09458467651a8e3b9beaa3cecbf1a8f81af25 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 23:19:15 +0000
-Subject: [PATCH 2/5] Film 2 recorded: the meadow near the house (meadow.py),
+Subject: [PATCH 2/6] Film 2 recorded: the meadow near the house (meadow.py),
  old oak bark with three depths of cracks, the garden behind it wakes, the
  drop falls
 
@@ -556,7 +556,7 @@ index 000000000..d0fd67592
 From c80f5b94a0a37f9b78a357bcd7738698585b3b36 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 23:41:47 +0000
-Subject: [PATCH 3/5] Film 2 recorded, route C: close and low in the flowers at
+Subject: [PATCH 3/6] Film 2 recorded, route C: close and low in the flowers at
  sunrise, the wood upside down in a drop
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
@@ -704,7 +704,7 @@ index 000000000..b4be6ddb4
 From 6991093d6b7c7c60a4119426d2550c10d75e85bb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 23:52:05 +0000
-Subject: [PATCH 4/5] Film 2 painted, the drop: brush marks on real plants, the
+Subject: [PATCH 4/6] Film 2 painted, the drop: brush marks on real plants, the
  painted wood upside down in the drop
 
 drop.py needs the kit of castle artist 2 (art/sky/film2_paint, af065e2b2) beside it.
@@ -848,7 +848,7 @@ index 000000000..3d2432df3
 From 7ebc232a374b27704646eaa7ebef928fe6c0773b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 28 Dec 2026 00:05:01 +0000
-Subject: [PATCH 5/5] Film 2 painted: the leaf, the drop asleep, the bud that
+Subject: [PATCH 5/6] Film 2 painted: the leaf, the drop asleep, the bud that
  opens, and the bark that wakes
 
 They need the kit of castle artist 2 (art/sky/film2_paint, af065e2b2) beside them.
@@ -1150,6 +1150,143 @@ index 000000000..2dd3a620f
 +turn = lambda v: np.stack([v[..., 0], v[..., 2], -v[..., 1]], -1).astype(np.float64)  # Blender has z up
 +q = np.load(sys.argv[1]); E, S = turn(q['eye']), turn(q['sunv'])
 +def lens(way, mm, **k): kit.start(eye=E, look=E + way, fov=2 * np.degrees(np.arctan(296 / (mm / 36 * 1280))), sun=S, sunx=S[0] * 12, **k); import maps; return maps
+-- 
+2.43.0
+
+
+From 06a32b5746e5d8816aba36160862434437980014 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 00:08:53 +0000
+Subject: [PATCH 6/6] Film 2 painted: the night colours of the wide shots in
+ leaf, drop and bud; the flower as a file of its own
+
+They need the kit (af065e2b2) and wide.py (b5d192c66) beside them.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01S2rYGN1xBsrpKtvD9LYa4D
+---
+ art/sky/film2_paint/close.py  | 41 +++++------------------------------
+ art/sky/film2_paint/flower.py | 37 +++++++++++++++++++++++++++++++
+ 2 files changed, 43 insertions(+), 35 deletions(-)
+ create mode 100644 art/sky/film2_paint/flower.py
+
+diff --git a/art/sky/film2_paint/close.py b/art/sky/film2_paint/close.py
+index 92cb32e11..7988f5129 100644
+--- a/art/sky/film2_paint/close.py
++++ b/art/sky/film2_paint/close.py
+@@ -2,11 +2,11 @@
+ #   python3 close.py leaf out.png 2 4.6     0 to 5 s: one dead leaf on a twig before a cold line of light; at its point a drop swells
+ #   python3 close.py drop out.png 2 7.5     5 to 9.3 s: that drop, the sleeping wood upside down in it; it lets go at 9.3
+ #   python3 close.py bud  out.png 2 26.9    24.2 to 28.2 s: a bud, grey with dew; open at 26.5 with light in its heart
+-import sys, numpy as np, kit; from PIL import ImageDraw
++import sys, numpy as np, kit
+ SHOT = sys.argv[1]; NOW = float(sys.argv[4]) if len(sys.argv) > 4 else {'leaf': 4.6, 'drop': 7.5, 'bud': 26.9}[SHOT]; REST = {'leaf': 0., 'drop': 5., 'bud': 24.2}[SHOT]
+ ease = lambda t: (lambda x: x * x * (3 - 2 * x))(np.clip(t, 0, 1)); cr = .050 * ease(NOW / 5.) if SHOT == 'leaf' else 0.
+-kit.start(eye=[0, .90, 0], look=[0, .90 + (.004 if SHOT == 'bud' else .02), -1.], fov=26, sun=(-30., .5, -1.), lake=.20, rest=REST, seed=5); from kit import *; from glass import glass
+-rose = SHOT == 'bud'; LOW, HIGH, LINE = ('d99a86', '2f4a7c', 'ffc9a4') if rose else ('6f7ba3', '16244a', 'd6e2f6'); NIGHT = hexa('0a1428', '101f3a', '1c3152', '35507a', '7f97c0', 'c6d6f0'); DAWN = hexa('0c1730', '182a4c', '2f4468', '6a5f86', 'c98a94', 'ffd0b0'); AIR = DAWN if rose else NIGHT
++kit.start(eye=[0, .90, 0], look=[0, .90 + (.004 if SHOT == 'bud' else .02), -1.], fov=26, sun=(-30., .5, -1.), lake=.20, rest=REST, seed=5); from kit import *; from glass import glass; from flower import *; from wide import asleep, rose as rose_line
++rose = SHOT == 'bud'; LOW, HIGH, LINE = ('d99a86', '2f4a7c', 'ffc9a4') if rose else ('8f9cc8', '2a3c6c', 'e4ecfa'); NIGHT = hexa('050b1c', '0e1a38', '24375f', '56689a', 'a9b4da', 'd6def2'); DAWN = hexa('0c1730', '182a4c', '2f4468', '6a5f86', 'c98a94', 'ffd0b0'); AIR = DAWN if rose else NIGHT
+ at = lambda x, y, d: EYE + np.stack([np.broadcast_to(np.asarray(v, float), np.broadcast(x, y, d).shape) for v in (x, y, -np.asarray(d, float))], -1)  # a place before the lens: right, up, away
+ LX = -.24 * H + W / 2  # where the light will come up
+ # ---- the world asleep
+@@ -19,20 +19,7 @@ def world(calm=False):
+         for x, z, h_, w in ((4.6, -13, 7.4, 1.9), (6.4, -12, 9., 2.3), (3.1, -15, 5.2, 1.5), (8.6, -12, 8.4, 2.3), (5.4, -10.5, 3.4, 1.4), (-6.6, -14, 8.6, 2.2), (-8.4, -13, 9.4, 2.4), (-5.6, -13, 4.2, 1.4), (-10., -14, 7.6, 2.)): k = 38; t = G.random(k); a = G.random(k) * 6.283; d = w * np.sin(np.pi * np.clip(t * .82 + .16, 0, 1)) ** .7 * G.random(k) ** .5; C.append(np.stack([x + d * np.cos(a), .3 + t * h_, z + d * np.sin(a) * .6], 1)); r.append(np.repeat(G.uniform(.34, .80, (k, 1)), 3, 1) * [1.15, .8, 1.])
+         C, r = np.concatenate(C), np.concatenate(r); i = G.integers(0, len(C), 15000); N = G.normal(size=(15000, 3)); N /= np.linalg.norm(N, axis=1)[:, None]; P = C[i] + N * r[i] * G.random((15000, 1)) ** .3; P[:, 1] = np.maximum(P[:, 1], LAKE); side = -N[:, 0] * np.sign(P[:, 0]) * .30 + N[:, 1] * .16 - .10 * N[:, 2]; v = np.clip(.16 + side + .20 * np.exp(-np.abs(P[:, 0] + 2.5) / 3.5), 0, 1); br.lay(l, marks(P, .17 * G.uniform(.65, 1.25, 15000), tones(v, AIR, [.16, .32, .48, .64, .85], .04), 'mass', G.uniform(-3, 3, 15000), 1.1, 1., .8)); G.bit_generator.state = keep
+     mir = im.copy(); up = np.clip(np.round(2 * hor - np.arange(H)), 0, H - 1).astype(int); mir[:] = im[up]; mir[..., 3] = 1; mirror(True); wood(mir); mirror(False); pond(im, mir); w = canvas(); wood(w); over(im, blur(w, .8))
+-    n = 900; q = G.random(n) ** 1.6; m = np.zeros((n, 11), np.float32); u = pulse(n); m[:, 0] = LX + G.normal(size=n) * (.10 + .30 * q) * H; m[:, 1] = hor + 1 + q * (H - hor) * .9; m[:, 2] = (3 + 12 * q) * K; m[:, 3] = (.5 + 1.5 * q) * K; m[:, 5:8] = hexa(LINE, LOW, 'ffffff' if not rose else 'ffe2c4')[G.integers(0, 3, n)]; m[:, 8] = .85 * u; m[:, 9] = br.pick('dash', n, G); br.lay(im, m); return im
+-# ---- a curved sheet (leaf, petal): steps of colour, long strokes along it, an edge that takes the light. P: nu x nv points in the world, V: how light, 0 to 1
+-def sheet(im, P, V, pal, edge, n=900, px=(1.2, 3.), rim=None, rimk=None, veil=1.):
+-    x, y, z = see(P); nu, nv = V.shape; o = Image.new('RGB', (W, H)); d = ImageDraw.Draw(o); a = Image.new('L', (W * 2, H * 2)); da = ImageDraw.Draw(a); c = (pal[np.searchsorted(edge, V)] * 255).astype(int); zz = z[:-1, :-1]; order = np.argsort(-zz.ravel())
+-    for k in order: i, j = divmod(int(k), nv - 1); q = [(x[a_, b_], y[a_, b_]) for a_, b_ in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]; d.polygon(q, fill=tuple(c[i, j]), outline=tuple(c[i, j])); da.polygon([(p * 2, r * 2) for p, r in q], fill=255, outline=255)
+-    M = np.asarray(a.resize((W, H), Image.LANCZOS), np.float32) / 255; l = canvas(); l[..., :3] = np.stack([gaussian_filter(np.asarray(o, np.float32)[..., i] / 255, .6 * K) for i in range(3)], -1); l[..., 3] = 1; i = G.integers(1, nu - 1, n); j = G.integers(1, nv - 1, n); an = np.arctan2(y[i, np.minimum(j + 1, nv - 1)] - y[i, j - 1], x[i, np.minimum(j + 1, nv - 1)] - x[i, j - 1]); L = np.hypot(np.ptp(x), np.ptp(y))
+-    s = G.uniform(*px, n) * K * z[i, j] / FOC; br.lay(l, marks(P[i, j], s, tones(V[i, j], pal, edge, .035), 'dash', an, G.uniform(.04, .11, n) * L * z[i, j] / FOC / s, .62, 1.1)); l[..., 3] = M * veil; over(im, l)
+-    if rim is not None:
+-        for i in (0, nu - 1): Q = P[i]; an = np.arctan2(np.gradient(y[i]), np.gradient(x[i])); k = 2 * nv; j = G.integers(0, nv, k); br.lay(im, marks(Q[j], G.uniform(.7, 1.5, k) * K * z[i, j] / FOC, hexa(*rim)[G.integers(0, len(rim), k)], 'dash', an[j], 6., np.clip((rimk[int(i > 0)][j] if rimk is not None else np.full(k, .7)), 0, 1)))
+-    return M
+-def drops(im, sp, P, s, body, low, spark=.8):  # dew: a dark bead, light gathered below, one glint
+-    x, y, z = see(P); r = s * FOC / z; n = len(P)
+-    for dx, dy, k, c, al in ((0, 0, 1.12, body, .62), (.12, .30, .74, low, .72), (-.34, -.38, .22, 'ffffff', 1.)): m = np.zeros((n, 11), np.float32); m[:, 0], m[:, 1] = x + dx * r, y + dy * r; m[:, 2:4] = (k * r)[:, None]; m[:, 5:8] = hexa(c)[0]; m[:, 8] = al; m[:, 9] = br.pick('disc' if k != .74 else 'soft', n, G); br.lay(im, m)
+-    k = np.argsort(-r)[:7]; m = np.zeros((len(k), 11), np.float32); m[:, 0], m[:, 1] = x[k] - .34 * r[k], y[k] - .38 * r[k]; m[:, 2:4] = (r[k] * 1.5 + 2 * K)[:, None]; m[:, 5:8] = hexa('fffaf0')[0]; m[:, 8] = spark * pulse(len(k), .7); m[:, 9] = br.pick('star', len(k), G); br.lay(sp, m)
++    n = 900; q = G.random(n) ** 1.6; m = np.zeros((n, 11), np.float32); u = pulse(n); m[:, 0] = LX + G.normal(size=n) * (.10 + .30 * q) * H; m[:, 1] = hor + 1 + q * (H - hor) * .9; m[:, 2] = (3 + 12 * q) * K; m[:, 3] = (.5 + 1.5 * q) * K; m[:, 5:8] = hexa(LINE, LOW, 'ffffff' if not rose else 'ffe2c4')[G.integers(0, 3, n)]; m[:, 8] = .85 * u; m[:, 9] = br.pick('dash', n, G); g = im[..., :3] @ np.array([.32, .50, .18], np.float32); im[..., :3] *= ((1.15 + 1.0 * step(.10, .42, g)))[..., None]; line = np.exp(-((YY - hor + 1.5 * K) / (H * .012)) ** 2) * near[..., 0] ** .8; asleep(im); im[..., :3] = mix(im[..., :3], hexa(LINE)[0], (.75 * line * step(.10, .30, g))[..., None]); br.lay(im, m); rose and rose_line(im, 1.2); return im
+ def twig(im, A, w, cold):  # a bare twig along the points A, dark, one thin edge of light above
+     t = np.linspace(0, 1, 220); C = np.stack([np.interp(t, np.linspace(0, 1, len(A)), np.array(A)[:, i]) for i in range(3)], 1); C[:, 1] = gaussian_filter(C[:, 1], 9); C[:, 0] = gaussian_filter(C[:, 0], 5); wd = w * (1.15 - .65 * t) * (1 + .10 * np.sin(t * 31) + .22 * np.exp(-((t * 5) % 1 - .5) ** 2 * 160)); x, y, _ = see(C); an = np.arctan2(np.gradient(y), np.gradient(x)); br.lay(im, marks(C, wd, hexa('0c1428')[0], 'disc')); n = 260; j = G.integers(0, 220, n); o = G.uniform(-.7, .7, n); Q = C[j] + (o * wd[j])[:, None] * UP; br.lay(im, marks(Q, wd[j] * .14, tones(.4 + .5 * o, hexa('0c1428', '1c2a48', '33466e', '54688f'), [.3, .55, .8], .1), 'dash', an[j], 7, .8)); j = G.integers(0, 220, 200); br.lay(im, marks(C[j] + (.88 * wd[j])[:, None] * UP, wd[j] * .10, hexa(cold)[0], 'dash', an[j], 9, .75))
+ sp = np.zeros((H, W, 4), np.float32); im = world(); lum_ = im[..., :3] @ [.3, .55, .15]
+@@ -56,30 +43,14 @@ elif SHOT == 'drop':
+     q = P[6:-6:4, 40:-14:5].reshape(-1, 3); q = q[G.choice(len(q), 16, replace=False)] + [0, 0, .001]; drops(im, sp, q, .0006 + .0019 * G.random(16) ** 2.5, '24365c', 'a9bfe8', .6)
+ else:
+     o_ = ease((NOW - 25.2) / 1.6); warm = ease((NOW - 24.9) / 1.7); im = blur(im, 9.); m = np.zeros((46, 11), np.float32); m[:, 0] = G.uniform(-.02, 1.02, 46) * W; m[:, 1] = G.normal(.60, .17, 46) * H; m[:, 2:4] = (G.uniform(16, 50, 46) * K)[:, None]; m[:, 5:8] = mix(np.tile(hexa('3a4f7e'), (46, 1)), hexa('e08cae', 'f0a59a', 'c97fb4', 'ffcfae')[G.integers(0, 4, 46)], warm); m[:, 8] = G.uniform(.16, .60, 46) * (.12 + .88 * warm); m[:, 9] = br.pick('disc', 46, G); c = canvas(); br.lay(c, m); over(im, blur(c, 2.5))
+-    base = at(.002, -.012, .235); GREY = hexa('14203c', '2b3a5e', '4c5f88', '7c8fb4', 'b0c0dc', 'dfe8f6'); PINK = hexa('4a2f6e', '99508f', 'e0709c', 'f7a3b0', 'ffd3b8', 'fff2cc'); PAL = mix(GREY, PINK, warm); E_ = [.14, .32, .52, .72, .90]
++    base = at(.002, -.012, .235);
+     # stalk and two leaves
+     t = np.linspace(0, 1, 160); C = base + np.stack([.030 * t ** 2 + .003 * np.sin(t * 5), -.078 * t, .010 * t], 1); x, y, _ = see(C); an = np.arctan2(np.gradient(y), np.gradient(x)); GR = mix(GREY[:5] * .8, hexa('0c2433', '143a3f', '2a5f43', '7fa63a', 'e6dc6a'), warm)
+     lf = []
+     for a, l, v0, sd in ((2.35, .062, .42, 1), (.62, .055, .60, -1)):
+         s, v = np.meshgrid(np.linspace(-1, 1, 30), np.linspace(0, 1, 70), indexing='ij'); root = C[int(v0 * 159)]; hw = .0085 * np.sin(np.pi * v ** .8) ** .9 + .0002; f = np.array([np.cos(a), np.sin(a), 0]); g = np.array([-np.sin(a), np.cos(a), 0]); Q = root + v[..., None] * l * f + (s * hw)[..., None] * g + (-.022 * v ** 2)[..., None] * np.array([0, 1, 0]) + (.004 * s * s)[..., None] * np.array([0, 0, 1.]); V = np.clip(.34 - .22 * s * sd + .25 * np.exp(-(s / .05) ** 2) - .10 * v + .12 * (np.abs(((v * 8 - np.abs(s) * 1.6) % 1) - .5) > .44), 0, 1); sheet(im, Q, V, GR, [.18, .36, .60, .86], 700, (1.4, 3.6), ('ffd9a0', 'ffc9a4') if warm > .5 else ('b0c0dc',), [np.full(70, .3 + .5 * warm)] * 2)
+     br.lay(im, marks(C, .0022, GR[0], 'disc')); n = 260; j = G.integers(0, 160, n); oo = G.uniform(-.75, .75, n); br.lay(im, marks(C[j] + (oo * .0022)[:, None] * RT + [0, 0, .001], .0004, tones(.45 - .5 * oo, GR, [.18, .36, .60, .86], .08), 'dash', an[j], 8, .85))
+-    # petals: back ones first; o_ 0 = closed bud, 1 = open cup. Light from the heart shines through them
+-    def petal(a, k, ring): 
+-        s, v = np.meshgrid(np.linspace(-1, 1, 40), np.linspace(0, 1, 70), indexing='ij'); L_ = .049 * (1. - .10 * ring) * (1 + .05 * np.sin(a * 5)); op = o_ * (1.02 - .22 * ring); lean = .16 + 1.05 * op; hw = L_ * (.40 + .22 * op) * (np.clip(v * 1.5 + .06, 0, 1) ** .8 * np.sqrt(np.clip(1 - np.clip((v - .52) / .48, 0, 1) ** 2.4, .0004, 1))) * (1 - .12 * np.exp(-(s / .2) ** 2) * v ** 8); th = lean * (1.35 * v ** .8 if op > .05 else v) - (1 - op) * 1.05 * np.maximum(v - .35, 0); rad = .0035 + np.cumsum(np.sin(th), 1) / 70 * L_ + (1 - op) * .0085 * np.sin(np.pi * v ** .8); up = np.cumsum(np.cos(th), 1) / 70 * L_ * (1 - .05 * s * s) + .0016 * np.sin(s * 6 + a * 3) * v ** 3 * op; phi = a + s * hw / np.maximum(rad + .006, .0075) * .82 + (1 - op) * 1.1 * v
+-        X = rad * np.cos(phi); Z = rad * np.sin(phi); tilt = .50 * o_; Y_, Z_ = up * np.cos(tilt) - Z * np.sin(tilt), up * np.sin(tilt) + Z * np.cos(tilt); Q = base + np.stack([X + .06 * up, Y_, Z_], -1); heart = np.exp(-v * 3.6) * warm * o_; inside = Z < 0; vein = .5 + .5 * np.sin(s * 24 + 2.5 * np.sin(v * 4 + a)); V = .40 - .10 * v - .13 * vein ** 4 * v + .58 * heart + .16 * np.where(inside, .7, -.45 * Z / .03) * (.4 + .6 * o_) - .15 * (X / .035) + .16 * v ** 7 * warm + .05 * (1 - ring); return Q, np.clip(V, 0, 1)
+-    rows = [(i * 2 * np.pi / 5 + .55 + ring * .63, ring) for ring in (0, 1) for i in range(5)]; rows.sort(key=lambda p: np.sin(p[0]) - .001 * p[1]); LATE = []
+-    def heart():
+-        if o_ < .05: return
+-        c0 = base + np.array([0, .006, .004]); hx, hy, hz = see((c0 + [0, .004, 0])[None]); m = np.zeros((1, 11), np.float32); m[0] = [hx[0], hy[0], .15 * H, .10 * H, 0, 1, .86, .52, .72 * o_, br.pick('soft', 1, G)[0], 0]; br.lay(im, m); br.lay(sp, m * [1, 1, .6, .6, 1, 1, 1, 1, .7, 1, 1])
+-        for i in range(34): a = i * 2.4; e = .12 + .62 * o_ * ((i % 11) / 11) ** .6; l = .017 * (.8 + .3 * ((i * 7) % 5) / 5); u_ = np.array([np.cos(a) * np.sin(e), np.cos(e) * np.cos(.5 * o_) - np.sin(a) * np.sin(e) * .48, np.sin(a) * np.sin(e) * .88 + .45 * o_ * np.cos(e)]); t_ = np.linspace(0, 1, 12)[:, None]; Q = c0 + u_ * l * t_; qx, qy, _ = see(Q); br.lay(im, marks(Q, .00030, hexa('ffe08a')[0], 'dash', np.arctan2(np.gradient(qy), np.gradient(qx)), 5)); br.lay(im, marks(Q[-1:], .0011, hexa('ee9a34', 'ffd968', 'fff4c0')[i % 3], 'petal', a, 1.3))
+-    lit = 0
+-    for a, ring in rows:
+-        if np.sin(a) > .12 and not lit: heart(); lit = 1
+-        Q, V = petal(a, 0, ring); sheet(im, Q, V, PAL, E_, 1100, (1.2, 3.6), ('fff0c8', 'ffd6a0') if warm > .4 else ('dfe8f6', 'b0c0dc'), [np.full(70, .35 + .4 * warm)] * 2); LATE.append(Q)
+-    if not lit: heart()
+-    for a in (-1.0, .9, -.5, .45, 0.): # the green cup that holds the petals
+-        t_ = np.linspace(0, 1, 26); s, v = np.meshgrid(np.linspace(-1, 1, 14), t_, indexing='ij'); hw = .0042 * np.sin(np.pi * (v * .86 + .14)) ** .7; g = a * (.55 + .35 * o_); Q = base + np.array([0, -.0035, .006]) + np.stack([np.sin(g) * .017 * v + s * hw * np.cos(g) + .06 * .015 * v, np.cos(g) * .016 * v - s * hw * np.sin(g) * .6 - .003 * o_ * v ** 2, .003 * (1 - s * s) + .004 * v], -1); sheet(im, Q, np.clip(.46 - .18 * s - .2 * v + .22 * np.exp(-(s / .12) ** 2), 0, 1), GR, [.18, .36, .60, .86], 160, (1., 2.4), ('ffd9a0',) if warm > .5 else ('b0c0dc',), [np.full(26, .25 + .35 * warm)] * 2)
+-    q = np.concatenate([Q[4:-4:5, 12:-4:6].reshape(-1, 3) for Q in LATE[-4:]]); q = q[G.choice(len(q), 24, replace=False)] + [0, 0, .0012]; drops(im, sp, q, .0004 + .0013 * G.random(24) ** 2.5, '5a4a78' if warm > .5 else '3a4f7e', 'ffd3b8' if warm > .5 else 'c6d6f0', .7)
++    flower(im, sp, base, o_, warm)
+     n = int(70); P = base + np.stack([G.normal(0, .035, n), G.uniform(0, .07, n), G.normal(.0, .02, n)], 1) + np.stack([0 * np.zeros(n), .010 * T * G.random(n), np.zeros(n)], 1); z = see(P)[2]; br.lay(sp, marks(P, z * G.uniform(1., 3.4, n) * K / FOC, hexa('ffe2a4', 'fff3cc', 'ffb9a4')[G.integers(0, 3, n)], 'disc', 0, 1, warm * o_ * G.uniform(.2, .9, n))); GLOW = (*[float(v[0]) for v in see((base + [0, .012, 0])[None])[:2]], warm * o_)
+ # ---- before the lens, large and soft
+ f = canvas(); BL = mix(NIGHT[:5], hexa('0a2230', '123c3c', '2f6b3c', '9dbb3e', 'f7e87c'), .0 if not rose else .55 * ease((NOW - 24.9) / 1.7))
+diff --git a/art/sky/film2_paint/flower.py b/art/sky/film2_paint/flower.py
+new file mode 100644
+index 000000000..a2117af20
+--- /dev/null
++++ b/art/sky/film2_paint/flower.py
+@@ -0,0 +1,37 @@
++# Film 2 painted: a flower seen from close by, from a grey closed bud (o_ = 0, warm = 0) to wide open with light in its heart (1, 1).
++#   flower(im, sp, base, o_, warm, size=1)   im: the picture; sp: the layer of lights for finish(); base: where the petals begin, in the world; size 1 = 9 cm across. Also PINK, other petal colours: pal=hexa(six colours, dark to light)
++import numpy as np; from PIL import ImageDraw; from kit import *
++GREY = hexa('16223e', '2c3c60', '4a5c84', '7587ae', 'a9b4da', 'dbe4f4'); PINK = hexa('4a2f6e', '99508f', 'e0709c', 'f7a3b0', 'ffd3b8', 'fff2cc'); E_ = [.14, .32, .52, .72, .90]; GREEN = hexa('0c2433', '143a3f', '2a5f43', '7fa63a', 'e6dc6a')
++# ---- a curved sheet (leaf, petal): steps of colour, long strokes along it, an edge that takes the light. P: nu x nv points in the world, V: how light, 0 to 1
++def sheet(im, P, V, pal, edge, n=900, px=(1.2, 3.), rim=None, rimk=None, veil=1.):
++    x, y, z = see(P); nu, nv = V.shape; o = Image.new('RGB', (W, H)); d = ImageDraw.Draw(o); a = Image.new('L', (W * 2, H * 2)); da = ImageDraw.Draw(a); c = (pal[np.searchsorted(edge, V)] * 255).astype(int); zz = z[:-1, :-1]; order = np.argsort(-zz.ravel())
++    for k in order: i, j = divmod(int(k), nv - 1); q = [(x[a_, b_], y[a_, b_]) for a_, b_ in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]; d.polygon(q, fill=tuple(c[i, j]), outline=tuple(c[i, j])); da.polygon([(p * 2, r * 2) for p, r in q], fill=255, outline=255)
++    M = np.asarray(a.resize((W, H), Image.LANCZOS), np.float32) / 255; l = canvas(); l[..., :3] = np.stack([gaussian_filter(np.asarray(o, np.float32)[..., i] / 255, .6 * K) for i in range(3)], -1); l[..., 3] = 1; i = G.integers(1, nu - 1, n); j = G.integers(1, nv - 1, n); an = np.arctan2(y[i, np.minimum(j + 1, nv - 1)] - y[i, j - 1], x[i, np.minimum(j + 1, nv - 1)] - x[i, j - 1]); L = np.hypot(np.ptp(x), np.ptp(y))
++    s = G.uniform(*px, n) * K * z[i, j] / FOC; br.lay(l, marks(P[i, j], s, tones(V[i, j], pal, edge, .035), 'dash', an, G.uniform(.04, .11, n) * L * z[i, j] / FOC / s, .62, 1.1)); l[..., 3] = M * veil; over(im, l)
++    if rim is not None:
++        for i in (0, nu - 1): Q = P[i]; an = np.arctan2(np.gradient(y[i]), np.gradient(x[i])); k = 2 * nv; j = G.integers(0, nv, k); br.lay(im, marks(Q[j], G.uniform(.7, 1.5, k) * K * z[i, j] / FOC, hexa(*rim)[G.integers(0, len(rim), k)], 'dash', an[j], 6., np.clip((rimk[int(i > 0)][j] if rimk is not None else np.full(k, .7)), 0, 1)))
++    return M
++def drops(im, sp, P, s, body, low, spark=.8):  # dew: a dark bead, light gathered below, one glint
++    x, y, z = see(P); r = s * FOC / z; n = len(P)
++    for dx, dy, k, c, al in ((0, 0, 1.12, body, .62), (.12, .30, .74, low, .72), (-.34, -.38, .22, 'ffffff', 1.)): m = np.zeros((n, 11), np.float32); m[:, 0], m[:, 1] = x + dx * r, y + dy * r; m[:, 2:4] = (k * r)[:, None]; m[:, 5:8] = hexa(c)[0]; m[:, 8] = al; m[:, 9] = br.pick('disc' if k != .74 else 'soft', n, G); br.lay(im, m)
++    k = np.argsort(-r)[:7]; m = np.zeros((len(k), 11), np.float32); m[:, 0], m[:, 1] = x[k] - .34 * r[k], y[k] - .38 * r[k]; m[:, 2:4] = (r[k] * 1.5 + 2 * K)[:, None]; m[:, 5:8] = hexa('fffaf0')[0]; m[:, 8] = spark * pulse(len(k), .7); m[:, 9] = br.pick('star', len(k), G); br.lay(sp, m)
++def flower(im, sp, base, o_, warm, size=1., pal=PINK, dew=True, strokes=1100):
++    PAL = mix(GREY, pal, warm); GR = mix(GREY[:5] * .8, GREEN, warm); fine = np.clip(size * .235 / max(see(np.asarray(base)[None])[2][0], .05), .12, 1)
++    # petals: back ones first; o_ 0 = closed bud, 1 = open cup. Light from the heart shines through them
++    def petal(a, k, ring): 
++        s, v = np.meshgrid(np.linspace(-1, 1, 40), np.linspace(0, 1, 70), indexing='ij'); L_ = .049 * size * (1. - .10 * ring) * (1 + .05 * np.sin(a * 5)); op = o_ * (1.02 - .22 * ring); lean = .16 + 1.05 * op; hw = L_ * (.40 + .22 * op) * (np.clip(v * 1.5 + .06, 0, 1) ** .8 * np.sqrt(np.clip(1 - np.clip((v - .52) / .48, 0, 1) ** 2.4, .0004, 1))) * (1 - .12 * np.exp(-(s / .2) ** 2) * v ** 8); th = lean * (1.35 * v ** .8 if op > .05 else v) - (1 - op) * 1.05 * np.maximum(v - .35, 0); rad = .0035 * size + np.cumsum(np.sin(th), 1) / 70 * L_ + (1 - op) * .0085 * size * np.sin(np.pi * v ** .8); up = np.cumsum(np.cos(th), 1) / 70 * L_ * (1 - .05 * s * s) + .0016 * size * np.sin(s * 6 + a * 3) * v ** 3 * op; phi = a + s * hw / np.maximum(rad + .006 * size, .0075 * size) * .82 + (1 - op) * 1.1 * v
++        X = rad * np.cos(phi); Z = rad * np.sin(phi); tilt = .50 * o_; Y_, Z_ = up * np.cos(tilt) - Z * np.sin(tilt), up * np.sin(tilt) + Z * np.cos(tilt); Q = base + np.stack([X + .06 * up, Y_, Z_], -1); heart = np.exp(-v * 3.6) * warm * o_; inside = Z < 0; vein = .5 + .5 * np.sin(s * 24 + 2.5 * np.sin(v * 4 + a)); V = .40 - .10 * v - .13 * vein ** 4 * v + .58 * heart + .16 * np.where(inside, .7, -.45 * Z / (.03 * size)) * (.4 + .6 * o_) - .15 * (X / (.035 * size)) + .16 * v ** 7 * warm + .05 * (1 - ring); return Q, np.clip(V, 0, 1)
++    rows = [(i * 2 * np.pi / 5 + .55 + ring * .63, ring) for ring in (0, 1) for i in range(5)]; rows.sort(key=lambda p: np.sin(p[0]) - .001 * p[1]); LATE = []
++    def heart():
++        if o_ < .05: return
++        c0 = base + np.array([0, .006, .004]) * size; hx, hy, hz = see((c0 + [0, .004 * size, 0])[None]); m = np.zeros((1, 11), np.float32); m[0] = [hx[0], hy[0], .035 * size * FOC / hz[0], .023 * size * FOC / hz[0], 0, 1, .86, .52, .72 * o_, br.pick('soft', 1, G)[0], 0]; br.lay(im, m); br.lay(sp, m * [1, 1, .6, .6, 1, 1, 1, 1, .7, 1, 1])
++        for i in range(34): a = i * 2.4; e = .12 + .62 * o_ * ((i % 11) / 11) ** .6; l = .017 * size * (.8 + .3 * ((i * 7) % 5) / 5); u_ = np.array([np.cos(a) * np.sin(e), np.cos(e) * np.cos(.5 * o_) - np.sin(a) * np.sin(e) * .48, np.sin(a) * np.sin(e) * .88 + .45 * o_ * np.cos(e)]); t_ = np.linspace(0, 1, 12)[:, None]; Q = c0 + u_ * l * t_; qx, qy, _ = see(Q); br.lay(im, marks(Q, .00030 * size, hexa('ffe08a')[0], 'dash', np.arctan2(np.gradient(qy), np.gradient(qx)), 5)); br.lay(im, marks(Q[-1:], .0011 * size, hexa('ee9a34', 'ffd968', 'fff4c0')[i % 3], 'petal', a, 1.3))
++    lit = 0
++    for a, ring in rows:
++        if np.sin(a) > .12 and not lit: heart(); lit = 1
++        Q, V = petal(a, 0, ring); sheet(im, Q, V, PAL, E_, strokes, (1.2 * fine, 3.6 * fine), ('fff0c8', 'ffd6a0') if warm > .4 else ('dfe8f6', 'b0c0dc'), [np.full(70, .35 + .4 * warm)] * 2); LATE.append(Q)
++    if not lit: heart()
++    for a in (-1.0, .9, -.5, .45, 0.): # the green cup that holds the petals
++        t_ = np.linspace(0, 1, 26); s, v = np.meshgrid(np.linspace(-1, 1, 14), t_, indexing='ij'); hw = .0042 * size * np.sin(np.pi * (v * .86 + .14)) ** .7; g = a * (.55 + .35 * o_); Q = base + np.array([0, -.0035, .006]) * size + np.stack([np.sin(g) * .017 * size * v + s * hw * np.cos(g) + .06 * .015 * size * v, np.cos(g) * .016 * size * v - s * hw * np.sin(g) * .6 - .003 * size * o_ * v ** 2, .003 * size * (1 - s * s) + .004 * size * v], -1); sheet(im, Q, np.clip(.46 - .18 * s - .2 * v + .22 * np.exp(-(s / .12) ** 2), 0, 1), GR, [.18, .36, .60, .86], strokes // 7, (1. * fine, 2.4 * fine), ('ffd9a0',) if warm > .5 else ('b0c0dc',), [np.full(26, .25 + .35 * warm)] * 2)
++    if not dew: return
++    q = np.concatenate([Q[4:-4:5, 12:-4:6].reshape(-1, 3) for Q in LATE[-4:]]); q = q[G.choice(len(q), 24, replace=False)] + [0, 0, .0012 * size]; drops(im, sp, q, (.0004 + .0013 * G.random(24) ** 2.5) * size, '5a4a78' if warm > .5 else '3a4f7e', 'ffd3b8' if warm > .5 else 'c6d6f0', .7)
 -- 
 2.43.0
 
