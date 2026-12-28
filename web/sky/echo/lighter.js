@@ -106,6 +106,8 @@ export function createSlicer(renderer) {
     walled(at, r, h = r) { if (!holes.on) return false; W.min.copy(at).subScalar(r); W.max.copy(at).addScalar(r); W.min.y = at.y - h; W.max.y = at.y + h; return !holes.sees(W) || lines.hides(W); }, // a ball in the world, wholly behind those walls
     under(o, g) { const l = g.userData.lite?.cuts; if (!l || !lines.on) return false; let low = 1e9; for (const c of l) low = Math.min(low, W.copy(c.box).applyMatrix4(o.matrixWorld).min.y); if (low > eye.y - 20) return false; for (const c of l) if (!behind(c, o, 4)) return false; return true; }, // the turtle that carries the land you are on: all of its squares behind walls and floor, with room to spare, for it breathes. Not one that flies by the window: that turns its head, and then we do not know where it is
     cover: C, // squares behind a wall (covered.js)
+    look(c) { eye.setFromMatrixPosition(c.matrixWorld); const r = c.isPerspectiveCamera ? this.room : null, on = holes.look(r, eye); lines.look(Array.isArray(r) ? r : null, eye); return on; }, // the holes and the lines as this lens stands, before the picture
+    boxed(b) { W.min.set(b[0], b[1], b[2]); W.max.set(b[3], b[4], b[5]); return holes.on && (!holes.sees(W) || lines.hides(W)); }, // six numbers
     view(c) { VP.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); eye.setFromMatrixPosition(c.matrixWorld); depth = !!c.isPerspectiveCamera; const r = depth ? this.room : null; holes.look(r, eye); lines.look(Array.isArray(r) ? r : null, eye); },
     // pure but for the lists it fills: how many corners it will be
     pick(o, g, unit, whole = 0, m = null) { // m: what we know of its hidden squares

@@ -68,15 +68,16 @@ export class Meadow {
   room(r, n) { // more than there was ever room for: a longer row. The old one is given back
     let k = r.room || 1024; while (k < n) k *= 2; if (k === r.room) return; if (r.room) r.g.dispose(); r.room = k; for (const [name, T, norm] of [['aA', Float32Array, false], ['aB', Uint8Array, true], ['aC', this.cells[0].D.constructor, true]]) r.g.setAttribute(name, new THREE.InstancedBufferAttribute(new T(k * 4), 4, norm).setUsage(THREE.DynamicDrawUsage)); r.sum = -1;
   }
-  cull(planes, every) {
-    for (const r of this.rows) r.l.length = 0; for (const c of this.cells) if (c.on && (every || inside(planes, c.ball))) this.rows[c.light].l.push(c);
+  cull(planes, every, veil = null) {
+    for (const r of this.rows) r.l.length = 0; for (const c of this.cells) if (c.on && (every || inside(planes, c.ball) && !(veil && veil(round(c.ball))))) this.rows[c.light].l.push(c);
     for (const r of this.rows) { let n = 0, sum = 7; for (const c of r.l) { n += c.count; sum = (Math.imul(sum, 31) + c.id * 4099 + c.count) | 0; } r.o.visible = n > 0; if (!n || sum === r.sum) continue; this.room(r, n); r.sum = sum; // the same squares as in the last picture: nothing to do
       const { aA, aB, aC } = r.g.attributes; let at = 0; r.l.sort((a, b) => a.d - b.d); /* the nearest first: what is behind it costs nothing */ for (const c of r.l) { const m = c.count * 4; aA.array.set(m < c.A.length ? c.A.subarray(0, m) : c.A, at); aB.array.set(m < c.B.length ? c.B.subarray(0, m) : c.B, at); aC.array.set(m < c.D.length ? c.D.subarray(0, m) : c.D, at); at += m; }
       for (const a of [aA, aB, aC]) { a.clearUpdateRanges(); a.addUpdateRange(0, at); a.needsUpdate = true; } r.g.instanceCount = n; }
   }
   dispose() { for (const r of this.rows) r.g.dispose(); this.cells.length = 0; }
 }
-const inside = (P, b) => { for (let i = 0; i < 6; i++) { const p = P[i], n = p.normal; if (n.x * b[0] + n.y * b[1] + n.z * b[2] + p.constant < -b[3]) return false; } return true; };
+const BOX = new Float32Array(6); export const round = b => { for (let i = 0; i < 3; i++) { BOX[i] = b[i] - b[3]; BOX[i + 3] = b[i] + b[3]; } return BOX; };
+export const inside = (P, b) => { for (let i = 0; i < 6; i++) { const p = P[i], n = p.normal; if (n.x * b[0] + n.y * b[1] + n.z * b[2] + p.constant < -b[3]) return false; } return true; };
 const holds = (a, b) => b[0] >= a[0] && b[1] >= a[1] && b[2] >= a[2] && b[3] <= a[3] && b[4] <= a[4] && b[5] <= a[5];
 const away2 = (b, e) => { const x = Math.max(b[0] - e.x, 0, e.x - b[3]), z = Math.max(b[2] - e.z, 0, e.z - b[5]); return x * x + z * z; };
 const away = (b, e) => { const x = Math.max(b[0] - e.x, 0, e.x - b[3]), y = Math.max(b[1] - e.y, 0, e.y - b[4]), z = Math.max(b[2] - e.z, 0, e.z - b[5]); return Math.sqrt(x * x + y * y + z * z); };

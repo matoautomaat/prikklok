@@ -28,3 +28,11 @@ test('what a straight line reaches through the holes is never left out', () => {
   assert.ok(through > 5000 && far > 300, `${through} holes, ${far} behind a second one`); assert.ok(left > 4000, left + ' things left out: it has to be worth it');
 });
 test('outside, or with no list, everything counts', () => { const H = createHoles(); assert.equal(H.look(rooms, new THREE.Vector3(60, 2, 0)), false); assert.ok(H.sees(box(0, 0, 0, 1))); assert.equal(H.look(null, new THREE.Vector3(...rooms[0].box.slice(0, 3))), false); assert.deepEqual(roomsOf(plan, { ...plan.AT, yaw: 1 }), []); });
+
+test('grass and ground that lie wholly behind the walls are not drawn, and without a room all of it is', async () => {
+  const { Meadow, Field } = await import('../../web/sky/herd.js'), planes = Array.from({ length: 6 }, () => ({ normal: { x: 0, y: 0, z: 0 }, constant: 1 })), veil = b => b[0] >= 10; // everything from x = 10 on lies behind a wall
+  const cells = [[0, 0, 0, 2], [11, 0, 0, 2], [13, 0, 0, 2]].map((ball, id) => ({ id, ball, on: true, light: 0, count: 5 })), seen = v => { const rows = [{ l: [], o: {}, g: {}, sum: -1 }]; for (const c of cells) c.count = 0; Meadow.prototype.cull.call({ cells, rows }, planes, false, v); return rows[0].l.map(c => c.id); };
+  assert.deepEqual(seen(veil), [0, 1], 'one that sticks out before the wall stays'); assert.deepEqual(seen(null), [0, 1, 2]);
+  const cut = (from, x) => ({ from, count: 3, box: new Float32Array([x, 0, 0, x + 2, 2, 2]) }), F = { _multiDrawStarts: new Int32Array(3), _multiDrawCounts: new Int32Array(3), wide: 2, list: [{ on: true, at: 0, cuts: [cut(0, 0), cut(3, 11), cut(6, 9)] }] };
+  Field.prototype.cull.call(F, planes, false, null, veil); assert.equal(F._multiDrawCount, 2); assert.deepEqual([...F._multiDrawStarts.slice(0, 2)], [0, 12]); Field.prototype.cull.call(F, planes, false, null, null); assert.equal(F._multiDrawCounts[0], 9);
+});
