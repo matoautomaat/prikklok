@@ -610,6 +610,7 @@ export function createHunt(context) {
     if (!F || ending) return;
     next = controller.read();
     if (F.primary?.tide) dry = performance.now(); // SKERROK: who waits on a dry rock for the wave to pass is there
+    if (F.frame < 2) dry = performance.now() + 5000; // who watched a giant come in had both hands still for as long: ten seconds from the first blow on
     if (open && idle() > IDLE && !controller.holding && performance.now() - dry > 5000) next.escape = true; // nobody is holding the phone: they go home, nothing lost
     heading(cam.now?.yaw ?? cam.yaw, r.x, r.z, direction);
     const scale = Math.max(1, Math.hypot(direction.x, direction.z));
