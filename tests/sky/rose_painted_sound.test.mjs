@@ -5,6 +5,7 @@ const { TOUCH, FULL } = await import('../../web/sky/echo/rose/cues.js');
 test('the moments of the painted film stand in order', () => {
   const all = [T.drop, ...T.wind, ...T.through, ...T.birds.slice(1), ...T.fisher, ...T.hand]; assert.equal(T.drop, TOUCH); assert.equal(T.wind.at(-1), FULL); assert.equal(T.birds[0], FULL);
   for (let i = 1; i < all.length; i++) assert.ok(all[i] >= all[i - 1], `${all[i - 1]} before ${all[i]}`);
+  assert.ok(T.ring > T.hand[0] && T.ring < T.hand[1], 'the ring while her hand is in the water');
   assert.ok(T.fisher[0] >= 44.3 && T.fisher[1] <= 46.6, 'the kingfisher in its own shot'); assert.ok(T.hand[0] >= 54.4 && T.hand.at(-1) <= 61.6, 'her hand in its own shot'); assert.ok(T.through[0] > FULL && T.through[1] <= T.birds[1], 'through the drop, then the birds');
 });
 test('the mix is a file of its own, as long as the song of the game, and every recording has its row', () => {

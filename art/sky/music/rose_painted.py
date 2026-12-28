@@ -52,6 +52,8 @@ def under(song):
     h0, h1, *drops = AT['hand']; H = [(h0 - .1, -20), (h0 + .15, -15), (h1 - .4, -10), (h1, -13), (h1 + .35, -36)]
     bed('hand', 'hand', h0 - .1, h1 + .4, [(16.2, 19.2), (12.0, 14.4), (21.4, 24.4)], H, -.15, 1.5)
     for i, t in enumerate(drops): put('hand', t, struck(('drop', 'drop3', 'drop2')[i], rate=(1.1, 1.25, 1.)[i], fade=(.002, .3)), -9 - 2 * i, -.2 + .15 * i, 2)  # from her fingers
+    r = AT['ring']; put('ring', r, struck('drop2', rate=.7, fade=(.004, .5), low=2200), -10, -.1, 2); put('ring', r + .02, struck('crown', cut=(0, .9), fade=(.004, .6)), -19, -.1, 2)  # her fingers go deeper: a soft, low touch
+    for i, dt in enumerate((.3, .75)): put('ring', r + dt, clip('touch', cut=(.05 + .2 * i, .45 + .2 * i), fade=(.08, .28), rate=.8), -19 - 3 * i, (-.35, .35)[i], 2)  # the ring runs out; the lilies open without a sound
     return out, parts
 
 
