@@ -75,7 +75,7 @@ export async function createWay(X) {
       const on = me.x < 14 && me.y < 60 || me.x < -40; K.root.visible = on && K.ready; if (!on) return; if (!K.ready && me.x < -40) K.build(); /* you are at the gate already: all at once, you never walk on what you cannot see */ if (K.ready && rise < 1) { rise = min(1, rise + dt / 2.4); K.root.position.y = -26 * (1 - rise) ** 2; }
       const small = me.x < -44; if (K.ready && small !== close) { close = small; for (const o of K.root.children) if (/^keep-(move|belt)|^dc_rings/.test(o.name)) o.layers.mask = small ? 1 : 0; } // from the lawn nobody sees the small things that move
       const d = hypot(me.x - D.gate.x, me.z - D.gate.z); if (gate < 1 && d < 13) { gate = min(1, gate + dt / 1.4); K.gate(gate); }
-      const { KEEP } = D, deep = hypot(me.x - KEEP.x, me.z - KEEP.z) < KEEP.r + .3 && me.y > KEEP.floor - 1 && me.y < KEEP.roof - 2; if (deep !== inside) { inside = deep; K.inside(deep); }
+      const { KEEP } = D, deep = hypot(me.x - KEEP.x, me.z - KEEP.z) < KEEP.r + .3 && me.y > KEEP.floor - 1 && me.y < KEEP.roof - 2; if (deep !== inside) { inside = deep; K.inside(deep); for (const s of [D.rim, ...D.walls]) s.hollow = deep; /* its outer face is away: the lens keeps its distance, and you see your feet and the next stone. The rim of the roof is a body that fills the whole keep from 20 m up: it pushed the lens onto your back on the stones just under it */ }
       const back = behind.step(me.x < -64 && !deep); hush(deep ? 2 : me.x < -103 || away && me.x < -98 || back ? 1 : 0, dt);
       K.lawn(me.x > D.gate.x + 4); K.update(dt, now, me, 1); aside(dt); dens.update(dt); E?.update(now, w.renderer?.domElement?.height || 800, fov?.fov); burn(now); step(dt); lava();
     },
