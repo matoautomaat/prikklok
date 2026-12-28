@@ -24,6 +24,7 @@ export function gameWord(m) {
   if (k === 'i') return int(m.r, 1, 999) && int(m.t, 0, 9999) && num(m.x, -3, 3) && num(m.y, -3, 3) && int(m.h, 0, 1) && int(m.n, 0, 999) && int(m.c, -1, 99) ? { k, id, r: m.r, t: m.t, x: m.x, y: m.y, h: m.h, n: m.n, c: m.c } : null;
   if (k === 's') return int(m.r, 1, 999) && int(m.b, 0, 99) && int(m.t, 0, 9999) && int(m.m, 0, 15) && four(m.n, 1e6) && typeof m.d === 'string' && /^[\x20-\x7e]{2,1600}$/.test(m.d) ? { k, id, r: m.r, b: m.b, t: m.t, m: m.m, n: m.n.slice(), d: m.d } : null;
   if (k === 'n') return KEYS.includes(m.g) && int(m.r, 1, 999) && int(m.q, 0, 1) && int(m.seed, 0, 4294967295) && num(m.at, 0, 1e14) && four(m.c, 999) ? { k, id, r: m.r, g: m.g, q: m.q, seed: m.seed, at: m.at, c: m.c.slice() } : null;
+  if (k === 'y') return id === 'snstones' && int(m.n, 0, 1) && int(m.r, 0, 2) && int(m.g, 0, 9) && int(m.s, -1, 4) ? { k, id, n: m.n, r: m.r, g: m.g, s: m.s } : null; // the singing stones (snow/wood.js): line r, note g, stone s; s -1: listen
   if (k === 'v') { const w = volleyWord(m.w); return w && { k, id, w }; }
   if (k === 'd') return num(m.s, 0, 9999) ? { k, id, s: m.s } : null;
   return null;
