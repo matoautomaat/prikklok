@@ -98,7 +98,7 @@ export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
       if (!chairs?.on && p.ground && lift() && ride) { const { low, high } = cow.lift, go = way => () => { if (chairs) chairs.go(way); }; offer('up', low, 2.2, 'rope', 'pk.chaingo', go('up')); offer('down', high, 2.2, 'rope', 'pk.chaingo', go('down')); }
       if (group.visible) pose(X.W?.t ?? T, dt);
       if (!named && !room && me.x < -88) { named = true; ui.place?.(t('pk.roadname')); }
-      if (room || me.y > 8 || me.y < -1) return; hint('yard', 'pk.yard', FORE.x, FORE.z, 13); hint('road', 'pk.road', CART.x, CART.z, 9); hint('rocks', 'pk.rocks', cow.court.x, cow.court.z, 11); hint('two', 'pk.two', cow.hall.x, cow.hall.z, 11);
+      if (room || me.y > 8 || me.y < -1) return; hint('yard', 'pk.yard', FORE.x, FORE.z, 13); hint('road', 'pk.road', CART.x, CART.z, 9); if (!cow.gates[0].s.gone) hint('rocks', 'pk.rocks', cow.court.x, cow.court.z, 11); if (!cow.gates[1].s.gone) /* open already: nothing to explain */ hint('two', 'pk.two', cow.hall.x, cow.hall.z, 11);
       if (p.dead > 0 && !was && overGulf(p.x, p.z) && !told('lava')) { tell('lava'); ui.say(t('pk.lava'), { icon: 'paw', ms: 2600 }); } was = p.dead > 0;
     },
     dispose() { gone = true; home(); horn.dispose(); R.free(); dress?.dispose(); group.removeFromParent(); for (const o of own) o.dispose?.(); for (const f of rim) f(); },
