@@ -1,0 +1,3 @@
+// Written by art/sky/rose_sound/guest.py from guest_times.json, not by hand: the moments the sound of The Last Guest hangs on, in seconds. film.T = song.T (guest_song.js).
+export const END = 85;
+export const GUEST = {"hat": 9.0, "wave": 13.3, "crown": 15.0, "eye": 17.2, "needle": 22.0, "shadow": 24.4, "party": 28.2, "strokes": 33.0, "pull": 39.6, "sew": 41.2, "thirteen": 43.8, "midnight": 44.7, "back": 45.4, "truth": 46.0, "smile": [52.9, 55.6], "card": 56.2, "thread": 57.9, "candles": [58.8, 59.6, 60.4, 61.2], "chairs": [63.25, 64.23, 64.94], "last": 65.6, "place": 66.4, "hand": 69.2, "strike": [69.5, 69.76], "unravel": [70.2, 73.0], "hatfall": 73.2, "boot": 74.4, "open": 75.45, "breath": 76.0, "window": 76.4, "empty": 79.2, "spool": [82.0, 84.4], "hum": 82.4};

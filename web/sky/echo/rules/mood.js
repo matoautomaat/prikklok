@@ -52,12 +52,12 @@ export const nextXP = level => level >= TOP_LEVEL ? 0 : Math.round(animalsFor(le
 
 const BELOW = [1, .95, .9, .8, .65, .5, .38, .28, .18, .12, .08, .05], NEARLY_NOTHING = .02;
 const REACH = 10; // more than ten levels above you counts as ten: no single win lifts you through half the game
-export const GIANT_PART = 1 / 3; // a giant of your own level: a third of a level
+export const MORE = 1.25, GIANT_PART = .8; // the owner, 28-12-2026: "monsters should give a bit more xp, and bosses much more": an animal a quarter more than oneOf, a giant of your own level most of a level (it was a third)
 // -> experience for one that has fallen. share: one of several beaten together
 export function worthOf({ level, boss, mine, share = 1 }) {
   const at = Math.min(level, mine + REACH), gap = at - mine;
   if (boss) return Math.max(1, Math.round((nextXP(Math.min(TOP_LEVEL - 1, at)) * GIANT_PART) * (gap < 0 ? Math.max(.1, 1 + .06 * gap) : 1) * share));
-  return Math.max(1, Math.round(oneOf(at) * (gap < 0 ? BELOW[-gap] ?? NEARLY_NOTHING : 1 + .03 * gap) * share));
+  return Math.max(1, Math.round(oneOf(at) * MORE * (gap < 0 ? BELOW[-gap] ?? NEARLY_NOTHING : 1 + .03 * gap) * share));
 }
 
 // What you wear together may be stronger than your level: up to this much of each it counts in full, above it for a part. So nobody is naked, nothing is
