@@ -40,9 +40,12 @@ def under(song):
     for i, (dt, v) in enumerate(((.62, -17), (1.18, -20), (1.9, -23))): put('drop', d + dt, clip('touch', cut=(.05 + .2 * i, .45 + .2 * i), fade=(.08, .28), rate=.8), v, (-.4, .4, .1)[i])  # the ring runs out
     w0, blue, run0, run1, full = AT['wind']; W = [(w0, -40), (w0 + 2, -24), (blue, -21), (blue + 1.5, -17), (run0, -17), (run0 + 1.4, -13), (run1, -14), (run1 + 1.5, -18), (28.2, -17), (full - .5, -12), (full + .3, -16), (full + 3, -32)]
     bed('wind', 'wind', w0, full + 3, [(40, 62)], W, high=350, low=3500); bed('wind', 'leaf', w0, full + 3, [(0, 9.3)], [(t, v - 5) for t, v in W], .25, low=4500)
-    b0, up = AT['birds']; B = [(b0 - .1, -40), (b0 + .4, -15), (up, -15), (up + 2, -14), (40.9, -21), (46.6, -24), (52, -21), (61, -24), (69, -24), (70.5, -40)]
-    bed('birds', 'birds', b0 - .1, 70.5, [(20, 58)], B, high=1800); put('birds', up + .4, clip('thrush', cut=(33.6, 34.5), fade=(.08, .2)), -15, -.5, 3); put('birds', 46.45, clip('thrush', cut=(62, 62.7), fade=(.08, .2)), -21, .5)
-    for i in range(6): put('wings', up + .12 * i + .02 * (i % 2), clip('wing', rate=1. + .07 * (i % 3)), -19 - i, -.5 + .2 * i, 2)  # the white birds go up
+    l0, l1 = AT['through']; air = clip('wind', cut=(45, 45 + l1 - l0 + .3), fade=(.02, .3), high=600, low=5000)  # the lens goes through the morning drop: a breath of air that lands on the accent, and a touch of water
+    put('through', l0, air, [(l0, -34), (l0 + .7 * (l1 - l0), -20), (l1 - .03, -13), (l1 + .3, -34)]); put('through', l1, clip('drop2', rate=.8, fade=(.004, .4)), -12); put('through', l1 + .05, clip('touch', cut=(.05, .45), fade=(.03, .3)), -18, .2)
+    b0, up, full0, full1 = AT['birds']; B = [(b0 - .1, -40), (b0 + .4, -18), (up, -18), (full0, -14), (full1 + 1, -14), (40.9, -21), (46.6, -24), (52, -21), (61, -24), (69, -24), (70.5, -40)]
+    bed('birds', 'birds', b0 - .1, 70.5, [(20, 58)], B, high=1800); put('birds', full1 + .2, clip('thrush', cut=(33.6, 34.5), fade=(.08, .2)), -15, -.5, 3); put('birds', 46.45, clip('thrush', cut=(62, 62.7), fade=(.08, .2)), -21, .5)
+    for i in range(16):  # the white birds go up, one after the other: first one, then all, then far away
+        t = up + .14 * i + .03 * (i % 3); put('wings', t, clip('wing', rate=.95 + .07 * (i % 4)), float(np.interp(t, [up, full0, full1, full1 + 1], [-24, -16, -16, -27])), -.6 + .4 * (i % 4), 2)
     go, hit = AT['fisher']
     for i in range(3): put('fisher', go + (hit - go) * i / 3, clip('wing', rate=1.5 + .12 * i, high=700), -15 + i, .25 - .08 * i)
     put('fisher', hit, clip('dive', cut=(.09, 1.7), fade=(.002, .7), high=350), -7, 0.); put('fisher', hit + .45, clip('drop3', fade=(.002, .3)), -15, .2)
