@@ -27,7 +27,7 @@ void main() {
   #ifdef CUT
     if (tx.a < 0.42) discard;
   #endif
-  vec3 E = normalize(cameraPosition - vW), N = normalize(vN); float side = dot(N, E); if (side < 0.0 && vL.a < 0.0) N = -N;
+  const vec3 HOME = vec3(1.0, 0.66, 0.22); vec3 E = normalize(cameraPosition - vW), N = normalize(vN); float side = dot(N, E); if (side < 0.0 && vL.a < 0.0) N = -N;
   float gloss = vL.a < 0.5 ? vL.a * 2.04 : 0.0, give = vL.a > 0.505 ? (vL.a - 0.51) * 2.04 : 0.0; bool lamp = vL.b > vL.g; vec3 alb = tx.rgb;
   #ifdef OUT
     float wk = max(uWake.w, uWake.z > 0.0 ? 1.0 - smoothstep(uWake.z - 5.0, uWake.z, distance(vW.xz, uWake.xy)) : 0.0);
@@ -37,7 +37,7 @@ void main() {
     if (lamp && give > 0.93 && uWarm < 0.03) discard;
     vec3 g = lamp ? uLamp * uWarm : mix(uPane, uLamp * 0.8, OUTSIDE * uWarm); vec3 c = alb * (uAmb * 0.8 + uLanC * fall * hl * hl) * (1.0 - give * uWarm) * (lamp && give > 0.5 ? 0.42 : 1.0) + alb * g * give;
     #ifdef OUT
-      if (!lamp) c = mix(c, mix(vec3(0.20, 0.42, 0.62), vec3(0.78, 0.92, 1.0), smoothstep(-0.2, 0.7, reflect(-E, N).y)) * (0.35 + 1.5 * dot(alb, vec3(0.333))), wk); // a window by day: the sky in it
+      if (!lamp) c = mix(c, mix(mix(vec3(0.20, 0.42, 0.62), vec3(0.78, 0.92, 1.0), smoothstep(-0.2, 0.7, reflect(-E, N).y)), HOME * 1.25, 0.8 * step(dot(N, uSun), 0.05)) * (0.35 + 1.5 * dot(alb, vec3(0.333))), wk); // a window by day: the sky in it
     #endif
     #ifdef OUT
       if (lamp) c *= 1.0 - 0.62 * wk; // and nobody needs the lamps
@@ -48,14 +48,14 @@ void main() {
   } else {
     #ifdef OUT
       float moon = max(dot(N, uMoonDir), 0.0) * 0.85 + 0.15; vec3 light = uAmb * (0.25 + 0.75 * vL.r) * (0.8 + 0.2 * N.y) + uMoon * moon * vL.g + uLampC * uWarm * 0.10;
-      if (wk > 0.0) { float sun = max(dot(N, uSun), 0.0) * smoothstep(0.04, 0.45, vL.r); light = mix(light, vec3(0.62, 0.72, 0.90) * (0.30 + 0.70 * vL.r) * (0.86 + 0.14 * N.y) + vec3(0.20, 0.23, 0.08) * max(-N.y * 0.5 + 0.5, 0.0) * vL.r + uSunC * sun * 1.15, wk); alb = mix(alb, AWAKE, wk); }
+      if (wk > 0.0) { float sun = max(dot(N, uSun), 0.0) * smoothstep(0.04, 0.45, vL.r); light = mix(light, vec3(0.88, 0.76, 0.78) * (0.30 + 0.70 * vL.r) * (0.86 + 0.14 * N.y) + vec3(0.20, 0.23, 0.08) * max(-N.y * 0.5 + 0.5, 0.0) * vL.r + uSunC * sun * 1.15, wk); alb = mix(alb, AWAKE, wk); }
     #else
       vec3 light = uAmb * (0.16 + 0.84 * vL.r) * (0.92 + 0.10 * N.y) + uMoon * vL.g + uLampC * vL.b * uWarm * 1.15 + uAmb * uWarm * 0.8 * vL.r + uLampC * uWarm * 0.26 * (0.35 + 0.65 * vL.r);
     #endif
     light += uLanC * fall * hl * hl * (0.45 + 0.55 * vL.r); vec3 c = alb * light;
     if (gloss > 0.01) { vec3 m = reflect(-E, N); float s = max(dot(m, d / r), 0.0); c += (uLanC * fall * 0.6 * pow(s, 26.0) + uMoon * vL.g * 0.25 * pow(1.0 - abs(side), 3.0) + uLampC * uWarm * vL.b * 0.12 * pow(max(m.y, 0.0), 6.0)) * gloss * (alb * 0.7 + 0.3); }
     #ifdef OUT
-      if (wk > 0.0) { float pane = smoothstep(0.10, 0.03, max(alb.r, alb.g) / 1.4) * step(alb.r * 1.15, alb.b) * step(abs(N.y), 0.3); c = mix(c, mix(vec3(0.16, 0.36, 0.56), vec3(0.62, 0.82, 0.95), smoothstep(-0.2, 0.7, reflect(-E, N).y)), pane * wk * 0.72); } // a dark room behind the glass: by day the sky lies in it
+      if (wk > 0.0) { float pane = smoothstep(0.10, 0.03, max(alb.r, alb.g) / 1.4) * step(alb.r * 1.15, alb.b) * step(abs(N.y), 0.3); vec3 sky = mix(vec3(0.16, 0.36, 0.56), vec3(0.62, 0.82, 0.95), smoothstep(-0.2, 0.7, reflect(-E, N).y)); c = mix(c, mix(sky, HOME * 1.1, 0.8 * step(dot(N, uSun), 0.05)), pane * wk * 0.72); } // a dark room behind the glass: by day the sky lies in it
     #endif
     gl_FragColor = vec4(skFog(c, vW), 1.0);
   }
@@ -186,7 +186,7 @@ export async function createHouse({ w, look, C }) {
     turnDoors(dt, me, sound); U.uLan.value.set(lan.x, lan.y, lan.z, lan.power);
     for (const o of rooms) o.visible = SEES.has(o.userData.zone); for (const o of garden) o.visible = SEES.has('out'); for (const o of loose) if (o.userData.on !== undefined) o.visible = o.userData.on && SEES.has(o.userData.zone);
     // mist over the lawn, and what somebody blew
-    mist.start(); const still = 1 - (hall.awake || 0); if (SEES.has('out') && still > 0.01) for (const m of fog) { const x = m.x + sin(T * m.v * 0.5 + m.p) * 4, z = m.z + cos(T * m.v * 0.37 + m.p) * 3; if (z < -5 && abs(x) < 17) continue; mist.add(x, 0.7, z, m.r, [0.50, 0.60, 0.68], (0.20 + 0.06 * sin(T * 0.3 + m.p)) * still); } for (let i = 0; i < 3; i++) if (SEES.has('out')) mist.add(POND.x + sin(T * 0.2 + i * 2) * 3, 0.55, POND.z + cos(T * 0.17 + i * 2.2) * 3, 3.4, [0.44, 0.62, 0.60], 0.24 * still);
+    mist.start(); const still = (1 - (hall.awake || 0)) ** 2; if (SEES.has('out') && still > 0.01) for (const m of fog) { const x = m.x + sin(T * m.v * 0.5 + m.p) * 4, z = m.z + cos(T * m.v * 0.37 + m.p) * 3; if (z < -5 && abs(x) < 17) continue; mist.add(x, 0.7, z, m.r, [0.50, 0.60, 0.68], (0.20 + 0.06 * sin(T * 0.3 + m.p)) * still); } for (let i = 0; i < 3; i++) if (SEES.has('out')) mist.add(POND.x + sin(T * 0.2 + i * 2) * 3, 0.55, POND.z + cos(T * 0.17 + i * 2.2) * 3, 3.4, [0.44, 0.62, 0.60], 0.24 * still);
     for (let i = puffs.length - 1; i >= 0; i--) { const q = puffs[i]; q.t += dt; if (q.t > q.life) { puffs.splice(i, 1); continue; } const u = q.t / q.life; mist.add(q.x + q.vx * q.t, q.y + q.vy * q.t, q.z + q.vz * q.t, q.r * (0.5 + 0.8 * u), q.c, q.a * sin(PI * min(1, u * 1.15 + 0.02))); } mist.end();
   }
   const STAR = STONES.map(([x, z]) => ({ x, y: top(x, z) + 1.04, z }));

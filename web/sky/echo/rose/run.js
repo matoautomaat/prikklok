@@ -78,12 +78,12 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
   async function show(which, guest = false) { if (due || scene || gone) return; due = true; try { await films(which, guest); } finally { due = false; } }
   async function films(which, guest) {
     const list = which === 'all' ? reel() /* the truth, she changes, the forest changes */ : [which], l = []; for (const k of list) { const o = await come(k); if (o) l.push([k, o]); } if (list.includes('film2')) await come('forest'); await come('sound'); if (gone || scene) return;
-    let began = false; const film_ = async () => {
+    const painted = l.find(q => q[0] === 'film2')?.[1]; let began = false, there = PLACES.you; const film_ = async () => {
       began = true; scene = true; talk.stop(); parts.ride?.stop?.(); parts.pack?.aside?.(); parts.carry?.drop?.(true); night.awake(); stands(PLACES.meadow, 0); X.audio?.hush?.(true, 'rose');
-      try { for (const [k, o] of l) { if (gone || !scene) break; film = o; if (k !== 'film2') P.forest?.setAwake(0); await new Promise(done => { try { o.play(done, { first: which === 'all' && !guest && state().n < 2, guest }); } catch (e) { console.warn('sky: rose ' + k, e?.message); done('end'); } }); film = null; } } finally { over(); }
+      try { for (const [k, o] of l) { if (gone || !scene) break; film = o; if (k !== 'film2') P.forest?.setAwake(0); await new Promise(done => { try { o.play(done, { first: which === 'all' && !guest && state().n < 2, guest }); } catch (e) { console.warn('sky: rose ' + k, e?.message); done('end'); } }); film = null; } } finally { if (painted?.video && !painted.page) there = PLACES.first; /* its last picture: over the pond, the low sun at the left */ over(); }
     };
     for (let i = 0; i < 200 && !began && !gone; i++) { land(PLACES.you); /* before it: during a scene nobody can be put elsewhere */ await X.show(film_, LONG); if (!began) await nap(.2); } // you were just petting somebody: the films wait for that, they are not lost
-    if (!gone) { land(PLACES.you); K.note('awake', 'heart', 5200); }
+    if (!gone) { land(there, there.yaw); K.note('awake', 'heart', 5200); }
   }
   function over() { if (!scene) return; const f = film; film = null; f?.stop?.(); scene = false; k = awakeAt(max(state().until, friend()), now()); P.forest?.setAwake(k); /* also after a skip: the land as it is now, at once */ X.audio?.hush?.(false, 'rose'); P.sound?.stop(!!f); /* told to its end: the last tone rings on */ for (const q of ['film3', 'film1', 'film2']) part(q, false); }
   // ------------------------------------------------------------ the day: how awake the land is, for you or for a friend who is here with you
