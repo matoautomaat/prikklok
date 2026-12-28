@@ -95,15 +95,16 @@ class Smith:
         return s.put(name, stuff, hi, (v, g), **{'uv': u if same else u[:, ::-1], 'far': far, **k})
     @staticmethod
     def out(V, F): c = V[F].mean(1)-V.mean(0); n = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]); q = V-V.mean(0); return (V, F) if (np.cross(q[F[:, 0]], q[F[:, 1]])*q[F[:, 2]]).sum() > 0 else (V, F[:, ::-1])
-    def cloth(s, name, stuff, f, n=(40, 60), tris=350, hem=None, folds=None, detail=None, sim=None, turn=False, **k):
+    def cloth(s, name, stuff, f, n=(40, 60), tris=350, hem=None, folds=None, detail=None, sim=None, turn=False, holes=None, **k):
         """f(u, v) -> places (n x 3), u across, v from top to bottom, both 0..1. hem(u) -> 0..1: how far down the sheet goes there (torn teeth).
         One side is drawn in the game: a sheet that goes round looks outward by itself, for a flat one that comes out dark take turn=True.
-        folds(u, v) -> pushed along its direction. sim = dict(pin=f(u, v) -> 0..1 held, hit=[Solid or piece name], frames=45, wind=(x, y, z), stiff=1.)"""
+        holes(u, v) -> True where a moth has been. folds(u, v) -> pushed along its direction. sim = dict(pin=f(u, v) -> 0..1 held, hit=[Solid or piece name], frames=45, wind=(x, y, z), stiff=1.)"""
         u, v = np.meshgrid(np.linspace(0, 1, n[0]), np.linspace(0, 1, n[1]), indexing='ij'); u, v0 = u.ravel(), v.ravel(); v = v0*(hem(u) if hem else 1); V = arr(f(u, v)); i, j = np.meshgrid(np.arange(n[0]-1), np.arange(n[1]-1), indexing='ij'); a = (i*n[1]+j).ravel(); F = np.c_[a, a+1, a+n[1]+1, a+n[1]]; F = F[:, ::-1] if turn else F
         if folds is not None: V = V+normals(V, F)*folds(u, v)[:, None]
         q = (normals(V, F)*(V-V.mean(0))*[1, 0, 1]).sum(1).mean()/np.ptp(V, axis=0).max()
         if abs(q) > .08 and q < 0: F = F[:, ::-1]                                             # a sheet round a body looks outward, whatever way f runs
         if sim is not None: V = s.drape(V, F, sim['pin'](u, v0), **{q: w for q, w in sim.items() if q != 'pin'})
+        if holes is not None: F = F[~np.asarray(holes(u[F].mean(1), v0[F].mean(1)), bool)]; i, j = np.unique(F, return_inverse=True); V, F = V[i], j.reshape(F.shape)
         o = mesh('sheet', V, F); m = o.modifiers.new('s', 'SUBSURF'); m.levels = 1; W, T = points(o); drop(o)
         if detail is not None: W = W+normals(W, T)*detail(W, normals(W, T))[:, None]
         return s.put(name, stuff, (W, T), s.light(W, T, tris), **k)

@@ -36,7 +36,7 @@ Lens is `fov` in degrees at 844x390, from first to last picture; distance in met
 | 13 her eyes, the pattern goes dark | 2.3 | 11.5 to 9.9 | 2.35 | `lit` .18 to .02 |
 | 14 a drop on her wing: hand-over to the next film | 2.6 | 13 to 7.4 | 1.6 | night, `lit` .02 |
 
-Real wings (`web/sky/echo/change/wings.js`: `X.wings.put(open, beat, t, { on, glow, by })`, `spot(x, y, low, side)` is where a place of the drawing is just now) need room: her wings reach 2.35 m, so the lens stands wider than for her alone.
+Real wings (`wings.js`: `X.wings.put(open, beat, t, { on, glow, by })`, `spot(x, y, low, side)` is where a place of the drawing is just now) need room: her wings reach 2.35 m, so the lens stands wider than for her alone.
 Last pose: about 2/3 of the picture height, weight on one leg, other knee up, hip turned, chin up, one hand high.
 
 ## Traps
