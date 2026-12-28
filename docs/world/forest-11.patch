@@ -1,0 +1,114 @@
+From 4d3c01256f6e6d90c2b59489d24bc3dbc141cf33 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 06:55:19 +0000
+Subject: [PATCH] The awake forest draws less: flower beds in smaller plots,
+ far trees of the grove in a simpler form (138,597 to 123,234 triangles in the
+ fullest view, tier low)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01S2rYGN1xBsrpKtvD9LYa4D
+---
+ web/sky/early.js            |  2 +-
+ web/sky/echo/awake/awake.js | 10 +++++-----
+ web/sky/echo/haunt_house.js | 15 ++++++++-------
+ web/sky/release.txt         |  2 +-
+ 4 files changed, 15 insertions(+), 14 deletions(-)
+
+diff --git a/web/sky/early.js b/web/sky/early.js
+index 07a1a480c..ca88ae902 100644
+--- a/web/sky/early.js
++++ b/web/sky/early.js
+@@ -15,7 +15,7 @@ const SCRIPTS = /* LIST */ {
+   bellwater: 'places/bellwater.js places/turtle.js places/rim.js places/rim_table.js places/bellspire.js echo/bellwater.js combat/lair.js combat/profile_open.js combat/profile_ground.js combat/profile_path.js combat/rules.js combat/rt_space.js combat/rt_target.js combat/rt_assist.js combat/rt_hits.js combat/rt_nature.js combat/rt_habits.js combat/rt_kits.js combat/rt_walk.js combat/rt_brain.js combat/rt_wilds.js combat/rt_croaker.js combat/rt_autumn.js combat/rt_waters.js combat/rt_plough.js combat/rt_unbowed.js combat/rt_bellhart.js combat/rt_peril.js combat/rt_mountain.js combat/rt_ashyoke.js combat/rt_slagherd.js combat/rt_uninvited.js combat/rt_empress.js combat/rt_rhythm.js combat/rt_skerrok.js combat/rt_keen.js combat/rt_herd.js combat/rt_gap.js combat/rt_spells.js combat/rt_skills.js combat/rt_magic.js combat/rt_more.js combat/rt_does_two.js combat/rt_does_mirror.js combat/rt_wand.js combat/rt_does_thunder.js combat/rt_does_hound.js combat/rt_does_sky.js combat/rt_aloft.js combat/rt_does_courier.js combat/rt_broad.js combat/rt_does_hotlines.js combat/rt_does_palms.js combat/rt_does_starless.js combat/rt_does_altar.js combat/rt_added.js combat/rt_finale.js combat/rt_full.js combat/rt_joints.js combat/rt_tricks.js combat/rt_beat.js combat/rt_wrath.js combat/rt_threats.js combat/rt_sight.js combat/rt_back.js combat/rt_guests.js combat/rt_plain.js combat/rt_strike.js combat/rt_carry.js combat/rt_hero.js combat/rt_evade.js combat/rt_reach.js combat/rt_shared.js combat/rt_fell.js combat/rt_brink.js combat/rt_rim.js echo/rules/keep_places.js combat/profile_version.js echo/rules/tale_foes.js echo/bellwater/build.js echo/cells.js echo/lighter.js echo/covered.js echo/beasts/bellhart_bells.js echo/beasts/croaker_throat.js echo/beasts/plough_bristles.js echo/bellwater/wilds.js combat/entrance_lands.js echo/beasts/_move.js echo/bellwater/spire.js echo/bellwater/spire_build.js echo/folk.js echo/folk_draw.js echo/tales/smile.js echo/tales/mouth.js echo/crowd_pack.js echo/folk_dragon.js echo/folk_moves.js echo/tales/loose.js echo/rules/tales.js echo/rules/snow.js echo/travel.js echo/turtles.js echo/turtle_body.js echo/turtle_voice.js echo/homeshell.js echo/turtle_pass.js echo/park/skyline.js echo/berth.js echo/ship.js echo/harbour.js echo/houses.js echo/bands_show.js echo/quest_sign.js echo/stone_far.js echo/stone_swim.js echo/stone_turtles.js echo/turtle_looks.js echo/stone_body.js echo/turtle_birds.js echo/turtle_forest.js echo/stone_leaves.js',
+   skerry: 'places/skerry.js places/turtle.js places/rim.js places/rim_table.js combat/rt_skerrok.js combat/rt_space.js combat/rt_target.js combat/rt_hits.js combat/rt_nature.js combat/rt_habits.js combat/rt_kits.js combat/rt_walk.js combat/rt_brain.js combat/rt_wilds.js combat/rt_croaker.js combat/rt_autumn.js combat/rt_waters.js combat/rt_plough.js combat/rt_unbowed.js combat/rt_bellhart.js combat/rt_peril.js combat/rt_mountain.js combat/rt_ashyoke.js combat/rt_slagherd.js combat/rt_uninvited.js combat/rt_empress.js combat/rt_rhythm.js combat/rt_keen.js combat/rt_herd.js combat/rt_gap.js combat/rt_spells.js combat/rt_skills.js combat/rt_magic.js combat/rt_more.js combat/rt_does_two.js combat/rt_does_mirror.js combat/rt_wand.js combat/rt_does_thunder.js combat/rt_does_hound.js combat/rt_does_sky.js combat/rt_aloft.js combat/rt_does_courier.js combat/rt_broad.js combat/rt_does_hotlines.js combat/rt_does_palms.js combat/rt_does_starless.js combat/rt_does_altar.js combat/rt_added.js combat/rt_finale.js combat/rt_full.js combat/rt_joints.js combat/rt_tricks.js combat/rt_beat.js combat/rt_wrath.js places/skerry_beach.js places/skerry_bay.js echo/skerry.js combat/lair.js combat/profile_open.js combat/profile_ground.js combat/profile_path.js combat/rules.js combat/rt_assist.js combat/rt_threats.js combat/rt_sight.js combat/rt_back.js combat/rt_guests.js combat/rt_plain.js combat/rt_strike.js combat/rt_carry.js combat/rt_hero.js combat/rt_evade.js combat/rt_reach.js combat/rt_shared.js combat/rt_fell.js combat/rt_brink.js combat/rt_rim.js echo/rules/keep_places.js combat/profile_version.js echo/rules/tale_foes.js echo/skerry/build.js echo/cells.js echo/lighter.js echo/covered.js combat/entrance_lands.js echo/beasts/_move.js echo/folk.js echo/folk_draw.js echo/tales/smile.js echo/tales/mouth.js echo/crowd_pack.js echo/folk_dragon.js echo/folk_moves.js echo/tales/loose.js echo/rules/snow.js echo/snow/texts.js echo/rules/tales.js echo/beach.js echo/beach/sea.js echo/beach/sign.js echo/travel.js echo/turtles.js echo/turtle_body.js echo/turtle_voice.js echo/homeshell.js echo/turtle_pass.js echo/park/skyline.js echo/berth.js echo/ship.js echo/harbour.js echo/houses.js echo/bands_show.js echo/quest_sign.js echo/stone_far.js echo/stone_swim.js',
+ } /* END */;
+-export const STAMP = '0264a3b7c37e'; // of this release: files.mjs writes it, echo/release.js holds it against release.txt
++export const STAMP = 'ffe207679d82'; // of this release: files.mjs writes it, echo/release.js holds it against release.txt
+ const HOME = 'isles', here = p => new URL(p, import.meta.url).href;
+ 
+ // the files of assets/ before the first picture. all: whatever you see first; tier: which size of the pictures
+diff --git a/web/sky/echo/awake/awake.js b/web/sky/echo/awake/awake.js
+index d5913d46e..8ece7d94b 100644
+--- a/web/sky/echo/awake/awake.js
++++ b/web/sky/echo/awake/awake.js
+@@ -74,8 +74,8 @@ export function createAwake({ w, look, C, H }) {
+   const free = (x, z) => !inBrook(x, z) && !atRocks(x, z) && land.sd(x, z) < -.7 && !inHouse(x, z) && road(x, z) > .25 && wet(x, z) > .3;
+ 
+   // ------------------------------------------------------------ all flat pictures: one draw
+-  const CELL = 9, cells = new Map();
+-  function put(name, x, y, z, size, way, { wide = 1, light = 1, sway = 1, side = 1, id = R() } = {}) { const key = floor(x / CELL) + ',' + floor(z / CELL); if (way > 7.9 && way < 8.1 || way > 8.9) light *= .5 + .5 * lit(x, z); let c = cells.get(key); if (!c) cells.set(key, c = { x: (floor(x / CELL) + .5) * CELL, z: (floor(z / CELL) + .5) * CELL, l: [], up: 1 }); const [u, v] = at(CELLS[name]); c.up = max(c.up, y + size); c.l.push([x, y, z, size, u, v, id, way, wide, light, sway, side]); }
++  const CELL = 4.5, HALF = CELL * .7072, cells = new Map(); // small plots: whatever lies beside the picture, or so far that it is gone, is not drawn
++  function put(name, x, y, z, size, way, { wide = 1, light = 1, sway = 1, side = 1, id = R() } = {}) { const kind = way > 8.9 ? 'near' : way > 8.6 ? 'hang' : 'rest', key = kind + floor(x / CELL) + ',' + floor(z / CELL); if (way > 7.9 && way < 8.1 || way > 8.9) light *= .5 + .5 * lit(x, z); let c = cells.get(key); if (!c) cells.set(key, c = { x: (floor(x / CELL) + .5) * CELL, z: (floor(z / CELL) + .5) * CELL, l: [], up: 1, kind }); const [u, v] = at(CELLS[name]); c.up = max(c.up, y + size); c.l.push([x, y, z, size, u, v, id, way, wide, light, sway, side]); }
+   function sow() {
+     const thick = low ? 3.3 : high ? 7 : 3.6, box = [-70, 70, -58, 54], step = 1 / sqrt(thick);
+     for (let z = box[2]; z < box[3]; z += step) for (let x = box[0]; x < box[1]; x += step) { // the fields
+@@ -110,15 +110,15 @@ export function createAwake({ w, look, C, H }) {
+     for (let i = 0; i < (low ? 14 : 24); i++) { const near = i % 2, a = R() * 6.283, r = near ? rr(6, 11) : rr(12, 34), x = (near ? POND.x : 0) + cos(a) * r, z = (near ? POND.z : 6) + sin(a) * r, id = R(); if (inHouse(x, z, 3)) continue; for (const side of [-1, 1]) put(i % 3 ? 'wing' : 'wing2', x, max(0, top(x, z)) + rr(.8, 1) * 1.1, z, .3, 7, { side, id, light: 1.1 }); }
+     for (let i = 0; i < 9; i++) put('koi', POND.x + [0, -2.4, 2.2][i % 3], POND.y - .05 - .008 * i, POND.z + [0, 1.6, -1.8][i % 3], rr(.8, 1.2), 6, { sway: i % 3 ? rr(.9, 1.8) : rr(2.2, 3.9), side: i % 2 ? 1 : -1 });
+     for (let i = 0; i < (low ? 34 : 70); i++) put('rose', rr(-11, 11), rr(0, 6.5), rr(-11, 11), rr(.05, .085), 5, { light: 1.25 }); for (const c of cells.values()) for (const q of c.l) if (q[7] === 5) c.all = true; // petals: always there, round the lens
+-    let n = 0; for (const c of cells.values()) n += c.l.length; if (FLOWERS.length < 4) for (const c of [...cells.values()].sort((a, b) => b.l.length - a.l.length).slice(0, 40).filter((c, i) => i % 5 === 0)) FLOWERS.push([c.x, c.z]); /* the bees (rose/sound.js) */ return n;
++    let n = 0; for (const c of cells.values()) n += c.l.length; if (FLOWERS.length < 4) for (const c of [...cells.values()].sort((a, b) => b.l.length - a.l.length).slice(0, 60)) if (FLOWERS.length < 10 && FLOWERS.every(([x, z]) => hypot(c.x - x, c.z - z) > 9)) FLOWERS.push([c.x, c.z]); /* the bees (rose/sound.js) */ return n;
+   }
+   let A, B, D, list = [], sum = -1; const ball = new THREE.Sphere(), LENS = new THREE.Frustum(), M = new THREE.Matrix4();
+   const TREE = [], HUE = []; let seen = ''; // the crowns: only those in the picture are drawn
+   function trees() { let key = '', n = 0; for (let i = 0; i < WOOD.length; i++) { const [x, y, z, , s] = WOOD[i]; ball.center.set(x, y, z); ball.radius = 5 * s; let on = 1; for (let j = 0; j < 5 && on; j++) if (LENS.planes[j].distanceToPoint(ball.center) < -ball.radius) on = 0; key += on; } if (key === seen) return; seen = key; for (let i = 0; i < WOOD.length; i++) if (key[i] === '1') { crowns.setMatrixAt(n, TREE[i]); crowns.setColorAt(n++, HUE[i]); } crowns.count = n; crowns.instanceMatrix.needsUpdate = crowns.instanceColor.needsUpdate = true; }
+   function cull(cam) {
+     LENS.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); trees(); const e = cam.position, far = uni.uFar.value; let h = 7, n = 0;
+-    for (let i = 0; i < list.length; i++) { const c = list[i], d = hypot(c.x - e.x, c.z - e.z); ball.center.set(c.x, c.up / 2, c.z); ball.radius = 7.2 + c.up / 2 + d * .1; let on = c.all || d < (c.up > 3.2 ? 200 : far + 7) ? 1 : 0; if (!c.all) for (let j = 0; j < 5 && on; j++) if (LENS.planes[j].distanceToPoint(ball.center) < -ball.radius) on = 0; if (on !== c.on) { c.on = on; h = -1; } }
+-    if (h > 0) return; for (const c of list) if (c.on) for (const q of c.l) { A.array.set(q.slice(0, 4), n * 4); B.array.set(q.slice(4, 8), n * 4); D.array.set(q.slice(8, 12), n * 4); n++; } flowers.geometry.instanceCount = n; A.needsUpdate = B.needsUpdate = D.needsUpdate = true;
++    for (let i = 0; i < list.length; i++) { const c = list[i], d = hypot(c.x - e.x, c.z - e.z); ball.center.set(c.x, c.up / 2, c.z); ball.radius = HALF + (c.kind === 'rest' ? 3 : 1) + c.up / 2 + d * .08; let on = c.all || d < (c.kind === 'near' ? far + HALF : c.kind === 'hang' ? far * 1.6 + HALF : c.up > 3.2 ? 200 : far + 7) ? 1 : 0; if (!c.all) for (let j = 0; j < 5 && on; j++) if (LENS.planes[j].distanceToPoint(ball.center) < -ball.radius) on = 0; if (on !== c.on) { c.on = on; h = -1; } }
++    if (h > 0) return; for (const c of list) if (c.on) { c.p ||= [0, 4, 8].map(k => Float32Array.from(c.l.flatMap(q => q.slice(k, k + 4)))); A.array.set(c.p[0], n * 4); B.array.set(c.p[1], n * 4); D.array.set(c.p[2], n * 4); n += c.l.length; } flowers.geometry.instanceCount = n; for (const a of [A, B, D]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
+   }
+ 
+   // ------------------------------------------------------------ crowns on the bare trees: one form, one draw; every cluster of leaves is a card that looks at you (LEAF in nature.js)
+diff --git a/web/sky/echo/haunt_house.js b/web/sky/echo/haunt_house.js
+index 2cf9618da..fc4c52073 100644
+--- a/web/sky/echo/haunt_house.js
++++ b/web/sky/echo/haunt_house.js
+@@ -4,7 +4,7 @@
+ //   H.zone, H.sees (Set of what is drawn), H.doors, H.put(name, zone) -> a loose thing, H.halo(...), H.puff(...), H.dispose()
+ // The lamps are no real lamps: how open a spot lies, how much moon comes in and how much of the room's own lamps lie baked in the points (art/sky/haunt.py);
+ // the lantern you carry is one point in the shader. Only the rooms you can see through open doors are drawn.
+-import { createFront } from './before.js';
++import { createFront } from './before.js'; import { createThinner, request } from './thin.js';
+ import { createCover } from './haunt_cover.js';
+ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+ import { picture, once, sheet, squeeze } from '../fetch.js';
+@@ -145,13 +145,14 @@ export async function createHouse({ w, look, C }) {
+     many('gate', WOOD, [{ x: GATE.x, y: 0, z: GATE.z }], 'out'), many('fence', WOOD, FENCE.map(f => ({ ...f, y: 0, yaw: 0 })), 'out'), many('stonelamp', WOOD, STONES.map(([x, z], i) => ({ x, y: top(x, z), z, yaw: i * 1.7 })), 'out', 0.75), many('signpost', WOOD, [{ x: SIGN.x, y: 0, z: SIGN.z, yaw: SIGN.yaw }], 'out', 0.4)];
+ 
+   // SPEED: a thousand triangles a tree, and most of the grove stands behind you: only the trees that may be in view. With a wide edge: the camera is that of the picture before
+-  const grove = garden.slice(1, 3).map(o => { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); return { o, all: o.instanceMatrix.array.slice(), sum: -1, balls: Array.from({ length: o.count }, (_, i) => { o.getMatrixAt(i, M); return g.boundingSphere.clone().applyMatrix4(M); }) }; }), LENS = new THREE.Frustum();
++  const grove = garden.slice(1, 3).map(o => { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); return { o, all: o.instanceMatrix.array.slice(), sum: '', far: null, balls: Array.from({ length: o.count }, (_, i) => { o.getMatrixAt(i, M); return g.boundingSphere.clone().applyMatrix4(M); }) }; }), LENS = new THREE.Frustum();
++  // a tree further on has a simpler form of itself (thin.js, made beside the game): half the triangles, its bark moves less than two dots of a phone. Until that is there, and on a strong computer, every tree is whole
++  let forms = null; if (look.tier !== 'high') { forms = createThinner(); Promise.all(grove.map(async g => { const k = Math.cbrt(Math.abs(M.fromArray(g.all).determinant())), l = await forms.ask(request(g.o.geometry, [.15, .25], { scale: k })), f = l[0]; if (!f || !forms) return; const s = new THREE.BufferGeometry(); for (const a in g.o.geometry.attributes) s.setAttribute(a, g.o.geometry.attributes[a]); s.setIndex(new THREE.BufferAttribute(f.idx, 1)); s.boundingSphere = g.o.geometry.boundingSphere; const o = dress(new THREE.InstancedMesh(s, g.o.material, g.balls.length), 'out'); o.name = g.o.name + ' far'; o.count = 0; o.boundingSphere = g.o.boundingSphere; o.updateMatrix(); own.push(o, s); group.add(o); garden.push(o); g.far = o; g.sum = ''; })).finally(() => { forms?.dispose(); forms = null; }); }
+   function thin(c) {
+-    LENS.setFromProjectionMatrix(M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
++    forms?.step([], .8); LENS.setFromProjectionMatrix(M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+     for (const g of grove) {
+-      let sum = 1; for (let i = 0; i < g.balls.length; i++) { const b = g.balls[i], far = 2 + b.center.distanceTo(c.position) * .12 + b.radius; let on = 1; for (let k = 0; k < 5 && on; k++) if (LENS.planes[k].distanceToPoint(b.center) < -far) on = 0; sum = sum * 2 + on; }
+-      if (sum === g.sum) continue; g.sum = sum; let n = 0; const A = g.o.instanceMatrix.array, l = g.balls.length; for (let i = 0; i < l; i++) if (Math.floor(sum / 2 ** (l - 1 - i)) % 2) { for (let k = 0; k < 16; k++) A[n * 16 + k] = g.all[i * 16 + k]; n++; }
+-      g.o.count = n; g.o.instanceMatrix.needsUpdate = true;
++      let sum = ''; for (let i = 0; i < g.balls.length; i++) { const b = g.balls[i], d = b.center.distanceTo(c.position), far = 2 + d * .12 + b.radius; let on = 1; for (let k = 0; k < 5 && on; k++) if (LENS.planes[k].distanceToPoint(b.center) < -far) on = 0; if (on && g.far && d > (g.sum[i] === '2' ? 14 : 15)) on = 2; sum += on; }
++      if (sum === g.sum) continue; g.sum = sum; for (const [o, kind] of [[g.o, '1'], [g.far, '2']]) { if (!o) continue; let n = 0; const A = o.instanceMatrix.array; for (let i = 0; i < sum.length; i++) if (sum[i] === kind) { for (let k = 0; k < 16; k++) A[n * 16 + k] = g.all[i * 16 + k]; n++; } o.count = n; o.instanceMatrix.needsUpdate = true; }
+     }
+   }
+ 
+@@ -192,6 +193,6 @@ export async function createHouse({ w, look, C }) {
+   const STAR = STONES.map(([x, z]) => ({ x, y: top(x, z) + 1.04, z }));
+   return { group, geo, info, cover, U, O, IN, LOOSE, OUT, doors: byId, list: doors, rooms, put, many, halos, WARMC, stones: STAR, top, get zone() { return zone; }, sees: SEES, warm: hall.warm, dim: hall.dim, set awake(v) { hall.awake = v; }, get awake() { return hall.awake || 0; }, update,
+     puff(x, y, z, n = 5, c = [0.40, 0.48, 0.64], a = 0.26, r = 0.8) { for (let i = 0; i < n && puffs.length < 12; i++) puffs.push({ x, y, z, vx: (Math.random() - 0.5) * 0.9, vy: 0.15 + Math.random() * 0.4, vz: (Math.random() - 0.5) * 0.9, r: r * (0.7 + Math.random() * 0.6), a, c, t: 0, life: 1.4 + Math.random() }); },
+-    dispose() { group.removeFromParent(); for (const d of doors) d.solid.away(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose?.(); map.dispose(); } };
++    dispose() { forms?.dispose(); forms = null; group.removeFromParent(); for (const d of doors) d.solid.away(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose?.(); map.dispose(); } };
+ }
+ export const SIGN = { x: 3.4, z: 26.2, yaw: 0.25 }; void CANDLES;
+diff --git a/web/sky/release.txt b/web/sky/release.txt
+index 5c09b8662..9ceb89187 100644
+--- a/web/sky/release.txt
++++ b/web/sky/release.txt
+@@ -1 +1 @@
+-0264a3b7c37e
++ffe207679d82
+-- 
+2.43.0
+
