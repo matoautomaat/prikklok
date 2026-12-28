@@ -37,17 +37,19 @@ import s14 from '../../web/sky/combat/sound_more_starless.js';
 import s13 from '../../web/sky/combat/sound_more_palms.js';
 import s12 from '../../web/sky/combat/sound_more_hotlines.js';
 import s11 from '../../web/sky/combat/sound_more_courier.js';
+import firedragon from '../../web/sky/combat/view_firedragon.js';
+import s15 from '../../web/sky/combat/sound_more_firedragon.js';
 import hound from '../../web/sky/combat/view_more_hound.js';
 import { POSE, LASTING } from '../../web/sky/combat/spell_pose.js';
 
-const LIST = [1, 8, 9, 15, 16, 19, 20, 21, 23, 25, 28, 29, 33, 37, 38, 39, 40, 41, 42, 43, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 64, 65];
+const LIST = [1, 8, 9, 15, 16, 19, 20, 21, 23, 25, 28, 29, 33, 37, 38, 39, 40, 41, 42, 43, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 64, 65, 66];
 test('each of the spells has a picture (some a second one), a sound and a movement of the body', () => {
-  assert.deepEqual([...new Set([one, two, three, four, great, five, long, air, first, heart, ride, river, mirror, sky, hound, thunder, courier, hotlines, palms, starless, altar].flatMap(s => s.ids))].sort((a, b) => a - b), LIST);
+  assert.deepEqual([...new Set([one, two, three, four, great, five, long, air, first, heart, ride, river, mirror, sky, hound, thunder, courier, hotlines, palms, starless, altar, firedragon].flatMap(s => s.ids))].sort((a, b) => a - b), LIST);
   assert.equal(OWN.size, LIST.length);
   const bare = []; for (const id of LIST) { assert.ok(HEARD.has(id) || id === 1, 'sound ' + id); if (!POSE[id]) bare.push(id); }
   assert.ok(bare.length <= LASTING.length, 'no movement: ' + bare);
 });
-for (const [name, set] of Object.entries({ one: s1, two: s2, three: s3, four: s4, five: s5, great: s6, air: s7, river: s8, mirror: s9, sky: s10, courier: s11, hotlines: s12, palms: s13, starless: s14 })) test('the sounds of file ' + name + ' are whole, short enough and not too loud', () => {
+for (const [name, set] of Object.entries({ one: s1, two: s2, three: s3, four: s4, five: s5, great: s6, air: s7, river: s8, mirror: s9, sky: s10, courier: s11, hotlines: s12, palms: s13, starless: s14, firedragon: s15 })) test('the sounds of file ' + name + ' are whole, short enough and not too loud', () => {
   for (const id in set.make) for (const key in set.make[id]) {
     const d = set.make[id][key](); let top = 0, sum = 0; for (const v of d) { assert.ok(Number.isFinite(v), id + ' ' + key); top = Math.max(top, Math.abs(v)); sum += v; }
     assert.ok(top > .05 && top <= 1, `${id} ${key} peak ${top}`); assert.ok(d.length < 32000 * 6, `${id} ${key} ${d.length / 32000} s`); assert.ok(Math.abs(sum / d.length) < .05, `${id} ${key} leans ${sum / d.length}`);
