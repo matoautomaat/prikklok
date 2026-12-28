@@ -9,6 +9,8 @@ export function mend(S, g) {
       const to = wide + (r - wide) * .22; o.multiplyScalar(((to - r) * k + r) / r - 1); p.setXYZ(i, p.getX(i) + o.x, p.getY(i) + o.y, p.getZ(i) + o.z); moved++; } }
   { // the short layer of her cape ends in a sharp point at both sides, level with her hands: bring it in and round it
     const arm = ['far', 'fal', 'har', 'hal'].map(n => S.I[n]); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), X = Math.abs(x), k = soft(.86, .93, y) * (1 - soft(1.03, 1.13, y)); if (X < .245 || X > .33 || z > -.055 || k <= 0) continue; let w = 0, all = 0; for (let c = 0; c < 4; c++) { const v = sw.array[i * 4 + c]; all += v; if (arm.includes(si.array[i * 4 + c])) w += v; } if (w > .5 * all) continue; const u = X - .245, to = .245 + .034 * (1 - Math.exp(-u / .034)); p.setX(i, Math.sign(x) * (X + (to - X) * k)); p.setY(i, y + .020 * k * soft(.262, .305, X) * soft(1.04, .985, y)); moved++; } }
+  { // the knot where her braid begins: smaller, so that it runs on into the plait
+    const part = g.attributes.aPart, ax = y => .083 - .010 * soft(1.36, 1.28, y); for (let i = 0; i < p.count; i++) { if (Math.abs(part.getX(i) - 2) > .4) continue; const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .36 * soft(1.25, 1.32, y) * (1 - soft(1.385, 1.43, y)) * soft(-.03, .03, z) * soft(.015, .04, x); if (k <= 0) continue; p.setX(i, x + (ax(y) - x) * k); p.setZ(i, z + ((y > 1.34 ? .058 : .088) - z) * k * .8); moved++; } }
   p.needsUpdate = true; return moved;
 }
 const MID = [.13938, 1.60392, -.11333], WAY = [.54282, .81822, -.18939]; // where the pin of the game sits in her hair, and which way it points
