@@ -34,7 +34,7 @@ export function hornedGate(C, K) {
   for (const [x, z, r] of FLOORS) K.cyl(x, 0, z, r, { look: 'none', h: 2.6 });
   const wall = (x, z, yaw, half, thick, o = {}) => K.box(x, TOP, z, half, thick, { look: 'none', h: TOP + .4, yaw, turns: true, ...o });
   for (const [x, z, yaw, k] of FENCE) wall(x, z, yaw, 1.5 * k, .3);
-  for (const [x, z, yaw, k] of STAKES) K.box(x, 1.45, z, 1.5 * k + .1, .16, { look: 'none', h: 4, yaw, turns: true });
+  for (const [x, z, yaw, k] of STAKES) K.box(x, 1.45, z, Math.max(WALL, 1.5 * k + .1) /* a shorter one is no wall in a fight */, .16, { look: 'none', h: 4, yaw, turns: true });
   for (const s of [-1, 1]) { const [x, z] = beside(s * 3.6, 0); K.box(x, TOP, z, .92, .8, { look: 'none', h: TOP + .4, yaw: YAW, turns: true }); wall(...beside(s * 4.01, 0), YAW, WALL, .3, { lens: false }); }
   for (const k in SOLID) for (const [x, z] of THINGS[k]) K.cyl(x, SOLID[k][1], z, SOLID[k][0], { look: 'none', h: SOLID[k][1] + .3 });
   for (const [x, z, yaw] of THINGS.platform) K.box(x, 3.3, z, 1.7, 1.6, { look: 'none', h: 3.6, yaw, turns: true });
