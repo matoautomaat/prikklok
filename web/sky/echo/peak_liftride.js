@@ -1,6 +1,7 @@
 // WOLKENTUIN, the dark mountain: THE RIDE in the chain lift beside the long road. You stand in the bowl, the chains take it up and out over the lava, a cloud, and it comes down at the other
 // end. Three and a half seconds; whoever pulls the stick or jumps is there at once. Page only: no rule, no save and no friend knows about it.
 //   const L = createLiftRide({ p, lift, hop, play })      hop(q): there on a cloud, a promise (echo/peak.js: ride)
+//   L.mates([{ x, y, z }]) every picture: a friend who rides takes the bowl along on your screen too
 //   L.go('up' | 'down')      L.hands(r) every step while L.on      L.pose(at) every picture      L.stop()      L.bowls: where the two bowls hang now (peak_road_look.js draws them)
 const { min, max, hypot, sin, PI } = Math, ease = k => k * k * (3 - 2 * k), DT = 1 / 60;
 export const RIDE = { up: 1.7, down: 1.8, high: 6.2, edge: .1, free: .45, far: 30 }; // seconds up, seconds down, how high, the bottom of the bowl, so long the thumb that pressed the button does not count, metres: more than this at once was the cloud
@@ -10,6 +11,9 @@ const STAND = { name: 'bowl', look: 'stone', surf: null, gone: true /* only for 
 
 // where the bowl hangs: k 0 on its plate, 1 out over the lava
 export function hang(end, out, k) { const u = ease(max(0, min(1, k))), v = max(0, min(1, k * 1.45 - .45)); return { x: end.x + out[0] * v * v, y: (end.y || 0) + RIDE.high * u, z: end.z + out[1] * v * v }; }
+
+// how far a friend is on his ride from this end: 0 he is not in the air there
+export function along(end, out, m) { if (!(m.y - (end.y || 0) > .3) || hypot(m.x - end.x, m.z - end.z) > 14) return 0; let best = 0, d = 1.3; for (let k = .1; k <= 1.001; k += .05) { const q = hang(end, out, k), e = hypot(q.x - m.x, q.y + RIDE.edge - m.y, q.z - m.z); if (e < d) { d = e; best = k; } } return best; }
 
 export function createLiftRide({ p, lift, hop, play }) {
   const bowls = { low: { x: lift.low.x, y: 0, z: lift.low.z, turn: 0 }, high: { x: lift.high.x, y: 0, z: lift.high.z, turn: 0 } }; let R = null, run = 0;
@@ -22,6 +26,7 @@ export function createLiftRide({ p, lift, hop, play }) {
   }
   const there = () => hypot(p.x - lift[R.to].x, p.z - lift[R.to].z) < RIDE.far;
   return {
+    mates(l) { for (const n of ['low', 'high']) { if (R && n === (R.leg === 'up' || !R.there && R.leg === 'cloud' ? R.from : R.to)) continue; /* your own bowl */ home(n); const q = lift[n]; for (const m of l) { const k = along(q, OUT[n], m); if (k > 0) { Object.assign(bowls[n], { x: m.x, y: m.y - RIDE.edge, z: m.z }); break; } } } },
     bowls, get on() { return !!R; }, get leg() { return R?.leg || null; },
     go(way) { if (R) return false; const from = way === 'up' ? 'low' : 'high', q = lift[from]; R = { id: ++run, from, to: way === 'up' ? 'high' : 'low', leg: 'up', t: 0, since: 0, dx: p.x - q.x, dz: p.z - q.z, free: false, all: 0 }; play?.('hornleaf', { vol: .5, pitch: 1.1 }); return true; },
     hands(r = {}) {

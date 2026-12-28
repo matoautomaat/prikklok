@@ -34,7 +34,7 @@ for (const p of PARTIES) for (const w of p.who) w.with = tableOf(w, p.likes);
 const work_ = (id, cm, ...w) => ({ id, size: cm / 162, staff: true, tempo: 1, big: 1, gay: 0.3, with: w });
 const SERVERS = [['s1', 166], ['s2', 178]].map(q => work_(...q, 'tray', 'dish', 'plate', 'menu', 'bat', 'dish2', 'pile')), COOKS = [work_('s3', 174, 'wok', 'ladle', 'toss', 'noodles'), work_('s4', 180, 'knife', 'dough', 'dish', 'plate', 'bat')], MASTER = [work_('g07', 171, 'bat')], BARS = [work_('s5', 170, 'glass', 'towel', 'bottle', 'shaker', 'tea', 'juice', 'pile')];
 
-export async function createCrowd({ look, at, seats = [], food = () => {}, plan, yard = null, inn = null, kitchen = null, garden = null, t = null }) {
+export async function createCrowd({ w = null, look, at, seats = [], food = () => {}, plan, yard = null, inn = null, kitchen = null, garden = null, t = null }) {
   const out = seats.some(s => s.room === 'garden') ? [] : outSeats(plan, yard), chairs = [...seats, ...out].map(s => ({ ...s })), seat = new Map(chairs.map(s => [s.id, s])), { FLOOR, TABLE_H, SEAT_H, BAR, DOORS, KITCHEN } = plan;
   const B = await createBodies(look, [...PARTIES.flatMap(p => p.who), ...SERVERS, ...COOKS, ...BARS, ...MASTER]), all = B.all, held = new Set(), used = new Map(); let i0 = 0;
   const pause = () => new Promise(r => setTimeout(r, 12)); await pause(); const ground_ = groundOf(plan, yard, inn, garden, kitchen); await pause();
@@ -329,7 +329,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
 
   // ---------------------------------------------------------------- every picture
   const frustum = new THREE.Frustum(), M = new THREE.Matrix4(), ball = new THREE.Sphere(), eye = new THREE.Vector3(), e = { x: 0, y: 0, z: 0 }, ca = cos(at.yaw), sa = sin(at.yaw), folk = []; let hotT = 0, near = null, inKitchen = true;
-  const seen = (x, y, z, r) => { ball.center.set(at.x + x * ca + z * sa, at.y + y, at.z - x * sa + z * ca); ball.radius = r; return frustum.intersectsSphere(ball); };
+  const seen = (x, y, z, r) => { ball.center.set(at.x + x * ca + z * sa, at.y + y, at.z - x * sa + z * ca); ball.radius = r; return frustum.intersectsSphere(ball) && !w?.unseen?.walled(ball.center, .6, 1.1); }; // not behind the walls of the room you are in either (resto_rooms.js)
   const zone = (x, z) => { const r = plan.inRoom(x, z, 0.05); return r === 'kitchen' ? 'k' : r ? 'h' : x < plan.WALL_W && x > BAR.back[0] - 0.2 && z < 1.6 && z > BAR.back[1] - 0.2 ? 'h' : 'o'; };
   function update(dt, who_, cam, night = 0) {
     dt = min(dt, 0.1); way.step(0.35); B.light(night); if (cam) { cam.getWorldPosition(eye); frustum.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const x = eye.x - at.x, z = eye.z - at.z; e.x = x * ca - z * sa; e.y = eye.y - at.y; e.z = x * sa + z * ca; } if (who_) { const x = who_.x - at.x, z = who_.z - at.z; me.x = x * ca - z * sa; me.y = who_.y - at.y; me.z = x * sa + z * ca; } me.sits = !!body_?.sits; if (body_) { me.x = body_.x; me.z = body_.z; } // on your way to a chair and on it your body is not where your feet stopped
