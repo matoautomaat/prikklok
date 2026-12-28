@@ -92,7 +92,7 @@ By simulated touch in Chromium, low, 390x844 and 844x390, alone; the park games 
 | All park games | mended: Again with a friend who still looks at the result never reached him; the result is sent more than once, so a lost word does not give two winners; the score stands on a dark plate |
 | Fair: rings, lanterns, fish, noodles, buns, try-on | mended: no walking stick or jump button while you play, nobody asks "Want to play?" when you already do. For one person only, by design |
 
-The clock (`echo/games/clock.js`): alone, the older games and the plaza count seconds on the wall, not pictures. A race still takes fixed steps of 1/60 s and catches up, at most 0.25 s a picture (15 steps; five would be too few under 12 pictures a second). Under 4 pictures a second a game does slow down.
+The clock (`echo/games/clock.js`): alone, the older games and the plaza count seconds on the wall, not pictures. Under 4 pictures a second a game does slow down.
 
 ### The rides (looked at by touch, 844x390 and 390x844, tier low)
 All 14 seated rides of Disney Park and all 8 of the fair: get on, look round, the button for the view (three looks), turn the phone on the way, get off on firm ground. You cannot fall out of a ride. Good, but for these, now mended: "Walk" stayed under your thumb in a ride; from further off the lens went through the station roof when the coaster left; a friend sat in the air above the rails, because every phone runs its own rides. Now he has a real place on your screen: beside or behind you when you are in the same ride, else the nearest free one (`echo/fair_mates.js`), and in the park his vehicle goes where he is (`echo/park/mates.js`). In the fair a friend on the slow coaster is seen in a big train unless you ride the slow one yourself.
