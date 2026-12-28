@@ -35,7 +35,7 @@ export function create(K) {
     stop() { on = false; cb = null; }, kneel() { if (S?.body && !down && !fighting && !lent) kneel(); },
     update(dt) {
       if (gone) return; T += dt; const s = step(), here = hypot(me.x - g.x, me.z - g.z) < 90; if (s === STEP.boss || s === STEP.chair || lent) make();
-      if (on && !fighting) { if (s === STEP.chair) over('won'); /* it counted already */ else if (T - since > PATIENCE) { X.ui?.say?.(X.t?.('say.offline'), { icon: 'offline' }); over('lost'); } }
+      if (on && !fighting) { if (s === STEP.chair) over('won'); /* it counted already */ else if (lent) over('lost'); /* a friend was first: `Join in` stands there now */ else if (T - since > PATIENCE) { X.ui?.say?.(X.t?.('say.offline'), { icon: 'offline' }); over('lost'); } }
       if (!S) return;
       if (asks > 0 && (asks -= dt) <= 0) giantVoice(X.audio).under(ASKS, globalThis.document?.querySelector?.('.sky')?.lang === 'zh', 4);
       const F = X.parts?.combat?.tale?.F, she = fighting && F?.primary?.boss === ID ? F.primary : null; S.root.visible = here && !lent;

@@ -12,7 +12,8 @@ import { turn } from '../camera.js';
 import { Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
 
 export { FALLS };
-export const QUIET = 10, OUT = 2, NEW = 30; // NEW: this page was just opened and has not heard of any friend yet, that takes a while; seconds without anybody who fights: then the battle is over. OUT: everybody has fallen twice or has gone, nobody can come back
+export const QUIET = 10, OUT = 2, NEW = 30, HEARD = 12; // HEARD: the line to the friends is up for so long (they say every four seconds that they fight), then QUIET is enough for a new page too.
+// NEW: this page was just opened and has not heard of any friend yet, that takes a while; seconds without anybody who fights: then the battle is over. OUT: everybody has fallen twice or has gone, nobody can come back
 const SEEN = 3.2, LINE = { once: ['One more chance. After that you watch.', '还有一次机会，之后就只能观战。'], on: ['You are watching. {n} fights on.', '你在观战，{n}还在战斗。'], wait: ['You are watching. {n} is on the way back.', '你在观战，{n}正在赶回来。'], over: ['This battle is over. You can start a new one.', '这场战斗结束了，可以重新开始。'], leave: ['Leave', '离开'], next: ['Next friend', '下一位'] };
 export const lineOf = (k, zh, n = '') => LINE[k][zh ? 1 : 0].replace('{n}', n);
 
@@ -20,13 +21,13 @@ const CSS = `.wa{position:absolute;inset:0;z-index:6;pointer-events:none;color:#
 .wa p{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);margin:0;max-width:min(78%,30em);padding:7px 15px;border-radius:17px;background:#141a2ab8;font:600 15px/1.35 var(--sans,system-ui,sans-serif);text-align:center;text-wrap:balance}
 .wa div{position:absolute;left:0;right:0;bottom:max(16px,calc(env(safe-area-inset-bottom) + 8px));display:flex;gap:12px;justify-content:center}
 .wa button{pointer-events:auto;min-width:92px;min-height:44px;padding:0 18px;border:1px solid #fff4;border-radius:22px;background:#141a2ac9;color:inherit;font:600 15px/1 var(--sans,system-ui,sans-serif);touch-action:manipulation}@media(orientation:portrait){.wa p{left:calc(50% + 22px);max-width:calc(100% - 206px)}}.wa button:active{background:#33405e}.wa button[hidden]{display:none}
-.rt-watch .rt-diamond,.rt-watch .sky-btns,.rt-watch .sky-pad,.rt-watch .sky-hint,.rt-watch .sky-act,.rt-watch .sky-turn,.rt-watch .rt-journey,.rt-watch .rt-hint,.rt-watch .sky-tb{display:none!important}.rt-film .wa,.rt-watch .rt-field{display:none}`;
+.rt-watch .sky-wish,.rt-watch .rt-diamond,.rt-watch .sky-btns,.rt-watch .sky-pad,.rt-watch .sky-hint,.rt-watch .sky-act,.rt-watch .sky-turn,.rt-watch .rt-journey,.rt-watch .rt-hint,.rt-watch .sky-tb{display:none!important}.rt-film .wa,.rt-watch .rt-field{display:none}`;
 
 export function createWatch({ root, zh = false, C, cam, me, friends = () => null, tickets = null, joint = null, spot = () => null, own = () => null, talk = () => {}, sound = () => {}, doc = globalThis.document }) {
-  const all = new Map(), $ = {}; let on = null; // all: giant -> { n, q: seconds without a friend who fights, by, seen: friend -> { n: how often he fell, name, live }, over }
+  const all = new Map(), $ = {}; let line = 0, on = null; // all: giant -> { n, q: seconds without a friend who fights, by, seen: friend -> { n: how often he fell, name, live }, over }
   const pack = () => friends()?.pack, folk = () => friends()?.folk || [], fight = id => (pack()?.of(id) || []).filter(q => !q.done);
   const at = id => { let b = all.get(id); if (!b) all.set(id, b = { n: 0, q: 0, by: '', seen: new Map(), over: false }); return b; };
-  const here = who => folk().some(f => f.id === who), limit = b => !b.seen.size ? NEW : ([...b.seen].some(([who, s]) => s.live || s.n < FALLS && here(who)) ? QUIET : OUT); // can one of them still come back?
+  const here = who => folk().some(f => f.id === who), limit = b => !b.seen.size ? (line >= HEARD ? QUIET : NEW) : ([...b.seen].some(([who, s]) => s.live || s.n < FALLS && here(who)) ? QUIET : OUT); // can one of them still come back?
   const beside = (id, b) => b.seen.size > 0 && b.q < limit(b);
   const clean = (id, b) => { const had = b.n; b.n = 0; b.by = ''; b.seen.clear(); joint?.forget(id); if (had) tickets?.again?.(id); return had; };
 
@@ -46,9 +47,9 @@ export function createWatch({ root, zh = false, C, cam, me, friends = () => null
   const must = id => (all.get(id)?.n || 0) >= FALLS;
 
   function step(dt, near = null) {
-    if (near) at(near); const mine = own(); for (const id of new Set([...pack()?.parts.values() || []].map(q => q.id))) at(id);
+    line = friends()?.state === 'on' ? line + dt : 0; if (near) at(near); const mine = own(); for (const id of new Set([...pack()?.parts.values() || []].map(q => q.id))) at(id);
     for (const [id, b] of all) {
-      const won = pack()?.fallen?.get(id); if (won) { pack().fallen.delete(id); joint?.late(id, won.hunt, true); b.n = 0; b.seen.clear(); b.by = ''; b.q = NEW; tickets?.again?.(id); if (on?.id === id && !on.end) on.end = SEEN; continue; } // a friend beat it: it is down for you too, and who struck it is paid
+      const won = pack()?.fallen?.get(id); if (won) { pack().fallen.delete(id); joint?.late(id, won.hunt, true); b.n = 0; b.seen.clear(); b.by = ''; b.q = NEW; b.over = true; /* the service may not know it yet, and says once more that you have to watch */ tickets?.again?.(id); if (on?.id === id && !on.end) on.end = SEEN; continue; } // a friend beat it: it is down for you too, and who struck it is paid
       const l = fight(id); if (!l.length && b.by && !b.q) joint?.late(id, b.by); /* he stopped and the last word did not come: was it a win, then with this ticket */ for (const [who, s] of b.seen) if (s.live && !l.some(q => q.who === who)) { s.live = false; s.n++; } // he fell, or he left
       for (const q of l) { const s = b.seen.get(q.who); if (s) s.live = true; else b.seen.set(q.who, { n: 0, name: q.name, live: true }); if (q.hunt) b.by = q.hunt; }
       if (l.length) { b.q = 0; b.over = false; } else if (!b.n && !b.seen.size) { b.q = 0; continue; } /* a page that just opened has seen nothing and says nothing about it */ else b.q += dt;

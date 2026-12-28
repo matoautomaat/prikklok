@@ -44,6 +44,10 @@ Taken from the maker's own download there (`VSCO-2.1-XRNI-20170216.zip`): harp, 
 | in1 | Sillyslimeball: inhale | <https://freesound.org/s/333564/> | CC0 1.0 (read on the page) | the first breath |
 | in2 | otherthings: Inhale_10115b.wav | <https://freesound.org/s/65621/> | CC0 1.0 (read on the page) | the first breath |
 | in3 | nitsuga94: sonidos para el final_stems_Inhalar.wav | <https://freesound.org/s/363631/> | CC0 1.0 (read on the page) | the first breath |
+| leaf | Moo_Wonders: Sample these leaves.mp3 | <https://freesound.org/s/353953/> | CC0 1.0 (read on the page) | leaves that wake, painted film 2 |
+| hand | Daen23: Water, Gentle Movement.wav | <https://freesound.org/s/431627/> | CC0 1.0 (read in the licence list of FSD50K; the page itself answered 403) | Elowen's hand on the water, painted film 2 |
+| touch | EpicWizard: Water_Paddle_soft_020.wav | <https://freesound.org/s/316584/> | CC0 1.0 (read on the page) | the ring that runs out after the drop, painted film 2 |
+| dive | ssierra1202: small splash on water | <https://freesound.org/s/391966/> | CC0 1.0 (read in the licence list of FSD50K; the page itself answered 403) | the kingfisher, painted film 2 |
 
 **Making it again**: a folder `ROSE_LIB` with `ins/<instrument>/` (each `.xrni` of the download unpacked with unzip), `nat/<archive.org item>.flac|mp3` and `fs/<freesound number>.wav`; then from the root of the repository
 `ROSE_LIB=/folder python3 art/sky/music/rose_song.py` (the song of the film, with our own sounds under it), `art/sky/rose_sound/day.py`, `quest.py`, `guest.py` (The Last Guest), and `node art/sky/files.mjs`. `listen.py` measures a wav: loudness of every bar, the notes in it, cracks.
