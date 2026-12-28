@@ -13,7 +13,7 @@ const names = Object.values(SMALL).flatMap(s => Object.values(s).flat()), file =
 
 test('every sound of 38, 16, 19, 23 and 42 has a recording, the files are small, and each has a line in the list of sources', () => {
   const make = { 38: one, 16: two, 19: four, 23: three, 42: two }, doc = readFileSync(new URL('../../docs/SPELL-SOUND-SOURCES.md', import.meta.url), 'utf8'); let all = 0;
-  for (const id in make) assert.deepEqual(Object.keys(SMALL[id]).sort(), Object.keys(make[id].make[id]).sort(), id); for (const [id, key] of [[9, 'cry'], [39, 'gong,roar'], [45, 'bark'], [51, 'low'], [50, 'clang'], [21, 'thump']]) assert.equal(Object.keys(SMALL[id]).join(), key);
+  for (const id in make) assert.deepEqual(Object.keys(SMALL[id]).sort(), Object.keys(make[id].make[id]).sort(), id); for (const [id, key] of [[9, 'cry'], [39, 'gong,roar'], [45, 'bark'], [51, 'whirl,turn,low'], [50, 'clang'], [21, 'thump']]) assert.equal(Object.keys(SMALL[id]).join(), key);
   for (const n of names) { const size = statSync(file(n)).size; all += size; assert.ok(size < 14000, n); assert.ok(FILES['spell/' + n + '.mp3'], n + ' is not in the list of files'); assert.ok(doc.includes('`' + n + '`'), n); }
   assert.ok(all < 170000, 'together ' + all); assert.equal(new Set(names).size, names.length); assert.deepEqual(small.ids, []);
 });
