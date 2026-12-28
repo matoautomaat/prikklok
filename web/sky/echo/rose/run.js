@@ -13,9 +13,11 @@ import { WORDS } from './texts.js';
 const { hypot, abs, min, max } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ANSWER = 6, READY = 12, LONG = 320, WITH = 90_000;
 // One switch for each film, in the order they come: false leaves it out, and the others follow each other as before. Film 3, The Last Guest, is a line of text until its picture is there: then true
 export const SHOWN = { film3: false, film1: true, film2: true }, reel = () => Object.keys(SHOWN).filter(k => SHOWN[k]);
+// A painted film in the place of the page's own: its file in assets ('film/….mp4'), or '' while there is none. painted.js plays it, and gives it back to the page's film when it cannot
+export const PAINTED = { film2: '' };
 export const FILES = ['forest', 'film3', 'film1', 'film2', 'dream', 'boss', 'figure', 'sound'];
 const her_ = async w => (await import('../tales/figure.js')).createFigure({ w, look: w.look, id: 'thorn' });
-export function createRun(X, { busy, state, elowen = her_, load = k => import(`./${k}.js`) }) { // the last two: another figure and other parts, for a test
+export function createRun(X, { busy, state, elowen = her_, load = k => import(`./${PAINTED[k] ? 'painted' : k}.js`) }) { // the last two: another figure and other parts, for a test
   const { C, w, me, p, ui, store, parts = {} } = X, look = X.look ?? w.look, talk = createTalk({ ui, t: X.t, w, me }), now = () => store.now(), at = () => [+me.x.toFixed(2), +me.z.toFixed(2)], away = q => hypot(me.x - q.x, me.z - q.z);
   const P = {}, coming = {}, wait = {}, bodies = new Map(); let gone = false, T = 0, ids = 0, near = null, doing = false, film = null, scene = false, act = null, B = null, making = false, retry = 0;
   const ground = (x, z) => { let y = -99; for (const s of C.near(x, z)) if (s.kind === 'land' && !s.gone && s.sd(x, z) < 0) y = max(y, s.top(x, z)); return y > -50 ? y : 0; }; // the bare lawn: what stands on it does not count
@@ -33,7 +35,7 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
   // ------------------------------------------------------------ the parts
   function part(k, on) {
     if (P[k]) { if (!on) { P[k].dispose(); P[k] = null; } return P[k] ?? null; } if (!on || gone || coming[k] || wait[k] > T) return null; coming[k] = true;
-    load(k).then(m => { if (!gone) P[k] = m.create(K); }).catch(e => { console.warn('sky: rose ' + k, e?.message); wait[k] = T + 15; }).finally(() => { coming[k] = false; }); return null;
+    load(k).then(m => { if (!gone) P[k] = m.create(K, PAINTED[k]); }).catch(e => { console.warn('sky: rose ' + k, e?.message); wait[k] = T + 15; }).finally(() => { coming[k] = false; }); return null;
   }
   async function come(k) { for (let i = 0; i < READY * 10 && !gone && !part(k, true) && !(wait[k] > T); i++) await nap(.1); const o = P[k]; if (o?.ready?.then) await Promise.race([o.ready.catch(() => {}), nap(READY)]); return gone ? null : o ?? null; }
   // ------------------------------------------------------------ the button, and the service behind it
