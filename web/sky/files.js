@@ -575,7 +575,7 @@ export const FILES = {
   'ult/f61.mp3': '4684c1ec7136h9',
   'ult/f64.mp3': '9a8f5c4d8776w0',
   'ult/f65.mp3': 'e4198a08a56yg0',
-  'ult/f66.mp3': 'ddb8d491057b40',
+  'ult/f66.mp3': 'f0378267587b40',
   'ult/f8.mp3': 'ee3c18fe8e2wo0',
   'village.pack': 'a027b919c0633l',
   'village.webp': '3d4f80570e67do',
