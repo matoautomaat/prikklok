@@ -1,7 +1,7 @@
 // THE LONG ROAD to Warlord Ashyoke: can you walk and jump it, do the rocks open the gates, and can nobody get stuck. node --test tests/sky/cow_road.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { createRace, newRunner, floorAt } from '../../web/sky/sim.js'; import { makeCourse, YARD } from '../../web/sky/places/peak.js'; import { nextOnRoad } from '../../web/sky/places/peak_road.js'; import { moor } from '../../web/sky/places/wharf.js';
-import { MOVED, FORE, BACK, LIFT, LAVA } from '../../web/sky/places/peak_road.js'; import { createRocks, placeOf, behind, HALF } from '../../web/sky/echo/peak_road_rules.js';
+import { MOVED, FORE, BACK, LIFT, LAVA } from '../../web/sky/places/peak_road.js'; import { createRocks, placeOf, behind, HALF, createCall } from '../../web/sky/echo/peak_road_rules.js';
 const { hypot, sin, cos, sign, abs, min } = Math, course = () => { const C = makeCourse({ level: 1 }); C.late(); moor(C); return C; };
 const world = (C, x, y, z) => { const u = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [u], countdown: 0, course: C }); Object.assign(u, { x, y, z, last: { x, y, z } }); W.t = 10; W.step({ me: { x: 0, z: 0, jump: false } }); return { u, W, step(dx = 0, dz = 0, jump = false) { C.tend(u); W.step({ me: { x: dx, z: dz, jump } }); } }; };
 
@@ -97,4 +97,10 @@ test('on the long road the picture never turns by itself for the animal beside y
 });
 test('from the old yard onto the road the marker never points back, also not in the metre between them', () => {
   for (let x = -76; x > -90; x -= .1) { const z = -14 - (x < -83 ? (-83 - x) * .34 : 0), q = nextOnRoad({ x, z }); assert.ok(q.x < x, `${x.toFixed(1)} -> ${q.x} ${q.at}`); }
+});
+test('the two rocks: asked while your animal is still on its way back, it goes as soon as it can, and the button does not hang', () => {
+  let ready = false, went = 0, tries = 0; const c = createCall(() => { tries++; if (ready) went++; return ready; });
+  c.ask(); assert.equal(c.waits, true); for (let i = 0; i < 20; i++) c.update(.1, true); assert.equal(went, 0); ready = true; c.update(.1, true); assert.equal(went, 1); assert.equal(c.waits, false); c.update(.1, true); assert.equal(went, 1, 'once');
+  ready = false; c.ask(); c.update(.1, false); assert.equal(c.waits, false, 'you walked away'); c.ask(); for (let i = 0; i < 70; i++) c.update(.1, true); assert.equal(c.waits, false, 'and not for ever'); const n = tries; c.update(.1, true); assert.equal(tries, n);
+  ready = true; c.ask(); assert.equal(went, 2); assert.equal(c.waits, false);
 });

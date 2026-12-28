@@ -8,7 +8,7 @@ import { PLACES as S } from './snow/places.js';
 
 const ASHYOKE = { ...S.yard, guard: 'ashyoke' };
 export const WHERE = {
-  snow: { seek: ASHYOKE, foe: ASHYOKE, cage: { ...S.cage, way: S.yard }, pal: S.hide, home: S.open, song: S.open },
+  snow: { seek: ASHYOKE, foe: ASHYOKE, cage: { ...S.cage, way: S.yard }, pal: S.stones, meet: S.open, home: S.open, song: S.open },
 };
 export const shipOf = C => { const h = C.harbour, j = C.jetty, s = h?.ship || h || j; return s ? { x: s.x, y: h?.y ?? j?.y ?? 0, z: s.z } : null; };
 export function spotOf(v, C, here) {
