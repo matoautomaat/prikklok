@@ -8,6 +8,7 @@
 // Two strokes for everything: one BatchedMesh for all bodies, one mesh of small flat pictures for shadows, light, rings and prints. The
 // shapes come from assets/alive.pack (art/sky/alive.py): every point hangs on at most one hinge, and every body has four numbers that bend
 // it. Whoever is further than 45 m away (small things 28) sleeps: not drawn, not moved.
+import { createFront } from './before.js';
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
 import { floorAt } from '../sim.js';
@@ -43,10 +44,11 @@ function crowd(S, look, scene) { // all bodies in one stroke
   m.onBeforeCompile = function (s, r) { first.call(this, s, r); s.uniforms.alPose = { value: pose }; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${BEND_PARS}`).replace('#include <beginnormal_vertex>', BEND_N).replace('#include <begin_vertex>', BEND_V).replace(/w = instanceMatrix \* w;\s*#endif/, '$&\n    #ifdef USE_BATCHING\n      w = batchingMatrix * w;\n    #endif'); 
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);'); }; m.customProgramCacheKey = function () { return key.call(this) + '|alive'; }; // a wing, a ribbon, a kite: thin things get the same light on both sides
   const B = new THREE.BatchedMesh(MOST, list.reduce((n, g) => n + g.attributes.position.count, 0), list.reduce((n, g) => n + g.index.count, 0), m), id = {}; for (const k in S.g) id[k] = B.addGeometry(S.g[k]);
-  B.name = 'alive'; B.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); B.sortObjects = false; B.frustumCulled = false; B.receiveShadow = true; scene.add(B); const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), white = new THREE.Color(1, 1, 1); let on = 0;
-  const body = (name, o = {}) => { if (id[name] == null) throw new Error('no shape ' + name); const i = B.addInstance(id[name]); B.setVisibleAt(i, false); B.setColorAt(i, white); return { i, name, on: false, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, s: 1, q: [0, 0, 0, 0], dir: null, ...o }; };
+  B.name = 'alive'; B.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); B.sortObjects = false; B.frustumCulled = false; B.receiveShadow = true; scene.add(B); const bodies = [], wide = {}; for (const k in S.g) { const g = S.g[k]; g.computeBoundingSphere(); wide[k] = g.boundingSphere.center.length() + g.boundingSphere.radius; } const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), white = new THREE.Color(1, 1, 1); let on = 0;
+  const body = (name, o = {}) => { if (id[name] == null) throw new Error('no shape ' + name); const i = B.addInstance(id[name]); B.setVisibleAt(i, false); B.setColorAt(i, white); const b = { i, name, on: false, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, s: 1, q: [0, 0, 0, 0], dir: null, ...o }; bodies.push(b); return b; };
   return { B, pose, body, get on() { return on; },
-    show(b, v = true) { if (b.on === v) return; b.on = v; on += v ? 1 : -1; B.setVisibleAt(b.i, v); B.visible = on > 0; }, model(b, name) { if (b.name !== name) { b.name = name; B.setGeometryIdAt(b.i, id[name]); } }, tint(b, c) { B.setColorAt(b.i, c); },
+    walls(walled) { for (const b of bodies) { if (!b.on) continue; const r = wide[b.name] * Math.max(b.s, b.long || 0) + .3, h = !!walled?.(P.set(b.x, b.y, b.z), r); if (h !== !!b.hid) { b.hid = h; B.setVisibleAt(b.i, !h); } } }, // who is behind the walls of the room you are in (walls.js) is not drawn
+    show(b, v = true) { if (b.on === v) return; b.on = v; b.hid = false; on += v ? 1 : -1; B.setVisibleAt(b.i, v); B.visible = on > 0; }, model(b, name) { if (b.name !== name) { b.name = name; B.setGeometryIdAt(b.i, id[name]); } }, tint(b, c) { B.setColorAt(b.i, c); },
     put(b) { if (b.dir) Q.setFromUnitVectors(UP, b.dir); else Q.setFromEuler(E.set(b.pitch, b.yaw, b.roll)); B.setMatrixAt(b.i, M.compose(P.set(b.x, b.y, b.z), Q, b.long ? V.set(b.s, b.long, b.s) : V.set(b.s, b.s, b.s))); pose.image.data.set(b.q, b.i * 4); pose.needsUpdate = true; },
     dispose() { scene.remove(B); B.dispose(); m.dispose(); pose.dispose(); S.map.dispose(); for (const g of list) g.dispose(); } };
 }
@@ -167,8 +169,9 @@ export async function createAlive({ w, C, look = w.look, at = null, audio = null
   // ---- the gates: run through, and the chimes ring, up when you go one way and down when you go the other
   part('gates', () => {
     const l = all('gates').map((P, n) => ({ P, n, g: body('gate'), c: body('chime'), side: 0, a: 0, ring: -1, i: 0, up: 1 })), been = new Set(); let song = -1;
-    return { l, been, tick() { for (const o of l) { const v = to(o.P[0], o.P[1]) < SLEEP; if (v && !o.g.on) { const y = ground(o.P[0], o.P[1], at && Math.abs(o.P[1] - at.z) < 40 ? at.y + 1 : 6) ?? 0; Object.assign(o.g, { x: o.P[0], y, z: o.P[1], yaw: o.P[2] }); Object.assign(o.c, { x: o.P[0], y: y + 2.3, z: o.P[1], yaw: o.P[2] }); } show(o.g, v); show(o.c, v); } },
-      update(dt) { for (const o of l) { if (!o.g.on) continue; const dx = me.x - o.P[0], dz = me.z - o.P[1], c = Math.cos(o.P[2]), s = Math.sin(o.P[2]), lx = dx * c - dz * s, lz = dx * s + dz * c, sg = lz > 0 ? 1 : -1; if (Math.abs(lz) < 1.4 && Math.abs(lx) < 1.05 && me.y < o.g.y + 2.4) { if (o.side && sg !== o.side) { o.a = 1; o.ring = 0; o.i = 0; o.up = sg; been.add(o.n); if (been.size === l.length && l.length > 1) { been.clear(); song = 0.9; } } o.side = sg; } else o.side = 0;
+    const posts = l.flatMap(o => [-1, 1].map(i => (o.posts ||= [])[i > 0 ? 1 : 0] = { x: o.P[0] + i * 1.2 * Math.cos(o.P[2]), y: -99, z: o.P[1] - i * 1.2 * Math.sin(o.P[2]) })), front = createFront(w, L.B, posts); // CLEAR: a gate between the lens and the fight opens
+    return { l, been, front, tick() { for (const o of l) { const v = to(o.P[0], o.P[1]) < SLEEP; if (v && !o.g.on) { const y = ground(o.P[0], o.P[1], at && Math.abs(o.P[1] - at.z) < 40 ? at.y + 1 : 6) ?? 0; Object.assign(o.g, { x: o.P[0], y, z: o.P[1], yaw: o.P[2] }); for (const q of o.posts) q.y = y; Object.assign(o.c, { x: o.P[0], y: y + 2.3, z: o.P[1], yaw: o.P[2] }); } show(o.g, v); show(o.c, v); } },
+      update(dt) { front.step(w.camera, me); for (const o of l) { if (!o.g.on) continue; const dx = me.x - o.P[0], dz = me.z - o.P[1], c = Math.cos(o.P[2]), s = Math.sin(o.P[2]), lx = dx * c - dz * s, lz = dx * s + dz * c, sg = lz > 0 ? 1 : -1; if (Math.abs(lz) < 1.4 && Math.abs(lx) < 1.05 && me.y < o.g.y + 2.4) { if (o.side && sg !== o.side) { o.a = 1; o.ring = 0; o.i = 0; o.up = sg; been.add(o.n); if (been.size === l.length && l.length > 1) { been.clear(); song = 0.9; } } o.side = sg; } else o.side = 0;
         if (o.ring >= 0 && (o.ring -= dt) <= 0) { note(o.up > 0 ? o.i : 4 - o.i, 'bl', to(o.P[0], o.P[1]), 0.8); o.i++; o.ring = o.i < 5 ? 0.09 : -1; } o.a = Math.max(0, o.a - dt * 0.35); const wind = 0.06 + 0.05 * (U.wind.value.z || 1); o.c.q[0] = Math.sin(T * 5.3 + o.n) * (0.42 * o.a) + Math.sin(T * 1.3 + o.n * 2) * wind; o.c.q[1] = o.c.q[0]; o.g.q[0] = Math.sin(T * 1.9 + o.n) * (wind * 2 + 0.6 * o.a) + 0.1; put(o.c); put(o.g); }
         if (song > 0 && (song -= dt) <= 0) { song = -1; [0, 2, 4, 3, 4].forEach((n, i) => setTimeout(() => note(n, 'fl'), i * 170)); found('chimes', me.x, me.y + 1.8, me.z); } } };
   });
@@ -278,7 +281,7 @@ export async function createAlive({ w, C, look = w.look, at = null, audio = null
       T += dt; night = dark; near = null; speed = Math.hypot(me.vx || 0, me.vz || 0); still = speed < 0.4 ? still + dt : 0; F.clear();
       if ((tick -= dt) < 0) { tick = 0.5 / Math.max(1, parts.length); const q = parts[turn++ % parts.length]; try { q?.tick?.(); } catch (e) { fault(q, e); } } // one part looks round at a time
       for (const q of parts) if (q.bad < 4) try { q.update(dt); } catch (e) { fault(q, e); }
-      F.done();
+      F.done(); L.walls(w.unseen?.walled);
     },
     stop() { parts.find(q => q.name === 'scope')?.stop(); },
     dispose() { this.stop(); L.dispose(); F.dispose(); parts.length = 0; },

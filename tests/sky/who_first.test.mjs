@@ -16,6 +16,6 @@ test('who stands beside you is never passed over for one of your story that your
   const near = at(4), far = at(4.1, { tale: true }); assert.equal(first([far, near]), near);
 });
 test('who came for a story says so in the list the page shows, and the fight in the open asks exactly this', () => {
-  for (const [tale, steps] of Object.entries(FOES)) for (const [step, q] of Object.entries(steps)) { const l = foesOf(q.land, { [tale]: +step }); assert.ok(l.length); for (const w of l) assert.equal(foeOf({ [tale]: +step }, w.id).tale, true); }
+  for (const [tale, steps] of Object.entries(FOES)) for (const [step, q] of Object.entries(steps)) { const tales = { [tale]: tale === 'rose' ? { s: +step } : +step }, l = foesOf(q.land, tales); assert.ok(l.length); for (const w of l) assert.equal(foeOf(tales, w.id).tale, true); }
   assert.match(fs.readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8'), /rank\(\{ d, a, within: d <= reach\(o\), chosen: training === o\.wild\.id, tale: o\.wild\.tale \}\)/);
 });

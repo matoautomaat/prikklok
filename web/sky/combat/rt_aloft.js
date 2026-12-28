@@ -7,11 +7,11 @@ import { field, FIRM, hit, strikeArea } from './rt_hits.js';
 import { BY_ID } from '../echo/rules/species.js';
 
 export const ALOFT = {
-  up: .35, fall: .25, lies: .7, again: 6, // seconds
+  up: .35, fall: .25, lies: .5, again: 6, // seconds. SHORT (the owner, 28-12): on the wind, up, down and lying together about two seconds, whatever you do to it
   heavy: 1.3, // from this size on (species.js) it does not float; nor does a giant or an old one
   short: .45, hop: .3, bar: 14, // the others: lifted so long and so high, and so much on their bar
-  keeps: .15, most: 1, // every blow keeps it up a little longer, together at most this
-  fire: 14, wide: 2.4, spark: 16, far: 6, frozen: .8, // the extras: fire bursts round it, lightning jumps on, ice holds it longer
+  keeps: .05, most: .1, // every blow keeps it up a little longer, together at most this, ice too
+  fire: 14, wide: 2.4, spark: 16, far: 6, frozen: .1, // the extras: fire bursts round it, lightning jumps on, ice holds it longer
 };
 const even = v => (Math.round(v * 65536) || 0) / 65536;
 const sizeOf = e => BY_ID[e.species]?.stages[e.stage ? 1 : 0]?.size || .6;
@@ -21,7 +21,7 @@ export const floats = (F, e) => !e.boss && !e.elder && (!e.stationary || F.pract
 export function hang(F, e, seconds, more) {
   if (e.aloft) return false;
   if (!floats(F, e)) {
-    if (!(e.lift > 0) && !(e.cue && e.cue.t >= e.cue.duration * e.cue.lock) && !e.habit && !e.fly) e.aloft = { brief: true, t: 0, up: 0, stay: ALOFT.short, fall: 0, high: ALOFT.hop, more: 1, bump: 0, longer: 0, did: '' };
+    if (!e.boss /* UNBOWED */ && !(e.lift > 0) && !(e.cue && e.cue.t >= e.cue.duration * e.cue.lock) && !e.habit && !e.fly) e.aloft = { brief: true, t: 0, up: 0, stay: ALOFT.short, fall: 0, high: ALOFT.hop, more: 1, bump: 0, longer: 0, did: '' };
     if (!e.boss && !e.stationary && !(e.firm > 0)) { e.stun = Math.max(e.stun, ALOFT.short); e.firm = ALOFT.short + FIRM; }
     return false;
   }
@@ -55,7 +55,7 @@ export function juggled(F, e, element, skill, { secondary, heavy, combo } = {}) 
   q.bump = Math.min(.55, q.bump + (heavy || combo === 3 ? .4 : .16));
   if (!skill || !['fire', 'ice', 'lightning'].includes(element) || q.did.includes(element)) return;
   q.did += element + ' '; emit(F, 'spell', e, { skill: 56, rank: F.stats.ranks?.[56] || 1, stage: 'peak', element, mix: element, yaw: F.aim, targets: [e.id], at: { x: e.x, y: e.y, z: e.z } });
-  if (element === 'ice') q.longer += ALOFT.frozen;
+  if (element === 'ice') q.longer = Math.min(ALOFT.most, q.longer + ALOFT.frozen);
   else if (element === 'fire') field(F, disc(e, ALOFT.wide), 'fire', skill, .08, s => strikeArea(F, s, ALOFT.fire, 'fire', skill, { secondary: true, from: { x: s.x, y: s.y, z: s.z } }));
   else {
     let to = null, best = ALOFT.far;

@@ -29,6 +29,10 @@ export function createDuo({ me, send, now = () => performance.now() / 1000, watc
     update(dt) { rest -= dt; for (const e of [0, 1]) if (ends[e] && now() - ends[e].t > QUIET) off(e); if (mine !== null && (beat -= dt) <= 0) hi(); },
   }; return D;
 }
+// a stroke of his that you had already: he waits for you, so your word got lost. Did you miss that ball, then you say so once more; is it still on its way, or have you struck, nothing (that one you say again yourself)
+export const deaf = (m, D) => { if (m.phase === 'point' || m.phase === 'end' || m.phase === 'serve') D.miss(); };
+// 'I missed it' may come after the score that knows of it already: then that point is not counted twice
+export function missed(m, s) { if (m.phase !== 'fly' || m.to !== 1) return false; if (m.score[0] === s[1] && m.score[1] === s[0] && s[1] > 0) m.score[0]--; m.miss(); return true; }
 // the two scores next to each other: what the other says counts when he knows of more points; is it a tie, then the near end is right
-export function agree(m, s, g, my, end) { const a = s[1] + s[0], b = m.score[0] + m.score[1]; if (g !== my || m.score[0] === s[1] && m.score[1] === s[0]) return false; if (a < b || a === b && end === 0) return false; m.score[0] = s[1]; m.score[1] = s[0]; return true; }
+export function agree(m, s, g, my, end) { const a = s[1] + s[0], b = m.score[0] + m.score[1]; if (g !== my || m.score[0] === s[1] && m.score[1] === s[0]) return false; if (a < b || a === b && end === 0) return false; m.score[0] = s[1]; m.score[1] = s[0]; m.turn?.(); return true; }
 export const first = (end, g) => (end === g % 2 ? 0 : 1); // who serves first: the near end, and then by turns

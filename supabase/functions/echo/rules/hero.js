@@ -25,7 +25,7 @@ const TIERS = [
   ['Jade', '翠玉', '#52eedb', 'resist', 0.02],
   ['Crystal', '水晶', '#9dcdff', 'crit', 0.022],
   ['Stardust', '星尘', '#f7d787', 'elemental', 0.024],
-  ['Dawn', '破晓', '#ff4168', 'leech', 0.004],
+  ['Dawn', '破晓', '#ff4168', 'critDamage', 0.06], // the owner, 27-12-2026: nothing you hold or wear gives life back for a hit
   ['Moonlight', '月辉', '#8bdeff', 'cdr', 0.024],
 ];
 // Family determines handling, the forge determines the secondary stat. A bow is always a bow.
@@ -38,9 +38,9 @@ const BASES = {
   staff: ['Staff', '法杖', { elemental: 0.1, cdr: 0.025 }],
   bow: ['Bow', '长弓', { crit: 0.07 }],
   hammer: ['Hammer', '战锤', { attack: 0.12, staggerResist: 0.1, attackSpeed: -0.06 }],
-  gauntlets: ['Fists', '拳套', { leech: 0.025, attackSpeed: 0.06 }],
+  gauntlets: ['Fists', '拳套', { attack: 0.14, crit: 0.05, attackSpeed: 0.06 }], // close by and without a shield: it held out by winning life back, now it wins sooner
   book: ['Spellbook', '魔典', { cdr: 0.08, elemental: 0.04 }],
-  wand: ['Wand', '魔杖', { elemental: 0.05, attackSpeed: 0.03 }], // combat/rt_wand.js
+  wand: ['Wand', '魔杖', { attack: 0.01, elemental: 0.05, attackSpeed: 0.03 }], // combat/rt_wand.js
   offhand: ['Shield', '盾', { defence: 0.05 }],
   helmet: ['Helmet', '盔', { hp: 8 }],
   chest: ['Breastplate', '铠', { defence: 0.035 }],
@@ -60,9 +60,9 @@ const HANDLING = {
   staff: ['Your strikes shoot lightning from far away.', '普通攻击会从远处射出雷电。'],
   bow: ['Hit several targets in one line, up to ten meters away.', '箭矢可同时击中十米内同一直线上的目标。'],
   hammer: ['A heavy blow up close. A blow against you shakes you less.', '近身重击，受击时不易失衡。'],
-  gauntlets: ['Fight up close and win health back with fast strikes.', '贴身快攻，命中时回复生命。'],
+  gauntlets: ['Fight up close with fast strikes that often hit extra hard.', '贴身快攻，更容易打出暴击。'],
   book: ['Fire off shadows and use your powers again sooner.', '发射暗影，缩短技能冷却时间。'],
-  wand: ['Three quick bolts, then a big one. Its light is your own element, and your other hand can carry a shield.', '三道快击后接一记重击。光芒随你的属性变化，另一只手还能持盾。'],
+  wand: ['Three quick bolts, then a big one that tips a creature over for a blink. Its light is your own element, and your other hand can carry a shield.', '三道快击后接一记重击，只把敌人掀起一瞬。光芒随你的属性变化，另一只手还能持盾。'],
   offhand: ['Start with a shield. You also take less damage after it breaks.', '开战时获得护盾，护盾破碎后仍能减伤。'],
   helmet: ['Start the fight with more health.', '提高生命上限。'],
   chest: ['Every hit costs you less health.', '每次受击损失的生命减少。'],
@@ -100,13 +100,13 @@ function special(id, family, name, info, tint, rarity = 4, extra = {}) {
   ITEMS[id] = { ...base, id, name, info, tint, rarity, stats, perk: base.slot === 'weapon' ? id : null };
 }
 special('infernal', 'greatsword', ['Flame Fang', '狱炎牙'], ['Always on fire. A heavy strike sends a sea of fire forward.', '剑刃常燃，重击掀起火浪。'], '#ff7b32');
-special('thunder', 'sword', ['Thunder God', '雷神之刃'], ['Every third hit makes the lightning jump over.', '每第三击触发连锁闪电。'], '#63dbff');
-special('winter', 'katana', ['Winter Silence', '凛冬之寂'], ['A critical hit freezes the neighbors too.', '暴击在周围引发冰冻。'], '#affaff');
+special('thunder', 'sword', ['Thunder God', '雷神之刃'], ['Every third hit makes the lightning jump over. A small jolt, never a long stun.', '每第三击触发连锁闪电，只会让敌人微微一颤。'], '#63dbff', 4, { attack: 0.07 });
+special('winter', 'katana', ['Winter Silence', '凛冬之寂'], ['A critical hit chills the neighbors too: frozen for a blink, then slower. Never a giant.', '暴击让周围敌人冻住一瞬，随后变慢，巨兽除外。'], '#affaff', 4, { attack: 0.03 });
 special('void', 'greatsword', ['Void Eater', '虚空收割者'], ['A beaten enemy pulls the others in.', '击败敌人时留下小型引力场。'], '#ac6cfe');
 special('phoenix', 'gauntlets', ['Phoenix Claw', '凤凰爪'], ['Rise from the ashes once per fight.', '每场战斗可浴火重生一次。'], '#ff5c51', 5);
 special('moon', 'sword', ['Moonbreaker', '碎月'], ['A heavy strike throws a half moon forward.', '重击释放月牙波。'], '#fffab5');
 special('storm', 'dual', ['Windcaller', '唤风者'], ['Leaves a thundercloud behind when you dodge.', '闪避时留下一团雷云。'], '#7a98ff');
-special('blood', 'katana', ['Blood Moon', '血月'], ['The last strike of a combo heals you.', '完成连击可回复生命。'], '#e64564', 5);
+special('blood', 'katana', ['Blood Moon', '血月'], ['The last strike of a combo cuts twice.', '连击的最后一击会斩击两次。'], '#e64564', 5);
 special('celestial', 'spear', ['Heaven\'s Spear', '天穹枪'], ['Attack from the air and call up ghost spears.', '空中攻击召唤幻影长枪。'], '#e8ffff', 6);
 special('echo', 'sword', ['Echo Blade', '回响剑'], ['A phantom repeats your strike once.', '幻影会重复一次斩击。'], '#89f5dc');
 special('comet', 'wand', ['Falling Star', '流星杖'], ['The big bolt breaks into two sparks that find others.', '重击会裂成两点星火，追向其他敌人。'], '#ffd27a');
@@ -293,28 +293,21 @@ const SPOILS = { raijin: 'thunder', nian: 'infernal', krakel: 'moon', diepbek: '
 const SPOIL_OF = Object.fromEntries(Object.entries(SPOILS).map(([boss, id]) => [id, boss]));
 const RARE = ['echo', 'blood', 'phoenix', 'comet'];
 const pools = TIERS.map((_, i) => Object.keys(ITEMS).filter(id => ITEMS[id].rarity === i && !ITEMS[id].perk && ITEMS[id].slot !== 'cloak'));
-// Who drops what (the owner, 25-12). An ordinary animal: now and then something green, never better. A difficult one: more often, and from blue up.
-// A giant: always, from the high kinds. Your very first win gives something green for certain.
-export const DROP = { normal: 1 / 6, hard: 1 / 3 };
-export const EASY = 12; // so far below you nothing is difficult: green at the best, and one dust
-export const HARD = 17; // from this level, and every old one (elder), an animal is difficult
-export const isHard = w => !!w && (!!w.elder || w.level >= HARD);
-const drops = (h, boss, hard, roll) => !!boss || h.wins <= 1 || roll() < (hard ? DROP.hard : DROP.normal);
-function loot(h, boss, hard, roll) {
+// Who drops what (the owner, 28-12): only a giant leaves weapons and gear, always, from the high kinds. Every other animal gives XP and dust.
+export const EASY = 12; // so far below you a win is only one dust
+function loot(h, boss, roll) {
   const pick = list => list[Math.floor(roll() * list.length)];
   if (SPOILS[boss] && !h.bosses[boss]) return SPOILS[boss];
   const miss = list => list.filter(id => !h.bag.includes(id)), fresh = list => { const l = miss(list); return l.length ? l : list; };
   const wish = list => list.includes(h.goal) && !h.bag.includes(h.goal) ? (roll(), h.goal) : null; // what you work towards goes first in its own kind
-  if (!boss && !hard) return wish(pools[1]) ?? pick(miss(pools[1]).length || !miss(pools[0]).length ? fresh(pools[1]) : fresh(pools[0])); // everything green you have already: then the plain ones you miss
-  if (roll() < (boss ? 0.35 : 0.045)) return wish(RARE) ?? pick(fresh(RARE)); // a rare one you miss before one you have, as with all others
-  const r = roll(), grade = r < 0.01 ? 6 : r < 0.03 ? 5 : r < 0.1 ? 4 : r < 0.35 ? 3 : 2;
-  const pool = pools[Math.max(grade, boss ? 4 : 0)];
+  if (roll() < 0.35) return wish(RARE) ?? pick(fresh(RARE)); // a rare one you miss before one you have, as with all others
+  const r = roll(), pool = pools[r < 0.01 ? 6 : r < 0.03 ? 5 : 4];
   return wish(pool) ?? pick(fresh(pool));
 }
 // Called once, only after the outcome and casts have been recomputed from the fight.
 // plain: a fight from before an update that nobody can recompute: experience, no equipment.
-export function reward(h, { boss, level, hard = false, casts, reactions, plain, xp, more = 0 }, roll) { // xp: counted already, one of several beaten together (fallenXP)
-  const far = !boss && h.level - level >= EASY; if (far) hard = false;
+export function reward(h, { boss, level, casts, reactions, plain, xp, more = 0 }, roll) { // xp: counted already, one of several beaten together (fallenXP)
+  const far = !boss && h.level - level >= EASY;
   const out = { heroXP: xp ?? worthOf({ level, boss, mine: h.level }) };
   const was = h.level; // before this win
   Object.assign(out, gain(h, out.heroXP));
@@ -331,7 +324,7 @@ export function reward(h, { boss, level, hard = false, casts, reactions, plain, 
   if (mastery.length) out.mastery = mastery;
   let dust = 0; // all of this win together
   if (!plain) {
-    const wish = h.goal, thing = drops(h, boss, hard, roll) ? give(h, loot(h, boss, hard, roll)) : null;
+    const wish = h.goal, thing = boss ? give(h, loot(h, boss, roll)) : null;
     h.dust += dust = SPOILS[boss] && !h.bosses[boss] ? 0 : far ? 1 : winDust(level, was, boss, more); // the first time a giant gives its own thing, that is the gift
     if (thing) out.gained = [...(out.gained || []), thing];
     // loot is what a page from before shows as a new thing. A double is no new thing, so that page hears nothing of it.

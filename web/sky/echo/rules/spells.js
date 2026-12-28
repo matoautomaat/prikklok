@@ -49,7 +49,7 @@ export const SPELLS = {
   33: { how: 'move', wind: 3, busy: 12, breaks: 0, reach: 6 },
 };
 for (const [name, ids] of Object.entries(CLASS)) for (const id of ids) SPELLS[id].class = name;
-export const FIRST = 47, LAST = 65, ORDERS = [62, 63]; // numbers for spells from their own file; LAST is the highest a set, a save or a recording may hold. ORDERS: never a spell, they are what you tell your companion (HELP, HOLD in combat/rt_nature.js)
+export const FIRST = 47, LAST = 66, ORDERS = [62, 63]; // numbers for spells from their own file; LAST is the highest a set, a save or a recording may hold. ORDERS: never a spell, they are what you tell your companion (HELP, HOLD in combat/rt_nature.js)
 for (const m of MORE) {
   if (!Number.isInteger(m.id) || m.id < FIRST || m.id > LAST || ORDERS.includes(m.id) || Object.hasOwn(SPELLS, m.id)) throw new Error('spell number: ' + m.id);
   if (!CLASSES.includes(m.class) || !(m.by ? m.opens === 61 : m.opens >= 1 && m.opens <= 60)) throw new Error('class or level of spell ' + m.id);
@@ -71,7 +71,9 @@ export const FORCE = { cut: .6, crowd: .9, soon: 1.6, claws: 1.7, basic: 2.4, me
 export const forceOf = id => (SPELLS[id] ? FORCE[classOf(id)] : 1);
 // up: what you improved about this one spell, { need: times (.8 fills faster), store: uses that can wait }. It stands in stats.up[id]; without it: as above
 export const needOf = (id, cdr = 0, up = null) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (up?.need ?? 1) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
-export const CHARGES = CHARGE.ultimate.store; // CHARGES: so many whole ultimates you can save up (the owner, 27-12-2026). You see them fill one after the other, and one press spends one
+export const CHARGES = CHARGE.ultimate.store; // CHARGES: so many whole ultimates you can save up (the owner, 27-12-2026). You see them fill one after the other, and one press spends one, or all of them when they are all full: FULL_COSTS
+export const FULL_COSTS = CHARGES; // FULL: an ultimate that you press while all of them are full always plays its whole film (combat/rt_full.js) and takes them all (the owner, 27-12-2026: "3 charge consume all 3 charge for ultimate play"). With 1 here three saved would be three uses
+export const worthOf = (h, id) => (id && h.filmed?.[id] ? FULL_COSTS : 1); // FULL: what the whole film took it also gives: every blow of that use counts for so many, so saving is never a loss. h.filmed: this use was pressed with all of them full (combat/rt_finale.js)
 export const chargesIn = (id, points, need) => (classOf(id) === 'ultimate' ? Math.max(0, Math.min(CHARGES, Math.floor(points / need + 1e-6))) : 0);
 export const storeOf = (id, up = null) => up?.store ?? CHARGE[classOf(id)].store;
 
@@ -125,7 +127,7 @@ export const STARTER_SETS = [[1, 38, 23, 16], [38, 16, 19, 1], [16, 1, 19, 23]];
 // the plain colour. A traveller you made yourself ('own') has no element. Who you play stands in the save (h.who); a save from before has none.
 export const PERSONS = {
   lan: { of: ['wind'], spells: [42, 20, 47], force: { 47: 1.1, 42: 1.5, 20: 1.7 }, name: ['Wind', '风'] },
-  asami: { of: ['water', 'ice'], spells: [25, 52, 48], force: { 48: 1.1 }, name: ['Water', '水'] },
+  asami: { of: ['water', 'ice'], spells: [25, 52, 48], force: { 48: 1.1, 52: 1.08 }, name: ['Water', '水'] },
   xin: { of: ['fire'], spells: [38, 39, 8], force: { 38: .93 }, name: ['Fire', '火'] },
   bo: { of: ['physical', 'gravity'], spells: [50, 41, 40], force: { 50: 1.35, 41: 1.4 }, name: ['Earth', '土'] },
   masker: { of: ['shadow'], spells: [15, 43, 37], force: { 15: 1.15, 43: 1.2, 37: 1.1 }, name: ['Shadow', '影'] },
@@ -196,7 +198,7 @@ export const BRANCHES = [
   { id: 'storm', spec: 1, spells: [1, 38, 39, 8, 37, 48, 58, 60], gifts: ['spark', 'staff'] },
   { id: 'guard', spec: 2, spells: [23, 29, 50, 59, 65], gifts: ['tough', 'stand', 'arm', 'thick'] },
   { id: 'shade', spec: 3, spells: [16, 42, 45, 54, 57, 64], gifts: ['eye', 'gap', 'string', 'calm'] },
-  { id: 'wind', spec: 4, spells: [19, 9, 20, 28, 33, 47, 56], gifts: ['feet', 'start'] },
+  { id: 'wind', spec: 4, spells: [19, 9, 20, 28, 33, 47, 56, 66], gifts: ['feet', 'start'] },
   { id: 'life', spec: 5, spells: [25, 43, 46, 53, 55, 61], gifts: ['skin', 'long', 'drink'] },
 ];
 // what one rank adds. kinds: only with these weapons. shield: only with a shield on your arm
@@ -235,21 +237,21 @@ export const freeOf = h => pointsOf(h) - costOf(h);
 export const wants = before;
 
 // ---------- what you improve about one spell, with the same points. Beside its rank (stronger) three more lines, in the same tree:
-//   '38c': 1   uses that can wait, on top of what everybody has, four at the most, not for an ultimate     '38f': 2   so many steps faster
+//   '39c': 1   uses that can wait, on top of what everybody has, four at the most, only for a medium one     '38f': 2   so many steps faster: a basic one has four big ones (the owner, 28-12-2026: "charges upgrade for basic spells should be faster charging")
 //   '38e': 1   one element added to it, 1 fire or 2 lightning; choosing the other one costs nothing
 // In a fight it stands in stats.up[id] = { need, store, added }.
-export const UP = /^([1-9][0-9]?)([cfe])$/, FAST = [1, .9, .8, .7], MOST_USES = { basic: 4, medium: 4, ultimate: 3 }, ELEMENTS = ['fire', 'lightning'];
+export const UP = /^([1-9][0-9]?)([cfe])$/, FAST = [1, .9, .8, .7], QUICK = [1, .85, .72, .6, .5], stepsOf = id => classOf(id) === 'basic' ? QUICK : FAST, MOST_USES = { basic: 3, medium: 4, ultimate: 3 }, ELEMENTS = ['fire', 'lightning'];
 // The spells that can carry one: what strikes under its own number, and the shield of light. A spell that has that element itself has only the other.
-const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 58, 59, 61, 64, 65], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 59, 60, 61, 64, 65] };
+const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 58, 59, 61, 64, 65], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 59, 60, 61, 64, 65, 66] };
 export const elementsOf = id => ELEMENTS.filter(k => CARRIES[k].includes(+id));
-export const topUp = (id, line) => (line === 'c' ? MOST_USES[classOf(id)] - storeOf(id) : line === 'f' ? FAST.length - 1 : elementsOf(id).length ? 1 : 0); // steps you can buy
-// Steps somebody once bought to save up more of an ultimate. Everybody has all three now: such a step does nothing any more, costs nothing, and its points are free again.
-export const bygone = k => { const up = UP.exec(k); return !!up && up[2] === 'c' && isSpell(+up[1]) && classOf(+up[1]) === 'ultimate'; };
+export const topUp = (id, line) => (line === 'c' ? MOST_USES[classOf(id)] - storeOf(id) : line === 'f' ? stepsOf(id).length - 1 : elementsOf(id).length ? 1 : 0); // steps you can buy
+// Steps somebody once bought to save up more of an ultimate or of a basic one. Such a step does nothing any more, costs nothing, and its points are free again.
+export const bygone = k => { const up = UP.exec(k); return !!up && up[2] === 'c' && isSpell(+up[1]) && classOf(+up[1]) !== 'medium'; };
 export function upsOf(h, ids) {
   const out = {};
   for (const id of ids) {
     const c = bygone(id + 'c') ? 0 : h.tree?.[id + 'c'], f = h.tree?.[id + 'f'], e = h.tree?.[id + 'e']; if (!c && !f && !e) continue;
-    out[id] = { ...(f && { need: FAST[f] }), ...(c && { store: storeOf(id) + c }), ...(e && { added: ELEMENTS[e - 1] }) };
+    out[id] = { ...(f && { need: stepsOf(id)[f] }), ...(c && { store: storeOf(id) + c }), ...(e && { added: ELEMENTS[e - 1] }) };
   }
   return out;
 }

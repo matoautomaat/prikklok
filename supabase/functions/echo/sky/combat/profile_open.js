@@ -10,6 +10,7 @@ import { bad } from './profile_path.js';
 import { poseCourse } from '../kit.js';
 import { groupOf, partOf } from '../echo/rules/mood.js';
 import { isFoe } from '../echo/rules/species.js';
+import { PACK_MOST } from '../echo/rules/wilds.js'; // PACKS
 import { HOMES } from '../echo/rules/tale_foes.js'; // who stands before a hidden princess lives nowhere else
 import { yardAt } from './rt_peril.js'; // PERIL
 import { guests } from './rt_guests.js'; // the demons' numbers, once they are loaded
@@ -31,7 +32,7 @@ export const clockOf = at => at % 1440000 / 1000;
 export const fighter = ({ life: visit, full, need, ...who }) => who;
 
 export function placeOpen(C, { animals, stats, land }, open) {
-  if (!open || !Number.isSafeInteger(open.at) || !Array.isArray(open.animals) || !open.animals.length || open.animals.length > 8 || open.animals.length > 4 && !animals[0]?.demon) bad();
+  if (!open || !Number.isSafeInteger(open.at) || !Array.isArray(open.animals) || !open.animals.length || open.animals.length > 8 || open.animals.length > (animals[0]?.herd > 1 ? PACK_MOST : 4) && !animals[0]?.demon) bad();
   const clock = clockOf(open.at);
   poseCourse(C, clock);
   const { floor, visible } = combatGround(C);
@@ -47,7 +48,7 @@ export function placeOpen(C, { animals, stats, land }, open) {
   if (!real.length || real[0] !== open.animals[0] || new Set(real.map(a => a.id)).size !== real.length || echo && (real.length > 1 || open.animals.length > 2)) bad();
   const lead = animals.find(a => a.id === real[0].id);
   const beside = open.along === true && lead && !lead.boss && !lead.demon;
-  if (!lead || !lead.boss && !lead.demon && !beside && real.length > groupOf(stats.level, lead.area, land) || echo && isFoe(lead.species)) bad();
+  if (!lead || !lead.boss && !lead.demon && !beside && real.length > (lead.herd || groupOf(stats.level, lead.area, land)) || echo && isFoe(lead.species)) bad();
   C.still = !!lead.boss; // BELLHART: no draught carries you off while a giant fights (places/bellwater.js); the land lets it blow again after it
   const startled = open.startled === true || undefined, enemies = [];
   if (lead.boss) { // GIANT: it lives in one place, and that is where it stands
@@ -64,7 +65,7 @@ export function placeOpen(C, { animals, stats, land }, open) {
       const w = animals.find(q => q.id === a.id), p = w && grounded(position(a)); if (!w || !w.demon || w.home !== lead.home || distance(at, p) > Y.half + 2) bad();
       const { yard: _, at: __, ...who } = fighter(w); enemies.push({ ...guests.strong(who, w.level), ...p, ...(real.length > 1 ? { pack: real.length } : {}) });
     }
-    return { start, enemies, clock, keep: { at, half: Y.half, level: Y.level } };
+    return { start, enemies, clock, keep: { at, half: Y.half, level: Y.level, ...(Y.late ? { late: Y.late } : {}) } };
   }
   for (const a of real) {
     const w = animals.find(q => q.id === a.id), home = w && (C.homes.find(h => h.id === w.home) ?? HOMES[w.home]);
@@ -72,17 +73,17 @@ export function placeOpen(C, { animals, stats, land }, open) {
     const at = grounded(position(a)), first = enemies[0] || at;
     if (distance(home, at) > REACH.home || distance(first, at) > REACH.first || !visible(first, at)) bad('far');
     if (at === first && (distance(start, at) > REACH.you || !visible(start, at))) bad('far');
-    enemies.push({ ...fighter(w), ...at, ...(beside ? { level: partOf(stats.level, w.level), lives: w.level } : {}), startled, ...(real.length > 1 ? { pack: real.length } : {}) });
+    enemies.push({ ...fighter(w), ...at, ...(beside ? { level: partOf(stats.level, w.level), lives: w.level } : {}), startled, ...(real.length > 1 ? { pack: real.length, ...(beside && w.herd > 1 && { mates: true }) } : {}) });
   }
   if (echo) {
     const at = grounded(position(echo));
     if (distance(enemies[0], at) > REACH.echo || !visible(enemies[0], at)) bad('far');
     enemies.push({ ...at, id: 'echo', species: lead.species, level: beside ? partOf(stats.level, lead.level) : lead.level, family: lead.family, capturable: false, ...((lead.tale || lead.elder) && { tale: true }) }); // GAP: the Echo of one that stands firm stands firm too
   }
-  return { start, enemies, clock };
+  return { start, enemies, clock, inside: C.homes.some(h => h.id === lead.home && h.area === 'haunt' && h.kind === 'wood') /* SIGHT: in a room of the haunted house */ };
 }
 // What a fight needs, made of the ticket and the beginning.
 export function openSetup(C, ticket, open) {
   const { version, map, seed, stats, charge } = ticket; // no animal of yours stands in a fight, whatever the ticket says
-  return { version, map, seed, stats, charge, companions: [], nonlethal: false, at: open?.at, ...placeOpen(C, ticket, open) };
+  return { version, map, seed, stats, charge, companions: [], nonlethal: false, friends: true /* TOGETHER: rt_shared.js */, at: open?.at, ...placeOpen(C, ticket, open) };
 }

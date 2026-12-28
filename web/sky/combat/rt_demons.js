@@ -5,6 +5,7 @@
 // in F.warnings, as rt_threats.js makes them. What goes on after the blow (a ball in the air, fire on the floor) lies in e.after.
 import { Math } from './rt_exact.js';
 import { DT, clamp, cone, contains, disc, dist, emit, lane, spot, trace, turn, yawTo } from './rt_space.js';
+import { bared, flinch } from './rt_flinch.js'; // FLINCH
 import { field, hit, hurt } from './rt_hits.js';
 import { fell } from './rt_brain.js';
 import { go, rate, walk } from './rt_walk.js';
@@ -31,20 +32,33 @@ export const KINDS = {
 // tell: seconds before it hurts · share: of the life expected at this stage · rest: open afterwards · pause: before it comes again ·
 // lock: the part of the tell after which the line stands still · step: metres it slides in before that
 export const BLOWS = {
-  bite: { move: 'tail', element: 'physical', tell: .5, share: .04, rest: .6, pause: 1.8, range: 1.4, size: 1.9, lock: .6, step: 1.3 },
+  // plain: the normal attack (rt_plain.js): no red, a dodge does not help, only being out of its reach. cool: seconds before a red one may come again.
+  // They have the names of the quick blows of the animals, so the bodies, the small marks and the sounds of those serve them too
+  nip: { move: 'tail', element: 'physical', tell: .5, share: .028, rest: .5, pause: 1.6, range: 1.7, size: 1.9, lock: .6, step: 1.3, plain: true },
+  snap: { move: 'tail', element: 'physical', tell: .65, share: .05, rest: .8, pause: 1.6, range: 2.4, size: 1.9, lock: .6, step: 1.6, cool: 9 }, // the red one of an imp
+  spit: { move: 'bolt', element: 'shadow', tell: .55, share: .028, rest: .4, pause: 1.7, range: 11, size: 1, lock: .7, step: 0, plain: true },
+  dash: { move: 'tail', element: 'physical', tell: .5, share: .04, rest: .4, pause: 1.6, range: 2.2, size: 1.9, lock: .6, step: 1, plain: true },
+  claw: { move: 'tail', element: 'physical', tell: .6, share: .06, rest: .5, pause: 1.9, range: 2.8, size: 1.9, lock: .6, step: .8, plain: true },
+  line: { move: 'bolt', element: 'physical', tell: .5, share: .028, rest: .3, pause: 1.8, range: 9, size: 1, lock: .7, step: 0, plain: true },
   burst: { move: 'blast', element: 'fire', tell: 1.1, share: .18, rest: 0, pause: 0, range: 2.4, size: 0, lock: 0, step: 0 },
-  ball: { move: 'bolt', element: 'shadow', tell: .75, share: .08, rest: .9, pause: 3, range: 12, size: 1.15, lock: .6, step: 0 },
-  charge: { move: 'charge', element: 'fire', tell: .95, share: .14, rest: 1.1, pause: 5, range: 9, size: 1.5, lock: .6316, step: 0 },
-  toll: { move: 'slam', element: 'physical', tell: 1.4, share: .26, rest: 1.8, pause: 5, range: 3.4, size: 0, lock: 0, step: 0 },
-  raise: { move: 'raise', element: 'poison', tell: 1.6, share: 0, rest: 1.4, pause: 7, range: 7, size: 0, lock: 0, step: 0 },
-  shove: { move: 'charge', element: 'physical', tell: .8, share: .09, rest: 1.2, pause: 4, range: 2.6, size: 1.7, lock: .6, step: .5 },
-  sweep: { move: 'tail', element: 'physical', tell: .7, share: .1, rest: 1, pause: 3, range: 2.6, size: 3.1416, lock: .6, step: .8 },
-  sweepr: { move: 'tail', element: 'physical', tell: .7, share: .1, rest: 1, pause: 3, range: 2.6, size: 3.1416, lock: .6, step: .8 },
-  dive: { move: 'dive', element: 'physical', tell: .85, share: .09, rest: 1.3, pause: 4.5, range: 1.4, size: 0, lock: .55, step: 0 },
+  ball: { move: 'bolt', element: 'shadow', tell: .75, share: .08, rest: .9, pause: 3, range: 12, size: 1.15, lock: .6, step: 0, cool: 8 },
+  charge: { move: 'charge', element: 'fire', tell: .95, share: .14, rest: 1.1, pause: 5, range: 9, size: 1.5, lock: .6316, step: 0, cool: 9 },
+  toll: { move: 'slam', element: 'physical', tell: 1.4, share: .26, rest: 1.8, pause: 5, range: 3.4, size: 0, lock: 0, step: 0, cool: 11 },
+  raise: { move: 'raise', element: 'poison', tell: 1.6, share: 0, rest: 1.4, pause: 7, range: 7, size: 0, lock: 0, step: 0, cool: 9 },
+  shove: { move: 'charge', element: 'physical', tell: .8, share: .09, rest: 1.2, pause: 4, range: 2.6, size: 1.7, lock: .6, step: .5, cool: 9 },
+  sweep: { move: 'tail', element: 'physical', tell: .7, share: .1, rest: 1, pause: 3, range: 2.6, size: 3.1416, lock: .6, step: .8, cool: 8 },
+  sweepr: { move: 'tail', element: 'physical', tell: .7, share: .1, rest: 1, pause: 3, range: 2.6, size: 3.1416, lock: .6, step: .8, cool: 8 },
+  dive: { move: 'dive', element: 'physical', tell: .85, share: .09, rest: 1.3, pause: 4.5, range: 1.4, size: 0, lock: .55, step: 0, cool: 9 },
 };
+// what the ones of the castle add (rt_castle.js): shape(F, e, q) · move(F, e, q, s, dt) · land(F, e, q) -> it is done · end(e, q)
+export const extra = { shape: () => null, move() {}, land: () => false, end() {} };
 const BALL = 6, RUSH = 15, WALL = 2, RING = { share: .1, range: 6, speed: 7, wide: .7 }, GRAVES = 8; // metres a second; seconds a wall stuns; seconds a fallen imp can be called back
 // The Bell Warden: its bell stops so much of what comes from the front; it turns slowly (radians a step). The Ash Kite: how high it hangs. The Twincast: life of a half.
 export const SHUT = { angle: 1.9199, left: .2, turn: .022, push: 3, quick: .25 }, HANG = 1, HALF = { life: .38, daze: .7 };
+// PLAIN: a red one never comes first and never twice in a row, and of all of them so many at a time (REDS); two normal attacks are so many seconds APART.
+export const REDS = { keep: 1, hall: 2, first: [2.2, 2.2], after: { keep: 1.6, hall: 1.4 } /* seconds between the red ones of two */ }, APART = { keep: .45, hall: .25 };
+const calm = (F, e) => { const m = mind(e); m.cool ??= F.t + REDS.first[0] + REDS.first[1] * F.rand(); return F.t >= m.cool && (m.hits > 0 || F.t > m.cool + 4) && F.t >= (F.redAt ?? -9) + (F.horde.keep ? REDS.after.keep : REDS.after.hall) && few(F, e); };
+const few = (F, e) => { let n = 0; for (const q of F.enemies) if (q !== e && q.hp > 0 && q.blow && !q.blow.plain) n++; return n < (F.horde.keep ? REDS.keep : REDS.hall); };
 export const ELITE = 1.3; // an elite hits so much harder
 export const has = (e, prop) => !!e.props?.includes(prop);
 export const harm = (F, e, share) => F.horde.expect * share * (e.props?.length ? ELITE : 1);
@@ -52,27 +66,29 @@ export const mind = e => e.mind ||= { frame: -1, wait: 0, run: 0, lost: 0, since
 
 // ---- marks
 export function mark(F, e, shape, q, at, more) {
-  const s = { source: e, element: q.element, move: q.move, damage: 0, progress: 0, locked: false, projectile: q.move === 'bolt', low: q.move === 'slam' || q.move === 'wave', ...shape, at, t: 0, started: false, done: false, ...more };
-  F.warnings.push(s); return s;
+  const s = { source: e, element: q.element, move: q.move, ...(q.plain && { plain: true }), damage: 0, progress: 0, locked: false, projectile: q.move === 'bolt', low: q.move === 'slam' || q.move === 'wave', ...shape, at, t: 0, started: false, done: false, ...more };
+  if (!q.plain) F.warnings.push(s); return s;
 }
 export function wipe(F, s) { s.done = true; const i = F.warnings.indexOf(s); if (i >= 0) F.warnings.splice(i, 1); }
 export function lands(F, e, s) { // the moment it hurts
   s.started = true; F.blow = { e, t: F.t };
-  emit(F, 'impact', s, { shape: { ...s }, element: s.element, from: e });
-  return hurt(F, s);
+  emit(F, 'impact', s, { shape: { ...s }, element: s.element, from: e, ...(s.plain && { plain: true }) });
+  return s.plain && !(dist(e, F.player) <= s.range && Math.abs(F.player.y - e.y) < (s.projectile ? 9 : 1.7)) ? false : hurt(F, s);
 }
 
 // ---- one blow
 export function begin(F, e, id) {
   const B = BLOWS[id], yaw = e.species === 'wickwarden' ? e.yaw : yawTo(e, F.player);
-  const q = e.blow = e.cue = { id, move: B.move, element: B.element, duration: B.tell, damage: harm(F, e, B.share), range: B.range, size: B.size, rest: B.rest, t: 0, marks: [], yaw,
-    own: false, light: false, step: B.step, lock: B.lock, arc: 0, side: 1, open: B.rest };
+  const q = e.blow = e.cue = { id, clip: B.clip, move: B.move, element: B.element, duration: B.tell, damage: harm(F, e, B.share), range: B.range, size: B.size, rest: B.rest, t: 0, marks: [], yaw,
+    own: false, light: !!B.plain, plain: !!B.plain, step: B.step, lock: B.lock, arc: 0, side: 1, open: B.rest };
   e.move = B.move; e.yaw = yaw; e.windup = 0; mind(e).was = e.hp; e.pace = 0;
   if (B.share) { q.marks.push(mark(F, e, shapeOf(F, e, q), q, B.tell, { damage: q.damage })); }
-  emit(F, 'warn', e, { from: e, element: B.element, shape: q.marks[0], blow: id });
+  emit(F, 'warn', e, { from: e, element: B.element, shape: q.marks[0], blow: id, ...(B.plain && { plain: true }) });
+  const m = mind(e); if (B.plain) { m.hits = (m.hits || 0) + 1; F.hitAt = F.t + B.tell + (F.horde.keep ? APART.keep : APART.hall); } else { m.hits = 0; F.redAt = F.t + B.tell; m.cool = F.t + (B.cool || 0) * (.9 + .2 * F.rand()); }
   return q;
 }
 function shapeOf(F, e, q) {
+  const own = extra.shape(F, e, q); if (own) return own;
   if (q.move === 'dive') return disc(F.player, q.range); // its shadow goes with you until it folds its wings
   if (q.move === 'tail') return cone(e, q.yaw, q.range, q.size);
   if (q.move === 'bolt') return lane(e, q.yaw, q.range, q.size);
@@ -83,7 +99,7 @@ function shapeOf(F, e, q) {
 export function halt(F, e, rest) {
   const q = e.blow; if (!q) { return; }
   for (const s of q.marks) if (!s.free) wipe(F, s);
-  e.blow = e.cue = e.move = null; e.windup = 0;
+  extra.end(e, q); e.blow = e.cue = e.move = null; e.windup = 0;
   const B = BLOWS[q.id];
   e.open = rest ?? q.rest; e.rest = e.open + (B?.pause || 0) * (.8 + .4 * F.rand());
 }
@@ -92,7 +108,7 @@ export function halt(F, e, rest) {
 export function after(F, e) {
   const m = mind(e); if (m.frame === F.frame) return; m.frame = F.frame;
   const l = e.after; if (!l?.length) return;
-  for (let i = l.length - 1; i >= 0; i--) if (l[i].tick(F, e, l[i])) { if (l[i].mark) wipe(F, l[i].mark); l.splice(i, 1); }
+  for (let i = l.length - 1; i >= 0; i--) { const o = l[i]; if (o?.tick(F, e, o) && l[i] === o) { if (o.mark) wipe(F, o.mark); l.splice(i, 1); } }
 }
 export const later = (e, o) => { (e.after ||= []).push(o); return o; };
 // It throws you back, in a quarter of a second, never through a wall.
@@ -157,7 +173,7 @@ function elite(F, e) {
   }
   if (has(e, 'dome')) { // a bronze dome; broken it kneels, eight seconds later it is back
     if (m.dome === 0) { e.shield = Math.round(e.max * .25); m.dome = 1; emit(F, 'dome', e, { up: true }); }
-    else if (m.dome === 1 && !(e.shield > 0)) { m.dome = 2; m.back = F.t + 8; halt(F, e, 0); e.stun = Math.max(e.stun, 1.5); emit(F, 'dome', e, { up: false }); }
+    else if (m.dome === 1 && !(e.shield > 0)) { m.dome = 2; m.back = F.t + 8; halt(F, e, 0); shaken(F, e, 1.5); emit(F, 'dome', e, { up: false }); }
     else if (m.dome === 2 && F.t >= m.back) m.dome = 0;
   }
   if (has(e, 'toll')) { // three circles where you are, one after the other: keep walking
@@ -187,45 +203,55 @@ export function think(F, e) {
   if (e.species === 'wickwarden') face2(F, e, m);
   if (e.stun > 0) return;
   const K = KINDS[e.species], p = F.player, d = e.near ?? dist(e, p), ready = !(e.rest > 0) && e.sees !== false && F.hero.hp > 0;
-  if (e.species === 'wicktoller') { kneel(F, e, m); if (e.stun > 0) return; }
+  if (K.tough) { kneel(F, e, m); if (e.stun > 0) return; }
   if (e.open > 0) { e.open = Math.max(0, e.open - rate(e)); return; } // open: it stands and pants
   const may = (heavy = K.points > 2) => F.horde.ask(e, K.points, heavy, K.far);
+  const hits = (id, from) => { if (!ready || d > from || F.t + BLOWS[id].tell < (F.hitAt || 0) || !F.horde.ask(e, 1, false, K.far)) return false; begin(F, e, id); return true; };
   switch (e.species) {
     case 'wickimp':
-      if (ready && d < 2.7) { if (may()) { begin(F, e, 'bite'); return; } e.rest = .12; }
+      if (ready && d < 3.4 && calm(F, e) && may()) { begin(F, e, 'snap'); return; }
+      if (hits('nip', 2.7)) return;
       stand(F, e, K); return;
     case 'wickblister': {
       if (d < 4.5) m.run += DT;
-      if ((d < 1.7 || m.run > 2.6) && F.hero.hp > 0) { if (may()) { begin(F, e, 'burst'); return; } }
+      if ((d < 1.7 || m.run > 2.6) && F.hero.hp > 0 && few(F, e)) { if (may()) { begin(F, e, 'burst'); return; } }
       if (d > 1.3) walk(F, e, yawTo(e, p), d < 4.5 ? 6 : K.speed); return;
     }
     case 'wickcantor':
-      if (ready && d < 11 && d > 2.5) { if (may()) { begin(F, e, 'ball'); return; } e.rest = .2; }
+      if (ready && d < 11 && d > 2.5 && calm(F, e) && may()) { begin(F, e, 'ball'); return; }
+      if (hits('spit', 10.5)) return;
       keep(F, e, K, d); return;
     case 'wickslag':
-      if (ready && d < 8.5 && d > 2.5) { if (may()) { begin(F, e, 'charge'); return; } e.rest = .2; }
-      keep(F, e, K, d); return;
+      if (ready && d < 8.5 && d > 2.5 && calm(F, e) && may()) { begin(F, e, 'charge'); return; }
+      if (hits('dash', 2.7)) return;
+      if (!(m.hits > 0) || F.t < (m.cool || 0) - 1.5) { if (d > 1.8) walk(F, e, yawTo(e, p), K.speed); else e.pace = 0; } else keep(F, e, K, d); return; // it comes for its butts and steps back for its run
     case 'wicktoller':
-      if (ready && d < 3.2) { if (may()) { begin(F, e, 'toll'); return; } e.rest = .2; }
+      if (ready && d < 3.2 && calm(F, e) && may()) { begin(F, e, 'toll'); return; }
+      if (hits('claw', 3)) return;
       if (d > 2) walk(F, e, yawTo(e, p), K.speed); return;
     case 'wicklamp':
-      if (ready && graves(F, e).length) { if (may()) { begin(F, e, 'raise'); return; } e.rest = .3; }
+      if (ready && graves(F, e).length && calm(F, e) && may()) { begin(F, e, 'raise'); return; }
+      if (hits('spit', 10.5)) return;
       keep(F, e, K, d); return;
     case 'wickpurse': flee(F, e, m, K); return;
     case 'wickwarden':
-      if (ready && d < 2.4 && Math.abs(turn(yawTo(e, p) - e.yaw)) < .5) { if (may()) { begin(F, e, 'shove'); return; } e.rest = .2; }
+      if (ready && d < 2.4 && Math.abs(turn(yawTo(e, p) - e.yaw)) < .5) { if (calm(F, e) && may()) { begin(F, e, 'shove'); return; } if (hits('dash', 2.4)) return; }
       if (d > 1.6) walk(F, e, yawTo(e, p), K.speed); else e.pace = 0; return;
     case 'wicktwin':
-      if (ready && d < 2.8) { if (may()) { begin(F, e, F.rand() < .5 ? 'sweep' : 'sweepr'); return; } e.rest = .2; }
+      if (ready && d < 2.8 && calm(F, e) && may()) { begin(F, e, F.rand() < .5 ? 'sweep' : 'sweepr'); return; }
+      if (hits('dash', 2.8)) return;
       if (d > 1.8) stand(F, e, K); else e.pace = 0; return;
     case 'wickkite':
-      if (ready && d < 8.5 && d > 2) { if (may()) { begin(F, e, 'dive'); emit(F, 'cry', e, {}); return; } e.rest = .2; }
+      if (ready && d < 8.5 && d > 2 && calm(F, e) && may()) { begin(F, e, 'dive'); emit(F, 'cry', e, {}); return; }
+      if (hits('line', 8.5)) return;
       wheel(F, e, K, d); return;
-    default: stand(F, e, K);
+    default: if (K.think) K.think(F, e, K, m, d, ready, may, hits, () => calm(F, e)); else stand(F, e, K);
   }
 }
 // The Bell Warden turns as slowly as a door: walk round it. (The rules turn everybody to you; it takes back what is too much.)
 function face2(F, e, m) { const was = m.face ?? e.yaw, to = yawTo(e, F.player); m.face = e.yaw = e.stun > 0 || e.open > 0 ? was : turn(was + clamp(turn(to - was), -SHUT.turn * (e.rate ?? 1), SHUT.turn * (e.rate ?? 1))); }
+// FLINCH: what your blows bring it to: a small stun, and for the rest of that time every blow counts for more.
+function shaken(F, e, time) { flinch(F, e); bared(e, time); }
 function hover(e, up) { if (e.aloft || e.fly) return; const at = e.lift || 0; e.lift = at + clamp(up - at, -.12, .04); if (e.lift < 1e-6) e.lift = 0; }
 // The Ash Kite goes round you at six metres, always the same way, and a wall turns it.
 function wheel(F, e, K, d) { const side = e.wheel ||= F.rand() < .5 ? -1 : 1, away = yawTo(F.player, e), k = clamp((d - K.keep) * .5, -1, 1); if (walk(F, e, away + side * (1.5708 + k), K.speed * .8) < .02) e.wheel = -side; }
@@ -234,14 +260,14 @@ function kneel(F, e, m) {
   e.nerve = 1; // nothing breaks off its blow
   m.lost += Math.max(0, (m.seen ?? e.max) - e.hp); m.seen = e.hp;
   if (m.lost > 0 && !m.since) m.since = F.t;
-  if (m.lost >= 6 * N * F.stats.attack) { m.lost = 0; m.since = 0; halt(F, e, 0); e.stun = Math.max(e.stun, 1.5); emit(F, 'kneel', e, {}); }
+  if (m.lost >= 6 * N * F.stats.attack) { m.lost = 0; m.since = 0; halt(F, e, 0); shaken(F, e, 1.5); emit(F, 'kneel', e, {}); }
   else if (m.since && F.t - m.since > 3) { m.lost = 0; m.since = 0; }
 }
 // The Gremlin: never strikes, runs, trips at every third of its life, is gone after twelve seconds.
 function flee(F, e, m, K) {
   m.fled += DT; const third = Math.floor(3 * (1 - e.hp / e.max));
   if (e.hp < m.was) { emit(F, 'coins', e, { n: 1 }); m.was = e.hp; }
-  if (third > m.trips) { m.trips = third; e.stun = Math.max(e.stun, 1); emit(F, 'trip', e, {}); return; }
+  if (third > m.trips) { m.trips = third; shaken(F, e, 1); emit(F, 'trip', e, {}); return; }
   if (m.fled > 12) { e.gone = true; e.hp = 0; emit(F, 'gone', e, {}); fell(F, e); return; }
   if (!(m.turn > F.t)) { // the way that is open the longest and does not come past you
     m.turn = F.t + .35; const out = yawTo(F.player, e); let best = -9;
@@ -255,7 +281,7 @@ export function blow(F, e) {
   const m = mind(e); after(F, e); if (e.props?.length) elite(F, e);
   const q = e.blow; if (!q) return;
   if (!e.cue || e.stun > 0) { e.cue = q; halt(F, e, 0); e.rest = Math.max(e.rest, .4); return; } // broken off by the rules
-  if (e.species === 'wicktoller') { kneel(F, e, m); if (!e.blow) return; }
+  if (KINDS[e.species].tough) { kneel(F, e, m); if (!e.blow) return; }
   const dt = rate(e), s = q.marks[0], was = q.t; q.t += dt; e.windup = clamp(q.t / q.duration, 0, 1);
   if (s && !s.started) { s.progress = Math.min(1, q.t / s.at); s.t = q.t; }
   if (q.t < q.duration * q.lock) { // until its line stands still it turns with you and slides in
@@ -266,9 +292,10 @@ export function blow(F, e) {
   if (q.id === 'dive') { // up, a cry, and then like a stone to where the shadow stands still
     const left = q.duration - q.t + dt, d = dist(e, s); if (!s.locked) hover(e, HANG + .15); else { if (d > .05) { e.yaw = yawTo(e, s); go(F, e, e.yaw, Math.min(26, d / left)); } e.lift = Math.max(0, (e.lift || 0) * (1 - dt / Math.max(dt, left))); }
   }
+  extra.move(F, e, q, s, dt);
   if (q.id === 'toll' && was < q.duration - .6 && q.t >= q.duration - .6) emit(F, 'bell', e, {}); // the bell always says it .6 s before
   if (q.id === 'raise') {
-    if (m.was - e.hp >= 2 * N * F.stats.attack) { halt(F, e, .5); e.stun = Math.max(e.stun, .5); emit(F, 'interrupt', e, { from: F.player, element: 'physical' }); return; }
+    if (m.was - e.hp >= 2 * N * F.stats.attack) { halt(F, e, .5); flinch(F, e); emit(F, 'interrupt', e, { from: F.player, element: 'physical' }); return; }
     q.to ||= graves(F, e).slice(0, 3); // the threads that you see
   }
   if (q.t + 1e-8 < q.duration) return;
@@ -276,6 +303,7 @@ export function blow(F, e) {
   if (q.id === 'raise') { raise(F, e, q); halt(F, e); return; }
   if (q.id === 'ball') { fly(F, e, q.yaw, BLOWS.ball.share, q.range); F.blow = { e, t: F.t }; emit(F, 'shot', e, { from: e, element: 'shadow' }); halt(F, e); return; }
   if (q.id === 'burst') { pop(F, e, s); return; }
+  if (extra.land(F, e, q)) { halt(F, e); return; }
   const free = !(F.hero.protection > 0) && !(F.hero.safe > 0), got = lands(F, e, s);
   if (q.id === 'shove' && got && free) push(F, e, q.yaw, SHUT.push);
   if (q.id === 'dive') e.lift = 0;

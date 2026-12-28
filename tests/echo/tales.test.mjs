@@ -1,6 +1,6 @@
 // The hidden princesses: the rules the server decides with (web/sky/echo/rules/tales.js), and what a page must have.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { TALES, TALE, stepOf, isDone, clueOf, helpTale, WALK, REST } from '../../web/sky/echo/rules/tales.js';
+import { TALES, TALE, stepOf, isDone, clueOf, guestOf, helpTale, WALK } from '../../web/sky/echo/rules/tales.js';
 import { FOES, HOMES, LIST, foesOf, foeOf, fell, allFell } from '../../web/sky/echo/rules/tale_foes.js';
 import { createPlay, KINDS } from '../../web/sky/echo/rules/habitat.js';
 import { pagesOf } from '../../web/sky/echo/tales/book.js';
@@ -59,18 +59,19 @@ test('every princess is behind a real challenge: a jumping route, monsters or a 
 test('the monsters of a tale stand on the ground, away from who lives there, only for you and only at their step', async () => {
   const { floorAt } = await import('../../web/sky/sim.js'), { HABITATS } = await import('../../web/sky/echo/rules/habitat.js');
   for (const id in HOMES) { const h = HOMES[id], m = await import(`../../web/sky/places/${h.land}.js`), C = (m.makeCourse ?? m.default)({ level: 2 }), y = floorAt(C, h.x, h.z, 6); assert.ok(Math.abs(y - h.y) < .7, `${id} ${y}`); for (const q of HABITATS) if (q.land === h.land) assert.ok(Math.hypot(q.at[0] - h.x, q.at[1] - h.z) > q.r, id + ' ' + q.id); for (const o of C.homes ?? []) assert.ok(Math.hypot(o.x - h.x, o.z - h.z) > 6, id + ' ' + o.id); }
-  for (const t in FOES) for (const s in FOES[t]) { const q = FOES[t][s]; assert.equal(TALE[t].steps[s].kind, 'fight'); assert.equal(q.land, TALE[t].land); assert.equal(foesOf(q.land, { [t]: +s }).filter(w => w.place.tale === t).length, q.who.length); assert.equal(foesOf(q.land, { [t]: +s + 1 }).filter(w => w.place.tale === t && w.place.step === +s).length, 0); }
+  for (const t in FOES) if (t !== 'rose') /* no small tale: tests/sky/rose_flow.test.mjs */ for (const s in FOES[t]) { const q = FOES[t][s]; assert.equal(TALE[t].steps[s].kind, 'fight'); assert.equal(q.land, TALE[t].land); assert.equal(foesOf(q.land, { [t]: +s }).filter(w => w.place.tale === t).length, q.who.length); assert.equal(foesOf(q.land, { [t]: +s + 1 }).filter(w => w.place.tale === t && w.place.step === +s).length, 0); }
   for (const q of TALES) q.steps.forEach((s, i) => assert.equal(s.kind === 'fight', !!FOES[q.id]?.[i], q.id + i));
   assert.equal(foeOf({}, 't_apple1.0'), null); const w = foeOf({ apple: 1 }, 't_apple1.0'); assert.equal(w.species, 'bambas'); assert.equal(foeOf({ ice: 1 }, 't_ice1.0').stage, 1, 'a grown crane keeps the ledges'); assert.equal(w.place, undefined); for (const id of ['__proto__', 'constructor', '', null, 't_apple1.9']) assert.equal(foeOf({ apple: 1 }, id), null);
   const T = { apple: 1 }; fell(T, 't_apple1.0'); fell(T, 't_apple1.0'); assert.equal(foeOf(T, 't_apple1.0'), null); assert.equal(allFell(T, 'apple', 1), false); fell(T, 't_apple1.1'); fell(T, 't_apple1.2'); assert.ok(allFell(T, 'apple', 1));
 });
-test('she walks with you: only who has the page, one at a time, about ten minutes, then a short rest and never a limit', () => {
+test('she walks with you: only who has the page, one at a time, until you send her home, and never a rest or a limit', () => {
   const done = id => ({ [id]: TALE[id].steps.length }), p = { tales: { ...done('frog'), ...done('sea') } }; let now = 1e12; const go = args => helpTale(X(p, args, now), no);
   assert.equal(code(() => go({ walk: 'ice' })), 'not_ready'); assert.equal(code(() => go({ walk: 'braid' })), 'not_ready'); for (const id of ['__proto__', 7, null, {}]) assert.equal(code(() => go({ walk: id })), 'bad');
-  assert.equal(go({ walk: 'frog' }).stay, WALK); now += 30000; assert.equal(go({ spent: 30 }).stay, WALK - 30); now += 10000; assert.ok(go({ spent: 500 }).stay >= WALK - 46, 'no more than the clock'); for (const s of [-1, NaN, 'x']) assert.equal(code(() => go({ spent: s })), 'bad');
-  assert.equal(go({ walk: 'frog' }).again, true); go({ walk: 'sea' }); assert.equal(p.tales.guest.id, 'sea'); assert.equal(code(() => go({ walk: 'frog' })), 'tired'); now += REST + 1; go({ walk: 'frog' });
-  now += 9e6; assert.equal(go({ spent: 9e6 }).stay, 1, 'she says goodbye herself'); go({ home: true }); assert.equal(p.tales.guest, null); assert.equal(go({ home: true }).again, true); assert.equal(go({ spent: 3 }).walk, null); assert.equal(p.tales.frog, TALE.frog.steps.length, 'nothing is lost');
-  for (let i = 0; i < 20; i++) { now += REST + 1; go({ walk: 'frog' }); go({ home: true }); }
+  assert.equal(go({ walk: 'frog' }).stay, WALK); now += 9e8; assert.equal(guestOf(p.tales, now).id, 'frog', 'ten days later she is still there'); assert.equal(go({ spent: 9e6 }).stay, WALK, 'a page of before the change never sees her time run out'); assert.equal(p.tales.guest.left, WALK); for (const s of [-1, NaN, 'x']) assert.equal(code(() => go({ spent: s })), 'bad');
+  assert.equal(go({ walk: 'frog' }).again, true); go({ walk: 'sea' }); assert.equal(p.tales.guest.id, 'sea'); go({ walk: 'frog' }); assert.equal(p.tales.guest.id, 'frog', 'back and forth at once');
+  go({ home: true }); assert.equal(p.tales.guest, null); assert.equal(go({ home: true }).again, true); assert.equal(go({ spent: 3 }).walk, null); assert.equal(p.tales.frog, TALE.frog.steps.length, 'nothing is lost');
+  for (let i = 0; i < 20; i++) { go({ walk: 'frog' }); go({ home: true }); }
+  p.tales.guest = { id: 'sea', left: 1, at: 5 }; p.tales.rest = { frog: now + 99999 }; assert.equal(guestOf(p.tales, now).id, 'sea', 'an old save with one second left'); go({ walk: 'frog' }); assert.equal(p.tales.guest.id, 'frog', 'an old rest does not count'); assert.equal(p.tales.rest, undefined);
 });
 test('the princess of the castle walks along too, also with who saved her long ago', () => { const p = { guards: { cs_dragon: 5 } }; assert.equal(helpTale(X(p, { walk: 'braid' }), no).walk, 'braid'); assert.equal(code(() => helpTale(X({}, { walk: 'braid' }), no)), 'not_ready'); });
 test('the training ground lies away from every road, and somebody in another land gives the hint', async () => {
@@ -96,10 +97,10 @@ test('two pages of one player: the second page hears it when the first sent her 
   const { createCore } = await import('../../web/sky/echo/rules/core.js'), { memoryDb } = await import('../../web/sky/echo/rules/memory.js'), db = memoryDb(), core = createCore(db), run = (args, now) => core.run({ staff: 'me', action: args.species ? 'start' : 'tale', args, now, roll: Math.random }); let now = 1.8e12; await run({ species: 'porsela' }, now);
   await db.tx('me', async t => { const p = await t.player(); p.tales = { carpet: TALE.carpet.steps.length }; await t.savePlayer(p); });
   assert.equal((await run({ walk: 'carpet' }, now)).walk, 'carpet'); assert.equal((await run({ walk: 'carpet' }, now += 1e3)).again, true, 'the other page asks too: the same walk'); await run({ home: true }, now += 5e3);
-  const r = await run({ spent: 5 }, now += 5e3); assert.equal(r.walk, null); assert.ok(r.tales && !r.tales.guest, 'its next report brings the news'); await assert.rejects(run({ walk: 'carpet' }, now += 1e3), e => e.code === 'tired');
+  const r = await run({ spent: 5 }, now += 5e3); assert.equal(r.walk, null); assert.ok(r.tales && !r.tales.guest, 'its next report brings the news'); assert.equal((await run({ walk: 'carpet' }, now += 1e3)).walk, 'carpet', 'and you may ask her again at once');
 });
 test('within reach of a princess the button is for her, not for an animal beside you; out of her reach you can pet it', async () => {
-  const { readFileSync } = await import('node:fs'), main = readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), from = main.indexOf("const her = guard('tales', o => o.near)"); assert.ok(from > 0);
+  const { readFileSync } = await import('node:fs'), main = readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), from = main.indexOf("const her = near_('tales')"); assert.ok(from > 0);
   // the lines of the button itself, with a pretended game round them
   const wild = /if \(([^()]*)\) put\(n\.d - 0\.6, 'wild\.'/.exec(main), home = /if \(([^()]*)\) \{ const c = s\.creatures\.find/.exec(main); assert.ok(wild && home && main.indexOf(wild[0]) > from && main.indexOf(home[0]) > from);
   const may = (c, o) => !!new Function(...Object.keys(o), 'return ' + c)(...Object.values(o)), beast = { creature: {} };

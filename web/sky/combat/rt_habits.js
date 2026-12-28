@@ -134,7 +134,7 @@ export function stop(F, e, how) {
   emit(F, 'habit', e, { from: e, id: q.id, k: how, n: q.n, time: 0, side: q.side });
 }
 function done(F, e) { // on to the string that belongs to it
-  const s = e.habit.id === 'through' ? KITS[e.species].strings.find(s => !s.from && s.tag !== 'H' && s.tag !== 'L') : e.habit.way.then; stop(F, e, 'end');
+  const s = e.habit.id === 'through' ? { open: 0 } : e.habit.way.then; /* PLAIN: of an ordinary monster its normal attack comes now, with the opening of this string */ stop(F, e, 'end');
   if (s) { e.next = s; e.nextTill = F.t + WAIT; }
   e.rest = Math.min(e.rest, 0);
 }
@@ -209,9 +209,10 @@ const fresh = (F, e) => e.whole && !(e.slow > 0) && !((e.rate ?? 1) < 1) && F.t 
 export function due(F, e, d) {
   const h = habitOf(e); if (e.boss && dist(e, e.home) > LAIR) return null; // home first
   if (!h || h.when === 'third' || e.next || d < h.from || d > h.to) return null;
+  if (!e.boss && e.firm > 0 && (d > 2.7 || e.rest < -.15)) return null; // PLAIN: held by a spell and thrown back a moment ago: first it comes and strikes
   if (!fresh(F, e) || !(e.count > 0) || e.count - (e.hab || 0) < (e.hab ? h.every : 1)) return null;
   if (h.trick && !e.known) { // JOIN: a blow that never comes only after you have seen its own real one: that one first
-    const own = KITS[e.species].strings.find(s => s.tag === 'H'); e.next = { ...own, from: 0, to: 9 }; e.nextTill = F.t + WAIT; return null;
+    return null; // PLAIN: it has its turn like any other
   }
   e.hab = e.count; // its turn: it takes it, or lets it go by this once
   return !e.shown || F.rand() < .8 ? (e.shown = true, h) : null;
@@ -219,7 +220,7 @@ export function due(F, e, d) {
 // What you do is noticed. -> true when it answers now
 export function answer(F, e, d, gait) {
   const r = F.read, h = habitOf(e); if (!h || e.stationary) return false;
-  if (r.hot >= REACT && fresh(F, e) && d < 3.6 && !(e.angry > F.t) && !e.boss) {
+  if (r.hot >= REACT && fresh(F, e) && d < 3.6 && !(e.angry > F.t) && !e.boss && !(e.firm > 0 && F.t - (e.done || 0) > 1.7) /* PLAIN: held a moment ago: it strikes, it does not hide */) {
     const how = h.when === 'press' ? 'guard' : HAMMER[e.species]; if (!how) return false;
     e.angry = F.t + ANGRY;
     if (how === 'guard') { e.hab = e.count || 0; e.shown = true; begin(F, e, h); }
@@ -252,7 +253,7 @@ export function struck(F, e, hit) {
   if (!(e.countTill > F.t)) e.leaves = 0;
   e.countTill = F.t + 1.6; e.leaves++;
   if (e.leaves < 3) emit(F, 'habit', e, { from: e, id: h.id, k: e.boss ? 'reply' : 'leaf', n: e.leaves, time: .3, side: 1 });
-  else if (!e.cue && !e.string && !(e.open > 0) && !(e.angry > F.t) && !(e.leap > 0)) { e.leaves = 0; e.angry = F.t + (e.boss ? 7 : 3.2); begin(F, e, h); e.habit.n = 3; }
+  else if (!e.cue && !e.string && !(e.open > 0) && !(e.angry > F.t) && !(e.leap > 0) && !(!e.boss && e.firm > 0)) { e.leaves = 0; e.angry = F.t + (e.boss ? 7 : 3.2); begin(F, e, h); e.habit.n = 3; }
 }
 // Every string that belongs to a habit, for the tests: [who, string, part of a giant's fight]
 export const STRINGS = [...Object.entries(HABITS).flatMap(([id, h]) => h.ways.filter(w => w.then).map(w => [id, w.then, 0])),

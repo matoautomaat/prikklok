@@ -11,7 +11,7 @@ import { desk, fade } from './sound_level.js';
 export const RATE = 16000, SHORT = .22, LONG = .5;
 const { sin, PI, min, max, exp, abs, floor, random } = Math, TAU = PI * 2;
 export const WAYS = ['bite', 'run', 'shot', 'sweep', 'slam', 'sky', 'ground', 'ring'];
-const LIGHTLY = { nip: 'bite', claw: 'sweep', back: 'sweep', shove: 'run', dash: 'run', pounce: 'slam', spit: 'shot', puff: 'bite', line: 'shot', thump: 'ring', lob: 'sky', ripple: 'ring' };
+const LIGHTLY = { nip: 'bite', claw: 'sweep', rake: 'sweep', thrust: 'sweep', stab: 'bite', back: 'sweep', shove: 'run', dash: 'run', pounce: 'slam', spit: 'shot', puff: 'bite', line: 'shot', thump: 'ring', lob: 'sky', ripple: 'ring' };
 const HEAVY = { charge: 'run', dive: 'sky', meteor: 'sky', breath: 'bite', beam: 'shot', bolt: 'shot', tail: 'sweep', slam: 'slam', blast: 'ring', wave: 'ring', pool: 'ground' };
 export const wayOf = q => q.light && LIGHTLY[q.id] || HEAVY[q.move] || 'shot';
 // The long ones each kind really uses (counted in eight fights a kind, young and grown): only these are made at the start of a fight, any other at the
@@ -82,7 +82,7 @@ export function createReady(audio, where) {
     if (still) { for (const E of [...live.keys()]) if (!live.get(E).done) drop(E); return; }
     if (queue.length) hold(...queue.shift());
     for (const E of F.enemies) {
-      const q = E.hp > 0 && E.cue || null, h = live.get(E); if (h && h.q !== q) drop(E); if (!q) continue;
+      const q = E.hp > 0 && !E.cue?.plain /* sound_strike.js */ && E.cue || null, h = live.get(E); if (h && h.q !== q) drop(E); if (!q) continue;
       const lock = q.duration * (q.lock ?? .4);
       if (!live.has(E)) {
         live.set(E, { q, done: q.t >= lock, now: null, mute: !!E.boss || !(lock > .03) }); // a giant has its own voice (sound_giant.js); only the tick is the same

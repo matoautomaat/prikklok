@@ -63,6 +63,7 @@
 .sky.rt-arms.is-ride .sky-act { right:calc(var(--r) + 14px); bottom:calc(var(--b) + 27px) } /* in a ride: under the button of the view (sky.css), not behind it */
 .sky.rt-arms:not(.is-touch):not(.rt-foe):not(.is-ride) .sky-act { bottom:calc(var(--ry) + 4px); right:calc(var(--rx) + 4px) } /* no jump button with a mouse */
 .sky.rt-arms .sky-hint[data-at=jump] { right:var(--rx); bottom:var(--rk) } /* above the button it is about, also where that stands now */
+.sky.rt-arms:has(.sky-act.is-on) .sky-hint[data-at=jump] { opacity:0; visibility:hidden } /* a button stands on that very place (Set down, Talk): the ring around the jump button says enough */
 .sky.rt-arms .sky-hint[data-at=act] { right:var(--sx); bottom:calc(var(--sy) + var(--rs) + 10px) }
 .sky:has(.sky-hint[data-at=keys].is-on) .sky-say { bottom:calc(var(--b) + 66px) } /* what you won stands above the line about the keys */
 @media (orientation: portrait) { .sky.is-touch:has(.sky-hint.is-on) .sky-say { bottom:calc(var(--b) + 178px) } } /* and above a word beside the stick or a button */
@@ -92,10 +93,8 @@
 .sky .rt-diamond .is-left .rt-n,.sky .rt-diamond .is-up .rt-n { right:auto; left:-4px }
 .sky .rt-diamond .rt-spell:not(.is-full) { background:linear-gradient(0deg,#4d6377ee var(--fill,0%),#292c31ee calc(var(--fill,0%) + 2%)); box-shadow:inset 0 0 0 2px #8b9199,0 2px 8px #0b1d3880 }
 .rt-diamond .rt-spell:not(.is-full) .rt-lit { opacity:.55 }
-.sky .rt-diamond .is-full[data-class=ultimate] { animation:rt-burn 1.5s ease-in-out infinite alternate; background:radial-gradient(circle,color-mix(in srgb,var(--glow,#ffe4a0) 55%,#14202c),#14202cee 78%) }
-@keyframes rt-burn { from { box-shadow:inset 0 0 0 2.5px #fff3c4,0 0 14px 2px var(--glow,#ffe4a0) } to { box-shadow:inset 0 0 0 2.5px #fff,0 0 30px 9px var(--glow,#ffe4a0) } }
+.sky .rt-diamond .is-full[data-class=ultimate] { background:radial-gradient(circle,color-mix(in srgb,var(--glow,#ffe4a0) 55%,#14202c),#14202cee 78%) }
 .sky .rt-scene span { left:0; right:0; margin:auto; transform:none; width:44px; height:44px; bottom:calc(9% + env(safe-area-inset-bottom,0px) - 46px) }
-@media (prefers-reduced-motion: reduce) { .rt-diamond .is-full[data-class=ultimate] { animation:none } }
 /* BAG: basic round, medium six corners, ultimate a star (class_art.js); the sign of the class sits low in the middle */
 .rt-diamond .rt-class { position:absolute; inset:0; pointer-events:none; z-index:2; text-decoration:none } .rt-class .cl-frame { position:absolute; inset:-15.5%; width:131%; height:131% } .rt-class .cl-sign { position:absolute; left:50%; bottom:-9px; width:19px; height:19px; margin-left:-9.5px }
 .rt-spell:not(.is-full) .cl-frame { opacity:.6 }
@@ -118,6 +117,12 @@
 .rt-miss { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); padding:3px 8px; border-radius:11px; background:#0b1420f2; color:#fff6dc; font:700 13px/17px var(--sans); white-space:nowrap; opacity:0; transition:opacity .15s }
 .is-missing .rt-miss { opacity:1 } .is-missing .rt-arcs g[data-arc="1"] .bg { animation:rt-miss .36s ease-in-out 3 alternate } @keyframes rt-miss { to { stroke:#fff } }
 @media (prefers-reduced-motion: reduce) { .is-missing .rt-arcs g[data-arc="1"] .bg { animation:none; stroke:#fff } }
-.sky .rt-diamond .is-full[data-charges="3"] { animation-name:rt-burn3 } @keyframes rt-burn3 { from { box-shadow:inset 0 0 0 2.5px #fff3c4,0 0 20px 11px color-mix(in srgb,var(--glow,#ffe4a0) 80%,transparent) } to { box-shadow:inset 0 0 0 2.5px #fff,0 0 34px 18px var(--glow,#ffe4a0) } }
+/* Three wait: the glow breathes. A shadow that changes is painted again for every picture of the glass, also when the game keeps to thirty; so the big glow lies ready in a layer of its own and only comes and goes. */
+.sky .rt-diamond .is-full[data-charges="3"] { box-shadow:inset 0 0 0 2.5px #fff3c4,0 0 20px 11px color-mix(in srgb,var(--glow,#ffe4a0) 80%,transparent) }
+.sky .rt-diamond .is-full[data-charges="3"]::before { content:''; position:absolute; inset:0; z-index:-1; border-radius:50%; pointer-events:none; box-shadow:inset 0 0 0 2.5px #fff,0 0 0 5px #ffe9a8cc,0 0 38px 21px var(--glow,#ffe4a0); animation:rt-burn3 1.5s ease-in-out infinite alternate } @keyframes rt-burn3 { from { opacity:0 } to { opacity:1 } }
 .rt-diamond .is-full[data-charges="3"] i { inset:-23px } .rt-diamond [data-charges="3"] .rt-arcs .fg { stroke:color-mix(in srgb,var(--glow,#ffe4a0) 35%,#fff) } .rt-diamond [data-charges="3"] .rt-arcs .un { stroke:color-mix(in srgb,var(--glow,#ffe4a0) 60%,#0b1420) }
-@media (prefers-reduced-motion: reduce) { .sky .rt-diamond .is-full[data-charges="3"] { animation:none; box-shadow:inset 0 0 0 2.5px #fff,0 0 26px 13px var(--glow,#ffe4a0) } }
+@media (prefers-reduced-motion: reduce) { .sky .rt-diamond .is-full[data-charges="3"]::before { animation:none; opacity:.75 } }
+/* What nobody sees stands still: a turning star or a breathing glow on a hidden button keeps the whole glass going at sixty, also when the game keeps to thirty. Paused, not taken away: then nothing jumps while the button fades. */
+.sky:not(.rt-live) .rt-diamond .rt-spell i,.sky:not(.rt-live) .rt-diamond .rt-spell::before,.rt-diamond:not(.is-open) .rt-spell i,.rt-diamond:not(.is-open) .rt-spell::before,.rt-film .rt-diamond button,.rt-film .rt-diamond button i,.rt-film .rt-diamond button::before { animation-play-state:paused !important }
+/* Saving the battery: diamond.js moves them itself, together with the picture. */
+.sky.is-saving.rt-live .rt-diamond button,.sky.is-saving.rt-live .rt-diamond button i,.sky.is-saving.rt-live .rt-diamond button::before { animation-play-state:paused !important }

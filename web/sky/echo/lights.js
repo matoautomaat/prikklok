@@ -46,7 +46,9 @@ export function createLights({ w, C, lid = { at: [0, 0.44, -0.33] } }) {
     fragmentShader: 'varying vec3 c; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; gl_FragColor = vec4(min(c * (pow(1.0 - r, 2.4) * 0.5 + pow(max(0.0, 1.0 - r * 3.4), 2.0)), vec3(0.85)), 1.0);\n#include <colorspace_fragment>\n}' });
   own.push(halo); const dots = new THREE.Points(gg, halo); dots.name = 'small light'; dots.frustumCulled = false; dots.renderOrder = 6; group.add(dots); let nd = 0;
   const cols = Object.fromEntries(Object.entries(GLOW).map(([k, v]) => [k, new THREE.Color(v)])), warm = new THREE.Color('#ffe9a8'), cool = new THREE.Color('#b9fff0');
-  const dot = (x, y, z, c, a, s) => { if (nd >= N || a < 0.01) return; pos[nd * 3] = x; pos[nd * 3 + 1] = y; pos[nd * 3 + 2] = z; col[nd * 3] = c.r * a; col[nd * 3 + 1] = c.g * a; col[nd * 3 + 2] = c.b * a; siz[nd++] = s; };
+  // out of view, or behind the walls of the room you are in: left out, else all of them together are one drawing for nothing
+  const AT = new THREE.Vector3(), glows = (x, y, z, s) => inView(x, y, z) && !w.unseen?.walled?.(AT.set(x, y, z), s / 2 + 0.5);
+  const dot = (x, y, z, c, a, s) => { if (nd >= N || a < 0.01 || !glows(x, y, z, s)) return; pos[nd * 3] = x; pos[nd * 3 + 1] = y; pos[nd * 3 + 2] = z; col[nd * 3] = c.r * a; col[nd * 3 + 1] = c.g * a; col[nd * 3 + 2] = c.b * a; siz[nd++] = s; };
 
   // the column: a thin veil that is brightest at its foot and gone before it reaches the clouds
   const cg = new THREE.CylinderGeometry(1, 0.55, 1, 20, 1, true).translate(0, 0.5, 0), cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { a: { value: 0 }, t: U.time, dark: U.dark || { value: 0 }, c: { value: new THREE.Color('#ffe6a0') } },
@@ -96,7 +98,7 @@ export function createLights({ w, C, lid = { at: [0, 0.44, -0.33] } }) {
     near(me, r = 1.5) { let b = null, m = r * r; for (const o of things) { const f = o.f; if (o.took || got[f.id]) continue; const dx = f.x - me.x, dz = f.z - me.z, q = f.kind === 'chest' ? 2.1 : r, d = dx * dx + dz * dz; if (d < q * q && d < Math.max(m, q * q) && Math.abs(f.y - me.y) < 1.9) { b = o; m = d; } } return b; },
     take(o) { o.took = o.f.kind === 'chest' ? 0.001 : 1; o.gone = true; }, has: id => !!got[id], give(id) { got[id] = 1; for (const o of things) if (o.f.id === id) o.gone = true; }, // what you take is yours at once
     beam(on, x, y, z, color) { B.on = !!on; if (on) { if (Math.abs(B.x - x) + Math.abs(B.z - z) > 3) B.a = 0; B.x = x; B.y = y; B.z = z; if (color) cm.uniforms.c.value.set(color); } },
-    wisp(on, x, y, z, from) { if (on && wisp.a < 0.02 && from) { wisp.x = from.x; wisp.y = from.y + 1.6; wisp.z = from.z; wisp.vx = wisp.vy = wisp.vz = 0; for (let j = 0; j < TAIL; j++) { wisp.tail[j * 3] = wisp.x; wisp.tail[j * 3 + 1] = wisp.y; wisp.tail[j * 3 + 2] = wisp.z; } } wisp.on = !!on; if (on) { wisp.tx = x; wisp.ty = y; wisp.tz = z; } }, get spark() { return wisp; },
+    wisp(on, x, y, z, from) { if (on && from && (wisp.a < 0.02 || Math.hypot(wisp.x - from.x, wisp.z - from.z) > 30 /* you fell or were carried: it begins beside you again, in this very picture */)) { wisp.a = 0; wisp.x = from.x; wisp.y = from.y + 1.6; wisp.z = from.z; wisp.vx = wisp.vy = wisp.vz = 0; for (let j = 0; j < TAIL; j++) { wisp.tail[j * 3] = wisp.x; wisp.tail[j * 3 + 1] = wisp.y; wisp.tail[j * 3 + 2] = wisp.z; } } wisp.on = !!on; if (on) { wisp.tx = x; wisp.ty = y; wisp.tz = z; } }, get spark() { return wisp; },
     dispose() { w.scene.remove(group); for (const k in by) by[k].C.dispose(); box1.dispose(); box2?.dispose(); box3?.dispose(); boxIn?.dispose(); for (const x of own) x.dispose(); },
   };
 }

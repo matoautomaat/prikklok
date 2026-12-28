@@ -2,6 +2,7 @@
 // Skerrok, asleep. The fight itself is combat/ (lair.js, integration.js); it borrows the body from here through `lair`, the same way as at Bellwater Reach.
 // Kept in save.told: sk.prints, sk.breath (heard and seen once).
 import { AGAIN } from '../combat/lair.js'; // seconds until a beaten one is there again
+import { restOf } from '../combat/giant_rest.js';
 import { DEN, PRINTS } from '../places/skerry.js';
 import { build } from './skerry/build.js';
 import { repose } from '../combat/entrance_lands.js'; // ENTRANCE: how it sleeps
@@ -17,7 +18,7 @@ const BODY = [[2.9, 1.7], [0, 2.7], [-3, 2.7], [-5.8, 1.9], [-8.4, 1.3]]; // met
 export function createSkerry(X) {
   const { C, w, p, ui, t, save, store } = X, me = X.me, g = C.guards[0], told = k => !!save.told('sk.' + k), tell = k => save.tell('sk.' + k), crowd = () => X.crowd?.() || X.beasts || null, clock = () => performance.now() / 1000;
   const L = build({ C, w }), sands = createBeach(X), play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.('check', o)), at = (vol, reach = 40) => ({ vol, at: [DEN.x, 1.5, DEN.z], reach });
-  let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = 0, state = 'sleep', next = 0, F = null, crew = [], call = null, breath = 2;
+  let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = restOf(ID, store?.now?.() ?? Date.now()), state = 'sleep', next = 0, F = null, crew = [], call = null, breath = 2;
   const lay = () => S.place(DEN.x, DEN.y, DEN.z, g.yaw);
   let plain = null;
   function beast(dt) {
@@ -30,7 +31,7 @@ export function createSkerry(X) {
     if (S.in < 1 && S.body) { S.in = min(1, S.in + dt * 1.6); S.fade(S.in); }
     if (state === 'sleep') { if (S.body && T > next && S.what !== 'repose' && S.what !== 'enter') { next = T + 1; repose(S, ID); } S.lookAt(null).mood('closed'); if ((breath -= dt) < 0) { breath = 6.4; if (d < 34) play('shorebreath', at(.55)); if (d < 27 && !told('breath')) { tell('breath'); ui.say(t('sk.breath'), { icon: 'breeze', ms: 3000 }); } } }
     else { S.lookAt(me.x, me.y + 1.4, me.z); const a = atan2(me.x - DEN.x, me.z - DEN.z), y = S.root.rotation.y, q = atan2(sin(a - y), cos(a - y)); S.place(DEN.x, DEN.y, DEN.z, y + max(-.6 * dt, min(.6 * dt, q))); S.walk(0, Math.abs(q) > .12 ? .3 : 0); }
-    if (!p.rail && d < 14 && me.y < 3) { const y = S.root.rotation.y; for (const [k, r] of BODY) { const x = me.x - DEN.x - sin(y) * k, z = me.z - DEN.z - cos(y) * k, e = hypot(x, z); if (e < r && e > .01) { const u = min(r - e, 6 * dt); p.x += x / e * u; p.z += z / e * u; } } }
+    if (!p.rail && d < 14 && me.y < 3 && !X.parts?.combat?.on /* not in a fight with another: the service knows no push */) { const y = S.root.rotation.y; for (const [k, r] of BODY) { const x = me.x - DEN.x - sin(y) * k, z = me.z - DEN.z - cos(y) * k, e = hypot(x, z); if (e < r && e > .01) { const u = min(r - e, 6 * dt); p.x += x / e * u; p.z += z / e * u; } } }
   }
   const calm = () => { state = 'sleep'; next = 0; if (S) { S.stop(); S.glow(0).walk(0); lay(); } };
   const LAIR = {
@@ -42,15 +43,15 @@ export function createSkerry(X) {
   };
   const ready = createFolk({ w, look: w.look, kinds: ['visitor'] }).then(f => { if (gone) return f.dispose(); F = f; crew = CREW.map(([x, z, yaw], i) => { const a = f.make('visitor', { variant: 7 + i * 4 }); a.set(x, C.ground(x, z), z, yaw); return { a, x, z, yaw }; }); }, () => {});
   function folk(dt) { if (!F || hypot(me.x, me.z - 40) > 45) return; for (const c of crew) { if (hypot(me.x - c.x, me.z - c.z) < 5) c.a.look(me.x, me.y + 1.5, me.z); else c.a.look(c.x + sin(c.yaw) * 3, C.ground(c.x, c.z) + 1, c.z + cos(c.yaw) * 3); } F.update(dt); }
-  let asked = 0;
+  let asked = 0; const tea = () => X.parts?.snow?.tea ?? null; /* the table in the palace of ice (snow/tea.js): you sit there as at any table */
   function offers() {
     if (!told('prints') && hypot(me.x - PRINTS[2][0], me.z - PRINTS[2][1]) < 4.5) { tell('prints'); ui.say(t('sk.prints'), { icon: 'paw', ms: 3400 }); }
     near = null; if (fighting || !p.ground) return;
     for (const c of crew) { const e = hypot(me.x - c.x, me.z - c.z); if (e < 2.6 && (!near || e < near.d)) near = { id: 'crew', d: e, x: c.x, z: c.z, icon: 'person', label: t('sk.talk'), name: t('sk.crewname'), use() { c.a.play?.('wave', { once: true }); const l = TALES_ON ? [...(snowClue(store?.state.tales?.snow, store?.now() ?? 0) === 'cage' ? [WORDS.hint_nets] : []), ...clueOf('skerry', store?.state.tales)] : [], n = asked++; if (l[0] === WORDS.hint_nets) store && X.save?.tell('sn.hint'); ui.say(l.length && n % 2 ? t.of(l[(n >> 1) % l.length]) : t(c === crew[0] ? 'sk.crew' : 'sk.crew2'), { icon: 'person', ms: 3800 }); } }; }
   }
   return {
-    lair: LAIR, L, get stag() { return S; }, get near() { return near || sands.near; }, get busy() { return sands.busy; }, get view() { return sands.view; }, get word() { return sands.word; }, get pace() { return sands.pace; }, get games() { return sands.games; }, sands, mate: (F, V, dt) => sands.mate?.(F, V, dt), first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),
+    lair: LAIR, L, get stag() { return S; }, get near() { return tea()?.near || near || sands.near; }, get busy() { return sands.busy || !!tea()?.busy; }, get view() { return sands.view; }, get word() { return tea()?.word || sands.word; }, get doing() { return tea()?.word || ''; } /* what a friend hears while you sit: main.js asks this first */, get pace() { return sands.pace; }, get games() { return sands.games; }, sands, mate: (F, V, dt) => { sands.mate?.(F, V, dt); tea()?.mate(F, V, dt); }, first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),
     update(dt) { T += dt; L.update(dt, me); sands.update(dt, fighting); folk(dt); beast(dt); offers(); },
-    pose(at, X) { sands.pose(at, X); }, hands(r) { sands.hands(r); }, stop() { sands.stop(); }, dispose() { gone = true; sands.dispose(); F?.dispose?.(); if (S) { plain?.(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
+    pose(at, X) { sands.pose(at, X); tea()?.pose(at, X); }, hands(r) { sands.hands(r); tea()?.hands(r); }, stop() { sands.stop(); tea()?.stop(); }, dispose() { gone = true; sands.dispose(); F?.dispose?.(); if (S) { plain?.(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
   };
 }

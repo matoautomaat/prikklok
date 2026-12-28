@@ -4,6 +4,7 @@
 //   K = { own, power, strike, say, around, closest, push, ice, rot, full }     what they share, from rt_gifts.js
 import { Math } from './rt_exact.js';
 import { DT, disc, dist, emit, spot, yawTo } from './rt_space.js';
+import { flinch } from './rt_flinch.js';
 import { field, hit } from './rt_hits.js';
 import { charge } from './rt_spells.js';
 
@@ -28,7 +29,7 @@ export function giftsTwo(F, G, K) {
   }
   function fork(v, r) { if (F.t < G.forked + FORK.again || !H.may('chain')) return; G.forked = F.t; const not = [v.to]; for (let i = 0; i < FORK.n[r - 1]; i++) { const q = closest(v.to, FORK.far, not); if (!q) break; not.push(q); emit(F, 'arc', q, { from: v.to, element: 'lightning' }); strike(q, 'fork', r, 'lightning', { from: v.to }); } if (not.length > 1) say('fork', r, v.to, null, v.to); }
   function over(v, r) { if (F.t >= G.second) { G.second = F.t + 1; G.over = 0; } if (G.over >= OVER.most) return; const n = Math.min(OVER.more[r - 1], OVER.most - G.over); G.over += n; charge(F, n); say('over', r, p, null); if (r === 3) { const q = closest(v.to, OVER.near, [v.to]); if (q) { emit(F, 'arc', q, { from: v.to, element: 'lightning' }); strike(q, 'over', 3, 'lightning', { from: v.to }); } } }
-  function pull(id, r, seconds, cold) { const t = F.target?.hp > 0 && dist(F.target, p) < PULL.far ? F.target : p, s = disc(t, PULL.far); say(id, r, t, s); around(s, e => { strike(e, id, r, cold ? 'ice' : 'physical', { still: true, from: s }); if (e !== t) push(e, yawTo(e, t), Math.min(dist(e, t) - PULL.to, 4)); if (cold) ice(e, seconds); else if (seconds && e.hp > 0 && !e.boss) e.stun = Math.max(e.stun, seconds); }); }
+  function pull(id, r, seconds, cold) { const t = F.target?.hp > 0 && dist(F.target, p) < PULL.far ? F.target : p, s = disc(t, PULL.far); say(id, r, t, s); around(s, e => { strike(e, id, r, cold ? 'ice' : 'physical', { still: true, from: s }); if (e !== t) push(e, yawTo(e, t), Math.min(dist(e, t) - PULL.to, 4)); if (cold) ice(e, seconds); else if (seconds) flinch(F, e, seconds); }); }
   function veil(r) { if (full()) return; if (G.veil) G.veil.remaining = 0; G.veil = field(F, { ...disc(p, CLOUD.r), gift: 'cloud' }, 'physical', 0, .1, q => around(q, e => { if (small(e) && !e.cue) e.rest = Math.max(e.rest || 0, .7); strike(e, 'cloud', r, 'physical', { still: true, from: q }); }), CLOUD.lasts, CLOUD.beat); say('cloud', r, p, disc(p, CLOUD.r)); }
   function vine(r) { if (++G.ticks < VINE.every[r - 1]) return; G.ticks = 0; if (F.t >= G.healed + 1) { G.healed = F.t; G.given = 0; } if (G.given >= VINE.most) return; G.given++; const h = F.hero; if (!(h.hp > 0)) return; if (h.hp < h.max) h.hp = Math.min(h.max, h.hp + 1); else if (r === 3) { h.shield = Math.max(h.shield || 0, Math.min(VINE.shield, (h.shield || 0) + 1)); h.shieldMax = Math.max(h.shieldMax || 0, h.shield); } say('vine', r, p, null); }
   function mask(most) { if (G.imps.length >= most) { G.bones = Math.min(G.bones, MASK.kills); return; } G.bones -= MASK.kills; const q = spot(p, p.yaw + 2 + ids * 1.3, 1.3), m = { id: 'm' + ++ids, x: q.x, y: p.y, z: q.z, yaw: p.yaw, end: F.t + MASK.lasts, next: F.t + .3 }; G.imps.push(m); say('rattle', 1, m, disc(m, 1)); }
@@ -46,7 +47,7 @@ export function giftsTwo(F, G, K) {
       const mine = v.type === 'hit' && v.from === p && !v.gift && v.tier !== 'tick';
       if (mine) { if (own('slowburn') && v.to.hp > 0) sear(v.to); if (v.skill && own('fork')) fork(v, own('fork')); if (v.crit && own('over')) over(v, own('over')); if (v.combo > 0 && !v.skill) G.bones += MASK.blow; }
       if (v.type === 'hit' && ROTS.includes(v.gift) && own('vine')) vine(own('vine'));
-      if (v.type === 'perfect' && own('mirror')) double(own('mirror'));
+      if (own('mirror') && (v.type === 'perfect' || v.type === 'hurt' && v.plain && F.hero.protection && !(F.t < G.iced))) { G.iced = F.t + 1; double(own('mirror')); } // PLAIN: also when a normal attack falls into your dodge (it still hurts), once a dodge
       if (v.type === 'cast' && v.to === p) { if (own('still')) pull('still', 1, 1, true); else if (own('pull')) pull('pull', own('pull'), own('pull') === 3 ? PULL.hold : 0, false); if (own('cloud')) veil(own('cloud')); }
       if (v.type === 'death' && v.to !== p) {
         G.bones++; const e = v.to, cold = e.frost > 0 || v.combo === 3 && v.from === p && (own('rime') || own('winterbell')); // your third blow is the cold one, also when it fells at once

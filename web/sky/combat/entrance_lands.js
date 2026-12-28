@@ -18,6 +18,8 @@ const REST = {
   croaker: { y: -.16, sq: -.14, np: 8, lid: 1 },
   // on its side in the leaves, all four feet out
   plough: { y: -.17, roll: 34, np: 4, hp: 6, fx: .05, fz: .12, hz: .1, lid: 1 },
+  // on her knees with her back to you, mending something that is not there
+  uninvited: { spin: 160, y: -.285, hz: -.27, hfp: 72, pitch: 6, bend: 22, np: 20, hp: 14, alp: 26, arp: 26, ale: 62, are: 62, als: -4, ars: -4 },
   // flat on the sand, a rock among the rocks, its tail round it
   skerrok: { y: -.18, np: 12, hp: 2, ny: 26, hy: 14, tail: -12, taily: 34, fx: .04, hx: .04 },
 };
@@ -41,7 +43,7 @@ const ALL = {
       [3.4, { y: -.05, bend: 18, np: 16, hp: 8, ap: 34, ae: 54, sq: -.02, glow: 1.2 }, 'io'], // he draws breath
       [3.66, { y: .03, bend: -22, np: -18, hp: -14, ap: -14, as: 58, ae: 22, sq: .09, glow: 2.4 }, 'out'], [4.05, { hr: 7, bend: -20 }], [4.4, { hr: -7, bend: -23 }], [4.75, { hr: 5 }], [5.05, { hr: 0, bend: -16, np: -12, as: 46, glow: 1.6 }]]),
     quick: quick([[.3, { bend: 14, np: 12, ap: 30, ae: 50, y: -.04, glow: .8 }, 'io'], [.5, { bend: -21, np: -17, hp: -13, ap: -12, as: 54, ae: 22, y: .02, sq: .08, glow: 2.2 }, 'out'], [.8, { hr: 6 }], [1.1, { hr: -6 }]]), at: .42,
-    does: [[.5, 'say', 'snort', .8, .55], [.55, 'smoke'], [1.45, 'slam', 'pl3', .7], [2.05, 'slam', 'pr3', .8], [3, 'slam', 'hl3', .5], [3.6, 'sparks'], [3.62, 'shake', 1]],
+    does: [[.5, 'own', 'snort', 1], [.55, 'smoke'], [1.45, 'slam', 'pl3', .7], [2.05, 'slam', 'pr3', .8], [2.45, 'own', 'scrape', 1], [3, 'slam', 'hl3', .5], [3.6, 'sparks'], [3.62, 'shake', 1]],
   },
   // She rests with her back to you. A turn, and she winds herself out of the stone until she stands high above you.
   empress: {
@@ -53,6 +55,18 @@ const ALL = {
       [3.32, { up: .03, y: .08, bend: -26, np: -20, hp: -14, w: 50, wt: -30, as: 66, ap: 0, ae: 8, glow: 1.6 }, 'out'], [3.6, { hr: 5, w: 44 }], [3.8, { hr: -5, w: 52 }], [4, { hr: 5, w: 44 }], [4.2, { hr: -4, w: 50 }], [4.6, { hr: 0, w: 34, bend: -14, glow: .8 }]]),
     quick: quick([[.28, { bend: 18, np: 14, w: -24, wt: 20, as: -8, y: -.04 }, 'io'], [.46, { bend: -24, np: -18, hp: -12, w: 46, wt: -28, as: 60, y: .07, glow: 1.4 }, 'out'], [.75, { hr: 6, w: 40 }], [1, { hr: -5, w: 47 }]]), at: .4,
     does: [[.4, 'say', 'patter', .4, .8], [1.1, 'burst', 2.2], [1.15, 'say', 'patter', .9, .7], [1.6, 'burst', 3], [2.5, 'say', 'blade', .6, .8], [3.34, 'shake', .7]],
+  },
+  // Eight seconds. She mends; the thread snaps; she listens, turns her head, gets up as somebody old gets up, turns round, sees that there is no chair for her either, and opens both needles.
+  uninvited: {
+    rest: { ...breathe('uninvited', 5, { arp: 40, are: 50, bend: 20, sq: .015 }, .8), mood: 'closed' }, sees: 1.5, up: 4.7, roar: 6, end: 8, voice: 'uninvited',
+    wake: wake('uninvited', 8, [
+      [.5, { arp: 42, are: 48 }, 'io'], [.95, { arp: 24, are: 66 }, 'io'], [1.15, { arp: 50, are: 38, ars: 6, bend: 18 }, 'snap'], // the thread snaps
+      [1.6, { np: 6, hp: -2, hy: 0, arp: 34, are: 52 }, 'out'], [2.3, { hy: 34, ny: 14, hr: -8, np: 0 }, 'io'], [2.7, { hy: 36, hr: -4 }], // she has heard you
+      [3.4, { spin: 160, y: -.2, hz: -.17, hfp: 44, pitch: 8, bend: 30, hy: 10, ny: 0, alp: 44, arp: 44, ale: 14, are: 14, als: 10, ars: 10 }, 'io'], [4.1, { spin: 90, y: -.07, hz: -.05, hfp: 12, bend: 20 }, 'io'], [4.7, { spin: 0, y: 0, hz: 0, hfp: 0, pitch: 0, bend: 6, hy: 0, hr: 0, alp: 10, arp: 10, ale: 14, are: 14 }, 'io'], // up, leaning on both needles, and round
+      [5.2, { hy: -16, np: 8, hp: 10 }, 'io'], [5.7, { hy: 0, np: 14, hp: 12, bend: 22, alp: 40, arp: 40, ale: 60, are: 60, als: -8, ars: -8, y: -.05, glow: .6 }, 'io'], // beside her: no chair. She folds up
+      [6.05, { bend: -20, np: -16, hp: -10, alp: 40, arp: 40, ale: 6, are: 6, als: 66, ars: 66, y: .04, glow: 2.2 }, 'out'], [6.4, { hr: 5, als: 60, ars: 60 }], [6.8, { hr: -5, als: 66, ars: 66 }], [7.2, { hr: 0, bend: -12, als: 44, ars: 44, glow: 1 }]]),
+    quick: quick([[.3, { bend: 20, np: 14, hp: 10, ap: 34, ae: 56, y: -.04 }, 'io'], [.5, { bend: -20, np: -16, hp: -10, ap: 40, ae: 6, as: 62, y: .04, glow: 2 }, 'out'], [.8, { hr: 5 }], [1.1, { hr: -5 }]]), at: .42,
+    does: [[1.15, 'threads', 3], [1.17, 'say', 'swish', .6, 1.7], [3.4, 'say', 'clank', .35, 1.5], [4.7, 'dust', 'hl3', 5], [6, 'threads', 14], [6.03, 'say', 'clank', .9, .5], [6.05, 'shake', .7]],
   },
   // Its ears first, then its head and the bells, then it stands up as deer do: behind first. It rears, and comes down on the last stroke.
   bellhart: {

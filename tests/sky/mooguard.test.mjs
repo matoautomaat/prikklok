@@ -1,4 +1,4 @@
-// THE HERD: the Mooguards who guard the way to Warlord Ashyoke on the dark mountain (the gate itself: horngate.test.mjs). What they do to you, how you see it coming, how the herd takes turns, and that they are
+// THE HERD: the Mooguards who guard the way to 牛肉面 on the dark mountain (the gate itself: horngate.test.mjs). What they do to you, how you see it coming, how the herd takes turns, and that they are
 // only a foe: nobody's friend, no page in the book, and paid once.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +22,7 @@ import { KITS } from '../../web/sky/combat/rt_kits.js';
 import { beginOpen } from '../../web/sky/combat/profile_record.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 
-const C = makeCourse(); C.late(); const T0 = 20000 * 86400000, OX = 'mooguard', HEAVY = ['cleave', 'reap', 'stampede'], HERDS = C.homes.filter(h => h.herd), home = HERDS.find(h => h.id === 'pk_horngate'), herd = l => l.filter(w => w.species === OX);
+const C = makeCourse(); C.late(); const T0 = 20000 * 86400000, OX = 'mooguard', HEAVY = ['cleave', 'stampede'] /* at most two red ones each since 27-12; the reap is still drawn and tried below */, HERDS = C.homes.filter(h => h.herd), home = HERDS.find(h => h.id === 'pk_horngate'), herd = l => l.filter(w => w.species === OX);
 const flat = (enemies, start = 4, stats = {}) => createCombat({ player: { x: 0, y: 0, z: start, yaw: Math.PI, vx: 0, vz: 0, ground: true }, floor: () => 0, stats: { skills: [], ...stats }, seed: 5, enemies: enemies.map((e, i) => ({ species: OX, id: 'e' + i, stage: 1, level: 11, x: 0, y: 0, z: 0, ...e })) });
 
 test('two in the outer camp of level 37 to 39 and three before the gate of 39 to 41, always, all grown; nowhere else, and nobody else lives there', () => {
@@ -55,7 +55,7 @@ const blow = (id, start, walk) => { // one heavy blow against somebody who only 
 };
 const aside = (p, e, d) => { p.x += d; }, close = (p, e, d) => { const r = Math.hypot(p.x - e.x, p.z - e.z); if (r > 1.2) { p.x -= (p.x - e.x) / r * d; p.z -= (p.z - e.z) / r * d; } }, out = (p, e, d) => { const r = Math.hypot(p.x - e.x, p.z - e.z); p.x += (p.x - e.x) / r * d; p.z += (p.z - e.z) / r * d; };
 
-test('its three heavy blows are drawn on the ground for more than a second, hit who stays and miss who walks', () => {
+test('its heavy blows are drawn on the ground for more than a second, hit who stays and miss who walks', () => {
   for (const k of HEAVY) assert.ok(KITS[OX].strings.some(s => s.line.includes(k + '!')), k);
   for (const [id, at, walks] of [['cleave', 3.4, [aside]], ['reap', 3.6, [close, out]], ['stampede', 7, [aside]]]) {
     const stay = blow(id, at); assert.ok(stay.warned > 1, `${id}: ${stay.warned} s`); assert.ok(stay.hurt > 0, id + ' hits nobody'); assert.ok(stay.q.marks.length > 0, id + ' shows nothing on the ground');

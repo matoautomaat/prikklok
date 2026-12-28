@@ -17,6 +17,7 @@ export const PATHS = {
   holle: [[0, 'up-1.1', 'it', [.75, .5, .12], [.95, .34, 0], 'head', 42], you(1.9, 5.4, .5, [0, .55, 0]), ['roar-.25', 'end', 'it', [1.2, .3, -.6], [1.15, .36, -.2], 'head', 56]],
   ashyoke: [[0, 'up-1.1', 'it', [1.1, .1, -.45], [.85, .16, -.1], 'head', 46], you(1.8, 5.2, .6), ['roar-.25', 'end', 'it', [1.35, .1, .2], [1.1, .14, 0], 'head', 56]],
   empress: [[0, 'up-1.2', 'it', [-1.1, .28, .5], [-.9, .4, .15], 'head', 46], you(-1.6, 5, .6, [0, .6, 0]), ['roar-.25', 'end', 'it', [.95, .14, .3], [.88, .18, .1], [0, .68, 0], 68]],
+  uninvited: [[0, 2.8, 'it', [-.62, .3, .62], [-.5, .36, .4], 'head', 46], [2.8, 'roar-.35', 'you', [5, .8, -1.6], [5.8, .6, -1.1], [0, .5, 0], 56], ['roar-.35', 'end', 'it', [1.5, .12, .3], [1.2, .16, .1], [0, .72, 0], 58]],
   bellhart: [[0, 'up-1.1', 'it', [.9, .35, .9], [1.05, .4, .5], 'head', 44], you(1.4, 4.8, .8), ['roar-.25', 'end', 'it', [1.35, .12, -.55], [1.3, .14, -.4], [.05, .7, 0], 60]],
   croaker: [[0, 'up-.9', 'it', [1.5, .4, -1.15], [1.2, .34, -.95], 'head', 44], ['up-.9', 'roar-.25', 'you', [5, .9, -2.4], [5.8, .8, -2], [0, .85, 0], 62], ['roar-.25', 'end', 'it', [2, .26, -1], [1.75, .24, -.75], [0, .72, 0], 56]] /* never from its left: there stand the reeds */,
   plough: [[0, 'up-1', 'it', [1.2, .2, .9], [1.2, .24, .5], 'head', 46], ['up-1', 'roar-.25', 'you', [4.4, .7, 1.4], [5, .6, .9], [0, .5, 0], 54], ['roar-.25', 'end', 'it', [2, .16, -.55], [1.7, .18, -.4], [.3, .75, 0], 58]],
@@ -55,7 +56,8 @@ export function createLens({ C, camera, cam, me, K }) {
       if (j) camera.rotateZ(j * .12 * sin(T * 29));
     },
     // The lens of the fight has its own numbers from its first picture on; only what you see comes from here to there, softly.
-    end(to) { if (!shots) return; shots = null; last.t = 0; last.p.copy(camera.position); last.q.copy(camera.quaternion); last.fov = camera.fov; cam.yaw = atan2(to.x - me.x, to.z - me.z); const { fov, k, ...was } = first; cam.cut({ ...was, fov, x: me.x, y: me.y, z: me.z, yaw: cam.yaw }); camera.position.copy(last.p); camera.quaternion.copy(last.q); },
+    // Was the last thing you saw its head, far from you: then no flight (you were out of the picture for up to half a second), but a cut, as between two shots.
+    end(to) { if (!shots) return; const glide = now?.whose === 'you'; shots = null; last.t = glide ? 0 : BACK; last.p.copy(camera.position); last.q.copy(camera.quaternion); last.fov = camera.fov; cam.yaw = atan2(to.x - me.x, to.z - me.z); const { fov, k, ...was } = first; cam.cut({ ...was, fov, x: me.x, y: me.y, z: me.z, yaw: cam.yaw }); if (!glide) return; camera.position.copy(last.p); camera.quaternion.copy(last.q); },
     after(dt) {
       if (last.t >= BACK) return; last.t += dt; const k = soft(last.t / BACK); last.a.copy(camera.position); last.b.copy(camera.quaternion); camera.position.lerpVectors(last.p, last.a, k); camera.position.y += .9 * sin(Math.PI * k); camera.quaternion.slerpQuaternions(last.q, last.b, k); camera.fov = last.fov + (camera.fov - last.fov) * k; camera.updateProjectionMatrix();
     },

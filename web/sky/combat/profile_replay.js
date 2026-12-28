@@ -11,6 +11,7 @@ import { poseCourse } from '../kit.js';
 import { moor } from '../places/wharf.js';
 import { MAX_STEPS } from './rules.js';
 import { order } from './rt_nature.js';
+import { fellOf } from './rt_fell.js'; // TOGETHER
 import { fighter, openSetup } from './profile_open.js';
 import { carryOut } from './rt_carry.js';
 export { MAX_STEPS };
@@ -84,7 +85,7 @@ export async function spawn({ land, player, enemies, version, map, open }, targe
 
 export async function replay(f, tape, maxSteps, local = false) {
   if (f.setup.version !== HUNT_VERSION || f.setup.start == null) bad('old');
-  return again(f.land, () => f.setup, tape, maxSteps, local, f.setup.open === true);
+  return again(f.land, () => ({ ...f.setup, friends: !!f.setup.enemies[0].boss }) /* TOGETHER: a boss can be a friend's too */, tape, maxSteps, local, f.setup.open === true);
 }
 // A fight that began in the open world: the ticket says who, `open` where everybody stood (profile_open.js).
 export async function replayOpen(ticket, open, tape, maxSteps, local = false) {
@@ -98,13 +99,13 @@ async function again(land, setup, tape, maxSteps, local, open) { // open: the gr
   const inputs = decodeTape(tape, limit), first = inputs.next();
   if (first.done) bad();
   const C = await terrain(land, null, open);
-  const { F, advance } = fightPath(C, setup(C));
+  const { F, advance, shared, struck, own } = fightPath(C, setup(C));
   const casts = new Set(), reactions = new Set();
   let since = local ? performance.now() : 0;
   for (let frame = first; !frame.done; frame = inputs.next()) {
     const input = frame.value;
     if (F.result || F.frame >= limit) bad();
-    if (input.skill && !order(input.skill) && !F.stats.skills.includes(input.skill) || input.held && !F.stats.skills.includes(input.held)) bad();
+    if (input.skill && !order(input.skill) && fellOf(input.skill) < 0 && !F.stats.skills.includes(input.skill) || input.held && !F.stats.skills.includes(input.held)) bad();
     advance(input);
     if (local && F.frame % 16 === 0 && performance.now() - since > 3) {
       if (globalThis.scheduler?.yield) await globalThis.scheduler.yield();
@@ -117,6 +118,6 @@ async function again(land, setup, tape, maxSteps, local, open) { // open: the gr
     }
   }
   if (!F.frame) bad();
-  return { tick: F.frame, result: F.result, phase: F.primary.phase, left: F.primary.hp / F.primary.max, casts: [...casts], reactions: [...reactions], charge: carryOut(F),
-    fallen: F.enemies.filter(e => e.hp <= 0 && !e.helper && !(e.called && !e.leads) /* came because it was called; the leader that called is one of them itself */ && !e.gone && e.id !== 'echo').map(e => e.id) };
+  return { shared, struck: [...struck], own, /* TOGETHER */ tick: F.frame, result: F.result, phase: F.primary.phase, left: F.primary.hp / F.primary.max, casts: [...casts], reactions: [...reactions], charge: carryOut(F),
+    fallen: F.enemies.filter(e => e.hp <= 0 && !e.helper && !(e.called && !e.leads) /* came because it was called; the leader that called is one of them itself */ && !e.joined && !e.gone && e.id !== 'echo').map(e => e.id) };
 }

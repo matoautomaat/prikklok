@@ -8,18 +8,13 @@ export const ROARS = {
   bellhart: { start: [0.1, 3.4], act2: [3.62, 3.26], act3: [7.0, 3.365], great: [10.485, 3.225] },
   croaker: { start: [0.1, 3.21], act2: [3.43, 2.18], act3: [5.73, 2.96], great: [8.81, 1.9] },
   skerrok: { start: [0.1, 4.2], act2: [4.42, 3.6], act3: [8.14, 3.9], great: [12.16, 3.4] },
-  ashyoke: { start: [0.1, 3.878], act2: [4.098, 2.405], act3: [6.623, 2.126], great: [8.869, 2.326] },
+  ashyoke: { start: [0.1, 3.695], act2: [3.915, 3.101], act3: [7.136, 4.667], great: [11.923, 2.157], herd: [14.2, 4.091], snort: [18.411, 0.851], scrape: [19.382, 0.878] }, // a bull: art/sky/bull_voice.py
   empress: { start: [0.1, 4.602], act2: [4.822, 2.318], act3: [7.26, 2.643], great: [10.023, 2.944] },
   holle: { start: [0.1, 4.262], act2: [4.482, 3.842], act3: [8.443, 2.939], great: [11.503, 3.168] },
+  uninvited: { start: [0.1, 3.53], act2: [3.75, 3.2], act3: [7.07, 3.365], great: [10.555, 3.09] },
 };
-// What the three who can speak say: Japanese as it is spoken, English, Chinese.
+// What the two who can speak say: Japanese as it is spoken, English, Chinese.
 export const WORDS = {
-  ashyoke: {
-    start: ["我が軛から、逃れた者はいない。", "No one has ever slipped my yoke.", "从没有人，逃得出我的枷锁。"],
-    act2: ["鎖よ、目を覚ませ！", "Chains, wake!", "锁链啊，醒来！"],
-    act3: ["すべて、灰になれ！", "Let it all be ash!", "一切，都化为灰烬吧！"],
-    great: ["鉄槌を、受けてみよ！", "Now feel the hammer!", "接我这一锤！"],
-  },
   empress: {
     start: ["私の石の下で、静かにお眠りなさい。", "Sleep now, quietly, beneath my stones.", "在我的石头下面，静静地睡吧。"],
     act2: ["輪は、閉じたわ。", "The ring is closed.", "圆环，已经合上了。"],
@@ -31,5 +26,9 @@ export const WORDS = {
     act2: ["月を、半分あげよう。", "Here. Take half the moon.", "月亮，分你一半。"],
     act3: ["夜が、満ちる。", "The night is full.", "夜，满了。"],
     great: ["月は、もう見えない。", "The moon is gone.", "月亮，已经看不见了。"],
+  },
+  uninvited: {
+    act2: ["", "Sit still, dear. It only takes one stitch.", "坐好别动，亲爱的。只要缝一针。"],
+    act3: ["", "I only want what everybody has. More time.", "我只想要大家都有的东西。多一点时间。"],
   },
 };

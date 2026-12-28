@@ -43,7 +43,7 @@ def bell(t, f, slow=1.):
     return s*(t > 0)
 axis = lambda d: np.arange(int(R*d))/R
 
-def ashyoke(g):
+def ashyoke(g): # no longer used: his roar is made of real bulls now, bull_voice.py
     """a bull as large as a house, with a furnace in him: 'mm-OOAAAH', chains that jump, and fire that is drawn in"""
     t = axis(2.5); f = line(t, (0, 58), (.18, 74), (.6, 112), (1.3, 104), (2, 70), (2.5, 52)); v = throat(f, g, .035, .35, .5) + .55*throat(f*1.498, g, .05, .3)
     m = mouth(v + .10*g.standard_normal(len(t)), [(line(t, (0, 240), (.45, 520), (1.4, 560), (2.5, 300)), 90, 1), (line(t, (0, 620), (.45, 1020), (1.4, 980), (2.5, 640)), 130, .8), (line(t, (0, 2100), (.5, 2500), (2.5, 2000)), 260, .3)], t)
@@ -92,7 +92,14 @@ def skerrok(g):
     horn = np.sin(TAU*np.cumsum(f*3)/R + .6*np.sin(TAU*np.cumsum(f*3)/R)) + .5*np.sin(TAU*np.cumsum(f*4.5)/R); e = line(t, (0, 0), (.25, .45), (.8, .95), (1.1, 1), (2.3, .95), (2.8, .4), (3.2, 0)); sea = band(g.standard_normal(len(t)), 260, 2600)*line(t, (0, .05), (1.4, .5), (2.4, 1), (3.2, .3))
     gurgle = 1 - .3*(.5 + .5*np.sin(TAU*np.cumsum(line(t, (0, 9), (1.5, 17), (3.2, 7)))/R)); return place(drive(m*e*gurgle, 3.) + .22*norm(horn)*e + .10*norm(sea), g, 2.2, .6, 1700, .07)
 
-ALL = dict(ashyoke=ashyoke, empress=empress, bellhart=bellhart, croaker=croaker, plough=plough, skerrok=skerrok)
+def uninvited(g):
+    """not a roar: a sigh that has waited a hundred years. Thread drawn over an edge, a breath that rises and lets go, and one clock that stops"""
+    t = axis(2.7); f = line(t, (0, 165), (.3, 220), (.8, 294), (1.3, 277), (2, 208), (2.7, 156)); v = throat(f, g, .014, .12, .1) + .5*throat(f*1.189, g, .02, .1)
+    m = mouth(v + .35*g.standard_normal(len(t)), [(line(t, (0, 320), (.8, 640), (2.7, 340)), 110, 1), (line(t, (0, 900), (.8, 1250), (2.7, 900)), 180, .6), (line(t, (0, 2500), (2.7, 2300)), 380, .25)], t); e = line(t, (0, 0), (.25, .4), (.8, 1), (1.4, .85), (2.2, .3), (2.7, 0))
+    ph = np.cumsum(f*2.997*(1 + .006*np.sin(TAU*5.6*t)))/R; bow = band(sum(np.sin(TAU*ph*h)/h for h in range(1, 9))*(.75 + .25*smooth(g.standard_normal(len(t)), 12)*20), 600, 6500)*line(t, (0, .1), (.6, .7), (1.5, 1), (2.4, .2), (2.7, 0))
+    tick = sum(np.where(t > d, np.sin(TAU*q*(t - d))*np.exp(-60*np.maximum(t - d, 0)), 0) for d, q in [(.05, 1500), (.45, 1200), (.85, 1500), (1.25, 1200)]); return place(drive(m*e, 1.6) + .3*norm(bow) + .22*tick + .16*bell(t - 1.25, 311), g, 2.2, .6, 4200, .06)
+
+ALL = dict(uninvited=uninvited, empress=empress, bellhart=bellhart, croaker=croaker, plough=plough, skerrok=skerrok)
 def make(k):
     x = high(ALL[k](np.random.default_rng(sum(map(ord, k)))), 45); x = norm(x); n = np.nonzero(np.abs(x) > .006)[0][-1]; x = x[:n]; f = int(R*.12); x[-f:] *= np.linspace(1, 0, f)**2; x[:120] *= np.linspace(0, 1, 120); return np.tanh(x*1.5)/np.tanh(1.5)*.89
 if __name__ == '__main__':

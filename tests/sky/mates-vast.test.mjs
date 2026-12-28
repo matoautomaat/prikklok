@@ -14,7 +14,7 @@ function stage() {
   const friend = (x = 0) => ({ x, y: 0, z: 0, fight: { foes: [foe], over: null }, c: { bones: null, root: { parent: { visible: true } } } }), tell = (F, skill, stage, q = {}) => V.event(F, { type: 'spell', skill, stage, rank: 2, yaw: 0, x: F.x, y: 0, z: 0, targets: 1, ...q }, F.fight?.foes || [], 'Lan');
   return { V, foe, friend, tell, scene, run: (n, shown = () => true) => { for (let i = 0; i < n; i++) V.draw(K, shown, false); }, marks: () => V.kit?.marks || 0 };
 }
-for (const id of [64, 65]) test(`${id}: seen from the call to the end, the blow on his word, and then nothing is left`, () => {
+for (const id of [64, 65, 66]) test(`${id}: seen from the call to the end, the blow on his word, and then nothing is left`, () => {
   const s = stage(), F = s.friend(), wind = SPELLS[id].wind; assert.equal(s.tell(F, id, 'start'), true); s.run(60); assert.ok(s.marks() > 10, 'nothing to see'); assert.ok(s.tell(F, id, 'pulse', { n: 0 }));
   s.run(BLOW[id] - wind - 60 + 20); assert.ok(s.V.film.n < BLOW[id], 'it struck before he did'); assert.ok(s.V.on, 'it did not wait'); s.tell(F, id, 'peak'); assert.equal(s.V.film.n, BLOW[id]); s.run(8); assert.ok(s.marks() > 10, 'no blow');
   F.fight.over = 'win'; s.run(4); assert.ok(s.V.on, 'the fire is cut off when the last one falls'); s.run(90 + REST * 60 + 5); assert.equal(s.V.on, null); s.V.dispose(); assert.equal(s.scene.children.length, 0, 'something stays behind');

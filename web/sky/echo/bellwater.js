@@ -3,6 +3,7 @@
 // from here through `lair`, the same way as on the dark mountain (echo/peak.js). main.js calls this as echo/resto.js.
 // Kept in save.told: bw.lift (the chime has rung), bw.bell, bw.tracks (heard and seen once), bw.won (the ways home were told).
 import { AGAIN } from '../combat/lair.js'; // seconds until a beaten one is there again
+import { restOf } from '../combat/giant_rest.js';
 import { BELLS, GROVE, LIFT, POOL, STAG, TRACKS } from '../places/bellwater.js';
 import { build } from './bellwater/build.js';
 import { createBells } from './beasts/bellhart_bells.js';
@@ -19,7 +20,7 @@ const { PI, sin, cos, hypot, atan2, min, max, abs, random } = Math, ID = 'bellha
 export function createBellwater(X) {
   const { C, w, p, ui, t, save, store } = X, me = X.me, g = C.guards[0], told = k => !!save.told('bw.' + k), tell = k => save.tell('bw.' + k), crowd = () => X.crowd?.() || X.beasts || null, clock = () => performance.now() / 1000;
   const L = build({ C, w }), play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.('check', o)), at = (vol, reach = 60) => ({ vol, at: [STAG.x, BELLS + 6, STAG.z], reach });
-  let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = 0, state = 'wait', look = 0, F = null, crew = [], heard = false, call = null, birds = 0, ringing = 6;
+  let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = restOf(ID, store?.now?.() ?? Date.now()), state = 'wait', look = 0, F = null, crew = [], heard = false, call = null, birds = 0, ringing = 6;
   C.risen = told('lift'); C.late?.(); // SPIRE: its road, now that the picture is there
   // ------------------------------------------------------------ the stag: only there when you are not far, so its pack is fetched on the way up
   let plain = null; const turtle = carrier(w);
@@ -34,7 +35,7 @@ export function createBellwater(X) {
     if (state === 'drink') { // asleep beside its water
       if (S.body && S.what !== 'repose' && S.what !== 'enter' && T > look) { look = T + 1.6; repose(S, ID); } S.lookAt(null).mood('calm');
     } else if (state === 'alert') { S.lookAt(me.x, me.y + 1.4, me.z); const a = atan2(me.x - STAG.x, me.z - STAG.z), y = S.root.rotation.y, q = atan2(sin(a - y), cos(a - y)); S.place(STAG.x, STAG.y, STAG.z, y + max(-1.1 * dt, min(1.1 * dt, q))); S.walk(0, abs(q) > .1 ? .5 : 0); }
-    if (d < 2.7 && d > .01 && !p.rail) { const k = min(2.7 - d, 6 * dt); p.x += (me.x - STAG.x) / d * k; p.z += (me.z - STAG.z) / d * k; } // nobody walks through it
+    if (d < 2.7 && d > .01 && !p.rail && !X.parts?.combat?.on /* not in a fight with another: the service knows no push */ && abs(me.y - STAG.y) < 4 /* and only on its own floor */) { const k = min(2.7 - d, 6 * dt); p.x += (me.x - STAG.x) / d * k; p.z += (me.z - STAG.z) / d * k; } // nobody walks through it
   }
   const calm = () => { state = 'drink'; look = 0; if (S) { S.stop(); S.glow(0).walk(0); S.place(STAG.x, STAG.y, STAG.z, PI); S.bells.reset(); } };
   const HART = {

@@ -12,6 +12,8 @@ import { createHome } from '../../web/sky/echo/home.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { THINGS } from '../../web/sky/echo/rules/core.js';
 
+// The clock of these tests is the time in the game. What the packs do goes by the clock (wild.js), so with the real one the result hung on the minute at which you ran them.
+let now = 1.8e12; Date.now = () => now;
 const DT = 1 / 60, LONG = { hop: 0.62, call: 1.5, happy: 1.35, eat: 2.2, look: 1.7, play: 2.5, wake: 1.5 };
 const isles = () => { const C = makeCourse({}); poseCourse(C, 0); return C; };
 function creatures() { // beasts.js without a picture
@@ -22,7 +24,7 @@ function creatures() { // beasts.js without a picture
 }
 function stage(at, tier = 'medium') {
   const C = isles(), beasts = creatures(), me = { ...(at || C.start), vx: 0, vz: 0 }, W = { ev: [], t: 0 }, w = { tier, camera: null, fx: { burst() {} }, scene: { add() {}, remove() {} } }, nav = createNav(C), S = { C, beasts, me, W, w, nav, parts: [], t: 0,
-    run(sec, each) { for (let i = 0; i < sec * 60; i++) { S.t += DT; beasts.update(DT); for (const p of S.parts) p.update(DT, S.t); W.ev.length = 0; each?.(); } me.vx = me.vz = 0; },
+    run(sec, each) { for (let i = 0; i < sec * 60; i++) { S.t += DT; now += DT * 1000; beasts.update(DT); for (const p of S.parts) p.update(DT, S.t); W.ev.length = 0; each?.(); } me.vx = me.vz = 0; },
     walk(x, z, v, each) { const n = Math.max(1, Math.round(Math.hypot(x - me.x, z - me.z) / v * 60)), dx = (x - me.x) / n, dz = (z - me.z) / n; for (let i = 0; i < n; i++) { me.x += dx; me.z += dz; me.vx = dx * 60; me.vz = dz * 60; const f = nav.floor(me.x, me.z, me.y + 0.6); if (f > -1e9) me.y = f; S.run(DT, each); me.vx = dx * 60; me.vz = dz * 60; } me.vx = me.vz = 0; } };
   return S;
 }
@@ -37,13 +39,14 @@ test('a body walks round what stands in its way and never leaves the ground', ()
 test('the wild ones: only a few at once, on their feet; a curious one comes when you stand still, who said goodbye goes', () => {
   const S = stage(), { C, beasts, nav } = S, wild = createWild({ ...S, sky: () => ({ phase: 'morning', weather: 'clear' }) }); S.parts.push(wild); wild.set(wildsAt(1.8e12, C.homes));
   let off = 0, most = 0; S.run(40, () => { most = Math.max(most, beasts.live.length); for (const o of wild.list.values()) if (o.B && !o.b.wing && !o.b.J.on && !(nav.floor(o.b.x, o.b.z, o.b.y + 0.3) > -1e9)) off++; });
-  assert.ok(beasts.live.length >= 4 && most <= 8, `${most} at once`); assert.equal(off, 0);
+  assert.ok(beasts.live.length >= 4 && most <= (([...wild.list.values()].some(q => q.B && q.wild.herd)) ? 11 : 8) /* PACKS: a pack is shown whole or not at all, so at most three more */, `${most} at once`); assert.equal(off, 0);
   // more of them live here now and some are busy with each other: most of the curious ones still come to look
-  const curious = w => [...w.list.values()].filter(q => q.B && q.temper.bold > 0.3 && q.pose !== 'sleep').map(q => q.wild.id), all = curious(wild); let came = 0; assert.ok(all.length >= 2); wild.dispose(); assert.equal(nav.bodies.length, 0);
+  const curious = w => [...w.list.values()].filter(q => q.B && q.temper.bold > 0.3 && q.pose !== 'sleep').map(q => q.wild.id), seen = curious(wild).length; let came = 0, asked = 0; assert.ok(seen >= 2); wild.dispose(); assert.equal(nav.bodies.length, 0);
   const visit = (S, w, id) => { const q = w.list.get(id), { me } = S; me.x = q.b.x + 9; me.z = q.b.z; me.y = q.b.y; S.walk(q.b.x + 4, q.b.z, 1.2); S.run(16); return far(q, me) < 3.2; }; let one = null;
-  for (const id of all) { const T = stage(), w = createWild({ ...T, sky: () => ({ phase: 'morning', weather: 'clear' }) }); T.parts.push(w); w.set(wildsAt(1.8e12, C.homes)); T.run(40); if (w.list.get(id)?.B && visit(T, w, id)) { came++; one ||= id; } w.dispose(); }
-  assert.ok(came * 2 >= all.length, `${came} of ${all.length} came to look`);
-  const T = stage(), w = createWild({ ...T, sky: () => ({ phase: 'morning', weather: 'clear' }) }); T.parts.push(w); w.set(wildsAt(1.8e12, C.homes)); T.run(40); assert.ok(visit(T, w, one)); assert.ok(w.near?.wild.id); const o = w.list.get(one);
+  const field = at => { now = at; const T = stage(), w = createWild({ ...T, sky: () => ({ phase: 'morning', weather: 'clear' }) }); T.parts.push(w); w.set(wildsAt(at, C.homes)); T.run(40); return [T, w]; };
+  for (let k = 0; k < 8; k++) { const at = 1.8e12 + k * 420000, [, f] = field(at), ids = curious(f); f.dispose(); for (const id of ids) { const [T, w] = field(at); asked++; if (w.list.get(id)?.B && visit(T, w, id)) { came++; one ||= { id, at }; } w.dispose(); } } // PACKS: of one moment only two or three are curious, so eight moments
+  assert.ok(asked >= 10 && came * 2 >= asked, `${came} of ${asked} came to look`);
+  const [T, w] = field(one.at); assert.ok(visit(T, w, one.id)); assert.ok(w.near?.wild.id); const o = w.list.get(one.id);
   const born = w.take(o.wild.id); assert.equal(born.species, o.wild.species); T.run(3); assert.equal(w.at(o.wild.id), null); w.dispose(); assert.equal(T.nav.bodies.length, 0);
 });
 
@@ -74,6 +77,12 @@ test('hopelessly far away it comes back in a puff of light', () => {
 test('one of them points at what lies hidden, once', () => {
   const S = stage(), { C, me } = S, pack = createPack(S), f = C.finds.find(q => q.id === 'f_camp1'); S.parts.push(pack); S.nav.finds = [{ f, gone: false }]; me.x = f.x + 7; me.z = f.z; me.y = 2.2; pack.set(three); S.run(2.5); const o = pack.list.find(q => q.mode === 'point'); assert.ok(o, 'somebody noticed'); S.run(3);
   assert.ok(Math.hypot(o.b.x - f.x, o.b.z - f.z) < 7); S.nav.finds[0].gone = true; S.run(0.5); assert.equal(o.mode, ''); S.nav.finds[0].gone = false; S.run(8); assert.ok(!pack.list.some(q => q.mode === 'point'));
+});
+
+test('while Pet is on your screen the one you may stroke waits for your hand; afterwards it goes its own way again', () => {
+  // measured the same way without waiting: at least one of the three walks off within a minute, or this says nothing
+  const off = wait => { const S = stage(), { me } = S, pack = createPack(S); S.parts.push(pack); pack.set(three); S.run(9); let gone = 0; for (const o of pack.list) { for (let i = 0; i < 40 && (pack.going(o.id) || o.B.busy); i++) S.run(0.25); const x = o.b.x, z = o.b.z; let far_ = 0; S.run(60, () => { if (wait) pack.stay(o.id); far_ = Math.max(far_, Math.hypot(o.b.x - x, o.b.z - z)); }); if (far_ > 0.35) gone++; } pack.dispose(); return gone; };
+  assert.ok(off(false) > 0, 'without waiting they walk about'); assert.equal(off(true), 0, 'it walked away under your thumb');
 });
 
 test('in a battle somebody else may move them; afterwards they walk on from there', () => {

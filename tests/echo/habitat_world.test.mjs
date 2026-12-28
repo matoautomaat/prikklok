@@ -105,6 +105,14 @@ async function whole(G, row, n = 0) {
   const stand = beside(row.wait, 2.4); await G.go(...stand); await G.wait(1); if (H.near?.id !== row.id + '.join') await G.go(...beside([O.v.b.x, O.v.b.z], 2)); assert.ok(await G.wait(10, () => H.near?.id === row.id + '.join'), row.id + ' asks you'); H.near.use(); await G.wait(4);
   assert.equal(Object.values(G.db.S.creatures).filter(c => c.species === row.id).length, (row.id === 'bambas' ? 1 : 0) + n + 1, row.id + ' comes along'); assert.equal(O.v, null);
 }
+test('standing still: two metres from the nest of the lights counts, without leaning against it; further away it does not', async () => {
+  const row = HABITAT.vonkel, steps = stepsOf(row, 0), k = steps.findIndex(s => s.kind === 'still'), [x, z] = steps[k].at;
+  for (const [d, done] of [[2.1, true], [3, false]]) {
+    const G = await world({ id: 'vonkel', rows: [row] }); (G.db.S.players.me.homes ??= {}).vonkel = { ...G.db.S.players.me.homes?.vonkel, s: k, n: 0 }; await G.fresh(); G.at(x + 5, z); await G.wait(3); assert.equal(G.O.i, k, 'only the nest is left');
+    G.at(x + d, z); assert.equal(await G.wait(6, () => G.O.i > k), done, `${d} m`);
+  }
+});
+
 // Eight homes ask a puzzle first (puzzles.test.mjs). Whoever was halfway the old way still finishes it: so the old way of all homes is walked here, with the puzzle put away.
 const PUZZLE = { ...PUZZLES }, old = id => { delete PUZZLES[id]; };
 for (const h of HABITATS) test(`${h.id}: the whole home on foot, and three later visits`, async () => {

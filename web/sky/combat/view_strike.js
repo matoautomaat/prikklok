@@ -2,20 +2,16 @@
 // touches you. Clearly less than an ability: no ring, no glint before it, nothing on the ground. Only looks: when it lands is decided by the rules.
 //   strikeOf(e) -> { kind, t, wind, back, side, n, key } or null: the one place that knows how the rules tell it (e.strike, or a friend's in echo/mates_foes.js)
 //   strikeClip(B, kind, left)   its pose; contact is at WIND, in seconds     strikeAt(s)   where the clip stands at that moment
-//   createStrikes({ ink, bone, right, up }) -> { shot(e, B, you, seconds), land(B, e, kind, you, left) -> where, draw(dt), clear() }
+//   createStrikes({ ink, bone, right, up }) -> { shot(e, B, you, seconds, reach), land(B, e, kind, you, left) -> where, draw(dt), clear() }
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { compile } from '../echo/beasts/_move.js';
 import { single } from './view_habits.js';
+import { KINDS, KIND_OF } from './rt_strike.js';
 import { kindOf as natureOf, mirror, planOf } from './view_moves.js';
 
 const { sin, cos, PI, min, max, hypot } = Math, TAU = PI * 2;
-export const WIND = .25, KINDS = ['bite', 'claw', 'butt', 'peck', 'slap', 'shot'];
-// What suits each of them. The rules say it too (e.strike.kind); this is for who says nothing.
-export const KIND_OF = {
-  vonkel: 'bite', theepo: 'shot', porsela: 'claw', zijdra: 'shot', bambas: 'claw', mosso: 'claw', vliero: 'peck', tingel: 'shot', dakko: 'claw', geodor: 'butt',
-  lumi: 'bite', inkra: 'bite', kwaki: 'butt', zegella: 'butt', lotil: 'bite', snippo: 'bite', trommo: 'slap', oeli: 'claw', sleet: 'peck', lampio: 'slap',
-  wickimp: 'claw', wickblister: 'butt', wickcantor: 'shot', wickslag: 'butt', wicktoller: 'slap', wicklamp: 'shot', wickpurse: 'slap', wickwarden: 'butt', wicktwin: 'slap', wickkite: 'claw',
-};
+export { KINDS, KIND_OF };
+export const WIND = .25; // which kind suits whom: rt_strike.js, the rules say it too
 export function strikeOf(e) {
   const s = e?.strike; if (!s || !(e.hp > 0) || e.stun > 0 || e.broken > 0) return null;
   return { kind: KINDS.includes(s.kind) ? s.kind : KIND_OF[e.species] || 'bite', t: s.t || 0, wind: s.wind || WIND, back: s.back || .35, side: s.side || 1, n: s.n || 0, key: s };
@@ -57,12 +53,14 @@ const KIND = {
   trommo: { slap: { c: { bend: -4 }, h: { are: 6 } } },
   wickimp: { claw: { c: { bend: -12, arp: 128, are: 30 }, h: { bend: 30, arp: 44, up: 0 }, f: { bend: 26 } } }, wickkite: { claw: { c: { up: .2, hz: .1 }, h: { up: -.1, hz: .26, hfy: .08, spin: 0 }, f: { hz: 0, hfy: 0 } } },
   wicktoller: { slap: { h: { arp: 46, are: 4, bend: 34, up: -.06 }, f: { arp: 30, bend: 26 } } }, // it is twice your height: down on you
+  wickstilt: { claw: { h: { arp: 30, are: 4, bend: 32, up: -.05 }, f: { arp: 22, bend: 24 } } }, // the pole comes down on you, not over your head
   wickslag: { butt: { c: { bend: 26 }, m: { bend: 34, np: 14 }, h: { bend: 10, np: -8, hp: -12, pitch: 6 } } }, wickcantor: { shot: { c: { alp: 60, arp: 60, bend: -8 }, h: { ap: 88, ae: 0, bend: 10 } } }, wicklamp: { shot: { c: { arp: 70, are: 70, twist: -12 }, h: { arp: 92, are: 0, twist: 12 }, f: { arp: 60 } } },
 };
 // How far the part that touches you comes in front of its middle at the contact, in metres (young, grown): measured on the drawn body, art/sky/beasts/strikes.cjs ... reach.
 export const REACH = {
   vonkel: [0.67, 0.77], porsela: [0.56, 1.28], bambas: [0.9, 0.82], mosso: [0.59, 1.1], vliero: [0.44, 0.68], dakko: [0.59, 1.06], geodor: [0.8, 1.24], lumi: [0.43, 0.52], inkra: [0.82, 1.23], kwaki: [0.49, 0.83], zegella: [0.74, 1.12], lotil: [0.96, 1.82], snippo: [0.58, 0.99], trommo: [0.42, 0.95], oeli: [0.49, 0.99], sleet: [0.66, 1.67], lampio: [0.52, 0.79],
   wickimp: [1.08, 0.37], wickblister: [2.05, 0.55], wickslag: [1.77, 0.86], wicktoller: [2.43, 0.79], wickpurse: [1.04, 0.37], wickwarden: [1.91, 0.89], wicktwin: [1.73, 0.83], wickkite: [0.95, 1.06],
+  wickcrawl: [0.82, 0.82], halberdier: [0.67, 0.67], wickstilt: [0.67, 0.67], // these have no young form
 };
 const front = (B, kind) => (KIND_OF[B.id] === kind && REACH[B.id]?.[B.stage] ? REACH[B.id][B.stage] * B.size / B.tall : B.r * (B.size / B.tall) * 1.1);
 // What it still has to step to reach your side from there; below nothing: it stands so close that it leans back.
@@ -105,7 +103,7 @@ export function createStrikes({ ink, bone, right, up, lens = null }) { // lens: 
     h.at.set(you.x + x / l * .3, min(y + 1.35, max(y + .38, a.y)), you.z + z / l * .3); const R = right(), side = h.at.x * R.x + h.at.z * R.z - you.x * R.x - you.z * R.z; if (Math.abs(side) < .24) h.at.addScaledVector(R, (side || (left ? -.01 : .01)) > 0 ? .24 - side : -.24 - side); /* straight before you your own back would hide it: then beside your ribs */ Object.assign(h, { left: 1, kind, turn: left ? -1 : 1, col: kind === 'shot' ? FLIES[e.species] || FLY : null, size: min(1.25, max(.85, .75 + (B?.h || .8) * .25)) * (lens ? min(2, max(1, lens.position.distanceTo(h.at) / 4.2)) : 1) });
     return h.at;
   }
-  function shot(e, B, you, time) { const s = shots[fly++ % shots.length]; if (B?.body) { bone(s.from, B, ...HEAD); const h = B.root.rotation.y; s.from.x += sin(h) * B.r * .5; s.from.z += cos(h) * B.r * .5; } else s.from.set(e.x, (e.y || 0) + .7, e.z); s.old.copy(s.from); Object.assign(s, { left: 1, t: 0, time: max(.08, time), you, look: FLIES[e.species] || FLY }); }
+  function shot(e, B, you, time, reach = 99) { const s = shots[fly++ % shots.length]; if (B?.body) { bone(s.from, B, ...HEAD); const h = B.root.rotation.y; s.from.x += sin(h) * B.r * .5; s.from.z += cos(h) * B.r * .5; } else s.from.set(e.x, (e.y || 0) + .7, e.z); s.old.copy(s.from); Object.assign(s, { left: 1, t: -1, time: max(.08, time), you, look: FLIES[e.species] || FLY, reach }); }
   // A piece of a circle seen from the lens, thick in the middle.
   function bow(at, r, from, to, w, col, alpha, flat = 1) {
     const R = right(), U = up(), n = 5; let ox, oy; for (let i = 0; i <= n; i++) { const t = from + (to - from) * i / n, x = cos(t) * r, y = sin(t) * r * flat; if (i) { b.copy(at).addScaledVector(R, ox).addScaledVector(U, oy); c.copy(at).addScaledVector(R, x).addScaledVector(U, y); ink.stroke(b, c, w * sin(PI * (i - .5) / n), col, alpha, 1); } ox = x; oy = y; }
@@ -124,7 +122,7 @@ export function createStrikes({ ink, bone, right, up, lens = null }) { // lens: 
     }
   }
   function flying(s, dt) {
-    s.t += dt; const u = min(1, s.t / s.time), [col, edge, shape, r] = s.look; a.set(s.you.x, (s.you.y || 0) + .95, s.you.z); const l = s.from.distanceTo(a) || 1; a.lerp(s.from, .28 / l); s.pos.lerpVectors(s.from, a, u); s.pos.y += sin(u * PI) * min(.45, l * .06);
+    s.t = s.t < 0 ? 0 : s.t + dt; /* its first picture is where it leaves */ const u = min(1, s.t / s.time), [col, edge, shape, r] = s.look; a.set(s.you.x, (s.you.y || 0) + .95, s.you.z); const l = s.from.distanceTo(a) || 1; a.lerp(s.from, max(.28 / l, 1 - s.reach / l)); /* out of its reach it falls short of you */ s.pos.lerpVectors(s.from, a, u); s.pos.y += sin(u * PI) * min(.45, l * .06);
     d.copy(s.pos).sub(a.lerpVectors(s.from, a, max(0, u - .22))); if (u > .04) { b.copy(s.pos).sub(d); b.y -= .03; ink.stroke(s.pos, b, r * 1.1, col, .5, .02); }
     if (shape === 'ring') { bow(s.pos, r, 0, PI, .07, col, 1); bow(s.pos, r, PI, TAU, .07, col, 1); for (let i = 0; i < 4; i++) ray(s.pos, age * 7 + i * PI / 2, 0, r * .7, .05, edge, 1); }
     else if (shape === 'leaf') { const t = age * 13; ray(s.pos, t, 0, r * 1.3, .12, col, 1); ray(s.pos, t + PI, 0, r * 1.3, .12, col, 1); ray(s.pos, t, 0, r, .04, edge, 1); ray(s.pos, t + PI, 0, r, .04, edge, 1); }

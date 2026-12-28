@@ -135,6 +135,14 @@ T('who fights what: the animals of an open ticket of somebody else, and nothing 
   await sql`delete from public.echo_players where staff_id in (${S.el}, ${S.di})`;
 });
 
+T('who beat it: what the service knows of the ticket of somebody else, and the same as in memory', async () => {
+  const win = { id: 'open-1', from: 5, to: 9, ids: ['meadow1.0.5'] }, near = [{ id: 'open-1', out: { won: true } }, { id: 'open-2' }, { id: 'open-3', held: { r: {} } }], db = makeDb(sql), mem = memoryDb(), put = async (staff, data) => { await sql`insert into public.echo_players (staff_id, data) values (${staff}, ${sql.json(data)}) on conflict (staff_id) do update set data = excluded.data, updated_at = now()`; mem.S.players[staff] = JSON.parse(JSON.stringify(data)); };
+  const sort = l => l.map(q => JSON.stringify([q.id, q.state ?? null, q.win ? [q.win.from, q.win.to, q.win.ids] : null])).sort(), ask = async (staff, ...ids) => { const a = sort(await db.tx(staff, t => t.won(ids))), b = sort(await mem.tx(staff, t => t.won(ids))); assert.deepEqual(a, b); return a; };
+  await put(S.el, { felled: [win], near, hunts: [{ id: 'late-1' }], hunt: { id: '00000000-0000-4000-8000-000000000009' } }); assert.equal((await ask(S.di, 'open-1')).length, 2, 'the win, and that it is closed'); assert.deepEqual(await ask(S.di, 'open-2', 'open-3', 'late-1'), ['["late-1","open",null]', '["open-2","open",null]', '["open-3","held",null]']); assert.equal((await ask(S.di, '00000000-0000-4000-8000-000000000009')).length, 1);
+  assert.deepEqual(await ask(S.el, 'open-1', 'open-2'), [], 'never your own'); assert.deepEqual(await ask(S.di, 'open-9', "x'; --"), []); for (const odd of [null, {}, 'x', [null], [{}]]) { await sql`update public.echo_players set data = ${sql.json({ felled: odd, near: odd, hunts: odd, hunt: odd })} where staff_id = ${S.el}`; assert.deepEqual(await db.tx(S.di, t => t.won(['open-1'])), []); }
+  await sql`delete from public.echo_players where staff_id in (${S.el}, ${S.di})`;
+});
+
 T('a whole visit gives the same answers on Postgres as in memory', async () => {
   const words = list => { const seen = new Map(); return JSON.parse(JSON.stringify(list).replace(/"(c\d+|d\d+|[0-9a-f]{8}-[0-9a-f-]{27})"/g, (m, id) => { if (!seen.has(id)) seen.set(id, `"#${seen.size}"`); return seen.get(id); })); };
   const A = player(memoryDb(), 'me'), B = player(makeDb(sql), S.an), t0 = performance.now(), b = await visit(B), took = (performance.now() - t0) / b.length, a = await visit(A);
@@ -329,4 +337,12 @@ T('the story form on Postgres: the level of Ashyoke comes from the open ticket o
   assert.equal(await him(S.di), 26, 'alone'); assert.equal(await him(S.el), 24); assert.equal(await him(S.di), 24, 'the lowest who needs the key');
   await sql`update public.echo_players set data = jsonb_set(data, '{tales}', '{"snow":{"key":1}}'::jsonb) where staff_id = ${S.di}`; assert.equal(await him(S.di), 24, 'who only helps: at least his own level less eight, or that of the friend');
   await sql`delete from public.echo_players where staff_id in (${S.el}, ${S.di})`;
+});
+
+T('the wishes in Chen\'s Garden on Postgres: twice at the same moment pays once, an old save knows nothing of them (rules/orders.js)', async () => {
+  const { makeUp } = await import('../sky/orders/make.mjs'), { DISHES } = await import('../../web/sky/echo/rules/cook.js'), { PAY, xpFor } = await import('../../web/sky/echo/rules/orders.js'), core = createCore(makeDb(sql), undefined, async () => (await import('../../supabase/functions/echo/sky/combat/profile_server.js')).serverEngine); let now = Date.now(), n = 0;
+  const go = (action, args) => core.run({ staff: S.el, action, args: { rid: 'orders-pg-' + ++n, ...args }, now, roll: () => .3 }), order = (what, more) => go('order', { do: what, ...more }); await sql`delete from public.echo_players where staff_id = ${S.el}`; await go('start', { species: 'porsela' }); await go('hero', { enter: true }); await sql`update public.echo_players set data = data - 'orders' where staff_id = ${S.el}`;
+  now += (await order('in')).wait; const q = (await order('ask')).fresh, dish = Object.keys(DISHES).find(k => DISHES[k].thing === q.thing), t = (await order('cook', { dish })).ticket, m = makeUp(dish, t.seed, t.level, 3); now += m.ms + 2000;
+  const all = await Promise.allSettled([1, 2, 3].map(() => order('bring', { id: q.id, ticket: t.id, log: m.log }))); assert.equal(all.filter(a => a.status === 'fulfilled').length, 1); assert.ok(all.every(a => a.status === 'fulfilled' || a.reason.code === 'gone')); const [{ data }] = await sql`select data from public.echo_players where staff_id = ${S.el}`; assert.equal(data.coins, PAY[3].coins); assert.equal(data.hero.xp, xpFor(1, 3)); assert.deepEqual(data.orders.open, []); assert.equal(data.orders.pan, null); assert.ok(JSON.stringify({ do: 'bring', log: m.log }).length < MAX_BODY);
+  await sql`delete from public.echo_players where staff_id = ${S.el}`;
 });

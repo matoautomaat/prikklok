@@ -63,7 +63,7 @@ test('camp returns you to the Isles and the cloud offers a ride after a restaura
 });
 
 test('both table tennis returns start where the bat met the ball', () => {
-  const m = createMatch({ foe: 'easy', roll: () => 0.5, first: 0 }), B = { ...m.ball }; m.step(0.3); m.swing({ dir: 0, power: 0.5, lift: 0 }); let was = null, n = 0;
+  const m = createMatch({ foe: 'easy', roll: () => 0.5, first: 0 }), B = { ...m.ball }; for (let i = 0; i < 300 && !(m.bar.on && m.ph > 0.4 && Math.abs(m.bar.p - 0.3) < 0.05); i++) m.step(1 / 60); m.swing({ dir: 0, power: 0.5, lift: 0 }); /* a plain serve: the marker stands in the yellow */ assert.equal(m.bar.grade, 'yellow'); let was = null, n = 0;
   for (let i = 0; i < 400 && n < 3; i++) { was = { ...m.ball }; if (m.to === 0 && m.phase === 'fly' && m.due < 0.02) m.swing({ dir: 0, power: 0.4, lift: 0 }); for (const e of m.step(1 / 60)) if (e.e === 'hit') { n++; assert.ok(Math.hypot(m.ball.x - was.x, m.ball.f - was.f, m.ball.h - was.h) < 0.35, 'no jump at the stroke'); } }
   assert.equal(n, 3); assert.ok(B.on);
 });

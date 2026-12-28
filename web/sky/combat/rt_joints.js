@@ -9,7 +9,8 @@
 // Everything here is part of what the service plays again: no clock, no chance of its own.
 //   events: weak { to, place, time } · weakhit { to, place, amount, first } · shut { to, place } · stuck { to, time } · clasp { to, left }
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
-import { DT, dist, emit, spot, turn, trace, yawTo } from './rt_space.js';
+import { DT, contains, dist, emit, spot, turn, trace, yawTo } from './rt_space.js';
+import { UNBOWED } from './rt_unbowed.js'; // no boss is ever held
 import { PARTS, bells, hart, hush as quiet, onNeck, stomped } from './rt_bellhart.js'; // BELLHART
 import { WILDS, wild } from './rt_wilds.js'; // WILDS
 import { hurt } from './rt_hits.js'; // THE EMPRESS
@@ -49,7 +50,7 @@ export function joints(F, e) {
   if (e.part !== e.phase) { if (e.part && e.weak > 0) { e.weak = 0; emit(F, 'shut', e, { place: PLACE[e.boss] }); } e.part = e.phase; } // another part: it closes itself
   if (e.stuck > 0) e.stuck = Math.max(0, e.stuck - DT);
   if (e.weak > 0 && (e.weak -= DT) < 1e-8) { e.weak = 0; e.struck = false; emit(F, 'shut', e, { place: PLACE[e.boss] }); }
-  if (e.broken > 0) bare(F, e, e.broken);
+  if (e.bared > 0) bare(F, e, e.bared); // FLINCH
   // The opening is over and you are still under its nose: sometimes it makes room first, so that its run, its dive or its storm comes.
   if (e.gap > 0 && !(e.open > 0) && !e.cue && !e.string && !e.stun && !e.stationary && dist(e, F.player) < BACK.near && F.rand() < BACK.chance) {
     e.leap = BACK.time; e.back = room(e, F.player); e.sprang = true; e.rest = Math.max(e.rest, BACK.time); emit(F, 'spring', e, { from: e });
@@ -61,6 +62,7 @@ function aside(F, e) {
   const p = F.player, h = F.hero, d = dist(e, p);
   if (e.under || d >= ROOM || !h.hp || h.dodge || h.flight || h.hidden || h.hover || !p.ground || Math.abs(p.y - e.y) > 2) return;
   const q = trace(F, p, d < .05 ? e.yaw : yawTo(e, p), Math.min(ROOM - d, STEP * DT));
+  if (e.boss === 'ashyoke' && e.cue?.set && e.cue.marks.some(s => !s.done && s.tagged !== -1 && !contains(s, p) && contains(s, q))) return; // his body never pushes you into what is about to land
   p.x = q.x; p.z = q.z; p.y = q.y;
 }
 // Away from you, and as near to the middle of its lair as that goes.
@@ -84,7 +86,7 @@ export function ended(F, e, q, whole) {
 export function rammed(F, e, q, s) {
   if (wild(e)?.rammed) return wild(e).rammed(F, e, q, s, bare); // WILDS
   if (e.boss !== 'nian' || !['horns', 'dash'].includes(q.id) || !(s.short > .2)) return 0;
-  const time = e.stuck = STUCK[e.phase - 1] * DT;
+  const time = STUCK[e.phase - 1] * DT; e.stuck = UNBOWED.shake;
   if (e.string) e.beat = e.string.steps.length - 1; // the rest of the string does not come any more
   emit(F, 'stuck', e, { time }); bare(F, e, time);
   return time;
@@ -95,7 +97,7 @@ export const daze = (e, secondary) => e.weak > 0 && !secondary && giant(e) ? BAR
 // Called for every blow that reaches it, before the shield takes its part.
 export function touched(F, e, amount, secondary) {
   if (hart(e) && onNeck(F, e, amount, secondary)) bare(F, e, e.knee); // BELLHART
-  if (sker(e) && onThroat(F, e, amount, secondary)) bare(F, e, e.stun); // SKERROK
+  if (sker(e) && onThroat(F, e, amount, secondary)) bare(F, e, e.bared); // SKERROK
   if (!(e.weak > 0) || secondary || !giant(e)) return;
   const first = !e.struck; e.struck = true;
   if (first && e.boss === 'holle' && e.shield > 0) { e.shield = Math.max(0, e.shield - Math.ceil(e.max * .08 * CLASP)); emit(F, 'clasp', e, { left: e.shield }); }

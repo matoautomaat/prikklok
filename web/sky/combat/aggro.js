@@ -9,19 +9,20 @@ import { act, drop, gaze, plan, live } from '../echo/nav.js';
 import { notice as startle, threat } from './view_moves.js'; // MOVES
 import { ALARM, LOOK, attend, senses, warn } from './notice.js'; // NOTICE
 
-export const REST = { lost: 60, won: 6, enter: 10, fled: 20 }; // seconds without red ones
+export const REST = { lost: 60, won: 6, enter: 10, fled: 20, away: 6 }; // seconds without red ones. fled: the home you ran from; away: all the others, so you can breathe before the next pack comes
 const NOTICE = { ember: 5, crags: 5, moon: 5.4, crown: 5.4, rime: 5.4 }, ELSE = 4.6; // metres (the owner, 26-12: only when you come close)
 export const SIGN = .8, BEGIN = 3.2, LOST = { you: 9, home: 14, time: 4 };
-export const noticeOf = o => o.pose === 'sleep' ? 2.2 : NOTICE[o.wild.area] ?? ELSE;
+export const STRAY = 15.5, strayed = o => !!o.b && !!o.home && Math.hypot(o.b.x - o.home.x, o.b.z - o.home.z) > STRAY; // you ran, and it came along so far that no fight can begin here (REACH.home in profile_open.js): your weapon does not point at it, and it goes back first
+export const noticeOf = o => o.wild.statue ? 2.8 /* CASTLE: a statue, until you stand before it */ : o.pose === 'sleep' ? 2.2 : NOTICE[o.wild.area] ?? ELSE;
 export const paceOf = b => Math.max(2.6, Math.min(4.6, (b.run || 4) * .8));
 
-export function createAggro({ C, p, wilds, hero, sees, say = () => {} }) {
+export function createAggro({ C, p, wilds, hero, sees, say = () => {}, lets = () => false }) {
   const quiet = new Map(); let rest = REST.enter, clock = 0;
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const still = o => rest > 0 || (quiet.get(o.home.id) || 0) > clock;
-  const own = o => moodOf(o.wild, o.home, hero(), C.start); // what it is, also while it is calm for a moment
+  const own = o => lets(o) ? 'yellow' : moodOf(o.wild, o.home, hero(), C.start); // what it is, also while it is calm for a moment
   const mood = o => still(o) ? 'yellow' : own(o);
-  const fit = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.held && !o.anger && !o.alarm?.till) && o.fade > .45;
+  const fit = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.young > 0) /* RESPAWN: back only just now */ && !(o.held && !o.anger && !o.alarm?.till) && o.fade > .45 && !(o.come > 0);
   const calm = o => { o.alarm = null; o.held = false; }; // NOTICE
   const loose = o => { if (o.B?.what === 'notice') o.B.do('idle'); }; // MOVES
   const let_go = o => { loose(o); o.anger = null; o.eye = 0; o.held = false; o.told = 1; o.next = 1.5; drop(o); wilds()?.nav?.stop(o.b); };
@@ -42,6 +43,7 @@ export function createAggro({ C, p, wilds, hero, sees, say = () => {} }) {
       if (!fit(o)) { if (o.alarm) o.alarm = null; if (o.anger && !o.inCombat) { o.anger = null; o.held = false; } continue; }
       const b = o.b, d = flat(b, p), a = o.anger;
       if (!a) {
+        if (strayed(o) && !o.alarm?.till) { back(o); continue; } // TOGETHER: a friend drew it away and let it go; on your phone it was put down where his fight ended (mates_foes.js), and it goes home here too
         // NOTICE: a neighbour has seen you. It gets up, turns its whole body and looks; a red one then comes by itself.
         const q = o.alarm;
         if (q && !may) { if (q.till) calm(o); else o.alarm = null; }
@@ -58,7 +60,7 @@ export function createAggro({ C, p, wilds, hero, sees, say = () => {} }) {
         continue;
       }
       a.t += dt;
-      if (a.k === 'home') { if (flat(b, o.home) < o.home.r + 1.5 || a.t > 6 || !b.going) let_go(o); continue; }
+      if (a.k === 'home') { const lost = strayed(o); if (lost && (b.stuck > 1.2 || !b.going || a.t > 9)) { let_go(o); o.out = true; /* something stands in its way: it fades here and comes back where it lives (wild.js) */ } else if (!lost && (flat(b, o.home) < o.home.r + 1.5 || a.t > 6 || !b.going)) let_go(o); continue; }
       gaze(o, p.x, p.y + 1.1, p.z);
       if (!may || mood(o) !== 'red') { back(o); continue; }
       if (a.k === 'see') {

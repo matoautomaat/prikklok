@@ -21,3 +21,6 @@ test('after a book or a pocket it is right at once, but not under your feet; and
   const b = phone(); b.run(1); b.away(30); b.jump = 0; b.run(5, { ride: true }); assert.ok(b.jump < 0.01); assert.ok((b.S.now() - BACK) < 1.75e12 + b.real);
 });
 test('the end of a day of the isles: everybody begins again at the same moment', () => { const s = 1.75e12 - 1.75e12 % (DAY * 1000) + DAY * 1000 - 5000, a = phone({ server: s }), b = phone({ server: s, up: 20 }); a.W.t = a.S.want(); b.W.t = b.S.want(); a.run(10); b.run(10 + (a.real - b.real) / 1000 - 10); b.run((a.real - b.real) / 1000); assert.ok(a.W.t < 10 && b.W.t < 10); assert.ok(apart(a, b) < 0.1); });
+test('who steps into a dream is at the right time at once, but not on something that moves', () => {
+  const a = phone(); a.run(1); a.W.t = a.S.want() + 40; a.jump = 0; a.run(1); assert.ok(a.W.t - a.S.want() > 30, 'else it goes slowly'); a.S.skip(); a.S.steer(a.W, { ride: true }); assert.ok(a.W.t - a.S.want() > 30); a.S.skip(); a.S.steer(a.W); assert.ok(Math.abs(a.W.t - a.S.want()) < 1e-6);
+});

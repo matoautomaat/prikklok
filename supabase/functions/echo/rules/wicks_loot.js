@@ -17,7 +17,7 @@ export const COATS = {
 };
 export const CHARMS = {
   moth: { name: ['Moth', '飞蛾'], text: ['Everything that falls flies to you.', '掉落之物都会飞向你。'] },
-  bell: { name: ['Cracked Bell', '裂铃'], text: ['Every 20th kill stuns those around you.', '每击倒20个，震晕周围敌人。'] },
+  bell: { name: ['Cracked Bell', '裂铃'], text: ['Every 20th kill makes those around you flinch and breaks their guard.', '每击倒20个，周围敌人一颤并破防。'] },
 };
 export const TABLE = { weapon: WEAPONS, coat: COATS, charm: CHARMS };
 const ODDS = [[60, 28, 10, 2], [55, 30.5, 11.7, 2.8], [50, 33, 13.5, 3.5], [45, 35.5, 15.2, 4.3], [40, 38, 17, 5]];

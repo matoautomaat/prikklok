@@ -36,6 +36,7 @@ const LATER = {
   deco(s, a) { const h = deco(s, a); return typeof h === 'string' ? s : { ...s, house: h }; }, buy(s, a) { const r = buy(s, a.thing); return typeof r === 'string' ? s : { ...s, ...r }; }, // HOUSE
   release: (s, a) => ({ ...s, creatures: s.creatures.filter(c => c.id !== a.id), team: { fight: s.team.fight.filter(i => i !== a.id), walk: s.team.walk.filter(i => i !== a.id) }, party: s.party.filter(i => i !== a.id) }),
   cat: (s, a) => keep(s, takeCat(s, a.id)), chest: (s, a) => keep(s, openChest(s, a.id)), meet: (s, a) => { const r = meetSomebody(s, a.id, strongest(s.creatures)); return r ? keep(s, r) : s; }, // found is found, also without a connection
+  discover: (s, a) => ((s.discovered ?? []).includes(a.id) ? s : { ...s, discovered: [...(s.discovered ?? []), a.id] }),
   duelEnd: s => s, fightEnd: s => s, huntEnd: s => s,
 };
 function keep(s, { cats, treasures, owned }) { return { ...s, cats, treasures, owned }; }
@@ -52,7 +53,7 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
 
   // without a server the rules run right here, and what happened is kept in this browser
   let local = null; if (!call) local = (async () => { const [{ createCore }, { memoryDb }, homes] = await Promise.all([import('./rules/core.js'), import('./rules/memory.js'), import('./rules/homes.js')]), KEEP = 'echo.world.' + id;
-    const db = memoryDb({ data: get(KEEP), demo: true, onChange: d => put(KEEP, d.dump()) }), world = C ? { HOMES: C.homes, FINDS: C.finds, STONES: C.stones, SPOTS: C.spots, WONDERS: C.wonders, TRIALS: C.trials } : homes, core = createCore(db, world, async () => (await import('../combat/profile_replay.js')).localEngine(C)); return (action, args) => core.run({ staff: id, name, action, args, now: now() }); })();
+    const db = memoryDb({ data: get(KEEP), demo: true, onChange: d => put(KEEP, d.dump()) }), world = C ? { HOMES: C.homes, FINDS: C.finds, STONES: C.stones, SPOTS: C.spots, WONDERS: C.wonders, TRIALS: C.trials, DISCOVER: C.discover } : homes, core = createCore(db, world, async () => (await import('../combat/profile_replay.js')).localEngine(C)); return (action, args) => core.run({ staff: id, name, action, args, now: now() }); })();
   const send = async (action, args) => { if (call) { const a = await call(action, args); if (a?.error) throw Object.assign(new Error(a.error.message || a.error), { code: a.error.code || a.code || a.error }); return a; } return (await local)(action, args); };
 
   // The recording of a finished fight has a place of its own: another tab or a full save never takes it away.
@@ -101,7 +102,7 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
   }
   const code = e => (/^[a-z_]{3,20}$/.test(e?.message || '') ? e.message : 'refused'), item = (action, args) => { const q = { action, args, at: now() }; q.p = new Promise((ok, no) => { q.ok = ok; q.no = no; }); q.p.catch(() => {}); return q; };
   const api = {
-    get state() { return state; }, get offline() { return offline; }, get known() { return known; }, get waiting() { return queue.length; }, get unsettled() { return queue.filter(isFight).length + aside.length; }, late: () => late.splice(0), now,
+    get state() { return state; }, get offline() { return offline; }, get known() { return known; }, get waiting() { return queue.length; }, get loose() { return !!call && queue.some(q => !LATER[q.action]); /* RELEASE: gone when the page goes now */ }, get unsettled() { return queue.filter(isFight).length + aside.length; }, late: () => late.splice(0), now,
     on(f) { listeners.add(f); return () => listeners.delete(f); },
     do(action, args = {}) {
       if (!LATER[action] && action !== 'hello' && offline) { sleep(0).then(probe); return Promise.reject(Object.assign(new Error('network'), { code: 'network' })); } // it needs an answer now, and there is nobody

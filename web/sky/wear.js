@@ -6,7 +6,7 @@
 //   W.move(c, dt, t)    the swinging lantern, the breath of the kitten
 //   W.show(id)          Promise of { group, h, r, update(t), dispose() }: one thing by itself, for a chest that opens. Its foot is 0,0,0
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
-import { loadPack, smoothNormals } from './look.js';
+import { loadPack, smoothNormals, whole as listOf } from './look.js';
 import { once, bytes } from './fetch.js';
 import { WEAR_ID, SLOTS, LEFT_OUT } from './echo/rules/wear.js';
 const OWN_FIT = 'xin'; // the head an own hero has (own/record.js)
@@ -92,7 +92,7 @@ export function createWear(look, { info, geo }) {
       const a = own('fox', own_ ? OWN_FIT : who).attributes.position, L = []; for (let i = 0; i < a.count; i++) L.push(a.getX(i) * Q, a.getY(i) * Q + f.face[1], a.getZ(i) * Q);
       for (let i = 0; i < p.count; i++) { const X = P[i * 3], Y = P[i * 3 + 1], Z = P[i * 3 + 2]; if (Z < 0.03 || Math.abs(X) > 0.17 || Y < f.face[1] - 0.10 || Y > f.face[1] + 0.2 || !mine(i)) continue; let b = 1e9, z = 0; for (let j = 0; j < L.length; j += 3) { const d = (L[j] - X) ** 2 + (L[j + 1] - Y) ** 2; if (d < b) { b = d; z = L[j + 2]; } } b = Math.sqrt(b); const to = z - 0.007 + Math.max(0, b - 0.008) * 1.6; if (Z > to) { P[i * 3 + 2] = to; hold(i, Math.max(0, 1 - b / 0.05)); } }
     }
-    g = new THREE.BufferGeometry(); for (const k in from.attributes) g.setAttribute(k, from.attributes[k]); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); g.setIndex(from.index); g.boundingSphere = from.boundingSphere; flat.set(name, g); if (own_) { const gone = () => { from.removeEventListener('dispose', gone); flat.delete(name); g.dispose(); }; from.addEventListener('dispose', gone); } return g;
+    g = new THREE.BufferGeometry(); for (const k in from.attributes) g.setAttribute(k, from.attributes[k]); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); g.setIndex(listOf(from)); g.boundingSphere = from.boundingSphere; flat.set(name, g); if (own_) { const gone = () => { from.removeEventListener('dispose', gone); flat.delete(name); g.dispose(); }; from.addEventListener('dispose', gone); } return g;
   }
   const hairTo = (c, near, far) => { if (c.press) { near = c.press(near); far = c.press(far, true); } c.hair.geometry = near; if (c.hair.userData.edge) c.hair.userData.edge.geometry = near; c.away.geometry = far; c.away.traverse(o => { if (o !== c.away && o.isSkinnedMesh) o.geometry = far; }); };
 

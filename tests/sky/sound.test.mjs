@@ -56,7 +56,7 @@ function pretend() {
   const node = () => ({ connect(q) { assert.ok(q); return q; }, disconnect() {}, gain: par(), pan: par(), frequency: par(), Q: par(), delayTime: par(), threshold: par(), ratio: par(), attack: par(), release: par(), knee: par(), playbackRate: par() });
   const ctx = { state: 'running', sampleRate: 48000, destination: {}, get currentTime() { return now; }, resumed: 0, async suspend() { ctx.state = 'suspended'; }, async resume() { ctx.resumed++; ctx.state = 'running'; }, async close() { ctx.state = 'closed'; },
     createBuffer: (c, n, r) => { const d = Array.from({ length: c }, () => new Float32Array(n)); return { length: n, numberOfChannels: c, duration: n / r, getChannelData: i => d[i] }; },
-    createBufferSource() { const s = node(); Object.assign(s, { end: 1e9, start(t = 0) { s.t = t; live.add(s); if (!s.loop && s.buffer) s.end = t + s.buffer.duration; }, stop(t = now) { s.end = Math.min(s.end, t); } }); return s; },
+    createBufferSource() { const s = node(); Object.assign(s, { end: 1e9, start(t = 0) { s.t = t; live.add(s); if (!s.loop && s.buffer) s.end = t + s.buffer.duration; }, stop(t = now) { s.end = Math.min(s.own ??= s.end, t); /* as in a browser: the last word counts, also when it is later */ } }); return s; },
     pass(dt) { now += dt; for (const s of [...live]) if (s.end <= now) { live.delete(s); s.onended?.(); } }, sounding: () => [...live].filter(s => s.t <= now).length };
   for (const k of ['Gain', 'StereoPanner', 'WaveShaper', 'DynamicsCompressor', 'BiquadFilter', 'Convolver', 'Delay']) ctx['create' + k] = node; return ctx;
 }
@@ -86,6 +86,9 @@ test('silent until it is asked, then a wild afternoon: never more than 24 things
 test('a voice comes from where the creature is; the grown one is lower; far away there is nothing', () => {
   const say = (x, z, stage) => { step(3); T.voices.length = 0; audio.on({ type: 'echo', kind: 'call', species: 'mosso', stage, x, y: 0, z, vol: 0.8 }, me, {}); return T.voices.find(v => v.key === 'v_mosso'); };
   const near = say(0, -2, 0), far = say(0, -14, 0); assert.ok(near && far && near.level > far.level * 2); assert.ok(say(0, -2, 1).dur > near.dur * 1.15, 'lower and longer'); assert.equal(say(0, -60, 0), undefined);
+});
+test('one short fight after another: what was hushed stops, it is not put off again and again', () => {
+  const real = Math.random; Math.random = dice(5); try { audio.music('walk'); step(14); const top = []; for (let i = 0; i < 24; i++) { audio.music('battle'); step(.3); audio.music('walk'); step(2.2); top.push(T.notes.length); } assert.ok(Math.max(...top.slice(12)) <= Math.max(...top.slice(0, 6)) + 4, 'it grows: ' + top); } finally { Math.random = real; audio.music('walk'); step(8); }
 });
 test('befriending: the band puts its hands down, and comes back afterwards', () => {
   audio.music('walk'); step(12); assert.ok(T.notes.some(n => !n.own)); audio.play('song_start'); step(3); assert.ok(!T.notes.some(n => !n.own)); audio.play('crystal_yes'); audio.play('finish'); assert.ok(!T.voices.some(v => v.key === 'finish'), 'one joy is enough'); step(12); assert.ok(T.notes.some(n => !n.own));

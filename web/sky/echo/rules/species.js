@@ -51,8 +51,8 @@ export const ABILITIES = {
   kitedive: { name: ['Kite Dive', '鸢坠'], kind: 'strike', power: 1.74, haste: 0.25, note: ['Dives at one opponent and gets faster.', '俯冲攻击，然后速度提升。'] },
   chimesong: { name: ['Bell Song', '风铃曲'], kind: 'haste_all', power: 0.34, note: ['The whole team strikes faster for a while.', '全队攻击速度提升。'] },
   rooftile: { name: ['Roof Tiles', '玉瓦阵'], kind: 'guard', power: 2.53, thorns: 0.35, note: ['Takes blows and bounces some of them back.', '承受攻击并反弹部分伤害。'] },
-  geoderam: { name: ['Crystal Bash', '晶角冲撞'], kind: 'strike', power: 1.33, stun: 1.6, note: ['A heavy bash that stuns for a moment.', '沉重一撞，令对手短暂眩晕。'] },
-  skydrum: { name: ['Sky Drum', '天鼓'], kind: 'strike', power: 1.45, stun: 1.2, note: ['A drum roll that speeds up and stuns for a moment.', '鼓点越来越快，令对手短暂眩晕。'] },
+  geoderam: { name: ['Crystal Bash', '晶角冲撞'], kind: 'strike', power: 1.33, stun: 1.6, note: ['A heavy bash that stuns for a moment. It does not hold a giant.', '沉重一撞，令对手短暂眩晕，但定不住巨兽。'] },
+  skydrum: { name: ['Sky Drum', '天鼓'], kind: 'strike', power: 1.45, stun: 1.2, note: ['A drum roll that speeds up and stuns for a moment. It does not hold a giant.', '鼓点越来越快，令对手短暂眩晕，但定不住巨兽。'] },
   lanternhop: { name: ['Lantern Light', '灯火'], kind: 'charge_all', power: 21, note: ['Charges the power of the whole team.', '为全队充能。'] },
   inkstroke: { name: ['Ink Stroke', '墨痕'], kind: 'wave', power: 0.89, note: ['One brush stroke that hits all opponents.', '一笔挥出，击中所有对手。'] },
 };
@@ -127,7 +127,7 @@ export const SPECIES = [
   S('lampio', 'tide', 'support', 'rare', 'serpent', 'lanternhop',
     [st('Lampio', '灯笼鲤', 96, 54, 47, 65, 0.55, 0.36), st('Karpion', '鱼灯鲤', 141, 79, 67, 88, 1.0, 0.8)],
     { homes: { falls: 1.6, moon: 1, meadow: 0.5 }, times: { dusk: 2, night: 1.8, noon: 0.4 }, note: ['It swims through the air. Its little light never goes out.', '它在空中游来游去，肚子里的灯从不熄灭。'] }),
-  // Only on the Rime Flats of Ebbstone Coast, and there always grown (`wild`): one of the difficult ones (hero.js isHard).
+  // Only on the Rime Flats of Ebbstone Coast, and there always grown (`wild`).
   S('sleet', 'storm', 'attacker', 'uncommon', 'bird', 'kitedive',
     [st('Rimelet', '霜雏', 83, 51, 42, 60, 0.86, 0.3), st('Sleet Crane', '霰鹤', 120, 75, 60, 82, 2.3, 0.6)],
     { homes: { rime: 3 }, wild: 1, times: { morning: 1.3 }, weather: { mist: 1.4 }, note: ['Its wings are ice. When they open, you hear a hundred little windows.', '翅膀是冰做的，一张开，就像一百扇小窗在响。'] }),

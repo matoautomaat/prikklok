@@ -54,18 +54,19 @@ export function inside(s, x, y, z, PAD = AWAY) { // is this point in something, 
 clear.skip = false; // the walls of the house near you are for lens.js
 clear.tight = false; // CAMERA: you stand right against something: it still counts, only without the room around it (the lens in a fight; the rules never use it)
 clear.firm = false; // only what never opens around you: the land and walls
+// a wall with hollow: true lets the lens through and nothing else: you are inside a tower whose wall is not drawn from outside (echo/demon/way.js)
 // a wall with lens: false stops bodies and blows, but the lens of a fight looks through it (its wood goes thin): the Horned Gate, where you fight with your back against it
 export function clear(C, ax, ay, az, bx, by, bz) {
   clear.wall = 0; clear.by = null;
   const l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.ceil(l / 0.3);
   for (let i = 1; i <= n; i++) {
     const u = i / n, x = ax + (bx - ax) * u, y = ay + (by - ay) * u, z = az + (bz - az) * u;
-    for (const s of C.near(x, z)) if ((!s.gone || s.lens) && !s.rail && !(s.through?.on && !s.wall) && !(clear.skip && s.wall) && !(clear.tight && s.lens === false) && !(clear.firm && s.kind !== 'land' && !s.wall && !s.lens && !s.through) && big(s) && (clear.tight && inside(s, ax, ay, az) ? inside(s, x, y, z, 0) && !inside(s, ax, ay, az, 0) : inside(s, x, y, z) && !inside(s, ax, ay, az))) { clear.by = s; clear.wall = !s.through ? 0 : s.through.on ? 2 : 1; return (i - 1) / n; }
+    for (const s of C.near(x, z)) if ((!s.gone || s.lens) && !s.rail && !s.hollow && !(s.through?.on && !s.wall) && !(clear.skip && s.wall) && !(clear.tight && s.lens === false) && !(clear.firm && s.kind !== 'land' && !s.wall && !s.lens && !s.through) && big(s) && (clear.tight && inside(s, ax, ay, az) ? inside(s, x, y, z, 0) && !inside(s, ax, ay, az, 0) : inside(s, x, y, z) && !inside(s, ax, ay, az))) { clear.by = s; clear.wall = !s.through ? 0 : s.through.on ? 2 : 1; return (i - 1) / n; }
   }
   return 1;
 }
 // Is the lens itself in something? Then there is nothing to wait for.
-const stuck = (C, x, y, z) => { for (const s of C.near(x, z)) if (!s.gone && !s.rail && !s.through?.on && !(clear.tight && s.lens === false) && big(s) && inside(s, x, y, z)) return true; return false; };
+const stuck = (C, x, y, z) => { for (const s of C.near(x, z)) if (!s.gone && !s.rail && !s.hollow && !s.through?.on && !(clear.tight && s.lens === false) && big(s) && inside(s, x, y, z)) return true; return false; };
 // How long the arm can be when a rock or a tree in the way goes thin: up to the land or a wall, and never with the lens in something. least: what it is anyway
 function arm(C, ax, ay, az, bx, by, bz, least) {
   clear.firm = true; let u = clear(C, ax, ay, az, bx, by, bz); clear.firm = false;
@@ -140,6 +141,9 @@ export function createCamera(camera) {
     else if (cam.hands > 0) cam.hands -= dt;
     else if (p.vine?.face && !still) { // a rope that swings to and fro: look at where it brings you (face), not after every swing
       const d = turn(Math.atan2(p.vine.face.x - p.x, p.vine.face.z - p.z) - cam.yaw); cam.swing += (clamp(d * 1.6, -0.9, 0.9) - cam.swing) * (1 - Math.exp(-4 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp((F.pitch - cam.pitch) * 1.2, -0.35, 0.35) * dt;
+    }
+    else if (cam.push != null && !still) { // you push a rock (peak_road.js): hardly any speed, but it comes round behind you
+      const d = turn(cam.push - cam.yaw); cam.swing += (clamp(d * 1.9, -1.6, 1.6) - cam.swing) * (1 - Math.exp(-4 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp((F.pitch - cam.pitch) * 1.2, -0.35, 0.35) * dt;
     }
     else if (open && !still && speed > 1.5) { // round behind you: a quarter turn takes about two seconds
       const d = turn(Math.atan2(p.vx, p.vz) - cam.yaw), on = Math.min(1, speed / 6), l = 7 / speed, g = air ? p.y : floorAt(C, p.x + p.vx * l, p.z + p.vz * l, p.y + 2.5), e = F.pitch - (g < p.y - 9 ? 0 : clamp((g - p.y) * 0.05, -0.12, 0.12)) - cam.pitch;

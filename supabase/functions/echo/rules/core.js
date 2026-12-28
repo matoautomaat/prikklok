@@ -22,11 +22,11 @@ import { MATERIALS, LODES, LANTERNS, isFull, fullByNow, setLamp, takeLamp, leadL
 import { EASE, TEMPLE, TRAINER, givesAgain, roadsOf, trainerAt, trainerTeam } from './temples.js';
 import { TRIALS, pushSolved } from './trials.js';
 import { AGAIN, AGAIN_AFTER, ALL_FIVE, FIRST_FOUR, GIANT, GIANTS, HINT_AFTER, HINT_ORDER, NEAR, giantTeam } from './giants.js';
-import { found, settle, takeCat, openChest, meetSomebody, isCat, isChest, strongest, catsOf, CATS, PERSON } from './treasures.js';
+import { found, settle, takeCat, openChest, meetSomebody, isCat, isChest, strongest, catsOf, CATS, PERSON, discover } from './treasures.js';
 import { GUARD, guardAgain, guardTeam } from './guards.js';
 import { LANDS } from './lands.js';
 import { heroOf, changeHero, gain, befriended, mendHero } from './hero.js';
-import { beginHunt, endHunt, gather, isKeep, isRoom, isWick, leaves, shelve, showCharge, showDepths, showWicks, tidyHunts } from './hunt.js';
+import { beginHunt, endHunt, gather, isKeep, isRoom, isWick, leaves, shelve, showCharge, showDepths, showWicks, settleHeld, tidyHunts } from './hunt.js';
 import { askerOf, helpHome, puzzleBy, solved, solvedBy } from './habitat.js';
 import { FIRST, PURSE, newHouse, deco, buy, shown, tally, earned, roomOf } from './house.js'; // HOUSE
 import { follow, onePal, palHelp } from './grow.js'; // one goes with you, the others are at hand
@@ -34,7 +34,7 @@ import * as WORLD from './homes.js';
 
 export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_dumplings', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
 export const REFUSALS_2 = ['no_lantern', 'no_stones', 'full', 'tired']; // those that came with the lanterns and the fights in the field
-export const REFUSALS_3 = ['far', 'asleep']; // those that came with the giants: you are not in its lair; it only wakes when the other four have bowed
+export const REFUSALS_3 = ['far', 'asleep', 'watch']; // those that came with the giants: you are not in its lair; it only wakes when the other four have bowed; you fell twice beside a friend and watch now (watch.js)
 export const REFUSALS_4 = ['no_coins', 'no_room']; // HOUSE
 export const ALL_REFUSALS = [...REFUSALS, ...REFUSALS_2, ...REFUSALS_3, ...REFUSALS_4];
 export const STARTERS = ['bambas', 'vonkel', 'porsela'];
@@ -68,6 +68,7 @@ export const newPlayer = now => ({
   v: 2, party: [], pages: {}, temples: {}, roads: ['meadow'], trials: {}, beat: null, woke: [], fight: null, fought: 0, giants: {}, lair: null, lamps: [], // lamps: lanterns you put down somewhere (`light`). giants: { nian: { met, n: times it bowed, at, lost } }; lair: the one you stand in
   // fight: the one that is going on; only that one counts. fought: when the last one ended
   cats: [], treasures: [], owned: { wear: [], people: [] }, // found once, kept for ever (treasures.js)
+  discovered: [], // the things to discover that you have found (treasures.js)
   tales: {}, // the hidden princesses: how far you are with each (tales.js)
   favs: [], homes: {}, // who you helped at home, and how far you are (habitat.js)
   helped: 0, nine: true, pace: { n: 60, d: 12, g: 30, t: 10, u: 4, at: now }, done: [],
@@ -103,7 +104,7 @@ const PARTS = {
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
   back: (p, W) => Object.fromEntries(Object.entries(p.got).map(([id, at]) => [id, at + W.backOf(id)])), // a find's id -> when it is there again
   keepers: p => p.keepers, things: p => p.things, spots: p => p.spots, wonders: p => p.wonders, share: p => p.share, started: p => p.started,
-  helped: p => p.helped ?? 0, favs: p => p.favs ?? [], party: p => p.party, pages: p => p.pages, temples: p => p.temples, guards: p => p.guards ?? {}, roads: p => p.roads, trials: p => p.trials, giants: p => p.giants ?? {}, woke: p => p.woke, lamps: p => p.lamps ?? [], cats: p => p.cats, treasures: p => p.treasures, owned: p => p.owned, homes: p => p.homes ?? {}, tales: p => p.tales ?? {}, beat: p => p.beat && { id: p.beat.id, until: p.beat.until },
+  helped: p => p.helped ?? 0, favs: p => p.favs ?? [], party: p => p.party, pages: p => p.pages, temples: p => p.temples, guards: p => p.guards ?? {}, roads: p => p.roads, trials: p => p.trials, giants: p => p.giants ?? {}, woke: p => p.woke, lamps: p => p.lamps ?? [], cats: p => p.cats, treasures: p => p.treasures, owned: p => p.owned, homes: p => p.homes ?? {}, tales: p => p.tales ?? {}, discovered: p => p.discovered ?? [], beat: p => p.beat && { id: p.beat.id, until: p.beat.until },
 };
 export const emptyState = () => ({ rev: 0, creatures: [], ...Object.fromEntries(Object.keys(PARTS).map(k => [k, PARTS[k](newPlayer(0), { backOf: () => 0 })])) });
 // puts an answer in the state (a new state; the old one is not touched). `creatures` holds only who changed, `left` who went.
@@ -124,7 +125,7 @@ export function applyAnswer(state, a) {
 // Animals never fight each other any more: `spar`, `duel` and `fight` begin nothing. What was still open when that changed may come in and is paid.
 // { turns: true } is only for the tests of the old rules, until those are cleared away.
 export function createCore(db, world = WORLD, realtime = null, { turns = false } = {}) {
-  const HOMES = world.HOMES ?? [], lands = Object.values(world.LANDS ?? LANDS), PLACES = [HOMES, ...lands.map(l => l.HOMES)].filter(l => l.length), finds = new Map([...lands.flatMap(l => l.FINDS), ...(world.FINDS ?? []), ...LODES].map(f => [f.id, f])), trials = new Map((world.TRIALS ?? TRIALS).map(t => [t.id, t])), spots = new Map((world.SPOTS ?? []).map(s => [s.id, s])), wonders = new Map((world.WONDERS ?? []).map(w => [w.id, w]));
+  const HOMES = world.HOMES ?? [], lands = Object.values(world.LANDS ?? LANDS), PLACES = [HOMES, ...lands.map(l => l.HOMES)].filter(l => l.length), finds = new Map([...lands.flatMap(l => l.FINDS), ...(world.FINDS ?? []), ...LODES].map(f => [f.id, f])), trials = new Map((world.TRIALS ?? TRIALS).map(t => [t.id, t])), spots = new Map((world.SPOTS ?? []).map(s => [s.id, s])), wonders = new Map((world.WONDERS ?? []).map(w => [w.id, w])), places = new Map([...lands.flatMap(l => l.DISCOVER ?? []), ...(world.DISCOVER ?? [])].map(q => [q.id, q]));
   const W = { backOf: id => { const f = finds.get(id); return !f ? 0 : f.area === 'camp' && f.kind !== 'chest' ? CAMP_BACK : MATERIALS[f.kind]?.back ?? BACK[f.kind] ?? BACK.crystal; } };
 
   // One action. x: { t (the transaction), p (the player), list (his creatures), now, roll, args, staff, part(...names), changed(creature) }
@@ -140,10 +141,10 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       x.part('hero');
       return {};
     },
-    async hunt(x) { return beginHunt(x, { wildFor: await withTales(x.args.ids), engine: await realtime?.() }); },
+    async hunt(x) { await settleHeld(x, endIt); return beginHunt(x, { wildFor: await withTales(x.args.ids), engine: await realtime?.() }); },
     async deep(x) { return (await import('./depths.js')).goDeep(x, await realtime?.()); },
     async wicks(x) { return (await import('./wicks_run.js')).goWicks(x, await realtime?.()); },
-    async huntEnd(x) { if (isWick(x.args.hunt)) return (await import('./wicks_run.js')).endWick(x, await realtime?.(), { gather }); if (isRoom(x.args.hunt)) return (await import('./depths.js')).endRoom(x, await realtime?.(), { gather }); const out = await endHunt(x, { wildFor: await withTales(x.args.open?.animals?.map?.(a => a?.id)), engine: await realtime?.(), fresh, giantResult }); if (out.fallen && !out.again) { const T = await import('./tale_foes.js'); for (const q of out.fallen) if (T.fell(x.p.tales ??= {}, q.id)) x.part('tales'); } if (out.giant === 'ashyoke') (await import('./snow.js')).keyFell(x, out); return out; },
+    async huntEnd(x) { if (isWick(x.args.hunt)) return (await import('./wicks_run.js')).endWick(x, await realtime?.(), { gather }); if (isRoom(x.args.hunt)) return (await import('./depths.js')).endRoom(x, await realtime?.(), { gather }); return endIt(x); },
     async start(x) {
       const { p } = x, species = x.args.species;
       if (p.started) no('started');
@@ -155,7 +156,9 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       return { creature: c };
     },
     habitat(x) { return helpHome(x, no, MAX_CREATURES); }, // somebody at home, somewhere in the world: help, and it asks to come along
+    async order(x) { return (await import('./orders.js')).goOrder(x, no); }, // a guest in Chen's Garden asks for something, and you bring it
     async snow(x) { return (await import('./snow.js')).goSnow(x, no); }, // the girl in the cage, her snowman and the palace of ice
+    async rose(x) { return (await import('./rose.js')).goRose(x, no); }, // the Hundred-Year Night: Elowen, the dream and the forest that wakes for a day
     async tale(x) { return (await import('./tales.js')).helpTale(x, no); }, // a hidden princess: one small kind thing, one page in the story book
     befriend() { no('gone'); }, // the old song with a crystal, from a page that was still open. Nobody comes along like that any more: habitat.js
     gather(x) {
@@ -530,6 +533,13 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       const again = p.treasures.includes(id), fresh = x.keep(openChest(p, id));
       return { id, ...(again ? { again } : {}), ...(fresh ? { fresh } : {}) };
     },
+    discover(x) { // { id, answer }: a cave that sang, the log of a ship, ... answer: how the stones of a ruin stand
+      const { p } = x, row = isId(x.args.id) ? places.get(x.args.id) : null, r = row && discover(p, row, x.args.answer);
+      if (!r) no('bad');
+      if (r.again) return { id: row.id, again: true };
+      p.discovered = r.discovered; x.part('discovered');
+      return { id: row.id, ...(r.gift ? { got: x.give(r.gift) } : {}) };
+    },
     meet(x) { // { id }: somebody who comes along when your strongest friend is strong enough
       const { p } = x, r = isId(x.args.id) ? meetSomebody(p, x.args.id, strongest(x.list)) : null;
       if (!r) no('bad');
@@ -580,11 +590,13 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     const l = [...ids, ...x.p.team.walk, ...x.p.team.fight, ...x.list.map(c => c.id)].map(id => x.list.find(c => c.id === id)).filter(Boolean), need = l.find(c => !c.stage && (x.p.bag.shards[BY_ID[c.species].family] | 0) < BY_ID[c.species].grows.shards);
     return BY_ID[(need ?? l[0] ?? x.list[0]).species].family;
   }
-  const small = c => ({ species: c.species, stage: c.stage, level: c.level, temper: c.temper, hue: c.hue });
+  const small = c => ({ species: c.species, stage: c.chief ? BY_ID[c.species].wild || 0 : c.stage, /* PACKS: who leads one is grown; as a friend it begins like every other */ level: c.level, temper: c.temper, hue: c.hue });
   const isWorn = c => c.left !== undefined || c.used !== undefined;
   const worn = ({ left: _, used: __, ...c }, left = 1, used = {}) => ({ ...c, ...(left < 1 ? { left: left > 0 ? Math.max(0.001, round(left)) : 0 } : {}), ...(Object.keys(used).length ? { used } : {}) }); // how it came out of a fight
   const among = f => { for (const l of PLACES) { const w = f(l); if (w) return w; } return null; }; // the isles first, then every land on its own
-  const withTales = async ids => { const T = await import('./tale_foes.js'), K = isKeep(ids?.[0]) ? await import('./keep.js') : null; /* the demon castle: nobody else needs its list */ return (p, id, now) => K ? K.foeById(id, now) : T.foeOf(p.tales, id) ?? wildFor(p, id, now); }; // who stands before a hidden princess: only to fight, never to befriend
+  // the end of a fight: also of one that waited for the win of a friend (TOGETHER, rules/shared.js)
+  const endIt = async x => { const out = await endHunt(x, { wildFor: await withTales(x.args.open?.animals?.map?.(a => a?.id)), engine: await realtime?.(), fresh, giantResult }); if (out.fallen && !out.again) { const T = await import('./tale_foes.js'); for (const q of out.fallen) if (T.fell(x.p.tales ??= {}, q.id)) x.part('tales'); } if (out.giant === 'uninvited') (await import('./rose.js')).threadFell(x, out); if (out.giant === 'ashyoke') (await import('./snow.js')).keyFell(x, out); return out; };
+  const withTales = async ids => { const T = await import('./tale_foes.js'), K = isKeep(ids?.[0]) ? await import('./keep.js') : null; /* the demon castle: nobody else needs its list */ return (p, id, now) => K ? K.foeById(id, now) : T.foeOf(p.tales, id, heroOf(p).level) ?? wildFor(p, id, now); }; // who stands before a hidden princess: only to fight, never to befriend
   const wildFor = (p, id, now) => among(l => wildById(id, now, l) ?? elderById(id, now, l)) ?? (p.hold?.id === id && now < p.hold.until ? heldWild(id, now) : null);
   function heldWild(id, now) { // one that waited for you after sparring, though its window is over
     for (let k = 1; k <= 2; k++) { const w = among(l => wildsAt(now - k * 5 * MIN, l).find(v => v.id === id)); if (w) return w; }
@@ -677,7 +689,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
         const seen = p.seen ?? now, n = p.share ? Math.min(5, await t.visits(staff, seen)) : 0; // colleagues who played with your team: only how many
         p.seen = now;
         if (n) out.visits = { n, got: x.give({ dumplings: n }) };
-        tidy(p, now);
+        tidy(p, now); await settleHeld(x, endIt); // TOGETHER
       } else {
         if (action !== 'start' && !p.started) no('not_started');
         const was = tally(p); // HOUSE: coins and rare things come from what was really beaten in this action
@@ -691,7 +703,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
           const n = (action === 'gather' ? out.found.length * 3 : 0)
             + (['wonder', 'trial'].includes(action) && out.first ? 25 : 0)
             + x.stars.reduce((sum, s) => sum + s.fresh.length * 4, 0)
-            + (['cat', 'chest', 'meet'].includes(action) && !out.again ? 12 : 0);
+            + (['cat', 'chest', 'meet', 'discover'].includes(action) && !out.again ? 12 : 0);
           if (n) { Object.assign(out, gain(p.hero, n)); out.heroXP = n; x.part('hero'); }
         }
       }

@@ -13,6 +13,8 @@ import { yardOf } from './rt_beat.js';
 import { KINDS, blow, fall, think } from './rt_demons.js';
 import { bossStep, border, worth } from './rt_demon_boss.js';
 import { guests } from './rt_guests.js';
+import './rt_castle.js'; // three that live only here
+import { createLate } from './rt_late.js'; // who comes in the middle of it
 
 const GRID = 65536, even = v => (Math.round(v * GRID) || 0) / GRID;
 export const KEEP = { group: 8, points: 5, far: 2, gap: [.15, .4], ring: [[6, 1.95], [10, 4.4]], out: 8, helpers: 6, born: .35 };
@@ -29,9 +31,13 @@ export function strong({ props = null, role, ...raw }, level, lord = false) { //
 }
 const own = (e, i) => Object.assign(e, { helper: false, index: i % 8, born: 0, rest: .3 + .25 * (i % 5), blow: null, points: 0, great: false, afar: false, seat: null, near: 99, chills: 0, open: 0, touch: 0, touch2: 0, called: false });
 
-export function openKeep(F, { at, half, level, load = {} }) {
+export function openKeep(F, { at, half, level, load = {}, late = null }) {
   const used = {}, seats = []; let ready = 0, next = 0;
   F.enemies.forEach(own); F.pack = F.enemies.length > 1;
+  const L = createLate(F, { at, half, late, add(q, { x, z, born, entry }) { // no reward of its own: that lies with those who stood there
+    const y = F.floor(x, z, at.y); if (!Number.isFinite(y)) return null;
+    const e = own(enemy({ ...strong(q, level), id: 'late' + ++next, x: even(x), y, z: even(z), yaw: even(yawTo({ x, z }, F.player)), pack: 2 }, 0), next); Object.assign(e, { joined: true, born, entry, near: dist(e, F.player) }); F.enemies.push(e); if (!(F.primary?.hp > 0)) F.primary = e; return e;
+  } });
   const H = F.horde = {
     keep: true, level, at: { ...at }, half, stage: 1, expect: expectAt(level), fury: 0, left: 0, alive: F.enemies.length, load: { helpers: KEEP.helpers, ...load },
     boss: F.enemies.find(e => e.role === 'boss') || null, worth: (e, from) => worth(F, e, from), border: (e, amount) => border(F, e, amount),
@@ -51,11 +57,12 @@ export function openKeep(F, { at, half, level, load = {} }) {
       }
       return came;
     },
-    last: dead => H.boss ? dead === H.boss : !F.enemies.some(q => q.hp > 0 && !q.called),
+    get waiting() { return L.waiting; },
+    last: dead => H.boss ? dead === H.boss : !L.waiting && !F.enemies.some(q => q.hp > 0 && !q.called),
     felled(dead) {
       dead.points = 0; dead.bye = F.frame + 60; fall(F, dead);
       if (H.last(dead)) {
-        if (dead.gone && F.enemies.every(q => q.gone || q.called)) { F.result = 'escape'; return; } // the gremlin got away with its purse // the called ones go with whoever called them
+        if (dead.gone && F.enemies.every(q => q.gone || q.called || q.joined)) { F.result = 'escape'; return; } // the gremlin got away with its purse // the called ones go with whoever called them
         for (const q of F.enemies) if (q.hp > 0) { q.hp = 0; q.bye = F.frame + 60; emit(F, 'death', q, { from: F.player, element: 'fire' }); fall(F, q); }
         F.result = 'win'; return;
       }
@@ -65,8 +72,8 @@ export function openKeep(F, { at, half, level, load = {} }) {
       if (H.boss) H.boss.phase = 1 + (H.boss.reign?.phase || 0); // for the hint afterwards
       H.alive = 0; for (const e of F.enemies) if (e.hp > 0) H.alive++;
       for (const e of F.enemies) if (e.hp > 0 && KINDS[e.species]) { const h = half - Math.min(half / 2, .4 + (e.wide || 0) / 2); e.x = Math.max(at.x - h, Math.min(at.x + h, e.x)); e.z = Math.max(at.z - h, Math.min(at.z + h, e.z)); const y = F.floor(e.x, e.z, at.y); if (Number.isFinite(y) && Math.abs(y - e.y) > .42) e.y = y; } // the ground may go on, they do not: nobody leaves his own place, and nobody hangs above its floor or stands in it
-      const hot = !!F.player.breeze?.lava; if (hot && !H.hot && F.hero.hp > 0) F.hero.hp = Math.max(1, F.hero.hp - Math.floor(F.hero.max * LAVA)); H.hot = hot; // into the lava: it throws you back (places/demon.js), and never takes the last bit
-      if (F.frame % 15 === 1) seat();
+      const hot = F.player.hops > 0; if (hot && !H.hot && F.hero.hp > 0) F.hero.hp = Math.max(1, F.hero.hp - Math.floor(F.hero.max * LAVA)); H.hot = hot; // into the lava: once for a whole fall, however often it bounces you until you stand again (places/demon.js), and never the last bit
+      if (!F.result) L.step(); if (F.frame % 15 === 1) seat();
       for (let i = F.enemies.length - 1; i >= 0; i--) if (F.enemies[i].called && F.enemies[i].bye && F.frame >= F.enemies[i].bye) F.enemies.splice(i, 1); // the ones that live here stay in the list: their reward is counted from it
     },
   };
@@ -79,7 +86,7 @@ export function openKeep(F, { at, half, level, load = {} }) {
       if (best) { best.free = false; e.seat = { yaw: best.yaw, far: best.far > 3 ? best.far : Math.max(best.far - .5, K.keep || 0) }; }
     }
   }
-  return H;
+  L.open(); return H;
 }
 
 // One demon, once a step (rt_threats.js act). Everything that all of them share happens here; what it wants is M's.

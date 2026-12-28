@@ -1,8 +1,9 @@
 // WOLKENTUIN, the snow quest: the film in the game itself, on the sea. Eira sings, and her hands make a palace of ice out of dark water.
 // One clock: song.T. Camera, places, hands, light and air are functions of T alone; pose(T) puts everything in the state of T, from whatever state it comes.
 //   const F = createFilm(K, { castle, far, land, eira, pal, cover, song })     F.play({ again }) -> 'end' | 'skip'     F.update(dt)  after the figures, camera last
+//   play({ until }) the last second of it (LAST)   play({ begin }) in the dark: the clock starts when all of the first picture is really drawn, the sea too (7 s at most), and then this is called   play({ close }) called once, with the seconds that are left to go dark
 //   F.pose(T)   F.release()  gives everybody back to himself   F.on  F.T  F.skip()  F.dispose()
-import { OUT, HOLD, sceneOf, createEnd, createSounds } from './film_end.js';
+import { OUT, HOLD, sceneOf, filmOf, createEnd, createSounds } from './film_end.js';
 import { END, LIFT, LINES } from './cues.js';
 import { teach, keys } from './moves.js';
 import { createAir } from './fx.js';
@@ -29,6 +30,7 @@ export const YOU = [1.8, 0, 24.5, PI], NIGHT = T => ease(T / 3) * (1 - ease((T -
 const head = (T, up = 1.45) => { const p = herAt(T); return [p[0], p[1] + up, p[2]]; }, SHAKE = [48, 78, 79.5], shake = T => SHAKE.reduce((a, t) => a + (T >= t && T < t + .35 ? .05 * (1 - (T - t) / .35) * sin((T - t) * 75) : 0), 0);
 export const TOP = { y: 61 };
 export const HOME = 92.45; // here the stage of the film goes and the land is there again, in a blink of dark
+export const LAST = filmOf(HOME) - .1; // whoever closes the curtain himself (run.js) ends here: under the title, before the land
 export const SHOTS = [
   // 1 two small ones on the snow, the dark sea, a huge moon
   [0, 9, 5, (k, T, tall) => ({ e: mix3([2.9, 1.7, 43], [2.1, 1.65, 38.8], ease(k * .5) * 2), l: mix3([tall ? -2.6 : -.2, 4.2, 10], [tall ? -2.2 : -.4, 4.3, 10], k), f: tall ? 42 : 35 })],
@@ -90,7 +92,7 @@ export function eyeAt(T, still = false, tall = false) { const s = shotAt(clamp(T
 const CSS = `.snowfilm{position:absolute;inset:0;pointer-events:none;z-index:60;font-family:inherit;color:#f6fbff;user-select:none}.snowfilm p{position:absolute;left:6%;right:6%;bottom:max(3.2%,env(safe-area-inset-bottom));margin:0;text-align:center;text-shadow:0 1px 3px #0a1c38,0 0 12px #0a1c38cc;transition:none}.snowfilm b{display:block;font:600 clamp(24px,9vmin,54px)/1.2 "PingFang SC","Noto Sans SC","Microsoft YaHei",serif;letter-spacing:.12em}.snowfilm i{display:block;font:500 clamp(17px,6.4vmin,40px)/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;opacity:.95}.snowfilm button{position:absolute;pointer-events:auto;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));min-width:44px;height:34px;padding:0 12px;border:1px solid #ffffff55;border-radius:17px;background:#0c203c88;color:#eef6ff;font:500 13px/1 inherit}.snowfilm s{position:absolute;inset:0;background:#050c18;opacity:0}`;
 export function createFilm(K, { castle, far, land, eira, pal, cover, song }) {
   teach(); const { x: Hx, z: Hz } = K.places.H, w = K.w, cam = w.camera, P = eira.P, own = { tick: P.tick, fov: cam.fov, near: cam.near, move: P.move }, air = createAir(K), light = createLight(K), sea = createSea(K, light), props = createProps(K, light), sounds = createSounds(K), nop = () => {}, still = !!K.still;
-  let on = false, held = false, last = null, after = 0, done = null, box = null, heavy = 0, gone = 0, shown = '', lean = 0;
+  let on = false, held = false, last = null, after = 0, done = null, box = null, heavy = 0, gone = 0, shown = '', lean = 0, until = OUT, close = null, calm = null, drawn = 0, clear = 0;
   const world = p => [p[0] + Hx, p[1], p[2] + Hz, p[3]];
   // the film brings its own stage and its own light, and only for the moment in which a picture is drawn: whatever stands in the land here is away, and is there again right after it. Nothing has to be put back
   const seat = { p: cam.position.clone(), q: cam.quaternion.clone(), f: 50 }; // where the film put the lens: nothing of the game moves it before the picture is drawn
@@ -140,14 +142,15 @@ export function createFilm(K, { castle, far, land, eira, pal, cover, song }) {
   }
   function release() { if (!held) return; held = false; last = grid = pg = null; pal.quiet = false; pal.face?.(null); pal.stop?.(); pal.bowl?.(0); pal.give?.(0); pal.sing?.(0); pal.lookAt?.(null); for (const [t, was] of skins) t.copy(was); skins.length = 0; P.tick = own.tick; w.renderer.render = own.render; if (own.torch) { w.look.torch = own.torch; own.torch(0, -99, 0, 0); } P.play(own.move === 'snowfilm' ? 'idle' : own.move); P.look(null); cam.fov = own.fov; cam.near = own.near; cam.updateProjectionMatrix(); K.night(0); air.hide(); sea.hide(); props.hide(); far?.show(0); castle.show ? castle.show(true) : castle.root && (castle.root.visible = true); castle.view('out'); }
   function curtain() { const d = document.createElement('div'); d.className = 'snowfilm'; d.innerHTML = `<style>${CSS}</style><s></s><p><b lang="zh"></b><i lang="en"></i></p><button type="button"></button>`; box = { d, p: d.querySelector('p'), b: d.querySelector('b'), i: d.querySelector('i'), s: d.querySelector('s'), end: createEnd(d) }; const b = d.querySelector('button'); b.textContent = K.t('skip'); b.addEventListener('click', () => F.skip()); (K.X.root || document.body).append(d); shown = ''; }
-  function stop(how) { on = false; box?.d.remove(); box = null; song.stop(how === 'skip' ? .6 : 0); sounds.stop(); release(); K.hush(false, 'film'); castle.time(END); castle.lit(1); const f = done; done = null; gone = 0; f?.(how); }
+  let dusk = false; function shut(sec) { const f = close; close = null; if (!f) return; dusk = true; Promise.resolve(f(max(.1, sec))).then(() => { dusk = false; }); } // dusk: his black is on its way. Until it is really in the picture the film keeps its last one, whatever the clock says
+  function stop(how) { on = false; calm?.(); calm = null; box?.d.remove(); box = null; song.stop(how === 'skip' ? .6 : 0); sounds.stop(); release(); K.hush(false, 'film'); castle.time(END); castle.lit(1); const f = done; done = null; gone = 0; f?.(how); }
   const F = {
     get on() { return on; }, get T() { return on ? song.T + after : last ?? 0; }, get calls() { return air.calls + sea.calls; }, get tris() { return air.tris + sea.tris; }, air,
-    async play() { if (on) return 'skip'; on = true; heavy = lean = gone = after = 0; air.share = 1; K.hush(true, 'film'); curtain(); const end = new Promise(f => { done = f; }); await song.load(); if (on) song.play({ from: 0 }); return end; },
+    async play({ until: to = OUT, begin = null, close: c = null } = {}) { if (on) return 'skip'; on = true; dusk = false; until = to; close = c; heavy = lean = gone = after = 0; air.share = 1; K.hush(true, 'film'); curtain(); const end = new Promise(f => { done = f; }); await Promise.all([song.load(), begin && new Promise(f => { calm = f; drawn = clear = 0; })]); if (!on) return end; if (!gone) begin?.(); song.play({ from: 0 }); return end; },
     words(k) { if (k && !box) curtain(); else if (!k && !on) { box?.d.remove(); box = null; } }, // the words without the clock, for a picture of one moment
-    skip() { if (on && !gone) gone = 1e-6; },
+    skip() { if (on && !gone) { gone = 1e-6; shut(.4); } },
     update(dt) {
-      if (!on) return; const s = song.T; if (s >= END) after += dt; const T = s + after; sounds.pass(T); if (gone) { gone += dt; if (gone < .4) { pose(T); box.s.style.opacity = gone / .4; } else { pose(OUT); stop('skip'); } return; } if (T >= OUT) { pose(OUT); stop('end'); return; }
+      if (!on) return; if (calm) { pose(0); drawn += min(dt, .1); clear = K.look?.isWaiting?.(sea.group) ? 0 : clear + 1; if (drawn > .35 && clear > 3 || drawn > 7 || gone) { calm(); calm = null; } return; } const s = song.T; if (s >= END) after += dt; const T = s + after; if (until - T < 1.2) shut(until - T); sounds.pass(T); if (gone) { gone += dt; if (gone < .45) { pose(T); box.s.style.opacity = min(1, gone / .4); } else { pose(until); box.s.style.opacity = 1; if (!dusk) stop('skip'); } return; } if (T >= until) { pose(until); if (!dusk) stop('end'); return; }
       heavy = dt > .028 ? heavy + dt : max(0, heavy - dt * 2); if (heavy > 2 && lean < 2) { heavy = 0; lean++; air.share = .5; } pose(T); // too slow for two seconds: half the points, then the guests on the beach rest. Never a shot, never the time
     },
     pose, release, dispose() { if (on) stop('skip'); release(); air.dispose(); sea.dispose(); props.dispose(); },

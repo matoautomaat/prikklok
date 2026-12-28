@@ -2,7 +2,7 @@
 // index.ts puts this behind a web address; tests/echo/server.test.mjs runs it on a Postgres of its own.
 import { createCore, ALL_REFUSALS } from './rules/core.js';
 import { makeDb } from './db.js';
-import './rules/tale_foes.js'; import './rules/tales.js'; import './rules/snow.js'; // core.js asks for it when it is needed; named here so that it always goes along
+import './rules/tale_foes.js'; import './rules/tales.js'; import './rules/snow.js'; import './rules/orders.js'; // core.js asks for it when it is needed; named here so that it always goes along
 
 export const MAX_BODY = 24000; // entire request, including the token and any combat recording
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
@@ -26,9 +26,9 @@ export async function togetherToday({ secret, name, now, staff = null }) {
 // An explicit null provider is the server rollback switch.
 // bosses: which of the big ones fight in real time (rules/hunt.js). Each only after its longest fight was measured (tests/sky/giants-open.test.mjs);
 // who is not in the list stays turn by turn (duel.js).
-export const OPEN_GIANTS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'skerrok', 'croaker', 'plough', 'empress', 'ashyoke', 'knell', 'ozmarel', 'vhorrak', 'vesper'];
+export const OPEN_GIANTS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'skerrok', 'croaker', 'plough', 'empress', 'ashyoke', 'uninvited', 'knell', 'ozmarel', 'vhorrak', 'vesper'];
 // How smooth the game runs on a phone (web/sky/main.js, every minute): only these numbers and two small words, never who it is.
-export const speedOf = a => JSON.stringify(Object.fromEntries(['fps', 'late', 'js', 'long', 'step', 'tier', 'px', 'sec', 'land', 'ph', 'calls', 'tri', 'geo', 'tex', 'prog', 'lean', 'mode', 'rate', 'saves', 'sums'].map(k => [k, a?.[k]]).filter(([, v]) => Number.isFinite(v) || typeof v === 'string' && /^[a-z]{1,12}$/.test(v))));
+export const speedOf = a => JSON.stringify(Object.fromEntries(['fps', 'late', 'js', 'long', 'step', 'tier', 'px', 'sec', 'land', 'ph', 'calls', 'tri', 'geo', 'tex', 'prog', 'lean', 'mode', 'rate', 'saves', 'sums', 'heat', 'cool'].map(k => [k, a?.[k]]).filter(([, v]) => Number.isFinite(v) || typeof v === 'string' && /^[a-z]{1,12}$/.test(v))));
 export const verifiedHunts = async () => ({ ...(await import('./sky/combat/profile_server.js')).serverEngine, bosses: OPEN_GIANTS });
 /** @param {{sql: import('npm:postgres@3.4.5').Sql, roll?: typeof dice, secret?: string, realtime?: typeof verifiedHunts | null}} options */
 // Who may open every spell to try it out (the switch in the settings): a mark that cannot be turned back into a staff number.

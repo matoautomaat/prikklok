@@ -43,7 +43,7 @@ function drive(F, m, a, n, s, T) {
     m.met.add(e); const off = turn(yawTo(p, e) - q.way) >= 0 ? 1 : -1, from = { x: p.x, y: p.y, z: p.z };
     tell(F, m, 'peak', { what: 'bump', targets: [e.id], to: { x: e.x, y: e.y, z: e.z }, at: { x: e.x, y: e.y, z: e.z }, yaw: q.way });
     if (!e.boss) T.send(F, e, 59, q.way + off * .9, 2.8, { down: .9, high: .9 }); T.blow(F, e, 59, s.rush * (e === r.prey ? 1 : s.others), { from, heavy: true });
-    if (e.boss && alive(e) && !e.broken) e.stagger = Math.min(98, Math.max(e.stagger, e.stagger + s.jolt)); // a giant stays where it is, but it feels it
+    if (e.boss && alive(e) && !e.broken && !(e.bared > 0)) e.stagger = Math.min(98, Math.max(e.stagger, e.stagger + s.jolt)); // a giant stays where it is, but it feels it
   }
 }
 

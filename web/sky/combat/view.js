@@ -102,7 +102,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   function plain(e) {
     const E = e.from, you = prev?.player; if (e.type === 'strike') return true; if (e.type === 'hurt' && e.normal) { player.hurt(e); impact.hurt(e); return true; }
     if (e.type !== 'struck' && !(e.type === 'shot' && e.fly > 0) || !you || !E) return false;
-    const B = beast(E), s = strikeOf(E); if (e.type === 'shot') tells.strikes.shot(E, B, you, e.fly || .3); else if (e.landed !== false) tells.strikes.land(B, E, e.kind || s?.kind || 'bite', you, (e.side || s?.side || 1) < 0); if (e.landed !== false) knock.cue(e, prev); return true;
+    const B = beast(E), s = strikeOf(E); if (e.type === 'shot') tells.strikes.shot(E, B, you, e.fly || .3, E.strike?.q?.range); else if (e.landed !== false) tells.strikes.land(B, E, e.kind || s?.kind || 'bite', you, (e.side || s?.side || 1) < 0); if (e.landed !== false) knock.cue(e, prev); return true;
   }
   function cue(e) {
     if (e.type === 'cast' && e.skill && (!e.from || e.from === prev.player)) { const r = rampOf(whose, e.skill); if (r) look.own(r, SKILLS[e.skill]?.element); charged = { el: r ? 'own' : elementOf(e.element || SKILLS[e.skill]?.element), until: age + 3.2 }; } // LOOK
@@ -136,7 +136,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       case 'glance': impact.glance(e.to, prev.enemies.find(q => q.index === 1) || prev.player); break; // its Echo is gone: it looks there, and forgets you for half a second
       case 'help': { const B = helper(e.by, prev.player); if (B) { if (!B.busy) B.do('call'); spark(e, .5); } break; } // whom you asked, and for which animal
       case 'hold': spark(e, .45); break;
-      case 'hurt': player.hurt(e); impact.hurt(e); ink.burst(a, 0xff613a, reduced ? 4 : 12); break;
+      case 'hurt': player.hurt(e); if (!e.plain) impact.hurt(e); ink.burst(a, 0xff613a, e.plain ? 4 : reduced ? 4 : 12); break; // PLAIN: a normal attack is a tap, not a shock
       case 'swing': if (e.echo) spark(e, .213); break;
       case 'splash':
         ink.burst(a, INK.water, e.lead ? 24 : 17, e.lead ? 1.3 : 1);
@@ -146,7 +146,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       case 'dash': ink.burst(to(a, e, .12), 0xe9c69a, 10, 1.1, 5); break;
       case 'stagger': impact.stagger(e, a); ink.burst(a, sun, 6); break;
       case 'death':
-        if (enemy) impact.death(e, a, prev); // DEATHS
+        if (enemy) { impact.death(e, a, prev); if (e.to.slag) { ink.burst(a, 0xff5a14, low ? 6 : 14, 1.5, 5); ink.burst(a, 0x4a3f3c, low ? 6 : 14, 1.7, 3); } } // DEATHS; one of his herd falls apart into slag
         else ink.burst(a, col, reduced ? 5 : 16, 1.32, 4);
         break;
       case 'cast': case 'reaction': case 'phase': ink.burst(a, col, 13, .77, 2); spark(e, .33); break;
