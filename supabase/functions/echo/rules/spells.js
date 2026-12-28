@@ -237,21 +237,21 @@ export const freeOf = h => pointsOf(h) - costOf(h);
 export const wants = before;
 
 // ---------- what you improve about one spell, with the same points. Beside its rank (stronger) three more lines, in the same tree:
-//   '38c': 1   uses that can wait, on top of what everybody has, four at the most, not for an ultimate     '38f': 2   so many steps faster
+//   '39c': 1   uses that can wait, on top of what everybody has, four at the most, only for a medium one     '38f': 2   so many steps faster: a basic one has four big ones (the owner, 28-12-2026: "charges upgrade for basic spells should be faster charging")
 //   '38e': 1   one element added to it, 1 fire or 2 lightning; choosing the other one costs nothing
 // In a fight it stands in stats.up[id] = { need, store, added }.
-export const UP = /^([1-9][0-9]?)([cfe])$/, FAST = [1, .9, .8, .7], MOST_USES = { basic: 4, medium: 4, ultimate: 3 }, ELEMENTS = ['fire', 'lightning'];
+export const UP = /^([1-9][0-9]?)([cfe])$/, FAST = [1, .9, .8, .7], QUICK = [1, .85, .72, .6, .5], stepsOf = id => classOf(id) === 'basic' ? QUICK : FAST, MOST_USES = { basic: 3, medium: 4, ultimate: 3 }, ELEMENTS = ['fire', 'lightning'];
 // The spells that can carry one: what strikes under its own number, and the shield of light. A spell that has that element itself has only the other.
 const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 58, 59, 61, 64, 65], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 59, 60, 61, 64, 65] };
 export const elementsOf = id => ELEMENTS.filter(k => CARRIES[k].includes(+id));
-export const topUp = (id, line) => (line === 'c' ? MOST_USES[classOf(id)] - storeOf(id) : line === 'f' ? FAST.length - 1 : elementsOf(id).length ? 1 : 0); // steps you can buy
-// Steps somebody once bought to save up more of an ultimate. Everybody has all three now: such a step does nothing any more, costs nothing, and its points are free again.
-export const bygone = k => { const up = UP.exec(k); return !!up && up[2] === 'c' && isSpell(+up[1]) && classOf(+up[1]) === 'ultimate'; };
+export const topUp = (id, line) => (line === 'c' ? MOST_USES[classOf(id)] - storeOf(id) : line === 'f' ? stepsOf(id).length - 1 : elementsOf(id).length ? 1 : 0); // steps you can buy
+// Steps somebody once bought to save up more of an ultimate or of a basic one. Such a step does nothing any more, costs nothing, and its points are free again.
+export const bygone = k => { const up = UP.exec(k); return !!up && up[2] === 'c' && isSpell(+up[1]) && classOf(+up[1]) !== 'medium'; };
 export function upsOf(h, ids) {
   const out = {};
   for (const id of ids) {
     const c = bygone(id + 'c') ? 0 : h.tree?.[id + 'c'], f = h.tree?.[id + 'f'], e = h.tree?.[id + 'e']; if (!c && !f && !e) continue;
-    out[id] = { ...(f && { need: FAST[f] }), ...(c && { store: storeOf(id) + c }), ...(e && { added: ELEMENTS[e - 1] }) };
+    out[id] = { ...(f && { need: stepsOf(id)[f] }), ...(c && { store: storeOf(id) + c }), ...(e && { added: ELEMENTS[e - 1] }) };
   }
   return out;
 }
