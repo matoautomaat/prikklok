@@ -375,7 +375,7 @@ export function createAudio(testCtx) {
   };
 
   /* ----- notes: the band looks half a second ahead and writes one eighth at a time ----- */
-  const drop = (n, t, f) => { const p = n.g.gain; p.cancelScheduledValues(t); if (n.t > t) p.setValueAtTime(0, t); else p.setTargetAtTime(0, t, f); n.end = Math.min(n.end, t + f * 4); try { n.s.stop(Math.max(n.t, t) + f * 7); } catch { /* over */ } };
+  const drop = (n, t, f) => { const p = n.g.gain; p.cancelScheduledValues(t); if (n.t > t) p.setValueAtTime(0, t); else p.setTargetAtTime(0, t, f); n.end = Math.min(n.end, t + f * 4); const z = Math.max(n.t, t) + f * 7; if (z < n.z) try { n.s.stop(n.z = z); } catch { /* over */ } }; // never later than it would have stopped by itself: hushed again and again (one short fight after another) it went on and on, unheard
   const emit = (id, t, vol, hzOr, group, len = 0, { bend = 0, up = 0, off = 0.06 } = NONE) => {
     const own = group === 'hand'; if (vol <= 0.004 || (own ? sfxV : musV) <= 0) return; const e = buffer(id); if (!e) return;
     let c = 0, mus = 0, old = null, lo = 9; for (const n of notes) if (n.end > t && n.t < t + 0.6) { c++; if (!n.own) mus++; if (n.t < t - 0.02) { const l = n.held ? n.vol : n.vol * Math.exp(-2.2 * (t - n.t)); if (l < lo) { lo = l; old = n; } } } // full? the note that has nearly died makes room
@@ -384,7 +384,7 @@ export function createAudio(testCtx) {
     if (bend) { s.playbackRate.setValueAtTime(r * bend, t); s.playbackRate.setValueAtTime(r * bend, t + 0.03); s.playbackRate.linearRampToValueAtTime(r, t + 0.11); } else s.playbackRate.setValueAtTime(r, t);
     if (up) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(up, len || up)); } else g.gain.setValueAtTime(vol, t); if (len) g.gain.setTargetAtTime(0, t + Math.max(len, up), off);
     s.connect(g); g.connect(G.grp[group]); if (held) { s.loop = true; s.start(t, rnd(PADL)); } else s.start(t); const stop = t + Math.max(len, up) + off * 7; if (len || held) s.stop(stop);
-    const n = { s, g, t, vol, own, held, end: Math.min(held ? 1e9 : t + e.buf.duration / r, len || held ? stop - off * 3 : 1e9) }; notes.push(n); s.onended = () => { const i = notes.indexOf(n); if (i >= 0) notes.splice(i, 1); g.disconnect(); };
+    const n = { s, g, z: len || held ? stop : 1e9, t, vol, own, held, end: Math.min(held ? 1e9 : t + e.buf.duration / r, len || held ? stop - off * 3 : 1e9) }; notes.push(n); s.onended = () => { const i = notes.indexOf(n); if (i >= 0) notes.splice(i, 1); g.disconnect(); };
   };
   // A tune is written ahead: what started since then did not count on its notes. Just before they begin the quietest thing that is sounding makes room, never the pads or the tune itself.
   const room = () => {

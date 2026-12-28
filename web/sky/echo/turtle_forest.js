@@ -28,3 +28,7 @@ export function wood(THREE, geometry, material, list) {
   list.forEach((o, i) => { m.setMatrixAt(i, M.compose(P.set(o.x, o.y, o.z), Q.setFromAxisAngle(U, o.a || 0), K.set(o.s * 8, o.s * 8 * (o.h || 1), o.s * 8))); m.setColorAt(i, C.setRGB(...o.c)); }); m.name = 'crowns'; m.frustumCulled = false;
   return m;
 }
+// the same, but one drawing for each quarter of the rim: what is behind you is not drawn
+export function quarters(THREE, geometry, material, list, name) {
+  return [0, 1, 2, 3].map(q => list.filter(o => (o.x < 0) + 2 * (o.z < 0) === q)).filter(l => l.length).map(l => { const m = wood(THREE, geometry, material, l); m.name = name; m.computeBoundingSphere(); m.frustumCulled = true; return m; });
+}
