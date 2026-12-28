@@ -12,3 +12,4 @@ test('an arrow that turns, a mark that comes back into the picture, a sign that 
   const sign = {}; moved(sign, 10, 10, .8, .03); assert.equal(moved(sign, 10, 10, .82, .03), false); assert.equal(moved(sign, 10, 10, .84, .03), true);
 });
 test('both write their place only through it', () => { for (const f of ['moods', 'pack_signs']) { const l = readFileSync(new URL(`../../web/sky/combat/${f}.js`, import.meta.url), 'utf8').split('\n').filter(s => s.includes('style.transform')); assert.equal(l.length, 1); assert.match(l[0], /if \(moved\(el, x, y/); } });
+test('the flavours at the beach are not hidden again for every picture', () => { const s = readFileSync(new URL('../../web/sky/echo/beach/play.js', import.meta.url), 'utf8'); assert.match(s, /if \(bar\.hidden !== shut\) bar\.hidden = shut;/); assert.doesNotMatch(s, /near = null; bar\.hidden/); });
