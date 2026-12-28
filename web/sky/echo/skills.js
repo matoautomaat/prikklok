@@ -16,7 +16,7 @@ import { dress, signOf, ownerOf, nameOf as personOf } from './own_spells.js';
 import { KINDS, NEEDS, GROUP, PLACES, canShield, holds, fits, keep, playKit } from './rules/spells.js';
 import { BRANCHES, GIFTS, TOP, CLASSES, CLASS_NAMES, branchOf, classOf, costOf, earned, freeOf, judge, less, more, rankIn, mineOf, setFor } from './rules/spells.js';
 import { waiting } from './rules/hero.js'; import { wordsOf } from './vesper/words.js'; // VESPER
-import { WON_BY, RANKS, forceOf, SPELLS, opensAt, ownsSpell, needOf as chargeOf, storeOf, usesOf, ELEMENTS, FAST, isUltimate, elementsOf, topUp, upsOf } from './rules/spells.js';
+import { WON_BY, RANKS, forceOf, SPELLS, opensAt, ownsSpell, needOf as chargeOf, storeOf, usesOf, ELEMENTS, stepsOf, bygone, isUltimate, elementsOf, topUp, upsOf } from './rules/spells.js';
 
 // Where everything hangs: two rows of four under the root.
 export const GRID = {
@@ -124,12 +124,12 @@ export function createSkills(ctx) {
   const upOf = (h, id) => upsOf(h, [id])[id], may = (h, k, tree = more(h, k)) => can(h) && !judge(h, tree), figure_ = n => String(Math.round(n * 10) / 10);
   const pips = (n, r, won = 0) => `<span class="sk-dots" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < won ? 'is-won' : i < r ? 'is-got' : ''}"></i>`).join('')}</span>`;
   function rows(h) {
-    const id = +node, cdr = statsOf(h).cdr, u = upOf(h, id), r = rank(h, node), top = topOf(node), c = isUltimate(id) ? 0 : h.tree?.[id + 'c'] || 0, f = h.tree?.[id + 'f'] || 0, e = h.tree?.[id + 'e'] || 0, has = storeOf(id, u), base = storeOf(id), fast = n => figure_(chargeOf(id, cdr, { need: FAST[n] }));
+    const id = +node, cdr = statsOf(h).cdr, u = upOf(h, id), r = rank(h, node), top = topOf(node), c = bygone(id + 'c') ? 0 : h.tree?.[id + 'c'] || 0, basic = classOf(id) === 'basic', f = h.tree?.[id + 'f'] || 0, e = h.tree?.[id + 'e'] || 0, has = storeOf(id, u), base = storeOf(id), fast = n => figure_(chargeOf(id, cdr, { need: stepsOf(id)[n] }));
     const row = (k, name, dots, now, next, on, off, less_) => `<div class="sk-up"><div><b>${esc(name)}${dots}</b><p>${esc(now)}${next ? ` <u>→ ${esc(next)}</u>` : ''}</p></div>${less_ ? `<button type="button" class="you-sq" data-down="${k}" aria-label="${esc(name + ': ' + say('sk.less'))}"><span aria-hidden="true">−</span></button>` : ''}${next ? `<button type="button" class="you-sq sk-plus" data-up="${k}" aria-label="${esc(name + ': ' + say('sk.learn'))}" ${on ? '' : 'disabled'}><span aria-hidden="true">+</span></button>` : `<i class="sk-done" aria-hidden="true">${icon('check')}</i>`}</div>`;
     const els = elementsOf(id), out = [
-      row(id + 'c', say('up.c'), pips(base + topUp(id, 'c'), has, base), say(isUltimate(id) ? 'up.c.save' : 'up.c.now', { n: has }), c < topUp(id, 'c') ? String(has + 1) : '', may(h, id + 'c'), 0, c),
+      basic ? '' : row(id + 'c', say('up.c'), pips(base + topUp(id, 'c'), has, base), say(isUltimate(id) ? 'up.c.save' : 'up.c.now', { n: has }), c < topUp(id, 'c') ? String(has + 1) : '', may(h, id + 'c'), 0, c),
       top > 1 ? row(node, say('up.r'), pips(top, r, earned(h, node)), what(node, r), r < top ? what(node, r + 1) : '', may(h, node), 0, h.tree?.[node]) : '',
-      row(id + 'f', say('up.f'), pips(FAST.length - 1, f), say('up.f.now', { n: fast(f) }), f < topUp(id, 'f') ? fast(f + 1) : '', may(h, id + 'f'), 0, f),
+      row(id + 'f', say('up.f'), pips(stepsOf(id).length - 1, f), say('up.f.now', { n: fast(f) }), f < topUp(id, 'f') ? fast(f + 1) : '', may(h, id + 'f'), 0, f),
       els.length ? `<div class="sk-up"><div><b>${esc(say('up.e'))}</b><p>${esc(say(e ? 'up.e.' + (id === 23 ? 'ward.' : '') + ELEMENTS[e - 1] : els.length > 1 ? 'up.e.none' : 'up.e.one.' + els[0]))}</p></div>${els.map(k => { const n = ELEMENTS.indexOf(k) + 1, on = e === n; return `<button type="button" class="you-sq sk-el is-${k}" data-el="${n}" aria-pressed="${on}" aria-label="${esc(say('up.' + k))}" ${on || may(h, id + 'e', { ...h.tree, [id + 'e']: n }) ? '' : 'disabled'}>${skillArt({ id: 0, element: k })}</button>`; }).join('')}</div>` : ''].join('');
     return `<div class="sk-head"><button type="button" class="you-back" data-do="back" aria-label="${esc(t('back'))}">${icon('back')}</button><h1>${esc(nameOf(node))}</h1><button type="button" class="sk-tree-b" data-do="branch">${esc(say('sk.tree'))}${points(h, true)}</button></div><div class="sk-ups sky-roll">${out}${freeOf(h) < 1 ? `<p class="you-small">${esc(say('sk.short'))}</p>` : ''}${news ? `<p class="sk-news" role="status">${esc(news)}</p>` : ''}</div>`;
   }

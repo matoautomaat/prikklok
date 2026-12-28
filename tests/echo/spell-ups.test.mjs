@@ -1,19 +1,19 @@
 // What you improve about one spell: more uses that wait, faster, an added element. The service judges it, the fight reads it from stats.up.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SPELLS, CHARGE, NEEDS, GROUP, UP, judge, costOf, storeOf, needOf, topUp, elementsOf, upsOf, isSpell, isUltimate, bygone, freeOf, more, less } from '../../web/sky/echo/rules/spells.js';
+import { SPELLS, CHARGE, classOf, NEEDS, GROUP, UP, judge, costOf, storeOf, needOf, topUp, elementsOf, upsOf, isSpell, isUltimate, bygone, freeOf, more, less } from '../../web/sky/echo/rules/spells.js';
 import { PERSONS, heroOf, statsOf, changeHero, unlocked } from '../../web/sky/echo/rules/hero.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 const hero = o => Object.assign(heroOf({}), { level: 30, sovereign: true }, o), ids = Object.keys(SPELLS).map(Number);
 
-test('nobody has less than before, nobody holds more than four, of an ultimate three', () => {
-  for (const id of ids) { assert.ok(storeOf(id) + topUp(id, 'c') === (isUltimate(id) ? 3 : 4), id); assert.equal(statsOf(hero({ skills: [id, 16, 38, 1].filter((q, i, l) => l.indexOf(q) === i) })).up[id], undefined); }
-  assert.equal(storeOf(1), 3); assert.equal(storeOf(1, upsOf(hero({ tree: { '1c': 1 } }), [1])[1]), 4); assert.equal(needOf(37, 0, upsOf(hero({ tree: { '37f': 3 } }), [37])[37]).toFixed(6), (CHARGE.ultimate.need * .7).toFixed(6));
+test('nobody holds more than four of a medium one, three of the others; a basic one charges twice as fast at the most (the owner, 28-12-2026)', () => {
+  for (const id of ids) { assert.ok(storeOf(id) + topUp(id, 'c') === (classOf(id) === 'medium' ? 4 : 3), id); assert.equal(statsOf(hero({ skills: [id, 16, 38, 1].filter((q, i, l) => l.indexOf(q) === i) })).up[id], undefined); }
+  assert.equal(storeOf(1), 3); assert.equal(topUp(1, 'c'), 0); assert.deepEqual([0, 1, 2, 3, 4].map(n => needOf(1, 0, upsOf(hero({ tree: n ? { '1f': n } : {} }), [1])[1])), [26, 22.1, 18.7, 15.6, 13]); assert.equal(storeOf(39, upsOf(hero({ tree: { '39c': 3 } }), [39])[39]), 4); assert.equal(needOf(37, 0, upsOf(hero({ tree: { '37f': 3 } }), [37])[37]).toFixed(6), (CHARGE.ultimate.need * .7).toFixed(6));
 });
 test('invented wishes are refused, and each step costs one point', () => {
   const h = hero(), no = t => assert.notEqual(judge(h, t), '', JSON.stringify(t));
-  for (const t of [{ '38c': 2 }, { '38c': 0 }, { '38c': -1 }, { '38c': 1.5 }, { '38c': '1' }, { '38f': 4 }, { '38e': 1 }, { '38e': 3 }, { '99c': 1 }, { '44c': 1 }, { '038c': 1 }, { '38x': 1 }, { '9e': 1 }, { '40e': 1 }, { 'c': 1 }, { '38cc': 1 }, { '__proto__c': 1 }]) no(t);
-  no(Object.fromEntries(ids.map(id => [id + 'f', 3]))); assert.equal(judge(h, { '38c': 1, '38f': 3, '38e': 2, '39c': 3 }), ''); assert.equal(costOf(h, { '38c': 1, '38f': 3, '38e': 2, '39c': 3 }), 8);
+  for (const t of [{ '38c': 4 }, { '39c': 4 }, { '38c': 0 }, { '38c': -1 }, { '38c': 1.5 }, { '38c': '1' }, { '38f': 5 }, { '39f': 4 }, { '38e': 1 }, { '38e': 3 }, { '99c': 1 }, { '44c': 1 }, { '038c': 1 }, { '38x': 1 }, { '9e': 1 }, { '40e': 1 }, { 'c': 1 }, { '38cc': 1 }, { '__proto__c': 1 }]) no(t);
+  no(Object.fromEntries(ids.map(id => [id + 'f', 3]))); assert.equal(judge(h, { '38c': 1, '38f': 4, '38e': 2, '39c': 3 }), ''); assert.equal(costOf(h, { '38c': 1, '38f': 4, '38e': 2, '39c': 3 }), 8);
   assert.equal(judge(hero({ level: 1, sovereign: false }), { '39c': 1 }), 'locked'); assert.ok(UP.test('8e') && !UP.test('08e'));
   const p = hero(); assert.throws(() => changeHero(p, { tree: { '38c': 9 } })); changeHero(p, { tree: { '38e': 2 } }); assert.deepEqual(statsOf(p).up[38] ?? { added: 'lightning' }, { added: 'lightning' });
 });
@@ -27,13 +27,13 @@ for (const id of ids.filter(isSpell)) if (elementsOf(id).length ) test(`spell ${
   for (const k of elementsOf(id)) { const l = fight(id, k === 'fire' ? 1 : 2); assert.ok(l.length && l.every(e => e.added === k && e.skill === id), k); if (k === 'lightning') assert.ok(l.some(e => e.element === 'lightning')); }
   assert.equal(fight(id, 0).length, 0);
 });
-test('who once bought more of an ultimate loses no point and no use: the step is free again, the save stays valid, and nobody gets a fourth', () => {
-  for (const id of ids.filter(isUltimate)) for (const n of [1, 2, 3]) {
+test('who once bought more of an ultimate or a basic one loses no point and no use: the step is free again, the save stays valid, and nobody gets a fourth', () => {
+  for (const id of ids.filter(q => isSpell(q) && classOf(q) !== 'medium')) for (const n of [1, 2, 3]) {
     const h = hero({ tree: { [id + 'c']: n, [id + 'f']: 2, hand: 1 } }), bare = hero({ tree: { [id + 'f']: 2, hand: 1 } }); assert.ok(bygone(id + 'c'));
     assert.equal(freeOf(h), freeOf(bare)); assert.equal(judge(h, h.tree), ''); assert.equal(judge(h, more(h, id + 'f')), ''); assert.equal(judge(h, less(h, 'hand')), '');
     assert.equal(storeOf(id, upsOf(h, [id])[id]), 3); assert.deepEqual(upsOf(h, [id]), upsOf(bare, [id]));
   }
-  assert.ok(!bygone('38c') && !bygone('37f') && !bygone('hand') && !bygone('37')); for (const n of [0, 4, 1.5, '1', null]) assert.equal(judge(hero(), { '37c': n }), 'bad');
+  assert.ok(!bygone('39c') && bygone('38c') && !bygone('37f') && !bygone('hand') && !bygone('37')); for (const n of [0, 4, 1.5, '1', null]) assert.equal(judge(hero(), { '37c': n }), 'bad');
 });
 test('Mirror Self and Swift Cuts can be improved too', () => {
   const h = hero(); for (const id of [53, 55]) { assert.equal(topUp(id, 'c'), 0); assert.equal(judge(h, { [id + 'f']: 3 }), '', id); }
