@@ -2,7 +2,7 @@
 // every choice comes from F.rand, so the server plays the same fight.
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { strayed as gone, wild } from './rt_wilds.js'; // WILDS
-import { GIANTS, KITS } from './rt_kits.js';
+import { FULL, GIANTS, KITS } from './rt_kits.js';
 import { DT, clamp, dist, spot, turn, yawTo, emit } from './rt_space.js';
 import { go, rate, walk } from './rt_walk.js';
 import { notice, struck, stop } from './rt_habits.js';
@@ -15,7 +15,7 @@ import { crowded, crumble, lost } from './rt_slagherd.js'; // HIS HERD
 export { rate };
 
 // drill: goes through its long moves in a fixed order (tests and measuring), as the helpers of a boss do.
-export const kitOf = e => e.helper || e.dummy || e.drill ? null : e.boss ? GIANTS[e.boss]?.[e.phase - 1] : KITS[e.species];
+export const kitOf = e => e.helper || e.dummy || e.drill ? null : e.boss ? !e.story && e.life === undefined && FULL[e.boss]?.[e.phase - 1] || GIANTS[e.boss]?.[e.phase - 1] : KITS[e.species];
 const WAIT = [48, 84]; // ticks between two strings, in which it walks
 export const SPACE = 24 / 60; // seconds between two blows of different animals
 const RUN_MOST = 6.2;
