@@ -3,7 +3,7 @@
 //   const B = createButtons(bar, t, document)      B.spot(x, y) -> 'hit' | 'smash' | ''      B.show({ cool, on, bar, held })  every picture      B.press(kind)      B.done(kind)  you did it: its hint is over      B.word(k)
 import { COOL, GREEN, MID, YELLOW } from './special.js';
 import { createRest } from '../../combat/glass_rest.js';
-export const KEY = 'sky.pong.hints2', pct = v => `${Math.round(v * 1000) / 10}%`;
+export const KEY = 'sky.pong.hints3', pct = v => `${Math.round(v * 1000) / 10}%`;
 const FLAME = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M17 2c1 6 8 9 8 17a9 9 0 0 1-18 0c0-4 2-6 4-9 0 3 1 4 3 5 1-5 0-9 3-13z" fill="#ff7a1a"/><path d="M16 15c1 3 4 4 4 8a4 4 0 0 1-8 0c0-3 3-4 4-8z" fill="#ffe27a"/></svg>', BAT = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M13 4a9.500 9.500 0 0 1 9 16l-2 2-11-11 2-6z" fill="#e2543f"/><path d="M9 11l11 11-3 1-8-8z" fill="#f4d9a4"/><path d="M12 19l3 3-7 7-3-3z" fill="#c98d4b"/><circle cx="26" cy="8" r="3" fill="#fff7e8"/></svg>';
 const CSS = `.pb{position:absolute;right:calc(env(safe-area-inset-right,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:190px;height:236px;pointer-events:none;color:#fff;font:700 12px/1 system-ui,"PingFang SC","Noto Sans SC",sans-serif}
 .pb-b{position:absolute;border-radius:50%;display:grid;place-items:center;align-content:center;gap:2px;background:rgba(28,34,38,.62);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4);transition:transform .08s}.pb-b.is-in{transform:scale(.9)}.pb-b svg{width:46%;display:block}
@@ -36,7 +36,7 @@ export function createButtons(host, t, doc = host.ownerDocument) {
       const k = hint && !known[hint] ? hint : ''; put('t', k, v => { tip.hidden = !v; if (v) { tip.dataset.k = v; tip.textContent = t('pp.tip.' + v); } });
     },
     done(k) { if (!known[k]) { known[k] = 1; keep(); } },
-    word(k) { word.textContent = t('pp.' + k); word.style.color = k === 'green' || k === 'exact' ? '#8dffb4' : k === 'early' || k === 'late' ? '#ffe08a' : '#ffb3a6'; word.animate?.([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.1)', offset: 0.2 }, { opacity: 1, transform: 'scale(1)', offset: 0.75 }, { opacity: 0 }], { duration: 900 }); },
+    word(k) { word.textContent = t('pp.' + k); word.style.color = k === 'green' || k === 'exact' ? '#8dffb4' : k === 'calm' ? '#ffe08a' : '#ffb3a6'; word.animate?.([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.1)', offset: 0.2 }, { opacity: 1, transform: 'scale(1)', offset: 0.75 }, { opacity: 0 }], { duration: 900 }); },
     dispose() { box.remove(); },
   };
 }
