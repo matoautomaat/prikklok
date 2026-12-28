@@ -120,11 +120,15 @@ test('he beats it, fights the same one again while you are far away or before it
   }
 });
 
-test('fighting along: one body for both; when your part is done his goes on from there, and it falls when he is done too', async () => {
-  const along = createAlong({}), R = await rig({ along }); R.go(20); const o = R.near(), id = o.wild.id; R.fight([foeOf(o)], 'wild', slow); R.go(3); assert.ok(R.one().B && o.lent, 'you look on');
-  const e = { id, hp: 100, max: 100, x: o.b.x, y: o.b.y, z: o.b.z }; R.mine = { enemies: [e], primary: e }; o.inCombat = true; R.M.F = R.mine; R.go(1); assert.ok(!R.one().B, 'you see your own, never two'); assert.ok(along.bar(e).max === 200 && along.bar(e).hp > 150);
-  const all = along.bar(e).hp; e.hp = 50; R.go(0.3); assert.ok(along.bar(e).hp < all - 40, 'one bar'); e.hp = 0; assert.equal(along.mine(id), null); R.M.take(id, { x: e.x, y: e.y, z: e.z, yaw: 0 }); R.go(1); const q = R.one(); assert.ok(q.B?.body && !q.dead, 'it stands on for him'); assert.ok(q.bar.life < 56, 'the bar knows that yours is done: ' + q.bar.life);
-  R.F.primary.hp = 1; let down = false; R.go(20, () => (down ||= R.one()?.dead === true)); assert.ok(down, 'then it falls'); R.mine = null; R.M.dispose();
+test('fighting along: one body for both; whoever beats it, nobody sees it stand there any more', async () => {
+  for (const who of ['you', 'he']) {
+    const along = createAlong({}), R = await rig({ along }); R.go(20); const o = R.near(), id = o.wild.id; R.fight([foeOf(o)], 'wild', slow); R.go(3); assert.ok(R.one().B && o.lent, 'you look on');
+    const e = { id, hp: 100, max: 100, x: o.b.x, y: o.b.y, z: o.b.z }; R.mine = { enemies: [e], primary: e }; o.inCombat = true; R.M.F = R.mine; R.go(1); assert.ok(!R.one().B, 'you see your own, never two'); assert.equal(along.bar(e).max, 100);
+    const all = along.bar(e).hp; e.hp = 50; R.go(0.3); assert.ok(along.bar(e).hp < all - 30, 'one bar');
+    if (who === 'you') { e.hp = 0; R.M.fell(id); for (let i = 0; i < 10; i++) { R.go(.3); assert.ok(!R.one()?.B?.body || R.one().dead, 'his page has not heard it yet, and still nothing stands there'); } }
+    else { R.F.primary.hp = 1; assert.notEqual(R.go(20, () => along.of(id)[0]?.done === true), null); e.hp = 0; R.M.fell(id); /* what integration.js does in that step */ R.go(1); assert.ok(!R.one()?.B); }
+    R.mine = null; R.M.dispose();
+  }
 });
 
 test('the blows of a friend\'s giant are drawn: nothing wipes the brush between the giant and the picture', async () => {

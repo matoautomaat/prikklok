@@ -60,9 +60,9 @@ test('leaving never touches the fight of somebody else, also when he has it from
   await run('an', 'huntEnd', { hunt: a.hunt, retreat: true }); const his = () => db.S.players.bo.near.find(h => h.id === b.hunt); assert.ok(his() && !his().out && his().animals.length === 1); assert.deepEqual(his().late, [w.id], 'and it stays good for him');
   await assert.rejects(run('an', 'huntEnd', { hunt: b.hunt, retreat: true })); assert.ok(!his().out, 'nobody can end the fight of another');
 });
-test('the next visit has other animals: they are asked for at once, the same ones only once in five seconds', async () => {
+test('the next visit has other animals: they are asked for within half a second, the same ones only once in five seconds', async () => {
   let T = 0; const asked = [], store = { now: () => 1000, do: async (a, x) => { asked.push(x.ids); return { ready: true, hunt: 'h' + asked.length, at: 1000, setup: { version: HUNT_VERSION, map: 1, animals: x.ids.map(id => ({ id })) } }; } };
   const L = createTickets({ store, land: 'isles', map: 1, me: () => 'a', clock: () => T }), want = async ids => { L.want('h', ids, 1000); await nap(2); };
-  await want(['h.0.1', 'h.1.1']); T += 300; await want(['h.0.2', 'h.1.2']); assert.equal(asked.length, 2); assert.ok(L.get(['h.0.2'], 1000), 'the blow finds its ticket');
+  await want(['h.0.1', 'h.1.1']); T += 600; await want(['h.0.2', 'h.1.2']); assert.equal(asked.length, 2); assert.ok(L.get(['h.0.2'], 1000), 'the blow finds its ticket');
   L.drop(); T += 300; await want(['h.1.2']); assert.equal(asked.length, 2, 'one of the same: not again so soon'); T += 5000; await want(['h.1.2']); assert.equal(asked.length, 3);
 });

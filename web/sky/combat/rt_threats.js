@@ -10,7 +10,10 @@ import { joints, ended, rammed, curve, pour, MIGHT, reachOf, partsOf, hush as si
 import { SOFTER } from './rt_beat.js'; // STORY FORM
 import { kitOf, rate, read, choose, free, take, finish, clash, mend, hush, roam, shown as inView, RUN } from './rt_brain.js';
 import { act as doing, answer, begin as habit, due, open as opening, patient, spent, stop } from './rt_habits.js'; // the one habit of every kind
-import { apart, coast, walk } from './rt_walk.js';
+import { apart, coast, cold, walk } from './rt_walk.js';
+import { WRATH } from './rt_wrath.js'; // WRATH
+import { rising } from './rt_slagherd.js'; // HIS HERD
+import { restless } from './rt_unbowed.js'; // UNBOWED: no boss ever stands held
 import { astray, back, placed, spotted, steps as remember } from './rt_back.js'; // BACK: the way back to where it last saw you
 import { LIFE as DEER, hart, raise } from './rt_bellhart.js'; // BELLHART
 import { WILDS, kept, laid, wild } from './rt_wilds.js'; // WILDS
@@ -147,6 +150,7 @@ const patterns = {
   cracks: ['set', 'fire', 1.25, 17, 9, 0, 1.4, { open: 1, lock: .02 }],
   chains: ['set', 'physical', 1.2, 18, 10.4, 0, 1.4, { open: 1, lock: .02 }],
   anvil: ['burst', 'fire', 3.4, 19, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  herdcall: ['set', 'fire', 1.7, 0, .1, 0, 1, { open: 0, lock: .02 }],
   // PERIL. The great blows (their free slices: rt_peril.js), and a leap over you that comes down behind you: its shadow is there first
   embers: ['burst', 'fire', 4.2, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   wheel: ['star', 'lightning', 2.8, 8, 26, 0, 1.5, { open: 1.6, lock: .02 }],
@@ -225,7 +229,7 @@ function lifeAt(raw, i, boss, level, species) {
   return plain * (raw.life === undefined ? 1 + FIRM[0] + (FIRM[1] - FIRM[0]) * Math.max(clamp((level - 2) / 6, 0, 1), raw.pack > 1 ? 0 : clamp(level - 4, 0, 1)) : 1) * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20) + (raw.life === undefined ? HIGH * (raw.pack > 1 ? .4 : 1) * clamp(level - (raw.pack > 1 ? 14 : 13), 0, 30) : 0) /* HARDER */) * (raw.pack ? lifeIn(raw) /* PACKS */ * (OWN[species]?.life[raw.pack - 1] || 1) : 1);
 }
 // SPEED: every field an animal can ever get stands there from the beginning, so that all animals have one shape and the engine finds them quickly.
-const BLANK = { strike: undefined, /* PLAIN */ since: undefined, still: undefined, roared: undefined, aside: undefined, /* RHYTHM */ turn: undefined, /* GAP */ tale: undefined, elder: undefined, story: undefined, turned: undefined, late: undefined, under: undefined, holds: undefined, /* THE EMPRESS */ aloft: undefined, hung: undefined, /* SKYHOLD */ lies: undefined, plot: undefined, /* AUTUMN */ great: undefined, yard: undefined, /* PERIL */ also: undefined, /* BAG */ eyed: undefined, beads: undefined, spit: undefined, gulps: undefined, /* WILDS */ known: undefined, /* JOIN */ tide: undefined, ebb: undefined, gorge: undefined, choked: undefined, /* SKERROK */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ cools: undefined, strikes: undefined, redAt: undefined, /* PLAIN */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, home: undefined, saw: undefined, /* BACK: one field, or every giant gets slower */ trod: undefined };
+const BLANK = { slag: undefined, summoned: undefined, born: undefined, /* HIS HERD */ strike: undefined, /* PLAIN */ since: undefined, still: undefined, roared: undefined, aside: undefined, /* RHYTHM */ turn: undefined, /* GAP */ tale: undefined, elder: undefined, story: undefined, turned: undefined, late: undefined, under: undefined, holds: undefined, /* THE EMPRESS */ aloft: undefined, hung: undefined, /* SKYHOLD */ lies: undefined, plot: undefined, /* AUTUMN */ great: undefined, yard: undefined, /* PERIL */ also: undefined, /* BAG */ eyed: undefined, beads: undefined, spit: undefined, gulps: undefined, /* WILDS */ known: undefined, /* JOIN */ tide: undefined, ebb: undefined, gorge: undefined, choked: undefined, /* SKERROK */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ cools: undefined, strikes: undefined, redAt: undefined, /* PLAIN */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, home: undefined, saw: undefined, /* BACK: one field, or every giant gets slower */ trod: undefined };
 export function enemy(raw, i) {
   const { level = 1, species } = raw, kind = BY_ID[species], boss = raw.boss === true ? species : raw.boss;
   const max = raw.max || Math.round(lifeAt(raw, i, boss, level, species) * (raw.elder ? 1.35 : 1));
@@ -442,7 +446,7 @@ function changePhase(F, e, phase) {
       F.enemies.push(enemy({ ...q, id: 'spark-' + i, yaw: e.yaw, species: 'inkra', level: e.level, family: 'storm', max: 53, wet: 6 }, i));
     }
   }
-  if (GIANTS[e.boss]) heal(F, F.hero.max * (actsOf(e) ? .12 : .2)); // a breath between two parts
+  if (GIANTS[e.boss]) heal(F, F.hero.max * (WRATH[e.boss]?.breath || (actsOf(e) ? .12 : .2))); // a breath between two parts
   e.rest = Math.max(e.rest, newAct(F, e)); if (GIANTS[e.boss]) { e.open = 0; roar(F, e, 'act'); e.rest = Math.max(e.rest, e.still + .3); } // PERIL, RHYTHM
   emit(F, 'phase', e, { from: e, phase, element: e.metal ? 'gravity' : 'lightning' });
 }
@@ -459,7 +463,7 @@ function anew(F, e, step) {
   return true;
 }
 function around(F, e) {
-  const step = rate(e) * (e.slow ? .9 : 2.6), way = yawTo(e, F.player);
+  const step = rate(e) * (e.slow && !e.boss ? .9 : 2.6 * cold(e)), way = yawTo(e, F.player);
   if (anew(F, e, step) || placed(F, e)) return;
   const r = e.round ||= { side: F.rand() < .5 ? -1 : 1, time: 0, yaw: way };
   r.time -= DT;
@@ -518,6 +522,7 @@ function think(F, e, d, sees) {
   if (e.habit) { doing(F, e, d); return; }
   if (sees && !(e.leap > 0) && answer(F, e, d, kitOf(e).gait)) return;
   if (e.rest <= 0 && !(F.quiet > F.t) && sees && inView(F, e)) {
+    if (wild(e)?.holds?.(F)) { roam(F, e, d); return; } const c = wild(e)?.call?.(F, e); if (c) { e.next = null; take(F, e, c); roar(F, e, 'herd'); begin(F, e, c.steps[0]); return; } // HIS HERD
     const g = wild(e)?.waits?.(F) || tooSoon(e) ? null : greatNow(F, e); if (g) { e.next = null; e.since = 0; take(F, e, g); roar(F, e, 'great'); /* RHYTHM */ begin(F, e, g.steps[0]); return; } // PERIL
     const h = due(F, e, d); if (h) { habit(F, e, h); return; }
     if (e.next && F.t > e.nextTill) e.next = null;
@@ -532,13 +537,15 @@ function think(F, e, d, sees) {
 // The last digit of a sine is not the same on every phone and on the server. An animal that lands exactly on you would then turn
 // another way there. So where it stands and looks is kept on a fine grid, a hundredth of a millimetre.
 const GRID = 65536, even = v => (Math.round(v * GRID) || 0) / GRID; // || 0: never minus zero, that looks the other way
+const WAS = { x: 0, z: 0, yaw: 0 }, stood = e => { WAS.x = e.x; WAS.z = e.z; WAS.yaw = e.yaw; }, stands = e => !!e.reign && (e.reign.change > 0 || !!e.reign.under); // UNBOWED: a lord whose act changes
 export function foes(F) {
   read(F); gaze(F); // SIGHT
   if (F.frame % 8 === 0) { // where you walked, for who lost sight of you
     const p = F.player, l = F.trail ||= [], q = l[l.length - 1];
     if (!q || dist(q, p) > .8) { l.push({ x: even(p.x), y: p.y, z: even(p.z) }); if (l.length > 14) l.shift(); }
   }
-  for (const e of F.enemies) { const n = F.events.length; act(F, e); joints(F, e); /* GIANT */ coast(F, e); show(F, e, n); /* PLAIN */ }
+  wild(F.primary)?.climb?.(F, F.primary, enemy); // HIS HERD
+  for (const e of F.enemies) { const n = F.events.length; if (e.boss) stood(e); act(F, e); joints(F, e); /* GIANT */ if (e.boss) restless(F, e, WAS, !!e.cue || !!e.blow || e.still > 0 || stands(e)); /* UNBOWED */ coast(F, e); show(F, e, n); /* PLAIN */ }
   apart(F);
   for (const e of F.enemies) { e.x = even(e.x); e.z = even(e.z); e.yaw = even(e.yaw); e.lift = even(e.lift); }
 }
@@ -546,6 +553,7 @@ export function foes(F) {
 const still = (F, e) => e.species !== 'skitter' ? !F.warnings.length : !F.primary.cue && !F.primary.string && !F.primary.holds && F.warnings.every(s => s.arena);
 function act(F, e) {
   if (e.demon) return guests.demon(F, e); // WICKS
+  if (rising(e)) return; // HIS HERD: still half in the slag
   const p = F.player;
   if (e.hp) tickStatuses(F, e);
   if (!e.hp || e.peaceful || e.stun || F.result || e.dummy || e.side === 'friend') {
@@ -566,7 +574,7 @@ function act(F, e) {
   if (e.sees === false && !e.boss) remember(F, e); // BACK: nothing to do for a giant, nor for who sees you
   if (e.cue?.plain) { const q = e.cue; if (swing(F, e, q)) { landed(F, e, q, kitOf(e)); if (q.after) spent(F, e, q); } return; } // PLAIN
   if (e.cue) { advance(F, e, e.cue); return; }
-  if (calls(e)) return; // SKERROK: while it calls the sea it stands still
+  if (calls(e)) return; // SKERROK: while it calls the sea it does nothing else (UNBOWED: but sway to and fro)
   const d = even(dist(p, e));
   if (d > 22) return;
   // The species' exploration AI controls sleeping and foraging. Here only a committed
@@ -592,6 +600,6 @@ function act(F, e) {
   if (e.rest <= 0 && still(F, e) && !(F.quiet > F.t) && sees && reaches(e, d) && shown(F, e)) begin(F, e);
   else if (!sees && (e.rest < .3 || astray(e)) && !e.stationary) around(F, e);
   else if (e.rest < .62 && d > (e.boss ? 3.6 : 2.15) && !e.stationary) {
-    Object.assign(e, trace(F, e, e.yaw, DT * (e.slow ? .9 : e.temper === 'brave' ? 3.3 : 2.45)));
+    Object.assign(e, trace(F, e, e.yaw, DT * (e.slow && !e.boss ? .9 : (e.temper === 'brave' ? 3.3 : 2.45) * cold(e))));
   }
 }
