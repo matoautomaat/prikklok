@@ -13,6 +13,9 @@ const ARROW = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17.500 10 4
 export const RIM = .9; // where the arrow stands, as a share of half the picture
 // Where on the edge: x and y in the picture (-1..1), behind you counts as below. -> { x, y, turn } turn in degrees
 export function edgeOf(x, y, behind) { if (behind) { x = -x; y = -Math.abs(y) - .4; } const k = RIM / Math.max(Math.abs(x), Math.abs(y) * 1.25, 1e-3); return { x: x * k, y: y * k, turn: Math.atan2(-y, x) * 57.2958 }; }
+// A mark over something that only breathes or shifts its weight stays where it is: it is put down anew when it is two pixels off (or turned, or grown, by `step`).
+// Every write makes a phone put the whole page together again.
+export const moved = (el, x, y, turn = 0, step = 3) => { if (Math.abs(x - el._x) < 2 && Math.abs(y - el._y) < 2 && Math.abs(turn - el._t) < step) return false; el._x = x; el._y = y; el._t = turn; return true; };
 export const says = (mood, word) => mood === 'red' ? word('attacks', '会攻击') : word('calm', '不主动攻击');
 export function createMoods({ root, w, word, name }) {
   const box = document.createElement('div'), told = document.createElement('p'), pool = [], v = new Vector3(), near = [];
@@ -34,7 +37,7 @@ export function createMoods({ root, w, word, name }) {
       if (m === 'fill') { const e = Math.round(Math.min(1, o.eye || 0) * 20) * 5; if (put(el, '_e', e)) el.lastChild.style.clipPath = `inset(${100 - e}% 0 0 0)`; }
       if (put(el, '_h', hot && !out)) el.classList.toggle('is-hot', hot && !out);
       if (put(el, '_o', true)) el.hidden = false;
-      el.style.transform = `translate(${Math.round((at.x + 1) * cw / 2)}px,${Math.round((1 - at.y) * ch / 2)}px)${out ? ` rotate(${Math.round(at.turn)}deg)` : ''}`;
+      const x = Math.round((at.x + 1) * cw / 2), y = Math.round((1 - at.y) * ch / 2); if (moved(el, x, y, out ? at.turn : 999)) el.style.transform = `translate(${x}px,${y}px)${out ? ` rotate(${Math.round(at.turn)}deg)` : ''}`;
       const fade = Math.round(Math.min(1, (NEAR - o.markAt) / 3) * 10) / 10; if (put(el, '_f', fade)) el.style.opacity = fade;
     }
     for (; n < pool.length; n++) if (put(pool[n], '_o', false)) pool[n].hidden = true;
