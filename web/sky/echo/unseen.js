@@ -53,6 +53,8 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
   const W = new THREE.Vector3(), spot = (o, v) => places(o, v.setFromMatrixPosition(o.matrixWorld)), went = (o, s) => { spot(o, W); return Math.abs(W.x - s.own.x) + Math.abs(W.y - s.own.y) + Math.abs(W.z - s.own.z) > .5; };
   // not wholly in the picture: then turning a little may bring it in. Of what stands in many places we do not know
   function rim(o, s) { if (!o.frustumCulled || o.isInstancedMesh || o.isSkinnedMesh || !(s.r > 0)) return true; const b = o.geometry.boundingSphere; if (!b) return true; V.copy(b.center).applyMatrix4(o.matrixWorld); for (let i = 0; i < 4; i++) if (F.planes[i].distanceToPoint(V) < s.r * 1.05) return true; return false; }
+  // somebody with bones behind the walls of your room (a creature in the garden). He is where his bones are; wide, because he moves
+  function behind(o, g) { const b = o.skeleton?.bones[0]; if (!b || TURTLE.test(o.name)) return false; if (!g.boundingSphere) { if (!g.attributes.position?.array?.length) return false; g.computeBoundingSphere(); } return S.walled(V.setFromMatrixPosition(b.matrixWorld), g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() * 1.6 + .5); }
   const B = new THREE.Vector3(); function alive(o, g, m, mine) { // how coarse somebody may be, in metres of the model. Finer than a thing: you look at faces
     if (!ask() && !g.userData.lite || Object.hasOwn(o, 'onBeforeRender') || !g.attributes.position?.array?.length) return 0; if (!g.boundingSphere) g.computeBoundingSphere(); const k = o.matrixWorld.getMaxScaleOnAxis() || 1; if (!mine) return .03 / k; B.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const d = B.distanceTo(eye) - 1;
     if (!g.userData.lite && ask() && todo.length < 40 && !m.isShaderMaterial && fit(g) && !todo.includes(g)) { sizes.set(g, k); todo.push(g); if (m.map) painted.add(g); if (m.alphaTest) bare.add(g); } return d > 2.5 ? d / zoom * size * .45 / k : 0; }
@@ -64,7 +66,7 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
   }
   renderer.renderBufferDirect = function (c, scene, g, m, o, group) {
     if (!group) ours(g);
-    if (!group) keep(g);
+    if (!group) keep(g); if (live && !group && S?.room && c === cam && o.isSkinnedMesh && !(c.layers.mask & NONE) && behind(o, g)) { left++; return; }
     if (live && g.drawRange.count === 0 && !group) { if (blank.has(o)) return; blank.add(o); } // nothing in it now (rain on a dry day): once, so its paint is ready, and then not until there is something
     if (!live || group || c.layers.mask & NONE) return draw.call(this, c, scene, g, m, o, group);
     if (film && o.isSkinnedMesh && c === cam && !TURTLE.test(o.name) && !(c.layers.mask & o.layers.mask & ~1) && out(o)) { left++; return; } // FILM WEIGHT: beside or behind the lens
@@ -90,7 +92,8 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
     off: false, // to compare: everything is drawn, as before
     whole: false, // to compare: in a film too, who stands outside the picture is drawn (tests/sky/tools/film-weight.cjs)
     hurry() { while (job || todo.length || ripe.length) work(); }, // all that waits, now: for the measuring scripts
-    set room(r) { if (S) S.room = r; }, // { box, holes }: the walls round you, see lighter.js
+    set room(r) { if (S) S.room = r; }, // { box, holes }: the walls round you, see lighter.js. Or a list of rooms
+    walled: (at, r, h) => !!S?.room && S.walled(at, r, h), // a ball (h: or something upright, half so high) wholly behind those walls, as the lens stood in the last picture: for who keeps a list of his own (the guests, the kitchen)
     get left() { return left; }, get waiting() { return todo.length + ripe.length + away + (job ? 1 : 0); },
     begin(camera, height = 390, calm = false, movie = false) {
       let k = 0; for (const a of asked) { if (!gl.getQueryParameter(a.q, gl.QUERY_RESULT_AVAILABLE)) { asked[k++] = a; continue; } const seen = gl.getQueryParameter(a.q, gl.QUERY_RESULT), s = a.s; free.push(a.q); s.wait = false; if (seen) { s.no = 0; s.gone = false; } else if (++s.no >= RULE.sure) s.gone = true; } asked.length = k;
