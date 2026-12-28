@@ -36,3 +36,7 @@ test('grass and ground that lie wholly behind the walls are not drawn, and witho
   const cut = (from, x) => ({ from, count: 3, box: new Float32Array([x, 0, 0, x + 2, 2, 2]) }), F = { _multiDrawStarts: new Int32Array(3), _multiDrawCounts: new Int32Array(3), wide: 2, list: [{ on: true, at: 0, cuts: [cut(0, 0), cut(3, 11), cut(6, 9)] }] };
   Field.prototype.cull.call(F, planes, false, null, veil); assert.equal(F._multiDrawCount, 2); assert.deepEqual([...F._multiDrawStarts.slice(0, 2)], [0, 12]); Field.prototype.cull.call(F, planes, false, null, null); assert.equal(F._multiDrawCounts[0], 9);
 });
+
+test('the round window behind the bar is known as round, and is one of the holes of the bar and the kitchen', async () => {
+  const { roomsOf } = await import('../../web/sky/echo/resto_rooms.js'), plan = await import('../../web/sky/places/resto_plan.js'), l = roomsOf(plan, { x: 3, y: 0, z: 4, yaw: 0 }); assert.equal(l.round.length, 1); for (const n of ['bar', 'kitchen']) assert.ok(l.find(r => r.name === n).holes.includes(l.round[0]), n);
+});

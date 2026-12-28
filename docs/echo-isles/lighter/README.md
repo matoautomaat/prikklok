@@ -148,3 +148,11 @@ The five singing stones were one drawing already; the marks on them and the snow
 
 Not tried: a real phone, two real players, quality high.
 
+## Joined with the other work on the restaurant and the fair (28-12)
+On release 69, with `claude/phone-play` (b1b67572c and the fair, 77f1f1f0c). The restaurant again, day, terrace by evening, all 24 directions: at most 85 draws; terrace 80 to 124k, front door 87 to 118k, dining room 72 to 110k. The heaviest direction at the front door was measured more often and lies between 118 and 135k, by who walks past: **on the limit, not safely under it**. The fair, seven places, 56 directions by day and by night: at most 73 draws and 112k.
+
+- Two mends in the joining. What is chosen before the picture (`world.js`: `walls`) now uses lines from where the lens stands at that moment, not from the picture before (`lighter.js`: `look`). A loose piece behind a wall is not drawn, but still throws its shadow (`gather.js`: `onBeforeShadow`).
+- **The round window behind the bar stays round** from afar. It had become angular; that was so before this join too. The plan says which hole is round (`resto_rooms.js`: `round`), and only the squares round it are kept finer (`lighter.js`: `bent`): the count does not notice.
+- **The strings of flags at the fair have their little lamps again**, and their cords are no ribbons any more (`thin.js`: `STRUNG`). That was so in the live game too.
+
+Simple against whole: .09% of the dots differ in the restaurant, .02% on medium, with shadows. Two taps on the bar are still a little thicker from afar.
