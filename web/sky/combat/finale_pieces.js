@@ -31,6 +31,7 @@ const SPLIT = {
   plough: { cut: [['head', 'neck'], ['leg', 'fl1'], ['leg', 'fr1'], ['leg', 'hl1'], ['leg', 'hr1']] },
   skerrok: { cut: [['head', 'neck'], ['leg', 'fl1'], ['leg', 'fr1'], ['leg', 'hl1'], ['tail', 'tail1']], hard: [0x6d7a6a, 0x3f4a48, 0xb9b59a] },
   empress: { cut: [['head', 'neck'], ['arm', 'pl1'], ['arm', 'pr1'], ['tail', 'b2']], hard: [0x2a2836, 0x3f8f74, 0xcfc6b4] },
+  uninvited: { cut: [['head', 'neck'], ['arm', 'pl1'], ['arm', 'pr1']], hard: [0x8b8496, 0x5b4a63, 0xc9c3d6] },
   ashyoke: { cut: [['head', 'neck'], ['arm', 'pl1'], ['arm', 'pr1'], ['leg', 'hl1'], ['leg', 'hr1']], hard: [0x4a4446, 0x8d3b2c, 0xa08a6a] },
   knell: { cut: [['head', 'neck'], ['arm', 'pl1'], ['arm', 'pr1'], ['leg', 'hl1'], ['leg', 'hr1']], hard: [0x7a6238, 0x4a3b28, 0xc79a52] },
   ozmarel: { cut: [['head', 'neck'], ['arm', 'pl1'], ['arm', 'pr1'], ['leg', 'hl1'], ['leg', 'hr1']], hard: [0xd9c79a, 0x8a5a34, 0xefe2c0] },

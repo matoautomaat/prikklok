@@ -5,6 +5,7 @@
 //   S.now()                                ms, the same on every phone; without an answer the clock of the store
 //   S.steer(W, { hold, ride, C })          before every step of the rules: brings W.t to it, a little faster or slower, never with a jump you could see.
 //                                          hold: a fight or a race runs, that clock is written down, nothing is touched; ride: you stand on something that moves
+//   S.skip()                               nothing that moves is in the picture now (you step into a dream): the next steer may jump
 //   S.beat(dt)                            s, for what only sways (the great turtles, the boat, wind): the same on every phone, never back and never a jump; once in two hours it begins again
 //   S.on = true                            only while you play together
 //   S.with                                somebody else is here: then the animals keep to their turns (same_wild.js)
@@ -28,6 +29,7 @@ export function createSame({ store = Date.now, T = { now: () => performance.now(
     now: () => (at == null ? store() : T.now() + off),
     beat(dt) { const want = (this.now() / 1000 % SWAY + SWAY) % SWAY; if (sway == null) return sway = want; const d = near(want - sway - dt, SWAY); sway = Math.abs(d) > 5 ? want : ((sway + dt + Math.max(-dt * MOST, Math.min(dt * MOST, d * 0.5))) % SWAY + SWAY) % SWAY; return sway; },
     want() { return ((this.now() - BACK) / 1000 % DAY + DAY) % DAY; }, // what W.t should be
+    skip() { last = null; }, // you are being put elsewhere and see nothing move: the next step may go to the right time at once
     steer(W, { hold = false, ride = false, C = null } = {}, step = 1 / 60) { // -> how much faster it goes now (0: as always)
       const t = T.now(), gone = last == null || t - last > 1000; last = t; if (!this.on || hold) return 0; // gone: no step for a second, a book was open or the phone was away. Nobody saw anything move
       const want = this.want(), d = near(want - W.t, DAY); if (!ride && (gone && Math.abs(d) > 0.3 || W.t - want > DAY / 2)) { put(W, C, want); return 0; }
