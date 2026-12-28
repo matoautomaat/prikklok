@@ -115,11 +115,11 @@ export function createResto(X) {
   }
 
   // ------------------------------------------------------------ every picture
-  const eager = createEager(look, w.scene); let slow = 0, time = 0, here_ = null, at_home = false;
+  const eager = createEager(look, w.scene), also = { table: group, get you() { return X.you?.root; } }; let slow = 0, time = 0, here_ = null, at_home = false;
   function update(dt, t) {
     const q = site(me); time += dt; if (cloud.visible) { cloud.position.y = (here_ || RIDE.resto).y + 0.55 + Math.sin(time * 1.3) * 0.1; cloud.rotation.y = Math.sin(time * 0.4) * 0.3; }
     if ((slow -= dt) < 0) {
-      slow = 0.3; wants = away(me); eager({ ...own, table: group }, !!room || wants < 4);
+      slow = 0.3; wants = away(me);
       // The cloud's two stops overlap in range. Show the closest available stop.
       const distance = p => Math.hypot(me.x - p.x, me.z - p.z), garden = distance(RIDE.resto);
       const camp = RIDE.camp && X.save?.areas?.includes('resto') ? distance(RIDE.camp) : Infinity;
@@ -127,7 +127,7 @@ export function createResto(X) {
       cloud.visible = !!here_; if (here_) cloud.position.set(here_.x, here_.y + 0.55, here_.z);
       if (wants < NEAR && PARTS.some(p => wants < p[3] && !P[p[0]] && !missing.has(p[0]))) come(); else if (wants > AWAY && bodies.walls) drop();
     }
-    away_?.update(dt, w.camera, look.U.night.value); if (wants > AWAY) { at_home = false; if (far.parent) distant(true); return; }
+    eager(own, !!room || wants < 4, also); away_?.update(dt, w.camera, look.U.night.value); if (wants > AWAY) { at_home = false; if (far.parent) distant(true); return; }
     // indoors: only when you are really through the door, and only out again when you are really outside
     const low = q.y < CEIL - 0.4 && q.y > -1, was = room; room = low ? plan.inRoom(q.x, q.z, room ? 0.3 : -0.35) || null : null; if (room !== was && !!room !== !!was) X.on?.(!!room);
     up ||= painted(own.house) && painted(own.inn); if (w.unseen) w.unseen.room = room && up ? walls : null; /* only when the walls stand and are drawn: before that you look right through them */
