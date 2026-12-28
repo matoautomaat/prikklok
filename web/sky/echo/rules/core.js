@@ -34,7 +34,7 @@ import * as WORLD from './homes.js';
 
 export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_dumplings', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
 export const REFUSALS_2 = ['no_lantern', 'no_stones', 'full', 'tired']; // those that came with the lanterns and the fights in the field
-export const REFUSALS_3 = ['far', 'asleep']; // those that came with the giants: you are not in its lair; it only wakes when the other four have bowed
+export const REFUSALS_3 = ['far', 'asleep', 'watch']; // those that came with the giants: you are not in its lair; it only wakes when the other four have bowed; you fell twice beside a friend and watch now (watch.js)
 export const REFUSALS_4 = ['no_coins', 'no_room']; // HOUSE
 export const ALL_REFUSALS = [...REFUSALS, ...REFUSALS_2, ...REFUSALS_3, ...REFUSALS_4];
 export const STARTERS = ['bambas', 'vonkel', 'porsela'];

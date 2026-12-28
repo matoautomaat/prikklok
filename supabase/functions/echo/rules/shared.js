@@ -11,6 +11,7 @@
 //   judge(x, h, { r, open, big }) -> { wait: true, sure, maybe } or { r, pay: [ids], gone: [ids], refused: [ids], by, roots }, r: as the engine gave it, with the right result
 //   felled(p, hunt, from, tick, ids, by)     what fell in it, for who fought beside you
 export const SLACK = 120000, LOST = 600000, MOST = 12; // ms: a fight counts its own steps, and a film, a menu or a slow phone makes it longer; so long an unknown ticket, or the fight of a friend after you fell, is waited for; fights kept
+export const WATCHED = 15e5; // WATCH (watch.js): so long who fell in a battle with a giant waits for the friends who go on
 const KEEP = 3 * 864e5, TICKET = /^[a-z0-9][a-z0-9-]{1,59}$/i, isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const bad = () => { throw Object.assign(new Error('bad'), { code: 'bad' }); };
 
@@ -43,8 +44,9 @@ export async function judge(x, h, { r, open, big }) {
     if (x.trust) s = 'yes'; // the game without a service: nobody else's fight is known there, and nothing leaves the browser
     else if (!ticket || ticket === h.id) s = 'no';
     else if (id === 'echo') s = l.length || now - mine.to < LOST ? l.length ? 'yes' : 'wait' : 'no'; // its Echo is worth nothing: that he fought beside you is enough
-    else if (won?.ids?.includes(id) || won?.maybe?.[id] && mineBefore(won.maybe[id], id)) s = !meets(at, mine) ? 'no' : (p.felled || []).some(q => q.id !== h.id && q.ids.includes(id) && (q.by?.includes(ticket) || root(q, id).id === at.id || meets(root(q, id), at))) ? 'had' : 'yes'; // had: true, and you had your part of it in another fight already
-    else if (l.some(q => q.state === 'open' || q.state === 'held')) s = fell && now - mine.to > LOST ? 'no' : now - mine.to < KEEP ? 'wait' : 'no';
+    else if (won?.ids?.includes(id) || won?.maybe?.[id] && mineBefore(won.maybe[id], id)) s = (x.battle && fell ? at.from > x.battle || !meets(at, mine) && !(at.from > mine.from && at.from <= mine.to + WATCHED) : !meets(at, mine)) /* WATCH: the same battle, he may have come back into it after you fell; what began after it was over is another one */ ? 'no' : (p.felled || []).some(q => q.id !== h.id && q.ids.includes(id) && (q.by?.includes(ticket) || root(q, id).id === at.id || meets(root(q, id), at))) ? 'had' : 'yes'; // had: true, and you had your part of it in another fight already
+    else if (l.some(q => q.state === 'open' || q.state === 'held')) s = fell && now - mine.to > (x.battle ? WATCHED : LOST) ? 'no' : now - mine.to < KEEP ? 'wait' : 'no';
+    else if (x.battle && fell && l.length) s = now - mine.to < WATCHED && now < x.battle + 2e4 ? 'wait' : 'no'; // WATCH: he fell as well, and may come back once; not any more when it is over
     else if (!l.length) s = now - mine.to < LOST ? 'wait' : 'no';
     state[id] = s; if (s === 'yes' || s === 'had') roots[id] = { id: at?.id ?? ticket, from: at?.from ?? mine.from, to: at?.to ?? mine.to };
   }

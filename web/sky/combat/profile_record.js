@@ -57,9 +57,9 @@ function record(store, path, hunt, open, had) {
   function hold() { if (F.finale?.full && !F.finale.ends) return; /* FULL: this film does not end the fight, so there is nothing to lay ready */ if (rid || pending || staged || F.result || F.horde?.ticket || !store.hold) return; try { rid = store.hold('huntEnd', { hunt, ...(open ? { open } : {}), ...theirs(), tape: recording.encode({}) }); } catch (e) { console.error('sky: laying a fight ready', e); } }
   // The store keeps the whole recording on the phone until the service has answered, and cuts a long one in parts.
   // beside: you fell, and friends still fight it (TOGETHER)
-  function finish(beside = null) {
-    if (pending) return pending;
-    posted = true; pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), ...(F.horde?.ticket ? { picks: F.picks } : {}), ...(rid ? { rid } : {}), ...theirs(beside), tape: recording.encode() }).then(a => a?.wait ? settled(store, hunt, a) : a).catch(error => { pending = null; throw error; });
+  function finish(beside = null, by = null) { // by: WATCH, the ticket of a friend beside whom you fell
+    if (pending) return pending; const was = JSON.stringify(beside), more = beside && (() => (JSON.stringify(beside) === was ? {} : theirs(beside)));
+    posted = true; pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), ...(F.horde?.ticket ? { picks: F.picks } : {}), ...(rid ? { rid } : {}), ...theirs(beside), ...(by && { beside: by }), tape: recording.encode() }).then(a => a?.wait ? settled(store, hunt, a, undefined, more) : a).catch(error => { pending = null; throw error; });
     if (F.result && !F.horde?.ticket) sent(store, pending, hunt, had, left); // CARRY
     return pending;
   }
