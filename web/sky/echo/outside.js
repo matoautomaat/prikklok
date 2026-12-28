@@ -11,13 +11,13 @@ const WAYS = []; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (
 const SIDES = [[0], [1], [2], [3], [5], [0, 2], [0, 3], [1, 2], [1, 3], [5, 0], [5, 1], [5, 2], [5, 3]]; // the four sides, the lens itself (a giant behind it reaches past every side), and the corners between them: two sides added up
 
 // of a shape: per bone the first and the last point along each of those lines, of all points that the bone moves, however little
-export function pointsOf(g) {
-  const { position: p, skinIndex: I, skinWeight: w } = g.attributes, by = new Map(), n = WAYS.length; let size = 0;
+export function pointsOf(g) { // it runs in the picture in which a body is first drawn in a film, so with plain lists: that is nearly three times as fast
+  const { position: p, skinIndex: I, skinWeight: w } = g.attributes, n = WAYS.length, by = [], on = new Float64Array(n), flat = Int8Array.from(WAYS.flat()), J = I.array, H = w.array, a = I.itemSize, b = w.itemSize, plain = !I.isInterleavedBufferAttribute && !w.isInterleavedBufferAttribute; let size = 0;
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i); let on = null; size = Math.max(size, Math.abs(x), Math.abs(y), Math.abs(z));
-    for (let k = 0; k < 4; k++) if (w.getComponent(i, k) > 0) { const b = I.getComponent(i, k); let e = by.get(b); if (!e) by.set(b, e = { lo: new Float64Array(n).fill(1e9), hi: new Float64Array(n).fill(-1e9), at: new Int32Array(n * 2) }); on ||= WAYS.map(q => x * q[0] + y * q[1] + z * q[2]); for (let j = 0; j < n; j++) { const v = on[j]; if (v < e.lo[j]) { e.lo[j] = v; e.at[j] = i; } if (v > e.hi[j]) { e.hi[j] = v; e.at[n + j] = i; } } }
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i); size = Math.max(size, Math.abs(x), Math.abs(y), Math.abs(z)); for (let j = 0; j < n; j++) on[j] = x * flat[j * 3] + y * flat[j * 3 + 1] + z * flat[j * 3 + 2];
+    for (let k = 0; k < 4; k++) if ((plain ? H[i * b + k] : w.getComponent(i, k)) > 0) { const q = plain ? J[i * a + k] : I.getComponent(i, k), e = by[q] ||= { lo: new Float64Array(n).fill(1e9), hi: new Float64Array(n).fill(-1e9), at: new Int32Array(n * 2) }, { lo, hi, at } = e; for (let j = 0; j < n; j++) { const v = on[j]; if (v < lo[j]) { lo[j] = v; at[j] = i; } if (v > hi[j]) { hi[j] = v; at[n + j] = i; } } }
   }
-  return { list: [...new Set([...by.values()].flatMap(e => [...e.at]))], size };
+  const all = new Set(); for (const e of by) if (e) for (const i of e.at) all.add(i); return { list: [...all], size };
 }
 
 export function createOutside() {

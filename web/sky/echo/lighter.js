@@ -5,7 +5,7 @@
 //   geometry.userData.sections = [3000, 600, ...]: its owner draws only some of these pieces of the list at a time (by drawRange); each gets its own simpler forms, and only the slicer (below) draws them
 //   pick(geometry, size)     the form for boxes of at most this size (metres of the model), or null: the whole thing
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { coarser } from '../herd.js'; export { coarse, BIN } from '../herd.js'; // there, because the herds need it for the first picture
+import { createCovered, shut } from './covered.js'; import { coarser } from '../herd.js'; export { coarse, BIN } from '../herd.js'; // there, because the herds need it for the first picture
 
 export const CELLS = [.06, .14, .3], WORTH = 500; // metres; fewer triangles than this: leave it alone
 export const whole = g => { const I = g.index.array, n = g.userData.lite?.full; return n > 0 && n < I.length ? I.subarray(0, n) : I; }; // the triangles without the simpler forms behind them: for who makes something new out of a shape that is already drawn
@@ -37,7 +37,7 @@ export function pick(g, size) { const l = g.userData.lite; if (!l || !l.forms.le
 // The triangles are put in order, square after square; for every picture we say which squares are in view, and how coarse each may be. It stays one drawing with one paint.
 //   sort(all, lists, P)      (in small pieces) lists: [{ start, count }] in `all`, the whole form first, then the simpler ones (lighter.js) -> squares [{ box, from: [], count: [] }]
 //   createSlicer(renderer)   .view(camera) .draw(object, geometry, unit, whole, () => the ordinary drawing)     unit: how many metres one dot is, for each metre away; 0: always the whole form
-export const WIDE = 9, HEAVY = 1200, ROWS = 10, PAD = .8, GAP = 240, NEAR = 6; // metres across and triangles from which it is worth it; squares each way at most; metres round a square, for what sways; corners that may be drawn for nothing if that saves a stroke; metres in which nothing gets a simpler form
+export const WIDE = 9, HEAVY = 1200, ROWS = 10, PAD = .8, GAP = 240, NEAR = 6, COVERED = 900; // metres across and triangles from which it is worth it; squares each way at most; metres round a square, for what sways; corners that may be drawn for nothing if that saves a stroke; metres in which nothing gets a simpler form; triangles wholly in view from which it is worth asking which squares are hidden
 export const wide = (g, scale = 1) => { const n = (g.index?.count || g.attributes.position.count) / 3; if (n < HEAVY) return false; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius * 2 * scale > WIDE; }; // scale: metres in one unit of the model
 
 // in which square each triangle lies: there and back again, so neighbours lie next to each other
@@ -87,29 +87,32 @@ export function createHoles() {
 }
 
 export function createSlicer(renderer) {
-  const gl = renderer.getContext(), old = gl.drawElements, own = Object.prototype.hasOwnProperty.call(gl, 'drawElements'), many = gl.getExtension?.('WEBGL_multi_draw'), starts = new Int32Array(ROWS * ROWS), counts = new Int32Array(ROWS * ROWS), VP = new THREE.Matrix4(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), F = new THREE.Frustum(), eye = new THREE.Vector3(), e = new THREE.Vector3(), B = new THREE.Box3(); let n = 0, on = false;
-  if (!old) return null;
+  const gl = renderer.getContext(), old = gl.drawElements, own = Object.prototype.hasOwnProperty.call(gl, 'drawElements'), many = gl.getExtension?.('WEBGL_multi_draw'), starts = new Int32Array(ROWS * ROWS), counts = new Int32Array(ROWS * ROWS), starts2 = new Int32Array(ROWS * ROWS), counts2 = new Int32Array(ROWS * ROWS), VP = new THREE.Matrix4(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), F = new THREE.Frustum(), eye = new THREE.Vector3(), e = new THREE.Vector3(), B = new THREE.Box3(); let n = 0, on = false, n2 = 0, mem = null, paint = null;
+  if (!old) return null; const C = gl.createQuery ? createCovered(gl) : null;
   gl.drawElements = function (mode, count, type, offset) { // three.js has put everything ready and asks for the whole list: it gets the pieces
     if (!on) return old.call(gl, mode, count, type, offset); const w = type === gl.UNSIGNED_INT ? 4 : 2;
-    if (many && n > 1) { for (let i = 0; i < n; i++) starts[i] *= w; many.multiDrawElementsWEBGL(mode, counts, 0, type, starts, 0, n); } else for (let i = 0; i < n; i++) old.call(gl, mode, counts[i], type, starts[i] * w);
+    const lot = (S, N, n) => { if (many && n > 1) { for (let i = 0; i < n; i++) S[i] *= w; many.multiDrawElementsWEBGL(mode, N, 0, type, S, 0, n); } else for (let i = 0; i < n; i++) old.call(gl, mode, N[i], type, S[i] * w); };
+    if (n) lot(starts, counts, n); if (n2) { const blind = mem.blind; if (blind) shut(gl); C.ask(mem); try { lot(starts2, counts2, n2); } finally { C.asked(); if (blind) shut(gl, paint); } } // last: what stands before it is there already
   };
-  const holes = createHoles(), W = new THREE.Box3();
+  const holes = createHoles(), W = new THREE.Box3(), inside = b => { for (let i = 0; i < 4; i++) { const p = F.planes[i], a = p.normal; if (a.x * (a.x > 0 ? b.min.x : b.max.x) + a.y * (a.y > 0 ? b.min.y : b.max.y) + a.z * (a.z > 0 ? b.min.z : b.max.z) + p.constant < 0) return false; } return true; }; // wholly in the picture
   return {
     room: null, // the room you are in, if its walls hide the rest (createHoles)
     walled(at, r, h = r) { if (!holes.on) return false; W.min.copy(at).subScalar(r); W.max.copy(at).addScalar(r); W.min.y = at.y - h; W.max.y = at.y + h; return !holes.sees(W); }, // a ball in the world, wholly behind those walls
+    cover: C, // squares behind a wall (covered.js)
     view(c) { VP.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); eye.setFromMatrixPosition(c.matrixWorld); holes.look(c.isPerspectiveCamera ? this.room : null, eye); },
     // pure but for the lists it fills: how many corners it will be
-    pick(o, g, unit, whole = 0) {
-      const l = g.userData.lite, cut = l.cuts, scale = o.matrixWorld.getMaxScaleOnAxis() || 1; F.setFromProjectionMatrix(M.multiplyMatrices(VP, o.matrixWorld)); e.copy(eye).applyMatrix4(I.copy(o.matrixWorld).invert()); n = 0; let end = -1, sum = 0;
-      const from0 = g.drawRange.start, to0 = from0 + g.drawRange.count; for (const c of cut) {
+    pick(o, g, unit, whole = 0, m = null) { // m: what we know of its hidden squares
+      const l = g.userData.lite, cut = l.cuts, scale = o.matrixWorld.getMaxScaleOnAxis() || 1; F.setFromProjectionMatrix(M.multiplyMatrices(VP, o.matrixWorld)); e.copy(eye).applyMatrix4(I.copy(o.matrixWorld).invert()); n = n2 = 0; let end = -1, end2 = -1, sum = 0;
+      const from0 = g.drawRange.start, to0 = from0 + g.drawRange.count; if (m) { m.inView.length = 0; let k = 0; cut.forEach((c, i) => { if (c.from[0] < from0 || c.from[0] >= to0) return; B.copy(c.box).expandByScalar(PAD / scale); if (!F.intersectsBox(B)) return; m.dist[i] = B.distanceToPoint(e) * scale; if (m.dist[i] > 1 && inside(B)) { m.inView.push(i); k += c.count[0]; } }); C.plan(m, k > COVERED * 3); }
+      for (let j = 0; j < cut.length; j++) { const c = cut[j];
         if (c.from[0] < from0 || c.from[0] >= to0) continue; // a piece its owner does not draw now
         B.copy(c.box).expandByScalar(PAD / scale); if (!F.intersectsBox(B) || holes.on && !holes.sees(W.copy(B).applyMatrix4(o.matrixWorld))) continue; let f = 0; if (whole) { for (let i = 0; i < l.forms.length; i++) if (l.forms[i].cell <= whole) f = i + 1; } else if (unit) { const d = B.distanceToPoint(e) * scale; if (d > NEAR) for (let i = 0; i < l.forms.length; i++) if (l.forms[i].cell * scale <= d * unit) f = i + 1; }
-        const from = c.from[f], count = c.count[f]; if (!count) continue; sum += count; if (from >= end && from - end <= (many ? 30 : GAP) && end >= 0) { counts[n - 1] += from - end + count; sum += from - end; } else { starts[n] = from; counts[n++] = count; } end = from + count;
+        if (m?.blind && m.turn(j)) f = l.forms.length; const from = c.from[f], count = c.count[f]; if (!count) continue; if (m) { if (m.turn(j)) { sum += count; if (from === end2) counts2[n2 - 1] += count; else { starts2[n2] = from; counts2[n2++] = count; } end2 = from + count; continue; } if (m.hidden(j, B.distanceToPoint(e) * scale)) continue; } sum += count; if (from >= end && from - end <= (many ? 30 : GAP) && end >= 0) { counts[n - 1] += from - end + count; sum += from - end; } else { starts[n] = from; counts[n++] = count; } end = from + count;
       }
       return sum;
     },
-    draw(o, g, unit, whole, plain) { const sum = this.pick(o, g, unit, whole); if (!sum) return; const r = renderer.info?.render, all = Math.min(g.drawRange.count, g.index.count - g.drawRange.start); on = true; try { plain(); } finally { on = false; } if (r) r.triangles -= (all - sum) / 3; },
+    draw(o, g, unit, whole, plain, ask = false) { mem = ask && C ? C.of(o, g.userData.lite.cuts) : null; paint = o.material; const sum = this.pick(o, g, unit, whole, mem); if (!sum) return; const r = renderer.info?.render, all = Math.min(g.drawRange.count, g.index.count - g.drawRange.start); on = true; try { plain(); } finally { on = false; } if (r) { r.triangles -= (all - sum) / 3; if (n && n2) r.calls++; } },
     get list() { return Array.from({ length: n }, (_, i) => [starts[i], counts[i]]); },
-    dispose() { if (own) gl.drawElements = old; else delete gl.drawElements; },
+    dispose() { C?.dispose(); if (own) gl.drawElements = old; else delete gl.drawElements; },
   };
 }
