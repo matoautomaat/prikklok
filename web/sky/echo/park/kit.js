@@ -1,6 +1,7 @@
 // Fixed scenery shares an instance buffer per shape, material and distance band.
 // Phones also skip cells outside the camera view, including on seated rides.
 import {craft} from './craft.js';
+import {halves,sliding} from './halves.js';
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 export const cream=0xffe6b8, navy=0x20345a, teal=0x087b84, red=0xdc4940, gold=0xf5b443, wood=0x703e37, glow=0xffeb93, pink=0xf38591;
 export const {PI,sin,cos,hypot}=Math;
@@ -24,6 +25,11 @@ export function kit(X){
   }, limit=mobile?{ball:.018,post:.013,pole:.005,hoop:.024,tiles:.08,bell:.06,turret:.06,cliff:.065}: // a simple phone: the outline differs by about one point
     {ball:.011,post:.0085,pole:.0035,hoop:.016,tiles:.055,bell:.04,turret:.04,cliff:.04};
   const paint=craft(geo,w,textures,far);
+  // On a simple phone: of a block and a pole only the half that looks at you (halves.js). How many sides each of them has round, near and far.
+  // Not on the others: there the brush strokes in the paint go by the block itself, so a turned one would look a little different.
+  const round={box:[0],post:[9,5],pole:[5,4]},lathe={bell:[16,10],turret:[16,10]},half=new Map();
+  const halfOf=(g,n)=>{if(!half.has(g))half.set(g,halves(g,n[0],n[1]));return half.get(g);};
+  if(mobile&&paint.bell)for(const m of new Set([paint.bell,paint.turret]))sliding(m);
   let range=mobile?104:148,local=null;
   const mobileGeometry=[];
   // Fold each moving prop into one vertex-coloured draw. Static kit pieces
@@ -57,20 +63,21 @@ export function kit(X){
     }
     const reach=range>80&&(y>12||b>9||Math.max(a,d)>22||hypot(x,z)<29&&Math.max(a,b,d)>4)?0:range;
     const key=type+'/'+m.id;
-    if(!buckets.has(key))buckets.set(key,{type,m,cells:new Map(),size:0});
+    if(!buckets.has(key))buckets.set(key,{type,m,cells:new Map(),size:0,round:mobile&&(paint[type]?lathe[type]:round[type])});
     const bucket=buckets.get(key),cellId=reach+'/'+Math.floor(x/32)+'/'+Math.floor(z/32);
     let cell=bucket.cells.get(cellId);
     if(!cell){
       cell={box:new T.Box3(),items:[],shown:0,lit:false,range:reach,casts:type!=='shade'&&reach>0&&reach<160&&w.tier!=='low'};
       bucket.cells.set(cellId,cell);
     }
+    if(type!=='box'&&Math.abs(a-d)>1e-6)bucket.round=null; // not round
     // Transform the actual bounds, including long diagonals and rotated roofs.
     const geometry=geo[type];
     if(!geometry.boundingBox)geometry.computeBoundingBox();
     cell.box.union(bounds.copy(geometry.boundingBox).applyMatrix4(marker.matrix));
     if(!geometry.boundingSphere)geometry.computeBoundingSphere();
     const ball=geometry.boundingSphere.clone().applyMatrix4(marker.matrix);
-    cell.items.push({mat:marker.matrix.clone(),color:new T.Color(c),r:ball.radius,wide:type==='post'||type==='pole'||type==='turret'?Math.max(a,d):ball.radius,ball,lit:true,small:false,out:false});bucket.size++;
+    cell.items.push({mat:marker.matrix.clone(),color:new T.Color(c),r:ball.radius,wide:type==='post'||type==='pole'||type==='turret'?Math.max(a,d):ball.radius,ball,lit:true,small:false,out:false,turn:-1,asked:0,form:null});bucket.size++;
   }
   const box=(...a)=>shape('box',...a),post=(c,x,y,z,r,h)=>shape(r<.13?'pole':'post',c,x,y,z,r,h,r);
   function beam(c,a,b,r=.1,width=0){
@@ -175,12 +182,15 @@ export function kit(X){
   const lights=()=>!!sun?.castShadow&&w.tier!=='low'&&!!sun.shadow?.camera;
   function sent(m,n){
     m.count=n;m.visible=!!n;
-    if(n)for(const attr of [m.instanceMatrix,m.instanceColor]){
+    if(n)for(const attr of [m.instanceMatrix,m.instanceColor,m.slide]){
+      if(!attr)continue;
       attr.clearUpdateRanges();attr.addUpdateRange(0,n*attr.itemSize);attr.needsUpdate=true;
     }
   }
   const lastEye=new T.Vector3(),lastAngle=new T.Quaternion();
   let cx=Infinity,cz=Infinity,prevFov=0,prevAspect=0;
+  const askEye=new T.Vector3();let ask=0; // where the eye stood when the copies were turned to it, and the how manieth time that was
+  const turned=(q,H,eye)=>{if(q.asked!==ask||q.form!==H){q.asked=ask;q.form=H;q.turn=H.turn(q.mat,eye);}return q.turn;};
   function refresh(x,z,camera){
     const c=camera;
     const cast=lights();if(cast)sunAt.setFromMatrixPosition(sun.shadow.camera.matrixWorld); // where the light stood for the last picture: it walks with you, a picture behind
@@ -190,6 +200,7 @@ export function kit(X){
     cx=x;cz=z;point.set(x,0,z);
     if(c){
       c.updateMatrixWorld();view.setFromProjectionMatrix(projection.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
+      if(!ask||askEye.distanceToSquared(c.position)>.36){askEye.copy(c.position);ask++;}
       lastEye.copy(c.position);lastAngle.copy(c.quaternion);prevFov=c.fov;prevAspect=c.aspect;
       // Guard band for sway and slight movement between classifications.
       for(const plane of view.planes)plane.constant+=5;
@@ -203,10 +214,17 @@ export function kit(X){
       let dirty=!b.mesh;
       if(!b.mesh){
         for(const cell of b.cells.values())cell.items.sort((p,q)=>q.r-p.r);
-        b.mesh=new T.InstancedMesh(geo[b.type],b.m,b.size);
+        const [near,away]=b.round||[];
+        const slides=m=>{ // its own number for every copy: the shape is shared, these are not
+          if(!lathe[b.type])return m;
+          const g=new T.BufferGeometry();for(const k in m.geometry.attributes)g.setAttribute(k,m.geometry.attributes[k]);g.setIndex(m.geometry.index);
+          g.setAttribute('slide',m.slide=new T.InstancedBufferAttribute(new Float32Array(b.size*2),1).setUsage(T.DynamicDrawUsage));mobileGeometry.push(m.geometry=g);return m;
+        };
+        if(b.round)b.half=halfOf(geo[b.type],[near,!!lathe[b.type]]);
+        b.mesh=new T.InstancedMesh(b.half?b.half.g:geo[b.type],b.m,b.half?b.size*2:b.size);
         b.mesh.receiveShadow=true;if([...b.cells.values()].some(q=>q.casts))b.dark=dark(b);
-        root.add(b.mesh);b.mesh.frustumCulled=false;
-        if(far[b.type]&&b.size>3){b.away=new T.InstancedMesh(far[b.type],b.m,b.size);b.away.receiveShadow=true;b.away.frustumCulled=false;root.add(b.away);}
+        if(b.half)slides(b.mesh);root.add(b.mesh);b.mesh.frustumCulled=false;
+        if(far[b.type]&&b.size>3){if(b.half)b.halfAway=halfOf(far[b.type],[away,!!lathe[b.type]]);b.away=new T.InstancedMesh(b.half?b.halfAway.g:far[b.type],b.m,b.half?b.size*2:b.size);if(b.half)slides(b.away);b.away.receiveShadow=true;b.away.frustumCulled=false;root.add(b.away);}
       }
       for(const cell of b.cells.values()){
         const on=(!cell.range||cell.box.distanceToPoint(point)<cell.range)&&(!c||view.intersectsBox(cell.box));
@@ -220,19 +238,28 @@ export function kit(X){
         if(c)for(let i=0;i<k;i++){ // a square is wide: what of it lies beside the picture is left out as well
           const q=cell.items[i],out=!view.intersectsSphere(q.ball);
           if(out!==q.out){q.out=out;dirty=true;}
-          if(out||!b.away)continue;
-          const now=q.wide<limit[b.type]*(q.small?1.12:1)*q.ball.center.distanceTo(c.position);
-          if(now!==q.small){q.small=now;dirty=true;}
+          if(out)continue;
+          if(b.away){
+            const now=q.wide<limit[b.type]*(q.small?1.12:1)*q.ball.center.distanceTo(c.position);
+            if(now!==q.small){q.small=now;dirty=true;}
+          }
+          if(b.half&&!dirty&&q.asked!==ask){const was=q.turn;if(turned(q,b.apart&&q.small?b.halfAway:b.half,askEye)!==was)dirty=true;}
         }
       }
       if(!dirty)continue;
       const m=b.mesh,a=b.away;let n=0,few=0,tiny=0;
       if(a)for(const cell of b.cells.values())for(let k=0;k<cell.shown;k++){const q=cell.items[k];if(q.small&&!(c&&q.out))tiny++;}
-      const apart=a&&tiny*(faces(m.geometry)-faces(a.geometry))>400; // two far lamps are not worth a drawing of their own: they go along with the near ones
+      const apart=b.apart=a&&tiny*(faces(geo[b.type])-faces(far[b.type]))>400; // two far lamps are not worth a drawing of their own: they go along with the near ones
       for(const cell of b.cells.values())for(let k=0;k<cell.shown;k++){
         const q=cell.items[k];
         if(c&&q.out)continue;
-        if(apart&&q.small){a.setMatrixAt(few,q.mat);a.setColorAt(few++,q.color);}
+        if(b.half){ // one copy, or both halves of it
+          const aside=apart&&q.small,H=aside?b.halfAway:b.half,o=aside?a:m,was=aside?few:n,to=H.write(q.mat,c?turned(q,H,askEye):64,o.instanceMatrix.array,was*16)/16;
+          for(let i=was;i<to;i++)o.setColorAt(i,q.color);
+          if(o.slide)for(let i=was,k=c?q.turn:64;i<to;i++,k=H.other(k&63))o.slide.array[i]=H.slide(k);
+          if(aside)few=to;else n=to;
+        }
+        else if(apart&&q.small){a.setMatrixAt(few,q.mat);a.setColorAt(few++,q.color);}
         else{m.setMatrixAt(n,q.mat);m.setColorAt(n++,q.color);}
       }
       sent(m,n);if(a)sent(a,few);
@@ -275,7 +302,7 @@ export function kit(X){
   function dispose(){
     shadows?.dispose();
     root.removeFromParent();for(const b of buckets.values()){b.mesh?.dispose();b.away?.dispose();}for(const d of darks.values())d.m.dispose();darks.clear();
-    for(const o of [...Object.values(geo),...Object.values(far),...textures,...materials,...mobileGeometry])o.dispose();
+    for(const o of [...[...half.values()].map(H=>H.g),...Object.values(geo),...Object.values(far),...textures,...materials,...mobileGeometry])o.dispose();
     buckets.clear();sheets.length=0;
   }
   return {root,box,post,shape,model,band,beam,sign,lamp,tree,tower,refresh,feet,dispose};
