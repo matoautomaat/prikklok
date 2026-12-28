@@ -11,7 +11,7 @@ import { createBodies } from './stone_body.js';
 import { SECONDS } from './stone_swim.js';
 import { CALL } from './turtle_voice.js';
 import { flock } from './turtle_birds.js';
-import { BARE, dome, fringe, wood } from './turtle_forest.js';
+import { BARE, dome, fringe, quarters, wood } from './turtle_forest.js';
 import { BANK, leafy, tufts } from './stone_leaves.js';
 
 const S = 8, mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -64,7 +64,7 @@ export async function createStoneTurtles({ look, pieces, kin = [] }) {
   }
   // the round bushes that are part of the bank: as crowns of which only the tufts are drawn
   function bushes(l, many) {
-    const out = []; for (const g of l) { const P = g.attributes.position; for (const r of bits(g)) { if (r.all.length > 200 || r.top * S < -5 || r.top - r.y < 0.05) continue; let w = 0; for (const i of r.all) w = Math.max(w, Math.hypot(P.getX(i) - r.x, P.getZ(i) - r.z) * S); if (w < 1.2 || w > 7) continue; const s = w * 0.98; out.push({ x: r.x * S, y: r.top * S - 0.74 * s, z: r.z * S, s, c: [0.62, 0.8, 0.6], a: r.x * 57 % 6.28, h: 1, top: r.top }); } } return out.sort((a, b) => b.top - a.top).slice(0, many);
+    const out = []; for (const g of l) { const P = g.attributes.position; for (const r of bits(g)) { if (r.all.length > 200 || r.top * S < -5 || r.top - r.y < 0.05) continue; let w = 0; for (const i of r.all) w = Math.max(w, Math.hypot(P.getX(i) - r.x, P.getZ(i) - r.z) * S); if (w < 1.2 || w > 7) continue; const s = w * 0.84; out.push({ x: r.x * S, y: r.top * S - 0.74 * s, z: r.z * S, s, c: [0.62, 0.8, 0.6], a: r.x * 57 % 6.28, h: 1, top: r.top }); } } return out.sort((a, b) => b.top - a.top).slice(0, many);
   }
   // a harbour in the rim: where the quay is, the old shell is worn down, so the ship lies free. at: [x, z, which way out, how wide to each side] in metres of the shell
   function notch(g, [jx, jz, a, wide = 6.4]) {
@@ -83,7 +83,7 @@ export async function createStoneTurtles({ look, pieces, kin = [] }) {
     const group = new THREE.Group(); group.name = 'turtle'; group.userData.stone = true; group.position.set(x, y, z); group.rotation.y = yaw; group.scale.setScalar(size); const back = make('ls_shell', S, { key }), foot = back.children.map(m => { m.material = worn(m.name, key, { ...deep, id: 'bank', bank: true }); return m.geometry = outward(m.geometry); }), cut = dock && (() => { const dx = (dock.x - x) / size, dz = (dock.z - z) / size, c = Math.cos(yaw), q = Math.sin(yaw); return [dx * c - dz * q, dx * q + dz * c, dock.yaw - yaw, dock.wide]; })(), own = [...foot]; if (cut) for (const m of back.children) own.push(m.geometry = notch(m.geometry, cut)); group.add(back);
     const moss = tier === 'low' ? null : make('ls_growth', S, { key }); if (moss) { for (const m of moss.children) { own.push(m.geometry = grown(m.geometry, cut, key === 'fair')); settle(m.geometry); } group.add(moss); }
     look.sink?.(LOW); // the sea of clouds lies lower, so its face and its legs show; its paws tread on the clouds
-    if (key === 'bellwater') { const l = fringe([[0, 0.5], ...(cut ? [[Math.atan2(cut[1] / 55, cut[0] / 75), 0.35]] : [])], tier === 'low' ? 70 : 130), m = wood(THREE, pieces.parts('ls_crown')[0].geometry, worn('scute', key), l), t = tufts(THREE, look), e = wood(THREE, t.geometry, t.material, [...l, ...bushes(back.children.map(m => m.geometry), tier === 'low' ? 90 : 150)]); e.name = 'tufts'; group.add(m, e); own.push(m, e, t); } // low groves on the rim
+    if (key === 'bellwater') { const l = fringe([[0, 0.5], ...(cut ? [[Math.atan2(cut[1] / 55, cut[0] / 75), 0.35]] : [])], tier === 'low' ? 70 : 130), t = tufts(THREE, look, tier === 'low' ? 9 : 13), w = [...quarters(THREE, pieces.parts('ls_crown')[0].geometry, worn('scute', key), l, 'crowns'), ...quarters(THREE, t.geometry, t.material, [...l, ...bushes(back.children.map(m => m.geometry), tier === 'low' ? 90 : 150)], 'tufts')]; group.add(...w); own.push(...w, t); } // low groves on the rim
     const body = B.make({ level: B.level, veil: coated(deep, key), puffs: true, seed: key.length || 3 }), rest = body.meshes.slice(1), birds = tier === 'low' ? null : flock(THREE, look, deep); group.add(body.group); if (birds) group.add(birds.mesh);
     return add({ group, body, head: body.head, legs: body.legs, dispose() { body.dispose(); birds?.dispose(); look.sink?.(0); for (const g of own) g.dispose(); }, look: body.look, get gaze() { return body.gaze; }, close: body.close, open: body.open, get calling() { return body.calling; },
       update(dt, t, me) { body.update(dt, t, me); birds?.update(t); const v = body.head.visible; for (const m of rest) if (m.name !== 'lt_limbs') m.visible = v; } }); // the castle hides the head behind its walls: its hair and eyes go with it

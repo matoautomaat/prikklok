@@ -10,7 +10,7 @@ export function leaves(size = N, many = 760, seed = 7) { // -> brightness 0..255
   let m = 0; for (const v of l) m += v; m /= l.length; return Uint8Array.from(l, v => Math.max(0, Math.min(255, 128 * v / m)));
 }
 // the top of the bank, where you walk: green all over. The sheet has bare stone there, brown squares from close by, and one plate beside the next has another green: a straight seam
-export const BANK = 'float bk = smoothstep( -1.6, -0.6, vLeaf.y ); lb = mix( lb, vec3( 0.075, 0.165, 0.045 ), bk * 0.8 ); lk = max( lk, bk * ( 1.0 - smoothstep( 40.0, 90.0, length( vViewPosition ) ) ) );';
+export const BANK = 'float bk = smoothstep( -1.6, -0.6, vLeaf.y ); lb = mix( lb, vec3( 0.075, 0.165, 0.045 ), bk * 0.93 ); lk = max( lk, bk * ( 1.0 - smoothstep( 40.0, 90.0, length( vViewPosition ) ) ) );';
 export function leafy(THREE, m) {
   if (!tile) { const g = leaves(), d = new Uint8Array(N * N * 4); g.forEach((v, i) => { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }); tile = new THREE.DataTexture(d, N, N); tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.magFilter = THREE.LinearFilter; tile.minFilter = THREE.LinearMipmapLinearFilter; tile.generateMipmaps = true; tile.needsUpdate = true; }
   const f = m.onBeforeCompile, q = m.customProgramCacheKey, leaf = { value: tile };
@@ -37,7 +37,7 @@ export function bunch(size = 128, many = 30, seed = 11) { // one bunch: RGBA, cl
 export function tufts(THREE, look, per = 13) {
   const map = new THREE.DataTexture(bunch(), 128, 128); map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.needsUpdate = true;
   const P = [], N = [], U = [], I = []; for (let n = 0; n < per; n++) { const up = 0.10 + 0.86 * (n + 0.5) / per, a = n * 2.399, w = Math.sqrt(1 - up * up), o = [w * Math.cos(a), up, w * Math.sin(a)], t = [-Math.sin(a), 0, Math.cos(a)], h = [-up * Math.cos(a) * 0.55 + o[0] * 0.75, w * 0.55 + up * 0.75, -up * Math.sin(a) * 0.55 + o[2] * 0.75], k = 0.030 + 0.010 * ((n * 7) % 5) / 4, c = [o[0] * 0.108, 0.004 + up * 0.084, o[2] * 0.104], b = P.length / 3; // from a point just inside the crown outwards
-    for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(...c.map((v, i) => v + t[i] * x * k * 0.8 + h[i] * (y * 1.7 - 0.45) * k)); N.push(...o); U.push(x / 2 + 0.5, y); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+    for (const [x, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(...c.map((v, i) => v + t[i] * x * k * 0.8 + h[i] * (y * 1.9 - 0.8) * k)); N.push(...o); U.push(x / 2 + 0.5, y); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
   const m = look.toon({ kind: 'leaf', map, alphaTest: 0.45, side: THREE.DoubleSide, sway: 0 }); return { geometry: g, material: m, dispose() { g.dispose(); map.dispose(); } };
 }
