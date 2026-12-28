@@ -68,3 +68,8 @@ test('but who was fought and still stands stays, and so do those that stood by w
   P = page(five()); P.run(20); l = P.at(); P.W.hold(l[0].wild.id); P.fell(l.slice(0, 1)); P.run(8); assert.equal(P.at().length, 4); P.W.dispose();
   P = page(five()); P.run(20); l = P.at(); P.fell(l.slice(0, 4)); P.run(8); assert.equal(P.at().length, 1, 'alone: it is on your own page, so it can be fought'); P.W.dispose();
 });
+test('every 90 seconds another group: never two of them in one yard, the one you stand before stays a while, and the next one does come', () => {
+  const life = o => o.wild.id.split('.').slice(-2).join();
+  for (const d of [9, 20]) for (let k = 0; k < 6; k++) { const P = page(T0 + k * 977000), been = new Set(), up = () => [...P.W.list.values()].filter(o => o.B); P.go(d); P.run(20); let left = Infinity; const first = life(P.at()[0]), until = P.at()[0].wild.until;
+    P.run(400, () => { const l = new Set(up().map(life)); assert.ok(l.size < 2, `${d} m: ${[...l]} stand there together`); for (const v of l) been.add(v); if (left === Infinity && !P.at().some(o => life(o) === first)) left = P.now; }); assert.ok(left - until > 50000 && left - until < 60000, `it left after ${(left - until) / 1000} s`); assert.ok(been.size >= 3, [...been].join(' ')); P.W.dispose(); }
+});
