@@ -51,14 +51,14 @@ def scene():
     for m, v in ((26, .30), (33, .16)): O.play('ContrabassSusVB', m, PAD + t['shadow'], 3.6, v, 0, .5, 1.2, .8, dark=1100)
     O.play('ViolinEnsTrem', 63, PAD + t['shadow'] + .8, 2.8, .035, -.4, .6, 1.4, .5); O.play('ViolinEnsTrem', 62, PAD + t['shadow'] + 1.2, 2.4, .035, .4, .6, 1.4, .5)
     # the memory: warm, right, and nobody makes a sound
-    e = t['pull']; waltz(SONG, t['party'] + .1, K_BEAT, 0, .30, 0, e); bars = int((e - t['party']) / (3 * K_BEAT)) + 1
+    e = t['pull']; twelve = t['strokes'] + 11 * t['beat']; waltz(SONG, t['party'] + .1, K_BEAT, 0, .30, 0, twelve); bars = int((e - t['party']) / (3 * K_BEAT)) + 1
     for b in range(bars):
         s = PAD + t['party'] + .1 + b * 3 * K_BEAT; root, ch = CS[b % len(CS)][0], CS[b % len(CS)][1]
-        if s + 1.8 < PAD + e: O.play('CelloEnsSusVib-Quiet', 62 + root - 24 if root > 0 else 62 + root - 12, s, 1.9, .10, .2, .4, .5, .5); [O.play('ViolaEnsSusVib-Quiet', 62 + n % 12 - 12, s, 1.9, .05, -.2, .4, .6, .5) for n in ch]
+        if s + 1.8 < PAD + twelve + .1: O.play('CelloEnsSusVib-Quiet', 62 + root - 24 if root > 0 else 62 + root - 12, s, 1.9, .10, .2, .4, .5, .5); [O.play('ViolaEnsSusVib-Quiet', 62 + n % 12 - 12, s, 1.9, .05, -.2, .4, .6, .5) for n in ch]
     for i in range(12):
         s = t['strokes'] + i * t['beat']
         nat('tower', s, .12 + .014 * i, 0, .5, rate=.84)
-    for i in range(6): glide('SViolinVib-Quiet', 74 + i * 1.7, t['strokes'] + 1.2 + .8 * i, e - .03 - t['strokes'] - 1.2 - .8 * i, 86 + i * .9, .022, -.6 + .24 * i, .4, .8, .02, 2.2)  # a thread from every hat to her finger
+    for i in range(6): glide('SViolinVib-Quiet', 74 + i * 1.7, t['strokes'] + 1.2 + .8 * i, twelve + .04 - t['strokes'] - 1.2 - .8 * i, 86 + i * .9, .022, -.6 + .24 * i, .4, .8, .02, 2.2)  # a thread from every hat to her finger
     nat('snap', e, .34, 0, .35); O.play('ContrabassPizz', 26, PAD + e, 1.4, .5, 0, .4); nat('puff', e + .06, .16, .1, .5, rate=.6)
     # sewn shut; the clock gets a thirteenth hour; from here the box is slow and a quarter tone too low
     for i in range(5): stitch(t['sew'] + .34 * i, .30, -.5 + .25 * i, .26)
@@ -70,7 +70,7 @@ def scene():
     a, b = t['smile']; n = 11
     for i in range(n): stitch(a + (b - a) * (i / (n - 1)) ** .78, .30 + .02 * i, -.55 + 1.1 * i / (n - 1), .3 - .012 * i)
     glide('CelloEnsSusVib-Quiet', 38, a, t['thread'] - a, 39.5, .13, 0, .5, 2, .2)
-    for i in range(6): stitch(t['card'] + .15 * i, .22, .2, .13)
+    for i in range(10): stitch(t['card'] + .08 + .1 * i, .20, -.3 + .07 * i, .09)  # YOU, and the same word in Chinese
     # the thread out of your chest: your heart, one string pulled higher and higher
     d = last4[-1] + .12 - t['thread']; glide('SViolinVib', 62, t['thread'], d, 81, .11, 0, .35, .5, .04, 1.7); glide('ViolaEnsSusVib-Quiet', 50, t['thread'], d, 56, .10, -.3, .35, .8, .04, 1.4); nat('squeak', last4[-1] - 1.7, .05, 0, .2, H, cut=(.5, 2.2), fade=(.8, .05), high=1800, rate=1.4)
     s = t['thread'] + .2; g = .95
@@ -94,8 +94,9 @@ def scene():
     # the hat; nothing; the hat again; twelve people breathe
     q = tt(.18); s = t['hatfall']; H.put(np.sin(2 * np.pi * 150 * q) * np.exp(-q / .03) + .5 * filt(r.standard_normal(len(q)), 'band', (500, 3000)) * np.exp(-q / .02), PAD + s, .15, -.1, .5); H.put(filt(r.standard_normal(len(q)), 'band', (600, 3500)) * np.exp(-q / .014), PAD + s + .27, .07, 0, .5)
     nat('drag', t['boot'] - .7, .10, .1, .2, H, cut=(.4, 1.1), fade=(.1, .2), high=500); H.put(np.sin(2 * np.pi * 180 * q) * np.exp(-q / .02), PAD + t['boot'], .12, .15, .3)
-    for i in range(5): stitch(t['boot'] + .35 + .13 * i, .13, -.6 + .3 * i, .12)
+    for i in range(5): stitch(t['open'] + .125 * i, .13, -.6 + .3 * i, .12)
     for i, (n, rt) in enumerate((('in1', 1), ('in2', .9), ('in3', 1), ('in1', .84), ('in2', 1.08), ('in3', .86), ('in1', 1.14), ('in2', .8), ('in3', 1.12), ('in1', .93), ('in2', .97), ('in3', .93))): nat(n, t['breath'] + (0 if i == 0 else r.uniform(.03, .24)), .16, -.85 + 1.7 * i / 11, .35, fade=(.12, .25), rate=rt)
+    for i in range(4): nat('drag', t['window'] + .3 + .14 * i, .035, -.5 + .33 * i, .3, cut=(.4 + .4 * i, .8 + .4 * i), fade=(.12, .25), high=700)  # the hats slip off
     # the threads leave through the window, and outside it gets light
     w = t['window']
     for i, n in enumerate((0, 4, 7, 9, 12, 16, 19, 21, 24, 28)): O.play('Harp', 62 + n - 12, PAD + w + .19 * i, 2.2, .14, -.5 + .1 * i, .6, rel=1.2)
@@ -109,11 +110,12 @@ def scene():
         for p, d, n in bar: Q.play('CelloEnsSusVib-Quiet', 62 + n, s + p * .52, d * .52 + .1, .3, 0, 0, .09, .12); Q.play('ViolaEnsSusVib-Quiet', 74 + n, s + p * .52, d * .52 + .1, .09, 0, 0, .09, .12)
         s += 3 * .52
     x = Q.dry; y = filt(x, 'low', 620) + 2 * filt(x, 'band', (700, 1500)) + 1.6 * filt(x, 'band', (1500, 3500)); O.put(y, 0, .55, 0, .45)
-    for s in t['teller']: prick(s, .05 if s < t['needle'] else .075)
+    for s in t['teller']:
+        if not twelve < s < e: prick(s, .05 if s < t['needle'] else .075)
 
 
 def cut_to_dark(x):  # nothing at all, and the last cut
-    u = np.arange(x.shape[1]) / SR - PAD; a, b = Z['candles'][-1] + .06, Z['chairs'][0] - .004; f = np.clip((a - u) / .16, 0, 1) ** 1.5; x = x * np.where((u > a - .16) & (u < b), f, 1); h = Z['hatfall'] - .22; x = x * np.where((u > h) & (u < Z['hatfall'] - .003), np.clip((h + .06 - u) / .06, 0, 1), 1)
+    u = np.arange(x.shape[1]) / SR - PAD; a, b = Z['candles'][-1] + .06, Z['chairs'][0] - .004; f = np.clip((a - u) / .16, 0, 1) ** 1.5; x = x * np.where((u > a - .16) & (u < b), f, 1); p = Z['strokes'] + 11 * Z['beat']; x = x * np.where((u > p + .2) & (u < Z['pull'] - .003), np.clip((p + .5 - u) / .3, 0, 1) ** 1.5, 1); h = Z['hatfall'] - .22; x = x * np.where((u > h) & (u < Z['hatfall'] - .003), np.clip((h + .06 - u) / .06, 0, 1), 1)
     return x * np.clip((END + .05 - u) / .05, 0, 1)
 
 
