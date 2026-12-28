@@ -3,6 +3,7 @@
 // from here through `lair`, the same way as on the dark mountain (echo/peak.js). main.js calls this as echo/resto.js.
 // Kept in save.told: bw.lift (the chime has rung), bw.bell, bw.tracks (heard and seen once), bw.won (the ways home were told).
 import { AGAIN } from '../combat/lair.js'; // seconds until a beaten one is there again
+import { restOf } from '../combat/giant_rest.js';
 import { BELLS, GROVE, LIFT, POOL, STAG, TRACKS } from '../places/bellwater.js';
 import { build } from './bellwater/build.js';
 import { createBells } from './beasts/bellhart_bells.js';
@@ -19,7 +20,7 @@ const { PI, sin, cos, hypot, atan2, min, max, abs, random } = Math, ID = 'bellha
 export function createBellwater(X) {
   const { C, w, p, ui, t, save, store } = X, me = X.me, g = C.guards[0], told = k => !!save.told('bw.' + k), tell = k => save.tell('bw.' + k), crowd = () => X.crowd?.() || X.beasts || null, clock = () => performance.now() / 1000;
   const L = build({ C, w }), play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.('check', o)), at = (vol, reach = 60) => ({ vol, at: [STAG.x, BELLS + 6, STAG.z], reach });
-  let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = 0, state = 'wait', look = 0, F = null, crew = [], heard = false, call = null, birds = 0, ringing = 6;
+  let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = restOf(ID, store?.now?.() ?? Date.now()), state = 'wait', look = 0, F = null, crew = [], heard = false, call = null, birds = 0, ringing = 6;
   C.risen = told('lift'); C.late?.(); // SPIRE: its road, now that the picture is there
   // ------------------------------------------------------------ the stag: only there when you are not far, so its pack is fetched on the way up
   let plain = null; const turtle = carrier(w);

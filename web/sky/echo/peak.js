@@ -10,6 +10,7 @@ import { FORE, overGulf } from '../places/peak_road.js';
 import { createRock } from './peak_rock.js';
 import { createGiants, freeEye } from './giants.js';
 import { AGAIN, inItsPlace } from '../combat/lair.js';
+import { restOf } from '../combat/giant_rest.js';
 import { createBack } from './peak_back.js';
 import { createShown } from './peak_story.js'; // STORY FORM
 
@@ -29,7 +30,7 @@ export function createPeak(X) {
   // the giants themselves (giants.js): a figure only near its lair, so its pack is fetched only then. seen: the first sight has been played
   const seen = id => bowed(id) || told('f.' + id), rests = id => !!LAIR.enters?.(id) && !!LAIR.realtime?.(id) /* ENTRANCE: no film of its own for the first time */, GI = createGiants({ C, w, me, rests: id => rests(id), get sound() { return X.sound; }, crowd, bowed, met: seen, film: (sec, e, l) => shot(sec, freeEye(C, [me.x, me.y + 1.3, me.z], e), l), shake: k => { shake = max(shake, k); }, from: g => (hypot(me.x - g.x, me.z - g.z) > 9 ? { x: me.x, y: me.y, z: me.z } : null) }), LAIR_OF = { krakel: 'krakel', diepbek: 'lake', holle: 'holle' }, HALL = { krakel: 'den', holle: 'stairs' };
   const FIVE = C.guards.filter(g => !g.wild); // THE EMPRESS is out here too, but she is none of the five: echo/peak_terrace.js
-  const figure = {}, when = {}, out = {}; /* out: beaten once more, gone for a while (AGAIN) */ let playing = null, calling = null, alone = null, heard = null, peace = 0; // playing: the giant that has the picture now
+  const figure = {}, when = {}, out = {}; /* out: beaten once more, gone for a while (AGAIN) */ for (const g of FIVE) if (state()[g.id]?.n > 1 /* the first time it bows and stays */) out[g.id] = restOf(g.id, store?.now?.() ?? Date.now()); let playing = null, calling = null, alone = null, heard = null, peace = 0; // playing: the giant that has the picture now
   function giants(dt) {
     for (const g of FIVE) {
       const d = dist(g.x, g.y, g.z), own = LAIR_OF[g.id], on = own ? room === own || room === HALL[g.id] && (g.id !== 'holle' || Q.opened) : !room && d < 52, f = figure[g.id] ||= { off: 0 };
@@ -69,7 +70,7 @@ export function createPeak(X) {
       Promise.resolve(store?.do?.('lair', { id })).then(() => { q.ok = true; }, () => { q.ok = false; }).finally(() => { q.on = false; }); return q.ok;
     },
     notice(id) { const o = GI.at(id), B = o?.B; if (!B) return; B.lookAt(me.x, me.y + 1.3, me.z); B.do('roar'); B.glow(0.5); play('growl', { vol: 0.9, at: [o.x, o.y + 3, o.z], reach: 20 }); shake = max(shake, 0.35); },
-    calm(id) { if (playing !== id) GI.settle(id); },
+    calm(id) { if (playing !== id) GI.settle(id); }, free: () => false,
     take(id) { const o = GI.at(id); tell('f.' + id); lent.delete(id); delete out[id]; playing = id; near = null; o.state = 'away'; return o.B; },
     back(id) { if (playing === id) playing = null; const o = GI.at(id); if (o && !gone) { o.state = 'idle'; GI.settle(id); } },
     async won(id, r) {
@@ -85,7 +86,7 @@ export function createPeak(X) {
   let yard = null, asking = false; const west = dt => { if (!yard && !asking && !room && me.y < 12 && hypot(me.x - YARD.x, me.z - YARD.z) < 80) { asking = true; import('./peak_yard.js').then(m => { if (!gone) yard = m.createYard(X, { tell, told, play }); }).catch(() => { later(8, () => { asking = false; }); }); } yard?.update(dt, room); road_(dt); R?.away.update(me.x, dt); };
   let road2 = null, asked = false; const road_ = dt => { if (!road2 && !asked && !room && me.y < 12 && (me.x < -84 || hypot(me.x - FORE.x, me.z - FORE.z) < 58)) { asked = true; import('./peak_road.js').then(m => { if (!gone) road2 = m.createRoad(X, { tell, told, play, ride: q => ride(q), yard: () => yard }); }).catch(() => { later(8, () => { asked = false; }); }); } road2?.update(dt, room); }; // THE LONG ROAD, and the Horned Gate at its beginning
   const OUT = { empress: () => terrace, ashyoke: () => yard }; // who lives out here; the service remembers one lair at a time: asking for one forgets the others
-  for (const f of ['lend', 'lent', 'body', 'awake', 'fresh', 'heard', 'notice', 'calm', 'take', 'back', 'won']) { const own = LAIR[f]; LAIR[f] = (id, ...a) => { if (f === 'heard') { for (const k in OUT) if (k !== id) OUT[k]()?.lair.forget(); if (OUT[id]) for (const k in calls) calls[k].at = -1e9, calls[k].ok = false; } return OUT[id] ? OUT[id]()?.lair[f]?.(...a) ?? null : own.call(LAIR, id, ...a); }; }
+  for (const f of ['lend', 'lent', 'body', 'awake', 'fresh', 'heard', 'notice', 'calm', 'take', 'back', 'won', 'free']) { const own = LAIR[f]; LAIR[f] = (id, ...a) => { if (f === 'heard') { for (const k in OUT) if (k !== id) OUT[k]()?.lair.forget(); if (OUT[id]) for (const k in calls) calls[k].at = -1e9, calls[k].ok = false; } return OUT[id] ? OUT[id]()?.lair[f]?.(...a) ?? null : own.call(LAIR, id, ...a); }; }
   const later = (s, f) => nap(s).then(() => { if (!gone) f(); });
   const ROOM_AT = Object.fromEntries(FIVE.map(g => [g.id, g.id === 'diepbek' ? [Q.isle.x, Q.isle.z] : [(g.x + g.stand.x) / 2, (g.z + g.stand.z) / 2]]));
 
