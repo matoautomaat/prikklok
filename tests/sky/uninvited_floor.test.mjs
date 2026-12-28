@@ -37,11 +37,19 @@ test('she never stands in the chair: beaten in the middle, it comes up behind he
   const q = make(); q.run(1); q.begin(); q.R.lair.take('uninvited'); q.B.place(g.x + .5, 74, g.z, 0); q.R.lair.won('uninvited'); q.step(STEP.chair); q.run(5); const c = q.R.chair; assert.equal(c.up, 1); assert.ok(Math.hypot(c.at.x - q.B.root.position.x, c.at.z - q.B.root.position.z) > 3);
 });
 test('a win the service did not count: after a while she mends again', () => { const q = make(); q.run(1); q.begin(); q.R.lair.take('uninvited'); q.R.lair.won('uninvited'); q.run(10); assert.equal(q.B.what, 'repose'); });
+test('a friend was first, just as you stepped closer: it ends at once and says nothing of a lost line', () => { const q = make({ answers: false }); q.run(1); q.begin(); q.R.lair.lend('uninvited', true); q.run(1); assert.deepEqual(q.out, ['lost']); q.run(20); assert.ok(!q.said.includes('say.offline')); assert.equal(q.R.lair.take('uninvited'), q.B, 'and you can still join him'); });
 test('no line: it says so after a while and the button comes back', () => { const q = make({ answers: false }); q.run(1); q.begin(); q.run(15); assert.deepEqual(q.out, ['lost']); assert.ok(q.said.includes('say.offline')); });
 test('you see her fall and hear what she asks: the chair never stands between your eyes and her, and you do not wake up before she has spoken', () => {
   const q = make(); q.K.w.camera = { position: { x: g.x, y: 77, z: g.z + 9 } }; q.run(1); q.begin(); q.R.lair.take('uninvited'); const foe = { boss: 'uninvited', phase: 3, hp: 50 }; q.K.X.parts.combat = { tale: { F: { primary: foe } } };
   q.B.place(g.x, 74, g.z - 5, 0); q.run(3); assert.equal(q.R.chair.up, 1); assert.equal(q.R.chair.at.z, g.z); // in the middle, in front of her
   foe.hp = 0; q.run(4); const c = q.R.chair; assert.equal(c.up, 1); assert.ok(c.at.z < g.z - 5 - 3); // behind her now
   q.R.lair.won('uninvited'); q.step(STEP.chair); q.run(3); assert.ok(q.R.stays); assert.ok(c.at.z < g.z - 8); q.run(3); assert.ok(!q.R.stays);
+});
+test('wherever you stand when she falls, and when you walk round her after it: no part of the chair is before her', () => {
+  const free = (q, w, why) => { const V = w.position, P = q.B.root.position, c = q.R.chair, l = Math.hypot(P.x - V.x, P.z - V.z), x = c.at.x - V.x, z = c.at.z - V.z, along = (x * (P.x - V.x) + z * (P.z - V.z)) / l, side = Math.abs(x * (P.z - V.z) - z * (P.x - V.x)) / l; assert.ok(c.up === 0 || along > l || (side - 2) / along > 2.5 / l, why + ' ' + [along, side, l, c.up].map(n => n.toFixed(1))); };
+  for (let i = 0; i < 16; i++) for (const far of [3, 6, 9]) {
+    const q = make(), a = i * Math.PI / 8, x = g.x + Math.sin(a) * far, z = g.z + Math.cos(a) * far, at = b => ({ position: { x: x + Math.sin(b) * 9, y: 77, z: z + Math.cos(b) * 9 } });
+    for (let k = 0; k < 6; k++) { if (k) { q.K.w.camera = at(k * 1.1); q.run(3); free(q, q.K.w.camera, 'walks ' + [i, far, k]); continue; } q.K.w.camera = at(0); q.run(1); q.begin(); q.R.lair.take('uninvited'); const foe = { boss: 'uninvited', phase: 3, hp: 50 }; q.K.X.parts.combat = { tale: { F: { primary: foe } } }; q.B.place(x, 74, z, 0); q.run(3); foe.hp = 0; q.run(3); free(q, q.K.w.camera, 'falls ' + [i, far]); q.R.lair.won('uninvited'); q.step(STEP.chair); }
+  }
 });
 test('a friend fights her: nothing begins here, you join in', () => { const q = make(); q.run(1); assert.ok(!q.R.taken); q.R.lair.lend('uninvited', true); assert.ok(q.R.taken && q.R.lair.lent()); q.run(1); assert.ok(!q.B.root.visible); q.R.lair.lend('uninvited', false); q.run(1); assert.ok(!q.R.taken && q.B.root.visible); /* he is done or went away: she is yours again */ });

@@ -13,7 +13,8 @@ import { createFolk } from '../folk.js';
 import { MOVES } from '../folk_moves.js';
 import '../tales/looks.js';
 import { createSong } from './song.js';
-import { TURN, END, CUTS, lineAt } from './wood_cuts.js';
+import { TURN, END, CUTS } from './wood_cuts.js';
+import { lineAt } from './words.js'; // the words as they are sung in the recording
 import { WORDS } from './texts.js';
 export const SAID = [70.4, 74.2]; // the last words, when the song has ended
 export { TURN, END };
@@ -37,12 +38,12 @@ export function create(K) {
   function real(T) { const y = K.ground(you.x, you.z), g = ease(clamp((T - TURN) / 8.4)), h = 1 - (1 - g) ** 1.4; HOME.e.y = y + 2.86; HOME.l.y = y + 1.35; a.lerpVectors(FROM.e, HOME.e, g); a.y += 1.6 * Math.sin(g * Math.PI); b.lerpVectors(FROM.l, HOME.l, h); cam.position.copy(a); cam.fov = mix(50, own?.fov || 50, g); cam.near = own?.near || .1; cam.updateProjectionMatrix(); cam.up.set(0, 1, 0); cam.lookAt(b); cam.updateMatrixWorld(true); }
   function wake(k) { const f = K.part('forest'); if (f && k !== awake) { awake = k; f?.setAwake(k); } }
   function pose(t) { T = clamp(t, 0, END); if (!F || !kit.land) return; hold(); stage = T < TURN; wake(T < .3 ? 0 : T < TURN - .15 ? .0001 : 1); /* planted while the picture is still black, awake in the white moment: nobody sees the land in between, and it costs nothing in the shots */ if (stage) { lens.aspect = cam.aspect; L?.hide(); F.pose(T, lens); } else real(T); if (!box) return;
-    const h = K.still ? 0 : 1 - ease((T - TURN) / .75), k = Math.max(1 - clamp(T / 1.1), K.still ? F.dip(T) : 0); box.h.style.opacity = stage ? (K.still ? 0 : ease((T - TURN + .2) / .2)) : h; /* small dark things vanish in the white too */ box.k.style.opacity = Math.max(k, out ? clamp(out / .35) : 0); const l = T > SAID[0] ? [SAID[0], SAID[1], WORDS.awake[1], WORDS.awake[0]] : lineAt(T); if (l && box.said !== l[2]) { box.said = l[2]; box.zh.textContent = l[2]; box.en.textContent = l[3]; } box.p.style.opacity = l ? clamp((T - l[0] + .1) / .4) * clamp((l[1] - T) / .4) : 0; }
+    const h = K.still ? 0 : 1 - ease((T - TURN) / .75), k = Math.max(1 - clamp(T / 1.1), K.still ? F.dip(T) : 0); box.h.style.opacity = stage ? (K.still ? 0 : ease((T - TURN + .2) / .2)) : h; /* small dark things vanish in the white too */ box.k.style.opacity = Math.max(k, out ? clamp(out / .35) : 0); const l = T > SAID[0] ? [SAID[0], SAID[1], WORDS.awake[1], '', WORDS.awake[0]] : lineAt(T); if (l && box.said !== l[2]) { box.said = l[2]; box.zh.textContent = l[2]; box.en.textContent = l[4]; } box.p.style.opacity = l ? clamp((T - l[0] + .1) / .4) * clamp((l[1] - T) / .4) : 0; }
   function skip() { if (on && !out) out = 1e-6; }
   function finish(how) { if (!on) return; on = false; if (how === 'skip') mine ? song?.stop(.5) : K.part('sound')?.waltz(false); raise(how === 'skip'); wake(1); release(); const f = done; done = null; f?.(how); }
   return {
     ready, pose, F, get T() { return T; }, get on() { return on; },
-    play(f) { if (on) return; if (!kit.land) return f?.('end'); /* the pictures did not come: the story goes on */ on = true; done = f; T = out = 0; awake = -1; curtain(); wake(0); mine ? song.play() : K.part('sound').waltz(true); },
+    play(f, { from = 0 } = {}) { if (on) return; if (!kit.land) return f?.('end'); /* the pictures did not come: the story goes on */ on = true; done = f; T = from; out = 0; awake = -1; curtain(); wake(0); mine ? song.play({ from }) : K.part('sound').waltz(true, { from }); },
     stop() { finish('skip'); },
     update(dt) { if (queue.length && !gone) return build(); if (!on) return; const n = Math.min(dt, .1), s = song.T; T += n; T += Math.abs(s - T) > .3 ? s - T : (s - T) * .12; /* smooth between two readings of the sound clock */ if (out) { out += n; if (out > .42) return finish('skip'); } if (T >= END) finish('end'); },
     late() { if (on) pose(T); },

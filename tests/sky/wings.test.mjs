@@ -100,3 +100,10 @@ test('her story taken away on the service: the moment of her wings comes once mo
   tales = own; s = await page(); assert.equal(await cards(s), 1, 'earned again: the card'); assert.equal(await cards(s), 0, 'once'); assert.ok(save.told('wing.ice')); s.close();
 });
 test('the page listens before the first answer of the service', () => { const m = at('main.js'); assert.ok(m.indexOf('wingsAgain(save, s, what.answer)') > 0 && m.indexOf('wingsAgain(save, s, what.answer)') < m.indexOf('store.open()')); });
+test('her wings and `Quest complete` never lie on top of each other: each waits for the other', async () => {
+  const { createMoment } = await import('../../web/sky/wings/moment.js'), made = [], doc = globalThis.document, el = () => ({ className: '', style: {}, classList: { add() {}, remove() {}, toggle() {} }, append() {}, remove() {}, addEventListener() {}, querySelector: () => el(), querySelectorAll: () => [], setAttribute() {}, textContent: '', innerHTML: '' });
+  globalThis.document = { createElement: () => { const e = el(); made.push(e); return e; }, head: el(), body: el() }; globalThis.requestAnimationFrame = f => f();
+  try { const parts = { quest: { card: true } }, M = createMoment({ store: { state: { tales: { snow: { n: 1 } } } }, save: { told: () => false, tell() {}, look: {} }, w: { people: { dress() {} }, fx: {} }, you: { root: { position: { x: 0, y: 0, z: 0 } }, wings: {} }, ui: { say() {} }, root: el(), p: {}, lang: 'en', quiet: () => true, parts, audio: {} }), cards = () => made.filter(e => e.className === 'wg-card').length, run = async n => { for (let i = 0; i < n; i++) { M.look(1.2); await new Promise(r => setTimeout(r)); } };
+    await run(6); assert.equal(cards(), 0); assert.ok(!M.on); parts.quest.card = false; await run(4); assert.ok(M.on || cards() > 0, 'then it comes'); M.dispose(); } finally { globalThis.document = doc; delete globalThis.requestAnimationFrame; }
+  assert.match(at('main.js').split('\n').find(l => l.includes("need_('quest'")), /calm: \(\) => [^,]*!parts\.gift\?\.on/);
+});
