@@ -15,6 +15,6 @@ test('the time a coming world may hold a blow begins when the fight is there, no
   assert.match(code, /if \(fight\) G\.armed \|\|= performance\.now\(\); return fight;/); assert.match(code, /settled = \(\) => G\.armed \? [^:]*G\.armed > 3000 :/);
 });
 test('who walks with you is there first: before all other living parts, after the fight, and only when somebody walks with you', () => {
-  const walkers = at('await walkers; if (closed) return;'), her = at("if (store.state.tales?.guest) for (const k of ['guest', 'carry']) { await living_(k); if (closed) return; }"), pack = at("await living_('pack')"), rest = at('for (const k of Object.keys(FILES))'), fight = at("if (early) { await living_('wild')");
-  assert.ok(fight < walkers && walkers < her && her < pack && her < rest); assert.match(code, /guest: \[?['"(]/); assert.match(code, /carry: \[?['"(]/);
+  const walkers = at('await walkers; if (closed) return;'), her = at("for (const k of [ice && 'snow', (ice || T?.guest) && 'guest', (ice || T?.guest) && 'carry']) if (k) { await living_(k); if (closed) return; }"), pack = at("await living_('pack')"), rest = at('for (const k of Object.keys(FILES))'), fight = at("if (early) { await living_('wild')");
+  assert.ok(fight < walkers && walkers < her && her < pack && her < rest); assert.ok(code.includes('ice = T?.snow?.e === 1 || T?.snow?.b === 1'), 'the girl you freed and the snowman, while they follow you'); assert.match(code, /snow: \[?['"(]/); assert.match(code, /guest: \[?['"(]/); assert.match(code, /carry: \[?['"(]/);
 });

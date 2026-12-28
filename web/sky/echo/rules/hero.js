@@ -38,7 +38,7 @@ const BASES = {
   staff: ['Staff', '法杖', { elemental: 0.1, cdr: 0.025 }],
   bow: ['Bow', '长弓', { crit: 0.07 }],
   hammer: ['Hammer', '战锤', { attack: 0.12, staggerResist: 0.1, attackSpeed: -0.06 }],
-  gauntlets: ['Fists', '拳套', { crit: 0.05, attackSpeed: 0.06 }],
+  gauntlets: ['Fists', '拳套', { attack: 0.14, crit: 0.05, attackSpeed: 0.06 }], // close by and without a shield: it held out by winning life back, now it wins sooner
   book: ['Spellbook', '魔典', { cdr: 0.08, elemental: 0.04 }],
   wand: ['Wand', '魔杖', { elemental: 0.05, attackSpeed: 0.03 }], // combat/rt_wand.js
   offhand: ['Shield', '盾', { defence: 0.05 }],

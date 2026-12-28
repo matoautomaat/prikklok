@@ -92,7 +92,14 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
     if (!v && pause > 0) dodge.animate?.([{ filter: 'brightness(1.9)', scale: settings.reduced ? '1' : '1.12' }, { filter: 'brightness(1)', scale: '1' }], 260); // you can again
     pause = v; dodge.classList.toggle('is-wait', v > 0); dodge.classList.toggle('has-ring', v > 0); dodge.style.setProperty('--ring', 100 - v);
   }
+  // Saving the battery: star and glow go along with the picture of the game (30 a second) and not with the glass (60), so the glass rests in between. They look the same.
+  let lit = 0; const MOVES = ['rt-walk', 'rt-burn3', 'rt-told'];
+  function along() {
+    const now = performance.now(), d = Math.min(100, lit ? now - lit : 0); lit = now; if (!root.classList.contains('is-saving') || !box.getAnimations) return;
+    for (const a of box.getAnimations({ subtree: true })) if (MOVES.includes(a.animationName) && a.playState === 'paused') a.currentTime = (a.currentTime || 0) + d;
+  }
   function update(F, events) {
+    along();
     rests(pauseOf(F));
     ids.forEach((id, i) => {
       const b = spells[i], q = stateOf(F, id), full = !q.shut && (q.full >= 1 || q.held);
