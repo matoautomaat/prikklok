@@ -73,3 +73,11 @@ test('every 90 seconds another group: never two of them in one yard, the one you
   for (const d of [9, 20]) for (let k = 0; k < 6; k++) { const P = page(T0 + k * 977000), been = new Set(), up = () => [...P.W.list.values()].filter(o => o.B); P.go(d); P.run(20); let left = Infinity; const first = life(P.at()[0]), until = P.at()[0].wild.until;
     P.run(400, () => { const l = new Set(up().map(life)); assert.ok(l.size < 2, `${d} m: ${[...l]} stand there together`); for (const v of l) been.add(v); if (left === Infinity && !P.at().some(o => life(o) === first)) left = P.now; }); assert.ok(left - until > 50000 && left - until < 60000, `it left after ${(left - until) / 1000} s`); assert.ok(been.size >= 3, [...been].join(' ')); P.W.dispose(); }
 });
+test('with a friend: also never two groups in one yard, both of you get the next one, and one that he fights or won keeps nobody out for ever', () => {
+  const life = o => o.wild.id.split('.').slice(-2).join(), up = P => [...P.W.list.values()].filter(o => o.B && o.fade > 0);
+  for (const what of ['nothing', 'lost', 'fights', 'won']) for (let k = 0; k < 4; k++) { const P = page(T0 + k * 977000, { with: true }); P.go(9); P.run(20); const first = life(P.at()[0]), ids = P.at().map(o => o.wild.id), until = P.at()[0].wild.until; let next = null, freed = null;
+    if (what !== 'nothing') P.run((until - P.now) / 1000 - 6); if (what !== 'nothing') for (const id of ids) P.W.lend(id, true, what === 'won'); const t = P.now, mark = { lost: 16000, fights: 60000 }[what]; // the mark goes after ten seconds without a fight (mates_foes.js: LOST), or when his fight is over
+    if (what === 'won') { P.go(45); P.facing = false; } // a yard that was beaten never fills before your eyes
+    P.run(what === 'won' ? 700 : 200, () => { if (mark && !freed && P.now - t > mark) { freed = P.now; for (const id of ids) if (P.W.list.has(id)) { P.W.lend(id, false); P.W.list.get(id).held = false; } } const l = new Set(up(P).map(life)); assert.ok(l.size < 2, `${what}: ${[...l]} stand there together`); if (!next && P.at().some(o => life(o) !== first && o.fade > .9)) next = P.now; });
+    const wait = (next - Math.max(until, freed || 0)) / 1000; assert.ok(next && (what === 'won' ? next - t > YARD.away * 1000 - 5000 : wait < 20), `${what}: the next group after ${next ? wait : 'never'} s`); P.W.dispose(); }
+});
