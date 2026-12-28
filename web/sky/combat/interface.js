@@ -5,7 +5,7 @@ import { heroOf, ITEMS } from './profile.js';
 import { shownOf } from '../echo/rules/mood.js'; // LEVELS
 import { REACTIONS } from './rt_skills.js';
 import { glyph } from './glyph.js';
-import { createDiamond } from './diamond.js';
+import { createDiamond, put } from './diamond.js';
 import { createHints } from './hints.js';
 import { createNumbers, jolt } from './view_numbers.js';
 import { ready } from './view_ready.js';
@@ -95,7 +95,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   let asked = 0, glass = 0, glassFor = 0;
   function explore(on, n, calm = !n && root.classList.contains('has-act'), pause = 0, door = false) { // door: you stand before one, its button is there: no line over it
     journey.hidden = !on; diamond.size(cw, ch); diamond.hold(ITEMS[store.state.hero?.gear?.weapon]?.family); diamond.rest(on, calm, pause);
-    root.classList.toggle('rt-near', !!(on && n));
+    put(root, 'rt-near', !!(on && n));
     const now = performance.now(), dt = Math.min(.25, (now - asked) / 1000); asked = now;
     hints.open(on && !!n && !door, dt);
   }
