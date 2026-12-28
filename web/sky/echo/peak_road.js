@@ -54,7 +54,7 @@ export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
   let dress = null, since = 0; dressRoad(X, { cow, group, slag: OLDSLAG.map(([q, i]) => [FORE.x + (FORE.r - .5) * sin(q), 0, FORE.z + (FORE.r - .5) * cos(q), i]), pack: () => horn.pack }).then(q => { if (gone) return q.dispose(); dress = q; turn(); since = T; /* its paint is new: ground first, again */ lava.visible = false; for (const m of plain) m.visible = false; for (const { m } of movers) m.visible = false; }).catch(e => console.warn('sky: the look of the long road', e?.message));
   function pose(T, dt) {
     for (const { s, m, what } of movers) { m.position.set(s.cx ?? s.x, s.cy ?? s.y, s.cz ?? s.z); if (what === 'gate') { const g = cow.gates.find(q => q.s === s); g.k = min(1, max(0, (g.k ?? (s.gone ? 1 : 0)) + (s.gone ? .012 : -.05))); m.position.y = s.y - 9 * g.k * .92; m.visible = g.k < 1 && !dress; } }
-    chairs?.mates(mates()); dress?.update(T, dt, R, chairs?.bowls);
+    chairs?.mates(mates()); dress?.update(T, dt, R, chairs?.bowls, !!chairs?.on);
   }
 
   const chairs = ride ? createLiftRide({ p, lift: cow.lift, hop: ride, play }) : null; // the chain lift: a short ride (peak_liftride.js)
