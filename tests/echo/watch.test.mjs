@@ -12,7 +12,7 @@ import { beginOpen } from '../../web/sky/combat/profile_record.js';
 import { lairSpot } from '../../web/sky/combat/profile_open.js';
 import { serverEngine } from '../../web/sky/combat/profile_server.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
-import { createWatch, QUIET, OUT, NEW, lineOf } from '../../web/sky/combat/watch.js';
+import { createWatch, QUIET, OUT, NEW, HEARD, lineOf } from '../../web/sky/combat/watch.js';
 import { createTogether, settled, ASK, RING } from '../../web/sky/combat/won_together.js';
 import { createPack } from '../../web/sky/echo/mates_pack.js';
 import { createTickets } from '../../web/sky/combat/tickets.js';
@@ -72,7 +72,7 @@ test('it does not wait for ever, and an old count is forgotten', async () => {
 // ---- the page
 const fight = (life, o = {}) => ({ kind: 'giant', n: 1, over: null, hunt: 'open-b1', foes: [{ id, boss: true, seen: true, life, x: 10, z: 0 }], events: [], ...o });
 function page() {
-  const cls = new Set(), said = [], pack = createPack(), people = new Map([['b', { id: 'b', name: 'Bo', x: 5, y: 0, z: 0 }], ['c', { id: 'c', name: 'Cy', x: 7, y: 0, z: 0 }]]), friends = { pack, along: { key() {}, of: () => [] }, get folk() { return [...people.values()].map(f => ({ ...f, foe: { x: 10, z: 0 } })); } }, cam = { yaw: 0, pitch: .3, follow(p) { cam.at = { ...p }; } }, P = { pack, people, cam, said, cls, own: null, again: 0, hears: {} };
+  const cls = new Set(), said = [], pack = createPack(), people = new Map([['b', { id: 'b', name: 'Bo', x: 5, y: 0, z: 0 }], ['c', { id: 'c', name: 'Cy', x: 7, y: 0, z: 0 }]]), friends = { pack, get state() { return P.line; }, along: { key() {}, of: () => [] }, get folk() { return [...people.values()].map(f => ({ ...f, foe: { x: 10, z: 0 } })); } }, cam = { yaw: 0, pitch: .3, follow(p) { cam.at = { ...p }; } }, P = { pack, people, cam, said, cls, own: null, again: 0, hears: {} };
   P.joint = createTogether({ friends: () => friends }); P.V = createWatch({ root: { classList: { add: k => cls.add(k), remove: k => cls.delete(k) } }, C: {}, cam, me: { x: 0, y: 0, z: 0 }, friends: () => friends, tickets: { again() { P.again++; } }, joint: P.joint, spot: () => ({ x: 10, z: 0 }), own: () => P.own, talk: s => said.push(s), doc: null });
   P.go = (sec, dt = .1) => { for (let t = 0; t < sec; t += dt) { for (const k in P.hears) pack.hear(k, k === 'b' ? 'Bo' : 'Cy', P.hears[k]); pack.update(P.own ? { id, hp: 5, max: 9 } : null); P.V.step(dt, id); P.V.frame(dt, {}); } }; return P;
 }
@@ -107,5 +107,13 @@ test('who waits asks once more as soon as the page sees the friend win, not only
   let T = 0, win = 40000; const at = [], more = Object.assign(() => ({}), { rung: () => T >= win }), nap = async ms => { T += ms; }, store = { do: async () => { at.push(T); return T > win ? { won: true } : { wait: true }; } };
   const a = await settled(store, 'h', { wait: true }, nap, more); assert.ok(a.won); assert.ok(at.at(-1) - win <= RING + 500, String(at.at(-1) - win)); const slowly = []; T = 0; const s2 = { do: async () => { slowly.push(T); return T > 90000 ? {} : { wait: true }; } }; await settled(s2, 'h', { wait: true }, nap, more); const plain = []; T = 0; await settled({ do: async () => { plain.push(T); return T > 90000 ? {} : { wait: true }; } }, 'h', { wait: true }, nap); assert.ok(slowly.length <= plain.length + 1); assert.ok(ASK.at(-1) > 10 * RING);
   const A = createAlong(), J = createTogether({ friends: () => ({ along: A, pack: createPack() }) }), e = { id: 'w1', hp: 5 }, F = { enemies: [e], primary: e }, f = o => ({ kind: 'wild', n: 1, over: null, hunt: 'open-x', foes: [{ id: 'w1', seen: true, life: .5 }], ...o }); A.own(F); A.hear('b', 'Bo', f()); A.own(F); const out = J.beside({ struck: new Set(['w1']), open: { animals: [{ id: 'w1' }] } }, F); assert.deepEqual(out, { w1: 'open-x' }); A.own(null); assert.equal(out.rung(), false); A.hear('b', 'Bo', f({ over: 'win' })); A.own(null); assert.equal(out.rung(), true);
+});
+test('a page that was opened again: with the line to the friends up it needs no half minute; without a line it does, and a friend who is heard in time keeps the battle', () => {
+  const id = 'nian'; for (const [up, last] of [[true, HEARD], [false, NEW]]) { const P = page(); P.line = up ? 'on' : 'wait'; P.go(1); P.V.told(id, 2); P.go(last - 2); assert.ok(P.V.must(id), 'too early ' + up); P.go(3); assert.ok(P.V.over(id), 'too late ' + up); }
+  const P = page(); P.line = 'on'; P.go(1); P.V.told(id, 2); P.go(HEARD - 3); P.hears.b = fight(.6); P.go(60); assert.ok(P.V.must(id) && !P.V.over(id)); const Q = page(); Q.line = 'on'; Q.go(60); Q.V.told(id, 2); Q.go(QUIET - 1); assert.ok(Q.V.must(id)); Q.line = 'none'; Q.go(NEW - QUIET - 1); assert.ok(Q.V.must(id), 'the line is gone: nothing is sure'); Q.go(3); assert.ok(Q.V.over(id));
+});
+test('he wins, and the service, that does not know it yet, says once more that you have to watch: you are free all the same', () => {
+  const id = 'nian', P = page(), { V } = P; P.line = 'on'; P.hears.b = fight(.5); P.go(1); V.fell(id); V.fell(id); assert.ok(V.must(id)); P.hears.b = fight(0, { over: 'win' }); P.go(.3); assert.ok(!V.must(id)); assert.ok(V.over(id), 'and the next question for a ticket says that it is over'); V.told(id, 2); assert.ok(!V.must(id));
+  P.hears.b = fight(.9, { n: 2, hunt: 'open-b2' }); P.go(1); assert.ok(!V.over(id), 'a new battle'); assert.equal(V.fell(id).n, 1);
 });
 test('the words are there in English and Chinese, short enough for a phone', () => { for (const w of ['once', 'on', 'wait', 'over', 'leave', 'next']) for (const zh of [false, true]) { const s = lineOf(w, zh, 'Bo'); assert.ok(s && !s.includes('{') && s.length <= 48, s); assert.equal(/[一-鿿]/.test(s), zh); } });
