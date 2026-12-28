@@ -7,6 +7,8 @@ import { KINDS, KIND_OF, REACH, WIND, createStrikes, lungeAt, strikeAt, strikeCl
 import { STRIKES, strike } from '../../web/sky/combat/sound_strike.js';
 import { SAY, packEvent, unpackEvent } from '../../web/sky/echo/mates_say.js';
 import { classOf } from '../../web/sky/combat/view_numbers.js';
+import { KINDS as DEMONS } from '../../web/sky/combat/rt_demons.js';
+import '../../web/sky/combat/rt_castle.js';
 import { SPECIES } from '../../web/sky/echo/rules/species.js';
 
 globalThis.self ??= globalThis;
@@ -17,8 +19,9 @@ const beasts = await createBeasts({ toon: () => new MeshBasicMaterial(), tier: '
 const ids = Object.keys(KIND_OF), lens = new PerspectiveCamera(); lens.position.set(0, 1, 6); lens.updateMatrixWorld();
 
 test('every kind has a known name, and who strikes with its body has a measured reach', () => {
-  for (const id of ids) { assert.ok(SPECIES.some(s => s.id === id) || id.startsWith('wick'), id); assert.ok(KINDS.includes(KIND_OF[id]), id); if (KIND_OF[id] !== 'shot') assert.ok(REACH[id].every(r => r > .3 && r < 2.6), id); }
+  for (const id of ids) { assert.ok(SPECIES.some(s => s.id === id) || id in DEMONS, id); assert.ok(KINDS.includes(KIND_OF[id]), id); if (KIND_OF[id] !== 'shot') assert.ok(REACH[id].every(r => r > .3 && r < 2.6), id); }
 });
+test('every demon that is no lord has a strike of its own, those of the demon castle too', () => { for (const [id, K] of Object.entries(DEMONS)) if (K.role !== 'boss') assert.ok(KIND_OF[id], id); assert.ok(DEMONS.halberdier); });
 test('every body moves for its strike: it draws back, touches at the contact, and stands as before at the end', async () => {
   await Promise.all(ids.map(id => beasts.load(id)));
   for (const id of ids) {
