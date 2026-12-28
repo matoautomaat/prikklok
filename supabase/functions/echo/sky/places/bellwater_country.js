@@ -23,10 +23,12 @@ export const RAFT = { r: 1.7, y: -.2 }; // the reed boat: half as wide as it is,
 
 export function country(K, C, { at, near, STAG }) {
   const R = dice(20261226), slopes = C.solids.filter(q => q.kind === 'ramp' || ['ledge', 'hanging', 'bridge'].includes(q.name)), things = [];
-  const wet = (x, z, r) => C.water.some(q => q.blobs.some(([a, b, e]) => hypot(q.x + a - x, q.z + b - z) < e + r));
-  const free = (x, z, r, road = 2.2) => near(x, z) > r + road && !wet(x, z, r) && C.homes.every(q => hypot(q.x - x, q.z - z) > r + q.r + 1.4) && C.finds.every(q => hypot(q.x - x, q.z - z) > r + 1.6) && C.guards.every(q => hypot(q.x - x, q.z - z) > r + (q.r || 12) + 1)
-    && C.checkpoints.every(q => hypot(q.x - x, q.z - z) > r + 4) && C.lanterns.every(q => hypot(q.x - x, q.z - z) > r + 1.2) && things.every(q => hypot(q[0] - x, q[1] - z) > r + q[2]) && slopes.every(q => hypot(Math.max(0, Math.abs(q.x - x) - q.hx), Math.max(0, Math.abs(q.z - z) - q.hz)) > r + 1)
-    && [0, 1, 2, 3, 4, 5].every(i => Math.abs(at(x + sin(i * 1.05) * (r + .8), z + cos(i * 1.05) * (r + .8)) - at(x, z)) < 1) && hypot(x + 128, z + 182) > r + 4 && hypot(x + 70, z + 118) > r + 13;
+  // what is quickly said first: a thing further off in x or in z alone than it must be needs no root. Hundreds of spots are asked while you wait
+  const apart = (x, z, r) => Math.abs(x) > r || Math.abs(z) > r || hypot(x, z) > r, pools = C.water.flatMap(q => q.blobs.map(([a, b, e]) => [q.x + a, q.z + b, e])), six = [0, 1, 2, 3, 4, 5].map(i => [sin(i * 1.05), cos(i * 1.05)]);
+  const wet = (x, z, r) => pools.some(q => !(Math.abs(q[0] - x) > q[2] + r || Math.abs(q[1] - z) > q[2] + r) && hypot(q[0] - x, q[1] - z) < q[2] + r);
+  const free = (x, z, r, road = 2.2) => apart(x + 128, z + 182, r + 4) && apart(x + 70, z + 118, r + 13) && C.guards.every(q => apart(q.x - x, q.z - z, r + (q.r || 12) + 1)) && C.homes.every(q => apart(q.x - x, q.z - z, r + q.r + 1.4)) && things.every(q => apart(q[0] - x, q[1] - z, r + q[2])) && C.finds.every(q => apart(q.x - x, q.z - z, r + 1.6))
+    && C.checkpoints.every(q => apart(q.x - x, q.z - z, r + 4)) && C.lanterns.every(q => apart(q.x - x, q.z - z, r + 1.2)) && slopes.every(q => apart(Math.max(0, Math.abs(q.x - x) - q.hx), Math.max(0, Math.abs(q.z - z) - q.hz), r + 1)) && !wet(x, z, r) && near(x, z) > r + road
+    && (y => six.every(([a, b]) => Math.abs(at(x + a * (r + .8), z + b * (r + .8)) - y) < 1))(at(x, z));
   const keep = (x, z, r) => things.push([x, z, r]), post = (x, z, r, h, name) => K.cyl(x, at(x, z) + h, z, r, { ...none, h: h + .5, name });
   // a few of a kind somewhere in a round: [x, z, size, turn]
   const strew = (n, spots, r, road, f, tries = 14) => { const l = []; for (let i = 0; i < n * tries && l.length < n; i++) { const [a, b, e] = spots[i % spots.length], u = R() * TAU, k = sqrt(R()) * e, x = a + sin(u) * k, z = b + cos(u) * k; const s = R(), t = R() * TAU; if (!free(x, z, r, road)) continue; keep(x, z, r); l.push([x, z, s, t]); f?.(x, z, s, t); } return l; };
