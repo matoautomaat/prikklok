@@ -7,7 +7,7 @@ for (const [place, id, least] of [['skerry', 'ice', 18], ['peak', 'archer', 14]]
   const G = await open({ place, wait: 2000 }), p = G.p;
   try {
     await p.waitForFunction(() => __sky.parts.tales?.all, null, { timeout: 200000, polling: 500 }); await p.evaluate(id => { const [x, z] = __sky.parts.tales.all.find(q => q.id === id).row.at; __sky.set(x, 1, z + 12, 3.14); }, id);
-    await p.waitForFunction(id => !!__sky.parts.tales.all.find(q => q.id === id).art, id, { timeout: 100000, polling: 300 });
+    await p.waitForFunction(id => { const o = __sky.parts.tales.all.find(q => q.id === id); return !!o.art && !o.firm; }, id, { timeout: 100000, polling: 300 }); // drawn, and since then solid (firm.js)
     const { n, bad } = await p.evaluate(async id => {
       const T = await import('/vendor/three-0.188.0/three-wok.min.js'), { createRace, newRunner } = await import('/sky/sim.js'), C = __sky.C, o = __sky.parts.tales.all.find(q => q.id === id), [cx, cz] = o.row.at, M = [], bad = []; let n = 0;
       o.art.group.updateMatrixWorld(true); o.art.group.traverse(m => { if (m.isMesh && m.visible) { m.layers.mask = 1; M.push(m); } }); // the layer is 0 while the card gets it ready: a ray would go through
