@@ -34,6 +34,8 @@ function build(C) {
     q.top = s.kind === 'ramp' ? s.y0 + (s.y1 - s.y0) * clamp((dx * s.ux + dz * s.uz) / (2 * s.lhz) + 0.5) : s.cy;
   }
   function floor(x, z, y) { let top = -Infinity; const l = C.near(x, z); for (let i = 0; i < l.length; i++) { const s = l[i]; if (s.gone) continue; probe(s, x, z, y); if (q.pen <= 0 && q.top <= y + STEP && q.top > top) top = q.top; } return top; }
+  // does something stand in this very spot that you cannot step onto or go under? For what is thinner than a step: a rail, a fence (quest_road.js)
+  function stands(x, z, y) { const l = C.near(x, z); for (let i = 0; i < l.length; i++) { const s = l[i]; if (s.gone) continue; probe(s, x, z, y); if (q.pen <= 0 && q.top > y + STEP + 0.08 && q.top - s.h < y + 1.6) return true; } return false; }
   // how deep the water is there (0: dry)
   function deep(x, z, y) {
     const l = C.water; if (l) for (let i = 0; i < l.length; i++) { const w = l[i]; if (w.y < y - 0.05 || w.y > y + 2) continue; for (let j = 0; j < w.blobs.length; j++) { const b = w.blobs[j], dx = x - w.x - b[0], dz = z - w.z - b[1]; if (dx * dx + dz * dz < b[2] * b[2]) return w.y - y; } }
@@ -153,7 +155,7 @@ function build(C) {
     const w = (s.kind === 'cyl' ? s.r : Math.max(s.hx, s.hz)) + 2; if (on) watch(s);
     for (let i = Math.floor((s.x - w) / 6); i <= Math.floor((s.x + w) / 6); i++) for (let j = Math.floor((s.z - w) / 6); j <= Math.floor((s.z + w) / 6); j++) { const k = i * 4096 + j, l = cells.get(k) || base(i * 6 + 3, j * 6 + 3).slice(); const at = l.indexOf(s); if (on && at < 0) l.push(s); if (!on && at >= 0) l.splice(at, 1); cells.set(k, l); }
   }
-  return { C, bodies, floor, free, next, reach, straight, deep, join, leave, put, go, stop, turn, leap, open, move, find, cover, solid, get F() { return F; }, born: null };
+  return { C, bodies, floor, stands, free, next, reach, straight, deep, join, leave, put, go, stop, turn, leap, open, move, find, cover, solid, get F() { return F; }, born: null };
 }
 const RIM = Array.from({ length: 16 }, (_, i) => (i % 2 ? Math.cos : Math.sin)((i >> 1) / 8 * TAU));
 
