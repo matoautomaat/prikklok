@@ -8,7 +8,7 @@
 // Your own reward then, by your own level, once: every animal is in p.gone or in p.felled afterwards.
 // His fight may come in later than yours, or much later (no line). Then yours is kept here, played and all, without its recording (h.held), and is settled the next time somebody asks: the page after a moment,
 // else the next hunt or the next time you open the game. Is his win refused, then what you beat yourself before that moment is paid and the animal stands there again.
-//   judge(x, h, { r, open, big }) -> { wait: true, sure, maybe } or { r, pay: [ids], gone: [ids], refused: [ids], by, roots }, r: as the engine gave it, with the right result
+//   judge(x, h, { r, open, big }) -> { wait: true, sure, maybe, roots } or { r, pay: [ids], gone: [ids], refused: [ids], by, roots }, r: as the engine gave it, with the right result
 //   felled(p, hunt, from, tick, ids, by)     what fell in it, for who fought beside you
 export const SLACK = 120000, LOST = 600000, MOST = 12; // ms: a fight counts its own steps, and a film, a menu or a slow phone makes it longer; so long an unknown ticket, or the fight of a friend after you fell, is waited for; fights kept
 const KEEP = 3 * 864e5, TICKET = /^[a-z0-9][a-z0-9-]{1,59}$/i, isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -48,8 +48,9 @@ export async function judge(x, h, { r, open, big }) {
     else if (!l.length) s = now - mine.to < LOST ? 'wait' : 'no';
     state[id] = s; if (s === 'yes' || s === 'had') roots[id] = { id: at?.id ?? ticket, from: at?.from ?? mine.from, to: at?.to ?? mine.to };
   }
-  // It waits: what fell by your own hand is true for others when all you heard before it was
-  const waits = () => { const hand = r.fallen.filter(id => !heard.some(q => q.id === id)), l = hand.filter(id => sure(own[id] ?? Infinity)), maybe = {}; for (const id of hand) if (!l.includes(id)) maybe[id] = Object.fromEntries(heard.filter(q => q.id !== 'echo' && q.tick < (own[id] ?? Infinity)).map(q => [q.id, claims[q.id] || ''])); return { wait: true, sure: l, maybe }; };
+  // It waits: what fell by your own hand is true for others when all you heard before it was. And what you heard of a friend and is known to be true is told on, with the fight it really fell in:
+  // else three at one pack wait for each other for ever (a needs c for the one and b for the other, b needs a, c needs a), and nobody is paid
+  const waits = () => { const hand = r.fallen.filter(id => !heard.some(q => q.id === id)), l = hand.filter(id => sure(own[id] ?? Infinity)), maybe = {}; for (const id of hand) if (!l.includes(id)) maybe[id] = Object.fromEntries(heard.filter(q => q.id !== 'echo' && q.tick < (own[id] ?? Infinity)).map(q => [q.id, claims[q.id] || ''])); return { wait: true, sure: [...l, ...heard.filter(q => q.id !== 'echo' && (state[q.id] === 'yes' || state[q.id] === 'had')).map(q => q.id)], maybe, roots }; };
   const is = (l, s) => l.filter(id => state[id] === s);
   const wrong = heard.find(q => state[q.id] === 'no');
   if (!wrong && is(all, 'wait').length) return waits();
