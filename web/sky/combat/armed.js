@@ -7,21 +7,24 @@ export const aloft = (p, armed) => !armed && !p.ground && !p.rail;
 export const wants = (o, mood) => o.anger ? o.anger.k !== 'home' : !!o.alarm?.till || mood === 'red';
 export const GIANT = 1.5, STRAW = .75; // a giant counts from further away, the straw man from nearer by
 
+// grounds: the slabs over the lava of the demon castle ({ x, y, z, half }). Who stands on one counts only while you are on it too, and not at its rim: from there you jump on, and on glass
+// the weapon lies where the jump was. on: the weapon; away: there is somebody, but you only pass by. Whoever attacks you or stands within your blow brings the weapon anyway.
+export const RIM = 1.6;
 // p: you · list(): the animals of this land · free(o): it can be fought now · straw(d) / giant(): the straw man within d, the giant { d, tame, hot }
-export function createArmed({ p, list = () => [], free = () => true, straw = () => null, giant = () => null, hot = () => false }) {
-  let on = false, big = false, foe = false;
+export function createArmed({ p, list = () => [], free = () => true, straw = () => null, giant = () => null, hot = () => false, grounds = [] }) {
+  let on = false, away = false, big = false, foe = false;
+  const passes = q => { if (!q) return false; const y = q.base ?? q.y, g = grounds.find(g => Math.abs(q.x - g.x) < g.half + 1 && Math.abs(q.z - g.z) < g.half + 1 && Math.abs(y - g.y) < 2.5); if (!g) return false; const in_ = g.half - (on ? RIM - .6 : RIM); return !(Math.abs(p.x - g.x) < in_ && Math.abs(p.z - g.z) < in_ && p.y > g.y - 1.5 && p.y < g.y + 4); };
   return {
-    get on() { return on; }, get big() { return big; }, get foe() { return foe; }, // foe: one of them wants to fight you
+    get on() { return on; }, get away() { return away; }, get big() { return big; }, get foe() { return foe; }, // foe: one of them wants to fight you
     // big: it is a giant that has not bowed to you, so your own pet close to you does not take the button of the weapon away
     look() {
-      const far = on ? LOSE : SEE, g = giant();
-      const here = !!(g && g.d < far * GIANT); big = here && !g.tame; on = here || !!straw(far * STRAW);
-      const edge = foe ? LOSE : SEE; foe = here && !!g.hot; // a giant that will begin when you come nearer
+      const far = on ? LOSE : SEE, g = giant(), here = !!(g && g.d < far * GIANT), by = here && passes(g.g?.at || g.g || g.q?.E); big = here && !by && !g.tame;
+      const edge = foe ? LOSE : SEE; let found = here && !by || !!straw(far * STRAW), pass = by, want = here && !by && !!g.hot; // hot: a giant that will begin when you come nearer
       for (const o of list()) {
-        if (on && foe) break; if (!free(o)) continue; const d = Math.hypot(o.b.x - p.x, o.b.z - p.z); if (d >= Math.max(far, edge) || Math.abs((o.b.base ?? o.b.y) - p.y) >= HIGH) continue; // free first: who is not there yet has no place
-        if (d < far) on = true; if (d < edge && hot(o)) foe = on = true;
+        if (found && want) break; if (!free(o)) continue; const d = Math.hypot(o.b.x - p.x, o.b.z - p.z); if (d >= Math.max(far, edge) || Math.abs((o.b.base ?? o.b.y) - p.y) >= HIGH) continue; // free first: who is not there yet has no place
+        if (passes(o.b)) { if (d < far) pass = true; continue; } if (d < far) found = true; if (d < edge && hot(o)) want = found = true;
       }
-      return on;
+      on = found; foe = want; away = pass && !on; return on;
     },
   };
 }

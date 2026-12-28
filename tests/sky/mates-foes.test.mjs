@@ -159,7 +159,7 @@ test('he beats it while you still fight it too, and then you go down: it is beat
 });
 
 test('a friend fights demons: you see the demons themselves, not a stand-in (their only form is the grown one)', async () => {
-  const { DEMON_KINDS } = await import('../../web/sky/echo/rules/giants.js'), kinds = DEMON_KINDS.filter(k => k.id.startsWith('wick')).map(k => k.id); assert.equal(kinds.length, 10);
+  const { DEMON_KINDS } = await import('../../web/sky/echo/rules/giants.js'), kinds = DEMON_KINDS.filter(k => k.id.startsWith('wick')).map(k => k.id); assert.equal(kinds.length, 12);
   for (const id of kinds) {
     const R = await rig(); await R.beasts.load(id); const { me } = R; let seen = null; R.fight([{ id: 'keep.x.0', species: id, stage: 0, level: 12, x: me.x + 4, y: me.y, z: me.z, yaw: 0 }]);
     R.go(6, () => { seen = R.one()?.B || seen; return !!seen; }); assert.ok(seen, id + ' is shown'); assert.equal(seen.stage, 1, id + ' in its own form');
