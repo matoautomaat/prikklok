@@ -436,6 +436,7 @@ export const FILES = {
   'spells/golden_arm.pack': 'a33df7a42a1eht',
   'spells/golden_body.pack': 'be6815b6083619',
   'spells/golden_palm.pack': '71892ce91c1fwo',
+  'stone_far.pack': 'e0c7c34b0e1ag1',
   'stone_lion.webp': 'e0a45c6b2cfa6e',
   'stone_lion_n.webp': '5b5724f3dfhe0k',
   'stone_lion_s.webp': '190e0bcfbf3z5e',
