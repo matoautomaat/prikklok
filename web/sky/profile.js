@@ -14,7 +14,7 @@ export const WINGS = [
   { id: 'sea', tale: 'sea', soon: 1, name: ['Tide Wings', '潮汐之翼'], from: ['Neris', '海璃'], dot: ['#5FD6E0', '#8A7BE0'] },
   { id: 'soldier', tale: 'soldier', soon: 1, name: ['Banner Wings', '战旗之翼'], from: ['Lin Shuo', '林朔'], dot: ['#E0344A', '#7A35B8'] },
   { id: 'frog', tale: 'frog', soon: 1, name: ['Lily Wings', '荷叶之翼'], from: ['Juno', '荷妮'], dot: ['#8FE07A', '#F28AB4'] },
-  { id: 'thorn', tale: 'thorn', soon: 1, name: ['Night Rose Wings', '夜蔷薇之翼'], from: ['Elowen', '艾萝温'], dot: ['#6A35C4', '#FF8FC4'] },
+  { id: 'thorn', tale: 'thorn', name: ['Night Rose Wings', '夜蔷薇之翼'], from: ['Elowen', '艾萝温'], how: ['Wake the forest with Elowen', '和艾萝温一起唤醒森林'], mine: s => (s?.tales?.rose?.n | 0) >= 1, dot: ['#6A35C4', '#FF8FC4'] },
   { id: 'reader', tale: 'reader', soon: 1, name: ['Ink Wings', '墨卷之翼'], from: ['Maud', '墨德'], dot: ['#F6E6C4', '#8A2440'] },
   { id: 'carpet', tale: 'carpet', soon: 1, name: ['Mosaic Wings', '拼花之翼'], from: ['Samira', '茉娅'], dot: ['#FFB23C', '#2E3F9C'] },
   { id: 'archer', tale: 'archer', soon: 1, name: ['Knot Wings', '藤结之翼'], from: ['Una', '尤娜'], dot: ['#B8F08A', '#3FA85C'] },

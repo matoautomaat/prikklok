@@ -1,0 +1,13 @@
+{
+  "about": "The Forest Awakes, measured in the voice alone (demucs), 27-12-2026. T = second in the recording = second of the film. lines: [from, to, Chinese, pinyin, English, [start of every syllable]]. Line 2: she sings hui gui (a closed gap and a burst at 22.53 s, no hiss of an x), not hu xi.",
+  "lines": [
+    [9.40, 15.95, "一滴水，落进夜里", "yì dī shuǐ, luò jìn yè lǐ", "A drop of water falls into the night", [9.40, 10.67, 11.32, 12.42, 13.14, 14.34, 15.06]],
+    [16.87, 23.40, "黑色的湖，有了回归", "hēi sè de hú, yǒu le huí guī", "The black lake comes back", [16.87, 18.17, 18.53, 18.90, 19.90, 20.71, 21.91, 22.53]],
+    [24.34, 31.10, "轻轻地，睁开了眼睛", "qīng qīng de, zhēng kāi le yǎn jīng", "Softly it opens its eyes", [24.34, 25.73, 26.31, 26.92, 27.47, 28.25, 29.34, 29.99]],
+    [31.75, 38.75, "醒来吧，我的森林", "xǐng lái ba, wǒ de sēn lín", "Wake up, my forest", [31.75, 33.13, 33.76, 35.04, 35.67, 36.75, 37.53]],
+    [39.36, 46.50, "哪怕只有一天光阴", "nǎ pà zhǐ yǒu yì tiān guāng yīn", "Even if we have only one day", [39.36, 40.65, 41.27, 42.28, 42.54, 43.11, 44.33, 45.05]],
+    [46.92, 53.80, "我也要，和你跳一曲", "wǒ yě yào, hé nǐ tiào yì qǔ", "I still want to dance with you", [46.92, 48.05, 48.84, 49.55, 49.99, 50.64, 51.83, 52.52]],
+    [54.41, 61.15, "一百年，就等今天", "yì bǎi nián, jiù děng jīn tiān", "A hundred years I waited for today", [54.41, 55.65, 56.21, 57.13, 57.54, 58.12, 60.10]],
+    [61.90, 69.95, "等你牵起我的手", "děng nǐ qiān qǐ wǒ de shǒu", "for you to take my hand", [61.90, 63.25, 63.71, 64.40, 65.65, 66.30, 66.98]]
+  ]
+}
