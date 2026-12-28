@@ -55,21 +55,26 @@ test('as strong as a sword within a tenth, with the weapon alone, for every pers
 
 // ---- Skyhold
 const S = SPELLS[56], cast = i => ({ skill: i ? 0 : 56 });
-test('Skyhold: two hang for three and a half seconds and cannot act, the third stays; then they fall, lie and get up', () => {
+test('Skyhold: two hang for a moment and cannot act, the third stays; then they come down hard, lie and get up, all within about two seconds', () => {
   const F = make({}, [{ z: 3 }, { z: 4, x: 1 }, { z: 6, x: -1 }]); let up = 0, high = 0, down = 0; const l = [];
   for (let i = 0; i < 420; i++) { F.step(cast(i)); l.push(...F.events); const n = F.enemies.filter(e => e.aloft).length; up = Math.max(up, n); if (F.enemies[0].aloft) { high++; assert.ok(F.enemies[0].stun > 0 && !F.enemies[0].cue); } if (F.enemies[0].down > 0) down++; assert.ok(!F.enemies[2].aloft); }
-  assert.equal(up, 2); assert.ok(high > 60 * 3.5 && high < 60 * 4.4, high); assert.ok(down > 36 && down < 48, down); assert.ok(F.enemies.every(e => !e.lift && !e.aloft && !e.down && !e.stun));
+  assert.equal(up, 2); assert.ok(high > 60 * 1.1 && high < 60 * 1.4, high); assert.ok(down > 27 && down < 33, down); assert.ok(F.enemies.every(e => !e.lift && !e.aloft && !e.down && !e.stun));
   assert.equal(l.filter(e => e.type === 'spell' && e.stage === 'land').length, 2); assert.equal(l.filter(e => e.type === 'spell' && e.stage === 'end').length, 1);
+  assert.equal(l.filter(e => e.type === 'hit' && e.skill === 56).length, 4, 'one blow going up and one coming down, for each');
 });
-test('everything of yours lands a quarter harder on it and keeps it up a little, never more than a second; swords reach it too', () => {
+test('everything of yours lands a quarter harder on it and keeps it up a little, never more than a tenth; swords reach it too', () => {
   for (const family of ['wand', 'sword', 'greatsword']) {
-    const at = lift => { const F = make({ family }, [{ z: 1.8 }]); if (lift) run(F, 45, cast); else run(F, 45); const l = hits(run(F, 30, hold)); return l[0].amount; }, r = at(true) / at(false); assert.ok(r > 1.15 && r < 1.4, family + ' ' + r);
+    const at = lift => { const F = make({ family }, [{ z: 1.8 }]); if (lift) run(F, 30, cast); else run(F, 30); const l = hits(run(F, 30, hold)); return l[0].amount; }, r = at(true) / at(false); assert.ok(r > 1.15 && r < 1.4, family + ' ' + r);
   }
-  const F = make({}, [{ z: 4 }]); run(F, 30, cast); let n = 0; for (let i = 0; i < 400 && F.enemies[0].aloft; i++, n++) F.step(hold(i)); assert.ok(n < 60 * (ALOFT.up + 3.5 + ALOFT.most + ALOFT.fall) + 2, n); assert.ok(n > 60 * 3.7, n);
+  const F = make({}, [{ z: 4 }]); run(F, 30, cast); let n = 0; for (let i = 0; i < 400 && F.enemies[0].aloft; i++, n++) F.step(hold(i)); assert.ok(n < 60 * (ALOFT.up + S.lasts[0] / 60 + ALOFT.most + ALOFT.fall) + 2, n); assert.ok(n > 60 * 1, n);
+});
+test('SHORT (the owner, 28-12): at every rank, with ice and blow after blow, nobody is out for longer than about two seconds', async () => {
+  const { hit } = await import('../../web/sky/combat/rt_hits.js');
+  for (const rank of [1, 2, 3, 4]) { const F = make({ ranks: { 56: rank } }, [{ z: 4 }]), e = F.enemies[0]; let n = 0, most = 0; for (let i = 0; i < 300; i++) { F.step(cast(i)); if (i > 25 && i % 8 === 0 && e.aloft) hit(F, e, 5, 'ice', 38, { from: F.player }); n = e.aloft || e.down > 0 || e.stun > 0 ? n + 1 : 0; most = Math.max(most, n); } assert.ok(most > 60 * 1.6 && most <= 60 * 2.15, rank + ' ' + most / 60); }
 });
 test('a giant, an old one and a heavy one do not float: only a short shake; and nobody hangs twice in a row', () => {
   for (const e of [{ z: 4, boss: true, species: 'nian' }, { z: 4, elder: true }]) { const F = make({}, [e]); let top = 0; for (let i = 0; i < 120; i++) { F.step(cast(i)); top = Math.max(top, F.enemies[0].lift); assert.ok(!F.enemies[0].aloft || F.enemies[0].aloft.brief); } assert.ok(top <= ALOFT.hop + .01, top); assert.ok(!F.enemies[0].lift && F.enemies[0].stagger > 0); }
-  const F = make({}, [{ z: 4 }]); run(F, 300, cast); F.hero.charge[56] = 400; let again = false; for (let i = 0; i < 100; i++) { F.step(cast(i)); again ||= F.enemies[0].aloft && !F.enemies[0].aloft.brief; } assert.ok(!again);
+  const F = make({}, [{ z: 4 }]); run(F, 180, cast); F.hero.charge[56] = 400; let again = false; for (let i = 0; i < 100; i++) { F.step(cast(i)); again ||= F.enemies[0].aloft && !F.enemies[0].aloft.brief; } assert.ok(!again);
 });
 test('with nobody near it costs nothing', () => { const F = make({}, [{ z: 20 }]), was = F.hero.charge[56]; run(F, 60, cast); assert.ok(F.hero.charge[56] >= was && !F.hero.action); });
 test('fire bursts, ice holds on, lightning jumps to the other one: once each', async () => {
@@ -77,7 +82,7 @@ test('fire bursts, ice holds on, lightning jumps to the other one: once each', a
   for (const el of ['fire', 'ice', 'lightning']) {
     const F = make({}, [{ z: 4 }, { z: 4.6, x: 1.2 }]); run(F, 40, cast); const [a, b] = F.enemies, hp = b.hp, stay = a.aloft.longer; F.events.length = 0; hit(F, a, 20, el, 38, { from: F.player }); const told = F.events.filter(e => e.type === 'spell' && e.stage === 'peak').length; assert.equal(told, 1, el);
     F.events.length = 0; hit(F, a, 20, el, 38, { from: F.player }); assert.equal(F.events.filter(e => e.type === 'spell' && e.stage === 'peak').length, 0, 'once ' + el); run(F, 20);
-    if (el === 'ice') assert.ok(a.aloft.longer > stay + .75); else assert.ok(b.hp < hp, el);
+    if (el === 'ice') assert.ok(a.aloft.longer > stay + .04); else assert.ok(b.hp < hp, el);
     const G = make({}, [{ z: 4 }, { z: 4.6, x: 1.2 }]); G.events.length = 0; hit(G, G.enemies[0], 20, el, 38, { from: G.player }); assert.equal(G.events.filter(e => e.type === 'spell').length, 0, 'not on the ground');
   }
 });

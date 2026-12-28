@@ -84,7 +84,7 @@ test('the sea: nothing in the first part, wet on the flat, dry on every hump, an
   const d = await begin(await account()); for (let i = 0; i < 900; i++) { d.advance({}); assert.ok(!d.F.primary.tide); d.F.hero.hp = d.F.hero.max; }
 });
 test('enough blows on the open throat: it chokes, goes down and has no sea for a while', async () => {
-  const d = await begin(await account()), e = d.F.primary; e.weak = 4; assert.equal(onThroat(d.F, { ...e, weak: 0 }, 1e4), false); assert.equal(onThroat(d.F, e, 1e4, true), false); assert.equal(onThroat(d.F, e, e.max * CHOKE * .6), false); assert.equal(onThroat(d.F, e, e.max * CHOKE * .6), true); assert.ok(e.stun >= DOWN); assert.equal(e.choked, QUIET); assert.equal(onThroat(d.F, e, 1e4), false);
+  const d = await begin(await account()), e = d.F.primary; e.weak = 4; assert.equal(onThroat(d.F, { ...e, weak: 0 }, 1e4), false); assert.equal(onThroat(d.F, e, 1e4, true), false); assert.equal(onThroat(d.F, e, e.max * CHOKE * .6), false); assert.equal(onThroat(d.F, e, e.max * CHOKE * .6), true); assert.ok(e.bared >= DOWN && !(e.stun > 0), 'open, but never stunned (28-12)'); assert.equal(e.choked, QUIET); assert.equal(onThroat(d.F, e, 1e4), false);
 });
 
 test('outside its ground for four seconds: it goes back, nothing won and nothing lost', async () => {

@@ -10,7 +10,8 @@ import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
 import { decodeTape } from './profile_codec.js';
 import { ORDERS } from '../echo/rules/spells.js';
 import { SHORT } from './rules.js';
-import { field, heal, hit, hold, strikeArea } from './rt_hits.js';
+import { flinch } from './rt_flinch.js'; // FLINCH
+import { field, heal, hit, strikeArea } from './rt_hits.js';
 import { charge, needOf, storeOf, classOf } from './rt_spells.js';
 import { carryOut } from './rt_carry.js';
 import { disc, dist } from './rt_space.js';
@@ -75,7 +76,7 @@ export function bless(F, { boons, hp }) {
       if (ev.type === 'dodge' && ev.to === p && ember) field(F, disc(p, EMBER.r), 'fire', 0, .1, s => strikeArea(F, s, EMBER.power * ember, 'fire', 0, { secondary: true }), EMBER.lasts, EMBER.every);
       else if (ev.type === 'perfect' && thread) heal(F, 8);
       else if (ev.type === 'hit' && spark && ev.combo === 3 && ev.from === p && !ev.skill && ev.to.hp > 0 && ev.tier !== 'tick') strikeArea(F, disc(ev.to, 1.8), SPARK * spark, 'lightning', 0, { secondary: true });
-      else if (ev.type === 'hurt' && frost && ev.from && ev.from !== p && ev.from.hp > 0) { ev.from.frost = 2; hold(ev.from, COLD); }
+      else if (ev.type === 'hurt' && frost && ev.from && ev.from !== p && ev.from.hp > 0) { ev.from.frost = 2; flinch(F, ev.from, COLD); }
       else if (ev.type === 'death' && ev.to !== p) {
         if (gulp) charge(F, FALLEN * gulp);
         if (burst && !F.result) for (const e of F.enemies) if (e.hp > 0 && dist(e, ev.to) < 4) hit(F, e, CRACK * burst, 'fire', 0, { secondary: true, from: ev.to });

@@ -5,6 +5,7 @@
 // in F.warnings, as rt_threats.js makes them. What goes on after the blow (a ball in the air, fire on the floor) lies in e.after.
 import { Math } from './rt_exact.js';
 import { DT, clamp, cone, contains, disc, dist, emit, lane, spot, trace, turn, yawTo } from './rt_space.js';
+import { bared, flinch } from './rt_flinch.js'; // FLINCH
 import { field, hit, hurt } from './rt_hits.js';
 import { fell } from './rt_brain.js';
 import { go, rate, walk } from './rt_walk.js';
@@ -172,7 +173,7 @@ function elite(F, e) {
   }
   if (has(e, 'dome')) { // a bronze dome; broken it kneels, eight seconds later it is back
     if (m.dome === 0) { e.shield = Math.round(e.max * .25); m.dome = 1; emit(F, 'dome', e, { up: true }); }
-    else if (m.dome === 1 && !(e.shield > 0)) { m.dome = 2; m.back = F.t + 8; halt(F, e, 0); e.stun = Math.max(e.stun, 1.5); emit(F, 'dome', e, { up: false }); }
+    else if (m.dome === 1 && !(e.shield > 0)) { m.dome = 2; m.back = F.t + 8; halt(F, e, 0); shaken(F, e, 1.5); emit(F, 'dome', e, { up: false }); }
     else if (m.dome === 2 && F.t >= m.back) m.dome = 0;
   }
   if (has(e, 'toll')) { // three circles where you are, one after the other: keep walking
@@ -249,6 +250,8 @@ export function think(F, e) {
 }
 // The Bell Warden turns as slowly as a door: walk round it. (The rules turn everybody to you; it takes back what is too much.)
 function face2(F, e, m) { const was = m.face ?? e.yaw, to = yawTo(e, F.player); m.face = e.yaw = e.stun > 0 || e.open > 0 ? was : turn(was + clamp(turn(to - was), -SHUT.turn * (e.rate ?? 1), SHUT.turn * (e.rate ?? 1))); }
+// FLINCH: what your blows bring it to: a small stun, and for the rest of that time every blow counts for more.
+function shaken(F, e, time) { flinch(F, e); bared(e, time); }
 function hover(e, up) { if (e.aloft || e.fly) return; const at = e.lift || 0; e.lift = at + clamp(up - at, -.12, .04); if (e.lift < 1e-6) e.lift = 0; }
 // The Ash Kite goes round you at six metres, always the same way, and a wall turns it.
 function wheel(F, e, K, d) { const side = e.wheel ||= F.rand() < .5 ? -1 : 1, away = yawTo(F.player, e), k = clamp((d - K.keep) * .5, -1, 1); if (walk(F, e, away + side * (1.5708 + k), K.speed * .8) < .02) e.wheel = -side; }
@@ -257,14 +260,14 @@ function kneel(F, e, m) {
   e.nerve = 1; // nothing breaks off its blow
   m.lost += Math.max(0, (m.seen ?? e.max) - e.hp); m.seen = e.hp;
   if (m.lost > 0 && !m.since) m.since = F.t;
-  if (m.lost >= 6 * N * F.stats.attack) { m.lost = 0; m.since = 0; halt(F, e, 0); e.stun = Math.max(e.stun, 1.5); emit(F, 'kneel', e, {}); }
+  if (m.lost >= 6 * N * F.stats.attack) { m.lost = 0; m.since = 0; halt(F, e, 0); shaken(F, e, 1.5); emit(F, 'kneel', e, {}); }
   else if (m.since && F.t - m.since > 3) { m.lost = 0; m.since = 0; }
 }
 // The Gremlin: never strikes, runs, trips at every third of its life, is gone after twelve seconds.
 function flee(F, e, m, K) {
   m.fled += DT; const third = Math.floor(3 * (1 - e.hp / e.max));
   if (e.hp < m.was) { emit(F, 'coins', e, { n: 1 }); m.was = e.hp; }
-  if (third > m.trips) { m.trips = third; e.stun = Math.max(e.stun, 1); emit(F, 'trip', e, {}); return; }
+  if (third > m.trips) { m.trips = third; shaken(F, e, 1); emit(F, 'trip', e, {}); return; }
   if (m.fled > 12) { e.gone = true; e.hp = 0; emit(F, 'gone', e, {}); fell(F, e); return; }
   if (!(m.turn > F.t)) { // the way that is open the longest and does not come past you
     m.turn = F.t + .35; const out = yawTo(F.player, e); let best = -9;
@@ -292,7 +295,7 @@ export function blow(F, e) {
   extra.move(F, e, q, s, dt);
   if (q.id === 'toll' && was < q.duration - .6 && q.t >= q.duration - .6) emit(F, 'bell', e, {}); // the bell always says it .6 s before
   if (q.id === 'raise') {
-    if (m.was - e.hp >= 2 * N * F.stats.attack) { halt(F, e, .5); e.stun = Math.max(e.stun, .5); emit(F, 'interrupt', e, { from: F.player, element: 'physical' }); return; }
+    if (m.was - e.hp >= 2 * N * F.stats.attack) { halt(F, e, .5); flinch(F, e); emit(F, 'interrupt', e, { from: F.player, element: 'physical' }); return; }
     q.to ||= graves(F, e).slice(0, 3); // the threads that you see
   }
   if (q.t + 1e-8 < q.duration) return;

@@ -5,7 +5,7 @@ import { trophy } from './wear.js';
 import { BY_ID } from './species.js';
 import { GIANT, GIANTS, FIRST_FOUR, NEAR } from './giants.js';
 import { LIE, meetingStars } from './catch.js';
-import { isHard, heroOf, statsOf, reward } from './hero.js';
+import { heroOf, statsOf, reward } from './hero.js';
 import { shareOf, fallenXP, worthOf, partOf, PART } from './mood.js';
 import { oneOf, packIds, STILL } from './wilds.js';
 const falls = () => import('./watch.js'); // WATCH: twice down beside a friend, and you watch
@@ -197,7 +197,7 @@ async function settleOpen(x, h, held, close, { fresh, giantResult }) {
     if (out.won) {
       if (p.falls) (await falls()).clean(p, big); // WATCH: the battle is over
       out.fallen.push({ id: w.id, species: w.species });
-      Object.assign(out, reward(p.hero ??= heroOf(p), { boss: big, level: w.level, hard: isHard(w), casts: r.casts, reactions: r.reactions }, x.roll));
+      Object.assign(out, reward(p.hero ??= heroOf(p), { boss: big, level: w.level, casts: r.casts, reactions: r.reactions }, x.roll));
       const core = w.full ? Math.round(GIANT[big].core * w.level / w.full) : GIANT[big].core; if (core) { p.hero.dust += core; out.dust = (out.dust || 0) + core; out.core = core; } // BELLHART: the core of its bell, always
       x.part('hero');
       x.learn(out, x.p.team.walk.map(id => ({ id, n: 8 + w.level * 2 })));
@@ -214,7 +214,7 @@ async function settleOpen(x, h, held, close, { fresh, giantResult }) {
   const as = w => (open.along === true ? { ...w, level: partOf(h.stats.level, w.level), elder: w.elder && w.level <= h.stats.level + PART.up } : w); // TOGETHER: your part was of your own level, and that is what it is worth
   for (const w of [main, ...down.filter(q => q !== main)]) if (w) {
     const a = as(w), share = w.demon ? w.pay : shareOf(many) * (w === lead ? 1.5 : 1), xp = w.demon ? worthOf({ level: a.level, mine: Math.min(h.stats.level, p.hero?.level || 1), share }) : fallenXP({ level: a.level, mine: h.stats.level, many, leads: w === lead }), plain = out.unchecked || w !== main || !whole;
-    const q = reward(p.hero ??= heroOf(p), { level: a.level, hard: isHard(a), casts: w === main ? r.casts : [], reactions: w === main ? r.reactions : [], plain, xp, more: w.demon ? Math.min(2, down.length - 1) : down.length - 1 }, x.roll);
+    const q = reward(p.hero ??= heroOf(p), { level: a.level, casts: w === main ? r.casts : [], reactions: w === main ? r.reactions : [], plain, xp, more: w.demon ? Math.min(2, down.length - 1) : down.length - 1 }, x.roll);
     together(out, q);
     out.fallen.push({ id: w.id, species: w.species, xp: q.heroXP });
     learn += (8 + a.level * 2) * share;
@@ -355,7 +355,7 @@ export async function endHunt(x, { wildFor, engine, fresh, giantResult }) {
   Object.assign(out, { won: r.result === 'win', how: r.result });
   if (r.result !== 'win' && r.result !== 'lose' && r.result !== 'escape') no('bad');
   if (out.won) {
-    Object.assign(out, reward(p.hero, { boss, level: w.level, hard: isHard(w), casts: r.casts, reactions: r.reactions, plain: out.unchecked }, x.roll));
+    Object.assign(out, reward(p.hero, { boss, level: w.level, casts: r.casts, reactions: r.reactions, plain: out.unchecked }, x.roll));
     x.part('hero');
     if (!boss) {
       p.gone = fresh([...p.gone, w.id], now);

@@ -1,7 +1,7 @@
 // What a won fight gives and what dust is for: new, back, double, a level's gift, a goal you pick, things made better, five small effects.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ITEMS, SLOTS, heroOf, statsOf, reward, gain, changeHero, goalOf, goalFor, improveCost, makeCost, statsOfItem, dustOf, plusOf, tricksOf, DROP, isHard } from '../../web/sky/echo/rules/hero.js';
+import { ITEMS, SLOTS, heroOf, statsOf, reward, gain, changeHero, goalOf, goalFor, improveCost, makeCost, statsOfItem, dustOf, plusOf, tricksOf } from '../../web/sky/echo/rules/hero.js';
 import { STEPS, TRICKS, winDust } from '../../web/sky/echo/rules/forge.js';
 import { createCore } from '../../supabase/functions/echo/rules/core.js';
 import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
@@ -16,18 +16,19 @@ import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 
 const copy = o => JSON.parse(JSON.stringify(o)), code = c => e => e.code === c, dice = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 const win = (h, roll, more = {}) => reward(h, { level: 5, casts: [], reactions: [], ...more }, roll);
+const giant = (h, roll, more = {}) => { h.bosses.nian = 1; return reward(h, { boss: 'nian', level: 20, casts: [], reactions: [], ...more }, roll); }; // beaten before: its own thing is given already
 const queue = (...l) => () => l.length ? l.shift() : .5;
 const all = Object.keys(ITEMS);
 
 test('a new thing, one that comes back and a double each say what they are, and an old page never sees a double as new', () => {
-  const h = heroOf({}), a = win(h, queue(.5, .9, 0)); // nothing rare, an ordinary one
+  const h = heroOf({}), a = giant(h, queue(.5, .9, 0)); // nothing rare
   assert.equal(a.gained.length, 1); const id = a.gained[0].id;
   assert.deepEqual(a.gained[0], { id, dust: 0 }); assert.equal(a.loot, id); assert.ok(h.bag.includes(id) && h.found.includes(id)); assert.equal(h.dust, a.dust);
   changeHero(h, { salvage: id, confirm: true }); assert.ok(!h.bag.includes(id) && h.found.includes(id));
   h.bag = all.filter(k => k !== id); h.goal = id; // everything but that one: it is the only one that can be new
-  let back; for (let s = 1; !back; s++) { const b = win(h, dice(s)); back = b.gained.find(g => g.id === id); if (back) { assert.equal(b.loot, id); assert.equal(b.reached, id); assert.equal(h.goal, null); } }
+  let back; for (let s = 1; !back; s++) { const b = giant(h, dice(s)); back = b.gained.find(g => g.id === id && !g.level); if (back) { assert.equal(b.loot, id); assert.equal(b.reached, id); assert.equal(h.goal, null); } }
   assert.deepEqual(back, { id, dust: 0, back: true });
-  const had = h.dust, bag = h.bag.length, d = win(h, dice(7)), g = d.gained[0];
+  const had = h.dust, bag = h.bag.length, d = giant(h, dice(7)), g = d.gained.find(q => !q.level);
   assert.equal(g.dust, dustOf(g.id)); assert.equal(g.dust, ITEMS[g.id].rarity + 1); assert.equal(d.loot, undefined, 'no loot: a page from before shows no new thing');
   assert.equal(h.dust - had, d.dust); assert.ok(d.dust > g.dust); assert.equal(h.bag.length, bag);
 });
@@ -35,23 +36,21 @@ test('a new thing, one that comes back and a double each say what they are, and 
 test('a rare thing you had, one you wear, and the cloak of a level: the sum on the card is what came in the bag', () => {
   for (let s = 1; s <= 300; s++) {
     const h = heroOf({}), r = dice(s * 77); h.level = 9; h.next = 80; h.xp = 78; h.bag = all.filter((_, i) => (i * 7 + s) % 5); h.found = h.bag.slice(); h.gear.weapon = 'sword0';
-    const was = copy(h), a = win(h, r, s % 3 ? {} : { boss: 'nian', level: 20 }), fresh = h.bag.filter(id => !was.bag.includes(id));
+    const was = copy(h), a = s % 3 ? win(h, r) : win(h, r, { boss: 'nian', level: 20 }), fresh = h.bag.filter(id => !was.bag.includes(id));
     assert.equal(a.levels, h.level - 9); assert.equal(h.dust - was.dust, a.dust ?? 0, 'seed ' + s);
     assert.deepEqual(a.gained.filter(g => !g.dust).map(g => g.id).sort(), fresh.sort()); assert.deepEqual(a.gained.filter(g => g.level).map(g => [g.id, g.level]), [['cloak1', 10]]);
     for (const g of a.gained) if (g.dust) assert.equal(g.dust, dustOf(g.id));
-    assert.equal(a.loot, a.gained.at(-1).dust ? undefined : a.gained.at(-1).id); assert.equal(new Set(h.bag).size, h.bag.length);
+    assert.equal(a.loot, s % 3 || a.gained.at(-1).dust ? undefined : a.gained.at(-1).id); assert.equal(new Set(h.bag).size, h.bag.length);
   }
 });
 
 test('the rare ones: first those you miss, a double only when you have all four', () => { // WAND: Falling Star came in between, 26-12-2026
-  const h = heroOf({}); h.bag = [...h.bag, 'echo', 'blood', 'comet']; assert.equal(win(h, queue(0, 0), { hard: true }).loot, 'phoenix'); assert.equal(win(h, queue(0, 0, 0), { hard: true }).gained[0].dust, dustOf('echo'));
+  const h = heroOf({}); h.bag = [...h.bag, 'echo', 'blood', 'comet']; assert.equal(giant(h, queue(0, 0)).loot, 'phoenix'); assert.equal(giant(h, queue(0, 0, 0)).gained.find(g => !g.level).dust, dustOf('echo'));
 });
-test('an ordinary animal gives now and then something green and never better, a difficult one more often and from blue up, a giant always', () => {
-  const many = (o, seed) => { const h = heroOf({}), r = dice(seed), kinds = new Set(); win(h, r); let n = 0; for (let i = 0; i < 3000; i++) { const bag = h.bag.slice(); h.bag = bag.filter(id => !ITEMS[id].rarity); h.level = 5; /* as strong as the animal: far above it nothing is difficult */ const a = win(h, r, o), g = a.gained?.find(q => !q.level); assert.ok(a.heroXP > 0 && (o.boss || a.dust > 0)); if (g) { n++; kinds.add(ITEMS[g.id].rarity); } else assert.ok(!a.loot && !a.reached); } return [n / 3000, [...kinds].sort()]; };
-  const [n, green] = many({}, 4711); assert.ok(Math.abs(n - DROP.normal) < .03, n); assert.deepEqual(green, [1]);
-  const [m, high] = many({ hard: true }, 4712); assert.ok(Math.abs(m - DROP.hard) < .03, m); assert.ok(high.every(k => k >= 2) && high.length >= 4, high.join());
-  const [all_, best] = many({ boss: 'nian', level: 20 }, 4713); assert.equal(all_, 1); assert.ok(best.every(k => k >= 4), best.join());
-  const h = heroOf({}); assert.equal(ITEMS[win(h, dice(5)).gained[0].id].rarity, 1, 'the first win'); assert.ok(isHard({ level: 17 }) && isHard({ level: 3, elder: true }) && !isHard({ level: 16 }));
+test('only a giant leaves weapons and gear, always and from the high kinds; any other animal never, the first win neither', () => { // the owner, 28-12
+  const kinds = new Set(); for (const level of [1, 5, 16, 17, 40]) { const h = heroOf({}), r = dice(4711 + level); for (let i = 0; i < 1000; i++) { h.level = level; const bag = h.bag.length, a = win(h, r, { level }); assert.ok(a.heroXP > 0 && a.dust > 0 && !a.loot && !a.reached); assert.ok(!a.gained?.some(g => !g.level)); if (!a.gained) assert.equal(h.bag.length, bag); } }
+  const h = heroOf({}), r = dice(4713); for (let i = 0; i < 3000; i++) { h.bag = h.bag.filter(id => !ITEMS[id].rarity); h.level = 20; const g = giant(h, r).gained.find(q => !q.level); assert.ok(g); kinds.add(ITEMS[g.id].rarity); } assert.ok([...kinds].every(k => k >= 4) && kinds.size >= 3, [...kinds].join());
+  const w = heroOf({}); w.goal = 'sword4'; for (let s = 1; s < 50 && w.goal; s++) giant(w, dice(s * 7654321)); assert.equal(w.goal, null, 'what you work towards goes first in its own kind');
 });
 test('spells that went up and spells that opened are in the answer; without news there is nothing of it', () => {
   const h = heroOf({}); h.xp = h.next - 1; const a = win(h, dice(3), { casts: [1, 1, 16] }); // one point before the next level: how much a level asks is not what is tested here
@@ -89,7 +88,7 @@ test('a goal: pick, see how far, make, bring back, make better; a second tap and
 test('a save from before has no goal and no steps: the same numbers, no effects, and everything works from there', () => {
   for (const id of all) assert.deepEqual(statsOfItem({}, id), Object.fromEntries(Object.entries(ITEMS[id].stats)), id);
   const h = heroOf({}); delete h.goal; delete h.plus; h.gear = { weapon: 'katana4', boots: 'boots3', gloves: 'gloves2', cloak: 'cloak0' }; h.bag = ['boots3', 'katana4', 'gloves2', 'cloak0', 'sword0']; h.found = h.bag.slice();
-  const s = statsOf(h); assert.ok(!('tricks' in s)); assert.equal(goalOf(h), null); assert.ok(win(copy(h), dice(9)).gained); h.dust = 5;
+  const s = statsOf(h); assert.ok(!('tricks' in s)); assert.equal(goalOf(h), null); assert.ok(giant(copy(h), dice(9)).gained); h.dust = 5;
   changeHero(h, { improve: 'boots3' }); assert.deepEqual(h.plus, { boots3: 1 }); assert.deepEqual(statsOf(h).tricks, ['spring']); assert.ok(statsOf(h).speed > s.speed);
   h.gear.boots = 'boots0'; assert.ok(!statsOf(h).tricks, 'only what you wear');
 });
@@ -139,7 +138,7 @@ test('with things made better the phone and the service see the same fight, and 
   const { e, p } = target(), d = await beginCombat(store, { C, player: p, enemies: [e] }), F = d.F; assert.equal(F.stats.tricks.length, 5);
   for (let i = 0; i < 5000 && !F.result; i++) { const q = F.primary, yaw = Math.atan2(q.x - F.player.x, q.z - F.player.z), far = Math.hypot(q.x - F.player.x, q.z - F.player.z); d.step({ x: far > 2 ? Math.sin(yaw) : 0, z: far > 2 ? Math.cos(yaw) : 0, aim: yaw, attack: i % 9 === 0, assist: 1 }); }
   assert.equal(F.result, 'win'); G.now += Math.ceil(F.frame / 60 * 1000) + 300; const before = copy(G.db.S.players.me.hero), a = await d.finish();
-  assert.ok(a.won && !a.unchecked); assert.ok(a.gained[0].dust > 0 && !a.loot); assert.equal(a.hero.dust - before.dust, a.dust); const once = copy(G.db.S.players.me);
+  assert.ok(a.won && !a.unchecked); assert.ok(a.dust > 0 && !a.gained && !a.loot); assert.equal(a.hero.dust - before.dust, a.dust); const once = copy(G.db.S.players.me);
   for (const [rid, later] of [['again-1', 0], ['again-2', 60000], ['again-3', 864e5]]) { G.now += later; const b = await run('huntEnd', { ...sent, rid }); assert.ok(b.again); assert.deepEqual(b.gained, a.gained); assert.equal(b.dust, a.dust); assert.deepEqual(G.db.S.players.me.hero, once.hero); }
   assert.deepEqual((await run('huntEnd', sent)).hero, once.hero);
   // the same tap twice on a slow line: one step

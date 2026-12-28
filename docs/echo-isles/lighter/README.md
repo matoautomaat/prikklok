@@ -156,3 +156,18 @@ On release 69, with `claude/phone-play` (b1b67572c and the fair, 77f1f1f0c). The
 - **The strings of flags at the fair have their little lamps again**, and their cords are no ribbons any more (`thin.js`: `STRUNG`). That was so in the live game too.
 
 Simple against whole: .09% of the dots differ in the restaurant, .02% on medium, with shadows. Two taps on the bar are still a little thicker from afar.
+
+## What stands behind a wall is made ready too (28-12)
+Two mends in the walls of the room you are in, both found while looking for a wait that never ends (there was none: the queue of `look.js` runs empty, and a new body behind a wall is ready in 2 to 4 pictures, as in the room).
+
+- The first drawing of joined pieces (`gather.js`), by which the graphics card gets to know them, left out what is behind a wall. So it was empty, and the work came when you walked round the corner. Now all of them are in it (`TRY`).
+- With shadows (medium, high) the lamp was the last to look, and for who drew first after it there were no walls: joined pieces behind them were drawn after all. `unseen.js`: `mine` puts your own view back. Their shadow stays, and a piece that throws none does not begin to.
+
+Guarded by `tests/sky/first_drawing.test.mjs`. Not on a real phone.
+
+## What you stand in is painted first (28-12)
+The guests of the restaurant came last: `look.js` makes paint by order of arrival, and every spell and the practice field went before them. Now the restaurant goes first while you are in it or at its door (`echo/resto_eager.js`), and gets its old place back when it is there. From arrival, tier medium, a machine that draws three pictures a second, one round each: the house after 18 s instead of 58, the rooms 34 instead of 93, the kitchen 48 instead of 106, the guests 92 instead of 119. What is left for the guests is making them: a few ms in each of about a hundred pictures, on purpose, so a phone does not stop.
+
+`tests/play/orders_play.mjs` counts that in pictures now, not in seconds: "and painted" took 145 pictures before and 10 to 13 now, the limit is 90.
+
+The first version of this (166038ca5) had a fault: a part that goes first also counted as something a fight needs. A fight that began just when the rooms came in had all it needs after 270 pictures instead of 2. Now nothing of the restaurant goes first while there is a fight or one is about to begin (`look.quiet`), and it is 2 again. You yourself go before the house, and a part goes first for at most 600 pictures. The whole queue is empty after 346 pictures, 362 before.
