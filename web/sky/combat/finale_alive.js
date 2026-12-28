@@ -3,7 +3,7 @@
 import { clamp, smooth } from './spell_kit.js';
 
 // second of the film: the blow is there, he is still whole
-export const CUT = { 8: 8.6, 37: 8.9, 40: 8.86, 47: 9.3, 48: 8.6, 49: 10.42, 53: 8.3, 55: 7.6, 57: 5.38, 58: 10.02, 59: 8.62, 60: 8.62, 61: 10.8, 64: 20.82, 65: 18.9, 66: 14.55 };
+export const CUT = { 8: 8.6, 37: 8.9, 40: 8.86, 47: 9.3, 48: 8.6, 49: 10.42, 53: 8.3, 55: 7.6, 57: 5.38, 58: 10.02, 59: 8.62, 60: 8.62, 61: 10.8, 64: 20.82, 65: 18.9, 66: 19.15 };
 export const LASTS = 2.1; // seconds of that last look
 export const cutOf = def => Math.min(CUT[def.id] ?? def.long * .9, def.long);
 // what still glows on him: the colour of that film

@@ -18,9 +18,9 @@ const godPaint = map => new T.ShaderMaterial({ ...OVER, uniforms: uni({ map, box
    float tong=n2(vec2(q.x*24.+q.y*7.,q.y*6.5-t*5.))*.6+n2(vec2(q.x*57.,q.y*15.-t*9.))*.4,lick=d+.012+.085*pow(smoothstep(.34,.95,tong),1.5);
    vec4 c=vec4(0.);float a;
    a=smoothstep(-px,px,lick+.012);c=mix(c,vec4(INK,1.),a);a=smoothstep(-px,px,lick);c=mix(c,vec4(mix(RED,PINK,smoothstep(-.012,-.04,d)),1.),a);a=smoothstep(-px,px,lick-.018);c=mix(c,vec4(ORA*1.1,1.),a);a=smoothstep(-px,px,lick-.034);c=mix(c,vec4(GOLD*1.25,1.),a);
-   float rim=.010+.016*n*smoothstep(-.6,.9,q.x+q.y-.8);a=smoothstep(-px,px,d-rim);vec3 in_=INK*.9;in_=mix(in_,RED*.20,smoothstep(-px,px,m.b));in_=mix(in_,RED*.40,smoothstep(-px,px,m.b-.018)*step(.5,n));in_=mix(in_,mix(RED,ORA,n*1.1),smoothstep(-px,px,m.g));in_=mix(in_,GOLD*1.1,smoothstep(-px,px,m.g-.0045));
+   float rim=.010+.016*n*smoothstep(-.6,.9,q.x+q.y-.8);a=smoothstep(-px,px,d-rim);vec3 in_=vec3(.030,.004,.010);in_=mix(in_,RED*.24,smoothstep(-px,px,m.b));in_=mix(in_,ORA*.42,smoothstep(-px,px,m.b-.018)*step(.5,n));in_=mix(in_,ORA*1.05,smoothstep(-px,px,m.g+.002));in_=mix(in_,GOLD*1.35,smoothstep(-px,px,m.g-.002));
    // his feet stand in the fire: the ink itself glows there
-   float hem=smoothstep(.62,.0,q.y+(n-.5)*.5);in_=mix(in_,RED*.75,step(.45,hem)*.7);in_=mix(in_,ORA*.95,step(.78,hem)*.8);c=mix(c,vec4(in_,1.),a);
+   float hem=smoothstep(.62,.0,q.y+(n-.5)*.5);in_=mix(in_,RED*.75,step(.45,hem)*.7);in_=mix(in_,ORA*.95,step(.78,hem)*.8);float solid=clamp(.93+.6*step(0.,m.g+.002),0.,1.);c=mix(c,vec4(in_*solid,solid),a);
    // the sword
    float s=m.a,sl=s+hot*.085*smoothstep(.36,.9,tong);a=smoothstep(-px,px,sl+.010)*hot;c=mix(c,vec4(INK,1.),a*(1.-smoothstep(-px,px,d)));a=smoothstep(-px,px,sl)*hot;c=mix(c,vec4(PINK*.95,1.),a);a=smoothstep(-px,px,sl-.02)*hot;c=mix(c,vec4(ORA*1.15,1.),a);a=smoothstep(-px,px,s);c=mix(c,vec4(mix(GOLD*1.3,HOT*1.5,hot),1.),a);a=smoothstep(-px,px,s-.022-.012*n);c=mix(c,vec4(HOT*1.7,1.),a);
    if(light>0.){float w=smoothstep(-px,px,d)+smoothstep(-px,px,s);c.rgb=mix(c.rgb,mix(GOLD*1.3,HOT*1.6,min(1.,w)),light);}
