@@ -8,7 +8,7 @@ import { leftOf, kindOf } from './view_moves.js';
 const { sin, cos, PI, min, max, random } = Math, V = () => new T.Vector3();
 const GOLD = 0xffcf4a, RED = 0xff4a35, MEND = 0x9df08a, DUST = 0xe9c69a, PALE = 0xfff6dc;
 const SHOW = new Set(['dive', 'meteor']); // these fall: their little shadow stays on the ground
-const FLASH = { nip: .16, claw: .2, back: .2, shove: .2, dash: .24, pounce: .26, spit: .2, puff: .26, line: .2, thump: .26, lob: .26, ripple: .2 };
+const FLASH = { nip: .16, claw: .2, rake: .2, thrust: .2, stab: .2, back: .2, shove: .2, dash: .24, pounce: .26, spit: .2, puff: .26, line: .2, thump: .26, lob: .26, ripple: .2 };
 
 export function createSigns(ink, music, k) {
   const last = new WeakMap(), bodies = new WeakMap(), hits = Array.from({ length: 10 }, () => ({ left: 0, at: V(), from: V() })), looks = [], a = V(), b = V(), c = V(), d = V(), p = V(), g = V(); let next = 0, age = 0, low = false;
@@ -17,7 +17,7 @@ export function createSigns(ink, music, k) {
   // Where the blow comes from, on the body itself.
   function spot(B, e, q) {
     const s = B.size * .5, h = B.root.rotation.y, x = sin(h), z = cos(h);
-    if (q.id === 'claw' || q.id === 'back') return paw(B, leftOf(B, e) ? 'l' : 'r');
+    if (['claw', 'back', 'rake', 'thrust', 'stab'].includes(q.id)) return paw(B, leftOf(B, e) ? 'l' : 'r');
     if (q.id === 'pounce' || q.id === 'thump' || q.id === 'ripple') { k.bone(a, B, 'hips'); a.y += .1; a.x += x * s * .4; a.z += z * s * .4; return a; }
     if (q.id === 'shove' || q.id === 'dash') { k.bone(a, B, 'chest', 'hips'); a.x += x * s * .7; a.z += z * s * .7; return a; }
     k.bone(a, B, 'head', 'chest', 'hips'); a.x += x * s * .55; a.z += z * s * .55; return a;
@@ -67,11 +67,11 @@ export function createSigns(ink, music, k) {
     p.set(h.bx + x * reach, h.y + .62 * R, h.bz + z * reach);
     switch (h.id) {
       case 'nip': { const c0 = .34 * R * (1 - .75 * min(1, u * 2.2)); p.y += c0; slash(p, .3 * R, PI * .1, PI * .9, .11 * R, h.color, o); p.y -= c0 * 2; slash(p, .3 * R, -PI * .9, -PI * .1, .11 * R, h.color, o); break; }
-      case 'claw': case 'back': { const f = h.turn ? 1 : -1, t = min(1, u * 2.4 + .25); for (let i = -1; i <= 1; i++) { g.copy(p).addScaledVector(k.right(), f * (i * .15 - .25) * R).addScaledVector(k.up(), (-i * .1 + .1) * R); slash(g, .55 * R, PI * (f > 0 ? .25 : .75) , PI * (f > 0 ? .25 : .75) - f * PI * .62 * t, .1 * R, i ? h.color : PALE, o); } break; }
+      case 'claw': case 'back': case 'rake': { const f = h.turn ? 1 : -1, t = min(1, u * 2.4 + .25); for (let i = -1; i <= 1; i++) { g.copy(p).addScaledVector(k.right(), f * (i * .15 - .25) * R).addScaledVector(k.up(), (-i * .1 + .1) * R); slash(g, .55 * R, PI * (f > 0 ? .25 : .75) , PI * (f > 0 ? .25 : .75) - f * PI * .62 * t, .1 * R, i ? h.color : PALE, o); } break; }
       case 'shove': case 'dash': { p.set(h.e.x + x * .45, h.y + .55 * R, h.e.z + z * .45); const w = .2 + .5 * u; for (let i = -1; i <= 1; i++) { a.set(p.x - z * i * .22 - x * w * .3, p.y + i * i * .12, p.z + x * i * .22 - z * w * .3); b.set(a.x - x * w * 1.6, a.y, a.z - z * w * 1.6); ink.stroke(a, b, .08 * R * h.left, i ? DUST : PALE, o * .8, .05); } break; }
       case 'pounce': case 'thump': p.set(h.x, h.y, h.z); ink.loop(k.ground(p), .07, max(.3, (h.range || 1) * (.35 + .65 * (1 - h.left * h.left))), .22 * h.left + .02, DUST, .8 * o); break;
       case 'lob': p.set(h.x, h.y, h.z); ink.loop(k.ground(p), .08, (h.range || 1) * (.3 + .7 * u), .2 * h.left + .02, h.color, .85 * o); break;
-      case 'line': { const l = h.range || 6; a.set(h.bx + x * .3, h.y + .6, h.bz + z * .3); b.set(a.x + x * l, a.y - .1, a.z + z * l); ink.stroke(a, b, .16 * h.left, h.color, .8 * o, .5); ink.stroke(a, b, .055, 0xffffff, o, .4); break; }
+      case 'line': case 'thrust': case 'stab': { const l = h.range || 6; a.set(h.bx + x * .3, h.y + .6, h.bz + z * .3); b.set(a.x + x * l, a.y - .1, a.z + z * l); ink.stroke(a, b, .16 * h.left, h.color, .8 * o, .5); ink.stroke(a, b, .055, 0xffffff, o, .4); break; }
       // A drop with a tail that ends on you, or flies on when you are out of its way.
       case 'spit': { const l = h.far, t = min(1, u * 1.7 + .12); a.set(h.bx + x * .3, h.y + .62 * R, h.bz + z * .3); b.set(a.x + x * l * t, a.y + .22 * sin(t * PI), a.z + z * l * t);
         if (t < 1) { a.lerpVectors(a, b, max(0, 1 - .75 / max(.1, l * t))); ink.stroke(b, a, .17 * R, h.color, .8, .03); ink.stroke(b, a, .07 * R, 0xffffff, .95, .03); star(b, .22 * R, h.color, 1, age * 9); }

@@ -119,3 +119,7 @@ test('you stroke a friend on the stairs of the palace: they stay under you; only
   const others = {}, W = stand('skerry', { ...HOME2, n: 1, base: T0 - M, until: T0 + DAY / 2 }, { at: [H.x, 2, H.z + 11.5], others }), stairs = () => W.run.solids.some(s => s.name === 'stair'); assert.ok(await W.go(20, stairs));
   W.G.busy = true; await W.go(1); assert.ok(stairs(), 'another scene: the stairs stay'); others.combat = { on: true }; await W.go(1); assert.ok(!stairs(), 'a fight: an open field'); others.combat.on = false; W.G.busy = false; assert.ok(await W.go(3, stairs)); W.end();
 });
+test('the first note a friend plays is not lost while the stones are still being fetched here: you hear and see it with him', async () => {
+  let ear = null; const friends = { figs: new Map(), play: { send() {}, hear: f => { ear = f; return () => { ear = null; }; } } }, W = stand('isles', { e: 2, b: 1, bl: 400, ba: T0, t0: T0 - 3e5 }, { at: [PLACES.stones.x, -2.4, PLACES.stones.z + 2], others: { friends } });
+  await W.go(2); assert.ok(ear, 'it listens'); assert.equal(W.run.wood.stones ?? null, null, 'nothing is fetched for who has him already'); ear({ id: 'x', name: 'x' }, { k: 'y', id: 'snstones', n: 1, r: 0, g: 0, s: -1 }); assert.ok(await W.go(20, () => W.run.wood.stones), 'they come with the first note'); assert.ok(await W.go(3, () => W.run.wood.stones.mode === 'hear'), 'and sing: ' + W.run.wood.stones.mode); W.end();
+});
