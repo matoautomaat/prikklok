@@ -87,6 +87,9 @@ test('a voice comes from where the creature is; the grown one is lower; far away
   const say = (x, z, stage) => { step(3); T.voices.length = 0; audio.on({ type: 'echo', kind: 'call', species: 'mosso', stage, x, y: 0, z, vol: 0.8 }, me, {}); return T.voices.find(v => v.key === 'v_mosso'); };
   const near = say(0, -2, 0), far = say(0, -14, 0); assert.ok(near && far && near.level > far.level * 2); assert.ok(say(0, -2, 1).dur > near.dur * 1.15, 'lower and longer'); assert.equal(say(0, -60, 0), undefined);
 });
+test('one short fight after another: what was hushed stops, it is not put off again and again', () => {
+  const real = Math.random; Math.random = dice(5); try { audio.music('walk'); step(14); const top = []; for (let i = 0; i < 24; i++) { audio.music('battle'); step(.3); audio.music('walk'); step(2.2); top.push(T.notes.length); } assert.ok(Math.max(...top.slice(12)) <= Math.max(...top.slice(0, 6)) + 4, 'it grows: ' + top); } finally { Math.random = real; audio.music('walk'); step(8); }
+});
 test('befriending: the band puts its hands down, and comes back afterwards', () => {
   audio.music('walk'); step(12); assert.ok(T.notes.some(n => !n.own)); audio.play('song_start'); step(3); assert.ok(!T.notes.some(n => !n.own)); audio.play('crystal_yes'); audio.play('finish'); assert.ok(!T.voices.some(v => v.key === 'finish'), 'one joy is enough'); step(12); assert.ok(T.notes.some(n => !n.own));
 });
