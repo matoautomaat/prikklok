@@ -50,7 +50,8 @@ import { XP } from '../echo/rules/wicks.js';
 import { GIFTS, choose, costOf, offer } from '../echo/rules/wicks_gifts.js';
 import { strengthOf } from '../echo/rules/wicks.js';
 import { DT, clamp, dist, emit, spot, turn, yawTo } from './rt_space.js';
-import { hit, hold, tickStatuses } from './rt_hits.js';
+import { FLINCH, bared, flinch } from './rt_flinch.js'; // FLINCH
+import { hit, tickStatuses } from './rt_hits.js';
 import { enemy } from './rt_threats.js';
 import { rate } from './rt_walk.js';
 import { needOf, storeOf, classOf } from './rt_spells.js';
@@ -152,7 +153,7 @@ export function openHorde(F, T) {
   const free = (x, z) => T.pillars.every(([u, v, s]) => dist({ x: at.x + u, z: at.z + v }, { x, z }) > s + 1.2);
   function loot(e) {
     run.coins += coinsOf(e.role); const n = ++run.fallen, d = dropOf(run, n, e.role); if (!d) ; else if (d.slot === 'wax') H.wax.push({ n, x: e.x, y: e.y, z: e.z, t: 0 }); else { const o = { n, item: { ...d, q: d.q + 1 }, own: d, x: e.x, y: e.y, z: e.z, t: 0, still: 0 }; H.drops.push(o); emit(F, 'drop', o, { item: o.item, n }); }
-    if (run.charm?.id === 'bell' && n % 20 === 0) { emit(F, 'ring', F.player, { range: 4, element: 'physical' }); for (const q of F.enemies) if (q.hp > 0 && !(q.born > 0) && dist(q, F.player) < 4) hold(q, q.role === 'elite' || q.role === 'boss' ? .4 : 1); }
+    if (run.charm?.id === 'bell' && n % 20 === 0) { emit(F, 'ring', F.player, { range: 4, element: 'physical' }); for (const q of F.enemies) if (q.hp > 0 && !(q.born > 0) && dist(q, F.player) < 4) { flinch(F, q); if (!q.boss) bared(q, FLINCH.bare); } }
   }
   function heal(k) { const h = F.hero, was = h.hp; h.hp = Math.min(h.max, h.hp + Math.max(1, Math.round(h.max * k))); if (h.hp > was) emit(F, 'heal', F.player, { amount: h.hp - was }); }
   function put(item) { wear(run, item.slot, item.id, item.q); refresh(); }

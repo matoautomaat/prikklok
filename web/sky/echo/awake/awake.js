@@ -54,7 +54,7 @@ void main() { vec4 c = texture2D(map, vU); if (c.a < 0.5) discard; vec3 l = skSu
 }`;
 
 export function createAwake({ w, look, C, H }) {
-  const low = look.tier === 'low', high = look.tier === 'high', N = w.nature?.know, W = w.nature?.wake || new THREE.Vector4(0, 0, 0, 0), land = C.solids.find(s => s.kind === 'land' && s.area === 'haunt'), top = (x, z) => land.top(x, z), own = [], group = new THREE.Group(); group.name = 'awake'; group.visible = false; w.scene.add(group);
+  const low = look.tier === 'low', high = look.tier === 'high', N = w.nature?.know, W = w.nature?.wake || new THREE.Vector4(), land = C.solids.find(s => s.kind === 'land' && s.area === 'haunt'), top = (x, z) => land.top(x, z), own = [], group = new THREE.Group(); group.name = 'awake'; group.visible = false; w.scene.add(group);
   let seed = 20261227; const R = () => (seed = (seed * 48271) % 2147483647) / 2147483647, rr = (a, b) => a + R() * (b - a); let made = false, k = 0, uni, flowers, crowns, lilies, water, glow;
   const road = (x, z) => { let d = 1e9; for (const p of C.paths) for (let i = 1; i < p.pts.length; i++) d = min(d, toLine([x, z], p.pts[i - 1], p.pts[i]) - p.w / 2); return d; }, wet = (x, z) => min(hypot(x - POND.x, z - POND.z) - POND.r, hypot(x - POND.x + 3.2, z - POND.z - 2.2) - 3.6, hypot(x - POND.x - 3, z - POND.z + 2.4) - 3.4);
   const inHouse = (x, z, e = .35) => (abs(x) < 15.3 + e && z > -26.3 - e && z < -7.7 + e) || (x > PORCH.x0 - e && x < PORCH.x1 + e && z > -9 && z < PORCH.z1 + 1.6);

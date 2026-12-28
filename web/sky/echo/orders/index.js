@@ -3,16 +3,17 @@
 // When somebody asks, for what and what it is worth, the service decides (rules/orders.js); who asks, and how it looks, is decided here. A guest who leaves passes the wish on to somebody else.
 //   const O = await createOrders(env)     env: what every part of echo/resto.js gets
 //   for the cooking (acts/index.js), P: a guest of crowd.js, plate: { thing, ticket?, log? }
-//   O.begun(dish)        you begin to make it  -> Promise of { seed, level, ticket }, or null (no line, or nobody home): then it is just for fun
+//   O.begun(dish)        you begin to make it  -> Promise of { seed, level, ticket }, or null (nobody home): then it is just for fun. ticket may be a slip that still waits for its number (ticket.js)
 //   O.wants(seat)        -> the thing somebody at that seat would like, or null
 //   O.offer(P, plate)    -> may it be set down? false: not what this guest asked for: a friendly shake of the head, and you keep the plate
-//   O.served({ seat, thing, ticket, log })     it stands there -> true when there was a wish: then the heart and the line are done here
+//   O.served({ seat, thing, ticket, log, seed, level })     it stands there -> true when there was a wish: then the heart and the line are done here
 //   O.update()   O.open  the wishes, for tests: [{ id, thing, seat, P, mode, age }]   O.inside   O.dispose()
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { G } from '../crowd_body.js';
 import { createActSound } from '../acts/sound.js';
 import { MENU } from '../rules/orders.js';
 import { dishPicture, SIZE } from './picture.js';
+import { createTickets } from './ticket.js';
 const { sin, cos, min, max, abs, hypot, atan2 } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const LASTS = 240, OUT = 3, HEART = 3.6; // seconds: a wish, how long outside before it counts as leaving, how long the heart stays
 
@@ -27,12 +28,12 @@ export async function createOrders(env) {
   const { w, at, me, ui, store, plan, t, input } = env, V = new THREE.Vector3(), open = [], served = new WeakSet(), sound = createActSound(() => env.audio), css = document.createElement('link'), sheet = ui.layer('co'); css.rel = 'stylesheet'; css.href = new URL('./orders.css', import.meta.url).href; document.head.append(css);
   const crowd = () => env.part?.('crowd'), acts = () => env.part?.('acts'), ca = cos(at.yaw || 0), sa = sin(at.yaw || 0), site = q => { const x = q.x - at.x, z = q.z - at.z; return [x * ca - z * sa, x * sa + z * ca]; };
   let inside = false, outT = 0, askT = Infinity, asking = false, dead = false, turn = 0, seekT = 0, drawT = 0.5; const waiting = []; // waiting: wishes nobody has yet
-  const send = (what, more) => store.do('order', { do: what, ...more });
+  const send = (what, more) => store.do('order', { do: what, ...more }), tickets = createTickets({ send });
 
   // ------------------------------------------------------------ in and out
   const known = a => { if (Number.isFinite(a?.wait)) askT = a.wait / 1000 + 0.2; };
-  function enter() { inside = true; const n = ++turn; askT = Infinity; send('in').then(a => { if (n === turn && !dead) known(a); }, () => { if (n === turn) { inside = false; outT = -20; } }); } // no line: again in a while
-  function leave() { inside = false; turn++; askT = Infinity; waiting.length = 0; for (const o of open) if (o.mode !== 'heart') go(o); send('out').catch(() => {}); }
+  function enter() { inside = true; const n = ++turn; askT = Infinity; tickets.calm(() => send('in')).then(a => { if (n === turn && !dead) { known(a); tickets.made = a?.made; } }, () => { if (n === turn) { inside = false; outT = -20; } }); } // no line: again in a while
+  function leave() { inside = false; turn++; askT = Infinity; waiting.length = 0; for (const o of open) if (o.mode !== 'heart') go(o); const n = turn, bye = () => (n === turn && !dead ? send('out').catch(() => {}) : null); tickets.calm(bye); }
   async function ask() { asking = true; askT = 30; const n = turn; try { const a = await send('ask'); if (n === turn && !dead) { known(a); if (a.fresh) waiting.push(a.fresh); } } catch { /* the next time */ } asking = false; }
 
   // ------------------------------------------------------------ who would like it
@@ -66,20 +67,20 @@ export async function createOrders(env) {
     if (drawT !== null && (drawT -= dt) < 0) { const k = MENU.find(n => !drawn.has(n)); if (k) { drawn.add(k); dishPicture(k); drawT = 0.6; } else drawT = null; } // one picture at a time, before anybody asks
     if (inside) { askT -= dt; if (askT < 0 && !asking && open.filter(o => o.mode !== 'heart').length + waiting.length < 2) ask(); if (waiting.length && (seekT -= dt) < 0) { seekT = 1; if (give(waiting[0])) waiting.shift(); } }
     const busy = env.part?.('play')?.busy; sheet.classList.toggle('is-hid', !!(busy && busy !== 'sit') || !!ui.at);
-    for (const o of [...open]) { if (o.gone) continue; o.age += dt; o.t += dt; if (o.mode === 'heart') { if (o.t > HEART) go(o); continue; } if (o.mode === 'no' && o.t > 1) mode(o, 'ask');
+    for (const o of [...open]) { if (o.gone) continue; o.age += dt; o.t += dt; if (o.mode === 'heart') { if (o.t > (o.due ? 14 : HEART)) go(o); continue; } if (o.mode === 'no' && o.t > 1) mode(o, 'ask');
       if (o.age > LASTS) { go(o); send('drop', { id: o.id }).catch(() => {}); } else if (o.P.at?.id !== o.seat || o.P.party?.state !== 'here' || acts()?.gifts?.has(o.seat)) { go(o); waiting.push({ id: o.id, thing: o.thing, age: o.age }); } } // off, or a friend brought something: somebody else would like it
     for (const [seat, g] of acts()?.gifts || []) if (!served.has(g)) { served.add(g); if (g.t < 1 && g.name && !mineNow(seat)) { const P = g.P; if (P?.at) { const o = { id: 0, thing: '', P, seat, mode: 'ask', age: 0, t: 0 }; build(o); open.push(o); mode(o, 'heart'); } } } // somebody else brought it: you see that too
   }
   const drawn = new Set(); let mineAt = '', mineT = 0; const mineNow = seat => mineAt === seat && performance.now() - mineT < 3000;
   const O = {
     get open() { return open.filter(o => !o.gone); }, waiting, get inside() { return inside; }, get wait() { return askT; }, set wait(v) { askT = v; }, sheet, update,
-    async begun(dish) { if (!inside) return null; try { const a = await Promise.race([send('cook', { dish }), new Promise(r => setTimeout(r, 3000))]); const k = a?.ticket; return k ? { seed: k.seed, level: k.level, ticket: k.id } : null; } catch { return null; } },
+    async begun(dish) { return inside ? tickets.begin(dish) : null; },
     wants: seat => at_(seat)?.thing ?? null,
     offer(P, plate) { const o = at_(P?.at?.id); if (!o || o.thing === plate?.thing) return true; mode(o, 'no'); no(P); sound.play('put', 0.5); input?.tick?.(6); return false; },
-    served({ seat, thing, ticket, log } = {}) {
-      const o = at_(seat); mineAt = seat; mineT = performance.now(); const good = o && o.thing === thing; if (!good) { if (ticket) send('bring', { ticket, log }).then(known, () => {}); return false; }
-      mode(o, 'heart'); sound.play('thanks', 1); input?.tick?.(12); if (!ticket) { send('drop', { id: o.id }).then(known, () => {}); return true; }
-      send('bring', { id: o.id, ticket, log }).then(a => { known(a); if (dead || o.gone || !a.got?.coins) return; o.t = 0; o.e.lastChild.textContent = t(a.got.xp ? 'order.got' : 'order.coins').replace('{c}', a.got.coins).replace('{x}', a.got.xp); o.e.classList.add('has-line'); }, () => {}); return true;
+    served({ seat, thing, ticket, log, seed, level } = {}) {
+      const o = at_(seat); mineAt = seat; mineT = performance.now(); const good = o && o.thing === thing; if (!good) { tickets.bring({ ticket, log, seed, level }).then(known, () => {}); return false; }
+      mode(o, 'heart'); sound.play('thanks', 1); input?.tick?.(12); const line = s => { o.due = false; if (dead || o.gone) return; o.t = 0; o.e.lastChild.textContent = s; o.e.classList.add('has-line'); }; o.due = true;
+      tickets.bring({ id: o.id, ticket, log, seed, level }).then(a => { if (!a) { line(t('order.fun')); send('drop', { id: o.id }).then(known, () => {}); return; } known(a); if (a.got?.coins) line(t(a.got.xp ? 'order.got' : 'order.coins').replace('{c}', a.got.coins).replace('{x}', a.got.xp)); else o.due = false; }, () => { o.due = false; }); return true;
     },
     dispose() { if (dead) return; if (inside) send('out').catch(() => {}); dead = true; turn++; off(); sized?.disconnect(); sheet.remove(); css.remove(); sound.dispose(); open.length = waiting.length = 0; },
   };

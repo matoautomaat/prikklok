@@ -29,10 +29,10 @@ const alive = e => !!e && e.hp > 0 && !e.peaceful;
 const SHARED = ['player', 'hero', 'stats', 'target', 'aim', 'fields', 'aids', 'events', 'companions'];
 
 // What a blow does to a body beside taking life: stunned, down, thrown, shoved, hanging. The first copy that does it, does it; the others within that moment only hurt.
-const HOLDS = ['stun', 'firm', 'down', 'fly', 'shove', 'aloft', 'hung', 'lift'], holds = e => { const o = { e, broken: e.broken, nerve: e.nerve }; for (const k of HOLDS) o[k] = e[k]; return o; };
+const HOLDS = ['stun', 'firm', 'down', 'fly', 'shove', 'aloft', 'hung', 'lift'], holds = e => { const o = { e, broken: e.broken, bared: e.bared, nerve: e.nerve }; for (const k of HOLDS) o[k] = e[k]; return o; };
 function once(F, m, body) {
   for (const o of body) {
-    const e = o.e; if (!(e.hp > 0) || e.broken > (o.broken || 0) || e.nerve > (o.nerve || 0)) continue; // a guard that breaks, breaks
+    const e = o.e; if (!(e.hp > 0) || e.broken > (o.broken || 0) || e.bared > (o.bared || 0) || e.nerve > (o.nerve || 0)) continue; // a guard that breaks, breaks
     if (!(e.stun > (o.stun || 0) || e.down > (o.down || 0) || e.fly && e.fly !== o.fly || e.shove && e.shove !== o.shove || e.aloft && e.aloft !== o.aloft)) continue;
     const who = m.pool.held.get(e); if (who && who.n !== m.n && F.t < who.until) { for (const k of HOLDS) e[k] = o[k]; } else m.pool.held.set(e, { n: m.n, until: F.t + ONCE });
   }
