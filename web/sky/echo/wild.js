@@ -39,7 +39,7 @@ export function sight(w) {
 export function createWild({ W, C, w, beasts, me, sky = null, say = null, help = null, same = null }) {
   const nav = createNav(C), off_road = createOff(C, nav), list = new Map(), homes = new Map((C.homes || []).map(h => [h.id, h])), tell = voice(W, say), now = heaven(sky), seen = sight(w), charm = charms(w, nav), cid = charm.join(), herds = createHerds({ nav, off: off_road, sky: () => now(T) }), Y = { wild: null, B: null, d: 0 }; // Y: the answer of `near`
   let who = me, whoStill = 0, whoPace = 0; // the person an animal looks at: you, or a friend who is nearer (same_wild.js)
-  const fallen = new Map(), OVER = 3 /* PACKS: so many more than MOST may be there, for a pack is shown whole or not at all */, AWHILE = 40 /* a beaten pack */, REST = 15, SHOW = 14, ROOM = 7, CLOSE = 4, SOFT = 17, LATER = 7, ABOVE = 2; let late = false; // BUSY: when who fell; so many seconds nobody comes back there; after so many more also while you look; never nearer to you than this; from here on it may come softly while you look; who comes first: one of every home before the second of any, and who is on your own floor
+  const fallen = new Map(), OVER = 3 /* PACKS: so many more than MOST may be there, for a pack is shown whole or not at all */, AWHILE = 40 /* a beaten pack */, REST = 15, SHOW = 14, ROOM = 7, CLOSE = 4, NIGH = 2.5, SOFT = 17, LATER = 7, ABOVE = 2; let late = false; // BUSY: when who fell; so many seconds nobody comes back there; after so many more also while you look; never nearer to you than this; from here on it may come softly while you look; who comes first: one of every home before the second of any, and who is on your own floor
   let kept = null, keptT = 0, close = null, still = 0, pace = 0, turn = 0, T = 0, alive = 0;
   const sound = (o, kind, vol = 1) => tell(kind, { species: o.wild.species, stage: o.wild.stage || 0, x: o.b.x, y: o.b.y, z: o.b.z, vol });
 
@@ -111,7 +111,10 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
       const P = nav.find(h.x, h.y, h.z, b.r, 3, 12, o.R, b, 3); if (!P || Math.abs(P.y - h.y) > 1.5 || off(P.x, P.y, P.z) < least) continue; const at = { x: P.x, y: P.y, z: P.z }; nav.put(b, at.x, at.y, at.z);
       if (!nav.straight(b, h.x, h.z)) continue; if (!seen(at.x, at.y + 0.4, at.z)) return at; best = at; } if (o.rest >= -SHOW) return null; if (best) return best;
     // a pool, a ledge: no straight way leads in from outside. Then in its own home, where it could have come at first too, as far from you as it can and never nearer than CLOSE
-    let most = CLOSE; for (let i = 0; i < 40; i++) { const P = nav.find(o.home.x, o.home.y, o.home.z, b.r, 0, Math.max(4, o.home.r * 1.5), o.R, b, 3), d = P && Math.abs(P.y - h.y) < 1.5 ? off(P.x, P.y, P.z) : 0; if (d > most) { best = { x: P.x, y: P.y, z: P.z }; most = d; } } if (best) nav.put(b, best.x, best.y, best.z); return best;
+    // INDOORS (a home on wood): a kitchen has no four metres. Then nearer, but in the room with you, and never in the grass behind its wall
+    const inside = o.home.kind === 'wood', way = P => { if (!inside) return true; nav.put(b, P.x, P.y, P.z); return nav.straight(b, h.x, h.z); }; let most = inside ? NIGH : CLOSE, same = !inside;
+    for (let i = 0; i < 40; i++) { const P = nav.find(o.home.x, o.home.y, o.home.z, b.r, 0, Math.max(4, o.home.r * 1.5), o.R, b, 3), d = P && Math.abs(P.y - h.y) < 1.5 ? off(P.x, P.y, P.z) : 0; if (d <= (inside ? NIGH : most)) continue;
+      const w = way(P); if (!w && (same || d <= CLOSE || Math.abs(P.y - h.y) > .3) || w === same && d <= most) continue; best = { x: P.x, y: P.y, z: P.z }; most = d; same = w; } if (best) nav.put(b, best.x, best.y, best.z); return best;
   }
   function appear(o, by = null) { // by: a place for certain, when it finds none itself (bring)
     const h = o.home, q = o.wild, B = beasts.make(q.species, q.stage || 0, { hue: q.hue || 'plain' }); if (!B) return; const f = bodyOf(q.species, q.stage); f.r = B.r || f.r; f.h = B.h || f.h;

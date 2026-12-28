@@ -30,7 +30,7 @@ import { awayLine, gotAway } from './got_away.js';
 import { minuteLeft, timeUp } from './time_up.js';
 import { createTickets } from './tickets.js';
 import { aloft, createArmed, wants } from './armed.js'; import { friendly } from '../echo/button.js';
-import { createAggro, REST } from './aggro.js';
+import { createAggro, REST, strayed } from './aggro.js';
 import { createMoods } from './moods.js';
 import { entryAt } from './view_entry.js'; // CASTLE
 import { createPackSigns } from './pack_signs.js'; // PACKS
@@ -164,7 +164,7 @@ export function createHunt(context) {
     return pick;
   }
   // ------------------------------------------------ the open world: a blow begins it, or a red one does. No button, no wait, no other picture.
-  const free = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.held && !o.anger && !o.alarm?.till) && o.fade >= .45 && !(o.come > 0);
+  const free = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.held && !o.anger && !o.alarm?.till) && o.fade >= .45 && !(o.come > 0) && !strayed(o);
   const wilds = () => parts.wild, team = () => (store.state.team?.walk || []).map(id => store.state.creatures?.find(c => c.id === id)).filter(Boolean);
   const strength = () => JSON.stringify([options.stats, team().map(c => [c.id, c.level])]);
   const tickets = createTickets({ store, land, map: C.seed, me: () => power, old: () => line.renew(), often: ids => !!parts.resto?.changes?.(ids) && beside.beside(), over: id => watch_.over(id), told: (id, n = FALLS) => watch_.told(id, n) });
