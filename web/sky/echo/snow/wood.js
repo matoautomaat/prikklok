@@ -20,8 +20,8 @@ export function createWood(K, R) {
   // she goes to her place as soon as she can: whoever lay in your arms stands on her feet a moment later
   function listens() { const f = F.e; if (calm && !meets && f.B && f.mode === 'follow' && !f.arms && !f.held && !f.bye && f.follow.state === 'follow') f.follow.hold({ ...LISTEN, y: me.y }, 5); }
   // you walk the last step to your place by yourself: nothing jumps
-  K.stand = (q, yaw) => { goal = { ...q, yaw, t: 1.2 }; }; K.back = () => { const c = X.cam; if (c?.now) c.yaw = c.now.yaw; c?.glide?.(.9); }; K.busy = () => !!S?.on;
-  function step(dt) { const p = X.p; if (!goal || !p) return; const dx = goal.x - p.x, dz = goal.z - p.z, d = hypot(dx, dz); if ((goal.t -= dt) < 0 || d < .06) { p.vx = p.vz = 0; p.yaw = goal.yaw; goal = null; return; } const v = min(d / dt, 3.4) * dt; if (d > 4.5) { goal = null; return; } p.x += dx / d * v; p.z += dz / d * v; p.px = p.x; p.pz = p.z; }
+  K.stand = (q, yaw) => { goal = { ...q, yaw, t: 2.4 }; }; /* from every side where the song is offered: who stayed behind stood behind the lens */ K.back = () => { const c = X.cam; if (c?.now) c.yaw = c.now.yaw; c?.glide?.(.9); }; K.busy = () => !!S?.on;
+  function step(dt) { const p = X.p; if (!goal || !p) return; const dx = goal.x - p.x, dz = goal.z - p.z, d = hypot(dx, dz); if ((goal.t -= dt) < 0 || d < .06) { p.vx = p.vz = 0; p.yaw = goal.yaw; goal = null; return; } const v = min(d / dt, 3.4) * dt; if (d > 7.5) { goal = null; return; } p.x += dx / d * v; p.z += dz / d * v; p.px = p.x; p.pz = p.z; }
   // ------------------------------------------------------------ with a friend: every stone he touches sounds here too, and yours there. Who has the quest gets Tuantuan
   function link() { const d = X.parts?.friends?.play || null; if (d === door) return; off?.(); off = null; door = d; if (d) off = d.hear((P, m) => { if (dead || m?.k !== 'y' || m.id !== ID || hypot(me.x - STAND[0], me.z - STAND[1]) > 46) return; guest = { n: m.n, r: m.r, T }; if (S) S.hear(m); }); }
   const tell = m => door?.send({ k: 'y', id: ID, ...m });
