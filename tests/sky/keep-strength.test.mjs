@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { many, PLACES } from './tools/keep-people.mjs';
+import { fight, many, PLACES } from './tools/keep-people.mjs';
+import { YARDS } from '../../web/sky/echo/rules/keep_places.js';
 import { yardOf, YARD, LORDS, mostBy, weightOf } from '../../web/sky/combat/rt_beat.js';
 import { strong } from '../../web/sky/combat/rt_keep.js';
 import { BLOWS } from '../../web/sky/combat/rt_demons.js';
@@ -19,8 +20,16 @@ test('the numbers of the yards go evenly from one level to the next, and not for
   assert.ok(strong({ species: 'wickimp' }, 20).max > strong({ species: 'wickimp' }, 20, true).max * 5); assert.equal(strong({ species: 'knell' }, 16).max, strong({ species: 'knell' }, 16, true).max);
 });
 test('a blow without a mark never takes much, however hard the yard is', () => {
-  const F = { horde: { keep: true, level: 19 }, hero: { max: 1000 }, stats: { level: 19 } }, e = id => ({ demon: true, species: 'wickstilt', level: 19, blow: { id, plain: id === 'stab' && true } }); // plain: the flag in BLOWS (rt_demons.js) says it, no list of names
+  const F = { horde: { keep: true, level: 19 }, hero: { max: 1000 }, stats: { level: 19 } }, e = id => ({ demon: true, species: 'wickstilt', level: 19, blow: { id, plain: id === 'stab' } });
   assert.equal(mostBy(F, e('stab')), YARD.least * 1000); assert.equal(mostBy(F, e('swing')), YARD.most * 1000); assert.ok(weightOf(F, e('swing')) > weightOf(F, e('stab')) * 2);
+});
+test('no blow in any yard is worth nothing or no number at all', () => { // a table that comes from another branch without `least` or `called` gave NaN, and nobody dies of that
+  for (const k of ['most', 'least', 'plain', 'called']) assert.ok(YARD[k] > 0 && YARD[k] <= 1, 'YARD.' + k); assert.ok(Object.values(BLOWS).filter(B => B.plain).length > 5);
+  for (const q of PLACES) for (const [id, B] of Object.entries(BLOWS)) for (const boss of [undefined, 'knell']) for (const how of ['blow', 'cue']) {
+    const F = { horde: { keep: true, level: q.level, boss }, hero: { max: 1000 }, stats: { level: q.level } }, e = { demon: true, species: 'wickimp', level: q.level, [how]: { id, plain: !!B.plain } }, w = weightOf(F, e), m = mostBy(F, e);
+    assert.ok(Number.isFinite(w) && w > 0, `${q.id} ${id}: ${w}`); assert.ok(m > 0, `${q.id} ${id}: at most ${m}`);
+  }
+  for (const q of YARDS) for (const who of ['normal', 'careless']) for (let seed = 1; seed < 4; seed++) { let bad = 0; fight(q.id, who, { seed: 700 + seed, watch: F => { if (!Number.isFinite(F.hero.hp) || F.enemies.some(e => !Number.isFinite(e.hp))) bad++; } }); assert.equal(bad, 0, q.id); }
 });
 test('the mark of an animal that is no longer in the list is nothing, not an error', () => { // main.js asks with list.get(id) of the one you stood by: a new life got a new id in between
   const s = readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8'), at = s.indexOf('mood: o => o?.giant'), end = s.indexOf(', lair, aggro', at); assert.ok(at > 0 && end > at);
