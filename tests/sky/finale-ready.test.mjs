@@ -42,8 +42,13 @@ test('films 8, 37, 40, 47, 48, 49, 53, 55, 59 and 60: the paint that is made uns
     const src = readFileSync(new URL(`../../web/sky/combat/finale_${id}.js`, import.meta.url), 'utf8'), make = src.slice(src.indexOf('  make(S) {')); assert.doesNotMatch(make, /new T\.(Shader|Mesh\w+)Material/, 'no paint in the film that the fight does not know'); assert.match(make, /early = keep\.take\(\)/); assert.match(make, /early\?\.\(\)/);
   }
 });
-import { createTurns, FIRST, EACH } from '../../web/sky/combat/finale_spare.js';
+import { createTurns, FIRST, EACH, AFTER, HELD } from '../../web/sky/combat/finale_spare.js';
 test('one by one: the paint of a film gets into the world with a pause between two, and not while the giant has only just come', () => {
   let t = 100; const R = createTurns(() => t), g = new T.Group(), all = [1, 2, 3].map(() => new T.Mesh()); R.step(); assert.equal(R.free, false); t += FIRST; R.step(); assert.equal(R.free, true); g.add(...all); R.add(g); assert.equal(g.children.length, 0); assert.equal(R.free, false, 'the film of a friend waits for yours');
   R.step(); R.step(); assert.deepEqual(g.children, [all[0]]); t += EACH + .01; R.step(); assert.equal(g.children.length, 2); R.drop(g); assert.equal(g.children.length, 3, 'a film that begins early gets all of it back, so nothing is left behind'); assert.equal(R.waiting, 0); R.rest(); assert.equal(R.free, false, 'and the next fight counts anew');
+});
+test('the paint of a film waits for a calm moment: not during a spell or right after it, not while something else is being made, and never for ever', () => {
+  let t = 100; const R = createTurns(() => t), g = new T.Group(), n = () => g.children.length; g.add(...[1, 2, 3, 4].map(() => new T.Mesh())); R.step(); R.add(g);
+  R.cast(); R.step(); assert.equal(n(), 0, 'a spell begins'); t += AFTER - .1; R.step(); assert.equal(n(), 0); t += .2; R.step(true); assert.equal(n(), 0, 'its paint is not ready yet'); R.step(); assert.equal(n(), 1);
+  t += EACH + .01; for (let i = 0; i < HELD * 10 - 2; i++) { R.cast(); R.step(true); t += .1; } assert.equal(n(), 1); t += .5; R.cast(); R.step(true); assert.equal(n(), 2, 'who never stops gets it all the same'); t += EACH + .01; R.cast(); R.step(true); assert.equal(n(), 2, 'and then it waits again');
 });
