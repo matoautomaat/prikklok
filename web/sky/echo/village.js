@@ -22,7 +22,8 @@ const SIT = 0.42; // how high the edge is in your own pose 'sit' (people.js)
 
 export async function createVillage({ w, C, look = w.look, me, X = {}, p = me, sky = null, audio = null, t = null, resto = null }) {
   if (!C.trails?.length || !C.areas?.length) return null;
-  const nav = createNav(C), roads = createRoads(C), seen = sight(w), R = dice((Date.now() / 6e4 | 0) + 7), rnd = (a, b) => a + (b - a) * R(), pick = l => l[floor(R() * l.length)];
+  const nav = createNav(C), roads = createRoads(C), inView = sight(w), R = dice((Date.now() / 6e4 | 0) + 7), rnd = (a, b) => a + (b - a) * R(), pick = l => l[floor(R() * l.length)];
+  const SPOT = { x: 0, y: 0, z: 0 }, seen = (x, y, z, r = 1.5) => inView(x, y, z, r) && !(quiet && w.unseen?.walled(Object.assign(SPOT, { x, y, z }), max(0.6, r - 0.55), max(1.1, r))); // you are in the restaurant: not behind its walls either (resto_rooms.js)
   const ground = (x, z, y) => { const f = nav.floor(x, z, y); return f > -1e8 ? f : y; };
   const B = await createBodies(look, IDS.map(id => ({ id, ...PEOPLE[id] })), { ground, breath: breather() });
   const word = (k, nl) => (t?.has?.(k) ? t(k) : nl);
@@ -262,7 +263,7 @@ export async function createVillage({ w, C, look = w.look, me, X = {}, p = me, s
     field = keep; T += dt; night = n; S = (typeof sky === 'function' ? sky() : sky) || S; phase = S.phase || (S.hour < 0.29 ? 'morning' : S.hour < 0.54 ? 'noon' : S.hour < 0.75 ? 'dusk' : 'night'); wet = clamp(wet + (/rain|storm/.test(S.weather) || (look.U?.rain?.value || 0) > 0.4 ? dt : -dt * 0.5), 0, 4); if (waving > 0 && (waving -= dt) <= 0 && !busy && X.anim === 'wave') X.anim = null;
     const inn = resto?.(); quiet = !!inn?.crowd && hypot(me.x - 2, me.z - 90) < 62; B.quiet(quiet, dt); tags(dt); sitting(dt); B.light(n); const isWet = wet > 1.5;
     for (const Q of folk) {
-      Q.acc += dt; if (warm && (Q.P.d > 118 && !Q.P.seen ? Q.acc < 0.25 : !Q.P.seen && Q.P.d > 8 ? Q.acc < 0.09 : Q.P.d > 55 && Q.acc < 0.045)) continue; Q.dt = min(0.25, Q.acc); Q.acc = 0; if (Q.wet !== isWet) Q.wet = isWet; plan(Q); if (!Q.go) continue;
+      Q.acc += dt; if (warm && (quiet && !Q.P.seen && Q.P.d > 8 ? Q.acc < 0.2 + 0.004 * Q.i /* you are indoors and nobody sees them: they go on, four times a second and not all in the same picture, so nobody jumps when you step outside */ : Q.P.d > 118 && !Q.P.seen ? Q.acc < 0.25 : !Q.P.seen && Q.P.d > 8 ? Q.acc < 0.09 : Q.P.d > 55 && Q.acc < 0.045)) continue; Q.dt = min(0.25, Q.acc); Q.acc = 0; if (Q.wet !== isWet) Q.wet = isWet; plan(Q); if (!Q.go) continue;
       try { const r = Q.go.next(); if (r.done) { Q.done = true; Q.go = null; Q.key = ''; calm(Q); same(Q); } } catch (e) { if (!Q.bad) console.error('village', Q.id, Q.key, e); Q.bad = true; Q.go = null; Q.key = ''; calm(Q); }
       { const P = Q.P, O = Q.plan?.[0] === 'with' ? by[Q.plan[1]].P : null, lamp = max(P.glow, O && O.d - P.d < 3 && hypot(O.x - P.x, O.z - P.z) < 2 ? O.glow * 0.8 : 0), indoors = Q.in && P.x < AT.x - 0.4 ? 0.85 : 0; P.room += (max(indoors, 0.30 * lamp * night) - P.room) * min(1, Q.dt * 3); } // the lantern lights who carries it; and the lamps of the house
       if (Q.fast) { Q.fast = false; Q.P.snap(); } meet(Q, Q.dt);
