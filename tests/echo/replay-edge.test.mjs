@@ -80,7 +80,7 @@ test('the Edge handler verifies a recorded fight, rejects stale input and grants
   assert.equal((await post('huntEnd', recording, 400, 'bob')).code, 'gone');
   await post('huntEnd', { ...recording, tape: [[1, x, y, z, 0, 0, 0, 0, 1, 0, 0, null, null, 1]], won: true }, 400);
   const win = await post('huntEnd', recording);
-  assert.ok(win.won && win.loot && win.got.stones && !win.creature);
+  assert.ok(win.won && win.dust && !win.loot && win.got.stones && !win.creature);
   const again = await post('huntEnd', recording);
   assert.equal(again.again, true);
   assert.equal(again.loot, win.loot);

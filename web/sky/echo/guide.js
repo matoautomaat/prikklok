@@ -34,7 +34,7 @@ export function wishOf(s, o) {
 // In a land with a living part of its own (C.live), one line at a time: the place you chose on the map first, then what the land itself tells (own), then, where the land says so
 // (C.wishes, from WISHES), the wish that every land has (q, from wishOf). Nothing while the land keeps you busy, and nothing in your own house.
 // Only a big quest that is under way right here stays before the place you chose (holds): once you have found her, up to her song. Looking for her is no reason yet.
-export const holds = spot => !!spot && !spot.away && spot.step !== 'seek';
+export const holds = spot => !!spot && !spot.away && spot.step !== 'seek' && spot.step !== 'find' /* the rose */;
 // The lands with this wish, and how its light finds the way. Only for the page: the files of the lands themselves are also the ground on which the service plays every fight again.
 export const WISHES = {
   skerry: { ground: true }, // few drawn roads there: over the ground as it is
