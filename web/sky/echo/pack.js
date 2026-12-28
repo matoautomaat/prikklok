@@ -15,6 +15,7 @@
 import { createNav, actor, plan, drop, idle, gaze, feel, live, show, dice, clamp, wrap, TAU } from './nav.js';
 import { bodyOf, voice, sight } from './wild.js';
 import { charms } from './befriend.js';
+import { hides } from './seat_clear.js'; // nobody before you at a table
 import { BY_ID } from './rules/species.js';
 
 // where each of them likes to be: metres ahead (and more when you run) and to the side, and how it fills its time
@@ -23,6 +24,7 @@ const ROLES = [
   { key: 'mate', ahead: 0.35, more: 0.06, side: 1.5, every: [9, 15] },
   { key: 'dawdler', ahead: -1.7, more: -0.12, side: 1.7, every: [7, 12] },
 ];
+const WAYS = [-1.35, 1.35, -0.75, 0.75, 0]; // somebody who walks with you stands within reach of your hands (carry.js), on the other side when there is no room on her own
 const LIKES = { playful: [3, 1, 1], brave: [2.6, 2, 0], proud: [1.4, 2.6, 1], calm: [0, 2.2, 2.4], shy: [0, 1.6, 3] }; // which temper likes which place
 const CRUMBS = 72, STEP = 0.75, LOST = 17, NEAR = 11; // the way you went: how many places, how far apart; so far away is lost; so far it smells a find
 
@@ -128,10 +130,12 @@ export function createPack({ W, C, w, beasts, me, say = null, person = false }) 
     else { gaze(o, me.x, me.y + 1.2, me.z, 1.2); if (R() < 0.35 && !o.B.busy) { o.B.do('hop'); sound(o, 'happy', 0.4); } }
   }
   function rest(o, d) { // you stand still: they come and stay with you
-    const b = o.b; if (!idle(o) || (o.next -= 0.15) > 0) return; const eye = me.y + 1.1;
+    const b = o.b; if (person && d > 2.1 && !w.seated) o.next = Math.min(o.next, 0.6); /* she does not wait where you cannot reach her */ if (w.seated && o.next > 0.5 && hides(w.seated, w.camera.position, b) > 0.1) o.next = 0.5; if (!idle(o) || (o.next -= 0.15) > 0) return; const eye = me.y + 1.1;
+    const eye_ = w.seated && w.camera?.position; if (eye_ && !waits(o) && hides(w.seated, eye_, b) > 0.1) { // you sit at a table: out of the picture of you and your plate
+      const S = w.seated; for (let i = 0; i < 14; i++) { const a = R() * TAU, l = 1.1 + b.r + R() * 1.5, x = S.x + Math.sin(a) * l, z = S.z + Math.cos(a) * l; if (!nav.free(x, me.y + 0.3, z, b.r, b) || Math.abs(nav.F - me.y) > 0.9 || hides(S, eye_, { x, y: b.y, z, r: b.r, h: b.h }) > 0 || !nav.straight(b, x, z, 9)) continue; if (o.pose) plan(o, 'turn', x, 0, z, 0.2); plan(o, 'go', x, b.walk * 1.5, z); plan(o, 'turn', S.x, 0, S.z, 0.9); break; } o.next = 0.8; return; }
     const e = w.camera?.matrixWorld?.elements, back = e ? Math.atan2(e[12] - me.x, e[14] - me.z) : face + Math.PI;
-    if (!waits(o) && (d > 3.1 || d < 0.9 + b.r || (b.x - me.x) * Math.sin(back) + (b.z - me.z) * Math.cos(back) > 0.75)) { for (let i = 0; i < 5; i++) { // never between you and the camera
-      const a = back + Math.PI + (o.role === ROLES[0] ? 0.5 : o.role === ROLES[1] ? -1.35 : 1.5) + (R() - 0.5) * 0.7, l = 1.5 + b.r + R() * 0.7, x = me.x + Math.sin(a) * l, z = me.z + Math.cos(a) * l; if (nav.free(x, me.y + 0.3, z, b.r, b) && Math.abs(nav.F - me.y) < 0.9 && nav.straight(b, x, z, 9)) { if (o.pose) plan(o, 'turn', x, 0, z, 0.2); plan(o, 'go', x, b.walk * 1.5, z); plan(o, 'turn', me.x, 0, me.z, 0.9); break; } } o.next = 0.8; return; }
+    if (!waits(o) && !w.seated && (d > (person ? 2.1 : 3.1) || d < 0.9 + b.r || (b.x - me.x) * Math.sin(back) + (b.z - me.z) * Math.cos(back) > 0.75)) { for (let i = 0; i < 5; i++) { // never between you and the camera
+      const a = back + Math.PI + (person ? WAYS[i] : o.role === ROLES[0] ? 0.5 : o.role === ROLES[1] ? -1.35 : 1.5) + (R() - 0.5) * 0.7, l = person ? 1.35 + R() * 0.45 : 1.5 + b.r + R() * 0.7, x = me.x + Math.sin(a) * l, z = me.z + Math.cos(a) * l; if (nav.free(x, me.y + 0.3, z, b.r, b) && Math.abs(nav.F - me.y) < 0.9 && nav.straight(b, x, z, 9)) { if (o.pose) plan(o, 'turn', x, 0, z, 0.2); plan(o, 'go', x, b.walk * 1.5, z); plan(o, 'turn', me.x, 0, me.z, 0.9); break; } } o.next = 0.8; return; }
     const q = R(); if (o.pose === 'sleep') { o.next = 6; return; }
     if (still > 26 && o.role !== ROLES[0] && q < 0.5) { plan(o, 'do', 'sleep', 3); o.next = 12; return; }
     if (o.pose === 'sit') { gaze(o, me.x, eye, me.z, 1.6); o.next = 3 + R() * 4; if (q < 0.25) { plan(o, 'turn', me.x, 0, me.z, 0.6); plan(o, 'do', 'happy', 0); } return; }
@@ -190,7 +194,7 @@ export function createPack({ W, C, w, beasts, me, say = null, person = false }) 
       if (b.wing) { b.up = o.pose ? 0 : (d > 3 || speed > 2 ? 1.15 : 0.55) * (o.fly ||= BY_ID[o.c.species]?.rig === 'flyer' ? 1 : 0.4); if (!grounded && !quiet && me.y > b.base + 0.5) b.base += (me.y - 0.4 - b.base) * Math.min(1, dt * 1.6); } // who flies stays beside you in the air
       live(nav, o, dt, me); nav.move(b, dt, me); if (b.landed) w.fx?.burst('puff', b.x, b.y + 0.05, b.z, { n: 3, scale: 0.5 });
       // close to the camera it becomes thin, so it never hides anything
-      if (e) { const l = Math.hypot(b.x - e[12], b.y + b.h * 0.5 - e[13], b.z - e[14]); const q = tight ? Math.hypot(me.x - e[12], me.z - e[14]) || 1 : 1, u = tight ? ((b.x - e[12]) * (me.x - e[12]) + (b.z - e[14]) * (me.z - e[14])) / q : 0, off = tight && u > 0 && u < q - 0.2 ? Math.abs((b.x - e[12]) * (me.z - e[14]) - (b.z - e[14]) * (me.x - e[12])) / q : 9; o.shy += (Math.max(clamp(((tight ? 1 : 2.1) + b.r - l) / 0.9), clamp((b.r + 0.6 - off) / 0.4) * 0.8) - o.shy) * Math.min(1, dt * 8); if (o.shy < 0.01) o.shy = 0; }
+      if (e) { const l = Math.hypot(b.x - e[12], b.y + b.h * 0.5 - e[13], b.z - e[14]); const q = tight ? Math.hypot(me.x - e[12], me.z - e[14]) || 1 : 1, u = tight ? ((b.x - e[12]) * (me.x - e[12]) + (b.z - e[14]) * (me.z - e[14])) / q : 0, off = tight && u > 0 && u < q - 0.2 ? Math.abs((b.x - e[12]) * (me.z - e[14]) - (b.z - e[14]) * (me.x - e[12])) / q : 9; o.shy += (Math.max(w.seated ? 0.94 * hides(w.seated, w.camera.position, b) : 0, clamp(((tight ? 1 : 2.1) + b.r - l) / 0.9), clamp((b.r + 0.6 - off) / 0.4) * 0.8) - o.shy) * Math.min(1, dt * 8); if (o.shy < 0.01) o.shy = 0; }
       show(o, dt); if (p) { o.px = p.x; o.py = p.y; o.pz = p.z; }
     }
     for (let i = gone.length - 1; i >= 0; i--) { const o = gone[i]; o.B.glow?.(1 - o.fade); show(o, dt); if (o.fade <= 0) { free(o); gone.splice(i, 1); } }
@@ -207,7 +211,7 @@ export function createPack({ W, C, w, beasts, me, say = null, person = false }) 
     aside() { for (const o of pack) if (o.B && !o.taken && !o.puff) { quit(o); o.puff = 1; } }, // a fight begins: they go away in light and are back beside you when it is over (puff waits for calm(false))
     ride(id) { const o = pack.find(q => q.id === id) || (id ? null : pack.find(q => q.ridden)); if (!o?.B || id && (quiet && !person || o.taken || o.puff && !person)) return false; if (id) { o.puff = 0; o.B.glow?.(1); quit(o); nav.stop(o.b); o.ridden = o.taken = o.b.off = true; o.fade = o.want = 1; o.B.fade?.(1); o.B.root.visible = true; o.B.lookAt(null); return true; } o.ridden = o.taken = o.b.off = false; const p = o.B.root.position; nav.put(o.b, p.x, p.y, p.z, o.B.root.rotation.y); o.shown = -1; o.pose = o.mood = ''; o.px = p.x; o.py = p.y; o.pz = p.z; o.next = 3; return true; }, // it carries you (ride.js), or no more: then it walks on from there
     stay(id) { const o = pack.find(q => q.id === id); if (o?.B) o.stay = T + 0.4; }, going(id) { const o = pack.find(q => q.id === id); return !!o && (!!o.puff || !!o.mode || o.b?.going || !!o.b?.J.on); }, // going: on its way somewhere, so not yet to be asked
-    at(id) { const o = pack.find(q => q.id === id); return o?.B || null; }, has: id => pack.some(o => o.id === id), get list() { return pack; }, nav, set tight(v) { tight = v; }, // tight: you are indoors
+    at(id) { const o = pack.find(q => q.id === id); return o?.B || null; }, away: id => pack.some(o => o.id === id && o.puff) /* gone in light for now: nobody to stroke */, has: id => pack.some(o => o.id === id), get list() { return pack; }, nav, set tight(v) { tight = v; }, // tight: you are indoors
     dispose() { for (const o of pack) free(o); for (const o of gone) free(o); pack.length = gone.length = 0; charm.dispose(); },
   };
 }

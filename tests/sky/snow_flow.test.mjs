@@ -21,8 +21,9 @@ function stand(land, snow, { at = [0, 0, 0], player = {}, others = {} } = {}) {
 }
 const M = 60000, HOME2 = { e: 2, b: 2, t0: T0 - 5 * M };
 
+const YARD0 = [PLACES.yard.x + 8, 0, PLACES.yard.z]; // in Ashyoke's yard, at the end of the long road
 test('the mountain: with the key the shields hang there at once; the cage opens, she comes along, and the way up goes', async () => {
-  const W = stand('peak', { key: 1 }, { at: [-60, 0, -14] }); assert.ok(await W.go(20, () => W.run.solids.length >= 7 && W.run.figures.e.mode === 'cage')); assert.ok(W.run.run, 'nobody starts a fight here now'); W.to({ x: PLACES.ledge.x, y: 11.3, z: PLACES.ledge.z }); await W.go(1); assert.equal(W.run.near?.id, 'open');
+  const W = stand('peak', { key: 1 }, { at: YARD0 }); assert.ok(await W.go(20, () => W.run.solids.length >= 7 && W.run.figures.e.mode === 'cage')); assert.ok(W.run.run, 'nobody starts a fight here now'); W.to({ x: PLACES.ledge.x, y: 11.3, z: PLACES.ledge.z }); await W.go(1); assert.equal(W.run.near?.id, 'open');
   W.run.near.use(); assert.ok(await W.go(60, () => W.buttons().length === 2)); assert.equal(W.s.e, 1); assert.equal(W.s.key, 0); assert.ok(W.run.calm, 'he stays away until you leave'); assert.ok(W.me.y < 1, 'down in the yard'); W.press(); await W.go(3); assert.equal(W.run.solids.length, 0); assert.equal(W.run.figures.e.mode, 'follow'); W.to({ x: 0, z: 40 }); await W.go(1); assert.ok(!W.run.calm); W.end();
 });
 test('without a connection the cage stays shut, and nothing is lost', async () => {
@@ -60,12 +61,21 @@ test('another scene runs: she does not sing, and the service is not asked; a los
   const W = stand('skerry', HOME2, { at: [-54, 0, -20] }); assert.ok(await W.go(90, () => W.run.near?.id === 'rise')); const use = W.run.near.use; W.G.busy = true; use(); await W.go(12); assert.ok(!W.G.asked.includes('rise')); W.G.busy = false; W.G.offline = true; assert.ok(await W.go(20, () => W.run.near?.id === 'rise')); W.run.near.use(); assert.ok(await W.go(20, () => W.G.said.includes(WORDS.try_again[0]))); assert.ok(!isStanding(W.p.tales.snow, W.G.now)); assert.equal(W.G.shows, 0);
   W.G.offline = false; W.G.refuse = true; assert.ok(await W.go(20, () => W.run.near?.id === 'rise')); W.run.near.use(); assert.ok(await W.go(20, () => isStanding(W.p.tales.snow, W.G.now))); await W.go(4); assert.ok(W.run.solids.length > LAND + 100, 'no film, but the palace is there'); W.end();
 });
+test('a friend close beside you never hides a button of the story: from every place where it is offered it goes before waving', async () => {
+  // main.js takes the smallest: the story with its distance less 2.6, a wave with 2.5 more than its distance, waving back with 0.8 at the least (friends.js)
+  const first = (W, id, at) => { assert.equal(W.run.near?.id, id, `${id} ${at}`); assert.ok(W.run.near.d - 2.6 < .8, `${id} ${at}: ${W.run.near.d}`); };
+  for (const [x, z] of [[-54, -20], [-50.4, -15.6], [-54, -14.8]]) { const W = stand('skerry', HOME2, { at: [x, 0, z] }); assert.ok(await W.go(90, () => W.run.near?.id === 'rise'), `${x}, ${z}`); first(W, 'rise', x); W.end(); }
+  const C = stand('peak', { key: 1 }, { at: [PLACES.ledge.x, 11.3, PLACES.ledge.z] }); assert.ok(await C.go(20, () => C.run.near?.id === 'open')); // the whole ledge
+  for (let a = 0; a < 6; a++) { C.to({ x: PLACES.ledge.x + 1.4 * Math.cos(a), y: 11.3, z: PLACES.ledge.z + 1.4 * Math.sin(a) }); await C.go(.3); first(C, 'open', a); } C.end();
+  const H_ = stand('isles', { n: 0 }, { at: [PLACES.hide.x, PLACES.hide.y, PLACES.hide.z] }); assert.ok(await H_.go(20, () => H_.run.near?.id === 'cap')); first(H_, 'cap', 0); H_.end();
+  const T = stand('skerry', {}, { at: [PLACES.tove.x + 2.8, 0, PLACES.tove.z] }); assert.ok(await T.go(20, () => T.run.near?.id === 'tove')); first(T, 'tove', 2.8); T.end();
+});
 test('nobody gets tired: she stays until you send her home yourself, and then she says it and waits there', async () => {
   const W = stand('peak', { e: 1, el: 480, ea: T0, t0: T0 }, { at: [20, 0, 30] }); await W.go(4); assert.equal(W.run.figures.e.mode, 'follow'); W.G.busy = true; const l = W.s.el; await W.go(20); assert.equal(W.s.el, l, 'a fight does not count'); W.G.busy = false; W.G.now += 3600000; await W.go(700); assert.equal(W.s.e, 1); assert.equal(W.run.figures.e.mode, 'follow'); assert.equal(W.s.el, KEEP); assert.ok(!W.heard.includes('tired_e'), 'ten minutes and more: still there'); if (W.run.asks) { W.press(1); await W.go(20); }
   assert.ok(await W.go(20, () => W.run.near?.id === 'talk_e')); W.run.near.use(); assert.ok(await W.go(20, () => W.buttons().length === 3)); W.press(2); assert.ok(await W.go(30, () => W.s.e === 2)); await W.go(2); assert.equal(W.run.figures.e.B, null); assert.equal(W.heard.filter(k => k === 'tired_e').length, 1, 'she says it once'); W.end();
 });
 test('stopped in the middle of anything: nothing stays behind', async () => {
-  for (const [land, s, at, sec] of [['peak', {}, [-60, 0, -14], 1], ['peak', { key: 1 }, [-60, 0, -14], 3], ['isles', {}, [-60, -2.4, 10], 2], ['skerry', { e: 2 }, [-54, 0, -18], 3], ['skerry', HOME2, [-54, 0, -18], 3], ['skerry', { ...HOME2, n: 1, base: T0 - M, until: T0 + 2000 }, [-54, 0, -18], 6], ['skerry', { ...HOME2, n: 1, base: T0 - M, until: T0 + DAY / 2 }, [-54, 4.3, -42], 4], ['skerry', { e: 1, b: 1, el: 99, bl: 99, ea: T0, ba: T0, t0: T0 }, [0, 0, 60], .1]]) { const W = stand(land, s, { at }); await W.go(sec); W.end(); await W.go(.5); assert.equal(W.S.w.scene.children.length, W.scene, land); assert.equal(W.C.solids.length, W.solids, land); }
+  for (const [land, s, at, sec] of [['peak', {}, YARD0, 1], ['peak', { key: 1 }, YARD0, 3], ['isles', {}, [-60, -2.4, 10], 2], ['skerry', { e: 2 }, [-54, 0, -18], 3], ['skerry', HOME2, [-54, 0, -18], 3], ['skerry', { ...HOME2, n: 1, base: T0 - M, until: T0 + 2000 }, [-54, 0, -18], 6], ['skerry', { ...HOME2, n: 1, base: T0 - M, until: T0 + DAY / 2 }, [-54, 4.3, -42], 4], ['skerry', { e: 1, b: 1, el: 99, bl: 99, ea: T0, ba: T0, t0: T0 }, [0, 0, 60], .1]]) { const W = stand(land, s, { at }); await W.go(sec); W.end(); await W.go(.5); assert.equal(W.S.w.scene.children.length, W.scene, land); assert.equal(W.C.solids.length, W.solids, land); }
   const W = stand('skerry', HOME2, { at: [-54, 0, -20] }); assert.ok(await W.go(90, () => W.run.near?.id === 'rise')); W.run.near.use(); assert.ok(await W.go(30, () => W.run.film?.on)); W.end(); await new Promise(r => later(r, 60)); assert.equal(W.C.solids.length, W.solids); assert.equal(W.S.w.scene.children.length, W.scene);
 });
 test('a friend has one: you see it from far, never as something to stand on', async () => {
@@ -75,7 +85,7 @@ test('what a friend says about it: two whole numbers of today, or nothing', () =
   const n = 1.8e12, ok = [n + DAY, n]; assert.deepEqual(cleanCastle(ok, n), ok); for (const z of [null, 'x', [n], ['a', 'b'], [n + DAY, NaN], [n - 1, n - DAY], [n + 2 * DAY, n], [n + DAY, n + 9e5], [n + DAY, n - 2 * DAY], [-1, -1], [n + 1.5, n], Array(100).fill(n), { 0: n, 1: n, length: 2 }]) assert.equal(cleanCastle(z, n), null, JSON.stringify(z)?.slice(0, 60));
 });
 test('the first file is small and fetches the rest only when you are near', async () => {
-  const W = stand('peak', {}, { at: [60, 0, 60] }), S = createSnow({ ...W.X, land: 'peak', busy: () => false }); S.update(1); await new Promise(r => later(r, 30)); assert.equal(S.conductor, null); assert.equal(S.near, null); assert.equal(S.holds(), false); W.p.tales.snow = { key: 1 }; assert.equal(S.holds(), true); W.to({ x: -50, z: -14 }); S.update(1); await new Promise(r => later(r, 60)); assert.ok(S.conductor); S.dispose(); assert.ok(!W.C.marks?.length); W.end();
+  const W = stand('peak', {}, { at: [60, 0, 60] }), S = createSnow({ ...W.X, land: 'peak', busy: () => false }); S.update(1); await new Promise(r => later(r, 30)); assert.equal(S.conductor, null); assert.equal(S.near, null); assert.equal(S.holds(), false); W.p.tales.snow = { key: 1 }; assert.equal(S.holds(), true); W.to({ x: PLACES.yard.x + 18, z: PLACES.yard.z }); S.update(1); await new Promise(r => later(r, 60)); assert.ok(S.conductor); S.dispose(); assert.ok(!W.C.marks?.length); W.end();
   const fs = await import('node:fs'); assert.ok(fs.statSync('web/sky/echo/snow.js').size < 6144);
 });
 test('the story book: her empty page says where to look and never her name; the others stay plain paper', async () => {
@@ -87,8 +97,8 @@ test('with her beside you a boat, a door or a find goes first: her word is soft,
   const C = stand('peak', { key: 1 }, { at: [PLACES.ledge.x, 11.3, PLACES.ledge.z] }); assert.ok(await C.go(20, () => C.run.near?.id === 'open')); assert.equal(C.run.near.soft, false); C.end();
   const main = (await import('node:fs')).readFileSync('web/sky/main.js', 'utf8'); assert.match(main, /sn\.soft \? 2 : -2\.6/); assert.ok(main.indexOf("living_('snow')") > 0 && main.indexOf("living_('snow')") < main.indexOf('for (const k of Object.keys(FILES))'), 'the girl in the cage is there before the fight can begin');
 });
-test('from the road the lens looks up at her, never in a fight, and it lets go', async () => {
-  const W = stand('peak', {}, { at: [-34, 0, -14] }); assert.ok(await W.go(20, () => W.X.cam.sky > .2)); W.G.busy = true; await W.go(.2); assert.equal(W.X.cam.sky, 0); W.G.busy = false; await W.go(.2); assert.ok(W.X.cam.sky > .2); W.end(); assert.equal(W.X.cam.sky, 0);
+test('from the last bridge the lens looks up at her, not yet in the hall of the rocks, never in a fight, and it lets go', async () => {
+  const W = stand('peak', {}, { at: [PLACES.yard.x + 24, 0, PLACES.yard.z] }); assert.ok(await W.go(20, () => W.X.cam.sky > .2)); W.G.busy = true; await W.go(.2); assert.equal(W.X.cam.sky, 0); W.G.busy = false; await W.go(.2); assert.ok(W.X.cam.sky > .2); W.to({ x: PLACES.yard.x + 38, z: PLACES.yard.z }); await W.go(.2); assert.equal(W.X.cam.sky, 0); W.to({ x: PLACES.yard.x + 24, z: PLACES.yard.z }); await W.go(.2); assert.ok(W.X.cam.sky > .2); W.end(); assert.equal(W.X.cam.sky, 0);
 });
 test('no grass under the palace: the circle of the coast, and main.js keeps it beside the trodden earth', async () => {
   const l = courses.skerry.bare; assert.match((await import('node:fs')).readFileSync('web/sky/main.js', 'utf8'), /c\.bare = \[\.\.\.\(c\.bare \|\| \[\]\), /); for (const [x, z] of [[-9, -10], [9, -10], [-13, 8], [13, 8], [0, 20]]) assert.ok(l.some(b => Math.hypot(H.x + x - b.x, H.z + z - b.z) < b.r), x + ',' + z);

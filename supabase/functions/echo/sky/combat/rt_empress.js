@@ -103,7 +103,7 @@ export const empress = {
     if (q.id === 'coil') return;
     if (q.id === 'burrow') {
       if (q.t < BURROW.sink) return; if (!e.under) { e.under = true; emit(F, 'under', e, { time: BURROW.run }); }
-      const to = near(e, F.player, e.phase === 3 ? RIM - 1.8 : KEEPS), d = dist(e, to); if (d > .05) { e.yaw = q.yaw = yawTo(e, to); Object.assign(e, trace(F, e, e.yaw, Math.min(d, BURROW.speed * DT * (e.slow > 0 ? .7 : 1)))); }
+      const to = near(e, F.player, e.phase === 3 ? RIM - 1.8 : KEEPS), d = dist(e, to); if (d > .05) { e.yaw = q.yaw = yawTo(e, to); Object.assign(e, trace(F, e, e.yaw, Math.min(d, BURROW.speed * DT * (e.slow > 0 ? .8 : 1)))); }
       return;
     }
     const yaw = e.yaw = q.yaw = yawTo(e, F.player); if (q.id === 'brood') return;

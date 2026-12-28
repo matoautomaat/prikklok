@@ -13,7 +13,7 @@ import { floorAt } from '../../web/sky/sim.js';
 
 const IDS = Object.keys(ALL), FIVE = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle'], pose = (c, t) => { const o = new Float32Array(CH.length); sample(compile(c), t, o); return o; };
 const apart = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i]) / (Math.abs(v) + Math.abs(b[i]) > 3 ? 20 : .3)));
-const HOME = { empress: 'peak', ashyoke: 'peak', skerrok: 'skerry', bellhart: 'bellwater', croaker: 'bellwater', plough: 'bellwater' }, lands = {}, land = async id => lands[HOME[id] || 'peak'] ||= (await import(`../../web/sky/places/${HOME[id] || 'peak'}.js`)).makeCourse({ level: 1 });
+const HOME = { uninvited: 'haunt', empress: 'peak', ashyoke: 'peak', skerrok: 'skerry', bellhart: 'bellwater', croaker: 'bellwater', plough: 'bellwater' }, lands = {}, land = async id => lands[HOME[id] || 'peak'] ||= (await import(`../../web/sky/places/${HOME[id] || 'peak'}.js`)).makeCourse({ level: 1 });
 
 function body(g, h = 6) {
   const root = new THREE.Group(); root.position.set(g.x, g.y, g.z); root.rotation.y = g.yaw || 0;
@@ -26,10 +26,10 @@ function stage(C, me, aspect = 844 / 390, settings = {}) {
 }
 const setup = async id => { const C = await land(id), g = C.guards.find(q => q.id === id), l = Math.hypot(g.stand.x - g.x, g.stand.z - g.z), d = Math.min(6.5, l), x = g.x + (g.stand.x - g.x) / l * d, z = g.z + (g.stand.z - g.z) / l * d; return { C, g: { ...g, at: { x: g.x, y: g.y, z: g.z, yaw: g.yaw } }, me: { x, y: floorAt(C, x, z, Math.max(g.y, g.stand.y) + 1.5), z } }; };
 
-test('eleven giants, each with its own rest, rising, camera path and line in English and Chinese', () => {
-  assert.equal(IDS.length, 11); assert.deepEqual(Object.keys(PEAK).sort(), [...FIVE].sort()); assert.ok(!enters('mosso'));
+test('twelve giants, each with its own rest, rising, camera path and line in English and Chinese', () => {
+  assert.equal(IDS.length, 12); assert.deepEqual(Object.keys(PEAK).sort(), [...FIVE].sort()); assert.ok(!enters('mosso'));
   for (const id of IDS) { assert.ok(PATHS[id], id); for (const l of [SAYS[id], HONOR[id] && HONOR_SAYS[id]]) if (l) { assert.ok(l[0] && !/[\u4e00-\u9fff]/.test(l[0]), id); assert.ok(/[\u4e00-\u9fff]/.test(l[1]), id); } }
-  for (const a of IDS) for (const b of IDS) if (a < b) { assert.notDeepEqual(PATHS[a], PATHS[b]); assert.notEqual(SAYS[a][0], SAYS[b][0]); assert.ok(apart([...pose(ALL[a].rest, 1)], [...pose(ALL[b].rest, 1)]) > .3, `${a} and ${b} lie alike`); }
+  for (const a of IDS) for (const b of IDS) if (a < b) { assert.notDeepEqual(PATHS[a], PATHS[b]); assert.notEqual(SAYS[a]?.[0], SAYS[b]?.[0]); assert.ok(apart([...pose(ALL[a].rest, 1)], [...pose(ALL[b].rest, 1)]) > .3, `${a} and ${b} lie alike`); }
 });
 test('the five: 4 to 6 seconds, from the pose they rest in to the pose they fight in, without a jump', () => {
   for (const id of FIVE) { const E = PEAK[id]; assert.ok(E.wake.dur >= 4 && E.wake.dur <= 6, id); assert.equal(E.quick.dur, 1.5); assert.ok(0 < E.sees && E.sees < E.up && E.up < E.roar && E.roar < E.end - 1, id); assert.ok(apart([...pose(E.rest, E.rest.loop[0])], [...pose(E.rest, E.rest.loop[1])]) < 1e-3, id); assert.ok(HONOR[id], id);

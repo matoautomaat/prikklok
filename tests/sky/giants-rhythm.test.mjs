@@ -9,7 +9,7 @@ import { REST, BETWEEN } from '../../web/sky/combat/rt_rhythm.js';
 import { ROARS, WORDS } from '../../web/sky/combat/giant_lines.js';
 import { createGiantVoice, whyOf, secondsOf, GAP } from '../../web/sky/combat/giant_voice.js';
 
-const R = await load(), IDS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok', 'empress', 'ashyoke'];
+const R = await load(), IDS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok', 'empress', 'ashyoke', 'uninvited'];
 
 test('every act of every giant is a row of patterns with a name of their own, one to four blows, and a rest behind each (calling her brood is no blow)', () => {
   for (const id of IDS) for (const [i, kit] of GIANTS[id].entries()) {
@@ -39,7 +39,7 @@ test('each has a small voice of its own; not twice within 25 seconds, a new act 
   }
   { let t = 0; const V = createGiantVoice(null, { get: async () => new ArrayBuffer(0), now: () => t, page: null }); assert.equal(V.greeted('nian'), false); V.came('nian'); t = 2; assert.equal(V.greeted('nian'), true, 'no second roar after an entrance'); assert.equal(V.greeted('nian'), false, 'only once'); V.came('nian'); t = 40; assert.equal(V.greeted('nian'), false); V.came('nian'); assert.equal(V.greeted('krakel'), false); }
   assert.equal(whyOf({ why: 'act', phase: 3 }), 'act3'); assert.equal(Object.keys(ROARS).length, IDS.length);
-  for (const id of ['ashyoke', 'empress', 'holle']) for (const l of Object.values(WORDS[id])) { assert.equal(l.length, 3); assert.match(l[1], /^[\x20-\x7e’]+$/); assert.match(l[2], /[\u4e00-\u9fff]/); }
+  assert.ok(!WORDS.ashyoke && secondsOf('ashyoke', 'herd') > 2, 'a bull does not speak'); for (const id of ['empress', 'holle']) for (const l of Object.values(WORDS[id])) { assert.equal(l.length, 3); assert.match(l[1], /^[\x20-\x7e’]+$/); assert.match(l[2], /[\u4e00-\u9fff]/); }
 });
 
 test('every pattern of every act is really used, and the great blow comes only after two others', () => {

@@ -20,7 +20,7 @@ void main() { vec4 p = vec4(position, 1.0); vec3 n = normal; vL = aL; vU = uv;
   #endif
   p = modelMatrix * p; vW = p.xyz; vN = mat3(modelMatrix) * n; gl_Position = projectionMatrix * viewMatrix * p; }`;
 const FRAG = pars => `${pars}
-uniform sampler2D map; uniform vec3 uAmb, uMoon, uMoonDir, uLampC, uLanC, uPane, uLamp; uniform vec4 uLan; uniform float uWarm, uFade;
+uniform sampler2D map; uniform vec3 uAmb, uMoon, uMoonDir, uLampC, uLanC, uPane, uLamp; uniform vec4 uLan, uWake; uniform vec3 uSun, uSunC; uniform float uWarm, uFade;
 varying vec4 vL; varying vec2 vU; varying vec3 vW, vN;
 void main() {
   vec4 tx = texture2D(map, vU);
@@ -29,18 +29,33 @@ void main() {
   #endif
   vec3 E = normalize(cameraPosition - vW), N = normalize(vN); float side = dot(N, E); if (side < 0.0 && vL.a < 0.0) N = -N;
   float gloss = vL.a < 0.5 ? vL.a * 2.04 : 0.0, give = vL.a > 0.505 ? (vL.a - 0.51) * 2.04 : 0.0; bool lamp = vL.b > vL.g; vec3 alb = tx.rgb;
+  #ifdef OUT
+    float wk = max(uWake.w, uWake.z > 0.0 ? 1.0 - smoothstep(uWake.z - 5.0, uWake.z, distance(vW.xz, uWake.xy)) : 0.0);
+  #endif
   vec3 d = uLan.xyz - vW; float r = length(d), hl = dot(N, d / r) * 0.5 + 0.5, fall = uLan.w / (1.0 + 0.10 * r + 0.16 * r * r) * smoothstep(13.0, 5.0, r);
   if (give > 0.0) { // it shines by itself: a window with the moon behind it, a flame, a paper lamp
     if (lamp && give > 0.93 && uWarm < 0.03) discard;
-    vec3 g = lamp ? uLamp * uWarm : mix(uPane, uLamp * 0.8, OUTSIDE * uWarm); vec3 c = alb * (uAmb * 0.8 + uLanC * fall * hl * hl) * (1.0 - give * uWarm) * (lamp && give > 0.5 ? 0.42 : 1.0) + alb * g * give; gl_FragColor = vec4(skFog(c, vW), 1.0);
+    vec3 g = lamp ? uLamp * uWarm : mix(uPane, uLamp * 0.8, OUTSIDE * uWarm); vec3 c = alb * (uAmb * 0.8 + uLanC * fall * hl * hl) * (1.0 - give * uWarm) * (lamp && give > 0.5 ? 0.42 : 1.0) + alb * g * give;
+    #ifdef OUT
+      if (!lamp) c = mix(c, mix(vec3(0.20, 0.42, 0.62), vec3(0.78, 0.92, 1.0), smoothstep(-0.2, 0.7, reflect(-E, N).y)) * (0.35 + 1.5 * dot(alb, vec3(0.333))), wk); // a window by day: the sky in it
+    #endif
+    #ifdef OUT
+      if (lamp) c *= 1.0 - 0.62 * wk; // and nobody needs the lamps
+      if (lamp && wk > 0.0) c = mix(c, mix(vec3(0.16, 0.36, 0.56), vec3(0.62, 0.82, 0.95), smoothstep(-0.2, 0.7, reflect(-E, N).y)) * (0.7 + dot(alb, vec3(0.5))), smoothstep(1.0, 1.25, alb.b / (alb.r + 0.001)) * step(abs(N.y), 0.3) * wk * 0.8); // the glass of a room where a candle may burn
+    #endif
+    gl_FragColor = vec4(skFog(c, vW), 1.0);
   } else {
     #ifdef OUT
       float moon = max(dot(N, uMoonDir), 0.0) * 0.85 + 0.15; vec3 light = uAmb * (0.25 + 0.75 * vL.r) * (0.8 + 0.2 * N.y) + uMoon * moon * vL.g + uLampC * uWarm * 0.10;
+      if (wk > 0.0) { float sun = max(dot(N, uSun), 0.0) * smoothstep(0.04, 0.45, vL.r); light = mix(light, vec3(0.62, 0.72, 0.90) * (0.30 + 0.70 * vL.r) * (0.86 + 0.14 * N.y) + vec3(0.20, 0.23, 0.08) * max(-N.y * 0.5 + 0.5, 0.0) * vL.r + uSunC * sun * 1.15, wk); alb = mix(alb, AWAKE, wk); }
     #else
       vec3 light = uAmb * (0.16 + 0.84 * vL.r) * (0.92 + 0.10 * N.y) + uMoon * vL.g + uLampC * vL.b * uWarm * 1.15 + uAmb * uWarm * 0.8 * vL.r + uLampC * uWarm * 0.26 * (0.35 + 0.65 * vL.r);
     #endif
     light += uLanC * fall * hl * hl * (0.45 + 0.55 * vL.r); vec3 c = alb * light;
     if (gloss > 0.01) { vec3 m = reflect(-E, N); float s = max(dot(m, d / r), 0.0); c += (uLanC * fall * 0.6 * pow(s, 26.0) + uMoon * vL.g * 0.25 * pow(1.0 - abs(side), 3.0) + uLampC * uWarm * vL.b * 0.12 * pow(max(m.y, 0.0), 6.0)) * gloss * (alb * 0.7 + 0.3); }
+    #ifdef OUT
+      if (wk > 0.0) { float pane = smoothstep(0.10, 0.03, max(alb.r, alb.g) / 1.4) * step(alb.r * 1.15, alb.b) * step(abs(N.y), 0.3); c = mix(c, mix(vec3(0.16, 0.36, 0.56), vec3(0.62, 0.82, 0.95), smoothstep(-0.2, 0.7, reflect(-E, N).y)), pane * wk * 0.72); } // a dark room behind the glass: by day the sky lies in it
+    #endif
     gl_FragColor = vec4(skFog(c, vW), 1.0);
   }
   gl_FragColor.rgb = min(gl_FragColor.rgb, 1.5);
@@ -109,13 +124,13 @@ export async function createHouse({ w, look, C }) {
   const [pack, map] = await Promise.all([loadPack('haunt'), load()]), geo = {}; let info = null;
   pack.scene.traverse(o => { if (o.userData?.place) info = o.userData; if (!o.isMesh) return; const s = o.geometry, n = new THREE.BufferGeometry(); for (const [a, b] of [['position', 'position'], ['normal', 'normal'], ['uv', 'uv'], ['aL', 'color']]) n.setAttribute(a, s.attributes[b]); n.setIndex(info?.coded ? open(s.index.array) : s.index); geo[o.name] = n; });
   const group = new THREE.Group(), own = []; group.name = 'haunt'; w.scene.add(group); const col = (r, g, b) => ({ value: new THREE.Vector3(r, g, b) });
-  const U = { map: { value: map }, uAmb: col(0.085, 0.105, 0.195), uMoon: col(0.52, 0.66, 0.98), uMoonDir: { value: new THREE.Vector3(-0.45, 0.62, 0.64).normalize() }, uLampC: col(1.16, 0.80, 0.46), uLanC: col(1.75, 1.10, 0.52), uPane: col(0.62, 0.80, 1.12), uLamp: col(1.55, 1.02, 0.5), uLan: { value: new THREE.Vector4(0, -99, 0, 0) }, uWarm: { value: 0 }, uFade: { value: 1 } };
+  const U = { map: { value: map }, uAmb: col(0.085, 0.105, 0.195), uMoon: col(0.52, 0.66, 0.98), uMoonDir: { value: new THREE.Vector3(-0.45, 0.62, 0.64).normalize() }, uLampC: col(1.16, 0.80, 0.46), uLanC: col(1.75, 1.10, 0.52), uPane: col(0.62, 0.80, 1.12), uLamp: col(1.55, 1.02, 0.5), uLan: { value: new THREE.Vector4(0, -99, 0, 0) }, uWarm: { value: 0 }, uFade: { value: 1 }, uWake: { value: w.nature?.wake || new THREE.Vector4() }, uSun: look.U.sunDir, uSunC: look.U.sunCol };
   const O = { ...U, uAmb: col(0.20, 0.25, 0.40), uMoon: col(0.50, 0.62, 0.86) }, uni = o => ({ ...look.glsl.uniforms, ...o });
   const mat = (name, uniforms, defines, more = {}, vs = VERT, fs = FRAG(look.glsl.pars)) => { const m = new THREE.ShaderMaterial({ name: 'haunt:' + name, vertexShader: vs, fragmentShader: fs, uniforms: uni(uniforms), defines, ...more }); own.push(m); return m; };
-  const cover = createCover(THINGS), WHO = [], IN = mat('in', { ...U, ...cover.uniforms }, { OUTSIDE: '0.0' }, { alphaToCoverage: !!w.veiled }, VERT, cover.frag(FRAG(look.glsl.pars), !!w.veiled)), OUT = mat('out', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1 }), LOOSE = mat('loose', U, { OUTSIDE: '0.0', CUT: 1 }, { side: THREE.DoubleSide });
+  const cover = createCover(THINGS), WHO = [], IN = mat('in', { ...U, ...cover.uniforms }, { OUTSIDE: '0.0' }, { alphaToCoverage: !!w.veiled }, VERT, cover.frag(FRAG(look.glsl.pars), !!w.veiled)), OUT = mat('out', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1, AWAKE: 'alb * vec3(1.42, 1.22, 1.08) + vec3(0.015)' }), LOOSE = mat('loose', U, { OUTSIDE: '0.0', CUT: 1 }, { side: THREE.DoubleSide });
   // CLEAR: what stands alone in the garden and is taller than you opens before you and before the animal you fight (before.js)
   const POSTS = [...GROVE.map(([, x, z]) => ({ x, y: 0.4, z })), ...STONES.map(([x, z]) => ({ x, y: 0.4, z })), ...[-1, 1].map(i => ({ x: GATE.x + i * 2.35, y: 0, z: GATE.z })), { x: SIGN.x, y: 0, z: SIGN.z }];
-  const WOOD = mat('wood', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1 }); if (w.dissolve && w.thin) { w.dissolve(WOOD, false, w.veiled); w.thin(WOOD, '1.8', '3.6', w.veiled); } // CLEAR: a bare tree between the lens and you opens, as every tree outside this garden does
+  const WOOD = mat('wood', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1, AWAKE: 'mix(alb * vec3(2.3, 1.75, 1.25) + vec3(0.05, 0.03, 0.01), vec3(0.20, 0.34, 0.07) * (0.6 + 2.0 * alb.g), smoothstep(0.1, 0.8, N.y + 0.35 * sin(vW.x * 5.0 + vW.y * 3.0)) * 0.8)' }); if (w.dissolve && w.thin) { w.dissolve(WOOD, false, w.veiled); w.thin(WOOD, '1.8', '3.6', w.veiled); } // CLEAR: a bare tree between the lens and you opens, as every tree outside this garden does
   const front = createFront(w, new THREE.Group(), POSTS);
   const over = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, FX = mat('fx', U, {}, { ...over, side: THREE.DoubleSide }, VERT, FXF);
   let warm = () => 0; const SEES = new Set(), hall = { warm: {}, dim: {} }; // dim: how much of the moonbeams is left in a room (somebody stands before the window)
@@ -170,11 +185,11 @@ export async function createHouse({ w, look, C }) {
     turnDoors(dt, me, sound); U.uLan.value.set(lan.x, lan.y, lan.z, lan.power);
     for (const o of rooms) o.visible = SEES.has(o.userData.zone); for (const o of garden) o.visible = SEES.has('out'); for (const o of loose) if (o.userData.on !== undefined) o.visible = o.userData.on && SEES.has(o.userData.zone);
     // mist over the lawn, and what somebody blew
-    mist.start(); if (SEES.has('out')) for (const m of fog) { const x = m.x + sin(T * m.v * 0.5 + m.p) * 4, z = m.z + cos(T * m.v * 0.37 + m.p) * 3; if (z < -5 && abs(x) < 17) continue; mist.add(x, 0.7, z, m.r, [0.50, 0.60, 0.68], 0.20 + 0.06 * sin(T * 0.3 + m.p)); } for (let i = 0; i < 3; i++) if (SEES.has('out')) mist.add(POND.x + sin(T * 0.2 + i * 2) * 3, 0.55, POND.z + cos(T * 0.17 + i * 2.2) * 3, 3.4, [0.44, 0.62, 0.60], 0.24);
+    mist.start(); const still = 1 - (hall.awake || 0); if (SEES.has('out') && still > 0.01) for (const m of fog) { const x = m.x + sin(T * m.v * 0.5 + m.p) * 4, z = m.z + cos(T * m.v * 0.37 + m.p) * 3; if (z < -5 && abs(x) < 17) continue; mist.add(x, 0.7, z, m.r, [0.50, 0.60, 0.68], (0.20 + 0.06 * sin(T * 0.3 + m.p)) * still); } for (let i = 0; i < 3; i++) if (SEES.has('out')) mist.add(POND.x + sin(T * 0.2 + i * 2) * 3, 0.55, POND.z + cos(T * 0.17 + i * 2.2) * 3, 3.4, [0.44, 0.62, 0.60], 0.24 * still);
     for (let i = puffs.length - 1; i >= 0; i--) { const q = puffs[i]; q.t += dt; if (q.t > q.life) { puffs.splice(i, 1); continue; } const u = q.t / q.life; mist.add(q.x + q.vx * q.t, q.y + q.vy * q.t, q.z + q.vz * q.t, q.r * (0.5 + 0.8 * u), q.c, q.a * sin(PI * min(1, u * 1.15 + 0.02))); } mist.end();
   }
   const STAR = STONES.map(([x, z]) => ({ x, y: top(x, z) + 1.04, z }));
-  return { group, geo, info, cover, U, O, IN, LOOSE, OUT, doors: byId, list: doors, rooms, put, many, halos, WARMC, stones: STAR, top, get zone() { return zone; }, sees: SEES, warm: hall.warm, dim: hall.dim, update,
+  return { group, geo, info, cover, U, O, IN, LOOSE, OUT, doors: byId, list: doors, rooms, put, many, halos, WARMC, stones: STAR, top, get zone() { return zone; }, sees: SEES, warm: hall.warm, dim: hall.dim, set awake(v) { hall.awake = v; }, get awake() { return hall.awake || 0; }, update,
     puff(x, y, z, n = 5, c = [0.40, 0.48, 0.64], a = 0.26, r = 0.8) { for (let i = 0; i < n && puffs.length < 12; i++) puffs.push({ x, y, z, vx: (Math.random() - 0.5) * 0.9, vy: 0.15 + Math.random() * 0.4, vz: (Math.random() - 0.5) * 0.9, r: r * (0.7 + Math.random() * 0.6), a, c, t: 0, life: 1.4 + Math.random() }); },
     dispose() { group.removeFromParent(); for (const d of doors) d.solid.away(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose?.(); map.dispose(); } };
 }

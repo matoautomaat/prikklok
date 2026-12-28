@@ -63,7 +63,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   // The numbers and the pale piece in the bars: view_numbers.js.
   const numbers = createNumbers({ field, camera: w.camera, settings }), hold = (x, y) => note.classList.contains('on') && Math.abs(y - ch * .24 - 17) < 22 && Math.abs(x - cw / 2) < wide;
   const heroTrail = hp.querySelector('u'), enemyTrail = bar.querySelector('u');
-  function notice(s, ms = 1500) {
+  let kept = 0; function notice(s, ms = 1500, hold = 0) { // hold: so long no other line takes its place, but one that holds as well (the clock of a fight: praise in the same picture wiped it away)
+    const now = performance.now(); if (now < kept && !hold) return; kept = now + hold;
     clearTimeout(timer); note.textContent = s; wide = Math.min(cw / 2, Math.max(105, s.length * 5)); note.classList.add('on');
     timer = setTimeout(() => note.classList.remove('on'), ms);
   }
@@ -110,7 +111,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     write(status, [h.answer > 0 && word('Strike back!','反击！') /* DODGE */, h.hover > 0 && word('Flight','飞行') + ' ' + Math.ceil(h.hover), h.combo > 1 && '×' + h.combo, h.overcharge && !h.answer && word('Storm','风暴')].filter(Boolean).slice(0, 2).join('  ·  '));
     const n = practice?.count(); // straw has no life to show: what your blow, your string and a second were worth
     if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Hit ${n.hit}  ·  combo ${n.string}  ·  per second ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
-    else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Stunned','眩晕') : tellOf(e) ? word(...tellOf(e)) : all ? all.line : !wild ? word('Phase ','阶段 ') + e.phase : e.wet > 0 ? word('Wet · use lightning','潮湿 · 可用雷击') : '');
+    else write(story, e.hp <= 0 ? '' : e.stun > 0 ? e.boss ? word('Staggering','踉跄') : word('Stunned','眩晕') : tellOf(e) ? word(...tellOf(e)) : all ? all.line : !wild ? word('Phase ','阶段 ') + e.phase : e.wet > 0 ? word('Wet · use lightning','潮湿 · 可用雷击') : '');
     if (F.horde?.ticket && F.stats.skills.length !== spellsNow) { spellsNow = F.stats.skills.length; diamond.begin(F); } // WICKS: a spell you have just chosen gets its button
     diamond.size(cw, ch); diamond.update(F, events); hints.fight(F, events, dt);
     const now = F.t ?? F.frame / 60; if (now < praised) praised = -99;
@@ -178,5 +179,5 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       write(el.firstChild, mark + (q.level >= F.stats?.level + 8 && !q.dummy ? '☠ ' : '') /* WALL: not for you yet */ + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + (q.lives ?? q.level) + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
     }
   }
-  return { name, explore, begin, update, project, notice, pick, won: card.show, card, end() { card.hold(false); spots.length = 0; diamond.end(); hints.end(); for (const el of labels.values()) el.remove(); labels.clear(); numbers.clear(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { root.classList.remove('rt-arms', 'rt-near', 'is-pad'); diamond.dispose(); hints.dispose(); observer.disconnect(); twoThumbs(); clearTimeout(timer); card.dispose(); box.remove(); } };
+  return { name, explore, begin, update, project, notice, pick, won: card.show, card, end() { kept = 0; card.hold(false); spots.length = 0; diamond.end(); hints.end(); for (const el of labels.values()) el.remove(); labels.clear(); numbers.clear(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { root.classList.remove('rt-arms', 'rt-near', 'is-pad'); diamond.dispose(); hints.dispose(); observer.disconnect(); twoThumbs(); clearTimeout(timer); card.dispose(); box.remove(); } };
 }

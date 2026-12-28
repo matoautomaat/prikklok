@@ -13,11 +13,11 @@ export const hasQuests = (store, save) => known(store, save).length > 0;
 export function createQuests(ctx) {
   const { store, save, t, audio } = ctx, of = l => esc(t.of(l)); let first = null;
   if (!document.getElementById('qb-css')) { const e = document.createElement('style'); e.id = 'qb-css'; e.textContent = CSS; document.head.append(e); }
-  const one = ([q, v]) => { const shown = !save.settings.noquest.includes(q.id); return `<section class="qb" data-q="${q.id}"><div class="qb-h">${SIGNS[q.sign]}<h1>${of(q.title)}</h1></div><ol>${v.steps.map(s => `<li class="${s.done ? 'is-done' : s.now ? 'is-now' : ''}"><i>${s.done ? '✓' : ''}</i><span>${s.done || s.now ? of(s.text) : '· · ·'}</span>${s.sub ? `<small>${of(s.sub)}</small>` : ''}</li>`).join('')}</ol>
+  const one = ([q, v]) => { const shown = !save.settings.noquest.includes(q.id); return `<section class="qb" data-q="${q.id}"><div class="qb-h">${SIGNS[q.sign]}<h1>${of(q.title)}</h1></div><ol>${v.steps.map(s => `<li class="${s.done ? 'is-done' : s.now ? 'is-now' : ''}"><i>${s.done ? '✓' : ''}</i><span>${s.done || s.now ? of(s.text) : '· · ·'}</span>${s.sub ? `<small>${of(s.sub)}</small>` : ''}</li>`).join('')}</ol>${v.truth ? `<p class="qb-end">${of(v.truth)}</p>` : ''}
     ${v.all ? `<p class="qb-end">${of(q.cards.end)}</p>` : `<label class="sky-line"><span>${of(['Show under the map', '在地图下面显示'])}</span><input type="checkbox" role="switch" data-quest="${q.id}" ${shown ? 'checked' : ''}><i class="sky-switch"></i></label>`}</section>`; };
   return {
     html() { const l = known(store, save).sort((a, b) => (b[0].id === first) - (a[0].id === first)); return `<div class="sky-roll">${l.map(one).join('') || `<p class="sky-empty">${of(['No quest yet.', '还没有任务。'])}</p>`}</div>`; },
-    after(sheet) { for (const e of sheet.querySelectorAll('[data-quest]')) e.onchange = () => { const id = e.dataset.quest, l = save.settings.noquest.filter(k => k !== id); save.set({ noquest: e.checked ? l : [...l, id] }); audio.play?.('tap'); }; },
+    after(sheet) { ctx.hooks?.seek?.(known(store, save).find(([q, v]) => !v.all && (!first || q.id === first))?.[0].id); for (const e of sheet.querySelectorAll('[data-quest]')) e.onchange = () => { const id = e.dataset.quest, l = save.settings.noquest.filter(k => k !== id); save.set({ noquest: e.checked ? l : [...l, id] }); audio.play?.('tap'); }; },
     tap: () => false, open(id) { first = id; }, leave() {}, changed() { ctx.figure({ stats: null }); },
   };
 }

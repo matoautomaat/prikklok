@@ -22,8 +22,8 @@ function floorOf(F, had) {
 }
 export async function load(from = new URL('../../../web/sky/', import.meta.url).href) {
   const at = p => import(new URL(p, from).href);
-  const [peak, sim, rec, open, hero, spells, uses, evade, version, bell, sker, giants, hunt] = await Promise.all(['places/peak.js', 'sim.js', 'combat/profile_record.js', 'combat/profile_open.js', 'echo/rules/hero.js', 'echo/rules/spells.js', 'combat/rt_spells.js', 'combat/rt_evade.js', 'combat/profile_version.js', 'places/bellwater.js', 'places/skerry.js', 'echo/rules/giants.js', 'echo/rules/hunt.js'].map(at));
-  const courses = {}, land = { bellhart: 'bellwater', croaker: 'bellwater', plough: 'bellwater', skerrok: 'skerry' }, mods = { peak, bellwater: bell, skerry: sker };
+  const [peak, sim, rec, open, hero, spells, uses, evade, version, bell, sker, haunt, giants, hunt] = await Promise.all(['places/peak.js', 'sim.js', 'combat/profile_record.js', 'combat/profile_open.js', 'echo/rules/hero.js', 'echo/rules/spells.js', 'combat/rt_spells.js', 'combat/rt_evade.js', 'combat/profile_version.js', 'places/bellwater.js', 'places/skerry.js', 'places/haunt.js', 'echo/rules/giants.js', 'echo/rules/hunt.js'].map(at));
+  const courses = {}, land = { bellhart: 'bellwater', croaker: 'bellwater', plough: 'bellwater', skerrok: 'skerry', uninvited: 'haunt' }, mods = { peak, bellwater: bell, skerry: sker, haunt };
   const place = id => { const k = land[id] || 'peak'; if (!courses[k]) { const C = courses[k] = mods[k].makeCourse(); C.late?.(); } return { C: courses[k], land: k }; };
   const { reached } = evade;
   let great = 0; // --great 57: that ultimate in the place of the usual one
@@ -34,7 +34,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
   }
   // LIVE: what the service writes on a ticket for this giant (echo/rules/hunt.js): the same animal, and who fights alone has more strength and life
   const NOW = 1760000000000, ticket = id => hunt.giantFor({ lair: { id, at: NOW }, giants: Object.fromEntries(Object.keys(giants.GIANT).map(k => [k, { n: 1 }])) }, id, NOW, {});
-  function fight(id, kind, { seed = 1, above = 0, gear = 2, watch = null, most = 14400, given = null, live = false, saved = 0, as = 0, him = 0, story = undefined } = {}) { // given: a fight that was opened elsewhere (with a ticket of the service)
+  function fight(id, kind, { seed = 1, above = 0, gear = 2, watch = null, most = 18000, given = null, live = false, saved = 0, as = 0, him = 0, story = undefined } = {}) { // given: a fight that was opened elsewhere (with a ticket of the service)
     const { C, land: l } = place(id), g = C.guards.find(q => q.id === id), level = as || him || g.team[0][1], s = open.lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = 9 / d;
     const p = given ? given.F.player : Object.assign(sim.newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, z: s.z + (g.stand.z - s.z) * k, y: g.stand.y, yaw: g.stand.yaw, ground: true });
     const setup = { version: version.HUNT_VERSION, map: C.seed, land: l, seed: seed * 7919 + 11, stats: (live ? hunt.aloneStats : q => q)(stats(level + above, gear)), charge: {}, animals: [{ ...(live ? ticket(id) : { id, species: id, boss: id, family: undefined }), level, ...(story && { story }) }] };
@@ -83,7 +83,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
   }
   return { fight, walk, stats, use: id => (great = +id || 0), GIANTS: giants.GIANTS, C: place };
 }
-export const ALL = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok', 'empress', 'ashyoke'];
+export const ALL = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok', 'empress', 'ashyoke', 'uninvited'];
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i < 0 ? d : args.splice(i, 2)[1]; }, tell = args.includes('--tell'), live = args.includes('--live'), story = args.includes('--story'), saved = opt('--saved', '0').split(',').map(Number), great = opt('--great', '0'), as = +opt('--as', 0);
   const n = +opt('--n', 20), above = opt('--above', '0').split(',').map(Number), gear = +opt('--gear', 2), him = +opt('--him', 0), from = opt('--rules', null), R = await load(from ? pathToFileURL(from + '/').href : undefined), who = opt('--who', 'good,normal,careless').split(','), list = args.filter(a => !a.startsWith('-'));
