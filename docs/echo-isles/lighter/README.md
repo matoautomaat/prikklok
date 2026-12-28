@@ -121,3 +121,38 @@ The same views with four kinds of company at once: the wild pack, a friend, a pr
 Not tried: a real phone, two real players, quality high, walking with all this company.
 
 If you measure like this: whoever holds the pictures still for seconds wakes the game's own guard against a standing picture (`echo/watch.js`), and that starts the game again: a black picture with 0 triangles is that, not a fault.
+
+## The restaurant under the limit (28-12)
+Eight directions each, 844x390, quality low, with a princess and a grown pet, the average of 24 pictures (thousands of triangles; before: release 68):
+
+| | before, the three worst | now, by day | now, the worst by evening |
+| --- | --- | --- | --- |
+| terrace | 140 | 72 to 124 | 124 |
+| front door | 148, 136, 143 | 91 to 129 | 127 |
+| dining room | 142 | 67 to 116 | 115 |
+
+At most 89 draws. One single picture can still go over: 147k at the front door when somebody walks by close to you. While walking: 109k in the dining room, 135k at the front door, 147k on the terrace on average (before: 127, 155 and 154k), for what you walk past is drawn until the answer is there.
+
+What it was: of the large drawings only 1 to 15% of the triangles had a dot in the picture. The rest stands behind walls, or looks away from you.
+
+- **Lines from your eye** (`walls.js`, new). Indoors, 256 by 72 lines run from the lens through doors, arches and windows, from room to room, until a wall stops them. Where no line comes, nothing is drawn: a square of the garden, a chair, a guest's plate, a sparrow, the great turtle under the floor. Standing still the answer is remembered.
+- **What looks away from you is not handed over** (`sides.js`, new). In every square the triangles lie sorted by the way they look, in 26 ways. Those that look away wherever in that square you look are skipped; the graphics card threw them away before too, but only after working out their corners. Not one dot changes, in every land.
+- **Fairer questions** (`covered.js`). Whether a square is hidden is asked of the graphics card, two questions a picture. The rooms, drawn first, kept asking about what they knew to be in sight, and the garden hardly had a turn. Now who waited longest goes first, and what is seen from the same spot is asked less and less. A square at the edge of the picture may be asked too, but that holds only as long as you do not turn (half a degree) or step aside (4 cm).
+- **Smaller squares** where triangles lie close together (`lighter.js`: `grid`), and every place at a table is a square of its own (`resto_in.js`).
+- **Measure after 350 pictures, not after some seconds.** This machine draws seven a second, so earlier numbers were taken long before the questions had settled; a phone needs one or two seconds for what takes a minute here.
+
+Turning (4 degrees a picture) and walking, 70 pictures each, simple against whole without waiting: on average .03 to .12% of the dots differ by more than 40 of 255, as before. It found one real fault on the way, mended before this was joined: things at the edge came one or two pictures late while turning.
+
+## Fewer drawings in the grove (28-12)
+The five singing stones were one drawing already; the marks on them and the snow in the air are now one as well. More was won beside them: loose pieces with the same paint were kept apart because one throws a shadow and the other does not, or because a shape carries a number that only the waving cats use (`gather.js`). Now they go together, on every isle. At the stones three drawings became two, and seven groups of loose pieces six. **With four kinds of company at once the grove is still over 90, lying:** 91 to 94 by day in three of eight directions, up to 100 by night; upright it is under everywhere, and the triangles are at most 114k. What is left are different paints (metal, two-sided, with or without a picture), and every kind of body is a drawing of its own.
+
+Not tried: a real phone, two real players, quality high.
+
+## Joined with the other work on the restaurant and the fair (28-12)
+On release 69, with `claude/phone-play` (b1b67572c and the fair, 77f1f1f0c). The restaurant again, day, terrace by evening, all 24 directions: at most 85 draws; terrace 80 to 124k, front door 87 to 118k, dining room 72 to 110k. The heaviest direction at the front door was measured more often and lies between 118 and 135k, by who walks past: **on the limit, not safely under it**. The fair, seven places, 56 directions by day and by night: at most 73 draws and 112k.
+
+- Two mends in the joining. What is chosen before the picture (`world.js`: `walls`) now uses lines from where the lens stands at that moment, not from the picture before (`lighter.js`: `look`). A loose piece behind a wall is not drawn, but still throws its shadow (`gather.js`: `onBeforeShadow`).
+- **The round window behind the bar stays round** from afar. It had become angular; that was so before this join too. The plan says which hole is round (`resto_rooms.js`: `round`), and only the squares round it are kept finer (`lighter.js`: `bent`): the count does not notice.
+- **The strings of flags at the fair have their little lamps again**, and their cords are no ribbons any more (`thin.js`: `STRUNG`). That was so in the live game too.
+
+Simple against whole: .09% of the dots differ in the restaurant, .02% on medium, with shadows. Two taps on the bar are still a little thicker from afar.
