@@ -3,7 +3,7 @@ import kit
 kit.start(eye=[0, -.17, 1.55], look=[0, -.21, 0], fov=24, rest=9.62, sunx=-1.1, sun=(-.20, -.012, -1))
 from kit import *
 from wide import *
-q = SEC - 9.3; up = np.sin(np.pi * np.clip(q / .75, 0, 1)) ** .8; R = .10 + .26 * min(q, .7) + max(0, q - .5) * .55
+q = SEC - 9.3; up = np.sin(np.pi * np.clip(q / .75, 0, 1)) ** .8; fall = np.clip((q - .375) / .60, 0, 1); up = up if q < .375 else (1 - fall) ** 2 * (1 + 2 * fall); R = .10 + .26 * min(q, .7) + max(0, q - .5) * .55
 im = back(low='d99a86', high='2f4a7c'); im[..., :3] = gaussian_filter(im[..., :3], (3 * K, 3 * K, 0)) * (YY < hor)[..., None] + im[..., :3] * (YY >= hor)[..., None]
 gx, gz = (np.nan_to_num(v, nan=99.) for v in ground(LAKE)); d = np.hypot(gx, gz); k = step(R + .10, R - .02, d) * (YY > hor); im[..., :3] = mix(im[..., :3], im[..., :3] * [.7, .95, 1.15] + [.02, .08, .14], k[..., None]); asleep(im, .9 * k * (1 - .93 * step(9.9, 12.3, SEC)));  # the blue flares up in the ring and dies down again: the true colour comes in shot 4
 rose(im, .8); light = canvas(); 
@@ -22,7 +22,7 @@ def skin(a0, inner, n=30000):  # a thin sheet: the light stands under it and shi
 def rim(l, a0, n=900):  # the torn edge: beads and broken threads, no line all round
     a = np.sort(a0 + G.random(n) * 3.1416); P = sheet(a, 0 * a + 1.); th = .0014 + .0038 * np.clip(np.sin(a * 31) * np.sin(a * 17 + 1), 0, 1) + .0022 * np.exp(-fing(a).min(1) ** 2); on = np.clip(.45 + .55 * np.sin(a * 11 + 2), .10, 1); br.lay(l, marks(P, th * 1.5, hexa('17507f')[0], 'disc', 0, 1, .55)); br.lay(l, marks(P + [-.001, .0012, .003], th * .75, hexa('f4fdff')[0], 'disc', 0, 1, on * .9)); return l
 def bead(im, C, s, an=0., lg=1.): br.lay(im, marks(C[None], s, hexa('0d3262')[0], 'disc', an, lg)); br.lay(im, marks(C[None] + [s * .12, -s * .25, s], s * .70, hexa('4aa6c8')[0], 'disc', an, lg)); br.lay(im, marks(C[None] + [s * .15, -s * .52, 2 * s], s * .36, hexa('ffe0a0')[0], 'petal', 0, 1.7)); br.lay(im, marks(C[None] + [-s * .34, s * .38, 2 * s], s * .26, hexa('ffffff')[0], 'disc'))
-if q < .74:
+if up > .012:  # it sinks away softly, no last picture jumps
     far_ = skin(3.1416, True); rim(far_, 3.1416); over(im, blur(far_, .5)); br.lay(light, marks(np.array([[0, LAKE + .03, 0]]), .16, hexa('ffd890')[0], 'soft', 0, 1.5, .50 * up)); br.lay(light, marks(np.array([[0, LAKE + .10, .02]]), .17, hexa('6fd0e8')[0], 'soft', 0, 1.1, .28 * up)); near_ = skin(0, False); rim(near_, 0); over(im, near_)
     for i in range(N):  # each finger pinches off its beads: a long neck, then round ones, small and large
         tip = sheet(A[i:i + 1], np.array([1.]))[0]; d = np.array([np.cos(A[i]), 0, np.sin(A[i])]); y = 0.; s = .0045 + .030 * HT[i]; bead(im, tip, s, -1.571 + .3 * d[0], 1.25)
