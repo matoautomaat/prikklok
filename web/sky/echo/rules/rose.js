@@ -19,7 +19,7 @@ export function fresh(s, now) {
 export const isAwake = (s, now) => whole(s?.until) > now;
 export function awakeAt(until, now) { const k = Math.max(0, Math.min(1, (whole(until) - now) / DUSK)); return k * k * (3 - 2 * k); }
 
-const near = (at, [x, z], r = NEAR) => Array.isArray(at) && at.length === 2 && at.every(Number.isFinite) && (at[0] - x) ** 2 + (at[1] - z) ** 2 <= r * r;
+const near = (at, [x, z], r = NEAR) => Array.isArray(at) && at.length === 2 && at.every(Number.isFinite) && (at[0] - x) * (at[0] - x) + (at[1] - z) * (at[1] - z) <= r * r;
 // Only after a win that was played again, and only for who climbed up to her
 export function threadFell(x, out) {
   if (!out?.won || out.again || out.giant !== BOSS) return false; const T = x.p.tales ??= {}, s = fresh(T.rose, x.now); if (s.s !== STEP.boss || isAwake(s, x.now)) return false;

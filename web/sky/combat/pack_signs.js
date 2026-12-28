@@ -3,6 +3,7 @@
 // Red: they attack first; gold: only when you do. Nothing in a fight: there the leader wears its crown (view_signs.js) and everybody has a bar.
 import { Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clear } from '../camera.js';
+import { moved } from './moods.js';
 
 const FROM = 9, TO = 46, MANY = 4, EVERY = .25, INKS = { red: '#ff6a55', yellow: '#ffd43b' };
 export function signOf(n, mood = 'yellow') { // the crown of the leader and under it one dot for each of them
@@ -25,7 +26,7 @@ export function createPackSigns({ C, w, root }) {
         let el = pool[n]; if (!el) { el = pool[n] = document.createElement('i'); box.append(el); } n++;
         const key = o.wild.herd + mood(o); if (el._k !== key) { el._k = key; el.innerHTML = signOf(o.wild.herd, mood(o)); } if (el._o !== true) { el._o = true; el.hidden = false; }
         const k = .72 + .38 * Math.min(1, Math.max(0, 1 - (o.signAt - FROM) / (TO - FROM))), up = o.signAt < 14 ? 20 : 0; // near: over the mark of who attacks first (combat/moods.js)
-        el.style.transform = `translate(-50%,-100%) translate(${Math.round((v.x + 1) * cw / 2)}px,${Math.round((1 - v.y) * ch / 2 - up)}px) scale(${k.toFixed(2)})`; const fade = Math.round(Math.min(1, (TO - o.signAt) / 6) * 10) / 10; if (el._f !== fade) el.style.opacity = el._f = fade;
+        const x = Math.round((v.x + 1) * cw / 2), y = Math.round((1 - v.y) * ch / 2 - up); if (moved(el, x, y, k, .03)) el.style.transform = `translate(-50%,-100%) translate(${x}px,${y}px) scale(${k.toFixed(2)})`; const fade = Math.round(Math.min(1, (TO - o.signAt) / 6) * 10) / 10; if (el._f !== fade) el.style.opacity = el._f = fade;
       }
       for (; n < pool.length; n++) if (pool[n]._o) { pool[n]._o = false; pool[n].hidden = true; }
     },

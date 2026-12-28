@@ -81,7 +81,7 @@ function strike(F, e, id) {
 function stop(F, e) { const q = e.blow; if (!q) return; for (const s of q.marks) wipe(F, s); e.blow = e.cue = e.move = null; e.windup = 0; }
 // This blow is over: the next one of the same move, or it rests and the row goes on.
 function done(F, e, S, rest) {
-  const q = e.blow, B = BLOWS[q.id]; stop(F, e); S.step++;
+  const q = e.blow; if (!q) return; /* felled inside its own blow (Phoenix answers) */ const B = BLOWS[q.id]; stop(F, e); S.step++;
   if (rest === undefined && S.move && S.step < S.move.length) { strike(F, e, S.move[S.step]); return; }
   S.move = null; S.step = 0; S.left = 0; e.open = rest ?? B.rest; e.rest = e.open; S.wide = e.open >= OPEN ? e.open : 0; if (S.wide) emit(F, 'open', e, { from: e, seconds: S.wide });
 }
@@ -102,7 +102,7 @@ function clump(F, e, S, D) { // six or eight with one blow of life, on the far s
 
 export function bossStep(F, e) {
   const D = BOSSES[e.species]; if (!D) { think(F, e); return; }
-  const S = state(e), p = F.player, dt = rate(e), d = dist(e, p); after(F, e); e.nerve = 1; e.stun = 0; /* nothing breaks off its blow */
+  const S = state(e), p = F.player, dt = rate(e), d = dist(e, p); after(F, e); if (!(e.hp > 0)) return; e.nerve = 1; e.stun = 0; /* nothing breaks off its blow */
   if (S.due) { S.due = false; change(F, e, S, D); }
   if (S.change > 0) {
     S.change -= DT; if (!S.sank && S.change < 1.4) { S.sank = true; const P = D.phases[S.phase]; if (P.arena === 'bell') fallen(F, e); if (P.arena === 'edge') { edge(F, e, P.less, P.share, P.element); emit(F, 'arena', middle(F), { change: 'edge', element: P.element || 'fire' }); }
