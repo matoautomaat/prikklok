@@ -52,3 +52,9 @@ test('the paint of a film waits for a calm moment: not during a spell or right a
   R.cast(); R.step(); assert.equal(n(), 0, 'a spell begins'); t += AFTER - .1; R.step(); assert.equal(n(), 0); t += .2; R.step(true); assert.equal(n(), 0, 'its paint is not ready yet'); R.step(); assert.equal(n(), 1);
   t += EACH + .01; for (let i = 0; i < HELD * 10 - 2; i++) { R.cast(); R.step(true); t += .1; } assert.equal(n(), 1); t += .5; R.cast(); R.step(true); assert.equal(n(), 2, 'who never stops gets it all the same'); t += EACH + .01; R.cast(); R.step(true); assert.equal(n(), 2, 'and then it waits again');
 });
+import { headOff } from '../../web/sky/combat/finale_64_look.js'; import { strawBody, Straw } from '../../web/sky/combat/practice.js';
+test('film 64 also plays on the practice field: a straw figure has no head to take off, and that stops nothing', () => {
+  const straw = new Straw(strawBody(), new T.MeshBasicMaterial(), { x: 0, y: 0, z: 0, yaw: 0, k: 1 }); assert.equal(straw.body, null); assert.equal(headOff(straw, 'straw-1'), null); assert.equal(headOff(null, ''), null);
+  const o = readPack(new Uint8Array(gunzipSync(readFileSync(new URL('../../web/sky/assets/beasts/nian.pack', import.meta.url))))).at(-1), bones = o.bones.map(b => Array.isArray(b) ? b : [b.name, b.parent ?? -1, 0, 0, 0]), n = bones.map(() => new T.Bone());
+  const mesh = new T.SkinnedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial()); mesh.bind(new T.Skeleton(n)); const cut = headOff({ body: { form: { bones, h: 1 }, mesh, frame: { boneMatrices: new Float32Array(bones.length * 16) } } }, 'nian'); assert.ok(cut.head.isSkinnedMesh && cut.body.isSkinnedMesh, 'who has bones is divided as before');
+});
