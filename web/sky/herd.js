@@ -76,8 +76,8 @@ export class Meadow {
   }
   dispose() { for (const r of this.rows) r.g.dispose(); this.cells.length = 0; }
 }
-const BOX = new Float32Array(6), round = b => { for (let i = 0; i < 3; i++) { BOX[i] = b[i] - b[3]; BOX[i + 3] = b[i] + b[3]; } return BOX; };
-const inside = (P, b) => { for (let i = 0; i < 6; i++) { const p = P[i], n = p.normal; if (n.x * b[0] + n.y * b[1] + n.z * b[2] + p.constant < -b[3]) return false; } return true; };
+const BOX = new Float32Array(6); export const round = b => { for (let i = 0; i < 3; i++) { BOX[i] = b[i] - b[3]; BOX[i + 3] = b[i] + b[3]; } return BOX; };
+export const inside = (P, b) => { for (let i = 0; i < 6; i++) { const p = P[i], n = p.normal; if (n.x * b[0] + n.y * b[1] + n.z * b[2] + p.constant < -b[3]) return false; } return true; };
 const holds = (a, b) => b[0] >= a[0] && b[1] >= a[1] && b[2] >= a[2] && b[3] <= a[3] && b[4] <= a[4] && b[5] <= a[5];
 const away2 = (b, e) => { const x = Math.max(b[0] - e.x, 0, e.x - b[3]), z = Math.max(b[2] - e.z, 0, e.z - b[5]); return x * x + z * z; };
 const away = (b, e) => { const x = Math.max(b[0] - e.x, 0, e.x - b[3]), y = Math.max(b[1] - e.y, 0, e.y - b[4]), z = Math.max(b[2] - e.z, 0, e.z - b[5]); return Math.sqrt(x * x + y * y + z * z); };
