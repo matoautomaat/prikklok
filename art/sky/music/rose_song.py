@@ -26,7 +26,7 @@ export function mouth(T) {{ const i = Math.max(0, T * 10), a = Math.floor(i), v 
     (ROOT / 'web/sky/echo/rose/words.js').write_text(out)
 
 
-def make(wav=None):
+def make(wav=None, game=True):
     from orchestra import Orchestra, SR, filt, loud, pack
     from nature import clip
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(HERE / 'rose_song_original.mp3'), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout; o = np.frombuffer(raw, '<f4').reshape(-1, 2).T.astype(float); n = int((PAD + END + TAIL) * SR); song = np.zeros((2, n)); i = int(PAD * SR); m = min(o.shape[1], n - i); song[:, i:i + m] = o[:, :m]
@@ -46,7 +46,8 @@ def make(wav=None):
     gate = np.maximum(g, np.where((u > 24) & (u < 31.75), .30 * np.clip((u - 26) / 5, 0, 1), 0)); mine = A.mix(1.6) * gate + B.mix(2.4); mine[:, -int(2.6 * SR):] *= np.linspace(1, 0, int(2.6 * SR)) ** 1.4
     x = loud(song + .55 * mine, -16., .92); print('ours, against the song:', *(f'{a}-{b}: {20 * np.log10(np.sqrt((.55 * mine[:, int((a + PAD) * SR):int((b + PAD) * SR)] ** 2).mean() / (song[:, int((a + PAD) * SR):int((b + PAD) * SR)] ** 2).mean())):.0f} dB' for a, b in ((0, 1), (2, 8), (9.3, 9.8), (10, 15), (16, 16.8), (17, 23), (27, 30), (30.7, 31.7), (32, 38), (40, 46), (70, 75))))
     if wav: sf.write(wav, x.T, SR)
-    pack(x, str(ROOT / 'web/sky/assets/rose/song.mp3'), 112)
+    if game: pack(x, str(ROOT / 'web/sky/assets/rose/song.mp3'), 112)
+    return x
 
 
 if __name__ == '__main__':
