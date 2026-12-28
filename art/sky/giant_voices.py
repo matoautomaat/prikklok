@@ -65,7 +65,12 @@ def croaker(g, k): # its throat fills, and lets go
     return add(*o)
 def skerrok(g, k): # a chest like a cave, and the sea in it
     s = [2.8, 2.2, 2.5, 2][k]; b = (58, 64, 72, 54)[k]; a = throat(g, s, [(0, b), (.4, b * 1.6), (.7, b * 1.4), (1, b * .75)], [(170, 70, 1), (390, 130, .6)], [(280, 100, 1), (610, 170, .9), (1250, 320, .4)], .6, .4, flutter=21, env=UP); return add((a, 0, 1), (hiss(g, s + .5, 400, 3200, [(0, 0), (.55, 1), (1, 0)]), .2, .2))
-BEASTS = dict(nian=nian, krakel=krakel, diepbek=diepbek, donderwiek=donderwiek, plough=plough, bellhart=bellhart, croaker=croaker, skerrok=skerrok); KEYS = ['start', 'act2', 'act3', 'great']
+def uninvited(g, k): # no words: a long breath through closed lips, a thread that is drawn over an edge, and a clock that ticks once more and stops
+    s = [2.6, 2, 2.3, 1.8][k]; b = (196, 220, 247, 185)[k]; f = [(0, b), (.18, b * 1.19), (.5, b * 1.12), (.8, b * .94), (1, b * .75)]; a = throat(g, s, f, [(310, 90, 1), (820, 160, .5)], [(420, 120, 1), (980, 200, .7), (2500, 420, .22)], .22, .55, .018, env=UP, flutter=9)
+    n = int(s * R); p = np.cumsum(curve(f, n) * 1.498 * (1 + .006 * np.sin(np.arange(n) / R * 36))) / R; bow = norm(band(sum(np.sin(2 * np.pi * p * h) / h for h in range(1, 14)) * (.7 + .3 * norm(low(g.standard_normal(n), 60), 1)), 500, 5200)) * curve([(0, 0), (.3, .5), (.7, 1), (1, 0)], n)
+    return add((a, 0, 1), (bow, 0, .32), *[(clicks_one(g, 1500 - 300 * (i % 2)), t, .5) for i, t in enumerate((.05, .4, .75)[:3 - (k > 1)])], (bell(1.4, 311), s * .55, .16))
+def clicks_one(g, f): t = np.arange(int(.09 * R)) / R; return np.sin(2 * np.pi * f * t) * np.exp(-t * 70) + .4 * g.standard_normal(len(t)) * np.exp(-t * 300)
+BEASTS = dict(uninvited=uninvited, nian=nian, krakel=krakel, diepbek=diepbek, donderwiek=donderwiek, plough=plough, bellhart=bellhart, croaker=croaker, skerrok=skerrok); KEYS = ['start', 'act2', 'act3', 'great']
 
 # ---- who can speak: kana as it is said ('|' a breath), as it is written, English, Chinese
 # (Warlord Ashyoke spoke here until 27-12-2026; now he is a bull: art/sky/bull_voice.py)
@@ -82,6 +87,8 @@ LINES = {
         act3=['よるが、みちる。', '夜が、満ちる。', 'The night is full.', '夜，满了。'],
         great=['つきわ、もう みえない。', '月は、もう見えない。', 'The moon is gone.', '月亮，已经看不见了。'])),
 }
+# ---- who hums and has words under it all the same: nobody speaks them. Before, English, Chinese
+HUMS = {'uninvited': dict(act2=['', '', 'Sit still, dear. It only takes one stitch.', '坐好别动，亲爱的。只要缝一针。'], act3=['', '', 'I only want what everybody has. More time.', '我只想要大家都有的东西。多一点时间。'])}
 A = 'a i ɯ e o'.split(); K = {}
 for row, sounds in {'あいうえお': A, 'かきくけこ': 'ka kʲi kɯ ke ko'.split(), 'がぎぐげご': 'ɡa ɡʲi ɡɯ ɡe ɡo'.split(), 'さしすせそ': 'sa ɕi sɨ se so'.split(), 'ざじずぜぞ': 'ʣa ʥi zɨ ʣe ʣo'.split(), 'たちつてと': 'ta ʨi ʦɨ te to'.split(), 'だぢづでど': 'da ʥi zɨ de do'.split(), 'なにぬねの': 'na ɲi nɯ ne no'.split(),
         'はひふへほ': 'ha çi ɸɯ he ho'.split(), 'ばびぶべぼ': 'ba bʲi bɯ be bo'.split(), 'まみむめも': 'ma mʲi mɯ me mo'.split(), 'やゆよ': 'ja jɯ jo'.split(), 'らりるれろ': 'ɾa ɾʲi ɾɯ ɾe ɾo'.split(), 'わ': ['βa'], 'っ': ['ʔ']}.items(): K.update(zip(row, sounds))
@@ -126,6 +133,6 @@ def main():
         f.write('// Made by art/sky/giant_voices.py, not by hand. Where each roar stands in assets/say/giant-<id>.mp3: [from, how long] in seconds. Four for each giant: at the start, two new acts, its great blow.\nexport const ROARS = {\n')
         for id, row in table.items(): f.write(f'  {id}: {{ ' + ', '.join(f'{k}: [{a}, {b}]' for k, (a, b) in row.items()) + ' },\n')
         f.write('};\n// What the three who can speak say: Japanese as it is spoken, English, Chinese.\nexport const WORDS = {\n')
-        for id, q in LINES.items(): f.write(f'  {id}: {{\n' + ''.join(f'    {k}: {text(l)},\n' for k, l in q['says'].items()) + '  },\n')
+        for id, q in [*LINES.items(), *((id, dict(says=l)) for id, l in HUMS.items())]: f.write(f'  {id}: {{\n' + ''.join(f'    {k}: {text(l)},\n' for k, l in q['says'].items()) + '  },\n')
         f.write('};\n')
 main()

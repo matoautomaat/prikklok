@@ -15,7 +15,7 @@ const RIGHT = 1; // which hand of folk.js is away from you
 export const REACH = { behind: [0.28, -0.07, -0.13], under: [0.42, -0.15, 0.14], neck: [-0.06, 0.09, -0.12] }; // where your hands are on the one you carry: up the back and through to the far side, in the bend of the knees; and the other's hand from your neck, in the axes of your shoulders
 
 MOVES.any.carried = (P, g, t, { hand }) => { // hands and face of who is carried
-  g[G.sit] = 1; g[G.side] = g[G.roll] = g[G.hy] = 0; g[G.lean] = 0.16 + sin(t * 0.8) * 0.015; hand(g, 0, 0.02, 0.965 + sin(t * 0.8) * 0.006, 0.2, 'lap'); hand(g, 1, -0.18, 1.32, 0.16, 'shy'); P.face = t % 7 < 4.6 ? 'happy' : 'open'; };
+  g[G.sit] = 1; g[G.side] = g[G.roll] = g[G.hy] = 0; g[G.lean] = 0.16 + sin(t * 0.8) * 0.015; hand(g, 0, 0.02, 0.965 + sin(t * 0.8) * 0.006, 0.2, 'lap'); hand(g, 1, -0.18, 1.32, 0.16, 'shy'); P.face = P.look_ === 'shut' ? 'shut' : t % 7 < 4.6 ? 'happy' : 'open'; };
 
 MOVES.any.nod = (P, g, t, { hand }) => { const k = sin(Math.min(1, t / 0.42) * PI); g[G.hp] = 0.3 * k; g[G.lean] = 0.1 * k; P.face = 'happy'; }; // yes, please
 

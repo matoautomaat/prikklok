@@ -95,10 +95,10 @@ export async function readyHunt(x, { wildFor, engine }) {
   const here = big ? [] : ids.map(id => wildFor(p, id, now)), late = big ? null : await stillFought(x, ids.filter((id, i) => !here[i] && !p.gone.includes(id)));
   let animals = big ? [big] : here.map((w, i) => w ?? late.get(ids[i])).filter(w => w && !p.gone.includes(w.id)).map(w => ({ ...w, family: BY_ID[w.species].family, capturable: false }));
   if (!animals.length) no('gone');
-  if (animals.some(w => w.id === 'ashyoke' || w.home?.startsWith('pk_horn') || w.full)) { // STORY FORM: Ashyoke and his guards, for who still needs the key; who else stands there is read from the tickets that this service gave
-    const { needsHere, othersOf, storyOf } = await import('./story_form.js'); // not with the first picture: tests/sky/files.test.mjs
+  if (animals.some(w => w.id === 'ashyoke' || w.id === 'uninvited' || w.home?.startsWith('pk_horn') || w.full)) { // STORY FORM: Ashyoke and his guards, for who still needs the key; who else stands there is read from the tickets that this service gave
+    const { needsNow, othersOf, storyOf } = await import('./story_form.js'); // not with the first picture: tests/sky/files.test.mjs
     const { level } = p.hero ??= heroOf(p), list = x.t.running ? await x.t.running(animals.map(w => w.id)) : [];
-    animals = animals.map(w => storyOf(w, { level, needs: needsHere(w, p.tales?.snow, now) }, othersOf(list, w.id, now), now));
+    animals = animals.map(w => storyOf(w, { level, needs: needsNow(w, p, now) }, othersOf(list, w.id, now), now));
   }
   if (animals.some(w => w.home !== animals[0].home) || new Set(animals.map(w => oneOf(w.id))).size < animals.length) no('bad'); // BUSY: never the same animal twice in one fight
   const hero = p.hero ??= heroOf(p), tries = hero.tester && hero.open && animals[0].demon && animals[0].level > hero.level, stats = aloneStats(statsOf(tries ? { ...hero, level: animals[0].level } : hero)) /* who tests the game, with everything open: in the demon castle you fight at the level of who stands there */, companions = NOBODY;

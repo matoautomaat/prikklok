@@ -9,7 +9,7 @@ import { REST, BETWEEN } from '../../web/sky/combat/rt_rhythm.js';
 import { ROARS, WORDS } from '../../web/sky/combat/giant_lines.js';
 import { createGiantVoice, whyOf, secondsOf, GAP } from '../../web/sky/combat/giant_voice.js';
 
-const R = await load(), IDS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok', 'empress', 'ashyoke'];
+const R = await load(), IDS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok', 'empress', 'ashyoke', 'uninvited'];
 
 test('every act of every giant is a row of patterns with a name of their own, one to four blows, and a rest behind each (calling her brood is no blow)', () => {
   for (const id of IDS) for (const [i, kit] of GIANTS[id].entries()) {

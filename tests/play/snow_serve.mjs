@@ -28,7 +28,7 @@ http.createServer(async (q, s) => {
   if (u.pathname === '/grow') { await ready(me); const l = Object.values(db.S.creatures).filter(c => c.staff === me); for (const c of l) c.stage = Math.max(0, lastStage(c.species)); return say(l); }
   if (u.pathname === '/echo') {
     const { me: who = 'me', action, args } = JSON.parse(b); await ready(who); let st = 200, out;
-    try { if (fail === '*' || fail === action) throw Object.assign(new Error('x'), { code: 'CONNECT_TIMEOUT' }); out = await run(who, action, args); } catch (e) { const r = sayNo(e, console.error); st = r.status; out = r.body; }
+    try { if (fail === '*' || fail === action) throw Object.assign(new Error('x'), { code: 'CONNECT_TIMEOUT' }); out = action === 'speed' ? {} /* the page's own measurement: server.js answers it before the rules */ : await run(who, action, args); } catch (e) { const r = sayNo(e, console.error); st = r.status; out = r.body; console.log('refused', who, action, JSON.stringify(args).slice(0, 200), st, out.code); }
     log.push({ t: now(), who, action, st, ...(action === 'snow' ? { do: args.do, who2: args.who, snow: out.snow } : {}), ...(st > 200 ? { code: out.code } : {}), ...(action === 'huntEnd' ? { ok: out.ok, how: out.how, won: out.won, key: out.key } : {}) }); return say(out, st);
   }
   if (u.pathname === '/sky/snow.html') return say(PAGE(), 200, 'text/html');
