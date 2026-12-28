@@ -40,7 +40,7 @@ import { groupOf, fallenXP, worthOf } from '../echo/rules/mood.js';
 import { loadPrefs } from './preferences.js';
 import { signsOf } from './view_ground.js'; // MARKS
 import { createPractice } from './practice.js'; // HANDS
-import { createLair } from './lair.js'; // GIANT
+import { createLair } from './lair.js'; import { wonAt } from './giant_rest.js'; // GIANT
 import { createEntrance, enters } from './entrance.js'; // ENTRANCE
 import { createKept } from './kept_blow.js'; // GIANT
 import { createSeen, createSteady } from './seen_first.js'; // SEEN
@@ -115,11 +115,12 @@ export function createHunt(context) {
   }
   const lying = () => new Map(F.enemies.filter(e => e.hp <= 0 && e.id !== 'echo').map(e => [e.id, { x: e.x, y: e.y, z: e.z, r: Math.min(2.5, models.get(e.id)?.r || .5) }]));
   function unpaid(text) { if (!hud.card.fail(text)) ui.say(text, { icon: 'paw', ms: 4200 }); } // in the middle of the next fight: one line
-  function older() { for (const o of store.late?.() || []) if (!disposed) tell(o); }
+  const beat = (a, at = store.now()) => { if (a?.won && a.giant) wonAt(a.giant, at); }; // GIANT: a win that counted: it stays away, also after opening the page again
+  function older() { for (const o of store.late?.() || []) { beat(o.answer, o.args?.open?.at); if (!disposed) tell(o); } }
   // You walk on; what the service says comes when it comes.
   function settleLater(answer) {
     owed = true;
-    answer.then(a => { if (disposed) return; if (a.how === 'old') line.renew(); tell({ answer: a }); }, e => { if (disposed || e?.code === 'kept') return; if (e?.code === 'old') line.renew(); tell({ code: e?.code || 'refused' }); });
+    answer.then(a => { beat(a); if (disposed) return; if (a.how === 'old') line.renew(); tell({ answer: a }); }, e => { if (disposed || e?.code === 'kept') return; if (e?.code === 'old') line.renew(); tell({ code: e?.code || 'refused' }); });
   }
   const blocked = () => pause.open || watch_.on || !available() || active || !!rise?.on || finale.on /* a giant does not rise behind the film of a friend */;
   const angry = () => { for (const o of parts.wild?.list.values() || []) if (o.anger) return true; return false; }; // GROW
@@ -269,7 +270,7 @@ export function createHunt(context) {
   // GIANT: it is over. Whoever has bowed or won stays where it is; the land takes its body back and shows what came of it.
   async function giantOver(result) {
     const B = result === 'lose' && joint.beside(duel, F), W = result === 'lose' ? watch_.fell(open.giant.id) : null, lost = W?.n < FALLS ? lineOf('once', zh) : t('lost'); // you fell, and friends still fight it: do they win, then so do you. WATCH: once more, and after that you watch
-    const down_ = F /* WATCH */, mine = duel, g = open.giant, free = timeUp({ F, own: own === F, name: hud.name }) || gotAway({ F, own: own === F }) && awayLine(F), why = result === 'lose' && !free ? whyLost(F.enemies, F.stats?.level, word) : null, before = hero().level, answer = result === 'escape' || B ? null : mine.finish(null, W?.by); if (B) { const q = mine.finish(B, W?.by); settleLater(q); q.then(a => { if (a?.won && !disposed && !active) { lair.rest(8); parts.resto?.lair?.won(g.id, a); } }, () => {}); } else if (!answer) mine.keep?.(); // CARRY
+    const down_ = F /* WATCH */, mine = duel, g = open.giant, free = timeUp({ F, own: own === F, name: hud.name }) || gotAway({ F, own: own === F }) && awayLine(F), why = result === 'lose' && !free ? whyLost(F.enemies, F.stats?.level, word) : null, before = hero().level, answer = result === 'escape' || B ? null : mine.finish(null, W?.by); if (B) { const q = mine.finish(B, W?.by); settleLater(q); q.then(a => { if (a?.won && !disposed && !active) { lair.rest(8); parts.resto?.lair?.won(g.id, a); } }, () => {}); } else if (!answer) mine.keep?.(); else answer.then(a => beat(a), () => {}); // CARRY
     ending = true; controller.reset();
     if (result === 'win') { audio.play('finish', { vol: .7 }); pay(answer, hud.name(F.primary), before); await wait(4300); } else if (result === 'lose') await wait(650);
     while (finale.on && !disposed) await wait(100); // FINALE: who lies on the ground sees the film of a friend to its end
@@ -282,7 +283,7 @@ export function createHunt(context) {
     if (W && !out) ui.say(lost, { icon: 'heart', ms: 5200 }); const a = await Promise.race([answer, wait(20000).then(() => null)]) /* TOGETHER: the fight of a friend can be long on its way: then the card comes later */.catch(e => { if (result === 'lose' && e?.code !== 'kept') tell({ code: e?.code || 'refused' }); else if (e?.code === 'kept') owed = true; return null; });
     if (disposed) return;
     if (a?.how === 'old') line.renew();
-    fallen = null; if (result === 'win') parts.resto.lair.won(g.id, a && a.won ? a : null); else if (!W) ui.say(why || (a?.hint ? t.of(a.hint) : t('lost')), { icon: !why && a?.hint ? 'lantern' : 'heart', ms: why || a?.hint ? 6500 : undefined });
+    fallen = null; if (result === 'win') { if (!a?.won) lair.won(g.id, 60); /* as long as the land waits */ parts.resto.lair.won(g.id, a && a.won ? a : null); } else if (!W) ui.say(why || (a?.hint ? t.of(a.hint) : t('lost')), { icon: !why && a?.hint ? 'lantern' : 'heart', ms: why || a?.hint ? 6500 : undefined });
   }
   // HANDS: the straw figure begins and ends like any fight in the open, but nothing is asked of the service or written down.
   function exercise() {
@@ -368,7 +369,7 @@ export function createHunt(context) {
   }
   // Broken off halfway (you fell off the edge, the page closes): who had fallen already still counts.
   function halfway() {
-    struck(); if (F?.result === 'win' && !duel.waiting) { const mine = duel, g = open.giant; settleLater(mine.finish()); leave('win'); settle(true); if (g) { lair.rest(8); lair.won(g.id); parts.resto?.lair?.won(g.id, null); } return; } // FINALE
+    struck(); if (F?.result === 'win' && !duel.waiting) { const mine = duel, g = open.giant; settleLater(mine.finish()); leave('win'); settle(true); if (g) { lair.rest(8); lair.won(g.id, 60); parts.resto?.lair?.won(g.id, null); } return; } // FINALE
     const sent = duel.broken?.(), g = open.giant; if (sent) settleLater(sent);
     leave('escape'); settle(true); if (g) { parts.resto?.lair?.back(g.id); lair.rest(3); } // GIANT
   }

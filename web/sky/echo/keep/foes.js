@@ -47,9 +47,9 @@ export function createFoes(X, ground = () => true) { // ground: does the castle 
   }
   // ---- the lords: the same promises to combat/lair.js as the big ones of Bellwater Reach
   const hall_ = hallOf(X, courts.find(g => g.id === 'vesper'), () => lords.get('vesper')); // VESPER: who stands in his hall once he is beaten
-  const lords = new Map(courts.map(g => [g.id, createWild(X, { id: g.id, g, ...(g.id === 'vesper' && { absent: hall_.absent }), rest: 'idle', key: 'still', make: () => still, won(r) { ui.say(r ? (zh ? `${GIANT[g.id].name[1]}倒下了 · +${r.core || 0}星屑` : `${GIANT[g.id].name[0]} has fallen · +${r.core || 0} dust`) : zh ? '奖励稍后送到' : 'Your reward follows a little later', { icon: r ? 'crystal' : 'offline', ms: 4200 }); } })]));
+  const lords = new Map(courts.map(g => [g.id, createWild(X, { id: g.id, g, ...(g.id === 'vesper' && { absent: hall_.absent, needed: () => !!hall_.part?.called }), rest: 'idle', key: 'still', make: () => still, won(r) { ui.say(r ? (zh ? `${GIANT[g.id].name[1]}倒下了 · +${r.core || 0}星屑` : `${GIANT[g.id].name[0]} has fallen · +${r.core || 0} dust`) : zh ? '奖励稍后送到' : 'Your reward follows a little later', { icon: r ? 'crystal' : 'offline', ms: 4200 }); } })]));
   const lair = { realtime: null, bowed: () => false, fresh: () => false };
-  for (const f of ['lend', 'lent', 'body', 'awake', 'heard', 'notice', 'calm', 'take', 'back', 'won']) lair[f] = (id, ...a) => {
+  for (const f of ['lend', 'lent', 'body', 'awake', 'heard', 'notice', 'calm', 'take', 'back', 'won', 'free']) lair[f] = (id, ...a) => {
     const q = lords.get(id); if (!q || !here() && (f === 'body' || f === 'awake')) return f === 'body' || f === 'lent' ? null : false;
     if (f === 'heard') for (const [k, o] of lords) if (k !== id) o.lair.forget(); return q.lair[f](...a);
   };
