@@ -55,7 +55,7 @@ About half of a picture is dark, burning light is at most a tenth. **Shade is bl
 - Choose colours with `see0`, `nearsun` or the world, never with `see` (the moving lens).
 - Movement comes only from `T`: `wind(x, y, z)` for leaves and grass, `pulse(n)` for light on water.
 - One run of the program = one picture; several at a time: `xargs -P 4`, with `OMP_NUM_THREADS=1`.
-- Use 25 pictures a second for tests: 1/25 s is exact in two decimals of the file names.
+- 24 pictures a second, also in tests. Give the painter and `shoot.cjs` the exact second (picture / 24, six decimals); the file names of her layers round it to two, half up, in both.
 
 ## The seven points every picture must meet
 Strong low sun and large dark masses · lens low, something soft in front · one subject · trees as overlapping masses with holes · nothing plastic · deep blue water with sparkles · few colour families.
@@ -68,13 +68,13 @@ Strong low sun and large dark masses · lens low, something soft in front · one
 - `brushes.py` compiles to a name of its own, so that many painters can start at once.
 
 ## The plan for the drawing (after the owner agrees)
-25 pictures a second (the seconds in the file names are then exact), 68.6 s = 1715 pictures, painted at scale 2 and saved as png 1280x592. Measured on one machine, four at a time: 4.2-4.7 s a picture. Her layers: `shoot.cjs ... --fine 1`, 13 s a picture, the same to the eye as `--fine 2` (27 s).
+24 pictures a second for everybody, 68.6 s = about 1646 pictures: picture i of the film stands at i/24 s. Painted at scale 2, made smaller with LANCZOS, saved as png 1280x592 under the number of the film (`0000.png`). One encode at the very end, 800 kbit/s in two rounds, at most 8 MB with the song. Measured on one machine, four at a time: 4.2-4.7 s a picture. Her layers: `shoot.cjs ... --fine 1`, 13 s a picture, the same to the eye as `--fine 2` (27 s).
 
 | Machine | Shots | Pictures | Painting | Her layers |
 | --- | --- | --- | --- | --- |
-| castle artist 2 | 13, 15, 16 | 436 | 33 min | 13 and 15: 68 min |
-| strikes | 3, 4, 5, 7, 8, 9, 14, 17, and the edit | 724 | about 54 min | 16: 27 min |
-| plants | 1, 2, 6, 10, and 11, 12 | 559 | about 42 min | none |
+| castle artist 2 | 13, 15, 16 | 417 | 31 min | 13 and 15: 65 min |
+| strikes | 3, 4, 5, 7, 8, 9, 14, 17, and the edit | about 695 | about 52 min | 16: 25 min |
+| plants | 1, 2, 6, 10, and 11, 12 | about 537 | about 40 min | none |
 
-The minutes of strikes and plants are reckoned with the speed of the first machine, not measured. Still to make before drawing: the dive and splash of the kingfisher (12), and the first and last moment of every shot looked at.
+The minutes of strikes and plants are reckoned with the speed of the first machine, not measured. The first and the last moment of 11, 12, 13, 15 and 16 were looked at. For a lens that travels over the pond use `wide_pond(im, mir, keys, light)` in place of `pond()` and `sparkle()`: `keys` are seconds of the shot (since `rest`) whose pictures together show all the water of the shot. Two seconds of 16 in motion: `docs/style/film2-painted/her-moving-16.mp4`.
 Size: at 4 MB (370 kbit/s and the song) grass and trees get soft and blocky; at 800 kbit/s (about 7.7 MB) the painting stays whole. Measured on the two seconds at the shore only.
