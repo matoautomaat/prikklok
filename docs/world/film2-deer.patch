@@ -1,70 +1,244 @@
-From 7601bfb6a053d858ca52e99865405a26b9b73db7 Mon Sep 17 00:00:00 2001
+From f491adfc759da1b7182c51db9c83453513987a02 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Mon, 28 Dec 2026 02:53:38 +0000
-Subject: [PATCH] Film 2, the deer lives: it listens, turns its head, shakes an
- ear, breathes and blinks; the flowers in the grass no longer jump
+Date: Mon, 28 Dec 2026 04:20:59 +0000
+Subject: [PATCH] Film 2, a new doe: one smooth form with a painted coat; she
+ lifts her head from the grass, chews, turns an ear and looks at us
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01S2rYGN1xBsrpKtvD9LYa4D
 ---
- art/sky/film2_paint/deer.py | 24 ++++++++++++++++--------
- 1 file changed, 16 insertions(+), 8 deletions(-)
+ art/sky/film2_paint/deer.py     |  36 ++---------
+ art/sky/film2_paint/doe.c       |  26 ++++++++
+ art/sky/film2_paint/doe.py      | 103 ++++++++++++++++++++++++++++++++
+ art/sky/film2_paint/doe_pose.py |   9 +++
+ art/sky/film2_paint/doe_test.py |   7 +++
+ 5 files changed, 151 insertions(+), 30 deletions(-)
+ create mode 100644 art/sky/film2_paint/doe.c
+ create mode 100644 art/sky/film2_paint/doe.py
+ create mode 100644 art/sky/film2_paint/doe_pose.py
+ create mode 100644 art/sky/film2_paint/doe_test.py
 
 diff --git a/art/sky/film2_paint/deer.py b/art/sky/film2_paint/deer.py
-index 225516206..a2776a4a1 100644
+index 225516206..21a6568cc 100644
 --- a/art/sky/film2_paint/deer.py
 +++ b/art/sky/film2_paint/deer.py
-@@ -17,34 +17,42 @@ b = canvas(); m = 5200; x = G.uniform(-4.5, 4.5, m); z = -9 + 8.2 * G.random(m)
+@@ -1,4 +1,4 @@
+-# Film 2, painted, shot 11 (40.9 - 44.3): a deer in the high grass lifts its head against the sun and looks at us, its breath stands in the cold air.
++# Film 2, painted, shot 11 (40.9 - 44.3): a doe lifts her head out of the high grass, chews once, turns an ear and looks at us.
+ #   python3 art/sky/film2_paint/deer.py . <out.png> [scale] [second, 43 = the still]
+ import sys, numpy as np, kit
+ kit.start(eye=lambda t: [.0, .62, 3.6], look=lambda t: [.0, .88, 0], fov=25, sun=(-.21, .150, -1), sunx=-1.6, lake=-.6, rest=43.)
+@@ -15,36 +15,12 @@ l = canvas(); edge(l); over(im, blur(l, 2.6))
+ yard = lambda x: -9. + .3 * np.sin(x * 1.3)
+ b = canvas(); m = 5200; x = G.uniform(-4.5, 4.5, m); z = -9 + 8.2 * G.random(m) ** .7; h = G.uniform(.25, .5, m); P = np.stack([x, -.25 + h * .3, z], 1); d = nearsun(P, 1.1); a = marks(P, h * .6, tones(.10 + .75 * d + .22 * G.random(m), GRASS, [.24, .40, .62, .88]), 'blade', -1.35 + .3 * G.normal(size=m) + .1 * wind(x, 0, z)); a[:, 3] *= .4; br.lay(b, a); over(im, blur(b, 2.2))
  petals(im, 60, -6, -1.4, .020, .6, -2.4, 2.4, .2, 2.4)
- # the deer: it stands across, its head turned to us
- u = step(41.6, 42.8, SEC); HY = mix(1.03, 1.20, u) + .006 * np.sin(1.4 * T); X = .28
+-# the deer: it stands across, its head turned to us
+-u = step(41.6, 42.8, SEC); HY = mix(1.03, 1.20, u) + .006 * np.sin(1.4 * T); X = .28
 -wag = .02 * np.sin(5 * T) * np.exp(-(T * 1.2) ** 2)
-+puff_ = lambda t, w: np.exp(-((SEC - t) / w) ** 2); flick = lambda t: np.sin((SEC - t) * 38) * np.exp(-((SEC - t - .10) / .11) ** 2)  # an ear that shakes off a petal
-+wag = .02 * np.sin(5 * T) * np.exp(-(T * 1.2) ** 2) + .020 * flick(41.35) + .022 * flick(43.45); wag2 = .024 * flick(42.75) - .012 * puff_(41.9, .25); BREATH = 1 + .022 * np.sin(2 * np.pi * .62 * SEC); SHUT = puff_(43.05, .055) > .35
-+YAW = mix(-.42, .0, step(41.75, 42.45, SEC)) + .16 * step(43.2, 43.9, SEC) + .02 * np.sin(2.1 * T); cy_, sy_ = np.cos(YAW), np.sin(YAW); turned = lambda q: np.stack([q[..., 0] * cy_ + q[..., 2] * sy_, q[..., 1], q[..., 2] * cy_ - q[..., 0] * sy_], -1); back_ = lambda q: np.stack([q[..., 0] * cy_ - q[..., 2] * sy_, q[..., 1], q[..., 2] * cy_ + q[..., 0] * sy_], -1)  # it listens to the side of the sun, then looks at us
- Z = 1.42  # how large the head is
- def deer(u, HY, wag):
-     head = np.array([X - .27, HY, .20]); c = Creature(.030)
+-Z = 1.42  # how large the head is
+-def deer(u, HY, wag):
+-    head = np.array([X - .27, HY, .20]); c = Creature(.030)
 -    V3 = lambda dx, dy, dz, r: (head[0] + dx * Z, head[1] + dy * Z, head[2] + dz * Z, r * Z)
 -    c.limb([(X + .47, .800, -.62, .105), (X + .41, .815, -.52, .140), (X + .26, .790, -.30, .138), (X + .07, .800, -.05, .142), (X - .06, .825, .10, .118)], 0)      # body, going away from us
-+    V3 = lambda dx, dy, dz, r: (*(head + turned(np.array([dx, dy, dz])) * Z), r * Z); B_ = BREATH
-+    c.limb([(X + .47, .800, -.62, .105), (X + .41, .815, -.52, .140 * B_), (X + .26, .790, -.30, .138 * B_), (X + .07, .800, -.05, .142 * B_), (X - .06, .825, .10, .118)], 0)      # body, going away from us
-     c.limb([(X - .08, .88, .12, .090), (X - .17, mix(.95, 1.00, u), .13, .066), V3(.030, -.045, -.050, .036)], 1)                                                  # neck
-     c.limb([V3(.0, .022, -.030, .050), V3(.0, .002, .004, .048)], 2); c.limb([V3(.0, -.018, .022, .036), V3(-.002, -.058, .066, .0215), V3(-.003, -.086, .092, .0165)], 2)  # head: a wedge, looking at us
+-    c.limb([(X - .08, .88, .12, .090), (X - .17, mix(.95, 1.00, u), .13, .066), V3(.030, -.045, -.050, .036)], 1)                                                  # neck
+-    c.limb([V3(.0, .022, -.030, .050), V3(.0, .002, .004, .048)], 2); c.limb([V3(.0, -.018, .022, .036), V3(-.002, -.058, .066, .0215), V3(-.003, -.086, .092, .0165)], 2)  # head: a wedge, looking at us
 -    c.limb([V3(-.040, .044, -.040, .011), V3(-.092, .078 + wag, -.046, .027), V3(-.150, .098 + wag, -.050, .004)], 3); c.limb([V3(.040, .044, -.040, .011), V3(.092, .080, -.046, .027), V3(.148, .104, -.050, .004)], 3)  # ears, held out
-+    c.limb([V3(-.040, .044, -.040, .011), V3(-.092, .078 + wag, -.046, .027), V3(-.150, .098 + wag, -.050, .004)], 3); c.limb([V3(.040, .044, -.040, .011), V3(.092, .080 + wag2, -.046, .027), V3(.148, .104 + wag2 * 1.4, -.050, .004)], 3)  # ears, held out
-     c.limb([(X + .53, .86, -.68, .026), (X + .565, .79, -.70, .028), (X + .57, .73, -.70, .010)], 4)
-     for lx, lz in ((X - .07, .12), (X + .06, -.02), (X + .38, -.42), (X + .47, -.60)): c.limb([(lx, .68, lz, .070), (lx + .01, .40, lz, .032), (lx - .005, .05, lz, .020)], 5)
-     return c, head
- c, head = deer(u, HY, wag); like = deer(1., 1.20, 0.)[0].weigh()
- FUR = hexa('54392f', '8c5636', 'cf914c', 'ffe09c')
- def fur(P, N, t):
+-    c.limb([(X + .53, .86, -.68, .026), (X + .565, .79, -.70, .028), (X + .57, .73, -.70, .010)], 4)
+-    for lx, lz in ((X - .07, .12), (X + .06, -.02), (X + .38, -.42), (X + .47, -.60)): c.limb([(lx, .68, lz, .070), (lx + .01, .40, lz, .032), (lx - .005, .05, lz, .020)], 5)
+-    return c, head
+-c, head = deer(u, HY, wag); like = deer(1., 1.20, 0.)[0].weigh()
+-FUR = hexa('54392f', '8c5636', 'cf914c', 'ffe09c')
+-def fur(P, N, t):
 -    a = twotone(P, N, *FUR, turn=(-.12, .34), thin=.44); hd = t == 2; b = twotone(P, N, *hexa('7a4a36', 'a86a40', 'cf9656', 'ffe09c'), turn=(-.25, .50), thin=.13, wob=.03); a = np.where(hd[:, None], b, a); q = (P - head) / Z
-+    a = twotone(P, N, *FUR, turn=(-.12, .34), thin=.44); hd = t == 2; b = twotone(P, N, *hexa('7a4a36', 'a86a40', 'cf9656', 'ffe09c'), turn=(-.25, .50), thin=.13, wob=.03); a = np.where(hd[:, None], b, a); q = back_((P - head) / Z)
-     a = np.where(((N[:, 1] < -.45) & (t < 2))[:, None], hexa('6e5046')[0], a); a = np.where((hd & (q[:, 1] < -.078) | hd & (q[:, 1] < -.030) & (abs(q[:, 0]) > .024) & (q[:, 1] > -.062))[:, None], hexa('cfa27e')[0], a); a = np.where(((t == 3) & (N[:, 2] > .35))[:, None], hexa('d08f70')[0], a)
-     a = np.where((hd & (abs(q[:, 0]) < .013) & (q[:, 1] < .045))[:, None], hexa('7d4a34')[0], a); a = np.where(((t == 1) & (N[:, 2] > .55) & (q[:, 1] < -.10) & (q[:, 1] > -.17) & (abs(q[:, 0] - .02) < .03))[:, None], hexa('e2c3a0')[0], a)  # the bridge of its nose, its throat
-     spot = (t == 0) & (N[:, 1] > -.15) & (np.sin(P[:, 0] * 46 + 2 * np.sin(P[:, 1] * 30)) * np.sin(P[:, 1] * 52 + 1.5) > .78); a = np.where(spot[:, None], hexa('f3d9b0')[0], a); return np.clip(a * G.uniform(.93, 1.07, (len(P), 1)), 0, 1)
- flow = lambda P, t: np.where((t == 1)[:, None], [.35, -1, 0], np.where((t == 2)[:, None], [.0, 1, -.9], np.where((t == 3)[:, None], [1, .5, 0], np.where((t == 5)[:, None], [0, -1, 0], [1, -.15, 0]))))
- D = canvas(); c.paint(46000, lambda P, t: np.where(t == 2, .0080, np.where(t == 3, .0110, .0118)), fur, flow, im=D, like=like)
+-    a = np.where(((N[:, 1] < -.45) & (t < 2))[:, None], hexa('6e5046')[0], a); a = np.where((hd & (q[:, 1] < -.078) | hd & (q[:, 1] < -.030) & (abs(q[:, 0]) > .024) & (q[:, 1] > -.062))[:, None], hexa('cfa27e')[0], a); a = np.where(((t == 3) & (N[:, 2] > .35))[:, None], hexa('d08f70')[0], a)
+-    a = np.where((hd & (abs(q[:, 0]) < .013) & (q[:, 1] < .045))[:, None], hexa('7d4a34')[0], a); a = np.where(((t == 1) & (N[:, 2] > .55) & (q[:, 1] < -.10) & (q[:, 1] > -.17) & (abs(q[:, 0] - .02) < .03))[:, None], hexa('e2c3a0')[0], a)  # the bridge of its nose, its throat
+-    spot = (t == 0) & (N[:, 1] > -.15) & (np.sin(P[:, 0] * 46 + 2 * np.sin(P[:, 1] * 30)) * np.sin(P[:, 1] * 52 + 1.5) > .78); a = np.where(spot[:, None], hexa('f3d9b0')[0], a); return np.clip(a * G.uniform(.93, 1.07, (len(P), 1)), 0, 1)
+-flow = lambda P, t: np.where((t == 1)[:, None], [.35, -1, 0], np.where((t == 2)[:, None], [.0, 1, -.9], np.where((t == 3)[:, None], [1, .5, 0], np.where((t == 5)[:, None], [0, -1, 0], [1, -.15, 0]))))
+-D = canvas(); c.paint(46000, lambda P, t: np.where(t == 2, .0080, np.where(t == 3, .0110, .0118)), fur, flow, im=D, like=like)
 -def dot(q, s, col, name='disc', long=1., an=0., cover=1.): br.lay(D, marks(np.array([head + np.array(q) * Z]), np.array([s * Z]), hexa(col)[0], name, an, long, cover))
-+def dot(q, s, col, name='disc', long=1., an=0., cover=1.): br.lay(D, marks(np.array([head + turned(np.array(q, float)) * Z]), np.array([s * Z]), hexa(col)[0], name, an, long, cover))
-+SKIN = D[..., 3].copy(); BODY = D; D = canvas()  # the eyes on their own, cut by the outline of the head
- for sx in (-1, 1):
+-for sx in (-1, 1):
 -    e = np.array([sx * .0385, .004, .046]); t_ = .42 * sx; dot(e + [sx * .001, .000, .000], .0185, 'e6c096', 'soft', 1.35, t_, .85); dot(e + [0, .001, .002], .0148, '3a2224', long=1.35, an=t_); dot(e + [0, 0, .004], .0122, '120c16', long=1.22, an=t_); dot(e + [0, -.004, .006], .0066, '7a4630', 'soft', 1.3, 0, .8); dot(e + [-.004, .005, .010], .0040, 'fff6dc'); dot(e + [sx * .012, .003, .004], .0040, '2a171c', 'dab', 2.6, .5 * sx, .9)
-+    e = np.array([sx * .0385, .004, .046]); far = min(1., abs(YAW) / .42) if sx * YAW > 0 else 0.; e = e + np.array([-sx * .010 * far, 0, .004 * far]); t_ = .42 * sx
-+    if SHUT: dot(e + [0, .001, .004], .0150, '9a5f38', long=1.35, an=t_); dot(e + [0, -.007, .007], .0058, '2a171c', 'dab', 4.2, .22 * sx, .95); continue  # a blink
-+    dot(e + [sx * .001, .000, .000], .0185, 'e6c096', 'soft', 1.35, t_, .85); dot(e + [0, .001, .002], .0148, '3a2224', long=1.35, an=t_); dot(e + [0, 0, .004], .0122, '120c16', long=1.22, an=t_); dot(e + [0, -.004, .006], .0066, '7a4630', 'soft', 1.3, 0, .8); dot(e + [-.004, .005, .010], .0040, 'fff6dc'); dot(e + [sx * .012, .003, .004], .0040, '2a171c', 'dab', 2.6, .5 * sx, .9)
-+D[..., :] *= gaussian_filter((gaussian_filter(SKIN, 1.6 * K) > .80).astype(np.float32), .6 * K)[..., None]; EYES = D; D = BODY
-+D[..., :3] = D[..., :3] * (1 - EYES[..., 3:]) + EYES[..., :3]; D[..., 3] = D[..., 3] * (1 - EYES[..., 3]) + EYES[..., 3]
- dot([-.003, -.083, .114], .0125, '1a1218', long=1.35); dot([-.003, -.089, .114], .0085, '1a1218', 'dab', 1.2); dot([-.006, -.078, .120], .0034, 'cbb8bc', 'dab', 1.9); dot([-.003, -.1005, .108], .0028, '4a2c2c', 'dab', 4.4)
- L = canvas(); glow = np.zeros((H, W, 3), np.float32); over(im, blur(D, .45)); 
+-dot([-.003, -.083, .114], .0125, '1a1218', long=1.35); dot([-.003, -.089, .114], .0085, '1a1218', 'dab', 1.2); dot([-.006, -.078, .120], .0034, 'cbb8bc', 'dab', 1.9); dot([-.003, -.1005, .108], .0028, '4a2c2c', 'dab', 4.4)
+-L = canvas(); glow = np.zeros((H, W, 3), np.float32); over(im, blur(D, .45)); 
 -n = 60; u_ = G.random(n); age = (u_ + T * .45) % 1; Pb = head + np.array([0, -.05, 0]) + np.stack([-.02 - .16 * age + G.normal(0, .02, n) * age, -.07 + .05 * age + G.normal(0, .02, n) * age, .19 + .06 * age], 1); br.lay(L, marks(Pb, .018 + .06 * age, hexa('ffe9c4')[0], 'puff', G.uniform(-3, 3, n), 1.2, .13 * (1 - age) * np.minimum(1, age * 6))); over(im, blur(L, 2.))  # its breath
-+n = 60; u_ = G.random(n)  # its breath is in its sides; a cloud before its mouth was darker than this sky
++# the doe: three quarters from the side, the sun on her neck and back. Her form and coat: doe.py, what she does: doe_pose.py
++from doe import paint as paint_doe
++from doe_pose import pose
++her_, blink = pose(SEC); D = paint_doe(her_, blink); over(im, blur(D, .35)); glow = her_.deep[..., None] * np.float32([-1.45, -1.30, -.55]); G = kit.G = np.random.default_rng(410); u_ = np.zeros(1)
  n = 80; Pm = np.stack([G.uniform(-1.8, 1.8, n), G.uniform(.2, 1.7, n), G.uniform(-3, .8, n)], 1) + np.stack([.06 * T + 0 * u_[0] * np.ones(n), .04 * np.sin(T + np.arange(n)), 0 * np.ones(n)], 1); light = canvas(); br.lay(light, marks(Pm, .006 * G.uniform(.5, 1.5, n), hexa('ffe2a4')[0], 'disc', 0, 1, .7 * pulse(n, .7)))
 +G = kit.G = np.random.default_rng(411)  # new dice: how many the things before this have thrown differs from picture to picture, and the flowers would jump
  def meadow(z0, z1, n, h, base): return bank(z0, z1, n, h, line=lambda x: 0 * x - 9.)
  kit.LAKE = -.42; over(im, meadow(.25, .75, 5200, .62, 0)); over(im, blur(meadow(.8, 1.4, 2600, .60, 0), 1.6)); petals(im, 14, .8, 1.8, .012, 1.2, -1.2, 1.2, .4, 1.5)
  def front():
+diff --git a/art/sky/film2_paint/doe.c b/art/sky/film2_paint/doe.c
+new file mode 100644
+index 000000000..3df60f964
+--- /dev/null
++++ b/art/sky/film2_paint/doe.c
+@@ -0,0 +1,26 @@
++// Film 2, painted, the deer: its body as one smooth form. Pieces (24 numbers each): kind, part, softness, centre 3, axes 9, sizes...
++//   kind 0 an egg (radii), 1 a limb (a, b, ra, rb), 2 an ear: a thin cupped leaf (length, half width, cup, thickness)
++#include <math.h>
++#define N 24
++static inline float len(const float *v) { return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
++static float one(const float *s, const float *p) {
++  float d[3] = { p[0] - s[3], p[1] - s[4], p[2] - s[5] };
++  if (s[0] == 1.f) { float b[3] = { s[6] - s[3], s[7] - s[4], s[8] - s[5] }, bb = b[0] * b[0] + b[1] * b[1] + b[2] * b[2], h = (d[0] * b[0] + d[1] * b[1] + d[2] * b[2]) / bb; h = h < 0 ? 0 : h > 1 ? 1 : h; float e[3] = { d[0] - b[0] * h, d[1] - b[1] * h, d[2] - b[2] * h }; return len(e) - (s[9] + (s[10] - s[9]) * h); }
++  float q[3]; for (int i = 0; i < 3; i++) q[i] = d[0] * s[6 + 3 * i] + d[1] * s[7 + 3 * i] + d[2] * s[8 + 3 * i];
++  if (s[0] == 0.f) { float a[3] = { q[0] / s[15], q[1] / s[16], q[2] / s[17] }, b[3] = { a[0] / s[15], a[1] / s[16], a[2] / s[17] }, k = len(a), m = len(b); return m < 1e-6f ? -s[16] : k * (k - 1) / m; }
++  float L = s[15], w = s[16], u = q[0] / L, c = u < 0 ? 0 : u > 1 ? 1 : u, h = w * (.42f + .58f * sinf(3.14159f * powf(c, .72f))) * powf(1 - c, .30f) + .0015f, y = q[1], n0 = s[17] * (y * y / (w * w)) * w * (1 - .5f * c) - .10f * L * c * c, e = fabsf(q[2] - n0) - s[18] * (1.6f - c), o = fabsf(y) - h, f = q[0] > L ? q[0] - L : q[0] < 0 ? -q[0] : 0;
++  float a = o > 0 ? o : 0, b = e > 0 ? e : 0, out = sqrtf(a * a + b * b + f * f), in = o > e ? o : e; return (in < 0 && f == 0 ? in : out) * .72f;
++}
++static float field(const float *S, int n, const float *p, int *part) {
++  float d = 1e9f, near = 1e9f; int t = 0;
++  for (int i = 0; i < n; i++) { const float *s = S + i * N; float e = one(s, p), k = s[2]; if (e < near) { near = e; t = (int)s[1]; } if (k > 0) { float h = k - fabsf(d - e); h = h > 0 ? h / k : 0; d = (d < e ? d : e) - h * h * k * .25f; } else if (e < d) d = e; }
++  if (part) *part = t; return d;
++}
++static void grad(const float *S, int n, const float *p, float *g) { float e = 4e-4f, q[3] = { p[0], p[1], p[2] }; for (int i = 0; i < 3; i++) { q[i] = p[i] + e; float a = field(S, n, q, 0); q[i] = p[i] - e; g[i] = a - field(S, n, q, 0); q[i] = p[i]; } float l = len(g) + 1e-12f; for (int i = 0; i < 3; i++) g[i] /= l; }
++// for each ray: way, facing, piece, and how open the place lies (0 in a fold, 1 free)
++void march(const float *S, int n, const float *eye, const float *D, long m, float z0, float z1, float *out) {
++  for (long i = 0; i < m; i++) { const float *d = D + 3 * i; float *o = out + 6 * i, t = z0, p[3]; int hit = 0, part = 0; o[0] = 0;
++    for (int k = 0; k < 150 && t < z1; k++) { for (int j = 0; j < 3; j++) p[j] = eye[j] + d[j] * t; float f = field(S, n, p, &part); if (f < 2.5e-4f) { hit = 1; break; } t += f * .92f; }
++    if (!hit) continue; o[0] = t; grad(S, n, p, o + 1); o[4] = part; float a = 0; for (int k = 1; k < 5; k++) { float h = .012f * k * k * .5f, q[3]; for (int j = 0; j < 3; j++) q[j] = p[j] + o[1 + j] * h; a += (h - field(S, n, q, 0)) / h * .30f; } o[5] = a < 0 ? 1 : a > 1 ? 0 : 1 - a; }
++}
++void settle(const float *S, int n, float *P, long m, float *G, int rounds) { for (long i = 0; i < m; i++) { float *p = P + 3 * i, *g = G + 3 * i; for (int k = 0; k < rounds; k++) { grad(S, n, p, g); float f = field(S, n, p, 0); for (int j = 0; j < 3; j++) p[j] -= g[j] * f; } grad(S, n, p, g); } }
+diff --git a/art/sky/film2_paint/doe.py b/art/sky/film2_paint/doe.py
+new file mode 100644
+index 000000000..ecf15ca2d
+--- /dev/null
++++ b/art/sky/film2_paint/doe.py
+@@ -0,0 +1,103 @@
++# Film 2, painted: a young doe, our own. Her form (doe.c) stands in the world; colour, light and every stroke of her coat are laid on it. Each stroke has one place on her skin and goes along when she moves.
++import ctypes, os, subprocess
++import numpy as np
++from scipy.ndimage import gaussian_filter, map_coordinates
++import kit, brushes as br
++from kit import hexa, mix, step, unit, see, marks
++HERE = os.path.dirname(os.path.abspath(__file__)); so = '/tmp/doe_%d_%d.so' % (os.getuid(), os.getpid()); subprocess.check_call(['cc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', os.path.join(HERE, 'doe.c'), '-o', so, '-lm']); C = ctypes.CDLL(so); os.remove(so)
++F = np.ctypeslib.ndpointer(np.float32, flags='C'); C.march.argtypes = [F, ctypes.c_int, F, F, ctypes.c_long, ctypes.c_float, ctypes.c_float, F]; C.settle.argtypes = [F, ctypes.c_int, F, ctypes.c_long, F, ctypes.c_int]
++BODY, NECK, HEAD, JAW, EAR, EYE, NOSE, LEG, TAIL = range(9)
++def frame(yaw, pitch=0., roll=0.):  # rows: where she looks, up, the side that is turned to us. yaw 0: to the left of the picture, 90: at us
++    f = np.array([-np.cos(yaw) * np.cos(pitch), -np.sin(pitch), np.sin(yaw) * np.cos(pitch)]); s = np.array([np.sin(yaw), 0, np.cos(yaw)]); u = np.cross(s, f); u = u if u[1] >= 0 or abs(pitch) > 1.5 else -u; c, d = np.cos(roll), np.sin(roll); return np.stack([f, u * c + s * d, s * c - u * d])
++class Doe:
++    def __init__(s, at, yaw, lift, look, pitch, roll=0., chew=0., ears=((0, 0), (0, 0)), breath=0., Z=1.42):
++        """at: the middle of her body; lift: how steep the neck rises (radians); look, pitch, roll: the head; chew: 0..1; ears: (turned to the side, laid back) far ear, near ear"""
++        s.at, s.B, s.Z, S = np.array(at, float), frame(yaw), Z, []; s.S = S; b = lambda x, y, z: s.at + np.array([x, y, z], float) @ s.B; k = 1 + .030 * breath
++        egg = lambda c, r, A, part, soft: S.append([0, part, soft, *c, *A.ravel(), *r]); limb = lambda a, e, ra, rb, part, soft: S.append([1, part, soft, *a, *e, ra, rb])
++        for c, r in (((.13, -.005, 0), (.25, .150 * k, .112 * k)), ((-.13, .012, 0), (.25, .128 * k, .104 * k)), ((-.33, .030, 0), (.165, .140, .108)), ((.31, .005, 0), (.105, .118, .078)), ((.20, .075, 0), (.13, .075, .050))): egg(b(*c), r, s.B, BODY, .07)
++        for z in (-1, 1): egg(b(.235, -.045, z * .058), (.085, .135, .050), s.B, BODY, .035); egg(b(-.345, -.055, z * .062), (.115, .150, .056), s.B, BODY, .035)
++        for x, z, r in ((.235, .060, .034), (.225, -.060, .034), (-.37, .065, .040), (-.36, -.065, .040)): limb(b(x, -.15, z), b(x - .01, -.42, z), r, .020, LEG, .05); limb(b(x - .01, -.42, z), b(x + .01, -.80, z), .020, .014, LEG, .01)
++        limb(b(-.475, .075, 0), b(-.535, -.030, .012), .028, .012, TAIL, .03)
++        # neck: it leaves the shoulders low and rises in one soft bow
++        s.HR = frame(look, pitch, roll); a = b(.300, .040, 0); f = s.B[0]; e = a + .365 * (np.cos(lift) * f + np.sin(lift) * np.array([0, 1., 0])); s.head = e + s.HR[0] * .040 * Z + s.HR[1] * .012 * Z; m = mix(a, e, .5) + .052 * (np.sin(lift) * f - np.cos(lift) * np.array([0, 1., 0])) * np.clip(np.sin(lift), -.6, 1); t = np.linspace(0, 1, 15)[:, None]; Q = (1 - t) ** 2 * a + 2 * t * (1 - t) * m + t * t * e; R = np.interp(t[:, 0], np.linspace(0, 1, 7), [.100, .080, .064, .053, .047, .044, .043]); s.neck = (Q, R)
++        for i in range(14): limb(Q[i], Q[i + 1], R[i], R[i + 1], NECK, .06 if not i else .016)
++        limb(b(.33, .010, 0), Q[4] - .012 * f, .074, .034, NECK, .06)
++        h = lambda x, y, z: s.head + np.array([x, y, z], float) * Z @ s.HR; H = s.HR; r_ = lambda *r: tuple(q * Z for q in r)
++        egg(h(-.004, .000, 0), r_(.054, .043, .037), H, HEAD, .02); egg(h(.030, .013, 0), r_(.044, .027, .029), H, HEAD, .02)
++        limb(h(.045, -.004, 0), h(.095, -.020, 0), .0275 * Z, .0205 * Z, HEAD, .025 * Z); limb(h(.095, -.020, 0), h(.133, -.0315, 0), .0205 * Z, .0160 * Z, HEAD, .012 * Z)
++        for z in (-1, 1): egg(h(.012, -.017, z * .019), r_(.034, .027, .0145), H, HEAD, .014 * Z); egg(h(.030, .0165, z * .0265), r_(.021, .0085, .0095), H, HEAD, .010 * Z)
++        w = -.055 * chew; c, d = np.cos(w), np.sin(w); j = lambda x, y, z=0: h(-.010 + (x + .010) * c - (y + .020) * d, -.020 + (x + .010) * d + (y + .020) * c, z + .007 * chew); limb(j(.000, -.028), j(.075, -.040), .0215 * Z, .0135 * Z, JAW, .018 * Z); limb(j(.075, -.040), j(.121, -.051), .0135 * Z, .0088 * Z, JAW, .006 * Z)
++        s.eyes = [h(.0365, .0035, z * .0300) for z in (-1, 1)]
++        for q in s.eyes: S.append([0, EYE, 0, *q, *H.ravel(), .0158 * Z, .0140 * Z, .0092 * Z])
++        egg(h(.1420, -.0285, 0), r_(.0100, .0098, .0128), H, NOSE, .004 * Z)
++        s.E = []
++        for i, z in enumerate((-1, 1)):
++            turn, back = ears[i]; L = unit(np.array([-.40 - .55 * back, .72 - .35 * back, z * (.74 + .1 * back)])); n = np.array([np.cos(turn) * .80, .10, z * np.sin(turn) + z * .45]); n = unit(n - L * (n @ L)); A = np.stack([L, np.cross(n, L), n]) @ H; o = h(-.024, .030, z * .024); s.E.append((o, A)); S.append([2, EAR + 10 * (i + 1), .006 * Z, *o, *A.ravel(), .128 * Z, .031 * Z, .55, .0013 * Z]); limb(o, o + A[0] * .022 * Z, .0125 * Z, .010 * Z, HEAD, .012 * Z)
++        s.A = np.zeros((len(S), 24), np.float32)
++        for i, l in enumerate(S): s.A[i, : len(l)] = l
++    def body(s, P): return (P - s.at) @ s.B.T
++    def face(s, P): return (P - s.head) @ s.HR.T / s.Z
++    def face_at(s, x, y, z): return s.head + np.array([x, y, z], float) * s.Z @ s.HR
++    def along(s, P):  # on the neck: 0 at the shoulders, 1 at the head
++        Q = s.neck[0]; d = ((P[..., None, :] - Q) ** 2).sum(-1); w = np.exp(-d / .0022); return (w * np.linspace(0, 1, len(Q))).sum(-1) / (w.sum(-1) + 1e-12)
++rng = np.random.default_rng(77); SPOTS = np.array([(x + rng.normal(0, .010) + .035 * (j % 2), th + rng.normal(0, 3.), r * rng.uniform(.8, 1.15)) for j, (th, r, x0, x1) in enumerate(((66, .0125, -.44, .22), (46, .0135, -.46, .24), (27, .0120, -.45, .22), (9, .0098, -.40, .20), (-9, .0070, -.34, .16))) for x in np.arange(x0, x1, .072)])
++WARM = hexa('46302f', '744734', 'a5663a', 'd89f58', 'ffdc96')
++def ramp(v, pal, wide=.05):  # steps of colour with soft borders, as wet paint beside wet paint
++    e = np.array([.22, .42, .62, .84]); c = np.broadcast_to(pal[0], v.shape + (3,)).copy()
++    for i, q in enumerate(e): c = mix(c, pal[i + 1], step(q - wide, q + wide, v)[..., None])
++    return c
++def tint(doe, P, N, part, open_, blink=0., t=0.):  # the colour of a place on her, light and shade in it
++    V = unit_(kit.EYE - P); q, b = doe.face(P), doe.body(P); nv = (N * V).sum(-1); side = np.array([-.80, .50, .10]); side = side / np.linalg.norm(side); part_ = part % 10; ear = part >= 10
++    lum = .43 + .34 * (N @ side) + .10 * N[..., 1]; lum = lum * (.62 + .38 * open_) + .05 * N[..., 2].clip(0, 1) * (part_ == NECK) + .17 * N[..., 2].clip(0, 1) * ((part_ == HEAD) | (part_ == JAW)); grain = .05 * np.sin(b[..., 0] * 61 + 9 * np.sin(b[..., 1] * 23)) * np.sin(b[..., 1] * 47 + b[..., 2] * 31); c = ramp(lum + np.where(part_ == BODY, grain * .8, 0), WARM)
++    pale = lambda k, tone=('7b6474', 'b8957f', 'e2c198', 'f6deb2', 'fff0cc'): mix(c, ramp(lum + .10, hexa(*tone)), np.clip(k, 0, 1)[..., None]); dark = lambda k, m=.62: c * (1 - np.clip(k, 0, 1)[..., None] * (1 - np.array([m, m * .94, m * .96])))
++    neck, hd, bd = part_ == NECK, ((part_ == HEAD) | (part_ == JAW)) & ~ear, (part_ == BODY) | (part_ == LEG) | (part_ == TAIL)
++    # coat: a dark line along the back, soft spots that grow small toward the belly, the belly and the inside of the legs pale
++    c = np.where(bd[..., None], dark(np.exp(-(b[..., 2] / .020) ** 2) * (b[..., 1] > .05) * .6), c); th = np.degrees(np.arctan2(b[..., 1] + .02, np.abs(b[..., 2]) + .02)); k = np.zeros(P.shape[:-1])
++    for x, a, r in SPOTS: k = np.maximum(k, step(1.25, .55, np.sqrt(((b[..., 0] - x) / (r * 1.25)) ** 2 + ((th - a) * .0024 / r) ** 2)))
++    c = np.where((part_ == BODY)[..., None], pale(k * .74, ('9a7468', 'c99c74', 'ecc894', 'fbe2b0', 'fff0cc')), c); c = np.where(bd[..., None], pale(step(-.45, -.85, N[..., 1]) * .8 + (part_ == TAIL) * .5), c)
++    # neck: the throat pale, from under the chin down to the breast
++    a = doe.along(P); down = -(N @ doe.HR[1]) * .5 - .0 + .75 * (N @ doe.B[0]); c = np.where(neck[..., None], pale(step(.30, .80, down) * step(.15, .55, a) * .85), c); c = np.where(neck[..., None], dark(step(.55, .95, N[..., 1] * .4 - (N @ doe.B[0]) * .9) * .35), c)
++    # head
++    x, y, z = q[..., 0], q[..., 1], np.abs(q[..., 2]); f = c; c = np.where(hd[..., None], ramp(lum + .05, hexa('4a3140', '7d4d3c', 'b57442', 'dda763', 'ffe0a0')), c); top = step(.55, .9, N @ doe.HR[1]); c = np.where(hd[..., None], dark(top * step(.020, .050, x) * step(.142, .11, x) * .42 + top * step(.02, -.02, x) * .20), c)
++    c = np.where(hd[..., None], pale(step(-.024, -.036, y + .22 * (x - .06)) * step(.03, .07, x) * .85), c)          # lips and chin
++    c = np.where(hd[..., None], pale(step(.016, .006, np.hypot((x - .010) * .8, y + .026)) * .38 + (part_ == JAW) * .55), c)   # cheek
++    e = np.hypot((x - .0365) / 1.12, y - .0035); c = np.where(hd[..., None], pale(step(.0265, .0205, e) * step(.012, .015, e) * .42), c); c = np.where(hd[..., None], dark(step(.0205, .0160, e) * .85 * (1 - .8 * blink), .34), c); c = np.where(hd[..., None], dark(np.exp(-(((x - .058) / .010) ** 2 + ((y + .007 + .5 * (x - .058)) / .0032) ** 2)) * .75, .40), c)  # ring, lid, the corner of the eye toward the nose
++    mouth = np.exp(-((y + .0405 + .26 * (x - .11)) / .0016) ** 2) * step(.075, .095, x) * step(.147, .137, x); c = np.where(hd[..., None], dark(mouth, .28), c); c = np.where(hd[..., None], mix(c, hexa('3a1c34')[0], (step(.121, .134, x) * (y > -.040) * .85)[..., None]), c)
++    c = np.where((part_ == NOSE)[..., None], ramp(.12 + .72 * np.clip(N @ np.array([-.35, .85, .39]), 0, 1) ** 16, hexa('28102e', '341a38', '4a3a46', '93828e', 'd8ccd2')), c)
++    # ears: brown outside, warm and pink inside, the sun shines through their rim
++    if ear.any():
++        for i, (o, A) in enumerate(doe.E):
++            m = (part == EAR + 10 * (i + 1)); w = (P - o) @ A.T / doe.Z; u = np.clip(w[..., 0] / .128, 0, 1); ins = step(-.05, .25, N @ A[2]); half = .031 * (.42 + .58 * np.sin(np.pi * u ** .72)) * (1 - u) ** .30 + .0012; r = np.abs(w[..., 1]) / half; sun = np.clip(.55 - .45 * (A[2] @ unit_(np.array([-.21, .15, -1.]))), .25, 1)
++            inn = mix(hexa('6e4040')[0], hexa('d4957a')[0], step(.05, .75, u)[..., None]); inn = mix(inn, hexa('ffbe8c')[0], (step(.45, .95, r) * sun * .8)[..., None]); inn = mix(inn, hexa('f0d4b0')[0], (step(.70, .35, np.abs(r - .62) / .2) * step(.55, .15, u) * .55)[..., None]); hairs = np.sin(w[..., 1] * 1500 + 30 * u) * .05 * step(.8, .3, u); inn = inn * (1 + hairs[..., None]) * (.72 + .34 * open_[..., None])
++            out = mix(ramp(lum + .02, WARM), hexa('c97a45')[0], (.25 * sun)); c_ = mix(out, inn, ins[..., None]); c_ = mix(c_, hexa('ffe6ac')[0], (step(.80, 1.0, r) * .75 + step(.90, 1., u) * .3)[..., None].clip(0, 1)); c = np.where(m[..., None], c_, c)
++    rim = np.clip(1 - nv, 0, 1) ** 2.2 * step(-.05, .55, N @ unit_(np.array([-.72, .60, -.45]))) * (part_ != EYE) * (part_ != NOSE); c = mix(c, hexa('ffe7a6')[0], np.clip(rim * 2.0 * np.where((part_ == HEAD) & (part < 10), 1 - .8 * step(.11, .13, x), 1), 0, .95)[..., None]); cool = np.clip(N @ unit_(np.array([.85, .05, .30])), 0, 1) ** 1.5 * (part_ != EYE); c = mix(c, c * [.84, .90, 1.16] + [.0, .010, .025], (cool * np.where((part_ == HEAD) | (part_ == JAW), .22, .70))[..., None])
++    # eyes: large, dark, soft; warm below, one light above
++    m = part_ == EYE
++    if m.any():
++        u, v = (q[..., 0] - .0365) / .0158, (q[..., 1] - .0035) / .0140; o = mix(hexa('1a1018')[0], hexa('5e3426')[0], (step(-.05, -.95, v) * .80)[..., None]); o = mix(o, hexa('0f090e')[0], (step(.75, .30, np.hypot(u * .75, v - .02)) * .7)[..., None]); o = mix(o, hexa('7486ac')[0], (step(.30, .85, v) * .28)[..., None])
++        low = .72 - .30 * u * u - 1.45 * blink; coat = ramp(lum + .06, hexa('4a3140', '7d4d3c', 'b57442', 'dda763', 'ffe0a0')); o = mix(o, coat, step(low, low + .10, v)[..., None]); o = mix(o, hexa('24141c')[0], (np.exp(-((v - low) / .13) ** 2) * .9)[..., None]); c = np.where(m[..., None], mix(o, coat, step(.35, .9, blink) * step(low + .05, low - .25, v)[..., None]), c)
++    return np.clip(c, 0, 1)
++unit_ = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
++def skin(doe, n, seed=5):  # places on her at rest, the same in every picture: which piece, and where on it
++    g = np.random.default_rng(seed); A = doe.A; k = []
++    for l in A:
++        kind, part = l[0], int(l[1]); area = 0 if part == EYE or part == LEG or part == NOSE else (l[9] + l[10]) * (np.linalg.norm(l[6:9] - l[3:6]) + l[9]) if kind == 1 else l[15] * l[16] * (1.2 if kind == 2 else 2.4); k.append(area * {BODY: 1., NECK: 1.5, HEAD: 5., JAW: 5., TAIL: 2.}.get(part % 10, 4.) if part < 10 else area * 7)
++    k = np.array(k); i = g.choice(len(A), n, p=k / k.sum()); D = unit_(g.normal(size=(n, 3))); h = g.random((n, 1)); dice = g.random((n, 6)); L = A[i]; kind = L[:, 0]; P = np.where(kind[:, None] == 1, L[:, 3:6] + (L[:, 6:9] - L[:, 3:6]) * h, L[:, 3:6]); R = L[:, 6:15].reshape(-1, 3, 3)
++    r = np.where(kind[:, None] == 1, (L[:, 9] + (L[:, 10] - L[:, 9]) * h[:, 0])[:, None], 0); P = P + D * r; e = np.einsum('ni,nij->nj', D * L[:, 15:18], R); P = np.where(kind[:, None] == 0, P + e, P); E = np.stack([h[:, 0] * L[:, 15], (dice[:, 0] * 2 - 1) * L[:, 16] * .8, np.where(dice[:, 1] < .5, -.004, .012)], 1); P = np.where(kind[:, None] == 2, P + np.einsum('ni,nij->nj', E, R), P); return P, dice
++def paint(doe, blink=0., strokes=52000):
++    H, W, K = kit.H, kit.W, kit.K; o = np.zeros((H, W, 4), np.float32); x, y, z = see(np.concatenate([doe.A[:, 3:6], [q for q in doe.neck[0]]])); x0, x1 = max(0, int(x.min() - 90 * K)), min(W, int(x.max() + 90 * K)); y0, y1 = max(0, int(y.min() - 90 * K)), min(H, int(min(y.max(), 470 * K)))
++    yy, xx = np.mgrid[y0:y1, x0:x1]; d = kit.FW + kit.RT * ((xx + .5 - W / 2) / kit.FOC)[..., None] + kit.UP * ((H / 2 - yy - .5) / kit.FOC)[..., None]; l = np.linalg.norm(d, axis=-1, keepdims=True); d = (d / l).astype(np.float32); out = np.zeros(d.shape[:2] + (6,), np.float32); C.march(doe.A, len(doe.A), kit.EYE.astype(np.float32).copy(), np.ascontiguousarray(d), d.shape[0] * d.shape[1], float(z.min() - .5), float(z.max() + .9), out)
++    hit = out[..., 0] > 0; P = kit.EYE + d * out[..., :1]; N = out[..., 1:4].astype(np.float64); part = out[..., 4].astype(int); c = np.zeros(d.shape); c[hit] = tint(doe, P[hit], N[hit], part[hit], out[..., 5][hit].astype(np.float64), blink); sub = np.zeros((y1 - y0, x1 - x0, 4), np.float32); sub[..., :3] = c; sub[..., 3] = hit; a = gaussian_filter(sub[..., 3], .55 * K); s = np.stack([gaussian_filter(sub[..., i] * sub[..., 3], .55 * K) for i in range(3)], -1) / np.maximum(a, 1e-3)[..., None]; o[y0:y1, x0:x1, :3] = s; o[y0:y1, x0:x1, 3] = step(.25, .75, a); o[..., :3] = np.where(o[..., 3:] > 0, o[..., :3], 0)
++    m = np.zeros((H, W), np.float32); m[y0:y1, x0:x1] = hit * ((part == NOSE) + .35 * ((part == EYE) & (blink < .3))); doe.deep = gaussian_filter(m, .8 * K)  # nose and eyes: they stay dark in the haze of the sun
++    # the strokes of her coat
++    p, dice = skin(doe, strokes); p = np.ascontiguousarray(p, np.float32); g = np.zeros_like(p); C.settle(doe.A, len(doe.A), p, len(p), g, 5); px, py, pz = see(p); ix, iy = np.clip(px.astype(int) - x0, 0, x1 - x0 - 1), np.clip(py.astype(int) - y0, 0, y1 - y0 - 1); way = np.linalg.norm(p - kit.EYE, axis=1); V = unit_(kit.EYE - p); nv = (g * V).sum(1); ok = (px > x0) & (px < x1) & (py > y0) & (py < y1) & hit[iy, ix] & (np.abs(out[iy, ix, 0] - way) < .02) & (nv > np.where(part[iy, ix] % 10 >= HEAD, .34, .12)); part_ = part[iy, ix]; ok &= (part_ != EYE) & (part_ != NOSE)
++    p, g, dice, part_, op = p[ok].astype(np.float64), g[ok].astype(np.float64), dice[ok], part_[ok], out[iy, ix, 5][ok].astype(np.float64); q = doe.face(p); keep = ~((part_ % 10 == HEAD) & (part_ < 10) & (np.hypot((q[:, 0] - .0365) / 1.1, q[:, 1] - .0035) < .0215)); p, g, dice, part_, op = (v[keep] for v in (p, g, dice, part_, op))
++    col = tint(doe, p, g, part_, op, 0.); b = doe.body(p); pa = part_ % 10; nd = np.gradient(doe.neck[0], axis=0); nd = unit_(nd)[np.clip((doe.along(p) * 14).round().astype(int), 0, 14)]; f = np.where((pa == NECK)[:, None], -nd - .25 * doe.B[0], np.where(((pa == HEAD) | (pa == JAW))[:, None], -doe.HR[0], -doe.B[0] + np.array([0, -1., 0]) * (.18 + .7 * (b[:, 1:2] < .04)))); 
++    for i in (1, 2): f = np.where((part_ == EAR + 10 * i)[:, None], doe.E[i - 1][1][0], f)
++    f = f - g * (f * g).sum(1, keepdims=True); f = unit_(f + .10 * (dice[:, 2:5] - .5)); x, y, _ = see(p); x2, y2, _ = see(p + f * .01); an = np.arctan2(y2 - y, x2 - x); size = np.where(pa == BODY, .0050, np.where(pa == NECK, .0042, np.where(part_ >= 10, .0030, .0026))) * (.7 + .6 * dice[:, 0]); long = np.where(pa == BODY, 3.4, np.where(pa == NECK, 3.6, 2.3)) * (.75 + .5 * dice[:, 1]); col = np.clip(col * (.90 + .20 * dice[:, 5:6]), 0, 1); kit.G, was = np.random.default_rng(3), kit.G
++    m = marks(p, size, col, 'dash', an, long, .62, .9); br.lay(o, m); kit.G = was
++    for e in doe.eyes:  # one light in each eye
++        if blink > .5: continue
++        v = unit(kit.EYE - e); w = e + doe.Z * (.0085 * v) + doe.Z * np.array([-.0034, .0050, 0]); q = doe.face(e + v * .02); x, y, z_ = see([w]); jx, jy = int(np.clip(x[0] - x0, 0, x1 - x0 - 1)), int(np.clip(y[0] - y0, 0, y1 - y0 - 1))
++        if part[jy, jx] == EYE and hit[jy, jx]: br.lay(o, marks(np.array([w]), np.array([.0062 * doe.Z]), hexa('fffaf0')[0], 'soft', 0, 1.15))
++    return o
+diff --git a/art/sky/film2_paint/doe_pose.py b/art/sky/film2_paint/doe_pose.py
+new file mode 100644
+index 000000000..80015e4b5
+--- /dev/null
++++ b/art/sky/film2_paint/doe_pose.py
+@@ -0,0 +1,9 @@
++# What she does, by the second: her head comes up out of the grass, she chews once, an ear turns, then she looks at us.
++import numpy as np
++from doe import Doe
++step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); mix = lambda a, b, k: a + (b - a) * k
++bump = lambda x, a, b: np.sin(np.pi * np.clip((x - a) / (b - a), 0, 1)) ** 2
++def pose(t):
++    up = step(40.75, 42.05, t); up = up + .035 * np.sin(np.pi * np.clip((t - 41.9) / .7, 0, 1)); see = step(43.12, 43.62, t); slow = .012 * np.sin(1.9 * t)
++    chew = bump(t, 42.12, 42.42) + .75 * bump(t, 42.44, 42.74); ear = step(42.55, 42.80, t) * (1 - step(43.15, 43.5, t)); shake = .16 * np.sin((t - 43.9) * 40) * np.exp(-((t - 43.98) / .07) ** 2)
++    d = Doe((.33, .80, -.18), .66, mix(-.66, .92, up) + slow, mix(.42, 1.22, see) + .03 * np.sin(1.3 * t), mix(1.02, .30, up) - .06 * see + .3 * slow, .05 * see, chew, ((.10 + .25 * see, .25 * (1 - up) + shake), (.15 - .55 * ear, .30 * (1 - up) + 1.05 * ear)), np.sin(2 * np.pi * .62 * t)); return d, bump(t, 43.20, 43.42) if t < 43.45 else 0.
+diff --git a/art/sky/film2_paint/doe_test.py b/art/sky/film2_paint/doe_test.py
+new file mode 100644
+index 000000000..f55874c5f
+--- /dev/null
++++ b/art/sky/film2_paint/doe_test.py
+@@ -0,0 +1,7 @@
++import sys, numpy as np, kit
++kit.start(eye=lambda t: [.0, .62, 3.6], look=lambda t: [.0, .88, 0], fov=25, sun=(-.21, .150, -1), sunx=-1.6, lake=-.6, rest=43.)
++from kit import *
++from doe import *
++from doe_pose import pose
++im = canvas(); im[..., :3] = mix(hexa('f4dca4')[0], hexa('b9c6cc')[0], np.clip(XX / W, 0, 1)[..., None]); im[..., 3] = 1
++d, blink = pose(SEC); over(im, paint(d, blink)); import os; q = see([d.face_at(.04, 0, 0)]); hx, hy = q[0][0], q[1][0]; HEADS = os.environ.get('HEADS'); a = int(420 * K), int(60 * K), int(980 * K), int(460 * K); Image.fromarray((np.clip(im[..., :3], 0, 1) * 255).astype(np.uint8)).crop((int(hx - 140 * K), int(hy - 100 * K), int(hx + 140 * K), int(hy + 100 * K)) if HEADS else a).save(OUT)
 -- 
 2.43.0
 
