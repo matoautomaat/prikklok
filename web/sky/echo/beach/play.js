@@ -51,7 +51,7 @@ export function createPlay({ X, L, S, crowd, dj = () => null, match = () => null
   }
 
   function offers() {
-    near = null; bar.hidden = !(bar.open && !M.food); if (!p.ground || p.dead > 0) { bar.open = false; bar.hidden = true; return; }
+    near = null; if (!p.ground || p.dead > 0) bar.open = false; const shut = !(bar.open && !M.food); if (bar.hidden !== shut) bar.hidden = shut; /* only when it changes: every write makes a phone put the page together again */ if (!p.ground || p.dead > 0) return;
     const add = (id, x, z, r, o) => { const d = hypot(me.x - x, me.z - z); if (d < r && (!near || d + (o.far || 0) < near.d)) near = { id, d: d + (o.far || 0), x, z, icon: 'hand', ...o }; };
     if (lie || match()?.busy) { near = null; return; } const Q = crowd()?.game; { const o = match()?.offer(); if (o) { near = o; return; } }
     if (Q?.inside) { if (Q.mine >= 0) near = { id: 'hit', d: .1, at: null, icon: 'hand', label: t('bc.hit'), use() { if (Q.hit()) bump = .55; } }; return; }

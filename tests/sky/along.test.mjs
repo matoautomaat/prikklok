@@ -74,3 +74,7 @@ test('the page: what a friend beat falls in your fight, only what you have a tic
   A.own(F); A.hear('p', 'An', { ...fight(1, [foe('a', .5), foe('spark', 0)]), hunt: 'open-1' }); T.look(duel, F); assert.deepEqual(told, []); assert.equal(T.beside(duel, F), null, 'you never struck it'); duel.struck.add('a'); assert.deepEqual(T.beside(duel, F), { a: 'open-1' });
   A.hear('p', 'An', { ...fight(1, [foe('a', 0), foe('spark', 0)]), hunt: 'open-1' }); F.finale = {}; T.look(duel, F); assert.deepEqual(told, []); F.finale = null; T.look(duel, F); assert.deepEqual(told, [[0, 'a', 'open-1']]); told.length = 0; T.look({}, F); T.refused(['a']); T.look(duel, F); assert.deepEqual(told, []); assert.equal(T.beside(duel, F), null);
 });
+test('who fell beside him at a pack hears of the win when the last of it falls, not at the first: only then the service knows it, and the page asks once', () => {
+  const A = createAlong({}), say = (...l) => { A.hear('p', 'An', { ...fight(1, l), hunt: 'open-1' }); A.own(null); }; say(foe('a', .5), foe('b')); assert.ok(!A.fallen.has('open-1')); say(foe('a', 0), foe('b')); say(foe('a', 0), foe('b', .4)); assert.ok(!A.fallen.has('open-1'), 'one of two'); say(foe('a', 0), foe('b', 0)); assert.ok(A.fallen.has('open-1'));
+  const B = createAlong({}); B.hear('p', 'An', { ...fight(1, [foe('a', 0), foe('b')]), hunt: 'open-2' }); B.own(null); assert.ok(!B.fallen.has('open-2')); B.hear('p', 'An', { ...fight(1, [foe('a', 0), foe('b')], 'win'), hunt: 'open-2' }); B.own(null); assert.ok(B.fallen.has('open-2'), 'his fight is over: all of them');
+});
