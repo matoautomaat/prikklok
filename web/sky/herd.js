@@ -40,10 +40,16 @@ export function chop(pos, idx, S, pad = 0.6) {
 export function boxOf(pos, idx, from, to, pad) { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = from; i < to; i++) for (let c = 0; c < 3; c++) { const v = pos[idx[i] * 3 + c]; if (v < b[c]) b[c] = v; if (v > b[c + 3]) b[c + 3] = v; } for (let c = 0; c < 3; c++) { b[c] -= pad; b[c + 3] += pad; } return new Float32Array(b); }
 export const ROOM = 1.7; // so much longer the list may become: for the simpler forms that come later (echo/thin.js)
 export class Field extends THREE.BatchedMesh {
-  constructor(m, list) {
-    const full = list.reduce((a, q) => a + q.geo.index.count, 0), later = list.some(q => q.raw); super(1, list.reduce((a, q) => a + q.geo.attributes.position.count, 0), Math.ceil(full * (later ? 1 + ROOM : 1)), m); this.list = list; let n = 0;
-    for (const q of list) { const i = this._geometryInfo[this.addGeometry(q.geo)]; q.at = i.start; q.base = i.vertexStart; n += q.cuts.length; q.geo = null; } this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this._multiDrawCount = 0; this.wide = this.geometry.index.array.BYTES_PER_ELEMENT; this.frustumCulled = false; this.matrixAutoUpdate = false; this.visible = false;
-    this.full = full; this.held = later ? this.geometry.index.array : null; this.gone = false; if (later) for (const q of list) { q.box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const c of q.cuts) for (let k = 0; k < 3; k++) { q.box[k] = Math.min(q.box[k], c.box[k]); q.box[k + 3] = Math.max(q.box[k + 3], c.box[k + 3]); } }
+  constructor(m, list, slow = false) { // slow: filled in steps, by who made it (filling)
+    const full = list.reduce((a, q) => a + q.geo.index.count, 0), later = list.some(q => q.raw); super(1, list.reduce((a, q) => a + q.geo.attributes.position.count, 0), Math.ceil(full * (later ? 1 + ROOM : 1)), m); this.list = list; this.full = full; this.later = later; this.gone = false; this.frustumCulled = false; this.matrixAutoUpdate = false; this.visible = false;
+    if (!slow) for (const _ of this.filling());
+  }
+  *filling() { // the ground of a great land has half a million numbers in its list: written here straight away and with pauses, not one by one by three
+    const list = this.list, none = new THREE.BufferAttribute(new Uint32Array(0), 1); let n = 0;
+    for (const q of list) { const src = q.geo.index.array, m = q.geo.index.count; q.geo.setIndex(none); const i = this._geometryInfo[this.addGeometry(q.geo, -1, 0)], dst = this.geometry.index.array, at = i.indexStart, base = i.vertexStart; yield; for (let a = 0; a < m;) { const to = Math.min(m, a + 90000); for (; a < to; a++) dst[at + a] = base + src[a]; if (a < m) yield; }
+      i.indexCount = i.reservedIndexCount = i.count = m; this._nextIndexStart = at + m; this.geometry.index.addUpdateRange(at, m); q.at = i.start; q.base = base; n += q.cuts.length; q.geo = null; yield; }
+    this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this._multiDrawCount = 0; this.wide = this.geometry.index.array.BYTES_PER_ELEMENT; const later = this.later;
+    this.held = later ? this.geometry.index.array : null; if (later) for (const q of list) { q.box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const c of q.cuts) for (let k = 0; k < 3; k++) { q.box[k] = Math.min(q.box[k], c.box[k]); q.box[k + 3] = Math.max(q.box[k + 3], c.box[k + 3]); } }
     handOver(this.geometry, later);
   }
   longer(to) { const i = this.geometry.index; this.held = null; if (to > this.full) { i.addUpdateRange(this.full, to - this.full); i.needsUpdate = true; } letGo(i); if (to === this.full) i.array = new i.array.constructor(0); } // thin.js has written the simpler forms behind the list: only those go to the card

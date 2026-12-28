@@ -246,11 +246,11 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   // The ground of an island: big triangles where it is flat, small ones on hills and along the edge.
   const topOf = (...a) => drain(topping(...a));
   function* topping(s, F = T.rim, bend = 0.024, far = false) {
-    const part = win && s.vast && !far;
+    if (job) yield; const part = win && s.vast && !far;
     const top = s.drawn || s.top /* a shore over which something else lies: places/skerry_bay.js */, ROOT = 8, V = s.vast, lay = (a, b) => (V ? (Math.ceil(b / TILE) - Math.floor(a / TILE) + 2) * TILE / F : Math.ceil((b - a) / (F * ROOT)) * ROOT + 2 * ROOT), nx = lay(s.x0, s.x1), nz = lay(s.z0, s.z1), ox = V ? (Math.floor(s.x0 / TILE) - 1) * TILE : (s.x0 + s.x1) / 2 - nx * F / 2, oz = V ? (Math.floor(s.z0 / TILE) - 1) * TILE : (s.z0 + s.z1) / 2 - nz * F / 2; // a vast land: no triangle over the border of a tile
     const size = new Uint8Array(nx * nz), X = i => ox + i * F, Z = j => oz + j * F, W = nx + 1, tops = new Float32Array(W * (nz + 1)).fill(NaN), H = (i, j) => { const k = j * W + i; let v = tops[k]; if (v !== v) v = tops[k] = top(X(i), Z(j)); return v; };
     const was = part && !win.first && rough.get(s)?.F === F && rough.get(s), bw = nx / ROOT, plain = was ? was.plain : V && great && !far ? new Uint8Array(bw * nz / ROOT) : null, sdv = was ? was.sdv : new Float32Array(W * (nz + 1)); if (!was && V && great && !far) { // a square of eight that lies far from the edge with all of its corners: what is in between is not asked, only that it is far
-      const ask = (i, j) => sdv[j * W + i] = s.sd(X(i), Z(j), undefined, 1), deep = ROOT * F + 2; for (let j = 0; j <= nz; j += ROOT) for (let i = 0; i <= nx; i += ROOT) ask(i, j);
+      const ask = (i, j) => sdv[j * W + i] = s.sd(X(i), Z(j), undefined, 1), deep = ROOT * F + 2; for (let j = 0; j <= nz; j += ROOT) { if (job) yield; for (let i = 0; i <= nx; i += ROOT) ask(i, j); }
       for (let j = 0; j < nz; j += ROOT) for (let i = 0; i < nx; i += ROOT) { if (job && !i) yield; const a = sdv[j * W + i], b = sdv[j * W + i + ROOT], c = sdv[(j + ROOT) * W + i], d = sdv[(j + ROOT) * W + i + ROOT]; if (Math.max(a, b, c, d) < -deep || Math.min(a, b, c, d) > deep) { plain[j / ROOT * bw + i / ROOT] = 1; continue; } const u0 = i && !plain[j / ROOT * bw + i / ROOT - 1] ? 1 : 0, v0 = j && !plain[(j / ROOT - 1) * bw + i / ROOT] ? 1 : 0; for (let y = v0; y <= ROOT; y++) for (let x = u0; x <= ROOT; x++) if ((x || y) && (x < ROOT || y < ROOT)) ask(i + x, j + y); }
     } else if (!was) for (let j = 0; j <= nz; j++) { if (job && !(j % 4)) yield; for (let i = 0; i <= nx; i++) sdv[j * W + i] = s.sd(X(i), Z(j), undefined, 1); }
     // of what is not made now only the edge is worked out; two squares beyond it are divided too, so that both parts fit
@@ -272,7 +272,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     const pts = new Map(), key = (i, j, i2, j2) => (j + j2) * (W * 2) + i + i2 + 0.5, brink = (i, j, i2, j2) => { const k = key(i, j, i2, j2); let v = pts.get(k); if (v === undefined) { let a = 0, b = 1; const va = sdv[j * W + i]; for (let q = 0; q < 12; q++) { const m = (a + b) / 2, d = s.sd(X(i + (i2 - i) * m), Z(j + (j2 - j) * m)); if ((d < 0) === (va < 0)) a = m; else b = m; } const m = (a + b) / 2; pts.set(k, v = [X(i + (i2 - i) * m), Z(j + (j2 - j) * m)]); } return v; };
     const E = (...q) => { const k = key(...q); let v = ids.get(k); if (v === undefined) ids.set(k, v = vert(...brink(...q))); return v; };
     const segs = new Map();
-    for (let j = 0; j < nz; j++) { if ((part || job) && !(j % 8)) yield; for (let i = 0; i < nx; i++) { if (idle && !(i % 8) && idle[(j >> 3) * bw + (i >> 3)]) { i += 7; continue; } const n = size[j * nx + i]; if (i % n || j % n) continue; const made = mine(i, j); if (!made && (n > 1 || !win.first)) continue;
+    for (let j = 0; j < nz; j++) { if ((part || job) && !(j % 2)) yield; for (let i = 0; i < nx; i++) { if (idle && !(i % 8) && idle[(j >> 3) * bw + (i >> 3)]) { i += 7; continue; } const n = size[j * nx + i]; if (i % n || j % n) continue; const made = mine(i, j); if (!made && (n > 1 || !win.first)) continue;
       if (n > 1) { if (sdv[j * W + i] >= 0) continue; const h = n / 2, ring = [P(i, j)]; if (at(i - 1, j) < n) ring.push(P(i, j + h)); ring.push(P(i, j + n)); if (at(i, j + n) < n) ring.push(P(i + h, j + n)); ring.push(P(i + n, j + n)); if (at(i + n, j) < n) ring.push(P(i + n, j + h)); ring.push(P(i + n, j)); if (at(i, j - 1) < n) ring.push(P(i + h, j));
         if (ring.length === 4) idx.push(ring[0], ring[1], ring[2], ring[0], ring[2], ring[3]); else { const c = P(i + h, j + h); for (let a = 0; a < ring.length; a++) idx.push(c, ring[a], ring[(a + 1) % ring.length]); } continue; }
       const c = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]], v = c.map(([a, b]) => sdv[b * W + a]), poly = []; let from = -1, to = -1, many = 0; if (!made && (v[0] < 0) === (v[1] < 0) && (v[1] < 0) === (v[2] < 0) && (v[2] < 0) === (v[3] < 0)) continue;
@@ -299,7 +299,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   const HEAP = { path: 13, path_lo: 13, land: 48, cliff: 48, cliff_lo: 48, cliff_only: 48, plant: 48, stone: 48 }, NEARBY = 26, FAR_OUT = { path_lo: 4.5, stone: 6, lip: 1.1, small: 1.9, pebble: 1.5, fringe: 1.9 };
   const split = b => drain(splitting(b));
   function* splitting(b) { const all = new Map(); for (const name in b.buf) { const o = b.buf[name], S = HEAP[name.split('@')[0]] || NEARBY, P = o.pos, ids = new Map(), keys = Object.keys(o.extra);
-      for (let i = 0; i < o.idx.length; i += 3) { if (job && !(i % 1536)) yield; const x = (P[o.idx[i] * 3] + P[o.idx[i + 1] * 3] + P[o.idx[i + 2] * 3]) / 3, z = (P[o.idx[i] * 3 + 2] + P[o.idx[i + 1] * 3 + 2] + P[o.idx[i + 2] * 3 + 2]) / 3, u = Math.floor(x / S), w = Math.floor(z / S), key = (S * 4096 + u + 2048) * 4096 + w + 2048; let q = all.get(key); if (!q) all.set(key, q = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, buf: {} });
+      for (let i = 0; i < o.idx.length; i += 3) { if (job && !(i % 768)) yield; const x = (P[o.idx[i] * 3] + P[o.idx[i + 1] * 3] + P[o.idx[i + 2] * 3]) / 3, z = (P[o.idx[i] * 3 + 2] + P[o.idx[i + 1] * 3 + 2] + P[o.idx[i + 2] * 3 + 2]) / 3, u = Math.floor(x / S), w = Math.floor(z / S), key = (S * 4096 + u + 2048) * 4096 + w + 2048; let q = all.get(key); if (!q) all.set(key, q = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, buf: {} });
         let t = q.buf[name]; if (!t) { t = q.buf[name] = { pos: [], nor: [], idx: [], extra: {} }; for (const k of keys) t.extra[k] = []; ids.set(q, new Map()); } const m = ids.get(q);
         for (let k = 0; k < 3; k++) { const a = o.idx[i + k]; let n = m.get(a); if (n === undefined) { m.set(a, n = t.pos.length / 3); for (let c = 0; c < 3; c++) { t.pos.push(P[a * 3 + c]); t.nor.push(o.nor[a * 3 + c]); } for (const e of keys) { const W = WIDTH[e], A = o.extra[e], B = t.extra[e]; for (let c = 0; c < W; c++) B.push(A[a * W + c]); } q.x0 = Math.min(q.x0, P[a * 3]); q.x1 = Math.max(q.x1, P[a * 3]); q.z0 = Math.min(q.z0, P[a * 3 + 2]); q.z1 = Math.max(q.z1, P[a * 3 + 2]); } t.idx.push(n); } } }
     return [...all.values()]; }
@@ -328,7 +328,8 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     const k = Math.hypot(...m); if (k < 1e-6) return null; let low = 1; for (const n of l) low = Math.min(low, (n[0] * m[0] + n[1] * m[1] + n[2] * m[2]) / k); return low < 0.05 ? null : [m[0] / k, m[1] / k, m[2] / k, Math.acos(Math.min(1, low)), Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2]; }
   const gone = b => { const c = b.cone, x = eye.x - (b[0] + b[3]) / 2, y = eye.y - (b[1] + b[4]) / 2, z = eye.z - (b[2] + b[5]) / 2, d = Math.hypot(x, y, z); return d > c[4] && Math.acos(clamp((x * c[0] + y * c[1] + z * c[2]) / d, -1, 1)) > Math.PI / 2 + c[3] + Math.asin(c[4] / d); };
   const over = b => b[1] > eye.y + 0.1 + b.up * hypot(Math.max(eye.x - b[0], b[3] - eye.x), Math.max(eye.z - b[2], b[5] - eye.z));
-  function settle() { for (const [mat, l] of sown) { const f = new Field(mat, l.list); f.name = l.name; f.renderOrder = l.order; f.receiveShadow = l.name !== 'plant' && l.name !== 'small'; group.add(f); fields.push(f); trash.push(f); } sown = new Map(); }
+  const settle = () => drain(settling());
+  function* settling() { for (const [mat, l] of sown) { const f = new Field(mat, l.list, true); yield; yield* f.filling(); f.name = l.name; f.renderOrder = l.order; f.receiveShadow = l.name !== 'plant' && l.name !== 'small'; group.add(f); fields.push(f); trash.push(f); } sown = new Map(); }
 
   // A large flat turtle deck has no hills to triangulate. Keep the same
   // signed-distance edge and walking surface, and spend detail on the rim.
@@ -406,11 +407,11 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     const pos = [], nor = [], uv = [], col = [], sway = [], card = [], idx = [], corner = (x, y, z, nx, ny, nz, u, v, c, w) => { pos.push(x, y, z); nor.push(nx, ny, nz); uv.push(u, v); col.push(c, c, c); sway.push(w); card.push(0, 0); };
     const strip = (x, z, ox, oz, y, w, len, r, out, rows, tone) => { const b = pos.length / 3; for (let k = 0; k <= rows; k++) for (const m of [-1, 1]) { const t = k / rows, o = k ? out + 0.05 * t : -0.10, f = k ? (k - 1) / (rows - 1) : 0; corner(x + ox * o - oz * m * w / 2, y - 0.035 - f * len, z + oz * o + ox * m * w / 2, ox * 0.55, 0.83, oz * 0.55, r[0] + (m + 1) / 2 * r[2], r[1] + r[3] * (1 - t), tone * (1.05 - 0.25 * t), t * len * 0.22); }
       for (let k = 0; k < rows; k++) { const a = b + k * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } };
-    let turn = 0; for (const loop of loops) { for (const [x, z] of even(loop, 0.58)) { if (!hereOf(s, x, z)) continue; if (win && !win.first && !(++turn % 24)) yield; const [ox, oz] = outward(s, x, z, 0.4), y = s.top(x, z), X = x + ox * 0.3, Z = z + oz * 0.3;
+    let turn = 0; for (const loop of loops) { for (const [x, z] of even(loop, 0.58)) { if (win && !win.first && !(++turn % 24)) yield; if (!hereOf(s, x, z)) continue; const [ox, oz] = outward(s, x, z, 0.4), y = s.top(x, z), X = x + ox * 0.3, Z = z + oz * 0.3;
         if (lands.some(o => o !== s && by(o, X, Z) && o.sd(X, Z) < 0.1 && o.top(X, Z) > y - 0.3)) continue; // the lawn goes on in the next island: no edge here, so no fringe
         strip(x, z, ox, oz, y, 0.95 + R() * 0.3, 0.42 + R() * 0.40, CELL.fringe[Math.floor(R() * 2)], 0.11, 2, 0.86 + R() * 0.22);
         if (R() < 0.34 * T.wild) strip(x + (R() - 0.5) * 0.3, z, ox, oz, y - 0.05, 0.55 + R() * 0.35, 0.9 + R() * 1.7, CELL.vine[0], 0.15, 4, 0.75 + R() * 0.25); } }
-    if (idx.length) add(s2b.get(s), 'fringe', pos, nor, idx, { uv, color: col, _sway: sway, _card: card });
+    if (job) yield; if (idx.length) add(s2b.get(s), 'fringe', pos, nor, idx, { uv, color: col, _sway: sway, _card: card });
   }
   // What grows by itself: bushes that cling to the cliffs, stones in the air below them, pebbles and reeds at the water.
   function wild(C, lands, loops, map) {
@@ -511,8 +512,8 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     if (C.big) { const done = new Set(), at = (x, z) => (Math.floor(x / PATCH) + 512) * 1024 + Math.floor(z / PATCH) + 512, tale = new Map(), note = (x, z, q) => { const k = at(x, z); (tale.get(k) || tale.set(k, []).get(k)).push(q); }; for (const v of C.water) if (green.includes(v.land)) for (const [bx, bz, r] of v.blobs) note(v.x + bx, v.z + bz, () => brook(v.land, v, bx, bz, r)); for (const d of C.decor) if (d.name === 'flowers') note(d.x, d.z, () => bed(d));
       const n = Math.round(PATCH / step), a = PATCH / n, m = Math.round(PATCH / f), c = PATCH / m;
       field = { done, at, *sow(k) { const x0 = (Math.floor(k / 1024) - 512) * PATCH, z0 = (k % 1024 - 512) * PATCH, D = dice(k * 131 + C.seed), here = green.filter(s => s.x0 < x0 + PATCH && s.x1 > x0 && s.z0 < z0 + PATCH && s.z1 > z0); R = D;
-        for (const s of here) { for (let j = 0; j < n; j++) { const z = z0 + j * a; if (z < s.z1 && z > s.z0 - a) for (let i = 0; i < n; i++) { const x = x0 + i * a; if (x < s.x1 && x > s.x0 - a) blade(s, x, z, a); } yield; } for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) bud(s, x0 + i * c, z0 + j * c, c); yield; }
-        for (const q of tale.get(k) || []) q(); fill(M, blades, 'grass', false); fill(F, heads, 'flowers', true); blades.clear(); heads.clear(); done.add(k); } };
+        for (const s of here) { for (let j = 0; j < n; j++) { const z = z0 + j * a; if (z < s.z1 && z > s.z0 - a) for (let i = 0; i < n; i++) { const x = x0 + i * a; if (x < s.x1 && x > s.x0 - a) blade(s, x, z, a); } yield; } for (let j = 0; j < m; j++) { if (!(j % 8)) yield; for (let i = 0; i < m; i++) bud(s, x0 + i * c, z0 + j * c, c); } yield; }
+        for (const q of tale.get(k) || []) q(); yield; fill(M, blades, 'grass', false); blades.clear(); yield; fill(F, heads, 'flowers', true); heads.clear(); done.add(k); } };
       tend(C.start.x, C.start.z, true); }
   }
   const PATCH = 36; let field = null; // tend: once a picture. all: at once (you have just come here)
@@ -715,7 +716,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   // what was left for later: called once a picture, a few milliseconds each time
   function* rest(C, lands, sizes) {
     const nb = gather(lands, C.open)[0], map = yield* charting(C, lands, sizes); for (const c of chores) { entire = false; yield* c; } entire = false; chores = []; yield* pave(C, lands, map); for (const b of yield* splitting(nb)) { yield* laying(b, true); bundles.push(b); } s2b.clear(); yield; yield* toning(C); yield;
-    for (const [mat, l] of [...sown]) { sown = new Map([[mat, l]]); settle(); yield; } sown = new Map(); for (const q of tiles.values()) q.late = false; for (const q of stands) q.on = false; stands = [];
+    for (const [mat, l] of [...sown]) { sown = new Map([[mat, l]]); yield* settling(); yield; } sown = new Map(); for (const q of tiles.values()) q.late = false; for (const q of stands) q.on = false; stands = [];
   }
   function onward(ms) { const t = performance.now(); while (performance.now() - t < ms) if (job.next().done) { job = win = null; chart.px = null; return; } }
     return {
