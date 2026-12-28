@@ -14,7 +14,7 @@ const make = (id, had = null) => createCombat({ player: { x: 0, y: 0, z: 0, yaw:
 const press = id => ({ ...IDLE, skill: id }), full = id => make(id, { [id]: 3 }), casts = (F, id) => F.events.filter(e => e.type === 'cast' && e.skill === id).length;
 const LASTING = [40, 55, 59]; // these stay with you: the bear, the mirror, the courier
 test('one ultimate costs what it did (168 points, some more), three of them wait, here and on the server', () => {
-  assert.equal(CHARGES, 3); assert.equal(CHARGE.ultimate.need, 168); assert.equal(server.CHARGES, 3); assert.deepEqual(GREAT, [8, 37, 40, 47, 48, 49, 53, 55, 57, 58, 59, 60, 61, 64, 65]); assert.deepEqual(Object.keys(OVER).map(Number), GREAT);
+  assert.equal(CHARGES, 3); assert.equal(CHARGE.ultimate.need, 168); assert.equal(server.CHARGES, 3); assert.deepEqual(GREAT, [8, 37, 40, 47, 48, 49, 53, 55, 57, 58, 59, 60, 61, 64, 65, 66]); assert.deepEqual(Object.keys(OVER).map(Number), GREAT);
   for (const id of GREAT) for (const cdr of [0, .2, .4]) { const need = needOf(id, cdr); for (let p = 0; p <= need * 3.5; p += .7) { const n = chargesIn(id, p, need); assert.equal(n, server.chargesIn(id, p, need)); assert.equal(n, Math.min(3, Math.floor(p / need + 1e-6))); } }
   assert.equal(chargesIn(1, 1e3, 26), 0); assert.deepEqual(fillsOf(0), [0, 0, 0]); assert.deepEqual(fillsOf(.5), [50, 0, 0]); assert.deepEqual(fillsOf(1), [100, 0, 0]); assert.deepEqual(fillsOf(2.25), [100, 100, 25]); assert.deepEqual(fillsOf(3), [100, 100, 100]);
 });

@@ -72,4 +72,8 @@ export const MORE = [
     text: ['Ultimate. Still water spreads round you. Whoever stands in it is cut again and again, faster than the eye, and then the water burns violet.', '终极：静水在你四周铺开，水中的敌人被看不见的快刀连连斩中，随后水面燃起紫焰。'],
     ranks: [['8 m around, 4 animals', '8 米，4 只'], ['9 m, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只']],
     numbers: { wind: 8, busy: 268, free: 252, breaks: 0, whole: true, around: true, reach: [8, 9, 10, 11], open: 40, first: 50, every: 10, beats: 18, fire: 240, each: [6, 6.4, 6.8, 7.2], end: [76, 81, 86, 92], targets: [4, 5, 6, 8] } },
+  { id: 66, class: 'ultimate', opens: 15, element: 'fire', name: ['Dance of the Fire Dragon', '炎龙之舞'], // combat/rt_does_firedragon.js
+    text: ['Ultimate. Your blade catches fire, a mark of the sun burns on your brow. Three cuts at the speed of light, and then the dragon in the sword breaks loose and dances through everyone near you.', '终极：剑身燃起烈焰，额间浮现日纹。三道光速斩击之后，剑中炎龙破刃而出，舞过周围所有敌人。'],
+    ranks: [['8 m around, 4 animals', '8 米，4 只'], ['9 m, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只']],
+    numbers: { wind: 8, busy: 226, free: 206, breaks: 0, whole: true, around: true, reach: [8, 9, 10, 11], mark: 40, first: 88, every: 22, beats: 3, loose: 150, strike: 188, each: [27, 28.5, 30.5, 32.5], end: [90, 96, 101, 107], targets: [4, 5, 6, 8], down: 1 } },
 ];
