@@ -14,7 +14,7 @@ const { hypot, abs, min, max } = Math, nap = s => new Promise(r => setTimeout(r,
 // One switch for each film, in the order they come: false leaves it out, and the others follow each other as before. Film 3, The Last Guest, is a line of text until its picture is there: then true
 export const SHOWN = { film3: false, film1: true, film2: true }, reel = () => Object.keys(SHOWN).filter(k => SHOWN[k]);
 // A painted film in the place of the page's own: its file in assets ('film/….mp4'), or '' while there is none. painted.js plays it, and gives it back to the page's film when it cannot
-export const PAINTED = { film2: '' };
+export const PAINTED = { film2: 'film/forest.mp4' };
 export const FILES = ['forest', 'film3', 'film1', 'film2', 'dream', 'boss', 'figure', 'sound'];
 const her_ = async w => (await import('../tales/figure.js')).createFigure({ w, look: w.look, id: 'thorn' });
 export function createRun(X, { busy, state, elowen = her_, load = k => import(`./${PAINTED[k] ? 'painted' : k}.js`) }) { // the last two: another figure and other parts, for a test
