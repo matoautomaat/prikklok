@@ -98,9 +98,20 @@ def fox_yap_a(M, A, H, T): _bark(M, A, H, T, 'fox_bark_a', 'fox_bark_b', 1.12)
 @sound(.5, -10.8, fade=.12)
 def fox_yap_b(M, A, H, T): _bark(M, A, H, T, 'fox_bark_c', 'fox_bark_a', 1.16)
 
-# 51: the last turn, wide and low
-@sound(.6, -10.6, fade=.25)
-def turn_low(M, A, H, T): H('whoosh_swipes', O, 1.12, .42, -10, .72, win=.08, fo=.25, lo=120); H('whoosh_swipes', O + .02, 3.5, .5, -12, .6, win=.1, fo=.3, lo=90, sat=.3); H('footfall_stomps_heavy', O + .03, 5., .3, -13, .9, win=.15, fo=.2, sat=.3)
+# 51: the jade dragon that turns with you. Wind round you with its breath in it and a growl far down, no roar: you cast this all the time. Then a snap of air for every turn, and its low sweep, after which it blows away. Only CC0
+@sound(1.5, -19.5, fade=.45)
+def jade_whirl(M, A, H, T):
+    for i in range(4): A('whoosh_swipes', O + .15 + .3 * i, 3.5, .13, .2, -17 + i, .5 + .03 * i, fi=.1, fo=.17, lo=110, hi=3800)
+    A('breath_out', O + .3, .5, .3, 1.1, -11, .62, fi=.25, fo=.7, lo=160, hi=4200); A('dog_growl_big_b', O + .3, 1.3, .28, 1.05, -13, .58, fi=.25, fo=.6, lo=70, hi=900); A('dog_growl_big_b', O + .35, 2.6, .25, .9, -19, .9, fi=.25, fo=.6, lo=200, hi=1600)
+def _snap(M, A, H, T, near, v): H('whoosh_swipes', O + .02, near, .24, -11, v, win=.08, fi=.01, fo=.17, lo=180, hi=8000); A('breath_out', O + .05, .55, .05, .2, -16, 1.35, fi=.03, fo=.15, lo=350, hi=6000)
+@sound(.3, -17., fade=.12)
+def jade_snap_a(M, A, H, T): _snap(M, A, H, T, .36, 1.02)
+@sound(.3, -17., fade=.12)
+def jade_snap_b(M, A, H, T): _snap(M, A, H, T, 5.08, .95)
+@sound(1.05, -11.6, fade=.6)
+def jade_low(M, A, H, T):
+    H('whoosh_swipes', O, 1.12, .42, -10, .72, win=.08, fo=.25, lo=120); H('whoosh_swipes', O + .02, 3.5, .55, -12, .56, win=.1, fo=.35, lo=90, sat=.3); H('footfall_stomps_heavy', O + .03, 5., .3, -14, .9, win=.15, fo=.2, sat=.3)
+    A('dog_growl_big_b', O + .08, 1.5, .06, .5, -15, .55, fi=.04, fo=.4, lo=70, hi=850); A('breath_out', O + .3, .5, .25, .72, -14, .75, fi=.2, fo=.55, lo=300, hi=6500)
 
 # 50: a shield against something hard
 def _clang(M, A, H, T, lid, v): H(lid, O, .02, .7, -10, v, win=.03, fo=.55, lo=150, eq=((v * 235, -7, 1.),)); H('anvil_strike_forge', O, .05, .35, -15, .9, win=.05, fo=.28, lo=300, hi=7000); H('rock_quarry_blows', O, .42, .12, -15, 1.2, win=.08, fo=.1)
@@ -119,7 +130,7 @@ def ram_thump_b(M, A, H, T): _thump(M, A, H, T, 3.65, 1.15)
 if __name__ == '__main__':
     want = sys.argv[1].split(',') if len(sys.argv) > 1 else list(MADE); total = 0
     for n in want:
-        y = MADE[n](); w = f'{WORK}/{n}.wav'; sf.write(w, y, SR); f = f'{ROOT}/web/sky/assets/spell/{n}.mp3'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', w, '-ar', '44100', '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '64k', '-map_metadata', '-1', f], check=True); os.remove(w); total += os.path.getsize(f)
+        y = MADE[n](); w = f'{WORK}/{n}.wav'; sf.write(w, y, SR); f = f'{ROOT}/web/sky/assets/spell/{n}.mp3'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', w, '-ar', *(('32000', '-b:a', '32k') if n.startswith('jade') else ('44100', '-b:a', '64k')), '-ac', '1', '-c:a', 'libmp3lame', '-map_metadata', '-1', f], check=True); os.remove(w); total += os.path.getsize(f)
         z = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32); a = np.abs(z); p = np.abs(np.fft.rfft(z)) ** 2; q = np.fft.rfftfreq(len(z), 1 / SR)
         print(f'{n:15} {os.path.getsize(f):6} bytes {len(z) / SR:.2f} s  begins {np.argmax(a > .1 * a.max()) / SR * 1000:3.0f} ms  peak {a.max():.2f}  LUFS {heard(z):.1f}  under 200 Hz {100 * p[q < 200].sum() / p.sum():2.0f} %  over 6 kHz {100 * p[q > 6000].sum() / p.sum():2.0f} %  middle {(p * q).sum() / p.sum():.0f} Hz')
     print(total, 'bytes')

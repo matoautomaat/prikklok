@@ -8,6 +8,7 @@ import { SPELLS } from '../echo/rules/spells.js';
 import { createDoubles } from './spell_doubles.js';
 import { weapon, disposeMesh } from './view_gear.js';
 import { isBo, wok } from './view_own_bo.js';
+import { createJadePicture } from './view_jade.js'; // JADE: the green dragon of 51
 const { sin, cos, PI, min, max, exp, ceil } = Math, TAU = PI * 2, K = 1 / 60;
 const set = (row, l, k = 1) => { for (let i = 0; i < 14; i++) row[i + 1] = mix(row[i + 1], l[i], k); }, span = (t, a, b) => smooth((t / K - a) / (b - a));
 //            blade        right arm      chest          weight          left arm
@@ -42,7 +43,7 @@ BONES[54] = (B, a, t, w, q) => { // running: the rules move you, so the legs are
 
 export default { ids: [50, 51, 54], make(kit) {
   const V = kit.V, a = V(), b = V(), c = V(), d = V(), grip = V(), tip = V(), Y = V(0, 1, 0), doubles = createDoubles(kit, 1), path = Array.from({ length: 24 }, V);
-  const show = createBurst(kit), tips = [], pool = [], sweep = []; let rings = [], thrown = null, plate = null, spin = 0, orb = 0, burst = null, caught = 0;
+  const jade = createJadePicture(kit), show = createBurst(kit), tips = [], pool = [], sweep = []; let rings = [], thrown = null, plate = null, spin = 0, orb = 0, burst = null, caught = 0;
   const mark = (x, y, z, r, edge, core, life = .7) => rings.push({ id: kit.now, x, y, z, r, edge, core, life, t: 0 });
   const put = (l, p, most) => { l.unshift((pool.pop() || V()).copy(p)); while (l.length > most) pool.push(l.pop()); }, empty = l => { while (l.length) pool.push(l.pop()); };
   const sparks = (p, n, v, edge, core, cell = 'dot', size = .14) => { for (let i = 0; i < n; i++) { const q = i * 2.399; kit.fly({ cell, at: p, v: b.set(sin(q) * v, 1 + noise(i) * v, cos(q) * v), life: .45 + .2 * noise(i + 2), size, to: .03, edge, core, add: .6, g: 7, long: cell === 'dot' ? .05 : 0 }); } };
@@ -63,12 +64,12 @@ export default { ids: [50, 51, 54], make(kit) {
     kit.style(0x201408, 0x201408, .3, 0).flat('glow', a.x, kit.ground(a.x, a.z, thrown.y), a.z, .6);
   }
   // ---- 51: a band of wind on the outer edge
-  function whirl(act, t) {
+  function whirl(act, t, thin) { // thin: the dragon is there (view_jade.js), then only the cut of what you hold
     const n = t / K; if (n < W.wind || n > W.busy - 6) { empty(sweep); return; }
     if (!kit.blade(grip, tip)) { kit.hand(tip, 'r'); } a.set(tip.x - kit.p.x, 0, tip.z - kit.p.z); const l = a.length() || 1, r = kit.reach51 || 2.6; a.multiplyScalar(max(1, r * .93 / l)); d.set(kit.p.x + a.x, tip.y, kit.p.z + a.z); put(sweep, d, kit.low ? 16 : 24);
-    const low = n > W.wind + W.turns * W.every - 4; kit.style(low ? 0x24b8a0 : 0x48c8b0, 0xf4fffa, .95, .4).ribbon('silk', sweep, sweep.length, u => (low ? .9 : .6) * (1 - u * .75), u => (1 - u) ** .7);
-    kit.style(0x48c8b0, 0xffffff, .85, .55).ribbon('line', sweep, sweep.length, u => .1 * (1 - u), u => 1 - u);
-    const y = kit.ground(kit.p.x, kit.p.z, kit.p.y); kit.style(0x7ad8c0, 0xf4fffa, .5, .35).hoop('wave', kit.p.x, y, kit.p.z, r * .7, r, { times: 5, from: turns(t) * TAU });
+    const low = n > W.wind + W.turns * W.every - 4; if (!thin || low) kit.style(low ? 0x1eb464 : 0x3cc884, 0xf4fff0, thin ? .4 : .95, .4).ribbon('silk', sweep, sweep.length, u => (low ? .9 : .6) * (thin ? .5 : 1) * (1 - u * .75), u => (1 - u) ** .7);
+    if (!thin) kit.style(0x3cc884, 0xffffff, .85, .55).ribbon('line', sweep, sweep.length, u => .1 * (1 - u), u => 1 - u);
+    const y = kit.ground(kit.p.x, kit.p.z, kit.p.y); kit.style(0x70d89a, 0xf4fff0, thin ? .3 : .5, .35).hoop('wave', kit.p.x, y, kit.p.z, r * .7, r, { times: 5, from: turns(t) * TAU });
     if (noise(kit.age * 53) > .55) { const q = kit.age * 9; kit.fly({ cell: 'grass', at: a.set(kit.p.x + sin(q) * r * .8, y + .1, kit.p.z + cos(q) * r * .8), v: b.set(cos(q) * 3, 2, -sin(q) * 3), life: .6, size: .16, to: .06, edge: 0x4a9a3a, core: 0xb8e078, add: .05, spin: 8, g: 4 }); }
   }
   // ---- 54
@@ -86,11 +87,11 @@ export default { ids: [50, 51, 54], make(kit) {
     event(ev, F) {
       const s = ev.stage, y = kit.ground(ev.at.x, ev.at.z, ev.at.y), e = ev.targets?.length ? kit.byId(ev.targets[0]) : null;
       if (ev.skill === 50) { if (s === 'pulse') { if (e) kit.chest(d, e); else d.set(ev.at.x, ev.at.y + .8, ev.at.z); kit.fly({ cell: 'star', at: d, life: .2, size: 1.2, to: 1.7, edge: 0xffb040, core: 0xffffff, add: .7 }); sparks(d, kit.low ? 5 : 9, 3.4, 0xffa830, 0xffffff); mark(ev.at.x, y, ev.at.z, 1.1, 0xe09028, 0xfff2c8, .4); } if (s === 'land') caught = .2; }
-      if (ev.skill === 51) { if (ev.reach) kit.reach51 = ev.reach; if (s === 'peak') mark(ev.at.x, y, ev.at.z, ev.reach * 1.15, 0x24b8a0, 0xf4fffa, .7); if (s === 'pulse' || s === 'peak') for (const id of ev.targets) { const q = kit.byId(id); if (q) { kit.chest(d, q); kit.fly({ cell: 'star', at: d, life: .16, size: .9, to: 1.3, edge: 0x48c8b0, core: 0xffffff, add: .6 }); } } }
+      if (ev.skill === 51) { if (ev.reach) kit.reach51 = ev.reach; jade.event(ev, F); if (s === 'peak') mark(ev.at.x, y, ev.at.z, ev.reach * 1.15, 0x1eb464, 0xf4fff0, .7); if (s === 'pulse' || s === 'peak') for (const id of ev.targets) { const q = kit.byId(id); if (q) { kit.chest(d, q); kit.fly({ cell: 'star', at: d, life: .16, size: .9, to: 1.3, edge: 0x3cc884, core: 0xffffff, add: .6 }); } } }
       if (ev.skill === 54 && s === 'peak') { burst = { x: ev.at.x, y, z: ev.at.z, r: ev.radius, t: 0 }; mark(ev.at.x, y, ev.at.z, ev.radius, 0xff9a20, 0xffffff, .9); d.set(ev.at.x, y + .9, ev.at.z); sparks(d, kit.low ? 9 : 16, 5, 0xffa830, 0xffffff, 'star', .26); if (!kit.reduced) kit.cam?.kick?.(18); }
     },
-    step(F, dt, H) { show.step(dt); if (F.stats.skills?.includes(54)) doubles.warm(); const act = H.action, t = act ? act.t : 0; kit.as(50); shield(F, dt); kit.as(51); if (act?.skill === 51) whirl(act, t); else empty(sweep); kit.as(54); star(act, t, dt); ground(dt); kit.as(54); doubles.step(dt); },
-    clear() { show.clear(); rings = []; burst = null; caught = 0; empty(tips); empty(sweep); if (plate) plate.visible = false; doubles.clear(); },
-    dispose() { if (plate) disposeMesh(plate); doubles.dispose(); },
+    step(F, dt, H) { show.step(dt); if (F.stats.skills?.includes(54)) doubles.warm(); const act = H.action, t = act ? act.t : 0; kit.as(50); shield(F, dt); kit.as(51); const there = jade.step(F, dt, act, t); if (act?.skill === 51) whirl(act, t, there); else empty(sweep); kit.as(54); star(act, t, dt); ground(dt); kit.as(54); doubles.step(dt); },
+    clear() { show.clear(); rings = []; burst = null; caught = 0; empty(tips); empty(sweep); if (plate) plate.visible = false; doubles.clear(); jade.clear(); },
+    dispose() { if (plate) disposeMesh(plate); doubles.dispose(); jade.dispose(); },
   };
 } };
