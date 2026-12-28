@@ -79,7 +79,7 @@ test('indoors the lens stays in the room: from every place where you stand it fi
   assert.ok(tight / n < 0.25, `${tight} of ${n} too close`);
 });
 test('every area has its word in two languages and every giant its place', () => { for (const a of C.areas) assert.equal(C.texts['area.' + a.key].length, 2); const five = C.guards.filter(g => !g.wild); assert.deepEqual(five.map(g => g.id), GIANTS); for (const g of C.guards) if (g.wild) assert.ok(WILD_GIANTS.some(q => q.id === g.id) && !C.plan.lifts[g.id], g.id); /* out in the open, none of the five */ for (const g of five) { assert.ok(g.r >= 15.5, g.id); assert.ok(C.plan.lifts[g.id]); } for (const r of Object.keys(ROOM)) assert.ok(ROOM[r]); });
-test('the map in the book can paint the mountain: every piece has edges', async () => { const { createMap } = await import('../../web/sky/echo/map.js'), [w, h] = createMap(C).size; assert.ok(w > 80 && w < 400 && h > 80 && h < 400, `${w} x ${h}`); });
+test('the map in the book can paint the mountain: every piece has edges', async () => { const { createMap } = await import('../../web/sky/echo/map.js'), [w, h] = createMap(C).size; assert.ok(w > 80 && w < 480 /* 431: the long road in the west and the valley in the east */ && h > 80 && h < 400, `${w} x ${h}`); });
 
 // ---- off the road: everybody falls once
 test('the rock you slide along is the rock you see: the measured outline is still that of the picture', async () => {
@@ -124,4 +124,19 @@ test('the walls of the caves are closed up to the lawn: nobody jumps over them o
     if (p.ground?.name === 'high') bad.push([p.x, p.y, p.z].map(v => v.toFixed(1)).join(' '));
   }
   C.door.s.gone = was; assert.ok(n > 400); assert.deepEqual(bad, []);
+});
+// ------------------------------------------------------------ the food for the animals: up to each dish and back to the camp, by the real rules
+function net(from, { jump = false, to = null, n = 30000, G = 0.9 } = {}) { // everywhere you come from here, on foot or also with jumps; stops when it is at `to`
+  const key = () => `${Math.round(p.x / G)},${Math.round(p.y / 1.2)},${Math.round(p.z / G)}`, put = a => { Object.assign(p, newRunner('me')); p.x = a.x; p.y = a.y + 0.05; p.z = a.z; p.last = { x: a.x, y: a.y, z: a.z }; Object.assign(I, { x: 0, z: 0, jump: false }); step(); step(); }; put(from);
+  const seen = new Set([key()]), line = [{ x: p.x, y: p.y, z: p.z }], far = () => (to ? hypot(p.x - to.x, p.y - to.y, p.z - to.z) : 9);
+  for (let i = 0; i < line.length && i < n; i++) for (let k = 0; k < 8; k++) for (const J of jump ? [0, 1] : [0]) {
+    put(line[i]); for (let j = 0; j < (J ? 90 : 14); j++) { run(sin(k * PI / 4), cos(k * PI / 4)); I.jump = !!J && (j < 18 || j > 26 && j < 44); step(); if (p.dead > 0 || J && j > 6 && p.ground) break; }
+    if (!p.ground || p.dead > 0 || p.x > 56 /* the young turtle beside it: no dish needs it, and it would eat the whole search */) continue; if (far() < 1.4) return true; const id = key(); if (!seen.has(id)) { seen.add(id); line.push({ x: p.x, y: p.y, z: p.z }); } }
+  return to ? false : line;
+}
+test('every dish of the mountain can be reached, and from each you come back to the camp', () => {
+  const D = Object.fromEntries(C.finds.filter(f => f.kind === 'dish').map(f => [f.id, f])), camp = { x: 0, y: 0, z: 52 }, by = (l, q) => Math.min(...l.map(a => hypot(a.x - q.x, a.y - q.y, a.z - q.z))), track = f => { const l = [], real = W.step; W.step = a => { real.call(W, a); if (p.ground && !(p.dead > 0)) l.push({ x: p.x, y: p.y, z: p.z }); }; try { f(); } finally { W.step = real; } return l; };
+  assert.equal(Object.keys(D).length, 5); const lawn = net(camp, { G: 1 }); for (const id of ['pk_dish1', 'pk_dish3']) { assert.ok(by(lawn, D[id]) < 1.2, id + ' on foot'); assert.ok(net(D[id], { to: camp, G: 1 }), id + ' and back'); }
+  const [x, y, z] = C.roads.short[0].walk[0], short = track(() => assert.equal(play(C.roads.short, [x, y, z]).stop, null)); assert.ok(by(lawn, { x, y, z }) < 1.2); assert.ok(by(short, D.pk_dish4) < 1.4, 'on the short cut'); assert.ok(net(short.at(-1), { to: camp, G: 1 }), 'and back over the path');
+  const down = track(() => play(C.roads.down, [0, 0, 52])); for (const id of ['pk_dish2', 'pk_dish5']) { const l = net(D[id]), i = down.findIndex(q => by(l, q) < 0.8); assert.ok(i > 0, id + ' beside the road down'); assert.ok(net(down[i], { to: D[id] }), id); assert.ok(net(D[id], { to: { x: 0, y: 0, z: 40 }, jump: true, G: 1.8 }), id + ': out of the caves again'); }
 });

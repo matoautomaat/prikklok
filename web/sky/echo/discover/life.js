@@ -120,7 +120,7 @@ export const LIFE = {
       },
       offer: () => { const s = H.nearest(o, S3, 1.75); if (s && !open) return H.spot(o, s.x, 1.2, s.z, 1.75, { id: s.i, icon: 'turn', label: 'turn', name: 'ruin', use() { if (s.a !== s.to) return; s.to++; H.play('scrape', { vol: .5 }); H.play('slide', { vol: .3 }); H.tick(10); } });
         return !open ? H.spot(o, 0, 1.5, -2.9, 1.6, { id: 'door', icon: 'ask', label: 'look', use: () => H.say('signs', 'ask', 3600) }) || H.spot(o, 0, 1, -5.35, 1.5, { id: 'bowl', icon: 'ask', label: 'look', use: () => H.say('bowl', 'ask', 3600) })
-          : H.spot(o, 0, 1.1, -5.35, 1.6, { id: 'bowl', icon: H.had(o) ? 'book' : 'star', label: H.had(o) ? 'look' : 'take', use() { H.fx('stars', H.at(o, 0, 1.3, -5.35)); H.keep(o, 'ruin', A); } }); },
+          : H.spot(o, 0, 1.1, -5.35, 1.6, { id: 'bowl', icon: H.had(o) ? 'book' : 'hand', label: H.had(o) ? 'look' : 'take', use() { H.fx('stars', H.at(o, 0, 1.3, -5.35)); H.keep(o, 'ruin', A); } }); },
     };
   },
 
@@ -188,7 +188,7 @@ export const LIFE = {
         if (soon > 0 && (soon -= dt) <= 0) { if (n < 3) H.say('sinks', 'note', 3200); else { H.say('dry', 'heart', 3400); H.fx('fireflies', H.at(o, 0, .8, 0)); } }
         for (const [i, b] of B.entries()) { b.s = max(0, b.s - dt * .4); const p = H.at(o, b.x, b.y + 1.56, b.z); bells.each(m => set(m, i, p[0], p[1], p[2], o.yaw + b.a, o.size, o.size, o.size, 0, .5 * b.s * sin(T * 7))); } bells.done();
       },
-      offer: () => { const bowl = n === 3 && lv < .3 ? H.spot(o, 0, .7, 0, 2.5, { id: 'bowl', icon: H.had(o) ? 'book' : 'star', label: H.had(o) ? 'look' : 'take', name: 'sleeper', use() { H.fx('stars', H.at(o, 0, .8, 0)); H.keep(o, 'shrine'); } }) : null; if (bowl && (!H.had(o) || H.flat(o, 0, 0) < 1.7)) return bowl;
+      offer: () => { const bowl = n === 3 && lv < .3 ? H.spot(o, 0, .7, 0, 2.5, { id: 'bowl', icon: H.had(o) ? 'book' : 'hand', label: H.had(o) ? 'look' : 'take', name: 'sleeper', use() { H.fx('stars', H.at(o, 0, .8, 0)); H.keep(o, 'shrine'); } }) : null; if (bowl && (!H.had(o) || H.flat(o, 0, 0) < 1.7)) return bowl;
         const i = B.findIndex(b => H.flat(o, b.x, b.z) < 1.9 && abs(H.local(o)[1] - b.y) < 1.3); return i >= 0 && i <= n ? H.spot(o, B[i].x, B[i].y + 1.2, B[i].z, 1.9, { id: i, icon: 'note', label: 'ring', name: 'shrine', use: () => ring(i) }) : bowl; },
     };
   },

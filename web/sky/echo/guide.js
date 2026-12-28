@@ -21,7 +21,7 @@ export function wishOf(s, o) {
   if (n < 3) { const w = nearest(o.wilds, at, q => easy(q) && !known(q.species) && !have(q.species)); if (w) return to('friend.' + w.id, ['wish.any'], 'friend', w); }
   // somebody rare shows himself: that is always the nicest thing to do
   const rare = nearest(o.wilds, at, q => !easy(q) && !have(q.species)); if (rare && !o.told('rare.' + rare.id)) return to('rare.' + rare.id, ['wish.rare', { n: nameOf(rare, o.zh) }], 'friend', rare);
-  const g = s.creatures.find(c => canGrow(c, s.bag.shards)); if (g) return { key: 'grow.' + g.id, text: ['wish.grow', { n: nameOf(g, o.zh) }], icon: 'grow', book: g.id };
+  const g = s.creatures.find(c => canGrow(c) && s.bag?.feasts?.[BY_ID[c.species].family] > 0); if (g) return { key: 'grow.' + g.id, text: ['wish.grow', { n: nameOf(g, o.zh) }], icon: 'grow', book: g.id };
   if (nest) return nest();
   if (n >= 3 && !Object.keys(s.keepers).length) { const q = nearest(C.stones || [], at); if (q) return to('stone', ['wish.stone'], 'ask', q); }
   // the restaurant is new: who already has friends is told once, and goes there when he likes
@@ -29,7 +29,7 @@ export function wishOf(s, o) {
   // a part of the isles where you have never been, the nearest first; the hidden one is not told
   const a = nearest(C.areas || [], at, q => !o.areas.includes(q.key) && q.key !== 'moon'); if (a) return to('area.' + a.key, ['wish.area', { n: o.area(a) }], 'map', a);
   const w = nearest(o.wilds, at, q => !have(q.species)); if (w) return to('friend.' + w.id, known(w.species) ? ['wish.friend', { n: nameOf(w, o.zh) }] : ['wish.any'], 'friend', w);
-  const f = nearest(C.finds || [], at, q => there(q) && q.kind !== 'dumpling'); return f ? to('find.' + f.id, ['wish.find'], 'shard', f, { soft: true }) : null;
+  const f = nearest(C.finds || [], at, q => there(q) && q.kind !== 'dumpling'); return f ? to('find.' + f.id, ['wish.find'], f.kind === 'chest' ? 'chest' : f.kind === 'crystal' ? 'crystal' : 'dumpling', f, { soft: true }) : null;
 }
 // In a land with a living part of its own (C.live), one line at a time: the place you chose on the map first, then what the land itself tells (own), then, where the land says so
 // (C.wishes, from WISHES), the wish that every land has (q, from wishOf). Nothing while the land keeps you busy, and nothing in your own house.
@@ -37,8 +37,7 @@ export function wishOf(s, o) {
 export const holds = spot => !!spot && !spot.away && spot.step !== 'seek' && spot.step !== 'find' /* the rose */;
 // The lands with this wish, and how its light finds the way. Only for the page: the files of the lands themselves are also the ground on which the service plays every fight again.
 export const WISHES = {
-  skerry: { ground: true }, // few drawn roads there: over the ground as it is
-  bellwater: { roads: [{ pts: [[0, 0, 40], [12, 0, 38], [17, 0, 37], [20.5, 0, 37], [21.7, 0, 40], [21.7, 0, 43.4], [21.6, 1.6, 46.5], [21.5, 5.6, 54.5], [21.6, 4, 74]] }] }, // over the bridge to the foot of the rock, straight at the bridge
+  skerry: { ground: true }, bellwater: { ground: true }, // two great lands: over the ground as it is, wherever you are (quest_road.js)
 };
 export const wishIn = (C, own, q, busy, held) => !held && !busy && !C.house && q?.key.startsWith('goal.') ? q : own || (!q || busy || C.house || q.key === 'choose' ? null : q.key.startsWith('goal.') || C.wishes ? q : null);
 const easy = w => { const r = BY_ID[w.species].rarity; return r === 'common' || r === 'uncommon'; };
@@ -65,6 +64,7 @@ export function createWay(C) {
       const straight = Math.hypot(to.x - from.x, to.z - from.z); o.x = to.x; o.y = to.y ?? from.y; o.z = to.z; o.far = straight; if (straight < 16 && Math.abs((to.y ?? from.y) - from.y) < 5 || !P.length) return o;
       reach(to); if (goal < 0) return o; let k = close(from, null); // the bend nearest to you, and from there the one that brings you nearer
       if (Math.hypot(P[goal].x - from.x, P[goal].z - from.z) < 7 && Math.abs(P[goal].y - from.y) < 4) return o; // the end of the road: now straight on
+      if (k === goal && straight < Math.hypot(P[goal].x - to.x, P[goal].z - to.z)) return o; // past the end of the road and nearer than it: not back to it, however long the last piece is
       for (let n = 0; n < 2; n++) { if (Math.hypot(P[k].x - from.x, P[k].z - from.z) > 6 && n) break; let b = k; for (const [i] of E[k]) if (dist[i] < dist[b]) b = i; if (b === k) break; k = b; }
       if (dist[k] >= 1e9) return o; o.far = dist[k] + Math.hypot(P[k].x - from.x, P[k].z - from.z); o.x = P[k].x; o.y = P[k].y; o.z = P[k].z; return o;
     },

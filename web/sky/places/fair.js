@@ -1,7 +1,7 @@
 // WOLKENTUIN, the lands: the fair on its own lion turtle. Always evening: a gate, a street with stalls, a square with a fountain, and round it the rides.
 // Here is what stands still and what you walk on; the numbers of the rides are in fair_rides.js, what turns, rides and plays is in echo/fair.js.
 // x is east, z is south, the boat comes in the south; the big wheel stands in the north, so you see it from the first step.
-import { createKit } from '../kit.js';
+import { createKit, hideFood } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 import { AT, WHEEL, CAROUSEL, SWING, TOWER, POND, GHOST, COASTER, coaster, rail, place } from './fair_rides.js';
 import { harbour } from './harbour.js'; // ship
@@ -75,6 +75,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   C.areas = [{ key: 'fair', x: 0, y: 0, z: 0, r: 100, mood: 'evening' }]; C.areaAt = () => C.areas[0];
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'fair', z1: 200, z0: -200 }] });
+  hideFood(C, 'fair', top); // FOOD
   return C;
 }
 

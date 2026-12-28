@@ -4,17 +4,19 @@
 // Behind a dark curtain first: the whole palace stands and is painted before the first picture (READY s at most), so nothing appears while you look.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { END, BAR } from './cues.js';
+import { H } from './places.js';
 import { painted } from './curtain.js';
 const { min, max } = Math, clamp = v => min(1, max(0, v)), soft = k => (k = clamp(k)) * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;
 export const LONG = 3 * BAR, FROM = END - LONG, READY = 7, CALM = 5, DIP = .16, OPEN = .5, CLOSE = .45, DEAF = .5; // s: the flight, where the song begins again, a phone that is still busy, the one still picture with less movement, the dark at a cut, at the start, at the end, and so long no tap counts (it was meant for the film)
-// world metres. e: the eye, l: what it looks at, f: the lens in degrees, view: what of the palace is drawn, ease: how it moves (0 even, 1 it begins and ends still)
-export const SHOTS = [
-  // it begins just past the basalt at (-58, 16): further back the lens is in the stone
-  { e: [[-52.5, 4.1, 14.6], [-30, 7, 8], [-6, 16, -10]], l: [[-54, 12.3, -43], [-54, 14, -43], [-54, 18, -43]], f: [52, 50], view: 'out', ease: .35 },
+// metres from the middle of the palace. e: the eye, l: what it looks at, f: the lens in degrees, view: what of the palace is drawn, ease: how it moves (0 even, 1 it begins and ends still)
+const AROUND = [
+  // from the shore over the water, along the long bridge (bridge_plan.js) that lies to the left
+  { e: [[7, 6, 116], [9, 12, 84], [4, 15, 56]], l: [[-7, 14, 30], [-5, 17, 10], [0, 20, 0]], f: [54, 52], view: 'out', ease: .35 },
   // the whole of it, from the water to the light on the highest tower
-  { e: [[-114, 11, 5], [-105, 29, 21]], l: [[-54, 27, -43], [-54, 29.5, -43]], f: [50, 50], view: 'out', ease: .35 },
-  { e: [[-54, 7, -22], [-54, 7.4, -34], [-54, 8, -39]], l: [[-54, 8, -43], [-54, 9, -50], [-54, 9.5, -55]], f: [56, 66], view: 'door', ease: .6 },
+  { e: [[-60, 11, 48], [-51, 29, 64]], l: [[0, 27, 0], [0, 29.5, 0]], f: [50, 50], view: 'out', ease: .35 },
+  { e: [[0, 7, 21], [0, 7.4, 9], [0, 8, 4]], l: [[0, 8, 0], [0, 9, -7], [0, 9.5, -12]], f: [56, 66], view: 'door', ease: .6 },
 ];
+export const SHOTS = AROUND.map(s => ({ ...s, e: s.e.map(p => [p[0] + H.x, p[1], p[2] + H.z]), l: s.l.map(p => [p[0] + H.x, p[1], p[2] + H.z]) })); // it goes along with the palace
 // through three points in one bend (the middle one is really touched); two points are a line
 export function along(p, k) { if (p.length < 3) return p[0].map((v, i) => mix(v, p[1][i], k)); return p[0].map((a, i) => { const b = p[1][i], c = p[2][i], m = 2 * b - (a + c) / 2; return (1 - k) * (1 - k) * a + 2 * k * (1 - k) * m + k * k * c; }); }
 export function eyeAt(t, still = false) { // seconds of the flight -> { n, e, l, f, dark }

@@ -3,7 +3,7 @@
 // it here, the picture from the same numbers in art/sky/haunt.py, and echo/haunt.js brings it to life.
 // x east, z south (the gate), y up. The front door looks to +z.
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
-import { createKit } from '../kit.js';
+import { createKit, hideFood } from '../kit.js';
 import { lay } from './discover.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js'; // ship
@@ -100,7 +100,7 @@ export const FENCE = [-1, 1].flatMap(s => Array.from({ length: 9 }, (_, i) => ({
 export const GHOSTS = [
   { key: 'lampion', kind: 'lantern', name: ['Lantern Ghost', '灯笼鬼'], element: 'fire', shy: true, likes: 'dumpling', size: 1.2, voice: 'hoo', hp: 40, power: 9, speed: 8, moves: ['flicker', 'warm', 'boo'], about: ['Afraid of the dark. That is why it glows.', '它怕黑，所以会发光。'] },
   { key: 'sluier', kind: 'lady', name: ['Mist Lady', '雾夫人'], element: 'water', shy: false, likes: 'crystal', size: 2.3, voice: 'ooh', hp: 58, power: 12, speed: 6, moves: ['mist', 'chill', 'sigh'], about: ['Has looked for her fan for a hundred years.', '她找扇子找了一百年。'] },
-  { key: 'knipoog', kind: 'imp', name: ['Winky', '眨眼小鬼'], element: 'wind', shy: false, likes: 'shard', size: 0.85, voice: 'hihi', hp: 32, power: 8, speed: 12, moves: ['tickle', 'hide', 'boo'], about: ['Hides socks. Always just one.', '专门藏袜子，每次只藏一只。'] },
+  { key: 'knipoog', kind: 'imp', name: ['Winky', '眨眼小鬼'], element: 'wind', shy: false, likes: 'crystal', size: 0.85, voice: 'hihi', hp: 32, power: 8, speed: 12, moves: ['tickle', 'hide', 'boo'], about: ['Hides socks. Always just one.', '专门藏袜子，每次只藏一只。'] },
   { key: 'schuifel', kind: 'follower', name: ['Shuffler', '跟影'], element: 'dark', shy: true, likes: 'dumpling', size: 2.35, voice: '...', hp: 64, power: 14, speed: 4, moves: ['creep', 'freeze', 'shadow'], about: ['Only moves when you are not looking.', '你不看它，它才会动。'] },
   { key: 'butler', kind: 'butler', name: ['Mister Silver', '银管家'], element: 'light', shy: false, likes: 'crystal', size: 1.85, voice: 'ahem', hp: 60, power: 11, speed: 7, moves: ['polish', 'serve', 'bow'], about: ['Sets the table every evening.', '每晚都会摆好餐桌。'] },
 ];
@@ -177,6 +177,7 @@ export function makeCourse({ level = 2 } = {}) {
   lay(K, C, 'nest', { id: 'hn_nest', x: 33.5, y: g.top(33.5, -19), z: -19, yaw: 1.2 }); lay(K, C, 'harp', { id: 'hn_harp', x: -64, y: 0, z: 7, yaw: Math.PI / 2, hue: 'basalt' }); lay(K, C, 'bench', { id: 'hn_bench', x: 66, y: 0, z: 4, yaw: Math.PI / 2 });
   lay(K, C, 'flock', { id: 'hn_birds', x: -40, y: 0, z: 34 }); lay(K, C, 'spring', { id: 'hn_spring', x: -1, y: 0, z: -46, yaw: .4, hue: 'basalt' });
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'haunt', z1: 200, z0: -200 }] });
+  hideFood(C, 'haunt', g.top); // FOOD
   return C;
 }
 

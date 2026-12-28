@@ -53,7 +53,7 @@ export function createDex({ store, save, t, icon, faces, hooks, audio, again = (
       <div class="sky-chips">${out ? chip('paw', t('now') + ' · ' + been(out.area), true) : l.areas.map(a => chip('map', been(a))).join('')}${[...new Set(l.times.map(q => (q === 'morning' ? 'noon' : q)))].map(q => chip(q, t('time.' + q), sky.phase === q || q === 'noon' && sky.phase === 'morning')).join('')}${l.weather.map(q => chip(q, t('weather.' + q), sky.weather === q)).join('')}</div>
       <div class="dx-forms">${face(0)}${icon('next')}${face(1)}</div>
       <h2 class="dx-h">${esc(t.of(skillOf(id).name))}</h2><p>${esc(t.of(SKILL_NOTE[skillOf(id).kind]))}</p>
-      <h2 class="dx-h">${esc(t('dex.page'))}<small>${n}/${stars.length}</small></h2><ul class="dx-stars">${stars.map(q => `<li class="${q.on ? 'is-on' : ''}">${icon('shard')}${esc(t.of(q.text))}</li>`).join('')}</ul>
+      <h2 class="dx-h">${esc(t('dex.page'))}<small>${n}/${stars.length}</small></h2><ul class="dx-stars">${stars.map(q => `<li class="${q.on ? 'is-on' : ''}">${icon('paw')}${esc(t.of(q.text))}</li>`).join('')}</ul>
       ${own.length ? `<h2 class="dx-h">${esc(t('dex.mine'))}</h2><div class="dx-own">${own.map(c => `<button type="button" data-c="${c.id}" aria-label="${esc(nameOf(c, zh))}">${faceOf(c)}<small>${c.level}</small></button>`).join('')}</div>` : ''}</div>`;
   }
   const list = () => { const s = S(), one = l => l.filter((q, i) => l.findIndex(o => o.id === q.id) === i), L = [...through(s, filter), ...giants.filter(g => filter === 'all' || g.state === FILTERS.indexOf(filter) - 1)]; return one(L.some(q => q.id === kind) ? L : all()); }; // a page is a kind: both its forms are on it

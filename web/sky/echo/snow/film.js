@@ -25,7 +25,7 @@ const HIM = [[0, 1.75, 0, 31.7, PI], [20, -10, 0, 31.75, PI / 2, 1], [21, -9.7, 
 const LONGER = [55, 26.6, 2.05]; // over the feathers: long light steps, all the same
 export const herAt = T => { const p = along(HER, T); if (T >= 55 && T < 58) { p[2] = LONGER[1] - LONGER[2] * (T - 55); p[1] += .05 * abs(sin((T - 55) * PI * 2.2)); } if (T >= 62.4 && T < 64.4) p[3] += 2 * PI * ease((T - 62.45) / 1.75); /* one turn */ if (T >= 32.6 && T < 33.5) p[2] = 31.1; return p; };
 export const himAt = T => { const p = along(HIM, T); if (T >= 55 && T < 58) p[2] = 28.6 - 2.05 * (T - 55); if (T >= 81 && T < 83.4) p[0] = -4.4 + 2.05 * (T - 81); return p; };
-export const YOU = [1.8, 0, 24.5, PI], NIGHT = T => ease(T / 3) * (1 - ease((T - 90.6) / 1.8));
+export const YOU = [1.8, 0, 130.5, PI], NIGHT = T => ease(T / 3) * (1 - ease((T - 90.6) / 1.8));
 // ---- the shots: [from, to, still time inside, (k, T) => { e: eye, l: look, f: fov, u: from above }]
 const head = (T, up = 1.45) => { const p = herAt(T); return [p[0], p[1] + up, p[2]]; }, SHAKE = [48, 78, 79.5], shake = T => SHAKE.reduce((a, t) => a + (T >= t && T < t + .35 ? .05 * (1 - (T - t) / .35) * sin((T - t) * 75) : 0), 0);
 export const TOP = { y: 61 };
@@ -67,16 +67,16 @@ export const SHOTS = [
   [77.6, 81, 80.4, (k, T) => ({ e: mix3([4.6, .5, 25.5], [5.4, .9, 31], ease(k * 1.05)), l: mix3([0, 7.2, 6], [0, 25, -3], ease((T - 78.1) / 2.7)), f: mix(56, 60, k), s: shake(T) })],
   // 15 he runs along the terrace, window after window
   [81, 83.4, 82.4, (k, T) => { const x = himAt(T)[0]; return { e: [x + 3.9, 18.75, 2.75], l: [x - .6, 18.35, 4.2], f: 38 }; }],
-  // 16 from the air, the first sun
-  [83.4, 86.4, 85.6, (k, T) => { const a = mix(-.62, -.40, ease(k)); return { e: [96 * sin(a), mix(50, 45, k), 96 * cos(a)], l: [3, 23, 0], f: 44 }; }],
+  // 16 from the air, the first sun: and with her last line the long bridge runs out of her door, towards the land
+  [83.4, 86.4, 85.6, k => { const c = ease(k); return { e: mix3([-78, 54, 112], [-64, 47, 116], c), l: mix3([-3, 20, 24], [-6, 18, 34], c), f: 46 }; }],
   // 17 both on the highest terrace, and the sun
   [86.4, 88.6, 87.6, k => ({ e: [mix(-2.75, -2.6, k), S + 1.72, mix(2.0, 1.8, k)], l: [.35, S + 1.2, -2.2], f: 36 })],
   // 18 her face in the first light
   [88.6, 90.6, 89.8, () => ({ e: [-.2 + 1.98 * sin(DAWN + .34), S + 1.56, -1.4 + 1.98 * cos(DAWN + .34)], l: [-.18, S + 1.49, -1.4], f: 20 })],
   // the last, long: all of it in the sea, and at the end down to where you are
-  [90.6, HOME, 90.9, (k, T, tall) => ({ e: [mix(-25, -23, k), 11, tall ? 92 : 82], l: [2.5, TOP.y * .44, -2], f: 45 })],
-  // and in the land itself, by daylight of the game: behind you, down to where you stand
-  [HOME, 96, 93.6, (k) => { const c = ease(k); return { e: mix3([3.2, 5.2, 34], [2.2, 3.0, 31.5], c), l: mix3([0, 17, -2], [1.2, 5.6, 8], c), f: 54 }; }],
+  [90.6, HOME, 90.9, (k, T, tall) => ({ e: [mix(41, 38, k), 13, tall ? 106 : 94], l: [tall ? -1 : -7, TOP.y * .44, 3], f: 45 })],
+  // and in the land itself, by daylight of the game: over the long bridge she made, to where you stand at its beginning
+  [HOME, 96, 93.6, (k) => { const c = ease(k); return { e: mix3([3.4, 8.4, 143], [2.4, 3.4, 138], c), l: mix3([-4, 15, 30], [-3, 9, 70], c), f: 54 }; }],
 ];
 // "less movement": the lens of a shot stands still, but they walk on. Where that would lead them out of the picture it stands on their way and looks along it: far and near are then almost the same direction
 export const CALM = {
@@ -90,7 +90,7 @@ export const shotAt = T => SHOTS.find(s => T < s[1]) || SHOTS.at(-1);
 export function eyeAt(T, still = false, tall = false) { const s = shotAt(clamp(T, 0, END)), t = still ? s[2] : clamp(T, s[0], s[1]); const c = still && CALM[s[0]]?.(tall); return c || s[3]((t - s[0]) / (s[1] - s[0]), t, tall); }
 
 const CSS = `.snowfilm{position:absolute;inset:0;pointer-events:none;z-index:60;font-family:inherit;color:#f6fbff;user-select:none}.snowfilm p{position:absolute;left:6%;right:6%;bottom:max(3.2%,env(safe-area-inset-bottom));margin:0;text-align:center;text-shadow:0 1px 3px #0a1c38,0 0 12px #0a1c38cc;transition:none}.snowfilm b{display:block;font:600 clamp(24px,9vmin,54px)/1.2 "PingFang SC","Noto Sans SC","Microsoft YaHei",serif;letter-spacing:.12em}.snowfilm i{display:block;font:500 clamp(17px,6.4vmin,40px)/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;opacity:.95}.snowfilm button{position:absolute;pointer-events:auto;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));min-width:44px;height:34px;padding:0 12px;border:1px solid #ffffff55;border-radius:17px;background:#0c203c88;color:#eef6ff;font:500 13px/1 inherit}.snowfilm s{position:absolute;inset:0;background:#050c18;opacity:0}`;
-export function createFilm(K, { castle, far, land, eira, pal, cover, song }) {
+export function createFilm(K, { castle, far, land, eira, pal, cover, song, bridge = null }) {
   teach(); const { x: Hx, z: Hz } = K.places.H, w = K.w, cam = w.camera, P = eira.P, own = { tick: P.tick, fov: cam.fov, near: cam.near, move: P.move }, air = createAir(K), light = createLight(K), sea = createSea(K, light), props = createProps(K, light), sounds = createSounds(K), nop = () => {}, still = !!K.still;
   let on = false, held = false, last = null, after = 0, done = null, box = null, heavy = 0, gone = 0, shown = '', lean = 0, until = OUT, close = null, calm = null, drawn = 0, clear = 0;
   const world = p => [p[0] + Hx, p[1], p[2] + Hz, p[3]];
@@ -134,7 +134,7 @@ export function createFilm(K, { castle, far, land, eira, pal, cover, song }) {
   }
   function pose(film) { // the moment of the film; T is the moment of the scene (film_end.js)
     film = clamp(film, 0, OUT); const T = sceneOf(film); hold(); body(T); him(T); K.night(NIGHT(T)); cover?.shown(T < 65.75 ? 1 : 0); cover?.hood(keys(T, [64.6, 1], [65.25, 0])); /* the wind of her own turn slides it back; her plait stays as it is */ cover?.fray(T < 64.4 ? .80 * clamp((T - 62.6) / 1.7) : .80 + .2 * clamp((T - 64.5) / .9));
-    const top = TOP.y, up = lights(T), pt = palace(T); castle.time(pt); castle.lit(up); castle.view('film'); far?.show(0); land?.glow(0); land?.aurora(0); land?.light(false);
+    const top = TOP.y, up = lights(T), pt = palace(T); castle.time(pt); bridge?.time(pt); castle.lit(up); castle.view('film'); far?.show(0); land?.glow(0); land?.aurora(0); land?.light(false);
     const tall = cam.aspect < .85, c = eyeAt(T, still, tall), e = world(c.e), l = world(c.l); { const k = T >= 90.6 && T < HOME ? 1 : 0, q = hypot(e[0] - l[0], e[1] - l[1], e[2] - l[2]), m = k * (15 - 6 * clamp((film - 90) / 14)); for (let i = 0; i < 3; i++) e[i] -= (l[i] - e[i]) / q * m; l[1] -= (tall ? 13 : 9) * k; } /* under the title the palace stands higher and whole, and the lens never quite stands still */ cam.position.set(e[0], e[1] + (still ? 0 : c.s || 0), e[2]); const fov = c.f * (tall ? mix(1.25, 1, ease((T - 93) / 3)) : 1); if (abs(cam.fov - fov) > 1e-6) cam.fov = fov; cam.updateProjectionMatrix(); if (c.u) cam.up.set(0, 0, -1); cam.lookAt(l[0], l[1] + (tall ? .4 * min(1, hypot(c.e[0] - c.l[0], c.e[2] - c.l[2]) / 9) ** 2 * (1 - ease((T - 93) / 3)) : 0), l[2]); cam.up.set(0, 1, 0); cam.updateMatrixWorld(); seat.p.copy(cam.position); seat.q.copy(cam.quaternion); seat.f = cam.fov;
     eira.update(0); cover?.update(0); // seen with the camera of this moment: after a cut nobody stands where he was
     const h = P.at('face'), her = { x: h.x, y: h.y, z: h.z, fx: sin(P.yaw), fz: cos(P.yaw), foot: P.y }, hand = [P.at('handR'), P.at('handL')]; Object.assign(faceAt, { x: h.x, y: h.y, z: h.z }); moonlit(keys(T, [0, .25], [9, .25], [9.01, .75], [65.6, .75], [72, .45], [88, .15])); own.torch?.(0, -99, 0, 0);
@@ -143,7 +143,7 @@ export function createFilm(K, { castle, far, land, eira, pal, cover, song }) {
   function release() { if (!held) return; held = false; last = grid = pg = null; pal.quiet = false; pal.face?.(null); pal.stop?.(); pal.bowl?.(0); pal.give?.(0); pal.sing?.(0); pal.lookAt?.(null); for (const [t, was] of skins) t.copy(was); skins.length = 0; P.tick = own.tick; w.renderer.render = own.render; if (own.torch) { w.look.torch = own.torch; own.torch(0, -99, 0, 0); } P.play(own.move === 'snowfilm' ? 'idle' : own.move); P.look(null); cam.fov = own.fov; cam.near = own.near; cam.updateProjectionMatrix(); K.night(0); air.hide(); sea.hide(); props.hide(); far?.show(0); castle.show ? castle.show(true) : castle.root && (castle.root.visible = true); castle.view('out'); }
   function curtain() { const d = document.createElement('div'); d.className = 'snowfilm'; d.innerHTML = `<style>${CSS}</style><s></s><p><b lang="zh"></b><i lang="en"></i></p><button type="button"></button>`; box = { d, p: d.querySelector('p'), b: d.querySelector('b'), i: d.querySelector('i'), s: d.querySelector('s'), end: createEnd(d) }; const b = d.querySelector('button'); b.textContent = K.t('skip'); b.addEventListener('click', () => F.skip()); (K.X.root || document.body).append(d); shown = ''; }
   let dusk = false; function shut(sec) { const f = close; close = null; if (!f) return; dusk = true; Promise.resolve(f(max(.1, sec))).then(() => { dusk = false; }); } // dusk: his black is on its way. Until it is really in the picture the film keeps its last one, whatever the clock says
-  function stop(how) { on = false; calm?.(); calm = null; box?.d.remove(); box = null; song.stop(how === 'skip' ? .6 : 0); sounds.stop(); release(); K.hush(false, 'film'); castle.time(END); castle.lit(1); const f = done; done = null; gone = 0; f?.(how); }
+  function stop(how) { on = false; calm?.(); calm = null; box?.d.remove(); box = null; song.stop(how === 'skip' ? .6 : 0); sounds.stop(); release(); K.hush(false, 'film'); castle.time(END); bridge?.time(END); castle.lit(1); const f = done; done = null; gone = 0; f?.(how); }
   const F = {
     get on() { return on; }, get T() { return on ? song.T + after : last ?? 0; }, get calls() { return air.calls + sea.calls; }, get tris() { return air.tris + sea.tris; }, air,
     async play({ until: to = OUT, begin = null, close: c = null } = {}) { if (on) return 'skip'; on = true; dusk = false; until = to; close = c; heavy = lean = gone = after = 0; air.share = 1; K.hush(true, 'film'); curtain(); const end = new Promise(f => { done = f; }); await Promise.all([song.load(), begin && new Promise(f => { calm = f; drawn = clear = 0; })]); if (!on) return end; if (!gone) begin?.(); song.play({ from: 0 }); return end; },

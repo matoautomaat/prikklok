@@ -124,6 +124,12 @@ test('a friend in a palace that you do not have fades in half a second, name and
   G.in = true; await s.go(4, b); assert.ok(f.thin > 0 && f.thin < 1, 'half way: ' + f.thin); assert.equal(body.visible, true); await s.go(8, b); assert.equal(f.thin, 0); assert.equal(body.visible, false); assert.equal(f.tag.visible, false); assert.equal(s.F.dots.length, 1); assert.deepEqual(s.F.names, ['Bo']); assert.equal(s.F.figs.size, 1);
   G.in = false; await s.go(12, b); assert.equal(f.thin, 1); assert.equal(f.tag.visible, shown); s.F.dispose(); b.T.close();
 });
+test('an animal that eats its feast is grown for a friend when the light is over, not before', async t => {
+  const pal = stage => ({ creatures: [{ id: 'c1', species: 'bambas', stage, hue: 'plain' }], team: { walk: ['c1'] } }), G = { word: '' }, store = { state: pal(0) }, s = setup(t, o => createFriends({ ...o, store, busy: () => G.word }));
+  s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }), an = () => [...b.T.people.values()][0], stage = () => an()?.mates?.[0]?.stage; await s.till(() => stage() === 0, b);
+  G.word = 'feast.bloom'; store.state = pal(1); await s.till(() => an().doing?.what === 'feast.bloom', b); await s.go(60, b); assert.equal(stage(), 0, 'still young while it eats');
+  G.word = ''; await s.till(() => stage() === 1, b);
+});
 
 test('a friend who can be helped goes before the pat on a wild animal: Pet has no place while you can join', async t => {
   let J = null; const s = setup(t, o => createFriends({ ...o, joining: () => J })); s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }); await s.till(() => s.F.near && b.T.people.size, b); assert.match(s.F.near.id, /^wave\./); assert.equal(s.F.joins, false, 'a wave is no help');

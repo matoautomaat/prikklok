@@ -13,6 +13,7 @@ import { floorAt } from '../sim.js';
 import { clear } from '../camera.js';
 import { BY_ID, FAMILIES } from './rules/species.js';
 import { paintOf } from './paint.js';
+import { bowlOf, bowlPaint } from './lights.js';
 
 const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, wrap = a => a - TAU * Math.round(a / TAU);
 const smooth = k => k * k * (3 - 2 * k), out = k => 1 - (1 - k) ** 3, back = k => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
@@ -26,6 +27,7 @@ const CLOTH = {
 export function createRise({ w, C = null, beasts, audio = null, cam = null, lang = null }) {
   const scene = w.scene, P = paintOf(scene, w.look), D = P.dots, K = P.strokes, view = cam || w.cam || null, doc = globalThis.document, say = (n, o) => audio?.play?.(n, o), now = () => globalThis.performance?.now() ?? 0;
   let on = false, T = 0, run = 0, done = null, queue = [], tweens = [], A = null, N = null, stay = null, seen = -1, tick0 = 0, hud = null, S = null, turned = false, ending = false;
+  let tray = null; const clean = () => { if (!tray) return; tray.removeFromParent(); tray = null; };
   const later = (sec, fn) => { queue.push({ at: T + sec, fn }); }, tween = (sec, fn, end) => { tweens.push({ at: T, sec, fn, end }); };
   function clock() {
     for (let i = 0; i < queue.length; i++) if (queue[i].at <= T) { const q = queue[i]; queue.splice(i--, 1); q.fn(); if (!on) return; }
@@ -65,6 +67,10 @@ export function createRise({ w, C = null, beasts, audio = null, cam = null, lang
   }
   function gather() { // the world holds its breath
     const { x, y, z } = S, F = S.F, h = A.h, r = A.r; say('gong', { vol: 0.24 }); S.yawTo = S.yaw + Math.PI + 0.38; call(A, 'mood', 'calm'); call(A, 'lookAt', x - Math.sin(S.yaw) * 3, y + h * 0.9, z - Math.cos(S.yaw) * 3);
+    { // its feast stands before it, and it eats; the light that comes together takes the tray along
+      const m = tray = new THREE.Mesh(bowlOf(BY_ID[S.c.species].family, true), bowlPaint(w)), a = S.yawTo; const tx = x + Math.sin(a) * (r + 0.42), tz = z + Math.cos(a) * (r + 0.42); m.position.set(tx, C ? floorAt(C, tx, tz, y + 0.6) + 0.01 : y, tz); m.userData.first = true; m.scale.setScalar(0.001); scene.add(m);
+      tween(0.3, k => m.scale.setScalar(Math.max(0.001, k))); later(0.4, () => { call(A, 'do', 'eat', {}); say('eat', { vol: 0.6 }); }); later(2.05, () => { P.spray(D.gather, tx, y + 0.3, tz, 12, 0.7, 0.5, { color: F.b }); tween(0.45, k => m.scale.setScalar(Math.max(0.001, 1 - k)), clean); });
+    }
     P.dot(D.pool, x, y + 0.05, z, 0, 0, 0, 1 + r * 1.5, 0.1, F.a); later(0.45, () => { call(A, 'mood', 'happy'); say('call', { vol: 0.6, species: S.c.species, stage: 0 }); });
     for (let i = 0; i < 6; i++) later(0.5 + i * 0.46, () => { P.spray(D.gather, x, y + h * 0.55, z, 9 + i, 1.1 + r - i * 0.05, 0.7, { color: i % 2 ? F.b : F.a, scale: 1.1 }); P.spray(D.rise, x, y + 0.08, z, 4, r + 0.35, 0.6, { color: F.b, spread: r }); if (i === 2 || i === 4) P.dot(D.pool, x, y + 0.06, z, 0, 0, 0, 0.9 + r + i * 0.14, 0, F.a); say('pick', { vol: 0.13 + i * 0.02, pitch: 0.75 * 2 ** ([0, 2, 4, 7, 9, 12][i] / 12) }); });
     later(1.15, () => { for (let i = 0; i < 2; i++) wind(x, y, z, r + 0.36, h * 1.5, 1.5, i / 2 * TAU, 1.5, F, F.fire ? 0.35 + h * 0.4 : 0.5 + h * 0.65); });
@@ -73,7 +79,7 @@ export function createRise({ w, C = null, beasts, audio = null, cam = null, lang
     later(TURN, () => turn(false));
   }
   function turn(short) { // one moment of light, and it is somebody else
-    if (turned) return; turned = true; S.t1 = T; S.first = false; const { x, y, z } = S, F = S.F, h = N.h, r = N.r, from = clamp(A.h / N.h * 1.15, 0.35, 0.8), tint = F.tint || [F.a, F.b];
+    if (turned) return; clean(); turned = true; S.t1 = T; S.first = false; const { x, y, z } = S, F = S.F, h = N.h, r = N.r, from = clamp(A.h / N.h * 1.15, 0.35, 0.8), tint = F.tint || [F.a, F.b];
     N.yaw = A.yaw = S.yawTo; N.up = Math.max(A.h * 0.45, 0.2); scene.add(N.B.root); call(N, 'fade', 1); call(N, 'scale', from); white(N, 1); call(N, 'glow', 1); call(N, 'mood', 'closed'); put(N); tween(0.12, k => call(A, 'fade', 1 - k)); white(A, 1);
     tween(0.75, k => call(N, 'scale', mix(from, 1, back(k)))); tween(0.95, k => { white(N, (1 - k) ** 1.5); call(N, 'glow', 1 - k); }); const up = N.up; tween(0.95, k => { N.up = up * (1 - k * k); }, () => { P.spray(D.puff, x, y + 0.05, z, 7, 1.1 + r, 0.5, { scale: 0.7 + r * 0.7, spread: r * 0.7 }); say('bounce', { vol: 0.26, pitch: 0.8 }); call(N, 'do', 'look', {}); call(N, 'mood', 'keen'); });
     P.dot(D.glow, x, y + h * 0.5, z, 0, 0, 0, 1.6 + h, 0, F.b); P.dot(D.star, x, y + h * 0.55, z, 0, 0, 0, 1.5 + h * 0.6, 0); for (let i = 0; i < 3; i++) P.dot(D.wave, x, y + 0.07, z, 0, 0, 0, 0.9 + r + i * 0.4, i * 0.14, i ? F.a : F.b);
@@ -113,7 +119,7 @@ export function createRise({ w, C = null, beasts, audio = null, cam = null, lang
   function let_go() { if (!stay) return; const o = stay; stay = null; try { beasts.free(o.N.B); } catch { /* gone already */ } o.N.B.root.parent?.remove(o.N.B.root); }
   function skip() { if (!on || !S || ending) return; ending = true; hud?.off(); queue.length = 0; if (!turned) { tweens.length = 0; turn(true); } else { call(N, 'scale', 1); white(N, 0); call(N, 'glow', 0); tweens.length = 0; N.up = 0; later(0.25, finish); } }
   function finish() {
-    if (!on) return; const f = done; done = null; on = false; run++; queue.length = tweens.length = 0; hud?.dispose(); hud = null; view?.glide?.(1.1); audio?.music?.(null);
+    if (!on) return; const f = done; done = null; on = false; run++; clean(); queue.length = tweens.length = 0; hud?.dispose(); hud = null; view?.glide?.(1.1); audio?.music?.(null);
     if (N && turned) { N.up = 0; white(N, 0); call(N, 'glow', 0); call(N, 'scale', 1); put(N); call(N, 'mood', 'calm'); }
     if (A) { A.up = 0; white(A, 0); call(A, 'glow', 0); call(A, 'mood', 'calm'); call(A, 'lookAt', null); if (S) put(A); if (A.own) { try { beasts.free(A.B); } catch { /* gone already */ } scene.remove(A.B.root); if (N) { stay = null; free(N); } } else if (N && turned && A.B.root.parent) { call(A, 'fade', 0); stay = { N, B: A.B, was: A.B.root.parent, t: LINGER }; care(); } else { call(A, 'fade', 1); free(N); } } else free(N);
     f?.();

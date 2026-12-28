@@ -1,0 +1,158 @@
+From e3362a661b3a303f4d2490b35d70841c9229177e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 15:27:34 +0000
+Subject: [PATCH] Pet: the animal waits for your hand
+
+The button vanished while you reached for it, because the animal walked off or
+began to play. It waits now while "Pet" is on the screen, is offered a little
+further out, and only when your hand can get there.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01S2rYGPx4abx56ddA5umV3r
+---
+ docs/AI-DEVELOPMENT-COORDINATION.md |  1 +
+ tests/sky/life.test.mjs             |  6 ++++++
+ web/sky/echo/pack.js                | 12 +++++++-----
+ web/sky/main.js                     | 11 +++++++----
+ 4 files changed, 21 insertions(+), 9 deletions(-)
+
+diff --git a/docs/AI-DEVELOPMENT-COORDINATION.md b/docs/AI-DEVELOPMENT-COORDINATION.md
+index f26dac6aa..ab450da17 100644
+--- a/docs/AI-DEVELOPMENT-COORDINATION.md
++++ b/docs/AI-DEVELOPMENT-COORDINATION.md
+@@ -16,6 +16,7 @@ One owner per part. Need a change in somebody else's part? A few lines are fine;
+ ## 2. What is really finished (update your own row)
+ | part | state on 23-12-2026 |
+ |---|---|
++| "Pet" under your thumb (Claude) | **ready, not live**. The button went away while you reached for it: the animal walked off or began to play. Now the one you may stroke waits (`pack.stay`), it is offered at 2.7 m instead of 2 m (they like to rest up to 2.5 m from you), and only when it stands about as high as you: from a step of 0.6 m the hand found no place and the tap did nothing. In the browser, by touch, low: 30 taps of 30 with one player, the first 13 of them still at 2 m, 3 of 3 with two. Not tried: a real phone |
+ | Six worlds, boat between them, 43 kinds of creatures, turn fights, temples, giants, book, wear, race, playing together | **live** |
+ | Claude, film of the snow quest | **being built** (`claude/w-battle`, not live). Version 3: 108 seconds, on the sea: a feather of light, ice over the water, a wave that freezes into the gate, the palace out of the sea at sunrise, then title and story; own stage and light (`film_sea.js`, `film_light.js`). Her new face is in; recording `docs/ice/film_v3.mp4`. See `docs/snow/FILM.md`. Not tried: a phone, the running game |
+ | English and Chinese (Claude) | **live** since 25-12. The game speaks English and Chinese, no Dutch. `art/sky/english/words.json` is the table, `art/sky/english.mjs` puts it in place and names every Dutch text it does not know, `tests/sky/english.test.mjs` fails when Dutch comes back. After joining: `node art/sky/english.mjs && node tests/echo/copy.mjs && node art/sky/files.mjs`. Ids and saves are unchanged. Looked at in Chromium as a phone (390x844, 844x390): main screen, book, a fight, gear, spells, controls, and arriving in all six worlds. Not tried: a real phone, two players, every dialogue on the screen. |
+diff --git a/tests/sky/life.test.mjs b/tests/sky/life.test.mjs
+index 8b4db1798..a82c46fc0 100644
+--- a/tests/sky/life.test.mjs
++++ b/tests/sky/life.test.mjs
+@@ -77,6 +77,12 @@ test('one of them points at what lies hidden, once', () => {
+   assert.ok(Math.hypot(o.b.x - f.x, o.b.z - f.z) < 7); S.nav.finds[0].gone = true; S.run(0.5); assert.equal(o.mode, ''); S.nav.finds[0].gone = false; S.run(8); assert.ok(!pack.list.some(q => q.mode === 'point'));
+ });
+ 
++test('while Pet is on your screen the one you may stroke waits for your hand; afterwards it goes its own way again', () => {
++  // measured the same way without waiting: at least one of the three walks off within a minute, or this says nothing
++  const off = wait => { const S = stage(), { me } = S, pack = createPack(S); S.parts.push(pack); pack.set(three); S.run(9); let gone = 0; for (const o of pack.list) { for (let i = 0; i < 40 && (pack.going(o.id) || o.B.busy); i++) S.run(0.25); const x = o.b.x, z = o.b.z; let far_ = 0; S.run(60, () => { if (wait) pack.stay(o.id); far_ = Math.max(far_, Math.hypot(o.b.x - x, o.b.z - z)); }); if (far_ > 0.35) gone++; } pack.dispose(); return gone; };
++  assert.ok(off(false) > 0, 'without waiting they walk about'); assert.equal(off(true), 0, 'it walked away under your thumb');
++});
++
+ test('in a battle somebody else may move them; afterwards they walk on from there', () => {
+   const S = stage(), { me } = S, pack = createPack(S); S.parts.push(pack); pack.set(three); S.run(3); pack.calm(true); S.run(1); const B = pack.at('a'); B.place(me.x + 4, me.y, me.z - 3, 1); S.run(0.5); assert.equal(B.root.position.x, me.x + 4, 'left alone'); pack.calm(false); S.run(DT); assert.ok(Math.hypot(B.root.position.x - me.x - 4, B.root.position.z - me.z + 3) < 0.4); S.run(6); assert.ok(far(pack.list[0], me) < 4);
+   pack.set([{ ...three[0], stage: 1 }, three[1]]); assert.equal(pack.at('a').stage, 1); assert.equal(pack.at('c'), null);
+diff --git a/web/sky/echo/pack.js b/web/sky/echo/pack.js
+index 78c91ac1c..6209b98df 100644
+--- a/web/sky/echo/pack.js
++++ b/web/sky/echo/pack.js
+@@ -9,6 +9,7 @@
+ //   pack.calm(on)             true while a battle, a song or a growing up runs: they stop and watch. Who takes a B from at() in
+ //                             that time may move it as it likes; afterwards it walks on from where it was left
+ //   pack.greet()              they are glad to see you
++//   pack.stay(id)             'Pet' is on your screen for this one: it waits where it is (said again ten times a second; not said, it goes on)
+ //   pack.at(id) -> B or null  pack.has(id)
+ // What is still hidden comes from lights.js (nav.finds). Nothing here is made anew while you walk.
+ import { createNav, actor, plan, drop, idle, gaze, feel, live, show, dice, clamp, wrap, TAU } from './nav.js';
+@@ -34,7 +35,7 @@ export function createPack({ W, C, w, beasts, me, say = null, person = false })
+   const at = i => i % CRUMBS, told = new Map(); // told: what they pointed at, and when
+   let T = 0, still = 0, speed = 0, face = 0, side = 1, quiet = false, tight = false, air = 0, talk = 6, nose = 1, hello = 0;
+   const sound = (o, kind, vol = 0.7) => tell(kind, { species: o.c.species, stage: o.c.stage || 0, x: o.b.x, y: o.b.y, z: o.b.z, vol });
+-  const dist = o => Math.hypot(o.b.x - me.x, o.b.z - me.z);
++  const waits = o => o.stay > T; const dist = o => Math.hypot(o.b.x - me.x, o.b.z - me.z);
+ 
+   // ------------------------------------------------------------ who walks with you
+   function set(list) {
+@@ -43,7 +44,7 @@ export function createPack({ W, C, w, beasts, me, say = null, person = false })
+       let o = pack.find(q => q.id === c.id);
+       if (o) { if ((o.c.stage || 0) !== (c.stage || 0) || o.c.hue !== c.hue) { o.c = c; if (o.B) swap(o); } o.c = c; o.n = i; return; }
+       beasts.load(c.species).catch(() => {});
+-      pack.push(actor({ id: c.id, c, n: i, B: null, b: null, role: ROLES[1], mode: '', mt: 0, next: 4 + R() * 4, think: 0, side: 1, lost: 0, tx: 0, tz: 0, way: '', px: 0, py: 0, pz: 0, taken: false, puff: 0, find: null, cam: 0, wait: 0 }));
++      pack.push(actor({ id: c.id, c, n: i, B: null, b: null, role: ROLES[1], mode: '', mt: 0, next: 4 + R() * 4, think: 0, side: 1, lost: 0, tx: 0, tz: 0, way: '', px: 0, py: 0, pz: 0, taken: false, stay: -1, puff: 0, find: null, cam: 0, wait: 0 }));
+     });
+     cast();
+   }
+@@ -128,7 +129,7 @@ export function createPack({ W, C, w, beasts, me, say = null, person = false })
+   function rest(o, d) { // you stand still: they come and stay with you
+     const b = o.b; if (!idle(o) || (o.next -= 0.15) > 0) return; const eye = me.y + 1.1;
+     const e = w.camera?.matrixWorld?.elements, back = e ? Math.atan2(e[12] - me.x, e[14] - me.z) : face + Math.PI;
+-    if (d > 3.1 || d < 0.9 + b.r || (b.x - me.x) * Math.sin(back) + (b.z - me.z) * Math.cos(back) > 0.75) { for (let i = 0; i < 5; i++) { // never between you and the camera
++    if (!waits(o) && (d > 3.1 || d < 0.9 + b.r || (b.x - me.x) * Math.sin(back) + (b.z - me.z) * Math.cos(back) > 0.75)) { for (let i = 0; i < 5; i++) { // never between you and the camera
+       const a = back + Math.PI + (o.role === ROLES[0] ? 0.5 : o.role === ROLES[1] ? -1.35 : 1.5) + (R() - 0.5) * 0.7, l = 1.5 + b.r + R() * 0.7, x = me.x + Math.sin(a) * l, z = me.z + Math.cos(a) * l; if (nav.free(x, me.y + 0.3, z, b.r, b) && Math.abs(nav.F - me.y) < 0.9 && nav.straight(b, x, z, 9)) { if (o.pose) plan(o, 'turn', x, 0, z, 0.2); plan(o, 'go', x, b.walk * 1.5, z); plan(o, 'turn', me.x, 0, me.z, 0.9); break; } } o.next = 0.8; return; }
+     const q = R(); if (o.pose === 'sleep') { o.next = 6; return; }
+     if (still > 26 && o.role !== ROLES[0] && q < 0.5) { plan(o, 'do', 'sleep', 3); o.next = 12; return; }
+@@ -143,13 +144,13 @@ export function createPack({ W, C, w, beasts, me, say = null, person = false })
+   }
+   // two of them meet and say hello
+   function chat() {
+-    const l = pack.filter(o => o.B && !o.mode && !o.puff && o.pose !== 'sleep' && dist(o) < 5); if (l.length < 2) return; const i = Math.floor(R() * l.length), a = l[i], b = l[(i + 1) % l.length], x = (a.b.x + b.b.x) / 2, z = (a.b.z + b.b.z) / 2, gap = Math.hypot(a.b.x - b.b.x, a.b.z - b.b.z); if (gap > 5) return;
++    const l = pack.filter(o => o.B && !waits(o) && !o.mode && !o.puff && o.pose !== 'sleep' && dist(o) < 5); if (l.length < 2) return; const i = Math.floor(R() * l.length), a = l[i], b = l[(i + 1) % l.length], x = (a.b.x + b.b.x) / 2, z = (a.b.z + b.b.z) / 2, gap = Math.hypot(a.b.x - b.b.x, a.b.z - b.b.z); if (gap > 5) return;
+     for (const [o, q] of [[a, b], [b, a]]) { drop(o); const g = o.b.r + 0.28, u = (o.b.x - x) / (gap || 1) * 2, v = (o.b.z - z) / (gap || 1) * 2, px = x + u * g, pz = z + v * g; o.next = 5 + R() * 3; if (gap > a.b.r + b.b.r + 0.7 && nav.straight(o.b, px, pz, 5)) { if (o.pose) plan(o, 'turn', px, 0, pz, 0.2); plan(o, 'go', px, o.b.walk * 1.2, pz); } plan(o, 'turn', q.b.x, 0, q.b.z, 0.9); gaze(o, q.b.x, q.b.y + q.b.h * 0.7, q.b.z, 4); plan(o, 'do', o === a ? 'call' : 'happy', 0); plan(o, 'run', p => { sound(p, 'happy', 0.5); if (p === a) charm.hearts((a.b.x + b.b.x) / 2, Math.max(a.b.y + a.b.h, b.b.y + b.b.h), (a.b.z + b.b.z) / 2, 3, 0.2); }); }
+   }
+   // something lies hidden near here: one of them stops, sniffs, and shows where
+   function smell() {
+     const L = nav.finds; if (!L || person) return; let best = null, m = NEAR; for (let i = 0; i < L.length; i++) { const q = L[i]; if (q.gone) continue; const f = q.f, d = Math.hypot(f.x - me.x, f.z - me.z); if (d < m && d > 3.2 && Math.abs(f.y - me.y) < 5 && T - (told.get(f.id) ?? -99) > 45) { m = d; best = q; } }
+-    if (!best) return; let who = null, k = 9; for (const o of pack) { if (!o.B || o.mode || o.puff || o.lost > 0.3 || dist(o) > 6) continue; const s = Math.hypot(o.b.x - best.f.x, o.b.z - best.f.z) - (o.role === ROLES[0] ? 2 : 0); if (s < k + 9 && (!who || s < k)) { k = s; who = o; } }
++    if (!best) return; let who = null, k = 9; for (const o of pack) { if (!o.B || waits(o) || o.mode || o.puff || o.lost > 0.3 || dist(o) > 6) continue; const s = Math.hypot(o.b.x - best.f.x, o.b.z - best.f.z) - (o.role === ROLES[0] ? 2 : 0); if (s < k + 9 && (!who || s < k)) { k = s; who = o; } }
+     if (!who) return; told.set(best.f.id, T); const o = who, f = best.f, b = o.b, go = Math.max(1.6, Math.min(m - 1.3, 5)); let ok = false; quit(o); o.mode = 'point'; o.mt = 11; o.find = best; feel(o, 'keen'); plan(o, 'do', 'look', 0.7); sound(o, 'notice', 0.8);
+     for (let i = 0; i < 3 && !ok; i++) { const l = go * (1 - i * 0.28), x = me.x + (f.x - me.x) / m * l, z = me.z + (f.z - me.z) / m * l; if (nav.free(x, me.y + 0.3, z, b.r, b) && nav.straight(b, x, z, 9)) { plan(o, 'go', x, b.walk * 2, z); ok = true; } }
+     plan(o, 'turn', f.x, 0, f.z, 0.9); plan(o, 'do', 'call', 0); plan(o, 'run', q => sound(q, 'call', 0.9));
+@@ -203,6 +204,7 @@ export function createPack({ W, C, w, beasts, me, say = null, person = false })
+     },
+     aside() { for (const o of pack) if (o.B && !o.taken && !o.puff) { quit(o); o.puff = 1; } }, // a fight begins: they go away in light and are back beside you when it is over (puff waits for calm(false))
+     ride(id) { const o = pack.find(q => q.id === id) || (id ? null : pack.find(q => q.ridden)); if (!o?.B || id && (quiet || o.taken || o.puff && !person)) return false; if (id) { o.puff = 0; o.B.glow?.(1); quit(o); nav.stop(o.b); o.ridden = o.taken = o.b.off = true; o.fade = o.want = 1; o.B.fade?.(1); o.B.root.visible = true; o.B.lookAt(null); return true; } o.ridden = o.taken = o.b.off = false; const p = o.B.root.position; nav.put(o.b, p.x, p.y, p.z, o.B.root.rotation.y); o.shown = -1; o.pose = o.mood = ''; o.px = p.x; o.py = p.y; o.pz = p.z; o.next = 3; return true; }, // it carries you (ride.js), or no more: then it walks on from there
++    stay(id) { const o = pack.find(q => q.id === id); if (o?.B) o.stay = T + 0.4; }, going(id) { const o = pack.find(q => q.id === id); return !!o && (!!o.puff || !!o.mode || o.b?.going || !!o.b?.J.on); }, // going: on its way somewhere, so not yet to be asked
+     at(id) { const o = pack.find(q => q.id === id); return o?.B || null; }, has: id => pack.some(o => o.id === id), get list() { return pack; }, nav, set tight(v) { tight = v; }, // tight: you are indoors
+     dispose() { for (const o of pack) free(o); for (const o of gone) free(o); pack.length = gone.length = 0; charm.dispose(); },
+   };
+diff --git a/web/sky/main.js b/web/sky/main.js
+index 6689ffe02..a4f9ffe0c 100644
+--- a/web/sky/main.js
++++ b/web/sky/main.js
+@@ -229,7 +229,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
+   });
+   // stroking (echo/touch.js): c is one of yours, or a wild one that lets you. What a heart is worth, only the server knows
+   const pet = (c, B, where) => show(async () => {
+-    (G.pets ||= {})[c.id] = real; const T = await need_('touch', './echo/touch.js', 'createTouch', TOUCH); if (!T || !B?.body) return; const r = await T.play({ B, id: c.species, stage: c.stage, temper: c.temper, hearts: c.hearts, hold: on => where === 'wild' && guard('wild', o => o.hold?.(c.id, on)) }); G.pets[c.id] = real; if (!r?.strokes || where === 'wild') return;
++    (G.pets ||= {})[c.id] = real; const T = await need_('touch', './echo/touch.js', 'createTouch', TOUCH); if (!T || !B?.body) return; const r = await T.play({ B, id: c.species, stage: c.stage, temper: c.temper, hearts: c.hearts, hold: on => where === 'wild' && guard('wild', o => o.hold?.(c.id, on)) }); G.pets[c.id] = r?.strokes ? real : -99; /* no hand on it: it may be asked again at once */ if (!r?.strokes || where === 'wild') return;
+     store.do('pet', { id: c.id }).then(a => { if (a.more) ui.say(t('hearts', { k: a.hearts }), { icon: 'heart' }); }).catch(() => {});
+   }, 75), TOUCH = { turn: a => { G.turn = a; }, nav: () => parts.wild?.nav || parts.pack?.nav, goal: () => lead() };
+   function feed(c) { if (store.state.bag.dumplings < 1) return ui.say(t('say.noFood'), { icon: 'dumpling' }); guard('home', o => o.feed(c.id)); audio.play?.('eat'); store.do('feed', { id: c.id, n: 1 }).then(a => ups(a.xp)).catch(refused); G.fed = c.id; }
+@@ -240,6 +240,8 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
+   // The one quiet button. It looks round ten times a second and offers the nearest thing.
+   let offer = null; const O = { d: 0 };
+   const put = (d, key, o) => { if (!offer || d < O.d) { O.d = d; offer = o; offer.key = key; } };
++  // 'Pet' only where your hand can get there (a step higher or lower and there is no place to stand: a tap did nothing). Once it is offered it stays a little longer than it came, so it never goes from under your thumb
++  const level = (B, k) => { const y = B?.root?.position.y; return y === undefined || Math.abs(y - p.y) < (/float|flyer|serpent/.test(BY_ID[k]?.rig || '') ? 1.6 : 0.4); }, asked = k => G.petKey === k;
+   const settled = () => G.armed ? (w.look.waiting || 0) < 3 || performance.now() - G.armed > 3000 : performance.now() - G.playAt > 60000 /* by the clock: on a slow phone the time of the game runs behind */; // a battle while the world is still being built was too much for a phone: the button waits those seconds
+   function look() {
+     offer = null; const s = store.state; if (!play() || ui.root.classList.contains('pz-on') || p.dead > 0 || G.leaving || parts.trials?.run || parts.snow?.asks) return ui.act(null); /* trials: no button in the way of a run */ const slow = Math.hypot(p.vx, p.vz) < 2.5, R = guard('resto', o => o.near), thing = (n, k) => ({ icon: n.icon || 'hand', label: n.label || t('do.wonder'), name: n.name, do: () => { if (!parts.resto?.busy && n.at !== null) face(n.at || n); n.use(); } });
+@@ -250,7 +252,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
+     if (!s.started) { for (const o of starters) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < 2.8 && o.off == null) { const sp = BY_ID[o.species]; put(d, 'start.' + o.species, { at: o, icon: 'friend', label: t('do.choose', { n: nameOf({ species: o.species, stage: 0 }, zh) }), color: FAMILIES[sp.family].color, name: t.of(FAMILIES[sp.family].name), do: () => choose(o) }); } }if (C.live) { const T = guard('travel', o => o.near); if (R) put(R.d ?? 1.2, 'resto.' + R.id, thing(R)); if (T) put(T.d ?? 1.2, 'travel.' + T.id, thing(T)); } }
+     else {
+       const her = guard('tales', o => o.near); // within reach of a hidden princess the button is for her, not for the animal beside you
+-      const n = parts.resto?.inside > 0.5 ? null : guard('wild', o => o.near); if (n?.wild && !n.wild.demon && !away.has(n.wild.id) && settled()) { const q = n.wild, name = nameOf(q, zh), color = FAMILIES[BY_ID[q.species].family].color, sub = t('level', { k: q.level }), still = guard('wild', o => o.list.get(q.id)?.glad), k = isFoe(q.species) || parts.combat?.mood?.(guard('wild', o => o.list.get(q.id))) === 'red' ? '' : n.d < 2.6 && G.still > (still ? 0.8 : 2.5) && (still || !shy(q)) && real - (G.pets?.[q.id] ?? -99) > 60 ? 'pet' : ''; if (k && !her) put(n.d - 0.6, 'wild.' + q.id + k, { at: n.B?.root.position, icon: 'hand', label: t('do.pet'), name, sub, color, do: () => pet(q, n.B, 'wild') }); }
++      const n = parts.resto?.inside > 0.5 ? null : guard('wild', o => o.near); if (n?.wild && !n.wild.demon && !away.has(n.wild.id) && settled()) { const q = n.wild, name = nameOf(q, zh), color = FAMILIES[BY_ID[q.species].family].color, sub = t('level', { k: q.level }), still = guard('wild', o => o.list.get(q.id)?.glad), k = isFoe(q.species) || parts.combat?.mood?.(guard('wild', o => o.list.get(q.id))) === 'red' ? '' : n.d < (asked('wild.' + q.id + 'pet') ? 3.2 : 2.6) && level(n.B, q.species) && G.still > (still ? 0.8 : 2.5) && (still || !shy(q)) && real - (G.pets?.[q.id] ?? -99) > 60 ? 'pet' : ''; if (k && !her) put(n.d - 0.6, 'wild.' + q.id + k, { at: n.B?.root.position, icon: 'hand', label: t('do.pet'), name, sub, color, do: () => pet(q, n.B, 'wild') }); }
+       const cr = guard('craft', o => o.near); if (cr) put(cr.d - 0.4, 'craft.' + cr.id, { icon: cr.icon, label: cr.label, name: cr.name, do: () => { if (cr.d > 0.5) face(cr); cr.use(); } }); // something to make a lantern of, or the bench
+       const hb = guard('habitat', o => o.near); if (hb) put(hb.d - 0.8, 'habitat.' + hb.id, { at: hb, icon: hb.icon, label: hb.label, name: hb.name, do: () => { face(hb); hb.use(); } }); // the home of a visitor: help, and it asks to come along
+       const sn = guard('snow', o => o.near); if (sn) put(sn.d + (sn.soft ? 2 : -2.6), 'snow.' + sn.id, { at: sn, icon: sn.icon, label: sn.label, name: sn.name, do: () => { face(sn); sn.use(); } }); // the girl in the cage, her snowman, the palace of ice
+@@ -268,10 +270,11 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
+       const tm = guard('temples', o => o.near); if (tm) put(tm.d - 0.3, 'temple.' + tm.id, { at: tm, icon: tm.icon, label: tm.label, name: tm.name, do: () => { face(tm); tm.use(); } }); // temples
+       if (C.areaAt?.(p.x, p.z)?.key === 'moon' && p.ground && !p.rail) put(6, 'home.camp', { icon: 'home', label: t('do.camp'), do: () => hop({ x: C.start.x, y: C.start.y, z: C.start.z, yaw: C.start.yaw }) }); // the isle far below: the way home is always there, whatever else is not
+       for (const c of C.stones || []) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < 3.4 && Math.abs(c.y - p.y) < 2) put(d, 'stone.' + c.id, { icon: 'ask', label: t('do.puzzle'), do: () => stoneAsk(c) }); }
+-      const h = guard('home', o => o.near); if (h?.creature && !her) { const c = s.creatures.find(q => q.id === h.creature.id) || h.creature, fresh = real - (G.pets?.[c.id] ?? -99) < 25, k = fresh && s.bag.dumplings > 0 && c.level < 30 ? 'feed' : 'pet'; put(h.d, 'home.' + c.id + k, { at: h.B?.root.position, icon: k === 'feed' ? 'dumpling' : 'hand', label: t('do.' + k), name: nameOf(c, zh), sub: t('level', { k: c.level }), do: () => (k === 'feed' ? feed(c) : pet(c, h.B, 'home')) }); }
+-      const up = offer ? -9 : 2; /* your friend beside you goes before waving at somebody */ if ((!offer || /^(village\.)?wave/.test(offer.key)) && slow && G.still > 1.2 && !guard('habitat', o => o.busy) && !parts.ride?.on) for (const i of s.team.walk) { const B = guard('pack', o => o.at(i)), c = B && s.creatures.find(q => q.id === i); if (!c || B.busy || real - (G.pets?.[i] ?? -99) < 40) continue; const b = B.root.position, d = Math.hypot(b.x - p.x, b.z - p.z); if (d < 2) put(d + up, 'pet.' + i, { at: b, icon: 'hand', label: t('do.pet'), name: nameOf(c, zh), do: () => pet(c, B, 'pack') }); }
++      const h = guard('home', o => o.near); if (h?.creature && !her) { const c = s.creatures.find(q => q.id === h.creature.id) || h.creature, fresh = real - (G.pets?.[c.id] ?? -99) < 25, k = fresh && s.bag.dumplings > 0 && c.level < 30 ? 'feed' : 'pet'; if (k === 'feed' || level(h.B, c.species)) put(h.d, 'home.' + c.id + k, { at: h.B?.root.position, icon: k === 'feed' ? 'dumpling' : 'hand', label: t('do.' + k), name: nameOf(c, zh), sub: t('level', { k: c.level }), do: () => (k === 'feed' ? feed(c) : pet(c, h.B, 'home')) }); }
++      const up = offer ? -9 : 2; /* your friend beside you goes before waving at somebody */ if ((!offer || /^(village\.)?wave/.test(offer.key)) && slow && G.still > 1.2 && !guard('habitat', o => o.busy) && !parts.ride?.on) for (const i of s.team.walk) { const B = guard('pack', o => o.at(i)), c = B && s.creatures.find(q => q.id === i); const mine = asked('pet.' + i); if (!c || !mine && (B.busy || guard('pack', o => o.going(i))) || real - (G.pets?.[i] ?? -99) < 40 || !level(B, c.species)) continue; const b = B.root.position, d = Math.hypot(b.x - p.x, b.z - p.z); if (d < (mine ? 3.3 : 2.7)) put(d + up, 'pet.' + i, { at: b, icon: 'hand', label: t('do.pet'), name: nameOf(c, zh), do: () => pet(c, B, 'pack') }); }
+     }
+     { const c = guard('carry', o => o.near); if (c) put(c.d - 2.7, 'carry.' + c.id, { at: c, icon: c.icon, label: c.label, name: c.name, do: () => { face(c); c.use(); } }); const q = offer?.key.startsWith('carry.') ? [guard('tales', o => o.near), guard('guest', o => o.near)].find(q => q && Math.hypot(q.x - c.x, q.z - c.z) < 0.6 && q.label === t('tl.talk')) : null; guard('carry', o => o.second(q ? { use: () => { face(q); q.use(); } } : null)); } // in your arms, or a word
++    G.petKey = /^pet\.|pet$/.test(offer?.key || '') ? offer.key : ''; if (offer?.key.startsWith('pet.')) guard('pack', o => o.stay(offer.key.slice(4))); // it waits for your hand
+     ui.act(offer?.key || null, offer);
+   }
+ 
+-- 
+2.43.0
+

@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), { open, visit } = require('./c
 (async () => {
   const was = {}; try { for (const m of fs.readFileSync(OUT, 'utf8').matchAll(/^ {2}(\w+): '(\w+)'/gm)) was[m[1]] = m[2]; } catch { /* the first time */ }
   for (const place of process.argv.length > 2 ? process.argv.slice(2) : LANDS) {
-    const G = await open({ place, wait: 4000, tier: 'medium' }) /* on low the shell holds only what the lens sees (echo/cells.js, carrier): whole stretches of the hedge were written down as a gap */; await visit(G.p, 1200); const T = await G.p.evaluate(() => { // the triangles, in metres around the middle of the turtle
+    const G = await open({ place, wait: 4000, tier: 'high' }) /* on low, and in the mountain on medium too, the shell holds only what the lens sees (echo/cells.js, carrier): whole stretches of the hedge were written down as a gap */; await visit(G.p, 1200); const T = await G.p.evaluate(() => { // the triangles, in metres around the middle of the turtle
       const t = __sky.C.turtle, l = []; __sky.w.scene.updateMatrixWorld(true); let g = null; __sky.w.scene.traverse(o => { if (o.name === 'lt_shell' && !g) g = o; });
       for (const m of g.children) { const a = m.geometry.attributes.position, I = m.geometry.index, E = m.matrixWorld.elements, n = I ? I.count : a.count; for (let i = 0; i < n; i += 3) { const q = []; for (let k = 0; k < 3; k++) { const j = I ? I.getX(i + k) : i + k, x = a.getX(j), y = a.getY(j), z = a.getZ(j); q.push(E[0] * x + E[4] * y + E[8] * z + E[12] - t.x, E[1] * x + E[5] * y + E[9] * z + E[13] - t.y, E[2] * x + E[6] * y + E[10] * z + E[14] - t.z); } if (Math.max(q[1], q[4], q[7]) > -6) l.push(q); } }
       return l; }); await G.close();

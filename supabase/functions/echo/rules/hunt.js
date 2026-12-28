@@ -210,7 +210,7 @@ async function settleOpen(x, h, held, close, { fresh, giantResult }) {
   const down = h.animals.filter(w => r.fallen.includes(w.id)), many = Math.max(asked.length, first.herd || 1) /* PACKS: each is worth its part of the whole pack, however many you took on */, lead = down.find(w => w.chief) ?? (asked.length > 2 ? leader(asked.map(id => h.animals.find(w => w.id === id))) : null);
   // PACKS: one reward a pack: the equipment comes with the last one of it, also when you needed two fights for that. Each of them falls once, so that happens once.
   const whole = !(first.herd > 1) || packIds(first).every(id => p.gone.includes(id) || J.gone.includes(id));
-  const main = down.includes(lead) ? lead : down[0], got = { shards: {}, stones: {} }; let learn = 0;
+  const main = down.includes(lead) ? lead : down[0], got = { stones: {} }; let learn = 0; // no food from a fight (treasures.js, FOOD)
   const as = w => (open.along === true ? { ...w, level: partOf(h.stats.level, w.level), elder: w.elder && w.level <= h.stats.level + PART.up } : w); // TOGETHER: your part was of your own level, and that is what it is worth
   for (const w of [main, ...down.filter(q => q !== main)]) if (w) {
     const a = as(w), share = w.demon ? w.pay : shareOf(many) * (w === lead ? 1.5 : 1), xp = w.demon ? worthOf({ level: a.level, mine: Math.min(h.stats.level, p.hero?.level || 1), share }) : fallenXP({ level: a.level, mine: h.stats.level, many, leads: w === lead }), plain = out.unchecked || w !== main || !whole;
@@ -218,9 +218,8 @@ async function settleOpen(x, h, held, close, { fresh, giantResult }) {
     together(out, q);
     out.fallen.push({ id: w.id, species: w.species, xp: q.heroXP });
     learn += (8 + a.level * 2) * share;
-    if (w.demon) { if (w !== main) p.hero.wins--; /* a crowd is one win */ else { got.shards[w.family] = 1; got.stones = leaves(x, w); } continue; } // in no book, and a whole crowd leaves as much as one animal
+    if (w.demon) { if (w !== main) p.hero.wins--; /* a crowd is one win */ else got.stones = leaves(x, w); continue; } // in no book, and a whole crowd leaves as much as one animal
     if (!BY_ID[w.species].foe) p.spar[w.species] = (p.spar[w.species] || 0) + 1;
-    got.shards[w.family] = (got.shards[w.family] || 0) + (a.elder ? 4 : 1);
     if (w === main) got.stones = leaves(x, w);
     x.star(w.species, 'seen', ...meetingStars(open.at));
   }
@@ -362,7 +361,7 @@ export async function endHunt(x, { wildFor, engine, fresh, giantResult }) {
       p.gone = fresh([...p.gone, w.id], now);
       if (!BY_ID[w.species].foe) p.spar[w.species] = (p.spar[w.species] || 0) + 1;
       x.part('gone', 'spar');
-      out.got = x.give({ shards: { [w.family]: w.elder ? 4 : 1 }, stones: leaves(x, w) });
+      out.got = x.give({ stones: leaves(x, w) });
     } else if (Object.hasOwn(VERSUS, boss)) out.got = x.give({ stones: leaves(x, { ...w, area: 'crags' }) });
     x.learn(out, x.p.team.walk.map(id => ({ id, n: 8 + w.level * 2 })));
   }
