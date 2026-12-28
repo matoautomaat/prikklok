@@ -56,3 +56,8 @@ test('wake: two in a boat with one oar each; one oar turns, two together go stra
   for (const n of [2, 3, 4]) for (let k = 0; k < 6; k++) { const a = whole(k * 91, n, [1, 1, 1, 1]); assert.deepEqual(a, whole(k * 91, n, [1, 1, 1, 1])); assert.ok(Math.min(...a.pts) > 8, a.pts.join()); }
   let won = 0; for (let k = 0; k < 60; k++) { const s = whole(k * 1237 + 5, 4, [1, 1, 1, 1]); assert.equal(s.pts[0], s.pts[1]); if (s.pts[0] > s.pts[2]) won++; } assert.ok(won > 16 && won < 44, `${won}`); const lazy = whole(4, 4, [0, 1, 1, 1]); assert.ok(lazy.pts[0] < lazy.pts[2], 'who never rows does not win');
 });
+test('a friend asks for a party game: only the party listens, the shell of the table games keeps out of it', async () => {
+  const { createRoom } = await import('../../web/sky/echo/games/room.js'), { PARTY } = await import('../../web/sky/echo/party/list.js'), { readFileSync } = await import('node:fs'), src = readFileSync(new URL('../../web/sky/echo/games/shell.js', import.meta.url), 'utf8'), own = /mine: (g => [^,]+),/.exec(src)?.[1]; assert.ok(own, 'the shell says which games are its own');
+  const mine = new Function('RULES', 'PARTY', 'return ' + own)({ memory: 1, four: 1, cards: 1 }, PARTY), ears = [], got = []; createRoom({ door: { me: 'b', list: () => [], send: () => true, hear: f => (ears.push(f), () => {}) }, now: () => 0, mine, on: { asked: o => got.push(o.g) } });
+  for (const g of [...Object.keys(PARTY), 'party', 'climb', 'four', 'cards']) ears[0]({ id: 'a', name: 'A' }, { k: 'ask', id: 'abcdefgh', to: 'b', g, v: 0 }); assert.deepEqual(got, ['four', 'cards']);
+});

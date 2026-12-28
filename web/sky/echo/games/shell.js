@@ -4,6 +4,7 @@
 import { icon } from '../../icons.js';
 import { CSS } from './style.js';
 import { GAMES, COURSES, NAMES, VIEWS, say as words } from './list.js';
+import { PARTY } from '../party/list.js';
 import { createRoom, SEATS } from './room.js';
 import { createTable, THINK } from './table.js';
 import { createNotes } from './sound.js';
@@ -26,7 +27,7 @@ export function createShell(X, { door = () => null, stamp = () => false, moved =
   // ---------------------------------------------------------------- friends
   function rooms() { // the door is there while "playing together" is on and somebody can hear us
     const d = door(); if (d === roomDoor) return room; room?.close(); room = null; roomDoor = d; if (!d) return null;
-    room = createRoom({ door: d, now: common, on: { asked, free: () => !!ended, gone: id => { if (chip?.id === id) drop(); }, no: () => menu(), late: () => { note(say('late')); if (wait) { wait = null; close(); } menu(); }, go: m => { wait = null; drop(); if (sheet) shut(); open({ game: m.g, v: m.v, gate: on?.game === m.g && on.v === m.v ? on.gate : null }, m); }, word } }); return room;
+    room = createRoom({ door: d, now: common, mine: g => !!RULES[g] && !PARTY[g], on: { asked, free: () => !!ended, gone: id => { if (chip?.id === id) drop(); }, no: () => menu(), late: () => { note(say('late')); if (wait) { wait = null; close(); } menu(); }, go: m => { wait = null; drop(); if (sheet) shut(); open({ game: m.g, v: m.v, gate: on?.game === m.g && on.v === m.v ? on.gate : null }, m); }, word } }); return room;
   }
   const drop = () => { chip?.e.remove(); chip = null; };
   function asked(o) { drop(); const e = el('gm-chip', `<span>${esc(say('asks', { n: o.name || '…', g: gameName(o.g) }))}</span><button data-yes>${say('join')}</button><button class="is-soft" data-no aria-label="${say('no')}">${icon('close')}</button>`), host = layer || ui.layer('gm-asks'); if (!layer) host.style.zIndex = 20; host.append(e); chip = { id: o.id, e: layer ? e : host }; X.audio?.play?.('pick'); e.onclick = q => { if (q.target.closest('[data-yes]')) { drop(); if (room.yes(o)) { if (!layer) make(o.g); wait = o; note(say('wait')); } else note(say('late')); } else if (q.target.closest('[data-no]')) { drop(); room.no(o); } }; }
