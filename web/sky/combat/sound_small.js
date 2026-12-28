@@ -8,7 +8,7 @@ export const SMALL = {
   19: { puff: ['cloud_puff'], step: ['cloud_step'], burst: ['cloud_storm'], wave: ['cloud_land'] },
   23: { draw: ['ring_draw'], ping: ['ring_ping_a', 'ring_ping_b'], off: ['ring_off'], shatter: ['ring_shatter'] },
   42: { call: ['swallow_call'], snap: ['swallow_bow_a', 'swallow_bow_b'], wings: ['swallow_wings'], tick: ['swallow_tick'] },
-  9: { cry: ['phoenix_cry'] }, 39: { gong: ['sun_gong'], roar: ['sun_flames'] }, 45: { bark: ['fox_yap_a', 'fox_yap_b'] }, 51: { whirl: ['jade_whirl'], turn: ['jade_snap_a', 'jade_snap_b'], low: ['jade_low'] }, 50: { clang: ['shield_clang_a', 'shield_clang_b'] }, 21: { thump: ['ram_thump_a', 'ram_thump_b'] },
+  9: { cry: ['phoenix_cry'] }, 39: { gong: ['sun_gong'], roar: ['sun_flames'] }, 45: { bark: ['fox_yap_a', 'fox_yap_b'] }, 51: { whirl: ['jade_whirl'], turn: ['jade_snap_a', 'jade_snap_b'], low: ['jade_low'], spirit: ['jade_spirit'] }, 50: { clang: ['shield_clang_a', 'shield_clang_b'] }, 21: { thump: ['ram_thump_a', 'ram_thump_b'] },
 };
 const turn = new Map();
 // has(name): is it there? -> { name, rate } or null

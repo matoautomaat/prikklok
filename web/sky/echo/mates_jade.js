@@ -1,4 +1,4 @@
-// WOLKENTUIN, playing together: the green dragon round a friend who whirls (51 Whirl), as the others see it: the very one he has himself (combat/jade_whirl.js), fetched when the first friend casts it.
+// WOLKENTUIN, playing together: the glimpse of the green dragon round a friend who whirls (51 Whirl), as the others see it: the very one he has himself (combat/jade_whirl.js), fetched when the first friend casts it.
 // At most MOST at a time (one on a small phone); whoever comes after that has the rings of mates_bright.js, which everybody keeps. Only a picture: nothing here touches a fight.
 //   const D = createJades(w, floor)     D.event(F, e, foe, ramp)     D.draw(dt, shown, low)     D.drop(F)   D.hide()   D.dispose()
 import { SPELLS } from './rules/spells.js';
@@ -10,7 +10,7 @@ export function createJades(w, floor = null) {
     const q = his(F); if (e.stage === 'wind' || e.stage === 'start') {
       load(); if (e.stage === 'wind') return; if (!make) { late = { F, e, foe, ramp, t: 0 }; return; } const o = q || all.find(q => !q.F) || (all.length < (few ? 1 : MOST) ? all[all.push({ J: make(w.scene), F: null }) - 1] : null); if (!o) return;
       o.F = F; o.t = S.wind / 60; o.ramp = ramp; o.J.begin({ reach: of(S.reach, e.rank), rank: e.rank || 1, face: foe && Number.isFinite(foe.x) ? Math.atan2(foe.x - F.x, foe.z - F.z) : e.yaw || 0 });
-    } else if (q && (e.stage === 'pulse' || e.stage === 'peak')) q.J.hit(e.n || 0); else if (e.stage === 'break' || e.stage === 'end') { if (late?.F === F) late = null; if (q) { q.t = null; q.J.off(); } }
+    } else if (q && (e.stage === 'pulse' || e.stage === 'peak')) q.J.hit(); else if (e.stage === 'break' || e.stage === 'end') { if (late?.F === F) late = null; if (q) { q.t = null; q.J.off(); } }
   }
   function draw(dt, shown, low) {
     few = low; if (late) { late.t += dt; const l = late; if (l.t > 1.3) late = null; else if (make) { late = null; event(l.F, l.e, l.foe, l.ramp); const q = his(l.F); if (q) q.t += l.t; } }

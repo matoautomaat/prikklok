@@ -16,7 +16,7 @@ Added by us, calculated: a soft deep blow under the bursts of fire and the landi
 | 9 the phoenix | `phoenix_cry` |
 | 39 the crown of suns | `sun_gong`, `sun_flames` |
 | 45 the fox of mist | `fox_yap_a`, `fox_yap_b` |
-| 51 the jade dragon that turns with you | `jade_whirl`, `jade_snap_a`, `jade_snap_b`, `jade_low` |
+| 51 the wind that turns with you, and the glimpse of the dragon in it | `jade_whirl`, `jade_snap_a`, `jade_snap_b`, `jade_spirit`, `jade_low` |
 | 50 the shield | `shield_clang_a`, `shield_clang_b` |
 | 21 the shoulder | `ram_thump_a`, `ram_thump_b` |
 
@@ -26,8 +26,8 @@ Added by us, calculated: a soft deep blow under the bursts of fire and the landi
 | arrow_by | `swallow_bow_a`, `swallow_bow_b` | saturdaysoundguy: ARCHERY flyby 2.wav | https://freesound.org/s/394181/ | CC0 1.0 (read in the licence list of the FSD50K dataset, page itself not opened) | whole clip, high-pass 30 Hz, 48 kHz 24 bit |
 | bonfire_hiss | `fire_charge` | surrey_film: Bonfire CU with hiss.aif | https://freesound.org/s/86342/ | CC0 1.0 (read in the licence list of the FSD50K dataset, page itself not opened) | whole clip, high-pass 30 Hz, 48 kHz 24 bit |
 | bowl_tibetan_long | `again_ready`, `fire_ready`, `ring_draw`, `ring_off`, `ring_ping_a`, `ring_ping_b` | dersinnsspace: Tibetan bowl_center hit.wav | https://freesound.org/s/421829/ | CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/) | cut 0-18.0 s; hp=100, nr=6 |
-| breath_out | `cloud_puff`, `cloud_step`, `jade_whirl`, `jade_snap_a`, `jade_snap_b`, `jade_low` | carroll27: 151920_carroll27_exhale_mono.aif | https://freesound.org/s/398944/ | CC0 1.0 (read in the licence list of the FSD50K dataset, page itself not opened) | whole clip, high-pass 30 Hz, 48 kHz 24 bit |
-| dog_growl_big_b | `jade_whirl`, `jade_low` | pnthr: Growling Beast | https://freesound.org/s/341178/ | CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/) | cut 5.0-10.1 s; hp=60, nr=6 |
+| breath_out | `cloud_puff`, `cloud_step`, `jade_snap_a`, `jade_snap_b`, `jade_spirit`, `jade_low` | carroll27: 151920_carroll27_exhale_mono.aif | https://freesound.org/s/398944/ | CC0 1.0 (read in the licence list of the FSD50K dataset, page itself not opened) | whole clip, high-pass 30 Hz, 48 kHz 24 bit |
+| dog_growl_big_b | `jade_spirit` | pnthr: Growling Beast | https://freesound.org/s/341178/ | CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/) | cut 5.0-10.1 s; hp=60, nr=6 |
 | burning_air | `fire_charge` | sergeeo: burning air | https://freesound.org/s/242721/ | CC0 1.0 (read in the licence list of the FSD50K dataset, page itself not opened) | whole clip, high-pass 30 Hz, 48 kHz 24 bit |
 | cloth_slide | `cloud_puff`, `ram_thump_a`, `ram_thump_b` | adcbicycle: 8.wav | https://freesound.org/s/13849/ | CC0 1.0 (read in the licence list of the FSD50K dataset, page itself not opened) | whole clip, high-pass 30 Hz, 48 kHz 24 bit |
 | elec_spark_chamber_snaps | `cloud_storm` | jiri.lindovsky (radio aporee): CERN, Geneva, Switzerland - Spark chamber in the CERN exposition | https://archive.org/details/aporee_18389_21355 | Public Domain Mark 1.0 (http://creativecommons.org/publicdomain/mark/1.0/) | cut 0.5-30.5 s, high-pass 900 Hz, fades, level to -1 dB peak, 48 kHz 24 bit |

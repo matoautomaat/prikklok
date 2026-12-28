@@ -67,7 +67,7 @@ export default { ids: [50, 51, 54], make(kit) {
   function whirl(act, t, thin) { // thin: the dragon is there (view_jade.js), then only the cut of what you hold
     const n = t / K; if (n < W.wind || n > W.busy - 6) { empty(sweep); return; }
     if (!kit.blade(grip, tip)) { kit.hand(tip, 'r'); } a.set(tip.x - kit.p.x, 0, tip.z - kit.p.z); const l = a.length() || 1, r = kit.reach51 || 2.6; a.multiplyScalar(max(1, r * .93 / l)); d.set(kit.p.x + a.x, tip.y, kit.p.z + a.z); put(sweep, d, kit.low ? 16 : 24);
-    const low = n > W.wind + W.turns * W.every - 4; if (!thin || low) kit.style(low ? 0x1eb464 : 0x3cc884, 0xf4fff0, thin ? .4 : .95, .4).ribbon('silk', sweep, sweep.length, u => (low ? .9 : .6) * (thin ? .5 : 1) * (1 - u * .75), u => (1 - u) ** .7);
+    const low = n > W.wind + W.turns * W.every - 4, grow = .4 + .6 * min(1, (n - W.wind) / 54); if (!thin || low) kit.style(low ? 0x1eb464 : 0x3cc884, 0xf4fff0, thin ? .4 : .95 * grow, .4).ribbon('silk', sweep, sweep.length, u => (low ? .9 : .6 * grow) * (thin ? .5 : 1) * (1 - u * .75), u => (1 - u) ** .7);
     if (!thin) kit.style(0x3cc884, 0xffffff, .85, .55).ribbon('line', sweep, sweep.length, u => .1 * (1 - u), u => 1 - u);
     const y = kit.ground(kit.p.x, kit.p.z, kit.p.y); kit.style(0x70d89a, 0xf4fff0, thin ? .3 : .5, .35).hoop('wave', kit.p.x, y, kit.p.z, r * .7, r, { times: 5, from: turns(t) * TAU });
     if (noise(kit.age * 53) > .55) { const q = kit.age * 9; kit.fly({ cell: 'grass', at: a.set(kit.p.x + sin(q) * r * .8, y + .1, kit.p.z + cos(q) * r * .8), v: b.set(cos(q) * 3, 2, -sin(q) * 3), life: .6, size: .16, to: .06, edge: 0x4a9a3a, core: 0xb8e078, add: .05, spin: 8, g: 4 }); }
