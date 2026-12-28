@@ -133,3 +133,10 @@ test('three at one pack, each heard one of them in a roundabout way: no circle o
     for (const k of 'abc') { assert.deepEqual(paid[k].sort(), [...ids].sort(), order + ': ' + k); assert.ok(ids.every(id => G.of(k).gone.includes(id)), order + ': ' + k); G[k].close(); }
   }
 });
+test('a friend fells one of the pack, only then you strike another one for the first time, and you walk off: the fallen one is paid; without that blow it is not', async () => {
+  for (const blow of [true, false]) {
+    const { G, a, b, A } = await two(3, { a: 60, b: 5 }), dead = d => d.F.enemies.filter(e => !(e.hp > 0)).map(e => e.id); strike(a, () => dead(a).length === 1); const [id] = dead(a);
+    b.heard(b.F.enemies.findIndex(e => e.id === id), id, A.hunt); rest(b, 3); assert.deepEqual(dead(b), [id]); assert.equal(b.struck.size, 0); if (blow) { strike(b, () => b.struck.size > 0); assert.equal(b.struck.size, 1); assert.deepEqual(dead(b), [id]); rest(b, 20); }
+    assert.equal(strike(a), 'win'); G.now += 90000; await a.finish(); const o = await b.broken(); assert.deepEqual((o.fallen || []).filter(f => f.xp > 0).map(f => f.id), blow ? [id] : []); G.a.close(); G.b.close();
+  }
+});
