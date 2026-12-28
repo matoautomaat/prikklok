@@ -27,6 +27,7 @@ export const BLOWS = {
   61: s => [[s.power, HEAVY], ...more(s.beats, s.each, { secondary: true }), [s.end, HEAVY]],
   64: s => [[s.power, HEAVY]],
   65: s => [[s.each, {}], ...more(s.beats - 1, s.each, { secondary: true }), [s.end, HEAVY]],
+  66: s => [[s.each, {}], ...more(s.beats - 1, s.each, { secondary: true }), [s.end, HEAVY]],
 };
 const KNEELS = new Set(['uninvited']); // she does not die: no film ends her, she sinks on her knees (view_giant_uninvited.js). With all arcs full the film still plays, and she lives on after it
 const great = e => !!e?.boss && !KNEELS.has(e.boss) && e.hp > 0 && !e.peaceful && !e.under && !(e.born > 0);
