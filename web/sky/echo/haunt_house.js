@@ -4,7 +4,7 @@
 //   H.zone, H.sees (Set of what is drawn), H.doors, H.put(name, zone) -> a loose thing, H.halo(...), H.puff(...), H.dispose()
 // The lamps are no real lamps: how open a spot lies, how much moon comes in and how much of the room's own lamps lie baked in the points (art/sky/haunt.py);
 // the lantern you carry is one point in the shader. Only the rooms you can see through open doors are drawn.
-import { createFront } from './before.js';
+import { createFront } from './before.js'; import { createThinner, request } from './thin.js';
 import { createCover } from './haunt_cover.js';
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
@@ -145,13 +145,14 @@ export async function createHouse({ w, look, C }) {
     many('gate', WOOD, [{ x: GATE.x, y: 0, z: GATE.z }], 'out'), many('fence', WOOD, FENCE.map(f => ({ ...f, y: 0, yaw: 0 })), 'out'), many('stonelamp', WOOD, STONES.map(([x, z], i) => ({ x, y: top(x, z), z, yaw: i * 1.7 })), 'out', 0.75), many('signpost', WOOD, [{ x: SIGN.x, y: 0, z: SIGN.z, yaw: SIGN.yaw }], 'out', 0.4)];
 
   // SPEED: a thousand triangles a tree, and most of the grove stands behind you: only the trees that may be in view. With a wide edge: the camera is that of the picture before
-  const grove = garden.slice(1, 3).map(o => { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); return { o, all: o.instanceMatrix.array.slice(), sum: -1, balls: Array.from({ length: o.count }, (_, i) => { o.getMatrixAt(i, M); return g.boundingSphere.clone().applyMatrix4(M); }) }; }), LENS = new THREE.Frustum();
+  const grove = garden.slice(1, 3).map(o => { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); return { o, all: o.instanceMatrix.array.slice(), sum: '', far: null, balls: Array.from({ length: o.count }, (_, i) => { o.getMatrixAt(i, M); return g.boundingSphere.clone().applyMatrix4(M); }) }; }), LENS = new THREE.Frustum();
+  // a tree further on has a simpler form of itself (thin.js, made beside the game): half the triangles, its bark moves less than two dots of a phone. Until that is there, and on a strong computer, every tree is whole
+  let forms = null; if (look.tier !== 'high') { forms = createThinner(); Promise.all(grove.map(async g => { const k = Math.cbrt(Math.abs(M.fromArray(g.all).determinant())), l = await forms.ask(request(g.o.geometry, [.15, .25], { scale: k })), f = l[0]; if (!f || !forms) return; const s = new THREE.BufferGeometry(); for (const a in g.o.geometry.attributes) s.setAttribute(a, g.o.geometry.attributes[a]); s.setIndex(new THREE.BufferAttribute(f.idx, 1)); s.boundingSphere = g.o.geometry.boundingSphere; const o = dress(new THREE.InstancedMesh(s, g.o.material, g.balls.length), 'out'); o.name = g.o.name + ' far'; o.count = 0; o.boundingSphere = g.o.boundingSphere; o.updateMatrix(); own.push(o, s); group.add(o); garden.push(o); g.far = o; g.sum = ''; })).finally(() => { forms?.dispose(); forms = null; }); }
   function thin(c) {
-    LENS.setFromProjectionMatrix(M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+    forms?.step([], .8); LENS.setFromProjectionMatrix(M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
     for (const g of grove) {
-      let sum = 1; for (let i = 0; i < g.balls.length; i++) { const b = g.balls[i], far = 2 + b.center.distanceTo(c.position) * .12 + b.radius; let on = 1; for (let k = 0; k < 5 && on; k++) if (LENS.planes[k].distanceToPoint(b.center) < -far) on = 0; sum = sum * 2 + on; }
-      if (sum === g.sum) continue; g.sum = sum; let n = 0; const A = g.o.instanceMatrix.array, l = g.balls.length; for (let i = 0; i < l; i++) if (Math.floor(sum / 2 ** (l - 1 - i)) % 2) { for (let k = 0; k < 16; k++) A[n * 16 + k] = g.all[i * 16 + k]; n++; }
-      g.o.count = n; g.o.instanceMatrix.needsUpdate = true;
+      let sum = ''; for (let i = 0; i < g.balls.length; i++) { const b = g.balls[i], d = b.center.distanceTo(c.position), far = 2 + d * .12 + b.radius; let on = 1; for (let k = 0; k < 5 && on; k++) if (LENS.planes[k].distanceToPoint(b.center) < -far) on = 0; if (on && g.far && d > (g.sum[i] === '2' ? 14 : 15)) on = 2; sum += on; }
+      if (sum === g.sum) continue; g.sum = sum; for (const [o, kind] of [[g.o, '1'], [g.far, '2']]) { if (!o) continue; let n = 0; const A = o.instanceMatrix.array; for (let i = 0; i < sum.length; i++) if (sum[i] === kind) { for (let k = 0; k < 16; k++) A[n * 16 + k] = g.all[i * 16 + k]; n++; } o.count = n; o.instanceMatrix.needsUpdate = true; }
     }
   }
 
@@ -192,6 +193,6 @@ export async function createHouse({ w, look, C }) {
   const STAR = STONES.map(([x, z]) => ({ x, y: top(x, z) + 1.04, z }));
   return { group, geo, info, cover, U, O, IN, LOOSE, OUT, doors: byId, list: doors, rooms, put, many, halos, WARMC, stones: STAR, top, get zone() { return zone; }, sees: SEES, warm: hall.warm, dim: hall.dim, set awake(v) { hall.awake = v; }, get awake() { return hall.awake || 0; }, update,
     puff(x, y, z, n = 5, c = [0.40, 0.48, 0.64], a = 0.26, r = 0.8) { for (let i = 0; i < n && puffs.length < 12; i++) puffs.push({ x, y, z, vx: (Math.random() - 0.5) * 0.9, vy: 0.15 + Math.random() * 0.4, vz: (Math.random() - 0.5) * 0.9, r: r * (0.7 + Math.random() * 0.6), a, c, t: 0, life: 1.4 + Math.random() }); },
-    dispose() { group.removeFromParent(); for (const d of doors) d.solid.away(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose?.(); map.dispose(); } };
+    dispose() { forms?.dispose(); forms = null; group.removeFromParent(); for (const d of doors) d.solid.away(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose?.(); map.dispose(); } };
 }
 export const SIGN = { x: 3.4, z: 26.2, yaw: 0.25 }; void CANDLES;

@@ -52,7 +52,7 @@ const w1 = new T.Vector3(), w2 = new T.Vector3(), w3 = new T.Vector3(), w4 = new
 const clips = {};
 const four = B => B.body?.form.rig.by.fr1 !== undefined;
 export function clipOf(B, e) {
-  const id = e.cue?.id;
+  const id = e.cue?.clip || e.cue?.id;
   if (id === 'snap') return snap;
   const mine = id && B.body?.form.acts?.['blow_' + id]; if (mine) return mine; // WICKS: the demons carry their own clips in echo/beasts/<id>.js
   if (id !== 'wick' && id !== 'ram') return ownClip(B, e);
