@@ -8,6 +8,7 @@ export const KIND_OF = {
   vonkel: 'bite', theepo: 'shot', porsela: 'claw', zijdra: 'shot', bambas: 'claw', mosso: 'claw', vliero: 'peck', tingel: 'shot', dakko: 'claw', geodor: 'butt',
   lumi: 'bite', inkra: 'bite', kwaki: 'butt', zegella: 'butt', lotil: 'bite', snippo: 'bite', trommo: 'slap', oeli: 'claw', sleet: 'peck', lampio: 'slap',
   wickimp: 'claw', wickblister: 'butt', wickcantor: 'shot', wickslag: 'butt', wicktoller: 'slap', wicklamp: 'shot', wickpurse: 'slap', wickwarden: 'butt', wicktwin: 'slap', wickkite: 'claw',
+  wickcrawl: 'claw', halberdier: 'butt', wickstilt: 'claw', // of the demon castle (rt_castle.js): the halberd is pushed at you, the other two claw
 };
 // n: how many events there were before this one had its turn
 export function show(F, e, n) {
