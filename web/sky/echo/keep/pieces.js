@@ -3,6 +3,7 @@
 //   const M = maker(); M.at(x, y, z, yaw); draw(M, item, R); M.done(lavaY) -> BufferGeometry (position, normal, color), M.fires -> [[x, y, z, size], ...]
 // A colour above 1 is light: look.js of this folder shines it (color - 1) without lamp or shadow. So stone, iron and light are one stroke.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
+import { DEN } from './pieces_den.js';
 import { course } from './pieces_course.js';
 import { TILES } from '../demon/tiles.js';
 const { PI, sin, cos, abs, min, max, hypot, round, floor, ceil, atan2, sqrt } = Math, TAU = PI * 2;
@@ -183,6 +184,7 @@ const DRAW = {
     M.box(INK.side, 0, 7.4, 0, 5.2, 2.6, 2.2); M.box(INK.edge, 0, 6.1, 0, 5.2, .22, 2.4); for (let i = -2; i < 3; i++) M.cone(INK.edge, i * 1.05, 9.3, 0, .26, 1.3, 4); for (const s of [-1, 1]) M.put(new THREE.ConeGeometry(.5, 1.7, 4), INK.low, s * 2.2, 5.6, .9, { rz: s * (PI / 2 + .9) }); mask(M, 0, 7.4, 1.3, 1.35); mask(M, 0, 7.4, -1.3, 1.35, PI); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) candle(M, R, s * (2.9 + i * .5), 0, 1.95 + R() * .5, .3 + R() * .8, .1); },
   leaf(M) { for (let i = 0; i < 9; i++) { const x = -2.4 + i * .6; M.box(INK.iron, x, 3.2, 0, .15, 5.7, .15); M.cone(INK.iron2, x, .2, 0, .13, .5, 4, { rx: PI }); } for (const y of [1, 2.4, 3.8, 5.2]) M.box(INK.iron2, 0, y, 0, 5.05, .17, .22); for (const x of [-1.2, 1.2]) for (const y of [2.4, 3.8]) M.box(LIT.dim, x, y, 0, .22, .22, .3, { rz: PI / 4 }); },
 };
+Object.assign(DRAW, DEN({ INK, LIT })); // where they come from (pieces_den.js)
 Object.assign(DRAW, course({ INK, LIT, slab, disc, crack })); // what turns, swings and comes and goes on the road
-export const LOOKS = Object.keys(DRAW).filter(k => !['leaf', 'tread', 'keepin', 'keepout'].includes(k)).map(k => 'kp_' + k).concat('kp_keep');
+export const LOOKS = Object.keys(DRAW).filter(k => !['leaf', 'denleaf', 'tread', 'keepin', 'keepout'].includes(k)).map(k => 'kp_' + k).concat('kp_keep');
 export function draw(M, o, R) { const f = DRAW[(o.look || '').replace(/^kp_/, '')]; if (!f) throw new Error('no such piece: ' + o.look); f(M, o, R); return M; }

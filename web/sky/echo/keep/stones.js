@@ -57,9 +57,9 @@ const DRESS = {
     if (W < 1.7) { const n = max(1, round(L * 2 / 5.1)), k = L * 2 / n / 5.1; for (let i = 0; i < n; i++) { const u = -L + (i + .5) * L * 2 / n; model(M, A, 'dk_bridge', { x: long ? 0 : u, z: long ? u : 0, ry: long ? PI / 2 : 0, k: [k, 1, W / 1.3], not: o.free }, A.few); } return; } const down = max(1.2, o.deep || 3); strips(M, TILES.ember, 1.45, -hz, hz, () => hx, R); under(M, square(hx, hz), h, R);
     for (let i = 0, k = max(1, round(L / 4)); i < k; i++) { const u = -L + (i + .5) * L * 2 / k, s = W * .62; const ring = (q, y) => square(long ? q : q * .6, long ? q * .6 : q, 9).map(([x, z]) => [x + (long ? 0 : u), y, z + (long ? u : 0)]); rock(M, [ring(s, -h * .6), ring(s * .86, -h - down * .4), ring(s * 1.3, -h - down)], TILES.basalt, 2.4, SIDE); }
     for (const s of [-1, 1]) for (let i = 0, n = max(1, round(L * 2 / 2.5)); i < n; i++) { const k = L / n, u = -L + (i * 2 + 1) * k; model(M, A, R() < .2 ? 'dk_edge_b' : 'dk_edge', long ? { x: s * W, z: u, ry: s * PI / 2, k: [k, .7, 1] } : { x: u, z: s * W, ry: s > 0 ? 0 : PI, k: [k, .7, 1] }, true); } },
-  gate(M, o, R, A) { model(M, A, 'kp_gate'); },
+  gate(M, o, R, A) { model(M, A, 'kp_gate', {}, A.few); },
   leaf(M, o, R, A) { model(M, A, 'kp_leaf'); },
-  keepout(M, o, R, A) { model(M, A, 'kp_keep', { k: 2, ink: 1.35 }); },
+  keepout(M, o, R, A) { model(M, A, 'kp_keep', { k: 2, ink: 1.35 }, o.far || A.low); },
   keepin(M, o, R, A) { // twelve bays round, one storey on the other; none where a door is (south below, north above)
     const own = !!A.has?.('dk_inner'); plain(M, { ...o, bare: own }, R); if (!own) return; const k = o.r / 14 * .99, H = 7.6; for (let j = 0; j * H < o.h - 3; j++) { const y = j * H, top = min(1, (o.h - y) / H); for (let i = 0; i < 12; i++) { if (i === 3 && y < 4.3 || i === 9 && y + H > 22.5 && y < 27.2) continue; model(M, A, (i + j * 2) % 6 === 1 ? 'dk_inner_b' : 'dk_inner', { y, ry: i / 12 * TAU, k: [k, top, k] }, A.few); } } },
   tower(M, o, R, A) { const [n, r, h] = o.r < 2.4 ? ['kp_tower_b', 2.2, 36] : o.r > 2.7 ? ['kp_tower_c', 2.8, 50] : ['kp_tower', 2.6, 44]; model(M, A, n, { k: [o.r * 2 / r, o.h * 2 / h, o.r * 2 / r], ry: floor(R() * 4) * PI / 2, ink: 1.3 }, A.few); }, // half size in the pack
@@ -69,6 +69,9 @@ const DRESS = {
   // the hammers of the road are axes here: as deep as the ball that hits (L + r), hardly wider; they swing in their own y and z
   hammer(M, o, R, A) { if (!A.has?.('dk_axe')) return plain(M, o, R); model(M, A, 'dk_axe', { ry: PI / 2, k: [.9, (o.L + o.r) / 5.6, 1] }); },
   gallows(M, o, R, A) { if (!A.has?.('dk_axe_frame')) return plain(M, o, R); const k = o.w / 3.25; model(M, A, 'dk_axe_frame', { y: o.h, k: [k, (o.h + .5) / 7.4, .95] }); for (const s of [-1, 1]) for (const z of [-1, 1]) M.beam('#3a3340', [s * o.w, -4.5, z * 1.1], [s * o.w, -.3, z * 1.1], .5); },
+  perch(M, o, R) { // the broken pillar they let themselves fall from: the same iron arm and ledge as in pieces_den.js
+    const d = o.deep || 5, ring = (q, y, wild = 0) => circle(q, 7).map(([x, z]) => [x, y - R() * wild, z]); rock(M, [ring(.62, 9.2, 2.2), ring(.66, 6.6), ring(.74, 5.05)], TILES.basalt, 2.4, SIDE); rock(M, [ring(.98, 5.05), ring(.98, 4.75)], TILES.plain, 1, RIM); rock(M, [ring(.76, 4.75), ring(.95, 0), ring(1.7, -d - .8)], TILES.basalt, 2.4, SIDE);
+    M.box('#2b2731', 0, 7.7, 2.2, .22, .22, 4.6); M.beam('#2b2731', [0, 5.9, .5], [0, 7.6, 3.2], .13); M.box('#4d4757', 0, 7.85, 3.9, 1.5, .14, 1.1); for (const s of [-1, 1]) M.beam('#3a3543', [s * .6, 7.8, 4.3], [s * .6, 5.9 - s * .5, 4.35], .07); },
   bearing(M, o, R, A) { if (!A.has?.('dk_roller_end')) return plain(M, o, R); const q = (k, y) => square(.55 * k, .8 * k, 9).map(([x, z]) => [x - .22, y, z]); model(M, A, 'dk_roller_end', { y: o.h }); rock(M, [q(1, o.h - 1.05), q(1.5, 0)], TILES.basalt, 2.4, SIDE); },
   spike(M, o, R, A) { const h = o.h || 8, [n, H] = h < 10.5 ? ['a', 8] : h < 17.5 ? ['b', 13] : ['c', 22], k = min(1.2, max(.85, h / H)); model(M, A, 'kp_spike_' + n, { ry: R() * TAU, k }, A.few); },
   brazier(M, o, R, A) { model(M, A, 'kp_brazier'); M.fire(0, 1.45, 0, .62); },

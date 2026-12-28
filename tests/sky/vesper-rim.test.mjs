@@ -35,8 +35,8 @@ test('decided: it lets you go, and you can walk off', () => {
   for (const won of [true, false]) {
     const { F, contact, advance, me, W } = begin(page); for (let i = 0; i < 200; i++) advance({ x: 1, z: 0 }); assert.ok(out(me) > -.01 && me.y > q.y - .1);
     if (won) { F.primary.hp = 1; for (let i = 0; i < 900 && !F.result; i++) { const e = F.primary, a = Math.atan2(e.x - me.x, e.z - me.z); e.hp = Math.min(e.hp, 1); advance({ x: Math.sin(a), z: Math.cos(a), aim: a, attack: i % 9 === 0 }); } } else { F.hero.hp = 1; stats.defense = 0; for (let i = 0; i < 6000 && !F.result; i++) { F.hero.hp = Math.min(F.hero.hp, 1); advance({}); } }
-    assert.equal(F.result, won ? 'win' : 'lose'); me.stun = 0; let off = false; for (let i = 0; i < 420; i++) { W.step({ me: { x: 1, z: 0 } }); contact({}); off ||= me.y < q.y - 5 || out(me) > .5; } // the fight is over: only the land counts. Looked at all the way: who fell is carried back to the edge, and may stand there again at the end
-    assert.ok(off, 'off it: ' + [won, me.x, me.y]);
+    assert.equal(F.result, won ? 'win' : 'lose'); me.stun = 0; let off = false; for (let i = 0; i < 420; i++) { W.step({ me: { x: 1, z: 0 } }); contact({}); off ||= me.y < q.y - 5 && out(me) > .5; } // the fight is over: only the land counts
+    assert.ok(off, /* at some moment past the edge and well under it: the wind of the land brings you up again, so where you are at the end says nothing */ 'off it: ' + [won, me.x, me.y]);
   }
 });
 test('only Vesper, only on his own court, only who has been on it, and nothing else about you changes', () => {

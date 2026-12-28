@@ -12,7 +12,7 @@ import { ALARM, LOOK, attend, senses, warn } from './notice.js'; // NOTICE
 export const REST = { lost: 60, won: 6, enter: 10, fled: 20, away: 6 }; // seconds without red ones. fled: the home you ran from; away: all the others, so you can breathe before the next pack comes
 const NOTICE = { ember: 5, crags: 5, moon: 5.4, crown: 5.4, rime: 5.4 }, ELSE = 4.6; // metres (the owner, 26-12: only when you come close)
 export const SIGN = .8, BEGIN = 3.2, LOST = { you: 9, home: 14, time: 4 };
-export const noticeOf = o => o.pose === 'sleep' ? 2.2 : NOTICE[o.wild.area] ?? ELSE;
+export const noticeOf = o => o.wild.statue ? 2.8 /* CASTLE: a statue, until you stand before it */ : o.pose === 'sleep' ? 2.2 : NOTICE[o.wild.area] ?? ELSE;
 export const paceOf = b => Math.max(2.6, Math.min(4.6, (b.run || 4) * .8));
 
 export function createAggro({ C, p, wilds, hero, sees, say = () => {}, lets = () => false }) {

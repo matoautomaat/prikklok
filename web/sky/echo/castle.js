@@ -231,7 +231,7 @@ function createStory(X) {
 // ------------------------------------------------------------ the story above, and beside it the race (race.js, race_look.js) and the cannon before the gate (cannon.js).
 // Each has its own button; while one of them has your hands the others wait. L.race and L.cannon are for the tests and for Samen spelen.
 export function createCastle(X) {
-  const N = createFoes(X); // the demon castle: who stands there
+  const N = createFoes(X, () => V.way?.K.stands); // the demon castle: who stands there
   const S = createStory(X), G = createGong(X, S.gaze && { gaze: s => S.gaze(s) }), K = createCannon(X), D = lastDoor(X, { F0: X.C.plan.F0, DZ: X.C.plan.DZ, relight: S.relight }, S.extra), V = demonGate(X), H = createRopeGuide(X, { say: (k, sec) => X.ui.say(X.t(k), { icon: 'rope', ms: sec * 1000 }) }), L = Object.defineProperties({}, Object.getOwnPropertyDescriptors(S)), get = o => { for (const k in o) Object.defineProperty(L, k, { get: o[k], configurable: true, enumerable: true }); };
   get({
     busy: () => S.busy || K.busy || (G.busy ? 'race' : ''), view: () => K.view || G.view || N.hall?.view /* VESPER: the great moment */ || S.view, games: () => G.games, wish: () => G.wish || (D.near || X.me.x < -58 /* DEMON: no knight out there */ ? null : S.wish), /* the little pointer to the knight behind you would lie over the button of the door */

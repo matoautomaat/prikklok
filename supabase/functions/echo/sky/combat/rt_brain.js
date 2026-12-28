@@ -194,6 +194,7 @@ const LOST = 9, APART = 7;
 export function away(F, input) {
   F.blind = F.enemies.some(e => e.hp && e.sees !== false) ? 0 : (F.blind || 0) + DT;
   if (F.blind > LOST && !F.primary.boss) return true; // a giant that cannot reach you behind its stones does not lose you: it steps back and comes again (rt_threats.js: anew). Only distance ends that
+  if (F.horde?.waiting && !F.enemies.some(e => e.hp > 0)) return false; // CASTLE: all have fallen, but more are on their way (rt_late.js)
   if (wild(F.primary)) return gone(F, wild(F.primary)); // WILDS
   if (hart(F.primary) || sker(F.primary)) return strayed(F); // BELLHART, SKERROK: four seconds outside its ground
   if (F.primary.boss) return dist(F.player, F.primary.yard || F.primary) > 24; // PERIL: from the middle of its place; a giant that runs one way while you jump the other did not end it

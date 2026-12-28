@@ -218,7 +218,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   }
   function ropes() { const l = S.vines = C.vines.filter(v => v !== C.cow?.chain); /* that one is of iron: echo/peak_road_look.js */ if (!l.length || !pieces.has('rope')) return; S.ropes = many('rope', l.length, { solid: true }); l.forEach((v, i) => S.ropes.set(i, matrix(v.x, v.y, v.z, 0, v.wide || 1, v.L / 6, v.wide || 1, v.ang(0)))); }
   function dangers() {
-    const l = C.hazards, bars = l.filter(h => h.kind === 'bar'), swings = l.filter(h => h.kind === 'swing' && !h.own && !h.cow /* drawn by its own place */), balls = l.filter(h => h.kind === 'ball'); let n = 0; for (const h of bars) n += h.arms;
+    const l = C.hazards, bars = l.filter(h => h.kind === 'bar'), swings = l.filter(h => h.kind === 'swing' && !h.own /* drawn by its own place */ && !h.cow), balls = l.filter(h => h.kind === 'ball'); let n = 0; for (const h of bars) n += h.arms;
     if (n && pieces.has('sweeper')) { const P = many('sweeper', n, { solid: true }); let i = 0; for (const h of bars) for (let a = 0; a < h.arms; a++) S.arms.push({ P, i: i++, h, a: a * TAU / h.arms }); }
     if (swings.length && pieces.has('ladle')) { const P = many('ladle', swings.length, { solid: true }); swings.forEach((h, i) => S.bowls.push({ P, i, h })); }
     if (balls.length) { const P = batch([{ geometry: spareBall(), material: look.toon({ kind: 'stone', color: '#B9AE98' }) }], balls.length, { solid: true }); S.balls = balls.map((h, i) => ({ P, i, h })); }
