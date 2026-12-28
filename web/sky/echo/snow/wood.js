@@ -20,8 +20,8 @@ export function createWood(K, R) {
   // she goes to her place as soon as she can: whoever lay in your arms stands on her feet a moment later
   function listens() { const f = F.e; if (calm && !meets && f.B && f.mode === 'follow' && !f.arms && !f.held && !f.bye && f.follow.state === 'follow') f.follow.hold({ ...LISTEN, y: me.y }, 5); }
   // you walk the last step to your place by yourself: nothing jumps
-  K.stand = (q, yaw) => { goal = { ...q, yaw, t: 1.2 }; }; K.back = () => { const c = X.cam; if (c?.now) c.yaw = c.now.yaw; c?.glide?.(.9); }; K.busy = () => !!S?.on;
-  function step(dt) { const p = X.p; if (!goal || !p) return; const dx = goal.x - p.x, dz = goal.z - p.z, d = hypot(dx, dz); if ((goal.t -= dt) < 0 || d < .06) { p.vx = p.vz = 0; p.yaw = goal.yaw; goal = null; return; } const v = min(d / dt, 3.4) * dt; if (d > 4.5) { goal = null; return; } p.x += dx / d * v; p.z += dz / d * v; p.px = p.x; p.pz = p.z; }
+  K.stand = (q, yaw) => { goal = { ...q, yaw, t: 2.4 }; }; /* from every side where the song is offered: who stayed behind stood behind the lens */ K.back = () => { const c = X.cam; if (c?.now) c.yaw = c.now.yaw; c?.glide?.(.9); }; K.busy = () => !!S?.on;
+  function step(dt) { const p = X.p; if (!goal || !p) return; const dx = goal.x - p.x, dz = goal.z - p.z, d = hypot(dx, dz); if ((goal.t -= dt) < 0 || d < .06) { p.vx = p.vz = 0; p.yaw = goal.yaw; goal = null; return; } const v = min(d / dt, 3.4) * dt; if (d > 7.5) { goal = null; return; } p.x += dx / d * v; p.z += dz / d * v; p.px = p.x; p.pz = p.z; }
   // ------------------------------------------------------------ with a friend: every stone he touches sounds here too, and yours there. Who has the quest gets Tuantuan
   function link() { const d = X.parts?.friends?.play || null; if (d === door) return; off?.(); off = null; door = d; if (d) off = d.hear((P, m) => { if (dead || m?.k !== 'y' || m.id !== ID || hypot(me.x - STAND[0], me.z - STAND[1]) > 46) return; guest = { n: m.n, r: m.r, T }; if (S) S.hear(m); }); }
   const tell = m => door?.send({ k: 'y', id: ID, ...m });
@@ -35,7 +35,7 @@ export function createWood(K, R) {
     const f = F.b, e = F.e, q = { x: HE[0], y: me.y, z: HE[1], yaw: 0 }; f.held = false; R.put(f, 'follow', q); f.follow.start(q); f.follow.hold(q); X.feel?.tick?.(20);
     if (K.state().e === 1 && e.B && e.mode === 'follow') {
       meets = true; e.held = false; const z = STAND[1] - .75, x = STAND[0] + .45; e.B.lookAt?.(HE[0], me.y + .6, HE[1]); e.B.P?.play?.('cheer', { once: true }); await nap(.7); if (dead) return; const a = { x: x + .33, y: me.y, z }, c = { x: x - .33, y: me.y, z }; teachHug(); e.follow.hold({ ...a, look: c }, 4.4); f.follow.hold({ ...c, look: a }, 5.5); // side by side for the lens
-      for (let i = 0; i < 40 && !dead && e.follow.b && f.follow.b && hypot(e.follow.b.x - f.follow.b.x, e.follow.b.z - f.follow.b.z) > .8; i++) await nap(.1); await nap(.25); if (dead || !e.B || !f.B) return; e.B.lookAt?.(null); e.B.P?.play?.('hug', { once: true }); f.B.do?.('happy'); f.B.voice?.('happy'); K.w.fx?.burst?.('petals', x, me.y + 1.1, z, { n: 6 });
+      for (let i = 0; i < 40 && !dead && e.follow.b && f.follow.b && hypot(e.follow.b.x - f.follow.b.x, e.follow.b.z - f.follow.b.z) > .8 && (i < 6 || e.follow.b.going || f.follow.b.going); i++) await nap(.1); await nap(.25); if (dead || !e.B || !f.B) return; e.B.lookAt?.(null); e.B.P?.play?.('hug', { once: true }); f.B.do?.('happy'); f.B.voice?.('happy'); K.w.fx?.burst?.('petals', x, me.y + 1.1, z, { n: 6 });
       R.tell(s.n + '.both'); await Promise.all([K.say(e.B, 'both_1'), nap(3.8)]); if (dead) return; meets = false; if (e.B && e.follow.b) e.follow.start(); if (f.B && f.follow.b) f.follow.start(); return;
     }
     f.B.offer?.('feather'); await K.say(f.B, 'pal_lead'); if (!dead && f.B && f.follow.b) f.follow.start();
@@ -45,7 +45,7 @@ export function createWood(K, R) {
     const f = F.b; if (s.b !== 1 || s.e === 1 || f.mode !== 'follow' || !f.B || f.held || f.bye) { guide = null; return; } if (hypot(me.x - STAND[0], me.z - STAND[1]) > 95 && !guide) return; guide ||= createGuide(me, f.follow, WAYS.isles); if (guide.update(dt)) { f.B.do?.('wave'); f.B.voice?.('hello'); K.say(f.B, s.e === 2 ? 'pal_ship' : 'pal_feather'); }
   }
   return {
-    get on() { return !!S?.on || meets; }, get view() { return S?.view || (meets && S ? S.sees() : null); }, get stones() { return S; }, get guide() { return guide; },
+    get on() { return !!S?.on || meets; }, get still() { return !!S && hypot(me.x - STAND[0], me.z - STAND[1]) < 5; }, /* here the lens does not turn by itself to who stands beside you: it would look into the wood, with a stone right before it (120 draws instead of 85) */ get view() { return S?.view || (meets && S ? S.sees() : null); }, get stones() { return S; }, get guide() { return guide; },
     update(s, dt, still) {
       T += dt; link(); step(dt); const d = min(...L.map(away), away(PLACES.stones)), up = R.stands(s), mine = s.b === 0 && !up, f = F.b, hear = guest && T - guest.T < KEEP ? guest : null;
       const trail = R.part('trail', mine && R.hold(d, 46, 'trail')); S = R.part('stones', (mine || busy || hear || S?.broken > 0) && !(up && !busy) && R.hold(away(PLACES.stones), 46, 'stones')); if (still && S?.on) S.stop(); quiet(!!S?.on || meets); listens();
