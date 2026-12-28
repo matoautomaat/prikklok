@@ -94,7 +94,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   // around you (armed.js) or because something peaceful to do here needs the room.
   let asked = 0, glass = 0, glassFor = 0;
   function explore(on, n, calm = !n && root.classList.contains('has-act'), pause = 0, door = false) { // door: you stand before one, its button is there: no line over it
-    journey.hidden = !on; diamond.size(cw, ch); diamond.hold(ITEMS[store.state.hero?.gear?.weapon]?.family); diamond.rest(on, calm, pause);
+    if (journey.hidden === !!on) journey.hidden = !on; diamond.size(cw, ch); diamond.hold(ITEMS[store.state.hero?.gear?.weapon]?.family); diamond.rest(on, calm, pause);
     put(root, 'rt-near', !!(on && n));
     const now = performance.now(), dt = Math.min(.25, (now - asked) / 1000); asked = now;
     hints.open(on && !!n && !door, dt);

@@ -43,6 +43,7 @@ import { createKept } from './kept_blow.js'; // GIANT
 import { createSeen, createSteady } from './seen_first.js'; // SEEN
 import { createAlongside } from './along.js'; // TOGETHER
 import { createTogether } from './won_together.js'; // TOGETHER
+import { createWatch, FALLS, lineOf } from './watch.js'; // WATCH
 import { COVER, giantLens } from './view_giant_cam.js'; // GIANT
 import { createScene, worth } from './scene.js';
 import { createFinale } from './finale.js'; // FINALE
@@ -117,7 +118,7 @@ export function createHunt(context) {
     owed = true;
     answer.then(a => { if (disposed) return; if (a.how === 'old') line.renew(); tell({ answer: a }); }, e => { if (disposed || e?.code === 'kept') return; if (e?.code === 'old') line.renew(); tell({ code: e?.code || 'refused' }); });
   }
-  const blocked = () => pause.open || !available() || active || !!rise?.on || finale.on /* a giant does not rise behind the film of a friend */;
+  const blocked = () => pause.open || watch_.on || !available() || active || !!rise?.on || finale.on /* a giant does not rise behind the film of a friend */;
   const angry = () => { for (const o of parts.wild?.list.values() || []) if (o.anger) return true; return false; }; // GROW
   const fighting = () => active ? F : null; // not a swing in the air and not the moment after the last blow
   // BAG: your things, your skills and the settings are pages of the book. In a fight only a small sheet lies over the field.
@@ -163,8 +164,9 @@ export function createHunt(context) {
   const free = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.held && !o.anger && !o.alarm?.till) && o.fade >= .45 && !(o.come > 0);
   const wilds = () => parts.wild, team = () => (store.state.team?.walk || []).map(id => store.state.creatures?.find(c => c.id === id)).filter(Boolean);
   const strength = () => JSON.stringify([options.stats, team().map(c => [c.id, c.level])]);
-  const tickets = createTickets({ store, land, map: C.seed, me: () => power, old: () => line.renew(), often: ids => !!parts.resto?.changes?.(ids) && beside.beside() });
+  const tickets = createTickets({ store, land, map: C.seed, me: () => power, old: () => line.renew(), often: ids => !!parts.resto?.changes?.(ids) && beside.beside(), over: id => watch_.over(id), told: (id, n = FALLS) => watch_.told(id, n) });
   const joint = createTogether({ friends: () => parts.friends }); // TOGETHER: who beats it beats it for everybody (won_together.js)
+  const watch_ = createWatch({ root, zh, C, cam, me, friends: () => parts.friends, tickets, joint, spot: id => lair?.all.find(g => g.id === id)?.at, own: () => (active || rise?.on) && (open?.giant?.id || rise?.at?.id) || null, talk: (s, icon) => ui.say(s, { icon }), sound: () => audio.play?.('pick') }); // WATCH: who fell twice beside friends sees how they go on (watch.js)
   // The service did not find the win of a friend: what you did yourself is paid, and the animal stands there again
   function denied(a) { if (!a?.refused?.length) return; joint.refused(a.refused); for (const id of a.refused) { parts.wild?.again?.(id); parts.friends?.foes?.again?.(id); } if (!disposed) ui.say(word('That win did not arrive. The creature is still there', '这次胜利没有送达，它还在原地'), { icon: 'paw' }); }
   const beside = createAlongside({ p, wilds, friends: () => parts.friends, tickets, now: () => store.now(), floor }); // TOGETHER: along.js
@@ -175,7 +177,7 @@ export function createHunt(context) {
   const packs = createPackSigns({ C, w, root }); // PACKS
   const moods = createMoods({ root, w, word, name: q => hud.name(q) });
   // GIANT: the five of the dark mountain, in their own lair (lair.js)
-  const lair = C.guards?.some(g => g.giant) && land !== 'isles' ? createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees: visible, reach: () => DRAW[options.stats.family] || WEAPON, friend: (r, id) => parts.friends?.foes?.hit?.(p, r, 'giant')?.q.id === id, clock: () => store.now(), enters, stands: g => parts.resto?.stands?.(g.id, g.team[0][1]) ?? g.team[0][1] }) : null; // STORY FORM
+  const lair = C.guards?.some(g => g.giant) && land !== 'isles' ? createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees: visible, reach: () => DRAW[options.stats.family] || WEAPON, out: id => watch_.must(id), friend: (r, id) => parts.friends?.foes?.hit?.(p, r, 'giant')?.q.id === id, clock: () => store.now(), enters, stands: g => parts.resto?.stands?.(g.id, g.team[0][1]) ?? g.team[0][1] }) : null; // STORY FORM
   // The weapon button is only there with something to fight around you (armed.js).
   const racing = () => !!parts.resto?.race?.along; // the race to the castle with a friend (echo/race_mates.js): the big button jumps, and nobody attacks you
   const armed = createArmed({ p, list: () => racing() ? [] : parts.wild?.list.values() || [], free: o => free(o) && !lets(o), hot: o => wants(o, aggro.mood(o)), straw: d => racing() ? null : yard?.near(p, d), giant: () => { if (racing()) return null; const n = lair?.near(); return n ? { d: n.d, tame: lair.bowed(n.g), hot: lair.mood(n.g.id) === 'red' } : beside.near(); } });
@@ -244,7 +246,7 @@ export function createHunt(context) {
   }
   // GIANT: it saw you, or your blow reached it. The body is the one that stood there; nothing is loaded and nobody waits.
   function rouse({ g }, mine) {
-    if (active || disposed || !p.ground) return false;
+    if (active || disposed || !p.ground || watch_.must(g.id)) return false;
     const ticket = lair.ticket(g); if (!ticket) return false;
     settle(true);
     try { duel = beginOpen(store, { C, W: context.W, player: p, ticket, animals: [{ id: g.id, ...g.at }], startled: false, at: moment(ticket) }); }
@@ -262,8 +264,8 @@ export function createHunt(context) {
   let fallen = null; const shape = createShape(), thinner = dt => { const B = fallen, to = thinBody(shape.balls(B), w.camera.position, p); if (B.body && Math.abs(to - B.veil) > .01) B.fade(to < B.veil ? to : Math.min(to, B.veil + dt * 3)); }; // beaten, and the service still has to answer: the lens is never inside what lies there (giant_shape.js)
   // GIANT: it is over. Whoever has bowed or won stays where it is; the land takes its body back and shows what came of it.
   async function giantOver(result) {
-    const B = result === 'lose' && joint.beside(duel, F); // you fell, and friends still fight it: do they win, then so do you
-    const mine = duel, g = open.giant, free = timeUp({ F, own: own === F, name: hud.name }) || gotAway({ F, own: own === F }) && awayLine(F), before = hero().level, answer = result === 'escape' || B ? null : mine.finish(); if (B) { const q = mine.finish(B); settleLater(q); q.then(a => { if (a?.won && !disposed && !active) { lair.rest(8); parts.resto?.lair?.won(g.id, a); } }, () => {}); } else if (!answer) mine.keep?.(); // CARRY
+    const B = result === 'lose' && joint.beside(duel, F), W = result === 'lose' ? watch_.fell(open.giant.id) : null, lost = W?.n < FALLS ? lineOf('once', zh) : t('lost'); // you fell, and friends still fight it: do they win, then so do you. WATCH: once more, and after that you watch
+    const down_ = F /* WATCH */, mine = duel, g = open.giant, free = timeUp({ F, own: own === F, name: hud.name }) || gotAway({ F, own: own === F }) && awayLine(F), before = hero().level, answer = result === 'escape' || B ? null : mine.finish(null, W?.by); if (B) { const q = mine.finish(B, W?.by); settleLater(q); q.then(a => { if (a?.won && !disposed && !active) { lair.rest(8); parts.resto?.lair?.won(g.id, a); } }, () => {}); } else if (!answer) mine.keep?.(); // CARRY
     ending = true; controller.reset();
     if (result === 'win') { audio.play('finish', { vol: .7 }); pay(answer, hud.name(F.primary), before); await wait(4300); } else if (result === 'lose') await wait(650);
     while (finale.on && !disposed) await wait(100); // FINALE: who lies on the ground sees the film of a friend to its end
@@ -271,11 +273,12 @@ export function createHunt(context) {
     if (result === 'lose') { ui.cloud(true, true); root.classList.add('rt-gone'); await wait(240); if (disposed || duel !== mine) return; }
     if (result === 'win') fallen = models.get(g.id) || null; leave(result); settle(true); lair.rest(result === 'win' ? 8 : 3); if (result === 'win') lair.won(g.id);
     if (result === 'lose') { parts.resto.lair.back(g.id); restore(); ui.cloud(false, true); } // SCREEN: the thumb that still walks goes on walking
-    if (!answer) { if (!B) parts.resto.lair.back(g.id); if (free) ui.say(word(...free), { icon: 'paw' }); else if (B) ui.say(t('lost'), { icon: 'heart' }); return; }
-    const a = await Promise.race([answer, wait(20000).then(() => null)]) /* TOGETHER: the fight of a friend can be long on its way: then the card comes later */.catch(e => { if (result === 'lose' && e?.code !== 'kept') tell({ code: e?.code || 'refused' }); else if (e?.code === 'kept') owed = true; return null; });
+    if (result === 'win') watch_.won(g.id); const out = !!W && watch_.begin(g.id, down_); // WATCH
+    if (!answer) { if (!B) parts.resto.lair.back(g.id); if (free) ui.say(word(...free), { icon: 'paw' }); else if (B && !out) ui.say(lost, { icon: 'heart', ms: W ? 5200 : undefined }); return; }
+    if (W && !out) ui.say(lost, { icon: 'heart', ms: 5200 }); const a = await Promise.race([answer, wait(20000).then(() => null)]) /* TOGETHER: the fight of a friend can be long on its way: then the card comes later */.catch(e => { if (result === 'lose' && e?.code !== 'kept') tell({ code: e?.code || 'refused' }); else if (e?.code === 'kept') owed = true; return null; });
     if (disposed) return;
     if (a?.how === 'old') line.renew();
-    fallen = null; if (result === 'win') parts.resto.lair.won(g.id, a && a.won ? a : null); else ui.say(a?.hint ? t.of(a.hint) : t('lost'), { icon: a?.hint ? 'lantern' : 'heart', ms: a?.hint ? 6500 : undefined });
+    fallen = null; if (result === 'win') parts.resto.lair.won(g.id, a && a.won ? a : null); else if (!W) ui.say(a?.hint ? t.of(a.hint) : t('lost'), { icon: a?.hint ? 'lantern' : 'heart', ms: a?.hint ? 6500 : undefined });
   }
   // HANDS: the straw figure begins and ends like any fight in the open, but nothing is asked of the service or written down.
   function exercise() {
@@ -427,8 +430,8 @@ export function createHunt(context) {
     if (settled()) warm(first); // the ticket is only a few words; the pictures wait until the world is there
   }
   // TOGETHER: a friend fights this giant, and you may join (echo/mates_pack.js): your own ticket, your own part.
-  const joining = () => { if (active || disposed || !lair || !p.ground || blocked() || !settled()) return null; const n = lair.near(true); return n && n.d < 15 && !lair.turns(n.g.id) && !parts.resto?.lair?.body(n.g.id) && lair.ticket(n.g) ? n : null; };
-  const join = () => { const n = !blocked() && joining(); return n ? rouse(n, false) : false; };
+  const joining = () => { if (active || disposed || !lair || !p.ground || blocked() || !settled()) return null; { const id = lair.about(); if (watch_.sign(id)) return { g: lair.all.find(g => g.id === id), watch: true }; } const n = lair.near(true); return n && n.d < 15 && !lair.turns(n.g.id) && !parts.resto?.lair?.body(n.g.id) && lair.ticket(n.g) ? n : null; };
+  const join = () => { const n = !blocked() && joining(); return n?.watch ? watch_.begin(n.g.id) : n ? rouse(n, false) : false; };
   const warmed = new Set(); let spare = null;
   function warm(o) {
     const kind = o.wild.species;
@@ -606,6 +609,7 @@ export function createHunt(context) {
     if (!F || ending) return;
     next = controller.read();
     if (F.primary?.tide) dry = performance.now(); // SKERROK: who waits on a dry rock for the wave to pass is there
+    if (F.frame < 2) dry = performance.now() + 5000; // who watched a giant come in had both hands still for as long: ten seconds from the first blow on
     if (open && idle() > IDLE && !controller.holding && performance.now() - dry > 5000) next.escape = true; // nobody is holding the phone: they go home, nothing lost
     heading(cam.now?.yaw ?? cam.yaw, r.x, r.z, direction);
     const scale = Math.max(1, Math.hypot(direction.x, direction.z));
@@ -704,6 +708,7 @@ export function createHunt(context) {
   const away = new Map(), shown = id => { away.get(id).visible = true; away.delete(id); };
   function aside() { cam.hidden = film.hidden; cam.stage = film.stage; for (const id of away.keys()) if (!film.hidden.has(id)) shown(id); for (const id of film.hidden) { const r = models.get(id)?.root; if (r) { r.visible = false; away.set(id, r); } } }
   function frame(dt, a, L) {
+    if (lair) { watch_.step(dt, lair.about()); if (watch_.on) { fought = { id: watch_.on, at: performance.now() }; if (!finale.on) watch_.frame(dt, L); } } // WATCH
     if (fallen) thinner(dt);
     cooldown = Math.max(0, cooldown - dt); rolled = Math.max(0, rolled - dt);
     // HANDS: a fight costs strokes: on a phone what stands further off takes its light form sooner as long as it lasts.
@@ -753,13 +758,13 @@ export function createHunt(context) {
     preparing = false; controller.latest();
   }
   older();
-  return { menu, mirror: mirror.walk, practice: yard && toYard /* BAG */, joining, join, along, meet, swarm, move, step, frame, outside, presented, train, challenge, back, bosses, get on() { return active || !!rise?.on; }, waits: key => armed.foe && !blocked() && friendly(key) /* one that wants to fight you is near, and you can: Carry, Talk and Pet wait (main.js) */, get rising() { return rise?.told || null; }, rise, get live() { return active || !!loose; }, get paused() { return preparing || pause.open || ending || scene.on || finale.on || !!F?.wait; },
+  return { menu, mirror: mirror.walk, practice: yard && toYard /* BAG */, joining, join, mustWatch: id => watch_.must(id) /* WATCH: this player fell twice beside friends at this giant and watches: ask it at every way into a fight */, watching: () => watch_.on, along, meet, swarm, move, step, frame, outside, presented, train, challenge, back, bosses, get on() { return active || !!rise?.on || !!watch_.on; }, waits: key => armed.foe && !blocked() && friendly(key) /* one that wants to fight you is near, and you can: Carry, Talk and Pet wait (main.js) */, get rising() { return rise?.told || null; }, rise, get live() { return active || !!loose; }, get paused() { return preparing || pause.open || ending || scene.on || finale.on || !!F?.wait; },
     get fight() { return fighting(); }, get tale() { return F && { F, on: active, hunt: duel?.hunt /* TOGETHER */, kind: !active ? 'air' : open?.giant || encounter?.giant ? 'giant' : open?.practice ? 'yard' : F.primary.boss ? 'boss' : 'wild' }; } /* for who plays along (echo/mates_say.js): to look at, never to touch */, watch, stance: () => finale.foe(), get film() { const S = finale.S; return S ? { who: finale.who, at: S.me.p, yaw: S.me.yaw, act: finale.act, id: S.def.id, t: S.t, long: S.def.long, shot: S.def.shots.findIndex(q => S.t < q.to), marks: S.kit.marks } : null; }, get open() { return !!open; }, mood: o => o?.giant ? lair?.mood(o.id.replace('giant.', '')) ?? null : o ? aggro.mood(o) : null /* it just made way for the next one: gone from the list, its name still on the screen */, lair, aggro, tickets, get settings() { return settings; }, card: hud.card,
     pose(X, dt, alpha) {
       options.alpha = alpha;
-      posed(() => view.pose(F, X, dt, options)); if (finale.mine) { X.yaw = finale.S.me.yaw; you.root.visible = true; }
+      posed(() => view.pose(F || watch_.lost, X, dt, options)); watch_.pose(X); if (finale.mine) { X.yaw = finale.S.me.yaw; you.root.visible = true; }
     },
     stop() { const at = rise?.at; if (at) { rise.stop(); parts.resto?.lair?.back(at.id); } if (open) halfway(); else { struck(); if (F?.result === 'win' && !ending) { finish('win'); return; } } resolve?.({ how: 'left' }); }, // FINALE
-    dispose() { disposed = true; root.ownerDocument.removeEventListener('visibilitychange', parting); page.removeEventListener('pagehide', parting); rise?.dispose(); seen.dispose(); if (hushed) w.look.quiet = null; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); pause.dispose(); moods.dispose(); packs.dispose(); grow.dispose(); scene.dispose(); finale.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
+    dispose() { disposed = true; root.ownerDocument.removeEventListener('visibilitychange', parting); page.removeEventListener('pagehide', parting); rise?.dispose(); watch_.dispose(); seen.dispose(); if (hushed) w.look.quiet = null; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); padMenu.dispose(); pause.dispose(); moods.dispose(); packs.dispose(); grow.dispose(); scene.dispose(); finale.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
   };
 }

@@ -11,7 +11,7 @@
 // Joining is a choice (a button or a blow), walking past a friend's fight never starts one for you.
 export const NEAR = 15, SHIFT = 16, MOST = 7; // metres from the giant to join; metres a friend is moved at most; friends that count
 export const WORDS = {
-  join: ['Join in', '一起打'], part: ['Together with {n}', '和{n}一起打'], all: ['Down together! {n} and you', '一起打倒了！{n}和你'],
+  join: ['Join in', '一起打'], watch: ['Watch', '观战'] /* WATCH: you fell twice */, part: ['Together with {n}', '和{n}一起打'], all: ['Down together! {n} and you', '一起打倒了！{n}和你'],
 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), num = v => (Number.isFinite(v) ? clamp(v, 0, 1) : 1);
 // what is left of it: nothing when one of them is done, one when nobody struck yet, and every blow of anybody makes it less
@@ -20,10 +20,11 @@ export const giantOf = f => (f?.kind === 'giant' && f.foes[0]?.boss ? f.foes[0] 
 
 export function createPack({ zh = false, tell = () => {} } = {}) {
   const parts = new Map(); let me = null, joined = null; const old = new Map(); /* friend -> his fight that was over before yours began: it fells nothing of yours */ // parts: friend -> { who, id, name, n, life, done, hunt }; me: your own fight; joined: the giant you had a part in, and with whom
+  const fallen = new Map(); // WATCH: giant -> the part of the friend who beat it, until somebody has looked (combat/watch.js)
   const text = (k, o = {}) => WORDS[k][zh ? 1 : 0].replace(/\{(\w)\}/g, (_, c) => o[c] ?? '');
   const with_ = id => [...parts.values()].filter(q => q.id === id), names = l => l.slice(0, 2).map(q => q.name).join(zh ? '、' : ', ') + (l.length > 2 ? ' +' + (l.length - 2) : '');
   return {
-    parts, text, of: with_,
+    parts, text, of: with_, fallen,
     // what there is to see of a friend's fight at this moment (fightOf), or null
     hear(key, name, f) {
       const g = giantOf(f), was = parts.get(key);
@@ -40,6 +41,7 @@ export function createPack({ zh = false, tell = () => {} } = {}) {
     leave(key) { parts.delete(key); },
     // own: { id, hp, max } of the giant that you fight now, or null. Once a picture, after hear()
     update(own) {
+      for (const q of parts.values()) if (q.done && q.hunt) fallen.set(q.id, { ...q });
       if (own) { me = { id: own.id, hp: own.hp, max: own.max }; const l = with_(own.id); if (l.length) joined = { id: own.id, done: false, names: names(l) }; else if (joined?.id !== own.id) joined = null; }
       else if (me) { if (joined?.id === me.id && me.hp <= 0) tell(text('all', { n: joined.names })); me = joined = null; }
       for (const id of new Set([...parts.values()].map(q => q.id))) if (me?.id !== id && !with_(id).some(q => !q.done)) for (const [k, q] of parts) if (q.id === id) parts.delete(k);
