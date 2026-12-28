@@ -13,7 +13,7 @@ const D = makeCourse().demon, web = f => new URL('../../web/sky/' + f, import.me
 test('twelve yards, four courts, and every piece of the road between them', () => {
   assert.deepEqual(YARDS.map(q => q.id).sort(), Array.from({ length: 12 }, (_, i) => 'dc' + (i + 1)).sort()); assert.deepEqual(COURTS.map(q => q.id), ['knell', 'ozmarel', 'vhorrak', 'vesper']);
   assert.ok(D, 'the castle is on the land'); assert.equal(D.YARDS.length, 12); assert.equal(D.COURTS.length, 4);
-  assert.deepEqual({ way: D.way.length, parts: D.parts.length, side: D.side.length, rings: D.rings.length, hammers: D.hammers.length, walls: D.walls.length }, { way: 78, parts: 99, side: 4, rings: 8, hammers: 3, walls: 25 });
+  assert.deepEqual({ way: D.way.length, parts: D.parts.length, side: D.side.length, rings: D.rings.length, hammers: D.hammers.length, walls: D.walls.length }, { way: 78, parts: 128, side: 4, rings: 8, hammers: 3, walls: 25 });
   for (const k of ['pier', 'gate', 'wheel', 'rope', 'lift', 'jet', 'throne', 'chest']) assert.ok(D[k], k); assert.deepEqual([...new Set(D.way.map(q => q.part[0]))], ['1', '2', '3', '4', '5', '6', '7', '8'], 'eight parts, in order');
 });
 test('every file of the castle is there and has something in it, for the page and for the service', () => {

@@ -50,7 +50,7 @@ export function joints(F, e) {
   if (e.part !== e.phase) { if (e.part && e.weak > 0) { e.weak = 0; emit(F, 'shut', e, { place: PLACE[e.boss] }); } e.part = e.phase; } // another part: it closes itself
   if (e.stuck > 0) e.stuck = Math.max(0, e.stuck - DT);
   if (e.weak > 0 && (e.weak -= DT) < 1e-8) { e.weak = 0; e.struck = false; emit(F, 'shut', e, { place: PLACE[e.boss] }); }
-  if (e.broken > 0) bare(F, e, e.broken);
+  if (e.bared > 0) bare(F, e, e.bared); // FLINCH
   // The opening is over and you are still under its nose: sometimes it makes room first, so that its run, its dive or its storm comes.
   if (e.gap > 0 && !(e.open > 0) && !e.cue && !e.string && !e.stun && !e.stationary && dist(e, F.player) < BACK.near && F.rand() < BACK.chance) {
     e.leap = BACK.time; e.back = room(e, F.player); e.sprang = true; e.rest = Math.max(e.rest, BACK.time); emit(F, 'spring', e, { from: e });
@@ -97,7 +97,7 @@ export const daze = (e, secondary) => e.weak > 0 && !secondary && giant(e) ? BAR
 // Called for every blow that reaches it, before the shield takes its part.
 export function touched(F, e, amount, secondary) {
   if (hart(e) && onNeck(F, e, amount, secondary)) bare(F, e, e.knee); // BELLHART
-  if (sker(e) && onThroat(F, e, amount, secondary)) bare(F, e, e.stun); // SKERROK
+  if (sker(e) && onThroat(F, e, amount, secondary)) bare(F, e, e.bared); // SKERROK
   if (!(e.weak > 0) || secondary || !giant(e)) return;
   const first = !e.struck; e.struck = true;
   if (first && e.boss === 'holle' && e.shield > 0) { e.shield = Math.max(0, e.shield - Math.ceil(e.max * .08 * CLASP)); emit(F, 'clasp', e, { left: e.shield }); }
