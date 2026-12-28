@@ -28,7 +28,7 @@ export function mouth(T) {{ const i = Math.max(0, T * 10), a = Math.floor(i), v 
 
 def make(wav=None, game=True):
     from orchestra import Orchestra, SR, filt, loud, pack
-    from nature import clip
+    from nature import clip, struck
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(HERE / 'rose_song_original.mp3'), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout; o = np.frombuffer(raw, '<f4').reshape(-1, 2).T.astype(float); n = int((PAD + END + TAIL) * SR); song = np.zeros((2, n)); i = int(PAD * SR); m = min(o.shape[1], n - i); song[:, i:i + m] = o[:, :m]
     A, B = Orchestra(PAD + END + TAIL), Orchestra(PAD + END + TAIL); nat = lambda name, t, v, pan=0., O=A, **k: O.put(clip(name, **k), PAD + t, v, pan, .15)
     nat('wind', 0, .22, cut=(28, 38.6), fade=(1.2, 4), low=1700); nat('wind', 24.2, .22, cut=(70, 77.7), fade=(5.5, .5), high=300)
@@ -39,7 +39,7 @@ def make(wav=None, game=True):
     s = [m for m in range(62, 99) if (m - 62) % 12 in (0, 2, 4, 7, 9)]
     for j, m in enumerate(s): B.play('Harp', m, PAD + 30.95 + .8 * (j / len(s)) ** .9, 1.2, .16 * (.5 + .5 * j / len(s)), -.3 + .5 * j / len(s), .45, rel=.7)
     # the drop: it is what she sings of (the painted film brings its own)
-    for name, dt, v in (('drop', 0, .50), ('crown', .0, .16)) if game else (): B.put(clip(name, fade=(.002, .5)) if name == 'drop' else clip(name, cut=(0, .9), fade=(.002, .7)), PAD + TOUCH + dt, v, 0, .3)
+    for name, dt, v in (('drop', 0, .50), ('crown', .03, .16)) if game else (): B.put(struck(name, fade=(.002, .5)) if name == 'drop' else struck(name, cut=(0, 1.1), fade=(.002, .7)), PAD + TOUCH + dt, v, 0, .3)
     B.box(98, PAD + TOUCH, .10, 0, .9); B.box(90, PAD + 74.1, .10, .1, .9); B.box(86, PAD + 74.1, .10, -.1, .9)
     g = np.ones(n); u = np.arange(n) / SR - PAD
     for a, b, *_ in D['lines']: g *= 1 - np.clip((u - a + .12) / .12, 0, 1) * np.clip((b - .05 - u) / .25 + 1, 0, 1)

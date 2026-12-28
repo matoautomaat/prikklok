@@ -8,16 +8,12 @@ sys.dont_write_bytecode = True; HERE = Path(__file__).resolve().parent; sys.path
 import numpy as np, soundfile as sf
 from scipy.ndimage import gaussian_filter1d
 from scipy.signal import butter, sosfilt
-from nature import clip
+from nature import clip, struck
 from orchestra import SR, pack
 from rose_song import D, PAD, make
 AT = json.loads((HERE / 'rose_painted_times.json').read_text())
 rms = lambda x: np.sqrt((x ** 2).mean() + 1e-12)
 db = lambda v: 10 ** (v / 20)
-
-
-def struck(name, **k):  # a recording that begins with its blow: the quiet before it cut off
-    f = k.pop('fade', (.002, .3)); x = clip(name, fade=(.001, f[1]), **k); i = max(0, int(np.argmax(np.abs(x) > .3 * np.abs(x).max())) - int(.006 * SR)); x = x[i:].copy(); w = int(.004 * SR); x[:w] *= np.linspace(0, 1, w); return x
 
 
 def curve(points, u):  # [(second, dB), ...] -> gain

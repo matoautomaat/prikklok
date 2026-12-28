@@ -35,3 +35,7 @@ def clip(name, cut=None, fade=None, low=None, high=None, rate=1.):
     else: x = x / np.abs(x).max() * .8
     a, b = fade or (.003, min(.12, x.shape[1] / SR / 3)); u = np.arange(x.shape[1]) / SR; x = x * np.clip(u / a, 0, 1) * np.clip((u[-1] - u) / b, 0, 1) ** 1.5
     return x if wide else x[0]
+
+
+def struck(name, **k):  # a recording that begins with its blow: the quiet before it cut off
+    f = k.pop('fade', (.002, .3)); x = clip(name, fade=(.001, f[1]), **k); i = max(0, int(np.argmax(np.abs(x) > .3 * np.abs(x).max())) - int(.006 * SR)); x = x[i:].copy(); w = int(.004 * SR); x[:w] *= np.linspace(0, 1, w); return x
