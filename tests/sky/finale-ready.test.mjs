@@ -35,8 +35,8 @@ test('a friend says which films with paint of their own he carries, and whoever 
   for (const bad of [null, 'x', { 0: 65 }, [1e9, '65', null, {}]]) assert.deepEqual(painted(bad), []);
   const at = (x, ...great) => ({ x, y: 0, z: 0, great }), me = { x: 0, z: 0 }; assert.deepEqual(theirs([at(20, 64), at(3, 65), at(90, 57), { x: 1, z: 0 }], me), [65, 64]); assert.deepEqual(theirs([at(3, 65)], me, [65]), []); assert.equal(theirs([at(3, 57, 64, 65)], me).length, 2);
 });
-test('films 8 and 37: the paint that is made unseen during the fight is the paint that the film asks for, and it goes away again', async () => {
-  const g = new T.Group(), key = o => [!!o.isInstancedMesh, !!o.isSkinnedMesh, o.material.side, o.material.vertexShader, o.material.fragmentShader].join('|'); for (const [id, most] of [[8, 3], [37, 8]]) {
+test('films 8, 37, 40 and 47: the paint that is made unseen during the fight is the paint that the film asks for, and it goes away again', async () => {
+  const g = new T.Group(), key = o => [!!o.isInstancedMesh, !!o.isSkinnedMesh, o.material.side, o.material.vertexShader, o.material.fragmentShader].join('|'); for (const [id, most] of [[8, 3], [37, 8], [40, 6], [47, 7]]) {
     const def = (await import(`../../web/sky/combat/finale_${id}.js`)).default; let off = null, asked = 0; while (!off && asked++ < 3) off = def.spare(g, null, true); assert.ok(off, 'at the latest the second time'); assert.equal(g.children.length, most); assert.equal(new Set(g.children.map(key)).size, most, 'nothing twice');
     assert.ok(g.children.every(o => o.geometry.attributes.position.count === 3), 'one triangle each'); const gone = []; for (const o of g.children) o.material.addEventListener('dispose', () => gone.push(1)); off(); assert.equal(gone.length, most); assert.equal(g.children.length, 0);
     const src = readFileSync(new URL(`../../web/sky/combat/finale_${id}.js`, import.meta.url), 'utf8'), make = src.slice(src.indexOf('  make(S) {')); assert.doesNotMatch(make, /new T\.ShaderMaterial/, 'no paint in the film that the fight does not know'); assert.match(make, /early = keep\.take\(\)/); assert.match(make, /early\?\.\(\)/);
