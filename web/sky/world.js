@@ -261,7 +261,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   }
   // SPEED: later: what a great land has standing out of sight from where you arrive. On a weak phone every new kind of paint costs a tenth of a second, so these wait: they come into the world as soon
   // as the picture is open, and look.meet makes them ready in the background, one at a time, before they are ever drawn
-  async function warm(tell = () => {}, later = null) { const held = [], hide = o => { if (o.parent) held.push([o, o.parent]); }; if (name === 'low' && later) { const l = []; for (const o of later) hide(o); /* and what waits unseen anywhere else: not the ground, and no near or far form of what does stand there */ const walk = (o, seen) => { if (o.userData?.nature || held.some(q => q[0] === o)) return; seen &&= o.visible; if (!seen && o.material && !/^(herd|veil|far|stars|figures)$/.test(o.name)) l.push(o); for (const c of o.children) walk(c, seen); }; walk(scene, true); for (const o of l) if (!o.children.length) hide(o); } for (const [o] of held) o.removeFromParent(); try { await warm_(tell); } finally { for (const [o, p] of held) p.add(o); } }
+  async function warm(tell = () => {}, later = null) { const held = [], hide = o => { if (o.parent) held.push([o, o.parent]); }; if (name === 'low' && later) for (const o of later) hide(o); for (const [o] of held) o.removeFromParent(); try { await warm_(tell); } finally { for (const [o, p] of held) p.add(o); } }
   async function warm_(tell) { // drawn very small: it is about what the card has to know, nobody sees this picture
     // Compile variants as usual, but a phone has no shadow pass. Warm the
     // landing view without forcing every distant tree and cliff into one
