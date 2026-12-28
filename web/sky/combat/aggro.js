@@ -43,6 +43,7 @@ export function createAggro({ C, p, wilds, hero, sees, say = () => {}, lets = ()
       if (!fit(o)) { if (o.alarm) o.alarm = null; if (o.anger && !o.inCombat) { o.anger = null; o.held = false; } continue; }
       const b = o.b, d = flat(b, p), a = o.anger;
       if (!a) {
+        if (strayed(o) && !o.alarm?.till) { back(o); continue; } // TOGETHER: a friend drew it away and let it go; on your phone it was put down where his fight ended (mates_foes.js), and it goes home here too
         // NOTICE: a neighbour has seen you. It gets up, turns its whole body and looks; a red one then comes by itself.
         const q = o.alarm;
         if (q && !may) { if (q.till) calm(o); else o.alarm = null; }

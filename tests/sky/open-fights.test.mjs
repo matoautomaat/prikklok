@@ -94,3 +94,6 @@ test('who came along too far for a fight runs on until it is back where one can 
   const z = field(R), s = z.add(R.id, 0, 200); z.p.z = 100; s.b.z = 175; z.aggro.home(s); s.b.stuck = 2; z.run(.1); assert.equal(s.out, true, 'a wall in its way: it fades and comes back at home'); assert.equal(s.held, false);
   assert.match(readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8'), /const free = o => [^\n]*!strayed\(o\)/);
 });
+test('what a friend drew away goes home on your phone too, though you never fought it', () => {
+  const q = field(R), o = q.add(R.id, 0, 200); q.p.z = 100; o.b.run = 3; o.b.z = 170; assert.ok(strayed(o)); assert.ok(!o.anger); q.run(.1); assert.equal(o.anger?.k, 'home', 'it stays standing there'); q.run(14); assert.ok(!strayed(o)); assert.equal(o.anger, null); assert.equal(o.held, false);
+});
