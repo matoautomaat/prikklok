@@ -173,18 +173,19 @@ async function settleOpen(x, h, held, close, { fresh, giantResult }) {
   const { p, now } = x, { open, unchecked } = held, hunt = h.id, big = h.animals[0].boss, asked = open.animals.map(a => a.id), first = h.animals.find(w => w.id === asked[0]);
   const { felled, judge } = await shared(), theirs = (held.r.shared || []).map(q => q.id).filter(id => id !== 'echo'), J = await judge({ ...x, trust: h.trust }, h, { r: held.r, open, big });
   if (J.wait) {
+    felled(p, hunt, open.at, held.r.tick, J.sure, [], {}, J.maybe); // what fell by your own hand is true already, also for the friend who waits for you
     if (!h.held) {
-      h.held = held; delete h.parts; delete h.sent; felled(p, hunt, open.at, held.r.tick, held.r.fallen.filter(id => !theirs.includes(id))); // what fell by your own hand is true already, also for the friend who waits for you
+      h.held = held; delete h.parts; delete h.sent;
       if (!big && theirs.length) { p.gone = fresh([...p.gone, ...held.r.fallen], now); x.part('gone'); }
     }
     return { hunt, wait: true };
   }
   if (h.held && !big) { // it stood in the list of what is away since it waited: only what is really beaten stays there
-    const back = held.r.shared?.length ? held.r.fallen.filter(id => !J.gone.includes(id)) : []; if (back.length) { p.gone = p.gone.filter(id => !back.includes(id)); x.part('gone'); }
-    if (!theirs.length && J.pay.some(id => p.gone.includes(id))) { const l = J.pay.filter(id => !p.gone.includes(id)); J.pay = J.r.fallen = l; } // you fell, came back, and were paid for it in your next fight
+    const back = held.r.shared?.length ? held.r.fallen.filter(id => !J.gone.includes(id) && !h.dead?.includes(id)) : []; if (back.length) { p.gone = p.gone.filter(id => !back.includes(id)); x.part('gone'); }
+    const had = id => h.dead?.includes(id) || !theirs.length && p.gone.includes(id); if (J.pay.some(had)) J.pay = J.r.fallen = J.pay.filter(id => !had(id)); // you fell, came back, and were paid for it in your next fight
   }
   const r = J.r, out = { hunt, wild: first.id, species: first.species, ...(unchecked && { unchecked }), ...(J.refused.length && { refused: J.refused }), ...(J.by.length && { together: true }) };
-  felled(p, hunt, open.at, r.tick, J.gone, J.by);
+  felled(p, hunt, open.at, r.tick, J.gone, J.by, J.roots);
   Object.assign(out, { won: r.result === 'win', how: r.result, fallen: [] });
   if (big) { // GIANT: the same reward and the same saved record as the fight turn by turn
     const w = h.animals[0];
@@ -344,7 +345,7 @@ export async function endHunt(x, { wildFor, engine, fresh, giantResult }) {
     if (!h.held) { const { charge: _, left: __, ...played } = r; r = { ...played, fallen: r.fallen ?? (r.result === 'win' ? [w.id] : []) }; h.claims = claims; if (engine.practice) h.trust = true; }
     const J = await judge({ ...x, trust: h.trust }, h, { r, open: { at: f.at }, big: boss });
     if (J.wait) { h.held = { r }; return { hunt, wait: true }; }
-    r = J.r; felled(p, hunt, f.at, r.tick, J.gone, J.by); if (J.by.length) out.together = true; if (J.refused.length) out.refused = J.refused;
+    r = J.r; felled(p, hunt, f.at, r.tick, J.gone, J.by, J.roots); if (J.by.length) out.together = true; if (J.refused.length) out.refused = J.refused;
   }
   Object.assign(out, { won: r.result === 'win', how: r.result });
   if (r.result !== 'win' && r.result !== 'lose' && r.result !== 'escape') no('bad');

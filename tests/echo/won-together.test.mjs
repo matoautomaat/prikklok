@@ -90,3 +90,23 @@ test('the storm in the temple, which goes through the book of fights: the same, 
   strike(b, () => b.struck.has('raijin'), 5000); assert.ok(b.struck.has('raijin')); assert.equal(b.F.result, null); strike(a, () => false, 20000); assert.equal(a.F.result, 'win'); b.heard(0, 'raijin', a.hunt); b.step({}); assert.equal(b.F.result, 'win'); G.now += Math.max(a.F.frame, b.F.frame) * 17 + 2000;
   const w = await G.run('b', 'huntEnd', { hunt: b.hunt, together: b.claims, tape: b.tape() }); assert.ok(w.wait); assert.ok((await a.finish()).won); const xp = G.of('b').hero.xp, o = await G.run('b', 'huntEnd', { hunt: b.hunt, ask: true }); assert.ok(o.won && o.together); assert.ok(G.of('b').hero.xp > xp || o.heroXP > 0); assert.ok((await G.run('b', 'huntEnd', { hunt: b.hunt, ask: true })).again); G.a.close(); G.b.close();
 });
+test('one win of a giant does not travel on: b names a, c names b, a names c, and nobody is paid twice', async () => {
+  const P = { a: {}, b: {}, c: {} }, paid = { a: 1, b: 0, c: 0 }; felled(P.a, 'T0', T0, 3600, ['nian']); // a really won, 60 s
+  let last = 'T0', at = T0 + 60000; const who = ['b', 'c', 'a', 'b', 'c', 'a'];
+  for (const [n, k] of who.entries()) { at += 110000; const rows = Object.entries(P).filter(([q]) => q !== k).flatMap(([, p]) => (p.felled || []).filter(q => q.id === last).map(q => ({ id: q.id, win: q }))), h = { id: 'H' + n, claims: { nian: last }, animals: [{ id: 'nian', boss: 'nian' }] };
+    const J = await judge({ p: P[k], now: at + 2000, t: { won: async () => rows } }, h, { r: { shared: [{ id: 'nian', tick: 60 }], struck: ['nian'], own: {}, fallen: ['nian'], result: 'win', tick: 60 }, open: { at, animals: [{ id: 'nian' }] }, big: 'nian' }); if (J.wait) continue; if (J.pay.length) paid[k]++; felled(P[k], h.id, at, 60, J.gone, J.by, J.roots); last = h.id; }
+  assert.ok(paid.a === 1 && paid.b <= 1 && paid.c <= 1, JSON.stringify(paid));
+});
+test('what a beat by his own hand after a false win does not pay b', async () => {
+  const { G, at, a, b, A } = await two(3, { a: 60, b: 60 }), ids = at.list.map(q => q.id);
+  a.heard(0, ids[0], 'open-of-nobody'); a.step({}); strike(a, F => F.enemies.filter(e => !(e.hp > 0)).length >= 2); const mine = a.F.enemies.find((e, i) => i > 0 && !(e.hp > 0)); assert.ok(mine);
+  strike(b, () => b.struck.size > 0); b.heard(b.F.enemies.findIndex(e => e.id === mine.id), mine.id, A.hunt); b.step({}); rest(a, 20); a.F.result || strike(a); G.now += 90000;
+  const o = await G.run('a', 'huntEnd', { hunt: a.hunt, open: a.open, together: a.claims, tape: a.tape() }); assert.ok(o.wait); strike(b); const q = await G.run('b', 'huntEnd', { hunt: b.hunt, open: b.open, together: b.claims, tape: b.tape() });
+  G.now += LOST; const r = await G.run('a', 'huntEnd', { hunt: a.hunt, ask: true });
+  assert.ok(!q.fallen?.some(f => f.id === mine.id) || r.fallen.some(f => f.id === mine.id), 'b was paid for what a was refused'); G.a.close(); G.b.close();
+});
+test('you fell beside him, beat the other one of the pack yourself later, and only then his win comes in: that one is not paid again', async () => {
+  const { G, at, b, A } = await two(3, { a: 60, b: 60 }), [X, Y] = at.list.map(q => q.id); strike(b, () => b.struck.size > 0); b.heard(b.F.enemies.findIndex(e => e.id === X), X, A.hunt); b.step({}); G.now += 60000; assert.ok((await G.run('b', 'huntEnd', { hunt: b.hunt, open: b.open, together: b.claims, tape: b.tape().slice(0) })).wait);
+  const p = G.of('b'), h = p.near.find(q => q.id === b.hunt); Object.assign(h.held.r, { result: 'lose', struck: [Y] }); h.claims[Y] = A.hunt; h.dead = [Y]; p.gone.push(Y); felled(p, 'next', G.now + 200000, 1800, [Y]); felled(G.of('a'), A.hunt, b.open.at, 3600, [X, Y]); G.now += 300000; // the next fight, in which Y fell and was paid; then his win
+  const o = await G.run('b', 'huntEnd', { hunt: b.hunt, ask: true }); assert.deepEqual(o.fallen.map(q => q.id), [X]); assert.ok(p.gone.includes(Y) || G.of('b').gone.includes(Y)); G.a.close(); G.b.close();
+});
