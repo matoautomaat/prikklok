@@ -11,7 +11,7 @@ buttons and the book read these lists.
 | its sign on the button | (in the list itself) | `web/sky/combat/glyph_spells_more.js` |
 | its sound (may wait) | `web/sky/combat/sound_more_<name>.js` | `web/sky/combat/sound_spells_more.js` |
 
-Numbers 47 to 61, 64 and 65 are taken; **62 and 63 are never a spell** (`ORDERS`: what you tell your companion). The next free number is 66: raise `LAST` in
+Numbers 47 to 61, 64, 65 and 66 are taken; **62 and 63 are never a spell** (`ORDERS`: what you tell your companion). The next free number is 67: raise `LAST` in
 `web/sky/echo/rules/spells.js` with it. The recording of a fight keeps a spell in seven bits (`WIDE` in `combat/profile_codec.js`, tape `5`), so 127 is the highest;
 beyond that the recording needs a new `TAPE`. Give a number once and never use it again for something else.
 
