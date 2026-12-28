@@ -65,10 +65,11 @@ function rough(x, z) {
 
 // ---- what grows where: the regions of the plan with a ragged border, and in the pines three steps from needles to snow. For the picture only (nature.js: tones, sow)
 const wave = (x, z) => 9 * sin(x * .061 + 2 * sin(z * .043)) + 7 * sin(z * .083 + 1.7 * sin(x * .057)) + 3 * sin(x * .21 + z * .17);
+const reaches = (x, z) => { const i = floor((x - X0) / CELL), j = floor((z - Z0) / CELL); ebbs ||= ebbing(); return i < 0 || j < 0 || i >= NX || j >= NX || ebbs[j * NX + i] === 1; };
 export function toneAt(x, z) {
   const w = wave(x, z), snow = -z - 118 + w - max(0, x + 40) * .22 - max(0, -210 - z) * .1; // more than 0: here lies snow
-  if (cliff(x, z) < -.5) return 'sand'; { const e = ebbAt(x, z); if (e && e.way > .3 && e.y < -.35) return 'sand'; } if (z > 38 && x < -24) return 'sand';
-  let b = '', d = 1e9; for (const [k, a, c, r] of REGIONS) { const e = hypot(a - x - w * .6, c - z + w * .5) - r * .35; if (e < d) { d = e; b = k; } }
+  if (cliff(x, z) < -.5) return 'sand'; if (reaches(x, z)) { const e = ebbAt(x, z); if (e && e.way > .3 && e.y < -.35) return 'sand'; } if (z > 38 && x < -24) return 'sand';
+  let b = '', d = 1e9; for (let i = 0; i < REGIONS.length; i++) { const q = REGIONS[i], e = hypot(q[1] - x - w * .6, q[2] - z + w * .5) - q[3] * .35; if (e < d) { d = e; b = q[0]; } }
   if (b === 'sk_pines' || b === 'sk_snow' || b === 'sk_rime') return snow > 34 ? (b === 'sk_rime' && x + w > 8 ? 'ice' : 'snow') : snow > 12 ? 'thin' : b === 'sk_rime' ? 'frost' : 'sk_pines';
   // within a region paler and darker patches, so that no hill and no meadow is one even colour
   const q = sin(x * .115 + 1.9 * sin(z * .071)) + sin(z * .137 + 1.6 * sin(x * .083)) + .6 * sin(x * .31 - z * .27);
