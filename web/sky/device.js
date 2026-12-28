@@ -69,7 +69,7 @@ export function lowerTier(tier) { const t = TIERS[Math.max(0, TIERS.indexOf(tier
 //   hot()      it went well for minutes and now it does not: the phone is warm. Answer true if something was done about it (calm(2)), else the picture gets simpler
 const SHARP = [1, 0.94, 0.88, 0.82, 0.77, 0.72], RATES = [1 / 144, 1 / 120, 1 / 90, 1 / 60]; // Scale the game buffer only. HUD and text retain the native resolution.
 export function frameMode(saver, state, active, still, push = 0, idle = 0) {
-  if (saver) return 2;
+  if (saver) return state === 'book' && !active && idle > 4 ? 3 : 2; // 3: he reads. Only the figure beside the page still breathes, 15 a second is enough for that; a finger on the glass and it is 30 again
   if (state === 'book') return 1;
   return state === 'play' && !active && still > 2 && push <= 0.1 && idle > 2 ? 1 : 0;
 }
@@ -82,7 +82,7 @@ const LASTS = 4, UNEVEN = 6, CLIMB = 15, PROOF = 60, LATER = 120;
 export function createPace({ sharp, lower, from = 0, keep = () => {}, hot = () => false, may = () => true }) {
   let i = 0, slow, n, late, bad, good, top, first, trial, stop, long, uneven; // long: windows in a row that this rhythm was held
   let period = 1 / 60, skip = 1, turns = false, prev = 0, count = 0, slower = 0, age = 0, hitch = 0, wait = SOON, well = 0; const raw = new Float32Array(48), order = new Float32Array(48), tried = {}; let r = 0, ask = 0, gap = 1, saves = null; // ask: pictures left out to hear the screen itself; saves: does the phone keep to 30 by itself, to save its battery
-  let mode = 0, held = 0, up = -PROOF, ban = 0, rest = LATER, over = 0, back = 2; /* back: how sharp it was before it asked for a quicker rhythm; up: when it last became sharper; ban: until then not sharper than top; over: windows the new step was too much */ const each = () => (mode ? Math.max(skip, Math.round(1 / 30 / period)) : skip), SAVE = 2; // held: windows that went well, since the start
+  let mode = 0, held = 0, up = -PROOF, ban = 0, rest = LATER, over = 0, back = 2; /* back: how sharp it was before it asked for a quicker rhythm; up: when it last became sharper; ban: until then not sharper than top; over: windows the new step was too much */ const each = () => (mode ? Math.max(skip, Math.round(1 / (mode === 3 ? 15 : 30) / period)) : skip), SAVE = 2; // held: windows that went well, since the start
   const go = k => { i = Math.max(0, Math.min(SHARP.length - 1, k)); sharp(SHARP[i]); keep(i); }, clear = () => { slow = n = late = hitch = 0; prev = 0; };
   const fresh = k => { clear(); bad = good = top = first = trial = long = uneven = well = 0; stop = 0; go(k); }, reset = (k = 0) => { skip = 1; age = ban = 0; up = -PROOF; rest = LATER; wait = SOON; fresh(k); };
   const fail = () => { top = i + 1; ban = age + rest; rest *= 3; go(i + 1); };
@@ -98,7 +98,7 @@ export function createPace({ sharp, lower, from = 0, keep = () => {}, hot = () =
     count += d ? Math.max(1, Math.round(d / period)) : s; if (count < s) return false; count = 0; return true;
   }
   function frame(dt) {
-    if (!turns) watch(dt); if (mode === 1) { slow = n = late = 0; return; } const goal = turns ? period * each() : Math.max(period, 1 / 60); // who cannot leave pictures out is content with 60
+    if (!turns) watch(dt); if (mode === 1 || mode === 3) { slow = n = late = 0; return; } const goal = turns ? period * each() : Math.max(period, 1 / 60); // who cannot leave pictures out is content with 60
     age += Math.min(dt, 0.25); if (dt > Math.max(0.045, goal * 2.5) && hitch < 2) { hitch++; return; } // a hiccup or two in a window say nothing about how fast the phone draws
     slow += Math.min(dt, 0.05); n++; if (dt > goal * 1.4) late++;
     if (n < 20 || slow < 1.2) return;
@@ -125,6 +125,6 @@ export function createPace({ sharp, lower, from = 0, keep = () => {}, hot = () =
     stop = age + 15;
   }
   fresh(from);
-  const calm = v => { if (v === mode) return; const was = mode; mode = v; count = 99; slow = n = late = 0; if (v === 2) { good = bad = uneven = 0; if (i < SAVE) go(SAVE); } else if (was === 2) fresh(from); };
+  const calm = v => { if (v === mode) return; const was = mode; mode = v; count = 99; slow = n = late = 0; if (v + was === 5) return; /* reading or not, both save */ if (v >= 2) { good = bad = uneven = 0; if (i < SAVE) go(SAVE); } else if (was >= 2) fresh(from); };
   return { turn, frame, clear, reset, calm, get mode() { return mode; }, get step() { return i; }, get saves() { return !!saves; }, get rate() { return Math.round(1 / (period * each())); } };
 }
