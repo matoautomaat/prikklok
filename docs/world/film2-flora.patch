@@ -1,7 +1,7 @@
 From 7d69c97f3968e8443ad383b2ef6802db4f774b96 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 22:47:48 +0000
-Subject: [PATCH 1/8] Film 2 recorded: what grows, from far (flora.py) and from
+Subject: [PATCH 1/9] Film 2 recorded: what grows, from far (flora.py) and from
  close by (flora_close.py), crowns for the trunks of the game, and the still
  of the bark that wakes (bark.py)
 
@@ -392,7 +392,7 @@ index 000000000..2ef6502dd
 From 7ca09458467651a8e3b9beaa3cecbf1a8f81af25 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 23:19:15 +0000
-Subject: [PATCH 2/8] Film 2 recorded: the meadow near the house (meadow.py),
+Subject: [PATCH 2/9] Film 2 recorded: the meadow near the house (meadow.py),
  old oak bark with three depths of cracks, the garden behind it wakes, the
  drop falls
 
@@ -556,7 +556,7 @@ index 000000000..d0fd67592
 From c80f5b94a0a37f9b78a357bcd7738698585b3b36 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 23:41:47 +0000
-Subject: [PATCH 3/8] Film 2 recorded, route C: close and low in the flowers at
+Subject: [PATCH 3/9] Film 2 recorded, route C: close and low in the flowers at
  sunrise, the wood upside down in a drop
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
@@ -704,7 +704,7 @@ index 000000000..b4be6ddb4
 From 6991093d6b7c7c60a4119426d2550c10d75e85bb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 23:52:05 +0000
-Subject: [PATCH 4/8] Film 2 painted, the drop: brush marks on real plants, the
+Subject: [PATCH 4/9] Film 2 painted, the drop: brush marks on real plants, the
  painted wood upside down in the drop
 
 drop.py needs the kit of castle artist 2 (art/sky/film2_paint, af065e2b2) beside it.
@@ -848,7 +848,7 @@ index 000000000..3d2432df3
 From 7ebc232a374b27704646eaa7ebef928fe6c0773b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 28 Dec 2026 00:05:01 +0000
-Subject: [PATCH 5/8] Film 2 painted: the leaf, the drop asleep, the bud that
+Subject: [PATCH 5/9] Film 2 painted: the leaf, the drop asleep, the bud that
  opens, and the bark that wakes
 
 They need the kit of castle artist 2 (art/sky/film2_paint, af065e2b2) beside them.
@@ -1157,7 +1157,7 @@ index 000000000..2dd3a620f
 From 06a32b5746e5d8816aba36160862434437980014 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 28 Dec 2026 00:08:53 +0000
-Subject: [PATCH 6/8] Film 2 painted: the night colours of the wide shots in
+Subject: [PATCH 6/9] Film 2 painted: the night colours of the wide shots in
  leaf, drop and bud; the flower as a file of its own
 
 They need the kit (af065e2b2) and wide.py (b5d192c66) beside them.
@@ -1294,7 +1294,7 @@ index 000000000..a2117af20
 From 4c7d1f209be9224cd5b0ee5ea1cec95ee4be29f1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 28 Dec 2026 00:27:16 +0000
-Subject: [PATCH 7/8] Film 2 painted: one uncurling fern behind the edge of
+Subject: [PATCH 7/9] Film 2 painted: one uncurling fern behind the edge of
  light, moss in tongues, the morning drop mended, leaf, drop and bud move
 
 They need the kit (07f2b465e) and wide.py (b5d192c66) beside them.
@@ -1503,7 +1503,7 @@ index a7cf3cb2e..a1ad6e1d5 100644
 From d5aff404c5afb8c9c2bb2c6f43bb429b0d73e3f0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 28 Dec 2026 00:42:19 +0000
-Subject: [PATCH 8/8] Film 2 painted: five shots move. The bark wakes ridge by
+Subject: [PATCH 8/9] Film 2 painted: five shots move. The bark wakes ridge by
  ridge, the morning drop swings, the first drop tears loose, petals open one
  by one
 
@@ -1807,6 +1807,45 @@ index a1ad6e1d5..7c38b7a82 100644
      sx, sy = np.clip(cx - a * bend * H * gain[0], 0, W - 1), np.clip(cy - b * bend * H * gain[1], 0, H - 1); w = np.stack([map_coordinates(world[..., i], (sy, sx), order=1) for i in range(3)], -1); w = mix(w, w * w * (3 - 2 * w), .5) * 1.22; neck = step(.45, 1.15, -b)[..., None]; w = mix(w, np.median(world[int(np.clip(cy + .17 * H, 0, H - 9)):int(np.clip(cy + .33 * H, 8, H)), int(np.clip(cx - .16 * H, 0, W - 9)):int(np.clip(cx + .16 * H, 8, W))].reshape(-1, 3), 0) * (.75 + .5 * np.exp(-((a + .10) / .16) ** 2))[..., None], neck * .8)
      edge = step(.72, 1.0, rr)[..., None]; w = mix(w, mix(hexa(rim[0])[0], hexa(rim[1])[0], np.clip(-b, 0, 1)[..., None]), edge * .66); s = np.exp(-(((a + .10) / .50) ** 2 + ((b - .82) / .11) ** 2))[..., None]; w = mix(w, hexa(low)[0], s * .7); l = canvas(); l[..., :3] = np.clip(w, 0, 1); l[..., 3] = soft(M.astype(np.float32), .5); over(im, l)
      n = 160; t = np.linspace(0, 1, n); an = 2.75 - .95 * t; c = np.zeros((n, 11), np.float32); c[:, 0], c[:, 1] = mx - side * .74 * r * np.cos(an), my - .74 * r * np.sin(an); c[:, 2:4] = (r * .075 * np.sin(np.pi * t) + .3)[:, None]; c[:, 5:8] = 1; c[:, 8] = .35 * glint; c[:, 9] = br.pick('soft', n, G); br.lay(im, c); c = np.zeros((2, 11), np.float32)
+-- 
+2.43.0
+
+
+From 7ad74189c1b0d0959c1af05e6b34de44edf342c1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 00:46:06 +0000
+Subject: [PATCH 9/9] Film 2 painted: one command for all pictures of the plant
+ shots, by film number
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01S2rYGN1xBsrpKtvD9LYa4D
+---
+ art/sky/film2_paint/plants_shots.py | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+ create mode 100644 art/sky/film2_paint/plants_shots.py
+
+diff --git a/art/sky/film2_paint/plants_shots.py b/art/sky/film2_paint/plants_shots.py
+new file mode 100644
+index 000000000..0be1cb452
+--- /dev/null
++++ b/art/sky/film2_paint/plants_shots.py
+@@ -0,0 +1,16 @@
++# All pictures of the film that the plants session makes, by film number (24 a second; picture i stands at i/24 s), painted at scale 2 and made smaller.
++#   python3 plants_shots.py <dir for the pictures> <bark.npz> <dawn.npz> <dir for layers> [how many at a time] [only these shots: leaf,drop,bud,morning,bark] [every so many pictures]
++# What is there already is not made again. deer.py and fisher.py of castle artist 2 come in here when they are final.
++import sys, os, math, subprocess; from concurrent.futures import ThreadPoolExecutor; from PIL import Image
++OUT, NB, ND, LAY = sys.argv[1:5]; AT = int(sys.argv[5]) if len(sys.argv) > 5 else 4; ONLY = sys.argv[6].split(',') if len(sys.argv) > 6 else None; EVERY = int(sys.argv[7]) if len(sys.argv) > 7 else 1
++HERE = os.path.dirname(os.path.abspath(__file__)); run = lambda *a: subprocess.run([sys.executable, os.path.join(HERE, a[0]), *map(str, a[1:])], check=True, env={**os.environ, 'OMP_NUM_THREADS': '1', 'OPENBLAS_NUM_THREADS': '1'})
++SHOTS = {'leaf': (0., 5.), 'drop': (5., 9.3), 'bud': (24.2, 28.2), 'morning': (31.75, 33.76), 'bark': (37.6, 40.9)}; os.makedirs(OUT, exist_ok=True); lb, ld = os.path.join(LAY, 'bark'), os.path.join(LAY, 'morning')
++if (not ONLY or 'bark' in ONLY) and not os.path.exists(lb + '/white.npy'): [run('bark.py', NB, lb, 2, 39.9, m) for m in ('asleep', 'awake', 'white')]
++if (not ONLY or 'morning' in ONLY) and not os.path.exists(ld + '/flower_white.npy'): [run('drop.py', ND, ld, 2, 0, m) for m in ('black', 'white')]
++def one(job):
++    n, i = job; f = os.path.join(OUT, '%04d.png' % i); t = '%.6f' % (i / 24); big = f + '.big.png'
++    if os.path.exists(f): return
++    run(*{'morning': ('drop_move.py', ND, big, 2, t, ld), 'bark': ('bark_move.py', NB, big, 2, t, lb)}.get(n, ('close.py', n, big, 2, t))); Image.open(big).convert('RGB').resize((1280, 592), Image.LANCZOS).save(f + '.part', 'PNG'); os.replace(f + '.part', f); os.remove(big)
++jobs = [(n, i) for n, (a, b) in SHOTS.items() if not ONLY or n in ONLY for i in range(math.ceil(a * 24 - 1e-6), math.ceil(b * 24 - 1e-6), EVERY)]; print(len(jobs), 'pictures', flush=True)
++with ThreadPoolExecutor(AT) as ex: list(ex.map(one, jobs))
++print('ready')
 -- 
 2.43.0
 
