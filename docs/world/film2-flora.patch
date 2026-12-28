@@ -1,9 +1,9 @@
 From 7d69c97f3968e8443ad383b2ef6802db4f774b96 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 22:47:48 +0000
-Subject: [PATCH 1/9] Film 2 recorded: what grows, from far (flora.py) and from
- close by (flora_close.py), crowns for the trunks of the game, and the still
- of the bark that wakes (bark.py)
+Subject: [PATCH 01/10] Film 2 recorded: what grows, from far (flora.py) and
+ from close by (flora_close.py), crowns for the trunks of the game, and the
+ still of the bark that wakes (bark.py)
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01S2rYGN1xBsrpKtvD9LYa4D
@@ -392,7 +392,7 @@ index 000000000..2ef6502dd
 From 7ca09458467651a8e3b9beaa3cecbf1a8f81af25 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 23:19:15 +0000
-Subject: [PATCH 2/9] Film 2 recorded: the meadow near the house (meadow.py),
+Subject: [PATCH 02/10] Film 2 recorded: the meadow near the house (meadow.py),
  old oak bark with three depths of cracks, the garden behind it wakes, the
  drop falls
 
@@ -556,8 +556,8 @@ index 000000000..d0fd67592
 From c80f5b94a0a37f9b78a357bcd7738698585b3b36 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 23:41:47 +0000
-Subject: [PATCH 3/9] Film 2 recorded, route C: close and low in the flowers at
- sunrise, the wood upside down in a drop
+Subject: [PATCH 03/10] Film 2 recorded, route C: close and low in the flowers
+ at sunrise, the wood upside down in a drop
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01S2rYGN1xBsrpKtvD9LYa4D
@@ -704,8 +704,8 @@ index 000000000..b4be6ddb4
 From 6991093d6b7c7c60a4119426d2550c10d75e85bb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 23:52:05 +0000
-Subject: [PATCH 4/9] Film 2 painted, the drop: brush marks on real plants, the
- painted wood upside down in the drop
+Subject: [PATCH 04/10] Film 2 painted, the drop: brush marks on real plants,
+ the painted wood upside down in the drop
 
 drop.py needs the kit of castle artist 2 (art/sky/film2_paint, af065e2b2) beside it.
 
@@ -848,7 +848,7 @@ index 000000000..3d2432df3
 From 7ebc232a374b27704646eaa7ebef928fe6c0773b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 28 Dec 2026 00:05:01 +0000
-Subject: [PATCH 5/9] Film 2 painted: the leaf, the drop asleep, the bud that
+Subject: [PATCH 05/10] Film 2 painted: the leaf, the drop asleep, the bud that
  opens, and the bark that wakes
 
 They need the kit of castle artist 2 (art/sky/film2_paint, af065e2b2) beside them.
@@ -1157,7 +1157,7 @@ index 000000000..2dd3a620f
 From 06a32b5746e5d8816aba36160862434437980014 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 28 Dec 2026 00:08:53 +0000
-Subject: [PATCH 6/9] Film 2 painted: the night colours of the wide shots in
+Subject: [PATCH 06/10] Film 2 painted: the night colours of the wide shots in
  leaf, drop and bud; the flower as a file of its own
 
 They need the kit (af065e2b2) and wide.py (b5d192c66) beside them.
@@ -1294,7 +1294,7 @@ index 000000000..a2117af20
 From 4c7d1f209be9224cd5b0ee5ea1cec95ee4be29f1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 28 Dec 2026 00:27:16 +0000
-Subject: [PATCH 7/9] Film 2 painted: one uncurling fern behind the edge of
+Subject: [PATCH 07/10] Film 2 painted: one uncurling fern behind the edge of
  light, moss in tongues, the morning drop mended, leaf, drop and bud move
 
 They need the kit (07f2b465e) and wide.py (b5d192c66) beside them.
@@ -1503,9 +1503,9 @@ index a7cf3cb2e..a1ad6e1d5 100644
 From d5aff404c5afb8c9c2bb2c6f43bb429b0d73e3f0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 28 Dec 2026 00:42:19 +0000
-Subject: [PATCH 8/9] Film 2 painted: five shots move. The bark wakes ridge by
- ridge, the morning drop swings, the first drop tears loose, petals open one
- by one
+Subject: [PATCH 08/10] Film 2 painted: five shots move. The bark wakes ridge
+ by ridge, the morning drop swings, the first drop tears loose, petals open
+ one by one
 
 They need the kit (07f2b465e) and wide.py (b5d192c66) beside them.
 
@@ -1814,8 +1814,8 @@ index a1ad6e1d5..7c38b7a82 100644
 From 7ad74189c1b0d0959c1af05e6b34de44edf342c1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 28 Dec 2026 00:46:06 +0000
-Subject: [PATCH 9/9] Film 2 painted: one command for all pictures of the plant
- shots, by film number
+Subject: [PATCH 09/10] Film 2 painted: one command for all pictures of the
+ plant shots, by film number
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01S2rYGN1xBsrpKtvD9LYa4D
@@ -1846,6 +1846,97 @@ index 000000000..0be1cb452
 +jobs = [(n, i) for n, (a, b) in SHOTS.items() if not ONLY or n in ONLY for i in range(math.ceil(a * 24 - 1e-6), math.ceil(b * 24 - 1e-6), EVERY)]; print(len(jobs), 'pictures', flush=True)
 +with ThreadPoolExecutor(AT) as ex: list(ex.map(one, jobs))
 +print('ready')
+-- 
+2.43.0
+
+
+From 845ed340d223bb14c5c09f62a7350b94340eddae Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 00:50:31 +0000
+Subject: [PATCH 10/10] Film 2 painted: the lens goes through the morning drop
+ into the next shot; the falling drop without stripes
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01S2rYGN1xBsrpKtvD9LYa4D
+---
+ art/sky/film2_paint/close.py        |  2 +-
+ art/sky/film2_paint/drop_move.py    | 26 ++++++++++++++++----------
+ art/sky/film2_paint/plants_shots.py |  3 ++-
+ 3 files changed, 19 insertions(+), 12 deletions(-)
+
+diff --git a/art/sky/film2_paint/close.py b/art/sky/film2_paint/close.py
+index 19195ef39..6006c9e59 100644
+--- a/art/sky/film2_paint/close.py
++++ b/art/sky/film2_paint/close.py
+@@ -43,7 +43,7 @@ elif SHOT == 'drop':
+     if NOW < TEAR: u_ = ease((NOW - 8.45) / (TEAR - 8.45)) ** 2; glass(im, sp, x, y - 10 * K, r * (1 - .03 * u_), calm, W * .485, hor - .015 * H, tall=1.50 + wob + .42 * u_, pinch=1.45 + 3.2 * u_, **lens_); fall = 0.
+     else:  # it has torn off: it falls out of the picture, rounder and rounder; a small one stays at the point
+         fr, gl = [], []
+-        for h_ in range(9): G.bit_generator.state = st; t_ = NOW - TEAR + h_ / 24 / 2 / 9; fall = (.10 * t_ / .24 + 1.0 * (t_ / .24) ** 2) * H; i2, s2 = im.copy(), sp.copy(); glass(i2, s2, x, y - 10 * K + .42 * r * min(1, t_ / .12) + fall, r * (.97 + .02 * np.sin(40 * t_)), calm, W * .485, hor - .015 * H, tall=1.92 - .80 * ease(t_ / .13), pinch=4.65 - 3.2 * ease(t_ / .13), **lens_); fr.append(i2); gl.append(s2)
++        for h_ in range(36): G.bit_generator.state = st; t_ = NOW - TEAR + h_ / 24 / 2 / 36; fall = (.10 * t_ / .24 + 1.0 * (t_ / .24) ** 2) * H; i2, s2 = im.copy(), sp.copy(); glass(i2, s2, x, y - 10 * K + .42 * r * min(1, t_ / .12) + fall, r * (.97 + .02 * np.sin(40 * t_)), calm, W * .485, hor - .015 * H, tall=1.92 - .80 * ease(t_ / .13), pinch=4.65 - 3.2 * ease(t_ / .13), **lens_); fr.append(i2); gl.append(s2)
+         im = np.mean(fr, 0).astype(np.float32); sp = np.mean(gl, 0).astype(np.float32); glass(im, sp, x, y - 9 * K, .10 * r, calm, W * .485, hor - .015 * H, tall=1.35 + .3 * np.exp(-14 * (NOW - TEAR)) * np.cos(60 * (NOW - TEAR)), **lens_)
+     GLOW = (x, y + r * 1.4 + fall, 1.)
+     q = P[6:-6:4, 40:-14:5].reshape(-1, 3); q = q[G.choice(len(q), 16, replace=False)] + [0, 0, .001]; drops(im, sp, q, .0006 + .0019 * G.random(16) ** 2.5, '24365c', 'a9bfe8', .6)
+diff --git a/art/sky/film2_paint/drop_move.py b/art/sky/film2_paint/drop_move.py
+index 149649adb..eef7e371a 100644
+--- a/art/sky/film2_paint/drop_move.py
++++ b/art/sky/film2_paint/drop_move.py
+@@ -1,19 +1,25 @@
+ # Film 2 painted, the morning drop, 31.75 to 33.76 s, second half: the lens goes nearer, wind through flower and grass, the drop swings under the petal.
+-#   python3 drop_move.py <x.npz> <out.png> 1 32.8 <layers dir>
++#   python3 drop_move.py <x.npz> <out.png> 1 32.8 <layers dir> <first picture of shot 9, finished>
++# In the drop stands the next shot, upside down. From 33.13 the lens goes into the drop, past its burning point: there all is light, and behind it the picture stands upright, and is the next shot.
+ import sys, numpy as np, kit; from plants import E, S, gaussian_filter, map_coordinates
+-SEC_ = float(sys.argv[4]); DIR = sys.argv[5]; ease = lambda t: (lambda x: x * x * (3 - 2 * x))(np.clip(t, 0, 1)); go = (SEC_ - 31.75) / 2.01; PUSH = .030 * (.55 * go + .45 * go * go); WAY = np.array([.012, .028, -1.]); Z = 1.05; F1 = 42. / 36 * 1280; eye = E + WAY * PUSH
++SEC_ = float(sys.argv[4]); DIR = sys.argv[5]; ease = lambda t: (lambda x: x * x * (3 - 2 * x))(np.clip(t, 0, 1)); go = (SEC_ - 31.75) / 2.01; u = np.clip((SEC_ - 33.13) / .63, 0, 1); near = np.exp(np.log(20.) * u ** 1.5); PUSH = .030 * (.55 * go + .45 * go * go); PUSH = .33 - (.33 - PUSH) / near; WAY = np.array([.012, .028, -1.]); Z = 1.05; F1 = 42. / 36 * 1280; pl = np.load(DIR + '/places.npz'); hx, low = float(pl['hx']), float(pl['low']); k2 = float(np.load(DIR + '/world.npy', mmap_mode='r').shape[0]) / 592.; ex, ey = (hx / k2 - 640) * .33 / F1 * ease(1.25 * u), (low / k2 - 296 - 9 + 41 * 1.8) * .33 / F1 * ease(1.25 * u); side = np.array([1., 0, .012]); eye = E + WAY * PUSH + side * ex - np.array([0, 1., 0]) * ey  # to the drop and into it
+ kit.start(eye=eye, look=eye + WAY, fov=2 * np.degrees(np.arctan(296 / (F1 * Z))), sun=S, sunx=S[0] * 12, lake=-.62, rest=31.75); kit.NEAR = .03; from kit import *; from glass import glass
+-soft = lambda a, s: gaussian_filter(a, s * K); L = lambda n: np.load(DIR + '/%s.npy' % n); WORLD, CALM = L('world'), L('calm'); h2, w2 = WORLD.shape[:2]; k2 = h2 / 592.; pl = np.load(DIR + '/places.npz'); gust = lambda p=0.: .6 * np.sin(1.7 * T + p) + .3 * np.sin(3.1 * T + 1 + 2 * p) + .1 * np.sin(5.3 * T + 3 * p)
++soft = lambda a, s: gaussian_filter(a, s * K); L = lambda n: np.load(DIR + '/%s.npy' % n); WORLD, CALM = L('world'), L('calm'); h2, w2 = WORLD.shape[:2]; gust = lambda p=0.: .6 * np.sin(1.7 * T + p) + .3 * np.sin(3.1 * T + 1 + 2 * p) + .1 * np.sin(5.3 * T + 3 * p)
+ def take(a, xs, ys): return np.stack([map_coordinates(a[..., i], (ys, xs), order=1, mode='nearest') for i in range(a.shape[-1])], -1)
+-def back(z): q = Z * (z / (z - PUSH)) * K; return w2 / 2 + (XX - W / 2) / q * k2, h2 / 2 + (YY - H / 2) / q * k2, q  # where a point of this picture lies on a layer that stands z metres away
++def back(z): q = Z * (z / (z - PUSH)) * K; return w2 / 2 + ((XX - W / 2) / q + F1 * ex / z) * k2, h2 / 2 + ((YY - H / 2) / q + F1 * ey / z) * k2, q  # where a point of this picture lies on a layer that stands z metres away
+ xs, ys, _ = back(40.); im = canvas(); im[..., :3] = take(WORLD, xs, ys); im[..., 3] = 1; sp = np.zeros((H, W, 4), np.float32); sparkle(sp); water = np.ones((H, W), np.float32)
+ for name, z, w in (('field0', 2.4, 2.2), ('field1', 1.1, 3.2), ('field2', .55, 5.)): xs, ys, _ = back(z); b = np.clip((h2 * 1.05 - ys) / h2, 0, 1); l = take(L(name), xs - w * k2 * b * (np.sin(2.6 * T - xs / k2 / 150 + z) * .6 + np.sin(4.1 * T - xs / k2 / 70 + ys / k2 / 60) * .3 + .4), ys); over(im, l); water *= 1 - l[..., 3]
+ # ---- the flower bends as one, over its stalk; the drop goes with it, and swings after it
+-xs, ys, qf = back(.33); bend = lambda y: 9 * k2 * gust() * np.clip((h2 - y) / h2, 0, 1) ** 1.6; xf = xs - bend(ys); BL, WH = L('flower_black'), L('flower_white'); al = np.clip(1 - (take(WH, xf, ys) - take(BL, xf, ys)).mean(-1), 0, 1); hx, low = float(pl['hx']), float(pl['low'])
++xs, ys, qf = back(.33); bend = lambda y: 9 * k2 * gust() * np.clip((h2 - y) / h2, 0, 1) ** 1.6; xf = xs - bend(ys); BL, WH = L('flower_black'), L('flower_white'); al = np.clip(1 - (take(WH, xf, ys) - take(BL, xf, ys)).mean(-1), 0, 1)
+ c = take(BL, xf, ys); warm = .72 + .12 * np.sin(3.3 * T); spot = np.exp(-(((xf - hx) / k2 - 6) / 30) ** 2 - (((ys - low) / k2 + 34) / 19) ** 2) * al * (ys < low + 1); c = mix(c, hexa('ffd998')[0] * al[..., None], (warm * spot)[..., None]); im[..., :3] = c + im[..., :3] * (1 - al[..., None]); water *= 1 - al
+-px = W / 2 + (hx + bend(low) - w2 / 2) / k2 * qf; py = H / 2 + (low - h2 / 2) / k2 * qf; r = 41 * qf * (1 + .05 * go); sp[..., 3] *= water; late = 2.2 * gust(-.7) * K
+-cy2 = back(40.); kx = lambda x: w2 / 2 + (x - W / 2) / cy2[2] * k2; CALM = take(CALM, w2 / 2 + (XX - W / 2) / K * k2, h2 / 2 + (YY - H / 2) / K * k2)
+-DROP = glass(im, sp, px + late * .4, py - 9 * K, r, CALM, SX - .06 * H + late * 3, hor - .10 * H, gain=(.62, .42), side=1, tall=1.7 + .05 * np.sin(6.1 * T) + .10 * go * go)
++px = W / 2 + ((hx + bend(low) * (1 - u) - w2 / 2) / k2 - F1 * ex / .33) * qf; py = H / 2 + ((low - h2 / 2) / k2 - F1 * ey / .33) * qf; r = 41 * qf * (1 + .05 * go); sp[..., 3] *= water * (1 - ease(2 * u)); late = 2.2 * gust(-.7) * K * (1 - u)
++if u > 0: im[..., :3] = np.stack([gaussian_filter(im[..., i], 9 * K * ease(1.6 * u)) for i in range(3)], -1)  # the eye goes to the drop, the rest grows soft
++NEXT = Image.open(sys.argv[6]).convert('RGB').resize((W, H), Image.LANCZOS); NEXT = np.asarray(NEXT, np.float32)[:, ::-1] / 255; g_ = np.linspace(0, 1, 400); t_ = srgb(1 - np.exp(-lin(g_) * 1.5)); t_ = mix(t_, t_ * t_ * (3 - 2 * t_), .55); RAW = np.interp(NEXT, t_, g_).astype(np.float32) / 1.15; lum_ = gaussian_filter(NEXT.sum(-1), 12 * K); sy_, sx_ = np.unravel_index(lum_.argmax(), lum_.shape)  # finish() is still to come, so it is taken off this finished picture; and where its sun stands
++v = np.clip((u - .10) / .90, 0, 1); BURN = .55; a_ = ease(v / BURN); b_ = ease((v - BURN) / (1 - BURN)); gx, gy = (.62 * (1 - a_), .42 * (1 - a_)) if v < BURN else (-b_ * r / H,) * 2; cx = mix(mix(W * .47, sx_, a_), px, b_); tall_ = 1.7 + .05 * np.sin(6.1 * T) * (1 - u) + .10 * go * go; my = py - 9 * qf + r * tall_; cy = mix(mix(H * .40, sy_, a_), my, b_)
++DROP = glass(im, sp, px + late * .4, py - 9 * qf, r, RAW, cx + late * 3, cy, gain=(gx, gy), side=1, tall=tall_, glint=1 - ease(1.4 * u)); hot = np.exp(-((v - BURN) / .17) ** 2) * (u > 0)
++if hot > .01: im[..., :3] = mix(im[..., :3], mix(hexa('ffb84a')[0], hexa('ffeeb0')[0], np.exp(-(np.hypot(XX - px - .2 * r, YY - my + .1 * r) / (.75 * r)) ** 2)[..., None]), (.80 * hot * soft(DROP.astype(np.float32), 3.))[..., None])
+ n = 150; P = np.stack([G.uniform(-.5, .5, n), G.uniform(-.12, .30, n), -G.uniform(.4, 3., n)], 1); P[:, 0] *= -P[:, 2]; P[:, 1] = E[1] + P[:, 1] * -P[:, 2]; P = P + np.array([-.016, .012, 0]) * T + np.stack([.01 * np.sin(1.4 * T + G.uniform(0, 6.3, n)), .008 * np.sin(1.9 * T + G.uniform(0, 6.3, n)), 0 * P[:, 0]], 1); x, y, z = see(P); br.lay(sp, marks(P, z * G.uniform(1.2, 4.2, n) * K / FOC, hexa('ffe2a4', 'fff3cc', 'ffd08a')[G.integers(0, 3, n)], 'disc', 0, 1, .15 + .60 * np.exp(-np.hypot((x - SX) / H, (y - SY) / H) * 1.1)))
+-xs, ys, _ = back(.17); f = take(L('front'), xs - 14 * k2 * gust(1.2) * np.clip((h2 - ys) / h2, 0, 1), ys)
+-s = finish(im, sp, np.zeros((H, W, 3)), f, sun=.8); Image.fromarray((s[:, ::-1] * 255 + .5).astype(np.uint8)).save(OUT)  # the other way round: in the whole film the sun stands at the left
++xs, ys, _ = back(max(.17, PUSH + .05)); sp[..., 3] *= 1 - ease(2 * u) * DROP; f = take(L('front'), xs - 14 * k2 * gust(1.2) * np.clip((h2 - ys) / h2, 0, 1), ys); f[..., 3] *= 1 - ease(5 * u)
++s = finish(im, sp, np.zeros((H, W, 3)), f, sun=.8 * (1 - ease(1.5 * u))); 
++if v > BURN: k_ = np.minimum(np.hypot(XX - px, YY - my) / r, .999); k_ = mix(np.arcsin(k_) / np.maximum(k_, 1e-3), 1., ease((v - .80) / .16)) * b_; o_ = take(NEXT, np.clip(cx + (XX - px) * k_, 0, W - 1), np.clip(cy + (YY - my) * k_, 0, H - 1)); s = mix(s, o_, (ease((v - .66) / .22) * np.maximum(soft(DROP.astype(np.float32), 2.), ease((v - .84) / .10)))[..., None])
++Image.fromarray((s[:, ::-1] * 255 + .5).astype(np.uint8)).save(OUT)  # the other way round: in the whole film the sun stands at the left
+diff --git a/art/sky/film2_paint/plants_shots.py b/art/sky/film2_paint/plants_shots.py
+index 0be1cb452..35a87b9c4 100644
+--- a/art/sky/film2_paint/plants_shots.py
++++ b/art/sky/film2_paint/plants_shots.py
+@@ -1,5 +1,6 @@
+ # All pictures of the film that the plants session makes, by film number (24 a second; picture i stands at i/24 s), painted at scale 2 and made smaller.
+ #   python3 plants_shots.py <dir for the pictures> <bark.npz> <dawn.npz> <dir for layers> [how many at a time] [only these shots: leaf,drop,bud,morning,bark] [every so many pictures]
++#   NINE=<finished picture 0811 of shot 9>: it stands in the morning drop and is what the lens comes out in
+ # What is there already is not made again. deer.py and fisher.py of castle artist 2 come in here when they are final.
+ import sys, os, math, subprocess; from concurrent.futures import ThreadPoolExecutor; from PIL import Image
+ OUT, NB, ND, LAY = sys.argv[1:5]; AT = int(sys.argv[5]) if len(sys.argv) > 5 else 4; ONLY = sys.argv[6].split(',') if len(sys.argv) > 6 else None; EVERY = int(sys.argv[7]) if len(sys.argv) > 7 else 1
+@@ -10,7 +11,7 @@ if (not ONLY or 'morning' in ONLY) and not os.path.exists(ld + '/flower_white.np
+ def one(job):
+     n, i = job; f = os.path.join(OUT, '%04d.png' % i); t = '%.6f' % (i / 24); big = f + '.big.png'
+     if os.path.exists(f): return
+-    run(*{'morning': ('drop_move.py', ND, big, 2, t, ld), 'bark': ('bark_move.py', NB, big, 2, t, lb)}.get(n, ('close.py', n, big, 2, t))); Image.open(big).convert('RGB').resize((1280, 592), Image.LANCZOS).save(f + '.part', 'PNG'); os.replace(f + '.part', f); os.remove(big)
++    run(*{'morning': ('drop_move.py', ND, big, 2, t, ld, os.environ.get('NINE')), 'bark': ('bark_move.py', NB, big, 2, t, lb)}.get(n, ('close.py', n, big, 2, t))); Image.open(big).convert('RGB').resize((1280, 592), Image.LANCZOS).save(f + '.part', 'PNG'); os.replace(f + '.part', f); os.remove(big)
+ jobs = [(n, i) for n, (a, b) in SHOTS.items() if not ONLY or n in ONLY for i in range(math.ceil(a * 24 - 1e-6), math.ceil(b * 24 - 1e-6), EVERY)]; print(len(jobs), 'pictures', flush=True)
+ with ThreadPoolExecutor(AT) as ex: list(ex.map(one, jobs))
+ print('ready')
 -- 
 2.43.0
 
