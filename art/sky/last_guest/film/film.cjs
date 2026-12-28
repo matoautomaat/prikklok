@@ -6,6 +6,9 @@ const PAGE = fs.readFileSync(__dirname + '/film.html', 'utf8').replace('$WHO', w
   try { const p = await b.newPage({ viewport: { width: +W, height: +H }, deviceScaleFactor: +ss }); p.setDefaultTimeout(300000); p.on('pageerror', e => console.log('ERR', e.stack.slice(0, 600))); p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|favicon/.test(m.text())) console.log(m.type(), m.text().slice(0, 1500)); });
     await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => window.ok || window.bad); const bad = await p.evaluate(() => window.bad); if (bad) throw new Error(bad);
     const l = process.env.T ? process.env.T.split(',').map(Number) : Array.from({ length: Math.round((to - from) * fps) }, (_, i) => +from + i / fps), a = Date.now(); let gl = 0;
-    for (const t of l) { gl += await p.evaluate(([t, j]) => window.go(t, j), [t, !!process.env.T]); await p.screenshot({ path: `${out}/${process.env.T ? 't' + t : 'f' + String(Math.round(t * fps)).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 95 }); }
+    for (const t of l) { gl += await p.evaluate(([t, j]) => window.go(t, j), [t, !!process.env.T]); const name = `${out}/${process.env.T ? 't' + t : 'f' + String(Math.round(t * fps)).padStart(5, '0')}`;
+      if (!process.env.LAYERS) { await p.screenshot({ path: name + '.jpg', type: 'jpeg', quality: 95 }); continue; } // LAYERS=1: the picture without words, and the words alone on nothing
+      await p.addStyleTag({ content: '.nowords .rosetale{visibility:hidden}.onlywords,.onlywords body{background:none!important}.onlywords canvas{visibility:hidden}' }); const as = c => p.evaluate(c => { document.documentElement.className = c; }, c);
+      await as('nowords'); await p.screenshot({ path: name + '.png' }); await as('onlywords'); await p.screenshot({ path: name + '_words.png', omitBackground: true }); await as(''); }
     console.log('done', from, to, l.length, 'pictures', ((Date.now() - a) / 1000).toFixed(1), 's, drawing', (gl / 1000).toFixed(1)); } catch (e) { console.log('FAIL', e.message.slice(0, 1500)); process.exitCode = 1; }
   await b.close(); process.exit(); })();

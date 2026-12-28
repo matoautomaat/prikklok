@@ -9,3 +9,5 @@ The six `.js` files are the newer versions of the ones in `web/sky/echo/rose/`; 
 4. `ffmpeg -framerate 24 -i out/f%05d.jpg -ss 0.2 -i guest.mp3 -t 85 -vf scale=1280:592:flags=lanczos,format=yuv420p -c:v libx264 -preset slow -crf 20 -c:a aac film.mp4` (the sound file starts 0.2 s before the picture).
 
 Time, on a machine with 4 cores and no graphics card, 1280x592 drawn at twice the size, two browsers at once, for one second of film in one browser: Magda alone (shot 3) 70 s; the dinner (36.5-37.5) 86 s; the seven sewn guests (48-49) 162 s.
+
+`LAYERS=1` before step 3 writes the picture without words (`f00312.png`) and the words apart (`f00312_words.png`). The painted version is made from these: `python3 art/sky/last_guest/paint/paint.py IN OUT` (3.3 to 5 s a picture on one core, so about 2 minutes for a second of film; one shot at a time, because the marks follow what they paint).
