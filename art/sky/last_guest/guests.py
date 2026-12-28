@@ -62,7 +62,7 @@ def make(n, o):
         co = edge(ax-ch-.03*ss(-.25, -.45, Y))*edge(Y+.235-.10*ax/ch*1.0+.0)*edge(-Y-.47); G.lay(co*edge(-(ax-.012-.10*np.clip(Y+.36, 0, 1)), .004), .34*np.sqrt(np.clip(1-(ax/.27)**2, 0, 1)), np.ones((h, w, 3))*hexa('#b7ae97')*(1+.05*noise(.03, 240+n))[..., None], .6, .03)
         cr = edge(np.abs(X)-.15+.35*np.abs(Y+.44))*edge(np.abs(Y+.44)-.075); kn = edge(hyp(X/.042, (Y+.44)/.055)-1, .1); G.lay(np.maximum(cr, edge(np.abs(X)-.05-.10*np.clip(-.46-Y, 0, 1))*edge(Y+.44)*edge(-Y-.72)), .42-.4*ax**2+.014*warp1(np.arctan2(Y+.44, ax+.02), 9, 7+n), np.ones((h, w, 3))*dust2*.8, .6, .03); G.lay(kn, .50-6*(X**2+(Y+.44)**2), np.ones((h, w, 3))*dust2*.9, .5, .02)
     else:
-        rf = np.sin(np.arctan2(X, .30)*46); co = edge(ax-ch-.02*ss(-.30, -.45, Y))*edge(Y+.215+.012*rf-.06*(ax/ch)**2)*edge(-Y-.47); lace = np.sin(X*130)*np.sin(Y*130); G.lay(co, .30*np.sqrt(np.clip(1-(ax/.24)**2, 0, 1))+.008*rf*ss(-.36, -.24, Y)+.0025*lace, np.ones((h, w, 3))*lerp(np.ones((h, w, 3))*dust2, hexa('#aaa28c'), .5+0*X)*(1+.10*lace)[..., None], .6, .03)
+        rf = np.sin(np.arctan2(X, .30)*46); co = edge(ax-ch-.02*ss(-.30, -.45, Y))*edge(Y+.215+.012*rf-.06*(ax/ch)**2)*edge(-Y-.47); lace = np.sin(X*130)*np.sin(Y*130)*(.35 if magda and o.get('bare') else 1); G.lay(co, .30*np.sqrt(np.clip(1-(ax/.24)**2, 0, 1))+.008*rf*ss(-.36, -.24, Y)+.0025*lace, np.ones((h, w, 3))*lerp(np.ones((h, w, 3))*dust2, hexa('#aaa28c'), .5+0*X)*(1+.10*lace)[..., None], .6, .03)
         if not magda: q = hyp(X/.040, (Y+.40)/.050); G.lay(edge(q-1, .08), .40+.05*np.sqrt(np.clip(1-q**2, 0, 1)), np.ones((h, w, 3))*hexa('#3a2a30'), .6, .02)
     # ---- hair behind, ears
     hw = Curve([-.225, -.205, -.15, -.07, .05, .18, .32, .50, .70, .84, .925], [0, .10 if not man else .13, .17 if not man else .205, .235 if not man else .275, .30 if not man else .325, .345, .365, .372, .335, .235, 0])(np.clip(Y, -.225, .925))*wx*(1-.05*thin*bump(Y-.02, .13)); hw = np.where((Y < -.225) | (Y > .925), 0, hw)
@@ -124,15 +124,19 @@ def make(n, o):
     cap = edge(ax-hw-(.018 if man else .035)*ss(.1, .4, Y), .008)*edge(hl-Y+.006*noise(.008, 50+n), .010)*(Y < (.922 if o.get('bare') and man else 1.02)); sq = {'part': X*1.3+.55*Y+.8*X*Y, 'back': X/np.maximum(.55+.5*(Y-.6), .2), 'bald': X*.4+1.1*Y}.get(st, X/np.maximum(.42+.6*(Y-.60), .16)); sq = sq+.010*noise(.05, 51+n); zz = .13*np.sqrt(np.clip(1-(ax/(.42*wx))**2, 0, 1))+.0045*warp1(sq, 105, 52+n)+.0018*warp1(sq, 300, 53+n)
     if st == 'curls': zz += .02*np.cos(X*60)*bump(Y-hl-.03, .05)
     if magda and o.get('bare'): # thin old hair, combed back: uneven locks, fine strands, grey under white, and some that came loose
-        sq = sq+.030*noise(.16, 60)+.006*noise(.03, 61); lo = np.clip(.5+.5*warp1(sq+.25*(Y-.7), 17, 62), 0, 1); fi = .5*warp1(sq, 210, 63)+.5*warp1(sq, 430, 64); zz = .125*np.sqrt(np.clip(1-(ax/(.42*wx))**2, 0, 1))+.012*np.sqrt(lo)+.0011*fi; cap = edge(ax-hw-.035*ss(.1, .4, Y), .008)*edge(hl-Y+.016*warp1(sq, 90, 65)+.010*warp1(sq, 300, 66), .012)*(Y < 1.02); tone = .62+.34*lo+.16*fi+.10*noise(.10, 67); G.lay(cap, zz, np.ones((h, w, 3))*hair*tone[..., None]*lerp(np.ones((h, w, 3)), np.array([1.03, .97, .88]), np.clip(.5+.5*warp1(sq, 40, 68), 0, 1)), .5, .02)
+        sq = sq+.030*noise(.16, 60)+.006*noise(.03, 61); lo = np.clip(.5+.5*warp1(sq+.25*(Y-.7), 17, 62), 0, 1); fi = .5*warp1(sq, 210, 63)+.5*warp1(sq, 430, 64); tone = .66+.28*lo+.13*fi+.10*noise(.10, 67)
+        # they grow OUT of the skin: no edge. Each hair begins at a height of its own, thin at first and close to the skin; the crown goes over into the hair behind it
+        d = hl-.035-Y+.022*warp1(sq, 34, 65); inn = -d; root = np.clip(.5+.5*warp1(sq, 330, 66), 0, 1)*.60+np.clip(.5+.5*warp1(sq, 760, 69), 0, 1)*.40; far = ss(.0, .085, inn); hairy = ss(root-.18, root+.18, far*1.40-.18)
+        cap = hairy*ss(.110, .035, nd.distance_transform_edt(ax > hw)*px+.016*(fi+warp1(sq, 90, 70))); full = .125*np.sqrt(np.clip(1-(ax/(.42*wx))**2, 0, 1))+.012*np.sqrt(lo); skin_ = np.where(G.A > .5, G.Z, full); rise = ss(.03, .16, inn); zz = (skin_+.0015)*(1-rise)+(nd.gaussian_filter(skin_, .035/px)+.018+.010*np.sqrt(lo))*rise+.0014*fi*far
+        G.lay(cap, zz, np.ones((h, w, 3))*hair*tone[..., None]*lerp(np.ones((h, w, 3)), np.array([1.03, .97, .88]), np.clip(.5+.5*warp1(sq, 40, 68), 0, 1)), .10, .03)
         ls = np.zeros((h, w)); q0 = np.random.default_rng(77)
         for i in range(46):
             g = 1 if i % 2 else -1; kd = i % 3; x = q0.uniform(.03, .33); b_ = q0.normal(0, .02)
             if kd == 0: pts = [(g*x, .74-.45*max(0, x-.12)), (g*(x+.03), .66-.5*max(0, x-.12)), (g*(x+.055+b_), .575-.5*max(0, x-.12)), (g*(x+.06+2*b_), .52-.5*max(0, x-.12)+b_)]
             elif kd == 1: y0 = q0.uniform(.40, .66); pts = [(g*.36, y0), (g*(.375+b_), y0-.08), (g*(.355+b_), y0-.17), (g*(.375+1.5*b_), y0-.25+b_)]
             else: a_ = q0.uniform(.25, 1.35); pts = [(g*(.40*np.cos(a_)), .52+.44*np.sin(a_)), (g*(.455*np.cos(a_+.10)), .52+.505*np.sin(a_+.10)), (g*(.475*np.cos(a_+.24)), .52+.50*np.sin(a_+.24)+b_*.5)]
-            lines(ls, pts, 1., .0042)
-        lm = np.clip(ls*1.6, 0, 1); G.lay(lm*(lm > .3), np.where(G.A > .5, G.Z, .05)+.006, np.ones((h, w, 3))*hair*.92, .45, .006)
+            lines(ls, pts, .75, .0026)
+        lm = np.clip(ls*1.5, 0, 1)*.85; G.lay(lm*(lm > .12), np.where(G.A > .5, G.Z, .05)+.003, np.ones((h, w, 3))*hair*.95, .20, .006)
     else: G.lay(cap, zz, np.ones((h, w, 3))*hair*(1+.13*warp1(sq, 130, 54+n)+.09*warp1(sq, 330, 55+n))[..., None]*.80, .6, .025)
     if not o.get('bare'): hat(G, n, o)
     return G
@@ -168,7 +172,7 @@ def film(out, which): # what only the moving film needs, too large for the repos
     from concurrent.futures import ProcessPoolExecutor
     os.makedirs(out, exist_ok=True); SK = ['#c79a7c', '#bd8f74', '#c89c82', '#b98a6c', '#cda184', '#b8876a', '#c39576']; M = {**P[7], 'bare': 1}
     CL = [('#6d5a86', '#c9b98c'), ('#3b3f58', '#8a7448'), ('#8a4a50', '#d0c09a'), ('#5a4232', '#a88a50'), ('#4d7462', '#c4b27e'), ('#503a62', '#96744e'), ('#39505c', '#a88c54')]; HA = ['#57402e', '#a39a90', '#a49a92', '#3c2c22', '#7a5530', '#6a5a4a', '#4a3626'] # every gown in the colour it had before the dust
-    jobs = [(out, f'alive{i}', 'make', i, {**P[i], 'bare': 1, 'alive': 1, 'age': P[i]['age']*.6, 'thin': P[i]['thin']*.55, 'open': 1.02, 'skin': SK[i], 'cloth': CL[i][0], 'cloth2': CL[i][1], 'hair': HA[i]}) for i in range(7)]+[(out, f'sewn{i}', 'make', i, {**P[i], 'bare': 1}) for i in range(7)]+[(out, f'hat{i}', 'hat', i, {**P[i], 'slip': 0}) for i in range(8)]+[(out, 'magda_afraid', 'make', 7, M), (out, 'magda_kind', 'make', 7, {**M, 'kind': 1, 'open': 1.06, 'age': .9})]
+    jobs = [(out, f'alive{i}', 'make', i, {**P[i], 'bare': 1, 'alive': 1, 'age': P[i]['age']*(1. if i in (1, 2) else .5), 'thin': P[i]['thin']*.55, 'open': 1.02, 'skin': SK[i], 'cloth': CL[i][0], 'cloth2': CL[i][1], 'hair': HA[i]}) for i in range(7)]+[(out, f'sewn{i}', 'make', i, {**P[i], 'bare': 1}) for i in range(7)]+[(out, f'hat{i}', 'hat', i, {**P[i], 'slip': 0}) for i in range(8)]+[(out, 'magda_afraid', 'make', 7, M), (out, 'magda_kind', 'make', 7, {**M, 'kind': 1, 'open': 1.06, 'age': .9})]
     with ProcessPoolExecutor(3 if UP < 4 else 2) as pool:
         for n in pool.map(write, [j for j in jobs if any(j[1].startswith(k) for k in which)]): print(n, flush=True)
 if __name__ == '__main__' and sys.argv[2:3] == ['film']: film(OUT, sys.argv[3:] or ['']); sys.exit()
