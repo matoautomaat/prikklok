@@ -41,7 +41,7 @@ export const SHOWS = {
   48: { secs: 3.4, at: COURT, do: [[.3, { skill: 48 }]], lens: { wide: 7.2, tall: 3.9, turn: -40, mid: 2.6, floor: 5.2, up: .32, y: 1.2 } },
   49: { secs: 4.8, at: HILL, do: [[.3, { skill: 49 }]], lens: { wide: 6.8, tall: 3.4, turn: -40, mid: 2.6, floor: 5, up: .3 } },
   50: { secs: 2.6, kind: 'sword', shield: true, need: 'sword', at: FOUR, do: [[.3, { skill: 50 }]], lens: DEEP },
-  51: { secs: 2.6, kind: 'sword', at: RING, do: [[.3, { skill: 51 }]], lens: { wide: 6, tall: 3, turn: -38, mid: 1.4, floor: 4.6, up: .34 } },
+  51: { secs: 2.6, kind: 'sword', at: RING, do: [[.3, { skill: 51 }]], lens: { wide: 7.6, tall: 3.3, turn: -38, mid: 1.4, floor: 4.6, up: .34 } },
   52: { secs: 5.4, two: true, says: 'hit', kind: 'sword', at: CLOSE, do: [[.2, { skill: 52 }], ...cuts(.9)], lens: BESIDE },
   53: { secs: 3, at: FOUR, do: [[.3, { skill: 53 }]], lens: DEEP },
   55: { secs: r => 6 + r * .5, at: ONE, foe: 'theepo', rest: 20, still: true, level: 60, says: 'lasts', do: [[.3, { skill: 55 }], ...cuts(1.4, 6, .6)], lens: { wide: 7.4, tall: 3.2, turn: -35, mid: 2.2, floor: 4.6, up: .2 } },

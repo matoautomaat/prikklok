@@ -4,29 +4,31 @@
 //   -> { lair, update(dt, other: another one fights), get body, dispose }     part: what make gives: { update, reset, dispose }
 import { afar, restful } from '../cells.js';
 import { AGAIN } from '../../combat/lair.js';
+import { restOf } from '../../combat/giant_rest.js'; // what is left of its time since you beat it, also after opening the page again
 import { repose } from '../../combat/entrance_lands.js'; // ENTRANCE: how it sleeps
 const { sin, cos, hypot, atan2, min, max, abs } = Math;
-export function createWild(X, { id, g, rest, key, make, away: AWAY = AGAIN, notice, won, hold = () => false, absent = () => false /* VESPER: it is beaten and stays away until you ask for the fight again */ }) {
+export function createWild(X, { id, g, rest, key, make, away: AWAY = AGAIN, notice, won, hold = () => false, absent = () => false /* VESPER: it is beaten and stays away until you ask for the fight again */, needed = () => false /* a quest asks for this fight now: then a win from before keeps it away from nobody */ }) {
   const { w, p, store } = X, me = X.me, crowd = () => X.crowd?.() || X.beasts || null, clock = () => performance.now() / 1000;
-  let S = null, T = 0, gone = false, fighting = false, lent = false, back = 0, state = 'rest', call = { at: -1e9, ok: false, on: false };
+  let S = null, T = 0, gone = false, fighting = false, lent = false, back = restOf(id, store?.now?.() ?? Date.now()), counted = true, state = 'rest', call = { at: -1e9, ok: false, on: false };
+  const away = () => back > T && !(counted && needed());
   const calm = () => { state = 'rest'; if (!S) return; S.stop(); S.glow(0).walk(0); S.place(g.x, g.y, g.z, g.yaw); S[key]?.reset(); };
   let plain = null; const drop = () => { if (!S) return; plain?.(); plain = null; S[key]?.dispose(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; };
   const lair = {
-    lend(on) { lent = !!on; }, lent: () => (S?.body && lent && !fighting && !gone && (back > T || S.in >= 1 || absent()) ? S : null), /* TOGETHER: the one that a friend fights, to join in with */ body: () => (S?.body && !lent && !hold() && back <= T && !gone && S.in >= 1 && (fighting || !absent()) ? S : null), awake: () => !fighting && !hold() && !!S?.body && back <= T && !absent(),
+    lend(on) { lent = !!on; }, lent: () => (S?.body && lent && !fighting && !gone && (away() || S.in >= 1 || absent()) ? S : null), /* TOGETHER: the one that a friend fights, to join in with */ body: () => (S?.body && !lent && !hold() && !away() && !gone && S.in >= 1 && (fighting || !absent()) ? S : null), awake: () => !fighting && !hold() && !!S?.body && !away() && !absent(), free: () => !fighting && counted && needed(),
     heard() { const n = clock(); if (call.ok && n - call.at < 1500 || call.on || n - call.at < 4) return call.ok; call.at = n; call.on = true; Promise.resolve(store?.do?.('lair', { id })).then(() => { call.ok = true; }, () => { call.ok = false; }).finally(() => { call.on = false; }); return call.ok; },
     forget() { call.at = -1e9; call.ok = false; }, // the service remembers one lair at a time: another one was asked for
     notice() { if (!S) return; state = 'alert'; S.do('alert'); S.mood('keen').glow(.3); notice?.(); }, calm,
     take() { fighting = true; lent = false; S.in = 1; S.fade(1); S.root.visible = true; S.stop(); return S; }, back() { fighting = false; if (!gone) { S?.fade(1); calm(); } },
-    won(r) { fighting = false; back = T + (r ? AWAY : 60); /* a win that is not counted yet: soon */ if (gone) return; calm(); if (S) { S.fade(0); S.in = 0; } won?.(r); },
+    won(r) { fighting = false; back = T + (r ? AWAY : 60); counted = !!r; /* a win that is not counted yet: soon */ if (gone) return; calm(); if (S) { S.fade(0); S.in = 0; } won?.(r); },
   };
   return {
     lair, get body() { return S; }, get fighting() { return fighting; },
     update(dt) {
       T += dt; const d = hypot(me.x - g.x, me.z - g.z), K = crowd();
-      if (!S && K && d < 52 && (back <= T && !hold() || lent)) { S = K.make(id, 1, {}); S.place(g.x, g.y, g.z, g.yaw); S[key] = make(S); w.scene.add(S.root); S.fade(0); S.in = 0; state = 'rest'; }
+      if (!S && K && d < 52 && (!away() && !hold() || lent)) { S = K.make(id, 1, {}); S.place(g.x, g.y, g.z, g.yaw); S[key] = make(S); w.scene.add(S.root); S.fade(0); S.in = 0; state = 'rest'; }
       if (!S) return; if (!fighting) S[key].update(dt); if (fighting) return;
       if (d > 70 && !lent) return drop();
-      const off = back > T || hold() || absent(); S.root.visible = !lent && !off; if (off) { if (S.in && !lent) { S.fade(0); S.in = 0; } return; }
+      const off = away() || hold() || absent(); S.root.visible = !lent && !off; if (off) { if (S.in && !lent) { S.fade(0); S.in = 0; } return; }
       if (S.body && !plain) plain = afar(S, () => (fighting || lent || state !== 'rest' ? 0 : restful(hypot(me.x - g.x, me.z - g.z), w.tier === 'low')));
       if (S.in < 1 && S.body) { S.in = min(1, S.in + dt * 1.6); S.fade(S.in); }
       if (state === 'rest') { if (S.body && S.what !== (rest || 'repose') && S.what !== 'enter') rest ? S.do(rest) : repose(S, id); d < 20 && rest ? S.lookAt(me.x, me.y + 1.4, me.z) : S.lookAt(null); S.mood('calm'); } // awake: only its eyes go with you
