@@ -2,7 +2,7 @@
 // when you come near the Horned Gate, which belongs to it. Ground and measures: places/peak_road.js; how the rocks go: peak_road_rules.js.
 //   const T = createRoad(X, { tell, told, play, ride, yard })      T.update(dt, room)   T.near (for the button)   T.group   T.R   T.dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { FORE, LAVA, CART, overGulf, nextOnRoad } from '../places/peak_road.js';
+import { FORE, LAVA, CART, overGulf, nextOnRoad, backOnRoad } from '../places/peak_road.js';
 import { OLDSLAG } from '../places/peak.js';
 import { createLiftRide } from './peak_liftride.js';
 import { createGround } from './peak_ground.js';
@@ -89,7 +89,7 @@ export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
   const hint = (k, key, x, z, r, ms = 4200) => { if (!told(k) && hypot(me.x - x, me.z - z) < r) { tell(k); ui.say(t(key), { icon: 'paw', ms }); } };
   return {
     group, R, horn, get riding() { return !!chairs?.on; }, hands(r) { chairs?.hands(r); }, pose(o) { chairs?.pose(o); }, stop() { chairs?.stop(); }, get near() { return near; }, get pal() { return pal; }, get grip() { return grip; }, get open() { return R.done; }, lift,
-    get next() { return nextOnRoad(me, lift()); }, // for a marker or a quest line
+    get next() { return nextOnRoad(me, lift()); }, back: to => backOnRoad(me, to, lift()), // for a marker or a quest line
     update(dt, room) {
       T += dt; if (group.userData.first) { if (T > since + 2 && !w.look.isWaiting?.(group)) delete group.userData.first; else turn(); } horn.update(dt, room); group.visible = !room && me.x < 0; near = null; if (guest() || fights()) for (const g of cow.gates) g.s.gone = true; else cow.gates.forEach((g, i) => { if (R.done[i]) return; if (within(i, me, cow.gates)) g.s.gone = true; else if (g.s.gone && abs(me.x - g.x) > 3) g.s.gone = false; }); // from the inside a gate always opens: another phone does not know what you opened, and her time may run out on the way
       if (me.x < -160 && !room) { const l = mates(); R.update(dt, p, { stick: X.stick, others: l, pet: !!pal?.ready }); trot(dt); news(); grip = R.push; if (grip != null && R.rocks.some(r => r.duo && r.on > 0)) { const g = cow.gates[1], d = atan2(g.x - p.x, g.z - p.z) - grip; grip += max(-.3, min(.3, atan2(sin(d), cos(d)) * .7)); } /* upright the gate they open would lie beyond the edge of the picture */ const on = R.rocks.find(r => r.on); if (on && (noise -= dt) < 0) { noise = .55; play('land_stone', { vol: .35, pitch: .6, at: at(on), reach: 24 }); const q = placeOf(on); w.fx?.burst?.('dust', q.x, .08, q.z, { n: 3, scale: 1 }); }

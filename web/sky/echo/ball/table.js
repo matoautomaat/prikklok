@@ -7,7 +7,7 @@ import { pose } from '../dance_body.js';
 import { createSwing } from './swing.js';
 import { HOME, TABLE, createMatch, pack } from './pong.js';
 import { createOnlook } from './onlook.js';
-import { agree, createDuo, first } from './duo.js';
+import { agree, createDuo, deaf as again2, first, missed } from './duo.js';
 import { createStance, strokeKind, wear } from './pong_body.js';
 import { createButtons } from './buttons.js';
 import { createFire } from './fire.js';
@@ -100,8 +100,8 @@ export function createTable(env) {
   on.here = o => { A.friend = o; A.g = 0; start('friend', first(duo.mine, 0)); tellAll(); st[1] = createStance(); crowd?.rival?.(false); ui.say(t('pp.here', { n: o.name }), { icon: 'bat', ms: 3000 }); };
   on.away = o => { A.friend = null; const s = m.score.slice(), end = m.phase === 'end'; ask(saved.foe); start(saved.foe); if (!end) { m.score[0] = s[0]; m.score[1] = s[1]; score(); } ui.say(t('pp.away', { n: o.name, m: t('pp.' + saved.foe) }), { icon: 'bat', ms: 3000 }); };
   on.move = e => { Q[2] = wrap(PLAY.pingpong.at[2] + (e ? PI : 0)); lens(true); cam?.glide?.(0.6); };
-  on.walk = (x, f) => { if (m) m.see(x, f); }; on.word = q => sync(q.s, q.g); on.miss = (s, g) => { if (g !== A.g) return; for (const e of (m.miss(), m.step(0))) told(e); sync(s, g); };
-  on.hit = (q, s, g) => { if (g > A.g) next(g); if (replay) { replay = null; cut = 2; for (const o of st) o.reset(); } m.pause = false; if (m.hear(q)) for (const e of m.step(0)) told(e); };
+  on.walk = (x, f) => { if (m) m.see(x, f); }; on.word = q => sync(q.s, q.g); on.miss = (s, g) => { if (g !== A.g) return; for (const e of (missed(m, s), m.step(0))) told(e); sync(s, g); };
+  on.hit = (q, s, g) => { if (m.heard(q)) return again2(m, duo); if (g > A.g) next(g); if (replay) { replay = null; cut = 2; for (const o of st) o.reset(); } m.pause = false; if (m.hear(q)) for (const e of m.step(0)) told(e); };
   const posts = new Map(); // how you see who stands there: your friend as the play knows him, somebody else simply ready to play
   function mate(F, V, dt) {
     const o = duo.ends.find(q => q?.id === F.P.id); let p = posts.get(F.P.id); if (!o) { if (p) { p.bat?.removeFromParent(); if (F.c?.umb) F.c.umb.visible = true; if (V.body === p.body) V.body = undefined; F.pal = null; posts.delete(F.P.id); } return; }
@@ -152,7 +152,7 @@ export function createTable(env) {
     const s = A.s, B = m.ball, at_ = (x, f, h) => { const [a, b] = put(x, f); return [a, h, b]; }, here = () => at_(B.x, B.f, B.h);
     if (e.e === 'toss') return; if (e.e === 'brake') { const [x, z] = put(m.men[0].x + clamp(m.men[0].vx, -1, 1) * 0.2, m.men[0].f); burst('dust', x, 0.02, z, { n: 4, scale: 0.8, floor: 'grass' }); return; }
     if (e.e === 'bar') { pads?.done('bar'); if (e.grade !== 'yellow') pads?.word(e.grade); if (e.grade === 'green') { S.play('sweet', s, { at: here(), vol: 0.7, pitch: 1.12 }); buzz(18); } return; }
-    if (e.e === 'swing') { heldAt = 1; return; }
+    if (e.e === 'swing') { heldAt = 1; return; } if (e.e === 'again') { if (A.friend) duo.hit(e.word); return; }
     if (e.e === 'hit') {
       if (A.friend && e.who === 0) duo.hit(e.word); else if (!A.friend) duo.show(pack(m.s, m.n), WHO.indexOf(m.foe) + 1, e.who === 1); // who looks on sees it too
       const o = seen[e.who], big = e.smash, p = here(); o.hit = 0; o.air = 0; swing?.hint(false); hinted = true; if (e.who) o.kind ||= 'fh'; else if (big) o.kind = 'sm'; o.dive = m.men[e.who].dive; S.play(big ? 'smash' : 'pong', s, { at: p, pitch: (e.who ? 0.93 : 1) + e.power * 0.14 + (e.spin > 0.3 ? 0.05 : e.spin < -0.25 ? -0.12 : 0), vol: 0.75 + e.power * 0.5 }); if (o.dive > 0.7) { const [x, z] = put((e.who ? -1 : 1) * (o.x + 0.2 * m.men[e.who].side), (e.who ? -1 : 1) * o.f); burst('dust', x, 0.02, z, { n: 5, floor: 'grass' }); }

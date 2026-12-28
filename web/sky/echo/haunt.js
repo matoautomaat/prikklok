@@ -5,6 +5,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { LEVEL, ROOMS, CANDLES, SEATS, TABLE, STONES, POND, ROUND, GATE, GHOSTS, THINGS } from '../places/haunt.js';
 import { createAwake } from './awake/awake.js';
+import { createGlad } from './awake/glad.js';
 import { createHouse, SIGN } from './haunt_house.js';
 import { createFolk } from './folk.js';
 import { createHouseLens } from './haunt_lens.js';
@@ -40,12 +41,12 @@ export function createHaunt(X) {
   }
 
   // ------------------------------------------------------------ who and what is there
-  let AW = null, S0 = null; const woke = () => AW?.k || 0; // the awake garden (echo/awake/awake.js)
+  let AW = null, GL = null, S0 = null; const woke = () => AW?.k || 0; // the awake garden (echo/awake/awake.js)
   const A = {}, L = {}, guests = [], homes = []; let ready, onChair = null; // onChair: how you are drawn, while you sit at the table
   const show = (a, on) => { a.on = on; a.show(on); }, ghost = (k, kind, variant = 0, size = 1) => { const a = F.make(kind, { variant, size }); a.fade(1); show(a, false); A[k] = a; return a; };
   async function make() {
     [H, F] = await Promise.all([createHouse({ w, look, C }), createFolk({ w, look, kinds: ['lantern', 'lady', 'imp', 'follower', 'butler'] })]); if (gone) { H.dispose(); F.dispose(); return; }
-    AW = createAwake({ w, look, C, H }); if (S0) AW.set(S0.k, S0.from); ghost('lady', 'lady', 0); ghost('imp', 'imp', 0); ghost('follower', 'follower'); ghost('second', 'follower', 0, 0.94); ghost('lampion', 'lantern', 1); ghost('butler', 'butler'); F.light = lightAt;
+    AW = createAwake({ w, look, C, H }); if (S0) AW.set(S0.k, S0.from); ghost('lady', 'lady', 0); ghost('imp', 'imp', 0); ghost('follower', 'follower'); ghost('second', 'follower', 0, 0.94); ghost('lampion', 'lantern', 1); ghost('butler', 'butler'); F.light = lightAt; GL = createGlad({ imp: A.imp, lamp: A.lampion, show, say, top: H.top });
     L.lamp = H.put('handlamp', 'out', { fixed: 1 }); L.lamp.scale.multiplyScalar(0.8); L.candles = CANDLES.map(c => { const o = H.put('candle', RU.ZONE(c.room), { fixed: 0.0 }); o.position.set(c.x, c.y, c.z); o.userData.on = true; const f = H.put('flame', RU.ZONE(c.room), { fixed: 1 }); f.position.set(c.x, c.y + 0.35, c.z); f.userData.on = S.lit.includes(c.id); return { c, o, f }; });
     const R0 = THINGS.find(q => q[0] === 'rocker'); L.rocker = H.put('rocker', 'child'); L.rocker.position.set(R0[1], R0[5], R0[2]); L.rocker.rotation.y = R0[7]; L.rocker.userData.on = true; L.ball = H.put('ball', 'child'); L.ball.position.set(11.6, F1 + 0.16, -13.6); L.ball.userData.on = true;
     L.lids = THINGS.filter(q => q[0] === 'trunk').map(([, x, z, , , y, , yaw = 0]) => { const o = H.put('lid', 'attic'); o.rotation.order = 'YXZ'; o.rotation.y = yaw; o.position.set(x - sin(yaw) * 0.42, y + 0.46, z - cos(yaw) * 0.42); o.userData.on = true; return { o, x, z, y, yaw }; });
@@ -172,7 +173,7 @@ export function createHaunt(X) {
     if (dark.t >= 0) { dark.t += dt; if (dark.t > dark.n * RU.EVERY) dark.t = -1; } const warmHere = H.warm[zone()] || 0, dim = (dark.t >= 0 ? RU.dip(dark.t, dark.n, dark.deep) : 1), sx = cos(me.yaw), sz = -sin(me.yaw), hx = me.x - sx * 0.36 + sin(me.yaw) * 0.26, hz = me.z - sz * 0.36 + cos(me.yaw) * 0.26, hy = me.y + 0.98; if (hypot(lan.x - hx, lan.z - hz) > 3 || abs(lan.y - hy) > 3) { lan.x = hx; lan.z = hz; lan.y = hy - 0.3; } const lx = calm(lan.x, hx, dt, 16), lz = calm(lan.z, hz, dt, 16); lan.x = lx; lan.z = lz; lan.y = calm(lan.y, hy - 0.26, dt, 14); lan.power = (1.32 + 0.05 * sin(T * 2.3) + 0.03 * sin(T * 5.1)) * dim * (1 - 0.25 * warmHere) * (inside() ? 1 : 1 - woke());
     const o = L.lamp; o.position.set(lan.x, lan.y + 0.26, lan.z); o.rotation.set(clamp(vz * 0.03, -0.3, 0.3), me.yaw, clamp(-vx * 0.03, -0.3, 0.3)); o.visible = busy !== 'sit' && (woke() < 0.5 || inside()); // by day you need no lantern
     if (H.zone && (quietT -= dt) < 0) { quietT = 0.4; w.lampsOf([lan, ...(inside() ? [] : H.stones.map(q => ({ ...q, power: 0.9, lit: true })))]); }
-    AW?.update(me); H.update(dt, { me, eye, lan, warm: z => Q?.warm?.(z) ?? (z === 'out' ? 0.12 + 0.88 * RU.warmth('out', S.lit) : RU.warmth(z, S.lit)), sound: doorSound });
+    AW?.update(me); if (AW && !act) GL?.update(dt, me, H.sees.has('out') ? AW.at(POND.x, POND.z) : 0); H.update(dt, { me, eye, lan, warm: z => Q?.warm?.(z) ?? (z === 'out' ? 0.12 + 0.88 * RU.warmth('out', S.lit) : RU.warmth(z, S.lit)), sound: doorSound });
     // halos: your lantern, the stone lanterns, the candles that burn
     const h = H.halos; h.start(); const wc = H.WARMC; if (o.visible) h.add(lan.x, lan.y - 0.02, lan.z, 0.62, wc, 0.42 * dim); if (H.sees.has('out')) for (const q of H.stones) h.add(q.x, q.y, q.z, 1.25, wc, (0.42 + 0.05 * sin(T * 1.7 + q.x)) * (1 - (AW?.at(q.x, q.z) || 0))); for (const q of L.candles) if (q.f.userData.on && H.sees.has(q.f.userData.zone)) { q.f.scale.setScalar(q.f.userData.k); q.f.scale.y *= 1 + 0.12 * sin(T * 6 + q.c.x); h.add(q.c.x, q.c.y + 0.42, q.c.z, 0.9, wc, 0.6 + 0.05 * sin(T * 3)); } else if (!q.f.userData.on && H.sees.has(q.o.userData.zone)) h.add(q.c.x, q.c.y + 0.3, q.c.z, 0.5, [0.45, 0.62, 1], 0.16 + 0.07 * sin(T * 1.6)); // an unlit one gleams softly, so you find it
     Q?.glow?.(h, wc); if (fed && H.sees.has('dining')) for (const x of [-2.3, 0, 2.3]) h.add(TABLE.x + x, G + 1.5, TABLE.z, 0.8, wc, 0.17); h.end();

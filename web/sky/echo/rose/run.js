@@ -12,9 +12,9 @@ import { PLACES } from './places.js';
 import { WORDS } from './texts.js';
 const { hypot, abs, min, max } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ANSWER = 6, READY = 12, LONG = 320, WITH = 90_000;
 // One switch for each film, in the order they come: false leaves it out, and the others follow each other as before. Film 3, The Last Guest, is a line of text until its picture is there: then true
-export const SHOWN = { film3: false, film1: true, film2: true }, reel = () => Object.keys(SHOWN).filter(k => SHOWN[k]);
+export const SHOWN = { film3: true, film1: true, film2: true }, reel = () => Object.keys(SHOWN).filter(k => SHOWN[k]);
 // A painted film in the place of the page's own: its file in assets ('film/….mp4'), or '' while there is none. painted.js plays it, and gives it back to the page's film when it cannot
-export const PAINTED = { film2: '' };
+export const PAINTED = { film2: 'film/forest.mp4' };
 export const FILES = ['forest', 'film3', 'film1', 'film2', 'dream', 'boss', 'figure', 'sound'];
 const her_ = async w => (await import('../tales/figure.js')).createFigure({ w, look: w.look, id: 'thorn' });
 export function createRun(X, { busy, state, elowen = her_, load = k => import(`./${PAINTED[k] ? 'painted' : k}.js`) }) { // the last two: another figure and other parts, for a test
@@ -67,7 +67,7 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
     [STEP.carry](s) { night.carry(s); ahead(); },
     [STEP.candles]() { ahead(); night.bed(); },
     [STEP.dream]() { ahead(); night.bed(); part('dream', away(PLACES.bed) < 12 || act?.k === 'dream'); if (!act && (looked || !parts.resto?.story)) into(); }, // first the chair with no name on it
-    [STEP.boss]() { ahead(); part('dream', true); part('sound', true); part('boss', true); night.bed(); if (act || P.boss?.taken) return; if (away(PLACES.arena) < PLACES.arena.r + 4 && me.y > PLACES.arena.y - 6) { if (parts.combat?.mustWatch?.('uninvited')) return; /* fell twice beside friends: you watch until it is over */ offers('boss', PLACES.arena, PLACES.arena.r + 2, 'hand', 'b_boss', 'uninvited', boss, 6); if (near?.id === 'boss') near.d = 0; /* she goes before a pet that stands beside you */ } else into(); },
+    [STEP.boss]() { ahead(); part('dream', true); part('sound', true); part('boss', true); night.bed(); if (act || P.boss?.taken) return; if (away(PLACES.arena) < PLACES.arena.r + 4 && me.y > PLACES.arena.y - 6) { if (parts.combat?.mustWatch?.('uninvited') || parts.friends?.pack?.of?.('uninvited')?.some(q => !q.done)) return; /* fell twice beside friends: you watch until it is over. A friend fights her: `Join in` is the one way */ offers('boss', PLACES.arena, PLACES.arena.r + 2, 'hand', 'b_boss', 'uninvited', boss, 6); if (near?.id === 'boss') near.d = 0; /* she goes before a pet that stands beside you */ } else into(); },
     [STEP.chair]() { for (const q of ['forest', ...reel(), 'sound']) part(q, true); night.bed(); if (act) return; if (me.y > 20 && P.boss?.stays) return; if (me.y > 20) return void land(PLACES.bed, Math.PI, 2.4); /* you wake up beside her */ part('dream', false); part('boss', false); if (sat) offers('wake', PLACES.kneel, 4, 'heart', 'b_wake', 'name', wake); },
   };
   async function dream() { const D = await come('dream'); if (!D) return sorry({ why: 'slow' }); act = { k: 'dream', o: D }; D.start(async () => { for (let i = 0; i < 8 && !gone; i++) { const r = await K.call('climbed', { at: at() }); if (r.ok) break; if (i === 7) sorry(r); else await nap(2); } /* no line for a moment: you are up there, so it asks again */ const up = !gone && state().s >= STEP.boss; if (up) setTimeout(() => { if (act?.o === D) act = null; }, 2600); return up; }, () => { if (act?.o === D) act = null; }); }
@@ -78,12 +78,12 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
   async function show(which, guest = false) { if (due || scene || gone) return; due = true; try { await films(which, guest); } finally { due = false; } }
   async function films(which, guest) {
     const list = which === 'all' ? reel() /* the truth, she changes, the forest changes */ : [which], l = []; for (const k of list) { const o = await come(k); if (o) l.push([k, o]); } if (list.includes('film2')) await come('forest'); await come('sound'); if (gone || scene) return;
-    let began = false; const film_ = async () => {
+    const painted = l.find(q => q[0] === 'film2')?.[1]; let began = false, there = PLACES.you; const film_ = async () => {
       began = true; scene = true; talk.stop(); parts.ride?.stop?.(); parts.pack?.aside?.(); parts.carry?.drop?.(true); night.awake(); stands(PLACES.meadow, 0); X.audio?.hush?.(true, 'rose');
-      try { for (const [k, o] of l) { if (gone || !scene) break; film = o; if (k !== 'film2') P.forest?.setAwake(0); await new Promise(done => { try { o.play(done, { first: which === 'all' && !guest && state().n < 2, guest }); } catch (e) { console.warn('sky: rose ' + k, e?.message); done('end'); } }); film = null; } } finally { over(); }
+      try { for (const [k, o] of l) { if (gone || !scene) break; film = o; if (k !== 'film2') P.forest?.setAwake(0); await new Promise(done => { try { o.play(done, { first: which === 'all' && !guest && state().n < 2, guest }); } catch (e) { console.warn('sky: rose ' + k, e?.message); done('end'); } }); film = null; } } finally { if (painted?.video && !painted.page) there = PLACES.first; /* its last picture: over the pond, the low sun at the left */ over(); }
     };
     for (let i = 0; i < 200 && !began && !gone; i++) { land(PLACES.you); /* before it: during a scene nobody can be put elsewhere */ await X.show(film_, LONG); if (!began) await nap(.2); } // you were just petting somebody: the films wait for that, they are not lost
-    if (!gone) { land(PLACES.you); K.note('awake', 'heart', 5200); }
+    if (!gone) { land(there, there.yaw); K.note('awake', 'heart', 5200); }
   }
   function over() { if (!scene) return; const f = film; film = null; f?.stop?.(); scene = false; k = awakeAt(max(state().until, friend()), now()); P.forest?.setAwake(k); /* also after a skip: the land as it is now, at once */ X.audio?.hush?.(false, 'rose'); P.sound?.stop(!!f); /* told to its end: the last tone rings on */ for (const q of ['film3', 'film1', 'film2']) part(q, false); }
   // ------------------------------------------------------------ the day: how awake the land is, for you or for a friend who is here with you

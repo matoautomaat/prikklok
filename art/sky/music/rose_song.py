@@ -26,9 +26,9 @@ export function mouth(T) {{ const i = Math.max(0, T * 10), a = Math.floor(i), v 
     (ROOT / 'web/sky/echo/rose/words.js').write_text(out)
 
 
-def make(wav=None):
+def make(wav=None, game=True):
     from orchestra import Orchestra, SR, filt, loud, pack
-    from nature import clip
+    from nature import clip, struck
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(HERE / 'rose_song_original.mp3'), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout; o = np.frombuffer(raw, '<f4').reshape(-1, 2).T.astype(float); n = int((PAD + END + TAIL) * SR); song = np.zeros((2, n)); i = int(PAD * SR); m = min(o.shape[1], n - i); song[:, i:i + m] = o[:, :m]
     A, B = Orchestra(PAD + END + TAIL), Orchestra(PAD + END + TAIL); nat = lambda name, t, v, pan=0., O=A, **k: O.put(clip(name, **k), PAD + t, v, pan, .15)
     nat('wind', 0, .22, cut=(28, 38.6), fade=(1.2, 4), low=1700); nat('wind', 24.2, .22, cut=(70, 77.7), fade=(5.5, .5), high=300)
@@ -38,15 +38,16 @@ def make(wav=None):
     B.one('suscymb1-cresc-median', PAD + 31.75 - 2.62, .20, .1, .4, cut=2.8, rel=.25); B.play('TimpaniRolls', 45, PAD + 30.45, 1.25, .16, 0, .4, .5, .2, swell=(.2, .6, 1.4))
     s = [m for m in range(62, 99) if (m - 62) % 12 in (0, 2, 4, 7, 9)]
     for j, m in enumerate(s): B.play('Harp', m, PAD + 30.95 + .8 * (j / len(s)) ** .9, 1.2, .16 * (.5 + .5 * j / len(s)), -.3 + .5 * j / len(s), .45, rel=.7)
-    # the drop: it is what she sings of
-    for name, dt, v in (('drop', 0, .50), ('crown', .0, .16)): B.put(clip(name, fade=(.002, .5)) if name == 'drop' else clip(name, cut=(0, .9), fade=(.002, .7)), PAD + TOUCH + dt, v, 0, .3)
+    # the drop: it is what she sings of (the painted film brings its own)
+    for name, dt, v in (('drop', 0, .50), ('crown', .03, .16)) if game else (): B.put(struck(name, fade=(.002, .5)) if name == 'drop' else struck(name, cut=(0, 1.1), fade=(.002, .7)), PAD + TOUCH + dt, v, 0, .3)
     B.box(98, PAD + TOUCH, .10, 0, .9); B.box(90, PAD + 74.1, .10, .1, .9); B.box(86, PAD + 74.1, .10, -.1, .9)
     g = np.ones(n); u = np.arange(n) / SR - PAD
     for a, b, *_ in D['lines']: g *= 1 - np.clip((u - a + .12) / .12, 0, 1) * np.clip((b - .05 - u) / .25 + 1, 0, 1)
     gate = np.maximum(g, np.where((u > 24) & (u < 31.75), .30 * np.clip((u - 26) / 5, 0, 1), 0)); mine = A.mix(1.6) * gate + B.mix(2.4); mine[:, -int(2.6 * SR):] *= np.linspace(1, 0, int(2.6 * SR)) ** 1.4
     x = loud(song + .55 * mine, -16., .92); print('ours, against the song:', *(f'{a}-{b}: {20 * np.log10(np.sqrt((.55 * mine[:, int((a + PAD) * SR):int((b + PAD) * SR)] ** 2).mean() / (song[:, int((a + PAD) * SR):int((b + PAD) * SR)] ** 2).mean())):.0f} dB' for a, b in ((0, 1), (2, 8), (9.3, 9.8), (10, 15), (16, 16.8), (17, 23), (27, 30), (30.7, 31.7), (32, 38), (40, 46), (70, 75))))
     if wav: sf.write(wav, x.T, SR)
-    pack(x, str(ROOT / 'web/sky/assets/rose/song.mp3'), 112)
+    if game: pack(x, str(ROOT / 'web/sky/assets/rose/song.mp3'), 112)
+    return x
 
 
 if __name__ == '__main__':

@@ -8,7 +8,7 @@ import { at } from '../../web/sky/echo/rose/files.js';
 const text = f => readFile(new URL('../../' + f, import.meta.url), 'utf8'), wait = () => new Promise(r => setTimeout(r, 0));
 test('the moments are what the script was given, in the order of the story, with two seconds of nothing after the last candle', async () => {
   const D = JSON.parse(await text('art/sky/rose_sound/guest_times.json')); assert.equal(D.end, END); for (const k in G) assert.deepEqual(G[k], D[k], k);
-  const all = [G.hat, G.wave, G.crown, G.eye, G.needle, G.shadow, G.party, G.strokes, G.pull, G.sew, G.thirteen, G.back, ...G.smile, G.card, G.thread, ...G.candles, ...G.chairs, G.last, G.place, G.hand, G.unravel[0], G.hatfall, G.boot, G.breath, G.window, G.empty, G.spool[0], G.hum, END];
+  const all = [G.hat, G.wave, G.crown, G.eye, G.needle, G.shadow, G.party, G.strokes, G.pull, G.sew, G.thirteen, G.midnight, G.back, ...G.smile, G.card, G.thread, ...G.candles, ...G.chairs, G.last, G.place, G.hand, ...G.strike, G.unravel[0], G.hatfall, G.boot, G.open, G.breath, G.window, G.empty, G.spool[0], G.hum, END];
   for (let i = 1; i < all.length; i++) assert.ok(all[i] > all[i - 1], `${i}: ${all[i]}`); assert.ok(G.chairs[0] - G.candles[3] >= 1.99); assert.ok(G.strokes + 11 * D.beat < G.pull, 'twelve strokes, then she pulls');
   for (let i = 1; i < D.lamp.length; i++) assert.ok(D.lamp[i][0] - D.lamp[i - 1][0] > .5, 'never more than two flashes a second'); for (let i = 1; i < D.teller.length; i++) assert.ok(D.teller[i] > D.teller[i - 1]);
 });
