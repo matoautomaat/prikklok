@@ -12,7 +12,7 @@ import { PLACES } from './places.js';
 import { WORDS } from './texts.js';
 const { hypot, abs, min, max } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ANSWER = 6, READY = 12, LONG = 320, WITH = 90_000;
 // One switch for each film, in the order they come: false leaves it out, and the others follow each other as before. Film 3, The Last Guest, is a line of text until its picture is there: then true
-export const SHOWN = { film3: false, film1: true, film2: true }, reel = () => Object.keys(SHOWN).filter(k => SHOWN[k]);
+export const SHOWN = { film3: true, film1: true, film2: true }, reel = () => Object.keys(SHOWN).filter(k => SHOWN[k]);
 // A painted film in the place of the page's own: its file in assets ('film/….mp4'), or '' while there is none. painted.js plays it, and gives it back to the page's film when it cannot
 export const PAINTED = { film2: 'film/forest.mp4' };
 export const FILES = ['forest', 'film3', 'film1', 'film2', 'dream', 'boss', 'figure', 'sound'];
