@@ -1,0 +1,20 @@
+# Film 2 painted, shot 14 (51.9 to 54.4): low through the open gate of our garden, the pond glitters behind it. python3 gate.py x <out.png> [scale] [second]
+import kit
+kit.start(eye=lambda t: [.25, .55, 6.4 - .5 * t], look=lambda t: [-.15, 1.32, 0], fov=38, rest=53, sun=(-.075, .125, -1), sunx=-.8)
+from kit import *
+from wide import *
+im = back(trees=TREES + ((-3.0, -9.5, 6.5, 2.6, .1), (4.4, -9., 6.8, 2.8, -.2))); light = canvas(); sparkle(light); hill = lambda x, z: -.02 * x * x * 0 + .05 * np.sin(x)
+l = canvas(); lawn(l, -1.6, 5.4, 16000, half=9, h=.20); g = np.random.default_rng(4); st = canvas()
+for z in np.linspace(-1.4, 5.2, 11):  # the stepping stones, light runs between them
+    for q in (-.36, .36): x = q + g.normal(0, .05) - .02 * z; w = .33 * g.uniform(.9, 1.1); face(st, lambda u, v: np.stack([x + w * np.cos(np.asarray(u) * 0 + (np.asarray(u) - .5) * 2) * 0 + x * 0 + w * (np.asarray(u) * 2 - 1) * (1 - .25 * (np.asarray(v) * 2 - 1) ** 2), 0 * np.asarray(u) + .035, z + .27 * (np.asarray(v) * 2 - 1) * (1 - .25 * (np.asarray(u) * 2 - 1) ** 2)], 1), mix(hexa('4a5474')[0], hexa('ffcf8a')[0], .22 + .5 * np.exp(-((x + .1 * (z + 4)) / .5) ** 2) * g.uniform(.6, 1.2)), 60, thick=.03, long=4, var=.12)
+over(l, st); l[..., 3] = np.maximum(l[..., 3], st[..., 3]); over(im, l); b = np.array([[s * x, .2 + .22 * np.sin(x * 4 + s) ** 2, -.4 - .1 * x] for s in (-1, 1) for x in np.linspace(1.9, 7, 32)]) + G.normal(0, .12, (64, 3)); G_ = canvas()
+for s in (-1, 1): face(G_, flatface([s * 1.75, .0, 0], [s * 7., .0, -.2], [s * 1.75, 1.5, 0]), '4a4658', 420, var=.22, thick=.045, long=2.4, shade=lambda u, v: .35 * v - .30 + .25 * np.sin(u * 9 + v * 3)); face(G_, flatface([s * 1.7, 1.48, .16], [s * 7., 1.48, 0], [s * 1.7, 1.70, .02]), '1d5054', 160, 'v', thick=.03, var=.2)
+for s in (-1, 1):
+    post(G_, [s * 1.5, 0, .05], [s * 1.5, 2.55, .05], .15, side=-s); face(G_, flatface([s * 1.38, .12, .02], [s * 1.10, .12, -1.15], [s * 1.38, 2.15, .02]), '5a2420', 160, 'v', thick=.03, var=.18)
+    br.lay(G_, marks(np.array([[s * 1.20, 1.15, -.55]]), .07, hexa('d9a44e')[0], 'disc', 0, .5))
+face(G_, flatface([-1.75, 2.18, .10], [1.75, 2.18, .10], [-1.75, 2.42, .10]), '6a2a22', 120, thick=.03, var=.2); face(G_, flatface([-1.95, 2.48, .16], [1.95, 2.48, .16], [-1.95, 2.60, .16]), '1d5a5c', 90, thick=.03, var=.2); roof(G_, 0, 2.62, -.55, 3.3, 1.0, .72, .55, .36, sun=.5); [foot(G_, s * 1.5, .06, .1, .22, 130, .3) for s in (-1, 1)]; over(im, G_)
+C = np.concatenate([b, np.stack([G.normal(1.5, .55, 60), 2.72 + G.uniform(-.1, .42, 60), G.uniform(.0, .7, 60)], 1), np.stack([1.72 + G.normal(0, .13, 34), G.uniform(.5, 2.6, 34), .25 + G.normal(0, .06, 34)], 1), np.stack([-1.72 + G.normal(0, .12, 26), G.uniform(.0, 1.5, 26), .25 + G.normal(0, .06, 26)], 1)]); r = np.concatenate([np.repeat(G.uniform(.18, .42, (64, 1)), 3, 1), np.repeat(G.uniform(.08, .20, (60, 1)), 3, 1) * [1.3, .8, 1], np.repeat(G.uniform(.05, .12, (60, 1)), 3, 1)]); o = canvas(); br.lay(o, crown(C, r, 13000, .055, dense=4.)[0]); ripe(o, C[64:124], r[64:124], 1500, .034, dense=3.5); over(im, o)
+for s in (-1, 1): lantern(im, light, s * .98, 1.93, .25, .13)
+for i, (x, z, h, w, n) in enumerate(((-3.7, 1.0, 5.6, 2.4, 15000), (4.3, .6, 5.8, 2.6, 15000))): t = canvas(); m, p = oak(x, 0, z, h, w, 33 + i, (.18, -.18)[i], size=.075, n=n, pal=LEAF, dense=2.6); br.lay(t, m); foot(t, x, 0, z, .32); br.lay(t, p); over(im, t)
+n = 420; q = G.random(n) ** 1.3; P = np.stack([.16 * np.sin(q * 7 + 1.5) * (1 + q) + G.normal(0, .035, n) * (1 + 2 * q), .55 + .28 * np.sin(q * 5) + G.normal(0, .05, n), mix(3.2, -5.5, q)], 1); br.lay(light, marks(P, .013 * G.uniform(.4, 1.7, n) * (1.3 - .5 * q), hexa('c79aff', 'f0d8ff', '9a7cff', 'ffe2b4')[G.integers(0, 4, n)], 'disc', 0, 1, pulse(n))); br.lay(light, marks(P[:60], .06, hexa('a06cff')[0], 'soft', 0, 1.6, .28))
+petals(im, 60, -5, 3, .020); finish(im, light, NONE(), join(reeds(22, -1.5, -.72, 4.9, .62, 8, y=0.), reeds(16, .95, 1.7, 4.9, .5, 8, y=0., seed=9), twig([-1.5, 1.72, 4.8], [-.55, 1.42, 4.7], 30, .06, 3, .028, 8)))
