@@ -15,6 +15,8 @@ export const FILM = {
   // Starless Hour: from the front while the hand goes up; wide while time stands; round to the side for the blow. Altar of Still Water: close on the two hands, then far enough for the water, whoever stands in it and the altar behind.
   64: [[0, { yaw: PI - .5, dist: 4, high: .9, at: 1.5 }], [40, { yaw: .5, dist: 9.4, high: 3.6, at: 1.1 }], [150, { yaw: .95, dist: 7.6, high: 1.7, at: 1.2 }], [212, null]],
   65: [[0, { yaw: PI - .35, dist: 2.9, high: .35, at: 1.2 }], [36, { yaw: .4, dist: 10.4, high: 3.9, at: 1.9 }], [252, null]],
+  // Dance of the Fire Dragon: near his face while the mark lights up, then wide enough for three cuts and the whole turn of the dragon
+  66: [[0, { yaw: PI - .5, dist: 2.7, high: .5, at: 1.25 }], [78, { yaw: .5, dist: 8.6, high: 2.9, at: 1.4 }], [150, { yaw: .4, dist: 11, high: 4.2, at: 2 }], [208, null]],
   // Hot Lines: low beside the blade while it starts to glow, then behind you and high, so that every line hangs in the picture; it hardly moves until they have snapped.
   60: [[0, { yaw: PI - .95, dist: 3.5, high: .5, at: .75 }], [26, { yaw: 1.2, dist: 5, high: 1.3, at: .8, ahead: .6 }], [38, { yaw: .42, dist: 7.6, high: 5.2, at: .7, ahead: 1.9 }], [112, { yaw: .3, dist: 7.1, high: 4.4, at: .8, ahead: 1.8 }], [190, null]],
   // Iron Courier: you whistle, the van races through, then low before the machine while it stands up and roars, whole from head to foot.

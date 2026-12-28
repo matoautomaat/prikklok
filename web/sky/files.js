@@ -433,6 +433,7 @@ export const FILES = {
   'spell/fire_burst_a.mp3': '50424c4ac44jr',
   'spell/fire_burst_b.mp3': 'e0e43f18fe4jr',
   'spell/fire_charge.mp3': '0dc53ea80992a',
+  'spell/fire_dragon.bin': '472b5096d69qda',
   'spell/fire_off.mp3': 'ee44a4d6221yv',
   'spell/fire_ready.mp3': '93e95612752m3',
   'spell/fox_yap_a.mp3': '496cfda0483kx',
