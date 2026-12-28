@@ -2,6 +2,7 @@
 //   const F = createFx(sound, 'duck')   F.gold() F.pop(n) F.bonk() F.near() F.whose(mine)   F.hear(event, seat, mine, x, z, s, t): was that close for you?
 // All of it is worked out on the spot out of sines, triangles and noise: no recordings. tests/sky/tools/party-sounds.cjs measures it.
 import { boat } from './rules/wake.js';
+import { CARD } from './rules/memory.js';
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 // one note: [how many times the ground tone, how loud, how long]; soft: how it begins
 const WOOD = { n: [[1, 0.24, 0.26], [3.93, 0.07, 0.07]] }, BELL = { n: [[1, 0.17, 0.75], [2.76, 0.06, 0.4], [5.4, 0.025, 0.2]] }, GLASS = { n: [[1, 0.16, 0.6], [2, 0.07, 0.45], [4.02, 0.02, 0.2]] }, PLUCK = { n: [[1, 0.2, 0.34], [2, 0.08, 0.2], [3, 0.03, 0.12]], type: 'triangle' },
@@ -26,6 +27,7 @@ export const FX = {
   bell: { play: PLUCK, key: 74, win: [0, 4, 7, 12], fast: 0.05, low: [210, 90], dust: [1300, 400, 0.1, 0.2] }, // a tight rope
   race: { play: WOOD, key: 76, win: [0, 7, 12, 19], fast: 0.05, low: [260, 95], dust: [1800, 600, 0.08, 0.2] }, // shells and wheels
   wake: { play: DROP, key: 77, win: [0, 5, 7, 12], fast: 0.07, low: [180, 75], dust: [1200, 380, 0.16, 0.2] }, // oars and water
+  memory: { play: PLUCK, key: 79, win: [0, 4, 7, 12], fast: 0.06, low: [230, 100], dust: [1500, 500, 0.08, 0.16] }, // cards on a table
 };
 const far = (a, x, z) => Math.hypot(a.x - x, a.z - z);
 // when it was close for you: you were just safe, or just too late
@@ -40,6 +42,7 @@ export const CLOSE = {
   ride: (k, i, me) => k === 'over' && i === me, night: (k, i, me, x, z, s) => k === 'blow' && Math.abs(x ? s.p[me].x - x : s.p[me].z - z) < 2.2, // over the beast; the wind goes past you
   bell: (k, i, me) => k === 'trip' && Math.abs(i - me) === 1, race: (k, i, me, x, z, s) => k === 'bonk' && i !== me && !s.p[me].h && far(s.p[me], x, z) < 2.6, // right beside you
   wake: (k, i, me, x, z, s) => (k === 'get' || k === 'gold') && boat(s.n, i) !== boat(s.n, me) && far(s.p[me], x, z) < 2.6, // the other boat was just before you
+  memory: (k, i, me, x, z, s) => (k === 'pair' || k === 'snatch') && i !== me && s.o[me][0] >= 0 && s.o[me][1] < 0 && far({ x: CARD[s.o[me][0]][0], z: CARD[s.o[me][0]][1] }, x, z) < 1.8, // right beside the card you had open
 };
 export function createFx(S, g) {
   const Q = FX[g] || FX.steamer, I = Q.play; let loud = 1, was = { w: -1 }, last = -99;
