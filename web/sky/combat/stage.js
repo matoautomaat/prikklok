@@ -176,6 +176,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     if (!show.F) { if (!begin(show.half || 0)) return; }
     if (show.over) { show.idle = true; return; }
     if (!show.go && MODEL[show.id] && (show.model ||= 0) < .8 && !scene.children.some(o => o.name === MODEL[show.id])) { show.model += dt; return; }
+    if (!show.go && MODEL[show.id] && held < 2) { const o = scene.children.find(o => o.name === MODEL[show.id]); if (o && (!show.known || w.look.isWaiting?.(o))) { show.known = true; held += dt; return; } } // here, but its paint is still being made ready
     if (!show.go && held < 4 && (unseen || w.look.isWaiting?.(flat) || show.F.enemies.some(e => { const B = models.get(e.id); return B && w.look.isWaiting?.(B.root); }))) { held += dt; return; } // the picture is still learning whom it hits: you stand ready, never a blow at nobody
     if (!show.go) { show.go = true; const s = show.s; if (show.id && !s.two && !s.foe) show.t = max(0, (show.do.find(q => q[1].skill)?.[0] || 0) - .1); } // you asked for it: no standing about before it
     const long = length();
