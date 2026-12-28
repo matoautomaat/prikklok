@@ -39,6 +39,7 @@ export const QUESTS = [{
   id: 'rose', sign: 'rose', land: 'haunt', title: ['The Hundred-Year Night', '百年长夜'],
   cards: { begin: ['The Hundred-Year Night', '百年长夜'], end: ['The forest is awake', '森林醒了'] },
   live: c => !!c.s.started,
+  day(c) { const s = night(c.s.tales?.rose, c.now); if (!isAwake(s, c.now)) return null; const m = Math.ceil((s.until - c.now) / 60000), h = Math.round(m / 60); return { text: ['The forest is awake', '森林醒了'], left: m > 90 ? [`${h} hours left`, `还有${h}小时`] : [`${m} min left`, `还有${m}分钟`] }; }, // done, and it stays in the line until the dusk
   truth: c => (night(c.s.tales?.rose, c.now).n ? ['Nobody forgot Magda. She sewed the hats, and lived on the years of her guests. One spool always rolls away: so the forest wakes for one day only.', '没有人忘记玛格达。帽子是她缝的，她靠客人们的岁月活着。总有一个线轴滚走，所以森林只醒来一天。'] : null), // only after film 3; until then everybody tells the lie
   read(c) { const s = night(c.s.tales?.rose, c.now), all = isAwake(s, c.now); return { all, begun: s.s > 0, done: [isDone(c.s.tales, 'thorn'), s.s > 0, s.s > 1, s.s > 2, s.s > 3, s.s > 4, false].map(q => all || q), moment: all ? 'end' : 'begin' }; }, // the dusk is back: it can be done again
   steps: [
@@ -47,7 +48,7 @@ export const QUESTS = [{
     { id: 'carry', text: ['Carry Elowen to the house', '把艾萝温抱回宅子'], sub: c => (night(c.s.tales?.rose, c.now).m ? ['Pick her up and lay her down in the hall.', '抱起她，让她躺在大厅里。'] : ['Something in the wood is awake as well.', '林子里还有别的东西醒着。']) },
     { id: 'candles', text: ['Light five birthday candles', '点亮五支生日蜡烛'], sub: c => { let n = 0; for (let b = night(c.s.tales?.rose, c.now).c & ALL; b; b >>= 1) n += b & 1; return [`One in every room downstairs. ${n} of 5 burn.`, `楼下每间屋子各一支，已经点亮${n}/5。`]; } },
     { id: 'dream', text: ['Follow Elowen into her dream', '走进艾萝温的梦'], sub: () => ['Look at the chair with no name in the dining room first. Then go back to her.', '先看看餐厅里那把没有名字的椅子，再回到她身边。'] },
-    { id: 'boss', text: ['Stand before the Uninvited', '面对未受邀的人'], sub: () => ['Poor old Magda, they say. Nobody invited her. At the top of the dream; friends can help.', '大家都说，可怜的老玛格达，没有人邀请她。她在梦的最高处，可以叫朋友帮忙。'] },
+    { id: 'boss', text: ['Stand before the Uninvited', '面对未请之客'], sub: () => ['Poor old Magda, they say. Nobody invited her. At the top of the dream; friends can help.', '大家都说，可怜的老玛格达，没有人邀请她。她在梦的最高处，可以叫朋友帮忙。'] },
     { id: 'chair', text: ['Bring her the empty chair', '把空椅子带给她'], sub: () => ['She asks so kindly. It stands in the dining room, she sits on the lawn before the house.', '她问得那么客气。椅子在餐厅里，她坐在宅子前的草地上。'] },
   ],
 }];
@@ -55,7 +56,7 @@ export const questOf = id => QUESTS.find(q => q.id === id) || null;
 
 export function questAt(q, c) {
   if (!q.live(c)) return null; const { done, all, moment, begun = false } = q.read(c), n = all ? -1 : done.indexOf(false);
-  return { id: q.id, n, all, moment, truth: q.truth?.(c) ?? null, begun: !!begun && !all, steps: q.steps.map((o, i) => ({ id: o.id, text: o.text, sub: i === n ? o.sub?.(c) ?? null : null, done: done[i], now: i === n })) };
+  return { id: q.id, n, all, moment, truth: q.truth?.(c) ?? null, day: q.day?.(c) ?? null, begun: !!begun && !all, steps: q.steps.map((o, i) => ({ id: o.id, text: o.text, sub: i === n ? o.sub?.(c) ?? null : null, done: done[i], now: i === n })) };
 }
 export function cardOf(q, v, told) {
   const order = Object.keys(q.cards), i = order.indexOf(v.moment), key = k => `qu.${q.id}.${k}`; if (i < 0 || told(key(v.moment))) return null;

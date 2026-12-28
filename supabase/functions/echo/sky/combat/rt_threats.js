@@ -153,6 +153,7 @@ const patterns = {
   cracks: ['set', 'fire', 1.25, 17, 9, 0, 1.4, { open: 1, lock: .02 }],
   chains: ['set', 'physical', 1.2, 18, 10.4, 0, 1.4, { open: 1, lock: .02 }],
   anvil: ['burst', 'fire', 3.4, 19, 26, 0, 1.5, { open: 1.6, lock: .02 }],
+  herdcall: ['set', 'fire', 1.7, 0, .1, 0, 1, { open: 0, lock: .02 }],
   // THE UNINVITED (rt_uninvited.js): one needle ahead, the other low round her front, walls of thread, stopped clocks, their hands, needles in a fan, thorns, and all of it loose
   prick: ['beam', 'physical', 1, 17, 9.5, 1.5, 1.3, { open: .8, lock: .55 }],
   hem: ['tail', 'physical', 1.2, 17, 5.9, 2.3, 1.3, { open: .8, lock: .45 }],
@@ -162,7 +163,6 @@ const patterns = {
   tacks: ['set', 'physical', 1.05, 18, 14, 0, 1.4, { open: 1, lock: .02 }],
   briars: ['set', 'physical', 1.15, 19, 9, 0, 1.4, { open: 1, lock: .02 }],
   unravel: ['burst', 'shadow', 3.3, 20, 26, 0, 1.5, { open: 1.6, lock: .02 }],
-  herdcall: ['set', 'fire', 1.7, 0, .1, 0, 1, { open: 0, lock: .02 }],
   // PERIL. The great blows (their free slices: rt_peril.js), and a leap over you that comes down behind you: its shadow is there first
   embers: ['burst', 'fire', 4.2, 34, 26, 0, 1.5, { open: 1.6, lock: .02 }],
   wheel: ['star', 'lightning', 2.8, 8, 26, 0, 1.5, { open: 1.6, lock: .02 }],

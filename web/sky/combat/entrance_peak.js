@@ -87,7 +87,7 @@ export const HONOR = Object.fromEntries(Object.keys(LIES).map(id => [id, { sees:
 
 export const SAYS = {
   any: ['A challenger.', '挑战者来了。'], nian: ['You woke the coals.', '你惊醒了余烬。'], krakel: ['Footsteps, on my roof.', '有人踩在我的屋瓦上。'], diepbek: ['Come closer to the light.', '靠近那盏灯吧。'], donderwiek: ['A challenger.', '挑战者来了。'], holle: ['Who enters my hall?', '何人踏入朕的殿堂？'],
-  ashyoke: null /* a bull says nothing: he snorts and roars (the owner, 27-12) */, empress: ['Something warm walks above.', '上面有活物的气息。'], bellhart: ['The bells know you are here.', '铃声知道你来了。'], croaker: ['Who stirs my pond?', '谁搅动了我的池水？'], plough: ['Who woke me?!', '谁把我吵醒了？！'], skerrok: ['The rock opens an eye.', '礁石睁开了眼睛。'], uninvited: ['Nobody kept a chair for me.', '没有人给我留过椅子。'],
+  ashyoke: null /* a bull says nothing: he snorts and roars (the owner, 27-12) */, empress: ['Something warm walks above.', '上面有活物的气息。'], bellhart: ['The bells know you are here.', '铃声知道你来了。'], croaker: ['Who stirs my pond?', '谁搅动了我的池水？'], plough: ['Who woke me?!', '谁把我吵醒了？！'], skerrok: ['The rock opens an eye.', '礁石睁开了眼睛。'], uninvited: ['Is there a place left for an old lady?', '还有位子留给一个老太太吗？'],
 };
 export const HONOR_SAYS = { nian: ['The coals remember you.', '余烬还记得你。'], krakel: ['The gate knows your step.', '大门认得你的脚步。'], diepbek: ['The light has waited for you.', '那盏灯一直在等你。'], donderwiek: ['You again. Good.', '又是你，很好。'], holle: ['Rise with me, old friend.', '与朕同起，老朋友。'] };
 

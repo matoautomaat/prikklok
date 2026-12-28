@@ -87,6 +87,8 @@ LINES = {
         act3=['よるが、みちる。', '夜が、満ちる。', 'The night is full.', '夜，满了。'],
         great=['つきわ、もう みえない。', '月は、もう見えない。', 'The moon is gone.', '月亮，已经看不见了。'])),
 }
+# ---- who hums and has words under it all the same: nobody speaks them. Before, English, Chinese
+HUMS = {'uninvited': dict(act2=['', '', 'Sit still, dear. It only takes one stitch.', '坐好别动，亲爱的。只要缝一针。'], act3=['', '', 'I only want what everybody has. More time.', '我只想要大家都有的东西。多一点时间。'])}
 A = 'a i ɯ e o'.split(); K = {}
 for row, sounds in {'あいうえお': A, 'かきくけこ': 'ka kʲi kɯ ke ko'.split(), 'がぎぐげご': 'ɡa ɡʲi ɡɯ ɡe ɡo'.split(), 'さしすせそ': 'sa ɕi sɨ se so'.split(), 'ざじずぜぞ': 'ʣa ʥi zɨ ʣe ʣo'.split(), 'たちつてと': 'ta ʨi ʦɨ te to'.split(), 'だぢづでど': 'da ʥi zɨ de do'.split(), 'なにぬねの': 'na ɲi nɯ ne no'.split(),
         'はひふへほ': 'ha çi ɸɯ he ho'.split(), 'ばびぶべぼ': 'ba bʲi bɯ be bo'.split(), 'まみむめも': 'ma mʲi mɯ me mo'.split(), 'やゆよ': 'ja jɯ jo'.split(), 'らりるれろ': 'ɾa ɾʲi ɾɯ ɾe ɾo'.split(), 'わ': ['βa'], 'っ': ['ʔ']}.items(): K.update(zip(row, sounds))
@@ -131,6 +133,6 @@ def main():
         f.write('// Made by art/sky/giant_voices.py, not by hand. Where each roar stands in assets/say/giant-<id>.mp3: [from, how long] in seconds. Four for each giant: at the start, two new acts, its great blow.\nexport const ROARS = {\n')
         for id, row in table.items(): f.write(f'  {id}: {{ ' + ', '.join(f'{k}: [{a}, {b}]' for k, (a, b) in row.items()) + ' },\n')
         f.write('};\n// What the three who can speak say: Japanese as it is spoken, English, Chinese.\nexport const WORDS = {\n')
-        for id, q in LINES.items(): f.write(f'  {id}: {{\n' + ''.join(f'    {k}: {text(l)},\n' for k, l in q['says'].items()) + '  },\n')
+        for id, q in [*LINES.items(), *((id, dict(says=l)) for id, l in HUMS.items())]: f.write(f'  {id}: {{\n' + ''.join(f'    {k}: {text(l)},\n' for k, l in q['says'].items()) + '  },\n')
         f.write('};\n')
 main()

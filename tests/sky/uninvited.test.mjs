@@ -130,3 +130,7 @@ test('a win counts once and the service plays the same fight, in the story form 
   const dust = s.state.hero.dust; assert.ok((await s.do('huntEnd', { ...sent, rid: 'again-1' })).again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[ID].n, 1); assert.equal((await begin(s)).F.primary.level, 36);
   const w = await account(3), bag = JSON.stringify(w.state.bag), e = await begin(w); for (let k = 0; k < 12000 && !e.F.result; k++) e.advance({}); assert.equal(e.F.result, 'lose'); const b = await e.finish(); assert.ok(!b.won && !b.loot); assert.equal(JSON.stringify(w.state.bag), bag); assert.equal(w.state.giants[ID].lost, 1);
 });
+test('she has one sweet line for each new act, in both languages, and one when she wakes', async () => {
+  const { WORDS } = await import('../../web/sky/combat/giant_lines.js'), { SAYS } = await import('../../web/sky/combat/entrance_peak.js');
+  for (const [en, zh] of [WORDS[ID].act2.slice(1), WORDS[ID].act3.slice(1), SAYS[ID]]) { assert.match(en, /^[\x20-\x7e]+$/); assert.match(zh, /[\u4e00-\u9fff]/); } assert.ok(!WORDS[ID].start && !WORDS[ID].great);
+});

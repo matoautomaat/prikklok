@@ -16,19 +16,20 @@ const CSS = '.rosefilm.rosefilm.rosefilm{position:absolute;z-index:95;pointer-ev
 export function create(K, { stage = openStage } = {}) { // stage: another one, for a test
   const { w, X } = K, root = X.root || document.body, track = createTrack(X.audio, SONG), dark = createCurtain({ root, audio: () => X.audio }); let S = null, gone = false, on = null, own = null, left = 0, button = null;
   const ready = stage({ w, princess: elowen }).then(async s => { if (gone) return s.dispose(); await s.warm(); if (gone) return s.dispose(); S = s; }); ready.catch(e => console.warn('sky: rose film 1', e?.message)); track.unpack('elowen');
-  const back = () => { if (own) { w.render = own; own = null; } button?.remove(); button = null; };
+  let land = null, ended = 0; // land: the picture of the land itself. The next film may have put its own over ours in the meantime and gives ours back at its end: then the land has to be there, not nothing
+  const back = () => { if (own) { if (w.render === picture) w.render = own; own = null; } button?.remove(); button = null; };
   function picture(dt) { // instead of the picture of the land
-    if (!on) { if (left-- <= 0) { const r = own; back(); r?.(dt); return; } S.draw(); return; }
+    if (!on) { if (!own || left-- <= 0 || performance.now() - ended > 400) { back(); if (w.render === picture) w.render = land; land?.call(w, dt); return; } S.draw(); return; }
     if (on.t > 0 || on.sound === undefined) { if (on.sound === undefined) on.sound = track.start('elowen', 0); }
     on.t += Math.min(dt, .1); track.follow(on.t); S.run(Math.min(on.t, LONG - 1e-3)); S.draw(); if (on.t >= LONG) over('end');
   }
-  function over(how) { const o = on; if (!o) return; on = null; track.stop(); left = 2; button?.remove(); button = null; if (how === 'skip') back(); if (dark.on || how === 'skip') dark.open(.3); o.done?.(how); }
+  function over(how) { const o = on; if (!o) return; on = null; track.stop(); left = 2; ended = performance.now(); button?.remove(); button = null; if (how === 'skip') back(); if (dark.on || how === 'skip') dark.open(.3); o.done?.(how); }
   function skip() { const b = document.createElement('button'), s = document.createElement('style'); b.type = 'button'; b.className = 'rosefilm'; b.textContent = X.t?.lang === 'zh' ? '跳过' : 'Skip'; s.textContent = CSS; b.append(s); for (const k of ['pointerdown', 'touchstart']) b.addEventListener(k, e => e.stopPropagation(), { passive: true }); b.addEventListener('click', () => over('skip')); root.append(b); return b; }
   return {
     ready, get T() { return on ? on.t : null; }, get S() { return S; },
     play(done) {
       if (on || gone) return done?.('skip'); if (!S) return done?.('end'); /* it did not come: the story goes on without it */ track.unpack('elowen'); const o = on = { done, t: 0 }; button = skip();
-      dark.close(.9).then(() => { if (on !== o) return; own ||= w.render; w.render = picture; S.run(1e-4); dark.open(1.3); });
+      dark.close(.9).then(() => { if (on !== o) return; if (w.render !== picture) own = land = w.render; else own = land; w.render = picture; S.run(1e-4); dark.open(1.3); });
     },
     stop() { over('skip'); }, update() {},
     dispose() { if (gone) return; gone = true; over('skip'); back(); dark.dispose(); track.stop(); S?.dispose(); S = null; },
