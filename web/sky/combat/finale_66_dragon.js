@@ -1,26 +1,26 @@
-// The two figures of spell 66: a long Chinese dragon of drawn fire, and the Swordsman of the Ten Suns. Their shapes: art/sky/spells/fire_dragon.mjs. The fire itself: finale_66_fire.js.
+// The dragon of spell 66: long, Chinese, all of drawn fire; and the suns behind the head of the god. Its shapes: art/sky/spells/fire_dragon.mjs. The fire itself: finale_66_fire.js · the god: finale_66_god.js.
 //   await shapes()                        the shapes, once, together with the film
 //   const D = dragon({ low })             D.set(path, s, long, size) every picture: path(s, out) is a line through the world, its head is at s, its tail `long` metres behind. D.open(0..1): its jaw
-//   const G = swordsman()                 G.root, G.U: rise, light (his whole figure is light), gone
+//   suns()                                the crown: small suns that burn unevenly, some hardly
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { bytes } from '../fetch.js';
 import { band, firePaint, HUES, RND, END, uni } from './finale_66_fire.js';
 const { sin, cos, min, max, PI, floor, pow } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 let kept = null, model = null; const unzip = async b => { const u = new Uint8Array(b); return u[0] !== 0x1f || u[1] !== 0x8b ? u : typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : T.gunzipSync(u); };
-export const shapes = () => kept ||= bytes(new URL('../assets/spell/fire_dragon.bin', import.meta.url).href).then(unzip).then(u => { const end = u.indexOf(10), info = JSON.parse(new TextDecoder().decode(u.subarray(0, end))), buf = u.slice(end + 1).buffer, geo = {}; for (const [k, p] of Object.entries(info.parts)) { let at = p.at; const take = (A, n) => { const a = new A(buf, at, n); at += a.byteLength + (-a.byteLength & 3); return a; }, g = new T.BufferGeometry(), P = take(Int16Array, p.v * 3), F = Float32Array.from(P, x => x * p.q); g.setAttribute('position', new T.BufferAttribute(F, 3)); g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(take(Int8Array, p.v * 4), 4), 3, 0, true)); g.setAttribute('paint', new T.BufferAttribute(take(Uint8Array, p.v * 4), 4, true)); g.setIndex(new T.BufferAttribute(take(Uint16Array, p.i), 1)); geo[k] = g; } return model = { geo, grip: V(...info.grip), point: V(...info.point) }; }).catch(e => { kept = null; throw e; });
+export const shapes = () => kept ||= bytes(new URL('../assets/spell/fire_dragon.bin', import.meta.url).href).then(unzip).then(u => { const end = u.indexOf(10), info = JSON.parse(new TextDecoder().decode(u.subarray(0, end))), buf = u.slice(end + 1).buffer, geo = {}; for (const [k, p] of Object.entries(info.parts)) { let at = p.at; const take = (A, n) => { const a = new A(buf, at, n); at += a.byteLength + (-a.byteLength & 3); return a; }, g = new T.BufferGeometry(), P = take(Int16Array, p.v * 3), F = Float32Array.from(P, x => x * p.q); g.setAttribute('position', new T.BufferAttribute(F, 3)); g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(take(Int8Array, p.v * 4), 4), 3, 0, true)); g.setAttribute('paint', new T.BufferAttribute(take(Uint8Array, p.v * 4), 4, true)); g.setIndex(new T.BufferAttribute(take(Uint16Array, p.i), 1)); geo[k] = g; } return model = { geo }; }).catch(e => { kept = null; throw e; });
 export const has = () => model;
 
 // ---- how they are painted. what a point is: paint.r (0 skin · .24 belly · .47 horn · .7 mane · .82 tooth · .94 light)
 const LOOK = `${HUES}${RND}
 vec3 drawn(vec3 N,vec3 P,vec3 L,vec4 c,vec2 grain,float t,float hot){vec3 E=normalize(cameraPosition-P);float k=c.r,h=dot(N,L)*.5+.5-c.b*.42,f=1.-max(dot(N,E),0.);
  float br=n2(grain*vec2(3.,17.)+vec2(-t*1.8,0.))*.6+n2(grain*vec2(7.,41.)-vec2(t*3.,0.))*.4;h+=(br-.5)*.24+hot*.35;float px=fwidth(h)*1.2+.004;
- vec3 a=INK*1.6,b=RED*.62,d=mix(RED,ORA,.62),e=GOLD;float s1=.40,s2=.66,s3=.875;
+ vec3 a=WINE*1.5,b=RED*1.15,d=ORA*1.12,e=GOLD*1.25;float s1=.20,s2=.44,s3=.70;
  if(k>.88){float g=smoothstep(.25,.8,c.g);return mix(GOLD,HOT*1.5,g);}
  if(k>.76){a=WINE;b=GOLD*.62;d=vec3(1.,.80,.42);e=HOT*1.15;s1=.22;s2=.42;s3=.66;}
- else if(k>.52){float g=c.g+(br-.5)*.25;a=mix(INK,WINE,.7);b=mix(RED*.75,PINK*.9,smoothstep(.55,.95,g));d=mix(ORA,RED,smoothstep(.35,.9,g));e=mix(GOLD*1.05,ORA,smoothstep(.2,.7,g));s1=.36;s2=.60+.16*g;s3=.80+.16*g;}
- else if(k>.36){a=INK;b=WINE*1.4;d=GOLD*.50;e=GOLD*1.1;s1=.34;s2=.58;s3=.80;}
- else if(k>.12){a=WINE;b=RED*.9;d=ORA;e=GOLD*1.1;s1=.26;s2=.52;s3=.78;}
- vec3 o=mix(a,b,smoothstep(s1-px,s1+px,h));o=mix(o,d,smoothstep(s2-px,s2+px,h));o=mix(o,e,smoothstep(s3-px,s3+px,h));o+=PINK*smoothstep(.70,.78,f)*.55*(1.-smoothstep(.93,.97,f));return o;}`;
+ else if(k>.52){float g=c.g+(br-.5)*.25;a=mix(WINE*1.4,RED*.6,.5);b=mix(RED*1.1,PINK,smoothstep(.45,.9,g));d=mix(ORA*1.15,PINK*.95,smoothstep(.45,.95,g));e=mix(GOLD*1.3,ORA*1.15,smoothstep(.25,.75,g));s1=.20;s2=.40+.18*g;s3=.60+.20*g;}
+ else if(k>.36){a=WINE;b=RED*.8;d=GOLD*.85;e=HOT*1.1;s1=.26;s2=.46;s3=.72;}
+ else if(k>.12){a=RED*.9;b=ORA*1.1;d=GOLD*1.25;e=HOT*1.35;s1=.10;s2=.26;s3=.54;}
+ vec3 o=mix(a,b,smoothstep(s1-px,s1+px,h));o=mix(o,d,smoothstep(s2-px,s2+px,h));o=mix(o,e,smoothstep(s3-px,s3+px,h));o=mix(o,PINK*1.05,smoothstep(.72,.78,f)*(1.-smoothstep(.95,.98,f))*.85);return o;}`;
 const lit = o => ({ L: V(.35, .8, .45).normalize(), t: 0, hot: 0, k: 1, ...o });
 const solid = (extra, uniforms, body, frag) => new T.ShaderMaterial({ toneMapped: false, side: T.DoubleSide, uniforms: uni(uniforms), vertexShader: `attribute vec4 paint;varying vec3 vN,vP,vO;varying vec4 vC;uniform float t;${extra}void main(){vC=paint;vec3 p=position,n=normal;vO=position;${body}vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*n);gl_Position=projectionMatrix*viewMatrix*w;}`, fragmentShader: `varying vec3 vN,vP,vO;varying vec4 vC;uniform vec3 L;uniform float t,hot,k;${LOOK}${frag || `void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 c=drawn(N,vP,normalize(L),vC,vC.r>.52&&vC.r<.76?vec2(vC.g,vC.a+vO.x):vec2(vO.z*.7,vO.y+vO.x*.4),t,hot);gl_FragColor=vec4(c*k,1.);${END}}`}` });
 // the line of ink round it: the same shape once more, a little larger, its inside in black. As wide on the screen wherever it is
@@ -34,7 +34,7 @@ function tube() { const N = 120, M = 10, P = [], C = [], I = []; for (let i = 0;
 const SCALES = `uniform float len;void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;float u=vO.y*len,a=vC.a;vec3 c;
  bool under=vC.r>.12;float dist=length(cameraPosition-vP);vec4 z=vC;z.r=under?.24:0.;float near=1.;
  if(under){float y=fract(u*3.4);z.b+=smoothstep(.80,.97,y)*.9;c=drawn(N,vP,normalize(L),z,vec2(u*.6,a*3.),t,hot);}
- else{vec2 q=vec2(u*4.2,a*12.);float row=floor(q.x);q.y+=mod(row,2.)*.5;vec2 f=vec2(fract(q.x),fract(q.y)-.5);float d=length(vec2(f.x*.92,f.y*1.35)),w=fwidth(q.x)+fwidth(q.y);near=smoothstep(1.1,.35,w);float e=smoothstep(.09+w*.6,.0,abs(d-.70)),fill=step(.70,d);z.b+=.30*(1.-f.x)*near;c=drawn(N,vP,normalize(L),z,vec2(u*.5,a*3.),t,hot);c=mix(c,INK,e*.85*near);c+=GOLD*.22*fill*near*smoothstep(.45,.8,dot(N,normalize(L))*.5+.5);}
+ else{vec2 q=vec2(u*4.2,a*12.);float row=floor(q.x);q.y+=mod(row,2.)*.5;vec2 f=vec2(fract(q.x),fract(q.y)-.5);float d=length(vec2(f.x*.92,f.y*1.35)),w=fwidth(q.x)+fwidth(q.y);near=smoothstep(1.1,.35,w);float e=1.-smoothstep(.030,.034+w*.9,abs(d-.70)),fill=step(.70,d);z.b+=.30*(1.-f.x)*near;c=drawn(N,vP,normalize(L),z,vec2(u*.5,a*3.),t,hot);c=mix(c,INK,e*.85*near);c+=GOLD*.22*fill*near*smoothstep(.45,.8,dot(N,normalize(L))*.5+.5);}
  gl_FragColor=vec4(c*k,1.);${END}}`;
 
 export function dragon({ low = false, lite = false, order = 0 } = {}) {
@@ -45,7 +45,7 @@ export function dragon({ low = false, lite = false, order = 0 } = {}) {
   const n = low ? 60 : 90, back = band(n, 'flame', { wide: .55, lean: 1.5, fast: 4, ink: .035, order: order + 1 }), under = band(n, 'flame', { wide: .8, lean: 2.1, fast: 5, ink: .035, seed: 3, order: order + 1 }), wh = [0, 1].map(i => band(18, 'stroke', { ink: .30, dry: 0, seed: i, order: order + 2 })); root.add(back.mesh, under.mesh, ...(lite ? [] : wh.map(w => w.mesh)));
   const p = V(), p1 = V(), d = V(), u = V(), s = V(), o = V(), UP = V(0, 1, 0), m = new T.Matrix4(), q = new T.Quaternion(), last = V(0, 1, 0), at = i => p.set(pts[i].x, pts[i].y, pts[i].z), D = { root, head, U: skin.uniforms, back, under, size: 1, open(k) { jaw.rotation.x = .10 + .72 * k; },
     hot(k) { skin.uniforms.hot.value = bodyM.uniforms.hot.value = k; }, dim(k) { for (const x of mats) x.uniforms.k.value = k; back.U.k.value = under.U.k.value = k; for (const w of wh) w.U.k.value = k; },
-    set(path, s0, long, size, t, eye, { fire = 1, roll = null } = {}) { D.size = size; for (const x of mats) x.uniforms.t.value = t; back.U.t.value = under.U.t.value = t; bodyM.uniforms.len.value = long / size * .5; let prev = null;
+    set(path, s0, long, size, t, eye, { fire = 1, roll = null } = {}) { D.size = size; for (const x of mats) x.uniforms.t.value = t; back.U.t.value = under.U.t.value = floor(t * 12) / 12; bodyM.uniforms.len.value = long / size * .5; let prev = null;
       for (let i = 0; i < RINGS; i++) { const x = i / (RINGS - 1), w = long * x; path(s0 - w, p); const r = size * (x < .06 ? .40 + x * 1.2 : .47 * pow(1 - (x - .06) / .94, .55) + .015) * (1 + .04 * sin(x * 30 - t * 6)); pts[i].set(p.x, p.y, p.z, r); }
       for (let i = 0; i < RINGS; i++) { const a = pts[max(0, i - 1)], b = pts[min(RINGS - 1, i + 1)]; d.set(a.x - b.x, a.y - b.y, a.z - b.z).normalize(); u.copy(roll ? roll(s0 - long * i / (RINGS - 1), o) : UP); if (prev) u.addScaledVector(prev, 1.6); u.addScaledVector(d, -u.dot(d)).normalize(); ups[i].copy(u); prev = ups[i]; }
       // the head looks a little ahead of the line
@@ -58,34 +58,15 @@ export function dragon({ low = false, lite = false, order = 0 } = {}) {
     dispose() { tg.dispose(); for (const x of mats) x.dispose(); back.dispose(); under.dispose(); for (const w of wh) w.dispose(); } }; D.open(.5); return D;
 }
 
-// ---- the Swordsman of the Ten Suns
-const RISE = 'if(vC.r>.52&&vC.r<.76||vC.a>.7){float u=vC.g*(vC.a>.7?vC.g*.5:1.),s=paint.a*30.;p+=u*vec3(sin(t*2.6+s-vC.g*4.)*.05,sin(t*3.1+s*1.7-vC.g*5.)*.05,cos(t*2.3+s)*.03);}';
-const SHADE = `uniform float rise,light,gone,low;uniform vec3 face;void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 E=normalize(cameraPosition-vP);float f=1.-max(dot(N,E),0.),y=vO.y;
- float g=n2(vec2(vO.x*4.+vO.z*3.,y*3.-t*1.1))*.65+n2(vec2(vO.x*11.,y*8.-t*2.3))*.35;if(rise<1.&&y>mix(-.4,2.9,rise)+(g-.5)*.5)discard;if(gone>0.&&g<gone)discard;
- float px=fwidth(f)*1.5+.01;vec3 l=normalize(L);float h=dot(N,l)*.5+.5-vC.b*.5+(g-.5)*.22;float hp=fwidth(h)*1.2+.005;
- vec3 c=mix(INK*.8,WINE*.62,smoothstep(.56-hp,.56+hp,h));c=mix(c,RED*.42,smoothstep(.78-hp,.78+hp,h));c=mix(c,ORA*.8,smoothstep(.93-hp,.93+hp,h));
- // the light of the suns runs along every edge
- float r=f+(g-.5)*.16;c=mix(c,RED,smoothstep(.62-px,.62+px,r));c=mix(c,ORA*1.1,smoothstep(.74-px,.74+px,r));c=mix(c,GOLD*1.25,smoothstep(.86-px,.86+px,r));
- if(vC.r>.2&&vC.r<.3)c=mix(c,mix(RED*.6,GOLD*.62,smoothstep(.74,.80,h)),smoothstep(.55,.60,h)*.85);if(vC.r>.4&&vC.r<.5)c=mix(WINE,GOLD*1.1,smoothstep(.45,.55,h));if(vC.r>.52&&vC.r<.76)c=mix(mix(WINE,RED*.8,vC.g),mix(ORA,RED,vC.g*.6),smoothstep(.62,.72,h+(g-.5)*.5));
- if(vC.r>.88){float w=1.-f;c=mix(GOLD*1.1,HOT*1.5,smoothstep(.25,.6,w));}
- float hem=smoothstep(.75,.0,y+(g-.5)*.4)*low;c=mix(c,mix(RED,ORA,smoothstep(.4,.7,g)),hem*.75*smoothstep(.35,.5,g));
- c=mix(c,mix(ORA*1.3,HOT*1.5,smoothstep(.75,.2,f+(g-.5)*.4)),light);if(gone>0.)c=mix(c,HOT*1.6,smoothstep(.09,.0,g-gone));gl_FragColor=vec4(c*k,1.);${END}}`;
 const SUNS = new T.ShaderMaterial({}), sunPaint = () => new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: uni({ t: 0, k: 1, come: 1, light: 0 }), vertexShader: 'varying vec2 q;void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `varying vec2 q;uniform float t,k,come,light;${HUES}${RND} void lay(inout vec4 c,vec3 col,float d){float px=fwidth(d)*.8+1e-4,a=smoothstep(-px,px,d);c.rgb=mix(c.rgb,col,a);c.a=max(c.a,a);}
   // one sun: a disc in ink, round it curled rays, all of them leaning the same way
   void sun(inout vec4 c,vec2 p,float R,float s){float r=length(p);if(r>R*2.3)return;float a=atan(p.y,p.x)/6.28318;float best=-9.;for(int j=0;j<2;j++){float n=j==0?9.:9.,v=clamp((r/R-.9)/(j==0?1.25:.7),0.,1.),x=a*n+(j==0?0.:.5)+.55*v*v+s*.37+t*.06,f=abs(fract(x)-.5);best=max(best,(.40*pow(1.-v,.85)-f)*R*.62*(v<1.?1.:-1.));}float d=max(best,R-r);lay(c,INK,d+R*.10);lay(c,RED,d);lay(c,PINK,min(d,.05*R-abs(d-.05*R)));lay(c,ORA,max(best-R*.10,R*.93-r));lay(c,INK,R*.90-r);lay(c,GOLD*1.15,R*.80-r);lay(c,HOT*1.35,R*.55-length(p-R*vec2(.06,.05)));}
   void main(){vec4 c=vec4(0.);float r=length(q),a=atan(q.x,q.y);
-   // the ring on which they stand: two strokes of a brush, not quite closed
-   float br=n2(vec2(a*3.,r*60.))*.6+n2(vec2(a*9.,r*150.))*.4,w=.014*(1.+.5*sin(a*2.+1.));float ringA=w-abs(r-.70-.004*sin(a*5.));if(br>.30&&abs(a)<2.75*come){lay(c,INK,ringA+.006);lay(c,ORA,ringA);lay(c,GOLD*1.2,ringA-.006);}float r2=.004-abs(r-.60);if(abs(a)<2.6*come)lay(c,RED*1.1,r2);
-   for(int i=0;i<10;i++){float f=(float(i)-4.5)/4.5,on=smoothstep(abs(f)*.75,abs(f)*.75+.25,come);if(on<=0.)continue;float b=f*1.92;sun(c,q-vec2(sin(b),cos(b))*.70,(i==4||i==5?.066:.060)*on,float(i)*1.3);}
+   // seven of the ten burn, each as large and as bright as it likes; a thread of light holds them, broken here and there
+   float br=n2(vec2(a*7.,3.))*.6+n2(vec2(a*23.,9.))*.4,ringA=.0032*(.4+1.2*br)-abs(r-.70-.006*sin(a*5.));if(br>.36&&abs(a)<2.0*come){lay(c,RED,ringA+.003);lay(c,ORA,ringA);}
+   for(int i=0;i<7;i++){float n=float(i),h=h1(n*3.7+2.),f=(n-3.)/3.,on=smoothstep(abs(f)*.75,abs(f)*.75+.25,come);if(on<=0.)continue;float b=f*1.72+(h-.5)*.22,beat=.80+.20*sin(t*(3.+4.*h)+n*2.);sun(c,q-vec2(sin(b),cos(b))*(.70+.03*(h1(n+9.)-.5)),mix(.020,.043,i==3?1.15:h*h)*on*beat,n*1.3);}
    if(c.a<.01)discard;c.rgb=mix(c.rgb,HOT*1.4,light);gl_FragColor=vec4(c.rgb*c.a*k,c.a);${END}}` }); SUNS.dispose();
 export function suns() { const m = new T.Mesh(new T.PlaneGeometry(2, 2), sunPaint()); m.frustumCulled = false; m.renderOrder = 2; m.name = 'spell-suns'; m.userData.first = m.userData.always = true; return m; }
-export function swordsman({ order = 0 } = {}) {
-  const root = new T.Group(), body = solid('', { ...lit({}), rise: 1, light: 0, gone: 0, low: 1, face: V() }, RISE, SHADE), line = edge('', { t: 0 }, RISE, 'INK'), g = model.geo.god, ring = new T.Mesh(new T.PlaneGeometry(2, 2), sunPaint()), blade = band(26, 'both', { wide: .55, lean: 1.4, fast: 5, ink: .05, order: order + 2 }); root.name = 'spell-ten-suns'; line.uniforms.line.value = .0022;
-  const a = bare(g, body, order), b = bare(g, line, order); ring.position.set(-.04, 1.72, -.42); ring.renderOrder = order - 1; ring.frustumCulled = false; ring.userData.first = ring.userData.always = true; root.add(a, b, ring, blade.mesh); const p = V(), s = V(), d = V(), eye = V();
-  return { root, U: body.uniforms, S: ring.material.uniforms, ring, line: b, blade, grip: model.grip, point: model.point,
-    step(t, cam, heat = 1) { body.uniforms.t.value = line.uniforms.t.value = ring.material.uniforms.t.value = blade.U.t.value = t; b.visible = body.uniforms.rise.value >= 1 && body.uniforms.gone.value <= 0; root.updateMatrixWorld(true); eye.copy(cam); root.worldToLocal(eye); d.copy(model.point); for (let i = 0; i < blade.n; i++) { const x = i / (blade.n - 1), l = .12 + 1.62 * x; p.copy(model.grip).addScaledVector(d, l); s.copy(eye).sub(p).cross(d).normalize(); blade.put(i, p, s, .20 * (.55 + .45 * sin(x * PI)) * heat, heat * (x > .97 ? .3 : 1), -l); } blade.done(); blade.mesh.visible = heat > .01; },
-    dispose() { for (const m of [body, line, ring.material]) m.dispose(); ring.geometry.dispose(); blade.dispose(); } };
-}
 // Every paint once, for the fight before it (finale_spare.js)
-export function dragonPaints() { const g = new T.PlaneGeometry(1, 1); g.setAttribute('paint', new T.Float32BufferAttribute(16, 4)); const on = m => new T.Mesh(g, m), pt = Array.from({ length: RINGS }, () => new T.Vector4()), up = Array.from({ length: RINGS }, () => V()); return [on(solid('', lit({}), SWAY)), on(edge('', { t: 0 }, SWAY)), on(solid(BODY, { ...lit({}), pt, up, size: 1, len: 1 }, ALONG, SCALES)), on(edge(BODY, { t: 0, pt, up, size: 1 }, ALONG)), on(solid('', { ...lit({}), rise: 1, light: 0, gone: 0, low: 1, face: V() }, RISE, SHADE)), on(edge('', { t: 0 }, RISE, 'INK')), on(sunPaint())]; }
+export function dragonPaints() { const g = new T.PlaneGeometry(1, 1); g.setAttribute('paint', new T.Float32BufferAttribute(16, 4)); const on = m => new T.Mesh(g, m), pt = Array.from({ length: RINGS }, () => new T.Vector4()), up = Array.from({ length: RINGS }, () => V()); return [on(solid('', lit({}), SWAY)), on(edge('', { t: 0 }, SWAY)), on(solid(BODY, { ...lit({}), pt, up, size: 1, len: 1 }, ALONG, SCALES)), on(edge(BODY, { t: 0, pt, up, size: 1 }, ALONG)), on(sunPaint())]; }

@@ -10,18 +10,19 @@ export const RND = 'float h1(float n){return fract(sin(n*127.1+11.7)*43758.5453)
 // how deep inside a row of tongues a point is. p.x along the root, p.y up; w: how far apart; H: how high; lean: how far the points are blown along
 export const TONGUE = `float tongues(vec2 p,float w,float H,float lean,float s,float t){float best=-9.,k=floor(p.x/w);for(int i=-3;i<2;i++){float id=k+float(i),r=h1(id+s*17.),r2=h1(id*1.7+s*5.+3.),hh=H*(.34+.66*r)*(.84+.16*sin(t*(4.+4.*r2)+r*40.)),v=p.y/hh;if(v>1.)continue;float vv=max(v,0.),bend=t*5.+r*30.,cx=(id+.5+(r2-.5)*.8)*w+hh*(lean*(vv*vv*vv*.95+.12*vv)+(.20*sin(vv*4.6-bend)+.12)*vv*(1.-vv*.35)),hw=w*(.52+.42*r2)*(1.-vv)*(1.+1.15*vv-.55*vv*vv);best=max(best,hw-abs(p.x-cx));}return best;}`;
 // a, b: colours laid over one another with a sharp edge that is one pixel wide
-const FLAME = `varying vec2 q;varying float vW,vHeat;uniform float t,ink,wide,lean,fast,seed,k,dry;uniform vec3 night;${HUES}${RND}${TONGUE}
+const FLAME = `varying vec2 q;varying float vW,vHeat;uniform float t,ink,wide,lean,fast,seed,k,dry,root;uniform vec3 night;${HUES}${RND}${TONGUE}
 void lay(inout vec4 c,vec3 col,float d,float px){float a=smoothstep(-px,px,d);c.rgb=mix(c.rgb,col,a);c.a=max(c.a,a);}
 void main(){float W=1.,y=q.y,s=seed;
 #ifdef BOTH
  s+=step(0.,y)*7.;y=abs(y);
 #endif
  vec2 p=vec2(q.x-t*fast,y);float px=fwidth(p.y)*.75+fwidth(p.x)*.35+1e-5,w=wide*W,H=W*(.55+.45*vHeat);if(vHeat<.004)discard;
- float base=W*.16*vHeat;
+ float base=W*.16*vHeat*root-(1.-root)*W*.05;
  float a=max(tongues(p,w,H,lean,s,t),tongues(p+vec2(w*.4,0.),w*.55,H*.62,lean*1.15,s+3.,t));a=max(a,base-y*W+w*.05);
  float b=max(tongues(p+vec2(w*.05,-H*.0),w*.86,H*.70,lean,s,t)-w*.10,base*.92-y*W);
  float c1=max(tongues(p+vec2(w*.1,0.),w*.74,H*.46,lean*.9,s,t)-w*.13,base*.72-y*W);
  float d1=max(tongues(p,w*.5,H*.22,lean*.8,s,t)-w*.10,base*.42-y*W);
+ if(root<.5){if(y<W*(.03+.20*n2(vec2(p.x*3.1,floor(t*12.)*.7))))discard;d1=-9.;c1-=W*.10;} // a row on the ground: torn below, no glowing wire
  vec4 c=vec4(0.);float I=ink*W;lay(c,INK+night*.0,a,px);lay(c,mix(RED,PINK,smoothstep(.1,.75,y)),a-I,px);lay(c,RED*.82,a-I-w*.075,px);lay(c,ORA,b,px);lay(c,GOLD,c1,px);lay(c,HOT*1.25,d1,px);
  // the brush: dry streaks along the stroke
  float st=n2(vec2(q.x*1.6/W+s,y*13.+n2(p*2./W)*2.));c.rgb*=1.-dry*.45*smoothstep(.55,.85,st);
@@ -33,7 +34,7 @@ void main(){float x=q.x,y=q.y,ay=abs(y);float hair=n2(vec2(x*7.+seed,y*19.))*.6+
  float d=(edge-ay);vec3 c=INK;c=mix(c,PINK,smoothstep(ink-px,ink+px,d));c=mix(c,RED,smoothstep(ink+.10-px,ink+.10+px,d));c=mix(c,ORA,smoothstep(.34-px,.34+px,d+(hair-.5)*.42));c=mix(c,GOLD,smoothstep(.56-px,.56+px,d+(hair-.5)*.5));c=mix(c,HOT*1.3,smoothstep(.80-px,.80+px,d+(hair-.5)*.3));
  c=mix(c,INK,smoothstep(.72,.80,n2(vec2(x*2.6+seed*3.,y*31.)))*.75*(1.-smoothstep(.6,.95,d)));c*=1.-.55*cool;gl_FragColor=vec4(c*a*k,a);${END}}`;
 const VERT = 'attribute vec4 info;varying vec2 q;varying float vW,vHeat;void main(){q=info.xy;vW=info.z;vHeat=info.w;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-export const firePaint = (how, o = {}) => new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, defines: how === 'both' ? { BOTH: 1 } : {}, uniforms: uni({ t: 0, ink: .05, wide: .42, lean: 1.1, fast: 1.5, seed: 0, k: 1, dry: 1, cool: 0, night: new T.Color(0), ...o }), vertexShader: VERT, fragmentShader: how === 'stroke' ? STROKE : FLAME });
+export const firePaint = (how, o = {}) => new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, defines: how === 'both' ? { BOTH: 1 } : {}, uniforms: uni({ t: 0, ink: .05, wide: .42, lean: 1.1, fast: 1.5, seed: 0, k: 1, dry: 1, cool: 0, root: 1, night: new T.Color(0), ...o }), vertexShader: VERT, fragmentShader: how === 'stroke' ? STROKE : FLAME });
 
 export function band(n, how = 'flame', o = {}) {
   const g = new T.BufferGeometry(), P = new T.BufferAttribute(new Float32Array(n * 6), 3), I = new T.BufferAttribute(new Float32Array(n * 8), 4), F = []; for (let i = 0; i < n - 1; i++) F.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); P.usage = I.usage = T.DynamicDrawUsage; g.setAttribute('position', P); g.setAttribute('info', I); g.setIndex(F);

@@ -1,7 +1,7 @@
-// The figures of spell 66 (Dance of the Fire Dragon): the head, the jaw and one claw of a long Chinese dragon, and the Swordsman of the Ten Suns, a robe without a face.
-// Skulls and robes are grown from round cones that flow into each other and skinned with "surface nets"; horns, manes, teeth and scarves are swept along a line, so they end in a real point.
+// The figures of spell 66 (Dance of the Fire Dragon): the head, the jaw and one claw of a long Chinese dragon (the sun god: fire_dragon_god.mjs).
+// Skulls are grown from round cones that flow into each other and skinned with "surface nets"; horns, manes and teeth are swept along a line, so they end in a real point.
 //   node art/sky/spells/fire_dragon.mjs        -> web/sky/assets/spell/fire_dragon.bin      read by combat/finale_66_dragon.js
-// Numbers. Dragon: the snout looks to +z, up is +y, the neck begins at z = -.6. Swordsman: as tall as 2, his feet at 0, he looks to +z, his right hand is at -x.
+// Numbers. Dragon: the snout looks to +z, up is +y, the neck begins at z = -.6.
 // A point carries four paints (0..255): r = what it is (0 skin, 60 belly, 120 horn, 180 mane, 240 light) · g = how far along to its tip · b = shade in the folds · a = chance
 import { writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -79,44 +79,6 @@ const claw = (() => { // a leg: the shoulder at 0, it reaches down (-y) and forw
   return M;
 })();
 
-// ---- the Swordsman of the Ten Suns. He stands wide, both hands at his right side, the blade behind him: up and back over his shoulder
-export const GRIP = [-.46, 1.17, -.02], POINT = unit([-.80, .56, -.22]);
-const god = (() => {
-  const elbowR = [-.66, 1.30, -.26], wrR = add(GRIP, POINT, -.02), wrL = add(GRIP, POINT, -.17), shR = [-.25, 1.50, -.06], shL = [.23, 1.50, .06], elbowL = [.16, 1.20, .26];
-  const skirt = p => { const y = p[1], u = clamp((1.02 - y) / 1.05), cx = .02 * u, a = atan2(p[0] - cx, p[2]), r = hypot((p[0] - cx) / (1.06 + .30 * u), p[2] / .80), fold = (.012 + .050 * u) * (sin(a * 9 + u * 1.7) * .7 + sin(a * 15 - u * 2.1) * .35), R = .165 + .50 * u ** 1.25 + fold; return max((r - R) * .62, y - 1.05, -.06 - y); };
-  const f = p => {
-    let d = cone(p, [-.01, 1.02, 0], [-.01, 1.38, .0], .150, .175); d = smin(d, egg(p, [-.01, 1.42, 0], [.24, .15, .135]), .08); d = smin(d, cone(p, shR, shL, .105, .105), .06); d = smin(d, cone(p, [-.01, 1.50, 0], [-.03, 1.66, .025], .062, .050), .04);
-    d = smin(d, egg(p, [-.04, 1.755, .035], [.082, .112, .098]), .015); d = smin(d, egg(p, [-.04, 1.80, .0], [.088, .088, .098]), .02); d = smin(d, cone(p, [-.035, 1.87, -.015], [-.03, 1.955, -.04], .034, .046), .015); // head, hair, knot
-    d = smin(d, skirt(p), .035);
-    const crease = .007 * sin((p[0] * 1.3 + p[1] * .8 - p[2]) * 30); d = smin(d, cone(p, shR, elbowR, .125, .125) + crease, .06); d = smin(d, cone(p, elbowR, wrR, .120, .150) + crease, .05); d = smin(d, cone(p, shL, elbowL, .125, .120) + crease, .06); d = smin(d, cone(p, elbowL, wrL, .115, .145) + crease, .05);
-    // the wide sleeves hang from the arms
-    const hang = (a, b, l, w) => { const h = clamp(((p[0] - a[0]) * (b[0] - a[0]) + (p[2] - a[2]) * (b[2] - a[2])) / ((b[0] - a[0]) ** 2 + (b[2] - a[2]) ** 2 + 1e-6)), q = add(a, sub(b, a), h), dy = q[1] - p[1], dep = l * (.45 + .55 * h) , o = hypot(p[0] - q[0] - .02 * sin(dy * 22), p[2] - q[2]); return max(o - w * (.8 + .55 * clamp(dy / dep)) - .012 * sin(h * 11 + dy * 9), -dy, dy - dep - .03 * sin(h * 8)) * .7; };
-    d = smin(d, hang(elbowR, wrR, .74, .115), .03); d = smin(d, hang(elbowL, wrL, .66, .105), .03);
-    d = smin(d, egg(p, wrR, [.052, .055, .055]), .01); d = smin(d, egg(p, wrL, [.05, .053, .053]), .01);
-    d = smin(d, max(hypot(p[0] + .01, p[2] * 1.12) - .185, abs(p[1] - 1.03) - .055), .012); // the sash
-    return d; };
-  const M = nets(f, (p, n) => { const face = egg(p, [-.04, 1.75, .06], [.075, .10, .085]) < .012 && p[2] > .045 && p[1] < 1.835, sk = skirt(p) < .03; return [face ? 240 : 0, clamp(1 - p[1] / 1.05) * 255, clamp((.07 - f(add(p, n, .07))) / .07) * 255, sk ? 200 : 40]; }, [-.95, -.08, -.78], [.95, 2.04, .78], .033);
-  const s = (pts, w, h, o) => sweep(M, pts, w, h, o), leaf = lock;
-  // the sword: long, straight, its guard two small wings
-  s([add(GRIP, POINT, .10), add(GRIP, POINT, .70), add(GRIP, POINT, 1.62)], u => .036 * (1 - max(0, u - .82) / .18) + .001, u => .010 * (1 - max(0, u - .82) / .18) + .001, { n: 12, m: 4, flat: [.2, 0, 1], kind: 240, seed: .5 }); s([add(GRIP, POINT, -.27), add(GRIP, POINT, .10)], () => .019, () => .019, { n: 2, m: 6, kind: 120 });
-  { const g = add(GRIP, POINT, .09), x = unit(cross(POINT, [0, 0, 1])); for (const k of [-1, 1]) s([g, add(add(g, x, .07 * k), POINT, .02), add(add(g, x, .13 * k), POINT, .075)], leaf(.030), leaf(.016), { n: 5, flat: [0, 0, 1], kind: 120 }); }
-  // a collar of clouds, shoulder pieces that turn up, the sash, and the long scarves of the heavens
-  for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * PI, x = sin(a), z = cos(a); s([[x * .07 - .01, 1.58, z * .07], [x * .19 - .01, 1.55, z * .15], [x * .30 - .01, 1.45, z * .21]], leaf(.085), leaf(.018), { n: 6, flat: [0, 1, 0], kind: 60, seed: .3 }); }
-  for (const [q, k] of [[shR, -1], [shL, 1]]) for (const [l, y] of [[.34, .10], [.28, .0], [.22, -.09]]) s([add(q, [k * .03, .07 + y * .4, 0]), add(q, [k * l * .62, .09 + y, -.02]), add(q, [k * l, .20 + y, -.05])], leaf(.09), leaf(.022), { n: 7, flat: [0, 1, .2], kind: 60, seed: .6 });
-  for (const [x, l, w] of [[-.05, .74, .045], [.05, .86, .05]]) s([[x, 1.03, .17], [x * 2.2, .80, .30], [x * 3 + .06, .46, .40], [x * 4 + .18, 1.03 - l, .52]], u => w * (.7 + .5 * u) * (1 - max(0, u - .85) / .15) + .001, () => .008, { n: 12, m: 4, flat: [0, 0, 1], kind: 60, seed: .8 });
-  const scarf = pts => s(pts, u => .046 * (1 - abs(2 * u - 1) ** 5) * (.75 + .25 * sin(u * 17)) + .001, () => .008, { n: 44, m: 4, flat: [0, .25, 1], kind: 180, seed: .1 });
-  scarf([[.30, 1.36, -.16], [.62, 1.12, -.24], [1.00, 1.22, -.30], [1.20, 1.60, -.34], [.98, 1.98, -.36], [.72, 1.88, -.36], [.80, 1.62, -.36], [1.20, 1.66, -.38], [1.62, 2.02, -.42], [1.86, 2.52, -.46]]); scarf([[-.40, 1.04, -.20], [-.72, .78, -.26], [-1.10, .80, -.30], [-1.38, 1.10, -.32], [-1.30, 1.42, -.32], [-1.06, 1.36, -.32], [-1.12, 1.10, -.32], [-1.52, .96, -.36], [-1.92, 1.16, -.40], [-2.16, 1.62, -.42]]);
-  // the crown: a fan of rays round the knot, and two locks beside the light that is his face
-  for (let i = 0; i < 9; i++) { const a = (i - 4) / 4 * 1.12, l = .30 - .035 * abs(i - 4) + (i % 2 ? -.06 : .02); s([[-.035 + sin(a) * .06, 1.85 + cos(a) * .02, -.01], [-.035 + sin(a) * (.09 + l * .4), 1.85 + cos(a) * (.05 + l * .5), -.03], [-.035 + sin(a) * (.10 + l), 1.85 + cos(a) * (.07 + l), -.09]], leaf(.026), leaf(.012), { n: 5, m: 4, flat: [0, 0, 1], kind: 120 }); }
-  for (const k of [-1, 1]) s([[-.04 + k * .062, 1.835, .075], [-.04 + k * .100, 1.74, .085], [-.04 + k * .088, 1.60, .10], [-.04 + k * .13, 1.44, .15]], leaf(.030), leaf(.018), { n: 9, m: 5, flat: [0, 0, 1], kind: 30 });
-  for (const [q, k] of [[shR, -1], [shL, 1]]) for (let i = 0; i < 3; i++) s([add(q, [k * .02, .10 - i * .03, -.06]), add(q, [k * (.24 - i * .03), .22 - i * .06, -.10]), add(q, [k * (.46 - i * .06), .50 - i * .16, -.18])], leaf(.085), leaf(.03), { n: 8, flat: [0, 1, .3], kind: 30, seed: .4 });
-  // the hem goes over into flames, his long hair goes up on the wind
-  for (let i = 0; i < 30; i++) { const big = i < 17, a = (big ? i / 17 : (i - 16.5) / 13) * 2 * PI + rnd(i) * .22, X = sin(a), Z = cos(a), l = (big ? .34 : .20) + .26 * rnd(i + 9), w = .08 + .24 * l, c = i % 3 ? 1 : -.8, at = (o, up, wind) => [X * .88 * o + wind * l * c, up, Z * .52 * o]; // every tongue goes out, stands up, and its point curls over
-    s([at(.90, .16, 0), at(1.10, .0, 0), at(1.30, .10 + l * .16, -.03), at(1.38, .10 + l * .46, .02), at(1.34, .10 + l * .74, .20), at(1.28, .10 + l * .98, .23), at(1.26, .10 + l * 1.12, .06)], u => w * .62 * (u < .34 ? .55 + .45 * sin(u / .34 * PI / 2) : (1 - (u - .34) / .66) ** .85) + .0006, leaf(.02), { n: 15, m: 4, flat: [X * .5, 0, 1], kind: 180, seed: rnd(i + 40) }); }
-  for (let i = 0; i < 8; i++) { const k = i / 7 - .5, l = .55 + .35 * rnd(i + 70); s([[-.035 + k * .10, 1.84, -.06], [.05 + k * .2, 1.88, -.17], [.26 * l + k * .22, 1.80 + k * .3, -.24], [.52 * l + k * .2, 1.94 + k * .5, -.28], [.86 * l, 2.02 + k * .8, -.30]], leaf(.040), leaf(.018), { n: 12, m: 5, flat: [0, 1, 0], kind: 150, seed: rnd(i + 80) }); }
-  return M;
-})();
-
-const parts = { head, jaw, claw, god }, info = { parts: {}, grip: GRIP, point: POINT }, bufs = []; let at = 0; const push = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength); bufs.push(b); at += b.length; const p = -at & 3; if (p) { bufs.push(Buffer.alloc(p)); at += p; } };
+const parts = { head, jaw, claw }, info = { parts: {} }, bufs = []; let at = 0; const push = a => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength); bufs.push(b); at += b.length; const p = -at & 3; if (p) { bufs.push(Buffer.alloc(p)); at += p; } };
 for (const [k, M] of Object.entries(parts)) { const q = max(...M.P.flat().map(abs)) / 32000; info.parts[k] = { at, v: M.P.length, i: M.I.length, q }; push(Int16Array.from(M.P.flat(), x => Math.round(x / q))); push(Int8Array.from(M.N.flatMap(n => [...n.map(x => Math.round(x * 127)), 0]))); push(Uint8Array.from(M.C.flat(), x => clamp(Math.round(x), 0, 255))); push(Uint16Array.from(M.I)); console.log(k, M.P.length, 'points', M.I.length / 3, 'triangles'); if (M.P.length > 65535) throw new Error('too many'); }
 let h = JSON.stringify(info); while ((Buffer.byteLength(h) + 1) & 3) h += ' '; const out = gzipSync(Buffer.concat([Buffer.from(h + '\n'), ...bufs]), { level: 9, mtime: 0 }); writeFileSync(new URL('../../../web/sky/assets/spell/fire_dragon.bin', import.meta.url), out); console.log((out.length / 1024).toFixed(0), 'KB');
