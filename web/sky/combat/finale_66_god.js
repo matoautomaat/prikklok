@@ -7,30 +7,36 @@ import { bytes } from '../fetch.js';
 import { HUES, RND, END, uni } from './finale_66_fire.js';
 const { sin, cos, min, max, PI, pow, floor } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;
 let kept = null, drawn = null; const unzip = async b => { const u = new Uint8Array(b); return u[0] !== 0x1f || u[1] !== 0x8b ? u : typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : T.gunzipSync(u); };
-export const godShape = () => kept ||= bytes(new URL('../assets/spell/fire_god.bin', import.meta.url).href).then(unzip).then(u => { const end = u.indexOf(10), info = JSON.parse(new TextDecoder().decode(u.subarray(0, end))), map = new T.DataTexture(u.slice(end + 1), info.w, info.h); map.minFilter = map.magFilter = T.LinearFilter; map.needsUpdate = true; return drawn = { ...info, map }; }).catch(e => { kept = null; throw e; });
+export const godShape = () => kept ||= bytes(new URL('../assets/spell/fire_god.bin', import.meta.url).href).then(unzip).then(u => { const end = u.indexOf(10), info = JSON.parse(new TextDecoder().decode(u.subarray(0, end))), map = new T.DataTexture(u.slice(end + 1, end + 1 + info.w * info.h * 4), info.w, info.h); map.minFilter = map.magFilter = T.LinearFilter; map.needsUpdate = true; const head = new T.DataTexture(u.slice(end + 1 + info.w * info.h * 4), info.hw, info.hh); head.minFilter = head.magFilter = T.LinearFilter; head.needsUpdate = true; return drawn = { ...info, map, head }; }).catch(e => { kept = null; throw e; });
 const OVER = { transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor };
-const godPaint = map => new T.ShaderMaterial({ ...OVER, uniforms: uni({ map, box: new T.Vector4(), t: 0, k: 1, rise: 1, gone: 0, light: 0, hot: 1 }), vertexShader: 'varying vec2 q;void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `varying vec2 q;uniform sampler2D map;uniform vec4 box;uniform float t,k,rise,gone,light,hot;${HUES}${RND}
+const godPaint = (map, head = null, near = 0) => new T.ShaderMaterial({ ...OVER, uniforms: uni({ map, head, hbox: new T.Vector4(), hat: new T.Vector3(0, 0, 1), near_: near, box: new T.Vector4(), t: 0, k: 1, rise: 1, gone: 0, light: 0, hot: 1 }), vertexShader: 'varying vec2 q;void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `varying vec2 q;uniform sampler2D map,head;uniform vec4 box,hbox;uniform vec3 hat;uniform float near_,t,k,rise,gone,light,hot;${HUES}${RND}
   vec4 at(vec2 p){vec2 u=(p-box.xy)/(box.zw-box.xy);if(u.x<.004||u.y<.004||u.x>.996||u.y>.996)return vec4(-.1,-.05,-.05,-.1);return (texture2D(map,u)*255.-128.)/127.*vec4(.10,.05,.05,.10);}
-  void main(){vec2 p=q;float hair=smoothstep(-.10,-1.25,q.x);p.y+=hair*(.065*sin(q.x*4.2+t*4.6)+.03*sin(q.x*9.+t*7.3+q.y*2.))*smoothstep(.55,.9,q.y);p.x+=.022*sin(q.y*7.-t*3.4)*smoothstep(.75,.0,q.y);
-   vec4 m=at(p);float px=fwidth(q.x)*.9+1e-4,n=n2(q*vec2(9.,5.)-vec2(0.,t*3.2))*.6+n2(q*vec2(23.,13.)-vec2(0.,t*6.))*.4,d=m.r;
+  // his head: r all of it, g the drawn lines, b light on the skin, a eyes and mark
+  vec4 face(vec2 p){vec2 u=(p-hbox.xy)/(hbox.zw-hbox.xy);if(u.x<.004||u.y<.004||u.x>.996||u.y>.996)return vec4(-1.);return (texture2D(head,u)*255.-128.)/127.*vec4(.12,.03,.03,.06);}
+  void main(){vec2 p=q;if(near_>.5){float hair=smoothstep(-.62,-2.5,q.x);p.y+=hair*(.17*sin(q.x*2.1+t*4.2)+.06*sin(q.x*4.6+t*7.+q.y));p.x+=.03*sin(q.y*3.-t*3.)*smoothstep(-.7,-1.5,q.y)*step(q.x,-.35);}else{float hair=smoothstep(-.10,-1.25,q.x);p.y+=hair*(.065*sin(q.x*4.2+t*4.6)+.03*sin(q.x*9.+t*7.3+q.y*2.))*smoothstep(.55,.9,q.y);p.x+=.022*sin(q.y*7.-t*3.4)*smoothstep(.75,.0,q.y);}
+   vec4 m,h;if(near_>.5){h=face(p);m=vec4(h.r,-.05,-.05,-.1);}else{m=at(p);h=face((p-hat.xy)/hat.z)*hat.z;}float px=fwidth(q.x)*.9+1e-4,n=n2(q*vec2(9.,5.)-vec2(0.,t*3.2))*.6+n2(q*vec2(23.,13.)-vec2(0.,t*6.))*.4,d=m.r;
    // the fire that licks along his edge: tongues that stand up from it, never a soft glow
    float tong=n2(vec2(q.x*24.+q.y*7.,q.y*6.5-t*5.))*.6+n2(vec2(q.x*57.,q.y*15.-t*9.))*.4,lick=d+.012+.085*pow(smoothstep(.34,.95,tong),1.5);
    vec4 c=vec4(0.);float a;
    a=smoothstep(-px,px,lick+.012);c=mix(c,vec4(INK,1.),a);a=smoothstep(-px,px,lick);c=mix(c,vec4(mix(RED,PINK,smoothstep(-.012,-.04,d)),1.),a);a=smoothstep(-px,px,lick-.018);c=mix(c,vec4(ORA*1.1,1.),a);a=smoothstep(-px,px,lick-.034);c=mix(c,vec4(GOLD*1.25,1.),a);
    float rim=.010+.016*n*smoothstep(-.6,.9,q.x+q.y-.8);a=smoothstep(-px,px,d-rim);vec3 in_=vec3(.030,.004,.010);in_=mix(in_,RED*.24,smoothstep(-px,px,m.b));in_=mix(in_,ORA*.42,smoothstep(-px,px,m.b-.018)*step(.5,n));in_=mix(in_,ORA*1.05,smoothstep(-px,px,m.g+.002));in_=mix(in_,GOLD*1.35,smoothstep(-px,px,m.g-.002));
+   {float ph=near_>.5?px:min(px,.0042),lx=near_>.5?p.x:(p.x-hat.x)/hat.z;vec3 sk=mix(RED*.42,ORA*.50,smoothstep(-.34,.42,lx));sk=mix(sk,ORA*.78,smoothstep(-ph,ph,h.b-.022*(near_>.5?1.:hat.z))*smoothstep(-.1,.3,lx));in_=mix(in_,sk,smoothstep(-ph,ph,h.b));in_=mix(in_,ORA*1.15,smoothstep(-ph,ph,h.g+ph*.5));in_=mix(in_,GOLD*1.45,smoothstep(-ph,ph,h.g-ph*.2));in_=mix(in_,ORA*1.2,smoothstep(-ph,ph,h.a+ph*1.5));in_=mix(in_,HOT*1.7,smoothstep(-ph,ph,h.a));}
    // his feet stand in the fire: the ink itself glows there
-   float hem=smoothstep(.62,.0,q.y+(n-.5)*.5);in_=mix(in_,RED*.75,step(.45,hem)*.7);in_=mix(in_,ORA*.95,step(.78,hem)*.8);float solid=clamp(.93+.6*step(0.,m.g+.002),0.,1.);c=mix(c,vec4(in_*solid,solid),a);
+   float hem=near_>.5?smoothstep(-1.15,-1.8,q.y+(n-.5)*.3):smoothstep(.62,.0,q.y+(n-.5)*.5);in_=mix(in_,RED*.75,step(.45,hem)*.7);in_=mix(in_,ORA*.95,step(.78,hem)*.8);float solid=clamp(.93+.6*step(0.,m.g+.002),0.,1.);c=mix(c,vec4(in_*solid,solid),a);
    // the sword
    float s=m.a,sl=s+hot*.085*smoothstep(.36,.9,tong);a=smoothstep(-px,px,sl+.010)*hot;c=mix(c,vec4(INK,1.),a*(1.-smoothstep(-px,px,d)));a=smoothstep(-px,px,sl)*hot;c=mix(c,vec4(PINK*.95,1.),a);a=smoothstep(-px,px,sl-.02)*hot;c=mix(c,vec4(ORA*1.15,1.),a);a=smoothstep(-px,px,s);c=mix(c,vec4(mix(GOLD*1.3,HOT*1.5,hot),1.),a);a=smoothstep(-px,px,s-.022-.012*n);c=mix(c,vec4(HOT*1.7,1.),a);
    if(light>0.){float w=smoothstep(-px,px,d)+smoothstep(-px,px,s);c.rgb=mix(c.rgb,mix(GOLD*1.3,HOT*1.6,min(1.,w)),light);}
-   if(rise<1.){float e=mix(-.3,2.9,rise)+(tong-.5)*.7-q.y;c*=smoothstep(-px,px,e);c.rgb=mix(c.rgb,ORA*1.2*c.a,smoothstep(.14,.10,e));c.rgb=mix(c.rgb,HOT*1.3*c.a,smoothstep(.05,.03,e));}
-   if(gone>0.){float e=n2(q*5.)*.6+n2(q*13.)*.4-gone*1.05;c*=smoothstep(-.004,.004,e);c.rgb=mix(c.rgb,HOT*1.5*c.a,smoothstep(.07,.05,e));}
+   if(rise<1.){float e=(near_>.5?mix(-2.2,2.4,rise):mix(-.3,2.9,rise))+(tong-.5)*.7-q.y;c*=smoothstep(-px,px,e);c.rgb=mix(c.rgb,ORA*1.2*c.a,smoothstep(.14,.10,e));c.rgb=mix(c.rgb,HOT*1.3*c.a,smoothstep(.05,.03,e));}
+   if(gone>0.){float e=near_>.5?(n2(q*3.4)*.6+n2(q*9.)*.4)*.55+(q.y+1.9)*.26-gone*1.55:n2(q*5.)*.6+n2(q*13.)*.4-gone*1.05;float w5=near_>.5?.42:1.;c*=smoothstep(-.004,.004,e);if(near_>.5)c.rgb=mix(c.rgb,ORA*1.25*c.a,smoothstep(.055,.045,e));c.rgb=mix(c.rgb,HOT*1.5*c.a,smoothstep(.07*w5,.05*w5,e));}
+   if(near_>.5){float e=q.y+1.42+(tong-.5)*.75;c*=smoothstep(-.01,.01,e);c.rgb=mix(c.rgb,ORA*1.15*c.a,smoothstep(.11,.09,e));c.rgb=mix(c.rgb,GOLD*1.3*c.a,smoothstep(.05,.03,e));}
    if(c.a<.01)discard;gl_FragColor=vec4(c.rgb*k,c.a);${END}}` });
 const first = m => { m.frustumCulled = false; m.userData.first = m.userData.always = true; return m; };
 export function sunGod({ order = 1 } = {}) {
-  const D = drawn, [x0, y0, x1, y1] = D.box, g = new T.PlaneGeometry(x1 - x0 + .3, y1 - y0 + .3).translate((x0 + x1) / 2, (y0 + y1) / 2, 0), m = first(new T.Mesh(g, godPaint(D.map))); m.material.uniforms.box.value.set(x0, y0, x1, y1); m.renderOrder = order; m.name = 'spell-sun-god';
-  return { mesh: m, U: m.material.uniforms, step(t) { m.material.uniforms.t.value = t; }, dispose() { g.dispose(); m.material.dispose(); } };
+  const D = drawn, [x0, y0, x1, y1] = D.box, g = new T.PlaneGeometry(x1 - x0 + .3, y1 - y0 + .3).translate((x0 + x1) / 2, (y0 + y1) / 2, 0), m = first(new T.Mesh(g, godPaint(D.map, D.head))), U0 = m.material.uniforms, [a0, b0, a1, b1] = D.hbox; U0.box.value.set(x0, y0, x1, y1); U0.hbox.value.set(a0, b0, a1, b1); U0.hat.value.set(D.hat[0], D.hat[1], D.hs);
+  // and his face by itself, to stand before the face of whoever he enters: in half faces, his chin at -1
+  const hg = new T.PlaneGeometry(a1 - a0, b1 - b0).translate((a0 + a1) / 2, (b0 + b1) / 2, 0), f = first(new T.Mesh(hg, godPaint(D.map, D.head, 1))); f.material.uniforms.hbox.value.copy(U0.hbox.value); f.material.depthTest = false; f.renderOrder = 8; f.name = 'spell-sun-god-face'; f.visible = false; m.renderOrder = order; m.name = 'spell-sun-god';
+  return { mesh: m, U: U0, face: f, FU: f.material.uniforms, step(t) { U0.t.value = f.material.uniforms.t.value = t; }, dispose() { g.dispose(); m.material.dispose(); hg.dispose(); f.material.dispose(); } };
 }
 
 // ---- the robe. A point carries: across (-1..1: a ribbon; 2: cloth round a body), along to its end 0..1, a chance, kind (0 cloth, 1 hair, 2 sash)

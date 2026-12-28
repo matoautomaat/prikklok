@@ -2,7 +2,7 @@
 Under them one great drum that counts: three strokes while the Swordsman rises, faster and faster while the dragon pulls at the sword. The loudest cut of all is the quietest: after the first one there is nothing
 but the ringing of the blade; and before it, when he stands small in the dark, only its hum. Run: see nature_kit.py; the recordings: docs/ULT-SOUND-SOURCES-66.md."""
 from nature_kit import *
-C = Cues('fire-dragon'); END = 26.2; M = Film(END); A, H, T = M.add, M.hit, M.tone
+C = Cues('fire-dragon'); END = 28.35; M = Film(END); A, H, T = M.add, M.hit, M.tone
 D1, A1, D2, F2, A2, BB2, C3, D3, F3, A3, D4, F4, A4, D5 = 36.71, 55., 73.42, 87.31, 110., 116.54, 130.81, 146.83, 174.61, 220., 293.66, 349.23, 440., 587.33; B, V = D3 / 171.3, 118.
 def drum(t, L, sp=.45, far=.35):   # the great drum: a kettledrum, a stamp on the earth and the push of air
     H('timpani_f', t, .01, .9, L, sp, win=.02, hi=2400, sat=.6, valley=far); H('footfall_stomps_heavy', t, 7.72, .6, L - 2, sp, hi=1600, sat=.6, valley=far); M.drop(t, 105, D1 * 1.4, L - 1, .6, 9, .25)
@@ -38,13 +38,16 @@ choir(g, d3, (D2, A2, D3), -17, .7, .3); choir(d3 - .05, j - .1, (D2, A2, D3, F3
 # 4 · one
 br, fb, n = C('SILENCE, and a breath'), C('a breath of fire'), C('calls the name')
 A('thunder_reverse_swell', j - .01, 12.95, j - o, 0, -13, 1.2, fi=.4, fo=.01); A('fire_start', j - .01, 1.3, j - o, 0, -15, 1., back=True, fi=.3, fo=.01, lo=80)
-H('gong_warm_deep', j, .22, .5, -11, D2 * 2 / 74.3, fo=.2); H('bell_temple_ring', j, 1.1, .6, -14, D5 / 621., win=.15, heaven=.9); flare(j, -11, 1.3, .3); M.drop(j, 120, D1 * 1.5, -9, .5, 9, .2); M.holes.append((br - .02, fb - .015, -30, .06))
+H('gong_warm_deep', j, .22, .5, -11, D2 * 2 / 74.3, fo=.2); H('bell_temple_ring', j, 1.1, .6, -14, D5 / 621., win=.15, heaven=.9); flare(j, -11, 1.3, .3); M.drop(j, 120, D1 * 1.5, -9, .5, 9, .2); lk = C('fire along both'); M.holes.append((br - .02, lk - .015, -30, .06))
 
+# his face burns to gold; it is the face of the god, one soft swell; and it burns back
+fc, gd = C('his face, close'), C('the face of the god'); sc0 = C('the scar takes'); flare(fc, -16, 1.3, .5); A('fire_roaring_wide', fc, 6, 0, gd - fc + .2, -18, (.8, 1.3), fi=.15, fo=.25, lo=150, wide=1.5)
+choir(gd - .25, sc0 + .25, (D2, A2, D3, F3), -15, .3, .4); H('bell_temple_ring', gd, 1.1, 1., -17, D5 / 621., win=.15, heaven=1., fo=.8); T(gd - .2, sc0 - gd + .4, D5, -27, .3, .3, 1., ((1, 1), (1.5, .5), (2, .4)), beat=2., bus='fx', heaven=.6); drum(gd, -15)
 # the scar takes the face; and the giant sees it
 sc, se = C('the scar takes'), C('the giant sees'); A('fire_crackle_close', sc, 3, 0, se - sc, -17, .7, fi=.05, fo=.15, lo=200, wide=1.5); flare(sc, -15, 1.4, .5); A('bear_grizzly_growl_close', se, .4, 0, br - se, -15, .36, fi=.05, fo=.12, lo=45, hi=1700, sat=.5, valley=.5); M.drop(se, 80, D1 * 1.4, -14, .35, 11, .2)
 
 # 5 · a breath of fire, the name, the dragon
-s, x = C('sucked back'), C('BLAST'); A('breath_out', fb - .02, .9, .15, 0, -17, .7, back=True, fi=.1, fo=.02, lo=200, bus='last')
+s, x = C('sucked back'), C('BLAST'); flare(lk, -13, 1.35, .35); A('fire_crackle_close', lk, 2, 0, fb - lk, -17, 1.1, fi=.05, fo=.05, lo=300, wide=1.7); A('bonfire_hiss', lk, 5, 0, fb - lk, -20, 1.2, fi=.05, fo=.05, lo=400); A('breath_out', fb - .02, .9, .15, 0, -17, .7, back=True, fi=.1, fo=.02, lo=200, bus='last')
 flare(fb, -7, .85, .6); A('fire_roaring_wide', fb, 7, 0, n - fb + .25, -9, (1.0, 1.35), fi=.05, fo=.3, lo=150, sat=.4, wide=1.4); A('waterfall_huge', fb, 6, 0, n - fb + .2, -17, 1.5, fi=.05, fo=.3, lo=500); A('bear_grizzly_growl_close', fb, 1., 0, .8, -15, .5, fi=.05, fo=.4, lo=60, hi=1800, sat=.5)
 drum(n, -7); choir(n - .02, s + .1, (D2, A2, D3, A3, D4), -12, .03, .2); H('temple_bell', n, .1, .7, -14, B * 2, win=.2, fo=.3); A('fire_crackle_close', n, 5, 0, s - n, -22, 1., lo=400)
 A('thunder_reverse_swell', x - .012, 12.95, x - s, 0, -11, 1.6, fi=.12, fo=.01); M.holes.append((x - .05, x - .003, -30, .02))
