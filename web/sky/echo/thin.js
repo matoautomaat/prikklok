@@ -6,6 +6,7 @@
 //   request(geometry, cells, { painted, scale })       what it has to know of a model
 //   createThinner()   .step(fields, ms) once a picture: the fields (herd.js: Field) that stand there now     .ask({ pos, idx, extra, cells }) -> a promise of those forms     .waiting: how many are still to come
 
+import { posts, mend } from './posts.js'; import { shade, FAR } from './shade.js'; import { facing } from './facing.js';
 export const CELLS = [.15, .4, 1], HERD = [.05, .1, .2, .35, .6, 1.2, 2.5], LEAST = 60, TRUE = .55, HOLD = .02, NEAR = .12; // metres; fewer triangles than this: leave it alone. TRUE: the sums above are careful (colour and light count along): what really moves is much less than was allowed, so a form says it is this much finer
 const key = (a, b, n) => a < b ? a * n + b : b * n + a;
 
@@ -30,6 +31,7 @@ export function* thin(pos, idx, extra = [], cells = CELLS, step = 600, hold = 0,
       const e0 = X[G] - X[P], e1 = X[G + 1] - X[P + 1], e2 = X[G + 2] - X[P + 2], g0 = X[R] - X[P], g1 = X[R + 1] - X[P + 1], g2 = X[R + 2] - X[P + 2], d0 = x - X[P], d1 = y - X[P + 1], d2 = z - X[P + 2], ee = e0 * e0 + e1 * e1 + e2 * e2, eg = e0 * g0 + e1 * g1 + e2 * g2, gg = g0 * g0 + g1 * g1 + g2 * g2, de = d0 * e0 + d1 * e1 + d2 * e2, dg = d0 * g0 + d1 * g1 + d2 * g2, det = ee * gg - eg * eg; if (det < 1e-18) continue;
       let u = Math.max(0, (gg * de - eg * dg) / det), h = Math.max(0, (ee * dg - eg * de) / det); const over1 = u + h; if (over1 > 1) { u /= over1; h /= over1; } const m0 = d0 - u * e0 - h * g0, m1 = d1 - u * e1 - h * g1, m2 = d2 - u * e2 - h * g2, off = m0 * m0 + m1 * m1 + m2 * m2; if (off < best) { best = off; i0 = p; i1 = q; i2 = r; w0 = 1 - u - h; w1 = u; w2 = h; } }
     if (i0 < 0) { const w = t * 3; return other(a, b) + (x - X[w]) * (x - X[w]) + (y - X[w + 1]) * (y - X[w + 1]) + (z - X[w + 2]) * (z - X[w + 2]); } /* nothing of it stays there, the last bit of a twig: then all of its length counts */ let s = best; for (const q of extra) { let r = 0; for (let k = 0; k < q.size; k++) { const c = q.size, g = q.a[a * c + k] - w0 * q.a[i0 * c + k] - w1 * q.a[i1 * c + k] - w2 * q.a[i2 * c + k]; r += g * g; } s += r * q.w * q.w; } return s; };
+  const face = facing(pos, at, extra), kept = posts(pos, idx), tone = shade(pos, idx, extra); yield;
   const lies = upon?.length ? resting(X, T, at, upon) : null, debt = new Float32Array(many); // what a corner already took over from those that went before it
   const start = new Uint32Array(n + 1), fan = new Uint32Array(m), was = [], now = [], owe = [];
   for (const cell of cells) {
@@ -44,7 +46,8 @@ export function* thin(pos, idx, extra = [], cells = CELLS, step = 600, hold = 0,
         if (ok && lies && !lies(v, t, fan, start[v], start[v + 1])) ok = false; if (!ok) continue; for (let j = 0; j < was.length; j++) debt[now[j]] = Math.max(debt[now[j]], owe[j] * .5); for (let k = 0; k < 10; k++) Q[t * 10 + k] += Q[v * 10 + k]; W[t] += W[v]; gone++; for (let k = start[v]; k < start[v + 1]; k++) { const f = fan[k]; for (let j = 0; j < 3; j++) { const w = T[f + j]; lock[at[w]] = 1; if (at[w] === v) T[f + j] = now[was.indexOf(w)]; } } lock[t] = lock[v] = 1; }
       if (!gone) break; let o = 0; for (let i = 0; i < m; i += 3) { const a = at[T[i]], b = at[T[i + 1]], d = at[T[i + 2]]; if (a !== b && b !== d && a !== d) { T[o++] = T[i]; T[o++] = T[i + 1]; T[o++] = T[i + 2]; } } m = o; yield; if (gone < list.length * .004) break;
     }
-    if (!m) break; if (m < before * .8) { out.push({ cell: cell * TRUE, idx: T.slice(0, m) }); before = m; }
+    const flat_ = T.subarray(0, m), post = kept?.(cell * TRUE, flat_), form = post ? Uint32Array.from(mend(idx, flat_, post)) : T.slice(0, m); yield; face(form); yield; /* the posts of a stall stay */
+    if (form.length && form.length < before * .8 && tone.same(form, cell * TRUE)) { out.push({ cell: cell * TRUE, idx: form }); before = form.length; } if (!m) break;
   }
   return out;
 }
@@ -67,8 +70,8 @@ export function ornament(g, h, near = NEAR) {
 // What thin() has to know of a model. painted: it wears a picture; scale: metres in one unit of the model; only: these triangles (their corners)
 export function request(g, cells, { painted = !!g.attributes.uv, scale = 1, only = null, upon = null } = {}) {
   const A = g.attributes, P = A.position, k = 1 / scale, extra = []; let n = P.count, back = null, idx; if (only) { idx = new Uint32Array(only.length); const seen = new Int32Array(P.count).fill(-1), l = []; for (let i = 0; i < only.length; i++) { const v = only[i]; if (seen[v] < 0) { seen[v] = l.length; l.push(v); } idx[i] = seen[v]; } back = Uint32Array.from(l); n = l.length; } else idx = g.index ? Uint32Array.from(g.index.array) : Uint32Array.from({ length: n - n % 3 }, (_, i) => i);
-  const of = i => back ? back[i] : i, take = (a, size = a.itemSize) => { const o = new Float32Array(n * size); for (let i = 0; i < n; i++) for (let c = 0; c < size; c++) o[i * size + c] = a.getComponent(of(i), c); return o; }, add = (a, w, size) => { if (a) extra.push({ a: take(a, size), size: size || a.itemSize, w: w * k }); };
-  add(A.normal, .04, 3); add(A.color, .25, 3); if (painted) add(A.uv, 1); add(A.mat, .15, 2); add(A.aL, .25); if (A.skinIndex) { // which bones carry it, as a place in a room of three numbers: two corners that move alike are close together there
+  const of = i => back ? back[i] : i, take = (a, size = a.itemSize) => { const o = new Float32Array(n * size); for (let i = 0; i < n; i++) for (let c = 0; c < size; c++) o[i * size + c] = a.getComponent(of(i), c); return o; }, add = (a, w, size, tone = 0) => { if (a) extra.push({ way: a === A.normal, a: take(a, size), size: size || a.itemSize, w: w * k, tone, far: FAR * k }); }; // tone: so far may the mean of it shift (shade.js)
+  add(A.normal, .04, 3, .2); add(A.color, .25, 3, .06); if (painted) add(A.uv, 1); add(A.mat, .15, 2); add(A.aL, .25); if (A.skinIndex) { // which bones carry it, as a place in a room of three numbers: two corners that move alike are close together there
     const o = new Float32Array(n * 3), J = A.skinIndex, W = A.skinWeight, spot = (i, c) => { const s = Math.sin(i * 127.1 + c * 311.7) * 43758.5; return s - Math.floor(s); }; for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const w = W.getComponent(of(i), j); if (w) for (let c = 0; c < 3; c++) o[i * 3 + c] += w * spot(J.getComponent(of(i), j), c); } extra.push({ a: o, size: 3, w: .1 * k }); }
   return { pos: take(P, 3), idx, extra, cells: cells.map(c => c * k), back, upon };
 }
@@ -99,15 +102,15 @@ export function createThinner({ spawn = hire } = {}) {
     for (const { q, cell, idx } of more) { if (to + idx.length > all.length) break; for (let i = 0; i < idx.length; i++) all[to + i] = idx[i] + q.base; (q.forms ||= []).push({ cell, from: to, count: idx.length }); to += idx.length; } f.longer(to);
   }
   // The things that stand there in numbers: the same, behind the list of their batch
-  async function crowd(H) {
+  async function crowd(H, care = null) { // care(paint): so many times more careful with it. A row of little lamps is small, but you do see it go
     // one thing in more paints: what lies on another part keeps its shape three times as long, and that part does not swell over it
     const kin = new Map(), upon = new Map(), fine = new Set(); for (const b of H.flock.values()) for (const [g, r] of b.geo) if (g.name && r.away) kin.get(g.name)?.push(g) || kin.set(g.name, [g]); let t = performance.now();
     for (const l of kin.values()) for (const g of l) for (const h of l) { if (g === h) continue; if (performance.now() - t > 1.5) { await new Promise(r => setTimeout(r)); if (H.gone || closed) return; t = performance.now(); } const s = ornament(g, h); if (s) { fine.add(g); upon.set(h, Float32Array.from([...upon.get(h) || [], ...s])); } }
     for (const b of H.flock.values()) { if (!b.held) continue; const l = [...b.geo].filter(([g, r]) => r.away && g.index.array.length / 3 >= LEAST && !b.m.alphaTest && !b.m.transparent && (!b.m.map || g.attributes.uv)), made = await Promise.all(l.map(([g]) => ask(request(g, HERD, { painted: !!b.m.map, upon: upon.get(g) })))); if (H.gone || !b.held) return;
-      const all = b.held, w = all.BYTES_PER_ELEMENT; let to = b.full; made.forEach((forms, i) => { const r = l[i][1], base = r.base, more = []; for (const f of forms) { if (to + f.idx.length > all.length) continue; for (let k = 0; k < f.idx.length; k++) all[to + k] = f.idx[k] + base; more.push({ cell: f.cell * (fine.has(l[i][0]) ? 3 : 1), start: to * w, count: f.idx.length }); to += f.idx.length; } if (more.length) r.next = more; }); b.longer(to); for (const [, r] of l) if (r.next) { r.forms = r.next; r.next = null; } }
+      const all = b.held, w = all.BYTES_PER_ELEMENT; let to = b.full; made.forEach((forms, i) => { const r = l[i][1], base = r.base, more = [], by = Math.max(fine.has(l[i][0]) ? 3 : 1, care?.(b.m) || 1); for (const f of forms) { if (to + f.idx.length > all.length) continue; for (let k = 0; k < f.idx.length; k++) all[to + k] = f.idx[k] + base; more.push({ cell: f.cell * by, start: to * w, count: f.idx.length }); to += f.idx.length; } if (more.length) r.next = more; }); b.longer(to); for (const [, r] of l) if (r.next) { r.forms = r.next; r.next = null; } }
   }
   let crowds = null; return {
-    ask, request, parts, get waiting() { return todo.length; },
+    ask, request, parts, crowd, ground, get waiting() { return todo.length; },
     step(fields, ms = .8, H = null) { // fields: what stands there now. Once a picture
       if (H && H !== crowds) { crowds = H; crowd(H); } if (fields !== seen) { seen = fields; for (const f of fields) if (f.held) ground(f); } if (able || !todo.length) return;
       const end = performance.now() + ms; do { job ||= thin(todo[0].r.pos, todo[0].r.idx, todo[0].r.extra, todo[0].r.cells, 600, todo[0].r.hold, todo[0].r.upon); const r = job.next(); if (r.done) { job = null; todo.shift().done(r.value); if (!todo.length) return; } } while (performance.now() < end);

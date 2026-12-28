@@ -1,5 +1,6 @@
 // WOLKENTUIN, the palace of ice: what you stand on and what stops you. Local metres (x - H.x, z - H.z), y absolute; y = the top, h = how thick.
 // Walked with the real sim.js: ground, hall, gallery, terrace, sky terrace, back down, and the slide. The shapes in castle.js follow these numbers, not the other way round.
+import { iceBody } from './castle_ice.js';
 const {sin,cos,abs,min,max,hypot,atan2,sign,PI}=Math, D=PI/180, TAU=PI*2;
 // ROOFS: what looks like a roof carries you like one. A body of kind 'land' has a height for every (x, z), after the same lines as the picture (eave() and round() in shapes.js)
 export const ROOFS={great:{z:-2.1,ix:7.05,iz:7.2,ox:12.2,oz:11.2,y0:13.35,y1:17.35,lift:1.9}, // the great roof
@@ -35,8 +36,7 @@ export function solids(){const L=[],box=(n,x,y,z,hx,hz,h,o={})=>L.push({kind:'bo
  box('lintel',0,13.5,6,2.1,.4,4.3);
  box('galback',0,9.4,-8.2,7.2,1.1,.4);
  box('galbackrail',0,10.4,-7.2,7.2,.1,1);
- L.push(rounds('que',[[-13.5,6,1.8,30.6],[13.5,6,1.8,30.6]],30.6)); // the gate towers up to their very tips: nobody stands inside one
- L.push(rounds('rear',both([[12,-10,1.8,30]]),30)); // the raw towers behind
+ L.push(rounds('que',both([[13.5,6,1.8,30.6],[12,-10,1.8,30]]),30.6)); // the gate towers up to their very tips, and the raw towers behind: nobody stands inside one
  L.push(rounds('slim',both([[9.3,-9.1,1.3,33]]),19)); // the slim ones on the shoulders of the roof
  L.push(rounds('raw',[[-11.2,5.4,1.2,20.1,1.7],[-7.7,-10.1,1,19.6,1.7],[-11.6,-5.5,1,19.2,1.7],[-11.3,-1.9,1,18.7,1.7],[-9.4,6.5,.9,17.5,1.7],[-11.5,1,.9,17.3,1.7],
   [12.3,5.1,1.2,20.2,1.7],[7.8,-10.8,1.1,20,1.7],[11.3,-1.7,1,18.7,1.7],[10.3,5.4,1.2,17.9,1.7],[11.7,1.1,.9,17.4,1.7],[7.1,-9.4,.7,17.8,1.7]],6)); // the raw blocks that stick out of the roof
@@ -50,7 +50,7 @@ export function solids(){const L=[],box=(n,x,y,z,hx,hz,h,o={})=>L.push({kind:'bo
  box('bridge',0,26.2,-7.6,.85,1.7,.5);
  for(let i=0;i<16;i++){const a=(22.5*i)*D;if(i===8)continue;if(!i){box('throne',0,29,2.98,1.8,.22,2.8);continue} // the back of the ice throne: the lens stays on your side of it
   cyl('skypost',4.45*sin(a),26.9,-1.5+4.45*cos(a),.3,.7)}
- ramp('chute',11.5,-6,4.5,1.2,17.5,13.2,1,0,{surf:'slide'}); // out over the right wing
+ ramp('chute',11.5,-6,4.5,1.2,17.5,13.2,1,0,{surf:'slide',view:.45}); // out over the right wing (view: the lens a little to the right behind you, clear of the corner of the big roof)
  box('chuteturn',17.1,13.1,-6,1.2,1.3,.6,{surf:'slide'});
  ramp('chute',17.1,-.9,1.2,3.8,8.7,13.1,0,-1,{surf:'slide'}); // down behind the gate tower
  box('chuteturn',17.1,8.6,4.1,1.2,1.2,.6,{surf:'slide'});
@@ -73,12 +73,13 @@ export function solids(){const L=[],box=(n,x,y,z,hx,hz,h,o={})=>L.push({kind:'bo
   cyl('step',2.3*sin(a),4.2+.36*i,-12.5+2.3*cos(a),1.05,.3)}
  for(let j=0;j<24;j++){const g=(j*15+540)%360-180,a=j*15*D,x=3.6*sin(a),z=-12.5+3.6*cos(a);
   if(abs(g)<=30)for(const[lo,hi]of[[7,9.1],[12,17.2],[20.1,25.9]])cyl(lo>20?'topbar':'skin',x,hi,z,.14,hi-lo);else cyl('skin',x,27.2,z,.14,23)}
+ L.push(iceBody()); // the raw blocks and the frozen wave at the foot: nobody stands inside them
  return L}
 
 // the same in the world. Walls and columns also stop the lens (wall, lens), as in the sky castle
 // topbar: the thin bars over the way out of the stair; as a wall they hung like a ceiling and pressed the lens down two metres
-const WALL = new Set(['front', 'side', 'back', 'col', 'lintel', 'que', 'rear', 'slim', 'skin', 'pillar', 'crownfoot', 'pav', 'throne']);
-const moved = (s, H) => (s.kind === 'land' ? { sd: (x, z) => s.sd(x - H.x, z - H.z), top: (x, z) => s.top(x - H.x, z - H.z), x0: s.x + H.x - s.hx, x1: s.x + H.x + s.hx, z0: s.z + H.z - s.hz, z1: s.z + H.z + s.hz } : {});
+const WALL = new Set(['front', 'side', 'back', 'col', 'lintel', 'que', 'slim', 'skin', 'pillar', 'crownfoot', 'pav', 'throne']);
+export const moved = (s, H) => (s.kind === 'land' ? { sd: (x, z, y) => s.sd(x - H.x, z - H.z, y), top: (x, z) => s.top(x - H.x, z - H.z), x0: s.x + H.x - s.hx, x1: s.x + H.x + s.hx, z0: s.z + H.z - s.hz, z1: s.z + H.z + s.hz } : {});
 export const place = (H, list = solids()) => list.map(s => ({ ...s, x: s.x + H.x, z: s.z + H.z, ...moved(s, H), look: 'none', spray: 'snow', ...(WALL.has(s.name) ? { wall: true, lens: true } : {}) }));
 // where things are, local: for the film, the figures and the lamps
 export const AXIS = { x: 0, z: -1.5 }, WELL = { x: 0, z: -12.5, r: 3.6 }, LEVEL = { hall: 4.2, gallery: 9.4, ceiling: 13.5, terrace: 17.5, sky: 26.2, top: 61 };

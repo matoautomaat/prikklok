@@ -9,10 +9,11 @@
 //   time(sky, at once)     what rules/clock.js says ({ phase, k, weather, hour }), now and then: the picture blends by itself
 //   press(x, y, z, r)      in every picture, for every creature that walks: grass bends for it and water ripples (the nearest six)
 //   light(name, share)     one light over all others ('moon', 'golden', 'dusk' ...; null: none), for a meeting or a memory
+import { script } from './open.js';
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt, DT } from './sim.js';
 import { createCamera, clear as clear_ } from './camera.js';
-import { createHerds, DOT } from './herd.js';
+import { createHerds, DOT, RINGS, SEGS, fewer, CLOSE } from './herd.js';
 import { inTheWay } from './aside.js'; // PLAY
 import { plainLook, plainNature, plainPeople, plainFx, plainPieces } from './plain.js';
 
@@ -40,16 +41,16 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   cam.follow = (...a) => { if (!asked) { asked = true; setTimeout(() => import('./echo/lens_hill.js').then(m => { hills = m.overHills(cam, camera, plainFollow); }).catch(() => {}), 1500); } return (hills || plainFollow)(...a); };
   // a part that does not load is replaced by a simple one, and the game goes on
   const missing = [], part = async (what, make, plain, n) => { try { const v = await make(); if (!v) throw new Error('empty'); step(n); return v; } catch (e) { if (strict) throw e; missing.push(what); console.warn('sky: ' + what + ' is a stand-in: ' + (e?.message || e)); step(n); return plain(); } };
-  const kit = import('./pieces.js').catch(() => ({ PIECES: {} }));
-  const look = await part('look', async () => (await import('./look.js')).createLook(renderer, scene, camera, { tier, lean }), () => plainLook(renderer, scene, camera, { tier }), 0.1), U = look.U;
+  const kit = script(() => import('./pieces.js')).catch(() => ({ PIECES: {} }));
+  const look = await part('look', async () => (await script(() => import('./look.js'))).createLook(renderer, scene, camera, { tier, lean }), () => plainLook(renderer, scene, camera, { tier }), 0.1), U = look.U;
   let dressing = false; const dresser = Object.create(look, { tier: { get: () => (dressing && look.tier !== 'high' ? 'low' : look.tier) } }); // clothes: on a phone always the small picture, everything else as the tier says
-  let laid = null; const rocks = part('nature', async () => (look.veiled = !!renderer.getContext().getContextAttributes?.()?.antialias, (await import('./nature.js')).createNature(look)), () => plainNature(look), 0.1);
+  let laid = null; const rocks = part('nature', async () => (look.veiled = !!renderer.getContext().getContextAttributes?.()?.antialias, (await script(() => import('./nature.js'))).createNature(look)), () => plainNature(look), 0.1);
   const ground = (async () => { // a piece at a time, so what comes in meanwhile is not kept waiting and the bar goes on. If it goes wrong build() does it once more
     const [N, Q, k] = await Promise.all([rocks, plan, kit]); let was = 0; if (!Q || !N.making) return step(0.15); const l = { C: Q.C, G: new THREE.Group() }; let t = performance.now();
     for (const v of N.making(Q.C, l.G, Q.C.open ? { sizes: { ...k.PIECES, ...Q.PIECES } } : undefined)) { step(0.15 * (v - was)); was = v; if (performance.now() - t > 24) { await breath(); t = performance.now(); } } step(0.15 * (1 - was)); laid = l;
   })().catch(e => console.warn('sky: ground ' + (e?.message || e)));
   const [nature, pieces, people, fx] = await Promise.all([rocks, part('pieces', async () => { const K = await kit, p = await K.createPieces(look, { preloadIsles }), Q = await plan; await p.need(Q ? K.needs(Q.C) : []); return p; }, plainPieces, 0.25),
-    part('people', async () => (await import('./people.js')).createPeople(scene, dresser), () => plainPeople(scene, look), 0.25), part('fx', async () => (await import('./fx.js')).createFx(scene, look), plainFx, 0.05), ground,
+    part('people', async () => (await script(() => import('./people.js'))).createPeople(scene, dresser), () => plainPeople(scene, look), 0.25), part('fx', async () => (await script(() => import('./fx.js'))).createFx(scene, look), plainFx, 0.05), ground,
   ]);
   look.figures = people.list; for (const k of ['make', 'dress']) { const f = people[k]; if (f) people[k] = (...a) => { dressing = true; try { return f(...a); } finally { dressing = false; } }; }
   const PIECES = (await kit).PIECES || {}, wild = new Set(missing.includes('nature') ? [] : (await import('./nature.js')).NATURE); // rocks and trees are drawn by nature.js, also when you can stand on them
@@ -74,9 +75,13 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   // Leaves and stones right before the lens go thin as well, the whole way across: you always look past them. An even veil: they cover some
   // of the four samples of a dot (alpha to coverage). Without those samples it has to be done with dots.
   const veiled = !!renderer.getContext().getContextAttributes?.()?.antialias, NEAR = (from, to, above) => `{ float hn = 1.0 / gl_FragCoord.w; if (hn < ${to}${above ? ' && uFloor.x + hn * ((gl_FragCoord.y - uFloor.w) * uFloor.y + uFloor.z) > 0.0' : ''}) { ${veiled ? `float hk = smoothstep(${from}, ${to}, hn); if (hk < 0.03) discard; gl_FragColor.a *= hk;` : `vec2 hc = floor(mod(gl_FragCoord.xy, 4.0)); float ho = fract(dot(hc, vec2(0.25, 0.5)) + 0.5 * mod(hc.x * floor(hc.y * 0.5) + hc.y * floor(hc.x * 0.5), 2.0) + 0.03125 + fract(hc.x * 0.5) * 0.375); if (smoothstep(${from}, ${to}, hn) < ho) discard;`} } }`, thinned = new Set();
+  // TRUNKS: a tree whose trunk stands right before the lens goes as a whole (echo/trunks.js says which): every one of the many asks whether it stands there
+  const TRUNKS = 4, trunk = { value: Array.from({ length: TRUNKS }, () => new THREE.Vector4(0, 0, 1, 0)) }; let trunks = null; const WHOLE = v => `
+    vWhole = 1.0; {\n#if defined(USE_INSTANCING)\n vec4 tf = modelMatrix * instanceMatrix[3];\n${/batching_vertex|batchingMatrix/.test(v) ? '#elif defined(USE_BATCHING)\n vec4 tf = modelMatrix * batchingMatrix[3];\n' : '' /* a shader of its own (the pit of the peak) has no such places */}#else\n vec4 tf = vec4(1e6);\n#endif\n for (int i = 0; i < ${TRUNKS}; i++) if (uTrunk[i].w > 0.5 && abs(tf.x - uTrunk[i].x) + abs(tf.z - uTrunk[i].y) < 0.05) vWhole = uTrunk[i].z; if (vWhole < 0.02) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }\n`;
+  const GONE = veiled ? ' gl_FragColor.a *= vWhole;' : ' if (vWhole < 0.99 && vWhole < fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584))))) discard;';
   function thin(m, from = '1.2', to = '2.9', even = false, above = false) { // above: never what lies under your feet (only after dissolve, which knows the floor)
     if (thinned.has(m)) return m; thinned.add(m); const was = m.onBeforeCompile, key = m.customProgramCacheKey;
-    m.onBeforeCompile = function (s, r) { was?.call(this, s, r); const i = s.fragmentShader.lastIndexOf('}'); s.fragmentShader = s.fragmentShader.slice(0, i) + NEAR(from, to, above) + (even ? ' gl_FragColor.a *= hVeil;' : '') + s.fragmentShader.slice(i); };
+    m.onBeforeCompile = function (s, r) { was?.call(this, s, r); const i = s.fragmentShader.lastIndexOf('}'); s.uniforms.uTrunk = trunk; const j = s.vertexShader.lastIndexOf('}'); s.vertexShader = s.vertexShader.slice(0, j).replace(/void\s+main\s*\(/, `uniform vec4 uTrunk[${TRUNKS}]; varying float vWhole;\n$&`) + WHOLE(s.vertexShader) + s.vertexShader.slice(j); s.fragmentShader = s.fragmentShader.slice(0, i).replace(/void\s+main\s*\(/, 'varying float vWhole;\n$&') + NEAR(from, to, above) + GONE + (even ? ' gl_FragColor.a *= hVeil;' : '') + s.fragmentShader.slice(i); };
     m.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '|thin' + to + (even ? 'e' : '') + (above ? 'a' : ''); }; if (veiled && !m.transparent) m.alphaToCoverage = true; m.needsUpdate = true; return m;
   }
   const loose = new Map(); // CLEAR: for what stands alone: thin from further off
@@ -111,16 +116,17 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     wide += ((playing && CULL.hid && veil < 0.1 ? 1 : 0) - wide) * (1 - Math.exp(-9 * dt)); // it opens softly, and only when you are really behind something
     camera.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const e = camera.position;
     if (playing) { V.set(now.x, now.y + 0.9, now.z); const d = V.distanceTo(e); V.project(camera); const s = renderer.getDrawingBufferSize(size), px = s.y / (2 * Math.tan(camera.fov * Math.PI / 360) * d); hole.value.set((V.x * 0.5 + 0.5) * s.x, (V.y * 0.5 + 0.5) * s.y, wide > 0.03 ? px * 2.1 * wide : 0.01, d - 0.7); const m = camera.matrixWorld.elements, half = s.y / 2; floorOf.value.set(e.y - now.y - 0.25, m[5] * Math.tan(camera.fov * Math.PI / 360) / half, -m[9], half); } else hole.value.w = 0;
+    trunks?.update(dt, e, now, playing);
     left.value += ((playing && cam.view?.clearance ? 0 : 0.25) - left.value) * (1 - Math.exp(-6 * dt)); nature.brawl = 1 - left.value * 4; // PLAY
     lair = playing && cam.view?.clearance && C?.guards?.find(inLair) || null; // LAIR: a cave counts as indoors and kept the hole shut; in the lair of a giant it opens like outside, for a pillar or a crystal before you
     CULL.other = playing && (lair || veil < .1) && cam.view?.clearance?.(camera, hole.value, size); if (lair) hole.value.w += .4; // at the edge the wall stands closer before you than 70 cm
     if (veil > 0.9 && !CULL.every) { camera.getWorldDirection(V); FR.planes[4].normal.copy(V).negate(); FR.planes[4].constant = V.dot(e) + 58; } // through a window you see the garden and the sky, not the isles far behind the hedge
     if (S?.lamps?.pool) pools(CULL.every);
-    CULL.dot = DOT[name] * 2 * Math.tan(camera.fov * Math.PI / 360) / (H0 || 390); H?.cull(CULL); nature.cull?.(FR.planes, CULL.every, name === 'high' ? 0 : CULL.dot); if (playing && !CULL.hid && C) for (const f of C.falls) if (behind(f, e)) { CULL.hid = true; break; }
+    CULL.dot = DOT[name] * (1 + .6 * (name === 'low' && reach?.thrift || 0)) * 2 * Math.tan(camera.fov * Math.PI / 360) / (H0 || 390); H?.cull(CULL); nature.cull?.(FR.planes, CULL.every, name === 'high' ? 0 : CULL.dot); if (playing && !CULL.hid && C) for (const f of C.falls) if (behind(f, e)) { CULL.hid = true; break; }
     if (playing && !CULL.hid && C && cam.view?.clearance) { clear_.tight = true; CULL.hid = clear_(C, now.x, now.y + 1.35, now.z, e.x, e.y, e.z) < 1; clear_.tight = false; } // VANISH: in a fight: whatever solid thing stands there, not only the models of herd.js
     if (playing && !CULL.hid) for (const p of posts) if (covers(p, e)) { CULL.hid = true; break; }
-    const film = brawl > .5 && scene.children.some(o => o.visible && o.name === 'combat-finale-space'); // FINALE: a friend's film: he is the one you look at, he never steps aside
-    for (const c of people.list.values()) { const p = c.root.position, d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); c.eye = d; people.detail(c, d > (c.lightAt || (name === 'high' ? 30 : 16)));
+    const movie = scene.children.find(o => o.visible && o.name === 'combat-finale-space')?.userData.light || null, film = brawl > .5 && !!movie; look.film = movie; const back = movie && name === 'low' ? movie.behind(camera) : null; /* FILM WEIGHT (echo/film_light.js): unseen.js, beasts.js, folk_draw.js */ // FINALE: a friend's film: he is the one you look at, he never steps aside
+    for (const c of people.list.values()) { const p = c.root.position, d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); c.eye = d; people.detail(c, d > (c.lightAt || (name === 'high' ? 30 : 16)) || !!back?.(c, d));
       if (c !== people.list.get('me') && (c.aside || brawl > .5)) { const b = !film && (c.root.visible || c.aside) ? brawl > .5 && inTheWay(p, e, now, CULL.other, c.aside) : false; if (b) c.root.visible = false; else if (c.aside) c.root.visible = true; c.aside = !!b; } } // PLAY: a villager between the lens and your fight steps out of the picture
   }
   const size = new THREE.Vector2();
@@ -167,7 +173,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   }
 
   // ------------------------------------------------------------ building
-  function clear() { if (!G) return; quiet?.clear(); gather?.clear(); reach?.clear(); nature.reach = 0; scene.remove(G); H.dispose(); H = null; posts = []; for (const m of loose.values()) m.dispose(); loose.clear(); S.own.forEach(g => g.dispose()); nature.dispose?.(); for (const b of blobs) b.m.visible = false; G = S = C = null; }
+  function clear() { if (!G) return; trunks?.plant(null); quiet?.clear(); gather?.clear(); reach?.clear(); nature.reach = 0; scene.remove(G); H.dispose(); H = null; posts = []; for (const m of loose.values()) m.dispose(); loose.clear(); S.own.forEach(g => g.dispose()); nature.dispose?.(); for (const b of blobs) b.m.visible = false; G = S = C = null; }
 
   const spare = new Map(); // a thing without a model: a rounded block, so a mistake is seen and not felt
   function spareParts(s) { const k = s.kind === 'cyl' ? 'cyl' : 'box'; if (!spare.has(k)) spare.set(k, [{ geometry: keep(k === 'cyl' ? new THREE.CylinderGeometry(1, 0.94, 1, 28).translate(0, -0.5, 0) : new THREE.RoundedBoxGeometry(2, 1, 2, 2, 0.06).translate(0, -0.5, 0)), material: look.toon({ kind: 'stone', color: '#CFC7B4' }) }]); return spare.get(k); }
@@ -177,7 +183,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   const load = async m => { if (m?.PACK && m.PACK !== 'isles') try { await pieces.add?.(m.PACK, m.PIECES, m.SHEET); } catch (e) { missing.push(m.PACK); console.warn('sky: no models for ' + m.PACK + ': ' + (e?.message || e)); } };
   function build(course) {
     clear(); C = course; const lies = laid?.C === course; G = lies ? laid.G : new THREE.Group(); laid = null; scene.add(G); H = createHerds(G, { dress, holed, kin: look.kin, mixed: look.mixed, most: look.MIX }); S = { live: [], turn: [], own: [], ropes: null, arms: [], bowls: [], balls: null, lamps: null };
-    lampOn.fill(0); bellOn.fill(0);
+    lampOn.fill(0); bellOn.fill(0); trunks?.plant(C);
     if (!lies) nature.build(C, G, C.open ? { sizes: PIECES } : undefined); look.places?.(C); G.traverse(o => { if (o.material && /nature:(fall|mist)/.test(o.material.name) && !thinned.has(o.material)) thin(dissolve(o.material), '0.8', '3.4'); if (o.material && /nature:(leaf|bark|wood|trunk|rock)/.test(o.material.name)) thin(o.material, '2.2', '4.6'); });
     if (nature.update) try { nature.update(0, 0, U.me.value); } catch { /* it wants more than that */ }
 
@@ -210,9 +216,9 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
       if (pieces.has('rail_post') && !C.decor.some(d => d.name === 'rail_post')) for (let k = Math.ceil(len / 6), j = 0; j <= k; j++) { const u = Math.min(0.97, Math.max(0.03, j / k)), y = s.y0 + (s.y1 - s.y0) * u, z = s.z + s.lhz * (1 - 2 * u), f = floorAt(C, s.x, z, y - 0.8); posts.push([s.x, y, z, f > y - 7 ? y - f + 0.1 : 2]); } }
     if (posts.length) { const Q2 = many('rail_post', posts.length); posts.forEach(([x, y, z, h], j) => Q2.set(j, matrix(x, y, z, 0, 1, h / 2, 1))); }
   }
-  function ropes() { if (!C.vines.length || !pieces.has('rope')) return; S.ropes = many('rope', C.vines.length, { solid: true }); C.vines.forEach((v, i) => S.ropes.set(i, matrix(v.x, v.y, v.z, 0, v.wide || 1, v.L / 6, v.wide || 1, v.ang(0)))); }
+  function ropes() { const l = S.vines = C.vines.filter(v => v !== C.cow?.chain); /* that one is of iron: echo/peak_road_look.js */ if (!l.length || !pieces.has('rope')) return; S.ropes = many('rope', l.length, { solid: true }); l.forEach((v, i) => S.ropes.set(i, matrix(v.x, v.y, v.z, 0, v.wide || 1, v.L / 6, v.wide || 1, v.ang(0)))); }
   function dangers() {
-    const l = C.hazards, bars = l.filter(h => h.kind === 'bar'), swings = l.filter(h => h.kind === 'swing'), balls = l.filter(h => h.kind === 'ball'); let n = 0; for (const h of bars) n += h.arms;
+    const l = C.hazards, bars = l.filter(h => h.kind === 'bar'), swings = l.filter(h => h.kind === 'swing' && !h.cow), balls = l.filter(h => h.kind === 'ball'); let n = 0; for (const h of bars) n += h.arms;
     if (n && pieces.has('sweeper')) { const P = many('sweeper', n, { solid: true }); let i = 0; for (const h of bars) for (let a = 0; a < h.arms; a++) S.arms.push({ P, i: i++, h, a: a * TAU / h.arms }); }
     if (swings.length && pieces.has('ladle')) { const P = many('ladle', swings.length, { solid: true }); swings.forEach((h, i) => S.bowls.push({ P, i, h })); }
     if (balls.length) { const P = batch([{ geometry: spareBall(), material: look.toon({ kind: 'stone', color: '#B9AE98' }) }], balls.length, { solid: true }); S.balls = balls.map((h, i) => ({ P, i, h })); }
@@ -230,7 +236,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     const thin1 = pieces.has('lantern_post_lo') ? pieces.parts('lantern_post_lo').filter(p => !isGlow(p)) : null;
     if (rest.length) { const P = batch(rest, L.length, { lo: thin1?.length ? thin1 : null }); L.forEach((l, i) => P.set(i, matrix(l.x, l.y, l.z, l.yaw || 0, l.s || 1))); }
     if (glow.length) { const dark = p => ({ geometry: p.geometry, material: dim(p.material) }); o.on = batch(glow, L.length, { cast: false }); o.off = batch(glow.map(dark), L.length, { cast: false }); }
-    const g = drape(at, 3.4, 5, 18, 0.045), m = new THREE.Mesh(g, poolMat); m.renderOrder = 2; G.add(m); S.own.push(g); o.pool = { g, all: g.index.array.slice(), one: g.index.count / L.length };
+    const g = drape(at, 3.4, RINGS, SEGS, 0.045), m = new THREE.Mesh(g, poolMat); m.renderOrder = 2; G.add(m); S.own.push(g); o.pool = { g, all: g.index.array.slice(), one: g.index.count / L.length, few: L.map((l, i) => fewer(g.attributes.position.array, i)) };
     const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(at.flatMap(p => [p.x, p.h, p.z]), 3)); h.setAttribute('id', new THREE.Float32BufferAttribute(at.map((_, i) => i), 1)); const pt = new THREE.Points(h, haloMat); pt.name = 'lamp light'; o.halo = pt; pt.frustumCulled = false; pt.renderOrder = 4; G.add(pt); S.own.push(h);
     L.forEach((l, i) => light(i));
   }
@@ -238,8 +244,8 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   function dim(m) { if (!dims.has(m)) dims.set(m, look.toon({ kind: 'cloth', map: m.map || undefined, color: '#DDD0B8' })); return dims.get(m); }
   function light(i) { const o = S.lamps, l = C.lanterns[i], m = matrix(l.x, l.y, l.z, l.yaw || 0, l.s || 1); if (!o.on) { /* no paper to light */ } else if (burns(l)) { o.on.set(i, m); o.off.set(i, matrix(l.x, l.y, l.z, 0, 0.0001)); } else { o.off.set(i, m); o.on.set(i, matrix(l.x, l.y, l.z, 0, 0.0001)); } o.lit ||= []; o.lit[i] = burns(l); pools(); }
   // only the lights that are on, and of those only the ones that may come into view (a wide margin, wider still before one goes again: so the list seldom changes). all_: every one, for the first picture
-  function pools(all_ = true) { const { g, all, one, on = new Uint8Array(C.lanterns.length) } = S.lamps.pool, at = S.lamps.at, far = U.fogFar.value, e = camera.position; S.lamps.pool.on = on; let n = 0, new_ = all_; C.lanterns.forEach((l, i) => { const p = at[i], w = on[i] ? 9 : 5; let k = burns(l) ? 1 : 0; if (k && !all_) { if (Math.hypot(p.x - e.x, p.z - e.z) > far + w || !seen(p.x, p.y, p.z, w)) k = 0; } if (on[i] !== k) { on[i] = k; new_ = true; } }); if (!new_) return;
-    for (let i = 0; i < on.length; i++) if (on[i]) g.index.array.set(all.subarray(i * one, i * one + one), one * n++); g.index.needsUpdate = true; g.setDrawRange(0, n * one); }
+  function pools(all_ = true) { const { g, all, one, few, on = new Uint8Array(C.lanterns.length) } = S.lamps.pool, at = S.lamps.at, far = U.fogFar.value, e = camera.position; S.lamps.pool.on = on; let n = 0, new_ = all_; C.lanterns.forEach((l, i) => { const p = at[i], w = on[i] ? 9 : 5; let k = burns(l) ? 1 : 0; if (k && !all_) { const d = Math.hypot(p.x - e.x, p.z - e.z); if (d > far + w || !seen(p.x, p.y, p.z, w)) k = 0; else if (few[i] && d > CLOSE + (on[i] === 2 ? 0 : 1)) k = 2; /* further on with fewer triangles (herd.js: fewer) */ } if (on[i] !== k) { on[i] = k; new_ = true; } }); if (!new_) return;
+    for (let i = 0; i < on.length; i++) if (on[i]) { const q = on[i] > 1 ? few[i] : all.subarray(i * one, i * one + one); g.index.array.set(q, n); n += q.length; } g.index.needsUpdate = true; g.setDrawRange(0, n); }
   function rests() { // where you come back after a fall
     const K = C.checkpoints; const g = drape(K.map(k => ({ x: k.x, y: k.y, z: k.z })), 1.7, 5, 28, 0.04), m = new THREE.Mesh(g, ringMat); m.renderOrder = 1; G.add(m); S.own.push(g);
     if (!pieces.has('checkpoint') || C.decor.some(d => d.name === 'checkpoint')) return;
@@ -304,7 +310,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
       if (Math.abs(d.z - now.z) > 160 || Math.abs(d.x - now.x) > 160) continue; const q = d.turn || d.swing, v = q.ang ? q.ang(t) : d.turn ? (q.ph || 0) + q.w * t : q.amp * Math.sin(q.w * t + (q.ph || 0));
       P.set(i, matrix(d.x, d.y, d.z, (d.yaw || 0) + (q.axis === 'y' ? v : 0), d.sx ?? d.s, d.sy ?? d.s, d.sz ?? d.s, (d.rx || 0) + (q.axis === 'x' ? v : 0), (d.rz || 0) + (q.axis === 'z' ? v : 0)));
     }
-    if (S.ropes) for (let i = 0; i < C.vines.length; i++) { const v = C.vines[i]; if (Math.abs(v.z - now.z) < 70 && Math.abs(v.x - now.x) < 90) S.ropes.set(i, matrix(v.x, v.y, v.z, 0, v.wide || 1, v.L / 6, v.wide || 1, v.ang(t))); }
+    if (S.ropes) for (let i = 0; i < S.vines.length; i++) { const v = S.vines[i]; if (Math.abs(v.z - now.z) < 70 && Math.abs(v.x - now.x) < 90) S.ropes.set(i, matrix(v.x, v.y, v.z, 0, v.wide || 1, v.L / 6, v.wide || 1, v.ang(t))); }
     for (const { P, i, h, a: q } of S.arms) P.set(i, matrix(h.x, h.y, h.z, -(h.ang(t) + q), h.len / 5, 1, 1));
     for (const { P, i, h } of S.bowls) P.set(i, matrix(h.x, h.y, h.z, 0, 1, h.L / 7, 1, 0, h.ang(t)));
     if (S.balls) for (const { P, i, h } of S.balls) { h.pos(t, h.o); P.set(i, matrix(h.o.x, h.o.y, h.o.z, 0, h.o.on ? h.r : 0.0001, undefined, undefined, -h.o.roll)); }
@@ -358,16 +364,16 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
       o.layers.mask = on ? specks.get(o) : 0; }
   }
   // what you do not see is not drawn (unseen.js): fetched a moment after you begin to play, and if it does not come everything is drawn as ever
-  let unseen = null, asks = false, over = false; const fetchUnseen = () => { asks = true; setTimeout(() => import('./echo/unseen.js').then(m => { if (!over) unseen = m.createUnseen(renderer, { on: () => playing && !CULL.every, dots: () => (name === 'high' ? .5 : name === 'medium' ? 1.3 : 2.6), ask: () => thinner }); }).catch(() => {}), 1200); };
-  function render(dt) { look.follow(now.x, now.y, now.z); if (brawl > .5 && (spareT -= dt) < 0) { spareT = 1; plainer(true); } cull(dt); if (packs.length) unpack(); if (reach && name === 'low') { const i = renderer.info.render; if (playing) nature.reach = reach.step(dt, { calls: i.calls, triangles: i.triangles, on: brawl < .1 && !great }); } else if (reach?.k) { reach.clear(); nature.reach = 0; } if (playing && !asks) fetchUnseen(); gather?.step(dt, playing && brawl < .1); if (playing && brawl < .1) thinner?.step(nature.fields, .8, H); quiet?.step(dt, playing && name !== 'high' && brawl > .5 ? great ? 2 : 1 : 0, now, great); unseen?.begin(camera, H0, brawl < .5); try { look.render(dt); } finally { unseen?.end(); } }
+  let unseen = null, asks = false, over = false; const fetchUnseen = () => { asks = true; setTimeout(() => import('./echo/unseen.js').then(m => { if (!over) unseen = m.createUnseen(renderer, { on: () => playing && !CULL.every, dots: () => (name === 'high' ? .5 : name === 'medium' ? 1.3 : 2.6 + 1.6 * (reach?.thrift || 0)), ask: () => thinner, heavy: () => name === 'low' && reach?.thrift > .5, rooms: () => (name === 'high' ? .5 : name === 'medium' ? 1.3 : 2.6) }); }).catch(() => {}), 1200); };
+  function render(dt) { look.follow(now.x, now.y, now.z); if (brawl > .5 && (spareT -= dt) < 0) { spareT = 1; plainer(true); } cull(dt); if (packs.length) unpack(); if (reach && name === 'low') { const i = renderer.info.render; if (playing) nature.reach = reach.step(dt, { calls: i.calls, triangles: i.triangles, on: brawl < .1 && !great }); } else if (reach?.k) { reach.clear(); nature.reach = 0; } if (playing && !asks) fetchUnseen(); const calm = playing && brawl < .5; /* near a pack it is .45, and there it is fullest: only a real fight stops this work */ gather?.step(dt, calm); if (calm) thinner?.step(nature.fields, .8, H); if (quiet) quiet.always = name === 'low' && playing; quiet?.step(dt, playing && name !== 'high' && brawl > .5 ? great ? 2 : 1 : 0, now, great); unseen?.begin(camera, H0, brawl < .5, look.film); try { look.render(dt); } finally { unseen?.end(); } }
   const HEAVY = 1280; let gather = null, quiet = null, great = null, thinner = null; // SPEED: thinner: simpler forms of the ground far away · HEAVY: on a small phone so many triangles weigh as much as one drawing (118 thousand is the goal of a great spell, 130 the limit) · gather: loose pieces of one paint in one stroke · quiet: the far scenery rests while you fight. They come right after the first picture, which needs neither
-  let beside = null; setTimeout(() => { import('./echo/reach.js').then(m => { if (over) return; reach = m.createReach(); reach.ease(sharp); far_ = m.far; beside = m.beside; }).catch(() => {}); import('./echo/thin.js').then(m => { if (!over) { thinner = m.createThinner(); look.ask = thinner.ask; look.thinner = thinner; } }).catch(() => {}); import('./echo/gather.js').then(m => { if (!over) gather = m.createGather({ scene, renderer, camera, dress, kin: look.kin, mixed: look.mixed, most: look.MIX, waiting: o => look.isWaiting(o), ask: () => thinner, dot: () => name === 'high' ? 0 : CULL.dot || 0 }); }).catch(() => {}); import('./echo/quiet.js').then(m => { if (!over) quiet = m.createQuiet({ scene, camera, nature, seen, calls: () => { const n = renderer.info.render; return name === 'low' ? Math.max(n.calls, n.triangles / HEAVY) : n.calls; } }); }).catch(() => {}); }, 400);
+  let beside = null; setTimeout(() => { import('./echo/trunks.js').then(m => { if (!over) (trunks = m.createTrunks(trunk)).plant(C); }).catch(() => {}); import('./echo/reach.js').then(m => { if (over) return; reach = m.createReach(); reach.ease(sharp); far_ = m.far; beside = m.beside; }).catch(() => {}); import('./echo/thin.js').then(m => { if (!over) { thinner = m.createThinner(); look.thrift = () => name === 'low' && reach?.thrift || 0; look.ask = thinner.ask; look.thinner = thinner; } }).catch(() => {}); import('./echo/gather.js').then(m => { if (!over) gather = m.createGather({ scene, renderer, camera, dress, kin: look.kin, mixed: look.mixed, most: look.MIX, waiting: o => look.isWaiting(o), shades: () => look.sun.castShadow, ask: () => thinner, dot: () => name === 'high' ? 0 : CULL.dot || 0 }); }).catch(() => {}); import('./echo/quiet.js').then(m => { if (!over) quiet = m.createQuiet({ scene, camera, nature, seen, calls: () => { const n = renderer.info.render; return name === 'low' ? Math.max(n.calls, n.triangles / HEAVY) : n.calls; } }); }).catch(() => {}); }, 400);
   // great: a great spell is on its way: whose bodies stay (a Set)
 
   resize(true);
   return {
     renderer, scene, camera, cam, get beside() { return beside; }, get unseen() { return unseen; }, get reach() { return reach?.k || 0; }, set reach(v) { if (reach) reach.hold = v; }, /* for measuring: 0..1, null: by itself */ look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, opens, thin, veiled, lampsOf, get lair() { return lair; }, get veil() { return veil; }, set veil(v) { veil = v; }, set hush(v) { land = v; calls = Math.max(land, duel); hush = nature.hush = Math.max(calls, brawl); }, set duelHush(v) { duel = v; calls = Math.max(land, duel); hush = nature.hush = Math.max(calls, brawl); }, set brawl(v) { if (v === brawl) return; brawl = v; hush = nature.hush = Math.max(calls, brawl); if (v < .3 && (spared.size || specks.size)) plainer(false); }, /* hush: what the land itself asks, every picture; duelHush: a fight turn by turn; brawl: a fight in the open. The strongest counts, so one never undoes the other */ time, press, light: light_,
-    smash, get course() { return C; }, get parts() { return S; }, get herds() { return H; }, set playing(v) { playing = v; }, set still(v) { still = v; }, set great(v) { great = v; }, get quiet() { return quiet; }, get gather() { return gather; }, get thinner() { return thinner; }, set calm(v) { calm = v; }, get playing() { return playing; }, get tier() { return name; },
+    smash, get course() { return C; }, get parts() { return S; }, get herds() { return H; }, set playing(v) { playing = v; }, set still(v) { still = v; }, set great(v) { great = v; }, get quiet() { return quiet; }, get gather() { return gather; }, get thinner() { return thinner; }, set calm(v) { calm = v; }, get playing() { return playing; }, get tier() { return name; }, get tall() { return H0; }, /* how tall the picture is on the page: ask this and not the canvas, which lays out the whole page again */
     setTier(t) { if (!Q[t] || t === name) return false; name = t; T = Q[t]; look.setTier(t); fx.tier?.(t); resize(true); return true; },
     sharpness(v) { if (v === sharp) return; if (v < sharp) reach?.strain(v); else reach?.ease(v); sharp = v; resize(true); },
     ring() { if (S) S.gongT = 0; },

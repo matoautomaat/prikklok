@@ -11,6 +11,7 @@ import { makeCourse as isles } from '../../web/sky/places/isles.js';
 import { clearOf } from '../../web/sky/echo/tales/clear.js';
 import { floorAt } from '../../web/sky/sim.js';
 import { createRoad, seek } from '../../web/sky/echo/quest_road.js';
+import { LIFT, WEST, backOnRoad, nextOnRoad } from '../../web/sky/places/peak_road.js';
 import { createNav } from '../../web/sky/echo/nav.js';
 import { createFollow } from '../../web/sky/echo/snow/follow.js';
 
@@ -49,8 +50,12 @@ test('she turns to it, lifts her arm and goes on with you when you walk', () => 
 });
 test('the little light knows a road over the ground to every step and to the ship, and so also from where you got stuck', () => {
   const find = (C, a, b) => { const j = seek(C, a, b); let r; while (!(r = j.next()).done); return r.value; };
+  // the long road of the Peak: the road itself gives the points. Every point has ground under it; you walk to it, and only where it says so you jump, never further than 13 m; from the last one you walk on to the place
+  const legs = (C, S, to) => { const gone = C.cow.gates.map(g => g.s.gone); let me = { x: S.x, y: S.y, z: S.z }, n = 0, jumps = 0; for (const g of C.cow.gates) g.s.gone = true;
+    for (; n < 80; n++) { const q = nextOnRoad(me); if (!q) break; const y = floorAt(C, q.x, q.z, 3), d = Math.hypot(q.x - me.x, q.z - me.z); assert.ok(y > -.6, `no ground under ${q.at} ${q.x},${q.z}`); if (q.at === 'stone' || q.at === 'forge') { jumps++; assert.ok(d < 13, `${d} m to ${q.at} ${q.x},${q.z}`); } else assert.ok(find(C, me, { x: q.x, y, z: q.z }).there, `no road from ${me.x},${me.z} to ${q.at} ${q.x},${q.z}`); me = { x: q.x - (/^g/.test(q.at) ? 1.5 : 0), y, z: q.z }; }
+    assert.ok(n < 80 && jumps > 12 && jumps < 25, `${n} points, ${jumps} jumps`); assert.ok(find(C, me, to).there, `from the last gate to ${to.x},${to.z}`); C.cow.gates.forEach((g, i) => { g.s.gone = gone[i]; }); };
   for (const k of LANDS) { const C = land[k], S = C.start; for (const w of new Set(QUESTS.flatMap(q => q.steps.map((s, n) => { const o = spotOf(view(q, n), C, k), t = o.way || o; return `${t.x},${t.y},${t.z}`; })))) {
-    const [x, y, z] = w.split(',').map(Number), r = find(C, S, { x, y, z }); assert.ok(r.there || C.cow && r.path.at(-1)[0] < -130 /* the long road of the Peak: on foot to the lava, then you jump and open gates (places/peak_road.js has its own tests) */, `${k} to ${w}: ends at ${r.path.at(-1)} after ${r.cells} cells`); for (let i = 1; i < r.path.length; i++) { const [a, b] = [r.path[i - 1], r.path[i]]; assert.ok(Math.hypot(a[0] - b[0], a[2] - b[2]) < 3.7 && b[1] - a[1] < 1.4, 'steps a person can take'); }
+    const [x, y, z] = w.split(',').map(Number); if (C.cow && x < C.cow.gates[1].x) { legs(C, S, { x, y, z }); continue; } const r = find(C, S, { x, y, z }); assert.ok(r.there, `${k} to ${w}: ends at ${r.path.at(-1)} after ${r.cells} cells`); for (let i = 1; i < r.path.length; i++) { const [a, b] = [r.path[i - 1], r.path[i]]; assert.ok(Math.hypot(a[0] - b[0], a[2] - b[2]) < 3.7 && b[1] - a[1] < 1.4, 'steps a person can take'); }
   } }
   const h = spotOf(view(QUESTS[0], 3), land.isles, 'isles'); for (const [x, y, z] of [[-36, 3, 5], [-20, .3, 8], [-41, 0, 1]]) assert.ok(find(land.isles, { x, y, z }, h).there, `from ${x}, ${z}`);
 });
@@ -99,4 +104,10 @@ test('at the right edge the drop and its metres stay off the small buttons there
 });
 test('a cage high above you or a place deep below, behind you to the left, has its drop at the left, wherever it stood before', () => {
   const f = 1.7; for (const [W, H] of [[844, 390], [390, 844]]) { const box = [54, H > W ? 118 : 56, 54, H > W ? H * .42 : H * .57]; for (const y of [-14, -3, 0, 3, 14]) for (const deg of [35, 50, 80, 89, 91, 100, 130, 145]) for (const s of [-1, 1]) for (const was of [-1, 0, 1]) { const a = deg / 57.296, X = Math.sin(a) * 12 * s, Z = Math.cos(a) * 12, back = Z < 0, q = onScreen(X / Z * f * H / W, y / Z * f, back, W, H, box, null, was); if (!q.rim) continue; assert.equal(Math.sign(q.x - W / 2), s, `${W} ${y} ${deg} ${s} ${was}: ${q.x}`); } }
+});
+
+test('home from the bull: behind the last gate the marker hangs over the chain lift, not over the lava, and the light gets there', () => {
+  const C = land.peak, ship = shipOf(C), bridge = { x: -222, y: 0, z: -30 }, to = backOnRoad(bridge, ship, true); assert.equal(to.at, 'lift'); assert.deepEqual([to.x, to.z], [LIFT.high.x, LIFT.high.z]);
+  const j = seek(C, bridge, { x: to.x, y: 0, z: to.z }); let q; while (!(q = j.next()).done); assert.ok(q.value.there, 'a road on foot to the lift');
+  assert.equal(backOnRoad(bridge, ship, false), null, 'the lift does not run for you yet'); assert.equal(backOnRoad(LIFT.low, ship, true), null, 'ridden down: straight to the ship'); assert.equal(backOnRoad(bridge, { x: -240, z: -30 }, true), null, 'what lies in his yard: go there'); assert.equal(backOnRoad({ x: -188, z: 35 }, ship, true), null, 'before the last gate: not through a wall'); assert.ok(LIFT.low.x > WEST && LIFT.high.x < WEST);
 });

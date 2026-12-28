@@ -2,7 +2,7 @@
 // every choice comes from F.rand, so the server plays the same fight.
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { strayed as gone, wild } from './rt_wilds.js'; // WILDS
-import { GIANTS, KITS } from './rt_kits.js';
+import { FULL, GIANTS, KITS } from './rt_kits.js';
 import { DT, clamp, dist, spot, turn, yawTo, emit } from './rt_space.js';
 import { go, rate, walk } from './rt_walk.js';
 import { notice, struck, stop } from './rt_habits.js';
@@ -11,10 +11,11 @@ import { hart, strayed } from './rt_bellhart.js'; // BELLHART
 import { sker } from './rt_skerrok.js'; // SKERROK
 import { heavyOf, paceOf, roomFor, swarm, SWARM, turned } from './rt_keen.js'; // KEEN
 import { turnsOf } from './rt_herd.js'; // PACKS
+import { crowded, crumble, lost } from './rt_slagherd.js'; // HIS HERD
 export { rate };
 
 // drill: goes through its long moves in a fixed order (tests and measuring), as the helpers of a boss do.
-export const kitOf = e => e.helper || e.dummy || e.drill ? null : e.boss ? GIANTS[e.boss]?.[e.phase - 1] : KITS[e.species];
+export const kitOf = e => e.helper || e.dummy || e.drill ? null : e.boss ? !e.story && e.life === undefined && FULL[e.boss]?.[e.phase - 1] || GIANTS[e.boss]?.[e.phase - 1] : KITS[e.species];
 const WAIT = [48, 84]; // ticks between two strings, in which it walks
 export const SPACE = 24 / 60; // seconds between two blows of different animals
 const RUN_MOST = 6.2;
@@ -42,6 +43,7 @@ const far = s => s.tag === 'S' || s.from >= 3.5;
 const heavy = s => s.steps.some(b => b.heavy);
 // Two at a time: one close, one from afar. Never two heavy ones. SWARM: of three or more, three at a time and two of them close.
 export function free(F, e, s) {
+  if (crowded(F, e)) return false; // HIS HERD
   let n = 0, near = 0, great = 0;
   for (const q of F.enemies) if (q !== e && q.hp && busy(q)) { n++; if (!far(q.string || s)) near++; if (q.string && heavy(q.string)) great++; }
   const turns = turnsOf(e); if (turns) return n < turns && !(great && heavy(s)); // PACKS: they take turns
@@ -55,7 +57,7 @@ export function clash(F, e, list, big = false) { // big: the blow it is about to
     if (Math.abs(at - was) < after) return true;
     for (const q of F.enemies) if (q !== e && q.hp > 0 && q.cue?.plain && Math.abs(q.cue.duration - q.cue.t - at) < each + .05) return true; // PLAIN: a normal attack has no sign on the floor, but it falls too
     for (const w of F.warnings) {
-      if (w.source === e) continue;
+      if (w.source === e || !w.source.cue) continue; // (what only lies there has no blow left)
       const room = big || !w.source.cue?.light ? each + more : each, left = w.at - w.source.cue.t, run = w.route ? w.route.range : w.move === 'charge' ? Math.min(w.range, dist(w.source, F.player)) : 0;
       if (!w.started && Math.abs(left - at) < room || run && Math.abs(Math.max(0, left) + run / RUN - at) < room + .05 /* SIGHT: you go on moving while it runs, so it comes a little sooner or later than thought */) return true;
     }
@@ -170,7 +172,7 @@ export function smart(F, e, amount, strong) {
 // One of them falls. Alone (with its Echo) the first one ends the hunt; of a group everybody has to fall.
 export function fell(F, dead) {
   if (F.horde) return F.horde.felled?.(dead); // WICKS
-  if (!F.pack) { if (dead === F.primary) F.result = 'win'; else if (!dead.boss && F.primary.hp > 0) F.primary.glance = true; return; }
+  if (!F.pack) { if (dead === F.primary) { F.result = 'win'; crumble(F, dead); /* HIS HERD */ } else if (dead.slag) lost(F, dead); else if (!dead.boss && F.primary.hp > 0) F.primary.glance = true; return; }
   const next = F.enemies.find(q => q.hp && !q.helper);
   if (!next) { F.result = 'win'; return; }
   if (dead === F.primary) F.primary = next;

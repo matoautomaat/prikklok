@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { KEYS, meet, T0 } from './tools/whole.mjs';
+import { KEYS, jam, meet, T0 } from './tools/whole.mjs';
 import { createWhole } from '../../web/sky/combat/whole_pack.js';
 import { placeOpen } from '../../web/sky/combat/profile_open.js';
 
@@ -17,6 +17,10 @@ test('who strikes the first one that comes back has the whole pack, and the serv
   const all = []; for (const k of KEYS) all.push(...await meet(k, begin(k))); const part = all.filter(q => q.now < q.n), no = all.filter(q => q.no);
   t.diagnostic(`${all.length} fights: the old way ${all.filter(q => q.old < q.n).length} with a part, now ${part.length}; refused ${no.length}; ${all.reduce((s, q) => s + q.soft, 0)} came in softly; nearest to you ${Math.min(...all.map(q => q.near)).toFixed(1)} m; ${part.slice(0, 6).map(q => JSON.stringify(q)).join(' ')} ${no.slice(0, 4).map(q => JSON.stringify(q)).join(' ')}`);
   assert.ok(all.length > 80); assert.deepEqual(no, []); assert.ok(all.every(q => q.all === q.now)); assert.deepEqual(part, []);
+});
+// Once in 27 the pack of the jars began with one of its two: you stood where the other one would come, so it waited outside for room, for 18 seconds and longer, and the fight began without it.
+for (const shut of [false, true]) test(`you stand where the other one would come${shut ? ', and there is no free floor at all' : ''}: it comes in beside the one you struck, and the service lets that fight begin`, async () => {
+  const q = await jam('haunt', 'hn_jars', begin('haunt'), shut); assert.equal(q.late, 1, 'the test no longer keeps it outside'); assert.equal(q.now, q.n); assert.equal(q.all, q.n); assert.equal(q.no, ''); assert.equal(q.soft, 1, 'it comes in softly');
 });
 test('one that fades in or has no body yet belongs to it; one that a friend fights, that is beaten or not in the ticket does not', () => {
   const home = { id: 'h', x: 0, y: 0, z: 0 }, make = (slot, o = {}) => ({ wild: { id: 'h.' + slot, slot, herd: 5 }, home, here: true, fade: 1, want: 1, B: {}, b: { x: slot * 1.5, y: 0, z: 0, r: .4 }, ...o }), first = make(0), fading = make(1, { fade: .1 }), none = make(2, { B: null, b: null }), away = make(3, { b: { x: 30, y: 0, z: 0, r: .4 } }), lent = make(4, { lent: true }), won = make(5, { won: true });

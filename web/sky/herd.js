@@ -101,14 +101,14 @@ export function createHerds(group, { dress, holed, kin = () => null, mixed = nul
   const range = p => { // where this model is in the big one
     const { b, k, has } = bucket(p.material), g = p.geometry; let r = has.get(g); if (!r) { if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); let as = g; if (b.geo.has(g)) { as = new THREE.BufferGeometry(); for (const n in g.attributes) as.setAttribute(n, g.attributes[n]); as.setIndex(g.index); } /* the same shape in another paint */ has.set(g, r = { b, k, start: 0, count: g.index.count }); b.geo.set(as, r); b.verts += g.attributes.position.count; b.idx += g.index.count; } return r;
   };
-  function add(parts, n, { cast = true, lo = null, solid = false } = {}) {
+  function add(parts, n, { cast = true, lo = null, solid = false, whole = false } = {}) { // whole: never a simpler form of it (a piece of something: its border has to fit)
     const box = new THREE.Box3(); for (const p of parts) { p.geometry.boundingBox || p.geometry.computeBoundingBox(); box.union(p.geometry.boundingBox); }
     const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), r = size.length() / 2, at = N; N += n; if (N * 16 > data.length) { const d = new Float32Array(N * 32); d.set(data); data = d; }
-    const near = parts.map(range), far = lo ? lo.map(range) : null; for (const l of [near, far]) if (l) for (const q of l) { q.b.most += n; if (l === far || !far) q.away = true; } // away: the one that is seen from afar
+    const near = parts.map(range), far = lo ? lo.map(range) : null; for (const l of [near, far]) if (l) for (const q of l) { q.b.most += n; if (l === far || !far && !whole) q.away = true; } // away: the one that is seen from afar
     // a heavy model may change to the light one sooner than a light one
     const P = { n, at, near, far, cast, solid, r, sph: new Float32Array(n * 4), half: size.multiplyScalar(0.5), heavy: Math.min(2.4, Math.max(0.6, Math.sqrt(tris(parts) / 1500))) };
     P.set = (i, m) => {
-      const e = m.elements, k = i * 4, s = P.sph; (M ? M.image.data : data).set(e, (at + i) * 16); if (M) M.fresh = true;
+      const e = m.elements, k = i * 4, s = P.sph; const d = M ? M.image.data : data, o = (at + i) * 16; if (M && !M.fresh) for (let j = 0; j < 16; j++) if (d[o + j] !== Math.fround(e[j])) { M.fresh = true; break; } /* the same place again: nothing goes to the card */ d.set(e, o);
       s[k] = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12]; s[k + 1] = e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13]; s[k + 2] = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14];
       s[k + 3] = r * Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]));
     };
@@ -177,4 +177,15 @@ export function* coarser(g, cells, painted, step, parts) {
 // at once: for the models of the herds (herd.js), made while a land is being built
 export function coarse(g, cells, painted = false, least = 90) {
   if ((g.index?.count || g.attributes.position.count) / 3 < least || !g.attributes.position.array?.length || painted && !g.attributes.uv) return []; const run = coarser(g, cells, painted, 1e9); let r = run.next(); while (!r.done) r = run.next(); return r.value;
+}
+
+// ---------------------------------------------------------------- the light on the ground under a lantern, as few triangles as it takes. It lay there whole under every lantern that burns, also behind you and beyond the mist.
+// A cloth (world.js: drape) is a middle and RINGS rings of SEGS corners. How bright a dot is comes from where it is in the circle, not from the corners: on flat ground three rings less look the same.
+//   const list = fewer(pos, i)              the triangles of cloth i with only the third ring, the edge, and every other corner, or null: there the ground is not flat enough
+export const RINGS = 5, SEGS = 18, FLAT = .03, CLOSE = 12; // metres it may lie lower or higher than the whole one (that lies .045 above the ground); nearer than CLOSE it is always whole
+export function fewer(pos, i, rings = RINGS, segs = SEGS) {
+  const n = 1 + rings * segs, o = i * n, mid = 3, y = (r, s) => pos[(r ? o + 1 + (r - 1) * segs + (s + segs) % segs : o) * 3 + 1];
+  const want = (r, s) => { const [a, b] = r <= mid ? [0, mid] : [mid, rings], k = (r - a) / (b - a), at = q => y(a, q) * (1 - k) + y(b, q) * k; return s % 2 ? (at(s - 1) + at(s + 1)) / 2 : at(s); };
+  for (let r = 1; r <= rings; r++) for (let s = 0; s < segs; s++) if (Math.abs(want(r, s) - y(r, s)) > FLAT) return null;
+  const l = [], c = (r, s) => o + 1 + (r - 1) * segs + s % segs; for (let s = 0; s < segs; s += 2) { const t = s + 2; l.push(o, c(mid, t), c(mid, s), c(mid, s), c(mid, t), c(rings, s), c(rings, s), c(mid, t), c(rings, t)); } return l;
 }

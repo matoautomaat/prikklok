@@ -1,0 +1,37 @@
+// The palace of ice from the air: gliding close under its eaves, round its towers and its raw ice the lens stays on your side of them. Measured against the real picture (its triangles),
+// with the real way you glide (sim.js) and the real lens, from all four sides, on a screen that lies and one that stands. Wings and umbrella glide alike: one flight says both.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
+import { build } from '../../web/sky/echo/snow/castle.js';
+import { H } from '../../web/sky/echo/snow/places.js';
+import { place, SLIDE } from '../../web/sky/echo/snow/castle_plan.js';
+import { lensBodies, underEaves } from '../../web/sky/echo/snow/castle_lens.js';
+import { makeCourse } from '../../web/sky/places/skerry.js';
+import { newRunner, createRace, DT, P } from '../../web/sky/sim.js';
+import { createCamera } from '../../web/sky/camera.js';
+
+const C = makeCourse(), walls = place(H).map(s => C.more(s)).filter(s => s.wall), { sin, cos, PI, hypot, floor, min, max, abs } = Math;
+const cells = new Map(), tri = [], key = (a, b, c) => a + ',' + b + ',' + c, f = v => floor(v / 2), ray = new THREE.Ray(), V = () => new THREE.Vector3(), [a, b, c, h] = [V(), V(), V(), V()]; // the triangles of the picture, in cells of two metres
+for (const n of ['foot', 'rock', 'front', 'roofs', 'deck', 'spiral', 'crown']) { const g = build(n), p = g.attributes.position, ix = g.index; for (let i = 0; i < ix.count; i += 3) { const v = [0, 1, 2].map(k => { const j = ix.getX(i + k); return [p.getX(j) + H.x, p.getY(j), p.getZ(j) + H.z]; }), t = tri.push(v) - 1, lo = [0, 1, 2].map(k => f(min(...v.map(q => q[k])))), hi = [0, 1, 2].map(k => f(max(...v.map(q => q[k])))); for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const k = key(x, y, z); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t); } } }
+const shut = (e, x, y, z) => { const d = new THREE.Vector3(x - e.x, y - e.y, z - e.z), l = d.length(), seen = new Set(); ray.set(e, d.normalize()); for (let s = 0; s <= l; s += .5) for (const t of cells.get(key(f(e.x + d.x * s), f(e.y + d.y * s), f(e.z + d.z * s))) || []) { if (seen.has(t)) continue; seen.add(t); const v = tri[t]; if (ray.intersectTriangle(a.set(...v[0]), b.set(...v[1]), c.set(...v[2]), false, h) && h.distanceTo(e) < l - .1 && h.distanceTo(e) > .02) return true; } return false; };
+const HIGH = [.5, 1, 1.45], hidden = (e, p) => HIGH.filter(y => shut(e, p.x, p.y + y, p.z)).length > 1; // two of three: knees, chest, face
+const touching = (e, p) => HIGH.some(y => { const d = new THREE.Vector3(e.x - p.x, e.y - p.y - y, e.z - p.z), l = d.length(); d.multiplyScalar(min(.7, l) / l); return shut(new THREE.Vector3(p.x + d.x, p.y + y + d.y, p.z + d.z), p.x, p.y + y, p.z); }); // you are in the ice yourself: no lens helps
+function go({ aspect, at, yaw, look = yaw, s, eaves, glide = true, steer = () => yaw }) {
+  const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }), eye = new THREE.PerspectiveCamera(50, aspect, .2, 900), cam = createCamera(eye), was = V(), r = { n: 0, hid: 0, out: 0, leaps: 0, near: 0, most: 0 }; W.online = true; let run = 0;
+  Object.assign(p, { x: H.x + at[0], y: at[1], z: H.z + at[2], yaw }, glide ? { vx: sin(yaw) * 6, vz: cos(yaw) * 6, vy: -1, ground: null, jumps: 2, silk: P.GLIDE, air: 1 } : {}); cam.walls = walls; cam.yaw = look; if (eaves) underEaves(cam, H, () => true); cam.follow(p, DT, { C, snap: true }); was.copy(eye.position);
+  for (let i = 0; i < s * 60; i++) { const u = steer(p); if (u === null) break; W.step({ me: { x: sin(u), z: cos(u), jump: glide } }); cam.walls = hypot(p.x - H.x, p.z - H.z) < 30 ? walls : null; cam.follow(p, DT, { C }); eye.updateMatrixWorld(); eye.updateProjectionMatrix(); eye.matrixWorldInverse.copy(eye.matrixWorld).invert(); const e = eye.position; if (HIGH.filter(y => { a.set(p.x, p.y + y, p.z).project(eye); return a.z > 1 || abs(a.x) > 1 || abs(a.y) > 1; }).length > 1) r.out++; if (was.distanceTo(e) > .9) r.leaps++; was.copy(e); if (glide && p.ground) break; r.n++; if (hypot(e.x - p.x, e.y - p.y - 1.2, e.z - p.z) < .8) r.near++; if (hidden(e, p) && !touching(e, p)) { r.hid++; r.most = max(r.most, ++run); } else run = 0; } r.p = p; return r;
+}
+const free = (x, y, z) => !C.near(H.x + x, H.z + z).some(s => !s.gone && (s.kind === 'land' ? s.sd(H.x + x, H.z + z, y + .6) < .4 && y < s.top(H.x + x, H.z + z) + .05 && y + 1.8 > s.top(H.x + x, H.z + z) - s.h : (s.kind === 'cyl' ? hypot(H.x + x - s.cx, H.z + z - s.cz) < s.r + .4 : abs(H.x + x - s.cx) < s.hx + .4 && abs(H.z + z - s.cz) < s.hz + .4) && y < s.cy && y + 1.8 > s.cy - s.h));
+for (const [name, aspect] of [['lying', 844 / 390], ['upright', 390 / 844]]) test(`gliding under the eaves on all four sides, ${name}: you stay in sight, and the lens leaps no more than before`, t => {
+  const sum = { old: { n: 0, hid: 0, out: 0, leaps: 0, near: 0 }, now: { n: 0, hid: 0, out: 0, leaps: 0, near: 0 } }, side = [0, 0, 0, 0], all = [0, 0, 0, 0];
+  for (const y of [6, 8, 10, 12.4]) for (let i = 0; i < 12; i++) { const u = i / 12 * PI * 2, r = 15, x = sin(u) * r, z = -2 + cos(u) * r; if (!free(x, y, z)) continue; for (const w of [0, 1, -1]) { const q = { aspect, at: [x, y, z], yaw: u + PI + w * PI / 2.3, s: 2.4 }, o = go(q), m = go({ ...q, eaves: true }); for (const k in sum.old) { sum.old[k] += o[k]; sum.now[k] += m[k]; } const s = round4(u); side[s] += m.hid; all[s] += o.hid; } }
+  t.diagnostic(JSON.stringify({ ...sum, side, all })); assert.ok(sum.now.n > 5000, 'enough flown'); assert.ok(sum.now.hid < sum.old.hid * .45, `hidden ${sum.now.hid}, it was ${sum.old.hid}`); assert.ok(sum.now.hid < sum.now.n * .06); assert.ok(sum.now.out < sum.old.out * .6, `outside the picture ${sum.now.out}, it was ${sum.old.out}`); side.forEach((v, i) => assert.ok(v < all[i] * .7 + 5, `side ${i}: ${v}, it was ${all[i]}`)); assert.ok(sum.now.leaps <= sum.old.leaps + 3, `leaps ${sum.now.leaps}, they were ${sum.old.leaps}`); assert.ok(sum.now.near < sum.now.n * .004, 'too close: ' + sum.now.near);
+});
+const round4 = u => floor(u / (PI / 2) + .5) % 4;
+test('down the slide and over the terrace it is no worse than it was', t => {
+  let i = 1; const pts = SLIDE.slice(1), steer = p => { while (i < pts.length && hypot(H.x + pts[i][0] - p.x, H.z + pts[i][2] - p.z) < 1.1) i++; return i < pts.length ? Math.atan2(H.x + pts[i][0] - p.x, H.z + pts[i][2] - p.z) : null; };
+  for (const aspect of [844 / 390, 390 / 844]) { const q = { aspect, at: [6, 17.6, -6], yaw: PI / 2, s: 8, glide: false, steer }; i = 0; const o = go(q); i = 0; const m = go({ ...q, eaves: true }); assert.ok(m.p.y < 2, 'you came down'); t.diagnostic(JSON.stringify({ o: [o.n, o.hid, o.leaps, o.near], m: [m.n, m.hid, m.leaps, m.near] })); assert.ok(m.hid <= o.hid + 6, `${m.hid} was ${o.hid}`); assert.ok(m.leaps <= o.leaps, 'leaps'); assert.ok(m.near <= o.near + 2); }
+  for (const u of [0, 1, 2, 3, 4, 5]) { const yaw = u * PI / 3, q = { aspect: 844 / 390, at: [-sin(yaw) * 4, 17.6, -2 - cos(yaw) * 4], yaw, s: 1.1, glide: false }, o = go(q), m = go({ ...q, eaves: true }); assert.ok(m.hid <= o.hid + 6 && m.leaps <= o.leaps && m.near <= o.near, JSON.stringify([yaw, o.hid, m.hid, o.leaps, m.leaps, o.near, m.near])); }
+});
+test('they are only for the eye: the palace you walk on has none of them', () => { assert.ok(lensBodies().length < 200); assert.ok(!place(H).some(s => s.name === 'lens')); });

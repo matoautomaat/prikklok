@@ -1,5 +1,5 @@
 // Whole fights with a giant, in its real place, with the real walking and the real rules, by players of different skill: who wins, how long, how much life is left.
-//   node tests/sky/tools/hunt-giants.mjs [giants, or all] [--n fights each] [--above 0,10] [--gear rarity 0..6] [--rules <folder like web/sky/>] [--tell] [--live: with the ticket of the service] [--saved 0,1,3: ultimates you walk in with] [--great 57: which one] [--as 24: the giant is of this level] [--him 24: the same] [--story: in his story form]
+//   node tests/sky/tools/hunt-giants.mjs [giants, or all] [--n fights each] [--above 0,10] [--gear rarity 0..6] [--rules <folder like web/sky/>] [--tell] [--live: with the ticket of the service] [--saved 0,1,3: ultimates you walk in with] [--great 57: which one] [--as 24: the giant is of this level] [--him 24: the same] [--story: in his story form, two levels above you unless --above says else]
 // Programs, not people: they see a sign late, forget some of them, and walk or roll out of it. A comparison, never a promise.
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
@@ -34,7 +34,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
   }
   // LIVE: what the service writes on a ticket for this giant (echo/rules/hunt.js): the same animal, and who fights alone has more strength and life
   const NOW = 1760000000000, ticket = id => hunt.giantFor({ lair: { id, at: NOW }, giants: Object.fromEntries(Object.keys(giants.GIANT).map(k => [k, { n: 1 }])) }, id, NOW, {});
-  function fight(id, kind, { seed = 1, above = 0, gear = 2, watch = null, most = 14400, given = null, live = false, saved = 0, as = 0, him = 0, story = undefined } = {}) { // given: a fight that was opened elsewhere (with a ticket of the service)
+  function fight(id, kind, { story = undefined, seed = 1, above = story ? -2 : 0 /* in his story form he stands two levels above you (STORY.up) */, gear = 2, watch = null, most = 18000, given = null, live = false, saved = 0, as = 0, him = 0 } = {}) { // given: a fight that was opened elsewhere (with a ticket of the service)
     const { C, land: l } = place(id), g = C.guards.find(q => q.id === id), level = as || him || g.team[0][1], s = open.lairSpot(g), d = Math.hypot(g.stand.x - s.x, g.stand.z - s.z), k = 9 / d;
     const p = given ? given.F.player : Object.assign(sim.newRunner('me'), { x: s.x + (g.stand.x - s.x) * k, z: s.z + (g.stand.z - s.z) * k, y: g.stand.y, yaw: g.stand.yaw, ground: true });
     const setup = { version: version.HUNT_VERSION, map: C.seed, land: l, seed: seed * 7919 + 11, stats: (live ? hunt.aloneStats : q => q)(stats(level + above, gear)), charge: {}, animals: [{ ...(live ? ticket(id) : { id, species: id, boss: id, family: undefined }), level, ...(story && { story }) }] };
@@ -86,7 +86,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
 export const ALL = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok', 'empress', 'ashyoke'];
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i < 0 ? d : args.splice(i, 2)[1]; }, tell = args.includes('--tell'), live = args.includes('--live'), story = args.includes('--story'), saved = opt('--saved', '0').split(',').map(Number), great = opt('--great', '0'), as = +opt('--as', 0);
-  const n = +opt('--n', 20), above = opt('--above', '0').split(',').map(Number), gear = +opt('--gear', 2), him = +opt('--him', 0), from = opt('--rules', null), R = await load(from ? pathToFileURL(from + '/').href : undefined), who = opt('--who', 'good,normal,careless').split(','), list = args.filter(a => !a.startsWith('-'));
+  const n = +opt('--n', 20), above = opt('--above', story ? '-2' : '0').split(',').map(Number), gear = +opt('--gear', 2), him = +opt('--him', 0), from = opt('--rules', null), R = await load(from ? pathToFileURL(from + '/').href : undefined), who = opt('--who', 'good,normal,careless').split(','), list = args.filter(a => !a.startsWith('-'));
   R.use(great);
   for (const id of !list.length || list[0] === 'all' ? ALL : list) for (const up of above) for (const kind of who) for (const sv of saved) {
     const l = Array.from({ length: n }, (_, i) => R.fight(id, kind, { seed: i + 1, above: up, gear, live, saved: sv, as, him, story })), w = l.filter(q => q.result === 'win'), s = w.map(q => q.seconds).sort((a, b) => a - b), mean = f => l.reduce((a, q) => a + f(q), 0) / n, by = {}; for (const q of l) for (const [k, v] of Object.entries(q.hits)) by[k] = (by[k] || 0) + v / n;
