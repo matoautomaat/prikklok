@@ -31,7 +31,7 @@ One subject in each picture, the lens low, something soft before it, large dark 
 | 14 | 51.9 | 54.4 | | wide | the open gate of our garden | low on the path, forward | gate posts dark on both sides, light on the stones between them | through it: the pond glitters; a trail of violet light goes before us |
 | 15 | 54.4 | 61.6 | a hundred years I waited for today | castle | she glides over the pond | just above the water, beside her | far off, her fingertips draw a line | near, she turns to us |
 | 16 | 61.6 | 66.5 | for you to take my hand | castle | her hand | her eye height, still | she holds out her hand | a petal comes to rest in it (64.35) |
-| 17 | 66.5 | 68.6 | (last word held to 69.95) | wide | the land, she small in it | from low by the water, rises softly | she small on the bank, wings open, sun behind her | from 67.5 the sun grows to soft warm light, never full white; behind it the own forest of the game begins (the places need not match exactly) |
+| 17 | 66.5 | 72.0 | (last word held to 69.95; the light stays and lives, the sound goes out from 70.0) | wide | the land, she small in it | from low by the water, rises softly | she small on the bank, wings open, sun behind her | from 67.5 the sun grows to soft warm light, never full white; behind it the own forest of the game begins (the places need not match exactly) |
 
 "wide" is the session of this list. No figure of the player anywhere. First one still for each shot, 1280 wide; moving pictures after castle art 2's test holds and the owner has seen the sheet of 17.
 

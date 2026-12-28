@@ -1,7 +1,9 @@
 # Film 2 painted, shot 17 (66.5 to 68.6): the whole land from low by the water, Elowen small on the bank. python3 last.py <her small picture.png> <out.png> [scale] [second]
 import sys
 import kit
-kit.start(eye=lambda t: [.15, .10 + .22 * max(0, t + .3) ** 1.5, 5.67 - .10 * t], look=lambda t: [.15, .98, -4], fov=34, rest=66.5, sun=(-.20, .115, -1), sunx=-2.)
+import math
+still = lambda t: t if t < 2.1 else 2.1 + 1.1 * (1 - math.exp(-(t - 2.1) / 1.1))  # after 68.6 the lens comes softly to rest
+kit.start(eye=lambda t: [.15, .10 + .22 * max(0, still(t) + .3) ** 1.5, 5.67 - .10 * still(t)], look=lambda t: [.15, .98, -4], fov=34, rest=66.5, sun=(-.20, .115, -1), sunx=-2.)
 from kit import *
 from wide import *
 TR = ((-9.6, -15, 9.5, 3.6, .1), (-6.4, -18, 8., 3., .22), (-11.5, -13, 7., 3., .2), (12.5, -15, 10., 3.8, -.1), (4.0, -21, 8., 3.2, 0.), (9.8, -20, 10., 3.8, 0.)); im = back(trees=TR, clouds=((.62, .20, .20, 44), (.44, .32, .12, 24), (.80, .12, .16, 24))); light = canvas()
@@ -15,5 +17,6 @@ s = glow.sum(-1); up = np.clip(np.round(2 * float(see([[.95, LAKE + .12, -5.4]])
 for x, z, s, f in sorted([(-1.5, -1.6, .26, .9), (-2.3, -2.9, .3, None), (1.5, -1.0, .24, 1.), (2.1, -2.2, .28, None), (.95, 1.0, .20, 1.), (1.35, .6, .2, None), (-.95, 1.5, .20, 1.), (-1.35, 1.1, .24, None), (-.5, -3., .26, .9), (3.1, -3.2, .3, .9)], key=lambda q: q[1]): br.lay(im, pad(x, z, s, 1, int(x * 100 + 999))); f and br.lay(im, lily(x + .1 * s, z, s * .62, f, int(z * 100 + 999)))
 sparkle(light); petals(im, 90, -7, 2, .022, x0=-4, x1=4, y1=3.2); birds(im, [(-1.4, 3.0, -9, .20, 0), (-.8, 3.25, -10, .17, 1.4), (-2.0, 3.4, -11, .16, 2.6)])
 w = float(step(67.5, 68.6, SEC)); wipe = (np.exp(-np.hypot(U, Vv) / (.05 + 1.3 * w)) * w)[..., None] * np.array([.95, .80, .56], np.float32) + w ** 2 * np.array([.40, .335, .235], np.float32)  # the sun grows to soft warm light; behind it the game's own forest begins
+wipe *= 1 + .07 * np.sin(1.9 * max(0., SEC - 68.6))  # to 72.0: the light breathes once
 away = lambda l: (l[..., 3].__imul__(1 - .9 * w), l)[1]  # what hangs before the lens goes with the light
 finish(im, light, glow + below + wipe, away(join(twig([-1.7, 1.42, 3.6], [-.35, 1.02, 3.5], 46, .07, 3, .030, 7), reeds(20, -1.2, -.72, 3.8, .95, 8), reeds(12, .95, 1.35, 3.8, .7, 8, seed=9))))
