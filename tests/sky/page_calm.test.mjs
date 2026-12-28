@@ -36,6 +36,16 @@ test('table tennis: the smash button breathes without a filter, and rests with t
     assert.ok(r.frames.includes('opacity') && !r.frames.includes('filter') && !r.frames.includes('boxShadow'), r.frames.join()); assert.equal(r.free, 'running'); assert.equal(r.saving, 'paused'); assert.ok(r.went > 90 && r.went < 1000, 'it breathes on: ' + r.went); assert.equal(r.cool, false, 'not while it cools');
   } finally { await b.close(); S.end(); }
 });
+test('the bar of the serve moves without laying out the page: how tall it is, is asked once, when it comes', { timeout: 60000 }, async () => {
+  const S = await serve(), b = await chromium.launch({ args: ARGS }); try {
+    const p = await (await b.newContext(VIEW)).newPage(); await p.goto(`http://127.0.0.1:${S.port}/sky/play.html?tier=low&place=nowhere`).catch(() => {}); await p.setContent('<!doctype html><base href="/sky/"><link rel=stylesheet href="/sky/sky.css"><div class="sky is-playing" style="position:fixed;inset:0"><div id=h></div></div>');
+    const r = await p.evaluate(async () => { const { createButtons } = await import('/sky/echo/ball/buttons.js'), B = createButtons(document.querySelector('#h'), k => k), P = HTMLElement.prototype, d = Object.getOwnPropertyDescriptor(P, 'offsetHeight'); let n = 0; Object.defineProperty(P, 'offsetHeight', { configurable: true, get() { n++; return d.get.call(this); } }); const at = v => { B.show({ bar: { p: v, grade: 'x' } }); const m = document.querySelector('.pb-m').getBoundingClientRect(), r = document.querySelector('.pb-bar').getBoundingClientRect(); return (r.bottom - m.y - m.height / 2) / r.height; }, o = [0, .25, .5, 1].map(at); const asked = n; B.show({}); B.show({ bar: { p: .5, grade: 'green' } }); return { o, asked, again: n }; });
+    r.o.forEach((v, i) => assert.ok(Math.abs(v - [0, .25, .5, 1][i]) < .01, 'the white bar stands where the rules say: ' + r.o)); assert.equal(r.asked, 1); assert.equal(r.again, 2, 'the next serve asks again: the phone may have been turned');
+  } finally { await b.close(); S.end(); }
+});
+test('friends and their fights ask the world how tall the picture is, not the page', () => {
+  for (const f of ['friends', 'mates_foes']) { const t = readFileSync(new URL(`../../web/sky/echo/${f}.js`, import.meta.url), 'utf8'); for (const m of t.matchAll(/domElement\.clientHeight/g)) assert.equal(t.slice(m.index - 22, m.index), '(w.tall || w.renderer.', f); }
+});
 test('standing still: the buttons are not written again, and the page hardly changes', { timeout: 200000 }, async () => {
   const S = await serve(), b = await chromium.launch({ args: ARGS }); try {
     const c = await b.newContext(VIEW), p = await c.newPage(), url = `http://127.0.0.1:${S.port}/sky/play.html?place=haunt&tier=low&me=v&hour=.4&weather=clear&lang=en`, ready = () => p.waitForFunction(() => window.__sky?.state === 'play', null, { timeout: 90000 }); await p.goto(url); await ready(); await p.evaluate(() => __sky.store.do('start', { species: 'porsela' })); await p.goto(url); await ready();
