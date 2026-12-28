@@ -3,6 +3,7 @@
 // is not back after a few seconds. Kept in the browser, so opening the page again brings nobody back sooner.
 //   const R = createRespawn({ now, memory })     now() -> the clock of the service, ms
 //   R.fell(wild, already)       it was beaten, by you or by a friend you see; already: so many seconds of its time are over (one that nobody beat, but whose place is taken)
+//   R.undo(wild)                it did not count after all: its place is free at once
 //   R.left(wild) -> seconds     until somebody may stand there, or null: nobody fell there lately. Below zero: it may, and waits only because you stand on its place
 import { isFoe } from './rules/species.js';
 export const AWAY = 120, POLITE = 30, KEEP_OFF = 12; // seconds; so much longer while you stand within KEEP_OFF metres
@@ -16,6 +17,7 @@ export function createRespawn({ now, memory = null }) {
   const together = w => w.herd > 1 || isFoe(w.species) /* THE HERD */;
   return {
     fell(w, already = 0) { const t = now(); old(t); const l = homes.get(w.home) || {}; homes.set(w.home, l); l[w.slot] = [t - already * 1000, windowOf(w.id), together(w) ? 1 : 0]; keep(); },
+    undo(w) { const l = homes.get(w.home); if (l) { delete l[w.slot]; if (!Object.keys(l).length) homes.delete(w.home); keep(); } },
     // One of a pack waits for the last that fell of all of them, and so does whoever comes there after a pack; who lives alone waits for his own place, and for the whole
     // home when the next six minutes have begun: they are dealt anew then, and a new one in the place beside it is no other thing than the same one back at once.
     left(w) {

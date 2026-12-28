@@ -11,7 +11,7 @@ import { repose } from '../../combat/entrance_lands.js';
 import { createChair } from './boss_chair.js';
 import { giantVoice } from '../../combat/giant_voice.js';
 const ASKS = ['', 'I am so tired, dear. Would you bring me a chair?', '我好累啊，亲爱的。给我搬把椅子，好吗？']; // no triumph: she grows small and asks
-const { sin, cos, hypot, min, max } = Math, ID = 'uninvited', PATIENCE = 14, ROOM = 3, BEHIND = 3.6, SPEAKS = 5.4, soft = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k); }; // seconds a start may wait for the service; metres between her and the chair; seconds you see her kneel and hear what she asks
+const { sin, cos, hypot, min, max } = Math, ID = 'uninvited', PATIENCE = 14, ROOM = 3, BEHIND = 3.6, SPEAKS = 5.4, WIDE = [2.6, 3.2], soft = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k); }; // seconds a start may wait for the service; metres between her and the chair; half as wide as the chair and as she on her knees; seconds you see her kneel and hear what she asks
 export function create(K) {
   const { X, C, w } = K, me = K.me, store = X.store, g = C.guards.find(q => q.id === ID), crowd = () => X.crowd?.() || X.beasts || X.parts?.beasts || null, clock = () => performance.now() / 1000;
   const chair = createChair(K); let S = null, T = 0, on = false, since = 0, fighting = false, lent = false, gone = false, down = 0, cb = null, call = { at: -1e9, ok: false, on: false }, up = 0, act3 = 0, asks = 0, fell = -9;
@@ -41,7 +41,7 @@ export function create(K) {
       const F = X.parts?.combat?.tale?.F, she = fighting && F?.primary?.boss === ID ? F.primary : null; S.root.visible = here && !lent;
       if (fighting) { act3 = she && she.phase === 3 || act3 && she; } else act3 = 0;
       const P = S.root.position, V = w.camera?.position, cx = V ? P.x - V.x : 0, cz = V ? P.z - V.z : 0, l = hypot(cx, cz), qx = chair.at.x - (V?.x ?? 0), qz = chair.at.z - (V?.z ?? 0), along = l > 1 ? (qx * cx + qz * cz) / l : -1;
-      const close = hypot(P.x - chair.at.x, P.z - chair.at.z) < ROOM, done = fighting ? !!she && !(she.hp > 0) : down && fell > 0 && T - fell < SPEAKS, before = done && along > 0 && along < l + 1 && Math.abs(qx * cz - qz * cx) / l < 3; // it stands between your eyes and her while she falls and speaks
+      const close = hypot(P.x - chair.at.x, P.z - chair.at.z) < ROOM, done = fighting ? !!she && !(she.hp > 0) : down && fell > 0, before = done && along > 0 && along < l + 1 && Math.abs(qx * cz - qz * cx) / l < WIDE[0] + WIDE[1] * along / l; // it stands between your eyes and her from the last blow on, as the lens sees it: what stands near covers more
       const want = down || done ? !close && !before : act3 && !(close && she?.cue?.id !== 'unravel') || s === STEP.chair ? 1 : 0;
       if (up <= 0) { // never through her, never in front of her: it goes down when she walks there, and comes up behind her when she kneels there
         chair.at.x = g.x; chair.at.z = g.z; const y = S.root.rotation.y, x = l > 1 ? P.x + cx / l * BEHIND : P.x - sin(y) * BEHIND, z = l > 1 ? P.z + cz / l * BEHIND : P.z - cos(y) * BEHIND;
