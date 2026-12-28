@@ -41,10 +41,10 @@ test('on a good line nobody says anything twice; on a very slow one that may hap
 test('who looks on sees a stroke once, also when it is said twice', () => {
   const O = createOnlook(), m = createMatch({ foe: 'friend', roll: () => .5 }); let w = null; for (let i = 0; i < 200 && !w; i++) { m.swing({ dir: 0, power: .5, lift: 0 }); w = m.step(DT).find(e => e.e === 'hit')?.word ?? null; } assert.ok(w); const q = { k: 'b', w, g: 0, s: [0, 0] }; O.hear(0, q, true); O.update(.2); const at = O.m.ph; O.hear(0, { ...q }, true); assert.equal(O.m.ph, at); assert.equal(O.m.n, 1);
 });
-test('pressed in time but run on since: the ball is struck early or late, never with a word that does not exist', () => {
+test('pressed in time but run on since: the ball is struck all the same, also far from the best moment, never with a word that does not exist', () => {
   let edge = 0; for (let k = 0; k < 600; k++) {
     const r = rng(k + 1), m = createMatch({ foe: 'friend', first: 1, roll: r }), F = createMatch({ foe: 'friend', roll: r }); let w = null, done = false; for (let i = 0; i < 200 && !w; i++) { if (F.bar.p > .3 && F.bar.p < .5) F.swing({ dir: r() - .5, power: .5, lift: 0 }); w = F.step(DT).find(e => e.e === 'hit')?.word; } m.hear(w); m.step(DT); m.men[0].x = m.best?.x ?? m.reach(0).x - .3; m.men[0].f = (m.best?.f ?? -2) - .3 * r();
-    const at = (r() - .5) * .34, f = r() * 2 - 1; for (let i = 0; i < 200 && m.phase === 'fly' && m.to === 0 && !done; i++) { if (m.held) m.move(0, f); else if (m.due < at) m.swing({ dir: 0, power: .5, lift: 0 }); for (const e of m.step(DT)) if (e.e === 'hit' && e.who === 0) { done = true; assert.ok(['perfect', 'good', 'early', 'late'].includes(m.last.k), m.last.k); if (/early|late/.test(m.last.k)) edge++; } }
+    const at = (r() - .5) * .34, f = r() * 2 - 1; for (let i = 0; i < 200 && m.phase === 'fly' && m.to === 0 && !done; i++) { if (m.held) m.move(0, f); else if (m.due < at) m.swing({ dir: 0, power: .5, lift: 0 }); for (const e of m.step(DT)) if (e.e === 'hit' && e.who === 0) { done = true; assert.ok(['perfect', 'good'].includes(m.last.k), m.last.k); if (Math.abs(m.last.ms) > 110) edge++; } }
   }
   assert.ok(edge > 5, `${edge}`);
 });
