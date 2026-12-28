@@ -23,6 +23,7 @@ import { beginCombat, beginOpen } from '../../web/sky/combat/profile_record.js';
 import * as deep from '../../web/sky/combat/profile_depths.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { theirs } from '../../web/sky/combat/rt_gap.js';
+import { FLINCH } from '../../web/sky/combat/rt_flinch.js';
 import { HARDER, weightOf } from '../../web/sky/combat/rt_beat.js';
 import { enemy } from '../../web/sky/combat/rt_threats.js';
 import { KEEN, behind, forceOn, keen, mostOn } from '../../web/sky/combat/rt_keen.js';
@@ -102,7 +103,7 @@ test('a room of Lantern Deep keeps its own measure', () => {
   }
 });
 test('and so do the Hundred Wicks', () => {
-  let n = 0; playHall(newRun(3), { look: F => { for (const e of F.enemies) { n++; assert.ok(e.demon); assert.equal(keen(F, e), null); assert.equal(forceOn(F, e), 1); assert.equal(weightOf(F, e), 1); assert.equal(mostOn(F, e), Infinity); } assert.ok(!F.leaving, 'nobody walks out of a hall'); } }); assert.ok(n > 100);
+  let n = 0; playHall(newRun(3), { look: F => { for (const e of F.enemies) { n++; assert.ok(e.demon); assert.equal(keen(F, e), null); assert.equal(forceOn(F, e), 1); assert.equal(weightOf(F, e), e.bared > 0 ? FLINCH.mild : 1); assert.equal(mostOn(F, e), Infinity); } assert.ok(!F.leaving, 'nobody walks out of a hall'); } }); assert.ok(n > 100);
 });
 test('a giant in its lair: every harder rule of its own is on, and the rules of small animals are not', async () => {
   let n = 0;

@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
-import { hit, DOWN } from '../../web/sky/combat/rt_hits.js';
+import { hit } from '../../web/sky/combat/rt_hits.js';
+import { FLINCH } from '../../web/sky/combat/rt_flinch.js';
 import { DT } from '../../web/sky/combat/rt_space.js';
 import { createCombatView } from '../../web/sky/combat/view.js';
 import { WEIGH, LONGEST, LEAVES, MATTER, SPILL, weigh } from '../../web/sky/combat/view_impact.js';
@@ -26,7 +27,7 @@ const state = F => JSON.stringify([F.frame, F.result, F.hero.hp, F.player.x, F.p
 test('200 fights play back exactly the same', () => {
   let pushed = 0, off = 0, down = 0, won = 0;
   for (let k = 0; k < 200; k++) {
-    const kind = SPECIES[k % SPECIES.length].id, set = { seed: 100 + k, stats: { crit: .2, attack: 2.4, skills: [1, 6, 4, 9] }, enemies: [{ id: 'one', species: kind, stage: k % 3 === 0 ? 1 : 0, x: .4, y: 0, z: 2, max: 900 }, { id: 'two', species: kind, x: -1.6, y: 0, z: 2.6, max: 500 }] };
+    const kind = SPECIES[k % SPECIES.length].id, set = { seed: 100 + k, stats: { crit: .2, attack: 2.4, skills: [1, 6, 4, 9] }, enemies: [{ id: 'one', species: kind, stage: k % 3 === 0 ? 1 : 0, x: .4, y: 0, z: 2, max: 760 }, { id: 'two', species: kind, x: -1.6, y: 0, z: 2.6, max: 420 }] };
     const tape = inputs(k + 1, 480), a = make(set), b = make(structuredClone(set));
     for (let i = 0; i < tape.length; i++) {
       a.step({ ...tape[i] }); for (const e of a.events) { if (e.type === 'interrupt') off++; if (e.type === 'stagger') down++; } if (a.enemies.some(e => e.shove)) pushed++;
@@ -68,16 +69,17 @@ test('a light cut does not break off its attack, a strong one in the second half
   F = upTo(.7); hit(F, F.primary, 5, 'physical', 0, { combo: 3, heavy: true }); assert.ok(F.events.some(e => e.type === 'hit' && e.braced) && !F.events.some(e => e.type === 'interrupt'), 'its own first move stands firm from the front');
   const side = ({ primary: e }) => ({ x: e.x + Math.cos(e.yaw) * 2, y: 0, z: e.z - Math.sin(e.yaw) * 2 }); // it has walked round you: seen from its nose
   F = upTo(.7); hit(F, F.primary, 5, 'physical', 0, { combo: 3, heavy: true, from: side(F) });
-  assert.ok(F.events.some(e => e.type === 'hit' && e.broke) && F.events.some(e => e.type === 'interrupt') && F.primary.stun > .4 && F.primary.nerve > 0);
+  assert.ok(F.events.some(e => e.type === 'hit' && e.broke) && F.events.some(e => e.type === 'interrupt') && F.primary.stun > .2 && F.primary.stun <= FLINCH.time && F.primary.nerve > 0); // 28-12: a weapon stops it only for a moment (flinch.test.mjs)
   F.step({}); assert.ok(!F.primary.cue, 'the attack is gone'); assert.equal(F.hero.hp, F.hero.max);
   F.primary.cue = { t: .8, duration: 1, lock: .7, marks: [] }; F.primary.stun = 0; F.events.length = 0;
   hit(F, F.primary, 5, 'physical', 0, { heavy: true }); assert.ok(!F.events.some(e => e.type === 'interrupt'), 'not twice in a row');
 });
 
-test('a full bar gives two seconds, and it really stands still for them', () => {
+test('a full bar: a short flinch, and then for some seconds every blow counts for more while it goes on (the owner, 28-12: only a small stun)', () => {
   const F = make(); F.primary.stagger = 95; hit(F, F.primary, 5, 'physical', 0, { heavy: true });
-  assert.ok(F.events.some(e => e.type === 'stagger')); let n = 0; for (; F.primary.broken > 0 && n < 400; n++) { F.step({}); assert.ok(!F.primary.cue); }
-  assert.ok(Math.abs(n * DT - DOWN.small) < .05, 'down for ' + n * DT);
+  assert.ok(F.events.some(e => e.type === 'stagger')); const e = F.primary, once = (a, b) => a - b; let still = 0, n = 0; for (; e.bared > 0 && n < 400; n++) { if (e.stun > 0) { still++; assert.ok(!e.cue); } F.step({}); }
+  assert.ok(still * DT > .2 && still * DT <= FLINCH.time + DT, 'still for ' + still * DT); assert.ok(Math.abs(n * DT - FLINCH.bare) < .05, 'its guard is open for ' + n * DT);
+  const plain = make(), open = make(); open.primary.bared = 1; for (const G of [plain, open]) hit(G, G.primary, 10, 'physical', 0, {}); assert.ok(once(open.primary.max, open.primary.hp) > 1.2 * once(plain.primary.max, plain.primary.hp));
 });
 
 test('light < third < heavy < full bar < last blow; nothing stands still longer than 110 ms', () => {

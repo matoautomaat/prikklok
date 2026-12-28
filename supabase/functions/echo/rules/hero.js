@@ -40,7 +40,7 @@ const BASES = {
   hammer: ['Hammer', '战锤', { attack: 0.12, staggerResist: 0.1, attackSpeed: -0.06 }],
   gauntlets: ['Fists', '拳套', { attack: 0.14, crit: 0.05, attackSpeed: 0.06 }], // close by and without a shield: it held out by winning life back, now it wins sooner
   book: ['Spellbook', '魔典', { cdr: 0.08, elemental: 0.04 }],
-  wand: ['Wand', '魔杖', { elemental: 0.05, attackSpeed: 0.03 }], // combat/rt_wand.js
+  wand: ['Wand', '魔杖', { attack: 0.01, elemental: 0.05, attackSpeed: 0.03 }], // combat/rt_wand.js
   offhand: ['Shield', '盾', { defence: 0.05 }],
   helmet: ['Helmet', '盔', { hp: 8 }],
   chest: ['Breastplate', '铠', { defence: 0.035 }],
@@ -62,7 +62,7 @@ const HANDLING = {
   hammer: ['A heavy blow up close. A blow against you shakes you less.', '近身重击，受击时不易失衡。'],
   gauntlets: ['Fight up close with fast strikes that often hit extra hard.', '贴身快攻，更容易打出暴击。'],
   book: ['Fire off shadows and use your powers again sooner.', '发射暗影，缩短技能冷却时间。'],
-  wand: ['Three quick bolts, then a big one. Its light is your own element, and your other hand can carry a shield.', '三道快击后接一记重击。光芒随你的属性变化，另一只手还能持盾。'],
+  wand: ['Three quick bolts, then a big one that tips a creature over for a blink. Its light is your own element, and your other hand can carry a shield.', '三道快击后接一记重击，只把敌人掀起一瞬。光芒随你的属性变化，另一只手还能持盾。'],
   offhand: ['Start with a shield. You also take less damage after it breaks.', '开战时获得护盾，护盾破碎后仍能减伤。'],
   helmet: ['Start the fight with more health.', '提高生命上限。'],
   chest: ['Every hit costs you less health.', '每次受击损失的生命减少。'],
@@ -100,8 +100,8 @@ function special(id, family, name, info, tint, rarity = 4, extra = {}) {
   ITEMS[id] = { ...base, id, name, info, tint, rarity, stats, perk: base.slot === 'weapon' ? id : null };
 }
 special('infernal', 'greatsword', ['Flame Fang', '狱炎牙'], ['Always on fire. A heavy strike sends a sea of fire forward.', '剑刃常燃，重击掀起火浪。'], '#ff7b32');
-special('thunder', 'sword', ['Thunder God', '雷神之刃'], ['Every third hit makes the lightning jump over.', '每第三击触发连锁闪电。'], '#63dbff');
-special('winter', 'katana', ['Winter Silence', '凛冬之寂'], ['A critical hit freezes the neighbors too. A giant only gets a little slower.', '暴击在周围引发冰冻，巨兽只会稍微变慢。'], '#affaff');
+special('thunder', 'sword', ['Thunder God', '雷神之刃'], ['Every third hit makes the lightning jump over. A small jolt, never a long stun.', '每第三击触发连锁闪电，只会让敌人微微一颤。'], '#63dbff', 4, { attack: 0.07 });
+special('winter', 'katana', ['Winter Silence', '凛冬之寂'], ['A critical hit chills the neighbors too: frozen for a blink, then slower. Never a giant.', '暴击让周围敌人冻住一瞬，随后变慢，巨兽除外。'], '#affaff', 4, { attack: 0.03 });
 special('void', 'greatsword', ['Void Eater', '虚空收割者'], ['A beaten enemy pulls the others in.', '击败敌人时留下小型引力场。'], '#ac6cfe');
 special('phoenix', 'gauntlets', ['Phoenix Claw', '凤凰爪'], ['Rise from the ashes once per fight.', '每场战斗可浴火重生一次。'], '#ff5c51', 5);
 special('moon', 'sword', ['Moonbreaker', '碎月'], ['A heavy strike throws a half moon forward.', '重击释放月牙波。'], '#fffab5');
