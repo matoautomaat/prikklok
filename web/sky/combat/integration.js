@@ -440,8 +440,8 @@ export function createHunt(context) {
   function look(dt) {
     if (Math.hypot(p.x - was.x, p.z - was.z) > 6) { aggro.calm(REST.enter); if (loose) settle(true); } // you were put somewhere else
     was.x = p.x; was.z = p.z;
-    if ((looked -= dt) <= 0) { looked = .1; seen.step(active ? open?.list?.map(o => o.B).filter(Boolean) || [] : close()); ahead(); }
-    if (lair) { if (!active) power = strength(); if (!active && !rise.on) { const n = lair.near(true); if (n && enters(n.g.id)) { view.giants.ready(n.g.id); rise.near(n.g.id); } } if (kept.step()) return; const g = lair.update(dt, mayAttack() && seen.shown(giant()), active); if (g && !blocked()) { enter(g, false); return; } } // GIANT
+    if ((looked -= dt) <= 0) { looked = .1; if (lair && !active) power = strength(); /* not in every picture: only a ticket asks for it */ seen.step(active ? open?.list?.map(o => o.B).filter(Boolean) || [] : close()); ahead(); }
+    if (lair) { if (!active && !rise.on) { const n = lair.near(true); if (n && enters(n.g.id)) { view.giants.ready(n.g.id); rise.near(n.g.id); } } if (kept.step()) return; const g = lair.update(dt, mayAttack() && seen.shown(giant()), active); if (g && !blocked()) { enter(g, false); return; } } // GIANT
     const o = aggro.update(dt, mayAttack(), q => !!tickets.get([q.wild.id], store.now()) && seen.shown(q.B));
     if (o && !blocked() && !engage(o, false) && tickets.get([o.wild.id], store.now())) { aggro.home(o); aggro.calm(REST.fled, o.home.id); } // no fight can stand here (you are on the deck of the boat, or on a visitor's table): it does not stay and stare at you, it goes home
   }
