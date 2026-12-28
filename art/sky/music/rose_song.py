@@ -39,7 +39,7 @@ def make(wav=None, game=True):
     s = [m for m in range(62, 99) if (m - 62) % 12 in (0, 2, 4, 7, 9)]
     for j, m in enumerate(s): B.play('Harp', m, PAD + 30.95 + .8 * (j / len(s)) ** .9, 1.2, .16 * (.5 + .5 * j / len(s)), -.3 + .5 * j / len(s), .45, rel=.7)
     # the drop: it is what she sings of
-    for name, dt, v in (('drop', 0, .50), ('crown', .0, .16)): B.put(clip(name, fade=(.002, .5)) if name == 'drop' else clip(name, cut=(0, .9), fade=(.002, .7)), PAD + TOUCH + dt, v, 0, .3)
+    for name, dt, v in (('drop', 0, .50), ('crown', .0, .16)) if game else ():  # (the painted film brings its own) B.put(clip(name, fade=(.002, .5)) if name == 'drop' else clip(name, cut=(0, .9), fade=(.002, .7)), PAD + TOUCH + dt, v, 0, .3)
     B.box(98, PAD + TOUCH, .10, 0, .9); B.box(90, PAD + 74.1, .10, .1, .9); B.box(86, PAD + 74.1, .10, -.1, .9)
     g = np.ones(n); u = np.arange(n) / SR - PAD
     for a, b, *_ in D['lines']: g *= 1 - np.clip((u - a + .12) / .12, 0, 1) * np.clip((b - .05 - u) / .25 + 1, 0, 1)

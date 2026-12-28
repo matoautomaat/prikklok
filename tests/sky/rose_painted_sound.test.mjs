@@ -10,5 +10,5 @@ test('the moments of the painted film stand in order', () => {
 test('the mix is a file of its own, as long as the song of the game, and every recording has its row', () => {
   assert.match(py, /make\(None, game=False\)/); const len = p => statSync(at(p)).size * 8; const a = len('web/sky/assets/rose/song.mp3') / 112e3, b = len('art/sky/music/rose_painted.mp3') / 160e3; assert.ok(Math.abs(a - b) < .3, `${a} ${b}`);
   const rows = readFileSync(at('docs/ROSE-SOUND-SOURCES.md'), 'utf8').split('\n').filter(l => l.startsWith('|')).map(l => l.split('|')[1]).join(',');
-  for (const [, n] of py.matchAll(/(?:clip\(|bed\('\w+', )'(\w+)'/g)) assert.match(rows, new RegExp(`\\b${n}\\b`), n);
+  for (const [, n] of py.matchAll(/(?:clip\(|struck\(|bed\('\w+', )'(\w+)'/g)) assert.match(rows, new RegExp(`\\b${n}\\b`), n);
 });

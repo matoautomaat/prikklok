@@ -1,6 +1,6 @@
 """The sound of the PAINTED film 2 of the Hundred-Year Night (shots: docs/style/film2-key/SHOTS.md): the song exactly as in the game, and under it, very soft, what the pictures show.
    ROSE_LIB=... python3 art/sky/music/rose_painted.py [out.wav]       -> art/sky/music/rose_painted.mp3 (begins .2 s before the picture, rings on 2.4 s after 75)
-The song is not touched: no gain, no limiter, no duck. Every sound of ours follows it from below: BELOW dB under what the song does at that moment, and deeper while she sings, so that it never stands before a word.
+The song is not touched (only our own drop of the game is left out: its recording begins .12 s before the blow, here it falls to the picture): no gain, no limiter, no duck. Every sound of ours follows it from below: BELOW dB under what the song does at that moment, and deeper while she sings, so that it never stands before a word.
 Real recordings only: docs/ROSE-SOUND-SOURCES.md. The moments are in AT, all in seconds of the film."""
 import json, sys
 from pathlib import Path
@@ -14,6 +14,10 @@ from rose_song import D, PAD, make
 AT = json.loads((HERE / 'rose_painted_times.json').read_text())
 rms = lambda x: np.sqrt((x ** 2).mean() + 1e-12)
 db = lambda v: 10 ** (v / 20)
+
+
+def struck(name, **k):  # a recording that begins with its blow: the quiet before it cut off
+    f = k.pop('fade', (.002, .3)); x = clip(name, fade=(.001, f[1]), **k); i = max(0, int(np.argmax(np.abs(x) > .3 * np.abs(x).max())) - int(.006 * SR)); x = x[i:].copy(); w = int(.004 * SR); x[:w] *= np.linspace(0, 1, w); return x
 
 
 def curve(points, u):  # [(second, dB), ...] -> gain
@@ -36,21 +40,22 @@ def under(song):
             while t < b:
                 x = L[:, int(s0 * SR):int(s1 * SR)].copy(); w = np.sin(np.linspace(0, np.pi / 2, f)); x[:, :f] *= w; x[:, -f:] *= w[::-1]; put(kind, t, x, points, pan, duck); t += x.shape[1] / SR - .6
                 if (s0, s1) != src[-1]: break
-    d = AT['drop']; put('drop', d, clip('drop', fade=(.002, .4)), -1); put('drop', d + .004, clip('drop2', rate=.62, fade=(.002, .5), low=1500), -5)
+    d = AT['drop']; put('drop', d + .03, struck('crown', cut=(0, 1.1), fade=(.002, .7)), -13); put('drop', d, struck('drop', fade=(.002, .4)), -1); put('drop', d + .004, struck('drop2', rate=.62, fade=(.002, .5), low=1500), -5)
     for i, (dt, v) in enumerate(((.62, -17), (1.18, -20), (1.9, -23))): put('drop', d + dt, clip('touch', cut=(.05 + .2 * i, .45 + .2 * i), fade=(.08, .28), rate=.8), v, (-.4, .4, .1)[i])  # the ring runs out
     w0, blue, run0, run1, full = AT['wind']; W = [(w0, -40), (w0 + 2, -24), (blue, -21), (blue + 1.5, -17), (run0, -17), (run0 + 1.4, -13), (run1, -14), (run1 + 1.5, -18), (28.2, -17), (full - .5, -12), (full + .3, -16), (full + 3, -32)]
     bed('wind', 'wind', w0, full + 3, [(40, 62)], W, high=350, low=3500); bed('wind', 'leaf', w0, full + 3, [(0, 9.3)], [(t, v - 5) for t, v in W], .25, low=4500)
     l0, l1 = AT['through']; air = clip('wind', cut=(45, 45 + l1 - l0 + .3), fade=(.02, .3), high=600, low=5000)  # the lens goes through the morning drop: a breath of air that lands on the accent, and a touch of water
-    put('through', l0, air, [(l0, -34), (l0 + .7 * (l1 - l0), -20), (l1 - .03, -13), (l1 + .3, -34)]); put('through', l1, clip('drop2', rate=.8, fade=(.004, .4)), -12); put('through', l1 + .05, clip('touch', cut=(.05, .45), fade=(.03, .3)), -18, .2)
+    put('through', l0, air, [(l0, -34), (l0 + .7 * (l1 - l0), -20), (l1 - .03, -13), (l1 + .3, -34)]); put('through', l1, struck('drop2', rate=.8, fade=(.004, .4)), -12); put('through', l1 + .05, clip('touch', cut=(.05, .45), fade=(.03, .3)), -18, .2)
     b0, up, full0, full1 = AT['birds']; B = [(b0 - .1, -40), (b0 + .4, -18), (up, -18), (full0, -14), (full1 + 1, -14), (40.9, -21), (46.6, -24), (52, -21), (61, -24), (69, -24), (70.5, -40)]
     bed('birds', 'birds', b0 - .1, 70.5, [(20, 58)], B, high=1800); put('birds', full1 + .2, clip('thrush', cut=(33.6, 34.5), fade=(.08, .2)), -15, -.5, 3); put('birds', 46.45, clip('thrush', cut=(62, 62.7), fade=(.08, .2)), -21, .5)
     for i in range(16):  # the white birds go up, one after the other: first one, then all, then far away
         t = up + .14 * i + .03 * (i % 3); put('wings', t, clip('wing', rate=.95 + .07 * (i % 4)), float(np.interp(t, [up, full0, full1, full1 + 1], [-24, -16, -16, -27])), -.6 + .4 * (i % 4), 2)
-    go, hit = AT['fisher']
+    go, hit = AT['fisher']; put('fisher', go - .02, clip('leaf', cut=(3, 3.45), fade=(.02, .35), high=900), -19, .3)  # the reed swings back
     for i in range(3): put('fisher', go + (hit - go) * i / 3, clip('wing', rate=1.5 + .12 * i, high=700), -15 + i, .25 - .08 * i)
-    put('fisher', hit, clip('dive', cut=(.09, 1.7), fade=(.002, .7), high=350), -7, 0.); put('fisher', hit + .45, clip('drop3', fade=(.002, .3)), -15, .2)
-    h0, near, h1 = AT['hand']; H = [(h0, -20), (h0 + .4, -15), (near, -11), (h1 - .5, -13), (h1 + .4, -34)]
-    bed('hand', 'hand', h0, h1 + .4, [(16.2, 19.2), (12.0, 14.4), (21.4, 24.4)], H, -.15, 1.5)
+    put('fisher', hit, struck('dive', cut=(.09, 1.7), fade=(.002, .7), high=350), -7, 0.); put('fisher', hit + .45, struck('drop3', fade=(.002, .3)), -15, .2)
+    h0, h1, *drops = AT['hand']; H = [(h0 - .1, -20), (h0 + .15, -15), (h1 - .4, -10), (h1, -13), (h1 + .35, -36)]
+    bed('hand', 'hand', h0 - .1, h1 + .4, [(16.2, 19.2), (12.0, 14.4), (21.4, 24.4)], H, -.15, 1.5)
+    for i, t in enumerate(drops): put('hand', t, struck(('drop', 'drop3', 'drop2')[i], rate=(1.1, 1.25, 1.)[i], fade=(.002, .3)), -9 - 2 * i, -.2 + .15 * i, 2)  # from her fingers
     return out, parts
 
 
