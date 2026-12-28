@@ -110,3 +110,14 @@ test('you fell beside him, beat the other one of the pack yourself later, and on
   const p = G.of('b'), h = p.near.find(q => q.id === b.hunt); Object.assign(h.held.r, { result: 'lose', struck: [Y] }); h.claims[Y] = A.hunt; h.dead = [Y]; p.gone.push(Y); felled(p, 'next', G.now + 200000, 1800, [Y]); felled(G.of('a'), A.hunt, b.open.at, 3600, [X, Y]); G.now += 300000; // the next fight, in which Y fell and was paid; then his win
   const o = await G.run('b', 'huntEnd', { hunt: b.hunt, ask: true }); assert.deepEqual(o.fallen.map(q => q.id), [X]); assert.ok(p.gone.includes(Y) || G.of('b').gone.includes(Y)); G.a.close(); G.b.close();
 });
+test('three at one animal: a fells it, b and c struck it and are paid once each by their own level, also when c only heard it from b, in whatever order the three come in', async () => {
+  for (const order of ['abc', 'acb', 'bac', 'bca', 'cab', 'cba']) for (const from of ['a', 'b']) {
+    const G = await world({ a: 40, b: 12, c: 14 }), at = spot(G.now), id = at.list[0].id, T = {}, D = {}; for (const k of 'abc') T[k] = await ask(G, k, at); for (const k of 'abc') D[k] = begin(G, k, T[k], at);
+    for (const k of 'bc') { strike(D[k], () => D[k].struck.has(id)); assert.ok(D[k].struck.has(id)); assert.equal(D[k].F.result, null); } assert.equal(strike(D.a), 'win'); D.b.heard(0, id, T.a.hunt); D.b.step({}); D.c.heard(0, id, T[from].hunt); D.c.step({}); G.now += 60000;
+    const xp = Object.fromEntries([...'abc'].map(k => [k, G.of(k).hero.xp + G.of(k).hero.level * 1e6])), sum = k => G.of(k).hero.xp + G.of(k).hero.level * 1e6;
+    for (const k of order) await G.run(k, 'huntEnd', { hunt: D[k].hunt, open: D[k].open, ...(Object.keys(D[k].claims).length && { together: D[k].claims }), tape: D[k].tape() });
+    for (let i = 0; i < 3; i++) for (const k of 'cb') { G.now += 1500; await G.run(k, 'huntEnd', { hunt: D[k].hunt, ask: true }); }
+    const say = `${order}, c heard it from ${from}: `; for (const k of 'abc') { assert.ok(sum(k) > xp[k], say + k + ' is paid ' + JSON.stringify(G.of(k).near.find(q => q.id === D[k].hunt))); assert.ok(G.of(k).gone.includes(id), say + k); assert.equal(G.of(k).hero.wins, 10, say + k + ' once'); }
+    const was = [...'abc'].map(k => purse(G.of(k))); for (const k of 'abc') { await G.run(k, 'hello'); await G.run(k, 'huntEnd', { hunt: D[k].hunt, ask: true }); } assert.deepEqual([...'abc'].map(k => purse(G.of(k))), was, say + 'never twice'); for (const k of 'abc') G[k].close();
+  }
+});
