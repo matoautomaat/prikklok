@@ -2,6 +2,7 @@
 // Skerrok, asleep. The fight itself is combat/ (lair.js, integration.js); it borrows the body from here through `lair`, the same way as at Bellwater Reach.
 // Kept in save.told: sk.prints, sk.breath (heard and seen once).
 import { AGAIN } from '../combat/lair.js'; // seconds until a beaten one is there again
+import { restOf } from '../combat/giant_rest.js';
 import { DEN, PRINTS } from '../places/skerry.js';
 import { build } from './skerry/build.js';
 import { press } from './skerry/rim.js';
@@ -23,7 +24,7 @@ export function createSkerry(X) {
   const turtle = carrier(w), north = createNorthSea({ C, w }), tide = createTide(X); // the turtle lighter on a weak phone
   const L = build({ C, w }), sands = createBeach(X), play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.('check', o)), at = (vol, reach = 40) => ({ vol, at: [DEN.x, 1.5, DEN.z], reach });
   const hear = createHear(X, () => state === 'sleep' && !fighting && away <= T); let pier = true, rim = null; // the rim of the great turtle, pressed down as soon as it is there
-  let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = 0, state = 'sleep', next = 0, F = null, crew = [], call = null, breath = 2;
+  let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = restOf(ID, store?.now?.() ?? Date.now()), state = 'sleep', next = 0, F = null, crew = [], call = null, breath = 2;
   const lay = () => S.place(DEN.x, DEN.y, DEN.z, g.yaw);
   let plain = null;
   function beast(dt) {
