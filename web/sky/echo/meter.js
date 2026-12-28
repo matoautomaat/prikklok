@@ -15,7 +15,7 @@ export function createMeter({ about = () => ({}) } = {}) {
   return {
     frame(dt, what = '', calm = 0) {
       if (!(dt > 0) || dt >= 5) return; // longer: the page was away
-      T.n++; T.sum += dt; if (calm) T.calm += dt; if (dt > (calm ? 0.051 : 0.034)) T.late++; if (dt > T.long) { T.long = dt; T.at = String(what).slice(0, 24); }
+      T.n++; T.sum += dt; if (calm) T.calm += dt; if (dt > (calm === 3 ? 0.1 : calm ? 0.051 : 0.034)) T.late++; if (dt > T.long) { T.long = dt; T.at = String(what).slice(0, 24); }
       T.sec += dt; T.inSec++; if (T.sec >= 1) { const f = T.inSec / T.sec; if (!calm && T.n > 60 && (!T.low || f < T.low)) T.low = f; T.sec = T.inSec = 0; }
     },
     work(ms) { if (ms >= 0 && ms < 5000) T.work += ms; }, // how long our own script took for that picture: a lot = the phone calculates too much, little and still slow = it draws too much

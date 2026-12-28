@@ -17,6 +17,11 @@ test('warm is not busy: only a phone that takes longer for the same sum goes coo
   ms = 2; run(1); assert.deepEqual(told, []); run(SURE); assert.deepEqual(told, [true]); assert.ok(H.level > 160); may = false; ms = 1; run(OVER + 3); assert.deepEqual(told, [true], 'not in a fight'); may = true; run(1); assert.deepEqual(told, [true, false]);
   for (let i = 0; i < 20; i++) { ms = i % 2 ? 1.5 : 1; run(1); } assert.ok(told.length <= 2, 'to and fro is no reason to flutter: ' + told);
 });
+test('reading with the battery saver on: half the pictures, as sharp as before, and a finger brings them back', async () => {
+  const { createPace, frameMode } = await import('../../web/sky/device.js'); assert.equal(frameMode(true, 'book', false, 0, 0, 9), 3); assert.equal(frameMode(true, 'book', false, 0, 0, 1), 2); assert.equal(frameMode(true, 'book', true, 0, 0, 9), 2, 'a spell is being shown'); assert.equal(frameMode(true, 'play', false, 9, 0, 9), 2); assert.equal(frameMode(false, 'book', false, 0, 0, 9), 1);
+  for (const hz of [60, 120]) { const steps = [], pace = createPace({ sharp: v => steps.push(v), lower: () => false }); let t = 1000, last = t; const run = s => { let n = 0; for (const end = t + s * 1000; t < end;) { t += 1000 / hz; if (pace.turn(t)) { pace.frame((t - last) / 1000); last = t; n++; } } return n / s; };
+    run(4); pace.calm(2); assert.ok(Math.abs(run(20) - 30) < 1); const sharp = steps.at(-1), many = steps.length; pace.calm(3); assert.ok(Math.abs(run(40) - 15) < 1); pace.calm(2); assert.ok(Math.abs(run(5) - 30) < 1); assert.equal(steps.at(-1), sharp); assert.equal(steps.length, many, 'the sharpness was left alone'); }
+});
 test('the report tells hot from busy: two numbers more, nothing about who plays', async () => {
   const { speedOf } = await import('../../supabase/functions/echo/server.js'); assert.deepEqual(JSON.parse(speedOf({ heat: 163, cool: 1, name: 'Somebody' })), { heat: 163, cool: 1 });
 });
