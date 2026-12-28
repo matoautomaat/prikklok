@@ -5,6 +5,7 @@
 //   bar       cuts alone fill it slowly, those three fill it fast
 //   half way  once, at half its life, a wild animal changes: wild, tired or sly (MOOD)
 // Nobody has to dodge to win. No clock and no chance of its own: the same calls replay on the server.
+import { HERD3, shelled } from './rt_slagherd.js'; // HIS HERD
 import { Math } from './rt_exact.js';
 import { DT, emit } from './rt_space.js';
 import { KEEN, forceOn } from './rt_keen.js';
@@ -24,6 +25,7 @@ export const armoured = e => { const q = e.cue; return wild(e) && !!e.string && 
 
 // Asked by hit() for every blow. kind: 'answer' | 'open' | 'armour' | ''. k: how hard it lands. bar: how much of its weight counts.
 export function worthNow(F, e, { secondary, answer, combo }, strong, boots) {
+  if (e.summoned && shelled(F, e)) return { kind: 'armour', k: HERD3.shell, bar: ARMOUR.force, plus: 0 }; // HIS HERD
   if (secondary) return { kind: '', k: 1, bar: 1, plus: 0 };
   if (answer && !F.hero.hasty) return { kind: 'answer', k: Math.min(ANSWERED.power, ANSWERED.most / boots), bar: 1, plus: ANSWERED.force };
   if (openNow(e)) return { kind: 'open', k: OPENING.power, bar: OPENING.force, plus: 0 };
@@ -44,7 +46,7 @@ export function dodged(F) {
 // How hard a wild animal hits you, on top of what stands in rt_threats.js. Soft for who begins; harder when it is of a higher level than you.
 const FULL = [4, 8], MORE = 1.08, ABOVE = .05, TOP = 8;
 // HARDER (the owner, 25-12: "way too easy"): from level 8 to 32 a wild animal comes to hit so much harder, and the giants too. Lantern Deep has its own measure (depths.js). EASIER (the owner, 27-12: "a bit too hard"): half of that for wild animals, less for each level above you, and one blow takes at most .42 to .5 of your life (KEEN.blow).
-export const HARDER = { from: 8, to: 32, wild: .45, pack: .5, giant: { nian: [.4, 2.15, 9], krakel: [1.2, 2, 2.75], diepbek: [1.2, 2.5, 3.4], donderwiek: [.3, 1.7, 4.6], holle: [1.6, 3.1, 4.15], bellhart: [1.6, 2.22, 2.32], plough: [1.1, 1.44, 1.62], empress: [3.6, 5.8, 6.8], ashyoke: [.35, 2.45, 6.7], croaker: [.9, 5.4, 9.4], skerrok: [2.1, 4.4, 4.85] } };
+export const HARDER = { from: 8, to: 32, wild: .45, pack: .5, giant: { nian: [.4, 2.15, 9], krakel: [1.2, 2, 2.75], diepbek: [1.2, 2.5, 3.4], donderwiek: [.3, 1.7, 4.6], holle: [1.6, 3.1, 4.15], bellhart: [1.6, 2.22, 2.32], plough: [1.1, 1.44, 1.62], empress: [3.6, 5.8, 6.8], ashyoke: [.35, 2.45, 4], croaker: [.9, 5.4, 9.4], skerrok: [2.1, 4.4, 4.85] } };
 // One blow of these giants never takes a greater share of your life than this, whatever you wear: the fight is lost by many mistakes, not by one.
 export const MOST = { nian: .34, donderwiek: .34, ashyoke: .34, croaker: .34, skerrok: .34, bellhart: .35, diepbek: .41, holle: .41, empress: .355 };
 // STORY FORM (echo/rules/story_form.js: who still needs the key of the snow story meets him and his guards two levels above the own level). One number for each act:
@@ -56,22 +58,22 @@ export const mostBy = (F, e) => e.life === undefined && MOST[e.boss] ? (e.story 
 const SMALL = { krakel: .55, diepbek: .55, holle: .6 }; // MOUNTAIN
 export const LORDS = { knell: 1.22, ozmarel: .87, vhorrak: .53, vesper: .82 }; // in the open, without the gifts of a run, as hard as the other giants (measured with one and the same clumsy player)
 // The yards of the demon castle, by level: [level, so many times the life of a small one, of a big one, so many times as hard]. Between two of them it goes evenly. Not for who a lord calls.
-export const YARD = { at: [[9, 30, 4, 9.5], [13, 26, 5, 11], [17, 20, 6.4, 9.8], [19, 17, 5, 6.5], [21, 18, 5.2, 7.4], [24, 18, 5, 8], [26, 16, 4.5, 7], [28, 15, 4.5, 7], [31, 13, 4.5, 7], [35, 10, 5, 8.4], [39, 9, 6.5, 9], [45, 8, 4, 4]], most: .35, plain: 2, least: .09 }; // most: one blow of a yard never takes a greater share of your life
+export const YARD = { at: [[9, 33, 4, 22], [13, 27, 5, 26], [17, 22, 8, 25], [19, 19, 8, 17], [21, 19, 6, 18], [24, 20, 5.6, 19], [26, 19, 5.5, 18], [28, 19, 5.5, 19], [31, 14, 4.7, 17], [35, 8.5, 4.8, 18], [39, 9, 6.5, 22], [45, 8, 4, 10]], most: .55, plain: .042, called: .19, least: .09 }; // most: one blow of a yard never takes a greater share of your life. plain, called: a normal attack nobody can dodge counts for so much in a yard, and of who a lord calls
 export function yardOf(level) {
   const l = YARD.at, n = Math.max(1, l.findIndex(q => level <= q[0])), i = level > l.at(-1)[0] ? l.length - 1 : n, a = l[i - 1], b = l[i], k = Math.max(0, Math.min(1, (level - a[0]) / (b[0] - a[0])));
   return { small: a[1] + (b[1] - a[1]) * k, big: a[2] + (b[2] - a[2]) * k, hard: a[3] + (b[3] - a[3]) * k };
 }
-const UNSEEN = ['thrust', 'claw', 'stab'], plain = e => UNSEEN.includes(e.blow?.id); // the blows without a mark (rt_castle.js): nobody can see them coming, so they never hurt much
+const plain = e => !!e.blow?.plain; // the blows without a mark (BLOWS in rt_demons.js): nobody can dodge them, so one never takes much
 const inYard = (F, e) => e.demon && F.horde?.keep && !F.horde.boss;
 export function weightOf(F, e) {
-  if (e.demon) return F.horde?.keep ? theirs(F, e) * (inYard(F, e) ? (plain(e) ? YARD.plain : yardOf(F.horde.level).hard) : LORDS[e.species] || 1) : 1; // WICKS; in the open castle your level counts
+  if (e.demon) return F.horde?.keep ? theirs(F, e) * (inYard(F, e) ? yardOf(F.horde.level).hard : LORDS[e.species] || 1) * (plain(e) ? (inYard(F, e) ? YARD.plain : YARD.called) : 1) : 1; // WICKS; in the open castle your level counts
   const deep = e.life !== undefined; // a room of Lantern Deep
   if (e.boss && !deep) { const k = HARDER.giant[e.boss] || 1; return (Array.isArray(k) ? k[e.phase - 1] : k) * theirs(F, e) * (e.story ? SOFTER.blow[e.phase - 1] : 1); } // PERIL: one number, or one for each act: the first teaches
   if (e.boss) return SMALL[e.boss] || 1; // MOUNTAIN
   if (!wild(e)) return 1;
   const l = Math.max(0, Math.min(1, (e.level - FULL[0]) / (FULL[1] - FULL[0])));
   const far = deep ? 0 : HARDER.wild * (e.pack ? HARDER.pack : 1) * Math.max(0, Math.min(1, (e.level - HARDER.from) / (HARDER.to - HARDER.from)));
-  return (1 + (MORE - 1) * l + far) * (1 + ABOVE * l * Math.max(0, Math.min(TOP, e.level - F.stats.level))) * forceOn(F, e) * (deep ? 1 : KEEN.mild(e, F.stats.level)) * theirs(F, e) * (e.story ? SOFTER.guards.blow : 1); // KEEN, GAP
+  return (1 + (MORE - 1) * l + far) * (1 + ABOVE * l * Math.max(0, Math.min(TOP, e.level - F.stats.level))) * forceOn(F, e) * (deep ? 1 : KEEN.mild(e, F.stats.level)) * theirs(F, e) * (e.story ? SOFTER.guards.blow : 1) * (e.slag && !e.story ? HERD3.blow : 1); // KEEN, GAP, HIS HERD
 }
 
 // A heavy blow that reaches you breaks your row of cuts: the strong third one starts again from the first. Quick blows do not.

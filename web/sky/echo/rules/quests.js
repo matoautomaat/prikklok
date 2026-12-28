@@ -12,21 +12,22 @@ export const FAR_BELOW = 6, PLAIN = 300; // levels under a foe: then we say how 
 export const plain = s => s.e === 2 || s.e === 1 && s.el <= FOLLOW - PLAIN; // she remembers more now, or she went ahead
 const snow = c => fresh(c.s.tales?.snow, c.now), FOE = 43, foe = c => standsAt('ashyoke', FOE, { hero: { level: c.level }, tales: c.s.tales }, c.now); // STORY FORM: how strong he is for you now
 
-export const HOME = 'sk_rime'; // the Rime Flats, as the land calls them (places/skerry.js)
+export const HOME = 'sk_snow'; // the snowy shore round the palace of ice, as the land calls it (places/skerry_plan.js)
 export const QUESTS = [{
   id: 'snow', sign: 'snow', title: ['A princess is lost', '走失的公主'],
   cards: { begin: ['A princess is lost', '有位公主不见了'], free: ['The princess is free', '公主自由了'], end: ['Princess Eira is home', '霜澜公主回家了'] },
   live: c => !!c.s.started,
   read(c) {
-    const s = snow(c), up = isStanding(s, c.now), all = up || s.n > 0; // done once is done, also when the ice has gone back to the sea
-    const free = s.e > 0, key = free || s.key > 0, seen = key || c.told('sn.hint');
-    return { all, done: [seen, key, free, s.b > 0, s.e === 2 && c.areas.includes(HOME), false].map(q => all || q), moment: all ? 'end' : free ? 'free' : 'begin' };
+    const s = snow(c), up = isStanding(s, c.now), all = up; // when the ice has gone back to the sea she is in her cage again, and the story begins again (the owner, 27-12)
+    const free = s.e > 0, key = free || s.key > 0, seen = key || c.told(s.n ? `sn.${s.n}.hint` : 'sn.hint') /* every round its own */;
+    return { all, done: [seen, key, free, s.b > 0, s.b > 0 && (s.e === 1 || s.e === 2 && s.b === 2) /* beside you, or both at home */, s.e === 2 && c.areas.includes(HOME), false].map(q => all || q), moment: all ? 'end' : free ? 'free' : 'begin' };
   },
   steps: [
-    { id: 'seek', text: ['Search the Giants\' Mountain', '去巨兽山找找'], sub: c => (c.level < foe(c) - FAR_BELOW ? [`Somebody hums there, high above a bull. Strong foe: level ${foe(c)}. Friends can help.`, `牛将的头顶上，有人在哼歌。强敌：${foe(c)}级，可以叫朋友帮忙。`] : ['Somebody hums there, high above a bull.', '牛将的头顶上，高高的地方，有人在哼歌。']) },
-    { id: 'foe', text: ['Defeat Warlord Ashyoke and take his key', '打败烬轭牛将，拿到他的钥匙'], sub: c => (c.level < foe(c) - FAR_BELOW ? [`Strong foe: level ${foe(c)}. Friends can help.`, `强敌：${foe(c)}级。可以叫朋友帮忙。`] : c.s.giants?.ashyoke?.n ? ['You beat him before. Now he has the key: once more.', '你打败过他。现在钥匙在他手里，再来一次吧。'] : null) },
+    { id: 'seek', text: ['Search the Giants\' Mountain', '去巨兽山找找'], sub: c => (c.level < foe(c) - FAR_BELOW ? [`Somebody hums there, high above a bull, far behind the Horned Gate. Strong foe: level ${foe(c)}. Friends can help.`, `牛角关后面很远的地方，牛肉面的头顶上，有人在哼歌。强敌：${foe(c)}级，可以叫朋友帮忙。`] : ['Somebody hums there, high above a bull, far behind the Horned Gate.', '牛角关后面很远的地方，牛肉面的头顶上，有人在哼歌。']) },
+    { id: 'foe', text: ['Defeat 牛肉面 and take his key', '打败牛肉面，拿到他的钥匙'], sub: c => (c.level < foe(c) - FAR_BELOW ? [`Strong foe: level ${foe(c)}. Friends can help.`, `强敌：${foe(c)}级。可以叫朋友帮忙。`] : c.s.giants?.ashyoke?.n ? ['You beat him before. Now he has the key: once more.', '你打败过他。现在钥匙在他手里，再来一次吧。'] : null) },
     { id: 'cage', text: ['Open the cage', '打开笼子'], sub: () => ['Jump up over the old shields.', '踩着旧盾牌跳上去。'] },
-    { id: 'pal', text: ['Find her little friend', '寻找她的小伙伴'], sub: () => ['He is lost somewhere in the Whispering Woods of the Home Isle.', '他在家园岛的低语林里走丢了。'] },
+    { id: 'pal', text: ['Play her song on the singing stones', '在会唱歌的石头上弹出她的歌'], sub: () => ['Her little friend is lost in the Whispering Woods of the Home Isle. The frost flowers lead to the stones.', '她的小伙伴在家园岛的低语林里走丢了。跟着霜花，就能找到那些石头。'] },
+    { id: 'meet', text: ['Follow Tuantuan to the princess', '跟着团团去找公主'], sub: () => ['She waits by the sea, where the sand turns white.', '她在海边等着，在沙子变成白雪的地方。'] },
     { id: 'home', text: ['Find the princess\'s home', '找到公主的家'], sub: c => (plain(snow(c)) ? ['Black stones stand along her shore, and nets hang to dry. Try Ebbstone Coast.', '她家的岸边立着黑石头，晒着渔网。去退潮石岸看看吧。'] : ['Discover it yourself. "By the sea, where the sand turns white."', '自己去发现吧。“在海边，沙子变成白雪的地方。”']) },
     { id: 'song', text: ['Let her sing', '听她唱歌'], sub: () => ['Go to her, where the snow meets the sea.', '去雪与海相遇的地方找她。'] },
   ],

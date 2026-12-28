@@ -21,6 +21,7 @@ import { bytes, picture as fetchPicture, once, sheet, squeeze } from './fetch.js
 import { createStars, moonSun, RIVER } from './stars.js';
 
 const { Color, Vector2, Vector3, Vector4 } = THREE, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
+let added = 0; { const O = THREE.Object3D.prototype, add = O.add; O.add = function (...l) { added++; return add.apply(this, l); }; } // counts whatever is put anywhere in a world: meet() below
 const mod = (a, b) => ((a % b) + b) % b, dice = a => () => (a = (a * 16807) % 2147483647) / 2147483647; // the same row of chances every time
 const here = p => new URL(p, import.meta.url).href, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 
@@ -79,6 +80,18 @@ const AREA = {
   // the Demon Castle: always a red evening, dark above, burning low
   demon: { sun: '#FFC2A4', pow: 0.90, shade: '#66609E', deep: 0.66, up: '#8A6E9C', down: '#8A4A4A', rim: '#FF9A62', top: '#0C0514', mid: '#380F20', low: '#B03A1C', fog: '#4E1A22', glow: '#F0682C', near: 34, far: 330, cl: '#8C3A30', cm: '#4C1A2A', cs: '#160818', ce: '#F08A48', sl: '#7A3026', ss: '#260C20', rays: 0.5, stars: 0.15, lamp: 1.2, disc: 0.5, wind: 0.8, night: 0.75, dark: 0.2, dim: 0.2 },
 };
+// the regions of the great Ebbstone Coast: each a light of the open world with a turn of its own
+Object.assign(AREA, {
+  daybreak: { sun: '#FFD9AE', pow: 1.02, shade: '#6E7EC4', deep: 0.66, up: '#9DB4EC', down: '#8D94A2', rim: '#FFE6C4', top: '#2B4A93', mid: '#7F9BD2', low: '#F7D3BE', fog: '#A9B6D6', glow: '#FFD9B0', near: 45, far: 520, cl: '#FFE9DA', cm: '#C4B8D6', cs: '#6F78B0', ce: '#FFE2C2', sl: '#F0D6D2', ss: '#8E98C6', rays: 0.8, stars: 0.12, lamp: 1.1, disc: 0.5, wind: 1, night: 0.2 },
+  hollow: { sun: '#FFE8CC', pow: .72, shade: '#8C9CC8', deep: .8, up: '#B6C4E2', down: '#98A4AC', rim: '#FFF2DE', top: '#8FA2C6', mid: '#B4C2DA', low: '#D9DCE8', fog: '#BCC7DC', glow: '#FFE9CC', near: 3, far: 62, cl: '#F2EEF2', cm: '#CDD2E2', cs: '#94A0C2', ce: '#FFF0DC', sl: '#E6E4EC', ss: '#AEB8D2', rays: .5, stars: 0, lamp: 1.3, disc: .2, wind: .3, night: .2 }, // the bottom of the fog, on the young turtle's back
+  salt: { ...AREA.clear, sun: '#FFEFC4', top: '#4C96D4', mid: '#94CBE8', low: '#FBEFD2', fog: '#E6E6D2', near: 30, far: 430, rays: 0.8 },
+  dune: { ...AREA.clear, sun: '#FFE3A8', pow: 1.2, down: '#DDBB7C', shade: '#A48FC0', top: '#3E8FC8', mid: '#8FCBDC', low: '#FFE9BE', fog: '#F1DDB6', glow: '#FFE6AE', near: 26, far: 400, wind: 1.25 },
+  pine: { ...AREA.mist, sun: '#F6F0D2', pow: 1.06, down: '#6F8E64', shade: '#6F88B4', top: '#4E86A6', mid: '#93BCC4', low: '#D8E6D4', fog: '#B4CDC2', near: 12, far: 230, rays: 1.45 },
+  snow: { ...AREA.windy, sun: '#FFF8EE', pow: 1.08, down: '#DCE6F2', shade: '#8FA4DC', up: '#BCD2F6', top: '#5B95D2', mid: '#A9CDEA', low: '#EEF3FA', fog: '#DCE7F4', near: 22, far: 330, wind: 0.9 },
+  rime: { ...AREA.windy, sun: '#FFF1E2', pow: 1.08, down: '#C6DAE6', shade: '#8398D6', up: '#B4D0F4', top: '#3F7FC4', mid: '#96C0E2', low: '#F6E6E6', fog: '#D2E0F0', near: 30, far: 420, wind: 1.3 },
+  basalt: { ...AREA.windy, sun: '#EFEAE0', pow: 1.02, down: '#7E8486', shade: '#7484B8', top: '#3C6796', mid: '#7F9FBE', low: '#CBD3D6', fog: '#A3B3C4', near: 18, far: 300, cl: '#EEF1F4', cm: '#B4C0D0', cs: '#6E7E9E', wind: 1.4 },
+  heath: { ...AREA.clear, sun: '#FFEBD2', down: '#B39AB2', top: '#3D7CCB', mid: '#8AB8EA', low: '#F6E0E4', fog: '#DAD6EA', near: 50, far: 720, wind: 1.25 },
+});
 // ... of the hours of a day, 0..1 (rules/clock.js): morning till 0.29, noon till 0.54, dusk till 0.75, then night. In the morning the light is long and
 // fresh, at noon it stands high. At dusk the colours go: first gold, then red, then the blue hour with the first star, and then it is really dark ...
 const NIGHT = { sun: '#93AAEA', pow: 0.36, shade: '#1D2857', deep: 0.66, up: '#28386F', down: '#151E2E', rim: '#9AB2F2', top: '#02040C', mid: '#071028', low: '#1A2A54', fog: '#0D1734', glow: '#3E538A', near: 26, far: 470, cl: '#3A4972', cm: '#1A2546', cs: '#0A1026', ce: '#7C92C8', sl: '#3D5180', ss: '#101B3A', rays: 0.25, stars: 1, moon: 1, lamp: 1.25, disc: 0, dark: 1 };
@@ -105,10 +118,10 @@ const WEATHER = {
 };
 // how much an area keeps its own light: by day, at night
 const BYKEY = { camp: 'morning', meadow: 'clear', grove: 'dusk', falls: 'mist', ember: 'golden', crags: 'windy', moon: 'moon' };
-const OWN = { morning: [0.55, 0.15], clear: [0.30, 0.08], dusk: [0.80, 0.62], mist: [0.60, 0.25], golden: [0.76, 0.34], windy: [0.55, 0.25], moon: [0.94, 0.70], high: [0.45, 0.2], haunted: [0.97, 0.9], evening: [0.95, 0.72], storm: [0.95, 0.82], cave: [1, 1], demon: [0.97, 0.94] };
+const OWN = { daybreak: [0.80, 0.5], hollow: [0.85, 0.6], morning: [0.55, 0.15], clear: [0.30, 0.08], dusk: [0.80, 0.62], mist: [0.60, 0.25], golden: [0.76, 0.34], windy: [0.55, 0.25], moon: [0.94, 0.70], high: [0.45, 0.2], haunted: [0.97, 0.9], evening: [0.95, 0.72], storm: [0.95, 0.82], cave: [1, 1], demon: [0.97, 0.94], salt: [0.6, 0.2], dune: [0.75, 0.25], pine: [0.75, 0.35], snow: [0.75, 0.35], rime: [0.7, 0.3], basalt: [0.78, 0.35], heath: [0.6, 0.2] };
 // what is in the air of an area: fireflies, petals, seeds, steam, dust of crystal, ink. [by day, at night]
 const AIR = ['fire', 'petal', 'seed', 'steam', 'dust', 'ink'];
-const INAIR = { morning: [[0, 0.7, 0.3, 0, 0, 0], [0.5, 0.2, 0.1, 0, 0, 0]], clear: [[0, 0.5, 0.9, 0, 0, 0], [0.8, 0.1, 0.4, 0, 0, 0]], dusk: [[1, 0.1, 0.25, 0, 0.1, 0], [1, 0.1, 0.2, 0, 0.1, 0]], mist: [[0, 0.3, 0.3, 0.45, 0.15, 0], [0.5, 0.1, 0.1, 0.5, 0.2, 0]], golden: [[0, 0.9, 0.3, 0.35, 0, 0], [0.4, 0.5, 0, 0.3, 0, 0]], windy: [[0, 0.25, 0.35, 0, 0.8, 0], [0, 0.1, 0.1, 0, 1, 0]], moon: [[0.15, 0, 0.1, 0.25, 0.4, 0.9], [0.2, 0, 0.1, 0.25, 0.45, 1]], high: [[0, 0.4, 0.5, 0, 0.3, 0], [0.3, 0.1, 0.2, 0, 0.4, 0]], haunted: [[0.35, 0, 0.1, 0.5, 0.1, 0.35], [0.35, 0, 0.1, 0.5, 0.1, 0.35]], evening: [[0.7, 0.3, 0.1, 0, 0.1, 0], [0.8, 0.2, 0.1, 0, 0.1, 0]], storm: [[0, 0, 0, 0.35, 0.8, 0], [0, 0, 0, 0.35, 0.8, 0.1]], cave: [[0.5, 0, 0, 0.12, 0, 0], [0.5, 0, 0, 0.12, 0, 0]], demon: [[0.5, 0, 0, 0.2, 0.2, 0.1], [0.5, 0, 0, 0.2, 0.2, 0.1]] };
+const INAIR = { hollow: [[0, 0.1, 0.1, 0.5, 0.1, 0], [0.2, 0.1, 0, 0.5, 0.1, 0]], daybreak: [[0, 0.7, 0.3, 0, 0, 0], [0.5, 0.2, 0.1, 0, 0, 0]], morning: [[0, 0.7, 0.3, 0, 0, 0], [0.5, 0.2, 0.1, 0, 0, 0]], clear: [[0, 0.5, 0.9, 0, 0, 0], [0.8, 0.1, 0.4, 0, 0, 0]], dusk: [[1, 0.1, 0.25, 0, 0.1, 0], [1, 0.1, 0.2, 0, 0.1, 0]], mist: [[0, 0.3, 0.3, 0.45, 0.15, 0], [0.5, 0.1, 0.1, 0.5, 0.2, 0]], golden: [[0, 0.9, 0.3, 0.35, 0, 0], [0.4, 0.5, 0, 0.3, 0, 0]], windy: [[0, 0.25, 0.35, 0, 0.8, 0], [0, 0.1, 0.1, 0, 1, 0]], moon: [[0.15, 0, 0.1, 0.25, 0.4, 0.9], [0.2, 0, 0.1, 0.25, 0.45, 1]], high: [[0, 0.4, 0.5, 0, 0.3, 0], [0.3, 0.1, 0.2, 0, 0.4, 0]], haunted: [[0.35, 0, 0.1, 0.5, 0.1, 0.35], [0.35, 0, 0.1, 0.5, 0.1, 0.35]], evening: [[0.7, 0.3, 0.1, 0, 0.1, 0], [0.8, 0.2, 0.1, 0, 0.1, 0]], storm: [[0, 0, 0, 0.35, 0.8, 0], [0, 0, 0, 0.35, 0.8, 0.1]], cave: [[0.5, 0, 0, 0.12, 0, 0], [0.5, 0, 0, 0.12, 0, 0]], demon: [[0.5, 0, 0, 0.2, 0.2, 0.1], [0.5, 0, 0, 0.2, 0.2, 0.1]], salt: [[0, 0.1, 1, 0, 0, 0], [0.8, 0, 0.4, 0, 0, 0]], dune: [[0, 0, 0.3, 0, 0.35, 0], [0.1, 0, 0.1, 0, 0.2, 0]], pine: [[0.2, 0, 0.7, 0.1, 0, 0], [1, 0, 0.3, 0.1, 0, 0]], snow: [[0, 0, 0, 0, 0.6, 0], [0, 0, 0, 0, 0.9, 0]], rime: [[0, 0, 0, 0.2, 1, 0], [0, 0, 0, 0.2, 1, 0]], basalt: [[0, 0, 0, 0.35, 0.1, 0], [0.1, 0, 0, 0.4, 0.1, 0]], heath: [[0, 0.8, 0.8, 0, 0, 0], [0.7, 0.2, 0.3, 0, 0, 0]] };
 const PLUS = { stars: 0, expo: 1, moon: 0, disc: 1, wind: 1, dark: 0, dim: 1 }; // what a light does not say. dim: how much of the night comes to an area that has its own light
 const HUES = ['sun', 'shade', 'up', 'down', 'rim', 'top', 'mid', 'low', 'fog', 'glow', 'cl', 'cm', 'cs', 'ce', 'sl', 'ss'];
 for (const m of new Set([...MOODS, ...Object.values(AREA), ...HOURS.map(h => h[1]), ...Object.values(WEATHER)])) { for (const k of HUES) m[k] = new Color(m[k]); for (const k in PLUS) m[k] ??= PLUS[k]; m.az ??= 0; m.el ??= 30; m.li ??= 36; m.lamp ??= 0.26 + 0.9 * (m.stars || 0); }
@@ -300,6 +313,12 @@ const FRAG = `
 // One material class for everything: three's simplest lit material, with its light replaced by ours. So maps, vertex
 // and instance colours, bones and shadows keep working, and a clone stays what it was.
 let shared = null; // the uniforms of the look that is running
+// which paints were really drawn, and on which kinds of mesh: only then the card has done all its work for them. One ear for each renderer, whatever land it shows
+const inked = new WeakMap(), heard = new WeakSet();
+function hear(renderer, kind) {
+  const draw = renderer.renderBufferDirect; if (!draw || heard.has(renderer)) return; heard.add(renderer);
+  renderer.renderBufferDirect = function (c, scene, g, m, o, group) { draw.call(this, c, scene, g, m, o, group); if (g.drawRange.count === 0 || o.count === 0 || g.instanceCount === 0) return; const was = inked.get(m) || 0, k = kind(o); if (!(was & k)) inked.set(m, was | k); };
+}
 class Toon extends THREE.MeshLambertMaterial {
   constructor(o = {}) {
     super(); this.sk = null; if (o.kind || o.map || o.color) this.setKind(o);
@@ -315,16 +334,29 @@ class Toon extends THREE.MeshLambertMaterial {
   copy(m) {
     super.copy(m); const s = m.sk; if (s) { this.sk = { ...s, u: {} }; for (const k in s.u) { const v = s.u[k].value; this.sk.u[k] = { value: v.clone ? v.clone() : v }; } } return this;
   }
-  customProgramCacheKey() { const s = this.sk || {}; return `sk${s.cls || ''}${s.face ? 'f' : ''}${s.sway ? 's' : ''}${s.brush && !shared.low ? 'b' : ''}${shared.low ? 'l' : ''}`; }
+  customProgramCacheKey() { const s = this.sk || {}; return `sk${s.cls || ''}${s.face ? 'f' : ''}${s.sway ? 's' : ''}${s.brush && !shared.low ? 'b' : ''}${shared.low ? 'l' : ''}${s.mix ? 'm' : ''}`; }
   onBeforeCompile(p) {
-    const s = this.sk || this.setKind({}).sk, d = [s.cls && `SK_${s.cls}`, s.face && 'SK_FACE', s.sway && 'SK_SWAY', s.brush && !shared.low && 'SK_BRUSH', shared.low && 'SK_LOW'].filter(Boolean).map(x => `#define ${x}\n`).join('');
+    const s = this.sk || this.setKind({}).sk, d = [s.cls && `SK_${s.cls}`, s.face && 'SK_FACE', s.sway && 'SK_SWAY', s.brush && !shared.low && 'SK_BRUSH', shared.low && 'SK_LOW', s.mix && 'SK_MIX'].filter(Boolean).map(x => `#define ${x}\n`).join('');
     Object.assign(p.uniforms, shared.u, s.u);
     p.vertexShader = d + p.vertexShader.replace('#include <common>', `#include <common>\n${VERT_PARS}${s.face ? 'uniform vec3 skFwd;' : ''}`)
       .replace('#include <project_vertex>', `${VERT_SWAY}\n#include <project_vertex>\n${VERT_WORLD}`)
       .replace('#include <shadowmap_vertex>', `#if defined( SK_SKIN ) && defined( USE_SHADOWMAP )\n worldPosition.xyz += skSun * 0.30; // the hair does not throw ragged shadows on the skin\n#endif\n#include <shadowmap_vertex>`).replace('#include <fog_vertex>', '').replace('#include <fog_pars_vertex>', '');
     const f = p.fragmentShader, a = f.indexOf('#include <lights_lambert_fragment>'), b = f.indexOf('#include <premultiplied_alpha_fragment>');
     p.fragmentShader = d + f.slice(0, a).replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>\n${FRAG_PARS}`).replace('#include <fog_pars_fragment>', '') + FRAG + f.slice(b);
+    if (s.mix) { const N = `${MIX}`; // which paint: a number of every corner. The rest is the same, the numbers of the paint come from a short list
+      p.vertexShader = p.vertexShader.replace('#include <common>', `#include <common>\nattribute float paint; flat varying vec4 skP, skQ; flat varying vec3 skTint, skDi; uniform vec4 skPs[ ${N} ], skQs[ ${N} ]; uniform vec3 skTs[ ${N} ], skCs[ ${N} ];`).replace('#include <project_vertex>', '#include <project_vertex>\n{ int i = int( paint + 0.5 ); skP = skPs[ i ]; skQ = skQs[ i ]; skTint = skTs[ i ]; skDi = skCs[ i ]; }');
+      p.fragmentShader = p.fragmentShader.replace('uniform vec4 skP; uniform vec4 skQ; uniform vec3 skTint;', 'flat varying vec4 skP, skQ; flat varying vec3 skTint;').replace('uniform vec3 diffuse;', 'flat varying vec3 skDi;\n#define diffuse skDi').replace("alb *= mix( vec3( 1.0 ), mix( vec3( 0.93", "bt = mix( vec4( 0.5 ), bt, step( 0.001, skQ.y ) ); alb *= mix( vec3( 1.0 ), mix( vec3( 0.93"); }
   }
+}
+// SPEED: wood, stone, roof and cloth of one sheet of pictures are the same paint with a few other numbers (how it shines, how hard its shade is, its tint). So one stroke can draw them all.
+//   kin(m): a word that is the same for all paints that may go together, or null       mixed([m, m, ...]): that one paint; every corner says by `paint` which of the list it is (at most MIX)
+export const MIX = 16; const ALONE = new Set(['uuid', 'id', 'name', 'sk', 'color', 'userData', 'version', 'needsUpdate', '_listeners']), OPENS = /^sk[^|]*(\|home|\|hole1\|thin4\.6e?a)$/; // paints that open up round you, all in the same way: the loose things (world.js: holed) and the homes (habitat/shapes_a.js)
+export function kin(m) {
+  if (!m?.sk || m.sk.face || m.sk.sway || m.sk.mix) return null; let own = ''; if (Object.hasOwn(m, 'onBeforeCompile') || Object.hasOwn(m, 'customProgramCacheKey')) { own = m.customProgramCacheKey(); if (!OPENS.test(own)) return null; } const l = [m.sk.cls, own]; for (const k of Object.keys(m).sort()) { if (ALONE.has(k)) continue; const v = m[k]; if (v === null || v === undefined || typeof v === 'function') continue; l.push(k + (typeof v !== 'object' ? v : v.isTexture ? v.uuid : v.isColor ? v.getHexString() : v.isVector2 ? v.toArray().join() : Object.keys(v).length ? JSON.stringify(v) : '')); } return l.join('|');
+}
+export function mixed(list) {
+  const m = list[0].clone(), u = m.sk.u; for (const k of ['onBeforeCompile', 'customProgramCacheKey']) if (Object.hasOwn(list[0], k)) m[k] = list[0][k]; const all = f => { const l = []; for (let i = 0; i < MIX; i++) l.push(f(list[i] || list[0])); return { value: l }; }; m.name = 'mixed'; m.color.set('#ffffff'); m.sk.mix = list.length; m.sk.brush = list.some(q => q.sk.brush);
+  Object.assign(u, { skPs: all(q => q.sk.u.skP.value), skQs: all(q => q.sk.u.skQ.value), skTs: all(q => q.sk.u.skTint.value), skCs: all(q => q.color) }); return m; // the very numbers of the paints themselves: a lamp that is lit shines here too
 }
 
 // the coloured line round a shape: its back, a little larger, in a darker and richer tone of the surface itself
@@ -350,6 +382,10 @@ class Line extends THREE.MeshBasicMaterial {
       #include <opaque_fragment>`);
   }
 }
+// The triangles of a thing itself. Behind them in the same list its simpler forms may lie (echo/lighter.js), the same thing once more: who makes something out of a drawn shape
+// (gloves out of a hand, hair flat under a helmet) takes this list, or it wears itself several times
+const cut = new WeakMap();
+export function whole(g) { const I = g.index, n = g.userData?.lite?.full; if (!I || !(n > 0) || n >= I.count) return I; let q = cut.get(I); if (!q) cut.set(I, q = new THREE.BufferAttribute(I.array.slice(0, n), 1)); return q; }
 // one normal per place, so the line has no gaps at hard edges
 export function smoothNormals(g) {
   if (g.attributes.skN) return; const p = g.attributes.position, n = g.attributes.normal, m = new Map(), id = new Uint32Array(p.count), sum = [];
@@ -475,13 +511,15 @@ function createSky(U, base, tier, lean) {
   const bg = billow.geometry; for (const k of ['cA', 'cB', 'cC']) bg.attributes[k].setUsage(THREE.DynamicDrawUsage);
   // the lands far away (part(list): their groups): a cloud that comes before one bows down under it, so each stays in sight and seems to rest on the clouds.
   // They drift slowly: one in six is looked at again in every picture
+  // and the wide land you are on (own: C.turtle, only from size 1.5 on, a small one has none under it): what drifts under its shell keeps its head below it
+  let own = null; const beneath = (x, z, w) => { if (!own) return false; const c = Math.cos(own.yaw), s = Math.sin(own.yaw), a = x - own.x, b = z - own.z, m = w * 0.5 + 6; return Math.hypot((a * c - b * s) / (92 * own.size + m), (a * s + b * c) / (72 * own.size + m)) < 1; }, ROOF = -16;
   let lands = [], tick = 0; const WIDE = 105, UNDER = 30; // half a turtle with some air, and from its middle down to where the clouds begin, m
-  const bow = (eye, px, pz, d, w, y, h) => { let out = h; for (const l of lands) { const x = l.position.x - eye.x, z = l.position.z - eye.z, D = Math.hypot(x, z); if (d > D + 40 || d < 1) continue; const c = (px * x + pz * z) / (d * D); if (c < 0.6) continue; const off = Math.acos(Math.min(1, c)) - Math.atan(WIDE / D) - Math.atan(w * 0.5 / d); if (off > 0.09) continue; const top = eye.y + (l.position.y - UNDER - eye.y) / D * d, k = 1 - clamp(off / 0.09); out = Math.min(out, h + (Math.max(h * 0.16, Math.min(h, (top - y) / 0.78)) - h) * k * k * (3 - 2 * k)); } return out; };
+  const bow = (eye, px, pz, d, w, y, h) => { let out = h; for (const l of lands) { const x = l.position.x - eye.x, z = l.position.z - eye.z, D = Math.hypot(x, z); if (d > D + 40 || d < 1) continue; const c = (px * x + pz * z) / (d * D); if (c < 0.6) continue; const off = Math.acos(Math.min(1, c)) - Math.atan(WIDE * (l.scale?.x || 1) / D) - Math.atan(w * 0.5 / d); if (off > 0.09) continue; const top = eye.y + (l.position.y - UNDER - eye.y) / D * d, k = 1 - clamp(off / 0.09); out = Math.min(out, h + (Math.max(h * 0.16, Math.min(h, (top - y) / 0.78)) - h) * k * k * (3 - 2 * k)); } return out; };
   function drift(eye) { // farthest first, because they cover each other
     const t = U.time.value; tick++; for (let i = 0; i < NB; i++) { const b = B0[i], T = b.T, px = mod(b.x + t * 1.6 - eye.x + T / 2, T) - T / 2, pz = mod(b.z + t * 1.0 - eye.z + T / 2, T) - T / 2; b.px = px + eye.x; b.pz = pz + eye.z; dist[i] = Math.sqrt(px * px + pz * pz); }
     for (let i = 1; i < NB; i++) { const q = order[i]; let j = i - 1; while (j >= 0 && dist[order[j]] < dist[q]) { order[j + 1] = order[j]; j--; } order[j + 1] = q; }
     const A = bg.attributes.cA.array, B = bg.attributes.cB.array, C = bg.attributes.cC.array, few = tier().name === 'low';
-    for (let i = 0; i < NB; i++) { const n = order[i], b = B0[n], q = i * 4, d = dist[n], big = b.T === FIELD ? 0.62 + d / 520 : few ? 0 : 1; A[q] = b.px; A[q + 1] = b.y + lift; A[q + 2] = b.pz; const h = Math.max(b.h * big, 0.001), low = h * (b.low = !lands.length ? 1 : b.low === undefined || (n + tick) % 6 === 0 ? bow(eye, b.px - eye.x, b.pz - eye.z, d, b.w * big, b.y + lift, h) / h : b.low); A[q + 3] = b.w * big * (0.55 + 0.45 * low / h); B[q] = low; B[q + 1] = b.fl; B[q + 2] = clamp((d - b.w * 0.42 - 8) / 30) * clamp((b.T / 2 - d) / 60); C[q] = b.r[0]; C[q + 1] = b.r[1]; C[q + 2] = b.r[2]; C[q + 3] = b.r[3]; }
+    for (let i = 0; i < NB; i++) { const n = order[i], b = B0[n], q = i * 4, d = dist[n], big = b.T === FIELD ? 0.62 + d / 520 : few ? 0 : 1; A[q] = b.px; A[q + 1] = b.y + lift; A[q + 2] = b.pz; const h = Math.max(b.h * big, 0.001), low = h * (b.low = !lands.length ? 1 : b.low === undefined || (n + tick) % 6 === 0 ? bow(eye, b.px - eye.x, b.pz - eye.z, d, b.w * big, b.y + lift, h) / h : b.low) * (beneath(b.px, b.pz, b.w * big) ? clamp((own.y + ROOF - b.y - lift) / (0.78 * h), 0.02, 1) : 1); A[q + 3] = b.w * big * (0.55 + 0.45 * low / h); B[q] = low; B[q + 1] = b.fl; B[q + 2] = clamp((d - b.w * 0.42 - 8) / 30) * clamp((b.T / 2 - d) / 60); C[q] = b.r[0]; C[q + 1] = b.r[1]; C[q + 2] = b.r[2]; C[q + 3] = b.r[3]; }
     bg.attributes.cA.needsUpdate = bg.attributes.cB.needsUpdate = bg.attributes.cC.needsUpdate = true;
   }
 
@@ -525,7 +563,7 @@ function createSky(U, base, tier, lean) {
   }
 
   let there = 0; const ready = Promise.all([p1, p2, p3, p4]).then(() => { there = 1; return true; });
-  return { group, ready, come() { uni.pic.value = 1; }, part(l) { lands = l || []; for (const b of B0) b.low = undefined; }, rays(l) { spots = l && l.length ? l.map(q => ({ ...q, q: 0 })) : null; }, open(v, up = 0) { if (v) wide.value = 1; else old ||= scenery(), wide.value = 0; front.visible = !v; wall.geometry.setDrawRange(0, v ? Infinity : wall.userData.split); for (const m of old?.made || []) m.visible = !v; lift = up; level.value = -40 + up; }, sink(v) { lift = v; level.value = -40 + v; }, way(x, z) { vx = x; vz = z; },
+  return { group, ready, come() { uni.pic.value = 1; }, part(l) { lands = l || []; for (const b of B0) b.low = undefined; }, under(t) { own = t?.size > 1.5 ? t : null; }, rays(l) { spots = l && l.length ? l.map(q => ({ ...q, q: 0 })) : null; }, open(v, up = 0) { if (v) wide.value = 1; else old ||= scenery(), wide.value = 0; front.visible = !v; wall.geometry.setDrawRange(0, v ? Infinity : wall.userData.split); for (const m of old?.made || []) m.visible = !v; lift = up; level.value = -40 + up; }, sink(v) { lift = v; level.value = -40 + v; }, way(x, z) { vx = x; vz = z; },
     update(eye, me, dt) { const t = U.time.value; if (there) uni.pic.value = Math.min(1, uni.pic.value + dt * 1.4); shine(me); drift(eye); turns.value.y = t * 0.00035; turns.value.z = -t * 0.0006 + 0.4; const g = tier().sea; if (g !== grade) { grade = g; seaMesh.geometry.dispose(); seaMesh.geometry = seaGrid(g); } },
     dispose() { old?.dispose(); for (const t of [clouds, bank, sea, wisps]) t.dispose(); group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); } };
 }
@@ -632,7 +670,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   function sink(k) { if (!open) return; S.sink(13 - 40 * k); U.fogN.value.z = -9 - 6 * k; U.fogN.value.w = -33 - 33 * k; }
   // C.areas; nothing: the garden, with a light for every part of the way. up: how much higher the sea of clouds lies
   function places(C, up = 13) {
-    open = C?.open && C.areas?.length ? C.areas : null; here = C?.areaAt || (() => null); S.open(!!open, open ? up : 0); U.fogN.value.z = open ? -9 : -14; U.fogN.value.w = open ? -33 : -46; over = null; overK = overTo = 0; if (!open) { Object.assign(U.wind.value, { z: 1 }); U.rain.value = U.night.value = 0; U.glowBox.value.set(0, 0, 0, 0); return; }
+    open = C?.open && C.areas?.length ? C.areas : null; here = C?.areaAt || (() => null); S.open(!!open, open ? up : 0); S.under(open && C.turtle); U.fogN.value.z = open ? -9 : -14; U.fogN.value.w = open ? -33 : -46; over = null; overK = overTo = 0; if (!open) { Object.assign(U.wind.value, { z: 1 }); U.rain.value = U.night.value = 0; U.glowBox.value.set(0, 0, 0, 0); return; }
     const m = open.find(a => moodOf(a) === 'moon'), a = m ? Math.atan2(m.x, -m.z) * 180 / Math.PI : 40, b = C.start || open[0]; dirOf(a, 21, U.moonAt.value); dirOf(a, 40, moonL); moonAz = a; { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of open) { x0 = Math.min(x0, q.x - q.r); x1 = Math.max(x1, q.x + q.r); z0 = Math.min(z0, q.z - q.r); z1 = Math.max(z1, q.z + q.r); } const w = Math.max(x1 - x0, z1 - z0) + 8; U.glowBox.value.set((x0 + x1 - w) / 2, (z0 + z1 - w) / 2, 1 / w, 1 / w); shineT = 0; } walk(b.x, b.z); air_(0, true); blend(now, want, want, 1); apply();
   }
   // what the clock says: { phase, k, weather, hour }. It may come now and then: in between it runs on by itself (a day is 24 minutes)
@@ -707,10 +745,13 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     const end = Math.min(q[3], 1600); for (let i = 0; i < 3; i++) { const l = best[i], v = U.lamps.value[i]; if (l) v.set(l.x, l.y + (l.up ?? 0), l.z, (l.power ?? 1) * (known.get(l) ?? 1) * now.lamp * clamp((1 - Math.sqrt(q[i] / end)) * 6)); else v.w = 0; } // the one that is about to change places with the next is out by then: no light ever jumps
   }
   // the small map of light: seen from above, a metre a dot; colour in the root, and how high the light hangs. Only made again when a lamp goes on or off
-  const heat = new Float32Array(GLOWS * GLOWS * 5), WARM = [1, 0.56, 0.22];
+  const heat = new Float32Array(GLOWS * GLOWS * 5), WARM = [1, 0.56, 0.22]; let painted_ = [];
+  // The peak and the haunted house hand in their lamps three times a second. The same lamps, not a hand's breadth moved and only flickering a little (the near lamps show that by themselves): the map stays
+  const lies = b => { const l = [[b.x, b.y, b.z]]; for (const q of all) { const k = known.get(q) * (q.power ?? 1); if (k >= 0.01) l.push([q.x, q.y, q.z, k, q.r, q.color]); } return l; };
+  const alike = (a, b) => a.length === b.length && a.every((q, i) => { const o = b[i]; return i ? Math.abs(q[0] - o[0]) < 0.15 && Math.abs(q[1] - o[1]) < 0.15 && Math.abs(q[2] - o[2]) < 0.15 && Math.abs(q[3] - o[3]) <= 0.15 * o[3] && q[4] === o[4] && String(q[5]) === String(o[5]) : q.every((v, j) => v === o[j]); });
   function shineMap(dt) {
-    const b = U.glowBox.value; if (!b.z) return; let moved = fresh_; for (const l of all) { const w = l.lit === false ? 0 : 1, k = known.get(l) ?? (fresh_ ? w : 0); if (k !== w) { known.set(l, clamp(k + (w > k ? dt * 1.6 : -dt * 1.6))); moved = true; } else if (!known.has(l)) known.set(l, k); }
-    if (!moved) return; fresh_ = false; heat.fill(0); const n = GLOWS, s = b.z * n;
+    const b = U.glowBox.value; if (!b.z) return; let moved = fresh_, fades = false; for (const l of all) { const w = l.lit === false ? 0 : 1, k = known.get(l) ?? (fresh_ ? w : 0); if (k !== w) { known.set(l, clamp(k + (w > k ? dt * 1.6 : -dt * 1.6))); moved = fades = true; } else if (!known.has(l)) known.set(l, k); }
+    if (!moved) return; fresh_ = false; const list = lies(b); if (!fades && alike(list, painted_)) return; painted_ = list; heat.fill(0); const n = GLOWS, s = b.z * n;
     for (const l of all) { const k = known.get(l) * (l.power ?? 1); if (k < 0.01) continue; const r = l.r ?? 6.5, u = (l.x - b.x) * s - 0.5, v = (l.z - b.y) * s - 0.5, R = r * s, c = l.color || WARM; for (let j = Math.max(0, Math.ceil(v - R)); j <= Math.min(n - 1, v + R); j++) for (let i = Math.max(0, Math.ceil(u - R)); i <= Math.min(n - 1, u + R); i++) { const d = Math.hypot(i - u, j - v) / R; if (d >= 1) continue; const a = (1 - d) ** 2 * k, o = (j * n + i) * 5; heat[o] += a * c[0]; heat[o + 1] += a * c[1]; heat[o + 2] += a * c[2]; const h = a + 0.02; if (h > heat[o + 4]) { heat[o + 4] = h; heat[o + 3] = l.y; } } }
     const t = U.glows.value, o = t.image.data; for (let i = 0; i < n * n; i++) { for (let c = 0; c < 3; c++) o[i * 4 + c] = 255 * Math.sqrt(Math.min(1, heat[i * 5 + c])); o[i * 4 + 3] = clamp((heat[i * 5 + 3] - 1.6 + 40) / 96) * 255; } t.needsUpdate = true;
   }
@@ -758,7 +799,12 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   const knows = o => { const k = kind(o); if (!Array.isArray(o.material)) return !!((paints.get(o.material) || 0) & k); return o.material.every(m => (paints.get(m) || 0) & k); }, learn = o => { const k = kind(o); for (const m of listOf(o.material)) paints.set(m, (paints.get(m) || 0) | k); };
   const ALWAYS = new THREE.Sphere(new THREE.Vector3(), 1e5); // a crowd that is always drawn: three.js would else work out where every point of everybody stands, only to know how far off they are
   const look_ = o => { if (!o.material || met.get(o) === o.material) return; if (o.isSkinnedMesh && !o.frustumCulled && !o.boundingSphere) o.boundingSphere = ALWAYS; const first = !met.has(o); met.set(o, o.material); if (knows(o)) return; if (!open_ || !first) { learn(o); return; } let root = o; while (root.parent && root.parent !== scene) root = root.parent; waits.push({ o, root, mask: o.layers.mask || 1 /* SPEED: a fight may have hidden it just now (world.js) */, pics: null, ok: false }); o.layers.mask = 0; };
-  function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; opened = performance.now(); return; } scene.traverse(look_); if (!making && waits.length) ready_(); }
+  let known_ = -1, round = 0; // walking past every thing in the world (650 to 1000) only when something was added since the last time; and once in 45 pictures for who got another paint
+  function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; opened = performance.now(); behind = []; scene.traverse(o => { if (o.material) behind.push(o); }); known_ = added; return; } if (known_ !== added || ++round >= 45) { known_ = added; round = 0; scene.traverse(look_); } if (waits.length) { if (!making) ready_(); } else if (behind.length && !quiet && ++beat % 3 === 0) earlier(); }
+  // What stood behind you when the curtain opened is ready, but was never drawn: you turn round, or a fight turns you, and it all has its first drawing in one picture. So it gets that before, a dot at a time, every third picture
+  let behind = [], beat = 0; const long = o => listOf(o.material).some(m => m instanceof Toon), stays = o => { while (o.parent) o = o.parent; return o === scene; };
+  function earlier() { while (behind.length) { const o = behind.pop(); if (stays(o) && !listOf(o.material).every(m => (inked.get(m) || 0) & kind(o)) && taste(o, true)) return; } }
+  hear(renderer, kind);
   const pics_ = q => { q.pics = []; for (const m of listOf(q.o.material)) { for (const k in m) if (m[k]?.isTexture) q.pics.push(m[k]); for (const k in m.uniforms) { const t = m.uniforms[k]?.value; if (t?.isTexture) q.pics.push(t); } } };
   function ready_() { // a little of the work for the first that is not ready
     for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true;
@@ -768,7 +814,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
       const had = renderer.info?.programs?.length; let p; if (post) renderer.setRenderTarget(post.full); try { p = renderer.compileAsync(one, camera, scene).catch(() => {}); } catch { /* it is made when it is drawn */ } finally { renderer.setRenderTarget(null); }
       if (p && !(had >= 0 && renderer.info.programs.length === had)) { making = p.then(() => { making = null; }); return; } }
     while (q.pics.length) { const t = q.pics.pop(); if (sent.has(t) || t.isRenderTargetTexture || !t.image || !t.version) continue; sent.add(t); try { renderer.initTexture(t); } catch { /* it goes over when it is drawn */ } return; }
-    learn(q.o); const drawn = quiet || performance.now() - opened > 15000 ? taste(q.o, true) : !pretty(q.root) && taste(q.o); /* a picture for each thing, or a whole house has its first drawing in one. Only in the first seconds everything may come at once */ show(); if (waits.length && !drawn) ready_(); // the next one starts in the same picture
+    learn(q.o); const drawn = quiet || performance.now() - opened > 15000 ? taste(q.o, true) : (long(q.o) || !pretty(q.root)) && taste(q.o, long(q.o)); /* a picture for each thing, or a whole house has its first drawing in one. In the first seconds only what has our own, long paint: five of those in one picture held a phone up right after it arrived. The rest may come at once */ show(); if (waits.length && !drawn) ready_(); // the next one starts in the same picture
   }
   function show() { // what belongs together appears together: never a creature without its eyes
     for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true; const busy = new Set(); for (const w of waits) if (!w.ok) busy.add(w.root);
@@ -799,5 +845,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, places, time, tint, veil: lay_, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, get fighting() { return !!land; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
+  return { U, toon, kin, mixed, MIX, outline, sky, sun, hemi, places, time, tint, veil: lay_, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, get fighting() { return !!land; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
 }

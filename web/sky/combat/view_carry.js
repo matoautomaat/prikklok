@@ -63,16 +63,28 @@ function shut(tint) { // the book as it hangs from a belt, its front along +Z
   return build('combat-book-shut');
 }
 
+// What hangs still in its scabbard, or lies in its band, has the very same place as what holds it: outside a fight the two are one thing to draw.
+// In a fight, and in the closing scenes that put a blade away, each is itself again.
+const DRAWN = 1 << 26; // no camera looks here: it is there, and drawn with the other
+export function pair(m, h) {
+  const own = m.geometry, A = own.attributes, B = h.geometry.attributes; let both = null;
+  return { set(on) {
+    if (!on) { if (m.geometry === both) m.geometry = own; if (h.layers.mask & DRAWN) h.layers.mask = h.layers.mask & ~DRAWN | 1; return; } if (!h.visible || !m.visible && h.parent !== m) return;
+    if (!both) { both = new T.BufferGeometry(); for (const k in A) { const a = A[k].array, b = B[k].array, q = new a.constructor(a.length + b.length); q.set(a); q.set(b, a.length); both.setAttribute(k, new T.BufferAttribute(q, A[k].itemSize, A[k].normalized)); } }
+    m.geometry = both; h.layers.mask = h.layers.mask & ~1 | DRAWN;
+  }, dispose() { m.geometry = own; both?.dispose(); both = null; } };
+}
+
 // ------------------------------------------------------------------ on the body
 export function armory(you, { bare = false } = {}) { // bare: without what a blade rests in (the copy from the mirror never puts it away)
-  let key, main, other, holder, twin, closed, last = null, tuck = 1, fresh = true, type = 'sword', off = '';
+  let key, main, other, holder, twin, closed, pairs = [], last = null, tuck = 1, fresh = true, type = 'sword', off = '';
   const rootQ = new T.Quaternion(), boneQ = new T.Quaternion(), q = new T.Quaternion(), M = new T.Matrix4();
   const x = V(), y = V(), z = V(), p = V(), n = V(), at = V(), side = V(), was = V(), speed = V(), old = V();
   const cut = { r: { roll: 0, dir: V(), k: 0 }, l: { roll: 0, dir: V(), k: 0 } }; // how each blade is turned about its grip, and where it pointed
   const arms = { l: { bone: null, q: new T.Quaternion() }, r: { bone: null, q: new T.Quaternion() } };
   const sway = { a: 0, va: 0, b: 0, vb: 0 };
 
-  function hang(m, bone, scale) { if (m.parent !== bone) bone.add(m); m.scale.setScalar(max(.001, scale)); m.visible = !you.before && scale > .02; }
+  function hang(m, bone, scale) { if (m.parent !== bone) bone.add(m); m.scale.setScalar(max(.001, scale)); m.visible = !you.before && !you.full && scale > .02; }
   // m gets the axes: Y exactly along `length`, Z as near as it can to `face`. Both in the axes of the parent bone
   function axes(m, length, face) {
     y.copy(length).normalize(); z.copy(face).addScaledVector(y, -y.dot(face)); if (z.lengthSq() < 1e-6) z.set(y.y, -y.x, .1).addScaledVector(y, -y.dot(z)); z.normalize(); x.crossVectors(y, z);
@@ -118,11 +130,11 @@ export function armory(you, { bare = false } = {}) { // bare: without what a bla
     for (const k of [m, sheath]) if (k) { hang(k, you.bones.hips, scale); k.position.set(s * X, Yy, Z).addScaledVector(dir, -up); axes(k, dir, old); }
   }
   function back(m, fit, scale) { // beside the umbrella and along it, never across: one layer further out, on the side of the right arm
-    const down = you.aside ? side.set(.05, -.998, 0) : side.set(.62, -.785, 0).normalize(), tip = type === 'greatsword' ? 1 : -1; // a sword hilt up, everything else head up
+    const pair = !!you.wings && !you.aside; /* PRINCESS WINGS: straight down between the two */ const down = you.aside || pair ? side.set(pair ? 0 : .05, -.998, 0) : side.set(.62, -.785, 0).normalize(), tip = type === 'greatsword' ? 1 : -1; // a sword hilt up, everything else head up
     // a cloak that streams back carries the lower end along
     let lift = 0; for (const k of CLOAK) { const c = you.bones[k]; if (!c) continue; you.bones.chest.worldToLocal(c.getWorldPosition(p)); if (p.y < -.2) lift = max(lift, (-p.z - fit.back + .07) / max(.2, -.13 - p.y)); }
     lift = min(lift, .8); down.z -= lift;
-    const mid = you.aside ? at.set(.2, -.06, -fit.back) : at.set(-.03, -.13, -fit.back); mid.z -= lift * .22; down.z -= clamp(sway.a, 0, .3) * .25; down.normalize();
+    const mid = you.aside ? at.set(.2, -.06, -fit.back) : pair ? at.set(0, -.10, -fit.back - .035) : at.set(-.03, -.13, -fit.back); mid.z -= lift * .22; down.z -= clamp(sway.a, 0, .3) * .25; down.normalize();
     hang(m, you.bones.chest, scale); y.copy(down).multiplyScalar(tip); m.position.copy(mid).addScaledVector(y, -MIDDLE[type] * scale); old.set(0, 0, -1);
     if (type === 'bow') old.set(-.785, -.62, 0); // flat against the back, the string away from the umbrella
     axes(m, down.multiplyScalar(tip), old);
@@ -157,6 +169,7 @@ export function armory(you, { bare = false } = {}) { // bare: without what a bla
     dispose(); main = weapon(type, tint); other = off ? weapon(off, offTint) : null;
     holder = bare ? null : type === 'sword' || type === 'katana' || type === 'dual' ? scabbard(type, tint) : ONBACK[type] && type !== 'bow' ? sling(type, tint) : null;
     twin = type === 'dual' && !bare ? scabbard(type, tint) : null; closed = type === 'book' ? shut(tint) : null; fresh = true;
+    pairs = [[main, holder], [other, twin]].filter(q => q[1]).map(q => pair(...q));
   }
   function update(fight, options, time) {
     const stats = options.stats || {}, tint = stats.tint || '#45f7ec'; type = stats.family || options.weapon || 'sword';
@@ -182,14 +195,15 @@ export function armory(you, { bare = false } = {}) { // bare: without what a bla
     if (holder && (type === 'sword' || type === 'katana' || type === 'dual')) { hip(holder, null, 1, fit, rest); if (twin) hip(twin, null, -1, fit, rest); }
     else if (holder) { if (holder.parent !== main) main.add(holder); holder.visible = !used; }
     if (closed) { hang(closed, b.hips, used ? 0 : rest); const [X, Yy] = fit.hip; closed.position.set(X + .005, Yy - .11, .03); axes(closed, side.set(fit.lean * -.6, 1, clamp(sway.a, -.3, .4) * .5), old.set(1, 0, 0)); }
-    if (off === 'shield') { if (used && (!BOTH[type] || fight.hero?.action?.skill === 50)) guard(other, fit, .84); else shoulder(other, fit, .74 * (used ? 1 : s), ONBACK[type] && !used ? .045 : -.018 - (fit.flat || 0)); if (fight?.hero?.thrown && fight.stats?.who !== 'bo') other.visible = false; /* SPELLS-TWO: it is on its way */ }
+    if (off === 'shield') { if (used && (!BOTH[type] || fight.hero?.action?.skill === 50)) guard(other, fit, .84); else shoulder(other, fit, .74 * (used ? 1 : s), (ONBACK[type] && !used ? .045 : -.018 - (fit.flat || 0)) + (you.wings ? .06 : 0)); if (fight?.hero?.thrown && fight.stats?.who !== 'bo') other.visible = false; /* SPELLS-TWO: it is on its way */ }
     // The final three-sided loft of the bow is its resting string. In combat a ribbon pulls back to the fingers.
     if (type === 'bow') main.geometry.setDrawRange(0, main.geometry.attributes.position.count - (used ? 18 : 0));
     main.userData.twin = off === 'dual' && used ? other : null; main.userData.cuts = cutting(fight?.hero?.action?.combo); // ARMS: the second blade, and which of the two cuts now (1 right, 2 left, 3 both): for the trails
-    you.load = !used && ONBACK[type] || off === 'shield' && other.parent === b.chest ? { back: fit.back - .035, low: -.52, wide: .3 } : null; // WORN: a cloak lies flat under it
-    fresh = false; main.updateWorldMatrix(true, false);
+    you.load = !used && ONBACK[type] || off === 'shield' && other.parent === b.chest || you.wings?.open < .5 ? { back: fit.back - .035, low: -.52, wide: .3 } : null; // WORN: a cloak lies flat under it
+    for (const q of pairs) q.set(!fight);
+   you.fights = used; fresh = false; main.updateWorldMatrix(true, false);
     return main;
   }
-  function dispose() { holder?.removeFromParent(); for (const m of [main, other, holder, twin, closed]) if (m) disposeMesh(m); main = other = holder = twin = closed = key = null; you.load = null; }
+  function dispose() { for (const q of pairs.splice(0)) q.dispose(); holder?.removeFromParent(); for (const m of [main, other, holder, twin, closed]) if (m) disposeMesh(m); main = other = holder = twin = closed = key = null; you.load = null; you.fights = false; }
   return { update, dispose };
 }

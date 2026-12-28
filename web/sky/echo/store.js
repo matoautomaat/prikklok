@@ -15,27 +15,31 @@ import { HUNT_PART } from './rules/hunt.js';
 import { followGuess } from './rules/grow.js';
 import { addXp, canGrow, grown } from './rules/grow.js';
 import { BY_ID } from './rules/species.js';
-import { takeCat, openChest, meetSomebody, strongest } from './rules/treasures.js';
+import { takeCat, openChest, meetSomebody, strongest, familyAt, dishBack, dishXp, ONCE } from './rules/treasures.js';
 import { deco, buy } from './rules/house.js'; // HOUSE
 import { LANTERNS, LODES, MATERIALS, canMake, leadLamp, make, meetingStars, setLamp, takeLamp, withStars } from './rules/catch.js';
 
 // what can wait for a connection, and what it will look like when it is done
 const LATER = {
-  gather(s, a, now, C) { const bag = { ...s.bag }, back = { ...s.back }; for (const id of a.ids) { const f = C?.finds?.find(q => q.id === id) ?? LODES.find(q => q.id === id), m = MATERIALS[f?.kind]; back[id] = now + (m?.back ?? 6e5); if (m) bag.stones = { ...bag.stones, [f.kind]: (bag.stones[f.kind] | 0) + m.n }; else if (f?.kind === 'crystal') { bag.crystals++; if (bag.lanterns.paper < 5) bag.lanterns = { ...bag.lanterns, paper: bag.lanterns.paper + 1 }; } else if (f?.kind === 'dumpling') bag.dumplings++; } return { ...s, bag, back }; }, // shards and chests: the server says what was in them
+  gather(s, a, now, C) { const bag = { ...s.bag }, back = { ...s.back }; for (const id of a.ids) { const f = C?.finds?.find(q => q.id === id) ?? LODES.find(q => q.id === id), m = MATERIALS[f?.kind]; back[id] = now + (m?.back ?? (f?.kind === 'dish' || f?.kind === 'feast' ? dishBack(id) : f?.kind === 'chest' ? ONCE : 6e5)); if (m) bag.stones = { ...bag.stones, [f.kind]: (bag.stones[f.kind] | 0) + m.n }; else if (f?.kind === 'crystal') { bag.crystals++; if (bag.lanterns.paper < 5) bag.lanterns = { ...bag.lanterns, paper: bag.lanterns.paper + 1 }; } else if (f?.kind === 'dish' || f?.kind === 'feast') { const k = f.kind === 'dish' ? 'dishes' : 'feasts', w = familyAt(id); if (w) bag[k] = { ...bag[k], [w]: (bag[k]?.[w] | 0) + 1 }; } } return { ...s, bag, back }; }, // chests: the server says what was in them
   team: (s, a) => ({ ...s, party: a.party || s.party, team: { fight: a.fight || (a.party?.length >= 3 ? a.party.slice(0, 3) : s.team.fight), walk: a.walk?.slice(0, 1) || a.party?.slice(0, 1) || s.team.walk }, creatures: a.moves ? s.creatures.map(c => (a.moves[c.id] ? { ...c, moves: a.moves[c.id] } : c)) : s.creatures }),
   follow: followGuess,
   rest: s => ({ ...s, creatures: s.creatures.map(({ left, used, ...c }) => c) }),
   craft: (s, a) => (LANTERNS[a.make] && canMake(a.make, s.bag) >= (a.n || 1) ? { ...s, bag: make(a.make, s.bag, a.n || 1) } : s),
   light(s, a) { const r = a.take !== undefined ? takeLamp(s, a.take) : a.use === 'set' ? setLamp(s, a) : leadLamp(s, a.lantern); return typeof r === 'string' ? s : { ...s, bag: r.bag, lamps: r.lamps ?? s.lamps }; },
   scan: (s, a, now) => (BY_ID[a.species] && !BY_ID[a.species].foe ? { ...s, pages: { ...s.pages, [a.species]: withStars(s.pages?.[a.species], ['seen', ...meetingStars(now), ...(a.big ? ['big'] : [])]) } } : s), trial: s => s,
-  feed(s, a) { const n = Math.min(a.n || 1, s.bag.dumplings); return { ...s, bag: { ...s.bag, dumplings: s.bag.dumplings - n }, creatures: s.creatures.map(c => (c.id === a.id ? addXp(c, n * 26).creature : c)) }; },
-  grow(s, a) { const c = s.creatures.find(q => q.id === a.id); if (!c || !canGrow(c, s.bag.shards)) return s; const k = BY_ID[c.species]; return { ...s, bag: { ...s.bag, shards: { ...s.bag.shards, [k.family]: s.bag.shards[k.family] - k.grows.shards } }, creatures: s.creatures.map(q => (q === c ? grown(c) : q)) }; },
+  feed(s, a) {
+    if (a.dish) { const f = a.dish; return s.bag.dishes?.[f] > 0 ? { ...s, bag: { ...s.bag, dishes: { ...s.bag.dishes, [f]: s.bag.dishes[f] - 1 } }, creatures: s.creatures.map(c => (c.id === a.id ? addXp(c, dishXp(f, BY_ID[c.species].family)).creature : c)) } : s; }
+    const n = Math.min(a.n || 1, s.bag.dumplings); return { ...s, bag: { ...s.bag, dumplings: s.bag.dumplings - n }, creatures: s.creatures.map(c => (c.id === a.id ? addXp(c, n * 26).creature : c)) };
+  },
+  grow(s, a) { const c = s.creatures.find(q => q.id === a.id); const f = c && BY_ID[c.species].family; if (!c || !canGrow(c) || !(s.bag.feasts?.[f] > 0)) return s; return { ...s, bag: { ...s.bag, feasts: { ...s.bag.feasts, [f]: s.bag.feasts[f] - 1 } }, creatures: s.creatures.map(q => (q === c ? grown(c) : q)) }; },
   pet: s => s,
   place(s, a) { const spots = { ...s.spots }; for (const k in spots) if (k === a.spot || spots[k] === a.item) delete spots[k]; if (a.item) spots[a.spot] = a.item; return { ...s, spots }; },
   share: (s, a) => ({ ...s, share: a.on }),
   deco(s, a) { const h = deco(s, a); return typeof h === 'string' ? s : { ...s, house: h }; }, buy(s, a) { const r = buy(s, a.thing); return typeof r === 'string' ? s : { ...s, ...r }; }, // HOUSE
   release: (s, a) => ({ ...s, creatures: s.creatures.filter(c => c.id !== a.id), team: { fight: s.team.fight.filter(i => i !== a.id), walk: s.team.walk.filter(i => i !== a.id) }, party: s.party.filter(i => i !== a.id) }),
   cat: (s, a) => keep(s, takeCat(s, a.id)), chest: (s, a) => keep(s, openChest(s, a.id)), meet: (s, a) => { const r = meetSomebody(s, a.id, strongest(s.creatures)); return r ? keep(s, r) : s; }, // found is found, also without a connection
+  discover: (s, a) => ((s.discovered ?? []).includes(a.id) ? s : { ...s, discovered: [...(s.discovered ?? []), a.id] }),
   duelEnd: s => s, fightEnd: s => s, huntEnd: s => s,
 };
 function keep(s, { cats, treasures, owned }) { return { ...s, cats, treasures, owned }; }
@@ -52,7 +56,7 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
 
   // without a server the rules run right here, and what happened is kept in this browser
   let local = null; if (!call) local = (async () => { const [{ createCore }, { memoryDb }, homes] = await Promise.all([import('./rules/core.js'), import('./rules/memory.js'), import('./rules/homes.js')]), KEEP = 'echo.world.' + id;
-    const db = memoryDb({ data: get(KEEP), demo: true, onChange: d => put(KEEP, d.dump()) }), world = C ? { HOMES: C.homes, FINDS: C.finds, STONES: C.stones, SPOTS: C.spots, WONDERS: C.wonders, TRIALS: C.trials } : homes, core = createCore(db, world, async () => (await import('../combat/profile_replay.js')).localEngine(C)); return (action, args) => core.run({ staff: id, name, action, args, now: now() }); })();
+    const db = memoryDb({ data: get(KEEP), demo: true, onChange: d => put(KEEP, d.dump()) }), world = C ? { HOMES: C.homes, FINDS: C.finds, STONES: C.stones, SPOTS: C.spots, WONDERS: C.wonders, TRIALS: C.trials, DISCOVER: C.discover } : homes, core = createCore(db, world, async () => (await import('../combat/profile_replay.js')).localEngine(C)); return (action, args) => core.run({ staff: id, name, action, args, now: now() }); })();
   const send = async (action, args) => { if (call) { const a = await call(action, args); if (a?.error) throw Object.assign(new Error(a.error.message || a.error), { code: a.error.code || a.code || a.error }); return a; } return (await local)(action, args); };
 
   // The recording of a finished fight has a place of its own: another tab or a full save never takes it away.
@@ -101,7 +105,7 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
   }
   const code = e => (/^[a-z_]{3,20}$/.test(e?.message || '') ? e.message : 'refused'), item = (action, args) => { const q = { action, args, at: now() }; q.p = new Promise((ok, no) => { q.ok = ok; q.no = no; }); q.p.catch(() => {}); return q; };
   const api = {
-    get state() { return state; }, get offline() { return offline; }, get known() { return known; }, get waiting() { return queue.length; }, get unsettled() { return queue.filter(isFight).length + aside.length; }, late: () => late.splice(0), now,
+    get state() { return state; }, get offline() { return offline; }, get known() { return known; }, get waiting() { return queue.length; }, get loose() { return !!call && queue.some(q => !LATER[q.action]); /* RELEASE: gone when the page goes now */ }, get unsettled() { return queue.filter(isFight).length + aside.length; }, late: () => late.splice(0), now,
     on(f) { listeners.add(f); return () => listeners.delete(f); },
     do(action, args = {}) {
       if (!LATER[action] && action !== 'hello' && offline) { sleep(0).then(probe); return Promise.reject(Object.assign(new Error('network'), { code: 'network' })); } // it needs an answer now, and there is nobody

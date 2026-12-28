@@ -26,10 +26,36 @@ test('you get up while your dish is on its way: it does not come, and nothing st
 });
 
 test('the dish stands before you already: it is not on a tray too', async () => {
-  const { C, tick, free, mine, tray } = await make(); tick(60); const id = free().id; let got = null; C.hold(id, true); C.serve(id, 'rice').then(v => { got = v; }); tick(1200, () => [...tray.values()].some(t => t?.id === id)); assert.ok(mine(id), 'he carries it'); C.callOff(id, true); tick(1); assert.ok(!mine(id), 'gone at once'); await null; await null; assert.equal(got, true); assert.ok(C.servers.every(P => !P.things.dish.at || P.job?.id !== id)); C.dispose();
+  const { C, tick, free, mine, tray } = await make(); tick(60); const id = free().id; let got = null; C.hold(id, true); C.serve(id, 'rice').then(v => { got = v; }); tick(1200, () => [...tray.values()].some(t => t?.id === id)); assert.ok(mine(id), 'he carries it'); C.callOff(id, true); assert.ok(!mine(id), 'gone at once'); await null; await null; assert.equal(got, true); assert.ok(C.servers.every(P => !P.things.dish.at || P.job?.id !== id)); C.dispose();
 });
 
 test('a server between you and the lens goes with everything in his hands', async () => {
   const { C, tick, free, tray } = await make(); tick(60); const id = free().id; C.hold(id, true); C.serve(id, 'duck'); const key = () => [...tray].find(([, t]) => t?.id === id)?.[0]; tick(1200, () => key() && !(typeof C.servers.find(q => key().startsWith(q.r.id)).things.dish.at[0] === 'number')); const k = key(), P = C.servers.find(q => k?.startsWith(q.r.id)); assert.ok(P, 'somebody carries it');
-  const veil = v => { const o = C.folk().find(q => q.id === P.r.id); o.veil = v; }; veil(0); tick(1); assert.ok(!tray.get(k), 'the dish goes'); assert.ok(P.things.tray.bare, 'the tray goes'); assert.ok(P.things.dish.bare, 'and not the simple one in its place'); veil(1); tick(1); assert.ok(tray.get(k), 'and is back with him'); assert.ok(!P.things.tray.bare); C.dispose();
+  const veil = v => C.veil(i => (C.folk()[i].id === P.r.id ? v : 1)); veil(0); /* no update in between: in the very picture he goes */ assert.ok(!tray.get(k), 'the dish goes'); assert.ok(P.things.tray.bare, 'the tray goes'); assert.ok(P.things.dish.bare, 'and not the simple one in its place'); tick(5); assert.ok(!tray.get(k), 'and stays away'); veil(1); assert.ok(tray.get(k), 'and is back with him'); assert.ok(!P.things.tray.bare);
+  const drawn = () => C.group.children.reduce((n, o) => n + (o.name === 'crowd' ? o.geometry.drawRange.count : 0), 0), all = drawn(); veil(0.6); assert.equal(drawn(), all, 'half faded: still drawn'); veil(0); assert.ok(all - drawn() >= P.light[1], 'his whole body goes, a hand over the table too'); veil(1); assert.equal(drawn(), all); C.dispose();
+});
+
+test('nobody waits for food that never comes: every order at a table is brought, also in the dark', async () => {
+  const { C, stands } = await make(), me = { x: 99, y: 0, z: 99 }, wait = new Map(), lost = []; let most = 0, n = 0; const dt = 1 / 30;
+  for (let i = 0; i < 30 * 60 * 15 || n <= 15 && i < 30 * 60 * 25; i++) { // fifteen minutes, longer on an evening with few orders
+    C.update(dt, me, null, Math.min(1, i / 9000)); // it gets dark meanwhile
+    for (const q of C.parties) for (const P of q.who) { const id = P.at?.id, asked = id && !stands.has(id) && (C.jobs.some(j => j.kind && j.id === id && j.age > 0) || C.servers.some(s => s.list?.some(j => j.kind && j.id === id && !j.done)));
+      if (asked) { const w = (wait.get(P) || 0) + dt; wait.set(P, w); if (w > most) most = w; } else if (wait.has(P)) { if (id && stands.has(id)) n++; else if (id && q.state === 'here') lost.push(P.r.id + ' after ' + wait.get(P).toFixed(0) + ' s'); wait.delete(P); } }
+  }
+  if (process.env.SAY) console.log('SAY brought', n, 'longest', most.toFixed(0), 's lost', lost.join(', ')); assert.ok(n > 15, n + ' dishes brought'); assert.deepEqual(lost, []); assert.ok(most < 270, 'the longest wait is ' + most.toFixed(0) + ' s'); C.dispose();
+});
+
+test('nobody waits for food that never comes: every order at a table is brought, also in the dark', async () => {
+  const { C, stands } = await make(), me = { x: 99, y: 0, z: 99 }, wait = new Map(), lost = []; let most = 0, n = 0; const dt = 1 / 30;
+  for (let i = 0; i < 30 * 60 * 15; i++) {
+    C.update(dt, me, null, Math.min(1, i / 9000)); // it gets dark meanwhile
+    for (const q of C.parties) for (const P of q.who) { const id = P.at?.id, asked = id && !stands.has(id) && (C.jobs.some(j => j.kind && j.id === id && j.age > 0) || C.servers.some(s => s.list?.some(j => j.kind && j.id === id && !j.done)));
+      if (asked) { const w = (wait.get(P) || 0) + dt; wait.set(P, w); if (w > most) most = w; } else if (wait.has(P)) { if (id && stands.has(id)) n++; else if (id && q.state === 'here') lost.push(P.r.id + ' after ' + wait.get(P).toFixed(0) + ' s'); wait.delete(P); } }
+  }
+  if (process.env.SAY) console.log('SAY brought', n, 'longest', most.toFixed(0), 's lost', lost.join(', ')); assert.ok(n > 15, n + ' dishes brought'); assert.deepEqual(lost, []); assert.ok(most < 270, 'the longest wait is ' + most.toFixed(0) + ' s'); C.dispose();
+});
+
+test('a friend gets up: his plate stays on your table until somebody fetches it', async () => {
+  const { C, stands, tick, free, tray } = await make(); tick(60); const id = free().id; C.hold(id, true); tick(120); assert.equal(C.leaves(id, 'soup', 0.4), true); C.hold(id, false); assert.equal(stands.get(id), 'soup', 'it stands there'); tick(30); assert.equal(stands.get(id), 'soup', 'and does not vanish');
+  const n = tick(60 * 150, () => !stands.has(id)); assert.ok(!stands.has(id), 'somebody takes it away'); assert.ok(C.servers.some(P => hypot(P.x - C.chair(id).x, P.z - C.chair(id).z) < 1.8), 'and stands beside it, after ' + n / 60 + ' s'); assert.equal(C.leaves('none', 'soup', 1), false); C.dispose();
 });

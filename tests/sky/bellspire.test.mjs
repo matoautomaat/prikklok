@@ -10,12 +10,12 @@ test('one road, six turns, with room for your head and the lens above you', () =
   for (let t = 0; t <= S.END - 360; t += 5) assert.ok(S.Y(t + 360) - S.Y(t) > 4.8, `turn above ${t}`);
   for (let t = 1; t < 2100; t += 7) { if (S.PARTS.some(q => q[2] === 'gap' && t >= q[0] - 1 && t <= q[1] + 1)) continue; for (const k of [.12, .5, .88]) { const q = S.lane(t, k), f = floorAt(C, q.x, q.z, q.y + .3); assert.ok(Math.abs(f - q.y) < .45 || t > 990 && t < 1003, `floor at ${t} ${k}: ${f} for ${q.y}`); } }
 });
-test('from the grass over the edge of the shell to the foot', () => { const w = walker(); w.place(21.5, 0, 41); for (let i = 0; i < 900 && w.p.z < 76; i++) { w.run(21.5, 78); w.step(); assert.ok(w.p.z < 54 || w.p.z > 65 || w.p.y > 5); } assert.ok(w.p.z >= 76 && w.p.ground); });
+test('from the grass over the edge of the shell to the foot', () => { const w = walker(); const X = S.PIER.x, Z = S.DZ; w.place(X, 0, 41 + Z); for (let i = 0; i < 900 && w.p.z < 76 + Z; i++) { w.run(X, 78 + Z); w.step(); assert.ok(w.p.z < 54 + Z || w.p.z > 65 + Z || w.p.y > 5); } assert.ok(w.p.z >= 76 + Z && w.p.ground); });
 test('every stretch of road can be walked, the rolling stones can be passed without a hit', () => {
   for (const [a, b, o] of [[2, 122], [162, 362], [478, 757], [763, 997, { dodge: true }], [1006, 1077], [1138, 1315], [1361, 1542], [1702, 2158]]) { const w = walker(); at(a)(w); assert.ok(w.along(b, { ...o, from: a }), `${a} to ${b}: ${[w.p.x, w.p.y, w.p.z]}`); assert.equal(w.ev.filter(e => e === 'hit').length, 0); }
 });
 test('the log turns under you and the beam is narrow, but you get over both by walking on', () => {
-  for (const [t0, t1, via] of [[120, 163], [1074, 1139, { x: S.BEAM.x - Math.cos(S.BEAM.yaw) * S.BEAM.l / 2, z: S.BEAM.z + Math.sin(S.BEAM.yaw) * S.BEAM.l / 2 }]]) { const w = walker(); at(t0, .45)(w); let ok = false; for (let i = 0; i < 700 && !ok; i++) { const g = via && w.theta(t0) < t0 + 4 ? via : S.lane(t1 + 5, .45); w.run(g.x, g.z); w.step(); assert.ok(w.p.y > S.Y(t0) - 2, `off at ${w.theta(t0)}`); ok = !!w.p.ground && w.theta(t1) > t1; } assert.ok(ok); }
+  for (const [t0, t1, via] of [[120, 163], [1074, 1139, { x: S.BEAM.x - Math.cos(S.BEAM.yaw) * S.BEAM.l / 2, z: S.BEAM.z + Math.sin(S.BEAM.yaw) * S.BEAM.l / 2 }]]) { const w = walker(); at(t0, .45)(w); let ok = false; for (let i = 0; i < 700 && !ok; i++) { const g = via && w.theta(t0) < t0 + 3.9 ? via : S.lane(t1 + 5, .45); w.run(g.x, g.z); w.step(); assert.ok(w.p.y > S.Y(t0) - 2, `off at ${w.theta(t0)}`); ok = !!w.p.ground && w.theta(t1) > t1; } assert.ok(ok); }
 });
 test('the mushrooms: every hop works early, late and off the line; the red one throws you up to the look-out', () => {
   const c = S.CAPS; assert.equal(sure(at(362), c[0]), 1); for (const [i, j] of [[0, 1], [1, 2]]) assert.equal(sure(on(c[i]), c[j]), 1, `${i} to ${j}`); assert.equal(sure(on(c[4]), land(478)), 1); assert.equal(sure(on(c[4]), S.LOOK), 1);
@@ -38,8 +38,8 @@ test('for who dares: the lonely stone behind the top, and the needle with its wa
   assert.equal(sure(on(S.NEEDLE), S.NEEDLE.step), 1); assert.equal(sure(on(S.NEEDLE.step), land(690, 1.5)), 1);
 });
 test('the slide through the rock comes out in the light, the long one ends on the grass by the harbour', () => {
-  let w = walker(); w.place(30, 29.2, 103); for (let i = 0; i < 400 && !(w.p.z < 77.6 && w.p.ground); i++) { w.I.x = 0; w.I.z = -1; w.step(); } assert.ok(w.p.z < 78 && w.p.y > 14 && w.p.ground, `${[w.p.x, w.p.y, w.p.z]}`);
-  w = walker(); w.place(30, 45, 86); for (let i = 0; i < 900 && !(w.p.z < 43 && w.p.ground && w.p.y < 3); i++) { w.I.x = 0; w.I.z = -1; w.step(); assert.ok(!(w.p.dead > 0)); } assert.ok(w.p.z < 43 && w.p.ground && w.t < 9);
+  const X = S.MID.x, Z = S.DZ; let w = walker(); w.place(X, 29.2, 103 + Z); for (let i = 0; i < 400 && !(w.p.z < 77.6 + Z && w.p.ground); i++) { w.I.x = 0; w.I.z = -1; w.step(); } assert.ok(w.p.z < 78 + Z && w.p.y > 14 && w.p.ground, `${[w.p.x, w.p.y, w.p.z]}`);
+  w = walker(); w.place(X, 45, 86 + Z); for (let i = 0; i < 900 && !(w.p.z < 43 + Z && w.p.ground && w.p.y < 3); i++) { w.I.x = 0; w.I.z = -1; w.step(); assert.ok(!(w.p.dead > 0)); } assert.ok(w.p.z < 43 + Z && w.p.ground && w.t < 9);
 });
 test('who falls off lands one, two or three turns lower, hardly ever in the clouds', () => {
   let sea = 0, near = 0, n = 0; for (let t = 375; t < 2150; t += 15) { if (S.PARTS.some(q => q[2] === 'gap' && t >= q[0] && t <= q[1])) continue; const w = walker(), q = S.spot(t, 60); at(t, .25)(w); const y0 = w.p.y; n++; for (let i = 0; i < 480; i++) { if (i < 40) w.run(q.x, q.z); else w.I.x = w.I.z = 0; w.step(); if (w.p.dead > 0 || w.p.ground && w.p.y < y0 - 2) break; } if (w.p.dead > 0) sea++; else { const d = (t - S.turnAt(w.p.x, w.p.z, w.p.y)) / 360; assert.ok(d < 3.6, `from ${t}: ${d}`); if (d < 2.6) near++; } }

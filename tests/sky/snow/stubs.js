@@ -2,7 +2,7 @@
 // snowman, a click for the song. Runs in the page (sheet.cjs) and, without a scene, in node. Nothing in the game loads this file.
 import { GROW, LIFT, HANDS, BEAT, END } from '../../../web/sky/echo/snow/cues.js';
 const { sin, cos, min, max, PI } = Math, clamp = (v, a = 0, b = 1) => min(b, max(a, v));
-export const PLACES = { H: { x: -54, z: -43 }, open: { x: -54, z: -22 }, player: { x: -52.2, z: -18.5, y: 0, yaw: PI }, eira: { x: -52, z: -20.5 }, lantern: { x: -58.5, z: -22 }, tove: { x: -15.4, z: 34.6 }, pal: { x: -49, z: -21 } };
+export const PLACES = { H: { x: -83, z: -222 }, open: { x: -83, z: -201 }, player: { x: -81.2, z: -197.5, y: 0, yaw: PI }, eira: { x: -81, z: -199.5 }, lantern: { x: -87.5, z: -201 }, tove: { x: 154.6, z: 28.6 }, pal: { x: -78, z: -200 } }; // as in echo/snow/places.js
 const T0 = Object.fromEntries(GROW.map(g => [g[0], g]));
 export const grown = (id, T) => { const [, t, s, kind] = T0[id], k = clamp((T - t) / s); if (kind === 'burst') { const b = min(k / .38, 1); return 1 - (1 - b) ** 4 + .09 * sin(clamp((k - .38) / .62) * 9.4) * (1 - k); } return 1 - (1 - k) ** 3 + .06 * sin(k * PI) * (1 - k); };
 // id: the shapes [kind, x, top, z, half x or r, half z or r2, height]; b box, c cylinder

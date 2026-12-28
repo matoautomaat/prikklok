@@ -18,25 +18,25 @@ export const TALES = [
     text: ['A tower without stairs, and a princess who let down her braid. You climbed up. She climbed down by herself.', '没有楼梯的高塔，公主放下了长辫。你爬了上去，她自己走了下来。'], later: [['Stairs! I still count them. A hundred and four.', '楼梯！我到现在还会数，一共一百零四级。'], ['My braid is shorter now. My neck says thank you.', '辫子剪短了些，脖子可要谢谢我。']],
   },
   {
-    id: 'apple', land: 'bellwater', at: [52, 36], r: 11, who: ['Sable', '乌苓'], title: ['Seven Small Beds', '七张小床'],
+    id: 'apple', land: 'bellwater', at: [-70, -118], r: 11, who: ['Sable', '乌苓'], title: ['Seven Small Beds', '七张小床'],
     clue: ['Somebody buys bread for seven, behind the hill of the maples. I never saw the seven.', '枫林那座小山后头有人总买七份面包，可我从没见过那七个人。'],
     steps: [
-      { kind: 'repeat', spots: [{ at: [42.6, 31.4], note: 0 }, { at: [43.4, 27.4], note: 2 }, { at: [46.4, 24.6], note: 4 }, { at: [50, 24.8], note: 7 }], tune: [1, 3, 0, 2, 1], r: 1.7, keeps: 'lamps', label: ['Touch the lamp', '点一下灯'], say: ['Something moved in the brambles by the cottage.', '小屋旁的荆棘丛里，有什么动了一下。'] },
+      { kind: 'repeat', spots: [{ at: [-79.4, -122.6], note: 0 }, { at: [-78.6, -126.6], note: 2 }, { at: [-75.6, -129.4], note: 4 }, { at: [-72, -129.2], note: 7 }], tune: [1, 3, 0, 2, 1], r: 1.7, keeps: 'lamps', label: ['Touch the lamp', '点一下灯'], say: ['Something moved in the brambles by the cottage.', '小屋旁的荆棘丛里，有什么动了一下。'] },
       { kind: 'fight', keeps: 'thorns', say: ['The brambles let go of the door.', '荆棘松开了门。'] },
-      { kind: 'place', things: [{ at: [49.96, 34.75] }], holes: [{ at: [47.9, 32.4], takes: 0 }], r: 1.9, keeps: 'apple', label: ['Take the apple', '拿走苹果'], put: ['Throw it away', '扔掉'], say: ['One bite is gone. She still has it in her throat.', '苹果缺了一口，那一口还卡在她喉咙里。'] },
-      { kind: 'light', spots: [{ at: [52, 36.5] }], r: 2, keeps: 'awake', label: ['Bump the bed', '碰一下床'], say: null },
+      { kind: 'place', things: [{ at: [-72.04, -119.25] }], holes: [{ at: [-74.1, -121.6], takes: 0 }], r: 1.9, keeps: 'apple', label: ['Take the apple', '拿走苹果'], put: ['Throw it away', '扔掉'], say: ['One bite is gone. She still has it in her throat.', '苹果缺了一口，那一口还卡在她喉咙里。'] },
+      { kind: 'light', spots: [{ at: [-70, -117.5] }], r: 2, keeps: 'awake', label: ['Bump the bed', '碰一下床'], say: null },
     ],
     say: [['*cough* ... Oh. That was a nasty apple.', '咳咳……啊，那苹果真难吃。'], ['She sold it so kindly, the old woman. I should have asked why only one half was red.', '那位老婆婆卖得真客气。我该问问，怎么只有半边是红的。'], ['The seven come home from the mine at dusk. I will cook. Come by again!', '七位矿工黄昏回家，我来做饭。常来坐坐！']],
     text: ['Seven small beds, one guest who slept across them all, and an apple with one bite gone. A bump against the bed was enough.', '七张小床，一位横着睡的客人，一个缺了口的苹果。轻轻一碰床，她就醒了。'],
     later: [['Soup is on. Eight bowls today.', '汤煮上了，今天摆八只碗。'], ['No apples, thank you. Pears are fine.', '苹果就不用了，谢谢，梨可以。'], ['They all snore in a different tune.', '他们七个打呼噜，调子都不一样。']],
   },
   {
-    id: 'sea', land: 'skerry', at: [-57, 18], r: 13, who: ['Neris', '海璃'], title: ['Spoons and Lamps', '勺子和灯'],
+    id: 'sea', land: 'skerry', at: [204, -46], r: 13, who: ['Neris', '海璃'], title: ['Spoons and Lamps', '勺子和灯'],
     clue: ['My spoons are gone again. Every full moon one. And always the shiny one.', '我的勺子又不见了。每到满月丢一把，还专挑亮的。'],
     steps: [
-      { kind: 'route', order: true, tide: true, tops: [1.45, 0.6, 0.6, 1.5, 0.6, 0.6, 1.5], points: [[-43.4, 27.2], [-45.5, 26], [-46.9, 23.9], [-45.6, 21.8], [-47.6, 20.3], [-46.4, 18], [-48.6, 16.7]], r: 0.95, keeps: 'tide', ask: ['(The sea breathes in and out here. Somebody hums between two waves.)', '（这里的海一呼一吸。两道浪之间，有人在轻轻哼唱。）'], say: ['A young woman looks out of the grotto. She opens her mouth, but no sound comes.', '石洞里探出一位年轻女子。她张了张嘴，却没有声音。'] },
-      { kind: 'place', any: true, things: [{ at: [-49.4, 21.4] }, { at: [-51.6, 13.2] }, { at: [-52.6, 24.6] }], holes: [{ at: [-58.6, 14.9], takes: 0 }, { at: [-59.3, 15.6], takes: 1 }, { at: [-59.9, 16.4], takes: 2 }], r: 2.6, keeps: 'shelf', label: ['Pick up', '捡起来'], put: ['On her shelf', '放上架子'], say: ['She claps, but there is no sound from her. She points at the spoons.', '她拍手，却发不出声音，指了指挂着的勺子。'] },
-      { kind: 'repeat', spots: [{ at: [-54.3, 21.2], note: 0 }, { at: [-55.6, 21.4], note: 2 }, { at: [-56.9, 21.4], note: 4 }, { at: [-58.2, 21.2], note: 7 }], tune: [0, 2, 1, 3], r: 1.5, keeps: 'voice', label: ['Ring the spoon', '敲勺子'], say: null },
+      { kind: 'route', order: true, tide: true, tops: [1.45, 0.6, 0.6, 1.5, 0.6, 0.6, 1.5], points: [[217.6, -36.8], [215.5, -38], [214.1, -40.1], [215.4, -42.2], [213.4, -43.7], [214.6, -46], [212.4, -47.3]], r: 0.95, keeps: 'tide', ask: ['(The sea breathes in and out here. Somebody hums between two waves.)', '（这里的海一呼一吸。两道浪之间，有人在轻轻哼唱。）'], say: ['A young woman looks out of the grotto. She opens her mouth, but no sound comes.', '石洞里探出一位年轻女子。她张了张嘴，却没有声音。'] },
+      { kind: 'place', any: true, things: [{ at: [211.6, -42.6] }, { at: [209.4, -50.8] }, { at: [208.4, -39.4] }], holes: [{ at: [202.4, -49.1], takes: 0 }, { at: [201.7, -48.4], takes: 1 }, { at: [201.1, -47.6], takes: 2 }], r: 2.6, keeps: 'shelf', label: ['Pick up', '捡起来'], put: ['On her shelf', '放上架子'], say: ['She claps, but there is no sound from her. She points at the spoons.', '她拍手，却发不出声音，指了指挂着的勺子。'] },
+      { kind: 'repeat', spots: [{ at: [206.7, -42.8], note: 0 }, { at: [205.4, -42.6], note: 2 }, { at: [204.1, -42.6], note: 4 }, { at: [202.8, -42.8], note: 7 }], tune: [0, 2, 1, 3], r: 1.5, keeps: 'voice', label: ['Ring the spoon', '敲勺子'], say: null },
     ],
     say: [['Oh! There it is. My voice was in the fourth spoon.', '啊！找到了，我的声音原来在第四把勺子里。'], ['I gave it away for two feet. Everybody said I would be sorry.', '我用它换了两只脚。大家都说我会后悔。'], ['I am not. Walking is like dancing on needles, and I love every step.', '我不后悔。走路像在针尖上跳舞，可每一步我都喜欢。']],
     text: ['She came out of the sea without a voice and collected what people lose. Four spoons gave it back, note by note.', '她从海里来，没有了声音，收集人们丢掉的东西。四把勺子，一个音一个音还给了她。'],
@@ -67,14 +67,14 @@ export const TALES = [
     away: [['A table for one, please. I am only looking. And tasting. And taking notes.', '一位，谢谢。我只是看看，顺便尝尝，顺便记笔记。'], ['His broth cooks for two days. Two days! I could kiss it.', '他的高汤熬了两天。两天！我真想亲它一口。']],
   },
   {
-    id: 'ice', land: 'skerry', at: [-46, -36.4], r: 12, lift: { r: 5.2, h: 4.4 }, far: [[-15.4, 34.6]], who: ['Eira & Tove', '霜澜与春禾'], title: ['The Snow Knows Me', '雪认得我'], closed: true, // told anew in rules/snow.js: her page comes from there. These steps stay so that old saves can be read; no new one can be done
+    id: 'ice', land: 'skerry', at: [-75, -215.4], r: 12, lift: { r: 5.2, h: 4.4 }, far: [[154.6, 28.6]], who: ['Eira & Tove', '霜澜与春禾'], title: ['The Snow Knows Me', '雪认得我'], closed: true, // told anew in rules/snow.js: her page comes from there. These steps stay so that old saves can be read; no new one can be done
     clue: ['No frost on the nets for weeks. Nobody hums on the snow any more.', '渔网好久没结霜了，雪地上也没人哼歌了。'],
     steps: [
-      { kind: 'light', spots: [{ at: [-15.4, 34.4] }], r: 3, by: 'tove', label: ['Listen', '听听'], say: ['Have you seen my sister? She lives high on the frost, and a crane guards the ledges. This is her other mitten. Will you take it up?', '你见过我姐姐吗？她住在高高的霜台上，有只冰鹤守着冰阶。这是她的另一只手套，能替我带上去吗？'] },
+      { kind: 'light', spots: [{ at: [154.6, 28.4] }], r: 3, by: 'tove', label: ['Listen', '听听'], say: ['Have you seen my sister? She lives high on the frost, and a crane guards the ledges. This is her other mitten. Will you take it up?', '你见过我姐姐吗？她住在高高的霜台上，有只冰鹤守着冰阶。这是她的另一只手套，能替我带上去吗？'] },
       { kind: 'fight', keeps: 'crane', say: ['The crane folds its wings and lets you pass.', '冰鹤收起翅膀，让出了路。'] },
-      { kind: 'route', order: true, tops: [0.95, 1.85, 2.75, 3.6, 4.4], points: [[-38.4, -31.6], [-37.9, -34.2], [-38.3, -36.9], [-39.6, -39.2], [-41.6, -38]], r: 1.1, keeps: 'climb', say: null },
-      { kind: 'turn', parts: [{ at: [-49.2, -34.6], n: 4, from: 1, goal: 0 }, { at: [-46, -32.9], n: 4, from: 2, goal: 0 }, { at: [-42.8, -34.6], n: 4, from: 3, goal: 0 }], r: 1.7, keeps: 'light', label: ['Turn the ice', '转动冰镜'], ask: ['Please go. It gets cold where I am.', '请走吧，我在的地方会变冷。'], say: ['The light reaches her. She looks up.', '光照到了她身上，她抬起了头。'] },
-      { kind: 'light', spots: [{ at: [-46, -36.4] }], r: 2.4, keeps: 'mitten', label: ['Give the mitten', '递上手套'], say: null },
+      { kind: 'route', order: true, tops: [0.95, 1.85, 2.75, 3.6, 4.4], points: [[-67.4, -210.6], [-66.9, -213.2], [-67.3, -215.9], [-68.6, -218.2], [-70.6, -217]], r: 1.1, keeps: 'climb', say: null },
+      { kind: 'turn', parts: [{ at: [-78.2, -213.6], n: 4, from: 1, goal: 0 }, { at: [-75, -211.9], n: 4, from: 2, goal: 0 }, { at: [-71.8, -213.6], n: 4, from: 3, goal: 0 }], r: 1.7, keeps: 'light', label: ['Turn the ice', '转动冰镜'], ask: ['Please go. It gets cold where I am.', '请走吧，我在的地方会变冷。'], say: ['The light reaches her. She looks up.', '光照到了她身上，她抬起了头。'] },
+      { kind: 'light', spots: [{ at: [-75, -215.4] }], r: 2.4, keeps: 'mitten', label: ['Give the mitten', '递上手套'], say: null },
     ],
     say: [['... She kept it.', '……她还留着。'], ['Everything I touched became winter. I thought it was kinder to be far away.', '我碰到的一切都会变成冬天。我以为，离远一点才是体贴。'], ['It is not. One warm hand is enough to begin.', '其实不是。有一只暖和的手，就能重新开始。']],
     text: ['She had been taken far from home and had lost her name. You opened the cage and found the one who kept her feather. Then she sang, and the snow knew her.', '她被带到离家很远的地方，连名字也丢了。你打开了笼子，找到了替她留着羽毛的伙伴。她一开口唱歌，雪就认出了她。'],
@@ -105,13 +105,13 @@ export const TALES = [
     later: [['Shh. Chapter nine. He is crying a little.', '嘘，第九章了，他有点想哭。'], ['He dusts now. With his tail.', '他现在会掸灰了，用尾巴。'], ['I came for one book. That was a long time ago.', '我本来只想借一本书，那是很久以前的事了。']],
   },
   {
-    id: 'carpet', land: 'bellwater', at: [16.5, 40.5], r: 10, far: [[30, 90.8]], // her stall, and from the lamps on the top of the Bell Spire (C.spire.princess)
+    id: 'carpet', land: 'bellwater', at: [176.5, -33], r: 10, far: [[190, 17.3]], // her stall, and from the lamps on the top of the Bell Spire (C.spire.princess)
     who: ['Samira', '茉娅'], title: ['The Trader from the Palace', '宫里来的小贩'],
-    clue: ['There is a new trader by the harbour. Sells lamps, gives the apricots away for nothing, and never saw a coin in her life.', '码头边来了个新摊贩。卖灯，杏子却白送，像是一辈子没见过铜钱。'],
+    clue: ['There is a new trader in the bay below the Bell Spire. Sells lamps, gives the apricots away for nothing, and never saw a coin in her life.', '钟石湾来了个新摊贩。卖灯，杏子却白送，像是一辈子没见过铜钱。'],
     steps: [
-      { kind: 'route', order: true, clock: 19, tops: [0.85, 1.5, 2.15, 2.15, 1.6, 1.0], points: [[19.1, 44.8], [20.9, 42.8], [21.5, 40.2], [20.6, 37.7], [18.6, 35.9], [15.9, 35.5]], r: 1.05, keeps: 'roofs', ask: ['Shh! The palace is looking for me. Over the roofs, quick, before they turn the corner!', '嘘！宫里的人在找我。从棚顶上走，快，趁他们还没拐过来！'], late: ['Too slow, they are round the corner. Hide, and once more!', '慢了，他们拐过来了。躲一躲，再来一次！'], say: ['Ha! You run like somebody who has stolen bread. Oh no. Now those two have my purse!', '哈！你跑起来像偷过面包的人。哎呀，那两个家伙拿了我的钱袋！'] },
+      { kind: 'route', order: true, clock: 19, tops: [0.85, 1.5, 2.15, 2.15, 1.6, 1.0], points: [[179.1, -28.7], [180.9, -30.7], [181.5, -33.3], [180.6, -35.8], [178.6, -37.6], [175.9, -38]], r: 1.05, keeps: 'roofs', ask: ['Shh! The palace is looking for me. Over the roofs, quick, before they turn the corner!', '嘘！宫里的人在找我。从棚顶上走，快，趁他们还没拐过来！'], late: ['Too slow, they are round the corner. Hide, and once more!', '慢了，他们拐过来了。躲一躲，再来一次！'], say: ['Ha! You run like somebody who has stolen bread. Oh no. Now those two have my purse!', '哈！你跑起来像偷过面包的人。哎呀，那两个家伙拿了我的钱袋！'] },
       { kind: 'fight', keeps: 'purse', say: ['Thank you! But they will be back. I know where no guard climbs: the top of the Bell Spire. Come and find me there!', '谢谢你！可他们还会回来的。有个地方卫兵爬不上去：钟石峰顶。来那儿找我吧！'] },
-      { kind: 'turn', at: [30, 90.8], parts: [{ at: [27.5, 92.7], n: 5, from: 0, goal: 3 }, { at: [32.5, 92.7], n: 5, from: 4, goal: 2 }, { at: [33.7, 90.4], n: 5, from: 1, goal: 4 }], r: 1.5, keeps: 'lamps', label: ['Rub the lamp', '擦一擦灯'], ask: ['Rub them until each lamp has the colour of its own cushion. One of them knows the way home, and the way out.', '擦一擦，让每盏灯和自己的坐垫一个颜色。其中一盏认得回家的路，也认得出去的路。'], say: null },
+      { kind: 'turn', at: [190, 17.3], parts: [{ at: [187.5, 19.2], n: 5, from: 0, goal: 3 }, { at: [192.5, 19.2], n: 5, from: 4, goal: 2 }, { at: [193.7, 16.9], n: 5, from: 1, goal: 4 }], r: 1.5, keeps: 'lamps', label: ['Rub the lamp', '擦一擦灯'], ask: ['Rub them until each lamp has the colour of its own cushion. One of them knows the way home, and the way out.', '擦一擦，让每盏灯和自己的坐垫一个颜色。其中一盏认得回家的路，也认得出去的路。'], say: null },
     ],
     say: [['It floats! Only a hand high. But it floats.', '飞起来了！只有一掌高，可它真的飞起来了。'], ['In the palace every door opens for me. Except the front one.', '宫里每扇门都为我开，除了大门。'], ['I want to know what the world smells like before I am told whom to marry.', '在别人告诉我该嫁给谁之前，我想先闻闻这个世界是什么味道。']],
     text: ['A trader who gave everything away, a carpet that wanted to be somewhere else, and three lamps on top of the Bell Spire. No palace wall is as high as that.', '一个什么都白送的小贩，一条总想去别处的毯子，钟石峰顶的三盏灯。宫墙可没有这么高。'],
@@ -138,21 +138,21 @@ export const clueOf = (land, tales) => TALES.filter(q => (q.heard ?? q.land) ===
 // Where you have to be for a step: a fight is at its own home, the others as at the home of a visitor
 const isThere = (row, i, at) => { const h = row.steps[i].kind === 'fight' ? HOMES[`t_${row.id}${i}`] : null; return h ? Array.isArray(at) && at.every(Number.isFinite) && (at[0] - h.x) * (at[0] - h.x) + (at[1] - h.z) * (at[1] - h.z) < 1600 : nearStep(row.steps[i], at); };
 
-// ---- SHE WALKS WITH YOU. Who has a page may ask her along: about ten minutes of play (the page tells how much was played, the service lets no more pass than
-// the clock did), then she goes home and wants a moment for herself. Nobody loses anything by it, and there is no limit to how often.
-//   p.tales.guest = { id, left: s, at }     p.tales.rest = { id: until }
-export const WALK = 600, REST = 120000, SLACK = 5;
+// ---- SHE WALKS WITH YOU. Who has a page may ask her along, and she stays until you send her home or ask somebody else: no clock (the owner, 27-12). Only the
+// princess of the ice belongs to her palace: when it melts she is back in her cage (snow.js), so she cannot walk with you any longer.
+//   p.tales.guest = { id, left, at }     left never runs any more: it is there for pages that were open before, which still count it down for themselves
+export const WALK = 600;
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
-export const guestOf = tales => { const g = tales?.guest; return g && has(TALE, g.id) && g.left > 0 ? g : null; };
-export const restOf = (tales, id, now) => Math.max(0, (Number(tales?.rest?.[id]) || 0) - now); // ms until she would like to come again
-export const isSaved = (p, id) => { const q = TALE[id]; return !!q && (q.told ? !!p.guards?.cs_dragon : stepOf(p.tales, id) >= q.steps.length); }; // the castle: you came past its dragon
-function goHome(p, id, now) { p.tales.guest = null; p.tales.rest = { ...Object.fromEntries(Object.entries(p.tales.rest || {}).filter(([k, v]) => has(TALE, k) && v > now)), [id]: now + REST }; }
-function walkTale({ p, args, now, part }, no) { // { walk: id } | { spent: s } | { home: true }
-  const T = p.tales ??= {}, g = guestOf(T); part?.('tales');
-  if (args.walk !== undefined) { const id = args.walk; if (!has(TALE, id)) no('bad'); if (g?.id === id) return { walk: id, stay: g.left, again: true }; if (!isSaved(p, id) || id === 'ice' && !isStanding(p.tales.snow, now)) no('not_ready'); if (restOf(T, id, now)) no('tired'); if (g) goHome(p, g.id, now); T.guest = { id, left: WALK, at: now }; return { walk: id, stay: WALK }; }
+export const MEN = { orin: 64, kael: 65 }; // VESPER: two men may walk with you as well, each once he taught you his skill (rules/hero.js: won). They are no tale and have no page
+const walks = id => has(TALE, id) || has(MEN, id);
+export const guestOf = (tales, now) => { const g = tales?.guest; return g && walks(g.id) && (g.id !== 'ice' || isStanding(tales.snow, now)) ? g : null; }; // now: the clock of the service
+export const isSaved = (p, id) => { if (has(MEN, id)) return !!p.hero?.won?.includes(MEN[id]); const q = TALE[id]; return !!q && (q.told ? !!p.guards?.cs_dragon : stepOf(p.tales, id) >= q.steps.length); }; // the castle: you came past its dragon
+function walkTale({ p, args, now, part }, no) { // { walk: id } | { home: true } | { spent: s } from a page that was open before: nothing is taken
+  const T = p.tales ??= {}, g = guestOf(T, now); part?.('tales'); delete T.rest; if (!g) T.guest = null;
+  if (args.walk !== undefined) { const id = args.walk; if (!walks(id)) no('bad'); if (g?.id === id) return { walk: id, stay: WALK, again: true }; if (!isSaved(p, id) || id === 'ice' && !isStanding(p.tales.snow, now)) no('not_ready'); T.guest = { id, left: WALK, at: now }; return { walk: id, stay: WALK }; }
   if (!g) return { walk: null, again: true };
-  if (args.home === true) { goHome(p, g.id, now); return { walk: null }; }
-  const s = args.spent; if (!Number.isFinite(s) || s < 0) no('bad'); const left = Math.round(g.left - Math.min(s, Math.max(0, (now - g.at) / 1000) + SLACK)); T.guest = { id: g.id, left: Math.max(1, left), at: now }; return { walk: g.id, stay: T.guest.left }; // the last second is hers: she says goodbye herself
+  if (args.home === true) { T.guest = null; return { walk: null }; }
+  if (!Number.isFinite(args.spent) || args.spent < 0) no('bad'); T.guest = { id: g.id, left: WALK, at: now }; return { walk: g.id, stay: WALK };
 }
 
 // { id, step, at: [x, z], answer }. In order, only at the place, only the right answer; done once is done for ever and nothing comes twice

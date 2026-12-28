@@ -5,7 +5,7 @@
 //   const P = H.add(parts, n, { lo, cast, solid })      n places for one model; P.set(i, matrix) at any time
 //   H.finish()                                          after the last add()
 //   H.cull(o)                                           once a picture; see there
-import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
+import * as THREE from '../vendor/three-0.188.0/three-wok.min.js'; import { sides, away as behind, lensIn, LEAST as LARGE, MOST, STROKES, TURN } from './echo/turned.js';
 
 // what one object draws: which models (starts, counts) at which places (ids)
 class List {
@@ -22,7 +22,8 @@ export function slim(g, wide) {
   return o;
 }
 // What stands still never changes any more: once the graphics card has it, the page lets go of its own copy. (A lost card? Then the whole game is built again.)
-export const handOver = g => { for (const a of [...Object.values(g.attributes), g.index]) if (a) a.onUpload(function () { this.array = new this.array.constructor(0); }); return g; };
+const letGo = a => a.onUpload(function () { this.array = new this.array.constructor(0); });
+export const handOver = (g, list) => { for (const a of [...Object.values(g.attributes), list ? null : g.index]) if (a) letGo(a); return g; }; // list: its list of triangles stays here for now
 // three's batch with my own list instead of its own count of everything, and another list for the shadows
 class Herd extends THREE.BatchedMesh {
   use(l) { this._multiDrawStarts = l.starts; this._multiDrawCounts = l.counts; this._multiDrawCount = l.n; this._indirectTexture = l.tex; }
@@ -31,22 +32,29 @@ class Herd extends THREE.BatchedMesh {
 }
 // The land, the rock, the paths, the water: what stands still. One object for each paint, and of every piece only the squares in view are drawn.
 //   chop(pos, idx, S, pad)   puts the triangles in order, square after square of S metres -> [{ from, count, box }]
-//   new Field(material, [{ geo, cuts, on }])   on: may it be drawn at all (near or far form), isle: not while this one is far; F.cull(planes, every) once a picture
+//   new Field(material, [{ geo, cuts, on }])   on: may it be drawn at all (near or far form), isle: not while this one is far; away: the far form of a vast land, whose cuts each have a tile { far, last } of their own (last: the coarsest form, thin: the one it takes the place of); F.cull(planes, every) once a picture
 export function chop(pos, idx, S, pad = 0.6) {
   const by = new Map(), n = idx.length; for (let i = 0; i < n; i += 3) { const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3, k = Math.floor((pos[a] + pos[b] + pos[c]) / 3 / S) * 4096 + Math.floor((pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3 / S); let l = by.get(k); if (!l) by.set(k, l = []); l.push(idx[i], idx[i + 1], idx[i + 2]); }
-  const cuts = []; let at = 0; for (const k of [...by.keys()].sort((a, b) => a - b)) { const l = by.get(k); cuts.push({ from: at, count: l.length, box: boxOf(pos, l, 0, l.length, pad) }); for (const v of l) idx[at++] = v; } return cuts;
+  const cuts = []; let at = 0; for (const k of [...by.keys()].sort((a, b) => a - b)) { const l = by.get(k); const v = ((k % 4096) + 6144) % 4096 - 2048; cuts.push({ from: at, count: l.length, box: boxOf(pos, l, 0, l.length, pad), i: Math.round((k - v) / 4096), j: v }); for (const v of l) idx[at++] = v; } return cuts;
 }
 export function boxOf(pos, idx, from, to, pad) { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = from; i < to; i++) for (let c = 0; c < 3; c++) { const v = pos[idx[i] * 3 + c]; if (v < b[c]) b[c] = v; if (v > b[c + 3]) b[c + 3] = v; } for (let c = 0; c < 3; c++) { b[c] -= pad; b[c + 3] += pad; } return new Float32Array(b); }
+export const ROOM = 1.7; // so much longer the list may become: for the simpler forms that come later (echo/thin.js)
 export class Field extends THREE.BatchedMesh {
   constructor(m, list) {
-    super(1, list.reduce((a, q) => a + q.geo.attributes.position.count, 0), list.reduce((a, q) => a + q.geo.index.count, 0), m); this.list = list; let n = 0;
-    for (const q of list) { q.at = this._geometryInfo[this.addGeometry(q.geo)].start; n += q.cuts.length; q.geo = null; } this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this._multiDrawCount = 0; this.wide = this.geometry.index.array.BYTES_PER_ELEMENT; this.frustumCulled = false; this.matrixAutoUpdate = false; this.visible = false; handOver(this.geometry);
+    const full = list.reduce((a, q) => a + q.geo.index.count, 0), later = list.some(q => q.raw); super(1, list.reduce((a, q) => a + q.geo.attributes.position.count, 0), Math.ceil(full * (later ? 1 + ROOM : 1)), m); this.list = list; let n = 0;
+    for (const q of list) { const i = this._geometryInfo[this.addGeometry(q.geo)]; q.at = i.start; q.base = i.vertexStart; n += q.cuts.length; q.geo = null; } this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this._multiDrawCount = 0; this.wide = this.geometry.index.array.BYTES_PER_ELEMENT; this.frustumCulled = false; this.matrixAutoUpdate = false; this.visible = false;
+    this.full = full; this.held = later ? this.geometry.index.array : null; this.gone = false; if (later) for (const q of list) { q.box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const c of q.cuts) for (let k = 0; k < 3; k++) { q.box[k] = Math.min(q.box[k], c.box[k]); q.box[k + 3] = Math.max(q.box[k + 3], c.box[k + 3]); } }
+    handOver(this.geometry, later);
   }
-  cull(planes, every, skip, veil) { // veil(box): is it behind something large; skip: a box, what is wholly in it is out of sight anyway; neighbours in the list that are both in view go in one stroke
+  longer(to) { const i = this.geometry.index; this.held = null; if (to > this.full) { i.addUpdateRange(this.full, to - this.full); i.needsUpdate = true; } letGo(i); if (to === this.full) i.array = new i.array.constructor(0); } // thin.js has written the simpler forms behind the list: only those go to the card
+  cull(planes, every, skip, veil, eye = null, dot = 0) { // isle.to and from: up to and from how many metres its squares are drawn (eye: the lens), 0: all; those are always whole; // veil(box): is it behind something large; skip: a box, what is wholly in it is out of sight anyway; neighbours in the list that are both in view go in one stroke; eye, dot: how coarse a piece may be, in metres, for each metre it is away
     let n = 0, end = -1; const A = this._multiDrawStarts, B = this._multiDrawCounts, w = this.wide;
-    for (const q of this.list) { if ((!q.on || q.isle?.far) && !every) continue; for (const c of q.cuts) { if (!every && (!within(planes, c.box) || skip && holds(skip, c.box) || veil && veil(c.box))) continue; const from = q.at + c.from; if (from === end) B[n - 1] += c.count; else { A[n] = from * w; B[n++] = c.count; } end = from + c.count; } }
+    for (const q of this.list) { if ((!q.on || q.isle?.far) && !every) continue; const to = eye && q.isle?.to || 1e9, least = eye && q.from || 0, part = to < 1e9 || least > 0; let f = null; if (q.forms && dot && eye && !every && !part) { const most = away(q.box, eye) * dot; for (const o of q.forms) if (o.cell <= most) f = o; }
+      if (f) { if (!within(planes, q.box) || skip && holds(skip, q.box) || veil && veil(q.box)) continue; if (f.from === end) B[n - 1] += f.count; else { A[n] = f.from * w; B[n++] = f.count; } end = f.from + f.count; continue; }
+      for (const c of q.cuts) { if (!every && (c.tile && (q.last ? !c.tile.last : c.tile.far !== (c.away ?? q.away) || q.thin && c.tile.last) || part && (away2(c.box, eye) > to * to || away2(c.box, eye) < least * least) || !within(planes, c.box) || skip && holds(skip, c.box) || veil && veil(c.box))) continue; const from = q.at + c.from; if (from === end) B[n - 1] += c.count; else { A[n] = from * w; B[n++] = c.count; } end = from + c.count; } }
     this._multiDrawCount = n; this.visible = n > 0;
   }
+  dispose() { this.gone = true; this.held = null; return super.dispose(); }
   onBeforeRender() {} onBeforeShadow() {}
 }
 
@@ -60,40 +68,49 @@ export class Meadow {
   room(r, n) { // more than there was ever room for: a longer row. The old one is given back
     let k = r.room || 1024; while (k < n) k *= 2; if (k === r.room) return; if (r.room) r.g.dispose(); r.room = k; for (const [name, T, norm] of [['aA', Float32Array, false], ['aB', Uint8Array, true], ['aC', this.cells[0].D.constructor, true]]) r.g.setAttribute(name, new THREE.InstancedBufferAttribute(new T(k * 4), 4, norm).setUsage(THREE.DynamicDrawUsage)); r.sum = -1;
   }
-  cull(planes, every) {
-    for (const r of this.rows) r.l.length = 0; for (const c of this.cells) if (c.on && (every || inside(planes, c.ball))) this.rows[c.light].l.push(c);
+  cull(planes, every, veil = null) {
+    for (const r of this.rows) r.l.length = 0; for (const c of this.cells) if (c.on && (every || inside(planes, c.ball) && !(veil && veil(round(c.ball))))) this.rows[c.light].l.push(c);
     for (const r of this.rows) { let n = 0, sum = 7; for (const c of r.l) { n += c.count; sum = (Math.imul(sum, 31) + c.id * 4099 + c.count) | 0; } r.o.visible = n > 0; if (!n || sum === r.sum) continue; this.room(r, n); r.sum = sum; // the same squares as in the last picture: nothing to do
       const { aA, aB, aC } = r.g.attributes; let at = 0; r.l.sort((a, b) => a.d - b.d); /* the nearest first: what is behind it costs nothing */ for (const c of r.l) { const m = c.count * 4; aA.array.set(m < c.A.length ? c.A.subarray(0, m) : c.A, at); aB.array.set(m < c.B.length ? c.B.subarray(0, m) : c.B, at); aC.array.set(m < c.D.length ? c.D.subarray(0, m) : c.D, at); at += m; }
       for (const a of [aA, aB, aC]) { a.clearUpdateRanges(); a.addUpdateRange(0, at); a.needsUpdate = true; } r.g.instanceCount = n; }
   }
   dispose() { for (const r of this.rows) r.g.dispose(); this.cells.length = 0; }
 }
-const inside = (P, b) => { for (let i = 0; i < 6; i++) { const p = P[i], n = p.normal; if (n.x * b[0] + n.y * b[1] + n.z * b[2] + p.constant < -b[3]) return false; } return true; };
+const BOX = new Float32Array(6); export const round = b => { for (let i = 0; i < 3; i++) { BOX[i] = b[i] - b[3]; BOX[i + 3] = b[i] + b[3]; } return BOX; };
+export const inside = (P, b) => { for (let i = 0; i < 6; i++) { const p = P[i], n = p.normal; if (n.x * b[0] + n.y * b[1] + n.z * b[2] + p.constant < -b[3]) return false; } return true; };
 const holds = (a, b) => b[0] >= a[0] && b[1] >= a[1] && b[2] >= a[2] && b[3] <= a[3] && b[4] <= a[4] && b[5] <= a[5];
+const away2 = (b, e) => { const x = Math.max(b[0] - e.x, 0, e.x - b[3]), z = Math.max(b[2] - e.z, 0, e.z - b[5]); return x * x + z * z; };
+const away = (b, e) => { const x = Math.max(b[0] - e.x, 0, e.x - b[3]), y = Math.max(b[1] - e.y, 0, e.y - b[4]), z = Math.max(b[2] - e.z, 0, e.z - b[5]); return Math.sqrt(x * x + y * y + z * z); };
 const within = (P, b) => { for (let i = 0; i < 6; i++) { const p = P[i], n = p.normal; if (n.x * (n.x > 0 ? b[3] : b[0]) + n.y * (n.y > 0 ? b[4] : b[1]) + n.z * (n.z > 0 ? b[5] : b[2]) + p.constant < 0) return false; } return true; };
 const tris = l => l.reduce((a, p) => a + (p.geometry.index?.count || p.geometry.attributes.position.count) / 3, 0);
 
 // Far away even the light model has more corners than dots on the screen: a tent at 80 metres. So every model gets a few coarser forms of itself (its own corners, a shorter list), and cull() takes the coarsest that stays under so many dots
-export const DOT = { low: 1.6, medium: 1.8, high: .5 };
-export const FORMS = [.11, .2, .3, .6], LEAST = 200; // metres; triangles from which it is worth it
+export const DOT = { low: 2.6, medium: 1.8, high: .5 };
+export const FORMS = [.11, .2, .3, .6, 1], LEAST = 200; // metres; triangles from which it is worth it
 function formed(g, m) { // the same model with those forms behind its list
   const l = m.alphaTest || m.transparent ? [] : coarse(g, FORMS, !!m.map, LEAST); if (!l.length) return null; const n = g.index.count, all = new Uint32Array(l.reduce((a, q) => a + q.list.length, n)); all.set(g.index.array.subarray(0, n)); let at = n; for (const q of l) { all.set(q.list, at); q.start = at; q.count = q.list.length; q.list = null; at += q.count; }
   const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(new THREE.BufferAttribute(all, 1)); o.forms = l; return o;
 }
-export function createHerds(group, { dress, holed }) {
+// one more number for every corner: which paint of its batch it wears (look.js: mixed)
+export function painted(g, k) { const o = new THREE.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setIndex(g.index); o.setAttribute('paint', new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count).fill(k), 1)); return o; }
+//   kin(material), mixed(materials): which paints go together and what they are then; without them every paint is a batch of its own
+//   turned: large things leave out the sides that look away from you (echo/turned.js); worth it where a few of them stand close together, as in the fair
+export function createHerds(group, { dress, holed, kin = () => null, mixed = null, most = 16, turned = false }) {
   const flock = new Map(), all = []; let N = 0, M = null, data = new Float32Array(16 * 256);
-  const bucket = m => { let b = flock.get(m); if (!b) flock.set(m, b = { m, geo: new Map(), verts: 0, idx: 0, most: 0, near: null, veil: null }); return b; };
+  const home = new Map(), kins = new Map(); // of every paint: its batch, and which number it has there
+  const bucket = m => { let h = home.get(m); if (h) return h; const k = kin(m), at = k === null ? null : kins.get(k); if (at && at.paints.length < most) { at.paints.push(m); home.set(m, h = { b: at, k: at.paints.length - 1, has: new Map() }); return h; }
+    const b = { m, paints: [m], geo: new Map(), verts: 0, idx: 0, most: 0, near: null, veil: null }; flock.set(m, b); if (k !== null) kins.set(k, b); home.set(m, h = { b, k: 0, has: new Map() }); return h; };
   const range = p => { // where this model is in the big one
-    const b = bucket(p.material), g = p.geometry; let r = b.geo.get(g); if (!r) { if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); b.geo.set(g, r = { b, start: 0, count: g.index.count }); b.verts += g.attributes.position.count; b.idx += g.index.count; } return r;
+    const { b, k, has } = bucket(p.material), g = p.geometry; let r = has.get(g); if (!r) { if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); let as = g; if (b.geo.has(g)) { as = new THREE.BufferGeometry(); for (const n in g.attributes) as.setAttribute(n, g.attributes[n]); as.setIndex(g.index); } /* the same shape in another paint */ has.set(g, r = { b, k, start: 0, count: g.index.count }); b.geo.set(as, r); b.verts += g.attributes.position.count; b.idx += g.index.count; } return r;
   };
-  function add(parts, n, { cast = true, lo = null, solid = false } = {}) {
+  function add(parts, n, { cast = true, lo = null, solid = false, whole = false } = {}) { // whole: never a simpler form of it (a piece of something: its border has to fit)
     const box = new THREE.Box3(); for (const p of parts) { p.geometry.boundingBox || p.geometry.computeBoundingBox(); box.union(p.geometry.boundingBox); }
     const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), r = size.length() / 2, at = N; N += n; if (N * 16 > data.length) { const d = new Float32Array(N * 32); d.set(data); data = d; }
-    const near = parts.map(range), far = lo ? lo.map(range) : null; for (const l of [near, far]) if (l) for (const q of l) { q.b.most += n; if (l === far || !far) q.away = true; } // away: the one that is seen from afar
+    const near = parts.map(range), far = lo ? lo.map(range) : null; for (const l of [near, far]) if (l) for (const q of l) { if (turned && !q.turns && n <= MOST && q.count >= LARGE * 3 && !q.b.m.side && !q.b.m.transparent && !q.b.m.alphaTest) q.turns = true; q.b.most += q.turns ? n * STROKES : n; if (l === far || !far && !whole) q.away = true; } // away: the one that is seen from afar
     // a heavy model may change to the light one sooner than a light one
     const P = { n, at, near, far, cast, solid, r, sph: new Float32Array(n * 4), half: size.multiplyScalar(0.5), heavy: Math.min(2.4, Math.max(0.6, Math.sqrt(tris(parts) / 1500))) };
     P.set = (i, m) => {
-      const e = m.elements, k = i * 4, s = P.sph; (M ? M.image.data : data).set(e, (at + i) * 16); if (M) M.fresh = true;
+      const e = m.elements, k = i * 4, s = P.sph; const d = M ? M.image.data : data, o = (at + i) * 16; if (M && !M.fresh) for (let j = 0; j < 16; j++) if (d[o + j] !== Math.fround(e[j])) { M.fresh = true; break; } /* the same place again: nothing goes to the card */ d.set(e, o);
       s[k] = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12]; s[k + 1] = e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13]; s[k + 2] = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14];
       s[k + 3] = r * Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]));
     };
@@ -101,11 +118,12 @@ export function createHerds(group, { dress, holed }) {
   }
   function finish() {
     const w = Math.max(4, Math.ceil(Math.sqrt(N * 4) / 4) * 4), d = new Float32Array(w * w * 4); d.set(data.subarray(0, N * 16)); M = new THREE.DataTexture(d, w, w, THREE.RGBAFormat, THREE.FloatType); M.needsUpdate = true; data = null;
-    for (const b of flock.values()) {
-      for (const [g, r] of b.geo) { const o = r.away ? formed(g, b.m) : null; if (o) { r.with = o; r.forms = o.forms; b.idx += o.index.count - g.index.count; } }
+    for (const b of flock.values()) { let later = 0;
+      for (const [g, r] of b.geo) { let o = r.away ? formed(g, b.m) : null; if (r.turns) { if (!o) { o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index.clone()); /* others may count on the order of theirs */ o.forms = null; } r.sides = sides(g.attributes.position, o.index.array, 0, r.count); /* its first simpler forms stay as they are: better ones come in a moment (longer) */ }
+        if (o) { r.with = o; r.forms = o.forms; b.idx += o.index.count - g.index.count; } if (r.away && !b.m.alphaTest && !b.m.transparent) later += g.index.count * ROOM; } b.full = b.idx; b.idx += Math.ceil(later); // later: room for the finer steps that echo/thin.js makes
       const make = (m, src) => { const h = new Herd(1, src ? 1 : b.verts, src ? 1 : b.idx, m); if (src) h.geometry = src.geometry; h._matricesTexture = M; h.frustumCulled = false; h.receiveShadow = true; h.visible = false; group.add(h); return h; };
-      const h = b.near = make(dress(b.m)); h.name = 'herd'; h.castShadow = true;
-      const wide = [...b.geo.keys()].some(bright); for (const [g, r] of b.geo) { r.start = h._geometryInfo[h.addGeometry(slim(r.with || g, wide))].start; if (r.forms) for (const f of r.forms) f.start += r.start; r.with = null; } handOver(h.geometry); const bytes = h.geometry.index.array.BYTES_PER_ELEMENT; for (const r of b.geo.values()) { r.start *= bytes; if (r.forms) for (const f of r.forms) f.start *= bytes; }
+      const many = b.paints.length > 1, h = b.near = make(dress(many ? mixed(b.paints) : b.m)); h.name = 'herd'; h.castShadow = true;
+      const wide = [...b.geo.keys()].some(bright); for (const [g, r] of b.geo) { const info = h._geometryInfo[h.addGeometry(many ? painted(slim(r.with || g, wide), r.k) : slim(r.with || g, wide))]; r.start = info.start; r.base = info.vertexStart; if (r.forms) for (const f of r.forms) f.start += r.start; r.with = null; } handOver(h.geometry, later > 0); if (later) { const I = h.geometry.index; b.held = I.array; b.longer = to => { b.held = null; for (const [g, r] of b.geo) if (r.turns && r.next) for (const f of r.next) if (f.count >= LARGE * 1.5) f.sides = sides(g.attributes.position, I.array, f.start / I.array.BYTES_PER_ELEMENT, f.count, r.base); if (to > b.full) { I.addUpdateRange(b.full, to - b.full); I.needsUpdate = true; } letGo(I); if (to === b.full) I.array = new I.array.constructor(0); }; } const bytes = h.geometry.index.array.BYTES_PER_ELEMENT; b.bytes = bytes; for (const r of b.geo.values()) { r.start *= bytes; if (r.forms) for (const f of r.forms) f.start *= bytes; }
       h.lit = new List(b.most); h.dark = new List(b.most); const v = b.veil = make(holed(h.material), h); v.name = 'veil'; v.lit = v.dark = new List(b.most);
     }
   }
@@ -117,10 +135,11 @@ export function createHerds(group, { dress, holed }) {
     for (let u = 0.03; u < 0.9; u += 0.12) { let d = 0, c0 = 0; const x = e.x + lx * u - sph[q], y = e.y + ly * u - sph[q + 1], z = e.z + lz * u - sph[q + 2]; for (let k = 0; k < 3; k++) { const a = src[o + k * 4], b = src[o + k * 4 + 1], c = src[o + k * 4 + 2], l = Math.sqrt(a * a + b * b + c * c) || 1, w = Math.abs(a * x + b * y + c * z) / l - (k ? k === 1 ? half.y : half.z : half.x) * l, v = Math.max(0, w), s = Math.max(0, k === 1 ? w - 0.7 : r > 1.2 ? w + 0.4 : w); /* eaves stick out: the thing itself is smaller than its box */ d += v * v; c0 += s * s; } if (c0 < 0.07) return 2; if (d < 1.7) found = 1; }
     return found;
   }
-  // e: the lens. me: you. seen(x, y, z, r): is it in the picture. T: { tiny, far, near, sees }. dot: how many metres a model may be coarse, for each metre it is away (DOT points of the screen). open: may things open up around you. every: all of it, once, to warm up
+  // e: the lens. me: you. seen(x, y, z, r): is it in the picture. T: { tiny, far, near, sees, thin: an old tree (P.tree) that goes thin before the lens has its light form too }. dot: how many metres a model may be coarse, for each metre it is away (DOT points of the screen). open: may things open up around you. every: all of it, once, to warm up
   const len = (a, b, c) => Math.sqrt(a * a + b * b + c * c); // Math.hypot is slow and leaves garbage, and this runs a few hundred times a picture
+  const EYE = [0, 0, 0], RUN = { start: 0, count: 0 };
   function cull(o) {
-    const { e, me, seen, T, open, every } = o; o.hid = false; // hid: something really covers you
+    let inOne = -1, front = false; const { e, me, seen, T, open, every } = o; o.hid = false; // hid: something really covers you
     if (!M) return; if (M.fresh) { M.fresh = false; M.needsUpdate = true; } for (const b of flock.values()) { b.near.lit.n = b.near.dark.n = b.veil.lit.n = 0; }
     for (const P of all) {
       const { sph, near, far, at, n } = P, dark = P.cast && T.near, lod = T.far * P.heavy;
@@ -129,13 +148,16 @@ export function createHerds(group, { dress, holed }) {
         const d = len(x - e.x, y - e.y, z - e.z); if (r < 0.002 || r < T.tiny * d || r < 9 && d > T.sees) continue;
         if (dark && len(x - me.x, 0, z - me.z) < T.near + r) for (const p of far || near) p.b.near.dark.put(at + i, p);
         if (!seen(x, y, z, r)) continue; const hid = open && !P.solid ? between(P, i, e, me) || (o.other && between(P, i, e, o.other)) : 0, veil = hid > 0 || open && !P.solid && d - r < (r < 2.5 ? 3.6 : 1.4); /* CLEAR: a lamp or a post right before the lens goes thin, also beside the line to you */ if (hid === 2) o.hid = true;
-        for (const p of !veil && far && r < lod * d && (!T.keep || d - r > T.keep || r < T.base * P.heavy * d) ? far : near) { let f = p; if (!veil && p.forms && o.dot && d > 9) { const most = (d - r) * o.dot * P.r / r; for (const c of p.forms) if (c.cell <= most) f = c; } (veil ? p.b.veil : p.b.near).lit.put(at + i, f); }
+        for (const p of (!veil || T.thin && P.tree) && far && r < lod * d && (!T.keep || d - r > T.keep || r < T.base * P.heavy * d) ? far : near) { let f = p; if (!veil && p.forms && o.dot && d > 9) { const most = (d - r) * o.dot * P.r / r; for (const c of p.forms) if (c.cell <= most) f = c; }
+          if (!f.sides || veil || TURN.off) { (veil ? p.b.veil : p.b.near).lit.put(at + i, f); continue; } // a large thing: not the sides that look away from you (echo/turned.js)
+          if (inOne !== at + i) { inOne = at + i; front = lensIn(M.image.data, inOne * 16, e, EYE); } if (!front) { p.b.near.lit.put(at + i, f); continue; }
+          const l = p.b.near.lit, A = M.image.data, B = inOne * 16, big = r / P.r; let on = false, k = 0; for (const g of f.sides) { if (k < STROKES && (behind(g, EYE) || !seen(A[B] * g.x + A[B + 4] * g.y + A[B + 8] * g.z + A[B + 12], A[B + 1] * g.x + A[B + 5] * g.y + A[B + 9] * g.z + A[B + 13], A[B + 2] * g.x + A[B + 6] * g.y + A[B + 10] * g.z + A[B + 14], g.r * big))) on = false; else if (on) l.counts[l.n - 1] += g.count; else { RUN.start = f.start + g.off * p.b.bytes; RUN.count = g.count; l.put(at + i, RUN); on = true; k++; } } }
       }
     }
     for (const b of flock.values()) { const h = b.near; h.dark.done(); h.visible = h.lit.done() + h.dark.n > 0; h.castShadow = h.dark.n > 0; b.veil.visible = b.veil.lit.done() > 0; }
   }
-  function dispose() { for (const b of flock.values()) for (const h of [b.near, b.veil]) if (h) { h.removeFromParent(); h.lit.tex.dispose(); h.dark.tex.dispose(); h.geometry.dispose(); h.material.dispose(); } M?.dispose(); flock.clear(); all.length = 0; }
-  return { add, finish, cull, dispose, all, flock };
+  function dispose() { H.gone = true; for (const b of flock.values()) for (const h of [b.near, b.veil]) if (h) { h.removeFromParent(); h.lit.tex.dispose(); h.dark.tex.dispose(); h.geometry.dispose(); h.material.dispose(); } M?.dispose(); flock.clear(); all.length = 0; }
+  const H = { add, finish, cull, dispose, all, flock, gone: false }; return H;
 }
 
 // ---------------------------------------------------------------- the simpler form of a model, also for echo/lighter.js (which says what it is for)
@@ -162,4 +184,15 @@ export function* coarser(g, cells, painted, step, parts) {
 // at once: for the models of the herds (herd.js), made while a land is being built
 export function coarse(g, cells, painted = false, least = 90) {
   if ((g.index?.count || g.attributes.position.count) / 3 < least || !g.attributes.position.array?.length || painted && !g.attributes.uv) return []; const run = coarser(g, cells, painted, 1e9); let r = run.next(); while (!r.done) r = run.next(); return r.value;
+}
+
+// ---------------------------------------------------------------- the light on the ground under a lantern, as few triangles as it takes. It lay there whole under every lantern that burns, also behind you and beyond the mist.
+// A cloth (world.js: drape) is a middle and RINGS rings of SEGS corners. How bright a dot is comes from where it is in the circle, not from the corners: on flat ground three rings less look the same.
+//   const list = fewer(pos, i)              the triangles of cloth i with only the third ring, the edge, and every other corner, or null: there the ground is not flat enough
+export const RINGS = 5, SEGS = 18, FLAT = .03, CLOSE = 12; // metres it may lie lower or higher than the whole one (that lies .045 above the ground); nearer than CLOSE it is always whole
+export function fewer(pos, i, rings = RINGS, segs = SEGS) {
+  const n = 1 + rings * segs, o = i * n, mid = 3, y = (r, s) => pos[(r ? o + 1 + (r - 1) * segs + (s + segs) % segs : o) * 3 + 1];
+  const want = (r, s) => { const [a, b] = r <= mid ? [0, mid] : [mid, rings], k = (r - a) / (b - a), at = q => y(a, q) * (1 - k) + y(b, q) * k; return s % 2 ? (at(s - 1) + at(s + 1)) / 2 : at(s); };
+  for (let r = 1; r <= rings; r++) for (let s = 0; s < segs; s++) if (Math.abs(want(r, s) - y(r, s)) > FLAT) return null;
+  const l = [], c = (r, s) => o + 1 + (r - 1) * segs + s % segs; for (let s = 0; s < segs; s += 2) { const t = s + 2; l.push(o, c(mid, t), c(mid, s), c(mid, s), c(mid, t), c(rings, s), c(rings, s), c(mid, t), c(rings, t)); } return l;
 }

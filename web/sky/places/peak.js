@@ -9,10 +9,13 @@
 //   C.tend(p)       once a step: which of the two roads you are on (its resting places are C.checkpoints)
 //   C.inside(x,y,z) '' outside, or the room you are in: crack hall_a hall_b heart stairs holle descent maze krakel slide_a bowl slide_b lake
 //   C.plan          everything the picture (art/sky/peak.py) and echo/peak.js need;  C.roads.up / .down  the two ways, for tests/sky/peak.test.mjs
+import { inFog, eastOf, toneAt as eastTone, RESTS as EASTRESTS, heightOf as eastTop, HOMES as EASTHOMES, LAID as EASTLAID, SHORT as EASTSHORT } from './peak_east.js'; // the Daughter's Back, the young turtle beside this one
 import { empressWay } from './peak_way.js';
 import { hornedGate } from './peak_gate.js';
+import { cowRoad, overGulf, FORE, MOVED, BACK } from './peak_road.js'; // THE LONG ROAD to Ashyoke
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
-import { createKit } from '../kit.js';
+import { createKit, hideFood } from '../kit.js';
+import { lay } from './discover.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js'; // ship
 import { FACE, A as FA, Y as FY, STEP as FSTEP } from './peak_face.js';
@@ -28,8 +31,11 @@ const PROFILE = [[-14, 48], [0, 44], [12, 39.6], [24, 35], [38, 30.4], [50, 27],
 export const RAD = y => { let i = 1; while (i < PROFILE.length - 1 && PROFILE[i][0] < y) i++; const [a, b] = PROFILE[i - 1], [c, d] = PROFILE[i]; return mix(b, d, clamp((y - a) / (c - a))); };
 // The empress's floor: its middle, how large, and at which angles the shed shells stand that close it off (open towards the mountain: 0 = south)
 export const TERRACE = { x: -4, z: -83, r: 15, shells: Array.from({ length: 27 }, (_, i) => .72 + i * (TAU - 1.44) / 26) };
-// Warlord Ashyoke's yard: over the west edge of the land, a few steps off the road round the mountain. slag: the angles of the heaps that close it off (open to the east)
-export const YARD = { x: -68, z: -14, r: 15, slag: Array.from({ length: 25 }, (_, i) => PI / 2 + .74 + i * (TAU - 1.48) / 24).slice(0, 23) }; // the last two stood where the way comes in through the Horned Gate (peak_gate.js)
+// Warlord Ashyoke's yard: far over the west edge, at the end of the long road (peak_road.js). slag: the angles of the heaps that close it off (open to the east, where the last bridge comes in)
+const slagOf = (from, n) => Array.from({ length: n }, (_, i) => from + .74 + i * (TAU - 1.48) / 24);
+export const YARD = { x: FORE.x + MOVED[0], z: FORE.z + MOVED[1], r: 15, slag: slagOf(PI / 2, 25) };
+export const OLDSLAG = slagOf(PI / 2, 23).map((a, i) => [a, i]).filter(([a]) => Math.abs(a - 1.5 * PI) > .5); // [angle, which one: that says how high]
+// the heaps of the old yard: none where you come in through the Horned Gate, none where the road begins
 const near = (a, b, w) => { const d = ((a - b) - TAU * Math.round((a - b) / TAU)) / w; return d > 5.3 || d < -5.3 ? 0 : Math.exp(-(d * d * d * d)); }, tall = (y, b, w) => { const d = (y - b) / w; return Math.exp(-(d * d * d * d)); };
 // two ravines, where the bridges hang; the rest is a slow wobble
 export const R = (a, y) => RAD(y) * (1 + 0.035 * sin(3 * a + 1.3 + y * 0.03) + 0.022 * sin(7 * a + y * 0.07)) * (1 - 0.055 * near(a, 0, 0.5)) - 9 * near(a, PI / 2, 0.21) * tall(y, 15, 15) - 6.5 * near(a, PI / 2, 0.42) * tall(y, 86, 11);
@@ -62,13 +68,15 @@ function line(pts, w) {
     return d - w;
   };
 }
+// lo, hi: no point of this top lies lower or higher. A fight on the summit then does not ask about the caves (combat/profile_ground.js); says nothing new, only sooner
+const between = (top, lo, hi) => Object.assign(top, { lo, hi }), flatAt = y => between(() => y, y, y);
 function high(pts) {
-  const l = pieces(pts), n = l.length;
-  return (x, z) => {
+  const l = pieces(pts), n = l.length, Y = pts.map(p => p[1]);
+  return between((x, z) => {
     let d = 1e9, dd = 1e18, y = 0;
     for (let i = 0; i < n; i++) { const s = l[i], u = clamp(((x - s.x) * s.dx + (z - s.z) * s.dz) / s.l), a = x - s.x - s.dx * u, b = z - s.z - s.dz * u; if (a * a + b * b > dd) continue; const e = hypot(a, b); if (e < d) { d = e; dd = e * e * SURE; y = mix(s.y0, s.y1, u); } }
     return y;
-  };
+  }, min(...Y), max(...Y));
 }
 const round = (cx, cz, r) => (x, z) => hypot(x - cx, z - cz) - r, rect = (cx, cz, hx, hz) => (x, z) => { const a = abs(x - cx) - hx, b = abs(z - cz) - hz; return hypot(max(a, 0), max(b, 0)) + min(max(a, b), 0); };
 const boxOf = (pts, m) => { const X = pts.map(p => p[0]), Z = pts.map(p => p[2]), x0 = min(...X) - m, x1 = max(...X) + m, z0 = min(...Z) - m, z1 = max(...Z) + m; return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, x0, x1, z0, z1 }; };
@@ -97,12 +105,19 @@ function labyrinth() { // always the same one: a tree of ways, and four walls th
 
 export const PIECES = {};
 export const TEXTS = {
+  'area.east': ['The Daughter\'s Back', '幼龟之背'], 'area.e_fog': ['The Fog Hollows', '雾谷'],
+  'pe.ring': ['Ring', '敲钟'], 'pe.answer': ['The whole valley answers.', '整个山谷都在回应。'], 'pe.light': ['Light', '点亮'], 'pe.lamps': ['{n} more lamps in the fog', '雾里还有 {n} 盏灯'], 'pe.last': ['One more lamp in the fog', '雾里还有一盏灯'], 'pe.face': ['It was asleep. Now it looks at you.', '它睡着了。现在，它在看你。'], 'pe.warm': ['Warm your hands', '烤烤火'], 'pe.map': ['Look at the map', '看看地图'],
+  'pe.tale1': ['The shepherd is out. The fire says: sit a while.', '牧人不在。火说：坐一会儿吧。'], 'pe.tale2': ['Scratched in the wood: "She turns over once in a hundred years. Hold your cup."', '木头上刻着：“她一百年翻一次身。拿稳杯子。”'], 'pe.tale3': ['Wool on a nail, tea in the pot. Somebody comes back every evening.', '钉子上挂着羊毛，壶里有茶。每天傍晚都有人回来。'],
+  'pe.h.bell': ['A cross in the lake: a bell on an island. The ice carries you.', '湖中间画着叉：岛上有一口钟。冰能托住你。'], 'pe.h.lamps': ['Seven dots in the fog. Somebody should light them.', '雾里有七个点。该有人把它们点亮。'], 'pe.h.face': ['A ring of stones below the scree. From there you see who sleeps.', '碎石坡下有一圈石头。站在那里，就看得见谁在睡。'], 'pe.h.rope': ['A post on the high rim, with a rope drawn down into the fog.', '高高的边缘上有根木桩，画着一条绳子垂进雾里。'], 'pe.h.ridge': ['High on the snow ridge: a rope lift, the same as at the camp.', '雪岭高处有一架绳梯，和营地的一样。'], 'pe.h.all': ['You have been everywhere on this map. Well walked.', '这张地图上的地方你都去过了。走得真好。'],
+  'pe.rope': ['Let the rope down', '放下绳子'], 'pe.roped': ['The rope hangs. From now on it is a short way.', '绳子挂好了，以后这里就是近路。'], 'pe.down': ['Down into the fog', '下到雾里'], 'pe.up': ['Up to the rim', '上到边缘'], 'pk.to.ridge': ['The Snow Ridge', '雪岭'], 'pe.open': ['Seven lamps. The fog opens, and it stays open.', '七盏灯都亮了。雾散开了，以后也不会再合上。'],
   'area.camp': ['Last Campfire', '最后的营火'], 'area.peak': ['Giants\' Mountain', '巨兽山'], 'area.under': ['Under the Mountain', '山腹深处'],
   'pk.camp': ['The mountain is not asleep', '山，没有睡着'], 'pk.up': ['Up, to the clouds', '往上，穿过云层'], 'pk.down': ['It is dark here. Your lantern lights up', '好暗，灯笼亮了'], 'pk.again': ['Back to your resting place', '回到休息的地方'], 'pk.rest': ['You can rest here', '在这里歇一歇'], 'pk.crack': ['A crack in the rock', '岩石上有一道裂缝'],
   'pk.none': ['No rope lift anywhere yet', '还没找到别的绳梯'], 'pk.door': ['Closed door', '紧闭的门'], 'pk.door2': ['{n} more lights', '还差 {n} 盏光'], 'pk.open': ['The four lights are lit. The door opens', '四盏光都亮了，大门开了'], 'pk.lift': ['A rope lift: now you get back here fast', '绳梯好了，以后很快就能回来'], 'pk.liftgo': ['Rope lift', '绳梯'], 'pk.where': ['Where to?', '去哪里？'],
   'pk.to.camp': ['Last Campfire', '最后的营火'], 'pk.to.high': ['Your highest resting place', '你到过的最高处'], 'pk.to.nian': ['Old Quarry', '老采石场'], 'pk.to.krakel': ['Below the Temple', '残庙深处'], 'pk.to.diepbek': ['Black Lake', '黑湖'], 'pk.to.donderwiek': ['The Nest', '雷巢'], 'pk.to.holle': ['The Great Door', '大门'], 'pk.quiet': ['Suddenly it is very quiet', '忽然，一片寂静'], 'pk.go': ['Come closer', '走近它'],
-  'pk.yard': ['Black cinder, still warm. Somebody works here.', '黑色的矿渣，还是热的。有谁在这里打铁。'], 'pk.ashyoke': ['The furnace is cold. Heart of the warlord: +{n} dust', '炉火熄了。牛将之心：+{n} 星尘'],
+  'pk.yard': ['Black cinder, still warm. Somebody works here.', '黑色的矿渣，还是热的。有谁在这里打铁。'], 'pk.ashyoke': ['The furnace is cold. Heart of 牛肉面: +{n} dust', '炉火熄了。牛肉面之心：+{n} 星尘'],
   'pk.horn': ['Black timber, and a bell under the skull. This road is guarded.', '黑色的木头，颅骨下挂着一口钟。这条路有人把守。'], 'pk.hornopen': ['The bell rings. The Horned Gate opens', '钟声响了，牛角关开了'], 'pk.wicket': ['Barred from the inside. The Horned Gate lies north, along the fence.', '里面上了闩。牛角关在北边，沿着木墙走。'],
+  'pk.road': ['The road goes on, over the lava. Something hammers in the distance.', '路还在往前，越过熔岩。远处传来锤声。'], 'pk.lava': ['The lava throws you back', '熔岩把你抛了回来'], 'pk.rocks': ['Three rocks, three furnace mouths. The arrows show where each one rolls.', '三块巨石，三张炉口。箭头指着每一块滚去的方向。'], 'pk.rock.side': ['It only rolls along its groove', '它只能顺着凹槽滚'], 'pk.rock.block': ['Something lies in its way', '前面有东西挡着'], 'pk.gate2': ['The lava turns the wheel. The gate opens', '熔岩推动了轮子，门开了'],
+  'pk.roadname': ['The Ember Road', '烬火长路'], 'pk.two': ['Two rocks, one on each side. They only move together.', '两块巨石，一边一块，只能一起动。'], 'pk.two.wait': ['It waits for the other rock', '它在等另一块巨石'], 'pk.two.pet': ['Push together', '一起推'], 'pk.two.friend': ['Somebody has to push the other rock: a friend, or your animal', '另一块巨石也要有人推：朋友，或者你的伙伴'], 'pk.gate3': ['Both rocks are home. The last gate opens', '两块巨石都归位了，最后一道门开了'], 'pk.chain': ['The chain lift runs now, from the first yard to here', '铁链吊台动了，从第一个院子直通这里'], 'pk.chaingo': ['Chain lift', '铁链吊台'],
   'pk.shells': ['Old shells everywhere. Whatever wore them is still growing.', '满地旧壳。穿过它们的东西，还在长大。'], 'pk.queen': ['The terrace is quiet. Shell of the empress: +{n} dust', '石台安静了。女皇之壳：+{n} 星尘'], 'pk.notyet': ['Not counted yet. It is waiting for the connection.', '还没有记录，正在等待网络。'],
   'pk.yours': ['{n} bows to you', '{n}向你低头了'], 'pk.five': ['All five bow. Someone with a mask saw it', '五只巨兽都低头了，有个戴面具的人看见了'], 'pk.w': ['Five giants, high and deep · {n}/{m}', '五只巨兽，在高处，在深处 · {n}/{m}'], 'pk.w4': ['The last one waits behind the great door', '大门后面，等着最后一只'],
 };
@@ -113,9 +128,10 @@ export function makeCourse({ level = 2 } = {}) {
   const g = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1).map(([x, z, r]) => [z, x, r]), hills: [[-24, 56, 12, 1.2], [27, 54, 12, 1.6], [44, 20, 9, 1.4], [40, -44, 12, 2], [-42, -34, 12, 2.4]], h: 8, ragged: 0.25 }); g.area = 'camp';
   turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: PI / 2 });
   { const own = C.lawn = g.sd, most = RAD(0) * 1.06 - 3.5; g.sd = (x, z) => { const a = own(x, z), dx = x - M[0], dz = z - M[1], d = hypot(dx, dz); return d > 52 || most - d < a ? a : max(a, R(atan2(dx, dz), 0) - 3.5 - d); }; } // under the mountain there is no lawn: there are the caves
+  g.vast = false; C.old = (x, z) => g.top(x, z); eastOf(C, K, { top: (x, z) => g.top(x, z) });
   const plan = C.plan = { ribbons: [], slabs: [], cyls: [], rocks: [], ROOM, WAYS, bridges: [], climbs: [], teeth: [], bones: [], claws: [], maze: null, rests: [], lifts: {}, glow: [], door: { x: 0, y: -12, z: -51.5, w: 6.4, h: 9 }, crack: null, cloud: [78, 95] };
   const wait = [], later = o => { const ref = { s: null, ...o }; wait.push(ref); return ref; }, up = [], down = []; let road = up; C.roads = { up, down };
-  const cps = { up: [], down: [] }, rest = (key, x, y, z, r = 1.6, yaw = PI) => { K.checkpoint({ x, y, z, hx: r, hz: r }); const c = C.checkpoints.pop(); c.fx = sin(yaw); c.fz = cos(yaw); c.key = key; const l = cps[road === up ? 'up' : 'down']; l.push(c); plan.rests.push({ key, x, y, z, yaw, road: road === up ? 'up' : 'down', i: l.length - 1 }); road.push({ rest: l.length - 1, x, y, z }); };
+  const cps = { up: [], down: [], east: [] }, rest = (key, x, y, z, r = 1.6, yaw = PI) => { K.checkpoint({ x, y, z, hx: r, hz: r }); const c = C.checkpoints.pop(); c.fx = sin(yaw); c.fz = cos(yaw); c.key = key; const l = cps[road === up ? 'up' : 'down']; l.push(c); plan.rests.push({ key, x, y, z, yaw, road: road === up ? 'up' : 'down', i: l.length - 1 }); road.push({ rest: l.length - 1, x, y, z }); };
 
   // ---- what you walk on
   const ribbon = (pts, w, o = {}) => { const s = later({ kind: 'land', look: 'none', ...boxOf(pts, w + 0.5), y: max(...pts.map(p => p[1])), h: o.h ?? 1.6, sd: line(pts, w), top: high(pts), surf: o.surf || 'normal' }); if (!o.hidden) plan.ribbons.push({ pts, w, inside: !!o.inside }); return s; };
@@ -154,7 +170,7 @@ export function makeCourse({ level = 2 } = {}) {
     // in pieces of about eight steps: an outline, and a height that knows a little more of the path on both sides, so no piece ends in a step
     const cuts = [0]; let on = 0; const hang = new Set(); for (let i = 1; i < N; i++) { if (pts[i - 1].bridge > 0) on = 1; if (on) hang.add(i - 1); if (i === N - 1 || marks.has(i) || pts[i].bridge || i - cuts.at(-1) >= 8) cuts.push(i); if (pts[i].bridge < 0) on = 0; }
     plan.fires = []; const fire = (x, y, z) => { plan.fires.push({ x, y, z }); K.cyl(x, y + 1.5, z, 0.5, { look: 'none', h: 1.8 }); }; // a bowl of fire at every resting place, on the side of the mountain
-    plan.edges = []; const edge = (l, h = 0.62) => { later({ kind: 'land', look: 'none', edge: true, ...boxOf(l, 0.7), y: max(...l.map(q => q[1])) + h, h: 1.5, sd: line(l, 0.17), top: (f => (x, z) => f(x, z) + h)(high(l)) }); };
+    plan.edges = []; const edge = (l, h = 0.62) => { later({ kind: 'land', look: 'none', edge: true, ...boxOf(l, 0.7), y: max(...l.map(q => q[1])) + h, h: 1.5, sd: line(l, 0.17), top: (f => between((x, z) => f(x, z) + h, f.lo + h, f.hi + h))(high(l)) }); };
     const open = i => { const [, y, , a] = pts[i]; return y < 1.5 || a > 5.39 && a < 5.51; }, rim = (i, s = 1) => { const q = pts[i], [nx, nz] = side(i), w = (width[max(0, i - 1)] + width[i]) / 2 - 0.12; const x = q[0] + nx * s * w, z = q[2] + nz * s * w; return [x, q[1] > 44.5 && q[1] < 45.6 && hypot(x - ROOM.quarry.x, z - ROOM.quarry.z) < 23 ? 45.6 : q[1], z]; }; // beside the old quarry the wall stands on its foot, which lies a little higher than the path
     for (let c = 1; c < cuts.length; c++) {
       const i = cuts[c - 1], j = cuts[c], w = width[i], l = pts.slice(i, j + 1).map(xyz), more = pts.slice(max(0, i - 3), min(N, j + 4)).map(xyz), air = hang.has(i);
@@ -183,15 +199,15 @@ export function makeCourse({ level = 2 } = {}) {
   // the old quarry: a round of rock with the sky above it; the way in is a crack beside the canyon, behind a stone
   { const q = ROOM.quarry, a = 5.45, [px, , pz] = P(a, 46.4, 1.2), ux = (q.x - px) / hypot(q.x - px, q.z - pz), uz = (q.z - pz) / hypot(q.x - px, q.z - pz), sx = -uz, sz = ux, e = [[px, 46.4, pz], [px + ux * 2.2, 46.3, pz + uz * 2.2], [px + ux * 3.6 + sx * 1.6, 46.2, pz + uz * 3.6 + sz * 1.6], [px + ux * 7.6 + sx * 1.6, 46, pz + uz * 7.6 + sz * 1.6]], gate = line(e, 1.15), feet = plan.canyon.map(l => line(l, 1.9)); // so far you can go to the outer wall: where the picture has it
     K.cyl(q.x, q.y, q.z, q.r + 0.6, { look: 'none', h: 4 }); ribbon(e, 1.3); plan.crackUp = { pts: e, w: 1.15 }; plan.quarry = q;
-    const s = later({ kind: 'land', look: 'none', x: q.x, z: q.z, hx: q.wall + 1, hz: q.wall + 1, y: 60, h: 14.4, wall: true, rim: true, sd: (x, z) => { const d = hypot(x - q.x, z - q.z); let m = max(d - q.wall, q.r - d); m = max(m, -gate(x, z, -m)); for (const f of feet) m = max(m, -f(x, z, -m)); return m; }, top: () => 60 }); plan.ring = s;
-    plan.arch = later({ kind: 'land', look: 'none', x: q.x, z: q.z, hx: q.wall + 3, hz: q.wall + 3, y: 60, h: 8.4, wall: true, rim: true, sd: (x, z) => { const d = hypot(x - q.x, z - q.z); return max(d - q.wall, q.r - d, -plan.ring.sd(x, z)); }, top: () => 60 }); // the rock goes on above the canyon and above the way in: you fall ONTO it, not through it, and walk under it
+    const s = later({ kind: 'land', look: 'none', x: q.x, z: q.z, hx: q.wall + 1, hz: q.wall + 1, y: 60, h: 14.4, wall: true, rim: true, sd: (x, z) => { const d = hypot(x - q.x, z - q.z); let m = max(d - q.wall, q.r - d); m = max(m, -gate(x, z, -m)); for (const f of feet) m = max(m, -f(x, z, -m)); return m; }, top: flatAt(60) }); plan.ring = s;
+    plan.arch = later({ kind: 'land', look: 'none', x: q.x, z: q.z, hx: q.wall + 3, hz: q.wall + 3, y: 60, h: 8.4, wall: true, rim: true, sd: (x, z) => { const d = hypot(x - q.x, z - q.z); return max(d - q.wall, q.r - d, -plan.ring.sd(x, z)); }, top: flatAt(60) }); // the rock goes on above the canyon and above the way in: you fall ONTO it, not through it, and walk under it
     C.roads.nian = [{ walk: [[px, 46.4, pz], ...e.slice(1), [q.x - ux * 9, 46, q.z - uz * 9]] }]; plan.rests.push({ key: 'nian', x: q.x - ux * 12.5, y: 46, z: q.z - uz * 12.5, yaw: atan2(ux, uz) });
     for (let i = 0; i < 11; i++) { const b = i * 0.62 + 0.4, r = 12.8 + 1.4 * sin(i * 3.1); if (hypot(q.x + r * sin(b) - (q.x - ux * 14), q.z + r * cos(b) - (q.z - uz * 14)) < 6) continue; const x = q.x + r * sin(b), z = q.z + r * cos(b); plan.bones.push({ x, y: 46, z, yaw: b * 2.3, s: 0.9 + 0.35 * abs(sin(i * 5)) }); K.cyl(x, 49, z, 0.5, { look: 'none', h: 3 }); } }
   // the rock itself, as far out as the picture has it at every height (peak_face.js): it keeps the lens out, and who falls slides down along it. No tops to
   // stand on: only what you see (a path, a stone, a ledge) holds you. face: its outline changes with the height, so sd() also wants to know how high (sim.js)
-  const face = later({ kind: 'land', look: 'none', face: true, wall: true, rim: true, x: M[0], z: M[1], hx: 47, hz: 47, y: 125.9, h: 125.4, sd: (x, z, y) => { let d = rockAt(x, z, y); if (d > 1) return d; if (y < 7) return max(d, -split(x, z)); if (z > M[1] + 8) for (const q of plan.climbs) if (abs(x - q.x) < q.w + 0.9 && y > q.y0 - 1 && y < q.y1 + 2) d = max(d, z - q.z + 0.6); return d; }, top: () => 125.9 }), split = line(WAYS.crack.p, WAYS.crack.w); // open: the crack to the caves; and where you climb, the climbing wall is the front
+  const face = later({ kind: 'land', look: 'none', face: true, wall: true, rim: true, x: M[0], z: M[1], hx: 47, hz: 47, y: 125.9, h: 125.4, sd: (x, z, y) => { let d = rockAt(x, z, y); if (d > 1) return d; if (y < 7) return max(d, -split(x, z)); if (z > M[1] + 8) for (const q of plan.climbs) if (abs(x - q.x) < q.w + 0.9 && y > q.y0 - 1 && y < q.y1 + 2) d = max(d, z - q.z + 0.6); return d; }, top: flatAt(125.9) }), split = line(WAYS.crack.p, WAYS.crack.w); // open: the crack to the caves; and where you climb, the climbing wall is the front
   block(2.4, 6, 3.5, 7.45, 73.6, 9); // the rock right of the third climbing wall
-  const foot = later({ kind: 'land', look: 'none', face: true, wall: true, x: ROOM.quarry.x, z: ROOM.quarry.z, hx: ROOM.quarry.wall + 2, hz: ROOM.quarry.wall + 2, y: 45.6, h: 46.2, top: () => 45.6, sd: (x, z, y) => { // what the old quarry stands on: a cone that hangs on the mountain, and under it a leg down to the grass (`base` in rockface(), art/sky/peak.py). It had no body: you walked into the stone
+  const foot = later({ kind: 'land', look: 'none', face: true, wall: true, x: ROOM.quarry.x, z: ROOM.quarry.z, hx: ROOM.quarry.wall + 2, hz: ROOM.quarry.wall + 2, y: 45.6, h: 46.2, top: flatAt(45.6), sd: (x, z, y) => { // what the old quarry stands on: a cone that hangs on the mountain, and under it a leg down to the grass (`base` in rockface(), art/sky/peak.py). It had no body: you walked into the stone
     if (y < 12.8) return hypot(x - ROOM.quarry.x, z - ROOM.quarry.z) - 18.6 + (46 - y) * 0.3; const low = max(0, 45.6 - y); let d = hypot(x - ROOM.quarry.x, z - ROOM.quarry.z) - ROOM.quarry.wall + 0.15 - min(1, low * 0.4) + low * 0.28; if (d < 1) for (const t of plan.teeth) if (y > t.y - 1.9 && y < t.y + 5) d = max(d, t.r + 0.7 - hypot(x - t.x, z - t.z)); return d; } });
 
   // ---------------------------------------------------------- DOWN
@@ -218,7 +234,7 @@ export function makeCourse({ level = 2 } = {}) {
     B: { y: -12.6, h: 16, box: [-78, 24, -116, 8], u: all([W('descent'), rect(H.maze.x, H.maze.z, H.maze.hx, H.maze.hz), W('den'), O('krakel'), W('slide_0'), slideA, W('stairs'), O('holle')]) },
     AB: { y: -7.6, h: 5.4, box: [-78, 24, -116, 8], u: all([(x, z) => 0.6 - outside1(x, z), O('heart'), W('descent'), W('stairs'), rect(H.maze.x, H.maze.z, H.maze.hx, H.maze.hz), W('den'), O('krakel'), W('slide_0'), slideA, O('holle')]) } /* A ends where the mountain ends; from there to the end of the caves there was nothing between the lawn (down to -8) and B: you jumped over the wall of the stairs onto a black floor */,
     C: { y: -26.8, h: 30, box: [-52, 58, -30, 46], u: all([slideA, O('bowl'), slideB, O('lake')]) } };
-  C.rock = {}; for (const k in dig) { const { y, h, box: [x0, x1, z0, z1], u } = dig[k]; C.rock[k] = later({ kind: 'land', look: 'none', wall: true, name: 'high', storey: k, x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, y, h, sd: (x, z) => -u(x, z), top: () => y }); }
+  C.rock = {}; for (const k in dig) { const { y, h, box: [x0, x1, z0, z1], u } = dig[k]; C.rock[k] = later({ kind: 'land', look: 'none', wall: true, name: 'high', storey: k, x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, y, h, sd: (x, z) => -u(x, z), top: flatAt(y), even: k === 'B' || k === 'C' /* only distances to lines, circles and a rectangle: combat/profile_ground.js */ }); }
   C.door = later({ kind: 'box', look: 'none', wall: true, name: 'door', x: 0, z: -51.5, hx: 3.6, hz: 0.6, y: -2, h: 11 });
   // the way into the caves is easy to find: a path from the camp, lamps along it, and a bowl of fire on either side of the opening
   { const [p, q] = WAYS.crack.p, l = hypot(p[0] - q[0], p[2] - q[2]), ox = (p[0] - q[0]) / l, oz = (p[2] - q[2]) / l; plan.mouth = { x: q[0], y: 0, z: q[2], ox, oz, out: 5 };
@@ -228,7 +244,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // where am I
   const IN_ = [['heart', O('heart'), -12], ['hall_a', O('hall_a'), -5], ['hall_b', O('hall_b'), -9], ['holle', O('holle'), -24], ['krakel', O('krakel'), -20], ['maze', rect(H.maze.x, H.maze.z, H.maze.hx, H.maze.hz), -19], ['bowl', O('bowl'), -33], ['lake', O('lake'), -44], ['gap', W('gap'), -7], ['down_a', W('down_a'), -10.5], ['descent', W('descent'), -15.5], ['stairs', W('stairs'), -18], ['den', W('den'), -19.5], ['slide_a', slideA, -26], ['slide_b', slideB, -38], ['crack', W('crack'), -2.5]];
-  C.inside = (x, y, z) => { if (y > 6 || C.off) return ''; if (y > -1.2 && outside(x, z) < 1.4) return ''; let b = '', bd = 1e9; for (const [k, f, fy] of IN_) { const d = max(0, f(x, z)) + max(0, abs(y - fy) - (k === 'lake' || k === 'heart' ? 9 : 7)); if (d < bd - 0.01) { bd = d; b = k; } } return bd < 4 ? b : y < -3 ? b : ''; };
+  C.inside = (x, y, z) => { if (y > 6 || C.off || x > 52 && y > -1.2 || overGulf(x, z)) return ''; if (y > -1.2 && outside(x, z) < 1.4) return ''; let b = '', bd = 1e9; for (const [k, f, fy] of IN_) { const d = max(0, f(x, z)) + max(0, abs(y - fy) - (k === 'lake' || k === 'heart' ? 9 : 7)); if (d < bd - 0.01) { bd = d; b = k; } } return bd < 4 ? b : y < -3 ? b : ''; };
 
   // ---------------------------------------------------------- the giants: x, y, z = where it stands; stand = where you stand; r = the round. See gi/SHARED.md
   const lair = (id, x, y, z, yaw, stand, r, name, first) => C.guards.push({ id, giant: true, x, y, z, yaw, stand, r, name, team: [[id, GIANT[id].level]], first });
@@ -243,9 +259,9 @@ export function makeCourse({ level = 2 } = {}) {
     for (let i = 0; i < TERRACE.shells.length; i++) { const a = TERRACE.shells[i]; edge(a, r - .5, 1.5 + .5 * sin(i * 2.3)); }
     C.guards.push({ id: 'empress', giant: true, wild: true, x, y: 0, z, yaw: 0, stand: { x, y: 0, z: z + 8.4, yaw: PI }, r, name: ['Empress Ithrassa', '千足女皇'], team: [['empress', GIANT.empress.level]], notice: 8.5 }); }
   // WARLORD ASHYOKE: the Slag Yard (echo/peak_yard.js)
-  { const { x, z, r } = YARD; K.cyl(x, 0, z, r, { look: 'none', h: 2.6 }); for (const [i, a] of YARD.slag.entries()) { const h = 1.7 + .5 * sin(i * 2.7); K.cyl(x + (r - .5) * sin(a), h, z + (r - .5) * cos(a), 1.35, { look: 'none', h: h + 1 }); }
+  { const { x, z, r } = YARD, yard = (q, slag) => { K.cyl(q.x, 0, q.z, q.r, { look: 'none', h: 2.6 }); for (const [a, i] of slag) { const h = 1.7 + .5 * sin(i * 2.7); K.cyl(q.x + (q.r - .5) * sin(a), h, q.z + (q.r - .5) * cos(a), 1.35, { look: 'none', h: h + 1 }); } }; yard(FORE, OLDSLAG); yard(YARD, YARD.slag.map((a, i) => [a, i]));
     K.path(1.7, [-49.2, -12], [-53, -13.4], [-57, -14]);
-    C.guards.push({ id: 'ashyoke', giant: true, wild: true, x, y: 0, z, yaw: PI / 2, stand: { x: x + 8.4, y: 0, z, yaw: -PI / 2 }, r, name: ['Warlord Ashyoke', '烬轭牛将'], team: [['ashyoke', GIANT.ashyoke.level]], notice: 8.5 }); }
+    C.guards.push({ id: 'ashyoke', giant: true, wild: true, x, y: 0, z, yaw: PI / 2, stand: { x: x + 8.4, y: 0, z, yaw: -PI / 2 }, r, back: BACK /* too strong: you stand behind the last gate */, name: ['牛肉面', '牛肉面'], team: [['ashyoke', GIANT.ashyoke.level]], notice: 8.5 }); }
   // ---------------------------------------------------------- off the road: springs that throw you up to a shelf, ten small cats, two chests. Only the places; echo/finds.js makes what stands there
   plan.pads = []; plan.shelves = []; C.cats = []; C.treasures = []; C.roads.pads = []; const nq = C.guards[0], qx = ROOM.quarry.x, qz = ROOM.quarry.z, vx = sin(nq.stand.yaw), vz = cos(nq.stand.yaw);
   const spring = (x, y, z, sx, sy, sz, v, inn, r = 1.5) => { const s = K.cyl(x, y + 0.55, z, 1.05, { look: 'none', h: 0.7, bounce: v }), q = K.cyl(sx, sy, sz, r, { look: 'none', h: sy - y + 0.4 }); plan.pads.push({ x, y: y + 0.55, z, r: 1.05, inn }); plan.shelves.push({ x: sx, y: sy, z: sz, r, h: sy - y + 0.4, inn }); C.roads.pads.push({ from: [x, y + 0.55, z], to: [sx, sy, sz], s, q }); };
@@ -259,7 +275,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---------------------------------------------------------- who lives here (moon: level 17-20, crown: 21-25), and what lies about
   const onWay = a => { let b = plan.way[0]; for (const q of plan.way) if (abs(q[4] - a) < abs(b[4] - a)) b = q; return [b[0], b[1], b[2]]; };
-  const cnt = {}, id = (k, a) => { cnt[k + a] = (cnt[k + a] || 0) + 1; return 'pk_' + k + a + cnt[k + a]; }, home = (kind, area, x, y, z, r = 2.2, slots = 1) => C.homes.push({ id: id('', area), area, x, y, z, r, slots, kind }), KIND = { c: 'crystal', d: 'dumpling', s: 'shard', x: 'chest' }, find = (k, x, y, z) => C.finds.push({ id: id('f_', 'peak'), area: 'camp', kind: KIND[k], x, y, z });
+  const cnt = {}, id = (k, a) => { cnt[k + a] = (cnt[k + a] || 0) + 1; return 'pk_' + k + a + cnt[k + a]; }, home = (kind, area, x, y, z, r = 2.2, slots = 1) => C.homes.push({ id: id('', area), area, x, y, z, r, slots, kind }), KIND = { c: 'crystal', d: 'dumpling', x: 'chest' }, find = (k, x, y, z) => { const n = id('f_', 'peak'); if (k !== '-') C.finds.push({ id: n, area: 'camp', kind: KIND[k], x, y, z }); } /* '-': a number that is used no more */;
   // the strong ones live round the back; on the open ground in front, where everybody arrives, small ones to learn on (area 'meadow': level 2 to 4, almost all of them only fight back)
   for (const [x, z] of [[-18, -55], [16, -62], [46, -20], [-41, -35], [30, -50]]) home('grass', 'moon', x, top(x, z), z, 3, 2);
   for (const [x, z, n] of [[-11, 55, 2], [12, 56, 1], [-25, 54, 2], [26, 48, 2], [37, 35, 2], [-38, 37, 1], [37, 21, 2]]) home('grass', 'meadow', x, top(x, z), z, 3, n);
@@ -267,18 +283,28 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [a, y] of [[2.68, 25.8], [3.78, 36], [L2 + 3.11, 86.4]]) { const q = onWay(a); home('ledge', y > 60 ? 'crown' : 'moon', q[0], q[1], q[2], 1, 1); }
   for (const [k, x, z, n] of [['hall_a', 9, -10, 2], ['hall_a', 6, 3, 1], ['hall_b', -22, -12, 2], ['heart', 8, -40, 1]]) home('ledge', 'moon', x, ROOM[k].y, z, 2.4, n);
   for (const [i, j] of [[0, 0], [1, 5], [1, 2], [3, 3]]) { const [x, z] = cell(i, j); home('ledge', 'crown', x, -19, z, 1.6, 1); } home('ledge', 'crown', -42, -33, 10, 1.4, 1);
-  for (const [k, x, y, z] of [['d', 40, 0.1, 6], ['c', 4.6, -5, 4.4], ['s', -26, -9, -8], ['x', 13.6, -8.1, -32.6], ['c', ...(q => [q[0], -19, q[1]])(cell(0, 6))], ['d', ...(q => [q[0], -19, q[1]])(cell(6, 6))], ['x', ...(q => [q[0], -19, q[1]])(cell(0, 1))], ['c', -45, -33, 7], ['x', 30, -44, 12.6], ['s', ...onWay(2.3)], ['c', ...onWay(4.6)], ['d', -3.4, 58.2, C.top3 + 4.6], ['s', ...onWay(L2 + 0.6)], ['x', -9, 126, M[1] - 6], ['c', Q.x + 1, 46, Q.z + 7]]) find(k, x, y + 0.05, z);
+  for (const [k, x, y, z] of [['-', 40, 0.1, 6], ['c', 4.6, -5, 4.4], ['-', -26, -9, -8], ['x', 13.6, -8.1, -32.6], ['c', ...(q => [q[0], -19, q[1]])(cell(0, 6))], ['-', ...(q => [q[0], -19, q[1]])(cell(6, 6))], ['x', ...(q => [q[0], -19, q[1]])(cell(0, 1))], ['c', -45, -33, 7], ['x', 30, -44, 12.6], ['-', ...onWay(2.3)], ['c', ...onWay(4.6)], ['-', -3.4, 58.2, C.top3 + 4.6], ['-', ...onWay(L2 + 0.6)], ['x', -9, 126, M[1] - 6], ['c', Q.x + 1, 46, Q.z + 7]]) find(k, x, y + 0.05, z);
 
   // MONSTERS: more of them at the foot, on the path, and in the halls between the giants; never at a resting place, a spring or a lair
   for (const [area, x, z, n] of [['meadow', -14, 37, 2], ['meadow', -37, 47, 2], ['meadow', 38, 47, 2], ['meadow', 24, 62, 1], ['grove', -26, 24, 2], ['grove', -47, 27, 3], ['grove', -37, 15, 2], ['ember', 51, 1, 3], ['crags', -48, 17, 3], ['crags', -27, -51, 2], ['crags', 43, -38, 2], ['moon', -21, -65, 3], ['moon', -5, -55, 2]]) home('grass', area, x, top(x, z), z, 2.8, n);
   for (const [area, a, n] of [['ember', .75, 1], ['ember', 2.15, 1], ['crags', 3.2, 2], ['crags', 4.25, 1], ['crags', L1 + 1.2, 1], ['moon', L1 + 2.9, 2], ['moon', L1 + 4.2, 1], ['moon', L1 + 5.4, 1], ['moon', L2 + 2.5, 1], ['crown', L2 + 4.1, 2], ['crown', L2 + 5.1, 1], ['crown', L3 + .8, 1], ['crown', L3 + 2.2, 1]]) { const q = onWay(a); home('ledge', area, q[0], q[1], q[2], 1, n); }
   for (const [area, x, y, z, n] of [['crags', 21, -5, 3, 2], ['crags', -14, -9, 0, 2], ['moon', 1, -12, -21, 1], ['moon', -14, -12, -33, 2], ['moon', -7, -12, -46, 1], ['crown', -34, -19, -37, 1], ['crown', -52, -19, -70, 1], ['crown', -34, -19, -60, 1], ['crown', -53, -19, -36, 1]]) home('ledge', area, x, y, z, 1.8, n);
+  for (const [area, x, z, n] of EASTHOMES) home('grass', area, x, eastTop(x, z), z, 2.6, n); // the new country: always last, so that nobody gets another number
+  for (const [kind, id, x, z, yaw, hue, level] of EASTLAID) lay(K, C, kind, { id, x, z, y: eastTop(x, z), yaw, hue, level });
   for (const k of [8, 9, 10, 11]) C.homes.find(h => h.id === 'pk_meadow' + k).fierce = false; // more to learn on, not more that come at you
   hornedGate(C, K); // THE HORNED GATE: the way into Ashyoke's yard, and who guards it (places/peak_gate.js)
+  cowRoad(C, K); // THE LONG ROAD, west of it
   for (const h of C.homes) h.busy = 1; // never empty, and always back (echo/rules/wilds.js)
-  C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }];
-  C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : z > 36 ? C.areas[0] : C.areas[1]);
+  C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }, { key: 'east', x: 160, y: 0, z: -12, r: 90, mood: 'daybreak', tune: 'meadow' }, { key: 'e_fog', x: 180, y: 0, z: 42, r: 24, mood: 'hollow', tune: 'moon' }];
+  { const own = (x, z) => C.areaAt(x, z)?.key; C.toneAt = (x, z) => (x > 50 && C.lawn(x, z) > -3 ? eastTone(x, z) : own(x, z)); }
+  { const q = EASTSHORT.lift; plan.lifts.ridge = { x: q.x, y: eastTop(q.x, q.z), z: q.z, yaw: q.yaw }; }
+  for (const [key, x, z, yaw] of EASTRESTS) { K.checkpoint({ x, y: eastTop(x, z), z, hx: 1.6, hz: 1.6 }); const c = C.checkpoints.pop(); c.fx = sin(yaw); c.fz = cos(yaw); c.key = key; cps.east.push(c); }
+  C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : x > 60 ? C.areas[!C.fogOpen && inFog(x, z) ? 4 : 3] : z > 36 && x > -78 /* the long road is not the camp */ ? C.areas[0] : C.areas[1]);
+  // things to discover (docs/echo-isles/DISCOVER.md): at the foot of the mountain and at three resting places of the path up; the yard and the terrace stay as they are
+  lay(K, C, 'nest', { id: 'pk_nest', x: -13, y: 0, z: 66.5, yaw: 1.5 }); lay(K, C, 'spring', { id: 'pk_spring', x: 26, y: 0, z: -59.5, yaw: -.42, size: .8, hue: 'basalt' }); lay(K, C, 'flock', { id: 'pk_birds', x: 14, y: 0, z: 66, size: .8 });
+  lay(K, C, 'bench', { id: 'pk_bench', x: 36.65, y: 14.68, z: 1.67, yaw: 1.5, size: .9 }); lay(K, C, 'harp', { id: 'pk_harp', x: 23.87, y: 57.2, z: -23.77, yaw: -2.67, size: .9, hue: 'basalt' }); lay(K, C, 'bench', { id: 'pk_bench2', x: -2.5, y: 111.7, z: -28.4, yaw: 3.13, size: .9 });
   C.checkpoints.length = 0; C.checkpoints.push(...cps.up); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0; C.cps = cps; C.road = 'up';
+  C.cow.sealed(); hideFood(C, 'peak'); // FOOD
   C.late = () => { if (C.late.done) return; C.late.done = true; for (const q of wait) { const { s, ...o } = q; void s; q.s = C.more(o); if (o.storey) q.s.storey = o.storey; } C.walls = { rock: [face.s, foot.s], ring: plan.ring.s, arch: plan.arch.s, A: C.rock.A.s, A2: C.rock.A2.s, AB: C.rock.AB.s, B: C.rock.B.s, C: C.rock.C.s, door: C.door.s, maze: C.solids.filter(s => s.wall && s.kind === 'box' && s.y < -10 && s.name !== 'door'), claws: C.solids.filter(s => s.wall && s.kind === 'cyl'), pit: C.solids.filter(s => s.kind === 'cyl' && s.y < -4 && s.y > -10 && s.h >= 5 && s.x > -40) /* the pillars and the halls beside the pit: the lens down there stays before them */ }; for (const s of C.walls.pit) s.rim = true; };
 
   // ---------------------------------------------------------- no net: from every edge you fall as far as there is air, land on your feet and walk on. Only the black lake and the clouds under the turtle put you back
@@ -287,8 +313,10 @@ export function makeCourse({ level = 2 } = {}) {
   // Past the edge of the turtle there is only air: the storeys of rock lie further out than the lawn, and you do not land on what nobody sees
   const none = [], all_ = C.near; C.off = null; C.near = (x, z) => (C.off ? none : all_(x, z));
   C.tend = p => {
-    if (C.off) { if (p.y > C.off.y + 1.5 || p.y > -0.5) C.off = null; else C.off.y = min(C.off.y, p.y); } else if (!p.ground && p.y < -1.2 && p.y > -10 && C.lawn(p.x, p.z) > 0.2) C.off = { y: p.y };
-    const r = p.y < 6 && C.inside(p.x, p.y, p.z) ? 'down' : 'up'; if (r !== C.road && p.ground) { C.road = r; const list = C.cps[r]; C.checkpoints.length = 0; C.checkpoints.push(...list); C.settle(p); p.fallsHere = 0; }
+    C.cow.air(p);
+    if (C.cow.gulf(p) && !(p.dead > 0)) { p.dead = 0.6; p.ground = null; p.vx = p.vz = 0; C.cow.fall(p); } // the lava of the long road: back to where you last stood
+    if (C.off) { if (p.y > C.off.y + 1.5 || p.y > -0.5) C.off = null; else C.off.y = min(C.off.y, p.y); } else if (!p.ground && p.y < -1.2 && p.y > -10 && C.lawn(p.x, p.z) > 0.2 && !overGulf(p.x, p.z)) C.off = { y: p.y };
+    const r = p.x > 56 && p.y > -1 ? 'east' : p.y < 6 && C.inside(p.x, p.y, p.z) ? 'down' : 'up'; if (r === 'east' && r === C.road && p.ground) C.settle(p); /* there no order: always the nearest */ if (r !== C.road && p.ground) { C.road = r; const list = C.cps[r]; C.checkpoints.length = 0; C.checkpoints.push(...list); C.settle(p); p.fallsHere = 0; }
   };
   return C;
 }

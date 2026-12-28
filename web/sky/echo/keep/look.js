@@ -18,10 +18,10 @@ function burning(look, tag, o = {}) {
   const m = look.toon({ kind: 'stone', vertexColors: true, ...o }).clone(); if (m.sk) m.sk.brush = false; /* the painted brush makes slanting stripes on an upright wall in low light */ const first = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.onBeforeCompile = function (s, r) { first.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   if ( vColor.r > 1.0 ) { diffuseColor.rgb = vec3( 0.0 ); totalEmissiveRadiance += ( vColor.rgb - 1.0 ) * ( 0.84 + 0.16 * sin( skTime * 1.1 + skW.x * 0.33 + skW.z * 0.27 ) ); }`); };
-  m.customProgramCacheKey = function () { return key.call(this) + '|keep'; }; m.name = tag; return m;
+  m.customProgramCacheKey = function () { return key.call(this) + '|keep'; }; m.name = tag; m.userData.reach = 0; /* only colour: it moves no point (../around.js) */ return m;
 }
 export function createKeep({ w, list, lava = [] }) {
-  const root = new THREE.Group(), stone = burning(w.look, 'keep'), L = lava.length ? createLava(w.look, lava) : null, S = createSprites(w.scene, FIRES + 40), fires = [], sets = new Map(), made = [], treads = []; root.name = 'keep'; if (L) root.add(L.mesh); w.scene.add(root); S.mesh.name = 'keep-fire'; S.mesh.userData.first = false;
+  const root = new THREE.Group(), stone = burning(w.look, 'keep'); w.dissolve?.(stone); /* VANISH: a tower between the lens and your fight opens round you, as a tree does */ const L = lava.length ? createLava(w.look, lava) : null, S = createSprites(w.scene, FIRES + 40), fires = [], sets = new Map(), made = [], treads = []; root.name = 'keep'; if (L) root.add(L.mesh); w.scene.add(root); S.mesh.name = 'keep-fire'; S.mesh.userData.first = false;
   const deep = o => { let y = null; for (const q of lava) if (abs(o.x - q.x) <= q.hx + 6 && abs(o.z - q.z) <= q.hz + 6 && q.y < (o.y || 0) + 1) y = max(y ?? -1e9, q.y); return y; };
   // ---- what stands still, area by area; what moves, by look and size
   const cells = new Map(), jobs = []; let leaf = null, up = 0, was = -1, over = false, ready = false;

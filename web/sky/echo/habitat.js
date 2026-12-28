@@ -11,7 +11,7 @@
 //     group      everything it draws (one Group; it is hidden when you are far away)
 //     things     { turn: [Object3D], repeat: [...], place: [...], light: [...] }: what you touch, in the order of the row. They stand where the
 //                row says; this file turns them, lets them bounce and carries them
-//     bodies     [{ x, y, z, r, h }]: what you do not walk through                       (may be left out, like all below)
+//     bodies     [{ x, y, z, r, h }]: what you do not walk through (turn: mesh, it turns along with that one)   (may be left out, like all below)
 //     keep       { water(k, dt), flower(k, dt) }: k 0..1, how far a change that stays has come. At 1 from the start when it was done before
 //     solids     { flower: [{ x, y, z, r, h }] }: ground that is there once that change is complete (y = the top)
 //     pin        a small thing it brings you when it asks to come along (one Object3D of about 0.2 m, y up): this file carries it
@@ -22,7 +22,9 @@ import { HABITATS, REACH, createPlay, guestOf, homeOf, isHere, keptOf, stepsOf }
 import { BY_ID } from './rules/species.js';
 import { createNav, actor, plan, drop, idle, live, show as pose, act, feel, gaze, clamp, wrap } from './nav.js';
 import { bodyOf } from './wild.js';
+import { firm } from './firm.js';
 
+export const EASY = 0.8; // standing still counts so far outside its ring too: beside the nest of the lights there was only a strip of 36 cm for your feet (the server believes you up to REACH)
 export const SEE = 64, HERE = 40; // metres: a home is drawn, its visitor is there
 const { sin, cos, hypot, min, max, PI, abs, atan2 } = Math, MOST = 96, GREET = 7.5;
 const ICON = { turn: 'turn', repeat: 'note', light: 'lantern', place: 'hand', hole: 'put' };
@@ -208,7 +210,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     if (s.kind === 'follow') { const q = s.marks.at(-1); const l = hypot(q[0] - me.x, q[1] - me.z), r = s.r ?? 2.5, level = abs(me.y - o.y) < 2, there = level && o.v && (o.d < ARRIVE || hypot(o.v.b.x - me.x, o.v.b.z - me.z) < 2.6); o.came = there ? (o.came || 0) + dt : 0;
       if (level && l < r || o.came > 0.8 && l < r + REACH - 0.3 /* further from the last print the server does not believe you */) { o.play.touch(0); o.hail = true; finish(o); }
       else if (o.came > 0.8 && T - (o.showed ?? -9) > 2.2) { o.showed = T; ring(q[0], ground(...q, o.y + 1), q[1], 1.5, GOLD, 2.1, 1); if (T - (o.hinted ?? -99) > 15) { o.hinted = T; say('hab.prints', null, 'paw'); } } } // you came to the middle another way: it shows where the tracks end
-    else if (s.kind === 'still') { const d = hypot(s.at[0] - me.x, s.at[1] - me.z); o.still = d < (s.r ?? 2) && speed < 0.4 ? o.still + dt : max(0, o.still - dt * 0.5); if (o.still >= s.s) { o.play.touch(0); finish(o); } }
+    else if (s.kind === 'still') { const d = hypot(s.at[0] - me.x, s.at[1] - me.z); o.still = d < (s.r ?? 2) + EASY && speed < 0.4 ? o.still + dt : max(0, o.still - dt * 0.5); if (o.still >= s.s) { o.play.touch(0); finish(o); } }
     else if (s.kind === 'route') s.points.forEach((q, i) => { if (o.step === s && !o.play.state.includes(i) && hypot(q[0] - me.x, q[1] - me.z) < (s.r ?? 1.4)) { const r = o.play.touch(i); if (r === 'no') return; ring(q[0], ground(...q, o.y + 1), q[1], 1.1, NOTE[i % 5]); sound('note', { n: i * 2, on: 'pp', vol: 0.6 }, ...q); if (r === 'done') finish(o); } });
   }
   function draw(o, dt) {
@@ -219,7 +221,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
       if (spots && o.d < 20) spots.forEach((q, i) => { const done = s.kind === 'turn' ? o.play.state[i] === q.goal : s.kind === 'place' && o.play.held !== null ? o.play.state[i] !== null : s.kind === 'still' ? false : o.play.state.includes(i); if (!done) { const on = near?.x === q.at[0] && near?.z === q.at[1]; marks.put(3, q.at[0], q.high ?? ground(...q.at, o.y + 1), q.at[1], s.kind === 'still' ? (s.r ?? 2) * 0.55 * (1 - 0.35 * clamp(o.still / s.s)) : 0.78 + 0.05 * sin(T * 2 + i), on ? GOLD : RING, on ? 0.95 : s.kind === 'route' && s.order ? i === o.play.state.length ? 0.8 : 0.16 : 0.4); } });
       if (s.kind === 'repeat' && near?.id.startsWith(o.id + '.s')) marks.put(3, near.x, ground(near.x, near.z, o.y + 1), near.z, 0.82, GOLD, 0.9);
     }
-    for (const kind in A.things ?? {}) A.things[kind].forEach((m, i) => { const D = m.userData; if (D.to !== undefined) m.rotation.y += (D.to - m.rotation.y) * min(1, dt * 4.5); D.bump = max(0, (D.bump || 0) - dt * 1.6); const b = sin(D.bump * PI * 3) * D.bump * 0.12; m.scale.set(1 - b * 0.6, 1 + b, 1 - b * 0.6);
+    for (const kind in A.things ?? {}) A.things[kind].forEach((m, i) => { const D = m.userData; if (D.to !== undefined) m.rotation.y += (D.to - m.rotation.y) * min(1, dt * 4.5); if (D.body) D.body.cyaw = m.rotation.y; D.bump = max(0, (D.bump || 0) - dt * 1.6); const b = sin(D.bump * PI * 3) * D.bump * 0.12; m.scale.set(1 - b * 0.6, 1 + b, 1 - b * 0.6);
       if (kind === 'place' && s?.kind === 'place') { if (o.play.held === i) { const yaw = p?.yaw ?? 0; m.position.lerp(tmp.set(me.x + sin(yaw) * 0.42, me.y + 1.02, me.z + cos(yaw) * 0.42), min(1, dt * 12)); } else if (D.goal) m.position.lerp(D.goal, min(1, dt * 7)); }
       if (s && s.kind === kind && A.lit) { o.lit[i] = max(s.kind === 'light' && o.play.state.includes(i) ? 0.8 : 0, (o.lit[i] || 0) - dt * 0.9); A.lit(i, o.lit[i], kind); } else A.lit?.(i, kind === 'light' && (o.i > o.steps.indexOf(shownStep(o, kind)?.[0]) || o.h.n > 0) ? 0.8 : 0, kind); });
     for (const n of keptOf(o.row, { n: o.h.n, s: max(o.h.s, o.h.n ? 0 : o.i) })) { const was = o.kept[n]; o.kept[n] = was === undefined ? 1 : min(1, was + dt / (A.time?.[n] ?? 6)); A.keep?.[n]?.(o.kept[n], dt); if (o.kept[n] >= 1 && !o.solid[n]) o.solid[n] = (A.solids?.[n] ?? []).map(q => C.more({ kind: 'cyl', look: 'none', h: 0.4, ...q })); }
@@ -240,7 +242,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
       if (o.v) { const v = o.v;
         if (o.leaving) { const L = o.leaving; L.t += dt; if (L.born?.used) { o.leaving = null; away(o); } else { if (L.t > 1.6) { v.want = 0; v.B.glow?.(1); if (v.fade <= 0.02) { if (nav.born === L.born) nav.born = null; o.leaving = null; away(o); } } if (o.v) { live(nav, v, dt, me); nav.move(v.b, dt, null); pose(v, dt); } } }
         else { if (!o.joining) mind(o, dt); live(nav, v, dt, me); nav.move(v.b, dt, me); pose(v, dt); A_say(o); } }
-      draw(o, dt);
+      if (o.firm?.(dt, me)) o.firm = null; /* solid once you see it */ draw(o, dt);
     }
     for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; if (r.t > r.life) { rings.splice(i, 1); continue; } marks.put(1, r.x, r.y, r.z, r.size, r.c, r.a, 0, r.t / r.life); } marks.done(); if (look_) press(); cam.home = homes.some(o => o.d < o.row.r + 5); /* castle.js: here the lens does not look up at the towers */
   }
@@ -249,7 +251,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     if (d < 6.5 && q.gone && T - q.t > 20 || d < 3.6 && !q.near && T - q.t > 4.6) { q.t = T; q.gone = false; q.near = d < 3.6; say(s.say); }
   }
   async function load(o) {
-    try { const [m] = await Promise.all([import(`./habitat/${o.row.art ?? o.id}.js`), beasts?.load(o.id)]); if (closed) return; sync(o); const A = o.art = await m.build({ row: o.row, look, U, C, w, fx, low, THREE, ground: (x, z) => ground(x, z, o.y + 1), step: kind => o.row.steps.find(s => s.kind === kind) }); if (closed) { A.dispose?.(); return; } A.group.userData.first = o.d < 45; w.scene.add(A.group); /* each home by itself in the scene: look.js shows what hangs under one parent only when all of it is ready, and what is `first` before the rest */ o.bodies = (A.bodies ?? []).map(q => C.more({ kind: 'cyl', look: 'none', ...q })); lay(o, true); for (const n of keptOf(o.row, o.h)) { o.kept[n] = 1; A.keep?.[n]?.(1, 0); } }
+    try { const [m] = await Promise.all([import(`./habitat/${o.row.art ?? o.id}.js`), beasts?.load(o.id)]); if (closed) return; sync(o); const A = o.art = await m.build({ row: o.row, look, U, C, w, fx, low, THREE, ground: (x, z) => ground(x, z, o.y + 1), step: kind => o.row.steps.find(s => s.kind === kind) }); if (closed) { A.dispose?.(); return; } A.group.userData.first = o.d < 45; w.scene.add(A.group); /* each home by itself in the scene: look.js shows what hangs under one parent only when all of it is ready, and what is `first` before the rest */ o.bodies = (A.bodies ?? []).map(({ turn, ...q }) => { const s = C.more({ kind: 'cyl', look: 'none', ...q, ...(turn && { turns: true, yaw: turn.rotation.y }) }); if (turn) turn.userData.body = s; return s; }); o.firm = firm(look, A.group, o.bodies); lay(o, true); for (const n of keptOf(o.row, o.h)) { o.kept[n] = 1; A.keep?.[n]?.(1, 0); } }
     catch (e) { console.warn('sky: without the home of ' + o.id, e?.message); }
   }
   for (const o of homes) sync(o);

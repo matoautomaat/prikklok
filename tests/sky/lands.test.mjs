@@ -25,13 +25,15 @@ import { makeCourse as peak } from '../../web/sky/places/peak.js';
 import { makeCourse as park } from '../../web/sky/places/park.js';
 import { makeCourse as bellwater } from '../../web/sky/places/bellwater.js';
 import { makeCourse as skerry } from '../../web/sky/places/skerry.js';
+import { KEEPS } from '../../web/sky/echo/rules/treasures.js';
 
 const LANDS = { castle: castle(), haunt: haunt(), fair: fair(), peak: peak() }, FILE = new URL('../../web/sky/echo/rules/lands.js', import.meta.url);
 const n2 = v => +v.toFixed(2), row = o => '    { ' + Object.entries(o).map(([k, v]) => `${k}: ${typeof v === 'string' ? `'${v}'` : n2(v)}`).join(', ') + ' },', list = l => (l.length ? `[\n${l.map(row).join('\n')}\n  ]` : '[]');
+const found_ = C => (C.discover ?? []).filter(q => KEEPS.includes(q.kind)).map(({ id, kind, level }) => ({ id, kind, level })), found_row = C => (found_(C).length ? `, DISCOVER: ${list(found_(C))}` : '');
 const facts = () => ['// ECHO ISLES: who lives in the lands on the other turtles and what lies there, as plain data, for the server (it cannot load a land itself).',
   '// Written by `node tests/sky/lands.test.mjs --write` from places/: change it there, never here. Every land has a list of its own: who is where',
   '// is worked out per list (wilds.js), so a new home here never changes who you meet on the isles.', 'export const LANDS = {',
-  ...Object.entries({ ...LANDS, park: park(), bellwater: bellwater(), skerry: skerry() }).map(([k, C]) => `  ${k}: { HOMES: ${list(C.homes.map(({ id, area, x, y, z, r, slots, kind, busy, herd }) => ({ id, area, x, y, z, r, slots, kind, ...(busy && { busy }), ...(herd && { herd }) })))}, FINDS: ${list(C.finds.map(({ id, area, kind, x, y, z }) => ({ id, area, kind, x, y, z })))} },`), '};', ''].join('\n');
+  ...Object.entries({ ...LANDS, park: park(), bellwater: bellwater(), skerry: skerry() }).map(([k, C]) => `  ${k}: { HOMES: ${list(C.homes.map(({ id, area, x, y, z, r, slots, kind, busy, herd }) => ({ id, area, x, y, z, r, slots, kind, ...(busy && { busy }), ...(herd && { herd }) })))}, FINDS: ${list(C.finds.map(({ id, area, kind, x, y, z }) => ({ id, area, kind, x, y, z })))}${found_row(C)} },`), '};', ''].join('\n');
 if (process.argv.includes('--write')) { writeFileSync(FILE, facts()); console.log('written', FILE.pathname); }
 
 test('the facts for the server are those of the lands', () => { assert.equal(readFileSync(FILE, 'utf8'), facts(), 'run: node tests/sky/lands.test.mjs --write'); });
@@ -83,7 +85,7 @@ test('the server decides: won once with a present, lost costs nothing and makes 
 });
 test('the present of a guard is not lost when the phone was locked for a whole shift; who plays him all day gets the small one once a day', async () => {
   const P = await player({ friends: 4, level: 11 }), won = async (id, wait) => { const a = await P.do('fight', { guard: id }, 30000), F = createField({ seed: a.seed, mine: a.mine, theirs: a.theirs, kind: a.kind, skill: a.skill }); while (!F.done) F.act(thinks(F)); assert.ok(F.result.won); return P.do('fightEnd', { fight: a.fight, choices: F.log }, wait); };
-  const late = await won('haunt_butler', 9 * 3600e3); assert.equal(late.first, true); assert.equal(P.state.bag.lanterns.jade, 1); let small = 0; for (let i = 0; i < 9; i++) small += (await won('haunt_butler', 9 * 60e3)).got?.dumplings || 0; assert.ok(small >= 2 && small <= 5, 'small ones: ' + small);
+  const late = await won('haunt_butler', 9 * 3600e3); assert.equal(late.first, true); assert.equal(P.state.bag.lanterns.jade, 1); let small = 0; for (let i = 0; i < 9; i++) { const g = (await won('haunt_butler', 9 * 60e3)).got || {}; small += g.crystals || 0; assert.ok(!g.dumplings && !g.dishes, 'food never comes from the same fight again'); } assert.ok(small >= 2 && small <= 5, 'small ones: ' + small);
   const a = await P.do('fight', { guard: 'haunt_butler' }, 30000); await assert.rejects(P.do('fightEnd', { fight: a.fight, choices: [{ move: 'x' }] }, 8 * 24 * 3600e3), { code: 'old' });
 });
 test('what this phone remembers: a story is never pushed out by rare animals that pass by', async () => {

@@ -8,10 +8,11 @@
 // Whoever wears the suit of the storm, or became an animal, shows nothing of it. The shapes: worn_shapes.js
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { wornOf } from '../echo/helm.js';
+import { whole } from '../look.js';
 
 let S = null, C = null, coming = null; const shapes = () => coming ||= Promise.all([import('./worn_shapes.js'), import('./worn_cloak.js')]).then(m => { [S, C] = m; }).catch(e => { coming = null; console.warn('sky: without armour', e?.message); });
 const kept = new Map(), MOST = 8, AWAY = 12, plain = a => { const n = a.itemSize, o = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let j = 0; j < n; j++) o[i * n + j] = a.getComponent(i, j); return o; };
-const arrays = g => ({ position: plain(g.attributes.position), skinIndex: plain(g.attributes.skinIndex), skinWeight: plain(g.attributes.skinWeight), index: g.index?.array }), bodies = new WeakMap();
+export const arrays = g => ({ position: plain(g.attributes.position), skinIndex: plain(g.attributes.skinIndex), skinWeight: plain(g.attributes.skinWeight), index: whole(g)?.array }); const bodies = new WeakMap();
 
 // the joints of the cloth come right behind the bones of the body itself: what people.js adds after those (the loose ends of clothes) nothing here hangs on
 export const clothed = (T, sk, cloth, n) => new T.Skeleton([...sk.bones.slice(0, n), ...cloth.bones], [...sk.boneInverses.slice(0, n), ...cloth.inverses]);
@@ -22,7 +23,7 @@ export function wornOn(you) { // one for a person, however many ask: the book ha
 }
 function make(you) {
   let key = '', mesh = null, held = null, model = null, body = null, flats = null, wait = '', seen = 0, cloth = null, bones = null, then = 0;
-  const press = id => { const made = new Map(); const f = (g, far) => { if (!g?.attributes?.skinWeight) return g; let q = made.get(g); if (!q) { const a = S.flat(body, arrays(g), id, far ? () => true : null); q = new T.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setAttribute('position', new T.BufferAttribute(a.position, 3)); q.setAttribute('skinIndex', new T.BufferAttribute(a.skinIndex, 4)); q.setAttribute('skinWeight', new T.BufferAttribute(a.skinWeight, 4)); q.setIndex(g.index); q.boundingSphere = g.boundingSphere; made.set(g, q); } return q; }; f.dispose = () => made.forEach(q => q.dispose()); return f; };
+  const press = id => { const made = new Map(); const f = (g, far) => { if (!g?.attributes?.skinWeight) return g; let q = made.get(g); if (!q) { const a = S.flat(body, arrays(g), id, far ? () => true : null); q = new T.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setAttribute('position', new T.BufferAttribute(a.position, 3)); q.setAttribute('skinIndex', new T.BufferAttribute(a.skinIndex, 4)); q.setAttribute('skinWeight', new T.BufferAttribute(a.skinWeight, 4)); q.setIndex(whole(g)); q.boundingSphere = g.boundingSphere; made.set(g, q); } return q; }; f.dispose = () => made.forEach(q => q.dispose()); return f; };
   function own(on) { if (you.bones?.x_lid && !you.aside) you.bones.x_lid.scale.setScalar(on ? 0.0001 : 1); if (!!you.caped === on) return; you.caped = on; for (const k of CAPE) you.bones?.[k]?.scale.setScalar(on ? 0.0001 : 1); if (!on && you.umb && !you.before) you.umb.visible = true; } // people.js shows the umbrella only in the hand while you.caped
   const shaped = s => { const g = new T.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['skinIndex', 4], ['skinWeight', 4]]) g.setAttribute(k, new T.BufferAttribute(s[k], n)); g.boundingSphere = new T.Sphere(new T.Vector3(0, 0.9, 0), 2); return g; };
   // LIGHT: gloves and boots with few triangles, for who is further than AWAY metres from the lens, and on a phone for every shadow (look.js). Made after the real ones, one hand or foot a picture

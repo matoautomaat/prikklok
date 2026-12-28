@@ -29,6 +29,7 @@ export default {
     37: { // a chord in three steps, silence, one struck note
       rise: () => wave(1.3, t => { const e = t > 1.05 ? max(0, 1 - (t - 1.05) / .06) : 1; let s = 0; for (const [i, l] of [[293.7, 440], [392, 587.3], [493.9, 740, 880]].entries()) { const q = t - i * .33; if (q > 0) for (const f of l) s += min(1, q / .11) * (.22 * sin(TAU * f * t) + .1 * sin(TAU * f * 1.004 * t) + .05 * sin(TAU * f * 2 * t)); } return s * e * (.45 + .55 * t); }, .5),
       struck: () => { const r = grain(372); return wave(1.5, (t, s) => bell(587.3, t, 2.6) + .7 * bell(880, t, 3) + .5 * bell(1174.7, t, 3.8) + .3 * bell(1760, t, 6) + .9 * fall(230, 70, 20, t) * exp(-t * 10) + .8 * air(s, r, .7, .2) * exp(-t * 38), .92, .1); },
+      heart: () => wave(1.1, t => Math.tanh(1.5 * (fall(196, 73.4, 15, t) * exp(-t * 3.6) + .55 * sin(TAU * 146.8 * t) * exp(-t * 3) + .35 * sin(TAU * 220 * t) * exp(-t * 4.5))) * min(1, t / .003), .9, .25), // the body under the struck note
       break: () => wave(.4, t => bell(440, t, 9) * .8 + bell(349, t - .07, 9) * .8, .35),
     },
   },
@@ -44,7 +45,7 @@ export default {
         if (s === 'peak') S.play(38, 'burst', .5 + .35 * (ev.charge || 0), { rate: 1.1 - .05 * r }); break;
       case 39: if (s === 'start') { S.play(39, 'gong', .62, { rate: 1.06 - .04 * r }); S.play(39, 'roar', .55, { rate: 1.06 - .04 * r }); } break;
       case 37: if (s === 'wind') { rise?.stop?.(); rise = S.loop(37, 'swell', .8) || S.loop(37, 'rise', .5); } if (s === 'pulse') { rise?.stop(.1); rise = null; } /* a breath of silence */ if (s === 'break') { rise?.stop(.03); rise = null; S.play(37, 'break', .4); }
-        if (s === 'peak') { rise?.stop(.02); rise = null; S.play(37, 'fell', 1.05, { rate: 1.03 - .02 * r }) || S.play(37, 'struck', .85, { rate: 1.03 - .02 * r }); } break;
+        if (s === 'peak') { rise?.stop(.02); rise = null; S.play(37, 'heart', .55); S.play(37, 'fell', 1.15, { rate: 1.03 - .02 * r }) || S.play(37, 'struck', .85, { rate: 1.03 - .02 * r }); } break;
     }
   },
   step(F) { const a = F.hero.action; if (hiss) { if (a?.skill !== 38) { hiss.stop(.04); hiss = null; } else { const k = a.charge || 0; hiss.vol(.1 + .4 * k); hiss.rate(.75 + .75 * k); } } },

@@ -96,7 +96,7 @@ test('loadouts, spec, equipment and followers survive reload, unknown skills and
   for (const arg of [{ equip: 'bow0' }, { equip: 'offhand0' }, { skills: [1, 23, 7, 6] }, { spec: 5 }, { save: 2 }, { load: 0 }, { load: 2 }]) await s.do('hero', arg);
   const h = s.state.hero;
   assert.equal(SPECS.length, 6); assert.deepEqual(h.skills, [1, 23, 7, 6]);
-  assert.ok(!statsOf(h).shield && statsOf(h).leech > 0); assert.equal(h.gear.offhand, 'offhand0'); // a bow asks for both hands: the shield waits
+  assert.ok(!statsOf(h).shield && statsOf(h).leech > 0); assert.equal(statsOf({ ...h, spec: 0 }).leech, 0); /* only learned, never from a thing */ assert.equal(h.gear.offhand, 'offhand0'); // a bow asks for both hands: the shield waits
   assert.ok(statsOf({ ...h, gear: { ...h.gear, weapon: 'sword0' } }).shield);
   s.close(); s = createStore(opts); await s.do('hello');
   assert.deepEqual(s.state.hero, h); assert.deepEqual(s.state.creatures, original);
@@ -284,7 +284,7 @@ test('each signature item carries its own effect into a real combat step', () =>
   assert.ok(check('phoenix').F.hero.revived);
   assert.ok(check('moon').fields.has('wind'));
   assert.ok(check('storm').fields.has('lightning'));
-  assert.ok(check('blood').events.some(e => e.type === 'heal'));
+  assert.ok(!check('blood').events.some(e => e.type === 'heal')); // no weapon gives life back (the owner, 27-12-2026)
   assert.ok(check('celestial').fields.has('wind'));
   assert.ok(check('echo').events.some(e => e.echo));
 });
@@ -400,8 +400,8 @@ test('actual movement steps, cloud walk, dodge and lightning replay into a win i
     const db = memoryDb(), core = createCore(db, { HOMES: map.homes }, async () => engine); let t = now, n = 0;
     const s = createStore({ id: land, C: map, clock: () => now, call: (action, args) => core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify({ rid: `move-${++n}`, ...args })), now: t += action === 'huntEnd' ? 90000 : 100, roll: .3 }) });
     await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
-    // the animals of the mountain are of level 24: a beginner who never dodges loses there, and should. Somebody far above them ends it with one blow (GAP): so one level more than who stands there
-    await db.tx('me', async q => { const o = await q.player(); o.hero.level = levelOf(map, target(map)) + 1; o.charge = { id: 'before', at: now, v: { 19: 1 }, was: [] }; /* CHARGE: carried on from the fight before, as in the game */ o.hero.skills = [1, 16, 19, 23]; await q.savePlayer(o); });
+    // the animals of the mountain are of level 24: a beginner who never dodges loses there, and should. Somebody far above them ends it with one blow (GAP): so two levels more than who stands there (PLAIN: one more lost by a hair, normal attacks cannot be dodged)
+    await db.tx('me', async q => { const o = await q.player(); o.hero.level = levelOf(map, target(map)) + 2; o.charge = { id: 'before', at: now, v: { 19: 1 }, was: [] }; /* CHARGE: carried on from the fight before, as in the game */ o.hero.skills = [1, 16, 19, 23]; await q.savePlayer(o); });
     const e = target(map), p = newRunner('me'), W = createRace({ course: map, runners: [p], countdown: 0 });
     Object.assign(p, { x: e.x, y: e.y, z: e.z + 1.6, yaw: Math.PI });
     const I = { x: 0, z: 0, jump: false, slide: false }, hands = { me: I };

@@ -27,8 +27,8 @@ export function warn(first, list, clock, fit, sees) {
   const l = [];
   for (const o of list) {
     if (o === first || o.anger || o.alarm || o.home !== first.home || !fit(o)) continue;
-    const d = Math.hypot(o.b.x - first.b.x, o.b.z - first.b.z); if (d < ALARM.reach && sees(first.b, o.b)) l.push([d, o]);
+    const d = Math.hypot(o.b.x - first.b.x, o.b.z - first.b.z); if (d < ALARM.reach + (o.wild?.herd ? 4 : 0) && sees(first.b, o.b)) l.push([d, o]);
   }
-  l.sort((a, b) => a[0] - b[0]).forEach(([, o], i) => { o.alarm = { at: clock + ALARM.first + i * ALARM.next, till: 0 }; });
+  l.sort((a, b) => a[0] - b[0]).forEach(([, o], i) => { o.alarm = { at: clock + ALARM.first + i * (first.wild?.herd ? .16 : ALARM.next) /* PACKS: a pack looks up as one */, till: 0 }; });
   return l.length;
 }

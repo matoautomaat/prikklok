@@ -9,6 +9,9 @@ const { sin, cos, min, max, sqrt, atan2, PI, floor } = Math, N = 120, STEP = 2 *
 const table = land => made[land] ||= RIM[land] && Array.from({ length: N }, (_, i) => { const n = k => parseInt(RIM[land].slice(i * 18 + k * 3, i * 18 + k * 3 + 3), 36) / 100, wall = n(1); return wall ? { foot: n(0), wall, crest: n(2), high: n(3) - 10, end: n(4), half: n(5) - 10 } : null; });
 const lerp = (a, b, t) => a + (b - a) * max(0, min(1, t));
 
+// the foot of the hedge, every three degrees from one direction to another: a wide lawn runs on to there, or there is a ditch before the moss (places/skerry.js)
+export const feet = (land, T, from, to) => { const l = table(land), out = []; for (let i = from / 3; i <= to / 3; i++) { const p = l[(i + N) % N]; if (p) out.push([T.x + sin(i * STEP) * (p.foot - 2), T.z + cos(i * STEP) * (p.foot - 2)]); } return out; };
+
 export function rimAt(C, x, z) {
   const T = C.turtle, l = T && table(C.harbour?.key); if (!l) return 99; const dx = x - T.x, dz = z - T.z, r = sqrt(dx * dx + dz * dz), a = atan2(dx, dz) / STEP, u = a < 0 ? a + N : a, i = floor(u) % N, p = l[i], q = l[(i + 1) % N]; if (!p || !q) return 99;
   const t = u - floor(u); return max(lerp(p.wall, q.wall, t) - r, r - lerp(p.end, q.end, t));
@@ -21,8 +24,9 @@ export function rimWood(C) {
     const a0 = i * STEP, seg = (x, z) => { const dx = x - T.x, dz = z - T.z; let a = atan2(dx, dz); if (a < 0) a += 2 * PI; let u = (a - a0) / STEP; if (u < -N / 2) u += N; if (u > N / 2) u -= N; const k = max(0, min(PART - 1, floor(u))), p = at[k], q = at[k + 1], r = sqrt(dx * dx + dz * dz); return { r, u, t: u - k, p, q, side: max(-u, u - PART) * STEP * r }; };
     const mix = (s, key) => lerp(s.p[key], s.q[key], s.t); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, top = 0;
     at.forEach((p, k) => { if (p) for (const r of [p.foot, p.end]) { const x = T.x + sin(a0 + k * STEP) * r, z = T.z + cos(a0 + k * STEP) * r; x0 = min(x0, x); x1 = max(x1, x); z0 = min(z0, z); z1 = max(z1, z); top = max(top, p.high); } });
-    const body = (o, sd, high) => out.push({ kind: 'land', look: 'none', x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2 + 1, hz: (z1 - z0) / 2 + 1, x0: x0 - 1, x1: x1 + 1, z0: z0 - 1, z1: z1 + 1, sd: (x, z) => { const s = seg(x, z); return s.p && s.q ? max(sd(s), s.side - 0.02) : 9; }, top: (x, z) => { const s = seg(x, z); return s.p && s.q ? high(s) : T.y - 9; }, ...o });
-    body({ name: 'moss', y: T.y + 0.5, h: 1.2 }, s => max(mix(s, 'foot') - s.r, s.r - mix(s, 'wall') - 0.3), s => T.y + lerp(-4, 0.5, (s.r - mix(s, 'foot')) / max(0.1, mix(s, 'wall') - mix(s, 'foot'))));
-    body({ name: 'rim', wall: true, y: T.y + top, h: top + 1.6 }, s => max(mix(s, 'wall') - s.r, s.r - mix(s, 'end')), s => { const u = (s.r - mix(s, 'crest')) / max(0.1, mix(s, 'end') - mix(s, 'crest')); return T.y + (u < 0.5 ? lerp(mix(s, 'high'), mix(s, 'half'), u * 2) : lerp(mix(s, 'half'), 0, u * 2 - 1)); }); }
+    const all = at.filter(Boolean).flatMap(p => [p.high, p.half]); // span: between which heights the top lies (combat/profile_ground.js); lerp never goes past its ends, and where nothing stands it is T.y - 9
+    const body = (o, sd, high, span) => out.push({ kind: 'land', look: 'none', x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2 + 1, hz: (z1 - z0) / 2 + 1, x0: x0 - 1, x1: x1 + 1, z0: z0 - 1, z1: z1 + 1, sd: (x, z) => { const s = seg(x, z); return s.p && s.q ? max(sd(s), s.side - 0.02) : 9; }, top: Object.assign((x, z) => { const s = seg(x, z); return s.p && s.q ? high(s) : T.y - 9; }, span), ...o });
+    body({ name: 'moss', y: T.y + 0.5, h: 1.2 }, s => max(mix(s, 'foot') - s.r, s.r - mix(s, 'wall') - 0.3), s => T.y + lerp(-4, 0.5, (s.r - mix(s, 'foot')) / max(0.1, mix(s, 'wall') - mix(s, 'foot'))), { lo: T.y - 9, hi: T.y + 0.5 });
+    body({ name: 'rim', wall: true, y: T.y + top, h: top + 1.6 }, s => max(mix(s, 'wall') - s.r, s.r - mix(s, 'end')), s => { const u = (s.r - mix(s, 'crest')) / max(0.1, mix(s, 'end') - mix(s, 'crest')); return T.y + (u < 0.5 ? lerp(mix(s, 'high'), mix(s, 'half'), u * 2) : lerp(mix(s, 'half'), 0, u * 2 - 1)); }, { lo: T.y + min(-9, ...all), hi: T.y + max(0, ...all) }); }
   return out;
 }

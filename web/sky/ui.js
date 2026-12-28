@@ -23,7 +23,7 @@ export function createUI(root, t) {
   const wide = (k, label, cls = '') => `<button type="button" class="sky-bar ${cls}" data-do="${k}"><span>${esc(label)}</span></button>`;
 
   // ------------------------------------------------------------ over the walk
-  const BAG = [['crystals', 'crystal'], ['dumplings', 'dumpling'], ['shards', 'shard']];
+  const BAG = [['crystals', 'crystal'], ['dumplings', 'dumpling']];
   const hud = mk('sky-hud', `<div class="sky-bag" data-do="make" aria-live="off">${BAG.map(([k, ic]) => `<span data-n="${k}" title="${esc(t(k))}">${icon(ic)}<b>0</b></span>`).join('')}</div>
     <div class="sky-wish" role="status"><span></span><b></b></div>
     <div class="sky-tools"><span class="sky-off" title="${esc(t('say.offline'))}">${icon('offline')}</span>${btn('book', 'book', t('book'))}</div>
@@ -37,7 +37,7 @@ export function createUI(root, t) {
   function bag(o, ms = 0) {
     let news = false;
     for (const [k] of BAG) { const v = o[k] | 0; if (was[k] === v) continue; num[k].querySelector('b').textContent = v; if (was[k] != null) { news = true; flash(num[k], v > was[k] ? 'is-new' : 'is-less'); num[k].classList.add('is-on'); } was[k] = v; num[k].classList.toggle('is-zero', !v); }
-    if (news || ms) { if (ms) for (const [k] of BAG) num[k].classList.toggle('is-on', k !== 'shards' || was.shards > 0); bagEl.classList.add('is-on'); soon('bag', Math.max(ms, 3600), () => { bagEl.classList.remove('is-on'); soon('bag2', 500, () => { for (const k in num) num[k].classList.remove('is-on'); }); }); }
+    if (news || ms) { if (ms) for (const [k] of BAG) num[k].classList.add('is-on'); bagEl.classList.add('is-on'); soon('bag', Math.max(ms, 3600), () => { bagEl.classList.remove('is-on'); soon('bag2', 500, () => { for (const k in num) num[k].classList.remove('is-on'); }); }); }
   }
   let wishNow = '';
   function wish(text, ic = 'paw', ms = 9000) { // null: nothing to wish for
@@ -47,7 +47,7 @@ export function createUI(root, t) {
   function say(text, { icon: ic = '', ms = 3200 } = {}) { sayEl.firstChild.innerHTML = ic ? icon(ic) : ''; sayEl.lastChild.textContent = text || ''; sayEl.classList.toggle('is-on', !!text); if (text) soon('say', ms, () => sayEl.classList.remove('is-on')); }
   function place(text, more = '') { placeEl.firstChild.textContent = text; placeEl.lastChild.innerHTML = more; /* its level band, our own words (echo/bands_show.js) */ placeEl.classList.add('is-on'); soon('place', 3400, () => placeEl.classList.remove('is-on')); }
   // the button that is only there when there is something to do. key: what it does (so it changes only when that changes)
-  const tag = actEl.firstChild, doEl = actEl.lastElementChild; let actKey = null;
+  const tag = actEl.firstChild, doEl = actEl.lastElementChild; let actKey = null; actEl.addEventListener('pointerdown', () => on.press?.(true)); const lifted = () => setTimeout(() => on.press?.(false), 60), LIFT = ['pointerup', 'pointercancel']; for (const k of LIFT) win.addEventListener(k, lifted); // the click comes just after
   function act(key, o = null) {
     if (key === actKey) { const b = key && doEl.querySelector('b'); if (b && b.textContent !== o.label) b.textContent = o.label; return; } /* the same button with other words, as at the DJ */ actKey = key; actEl.classList.toggle('is-on', !!key); root.classList.toggle('has-act', !!key); if (!key) return;
     doEl.querySelector('.ic').innerHTML = icon(o.icon || 'hand'); doEl.querySelector('b').textContent = o.label; doEl.classList.toggle('is-dim', !!o.dim); flash(doEl, 'is-in');
@@ -68,9 +68,9 @@ export function createUI(root, t) {
   // ------------------------------------------------------------ help: next to a button
   const hint = mk('sky-hint', '<div class="sky-hint-in"></div>'), hintIn = hint.firstChild; let hintNow = null, hintTouch = null;
   const PLACE = { move: 'stick', look: 'look', rope: 'jump', jump: 'jump', jump2: 'jump', glide: 'jump', wall: 'jump', long: 'jump', slide: 'act', dive: 'act', smash: 'act', sprint: 'act' };
-  function showHint(k, touch, where) { // where(name): the button itself
+  function showHint(k, touch, where, sign) { // where(name): the button itself
     if (hintNow === k && hintTouch === touch) return; hintTouch = touch; if (hintNow) where(PLACE[hintNow])?.classList.remove('is-hint', 'is-hold'); hintNow = k; hint.classList.toggle('is-on', !!k); if (!k) return;
-    const p = PLACE[k], ic = { move: 'paw', look: 'hand', glide: 'glide', wall: 'wall', rope: 'rope', jump: 'jump', jump2: 'jump2', long: 'jump', slide: 'slide', smash: 'slide', dive: 'dive', sprint: 'sprint' }[k], key = t('key.' + (p === 'stick' ? 'move' : p));
+    const p = PLACE[k], ic = { move: 'paw', look: 'hand', glide: sign || 'glide', wall: 'wall', rope: 'rope', jump: 'jump', jump2: 'jump2', long: 'jump', slide: 'slide', smash: 'slide', dive: 'dive', sprint: 'sprint' }[k], key = t('key.' + (p === 'stick' ? 'move' : p));
     hint.dataset.at = touch ? p : 'keys'; hint.dataset.k = k; hintIn.innerHTML = touch ? (p === 'stick' || p === 'look' ? `<span class="sky-swipe">${icon('hand')}</span>` : '') + `<b>${esc(t('hint.' + k))}</b>` : `<kbd>${esc(key)}</kbd>${icon(ic)}<b>${esc(t('hint.' + k))}</b>`;
     const e = touch && where(p); if (e) { e.classList.add('is-hint'); if (k === 'glide') e.classList.add('is-hold'); }
   }
@@ -96,7 +96,7 @@ export function createUI(root, t) {
     again(why) { loadLine.textContent = t(why ? 'again' : 'loading'); retry.hidden = true; }, slow() { if (!retry.hidden) return; loadLine.textContent = t('slow'); retry.hidden = false; },
     offline(v) { root.classList.toggle('is-offline', !!v); },
     cloud(v, quick = false) { cloud.classList.toggle('is-quick', quick); cloud.classList.toggle('is-on', v); },
-    destroy() { for (const k in timers) clearTimeout(timers[k]); root.removeEventListener('click', click); for (const e of [hud, hint, layers, cloud, turn, ...Object.values(views)]) e.remove(); },
+    destroy() { for (const k in timers) clearTimeout(timers[k]); root.removeEventListener('click', click); for (const k of LIFT) win.removeEventListener(k, lifted); /* or every land you left stays in memory */ for (const e of [hud, hint, layers, cloud, turn, ...Object.values(views)]) e.remove(); },
   };
   on.stay = () => turn.classList.remove('is-on');
   return api;

@@ -8,6 +8,7 @@ import { hasOwn, loadMoves, readOwn, createMotion, SHAFT } from './moves.js';
 import { createWear, LOOSE, HOLD } from './wear.js';
 import { cleanOwn } from './echo/rules/wear.js'; // your own hero: own/figure.js, which only comes when somebody has one
 import { WEAR_ID } from './echo/rules/wear.js';
+import { cleanWing } from './profile.js'; // PRINCESS WINGS: in place of the umbrella. wings/wings.js only comes when somebody wears them
 
 // the six colours of everybody: [the main cloth, what goes with it], for the dots in the menu
 export const PEOPLE = {
@@ -80,7 +81,7 @@ const BACK = {
   asami: { at: V(-0.165, 0.13, -0.182), dir: V(0.62, -0.784, 0.02).normalize(), turn: 0.4 }, // outside her hair
   masker: { at: V(-0.12, 0.12, -0.215), dir: V(0.42, -0.905, -0.06).normalize(), turn: 0.4 }, // where it comes from when he opens it: folded it is under his cloak, so not seen
 };
-const SLIM = { asami: 0.34, masker: 0.5 }, UNDER = { masker: true }, GATHER = { asami: { x_k0: [0.55, 1, 0.8], x_k1: [0.55, 1, 0.8], x_k5: [0.55, 1, 0.8], x_k2: [0.6, 0.7, 0.6], x_k4: [0.6, 0.7, 0.6], x_k3: [0.6, 0.5, 0.6], x_m0: [0.8, 1.1, 0.8], x_m1: [0.8, 1.1, 0.8], x_m5: [0.8, 1.1, 0.8] }, masker: { x_cl2: 0.16, x_cm2: 0.16, x_cr2: 0.16, x_k3: 0.10, x_k2: 0.34, x_k4: 0.34, x_m2: 0.5, x_m3: 0.2, x_m4: 0.5, x_k0: [0.5, 0.7, 0.6], x_k1: [0.5, 0.7, 0.6], x_k5: [0.5, 0.7, 0.6], x_m0: [0.7, 0.7, 0.7], x_m1: [0.7, 0.7, 0.7], x_m5: [0.7, 0.7, 0.7] } }; // under: the folded umbrella is not seen; gather: who sits or rides holds his cloak and the back of his robe together (how long each part stays), so that it lies on no seat and in no back. // a long skirt: the panels at the sides follow the legs forward more than outward
+const SLIM = { asami: 0.34, masker: 0.5 }, UNDER = { masker: true }, LAP = { asami: { r: 0.085, under: 0.05, tight: 0.35 } } /* a long skirt lies on the thighs (echo/skirt_lap.js) */, GATHER = { masker: { x_cl2: 0.16, x_cm2: 0.16, x_cr2: 0.16, x_k3: 0.10, x_k2: 0.34, x_k4: 0.34, x_m2: 0.5, x_m3: 0.2, x_m4: 0.5, x_k0: [0.5, 0.7, 0.6], x_k1: [0.5, 0.7, 0.6], x_k5: [0.5, 0.7, 0.6], x_m0: [0.7, 0.7, 0.7], x_m1: [0.7, 0.7, 0.7], x_m5: [0.7, 0.7, 0.7] } }; // under: the folded umbrella is not seen; gather: who sits or rides holds his cloak and the back of his robe together (how long each part stays), so that it lies on no seat and in no back. // a long skirt: the panels at the sides follow the legs forward more than outward
 const UP = V(0, 1, 0), HAND = { at: V(...SHAFT.at), q: new Quaternion().setFromUnitVectors(UP, V(...SHAFT.dir).normalize()) };
 for (const b of Object.values(BACK)) b.q = new Quaternion().setFromUnitVectors(UP, b.dir).multiply(new Quaternion().setFromAxisAngle(UP, b.turn));
 
@@ -192,7 +193,8 @@ export async function createPeople(scene, look) {
   const sight = who => ({ skEye: { value: EYE[who] }, skEyes: { value: new THREE.Vector4(...EYES[who]) }, skMouth: { value: EYES[who][4] }, skCell: { value: new THREE.Vector4(0, 0, 0, 0) }, skLook: { value: new THREE.Vector2() } });
   const setFace = (c, k, m = k) => { if (c.cell === k && c.lips === m) return; c.cell = k; c.lips = m; c.face.offset.set((k & 3) * 0.25, k > 3 ? 0.5 : 0); c.sight.skCell.value.set(k & 3, k >> 2, ((m & 3) - (k & 3)) * 0.25, ((m >> 2) - (k >> 2)) * 0.5); };
 
-  const strip = c => { mine?.off(c); worn.off(c); c.wear = null; c.skeleton.dispose(); c.head.userData.mine.dispose(); free[c.who].push(c.face); }; // what only this figure had
+  let fly = null, flying = null; const winged = c => { const id = c.mist ? '' : c.trying || cleanWing(c.look?.wing); /* trying: only the figure on the page of your clothes */ if (!id && !c.wings) return; if (fly) return fly.dress(c, id); flying ||= import('./wings/wings.js').then(m => { fly = m.createWings(look); }).catch(e => { flying = null; console.warn('sky: no wings', e?.message || e); }); return flying.then(() => (fly && !c.gone && c.model ? winged(c) : 0)); }; // until they are there you have your umbrella
+  const strip = c => { fly?.off(c); mine?.off(c); worn.off(c); c.wear = null; c.skeleton.dispose(); c.head.userData.mine.dispose(); free[c.who].push(c.face); }; // what only this figure had
   const past = c => { const b = c.before; if (!b) return; c.before = null; c.umb.visible = true; b.model.removeFromParent(); b.skeleton.dispose(); b.head.userData.mine.dispose(); free[b.who].push(b.face); };
   function build(c, who, unseen = false) { // unseen: only a body to hold the place, its own moves are not asked for
     if (c.model && c.me && c.model.visible && c.who !== who && look.isWaiting) { past(c); worn.off(c); c.wear = null; c.before = { model: c.model, skeleton: c.skeleton, head: c.head, face: c.face, who: c.who, n: 0 }; } // you: who you were stays until the paint of who you become is made (look.js), so you are never gone
@@ -240,7 +242,7 @@ export async function createPeople(scene, look) {
     else { if (first) { on(); c.model.visible = false; } Promise.all(pics.map(p => p.ready)).then(() => { if (c.pics === pics && !c.gone) { on(); c.model.visible = true; } done(); }, () => { if (c.pics === pics) c.model.visible = true; }); } // the old clothes stay on until the new ones are there
     if (first) drawLines(c); detail(c, c.isFar); dressMore(c);
   }
-  function dressMore(c) { worn.dress(c); const l = c.pics, i = l?.findIndex(p => !p.t); if (i >= 0) l.splice(i, 1); if (l && c.wearing) l.push({ users: 1, ready: c.wearing }); } // whoever waits for the clothes waits for the hat as well
+  function dressMore(c) { worn.dress(c); const f = winged(c), l = c.pics, i = l?.findIndex(p => !p.t); if (i >= 0) l.splice(i, 1); if (l && c.wearing) l.push({ users: 1, ready: c.wearing }); if (l && f) l.push({ users: 1, ready: f }); } // whoever waits for the clothes waits for the hat as well
 
   // ---------------------------------------------------------------- hair, cloth and what hangs on the belt
   function swingOf(c, who) {
@@ -253,7 +255,7 @@ export async function createPeople(scene, look) {
     for (const s of all) s.hit = c.solid.filter(x => s.off.includes(x.k));
     c.leg = Math.max(...BODY[who].filter(x => x[0] === 't').map(x => x[5])); // the skirt of the coat: six flaps round the hips, each with one hinge
     c.flaps = []; for (let i = 0; i < 6; i++) { const q = by[`x_k${i}`]; if (!q) continue; const t = i * Math.PI / 3, out = V(Math.sin(t) * (SLIM[who] || 1), 0, Math.cos(t)).normalize(); const l = clamp(0.5 + Math.sin(t) * 1.2, 0, 1), mid = by.thigh_r.position.clone().lerp(by.thigh_l.position, l); const far = (q.position.x - mid.x) * out.x + (q.position.z - mid.z) * out.z; c.flaps.push({ q, out, far, free: Math.max(0, c.leg + 0.012 - far), at: q.position.clone(), up: q.position.y - mid.y, axis: V(-out.z, 0, out.x), x: 0, v: 0, ph: i * 2.1, l }); }
-    c.at0 = V(); c.vel = V(); c.gather = Object.entries(GATHER[who] || {}).map(([k, y]) => [by[k], y]).filter(o => o[0]); c.held = 0;
+    c.at0 = V(); c.vel = V(); c.gather = Object.entries(GATHER[who] || {}).map(([k, y]) => [by[k], y]).filter(o => o[0]); c.held = 0; c.lap = null; if (LAP[who]) import('./echo/skirt_lap.js').then(m => { c.lap = m.createLap(by, LAP[who]); }).catch(() => {});
   }
   const leg = (bone, out) => { d.set(0, -1, 0.02).applyQuaternion(bone.quaternion); return Math.atan2(d.x * out.x + d.z * out.z, Math.max(0.12, -d.y)); };
   const FRONT = V(0, 0, 1);
@@ -264,7 +266,7 @@ export async function createPeople(scene, look) {
   function swing(c, dt, t) {
     const jump = c.fresh || c.at0.distanceToSquared(c.root.position) > 9; if (jump) c.at0.copy(c.root.position);
     a.copy(c.root.position).sub(c.at0); c.at0.copy(c.root.position); const h = Math.max(dt, 1e-3); c.vel.lerp(s1.copy(a).divideScalar(h), 1 - Math.exp(-h * 14));
-    const wx = wind ? wind.x * wind.z : 0.3, wz = wind ? wind.y * wind.z : 0, k60 = h * 60, cx = a.x * 0.66, cy = a.y * 0.6, cz = a.z * 0.66; // a third of the speed is felt: enough to stream, not to stand on end
+    const wx = wind ? wind.x * wind.z : 0.3, wz = wind ? wind.y * wind.z : 0, k60 = h * 60, own = 0.66 + 0.32 * (c.behind || 0), cx = a.x * own, cy = a.y * 0.6, cz = a.z * own; /* behind: somebody sits behind you on your animal (echo/ride_two.js), your hair and cloak stay out of that face */ // a third of the speed is felt: enough to stream, not to stand on end
     // flaps first: they follow the legs, a little late
     qi.setFromRotationMatrix(M.extractRotation(c.bones.hips.matrixWorld)).invert(); s1.copy(c.vel).applyQuaternion(qi);
     for (const f of c.flaps) {
@@ -310,8 +312,9 @@ export async function createPeople(scene, look) {
     if (flat && k < 1) { // OWN MOVES: with your back near the ground (a slide, a roll) the lower end lies on the ground, not in it
       d.set(0, 1, 0).applyQuaternion(q1); const low = a.y + d.y * LONG, y = clamp((0.03 - a.y) / LONG, -0.98, 0.7), w = Math.hypot(d.x, d.z); if (low < 0.03 && w > 0.05) { const m = Math.sqrt(1 - y * y) / w; q1.premultiply(q2.setFromUnitVectors(d, b.set(d.x * m, y, d.z * m))); }
     }
-    if (k > 0) { M3.multiplyMatrices(M2, c.bones[SHAFT.bone].matrixWorld); b.copy(HAND.at).applyMatrix4(M3); q2.setFromRotationMatrix(M.extractRotation(M3)).multiply(HAND.q); a.lerp(b, k); a.y += Math.sin(k * Math.PI) * 0.12; q1.slerp(q2, k); }
-    if (UNDER[c.who] || c.caped) g.visible = !c.before && k > 0.04; // caped: a cloak lies over it (combat/view_worn.js)
+    if (k > 0) { M3.multiplyMatrices(M2, c.bones[SHAFT.bone].matrixWorld); b.copy(HAND.at).applyMatrix4(M3); q2.setFromRotationMatrix(M.extractRotation(M3)).multiply(HAND.q); if (c.lend) { b.copy(c.lend); q2.set(0, 0, 0, 1); } /* your arms are full: who you carry holds it (echo/carry_pose.js) */ a.lerp(b, k); a.y += Math.sin(k * Math.PI) * 0.12; q1.slerp(q2, k); }
+    const winged_ = c.wings && !c.wings.away; if (winged_) g.visible = false; else if (g.visible === false && c.hadWings) g.visible = true; c.hadWings = !!winged_; // PRINCESS WINGS
+    if (!winged_ && (UNDER[c.who] || c.caped || c.full !== undefined)) g.visible = !c.before && (k > 0.04 || !UNDER[c.who] && !c.caped && !c.full); /* full: somebody lies in your arms, nothing sticks through them (echo/carry_pose.js) */ // caped: a cloak lies over it (combat/view_worn.js)
     g.position.copy(a); g.quaternion.copy(q1); g.morphTargetInfluences[0] = c.open;
   }
 
@@ -349,13 +352,13 @@ export async function createPeople(scene, look) {
     if (c.before && (++c.before.n > 900 || (c.before.n > 3 && c.model.visible && !look.isWaiting(c.root)))) past(c);
     if (c.before) c.umb.visible = false; // one umbrella is enough
     if (c.X && !extra.anim) { extra = Object.assign(c.X, extra); extra.anim = c.clip; }
-    c.motion.update(p, dt, t, extra); extra?.body?.(c, dt); mood(c, extra, dt); // body: who bends down to an animal (echo/touch.js)
+    const air = p.glide || extra.umbrella > 0.5, hold = extra.umbrella; if (c.wings) c.wings.away = c.behind > 0; /* somebody sits behind you on your animal (echo/ride_two.js): the umbrella, as before */ const own = c.wings && !c.wings.away; if (own) extra.umbrella = 0; /* no stick in the hand */ c.motion.update(p, dt, t, extra); if (own) { extra.umbrella = hold; fly.pose(c, p.glide && !extra.anim && !extra.body && !c.full, dt); } extra?.body?.(c, dt); mood(c, extra, dt); // body: who bends down to an animal (echo/touch.js)
     const h = Math.min(dt, 1 / 30); c.squashV += (-c.squash * 260 - c.squashV * 18) * h; c.squash = clamp(c.squash + c.squashV * h, -1, 1); const q = 1 + c.squash * 0.3; c.tilt.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); // a jelly wobble for landing and jumping
     c.tilt.position.y = c.hover || 0; c.root.updateWorldMatrix(false, false); c.tilt.updateWorldMatrix(false, false); c.model.updateWorldMatrix(false, false);
     if (c.lid) c.bones.x_lid.position.copy(c.lid).addScaledVector(STICKS.bo[1].dir, c.slip[1]);
     c.bones.hips.updateMatrixWorld(true); duck(c, dt);
-    if (c.gather.length) gather(c, dt);
-    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); umbrella(c, p.glide || extra.umbrella > 0.5, dt, !!p.ground); worn.move(c, dt, t, p, !!extra.anim || !!extra.body || !!c.busy);
+    if (c.gather.length || LAP[c.who]) gather(c, dt);
+    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); if (c.lap) { c.lap.set(c.held * c.held * (3 - 2 * c.held)); if (c.held > 0) c.bones.hips.updateMatrixWorld(true); } umbrella(c, air && !(c.wings && !c.wings.away), dt, !!p.ground); if (c.wings) { fly.step(c, air, dt, p, !!extra.anim || !!extra.body || !!c.busy); c.wings.mesh.visible = !c.before && !c.wings.away; } worn.move(c, dt, t, p, !!extra.anim || !!extra.body || !!c.busy);
   }
   function nameTag(text) {
     const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 256; k.height = 64;

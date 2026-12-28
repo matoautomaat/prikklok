@@ -159,10 +159,10 @@ test('no ledge pull from a sprint, no crossing a hole via blink or a wall via da
   }
 });
 
-test('two active minutes bound the recording, three with a giant that fights in three acts', async () => {
-  const { SHORT, MAX_STEPS, stepsOf } = await import('../../web/sky/combat/rules.js');
+test('two active minutes bound the recording, five with a giant that fights in three acts, four with a lord of the castle', async () => {
+  const { SHORT, GIANT_STEPS, LORD_STEPS, MAX_STEPS, stepsOf } = await import('../../web/sky/combat/rules.js');
   const F = make({ stats: { hp: 100000 } });
-  assert.equal(SHORT, 7200); assert.equal(MAX_STEPS, 14400); assert.equal(stepsOf(F), SHORT); assert.equal(stepsOf({ primary: { boss: 'nian' } }), MAX_STEPS); assert.equal(stepsOf({ primary: { boss: 'nian', life: 900 } }), SHORT, 'a room of Lantern Deep keeps its own measure');
+  assert.equal(SHORT, 7200); assert.equal(LORD_STEPS, 14400); assert.equal(GIANT_STEPS, 18000); assert.equal(MAX_STEPS, GIANT_STEPS, 'the longest of them'); assert.equal(stepsOf({ horde: { keep: true, boss: true }, primary: {} }), LORD_STEPS); assert.equal(stepsOf(F), SHORT); assert.equal(stepsOf({ primary: { boss: 'nian' } }), GIANT_STEPS); assert.equal(stepsOf({ primary: { boss: 'nian', life: 900 } }), SHORT, 'a room of Lantern Deep keeps its own measure');
   for (let i = 0; i < SHORT - 1; i++) F.step();
   assert.equal(F.result, null);
   assert.equal(F.step(), 'escape');

@@ -75,7 +75,7 @@ test('running away and losing keep them too, and the next fight does not wait fo
   let open; const gate = new Promise(r => { open = r; }); s.line.before = a => a === 'huntEnd' ? gate : null; d.keep(); assert.equal(saved(G), undefined);
   const e = await next(G, s, 1); assert.deepEqual(uses(e), end, 'the phone counted it itself'); assert.equal(e.open.from, d.hunt); const r = fight(G, e), p = e.finish(); open(); s.line.before = null;
   const out = await p; assert.equal(out.how, r); assert.deepEqual(saved(G), uses(e)); s.close();
-  const L = await world({ level: 1 }), t = L.phone(), f = await next(L, t); for (let i = 0; i < 7000 && !f.F.result; i++) f.step({ attack: i < 50 && i % 14 === 0 });
+  const L = await world({ level: 1 }), t = L.phone(), f = await next(L, t, 1 /* PLAIN: a bambas; the softest ones leave somebody who only stands there alive for two minutes now */); for (let i = 0; i < 7000 && !f.F.result; i++) f.step({ attack: i < 50 && i % 14 === 0 });
   assert.equal(f.F.result, 'lose'); { L.now += f.F.frame * 17 + 200; const o = await f.finish(); assert.equal(o.how, 'lose'); assert.deepEqual(saved(L), uses(f)); } t.close();
 });
 test('closing the app and another land: they are in your own state, per spell, also of a spell you do not carry now', async () => {

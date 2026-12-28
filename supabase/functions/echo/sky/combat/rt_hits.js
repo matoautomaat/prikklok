@@ -3,12 +3,16 @@ import { BY_ID } from '../echo/rules/species.js';
 import { broken, firm, guarded, opened, zap } from './rt_nature.js';
 import { smart, fell, last } from './rt_brain.js'; // BRAIN
 import { caught, jolted, raged, warded, charge, forceOf, FORCE, POINTS } from './rt_spells.js'; // SPELLS
-import { classOf } from '../echo/rules/spells.js'; // FORCE
+import { classOf, worthOf } from '../echo/rules/spells.js'; // FORCE, FULL
 import { worth, daze, touched, partsOf } from './rt_joints.js'; // GIANT
 import { boost, weight } from './rt_tricks.js'; // REWARD
 import { mostBy, worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
 import { aside, mostOn } from './rt_keen.js'; // KEEN
 import { mine, leastBy, neverBy } from './rt_gap.js'; // GAP: what your level is worth against its level
+import { uncalled } from './rt_slagherd.js';
+import { wrath, spared, lash, thrown, scorch, sore, passed, twice } from './rt_wrath.js'; // WRATH: the specials of the lava ox punish
+import { greatLeft, greatTook } from './rt_herd.js'; // PACKS
+import { gapOf } from './rt_gap.js';
 import { lighter, juggled } from './rt_aloft.js'; // SKYHOLD
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
 import { also } from './rt_added.js'; // BAG
@@ -191,20 +195,20 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   const plate = secondary ? 1 : guarded(F, e, from, combo);
   scale *= plate;
   const gap = mine(F, e, skill); // GAP: no single blow takes more than half the life of a wild animal near your level: nobody falls at once, whatever you wear. Far below you it does
-  const exact = Math.min(Math.max(amount * scale * gap.k, secondary ? 0 : e.max * gap.least) + (h.copy ? 0 : e.crumb || 0), e.max * gap.most), total = Math.max(1, Math.round(exact)); if (!h.copy) e.crumb = rest(exact - total); // BAG
+  const exact = Math.min(Math.max(amount * scale * gap.k, secondary ? 0 : e.max * gap.least) * worthOf(h, skill) /* FULL */ + (h.copy ? 0 : e.crumb || 0), e.max * gap.most, greatLeft(F, e, skill, gapOf(F, e)) /* PACKS */), total = Math.max(1, Math.round(exact)); if (!h.copy) e.crumb = rest(exact - total); // BAG
   touched(F, e, total, secondary); /* GIANT */
   const blocked = flags.end ? 0 : Math.min(e.shield, total);
   if (blocked) {
     e.shield -= blocked;
     emit(F, 'shield', e, { from, element, skill, combo, amount: blocked });
   }
-  const barrier = e.boss && !e.demon && e.phase < 3 ? Math.floor(e.max * partsOf(e)[e.phase - 1]) : 0;
+  const barrier = e.boss && !e.demon && e.phase < 3 ? Math.floor(e.max * Math.max(partsOf(e)[e.phase - 1], uncalled(e) /* HIS HERD */)) : 0;
   const dmg = flags.end ? e.hp : Math.min(Math.max(0, e.hp - barrier), e.demon && e.boss && F.horde?.border ? F.horde.border(e, total - blocked) : total - blocked);
   if (!flags.end && dmg >= e.hp && holds(F, e, skill, from)) return false; // FINALE: the blow that would end it waits for its film
   const added = flags.added || !secondary && skill && st.up?.[skill]?.added; // BAG
   if (flags.state === 'burn') { if (!e.burn) e.ember = .55; e.burn = 3; e.burnSkill = 0; } else if (flags.state === 'chill') { e.frost = Math.max(e.frost || 0, 1); e.slow = 2; } // WICKS: a gift sets the state and wakes nothing
   if (dmg > 0) {
-    e.hp -= dmg;
+    e.hp -= dmg; greatTook(F, e, skill, dmg); // PACKS
     e.flinch = heavy ? .19 : .11;
     // Busy with its own blow: a light cut only makes it shiver, a strong one in the last half of the wind-up breaks it off.
     const tier = tierOf(flags, skill), q = e.cue, busy = !!q && q.t >= q.duration * .5 && q.t < q.duration && !e.stun;
@@ -275,16 +279,17 @@ export function chain(F, first, skill, power) {
   }
 }
 
+// s.plain: a normal attack of a monster (rt_plain.js). It has measured its reach itself; no roll, no moment of grace keeps it off, and it gives none either.
 export function hurt(F, s) {
   const h = F.hero, p = F.player, st = F.stats, e = s.source;
-  if (F.result || !e.hp || h.safe || !F.visible(e, p, true)) return false;
+  if (F.result || !e.hp || (s.plain ? h.hidden > 0 || !(h.hp > 0) : h.safe) || !F.visible(e, p, true)) return false;
   // A sideways escape from the locked lane is still perfect if the invulnerable
   // window overlaps contact. Running clear before the dodge earns no bonus.
   // Contact of a charge is the moment the shoulder comes past you, not its start.
-  if (!contains(s, p) && !(h.protection && h.escaped?.includes(s) && (!s.route || beside(s, p)))) return false;
+  if (!s.plain && !contains(s, p) && !(h.protection && h.escaped?.includes(s) && (!s.route || beside(s, p)))) return false;
   if (s.low && p.y - F.floor(p.x, p.z, p.y) > .65) return false;
-  const meta = { from: e, element: s.element, shape: s };
-  if (h.protection) {
+  const meta = { from: e, element: s.element, shape: s, ...(s.plain && { plain: true, normal: true /* the same for the picture: view_strike.js */ }) };
+  if (h.protection && !s.plain) {
     if (!h.perfect) {
       h.perfect = h.saved = true; h.dodgeCd *= .36; h.overcharge = Math.max(h.overcharge, 1.4); h.answer = ANSWER.open; charge(F, POINTS.perfect + (F.stats.calm || 0)); // BAG
       const all = e.cue?.marks || [s];
@@ -293,20 +298,21 @@ export function hurt(F, s) {
     return true;
   }
   if (h.slip?.marks.includes(s)) return true; // EVADE: the one attack this dodge was for
-  const exact0 = Math.min(mostOn(F, e) /* KEEN */, mostBy(F, e) /* PERIL */, s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)), exact = Math.min(neverBy(F, e), Math.max(exact0, leastBy(F, e) * h.max)) /* WALL */ + (h.graze || 0); // BAG
+  const w = wrath(F, e, s), low = scorch(F, e, s); if (w && spared(F, e, w) || !low || passed(F, e)) return true; // WRATH: never two in a row
+  const exact0 = Math.min(mostOn(F, e) /* KEEN */, mostBy(F, e) /* PERIL */, s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)), exact = (w ? Math.max(w.share, Math.min(.65, leastBy(F, e))) * h.max * (h.rage?.more || 1) : Math.min(low, neverBy(F, e), Math.max(exact0, leastBy(F, e) * h.max)) /* WALL */) + (h.graze || 0); // BAG
   let amount = Math.max(1, Math.round(exact));
   // SPELLS: blown away by 29, caught by a blade or the fox, or kept off by the line round you.
   if (h.gust > 0 && s.projectile) return true;
-  h.safe = .48; h.graze = rest(exact - amount);
+  if (!s.plain) h.safe = .48; h.graze = rest(exact - amount);
   if (e.cue?.light && caught(F, amount)) return true;
-  raged(F);
+  raged(F); if (w) lash(F, e, w); else sore(F, e, exact); twice(F, e, exact);
   if (!(amount = warded(F, amount, e))) return true;
   const blocked = Math.min(amount, h.shield);
   if (blocked) { h.shield -= blocked; emit(F, 'shield', p, { ...meta, amount: blocked }); }
   if (blocked < amount) {
-    h.hp = Math.max(0, h.hp - amount + blocked); h.flinch = .18 * (1 - st.staggerResist);
+    h.hp = Math.max(0, h.hp - amount + blocked); if (!s.plain) h.flinch = .18 * (1 - st.staggerResist);
     emit(F, 'hurt', p, { ...meta, amount: amount - blocked });
-    jolted(F, amount - blocked); shaken(F, e); // BEAT
+    if (!s.plain) { jolted(F, amount - blocked); shaken(F, e); if (w) thrown(F, e, w); } // BEAT
     if (!h.hp && st.perk === 'phoenix' && !h.revived) {
       h.revived = true; h.hp = Math.ceil(h.max * .4); h.safe = 2;
       emit(F, 'heal', p, { amount: h.hp, element: 'fire' });

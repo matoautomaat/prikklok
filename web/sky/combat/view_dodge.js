@@ -57,7 +57,7 @@ export function createDodge({ ink, you, floor, camera }) {
   // While you may strike back your weapon is lit. Full when the animal is done; weaker while its string goes on.
   function lit(F, m, low) {
     const H = F.hero; if (!(H.answer > 0) || F.result) return;
-    const on = F.enemies.some(e => e.hp > 0 && e.cue?.marks?.some(s => !s.started)), k = min(1, H.answer / .35) * (on ? .5 : 1), beat = .82 + .18 * sin(age * 19);
+    const on = F.enemies.some(e => e.hp > 0 && e.cue && !e.cue.plain && e.cue.marks?.some(s => !s.started)), k = min(1, H.answer / .35) * (on ? .5 : 1), beat = .82 + .18 * sin(age * 19);
     if (m && m.userData.length) {
       m.updateWorldMatrix(true, false); const top = m.userData.length;
       a.set(0, top < .3 ? -.12 : .12, 0).applyMatrix4(m.matrixWorld); b.set(0, top * 1.03, 0).applyMatrix4(m.matrixWorld);

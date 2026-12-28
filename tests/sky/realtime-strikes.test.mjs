@@ -40,13 +40,14 @@ test('the mark is small, on your side, gone within a third of a second, and has 
 });
 test('a shot flies to you, seen all the way', () => {
   const at = []; const ink = { stroke: a => at.push(a.z), quad: a => at.push(a.z) }, S = createStrikes({ ink, bone: o => o.set(0, .7, 0), right: () => new Vector3(1, 0, 0), up: () => new Vector3(0, 1, 0) });
-  S.shot({ species: 'theepo', x: 0, y: 0, z: 0 }, null, { x: 0, y: 0, z: 6 }, .3); let frames = 0; while (S.busy && frames < 60) { S.draw(1 / 60); frames++; } assert.ok(frames >= 17 && frames <= 20, String(frames)); assert.ok(Math.max(...at) > 5);
+  S.shot({ species: 'theepo', x: 0, y: 0, z: 0 }, null, { x: 0, y: 0, z: 6 }, .3); let frames = 0; while (S.busy && frames < 60) { S.draw(1 / 60); frames++; } assert.ok(frames >= 17 && frames <= 20, String(frames)); assert.ok(Math.max(...at) > 5); assert.ok(Math.abs(at[0]) < .3, 'its first picture is where it leaves');
+  at.length = 0; S.shot({ species: 'theepo', x: 0, y: 0, z: 0 }, null, { x: 0, y: 0, z: 12 }, .3, 9); while (S.busy) S.draw(1 / 60); assert.ok(Math.max(...at) > 8 && Math.max(...at) < 9.6, 'out of its reach it falls short: ' + Math.max(...at));
 });
 test('six short dull sounds and one that leaves: different, clean, none longer than a quarter of a second', () => {
   assert.deepEqual(STRIKES.slice(0, 6), KINDS); const all = STRIKES.map(k => strike(k, 0));
   for (const [i, o] of all.entries()) { assert.ok(o.length <= 32000 * .25, STRIKES[i]); let m = 0; for (const v of o) { assert.ok(Number.isFinite(v)); m = Math.max(m, Math.abs(v)); } assert.ok(m > .15 && m < .8, STRIKES[i] + ' ' + m); assert.ok(Math.abs(o[0]) < .02 && Math.abs(o.at(-1)) < .02); assert.notDeepEqual(strike(STRIKES[i], 1), o); }
 });
-test('a friend is told: the word goes round and comes back the same, and it is the last one', () => {
-  assert.equal(Object.keys(SAY).at(-1), 'strike'); for (const kind of KINDS) { const o = unpackEvent(packEvent('strike', 1234, 2, { kind, side: -1, wind: 250, back: 350 })); assert.deepEqual(o, { type: 'strike', t: 1234, who: 2, kind, side: -1, wind: 250, back: 350 }); }
+test('a friend is told: the word goes round and comes back the same, and only newer words stand after it', () => {
+  assert.deepEqual(Object.keys(SAY).slice(Object.keys(SAY).indexOf('grip')), ['grip', 'finale', 'strike', 'epic']); for (const kind of KINDS) { const o = unpackEvent(packEvent('strike', 1234, 2, { kind, side: -1, wind: 250, back: 350 })); assert.deepEqual(o, { type: 'strike', t: 1234, who: 2, kind, side: -1, wind: 250, back: 350 }); }
 });
 test('its number is a small one', () => { assert.equal(classOf({ type: 'hurt', normal: true }), 'plain'); assert.equal(classOf({ type: 'hurt' }), ''); });

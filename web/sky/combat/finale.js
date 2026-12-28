@@ -27,13 +27,17 @@
 //     S.space a THREE.Group: only drawn in shots on 'space'      S.near a THREE.Group in the numbers of the world, for the other shots (pieces of a giant); the director clears both away      S.play(name, loud)
 //     S.foe.gone = true: the giant is not drawn this picture (say it every picture) · S.foe.body {root, body}: how it is drawn, to copy its shape and its colours from; never change it
 // A phone (S.low): at most 90 things to draw and 130,000 triangles in every shot. Test: node tests/sky/tools/finale.cjs <id> --strip.
+import { createTurns } from './finale_spare.js';
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createKit, clamp, smooth, mix, noise } from './spell_kit.js';
 import { POSE } from './spell_pose.js';
 import { clear } from '../camera.js';
+import { turn, around, wider } from './film_free.js'; // LENS
 import { SKILLS } from './rt_skills.js';
 import { RATE } from './sound_wave.js';
+import { alive, cutOf } from './finale_alive.js'; // FULL: he lives on
 import { createTrack, clockOf, filmOf } from './finale_track.js'; // one recorded track for a whole film: assets/ult/f<id>.mp3. slow: [[from, to, speed], ...] in a film: its slow parts, equally long at every frame rate, and where its track is when the film begins late. lead: .23 = its track begins that many seconds after the film
+import { filmLight } from '../echo/film_light.js'; // FILM WEIGHT
 
 const { sin, cos, min, max, PI, hypot, atan2, abs } = Math, V = () => new T.Vector3(), LAYER = 21, SKIP = 1.5, JOIN = 5 /* until this second of a friend's film its track may still join in */, UP = new T.Vector3(0, 1, 0);
 const EASE = { soft: smooth, line: x => x, in: x => x * x, out: x => 1 - (1 - x) * (1 - x) };
@@ -61,16 +65,17 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   function prepare(d) { const c = audio?.tap?.ctx; for (const [k, url] of Object.entries(d.files || {})) if (c && !buffers.has(d.id + k)) { buffers.set(d.id + k, null); fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(b => buffers.set(d.id + k, b)).catch(() => {}); }
     const todo = Object.entries(d.sounds || {}); const one = () => { const n = todo.shift(), ctx = audio?.tap?.ctx; if (!n || !ctx || buffers.get(d.id + n[0])) return; const l = n[1](), b = ctx.createBuffer(1, l.length, RATE); b.getChannelData(0).set(l); buffers.set(d.id + n[0], b); setTimeout(one, 60); }; setTimeout(one, 60); }
 
-  // What a film needs of the graphics card is made while you still fight, unseen (look.js does that by itself for what stands in the world): def.spare(space, body of the giant) puts it there and
+  // What a film needs of the graphics card is made while you still fight, unseen (look.js does that by itself for what stands in the world): def.spare(space, body of the giant, low) puts it there and
   // gives back what takes it away again, or null: not yet. Only paint, no shapes and no pictures. rest(): the giant is far away or gone
-  const spares = new Map(); function soon(id, e) { const d = defs.get(id); if (!d?.spare || going || spares.has(id)) return; const g = new T.Group(); g.name = 'combat-finale-spare'; g.visible = false; g.userData.first = true; try { const off = d.spare(g, at_(e)); if (!off) return; w.scene.add(g); spares.set(id, () => { off(); g.removeFromParent(); }); } catch (err) { console.error('sky: a film', err); spares.set(id, () => {}); } }
-  const rest = () => { for (const off of spares.values()) off(); spares.clear(); };
+  // ONE BY ONE: all of it at once held a fight of two up for 0.2 s right at its start. So one paint in a while, and none while the giant has only just come (createTurns: finale_spare.js)
+  const turns = createTurns(), spares = new Map(); function soon(id, e) { turns.step(); const d = defs.get(id); if (!d?.spare || going || spares.has(id) || !turns.free) return; const g = new T.Group(); g.name = 'combat-finale-spare'; g.visible = false; g.userData.first = true; try { const off = d.spare(g, at_(e), w.tier === 'low' || settings.particles === 'low'); if (!off) return; turns.add(g); w.scene.add(g); spares.set(id, () => { turns.drop(g); off(); g.removeFromParent(); }); } catch (err) { console.error('sky: a film', err); spares.set(id, () => {}); } }
+  const rest = () => { for (const off of spares.values()) off(); spares.clear(); turns.rest(); };
   const at_ = (e, o = making || going?.o) => (o?.foeBody && e === o.e ? o.foeBody() : beast(e)); let making = null; // the giant of a friend's fight has its body there
   // ------------------------------------------------------------ what the makers of a film get
   function stage(def, o) { // o: { me: { root, bones, skeleton, away }, p, e, B, yaw, late, F }
     const kit = createKit({ scene: w.scene, camera: w.camera, you: o.me, beast: at_, floor, cam, input }), mesh = w.scene.children.findLast(m => m.name === 'spell-marks'); mesh.layers.enable(LAYER); mesh.renderOrder = 9; kit.warm(); kit.F = o.F; kit.H = o.F?.hero; kit.p = o.p; kit.stats = o.stats; kit.age = 0; kit.events = [];
     const group = new T.Group(), near = new T.Group(); near.name = 'combat-finale-near'; near.userData.always = true; space.add(group); w.scene.add(near); const S = {
-      def, kit, brush: mesh, space: group, near, late: !!o.late, long: def.long, t: 0, was: 0, low: false, reduced: false, dist: 5, sideways: 1, speed: 1, rock: 0, veil: [0, 0], w, C,
+      def, kit, brush: mesh, space: group, near, late: !!o.late, lives: !!o.live /* he is whole again as soon as the film lets go of him */, long: def.long, t: 0, was: 0, low: false, reduced: false, dist: 5, sideways: 1, speed: 1, rock: 0, veil: [0, 0], w, C,
       at: s => S.was < s && S.t >= s, lin: (a, b) => clamp((S.t - a) / (b - a || 1)), span: (a, b) => smooth((S.t - a) / (b - a || 1)),
       dark(k, hot = 0) { S.veil[0] = max(S.veil[0], k); S.veil[1] = max(S.veil[1], hot); }, flash(k, colour = '#fff') { S.white = max(S.white || 0, k * (S.reduced ? .35 : 1)); white.style.background = typeof colour === 'number' ? '#' + colour.toString(16).padStart(6, '0') : colour; }, shake(m) { S.rock = max(S.rock, m); }, slow(k) { S.speed = k; },
       me: { p: o.p, yaw: o.yaw, bones: o.me.bones, hand: (out, l = 'l') => kit.palm(out, l), chest: out => kit.chest(out, null) },
@@ -94,43 +99,50 @@ export function createFinale({ root, w, C, zh = false, audio, floor, beast, cam,
   // ------------------------------------------------------------ playing
   // The free side of a shot: where neither a wall nor a hill stands between the lens and what it looks at.
   const free = (a, b) => { clear.tight = true; const k = clear(C, a.x, a.y, a.z, b.x, b.y, b.z); clear.tight = false; return k; };
-  function choose(S, shot) { if (shot.on === 'space') return; const was = S.sideways; let best = was, most = -1; for (const s of [was, -was]) { S.sideways = s; let k = s === was ? .15 : 0; for (const [, a, b] of shot.keys) k += free(S.to(shot.on, ...b, look), S.to(shot.on, ...a, eye)) / shot.keys.length; if (k > most) { most = k; best = s; } } S.sideways = best; }
+  function choose(S, shot) { if (shot.on === 'space') return; const was = S.sideways; let best = was, most = -1; for (const s of [was, -was]) { S.sideways = s; let k = s === was ? .15 : 0; for (const [, a, b] of shot.keys) k += free(S.to(shot.on, ...b, look), S.to(shot.on, ...a, eye)) / shot.keys.length; if (k > most) { most = k; best = s; } } S.sideways = best;
+    // LENS: neither side has room (the wall of a cave): turned round what it looks at (film_free.js)
+    S.turn = around(a => { let k = 1; const K = shot.keys, far = tallAt(shot); for (let i = 0; i < K.length; i++) for (const u of i + 1 < K.length ? [0, .5] : [0]) { S.to(shot.on, ...K[i][1], eye); S.to(shot.on, ...K[i][2], look); if (u) { eye.lerp(S.to(shot.on, ...K[i + 1][1], p1), u); look.lerp(S.to(shot.on, ...K[i + 1][2], p1), u); } if (far) eye.sub(look).multiplyScalar(far).add(look); k = min(k, free(look, turn(eye, look, a))); } return k; }); }
+  const tallAt = shot => (w.camera.aspect < .85 ? shot.on === 'space' ? 1.6 : 1.35 : 0); // a tall picture shows less to the side
   function shoot(S, shot, dt) {
-    const K = shot.keys, t = S.t; let i = 0; while (i + 1 < K.length && K[i + 1][0] <= t) i++; const a = K[i], b = K[min(i + 1, K.length - 1)], u = b === a ? 0 : (EASE[shot.ease] || smooth)(clamp((t - a[0]) / (b[0] - a[0]))), tall = w.camera.aspect < .85;
+    const K = shot.keys, t = S.t; let i = 0; while (i + 1 < K.length && K[i + 1][0] <= t) i++; const a = K[i], b = K[min(i + 1, K.length - 1)], u = b === a ? 0 : (EASE[shot.ease] || smooth)(clamp((t - a[0]) / (b[0] - a[0]))), tall = w.camera.aspect < .85; let near = 1;
     S.to(shot.on, ...a[1], eye); S.to(shot.on, ...a[2], look); if (b !== a) { eye.lerp(S.to(shot.on, ...b[1], p1), u); look.lerp(S.to(shot.on, ...b[2], p1), u); }
-    if (tall) eye.sub(look).multiplyScalar(shot.on === 'space' ? 1.6 : 1.35).add(look); // a tall picture shows less to the side
-    if (shot.on !== 'space') { const k = free(look, eye); if (k < 1) eye.lerpVectors(look, eye, max(.25, k * .92)); eye.y = max(eye.y, S.ground(eye.x, eye.z) + .22); }
+    if (tall) eye.sub(look).multiplyScalar(tallAt(shot)).add(look); if (shot.on !== 'space') turn(eye, look, S.turn);
+    if (shot.on !== 'space') { const k = free(look, eye); if (k < 1) eye.lerpVectors(look, eye, near = max(.25, k * .92)); eye.y = max(eye.y, S.ground(eye.x, eye.z) + .22); }
     if (S.rock > .002) { const s = S.t * 31; eye.x += sin(s * 1.7) * S.rock; eye.y += sin(s * 2.3 + 1) * S.rock; look.x += sin(s * 1.9 + 2) * S.rock * .6; S.rock *= Math.exp(-dt * 6); }
-    const c = w.camera, fov = mix(a[3] || 50, b[3] || a[3] || 50, u) * (tall ? 1.12 : 1), roll = mix(a[4] || 0, b[4] ?? a[4] ?? 0, u); if (c.view?.enabled) c.clearViewOffset(); if (abs(c.fov - fov) > .01) { c.fov = fov; c.updateProjectionMatrix(); }
+    const c = w.camera, fov = wider(mix(a[3] || 50, b[3] || a[3] || 50, u) * (tall ? 1.12 : 1), near), roll = mix(a[4] || 0, b[4] ?? a[4] ?? 0, u); if (c.view?.enabled) c.clearViewOffset(); if (abs(c.fov - fov) > .01) { c.fov = fov; c.updateProjectionMatrix(); }
     c.position.copy(eye); c.up.copy(UP); c.lookAt(look); if (roll) c.rotateZ(roll); c.updateMatrixWorld(); const far = shot.on === 'space'; c.layers.set(far ? LAYER : 0); space.visible = true;
   }
   // Signs, strokes and marks of the fight itself are put away for the film; its own brushes and the light on your body stay.
   const hidden = new Map(), MARKS = /^(spell-marks|combat-ribbons|combat-mark|look-(ground|air|glass))$/; let going = null;
   function veil(on, S) { if (on) { for (const o of w.scene.children) if (o !== S.mesh && MARKS.test(o.name) && !hidden.has(o)) { hidden.set(o, o.layers.mask); o.layers.mask = 0; } } else { for (const [o, m] of hidden) if (!o.layers.mask) o.layers.mask = m; hidden.clear(); } }
   const still = () => { for (const v of put.splice(0)) try { v.g.gain.setTargetAtTime(0, v.ctx.currentTime, .12); v.s.stop(v.ctx.currentTime + .6); } catch { /* already over */ } }; // the small sounds of a film go out
+  // FULL: he lives on: on the blow the film puts its own things away and looks at him once more (finale_alive.js)
+  function spare(g) { try { g.it?.dispose?.(); } catch (e) { console.error('sky: a film', e); } empty(g.S.space); empty(g.S.near); g.S.space.clear(); g.S.near.clear(); g.S.speed = 1; g.it = g.end = alive(g.S, g.cut); g.shot = null; }
+  const empty = q => q.traverse(m => { m.geometry?.dispose(); for (const x of [].concat(m.material || [])) x.dispose(); });
   function finish() {
     if (!going) return; track.stop(); const { S, it, done, o } = going; root.classList.remove('rt-film'); try { it?.dispose?.(); } catch (e) { console.error('sky: a film', e); } still();
-    veil(false); S.kit.dispose(); for (const q of [S.space, S.near]) { q.traverse(m => { m.geometry?.dispose(); for (const x of [].concat(m.material || [])) x.dispose(); }); q.removeFromParent(); } space.visible = false; const c = w.camera; c.layers.mask = lens.layers; c.fov = lens.fov; c.updateProjectionMatrix(); const body = at_(o.e, o); if (body?.root) body.root.visible = true; if (o.e && o.back) o.back();
+    veil(false); S.kit.dispose(); for (const q of [S.space, S.near]) { empty(q); q.removeFromParent(); } space.visible = false; const c = w.camera; c.layers.mask = lens.layers; c.fov = lens.fov; c.updateProjectionMatrix(); const body = at_(o.e, o); if (body?.root) body.root.visible = true; if (o.e && o.back) o.back();
     root.classList.remove('rt-film'); box.classList.remove('on', 'may'); white.style.opacity = 0; audio?.dim?.(1, .8); going = now = null; done?.();
   }
   const skip = e => { if (!going) return; e?.preventDefault?.(); e?.stopImmediatePropagation?.(); if (going.real > SKIP) finish(); };
+  const tap = e => { if (going && e.target !== skipB && !e.target.closest?.('button')) { if (e.type === 'pointerdown') going.down = going.real > SKIP; else if (going.down) skip(e); } }; box.addEventListener('pointerdown', tap); box.addEventListener('pointerup', tap); // a tap anywhere, begun while the film was on, not the last blow of a finger that was still busy
   const key = e => { if (going && (e.code === 'Escape' || e.code === 'Enter') && !e.repeat) skip(e); }, win = doc.defaultView; skipB.addEventListener('click', skip); win.addEventListener('keydown', key, true);
   return {
     load, soon, rest, want: id => track.want(id), /* its sound, as soon as the spell is chosen */ get sound() { return track.on; }, get on() { return !!going; }, get mine() { return !!going && going.o.own !== false; }, get def() { return going?.S.def; }, get S() { return going?.S; }, get who() { return going?.o.who || null; }, skip, finish,
     ready: id => defs.has(id),
-    // o: { me, p, e, yaw, late, F, stats, own: false for a film of a friend, who, since: seconds ago that it began }   done: when it is over or skipped
+    // o: { me, p, e, yaw, late, live: he lives on, F, stats, own: false for a film of a friend, who, since: seconds ago that it began }   done: when it is over or skipped
     begin(id, o, done) {
       if (going) return false; const def = defs.get(id); if (!def || !o.e) { load(id); return false; } making = o;
       const S = stage(def, o), B = at_(o.e, o); S.mesh = S.brush; S.dist = max(2.5, hypot(o.e.x - o.p.x, o.e.z - o.p.z)); const tall = B?.h ? B.h * B.size / B.tall : 3; S.foe.tall = max(1.6, o.tall || tall); S.foe.k = clamp(S.foe.tall / 7, .32, 1.7);
-      if (B?.root) S.foe.p.set(B.root.position.x, o.e.y, B.root.position.z); S.dist = max(S.dist, hypot(S.foe.p.x - o.p.x, S.foe.p.z - o.p.z)); space.position.set(o.p.x, o.p.y + 60, o.p.z);
+      if (B?.root) S.foe.p.set(B.root.position.x, o.e.y, B.root.position.z); S.dist = max(S.dist, hypot(S.foe.p.x - o.p.x, S.foe.p.z - o.p.z)); space.position.set(o.p.x, o.p.y + 60, o.p.z); space.userData.light = filmLight(o.me); /* FILM WEIGHT */
       S.t = S.was = o.late ? def.late || 0 : 0; lens.fov = w.camera.fov; lens.layers = w.camera.layers.mask; S.low = w.tier === 'low' || settings.particles === 'low'; let it = null; try { it = def.make(S); } catch (e) { console.error('sky: a film', e); S.kit.dispose(); S.space.removeFromParent(); S.near.removeFromParent(); making = null; return false; } S.space.traverse(m => { m.layers.set(LAYER); m.userData.always = true; /* never left out: echo/unseen.js */ }); S.near.traverse(m => { m.userData.always = true; });
-      going = { S, it, done, o, real: 0, clock: performance.now(), shot: null, ahead: min(5, max(0, o.since || 0)) }; going.heard = clockOf(S.t + going.ahead, def.slow); if (!track.start(id, going.heard - (def.lead || 0), !S.speed) && o.own === false) track.unpack(id); /* the film of a friend comes unasked: its track is on its way, and joins in below */ now = { def, S, get t() { return S.t; } }; veil(true, S); root.classList.add('rt-film'); box.classList.add('on'); audio?.dim?.(.35, .3); if (o.own !== false) audio?.speak?.say?.(id); making = null; rest(); return true;
+      going = { S, it, done, o, real: 0, clock: performance.now(), shot: null, cut: o.live ? cutOf(def) : Infinity, end: null, down: false, ahead: min(5, max(0, o.since || 0)) }; going.heard = clockOf(S.t + going.ahead, def.slow); if (!track.start(id, going.heard - (def.lead || 0), !S.speed) && o.own === false) track.unpack(id); /* the film of a friend comes unasked: its track is on its way, and joins in below */ now = { def, S, get t() { return S.t; } }; veil(true, S); root.classList.add('rt-film'); box.classList.add('on'); audio?.dim?.(.35, .3); if (o.own !== false) audio?.speak?.say?.(id); making = null; rest(); return true;
     },
     // once a picture, after the bodies have their place. hold: the pause menu is open
     frame(hold = false) {
       if (!going) return; const g = going, S = g.S, at = performance.now(), dt = hold ? 0 : min(1, max(0, (at - g.clock) / 1000)); g.clock = at; g.real += dt; if (g.real > SKIP) box.classList.add('may');
       S.low = w.tier === 'low' || settings.particles === 'low'; S.reduced = !!settings.reduced; S.was = S.t; const held = hold || !S.speed; S.t = (S.def.slow && S.speed ? filmOf(clockOf(S.t, S.def.slow) + dt, S.def.slow) : S.t + dt * S.speed) + g.ahead; if (!held) g.heard += dt; g.ahead = 0; S.speed = 1; if (g.o.own === false && track.on == null && S.t < JOIN && !held && track.start(S.def.id, g.heard - (S.def.lead || 0))) still(); track.follow(g.heard - (S.def.lead || 0), held); /* the time that went by, not the list of slow parts: that knows only their mean */ S.white = (S.white || 0) * Math.exp(-dt * 7.5); S.veil[0] = S.veil[1] = 0; S.foe.moved = S.foe.back; S.foe.back = 0; S.foe.now = 'stand'; S.foe.gone = false;
-      if (S.t >= S.def.long) return finish(); const shot = S.def.shots.find(s => S.t < s.to) || S.def.shots.at(-1); if (shot !== g.shot) { g.shot = shot; choose(S, shot); }
+      if (!g.end && S.t >= g.cut) { S.was = g.cut - 1e-6; S.t = max(S.t, g.cut); spare(g); } if (S.t >= (g.end || S.def).long) return finish(); const shots = (g.end || S.def).shots, shot = shots.find(s => S.t < s.to) || shots.at(-1); if (shot !== g.shot) { g.shot = shot; choose(S, shot); }
       shoot(S, shot, dt); const K = S.kit; K.dt = min(.1, dt); K.age += dt; K.low = S.low; K.reduced = S.reduced; K.start(); K.as?.(typeof S.def.id === 'number' ? S.def.id : 0); S.dark(shot.dark || 0, shot.hot || 0);
       try { g.it?.step?.(S.t, dt); } catch (e) { if (!g.told) { g.told = true; console.error('sky: a film', e); } } K.finish(min(.1, dt)); w.look.eclipse?.(S.veil[0], S.veil[1]); white.style.opacity = min(1, S.white).toFixed(3); const B = at_(S.foe.e); if (B?.root && S.foe.back) { const f = S.foe.back; B.root.position.x += sin(S.me.yaw) * f; B.root.position.z += cos(S.me.yaw) * f; }
       const h = shot.hide || ''; if (h === 'me' || h === 'both') g.o.me.root.visible = false;

@@ -36,13 +36,20 @@ test('upright, running along a wall that keeps the lens at two metres: you stay 
   for (let i = 0; i < 300; i++) { p.x += 5 * DT; lens.round(view, DT, C, p, .5, 8, false, []); lens.aim(view, DT, 8, 7, false, p); view.dist = 2; cam.yaw = 0; cam.view = view; cam.follow(p, DT, { C, still: true }); camera.updateMatrixWorld(true); v.set(p.x, .95, p.z).project(camera); if (i > 120) worst = Math.max(worst, Math.abs(v.x)); }
   assert.ok(worst < .85, 'at ' + worst.toFixed(2) + ' of half the picture');
 });
-test('a giant that fills the picture before you is not there from the lens on; one behind you, or a small part of it, stays', () => {
+test('a giant that fills the picture before you loses what is nearest, never all of it; one behind you, or a small part of it, stays', () => {
   const camera = new PerspectiveCamera(50, 844 / 390, .2, 900); camera.position.set(0, 4, -10); camera.lookAt(0, 1, 0); camera.updateMatrixWorld(true);
-  const ball = (x, y, z, r) => ({ x, y, z, r }), wall = z => [-3, -1.5, 0, 1.5, 3].flatMap(x => [1.5, 3, 4.5].map(y => ball(x, y, z, 1.2)));
+  const ball = (x, y, z, r) => ({ x, y, z, r }), wall = z => [-3, -1.5, 0, 1.5, 3].flatMap(x => [1.5, 3, 4.5].map(y => ball(x, y, z, 1.2))), far = b => -b.clone().applyMatrix4(camera.matrixWorldInverse).z, front = l => l.map(b => far(new Vector3(b.x, b.y, b.z)) - b.r);
   assert.equal(cutDepth([], camera, me, false), 0); assert.equal(cutDepth(wall(4), camera, me, false), 0, 'behind you'); assert.equal(cutDepth([ball(-2, 1, -5, .6)], camera, me, false), 0, 'a claw');
-  const near = cutDepth(wall(-6), camera, me, false); assert.ok(near > 4 && near < 11, 'all of it, never as deep as you stand: ' + near);
-  const mixed = cutDepth([...wall(-7), ...wall(5)], camera, me, false); assert.ok(mixed > 3 && mixed < 11, 'what is behind you stays');
-  assert.ok(FULL.most < FULL.back && FULL.back < FULL.from, 'it does not flicker on the edge');
+  // VANISH: this was `all of it`, and then whom you fought was gone, up to 2.8 s (tests/sky/tools/vanish.cjs). What stays has to have its front behind the cut: from inside a skin is not drawn
+  const flat = wall(-6), near = cutDepth(flat, camera, me, false); assert.ok(near > 0 && front(flat).some(z => z > near - .001), 'all at one depth: it stays: ' + near);
+  const two = [...wall(-7), ...wall(-4)], cut = cutDepth(two, camera, me, false); assert.ok(front(two).some(z => z < cut), 'what is nearest goes'); assert.ok(front(two).filter(z => z > cut - .001).length >= 4, 'and the rest of it stays: ' + cut);
+  const mixed = cutDepth([...wall(-7), ...wall(5)], camera, me, false); assert.ok(mixed > 0 && mixed < 11, 'what is behind you stays');
+  assert.ok(FULL.most < FULL.back && FULL.back < FULL.from, 'it does not flicker on the edge'); assert.ok(FULL.most >= .15, 'enough of it to see whom you fight');
+});
+test('the lords of the castle open round you too, and so does the stone of the castle', () => { // VANISH
+  const read = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8');
+  assert.match(read('combat/view.js'), /if \(e\.boss && B\.body\) giants\.open\(B, F\.player\)/); assert.match(read('combat/view_giant.js'), /open: hole,/);
+  assert.match(read('echo/keep/look.js'), /w\.dissolve\?\.\(stone\)/); assert.match(read('world.js'), /CULL\.hid = clear_\(C, now\.x/);
 });
 // ---- upright there is no width: a giant that runs past you left the picture for long (the lead, 26-12)
 function passing(aspect, look = true) { // it runs past you, 14 m in just over a second, and stands there

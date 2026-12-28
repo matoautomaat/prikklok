@@ -27,32 +27,34 @@ export function parse(line, more = 4) {
   }
   return out;
 }
+// An ordinary monster: its normal attack (rt_plain.js) and at most two red abilities.
+//   w(job, keep, gait, [blow of LIGHT, seconds between two, its force (1 = ordinary), its reach in metres, 'far' for a shot], ability, ability)
+//   ability: [from m, to m, tag, its long wind-up from `patterns` in rt_threats.js, opening ticks, seconds before it may come again]. The first one is the one its kind is known by.
+const w = (job, keep, gait, [id, beat, force, reach, far], ...reds) => ({ job, keep, gait, plain: { id, beat, force, reach, far: !!far },
+  strings: reds.map(([from, to, tag, line, open, cool]) => ({ from, to, tag, line, open, cool, steps: parse(line) })) });
 export const KITS = {
-  vonkel: k('close', 2.2, 3.1, [0, 3.4, '', 'nip24 16 claw20', 34], [0, 3.8, 'H', 'nip24 16 back20 22 wick!', 48], [3, 8, 'C', 'dash26 16 claw20', 36], [0, 5, 'L', 'nip24 14 flare!66', 50]),
-  theepo: k('far', 6.5, 2.7, [3.5, 10, 'S', 'spit27 20 spit22 14 spit22', 34], [3, 6, 'H', 'spit26 18 spout!', 46], [0, 3.6, 'R', 'puff24 18 burst!', 44], [4, 10, 'L', 'lob27 26 comet!62', 46]),
-  porsela: k('close', 2.3, 2.3, [0, 3.2, '', 'nip24 18 back20 26 shove20', 38], [0, 3.6, 'H', 'back24 18 snap!', 48], [3, 7, 'C', 'dash27 18 puff22', 40], [2.5, 8, 'H', 'spit26 20 tide!', 50]),
-  zijdra: k('far', 5.5, 3.2, [4, 10, 'S', 'spit26 16 spit20', 32], [2, 7, 'H', 'spit26 18 ribbon!', 44], [0, 4, 'R', 'puff24 14 puff20', 34], [3, 9, 'L', 'lob27 18 dart!58', 42]),
-  bambas: k('close', 2.6, 3.4, [2, 7, 'C', 'pounce27 14 claw18', 34], [0, 3.4, '', 'claw22 14 back18 14 claw18', 38], [0, 5, 'H', 'claw22 18 hops!', 48], [0, 4, 'L', 'claw22 14 quake!80', 52]),
-  mosso: k('close', 2.4, 2, [0, 3.2, '', 'shove27 24 thump24', 44], [0, 4, 'H', 'shove27 22 caps!', 58], [3, 8, 'C', 'dash28 24 blight!', 52], [2, 7, 'L', 'ripple27 22 tremor!68', 52]),
-  vliero: k('ring', 4.4, 3.8, [0, 3, 'R', 'back25 16 nip18', 36], [2.5, 7.5, 'C', 'dash25 20 dash22', 36], [2.5, 7, 'H', 'dash25 20 bank!', 46], [3, 9, '', 'pounce26 16 nip18', 36], [2, 8, 'L', 'spit25 16 gale!64', 44]),
-  tingel: k('far', 6.5, 2.9, [4, 10, 'S', 'line27 18 line22', 34], [3, 8, 'H', 'line27 20 chime!', 44], [0, 3.8, 'R', 'thump24 22 pulse!', 42], [3, 10, 'L', 'lob27 20 lob22 20 hail!', 48]),
-  dakko: k('close', 2.2, 2.1, [0, 3.2, '', 'claw25 20 shove24', 42], [0, 4, 'H', 'claw25 20 tile!', 56], [3, 7, 'C', 'dash28 20 claw22', 42], [0, 4, 'L', 'shove26 18 quake!84', 56]),
-  geodor: k('close', 2.8, 2.2, [0, 3.6, '', 'claw26 24 thump24', 44], [3, 8, 'H', 'dash28 26 ram!', 58], [2, 7, 'L', 'ripple27 24 tremor!66', 50], [0, 4.5, 'H', 'shove27 24 quake!', 54]),
-  lumi: k('ring', 4.6, 3.6, [2.5, 7, 'C', 'pounce27 18 pounce22', 36], [0, 3.6, 'R', 'puff24 14 puff20', 34], [3, 9, 'H', 'line26 18 pause!', 46], [2, 8, 'L', 'line26 18 ray!70', 46]),
-  inkra: k('ring', 4, 3.1, [0, 4, '', 'nip24 14 back20 14 nip18', 36], [3, 9, 'C', 'dash26 16 back20', 36], [2.5, 9, 'H', 'spit26 18 whisker!', 48], [0, 5, 'L', 'back22 16 scythe!74', 50]),
-  kwaki: k('close', 2.4, 3, [2, 7, 'C', 'pounce27 18 puff22', 36], [0, 3.4, '', 'nip24 14 nip18 20 thump22', 38], [2, 7, 'H', 'spit26 18 throat!', 48], [2, 8, 'L', 'ripple27 20 flood!66', 48]),
-  zegella: k('close', 2.4, 2, [0, 3.2, '', 'nip25 20 shove24', 42], [0, 5, 'H', 'nip25 18 bells!', 56], [3, 8, 'C', 'dash28 22 nip22', 42], [2.5, 8, 'L', 'spit26 20 dart!60', 46]),
-  lotil: k('help', 5.2, 2.2, [0, 3.8, '', 'claw25 18 back20', 38], [0, 5, 'H', 'claw25 20 bloom!', 48], [3, 9, 'S', 'lob27 22 lob22', 36], [0, 4.5, 'L', 'back24 18 lashes!62', 46]),
-  snippo: k('ring', 3.8, 3.5, [0, 3.6, '', 'nip24 12 nip16 12 back16', 36], [2.5, 7, 'C', 'dash25 16 back20', 36], [3, 9, 'H', 'spit26 18 stamps!', 50], [0, 6, 'L', 'nip24 16 flare!68', 48]),
-  trommo: k('close', 2.4, 2.3, [0, 3.2, '', 'thump26 16 thump18 28 thump18', 42], [0, 3.8, 'H', 'thump26 20 offbeat!', 50], [3, 8, 'C', 'dash28 20 thump22', 42], [2, 7, 'L', 'ripple27 18 tremor!66', 50]),
-  oeli: k('help', 6, 3, [4, 10, 'S', 'spit27 18 spit22', 34], [2.5, 8, 'H', 'line27 18 eyes!', 46], [0, 3.8, 'R', 'puff25 18 claw20', 38], [3, 10, 'L', 'line26 20 ray!72', 46]),
-  sleet: k('ring', 5, 2.6, [0, 3.6, 'R', 'back26 18 nip20', 40], [2.5, 8, 'H', 'spit26 20 lunge!', 56], [3, 10, 'L', 'lob27 22 sleetfall!72', 50], [0, 6, 'H', 'puff26 22 whiteout!76', 54], [3, 8, 'C', 'pounce27 18 nip20', 38]),
-  // slow feet, long rests, and nothing small about it. wait: it takes its time between two strings
-  // AFTER THE RELEASE WITH THE PLAIN HITS (claude/w-hero 0071fe2d, rt_plain.js) this line in its place, tried in a trial join, not live:
-  //   mooguard: w('close', 2.9, 1.9, ['shove', 2.6, 1.1, 2.7], [0, 5, 'H', 'cleave!', 78, 9], [1.6, 11, 'S', 'stampede!', 60, 12]),   and HERD.mooguard.power in rt_threats.js [1, 1.25, .72]
-  //   (as first asked for, without its own blows: w('close', 2.4, 2.4, ['shove', 2.2, 1.2, 2.7], [2, 8, 'H', 'ram!', 58, 10], [0, 4.5, 'H', 'quake!', 54, 12]); then the gate is harder still)
-  mooguard: { ...k('close', 2.9, 1.9, [0, 3.6, '', 'shove28 26 back26', 46], [0, 5, 'H', 'cleave!', 78], [0, 4.6, 'R', 'reap!', 56], [0, 4.4, 'L', 'back28 26 reap! 40 cleave!', 84], [1.6, 11, 'S', 'stampede!', 60]), wait: [66, 104] },
-  lampio: k('help', 5, 2.8, [0, 3.8, '', 'back24 16 claw20', 36], [0, 4, 'H', 'back24 18 tassel!', 48], [4, 10, 'S', 'spit27 20 spit22', 34], [2.5, 8, 'L', 'spit26 22 tide!78', 48]),
+  vonkel: w('close', 2.2, 3.1, ['nip', 1.8, .95, 2.6], [0, 5, 'H', 'wick!', 48, 9], [0, 6, 'L', 'flare!66', 50, 11]),
+  theepo: w('far', 6.5, 2.7, ['spit', 2.2, .85, 9.5, 'far'], [0, 6, 'H', 'spout!', 46, 9], [3, 10, 'L', 'comet!62', 46, 11]),
+  porsela: w('close', 2.3, 2.3, ['claw', 2, 1.05, 2.6], [0, 3.6, 'H', 'snap!', 48, 9], [2, 8, 'H', 'tide!', 50, 11]),
+  zijdra: w('far', 5.5, 3.2, ['spit', 2.1, .85, 9, 'far'], [0, 7, 'H', 'ribbon!', 44, 9], [2.5, 10, 'L', 'dart!58', 42, 11]),
+  bambas: w('close', 2.6, 3.4, ['claw', 1.9, 1, 2.7], [0, 8, 'H', 'hops!', 48, 9], [0, 4, 'L', 'quake!80', 52, 11]),
+  mosso: w('close', 2.4, 2, ['shove', 2.4, 1.2, 2.6], [0, 4, 'H', 'caps!', 58, 10], [0, 8, 'C', 'blight!', 52, 12]),
+  vliero: w('ring', 4.4, 3.8, ['nip', 1.7, .9, 2.6], [1.5, 7.5, 'H', 'bank!', 46, 9], [0, 8, 'L', 'gale!64', 44, 11]),
+  tingel: w('far', 6.5, 2.9, ['line', 2.2, .85, 9.5, 'far'], [0, 9, 'H', 'chime!', 44, 9], [0, 10, 'L', 'hail!48', 48, 11]),
+  dakko: w('close', 2.2, 2.1, ['claw', 2.2, 1.15, 2.6], [0, 5, 'H', 'tile!', 56, 10], [0, 4, 'L', 'quake!84', 56, 12]),
+  geodor: w('close', 2.8, 2.2, ['shove', 2.3, 1.2, 2.8], [2, 8, 'H', 'ram!', 58, 10], [0, 4.5, 'H', 'quake!', 54, 12]),
+  lumi: w('ring', 4.6, 3.6, ['claw', 1.8, .9, 2.6], [1.5, 9, 'H', 'pause!', 46, 9], [0, 9, 'L', 'ray!70', 46, 11]),
+  inkra: w('ring', 4, 3.1, ['back', 1.8, .95, 2.7], [0, 9, 'H', 'whisker!', 48, 9], [0, 5, 'L', 'scythe!74', 50, 11]),
+  kwaki: w('close', 2.4, 3, ['nip', 1.9, 1, 2.6], [0, 8, 'H', 'throat!', 48, 9], [0, 7, 'L', 'flood!66', 48, 11]),
+  zegella: w('close', 2.4, 2, ['nip', 2.3, 1.15, 2.6], [0, 6.5, 'H', 'bells!', 56, 10], [0, 9, 'L', 'dart!60', 46, 12]),
+  lotil: w('help', 5.2, 2.2, ['spit', 2.3, .8, 8.5, 'far'], [0, 6, 'H', 'bloom!', 48, 10], [0, 4.2, 'L', 'lashes!62', 46, 11]),
+  snippo: w('ring', 3.8, 3.5, ['nip', 1.6, .85, 2.6], [0, 9, 'H', 'stamps!', 50, 9], [0, 6, 'L', 'flare!68', 48, 11]),
+  trommo: w('close', 2.4, 2.3, ['claw', 2.1, 1.1, 2.6], [0, 3.8, 'H', 'offbeat!', 50, 9], [0, 7, 'L', 'tremor!66', 50, 11]),
+  oeli: w('help', 6, 3, ['spit', 2.2, .85, 9.5, 'far'], [0, 8, 'H', 'eyes!', 46, 9], [0, 10, 'L', 'ray!72', 46, 11]),
+  sleet: w('ring', 5, 2.6, ['nip', 2, 1.05, 2.9], [1.5, 8, 'H', 'lunge!', 56, 10], [0, 6, 'H', 'whiteout!76', 54, 12]),
+  // MOOGUARD: slow feet, long rests, and nothing small about it: a heavy shove, the great cleave and, from further away, the run
+  mooguard: w('close', 2.9, 1.9, ['shove', 2.6, 1.1, 2.7], [0, 5, 'H', 'cleave!', 78, 9], [1.6, 11, 'S', 'stampede!', 60, 12]),
+  lampio: w('help', 5, 2.8, ['spit', 2.1, .85, 9, 'far'], [0, 4, 'H', 'tassel!', 48, 9], [0, 8, 'L', 'tide!78', 48, 11]),
 };
 // The five giants: a list of strings for each of their three parts. Same words. Their light blows are 1.6 times as long.
 const g = (keep, gait, ...parts) => parts.map(p => { const q = k('close', keep, gait, ...p); for (const s of q.strings) s.steps = parse(s.line, 0); return q; });
@@ -88,8 +90,8 @@ export const GIANTS = {
     [[0, 12, 'L', 'coil!', 130, 'the ring'], [0, 14, 'S', 'venom!', 104, 'the fan'], [0, 18, 'S', 'brood!', 60, 'her small ones'], [0, 6.6, 'H', 'shears!', 112, 'two blades'], [0, 18, 'C', 'burrow!', 146, 'from below'], [0, 9, 'H', 'clasp!', 124, 'the hands'], [0, 11, 'L', 'legs!', 116, 'row after row']],
     [[0, 18, 'C', 'burrow! 34 shears!', 144, 'from below, and two blades'], [0, 9, 'H', 'clasp!', 118, 'the hands'], [0, 12, 'L', 'coil! 40 legs!', 138, 'the ring opens'], [0, 14, 'S', 'venom! 34 shears!', 122, 'the fan and two blades'], [0, 18, 'S', 'brood!', 60, 'her small ones'], [0, 11, 'H', 'legs!', 116, 'row after row']]),
   ashyoke: g(3.8, 2.4, // WARLORD ASHYOKE: act 1 one thing at a time; act 2 out to the chains and in again, cracks and then the run; act 3 the run comes twice
-    [[0, 6.6, 'H', 'hook!', 112, 'the horns'], [0, 18, 'C', 'brunt!', 126, 'the run'], [0, 5.6, '', 'claw30 22 hook!', 118, 'fist and horns'], [0, 9, 'L', 'stamp!', 128, 'the hoof: out, and in']],
-    [[0, 18, 'S', 'cracks! 30 brunt!', 130, 'cracks, then the run'], [0, 7, 'H', 'hook! 28 hook!', 110, 'horns twice'], [0, 12, 'L', 'chains! 32 stamp!', 136, 'to his chest, and away'], [0, 18, 'C', 'brunt! 28 hook!', 122, 'run and turn'], [0, 5.6, '', 'claw28 18 back26 24 hook!', 112, 'fists and horns']],
+    [[0, 6.6, 'H', 'hook!', 112, 'the horns'], [0, 18, 'C', 'brunt!', 126, 'the run'], [0, 5.6, '', 'claw30 22 hook!', 118, 'fist and horns'], [0, 9, 'L', 'stamp!', 128, 'the hoof: out, and in'], [0, 6.6, 'H', 'about!', 116, 'horns, and a kick behind']],
+    [[0, 18, 'S', 'cracks! 30 brunt!', 104, 'cracks, then the run'], [0, 7, 'H', 'hook! 28 hook!', 90, 'horns twice'], [0, 12, 'L', 'tread!', 104, 'in, out, and in'], [0, 12, 'L', 'chains! 32 stamp!', 108, 'to his chest, and away'], [0, 18, 'C', 'brunt! 28 hook!', 98, 'run and turn'], [0, 5.6, '', 'claw28 18 back26 24 hook!', 90, 'fists and horns']],
     [[0, 18, 'C', 'brunt! 26 brunt!', 136, 'there and back'], [0, 5.6, '', 'claw26 16 back26 22 hook!', 104, 'fists and horns'], [0, 16, 'S', 'cracks! 30 chains!', 130, 'cracks and chains'], [0, 7, 'H', 'hook! 26 hook! 28 brunt!', 128, 'horns twice, then the run'], [0, 12, 'L', 'stamp! 30 chains!', 138, 'out, in, and to his chest']]),
   croaker: g(4.4, 2, // PEARL CROAKER: act 1 teaches beads, tongue and leap, one at a time; act 2 pearls and pools; act 3 two and three behind each other, round the bubbles (rt_waters.js)
     [[0, 18, 'S', 'beads!', 100, 'three beads'], [0, 6, 'H', 'tongue!', 112, 'the tongue'], [0, 16, 'C', 'pondfall!', 126, 'the leap'], [0, 5, '', 'thump32 28 tongue!', 114, 'belly and tongue']],
@@ -111,3 +113,7 @@ const PACE = [[36, 62], [28, 48], [18, 32]], STYLE = {
   plough: [[4.2, 2.4], [4.4, 2.8], [4, 3.3]], empress: [[4, 2.5], [4.2, 2.9], [4, 3.3]], ashyoke: [[3.8, 2.3], [4, 2.6], [3.8, 3.2]], croaker: [[4.6, 1.8], [4.6, 2.1], [4.4, 2.4]], bellhart: [[4.2, 2.6], [4.4, 3], [4.4, 3.4]], skerrok: [[4, 2.1], [4.2, 2.4], [4.2, 2.8]],
 };
 for (const [id, l] of Object.entries(STYLE)) l.forEach(([keep, gait], i) => Object.assign(GIANTS[id][i], { keep, gait, wait: PACE[i] }));
+// FULL: an act that has another row when he stands there as he is, not in his story form (story_form.js). The same words; what is not here is as in GIANTS.
+const row = (id, act, lines) => { const q = GIANTS[id][act - 1]; return { ...q, strings: g(q.keep, q.gait, lines)[0].strings }; };
+export const FULL = { ashyoke: [null, null, row('ashyoke', 3,
+  [[0, 18, 'C', 'brunt! 6 veer! 44 hook!', 136, 'he turns after you'], ...GIANTS.ashyoke[2].strings.slice(1).map(s => [s.from, s.to, s.tag, s.line, s.open, s.name])])] }; // in the place of the run there and back

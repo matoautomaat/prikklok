@@ -16,7 +16,7 @@ import { DT, clamp, dist, emit, spot, trace, turn, yawTo, soil } from './rt_spac
 import { hit, runFields } from './rt_hits.js';
 import { flight } from './rt_magic.js';
 import { lightOf } from './rt_wand.js';
-import { SPELLS, classOf } from '../echo/rules/spells.js';
+import { SPELLS, classOf, worthOf } from '../echo/rules/spells.js';
 
 export const COPIES = 3, EACH = .2, LATE = 14, WAITS = 3, ROLL = 7; // how many · how strong a copied spell is · ticks after you · how many can wait their turn · ticks from one copy to the next
 const ONLY_YOU = new Set([23, 25, 46]); // a shield, a globe of life, making friends: there is nothing to strike, it only makes the gesture
@@ -45,7 +45,7 @@ function as(F, m, f) {
   for (const ev of m.events) if (ev.type === 'finale') { const yaw = yawTo(F.player, ev.to); if (F.finale) F.finale.yaw = yaw; F.events.push({ ...ev, yaw, from: F.player }); } // FINALE: its blow ends the giant, but the long film is yours
   else if (ev.to !== m.p && (TO_ANIMAL.has(ev.type) || ev.type === 'shield')) F.events.push({ ...ev, mirror: true }); else F.events.push({ type: 'mirror', what: ev.type, copy: m.n, ev, x: ev.x, y: ev.y, z: ev.z, from: m.p, to: m.p, skill: 55, combo: 0, element: 'light' });
   // Its light: so much power on one body and it breaks, however fast you cast. Without it 18 seconds of spells were worth more than two other ultimates.
-  for (const ev of m.events) if (ev.type === 'hit' && ev.to?.max) { const n = (m.pool.dealt.get(ev.to) || 0) + ev.amount / F.stats.attack / (ev.to.boss ? GIANT : 1); m.pool.dealt.set(ev.to, n); if (n >= m.s.light) { m.pool.until = Math.min(m.pool.until, F.t + .5); m.pool.spent = true; for (const q of m.all) q.wait.length = 0; } }
+  for (const ev of m.events) if (ev.type === 'hit' && ev.to?.max) { const n = (m.pool.dealt.get(ev.to) || 0) + ev.amount / F.stats.attack / (ev.to.boss ? GIANT : 1); m.pool.dealt.set(ev.to, n); if (n >= m.light) { m.pool.until = Math.min(m.pool.until, F.t + .5); m.pool.spent = true; for (const q of m.all) q.wait.length = 0; } }
   m.events.length = 0;
 }
 const tell55 = (F, m, stage, more = {}) => emit(F, 'spell', m.p, { skill: 55, rank: m.rank, copy: m.n, stage, element: 'light', yaw: m.p.yaw, targets: [], at: { x: m.p.x, y: m.p.y, z: m.p.z }, ...more });
@@ -198,8 +198,8 @@ export default { id: 55, stays: true, always, step(F, a, n, s, T) {
 function set(F, yaw, rank, s, time) {
   const h = F.hero, at = doors(F, yaw), pool = { until: F.t + time, spent: false, again: false, free: 0, dealt: new Map(), held: new Map() }, all = [];
   for (let n = 0; n < COPIES; n++) {
-    const stats = Object.create(F.stats, { attack: { value: F.stats.attack * EACH }, leech: { value: 0 }, perk: { value: null }, shield: { value: F.stats.shield } });
-    all.push({ n, all, pool, rank, s, stats, most: time, get until() { return pool.until; }, next: F.t + .5 + ROLL * n * DT, stuck: 0, goal: null, foe: null, wait: [], saw: null, cue: null, last: -9, fields: [], aids: [], events: [], gone: false, over: false,
+    const stats = Object.create(F.stats, { attack: { value: F.stats.attack * EACH * worthOf(h, 55) /* FULL */ }, leech: { value: 0 }, perk: { value: null }, shield: { value: F.stats.shield } });
+    all.push({ n, all, pool, rank, s, stats, light: s.light * worthOf(h, 55), most: time, get until() { return pool.until; }, next: F.t + .5 + ROLL * n * DT, stuck: 0, goal: null, foe: null, wait: [], saw: null, cue: null, last: -9, fields: [], aids: [], events: [], gone: false, over: false,
       p: { x: even(at[n].x), y: at[n].y, z: even(at[n].z), yaw, vx: 0, vz: 0, ground: true },
       h: { copy: true, /* BAG: its crumbs are not yours */ hp: h.max, max: h.max, shield: 0, shieldMax: 0, action: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0, protection: 0, hover: 0, flight: null, safe: 0, speed: 1, cd: {}, overcharge: 0, answer: 0, charge: {}, full: {}, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0 } });
   }

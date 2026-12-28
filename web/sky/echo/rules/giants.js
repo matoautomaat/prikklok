@@ -78,7 +78,7 @@ export const EMPRESS = {
 };
 // ECHO ISLES: Warlord Ashyoke, the lava ox of the Slag Yard on the west side of the dark mountain. Between the Hollow Emperor and the empress; none of the five, and he opens no door.
 export const ASHYOKE = {
-  id: 'ashyoke', name: ['Warlord Ashyoke', '烬轭牛将'], family: 'ember', level: 43, stage: 1, temper: 'brave', moves: [], land: 'peak', realtime: true, core: 24,
+  id: 'ashyoke', name: ['牛肉面', '牛肉面'], family: 'ember', level: 43, stage: 1, temper: 'brave', moves: [], land: 'peak', realtime: true, core: 24,
   hint: ['West of the mountain somebody beats on iron.', '山的西边，有谁在敲打铁砧。'], note: ['He forged the chains on his horns himself.', '他角上的锁链，是他自己打的。'],
   rig: 'hopper', like: 'trommo', size: 9.2, r: 2.5, glow: '#ff6a1f', life: 1, base: { health: 180, power: 270, defense: 95, speed: 58 },
   parts: [1, 2, 3].map(() => ({ family: 'ember', opens: {}, open: 2, dance: [] })),
@@ -212,10 +212,10 @@ export const HINT_ORDER = ['Try another friend in front. That changes everything
 export const NEAR = 60 * 6e4; // so long after you stepped into its lair you may begin
 export const FIRST_FOUR = GIANTS.slice(0, 4).map(g => g.id); // these have to bow before the last one wakes
 // as species.js wants it. Not in SPECIES: they live in no meadow and stand in no book
-export const GIANT_KINDS = [...GIANTS, ...WILD_GIANTS].map(g => ({ id: g.id, family: g.family, role: 'attacker', rarity: 'mythic', rig: g.rig, ability: null, grows: { level: 99, shards: 999 }, times: {}, weather: {}, homes: {}, giant: true, hint: g.hint, note: g.note, stages: [0, 1].map(() => ({ name: g.name, base: g.base, size: g.size, r: g.r })) }));
+export const GIANT_KINDS = [...GIANTS, ...WILD_GIANTS].map(g => ({ id: g.id, family: g.family, role: 'attacker', rarity: 'mythic', rig: g.rig, ability: null, grows: { level: 99 }, times: {}, weather: {}, homes: {}, giant: true, hint: g.hint, note: g.note, stages: [0, 1].map(() => ({ name: g.name, base: g.base, size: g.size, r: g.r })) }));
 // THE HUNDRED WICKS: the demons of the castle mode. Only their bodies: what they do stands in combat/rt_demons.js and rt_demon_boss.js. In no list, book or wild place.
 // id, name, family, how the stand-in moves, height in metres, half its width
-const demon = (id, en, zh, family, rig, tall, r) => ({ id, family, role: 'attacker', rarity: 'mythic', rig, ability: null, grows: { level: 99, shards: 999 }, times: {}, weather: {}, homes: {}, demon: true, tall, stages: [0, 1].map(() => ({ name: [en, zh], base: { health: 100, power: 100, defense: 60, speed: 60 }, size: tall / 1.21, r })) });
+const demon = (id, en, zh, family, rig, tall, r) => ({ id, family, role: 'attacker', rarity: 'mythic', rig, ability: null, grows: { level: 99 }, times: {}, weather: {}, homes: {}, demon: true, tall, stages: [0, 1].map(() => ({ name: [en, zh], base: { health: 100, power: 100, defense: 60, speed: 60 }, size: tall / 1.21, r })) });
 export const DEMON_KINDS = [
   demon('wickimp', 'Tallow Imp', '烛油小鬼', 'ember', 'hopper', 1.25, .3), demon('wickblister', 'Blister Wick', '胀烛鬼', 'ember', 'hopper', 1.4, .45), demon('wickcantor', 'Hollow Cantor', '空面咏者', 'dusk', 'float', 1.8, .36),
   demon('wickslag', 'Slaghorn', '熔渣角魔', 'stone', 'hopper', 1.9, .55), demon('wicktoller', 'Bronze Toller', '铜钟巨汉', 'stone', 'hopper', 2.9, .8), demon('wicklamp', 'Gravelamp', '提灯唤骨者', 'dusk', 'float', 2.3, .42),
@@ -225,7 +225,7 @@ export const DEMON_KINDS = [
 ];
 // THE HERD: a wild foe and nothing else. It lives in one home that says `herd` (wilds.js) and is met and fought like any wild animal, but it is nobody's friend: no page in the
 // book, no stroking, no count of beaten ones, no Echo. `foe` says so to everybody who asks. Its name plate is that of every other animal.
-export const FOE_KINDS = [{ ...demon('mooguard', 'Mooguard', '牛头卫', 'stone', 'hopper', 2.45, .62), rarity: 'uncommon', demon: undefined, foe: true, wild: 1, note: ['It guards the Horned Gate and the road to Warlord Ashyoke. Listen for the bell.', '它守着牛角关，守着通往烬轭牛将的路。先听见铃声。'] }].map(k => ({ ...k, stages: k.stages.map(s => ({ ...s, base: { health: 128, power: 78, defense: 66, speed: 40 } })) }));
+export const FOE_KINDS = [{ ...demon('mooguard', 'Mooguard', '牛头卫', 'stone', 'hopper', 2.45, .62), rarity: 'uncommon', demon: undefined, foe: true, wild: 1, note: ['It guards the Horned Gate and the road to 牛肉面. Listen for the bell.', '它守着牛角关，守着通往牛肉面的路。先听见铃声。'] }].map(k => ({ ...k, stages: k.stages.map(s => ({ ...s, base: { health: 128, power: 78, defense: 66, speed: 40 } })) }));
 export const giantTeam = id => { const g = GIANT[id]; return [{ id: `giant.${id}`, species: id, stage: 1, level: g.level, temper: g.temper, hue: 'plain' }]; }; // `theirs` for createField
 
 // ------------------------------------------------------------------------------------------------ the rules of it (used by field.js)
