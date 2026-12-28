@@ -11,7 +11,7 @@ export const NOTICE = 7.5, SIGN = .9, KEEPS = 11, ASK = 24, BODY = 2.8; // metre
 export const JOIN = 15; // metres from its own place: so far you can join a friend's fight with it (integration.js: joining)
 export const AGAIN = 600; // seconds a beaten one stays away or leaves you alone; whoever sails off and comes back finds it there again
 export const FAR_TOO_STRONG = 10; // so many levels above you it leaves the first blow to you
-export function createLair({ C, p, land, tickets, hero, sees, reach, clock, enters = () => false, friend = () => false, stands = g => g.team[0][1] }) { // stands(g): the level it has for you now (echo/rules/story_form.js)
+export function createLair({ C, p, land, tickets, hero, sees, reach, clock, enters = () => false, friend = () => false, out = () => false /* WATCH: you may not fight this one now (watch.js) */, stands = g => g.team[0][1] }) { // stands(g): the level it has for you now (echo/rules/story_form.js)
   // enters(id): it has an entrance of its own (entrance.js): no sign first, it sleeps until that begins
   const all = (C.guards || []).filter(g => g.giant).map(g => ({ ...g, at: lairSpot(g) }));
   let eye = null, still = 0, asked = 0, T = 0; const beaten = new Map(); // id -> when it may fight again
@@ -21,7 +21,7 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock, ente
     const L = land(); if (!L) return null;
     let g = null, d = ASK;
     for (const q of all) { const k = flat(q); if (k < d && Math.abs(p.y - q.at.y) < 4) { d = k; g = q; } }
-    const B = g && (!(beaten.get(g.id) > T) && L.body(g.id) || too && L.lent?.(g.id)); return B ? { g, B, d } : null;
+    const B = g && !out(g.id) && (!(beaten.get(g.id) > T) && L.body(g.id) || too && L.lent?.(g.id)); return B ? { g, B, d } : null;
   }
   const bowed = g => !g.begins && !g.wild && land().bowed(g.id); // only the five bow and are yours; who lives outside (wild: the empress, 牛肉面) comes at you again once AGAIN is over
   const mood = id => { const g = all.find(q => q.id === id), L = land(); if (!g || !L || turns(id)) return null; return bowed(g) || !g.begins && hero().level + FAR_TOO_STRONG < stands(g) ? 'yellow' : 'red'; };
@@ -44,7 +44,8 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock, ente
     if (!eye) { if (n.d < (L.fresh?.(n.g.id) ? keeps(n.g) : n.g.notice || NOTICE) && L.awake(n.g.id) && mood(n.g.id) === 'red') { eye = { g: n.g, t: 0 }; if (enters(n.g.id)) eye.t = SIGN; else L.notice(n.g.id); } return null; }
     return (eye.t += dt) >= SIGN && !(n.g.begins && n.d > n.g.begins) ? n : null; // BELLHART: it only looks until you come this near
   }
-  return { near, hand, sleeper, arm, span, update, bowed, mood, turns, ticket, won(id) { beaten.set(id, T + AGAIN); eye = null; }, rest(s) { still = Math.max(still, s); eye = null; }, begun() { eye = null; }, get eye() { return eye?.g.id || null; }, all };
+  const about = () => all.find(q => flat(q) < JOIN && Math.abs(p.y - q.at.y) < 4)?.id || null; // WATCH: whose place you stand at, whatever it does
+  return { near, about, hand, sleeper, arm, span, update, bowed, mood, turns, ticket, won(id) { beaten.set(id, T + AGAIN); eye = null; }, rest(s) { still = Math.max(still, s); eye = null; }, begun() { eye = null; }, get eye() { return eye?.g.id || null; }, all };
 }
 
 // After a win the giant lies down on its own place again. Are you standing there, or so close that the lens would be inside it?
