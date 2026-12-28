@@ -23,7 +23,7 @@ One subject in each picture, the lens low, something soft before it, large dark 
 | 6 | 24.2 | 28.2 | softly it opens its eyes | plants | one bud | 25 cm before it, still | a closed bud, grey, dew on it | open at 26.5, light in its heart; behind it soft circles of rose |
 | 7 | 28.2 | 30 | | wide | one window of our house | from low in the reeds up to the house, still | the house a dark shape between dark trees | the sun touches it: one window burns, then the next |
 | 8 | 30 | 31.75 | | wide | the light on the hill | low, turns a little with it | half the hill in blue shade | the edge of light runs up the hill to the lone blossom tree; at 31.75 almost white, .4 s |
-| 9 | 31.75 | 37.6 | wake up, my forest | wide | the forest, all of it | low through hanging blossom, forward, the bough goes aside at 33 | blossom fills the picture, burning | pond, wood and sun lie open; our house small, half hidden at the right; petals and birds |
+| 9 | 31.75 | 37.6 | wake up, my forest | wide, opens with plants | the forest, all of it | 31.75 to about 33.75 the morning drop on a flower (plants); then high over the pond, blossom at the sides goes aside, forward | the forest upside down in one drop | pond, wood and sun lie open; our brick house half hidden behind blossom at the right; white birds go up |
 | 10 | 37.6 | 40.9 | even if we have only | plants | bark that wakes | 40 cm before the trunk, slides up | grey bark | moss, rolled fern open, two mushrooms, a drop with the sun in it |
 | 11 | 40.9 | 44.3 | one day | castle | the deer | knee-high in the grass, still | tall grass, dark wood; two ears | it lifts its head against the sun, breath in the cold air, looks at us |
 | 12 | 44.3 | 46.6 | | castle | the kingfisher | just above the water, still | the bird on a reed, blue against gold | it dives at 45.2, splash full of light |
@@ -31,7 +31,7 @@ One subject in each picture, the lens low, something soft before it, large dark 
 | 14 | 51.9 | 54.4 | | wide | the open gate of our garden | low on the path, forward | gate posts dark on both sides, light on the stones between them | through it: the pond glitters; a trail of violet light goes before us |
 | 15 | 54.4 | 61.6 | a hundred years I waited for today | castle | she glides over the pond | just above the water, beside her | far off, her fingertips draw a line | near, she turns to us |
 | 16 | 61.6 | 66.5 | for you to take my hand | castle | her hand | her eye height, still | she holds out her hand | a petal comes to rest in it (64.35) |
-| 17 | 66.5 | 68.6 | (last word held to 69.95) | wide | the land, she small in it | from low by the water, rises softly | she small on the bank, wings open, sun behind her | the picture of the game from the same place; at 68.6 the light goes over into the game |
+| 17 | 66.5 | 68.6 | (last word held to 69.95) | wide | the land, she small in it | from low by the water, rises softly | she small on the bank, wings open, sun behind her | from 67.5 the sun grows to soft warm light, never full white; behind it the own forest of the game begins (the places need not match exactly) |
 
 "wide" is the session of this list. No figure of the player anywhere. First one still for each shot, 1280 wide; moving pictures after castle art 2's test holds and the owner has seen the sheet of 17.
 
@@ -75,3 +75,5 @@ Time = 60 %, 10 passes, one machine. **Measured** only for 33 s; the others are 
 | | | **together** | **1646** | | **15.9** | |
 
 At 75 % and 12 passes, which looks sharper, about 28 hours (a guess: 1.56 times the points, 1.2 times the passes, setting up stays the same). Every shot can go to a session of its own; `awake.py` shows how: it goes on where it stopped and skips pictures that exist.
+
+**The house and the gate are those of the game** (docs/style/haunt.webp and the haunt place): two floors of red-brown brick, green shutters, stepped gable with a round window, two chimneys, green porch roof with red posts and lanterns; the gate has brick posts, a red beam and a green roof that lean a little, and an iron fence. In the painter: `house()` and `bricks()` in art/sky/film2_paint/wide.py.
