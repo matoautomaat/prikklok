@@ -35,7 +35,7 @@ export function createWood(K, R) {
     const f = F.b, e = F.e, q = { x: HE[0], y: me.y, z: HE[1], yaw: 0 }; f.held = false; R.put(f, 'follow', q); f.follow.start(q); f.follow.hold(q); X.feel?.tick?.(20);
     if (K.state().e === 1 && e.B && e.mode === 'follow') {
       meets = true; e.held = false; const z = STAND[1] - .75, x = STAND[0] + .45; e.B.lookAt?.(HE[0], me.y + .6, HE[1]); e.B.P?.play?.('cheer', { once: true }); await nap(.7); if (dead) return; const a = { x: x + .33, y: me.y, z }, c = { x: x - .33, y: me.y, z }; teachHug(); e.follow.hold({ ...a, look: c }, 4.4); f.follow.hold({ ...c, look: a }, 5.5); // side by side for the lens
-      for (let i = 0; i < 40 && !dead && e.follow.b && f.follow.b && hypot(e.follow.b.x - f.follow.b.x, e.follow.b.z - f.follow.b.z) > .8; i++) await nap(.1); await nap(.25); if (dead || !e.B || !f.B) return; e.B.lookAt?.(null); e.B.P?.play?.('hug', { once: true }); f.B.do?.('happy'); f.B.voice?.('happy'); K.w.fx?.burst?.('petals', x, me.y + 1.1, z, { n: 6 });
+      for (let i = 0; i < 40 && !dead && e.follow.b && f.follow.b && hypot(e.follow.b.x - f.follow.b.x, e.follow.b.z - f.follow.b.z) > .8 && (i < 6 || e.follow.b.going || f.follow.b.going); i++) await nap(.1); await nap(.25); if (dead || !e.B || !f.B) return; e.B.lookAt?.(null); e.B.P?.play?.('hug', { once: true }); f.B.do?.('happy'); f.B.voice?.('happy'); K.w.fx?.burst?.('petals', x, me.y + 1.1, z, { n: 6 });
       R.tell(s.n + '.both'); await Promise.all([K.say(e.B, 'both_1'), nap(3.8)]); if (dead) return; meets = false; if (e.B && e.follow.b) e.follow.start(); if (f.B && f.follow.b) f.follow.start(); return;
     }
     f.B.offer?.('feather'); await K.say(f.B, 'pal_lead'); if (!dead && f.B && f.follow.b) f.follow.start();
