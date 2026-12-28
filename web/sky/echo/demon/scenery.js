@@ -20,7 +20,7 @@ export function extras(D) {
   YARDS.slice(0, 2).forEach(y => { for (const s of [-1, 1]) post('dk_lord', 1.5, y.y + .6, [[y.x, y.z + s * (y.half + 8), s < 0 ? 0 : PI]]); }); // hooded lords look at who walks to the first court
 
   // Old Knell: where bells are poured
-  first(4.2, [8.5, 11, 14].flatMap(d => round(knell, knell.half + d, deg(180, 90, 270, 165, 195, 150, 210, 60, 120, 45, 30, 0))), (x, z, yaw) => put('dk_foundry', x, LAVA, z, { yaw }), 3, 5.5);
+  first(4.2, [20, 23, 26] /* behind the lens: upright it hangs 9 to 16 m outside the corner you stand in, and closer by the ladle filled the picture */.flatMap(d => round(knell, knell.half + d, deg(180, 90, 270, 165, 195, 150, 210, 60, 120, 45, 30, 0))), (x, z, yaw) => put('dk_foundry', x, LAVA, z, { yaw }), 3, 5.5);
   first(2.4, round(knell, big(knell) - 2, deg(155, 205, 230, 130, 110, 250, 70, 290, 45)), (x, z, yaw) => { put('dk_bell', x, knell.y - .4, z, { yaw }); for (const [a, b] of [[0, 0], [1.4, 2.4], [-1.2, -2.2]]) put('kp_spike', x + a, LAVA - 4.6 + a * .3, z + b, { r: 3, h: 8 }); });
   first(3.8, round(knell, big(knell) - 1, deg(300, 250, 60, 110, 330)), (x, z, yaw) => { put('dk_plinth', x, LAVA - .6, z, { yaw }); put('dk_mould', x, LAVA + 3, z, { yaw }); });
   // Ozmarel: the judge of wax
