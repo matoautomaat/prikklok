@@ -43,6 +43,13 @@ export function burning(fig, body = null) {
 export const ironPaint = () => new T.ShaderMaterial({ side: T.DoubleSide, toneMapped: false, uniforms: uni({ t: 0, heat: 0, root: .12, tip: 1 }), vertexShader: 'varying vec3 vO,vP,vN;void main(){vO=position;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}',
   fragmentShader: `uniform float t,heat,root,tip;varying vec3 vO,vP,vN;${HUES}${RND}void main(){vec3 E=normalize(cameraPosition-vP),N=normalize(vN);float f=1.-abs(dot(N,E)),y=(vO.y-root)/(tip-root),n=n2(vec2(vO.x*30.+vO.z*30.,vO.y*9.-t*2.))*.6+n2(vec2(vO.x*70.,vO.y*31.-t*4.))*.4,h=heat*1.25-y+(n-.5)*.10;vec3 iron=mix(INK*2.,vec3(.10,.07,.12),smoothstep(.35,.42,1.-f+(n-.5)*.2));iron=mix(iron,ORA,smoothstep(.72,.78,f));vec3 c=iron;if(y>0.){c=mix(c,RED,smoothstep(.0,.015,h));c=mix(c,ORA*1.15,smoothstep(.05,.07,h));c=mix(c,GOLD*1.3,smoothstep(.12,.15,h+(n-.5)*.1));c=mix(c,HOT*1.45,smoothstep(.22,.26,h-(f-.4)*.25+(n-.5)*.16));}else c=mix(c,RED*.8,smoothstep(-.10,0.,y)*heat*.7);gl_FragColor=vec4(c,1.);${END}}` });
 
+// A straight sword of our own for whoever holds something else (a bow, gauntlets, a book): the hand at 0, the point at 1. Rings of four corners: how high, half as wide, half as thick
+const JIAN = [[-.155, .004, .004], [-.150, .024, .020], [-.125, .024, .020], [-.120, .013, .013], [.095, .015, .015], [.100, .030, .022], [.112, .098, .020], [.126, .104, .013], [.137, .044, .012], [.150, .036, .011], [.60, .033, .009], [.90, .027, .007], [1, .001, .001]];
+export function lent() {
+  const l = [], at = ([y, w, d], k) => [[w, y, 0], [0, y, d], [-w, y, 0], [0, y, -d]][k % 4]; for (let i = 1; i < JIAN.length; i++) for (let k = 0; k < 4; k++) { const a = at(JIAN[i - 1], k), b = at(JIAN[i - 1], k + 1), c = at(JIAN[i], k + 1), d = at(JIAN[i], k); l.push(...a, ...b, ...c, ...a, ...c, ...d); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(l, 3)); g.computeVertexNormals(); return g;
+}
+
 // ------------------------------------------------------------------ the night
 export const nightPaint = () => new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, toneMapped: false, uniforms: uni({ t: 0, k: 1, eye: V(), sun: V(0, .3, -1), wide: .4, sunk: 0, fire: .6, to: V(0, 0, -1), speed: 0, floor_: 1, pool: V(), glow: 0, ray: 0, ash: 0 }), vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `varying vec3 d;uniform float t,k,wide,sunk,fire,speed,floor_,glow,ray,ash;uniform vec3 eye,sun,to,pool;${HUES}${RND}
