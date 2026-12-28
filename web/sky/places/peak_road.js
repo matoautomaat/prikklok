@@ -24,6 +24,8 @@ export const GATES = [{ id: 'g2', x: -199, z: 35, yaw: -PI / 2, wide: 2.7 }, { i
 const OVER = [[-141, 9, 0], [-148.8, 10.6, .3], [-154, 13, .8], [-159.2, 10.8, 1.3], [-165.6, 13.2, 1.2], [-172.2, 13.8, 1], [-178.6, 13.8, 1], [-185, 14.4, 1], [-190.4, 16.6, .8], [-192.4, 21.4, .5], [-189.6, 29, 0], [-196, 35, 0]];
 const FORGE = [[-207, 35, 0], [-207, 24.4, .5], [-207, 12.4, .5], [-207, 2.4, .8], [-207, -3.9, .8], [-207, -9.2, .55], [-207, -14.5, .3], [-207, -21.8, 0], [-212, -25.6, 0], [-216, -29, 0]];
 const along = (l, me) => { let i = 0, d = 1e9; l.forEach((q, k) => { const e = hypot(q[0] - me.x, q[1] - me.z); if (e < d) { d = e; i = k; } }); const n = l[i + 1]; return n && (d < 2.4 || hypot(n[0] - me.x, n[1] - me.z) < hypot(n[0] - l[i][0], n[1] - l[i][1])) ? i + 1 : i; };
+// And back: from behind the last gate the only way out is the chain lift, for there is lava under the road. to: where you want to be; null: go straight there
+export const backOnRoad = (me, to, lift = false) => (lift && me.x < GATES[1].x - .5 && me.x > FORE.x + MOVED[0] - 20 && to.x > WEST ? { x: LIFT.high.x, z: LIFT.high.z, at: 'lift' } : null);
 // For markers and quest lines: the place to walk to now if you want to be in his yard. null: go straight there. lift: the chain lift already runs for you
 export function nextOnRoad(me, lift = false) {
   if (me.x < GATES[1].x - .5 && me.x > FORE.x + MOVED[0] - 20) return null;

@@ -49,6 +49,8 @@ export const BLOWS = {
   sweepr: { move: 'tail', element: 'physical', tell: .7, share: .1, rest: 1, pause: 3, range: 2.6, size: 3.1416, lock: .6, step: .8, cool: 8 },
   dive: { move: 'dive', element: 'physical', tell: .85, share: .09, rest: 1.3, pause: 4.5, range: 1.4, size: 0, lock: .55, step: 0, cool: 9 },
 };
+// what the ones of the castle add (rt_castle.js): shape(F, e, q) · move(F, e, q, s, dt) · land(F, e, q) -> it is done · end(e, q)
+export const extra = { shape: () => null, move() {}, land: () => false, end() {} };
 const BALL = 6, RUSH = 15, WALL = 2, RING = { share: .1, range: 6, speed: 7, wide: .7 }, GRAVES = 8; // metres a second; seconds a wall stuns; seconds a fallen imp can be called back
 // The Bell Warden: its bell stops so much of what comes from the front; it turns slowly (radians a step). The Ash Kite: how high it hangs. The Twincast: life of a half.
 export const SHUT = { angle: 1.9199, left: .2, turn: .022, push: 3, quick: .25 }, HANG = 1, HALF = { life: .38, daze: .7 };
@@ -76,7 +78,7 @@ export function lands(F, e, s) { // the moment it hurts
 // ---- one blow
 export function begin(F, e, id) {
   const B = BLOWS[id], yaw = e.species === 'wickwarden' ? e.yaw : yawTo(e, F.player);
-  const q = e.blow = e.cue = { id, move: B.move, element: B.element, duration: B.tell, damage: harm(F, e, B.share), range: B.range, size: B.size, rest: B.rest, t: 0, marks: [], yaw,
+  const q = e.blow = e.cue = { id, clip: B.clip, move: B.move, element: B.element, duration: B.tell, damage: harm(F, e, B.share), range: B.range, size: B.size, rest: B.rest, t: 0, marks: [], yaw,
     own: false, light: !!B.plain, plain: !!B.plain, step: B.step, lock: B.lock, arc: 0, side: 1, open: B.rest };
   e.move = B.move; e.yaw = yaw; e.windup = 0; mind(e).was = e.hp; e.pace = 0;
   if (B.share) { q.marks.push(mark(F, e, shapeOf(F, e, q), q, B.tell, { damage: q.damage })); }
@@ -85,6 +87,7 @@ export function begin(F, e, id) {
   return q;
 }
 function shapeOf(F, e, q) {
+  const own = extra.shape(F, e, q); if (own) return own;
   if (q.move === 'dive') return disc(F.player, q.range); // its shadow goes with you until it folds its wings
   if (q.move === 'tail') return cone(e, q.yaw, q.range, q.size);
   if (q.move === 'bolt') return lane(e, q.yaw, q.range, q.size);
@@ -95,7 +98,7 @@ function shapeOf(F, e, q) {
 export function halt(F, e, rest) {
   const q = e.blow; if (!q) { return; }
   for (const s of q.marks) if (!s.free) wipe(F, s);
-  e.blow = e.cue = e.move = null; e.windup = 0;
+  extra.end(e, q); e.blow = e.cue = e.move = null; e.windup = 0;
   const B = BLOWS[q.id];
   e.open = rest ?? q.rest; e.rest = e.open + (B?.pause || 0) * (.8 + .4 * F.rand());
 }
@@ -104,7 +107,7 @@ export function halt(F, e, rest) {
 export function after(F, e) {
   const m = mind(e); if (m.frame === F.frame) return; m.frame = F.frame;
   const l = e.after; if (!l?.length) return;
-  for (let i = l.length - 1; i >= 0; i--) if (l[i].tick(F, e, l[i])) { if (l[i].mark) wipe(F, l[i].mark); l.splice(i, 1); }
+  for (let i = l.length - 1; i >= 0; i--) { const o = l[i]; if (o?.tick(F, e, o) && l[i] === o) { if (o.mark) wipe(F, o.mark); l.splice(i, 1); } }
 }
 export const later = (e, o) => { (e.after ||= []).push(o); return o; };
 // It throws you back, in a quarter of a second, never through a wall.
@@ -199,7 +202,7 @@ export function think(F, e) {
   if (e.species === 'wickwarden') face2(F, e, m);
   if (e.stun > 0) return;
   const K = KINDS[e.species], p = F.player, d = e.near ?? dist(e, p), ready = !(e.rest > 0) && e.sees !== false && F.hero.hp > 0;
-  if (e.species === 'wicktoller') { kneel(F, e, m); if (e.stun > 0) return; }
+  if (K.tough) { kneel(F, e, m); if (e.stun > 0) return; }
   if (e.open > 0) { e.open = Math.max(0, e.open - rate(e)); return; } // open: it stands and pants
   const may = (heavy = K.points > 2) => F.horde.ask(e, K.points, heavy, K.far);
   const hits = (id, from) => { if (!ready || d > from || F.t + BLOWS[id].tell < (F.hitAt || 0) || !F.horde.ask(e, 1, false, K.far)) return false; begin(F, e, id); return true; };
@@ -241,7 +244,7 @@ export function think(F, e) {
       if (ready && d < 8.5 && d > 2 && calm(F, e) && may()) { begin(F, e, 'dive'); emit(F, 'cry', e, {}); return; }
       if (hits('line', 8.5)) return;
       wheel(F, e, K, d); return;
-    default: stand(F, e, K);
+    default: if (K.think) K.think(F, e, K, m, d, ready, may, hits, () => calm(F, e)); else stand(F, e, K);
   }
 }
 // The Bell Warden turns as slowly as a door: walk round it. (The rules turn everybody to you; it takes back what is too much.)
@@ -275,7 +278,7 @@ export function blow(F, e) {
   const m = mind(e); after(F, e); if (e.props?.length) elite(F, e);
   const q = e.blow; if (!q) return;
   if (!e.cue || e.stun > 0) { e.cue = q; halt(F, e, 0); e.rest = Math.max(e.rest, .4); return; } // broken off by the rules
-  if (e.species === 'wicktoller') { kneel(F, e, m); if (!e.blow) return; }
+  if (KINDS[e.species].tough) { kneel(F, e, m); if (!e.blow) return; }
   const dt = rate(e), s = q.marks[0], was = q.t; q.t += dt; e.windup = clamp(q.t / q.duration, 0, 1);
   if (s && !s.started) { s.progress = Math.min(1, q.t / s.at); s.t = q.t; }
   if (q.t < q.duration * q.lock) { // until its line stands still it turns with you and slides in
@@ -286,6 +289,7 @@ export function blow(F, e) {
   if (q.id === 'dive') { // up, a cry, and then like a stone to where the shadow stands still
     const left = q.duration - q.t + dt, d = dist(e, s); if (!s.locked) hover(e, HANG + .15); else { if (d > .05) { e.yaw = yawTo(e, s); go(F, e, e.yaw, Math.min(26, d / left)); } e.lift = Math.max(0, (e.lift || 0) * (1 - dt / Math.max(dt, left))); }
   }
+  extra.move(F, e, q, s, dt);
   if (q.id === 'toll' && was < q.duration - .6 && q.t >= q.duration - .6) emit(F, 'bell', e, {}); // the bell always says it .6 s before
   if (q.id === 'raise') {
     if (m.was - e.hp >= 2 * N * F.stats.attack) { halt(F, e, .5); e.stun = Math.max(e.stun, .5); emit(F, 'interrupt', e, { from: F.player, element: 'physical' }); return; }
@@ -296,6 +300,7 @@ export function blow(F, e) {
   if (q.id === 'raise') { raise(F, e, q); halt(F, e); return; }
   if (q.id === 'ball') { fly(F, e, q.yaw, BLOWS.ball.share, q.range); F.blow = { e, t: F.t }; emit(F, 'shot', e, { from: e, element: 'shadow' }); halt(F, e); return; }
   if (q.id === 'burst') { pop(F, e, s); return; }
+  if (extra.land(F, e, q)) { halt(F, e); return; }
   const free = !(F.hero.protection > 0) && !(F.hero.safe > 0), got = lands(F, e, s);
   if (q.id === 'shove' && got && free) push(F, e, q.yaw, SHUT.push);
   if (q.id === 'dive') e.lift = 0;

@@ -201,7 +201,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
     s.away = () => { for (const g of [C.solids, ...l]) { const i = g.indexOf(s); if (i >= 0) g.splice(i, 1); } s.gone = true; }; return s; };
   const none = [];
   C.near = (x, z) => grid.get(gk(Math.floor(x / B), Math.floor(z / B))) || none;
-  C.movers = C.solids.filter(s => s.move || s.spin || s.blink);
+  C.movers = C.solids.filter(s => s.move || s.spin || s.swivel || s.blink);
   C.crumbles = C.solids.filter(s => s.crumble); C.cracks = C.solids.filter(s => s.crack);
   // everything that can hit you, with the stretch where it does
   C.risks = [...C.hazards, ...C.solids.filter(s => s.crush || s.push)];
@@ -221,7 +221,7 @@ export function poseCourse(C, t) {
   for (let i = 0; i < C.movers.length; i++) { const s = C.movers[i];
     s.px = s.cx; s.py = s.cy; s.pz = s.cz; s.pyaw = s.cyaw;
     if (s.move) { _o.x = s.x; _o.y = s.y; _o.z = s.z; s.move(t, _o); s.cx = _o.x; s.cy = _o.y; s.cz = _o.z; }
-    if (s.spin) s.cyaw = s.yaw + s.spin * t;
+    if (s.spin) s.cyaw = s.yaw + s.spin * t; else if (s.swivel) s.cyaw = s.yaw + s.swivel(t); // swivel: a turn with rests in it (the bridges of the demon castle)
     if (s.tell) s.warn = s.tell(t);
     if (s.vis) { s.show = s.vis(t); s.gone = s.show < 0.6; }
     if (s.blink) {

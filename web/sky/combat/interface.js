@@ -1,3 +1,4 @@
+import { beyond, short } from './beyond.js';
 import { nameOf } from '../echo/rules/grow.js';
 import { BY_ID, FAMILIES } from '../echo/rules/species.js';
 import { GIANT } from '../echo/rules/giants.js';
@@ -5,7 +6,7 @@ import { heroOf, ITEMS } from './profile.js';
 import { shownOf } from '../echo/rules/mood.js'; // LEVELS
 import { REACTIONS } from './rt_skills.js';
 import { glyph } from './glyph.js';
-import { createDiamond } from './diamond.js';
+import { createDiamond, put } from './diamond.js';
 import { createHints } from './hints.js';
 import { createNumbers, jolt } from './view_numbers.js';
 import { ready } from './view_ready.js';
@@ -80,7 +81,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   let shown = null, spellsNow = 0;
   function plate(e) {
     const family = FAMILIES[e.family || BY_ID[e.species]?.family]; shown = e; bar.classList.toggle('boss', !!e.boss);
-    bar.querySelector('strong').textContent = name(e) + (practice ? '' : '  ·  ' + (e.lives ?? e.level)) + (family && wild ? '   ' + t.of(family.name) : '');
+    const far = practice ? 0 : beyond(e.level, heroOf(store.state)?.level), title = bar.querySelector('strong');
+    if (title.style) title.style.color = far === 2 ? '#ff6a5c' : far ? '#ffb0a0' : ''; title.textContent = (e.boss ? short(name(e)) : name(e)) + (practice ? '' : '  ·  ' + (far === 2 ? '☠ ' : '') + (e.lives ?? e.level)) + (family && wild ? '   ' + t.of(family.name) : '');
   }
   function begin(F, n) {
     card.hold(true); // REWARD: what was not read yet comes back after this fight
@@ -94,8 +96,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   // around you (armed.js) or because something peaceful to do here needs the room.
   let asked = 0, glass = 0, glassFor = 0;
   function explore(on, n, calm = !n && root.classList.contains('has-act'), pause = 0, door = false) { // door: you stand before one, its button is there: no line over it
-    journey.hidden = !on; diamond.size(cw, ch); diamond.hold(ITEMS[store.state.hero?.gear?.weapon]?.family); diamond.rest(on, calm, pause);
-    root.classList.toggle('rt-near', !!(on && n));
+    if (journey.hidden === !!on) journey.hidden = !on; diamond.size(cw, ch); diamond.hold(ITEMS[store.state.hero?.gear?.weapon]?.family); diamond.rest(on, calm, pause);
+    put(root, 'rt-near', !!(on && n));
     const now = performance.now(), dt = Math.min(.25, (now - asked) / 1000); asked = now;
     hints.open(on && !!n && !door, dt);
   }
@@ -161,7 +163,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     for (let i = 0; i < F.enemies.length; i++) {
       const q = F.enemies[i], selected = q === F.target;
       let el = labels.get(q.id);
-      if (q.hp <= 0 || q.boss || !selected && F.enemies.length > 4 || !projectLabel(models.get(q.id))) {
+      if (q.hp <= 0 || q.boss || q.stone /* CASTLE: a statue gives nothing away */ || !selected && F.enemies.length > 4 || !projectLabel(models.get(q.id))) {
         if (el) el.hidden = true;
         continue;
       }

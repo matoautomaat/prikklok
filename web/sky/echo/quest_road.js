@@ -4,10 +4,12 @@
 //   Until it has found one, or when there is none, o is the place itself. Gates that open for you (C.horn) count as open.
 import { createNav } from './nav.js';
 import { createFar } from './quest_far.js';
+import { inside } from '../sim.js';
 const { abs, hypot, round, max, min } = Math, CELL = 1.2, BAND = 2.6, MOST = 16000, WIDE = 64000 /* a great land: five times the ground */, BODY = { r: .3, h: 1.6, wet: true }, FULL = { ...BODY, r: .44 } /* a great land has rock that narrows: as wide as you really are (sim.js: R) */, DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
 
+const wall = (C, x, y, z) => inside(C, x, y, z) || inside(C, x + .4, y, z) || inside(C, x - .4, y, z) || inside(C, x, y, z + .4) || inside(C, x, y, z - .4); // also one that is higher than anybody looks
 export function* seek(C, from, to, body = C.big ? FULL : BODY, most = C.big ? WIDE : MOST) { // A*, over cells of 1.2 m; yields every 24 cells
-  const nav = createNav(C), seen = new Map(), heap = [], gates = C.horn ? [...C.horn.leaves, C.horn.wicket].filter(Boolean) : [], roads = new Set(), id = (i, k, y) => `${i},${k},${round(y / BAND)}`;
+  const nav = createNav(C), seen = new Map(), heap = [], gates = C.horn ? [...C.horn.leaves, from.x < C.horn.wicket.x && C.horn.wicket /* barred from the outside */].filter(Boolean) : [], roads = new Set(), id = (i, k, y) => `${i},${k},${round(y / BAND)}`;
   for (const q of C.paths || []) for (let i = 1; i < q.pts.length; i++) { const [a, b] = q.pts[i - 1], [c, d] = q.pts[i], n = max(1, round(hypot(c - a, d - b) / .8)); for (let j = 0; j <= n; j++) roads.add(`${round((a + (c - a) * j / n - from.x) / CELL)},${round((b + (d - b) * j / n - from.z) / CELL)}`); } // a drawn road is nicer to walk
   const push = q => { let i = heap.push(q) - 1; while (i) { const p = i - 1 >> 1; if (heap[p].f <= q.f) break; heap[i] = heap[p]; i = p; } heap[i] = q; };
   const pop = () => { const top = heap[0], q = heap.pop(), n = heap.length; if (n) { let i = 0; for (;;) { let k = i * 2 + 1; if (k >= n) break; if (k + 1 < n && heap[k + 1].f < heap[k].f) k++; if (heap[k].f >= q.f) break; heap[i] = heap[k]; i = k; } heap[i] = q; } return top; };
@@ -17,7 +19,7 @@ export function* seek(C, from, to, body = C.big ? FULL : BODY, most = C.big ? WI
   let best = { i: 0, k: 0, y: from.y, g: 0, h: left(from.x, from.y, from.z), up: null }, n = 0; best.f = best.h; seen.set(id(0, 0, from.y), best); push(best);
   const work = () => { for (let c = 0; c < 24 && heap.length; c++) {
     const q = pop(); if (q.shut) continue; q.shut = true; n++; if (q.h < best.h) best = q; if (q.h < (C.big ? 2.6 : 1.8)) return true; /* a goal close to a wall: near enough, not the whole land for ten centimetres */
-    for (let d = 0; d < 8; d++) { const [a, b] = DIRS[d]; let step = 1, i, k, y = 0, ok = false; for (; step <= 3; step++) { i = q.i + a * step; k = q.k + b * step; ok = nav.free(X(i), q.y + .8, Z(k), body.r, body); y = nav.F; if (ok || d > 3 || nav.floor(X(i), Z(k), q.y + 9) > q.y - .6) break; } // over a gap you jump, never through something that stands there
+    for (let d = 0; d < 8; d++) { const [a, b] = DIRS[d]; let step = 1, i, k, y = 0, ok = false; for (; step <= 3; step++) { i = q.i + a * step; k = q.k + b * step; ok = nav.free(X(i), q.y + .8, Z(k), body.r, body); y = nav.F; if (ok || d > 3 || nav.floor(X(i), Z(k), q.y + 9) > q.y - .6 || wall(C, X(i), q.y, Z(k))) break; } // over a gap you jump, never through something that stands there
       if (!ok || y < q.y - 4) continue; if (C.big && d > 3 && [.5, .25, .75].some(u => !(nav.floor(X(i - a * u), Z(k - b * u), max(q.y, y) + .5) > min(q.y, y) - 1.5))) continue; /* not slantwise over the corner of a gap */ const s = hypot(a, b) * step * CELL, g = q.g + s * (roads.has(`${i},${k}`) ? .75 : 1) + (step > 1 ? 5 : 0) + (y > q.y + .5 ? 3 : 0) + (y < q.y - 1 ? 4 : 0) + (beds.length && bed(X(i), y, Z(k)) ? s * 5 : 0), key = id(i, k, y), was = seen.get(key); if (was && was.g <= g + .01) continue; if (C.big && step === 1 && rail(X(q.i), q.y, Z(q.k), X(i), y, Z(k))) continue; if (was) was.shut = true;
       const h = left(X(i), y, Z(k)), o = { i, k, y, g, h, f: g + h * .75, up: q }; seen.set(key, o); push(o); }
   } return !heap.length || n > most; };

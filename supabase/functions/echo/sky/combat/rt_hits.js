@@ -9,7 +9,8 @@ import { boost, weight } from './rt_tricks.js'; // REWARD
 import { mostBy, worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
 import { aside, mostOn } from './rt_keen.js'; // KEEN
 import { mine, leastBy, neverBy } from './rt_gap.js'; // GAP: what your level is worth against its level
-import { wrath, spared, lash, thrown, scorch, sore } from './rt_wrath.js'; // WRATH: the specials of the lava ox punish
+import { uncalled } from './rt_slagherd.js';
+import { wrath, spared, lash, thrown, scorch, sore, passed, twice } from './rt_wrath.js'; // WRATH: the specials of the lava ox punish
 import { greatLeft, greatTook } from './rt_herd.js'; // PACKS
 import { gapOf } from './rt_gap.js';
 import { lighter, juggled } from './rt_aloft.js'; // SKYHOLD
@@ -201,7 +202,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     e.shield -= blocked;
     emit(F, 'shield', e, { from, element, skill, combo, amount: blocked });
   }
-  const barrier = e.boss && !e.demon && e.phase < 3 ? Math.floor(e.max * partsOf(e)[e.phase - 1]) : 0;
+  const barrier = e.boss && !e.demon && e.phase < 3 ? Math.floor(e.max * Math.max(partsOf(e)[e.phase - 1], uncalled(e) /* HIS HERD */)) : 0;
   const dmg = flags.end ? e.hp : Math.min(Math.max(0, e.hp - barrier), e.demon && e.boss && F.horde?.border ? F.horde.border(e, total - blocked) : total - blocked);
   if (!flags.end && dmg >= e.hp && holds(F, e, skill, from)) return false; // FINALE: the blow that would end it waits for its film
   const added = flags.added || !secondary && skill && st.up?.[skill]?.added; // BAG
@@ -297,14 +298,14 @@ export function hurt(F, s) {
     return true;
   }
   if (h.slip?.marks.includes(s)) return true; // EVADE: the one attack this dodge was for
-  const w = wrath(F, e, s), low = scorch(F, e, s); if (w && spared(F, e, w) || !low) return true; // WRATH: never two in a row
+  const w = wrath(F, e, s), low = scorch(F, e, s); if (w && spared(F, e, w) || !low || passed(F, e)) return true; // WRATH: never two in a row
   const exact0 = Math.min(mostOn(F, e) /* KEEN */, mostBy(F, e) /* PERIL */, s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)), exact = (w ? Math.max(w.share, Math.min(.65, leastBy(F, e))) * h.max * (h.rage?.more || 1) : Math.min(low, neverBy(F, e), Math.max(exact0, leastBy(F, e) * h.max)) /* WALL */) + (h.graze || 0); // BAG
   let amount = Math.max(1, Math.round(exact));
   // SPELLS: blown away by 29, caught by a blade or the fox, or kept off by the line round you.
   if (h.gust > 0 && s.projectile) return true;
   if (!s.plain) h.safe = .48; h.graze = rest(exact - amount);
   if (e.cue?.light && caught(F, amount)) return true;
-  raged(F); if (w) lash(F, e, w); else sore(F, e, exact);
+  raged(F); if (w) lash(F, e, w); else sore(F, e, exact); twice(F, e, exact);
   if (!(amount = warded(F, amount, e))) return true;
   const blocked = Math.min(amount, h.shield);
   if (blocked) { h.shield -= blocked; emit(F, 'shield', p, { ...meta, amount: blocked }); }

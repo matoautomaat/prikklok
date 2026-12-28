@@ -36,7 +36,7 @@ export function createSkerry(X) {
     if (S.in < 1 && S.body) { S.in = min(1, S.in + dt * 1.6); S.fade(S.in); }
     if (state === 'sleep') { if (S.body && T > next && S.what !== 'repose' && S.what !== 'enter') { next = T + 1; repose(S, ID); } S.lookAt(null).mood('closed'); if ((breath -= dt) < 0) { breath = 6.4; if (d < 34) play('shorebreath', at(.55)); if (d < 27 && !told('breath')) { tell('breath'); ui.say(t('sk.breath'), { icon: 'breeze', ms: 3000 }); } } }
     else { S.lookAt(me.x, me.y + 1.4, me.z); const a = atan2(me.x - DEN.x, me.z - DEN.z), y = S.root.rotation.y, q = atan2(sin(a - y), cos(a - y)); S.place(DEN.x, DEN.y, DEN.z, y + max(-.6 * dt, min(.6 * dt, q))); S.walk(0, Math.abs(q) > .12 ? .3 : 0); }
-    if (!p.rail && d < 14 && me.y < 3) { const y = S.root.rotation.y; for (const [k, r] of BODY) { const x = me.x - DEN.x - sin(y) * k, z = me.z - DEN.z - cos(y) * k, e = hypot(x, z); if (e < r && e > .01) { const u = min(r - e, 6 * dt); p.x += x / e * u; p.z += z / e * u; } } }
+    if (!p.rail && d < 14 && me.y < 3 && !X.parts?.combat?.on /* not in a fight with another: the service knows no push */) { const y = S.root.rotation.y; for (const [k, r] of BODY) { const x = me.x - DEN.x - sin(y) * k, z = me.z - DEN.z - cos(y) * k, e = hypot(x, z); if (e < r && e > .01) { const u = min(r - e, 6 * dt); p.x += x / e * u; p.z += z / e * u; } } }
   }
   const calm = () => { state = 'sleep'; next = 0; if (S) { S.stop(); S.glow(0).walk(0); lay(); } };
   const LAIR = {

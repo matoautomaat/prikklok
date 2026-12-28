@@ -4,7 +4,7 @@
 //   G.show({ x, y, z, yaw, size (metres high), k, lit, sky, glow })   G.arm(M, bend, k)  G.palm(M, bend, k, heat): for this picture   G.done()   G.hide()   G.dispose()
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { WHEEL, armAt } from './palms_when.js';
-const V = (...a) => new T.Vector3(...a), MOST = 128;
+const V = (...a) => new T.Vector3(...a), MOST = 128, NEAREST = 16; // NEAREST: FILM WEIGHT: on a weak phone the long film draws so many hands of light with their real fingers, the nearest; fifty came down at once and cost 35,000 triangles
 export const PACKS = ['body', 'arm'].map(n => new URL(`../assets/spells/golden_${n}.pack`, import.meta.url).href);
 const DEPTH = `uniform float near_; vec4 seen(vec3 w, float more) { vec4 v = viewMatrix * vec4(w, 1.), p = projectionMatrix * v; float d = -v.z, n = near_ + more; if (d > n) { float q = n + (d - n) * .012; p.z = (projectionMatrix[2][2] * -q + projectionMatrix[3][2]) / q * p.w; } return p; }`;
 // the hand bends back at the wrist: from an open palm that greets you to one that presses flat on the ground
@@ -71,26 +71,31 @@ const shapes = f => { const all = { position: new T.BufferAttribute(f.P, 3), nor
 
 export function createFigure(kit) {
   const own = { place: { value: new T.Matrix4() }, key: { value: V(0, .6, .8) }, to: { value: V(0, 0, 1) }, wrist: { value: .765 }, map: { value: null } }; for (const n of ['k', 'lit', 'glow', 'sky', 'time', 'near_']) own[n] = { value: 0 };
-  let coarse = null, slim = null, fine = null, plain = null, body = null, arms = null, rays = null, dome = null, asked = null, dead = false, a = 0, p = 0; const list = [], q = new T.Quaternion(), Y = V(0, 1, 0), v = V(), s = V();
+  let coarse = null, slim = null, fine = null, plain = null, body = null, arms = null, rays = null, close = null, dome = null, asked = null, dead = false, a = 0, p = 0; const list = [], q = new T.Quaternion(), Y = V(0, 1, 0), v = V(), s = V();
   const put = (m, order) => { m.name = 'spell-palms'; m.frustumCulled = false; m.renderOrder = order; m.visible = false; m.userData.first = true; m.matrixAutoUpdate = false; kit.scene.add(m); list.push(m); return m; };
   const paint = (fragmentShader, defines, more = {}) => new T.ShaderMaterial({ uniforms: own, defines, vertexShader, fragmentShader, side: T.DoubleSide, depthWrite: true, ...blend, ...more });
   const many = (geo, mat, order) => { const g = geo.clone(), m = new T.InstancedMesh(g, mat, MOST); g.setAttribute('more', new T.InstancedBufferAttribute(new Float32Array(MOST * 3), 3).setUsage(T.DynamicDrawUsage)); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.count = 0; return put(m, order); };
   const lay = (mesh, i, M, x, y, z) => { mesh.setMatrixAt(i, M); mesh.geometry.attributes.more.setXYZ(i, x, y, z); };
   const send = (mesh, n) => { mesh.count = n; mesh.visible = n > 0; if (!n) return; for (const [t, k] of [[mesh.instanceMatrix, 16], [mesh.geometry.attributes.more, 3]]) { t.clearUpdateRanges(); t.addUpdateRange(0, n * k); t.needsUpdate = true; } };
+  // the nearest hands of light go into a drawing of their own, the last ones of the rest take their places
+  const far = new Float32Array(MOST), order = [], one = new T.Matrix4(), nearest = () => {
+    const I = rays.instanceMatrix.array, A = rays.geometry.attributes.more.array, E = kit.camera.position; order.length = 0; for (let i = 0; i < p; i++) { far[i] = v.set(I[i * 16 + 12], I[i * 16 + 13], I[i * 16 + 14]).distanceTo(E); order.push(i); }
+    order.sort((x, y) => far[x] - far[y]).length = NEAREST; order.sort((x, y) => y - x); order.forEach((i, k) => { lay(close, k, one.fromArray(I, i * 16), A[i * 3], A[i * 3 + 1], A[i * 3 + 2]); const l = p - 1 - k; if (i !== l) { I.copyWithin(i * 16, l * 16, l * 16 + 16); A.copyWithin(i * 3, l * 3, l * 3 + 3); } }); return NEAREST;
+  };
   const G = { chest: V(0, .55, -.10), near: 8, get wrist() { return own.wrist.value; }, get ready() { return !!body; }, get meshes() { return list; }, get counts() { return [a, p]; },
     load() { return asked ||= Promise.all([import('../echo/beasts.js'), ...PACKS.map(u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }))]).then(async ([{ readPack }, ...packs]) => {
       const [figure, limb] = packs.map(b => readPack(new Uint8Array(b))[1]), picture = await createImageBitmap(new Blob([figure.web], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); if (dead) return picture.close(); // both packs hold the same picture
       const map = own.map.value = new T.Texture(picture); map.flipY = false; map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true; const [near, far] = shapes(figure.geo), [hand, light_] = shapes(limb.geo);
       dome = put(new T.Mesh(new T.SphereGeometry(1, 24, 14), new T.ShaderMaterial({ uniforms: own, vertexShader: skyVertex, fragmentShader: skyFragment, side: T.BackSide, depthWrite: false, ...blend })), 4);
-      arms = many(kit.low ? light_ : hand, paint(gold, { ARM: 1 }), 5); fine = near; plain = kit.low ? far : near; body = put(new T.Mesh(fine, paint(gold, {})), 5); rays = many(kit.low ? light_ : hand, paint(light, { ARM: 1, LIGHT: 1 }, { depthWrite: false }), 6); coarse = slim = rays.geometry; if (kit.low) { slim = hand.clone(); slim.setAttribute('more', coarse.attributes.more); } // in the long film the hands of light come close: there with their real fingers
+      arms = many(kit.low ? light_ : hand, paint(gold, { ARM: 1 }), 5); fine = near; plain = kit.low ? far : near; body = put(new T.Mesh(fine, paint(gold, {})), 5); rays = many(kit.low ? light_ : hand, paint(light, { ARM: 1, LIGHT: 1 }, { depthWrite: false }), 6); coarse = slim = rays.geometry; if (kit.low) { slim = hand.clone(); slim.setAttribute('more', coarse.attributes.more); close = many(hand, rays.material, 6); } // in the long film the hands of light come close: there with their real fingers
     }).catch(e => { asked = null; if (!dead) console.warn('the golden figure did not come', e?.message || e); }); },
     show(o) { a = p = 0; if (body) { body.geometry = o.plain ? plain : fine; rays.geometry = o.slim ? slim : coarse; } G.x = o.x; G.y = o.y; G.z = o.z; G.yaw = o.yaw; G.size = o.size; own.place.value.compose(v.set(o.x, o.y, o.z), q.setFromAxisAngle(Y, o.yaw), s.setScalar(o.size)); own.k.value = o.k; own.lit.value = o.lit; own.sky.value = o.sky; own.glow.value = o.glow; own.time.value = o.time || 0; own.near_.value = G.near;
       own.key.value.set(-.35, .75, .8).applyQuaternion(q).normalize(); own.to.value.copy(v).setY(o.y + o.size * .72).sub(kit.camera.position).normalize(); },
     spot(out, x, y, z) { return out.set(x, y, z).applyMatrix4(own.place.value); }, // a place on the figure, in its heights
     arm(M, bend = 0, k = 1) { if (arms && a < MOST) lay(arms, a++, M, bend, k, 0); }, palm(M, bend = 0, k = 1, heat = 0) { if (rays && p < MOST) lay(rays, p++, M, bend, k, heat); },
-    done() { if (!body) return;  body.visible = own.k.value > .01; dome.visible = own.sky.value > .01; send(arms, own.k.value > .01 ? a : 0); send(rays, p); },
+    done() { if (!body) return;  body.visible = own.k.value > .01; dome.visible = own.sky.value > .01; send(arms, own.k.value > .01 ? a : 0); const n = close && rays.geometry === slim && p > NEAREST ? nearest() : 0; if (n) rays.geometry = coarse; if (close) send(close, n); send(rays, p - n); },
     hide() { for (const m of list) m.visible = false; a = p = 0; },
-    dispose() { dead = true; for (const m of list) { m.removeFromParent(); m.material.dispose(); if (m.isInstancedMesh || m === dome) m.geometry.dispose(); m.dispose?.(); } list.length = 0; fine?.dispose(); plain?.dispose(); coarse?.dispose(); slim?.dispose(); own.map.value?.image?.close?.(); own.map.value?.dispose(); own.map.value = null; body = arms = rays = dome = null; } };
+    dispose() { dead = true; for (const m of list) { m.removeFromParent(); m.material.dispose(); if (m.isInstancedMesh || m === dome) m.geometry.dispose(); m.dispose?.(); } list.length = 0; fine?.dispose(); plain?.dispose(); coarse?.dispose(); slim?.dispose(); own.map.value?.image?.close?.(); own.map.value?.dispose(); own.map.value = null; body = arms = rays = close = dome = null; } };
   return G;
 }
 

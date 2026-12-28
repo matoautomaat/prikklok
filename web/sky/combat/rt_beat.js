@@ -5,7 +5,7 @@
 //   bar       cuts alone fill it slowly, those three fill it fast
 //   half way  once, at half its life, a wild animal changes: wild, tired or sly (MOOD)
 // Nobody has to dodge to win. No clock and no chance of its own: the same calls replay on the server.
-import { HERD3 } from './rt_slagherd.js'; // HIS HERD
+import { HERD3, shelled } from './rt_slagherd.js'; // HIS HERD
 import { Math } from './rt_exact.js';
 import { DT, emit } from './rt_space.js';
 import { KEEN, forceOn } from './rt_keen.js';
@@ -25,6 +25,7 @@ export const armoured = e => { const q = e.cue; return wild(e) && !!e.string && 
 
 // Asked by hit() for every blow. kind: 'answer' | 'open' | 'armour' | ''. k: how hard it lands. bar: how much of its weight counts.
 export function worthNow(F, e, { secondary, answer, combo }, strong, boots) {
+  if (e.summoned && shelled(F, e)) return { kind: 'armour', k: HERD3.shell, bar: ARMOUR.force, plus: 0 }; // HIS HERD
   if (secondary) return { kind: '', k: 1, bar: 1, plus: 0 };
   if (answer && !F.hero.hasty) return { kind: 'answer', k: Math.min(ANSWERED.power, ANSWERED.most / boots), bar: 1, plus: ANSWERED.force };
   if (openNow(e)) return { kind: 'open', k: OPENING.power, bar: OPENING.force, plus: 0 };
@@ -55,14 +56,14 @@ export const SOFTER = { blow: [1, .3, 1.2], most: [.34, .1, .4], life: .8, guard
 export const mostBy = (F, e) => e.life === undefined && MOST[e.boss] ? (e.story ? SOFTER.most[e.phase - 1] : MOST[e.boss]) * F.hero.max : inYard(F, e) ? (plain(e) ? YARD.least : YARD.most) * F.hero.max : Infinity;
 // The small ones of Lantern Deep fight with the same new blows (rt_mountain.js), and take as much of you as they did before.
 const SMALL = { krakel: .55, diepbek: .55, holle: .6 }; // MOUNTAIN
-export const LORDS = { knell: 1.22, ozmarel: .87, vhorrak: .53, vesper: .82 }; // in the open, without the gifts of a run, as hard as the other giants (measured with one and the same clumsy player)
+export const LORDS = { knell: 1.22, ozmarel: .87, vhorrak: .5, vesper: .8 }; // in the open, without the gifts of a run, as hard as the other giants (measured with one and the same clumsy player)
 // The yards of the demon castle, by level: [level, so many times the life of a small one, of a big one, so many times as hard]. Between two of them it goes evenly. Not for who a lord calls.
-export const YARD = { at: [[9, 33, 4, 22], [13, 27, 5, 26], [17, 22, 8, 25], [19, 19, 8, 17], [21, 19, 6, 18], [24, 20, 5.6, 19], [26, 19, 5.5, 18], [28, 19, 5.5, 19], [31, 14, 4.7, 17], [35, 8.5, 4.8, 18], [39, 9, 6.5, 22], [45, 8, 4, 10]], most: .55, plain: .042, called: .19, least: .09 }; // most: one blow of a yard never takes a greater share of your life. plain, called: a normal attack nobody can dodge counts for so much in a yard, and of who a lord calls
+export const YARD = { at: [[9, 30, 4, 9.5], [13, 26, 5, 10], [17, 20, 6, 7.8], [19, 17, 5, 6.5], [21, 18, 5.2, 6.8], [24, 18, 5, 7], [26, 16, 4.5, 6.5], [28, 15, 4.5, 6.2], [31, 13, 4.5, 6.2], [35, 10, 4.8, 7], [39, 9, 6.5, 9], [45, 8, 4, 5]], most: .35, plain: .145, called: .19, least: .09 }; // most: one blow of a yard never takes a greater share of your life, least: a normal one. plain, called: a normal attack nobody can dodge counts for so much in a yard, and of who a lord calls
 export function yardOf(level) {
   const l = YARD.at, n = Math.max(1, l.findIndex(q => level <= q[0])), i = level > l.at(-1)[0] ? l.length - 1 : n, a = l[i - 1], b = l[i], k = Math.max(0, Math.min(1, (level - a[0]) / (b[0] - a[0])));
   return { small: a[1] + (b[1] - a[1]) * k, big: a[2] + (b[2] - a[2]) * k, hard: a[3] + (b[3] - a[3]) * k };
 }
-const plain = e => !!e.blow?.plain; // the blows without a mark (BLOWS in rt_demons.js): nobody can dodge them, so one never takes much
+const plain = e => !!(e.cue || e.blow)?.plain; // the normal attacks: nobody can dodge them, so they never hurt much
 const inYard = (F, e) => e.demon && F.horde?.keep && !F.horde.boss;
 export function weightOf(F, e) {
   if (e.demon) return F.horde?.keep ? theirs(F, e) * (inYard(F, e) ? yardOf(F.horde.level).hard : LORDS[e.species] || 1) * (plain(e) ? (inYard(F, e) ? YARD.plain : YARD.called) : 1) : 1; // WICKS; in the open castle your level counts
