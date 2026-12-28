@@ -1,3 +1,4 @@
+# REPLACED by art/sky/turtle_card.mjs (the picture is now taken from the real turtle); this makes the old orange one.
 # The picture of Bellwater Reach on the map: the turtle of the cloud islands with the split bell tower and its pool on it.
 #   python3 art/sky/bellwater_card.py   -> web/sky/assets/lands/bellwater.webp
 from pathlib import Path
