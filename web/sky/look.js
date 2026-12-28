@@ -735,10 +735,13 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     const end = Math.min(q[3], 1600); for (let i = 0; i < 3; i++) { const l = best[i], v = U.lamps.value[i]; if (l) v.set(l.x, l.y + (l.up ?? 0), l.z, (l.power ?? 1) * (known.get(l) ?? 1) * now.lamp * clamp((1 - Math.sqrt(q[i] / end)) * 6)); else v.w = 0; } // the one that is about to change places with the next is out by then: no light ever jumps
   }
   // the small map of light: seen from above, a metre a dot; colour in the root, and how high the light hangs. Only made again when a lamp goes on or off
-  const heat = new Float32Array(GLOWS * GLOWS * 5), WARM = [1, 0.56, 0.22];
+  const heat = new Float32Array(GLOWS * GLOWS * 5), WARM = [1, 0.56, 0.22]; let painted_ = [];
+  // The peak and the haunted house hand in their lamps three times a second. The same lamps, not a hand's breadth moved and only flickering a little (the near lamps show that by themselves): the map stays
+  const lies = b => { const l = [[b.x, b.y, b.z]]; for (const q of all) { const k = known.get(q) * (q.power ?? 1); if (k >= 0.01) l.push([q.x, q.y, q.z, k, q.r, q.color]); } return l; };
+  const alike = (a, b) => a.length === b.length && a.every((q, i) => { const o = b[i]; return i ? Math.abs(q[0] - o[0]) < 0.15 && Math.abs(q[1] - o[1]) < 0.15 && Math.abs(q[2] - o[2]) < 0.15 && Math.abs(q[3] - o[3]) <= 0.15 * o[3] && q[4] === o[4] && String(q[5]) === String(o[5]) : q.every((v, j) => v === o[j]); });
   function shineMap(dt) {
-    const b = U.glowBox.value; if (!b.z) return; let moved = fresh_; for (const l of all) { const w = l.lit === false ? 0 : 1, k = known.get(l) ?? (fresh_ ? w : 0); if (k !== w) { known.set(l, clamp(k + (w > k ? dt * 1.6 : -dt * 1.6))); moved = true; } else if (!known.has(l)) known.set(l, k); }
-    if (!moved) return; fresh_ = false; heat.fill(0); const n = GLOWS, s = b.z * n;
+    const b = U.glowBox.value; if (!b.z) return; let moved = fresh_, fades = false; for (const l of all) { const w = l.lit === false ? 0 : 1, k = known.get(l) ?? (fresh_ ? w : 0); if (k !== w) { known.set(l, clamp(k + (w > k ? dt * 1.6 : -dt * 1.6))); moved = fades = true; } else if (!known.has(l)) known.set(l, k); }
+    if (!moved) return; fresh_ = false; const list = lies(b); if (!fades && alike(list, painted_)) return; painted_ = list; heat.fill(0); const n = GLOWS, s = b.z * n;
     for (const l of all) { const k = known.get(l) * (l.power ?? 1); if (k < 0.01) continue; const r = l.r ?? 6.5, u = (l.x - b.x) * s - 0.5, v = (l.z - b.y) * s - 0.5, R = r * s, c = l.color || WARM; for (let j = Math.max(0, Math.ceil(v - R)); j <= Math.min(n - 1, v + R); j++) for (let i = Math.max(0, Math.ceil(u - R)); i <= Math.min(n - 1, u + R); i++) { const d = Math.hypot(i - u, j - v) / R; if (d >= 1) continue; const a = (1 - d) ** 2 * k, o = (j * n + i) * 5; heat[o] += a * c[0]; heat[o + 1] += a * c[1]; heat[o + 2] += a * c[2]; const h = a + 0.02; if (h > heat[o + 4]) { heat[o + 4] = h; heat[o + 3] = l.y; } } }
     const t = U.glows.value, o = t.image.data; for (let i = 0; i < n * n; i++) { for (let c = 0; c < 3; c++) o[i * 4 + c] = 255 * Math.sqrt(Math.min(1, heat[i * 5 + c])); o[i * 4 + 3] = clamp((heat[i * 5 + 3] - 1.6 + 40) / 96) * 255; } t.needsUpdate = true;
   }

@@ -24,7 +24,7 @@ const PALMS = [['tree_round', 11, 41, 1.2, 0], ['tree_round', -12, 38, 1.3, 1], 
 
 export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 57 + (.5 - level) / 7919, level }), { C } = K, none = { look: 'none' };
-  Object.assign(C, { seed: WORLD, open: true, live: ['./echo/skerry.js', 'createSkerry'], wishes: 'ground', texts: TEXTS, homes: [], finds: [], stones: [], perches: [], spots: [], wonders: [], trails: [], guards: [], cats: [], treasures: [] });
+  Object.assign(C, { seed: WORLD, open: true, live: ['./echo/skerry.js', 'createSkerry'], texts: TEXTS, homes: [], finds: [], stones: [], perches: [], spots: [], wonders: [], trails: [], guards: [], cats: [], treasures: [] });
   // ---- the ground: one lawn with pools and the bed of the sea in it, three humps of rock on the shore, a few dunes
   const g = K.land({ x: 0, y: 0, z: 0, blobs: widen(lawn(1)), h: 7, ragged: .5, hills: [...POOLS.map(([x, z, r]) => [x, z, r + 3, -.95]), ...SEA.map(([x, z]) => [x, z, 8.4, -1.25]), ...ROCKS.map(q => [q.x, q.z, q.r, HUMP.h]), [-47, 24, 9, 1.3], [16, 42, 8, .9], [52, 12, 10, 1.4], [-52, -4, 10, 1.6]] }); g.area = 'sk_wharf'; dig(g); layBay(K, C, g);
   const at = (x, z) => g.top(x, z); C.ground = at;

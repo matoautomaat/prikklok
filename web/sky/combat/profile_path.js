@@ -4,6 +4,7 @@ import { createRace, newRunner } from '../sim.js';
 import { poseCourse } from '../kit.js';
 import { createCombat } from './rules.js';
 import { combatGround } from './profile_ground.js';
+import { fellBy, fellOf, wellHit } from './rt_shared.js'; // TOGETHER
 import { brink } from './rt_brink.js';
 import { rim } from './rt_rim.js'; // VESPER
 
@@ -23,6 +24,7 @@ export function fightPath(C, setup, player = newRunner('me'), live = null) {
   Object.assign(player, runner, setup.start, { back: 0, calm: 0, trail: 0, nudge: 0, lift: null });
   const F = createCombat({ ...setup, player, ...combatGround(C) });
   const hold = rim(C, F.enemies); hold(player); // VESPER: his court has no way down while he fights
+  const shared = [], struck = new Set(), own = {}; // TOGETHER: who a friend beat and in which step; who your blows reached; who fell by your own hand, and when
   const way = {}, stick = {}, hands = { [player.id]: stick };
   function steer(input, I) {
     I.jump = input.up && !F.hero.hover;
@@ -34,7 +36,10 @@ export function fightPath(C, setup, player = newRunner('me'), live = null) {
   }
   function contact(input) {
     if (player.dead > 0 || !Number.isFinite(player.x + player.y + player.z)) bad('far');
-    if (!F.result) hold(player); const r = F.step(input); if (!F.result) hold(player); return r;
+    const heard = fellOf(input.skill); if (heard >= 0) { if (!setup.friends) bad(); input = { ...input, skill: 0 }; } // only in the open world, with a ticket
+    if (!F.result) hold(player); F.step(input); if (!F.result) hold(player);
+    wellHit(F.events, struck); for (const e of F.events) if (e.type === 'death' && e.to?.id && e.to !== player) own[e.to.id] ??= F.frame;
+    const e = heard >= 0 && fellBy(F, heard); if (e) shared.push({ id: e.id, tick: F.frame }); return F.result;
   }
   function advance(input) {
     steer(input, stick);
@@ -42,5 +47,5 @@ export function fightPath(C, setup, player = newRunner('me'), live = null) {
     W.ev.length = 0;
     return contact(input);
   }
-  return { F, steer, contact, advance };
+  return { friends: !!setup.friends, F, steer, contact, advance, shared, struck, own };
 }

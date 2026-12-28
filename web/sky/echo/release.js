@@ -5,15 +5,18 @@
 //        no answer, a refusal or a late one means: play. Another release: play.html opens itself once more (once per release, whatever the network serves);
 //        inside the staff app NOTHING opens by itself (its page would go too): a line with a button, three seconds to tap it, then you play
 //   await part(o)        after import() of a part that comes while you play: of another release -> false, it stays out, and the line stays until it is tapped
+//        o.file, o.next: which script it was, and those that come after it: [[file, () => import(file)], ...]. While the question runs the next ones come in, so one question answers for a handful
 //   o: { root, zh, calm, store, keep }   calm(): no fight, film, book or somebody in your arms: only then the line is there. keep(): where you stand, written down before it opens again
 import { STAMP } from '../early.js';
 const AT = new URL('../release.txt', import.meta.url).href, KEY = 'sky.release', nap = ms => new Promise(ok => setTimeout(ok, ms)); let now = STAMP;
 export const LATE = 1500, HOLD = 3000, SHOWN = 20000;
 // past every cache: the browser's (no-store) and the one of the server (another address each time)
-export async function same({ get = globalThis.fetch.bind(globalThis) } = {}) {
-  if (now !== STAMP) return false;
-  try { const r = await get(`${AT}?t=${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, { cache: 'no-store' }), s = r.ok ? (await r.text()).trim() : ''; if (/^[0-9a-f]{12}$/.test(s)) now = s; } catch { /* no line: then it is the same */ }
-  return now === STAMP;
+export async function same(o) { await told(o); return now === STAMP; }
+// true: the server gave the name of a release. Nothing, a refusal or no line: false, and then nobody else is let in by it
+async function told({ get = globalThis.fetch.bind(globalThis) } = {}) {
+  if (now !== STAMP) return true;
+  try { const r = await get(`${AT}?t=${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, { cache: 'no-store' }), s = r.ok ? (await r.text()).trim() : ''; if (/^[0-9a-f]{12}$/.test(s)) { now = s; return true; } } catch { /* no line: then it is the same */ }
+  return false;
 }
 // once for every release: both are written down, so old and new in turn do not open it again and again. Nothing can be kept (a private window): never by itself
 function once(shelf) { try { const l = (shelf().getItem(KEY) || '').split(' ').filter(Boolean); if (l.includes(now)) return false; const s = [...new Set([...l, STAMP, now])].slice(-20).join(' '); shelf().setItem(KEY, s); return shelf().getItem(KEY) === s; } catch { return false; } }
@@ -25,8 +28,13 @@ export function gate({ shelf = () => globalThis.sessionStorage, again = reload, 
     open = true; if (r === 'late') seen.then(k => { if (k !== 'same') say({ ...o, again }); }); if (r === 'other') { say({ ...o, again, large: true }); await nap(hold); } return true; };
 }
 // Asked after the script came in, or it proves nothing. Parts that come in together share one question, but only one that was asked after them
-let running = null, next = null; const after = get => { if (!running) return running = Promise.race([same({ get }), nap(LATE).then(() => true)]).finally(() => { running = null; }); return next ||= running.then(() => { next = null; return after(get); }); };
-export async function part({ get, say = line, ...o }) { if (await after(get)) return true; say({ ...o, stay: true }); return false; }
+// came: scripts that came in and were not asked about yet. ours: the server still had our release after they came in, so they are of it
+const AHEAD = 5, sent = new Set(), came = new Set(), ours = new Set();
+const ahead = (next = []) => { for (const [file, bring] of next.filter(q => !ours.has(q[0])).slice(0, AHEAD)) if (!sent.has(file)) { sent.add(file); Promise.resolve().then(bring).then(() => came.add(file), () => sent.delete(file) /* asked for again when it is its turn */); } };
+const ask = async get => { const l = [...came]; if (await told({ get }) && now === STAMP) for (const f of l) { ours.add(f); came.delete(f); } return now === STAMP; };
+let running = null, next = null; const after = get => { if (!running) return running = Promise.race([ask(get), nap(LATE).then(() => true)]).finally(() => { running = null; }); return next ||= running.then(() => { next = null; return after(get); }); };
+export async function part({ get, say = line, file, next: soon, ...o }) {
+  if (file) { sent.add(file); if (!ours.has(file)) came.add(file); } const asks = now === STAMP && ours.has(file) || after(get); ahead(soon); if (await asks) return true; say({ ...o, stay: true }); return false; }
 // What you did is sent first. A win, a find, something you made: that is written down on the phone too and goes again the next time, so two seconds is enough.
 // What the store does not write down (store.loose) gets ten. No line: then waiting does not help
 export async function settled(store, { keep, soon = 2000, long = 10000 } = {}) { keep?.(); const began = Date.now(); while (store?.waiting && !store.offline && Date.now() - began < (store.loose ? long : soon)) await nap(50); }

@@ -1,6 +1,9 @@
 // The sign of who attacks first: a red triangle with an exclamation mark, or a yellow open circle. Never the colour alone. Small above
 // an animal that is near, and next to its name at the top (echo/nametag.js). Nothing in a fight: then its bar hangs there.
 import { Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
+// A mark over something that only breathes or shifts its weight stays where it is: it is put down anew when it is two pixels off (or turned, or grown, by `step`).
+// Every write makes a phone put the whole page together again.
+export const moved = (el, x, y, turn = 0, step = 3) => { if (Math.abs(x - el._x) < 2 && Math.abs(y - el._y) < 2 && Math.abs(turn - el._t) < step) return false; el._x = x; el._y = y; el._t = turn; return true; };
 
 export const NEAR = 14, MOST = 6;
 export const MARK = {
@@ -13,9 +16,6 @@ const ARROW = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17.500 10 4
 export const RIM = .9; // where the arrow stands, as a share of half the picture
 // Where on the edge: x and y in the picture (-1..1), behind you counts as below. -> { x, y, turn } turn in degrees
 export function edgeOf(x, y, behind) { if (behind) { x = -x; y = -Math.abs(y) - .4; } const k = RIM / Math.max(Math.abs(x), Math.abs(y) * 1.25, 1e-3); return { x: x * k, y: y * k, turn: Math.atan2(-y, x) * 57.2958 }; }
-// A mark over something that only breathes or shifts its weight stays where it is: it is put down anew when it is two pixels off (or turned, or grown, by `step`).
-// Every write makes a phone put the whole page together again.
-export const moved = (el, x, y, turn = 0, step = 3) => { if (Math.abs(x - el._x) < 2 && Math.abs(y - el._y) < 2 && Math.abs(turn - el._t) < step) return false; el._x = x; el._y = y; el._t = turn; return true; };
 export const says = (mood, word) => mood === 'red' ? word('attacks', '会攻击') : word('calm', '不主动攻击');
 export function createMoods({ root, w, word, name }) {
   const box = document.createElement('div'), told = document.createElement('p'), pool = [], v = new Vector3(), near = [];

@@ -52,7 +52,7 @@ function* cutting(A, bones, def) { // in steps: one cut, then a breath
   name.chest ??= name.spine ?? name.head ?? name.hips; // a small animal on two legs has no chest of its own (porsela)
   const P = Array.from(A.P), N = Array.from(A.N, x => x / 127), UV = Array.from(A.UV), M = Array.from(A.M), J = Array.from(A.J), W = Array.from(A.W, x => x / 255); let I = Array.from(A.I); let lo = 1e9, hi = -1e9; for (let i = 1; i < P.length; i += 3) { lo = min(lo, P[i]); hi = max(hi, P[i]); } const tall = hi - lo;
   // points in one place are one point: that is how a line of the cut finds its way round
-  const at = new Map(), weld = []; for (let i = 0; i < n0; i++) { const k = `${Math.round(P[i * 3] * 2e3)},${Math.round(P[i * 3 + 1] * 2e3)},${Math.round(P[i * 3 + 2] * 2e3)}`; let w = at.get(k); if (w === undefined) at.set(k, w = at.size); weld.push(w); } let welds = at.size;
+  const at = new Map(), weld = []; for (let i = 0; i < n0; i++) { const k = `${Math.round(P[i * 3] * 2e3)},${Math.round(P[i * 3 + 1] * 2e3)},${Math.round(P[i * 3 + 2] * 2e3)}`; let w = at.get(k); if (w === undefined) at.set(k, w = at.size); weld.push(w); } let welds = at.size; yield;
   const up = Array.from({ length: welds }, (_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }; for (let i = 0; i < I.length; i += 3) { const a = root(weld[I[i]]); up[root(weld[I[i + 1]])] = a; up[root(weld[I[i + 2]])] = a; }
   yield; let part = []; for (let i = 0; i < I.length; i += 3) part.push(root(weld[I[i]])); // of which loose shell a triangle is
   const roots = def.cut.map(([, ...r]) => r.map(q => name[q])).map(r => r.filter(q => q !== undefined)), G = roots.length, own = bones.map((_, i) => { let best = -1, deep = -1; roots.forEach((r, g) => { for (const q of r) if (under(i, q)) { let d = 0; for (let j = q; j >= 0; j = bones[j][1]) d++; if (d > deep) { deep = d; best = g; } } }); return best; });
@@ -120,7 +120,7 @@ function* cutting(A, bones, def) { // in steps: one cut, then a breath
   // every piece its own points, so that nothing stretches between two of them
   const kinds = [...def.cut.map(c => c[0]), 'front', 'back'], O = { P: [], N: [], UV: [], M: [], J: [], W: [], C: [], piece: [], I: [] }, flesh = [], pieces = kinds.map(kind => ({ kind, tris: 0 })), map = kinds.map(() => new Map());
   const near = (v, p) => { let best = 0, which = 0; for (const s of seams) { if (s.none || (s.yes !== p && !(p >= G) && !(s.id !== G && kinds[p] === 'tail'))) continue; const reach = clamp(s.r * .5, tall * .03, tall * .075); for (let i = 0; i < s.pts.length; i += 1 + (s.pts.length >> 6)) { const q = s.pts[i], d = 1 - hypot(q[0] - P[v * 3], q[1] - P[v * 3 + 1], q[2] - P[v * 3 + 2]) / reach; if (d > best) { best = d; which = s.id; } } } return [best, which]; };
-  for (let t = 0; t < label.length; t++) { const p = label[t], v = [I[t * 3], I[t * 3 + 1], I[t * 3 + 2]], meat = v.every(i => M[i * 4 + 3] > 250); if (!(t & 4095)) yield; if (weld[v[0]] === weld[v[1]] || weld[v[1]] === weld[v[2]] || weld[v[0]] === weld[v[2]]) continue; pieces[p].tris++; const l = meat ? flesh : O.I;
+  for (let t = 0; t < label.length; t++) { const p = label[t], v = [I[t * 3], I[t * 3 + 1], I[t * 3 + 2]], meat = v.every(i => M[i * 4 + 3] > 250); if (!(t & 511)) yield; if (weld[v[0]] === weld[v[1]] || weld[v[1]] === weld[v[2]] || weld[v[0]] === weld[v[2]]) continue; pieces[p].tris++; const l = meat ? flesh : O.I;
     for (const i of v) { let o = map[p].get(i); if (o === undefined) { map[p].set(i, o = O.piece.length); O.piece.push(p); for (const [k, s, a] of [['P', 3, P], ['N', 3, N], ['UV', 2, UV], ['M', 4, M], ['J', 4, J], ['W', 4, W]]) for (let q = 0; q < s; q++) O[k].push(a[i * s + q]); O.C.push(...(meat ? [1, UV[i * 2]] : near(i, p))); } l.push(o); } }
   O.skin = O.I.length; for (const i of flesh) O.I.push(i);
   // which piece hangs on which: along the bones; and where its seam is, also for one that was never one skin with the rest (a claw in a socket)
@@ -144,7 +144,7 @@ function* shaping(form) {
 }
 export const shapeOfPieces = form => { if (kept.has(form)) return kept.get(form); const g = shaping(form); for (;;) { const r = g.next(); if (r.done) return r.value; } };
 // Ahead of time (while the giant is still fighting), a little at a time, so that the film begins without a hitch. B: the creature (echo/beasts.js)
-export function preparePieces(B, ms = 5) { const form = B?.body?.form; if (!form || kept.has(form)) return Promise.resolve(); return new Promise(ok => { const g = shaping(form), go = () => { const t = performance.now(); while (performance.now() - t < ms) { if (kept.has(form) || g.next().done) return ok(); } setTimeout(go, 30); }; go(); }); }
+export function preparePieces(B, ms = 5) { const form = B?.body?.form; if (!form || kept.has(form)) return Promise.resolve(); return new Promise(ok => { const g = shaping(form), go = () => { const t = performance.now(); while (performance.now() - t < ms) { if (kept.has(form) || g.next().done) return ok(); } setTimeout(go, 30); }; setTimeout(go); /* not in the first picture of the film */ }); }
 
 // ------------------------------------------------------------------ how it is drawn
 const FLESH = `
@@ -207,6 +207,11 @@ function field(g, m, L, n, order) { // a fixed number of places, filled round an
 // ------------------------------------------------------------------ what a film uses
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), STEP = 1 / 120, WAYS = []; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) if (x || y || z) WAYS.push(V(x, y, z).normalize());
 const RED = [0x5a0508, 0x3c0204, 0x780a0c].map(c => new T.Color(c)), MIST = new T.Color(0x4a0508), DUST = new T.Color(0x9a8d78);
+// The same paint before the film, for its stand-ins (finale_spare.js). Only the names of what a corner carries count: the cut itself takes 3 MB and steps of many milliseconds, so that waits for the film
+export function piecePaints(B) {
+  const l = [poolsOf, dropsOf, shardsOf].map(f => f(1).o); if (!B?.body?.mat || !B.body.form) return l; const g = new T.BufferGeometry(), F = { position: 3, normal: 3, uv: 2, skinWeight: 4, mat: 4, skinIndex: 4, cut: 4 }; for (const k in F) g.setAttribute(k, new T.BufferAttribute(new Float32Array(F[k] * 3), F[k]));
+  const m = new T.SkinnedMesh(g, skinOf(B.body, { value: new Float32Array(8) }, 1)); m.receiveShadow = true; return [m, ...l];
+}
 export function createPieces(S, { seed = 7, light = 1 } = {}) {
   const e = S.foe.e, B = S.pieceBody?.() || S.kit.beast?.(e), scene = S.w.scene, low = S.w.tier === 'low' || S.low, R = dice(seed), u = max(.6, S.foe.tall / 6), form = B?.body?.form, def = form && SPLIT[form.id], hard = def?.hard?.map(c => new T.Color(c));
   const on = {}, none = { list: [], on, whole: true }; const drops = dropsOf(low ? 420 : 760), pools = poolsOf(low ? 150 : 260), shards = shardsOf(low ? 44 : 90), all = [pools, drops, shards], BIG = low ? 22 : 34; for (const f of all) { f.m.uniforms.lum.value = light; scene.add(f.o); }
