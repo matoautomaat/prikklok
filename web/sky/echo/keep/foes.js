@@ -31,7 +31,7 @@ export function createFoes(X, ground = () => true) { // ground: does the castle 
         age += dt; sprites.start(age); flats.start(age);
         if (!F) { calm.enemies.length = 0; for (const q of X.parts?.wild?.list.values() || []) if (q.wild.demon && q.B && q.fade > .3) calm.enemies.push(q.lit ||= { id: q.wild.id, species: q.wild.species, hp: 1, o: q });
           for (const S of X.parts?.friends?.foes.all.values() || []) for (const q of S.L) if (q.B?.body && !q.dead && q.fade > .3 && BY_ID[q.f.species]?.demon) calm.enemies.push(q.lit ||= { id: q.id, species: q.f.species, hp: 1, o: q }); /* those of a friend burn too */ }
-        if (F || calm.enemies.length) view.draw(F || calm, dt, how); sprites.finish(); flats.finish();
+        view.draw(F || (calm.enemies.length ? calm : null), dt, how); /* null too: else the heartbeat of the last fight stays as loud as it was */ sprites.finish(); flats.finish();
       } };
     } };
   }
