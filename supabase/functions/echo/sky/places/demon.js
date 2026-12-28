@@ -21,49 +21,75 @@ export function demonCastle(K, { C, top }) {
   const parts = [], way = [], side = [], rings = [], D = C.demon = { parts, way, side, rings, LAKE, KEEP, COURTS, YARDS, LAVA };
   const none = { look: 'none', demon: 1 }, wave = (t, sec, ph = 0) => sin((t / sec + ph) * TAU);
   // what: how the picture draws it. firm: the lava brings you back to it
-  const box = (what, u, v, y, hu, hv, o = {}) => { const q = at(u, v), s = K.box(q.x, y, q.z, hu, hv, { ...none, h: 1.6, ...o }); s.firm = !s.move && !s.conv; parts.push({ what, s }); return s; };
-  const disc = (what, u, v, y, r, o = {}) => { const q = at(u, v), s = K.cyl(q.x, y, q.z, r, { ...none, h: 1.4, ...o }); s.firm = !s.move; parts.push({ what, s }); return s; };
+  const firm = s => !s.move && !s.conv && !s.blink && !s.crumble && !s.swivel && !s.spin;
+  const box = (what, u, v, y, hu, hv, o = {}) => { const q = at(u, v), s = K.box(q.x, y, q.z, hu, hv, { ...none, h: 1.6, ...o }); s.firm = firm(s); parts.push({ what, s }); return s; };
+  const disc = (what, u, v, y, r, o = {}) => { const q = at(u, v), s = K.cyl(q.x, y, q.z, r, { ...none, h: 1.4, ...o }); s.firm = firm(s); parts.push({ what, s }); return s; };
+  const B = (what, x, z, y, hx, hz, o) => box(what, X0 - x, z - Z0, y, hx, hz, o), O = (what, x, z, y, r, o) => disc(what, X0 - x, z - Z0, y, r, o); // the same, by the numbers of the map (docs/castle/COURSE.md)
+  const crust = { crumble: { hold: 1.3, back: 2.6 } }, coal = (phase, on = 3.6, period = 4.8) => ({ blink: { period, on, phase } }); // a crust breaks a while after your foot; a coal cools down on a beat
+  const spots = (...l) => l, turning = (rest, turn, part, ph = 0) => { const T = rest + turn; return { turns: true, swivel: t => { const u = (t + ph) / T, n = floor(u), k = (u - n) * T; return (n + smooth(min(1, max(0, (k - rest) / turn)))) * part; }, tell: t => { const u = (t + ph) / T, k = (u - floor(u)) * T; return k > rest ? .35 : max(0, 1 - (rest - k) / .9); } }; }; // it rests, its seams light up for the last .9 s, and then it turns
+  const hammers = D.hammers = [], hammer = (x, y, z, sec, ph) => { const h = K.haz({ kind: 'swing', look: 'dk_hammer', own: true, x, y: y + 7.95, z, L: 7, r: .8, half: 0, force: 7, ang: t => .95 * sin((t / sec + ph) * TAU) }); hammers.push(h); return h; }; // it only pushes
   const go = (s, part, o = {}) => { way.push({ s, part, ...o }); return s; };
   const yard = (id, part, o) => { const q = YARDS.find(y => y.id === id); return go(box('yard', X0 - q.x, q.z - Z0, q.y, q.half, q.half, { h: 2 }), part, o); }, court = (q, part) => go(box('court', X0 - q.x, q.z - Z0, q.y, q.half + RIM, q.half + RIM, { h: 2.4 }), part);
 
+  // The road climbs and comes down between the courts: over dc2, over dc8, over the grate before the keep; no step is higher than 1.3.
   // ---- 1  the gate and the causeway: broad slabs, one easy jump each
   const y0 = 2.7, pier = box('pier', -3.25, 0, y0, 11.75, 5, { h: 4 }); D.pier = pier; D.gate = { x: at(5.4, 0).x, y: y0, z: Z0 }; // from the hill, over the rim of the shell, between two plates
   for (const v of [-1, 1]) K.box(D.gate.x, y0 + 11, Z0 + v * 4, 1.5, 1.5, { ...none, h: 11, wall: true }); // the towers of the gate
   box('step', -15.5, 0, y0 - .36, .6, 3.4, { h: 2 }); D.foot = { x: at(-19, 0).x, z: Z0 };
   go(pier, '1 causeway', { stroll: true, aim: [at(0, 0).x, Z0] });
-  go(box('slab', 13.2, 0, .8, 2.6, 3.4), '1 causeway'); yard('dc1', '1 causeway'); yard('dc2', '1 causeway');
+  go(box('slab', 13.2, 0, .8, 2.6, 3.4), '1 causeway'); yard('dc1', '1 causeway');
+  go(O('stair', -80.4, -16.9, -.5, 2), '1 causeway'); go(O('dial', -82.5, -24.3, .3, 3, { spin: TAU / 24 }), '1 causeway'); go(O('stair', -84.8, -30.6, 1.2, 1.9), '1 causeway'); yard('dc2', '1 causeway'); // the first thing that turns: a broad round stone that carries you round
+  const sink = (ph, k = .55) => ({ move: (t, o) => { o.y -= k * (1 - wave(t, 10, ph)); } });
+  go(O('sink', -101.6, -33, 1.1, 1.9, sink(.1, .3)), '1 causeway'); go(O('sink', -107, -29.4, -.2, 1.9, sink(.5, .3)), '1 causeway'); go(O('stair', -111, -24.4, -1.7, 1.9), '1 causeway');
   // ---- 2  the lava court: the first of the four
   court(COURT, '2 court');
-  // ---- 3  a walk without rails, stones that sink slowly, a log that rolls and a belt that carries you
-  const spot = (u, v) => [at(u, v).x, at(u, v).z], w1 = box('walk', 71.5, -5, -3, 5.1, 1.3), w2 = box('walk', 75.3, -9.1, -3, 1.3, 5.2), w3 = box('walk', 79.3, -13, -3, 5, 1.3);
-  go(w1, '3 crossing', { stroll: true, aim: spot(63, -5) }); go(w1, '3 crossing', { stroll: true, aim: spot(75.3, -5) }); go(w2, '3 crossing', { stroll: true, aim: spot(75.3, -13) }); yard('dc3', '3 crossing', { stroll: true, aim: spot(88.3, -13) });
-  for (let i = 0; i < 3; i++) go(disc('sink', 88.3, -20.8 - 5.6 * i, -2.8, 1.75, { move: (t, o) => { o.y -= .55 * (1 - wave(t, 10, i * .3)); } }), '3 crossing');
-  yard('dc4', '3 crossing'); go(box('log', 99.9, -40.85, -2.7, 4.6, .8, { h: 1.6, conv: [0, .7] }), '3 crossing'); go(box('belt', 110.4, -40.85, -2.5, 4, 1.8, { h: .8, conv: [-1.8, 0] }), '3 crossing');
-  // ---- 4  the cinder halls: the second
+  // ---- 3  over the crossing: a beam to a yard, a beam under the first hammer, the first coal, crusts, stones that sink
+  go(way.at(-1).s, '3 crossing', { stroll: true, aim: spots(-122.6, -2) }); go(B('walk', -126.7, -2, -3, 2.3, 1.2), '3 crossing', { stroll: true, aim: spots(-126.7, -2) }); yard('dc7', '3 crossing', { stroll: true, aim: spots(-131, -2) });
+  go(B('walk', -134, -12, -3, 1.25, 5), '3 crossing', { stroll: true, aim: spots(-134, -8.2) }); hammer(-134, -3, -13, 4.4, 0); go(way.at(-1).s, '3 crossing', { stroll: true, timed: true, aim: spots(-134, -16) });
+  go(B('slab', -134, -21, -2, 2, 2), '3 crossing'); go(B('coal', -138.7, -21, -1, 1.6, 1.6, { h: .7, ...coal(0) }), '3 crossing'); yard('dc3', '3 crossing');
+  go(O('sink', -144.4, -28.8, .9, 1.75, sink(0, .4)), '3 crossing'); go(O('crust', -138.6, -32.4, 1.8, 1.7, { h: .6, ...crust }), '3 crossing'); yard('dc8', '3 crossing');
+  go(O('crust', -130, -46.7, 1.9, 1.75, { h: .6, ...crust }), '3 crossing'); go(O('sink', -135.8, -50, .8, 1.75, sink(.6, .4)), '3 crossing'); yard('dc4', '3 crossing');
+  // ---- 4  the turning bridge: a wheel of four arms on a pillar. It rests 3.2 s with an arm at every bank, its seams light up, and it goes a quarter further in 2.8 s, you too if you stand on it.
+  //         To the west Ozmarel, to the north a yard, to the south a landing where a harder short way from dc3 arrives
+  const W = D.wheel = { x: -162.85, y: 0, z: -48.85, r: 9, w: 1.7 }, land = (x, z, y, hx, hz, yaw) => { const s = B('landing', x, z, y, hx, hz, { h: 1.2 }); s.look2 = yaw; return s; }, turn4 = turning(3.2, 2.8, PI / 2);
+  const east = land(W.x + 10.34, W.z, W.y - .2, 1.2, 2.2, -PI / 2), west = land(W.x - 10.35, W.z, W.y + .2, 1.2, 2.2, PI / 2); W.arms = [0, 1].map(i => B('arm', W.x, W.z, W.y, W.r, W.w, { h: .7, yaw: i * PI / 2, ...turn4 })); W.hub = O('hub', W.x, W.z, W.y + .1, 2.5, { h: .5 });
+  go(east, '4 turning bridge', { stroll: true, aim: spots(W.x + 10.2, W.z) }); go(W.hub, '4 turning bridge', { stroll: true, timed: true, aim: spots(W.x, W.z) }); go(west, '4 turning bridge', { stroll: true, timed: true, aim: spots(W.x - 10.2, W.z) });
+  const s0 = [{ s: W.arms, stroll: true, timed: true, aim: spots(W.x, W.z - 8) }], dc9 = yard('dc9', 'aside'); way.pop(); s0.push({ s: dc9, stroll: true, timed: true, aim: spots(W.x, W.z - 12) }); side.push({ name: 'the yard behind the turning bridge', from: [W.x, W.y + .3, W.z], way: s0 });
+  const south = B('landing', W.x, -37.35, W.y, 2.6, 2.2, { h: 1.2 }); south.look2 = PI; side.push({ name: 'the short way over the coals', from: [-148.6, 0, -23.4], way: [{ s: B('coal', -153.4, -26.6, 0, 1.45, 1.45, { h: .7, ...coal(0, 2.8, 4.8) }) }, { s: B('coal', -157.6, -31.6, .1, 1.45, 1.45, { h: .7, ...coal(-1.2, 2.8, 4.8) }) }, { s: south }, { s: W.hub, stroll: true, timed: true, aim: spots(W.x, W.z) }] });
   court(CINDER, '4 cinder halls');
-  // ---- 5  two stones that glide between their sides, a round grate, and the door of the keep
-  const ku = X0 - KEEP.x, kv = KEEP.z - Z0; go(disc('glide', ku, kv - 37.6, -1.8, 1.95, { move: (t, o) => { o.z += 2.2 * wave(t, 10); } }), '5 to the keep'); go(disc('grate', ku, kv - 28.8, -1.6, 3, { h: .5 }), '5 to the keep');
-  go(disc('glide', ku, kv - 22, -1.4, 1.95, { move: (t, o) => { o.z += 1.4 * wave(t, 10, .5); } }), '5 to the keep');
+  // ---- 5  a stone that glides, a drum that rolls between its bearings, a yard, a belt that runs against you, a round grate, and the door of the keep
+  const ku = X0 - KEEP.x, kv = KEEP.z - Z0; go(O('glide', -186.8, -32.7, -.9, 1.95, { move: (t, o) => { o.x += 2.2 * wave(t, 10); } }), '5 to the keep');
+  go(B('slab', -187.6, -27.4, .2, 1.5, 1.6), '5 to the keep'); go(B('log', -193.4, -27.4, .2, 4.1, .8, { h: 1.6, conv: [0, .7] }), '5 to the keep', { stroll: true, aim: spots(-196.4, -27.4) }); yard('dc10', '5 to the keep', { stroll: true, aim: spots(-200, -27.4) });
+  go(B('belt', -193.2, -20, 1, 4, 1.8, { h: .8, conv: [-1.8, 0] }), '5 to the keep'); go(O('grate', -185.8, -17.2, 1.6, 2, { h: .5 }), '5 to the keep');
   const sill = box('slab', ku, kv - 15.4, KEEP.floor, 2.6, 2, { h: 2 }), hall = disc('hall', ku, kv, KEEP.floor, KEEP.r + .4, { h: 3 }); go([sill, hall], '5 to the keep');
   // ---- 6  inside: ledges along the wall, a rope across or the long way round, warm air that lifts you, and out by a door high up
   const ring = (a, r) => ({ u: X0 - KEEP.x - r * sin(rad(a)), v: KEEP.z + r * cos(rad(a)) - Z0 }), ledge = (a, y, r = 1.75, R = 11.6, o = {}) => { const q = ring(a, R), s = disc('ledge', q.u, q.v, y, r, { h: .7, ...o }); s.turn = rad(a); return s; };
   const N = 24, step = TAU / N; D.walls = []; for (let i = 0; i < N; i++) { const a = i * step, R = KEEP.r + .6, x = KEEP.x + R * sin(a), z = KEEP.z + R * cos(a), wall = (yTop, h) => D.walls.push(K.box(x, yTop, z, 2.02, .6, { ...none, h, yaw: a, turns: true, wall: true }));
     if (i === 12) wall(28.7, 28.7 - 4.2); else if (i === 0) { wall(KEEP.sill, KEEP.sill + 3); wall(28.7, 2.6); } else wall(28.7, 32); }
-  [150, 121, 92, 63, 34].forEach((a, i) => go(ledge(a, .3 + 1.3 * i), '6 keep, below', i ? {} : { off: true })); const A = go(ledge(0, 6.8, 2.6, 11.2), '6 keep, below');
-  [-34, -63, -92, -121, -150].forEach((a, i) => go(ledge(a, 7.2 + .32 * i, 1.8, 11.4, { move: (t, o) => { o.y += .35 * wave(t, 8, i * .3); const k = .5 * wave(t, 12, i * .37); o.x += k * cos(rad(a)); o.z -= k * sin(rad(a)); } }), '6 keep, round')); const B = go(ledge(180, 8.9, 2.6, 11.2), '6 keep, round');
-  const V = K.vine(KEEP.x, 21, KEEP.z, 12.4, { amp: .5, w: TAU / 6, look: 'rope' }); V.grab = 1.9; V.wide = 1.9; V.face = { x: B.x, z: B.z }; D.rope = V; side.push({ name: 'over the rope', from: [A.x, A.y, A.z], way: [{ s: V, vine: true }, { s: B }] });
-  const l = ring(218, 8.2), L = at(l.u, l.v); D.lift = K.lift(L.x, L.z, 1.5, 4, 20.7, { v: 9, look: 'none', hover: true }); go(D.lift, '6 keep, up', { lift: true }); go(ledge(250, 20, 2.4, 11.2), '6 keep, up', { deep: 14 });
-  go(ledge(284, 20.8, 1.8), '6 keep, up'); go(ledge(317, 21.4, 1.8), '6 keep, up'); const out = ledge(0, KEEP.sill, 2.9, 11.4); go(out, '6 keep, up');
+  const named = (what, s) => { parts.at(-1).what = what; return s; }, cr = (a, y) => named('crust', ledge(a, y, 1.75, 11.6, crust)), co = (a, y, ph, on, period) => named('coalr', ledge(a, y, 1.75, 11.6, coal(ph, on, period)));
+  go(ledge(150, .3), '6 keep, below', { off: true }); go(ledge(121, 1.6), '6 keep, below'); go(co(92, 2.9, 0), '6 keep, below'); go(ledge(63, 4.2), '6 keep, below'); go(cr(34, 5.5), '6 keep, below'); const A = go(ledge(0, 6.8, 2.6, 11.2), '6 keep, below');
+  [-34, -63, -92, -121, -150].forEach((a, i) => go(ledge(a, 7.2 + .32 * i, 1.8, 11.4, { move: (t, o) => { o.y += .35 * wave(t, 8, i * .3); const k = .5 * wave(t, 12, i * .37); o.x += k * cos(rad(a)); o.z -= k * sin(rad(a)); } }), '6 keep, round')); const BB = go(ledge(180, 8.9, 2.6, 11.2), '6 keep, round');
+  const V = K.vine(KEEP.x, 21, KEEP.z, 12.4, { amp: .5, w: TAU / 6, look: 'rope' }); V.grab = 1.9; V.wide = 1.9; V.face = { x: BB.x, z: BB.z }; D.rope = V; side.push({ name: 'over the rope', from: [A.x, A.y, A.z], way: [{ s: V, vine: true }, { s: BB }] });
+  const l = ring(218, 8.2), L = at(l.u, l.v); D.lift = K.lift(L.x, L.z, 1.5, 4, 14.8, { v: 9, look: 'none', hover: true }); go(D.lift, '6 keep, up', { lift: true }); yard('dc11', '6 keep, up', { deep: 14 }); // a strong one on a slab half way up
+  const bob = ph => ({ move: (t, o) => { o.y += .4 * wave(t, 8, ph); } }), up = '6 keep, top'; // and once round again, on the wall: firm, moving, firm, two coals, firm, two crusts, and so on
+  go(ledge(316, 14, 1.5), up); go(ledge(344, 14.9, 1.8, 11.4, bob(0)), up); go(ledge(12, 15.8, 1.5), up); go(co(40, 16.5, 0, 3.1, 4.4), up); go(co(68, 17.2, -.6, 3.1, 4.4), up); go(ledge(96, 17.8, 1.5), up); go(cr(124, 18.3), up); go(cr(152, 18.8), up);
+  go(ledge(180, 19.2, 1.5), up); go(ledge(210, 19.6, 1.8, 11.4, { move: (t, o) => { const a = rad(210), k = .8 * wave(t, 9); o.x += k * cos(a); o.z -= k * sin(a); } }), up); go(ledge(240, 20, 1.5), up); go(co(266, 20.6, 0, 3.1, 4.4), up); go(ledge(292, 21, 1.5), up); go(cr(320, 21.5), up); const out = ledge(0, KEEP.sill, 2.9, 11.4); go(out, '6 keep, up');
   // ---- 7  over a bridge to the gallery that hangs on chains: the third
-  go(box('walk', ku, kv + 17.4, KEEP.sill, 1.5, 3.6, { h: .8 }), '7 gallery', { stroll: true, aim: [KEEP.x, KEEP.z + 19] }); court(GALLERY, '7 gallery');
-  // ---- 8  a broken stair up the outside, on the side of the gate, to the throne on the roof
-  [[16.4, 23.6], [20.4, 19.2], [21.8, 13.4], [22, 7.4], [21.8, 1.5], [17.2, -2.2]].forEach(([x, z], i) => go(disc('stair', ku - x, kv + z, 23.3 + 1.28 * i, 1.8, { h: 1.2 }), '8 stair'));
-  Object.assign(K.cyl(KEEP.x, KEEP.roof - .05, KEEP.z, KEEP.out + 1.2, { ...none, h: 2 }), { gone: true, lens: true }); // only for the lens: the rim of the roof as it is drawn. With you on the gallery, close to the keep, the lens looked over the wall (28.7) right into this rim, and you saw neither yourself nor Vhorrak
-  court(THRONE, '8 stair'); D.throne = { x: THRONE.x - 13.6, y: THRONE.y, z: THRONE.z }; box('throne', ku + 14, kv, THRONE.y, 1.8, 2.4, { h: 1.2 });
+  hammer(KEEP.x, KEEP.sill, KEEP.z + 16, 4.4, .2); hammer(KEEP.x, KEEP.sill, KEEP.z + 18.6, 4.4, .45); go(box('walk', ku, kv + 17.4, KEEP.sill, 1.5, 3.6, { h: .8 }), '7 gallery', { stroll: true, timed: true, aim: [KEEP.x, KEEP.z + 19.6] }); court(GALLERY, '7 gallery');
+  // ---- 8  the last road, on the side of the gate: all of it together. A bar that never stops turning, coals, a yard high over the lava, a jet of hot air in bursts, and a bridge that swings to the roof
+  const T8 = '8 last road'; go(O('stair', -170.9, 36.5, 22.6, 1.5, { h: 1.2 }), T8); go(B('bar', -163.4, 36.5, 23.2, 4.7, 1.25, { h: .7, turns: true, spin: TAU / 26 }), T8, { timed: true }); go(O('stair', -155.6, 36.5, 23.8, 1.6, { h: 1.2 }), T8);
+  go(B('coal', -156.4, 31.4, 24.2, 1.7, 1.7, { h: .7, ...coal(0, 3.1, 4.4) }), T8); go(B('coal', -159.4, 27.4, 24.7, 1.7, 1.7, { h: .7, ...coal(-.6, 3.1, 4.4) }), T8); yard('dc12', T8);
+  go(O('stair', -163, 10.4, 26.2, 1.5, { h: 1.2 }), T8); D.jet = K.lift(-163, 5, 1.5, 24.6, 30.6, { v: 9, period: 4.4, on: 2.6, look: 'none', hover: true }); go(D.jet, T8, { lift: true, timed: true }); go(O('stair', -159, -1.4, 28.6, 1.6, { h: 1.2 }), T8, { deep: 14 });
+  D.last = B('swing', -167.1, -1.4, 29.3, 5.2, 1.3, { h: .7, ...turning(2.8, 2, PI / 2) }); go(D.last, T8, { timed: true });
+  D.rim = Object.assign(K.cyl(KEEP.x, KEEP.roof - .05, KEEP.z, KEEP.out + 1.6, { ...none, h: 10 }), { gone: true, lens: true }); // only for the lens: the rim of the roof as it is drawn. With you on the gallery, close to the keep, the lens looked over the wall (28.7) right into this rim, and you saw neither yourself nor Vhorrak
+  // The same for what is drawn round the four courts and stands higher than you: with your back to the edge the lens hung in a tower and half your picture was wall. [x, z, top, half x, half z, foot]: measured from the drawn stone (tests/sky/demon_lens.test.mjs)
+  for (const [x, z, y, hx, hz, foot] of D.screens = [[-207.5, 17, 43.4, 3.5, 3, 20], [-203.8, 26.9, 30.2, 4.7, 4.2, 18], [-186.8, 62.4, 33.9, 3.5, 3.5, 18], [-208, -49, 9.6, 2.5, 4.5, -6]]) Object.assign(K.box(x, y, z, hx, hz, { ...none, h: y - foot }), { gone: true, lens: true });
+  court(THRONE, T8); D.throne = { x: THRONE.x - 13.6, y: THRONE.y, z: THRONE.z }; box('throne', ku + 14, kv, THRONE.y, 1.8, 2.4, { h: 1.2 });
   // ---- aside, harder: small grates, and a floor of tiles that change place, to an island with a chest
   const s1 = [[54, 16.2, -2.9], [57.6, 20.3, -2.7], [62.4, 22.9, -2.6]].map(([u, v, y], i) => ({ s: disc('grate', u, v, y, 1.35, { h: .4, ...(i === 2 ? { move: (t, o) => { o.x += .9 * wave(t, 8); } } : {}) }) }));
   const quarter = t => { const n = floor(t / 4), k = t - n * 4; return (n + smooth(min(1, max(0, (k - 2.6) / 1.4)))) * PI / 2; }; // still for 2.6 s, then a quarter turn
   for (let i = 0; i < 3; i++) s1.push({ s: [0, 1].map(j => box('tile', 69.5 + 6.9 * i, 23.3, -2.6, 1.4, 1.4, { h: .7, move: (t, o) => { const a = quarter(t) + j * PI + (i % 2 ? PI : 0); o.x += 1.9 * cos(a); o.z += 1.9 * sin(a); } })) });
+  for (let i = 0; i < 3; i++) { const u = 69.5 + 6.9 * i; box('rotor', u, 23.3, -3.35, 1.9, .3, { h: .3, turns: true, swivel: t => -quarter(t) }); disc('post', u, 23.3, -3.7, .55, { h: 4 }).firm = false; } // what turns them: a post with an arm under each pair
   const isle = yard('dc6', 'aside'); way.pop(); s1.push({ s: isle }); side.push({ name: 'the floor of tiles', from: [COURT.x, COURT.y, COURT.z + 10], way: s1 }); D.chest = { id: 'dc_f1', area: 'castle', kind: 'chest', x: isle.x - 3.8, y: isle.y, z: isle.z + 3.8, yaw: 2.4 }; C.finds.push(D.chest);
 
   // ---- the rings of embers, at the edge of each court, out of the way of a fight
@@ -83,6 +109,7 @@ export function demonCastle(K, { C, top }) {
     if (p.x > EDGE + 8) { if (p.ground) p.firm = null; return false; }
     if (p.ground?.demon) { if (p.ground.firm) p.firm = { ...inset(p.ground, p.x, p.z) }; return true; }
     if (!p.firm) return false;
+    if (p.firm.y > 12 && !p.lift && !p.vine && p.y < p.firm.y - (hypot(p.x - KEEP.x, p.z - KEEP.z) < KEEP.out ? 5.5 : 12)) { D.throwTo(p, p.firm, 1.1, max(4, p.firm.y - p.y)); p.breeze.lava = true; emit('lava', p); return true; } // high up you do not fall all the way: the hot air throws you back to the same slab
     if (p.y < LAVA) { D.throwTo(p, p.firm, 1.25, max(4.5, p.firm.y - p.y + 1)); p.breeze.lava = true; emit('lava', p); }
     return true;
   };

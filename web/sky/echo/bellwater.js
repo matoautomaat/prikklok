@@ -34,7 +34,7 @@ export function createBellwater(X) {
     if (state === 'drink') { // asleep beside its water
       if (S.body && S.what !== 'repose' && S.what !== 'enter' && T > look) { look = T + 1.6; repose(S, ID); } S.lookAt(null).mood('calm');
     } else if (state === 'alert') { S.lookAt(me.x, me.y + 1.4, me.z); const a = atan2(me.x - STAG.x, me.z - STAG.z), y = S.root.rotation.y, q = atan2(sin(a - y), cos(a - y)); S.place(STAG.x, STAG.y, STAG.z, y + max(-1.1 * dt, min(1.1 * dt, q))); S.walk(0, abs(q) > .1 ? .5 : 0); }
-    if (d < 2.7 && d > .01 && !p.rail) { const k = min(2.7 - d, 6 * dt); p.x += (me.x - STAG.x) / d * k; p.z += (me.z - STAG.z) / d * k; } // nobody walks through it
+    if (d < 2.7 && d > .01 && !p.rail && !X.parts?.combat?.on /* not in a fight with another: the service knows no push */ && abs(me.y - STAG.y) < 4 /* and only on its own floor */) { const k = min(2.7 - d, 6 * dt); p.x += (me.x - STAG.x) / d * k; p.z += (me.z - STAG.z) / d * k; } // nobody walks through it
   }
   const calm = () => { state = 'drink'; look = 0; if (S) { S.stop(); S.glow(0).walk(0); S.place(STAG.x, STAG.y, STAG.z, PI); S.bells.reset(); } };
   const HART = {
