@@ -38,6 +38,7 @@ test('hundreds of falls, from every yard, bridge and stone, with a hand and with
   } } } finally { D.throwTo = thrown; }
   assert.ok(n > 900, String(n)); assert.deepEqual(bad, []); assert.deepEqual(off, []);
 });
+test('the wind of the turtle lets go of you on the stone: the next jump is your own, down here too', () => { for (const q of [...YARDS, ...COURTS]) { place(q.x, q.y + .1, q.z); p.breeze = { x: -30, z: 0, over: false }; for (let i = 0; i < 90; i++) { I.x = I.z = 0; I.jump = i > 5 && i < 20; step(); } assert.equal(p.breeze, null, q.id); assert.ok(p.ground && Math.hypot(p.x - q.x, p.z - q.z) < .5, q.id); } });
 test('high up nothing carries you back: from the edge of every place you fall until you land', () => { const thrown = D.throwTo; let put = 0, n = 0; D.throwTo = (...a) => { put++; thrown(...a); }; try { for (const { s } of D.parts) if (s.firm && s.y > 12) { place(s.x, s.y + .1, s.z); for (let i = 0; i < 400 && p.y > D.LAVA + .5 && !(i > 60 && p.ground && p.y < s.y - 3) && !p.vine; i++) { run(1, .3); I.jump = false; step(); } n++; } } finally { D.throwTo = thrown; } assert.ok(n > 15); assert.equal(put, 0); });
 test('the way up again: from low in the lake, all round, a vent brings you onto the yard above within a quarter of a minute; in the keep one lifts you past the yard half way', () => {
   const [east, right, left, keep] = D.vents, q = D.YARDS.find(y => y.id === 'dc12'), g = D.COURTS[2], K = D.KEEP;

@@ -125,7 +125,7 @@ export function demonCastle(K, { C, top }) {
       if (k >= 1) { p.breeze = null; p.vy = -2; } return true;
     }
     if (p.x > EDGE + 8) { if (p.ground) p.firm = null; return false; }
-    if (p.ground?.demon) { if (!p.ground.blink && !p.ground.crumble) p.hops = p.lean = 0; /* a coal or a crust goes away under you: that is not standing */ if (p.ground.firm) p.firm = { ...inset(p.ground, p.x, p.z) }; return true; }
+    if (p.ground?.demon) { p.breeze = null; /* the turtle's wind lets go of you here, or your next jump took you back to the grass */ if (!p.ground.blink && !p.ground.crumble) p.hops = p.lean = 0; /* a coal or a crust goes away under you: that is not standing */ if (p.ground.firm) p.firm = { ...inset(p.ground, p.x, p.z) }; return true; }
     if (q || !p.firm) return false; // you fell off the turtle: its warm wind takes you back to the grass (castle.js)
     if (p.y >= LAVA) {
       if (p.hops > 1 && p.lean !== p.hops && hypot(p.vx, p.vz) < 2) { const { to, d } = shore(p, 0, floor((p.hops - 2) / 2) % 4); if (p.y > to.y + .3 || p.vy < 0) { p.lean = p.hops; if (d > .1) { const v = min(9, 1 + sqrt(14 * d)); p.vx = (to.x - p.x) / d * v; p.vz = (to.z - p.z) / d * v; p.nudge = 1.4; } } } // nobody steers: once in every hop, as soon as you are above it, it leans to the nearest low rock
