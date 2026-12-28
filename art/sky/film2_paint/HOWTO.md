@@ -66,3 +66,15 @@ Strong low sun and large dark masses · lens low, something soft in front · one
 - Shots: `deer.py` (11), `fisher.py` (12), `sing.py` (13), `glide.py` (15), `hand.py` (16). Without her: `python3 art/sky/film2_paint/deer.py . out.png 2`. With her: first `rose_her/shoot.cjs <dir> --layers --at 48.9,60,64.8 --h 1184 --w 2560`.
 - `her()` reads from `cam.json` where her face is, and keeps its lines sharp there. `finish(cover=...)`: what stands before the sun. `kit.NEAR = .03` for very close shots (else nothing nearer than .2 m is painted).
 - `brushes.py` compiles to a name of its own, so that many painters can start at once.
+
+## The plan for the drawing (after the owner agrees)
+25 pictures a second (the seconds in the file names are then exact), 68.6 s = 1715 pictures, painted at scale 2 and saved as png 1280x592. Measured on one machine, four at a time: 4.2-4.7 s a picture. Her layers: `shoot.cjs ... --fine 1`, 13 s a picture, the same to the eye as `--fine 2` (27 s).
+
+| Machine | Shots | Pictures | Painting | Her layers |
+| --- | --- | --- | --- | --- |
+| castle artist 2 | 13, 15, 16 | 436 | 33 min | 13 and 15: 68 min |
+| strikes | 3, 4, 5, 7, 8, 9, 14, 17, and the edit | 724 | about 54 min | 16: 27 min |
+| plants | 1, 2, 6, 10, and 11, 12 | 559 | about 42 min | none |
+
+The minutes of strikes and plants are reckoned with the speed of the first machine, not measured. Still to make before drawing: the dive and splash of the kingfisher (12), and the first and last moment of every shot looked at.
+Size: at 4 MB (370 kbit/s and the song) grass and trees get soft and blocky; at 800 kbit/s (about 7.7 MB) the painting stays whole. Measured on the two seconds at the shore only.

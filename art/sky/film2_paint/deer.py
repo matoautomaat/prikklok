@@ -17,21 +17,25 @@ b = canvas(); m = 5200; x = G.uniform(-4.5, 4.5, m); z = -9 + 8.2 * G.random(m) 
 petals(im, 60, -6, -1.4, .020, .6, -2.4, 2.4, .2, 2.4)
 # the deer: it stands across, its head turned to us
 u = step(41.6, 42.8, SEC); HY = mix(1.02, 1.30, u) + .006 * np.sin(1.4 * T); X = .28
-head = np.array([X - .44, HY, .16]); c = Creature(.035); V3 = lambda dx, dy, dz, r: (head[0] + dx, head[1] + dy, head[2] + dz, r)
-c.limb([(X + .60, .815, -.06, .118), (X + .52, .815, -.05, .150), (X + .34, .795, .0, .150), (X + .04, .80, .02, .152), (X - .13, .85, .04, .128)], 0)                      # body
-c.limb([(X - .13, .92, .05, .100), (X - .25, mix(.99, 1.06, u), .09, .064), V3(.055, -.050, -.050, .050)], 1)                              # neck
-c.limb([V3(.0, .018, -.035, .062), V3(-.003, .004, .012, .058)], 2); c.limb([V3(-.003, -.012, .030, .046), V3(-.008, -.060, .110, .029), V3(-.010, -.074, .138, .024)], 2)   # head, looking at us
 wag = .02 * np.sin(5 * T) * np.exp(-(T * 1.2) ** 2)
-c.limb([V3(-.046, .050, -.045, .014), V3(-.100, .092 + wag, -.050, .030), V3(-.158, .128 + wag, -.050, .005)], 3); c.limb([V3(.044, .050, -.045, .014), V3(.098, .096, -.050, .030), V3(.150, .136, -.050, .005)], 3)  # ears
-c.limb([(X + .69, .88, -.08, .030), (X + .745, .80, -.09, .030), (X + .75, .74, -.09, .012)], 4)
-for lx, lz in ((X - .12, .10), (X - .05, -.06), (X + .56, .02), (X + .66, -.14)): c.limb([(lx, .68, lz, .075), (lx + .01, .40, lz, .034), (lx - .005, .05, lz, .022)], 5)
+def deer(u, HY, wag):
+    head = np.array([X - .44, HY, .16]); c = Creature(.035)
+    V3 = lambda dx, dy, dz, r: (head[0] + dx, head[1] + dy, head[2] + dz, r)
+    c.limb([(X + .60, .815, -.06, .118), (X + .52, .815, -.05, .150), (X + .34, .795, .0, .150), (X + .04, .80, .02, .152), (X - .13, .85, .04, .128)], 0)                      # body
+    c.limb([(X - .13, .92, .05, .100), (X - .25, mix(.99, 1.06, u), .09, .064), V3(.055, -.050, -.050, .050)], 1)                              # neck
+    c.limb([V3(.0, .018, -.035, .062), V3(-.003, .004, .012, .058)], 2); c.limb([V3(-.003, -.012, .030, .046), V3(-.008, -.060, .110, .029), V3(-.010, -.074, .138, .024)], 2)   # head, looking at us
+    c.limb([V3(-.046, .050, -.045, .014), V3(-.100, .092 + wag, -.050, .030), V3(-.158, .128 + wag, -.050, .005)], 3); c.limb([V3(.044, .050, -.045, .014), V3(.098, .096, -.050, .030), V3(.150, .136, -.050, .005)], 3)  # ears
+    c.limb([(X + .69, .88, -.08, .030), (X + .745, .80, -.09, .030), (X + .75, .74, -.09, .012)], 4)
+    for lx, lz in ((X - .12, .10), (X - .05, -.06), (X + .56, .02), (X + .66, -.14)): c.limb([(lx, .68, lz, .075), (lx + .01, .40, lz, .034), (lx - .005, .05, lz, .022)], 5)
+    return c, head
+c, head = deer(u, HY, wag); like = deer(1., 1.30, 0.)[0].weigh()
 FUR = hexa('553438', '8f5638', 'cf914c', 'ffe09c')
 def fur(P, N, t):
     a = twotone(P, N, *FUR, turn=(-.12, .34), thin=.44); hd = t == 2; b = twotone(P, N, *hexa('7a4a36', 'a86a40', 'cf9656', 'ffe09c'), turn=(-.25, .50), thin=.13, wob=.03); a = np.where(hd[:, None], b, a); q = P - head
     a = np.where(((N[:, 1] < -.45) & (t < 2))[:, None], hexa('6b4a4c')[0], a); a = np.where((hd & (q[:, 1] < -.066 - .2 * (q[:, 2] - .10)) | hd & (q[:, 2] > .118) & (q[:, 1] < -.05))[:, None], hexa('d9b99c')[0], a); a = np.where(((t == 3) & (N[:, 2] > .35))[:, None], hexa('dd9a78')[0], a)
     spot = (t == 0) & (N[:, 1] > -.15) & (np.sin(P[:, 0] * 46 + 2 * np.sin(P[:, 1] * 30)) * np.sin(P[:, 1] * 52 + 1.5) > .78); a = np.where(spot[:, None], hexa('f3d9b0')[0], a); return np.clip(a * G.uniform(.93, 1.07, (len(P), 1)), 0, 1)
 flow = lambda P, t: np.where((t == 1)[:, None], [.35, -1, 0], np.where((t == 2)[:, None], [.0, 1, -.9], np.where((t == 3)[:, None], [1, .5, 0], np.where((t == 5)[:, None], [0, -1, 0], [1, -.15, 0]))))
-D = canvas(); c.paint(30000, lambda P, t: np.where(t == 2, .0058, np.where(t == 3, .0070, .0120)), fur, flow, im=D)
+D = canvas(); c.paint(30000, lambda P, t: np.where(t == 2, .0058, np.where(t == 3, .0070, .0120)), fur, flow, im=D, like=like)
 def dot(q, s, col, name='disc', long=1., an=0., cover=1.): br.lay(D, marks(np.array([head + q]), np.array([s]), hexa(col)[0], name, an, long, cover))
 for sx in (-1, 1):
     e = np.array([sx * .0435 - .003, .000, .060]); dot(e + [0, .001, 0], .0165, '3a2224', long=1.25, an=.30 * sx); dot(e + [0, 0, .004], .0130, '150e18', long=1.15, an=.30 * sx); dot(e + [.001 * sx, -.005, .006], .0070, '8a5430', 'soft', 1.2, 0, .9); dot(e + [-.004, .005, .010], .0042, 'fff6dc'); dot(e + [sx * .003, .0155, .002], .0040, 'e3b27c', 'dab', 3.2, .35 * sx, .8)
