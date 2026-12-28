@@ -42,7 +42,7 @@ export function play(d, { fight = true, careful = .86, every = 16, skills = fals
 }
 
 // HARDER (the owner, 25-12): a win takes somebody who minds the floor too. The good player of tools/hunt-giants.mjs, on the ticket of the service.
-const H = await load(), win = d => { H.fight(id, 'good', { seed: 2 /* a fight the good player wins at its raised level; 1 of the first five is lost */, given: d }); return d.F; };
+const H = await load(), win = d => { H.fight(id, 'good', { seed: 2 /* a fight the good player wins at its raised level */, given: d }); return d.F; };
 test('it is no part of the five of the dark mountain, and it only fights in real time', async () => {
   assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 32) /* the giants stand higher since 26-12 (GIANT in echo/rules/giants.js) */; assert.ok(OPEN_GIANTS.includes(id));
   const s = await account(); await assert.rejects(ask(s), code('far')); await s.do('lair', { id });
@@ -71,7 +71,7 @@ test('its blows: under the raised side you are safe, the line of the rush stands
     for (const v of F.events) {
       if (v.type === 'toll') { assert.ok(e.phase >= 2, 'no ring in the first part'); T.tolls.push(v.side); if (v.side === 'l') assert.ok(Math.hypot(v.shape.x - T.last.x, v.shape.z - T.last.z) < .01); assert.ok(F.t - T.quiet[v.side] > SILENT - .1, 'a broken bell says nothing'); v.shape.born = F.t; }
       if (v.type === 'impact' && v.shape.toll) T.after.push([v.shape.toll, v.shape.at]);
-      if (v.type === 'bell') { T.quiet[v.side] = F.t; T.broke++; assert.ok(e.stun >= KNEE - .05); }
+      if (v.type === 'bell') { T.quiet[v.side] = F.t; T.broke++; assert.ok(e.knee >= KNEE - .05 && e.bared >= KNEE - .05 && !e.stun, 'its guard is open, but it is never stunned (28-12)'); }
     }
   } });
   assert.ok(T.gap > 5 && T.broke > 1 && T.tolls.includes('l'), JSON.stringify(T.tolls)); assert.ok(max > .95 && max <= 1.11, 'rush ' + max);

@@ -28,6 +28,11 @@ const put = (q, x0, x1, z0, z1) => { for (let i = floor((x0 - X0) / CELL); i <= 
 for (const [x, z, r, h] of HILLS) put([x, z, x, z, r, h], x - r, x + r, z - r, z + r);
 for (const [a, b, c, d, r, h] of RIDGES) put([a, b, c, d, r, h], min(a, c) - r, max(a, c) + r, min(b, d) - r, max(b, d) + r);
 
+// SPEED: every spot of the ground is asked while you wait for the land. So the hills of a square lie flat in one row, seven numbers each, and the old ways to the Ebb Rocks are only asked where they can reach. The answer is the same to the last digit (tests/sky/big/near.test.mjs)
+let rows = null; const flat = () => near.map(l => Float64Array.from(l.flatMap(([a, b, c, d, r, h]) => { const dx = c - a, dz = d - b; return [a, b, dx, dz, dx * dx + dz * dz, r * r, h]; })));
+let ebbs = null; const ebbing = () => { const o = new Uint8Array(NX * NX), mark = (x0, x1, z0, z1) => { for (let i = max(0, floor((x0 - X0) / CELL)); i <= min(NX - 1, floor((x1 - X0) / CELL)); i++) for (let j = max(0, floor((z0 - Z0) / CELL)); j <= min(NX - 1, floor((z1 - Z0) / CELL)); j++) o[j * NX + i] = 1; };
+  for (const [a, b, r] of EBB.rocks) mark(a - r - 2, a + r + 2, b - r - 2, b + r + 2); for (const w of EBB.ways) for (let i = 1; i < w.length; i++) mark(min(w[i - 1][0], w[i][0]) - 9, max(w[i - 1][0], w[i][0]) + 9, min(w[i - 1][1], w[i][1]) - 9, max(w[i - 1][1], w[i][1]) + 9); return o; };
+
 // ---- the cliffs in the east: from the west a slope up to 10 m, at the edge straight down to the floor of the sea
 export const CLIFF = { h: 10, z0: -160, z1: -38, in: 226, low: -1.15 };
 export const edgeOf = z => 275 + 3 * sin(z * .09) + 1.6 * sin(z * .23 + 1); // where it breaks off
@@ -43,27 +48,28 @@ export function ebbAt(x, z) {
   return { rock, way, y: .35 * rock + EBB.floor * (1 - rock) };
 }
 // the hill of the light: a flat top, and a shelf that winds round it once, so the way up never gets steep
-export function lamp(x, z) { const d = hypot(x - LAMP.x, z - LAMP.z); return d >= LAMP.r ? 0 : LAMP.h * step((LAMP.r - d) / (LAMP.r - 9)); }
+export function lamp(x, z) { if (x > LAMP.x + LAMP.r || x < LAMP.x - LAMP.r || z > LAMP.z + LAMP.r || z < LAMP.z - LAMP.r) return 0; const d = hypot(x - LAMP.x, z - LAMP.z); return d >= LAMP.r ? 0 : LAMP.h * step((LAMP.r - d) / (LAMP.r - 9)); }
 
 // level floors under what stands there (places/skerry_discover.js): [x, z, how wide, how high]
 const FLOORS = [[-110, -84, 8, 2.1], [-44, -138, 7, 1.9], [204, -46, 7.6, 0]]; // the last: the shell of Neris (echo/tales/sea.js)
 // in the west the dunes run flat before the hedge of the turtle: a dune against it would be a ramp over it, and off the world (tests/sky/big/over.test.mjs)
 const calm = (x, z, v) => { if (v <= .2 || x > -78 || z > 16 || z < -64) return v; const d = (x + 141) * .8 - (z + 49) * .6, k = max(step((d - 2) / 11), step((z - 8) / 8)); return .2 + (v - .2) * k; };
 export function heightOf(x, z) {
-  let v = calm(x, z, rough(x, z)); for (const [a, b, r, h] of FLOORS) { const u = 1 - max(0, hypot(x - a, z - b) - r) / 9; if (u > 0) { const k = min(1, u); v += (h - v) * k * k * (3 - 2 * k); } } return v;
+  let v = calm(x, z, rough(x, z)); for (const [a, b, r, h] of FLOORS) { if (x > a + r + 9 || x < a - r - 9 || z > b + r + 9 || z < b - r - 9) continue; const u = 1 - max(0, hypot(x - a, z - b) - r) / 9; if (u > 0) { const k = min(1, u); v += (h - v) * k * k * (3 - 2 * k); } } return v;
 }
 function rough(x, z) {
-  const i = floor((x - X0) / CELL), j = floor((z - Z0) / CELL); const e = ebbAt(x, z); let v = cliff(x, z) + lamp(x, z) ; if (i < 0 || j < 0 || i >= NX || j >= NX) return v;
-  const l = near[j * NX + i]; for (let n = 0; n < l.length; n++) { const [a, b, c, d, r, h] = l[n], dx = c - a, dz = d - b, L = dx * dx + dz * dz, t = L ? max(0, min(1, ((x - a) * dx + (z - b) * dz) / L)) : 0, px = x - a - dx * t, pz = z - b - dz * t, u = 1 - (px * px + pz * pz) / (r * r); if (u > 0) v += L ? h * u * u * (1 - .34 * (2 * t - 1) * (2 * t - 1)) : h * u * u * (3 - 2 * u); } // a dune: a round crest, highest in its middle
-  if (e) v += (e.y - v) * max(e.way, e.rock); return v;
+  const i = floor((x - X0) / CELL), j = floor((z - Z0) / CELL); let v = cliff(x, z) + lamp(x, z); if (i < 0 || j < 0 || i >= NX || j >= NX) return v;
+  rows ||= flat(); ebbs ||= ebbing(); const l = rows[j * NX + i]; for (let n = 0; n < l.length; n += 7) { const dx = l[n + 2], dz = l[n + 3], L = l[n + 4], h = l[n + 6], a = x - l[n], b = z - l[n + 1], t = L ? max(0, min(1, (a * dx + b * dz) / L)) : 0, px = a - dx * t, pz = b - dz * t, u = 1 - (px * px + pz * pz) / l[n + 5]; if (u > 0) v += L ? h * u * u * (1 - .34 * (2 * t - 1) * (2 * t - 1)) : h * u * u * (3 - 2 * u); } // a dune: a round crest, highest in its middle
+  if (ebbs[j * NX + i]) { const e = ebbAt(x, z); if (e) v += (e.y - v) * max(e.way, e.rock); } return v;
 }
 
 // ---- what grows where: the regions of the plan with a ragged border, and in the pines three steps from needles to snow. For the picture only (nature.js: tones, sow)
 const wave = (x, z) => 9 * sin(x * .061 + 2 * sin(z * .043)) + 7 * sin(z * .083 + 1.7 * sin(x * .057)) + 3 * sin(x * .21 + z * .17);
+const reaches = (x, z) => { const i = floor((x - X0) / CELL), j = floor((z - Z0) / CELL); ebbs ||= ebbing(); return i < 0 || j < 0 || i >= NX || j >= NX || ebbs[j * NX + i] === 1; };
 export function toneAt(x, z) {
   const w = wave(x, z), snow = -z - 118 + w - max(0, x + 40) * .22 - max(0, -210 - z) * .1; // more than 0: here lies snow
-  if (cliff(x, z) < -.5) return 'sand'; { const e = ebbAt(x, z); if (e && e.way > .3 && e.y < -.35) return 'sand'; } if (z > 38 && x < -24) return 'sand';
-  let b = '', d = 1e9; for (const [k, a, c, r] of REGIONS) { const e = hypot(a - x - w * .6, c - z + w * .5) - r * .35; if (e < d) { d = e; b = k; } }
+  if (cliff(x, z) < -.5) return 'sand'; if (reaches(x, z)) { const e = ebbAt(x, z); if (e && e.way > .3 && e.y < -.35) return 'sand'; } if (z > 38 && x < -24) return 'sand';
+  let b = '', d = 1e9; for (let i = 0; i < REGIONS.length; i++) { const q = REGIONS[i], e = hypot(q[1] - x - w * .6, q[2] - z + w * .5) - q[3] * .35; if (e < d) { d = e; b = q[0]; } }
   if (b === 'sk_pines' || b === 'sk_snow' || b === 'sk_rime') return snow > 34 ? (b === 'sk_rime' && x + w > 8 ? 'ice' : 'snow') : snow > 12 ? 'thin' : b === 'sk_rime' ? 'frost' : 'sk_pines';
   // within a region paler and darker patches, so that no hill and no meadow is one even colour
   const q = sin(x * .115 + 1.9 * sin(z * .071)) + sin(z * .137 + 1.6 * sin(x * .083)) + .6 * sin(x * .31 - z * .27);

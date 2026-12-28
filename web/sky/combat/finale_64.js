@@ -5,8 +5,7 @@
 // moved here, in metres round the place A, because the close shots are about a face and not about the feet of a giant.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { openStage } from './finale_stage.js';
-import { splitOf } from './finale_pieces.js';
-import { lamps, figure, silk, handShapes, handOf, skies, galaxies, cutout, starburst, sphere, paints } from './finale_64_look.js';
+import { lamps, figure, silk, handShapes, handOf, skies, galaxies, headOff, starburst, sphere, paints } from './finale_64_look.js';
 import { keeper } from './finale_spare.js';
 const { sin, cos, exp, min, max, abs, PI } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => min(b, max(a, x)), soft = x => { x = clamp(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, rnd = n => { const x = sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 // when what happens (seconds)
@@ -27,7 +26,7 @@ export default { id: 64, long: A_.end, late: A_.white, files: {}, /* the sound: 
   make(S) {
     const stage = openStage(S, 64, { me: true }), K = S.kit, you = K.you, camera = K.camera, B = stage.body, L = lamps(), G = S.space, A = new T.Group(); G.add(A); A.scale.setScalar(1 / S.foe.k);
     const fig = figure(you, L), F = fig.face, cloth = silk(you, fig, L), sky = skies(S), stars = galaxies(11), ball = sphere(), arms = [], glows = new Map() /* the glow of the spell that was cast just before */, size = { me: you.root.scale.x, foe: B?.root.scale.x || 1 }; A.add(sky.ball, stars); G.add(cloth.band, cloth.tails);
-    const cut = B ? cutout(B, splitOf(S.foe.e.id || '', B.body.form.bones).cut.find(c => c[0] === 'head')?.[1] || 'head') : null; if (cut) G.add(cut.head, cut.body); const N = S.low ? 1400 : 3200, dust = starburst(N); A.add(dust); dust.visible = false; dust.matrixAutoUpdate = false; S.near.add(ball); ball.visible = false;
+    const cut = headOff(B, S.foe.e.id); if (cut) G.add(cut.head, cut.body); const N = S.low ? 1400 : 3200, dust = starburst(N); A.add(dust); dust.visible = false; dust.matrixAutoUpdate = false; S.near.add(ball); ball.visible = false;
     you.root.traverse(o => { if (/^combat-/.test(o.name)) arms.push([o, o.visible]); }); // the weapon is not in this story
     // the ring between the hands: thin, silver, with its own light
     const ringM = ringPaint(), ring = new T.Mesh(new T.PlaneGeometry(2, 2), ringM); ring.renderOrder = 5; A.add(ring);
@@ -91,7 +90,7 @@ export default { id: 64, long: A_.end, late: A_.white, files: {}, /* the sound: 
       stars.visible = true; stars.material.uniforms.t.value = t; const speed = 1 + 1.4 * k; for (let i = 0; i < glx.length; i++) { const g = glx[i], u = (g.z + T0 * .34 * g.v * speed) % 1, z = -120 + 126 * u; M.makeRotationZ(g.a * 3); q.setFromEuler(eul.set(.5 + 1.0 * g.h, 1.1 * (rnd(i + 5) - .5), g.a * 2)); c.setScalar(g.s * 1.25); c.y *= 1; M.compose(a.set(cos(g.a) * g.r, sin(g.a) * g.r, z), q, c); stars.setMatrixAt(i, M); stars.st.setXYZW(i, rnd(i + 9), g.h, soft(u / .25) * (1 - soft((u - .88) / .1)) * .95, 0); } stars.instanceMatrix.needsUpdate = stars.st.needsUpdate = true; }
     const eul = new T.Euler();
     // the giant in the void: small enough that somebody can lay a hand on its head
-    const HIGH_ = 3.6; function giant(x, y, z, yaw) { if (!B) return; B.root.visible = true; S.foe.mood('stand'); put(B.root, x, y, z, yaw, size.foe * HIGH_ / S.foe.tall); }
+    const HIGH_ = 3.6; function giant(x, y, z, yaw) { if (!B) return; B.root.visible = true; S.foe.mood('stand'); put(B.root, x, y, z, yaw, size.foe * HIGH_ / S.foe.tall); if (!cut) A.localToWorld(foeHead.set(x, y + HIGH_ * .86, z)); /* no bones: a straw figure */ }
     const still = () => { if (B) S.foe.mood('stand'); };
     function voidIn(t) { // nothing but the ring, and a small dark back before it
       const k = S.lin(A_.void, A_.hold), h = sky.u.hole; sky.set('hole'); sky.dim.value = min(1, .0 + S.span(A_.void, A_.void + .5)); h.hole.value.set(0, 9.5, -74); h.rs.value = 7.2; h.steps.value = S.low ? 44 : 84; fig.dress(true); you.root.visible = false; giant(0, 0, 0, PI); stage.rim(0xffdca8, .3); S.foe.dim?.(.2);
@@ -118,7 +117,7 @@ export default { id: 64, long: A_.end, late: A_.white, files: {}, /* the sound: 
       const el = g1.clone().addScaledVector(dir, ca * la).addScaledVector(pole, Math.sqrt(1 - ca * ca) * la); spin(up, dq.setFromUnitVectors(g2.sub(g1).normalize(), el.sub(g1).normalize()));
       fo.getWorldPosition(g2); ha.getWorldPosition(g3); spin(fo, dq.setFromUnitVectors(g3.sub(g2).normalize(), goal.clone().sub(g2).normalize()));
       const basis = (x, y, m) => { const X = x.clone().normalize(), Y = y.clone().addScaledVector(X, -y.dot(X)).normalize(); return m.makeBasis(X, Y, V().crossVectors(X, Y)); }; ha.getWorldPosition(g3); fi.getWorldPosition(g4); th.getWorldPosition(g2); basis(g4.sub(g3), g2.sub(g3), m1); basis(f, inw, m2); spin(ha, dq.setFromRotationMatrix(m2.multiply(m1.transpose()))); }
-    const tp = V(); let hat = null, beastly = false, peak = null; function topOf() { if (hat === null) { hat = 0; const P = B.body.mesh.geometry.attributes.position; /* how far the skull goes up from its bone, in the shape of rest */ const f = B.body.form.bones.find(b => b[0] === 'head'); if (f) { const h = B.body.form.h; beastly = f[4] / h * 3.6 > .75; /* a beast: its head reaches far forward and what grows on it would hide who sits behind, so the hand lies on the highest point */ for (let i = 0; i < P.count / 2; i += 2) if (abs(P.getX(i) - f[2]) < h * .035 && abs(P.getZ(i) - f[4]) < h * .06) hat = max(hat, P.getY(i) - f[3]); } } if (beastly) { // measured once, as it stands now: the highest point near its head
+    const tp = V(); let hat = null, beastly = false, peak = null; function topOf() { if (!cut) return A.localToWorld(A.worldToLocal(tp.copy(foeHead)).add(a.set(0, HIGH_ * .14, 0))); if (hat === null) { hat = 0; const P = B.body.mesh.geometry.attributes.position; /* how far the skull goes up from its bone, in the shape of rest */ const f = B.body.form.bones.find(b => b[0] === 'head'); if (f) { const h = B.body.form.h; beastly = f[4] / h * 3.6 > .75; /* a beast: its head reaches far forward and what grows on it would hide who sits behind, so the hand lies on the highest point */ for (let i = 0; i < P.count / 2; i += 2) if (abs(P.getX(i) - f[2]) < h * .035 && abs(P.getZ(i) - f[4]) < h * .06) hat = max(hat, P.getY(i) - f[3]); } } if (beastly) { // measured once, as it stands now: the highest point near its head
         if (peak === null && cut) { const D = cut.dust(1400).out, v = V(), k = V(); A.worldToLocal(k.copy(foeHead)); peak = k.y; for (let i = 0; i < D.length; i += 3) { A.worldToLocal(v.set(D[i], D[i + 1], D[i + 2])); if (abs(v.x - k.x) < .8 && v.z < k.z + .7 && v.z > k.z - 1.8) peak = max(peak, v.y); } }
         A.worldToLocal(tp.copy(foeHead)); tp.y = peak - .06; return A.localToWorld(tp); }
       a.set(0, 1, 0); const s = B.body.mesh.getWorldScale(c).x; return tp.copy(foeHead).addScaledVector(a, hat * s + .02); }

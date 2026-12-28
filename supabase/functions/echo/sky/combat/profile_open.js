@@ -65,7 +65,7 @@ export function placeOpen(C, { animals, stats, land }, open) {
       const w = animals.find(q => q.id === a.id), p = w && grounded(position(a)); if (!w || !w.demon || w.home !== lead.home || distance(at, p) > Y.half + 2) bad();
       const { yard: _, at: __, ...who } = fighter(w); enemies.push({ ...guests.strong(who, w.level), ...p, ...(real.length > 1 ? { pack: real.length } : {}) });
     }
-    return { start, enemies, clock, keep: { at, half: Y.half, level: Y.level } };
+    return { start, enemies, clock, keep: { at, half: Y.half, level: Y.level, ...(Y.late ? { late: Y.late } : {}) } };
   }
   for (const a of real) {
     const w = animals.find(q => q.id === a.id), home = w && (C.homes.find(h => h.id === w.home) ?? HOMES[w.home]);
@@ -85,5 +85,5 @@ export function placeOpen(C, { animals, stats, land }, open) {
 // What a fight needs, made of the ticket and the beginning.
 export function openSetup(C, ticket, open) {
   const { version, map, seed, stats, charge } = ticket; // no animal of yours stands in a fight, whatever the ticket says
-  return { version, map, seed, stats, charge, companions: [], nonlethal: false, at: open?.at, ...placeOpen(C, ticket, open) };
+  return { version, map, seed, stats, charge, companions: [], nonlethal: false, friends: true /* TOGETHER: rt_shared.js */, at: open?.at, ...placeOpen(C, ticket, open) };
 }

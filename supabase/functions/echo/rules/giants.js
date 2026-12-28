@@ -85,7 +85,16 @@ export const ASHYOKE = {
   hints: [['After his hoof the floor bursts further out. Get out, then in again.', '他跺脚之后，外圈地面会炸开。先出去，再回来。'], ['The chains do not reach his chest. Run in.', '锁链甩不到他胸前，快跑进去。'], ['Three hammer blows. Walk along with the free path.', '三次重锤，跟着安全的路一起走。']],
   gives: { stones: { amber: 8, star: 4 } },
 };
-export const WILD_GIANTS = [BELLHART, CROAKER, PLOUGH, SKERROK, EMPRESS, ASHYOKE]; // they live out in a land: none of the five
+// ECHO ISLES: The Uninvited, the giant of the Hundred-Year Night (Elowen's story). None of the five, and she opens no door. She does not die: she sinks on her knees, and somebody brings her a chair.
+export const UNINVITED = {
+  id: 'uninvited', name: ['The Uninvited', '未请之客'], family: 'dusk', level: 36, stage: 1, temper: 'calm', moves: [], land: 'haunt', realtime: true, core: 18,
+  hint: ['At the long table there is one chair too many.', '长桌旁，多出了一把椅子。'], note: ['She only wanted to sit with the others.', '她只是想和大家坐在一起。'],
+  rig: 'hopper', like: 'inkra', size: 8.4, r: 2.2, glow: '#e8c98a', life: 1, base: { health: 160, power: 230, defense: 80, speed: 56 },
+  parts: [1, 2, 3].map(() => ({ family: 'dusk', opens: {}, open: 2, dance: [] })),
+  hints: [['Her walls of thread can be cut. Two blows are enough.', '她的线墙可以砍断，两下就够。'], ['The hands of the clock always go the same way round. Walk against them.', '指针总往同一个方向转，迎着它走。'], ['When everything comes loose, run to the empty chair.', '当一切都散开时，跑到空椅子旁边。']],
+  gives: { stones: { jade: 6, amber: 4 } },
+};
+export const WILD_GIANTS = [BELLHART, CROAKER, PLOUGH, SKERROK, EMPRESS, ASHYOKE, UNINVITED]; // they live out in a land: none of the five
 export const HIDE = 0.3, OPEN = 2.6;         // what is left of a blow on its hide; and on the weak place
 export const HEAVY = 0.45;                  // a push moves somebody so big less
 const UNDER = 0.03, OVER = 0.02;            // levels. Too young: every level counts double. Stronger than it: then it gives more too, so it stays a giant
@@ -222,6 +231,7 @@ export const DEMON_KINDS = [
   demon('wickpurse', 'Purse Gremlin', '吞金小鬼', 'ember', 'hopper', 1.2, .34), demon('wickwarden', 'Bell Warden', '钟盾卫', 'stone', 'hopper', 1.9, .55), demon('wicktwin', 'Twincast', '双生蜡魔', 'ember', 'hopper', 2, .45),
   demon('wickkite', 'Ash Kite', '灰翼魔', 'storm', 'flyer', 1.5, .45), demon('knell', 'Old Knell', '裂钟老魔', 'stone', 'hopper', 4.6, 1.4), demon('ozmarel', 'Ozmarel, the Wax Magistrate', '蜡冠判官', 'ember', 'hopper', 5.2, 1.4),
   demon('vhorrak', 'Vhorrak, the Walking Kiln', '窑心魔', 'ember', 'hopper', 6, 1.7), demon('vesper', 'Pale Vesper', '白面祭司', 'dusk', 'float', 4.2, 1),
+  demon('halberdier', 'Ash Halberdier', '灰烬戟卫', 'stone', 'hopper', 2.9, .6), demon('wickcrawl', 'Tallow Crawler', '蜡爬魔', 'ember', 'quad', 1.3, .6), demon('wickstilt', 'Cage Stilter', '锁笼高跷魔', 'ember', 'hopper', 3.3, .5), // only in the castle: combat/rt_castle.js
 ];
 // THE HERD: a wild foe and nothing else. It lives in one home that says `herd` (wilds.js) and is met and fought like any wild animal, but it is nobody's friend: no page in the
 // book, no stroking, no count of beaten ones, no Echo. `foe` says so to everybody who asks. Its name plate is that of every other animal.

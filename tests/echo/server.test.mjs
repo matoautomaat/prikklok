@@ -135,6 +135,14 @@ T('who fights what: the animals of an open ticket of somebody else, and nothing 
   await sql`delete from public.echo_players where staff_id in (${S.el}, ${S.di})`;
 });
 
+T('who beat it: what the service knows of the ticket of somebody else, and the same as in memory', async () => {
+  const win = { id: 'open-1', from: 5, to: 9, ids: ['meadow1.0.5'] }, near = [{ id: 'open-1', out: { won: true } }, { id: 'open-2' }, { id: 'open-3', held: { r: {} } }], db = makeDb(sql), mem = memoryDb(), put = async (staff, data) => { await sql`insert into public.echo_players (staff_id, data) values (${staff}, ${sql.json(data)}) on conflict (staff_id) do update set data = excluded.data, updated_at = now()`; mem.S.players[staff] = JSON.parse(JSON.stringify(data)); };
+  const sort = l => l.map(q => JSON.stringify([q.id, q.state ?? null, q.win ? [q.win.from, q.win.to, q.win.ids] : null])).sort(), ask = async (staff, ...ids) => { const a = sort(await db.tx(staff, t => t.won(ids))), b = sort(await mem.tx(staff, t => t.won(ids))); assert.deepEqual(a, b); return a; };
+  await put(S.el, { felled: [win], near, hunts: [{ id: 'late-1' }], hunt: { id: '00000000-0000-4000-8000-000000000009' } }); assert.equal((await ask(S.di, 'open-1')).length, 2, 'the win, and that it is closed'); assert.deepEqual(await ask(S.di, 'open-2', 'open-3', 'late-1'), ['["late-1","open",null]', '["open-2","open",null]', '["open-3","held",null]']); assert.equal((await ask(S.di, '00000000-0000-4000-8000-000000000009')).length, 1);
+  assert.deepEqual(await ask(S.el, 'open-1', 'open-2'), [], 'never your own'); assert.deepEqual(await ask(S.di, 'open-9', "x'; --"), []); for (const odd of [null, {}, 'x', [null], [{}]]) { await sql`update public.echo_players set data = ${sql.json({ felled: odd, near: odd, hunts: odd, hunt: odd })} where staff_id = ${S.el}`; assert.deepEqual(await db.tx(S.di, t => t.won(['open-1'])), []); }
+  await sql`delete from public.echo_players where staff_id in (${S.el}, ${S.di})`;
+});
+
 T('a whole visit gives the same answers on Postgres as in memory', async () => {
   const words = list => { const seen = new Map(); return JSON.parse(JSON.stringify(list).replace(/"(c\d+|d\d+|[0-9a-f]{8}-[0-9a-f-]{27})"/g, (m, id) => { if (!seen.has(id)) seen.set(id, `"#${seen.size}"`); return seen.get(id); })); };
   const A = player(memoryDb(), 'me'), B = player(makeDb(sql), S.an), t0 = performance.now(), b = await visit(B), took = (performance.now() - t0) / b.length, a = await visit(A);

@@ -8,10 +8,15 @@ import { DT, disc, dist, emit, spot, turn, yawTo } from './rt_space.js';
 
 export const HERD3 = {
   at: .5, n: 3, every: .8, rise: .9, calm: 1.5, // at this share of his life · how many · seconds between two · seconds in which one climbs out · and stands before its first blow
-  life: .4, blow: .5, slower: 1, breath: .1, far: 8.6, clear: 4.5, deep: 1.9, // of the life of a guard at the gate; of its blows, outside the story form (which has its own measure) · seconds he waits longer after every string · of your life you get back for each that falls, as with every pack · metres from the middle · never so close to you · how deep it begins
+  shell: .1, // so much of a blow comes through his hide while one of them lives: first the herd, then he
+  life: 1.1, full: .55, blow: .3, slower: 8, breath: .17, far: 8.6, clear: 4.5, deep: 1.9, // of the life of a guard at the gate; so much of that outside the story form, where a guard is far stronger; of its blows, outside the story form (which has its own measure) · seconds he waits longer after every string · of your life you get back for each that falls, as with every pack · metres from the middle · never so close to you · how deep it begins
 };
 const alive = F => F.enemies.filter(q => q.slag && q.hp > 0), red = q => !!q.string || !!q.cue && !q.cue.plain;
 export const herdOf = alive;
+// He never falls past that moment before he has called: one great spell carried him over it, and they came in the middle of his last act.
+export const uncalled = e => (e.boss === 'ashyoke' && e.phase === 2 && !e.summoned && e.life === undefined ? HERD3.at - .001 : 0);
+// The call is a part of the fight of its own: until the last of them has fallen his hide is hard slag.
+export const shelled = (F, e) => !!e.summoned && e.life === undefined && (e.summoned.left > 0 || alive(F).length > 0);
 // The next thing he does is the call.
 export function call(F, e) { return e.summoned || !(e.phase > 1) || e.hp > HERD3.at * e.max ? null : { from: 0, to: 30, tag: 'S', open: 0, steps: [{ id: 'herdcall', heavy: true, ticks: 0, gap: 0 }] }; }
 export const signs = (e, q) => [{ ...disc(e, .1), at: q.duration, tagged: -1 }];
@@ -25,7 +30,7 @@ export function climb(F, e, make) {
   let at = null; for (let k = 0; k < 9 && !at; k++) { const q = spot(e.home, turn(S.base + (i - 1) * 1.5 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .5), HERD3.far - (k > 4 ? 2 : 0)), y = F.floor(q.x, q.z, e.home.y); if (Number.isFinite(y) && Math.abs(y - e.home.y) < .8 && dist(q, F.player) > HERD3.clear && dist(q, e) > 2.6) at = { x: q.x, y, z: q.z }; }
   if (!at) at = { x: e.home.x, y: e.home.y, z: e.home.z };
   const q = make({ ...at, id: 'slag-' + i, species: 'mooguard', stage: 1, family: 'stone', level: e.level, yaw: yawTo(at, F.player), herd: 3, pack: 3, ...(e.story && { story: true }) }, F.enemies.length);
-  q.max = q.hp = Math.max(20, Math.round(q.max * HERD3.life)); Object.assign(q, { slag: true, called: true, born: HERD3.rise, lift: -HERD3.deep, rest: HERD3.calm, sees: true, cools: [F.t + 4 + 2 * i, F.t + 7 + 2 * i] });
+  q.max = q.hp = Math.max(20, Math.round(q.max * HERD3.life * (e.story ? 1 : HERD3.full))); Object.assign(q, { slag: true, called: true, born: HERD3.rise, lift: -HERD3.deep, rest: HERD3.calm, sees: true, cools: [F.t + 4 + 2 * i, F.t + 7 + 2 * i] });
   F.enemies.push(q); emit(F, 'climb', q, { from: e, time: HERD3.rise });
 }
 // It comes up out of the slag: nobody can hit it and it hits nobody. -> true: not there yet

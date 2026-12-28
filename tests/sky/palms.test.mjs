@@ -1,7 +1,7 @@
 // Summon Enlightenment (61): safe until the first palm, one heavy, eight light, one that ends it; the same on the service; the picture and the sound keep the same moments; the figure is never a target.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { stub } from './great-spells.test.mjs';
 import { createCombat } from '../../web/sky/combat/rules.js';
@@ -93,4 +93,11 @@ test('the long film: its shots follow each other without a gap, and every sound 
   const { default: D } = await import('../../web/sky/combat/finale_61.js'), { default: M } = await import('../../web/sky/combat/sound_more_palms.js'); assert.equal(D.id, 61); assert.ok(D.long >= 7 && D.long <= 13); assert.equal(D.shots[0].from, 0); assert.equal(D.shots.at(-1).to, D.long);
   D.shots.forEach((s, i) => { if (i) assert.equal(s.from, D.shots[i - 1].to); assert.equal(s.keys[0][0], s.from); assert.ok(Math.abs(s.keys.at(-1)[0] - s.to) < 1e-9); }); assert.ok(D.late < LONG.first && D.late > LONG.hush);
   for (const [, name, , r] of M.finale) { const d = D.sounds[name + Math.round(r * 100)]?.(); assert.ok(d?.length > 3000 && d.every(Number.isFinite), name); }
+});
+
+test('on a weak phone the long film draws only the nearest hands of light with their real fingers, and none is lost', () => {
+  const s = readFileSync(new URL('../../web/sky/combat/palm_figure.js', import.meta.url), 'utf8'), body = s.match(/nearest = \(\) => \{([\s\S]*?)\n  \};/)[1], MOST = 128, NEAREST = +s.match(/NEAREST = (\d+)/)[1], p = 50, I = new Float32Array(MOST * 16), A = new Float32Array(MOST * 3), got = [];
+  for (let i = 0; i < p; i++) { I[i * 16 + 12] = (i * 37) % p + 1; A[i * 3] = i; } const rays = { instanceMatrix: { array: I }, geometry: { attributes: { more: { array: A } } } };
+  const n = new Function('rays', 'p', 'far', 'order', 'one', 'v', 'kit', 'lay', 'close', 'NEAREST', body)(rays, p, new Float32Array(MOST), [], new T.Matrix4(), new T.Vector3(), { camera: { position: new T.Vector3() } }, (m, k, M, x) => got.push([M.elements[12], x]), {}, NEAREST);
+  assert.equal(n, NEAREST); assert.deepEqual(got.map(q => q[0]).sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i + 1)); const all = [...got.map(q => q[1]), ...Array.from({ length: p - n }, (_, i) => A[i * 3])].sort((a, b) => a - b); assert.deepEqual(all, Array.from({ length: p }, (_, i) => i)); for (let i = 0; i < p - n; i++) assert.equal(I[i * 16 + 12], (A[i * 3] * 37) % p + 1, 'each keeps its own place');
 });

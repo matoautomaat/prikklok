@@ -31,6 +31,15 @@ export function wishOf(s, o) {
   const w = nearest(o.wilds, at, q => !have(q.species)); if (w) return to('friend.' + w.id, known(w.species) ? ['wish.friend', { n: nameOf(w, o.zh) }] : ['wish.any'], 'friend', w);
   const f = nearest(C.finds || [], at, q => there(q) && q.kind !== 'dumpling'); return f ? to('find.' + f.id, ['wish.find'], f.kind === 'chest' ? 'chest' : f.kind === 'crystal' ? 'crystal' : 'dumpling', f, { soft: true }) : null;
 }
+// In a land with a living part of its own (C.live), one line at a time: the place you chose on the map first, then what the land itself tells (own), then, where the land says so
+// (C.wishes, from WISHES), the wish that every land has (q, from wishOf). Nothing while the land keeps you busy, and nothing in your own house.
+// Only a big quest that is under way right here stays before the place you chose (holds): once you have found her, up to her song. Looking for her is no reason yet.
+export const holds = spot => !!spot && !spot.away && spot.step !== 'seek' && spot.step !== 'find' /* the rose */;
+// The lands with this wish, and how its light finds the way. Only for the page: the files of the lands themselves are also the ground on which the service plays every fight again.
+export const WISHES = {
+  skerry: { ground: true }, bellwater: { ground: true }, // two great lands: over the ground as it is, wherever you are (quest_road.js)
+};
+export const wishIn = (C, own, q, busy, held) => !held && !busy && !C.house && q?.key.startsWith('goal.') ? q : own || (!q || busy || C.house || q.key === 'choose' ? null : q.key.startsWith('goal.') || C.wishes ? q : null);
 const easy = w => { const r = BY_ID[w.species].rarity; return r === 'common' || r === 'uncommon'; };
 export const rarityOf = id => RARITY[BY_ID[id].rarity];
 
@@ -40,7 +49,7 @@ export const rarityOf = id => RARITY[BY_ID[id].rarity];
 export function createWay(C) {
   const P = [], E = [], link = (a, b) => { const l = Math.sqrt(d2(P[a], P[b])); E[a].push([b, l]); E[b].push([a, l]); };
   const node = (x, y, z) => { for (let i = 0; i < P.length; i++) if (Math.hypot(P[i].x - x, P[i].z - z) < 2.5 && Math.abs(P[i].y - y) < 3) return i; P.push({ x, y, z }); E.push([]); return P.length - 1; };
-  for (const tr of C.trails || []) { let last = -1; for (let i = 0; i < tr.pts.length; i++) { const [x, y, z] = tr.pts[i]; if (i) { const [a, b, c] = tr.pts[i - 1], m = Math.max(1, Math.round(Math.hypot(x - a, z - c) / 9)); for (let j = 1; j < m; j++) { const k = node(a + (x - a) * j / m, b + (y - b) * j / m, c + (z - c) * j / m); if (k !== last) link(last, k); last = k; } } const k = node(x, y, z); if (last >= 0 && k !== last) link(last, k); last = k; } }
+  for (const tr of [...C.trails || [], ...C.wishes?.roads || []]) { let last = -1; for (let i = 0; i < tr.pts.length; i++) { const [x, y, z] = tr.pts[i]; if (i) { const [a, b, c] = tr.pts[i - 1], m = Math.max(1, Math.round(Math.hypot(x - a, z - c) / 9)); for (let j = 1; j < m; j++) { const k = node(a + (x - a) * j / m, b + (y - b) * j / m, c + (z - c) * j / m); if (k !== last) link(last, k); last = k; } } const k = node(x, y, z); if (last >= 0 && k !== last) link(last, k); last = k; } }
   // roads that end near another road are joined, so there is a way from everywhere to everywhere
   for (let i = 0; i < P.length; i++) if (E[i].length < 2) for (let j = 0; j < P.length; j++) if (j !== i && !E[i].some(e => e[0] === j) && Math.hypot(P[i].x - P[j].x, P[i].z - P[j].z) < 9 && Math.abs(P[i].y - P[j].y) < 4) link(i, j);
   const dist = new Float64Array(P.length); let goal = -1, gx = 1e9, gz = 1e9;

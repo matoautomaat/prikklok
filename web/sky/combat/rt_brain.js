@@ -2,7 +2,7 @@
 // every choice comes from F.rand, so the server plays the same fight.
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { strayed as gone, wild } from './rt_wilds.js'; // WILDS
-import { GIANTS, KITS } from './rt_kits.js';
+import { FULL, GIANTS, KITS } from './rt_kits.js';
 import { DT, clamp, dist, spot, turn, yawTo, emit } from './rt_space.js';
 import { go, rate, walk } from './rt_walk.js';
 import { notice, struck, stop } from './rt_habits.js';
@@ -15,7 +15,7 @@ import { crowded, crumble, lost } from './rt_slagherd.js'; // HIS HERD
 export { rate };
 
 // drill: goes through its long moves in a fixed order (tests and measuring), as the helpers of a boss do.
-export const kitOf = e => e.helper || e.dummy || e.drill ? null : e.boss ? GIANTS[e.boss]?.[e.phase - 1] : KITS[e.species];
+export const kitOf = e => e.helper || e.dummy || e.drill ? null : e.boss ? !e.story && e.life === undefined && FULL[e.boss]?.[e.phase - 1] || GIANTS[e.boss]?.[e.phase - 1] : KITS[e.species];
 const WAIT = [48, 84]; // ticks between two strings, in which it walks
 export const SPACE = 24 / 60; // seconds between two blows of different animals
 const RUN_MOST = 6.2;
@@ -190,18 +190,22 @@ export function fell(F, dead) {
 export const last = (F, dead) => F.horde ? !!F.horde.last?.(dead) : F.pack ? !F.enemies.some(q => q.hp && !q.helper) : dead === F.primary;
 
 // You walked away. A giant lets you go when it is 24 m behind you. With animals: behind a wall, where none of them has seen you for nine seconds, it is over too.
-const LOST = 9, APART = 7;
+const LOST = 9, APART = 7, BACK = 20;
+// CASTLE: you fell off a yard of the demon castle (places/demon.js: firm). Nobody carries you back, the hot air does it in 6 to 9 s: so long the fight waits for you, and a little further away.
+const dropped = (F, y) => { const p = F.player; return !!p.firm && (p.y < y - 5 || !!F.dropped && (p.y < y - .5 || dist(p, F.primary.yard || F.primary) > 15)); }; // until you are really back: the other column comes up further away
 export function away(F, input) {
   F.blind = F.enemies.some(e => e.hp && e.sees !== false) ? 0 : (F.blind || 0) + DT;
-  if (F.blind > LOST && !F.primary.boss) return true; // a giant that cannot reach you behind its stones does not lose you: it steps back and comes again (rt_threats.js: anew). Only distance ends that
+  F.dropped = dropped(F, (F.primary.yard || F.primary).y ?? F.primary.y);
+  if (F.blind > (F.dropped ? BACK : LOST) && !F.primary.boss) return true; // a giant that cannot reach you behind its stones does not lose you: it steps back and comes again (rt_threats.js: anew). Only distance ends that
+  if (F.horde?.waiting && !F.enemies.some(e => e.hp > 0)) return false; // CASTLE: all have fallen, but more are on their way (rt_late.js)
   if (wild(F.primary)) return gone(F, wild(F.primary)); // WILDS
   if (hart(F.primary) || sker(F.primary)) return strayed(F); // BELLHART, SKERROK: four seconds outside its ground
-  if (F.primary.boss) return dist(F.player, F.primary.yard || F.primary) > 24; // PERIL: from the middle of its place; a giant that runs one way while you jump the other did not end it
+  if (F.primary.boss) return dist(F.player, F.primary.yard || F.primary) > (F.dropped ? 36 : 24); // PERIL: from the middle of its place; a giant that runs one way while you jump the other did not end it
   if (turned(F, input)) return true; // KEEN: in a room
   let near = 99, level = false; for (const e of F.enemies) if (e.hp) { near = Math.min(near, dist(F.player, e)); if (Math.abs(e.y - F.player.y) < 3) level = true; }
-  F.apart = level ? 0 : (F.apart || 0) + DT; if (F.apart > APART) return true; // SPEED: you stand on a cliff and they below it, or the other way round
-  F.gone = near > 16 ? (F.gone || 0) + DT : 0;
-  return near > 22 || F.gone > 1.5;
+  F.apart = level ? 0 : (F.apart || 0) + DT; if (F.apart > (F.dropped ? BACK : APART)) return true; // SPEED: you stand on a cliff and they below it, or the other way round
+  F.gone = near > (F.dropped ? 28 : 16) ? (F.gone || 0) + DT : 0;
+  return near > (F.dropped ? 34 : 22) || F.gone > 1.5;
 }
 
 // Who does what in a group of real neighbours: one stands in front, at most one helps, the others walk round you or shoot.

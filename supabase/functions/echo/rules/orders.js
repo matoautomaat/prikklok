@@ -1,11 +1,12 @@
 // CHEN'S GARDEN: a guest would like something, you make it and bring it. What the service decides: when somebody asks, for what, how good it was and what it is worth.
 // The page never says what it earned: it sends what your hands did (the list of cook.js), and here it is worked out again from the seed the service gave.
 //   goOrder(x, no)   args.do:
-//     'in'     you come in: nobody asks yet                                      -> { orders: [], wait }          wait: ms until somebody may ask for something
+//     'in'     you come in: nobody asks yet                                      -> { orders: [], wait, made }    wait: ms until somebody may ask for something; made: how often you made each dish, so how hard the next is
 //     'ask'    does somebody want something by now?                              -> { orders, wait, fresh? }      fresh: { id, thing }
 //     'drop'   id: the wish goes quietly                                         -> { orders, wait }
 //     'cook'   dish: you begin to make it                                        -> { ticket: { id, dish, seed, level } }     good for one plate; the next one takes its place
 //     'bring'  ticket, log, and id: the wish it is for (none: just a present)    -> { orders, wait, tier, got: { coins, xp }, levels?, gained?, opened? }     'gone': the wish or the ticket is over
+//              seed, level: only when the ticket came after you had begun: what the page began with. Never easier than the ticket says, and it is all played again here
 //     'out'    you leave: no wishes and no food any more                         -> { orders: [], wait }
 // Kept in the player's own things: p.orders = { n: the last number given, last: when somebody asked, from: not before, thing: the last wish, open: [{ id, thing, at }] (two at most),
 // pan: { id, dish, seed, level, at } | null, made: { dish: how often, up to 9 } }. A number is given once and paid once, ever. Nothing is lost by failing, leaving or staying away.
@@ -23,7 +24,7 @@ export function goOrder(x, no) {
   const { p, now, args: a } = x, was = p.orders && typeof p.orders === 'object' ? p.orders : {}, o = p.orders = { n: whole(was.n), last: Math.min(whole(was.last), now), from: Math.min(whole(was.from), now + FIRST[1]), thing: MENU.includes(was.thing) ? was.thing : '', open: (Array.isArray(was.open) ? was.open : []).filter(q => q && MENU.includes(q.thing) && now - q.at < STAYS), pan: was.pan && own(DISHES, was.pan.dish) && now - was.pan.at < KEEPS ? was.pan : null, made: was.made && typeof was.made === 'object' ? was.made : {} };
   const wait = () => (o.open.length >= MOST ? GAP : Math.max(0, Math.max(o.last ? o.last + GAP : 0, o.from) - now)), say = (more = {}) => ({ orders: seen(o.open), wait: wait(), ...more });
   switch (a.do) {
-    case 'in': o.open = []; o.pan = null; o.from = now + Math.round(FIRST[0] + x.roll() * (FIRST[1] - FIRST[0])); return say();
+    case 'in': o.open = []; o.pan = null; o.from = now + Math.round(FIRST[0] + x.roll() * (FIRST[1] - FIRST[0])); return say({ made: { ...o.made } });
     case 'out': o.open = []; o.pan = null; return say();
     case 'drop': o.open = o.open.filter(q => q.id !== a.id); return say();
     case 'ask': {
@@ -32,8 +33,8 @@ export function goOrder(x, no) {
     }
     case 'cook': { if (!own(DISHES, a.dish)) no('bad'); const { at, ...ticket } = o.pan = { id: ++o.n, dish: a.dish, seed: Math.floor(x.roll() * 2147483648), level: levelOf(o.made[a.dish] | 0), at: now }; return { ticket }; }
     case 'bring': {
-      const pan = o.pan; if (!pan || pan.id !== a.ticket) no('gone'); const q = a.id === undefined ? null : o.open.find(k => k.id === a.id) || no('gone'); if (q && q.thing !== DISHES[pan.dish].thing) no('bad');
-      let r = null; try { r = replay(pan.dish, pan.seed, pan.level, a.log); } catch { /* nothing hands can do */ } if (!r || !PAY[r.tier] || now - pan.at + SLACK < a.log[a.log.length - 2] * 1000 / RATE) no('bad'); // or faster than time goes
+      const pan = o.pan; if (!pan || pan.id !== a.ticket) no('gone'); const own_ = a.seed !== undefined, seed = own_ ? a.seed : pan.seed, level = own_ ? a.level : pan.level; if (own_ && (!Number.isInteger(seed) || seed < 0 || seed >= 2147483648 || !Number.isInteger(level) || level < pan.level || level > 2)) no('bad'); const q = a.id === undefined ? null : o.open.find(k => k.id === a.id) || no('gone'); if (q && q.thing !== DISHES[pan.dish].thing) no('bad');
+      let r = null; try { r = replay(pan.dish, seed, level, a.log); } catch { /* nothing hands can do */ } if (!r || !PAY[r.tier] || now - pan.at + SLACK < a.log[a.log.length - 2] * 1000 / RATE) no('bad'); // or faster than time goes
       o.pan = null; o.made = { ...o.made, [pan.dish]: Math.min(9, (o.made[pan.dish] | 0) + 1) }; if (!q) return say({ tier: r.tier, got: { coins: 0, xp: 0 } }); o.open = o.open.filter(k => k !== q);
       const coins = PAY[r.tier].coins, xp = p.hero ? xpFor(p.hero.level, r.tier) : 0; p.coins = Math.min(PURSE, (p.coins | 0) + coins); x.part('coins'); let up = {}; if (xp) { up = gain(p.hero, xp); x.part('hero'); } return say({ tier: r.tier, got: { coins, xp }, ...up });
     }

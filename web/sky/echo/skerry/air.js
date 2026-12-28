@@ -4,7 +4,7 @@ import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { DEN, HOUSE } from '../../places/skerry.js';
 const { PI, sin, cos, hypot, min, max, exp } = Math, TAU = PI * 2, BOX = 18, NESTS = [[277, -98, 13, 17], [268, -72, 12, 22], [HOUSE.x, HOUSE.z, 33, 13], [196, 44, 11, 15]]; // where they circle: x, z, height, how wide
 export function createAir({ C, w, root }) {
-  const U = w.look.U, low = w.tier === 'low', some = n => { const q = sin(n * 91.7 + 4.1) * 43758.5453; return q - Math.floor(q); }, own = [], mesh = (g, m, name, order = 0) => { const o = new T.Mesh(g, m); o.name = name; o.frustumCulled = false; o.visible = false; o.renderOrder = order; root.add(o); own.push(g, m); return o; };
+  const U = w.look.U || {}, low = w.tier === 'low', some = n => { const q = sin(n * 91.7 + 4.1) * 43758.5453; return q - Math.floor(q); }, own = [], mesh = (g, m, name, order = 0) => { const o = new T.Mesh(g, m); o.name = name; o.frustumCulled = false; o.visible = false; o.renderOrder = order; root.add(o); own.push(g, m); return o; };
   // ---- snow: flakes in a box round the lens, that come in again on the other side
   const N = low ? 260 : 520, at = new Float32Array(N * 3), seed = Float32Array.from({ length: N * 3 }, (_, i) => some(i) * BOX), G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(at, 3).setUsage(T.DynamicDrawUsage));
   const dot = (() => { const n = 16, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = hypot(i % n - 7.5, (i / n | 0) - 7.5) / 7.5; d.set([255, 255, 255, 255 * max(0, 1 - r * r)], i * 4); } const t = new T.DataTexture(d, n, n); t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; })();

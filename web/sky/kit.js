@@ -6,6 +6,23 @@
 // its thickness. A world is made with createKit() and closed with seal().
 import { Math } from './combat/rt_exact.js'; // SPEED: the same last digit on every phone
 
+// SPEED: circles that melt together (an outline, a pond), asked at one spot. A great land has a hundred of them, and nearly all lie too far away to count there. In squares of eight metres is kept which ones do,
+// in their own order. What is left out lies more than four melts further than the nearest one, so the answer is the same to a hundred-thousandth of a millimetre or so (tests/sky/big/near.test.mjs), and page and service run this same code
+const SQ = 8, HALF = SQ * 0.70710678 + 0.01;
+export function nearOnes(B, n, melt) {
+  const m = new Map(), all = B; return (ax, az) => {
+    const i = Math.floor(ax / SQ), j = Math.floor(az / SQ), k = i * 8192 + j; let l = m.get(k); if (l) return l; if (m.size > 20000) return all;
+    const cx = (i + 0.5) * SQ, cz = (j + 0.5) * SQ, e = []; let low = 1e9; for (let q = 0; q < n; q += 4) { const dx = cx - B[q], dz = cz - B[q + 1], d = Math.sqrt(dx * dx + dz * dz) - B[q + 2]; e.push(d); if (d < low) low = d; }
+    const o = []; for (let q = 0; q < n; q += 4) if (e[q / 4] <= low + 2 * HALF + 4 * melt) o.push(B[q], B[q + 1], B[q + 2], B[q + 3]); l = Float64Array.from(o); m.set(k, l); return l; };
+}
+
+// the hills that reach a square of eight metres, in their own order: the same sum. l: [[x, z, r, ...], ...]; one that is added later is seen at the next question
+export function nearHills(l) {
+  let m = new Map(), n = l.length; return (ax, az) => {
+    if (n !== l.length) { m = new Map(); n = l.length; } const i = Math.floor(ax / SQ), j = Math.floor(az / SQ), k = i * 8192 + j; let o = m.get(k); if (o) return o; if (m.size > 20000) return l;
+    const cx = (i + 0.5) * SQ, cz = (j + 0.5) * SQ; o = l.filter(h => { const dx = cx - h[0], dz = cz - h[1], r = h[2] + HALF; return dx * dx + dz * dz < r * r; }); m.set(k, o); return o; };
+}
+
 export function rng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -56,14 +73,14 @@ export function createKit({ seed = 1, level = 1 } = {}) {
   // the edge is, in metres. sd() and top() are also what the picture is made from.
   const land = ({ x, y, z, blobs, hills = [], h = 6, k: melt = 3, ragged = 0.45, look = 'grass', ...o }) => {
     // asked a million times while the world is built: the lists lie flat in rows of four, and are laid out again when something was added
-    const flat = l => { const a = new Float64Array(l.length * 4); l.forEach((q, i) => { a[i * 4] = q[0]; a[i * 4 + 1] = q[1]; a[i * 4 + 2] = q[2]; a[i * 4 + 3] = q[3]; }); return a; }; let B = flat(blobs), H = flat(hills);
-    const ph = R() * 50, sd = (px, pz) => {
-      let d = 1e9; const ax = px - x, az = pz - z, n = blobs.length * 4; if (B.length !== n) B = flat(blobs);
-      for (let i = 0; i < n; i += 4) { const bx = B[i], bz = B[i + 1], r = B[i + 2], e = Math.sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz)) - r, u = melt - Math.abs(d - e); if (e < d) d = e; if (u > 0) d -= u * u / melt / 4; }
-      return d > 6 || !ragged ? d : d + ragged * (Math.sin(px * 0.9 + ph) * Math.cos(pz * 0.7 - ph) + 0.5 * Math.sin(px * 2.1 - pz * 1.7 + ph * 2));
+    const flat = l => { const a = new Float64Array(l.length * 4); l.forEach((q, i) => { a[i * 4] = q[0]; a[i * 4 + 1] = q[1]; a[i * 4 + 2] = q[2]; a[i * 4 + 3] = q[3]; }); return a; }; let B = flat(blobs), few = blobs.length > 7 ? nearOnes(B, B.length, melt) : null;
+    const ph = R() * 50, sd = (px, pz, _, calm) => { /* calm 1: deep inside without the ripples of the edge, for a picture that only asks whether it is far (nature.js) */
+      let d = 1e9; const ax = px - x, az = pz - z; if (B.length !== blobs.length * 4) { B = flat(blobs); few = blobs.length > 7 ? nearOnes(B, B.length, melt) : null; } const L = few ? few(ax, az) : B, n = L.length;
+      for (let i = 0; i < n; i += 4) { const bx = L[i], bz = L[i + 1], r = L[i + 2], e = Math.sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz)) - r, u = melt - Math.abs(d - e); if (e < d) d = e; if (u > 0) d -= u * u / melt / 4; }
+      return d > 6 || !ragged || calm === 1 && d < -5 ? d : d + ragged * (Math.sin(px * 0.9 + ph) * Math.cos(pz * 0.7 - ph) + 0.5 * Math.sin(px * 2.1 - pz * 1.7 + ph * 2));
     };
     // asked at every step of a fight, also by the server: a hill that is too far away costs next to nothing (a course may still add one later)
-    const top = (px, pz) => { let v = y; for (let i = 0; i < hills.length; i++) { const h = hills[i], a = px - x - h[0], b = pz - z - h[1], q = a * a + b * b, rr = h[2] * h[2]; if (q >= rr) continue; const u = 1 - q / rr; if (u > 0) v += h[3] * u * u * (3 - 2 * u); } return v; };
+    const reach = nearHills(hills), top = (px, pz) => { let v = y; const l = hills.length > 5 ? reach(px - x, pz - z) : hills; for (let i = 0; i < l.length; i++) { const h = l[i], a = px - x - h[0], b = pz - z - h[1], q = a * a + b * b, rr = h[2] * h[2]; if (q >= rr) continue; const u = 1 - q / rr; if (u > 0) v += h[3] * u * u * (3 - 2 * u); } return v; };
     // between which heights the top lies (combat/profile_ground.js leaves out land wholly above or below); looked at again when a hill was added. A course that puts another top in its place says nothing, and is asked every time
     let known = -1, lo = y, hi = y; const span = () => { if (known !== hills.length) { known = hills.length; lo = hi = y; for (const h of hills) if (h[3] < 0) lo += h[3]; else hi += h[3]; } };
     Object.defineProperties(top, { lo: { get: () => (span(), lo) }, hi: { get: () => (span(), hi) } });
@@ -184,7 +201,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
     s.away = () => { for (const g of [C.solids, ...l]) { const i = g.indexOf(s); if (i >= 0) g.splice(i, 1); } s.gone = true; }; return s; };
   const none = [];
   C.near = (x, z) => grid.get(gk(Math.floor(x / B), Math.floor(z / B))) || none;
-  C.movers = C.solids.filter(s => s.move || s.spin || s.blink);
+  C.movers = C.solids.filter(s => s.move || s.spin || s.swivel || s.blink);
   C.crumbles = C.solids.filter(s => s.crumble); C.cracks = C.solids.filter(s => s.crack);
   // everything that can hit you, with the stretch where it does
   C.risks = [...C.hazards, ...C.solids.filter(s => s.crush || s.push)];
@@ -204,7 +221,7 @@ export function poseCourse(C, t) {
   for (let i = 0; i < C.movers.length; i++) { const s = C.movers[i];
     s.px = s.cx; s.py = s.cy; s.pz = s.cz; s.pyaw = s.cyaw;
     if (s.move) { _o.x = s.x; _o.y = s.y; _o.z = s.z; s.move(t, _o); s.cx = _o.x; s.cy = _o.y; s.cz = _o.z; }
-    if (s.spin) s.cyaw = s.yaw + s.spin * t;
+    if (s.spin) s.cyaw = s.yaw + s.spin * t; else if (s.swivel) s.cyaw = s.yaw + s.swivel(t); // swivel: a turn with rests in it (the bridges of the demon castle)
     if (s.tell) s.warn = s.tell(t);
     if (s.vis) { s.show = s.vis(t); s.gone = s.show < 0.6; }
     if (s.blink) {

@@ -10,7 +10,7 @@ import { worth } from '../../web/sky/combat/rt_demon_boss.js';
 import { dist, spot, yawTo } from '../../web/sky/combat/rt_space.js';
 import { hall, trail } from './demons_hall.mjs';
 
-const IDS = 'wickimp wickblister wickcantor wickslag wicktoller wicklamp wickpurse wickwarden wicktwin wickkite knell ozmarel vhorrak vesper'.split(' ');
+const IDS = 'wickimp wickblister wickcantor wickslag wicktoller wicklamp wickpurse wickwarden wicktwin wickkite knell ozmarel vhorrak vesper halberdier wickcrawl wickstilt'.split(' ');
 const count = (F, type) => F.seen.filter(v => v.type === type).length;
 // PLAIN, 26-12-2026: every demon has a normal attack now that no dodge avoids; what these tests ask is about its red one. ripe: that one is ready at once.
 const ripe = F => { F.redAt = -99; for (const e of F.enemies) Object.assign(mind(e), { hits: 9, cool: 0 }); return F; };
@@ -75,7 +75,7 @@ test('a kite hangs in the air, its shadow stops before it falls; then it lies th
 });
 test('elites: fire behind them, a dome that breaks, three circles', () => {
   const F = hall([{ species: 'wickslag', z: 8, props: ['smoulder'] }]); F.run(8); assert.ok(F.horde.pools.length > 0); F.enemies[0].hp = 0; F.run(.1); assert.equal(F.horde.pools.length, 0);
-  const G = hall([{ species: 'wicktoller', z: 6, props: ['dome'] }]); G.run(.1); assert.equal(G.enemies[0].shield, 78); hit(G, G.enemies[0], 90, 'physical', 0, {}); G.run(.1); assert.ok(G.enemies[0].stun > 1); G.run(9); assert.ok(G.enemies[0].shield > 0);
+  const G = hall([{ species: 'wicktoller', z: 6, props: ['dome'] }]); G.run(.1); assert.equal(G.enemies[0].shield, 78); hit(G, G.enemies[0], 90, 'physical', 0, {}); G.run(.1); assert.ok(G.enemies[0].bared > 1 && G.enemies[0].stun <= .35); /* 28-12: a flinch, then every blow counts for more */ G.run(9); assert.ok(G.enemies[0].shield > 0);
   const H = hall([{ species: 'wickcantor', z: 8, props: ['toll'] }]); H.run(5.1); let most = 0; H.run(3, f => { most = Math.max(most, f.warnings.filter(s => s.move === 'meteor').length); }); assert.ok(most >= 2);
 });
 test('the same dice, the same end; no red is left when all have fallen', () => {

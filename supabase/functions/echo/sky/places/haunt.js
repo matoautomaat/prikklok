@@ -7,6 +7,7 @@ import { createKit, hideFood } from '../kit.js';
 import { lay } from './discover.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js'; // ship
+import { GIANT } from '../echo/rules/giants.js';
 
 export const WORLD = 1, PACK = null, PIECES = {}; // the house has a pack of its own, assets/haunt.pack: echo/haunt.js loads it when you come
 
@@ -59,6 +60,7 @@ export const STAIRS = [ // from the foot to the head: x z y, x z y, half the wid
   { id: 'cellar', a: [-4.6, -25, B], b: [3.2, -25, G], w: 1.0 }, { id: 'out', a: [-9, -8.1, B], b: [-9, -0.6, 0], w: 1.0 }, { id: 'porch', a: [0, -3.4, 0], b: [0, -4.9, G], w: 2.6 },
 ];
 export const PORCH = { x0: -3.4, x1: 3.4, z0: -7.7, z1: -4.9, y: G }, ROUND = { x: 0, y: 11.75, z: -8.3, r: 1.35 }; // the window in the gable
+export const SEAT = { x: 0, y: 74, z: -112, r: 17 }; // THE UNINVITED: the round floor at the top of the dream (echo/rose/places.js: arena), the empty chair in the middle of it. High in the open air: nobody comes there on foot
 export const LAND = lawn(1), POND = { x: 17, z: 5, r: 5.6, y: -0.28 }, GATE = { x: 0, z: 23, w: 3.4 };
 // the five candles, from the cellar to the attic: where the candle stands (y: its foot) and where you stand to light it
 export const CANDLES = [
@@ -168,6 +170,8 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [n, x, z, slots] of [['gate_w', -13, 25, 2], ['gate_e', 11, 21, 2], ['lawn_w', -6, 16, 1], ['pond', 24, 13, 2], ['hill', -27, 6, 3], ['front_w', -21, 36, 2], ['front_e', 22, 32, 2], ['side_e', 35, 0, 3], ['side_w', -30, -9, 2], ['back_w', -22, -22, 2], ['back_e', 20, -23, 2], ['back', -3, -31, 2], ['graves', 10, -36, 2], ['wood', -23, -43, 3], ['far_w', -46, 12, 2], ['far_e', 53, 14, 1]]) home(n, x, z, g.top(x, z), 2.6, slots, 'grass');
   for (const [n, x, z, y, r, slots] of [['back_hall', 2, -22, G, 1.2, 2], ['library', 8, -13.4, G, 1.1, 1], ['music', 9.4, -21, G, 1.4, 2], ['kitchen', -12.4, -21.6, G, 1.2, 1], ['child', 9.6, -13.6, F, 1.4, 2], ['attic_w', -9.5, -14, A, 1.6, 2], ['attic_e', -0.5, -14, A, 1.6, 2], ['jars', -12.2, -21, B, 1.2, 1], ['vault', -7.4, -13.6, B, 1.4, 2]]) home(n, x, z, y, r, slots, 'wood'); // weaker by the gate, stronger beside and behind the house, strongest inside (echo/rules/wilds.js)
   C.guards.push({ id: 'haunt_butler', x: -7.0, y: G, z: -19.6, yaw: 0.6, kind: 'butler', name: ['Mister Silver', '银管家'], ring: { x: -7.7, y: G, z: -18.7, a: 1.37 } }); // his team: echo/rules/guards.js
+  { const { x, y, z, r } = SEAT, G = GIANT.uninvited; K.cyl(x, y, z, r, { ...none, h: 1.4 }); for (let i = 2; i < 39; i++) { const a = i * Math.PI / 20; K.cyl(x + (r - .3) * Math.sin(a), y + 6, z + (r - .3) * Math.cos(a), 1.45, { ...none, h: 6.6 }); } // the hedge round it: nobody is pushed over the edge; open where the dream arrives (+z: dream_plan.js), there dream_climb.js brings you back
+    C.guards.push({ id: G.id, giant: true, wild: true, x, y, z, yaw: 0, stand: { x, y, z: z + 11.5, yaw: Math.PI }, r: r - 3, name: G.name, team: [[G.id, G.level]], notice: 15, begins: 17 }); } // she only stands there when the story says so (echo/rose/boss.js)
   // things to discover (docs/echo-isles/DISCOVER.md): round the back, on the hill and along the edge, away from the road, the doors and the monsters
   lay(K, C, 'cave', { id: 'hn_cave', x: -56, y: 0, z: -17.5, yaw: 2.9, hue: 'basalt', level: 15 }); lay(K, C, 'ruin', { id: 'hn_ruin', x: 45, y: 0, z: 31, yaw: -2.17, hue: 'basalt', level: 15 }); lay(K, C, 'tree', { id: 'hn_tree', x: 28, y: 0, z: -40, yaw: -.61, level: 18 });
   lay(K, C, 'nest', { id: 'hn_nest', x: 33.5, y: g.top(33.5, -19), z: -19, yaw: 1.2 }); lay(K, C, 'harp', { id: 'hn_harp', x: -64, y: 0, z: 7, yaw: Math.PI / 2, hue: 'basalt' }); lay(K, C, 'bench', { id: 'hn_bench', x: 66, y: 0, z: 4, yaw: Math.PI / 2 });
@@ -184,5 +188,5 @@ export const TEXTS = {
   'haunt.sign': ['Sign', '牌子'], 'haunt.choose': ['Choose', '选择'], 'haunt.goal': ['Five candles, from cellar to attic', '五支蜡烛，从地窖到阁楼'], 'haunt.five': ['Find five candles', '找到五支蜡烛'], 'haunt.light': ['Light it', '点亮'], 'haunt.candle': ['Candle', '蜡烛'],
   'haunt.n1': ['One candle is lit', '点亮了一支'], 'haunt.n2': ['Two candles are lit', '点亮了两支'], 'haunt.n3': ['Three candles are lit', '点亮了三支'], 'haunt.n4': ['One more candle', '还差一支'], 'haunt.n5': ['The house is waking up. The table is set!', '房子醒了，餐桌摆好了！'],
   'haunt.sit': ['Take a seat', '坐下'], 'haunt.up': ['Stand up', '起来'], 'haunt.table': ['The long table', '长餐桌'], 'haunt.cold': ['Brrr. A cold breath.', '呼，好冷的一口气。'], 'haunt.locked': ['Locked', '锁着'], 'haunt.play': ['Play', '弹一下'], 'haunt.piano': ['Piano', '钢琴'], 'haunt.wind': ['Wind up', '上发条'], 'haunt.box': ['Music box', '音乐盒'],
-  'haunt.again': ['Blow out the candles', '吹灭蜡烛'], 'haunt.b.behind': ['...behind you...', '……后面……'], 'haunt.b.boo': ['Boo?', '呼？'], 'haunt.b.hello': ['Oh! Hello...', '哦！你好……'], 'haunt.b.shy': ['Do not look!', '别看我！'], 'haunt.b.eat': ['Pull up a chair!', '快坐！'], 'haunt.b.thanks': ['Light at last!', '终于亮了！'], 'haunt.b.soup': ['Nice and warm.', '好暖和。'], 'haunt.b.fan': ['My fan!', '我的扇子！'], 'haunt.b.sock': ['Hee hee. Your sock.', '嘻嘻，你的袜子。'], 'haunt.b.duck': ['Croak!', '嘎！'], 'haunt.b.peek': ['I see you', '我看见你了'], 'haunt.b.bye': ['Will you come back?', '还会来吗？'],
+  'haunt.again': ['Blow out the candles', '吹灭蜡烛'], 'haunt.b.behind': ['...behind you...', '……后面……'], 'haunt.b.boo': ['Boo?', '呼？'], 'haunt.b.hello': ['Oh! Hello...', '哦！你好……'], 'haunt.b.morning': ['Boo! ...No: good morning!', '呼！……不对，早上好！'], 'haunt.b.shy': ['Do not look!', '别看我！'], 'haunt.b.eat': ['Pull up a chair!', '快坐！'], 'haunt.b.thanks': ['Light at last!', '终于亮了！'], 'haunt.b.soup': ['Nice and warm.', '好暖和。'], 'haunt.b.fan': ['My fan!', '我的扇子！'], 'haunt.b.sock': ['Hee hee. Your sock.', '嘻嘻，你的袜子。'], 'haunt.b.duck': ['Croak!', '嘎！'], 'haunt.b.peek': ['I see you', '我看见你了'], 'haunt.b.bye': ['Will you come back?', '还会来吗？'],
 };

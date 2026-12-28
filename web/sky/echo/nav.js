@@ -29,11 +29,13 @@ function build(C) {
     const dx = x - s.cx, dz = z - s.cz;
     if (s.kind === 'land') { if (dx > s.hx + 1 || dx < -s.hx - 1 || dz > s.hz + 1 || dz < -s.hz - 1) { q.d = q.pen = 9; q.top = s.y; return; } q.pen = s.face ? s.sd(x, z, y) : s.sd(x, z); q.d = q.pen > 0 ? q.pen : 0; q.top = s.top(x, z); return; }
     if (s.kind === 'cyl') { q.pen = Math.sqrt(dx * dx + dz * dz) - s.r; q.d = q.pen > 0 ? q.pen : 0; q.top = s.cy; return; }
-    const ex = Math.abs(dx) - s.hx, ez = Math.abs(dz) - s.hz;
+    const co = s.turns ? Math.cos(s.cyaw) : 1, si = s.turns ? Math.sin(s.cyaw) : 0, ex = Math.abs(dx * co - dz * si) - s.hx, ez = Math.abs(dx * si + dz * co) - s.hz; // a wall that stands at an angle (s.turns): from its own side, as in sim.js
     if (ex < 0 && ez < 0) { q.d = 0; q.pen = ex > ez ? ex : ez; } else { const a = ex > 0 ? ex : 0, b = ez > 0 ? ez : 0; q.d = q.pen = Math.sqrt(a * a + b * b); }
     q.top = s.kind === 'ramp' ? s.y0 + (s.y1 - s.y0) * clamp((dx * s.ux + dz * s.uz) / (2 * s.lhz) + 0.5) : s.cy;
   }
   function floor(x, z, y) { let top = -Infinity; const l = C.near(x, z); for (let i = 0; i < l.length; i++) { const s = l[i]; if (s.gone) continue; probe(s, x, z, y); if (q.pen <= 0 && q.top <= y + STEP && q.top > top) top = q.top; } return top; }
+  // does something stand in this very spot that you cannot step onto or go under? For what is thinner than a step: a rail, a fence (quest_road.js)
+  function stands(x, z, y) { const l = C.near(x, z); for (let i = 0; i < l.length; i++) { const s = l[i]; if (s.gone) continue; probe(s, x, z, y); if (q.pen <= 0 && q.top > y + STEP + 0.08 && q.top - s.h < y + 1.6) return true; } return false; }
   // how deep the water is there (0: dry)
   function deep(x, z, y) {
     const l = C.water; if (l) for (let i = 0; i < l.length; i++) { const w = l[i]; if (w.y < y - 0.05 || w.y > y + 2) continue; for (let j = 0; j < w.blobs.length; j++) { const b = w.blobs[j], dx = x - w.x - b[0], dz = z - w.z - b[1]; if (dx * dx + dz * dz < b[2] * b[2]) return w.y - y; } }
@@ -153,7 +155,7 @@ function build(C) {
     const w = (s.kind === 'cyl' ? s.r : Math.max(s.hx, s.hz)) + 2; if (on) watch(s);
     for (let i = Math.floor((s.x - w) / 6); i <= Math.floor((s.x + w) / 6); i++) for (let j = Math.floor((s.z - w) / 6); j <= Math.floor((s.z + w) / 6); j++) { const k = i * 4096 + j, l = cells.get(k) || base(i * 6 + 3, j * 6 + 3).slice(); const at = l.indexOf(s); if (on && at < 0) l.push(s); if (!on && at >= 0) l.splice(at, 1); cells.set(k, l); }
   }
-  return { C, bodies, floor, free, next, reach, straight, deep, join, leave, put, go, stop, turn, leap, open, move, find, cover, solid, get F() { return F; }, born: null };
+  return { C, bodies, floor, stands, free, next, reach, straight, deep, join, leave, put, go, stop, turn, leap, open, move, find, cover, solid, get F() { return F; }, born: null };
 }
 const RIM = Array.from({ length: 16 }, (_, i) => (i % 2 ? Math.cos : Math.sin)((i >> 1) / 8 * TAU));
 
@@ -180,8 +182,12 @@ export function live(nav, o, dt, me) { // the plan, a step further
   else if (s.k === 'do') end = s.y ? o.st > s.y : o.st > 0.25 && !o.B.busy || o.st > 4; else if (s.k === 'leap') end = !b.J.on; else if (s.k === 'turn') end = o.st > (s.n || 1.2) || Math.abs(wrap(Math.atan2(s.x - b.x, s.z - b.z) - b.yaw)) < 0.15; else if (s.k === 'look') end = o.st > s.n; else if (s.k === 'wait') end = o.st > s.x; else end = true;
   if (end) { b.face = false; o.s = null; }
 }
+// A demon comes into sight: up out of the lava over the edge of its yard, or down from the wall (home.enter). Only the picture: where it stands is where it stands.
+export const COMING = 1.4; const _c = { x: 0, y: 0, z: 0 };
+export function comes(o) { const h = o.home, b = o.b; if (!h?.enter) return; const dx = b.x - h.x, dz = b.z - h.z, l = Math.hypot(dx, dz), far = h.half + 1.2; o.come = COMING + (o.wild.slot || 0) * .12; o.cd = h.y - (h.lava ?? h.y - 6) + .4; o.cx = l < .2 ? far : h.x + dx / l * far - b.x; o.cz = l < .2 ? 0 : h.z + dz / l * far - b.z; }
+function coming(o, dt) { o.come = Math.max(0, o.come - dt); const u = 1 - Math.min(1, o.come / COMING), v = 1 - u; if (o.home.enter === 'wall') { _c.x = _c.z = 0; _c.y = 8 * (1 - u * u); } else { _c.x = o.cx * v; _c.z = o.cz * v; _c.y = o.cd * v * (1.3 * u - v); } return _c; }
 export function show(o, dt) { // and that is how it looks
-  const b = o.b, B = o.B, slow = Math.hypot(b.vx, b.vz); B.place(b.x, b.y, b.z, b.yaw, b.pitch); B.walk(b.J.on ? Math.min(b.run, slow) : Math.max(b.v, slow * 0.8), b.w);
+  const b = o.b, B = o.B, slow = Math.hypot(b.vx, b.vz); const c = o.come > 0 ? coming(o, dt) : null; B.place(b.x + (c ? c.x : 0), b.y + (c ? c.y : 0), b.z + (c ? c.z : 0), b.yaw, b.pitch); B.walk(b.J.on ? Math.min(b.run, slow) : Math.max(b.v, slow * 0.8), b.w);
   if (o.et > 0) { o.et -= dt; if (o.et > 0) { B.lookAt(o.ex, o.ey, o.ez); o.eyes = true; } else if (o.eyes) { B.lookAt(null); o.eyes = false; } }
   if (o.fade !== o.want) o.fade = o.want > o.fade ? Math.min(o.want, o.fade + dt * 1.6) : Math.max(o.want, o.fade - dt * 1.9); const f = o.fade * (1 - o.shy) * (o.thin ?? 1); if (f !== o.shown) { o.shown = f; B.fade(f); B.root.visible = f > 0.01; }
 }

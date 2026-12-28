@@ -3,15 +3,21 @@
 //   const M = maker(); M.at(x, y, z, yaw); draw(M, item, R); M.done(lavaY) -> BufferGeometry (position, normal, color), M.fires -> [[x, y, z, size], ...]
 // A colour above 1 is light: look.js of this folder shines it (color - 1) without lamp or shadow. So stone, iron and light are one stroke.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
+import { DEN } from './pieces_den.js';
+import { course } from './pieces_course.js';
+import { TILES } from '../demon/tiles.js';
 const { PI, sin, cos, abs, min, max, hypot, round, floor, ceil, atan2, sqrt } = Math, TAU = PI * 2;
 export const INK = { top: ['#3e3c4c', '#353443', '#474555'], side: '#343142', low: '#201d2a', joint: '#110f16', edge: '#77707c', iron: '#4a4550', iron2: '#6b6168', wax: '#c2a88a', cloth: '#94201f', cloth2: '#5c1218', gold: '#a8783a', dial: '#6a5140', rust: '#5e2a26' };
 const tones = new Map(), ink = c => { if (c.isColor) return c; let v = tones.get(c); if (!v) tones.set(c, v = new THREE.Color(c)); return v; };
 const light = (hex, k = 1) => { const c = new THREE.Color(hex); return Object.assign(new THREE.Color(), { r: 1 + c.r * k, g: 1 + c.g * k, b: 1 + c.b * k }); };
 export const LIT = { ember: light('#ff4a14', .95), hot: light('#ff8a30', 1.05), dim: light('#c82a10', .55), window: light('#ff5a22', .8), window2: light('#ffa648', .9), eye: light('#ffb040', 1.3) };
 
-export function maker() {
-  const P = [], N = [], C = [], fires = [], base = new THREE.Matrix4(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), s = new THREE.Vector3(), n3 = new THREE.Matrix3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+// painted: there is a sheet (stones.js). Then every point also says where it lies in it; what has no picture of its own gets plain stone in its own colour
+const PLAIN = [.144, .132, .163], tile = TILES.plain;
+export function maker(painted = false) {
+  const P = [], N = [], C = [], U = [], fires = [], base = new THREE.Matrix4(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), s = new THREE.Vector3(), n3 = new THREE.Matrix3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   const tri = (p0, p1, p2, col) => { a.set(...p0).applyMatrix4(base); b.set(...p1).applyMatrix4(base); c.set(...p2).applyMatrix4(base); n.subVectors(b, a).cross(v.subVectors(c, a)); if (n.lengthSq() < 1e-10) return; n.normalize(); col = ink(col); for (const t of [a, b, c]) { P.push(t.x, t.y, t.z); N.push(n.x, n.y, n.z); C.push(col.r, col.g, col.b); } };
+  const point = (p, r, col, t) => { while (U.length / 2 < P.length / 3) U.push(-9, 0); P.push(p.x, p.y, p.z); N.push(r.x, r.y, r.z); C.push(...col); U.push(...t); };
   const M = {
     fires, get size() { return P.length / 9; },
     at(x, y, z, yaw = 0) { base.makeRotationY(yaw).setPosition(x, y, z); return M; },
@@ -22,6 +28,12 @@ export function maker() {
       for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(r, i).applyNormalMatrix(n3); N.push(v.x, v.y, v.z); C.push(col.r, col.g, col.b); }
       if (o !== g) o.dispose(); g.dispose(); return M;
     },
+    // with a picture: corners { p: [x, y, z], uv: [u, v] } in the order of tri, ink: how light. And a model of the pack, k: its size, one number or three
+    face(l, ink) { const q = l.map(o => new THREE.Vector3(...o.p).applyMatrix4(base)); for (let i = 1; i + 1 < l.length; i++) { n.subVectors(q[i], q[0]).cross(v.subVectors(q[i + 1], q[0])); if (n.lengthSq() < 1e-10) continue; n.normalize(); for (const j of [0, i, i + 1]) point(q[j], n, l[j].ink || ink, l[j].uv); } },
+    model(g, { x = 0, y = 0, z = 0, ry = 0, k = 1, ink = 1, not = null } = {}) { // not(x, y, z): leave out the triangles whose middle is there (in the piece's own measure)
+      m.compose(v.set(x, y, z), q.setFromEuler(e.set(0, ry, 0)), Array.isArray(k) ? s.set(...k) : s.setScalar(k)).premultiply(base); n3.getNormalMatrix(m); const { position: p, normal: r, color: c, uv: t } = g.attributes, I = g.index?.array, k_ = I ? I.length : p.count, back = not && base.clone().invert();
+      for (let j = 0; j < k_; j++) { const i = I ? I[j] : j; if (not && j % 3 === 0) { a.set(0, 0, 0); for (let c = 0; c < 3; c++) a.add(b.fromBufferAttribute(p, I ? I[j + c] : j + c)); a.divideScalar(3).applyMatrix4(m).applyMatrix4(back); if (not(a.x, a.y, a.z)) { j += 2; continue; } } point(a.fromBufferAttribute(p, i).applyMatrix4(m), b.fromBufferAttribute(r, i).applyNormalMatrix(n3), [c.getX(i) * ink, c.getY(i) * ink, c.getZ(i) * ink], [t.getX(i), t.getY(i)]); }
+    },
     box(col, x, y, z, w, h, d, o) { return M.put(new THREE.BoxGeometry(w, h, d), col, x, y, z, o); }, // its middle
     cone(col, x, y, z, r, h, k = 5, o) { return M.put(new THREE.ConeGeometry(r, h, k), col, x, y, z, o); },
     tube(col, x, y, z, r1, r2, h, k = 6, o) { return M.put(new THREE.CylinderGeometry(r1, r2, h, k, 1, o?.open), col, x, y, z, o); },
@@ -31,11 +43,20 @@ export function maker() {
     // the light of the lava from below, painted into the colour: near it, and on what looks down or aside. lava: its height, or null
     // tops: how much lighter the upper face is (a stone that moves must be found at once)
     done(lava = null, tops = 1) {
+      if (painted) return sheeted(lava, tops);
       if (tops !== 1) for (let i = 0; i < P.length; i += 3) if (N[i + 1] > .9 && C[i] <= 1) for (let j = i; j < i + 3; j++) C[j] = min(.9, C[j] * tops);
       if (lava !== null) for (let i = 0; i < P.length; i += 3) { if (C[i] > 1) continue; const h = P[i + 1] - lava, k = Math.exp(-max(0, h) / 2.6) * (.55 - .45 * N[i + 1]) * .62; if (k < .01) continue; C[i] = min(.98, C[i] + .62 * k); C[i + 1] = min(.98, C[i + 1] + .11 * k); C[i + 2] = min(.98, C[i + 2] + .025 * k); }
       const g = new THREE.BufferGeometry(); for (const [k, l] of [['position', P], ['normal', N], ['color', C]]) g.setAttribute(k, new THREE.Float32BufferAttribute(l, 3)); g.computeBoundingSphere(); return g;
     },
   };
+  function sheeted(lava, tops) { // a colour above 8 is light here: a picture in plain stone may need a colour above 1
+    while (U.length / 2 < P.length / 3) U.push(-9, 0);
+    for (let i = 0, j = 0; i < P.length; i += 3, j += 2) {
+      const own = U[j] > -9, up = N[i + 1]; if (!own) { const flat = abs(up) > .6, side = abs(N[i]) > abs(N[i + 2]), x = flat || !side ? P[i] : P[i + 2], y = flat ? P[i + 2] : P[i + 1]; U[j] = x / (tile[4] * 1.5); U[j + 1] = tile[1] + (tile[3] - tile[1]) * (.5 + .42 * sin(y * 1.1)); if (C[i] > 1) { C[i] += 8; continue; } for (let c = 0; c < 3; c++) C[i + c] /= PLAIN[c]; }
+      const t = tops !== 1 && up > .9 ? min(tops, 1.5) : 1, k = lava === null ? 0 : Math.exp(-max(0, P[i + 1] - lava) / 3.4) * (.55 - .45 * up) * .5 + (lava === null || up > .5 ? 0 : .13 * Math.exp(-max(0, P[i + 1] - lava) / 15)); /* the glow of the lake climbs high up a wall */ C[i] = min(7, C[i] * t + .62 * k / PLAIN[0]); C[i + 1] = min(7, C[i + 1] * t + .13 * k / PLAIN[1]); C[i + 2] = min(7, C[i + 2] * t + .025 * k / PLAIN[2]);
+    }
+    const g = new THREE.BufferGeometry(); for (const [k, l, n] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['uv', U, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(l, n)); g.computeBoundingSphere(); return g;
+  }
   return M;
 }
 
@@ -145,6 +166,7 @@ const DRAW = {
     const { r, h } = o, cols = keepCols(r), rows = keepRows(h), at = (q, a, y) => [cos(a) * q, y, -sin(a) * q], tone = ['#3f3848', '#383140', '#474052'];
     for (let i = 0; i + 1 < cols.length; i++) for (let j = 0; j + 1 < rows.length; j++) { const a = cols[i], b = cols[i + 1], y0 = rows[j], y1 = rows[j + 1]; if (hole(a, b, y0, y1)) continue; const g = .035, u = .03 / r; M.quad(at(r, b, y0), at(r, a, y0), at(r, a, y1), at(r, b, y1), R() < .07 ? LIT.dim : INK.joint); M.quad(at(r - .05, b - u, y0 + g), at(r - .05, a + u, y0 + g), at(r - .05, a + u, y1 - g), at(r - .05, b - u, y1 - g), tone[floor(R() * 3)]); }
     for (const [a, y0, y1] of [[PI / 2, 0, 4.2], [-PI / 2, 23, 27.1]]) { const d = Math.asin(2 / r), t = o.R || r + 1.2, e = Math.asin(2 / t); M.quad(at(r, a - d, y0), at(t, a - e, y0), at(t, a - e, y1), at(r, a - d, y1), INK.low); M.quad(at(t, a + e, y0), at(r, a + d, y0), at(r, a + d, y1), at(t, a + e, y1), INK.low); M.quad(at(r, a + d, y1), at(r, a - d, y1), at(t, a - e, y1), at(t, a + e, y1), INK.low); M.quad(at(r, a - d, y0 + .01), at(t, a - e, y0 + .01), at(t, a + e, y0 + .01), at(r, a + d, y0 + .01), INK.top[1]); for (const s of [-1, 1]) M.quad(...(s > 0 ? [at(r - .07, a + d + .02, y0), at(r - .07, a + d, y0), at(r - .07, a + d, y1), at(r - .07, a + d + .02, y1)] : [at(r - .07, a - d, y0), at(r - .07, a - d - .02, y0), at(r - .07, a - d - .02, y1), at(r - .07, a - d, y1)]), LIT.hot); }
+    if (o.bare) return; // the bays of the pack come before this wall (stones.js)
     for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * TAU, rib = (w, d, y0, y1, c) => { const u = w / r; M.quad(at(r - d, a + u, y0), at(r - d, a - u, y0), at(r - d, a - u, y1), at(r - d, a + u, y1), c); M.quad(at(r, a + u, y0), at(r - d, a + u, y0), at(r - d, a + u, y1), at(r, a + u, y1), INK.low); M.quad(at(r - d, a - u, y0), at(r, a - u, y0), at(r, a - u, y1), at(r - d, a - u, y1), INK.low); }; rib(.45, .22, 0, h, INK.side); for (const y of [7, 15.4, 23.8]) rib(.55, .3, y, y + .3, INK.iron2); }
     for (const y of [10.4, 19]) for (let i = 0; i < 36; i++) M.quad(at(r - .12, (i + 1) / 36 * TAU, y), at(r - .12, i / 36 * TAU, y), at(r - .12, i / 36 * TAU, y + .22), at(r - .12, (i + 1) / 36 * TAU, y + .22), INK.gold);
     for (const y of [4.8, 12, 20.4]) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; if (i === 2 && y < 9 || i === 6 && y > 16 || (i + y | 0) % 3 === 0) continue; const [x, , z] = at(r - .2, a, 0); tallWindow(M, x, y, z, 1.5, 4.6, a - PI / 2, true); }
@@ -162,5 +184,7 @@ const DRAW = {
     M.box(INK.side, 0, 7.4, 0, 5.2, 2.6, 2.2); M.box(INK.edge, 0, 6.1, 0, 5.2, .22, 2.4); for (let i = -2; i < 3; i++) M.cone(INK.edge, i * 1.05, 9.3, 0, .26, 1.3, 4); for (const s of [-1, 1]) M.put(new THREE.ConeGeometry(.5, 1.7, 4), INK.low, s * 2.2, 5.6, .9, { rz: s * (PI / 2 + .9) }); mask(M, 0, 7.4, 1.3, 1.35); mask(M, 0, 7.4, -1.3, 1.35, PI); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) candle(M, R, s * (2.9 + i * .5), 0, 1.95 + R() * .5, .3 + R() * .8, .1); },
   leaf(M) { for (let i = 0; i < 9; i++) { const x = -2.4 + i * .6; M.box(INK.iron, x, 3.2, 0, .15, 5.7, .15); M.cone(INK.iron2, x, .2, 0, .13, .5, 4, { rx: PI }); } for (const y of [1, 2.4, 3.8, 5.2]) M.box(INK.iron2, 0, y, 0, 5.05, .17, .22); for (const x of [-1.2, 1.2]) for (const y of [2.4, 3.8]) M.box(LIT.dim, x, y, 0, .22, .22, .3, { rz: PI / 4 }); },
 };
-export const LOOKS = Object.keys(DRAW).filter(k => !['leaf', 'tread', 'keepin', 'keepout'].includes(k)).map(k => 'kp_' + k).concat('kp_keep');
+Object.assign(DRAW, DEN({ INK, LIT })); // where they come from (pieces_den.js)
+Object.assign(DRAW, course({ INK, LIT, slab, disc, crack })); // what turns, swings and comes and goes on the road
+export const LOOKS = Object.keys(DRAW).filter(k => !['leaf', 'denleaf', 'tread', 'keepin', 'keepout'].includes(k)).map(k => 'kp_' + k).concat('kp_keep');
 export function draw(M, o, R) { const f = DRAW[(o.look || '').replace(/^kp_/, '')]; if (!f) throw new Error('no such piece: ' + o.look); f(M, o, R); return M; }

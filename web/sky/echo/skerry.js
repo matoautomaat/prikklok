@@ -2,6 +2,7 @@
 // Skerrok, asleep. The fight itself is combat/ (lair.js, integration.js); it borrows the body from here through `lair`, the same way as at Bellwater Reach.
 // Kept in save.told: sk.prints, sk.breath (heard and seen once).
 import { AGAIN } from '../combat/lair.js'; // seconds until a beaten one is there again
+import { restOf } from '../combat/giant_rest.js';
 import { DEN, PRINTS } from '../places/skerry.js';
 import { build } from './skerry/build.js';
 import { press } from './skerry/rim.js';
@@ -23,7 +24,7 @@ export function createSkerry(X) {
   const turtle = carrier(w), north = createNorthSea({ C, w }), tide = createTide(X); // the turtle lighter on a weak phone
   const L = build({ C, w }), sands = createBeach(X), play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.('check', o)), at = (vol, reach = 40) => ({ vol, at: [DEN.x, 1.5, DEN.z], reach });
   const hear = createHear(X, () => state === 'sleep' && !fighting && away <= T); let pier = true, rim = null; // the rim of the great turtle, pressed down as soon as it is there
-  let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = 0, state = 'sleep', next = 0, F = null, crew = [], call = null, breath = 2;
+  let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = restOf(ID, store?.now?.() ?? Date.now()), state = 'sleep', next = 0, F = null, crew = [], call = null, breath = 2;
   const lay = () => S.place(DEN.x, DEN.y, DEN.z, g.yaw);
   let plain = null;
   function beast(dt) {
@@ -36,7 +37,7 @@ export function createSkerry(X) {
     if (S.in < 1 && S.body) { S.in = min(1, S.in + dt * 1.6); S.fade(S.in); }
     if (state === 'sleep') { if (S.body && T > next && S.what !== 'repose' && S.what !== 'enter') { next = T + 1; repose(S, ID); } S.lookAt(null).mood('closed'); if ((breath -= dt) < 0) { breath = 6.4; if (d < 34) play('shorebreath', at(.55)); if (d < 27 && !told('breath')) { tell('breath'); ui.say(t('sk.breath'), { icon: 'breeze', ms: 3000 }); } } }
     else { S.lookAt(me.x, me.y + 1.4, me.z); const a = atan2(me.x - DEN.x, me.z - DEN.z), y = S.root.rotation.y, q = atan2(sin(a - y), cos(a - y)); S.place(DEN.x, DEN.y, DEN.z, y + max(-.6 * dt, min(.6 * dt, q))); S.walk(0, Math.abs(q) > .12 ? .3 : 0); }
-    if (!p.rail && d < 14 && me.y < 3) { const y = S.root.rotation.y; for (const [k, r] of BODY) { const x = me.x - DEN.x - sin(y) * k, z = me.z - DEN.z - cos(y) * k, e = hypot(x, z); if (e < r && e > .01) { const u = min(r - e, 6 * dt); p.x += x / e * u; p.z += z / e * u; } } }
+    if (!p.rail && d < 14 && me.y < 3 && !X.parts?.combat?.on /* not in a fight with another: the service knows no push */) { const y = S.root.rotation.y; for (const [k, r] of BODY) { const x = me.x - DEN.x - sin(y) * k, z = me.z - DEN.z - cos(y) * k, e = hypot(x, z); if (e < r && e > .01) { const u = min(r - e, 6 * dt); p.x += x / e * u; p.z += z / e * u; } } }
   }
   const calm = () => { state = 'sleep'; next = 0; if (S) { S.stop(); S.glow(0).walk(0); lay(); } };
   const LAIR = {
@@ -55,7 +56,7 @@ export function createSkerry(X) {
     for (const c of crew) { const e = hypot(me.x - c.x, me.z - c.z); if (e < 2.6 && (!near || e < near.d)) near = { id: 'crew', d: e, x: c.x, z: c.z, icon: 'person', label: t('sk.talk'), name: t('sk.crewname'), use() { c.a.play?.('wave', { once: true }); const l = TALES_ON ? [...(snowClue(store?.state.tales?.snow, store?.now() ?? 0) === 'cage' ? [WORDS.hint_nets] : []), ...clueOf('skerry', store?.state.tales)] : [], n = asked++; if (l[0] === WORDS.hint_nets) store && X.save?.tell('sn.hint'); ui.say(l.length && n % 2 ? t.of(l[(n >> 1) % l.length]) : t(c === crew[0] ? 'sk.crew' : 'sk.crew2'), { icon: 'person', ms: 3800 }); } }; }
   }
   return {
-    lair: LAIR, L, tide, get stag() { return S; }, get near() { return tea()?.near || near || sands.near; }, get busy() { return sands.busy || !!tea()?.busy; }, get view() { return sands.view; }, get word() { return tea()?.word || sands.word; }, get doing() { return tea()?.word || ''; } /* what a friend hears while you sit: main.js asks this first */, get pace() { return sands.pace; }, get games() { return sands.games; }, sands, mate: (F, V, dt) => { tide.mate(F); sands.mate?.(F, V, dt); tea()?.mate(F, V, dt); }, first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),
+    later: () => { L.see(me); return [north.o, ...L.root.children].filter(o => !o.visible); }, /* world.js: warm */ lair: LAIR, L, tide, get stag() { return S; }, get near() { return tea()?.near || near || sands.near; }, get busy() { return sands.busy || !!tea()?.busy; }, get view() { return sands.view; }, get word() { return tea()?.word || sands.word; }, get doing() { return tea()?.word || ''; } /* what a friend hears while you sit: main.js asks this first */, get pace() { return sands.pace; }, get games() { return sands.games; }, sands, mate: (F, V, dt) => { tide.mate(F); sands.mate?.(F, V, dt); tea()?.mate(F, V, dt); }, first: () => ready, where: k => (k === 'shore' ? { ...g.stand } : C.start),
     update(dt) { T += dt; { const c = w.camera.position, v = !(c.z < -150 && c.y < 14); if (v !== pier) { pier = v; for (const o of w.scene.children) if (o.name === 'lt_jetty') o.visible = v; } } /* from the north the cliff hides the wharf */ rim ||= press(w.scene, C.turtle, C.solids[0]); if (rim) turtle.update(); north.update(dt, me); tide.update(dt); L.air.asleep = state === 'sleep' && !fighting && away <= T; L.update(dt, me); hear.update(dt); sands.update(dt, fighting); folk(dt); beast(dt); offers(); },
     pose(at, X) { sands.pose(at, X); tea()?.pose(at, X); }, hands(r) { sands.hands(r); tea()?.hands(r); }, stop() { sands.stop(); tea()?.stop(); }, dispose() { gone = true; turtle.dispose(); north.dispose(); tide.dispose(); rim?.(); hear.dispose(); sands.dispose(); F?.dispose?.(); if (S) { plain?.(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
   };

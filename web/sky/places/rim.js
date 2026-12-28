@@ -21,7 +21,7 @@ export function rimWood(C) {
   const T = C.turtle, l = T && table(C.harbour?.key), out = []; if (!l) return out;
   const PART = 4; // twelve degrees to a piece: so only who is near it asks for it
   for (let i = 0; i < N; i += PART) { const at = []; for (let k = 0; k <= PART; k++) at.push(l[(i + k) % N]); if (!at.some((p, k) => k && p && at[k - 1])) continue;
-    const a0 = i * STEP, seg = (x, z) => { const dx = x - T.x, dz = z - T.z; let a = atan2(dx, dz); if (a < 0) a += 2 * PI; let u = (a - a0) / STEP; if (u < -N / 2) u += N; if (u > N / 2) u -= N; const k = max(0, min(PART - 1, floor(u))), p = at[k], q = at[k + 1], r = sqrt(dx * dx + dz * dz); return { r, u, t: u - k, p, q, side: max(-u, u - PART) * STEP * r }; };
+    const a0 = i * STEP, seg = (x, z) => { const dx = x - T.x, dz = z - T.z; let a = atan2(dx, dz); if (a < 0) a += 2 * PI; let u = (a - a0) / STEP; if (u < -N / 2) u += N; if (u > N / 2) u -= N; const k = max(0, min(PART - 1, floor(u + 1e-9))) /* on the seam itself: the next piece, whatever the last digit says */, p = at[k], q = at[k + 1], r = sqrt(dx * dx + dz * dz); return { r, u, t: u - k, p, q, side: max(-u, u - PART) * STEP * r }; };
     const mix = (s, key) => lerp(s.p[key], s.q[key], s.t); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, top = 0;
     at.forEach((p, k) => { if (p) for (const r of [p.foot, p.end]) { const x = T.x + sin(a0 + k * STEP) * r, z = T.z + cos(a0 + k * STEP) * r; x0 = min(x0, x); x1 = max(x1, x); z0 = min(z0, z); z1 = max(z1, z); top = max(top, p.high); } });
     const all = at.filter(Boolean).flatMap(p => [p.high, p.half]); // span: between which heights the top lies (combat/profile_ground.js); lerp never goes past its ends, and where nothing stands it is T.y - 9

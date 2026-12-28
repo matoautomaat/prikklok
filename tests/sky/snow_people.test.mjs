@@ -8,7 +8,7 @@ import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { makeCourse } from '../../web/sky/places/isles.js';
 import { createNav } from '../../web/sky/echo/nav.js';
 import { createFollow, NEAR, WAIT } from '../../web/sky/echo/snow/follow.js';
-import { createTrail, steps, caps, grounds, WAY } from '../../web/sky/echo/snow/trail.js';
+import { createTrail, steps, grounds, STAND as LISTEN, WAY } from '../../web/sky/echo/snow/trail.js';
 import { openRags, weave, createCover } from '../../web/sky/echo/snow/people.js';
 const SKY = new URL('../../web/sky/', import.meta.url), A = n => new URL('assets/' + n, SKY), raw = readFileSync(A('snow_rags.pack')), DT = 1 / 60, C = makeCourse({ level: 2 }), nav = createNav(C);
 const look = { toon: () => new THREE.MeshLambertMaterial(), Q: { outline: true, shadow: true }, U: {} }, wait = ms => new Promise(ok => setTimeout(ok, ms));
@@ -58,18 +58,16 @@ test('fray 0 is all of it, fray 1 is nothing of it, hood and shown follow, and n
 
 test('the trail lies on the ground, close enough to follow, away from wild homes', () => {
   const l = steps(), y = grounds(C, l); assert.ok(l.length >= 12 && l.length <= 18, l.length); y.forEach((h, i) => assert.ok(h !== null, l[i].join())); for (let i = 1; i < l.length; i++) assert.ok(Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]) < 4.6); for (const [x, z] of WAY) for (const h of C.homes) assert.ok(Math.hypot(h.x - x, h.z - z) >= 8, h.id);
-  const c = caps(); for (let i = 1; i < 3; i++) assert.ok(Math.abs(Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]) - 1.2) < .05); for (const [x, z] of c) assert.ok(nav.free(x, -2.3, z, .3), 'he needs room to come up');
+assert.deepEqual(WAY.at(-1), LISTEN); assert.ok(l.every(([x, z]) => Math.hypot(x - LISTEN[0], z - LISTEN[1]) > 2.4), 'no flower between you and the stones');
 });
-test('the trail: the next three flowers wait, the wrong cap only says pof, the odd one is he; the service has the last word', async () => {
-  const scene = new THREE.Scene(), said = [], asked = [], done = [], me = { x: -36, y: .4, z: 13, yaw: 0 }; let good = false; const pal = person({ pops: 0, pop: async () => { pal.pops++; }, offer: id => { pal.gives = id; }, voice: n => { pal.sang = n; }, stop() {} });
-  const T = createTrail({ THREE, C, w: { scene }, look, me, tier: 'low', low: true, still: false, t: k => k, say: (who, key) => { said.push(key); }, ask: async (who, key, b) => { asked.push([key, ...b].join()); return true; }, call: async k => ({ ok: good && k === 'pal' }) }), run = s => { for (let i = 0; i < s * 60; i++) T.update(DT); };
-  assert.equal(T.calls, 0); T.set({ on: true, n: 4, pal, done: r => done.push(r) }); run(1); assert.ok(T.calls <= 5 && T.tris <= 5000, [T.calls, T.tris].join()); const up = T.flowers.filter(f => f.k > .5).length; assert.ok(up >= 3 && up <= 6, up); assert.ok(T.flowers[0].lit > .8 && T.flowers.at(-1).lit < .1);
-  for (const [i, k] of [[2, 'trail_1'], [4, 'trail_2'], [6, 'trail_3']]) { me.x = WAY[i][0]; me.z = WAY[i][1]; me.y = i > 3 ? -2.4 : 0; run(.4); assert.ok(said.includes(k), k); } assert.equal(pal.sang, 'la'); assert.equal(T.near, null);
-  const c = T.caps; me.x = c[0][0]; me.z = c[0][1] + 1.1; run(.1); assert.equal(T.near.id, 'cap'); assert.equal(T.near.label, 'b_pal'); T.near.use(); await wait(1); assert.equal(pal.pops, 0); assert.equal(T.found, false); run(1.5);
-  me.x = c[1][0]; run(.1); T.near.use(); await wait(5); assert.equal(T.found, false, 'refused: he is back under his bowl'); assert.equal(pal.k, 0); good = true; run(.1); T.near.use(); await wait(5); assert.equal(T.found, true); assert.equal(pal.k, 1); assert.equal(pal.gives, 'feather'); assert.deepEqual(asked, ['pal_feather,b_follow,b_wait']); assert.deepEqual(done, [{ follow: true }]); assert.equal(T.near, null);
-  assert.ok(T.calls <= 5); T.dispose(); assert.equal(scene.children.length, 0);
+test('the trail: the next three flowers wait, three things are said once, his two notes come out of the ice, and there is no mushroom to press', () => {
+  const scene = new THREE.Scene(), said = [], me = { x: -36, y: .4, z: 13, yaw: 0 }, pal = person({ voice: n => { pal.sang = n; } }); let busy = false;
+  const T = createTrail({ THREE, C, w: { scene }, look, me, tier: 'low', low: true, still: false, busy: () => busy, t: k => k, say: (who, key) => { said.push(key); } }), run = s => { for (let i = 0; i < s * 60; i++) T.update(DT); };
+  assert.equal(T.calls, 0); T.set({ on: true, pal }); run(1); assert.ok(T.calls <= 3 && T.tris <= 5000, [T.calls, T.tris].join()); const up = T.flowers.filter(f => f.k > .5).length; assert.ok(up >= 3 && up <= 6, up); assert.ok(T.flowers[0].lit > .8 && T.flowers.at(-1).lit < .1);
+  for (const [i, k] of [[2, 'trail_1'], [4, 'trail_2'], [6, 'trail_3']]) { me.x = WAY[i][0]; me.z = WAY[i][1]; me.y = i > 3 ? -2.4 : 0; run(.4); assert.ok(said.includes(k), k); } run(6); assert.equal(pal.sang, 'la'); assert.equal(said.length, 3, 'every word once');
+  busy = true; pal.sang = ''; run(12); assert.equal(pal.sang, '', 'he is still while the stones sing'); assert.equal(T.near, undefined); assert.equal(T.caps, undefined);
+  T.set({ all: true }); run(1); assert.ok(T.flowers.every(f => f.k > .9)); T.dispose(); assert.equal(scene.children.length, 0);
 });
-
 const sides = () => [person(), person()], DOWN = .06;
 function walk(points, V, { after = 4, check = null } = {}) { // you, along these points, with both of them behind you
   const me = { x: points[0][0], y: 0, z: points[0].at(-1), yaw: 0, vx: 0, vz: 0, ground: true }; me.y = nav.floor(me.x, me.z, (points[0].length > 2 ? points[0][1] : 0) + 1); const K = { C, me, w: null, say() {} }, [a, b] = sides(), E = createFollow(K, a, { r: 1.7, side: -1 }), T = createFollow(K, b, { r: 1.7, side: 1 }); E.start({ x: me.x + .9, y: me.y, z: me.z }); T.start({ x: me.x - .9, y: me.y, z: me.z });

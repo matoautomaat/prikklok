@@ -15,6 +15,7 @@ import * as yard from '../places/resto_yard.js';
 import { SOLIDS as STREET } from '../places/resto_front.js';
 import { SOLIDS as LIFE } from '../places/life.js';
 import { inwards, nearDoor, solidsOf, wallsOf, roofsOf, tablesOf, feel, openTo, isWall } from './resto_solids.js';
+import { roomsOf } from './resto_rooms.js';
 import { createFade } from './fade.js';
 import { plainFar, plainIn } from './resto_plain.js';
 
@@ -23,6 +24,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => new Promis
 // places to stand, in metres of the site: x, z, where you look
 export const HERE = { resto: [7.5, 1.5, -1.571], front: [-2.75, -3.9, 3.1], entry: [-1.7, 1.5, -1.571], south: [-2.75, 5.5, 0], bar: [-7.7, -1.8, 3.35], kitchen: [-16.6, 0.3, -1.571], veranda: [-9.3, 8.6, -1.571], terrace: [-10.7, 15, 0.2], pond: [-6.9, 15.9, -0.9], outbar: [-7.4, 15.5, 1.571], lawn: [-26.5, 12.5, -1.571], machines: [5.2, 13.4, 0], bridge: [15, -40, 0], sign: [12.8, 11.5, -2.4], back: [-20, -16.5, 1.2], herbs: [-22, 5.4, 3.14] };
 // part: [file, what makes it, how near, what it needs besides the usual]
+import { createEager } from './resto_eager.js';
 const PARTS = [['house', './resto_house.js', 'createRestoHouse', NEAR], ['garden', './resto_garden.js', 'createRestoGarden', NEAR], ['inn', './resto_in.js', 'createRestoIn', CLOSE], ['kitchen', './resto_kitchen.js', 'createRestoKitchen', CLOSE], ['crowd', './crowd.js', 'createCrowd', CLOSE], ['play', './resto_play.js', 'createRestoPlay', CLOSE], ['acts', './acts/index.js', 'createActs', CLOSE], ['orders', './orders/index.js', 'createOrders', CLOSE]];
 
 // a few round balls, one mesh
@@ -36,16 +38,15 @@ export function createResto(X) {
   let away_ = null; import('./resto_house.js').then(async m => { if (closed) return; const f = m.createRestoFar({ w, look, at }); await f.ready; if (closed || !f.group.children.length) { f.dispose(); return; } away_ = f; w.scene.add(f.group); }).catch(e => console.warn('sky: far', e?.message)); // the real shape from far away; until it is there, or if it does not come, the one made from the plan
   const met = new WeakMap(), painted = g => { if (!g) return false; const n = (met.get(g) || 0) + 1; met.set(g, n); let r = g; while (r.parent && r.parent !== w.scene) r = r.parent; return n > 2 && !look.isWaiting(r); }; // the look notices a new mesh after a picture and then keeps it unseen until its paint is ready: what stood there stays that long
   let afar = false; const simple = look.tier === 'low';
-  let there = false; const distant = on => { if (far.parent && painted(away_?.group)) { far.removeFromParent(); far.geometry.dispose(); } far.visible = on; if (away_) away_.group.visible = on; };
+  let there = false, up = false; const distant = on => { if (far.parent && painted(away_?.group)) { far.removeFromParent(); far.geometry.dispose(); } far.visible = on; if (away_) away_.group.visible = on; };
   const site = p => { const x = p.x - at.x, z = p.z - at.z, c = Math.cos(at.yaw), s = Math.sin(at.yaw); return { x: x * c - z * s, y: p.y - at.y, z: x * s + z * c }; };
   const away = p => { const q = site(p), a = HOUSE.wing[0], b = HOUSE.front[2], c = HOUSE.annex[1], d = 22.5; return Math.hypot(Math.max(a - q.x, 0, q.x - b), Math.max(c - q.z, 0, q.z - d)); }; // metres to the house and its terrace
   function guard(n, f) { const o = P[n]; if (!o || faults[n] > 4) return; try { return f(o); } catch (e) { faults[n] = (faults[n] || 0) + 1; if (faults[n] < 3) console.error('sky: ' + n, e); if (faults[n] > 4) try { o.stop?.(); } catch { /* left out */ } } }
 
   // ------------------------------------------------------------ what you bump into: it is there before the picture is
   // wall: the lens never goes through it (lens.js): walls, ceilings, and what is higher than you and broader than a post
-  // the walls of the kitchen and the holes in them: through these you see the rest of the house
-  const walls = (() => { const { kitchen: d, back } = plan.DOORS, { herb } = plan.WINDOWS, { moon, hatch } = plan.INNER, [x0, z0, x1, z1] = plan.ROOMS.kitchen.box, put = (x, y, z, X, Y, Z) => [x + at.x, y + (at.y || 0), z + at.z, X + at.x, Y + (at.y || 0), Z + at.z], door = q => put(q[0], 0, q[1], q[2], q[4], q[3]), hole = q => put(q[0], q[4], q[1], q[2], q[5], q[3]);
-    return { box: put(x0, -1, z0, x1, CEIL, z1), holes: [door(d), door(back), hole(herb), hole(moon), hole(hatch)] }; })();
+  // the walls of every room and the holes in them: through these you see the rest of the house, and the garden (resto_rooms.js)
+  const walls = roomsOf(plan, at);
   function harden(n, list) { soften(n); bodies[n] = solidsOf(n === 'house' ? openTo(plan, list) : list, at).map(o => C.more({ ...o, look: 'none', through })); for (const s of bodies[n]) s.wall = isWall(n, s); near_ = 0; }
   function soften(n) { for (const s of bodies[n] || []) s.away(); delete bodies[n]; }
 
@@ -80,7 +81,7 @@ export function createResto(X) {
       if (q[0] === 'inn' && !P.inn && !closed && wants <= AWAY) { harden('inn', tablesOf(plan)); stand(plainIn(look, plan)); }
     }
   }
-  function drop() { for (const [n] of PARTS.slice().reverse()) { const o = P[n]; delete P[n]; try { o?.dispose?.(); } catch (e) { console.warn('sky: ' + n, e?.message); } own[n]?.traverse(q => boxes.delete(q)); own[n]?.removeFromParent(); delete own[n]; soften(n); } soften('walls'); soften('house'); soften('life'); w.lampsOf(); lights.length = 0; stand(null); missing.clear(); job = null; for (const n in faults) delete faults[n]; there = afar = false; distant(true); shown = dim = false; room = null; const pk = X.pack?.(); if (pk) pk.tight = false; k = 0; through.on = false; cam.walls = null; cam.indoors = w.veil = w.hush = 0; fade.clear(); folk.length = 0; w.nature.below = null; }
+  function drop() { for (const [n] of PARTS.slice().reverse()) { const o = P[n]; delete P[n]; try { o?.dispose?.(); } catch (e) { console.warn('sky: ' + n, e?.message); } own[n]?.traverse(q => boxes.delete(q)); own[n]?.removeFromParent(); delete own[n]; soften(n); } soften('walls'); soften('house'); soften('life'); w.lampsOf(); lights.length = 0; stand(null); missing.clear(); job = null; for (const n in faults) delete faults[n]; there = afar = up = false; if (w.unseen) w.unseen.room = null; distant(true); shown = dim = false; room = null; const pk = X.pack?.(); if (pk) pk.tight = false; k = 0; through.on = false; cam.walls = null; cam.indoors = w.veil = w.hush = 0; fade.clear(); folk.length = 0; w.nature.below = null; }
   const come = () => { if (!busy && !closed) busy = fetchAll().catch(e => console.error(e)).finally(() => { busy = null; }); return busy; };
 
   // Big parts: the ball around them is nearly always in the picture, the box around them is not. What you do not see is not drawn and throws no shadow.
@@ -114,7 +115,7 @@ export function createResto(X) {
   }
 
   // ------------------------------------------------------------ every picture
-  let slow = 0, time = 0, here_ = null, at_home = false;
+  const eager = createEager(look, w.scene), also = { table: group, get you() { return X.you?.root; } }; let slow = 0, time = 0, here_ = null, at_home = false;
   function update(dt, t) {
     const q = site(me); time += dt; if (cloud.visible) { cloud.position.y = (here_ || RIDE.resto).y + 0.55 + Math.sin(time * 1.3) * 0.1; cloud.rotation.y = Math.sin(time * 0.4) * 0.3; }
     if ((slow -= dt) < 0) {
@@ -126,10 +127,10 @@ export function createResto(X) {
       cloud.visible = !!here_; if (here_) cloud.position.set(here_.x, here_.y + 0.55, here_.z);
       if (wants < NEAR && PARTS.some(p => wants < p[3] && !P[p[0]] && !missing.has(p[0]))) come(); else if (wants > AWAY && bodies.walls) drop();
     }
-    away_?.update(dt, w.camera, look.U.night.value); if (wants > AWAY) { at_home = false; if (far.parent) distant(true); return; }
+    eager(own, !!room || wants < 4, also); away_?.update(dt, w.camera, look.U.night.value); if (wants > AWAY) { at_home = false; if (far.parent) distant(true); return; }
     // indoors: only when you are really through the door, and only out again when you are really outside
     const low = q.y < CEIL - 0.4 && q.y > -1, was = room; room = low ? plan.inRoom(q.x, q.z, room ? 0.3 : -0.35) || null : null; if (room !== was && !!room !== !!was) X.on?.(!!room);
-    if (w.unseen) w.unseen.room = room === 'kitchen' ? walls : null;
+    up ||= painted(own.house) && painted(own.inn); if (w.unseen) w.unseen.room = room && up ? walls : null; /* only when the walls stand and are drawn: before that you look right through them */
     const goal = room ? 1 : 0; k = clamp(k + Math.sign(goal - k) * Math.min(Math.abs(goal - k), dt / 0.45)); const s = k * k * (3 - 2 * k), see = k > 0 || q.y < CEIL + (shown ? 0.3 : 0) /* on the roof you do not see the rooms under it */ && Math.hypot(Math.max(HOUSE.main[0] - q.x, 0, q.x), Math.max(HOUSE.main[1] - q.z, 0, q.z - HOUSE.veranda[3])) < (shown ? 4.5 : 3.5); // from further off you see the painted rooms of the house
     const door = room ? 0 : nearDoor(plan, q.x, q.z); // right before the door the lens already comes close: so it goes in behind you
     cam.indoors = inwards(cam.indoors, room, low ? door : 0, dt); through.on = k > 0.3; w.veil = s; const pk = X.pack?.(); if (pk) pk.tight = k > 0.4; const gu = X.parts?.guest; if (gu) gu.tight = k > 0.4;

@@ -1,6 +1,7 @@
 // Ebbstone Coast, the Hush Pines and their snow: a slim spruce with short boughs, and a broad old one with heavy boughs (echo/pinery.js). Where the trunks stand is PINES
 // (places/skerry.js); the drifts are for the eye, you walk through them.
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
+import { nearby } from '../cells.js';
 import { createPinery, trunkOf } from '../pinery.js';
 import { PINES } from '../../places/skerry.js';
 import { MOVE } from '../../places/skerry_plan.js';
@@ -9,7 +10,7 @@ const { PI, sin, cos, min, max, hypot, floor } = Math, TAU = PI * 2, SNOW = new 
 const some = n => { const q = sin(n * 91.7 + 5.1) * 43758.5453; return q - floor(q); };
 
 // the boughs: echo/pinery.js, the same as on the Giants' Mountain
-export function layBoughs({ C, w, all, low }) { const P = createPinery({ w, all, low }); PINES.forEach(([x, z, s, snow], i) => P.tree(x, C.ground(x, z), z, { i, s, snow })); P.done(); return P; }
+export function layBoughs({ C, w, all, low }) { const P = createPinery({ w, all, low, soon: nearby(C, low ? 130 : 175) }); PINES.forEach(([x, z, s, snow], i) => P.tree(x, C.ground(x, z), z, { i, s, snow })); P.done(); return P; }
 
 export function layPines({ C, part, flat, low }) {
   const g = C.ground, WIND = .7;
