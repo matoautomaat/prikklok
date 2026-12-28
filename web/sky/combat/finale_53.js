@@ -1,7 +1,7 @@
 // 53 BLUE RIVER, the long film: planets of a system of our own come to stand in one line, their light becomes one beam, it falls through the clouds and through
 // you, you can hardly hold it, and it leaves by your hands: through the giant, out of the world and on into the galaxy. How a film is made: finale.js.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
-import { wave, air, grain, fall } from './sound_wave.js';
+import { wave, air, grain, fall } from './sound_wave.js'; import { keeper } from './finale_spare.js';
 const { sin, cos, exp, min, max, abs, PI, pow } = Math, TAU = PI * 2, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const INK = [0x0a50d8, 0x3aa4ff, 0xe8fbff], SKY = 0x3aa4ff, PALE = 0xe8fbff;
 //        orbit, size, where it begins, two colours, how banded, colour of its line, ring
@@ -27,6 +27,9 @@ function heaven() { // the black with its stars, a pale river of them, and the g
 }
 const BLOW = 7.55, OUT = 9.5, RISE = [-.35, .1, -.12, 1.25, .9, 0, -.16, 0, 0, .04, 0, .12, 1.25, .9], HOLD = [-1, 1.2, -.75, -.95, .2, -.72, .22, 0, .06, .24, -.1, -.62, -.72, .42], SHOOT = [-.3, 1.35, .03, .04, 1, .04, .36, 0, -.02, .27, .12, -.03, .02, 1];
 
+const belt = () => new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false, toneMapped: false, uniforms: { hit: { value: 0 } }, vertexShader: 'varying float r;void main(){r=length(position.xy);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float r;uniform float hit;void main(){float s=(r-1.35)/.9,k=.45+.55*sin(s*38.)*sin(s*11.+1.);k*=smoothstep(0.,.06,s)*smoothstep(1.,.9,s)*(1.-.8*smoothstep(.04,.0,abs(s-.62)));gl_FragColor=vec4(mix(vec3(.93,.8,.62),vec3(.6,.85,1.),hit),k*.85);}' }); // the ring round one of them
+// What the film paints with, made unseen during the fight as well
+const keep = keeper(), paints = () => { const g = new T.PlaneGeometry(1, 1); return [heaven(), ball(0, 0, 0), belt()].map(m => new T.Mesh(g, m)); };
 export default { id: 53, lead: .2, slow: [[7.3, 7.65, .6]], long: 11.4, late: 7.35, files: { river: new URL('../assets/spell/river.mp3', import.meta.url).href },
   sounds: {
     deep: () => { const r = grain(77); return wave(4.4, (t, s) => { const u = min(1, t / 2.2), z = air(s, r, .02, .004); s.p = (s.p || 0) + (49 + 24 * u * u) / 32000; return (.55 * sin(TAU * s.p) + .3 * sin(TAU * s.p * 1.498) + .22 * sin(TAU * s.p * 4 + sin(t * 3)) * u + z * 1.4) * u * (t > 3.7 ? exp(-(t - 3.7) * 7) : 1); }, .8, .3); },
@@ -49,9 +52,10 @@ export default { id: 53, lead: .2, slow: [[7.3, 7.65, .6]], long: 11.4, late: 7.
     const k = S.span; set(row, RISE, k(.1, .8)); if (t > 5.6) { const u = k(6.0, 6.5); set(row, HOLD, u); const q = k(6.2, BLOW) * (1 - k(BLOW - .05, BLOW + .1)); row[4] += .05 * q * sin(t * 61); row[13] += .06 * q * sin(t * 67 + 1); row[6] += .035 * q * sin(t * 43); row[7] += .02 * q * sin(t * 57); row[10] = max(row[10], .1 + .2 * q); }
     const o = k(BLOW - .08, BLOW + .06); set(row, SHOOT, o); if (o > .9) { row[7] += .016 * sin(t * 71); row[4] += .02 * sin(t * 63); row[13] += .02 * sin(t * 59); }
   },
+  spare: space => keep.make(space, paints),
   make(S) {
-    const g = S.space, K = S.kit, round = new T.SphereGeometry(1, 30, 20), sky = new T.Mesh(new T.SphereGeometry(900, 24, 16), heaven()); sky.frustumCulled = false; sky.renderOrder = -9; g.add(sky);
-    const planets = WORLDS.map(([r, s, , a, b, band, , ring]) => { const m = new T.Mesh(round, ball(a, b, band)); m.scale.setScalar(s); g.add(m); if (ring) { const q = new T.Mesh(new T.RingGeometry(1.35, 2.25, 56, 1), new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false, toneMapped: false, uniforms: { hit: { value: 0 } }, vertexShader: 'varying float r;void main(){r=length(position.xy);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float r;uniform float hit;void main(){float s=(r-1.35)/.9,k=.45+.55*sin(s*38.)*sin(s*11.+1.);k*=smoothstep(0.,.06,s)*smoothstep(1.,.9,s)*(1.-.8*smoothstep(.04,.0,abs(s-.62)));gl_FragColor=vec4(mix(vec3(.93,.8,.62),vec3(.6,.85,1.),hit),k*.85);}' })); q.rotation.set(1.25, .35, 0); m.add(q); m.ring = q; } return m; });
+    const early = keep.take(), g = S.space, K = S.kit, round = new T.SphereGeometry(1, 30, 20), sky = new T.Mesh(new T.SphereGeometry(900, 24, 16), heaven()); sky.frustumCulled = false; sky.renderOrder = -9; g.add(sky);
+    const planets = WORLDS.map(([r, s, , a, b, band, , ring]) => { const m = new T.Mesh(round, ball(a, b, band)); m.scale.setScalar(s); g.add(m); if (ring) { const q = new T.Mesh(new T.RingGeometry(1.35, 2.25, 56, 1), belt()); q.rotation.set(1.25, .35, 0); m.add(q); m.ring = q; } return m; });
     const home = new T.Mesh(round, ball(0x1f78c8, 0x58c4e8, .15, 1)); home.scale.setScalar(5); home.position.copy(HOME); g.add(home); const O = g.position, SUNP = V();
     const a = V(), b = V(), c = V(), d = V(), hand = V(), hand2 = V(), pts = Array.from({ length: 65 }, () => V()), at = (x, y, z, o) => S.to('space', x, y, z, o), where = (i, t) => WORLDS[i][2] * (1 - S.span(1.1, LINE - .08)) ;
     const turnBack = V(), turns = [V(1), V(0, 0, 1)];
@@ -98,6 +102,6 @@ export default { id: 53, lead: .2, slow: [[7.3, 7.65, .6]], long: 11.4, late: 7.
         for (let i = 0; i < (lite ? 2 : 4); i++) { pts[0].copy(a).addScaledVector(d, far * abs(sin(Math.floor(t * 11 + i * .3) * 2.7 + i))); pts[1].copy(pts[0]); pts[1].x += sin(t * 9 + i * 2) * wide * 1.4; pts[1].y += cos(t * 7 + i) * wide * 1.3; pts[1].z += cos(t * 11 + i) * wide * 1.4; S.bolt(pts[0], pts[1], .1, 40 + i, .9, [SKY, 0xffffff], .5); }
         if (go >= 1) { const h = t - BLOW - .22, beat = .7 + .3 * sin(t * 39); f.mood('daze'); f.push(min(2.6, f.tall * .4) * S.span(BLOW + .22, 9.1)); f.tint(0xbfeaff, .95 * beat); S.glow(b, f.tall * .75 * beat, SKY, .8); K.style(SKY, 0xffffff, .85, .9).board('star', b, f.tall * (.8 + .2 * beat), undefined, t * 3); S.ring(b, f.tall * (.3 + h * 1.6), f.tall * .07, SKY, exp(-h * 2.6)); if (S.at(BLOW + .24)) { S.flash(.6, '#eafaff'); S.shake(.4); S.dust(f.p, 16, f.tall * .5); } if (dt) { S.sparks(b, lite ? 2 : 6, 8, SKY, .6, .2); if (Math.random() < .3) S.dust(f.p, 2, f.tall * .45); } for (let i = 0; i < (lite ? 3 : 5); i++) { const q = Math.floor(t * 12 + i * .4) * 2.4 + i; pts[2].set(b.x + sin(q) * f.tall * .4, b.y + cos(q * 1.3) * f.tall * .4, b.z + cos(q) * f.tall * .4); S.bolt(b, pts[2], .09, 60 + i, .9, [SKY, 0xffffff], .45); } }
         if (t > OUT - .18) S.flash(.8 * S.lin(OUT - .18, OUT), '#f2fcff'); }
-    }, dispose() { round.dispose(); } };
+    }, dispose() { round.dispose(); early?.(); } };
   } };
 const mixed = (a, b, u) => a + (b - a) * u;
