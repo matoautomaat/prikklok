@@ -5,10 +5,14 @@
 //   spotOf(v, C, here) -> { id, step, land, x, y, z, away, up } or null     v: what questAt says     away: the step is in another land, so this is the travel ship
 // One more quest or step: one line here. tests/sky/quest_mark.test.mjs is red until every step has a place that its land really has.
 import { PLACES as S } from './snow/places.js';
+import { PLACES as R } from './rose/places.js';
+import { TALE } from './rules/tales.js';
 
 const ASHYOKE = { ...S.yard, guard: 'ashyoke' };
+const IN = { ...R.bed, way: { x: 0, y: 0, z: -5.4 } }; // in the hall: the road ends before the front door
 export const WHERE = {
   snow: { seek: ASHYOKE, foe: ASHYOKE, cage: { ...S.cage, way: S.yard }, pal: S.stones, meet: S.open, home: S.open, song: S.open },
+  rose: { find: { land: 'haunt', x: TALE.thorn.steps[0].points[0][0], y: 0, z: TALE.thorn.steps[0].points[0][1] + 1.5 }, sleep: R.sleep, carry: IN, candles: IN, dream: IN, boss: IN, chair: R.kneel }, // where she really lies, or the chair stands: rose/run.js, spot()
 };
 export const shipOf = C => { const h = C.harbour, j = C.jetty, s = h?.ship || h || j; return s ? { x: s.x, y: h?.y ?? j?.y ?? 0, z: s.z } : null; };
 export function spotOf(v, C, here) {

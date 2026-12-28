@@ -6,7 +6,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
 const [, , out, mode, ...asked] = process.argv, E = process.env, R = path.resolve(E.ROOT || path.join(__dirname, '../../..')), WHO = E.WHO || 'lan', GEAR = E.GEAR || 'sword', LEVEL = +(E.LEVEL || 60);
 const T = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'application/json', svg: 'image/svg+xml' };
 const LAND = { croaker: 'bellwater', plough: 'bellwater', bellhart: 'bellwater', skerrok: 'skerry', knell: 'castle', ozmarel: 'castle', vhorrak: 'castle', vesper: 'castle' };
-const GIANTS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'empress', 'ashyoke', 'croaker', 'plough', 'bellhart', 'skerrok', 'knell', 'ozmarel', 'vhorrak', 'vesper'], PLAYS = ['win', 'away', 'high', 'behind', 'feet', 'die', 'ult', 'hidden', 'phases'];
+const GIANTS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'empress', 'ashyoke', 'uninvited', 'croaker', 'plough', 'bellhart', 'skerrok', 'knell', 'ozmarel', 'vhorrak', 'vesper'], PLAYS = ['win', 'away', 'high', 'behind', 'feet', 'die', 'ult', 'hidden', 'phases'];
 
 // ---- in the page: time only goes on when we say so, also for what waits (setTimeout)
 function clock() {

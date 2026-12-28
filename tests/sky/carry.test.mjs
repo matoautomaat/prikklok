@@ -63,6 +63,10 @@ test('past the side of a stair you brush the wall for a moment: she stays in you
   const { HOLD } = await import('../../web/sky/echo/carry.js'), g = world(); g.step(1); g.Y.toggle(); g.step(NOD + LIFT + 0.1); g.p.ground = null; g.p.sinking = true; g.step(0.25); assert.ok(g.Y.arms); g.p.sinking = false; g.step(0.1); g.p.sinking = true; g.step(0.25); assert.ok(g.Y.arms, 'every time anew'); g.step(HOLD); assert.ok(!g.Y.arms); g.step(1); assert.ok(!g.Y.on);
   g.p.ground = {}; g.step(1); assert.ok(!g.Y.toggle(), 'nobody is lifted there'); g.p.sinking = false; g.step(1); assert.ok(g.Y.toggle());
 });
+test('who sleeps in your arms is not lost by a hop against a door post', async () => {
+  const g = world(), q = { id: 'thorn', kind: 'rose', a: folk(-5.2, 0, -7.6), name: '', asleep: true, hold: () => true }; g.step(1); assert.ok(g.Y.take(q)); g.step(2); assert.ok(g.Y.arms);
+  g.p.ground = null; g.p.sinking = true; g.step(0.9); assert.ok(g.Y.arms); g.step(1.2); assert.ok(!g.Y.arms, 'a long slide down a tower still needs your hands');
+});
 
 test('on a small phone, with your own princess beside you, you see that of a friend too when he is close by, and she does not flicker at the edge', async () => {
   const { createMatesGuest } = await import('../../web/sky/echo/mates_guest.js'), asked = []; const w = { look: { tier: 'low', loadPack: () => { asked.push(1); return new Promise(() => {}); } }, herOwn: true, scene: { add() {}, remove() {} } };

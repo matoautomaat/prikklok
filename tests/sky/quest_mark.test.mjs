@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { QUESTS } from '../../web/sky/echo/rules/quests.js';
 import { POINTS, WHERE, shipOf, spotOf } from '../../web/sky/echo/quest_place.js';
-import { FULL, NEAR, aside, besides, fade, onScreen } from '../../web/sky/echo/quest_mark.js';
+import { FULL, NEAR, aside, besides, createQuestMark, fade, onScreen } from '../../web/sky/echo/quest_mark.js';
 import { LANDS, openPlace, placeOf } from '../../web/sky/courses.js';
 import { makeCourse as isles } from '../../web/sky/places/isles.js';
 import { clearOf } from '../../web/sky/echo/tales/clear.js';
@@ -120,4 +120,13 @@ test('home from the bull: behind the last gate the marker hangs over the chain l
 test('from the chain lift to the ship the light goes through the Horned Gate, never through a panel of the palisade, however it is turned', () => {
   const C = land.peak, j = seek(C, { x: LIFT.low.x, y: 0, z: LIFT.low.z }, { x: 0, y: 0, z: 71.2 }); let q; while (!(q = j.next()).done); assert.ok(q.value.there); const l = q.value.path;
   for (let i = 1; i < l.length; i++) for (let k = 0; k < 8; k++) { const x = l[i - 1][0] + (l[i][0] - l[i - 1][0]) * k / 8, z = l[i - 1][2] + (l[i][2] - l[i - 1][2]) * k / 8; for (const [fx, fz, yaw, w] of FENCE) { const dx = x - fx, dz = z - fz, a = dx * Math.cos(yaw) - dz * Math.sin(yaw), b = dx * Math.sin(yaw) + dz * Math.cos(yaw); assert.ok(Math.abs(a) > 1.5 * w || Math.abs(b) > .3, `through the palisade at ${x.toFixed(1)}, ${z.toFixed(1)}`); } }
+});
+test('the marker itself: the way home from the bull stays set, nothing after it writes over it; and Elowen is where you put her down', () => {
+  const run = (C, here, quest, parts) => { // only what it asks before it draws: hidden, so no picture is needed
+    let tick; const el = () => ({ style: {}, append() {}, remove() {}, querySelector: el, get firstChild() { return el(); } }), doc = { defaultView: {}, createElement: el, head: el() };
+    const m = createQuestMark({ C, here, parts, quest: () => quest, hide: () => true, me: { x: 0, y: 0, z: 0 }, w: { camera: { position: { clone: () => ({}) } } }, ui: { layer: el, each: f => { tick = f; return () => {}; } }, root: { ownerDocument: doc, querySelector: () => null }, t: { lang: 'en', of: l => l[0] } }); tick(.3); return m.spot; };
+  const other = QUESTS.find(q => WHERE[q.id][q.steps[0].id].land !== 'peak'), lift = { x: LIFT.high.x, z: LIFT.high.z, at: 'lift' };
+  const s = run(land.peak, 'peak', view(other, 0), { resto: { road: { back: () => lift, next: { x: 1, z: 1 }, door: () => null } } }); assert.equal(s.stage, lift); assert.deepEqual([s.way.x, s.way.z], [lift.x, lift.z]);
+  const near = QUESTS.find(q => WHERE[q.id][q.steps[0].id].land === 'peak'), h = run(land.peak, 'peak', view(near, 0), { resto: { road: { back: () => lift, next: null, door: () => null } } }); assert.equal(h.away, false); assert.equal(h.stage, lift, 'also for a place in this land');
+  const rose = QUESTS.find(q => q.id === 'rose'), n = rose.steps.findIndex(q => WHERE.rose[q.id].land === 'haunt'), r = run(land.haunt, 'haunt', view(rose, n), { rose: { conductor: { spot: () => ({ x: 3, y: 4, z: 5 }) } } }); assert.deepEqual([r.x, r.y, r.z], [3, 4, 5]);
 });
