@@ -347,7 +347,7 @@ export const FILES = {
   'rose/bees.mp3': '38c30384db1cnf',
   'rose/birds.mp3': '09502ee8925xl9',
   'rose/day.mp3': 'a1070c4995jex9',
-  'rose/guest.mp3': 'b8c15321dfm6pc',
+  'rose/guest.mp3': 'aa82cd39b9m6pc',
   'rose/quest.mp3': '59f3df73a47qx9',
   'rose/song.mp3': '08635805f9naz5',
   'rose/stream.mp3': '49c10ac99126s9',

@@ -63,28 +63,30 @@ def scene():
     # sewn shut; the clock gets a thirteenth hour; from here the box is slow and a quarter tone too low
     for i in range(5): stitch(t['sew'] + .34 * i, .30, -.5 + .25 * i, .26)
     for i in range(3): stitch(t['thirteen'] + .22 * i, .36, 0, .2)
-    nat('tower', t['thirteen'] + .72, .22, 0, .6, rate=.62)
+    nat('tower', t['midnight'], .22, 0, .6, rate=.62)  # the hour hand jumps onto the thirteen
     waltz(SONG, t['sew'] + .5, K_BEAT * 1.45, -.5, .16, .05, t['smile'][0] - .3); waltz(SONG[8:], t['smile'][0] + .3, K_BEAT * 2.0, -.5, .10, .12, last4[1])
     for m, p in ((50, -.4), (51, .4), (56.5, 0)): O.play('ViolaEnsSusVib-Quiet', m, PAD + t['back'] + .3, t['smile'][0] - t['back'], .045, p, .6, 2.2, 1., dark=1400)  # the eyes that beg
     # her smile goes on, stitch after stitch, faster
     a, b = t['smile']; n = 11
-    for i in range(n): stitch(a + (b - a) * (i / (n - 1)) ** .78, .30 + .02 * i, -.55 + 1.1 * i / (n - 1), .3 - .012 * i)
+    for i in range(n): stitch(a + (b - a) * (i / (n - 1)) ** .78, .30 + .02 * i, (-1) ** (i + 1) * (.12 + .5 * i / (n - 1)), .3 - .012 * i)  # from the middle to both ears
     glide('CelloEnsSusVib-Quiet', 38, a, t['thread'] - a, 39.5, .13, 0, .5, 2, .2)
     for i in range(10): stitch(t['card'] + .08 + .1 * i, .20, -.3 + .07 * i, .09)  # YOU, and the same word in Chinese
     # the thread out of your chest: your heart, one string pulled higher and higher
     d = last4[-1] + .12 - t['thread']; glide('SViolinVib', 62, t['thread'], d, 81, .11, 0, .35, .5, .04, 1.7); glide('ViolaEnsSusVib-Quiet', 50, t['thread'], d, 56, .10, -.3, .35, .8, .04, 1.4); nat('squeak', last4[-1] - 1.7, .05, 0, .2, H, cut=(.5, 2.2), fade=(.8, .05), high=1800, rate=1.4)
     s = t['thread'] + .2; g = .95
     while s < last4[-1] - .1: u = tt(.5); [H.put(np.sin(2 * np.pi * (46 * v + 30 * np.exp(-u / .03)) * u) * np.exp(-u / .10), PAD + s + dd, .34 * v, 0, .1) for dd, v in ((0, 1), (.22, .7))]; s += g; g *= 1.12
-    for i, s in enumerate(last4): nat('puff', s - (.24 if i == 3 else .05), .34, (-.5, .45, -.2, 0)[i], .25)
+    for i, s in enumerate(last4): nat('puff', s - (.24 if i == 3 else .05), .34, (-.55, -.28, .15, .4)[i], .25)  # one after the other, from left to right
     # chairs, in the dark
-    c1, c2, c3 = t['chairs']; W = ((13.9, 15.1), (19.8, 21.4), (16.9, 18.4), (23.3, 24.9), (4.0, 5.4), (8.0, 9.4), (11.0, 12.4))
-    nat('push', c1, .46, -.55, .55, cut=W[0], fade=(.03, .25)); nat('push', c2, .50, .5, .55, cut=W[1], fade=(.03, .3), rate=.92)
-    for i in range(12): a, b = W[i % 7]; nat('push', c3 + r.uniform(0, .5), .17 + .05 * r.uniform(), -.9 + 1.8 * i / 11, .6, cut=(a, b), fade=(.03, .3), rate=r.uniform(.78, 1.16))
+    c1, c2, c3 = t['chairs']; W = (20.3, 23.6, 17.2, 24.0, 4.5, 8.15, 11.75)  # a chair moves for half a second, and so does its sound
+    nat('push', c1, .46, .5, .55, cut=(W[0], W[0] + .55), fade=(.03, .22)); nat('push', c2, .50, -.5, .55, cut=(W[1], W[1] + .52), fade=(.03, .22), rate=.92)
+    for i in range(12): a = W[i % 7]; nat('push', c3 + r.uniform(0, .12), .17 + .05 * r.uniform(), -.9 + 1.8 * i / 11, .6, cut=(a, a + .5), fade=(.03, .2), rate=r.uniform(.86, 1.16))
     # the last candle; they stand behind her
     nat('match', t['last'], .10, 0, .3, fade=(.02, .4)); o = t['place']; h = t['hand']
     for m, v, p in ((38, .15, .1), (50, .10, -.3), (57, .09, .3), (62, .08, -.2), (65, .06, .2)): O.play('ViolaEnsSusVib-Quiet' if m > 48 else 'CelloEnsSusVib-Quiet', m, PAD + o - 1.0, h - o + .6, v, p, .5, 1.8, .4, swell=(.6, 1, .75))
     for i, n in enumerate(LULLABY): O.play('SViolinVib-Quiet', 62 + n, PAD + o + .2 + .72 * i, .85 if i < 4 else h - o - 3.1, .085, .15, .55, .2, .4)
-    nat('old', h - 1.15, .34, 0, .3); wood(h - 1.15, .13, 1, 0); nat('snap', h, .22, 0, .4, rate=.7); nat('tower', h + .04, .44, 0, .7, rate=.84); O.play('ContrabassPizz', 26, PAD + h, 1.5, .5, 0, .4)
+    nat('old', h - 1.15, .34, 0, .3); wood(h - 1.15, .13, 1, 0); j, l = t['strike']; nat('snap', j, .22, 0, .4, rate=.7)  # the hands jump, once around, and land on one o'clock: there it strikes
+    for i in range(4): nat('old', j + (l - j) * (i + .5) / 4, .10 + .04 * i, 0, .2, rate=1.3 + .1 * i)
+    nat('tower', l, .44, 0, .7, rate=.84); O.play('ContrabassPizz', 26, PAD + l, 1.5, .5, 0, .4)
     # a hundred years at once
     a, b = t['unravel']; d = b - a; s = 0.; g = .20
     while s < d - .02: nat('tock' if int(s * 97) % 2 else 'old', a + s, .12 + .34 * s / d, np.sin(9 * s) * .7, .15, rate=1 + .8 * s / d); g = max(.022, g * .93); s += g
@@ -93,7 +95,7 @@ def scene():
     nat('cloth', a + .2, .30, 0, .2, cut=(0, 2.7), fade=(.8, .05), rate=2.8 / d if d > 2.8 else 1.); B = 'suscymb1-cresc-median'; O.one(B, PAD + b - 2.55, .42, 0, .3, cut=2.55, rel=.02)
     # the hat; nothing; the hat again; twelve people breathe
     q = tt(.18); s = t['hatfall']; H.put(np.sin(2 * np.pi * 150 * q) * np.exp(-q / .03) + .5 * filt(r.standard_normal(len(q)), 'band', (500, 3000)) * np.exp(-q / .02), PAD + s, .15, -.1, .5); H.put(filt(r.standard_normal(len(q)), 'band', (600, 3500)) * np.exp(-q / .014), PAD + s + .27, .07, 0, .5)
-    nat('drag', t['boot'] - .7, .10, .1, .2, H, cut=(.4, 1.1), fade=(.1, .2), high=500); H.put(np.sin(2 * np.pi * 180 * q) * np.exp(-q / .02), PAD + t['boot'], .12, .15, .3)
+    nat('drag', t['boot'] - .7, .10, .45, .2, H, cut=(.4, 1.1), fade=(.1, .2), high=500); H.put(np.sin(2 * np.pi * 180 * q) * np.exp(-q / .02), PAD + t['boot'], .12, .15, .3)
     for i in range(5): stitch(t['open'] + .125 * i, .13, -.6 + .3 * i, .12)
     for i, (n, rt) in enumerate((('in1', 1), ('in2', .9), ('in3', 1), ('in1', .84), ('in2', 1.08), ('in3', .86), ('in1', 1.14), ('in2', .8), ('in3', 1.12), ('in1', .93), ('in2', .97), ('in3', .93))): nat(n, t['breath'] + (0 if i == 0 else r.uniform(.03, .24)), .16, -.85 + 1.7 * i / 11, .35, fade=(.12, .25), rate=rt)
     for i in range(4): nat('drag', t['window'] + .3 + .14 * i, .035, -.5 + .33 * i, .3, cut=(.4 + .4 * i, .8 + .4 * i), fade=(.12, .25), high=700)  # the hats slip off
@@ -104,7 +106,7 @@ def scene():
     nat('birds', w + .4, .26, cut=(12, 12 + t['empty'] - w + .8), fade=(1.2, 1.2))
     # the empty chair; a spool in the dark; somebody hums
     a, b = t['spool']; nat('board', t['empty'] + .3, .10, .2, .5, cut=(1.6, 2.4), fade=(.02, .3))
-    x = clip('roll', cut=(0, min(2.6, b - a + .3)), fade=(.05, .8), low=2600, rate=.8)[:int((b - a) * SR)]; u = np.arange(len(x)) / len(x); y = np.stack([x * np.sqrt(.7 - .6 * u), x * np.sqrt(.3 + .6 * u)]) * (1 - .75 * u); O.put(y * np.clip((1 - u) / .1, 0, 1), PAD + a, .30, 0, .35)
+    x = clip('roll', cut=(0, min(2.6, b - a + .3)), fade=(.05, .8), low=2600, rate=.8)[:int((b - a) * SR)]; u = np.arange(len(x)) / len(x); y = np.stack([x * np.sqrt(.5 + .05 * u), x * np.sqrt(.5 - .05 * u)]) * (1 - .75 * u); O.put(y * np.clip((1 - u) / .1, 0, 1), PAD + a, .30, 0, .35)
     s = PAD + t['hum']; Q = Orchestra(PAD + END + TAIL)
     for bar in SONG[:2]:
         for p, d, n in bar: Q.play('CelloEnsSusVib-Quiet', 62 + n, s + p * .52, d * .52 + .1, .3, 0, 0, .09, .12); Q.play('ViolaEnsSusVib-Quiet', 74 + n, s + p * .52, d * .52 + .1, .09, 0, 0, .09, .12)
