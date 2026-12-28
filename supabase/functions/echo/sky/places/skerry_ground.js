@@ -28,6 +28,11 @@ const put = (q, x0, x1, z0, z1) => { for (let i = floor((x0 - X0) / CELL); i <= 
 for (const [x, z, r, h] of HILLS) put([x, z, x, z, r, h], x - r, x + r, z - r, z + r);
 for (const [a, b, c, d, r, h] of RIDGES) put([a, b, c, d, r, h], min(a, c) - r, max(a, c) + r, min(b, d) - r, max(b, d) + r);
 
+// SPEED: every spot of the ground is asked while you wait for the land. So the hills of a square lie flat in one row, seven numbers each, and the old ways to the Ebb Rocks are only asked where they can reach. The answer is the same to the last digit (tests/sky/big/near.test.mjs)
+let rows = null; const flat = () => near.map(l => Float64Array.from(l.flatMap(([a, b, c, d, r, h]) => { const dx = c - a, dz = d - b; return [a, b, dx, dz, dx * dx + dz * dz, r * r, h]; })));
+let ebbs = null; const ebbing = () => { const o = new Uint8Array(NX * NX), mark = (x0, x1, z0, z1) => { for (let i = max(0, floor((x0 - X0) / CELL)); i <= min(NX - 1, floor((x1 - X0) / CELL)); i++) for (let j = max(0, floor((z0 - Z0) / CELL)); j <= min(NX - 1, floor((z1 - Z0) / CELL)); j++) o[j * NX + i] = 1; };
+  for (const [a, b, r] of EBB.rocks) mark(a - r - 2, a + r + 2, b - r - 2, b + r + 2); for (const w of EBB.ways) for (let i = 1; i < w.length; i++) mark(min(w[i - 1][0], w[i][0]) - 9, max(w[i - 1][0], w[i][0]) + 9, min(w[i - 1][1], w[i][1]) - 9, max(w[i - 1][1], w[i][1]) + 9); return o; };
+
 // ---- the cliffs in the east: from the west a slope up to 10 m, at the edge straight down to the floor of the sea
 export const CLIFF = { h: 10, z0: -160, z1: -38, in: 226, low: -1.15 };
 export const edgeOf = z => 275 + 3 * sin(z * .09) + 1.6 * sin(z * .23 + 1); // where it breaks off
@@ -53,9 +58,9 @@ export function heightOf(x, z) {
   let v = calm(x, z, rough(x, z)); for (const [a, b, r, h] of FLOORS) { if (x > a + r + 9 || x < a - r - 9 || z > b + r + 9 || z < b - r - 9) continue; const u = 1 - max(0, hypot(x - a, z - b) - r) / 9; if (u > 0) { const k = min(1, u); v += (h - v) * k * k * (3 - 2 * k); } } return v;
 }
 function rough(x, z) {
-  const i = floor((x - X0) / CELL), j = floor((z - Z0) / CELL); const e = ebbAt(x, z); let v = cliff(x, z) + lamp(x, z) ; if (i < 0 || j < 0 || i >= NX || j >= NX) return v;
-  const l = near[j * NX + i]; for (let n = 0; n < l.length; n++) { const [a, b, c, d, r, h] = l[n], dx = c - a, dz = d - b, L = dx * dx + dz * dz, t = L ? max(0, min(1, ((x - a) * dx + (z - b) * dz) / L)) : 0, px = x - a - dx * t, pz = z - b - dz * t, u = 1 - (px * px + pz * pz) / (r * r); if (u > 0) v += L ? h * u * u * (1 - .34 * (2 * t - 1) * (2 * t - 1)) : h * u * u * (3 - 2 * u); } // a dune: a round crest, highest in its middle
-  if (e) v += (e.y - v) * max(e.way, e.rock); return v;
+  const i = floor((x - X0) / CELL), j = floor((z - Z0) / CELL); let v = cliff(x, z) + lamp(x, z); if (i < 0 || j < 0 || i >= NX || j >= NX) return v;
+  rows ||= flat(); ebbs ||= ebbing(); const l = rows[j * NX + i]; for (let n = 0; n < l.length; n += 7) { const dx = l[n + 2], dz = l[n + 3], L = l[n + 4], h = l[n + 6], a = x - l[n], b = z - l[n + 1], t = L ? max(0, min(1, (a * dx + b * dz) / L)) : 0, px = a - dx * t, pz = b - dz * t, u = 1 - (px * px + pz * pz) / l[n + 5]; if (u > 0) v += L ? h * u * u * (1 - .34 * (2 * t - 1) * (2 * t - 1)) : h * u * u * (3 - 2 * u); } // a dune: a round crest, highest in its middle
+  if (ebbs[j * NX + i]) { const e = ebbAt(x, z); if (e) v += (e.y - v) * max(e.way, e.rock); } return v;
 }
 
 // ---- what grows where: the regions of the plan with a ragged border, and in the pines three steps from needles to snow. For the picture only (nature.js: tones, sow)
