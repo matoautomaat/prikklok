@@ -6,6 +6,7 @@ import { TIMING } from './rt_hero.js';
 import { glyph, skillArt, toneOf } from './glyph.js';
 import { hueOf } from './own_colour.js';
 import { frameArt, classSign } from './class_art.js'; // BAG
+import { createRest } from './glass_rest.js';
 import { arcsArt, createArcs } from './diamond_charges.js'; // CHARGES
 
 export const FOLD = 90; // ticks after the last foe before the spells go back into the weapon
@@ -92,14 +93,9 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
     if (!v && pause > 0) dodge.animate?.([{ filter: 'brightness(1.9)', scale: settings.reduced ? '1' : '1.12' }, { filter: 'brightness(1)', scale: '1' }], 260); // you can again
     pause = v; dodge.classList.toggle('is-wait', v > 0); dodge.classList.toggle('has-ring', v > 0); dodge.style.setProperty('--ring', 100 - v);
   }
-  // Saving the battery: star and glow go along with the picture of the game (30 a second) and not with the glass (60), so the glass rests in between. They look the same.
-  let lit = 0; const MOVES = ['rt-walk', 'rt-burn3', 'rt-told'];
-  function along() {
-    const now = performance.now(), d = Math.min(100, lit ? now - lit : 0); lit = now; if (!root.classList.contains('is-saving') || !box.getAnimations) return;
-    for (const a of box.getAnimations({ subtree: true })) if (MOVES.includes(a.animationName) && a.playState === 'paused') a.currentTime = (a.currentTime || 0) + d;
-  }
+  const rest = createRest(root, parent, ['rt-walk', 'rt-burn3', 'rt-told']); // saving the battery
   function update(F, events) {
-    along();
+    rest.step();
     rests(pauseOf(F));
     ids.forEach((id, i) => {
       const b = spells[i], q = stateOf(F, id), full = !q.shut && (q.full >= 1 || q.held);
@@ -124,8 +120,8 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
   return {
     el: box, size, begin, hold, update, shake: i => shake(spells[i]),
     // on: the open field; calm: nothing to fight here, or something peaceful to do and no wild animal within your blow
-    rest(on, calmNow = false, pauseNow = 0) { const foe = !!on && !calmNow; put(box, 'is-open', false); put(box, 'is-ready', foe); put(root, 'rt-foe', foe); if (foe) rests(pauseNow); },
-    end() { box.classList.remove('is-open'); },
+    rest(on, calmNow = false, pauseNow = 0) { const foe = !!on && !calmNow; rest.free(); put(box, 'is-open', false); put(box, 'is-ready', foe); put(root, 'rt-foe', foe); if (foe) rests(pauseNow); },
+    end() { rest.free(); box.classList.remove('is-open'); },
     dispose() { root.classList.remove('rt-foe'); root.style.removeProperty('--rs'); root.style.removeProperty('--ra'); box.remove(); },
   };
 }
