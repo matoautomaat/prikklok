@@ -60,7 +60,7 @@ export function createWatch({ root, zh = false, C, cam, me, friends = () => null
 
   function frame(dt, L = {}) {
     if (!on) return; pick(); const f = folk().find(q => q.id === on.who), l = fight(on.id), s = spot(on.id); if (f) { on.x = f.x; on.y = f.y; on.z = f.z; if (f.foe) on.foe = f.foe; } const g = on.foe || s;
-    const text = on.end ? '' : lineOf(l.length ? 'on' : 'wait', zh, on.name || '…'); if ($.p && $.said !== text) { $.p.textContent = $.said = text; $.p.style.visibility = text ? '' : 'hidden'; } if ($.next && $.next.hidden !== l.length < 2) $.next.hidden = l.length < 2;
+    const text = on.end || !on.name ? '' : lineOf(l.length ? 'on' : 'wait', zh, on.name); if ($.p && $.said !== text) { $.p.textContent = $.said = text; $.p.style.visibility = text ? '' : 'hidden'; } if ($.next && $.next.hidden !== l.length < 2) $.next.hidden = l.length < 2;
     // Over the shoulder of who fights on, with the giant behind it. Your thumb turns it, and then it waits a moment
     on.calm = L.lookX || L.lookY ? 1.6 : Math.max(0, on.calm - dt); const d = g ? Math.hypot(g.x - on.x, g.z - on.z) : 0;
     if (g && d > 1.5 && (!on.turned || on.foe && !on.sure)) { on.turned = true; on.sure = !!on.foe; cam.yaw = Math.atan2(g.x - on.x, g.z - on.z); cam.pitch = .3; } else if (g && !on.calm && d > 1.5) { cam.yaw = turn(cam.yaw + turn(Math.atan2(g.x - on.x, g.z - on.z) - cam.yaw) * (1 - Math.exp(-2.2 * dt))); cam.pitch += (.3 - cam.pitch) * (1 - Math.exp(-2 * dt)); }
