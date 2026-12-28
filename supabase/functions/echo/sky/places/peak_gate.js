@@ -13,7 +13,7 @@ export const FLOORS = [[-62, 28, 8.6], [-60, 11.5, 9.5], [-54.4, 24.6, 4.2], [-5
 export const POSTS = [[-1.2, 4.2], [1.2, 4.2], [0, 1.9]].map(([r, f]) => { const [x, z] = beside(r, f); return [x, z, YAW]; }); // left and right of the way in, their poles crossed between them, and the third behind the cross, with his back to the door
 export const CAMP = { x: -61.2, z: 28, r: 2.6 }, WICKET = { x: -52.25, z: -12.75, yaw: PI / 2 };
 // the palisade, from the bull posts along the road to the south end of the yard: runs of [from, to]
-const RUNS = [[[-52.7, 20.9], [-52.35, 3.3]], [[-52.2, 1.1], [-52.2, -11.4]], [[-52.25, -14.1], [-52.9, -19.9]], [[-52.9, -19.9], [-55.9, -25]], [[-53.2, 28.4], [-55.4, 34]], [[-61.9, .1], [-64.6, -1]]];
+const RUNS = [[[-52.7, 20.9], [-52.35, 3.3]], [[-52.15, 2.7], [-52.2, -11.4]], [[-52.25, -14.1], [-52.9, -19.9]], [[-52.9, -19.9], [-55.9, -25]], [[-53.2, 28.4], [-55.4, 34]], [[-61.9, .1], [-64.6, -1]]];
 export const FENCE = RUNS.flatMap(([[ax, az], [bx, bz]]) => { const dx = bx - ax, dz = bz - az, l = sqrt(dx * dx + dz * dz), n = Math.max(1, Math.round(l / 3)); return Array.from({ length: n }, (_, i) => [ax + dx * (i + .5) / n, az + dz * (i + .5) / n, atan2(-dz, dx), l / n / 3]); }); // x, z, how it is turned, how much longer than its own 3 m
 // low stakes where these floors end in the sky, so that nobody runs off the world here: which floor, from and to which angle. As solid as you see them: a run ends there, two jumps go over. The last ones stand on the lawn, on both sides from the palisade to where the hedge begins
 const ENDS = [[0, 206, 412], [1, 210, 328], [2, 18, 46], [5, 258, 320]];
