@@ -4,9 +4,10 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { FORE, LAVA, CART, overGulf, nextOnRoad } from '../places/peak_road.js';
 import { OLDSLAG } from '../places/peak.js';
+import { createLiftRide } from './peak_liftride.js';
 import { createGround } from './peak_ground.js';
 import { dressRoad } from './peak_road_look.js'; // his fortress far away, the sea of lava, the gates and every piece of the road
-import { createRocks, behind, placeOf, SLOW } from './peak_road_rules.js';
+import { createRocks, behind, placeOf, SLOW, createCall } from './peak_road_rules.js';
 import { createGate } from './peak_gate.js'; // THE HORNED GATE
 import { fresh } from './rules/snow.js';
 const { sin, cos, PI, hypot, max, min, abs, atan2, floor } = Math, TAU = PI * 2, some = n => (n = sin(n * 127.1) * 43758.5453, n - floor(n));
@@ -53,9 +54,10 @@ export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
   let dress = null, since = 0; dressRoad(X, { cow, group, slag: OLDSLAG.map(([q, i]) => [FORE.x + (FORE.r - .5) * sin(q), 0, FORE.z + (FORE.r - .5) * cos(q), i]), pack: () => horn.pack }).then(q => { if (gone) return q.dispose(); dress = q; turn(); since = T; /* its paint is new: ground first, again */ lava.visible = false; for (const m of plain) m.visible = false; for (const { m } of movers) m.visible = false; }).catch(e => console.warn('sky: the look of the long road', e?.message));
   function pose(T, dt) {
     for (const { s, m, what } of movers) { m.position.set(s.cx ?? s.x, s.cy ?? s.y, s.cz ?? s.z); if (what === 'gate') { const g = cow.gates.find(q => q.s === s); g.k = min(1, max(0, (g.k ?? (s.gone ? 1 : 0)) + (s.gone ? .012 : -.05))); m.position.y = s.y - 9 * g.k * .92; m.visible = g.k < 1 && !dress; } }
-    dress?.update(T, dt, R);
+    chairs?.mates(mates()); dress?.update(T, dt, R, chairs?.bowls, !!chairs?.on);
   }
 
+  const chairs = ride ? createLiftRide({ p, lift: cow.lift, hop: ride, play }) : null; // the chain lift: a short ride (peak_liftride.js)
   // ------------------------------------------------------------ what you did, and who else is here
   const R = createRocks(cow), snow = () => fresh(store?.state?.tales?.snow, store?.now?.() ?? 0), mates = () => { const l = []; for (const F of X.friends?.()?.figs?.values?.() || []) if (F.o?.x != null) l.push({ id: F.P?.id, x: F.o.x, y: F.o.y, z: F.o.z }); return l; };
   const fights = () => !!yard()?.lair.lent() || !!X.friends?.()?.foes?.all?.some?.(f => f?.id === 'ashyoke' || f?.boss === 'ashyoke'); // a friend fights him: the way is open for you
@@ -74,7 +76,8 @@ export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
   }
   // ---- your animal at the other rock: it trots there and pushes as long as you stay
   let pal = null, gone = false; const first = () => X.pack?.()?.list?.find?.(o => o.B?.body && !o.taken) || null;
-  function send() { const o = first(); if (!o) return ui.say(t('pk.two.friend'), { icon: 'paw', ms: 3600 }); if (!X.pack().ride(o.id)) return; const q = o.B.root.position; pal = { o, x: q.x, z: q.z, yaw: 0, ready: false }; o.B.mood?.('happy'); }
+  function send() { const o = first(); if (!o) { ui.say(t('pk.two.friend'), { icon: 'paw', ms: 3600 }); return true; } if (!X.pack().ride(o.id)) return false; const q = o.B.root.position; pal = { o, x: q.x, z: q.z, yaw: 0, ready: false }; o.B.mood?.('happy'); return true; }
+  const call = createCall(send); // pressed while it is still on its way back to you (you fell with it): it goes as soon as it can
   function home() { if (!pal) return; const { o } = pal; pal = null; o.B?.walk?.(0); X.pack?.()?.ride(); }
   function trot(dt) {
     if (!pal) return; const { o } = pal, far = hypot(me.x - cow.hall.x, me.z - cow.hall.z); if (!o.B?.root || far > 17 || me.y > 4 || R.done[1] || X.war?.()) return home();
@@ -85,14 +88,14 @@ export function createRoad(X, { tell, told, play, ride, yard = () => null }) {
   const offer = (id, q, r, icon, key, use, name) => { const d = hypot(p.x - q.x, p.z - q.z); if (d > r || abs(p.y - (q.y || 0)) > 2.4 || near && near.d < d) return; near = { id: 'cow.' + id, d, x: q.x, z: q.z, icon, label: t(key), name, use }; };
   const hint = (k, key, x, z, r, ms = 4200) => { if (!told(k) && hypot(me.x - x, me.z - z) < r) { tell(k); ui.say(t(key), { icon: 'paw', ms }); } };
   return {
-    group, R, horn, get near() { return near; }, get pal() { return pal; }, get grip() { return grip; }, get open() { return R.done; }, lift,
+    group, R, horn, get riding() { return !!chairs?.on; }, hands(r) { chairs?.hands(r); }, pose(o) { chairs?.pose(o); }, stop() { chairs?.stop(); }, get near() { return near; }, get pal() { return pal; }, get grip() { return grip; }, get open() { return R.done; }, lift,
     get next() { return nextOnRoad(me, lift()); }, // for a marker or a quest line
     update(dt, room) {
       T += dt; if (group.userData.first) { if (T > since + 2 && !w.look.isWaiting?.(group)) delete group.userData.first; else turn(); } horn.update(dt, room); group.visible = !room && me.x < 0; near = null; if (guest() || fights()) for (const g of cow.gates) g.s.gone = true; else cow.gates.forEach((g, i) => { if (R.done[i]) return; if (within(i, me, cow.gates)) g.s.gone = true; else if (g.s.gone && abs(me.x - g.x) > 3) g.s.gone = false; }); // from the inside a gate always opens: another phone does not know what you opened, and her time may run out on the way
       if (me.x < -160 && !room) { const l = mates(); R.update(dt, p, { stick: X.stick, others: l, pet: !!pal?.ready }); trot(dt); news(); grip = R.push; if (grip != null && R.rocks.some(r => r.duo && r.on > 0)) { const g = cow.gates[1], d = atan2(g.x - p.x, g.z - p.z) - grip; grip += max(-.3, min(.3, atan2(sin(d), cos(d)) * .7)); } /* upright the gate they open would lie beyond the edge of the picture */ const on = R.rocks.find(r => r.on); if (on && (noise -= dt) < 0) { noise = .55; play('land_stone', { vol: .35, pitch: .6, at: at(on), reach: 24 }); const q = placeOf(on); w.fx?.burst?.('dust', q.x, .08, q.z, { n: 3, scale: 1 }); }
-        if (!R.done[1] && p.ground && !pal && R.how === 'pet' && hypot(me.x - cow.hall.x, me.z - cow.hall.z) < 14 && !l.some(o => hypot(o.x - cow.hall.x, o.z - cow.hall.z) < 14)) for (const r of R.rocks) if (r.duo) offer('pair', { ...behind(r) }, 2.6, 'paw', 'pk.two.pet', send);
+        const alone = !R.done[1] && !pal && R.how === 'pet' && hypot(me.x - cow.hall.x, me.z - cow.hall.z) < 14 && !l.some(o => hypot(o.x - cow.hall.x, o.z - cow.hall.z) < 14); call.update(dt, alone); if (alone && p.ground && !pal && !call.waits) for (const r of R.rocks) if (r.duo) offer('pair', { ...behind(r) }, 2.6, 'paw', 'pk.two.pet', call.ask);
       } else { grip = null; if (pal) home(); }
-      if (p.ground && lift() && ride) { const { low, high } = cow.lift, go = q => () => ride({ ...q, x: q.x - 1.6 * sin(q.yaw), z: q.z - 1.6 * cos(q.yaw) }); offer('up', low, 2.2, 'rope', 'pk.chaingo', go(high)); offer('down', high, 2.2, 'rope', 'pk.chaingo', go(low)); }
+      if (!chairs?.on && p.ground && lift() && ride) { const { low, high } = cow.lift, go = way => () => { if (chairs) chairs.go(way); }; offer('up', low, 2.2, 'rope', 'pk.chaingo', go('up')); offer('down', high, 2.2, 'rope', 'pk.chaingo', go('down')); }
       if (group.visible) pose(X.W?.t ?? T, dt);
       if (!named && !room && me.x < -88) { named = true; ui.place?.(t('pk.roadname')); }
       if (room || me.y > 8 || me.y < -1) return; hint('yard', 'pk.yard', FORE.x, FORE.z, 13); hint('road', 'pk.road', CART.x, CART.z, 9); hint('rocks', 'pk.rocks', cow.court.x, cow.court.z, 11); hint('two', 'pk.two', cow.hall.x, cow.hall.z, 11);

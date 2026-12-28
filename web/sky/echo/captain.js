@@ -34,7 +34,7 @@ export async function createCaptain({ look, ship, root, camera, lang, me }) {
     B, P, tell, get speaks() { return left > 0; },
     update(dt, t, sailing = false) {
       T = t; left -= dt; shown ||= (whole = drawn() ? whole + dt : 0) > 0.5; if (!ship.far) { ship.near.updateWorldMatrix(true, false); ship.near.worldToLocal(eye.copy(camera.position)); ship.near.worldToLocal(you.set(me.x, me.y, me.z)); pose(dt, sailing); B.light?.(look.U?.night?.value || 0); B.update(dt, eye, () => true, true); }
-      V.copy(ship.at([CAPTAIN[0], CAPTAIN[1] + 2.05, CAPTAIN[2]])); const near = V.distanceTo(camera.position) < 26; V.project(camera); const on = left > 0 && near && V.z < 1 && Math.abs(V.x) < 1.1 && V.y < 1.3; e.classList.toggle('on', on);
+      V.copy(ship.at([CAPTAIN[0], CAPTAIN[1] + 2.05, CAPTAIN[2]])); const near = V.distanceTo(camera.position) < 26; V.project(camera); const on = left > 0 && near && V.z < 1 && Math.abs(V.x) < 1.1 && V.y < 1.3; if (e.classList.contains('on') !== on) e.classList.toggle('on', on);
       if (on) { const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight, h = e.offsetWidth / 2 + 8; e.style.transform = `translate(${clamp((V.x + 1) / 2 * W, h, W - h).toFixed(1)}px,${clamp((1 - V.y) / 2 * H - 10, e.offsetHeight + 56, H - 150).toFixed(1)}px) translate(-50%,-100%)`; }
     },
     dispose() { dead = true; e.remove(); B.dispose(); },

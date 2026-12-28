@@ -22,7 +22,7 @@ import { lairSpot } from '../../web/sky/combat/profile_open.js';
 import { PLACES } from '../../web/sky/echo/snow/places.js';
 import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
 
-const R = await load(), OWN = ['hook', 'brunt', 'stamp', 'cracks', 'chains'], SPEED = 5, SEES = .3;
+const R = await load(), OWN = ['hook', 'brunt', 'stamp', 'cracks', 'chains', 'about', 'tread'], SPEED = 5, SEES = .3;
 const many = (n, kind, watch, more = {}) => Array.from({ length: n }, (_, i) => R.fight(ID, kind, { seed: i + 1, watch, live: true, ...more }));
 
 test('he is in the book as one of the wild ones, in English and Chinese, and the service lets him be hunted', () => {
@@ -30,9 +30,9 @@ test('he is in the book as one of the wild ones, in English and Chinese, and the
   const { C } = R.C(ID), g = C.guards.find(q => q.id === ID); assert.ok(g.wild && g.giant); assert.deepEqual(g.team, [[ID, G.level]]); for (const l of [G.name, G.hint, G.note, ...G.hints]) { assert.equal(l.length, 2); assert.match(l[1], /[一-龥]/); }
 });
 
-test('three acts: the first only teaches three blows, the floor and the chains come with the second, the great blow with the third', () => {
+test('three acts: the first only teaches four blows, the floor and the chains come with the second, the great blow with the third', () => {
   const by = [new Set(), new Set(), new Set()]; many(4, 'good', F => { const c = F.primary.cue; if (c && !c.light) by[F.primary.phase - 1].add(c.id); });
-  assert.deepEqual([...by[0]].sort(), ['brunt', 'hook', 'stamp']); for (const k of ['cracks', 'chains']) assert.ok(by[1].has(k), k); assert.ok(by[2].has('anvil') && !by[1].has('anvil')); assert.equal(KITS[ID].length, 3); assert.equal(ACTS[ID].great.id, 'anvil');
+  assert.deepEqual([...by[0]].sort(), ['about', 'brunt', 'hook', 'stamp']); for (const k of ['cracks', 'chains', 'tread']) assert.ok(by[1].has(k), k); assert.ok(by[2].has('anvil') && !by[1].has('anvil')); assert.equal(KITS[ID].length, 3); assert.equal(ACTS[ID].great.id, 'anvil');
 });
 
 test('every heavy mark is seen long enough before it lands, never more than two dangers lie there at once, and after his great blow he stands open', () => {
@@ -54,7 +54,7 @@ test('from a thousand places there is a way out of every blow of his, on foot, f
     // one fight, driven by hand
     const W = R.walk(ID, seed); const { D } = W, F = D.F, e = F.primary; let last = null, from = null;
     for (let i = 0; i < 60 * 150 && n < 1000; i++) {
-      F.hero.hp = F.hero.max; F.hero.safe = 0; F.hero.spared = F.hero.winded = 0; F.hero.hurled = F.hero.lashed = null; e.summoned ||= { left: 0 }; /* one blow at a time: no breath lost, and his herd stays away */ if (i === 60 * 30 || i === 60 * 90) e.hp = Math.round(e.max * (i === 60 * 30 ? .67 : .33));
+      F.hero.hp = F.hero.max; F.hero.safe = 0; F.hero.spared = F.hero.winded = F.hero.unburnt = 0; F.hero.hurled = F.hero.lashed = null; e.summoned ||= { left: 0 }; /* one blow at a time: no breath lost, and his herd stays away */ if (i === 60 * 30 || i === 60 * 90) e.hp = Math.round(e.max * (i === 60 * 30 ? .67 : .33));
       const p = F.player, c = e.cue; if (c && c !== last) { last = c; if (OWN.includes(c.id) || c.id === 'anvil') { n++; count[c.id] = (count[c.id] || 0) + 1; } from = c.light ? null : c.id; }
       for (const s of F.warnings) if (!known.has(s) && s.range > .2) known.set(s, F.t);
       const live = F.warnings.filter(s => !s.done && s.range > .2 && s.tagged !== -1 && F.t - known.get(s) >= SEES && true), soon = s => (s.lies ? (s.started ? 0 : s.at - s.t) : s.at - (s.source.cue?.t ?? 0));
@@ -95,14 +95,14 @@ test('without one jump you walk from the road round the mountain through the Hor
 test('the whole fight stays in its target, everybody sees the second act, and no single blow decides it', () => {
   let worst = 0; const watch = F => { for (const v of F.events) if (v.type === 'hurt') worst = Math.max(worst, v.amount / F.hero.max); }, of = (kind, n) => { const l = many(n, kind, watch), w = l.filter(q => q.result === 'win'); return { l, share: w.length / n, middle: w.map(q => q.seconds).sort((a, b) => a - b)[w.length >> 1] }; };
   const good = of('good', 32), normal = of('normal', 32), careless = of('careless', 16), all = `good ${good.share}, normal ${normal.share}, careless ${careless.share}, ${normal.middle} s`;
-  assert.ok(good.share >= .65 && good.share >= normal.share, all); assert.ok(normal.share >= .35 && normal.share <= .8, all); assert.ok(careless.share <= .3 && careless.share < normal.share, all); assert.ok(normal.middle > 85 && normal.middle < 160, all);
+  assert.ok(good.share >= .65 && good.share >= normal.share, all); assert.ok(normal.share >= .35 && normal.share <= .8, all); assert.ok(careless.share <= .3 && careless.share < normal.share, all); assert.ok(normal.middle > 140 && normal.middle < 210 /* the longer fight of 27-12: two and a half to three and a half minutes */, all);
   assert.ok(careless.l.every(q => q.phase[1] > 0)); assert.ok(worst > .4 && worst <= .66 /* the owner, 27-12: his specials punish (rt_wrath.js); never from full to dead */, worst.toFixed(2)); assert.ok(MOST[ID] <= .35);
 });
 
 async function account(level) {
   const db = memoryDb(), core = createCore(db, undefined, async () => ({ ...engine })); let n = 0;
   const s = { t: 1760000000000, state: emptyState(), async do(action, args = {}) {
-    s.t += action === 'huntEnd' ? 181000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'yoke-' + ++n, ...args }));
+    s.t += action === 'huntEnd' ? 301000 : 50; s.last = JSON.parse(JSON.stringify({ rid: 'yoke-' + ++n, ...args }));
     const out = await core.run({ staff: 'me', action, args: s.last, now: s.t, roll: .1 }); s.state = applyAnswer(s.state, out); return out;
   } };
   await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
