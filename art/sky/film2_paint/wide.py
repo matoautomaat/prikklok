@@ -30,7 +30,7 @@ def oak(x, y, z, h, w, seed, lean=0., pal=WOOD, size=.17, n=5200, dense=1.7, low
             k1 = b0 + [d * .035 * h, 0, 0]; k2 = b0 + [d * w * .30, h * .30 * q, 0]; k3 = b0 + [d * w * .36 + lean * .3 * h, h * .60 * q, 0]; m += [bough(k1, k2, .040 * h * q, .030 * h * q, .035 * h, 34), bough(k2 - [0, .01 * h, 0], k3, .030 * h * q, .018 * h * q, -.02 * h, 34)]
             for i in range(5): a = mix(-.75, 1.35, (i + .5) / 5) * d + g.normal(0, .1); L = w * g.uniform(.55, .85); arm(mix(k2, k3, g.uniform(.45, 1.)), k3 + [np.sin(a) * L, max(np.cos(a) * h * .36 * g.uniform(.8, 1.1), -.02 * h), g.normal(0, .3) * w], 12, .017, .04 * abs(np.sin(a)))
     if low: k = 26; C.append(np.stack([x + g.normal(0, w * .8, k), y + g.uniform(.0, low, k), z + g.normal(0, .4, k)], 1)); r.append(np.repeat(g.uniform(.12, .3, (k, 1)), 3, 1) * [1.5, .8, 1.] * w * .5)
-    C, r = np.concatenate(C), np.concatenate(r); p, P, v = crown(C, r, n, size, dense=dense, name='mass' if size > .1 else 'leaf', sky=.05, pal=pal, side=.26); return np.concatenate(m), p
+    C, r = np.concatenate(C), np.concatenate(r); d = np.sort(np.linalg.norm((C[:, None] - C[None])[..., :2], axis=2), 1); ok = d[:, 3] < .30 * w; C, r = C[ok], r[ok]; p, P, v = crown(C, r, n, size, dense=dense, name='mass' if size > .1 else 'leaf', sky=.05, pal=pal, side=.26); return np.concatenate(m), p
 TREES = ((-9.6, -15, 9.5, 3.4, .1), (-7., -18, 7.6, 2.8, .25), (-4.6, -21, 5.2, 2.2, .1), (-11.5, -13, 7., 3., .2), (8.8, -12, 9.6, 3.6, -.2), (6.3, -13.5, 8.6, 3.2, -.15), (4.4, -15.5, 6.6, 2.6, -.25), (10.4, -10.5, 6., 2.6, -.1), (2.8, -19, 4.2, 2.0, -.2), (7.4, -10.5, 4., 2.0, -.3))
 def wood(im, trees=TREES, hedge=True):  # the dark wood round the pond, open where the sun comes
     for i, (x, z, h, w, l) in sorted(enumerate(trees), key=lambda q: q[1][1]): m, p = oak(x, LAKE + .28, z, h, w, 100 + i, l, low=1.0); kit.MIRROR or br.lay(im, m); br.lay(im, p)
@@ -47,7 +47,7 @@ def rose(im, k=1.):  # one thin warm line where the day will come
 def koi(im, fish):  # fish under the water: x, z, half length, way, second colour
     for x, z, s, a, c2 in fish:
         t = np.linspace(-1, 1, 26); b = .16 * np.sin(t * 2.6 - 5 * T + x) * (t + 1) * .5; px = x + s * (t * np.cos(a) - b * np.sin(a)); pz = z + s * (t * np.sin(a) + b * np.cos(a)); w = s * .13 * np.sqrt(np.clip(1 - t ** 2, 0, 1)) * (1.15 - .3 * (t + 1)) + s * .015
-        br.lay(im, marks(np.stack([px, np.full(26, LAKE), pz], 1), w, hexa('e8743a', 'f4a060', 'fbe3cc')[np.where(np.sin(t * 4 + x * 9) > .2, 2 if c2 else 1, 0)], 'dash', 0, 2.2, .7))
+        px = px - .55 * s * T * np.cos(a); pz = pz - .55 * s * T * np.sin(a); br.lay(im, marks(np.stack([px, np.full(26, LAKE), pz], 1), w, hexa('e8743a', 'f4a060', 'fbe3cc')[np.where(np.sin(t * 4 + x * 9) > .2, 2 if c2 else 1, 0)], 'dash', 0, 2.2, .7))
 from PIL import ImageDraw
 def face(im, F, col, n=300, along='u', name='dash', thick=.05, long=5., var=.10, edge=None, shade=None):  # one painted face of a building: F(u, v) gives places in the world, u and v from 0 to 1. A closed ground, and strokes that follow the form over it
     k = 24; t = np.linspace(0, 1, k); o = np.concatenate([F(t, 0 * t), F(0 * t + 1, t), F(t[::-1], 0 * t + 1), F(0 * t, t[::-1])]); x, y, z = see(o)
