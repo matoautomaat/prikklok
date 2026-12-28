@@ -34,7 +34,7 @@ Each new thing is shown first where little can go wrong, then on a beat, then to
 - **Hammer**: only pushes you.
 - **Falling** (the owner, 28-12: you do not have to be carried back every time). High up you simply fall, glide and land on what is below. The lava bounces you up where you fell, 7.4 m high, and you steer: a few hops to the rock you choose. 26 low black rocks lie where the lake was empty. If nobody steers, the hops lean to the nearest rock by themselves, and after nine of them the hot air puts you on it. Only outside the lake are you put back, on the nearest rock.
 - **Vents**: columns of light and hot air, always on. Three rise from the lake: beside dc12, and on both sides of Vhorrak's court. One stands in the keep, from the floor to two thirds of the wall. From the lake below, dc12 and the gallery are 6 to 10 s away.
-- **In a fight** the lava takes a third of your life, once until you stand again, never the last bit. Outside a fight it takes nothing.
+- **In a fight** the lava takes a third of your life, once until you stand again, never the last bit. Outside a fight it takes nothing. The fight waits 20 s for who fell off a yard, and up to 36 m away (elsewhere 7 s and 24 m), until you are back up (`rt_brain.js`, dropped).
 
 ![vents, a hop, the vent in the keep](falling.webp)
 

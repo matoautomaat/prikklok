@@ -127,6 +127,25 @@ test('the lava in a fight takes a third of your life, never the last bit, once u
     for (let i = 0; i < 20; i++) advance({ x: 0, z: 0 }); if (low) F.hero.hp = 200; const was = F.hero.hp; F.player.z = y.z + 6.5; F.player.y = y.y - 1; let least = was, back = 0; for (let i = 0; i < 480; i++) { advance({ x: 0, z: F.player.y > y.y ? -.7 : 0 }); if (!least || F.hero.hp < least) least = F.hero.hp; back = Math.max(back, F.player.hops); } return { was, least, back, y: F.player.y, sum: JSON.stringify([F.frame, F.hero.hp, F.player.x, F.player.z]) };
   }; const a = once(false), b = once(true); assert.equal(a.sum, once(false).sum); assert.ok(a.back > 0 && Math.abs(a.y - y.y) < .3, JSON.stringify(a)); assert.equal(a.was - a.least, 300, JSON.stringify(a)); assert.equal(b.least, 1, JSON.stringify(b));
 });
+test('who falls from the highest yards in a fight, looks round for four seconds and rides the hot air up again is still in that fight; who stays down is not', async () => {
+  const { makeCourse } = await import('../../web/sky/places/castle.js'), C = makeCourse(), { COURTS, YARDS } = await import('../../web/sky/echo/rules/keep_places.js');
+  for (const [id, wait] of [['vhorrak', 4], ['vhorrak', 7], ['dc11', 4], ['dc12', 4], ['dc12', 7], ['dc12', 60]]) for (const a of [0, 6, 10, 15]) {
+    const lord = COURTS.find(q => q.id === id), q = lord || YARDS.find(y => y.id === id), l = lord ? [giantFor({ lair: { id, at: T0 }, giants: {} }, id, T0, {})] : PAGE.foesAt(T0, 'castle').filter(w => w.home === id), sx = Math.sin(a * Math.PI / 8), sz = Math.cos(a * Math.PI / 8);
+    const { F, advance } = fightPath(C, openSetup(C, { version: HUNT_VERSION, map: C.seed, seed: 5 + a, land: 'castle', animals: l, stats: { level: 60, hp: 60000, attack: 1, crit: 0, critDamage: 1.5, skills: [1], ranks: {} } }, { at: T0, start: lord ? q.stand : { x: q.x, y: q.y, z: q.z + q.half - 1, yaw: Math.PI }, animals: lord ? [{ id, x: q.x, y: q.y, z: q.z, yaw: q.yaw }] : l.map(w => ({ id: w.id, ...w.at, yaw: 0 })) })), p = F.player;
+    let off = 0, low = 0, back = false; for (let i = 0; i < 60 * 45 && !F.result && !back; i++) {
+      const m = Math.max(Math.abs(p.x - q.x), Math.abs(p.z - q.z)), tap = i % 30 < 8; if (!off) { if (p.y < q.y - 2) off = i; const out = m > q.half + 1; advance({ x: out ? 0 : sx, z: out ? 0 : sz, up: !out && i % 40 < 8 }); continue; }
+      if (!low) { if (p.hops || p.ground) low = i; advance({ x: 0, z: 0 }); continue; } if (i - low < wait * 60) { advance({ x: 0, z: 0 }); continue; } back = !!p.ground && Math.abs(p.y - q.y) < .3 && m <= q.half + .5; const v = C.demon.vents.filter(o => o.y1 > q.y - 1).sort((o, n) => Math.hypot(o.x - p.x, o.z - p.z) - Math.hypot(n.x - p.x, n.z - p.z))[0], up = p.y < q.y + .3, to = !up ? q : p.lift && p.y < v.y1 - 1.5 ? p : v, d = Math.hypot(to.x - p.x, to.z - p.z) || 1, n = Math.min(1, d) / d;
+      advance({ x: (to.x - p.x) * n, z: (to.z - p.z) * n, up: p.ground ? tap : !p.lift && p.vy < -1 && i % 30 < 15 }); }
+    assert.ok(off, `${id} ${a}: nobody fell`); if (wait > 20) assert.ok(F.result === 'escape' || p.lift, `${id} ${a}: a fight that never ends`); /* or the hops ended in the hot air, up beside them */ else assert.ok(back && !F.result, `${id} ${a} after ${wait} s: ${F.result} at ${p.y.toFixed(1)}`);
+  }
+});
+test('a fight that begins with a jump off the yard: the lava lets you hop, no wind carries you out of the castle, and the phone and the service agree', async () => {
+  const { makeCourse } = await import('../../web/sky/places/castle.js'), C = makeCourse(), { YARDS } = await import('../../web/sky/echo/rules/keep_places.js'), sums = [];
+  for (const known of [false, true]) for (const y of YARDS.filter(q => q.land === 'castle')) { const l = PAGE.foesAt(T0, 'castle').filter(w => w.home === y.id), me = Object.assign(newRunner('me'), known ? { firm: { x: 1, y: 1, z: 1 }, breeze: { x: -30, z: 0, over: true } } : {});
+    const { F, advance } = fightPath(C, openSetup(C, { version: HUNT_VERSION, map: C.seed, seed: 5, land: 'castle', animals: l, stats: { level: 60, hp: 60000, attack: 1, crit: 0, critDamage: 1.5, skills: [1], ranks: {} } }, { at: T0, start: { x: y.x, y: y.y, z: y.z + y.half - .6, yaw: Math.PI }, animals: l.map(w => ({ id: w.id, ...w.at, yaw: 0 })) }), me);
+    for (let i = 0; i < 240 && !F.result; i++) { advance({ x: 0, z: i < 40 ? 1 : 0, up: i < 12 }); assert.ok(!F.player.breeze || F.player.breeze.bow, y.id + ': the wind of the turtle'); } sums.push(y.id + JSON.stringify([F.frame, F.player.x, F.player.y, F.player.z, F.hero.hp])); }
+  assert.deepEqual(sums.slice(0, sums.length / 2), sums.slice(sums.length / 2));
+});
 test('who tests the game with everything open fights in the castle at its level, others at their own', async () => {
   const { makeCourse } = await import('../../web/sky/places/castle.js'), C = makeCourse();
   const level = async (open, land = 'castle') => { const G = { now: T0, db: memoryDb() }; G.core = createCore(G.db, undefined, async () => serverEngine); const run = (action, args = {}) => G.core.run({ staff: 'me', tester: open !== null, action, args: copy(args), now: G.now, roll: () => .4 });
