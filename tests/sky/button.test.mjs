@@ -77,7 +77,7 @@ test('after your own press the next thing comes at once', () => {
 test('two things that change places all the time do not make the button blink', () => {
   const B = createButton({ now: () => T }); let T = 0, turns = 0, was = 'a'; const a = { key: 'a' }, b = { key: 'b' }; B.pick(a); for (let i = 0; i < 200; i++) { T += 0.1; const best = i % 2 ? a : b, k = B.pick(best, B.key === 'a' ? a : b).key; if (k !== was) { turns++; was = k; } } assert.equal(turns, 0);
 });
-test('every kind stands in the table once', () => { assert.deepEqual(['pack.nian', 'raijin', 'resto.act.give', 'resto.act.tea', 'resto.hello', 'resto.cow.pair', 'chest.1', 'carry.apple', 'pet.0', 'village.wave.3', 'resto.hall.sea'].map(k => rank(k)), [0, 0, 1, 2, 6, 4, 5, 6, 6, 6, 6]); assert.equal(rank('resto.s1', 'sit'), 3); });
+test('every kind stands in the table once', () => { assert.deepEqual(['pack.nian', 'raijin', 'resto.act.give', 'resto.act.tea', 'resto.hello', 'resto.cow.pair', 'chest.1', 'carry.apple', 'pet.0', 'village.wave.3', 'resto.hall.sea', 'snow.song', 'snow.hear'].map(k => rank(k)), [0, 0, 1, 2, 7, 4, 6, 7, 7, 7, 7, 5, 5]); assert.equal(rank('resto.s1', 'sit'), 3); });
 const mine = d => ['carry', 'apple', d, { label: 'Carry', q: { kind: 'guest' } }];
 test('she who walks with you always stands within reach: what you walked up to goes before her, and without it she is there again', () => {
   for (const [k, id] of [['discover', 'bench.sit'], ['trials', 'push'], ['temples', 't1'], ['finds', 'f1'], ['craft', 'bench'], ['travel', 'ship'], ['wonders', 'w1'], ['mirror', 'm'], ['resto', 'out'], ['village', 'sit.2']]) {
