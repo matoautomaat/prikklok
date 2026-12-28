@@ -21,6 +21,7 @@ import { bytes, picture as fetchPicture, once, sheet, squeeze } from './fetch.js
 import { createStars, moonSun, RIVER } from './stars.js';
 
 const { Color, Vector2, Vector3, Vector4 } = THREE, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
+let added = 0; { const O = THREE.Object3D.prototype, add = O.add; O.add = function (...l) { added++; return add.apply(this, l); }; } // counts whatever is put anywhere in a world: meet() below
 const mod = (a, b) => ((a % b) + b) % b, dice = a => () => (a = (a * 16807) % 2147483647) / 2147483647; // the same row of chances every time
 const here = p => new URL(p, import.meta.url).href, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 
@@ -784,7 +785,8 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   const knows = o => { const k = kind(o); if (!Array.isArray(o.material)) return !!((paints.get(o.material) || 0) & k); return o.material.every(m => (paints.get(m) || 0) & k); }, learn = o => { const k = kind(o); for (const m of listOf(o.material)) paints.set(m, (paints.get(m) || 0) | k); };
   const ALWAYS = new THREE.Sphere(new THREE.Vector3(), 1e5); // a crowd that is always drawn: three.js would else work out where every point of everybody stands, only to know how far off they are
   const look_ = o => { if (!o.material || met.get(o) === o.material) return; if (o.isSkinnedMesh && !o.frustumCulled && !o.boundingSphere) o.boundingSphere = ALWAYS; const first = !met.has(o); met.set(o, o.material); if (knows(o)) return; if (!open_ || !first) { learn(o); return; } let root = o; while (root.parent && root.parent !== scene) root = root.parent; waits.push({ o, root, mask: o.layers.mask || 1 /* SPEED: a fight may have hidden it just now (world.js) */, pics: null, ok: false }); o.layers.mask = 0; };
-  function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; opened = performance.now(); behind = []; scene.traverse(o => { if (o.material) behind.push(o); }); return; } scene.traverse(look_); if (waits.length) { if (!making) ready_(); } else if (behind.length && !quiet && ++beat % 3 === 0) earlier(); }
+  let known_ = -1, round = 0; // walking past every thing in the world (650 to 1000) only when something was added since the last time; and once in 45 pictures for who got another paint
+  function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; opened = performance.now(); behind = []; scene.traverse(o => { if (o.material) behind.push(o); }); known_ = added; return; } if (known_ !== added || ++round >= 45) { known_ = added; round = 0; scene.traverse(look_); } if (waits.length) { if (!making) ready_(); } else if (behind.length && !quiet && ++beat % 3 === 0) earlier(); }
   // What stood behind you when the curtain opened is ready, but was never drawn: you turn round, or a fight turns you, and it all has its first drawing in one picture. So it gets that before, a dot at a time, every third picture
   let behind = [], beat = 0; const long = o => listOf(o.material).some(m => m instanceof Toon), stays = o => { while (o.parent) o = o.parent; return o === scene; };
   function earlier() { while (behind.length) { const o = behind.pop(); if (stays(o) && !listOf(o.material).every(m => (inked.get(m) || 0) & kind(o)) && taste(o, true)) return; } }
