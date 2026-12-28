@@ -124,3 +124,5 @@
 @media (prefers-reduced-motion: reduce) { .sky .rt-diamond .is-full[data-charges="3"]::before { animation:none; opacity:.75 } }
 /* What nobody sees stands still: a turning star or a breathing glow on a hidden button keeps the whole glass going at sixty, also when the game keeps to thirty. Paused, not taken away: then nothing jumps while the button fades. */
 .sky:not(.rt-live) .rt-diamond .rt-spell i,.sky:not(.rt-live) .rt-diamond .rt-spell::before,.rt-diamond:not(.is-open) .rt-spell i,.rt-diamond:not(.is-open) .rt-spell::before,.rt-film .rt-diamond button,.rt-film .rt-diamond button i,.rt-film .rt-diamond button::before { animation-play-state:paused !important }
+/* Saving the battery: diamond.js moves them itself, together with the picture. */
+.sky.is-saving.rt-live .rt-diamond button,.sky.is-saving.rt-live .rt-diamond button i,.sky.is-saving.rt-live .rt-diamond button::before { animation-play-state:paused !important }
