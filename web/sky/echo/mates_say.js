@@ -83,7 +83,7 @@ export function createTeller() {
   const share = (v, m) => (v > 0 ? Math.max(1, Math.round(100 * Math.min(1, v / (m || 1)))) : 0), note = (type, who, o) => { ev.push(packEvent(type, clock(), who, o)); if (ev.length > 60) ev.shift(); };
   function begin(F, kind, group = '', hunt = '') { if (A) finish('away'); A = { F, n: ++N, kind, hunt: ticket(hunt) /* TOGETHER */, group: word(group), at: clock(), told: -1e9, sent: -1e9, said: false }; foes.length = rows.length = hero.length = ev.length = held.length = last.length = 0; cues.clear(); floors.clear(); small.clear(); grips.clear(); brood.length = 0; act = null; old = null; wild = {}; if (kind !== 'air') join(F); }
   function join(F) { for (const e of F.enemies) if (!e.dummy || A.kind === 'yard') if (!foes.includes(e) && foes.length < FOES && e.species !== 'skitter') { foes.push(e); A.told = -1e9; } }
-  function finish(how) { if (!A) return; end.push({ n: A.n, k: A.kind, z: [Math.round(clock()), Math.max(0, ENDS.indexOf(how))], f: body(!A.said), times: 2 }); if (end.length > 2) end.shift(); act = A.F.hero.action; A = null; hero.length = rows.length = brood.length = ev.length = 0; }
+  function finish(how) { if (!A) return; end.push({ n: A.n, k: A.kind, z: [Math.round(clock()), Math.max(0, ENDS.indexOf(how))], f: body(!A.said), times: 4 /* LOST: a word can get lost */ }); if (end.length > 2) end.shift(); act = A.F.hero.action; A = null; hero.length = rows.length = brood.length = ev.length = 0; }
   let later = null; // FULL: the spell itself, for who sees no film: [{ at: s, ev }]
   function spelled(e) { const three = e.skill === 55 && e.copy >= 0 /* MIRROR: which of the three, in the place of the rank */, key = e.skill + e.stage + (three ? e.copy : ''), now = clock(); if (now - (wild[key] ?? -1e9) < (e.stage === 'pulse' ? 200 : 40)) return; wild[key] = now; let m = 0; for (const id of e.targets || []) { const i = foes.findIndex(q => q.id === id); if (i >= 0) m |= 1 << i; } const q = e.at || e; note('spell', -1, { skill: e.skill, rank: three ? e.copy + 1 : e.rank, stage: e.stage, yaw: wrap(e.yaw || 0), x: q.x, y: q.y, z: q.z, targets: m }); }
   function events(F) {
@@ -150,7 +150,7 @@ export function createTeller() {
 //   cue: { id, move, element, duration, lock, t (s, as in combat/rt_threats.js), light, side, yaw, marks: [shape], gone } or null; an event is what SAY says, with foe: the animal
 // The same objects every time: look at them, do not keep them. After the end it stays another 2.5 s (over is set), then it is null.
 export function createTale() {
-  const L = []; let top = 0;
+  const L = []; let top = 0, asked = null;
   const cleanFoe = v => { if (!Array.isArray(v) || typeof v[0] !== 'string' || !/^[a-z0-9_.:-]{1,40}$/i.test(v[0]) || !has(BY_ID, v[1])) return null; const level = whole(v[3], 1, 99), f = whole(v[4], 0, 7); return level == null || f == null ? null : { id: v[0], species: v[1], stage: v[2] === 1 ? 1 : 0, level, boss: !!(f & 1), echo: !!(f & 2), leads: !!(f & 4) }; };
   const rowOf = v => { if (!Array.isArray(v) || v.length !== 9) return null; const l = [[0, 1e10], [0, FOES - 1], [-2000, 2000], [-500, 1500], [-2000, 2000], [-4, 4], [-5, 40], [0, 100], [0, 1023]].map(([a, b], i) => num(v[i], a, b)); return l.includes(null) || !Number.isInteger(l[1]) ? null : { t: l[0], i: l[1], x: l[2], y: l[3], z: l[4], yaw: l[5], lift: l[6], life: l[7] / 100, f: l[8] | 0 }; };
   const youOf = v => { if (!Array.isArray(v) || v.length !== 5) return null; const l = [[0, 1e10], [0, 100], [0, 100], [0, 127], [-1, FOES - 1]].map(([a, b], i) => num(v[i], a, b)); return l.includes(null) ? null : { t: l[0], life: l[1] / 100, shield: l[2] / 100, f: l[3] | 0, target: Math.round(l[4]) }; };
@@ -164,7 +164,7 @@ export function createTale() {
     while (D.ev.length && D.ev[0].t <= when) {
       const e = D.ev.shift(), o = e.who < 0 ? null : O.foes[e.who]; if (e.who >= 0 && !o) continue; e.foe = o;
       if (e.type === 'warn') o.cue = { id: e.id, move: e.move, element: e.element, duration: e.duration / 1000, lock: e.duration ? e.lock / e.duration : 0, light: !!e.light, side: e.side, yaw: e.yaw, n: e.n, marks: [drawn(e)], at: e.t, t: 0, gone: false, last: 0 }; else if (e.type === 'gaps') { if (o.cue) { o.cue.last = e.last / 1000; Object.assign(o.cue.marks[0], { move: o.cue.move, element: o.cue.element, gap: { n: e.n, yaw: e.yaw, angle: e.angle }, from: e.yaw, turn: e.turn }); } } else if (e.type === 'lies') { o.lies = o.lies.filter(s => s.i !== e.i).slice(-7); o.lies.push({ ...drawn(e), i: e.i, id: e.reach ? 'swing' : e.round ? 'cloud' : 'floor', reach: e.reach, every: e.every / 1000, mid: { x: e.mx, y: e.y, z: e.mz }, lies: true, element: e.element, born: e.t, at: Math.max(.01, e.sign / 1000), life: e.life ? e.life / 1000 : Infinity, t: 0, progress: 0, started: false, way: e.way, speed: e.speed, round: e.round, mx: e.mx, mz: e.mz }); } else if (e.type === 'set') { if (o.cue) { const l = marksOf(o.cue.id, { ...e, duration: e.duration / 1000 }); if (l) { o.cue.marks = l; o.cue.set = true; o.cue.at = e.t - o.cue.lock * o.cue.duration * 1000; /* his phone may run behind the clock: from here it counts again */ if (!l[0].gap) o.cue.yaw = e.yaw; } } } else if (e.type === 'grip') o.holds = e.on === 1 ? { t: 0, at: e.t } : null; else if (e.type === 'gone') o.lies = o.lies.filter(s => s.i !== e.i); else if (e.type === 'aim') { if (o.cue && e.i <= o.cue.marks.length && !o.cue.set) { o.cue.marks[e.i] = e.i || !o.cue.marks[0].gap ? drawn(e) : { ...o.cue.marks[0], ...drawn(e) }; if (!e.i) o.cue.yaw = e.yaw; } } else if (e.type === 'go') { if (o.cue) { o.cue.gone = true; if (o.cue.set) o.cue.at = e.t - o.cue.duration * 1000; } } else if (['calm', 'break', 'down', 'death'].includes(e.type)) { if (o.cue) o.cue.over = e.type; o.cue = null; }
-      if (when - e.t < STALE) O.events.push(e);
+      if (when - e.t < STALE || e.type === 'death' /* LOST: that it is beaten is never too old to be told: your page may have stood still for a while */) O.events.push(e);
     }
     for (const o of O.foes) if (o.cue) { o.cue.t = (when - o.cue.at) / 1000; const s = o.cue.marks[0], on = o.cue.t - o.cue.duration; if (s.turn && on > 0) s.gap.yaw = wrap(s.from + s.turn * Math.min(on, o.cue.last)); if (on > 2.5 + o.cue.last) o.cue = null; }
     for (const o of O.foes) if (o.holds) { o.holds.t = (when - o.holds.at) / 1000; if (o.holds.t > 6 || !o.life) o.holds = null; } if (D.z && when >= D.z.t) O.small.length = 0; else smallAt(D.small, when, O.small);
@@ -182,10 +182,11 @@ export function createTale() {
       if (Array.isArray(f.z) && !D.z) { const t = num(f.z[0], 0, 1e10), how = ENDS[whole(f.z[1], 0, ENDS.length - 1)]; if (t != null && how) D.z = { t, how }; }
     },
     at(when, now) {
+      if (now - asked > 1000 && asked != null) for (const D of L) D.heard += now - asked; asked = now; // LOST: your own page stood still. That was not his silence: what he said meanwhile is still waiting to be read
       for (;;) {
         const D = L[0]; if (!D) return null; if (!D.z && now - D.heard > D.silent) D.z = { t: when, how: 'gone' }; if (when < D.out.since) return null; // it has not begun yet, as far as you can see
-        if (D.z && when >= D.z.t && (when - D.z.t > 2500 || L[1] && when >= L[1].out.since)) { L.shift(); continue; }
-        const O = step(D, when); O.over = D.z && when >= D.z.t ? D.z.how : null; return O;
+        if (D.z && when >= D.z.t && D.told /* LOST: its end is told once at least */ && (when - D.z.t > 2500 || L[1] && when >= L[1].out.since)) { L.shift(); continue; }
+        const O = step(D, when); O.over = D.z && when >= D.z.t ? D.z.how : null; D.told = !!O.over; return O;
       }
     },
     // TOGETHER: what he has beaten as far as the line knows, also when the picture is not there yet (it runs a third of a second behind): -> [{ foe, first, hunt, kind }]
