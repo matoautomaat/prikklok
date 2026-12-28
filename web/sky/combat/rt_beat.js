@@ -46,14 +46,15 @@ export function dodged(F) {
 // How hard a wild animal hits you, on top of what stands in rt_threats.js. Soft for who begins; harder when it is of a higher level than you.
 const FULL = [4, 8], MORE = 1.08, ABOVE = .05, TOP = 8;
 // HARDER (the owner, 25-12: "way too easy"): from level 8 to 32 a wild animal comes to hit so much harder, and the giants too. Lantern Deep has its own measure (depths.js). EASIER (the owner, 27-12: "a bit too hard"): half of that for wild animals, less for each level above you, and one blow takes at most .42 to .5 of your life (KEEN.blow).
-export const HARDER = { from: 8, to: 32, wild: .45, pack: .5, giant: { nian: [.4, 2.15, 9], krakel: [1.2, 2, 2.75], diepbek: [1.2, 2.5, 3.4], donderwiek: [.3, 1.7, 4.6], holle: [1.6, 3.1, 4.15], bellhart: [1.6, 2.22, 2.32], plough: [1.1, 1.44, 1.62], empress: [3.6, 5.8, 6.8], ashyoke: [.35, 2.45, 4], croaker: [.9, 5.4, 9.4], skerrok: [2.1, 4.4, 4.85] } };
+export const HARDER = { from: 8, to: 32, wild: .45, pack: .5, giant: { nian: [.4, 2.15, 9], krakel: [1.2, 2, 2.75], diepbek: [1.2, 2.5, 3.4], donderwiek: [.3, 1.7, 4.6], holle: [1.6, 3.1, 4.15], bellhart: [1.6, 2.22, 2.32], plough: [1.1, 1.44, 1.62], empress: [3.6, 5.8, 6.8], ashyoke: [.35, 2.45, 4], uninvited: [.8, 2.4, 3], croaker: [.9, 5.4, 9.4], skerrok: [2.1, 4.4, 4.85] } };
 // One blow of these giants never takes a greater share of your life than this, whatever you wear: the fight is lost by many mistakes, not by one.
-export const MOST = { nian: .34, donderwiek: .34, ashyoke: .34, croaker: .34, skerrok: .34, bellhart: .35, diepbek: .41, holle: .41, empress: .355 };
+export const MOST = { nian: .34, donderwiek: .34, ashyoke: .34, uninvited: .4, croaker: .34, skerrok: .34, bellhart: .35, diepbek: .41, holle: .41, empress: .355 };
 // STORY FORM (echo/rules/story_form.js: who still needs the key of the snow story meets him and his guards two levels above the own level). One number for each act:
 // his blows times `blow`, and no blow of his takes a greater share of your life than `most`; his life times `life`. guards: the same two for each of his five guards.
 // (Here and not there: the first picture has a fixed number of scripts, tests/sky/files.test.mjs.)
-export const SOFTER = { blow: [1, .3, 1.2], most: [.34, .1, .4], life: .8, guards: { blow: .65, life: .85 } };
-export const mostBy = (F, e) => e.life === undefined && MOST[e.boss] ? (e.story ? SOFTER.most[e.phase - 1] : MOST[e.boss]) * F.hero.max : inYard(F, e) ? (plain(e) ? YARD.least : YARD.most) * F.hero.max : Infinity;
+export const SOFTER = { blow: [1, .3, 1.2], most: [.34, .1, .4], life: .8, guards: { blow: .65, life: .85 }, uninvited: { blow: [.95, .98, 1.1], most: [.3, .35, .4], life: 1, young: .7 } }; // a giant with a story of its own: its own three. young: its life at level 8 and lower, growing to the full one at 15
+export const softLife = (boss, level) => { const s = SOFTER[boss] || SOFTER, k = Math.max(0, Math.min(1, (level - 8) / 7)); return s.life * (s.young ? s.young + (1 - s.young) * k : 1); };
+export const mostBy = (F, e) => e.life === undefined && MOST[e.boss] ? (e.story ? (SOFTER[e.boss] || SOFTER).most[e.phase - 1] : MOST[e.boss]) * F.hero.max : inYard(F, e) ? (plain(e) ? YARD.least : YARD.most) * F.hero.max : Infinity;
 // The small ones of Lantern Deep fight with the same new blows (rt_mountain.js), and take as much of you as they did before.
 const SMALL = { krakel: .55, diepbek: .55, holle: .6 }; // MOUNTAIN
 export const LORDS = { knell: 1.22, ozmarel: .87, vhorrak: .5, vesper: .8 }; // in the open, without the gifts of a run, as hard as the other giants (measured with one and the same clumsy player)
@@ -68,7 +69,7 @@ const inYard = (F, e) => e.demon && F.horde?.keep && !F.horde.boss;
 export function weightOf(F, e) {
   if (e.demon) return F.horde?.keep ? theirs(F, e) * (inYard(F, e) ? yardOf(F.horde.level).hard : LORDS[e.species] || 1) * (plain(e) ? (inYard(F, e) ? YARD.plain : YARD.called) : 1) : 1; // WICKS; in the open castle your level counts
   const deep = e.life !== undefined; // a room of Lantern Deep
-  if (e.boss && !deep) { const k = HARDER.giant[e.boss] || 1; return (Array.isArray(k) ? k[e.phase - 1] : k) * theirs(F, e) * (e.story ? SOFTER.blow[e.phase - 1] : 1); } // PERIL: one number, or one for each act: the first teaches
+  if (e.boss && !deep) { const k = HARDER.giant[e.boss] || 1; return (Array.isArray(k) ? k[e.phase - 1] : k) * theirs(F, e) * (e.story ? (SOFTER[e.boss] || SOFTER).blow[e.phase - 1] : 1); } // PERIL: one number, or one for each act: the first teaches
   if (e.boss) return SMALL[e.boss] || 1; // MOUNTAIN
   if (!wild(e)) return 1;
   const l = Math.max(0, Math.min(1, (e.level - FULL[0]) / (FULL[1] - FULL[0])));
