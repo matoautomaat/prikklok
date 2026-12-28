@@ -93,6 +93,7 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
     whole: false, // to compare: in a film too, who stands outside the picture is drawn (tests/sky/tools/film-weight.cjs)
     hurry() { while (job || todo.length || ripe.length) work(); }, // all that waits, now: for the measuring scripts
     set room(r) { if (S) S.room = r; }, // { box, holes }: the walls round you, see lighter.js. Or a list of rooms
+    walls(c) { return !this.off && !!S?.room && S.look(c); }, ball: (x, y, z, r) => S.walled(V.set(x, y, z), r), box: b => S.boxed(b), // for who chooses before the picture what is in it (world.js: cull): is there a room round this lens, and then: is a ball, a box (six numbers) wholly behind its walls
     walled: (at, r, h) => !!S?.room && S.walled(at, r, h), // a ball (h: or something upright, half so high) wholly behind those walls, as the lens stood in the last picture: for who keeps a list of his own (the guests, the kitchen)
     get left() { return left; }, get waiting() { return todo.length + ripe.length + away + (job ? 1 : 0); },
     begin(camera, height = 390, calm = false, movie = false) {

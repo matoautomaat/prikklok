@@ -99,6 +99,8 @@ export function createSlicer(renderer) {
     room: null, // the room you are in, if its walls hide the rest (createHoles)
     walled(at, r, h = r) { if (!holes.on) return false; W.min.copy(at).subScalar(r); W.max.copy(at).addScalar(r); W.min.y = at.y - h; W.max.y = at.y + h; return !holes.sees(W); }, // a ball in the world, wholly behind those walls
     cover: C, // squares behind a wall (covered.js)
+    look(c) { return holes.look(c.isPerspectiveCamera ? this.room : null, eye.setFromMatrixPosition(c.matrixWorld)); }, // the holes as this lens stands, before the picture
+    boxed(b) { W.min.set(b[0], b[1], b[2]); W.max.set(b[3], b[4], b[5]); return holes.on && !holes.sees(W); }, // six numbers
     view(c) { VP.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); eye.setFromMatrixPosition(c.matrixWorld); holes.look(c.isPerspectiveCamera ? this.room : null, eye); },
     // pure but for the lists it fills: how many corners it will be
     pick(o, g, unit, whole = 0, m = null) { // m: what we know of its hidden squares
