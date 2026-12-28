@@ -18,7 +18,7 @@ const SKY = resolve(dirname(fileURLToPath(import.meta.url)), '../../web/sky'), t
 const closure = (f, seen = new Set()) => { if (seen.has(f)) return seen; seen.add(f); for (const m of readFileSync(f, 'utf8').matchAll(/^(?:import|export)[^;]*?from '([^']+)'/gm)) closure(resolve(dirname(f), m[1]), seen); return seen; };
 
 test('the other thread stays light: no drawing library, no rules of a fight', () => {
-  const l = [...closure(resolve(SKY, 'combat/sound_maker.js'))]; assert.ok(l.length < 36 /* one small file for every new spell */, l.length + ' files'); assert.ok(!l.some(f => /three|look\.js|\/rt_|\/view_/.test(f)), l.join(' '));
+  const l = [...closure(resolve(SKY, 'combat/sound_maker.js'))]; assert.ok(l.length < 34 /* the courier (main) and the golden figure (w-demons) each brought their sounds */, l.length + ' files'); assert.ok(!l.some(f => /three|look\.js|\/rt_|\/view_/.test(f)), l.join(' '));
 });
 test('it makes the very same sounds, and says nothing about what does not exist', () => {
   for (const k of GIANT_SOUNDS.slice(0, 3)) assert.deepEqual(make('giant', [k]).length, recipe(k).length); assert.deepEqual(make('hit', ['cry', 'nian', 0, 'hit', 1]), cry('nian', 0, 'hit', 1));
