@@ -34,7 +34,7 @@ export function beginOpen(store, { C, W, player, ticket, animals, startled, at, 
 export const beginHall = (store, { C, W, player, setup, hunt }) => record(store, fightPath(C, setup, player, W), hunt, null, null);
 function record(store, path, hunt, open, had) {
   const { F } = path, recording = createTape(), first = JSON.stringify(carryOut(F));
-  let rid = null, pending = null, staged = null, cut = null, left = null; // left: the charges at the end; cut: the recording up to the last animal that fell, for when the fight breaks off halfway
+  let rid = null, went = false, pending = null, staged = null, cut = null, left = null; // left: the charges at the end; cut: the recording up to the last animal that fell, for when the fight breaks off halfway
   const claims = {}; let heard = []; // TOGETHER: what friends beat: { id: his ticket }, and who still has to fall here
   const theirs = more => { const l = { ...more, ...claims }; return Object.keys(l).length ? { together: l } : {}; };
   const told = input => { const i = !input.skill && heard.length ? heard.shift() : -1; return i < 0 ? input : { ...input, skill: FELL + i }; }; // it takes the place of a spell for one step; a spell you call in that same step goes first
@@ -59,7 +59,7 @@ function record(store, path, hunt, open, had) {
   // beside: you fell, and friends still fight it (TOGETHER)
   function finish(beside = null) {
     if (pending) return pending;
-    pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), ...(F.horde?.ticket ? { picks: F.picks } : {}), ...(rid ? { rid } : {}), ...theirs(beside), tape: recording.encode() }).then(a => a?.wait ? settled(store, hunt, a) : a).catch(error => { pending = null; throw error; });
+    went = true; pending = store.do('huntEnd', { hunt, ...(open ? { open } : {}), ...(F.horde?.ticket ? { picks: F.picks } : {}), ...(rid ? { rid } : {}), ...theirs(beside), tape: recording.encode() }).then(a => a?.wait ? settled(store, hunt, a) : a).catch(error => { pending = null; throw error; });
     if (F.result && !F.horde?.ticket) sent(store, pending, hunt, had, left); // CARRY
     return pending;
   }
@@ -71,7 +71,7 @@ function record(store, path, hunt, open, had) {
     return pending = store.do('huntEnd', { hunt, open, ...theirs(), tape: cut }).then(a => a?.wait ? settled(store, hunt, a) : a);
   }
   // AGAIN: in the open world you ran off or lost, and nobody fell. The service is told so in one small question: else it gives this same used ticket for a minute more, and no blow begins a fight.
-  function unused() { if (open && !pending && !cut && F.result !== 'win') store.do('huntEnd', { hunt, retreat: true }).catch(() => {}); }
+  function unused() { if (open && !went && !pending && !cut && !rid /* a result that was sent or laid ready may still be on its way: never closed before it arrives */ && F.result !== 'win') store.do('huntEnd', { hunt, retreat: true }).catch(() => {}); }
   async function retreat() {
     if (open) return; // a ticket nobody used simply gets old
     if (pending) await pending.catch(() => {});
