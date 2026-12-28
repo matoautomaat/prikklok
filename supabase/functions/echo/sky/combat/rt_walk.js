@@ -9,11 +9,13 @@ const UP = .24, DOWN = .4; // metres a second it gains and loses in one tick
 const LOOK = .9, KEEP = .4; // how far a way round must be open, how long it keeps to it
 const SIDES = [.6, -.6, 1.15, -1.15, 1.75, -1.75, 2.4, -2.4];
 const YOU = .36; // your own half width
+export const COLD = { boss: .8, small: .5 }; // UNBOWED: what is left of the pace of who walks in ice; a boss loses at most a fifth
+export const cold = e => (e.slow > 0 ? e.boss ? COLD.boss : COLD.small : 1);
 export const wide = e => e.wide ||= Math.min(.6, BY_ID[e.species]?.stages?.[e.stage ? 1 : 0]?.r || .36);
 
 // At full speed at once: jumps and short sprints. -> how far it came
 export function go(F, e, yaw, v) {
-  const q = trace(F, e, yaw, v * rate(e) * (e.slow > 0 ? .5 : 1) * (e.spur > 0 ? 1.15 : 1)), went = dist(e, q);
+  const q = trace(F, e, yaw, v * rate(e) * cold(e) * (e.spur > 0 ? 1.15 : 1)), went = dist(e, q);
   e.x = q.x; e.y = q.y; e.z = q.z; return went;
 }
 // Walking. -> how far it came
@@ -22,7 +24,7 @@ export function walk(F, e, yaw, v) {
   e.pace = clamp(v, was - DOWN, was + UP) * (bend > 1.2 ? .4 : 1); e.head = yaw; // to turn right round it has to stop first
   e.strode = F.t; let way = yaw;
   if (e.detour > 0) { e.detour -= rate(e); way = e.around; }
-  const step = e.pace * rate(e) * (e.slow > 0 ? .5 : 1), went = go(F, e, way, e.pace);
+  const step = e.pace * rate(e) * cold(e), went = go(F, e, way, e.pace);
   if (step > .004 && went < step * .35) { // a tree, a wall, the edge: the first side that is open, the near ones first
     const side = e.wheel || 1, k = SIDES.find(k => dist(e, trace(F, e, yaw + k * side, LOOK)) > LOOK - .1);
     e.detour = KEEP; e.around = yaw + (k === undefined ? Math.PI : k * side);

@@ -11,6 +11,7 @@
 //   C.plan          everything the picture (art/sky/peak.py) and echo/peak.js need;  C.roads.up / .down  the two ways, for tests/sky/peak.test.mjs
 import { empressWay } from './peak_way.js';
 import { hornedGate } from './peak_gate.js';
+import { cowRoad, overGulf, FORE, MOVED, BACK } from './peak_road.js'; // THE LONG ROAD to Ashyoke
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
 import { createKit } from '../kit.js';
 import { lay } from './discover.js';
@@ -29,8 +30,11 @@ const PROFILE = [[-14, 48], [0, 44], [12, 39.6], [24, 35], [38, 30.4], [50, 27],
 export const RAD = y => { let i = 1; while (i < PROFILE.length - 1 && PROFILE[i][0] < y) i++; const [a, b] = PROFILE[i - 1], [c, d] = PROFILE[i]; return mix(b, d, clamp((y - a) / (c - a))); };
 // The empress's floor: its middle, how large, and at which angles the shed shells stand that close it off (open towards the mountain: 0 = south)
 export const TERRACE = { x: -4, z: -83, r: 15, shells: Array.from({ length: 27 }, (_, i) => .72 + i * (TAU - 1.44) / 26) };
-// Warlord Ashyoke's yard: over the west edge of the land, a few steps off the road round the mountain. slag: the angles of the heaps that close it off (open to the east)
-export const YARD = { x: -68, z: -14, r: 15, slag: Array.from({ length: 25 }, (_, i) => PI / 2 + .74 + i * (TAU - 1.48) / 24).slice(0, 23) }; // the last two stood where the way comes in through the Horned Gate (peak_gate.js)
+// Warlord Ashyoke's yard: far over the west edge, at the end of the long road (peak_road.js). slag: the angles of the heaps that close it off (open to the east, where the last bridge comes in)
+const slagOf = (from, n) => Array.from({ length: n }, (_, i) => from + .74 + i * (TAU - 1.48) / 24);
+export const YARD = { x: FORE.x + MOVED[0], z: FORE.z + MOVED[1], r: 15, slag: slagOf(PI / 2, 25) };
+export const OLDSLAG = slagOf(PI / 2, 23).map((a, i) => [a, i]).filter(([a]) => Math.abs(a - 1.5 * PI) > .5); // [angle, which one: that says how high]
+// the heaps of the old yard: none where you come in through the Horned Gate, none where the road begins
 const near = (a, b, w) => { const d = ((a - b) - TAU * Math.round((a - b) / TAU)) / w; return d > 5.3 || d < -5.3 ? 0 : Math.exp(-(d * d * d * d)); }, tall = (y, b, w) => { const d = (y - b) / w; return Math.exp(-(d * d * d * d)); };
 // two ravines, where the bridges hang; the rest is a slow wobble
 export const R = (a, y) => RAD(y) * (1 + 0.035 * sin(3 * a + 1.3 + y * 0.03) + 0.022 * sin(7 * a + y * 0.07)) * (1 - 0.055 * near(a, 0, 0.5)) - 9 * near(a, PI / 2, 0.21) * tall(y, 15, 15) - 6.5 * near(a, PI / 2, 0.42) * tall(y, 86, 11);
@@ -106,6 +110,8 @@ export const TEXTS = {
   'pk.to.camp': ['Last Campfire', '最后的营火'], 'pk.to.high': ['Your highest resting place', '你到过的最高处'], 'pk.to.nian': ['Old Quarry', '老采石场'], 'pk.to.krakel': ['Below the Temple', '残庙深处'], 'pk.to.diepbek': ['Black Lake', '黑湖'], 'pk.to.donderwiek': ['The Nest', '雷巢'], 'pk.to.holle': ['The Great Door', '大门'], 'pk.quiet': ['Suddenly it is very quiet', '忽然，一片寂静'], 'pk.go': ['Come closer', '走近它'],
   'pk.yard': ['Black cinder, still warm. Somebody works here.', '黑色的矿渣，还是热的。有谁在这里打铁。'], 'pk.ashyoke': ['The furnace is cold. Heart of 牛肉面: +{n} dust', '炉火熄了。牛肉面之心：+{n} 星尘'],
   'pk.horn': ['Black timber, and a bell under the skull. This road is guarded.', '黑色的木头，颅骨下挂着一口钟。这条路有人把守。'], 'pk.hornopen': ['The bell rings. The Horned Gate opens', '钟声响了，牛角关开了'], 'pk.wicket': ['Barred from the inside. The Horned Gate lies north, along the fence.', '里面上了闩。牛角关在北边，沿着木墙走。'],
+  'pk.road': ['The road goes on, over the lava. Something hammers in the distance.', '路还在往前，越过熔岩。远处传来锤声。'], 'pk.lava': ['The lava throws you back', '熔岩把你抛了回来'], 'pk.rocks': ['Three rocks, three furnace mouths. The arrows show where each one rolls.', '三块巨石，三张炉口。箭头指着每一块滚去的方向。'], 'pk.rock.side': ['It only rolls along its groove', '它只能顺着凹槽滚'], 'pk.rock.block': ['Something lies in its way', '前面有东西挡着'], 'pk.gate2': ['The lava turns the wheel. The gate opens', '熔岩推动了轮子，门开了'],
+  'pk.roadname': ['The Ember Road', '烬火长路'], 'pk.two': ['Two rocks, one on each side. They only move together.', '两块巨石，一边一块，只能一起动。'], 'pk.two.wait': ['It waits for the other rock', '它在等另一块巨石'], 'pk.two.pet': ['Push together', '一起推'], 'pk.two.friend': ['Somebody has to push the other rock: a friend, or your animal', '另一块巨石也要有人推：朋友，或者你的伙伴'], 'pk.gate3': ['Both rocks are home. The last gate opens', '两块巨石都归位了，最后一道门开了'], 'pk.chain': ['The chain lift runs now, from the first yard to here', '铁链吊台动了，从第一个院子直通这里'], 'pk.chaingo': ['Chain lift', '铁链吊台'],
   'pk.shells': ['Old shells everywhere. Whatever wore them is still growing.', '满地旧壳。穿过它们的东西，还在长大。'], 'pk.queen': ['The terrace is quiet. Shell of the empress: +{n} dust', '石台安静了。女皇之壳：+{n} 星尘'], 'pk.notyet': ['Not counted yet. It is waiting for the connection.', '还没有记录，正在等待网络。'],
   'pk.yours': ['{n} bows to you', '{n}向你低头了'], 'pk.five': ['All five bow. Someone with a mask saw it', '五只巨兽都低头了，有个戴面具的人看见了'], 'pk.w': ['Five giants, high and deep · {n}/{m}', '五只巨兽，在高处，在深处 · {n}/{m}'], 'pk.w4': ['The last one waits behind the great door', '大门后面，等着最后一只'],
 };
@@ -231,7 +237,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // where am I
   const IN_ = [['heart', O('heart'), -12], ['hall_a', O('hall_a'), -5], ['hall_b', O('hall_b'), -9], ['holle', O('holle'), -24], ['krakel', O('krakel'), -20], ['maze', rect(H.maze.x, H.maze.z, H.maze.hx, H.maze.hz), -19], ['bowl', O('bowl'), -33], ['lake', O('lake'), -44], ['gap', W('gap'), -7], ['down_a', W('down_a'), -10.5], ['descent', W('descent'), -15.5], ['stairs', W('stairs'), -18], ['den', W('den'), -19.5], ['slide_a', slideA, -26], ['slide_b', slideB, -38], ['crack', W('crack'), -2.5]];
-  C.inside = (x, y, z) => { if (y > 6 || C.off) return ''; if (y > -1.2 && outside(x, z) < 1.4) return ''; let b = '', bd = 1e9; for (const [k, f, fy] of IN_) { const d = max(0, f(x, z)) + max(0, abs(y - fy) - (k === 'lake' || k === 'heart' ? 9 : 7)); if (d < bd - 0.01) { bd = d; b = k; } } return bd < 4 ? b : y < -3 ? b : ''; };
+  C.inside = (x, y, z) => { if (y > 6 || C.off || overGulf(x, z)) return ''; if (y > -1.2 && outside(x, z) < 1.4) return ''; let b = '', bd = 1e9; for (const [k, f, fy] of IN_) { const d = max(0, f(x, z)) + max(0, abs(y - fy) - (k === 'lake' || k === 'heart' ? 9 : 7)); if (d < bd - 0.01) { bd = d; b = k; } } return bd < 4 ? b : y < -3 ? b : ''; };
 
   // ---------------------------------------------------------- the giants: x, y, z = where it stands; stand = where you stand; r = the round. See gi/SHARED.md
   const lair = (id, x, y, z, yaw, stand, r, name, first) => C.guards.push({ id, giant: true, x, y, z, yaw, stand, r, name, team: [[id, GIANT[id].level]], first });
@@ -246,9 +252,9 @@ export function makeCourse({ level = 2 } = {}) {
     for (let i = 0; i < TERRACE.shells.length; i++) { const a = TERRACE.shells[i]; edge(a, r - .5, 1.5 + .5 * sin(i * 2.3)); }
     C.guards.push({ id: 'empress', giant: true, wild: true, x, y: 0, z, yaw: 0, stand: { x, y: 0, z: z + 8.4, yaw: PI }, r, name: ['Empress Ithrassa', '千足女皇'], team: [['empress', GIANT.empress.level]], notice: 8.5 }); }
   // WARLORD ASHYOKE: the Slag Yard (echo/peak_yard.js)
-  { const { x, z, r } = YARD; K.cyl(x, 0, z, r, { look: 'none', h: 2.6 }); for (const [i, a] of YARD.slag.entries()) { const h = 1.7 + .5 * sin(i * 2.7); K.cyl(x + (r - .5) * sin(a), h, z + (r - .5) * cos(a), 1.35, { look: 'none', h: h + 1 }); }
+  { const { x, z, r } = YARD, yard = (q, slag) => { K.cyl(q.x, 0, q.z, q.r, { look: 'none', h: 2.6 }); for (const [a, i] of slag) { const h = 1.7 + .5 * sin(i * 2.7); K.cyl(q.x + (q.r - .5) * sin(a), h, q.z + (q.r - .5) * cos(a), 1.35, { look: 'none', h: h + 1 }); } }; yard(FORE, OLDSLAG); yard(YARD, YARD.slag.map((a, i) => [a, i]));
     K.path(1.7, [-49.2, -12], [-53, -13.4], [-57, -14]);
-    C.guards.push({ id: 'ashyoke', giant: true, wild: true, x, y: 0, z, yaw: PI / 2, stand: { x: x + 8.4, y: 0, z, yaw: -PI / 2 }, r, name: ['牛肉面', '牛肉面'], team: [['ashyoke', GIANT.ashyoke.level]], notice: 8.5 }); }
+    C.guards.push({ id: 'ashyoke', giant: true, wild: true, x, y: 0, z, yaw: PI / 2, stand: { x: x + 8.4, y: 0, z, yaw: -PI / 2 }, r, back: BACK /* too strong: you stand behind the last gate */, name: ['牛肉面', '牛肉面'], team: [['ashyoke', GIANT.ashyoke.level]], notice: 8.5 }); }
   // ---------------------------------------------------------- off the road: springs that throw you up to a shelf, ten small cats, two chests. Only the places; echo/finds.js makes what stands there
   plan.pads = []; plan.shelves = []; C.cats = []; C.treasures = []; C.roads.pads = []; const nq = C.guards[0], qx = ROOM.quarry.x, qz = ROOM.quarry.z, vx = sin(nq.stand.yaw), vz = cos(nq.stand.yaw);
   const spring = (x, y, z, sx, sy, sz, v, inn, r = 1.5) => { const s = K.cyl(x, y + 0.55, z, 1.05, { look: 'none', h: 0.7, bounce: v }), q = K.cyl(sx, sy, sz, r, { look: 'none', h: sy - y + 0.4 }); plan.pads.push({ x, y: y + 0.55, z, r: 1.05, inn }); plan.shelves.push({ x: sx, y: sy, z: sz, r, h: sy - y + 0.4, inn }); C.roads.pads.push({ from: [x, y + 0.55, z], to: [sx, sy, sz], s, q }); };
@@ -278,13 +284,14 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [area, x, y, z, n] of [['crags', 21, -5, 3, 2], ['crags', -14, -9, 0, 2], ['moon', 1, -12, -21, 1], ['moon', -14, -12, -33, 2], ['moon', -7, -12, -46, 1], ['crown', -34, -19, -37, 1], ['crown', -52, -19, -70, 1], ['crown', -34, -19, -60, 1], ['crown', -53, -19, -36, 1]]) home('ledge', area, x, y, z, 1.8, n);
   for (const k of [8, 9, 10, 11]) C.homes.find(h => h.id === 'pk_meadow' + k).fierce = false; // more to learn on, not more that come at you
   hornedGate(C, K); // THE HORNED GATE: the way into Ashyoke's yard, and who guards it (places/peak_gate.js)
+  cowRoad(C, K); // THE LONG ROAD, west of it
   for (const h of C.homes) h.busy = 1; // never empty, and always back (echo/rules/wilds.js)
   C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }];
-  C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : z > 36 ? C.areas[0] : C.areas[1]);
+  C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : z > 36 && x > -78 /* the long road is not the camp */ ? C.areas[0] : C.areas[1]);
   // things to discover (docs/echo-isles/DISCOVER.md): at the foot of the mountain and at three resting places of the path up; the yard and the terrace stay as they are
   lay(K, C, 'nest', { id: 'pk_nest', x: -13, y: 0, z: 66.5, yaw: 1.5 }); lay(K, C, 'spring', { id: 'pk_spring', x: 26, y: 0, z: -59.5, yaw: -.42, size: .8, hue: 'basalt' }); lay(K, C, 'flock', { id: 'pk_birds', x: 14, y: 0, z: 66, size: .8 });
   lay(K, C, 'bench', { id: 'pk_bench', x: 36.65, y: 14.68, z: 1.67, yaw: 1.5, size: .9 }); lay(K, C, 'harp', { id: 'pk_harp', x: 23.87, y: 57.2, z: -23.77, yaw: -2.67, size: .9, hue: 'basalt' }); lay(K, C, 'bench', { id: 'pk_bench2', x: -2.5, y: 111.7, z: -28.4, yaw: 3.13, size: .9 });
-  C.checkpoints.length = 0; C.checkpoints.push(...cps.up); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0; C.cps = cps; C.road = 'up';
+  C.checkpoints.length = 0; C.checkpoints.push(...cps.up); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0; C.cps = cps; C.road = 'up'; C.cow.sealed();
   C.late = () => { if (C.late.done) return; C.late.done = true; for (const q of wait) { const { s, ...o } = q; void s; q.s = C.more(o); if (o.storey) q.s.storey = o.storey; } C.walls = { rock: [face.s, foot.s], ring: plan.ring.s, arch: plan.arch.s, A: C.rock.A.s, A2: C.rock.A2.s, AB: C.rock.AB.s, B: C.rock.B.s, C: C.rock.C.s, door: C.door.s, maze: C.solids.filter(s => s.wall && s.kind === 'box' && s.y < -10 && s.name !== 'door'), claws: C.solids.filter(s => s.wall && s.kind === 'cyl'), pit: C.solids.filter(s => s.kind === 'cyl' && s.y < -4 && s.y > -10 && s.h >= 5 && s.x > -40) /* the pillars and the halls beside the pit: the lens down there stays before them */ }; for (const s of C.walls.pit) s.rim = true; };
 
   // ---------------------------------------------------------- no net: from every edge you fall as far as there is air, land on your feet and walk on. Only the black lake and the clouds under the turtle put you back
@@ -293,7 +300,9 @@ export function makeCourse({ level = 2 } = {}) {
   // Past the edge of the turtle there is only air: the storeys of rock lie further out than the lawn, and you do not land on what nobody sees
   const none = [], all_ = C.near; C.off = null; C.near = (x, z) => (C.off ? none : all_(x, z));
   C.tend = p => {
-    if (C.off) { if (p.y > C.off.y + 1.5 || p.y > -0.5) C.off = null; else C.off.y = min(C.off.y, p.y); } else if (!p.ground && p.y < -1.2 && p.y > -10 && C.lawn(p.x, p.z) > 0.2) C.off = { y: p.y };
+    C.cow.air(p);
+    if (C.cow.gulf(p) && !(p.dead > 0)) { p.dead = 0.6; p.ground = null; p.vx = p.vz = 0; C.cow.fall(p); } // the lava of the long road: back to where you last stood
+    if (C.off) { if (p.y > C.off.y + 1.5 || p.y > -0.5) C.off = null; else C.off.y = min(C.off.y, p.y); } else if (!p.ground && p.y < -1.2 && p.y > -10 && C.lawn(p.x, p.z) > 0.2 && !overGulf(p.x, p.z)) C.off = { y: p.y };
     const r = p.y < 6 && C.inside(p.x, p.y, p.z) ? 'down' : 'up'; if (r !== C.road && p.ground) { C.road = r; const list = C.cps[r]; C.checkpoints.length = 0; C.checkpoints.push(...list); C.settle(p); p.fallsHere = 0; }
   };
   return C;
