@@ -43,3 +43,15 @@ for (const [id, level] of [['knell', 18], ['ozmarel', 34], ['vhorrak', 48], ['ve
   }
   assert.ok(had, 'the fire never felled him: this test no longer looks at anything');
 });
+// Straight at the same place, for the two that a real fight cannot bring there: Holle's shield swallows the fire, and the purse only runs away.
+test('Holle without her shield dies of that fire: a win, never an error', async () => {
+  const { load, WHO } = await import('../sky/tools/hunt-giants.mjs'), R = await load(); WHO.still = { ...WHO.careless, spell: 0, heed: 0, dodge: 0, ring: 0 }; let had = 0;
+  for (let seed = 1; seed <= 60; seed++) { let fire = false, set = false; const at = 240 + seed * 97 % 900; WHO.still.rate = 3;
+    const r = R.fight('holle', 'still', { seed, gear: 5, watch: F => { const h = F.hero, e = F.primary; F.stats.perk = 'phoenix'; if (F.frame > at - 75) WHO.still.rate = .0001; if (F.frame < 60) e.hp = Math.min(e.hp, Math.round(e.max * [1, .6, .3][seed % 3])); /* each of her acts */ if (F.frame < at) h.hp = h.max; else if (!set) { set = true; h.hp = e.hp = 1; h.shield = e.shield = 0; h.ward = null; } if (set && !(e.hp > 0) && F.events.some(v => v.type === 'heal' && v.element === 'fire')) fire = true; } });
+    if (fire) { had++; assert.equal(r.result, 'win'); } } assert.ok(had > 5, 'only ' + had);
+});
+test('the purse never strikes, and one that falls while something of its own goes on is simply gone', async () => {
+  const { hall } = await import('../sky/demons_hall.mjs'), { after, later, sweep } = await import('../../web/sky/combat/rt_demons.js');
+  for (let seed = 1; seed <= 40; seed++) { const F = hall([{ species: 'wickpurse', z: 2 }], { seed }); F.run(12, F => { const e = F.enemies[0]; assert.ok(!e.blow); }); assert.ok(!F.seen.some(v => v.type === 'hurt')); }
+  for (const n of [0, 1, 2]) { const F = hall([{ species: 'wickpurse', z: 2 }]), e = F.enemies[0], ran = []; for (let i = 0; i < 3; i++) later(e, { tick(F, e) { ran.push(i); if (i === n) { e.hp = 0; sweep(F, e); } return i === n; } }); F.frame++; after(F, e); assert.deepEqual(ran, [2, 1, 0].slice(0, 3 - n)); assert.equal(e.after.length, 0); }
+});
