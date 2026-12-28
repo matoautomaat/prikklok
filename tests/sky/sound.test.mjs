@@ -56,7 +56,7 @@ function pretend() {
   const node = () => ({ connect(q) { assert.ok(q); return q; }, disconnect() {}, gain: par(), pan: par(), frequency: par(), Q: par(), delayTime: par(), threshold: par(), ratio: par(), attack: par(), release: par(), knee: par(), playbackRate: par() });
   const ctx = { state: 'running', sampleRate: 48000, destination: {}, get currentTime() { return now; }, resumed: 0, async suspend() { ctx.state = 'suspended'; }, async resume() { ctx.resumed++; ctx.state = 'running'; }, async close() { ctx.state = 'closed'; },
     createBuffer: (c, n, r) => { const d = Array.from({ length: c }, () => new Float32Array(n)); return { length: n, numberOfChannels: c, duration: n / r, getChannelData: i => d[i] }; },
-    createBufferSource() { const s = node(); Object.assign(s, { end: 1e9, start(t = 0) { s.t = t; live.add(s); if (!s.loop && s.buffer) s.end = t + s.buffer.duration; }, stop(t = now) { s.end = Math.min(s.end, t); } }); return s; },
+    createBufferSource() { const s = node(); Object.assign(s, { end: 1e9, start(t = 0) { s.t = t; live.add(s); if (!s.loop && s.buffer) s.end = t + s.buffer.duration; }, stop(t = now) { s.end = Math.min(s.own ??= s.end, t); /* as in a browser: the last word counts, also when it is later */ } }); return s; },
     pass(dt) { now += dt; for (const s of [...live]) if (s.end <= now) { live.delete(s); s.onended?.(); } }, sounding: () => [...live].filter(s => s.t <= now).length };
   for (const k of ['Gain', 'StereoPanner', 'WaveShaper', 'DynamicsCompressor', 'BiquadFilter', 'Convolver', 'Delay']) ctx['create' + k] = node; return ctx;
 }
