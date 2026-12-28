@@ -31,7 +31,7 @@ async function rig({ tier = 'high', along = null } = {}) {
   const h = C.homes.find(q => q.area !== 'camp' && all.some(o => o.home === q.id)), me = { x: h.x + 16, y: h.y, z: h.z, vx: 0, vz: 0 }, R = { C, w, me, beasts, scene, camera, t: 0, F: null, kind: 'wild', on: true, show: true, lent: [] };
   const same = { with: true, on: true, folk: [], now: () => NOW + R.t * 1000 }; R.same = same; R.wild = createWild({ C, beasts, me, W: { ev: [], t: 0 }, w, nav: createNav(C), sky: () => ({ phase: 'noon', weather: 'clear' }), same }); R.wild.set(all); same.folk.push({ ...me, pace: 0, still: 9 });
   const S = R.S = createTeller(), P = R.P = { id: 'p1', name: 'An', track: { when: 0 } }; S.wear({ hero: HERO }); S.start(() => R.t * 1000); meet(P, S.hi());
-  R.M = createFoes({ along, w, C, me, crowd: () => beasts, wild: () => R.wild, lair: () => ({ lend: (id, on) => R.lent.push([id, on]) }), same, tagged: () => !!R.tagged }); R.o = { x: me.x, y: me.y, z: me.z };
+  R.M = createFoes({ along, w, C, me, crowd: () => beasts, wild: () => R.wild, lair: () => ({ lend: (id, on) => R.lent.push([id, on]) }), same, tagged: () => !!R.tagged, ours: id => (R.ours === id ? { at: { x: me.x, y: me.y, z: me.z } } : null) }); R.o = { x: me.x, y: me.y, z: me.z };
   R.fight = (enemies, kind = 'wild', stats = {}) => { R.p = { x: enemies[0].x - 1.5, y: enemies[0].y, z: enemies[0].z, yaw: PI / 2, vx: 0, vz: 0, ground: {} }; R.kind = kind; R.F = createCombat({ player: R.p, enemies, stats: { ...statsOf(HERO), hp: 1e6, ...stats }, seed: 5, floor: (x, z, y) => { const g = floorAt(C, x, z, y + 0.7); return g > -1e8 ? g : y; }, visible: () => true }); R.n = 0; };
   R.step = (dt = 1 / 30) => {
     R.t += dt; const F = R.F; if (F) { for (let k = 0; k < 2 && !F.result; k++) { R.n++; const e = F.target || F.primary, d = Math.hypot(e.x - R.p.x, e.z - R.p.z), far = Math.min(0.1, d - 1.7); if (far > 0) { R.p.x += (e.x - R.p.x) / d * far; R.p.z += (e.z - R.p.z) / d * far; } /* the animals step back now: he walks after them */ F.step({ attack: R.n % 14 === 0, aim: F.target ? Math.atan2(F.target.x - R.p.x, F.target.z - R.p.z) : 0 }); S.watch({ F, kind: R.kind, on: true }); } Object.assign(R.o, { x: R.p.x, y: R.p.y, z: R.p.z }); } else S.watch(null);
@@ -164,4 +164,10 @@ test('a friend fights demons: you see the demons themselves, not a stand-in (the
 test('the Echo of an animal that lives grown in the wild: your friend sees it as grown as you do, never as its young', async () => {
   const R = await rig(); await R.beasts.load('sleet'); const { me } = R; let seen = null; R.fight([{ id: 'echo', echo: true, species: 'sleet', stage: 0, level: 12, x: me.x + 4, y: me.y, z: me.z, yaw: 0 }]);
   R.go(6, () => { seen = R.one()?.B || seen; return !!seen; }); assert.ok(seen); assert.equal(seen.stage, 1);
+});
+
+test('who came to help the giant of a friend: you see them when you watch, and not while you fight that giant yourself', async () => {
+  const R = await rig(); R.go(1); const at = { x: R.me.x - 6, z: R.me.z }, y = floorAt(R.C, at.x, at.z, R.me.y + 4), cow = i => ({ id: 'cow-' + i, species: 'vonkel', stage: 0, level: 12, x: at.x + 3, y, z: at.z + 2 * i, yaw: 0 });
+  R.fight([{ id: 'nian', boss: 'nian', species: 'nian', stage: 1, level: 12, ...at, y, yaw: 0 }, cow(1), cow(2)], 'giant', { attack: 0.01, crit: 0 }); const L = () => [...R.M.all.values()][0]?.L || [], drawn = () => L().filter(q => q.B?.body && q.B.root.visible).length;
+  assert.notEqual(R.go(20, () => drawn() === 3), null, 'you watch: all three'); R.ours = 'nian'; R.go(1); assert.equal(drawn(), 0, 'your own giant: his is not drawn, and his helpers neither'); assert.ok(L().every(q => !q.bar.s.visible)); R.ours = 'krakel'; assert.notEqual(R.go(8, () => drawn() === 3), null, 'another giant, or yours is done: there they are again'); R.M.dispose();
 });

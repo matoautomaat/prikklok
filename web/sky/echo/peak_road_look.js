@@ -54,7 +54,7 @@ export async function dressRoad(X, { cow, group, slag = [], pack = () => null })
   const door = hung('gate2_door', g2, G.at.gate2_door), wheel = hung('gate2_wheel', g2, G.at.gate2_wheel), up = G.at.gate2_door[1], left = hung('gate3_door', g3, [-1.35, 0, -.4]), right = hung('gate3_door', g3, [1.35, 6, -.4], PI);
   const live = what => cow.parts.filter(q => q.what === what).map(q => q.s), sets = [['rock', live('rock'), s => at(s.cx ?? s.x, (s.cy ?? s.y) - 2.1, s.cz ?? s.z)], ['boat', live('boat'), s => at(s.cx ?? s.x, s.cy ?? s.y, s.cz ?? s.z)], ['sink', live('sink'), s => at(s.cx ?? s.x, s.cy ?? s.y, s.cz ?? s.z, s.x)], ['press', live('press'), s => at(s.cx ?? s.x, (s.cy ?? s.y) - s.h, s.cz ?? s.z)]].map(([n, l, f]) => ({ m: many(n, l), l, f }));
   const rams = C.hazards.filter(h => h.cow), ram = many('hammer', rams), v = cow.chain, chain = solid(geo('chain')); chain.position.set(v.x, v.y, v.z); chain.scale.y = v.L / 9.4;
-  const lift = cow.lift, bowl = solid(geo('lift')); bowl.name = 'cow bowl'; const swing = l => { const q = me.x < -140 ? l?.high || lift.high : l?.low || lift.low; bowl.position.set(q.x, (q.y || 0) + .1, q.z); bowl.rotation.y = q.turn || 0; bowl.visible = hypot(me.x - q.x, me.z - q.z) < 90; }; swing(); // the bowl on its chains: of the two you see the one on your side, and it moves when you ride (peak_liftride.js)
+  const lift = cow.lift, bowl = solid(geo('lift')); bowl.name = 'cow bowl'; const veil = { x: 0, y: -99, z: 0 }; w.opens?.(new THREE.Group(), [veil]); /* while you ride, a chain between the lens and you opens (world.js: posts) */ const swing = l => { const q = me.x < -140 ? l?.high || lift.high : l?.low || lift.low; bowl.position.set(q.x, (q.y || 0) + .1, q.z); bowl.rotation.y = q.turn || 0; bowl.visible = hypot(me.x - q.x, me.z - q.z) < 90; }; swing(); // the bowl on its chains: of the two you see the one on your side, and it moves when you ride (peak_liftride.js)
   // ---- the camps, as soon as the pieces of the Horned Gate are there
   let camp = false; const camped = {}; function camps() { const P = pack(); if (!P) return; camp = true; const by = {}; const put = (n, x, y, z, yaw) => (by[stretch(x, z)] ||= []).push([P.geo(n, true), at(x, y, z, yaw)]);
     for (const [n, i, side, turn] of CAMPS) { const a = LINE[Math.floor(i)], b = LINE[min(LINE.length - 1, Math.floor(i) + 1)], k = i % 1, x = a[0] + (b[0] - a[0]) * k, z = a[1] + (b[1] - a[1]) * k, l = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, q = [x + nx * side, z + nz * side]; put(n, q[0], cow.road.top(...q), q[1], atan2(-nx * side, -nz * side) + (turn === PI ? 0 : turn)); }
@@ -66,8 +66,8 @@ export async function dressRoad(X, { cow, group, slag = [], pack = () => null })
   const beast = less ? ['lt_limbs', 'lt_head', 'lt_shell'].map(n => w.scene.getObjectByName('turtle')?.getObjectByName(n)) : [], rest = [false, false], hush = (i, on) => { if (on === rest[i]) return; rest[i] = on; for (const o of i ? beast.slice(1) : beast.slice(0, 1)) if (o) o.visible = !on; if (i) for (const k of AWAY) for (const m of [still[k], camped[k]]) if (m) m.visible = !on; };
   return {
     far: F, still,
-    update(t, dt, R, bowls) {
-      swing(bowls);
+    update(t, dt, R, bowls, riding = false) {
+      swing(bowls); const eye = w.camera.position; veil.x = (eye.x + me.x) / 2; veil.z = (eye.z + me.z) / 2; veil.y = riding ? me.y : -99;
       F.update(t); if (!camp) camps(); const k = ease(g2.k ?? 0), q = ease(g3.k ?? 0); door.position.y = up + 5.6 * k; if (R.done[0]) turned += dt * .7; wheel.rotation.z = turned; // the lava turns the wheel, the wheel lifts the door
       left.position.x = -1.35 - 2.6 * q; right.position.x = 1.35 + 2.6 * q;
       for (const { m, l, f } of sets) { l.forEach((s, i) => m.setMatrixAt(i, f(s))); m.instanceMatrix.needsUpdate = true; m.visible = me.x < -120; }

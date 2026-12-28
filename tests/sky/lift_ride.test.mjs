@@ -1,6 +1,6 @@
 // The ride in the chain lift beside the long road: it brings you there, it can be cut short, and nobody is left in the air. node --test tests/sky/lift_ride.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createLiftRide, RIDE, OUT, hang } from '../../web/sky/echo/peak_liftride.js'; import { LIFT, LAVA } from '../../web/sky/places/peak_road.js'; import { makeCourse } from '../../web/sky/places/peak.js';
+import { createLiftRide, RIDE, OUT, hang, along } from '../../web/sky/echo/peak_liftride.js'; import { LIFT, LAVA } from '../../web/sky/places/peak_road.js'; import { makeCourse } from '../../web/sky/places/peak.js';
 const { hypot } = Math, wait = () => new Promise(r => setImmediate(r));
 function rider(way, { cloud = 20, refuse = false } = {}) { // cloud: after so many steps you are at the other side
   const from = way === 'up' ? LIFT.low : LIFT.high, p = { x: from.x + 1.2, y: 0, z: from.z - .8, vx: 0, vy: 0, vz: 0 }; let ask = null, n = 0; const hops = []; const L = createLiftRide({ p, lift: LIFT, hop: q => { hops.push(q); n = cloud; return new Promise(r => { ask = { q, r }; }); } });
@@ -30,4 +30,9 @@ test('with the real rules: after every picture and every step you are somewhere,
 test('nothing stands in the way of the bowl', () => {
   const C = makeCourse({ level: 1 }); C.late(); const gap = (s, q) => hypot(Math.max(0, Math.abs(q.x - s.x) - (s.r ?? s.hx ?? 0)), Math.max(0, Math.abs(q.z - s.z) - (s.r ?? s.hz ?? 0)));
   for (const n of ['low', 'high']) for (let k = .1; k <= 1; k += .05) { const q = hang(LIFT[n], OUT[n], k); for (const s of C.near(q.x, q.z)) { if (s.gone || !Number.isFinite(s.h) || s.kind === 'land' || s.y <= q.y + .1 || s.y - s.h >= q.y + 2) continue; assert.ok(gap(s, q) >= Math.min(1.6, gap(s, LIFT[n]) - .05), `${n} at ${k.toFixed(2)}: ${s.name || s.kind} at ${s.x},${s.z} top ${s.y}`); } } // a heap of slag lies beside the low plate: never nearer to it than where the bowl hangs
+});
+test('a friend who rides takes the bowl along on your screen; who stands, jumps or flies beside it does not', () => {
+  const w = rider('up'); for (const n of ['low', 'high']) { for (let k = .15; k <= 1; k += .05) { const q = hang(LIFT[n], OUT[n], k), m = { x: q.x, y: q.y + RIDE.edge, z: q.z }; if (m.y < .35) continue; w.L.mates([{ x: 0, y: 0, z: 0 }, m]); const b = w.L.bowls[n]; assert.ok(hypot(b.x - m.x, b.z - m.z) < .01 && Math.abs(b.y + RIDE.edge - m.y) < .01, n + k); }
+    w.L.mates([{ x: LIFT[n].x, y: 0, z: LIFT[n].z }]); assert.deepEqual([w.L.bowls[n].x, w.L.bowls[n].y, w.L.bowls[n].z], [LIFT[n].x, 0, LIFT[n].z]); w.L.mates([{ x: LIFT[n].x + 6, y: 3, z: LIFT[n].z + 6 }]); assert.equal(w.L.bowls[n].y, 0); assert.equal(along(LIFT[n], OUT[n], { x: LIFT[n].x + 4, y: 1, z: LIFT[n].z }), 0); }
+  const o = rider('up'); o.L.go('up'); for (let i = 0; i < 50; i++) o.L.hands({}); const own = { ...o.L.bowls.low }; o.L.mates([{ x: LIFT.low.x, y: 1, z: LIFT.low.z }]); assert.deepEqual({ ...o.L.bowls.low }, own, 'your own bowl stays yours');
 });
