@@ -11,6 +11,7 @@ const Q = QUESTS[0], T = 1e12, at = (snow, o = {}) => { const told = new Set(o.t
 
 test('the present step is read from the story', () => {
   assert.equal(step(null), 'seek'); assert.equal(step(null, { told: ['sn.hint'] }), 'foe'); assert.equal(step({ key: 1 }), 'cage'); assert.equal(step({ e: 1, el: FOLLOW }), 'pal'); assert.equal(step({ e: 1, el: 400, b: 1 }), 'home');
+  assert.equal(step({ e: 2, b: 1, bl: 400 }), 'meet', 'he knows where she is'); assert.equal(step({ e: 2, b: 1, bl: 400 }, { areas: [HOME] }), 'meet'); assert.equal(step({ e: 2, b: 0 }, { areas: [HOME] }), 'pal');
   assert.equal(step({ e: 2, b: 2 }), 'home', 'she went ahead: you still have to find it'); assert.equal(step({ e: 2, b: 2 }, { areas: [HOME] }), 'song'); assert.equal(step({ n: 1, e: 2, b: 2, until: T + 5 }), 'done'); assert.equal(step({ n: 1 }), 'seek', 'melted: she is in her cage again');
   assert.equal(step({ n: 1, until: T - 1, e: 2, b: 2 }), 'seek', 'the moment it melts'); assert.equal(step({ n: 1, until: T - DAY }, { told: ['sn.hint'] }), 'seek', 'what you saw in the first round does not count now'); assert.equal(step({ n: 1 }, { told: ['sn.1.hint'] }), 'foe'); assert.equal(step({ n: 1, key: 1 }), 'cage'); assert.equal(step({ n: 1, e: 1, el: 400, b: 1 }), 'home'); assert.equal(questAt(Q, { ...at(null), s: { tales: {} } }), null, 'not before your first animal');
 });
@@ -22,7 +23,7 @@ test('a card comes once, and an older one never after a newer one', () => {
 });
 test('what a hint says, and when', () => {
   const foe = (level, giants) => questAt(Q, at(null, { told: ['sn.hint'], level, giants })).steps[1].sub; assert.equal(GIANT.ashyoke.level, 43); const him = standsAt('ashyoke', 43, { hero: { level: 5 } }, 0); if (him > 11) assert.match(foe(5)[0], new RegExp('level ' + him)); else assert.equal(foe(5), null, 'the story form is no strong foe'); assert.equal(foe(43), null); assert.match(foe(43, { ashyoke: { n: 1 } })[0], /once more/);
-  const home = el => questAt(Q, at({ e: 1, el, b: 1 })).steps[4].sub[0]; assert.doesNotMatch(home(FOLLOW), /Ebbstone/); assert.doesNotMatch(home(FOLLOW - 299), /Ebbstone/); assert.match(home(FOLLOW - 300), /Ebbstone/); assert.equal(plain({ e: 0, el: 0 }), false);
+  const home = el => questAt(Q, at({ e: 1, el, b: 1 })).steps[5].sub[0]; assert.doesNotMatch(home(FOLLOW), /Ebbstone/); assert.doesNotMatch(home(FOLLOW - 299), /Ebbstone/); assert.match(home(FOLLOW - 300), /Ebbstone/); assert.equal(plain({ e: 0, el: 0 }), false);
 });
 test('every text in two languages, and nobody says her name before the end', () => {
   for (const q of QUESTS) { const l = [q.title, ...Object.values(q.cards), ...q.steps.map(s => s.text)]; for (const o of l) { assert.equal(o.length, 2); assert.match(o[0].replaceAll('牛肉面', 'bull') /* the owner's name for the bull giant, also in English */, /^[\x20-\x7e]+$/); assert.match(o[1], /[\u4e00-\u9fff]/); } assert.ok(l.filter(o => o !== q.cards.end).every(o => !/Eira|霜澜/.test(o.join()))); }

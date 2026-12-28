@@ -5,7 +5,7 @@
 //   bar       cuts alone fill it slowly, those three fill it fast
 //   half way  once, at half its life, a wild animal changes: wild, tired or sly (MOOD)
 // Nobody has to dodge to win. No clock and no chance of its own: the same calls replay on the server.
-import { HERD3 } from './rt_slagherd.js'; // HIS HERD
+import { HERD3, shelled } from './rt_slagherd.js'; // HIS HERD
 import { Math } from './rt_exact.js';
 import { DT, emit } from './rt_space.js';
 import { KEEN, forceOn } from './rt_keen.js';
@@ -25,6 +25,7 @@ export const armoured = e => { const q = e.cue; return wild(e) && !!e.string && 
 
 // Asked by hit() for every blow. kind: 'answer' | 'open' | 'armour' | ''. k: how hard it lands. bar: how much of its weight counts.
 export function worthNow(F, e, { secondary, answer, combo }, strong, boots) {
+  if (e.summoned && shelled(F, e)) return { kind: 'armour', k: HERD3.shell, bar: ARMOUR.force, plus: 0 }; // HIS HERD
   if (secondary) return { kind: '', k: 1, bar: 1, plus: 0 };
   if (answer && !F.hero.hasty) return { kind: 'answer', k: Math.min(ANSWERED.power, ANSWERED.most / boots), bar: 1, plus: ANSWERED.force };
   if (openNow(e)) return { kind: 'open', k: OPENING.power, bar: OPENING.force, plus: 0 };
