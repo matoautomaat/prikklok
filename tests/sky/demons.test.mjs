@@ -10,7 +10,7 @@ import { worth } from '../../web/sky/combat/rt_demon_boss.js';
 import { dist, spot, yawTo } from '../../web/sky/combat/rt_space.js';
 import { hall, trail } from './demons_hall.mjs';
 
-const IDS = 'wickimp wickblister wickcantor wickslag wicktoller wicklamp wickpurse wickwarden wicktwin wickkite knell ozmarel vhorrak vesper'.split(' ');
+const IDS = 'wickimp wickblister wickcantor wickslag wicktoller wicklamp wickpurse wickwarden wicktwin wickkite knell ozmarel vhorrak vesper halberdier wickcrawl wickstilt'.split(' ');
 const count = (F, type) => F.seen.filter(v => v.type === type).length;
 // PLAIN, 26-12-2026: every demon has a normal attack now that no dodge avoids; what these tests ask is about its red one. ripe: that one is ready at once.
 const ripe = F => { F.redAt = -99; for (const e of F.enemies) Object.assign(mind(e), { hits: 9, cool: 0 }); return F; };

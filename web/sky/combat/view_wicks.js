@@ -8,6 +8,7 @@ import { INK } from './view_ink.js';
 import { createDrops, qualityOf } from '../echo/wicks/drops.js';
 import { createGifts } from '../echo/wicks/gifts.js';
 import { createWicksSound } from './sound_wicks.js';
+import { createEntry } from './view_entry.js'; // CASTLE: who climbs, falls or runs in, and the statues
 import { BY_ID } from '../echo/rules/species.js';
 
 const demon = e => !!BY_ID[e?.species]?.demon;
@@ -30,6 +31,10 @@ export const FACES = {
   // two heads: each its own eyes and its own flame (more: [bone, x, y, z, side or size])
   wicktwin: { bone: 'head', size: .055, tilt: .42, color: '#ff6a18', eyes: [['head', .57, 1.232, .231, 1], ['head', .457, 1.27, .281, -1], ['x_head', -.57, 1.232, .231, -1], ['x_head', -.457, 1.27, .281, 1]], flames: [['head', .508, 1.36, .161, .14], ['x_head', -.508, 1.36, .161, .14]], wax: '#d8c4a0', shadow: .8 },
   vesper: { bone: 'head', eye: [.107, 2.967, .49], size: .1, tilt: .34, color: '#8dff6a', flames: [['head', .644, 4.44, .116, .13], ['head', -.644, 4.44, .116, .13], ['head', 1.763, 3.93, .252, .13], ['head', -1.763, 3.93, .252, .13], ['head', 1.254, 3.25, .218, .13], ['head', -1.254, 3.25, .218, .13]], wax: '#4a3a58', shadow: 1.3 },
+  // CASTLE: the three that live only there
+  halberdier: { bone: 'head', eye: [.09, 2.83, .24], size: .075, tilt: .38, color: '#ff8a20', wax: '#2a2628', shadow: 1 },
+  wickcrawl: { bone: 'head', eye: [.065, .632, .72], size: .042, tilt: .42, color: '#ffb020', flames: [['chest', 0, .98, .41, .07], ['spine', -.05, 1.19, .24, .1], ['spine', .04, 1.09, .07, .085], ['hips', -.03, 1.18, -.085, .1], ['hips', .03, .96, -.23, .075]], wax: '#cfc3a8', shadow: .85 },
+  wickstilt: { bone: 'head', eye: [.085, 2.93, .5], size: .06, tilt: -.3, color: '#ffa030', flame: [0, 2.96, .2, .24], wax: '#2a1c20', shadow: .8 },
 };
 for (const f of Object.values(FACES)) { f.eyes ||= [-1, 1].map(q => [f.bone, f.eye[0] * q, f.eye[1], f.eye[2], q]); f.flames ||= f.flame ? [[f.bone, ...f.flame]] : []; }
 const NONE = { shadow: .5, wax: '#4a3a40' };
@@ -51,6 +56,8 @@ export const ENDS = {
   wicktwin: { go: .55, out: [['#e8d4b0', 8, .11, 2.8, 2.4, 11, .6]] },
   knell: { out: [['#8a6438', 14, .2, 4, 5, 12, 1.4]], star: '#ffd28a' }, vesper: { out: [['#9a68dc', 12, .4, 1.4, 2.4, -1.4, 1.9, 1], ['#cfc8b8', 7, .16, 3, 4, 11, 1.2]], star: '#8dff6a' },
   ozmarel: { out: [['#7a1c1c', 14, .2, 3.4, 4.6, 11, 1.4], ['#ffb050', 6, .1, 2, 5, 9, .8, 1]] }, vhorrak: { out: [['#1e1a1e', 14, .28, 4, 5, 13, 1.5], ['#ff7a1e', 10, .14, 3, 6, 10, .9, 1]] },
+  halberdier: { go: 1.7, out: [['#2a2628', 12, .2, 2.2, 3, 13, 1], ['#ff7a1e', 8, .09, 1.8, 3.6, 8, .7, 1]] }, wickcrawl: { go: .9, out: [['#ffb050', 7, .08, 1.6, 2.6, 6, .6, 1], ['#cfc3a8', 6, .13, 2, 2.2, 11, .8]] },
+  wickstilt: { go: 1, out: [['#ff7a1e', 10, .1, 2.4, 3.4, 7, .8, 1], ['#2f2a2c', 5, .14, 2, 2.4, 13, .9]] }, // the cage breaks open, the fire runs out
 };
 
 export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, audio = null, ink = null }) {
@@ -70,7 +77,7 @@ export function createWicks({ hall, beast, floor = () => 0, camera, cam = null, 
   }
   // -> true: this event is ours, the general picture need not show it
   function cue(e) {
-    if (magic.cue(e)) { voice?.gift?.(e); return true; }
+    if (magic.cue(e)) { voice?.gift?.(e); return true; } if (entry.cue(e)) return true;
     switch (e.type) {
       case 'arrive': for (const q of e.list) births.push({ x: q.x, z: q.z, y: ground(q), t: 0, time: e.time || .8, r: q.id === 'wickimp' ? .75 : 1.15 }); voice?.arrive(e); return true;
       case 'death': if (!demon(e.to)) return false; if (!gone.has(e.to)) { gone.set(e.to, 0); pop(e.to, e.from || prev?.player, e.to.boss ? 2.4 : 1); beast(e.to)?.do('faint'); e.to.boss ? voice?.fallen(e) : voice?.pop(e); } return true;
@@ -108,12 +115,12 @@ flats.put(FLAT.light, c.x, gy, c.z, c.range * 1.7, '#ffd890', .55 * k * weak); f
   }
   // Her fog: thick green breath that crawls over the floor. The circle under it is exactly as wide as it hurts.
   function mist(p, low) { const k = p.lit ? 1 : .35, y = ground(p); flats.put(FLAT.pool, p.x, y, p.z, p.range, '#58b83a', .38 * k); flats.put(FLAT.light, p.x, y, p.z, p.range * 1.2, '#7fe060', .5 * k); for (let i = 0; i < (low ? 5 : 8); i++) { const a = i * 2.4 + age * .3, r = p.range * (.3 + .4 * ((i * .618) % 1)); sprites.put(SPRITE.soft, p.x + sin(a) * r, y + .4 + .22 * sin(age * .9 + i * 2), p.z + cos(a) * r, 1.15, '#6fc850', .34 * k); } }
-  let dusk = 0;
+  let dusk = 0; const entry = createEntry({ flats, sprites, FLAT, SPRITE, drop, shake, ground, beast, voice, rings, hall });
   function draw(F, dt, { low = false, reduced = false } = {}) {
     dusk = 0;
     calm = reduced; voice?.update(F, dt);
     age += dt; few = low; if (F !== prev) { prev = F; births.length = stains.length = rings.length = chimes.length = 0; white = null; shine.clear(); gone.clear(); things.clear(); magic.clear(); for (const d of drops) d.left = 0; } if (!F) return;
-    things.draw(F, dt, reduced); magic.draw(F, dt, { low, reduced });
+    things.draw(F, dt, reduced); magic.draw(F, dt, { low, reduced }); entry.frame(F, dt, low);
     for (let i = births.length - 1; i >= 0; i--) { const b = births[i]; b.t += dt; const u = b.t / b.time; if (u > 1.7) { births.splice(i, 1); continue; } const k = u < 1 ? 1 - (1 - u) ** 3 : max(0, 1 - (u - 1) / .7); flats.put(FLAT.birth, b.x, b.y, b.z, b.r * 1.35, '#ff6a1e', min(1, k * 1.1), min(1, .25 + .75 * k)); if (u < 1 && !low) sprites.put(SPRITE.soft, b.x, b.y + .15, b.z, .8 * k, '#ff6a1e', .3 * k); }
     for (let i = stains.length - 1; i >= 0; i--) { const s = stains[i]; s.t += dt; if (s.t > STAY) { stains.splice(i, 1); continue; } flats.put(FLAT.stain, s.x, s.y, s.z, s.r, s.color, min(1, (STAY - s.t) * 3), min(1, .35 + s.t * 5) * min(1, .25 + (STAY - s.t) * 1.5)); } // the wax draws together again: the floor is clean when the next one comes
     for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; const u = r.t / r.life; if (u > 1) { rings.splice(i, 1); continue; } flats.put(r.soft ? FLAT.light : FLAT.pool, r.x, r.y, r.z, r.range * (1 - (1 - u) ** 3), r.color, (1 - u) * .8); if (r.full) sprites.put(SPRITE.soft, r.x, r.y + .6, r.z, r.range * .8 * (1 - u), r.color, 1 - u); }
@@ -141,6 +148,7 @@ flats.put(FLAT.light, c.x, gy, c.z, c.range * 1.7, '#ffd890', .55 * k * weak); f
     for (const e of F.enemies) {
       const B = beast(e); if (!B?.body || !B.root.visible) continue; const f = faceOf(e.species), dead = !(e.hp > 0), k = dead ? max(0, 1 - (gone.get(e) ?? 1) / .4) : 1, p = B.root.position, up = e.lift || 0, big = B.size / 1.1;
       if (!(e.born > 0)) flats.put(FLAT.shadow, p.x, ground(p), p.z, (f.shadow || .5) * big * 1.5 * (1 - min(.5, up * .2)), '#000', .5 * k);
+      if (!dead && entry.stone(e, B)) continue; // CASTLE: a statue
       if (!e.boss) { // dark wax on a dark floor: its own fire lights the ground round it and a little of its skin, so that you can count them from nine metres away
         flats.put(FLAT.light, p.x, ground(p), p.z, 1.1 + (f.shadow || .5) * 1.6, HALO[f.color] || '#ffa648', .3 * k); if (!dead && !(e.born > 0)) sprites.put(SPRITE.soft, p.x, ground(p) + B.h * .5, p.z, B.h * .62, HALO[f.color] || '#ffa648', .07);
         const u = B.body.mat.eb.ebFlash.value; if (B.flash > .05 || dead) { u.x = u.y = u.z = 1; B.white = 0; } else if (e.half) { u.x = .95; u.y = .82; u.z = .62; B.white = .42; } /* half a Twincast: as pale as it was */ else { u.x = .66; u.y = .4; u.z = .36; B.white = .06 * min(1, 1.4 / B.h); }

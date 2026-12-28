@@ -4,11 +4,18 @@
 // level: rising along the way, from somebody of level 10 to late in the game; a lord a little above the yards before it.
 export const YARDS = [
   { id: 'dc1', land: 'castle', x: -80.4, y: -1.4, z: -8, half: 5, level: 9, role: 'crowd' },
-  { id: 'dc2', land: 'castle', x: -92.6, y: -2.2, z: -8, half: 5, level: 11, role: 'crowd' },
-  { id: 'dc3', land: 'castle', x: -146.3, y: -3, z: -21, half: 4, level: 16, role: 'guard' },
-  { id: 'dc4', land: 'castle', x: -146.3, y: -2.8, z: -48.85, half: 5, level: 22, role: 'crowd' },
-  { id: 'dc5', land: 'castle', x: -186.8, y: -1, z: 5.75, half: 5, level: 33, role: 'mixed' },
+  { id: 'dc2', land: 'castle', x: -93, y: 2.2, z: -35, half: 5, level: 13, role: 'crowd', enter: 'lava' },
+  { id: 'dc3', land: 'castle', x: -146.3, y: 0, z: -21, half: 4, level: 19, role: 'guard' },
+  { id: 'dc4', land: 'castle', x: -146.3, y: -0.4, z: -48.85, half: 5, level: 24, role: 'crowd' },
+  { id: 'dc5', land: 'castle', x: -186.8, y: -1, z: 5.75, half: 5, level: 35, role: 'mixed', enter: 'wall' },
   { id: 'dc6', land: 'castle', x: -152.2, y: -2.4, z: 15.3, half: 5, level: 28, role: 'mixed' },
+  // between those, along the way. Who stands on a yard follows from its level (keep_groups.js); who: a mix of its own, if ever needed, the leader first.  enter: how they come into sight: 'lava' they climb out of it, 'wall' they drop from above
+  { id: 'dc7', land: 'castle', x: -134, y: -3, z: -2, half: 5, level: 17, role: 'crowd' },
+  { id: 'dc8', land: 'castle', x: -128, y: 2.9, z: -38, half: 5, level: 21, role: 'mixed', enter: 'lava' },
+  { id: 'dc9', land: 'castle', x: -162.85, y: 0, z: -63.2, half: 5, level: 26, role: 'mixed', enter: 'lava' },
+  { id: 'dc10', land: 'castle', x: -203, y: 0.2, z: -27, half: 5, level: 31, role: 'mixed', enter: 'lava' },
+  { id: 'dc11', land: 'castle', x: -194.2, y: 13, z: 5.75, half: 4, level: 39, role: 'guard', enter: 'wall' },
+  { id: 'dc12', land: 'castle', x: -163, y: 25.2, z: 19, half: 5, level: 45, role: 'mixed', enter: 'wall' },
 ];
 export const COURTS = [
   { id: 'knell', n: 1, land: 'castle', x: -112, y: -3, z: -8, yaw: 1.571, half: 12, level: 16, stand: { x: -104, y: -3, z: -8, yaw: -1.571 } },
