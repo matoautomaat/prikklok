@@ -52,3 +52,19 @@ test('opening the page again brings nobody back sooner; rubbish and another cloc
   for (const v of ['{', '7', '[[1]]', '[["dc1",{"at":"x"}]]', '[["dc1",null]]', 'null']) { const R = createYards({ now: () => 5, memory: { getItem: () => v, setItem() { throw new Error('full'); } } }); assert.equal(R.left(w(0)), null); assert.doesNotThrow(() => R.fell(w(0))); }
   assert.ok(!unseen(1, 99, false)); assert.ok(unseen(0, 26, false)); assert.ok(!unseen(0, 26, true)); assert.ok(!unseen(-999, 11, false));
 });
+
+// TOGETHER: on the page of who began the fight the fifth had no body yet, so nobody fought it; on the page of his friend it stood there, and went on standing there alone after the win.
+const five = () => { for (let t = T0; ; t += 90000) { const l = foesAt(t, 'castle').filter(q => q.home === 'dc1'); if (l.length === 5) return l[0].since + 20000; } };
+test('a group of five of which four were fought by a friend: the fifth goes too, and the yard is empty for you as well', () => {
+  for (const how of ['his win', 'you fought along', 'he had won before you came']) {
+    const P = page(five(), { with: true }); P.run(20); const l = P.at(); assert.equal(l.length, 5); const four = l.slice(0, 4), last = l[4];
+    if (how !== 'he had won before you came') for (const o of four) P.W.lend(o.wild.id, true); if (how === 'you fought along') for (const o of four) { P.W.lend(o.wild.id, false); P.W.hold(o.wild.id); o.inCombat = true; } P.run(4); assert.ok(last.B && !last.bye, 'as long as they fight it stands there');
+    if (how === 'you fought along') { for (const o of four) o.inCombat = o.held = false; P.fell(four); } else for (const o of four) { P.gone.add(o.wild.id); P.W.lend(o.wild.id, true, true); }
+    P.t = P.now; assert.ok(last.bye || !last.B, how); P.run(8); assert.equal(P.at().length, 0, how); P.go(45); P.facing = false; assert.equal(P.run(YARD.away - 12, () => P.at().length > 0), false, `${how}: after ${since(P)} s`); assert.ok(P.run(12, () => P.at().length > 0), 'and then the whole yard comes'); P.W.dispose();
+  }
+});
+test('but who was fought and still stands stays, and so do those that stood by while you alone beat one', () => {
+  let P = page(five(), { with: true }); P.run(20); let l = P.at(); for (const o of l.slice(0, 4)) P.W.lend(o.wild.id, true); for (const o of l.slice(0, 3)) { P.gone.add(o.wild.id); P.W.lend(o.wild.id, true, true); } P.W.lend(l[3].wild.id, false); P.run(8); assert.equal(P.at().filter(o => !o.lent).length, 2, 'he ran away from the fourth'); P.W.dispose();
+  P = page(five()); P.run(20); l = P.at(); P.W.hold(l[0].wild.id); P.fell(l.slice(0, 1)); P.run(8); assert.equal(P.at().length, 4); P.W.dispose();
+  P = page(five()); P.run(20); l = P.at(); P.fell(l.slice(0, 4)); P.run(8); assert.equal(P.at().length, 1, 'alone: it is on your own page, so it can be fought'); P.W.dispose();
+});
