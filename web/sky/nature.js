@@ -3,7 +3,7 @@
 // The models and the painted pictures come from art/sky/nature.py. Nothing here
 // decides anything about the game, and nothing is made while you play.
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
-import { Field, Meadow, chop, boxOf } from './herd.js';
+import { Field, Meadow, chop, boxOf, inside, round } from './herd.js';
 import { loadPack } from './look.js';
 import { picture as fetchPicture, once, sheet, squeeze } from './fetch.js';
 import { QUAY } from './places/wharf.js';
@@ -559,7 +559,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     const n = T.air / 50, MANY = { fire: 44, seed: 30, steam: 16, dust: 40, ink: 12, rain: 260 }, R = dice(303), B = []; for (const k in MANY) for (let i = 0; i < MANY[k] * n; i++) B.push(R(), R(), R(), AIRS[k]);
     const g = own(new THREE.InstancedBufferGeometry()), q = new THREE.PlaneGeometry(1, 1); g.setAttribute('position', q.attributes.position); g.setIndex(q.index); g.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(B), 4)); g.instanceCount = B.length / 4; g.userData = { dry: B.length / 4 - Math.ceil(MANY.rain * n), all: B.length / 4 }; const m = new THREE.Mesh(g, airMat()); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 6; m.name = 'air'; group.add(m); air = m;
   }
-  let air = null, leaves = null, motes = 1, wetness = 0;
+  let fliers = null, air = null, leaves = null, motes = 1, wetness = 0;
   function openAir(dt) { // once a picture
     const a = look.air, v = N.nAir.value; if (!a) return; let sum = 0; for (const k in AIRS) { v[AIRS[k]] = k === 'rain' ? N.nRain.value : a[k] || 0; if (k !== 'petal') sum += v[AIRS[k]]; } if (air) { air.visible = sum > 0.01; air.geometry.instanceCount = v[6] > 0.01 ? air.geometry.userData.all : Math.ceil(air.geometry.userData.dry * motes); }
     const rain = N.nRain.value, night = N.nNight.value; if (rain > 0.5) wetness = 1; else if (rain < 0.35) wetness = Math.max(0, wetness - dt / 100); // the far rainbow stays a minute and a half
@@ -577,6 +577,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     const pos = [], col = [], idx = []; for (const m of [-1, 1]) { const b = pos.length / 3; for (const [x, z, c] of [[0, -0.18, 0.5], [1, -0.55, 1], [0.92, 0.02, 0.9], [0, 0.12, 0.5], [0.62, 0.55, 0.85]]) { pos.push(m * x, 0, z); col.push(c, c, c); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3, b + 3, b + 2, b + 4); }
     const g = own(new THREE.InstancedBufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(A), 4)); g.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(B), 4)); g.instanceCount = A.length / 4;
     const m = new THREE.Mesh(g, wing()); m.frustumCulled = false; m.matrixAutoUpdate = false; m.name = 'wings'; group.add(m); void lands; void map;
+    fliers = { m, l: C.open ? Array.from({ length: A.length / 4 }, (_, i) => [A[i * 4], A[i * 4 + 1], A[i * 4 + 2], A[i * 4 + 3] * 1.5 + 1.2]) : null }; // the ball each of them stays in (see wing()); in a straight land the birds go along with you: always drawn
   }
 
   // ---------------------------------------------------------------- trees, rocks and the rest
@@ -646,7 +647,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     set hush(v) { hush = v; }, set hole(v) { N.nHole = v; }, // the round hole of the world
     set brawl(v) { N.nWide.value.set(1 + 0.4 * v, 0.75 + 0.25 * v); }, // PLAY: in a fight a crown before you is gone, and further round you; a quarter of every leaf was still a wall of dots
     // once a picture, with the lens as it is now: the squares you see
-    cull(planes, every, dot = 0) { if (cam) eye.setFromMatrixPosition(cam.matrixWorld); for (const m of meadows) m.cull(planes, every); const veil = guest && (b => guest.behind(eye, b)); for (const f of fields) f.cull(planes, every, f.name === 'cliff' && guest?.above ? ALL : f.name === 'cliff' || f.name === 'fringe' ? below : null, veil, eye, dot); if (guest?.field.parent?.visible) guest.field.cull(planes, every, null, veil, eye, dot); },
+    cull(planes, every, dot = 0, walls = null) { if (fliers?.l) fliers.m.visible = every || fliers.l.some(b => inside(planes, b) && !walls?.(round(b))); if (cam) eye.setFromMatrixPosition(cam.matrixWorld); for (const m of meadows) m.cull(planes, every, walls); const veil = guest ? b => !!walls?.(b) || guest.behind(eye, b) : walls; /* walls(box): behind the walls of the room you are in */ for (const f of fields) f.cull(planes, every, f.name === 'cliff' && guest?.above ? ALL : f.name === 'cliff' || f.name === 'fringe' ? below : null, veil, eye, dot); if (guest?.field.parent?.visible) guest.field.cull(planes, every, null, veil, eye, dot); },
     get fields() { return fields; },
     set guest(v) { guest = v; }, get guest() { return guest; }, // a mountain on the land (echo/peak_rock.js): its own Field, what stands behind it, and above: you stand on the land, so its outside edge is out of sight
     set below(b) { below = b; }, // the rock of the island you stand on: you never see it from there

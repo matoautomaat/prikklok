@@ -33,7 +33,7 @@ export async function createScene(X, group) {
   const { w, C, pieces, look } = X, map = pieces.map, paint = (kind, o = {}) => look.toon({ kind, map, vertexColors: true, ...o }), glowing = (color, glow = 0.95) => look.toon({ kind: 'cloth', color, glow, rim: 0.2 }), own = [], keep = g => { own.push(g); return g; };
   // the same material for a herd: the light has to know the place of every single one (as in world.js)
   const dress = m => { const u = m.userData; m.userData = {}; const h = m.clone(), was = m.onBeforeCompile, key = m.customProgramCacheKey; m.userData = h.userData = u; h.onBeforeCompile = function (s, r) { was?.call(this, s, r); if (!s.vertexShader.includes('batchingMatrix * w')) s.vertexShader = s.vertexShader.replace(/w = instanceMatrix \* w;\s*#endif/, '$&\n    #ifdef USE_BATCHING\n      w = batchingMatrix * w;\n    #endif'); }; h.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '|herd'; }; return h; };
-  const H = createHerds(group, { dress, holed: m => m.clone() }), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), O = R.place(), GONE = new THREE.Matrix4().makeScale(0, 0, 0).setPosition(0, -200, 0);
+  const H = createHerds(group, { dress, holed: m => m.clone(), turned: true }), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), O = R.place(), GONE = new THREE.Matrix4().makeScale(0, 0, 0).setPosition(0, -200, 0);
   const wood = paint('wood'), stone = paint('stone'), cloth = paint('cloth', { glow: 0.12 }), warm = glowing('#FFD79A'), rose = glowing('#FF9E8A'), teal = glowing('#9FE8D8');
   const part = (geometry, material, name = 'wood') => ({ geometry: keep(geometry), material, name });
 
