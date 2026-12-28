@@ -31,6 +31,9 @@ export function wishOf(s, o) {
   const w = nearest(o.wilds, at, q => !have(q.species)); if (w) return to('friend.' + w.id, known(w.species) ? ['wish.friend', { n: nameOf(w, o.zh) }] : ['wish.any'], 'friend', w);
   const f = nearest(C.finds || [], at, q => there(q) && q.kind !== 'dumpling'); return f ? to('find.' + f.id, ['wish.find'], 'shard', f, { soft: true }) : null;
 }
+// In a land with a living part of its own (C.live), one line at a time: what the land itself tells (own) first, then the place you chose on the map, then, where the land says so
+// (C.wishes: true, or 'ground': the light looks for its own way over the ground), the wish that every land has (q, from wishOf). Nothing while the land keeps you busy, and nothing in your own house.
+export const wishIn = (C, own, q, busy) => own || (!q || busy || C.house || q.key === 'choose' ? null : q.key.startsWith('goal.') || C.wishes ? q : null);
 const easy = w => { const r = BY_ID[w.species].rarity; return r === 'common' || r === 'uncommon'; };
 export const rarityOf = id => RARITY[BY_ID[id].rarity];
 

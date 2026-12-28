@@ -40,7 +40,7 @@ const HIGH = [['tree_gold', 39.5, -29.5, .95, 0], ['tree_maple', 50.5, -35.8, 1,
 
 export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 41 + (.5 - level) / 7919, level }), { C } = K, none = { look: 'none' };
-  Object.assign(C, { seed: WORLD, open: true, live: ['./echo/bellwater.js', 'createBellwater'], texts: TEXTS, homes: [], finds: [], stones: [], perches: [], spots: [], wonders: [], trails: [], guards: [], cats: [], treasures: [] });
+  Object.assign(C, { seed: WORLD, open: true, live: ['./echo/bellwater.js', 'createBellwater'], wishes: true, texts: TEXTS, homes: [], finds: [], stones: [], perches: [], spots: [], wonders: [], trails: [], guards: [], cats: [], treasures: [] });
   // ---- the ground: the lawn with a river bed and a pool in it, and on top of it the shelf and the ground of the stag
   const g = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1), h: 7, ragged: .5, hills: [[POOL.x, POOL.z, POOL.r + 3.4, -.95], ...RIVER.map(([x, z]) => [x, z, 6.2, -1.05]), [-27, 42, 9, 1.1], [58, 25, 9, 1.4], [30, -8, 5, .6]] }); g.area = 'bw_wharf';
   const shelf = K.land({ x: 36, y: SHELF, z: -34, blobs: [[0, -1, 11], [13, 2, 8.5], [-11, 0, 8.4], [5, -4, 8]], h: 12, ragged: .3 }); shelf.area = 'bw_shelf';
@@ -85,6 +85,7 @@ export function makeCourse({ level = 2 } = {}) {
   C.areas = [['bw_wharf', 0, 40, 0, 'meadow'], ['bw_marsh', -46, 3, 0, 'falls'], ['bw_bridge', 4, 5, 0, 'meadow'], ['bw_grove', 46, 12, 0, 'grove'], ['bw_shelf', 36, -34, SHELF, 'falls'], ['bw_bells', STAG.x, STAG.z, BELLS, 'meadow'], ['bw_spire', MID.x, MID.z, 4, 'crags']].map(([key, x, z, y, mood]) => ({ key, x, y, z, r: 24, mood, name: 'area_' + key }));
   C.areaAt = (x, z) => { let b = C.areas[0], d = 1e9; for (const a of C.areas) { const e = hypot(a.x - x, a.z - z); if (e < d) { d = e; b = a; } } return b; };
   C.trails.push({ from: 'bw_wharf', to: 'bw_bells', w: 2.8, pts: ROAD.map(([x, z]) => [x, at(x, z), z]) });
+  C.trails.push({ from: 'bw_wharf', to: 'bw_spire', w: 2.8, pts: [[0, 0, 40], [12, 0, 38], [17, 0, 37], [20.5, 0, 37], [21.7, 0, 40], [21.7, 0, 43.4], [21.6, 1.6, 46.5], [21.5, 5.6, 54.5], [21.6, 4, 74]] }); // over the bridge to the foot of the rock; it comes straight at the bridge, so the light does not cut the corner beside it
 
   // ---- four small hunts beside the road, and a few things that lie there
   const home = (n, area, x, z, r, slots, kind) => C.homes.push({ id: 'bw_' + n, area, x, y: at(x, z), z, r, slots, kind });
