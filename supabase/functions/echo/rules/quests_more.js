@@ -25,15 +25,17 @@ const FAIR = [
 ];
 // The castle keeps its princess on the phone (cs.done). On another phone the service still knows that you came past the dragon
 const found = (c, id) => isDone(c.s.tales, id, c.told) || id === 'braid' && !!c.s.guards?.cs_dragon && !c.told('cs.dragon');
+const helped = c => FAIR.filter(q => stepOf(c.s.tales, q.id) > 0 && !found(c, q.id) && !isHard(q, c)); // you are in the middle of helping her
 export const HIDDEN = {
   id: 'hidden', sign: 'hidden', modest: true, title: ['The hidden princesses', '藏起来的公主们'],
   cards: { begin: ['The hidden princesses', '藏起来的公主们'], end: ['Every princess is found', '公主们都找到了'] },
   live: c => !!c.s.started && (been(c, 'hidden') || snowed(c) || HIDDEN.here(c) > 0 || FAIR.some(q => found(c, q.id) || stepOf(c.s.tales, q.id) > 0)),
-  here: c => (FAIR.some(q => q.land === c.land && stepOf(c.s.tales, q.id) > 0 && !found(c, q.id) && !isHard(q, c)) ? 4.2 /* you are in the middle of helping her: not the giants of the same mountain, not a story you have not begun */ : c.land !== 'isles' && FAIR.some(q => q.land === c.land && !found(c, q.id)) ? (c.area === 'demon' ? .5 /* there the castle itself goes first */ : 2) : c.land === 'isles' && !found(c, 'frog') && snowed(c) ? 2 : 0),
-  read(c) { const done = FAIR.map(q => found(c, q.id)), all = done.every(Boolean); return { done, all, moment: all ? 'end' : 'begin' }; },
+  here: c => (c.land !== 'isles' && FAIR.some(q => q.land === c.land && !found(c, q.id)) ? (c.area === 'demon' ? .5 /* there the castle itself goes first */ : 2) : c.land === 'isles' && !found(c, 'frog') && snowed(c) ? 2 : 0),
+  at: c => (helped(c).find(q => q.land === c.land) ?? helped(c)[0])?.land, mark: c => FAIR.map(q => +found(c, q.id) + stepOf(c.s.tales, q.id)).join(),
+  read(c) { const done = FAIR.map(q => found(c, q.id)), all = done.every(Boolean); return { done, all, begun: helped(c).length > 0, started: done.some(Boolean) || FAIR.some(q => stepOf(c.s.tales, q.id) > 0), moment: all ? 'end' : 'begin' }; },
   pick(c, done) { // only what he can do now, if there is any; of those the one you are helping, then one in the land where you are, then the first
     const free = FAIR.map((_, i) => i).filter(i => !done[i]), can = free.filter(i => !isHard(FAIR[i], c)), L = can.length ? can : free, on = i => stepOf(c.s.tales, FAIR[i].id) > 0, near = i => FAIR[i].land === c.land;
-    return L.find(i => on(i) && near(i)) ?? L.find(near) ?? L.find(on) ?? L[0];
+    return L.find(i => on(i) && near(i)) ?? L.find(on) ?? L.find(near) ?? L[0];
   },
   steps: FAIR,
 };
@@ -46,7 +48,7 @@ export const LIGHTS = {
   cards: { begin: ['Four lights, one door', '四盏灯，一扇门'], door: ['Four lights burn', '四盏灯都亮了'], end: ['The last giant has bowed', '最后的巨兽低头了'] },
   live: c => !!c.s.started && (been(c, 'lights') || snowed(c) || c.land === 'peak' || GIANTS.some(g => met(c, g.id))),
   here: c => (c.land === 'peak' ? 3 : 0),
-  read(c) { const done = GIANTS.map(g => won(c, g.id)), all = done.every(Boolean); return { done, all, moment: all ? 'end' : FIRST_FOUR.every(id => won(c, id)) ? 'door' : 'begin' }; },
+  read(c) { const done = GIANTS.map(g => won(c, g.id)), all = done.every(Boolean); return { done, all, started: done.some(Boolean), moment: all ? 'end' : FIRST_FOUR.every(id => won(c, id)) ? 'door' : 'begin' }; },
   steps: [
     { id: 'nian', text: ['Wake the old one in the quarry', '叫醒采石场的老兽'], level: () => GIANT.nian.level, sub: foe('nian', ['Smoke hangs over the Giants\' Mountain, where people once cut stone.', '巨兽山从前采石的地方，冒着烟。']) },
     { id: 'krakel', text: ['Follow the ticking', '跟着哒哒声走'], level: () => GIANT.krakel.level, sub: foe('krakel', ['Deep under the Giants\' Mountain.', '在巨兽山的山底下。']) },
@@ -66,7 +68,7 @@ export const embersWith = choice => ({
   cards: { begin: ['The road of embers', '余烬之路'], end: ['The demon castle is quiet', '魔王城安静了'] },
   live: c => !!c.s.started && (been(c, 'embers') || snowed(c) || c.land === 'castle' || inKeep(c)),
   here: c => (c.land !== 'castle' ? 0 : c.area === 'demon' ? 3 : 1),
-  read(c) { const lords = KEEP_LORDS.map(g => won(c, g.id)), done = [inKeep(c), ...lords, ...(choice ? [lords[3] && choice.chosen(c.s)] : [])], all = done.every(Boolean); return { done, all, moment: all ? 'end' : 'begin' }; },
+  read(c) { const lords = KEEP_LORDS.map(g => won(c, g.id)), done = [inKeep(c), ...lords, ...(choice ? [lords[3] && choice.chosen(c.s)] : [])], all = done.every(Boolean); return { done, all, started: done[0], moment: all ? 'end' : 'begin' }; },
   steps: [
     { id: 'gate', text: ['Find the iron gate', '找到铁门'], sub: () => ['A red glow hangs in the west of the Sky Castle.', '天空城堡的西边，天上泛着红光。'] },
     { id: 'knell', text: ['Silence the cracked bell', '让裂钟安静下来'], level: () => GIANT.knell.level, sub: foe('knell', ['It rings over the lava, behind the iron gate.', '铁门后面，熔岩那边传来钟声。']) },

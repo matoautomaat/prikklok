@@ -5,7 +5,8 @@
 //   c = { s: the state of the store, now, told(key), areas: [keys you have been to], level: of your hero, land: where you are, area: which part of it }
 //   here(c)?: 0..4, how much a story belongs to where you stand (4: as much as one with that land); modest: it says that it begins only when it would be the one in the line, so nobody gets a row of cards
 //   pick(c, done)?: which open step is the present one, when they may be done in any order    step.level(c)?: how strong its foe is: much above your hero, then a story he can go on with stands first
-//   lineOf(l, c, { sought }) -> [quest, questAt] or undefined: the ONE of these open quests that belongs in the line
+//   lineOf(l, c, { sought, last }) -> [quest, questAt] or undefined: the ONE of these open quests that belongs in the line. last: the one you moved last
+//   begun: you are in the middle of it    started: you did something of it, but it has no middle (the giants)    at(c)?: the land where it goes on now
 //   truth(c)?: what really happened, for the page in the book, when you know it
 //   questAt(q, c) -> { id, n: the present step (-1 = all done), all, moment, steps: [{ id, text, sub, done, now }] } or null while it is not there yet
 //   cardOf(q, v, told) -> { key, card, skip: [keys to call told as well] } or null: the one card that may be shown now, never an older one after a newer one
@@ -26,7 +27,8 @@ export const QUESTS = [{
   id: 'snow', sign: 'snow', land: 'peak', title: ['A princess is lost', '走失的公主'],
   cards: { begin: ['A princess is lost', '有位公主不见了'], free: ['The princess is free', '公主自由了'], end: ['Princess Eira is home', '霜澜公主回家了'] },
   live: c => !!c.s.started,
-  here(c) { const s = snow(c); return c.land === 'peak' && s.e !== 1 ? (s.e || s.n > 0 && !s.key ? 1 /* she is not up there any more, or her story begins again: first the others of this mountain */ : 4) : (s.e === 1 || s.e && c.land === 'skerry') && !isAwake(night(c.s.tales?.rose, c.now), c.now) ? 3.5 /* she walks with you, or this is her home */ : 0; },
+  here(c) { const s = snow(c); return c.land !== 'peak' ? 0 : s.e || s.n > 0 && !s.key ? .5 /* her story begins again: first the others of this mountain */ : 4; },
+  at(c) { const s = snow(c); return !s.e ? 'peak' : s.b > 0 ? 'skerry' : 'isles'; }, // where it goes on now: her cage, the singing stones, her home
   read(c) {
     const s = snow(c), up = isStanding(s, c.now), all = up; // when the ice has gone back to the sea she is in her cage again, and the story begins again (the owner, 27-12)
     const free = s.e > 0, key = free || s.key > 0, seen = key || c.told(s.n ? `sn.${s.n}.hint` : 'sn.hint') /* every round its own */;
@@ -61,13 +63,15 @@ export const QUESTS = [{
 export const questOf = id => QUESTS.find(q => q.id === id) || null;
 
 export function questAt(q, c) {
-  if (!q.live(c)) return null; const { done, all, moment, begun = false } = q.read(c), n = all ? -1 : q.pick?.(c, done) ?? done.indexOf(false);
-  return { id: q.id, n, all, moment, truth: q.truth?.(c) ?? null, day: q.day?.(c) ?? null, begun: !!begun && !all, hard: n >= 0 && isHard(q.steps[n], c) ? q.steps[n].level(c) : 0, steps: q.steps.map((o, i) => ({ id: o.id, text: o.text, sub: i === n ? o.sub?.(c) ?? null : null, done: done[i], now: i === n, ...(i === n && o.stage ? { stage: o.stage(c) } : {}) /* how far that story is: it may go on at another place (quest_place.js) */ })) };
+  if (!q.live(c)) return null; const { done, all, moment, begun = false, started = begun } = q.read(c), n = all ? -1 : q.pick?.(c, done) ?? done.indexOf(false);
+  return { id: q.id, n, all, moment, truth: q.truth?.(c) ?? null, day: q.day?.(c) ?? null, begun: !!begun && !all, started: !!started, mark: q.mark?.(c) ?? done.join() /* it changes when you did something of it, not when you go to another land */, hard: n >= 0 && isHard(q.steps[n], c) ? q.steps[n].level(c) : 0, steps: q.steps.map((o, i) => ({ id: o.id, text: o.text, sub: i === n ? o.sub?.(c) ?? null : null, done: done[i], now: i === n, ...(i === n && o.stage ? { stage: o.stage(c) } : {}) /* how far that story is: it may go on at another place (quest_place.js) */ })) };
 }
 export const contextOf = ({ store, save, land, area }) => ({ s: store.state, now: store.now(), told: k => save.told(k), areas: save.areas, level: heroOf(store.state).level, land, area });
-// the one you chose in the book; then one of this land; then the day that still lasts; then the one you are in; then the first
-const worth = (q, v, c, sought) => (q.id === sought ? 1e3 : v.day ? (q.land === c.land ? 900 : 6) : (q.here ? q.here(c) : q.land === c.land ? 4 : 0) * 10 + (v.begun ? 5 : 0) - (v.hard ? 100 : 0));
-export const lineOf = (l, c, { sought = null } = {}) => { let best, most = -Infinity; for (const o of l) { if (o[1].all && !o[1].day) continue; const k = worth(o[0], o[1], c, sought); if (k > most) { most = k; best = o; } } return best; };
+// The one you chose in the book > the one you are in the middle of (of two: the one that goes on in this land, else the one you moved last) > the one of this land > the day
+// that still lasts > the rest. A modest one goes before that day only when you did something of it. Whose foe is much too strong comes last.
+const worth = (q, v, c, sought, last) => { const here = q.here ? q.here(c) : q.land === c.land ? 4 : 0, mine = !q.modest || v.started; return q.id === sought ? 1e6 : (v.hard ? -1e5 : 0)
+  + (v.begun ? 5e3 + ((q.at?.(c) ?? q.land) === c.land ? 1e3 : 0) + (q.id === last ? 100 : 0) : v.day ? (q.land === c.land ? 2e3 : 500) : here >= 1 && mine ? 1e3 + here * 100 : here * 10); };
+export const lineOf = (l, c, { sought = null, last = null } = {}) => { let best, most = -Infinity; for (const o of l) { if (o[1].all && !o[1].day) continue; const k = worth(o[0], o[1], c, sought, last); if (k > most) { most = k; best = o; } } return best; };
 export function cardOf(q, v, told) {
   const order = Object.keys(q.cards), i = order.indexOf(v.moment), key = k => `qu.${q.id}.${k}`; if (i < 0 || told(key(v.moment))) return null;
   if (v.all && !told(key('begin'))) return { key: key(v.moment), card: null, skip: order.slice(0, i).map(key) }; // it was over before the quests came: quiet
