@@ -1,3 +1,4 @@
+import { beyond, short } from './beyond.js';
 import { nameOf } from '../echo/rules/grow.js';
 import { BY_ID, FAMILIES } from '../echo/rules/species.js';
 import { GIANT } from '../echo/rules/giants.js';
@@ -80,7 +81,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   let shown = null, spellsNow = 0;
   function plate(e) {
     const family = FAMILIES[e.family || BY_ID[e.species]?.family]; shown = e; bar.classList.toggle('boss', !!e.boss);
-    bar.querySelector('strong').textContent = name(e) + (practice ? '' : '  ·  ' + (e.lives ?? e.level)) + (family && wild ? '   ' + t.of(family.name) : '');
+    const far = practice ? 0 : beyond(e.level, heroOf(store.state)?.level), title = bar.querySelector('strong');
+    if (title.style) title.style.color = far === 2 ? '#ff6a5c' : far ? '#ffb0a0' : ''; title.textContent = (e.boss ? short(name(e)) : name(e)) + (practice ? '' : '  ·  ' + (far === 2 ? '☠ ' : '') + (e.lives ?? e.level)) + (family && wild ? '   ' + t.of(family.name) : '');
   }
   function begin(F, n) {
     card.hold(true); // REWARD: what was not read yet comes back after this fight

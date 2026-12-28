@@ -12,6 +12,11 @@ import { BY_ID } from '../rules/species.js';
 import { hallOf } from '../vesper/door.js';
 
 const { hypot, min, max, abs } = Math, NEAR = 80, still = { update() {}, reset() {}, dispose() {} };
+// Nobody leaves his own place, also before a fight: around dc5 the floor of the hall goes on, and a group that had walked off was refused as a whole (combat/profile_open.js); you then fought one, and the rest stood by.
+export function pen(b, home) {
+  if (b.J?.on) return; const h = home.half - .2, x0 = home.x - h, x1 = home.x + h, z0 = home.z - h, z1 = home.z + h;
+  b.x = max(x0, min(x1, b.x)); b.z = max(z0, min(z1, b.z)); if (b.going) { b.gx = max(x0, min(x1, b.gx)); b.gz = max(z0, min(z1, b.gz)); }
+}
 export function createFoes(X, ground = () => true) { // ground: does the castle stand there? Before that nobody comes, or they would walk on nothing
   const { C, w, store, ui, t } = X, me = X.me, land = C.key || 'castle', yards = YARDS.filter(y => y.land === land), courts = (C.guards || []).filter(g => GIANT[g.id]?.demon), zh = t.lang === 'zh';
   let ready = false, asked = false, gone = false, again = 0, hall = null, stood = false; const here = () => ready && (stood ||= !!ground());
@@ -50,7 +55,7 @@ export function createFoes(X, ground = () => true) { // ground: does the castle 
   };
   return {
     lair: courts.length ? lair : null, lords, get ready() { return ready; }, get hall() { return hall_.part; }, get hallLost() { return hall_.lost; }, get near() { return hall_.part?.near || null; }, get foes() { return here() ? there(store.now()).map(q => ({ ...q, stage: 1, place: place.get(q.home) })) : []; },
-    update(dt) { if (!asked && (again -= dt) <= 0) { again = .5; if (near()) load(); } if (ready) for (const q of lords.values()) q.update(dt); if (ready && (soon -= dt) <= 0) { soon = 1; bring(); } hall_.update(dt); },
+    update(dt) { if (!asked && (again -= dt) <= 0) { again = .5; if (near()) load(); } if (ready) for (const q of lords.values()) q.update(dt); if (ready) for (const o of X.parts?.wild?.list.values() || []) if (o.wild.demon && o.b && o.home?.half && !o.inCombat && !(o.come > 0)) pen(o.b, o.home); if (ready && (soon -= dt) <= 0) { soon = 1; bring(); } hall_.update(dt); },
     dispose() { gone = true; hall_.dispose(); for (const q of lords.values()) q.dispose(); if (hall) { hall.sprites.dispose(); hall.flats.dispose(); if (w.hall === hall) w.hall = null; } },
   };
 }

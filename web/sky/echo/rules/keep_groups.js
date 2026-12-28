@@ -8,7 +8,7 @@
 export const GROUP = 8;
 // which ways in there are at a yard: only what is really there. door, perch: on which side of it they stand (x, z), a side where no road goes. A yard's own words go before these
 export const WAYS = {
-  dc1: { how: ['lava', 'drop'], perch: [-1, 0] }, dc2: { how: ['gate', 'lava'], door: [0, -1] }, dc3: { how: ['lava'] }, dc4: { how: ['gate', 'lava'], door: [0, 1] },
+  dc1: { how: ['lava', 'drop'], perch: [0, 1] /* not in front of you as you walk in */ }, dc2: { how: ['gate', 'lava'], door: [0, -1] }, dc3: { how: ['lava'] }, dc4: { how: ['gate', 'lava'], door: [0, 1] },
   dc6: { how: ['gate', 'lava', 'drop'], door: [0, -1], perch: [-1, 0] }, dc7: { how: ['gate', 'lava', 'drop'], door: [-1, 0], perch: [0, 1] }, dc8: { how: ['gate', 'lava', 'drop'], door: [1, 0], perch: [-1, 0] },
   dc9: { how: ['gate', 'lava', 'drop'], door: [0, -1], perch: [1, 0] }, dc10: { how: ['gate', 'lava', 'drop'], door: [-1, 0], perch: [0, 1] },
   dc5: { how: ['drop'] }, dc11: { how: ['drop'] }, dc12: { how: ['drop'], perch: [-1, 0] }, // dc5 and dc11 lie in the keep: there they fall from the dark above

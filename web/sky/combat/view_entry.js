@@ -32,9 +32,9 @@ export function createEntry({ flats, sprites, FLAT, SPRITE, drop, shake, ground,
         else { B?.walk?.(2.6); if (u >= .95) landed.add(e); }
       }
     },
-    // a statue: the colour of the floor, no light in it; light and shade stay. Its paint goes off again when it wakes, also when another one gets this body
+    // a statue: the colour of the floor, no light in it; light and shade stay. One a friend fights has no `wild`: it is awake. Its paint goes off again when it wakes, also when another one gets this body
     stone(e, B) {
-      const b = B.body, on = !!(e.o ? e.o.wild.statue && !e.o.anger && !e.o.inCombat : e.stone); if (!on && !b.grey) return false;
+      const b = B.body, on = !!(e.o ? e.o.wild?.statue && !e.o.anger && !e.o.inCombat : e.stone); if (!on && !b.grey) return false;
       if (b.grey = on) { b.mat.eb.ebSoak.value.set(.23, .22, .26, 1); B.white = 0; B.gl = -.9; B.bored = 99; } else { b.mat.eb.ebSoak.value.w = 0; B.gl = 0; } return on;
     },
   };

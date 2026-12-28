@@ -82,6 +82,10 @@ test('the marker never lies over the name and the button of who stands before yo
   }
   const o = aside(200, 150, 30, 50, 0, []); assert.deepEqual([o.x, o.y], [200, 150]);
 });
+test('after Vesper three people stand before you: the marker stays away as long as the hall is calm', async () => {
+  const { readFileSync } = await import('node:fs'), main = readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), i = main.indexOf("need_('questmark'"), hide = main.slice(main.indexOf('hide: () => ', i) + 12, main.indexOf(' }); // QUEST MARK', i)).replace(/\/\*.*?\*\//g, '');
+  const say = new Function('parts', 'waits', 'state', 'indoors', `return ${hide};`), at = hall => say({ resto: { keep: { hall } } }, () => false, 'play', () => false); assert.equal(at({ calm: true }), true); assert.equal(at({ calm: false }), false); assert.equal(at(null), false); assert.equal(say({}, () => false, 'play', () => false), false);
+});
 test('right behind you it keeps its side, and a longer quest line does not throw it across the screen', () => {
   for (const [W, H] of [[844, 390], [390, 844]]) { const box = [54, H > W ? 118 : 56, 54, H > W ? H * .42 : H * .57]; let side = 0, flips = 0, last = 0; for (let i = 0; i < 60; i++) { const s = onScreen((i % 2 ? .012 : -.012), .3, true, W, H, box, null, side); side = s.side; if (last && Math.sign(s.x - W / 2) !== last) flips++; last = Math.sign(s.x - W / 2); } assert.equal(flips, 0); }
   const box = [54, 56, 54, 390 * .57]; for (const line of [100, 134, 162, 178]) { const s = onScreen(.9, .5, true, 844, 390, box, [235, line + 30], 0); assert.equal(s.x, 54); assert.ok(s.y >= line + 30); }

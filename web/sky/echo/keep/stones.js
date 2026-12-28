@@ -57,9 +57,9 @@ const DRESS = {
     if (W < 1.7) { const n = max(1, round(L * 2 / 5.1)), k = L * 2 / n / 5.1; for (let i = 0; i < n; i++) { const u = -L + (i + .5) * L * 2 / n; model(M, A, 'dk_bridge', { x: long ? 0 : u, z: long ? u : 0, ry: long ? PI / 2 : 0, k: [k, 1, W / 1.3], not: o.free }, A.few); } return; } const down = max(1.2, o.deep || 3); strips(M, TILES.ember, 1.45, -hz, hz, () => hx, R); under(M, square(hx, hz), h, R);
     for (let i = 0, k = max(1, round(L / 4)); i < k; i++) { const u = -L + (i + .5) * L * 2 / k, s = W * .62; const ring = (q, y) => square(long ? q : q * .6, long ? q * .6 : q, 9).map(([x, z]) => [x + (long ? 0 : u), y, z + (long ? u : 0)]); rock(M, [ring(s, -h * .6), ring(s * .86, -h - down * .4), ring(s * 1.3, -h - down)], TILES.basalt, 2.4, SIDE); }
     for (const s of [-1, 1]) for (let i = 0, n = max(1, round(L * 2 / 2.5)); i < n; i++) { const k = L / n, u = -L + (i * 2 + 1) * k; model(M, A, R() < .2 ? 'dk_edge_b' : 'dk_edge', long ? { x: s * W, z: u, ry: s * PI / 2, k: [k, .7, 1] } : { x: u, z: s * W, ry: s > 0 ? 0 : PI, k: [k, .7, 1] }, true); } },
-  gate(M, o, R, A) { model(M, A, 'kp_gate'); },
+  gate(M, o, R, A) { model(M, A, 'kp_gate', {}, A.few); },
   leaf(M, o, R, A) { model(M, A, 'kp_leaf'); },
-  keepout(M, o, R, A) { model(M, A, 'kp_keep', { k: 2, ink: 1.35 }); },
+  keepout(M, o, R, A) { model(M, A, 'kp_keep', { k: 2, ink: 1.35 }, o.far || A.low); },
   keepin(M, o, R, A) { // twelve bays round, one storey on the other; none where a door is (south below, north above)
     const own = !!A.has?.('dk_inner'); plain(M, { ...o, bare: own }, R); if (!own) return; const k = o.r / 14 * .99, H = 7.6; for (let j = 0; j * H < o.h - 3; j++) { const y = j * H, top = min(1, (o.h - y) / H); for (let i = 0; i < 12; i++) { if (i === 3 && y < 4.3 || i === 9 && y + H > 22.5 && y < 27.2) continue; model(M, A, (i + j * 2) % 6 === 1 ? 'dk_inner_b' : 'dk_inner', { y, ry: i / 12 * TAU, k: [k, top, k] }, A.few); } } },
   tower(M, o, R, A) { const [n, r, h] = o.r < 2.4 ? ['kp_tower_b', 2.2, 36] : o.r > 2.7 ? ['kp_tower_c', 2.8, 50] : ['kp_tower', 2.6, 44]; model(M, A, n, { k: [o.r * 2 / r, o.h * 2 / h, o.r * 2 / r], ry: floor(R() * 4) * PI / 2, ink: 1.3 }, A.few); }, // half size in the pack
