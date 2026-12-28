@@ -153,7 +153,7 @@ export async function createTravel(o) {
   // the others in the sky: they stay as far as they are, whichever way you walk, and have a haze of their own
   const hazed = { id: 1, value: { value: new THREE.Vector4(40, 2600, -400, -900) } }, seat = new THREE.Vector3();
   const aim = (f, a = f.slot.a) => { const q = J.yaw + a, { d, h, i } = f.slot; f.off = [Math.sin(q) * d, h, Math.cos(q) * d]; f.group.rotation.y = q + (i % 2 ? 0.45 : -0.35) + (i % 3 === 2 ? Math.PI : 0); }; // turned a little, so you see its side and its face
-  FAN(here).forEach((o, i) => { const f = T.far(HERD[o.key]?.far || o.key, hazed); f.key = o.key; if (o.key === 'park') clean.push(skyline(f.body)); f.slot = { ...o, i, a: turnOf(o, J, C.start) }; aim(f); scene.add(f.group); far.push(f); kin.push(f); });
+  FAN(here).forEach((o, i) => { const f = T.far(HERD[o.key]?.far || o.key, hazed); f.key = o.key; if (o.key === 'bellwater') import('./stone_far.js').then(m => m.stoneSky({ f, look, pieces, veil: hazed, haze: T.haze })).catch(() => {}); /* the same stone one as when you are there */ if (o.key === 'park') clean.push(skyline(f.body)); f.slot = { ...o, i, a: turnOf(o, J, C.start) }; aim(f); scene.add(f.group); far.push(f); kin.push(f); });
   look.part?.(far.map(f => f.group)); clean.push(() => look.part?.([])); // the clouds stay under them
   const mist = here === 'haunt' ? 2000 : 3400;
 

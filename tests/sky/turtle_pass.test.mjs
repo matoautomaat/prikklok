@@ -8,7 +8,7 @@ test('the forest is the same every time, leaves the bare places free and stands 
   for (const o of a) { assert.ok(!BARE.bellwater.some(([x, z, r]) => Math.hypot(o.x - x, o.z - z) < r + o.s * 0.7)); assert.ok(Math.abs(o.y - rise(o.x, o.z) - o.s * 0.12) < 1e-9 && o.y < DOME.h + 3); }
 });
 test('the groves on the rim stand outside the land, never float, and leave the face and the harbour free', () => {
-  const gaps = [[0, 0.35], [1.62, 0.35]]; for (const many of [70, 130]) { const l = fringe(gaps, many); assert.equal(l.length, many); for (const o of l) { const a = Math.atan2(o.z / 55, o.x / 75), away = b => Math.abs(((a - b + Math.PI * 5) % (Math.PI * 2)) - Math.PI); assert.ok(Math.hypot(o.x / 75, o.z / 55) > 1.05); assert.ok(o.y < 0.3 * o.s, 'you see under it'); for (const [b, w] of gaps) assert.ok(away(b) > w - 0.13, 'in the gap ' + away(b)); } }
+  const gaps = [[0, 0.35], [1.62, 0.35]]; for (const many of [70, 130]) { const l = fringe(gaps, many); assert.equal(l.length, many); for (const o of l) { const a = Math.atan2(o.z / 55, o.x / 75), away = b => Math.abs(((a - b + Math.PI * 5) % (Math.PI * 2)) - Math.PI); assert.ok(Math.hypot(o.x / 75, o.z / 55) > 1.05); const nx = Math.cos(a) / 75, nz = Math.sin(a) / 55, d = ((o.x - 75 * Math.cos(a)) * nx + (o.z - 55 * Math.sin(a)) * nz) / Math.hypot(nx, nz); assert.ok(d - o.s * 0.96 > 5.9, 'too near the lawn: ' + (d - o.s)); assert.ok(o.y + 0.77 * o.s * o.h < 0.51, 'higher than your knee'); assert.ok(o.y < 0.3 * o.s, 'you see under it'); for (const [b, w] of gaps) assert.ok(away(b) > w - 0.13, 'in the gap ' + away(b)); } }
 });
 function pass() {
   const said = []; let gone = 0; const V = { clone: () => ({ set(x, y, z, w) { return Object.assign(this, { x, y, z, w }); } }) };
@@ -26,4 +26,9 @@ test('the ship never flies through its head', () => {
 });
 test('long only the first time, a tap goes on, and without a face the trip is as it was', () => {
   const s = read('web/sky/echo/travel.js'); assert.ok(s.includes("!save?.told?.('face_' + to) ? PASSES[to] : TRIP")); assert.ok(s.includes("(u > least || skip && u > 0.5)")); assert.ok(PASSES.bellwater <= 5.5);
+});
+test('a second passage starts in the mist again, and the skins that were made for the first one see it', () => {
+  const V = { clone: () => ({ set(x, y, z, w) { return Object.assign(this, { x, y, z, w }); } }) }, seen = [], T = { whole: (k, v) => { seen.push(v); return { group: { position: { set() {} }, rotation: {}, updateMatrixWorld() {} }, live: { glance: () => [0, 0], look() {}, close() {} }, dispose() {} }; } };
+  const go = () => passBy({ T, look: {}, scene: { add() {} }, key: 'bellwater', veil: { id: 'v', value: { value: V } }, from: { x: 0, y: 5, z: 0 }, out: 0, far: { group: {} } });
+  const a = go(); for (let u = 0; u < 2; u += 0.1) a.step(0.1, u, { x: 0, y: 5, z: 0 }); assert.ok(seen[0].value.value.x > 200, 'it comes out of the mist'); a.dispose(); go(); assert.equal(seen[1].value, seen[0].value); assert.equal(seen[0].value.value.x, 5);
 });
