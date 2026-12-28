@@ -3,7 +3,7 @@
 // How a film is made: finale.js. The glass, the reflections and the pieces: finale_glass.js.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { clamp, smooth, mix, noise } from './spell_kit.js';
-import { createSelves, createTwin, createPanes, createPicture, createFold, createBreak, mirror } from './finale_glass.js';
+import { createSelves, createTwin, createPanes, createPicture, createFold, createBreak, mirror, glassPaints } from './finale_glass.js'; import { keeper } from './finale_spare.js';
 import { createFall } from './finale_fall.js';
 import { wave, air, grain, fall } from './sound_wave.js';
 import own from './sound_more_mirror.js';
@@ -17,6 +17,7 @@ export const open = (t, i) => smooth((t - RING - .12 - .11 * i) / .55) * (1 - sm
 export const out = t => t < SWING ? 0 : smooth((t - SWING) / .5) * .35 + .65 * smooth((t - STRIKE + .2) / .25);
 
 let aspect = 2; const back = shots => shots.map(s => s.on !== 'foe' ? s : { ...s, get keys() { return aspect > .85 ? s.keys : s.keys.map(([t, e, l, fov, roll]) => [t, e.map((x, i) => l[i] + (x - l[i]) * (i === 1 ? 1.2 : 1.42)), l, fov, roll]); } }); // a tall picture: further back, or he hides everybody round him
+const keep = keeper(); // its paint is made unseen during the fight as well
 export default { id: 55, slow: [[6.38, 6.54, .4]], long: LONG, late: 0, /* it always comes at a blow of one of the three (rt_finale.js): the whole film then */
   sounds: { ...own.make[55],
     rise: () => { const r = grain(5501); return wave(1.9, (t, s) => { let o = 0; for (let i = 0; i < 7; i++) o += .3 * glass([392, 466.2, 523.3, 587.3, 698.5, 784, 932.3][i], t - .1 - i * .11, 2.2); return o + .5 * air(s, r, .25, .04) * min(1, t / .2) * exp(-t * 1.4) + .35 * sin(TAU * (52 + 14 * t) * t) * min(1, t / .1) * exp(-t * 1.5); }, .75, .1); },
@@ -32,8 +33,9 @@ export default { id: 55, slow: [[6.38, 6.54, .4]], long: LONG, late: 0, /* it al
     { from: CRACK, to: LONG, on: 'me', dark: .35, ease: 'soft', keys: [[CRACK, [1.6, 1.5, -3.9], [.2, 1.35, 3], 58], [LEAVE, [2, 2, -4.6], [.2, 1.25, 3], 58], [LONG, [2.5, 3, -5.6], [.2, 1, 3], 58]] },
   ]),
   pose(row, t, set, S) { const k = S.span; set(row, READY, k(0, .3)); set(row, PALM, k(.35, TOUCH) * (1 - k(RING - .05, RING + .3))); set(row, HIGH, k(SWING - .1, STRIKE - .18)); set(row, CUT, smooth((t - STRIKE + .1) / .16)); set(row, FIST, k(CLOSE - .1, CLOSE + .25)); row[13] += .02 * sin(t * 40) * k(CRACK - .4, CRACK); set(row, REST, k(CRACK + .1, BREAK + .5)); },
+  spare: space => keep.make(space, glassPaints),
   make(S) {
-    const f = S.foe, u = f.k, K = S.kit, w = S.w, scene = w.scene, you = K.you, a = V(), b = V(), c = V(), d = V(), n = V(), M = new T.Matrix4(), N = new T.Matrix4(), Q = new T.Quaternion(), O = S.to('foe', 0, 0, 0, V()), Y = V(0, 1, 0), me = S.me.p, ahead = V(sin(S.me.yaw), 0, cos(S.me.yaw)), side = V(ahead.z, 0, -ahead.x);
+    const early = keep.take(), f = S.foe, u = f.k, K = S.kit, w = S.w, scene = w.scene, you = K.you, a = V(), b = V(), c = V(), d = V(), n = V(), M = new T.Matrix4(), N = new T.Matrix4(), Q = new T.Quaternion(), O = S.to('foe', 0, 0, 0, V()), Y = V(0, 1, 0), me = S.me.p, ahead = V(sin(S.me.yaw), 0, cos(S.me.yaw)), side = V(ahead.z, 0, -ahead.x);
     K.as?.(55); const hue = new T.Color(K.dye ? K.dye(0x8fc4f4) : 0x8fc4f4), selves = createSelves(scene, you, 12), twin = createTwin(scene, you), panes = createPanes(scene, MANY), picture = createPicture(w), folded = createFold(picture, w), broken = createBreak(picture, w, 3); scene.add(folded.m, broken.m); const fallen = createFall(S), signs = new Map(); aspect = w.camera.aspect;
     for (const l of [selves.look.hue, panes.look.hue]) l.value.copy(hue); for (const m of [folded.m, broken.m]) m.material.uniforms.hue.value.copy(hue);
     // under a roof the mirrors stay lower
@@ -88,5 +90,5 @@ export default { id: 55, slow: [[6.38, 6.54, .4]], long: LONG, late: 0, /* it al
           const q = (t - LEAVE - .14 * i) / .6; if (q > 0 && q < 1) { c.copy(b); c.y += 2 * q; K.style(EDGE, WHITE, sin(q * PI), .8).hoop('line', c.x, c.y, c.z, .5, .6, { h0: 2 * q, h1: 2 * q + .05 }); if (dt && !still) S.sparks(c, 1, 1.2, SILVER, .7, .06); } }
       }
       panes.step(t); selves.step(t);
-    }, dispose() { fallen.dispose(); for (const [m, k] of signs) m.layers.mask = k; for (const q of [selves, twin, panes, picture, folded, broken]) q.dispose(); } };
+    }, dispose() { fallen.dispose(); for (const [m, k] of signs) m.layers.mask = k; for (const q of [selves, twin, panes, picture, folded, broken]) q.dispose(); early?.(); } };
   } };

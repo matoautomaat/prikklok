@@ -13,10 +13,12 @@ export function keeper() {
     take() { const old = kept; kept = null; return old; } };
 }
 // ONE BY ONE: what is made ready gets into the world one thing at a time, so no picture of the fight waits for a whole film. step() as often as you like. free: may another film be made ready now?
-export const FIRST = 3, EACH = .6; // seconds: after the first time that is asked; between two
+// CALM: never while a spell is under way or has only just been, for that makes paint of its own, and never while something else still waits for the graphics card: two at once was the longest wait of a fight. Not for ever: after HELD seconds it goes on all the same.
+export const FIRST = 3, EACH = .6, AFTER = 1.5, HELD = 6; // seconds: after the first time that is asked; between two; after a spell; as long as it may be held back
 export function createTurns(now = () => performance.now() / 1000) {
-  let row = [], start = null, next = 0; return {
+  let row = [], start = null, next = 0, cast = -99, held = null; const calm = busy => { const t = now(); if (!busy && t - cast >= AFTER) { held = null; return true; } held ??= t; return t - held >= HELD; }; return {
+    cast() { cast = now(); }, calm,
     get free() { return start !== null && now() - start >= FIRST && !row.length; }, get waiting() { return row.length; },
     add(g) { for (const o of [...g.children]) { o.removeFromParent(); row.push([g, o]); } }, drop(g) { for (const [q, o] of row) if (q === g) g.add(o); row = row.filter(q => q[0] !== g); } /* back where its maker looks for it, to be thrown away */,
-    step() { const t = now(); start ??= t; if (!row.length || t < next) return; next = t + EACH; const [g, o] = row.shift(); g.add(o); }, rest() { row = []; start = null; } };
+    step(busy = false) { const t = now(); start ??= t; if (!row.length || t < next || !calm(busy)) return; held = null; next = t + EACH; const [g, o] = row.shift(); g.add(o); }, rest() { row = []; start = held = null; cast = -99; } };
 }

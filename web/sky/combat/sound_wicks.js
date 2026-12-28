@@ -43,6 +43,7 @@ export const level = F => { // how loud each layer has to be. Half a second befo
   const near = l.filter(e => !(e.near > 6)).length, low = F.hero.max ? 1 - F.hero.hp / F.hero.max : 0;
   return { heart: .2 + .26 * min(1, near / 8) + .16 * low, choir: boss || l.some(e => e.rank === 'elite' || e.props?.length) ? .2 : 0, bronze: (boss?.reign?.phase || 0) > 0 ? .3 : 0, rate: 1 + .18 * min(1, near / 10) + (boss ? .08 : 0) + .16 * low };
 };
+const REST = 4; // seconds of silence before a layer is put away
 export function createWicksSound(audio) {
   const heard = {}, store = new Map(), queue = Object.keys(RECIPES), pops = []; let home = null, bus = null, under = null, layers = {}, now = 0, last = -1;
   function open() {
@@ -63,7 +64,7 @@ export function createWicksSound(audio) {
       for (const k in LOOP) {
         let q = layers[k]; const b = store.get(k); if (!b || !q && !want[k]) continue;
         if (!q) { const s = home.createBufferSource(), g = home.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(under); s.start(); q = layers[k] = { s, g, v: 0 }; }
-        const step = dt * (want[k] < q.v ? 3 : .7); q.v += max(-step, min(step, want[k] - q.v)); q.g.gain.value = q.v; if (k === 'heart' && q.s.playbackRate) q.s.playbackRate.value = want.rate;
+        const step = dt * (want[k] < q.v ? 3 : .7); q.v += max(-step, min(step, want[k] - q.v)); q.g.gain.value = q.v; q.idle = q.v || want[k] ? 0 : (q.idle || 0) + dt; if (q.idle > REST) { try { q.s.stop(); } catch { /* over already */ } q.g.disconnect?.(); delete layers[k]; continue; } /* HEAT: what nobody hears is not worked out either */ if (k === 'heart' && q.s.playbackRate) q.s.playbackRate.value = want.rate;
       }
     },
     pop() { // one small one that falls
