@@ -1,7 +1,8 @@
 // CHEN'S GARDEN: the rules of what you can do there (timing and scores), and how loud what is.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BEAT, PLATE, newMeal, onBeat, bite, MAT, newBounce, tapBounce, stepBounce, toMat, ROPE, newSwing, pushSwing, stepSwing, letGo, PONG, newPong, stepPong, HOOP, reachOf, shot, DISHES } from '../../web/sky/echo/resto_play.js';
+import { WHO } from '../../web/sky/echo/ball/table.js';
+import { BEAT, PLATE, newMeal, onBeat, bite, MAT, newBounce, tapBounce, stepBounce, toMat, ROPE, newSwing, pushSwing, stepSwing, letGo, HOOP, reachOf, shot, DISHES } from '../../web/sky/echo/resto_play.js';
 import { levels, piece, all } from '../../web/sky/echo/resto_sound.js';
 import * as plan from '../../web/sky/places/resto_plan.js';
 import * as yard from '../../web/sky/places/resto_yard.js';
@@ -29,12 +30,7 @@ test('swing: pushes at the bottom build it up, never over the top; without them 
   for (let t = 0; t < 90; t += DT) stepSwing(s, DT, L); assert.ok(Math.abs(s.a) < 0.12, 'rest ' + s.a); const k = newSwing(); for (let t = 0; t < 25; t += DT) stepSwing(k, DT, L, k.w > 0 ? 1 : -1); assert.ok(Math.abs(k.a) + Math.abs(k.w) > 0.4, 'the stick works too'); assert.ok(ROPE.most < 1);
 });
 
-const match = (err, seed = 1) => { let r = seed; const roll = () => (r = (r * 16807) % 2147483647) / 2147483647, g = newPong(), seen = []; for (let i = 0; i < 60 * 240 && g.phase !== 'end'; i++) { const tap = err != null && g.phase === 'here' && g.t + DT >= g.T + err && !g.tapped; if (tap) g.tapped = true; const e = stepPong(g, DT, tap, roll); if (e) { seen.push(e); if (e === 'back' || e === 'serve') g.tapped = false; } } return { g, seen }; };
-test('table tennis: first to five; in time wins, asleep loses, and it is always over', () => {
-  let won = 0; for (let k = 1; k <= 20; k++) { const { g, seen } = match(0, k * 77); assert.equal(g.phase, 'end'); assert.equal(Math.max(g.a, g.b), PONG.to); won += g.a > g.b; assert.ok(seen.includes('smash')); } assert.equal(won, 20);
-  assert.equal(match(null).g.b, PONG.to); assert.equal(match(null).g.a, 0); let some = 0; for (let k = 1; k <= 20; k++) { const { g } = match(0.15, k * 31); some += g.a > g.b; } assert.ok(some >= 15, 'a little late is fine too: ' + some);
-  const g = newPong(); for (let i = 0; i < 70; i++) stepPong(g, DT, false); assert.equal(g.phase, 'here'); g.t = g.T * 0.6; assert.equal(stepPong(g, DT, true), 'air'); g.t = g.T; assert.equal(stepPong(g, DT, true), null, 'who swung too soon needs a moment');
-});
+// table tennis has its own rules and its own test now: ball_pong.test.mjs
 
 test('basket: let go when the rings meet', () => {
   assert.equal(reachOf(HOOP.round), 1); assert.equal(reachOf(0), 0); assert.ok(Math.abs(reachOf(HOOP.round * 1.5) - 0.5) < 1e-9); assert.deepEqual(shot(1), { in: true, clean: true, off: 0 }); assert.equal(shot(0.85, () => 0.1).in, true); assert.equal(shot(0.85, () => 0.9).in, false); assert.equal(shot(0.4).in, false);
@@ -53,6 +49,6 @@ test('how loud: soft music indoors and nobody talking, water at the pond, nothin
 });
 
 test('every word and every picture is there, in both languages', () => {
-  const src = readFileSync(new URL('../../web/sky/echo/resto_play.js', import.meta.url), 'utf8'), nl = texts('nl'), zh = texts('zh'), keys = new Set([...src.matchAll(/(?:word|once)\('(\w+)'/g)].map(m => m[1])); for (const m of src.matchAll(/spot\('(\w+)'/g)) keys.add(m[1]); for (const k of ['up', 'stop', 'won', 'lost']) keys.add(k);
+  const src = readFileSync(new URL('../../web/sky/echo/resto_play.js', import.meta.url), 'utf8'), nl = texts('nl'), zh = texts('zh'), keys = new Set([...src.matchAll(/(?:word|once)\('(\w+)'/g)].map(m => m[1])); for (const m of src.matchAll(/spot\('(\w+)'/g)) keys.add(m[1]); for (const k of ['up', 'stop']) keys.add(k); const TT = readFileSync(new URL('../../web/sky/echo/ball/table.js', import.meta.url), 'utf8'), pp = new Set([...TT.matchAll(/t\('(pp\.\w+)'/g)].map(m => m[1])); for (const k of WHO) pp.add('pp.' + k); assert.ok(pp.size >= 9); for (const k of pp) assert.ok(nl.has(k) && zh(k) !== nl(k), k);
   for (const k of keys) assert.ok(nl.has('resto.' + k) && zh('resto.' + k) !== nl('resto.' + k) || k === 'score', k); for (const m of src.matchAll(/(?:word|once)\('\w+', ?(?:[^)]*, ?)?'(\w+)'\)/g)) assert.ok(ICONS.includes(m[1]), m[1]); for (const k in DISHES) assert.equal(DISHES[k].length, 2);
 });

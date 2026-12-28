@@ -27,7 +27,7 @@ function toMiddle(F, e, q, dt) { const m = middle(F), d = dist(e, m), left = q.d
 function doom(F, e, q) { for (const s of q.marks) if (lands(F, e, s)) break; }
 // Wax falls where you are, three times: keep walking. It stays lying, hot.
 function rain(F, e, q) {
-  let n = 0, t = .5; later(e, { tick() { t += DT; if (t < .5) return false; t = 0; const p = { x: F.player.x, y: F.player.y, z: F.player.z }; circle(F, e, p, { share: .1, range: 1.8, wait: 1, element: 'fire' }); if (own(F, e) < 5) pool(F, e, p, { share: .03, range: 1.8, time: 6, wait: 1.3 }); return ++n >= 3; } });
+  let n = 0, t = .5; later(e, { tick() { t += DT; if (t < .5) return false; t = 0; const low = F.floor(F.player.x, F.player.z, F.player.y), p = { x: F.player.x, y: Number.isFinite(low) ? low : F.player.y, z: F.player.z }; /* on the floor, also under a jump */ circle(F, e, p, { share: .1, range: 1.8, wait: 1, element: 'fire' }); if (own(F, e) < 5) pool(F, e, p, { share: .03, range: 1.8, time: 6, wait: 1.3 }); return ++n >= 3; } });
 }
 // Four walls of wax from him to the edge, turning; between three and five metres from him there is a way through.
 function cross(F, e, q) {

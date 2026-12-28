@@ -1,0 +1,33 @@
+{
+ "spell": 8,
+ "film": "web/sky/combat/finale_8.js",
+ "long": 10.9,
+ "longReal": 11.25,
+ "late": 7.0,
+ "lateReal": 7.0,
+ "note": "t: second of the film (S.t). real: second on the clock when the film starts at 0; slow moments make it later. heavy: 1 soft, 5 the hardest. ",
+ "slow": [{"from": 7.2, "to": 8.1, "speed": 0.72}],
+ "cues": [
+  {"t": 0.05, "real": 0.05, "what": "a breath; the fist goes up", "heavy": 1},
+  {"t": 0.62, "real": 0.62, "what": "the fist strikes the ground, a flame goes up to call, until 1.5", "heavy": 4},
+  {"t": 1.5, "real": 1.5, "what": "high above the world: almost nothing, dark rocks", "heavy": 1},
+  {"t": 2.2, "real": 2.2, "what": "the call arrives; the rock cracks open and glows", "heavy": 4},
+  {"t": 3.4, "real": 3.4, "what": "it falls: the air begins to sing on it", "heavy": 2},
+  {"t": 3.5, "real": 3.5, "what": "the air sets it on fire, louder and louder until 4.75", "heavy": 4},
+  {"t": 4.75, "real": 4.75, "what": "back on the ground: a breath of quiet, the giant looks up", "heavy": 2},
+  {"t": 5.72, "real": 5.72, "what": "small one 1 of 8 strikes", "heavy": 3},
+  {"t": 5.95, "real": 5.95, "what": "small one 2 of 8 strikes", "heavy": 3},
+  {"t": 6.16, "real": 6.16, "what": "small one 3 of 8 strikes", "heavy": 3},
+  {"t": 6.36, "real": 6.36, "what": "small one 4 of 8 strikes", "heavy": 3},
+  {"t": 6.54, "real": 6.54, "what": "small one 5 of 8 strikes", "heavy": 3},
+  {"t": 6.7, "real": 6.7, "what": "small one 6 of 8 strikes", "heavy": 3},
+  {"t": 6.86, "real": 6.86, "what": "small one 7 of 8 strikes", "heavy": 3},
+  {"t": 7, "real": 7.0, "what": "small one 8 of 8 strikes", "heavy": 3},
+  {"t": 7.2, "real": 7.2, "what": "one breath without a sound", "heavy": 1},
+  {"t": 7.55, "real": 7.686, "what": "the great one comes down, its howl grows until 8.05", "heavy": 3},
+  {"t": 8.1, "real": 8.45, "what": "it lands: the heaviest blow", "heavy": 5},
+  {"t": 8.35, "real": 8.7, "what": "stones and fire come down, until 9.3", "heavy": 3},
+  {"t": 9.35, "real": 9.7, "what": "a glowing bowl; ash falls like snow", "heavy": 2},
+  {"t": 10.9, "real": 11.25, "what": "end", "heavy": 1}
+ ]
+}

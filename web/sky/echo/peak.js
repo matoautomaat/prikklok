@@ -6,14 +6,16 @@
 // The signs (SIGNS): each is quiet, slow, once in a while, and goes away when you come nearer. Never a fast light, never a loud bang.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { ROOM, TERRACE, YARD } from '../places/peak.js';
+import { FORE, overGulf } from '../places/peak_road.js';
 import { createRock } from './peak_rock.js';
 import { createGiants, freeEye } from './giants.js';
 import { AGAIN, inItsPlace } from '../combat/lair.js';
 import { createBack } from './peak_back.js';
+import { createShown } from './peak_story.js'; // STORY FORM
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, exp, random } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, k) => a + (b - a) * (1 - exp(-k * dt));
 const NARROW = { crack: 0.85, gap: 0.3, hall_a: 0.25, hall_b: 0.3, heart: 0, down_a: 0.7, descent: 0.7, stairs: 0.45, holle: 0, maze: 0.8, den: 0.7, krakel: 0, slide_a: 0.45, bowl: 0.4, slide_b: 0.45, lake: 0 }; // how close the lens is behind you
-const STOREY = { crack: ['A', 'A2'], gap: ['A', 'pit'], hall_a: ['A', 'A2'], hall_b: ['A'], heart: ['A', 'B', 'door'], down_a: ['A'], descent: ['A', 'B'], stairs: ['A', 'B', 'door'], holle: ['B'], maze: ['B', 'maze'], den: ['B'], krakel: ['B'], slide_a: ['B', 'C'], bowl: ['C'], slide_b: ['C'], lake: ['C'] };
+const STOREY = { crack: ['A', 'A2'], gap: ['A', 'pit'], hall_a: ['A', 'A2'], hall_b: ['A'], heart: ['A', 'AB', 'B', 'door'], down_a: ['A'], descent: ['A', 'AB', 'B'], stairs: ['A', 'AB', 'B', 'door'], holle: ['AB', 'B'], maze: ['AB', 'B', 'maze'], den: ['AB', 'B'], krakel: ['AB', 'B'], slide_a: ['AB', 'B', 'C'], bowl: ['C'], slide_b: ['C'], lake: ['C'] };
 const FOUR = ['nian', 'krakel', 'diepbek', 'donderwiek'], BEFORE = { nian: 'canyon', krakel: 'tempel', diepbek: 'oever', donderwiek: 'under', holle: 'hart' }, TURN = { nian: -0.3 }; // where you stand again when it was too strong; how far a fight turns in its lair, so that no dead tree stands before the lens
 
 export function createPeak(X) {
@@ -80,7 +82,8 @@ export function createPeak(X) {
   let way = null; import('./peak_way.js').then(m => { if (!gone) way = m.createWay(X, { tell, told }); }).catch(() => {}); // the road there, with signs
   let terrace = null, fetching = false; const behind = dt => { way?.update(dt, room, !!terrace?.fighting); if (!terrace && !fetching && !room && me.y < 12 && hypot(me.x - TERRACE.x, me.z - TERRACE.z) < 62) { fetching = true; import('./peak_terrace.js').then(m => { if (!gone) terrace = m.createTerrace(X, { tell, told, play }); }).catch(() => { later(8, () => { fetching = false; }); }); } terrace?.update(dt, room); west(dt); };
   // WARLORD ASHYOKE: his yard on the west side comes the same way (echo/peak_yard.js)
-  let yard = null, asking = false; const west = dt => { if (!yard && !asking && !room && me.y < 12 && hypot(me.x - YARD.x, me.z - YARD.z) < 58) { asking = true; import('./peak_yard.js').then(m => { if (!gone) yard = m.createYard(X, { tell, told, play }); }).catch(() => { later(8, () => { asking = false; }); }); } yard?.update(dt, room); };
+  let yard = null, asking = false; const west = dt => { if (!yard && !asking && !room && me.y < 12 && hypot(me.x - YARD.x, me.z - YARD.z) < 80) { asking = true; import('./peak_yard.js').then(m => { if (!gone) yard = m.createYard(X, { tell, told, play }); }).catch(() => { later(8, () => { asking = false; }); }); } yard?.update(dt, room); road_(dt); R?.away.update(me.x, dt); };
+  let road2 = null, asked = false; const road_ = dt => { if (!road2 && !asked && !room && me.y < 12 && (me.x < -84 || hypot(me.x - FORE.x, me.z - FORE.z) < 58)) { asked = true; import('./peak_road.js').then(m => { if (!gone) road2 = m.createRoad(X, { tell, told, play, ride: q => ride(q), yard: () => yard }); }).catch(() => { later(8, () => { asked = false; }); }); } road2?.update(dt, room); }; // THE LONG ROAD, and the Horned Gate at its beginning
   const OUT = { empress: () => terrace, ashyoke: () => yard }; // who lives out here; the service remembers one lair at a time: asking for one forgets the others
   for (const f of ['lend', 'lent', 'body', 'awake', 'fresh', 'heard', 'notice', 'calm', 'take', 'back', 'won']) { const own = LAIR[f]; LAIR[f] = (id, ...a) => { if (f === 'heard') { for (const k in OUT) if (k !== id) OUT[k]()?.lair.forget(); if (OUT[id]) for (const k in calls) calls[k].at = -1e9, calls[k].ok = false; } return OUT[id] ? OUT[id]()?.lair[f]?.(...a) ?? null : own.call(LAIR, id, ...a); }; }
   const later = (s, f) => nap(s).then(() => { if (!gone) f(); });
@@ -180,6 +183,7 @@ export function createPeak(X) {
         else if (k === 'pit') W_.push(...B.pit);
         else W_.push(B[k]);
       }
+    } else if (overGulf(me.x, me.z)) { for (const s of C.cow.lens) if (abs(s.x - wx) < 15 + (s.hx || s.r) && abs(s.z - wz) < 15 + (s.hz || s.r)) W_.push(s); // the long road: its walls, gates, rocks and presses
     } else {
       for (const s of B.rock) if (s.cy > wy - 2 && s.cy - s.h < wy + 9) W_.push(s);
       if (dist(ROOM.quarry.x, 46, ROOM.quarry.z) < 34) W_.push(B.ring);
@@ -194,8 +198,8 @@ export function createPeak(X) {
   // ------------------------------------------------------------ the quiet button
   const offer = (id, x, y, z, r, icon, key, use, name) => { const d = hypot(p.x - x, p.z - z); if (d > r || abs(p.y - y) > 2.4 || near && near.d < d) return; near = { id, d, x, z, icon, label: t(key), name, use }; };
   function offers() {
-    near = null; if (terrace?.fighting || yard?.fighting) return; if (busy || film || playing || calling || !p.ground) return; for (const q of LIFT) if (open(q.id)) offer('lift.' + q.id, q.x, q.y, q.z, 1.9, 'rope', 'pk.liftgo', () => choose(q.id));
-    if (again) offer('again', p.x + 1.2, p.y, p.z, 1.5, 'rope', 'pk.again', () => ride({ x: again.x, y: again.y, z: again.z, yaw: again.yaw })); // further away than anything you stand at, so every other button goes first
+    near = null; if (terrace?.fighting || yard?.fighting) return; if (busy || film || playing || calling || !p.ground) return; if (road2?.near) near = road2.near; for (const q of LIFT) if (open(q.id)) offer('lift.' + q.id, q.x, q.y, q.z, 1.9, 'rope', 'pk.liftgo', () => choose(q.id));
+    if (again && !overGulf(p.x, p.z)) offer('again', p.x + 1.2, p.y, p.z, 1.5, 'rope', 'pk.again', () => ride({ x: again.x, y: again.y, z: again.z, yaw: again.yaw })); // further away than anything you stand at, so every other button goes first
     for (const g of FIVE) { if (lent.has(g.id) || out[g.id] > T) continue; if (GI.at(g.id)?.B?.body ? !drawn(g.id) : !(figure[g.id]?.on > 12)) continue; /* never a button for a giant that is not there yet */ if (bowed(g.id) && dist(g.x, me.y, g.z) < 10.8) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, 10.5, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } if (!seen(g.id) && when[g.id] === undefined) continue; /* first you see it */ if (LAIR.realtime?.(g.id) || X.giant?.can && !X.giant.can()) continue; /* GIANT: no button, you strike or it sees you */ offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
     if (!Q.opened && room === 'heart') { const n = lit(); offer('door', Q.door.x, Q.door.y, Q.door.z + 2.2, 8, 'lantern', n < 4 ? 'pk.door' : 'pk.go', () => (n < 4 ? lights() : opening())); }
   }
@@ -216,7 +220,7 @@ export function createPeak(X) {
     inOut(dt); look2(dt); if (w.nature?.guest) { const e = camera.position; w.nature.guest.above = e.y > 0.5 && C.lawn(e.x, e.z) < -2; } if (R) { R.update(dt, { me, eye: camera.position, lan, room, open: Q.opened ? 1 : 0, lit: lit(), t: X.W?.t ?? T }); eyes(EYES); signs(dt); R.end(); crawler(); for (const k in lifts) lifts[k].visible = (!!lifts[k].room) === !!room; } giants(dt); behind(dt); storm(dt); lairs(); again = back.step(dt, { y: p.y, ground: !!p.ground, room }); offers();
     shake = max(0, shake - dt * 0.35); still = hypot(p.vx, p.vz) < 0.3 ? still + dt : 0; const hush = GI.hush ? 0.03 : quiet ? 0.12 : 1; X.sound?.quiet?.(true); loop('air', room ? 'cave_air' : 'storm_air', { vol: (room ? 0.9 : 0.35 + clamp(me.y / 90) * 0.65) * hush }); loop('water', room === 'slide_a' || room === 'slide_b' || room === 'bowl' ? 'wind' : null, { vol: 0.5, cut: 1400 });
     if (p.cp !== cp || C.road !== road) { const same = C.road === road; road = C.road; cp = p.cp; const c = C.checkpoints[cp]; if (c?.y > 10) back.at(Q.rests.find(q => q.key === c.key)); if (same && cp > 0 && c && !told('r.' + c.key)) { tell('r.' + c.key); X.audio?.play?.('lantern'); w.fx.burst?.('dust', c.x, c.y + 0.4, c.z); ui.say(t(c.key === 'gate' ? 'pk.up' : 'pk.rest'), { icon: 'lantern', ms: 2200 }); if (c.key === 'oever') lift('diepbek'); } }
-    if ((lampT -= dt) < 0) { lampT = 0.3; w.lampsOf([lan, ...(room ? [] : [{ x: Q.camp.x, y: Q.camp.y + 1, z: Q.camp.z, power: 1.2, lit: true }])]); if (lit() !== shown) shown = lit(); }
+    if ((lampT -= dt) < 0) { lampT = 0.3; w.lampsOf([lan, ...(room ? [] : [{ x: Q.camp.x, y: Q.camp.y + 1, z: Q.camp.z, power: 1.2, lit: true }]), ...(X.hornfires || [])]); if (lit() !== shown) shown = lit(); }
   }
   let lampT = 0; const L3 = new THREE.Vector3(), stopLens = ui.each?.(dt => { // after the camera: a film, and the ground that shakes softly
     if (gone) return;
@@ -245,8 +249,8 @@ export function createPeak(X) {
   const where = n => { const q = HERE[n] || HERE.camp; return { x: q[0], y: q[1], z: q[2], yaw: q[3] }; };
   const ready = createRock({ w, look, C }).then(o => { if (gone) return o.dispose(); R = o; if (Q.opened) R.door = 1; for (const q of LIFT) if (open(q.id)) lift(q.id); if (room) { hide(false); hide(true); } }).catch(e => console.warn('sky: the mountain without its picture', e));
   return {
-    get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get room() { return room; }, get rock() { return R; }, GI, SIGNS, get giants() { return tags; }, get wish() { return wish(); }, get playing() { return playing; }, lair: LAIR, meet, sight, bowed, lights, opening, choose, update, where, first: () => ready, hands() {}, pose() {}, light: (x, y, z) => R?.light(x, y, z) || [0.4, 0.45, 0.6, 0.5], get menuOpen() { return !!sheet; }, stop() { sheet?.(); },
+    get near() { return near; }, get road() { return road2; }, get grip() { return road2?.grip ?? null; }, get busy() { return !!busy; }, get view() { return view; }, get room() { return room; }, get rock() { return R; }, GI, SIGNS, get giants() { return tags; }, get wish() { return wish(); }, get playing() { return playing; }, lair: LAIR, ...createShown(store), meet, sight, bowed, lights, opening, choose, update, where, first: () => ready, hands() {}, pose() {}, light: (x, y, z) => R?.light(x, y, z) || [0.4, 0.45, 0.6, 0.5], get menuOpen() { return !!sheet; }, stop() { sheet?.(); },
     sign(k) { const s = SIGNS.find(q => q.key === k); if (s) { s.t = 0; s.go = s.b = 0; } }, flash: () => R?.flash(1), get shake() { return shake; },
-    dispose() { gone = true; sheet?.(); stopLens?.(); for (const [, r] of naps.splice(0)) r(); hide(false); cam.indoors = 0; cam.walls = null; w.veil = 0; w.hush = 0; w.lampsOf(); const N = look.U?.fogN?.value; if (N) { N.z = -9; N.w = -33; } GI.dispose(); way?.dispose(); terrace?.dispose(); yard?.dispose(); bird?.removeFromParent(); chain?.removeFromParent(); chain?.dispose(); css.remove(); root.remove(); R?.dispose(); },
+    dispose() { gone = true; sheet?.(); stopLens?.(); for (const [, r] of naps.splice(0)) r(); hide(false); cam.indoors = 0; cam.walls = null; w.veil = 0; w.hush = 0; w.lampsOf(); const N = look.U?.fogN?.value; if (N) { N.z = -9; N.w = -33; } GI.dispose(); way?.dispose(); terrace?.dispose(); yard?.dispose(); road2?.dispose(); bird?.removeFromParent(); chain?.removeFromParent(); chain?.dispose(); css.remove(); root.remove(); R?.dispose(); },
   };
 }

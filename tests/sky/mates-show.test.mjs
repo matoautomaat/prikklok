@@ -103,8 +103,8 @@ test('Bear heart: a friend has the same bear of light behind him as long as it l
 // 55 Mirror Self: the copy looks exactly like the one it is a copy of, solid, beside you and beside a friend. (The mirror itself, and the light at the end, are not looked at here.)
 const same = (one, two, say) => { for (const k of ['body', 'hair', 'head', 'away']) { const a = one[k], b = two[k]; assert.equal(a.geometry, b.geometry, say + ' ' + k); assert.equal(a.visible, b.visible, say + ' ' + k); assert.ok(!b.material.transparent && b.material.opacity === 1, say + ' ' + k + ' is solid'); if (k !== 'head') assert.equal(a.material, b.material, say + ' ' + k + ': the same paint'); } assert.deepEqual(two.look, one.look, say); };
 test('the three copies of a friend have his own body, clothes and weapon, solid, and go when the fight is over', async () => {
-  const R = await rig({ state: { ...STATE, hero: { ...HERO, level: 60, sovereign: true, skills: [55, 16, 38, 23] } } }), q = R.L[0]; let seen = 0, both = 0, near = 9; R.fight(q, { skills: [55, 16, 38, 23], level: 12, attack: 4 }, (n, G) => { G.hero.charge[55] = 999; for (const e of G.enemies) e.hp = e.max; return { skill: n === 20 ? 55 : 0 }; }); // (attack .01 would spend their light at once: a hit is at least 1)
-  R.go(8, () => { const l = [...R.w.people.list.values()].filter(c => String(c.id).startsWith('mirror-')); assert.ok(l.length <= 3); if (l.length < 3 || !l.every(m => m.root.visible)) return; seen++; for (const m of l) same(q.F.c, m, 'friend'); for (const a of l) for (const b of l) if (a !== b) near = Math.min(near, a.root.position.distanceTo(b.root.position)); both = Math.max(both, R.named('katana').length); }); assert.ok(seen > 90, 'seen ' + seen); assert.equal(both, 4, 'all hold it'); assert.ok(near > .5, 'not in each other ' + near);
+  const R = await rig({ state: { ...STATE, hero: { ...HERO, level: 60, sovereign: true, skills: [55, 16, 38, 23] } } }), q = R.L[0]; let seen = 0, both = 0, near = 9, close = 0; R.fight(q, { skills: [55, 16, 38, 23], level: 12, attack: 4 }, (n, G) => { G.hero.charge[55] = 999; for (const e of G.enemies) e.hp = e.max; return { skill: n === 20 ? 55 : 0 }; }); // (attack .01 would spend their light at once: a hit is at least 1)
+  R.go(8, () => { const l = [...R.w.people.list.values()].filter(c => String(c.id).startsWith('mirror-')); assert.ok(l.length <= 3); if (l.length < 3 || !l.every(m => m.root.visible)) return; seen++; for (const m of l) same(q.F.c, m, 'friend'); for (const a of l) for (const b of l) if (a !== b) { const gap = a.root.position.distanceTo(b.root.position); near = Math.min(near, gap); if (gap <= .5) close++; } both = Math.max(both, R.named('katana').length); }); assert.ok(seen > 90, 'seen ' + seen); assert.equal(both, 4, 'all hold it'); assert.ok(near > .2 && close <= 6, `not in each other: ${near}, ${close / 2} pictures`); /* PLAIN: the monster steps in, two of them pass each other for a twentieth of a second and step apart again (rt_does_mirror.js apart) */
   q.G = null; R.go(7); assert.ok(![...R.w.people.list.keys()].some(k => String(k).startsWith('mirror-'))); assert.equal(R.named('katana').length, 1); R.V.dispose();
 });
 test('your own three copies: the same body, clothes and weapon, solid while it fights', async () => {
@@ -122,4 +122,35 @@ test('Phoenix Dive: a friend is the same bird while he flies, himself again when
   const R = await rig({ tier: 'low' }), q = R.L[0], bird = () => R.w.scene.getObjectByName('spirit-phoenix'); let up = 0, both = 0; R.fight(q, { skills: [9], ranks: { 9: 1 } }, (n, G) => { if (n === 1) G.hero.charge[9] = 999; return { skill: n === 20 ? 9 : 0 }; });
   R.go(4, () => { if (!bird()?.visible) return; if (!q.F.c.root.visible) up++; else both++; }); assert.ok(up > 10, 'seen ' + up); assert.ok(both < up, 'it is gone soon: ' + both); assert.ok(q.F.c.root.visible && !bird().visible);
   R.V.drop(q.F); assert.ok(!bird(), 'gone with him'); R.V.dispose();
+});
+
+test('LONG: his 52 is the weapon he really holds, long and of light: every kind, another one when he changes, and gone when it is over or he is not there', async () => {
+  const wear = weapon => ({ ...STATE, hero: { ...HERO, skills: [52, 16, 38], gear: { ...HERO.gear, weapon } } });
+  for (const weapon of ['hammer3', 'bow3', 'dual2', 'book1']) {
+    const R = await rig({ state: wear(weapon) }), q = R.L[0], kind = weapon.slice(0, -1), light = () => { const out = []; R.w.scene.traverse(o => { if (/^spell-long/.test(o.name) && o.visible) out.push(o); }); return out; };
+    R.fight(q, {}, (n, G) => { G.hero.charge[52] = 99; return { skill: n === 20 ? 52 : 0 }; }); assert.equal(q.G.stats.family, kind); R.go(2.5); assert.equal(light().length, kind === 'dual' ? 2 : 1, weapon); assert.equal(R.named(kind).length, 0, 'the light stands in its place');
+    const g = light()[0].geometry; g.computeBoundingBox(); const b = g.boundingBox; assert.ok(Math.max(b.max.y - b.min.y, b.max.x - b.min.x) > 1.2, weapon + ' is large'); if (kind === 'hammer') assert.ok(b.max.x - b.min.x > 1.3, 'with its own head');
+    if (kind === 'hammer') { q.S.wear(wear('spear3')); meet(q.F.P, q.S.hi()); R.go(.3); const n = light()[0].geometry; assert.notEqual(n, g); n.computeBoundingBox(); assert.ok(n.boundingBox.max.y > 4, 'a spear now'); }
+    if (kind === 'bow') { q.F.c.root.visible = false; R.step(); R.V.hide(); assert.equal(light().length, 0); q.F.c.root.visible = true; }
+    R.go(10); assert.equal(light().length, 0, weapon + ' is itself again'); assert.ok(R.named(kind === 'hammer' ? 'spear' : kind).length > 0); R.V.dispose(); assert.equal(light().length, 0);
+  }
+});
+
+test('whoever watches the film of his ultimate does not see the same spell again in the field; whoever sees no film does', async () => {
+  for (const film of [false, true]) {
+    const R = await rig(), q = R.L[0]; R.fight(q, {}, n => ({ skill: n === 20 ? 38 : 0 })); if (film) q.F.film = { id: 38, act: { kind: 'cast', skill: 38, t: 1, contact: .3, duration: 99, yaw: 0 } };
+    let most = 0; R.go(4, () => { most = Math.max(most, R.V.all.get(q.F).spells.filter(s => s.form === 'petals').length); }); assert.equal(most > 0, !film, 'film ' + film + ': ' + most); R.V.dispose();
+  }
+});
+
+test('a spell that had begun before the film was there makes room for it', async () => {
+  const R = await rig(), q = R.L[0]; R.fight(q, {}, n => ({ skill: n === 20 ? 38 : 0 })); assert.notEqual(R.go(4, () => R.V.all.get(q.F).spells.some(s => s.form === 'petals')), null); q.F.film = { id: 38, act: { kind: 'cast', skill: 38, t: 1, contact: .3, duration: 99, yaw: 0 } }; R.go(0.1); assert.ok(!R.V.all.get(q.F).spells.some(s => s.form === 'petals')); R.V.dispose();
+});
+
+test('BRIGHT: while you only look on his spells stand up in the field; in your own fight they do not', async () => {
+  for (const own of [null, {}]) { const R = await rig(), q = R.L[0]; R.own = own; R.fight(q, {}, n => ({ skill: n === 20 ? 38 : 0 })); let most = 0; R.go(4, () => { most = Math.max(most, R.V.all.get(q.F).glow?.length || 0); }); assert.equal(most > 0, !own, own + ': ' + most); R.V.dispose(); }
+});
+
+test('BRIGHT: the cloud of 19 is under him in the picture', async () => {
+  const R = await rig(), q = R.L[0]; R.fight(q, { skills: [1, 16, 38, 19] }, (n, G) => { G.hero.charge[19] = 999; return { skill: n === 20 ? 19 : 0 }; }); assert.notEqual(R.go(5, () => R.V.all.get(q.F).puff > .9), null); R.V.dispose();
 });

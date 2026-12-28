@@ -33,13 +33,13 @@ const lap=Object.entries({
 
 // The shared character animator starts every frame upright. Apply the bank
 // and pitch afterwards, to the displayed model only, as on the island fair.
+export function lapHands(bones,k){
+  if(bones)for(const [name,q] of lap)bones[name]?.quaternion.slerp(q,k);
+}
 export function bankPlayer(r,root,bones){
   if(!root.quaternion||!root.visible||!r.boarded||r.g.kind==='dash')return;
   root.quaternion.slerp(seatFrame(r.seat,frame),r.boarded);
-  if(bones&&r.boarded>.45){
-    const k=ease((r.boarded-.45)/.55);
-    for(const [name,q] of lap)bones[name]?.quaternion.slerp(q,k);
-  }
+  if(r.boarded>.45)lapHands(bones,ease((r.boarded-.45)/.55));
   root.updateMatrixWorld(true);
 }
 

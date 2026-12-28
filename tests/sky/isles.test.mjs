@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { makeCourse, SIZE, WORLD } from '../../web/sky/places/isles.js';
 import { createRace, newRunner, floorAt } from '../../web/sky/sim.js';
+import { KEEPS } from '../../web/sky/echo/rules/treasures.js';
 
 const C = makeCourse(), lands = C.solids.filter(s => s.kind === 'land'), HOMES = new URL('../../web/sky/echo/rules/homes.js', import.meta.url);
 const at = (x, z) => `at ${x.toFixed(1)}, ${z.toFixed(1)}`, flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -17,7 +18,8 @@ function facts() {
   return ['// ECHO ISLES: the homes, finds, stones, places and wonders of the world as plain data, for the server (it cannot load the world itself).',
     '// Written by `node tests/sky/isles.test.mjs --write` from places/isles.js: change it there, never here.', `export const VERSION = ${WORLD};`,
     list('HOMES', C.homes.map(({ id, area, x, y, z, r, slots, kind, busy }) => ({ id, area, x, y, z, r, slots, kind, ...(busy ? { busy } : {}) }))), list('FINDS', C.finds.map(({ id, area, kind, x, y, z }) => ({ id, area, kind, x, y, z }))),
-    list('STONES', C.stones.map(({ id, area, x, y, z }) => ({ id, area, x, y, z }))), list('SPOTS', C.spots.map(({ id, size }) => ({ id, size }))), list('WONDERS', C.wonders.map(({ id, kind, area, x, y, z }) => ({ id, kind, area, x, y, z }))), ''].join('\n');
+    list('STONES', C.stones.map(({ id, area, x, y, z }) => ({ id, area, x, y, z }))), list('SPOTS', C.spots.map(({ id, size }) => ({ id, size }))), list('WONDERS', C.wonders.map(({ id, kind, area, x, y, z }) => ({ id, kind, area, x, y, z }))),
+    list('DISCOVER', C.discover.filter(q => KEEPS.includes(q.kind)).map(({ id, kind, level }) => ({ id, kind, level }))), ''].join('\n'); // the things to discover that the service keeps
 }
 if (process.argv.includes('--write')) { writeFileSync(HOMES, facts()); console.log('written', HOMES.pathname); }
 

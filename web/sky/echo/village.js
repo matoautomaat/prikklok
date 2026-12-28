@@ -16,7 +16,8 @@ import { FURNITURE, furniture } from './village_things.js';
 import { PEOPLE, IDS, PLACES, VIEWS, ROUND, FIRESIDE, EAT, behindWall, dayOf, createRoads } from './village_who.js';
 import { sight } from './wild.js';
 import { AT } from '../places/resto_plan.js';
-const { sin, cos, PI, hypot, atan2, max, min, abs, floor } = Math, TAU = PI * 2, ease = u => { u = clamp(u); return u * u * (3 - 2 * u); }, bump = u => { u = clamp(u); return sin(u * PI) ** 2; };
+const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // SPEED: the one of Math is slow on every phone
+const { sin, cos, PI, atan2, max, min, abs, floor } = Math, TAU = PI * 2, ease = u => { u = clamp(u); return u * u * (3 - 2 * u); }, bump = u => { u = clamp(u); return sin(u * PI) ** 2; };
 const SIT = 0.42; // how high the edge is in your own pose 'sit' (people.js)
 
 export async function createVillage({ w, C, look = w.look, me, X = {}, p = me, sky = null, audio = null, t = null, resto = null }) {

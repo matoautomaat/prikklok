@@ -89,12 +89,12 @@ export const leadLamp = ({ bag }, lantern) => (!Object.hasOwn(LANTERNS, lantern)
 // quarter of an hour, the same for everybody. Twice as large, grown, stronger than anybody around, and he does not run away.
 export const ELDER = { every: 48 * MIN, stays: 15 * MIN, chance: 0.5, above: 2, size: 2 }; // above: 2, not 5: with narrow bands five would be the animals of two areas further on
 export function elderHome(area, homes) {
-  const l = homes.filter(h => h.area === area && !h.near && h.kind !== 'air');
+  const l = homes.filter(h => h.area === area && !h.near && !h.herd && h.kind !== 'air');
   return l.length ? l[hash('elder home', area) % l.length] : null;
 }
 export function eldersAt(ms, homes) { // like wildsAt, with elder: true
   const out = [];
-  for (const area of new Set(homes.map(h => h.area))) {
+  for (const area of new Set(homes.filter(h => !h.herd).map(h => h.area))) {
     const home = area === 'camp' ? null : elderHome(area, homes);
     if (!home) continue;
     const off = hash('elder off', area) % ELDER.every, n = Math.floor((ms - off) / ELDER.every), since = n * ELDER.every + off, seed = hash('elder', area, n), R = rng(seed);

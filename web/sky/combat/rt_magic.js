@@ -1,6 +1,6 @@
 // The five that carry only yourself: rise, glide, dive and the short jump. What the other spells do: rt_spells.js.
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
-import { DT, clamp, disc, dist, emit, spot, trace, yawTo } from './rt_space.js';
+import { DT, clamp, disc, dist, emit, spot, trace, yawTo, soil } from './rt_space.js';
 import { strikeArea } from './rt_hits.js';
 
 const FALL = 26; // power of a landing
@@ -51,7 +51,7 @@ export function takeOff(F, id, goal) {
 
 // -> whether there was room to jump
 export function blink(F, yaw, reach) {
-  const p = F.player, h = F.hero, end = trace(F, p, yaw, reach, h.land ?? p.y);
+  const p = F.player, h = F.hero, end = trace(F, p, yaw, reach, soil(F));
   if (dist(p, end) < .6) return false;
   emit(F, 'dodge', p, { element: 'shadow', skill: 33, yaw });
   p.x = end.x; p.z = end.z; p.vx = p.vz = 0;

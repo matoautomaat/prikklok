@@ -10,6 +10,7 @@ import { OWN, ownClip, shapeOf, sideOf } from './view_own.js';
 import { createMoves, leapOf } from './view_moves.js';
 import { createSigns } from './view_signs.js';
 import { createOmens } from './view_omens.js';
+import { createStrikes } from './view_strike.js';
 
 const dust = 0xe9c69a, flame = 0xffb13d, water = INK.water;
 const SCRAPE = [.12, .27, .42]; // the paw goes back over the ground
@@ -74,14 +75,19 @@ export function createTells(ink, music, floor, camera = null) {
       ink.speck(p, v.set(Math.sin(h) * r, up * (.5 + Math.random() * 1.1), Math.cos(h) * r), color, .24 + Math.random() * .22, .05 + Math.random() * .05, 5);
     }
   }
+  const strikes = createStrikes({ ink, bone, right: () => right, up: () => up, lens: camera }); // STRIKES
   const k = { bone, ground, kick, right: () => right, up: () => up, foot: e => { const y = floor(e.x, e.z, e.y || 0); return v2.set(e.x, (Number.isFinite(y) && Math.abs(y - (e.y || 0)) < 1 ? y : e.y || 0) + .05, e.z); },
     wave(at, r, col) { const w = waves[wave++ % waves.length]; w.at.copy(at); w.r = r; w.col = col; w.left = 1; } };
-  const moves = createMoves(), signs = createSigns(ink, music, k), omens = createOmens(ink, k);
+  const tolls = new WeakMap(), moves = createMoves(), signs = createSigns(ink, music, k), omens = createOmens(ink, k);
   // What the rules tell about the others: it springs back, it calls, it mends. true: this was one of the quick blows.
   function heard(e, F, beast) {
+    if (e.plain && (e.type === 'warn' || e.type === 'impact')) return true; // a normal attack: view_strike.js shows it, no sign before it
     if (e.type === 'warn') return signs.warn(e); if (e.type === 'impact') return signs.impact(e, F);
     const E = e.from, B = E && beast(E); if (!B?.body || !(E.hp > 0)) return false;
     if (e.type === 'spring') { B.stop(); B.start(leapOf(), 'leap'); k.kick(ground(a.set(E.x, (E.y || 0) + .05, E.z)), E.yaw, 8, 1.8, dust, .8); }
+    else if (e.type === 'stumble') { // MOOGUARD: its run hit nothing
+      if (B.body.form.acts.stumble) { B.stop(); B.start(B.body.form.acts.stumble, 'stumble'); } a.set(E.x + Math.sin(e.yaw) * .8, (E.y || 0) + .05, E.z + Math.cos(e.yaw) * .8); ground(a); for (const s of [-.9, 0, .9]) k.kick(a, e.yaw + s, 7, 2.6, dust, 1); }
+    else if (e.type === 'moo') { if (B.body.form.acts.moo && !E.cue && B.what !== 'stumble') { B.stop(); B.start(B.body.form.acts.moo, 'moo'); } k.wave(bone(a, B, 'head', 'hips'), 1.7, 0xff4a35); k.wave(a, 1, 0xff4a35); }
     else if (e.type === 'call') { B.do('call'); } else if (e.type === 'mend') { signs.mended(e, F); if (e.call) k.wave(bone(a, B, 'head', 'hips'), 1.2, 0xff4a35); }
     return false;
   }
@@ -99,13 +105,14 @@ export function createTells(ink, music, floor, camera = null) {
   function ending(e) { const s = seen.get(e), q = s?.q; if (!q || q.t < q.duration - .02 || e.stun) return null; s.end ??= age; return e.open > 0 || age - s.end < .7 ? q : null; }
   // NOTICE: the last moment before every blow lands: a small star of light by its eyes. The same for all of them, so you learn it once.
   function glint(B, e, reduced) {
-    const q = e.cue, left = q && !q.started ? q.duration - q.t : 0; if (!(left > 0 && left < GLINT) || !B.body || e.stun) return;
+    const q = e.cue, left = q && !q.plain && !q.started ? q.duration - q.t : 0; if (!(left > 0 && left < GLINT) || !B.body || e.stun) return;
     const u = 1 - left / GLINT, k = reduced ? .6 : Math.sin(Math.min(1, u * 1.15) * Math.PI) ** .6, h = Math.min(.75, Math.max(.22, (B.h || .8) * .26)) * k; if (!(k > .02)) return;
     bone(a, B, 'head', 'neck', 'chest'); a.x += Math.sin(e.yaw) * B.h * .14; a.z += Math.cos(e.yaw) * B.h * .14; a.y += B.h * .06; const x = Math.cos(e.yaw), z = -Math.sin(e.yaw), up = .5 * u;
     for (const [c, s, l] of [[Math.cos(up), Math.sin(up), 1], [-Math.sin(up), Math.cos(up), .7]]) { b.set(a.x - x * c * h * l, a.y - s * h * l, a.z - z * c * h * l); v.set(a.x + x * c * h * l, a.y + s * h * l, a.z + z * c * h * l); ink.stroke(b, v, .05 * k + .012, 0xfff6d8, .95 * k, .1); }
   }
   function show(B, e, low, F = null, dt = 0, { strong = false, reduced = false } = {}) {
     if (F) { moves.stand(B, e, F, dt); signs.show(B, e, low, strong); glint(B, e, reduced); if (e.cue?.light) return; if (B.body && e.cue && !OWN[e.cue.id] && e.cue.id !== 'wick') omens.show(B, e, low, reduced, dt); }
+    if (F && B.id === 'mooguard' && !e.cue && e.job === 'ring' && e.hp > 0) { const s = tolls.get(e) || { at: age + 1 + Math.random() * 3 }; tolls.set(e, s); if (age > s.at) { s.at = age + 3.6 + Math.random() * 2.6; k.wave(bone(a, B, 'x_bell', 'neck'), .4, 0xffe08a); music.cue({ type: 'own', name: 'clonk', step: 3, to: e }); } } // who waits walks round you and its bell goes
     const q = e.cue || ending(e); if (!B.body || !e.hp) return;
     if (!q) return;
     const n = low ? .5 : 1, own = OWN[q.id];
@@ -149,7 +156,8 @@ export function createTells(ink, music, floor, camera = null) {
   }
   // The water on its way from the vase to the ground.
   function draw(dt) {
-    age += dt; moves.step(dt); signs.draw(dt); if (camera) { right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1); }
+    age += dt; moves.step(dt); signs.draw(dt); strikes.draw(dt); // STRIKES
+    if (camera) { right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1); }
     for (const w of waves) { if (w.left <= 0) continue; const u = 1 - w.left, R = w.r * (.25 + .75 * (1 - w.left * w.left)), t = .16 * w.left + .02; w.left -= dt / .3; let px, py; for (let i = 0; i <= 20; i++) { const s = i * Math.PI / 10, X = Math.cos(s), Y = Math.sin(s); if (i) { const at = (x, y, r, o) => o.copy(w.at).addScaledVector(right, x * r).addScaledVector(up, y * r); ink.quad(at(px, py, R, w1), at(X, Y, R, w2), at(X, Y, R * (1 - t), w3), at(px, py, R * (1 - t), w4), w.col, .9 * (1 - u), .1); } px = X; py = Y; } }
     for (let i = pours.length - 1; i >= 0; i--) {
       const p = pours[i], { e, B } = p; p.t += dt;
@@ -166,5 +174,5 @@ export function createTells(ink, music, floor, camera = null) {
       if (head === 1 && !p.wet) { p.wet = true; v.set(e.x, e.y + .08, e.z); ink.burst(v, water, 14, .8, 7); }
     }
   }
-  return { show, pour, draw, answer, heard, small: signs.small, rest: moves.clear, clear() { pours.length = 0; signs.clear(); for (const w of waves) w.left = 0; } };
+  return { show, pour, draw, strikes, answer, heard, small: signs.small, rest: moves.clear, clear() { strikes.clear(); pours.length = 0; signs.clear(); for (const w of waves) w.left = 0; } };
 }

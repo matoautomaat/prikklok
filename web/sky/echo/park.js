@@ -10,6 +10,7 @@ import {festival} from './park/festival.js';
 import {guide} from './park/guide.js';
 import {riderPoint} from './park/seats.js';
 import {companions} from './park/companions.js';
+import {mates} from './park/mates.js';
 import {sitPlayer,bankPlayer,portrait,swing} from './park/occupant.js';
 const {sin,cos,hypot,atan2,PI}=Math,wrap=a=>atan2(sin(a),cos(a));
 const mix=(a,b,k)=>a+(b-a)*k;
@@ -24,7 +25,7 @@ export function createPark(X){
     }
     save.tell('park.layout2');
   }
-  const orbit=town(X,K),rides=machines(X,K),party=festival(X,K,rides.cars),pets=companions(X,K);
+  const orbit=town(X,K),rides=machines(X,K),party=festival(X,K,rides.cars),pets=companions(X,K),friends=mates(X,rides.cars);
   let current=null,near=null,t=X.W.t,held=false,closed=false,view=0,cool=0,course=null;
   const actions={arrive(){course=near=null;cool=0;},enter,turn,leave,hit,jump,steer,calm:matchMedia('(prefers-reduced-motion: reduce)').matches,pinned:save.told('park.pin')};
   const book=guide(X,actions),{t:word,name}=book;
@@ -61,11 +62,13 @@ export function createPark(X){
       pets.release(to);X.pack()?.calm(false);
       X.hop({...to,quick:true});
     }
+    if(r.aside)X.pack()?.calm(false);
     transition();cam.pitch=r.before.pitch;cam.yaw=r.before.yaw;
     c.up.set(0,1,0);c.fov=r.before.fov;c.updateProjectionMatrix();
     X.sound?.loop?.('dp.ride',null);
     if(done&&!skip)win(g.id);
   }
+  const watched=g=>/^\d/.test(g.kind)||['pan','aim','lens'].includes(g.kind); // you stand still and look at what you must press
   function enter(value,silent=false){
     if(current||closed)return;
     const g=typeof value==='string'?get(value):value;
@@ -80,6 +83,7 @@ export function createPark(X){
       r.seat=seat(g,0);X.pack()?.calm(true);pets.board(r);X.root.classList.add('is-ride');
       if(['cinder','forge','wing'].includes(g.id))X.sound?.loop?.('dp.ride','rush',{vol:.33});
     }
+    else if(watched(g)){X.pack()?.calm(true);X.pack()?.aside?.();r.aside=true;} // your animal would stand between the lens and the stones
     if(g===finale)party.wake(t,silent);
     if(!silent)X.sound?.play?.(g.id==='rail'?'whistle':'dock');
     yaw=pitch=drag=0;zero=cam.yaw;cam.pitch=.25;transition();
@@ -227,7 +231,7 @@ export function createPark(X){
         eye.set(me.x,me.y+1.25,me.z);
         if(boat)eye.y-=sin(r.elapsed*2.7)*.034;
         if(spin)eye.set(o.x,o.y+1.66,o.z);
-        if(dash){eye.x=g.x+.65*r.control;eye.y-=.86*r.height;}
+        if(dash){eye.x=g.x+(c.aspect<.87?.9:.65)*r.control;eye.y-=.86*r.height;}
         if(actions.calm&&spin){
           eye.set(g.x, id==='orbit'?7:3.8,g.z+6);
           target.set(g.x,id==='orbit'?4:2,g.z-9);
@@ -310,7 +314,7 @@ export function createPark(X){
   }
   const off=ui.each(dt=>{
     if(closed)return;
-    lens(Math.min(.1,dt));
+    lens(Math.min(.1,dt));friends.lay();
     const a=current?.seat||me;
     K.refresh(a.x,a.z,c);
   });
@@ -321,7 +325,7 @@ export function createPark(X){
       const {g,i}=course,[u,v]=walk[g.id][i];
       if(hypot(me.x-g.x-u,me.z-g.z-v)<1.9&&me.y>=(ramps[g.id]||0)-.7){
         party.note(i);X.fx?.burst('sparkle',g.x+u,me.y+1,g.z+v,{n:8});
-        if(++course.i>=walk[g.id].length){course=null;win(g.id);}
+        if(++course.i>=walk[g.id].length){course=null;msg((walk[g.id].length-1)+' / '+(walk[g.id].length-1)+' ✓','star');win(g.id);}
         else msg(i+' / '+(walk[g.id].length-1),'star');
       }else if(dist(g,me)>46)course=null;
     }
@@ -331,23 +335,23 @@ export function createPark(X){
       if(d<3.6&&Math.abs(me.y)<1.5&&g!==course?.g)near={id:g.id,d:d*.3,x:g.x,z:g.z,icon:rolling(g)?'sit':'hand',label:rolling(g)?word('Get on','乘坐'):word('Start','开始'),name:name(g),use:()=>enter(g)};
     }
     orbit.rotation.y=t*.13;
-    rides.update(t,current);party.update(dt,t,current,current?.score,actions.pinned&&!current,course);
+    friends.update(dt);rides.update(t,current);party.update(dt,t,current,current?.score,actions.pinned&&!current,course);
   }
   K.refresh(C.start.x,C.start.z);
   return {
-    first:()=>party.ready,update,pose,enter,turn,leave,hit,
+    first:()=>party.ready,friends,mate:(F,V,dt)=>friends.mate(F,V,dt,t,current),update,pose,enter,turn,leave,hit,
     where:id=>get(id)?placeOf(get(id)):C.start,
     get menuOpen(){return book.open;},
     get busy(){return current?.g.id||false;},get ride(){return current;},
     get view(){return current?{dist:4,up:1}:null;},
-    get near(){return current?{id:'out',icon:'back',label:word('Stop','退出'),use:()=>leave()}:near;},
+    get near(){return current?{id:'out',icon:'back',label:word('Leave','退出'),use:()=>leave()}:near;},
     seek(seconds){if(current)current.start=t-Math.max(0,seconds);},
     hands(h){stick=h.x||0;if(h.jump&&!held){if(current?.g.kind==='dash')jump();else turn();}held=!!h.jump;},
     stop(){book.close();leave();},
     dispose(){
       closed=true;
       if(current?.seat){pets.release(landing(current.g,false));X.pack()?.calm(false);}
-      off();book.dispose();party.dispose();K.dispose();X.root.classList.remove('is-ride');
+      off();friends.dispose();book.dispose();party.dispose();K.dispose();X.root.classList.remove('is-ride');
     }
   };
 }

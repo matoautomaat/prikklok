@@ -8,6 +8,7 @@
 // Two strokes for everything: one BatchedMesh for all bodies, one mesh of small flat pictures for shadows, light, rings and prints. The
 // shapes come from assets/alive.pack (art/sky/alive.py): every point hangs on at most one hinge, and every body has four numbers that bend
 // it. Whoever is further than 45 m away (small things 28) sleeps: not drawn, not moved.
+import { createFront } from './before.js';
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
 import { floorAt } from '../sim.js';
@@ -116,14 +117,15 @@ export async function createAlive({ w, C, look = w.look, at = null, audio = null
     const aim = (b, P) => { b.P = P; const a = rnd(0, TAU), r = rnd(0.1, 0.5), y = P[3] ?? ground(P[0], P[1], at ? at.y + 1 : 30) ?? me.y; b.tx = P[0] + Math.sin(a) * r; b.tz = P[1] + Math.cos(a) * r; b.ty = y + P[2]; b.m = 'fly'; b.t = rnd(3, 7); };
     return { list, tick() { const close = spots.filter(q => to(q[0], q[1]) < 34); for (const b of list) { if (b.P && to(b.x, b.z) < SLEEP && night < 0.7) continue; if (night >= 0.55 || !close.length) { b.P = null; show(b, false); continue; } const P = close[Math.random() * close.length | 0]; aim(b, P); b.x = b.tx + rnd(-1, 1); b.y = b.ty + rnd(0.3, 1); b.z = b.tz + rnd(-1, 1); show(b); } b_(close); },
       update(dt) {
-        for (const b of list) { if (!b.on) continue; const d = to(b.x, b.z), mine = guest === b;
+        const G = w.game; if (G) guest = null; // a match at the table: they fly round it, not over it (ball/table.js)
+        for (const b of list) { if (!b.on) continue; const d = to(b.x, b.z), mine = guest === b; if (G) { const l = Math.hypot(b.x - G.x, b.z - G.z) || 1; if (l < G.r) { b.x = G.x + (b.x - G.x) / l * G.r; b.z = G.z + (b.z - G.z) / l * G.r; b.m = 'fly'; b.want = true; } }
           if (mine && (speed > 0.6 || still < 1)) { guest = null; b.m = 'fly'; b.ty += 1.5; b.t = 2; }
           if (mine) { b.tx = me.x; b.tz = me.z; b.ty = me.y + 1.47; }
           if (b.m === 'sit') { b.t -= dt; const open = 0.72 + 0.62 * Math.sin(T * 1.6 + b.i * 2); b.q[0] = open; if (mine) { b.x = b.tx; b.y = b.ty; b.z = b.tz; } if (!mine && (d < (speed > 3 ? 2.6 : speed > 0.6 ? 1.3 : 0.4) || b.t < 0)) { b.m = 'fly'; b.t = rnd(2.5, 6); b.ty = b.y + rnd(0.7, 1.6); b.tx = b.x + (b.x - me.x) / (d + 0.1) * 1.6 + rnd(-1, 1); b.tz = b.z + (b.z - me.z) / (d + 0.1) * 1.6 + rnd(-1, 1); b.next = true; } put(b); continue; }
           b.t -= dt; const dx = b.tx - b.x, dy = b.ty - b.y, dz = b.tz - b.z, l = Math.hypot(dx, dy, dz) || 1, v = Math.min(1.5, l * 1.6 + 0.12); b.yaw += wrap(Math.atan2(dx, dz) - b.yaw) * Math.min(1, dt * 3.5); b.x += (Math.sin(b.yaw) * v * 0.7 + dx / l * v * 0.3 + 0.35 * Math.sin(T * 2.3 + b.i * 5)) * dt; b.z += (Math.cos(b.yaw) * v * 0.7 + dz / l * v * 0.3 + 0.35 * Math.cos(T * 1.9 + b.i * 3)) * dt; b.y += (dy / l * v * 0.8 + 0.55 * Math.sin(T * 5.2 + b.i)) * dt; b.pitch = -0.25; b.q[0] = Math.sin(T * 21 + b.i * 2) * 1.05 + 0.25;
           if (l < 0.14 || mine && l < 0.3) { b.m = 'sit'; b.pitch = 0; b.t = rnd(4, 11); if (!mine) { b.x = b.tx; b.y = b.ty; b.z = b.tz; } } else if (b.t < 0 || b.next && l < 0.5) { b.next = false; if (!mine) b.want = true; b.t = 6; } put(b); }
       } };
-    function b_(close) { if (guest && guest.on !== true) guest = null; for (const b of list) if (b.on && b.want) { b.want = false; const l = close.filter(q => Math.hypot(q[0] - b.x, q[1] - b.z) < 12); aim(b, l.length ? l[Math.random() * l.length | 0] : close[Math.random() * close.length | 0] || b.P); } if (!guest && still > 5 && night < 0.5) { let g = null, d = 9; for (const b of list) if (b.on && to(b.x, b.z) < d) { d = to(b.x, b.z); g = b; } if (g) { guest = g; g.m = 'fly'; g.t = 20; } } }
+    function b_(close) { if (guest && guest.on !== true) guest = null; for (const b of list) if (b.on && b.want) { b.want = false; const l = close.filter(q => Math.hypot(q[0] - b.x, q[1] - b.z) < 12); aim(b, l.length ? l[Math.random() * l.length | 0] : close[Math.random() * close.length | 0] || b.P); } if (!guest && !w.game && still > 5 && night < 0.5) { let g = null, d = 9; for (const b of list) if (b.on && to(b.x, b.z) < d) { d = to(b.x, b.z); g = b; } if (g) { guest = g; g.m = 'fly'; g.t = 20; } } }
   });
 
   // ---- dragonflies hang over the water, dart off, and sit down on a reed
@@ -166,8 +168,9 @@ export async function createAlive({ w, C, look = w.look, at = null, audio = null
   // ---- the gates: run through, and the chimes ring, up when you go one way and down when you go the other
   part('gates', () => {
     const l = all('gates').map((P, n) => ({ P, n, g: body('gate'), c: body('chime'), side: 0, a: 0, ring: -1, i: 0, up: 1 })), been = new Set(); let song = -1;
-    return { l, been, tick() { for (const o of l) { const v = to(o.P[0], o.P[1]) < SLEEP; if (v && !o.g.on) { const y = ground(o.P[0], o.P[1], at && Math.abs(o.P[1] - at.z) < 40 ? at.y + 1 : 6) ?? 0; Object.assign(o.g, { x: o.P[0], y, z: o.P[1], yaw: o.P[2] }); Object.assign(o.c, { x: o.P[0], y: y + 2.3, z: o.P[1], yaw: o.P[2] }); } show(o.g, v); show(o.c, v); } },
-      update(dt) { for (const o of l) { if (!o.g.on) continue; const dx = me.x - o.P[0], dz = me.z - o.P[1], c = Math.cos(o.P[2]), s = Math.sin(o.P[2]), lx = dx * c - dz * s, lz = dx * s + dz * c, sg = lz > 0 ? 1 : -1; if (Math.abs(lz) < 1.4 && Math.abs(lx) < 1.05 && me.y < o.g.y + 2.4) { if (o.side && sg !== o.side) { o.a = 1; o.ring = 0; o.i = 0; o.up = sg; been.add(o.n); if (been.size === l.length && l.length > 1) { been.clear(); song = 0.9; } } o.side = sg; } else o.side = 0;
+    const posts = l.flatMap(o => [-1, 1].map(i => (o.posts ||= [])[i > 0 ? 1 : 0] = { x: o.P[0] + i * 1.2 * Math.cos(o.P[2]), y: -99, z: o.P[1] - i * 1.2 * Math.sin(o.P[2]) })), front = createFront(w, L.B, posts); // CLEAR: a gate between the lens and the fight opens
+    return { l, been, front, tick() { for (const o of l) { const v = to(o.P[0], o.P[1]) < SLEEP; if (v && !o.g.on) { const y = ground(o.P[0], o.P[1], at && Math.abs(o.P[1] - at.z) < 40 ? at.y + 1 : 6) ?? 0; Object.assign(o.g, { x: o.P[0], y, z: o.P[1], yaw: o.P[2] }); for (const q of o.posts) q.y = y; Object.assign(o.c, { x: o.P[0], y: y + 2.3, z: o.P[1], yaw: o.P[2] }); } show(o.g, v); show(o.c, v); } },
+      update(dt) { front.step(w.camera, me); for (const o of l) { if (!o.g.on) continue; const dx = me.x - o.P[0], dz = me.z - o.P[1], c = Math.cos(o.P[2]), s = Math.sin(o.P[2]), lx = dx * c - dz * s, lz = dx * s + dz * c, sg = lz > 0 ? 1 : -1; if (Math.abs(lz) < 1.4 && Math.abs(lx) < 1.05 && me.y < o.g.y + 2.4) { if (o.side && sg !== o.side) { o.a = 1; o.ring = 0; o.i = 0; o.up = sg; been.add(o.n); if (been.size === l.length && l.length > 1) { been.clear(); song = 0.9; } } o.side = sg; } else o.side = 0;
         if (o.ring >= 0 && (o.ring -= dt) <= 0) { note(o.up > 0 ? o.i : 4 - o.i, 'bl', to(o.P[0], o.P[1]), 0.8); o.i++; o.ring = o.i < 5 ? 0.09 : -1; } o.a = Math.max(0, o.a - dt * 0.35); const wind = 0.06 + 0.05 * (U.wind.value.z || 1); o.c.q[0] = Math.sin(T * 5.3 + o.n) * (0.42 * o.a) + Math.sin(T * 1.3 + o.n * 2) * wind; o.c.q[1] = o.c.q[0]; o.g.q[0] = Math.sin(T * 1.9 + o.n) * (wind * 2 + 0.6 * o.a) + 0.1; put(o.c); put(o.g); }
         if (song > 0 && (song -= dt) <= 0) { song = -1; [0, 2, 4, 3, 4].forEach((n, i) => setTimeout(() => note(n, 'fl'), i * 170)); found('chimes', me.x, me.y + 1.8, me.z); } } };
   });

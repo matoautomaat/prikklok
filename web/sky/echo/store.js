@@ -27,7 +27,7 @@ const LATER = {
   rest: s => ({ ...s, creatures: s.creatures.map(({ left, used, ...c }) => c) }),
   craft: (s, a) => (LANTERNS[a.make] && canMake(a.make, s.bag) >= (a.n || 1) ? { ...s, bag: make(a.make, s.bag, a.n || 1) } : s),
   light(s, a) { const r = a.take !== undefined ? takeLamp(s, a.take) : a.use === 'set' ? setLamp(s, a) : leadLamp(s, a.lantern); return typeof r === 'string' ? s : { ...s, bag: r.bag, lamps: r.lamps ?? s.lamps }; },
-  scan: (s, a, now) => (BY_ID[a.species] ? { ...s, pages: { ...s.pages, [a.species]: withStars(s.pages?.[a.species], ['seen', ...meetingStars(now), ...(a.big ? ['big'] : [])]) } } : s), trial: s => s,
+  scan: (s, a, now) => (BY_ID[a.species] && !BY_ID[a.species].foe ? { ...s, pages: { ...s.pages, [a.species]: withStars(s.pages?.[a.species], ['seen', ...meetingStars(now), ...(a.big ? ['big'] : [])]) } } : s), trial: s => s,
   feed(s, a) { const n = Math.min(a.n || 1, s.bag.dumplings); return { ...s, bag: { ...s.bag, dumplings: s.bag.dumplings - n }, creatures: s.creatures.map(c => (c.id === a.id ? addXp(c, n * 26).creature : c)) }; },
   grow(s, a) { const c = s.creatures.find(q => q.id === a.id); if (!c || !canGrow(c, s.bag.shards)) return s; const k = BY_ID[c.species]; return { ...s, bag: { ...s.bag, shards: { ...s.bag.shards, [k.family]: s.bag.shards[k.family] - k.grows.shards } }, creatures: s.creatures.map(q => (q === c ? grown(c) : q)) }; },
   pet: s => s,
@@ -36,6 +36,7 @@ const LATER = {
   deco(s, a) { const h = deco(s, a); return typeof h === 'string' ? s : { ...s, house: h }; }, buy(s, a) { const r = buy(s, a.thing); return typeof r === 'string' ? s : { ...s, ...r }; }, // HOUSE
   release: (s, a) => ({ ...s, creatures: s.creatures.filter(c => c.id !== a.id), team: { fight: s.team.fight.filter(i => i !== a.id), walk: s.team.walk.filter(i => i !== a.id) }, party: s.party.filter(i => i !== a.id) }),
   cat: (s, a) => keep(s, takeCat(s, a.id)), chest: (s, a) => keep(s, openChest(s, a.id)), meet: (s, a) => { const r = meetSomebody(s, a.id, strongest(s.creatures)); return r ? keep(s, r) : s; }, // found is found, also without a connection
+  discover: (s, a) => ((s.discovered ?? []).includes(a.id) ? s : { ...s, discovered: [...(s.discovered ?? []), a.id] }),
   duelEnd: s => s, fightEnd: s => s, huntEnd: s => s,
 };
 function keep(s, { cats, treasures, owned }) { return { ...s, cats, treasures, owned }; }
@@ -52,7 +53,7 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
 
   // without a server the rules run right here, and what happened is kept in this browser
   let local = null; if (!call) local = (async () => { const [{ createCore }, { memoryDb }, homes] = await Promise.all([import('./rules/core.js'), import('./rules/memory.js'), import('./rules/homes.js')]), KEEP = 'echo.world.' + id;
-    const db = memoryDb({ data: get(KEEP), demo: true, onChange: d => put(KEEP, d.dump()) }), world = C ? { HOMES: C.homes, FINDS: C.finds, STONES: C.stones, SPOTS: C.spots, WONDERS: C.wonders, TRIALS: C.trials } : homes, core = createCore(db, world, async () => (await import('../combat/profile_replay.js')).localEngine(C)); return (action, args) => core.run({ staff: id, name, action, args, now: now() }); })();
+    const db = memoryDb({ data: get(KEEP), demo: true, onChange: d => put(KEEP, d.dump()) }), world = C ? { HOMES: C.homes, FINDS: C.finds, STONES: C.stones, SPOTS: C.spots, WONDERS: C.wonders, TRIALS: C.trials, DISCOVER: C.discover } : homes, core = createCore(db, world, async () => (await import('../combat/profile_replay.js')).localEngine(C)); return (action, args) => core.run({ staff: id, name, action, args, now: now() }); })();
   const send = async (action, args) => { if (call) { const a = await call(action, args); if (a?.error) throw Object.assign(new Error(a.error.message || a.error), { code: a.error.code || a.code || a.error }); return a; } return (await local)(action, args); };
 
   // The recording of a finished fight has a place of its own: another tab or a full save never takes it away.
@@ -101,7 +102,7 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
   }
   const code = e => (/^[a-z_]{3,20}$/.test(e?.message || '') ? e.message : 'refused'), item = (action, args) => { const q = { action, args, at: now() }; q.p = new Promise((ok, no) => { q.ok = ok; q.no = no; }); q.p.catch(() => {}); return q; };
   const api = {
-    get state() { return state; }, get offline() { return offline; }, get known() { return known; }, get waiting() { return queue.length; }, get unsettled() { return queue.filter(isFight).length + aside.length; }, late: () => late.splice(0), now,
+    get state() { return state; }, get offline() { return offline; }, get known() { return known; }, get waiting() { return queue.length; }, get loose() { return !!call && queue.some(q => !LATER[q.action]); /* RELEASE: gone when the page goes now */ }, get unsettled() { return queue.filter(isFight).length + aside.length; }, late: () => late.splice(0), now,
     on(f) { listeners.add(f); return () => listeners.delete(f); },
     do(action, args = {}) {
       if (!LATER[action] && action !== 'hello' && offline) { sleep(0).then(probe); return Promise.reject(Object.assign(new Error('network'), { code: 'network' })); } // it needs an answer now, and there is nobody
@@ -110,6 +111,8 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
       if (action === 'hunt' && args.ready && call && queue.length + aside.length) { if (aside.length) { queue.push(...aside.splice(0)); work(); } return inTime(action, send(action, a)); } // OPEN: a ticket changes nothing, so it does not wait behind the end of the last fight
       const q = item(action, a); if (action === 'hunt' && aside.length) queue.push(...aside.splice(0)); queue.push(q); if (isFight(q) && call) keepFight(q); if (LATER[action]) { think({ action, args, guess: true }); save(); } work(); return q.p;
     },
+    // a fight that is decided but not over yet (its last film plays): only laid ready on the phone. do() with this request id takes its place; if it never comes, it goes the next time you open the game
+    hold(action, args) { if (!call) return null; const a = { ...args, rid: rid() }; keepFight({ args: a, at: now() }); return a.rid; },
     giants: () => Object.fromEntries(Object.entries(state.giants ?? {}).map(([id, g]) => [id, { met: true, bowed: g.n > 0, lost: g.lost }])), // who of the five you have met, and who is on your side
     // the first hello; when nobody answers, what we remember from last time is good enough to walk around with
     async open(ms = 6000) { const h = api.do('hello'); if (queue.length > 1) think({ guess: true }); await Promise.race([h.catch(() => {}), new Promise(r => setTimeout(r, known ? Math.min(ms, 1200) : ms))]); return state; },

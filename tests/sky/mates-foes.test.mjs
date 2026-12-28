@@ -48,9 +48,9 @@ const slow = { attack: 0.01, crit: 0 };
 test('the animal of a friend leaves its own life on your screen, winds up, is hit, loses life and dies; it stays away as long as it is away for him, and comes back when he goes', async () => {
   const R = await rig(); R.go(20); const o = R.near(); assert.ok(o, 'an animal in the picture'); const count = R.beasts.count, was = { x: o.b.x, z: o.b.z }; R.fight([foeOf(o)], 'wild', { attack: statsOf(HERO).attack / 2.5 }); // it lasts a little
   assert.ok(R.go(6, () => R.one()?.B?.body && R.one().lent) !== null || R.one()?.lent); assert.ok(o.held && o.lent, 'yours waits'); let q = R.one(); const first = Math.hypot(q.B.root.position.x - was.x, q.B.root.position.z - was.z); assert.ok(first < 2.5, 'it steps out from where it stood: ' + first); assert.equal(q.B.hue, o.wild.hue); assert.equal(q.B.id, o.wild.species);
-  const did = new Set(), life = [], apart = []; let both = 0, dying = 0, bars = 0; const real = [];
-  R.go(120, f => { q = R.one() || q; if (R.F) real.push({ t: R.t, x: R.F.primary.x, z: R.F.primary.z }); if (!f) return true; if (q.B) { did.add(q.B.what); if (q.B.over) did.add('hit'); if (!q.dead) { life.push(q.bar.life); if (!f.over && !q.off) apart.push(Math.min(...real.filter(r => r.t > R.t - 1.2).map(r => Math.hypot(r.x - q.B.root.position.x, r.z - q.B.root.position.z)))); } if (q.bar.s.visible) bars++; if (q.dead && R.M.deaths.active) dying++; } if (o.B && o.fade > 0.1 && q.B && !q.off) both++; return false; });
-  assert.equal(R.F.result, 'win'); assert.ok(did.has('anticipate'), [...did].join()); assert.ok(did.has('hit')); assert.ok(bars > 30); assert.ok(life[0] > 30 && life.at(-1) < life[0] / 2, life[0] + ' to ' + life.at(-1)); assert.ok(life.every((v, i) => !i || v <= life[i - 1]), 'its life only goes down'); assert.ok(dying > 10, 'it dies: ' + dying); assert.equal(both, 0, 'never two of them'); assert.ok(Math.max(...apart) < 0.5, 'where it stands for him: ' + Math.max(...apart));
+  const did = new Set(), life = [], apart = [], lunge = []; let both = 0, dying = 0, bars = 0; const real = [];
+  R.go(120, f => { q = R.one() || q; if (R.F) real.push({ t: R.t, x: R.F.primary.x, z: R.F.primary.z }); if (!f) return true; if (q.B) { did.add(q.B.what); if (q.B.over) did.add('hit'); if (!q.dead) { life.push(q.bar.life); if (!f.over && !q.off) (q.E.strike ? lunge : apart).push(Math.min(...real.filter(r => r.t > R.t - 1.2).map(r => Math.hypot(r.x - q.B.root.position.x, r.z - q.B.root.position.z)))); } if (q.bar.s.visible) bars++; if (q.dead && R.M.deaths.active) dying++; } if (o.B && o.fade > 0.1 && q.B && !q.off) both++; return false; });
+  assert.equal(R.F.result, 'win'); assert.ok(did.has('anticipate'), [...did].join()); assert.ok(did.has('hit')); assert.ok(bars > 30); assert.ok(life[0] > 30 && life.at(-1) < life[0] / 2, life[0] + ' to ' + life.at(-1)); assert.ok(life.every((v, i) => !i || v <= life[i - 1]), 'its life only goes down'); assert.ok(dying > 10, 'it dies: ' + dying); assert.equal(both, 0, 'never two of them'); assert.ok(apart.length > 30 && Math.max(...apart) < 0.5, 'where it stands for him: ' + Math.max(...apart)); assert.ok(lunge.length > 5 && Math.max(...lunge) < 1.2, 'its normal attack steps in, no further: ' + Math.max(...lunge));
   R.F = null; R.go(6); assert.equal(R.M.all.size, 0); assert.ok(R.M.away.has(o.wild.id)); assert.ok(o.lent && !(o.fade > 0.01), 'gone for you too'); assert.ok(R.beasts.count <= count + 2, 'the body is given back'); assert.ok(!R.M.ink || !R.scene.getObjectByName('mate-bar'), 'no bar is left');
   R.M.leave(R.P); R.go(3); assert.ok(!o.lent && !o.held && o.fade > 0.9, 'and it is yours to fight again'); R.M.dispose(); assert.ok(!R.scene.getObjectByName('combat-ribbons'));
 });
@@ -133,6 +133,11 @@ test('the blows of a friend\'s giant are drawn: nothing wipes the brush between 
   R.go(25); assert.equal(wiped, 0); assert.ok(all > 300, all + ' strokes in 25 seconds'); R.M.dispose();
 });
 
+test('the long film of a friend: his giant is asked for as it is now, also when its body came later, and no bar hangs in the picture', async () => {
+  const R = await rig(); R.go(1); const at = { x: R.me.x - 6, z: R.me.z }, y = floorAt(R.C, at.x, at.z, R.me.y + 4); R.fight([{ id: 'nian', boss: 'nian', species: 'nian', stage: 1, level: 12, ...at, y, yaw: 0 }], 'giant', { attack: 0.01, crit: 0 }); let o = null; assert.notEqual(R.go(20, () => !!(o = R.M.body(R.P, 0))), null);
+  assert.notEqual(R.go(20, () => !!R.one()?.B?.body && R.one().bar.s.visible), null); assert.equal(o.B, R.one().B, 'the body that it has now'); R.M.draw(1 / 30, true, false, true); assert.equal(R.one().bar.s.visible, false); assert.ok(R.one().B.root.visible); R.M.draw(1 / 30, true, false); assert.ok(R.one().bar.s.visible); R.M.dispose();
+});
+
 test('a lord of the demon castle that a friend fights: told and drawn without a fault, until it lies down', async () => { // it is no giant of the lake, so nothing of view_giant.js may be asked for it
   const R = await rig(), h = R.me; for (const id of ['knell', 'vesper']) {
     await R.beasts.load(id); R.fight([{ id, species: id, boss: id, level: 13, stage: 0, x: h.x + 5, y: h.y, z: h.z, yaw: 0 }], 'giant'); let blows = 0, seen = false; R.go(20, () => { const q = R.one(); if (q?.B?.body) seen = true; if (q?.E.cue) blows++; assert.ok(!q || q.giant && !q.big, id); }); assert.ok(seen, id + ' is drawn'); assert.ok(blows > 0, id + ' strikes');
@@ -142,4 +147,21 @@ test('a lord of the demon castle that a friend fights: told and drawn without a 
 test('a blow that begins without a mark on the ground is told like any other', () => {
   const A = createTeller(), e = { id: 'knell', species: 'knell', boss: 'knell', level: 13, x: 1, y: 0, z: 2, yaw: 0, hp: 5, max: 9, cue: { id: 'toll', move: 'wave', element: 'physical', duration: 1, t: 0, yaw: 0, marks: [] } };
   const F = { t: 0, frame: 1, enemies: [e], companions: [], primary: e, target: e, events: [], player: { x: 0, y: 0, z: 0 }, hero: { hp: 5, max: 9, shield: 0 } }; A.start(() => 1000); A.watch({ F, kind: 'giant', on: true }); assert.ok(A.show().f.at(-1).v.some(v => v.includes('toll')));
+});
+
+test('he beats it while you still fight it too, and then you go down: it is beaten for you as well, so the Horned Gate does not wait for it', async () => {
+  const R = await rig(); R.go(20); const o = R.near(), f = foeOf(o); o.inCombat = true; R.fight([f]); assert.notEqual(R.go(90, f => f?.over === 'win'), null); R.F = null; R.go(2); assert.ok(R.M.away.has(o.wild.id) && !o.lent, 'yours goes on while you fight');
+  o.inCombat = false; R.go(3); assert.ok(o.lent && !(o.fade > .01), 'gone for you too'); assert.ok(o.won, 'and it counts as fallen (peak_gate.js looks at that)'); R.M.leave(R.P); R.go(3); assert.ok(!o.lent && !o.won, 'he goes: it is yours again'); R.M.dispose();
+});
+
+test('a friend fights demons: you see the demons themselves, not a stand-in (their only form is the grown one)', async () => {
+  const { DEMON_KINDS } = await import('../../web/sky/echo/rules/giants.js'), kinds = DEMON_KINDS.filter(k => k.id.startsWith('wick')).map(k => k.id); assert.equal(kinds.length, 10);
+  for (const id of kinds) {
+    const R = await rig(); await R.beasts.load(id); const { me } = R; let seen = null; R.fight([{ id: 'keep.x.0', species: id, stage: 0, level: 12, x: me.x + 4, y: me.y, z: me.z, yaw: 0 }]);
+    R.go(6, () => { seen = R.one()?.B || seen; return !!seen; }); assert.ok(seen, id + ' is shown'); assert.equal(seen.stage, 1, id + ' in its own form');
+  }
+});
+test('the Echo of an animal that lives grown in the wild: your friend sees it as grown as you do, never as its young', async () => {
+  const R = await rig(); await R.beasts.load('sleet'); const { me } = R; let seen = null; R.fight([{ id: 'echo', echo: true, species: 'sleet', stage: 0, level: 12, x: me.x + 4, y: me.y, z: me.z, yaw: 0 }]);
+  R.go(6, () => { seen = R.one()?.B || seen; return !!seen; }); assert.ok(seen); assert.equal(seen.stage, 1);
 });

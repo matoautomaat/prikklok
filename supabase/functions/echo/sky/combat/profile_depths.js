@@ -8,6 +8,7 @@ import { Math } from './rt_exact.js';
 import { createKit } from '../kit.js';
 import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
 import { decodeTape } from './profile_codec.js';
+import { ORDERS } from '../echo/rules/spells.js';
 import { SHORT } from './rules.js';
 import { field, heal, hit, hold, strikeArea } from './rt_hits.js';
 import { charge, needOf, storeOf, classOf } from './rt_spells.js';
@@ -91,7 +92,7 @@ export function endRoom(ticket, tape, maxSteps, local = false) {
   const inputs = decodeTape(tape, limit), C = courseOf(ticket.room.layout), { F, advance } = fightPath(C, setupOf(ticket)); bless(F, ticket);
   for (const input of inputs) {
     if (F.result) bad();
-    if (input.skill && !F.stats.skills.includes(input.skill) && input.skill < 60) bad();
+    if (input.skill && !F.stats.skills.includes(input.skill) && !ORDERS.includes(input.skill)) bad();
     advance(input);
   }
   return { result: F.result, hp: F.hero.hp, tick: F.frame, charge: carryOut(F) };

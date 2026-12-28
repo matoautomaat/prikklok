@@ -23,7 +23,7 @@ test('a sweep hurts everybody and staggers whom you aim at', () => {
   const was = [a.hp, b.hp]; F.rand = () => .9; for (const e of [a, b]) hit(F, e, 10, 'physical', 0, { combo: 1 });
   assert.equal(was[0] - a.hp, was[1] - b.hp); assert.ok(b.stagger < a.stagger * .5);
 });
-test('three of your own level are a danger, not a wall', async () => { // measured over 128 fights: beginner 66-89 %, normal 81-97 %
+test('three of your own level are a danger, not a wall', async () => { // since 27-12-2026 (the owner: "a bit too hard") beginner about 88 %, normal about 92 %
   const R = await load(); let a = 0, b = 0; for (const l of [10, 20, 30]) { const s = R.statsAt(l, 0); a += R.mean(s, l, 'beginner', { n: 1, group: 3 }).win / 3; b += R.mean(s, l, 'normal', { n: 1, group: 3 }).win / 3; }
-  assert.ok(a > .58 && a < .9, 'beginner ' + a); assert.ok(b > .78 && b < .99 && b > a, 'normal ' + b);
+  assert.ok(a > .58 && a < .96, 'beginner ' + a); assert.ok(b > .78 && b < .99 && b > a, 'normal ' + b);
 });

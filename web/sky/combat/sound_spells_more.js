@@ -10,4 +10,6 @@ import hound from './sound_more_hound.js';
 import sky from './sound_more_sky.js';
 import courier from './sound_more_courier.js';
 import hotlines from './sound_more_hotlines.js';
-export const SOUNDS = [great, five, air, river, mirror, sky, hound, thunder, courier, hotlines];
+import palms from './sound_more_palms.js';
+import starless from './sound_more_starless.js';
+export const SOUNDS = [great, five, air, river, mirror, sky, hound, thunder, courier, hotlines, palms, starless];

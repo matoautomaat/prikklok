@@ -12,11 +12,11 @@
 //   When the fight ends before their time does, they stay with you (mirror_walk.js, only a picture) and join the next fight with what is left: leftOf(F) in rt_carry.js is the
 //   moment in the time of the world at which they go, it stands beside your charges, and bring(F, seconds) sets them down again. The service counts both itself.
 import { Math } from './rt_exact.js';
-import { DT, clamp, dist, emit, spot, trace, turn, yawTo } from './rt_space.js';
+import { DT, clamp, dist, emit, spot, trace, turn, yawTo, soil } from './rt_space.js';
 import { hit, runFields } from './rt_hits.js';
 import { flight } from './rt_magic.js';
 import { lightOf } from './rt_wand.js';
-import { SPELLS, classOf } from '../echo/rules/spells.js';
+import { SPELLS, classOf, worthOf } from '../echo/rules/spells.js';
 
 export const COPIES = 3, EACH = .2, LATE = 14, WAITS = 3, ROLL = 7; // how many · how strong a copied spell is · ticks after you · how many can wait their turn · ticks from one copy to the next
 const ONLY_YOU = new Set([23, 25, 46]); // a shield, a globe of life, making friends: there is nothing to strike, it only makes the gesture
@@ -42,9 +42,10 @@ function as(F, m, f) {
   SHARED.forEach((k, i) => { F[k] = own[i]; });
   try { f(); } finally { for (const k of ['fields', 'aids', 'events']) m[k] = F[k]; SHARED.forEach((k, i) => { F[k] = was[i]; }); }
   once(F, m, body);
-  for (const ev of m.events) if (ev.to !== m.p && (TO_ANIMAL.has(ev.type) || ev.type === 'shield')) F.events.push({ ...ev, mirror: true }); else F.events.push({ type: 'mirror', what: ev.type, copy: m.n, ev, x: ev.x, y: ev.y, z: ev.z, from: m.p, to: m.p, skill: 55, combo: 0, element: 'light' });
+  for (const ev of m.events) if (ev.type === 'finale') { const yaw = yawTo(F.player, ev.to); if (F.finale) F.finale.yaw = yaw; F.events.push({ ...ev, yaw, from: F.player }); } // FINALE: its blow ends the giant, but the long film is yours
+  else if (ev.to !== m.p && (TO_ANIMAL.has(ev.type) || ev.type === 'shield')) F.events.push({ ...ev, mirror: true }); else F.events.push({ type: 'mirror', what: ev.type, copy: m.n, ev, x: ev.x, y: ev.y, z: ev.z, from: m.p, to: m.p, skill: 55, combo: 0, element: 'light' });
   // Its light: so much power on one body and it breaks, however fast you cast. Without it 18 seconds of spells were worth more than two other ultimates.
-  for (const ev of m.events) if (ev.type === 'hit' && ev.to?.max) { const n = (m.pool.dealt.get(ev.to) || 0) + ev.amount / F.stats.attack / (ev.to.boss ? GIANT : 1); m.pool.dealt.set(ev.to, n); if (n >= m.s.light) { m.pool.until = Math.min(m.pool.until, F.t + .5); m.pool.spent = true; for (const q of m.all) q.wait.length = 0; } }
+  for (const ev of m.events) if (ev.type === 'hit' && ev.to?.max) { const n = (m.pool.dealt.get(ev.to) || 0) + ev.amount / F.stats.attack / (ev.to.boss ? GIANT : 1); m.pool.dealt.set(ev.to, n); if (n >= m.light) { m.pool.until = Math.min(m.pool.until, F.t + .5); m.pool.spent = true; for (const q of m.all) q.wait.length = 0; } }
   m.events.length = 0;
 }
 const tell55 = (F, m, stage, more = {}) => emit(F, 'spell', m.p, { skill: 55, rank: m.rank, copy: m.n, stage, element: 'light', yaw: m.p.yaw, targets: [], at: { x: m.p.x, y: m.p.y, z: m.p.z }, ...more });
@@ -53,7 +54,7 @@ const tell55 = (F, m, stage, more = {}) => emit(F, 'spell', m.p, { skill: 55, ra
 // behind you. Before a giant the lens stands behind your left shoulder, then all three open behind you. Never in a wall, over an edge or in each other, as far as there is room.
 const DOORS = [[1.75, 2.3, 1.1], [-1.75, -2.3, -1.1], [-2.35, 2.35, 2.75]], BEHIND = [[-2.2, -1.7, -2.6], [2.2, 1.7, 2.6], [2.35, -2.35, 2.75]], ROUND = [.4, -.4, 1.2, -1.2, 2, -2, 2.8, -2.8];
 export function doors(F, yaw) {
-  const p = F.player, y = F.hero.land ?? p.y, out = [], giant = F.enemies.some(e => e.boss && e.hp > 0);
+  const p = F.player, y = soil(F), out = [], giant = F.enemies.some(e => e.boss && e.hp > 0);
   for (let n = 0; n < COPIES; n++) {
     let best = null, most = -1;
     for (const [o, far] of [...(giant ? BEHIND : DOORS)[n].map(o => [o, n < 2 ? 1.3 : 2.4]), ...ROUND.map(o => [o, 1.2]), ...ROUND.map(o => [o, 2.2])]) {
@@ -90,7 +91,7 @@ function walk(F, m) {
     const d = m.goal && Math.hypot(m.goal.ex - e.x, m.goal.ez - e.z);
     if (!m.goal || m.goal.e !== e || d > .8 || dist(m.goal, F.player) < .9 || F.t > m.goal.until) { const q = place(F, m, e); m.goal = q && { ...q, e, ex: e.x, ez: e.z, until: F.t + 1.2 }; }
     goal = m.goal;
-  } else { m.goal = null; goal = trace(F, F.player, F.player.yaw + [1.75, -1.75, Math.PI][m.n], 1.5, F.hero.land ?? F.player.y); }
+  } else { m.goal = null; goal = trace(F, F.player, F.player.yaw + [1.75, -1.75, Math.PI][m.n], 1.5, soil(F)); }
   if (!goal) return;
   const left = dist(p, goal);
   if (left < .12) { m.stuck = 0; p.vx = p.vz = 0; return; }
@@ -197,8 +198,8 @@ export default { id: 55, stays: true, always, step(F, a, n, s, T) {
 function set(F, yaw, rank, s, time) {
   const h = F.hero, at = doors(F, yaw), pool = { until: F.t + time, spent: false, again: false, free: 0, dealt: new Map(), held: new Map() }, all = [];
   for (let n = 0; n < COPIES; n++) {
-    const stats = Object.create(F.stats, { attack: { value: F.stats.attack * EACH }, leech: { value: 0 }, perk: { value: null }, shield: { value: F.stats.shield } });
-    all.push({ n, all, pool, rank, s, stats, most: time, get until() { return pool.until; }, next: F.t + .5 + ROLL * n * DT, stuck: 0, goal: null, foe: null, wait: [], saw: null, cue: null, last: -9, fields: [], aids: [], events: [], gone: false, over: false,
+    const stats = Object.create(F.stats, { attack: { value: F.stats.attack * EACH * worthOf(h, 55) /* FULL */ }, leech: { value: 0 }, perk: { value: null }, shield: { value: F.stats.shield } });
+    all.push({ n, all, pool, rank, s, stats, light: s.light * worthOf(h, 55), most: time, get until() { return pool.until; }, next: F.t + .5 + ROLL * n * DT, stuck: 0, goal: null, foe: null, wait: [], saw: null, cue: null, last: -9, fields: [], aids: [], events: [], gone: false, over: false,
       p: { x: even(at[n].x), y: at[n].y, z: even(at[n].z), yaw, vx: 0, vz: 0, ground: true },
       h: { copy: true, /* BAG: its crumbs are not yours */ hp: h.max, max: h.max, shield: 0, shieldMax: 0, action: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0, protection: 0, hover: 0, flight: null, safe: 0, speed: 1, cd: {}, overcharge: 0, answer: 0, charge: {}, full: {}, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0 } });
   }

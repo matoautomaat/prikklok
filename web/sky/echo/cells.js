@@ -3,6 +3,7 @@
 //   const S = createCells({ w, root, name })   S.add(geometry, { shade: does it throw a shadow, far: from how many metres it is not drawn }) for every piece of one paint
 //   S.done(material)                          once per paint, after its pieces           S.update(me)  once a picture       S.dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { whole } from './lighter.js';
 const SIDE = 12, PAD = 3, KEYS = ['position', 'normal', 'color']; // PAD: metres round a square; the lens may turn a little before the list is made again
 
 // the triangles of one piece, square by square: [{ l: corners, box }]
@@ -62,17 +63,17 @@ export function carrier(w) {
   const swap = (m, index) => { const g = m.geometry, n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(index); n.boundingBox = g.boundingBox; n.boundingSphere = g.boundingSphere; return { m, old: g, mine: n }; };
   function find() {
     const t = w.scene.getObjectByName('turtle'); if (!t) return; o = t; t.updateWorldMatrix(true, true);
-    const l = t.getObjectByName('lt_limbs'); if (l?.geometry.index) { const g = l.geometry; legs = swap(l, coarse(g.attributes.position.array, g.index.array, LEGNET)); l.geometry = legs.mine; }
-    const h = t.getObjectByName('lt_head'); if (h?.geometry.index) { const g = h.geometry; head = swap(h, coarse(g.attributes.position.array, g.index.array, OWNNET)); }
+    const l = t.getObjectByName('lt_limbs'); if (l?.geometry.index) { const g = l.geometry; legs = swap(l, coarse(g.attributes.position.array, whole(g), LEGNET)); l.geometry = legs.mine; }
+    const h = t.getObjectByName('lt_head'); if (h?.geometry.index) { const g = h.geometry; head = swap(h, coarse(g.attributes.position.array, whole(g), OWNNET)); }
     const s = t.getObjectByName('lt_shell')?.children.find(q => q.isMesh && q.geometry.index && !q.isInstancedMesh); if (s) { const g = s.geometry, P = g.attributes.position.array, k = s.matrixWorld.getMaxScaleOnAxis(), side = SIDE / k;
-      const near = squares(P, g.index.array, 0, g.index.count, side), of = new Map(); near.forEach((c, n) => { for (const v of c.l) { const q = spot(P, v), was = of.get(q); of.set(q, was === undefined || was === n ? n : -1); } }); let all = 0;
+      const near = squares(P, whole(g), 0, whole(g).length, side), of = new Map(); near.forEach((c, n) => { for (const v of c.l) { const q = spot(P, v), was = of.get(q); of.set(q, was === undefined || was === n ? n : -1); } }); let all = 0;
       const cells = near.flatMap(c => { const b = c.box.applyMatrix4(s.matrixWorld), at = { box: b, x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }, l = coarse(P, c.l, NET / k, v => of.get(spot(P, v)) === -1); all += Math.max(l.length, c.l.length); return [{ ...at, l: c.l, near: true }, { ...at, l, near: false }]; });
       shell = swap(s, new THREE.BufferAttribute(new Uint32Array(all), 1).setUsage(THREE.DynamicDrawUsage)); shell.cells = cells; s.geometry = shell.mine; }
   }
   return {
     update() {
       if (!low) return; if (!o) { find(); if (!o) return; } const c = w.camera, e = c.position;
-      if (++looked % 60 === 1) w.scene.traverse(q => { if (q.name === 'lt_head' && q !== head?.m && !others.has(q) && q.geometry.index) { const g = q.geometry, n = swap(q, coarse(g.attributes.position.array, g.index.array, HEADNET)); others.set(q, n); q.geometry = n.mine; } }); // the turtles far out, a few dots high
+      if (++looked % 60 === 1) w.scene.traverse(q => { if (q.name === 'lt_head' && q !== head?.m && !others.has(q) && q.geometry.index) { const g = q.geometry, n = swap(q, coarse(g.attributes.position.array, whole(g), HEADNET)); others.set(q, n); q.geometry = n.mine; } }); // the turtles far out, a few dots high
       if (head) { p.setFromMatrixPosition(head.m.skeleton.bones[5].matrixWorld); const g = p.distanceTo(e) > FARNET + 14 ? head.mine : head.old; if (head.m.geometry !== g) head.m.geometry = g; }
       if (shell) { eye.setFromProjectionMatrix(pv.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let same = true, n = 0; for (const q of shell.cells) { const on = q.near === (Math.hypot(q.x - e.x, q.z - e.z) < FARNET) && eye.intersectsBox(q.box); if (on !== q.on) { q.on = on; same = false; } } if (same) return;
         const I = shell.mine.index; for (const q of shell.cells) if (q.on) { I.array.set(q.l, n); n += q.l.length; } I.clearUpdateRanges(); I.addUpdateRange(0, n); I.needsUpdate = true; shell.mine.setDrawRange(0, n); shell.m.visible = n > 0; }

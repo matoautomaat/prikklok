@@ -132,7 +132,7 @@ export function createPose() {
   let stride = 0, leg = 0;
   let fight, options, time = 0, yaw, drift, elapsed, mode, age;
   const stood = { x: 0, z: 0 }; let moved = 0; // DODGE: how fast the rules really move you, also in a blow
-  let amount, planted, hover, rush, draw, kick, stop, recoil, gliding, dive, cover, cloud = 0, ridden = false, rider = null; // cloud: you stand on one (19)
+  let amount, planted, hover, rush, draw, kick, stop, recoil, gliding, dive, cover, mild = 1 /* STRIKES: a plain blow is a small flinch */, cloud = 0, ridden = false, rider = null; // cloud: you stand on one (19)
   let action = null, still = 0, after = 0, stoop = 0, lofty = 0, push = 1, tilt = 0, weight = 1;
   // Stand still with the blade in it, then catch up: the length depends on the blow (view_impact.js).
   function clockOf(a) { if (stop < 0) return elapsed; const x = max(0, elapsed - stop), rest = max(.02, a.duration - stop), hold = min(still, rest * .5); return stop + x * (.05 + .95 * smooth((x - hold) / min(.1, rest - hold))); }
@@ -205,11 +205,11 @@ export function createPose() {
     // Hit response is independent of the action layer. The chest absorbs it
     // before the head and the body recovers even during a buffered attack.
     kick += dt; recoil += dt;
-    const hurt = sin(PI * smooth(kick / .22)) * (options.reduced ? .55 : 1);
+    const hurt = mild * sin(PI * smooth(kick / .22)) * (options.reduced ? .55 : 1);
     const bump = sin(PI * clamp(recoil / .124)) * weight;
     const low = hover * .59 + gliding * .46;
     // Out of strength: down on one knee, the blade in the ground as a stick, head low. Read in half a second, from behind too.
-    const beaten = fight?.result === 'lose' ? smooth(after / .3) : 0, sag = beaten + .06 * beaten * sin(time * 2.6);
+    const H0 = fight?.hero, knocked = H0?.hurled ? smooth((1 - H0.hurled.t / .36) * 2.4) : H0?.winded > 0 ? smooth(H0.winded / .34) : 0 /* WRATH: thrown back, and out of breath */, beaten = fight?.result === 'lose' ? smooth(after / .3) : .82 * knocked, sag = beaten + .06 * beaten * sin(time * 2.6);
     const lean = (fold - .11 * hover + .58 * dive - .36 * hurt * push - .072 * bump + .62 * sag) * w;
     const twist = (spin - (.15 + .3 * tilt) * hurt) * w;
     const roll = (bank - .29 * drift * rush + .059 * hover * sin(time * 3.2) + .34 * tilt * hurt) * w;
@@ -319,6 +319,7 @@ export function createPose() {
     if (mode?.kind === 'swing' && stop < 0 && elapsed < mode.duration) { stop = elapsed; still = options?.reduced ? min(.04, length) : length; }
     recoil = 0; weight = min(1.1, .3 + length * 8);
   }, hurt(e) {
+    if (e?.normal && mild === 1 && kick < .22) return; mild = e?.normal ? .42 : 1; // STRIKES
     kick = 0; push = 1; tilt = 0;
     if (!e?.from || !fight) return;
     // Away from where it came: over your heels from the front, forward from behind, aside from the side.

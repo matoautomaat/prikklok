@@ -12,6 +12,10 @@
 // The rules (timing, scores) are the plain functions at the top: no picture, so they run in a test.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createRestoSound } from './resto_sound.js';
+import { createTable } from './ball/table.js';
+import { createTablemates, sayOf } from './table_me.js';
+import { createSeatLens, trayOf } from './seat_lens.js';
+import { OUT_TABLES } from '../places/resto_yard.js';
 
 const { sin, cos, abs, min, max, PI, hypot, sqrt, sign, atan2 } = Math;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); };
@@ -58,22 +62,7 @@ export function stepSwing(s, dt, L, push = 0) {
 }
 export const letGo = (s, L) => ({ f: s.w * L * cos(s.a), up: max(1.5, s.w * L * sin(s.a) + 2.4) }); // how fast you fly on: forward and up, m/s
 
-// ---- table tennis: first to five. The ball comes in T seconds; tap within WIN of that and it goes back
-export const PONG = { to: 5, win: 0.2, best: 0.075 };
-export const newPong = () => ({ a: 0, b: 0, phase: 'wait', t: 0, T: 1, rally: 0, rest: 0, fast: false, u: 0 });
-export function stepPong(g, dt, tap, roll = Math.random) { // a: you, b: the server. -> null | 'serve' | 'hit' | 'smash' | 'air' (hit nothing) | 'back' | 'point' | 'lost' | 'won' | 'over'
-  if (g.phase === 'end') return null; g.t += dt; g.rest = max(0, g.rest - dt);
-  if (g.phase === 'wait') { g.u = 0; if (g.t < 1) return null; g.phase = 'here'; g.t = 0; g.T = 1.15; g.rally = 0; g.fast = false; return 'serve'; }
-  const point = mine => { g[mine ? 'a' : 'b']++; g.t = 0; g.phase = max(g.a, g.b) >= PONG.to ? 'end' : 'wait'; return g.phase === 'end' ? (mine ? 'won' : 'over') : mine ? 'point' : 'lost'; };
-  g.u = g.t / g.T;
-  if (g.phase === 'here') {
-    if (tap && !g.rest) { const e = abs(g.t - g.T); if (e <= PONG.win) { g.fast = e <= PONG.best; g.rally++; g.phase = 'there'; g.u = g.t = 0; g.T = g.fast ? 0.6 : 0.85; return g.fast ? 'smash' : 'hit'; } if (g.t > g.T * 0.45) { g.rest = 0.4; return 'air'; } }
-    return g.t > g.T + PONG.win ? point(false) : null;
-  }
-  if (g.t < g.T) return null;
-  const back = 0.92 - (g.fast ? 0.36 : 0) - g.rally * 0.035 - max(0, g.b - g.a) * 0.09; if (roll() > back) return point(true); // who is behind gets it a little easier
-  g.phase = 'here'; g.u = g.t = 0; g.T = max(0.72, 1.12 - g.rally * 0.045); return 'back';
-}
+// ---- table tennis: its rules, its look and the swing are in echo/ball/
 
 // ---- basket: hold, the ring closes and opens again, let go at the right moment
 export const HOOP = { round: 1.15, best: 0.09, ring: 0.2 };
@@ -122,7 +111,7 @@ export function createRestoPlay(env) {
     if (T) spot('tramp', 'tramp', T.at[0], 0, T.at[1], T.r + 1, 'jump', { plus: T.r });
     if (W) for (let i = 0; i < (W.seats || 2); i++) { const [x, z] = ahead(W.at, 0, (i ? 1 : -1) * (W.half ?? 0.62)); spot('swing', 'swing' + i, x, 0, z, 1.5, 'swing', { i }); }
     if (G) { const [x, z] = ahead(G.at, -(G.back ?? 0.9)); spot('slide', 'slide', x, 0, z, 1.7, 'slide'); }
-    if (N) { const [x, z] = ahead(N.at, -1.95); spot('pong', 'pong', x, 0, z, 1.9, 'bat', { plus: 0.4 }); }
+    if (N) { for (const far of [0, 1]) { const [x, z] = ahead(N.at, far ? 1.95 : -1.95); spot('pong', far ? 'pong2' : 'pong', x, 0, z, 1.9, 'bat', { plus: 0.4, far }); } }
     if (B) { const [x, z] = ahead(B.at, (B.out ?? 0.6) + 3.1); spot('hoop', 'hoop', x, 0, z, 2, 'ball', { plus: 0.4 }); }
     const b = plan.THINGS.bell; if (b) spot('bell', 'bell', b[0] + 0.85, plan.FLOOR, b[1], 1.1, 'bell', { plus: 0.7, to: [b[0], plan.FLOOR + plan.BAR.h + 0.08, b[1]] });
     const m = yard.SIGNS.machines; if (m) { const [x, z] = ahead(m, 0.95), [u, v] = ahead(m, 0.35); spot('box', 'box', x, 0, z, 1.4, 'bowl', { plus: 0.4, to: [u, 0.7, v] }); }
@@ -137,10 +126,8 @@ export function createRestoPlay(env) {
   const thing = (parts, shade = true) => { const g = THREE.mergeGeometries(parts.map(([h, c]) => paint(h.index ? h.toNonIndexed() : h, c))), m = new THREE.Mesh(g, look.toon({ kind: 'plain', color: '#ffffff', vertexColors: true })); for (const [h] of parts) h.dispose(); own.push(g); m.castShadow = shade; m.receiveShadow = true; m.visible = false; w.scene.add(m); return m; };
   const cyl = (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), box = (x, y, z) => new THREE.BoxGeometry(x, y, z), ball = (r, a = 16, b = 12) => new THREE.SphereGeometry(r, a, b);
   const MAKE = {
-    sticks: () => thing([[cyl(0.004, 0.007, 0.26, 6).translate(0.012, 0.09, 0), '#7a3b22'], [cyl(0.004, 0.007, 0.26, 6).rotateZ(0.09).translate(-0.004, 0.09, 0), '#7a3b22'], [ball(0.017, 8, 6).translate(-0.002, 0.215, 0), '#e9b566']]),
     dish: () => thing([[cyl(0.13, 0.08, 0.03, 20).translate(0, 0.015, 0), '#f6f1e6'], [cyl(0.105, 0.1, 0.012, 20).translate(0, 0.034, 0), '#e6ddcb'], [ball(0.085, 14, 8).scale(1, 0.55, 1).translate(0, 0.036, 0), '#e2a24c'], [ball(0.03, 8, 6).translate(0.03, 0.085, 0.02), '#c4552d'], [ball(0.022, 8, 6).translate(-0.035, 0.08, -0.01), '#6f9a45']]),
     bat: () => thing([[cyl(0.082, 0.082, 0.007, 22).rotateX(PI / 2).translate(0, 0.13, 0.005), '#b8322b'], [cyl(0.082, 0.082, 0.007, 22).rotateX(PI / 2).translate(0, 0.13, -0.005), '#2a2624'], [box(0.026, 0.1, 0.02), '#d8a868']]),
-    bat2: () => thing([[cyl(0.082, 0.082, 0.007, 22).rotateX(PI / 2).translate(0, 0.13, 0.005), '#2f6fa8'], [cyl(0.082, 0.082, 0.007, 22).rotateX(PI / 2).translate(0, 0.13, -0.005), '#2a2624'], [box(0.026, 0.1, 0.02), '#d8a868']]),
     pong: () => thing([[ball(0.024, 10, 8), '#fff7e8']]),
     hoop: () => { const r = [[ball(0.12, 22, 16), '#d9762f']]; for (const q of [g => g, g => g.rotateY(PI / 2), g => g.rotateX(PI / 2)]) r.push([q(new THREE.TorusGeometry(0.1202, 0.0028, 4, 28)), '#3b2418']); return thing(r); },
     box: () => thing([[box(0.2, 0.07, 0.15).translate(0, 0.035, 0), '#c8433a'], [box(0.206, 0.014, 0.156).translate(0, 0.075, 0), '#f4ead6'], [box(0.03, 0.088, 0.16).translate(0, 0.042, 0), '#e3b65a']]),
@@ -172,30 +159,38 @@ export function createRestoPlay(env) {
   function exit(k = DO[A.kind].exit || 'stop') { if (DO[A.kind].quick) { near = null; return; } if (k !== outKey) { outKey = k; OUT.id = 'out.' + k; OUT.label = t('resto.' + k); } near = OUT; }
   function leave() { if (!A || A.out) return; if (DO[A.kind].leave?.(A) === false) return; out(); }
   function out() { if (!A || A.out) return; A.out = true; A.k = min(A.k, 1); noCue(); F.face = undefined; }
-  function done() { const a = A; A = null; outKey = ''; noCue(); DO[a.kind].end?.(a); for (const k of ['sticks', 'bat', 'bat2', 'pong', 'hoop', 'box']) hide(k); X.anim = null; X.bend = null; X.face = undefined; near = null; lookT = 0; }
-  let pend = null; const stand = (x, z, yaw, v, then) => { pend = { x, z, yaw, v, then }; }; // your runner goes on from there: set within a step of the rules, so nothing flickers
+  function done() { const a = A; A = null; outKey = ''; noCue(); DO[a.kind].end?.(a); for (const k of ['bat', 'bat2', 'pong', 'hoop', 'box']) hide(k); X.anim = null; X.bend = X.body = null; X.face = undefined; near = null; lookT = 0; }
+  const spot_ = { x: 0, z: 0, sits: false }; let pend = null; const stand = (x, z, yaw, v, then) => { pend = { x, z, yaw, v, then }; }; // your runner goes on from there: set within a step of the rules, so nothing flickers
   function land() { const { x, z, yaw, v, then } = pend; pend = null; world(x, v ? v.y : 0.03, z, O); p.x = O.x; p.y = O.y; p.z = O.z; p.yaw = wrap(yaw + at.yaw); p.vx = p.vy = p.vz = 0; p.ground = null; if (v) { p.vx = sin(p.yaw) * v.f; p.vz = cos(p.yaw) * v.f; p.vy = v.up; p.jumps = 1; p.kick = 0.9; } then(); }
 
+  const T = createTable({ P, ahead, world, site: v => { const x = v.x - at.x, z = v.z - at.z; return { x: x * co - z * si, y: v.y - at.y, z: x * si + z * co }; }, F, S, H, prop, hide, cue, noCue, glow: k => { ringGlow = k; }, buzz, burst, crowd, cam, w, ui, t, you, me, out, wrap, at, look, part: env.part, pack: () => (typeof pack === 'function' ? pack() : pack) });
+  world.yaw = at.yaw; const seatFood = (seat, kind, k) => { const g = seat.room === 'garden'; (g && garden?.food || inn?.food)?.(g ? seat : seat.id, kind, k); };
+  const M = createTablemates({ scene: w.scene, mat: () => look.toon({ kind: 'plain', color: '#ffffff', vertexColors: true }), plan, world, site: (x, z, yaw) => { const a = x - at.x, b = z - at.z; return [a * co - b * si, a * si + b * co, wrap(yaw - at.yaw)]; }, spotOf: s => crowd?.around?.(s) || { a: 0.52, f: -0.1, side: 1, p: 0, tight: false, f0: 0.15 }, pull: (id, m) => !!(inn?.pull?.(id, m) || garden?.pull?.(id, m)), morsel: id => inn?.morsel?.(id) || null,
+    plate: s => { const f = s.far ?? 0.47; return [s.x + sin(s.yaw) * f, s.y + (s.top ?? plan.TABLE_H) + 0.02, s.z + cos(s.yaw) * f]; }, seats: () => [...(inn?.seats || plan.SEATS), ...(garden?.seats || [])], food: seatFood, hold: (id, on) => crowd?.hold?.(id, on), leaves: (...a) => !!crowd?.leaves?.(...a), folk: () => crowd?.folk?.() || [] });
+  const eyes = cam && createSeatLens({ cam, aspect: () => w.camera.aspect, folk: () => (crowd?.folk?.() || []).map(o => { const q = world(o.x, o.y, o.z, {}); return { x: q.x, y: q.y, z: q.z, h: o.h, r: o.r }; }) }); // your head and your plate in the picture
+  const tray = c => { const id = String(c.table).split('.')[0], a = trayOf(id, plan.TABLES, plan.KINDS) || trayOf(id, OUT_TABLES, plan.KINDS), q = a && world(a[0], 0, a[1], {}); return q && [q.x, q.z]; }; // the oil and the salt
+  const stands = c => { const b = crowd?.chair?.(c.id) && crowd.way?.stand?.(crowd.chair(c.id)); if (!b) return null; const q = world(b[0], 0, b[1], {}); return [q.x, q.z]; };
   const DO = {
     // ---------------------------------------------------------- a chair, and what comes to the table
-    sit: {
-      exit: 'up', art: 'bowl', view: { dist: 3.4 },
-      go(a, s) { const c = s.seat; crowd?.hold?.(c.id, true); S.play('chair', s); a.meal = null; a.wait = 1.1; if (c.table && !c.sofa) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; } side(c.yaw + (a.dish ? 2.35 : 2.7), 0.3); },
+    sit: { // how you sit down, eat and stand up again is in table_me.js: here only what the taps do
+      exit: 'up', art: 'bowl', get view() { return eyes?.view || { dist: 3.4 }; }, body: (c, dt) => M.me.body(c, dt),
+      go(a, s) { const c = s.seat; crowd?.hold?.(c.id, true); a.meal = null; a.wait = 1.1; M.me.start(c, { x: site.x, z: site.z, yaw: wrap(me.yaw - at.yaw) }); if (c.table && !c.sofa) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; } if (a.dish && eyes) { const q = world(c.x, c.y, c.z, {}); w.seated = { x: q.x, y: q.y, z: q.z, px: q.x + sin(c.yaw + at.yaw) * (c.far ?? 0.47), pz: q.z + cos(c.yaw + at.yaw) * (c.far ?? 0.47) }; /* no animal before you: seat_clear.js */ eyes.start({ x: q.x, y: q.y, z: q.z, yaw: wrap(c.yaw + at.yaw), h: c.h ?? plan.SEAT_H, top: c.top ?? plan.TABLE_H, far: c.far ?? 0.47, server: stands(c), tray: tray(c) }); } else side(c.yaw + 2.7, 0.3); },
       serve(a) { // somebody brings it; nobody there, or too slow: it is simply there
-        const id = a.s.seat.id, there = () => { if (A !== a || a.meal || a.out) return; a.meal = newMeal(a.dish); a.meal.t = -0.6; S.play('plate', a.s); once('eat', 'bowl'); plate(a, 1); }; a.late = 14;
+        const id = a.s.seat.id, there = () => { if (A !== a || a.meal || a.out || a.up) return; a.meal = newMeal(a.dish); a.meal.t = -0.6; S.play('plate', a.s); once('eat', 'bowl'); M.me.serve(a.dish, PLATE); plate(a, 1); }; a.late = 70;
         const q = crowd?.serve?.(id, a.dish); if (q?.then) q.then(there, () => (a.late = 0)); else a.late = 0.5; a.there = there;
       },
       tick(a, dt) {
-        const c = a.s.seat, m = a.meal; Object.assign(F, { x: c.x, y: c.y + (c.h ?? (c.sofa ? 0.44 : plan.SEAT_H)) - SIT, z: c.z, yaw: c.yaw, anim: 'sit', l: null, r: null, nod: 0, lean: 0, knee: 0 });
-        if (hypot(H.x, H.z) > 0.6 && a.t > 0.8) { a.stick = (a.stick || 0) + dt; if (a.stick > 0.22) return leave(); } else a.stick = 0; // walk away, and you stand up
-        if (!a.dish) return; if (a.wait > 0) { if ((a.wait -= dt) <= 0) DO.sit.serve(a); return; } if (!m) { if (a.late > 0 && (a.late -= dt) <= 0) a.there(); left(0.17, 0.75, 0.3, 0.8); right(-0.17, 0.75, 0.3, 0.8); return; }
-        m.t += dt; const u = m.t - m.last, full = m.left > 0; left(0.17, 0.76, 0.3); F.lean = 0.12;
-        if (full || u < 0.9) { inHand('sticks', 'r', 1.15, 0, -0.5); const k = u < 0.2 ? ease(u / 0.2) : u < 0.34 ? 1 : 1 - ease((u - 0.34) / 0.2), b = 0.012 * cos(m.t / BEAT * PI * 2); right(mix(-0.1, -0.055, k), mix(0.83 + b, 0.95, k), mix(0.4, 0.2, k)); F.nod = 0.16 + 0.1 * k; F.face = u < 0.7 ? 'happy' : undefined; } else { hide('sticks'); right(-0.17, 0.76, 0.3); F.face = u < 3 ? 'happy' : undefined; }
-        if (full) { const f = ((m.t / BEAT) % 1 + 1) % 1; if (m.t > 0) plateAt(a, O3 => cue(O3[0], O3[1] + 0.1, O3[2], 0.17, 1 - f)); const n = H.tap ? bite(m) : 0; if (n) { S.play(m.kind === 'soup' || m.kind === 'noodles' ? 'slurp' : 'bite', a.s); buzz(8); if (n > 1) { ringGlow = 1; plateAt(a, q => burst('glow', q[0], q[1] + 0.1, q[2], { scale: 0.3 })); } plate(a, m.left / PLATE); if (m.left <= 0) { noCue(); a.fin = 1.4; } } }
-        else if (a.fin > 0 && (a.fin -= dt) <= 0) { word('yum', null, 'heart'); S.play('yum', a.s); hearts(c.x, c.y + 1.5, c.z); if (m.good >= 3) burst('petals', c.x, c.y + 1.7, c.z, { n: 12 }); a.clear = 3; }
+        const D = M.me, m = a.meal, c = a.s.seat, was = D.state; if (hypot(H.x, H.z) > 0.6 && a.t > 0.8) { a.stick = (a.stick || 0) + dt; if (a.stick > 0.22) DO.sit.leave(a, true); } else a.stick = 0; // walk away, and you stand up
+        if (!m || m.left <= 0 && !(a.fin > 0)) M.idle(D); D.step(dt, M.who(D)); Object.assign(F, { x: D.root.x, y: D.root.y, z: D.root.z, yaw: D.root.yaw, anim: D.low > 0.5 ? 'sit' : 'idle', l: null, r: null, face: D.face }); spot_.x = D.root.x; spot_.z = D.root.z; spot_.sits = D.state === 'sits'; crowd?.sat?.(spot_); eyes?.update(dt);
+        if (!a.creak && (D.seat && D.w > 0.9 && a.t > 0.5)) { a.creak = 1; S.play('chair', a.s); } if (D.state === 'done') { if (was !== 'done') { p.yaw = wrap(D.root.yaw + at.yaw); out(); } return; } if (a.up || D.state !== 'sits') return;
+        if (!a.dish) return; if (a.wait > 0) { if ((a.wait -= dt) <= 0) DO.sit.serve(a); return; } if (!m) { if (a.late > 0 && (a.late -= dt) <= 0) { a.there(); crowd?.callOff?.(a.s.seat.id, true); } return; }
+        m.t += dt; const full = m.left > 0;
+        if (full) { const f = ((m.t / BEAT) % 1 + 1) % 1; if (m.t > 0) plateAt(a, O3 => cue(O3[0], O3[1] + 0.1, O3[2], 0.17, 1 - f)); const n = H.tap ? bite(m) : 0; if (n) { D.bite(m.left); S.play(m.kind === 'soup' || m.kind === 'noodles' ? 'slurp' : 'bite', a.s); buzz(8); if (n > 1) { ringGlow = 1; plateAt(a, q => burst('glow', q[0], q[1] + 0.1, q[2], { scale: 0.3 })); } plate(a, m.left / PLATE); if (m.left <= 0) { noCue(); a.fin = 2.4; } } else if (m.t - m.last > 4 && m.t > 4) M.idle(D); }
+        else if (a.fin > 0) { if (a.fin > 1.4 && !D.doing) D.act('wipe'); if ((a.fin -= dt) <= 0) { word('yum', null, 'heart'); S.play('yum', a.s); hearts(c.x, c.y + 1.5, c.z); if (m.good >= 3) burst('petals', c.x, c.y + 1.7, c.z, { n: 12 }); a.clear = 3; } }
         else if (a.clear > 0 && (a.clear -= dt) <= 0) plate(a, 0, true);
       },
-      end(a) { crowd?.hold?.(a.s.seat.id, false); if (a.meal) plate(a, 0, true); S.play('chair', a.s); },
+      leave(a, fast) { if (!a.up) { a.up = true; noCue(); near = null; S.play('chair', a.s); if (a.meal) plate(a, 0, true); M.me.leave(fast); } return false; }, // first stand up
+      end(a) { w.seated = null; eyes?.stop(); crowd?.sat?.(null); crowd?.hold?.(a.s.seat.id, false); if (a.meal) plate(a, 0, true); M.me.stop(); },
     },
     // ---------------------------------------------------------- up and down
     tramp: {
@@ -243,24 +238,7 @@ export function createRestoPlay(env) {
       },
     },
     // ---------------------------------------------------------- balls
-    pong: {
-      art: 'bat', view: { dist: 4.4 },
-      go(a) { a.g = newPong(); a.x = 0; a.to = 0; a.from = 0; a.sw = 9; a.sb = 9; a.bx = 0; const [x, z] = ahead(P.pingpong.at, 1.95); crowd?.rival?.(true, { x, y: 0, z, yaw: wrap(P.pingpong.at[2] + PI) }); once('hit', 'bat'); side(P.pingpong.at[2] + 0.16, 0.5); },
-      tick(a, dt) {
-        const g = a.g, q = P.pingpong.at, was = g.u, ph = g.phase, e = a.k >= 1 && !a.out ? stepPong(g, dt, H.tap) : null, aim = () => { a.from = a.to; a.to = (R() - 0.5) * 1.05; }; a.sw += dt; a.sb += dt;
-        if (H.tap && a.k >= 1 && g.phase !== 'end' && a.sw > 0.3) a.sw = 0;
-        if (e === 'serve' || e === 'back') { aim(); a.sb = 0; crowd?.swing?.(); S.play('pong', a.s, { pitch: 0.92 }); } else if (e === 'hit' || e === 'smash') { aim(); S.play('pong', a.s, { pitch: e === 'smash' ? 1.12 : 1, vol: e === 'smash' ? 1.2 : 0.9 }); buzz(e === 'smash' ? 16 : 9); if (e === 'smash') ringGlow = 1; }
-        else if (e) { if (e === 'point' || e === 'won') { S.play('good', a.s, { n: g.a }); F.face = 'happy'; } else if (e !== 'air') S.play('soft', a.s); if (e === 'won' || e === 'over') { a.fin = 2.2; word(e === 'won' ? 'won' : 'lost', { a: g.a, b: g.b }, e === 'won' ? 'heart' : 'bat'); if (e === 'won') { const [x, z] = ahead(q, -1.9); burst('petals', x, 2, z, { n: 20 }); S.play('yum', a.s); } } else if (e !== 'air') word('score', { a: g.a, b: g.b }, 'bat'); }
-        if (g.phase === ph && was < 0.6 && g.u >= 0.6 && ph !== 'wait' && ph !== 'end') S.play('tock', a.s); if (e === 'serve' || e === 'back') F.face = undefined;
-        const come = g.phase === 'here', u = clamp(g.u, 0, 1.25), fly = g.phase === 'here' || g.phase === 'there', B = prop('pong'), f0 = come ? 1.62 : -1.62, f = f0 * (1 - 2 * u), sx = mix(a.from, a.to, u); // f: along the table, sx: across
-        B.visible = fly && a.k > 0.5; if (fly) { const v = u < 0.6 ? u / 0.6 : (u - 0.6) / 0.4, y = u < 0.6 ? mix(1, 0.785, v) + (g.fast ? 0.2 : 0.5) * v * (1 - v) : 0.785 + 0.42 * v - 0.2 * v * v, [x, z] = ahead(q, f, sx); world(x, y, z, B.position); if (come) cue(x, y, z, 0.13, (g.T - g.t) / 0.8, g.t > 0.12 ? 1 : 0); else noCue(); } else noCue();
-        const goal = come ? mix(a.from, a.to, 1) : a.x * 0.5; a.x += (goal * 0.9 + 0.22 - a.x) * min(1, dt * 7); a.bx += ((come ? a.bx * 0.4 : a.to) - a.bx) * min(1, dt * 7); [F.x, F.z] = ahead(q, -1.98, a.x); F.y = 0; F.yaw = q[2]; F.anim = g.phase === 'end' ? (g.a > g.b ? 'cheer' : 'wave') : null; F.lean = 0.14; F.knee = 0;
-        const s = a.sw < 0.32 ? sin(a.sw / 0.32 * PI) : 0; if (g.phase !== 'end') { right(-0.26 + 0.34 * s, 0.98 + 0.16 * s, 0.3 + 0.16 * s); left(0.24, 0.98, 0.22, 0.8); } else F.l = F.r = null; inHand('bat', 'r', 0.3 - s * 0.5, 0, -0.7);
-        const o = prop('bat2'); o.visible = !crowd?.rival && a.k > 0.5; const [x, z] = ahead(q, 1.72 - (a.sb < 0.3 ? 0.2 * sin(a.sb / 0.3 * PI) : 0), a.bx); world(x, 0.96 + 0.015 * sin(a.t * 3), z, o.position); o.rotation.set(0, q[2] + at.yaw + PI, 0.5);
-        if (a.fin > 0 && (a.fin -= dt) <= 0) out();
-      },
-      end() { crowd?.rival?.(false); },
-    },
+    pong: T.act,
     hoop: {
       art: 'ball', view: { dist: 5.6 },
       go(a) { a.st = 'hold'; a.pw = 0; a.row = 0; a.b = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0 }; a.u = 0; once('aim', 'ball'); side(P.basket.at[2] + PI + 0.42, 0.08); },
@@ -302,7 +280,7 @@ export function createRestoPlay(env) {
   }
   const plateAt = (a, f) => { const c = a.s.seat; O2[0] = c.x + sin(c.yaw) * 0.47; O2[1] = c.y + (c.top ?? plan.TABLE_H) + 0.02; O2[2] = c.z + cos(c.yaw) * 0.47; return f(O2); }, O2 = [0, 0, 0];
   function plate(a, k, gone = false) { // how much is left; whoever draws the food in this room, or a plate of my own
-    const seat = a.s.seat, out = seat.room === 'garden', f = out && garden?.food || inn?.food; if (f) return f(out ? seat : seat.id, gone ? null : a.meal.kind, k);
+    const seat = a.s.seat, out = seat.room === 'garden', f = out && garden?.food || inn?.food; if (gone ? crowd?.fetch?.(seat.id) : crowd?.left?.(seat.id, k)) return; /* the server takes it with what is still on it */ if (gone && a.gone) return; if (gone) a.gone = true; if (f) return f(out ? seat : seat.id, gone ? null : a.meal.kind, k);
     const m = prop('dish'); m.visible = !gone; if (gone) return; plateAt(a, q => world(q[0], q[1], q[2], m.position)); m.scale.set(1, max(0.35, k), 1);
   }
   function gift() { // hearts for who walks with you; a dumpling when the world has one for this place (only what the server knows already)
@@ -315,18 +293,19 @@ export function createRestoPlay(env) {
     here(); let b = null, bd = 9; const free = p.ground && !(p.dead > 0) && !p.swim && hypot(p.vx, p.vz) < 7; if (!free) return null;
     if (site.x < plan.SITE.x0 - 4 || site.x > plan.SITE.x1 + 4 || site.z < plan.SITE.z0 - 4 || site.z > plan.SITE.z1 + 4) return null; const room = plan.inRoom(site.x, site.z);
     for (const s of spots) {
+      if (s.kind === 'pong' && !T.free(s)) continue;
       let d; if (s.pond) { const q = s.pond; if (room) continue; d = hypot(max(q[0] - site.x, 0, site.x - q[2]), max(q[1] - site.z, 0, site.z - q[3])); world(clamp(site.x, q[0], q[2]), 0, clamp(site.z, q[1], q[3]), s); }
       else { d = hypot(s.sx - site.x, s.sz - site.z); if (abs(s.sy - site.y) > 1.3 || s.seat && (s.seat.room === 'garden' ? !!room : !room) && d > 0.6) continue; }
-      if (d > s.r || d - s.plus >= bd || s.seat && crowd?.taken?.(s.seat.id)) continue; b = s; bd = d - s.plus; b.d = max(0.1, bd);
+      if (d > s.r + (s === near && s.seat ? 0.35 : 0) /* once offered it does not go from under your thumb */ || d - s.plus >= bd || s.seat && (crowd?.taken?.(s.seat.id) || M.taken(s.seat.id))) continue; b = s; bd = d - s.plus; b.d = max(0.1, bd);
     }
     return b;
   }
 
   const api = {
-    get near() { return near; }, get busy() { return A ? A.kind : ''; }, get view() { return A ? DO[A.kind].view || null : null; }, spots, sound: S, get state() { return A; },
+    get near() { return near; }, get busy() { return A ? A.kind : ''; }, get word() { return A?.kind === 'sit' ? sayOf(A.s.seat.id, A.up ? 'up' : A.meal?.kind, A.meal?.left) : ''; } /* what friends hear */, mates: M, get seen() { return eyes?.on ? eyes : null; }, get view() { return A ? DO[A.kind].view || null : null; }, spots, sound: S, get state() { return A; }, table: T,
     hands(r) { if (pend) land(); const j = !!r.jump; if (j && !H.held) H.tap = true; if (!j && H.hold) H.up = true; H.hold = j && !(H.held && !H.hold); H.held = j; H.x = r.x; H.z = r.z; },
     update(dt, n = night) {
-      night = n; here(); S.update?.(dt, site, plan.inRoom(site.x, site.z), night, cam ? cam.yaw - at.yaw : 0); ringGlow = max(0, ringGlow - dt * 3.5);
+      night = n; here(); T.listen(dt); M.update(); S.update?.(dt, site, plan.inRoom(site.x, site.z), night, cam ? cam.yaw - at.yaw : 0); ringGlow = max(0, ringGlow - dt * 3.5);
       if (loose) { const q = loose; stepSwing(q, dt, q.L); q.w *= 1 - dt * 0.5; if (A?.kind === 'swing' && A.s.i === q.i || abs(q.a) + abs(q.w) < 0.02) { if (A?.kind !== 'swing') hang(q.i, 0); loose = null; } else hang(q.i, q.a); }
       if (A && hypot(p.x - A.s.x, p.z - A.s.z) > 9) done(); // carried off to somewhere else
       if (!A) { if ((lookT -= dt) < 0) { lookT = 0.12; near = seek(); } return; }
@@ -336,10 +315,10 @@ export function createRestoPlay(env) {
     },
     pose(o, x) { // between where your runner stands and where you play
       if (!A) return false; const k = F.k, y = F.yaw + at.yaw; world(F.x, F.y, F.z, O); const hop = A.kind === 'tramp' || A.kind === 'swing' ? 0.35 * sin(k * PI) : 0; o.x = mix(o.x, O.x, k); o.y = mix(o.y, O.y, k) + (k < 1 ? hop : 0); o.z = mix(o.z, O.z, k); o.yaw = wrap(o.yaw + wrap(y - o.yaw) * k); o.vx = o.vz = o.vy = 0; o.moving = false;
-      x.x = o.x; x.y = o.y; x.z = o.z; x.yaw = o.yaw; x.anim = k > 0.3 ? F.anim : null; x.face = F.face; x.bend = bend; const m = you.motion; if (m && !m.bent) { const f = m.update; m.update = (q, dt, tt, e) => { f(q, dt, tt, e); e?.bend?.(you.bones); }; m.bent = true; } return true; // bend: after the clip, before the clothes swing
+      x.x = o.x; x.y = o.y; x.z = o.z; x.yaw = o.yaw; x.anim = k > 0.3 ? F.anim : null; x.face = F.face; x.bend = bend; x.body = DO[A.kind].body || null; const m = you.motion; if (m && !m.bent) { const f = m.update; m.update = (q, dt, tt, e) => { f(q, dt, tt, e); e?.bend?.(you.bones); }; m.bent = true; } return true; // bend: after the clip, before the clothes swing
     },
     use() { if (A) leave(); else near?.use(); }, stop() { pend = null; if (A) done(); }, again: build, tap() { H.tap = true; },
-    dispose() { api.stop(); S.dispose?.(); for (const k in made) made[k].removeFromParent(); rings.removeFromParent(); for (const o of own) o.dispose(); },
+    dispose() { w.seated = null; api.stop(); T.dispose(); M.dispose(); S.dispose?.(); for (const k in made) made[k].removeFromParent(); rings.removeFromParent(); for (const o of own) o.dispose(); },
   };
   return api;
 }

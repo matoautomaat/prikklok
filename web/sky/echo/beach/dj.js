@@ -46,7 +46,7 @@ export function createDJ({ X, get = bytes }) {
     const { ctx } = A, T = ctx.currentTime + .03; src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = TRACK.pad; src.loopEnd = TRACK.pad + TRACK.length; G = { ctx, low: ctx.createBiquadFilter(), amp: ctx.createGain(), pan: ctx.createStereoPanner(), wet: ctx.createGain() };
     G.low.type = 'lowpass'; G.low.Q.value = .4; G.amp.gain.value = 0; G.wet.gain.value = .05; src.connect(G.low); G.low.connect(G.amp); G.amp.connect(G.pan); G.pan.connect(A.mus); G.pan.connect(G.wet); G.wet.connect(A.musWet); t0 = T; off0 = place(T, .03) - TRACK.pad; src.start(T, off0 + TRACK.pad); vol = 0;
   }
-  function hold(v, fighting) { if (v === held) return; held = v; if (!X.audio) return; X.audio.quiet = v; if (!fighting) X.audio.music?.(v ? 'off' : 'walk'); } // the music of the land waits as long as something plays here
+  function hold(v, fighting) { if (v === held) return; held = v; X.audio?.hush?.(v, 'dj', !!fighting); } // the music of the land waits as long as something plays here
   const api = {
     root, get pick() { return pick; }, get ready() { return !!buf; }, get level() { return vol; }, get rock() { return rock; }, get playing() { return !!src; }, get source() { return src; }, clock, hold, get far() { return far; },
     get label() { return SAY[pick].button[zh]; }, get name() { return SAY[pick].now[zh]; },

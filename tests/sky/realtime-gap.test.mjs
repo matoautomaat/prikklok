@@ -7,7 +7,7 @@ const F = level => ({ stats: { level } }), R = await load(), run = (h, w) => R.m
 
 test('the rule: weaker is easier and stronger is harder, on both sides and without a step back', () => {
   for (const l of [1, 10, 20, 37, 60]) for (let w = 1; w < 60; w++) { const a = mine(F(l), { level: w }), b = mine(F(l), { level: w + 1 }), even = q => 1 + GAP.even.more * Math.max(0, Math.min(GAP.even.to, q) - GAP.even.from); assert.ok(a.k / even(w) >= b.k / even(w + 1) - 1e-9, l + ' ' + w); assert.ok(theirs(F(l), { level: w }) <= theirs(F(l), { level: w + 1 })); }
-  assert.equal(mine(F(37), { level: 25 }).least, 1); assert.equal(mine(F(37), { level: 29 }).least, .5); assert.equal(mine(F(37), { level: 30 }).least, 0); assert.ok(theirs(F(37), { level: 4 }) < .05);
+  assert.equal(mine(F(37), { level: 25 }).least, .34); assert.equal(mine(F(37), { level: 29 }).least, .25); assert.equal(mine(F(37), { level: 30 }).least, 0); assert.ok(theirs(F(37), { level: 4 }) < .05);
 });
 test('a giant at its own level is what it was; with the gap it gets easier or harder, never one blow', () => {
   const at = l => mine(F(l), { level: 20, boss: 'nian' }); assert.deepEqual(at(20), { k: 1, least: 0, most: Infinity }); assert.equal(theirs(F(20), { level: 20, boss: 'nian' }), 1);
@@ -22,13 +22,14 @@ test('who stands before a hidden princess, and an old one: quick when far below 
   const { LIST, foeOf } = await import('../../web/sky/echo/rules/tale_foes.js'), all = Object.values(LIST); assert.ok(all.length >= 9 && all.every(w => w.tale === true));
   for (const w of all) assert.equal(foeOf({ [w.place.tale]: w.place.step }, w.id)?.tale, true, w.id + ' says so on the ticket too');
   for (const far of [12, 20, 40]) for (const own of [{ elder: true }, { tale: true }]) for (const [species, level] of [['bambas', 11], ['zegella', 20], ['trommo', 14]]) { const q = R.one(level + far, level, species, 7, { ...own }); assert.ok(q.hits >= 4 && q.hits <= 6, `${JSON.stringify(own)} ${species} ${far}: ${q.hits}`); }
-  assert.equal(R.one(32, 20, 'zegella', 7).hits, 1, 'an ordinary one does fall');
+  for (const [mineAt, at] of [[32, 20], [60, 4], [30, 21]]) { const n = R.one(mineAt, at, 'zegella', 7).hits; assert.ok(n >= 2 && n <= 4, 'an ordinary one falls sooner, never in one: ' + n); }
+  for (const at of [1, 10, 25]) { assert.equal(mine(F(40), { level: at }).most, GAP.never); assert.equal(mine(F(40), { level: at }, 37).most, 1, 'an ultimate may'); } // NEVER ONE, the owner 27-12-2026
   for (const own of [{ elder: true }, { tale: true }]) for (const g of [0, 4, 7]) assert.deepEqual(mine(F(30), { level: 30 - g, ...own }), mine(F(30), { level: 30 - g }), 'near your level nothing is different');
 });
 
 // WALL (the owner, 26-12-2026): "I'm level 10. It shouldn't make sense that I can even defeat a level 38 battle on my own."
 test('far above you nothing helps: your blows are scratches, every blow of its takes a fixed share of your life', () => {
-  for (const boss of [undefined, 'nian']) for (const l of [7, 10, 20, 40]) { const e = up => ({ level: l + up, boss }); assert.ok(mine(F(l), e(10)).k < .15 && mine(F(l), e(14)).k <= .03 && mine(F(l), e(28)).k <= .03); assert.equal(leastBy(F(l), e(14)), 1); assert.ok(leastBy(F(l), e(10)) >= .5); assert.equal(leastBy(F(l), e(5)), 0); assert.equal(leastBy(F(l), e(-3)), 0); }
+  for (const boss of [undefined, 'nian']) for (const l of [7, 10, 20, 40]) { const e = up => ({ level: l + up, boss }); assert.ok(mine(F(l), e(10)).k < .15 && mine(F(l), e(14)).k <= .03 && mine(F(l), e(28)).k <= .03); assert.ok(leastBy(F(l), e(14)) >= .45 && leastBy(F(l), e(30)) < GAP.never); assert.ok(leastBy(F(l), e(10)) >= .35); assert.equal(leastBy(F(l), e(5)), 0); assert.equal(leastBy(F(l), e(-3)), 0); }
   assert.equal(leastBy(F(1), { level: 6 }), 0, 'somebody new is not struck down by the next field');
 });
 test('level 10 with everything of level 37 on him never beats a level 24 or 38 alone, and still beats his own level', async () => {

@@ -10,7 +10,7 @@
 // For the picture (world.js): a solid with look 'none' is the body of a model in C.decor: draw nothing for it.
 // For the rules (echo/rules/homes.js): homes, finds, stones, wonders and spots as plain data; node tests/sky/isles.test.mjs --write makes that file.
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
-import { createKit } from '../kit.js';
+import { createKit, lay } from '../kit.js';
 import { AT, SITE, HOUSE, FLOOR, CEIL } from './resto_plan.js';
 import { RIDGE } from './resto_front.js';
 import { GROUND } from './resto_yard.js';
@@ -295,7 +295,7 @@ export function makeCourse({ level = 2 } = {}) {
   // Made after everything above, in the free sky beside the edges. What they ask and give stands in echo/rules/trials.js; echo/trials.js plays them.
   C.trials = [];
   { const rule = (kind, area) => TRIALS.find(q => q.id === `${kind}_${area}`), CELL = 1.7;
-    const deck = (x, z, y, turned, l = 2.5) => K.box(x, y + 0.07, z, turned ? 2 : l, turned ? l : 2, { look: 'deck', h: 0.35, yaw: turned ? PI / 2 : 0 }); // over the seam between two islands
+    const deck = (x, z, y, turned, l = 2.5) => { const s = K.box(x, y + 0.07, z, turned ? 2 : l, turned ? l : 2, { look: 'deck', h: 0.35, yaw: turned ? PI / 2 : 0 }); s.lhx = l; s.lhz = 2; }; /* lhx, lhz: before it is turned, that is how it is drawn */ // over the seam between two islands
     // (x, z): the middle; the outer row of the drawing is a low rim of half a square. dx, dz: the deck that ties it to its zone
     const board = (key, x, y, z, dx, dz, turned, l) => {
       area = key; const q = rule('push', key), w = q.rows[0].length, h = q.rows.length, a = (w - 1) * CELL / 2, b = (h - 1) * CELL / 2, r = 2.6;
@@ -374,6 +374,14 @@ export function makeCourse({ level = 2 } = {}) {
     function wetSpots(l, every, r) { const out = []; let left = 0, n = 0; for (let k = 0; k + 1 < l.length; k++) { const dx = l[k + 1][0] - l[k][0], dz = l[k + 1][1] - l[k][1], d = Math.sqrt(dx * dx + dz * dz); for (; left < d; left += every, n++) out.push([l[k][0] + dx * left / d - l[0][0], l[k][1] + dz * left / d - l[0][1], r * (n % 3 ? 0.85 : 1.1)]); left -= d; } return out; }
     rock('rock_b', -13.1, 37.9, 0.7, 0.6, -0.45); rock('rock_c', -13.2, 41.3, 0.8, 2, -0.45); rock('rock_c', -25, 39.4, 0.9, 1); rock('rock_a', -23.9, 44.2, 0.55, 2.2);
     grow('reeds', [[-14.9, 38.6, 0.9], [-17.9, 44.6, 0.8], [-24.4, 42.6, 0.9], [-23.7, 37.3, 0.7]]); grow('bush', [[-23.4, 35.4, 0.7], [-14.6, 44.6, 0.6]]); }
+
+  // ========================================================== things to discover (docs/echo-isles/DISCOVER.md)
+  // Only added, nothing moved. The home isles are full, so the large ones stand on small isles of their own, in the open sky beside the edge: you see them from the road, and a step or two brings you there.
+  { area = 'grove'; isle(-2.6, [[-100, 5.6, 8.4]], [], { h: 6 }); put('lily', -89.2, -2.4, 10.4); lay(K, C, 'tree', { id: 'is_tree', x: -100, y: -2.6, z: 5.6, yaw: 1.3, size: .95, level: 6 });
+    area = 'falls'; isle(4.4, [[-38.4, -97.4, 9.8]], [], { h: 7 }); put('raft', -31.5, 4.9, -86.6); lay(K, C, 'wreck', { id: 'is_ship', x: -38.4, y: 4.4, z: -97.4, yaw: .9, size: .9, level: 9 });
+    area = 'ember'; isle(3, [[56.6, 61.4, 6.6]], [], { h: 5 }); lay(K, C, 'spring', { id: 'is_spring', x: 56.6, y: 3, z: 61.4, yaw: 2.9, hue: 'sand' });
+    area = 'meadow'; isle(-.4, [[34.4, 71, 12]], [], { h: 8 }); put('slab_l', 20.4, .2, 70); lay(K, C, 'cave', { id: 'is_cave', x: 34.4, y: -.4, z: 71, yaw: -1.2, size: .95, level: 3 });
+    lay(K, C, 'nest', { id: 'is_nest', x: .5, y: top(.5, 44.6), z: 44.6, yaw: 3.0 }); lay(K, C, 'bench', { id: 'is_bench', x: 46.4, y: 22.5, z: -88.4, yaw: .5 }); lay(K, C, 'harp', { id: 'is_harp', x: -2.6, y: 10.8, z: -91.6, yaw: .3, size: .8 }); }
 
   // ---------------------------------------------------------- close the world
   C.areas = AREAS.map(([key, mood]) => { const l = discs.filter(d => d[0] === key), r = Math.max(...l.map(d => d[3])), [, x, z] = l.find(d => d[3] === r); return { key, x, z, r: Math.max(...l.map(d => Math.hypot(d[1] - x, d[2] - z) + d[3])), y: top(x, z), mood, name: 'area_' + key }; });

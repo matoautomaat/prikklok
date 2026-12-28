@@ -29,9 +29,9 @@ const heavyIds = id => [...new Set(KITS[id].strings.flatMap(s => s.steps).filter
 const lightIds = id => [...new Set(KITS[id].strings.flatMap(s => s.steps).filter(s => !s.heavy).map(s => s.id))];
 const JUMP = new Set(['over', 'leap', 'pounce', 'plunge', 'swoop', 'final', 'quake', 'hops', 'throat', 'thump']);
 
-test('every light blow of the 20 kinds: begins at once, large by half of it, then still until it goes', () => {
+test('every light blow of the 21 kinds: begins at once, large by half of it, then still until it goes', () => {
   for (const kind of KINDS) { const B = beasts.make(kind, 1);
-    for (const id of lightIds(kind)) { const c = poseOf(B, { cue: { id, light: true, t: 0, duration: .45 } }); assert.ok(c, `${kind} ${id}`);
+    for (const id of lightIds(kind)) { const e = { cue: { id, light: true, t: 0, duration: .45 } }, c = poseOf(B, e) || clipOf(B, e); /* the Mooguard has clips of its own */ assert.ok(c, `${kind} ${id}`);
       const rest = apart(at(c, .2), zero), top = apart(at(c, .62), zero), hold = apart(at(c, .62), at(c, .78));
       assert.ok(rest > .5, `${kind} ${id} starts late: ${rest.toFixed(2)}`); assert.ok(top > 1, `${kind} ${id} is small: ${top.toFixed(2)}`);
       if (!JUMP.has(id)) assert.ok(hold < .35 * top, `${kind} ${id} does not hold: ${hold.toFixed(2)} of ${top.toFixed(2)}`); }

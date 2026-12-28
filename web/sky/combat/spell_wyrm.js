@@ -66,6 +66,8 @@ export function createWyrm(kit) {
     // It hangs at `at` and its body lies behind it in the clouds; back: the way it came from (flat)
     begin(at, back) { D.at.copy(at); D.age = 0; D.wave = 1; own.floor_.value = -1e5; gone = 0; way.length = 0; side.crossVectors(Y, back).normalize(); for (let s = 0; s <= D.long * 1.05; s += .5) way.push(V().copy(at).addScaledVector(back, s * .55).addScaledVector(side, 6.5 * sin(s * .17) * min(1, s / 9)).addScaledVector(Y, 2.2 * sin(s * .23 + .4) + s * .12 - .85)); },
     go(to, k) { D.at.lerp(to, k); },
+    // For a film that is only a function of time (finale_wyrm.js): path(d, out): where its body lies, d metres behind its head; age: its own clock; floor: the ground it goes into. Then step(0).
+    lay(path, look, age, floor = -1e5) { path(0, D.at); D.look.copy(look); D.age = age; own.floor_.value = D.floor = floor; const n = Math.ceil(D.long * 1.05 / .5); while (way.length < n) way.push(V()); way.length = n; for (let i = 0; i < n; i++) path(i * .5, way[i]); },
     // THE RAM. aim(): from where it hangs now. fall(u, hit): u 0..1 along a bow that ends steep, faster and faster, its nose on `hit` (which may still move) at 1.
     // sink(dt): its head is under, the rest of it follows through the same hole; true: all of it is in. flee(dt): called off in the air, so up and away; true: out of sight.
     aim() { p0.copy(D.at); gone = 0; },

@@ -24,6 +24,7 @@ export function contains(s, p) {
   }
   if (d2 > s.range * s.range) return false;
   if (s.gap && d2 > 1 && Math.abs(offGap(s.gap, Math.atan2(x, z))) <= s.gap.angle / 2) return false; // GIANT: krakel's dry curve, the free slices of a great blow
+  if (s.kind === 'cone' && s.inner && d2 < s.inner * s.inner) return false; // MOOGUARD: under the pole
   if (s.kind === 'cone' && d2 > 0) return Math.abs(turn(Math.atan2(x, z) - s.yaw)) <= s.angle / 2;
   return s.kind !== 'ring' || d2 >= s.inner * s.inner;
 }
@@ -50,6 +51,12 @@ export function trace(F, p, yaw, length, ground = p.y) {
     prev = q;
   }
   return prev;
+}
+
+// The ground under you, also in a jump: measured from your own height every step beside you is a step down, so a line on the ground ended where it began and the spell did not come.
+export function soil(F) {
+  const p = F.player; if (Number.isFinite(F.hero.land)) return F.hero.land; if (p.ground) return p.y;
+  const y = F.floor(p.x, p.z, p.y); return Number.isFinite(y) && Math.abs(p.y - y) < 6 ? y : p.y;
 }
 
 // A spell carried you in one step from `was` to where you are now: over the ground, never straight through it. A line under a hump of rock would leave you

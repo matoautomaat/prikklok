@@ -318,3 +318,23 @@ T('the skill tree on Postgres: two phones learn at the same moment, a request se
     assert.deepEqual((await go({ tree: {} })).hero.tree, {});
   }
 });
+
+T('the story form on Postgres: the level of Ashyoke comes from the open ticket of the friend who still needs the key (rules/story_form.js)', async () => {
+  const { makeCourse: peak } = await import('../../web/sky/places/peak.js'), engine = async () => (await import('../../supabase/functions/echo/sky/combat/profile_server.js')).serverEngine;
+  const core = createCore(makeDb(sql), undefined, engine), who = [[S.el, 22], [S.di, 24]], map = peak().seed; let now = Date.now(), n = 0;
+  const go = (staff, action, args) => core.run({ staff, action, args: { rid: 'story-pg-' + ++n, ...args }, now: now += 1000, roll: () => .5 });
+  await sql`delete from public.echo_players where staff_id in (${S.el}, ${S.di})`;
+  for (const [staff, level] of who) { await go(staff, 'start', { species: 'porsela' }); await go(staff, 'hero', { enter: true }); await sql`update public.echo_players set data = jsonb_set(data, '{hero,level}', ${sql.json(level)}) where staff_id = ${staff}`; }
+  const him = async staff => { await go(staff, 'lair', { id: 'ashyoke' }); return (await go(staff, 'hunt', { ready: true, land: 'peak', version: HUNT_VERSION, map, ids: ['ashyoke'] })).setup.animals[0].level; };
+  assert.equal(await him(S.di), 26, 'alone'); assert.equal(await him(S.el), 24); assert.equal(await him(S.di), 24, 'the lowest who needs the key');
+  await sql`update public.echo_players set data = jsonb_set(data, '{tales}', '{"snow":{"key":1}}'::jsonb) where staff_id = ${S.di}`; assert.equal(await him(S.di), 24, 'who only helps: at least his own level less eight, or that of the friend');
+  await sql`delete from public.echo_players where staff_id in (${S.el}, ${S.di})`;
+});
+
+T('the wishes in Chen\'s Garden on Postgres: twice at the same moment pays once, an old save knows nothing of them (rules/orders.js)', async () => {
+  const { makeUp } = await import('../sky/orders/make.mjs'), { DISHES } = await import('../../web/sky/echo/rules/cook.js'), { PAY, xpFor } = await import('../../web/sky/echo/rules/orders.js'), core = createCore(makeDb(sql), undefined, async () => (await import('../../supabase/functions/echo/sky/combat/profile_server.js')).serverEngine); let now = Date.now(), n = 0;
+  const go = (action, args) => core.run({ staff: S.el, action, args: { rid: 'orders-pg-' + ++n, ...args }, now, roll: () => .3 }), order = (what, more) => go('order', { do: what, ...more }); await sql`delete from public.echo_players where staff_id = ${S.el}`; await go('start', { species: 'porsela' }); await go('hero', { enter: true }); await sql`update public.echo_players set data = data - 'orders' where staff_id = ${S.el}`;
+  now += (await order('in')).wait; const q = (await order('ask')).fresh, dish = Object.keys(DISHES).find(k => DISHES[k].thing === q.thing), t = (await order('cook', { dish })).ticket, m = makeUp(dish, t.seed, t.level, 3); now += m.ms + 2000;
+  const all = await Promise.allSettled([1, 2, 3].map(() => order('bring', { id: q.id, ticket: t.id, log: m.log }))); assert.equal(all.filter(a => a.status === 'fulfilled').length, 1); assert.ok(all.every(a => a.status === 'fulfilled' || a.reason.code === 'gone')); const [{ data }] = await sql`select data from public.echo_players where staff_id = ${S.el}`; assert.equal(data.coins, PAY[3].coins); assert.equal(data.hero.xp, xpFor(1, 3)); assert.deepEqual(data.orders.open, []); assert.equal(data.orders.pan, null); assert.ok(JSON.stringify({ do: 'bring', log: m.log }).length < MAX_BODY);
+  await sql`delete from public.echo_players where staff_id = ${S.el}`;
+});

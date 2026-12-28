@@ -45,7 +45,7 @@ const RECIPES = {
 export const GIANT_SOUNDS = Object.keys(RECIPES), recipe = k => RECIPES[k]();
 export function giantSound(audio) {
   const store = new Map(), queue = [], out = new Set(), live = []; let home = null, bus = null;
-  const open = () => { const t = audio?.tap; if (!t?.ctx || !t.loud) return null; if (home !== t.ctx) { home = t.ctx; store.clear(); live.length = 0; bus = home.createGain(); bus.gain.value = .8; bus.connect(desk(t).small); /* HIT: one limiter for all */ } return t; };
+  const open = () => { const t = audio?.tap; if (!t?.ctx || !t.loud) return null; if (home !== t.ctx) { home = t.ctx; store.clear(); live.length = 0; bus = home.createGain(); bus.gain.value = .8; bus.connect(desk(t).giant); /* HIT: one limiter for all */ } return t; };
   function hold(k, d = null) { let b = store.get(k); if (b) return b; try { d ||= RECIPES[k](); b = home.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); store.set(k, b); } catch { return null; } return b; }
   return {
     update(F, kinds) { if (!F?.enemies.some(e => kinds[e.boss])) return; if (!open()) return; if (!store.size && !queue.length && !out.size) queue.push(...GIANT_SOUNDS); if (queue.length && !away.feed('giant', queue, out, { key: k => k, how: k => [k], has: k => store.has(k), put: (k, d) => home && hold(k, d) })) hold(queue.shift()); },

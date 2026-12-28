@@ -44,7 +44,7 @@ export const SOFT = 0.03; // so deep you sink into the fur
 export const SEAT = 0.1; // from where your legs turn down to what you sit on
 // Ways to sit where a leg on each side would be a split. In the axes of your hips; left leg, right leg: [thigh, shin]; up: your hips so far above what you sit on
 export const WAYS = {
-  side: { up: 0.1, turn: 1.08, l: [[0.1, -0.1, 1], [0.03, -1, 0.06]], r: [[0.04, -0.03, 1], [0.12, -1, -0.12]] },
+  side: { up: 0.1, turn: 1.08, l: [[0.1, -0.1, 1], [0.03, -1, 0.12]], r: [[0.04, -0.03, 1], [0.1, -1, 0.24]] },
   cross: { up: 0.1, turn: 0, l: [[0.78, -0.06, 0.62], [-0.93, -0.1, 0.3]], r: [[-0.78, -0.06, 0.62], [0.97, -0.1, -0.02]] },
   kneel: { up: 0.2, turn: 0, l: [[0.24, -0.3, 1], [-0.12, -0.12, -1]], r: [[-0.24, -0.3, 1], [0.12, -0.12, -1]] },
   edge: { up: 0.1, turn: 0, l: [[0.2, -0.24, 1], [0.03, -1, 0.1]], r: [[-0.2, -0.24, 1], [-0.03, -1, 0.02]] },

@@ -1,0 +1,14 @@
+// With your back against a solid house or the hedge round the land the lens climbs over your head. It went into the wall: in front of the ghost house of the fair you saw nothing but the black inside.
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { createCamera, inside } from '../../web/sky/camera.js'; import { moor } from '../../web/sky/places/wharf.js'; import { rimAt } from '../../web/sky/places/rim.js';
+const eye = () => ({ aspect: 844 / 390, near: 0.1, fov: 50, position: { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } }, lookAt() {}, updateProjectionMatrix() {}, getWorldDirection() {} });
+const look = (C, x, y, z, yaw, snap) => { const e = eye(), cam = createCamera(e), p = { x, y, z, vx: 0, vy: 0, vz: 0, yaw, ground: {} }; cam.yaw = yaw; cam.follow(p, 0.016, { C, snap: true }); if (!snap) for (let i = 0; i < 180; i++) { cam.yaw = yaw; cam.follow(p, 1 / 60, { C, still: true }); } return e.position; };
+test('the ghost house of the fair: the lens is never in the house', async () => {
+  const { makeCourse } = await import('../../web/sky/places/fair.js'), C = makeCourse({ level: 1 }); C.late?.(); moor(C); const H = C.solids.find(s => s.kind === 'box' && s.wall && Math.abs(s.cx - 36) < 0.1 && s.hx > 10); assert.ok(H);
+  for (const snap of [true, false]) for (let x = 28; x <= 44; x += 2) for (const d of [0.45, 0.8, 1.2, 1.7, 2.4, 4]) { const q = look(C, x, 0, H.cz + H.hz + d, 0, snap); assert.ok(!inside(H, q.x, q.y, q.z, 0.05), `${snap} x ${x}, ${d} m before it: lens ${[q.x, q.y, q.z].map(v => v.toFixed(2))}`); assert.ok(q.y < 6, 'not in the sky'); }
+});
+for (const land of ['castle', 'haunt', 'fair', 'bellwater', 'skerry']) test(`${land}: the lens is never in the hedge`, async () => {
+  const { makeCourse } = await import(`../../web/sky/places/${land}.js`), C = makeCourse({ level: 1 }); C.late?.(); moor(C); const T = C.turtle, bad = []; let n = 0;
+  for (let a = 0; a < 360; a += 10) { const s = Math.sin(a * Math.PI / 180), c = Math.cos(a * Math.PI / 180); let r = 30; while (r < 120 && rimAt(C, T.x + s * r, T.z + c * r) > 0.45) r += 0.1; if (r >= 120) continue; for (const d of [0, 0.8, 1.8]) { const x = T.x + s * (r - d), z = T.z + c * (r - d); if (C.near(x, z).some(q => q.name !== 'rim' && q.name !== 'moss' && !q.gone && inside(q, x, T.y + 1.3, z, 0.2))) continue; const at = C.near(x, z).filter(q => q.kind === 'land' && !q.wall && q.sd(x, z) < 0).map(q => q.top(x, z)), y = Math.max(...at, -9); if (y < -1 || y > 1) continue; n++;
+    const q = look(C, x, y, z, Math.atan2(-s, -c), false); if (C.near(q.x, q.z).some(w => w.name === 'rim' && inside(w, q.x, q.y, q.z, 0))) bad.push([x, z, d, q.y].map(v => v.toFixed(1)).join(' ')); } }
+  assert.ok(n > 25, n + ' places'); assert.equal(bad.length, 0, `in the hedge at ${bad.length} of ${n}: ${bad.slice(0, 6).join(' | ')}`);
+});

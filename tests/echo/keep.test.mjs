@@ -28,7 +28,7 @@ for (const K of [SERVER, PAGE]) K.YARDS.push(YARD);
 async function world() {
   const G = { now: T0, db: memoryDb() }; G.core = createCore(G.db, undefined, async () => serverEngine);
   G.run = (action, args = {}) => G.core.run({ staff: 'me', action, args: copy(args), now: G.now, roll: () => .4 }); G.me = () => G.db.S.players.me;
-  const m = new Map(); G.store = createStore({ call: G.run, id: 'me', store: { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, C, clock: () => G.now, patience: [4, 8] });
+  const m = G.phone = new Map(); G.store = createStore({ call: G.run, id: 'me', store: { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, C, clock: () => G.now, patience: [4, 8] });
   await G.run('start', { species: 'porsela' }); await G.run('hero', { enter: true }); G.me().hero = Object.assign(heroOf({}), { level: 45, wins: 9 }); return G;
 }
 const ask = (G, foes) => G.store.do('hunt', { ready: true, land: 'isles', version: HUNT_VERSION, map: C.seed, ids: foes.map(w => w.id) });
@@ -50,6 +50,15 @@ test('a group is fought, seen by the service and paid once', async () => {
   const d = begin(G, a, foes); assert.ok(d.F.horde.keep && d.F.enemies.every(e => e.demon)); assert.equal(fight(G, d), 'win');
   const wins = G.me().hero.wins, out = await d.finish(); assert.ok(out.won, JSON.stringify(out)); assert.equal(out.fallen.length, foes.length); assert.ok(out.heroXP > 0 && G.me().hero.wins === wins + 1);
   assert.ok(!Object.keys(G.me().spar || {}).some(k => k.startsWith('wick'))); await assert.rejects(ask(G, foes), code('gone')); G.store.close();
+});
+test('the long film ends a fight in the castle: the recording is on the phone before it begins, but never for a hall of the Hundred Wicks', async () => {
+  const laid = G => [...G.phone.entries()].filter(([k]) => k.startsWith('echo.hunt.')).flatMap(([, v]) => JSON.parse(v || '[]'));
+  for (const hall of [false, true]) {
+    const G = await world(), foes = PAGE.foesAt(G.now, 'isles'), a = await ask(G, foes), d = begin(G, a, foes); for (let i = 0; i < 20; i++) d.step({ attack: i % 9 === 0 });
+    if (hall) d.F.horde.ticket = true; assert.equal(laid(G).length, 0); d.hold(); d.hold(); const l = laid(G);
+    if (hall) assert.equal(l.length, 0); else { assert.equal(l.length, 1); assert.equal(l[0].args.hunt, a.hunt); assert.ok(l[0].args.tape && l[0].args.open && l[0].args.rid); }
+    G.store.close();
+  }
 });
 test('who cheats gets nothing: a demon that is not there, from far away, or somebody added to the group', async () => {
   const G = await world(), foes = PAGE.foesAt(G.now, 'isles'); await assert.rejects(ask(G, [{ id: foes[0].id.replace(/\d+$/, '3') }]), code('gone'));

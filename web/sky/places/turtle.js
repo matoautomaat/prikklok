@@ -4,10 +4,11 @@
 //   yaw      where the head is: 0 = at the +x side (the long way), Math.PI = at the -x side
 // Under the land it is a hollow shell: what a land has below y is hidden down to 9 m (cellars: deeper than that shows below the belly).
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
+import { rimWood } from './rim.js'; // here and not in wharf.js: the home isles have no rim and need not wait for it
 export const TOP = { hx: 75, hz: 55 };                      // half the size of the land it carries, size 1
 // blobs for K.land({ blobs }) that fill the shell exactly, so nowhere a gap shows between lawn and rim
 export const lawn = (size = 1) => [[0, 0, 54], [-22, 0, 50], [22, 0, 50], [-41, 0, 35], [41, 0, 35]].map(b => b.map(v => v * size));
-export function turtle(C, { x = 0, y = 0, z = 0, size = 1, yaw = 0 } = {}) { C.turtle = { x, y, z, size, yaw }; return C.turtle; }
+export function turtle(C, { x = 0, y = 0, z = 0, size = 1, yaw = 0 } = {}) { C.turtle = { x, y, z, size, yaw }; C.hedge = () => rimWood(C); return C.turtle; } // the mossy rim you bump into; moor(C) puts it down
 // every turtle in the sky, for the map, the veil and the far view. Its far look is `lt_far_<key>` in assets/turtle.pack (art/sky/turtle.py), its
 // picture assets/lands/<key>.webp. at: the middle of its picture on the map in % (at5: with five or more); veil: the sky while you fly there (top, middle, low, clouds); note: a soft line under the name
 export const HERD = {

@@ -19,13 +19,13 @@ const STEEL = [0x0a0e16, 0x465e7c, 0x86a8cc, 0xd2e4f4, 0xffffff], CLOUD = [0x101
 const PLAIN = { 15: STEEL, 40: STEEL, 50: STEEL, 20: CLOUD, 48: SEA };
 const HUE = { masker: '#9a4dff', lan: '#22d67c', asami: '#f1ebfb', xin: '#ee2744', bo: '#f0921c' };
 // The plain colour of these fifteen on a button: what the spell looks like in the air, and never close to its owner's.
-const PLAIN_HUE = { 42: '#6cbcec', 20: '#cfe4f0', 47: '#ffcf63', 25: '#ff8088', 52: '#4a86ff', 48: '#2f8cf0', 38: '#ff9257', 39: '#ff9257', 8: '#ff9257', 50: '#9db8d4', 41: '#63b6e8', 40: '#9db8d4', 15: '#9db8d4', 43: '#e2486c', 37: '#ffc452' };
+const PLAIN_HUE = { 42: '#6cbcec', 20: '#cfe4f0', 47: '#ffcf63', 25: '#ff8088', 52: '#4a86ff', 48: '#2f8cf0', 38: '#ff9257', 39: '#ff9257', 8: '#ff9257', 50: '#9db8d4', 41: '#63b6e8', 40: '#9db8d4', 15: '#9db8d4', 43: '#e2486c', 37: '#ffc452', 64: '#5b35c8', 65: '#35a9cf' };
 
 export const isOwn = (who, id) => !!who && ownerOf(id) === who;
-const EVERYBODY = new Set([60]); // Hot Lines: nobody's own, and it burns in the colour of whoever writes it (the button and the page keep the plain one)
+const EVERYBODY = new Set([60, 64, 65]); // Hot Lines, Starless Hour, Altar of Still Water (its cuts; the fire stays violet, view_altar.js): nobody's own, and it burns in the colour of whoever casts it (the button and the page keep the plain one)
 export const dyeOf = (who, id) => (isOwn(who, id) || EVERYBODY.has(id) ? OWN_COLOUR[who] : PLAIN[id]) || null;
 export const hueOf = (who, id) => (isOwn(who, id) ? HUE[who] : PLAIN_HUE[id]) || null;
-export const inkOf = (who, id) => { const h = hueOf(who, id); return h ? parseInt(h.slice(1), 16) : null; };
+export const inkOf = (who, id) => { const h = id === 64 && HUE[who] || hueOf(who, id); return h ? parseInt(h.slice(1), 16) : null; };
 
 // Five steps for whatever of these fifteen is not drawn by its own picture: the cut after it, the splash of the blow. null: go by the element.
 const plain = {}, blend = (v, to, k) => [16, 8, 0].reduce((o, s) => o | Math.round((v >> s & 255) * (1 - k) + (to >> s & 255) * k) << s, 0);

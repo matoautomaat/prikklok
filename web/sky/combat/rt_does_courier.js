@@ -6,7 +6,7 @@
 //   What it tells (`spell`): start (at: where it stops), pulse = it fires (n, targets, flies: seconds, from: where it stands), land = a shell bursts there, peak = it stamps, roars or runs someone over (what), end = it folds and drives off.
 import { Math } from './rt_exact.js';
 import { broad } from './rt_broad.js';
-import { DT, clamp, disc, dist, emit, spot, trace, turn, yawTo } from './rt_space.js';
+import { DT, clamp, disc, dist, emit, spot, trace, turn, yawTo, soil } from './rt_space.js';
 
 const even = v => (Math.round(v * 65536) || 0) / 65536, ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const alive = e => !!e && e.hp > 0 && !e.peaceful;
@@ -18,7 +18,7 @@ const BESIDE = [.95, -.95, 1.3, -1.3, 1.75, -1.75, 2.4, -2.4], BEHIND = [1.75, -
 // Where it stops and which way it comes: beside you, on the side with the most room; right through the one you fight, a giant too, and round to its place.
 const CLOSE = 2.5; // its middle never comes nearer to you than this
 export function road(F, yaw) {
-  const p = F.player, y = F.hero.land ?? p.y, big = F.enemies.some(e => alive(e) && e.boss); let post = null, side = 1, most = -1;
+  const p = F.player, y = soil(F), big = F.enemies.some(e => alive(e) && e.boss); let post = null, side = 1, most = -1;
   for (const o of big ? BEHIND : BESIDE) { const q = trace(F, p, yaw + o, 3.9, y), room = dist(p, q); if (room > most + .3) { most = room; post = q; side = o > 0 ? 1 : -1; } if (room > 3.6) break; }
   const e = alive(F.target) ? F.target : F.enemies.filter(alive).sort((a, b) => dist(p, a) - dist(p, b))[0], c = spot(p, e ? yawTo(p, e) : yaw, clamp(e ? dist(p, e) : 4, CLOSE, 8));
   const from = trace(F, { x: c.x, y: ground(F, c.x, c.z, y), z: c.z }, yaw - side * 1.3, 13), mid = { x: 2 * c.x - (from.x + post.x) / 2, z: 2 * c.z - (from.z + post.z) / 2 };

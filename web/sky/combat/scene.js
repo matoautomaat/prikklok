@@ -26,8 +26,8 @@ export function createScene({ root, zh = false, memory = null, camera, free = ()
   root.addEventListener('pointerdown', press, true); win?.addEventListener('keydown', press, true);
   return {
     get on() { return !!now; }, get part() { return now ? smooth(now.t / (now.long * .72)) : 0; }, skip, end,
-    begin(id, beside = null, who = null) { // beside: a place next to you that has to be in the picture as well (55, the mirror)
-      const s = SKILLS[id]; if (!s || !camera) return; const k = known(id); now = { id, t: 0, long: k ? AGAIN : LONG, known: k, beside };
+    begin(id, beside = null, who = null, long = 0) { // long: seconds, when something else decides (a film that is still on its way) · beside: a place next to you that has to be in the picture as well (55, the mirror)
+      const s = SKILLS[id]; if (!s || !camera) return; const k = known(id); now = { id, t: 0, long: long || (k ? AGAIN : LONG), known: k && !long /* no press ends that one */, beside };
       box.dataset.element = s.element; const glow = hueOf(who, id); if (glow) box.style.setProperty('--glow', glow); else box.style.removeProperty('--glow'); box.firstChild.innerHTML = skillArt(s, who); box.lastChild.textContent = zh ? s.zh : s.name; aside = giant() ? [] : bodies().filter(o => o?.visible); side = giant() ? beside ? 2.45 : 1.45 : 0; for (const o of aside) o.visible = false; root.classList.add('rt-casting'); box.classList.add('on');
     },
     step(dt) { if (now && (now.t += dt) >= now.long) end(); },

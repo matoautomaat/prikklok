@@ -16,6 +16,7 @@ import { ITEMS } from './rules/hero.js';
 import { BY_ID, HUES } from './rules/species.js';
 import { canShield, isSpell, LAST } from './rules/spells.js';
 import { rideOf } from './rules/grow.js';
+import { painted } from '../combat/finale_early.js'; // FINALE
 import { cleanSmall, marksOf, packSmall, smallAt, tellSet } from './mates_wild.js'; // WILD TOGETHER
 
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), num = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null), whole = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : null);
@@ -45,6 +46,7 @@ export const HERO = { dodge: 1, hover: 2, hidden: 4, rage: 8, channel: 16, ward:
 // each word: who it is about (0: you, 1: an animal, 2: either) and what follows. A list: one of these; [lowest, highest, how fine]: a number; 'id': a short name
 const yaw = [-4, 4, 100], ms = [0, 60000, 1], X = [-2000, 2000, 10], Y = [-500, 1500, 10], one = [0, 1, 1];
 const SHAPE = { kind: SHAPES, x: X, y: Y, z: X, yaw, range: [0, 60, 10], size: [0, 60, 100] }; // size: the width of a lane, the angle of a cone, the hole of a ring
+const STRIKES = ['bite', 'claw', 'butt', 'peck', 'slap', 'shot']; // the order of KINDS in combat/view_strike.js; new ones only at the end
 export const SAY = {
   swing: [0, { combo: [1, 3, 1], yaw, heavy: one, duration: ms, contact: ms }], dodge: [0, { yaw }],
   cast: [0, { skill: [1, LAST, 1], rank: [1, 4, 1], yaw, contact: ms, duration: ms, x: X, y: Y, z: X }], spell: [0, { skill: [1, LAST, 1], rank: [1, 4, 1], stage: STAGES, yaw, x: X, y: Y, z: X, targets: [0, 63, 1] }], // targets: one bit for each animal
@@ -55,13 +57,19 @@ export const SAY = {
   gaps: [1, { n: [1, 8, 1], yaw, angle: [0, 6.3, 100], turn: [-4, 4, 100], last: ms }], lies: [1, { i: [0, 63, 1], element: ELEMENTS, sign: ms, life: ms, speed: [-4, 4, 100], round: [0, 30, 10], mx: X, mz: X, way: yaw, ...SHAPE, reach: [0, 30, 10], every: ms }], gone: [1, { i: [0, 63, 1] }],
   // WILD TOGETHER (mates_wild.js): a set of blows, every mark of it at once; and that it holds you: 1 held, 0 thrown off, 2 you broke free
   set: [1, { x: X, y: Y, z: X, yaw, first: [-1, 1, 1], phase: [1, 3, 1], duration: ms }], grip: [1, { on: [0, 2, 1] }],
+  // FINALE (combat/finale.js): his great spell ends this one, its long film begins now; x, y, z: where he stands
+  finale: [1, { skill: [1, LAST, 1], late: one, yaw, x: X, y: Y, z: X }],
+  // STRIKES: a plain blow of an animal (combat/view_strike.js), from its first movement on
+  strike: [1, { kind: STRIKES, side: [-1, 1, 1], wind: ms, back: ms }],
+  // FULL (combat/rt_full.js): his great spell with all three saved: its long film begins now and the giant lives on
+  epic: [1, { skill: [1, LAST, 1], late: one, yaw, x: X, y: Y, z: X }],
 };
 const CODES = Object.keys(SAY), ID = /^[a-z][a-z0-9]{0,15}$/;
 export function packEvent(type, t, who, o = {}) { const c = CODES.indexOf(type), l = [Math.round(t), c, who]; for (const [k, d] of Object.entries(SAY[type][1])) l.push(d === 'id' ? String(o[k]) : typeof d[0] === 'string' ? Math.max(0, d.indexOf(o[k])) : r(Math.min(d[1], Math.max(d[0], Number.isFinite(o[k]) ? o[k] : 0)), d[2])); return l; }
 export function unpackEvent(l) {
   if (!Array.isArray(l) || l.length > 24) return null; const t = num(l[0], 0, 1e10), type = CODES[whole(l[1], 0, CODES.length - 1)], who = whole(l[2], -1, FOES - 1); if (t == null || !type || who == null) return null; const [about, form] = SAY[type]; if ((who < 0) !== (about === 0)) return null;
   const o = { type, t, who }; let i = 3; for (const [k, d] of Object.entries(form)) { const v = l[i++]; if (d === 'id') { if (typeof v !== 'string' || !ID.test(v)) return null; o[k] = v; } else if (typeof d[0] === 'string') { if (whole(v, 0, d.length - 1) == null) return null; o[k] = d[v]; } else { const n = num(v, d[0], d[1]); if (n == null) return null; o[k] = d[2] === 1 ? Math.round(n) : n; } }
-  if ((type === 'cast' || type === 'spell') && !isSpell(o.skill)) return null; return o;
+  if ((type === 'cast' || type === 'spell' || type === 'finale' || type === 'epic') && !isSpell(o.skill)) return null; return o;
 }
 const shapeOf = s => ({ kind: s.kind, x: s.x, y: s.y, z: s.z, yaw: wrap(s.yaw || 0), range: s.range, size: s.kind === 'lane' ? s.width : s.kind === 'cone' ? s.angle : s.inner || 0 });
 const drawn = o => ({ kind: o.kind, x: o.x, y: o.y, z: o.z, yaw: o.yaw, range: o.range, ...(o.kind === 'lane' ? { width: o.size } : o.kind === 'cone' ? { angle: o.size } : o.kind === 'ring' ? { inner: o.size } : {}) }); // the names of combat/rt_space.js again
@@ -70,11 +78,13 @@ const drawn = o => ({ kind: o.kind, x: o.x, y: o.y, z: o.z, yaw: o.yaw, range: o
 // In a message `s` goes: d [what, anim, since]; f [{ n, k, b, h, e, v, z }, ...]: which fight, its kind, b [since, [[id, species, stage, level, 1 giant or boss, 2 its Echo, 4 leads], ...]],
 // h [[t, life, shield, marks, whom]], e [[t, who, x, y, z, yaw, lift, life, marks]], v what happened, z [t, how it ended]. Life is a share of 100, t the clock of the places.
 export function createTeller() {
-  let clock = () => 0, gear = [], mates = [], guest = '', doing = ['', '', 0], fresh = false, three = null, news = false /* MIRROR */, N = 0, A = null, seen = -1, act = null, old = null, wild = null; let laid = 0; const small = new Map(), brood = [], grips = new Set(), floors = new Map(), cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
+  let clock = () => 0, gear = [], mates = [], great = [], guest = '', ice = null, doing = ['', '', 0], fresh = false, three = null, news = false /* MIRROR */, N = 0, A = null, seen = -1, act = null, old = null, wild = null; let laid = 0; const small = new Map(), brood = [], grips = new Set(), floors = new Map(), cues = new Map(), foes = [], rows = [], hero = [], ev = [], end = [], held = [], last = [];
   const share = (v, m) => (v > 0 ? Math.max(1, Math.round(100 * Math.min(1, v / (m || 1)))) : 0), note = (type, who, o) => { ev.push(packEvent(type, clock(), who, o)); if (ev.length > 60) ev.shift(); };
   function begin(F, kind, group = '') { if (A) finish('away'); A = { F, n: ++N, kind, group: word(group), at: clock(), told: -1e9, sent: -1e9, said: false }; foes.length = rows.length = hero.length = ev.length = held.length = last.length = 0; cues.clear(); floors.clear(); small.clear(); grips.clear(); brood.length = 0; act = null; old = null; wild = {}; if (kind !== 'air') join(F); }
   function join(F) { for (const e of F.enemies) if (!e.dummy || A.kind === 'yard') if (!foes.includes(e) && foes.length < FOES && e.species !== 'skitter') { foes.push(e); A.told = -1e9; } }
   function finish(how) { if (!A) return; end.push({ n: A.n, k: A.kind, z: [Math.round(clock()), Math.max(0, ENDS.indexOf(how))], f: body(!A.said), times: 2 }); if (end.length > 2) end.shift(); act = A.F.hero.action; A = null; hero.length = rows.length = brood.length = ev.length = 0; }
+  let later = null; // FULL: the spell itself, for who sees no film: [{ at: s, ev }]
+  function spelled(e) { const three = e.skill === 55 && e.copy >= 0 /* MIRROR: which of the three, in the place of the rank */, key = e.skill + e.stage + (three ? e.copy : ''), now = clock(); if (now - (wild[key] ?? -1e9) < (e.stage === 'pulse' ? 200 : 40)) return; wild[key] = now; let m = 0; for (const id of e.targets || []) { const i = foes.findIndex(q => q.id === id); if (i >= 0) m |= 1 << i; } const q = e.at || e; note('spell', -1, { skill: e.skill, rank: three ? e.copy + 1 : e.rank, stage: e.stage, yaw: wrap(e.yaw || 0), x: q.x, y: q.y, z: q.z, targets: m }); }
   function events(F) {
     const a = F.hero.action; if (a !== act) {
       if (act?.skill && !a) note('stop', -1); act = a;
@@ -82,18 +92,18 @@ export function createTeller() {
       else if (a?.skill) { const q = a.at || a.target || F.target || F.player; note('cast', -1, { skill: a.skill, rank: a.rank, yaw: wrap(a.yaw || 0), contact: a.contact * 1000, duration: a.duration * 1000, x: q.x, y: q.y, z: q.z }); }
     }
     for (const e of F.events) {
-      const you = e.to === F.player, who = foes.indexOf(e.to), k = e.type;
-      if (k === 'spell') { const three = e.skill === 55 && e.copy >= 0 /* MIRROR: which of the three, in the place of the rank */, key = e.skill + e.stage + (three ? e.copy : ''), now = clock(); if (now - (wild[key] ?? -1e9) < (e.stage === 'pulse' ? 200 : 40)) continue; wild[key] = now; let m = 0; for (const id of e.targets || []) { const i = foes.findIndex(q => q.id === id); if (i >= 0) m |= 1 << i; } const q = e.at || e; note('spell', -1, { skill: e.skill, rank: three ? e.copy + 1 : e.rank, stage: e.stage, yaw: wrap(e.yaw || 0), x: q.x, y: q.y, z: q.z, targets: m }); }
+      const you = e.to === F.player, who = foes.indexOf(e.to), k = e.type; if (k === 'strike') { const i = foes.indexOf(e.from); if (i >= 0) note('strike', i, { kind: e.kind, side: e.side < 0 ? -1 : 1, wind: (e.wind || .25) * 1000, back: (e.back || .35) * 1000 }); continue; } // STRIKES
+      if (k === 'spell') spelled(e);
       else if (you) { if (k === 'dodge') note('dodge', -1, { yaw: wrap(e.yaw || 0) }); else if (k === 'hurt') note('hurt', -1, { element: e.element }); else if (k === 'perfect') note('perfect', -1); else if (k === 'shield') note('block', -1); else if (k === 'heal' && !(clock() - wild.heal < 400)) { wild.heal = clock(); note('heal', -1); } else if (k === 'death') note('fallen', -1); }
       else if (who < 0) continue;
       else if (k === 'hit') { if (e.tier !== 'tick') note('hit', who, { tier: e.tier, element: e.element, crit: e.crit ? 1 : 0, combo: e.combo, skill: e.skill }); }
-      else if (k === 'death') note('death', who, { yaw: wrap(e.yaw || 0), force: e.force }); else if (k === 'stagger') note('down', who); else if (k === 'interrupt') note('break', who); else if (k === 'phase') note('phase', who, { phase: e.phase }); else if (k === 'call') note('call', who);
+      else if (k === 'finale') { if (e.full) later = { at: clock(), list: (F.finale?.tale || []).slice() }; /* FULL: who sees no film sees the spell itself, at its own pace, while you see it: friends beside small animals, and at a giant whoever does not fight it (mates_show.js leaves it out for who watches the film) */ if (!e.full || e.to.boss) note(e.live ? 'epic' : 'finale', who, { skill: e.skill, late: e.late ? 1 : 0, yaw: wrap(e.yaw || 0), x: F.player.x, y: F.player.y, z: F.player.z }); } else if (k === 'death') note('death', who, { yaw: wrap(e.yaw || 0), force: e.force }); else if (k === 'stagger') note('down', who); else if (k === 'interrupt') note('break', who); else if (k === 'phase') note('phase', who, { phase: e.phase }); else if (k === 'call') note('call', who);
       else if (k === 'reaction') note('react', who, { name: e.name }); else if (e.by && F.companions.includes(e.by)) note('help', who, { mate: F.companions.indexOf(e.by), element: e.element });
     }
     for (const [s, v] of floors) if (s.done || !foes[v.i]?.lies?.includes(s)) { floors.delete(s); if (!(s.t >= s.at + s.life)) note('gone', v.i, { i: v.n }); }
     foes.forEach((e, i) => { // what it is busy with: the tell, where it will land once that stands still, and that it lands
-      const q = e.cue || null, c = cues.get(e); if (q !== (c?.q || null)) { if (c) note('calm', i); if (!q) cues.delete(e); else { cues.set(e, { q, lock: false, go: false }); note('warn', i, { id: q.id, move: q.move, element: q.element, duration: q.duration * 1000, lock: q.duration * q.lock * 1000, yaw: wrap(q.yaw), light: q.light ? 1 : 0, side: q.side, n: q.marks.length, ...shapeOf(q.marks[0] || { kind: 'disc', x: e.x, y: e.y, z: e.z, range: 0 }) /* a blow of the demon castle can begin without a mark */ }); const g = q.marks[0]?.gap; if (g?.n) { const G = GREAT[q.id]; note('gaps', i, { n: g.n, yaw: wrap(g.yaw), angle: g.angle, turn: (G?.turn || 0) * q.side, last: (G?.last || 0) * 1000 }); } } }
-      else if (q) { if (!c.lock && q.t >= q.duration * q.lock) { c.lock = true; q.marks.slice(0, 3).forEach((s, n) => note('aim', i, { i: n, ...shapeOf(s) })); } if (q.set && !c.set && c.lock && q.id !== 'brood') { c.set = true; note('set', i, { ...tellSet(e, q), duration: q.duration * 1000 }); } if (!c.go && q.t + 1e-8 >= q.duration) { c.go = true; note('go', i); } }
+      const q = e.cue?.plain ? null : e.cue || null, c = cues.get(e); /* a normal attack is told as a strike */ if (q !== (c?.q || null)) { if (c) note('calm', i); if (!q) cues.delete(e); else { cues.set(e, { q, lock: false, go: false }); note('warn', i, { id: q.id, move: q.move, element: q.element, duration: q.duration * 1000, lock: q.duration * q.lock * 1000, yaw: wrap(q.yaw), light: q.light ? 1 : 0, side: q.side, n: q.marks.length, ...shapeOf(q.marks[0] || { kind: 'disc', x: e.x, y: e.y, z: e.z, range: 0 }) /* a blow of the demon castle can begin without a mark */ }); const g = q.marks[0]?.gap; if (g?.n) { const G = GREAT[q.id]; note('gaps', i, { n: g.n, yaw: wrap(g.yaw), angle: g.angle, turn: (G?.turn || 0) * q.side, last: (G?.last || 0) * 1000 }); } } }
+      else if (q) { if (!c.lock && q.t >= q.duration * q.lock) { c.lock = true; q.marks.slice(0, 3).forEach((s, n) => note('aim', i, { i: n, ...shapeOf(s) })); } if (q.set && !c.set && c.lock && q.id !== 'brood' && q.id !== 'herdcall' /* HIS HERD: nothing lies on the floor */) { c.set = true; note('set', i, { ...tellSet(e, q), duration: q.duration * 1000 }); } if (!c.go && q.t + 1e-8 >= q.duration) { c.go = true; note('go', i); } }
       if (!e.holds === grips.has(e)) { const v = !e.holds && F.events.find(v => v.type === 'loose' && v.from === e); e.holds ? grips.add(e) : grips.delete(e); note('grip', i, { on: e.holds ? 1 : v?.how === 'dodge' ? 2 : 0 }); }
       for (const s of e.lies || []) if (!floors.has(s)) { floors.set(s, { i, n: laid = (laid + 1) % 64 }); note('lies', i, { i: laid, element: s.element, sign: (s.at - s.t) * 1000, life: s.life < 60 ? s.life * 1000 : 0, speed: s.mid ? actsOf(e)?.arena.speed : 0, round: s.mid ? actsOf(e)?.arena.round : 0, mx: s.mid?.x || 0, mz: s.mid?.z || 0, way: wrap(s.way || 0), ...shapeOf(s), reach: s.reach || 0, every: (s.every || 0) * 1000 }); }
     });
@@ -111,7 +121,7 @@ export function createTeller() {
   let gap = 0, sent = null; const beaten = []; // [id, when]: what you beat a moment ago, for who comes now: it is away for him as well
   return {
     get fighting() { return !!A; },
-    wear(s) { gear = packGear(s?.hero); mates = packMates(s); guest = word(s?.tales?.guest?.id); }, doing(what, anim) { what = word(what); anim = word(anim); if (what === doing[0] && anim === doing[1]) return; doing = [what, anim, Math.round(clock())]; fresh = true; },
+    wear(s) { gear = packGear(s?.hero); mates = packMates(s); great = painted(s?.hero?.skills); guest = word(s?.tales?.guest?.id); const q = s?.tales?.snow; ice = q?.until > Date.now() ? [q.until, q.base] : null; }, doing(what, anim) { what = word(what); anim = word(anim); if (what === doing[0] && anim === doing[1]) return; doing = [what, anim, Math.round(clock())]; fresh = true; },
     watch(tale, fell = false) {
       const F = tale?.F || null, kind = KINDS.includes(tale?.kind) ? tale.kind : 'wild'; if (A && (A.F !== F || A.kind !== 'air' && !tale.on)) { if (F === A.F && F.frame !== seen) { seen = F.frame; events(F); } if (F === A.F) sample(); finish(F === A.F && ENDS.includes({ escape: 'away' }[F.result] || F.result) ? { escape: 'away' }[F.result] || F.result : fell ? 'fall' : 'away'); }
       if (!F || F.result && tale.on && !A) return; if (!A) { if (tale.on) { begin(F, kind, tale.group); seen = -1; } else if (F.hero.action && F.hero.action !== act) { begin(F, 'air'); seen = -1; } else return; }
@@ -120,8 +130,8 @@ export function createTeller() {
     mirror(ms) { three = ms > 0 ? [Math.round(clock()), Math.round(clock() + Math.min(ms, 60000))] : three && [Math.round(clock()), 0]; news = !!three; }, // MIRROR: from when, until when, in the clock of the places
     // for together.js
     start(f) { clock = f; three = null; news = false; brood.length = ev.length = rows.length = hero.length = end.length = held.length = last.length = 0; old = null; wild = {}; gap = -1e9; fresh = true; doing[2] = 0; if (A) { A.at = 0; A.told = A.sent = -1e9; A.said = false; } }, renew() { if (A) A.told = -1e9; },
-    get dress() { return JSON.stringify([gear, mates, guest]); }, hi: () => { const t = Date.now(), b = beaten.filter(q => t - q[1] < BEATEN).map(q => q[0]).slice(-8); return { e: gear, m: mates, d: doing, ...(b.length && { b }), ...(guest ? { u: guest } : {}), ...(three?.[1] > clock() ? { c: three } : {}) }; /* u: the princess who walks with you (guest.js) */ }, beat(id) { beaten.push([String(id).slice(0, 40), Date.now()]); if (beaten.length > 8) beaten.shift(); },
-    tick(period) { if (!A) return; const t = clock(); if (t - gap >= (period > 1000 ? 480 : 230)) { gap = t; sample(); } },
+    get dress() { return JSON.stringify([gear, mates, guest, great, ...(ice || [])]); }, hi: () => { const t = Date.now(), b = beaten.filter(q => t - q[1] < BEATEN).map(q => q[0]).slice(-8); return { e: gear, m: mates, d: doing, ...(b.length && { b }), ...(great.length && { g: great }), ...(guest ? { u: guest } : {}), ...(three?.[1] > clock() ? { c: three } : {}), ...(ice && { z: ice }) }; /* u: the princess who walks with you (guest.js) */ }, beat(id) { beaten.push([String(id).slice(0, 40), Date.now()]); if (beaten.length > 8) beaten.shift(); },
+    tick(period) { if (!A) return later = null; const t = clock(); while (later?.list.length && later.list[0].at * 1000 <= t - later.at) spelled(later.list.shift().ev); if (t - gap >= (period > 1000 ? 480 : 230)) { gap = t; sample(); } },
     get waits() { return fresh || news || end.length > 0 || !!A && (hero.length + rows.length + brood.length + ev.length > 0 || clock() - Math.max(A.told, A.sent) > 1500); },
     show() { // what goes along with this message; sent() when it is really gone
       sent = {}; if (fresh) sent.d = doing; if (news) sent.c = three; const f = end.map(e => ({ ...(e.f || { n: e.n, k: KINDS.indexOf(e.k) }), z: e.z }));
@@ -191,13 +201,15 @@ export function doingOf(P) { const when = P.track.when, d = P.doing && P.doing.s
 export const RIDE = 'ride.';
 export const rides = P => { const m = P.mates?.[0]; return !!rideOf(m) && P.tale && P.track ? doingOf(P).what === RIDE + m.species : false; };
 
+// his palace of ice (rules/snow.js): until when it stands and when its film began, both ms. A day at most, and not from the future (five minutes of room for a clock that is wrong); anything else is nothing
+export const cleanCastle = (z, now = Date.now()) => (Array.isArray(z) && z.length === 2 && z.every(Number.isSafeInteger) && z[0] > now && z[0] <= now + 86_700_000 && z[1] <= now + 300_000 && z[1] >= now - 86_700_000 ? [z[0], z[1]] : null);
 // MIRROR: his three copies after a fight. -> [from, until] in his clock, or null
 export const cleanThree = v => { if (!Array.isArray(v) || v.length !== 2) return null; const a = num(v[0], 0, 1e10), b = num(v[1], 0, 1e10); return a == null || b == null || b > a + 60000 ? null : [a, b]; };
 export const threeOf = P => { const when = P.track?.when ?? 0, q = P.three; if (!q) return 0; const v = q[0] > when ? P.threes : q; return v && when >= v[0] && when < v[1] ? v[1] - when : 0; }; // ms they still have, as you see him now
 const three = (P, v) => { const q = cleanThree(v); if (!q || P.three && q[0] < P.three[0]) return; P.threes = P.three || null; P.three = q; };
 
 // ------------------------------------------------------------ for together.js: what came in with a greeting or with the steps
-export function meet(P, m) { const was = JSON.stringify([P.gear, P.mates, P.guest || '']); P.tale ||= createTale(); P.gear = cleanGear(m.e); P.mates = cleanMates(m.m); P.guest = word(m.u); if (Array.isArray(m.b)) P.beaten = m.b.slice(0, 8).filter(id => typeof id === 'string' && /^(?!t_)[a-z0-9_.:-]{1,40}$/i.test(id)); const d = cleanDoing(m.d); if (d) does(P, d); else P.doing ||= { what: '', anim: '', since: 0 }; if (m.c) three(P, m.c); return JSON.stringify([P.gear, P.mates, P.guest]) !== was; } // true: something else on, or somebody else along
+export function meet(P, m) { const was = JSON.stringify([P.gear, P.mates, P.guest || '']); P.tale ||= createTale(); P.gear = cleanGear(m.e); P.mates = cleanMates(m.m); P.guest = word(m.u); P.great = painted(m.g); P.castle = cleanCastle(m.z); if (Array.isArray(m.b)) P.beaten = m.b.slice(0, 8).filter(id => typeof id === 'string' && /^(?!t_)[a-z0-9_.:-]{1,40}$/i.test(id)); const d = cleanDoing(m.d); if (d) does(P, d); else P.doing ||= { what: '', anim: '', since: 0 }; if (m.c) three(P, m.c); return JSON.stringify([P.gear, P.mates, P.guest]) !== was; } // true: something else on, or somebody else along
 export function hear(P, m, now, period) { if (m.d !== undefined) { const d = cleanDoing(m.d); if (d) does(P, d); } if (m.c) three(P, m.c); if (!Array.isArray(m.f)) return;
   P.room = Math.min(12, (P.room ?? 12) + (now - (P.spoke ?? now)) / 120); P.spoke = now; if (P.room < 1) return; P.room--; for (const f of m.f.slice(0, 4)) P.tale?.hear(f, now, period); // a phone that shouts is not heard; a line that stood still may bring a few at once
 }

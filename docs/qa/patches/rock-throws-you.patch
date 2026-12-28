@@ -1,0 +1,16 @@
+diff --git a/web/sky/sim.js b/web/sky/sim.js
+index 72c36fd7..306e96c0 100644
+--- a/web/sky/sim.js
++++ b/web/sky/sim.js
+@@ -326,6 +326,11 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
+       probe(s, p.x, p.z, p.y + 0.6);
+       const bottom = q.top - s.h;
+       if (q.d >= P.R || p.y >= q.top - (p.ground ? P.STEP : 0.05) || p.y + H <= bottom) continue;
++      if (s.kind === 'land' && q.pen < -P.R) { // well inside the outline (probe only knows the side near the rim, further in it always said +x and threw you right through the island)
++        if (q.top - p.y < 0.6) { p.y = q.top; if (p.vy < 0) p.vy = 0; continue; } // a slope that rises faster than you do, or a step in the grass: up, as on a ramp
++        const a = s.sd(p.x + 0.3, p.z, p.y + 0.6) - s.sd(p.x - 0.3, p.z, p.y + 0.6), b = s.sd(p.x, p.z + 0.3, p.y + 0.6) - s.sd(p.x, p.z - 0.3, p.y + 0.6), l = Math.hypot(a, b) || 1; // rock: to the nearest side, a little each step
++        p.x += a / l * 0.25; p.z += b / l * 0.25; const into = (p.vx * a + p.vz * b) / l; if (into < 0) { p.vx -= a / l * into; p.vz -= b / l * into; } continue;
++      }
+       if (s.crush && s.cy < s.py - 1e-4) { // coming down on your head
+         const a = Math.atan2(p.x - s.cx, p.z - s.cz);
+         if (!knock(p, Math.sin(a) * 6, 3, Math.cos(a) * 6, 'steamer')) { p.x = s.cx + Math.sin(a) * (s.r + P.R); p.z = s.cz + Math.cos(a) * (s.r + P.R); }

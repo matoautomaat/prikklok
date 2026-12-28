@@ -50,8 +50,8 @@ test('worn things above your level work partly: nobody naked, nobody as strong a
   assert.deepEqual(heldOf(FREE, { attack: 9 }), {}); assert.deepEqual(heldOf(10, { attack: .4, hp: 50 }), {}); assert.ok(all(10, 6) >= all(10, 5) && all(10, 5) >= all(10, 4), 'the better one stays the better one');
   assert.ok(fullFrom(h) > 10 && fullFrom(h) <= FREE); assert.equal(fullFrom({ ...h, gear: { weapon: 'sword0' } }), 10); assert.ok(statsOf({ ...h, level: 1 }).attack > 1);
 });
-test('so many animals of your own level: about 10 from 5, 20 from 10, 35 from 20, 60 from 35, always more', () => {
-  for (const [l, n] of [[5, 10], [10, 20], [20, 35], [35, 60]]) { const got = nextXP(l) / worthOf({ level: l, mine: l }); assert.ok(Math.abs(got - n) < .6, l + ': ' + got); }
+test('so many animals of your own level: about 7 from 5, 13 from 10, 23 from 20, 39 from 35, always more', () => {
+  for (const [l, n] of [[5, 7], [10, 13], [20, 23], [35, 39]]) { const got = nextXP(l) / worthOf({ level: l, mine: l }); assert.ok(Math.abs(got - n) < .6, l + ': ' + got); }
   for (let l = 1; l < TOP_LEVEL - 1; l++) { assert.ok(nextXP(l + 1) > nextXP(l)); assert.ok(animalsFor(l + 1) > animalsFor(l)); } assert.equal(nextXP(TOP_LEVEL), 0);
 });
 test('far below you: next to nothing. A giant of your level: a third of a level. Nobody jumps through half the game', () => {

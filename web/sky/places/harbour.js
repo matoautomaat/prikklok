@@ -19,4 +19,4 @@ export const HARBOUR = {
 };
 // a land without a line above gets its harbour straight behind its jetty
 const plain = ({ jetty: j, start: q }) => ({ x: j.x, y: j.y, z: j.z + 1.8, yaw: 0, gate: [j.x, j.z - 1.2, Math.PI], signs: [[q.x + 2.5, q.z - 7]] });
-export function harbour(C, key) { const h = HARBOUR[key] || plain(C), s = Math.sin(h.yaw), c = Math.cos(h.yaw); C.harbour = { ...h, gate: { x: h.gate[0], z: h.gate[1], yaw: h.gate[2] }, signs: h.signs.map(([x, z, yaw]) => ({ x, z, yaw: yaw ?? Math.atan2(C.start.x - x, C.start.z - z) })), ship: { x: h.x + OFF[0] * c + OFF[1] * s, z: h.z + OFF[1] * c - OFF[0] * s } }; return C.harbour; }
+export function harbour(C, key) { const h = HARBOUR[key] || plain(C), s = Math.sin(h.yaw), c = Math.cos(h.yaw); C.harbour = { ...h, key, gate: { x: h.gate[0], z: h.gate[1], yaw: h.gate[2] }, signs: h.signs.map(([x, z, yaw]) => ({ x, z, yaw: yaw ?? Math.atan2(C.start.x - x, C.start.z - z) })), ship: { x: h.x + OFF[0] * c + OFF[1] * s, z: h.z + OFF[1] * c - OFF[0] * s } }; return C.harbour; }

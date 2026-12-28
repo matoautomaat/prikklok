@@ -1,0 +1,357 @@
+{
+ "id": 61,
+ "film": "show/ult/1-summon-enlightenment.mp4",
+ "long": 12.291667,
+ "game_start": 0.31,
+ "note": "t: seconds in the mp4. The mp4 begins .31 s into the film of the game (its cuts at 1.6 3.35 5.6 7.0 8.3 10.25 11.4 are at 1.292 3.042 5.292 6.708 8.000 9.958 11.083 here): in the game start the track at film time .31, or let it begin at 0 with .31 s of delay. loud: dB, 0 = -12 dBFS rms in the loudest twentieth of a second",
+ "cues": [
+  {
+   "t": 0,
+   "what": "quiet night: soft wind in a mountain pass, a singing bowl that begins to sound",
+   "loud": -22,
+   "id": "night"
+  },
+  {
+   "t": 0.08,
+   "what": "one breath in, while the hands come together",
+   "loud": -15,
+   "id": "breath"
+  },
+  {
+   "t": 0.66,
+   "what": "the palms meet: ONE temple bell, with a warm gong under it",
+   "loud": -3,
+   "id": "bell"
+  },
+  {
+   "t": 1.19,
+   "what": "it gets violet and still: deep throat singing on D begins",
+   "loud": -11,
+   "id": "sky"
+  },
+  {
+   "t": 2.19,
+   "what": "the cloud parts: low rush of air, the golden head appears (cut to far away at 1.29)",
+   "loud": -11,
+   "id": "cloud"
+  },
+  {
+   "t": 2.35,
+   "what": "long temple horn (didgeridoo, D) as the figure rises over the valley",
+   "loud": -8,
+   "id": "horn"
+  },
+  {
+   "t": 3.042,
+   "what": "cut: the whole figure; soft gong",
+   "loud": -9,
+   "id": "figure"
+  },
+  {
+   "t": 3.17,
+   "what": "pair of arms 1: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -9.0,
+   "id": "arm0"
+  },
+  {
+   "t": 3.278,
+   "what": "pair of arms 2: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -8.88,
+   "id": "arm1"
+  },
+  {
+   "t": 3.366,
+   "what": "pair of arms 3: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -8.76,
+   "id": "arm2"
+  },
+  {
+   "t": 3.448,
+   "what": "pair of arms 4: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -8.64,
+   "id": "arm3"
+  },
+  {
+   "t": 3.526,
+   "what": "pair of arms 5: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -8.52,
+   "id": "arm4"
+  },
+  {
+   "t": 3.601,
+   "what": "pair of arms 6: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -8.4,
+   "id": "arm5"
+  },
+  {
+   "t": 3.674,
+   "what": "pair of arms 7: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -8.28,
+   "id": "arm6"
+  },
+  {
+   "t": 3.746,
+   "what": "pair of arms 8: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -8.16,
+   "id": "arm7"
+  },
+  {
+   "t": 3.816,
+   "what": "pair of arms 9: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -8.04,
+   "id": "arm8"
+  },
+  {
+   "t": 3.884,
+   "what": "pair of arms 10: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -7.92,
+   "id": "arm9"
+  },
+  {
+   "t": 3.952,
+   "what": "pair of arms 11: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -7.8,
+   "id": "arm10"
+  },
+  {
+   "t": 4.019,
+   "what": "pair of arms 12: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -7.68,
+   "id": "arm11"
+  },
+  {
+   "t": 4.085,
+   "what": "pair of arms 13: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -7.5600000000000005,
+   "id": "arm12"
+  },
+  {
+   "t": 4.15,
+   "what": "pair of arms 14: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -7.4399999999999995,
+   "id": "arm13"
+  },
+  {
+   "t": 4.215,
+   "what": "pair of arms 15: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -7.32,
+   "id": "arm14"
+  },
+  {
+   "t": 4.279,
+   "what": "pair of arms 16: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -7.2,
+   "id": "arm15"
+  },
+  {
+   "t": 4.342,
+   "what": "pair of arms 17: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -7.08,
+   "id": "arm16"
+  },
+  {
+   "t": 4.404,
+   "what": "pair of arms 18: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -6.96,
+   "id": "arm17"
+  },
+  {
+   "t": 4.467,
+   "what": "pair of arms 19: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -6.84,
+   "id": "arm18"
+  },
+  {
+   "t": 4.528,
+   "what": "pair of arms 20: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -6.72,
+   "id": "arm19"
+  },
+  {
+   "t": 4.59,
+   "what": "pair of arms 21: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -6.6,
+   "id": "arm20"
+  },
+  {
+   "t": 4.651,
+   "what": "pair of arms 22: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -6.48,
+   "id": "arm21"
+  },
+  {
+   "t": 4.711,
+   "what": "pair of arms 23: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -6.359999999999999,
+   "id": "arm22"
+  },
+  {
+   "t": 4.771,
+   "what": "pair of arms 24: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -6.24,
+   "id": "arm23"
+  },
+  {
+   "t": 4.831,
+   "what": "pair of arms 25: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -6.12,
+   "id": "arm24"
+  },
+  {
+   "t": 4.89,
+   "what": "pair of arms 26: a singing bowl struck, higher each time, left and right in turn",
+   "loud": -6.0,
+   "id": "arm25"
+  },
+  {
+   "t": 5.29,
+   "what": "cut to the face: the wheel is complete, warm chord of voices, gong and bells",
+   "loud": -4,
+   "id": "face"
+  },
+  {
+   "t": 6.05,
+   "what": "everything is drawn in",
+   "loud": -9,
+   "id": "suck"
+  },
+  {
+   "t": 6.708,
+   "what": "cut to the giant: NOTHING. Not even the hall",
+   "loud": -70,
+   "id": "hush"
+  },
+  {
+   "t": 7.06,
+   "what": "one palm comes down: the air is pressed away, falling tone",
+   "loud": -10,
+   "id": "fall"
+  },
+  {
+   "t": 7.49,
+   "what": "the first palm: one enormous soft blow, earth, gong and stone",
+   "loud": 9.5,
+   "id": "first"
+  },
+  {
+   "t": 8.14,
+   "what": "palm blow 1 of the rain: big drum and stone, faster and faster",
+   "loud": 4.5,
+   "id": "palm0"
+  },
+  {
+   "t": 8.329,
+   "what": "palm blow 2 of the rain: big drum and stone, faster and faster",
+   "loud": 4.77,
+   "id": "palm1"
+  },
+  {
+   "t": 8.513,
+   "what": "palm blow 3 of the rain: big drum and stone, faster and faster",
+   "loud": 5.03,
+   "id": "palm2"
+  },
+  {
+   "t": 8.693,
+   "what": "palm blow 4 of the rain: big drum and stone, faster and faster",
+   "loud": 5.3,
+   "id": "palm3"
+  },
+  {
+   "t": 8.825,
+   "what": "palm blow 5 of the rain: big drum and stone, faster and faster",
+   "loud": 5.57,
+   "id": "palm4"
+  },
+  {
+   "t": 8.975,
+   "what": "palm blow 6 of the rain: big drum and stone, faster and faster",
+   "loud": 5.83,
+   "id": "palm5"
+  },
+  {
+   "t": 9.095,
+   "what": "palm blow 7 of the rain: big drum and stone, faster and faster",
+   "loud": 6.1,
+   "id": "palm6"
+  },
+  {
+   "t": 9.193,
+   "what": "palm blow 8 of the rain: big drum and stone, faster and faster",
+   "loud": 6.37,
+   "id": "palm7"
+  },
+  {
+   "t": 9.299,
+   "what": "palm blow 9 of the rain: big drum and stone, faster and faster",
+   "loud": 6.63,
+   "id": "palm8"
+  },
+  {
+   "t": 9.387,
+   "what": "palm blow 10 of the rain: big drum and stone, faster and faster",
+   "loud": 6.9,
+   "id": "palm9"
+  },
+  {
+   "t": 9.471,
+   "what": "palm blow 11 of the rain: big drum and stone, faster and faster",
+   "loud": 7.17,
+   "id": "palm10"
+  },
+  {
+   "t": 9.541,
+   "what": "palm blow 12 of the rain: big drum and stone, faster and faster",
+   "loud": 7.43,
+   "id": "palm11"
+  },
+  {
+   "t": 9.608,
+   "what": "palm blow 13 of the rain: big drum and stone, faster and faster",
+   "loud": 7.7,
+   "id": "palm12"
+  },
+  {
+   "t": 9.674,
+   "what": "palm blow 14 of the rain: big drum and stone, faster and faster",
+   "loud": 7.97,
+   "id": "palm13"
+  },
+  {
+   "t": 9.727,
+   "what": "palm blow 15 of the rain: big drum and stone, faster and faster",
+   "loud": 8.23,
+   "id": "palm14"
+  },
+  {
+   "t": 9.769,
+   "what": "palm blow 16 of the rain: big drum and stone, faster and faster",
+   "loud": 8.5,
+   "id": "palm15"
+  },
+  {
+   "t": 9.8,
+   "what": "last palm has fallen; cut to the figure at 9.96: drawn-in gong, half a breath",
+   "loud": -8,
+   "id": "rise"
+  },
+  {
+   "t": 10.24,
+   "what": "every arm open, gold over everything: ONE LAST GONG, great bell on D, voices",
+   "loud": 6,
+   "id": "all"
+  },
+  {
+   "t": 11.083,
+   "what": "cut to the air above the crater: the gong rings on, little stones roll, the wind is back",
+   "loud": -20,
+   "id": "air"
+  },
+  {
+   "t": 12.292,
+   "what": "end of the film; the tail has faded",
+   "loud": -70,
+   "id": "end"
+  }
+ ]
+}

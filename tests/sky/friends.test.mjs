@@ -1,4 +1,5 @@
 // WOLKENTUIN: colleagues in your land (web/sky/echo/friends.js): the switch, who is drawn, the wave and running along. The world, the page and the line are pretend.
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
@@ -116,4 +117,22 @@ test('the animal a friend is fighting stays in your land after its visit, throug
   const C = makeCourse(), s = setup(t, o => createFriends({ ...o, C: Object.assign(C, { near: () => [] }) })), w = wildsAt(1.8e12, C.homes)[0], now = w.until + 1000, l = wildsAt(now, C.homes); assert.equal(s.F.stay(l, now), l);
   s.F.foes.all.set('b', { kind: 'wild', over: null, P: { id: 'b', name: 'Bo' }, L: [{ id: w.id, seen: true, f: {} }] }); assert.ok(s.F.stay(l, now).some(q => q.id === w.id)); assert.equal(s.F.stay(l, now).length, l.length); s.F.foes.all.clear(); assert.equal(s.F.stay(l, now), l);
   assert.match((await import('node:fs')).readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), /parts\.friends\?\.stay\?\.\(l, now\)/);
+});
+
+test('a friend in a palace that you do not have fades in half a second, name and all, and comes back; where he is stays known', async t => {
+  const G = { in: false }, s = setup(t, o => createFriends({ ...o, haze: () => ({ hides: () => G.in, near: () => false }) })); s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }); await s.till(() => s.people.list.size && b.T.people.size, b); await s.go(6, b); const f = [...s.F.figs.values()][0], body = f.c.root; assert.equal(f.thin, 1); assert.equal(body.visible, true); const shown = f.tag.visible;
+  G.in = true; await s.go(4, b); assert.ok(f.thin > 0 && f.thin < 1, 'half way: ' + f.thin); assert.equal(body.visible, true); await s.go(8, b); assert.equal(f.thin, 0); assert.equal(body.visible, false); assert.equal(f.tag.visible, false); assert.equal(s.F.dots.length, 1); assert.deepEqual(s.F.names, ['Bo']); assert.equal(s.F.figs.size, 1);
+  G.in = false; await s.go(12, b); assert.equal(f.thin, 1); assert.equal(f.tag.visible, shown); s.F.dispose(); b.T.close();
+});
+
+test('a friend who can be helped goes before the pat on a wild animal: Pet has no place while you can join', async t => {
+  let J = null; const s = setup(t, o => createFriends({ ...o, joining: () => J })); s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }); await s.till(() => s.F.near && b.T.people.size, b); assert.match(s.F.near.id, /^wave\./); assert.equal(s.F.joins, false, 'a wave is no help');
+  s.F.pack.of = () => [{ name: 'Bo' }]; J = { id: 'nian', x: 1, y: 1, z: 1 }; await s.go(2, b); assert.equal(s.F.near.id, 'pack.nian'); assert.equal(s.F.joins, true); J = null; await s.go(2, b); assert.equal(s.F.joins, false);
+  const main = fs.readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), line = main.split('\n').find(l => l.includes("put(n.d - 0.6, 'wild.'")); assert.match(line, /k = isFoe\(q\.species\) \|\| parts\.friends\?\.busy\(q\) \|\|[^?]*\?\.mood/); // that joining goes before Carry, Talk and Pet: button.test.mjs
+});
+
+test('an animal of the pack that a friend is fighting wants no pat while that fight runs, near or far; another home does', async () => {
+  const { busyWith } = await import('../../web/sky/echo/same_fight.js'), S = { kind: 'wild', over: null, L: [{ id: 'grove6.0.1.77' }, { id: 'grove6.1.1.77', dead: true }] }, all = new Map([['b', S]]);
+  assert.equal(busyWith(all, { id: 'grove6.2.1.77', home: 'grove6' }), true, 'also one that has not been seen in the fight yet'); assert.equal(busyWith(all, { id: 'grove60.0.1.77', home: 'grove60' }), false); assert.equal(busyWith(all, { id: 'x', home: 'grove' }), false);
+  S.over = 'win'; assert.equal(busyWith(all, { home: 'grove6' }), false); assert.equal(busyWith(new Map([['b', { kind: 'giant', L: [{ id: 'grove6.0', giant: true }] }]]), { home: 'grove6' }), false); assert.equal(busyWith(null, { home: 'grove6' }), false);
 });

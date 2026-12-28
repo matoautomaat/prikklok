@@ -6,7 +6,8 @@ import { greatOf } from './view_force.js';
 
 const LIFE = 820, SHORT = 600, SLOTS = 16, EACH = 4, KEEP = 19, WIDE = 32, JOIN = 520; // ms, for a big one and a small one; how many at once, and beside one body; pixels between two of a stack, small and big; light cuts so close together count on in one number
 const BIG = new Set(['crit', 'answer', 'last', 'heavy', 'mighty', 'grand']), HUE = Object.fromEntries(Object.entries(PALETTE).filter(([k]) => k !== 'physical' && k !== 'shadow' && k !== 'gravity').map(([k, p]) => [k, '#' + p[1].toString(16).padStart(6, '0')])); // the dark elements stay pale: they must be read on grass too
-export const classOf = e => e.type !== 'hit' ? '' : e.to?.hp <= 0 && e.combo && e.to.id !== 'echo' ? 'last' : e.answer && !e.braced ? 'answer' : greatOf(e) > 1 ? 'grand' : e.crit ? 'crit' : greatOf(e) ? 'mighty' : e.broke || e.tier === 'heavy' ? 'heavy' : e.tier === 'third' ? 'third' : e.tier === 'tick' ? 'tick' : e.braced ? 'braced' : '';
+const COUNTS = new Set([61, 65]); // many small blows of one spell: one number that counts on
+export const classOf = e => e.type !== 'hit' ? e.type === 'hurt' && e.normal ? 'plain' : '' /* STRIKES */ : e.to?.hp <= 0 && e.combo && e.to.id !== 'echo' ? 'last' : e.answer && !e.braced ? 'answer' : greatOf(e) > 1 ? 'grand' : e.crit ? 'crit' : greatOf(e) ? 'mighty' : e.broke || e.tier === 'heavy' ? 'heavy' : e.tier === 'third' ? 'third' : e.tier === 'tick' ? 'tick' : e.braced ? 'braced' : '';
 // How big at this moment (0..1 of its life): out in one jump, a little too far, then it stands.
 export const pop = u => u < .06 ? .4 + 1.2 * (u / .06) : u < .19 ? 1.6 - .6 * (u - .06) / .13 : 1;
 
@@ -29,17 +30,20 @@ export function createNumbers({ field, camera, settings, clock = () => performan
     const same = (kind === 'tick' || !kind && e.combo) && list.find(m => m.id === id && m.kind === kind && now - m.start < (kind ? 420 : JOIN));
     const heap = tens && e.type === 'hit' && list.find(m => m.id === id && now - m.start < HEAP); // WICKS
     if (heap) { heap.sum += e.amount; if (kind && kind !== 'tick' && heap.kind !== 'last') { heap.kind = kind; heap.el.className = 'rt-number hit ' + kind; if (BIG.has(kind)) { heap.life = LIFE; heap.el.style.color = ''; } } heap.el.textContent = text(heap.sum); return; }
+    // SUMMON ENLIGHTENMENT (61): a hundred palms, one number; the quick cuts of 65 too. It counts on while they fall, and jumps out big once more at the last.
+    const palms = COUNTS.has(e.skill) && e.type === 'hit' && list.find(m => m.id === id && m.palms && now - m.start < m.life);
+    if (palms) { palms.sum += e.amount; palms.el.textContent = text(palms.sum); if (kind !== 'tick') { palms.kind = kind || 'heavy'; palms.el.className = 'rt-number hit ' + palms.kind; palms.start = now; palms.life = LIFE * 1.5; } else palms.start = now - palms.life * .3; Object.assign(palms, { x: e.x, z: e.z }); return; }
     if (same) { same.sum += e.amount; if (!kind) same.start = now - same.life * .07; same.el.textContent = text(same.sum); return; }
     // Which one makes room: one that is over, else the oldest small one of this body (four is enough), else the oldest small one, a big one last.
     const lives = o => now - o.start < o.life, left = o => BIG.has(o.kind) && lives(o) ? 1 : 0, first = l => l.reduce((a, b) => (left(a) - left(b) || a.start - b.start) <= 0 ? a : b), own = list.filter(o => o.id === id && lives(o)), all = list.filter(lives);
     let m = own.length >= EACH ? first(own) : all.length >= (tens ? CROWD : SLOTS) ? first(all) : list.find(o => !lives(o));
     if (!m) { const el = document.createElement('span'); field.append(el); list.push(m = { el }); }
-    const s = e.to && BY_ID[e.to.species]?.stages[e.to.stage ? 1 : 0], side = e.type === 'hit' ? list.find(o => o !== m && o.id === id && now - o.start < 420)?.side || aside(e) : 1;
+    const s = e.to && BY_ID[e.to.species]?.stages[e.to.stage ? 1 : 0], side = e.type === 'hit' ? list.find(o => o !== m && o.id === id && now - o.start < 420)?.side || aside(e) : kind === 'plain' ? aside(e) : 1;
     for (const o of list) if (o !== m && o.id === id && o.side === side && now - o.start < o.life) o.up += room({ kind });
     m.el.className = 'rt-number ' + e.type + (kind ? ' ' + kind : '');
     m.el.textContent = (e.type === 'heal' ? '+' : e.type === 'shield' ? '◇' : '') + text(e.amount);
     m.el.style.color = e.type === 'hit' && !BIG.has(kind) && HUE[e.element] || '';
-    Object.assign(m, { id, kind, side, life: BIG.has(kind) || e.type !== 'hit' ? LIFE : SHORT, slip: null, bx: -1e4, by: 0, sum: e.amount, start: now, up: 0, lift: 0, under: 0, x: e.x, y: e.y + (e.type === 'hit' ? (e.boss ? 1.3 : (s?.size || 1) * .62) : 1.2), z: e.z, r: e.type === 'hit' ? e.to?.boss ? 1.1 : s?.r || .5 : .42 });
+    Object.assign(m, { id, kind, side, life: BIG.has(kind) || e.type !== 'hit' && kind !== 'plain' ? LIFE : SHORT, palms: COUNTS.has(e.skill), slip: null, bx: -1e4, by: 0, sum: e.amount, start: now, up: 0, lift: 0, under: 0, x: e.x, y: e.y + (e.type === 'hit' ? (e.boss ? 1.3 : (s?.size || 1) * .62) : 1.2), z: e.z, r: e.type === 'hit' ? e.to?.boss ? 1.1 : s?.r || .5 : .42 });
   }
   function draw(cw, ch, busy) {
     const now = clock(), P = camera.projectionMatrix.elements[5];
@@ -70,6 +74,6 @@ export function createNumbers({ field, camera, settings, clock = () => performan
 // the waiting is in the css). The bar shivers with it.
 export function jolt(bar, e, settings) {
   if (settings.reduced || settings.shake === false || !bar.animate || e.tier === 'tick') return;
-  const k = e.type === 'hurt' || e.broke || e.tier === 'heavy' || e.crit || e.answer ? 4 : e.tier === 'third' ? 3 : 1.6;
+  const k = e.normal ? 1.4 : e.type === 'hurt' || e.broke || e.tier === 'heavy' || e.crit || e.answer ? 4 : e.tier === 'third' ? 3 : 1.6;
   bar.animate([0, k, -k * .8, k * .45, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 60 + k * 45, easing: 'ease-out' });
 }

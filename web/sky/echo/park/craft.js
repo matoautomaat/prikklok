@@ -2,8 +2,8 @@
 // local to a single module. The park batches copies just like its timbers.
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 
-function tiledRoof(low){
-  const verts=[],uv=[],index=[],n=low?8:12,depth=low?4:7;
+function tiledRoof(n,depth){
+  const verts=[],uv=[],index=[];
   // Hipped roof with four swept corners. The slope relaxes near the gutter.
   for(let face=0;face<4;face++){
     const a=face*Math.PI/2, c=Math.cos(a),s=Math.sin(a),start=verts.length/3;
@@ -28,22 +28,37 @@ function tiledRoof(low){
   g.setIndex(index);g.computeVertexNormals();return g;
 }
 
-export function craft(geo,w,textures){
-  const turn=rows=>new T.LatheGeometry(rows.map(p=>new T.Vector2(...p)),16);
-  geo.tiles=tiledRoof(w.tier==='low');
+// A turned shape that begins or ends on its axis has a round of triangles there without any width: nothing to see, but every copy paid for them.
+export function lean(g){
+  const p=g.attributes.position,all=g.index.array,keep=[],same=(a,b)=>p.getX(a)===p.getX(b)&&p.getY(a)===p.getY(b)&&p.getZ(a)===p.getZ(b);
+  for(let i=0;i<all.length;i+=3){const [a,b,c]=[all[i],all[i+1],all[i+2]];if(!same(a,b)&&!same(b,c)&&!same(c,a))keep.push(a,b,c);}
+  g.setIndex(keep);return g;
+}
+
+// `far` gets a simpler form of the heaviest ones, for copies that are only a few points wide.
+export function craft(geo,w,textures,far={}){
+  let around=16;
+  const turn=rows=>lean(new T.LatheGeometry(rows.map(p=>new T.Vector2(...p)),around));
+  geo.tiles=w.tier==='low'?tiledRoof(8,4):tiledRoof(12,7);
+  far.tiles=tiledRoof(6,3);
   // Irregular ledges undercut the sandstone caps. The separate bands let
   // one small instance carry the silhouette all the way around a butte.
-  geo.cliff=turn([[0,0],[.96,0],[1,.11],[.82,.22],[.79,.27],[.72,.29],[.65,.53],[.68,.56],[.68,.61],[.63,.65],[.54,.7],[.52,.88],[.57,.91],[.57,.97],[.48,1],[0,1]]);
-  const bank=geo.cliff.attributes.position;
+  const butte=()=>turn([[0,0],[.96,0],[1,.11],[.82,.22],[.79,.27],[.72,.29],[.65,.53],[.68,.56],[.68,.61],[.63,.65],[.54,.7],[.52,.88],[.57,.91],[.57,.97],[.48,1],[0,1]]);
+  const carve=g=>{
+  const bank=g.attributes.position;
   for(let i=0;i<bank.count;i++){
     const x=bank.getX(i),z=bank.getZ(i),h=bank.getY(i),a=Math.atan2(x,z);
     const d=.87+.091*Math.sin(a*5+h*8)+.038*Math.cos(8*a-h*2);
     bank.setXYZ(i,x*d+.088*h, h*(.962+.018*Math.sin(a*3)+.017*Math.cos(a*2)),z*d);
   }
-  geo.cliff.computeVertexNormals();
+  g.computeVertexNormals();return g;
+  };
+  geo.cliff=carve(butte());around=10;far.cliff=carve(butte());around=16;
   geo.canopy=new T.PlaneGeometry();geo.ripple=new T.BoxGeometry();
-  geo.bell=turn([[0,0],[.96,0],[1,.035],[.97,.09],[.78,.14],[.62,.24],[.46,.39],[.31,.57],[.19,.76],[.09,.97],[0,1]]);
-  geo.turret=turn([[0,0],[1,0],[.98,.12],[.93,.16],[.88,.8],[.9,.85],[.97,.9],[.97,1],[0,1]]);
+  const bell=()=>turn([[0,0],[.96,0],[1,.035],[.97,.09],[.78,.14],[.62,.24],[.46,.39],[.31,.57],[.19,.76],[.09,.97],[0,1]]);
+  geo.bell=bell();
+  const turret=()=>turn([[0,0],[1,0],[.98,.12],[.93,.16],[.88,.8],[.9,.85],[.97,.9],[.97,1],[0,1]]);
+  geo.turret=turret();around=10;far.bell=bell();far.turret=turret();
   geo.plaster=new T.BoxGeometry();geo.pave=new T.BoxGeometry();
   geo.window=new T.PlaneGeometry();geo.crest=new T.PlaneGeometry();
   geo.mosaic=new T.CircleGeometry(1,48).rotateX(-Math.PI/2);

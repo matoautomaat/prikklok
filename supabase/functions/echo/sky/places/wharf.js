@@ -44,4 +44,4 @@ export function harbourWood(C) {
   return out;
 }
 
-export const moor = C => { if (C.harbour && !C.harbour.wood) C.harbour.wood = harbourWood(C).map(q => C.more(q)); };
+export const moor = C => { if (C.harbour && !C.harbour.wood) C.harbour.wood = [...harbourWood(C), ...(C.hedge?.() || [])].map(q => C.more(q)); };

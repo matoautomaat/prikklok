@@ -2,9 +2,9 @@
 // calls replay on the server, every choice comes from the fight itself. Every beat of every spell is one event, `spell`:
 // {skill, rank, stage, yaw, targets: [ids], at}. stage: wind, start, pulse, peak, land, break, end.
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
-import { SPELLS, FORCE, forceOf, POINTS, CHARGE, needOf, storeOf } from '../echo/rules/spells.js';
+import { SPELLS, FORCE, forceOf, POINTS, CHARGE, needOf, storeOf, isUltimate, chargesIn, CHARGES, FULL_COSTS, worthOf } from '../echo/rules/spells.js';
 import { SKILLS } from './rt_skills.js';
-import { DT, clamp, contains, disc, dist, emit, follow, lane, spot, tick, trace, turn, yawTo } from './rt_space.js';
+import { DT, clamp, contains, disc, dist, emit, follow, lane, spot, tick, trace, turn, yawTo, soil } from './rt_space.js';
 import { field, heal, hit, hold } from './rt_hits.js';
 import { blink, takeOff } from './rt_magic.js';
 import { DOES } from './rt_more.js';
@@ -12,6 +12,8 @@ import { WAND } from './rt_wand.js';
 import { broad } from './rt_broad.js';
 import { answer } from './rt_added.js'; // BAG
 import { refusedTwo } from './rt_does_two.js'; // SPELLS-TWO
+import { foresee, whole, may, end } from './rt_finale.js'; // FINALE
+import { star } from './rt_full.js'; // FULL
 export * from '../echo/rules/spells.js';
 
 const BODY = .35, BIG = .95; // floor there must be behind a body; how much wider a boss is
@@ -38,12 +40,13 @@ function tell(F, id, stage, to, more = {}) {
 // h.charge[id]: points. Only a blow of your weapon and a perfect dodge fill it (POINTS), whichever spells you carry: each fills by itself.
 const even = v => (Math.round(v * 65536) || 0) / 65536;
 export const usesNow = (F, id) => Math.floor((F.hero.charge[id] || 0) / needOf(id, F.stats.cdr, F.stats.up?.[id]) + 1e-6);
+export const gemsNow = (F, id) => chargesIn(id, F.hero.charge[id] || 0, needOf(id, F.stats.cdr, F.stats.up?.[id])); // CHARGES
 export function charge(F, points) { if (F.horde) points *= FORCE.soon; // WICKS
   const h = F.hero;
   for (const id of F.stats.skills) if (SPELLS[id]) h.charge[id] = Math.min(needOf(id, F.stats.cdr, F.stats.up?.[id]) * storeOf(id, F.stats.up?.[id]), (h.charge[id] || 0) + points);
 }
 export const chargeStart = (skills, cdr = 0, more = 0) => Object.fromEntries(skills.filter(id => SPELLS[id]).map(id => [id, Math.min(needOf(id, cdr) * storeOf(id), needOf(id, cdr) * CHARGE[SPELLS[id].class].start + more)])); // BAG: more
-const spend = (F, id) => { F.hero.charge[id] = Math.max(0, (F.hero.charge[id] || 0) - needOf(id, F.stats.cdr, F.stats.up?.[id])); };
+const spend = (F, id, n = 1) => { F.hero.charge[id] = Math.max(0, (F.hero.charge[id] || 0) - n * needOf(id, F.stats.cdr, F.stats.up?.[id])); };
 export const nearly = (F, id) => !F.hero.rage && (F.hero.charge[id] || 0) + POINTS.third >= needOf(id, F.stats.cdr, F.stats.up?.[id]); // a cut away from it
 
 // Who stands in this shape, nearest first, the one you look at before all. Never through a wall.
@@ -99,10 +102,15 @@ function flying(F, e) {
 }
 
 // ---- beginning, breaking off, ending ----
+// GREAT: several ultimates can wait, but the next one only begins when the last has completely ended: its action, what still falls or burns after it, or what stays
+// (the bear, the mirror and the courier say that themselves). OVER: steps from the moment it works until its last blow has landed, for every rank (tests/sky/charges.test.mjs measures them).
+export const OVER = { 8: 212, 37: 20, 40: 8, 47: 162, 48: 136, 49: 228, 53: 118, 55: 14, 57: 284, 58: 304, 59: 206, 60: 316, 61: 290, 64: 220, 65: 262 };
+export const busyWith = (F, id) => isUltimate(id) && (F.hero.action?.skill === id || F.hero.great?.id === id && F.t < F.hero.great.until - 1e-8);
 // Why it cannot begin now, or ''. short: not charged yet.
 export function refused(F, id, aim) {
   const h = F.hero, s = sum(F, id), e = F.target;
   if (h.rage) return 'again'; // a bear knows only its claws
+  if (busyWith(F, id)) return 'again'; // GREAT: one use at a time, however often you press
   if (!usesNow(F, id)) return 'short';
   const two = refusedTwo(F, id, s, within); if (two) return two; // SPELLS-TWO
   if ([1, 43, 46].includes(id) && !reachable(F, e, s.reach)) return 'far';
@@ -114,6 +122,7 @@ export function refused(F, id, aim) {
 }
 export function openSpell(F, id, aim) {
   const h = F.hero, p = F.player, s = sum(F, id), held = id === 43 || id === 46;
+  const first = isUltimate(id) && gemsNow(F, id) >= CHARGES && may(F) ? star(F) : null; if (first) { F.target = first; aim = yawTo(p, first); } if (h.filmed) h.filmed[id] = false; // FULL
   const a = { kind: held ? 'channel' : 'cast', skill: id, rank: s.rank, n: -1, t: -DT, duration: s.busy * DT, contact: s.wind * DT, yaw: aim, aim,
     combo: 0, next: Infinity, pulses: 0, paid: false, charge: 0, s, aimed: Math.abs(turn(aim - (F.target ? yawTo(p, F.target) : aim))) > .6,
     target: [1, 43, 46].includes(id) ? F.target : null, list: [] };
@@ -124,12 +133,14 @@ export function openSpell(F, id, aim) {
   if (id === 45) a.at = more.at = beside(F, aim + 1.1, 1.2);
   if (id === 46) { a.need = needs(F, a.target); more.time = a.need * DT; more.targets = [a.target.id]; }
   tell(F, id, 'wind', p, more);
+  if (first) a.full = true; if (!first || !whole(F, a, first, FULL)) { a.full = false; foresee(F, a, s, within); } // FINALE, FULL
   return a;
 }
+export const finish = F => end(F, works, FULL); // FINALE: the first thing of the step after its film
 // It really works from here on: one use is gone, and it counts for your rank.
 function works(F, a) {
   a.paid = true; a.pulses++;
-  spend(F, a.skill);
+  spend(F, a.skill, a.full ? FULL_COSTS : 1); if (isUltimate(a.skill)) F.hero.casts = (F.hero.casts || 0) + 1 /* PACKS: greatLeft in rt_herd.js */, F.hero.great = { id: a.skill, until: F.t + (OVER[a.skill] || 0) * DT }; // GREAT
   emit(F, 'cast', F.player, { element: SKILLS[a.skill].element, skill: a.skill, rank: a.rank, shape: null });
 }
 // Broken off by a dodge or a hard blow. Before it works it costs nothing and nothing comes of it later.
@@ -163,7 +174,7 @@ function paced(h) {
   return 1;
 }
 
-function beside(F, yaw, far) { return trace(F, F.player, yaw, far, F.hero.land ?? F.player.y); }
+function beside(F, yaw, far) { return trace(F, F.player, yaw, far, soil(F)); }
 function place(F, a) {
   const p = F.player, e = !a.aimed && F.target, far = e ? Math.min(a.s.reach, dist(p, e)) : a.s.reach * .7;
   return beside(F, e ? yawTo(p, e) : a.yaw, far);
@@ -200,10 +211,10 @@ const STEPS = {
         const along = Math.cos(turn(yawTo(p, q) - yaw)) * dist(p, q), off = Math.abs(Math.sin(turn(yawTo(p, q) - yaw)) * dist(p, q));
         if (along > .6 && off < .5) far = Math.min(far, along - .6);
       }
-      const end = trace(F, p, yaw, far, h.land ?? p.y);
+      const end = trace(F, p, yaw, far, soil(F));
       if (dist(p, end) < .6) return stopSpell(F);
       works(F, a);
-      a.from = { x: p.x, y: p.y, z: p.z }; a.ghost = end; a.low = h.land ?? p.y; a.behind = e;
+      a.from = { x: p.x, y: p.y, z: p.z }; a.ghost = end; a.low = soil(F); a.behind = e;
       h.safe = Math.max(6 * DT, h.safe); h.hidden = 5 * DT;
       tell(F, 15, 'start', end, { from: a.from, yaw });
     }
@@ -220,7 +231,7 @@ const STEPS = {
       const end = beside(F, a.yaw, s.reach), far = dist(p, end), q = spot(end, a.yaw, .4);
       if (far < .3) return stopSpell(F);
       works(F, a);
-      a.from = { x: p.x, y: h.land ?? p.y, z: p.z }; a.far = far; a.bump = far < s.reach - .05 && Number.isFinite(F.floor(q.x, q.z, end.y));
+      a.from = { x: p.x, y: soil(F), z: p.z }; a.far = far; a.bump = far < s.reach - .05 && Number.isFinite(F.floor(q.x, q.z, end.y));
       h.safe = Math.max(s.busy * DT - .1, h.safe);
       const road = lane(a.from, a.yaw, far + .6, s.width);
       a.list = foesOf(F).filter(e => contains(e.boss ? { ...road, range: far + BIG, width: s.width + BIG } : road, e) && F.visible(a.from, e))
@@ -232,12 +243,12 @@ const STEPS = {
     const T1 = s.wind + s.out;
     if (n >= s.back && a.from) { // and back to where you stood
       const left = dist(p, a.from); if (n === s.back) tell(F, 21, 'pulse', p, { targets: [], back: true, yaw: yawTo(p, a.from) });
-      if (left > .02) { const q = trace(F, p, yawTo(p, a.from), Math.min(left, Math.max(.16, left * .27)), h.land ?? p.y); p.x = q.x; p.z = q.z; if (p.ground) p.y = q.y; }
+      if (left > .02) { const q = trace(F, p, yawTo(p, a.from), Math.min(left, Math.max(.16, left * .27)), soil(F)); p.x = q.x; p.z = q.z; if (p.ground) p.y = q.y; }
       p.vx = p.vz = 0;
     }
     if (n <= s.wind || n > T1) return;
     const k = (n - s.wind) / s.out, dest = spot(a.from, a.yaw, a.far * (1 - (1 - k) * (1 - k)));
-    const q = trace(F, p, yawTo(p, dest), Math.min(1.6, dist(p, dest)), h.land ?? p.y);
+    const q = trace(F, p, yawTo(p, dest), Math.min(1.6, dist(p, dest)), soil(F));
     p.x = q.x; p.z = q.z; p.vx = p.vz = 0; if (p.ground) p.y = q.y;
     const gone = dist(a.from, p);
     for (const e of a.list) {
@@ -306,7 +317,7 @@ const STEPS = {
   40(F, a, n, s) {
     if (n !== s.wind) return;
     works(F, a);
-    const time = s.lasts * DT;
+    const time = s.lasts * DT * worthOf(F.hero, 40); // FULL
     F.hero.rage = { until: F.t + time, most: time, add: 0, k: s.harder, more: s.more, claws: s.claws };
     tell(F, 40, 'start', F.player, { time });
   },
@@ -420,6 +431,7 @@ const STEPS = {
 // Spells from their own files get everything they need handed to them: they import nothing from here.
 const T = { DT, works, done, stop: stopSpell, tell, blow, send, within, reachable, ring, field, heal, hit, hold, emit, sum, foesOf, alive, disc, lane, spot, trace, dist, yawTo, turn, clamp, even: v => even(v), open: openSpell, cast: castSpell, followed, clouded, kept: F => { kept(F); helpers(F); } /* MIRROR: rt_does_mirror.js casts them again */ };
 const always = DOES.filter(d => d.always);
+const FULL = { over: OVER, cast: castSpell, flying, always: (F, id) => { for (const d of always) if (d.id === id && id !== 55) d.always(F, T); } }; // FULL: what rt_full.js needs of a spell; the mirrors begin when you do
 for (const d of DOES) { if (STEPS[d.id]) throw new Error('spell twice: ' + d.id); STEPS[d.id] = (F, a, n, s) => d.step(F, a, n, s, T); if (d.stays) STAYS.push(d.id); }
 function move(F, a, n, s) {
   if (n !== s.wind) return;
@@ -670,5 +682,6 @@ export function stepSpells(F) {
     const n = usesNow(F, id);
     if (n > (h.full[id] || 0)) emit(F, 'ready', F.player, { skill: id, element: SKILLS[id].element, uses: n });
     h.full[id] = n;
+    if (isUltimate(id)) { const g = gemsNow(F, id), had = h.gems[id]; h.gems[id] = g; if (g > (had ?? g)) emit(F, 'charged', F.player, { skill: id, element: SKILLS[id].element, n: g }); } // CHARGES
   }
 }

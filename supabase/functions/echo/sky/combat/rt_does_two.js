@@ -1,8 +1,8 @@
 // What the eight newer spells do in a fight (47 to 54). Numbers: echo/rules/spells.js. The same rules as rt_spells.js: no picture, no
 // clock, every beat one event `spell`, and the service plays exactly this again. rt_spells.js hands over its tools (T).
-//   47 the lift · 48 the sea dragon · 49 nine cold lines · 50 the thrown shield · 51 the whirl · 52 the long blue sword · 53 the river · 54 the twin star
+//   47 the lift · 48 the sea dragon · 49 nine cold lines · 50 the thrown shield · 51 the whirl · 52 the long blue light · 53 the river · 54 the twin star
 import { Math } from './rt_exact.js';
-import { DT, clamp, disc, dist, follow, lane, spot, trace, turn, yawTo } from './rt_space.js';
+import { DT, clamp, disc, dist, follow, lane, spot, trace, turn, yawTo, soil } from './rt_space.js';
 import { field, FIRM } from './rt_hits.js';
 
 const BIG = .95, BODY = .35; // how much wider a boss is; floor there must be behind a body
@@ -99,7 +99,7 @@ function stepsTwo({ tell, works, within, foesOf, reachable, blow, send, done, al
       if (n >= s.rush && n < over) {
         const i = Math.floor((n - s.rush) / s.each), k = (n - s.rush) % s.each;
         if (!k) {
-          const left = a.list.filter(alive), e = left[i % Math.max(1, left.length)] || null, ground = h.land ?? p.y; a.side = -a.side;
+          const left = a.list.filter(alive), e = left[i % Math.max(1, left.length)] || null, ground = soil(F); a.side = -a.side;
           const way = e && dist(p, e) > .1 ? yawTo(p, e) : a.yaw, goal = e ? spot(e, way + a.side * .6, 1.7 + (e.boss ? BIG : 0)) : spot(p, a.yaw + a.side * .8, 2.6);
           const end = trace(F, p, yawTo(p, goal), dist(p, goal), ground);
           a.from = { x: p.x, y: p.y, z: p.z }; a.to = end; a.low = ground; a.foe = e; if (dist(p, end) > .1) a.yaw = yawTo(p, end);
@@ -158,11 +158,11 @@ function stepsTwo({ tell, works, within, foesOf, reachable, blow, send, done, al
       for (const e of list) { if (low) send(F, e, 51, yawTo(p, e), .8, { down: .8 }); blow(F, e, 51, low ? s.last : s.power, { heavy: low, from: { x: p.x, y: p.y, z: p.z } }); }
     },
 
-    // For some seconds your blade is twice as long: strike() and preview() in rt_hero.js read hero.edge.
+    // For some seconds what you hold is twice as long: strike() and preview() in rt_hero.js read hero.edge.
     52(F, a, n, s) {
       a.pace = .8; if (n !== s.wind) return;
       works(F, a); const h = F.hero, time = s.lasts * DT; let k = 0;
-      h.edge = { until: F.t + time, most: time, longer: s.longer, wider: s.wider, others: s.others, harder: s.harder * (F.stats.affinity?.of.includes('water') ? 1 + F.stats.affinity.more : 1) }; // your element: it works through the blows of the blade
+      h.edge = { until: F.t + time, most: time, longer: s.longer, wider: s.wider, others: s.others, harder: s.harder * (F.stats.affinity?.of.includes('water') ? 1 + F.stats.affinity.more : 1) * (F.stats.affinity?.own[52] || 1) }; // your element: it works through the blows of the blade
       tell(F, 52, 'start', F.player, { time });
       field(F, disc(F.player, .1), 'water', 52, DT, q => { if (++k < s.lasts) return; h.edge = null; q.remaining = 0; tell(F, 52, 'end', F.player); }, (s.lasts + 2) * DT, DT).kind2 = 'edge';
     },
@@ -201,7 +201,7 @@ function stepsTwo({ tell, works, within, foesOf, reachable, blow, send, done, al
       const p = F.player, h = F.hero; a.pace = n < s.wind ? .25 : 0;
       if (n === s.wind) {
         works(F, a); const e = !a.aimed && reachable(F, F.target, s.reach + 2) ? F.target : null, far = e ? clamp(dist(p, e) - 1.1 - (e.boss ? BIG : 0), 0, s.reach) : s.reach * .6;
-        if (e) a.yaw = yawTo(p, e); a.foe = e; a.from = { x: p.x, y: p.y, z: p.z }; a.low = h.land ?? p.y; a.to = trace(F, p, a.yaw, far, a.low); a.time = Math.max(8, Math.min(s.run, Math.ceil(dist(p, a.to) / .32)));
+        if (e) a.yaw = yawTo(p, e); a.foe = e; a.from = { x: p.x, y: p.y, z: p.z }; a.low = soil(F); a.to = trace(F, p, a.yaw, far, a.low); a.time = Math.max(8, Math.min(s.run, Math.ceil(dist(p, a.to) / .32)));
         h.safe = Math.max(h.safe, .2); tell(F, 54, 'start', p, { yaw: a.yaw, time: a.time * DT });
       }
       if (n <= s.wind) return;

@@ -17,8 +17,9 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { loadCrowd, ease, loll } from './crowd_pack.js';
 import { picture, once, sheet } from '../fetch.js';
 import { things, HOLD, FAR } from './village_things.js';
+const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // SPEED: the one of Math is slow on every phone
 
-const { sin, cos, sqrt, min, max, abs, PI, hypot, floor, atan2, acos } = Math, TAU = PI * 2, here = p => new URL(p, import.meta.url).href, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - TAU * Math.round(a / TAU), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const { sin, cos, sqrt, min, max, abs, PI, floor, atan2, acos } = Math, TAU = PI * 2, here = p => new URL(p, import.meta.url).href, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - TAU * Math.round(a / TAU), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // goals. hips: x y z, forward, turned, over; body: forward, turned, to the side; head: turned, down, over (seen from the feet, so it stays level when the body bends);
 // a hand: place, where the fingers point, where the palm looks, how far bent, 1 = the arm just hangs, elbow out; face: eyes open, happy arches, smile (width, height), laugh (width, height), brows; sit
 export const G = { hx: 0, hy: 1, hz: 2, hf: 3, ht: 4, ho: 5, lean: 6, twist: 7, side: 8, yaw: 9, down: 10, over: 11, R: 12, L: 25, eyes: 38, joy: 39, sx: 40, sy: 41, tx: 42, ty: 43, brow: 44, sit: 45 }, NG = 46;
@@ -40,7 +41,7 @@ export const GRIPS = {
 // one material for cloth, skin and hair: the fourth channel of the colour says which (as people.js does for Lan and Bo)
 const SWAP = [
   ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'sh *= 1.0 - 0.72 * vRoom; float skA = diffuseColor.a / max( opacity, 0.01 ), skK = smoothstep( 0.76, 0.66, skA ), skG = clamp( ( 1.0 - skA ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],
-  ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.16, 0.83, 0.82 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ) * ( 1.0 - 0.9 * skNight ); shade = mix( shade, k, skK ); shade = mix( shade, vec3( 1.06, 1.0, 0.96 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.55 * skG ); shade = mix( shade, uRoom * ( 0.66 + 0.36 * up ) * ( 0.84 + 0.16 * half1 ), 0.82 * vRoom ); }\n  vec3 sun = skSunCol'],
+  ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.07, 0.91, 0.88 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ) * ( 1.0 - 0.9 * skNight ); shade = mix( shade, k, skK ); shade = mix( shade, vec3( 1.06, 1.0, 0.96 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.55 * skG ); shade = mix( shade, uRoom * ( 0.66 + 0.36 * up ) * ( 0.84 + 0.16 * half1 ), 0.82 * vRoom ); }\n  vec3 sun = skSunCol'],
   ['skQ.w * sat )', 'skQ.w * sat * ( 1.0 - skK ) * ( 1.0 - 0.8 * vRoom ) )'], ['* skSunCol * p * lit * skP.x', '* skSunCol * p * lit * ( skP.x + skG * 0.5 )'], ['skP.y * ( pow( nh, 5.0 )', '( skP.y + skG * 0.35 ) * ( pow( nh, 5.0 )'],
 ];
 function skinOf(look, map, room) {
@@ -156,9 +157,10 @@ export async function createBodies(look, recipes, { ground = (x, z, y) => y, pac
   function loose(P, k, gx, gz, w, d, dt) { const j = P.jig, n = min(3, Math.ceil(dt / 0.03)), h = dt / n; for (let i = 0; i < n; i++) { j[k + 2] += ((gx - j[k]) * w * w - 2 * d * w * j[k + 2]) * h; j[k + 3] += ((gz - j[k + 1]) * w * w - 2 * d * w * j[k + 3]) * h; j[k] += j[k + 2] * h; j[k + 1] += j[k + 3] * h; } j[k] = clamp(j[k], -1.1, 1.1); j[k + 1] = clamp(j[k + 1], -0.8, 0.8); return j; }
 
   const O = new Float64Array(3), W3 = [new Float64Array(3), new Float64Array(3)];
+  const SIDES = [G.R, G.L];
   function pose(P, dt) {
     const g = P.g, k = P.c, v = P.v, f1 = P.f, v1 = P.w, n = min(5, Math.ceil(dt / 0.02)), h = dt / n; RS = P.rest;
-    for (const o of [G.R, G.L]) { const d = hypot(g[o] - k[o], g[o + 2] - k[o + 2]); P.rise[o === G.R ? 0 : 1] = P.arc * min(0.10, d * 0.42); } // from one place on the table to another: a little over it, not through it
+    for (const o of SIDES) { const d = hypot(g[o] - k[o], g[o + 2] - k[o + 2]); P.rise[o === G.R ? 0 : 1] = P.arc * min(0.10, d * 0.42); } // from one place on the table to another: a little over it, not through it
     if (dt > 0.12) { const e = min(1, dt * 5); for (let i = 0; i < NG; i++) { f1[i] = k[i] += (g[i] - k[i]) * e; v1[i] = v[i] = 0; } } // nobody sees it: straight to where it goes
     else for (let j = 0, top = 0.62 / h; j < n; j++) for (let i = 0; i < NG; i++) { const arm = i >= G.R && i < G.eyes, q = arm ? P.quick : i < G.R ? P.calm : 1, a = min(top, F1[i] * q), b = min(top, F2[i] * q); let to = g[i]; if (i === G.R + 1) to += P.rise[0]; else if (i === G.L + 1) to += P.rise[1]; v1[i] += ((to - f1[i]) * a * a - 2 * a * v1[i]) * h; f1[i] += v1[i] * h; v[i] += ((f1[i] - k[i]) * b * b - 2 * D2[i] * b * v[i]) * h; k[i] += v[i] * h; }
     P.co = cos(P.yaw); P.si = sin(P.yaw); if (P.air > 0 || dt <= 0) plant(P); else feet(P, dt); turn(P.A, P.yaw, 0, -P.bank);
@@ -168,7 +170,7 @@ export async function createBodies(look, recipes, { ground = (x, z, y) => y, pac
     const hip = X[I.hips]; hip[0] = k[G.hx] + 0.020 * C * w + 0.030 * wt; hip[1] = P.hip0 + k[G.hy] + P.sink * 0.85 - (0.020 + 0.013 * C2) * wk + rn * (0.034 * W.bounce * Cr - 0.030) - 0.012 * W.old * w - 0.007 * abs(wt) + 0.0016 * br; hip[2] = k[G.hz] + 0.008 * S2 * w - 0.006 * idle;
     turn(R[I.hips], k[G.ht] + (0.10 + 0.10 * rn) * C * w, k[G.hf] + 0.045 * w + 0.018 * S2 * w + 0.05 * rn, k[G.ho] + 0.055 * C * w * (1 - 0.4 * rn) + 0.045 * wt);
     // the body bends a little by itself towards what the hands reach for
-    let far = 0, turnTo = 0; for (const o of [G.R, G.L]) { const u = 1 - clamp(k[o + HANG], 0, 1), m = o === G.R ? -1 : 1, d = hypot(k[o] - m * 0.13, k[o + 2] - k[G.hz] - 0.02) - 0.33; if (d > 0) { far += d * u; turnTo -= m * d * u; } } far = min(far, 0.4); turnTo = clamp(turnTo, -0.3, 0.3);
+    let far = 0, turnTo = 0; for (const o of SIDES) { const u = 1 - clamp(k[o + HANG], 0, 1), m = o === G.R ? -1 : 1, d = hypot(k[o] - m * 0.13, k[o + 2] - k[G.hz] - 0.02) - 0.33; if (d > 0) { far += d * u; turnTo -= m * d * u; } } far = min(far, 0.4); turnTo = clamp(turnTo, -0.3, 0.3);
     const lean = k[G.lean] + far * 1.05 * (1 - low) + 0.02 * w + 0.13 * rn, twist = k[G.twist] + turnTo * 0.75 * (1 - low) - (0.17 + 0.20 * rn) * C * w, side = k[G.side] - 0.05 * C * w - 0.05 * wt + 0.012 * sin(t * 0.43 + i7) * (1 - w), long = 0.028 * sit * (1 - low);
     turn(T1, twist * 0.42, lean * 0.46, side * 0.45); mul(R[I.spine], R[I.hips], T1); child(I.spine, I.hips)[1] += long; turn(T1, twist * 0.58, lean * 0.54 - br * 0.010, side * 0.55); mul(R[I.chest], R[I.spine], T1); child(I.chest, I.spine)[1] += long;
     // the head: seen from the feet, it stays level while the body moves under it

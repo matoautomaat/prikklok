@@ -17,12 +17,14 @@ import { express } from './view_beast.js';
 import { createImpact } from './view_impact.js';
 import { hits } from './sound_hits.js';
 import { clipOf, createTells } from './view_tells.js';
+import { strikeOf } from './view_strike.js';
 import { createFarewell } from './view_win.js';
 import { SKILLS } from './rt_skills.js';
 import { createGiants } from './view_giant.js'; // GIANT
 import { createSpells, OWN } from './view_spells.js'; // SPELLS-1
 import { createSpellSound, HEARD } from './sound_spells.js'; // SPELLS-1
 import { createDodge } from './view_dodge.js'; // DODGE
+import { createCharges } from './view_charges.js'; // CHARGES
 import { createTricks } from './view_tricks.js'; // HIT
 import { createReader } from './dodge_read.js'; // DODGE
 import { nextOf } from './rt_target.js'; // CAMERA
@@ -52,7 +54,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const impact = createImpact({ ink, art: look, beast, floor, you, cam, input, camera: w.camera, ramp: e => rampOf(whose, e.skill) }), knock = hits(audio);
   const giants = createGiants({ ink, look, camera: w.camera, cam, floor, beast, audio }); // GIANT: the five of the dark mountain have their own bodies, signs and end
   const spells = createSpells({ w, look: w.look, art: look, scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); spells.kit.hear = (...q) => voices.S.play(...q); // SPELLS-1, MIRROR
-  const steps = createDodge({ ink, you, floor, camera: w.camera }), judge = createReader(); let countered = -1; // DODGE
+  const steps = createDodge({ ink, you, floor, camera: w.camera }), judge = createReader(), gems = createCharges({ ink, you, camera: w.camera }) /* CHARGES */; let countered = -1; // DODGE
   const tricks = createTricks({ ink, camera: w.camera }); // HIT
   let wicks = null; const dark = () => wicks ||= w.hall ? w.hall.paint({ hall: w.hall, beast, floor, camera: w.camera, cam, audio, ink }) : null; dark(); // WICKS: only for the demons; echo/wicks/enter.js and echo/keep/foes.js bring combat/view_wicks.js, the last one when you come near
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
@@ -96,11 +98,18 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     const p = Number.isFinite(e.x) ? e : prev.player, f = e.from && e.from !== p && Number.isFinite(e.from.x) ? Math.atan2(e.from.x - p.x, e.from.z - p.z) : prev.player.yaw; b.set(sin(f), 0, cos(f)); look.hit(to(a, p, 1.05).addScaledVector(b, .5), b, 2, 'light', { scale: .8 }); shine('light', .6);
   };
   const QUIET = new Set(['cast', 'arc', 'impact', 'shield', 'heal', 'dodge', 'spell']); // SPELLS-1: of a spell with its own picture (view_spells.js) the general flash is not shown
+  // STRIKES: a plain blow. Only the thing that touches you, a small flinch, a dull sound (view_strike.js, sound_strike.js); no ring, no slash, no burst.
+  function plain(e) {
+    const E = e.from, you = prev?.player; if (e.type === 'strike') return true; if (e.type === 'hurt' && e.normal) { player.hurt(e); impact.hurt(e); return true; }
+    if (e.type !== 'struck' && !(e.type === 'shot' && e.fly > 0) || !you || !E) return false;
+    const B = beast(E), s = strikeOf(E); if (e.type === 'shot') tells.strikes.shot(E, B, you, e.fly || .3, E.strike?.q?.range); else if (e.landed !== false) tells.strikes.land(B, E, e.kind || s?.kind || 'bite', you, (e.side || s?.side || 1) < 0); if (e.landed !== false) knock.cue(e, prev); return true;
+  }
   function cue(e) {
     if (e.type === 'cast' && e.skill && (!e.from || e.from === prev.player)) { const r = rampOf(whose, e.skill); if (r) look.own(r, SKILLS[e.skill]?.element); charged = { el: r ? 'own' : elementOf(e.element || SKILLS[e.skill]?.element), until: age + 3.2 }; } // LOOK
+    if (plain(e)) return; // STRIKES
     if (dark()?.cue(e, prev)) return; // WICKS
     if (giants.cue(e)) { knock.cue(e, prev); if (e.type === 'impact') { spark(e, .22); } return; } // GIANT: it answers this itself
-    steps.cue(e, prev, low, reduced); if (e.type === 'spent') { music.cue(e); return; } // DODGE
+    if (e.type === 'charged') { gems.cue(e); music.cue(e); return; } /* CHARGES */ steps.cue(e, prev, low, reduced); if (e.type === 'spent') { music.cue(e); return; } // DODGE
     if (tells.heard(e, prev, beast)) return; // MOVES: a quick blow has its own small sign and sound (view_signs.js)
     // The sound of the blow itself comes from sound_hits.js; until that is ready the simple tones do it.
     const own = e.skill && !e.by && OWN.has(e.skill) && QUIET.has(e.type); // SPELLS-1
@@ -127,7 +136,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       case 'glance': impact.glance(e.to, prev.enemies.find(q => q.index === 1) || prev.player); break; // its Echo is gone: it looks there, and forgets you for half a second
       case 'help': { const B = helper(e.by, prev.player); if (B) { if (!B.busy) B.do('call'); spark(e, .5); } break; } // whom you asked, and for which animal
       case 'hold': spark(e, .45); break;
-      case 'hurt': player.hurt(e); impact.hurt(e); ink.burst(a, 0xff613a, reduced ? 4 : 12); break;
+      case 'hurt': player.hurt(e); if (!e.plain) impact.hurt(e); ink.burst(a, 0xff613a, e.plain ? 4 : reduced ? 4 : 12); break; // PLAIN: a normal attack is a tap, not a shock
       case 'swing': if (e.echo) spark(e, .213); break;
       case 'splash':
         ink.burst(a, INK.water, e.lead ? 24 : 17, e.lead ? 1.3 : 1);
@@ -137,7 +146,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       case 'dash': ink.burst(to(a, e, .12), 0xe9c69a, 10, 1.1, 5); break;
       case 'stagger': impact.stagger(e, a); ink.burst(a, sun, 6); break;
       case 'death':
-        if (enemy) impact.death(e, a, prev); // DEATHS
+        if (enemy) { impact.death(e, a, prev); if (e.to.slag) { ink.burst(a, 0xff5a14, low ? 6 : 14, 1.5, 5); ink.burst(a, 0x4a3f3c, low ? 6 : 14, 1.7, 3); } } // DEATHS; one of his herd falls apart into slag
         else ink.burst(a, col, reduced ? 5 : 16, 1.32, 4);
         break;
       case 'cast': case 'reaction': case 'phase': ink.burst(a, col, 13, .77, 2); spark(e, .33); break;
@@ -173,6 +182,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     magic.strike(e, age, k);
     switch (e.type) {
       case 'arc':
+        if (!e.by && e.combo && prev.hero?.edge && e.element === 'physical') { f.time = 0; break; } // LONG: its long arrow is there already (view_more_long.js)
         if (e.by && helper(e.by, prev.player)) torso(start, e.by);
         else if (e.combo && you.bones) start.copy(muzzle);
         else if (e.from === prev.player && you.bones) you.bones.hand_l.getWorldPosition(start);
@@ -205,7 +215,10 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
           if (giants.is(e.from)) break; // GIANT
           if (s.kind === 'lane') {
             to(start, s, .57); end.set(start.x + sin(s.yaw) * s.range, start.y, start.z + cos(s.yaw) * s.range);
-            if (s.move === 'beam' || s.move === 'bolt') ink.bolt(start, end, age, col, k, 1.75);
+            if (s.move === 'beam' && e.element === 'physical') { // MOOGUARD: a blade that came down: the ground is open along its line
+              const y = (s.y || 0) + .12, sx = cos(s.yaw), sz = -sin(s.yaw), N = low ? 5 : 8; for (let i = 0; i < N; i++) { const p0 = i / N, p1 = (i + 1) / N, j = v => ((v * 7) % 2 - 1) * (v ? .16 : 0); a.set(s.x + sin(s.yaw) * s.range * p0 + sx * j(i), y, s.z + cos(s.yaw) * s.range * p0 + sz * j(i)); b.set(s.x + sin(s.yaw) * s.range * p1 + sx * j(i + 1), y, s.z + cos(s.yaw) * s.range * p1 + sz * j(i + 1)); ink.stroke(a, b, .3 * k * (1 - p0 * .6), 0x2a2018, .8 * k, .7); ink.stroke(a, b, .1 * k * (1 - p0 * .5), 0xffd9a0, k, .7); }
+            }
+            else if (s.move === 'beam' || s.move === 'bolt') ink.bolt(start, end, age, col, k, 1.75);
             else if (s.range > 1.4) { start.y = end.y = (s.y || 0) + .15; ink.stroke(start, end, .16 * k, col, k, .05); } // the draught it leaves, low over the ground
           }
           if (s.kind === 'cone') { if (e.element === 'fire' || s.move === 'breath') breathe(s, col, k, e.element === 'fire'); else sweep(s, col, k, u); }
@@ -258,23 +271,23 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   function ranged(F, m, family) {
     const A = F.hero.action, shooting = A?.kind === 'swing';
     m.updateWorldMatrix(true, false);
-    muzzle.set(0, family === 'staff' ? 1.02 : 0, 0).applyMatrix4(m.matrixWorld);
+    muzzle.set(0, m.userData.far /* LONG */ || (family === 'staff' ? 1.02 : 0), 0).applyMatrix4(m.matrixWorld);
     if (family === 'bow') {
       if (m.parent !== you.bones.hand_r) return;
-      c.set(0, 0, -.19).applyMatrix4(m.matrixWorld);
+      const horn = m.userData.horn /* LONG */ || [.71, -.71, -.19]; c.set(0, 0, horn[2]).applyMatrix4(m.matrixWorld);
       if (shooting) {
         you.bones.hand_l.getWorldPosition(d);
         const draw = min(1, A.t / A.contact * 1.51) * max(0, 1 - (A.t - A.contact) / .037);
         c.lerp(d, min(1, draw));
-        if (A.t < A.contact) {
+        if (A.t < A.contact && !m.userData.horn) {
           b.copy(muzzle).lerp(c, -.41);
           ink.stroke(c, b, .033, 0xfff5ac);
           ink.stroke(muzzle, b, .089, 0xf9fcff, 1, .02);
         }
       }
       for (let side = -1; side <= 1; side += 2) {
-        a.set(0, .71 * side, -.19).applyMatrix4(m.matrixWorld);
-        ink.stroke(a, c, .014, 0xffecb5);
+        a.set(0, horn[side > 0 ? 0 : 1], horn[2]).applyMatrix4(m.matrixWorld);
+        ink.stroke(a, c, m.userData.horn ? .03 : .014, m.userData.horn ? 0xa8dcff : 0xffecb5);
       }
     } else if (shooting) {
       const hue = family === 'staff' ? ice : INK.shadow;
@@ -341,6 +354,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if (giants.is(e)) giants.creature(F, e, dt); // GIANT
     if (!B || !e.hp) return;
     if (!giants.is(e)) {
+    if (e.boss && B.body) giants.open(B, F.player); // VANISH
     express(B, e, F.warnings.find(s => s.source === e), dt, clipOf(B, e));
     tells.show(B, e, low, F, dt, { strong: signs === 'strong', reduced }); // MOVES
     }
@@ -364,7 +378,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     music.update(F, !dt); costume.show(F, age, options.stats); worn.show(options.stats);
     if (prev !== F) {
       for (const f of flashes) f.event = null;
-      steps.reset(); judge.reset(); // DODGE
+      steps.reset(); judge.reset(); gems.reset(); // DODGE
       trail.reset(); ground.clear(); tells.clear(); tells.rest(); ink.clear(); look.clear(); cutting = charged = look.tint = null; glow.k = 0; impact.clear(); giants.clear(risen); tricks.clear(); prev = F; knock.ready(F);
     }
     risen = air; marks.start();
@@ -379,7 +393,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       for (const s of F.fields) if (s.range > .35 && !s.kind2 && !s.gift && !OWN.has(s.skill)) marks.paint(s, age, 2, INK[s.element] || ice, undefined, signs === 'strong' ? null : s.move === 'pool' ? { look: 'water' } : s.kind === 'moon' ? { look: 'water', power: .62, edge: .35 } : null); // MARKS, PLAY: a companion's water lies on the grass as water, it was a big drawn shape over half the picture
       if (options.aim && !(F.hero.action?.kind === 'channel' && F.hero.action.pulses)) marks.paint(options.aim, age, 1, 0x1af1dd);
       courier(F, m, options);
-      steps.draw(F, dt, { low, reduced, weapon: m, height: F.player.y + .7 }); // DODGE
+      steps.draw(F, dt, { low, reduced, weapon: m, height: F.player.y + .7 }); gems.draw(F, dt, { low, reduced, weapon: m }); /* CHARGES */ // DODGE
       upNext = F.target && F.enemies.length > 1 ? nextOf(F) : null; // SCREEN: once a picture, not once an animal
       for (const e of F.enemies) creature(F, e, dt);
       for (const f of flashes) after(f, dt);

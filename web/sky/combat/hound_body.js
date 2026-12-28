@@ -29,6 +29,7 @@ async function fetchHound() {
   const t = new T.Texture(await createImageBitmap(new Blob([d.picture], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
   t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; return made = { g, t, pivot: d.pivot, eyes: d.eyes };
 }
+export const houndHere = () => !!made;
 export const askHound = () => wait ||= fetchHound().catch(e => { wait = null; throw e; });
 
 // ------------------------------------------------------------ black stone, with fire in its cracks
@@ -69,10 +70,10 @@ export function createNight(scene) {
   return { set(k) { u.k.value = k; mesh.visible = k > .01; }, dispose() { mesh.removeFromParent(); g.dispose(); mesh.material.dispose(); } };
 }
 
-export function createHound(scene) {
-  const B = Array.from({ length: 6 }, () => new T.Matrix4()), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), wide = new T.Vector3(1, 1, 1), at = new T.Vector3(), root = new T.Matrix4(); let mesh = null, gone = false;
-  const u = { skin: { value: null }, eyes: { value: [] }, B: { value: B }, time: { value: 0 }, heat: { value: 0 }, throat: { value: 0 }, ground: { value: 0 }, big: { value: 1 } };
-  const go = () => { if (gone || mesh) return; u.eyes.value = made.eyes.map(p => new T.Vector3(...p)); mesh = new T.Mesh(made.g, new T.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader, transparent: true /* only so that it comes after the night */ })); u.skin.value = made.t; mesh.name = 'spell-hound'; mesh.renderOrder = 5; mesh.frustumCulled = false; mesh.visible = false; mesh.userData.first = true; /* its paint is made in the background */ scene.add(mesh); };
+export function createHound(scene, old = null) { // old: paint that was made ready before (finale_57.js)
+  const B = old?.uniforms.B.value || Array.from({ length: 6 }, () => new T.Matrix4()), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), wide = new T.Vector3(1, 1, 1), at = new T.Vector3(), root = new T.Matrix4(); let mesh = null, gone = false;
+  const u = old?.uniforms || { skin: { value: null }, eyes: { value: [] }, B: { value: B }, time: { value: 0 }, heat: { value: 0 }, throat: { value: 0 }, ground: { value: 0 }, big: { value: 1 } };
+  const go = () => { if (gone || mesh) return; u.eyes.value = made.eyes.map(p => new T.Vector3(...p)); mesh = new T.Mesh(made.g, old || new T.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader, transparent: true /* only so that it comes after the night */ })); u.skin.value = made.t; mesh.name = 'spell-hound'; mesh.renderOrder = 5; mesh.frustumCulled = false; mesh.visible = false; mesh.userData.first = true; /* its paint is made in the background */ scene.add(mesh); };
   if (made) go(); else askHound().then(go).catch(() => {}); // without it you see the sign, the fire and the beam
   // a bone: turned by x (nods down), y (to its left), z (tilts) round its own joint, on top of the bone that carries it
   const joint = (i, on, x, y, z, dy = 0, dz = 0, size = 1) => { const p = made.pivot[i]; q.setFromEuler(e.set(x, y, z)); B[i].compose(at.set(p[0], p[1] + dy, p[2] + dz), q, wide.setScalar(size)); B[i].multiply(m.makeTranslation(-p[0], -p[1], -p[2])); B[i].premultiply(on); };

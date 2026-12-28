@@ -33,12 +33,12 @@ export function layBeach(K, C, at) {
   C.shore.push({ x: 0, y: 0, z: 0, blobs: [[-60, 60, 20], [-44, 60, 16], [-78, 60, 16], [-60, 50, 9], [-46, 50, 8], [-74, 50, 8], [-84, 50, 7]] }); K.path(3, ...WAY); K.path(3, [-41, 45], [-50, 43.6], [-62, 43], [-74, 43.4], [-83, 45]);
   for (const [name, x, z] of PALMS) post(x, z, .3, 3, name === 'tree_round' ? 'palm' : name);
   for (const [x, z] of [[-34, 41.2], [-43.4, 42.2], [-57, 41], [-70.4, 41.4], [-81, 42.4]]) K.lantern(x, at(x, z), z, { yaw: 0, lit: true });
-  for (const [q, hx, hz, h, name] of [[CART, 1.05, .55, 1.1, 'cart'], [GRILL, .95, .4, .95, 'grill']]) K.box(q.x, at(q.x, q.z) + h, q.z, hx, hz, { ...none, yaw: q.yaw, h: h + .3, name });
+  for (const [q, hx, hz, h, name] of [[CART, 1.05, .55, 1.1, 'cart'], [GRILL, .95, .4, .95, 'grill']]) K.box(q.x, at(q.x, q.z) + h, q.z, hx, hz, { ...none, yaw: q.yaw, turns: true, h: h + .3, name });
   for (const s of [-1, 1]) post(COURT.x, COURT.z + s * (COURT.hz + .5), .12, 2.5, 'net'); // the net itself lets you through: nobody gets stuck in it
-  K.box(STAGE.x, STAGE.y, STAGE.z, 3, 1.9, { ...none, yaw: STAGE.yaw, h: STAGE.y + .6, name: 'stage' });
+  K.box(STAGE.x, STAGE.y, STAGE.z, 3, 1.9, { ...none, yaw: STAGE.yaw, turns: true, h: STAGE.y + .6, name: 'stage' });
   // the pier: you walk to its end and jump in; under it you can swim
   { const P = PIER; Object.assign(K.ramp(P.x, (P.ramp + P.z0) / 2, P.hx, (P.z0 - P.ramp) / 2, at(P.x, P.ramp), P.y, { ...none, h: .3, name: 'pier' }), { ux: 0, uz: 1 }); K.box(P.x, P.y, (P.z0 + P.z1) / 2, P.hx, (P.z1 - P.z0) / 2, { ...none, h: .2, name: 'pier' }); K.box(P.x, P.y, P.z1 + P.end, P.end, P.end, { ...none, h: .2, name: 'pier' }); }
-  for (const [x, z, yaw] of STALLS) K.box(x, at(x, z) + 1.1, z, 1.35, .75, { ...none, yaw, h: 1.4, name: 'stall' });
+  for (const [x, z, yaw] of STALLS) K.box(x, at(x, z) + 1.1, z, 1.35, .75, { ...none, yaw, turns: true, h: 1.4, name: 'stall' });
   for (const [x0, z0, x1, z1] of FENCES) K.box((x0 + x1) / 2, at((x0 + x1) / 2, z0) + .6, z0 - .2, (x1 - x0) / 2, .3, { ...none, h: .9, name: 'fence' });
   post(RESCUE[0], RESCUE[1], .3, 1.5, 'rescue'); for (const s of [-1, 1]) post(BAR.x + s * BAR.hx, BAR.z, .1, 2.1, 'bar');
   post(SIGN.x, SIGN.z, .12, 1.8, 'sign');

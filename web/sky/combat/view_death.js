@@ -8,6 +8,7 @@
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { CH } from '../echo/beasts/_move.js';
 import { trace } from './rt_space.js';
+import { thinFor } from './view_inside.js';
 
 const { sin, cos, PI, min, max, abs, exp, random, sign, atan2, floor: whole } = Math, TAU = PI * 2;
 const C = Object.fromEntries(CH.map((k, i) => [k, i])), V = () => new T.Vector3();
@@ -271,7 +272,7 @@ export function createDeaths({ ink, floor, camera, kit }) {
       const [col, w] = colour(r), f = B.body.mat.eb.ebFlash.value; tint.setHex(col); f.set(tint.r, tint.g, tint.b, w); B.white = w; B.flash = 0; B.gl = r.style === 'lightning' && u < .52 ? .8 : r.style === 'fire' && u < .5 ? .7 : 0;
       const g = part(r.t, r.gone, r.end), E = B.body.mat.eb.ebEnd.value; // the share of the grain comes in with it, so a cut starts as one clean line
       if (r.style === 'blade' && r.t > .02 && !g) { E.x = 1e-6; E.z = 0; E.w = .035 + .03 * exp(-r.t * 9); } else { E.x = g ? .001 + g * 1.2 : 0; E.z = r.style === 'blade' ? r.S.share * smooth(g * 3) : r.S.share; E.w = r.S.rim; }
-      B.fade(r.t >= r.end ? 0 : r.veil);
+      B.fade(r.t >= r.end ? 0 : r.veil * thinFor(p, B, camera.position));
       if (r.t >= r.end + .12) { list.splice(i, 1); free(r); }
     }
   }

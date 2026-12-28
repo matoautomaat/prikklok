@@ -60,12 +60,12 @@ export function createWand(ink, camera, floor = (x, z, y) => y) {
     draw(F, m, tip, to, stats, low) {
       X.setFromMatrixColumn(camera.matrixWorld, 0); Y.setFromMatrixColumn(camera.matrixWorld, 1);
       const A = F.hero.action, col = hueOf(stats); if (A?.kind !== 'swing' || !A.bolt) return;
-      const great = A.bolt === 4, out = A.contact - FLY, t = A.t; tip.set(0, m.userData.length, 0).applyMatrix4(m.matrixWorld);
+      const great = A.bolt === 4, out = A.contact - FLY, t = A.t; tip.set(0, m.userData.far /* LONG */ || m.userData.length, 0).applyMatrix4(m.matrixWorld);
       const glow = t < out ? (great ? smooth(t / out) : smooth((t - out + .1) / .1)) : 1 - (t - out) / .12;
       if (glow > 0) { star(tip, (great ? .42 : .2) * glow * (1 + .15 * sin(t * 90)), col, .85 * min(1, glow), t * 9); star(tip, (great ? .2 : .1) * glow, 0xfffdf0, 1, -t * 7); pool(ink, F.player, F.player.y, great ? 1.7 : 1.1, col, .32 * min(1, glow)); }
       const u = (t - out) / FLY; if (u <= 0 || t > A.contact + FADE) return;
-      const near = to && Math.hypot(F.target.x - F.player.x, F.target.z - F.player.z) <= WAND.reach; // too far away: the light goes out before it gets there
-      if (near) front(end.copy(to), F.target); else end.set(F.player.x + sin(A.yaw) * WAND.reach * .8, F.player.y + 1.1, F.player.z + cos(A.yaw) * WAND.reach * .8);
+      const reach = WAND.reach + (F.hero.edge?.longer || 0) /* LONG */, near = to && Math.hypot(F.target.x - F.player.x, F.target.z - F.player.z) <= reach; // too far away: the light goes out before it gets there
+      if (near) front(end.copy(to), F.target); else end.set(F.player.x + sin(A.yaw) * reach * .8, F.player.y + 1.1, F.player.z + cos(A.yaw) * reach * .8);
       const k = 1 - smooth((t - A.contact) / FADE), big = wide(end, F.target), at = whip(ink, tip, end, A.bolt, A.yaw, u + max(0, t - A.contact) / FADE * .5, k, col, low, big);
       if (t < A.contact + .02) { const r = (great ? .62 : .32) * big; star(at, r, col, .9, t * 11); star(at, r * .52, 0xfffdf0, 1, -t * 8); } // its head
     },

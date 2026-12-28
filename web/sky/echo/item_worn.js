@@ -16,8 +16,9 @@ let dummy = null;
 function make() {
   const parts = {}, N = 14, tube = (name, rings, along = null) => { // along: the way the tube goes; without it, up
     const d = along || [0, 1, 0], s = abs(d[2]) > 0.7 ? [1, 0, 0] : [d[1], -d[0], 0], l = hypot(...s), a = s.map(v => v / l), b = [d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]];
-    const rows = rings.map(([x, y, z, w, e, bone]) => Array.from({ length: N }, (_, i) => { const u = i / N * TAU, p = [0, 1, 2].map(q => [x, y, z][q] + a[q] * sin(u) * w + b[q] * cos(u) * e); p.bone = no[bone]; return p; })), T = parts[name] ||= [];
+    const rows = rings.map(([x, y, z, w, e, bone]) => Array.from({ length: N }, (_, i) => { const u = i / N * TAU, p = [0, 1, 2].map(q => [x, y, z][q] + a[q] * sin(u) * w + b[q] * cos(u) * e); p.bone = no[bone]; return p; })), T = parts[name] ||= [], first = T.length;
     for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < N; i++) { const k = (i + 1) % N; T.push([rows[j][i], rows[j][k], rows[j + 1][k]], [rows[j][i], rows[j + 1][k], rows[j + 1][i]]); }
+    const L = T.slice(first), m = [0, 1, 2].map(q => L.reduce((v, t) => v + t[0][q], 0) / L.length); let v = 0; for (const t of L) { const [a, b, c] = t.map(p => p.map((x, q) => x - m[q])); v += a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0]); } if (v < 0) for (const t of L) t.reverse(); // its outside is outside, whichever way it was made
   };
   const line = (from, to, L, name) => { const a = at(from), b = at(to), d = [0, 1, 2].map(q => b[q] - a[q]), l = hypot(...d); tube(name, L.map(([t, w, e, bone]) => [...a.map((v, q) => v + d[q] * t), w, e, bone]), d.map(v => v / l)); };
   tube('chest', [[0, 0.80, 0, 0.10, 0.085, 'hips'], [0, 0.86, 0, 0.112, 0.092, 'hips'], [0, 0.90, 0, 0.108, 0.088, 'hips'], [0, 0.94, 0, 0.10, 0.08, 'spine'], [0, 0.98, 0, 0.098, 0.078, 'spine'], [0, 1.02, 0, 0.102, 0.08, 'spine'], [0, 1.06, 0, 0.11, 0.084, 'chest'], [0, 1.10, 0, 0.118, 0.086, 'chest'], [0, 1.14, 0, 0.118, 0.08, 'chest'], [0, 1.17, -0.004, 0.10, 0.068, 'chest'], [0, 1.195, -0.01, 0.055, 0.05, 'neck'], [0, 1.24, -0.01, 0.042, 0.042, 'neck']]);
@@ -38,11 +39,12 @@ function make() {
 }
 
 const UNDER = { helmet: [0.012, 0.016, 0.035], chest: [0.022, 0.03, 0.06], gloves: [0.034, 0.038, 0.062], boots: [0.05, 0.028, 0.022] }; // the dummy itself: dark cloth, and leather
+const inside = new Set(['hand', 'foot', 'toe'].flatMap(k => [no[`${k}_l`], no[`${k}_r`]])); // a hand is all in its glove and a foot in its boot: nothing to paint there
 export function wornShape(id, turn = 0) {
   const k = styleOf(id); if (k === null) return null; dummy ||= make();
   const slot = id === 'titan' ? 'chest' : id.slice(0, -1), S = build(dummy.B, { [slot]: id }), P = [], C = [], pieces = [];
   for (let i = 0; i < S.position.length; i += 9) pieces.push([[0, 3, 6].map(j => [...S.position.subarray(i + j, i + j + 3)]), [...S.color.subarray(i, i + 3)]]);
-  for (const t of UNDER[slot] ? dummy.parts[slot] : []) pieces.push([t, UNDER[slot]]);
+  for (const t of UNDER[slot] ? dummy.parts[slot] : []) if (!inside.has(t[0].bone)) pieces.push([t, UNDER[slot]]);
   const c = cos(turn), s = sin(turn), lamp = [-0.42, 0.70, 0.58]; // from above, a little from the left
   for (let [T, col] of pieces) {
     if (slot === 'gloves') { // both hands up, side by side, their backs to you

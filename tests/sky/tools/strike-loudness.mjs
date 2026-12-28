@@ -1,0 +1,16 @@
+// How loud is a plain blow of an animal beside your own blows and beside a red ability? Everything one event asks for, mixed as the desk does it (K-weighted, loudest tenth of a second, LUFS; without the limiter).
+//   node tests/sky/tools/strike-loudness.mjs       Numbers only: whether it is pleasant, listen for that.
+import { hits } from '../../../web/sky/combat/sound_hits.js';
+import { KINDS } from '../../../web/sky/combat/view_strike.js';
+import { LEVEL, WHOLE } from '../../../web/sky/combat/sound_level.js';
+const RATE = 32000, shelf = f => { const A = 10 ** (4 / 40), w = 2 * Math.PI * 1682 / f, c = Math.cos(w), al = Math.sin(w) / 2 / .7072, q = 2 * Math.sqrt(A) * al, a0 = A + 1 - (A - 1) * c + q; return [A * (A + 1 + (A - 1) * c + q) / a0, -2 * A * (A - 1 + (A + 1) * c) / a0, A * (A + 1 + (A - 1) * c - q) / a0, 2 * (A - 1 - (A + 1) * c) / a0, (A + 1 - (A - 1) * c - q) / a0]; };
+const high = f => { const w = 2 * Math.PI * 38 / f, c = Math.cos(w), al = Math.sin(w), a0 = 1 + al; return [(1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, -2 * c / a0, (1 - al) / a0]; };
+const biquad = (d, [b0, b1, b2, a1, a2]) => { let x1 = 0, x2 = 0, y1 = 0, y2 = 0; return d.map(x => { const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; }); };
+const lufs = d => { const k = biquad(biquad(d, shelf(RATE)), high(RATE)), n = RATE / 10; let best = 0; for (let i = 0; i + n <= k.length; i += RATE / 100) { let e = 0; for (let j = 0; j < n; j++) e += k[i + j] ** 2; best = Math.max(best, e / n); } return -.691 + 10 * Math.log10(best + 1e-12); };
+const played = [], ctx = { currentTime: 1, sampleRate: 48000, createGain: () => ({ connect() {}, gain: { value: 1 } }), createDynamicsCompressor: () => ({ connect() {}, threshold: {}, ratio: {}, attack: {}, release: {}, knee: {} }),
+  createBuffer: (c, n, r) => { const d = new Float32Array(n); return { duration: n / r, getChannelData: () => d }; }, createBufferSource: () => ({ playbackRate: {}, connect(g) { this.g = g; }, start(t) { played.push([this.buffer.getChannelData(0), this.g.gain.value, t]); }, stop() {} }) };
+const S = hits({ tap: { ctx, sfx: {}, loud: 1 } }), one = { id: 'a', species: 'vonkel', hp: 90, max: 100 }, player = {}, F = { enemies: [one], player, t: 0 }; S.ready(F); while (S.waiting) S.update(F);
+const loud = ev => { let sum = 0; for (let i = 0; i < 8; i++) { ctx.currentTime += 4; played.length = 0; S.cue(ev, F); const o = new Float64Array(RATE * 1.5); for (const [d, v, t] of played) { const at = Math.round((t - ctx.currentTime) * RATE); for (let j = 0; j < d.length && at + j < o.length; j++) o[at + j] += d[j] * v * LEVEL.hit * WHOLE; } sum += lufs(o); } return sum / 8; };
+const say = (name, ev) => console.log(name.padEnd(34), loud(ev).toFixed(1));
+for (const [n, tier, combo] of [['your blow, light', 'light', 1], ['your blow, third', 'light', 3], ['your blow, heavy', 'heavy', 3]]) say(n, { type: 'hit', to: one, combo, tier, heavy: tier === 'heavy', element: 'physical' });
+for (const kind of KINDS) say('plain blow on you: ' + kind, { type: 'struck', kind, from: one, to: player }); say('plain shot that leaves', { type: 'shot', fly: .4, from: one }); say('a red ability that hits you', { type: 'hurt', to: player, amount: 9, from: one });

@@ -2,7 +2,7 @@
 // For everybody who shows a giant, also outside a fight (an entrance):
 //   const V = giantVoice(audio)            audio: the sound of the game (audio.tap); always the same V for the same audio
 //   V.load(id)                             fetch it ahead, for instance when its gate opens. Costs nothing the second time
-//   V.roar(id, 'start')                    -> { seconds, words } or null (no such giant, too soon after the last one). why: 'start' | 'act2' | 'act3' | 'great'
+//   V.roar(id, 'start')                    -> { seconds, words } or null (no such giant, too soon after the last one). why: 'start' | 'act2' | 'act3' | 'great' (and 'herd' for Ashyoke)
 //        words: null for an animal, else [Japanese, English, Chinese] to show under it (V.under(words, zh) does that, small, by itself)
 //   V.came(id)                             say this when an entrance with its roar has just played: the fight then begins without a second roar, pose or shake
 //   secondsOf(id, why)                     how long it lasts, without playing it
@@ -30,14 +30,16 @@ export function createGiantVoice(audio, { get = bytes, now = () => performance.n
   function sound(id, why, vol) {
     const bus = audio?.tap, v = load(id); if (!bus?.ctx || !bus.loud) return; if (!v?.buf) { wish = { id, why, vol, at: now() }; return; }
     const c = bus.ctx, t = c.currentTime, [from, long] = ROARS[id][why], s = c.createBufferSource(), g = c.createGain(); try { playing?.stop(t + .08); } catch { /* over already */ }
-    s.buffer = v.buf; g.gain.value = LOUD * vol; s.connect(g); g.connect(desk(bus).small); s.onended = () => { g.disconnect(); if (playing === s) playing = null; }; s.start(t, from, long); playing = s;
+    s.buffer = v.buf; g.gain.value = LOUD * vol; s.connect(g); g.connect(desk(bus).giant); s.onended = () => { g.disconnect(); if (playing === s) playing = null; }; s.start(t, from, long); playing = s;
   }
   const V = {
     load, get ready() { return id => !!store.get(id)?.buf; },
     roar(id, why = 'start', { vol = 1 } = {}) {
-      if (!ROARS[id]?.[why]) return null; const t = now(), was = last.get(id); if (was !== undefined && t - was < GAP && !why.startsWith('act')) return null;
+      if (!ROARS[id]?.[why]) return null; const t = now(), was = last.get(id); if (was !== undefined && t - was < GAP && !why.startsWith('act') && why !== 'herd') return null;
       last.set(id, t); sound(id, why, vol); return { seconds: secondsOf(id, why), words: wordsOf(id, why) };
     },
+    // a snort, a hoof over the stones: small things of his that sound along with everything else, if they are there already
+    also(id, why, vol = 1) { const bus = audio?.tap, v = store.get(id), q = ROARS[id]?.[why]; if (!q || !bus?.ctx || !bus.loud || !v?.buf) return false; const c = bus.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = v.buf; g.gain.value = LOUD * vol; s.connect(g); g.connect(desk(bus).giant); s.onended = () => g.disconnect(); s.start(c.currentTime, q[0], q[1]); return true; },
     came(id) { seen = { id, at: now() }; },
     greeted(id) { const yes = seen?.id === id && now() - seen.at < 12; seen = null; return yes; }, // asked once, at the start of the fight
     // the words, small and low in the picture; they go by themselves

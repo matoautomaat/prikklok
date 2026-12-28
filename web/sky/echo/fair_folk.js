@@ -31,6 +31,7 @@ export function createFolks(X, clock) {
     update(dt, T, { busy } = {}) {
       if (!F) return; const h = (x, z) => C.solids[0].top(x, z);
       for (const o of A) { const { a } = o; if (o.go) { o.go(T, O); a.set(O.x, h(O.x, O.z), O.z, O.yaw); } else { O.x = o.x; O.z = o.z; if ((o.wait -= dt) < 0) { o.wait = 5 + (o.x * 7 % 3 + 3) % 3; if (o.act !== 'idle') a.play(o.act, { once: true }); } } const d = hypot(O.x - me.x, O.z - me.z); if (d < 5 && !busy) { a.look(me.x, me.y + 1.2, me.z); if (!o.seen) { o.seen = 1; if (!o.go && !o.sits) a.play('wave', { once: true }); } } else { a.look(null); if (d > 12) o.seen = 0; } }
+      if (busy) for (const b of talks) b.T = Math.min(b.T, 0); // you play already: nobody asks you any more
       for (const k of K) { const d = hypot(k.x - me.x, k.z - me.z), on = busy === 'stall.' + k.key; k.a.show(!on || k.key === 'gifts'); if (d < 5) k.a.look(me.x, me.y + 1.2, me.z); else k.a.look(null); if (d < 3.4 && !busy && !k.said) { k.said = 1; k.a.play('wave', { once: true }); L.say(k.a, k.key === 'noodles' || k.key === 'buns' ? 'fair.s.eat' : 'fair.s.play', 2.2); } if (d > 14) k.said = 0; }
       F.update(dt);
     },

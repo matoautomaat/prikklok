@@ -5,7 +5,8 @@ import { makeCourse } from '../../web/sky/places/isles.js';
 import { createResto } from '../../web/sky/echo/resto.js';
 import * as plan from '../../web/sky/places/resto_plan.js';
 import * as yard from '../../web/sky/places/resto_yard.js';
-import { createRestoPlay, newPong, stepPong, MAT, newBounce, tapBounce, stepBounce, newSwing, stepSwing } from '../../web/sky/echo/resto_play.js';
+import { createRestoPlay, MAT, newBounce, tapBounce, stepBounce, newSwing, stepSwing } from '../../web/sky/echo/resto_play.js';
+import { createMatch } from '../../web/sky/echo/ball/pong.js';
 
 test('a trampoline landing tap has the same timing and height on slow and fast screens', () => {
   for (const fps of [10, 15, 20, 30, 60, 120]) {
@@ -61,13 +62,10 @@ test('camp returns you to the Isles and the cloud offers a ride after a restaura
   } finally { R.dispose(); }
 });
 
-test('both table tennis returns start on the side where the paddle hit the ball', () => {
-  const g = newPong(), roll = () => 0;
-  assert.equal(stepPong(g, 1, false, roll), 'serve');
-  assert.equal(stepPong(g, g.T, true, roll), 'smash');
-  assert.equal(g.u, 0);
-  assert.equal(stepPong(g, g.T, false, roll), 'back');
-  assert.equal(g.u, 0);
+test('both table tennis returns start where the bat met the ball', () => {
+  const m = createMatch({ foe: 'easy', roll: () => 0.5, first: 0 }), B = { ...m.ball }; for (let i = 0; i < 300 && !(m.bar.on && m.ph > 0.4 && Math.abs(m.bar.p - 0.35) < 0.05); i++) m.step(1 / 60); m.swing({ dir: 0, power: 0.5, lift: 0 }); /* a plain serve: the marker stands in the yellow */ assert.equal(m.bar.grade, 'yellow'); let was = null, n = 0;
+  for (let i = 0; i < 400 && n < 3; i++) { was = { ...m.ball }; if (m.to === 0 && m.phase === 'fly' && m.due < 0.02) m.swing({ dir: 0, power: 0.4, lift: 0 }); for (const e of m.step(1 / 60)) if (e.e === 'hit') { n++; assert.ok(Math.hypot(m.ball.x - was.x, m.ball.f - was.f, m.ball.h - was.h) < 0.35, 'no jump at the stroke'); } }
+  assert.equal(n, 3); assert.ok(B.on);
 });
 
 test('each garden and restaurant activity can be used and left on a slow screen', () => {

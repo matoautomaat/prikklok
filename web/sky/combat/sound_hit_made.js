@@ -1,5 +1,6 @@
 // The formulas behind the sounds of a blow (sound_hits.js plays them). Nothing here but numbers, so another thread can work them out too (sound_maker.js).
 import { FALLS, triumph } from './sound_death.js'; // DEATHS
+import { strike } from './sound_strike.js'; // STRIKES
 
 export const RATE = 32000;
 const { sin, cos, PI, min, max, exp, abs, floor, random, pow } = Math, TAU = PI * 2;
@@ -23,6 +24,7 @@ export const VOICE = {
   bambas:  { f: 760, way: 'throat', mouth: [1150, 2700], breath: .08, grit: 0, bend: .85, extra: 'wood' },
   theepo:  { f: 1250, way: 'whistle', breath: .16, grit: 0, bend: .5, extra: 'steam' },
   sleet:   { f: 700, way: 'throat', mouth: [1400, 3000], breath: .1, grit: .5, bend: .5, extra: 'glass' }, // a horn with ice in it
+  mooguard: { f: 150, way: 'throat', mouth: [430, 980], breath: .2, grit: .48, bend: .22 }, // deep and grumpy
   oeli:    { f: 520, way: 'whistle', breath: .3, grit: .1, bend: .28 },
   vliero:  { f: 1750, way: 'whistle', breath: .2, grit: .62, bend: .3 },
   porsela: { f: 940, way: 'click', breath: .04, grit: 0, bend: .4, extra: 'china' },
@@ -151,7 +153,7 @@ const CLOSE = {
   soft: () => breath(33, .6, .22), silk: () => breath(34, .5, .5), moss: () => breath(35, .6, .12),
   glint: () => layer(.7, row([1568, 1319, 988].map(bell), .11), .32, .07),
 };
-export const CLOSING = { vonkel: 'ember', theepo: 'whistle', porsela: 'knock', zijdra: 'silk', bambas: 'soft', mosso: 'moss', vliero: 'silk', tingel: 'bells', dakko: 'plates', geodor: 'horn', lumi: 'glint', inkra: 'glint', kwaki: 'pop', zegella: 'bells', lotil: 'soft', snippo: 'ember', trommo: 'tap', oeli: 'silk', lampio: 'glint', sleet: 'glint', nian: 'horn', krakel: 'plates', diepbek: 'pop', donderwiek: 'silk', holle: 'plates' };
+export const CLOSING = { vonkel: 'ember', theepo: 'whistle', porsela: 'knock', zijdra: 'silk', bambas: 'soft', mosso: 'moss', vliero: 'silk', tingel: 'bells', dakko: 'plates', geodor: 'horn', lumi: 'glint', inkra: 'glint', kwaki: 'pop', zegella: 'bells', lotil: 'soft', snippo: 'ember', trommo: 'tap', oeli: 'silk', lampio: 'glint', sleet: 'glint', mooguard: 'horn', nian: 'horn', krakel: 'plates', diepbek: 'pop', donderwiek: 'silk', holle: 'plates' };
 export const closing = species => (CLOSE[CLOSING[species]] || CLOSE.soft)();
 export const ELEMENTS = {
   fire: () => { const r = grain(11); return layer(.36, (t, st) => 1.6 * hiss(st, r, .16 + .25 * exp(-t * 14), .03) * min(1, t / .012) * exp(-t * 9) + (r() > .9965 ? .9 : 0) * exp(-t * 6), .7, .15); },
@@ -165,6 +167,7 @@ export const ELEMENTS = {
 };
 // Every sample by name: [what it is kept under, how it is made]. The same words go to the other thread.
 export const SAMPLES = {
+  strike: (k, n) => ['k' + k + n, () => strike(k, n)], // STRIKES
   body: (m, s, n) => ['b' + m + s + n, () => thump(m, s, n)], ring: n => ['r' + n, () => ring(n)], low: () => ['low', low], tock: () => ['tock', tock], ping: () => ['ping', ping], snap: () => ['snap', snap], reply: () => ['reply', reply], boom: () => ['boom', boom], stars: () => ['stars', stars], home: () => ['home', home], falls: k => ['f' + k, FALLS[k]], triumph: () => ['triumph', triumph], close: id => ['z' + (CLOSING[id] || 'soft'), () => closing(id)],
   element: k => ['e' + k, ELEMENTS[k]], cry: (id, st, call, n) => ['v' + id + st + call + n, () => cry(id, st, call, n)],
 };

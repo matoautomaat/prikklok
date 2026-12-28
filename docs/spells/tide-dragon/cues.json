@@ -1,0 +1,33 @@
+{
+ "spell": 48,
+ "film": "web/sky/combat/finale_48.js",
+ "long": 11.4,
+ "longReal": 11.72,
+ "late": 7.15,
+ "lateReal": 7.15,
+ "note": "t: second of the film (S.t). real: second on the clock when the film starts at 0; slow moments make it later. heavy: 1 soft, 5 the hardest. ",
+ "slow": [{"from": 7.91, "to": 8.31, "speed": 0.56}],
+ "cues": [
+  {"t": 0.05, "real": 0.05, "what": "a small drop", "heavy": 1},
+  {"t": 0.5, "real": 0.5, "what": "water winds up along the blade, until 1.75", "heavy": 2},
+  {"t": 1.75, "real": 1.75, "what": "the drop leaves the blade, upwards", "heavy": 2},
+  {"t": 2.3, "real": 2.3, "what": "the sky takes the drop: the first ring runs through the sea above", "heavy": 3},
+  {"t": 2.45, "real": 2.45, "what": "the deep opens, a very low tone until 4.7", "heavy": 3},
+  {"t": 3.3, "real": 3.3, "what": "under water: everything muffled; the dragon swims past until 4.7", "heavy": 2},
+  {"t": 4.75, "real": 4.75, "what": "the eye, closed; silence", "heavy": 1},
+  {"t": 4.85, "real": 4.85, "what": "a groan from the deep, the eye opens", "heavy": 3},
+  {"t": 5.35, "real": 5.35, "what": "the pupil narrows on its prey", "heavy": 2},
+  {"t": 5.7, "real": 5.7, "what": "back above: the sea hangs over the giant and sinks, water creaks", "heavy": 3},
+  {"t": 6.15, "real": 6.15, "what": "one drop falls on the giant", "heavy": 1},
+  {"t": 6.2, "real": 6.2, "what": "the eye appears in the sea, breath held until 7.1", "heavy": 2},
+  {"t": 7.15, "real": 7.15, "what": "the sea tears open", "heavy": 5},
+  {"t": 7.15, "real": 7.15, "what": "the roar of the dragon starts with it and lasts through the fall", "heavy": 4},
+  {"t": 8, "real": 8.07, "what": "it strikes: the heaviest blow, a whole sea at once", "heavy": 5},
+  {"t": 8.4, "real": 8.72, "what": "the wave runs out over the ground, roaring until 9.3", "heavy": 4},
+  {"t": 9.3, "real": 9.62, "what": "the wave goes over you: muffled", "heavy": 3},
+  {"t": 9.85, "real": 10.17, "what": "still water, one long tone", "heavy": 1},
+  {"t": 10, "real": 10.32, "what": "the dragon swims round you, soft water until the end", "heavy": 1},
+  {"t": 10.7, "real": 11.02, "what": "the last drop falls beside you", "heavy": 2},
+  {"t": 11.4, "real": 11.72, "what": "end", "heavy": 1}
+ ]
+}

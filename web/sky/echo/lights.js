@@ -6,6 +6,16 @@ import { createNav } from './nav.js';
 
 const KIND = { crystal: 'f_crystal', dumpling: 'f_dumpling', shard: 'f_shard' }, GLOW = { crystal: '#8ff0ff', dumpling: '#ffe2a6', shard: '#ffd35e', chest: '#ffcf6a' };
 const SEE = 58, FIGHT = 11, MAX = 14; // metres, and how many of one kind are drawn at once
+const FAR = 14; // from here on, in the low picture, a closed chest is two drawings: the same shape and colours, only the fine differences in shine are gone
+
+// The same model in two drawings: all metal, and all the rest. null when its parts do not share one picture. parts: [part, where it stands on the first model or nothing]
+export function plainer(parts) {
+  const map = parts[0]?.[0].material.map; if (!parts.length || parts.some(([p]) => p.material.map !== map || !p.geometry.index)) return null; const kinds = new Map();
+  for (const [p, at] of parts) { const k = p.material.name === 'metal', l = kinds.get(k) || kinds.set(k, { from: [], most: 0, material: null }).get(k); l.from.push([at ? p.geometry.clone().translate(...at) : p.geometry, !!at]); if (p.geometry.index.count > l.most) { l.material = p.material; l.most = p.geometry.index.count; } }
+  const out = [...kinds.values()].map(l => { const geometry = THREE.mergeGeometries(l.from.map(q => q[0])); for (const [g, mine] of l.from) if (mine) g.dispose(); return { geometry, material: l.material }; }); if (out.every(q => q.geometry)) return out; for (const q of out) q.geometry?.dispose(); return null;
+}
+// what lies in a chest (coins, the lining): nobody sees it before the lid opens
+export const within = p => { const g = p.geometry; if (!g.boundingBox) g.computeBoundingBox(); const { min: a, max: b } = g.boundingBox; return a.x > -0.46 && b.x < 0.46 && a.y > 0.1 && b.y < 0.42 && a.z > -0.32 && b.z < 0.32; };
 
 // one model in many places, in as few strokes as the model has materials
 function crowd(group, parts, n, cast = false) {
@@ -20,7 +30,12 @@ export function createLights({ w, C, lid = { at: [0, 0.44, -0.33] } }) {
   const bright = parts => parts.map(p => { if (!('glow' in p.material)) return p; const m = p.material.clone(); m.onBeforeCompile = p.material.onBeforeCompile; m.customProgramCacheKey = p.material.customProgramCacheKey; m.glow = Math.max(0.3, m.glow || 0); own.push(m); return { geometry: p.geometry, material: m }; });
   const things = (C.finds || []).map((f, i) => ({ f, i, k: 0, took: 0, open: 0, vis: 0, gone: false })), by = {}; createNav(C).finds = things; // your companions smell what is not gone yet
   for (const k in KIND) by[k] = { list: things.filter(t => t.f.kind === k), C: crowd(group, bright(has(KIND[k]) ? w.pieces.parts(KIND[k]) : simple(GLOW[k])), MAX) };
-  const chests = things.filter(t => t.f.kind === 'chest'), box1 = crowd(group, has('chest') ? w.pieces.parts('chest') : box(), Math.max(1, chests.length), true), box2 = has('chest_lid') ? crowd(group, w.pieces.parts('chest_lid'), Math.max(1, chests.length), true) : null;
+  const chests = things.filter(t => t.f.kind === 'chest'), outer = has('chest') ? w.pieces.parts('chest') : box(), closes = has('chest') && has('chest_lid'), box1 = crowd(group, closes ? outer.filter(p => !within(p)) : outer, Math.max(1, chests.length), true), boxIn = closes ? crowd(group, outer.filter(within), Math.max(1, chests.length)) : null, box2 = has('chest_lid') ? crowd(group, w.pieces.parts('chest_lid'), Math.max(1, chests.length), true) : null;
+  const flat = closes ? plainer([...outer.filter(p => !within(p)).map(p => [p]), ...w.pieces.parts('chest_lid').map(p => [p, lid.at])]) : null, box3 = flat ? crowd(group, flat, Math.max(1, chests.length)) : null; for (const p of flat || []) own.push(p.geometry);
+  // Is it in the picture, or could it be in the next one? With room round it, and always what is close (its shadow, a quick turn). These crowds stand all over the land, so the renderer can not tell
+  const eye = new THREE.Vector3(), ahead = new THREE.Vector3(); let cone = -1;
+  const look = () => { const c = w.camera; if (!c?.projectionMatrix) return; const p = c.projectionMatrix.elements; c.getWorldPosition(eye); ahead.set(0, 0, -1).transformDirection(c.matrixWorld); cone = Math.cos(Math.min(Math.PI, Math.atan(Math.hypot(1 / p[0], 1 / p[5])) + 0.3)); };
+  const inView = (x, y, z) => { const a = x - eye.x, b = y - eye.y, c = z - eye.z, d = Math.hypot(a, b, c); return cone <= -1 || d < 12 || a * ahead.x + b * ahead.y + c * ahead.z > d * cone; };
   for (const c of chests) { const m = (C.stones || []).concat(C.areas || []).filter(q => q.area === c.f.area || q.key === c.f.area)[0]; c.yaw = c.f.yaw ?? (m ? Math.atan2(m.x - c.f.x, m.z - c.f.z) : 0); } // they look to the middle of their isle
 
   // a soft ball of light round everything that is there, one stroke for all
@@ -46,21 +61,21 @@ export function createLights({ w, C, lid = { at: [0, 0.44, -0.33] } }) {
   const M = new THREE.Matrix4(), R = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(), at = lid.at;
   const put = (x, y, z, yaw, s, rx = 0) => M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, yaw, 0)), S.set(s, s, s));
 
-  const out = { taken: [] }; let got = {}, wide = SEE; // SPEED: in a fight what lies further off draws back (its glow stays), and comes again after it: a chest is seven drawings
+  const out = { taken: [] }; let got = {}, wide = SEE; // SPEED: in a fight what lies further off draws back (its glow stays), and comes again after it: a chest is five drawings
   function update(dt, t, me) {
     const want = w.quiet?.level ? FIGHT : SEE; wide = Math.abs(want - wide) < .05 ? want : wide + (want - wide) * (1 - Math.exp(-(want < wide ? 6 : 1.6) * dt));
-    nd = 0; px.value = w.renderer.getDrawingBufferSize(size).y;
+    look(); const few = w.tier === 'low'; nd = 0; px.value = w.renderer.getDrawingBufferSize(size).y;
     for (const k in by) { let n = 0; for (const o of by[k].list) {
       const f = o.f, gone = !!got[f.id] || o.took > 0; if (gone && !o.took) { o.vis = 0; continue; } const dx = f.x - me.x, dz = f.z - me.z, d = dx * dx + dz * dz; if (d > SEE * SEE) { o.vis = 0; continue; }
       if (o.took) { o.took += dt * 1.9; if (o.took >= 2) { if (!got[f.id]) got[f.id] = 1; o.took = 0; o.vis = 0; continue; } }
       o.vis = Math.min(1, o.vis + dt * 2); const g = Math.min(1, Math.max(0, o.took - 1)), e = g * g * (3 - 2 * g), y = f.y + 0.72 + Math.sin(t * 1.7 + o.i) * 0.09, s = o.vis * (1 - e * 0.85) * (1 - Math.min(1, Math.max(0, (Math.sqrt(d) - SEE + 8) / 8)));
       // what you take flies to you and is gone in your hands
-      const x1 = f.x + (me.x - f.x) * e, y1 = y + (me.y + 1.1 - y) * e + Math.sin(e * Math.PI) * 0.9, z1 = f.z + (me.z - f.z) * e; const c = o.took ? 1 : Math.min(1, Math.max(0, (wide - Math.sqrt(d)) / 6)); if (n < MAX && (wide === SEE || c > 0)) by[k].C.set(n++, put(x1, y1, z1, t * (1.1 + g * 9) + o.i, Math.max(0.001, wide === SEE ? s : s * c)));
+      const x1 = f.x + (me.x - f.x) * e, y1 = y + (me.y + 1.1 - y) * e + Math.sin(e * Math.PI) * 0.9, z1 = f.z + (me.z - f.z) * e; const c = o.took ? 1 : Math.min(1, Math.max(0, (wide - Math.sqrt(d)) / 6)); if (n < MAX && (wide === SEE || c > 0) && (o.took || inView(x1, y1, z1))) by[k].C.set(n++, put(x1, y1, z1, t * (1.1 + g * 9) + o.i, Math.max(0.001, wide === SEE ? s : s * c)));
       dot(x1, y1, z1, cols[k], (0.34 + 0.08 * Math.sin(t * 2.1 + o.i * 2)) * s, 1.9);
     } by[k].C.done(n); }
-    let n = 0, close = 99; for (const o of chests) { const f = o.f, dx = f.x - me.x, dz = f.z - me.z; if (dx * dx + dz * dz > SEE * SEE * 1.6) continue; const was = got[f.id] || o.took; o.open += ((was ? 1 : 0) - o.open) * Math.min(1, dt * 5);
-      const c = wide === SEE || o.took ? 1 : Math.min(1, Math.max(0, (wide - Math.hypot(dx, dz)) / 6)); if (c > 0) { close = Math.min(close, Math.hypot(dx, dz)); box1.set(n, put(f.x, f.y, f.z, o.yaw, c)); if (box2) { R.copy(M); box2.set(n, M.compose(P.set(at[0], at[1], at[2]), Q.setFromEuler(E.set(-1.9 * o.open, 0, 0)), S.set(1, 1, 1)).premultiply(R)); } n++; }
-      if (!was) dot(f.x, f.y + 0.6, f.z, cols.chest, 0.24 + 0.06 * Math.sin(t * 1.9 + o.i), 2.6); else if (o.took && (o.took += dt) < 2.6) dot(f.x, f.y + 0.7, f.z, cols.chest, 0.7 * (2.6 - o.took) / 2.6, 3.4); } const dark = close < (w.quiet?.level ? 5 : 11); box1.done(n, dark); box2?.done(n, dark); // SPEED: its shadow is six drawings, only close by
+    let n = 0, nf = 0, ni = 0, close = 99; for (const o of chests) { const f = o.f, dx = f.x - me.x, dz = f.z - me.z; if (dx * dx + dz * dz > SEE * SEE * 1.6) continue; const was = got[f.id] || o.took; o.open += ((was ? 1 : 0) - o.open) * Math.min(1, dt * 5);
+      const c = wide === SEE || o.took ? 1 : Math.min(1, Math.max(0, (wide - Math.hypot(dx, dz)) / 6)); if (c > 0 && few && box3 && o.open < 0.004 && dx * dx + dz * dz > FAR * FAR) { if (inView(f.x, f.y, f.z)) box3.set(nf++, put(f.x, f.y, f.z, o.yaw, c)); } else if (c > 0 && (o.took || inView(f.x, f.y, f.z))) { close = Math.min(close, Math.hypot(dx, dz)); const m = put(f.x, f.y, f.z, o.yaw, c); box1.set(n, m); if (boxIn && o.open > 0.004) boxIn.set(ni++, m); if (box2) { R.copy(M); box2.set(n, M.compose(P.set(at[0], at[1], at[2]), Q.setFromEuler(E.set(-1.9 * o.open, 0, 0)), S.set(1, 1, 1)).premultiply(R)); } n++; }
+      if (!was) dot(f.x, f.y + 0.6, f.z, cols.chest, 0.24 + 0.06 * Math.sin(t * 1.9 + o.i), 2.6); else if (o.took && (o.took += dt) < 2.6) dot(f.x, f.y + 0.7, f.z, cols.chest, 0.7 * (2.6 - o.took) / 2.6, 3.4); } const dark = close < (w.quiet?.level ? 5 : 11); box1.done(n, dark); box2?.done(n, dark); box3?.done(nf); boxIn?.done(ni); // SPEED: its shadow is six drawings, only close by
     // the column over the wish
     B.a += ((B.on ? 1 : 0) - B.a) * Math.min(1, dt * 1.6); beam.visible = B.a > 0.01; if (beam.visible) { const d = Math.hypot(B.x - me.x, B.z - me.z), far = Math.min(1, Math.max(0, (d - 3) / 9)), r = 0.5 + Math.min(1.7, d * 0.018); cm.uniforms.a.value = B.a * far * 0.5; beam.position.set(B.x, B.y, B.z); beam.scale.set(r, 13 + d * 0.16, r); beam.visible = far > 0.01; }
     fly(dt, t);
@@ -81,7 +96,7 @@ export function createLights({ w, C, lid = { at: [0, 0.44, -0.33] } }) {
     near(me, r = 1.5) { let b = null, m = r * r; for (const o of things) { const f = o.f; if (o.took || got[f.id]) continue; const dx = f.x - me.x, dz = f.z - me.z, q = f.kind === 'chest' ? 2.1 : r, d = dx * dx + dz * dz; if (d < q * q && d < Math.max(m, q * q) && Math.abs(f.y - me.y) < 1.9) { b = o; m = d; } } return b; },
     take(o) { o.took = o.f.kind === 'chest' ? 0.001 : 1; o.gone = true; }, has: id => !!got[id], give(id) { got[id] = 1; for (const o of things) if (o.f.id === id) o.gone = true; }, // what you take is yours at once
     beam(on, x, y, z, color) { B.on = !!on; if (on) { if (Math.abs(B.x - x) + Math.abs(B.z - z) > 3) B.a = 0; B.x = x; B.y = y; B.z = z; if (color) cm.uniforms.c.value.set(color); } },
-    wisp(on, x, y, z, from) { if (on && wisp.a < 0.02 && from) { wisp.x = from.x; wisp.y = from.y + 1.6; wisp.z = from.z; wisp.vx = wisp.vy = wisp.vz = 0; for (let j = 0; j < TAIL; j++) { wisp.tail[j * 3] = wisp.x; wisp.tail[j * 3 + 1] = wisp.y; wisp.tail[j * 3 + 2] = wisp.z; } } wisp.on = !!on; if (on) { wisp.tx = x; wisp.ty = y; wisp.tz = z; } }, get spark() { return wisp; },
-    dispose() { w.scene.remove(group); for (const k in by) by[k].C.dispose(); box1.dispose(); box2?.dispose(); for (const x of own) x.dispose(); },
+    wisp(on, x, y, z, from) { if (on && from && (wisp.a < 0.02 || Math.hypot(wisp.x - from.x, wisp.z - from.z) > 30 /* you fell or were carried: it begins beside you again, in this very picture */)) { wisp.a = 0; wisp.x = from.x; wisp.y = from.y + 1.6; wisp.z = from.z; wisp.vx = wisp.vy = wisp.vz = 0; for (let j = 0; j < TAIL; j++) { wisp.tail[j * 3] = wisp.x; wisp.tail[j * 3 + 1] = wisp.y; wisp.tail[j * 3 + 2] = wisp.z; } } wisp.on = !!on; if (on) { wisp.tx = x; wisp.ty = y; wisp.tz = z; } }, get spark() { return wisp; },
+    dispose() { w.scene.remove(group); for (const k in by) by[k].C.dispose(); box1.dispose(); box2?.dispose(); box3?.dispose(); boxIn?.dispose(); for (const x of own) x.dispose(); },
   };
 }

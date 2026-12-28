@@ -62,7 +62,7 @@ export function createGait(C = null) {
     a[I.fly] += n[1] + (1 + Math.cos(q)) * pad * 0.5; a[I.fry] += n[1] + (1 - Math.cos(q)) * pad * 0.5; a[I.hly] += n[3] + (1 + Math.cos(q + 2.2)) * pad * 0.5; a[I.hry] += n[3] + (1 + Math.cos(q + 5.3)) * pad * 0.5;
     const toe = 26 * Math.max(S.air, 0); a[I.flp] += toe; a[I.frp] += toe; a[I.hlp] += toe * 1.3; a[I.hrp] += toe * 1.3; // hanging feet point down
     a[I.y] += n[4] + S.press * 0.5; a[I.sq] += S.press * 0.9 + S.air * 0.015; a[I.pitch] += n[5]; a[I.np] += n[6] * (S.seat.neck ?? 1); a[I.ear] += n[7]; a[I.tail] += n[8];
-    a[I.lean] += clamp(-S.turn * S.vf * 0.5, -8, 8) * (1 - S.air); a[I.hy] += clamp(S.head * 57, -34, 34); a[I.taily] += w * Math.sin(t * 2.1) * 9;
+    a[I.lean] += clamp(-S.turn * S.vf * 0.5, -8, 8) * (1 - S.air) * (S.seat.wide ? 0.25 : 1); a[I.hy] += clamp(S.head * 57, -34, 34); a[I.taily] += w * Math.sin(t * 2.1) * 9;
   }
   function hover(M, a, dt) { // low over the ground: a small calm rise and fall; a bird beats its wings slowly and glides in between
     S.fly += dt * (0.75 + 0.35 * Math.min(1, S.vf / 7) + S.rush * 0.6); const p = S.fly * 2 * PI, rest = 0.5 + 0.5 * Math.sin(S.fly * 0.9); a[I.y] += Math.sin(p * 0.6) * 0.018 * S.on; if (M.feet.length) { const b = (0.35 + 0.65 * rest) * S.on * (1 - 0.75 * wings.k); a[I.w] += (Math.sin(p) * 17 + 6) * b; a[I.wt] += Math.cos(p) * 6 * b; a[I.y] -= Math.cos(p - 0.4) * 0.02 * b; }
@@ -71,7 +71,7 @@ export function createGait(C = null) {
   return Object.assign(S, {
     touch, wings,
     // seat: its line in ride_seat.js · up: how much higher it floats, in its own measure · base: how fast it runs with you, m/s
-    mount(b, at, seat, up, base) { B = b; wings.reset(); b.touch = touch; b.steady = true; Object.assign(S, { seat, up, base, on: 0, fly: 0, flat: !!seat.hover || b.body.form.rig.legs.length > 4 || !b.body.form.rig.legs.length }); now.fill(0); v.fill(0); Object.assign(S, { how: 'ground', t: 0, air: 0, glide: 0, landed: 0, pitch: 0, pitchV: 0, roll: 0, step: 0, sx: 0, sz: 0, sy: 0, swing: 0, swingV: 0, first: true, press: 0, pressV: 0, vf: 0, turn: 0, head: 0, flip: 0, ground: true, vy: 0, gone: 0, rush: 0, was: 0 }); S.yaw = at.yaw; },
+    mount(b, at, seat, up, base) { B = b; wings.reset(); b.touch = touch; b.steady = true; Object.assign(S, { seat, up, base, on: 0, fly: 0, flat: !!seat.hover || b.body.form.rig.legs.length > 4 || !b.body.form.rig.legs.length }); now.fill(0); v.fill(0); Object.assign(S, { how: 'ground', t: 0, air: 0, glide: 0, landed: 0, over: 0, pitch: 0, pitchV: 0, roll: 0, step: 0, sx: 0, sz: 0, sy: 0, swing: 0, swingV: 0, first: true, press: 0, pressV: 0, vf: 0, turn: 0, head: 0, flip: 0, ground: true, vy: 0, gone: 0, rush: 0, was: 0 }); S.yaw = at.yaw; },
     level: (x, z, y) => ground(x, z, y),
     room(x, z, y) { const o = shove(C, x, z, y, 0.45); return !o.x && !o.z && (!C || Math.abs(floorAt(C, x, z, y + 0.25) - y) < 0.3); },
     off() { if (!B) return; if (B.touch === touch) B.touch = null; B.steady = false; const M = B.body?.move; if (M) { M.soft = M.steep = 1; M.bent = null; add(M.carry, S.seat, S.on, S.up); tuck(M.carry, S.seat, S.on * wings.k); M.blend = 0.22; } /* it lets go of its pose softly */ B.root.rotation.x = B.root.rotation.z = 0; B = null; },
@@ -87,7 +87,7 @@ export function createGait(C = null) {
       else if (flip) { how = 'kick'; S.kicked = true; } else if (how === 'ground' || how === 'climb') how = vy > 1 ? 'jump' : 'fall'; else if (how === 'glide' || how === 'leap') how = 'fall'; else if (how === 'kick' && S.t > 0.42) how = 'jump';
       if (how !== S.how || S.kicked) { S.how = how; S.t = 0; } S.t += d;
       if (on && !S.ground && !S.first) { S.landed = clamp(-S.vy / 12, 0.25, 1.4); S.pressV -= 1.1 + S.landed * 1.5; } else if (!on && S.ground && vy > 2 && !S.first) S.pressV -= 0.7; // off: a short press while it is already going up, so the jump itself never waits
-      S.ground = on; S.vy = vy; S.vf = on ? vf : S.vf + (vf - S.vf) * Math.min(1, d * 8);
+      S.ground = on; S.vy = vy; S.vf = on ? p.chute ? 0 : vf : S.vf + (vf - S.vf) * Math.min(1, d * 8); /* chute: down a slide it stands and slides, its feet do not run (slide.js) */
       for (let i = 0; i < 2; i++) { S.pressV += (-S.press * 420 - S.pressV * 24) * d / 2; S.press = clamp(S.press + S.pressV * d / 2, -0.13, 0.05); }
       const soon = !on && vy < -2 && how !== 'glide' && C && at.y - floorAt(C, at.x, at.z, at.y + 0.25) < -vy * 0.1; S.soon = soon; /* a tenth of a second before the ground its feet are already where they must stand */ const off = how === 'ground' || soon ? 0 : 1; S.air += (off - S.air) * (1 - Math.exp(-d * (off ? 22 : 26))); S.glide += ((how === 'glide' ? 1 : 0) - S.glide) * (1 - Math.exp(-d * 9));
       // ---- the pose it goes to: between two of them while it flies
@@ -110,7 +110,8 @@ export function createGait(C = null) {
       S.swingV += ((clamp(-om * 0.09, -0.3, 0.3) * S.glide - S.swing) * 26 - S.swingV * 5) * d; S.swing += S.swingV * d; S.roll += (roll - S.roll) * g2;
       // a step up or down is not a jerk
       const jump = at.y + low - S.y0 - hill * (at.vx * s + at.vz * c) * d; /* a hill is no step */ if (on && !S.first && Math.abs(jump) > 0.07 && Math.abs(jump) < 0.7 && !S.landed) S.step = clamp(S.step - jump, -0.4, 0.4); S.y0 = at.y + low; S.step *= Math.exp(-d * (on ? 13 : 26));
-      B.place(x, at.y + low + S.step, z, yaw, S.pitch); R.rotation.z = S.roll + S.swing + S.glide * Math.sin(S.t * 1.15) * 0.05; B.walk(on ? vf : 0, om); B.bored = 5; /* it does not lie down under you */ S.first = false; S.x = x; S.z = z;
+      let need = 0; if (S.seat.wide && on && C && G.length === 4) for (let i = 0; i < 4; i++) { const q = G[i].pad, px = q[0] * size, pz = q[2] * size, k = 1 + S.seat.wide / Math.hypot(px, pz); need = Math.max(need, ground(x + (px * c + pz * s) * k, z + (pz * c - px * s) * k, at.y) - at.y - low - S.step + (pz * Math.sin(S.pitch) - px * Math.sin(S.roll)) * k); } S.over += (Math.min(need, 0.16) - S.over) * (S.first ? 1 : 1 - Math.exp(-d * (need > S.over ? 30 : 8))); // wide feet on a slope: it stands on the highest place under its toes
+      B.place(x, at.y + low + S.step + S.over, z, yaw, S.pitch); R.rotation.z = S.roll + S.swing + S.glide * Math.sin(S.t * 1.15) * 0.05; B.walk(on ? vf : 0, om); B.bored = 5; /* it does not lie down under you */ S.first = false; S.x = x; S.z = z;
     },
   });
 }

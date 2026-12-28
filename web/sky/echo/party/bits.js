@@ -1,0 +1,16 @@
+// PARTY PLAZA: small things several pictures need, next to St (games/stage.js): pieces turned any way, rings in the colours of the players, numbers in the air, a mood that lasts a moment.
+import { THREE } from '../games/stage.js';
+import { COLOURS } from './list.js';
+// many of one piece, each with its own matrix:  const c = turned(St, 'pt_tile', 16); c.clear(); c.add(matrix); c.done()
+export function turned(St, name, n, lo = true) { const l = St.crowd(name, n, lo).l; let k = 0; return { clear() { k = 0; }, add(M) { if (k < n) { for (const m of l) m.setMatrixAt(k, M); k++; } }, done() { for (const m of l) { m.count = k; m.visible = k > 0; m.instanceMatrix.needsUpdate = true; } } }; }
+const P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3();
+export const place = (M, x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.setScalar(s));
+const flat = o => new THREE.MeshBasicMaterial({ depthWrite: false, toneMapped: false, fog: false, transparent: true, ...o });
+// flat rings on the ground: at(i, x, y, z, size)
+export function hoops(St, n = 4, a = 0.86, b = 1, colours = COLOURS) { const m = new THREE.InstancedMesh(new THREE.RingGeometry(a, b, 40).rotateX(-Math.PI / 2), flat({ side: THREE.DoubleSide }), n), M = new THREE.Matrix4(), c = new THREE.Color(); for (let i = 0; i < n; i++) { m.setColorAt(i, c.set(colours[i % colours.length])); m.setMatrixAt(i, M.makeScale(0, 0, 0)); } m.frustumCulled = false; m.renderOrder = 5; St.root.add(m); return { m, at(i, x, y, z, s = 1) { M.makeScale(s, 1, s); M.setPosition(x, y, z); m.setMatrixAt(i, M); m.instanceMatrix.needsUpdate = true; }, stop() { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); m.dispose(); } }; }
+// numbers in the air: say(i, text, x, y, z, size, colour); an empty text is nothing
+export function numbers(St, n) {
+  const l = Array.from({ length: n }, () => { const k = document.createElement('canvas'); k.width = k.height = 128; const map = new THREE.CanvasTexture(k); map.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false })); m.visible = false; m.renderOrder = 9; St.root.add(m); return { k, map, m, was: '' }; });
+  return { say(i, text, x = 0, y = 0, z = 0, s = 1, colour = '#fff') { const q = l[i]; q.m.visible = text !== ''; if (text === '') return; q.m.position.set(x, y, z); q.m.scale.setScalar(s); const key = text + colour; if (q.was === key) return; q.was = key; const c = q.k.getContext('2d'); c.clearRect(0, 0, 128, 128); c.font = '900 92px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 18; c.strokeStyle = '#3b2418'; c.strokeText(text, 64, 68); c.fillStyle = colour; c.fillText(text, 64, 68); q.map.needsUpdate = true; }, stop() { for (const q of l) { q.m.removeFromParent(); q.m.material.dispose(); q.map.dispose(); } } };
+}
+export function moods(n = 4) { const l = Array.from({ length: n }, () => ['', 0, '']); return { set(i, anim, long = 1, face) { if (l[i]) l[i] = [anim, long, face]; }, draw(act, dt) { act.forEach((a, i) => { const q = l[i]; if (!q || (q[1] -= dt) <= 0) return; a.anim = q[0] || null; if (q[2]) a.face = q[2]; }); } }; }

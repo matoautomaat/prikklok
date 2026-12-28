@@ -89,7 +89,7 @@ export async function replay(f, tape, maxSteps, local = false) {
 // A fight that began in the open world: the ticket says who, `open` where everybody stood (profile_open.js).
 export async function replayOpen(ticket, open, tape, maxSteps, local = false) {
   if (ticket.version !== HUNT_VERSION) bad('old');
-  return again(ticket.land, C => { if (ticket.map !== C.seed) bad('old'); return openSetup(C, ticket, open); }, tape, maxSteps, local, open?.door === true);
+  return again(ticket.land, C => { if (ticket.map !== C.seed) bad('old'); if (open?.shut === true && C.horn) for (const s of [...C.horn.leaves, C.horn.wicket]) s.gone = false; return openSetup(C, ticket, open); }, tape, maxSteps, local, open?.door === true);
 }
 async function again(land, setup, tape, maxSteps, local, open) { // open: the great door of the mountain stood open
   const limit = Math.min(maxSteps, MAX_STEPS);
@@ -118,5 +118,5 @@ async function again(land, setup, tape, maxSteps, local, open) { // open: the gr
   }
   if (!F.frame) bad();
   return { tick: F.frame, result: F.result, phase: F.primary.phase, left: F.primary.hp / F.primary.max, casts: [...casts], reactions: [...reactions], charge: carryOut(F),
-    fallen: F.enemies.filter(e => e.hp <= 0 && !e.helper && !e.called && !e.gone && e.id !== 'echo').map(e => e.id) };
+    fallen: F.enemies.filter(e => e.hp <= 0 && !e.helper && !(e.called && !e.leads) /* came because it was called; the leader that called is one of them itself */ && !e.gone && e.id !== 'echo').map(e => e.id) };
 }

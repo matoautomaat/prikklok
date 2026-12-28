@@ -99,15 +99,15 @@ test('the wild ones: the same for everybody, never too many of a kind, always a 
     const t = T0 + n * 3 * MIN + 17000, l = wildsAt(t, HOMES), by = {}; sum.push(l.length); assert.deepEqual(wildsAt(t, HOMES.map(h => ({ ...h }))), l);
     assert.equal(new Set(l.map(w => w.id)).size, l.length);
     for (const w of l) {
-      const s = BY_ID[w.species], k = w.area + w.species; by[k] = (by[k] || 0) + 1; count[w.species] = (count[w.species] || 0) + 1;
-      assert.ok(w.since <= t && w.until > t && w.until - w.since === (w.area === 'camp' ? WINDOW : LIFE) && w.stage === 0 && TEMPERS[w.temper] && HUES[w.hue]); assert.ok(w.area === 'moon' || s.homes[w.area], k);
+      const s = BY_ID[w.species], k = w.area + w.species; if (!w.herd || w.chief) by[k] = (by[k] || 0) + 1; /* PACKS: a pack counts once here */ count[w.species] = (count[w.species] || 0) + 1;
+      assert.ok(w.since <= t && w.until > t && w.until - w.since === (w.area === 'camp' ? WINDOW : LIFE) && w.stage === (w.chief ? 1 : 0) /* PACKS: the leader is grown */ && TEMPERS[w.temper] && HUES[w.hue]); assert.ok(w.area === 'moon' || s.homes[w.area], k);
       const room = HOMES.reduce((q, h) => q + (h.area === w.area ? h.slots : 0), 0); assert.ok(by[k] <= (s.rarity === 'mythic' ? 1 : s.rarity === 'rare' ? Math.max(1, Math.ceil(room / 7)) : Math.max(6, Math.ceil(room / 3) + 1)), `${by[k]} x ${k}`);
     }
     for (const h of close) assert.ok(l.some(w => w.home === h.id && BY_ID[w.species].rarity === 'common' && w.level <= 3), `nobody at ${h.id}`); // never an empty start
     if (skyAt(t).phase === 'night' && skyAt(t).k > 0.4 && skyAt(t).k < 0.9) assert.ok(l.some(w => w.species === 'lumi' && w.area === 'grove'), 'Lumi is in the grove at night');
   }
   for (const id of IDS.filter(i => !BY_ID[i].wild)) assert.ok(count[id] > 0, `${id} never came`); const m = mean(IDS.filter(i => BY_ID[i].rarity === 'common').map(i => count[i]));
-  assert.ok(count.inkra < count.lumi && count.lumi < m && count.inkra < m / 4, JSON.stringify(count)); const all = HOMES.reduce((q, h) => q + h.slots, 0); assert.ok(mean(sum) > all * .95 && mean(sum) <= all, 'the world is full: ' + mean(sum) + ' of ' + all);
+  assert.ok(count.inkra < count.lumi && count.lumi < m && count.inkra < m / 4, JSON.stringify(count)); for (let n = 0; n < 40; n++) { const l = new Set(wildsAt(T0 + n * 9 * MIN, HOMES).map(w => w.home)); assert.ok(HOMES.every(h => !h.busy || l.has(h.id)), "somebody at every home"); } const all = HOMES.reduce((q, h) => q + h.slots, 0); assert.ok(mean(sum) > all * .65 && mean(sum) <= all, /* PACKS: a home holds one to five of one kind instead of its number of places */ 'the world is full: ' + mean(sum) + ' of ' + all);
   const w = wildsAt(T0, HOMES)[0]; assert.deepEqual(wildById(w.id, w.until - 1, HOMES), w); assert.deepEqual(wildById(w.id, w.until + GRACE - 1000, HOMES), w); assert.equal(wildById(w.id, w.until + GRACE + 1000, HOMES), null);
   for (const bad of ['', 'x', null, 5, 'a'.repeat(99), w.id + '0']) assert.equal(wildById(bad, T0, HOMES), null);
 });

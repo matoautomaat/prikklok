@@ -18,19 +18,19 @@ export function slow(G, s, i) { const b = { ...NONE, ...G.bot(s, i) }, u = s.u[i
 export function advance(G, s, I, bots) { const l = []; for (let i = 0; i < s.n; i++) l.push(bots[i] ? slow(G, s, i) : I(i)); s.t++; G.step(s, l); }
 export function createMatch({ G, seed, seats, mine = 0, send = null }) {
   const n = seats.length, bots = seats.map(q => !!q.bot), last = seats.map(() => ({ ...NONE })), seen = Array(n).fill(0), todo = Array(n).fill(0), heard = Array(n).fill(0), own = new Map(), off = Array.from({ length: n }, () => [0, 0]);
-  let s = G.start(seed, n), before = s.p.map(q => [q.x, q.z]), boss = seats.findIndex(q => !q.bot), term = 0, count = 0, said = -99, told = '', bad = null, ends = 0; const input = { x: 0, y: 0, h: 0, c: -1 };
+  let s = G.start(seed, n), before = s.p.map(q => [q.x, q.z]), boss = seats.findIndex(q => !q.bot), term = 0, count = 0, said = -99, told = '', bad = null, ends = 0, final = false; const input = { x: 0, y: 0, h: 0, c: -1 };
   const take = i => { const t = todo[i] > 0; if (t) todo[i]--; return { ...last[i], tap: t }; };
   function one() { // one step on this phone
     const I = { x: input.x, y: input.y, h: input.h, c: input.c, tap: todo[mine] > 0 }; if (I.tap) { todo[mine]--; seen[mine]++; } own.set(s.t, I); own.delete(s.t - 150); for (let i = 0; i < n; i++) { before[i][0] = s.p[i].x; before[i][1] = s.p[i].z; }
     advance(G, s, i => (i === mine ? I : take(i)), bots);
   }
   function again(q, thumbs) { // the boss says how it was at step q.t: run on from there to where we are
-    const now = Math.max(s.t, q.t), was = s; s = q; let extra = Math.max(0, count - thumbs); while (s.t < now) { const I = own.get(s.t) || { ...input }, tap = extra > 0 && s.t >= now - 12; if (tap) extra--; advance(G, s, i => (i === mine ? { ...I, tap } : { ...last[i], tap: false }), bots); }
+    const now = Math.max(s.t, q.t), was = s; s = q; let extra = Math.max(0, count - thumbs); while (s.t < now && !s.over) { const I = own.get(s.t) || { ...input }, tap = extra > 0 && s.t >= now - 12; if (tap) extra--; advance(G, s, i => (i === mine ? { ...I, tap } : { ...last[i], tap: false }), bots); }
     for (let i = 0; i < n; i++) { const dx = was.p[i].x - s.p[i].x, dz = was.p[i].z - s.p[i].z, far = Math.hypot(off[i][0] + dx, off[i][1] + dz) > 3; off[i][0] = far ? 0 : off[i][0] + dx; off[i][1] = far ? 0 : off[i][1] + dz; before[i][0] += s.p[i].x - was.p[i].x; before[i][1] += s.p[i].z - was.p[i].z; }
   }
   const pack = () => ({ k: 's', b: term, t: s.t, m: bots.reduce((a, v, i) => a | (v ? 1 << i : 0), 0), n: seen.slice(), d: write(s) });
   return {
-    input, bots, get s() { return s; }, get boss() { return boss; }, get lead() { return boss === mine; }, get bad() { return bad; }, get term() { return term; },
+    input, bots, get s() { return s; }, get boss() { return boss; }, get lead() { return boss === mine; }, get bad() { return bad; }, get term() { return term; }, get sure() { return !send || boss === mine || final; }, // is it really over, or do we only think so because we run ahead of the phone that decides?
     tap() { count++; if (todo[mine] < 4) todo[mine]++; else count--; },
     run(to) { // as many steps as the clock wants, not too many in one picture
       let k = 0; while (s.t < to && k++ < 45 && !s.over) { try { one(); } catch (e) { bad = e; s.over = 1; break; } }
@@ -42,7 +42,7 @@ export function createMatch({ G, seed, seats, mine = 0, send = null }) {
       if (i === mine || !seats[i]) return; heard[i] = s.t;
       if (m.k === 'x') { bots[i] = true; if (i === boss) next(); return; }
       if (m.k === 'i') { const d = (m.n - seen[i] % 1000 + 1000) % 1000; if (d < 6) { todo[i] = Math.min(4, todo[i] + d); } seen[i] += d; Object.assign(last[i], { x: m.x, y: m.y, h: m.h, c: m.c }); if (boss === mine) bots[i] = false; return; }
-      if (m.k === 's' && (m.b > term || m.b === term && i <= boss)) { const q = read(m.d, s); if (!q || q.t !== m.t) return; boss = i; term = m.b; for (let k = 0; k < n; k++) { if (k !== mine) bots[k] = !!(m.m >> k & 1); } bots[mine] = false; if (s.over && !q.over && q.t < s.t - 90) return; again(q, m.n[mine] ?? count); }
+      if (m.k === 's' && (m.b > term || m.b === term && i <= boss)) { const q = read(m.d, s); if (!q || q.t !== m.t) return; boss = i; term = m.b; for (let k = 0; k < n; k++) { if (k !== mine) bots[k] = !!(m.m >> k & 1); } bots[mine] = false; final = !!q.over; if (s.over && !q.over && q.t < s.t - 90) return; again(q, m.n[mine] ?? count); }
     },
     at(i, k) { const q = s.p[i], b = before[i]; return [b[0] + (q.x - b[0]) * k + off[i][0], b[1] + (q.z - b[1]) * k + off[i][1]]; }, // between two steps, and gently to where the boss says
     alone() { send = null; for (let i = 0; i < n; i++) if (i !== mine) bots[i] = true; boss = mine; }, // the line is gone: the computer plays the others

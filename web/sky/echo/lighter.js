@@ -2,31 +2,102 @@
 // Corners that lie in the same small box (and look the same way, in the same colour) become one. The corners themselves stay where they are: only the list of
 // triangles gets a few shorter lists behind it, so it costs no second model and whoever made the thing notices nothing.
 //   for (const _ of simplify(geometry)) ...     in small pieces, a moment of work each        geometry.userData.lite = { full, forms: [{ cell, start, count }] } when it is done
+//   geometry.userData.sections = [3000, 600, ...]: its owner draws only some of these pieces of the list at a time (by drawRange); each gets its own simpler forms, and only the slicer (below) draws them
 //   pick(geometry, size)     the form for boxes of at most this size (metres of the model), or null: the whole thing
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { coarser } from '../herd.js'; export { coarse, BIN } from '../herd.js'; // there, because the herds need it for the first picture
 
 export const CELLS = [.06, .14, .3], WORTH = 500; // metres; fewer triangles than this: leave it alone
-export const fit = g => !g.userData.lite && !g.isInstancedBufferGeometry && !g.groups.length && !Object.keys(g.morphAttributes).length && g.drawRange.start === 0 && g.drawRange.count === Infinity && g.attributes.position?.array?.length > 0 && !g.attributes.position.isInterleavedBufferAttribute
+export const whole = g => { const I = g.index.array, n = g.userData.lite?.full; return n > 0 && n < I.length ? I.subarray(0, n) : I; }; // the triangles without the simpler forms behind them: for who makes something new out of a shape that is already drawn
+export const keep = g => { const n = g.userData.lite?.full, r = g.drawRange; if (n > 0 && g.index?.count > n /* one without a list of corners has no simpler form */ && r.start < n && r.start + r.count > n) r.count = n - r.start; }; // whoever owns the shape says again "draw all of it": that is the whole form, not the simpler ones behind it as well. Not while they are still being made: simplify() would think that somebody changed the shape
+// The simpler forms belong to one list of triangles. An owner may lay another list in his shape (somebody who sits down, a grotto from afar), and a copy of a shape shares the notes of the first: then
+// they point behind the end of the list that is there now, and the graphics card draws nothing at all. So before each drawing: are they about this list? Else those of this list, or none
+const about = new WeakMap(), swaps = new WeakMap(), OFTEN = 3;
+export function ours(g) {
+  const l = g.userData.lite, I = g.index; if (!I || l && (!l.all || I.count === l.all)) return; let now = about.get(I), k = 0; if (!now) { if (!l) return; swaps.set(g, k = (swaps.get(g) || 0) + 1); if (k > OFTEN) now = { full: I.count, all: I.count, forms: [] }; } // changed again and again: then it stays as it is
+  g.userData = { ...g.userData, lite: now }; const r = g.drawRange; if (!g.userData.sections && r.start === 0 && (r.count === l?.full || r.count === Infinity)) r.count = now ? now.full : Infinity;
+}
+export const fit = g => !g.userData.lite && !g.isInstancedBufferGeometry && !g.groups.length && !Object.keys(g.morphAttributes).length && (g.userData.sections || g.drawRange.start === 0 && g.drawRange.count === Infinity) && g.attributes.position?.array?.length > 0
   && (!g.index || g.index.array.length > 0) && (g.index?.count || g.attributes.position.count) / 3 >= WORTH;
 
-// painted: it wears a picture. Then only corners that also lie close together in that picture become one, or a leaf would get the colour of a stone
-export const BIN = 32; // parts of the picture, each way
-export function* simplify(g, cells = CELLS, step = 1500, painted = false) {
-  const T = painted ? g.attributes.uv : null, bin = v => Math.floor((v - Math.floor(v)) * BIN), P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, n = P.count, old = g.index, full = old ? old.count : n - n % 3, at = old ? i => old.getX(i) : i => i, forms = [], lists = []; let before = full;
-  g.userData.lite = { full, forms: [] }; // it has its turn: nobody begins a second time
-  for (const cell of cells) {
-    const best = new Map(), own = new Uint32Array(n), side = (x, y, z) => { const a = Math.abs(x), b = Math.abs(y), c = Math.abs(z); return b >= a && b >= c ? (y > 0 ? 0 : 1) : a >= c ? (x > 0 ? 2 : 3) : z > 0 ? 4 : 5; }, half = v => (v > .5 ? 1 : 0);
-    const ids = new Map(), group = new Uint32Array(n), near = [];
-    for (let i = 0; i < n; i++) { const x = P.getX(i) / cell, y = P.getY(i) / cell, z = P.getZ(i) / cell, a = Math.floor(x), b = Math.floor(y), c = Math.floor(z);
-      const look = (N ? side(N.getX(i), N.getY(i), N.getZ(i)) : 0) + (C ? 6 * (half(C.getX(i)) * 4 + half(C.getY(i)) * 2 + half(C.getZ(i))) : 0), k = a + ',' + b + ',' + c + ',' + look + (T ? ',' + (bin(T.getX(i)) * BIN + bin(T.getY(i))) : '');
-      let id = ids.get(k); if (id === undefined) { ids.set(k, id = near.length); near.push(9); } group[i] = id; const d = (x - a - .5) ** 2 + (y - b - .5) ** 2 + (z - c - .5) ** 2; if (d < near[id]) { near[id] = d; best.set(id, i); } // the corner nearest to the middle stands for all of them
-      if (i % step === step - 1) yield; }
-    for (let i = 0; i < n; i++) own[i] = best.get(group[i]); yield;
-    const out = [], had = new Set(); for (let i = 0; i < full; i += 3) { const a = own[at(i)], b = own[at(i + 1)], c = own[at(i + 2)]; if (a !== b && b !== c && a !== c) { const k = a < b && a < c ? a + ',' + b + ',' + c : b < c ? b + ',' + c + ',' + a : c + ',' + a + ',' + b; if (!had.has(k)) { had.add(k); out.push(a, b, c); } } if (i % (step * 3) === 0) yield; }
-    if (out.length < before * .8) { lists.push(out); forms.push({ cell, start: 0, count: out.length }); before = out.length; }
-  }
-  if (!forms.length || g.index !== old || g.drawRange.count !== Infinity) return; // nothing gained, or somebody changed it meanwhile
-  const all = new (n > 65535 ? Uint32Array : Uint16Array)(full + lists.reduce((s, l) => s + l.length, 0)); for (let i = 0; i < full; i++) all[i] = at(i); let o = full; lists.forEach((l, i) => { all.set(l, o); forms[i].start = o; o += l.length; });
-  g.setIndex(new THREE.BufferAttribute(all, 1)); g.setDrawRange(0, full); g.userData.lite.forms = forms;
+export const FINE = [.012, .03, .06, .09, .14, .2, .3, .45, .7, 1.1, 1.6, 4]; // metres, for the forms that thin.js makes
+export function* simplify(g, cells = CELLS, step = 1500, painted = false, scale = 1, given = null) { // given: the simpler forms, made elsewhere (thin.js)
+  const P = g.attributes.position, n = P.count, old = g.index, full = old ? old.count : n - n % 3, parts = g.userData.sections, changed = () => g.index !== old || !parts && g.drawRange.count !== Infinity;
+  g.userData.lite = { full, all: full, forms: [] }; // it has its turn: nobody begins a second time
+  const lists = given || (yield* coarser(g, cells, painted, step, parts)), forms = lists.map(q => ({ cell: q.cell, start: 0, count: q.list.length, ends: q.ends, squares: q.squares }));
+  const cut = wide(g, scale); if (!forms.length && !cut || changed()) return; // nothing gained, or somebody changed it meanwhile
+  const all = new (n > 65535 ? Uint32Array : Uint16Array)(full + lists.reduce((s, l) => s + l.list.length, 0)); for (let i = 0; i < full; i++) all[i] = old ? old.getX(i) : i; let o = full; lists.forEach((l, i) => { all.set(l.list, o); forms[i].start = o; o += l.list.length; });
+  let cuts = null; if (cut) { cuts = []; let at0 = 0; for (let k = 0; k < (parts || [full]).length; k++) { const n = parts ? parts[k] : full; if (n) cuts.push(...yield* sort(all, [{ start: at0, count: n }, ...forms.map(f => { const a = parts && k ? f.ends[k - 1] : 0, count = (parts ? f.ends[k] : f.count) - a; return { start: f.start + a, count, squares: f.squares?.subarray(a / 3, (a + count) / 3) }; })], P, scale)); at0 += n; } if (changed()) return; } else if (parts) return; // something wide: only the squares in view (slices.js)
+  g.setIndex(new THREE.BufferAttribute(all, 1)); if (!parts) g.setDrawRange(0, full); g.userData.lite.all = all.length; about.set(g.index, g.userData.lite); g.userData.lite.forms = forms; for (const f of forms) f.squares = null; if (cuts?.length > 1 || parts) g.userData.lite.cuts = cuts;
 }
-export function pick(g, size) { const l = g.userData.lite; if (!l || !l.forms.length || g.drawRange.start !== 0 || g.drawRange.count !== l.full) return null; let f = null; for (const q of l.forms) if (q.cell <= size) f = q; return f; }
+export function pick(g, size) { const l = g.userData.lite; if (!l || !l.forms.length || g.userData.sections || g.drawRange.start !== 0 || g.drawRange.count !== l.full) return null; let f = null; for (const q of l.forms) if (q.cell <= size) f = q; return f; }
+
+// ------------------------------------------------------------ in squares
+// CLOUD GARDEN: of something wide only the part you look at is drawn. A garden of 24,000 triangles is one thing for the graphics card: one leaf in the picture and all of it is worked out.
+// The triangles are put in order, square after square; for every picture we say which squares are in view, and how coarse each may be. It stays one drawing with one paint.
+//   sort(all, lists, P)      (in small pieces) lists: [{ start, count }] in `all`, the whole form first, then the simpler ones (lighter.js) -> squares [{ box, from: [], count: [] }]
+//   createSlicer(renderer)   .view(camera) .draw(object, geometry, unit, whole, () => the ordinary drawing)     unit: how many metres one dot is, for each metre away; 0: always the whole form
+export const WIDE = 9, HEAVY = 1200, ROWS = 10, PAD = .8, GAP = 240, NEAR = 6; // metres across and triangles from which it is worth it; squares each way at most; metres round a square, for what sways; corners that may be drawn for nothing if that saves a stroke; metres in which nothing gets a simpler form
+export const wide = (g, scale = 1) => { const n = (g.index?.count || g.attributes.position.count) / 3; if (n < HEAVY) return false; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius * 2 * scale > WIDE; }; // scale: metres in one unit of the model
+
+// in which square each triangle lies: there and back again, so neighbours lie next to each other
+export function squares(all, start, count, P, scale = 1, box = null) {
+  const b = box || new THREE.Box3(), v = new THREE.Vector3(); if (!box) for (let i = start; i < start + count; i++) b.expandByPoint(v.fromBufferAttribute(P, all[i]));
+  const S = Math.max(3 / scale, (b.max.x - b.min.x) / ROWS, (b.max.z - b.min.z) / ROWS), x0 = b.min.x, z0 = b.min.z, out = new Uint16Array(count / 3); for (let i = 0; i < out.length; i++) { const p = all[start + i * 3], q = all[start + i * 3 + 1], r = all[start + i * 3 + 2], x = Math.min(ROWS - 1, Math.max(0, Math.floor(((P.getX(p) + P.getX(q) + P.getX(r)) / 3 - x0) / S))), z = Math.min(ROWS - 1, Math.max(0, Math.floor(((P.getZ(p) + P.getZ(q) + P.getZ(r)) / 3 - z0) / S))); out[i] = z * ROWS + (z & 1 ? ROWS - 1 - x : x); } return out;
+}
+// lists: { start, count, squares }: a simpler form made square by square (thin.js) says itself where each of its triangles belongs. A large one would else end up with its neighbour, and there may stand another form: a hole
+export function* sort(all, lists, P, scale = 1, step = 2000) {
+  const b = new THREE.Box3(), v = new THREE.Vector3(), full = lists[0]; for (let i = full.start; i < full.start + full.count; i++) { b.expandByPoint(v.fromBufferAttribute(P, all[i])); if (i % (step * 3) === 0) yield; }
+  const by = new Map(); for (const l of lists) { l.squares ||= squares(all, l.start, l.count, P, scale, b); yield; }
+  for (let l = 0; l < lists.length; l++) for (let i = lists[l].start, e = i + lists[l].count; i < e; i += 3) {
+    const p = all[i], q = all[i + 1], r = all[i + 2], k = lists[l].squares[(i - lists[l].start) / 3];
+    let c = by.get(k); if (!c) by.set(k, c = { k, box: new THREE.Box3(), l: lists.map(() => []), from: [], count: [] }); c.l[l].push(p, q, r); c.box.expandByPoint(v.fromBufferAttribute(P, p)).expandByPoint(v.fromBufferAttribute(P, q)).expandByPoint(v.fromBufferAttribute(P, r)); if (i % (step * 3) < 3) yield;
+  }
+  const out = [...by.values()].sort((a, c) => a.k - c.k); for (let l = 0; l < lists.length; l++) { let at = lists[l].start; for (const c of out) { c.from[l] = at; c.count[l] = c.l[l].length; all.set(c.l[l], at); at += c.l[l].length; } yield; } for (const c of out) c.l = null; return out;
+}
+
+// In a room with solid walls you see the rest of the world only through its door and windows. room: { box: [x0, y0, z0, x1, y1, z1], holes: [the same, flat in the wall] }, in metres of the world.
+//   look(room, eye) -> is the lens in that room      sees(box) may one point of a box outside it be seen through one of the holes
+export function createHoles() {
+  const cones = [], R = new THREE.Box3(), H = new THREE.Box3(), mid = new THREE.Vector3(), q = [0, 1, 2, 3].map(() => new THREE.Vector3()), near = (p, b) => { const n = p.normal; return n.x * (n.x > 0 ? b.max.x : b.min.x) + n.y * (n.y > 0 ? b.max.y : b.min.y) + n.z * (n.z > 0 ? b.max.z : b.min.z) + p.constant >= 0; }; let n = 0, on = false;
+  return {
+    look(room, eye) {
+      on = false; if (!room) return false; const b = room.box; R.min.set(b[0], b[1], b[2]); R.max.set(b[3], b[4], b[5]); if (!R.containsPoint(eye)) return false; n = 0;
+      for (const h of room.holes) {
+        H.min.set(h[0], h[1], h[2]); H.max.set(h[3], h[4], h[5]); H.expandByScalar(.15); if (H.distanceToPoint(eye) < .6) return false; /* you stand in it */ const flat = h[0] === h[3], p = (i, a, y) => (flat ? q[i].set(h[0], y, a) : q[i].set(a, y, h[2])), a0 = flat ? H.min.z : H.min.x, a1 = flat ? H.max.z : H.max.x;
+        p(0, a0, H.min.y); p(1, a1, H.min.y); p(2, a1, H.max.y); p(3, a0, H.max.y); H.getCenter(mid); const c = cones[n++] ||= [0, 1, 2, 3].map(() => new THREE.Plane()); for (let i = 0; i < 4; i++) { c[i].setFromCoplanarPoints(eye, q[i], q[(i + 1) % 4]); if (c[i].distanceToPoint(mid) < 0) c[i].negate(); }
+      }
+      R.expandByScalar(.5); return on = true;
+    },
+    get on() { return on; },
+    sees(b) { if (!on || R.intersectsBox(b)) return true; for (let i = 0; i < n; i++) if (cones[i].every(p => near(p, b))) return true; return false; },
+  };
+}
+
+export function createSlicer(renderer) {
+  const gl = renderer.getContext(), old = gl.drawElements, own = Object.prototype.hasOwnProperty.call(gl, 'drawElements'), many = gl.getExtension?.('WEBGL_multi_draw'), starts = new Int32Array(ROWS * ROWS), counts = new Int32Array(ROWS * ROWS), VP = new THREE.Matrix4(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), F = new THREE.Frustum(), eye = new THREE.Vector3(), e = new THREE.Vector3(), B = new THREE.Box3(); let n = 0, on = false;
+  if (!old) return null;
+  gl.drawElements = function (mode, count, type, offset) { // three.js has put everything ready and asks for the whole list: it gets the pieces
+    if (!on) return old.call(gl, mode, count, type, offset); const w = type === gl.UNSIGNED_INT ? 4 : 2;
+    if (many && n > 1) { for (let i = 0; i < n; i++) starts[i] *= w; many.multiDrawElementsWEBGL(mode, counts, 0, type, starts, 0, n); } else for (let i = 0; i < n; i++) old.call(gl, mode, counts[i], type, starts[i] * w);
+  };
+  const holes = createHoles(), W = new THREE.Box3();
+  return {
+    room: null, // the room you are in, if its walls hide the rest (createHoles)
+    walled(at, r) { if (!holes.on) return false; W.min.copy(at).subScalar(r); W.max.copy(at).addScalar(r); return !holes.sees(W); }, // a ball in the world, wholly behind those walls
+    view(c) { VP.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); eye.setFromMatrixPosition(c.matrixWorld); holes.look(c.isPerspectiveCamera ? this.room : null, eye); },
+    // pure but for the lists it fills: how many corners it will be
+    pick(o, g, unit, whole = 0) {
+      const l = g.userData.lite, cut = l.cuts, scale = o.matrixWorld.getMaxScaleOnAxis() || 1; F.setFromProjectionMatrix(M.multiplyMatrices(VP, o.matrixWorld)); e.copy(eye).applyMatrix4(I.copy(o.matrixWorld).invert()); n = 0; let end = -1, sum = 0;
+      const from0 = g.drawRange.start, to0 = from0 + g.drawRange.count; for (const c of cut) {
+        if (c.from[0] < from0 || c.from[0] >= to0) continue; // a piece its owner does not draw now
+        B.copy(c.box).expandByScalar(PAD / scale); if (!F.intersectsBox(B) || holes.on && !holes.sees(W.copy(B).applyMatrix4(o.matrixWorld))) continue; let f = 0; if (whole) { for (let i = 0; i < l.forms.length; i++) if (l.forms[i].cell <= whole) f = i + 1; } else if (unit) { const d = B.distanceToPoint(e) * scale; if (d > NEAR) for (let i = 0; i < l.forms.length; i++) if (l.forms[i].cell * scale <= d * unit) f = i + 1; }
+        const from = c.from[f], count = c.count[f]; if (!count) continue; sum += count; if (from >= end && from - end <= (many ? 30 : GAP) && end >= 0) { counts[n - 1] += from - end + count; sum += from - end; } else { starts[n] = from; counts[n++] = count; } end = from + count;
+      }
+      return sum;
+    },
+    draw(o, g, unit, whole, plain) { const sum = this.pick(o, g, unit, whole); if (!sum) return; const r = renderer.info?.render, all = Math.min(g.drawRange.count, g.index.count - g.drawRange.start); on = true; try { plain(); } finally { on = false; } if (r) r.triangles -= (all - sum) / 3; },
+    get list() { return Array.from({ length: n }, (_, i) => [starts[i], counts[i]]); },
+    dispose() { if (own) gl.drawElements = old; else delete gl.drawElements; },
+  };
+}

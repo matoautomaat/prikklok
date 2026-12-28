@@ -26,6 +26,6 @@ export function createRound(X, spots) {
   const map = new THREE.CanvasTexture(k); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   const b = heap(), [x, z] = BOARD; for (const s of [-1, 1]) b.box(s * 1.36, 0, 0, 0.13, 2.75, 0.13, '#8d4a30'); b.box(0, 0.86, -0.02, 2.62, 1.98, 0.08, '#8d4a30'); b.box(0, 2.84, 0, 3.1, 0.14, 0.34, '#d9a94f');
   const post = b.mesh(), face = new THREE.Mesh(new THREE.PlaneGeometry(2.44, 1.906), new THREE.MeshBasicMaterial({ map, toneMapped: false })), stand = new THREE.Group(); face.position.set(0, 1.85, 0.03); stand.add(post, face); stand.position.set(x, 0.05, z); stand.rotation.y = 0.3; w.scene.add(stand);
-  const wall = C.more?.({ kind: 'box', name: 'board', x, z, hx: 1.45, hz: 0.16, yaw: 0.3, y: 2.9, h: 2.9, look: 'none' });
+  const wall = C.more?.({ kind: 'box', name: 'board', x, z, hx: 1.45, hz: 0.16, yaw: 0.3, turns: true, y: 2.9, h: 2.9, look: 'none' });
   return { way, stand, show(on) { way.visible = stand.visible = on; }, dispose() { wall?.away?.(); for (const o of [way, stand]) o.removeFromParent(); for (const o of [way, post, face]) { o.geometry.dispose(); o.material.dispose(); } map.dispose(); way.dispose(); } };
 }

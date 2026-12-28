@@ -3,12 +3,14 @@
 // a small button with a word (or the jump key) goes from your own eyes to a look at yourself from further off, that follows you, to one from close by, and
 // back to your eyes; the quiet button is the way out, at any moment.
 //   const L = createFair(X)     X: see need_ in main.js. Called like echo/resto.js: update, near, busy, hands, pose, view, stop, first, where, dispose
+import { createMates } from './fair_mates.js';
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import * as R from '../places/fair_rides.js';
 import { createScene } from './fair_scene.js';
 import { createStalls } from './fair_stalls.js';
 import { createFolks } from './fair_folk.js';
 import { floorAt } from '../sim.js';
+import { freeGround } from './fair_mates.js';
 import { icon } from '../icons.js';
 
 const { sin, cos, min, max, abs, PI, hypot, atan2, exp, floor, asin } = Math, TAU = PI * 2, V = THREE.Vector3;
@@ -76,6 +78,7 @@ export async function createFair(X) {
     const l = along * k1 + a * dt, s = side * k2; b.vx = f[0] * l - f[1] * s; b.vz = f[1] * l + f[0] * s; b.x += b.vx * dt; b.z += b.vz * dt; b.bumpT -= dt; let hit = 0, dx = b.x - P.x, dz = b.z - P.z, d = hypot(dx, dz); const edge = P.r - 1.35;
     if (d > edge) { dx /= d; dz /= d; const v = b.vx * dx + b.vz * dz; b.x = P.x + dx * edge; b.z = P.z + dz * edge; if (v > 0) { b.vx -= dx * v * 1.55; b.vz -= dz * v * 1.55; hit = v; } }
     for (const o of others) { dx = o.px - b.x; dz = o.pz - b.z; d = hypot(dx, dz) || 1; if (d < 2.3) { dx /= d; dz /= d; const v = (b.vx - o.vx) * dx + (b.vz - o.vz) * dz, k = 2.3 - d; b.x -= dx * k * 0.5; b.z -= dz * k * 0.5; o.x += dx * k * 0.5; o.z += dz * k * 0.5; if (v > 0) { b.vx -= dx * v * 0.95; b.vz -= dz * v * 0.95; o.vx += dx * v * 1.1; o.vz += dz * v * 1.1; o.tip = 0.5; hit = max(hit, v); } } }
+    for (const r of mates.boats) { dx = r.o.x - b.x; dz = r.o.z - b.z; d = hypot(dx, dz); if (d >= 2.3) continue; if (d < 0.05) { dx = Math.random() < 0.5 ? 1 : -1; dz = 0; d = 1; } dx /= d; dz /= d; const v = b.vx * dx + b.vz * dz, k = min(2.3 - d, 3 * dt); b.x -= dx * k; b.z -= dz * k; if (v > 0) { b.vx -= dx * v * 1.5; b.vz -= dz * v * 1.5; hit = max(hit, v); } } // a friend's boat: each phone moves its own
     b.tipV += (-b.tip * 60 - b.tipV * 6 + b.w * 6) * dt; b.tip += b.tipV * dt; if (hit > 0.5 && b.bumpT < 0) { b.bumpT = 0.25; b.tipV += clamp(hit, 0, 3) * 0.9; input.tick?.(14); sound('bump', { vol: clamp(hit / 3, 0.3, 1) }) || play('land'); w.fx?.burst?.('splash', b.x + b.vx * 0.1, P.y + 0.2, b.z, { n: 8 }); }
   }
 
@@ -102,10 +105,12 @@ export async function createFair(X) {
     input.surface?.(r.def.key === 'boats' ? 'steer' : 'look');
     Object.assign(from, { x: me.x, y: me.y, z: me.z, yaw: me.yaw }); Object.assign(ride_, { on: r, k: 0, wideK: 0, head: null, off: 0, lift: 0, down: 0 }); see(taste ?? (r.def.far ? 'near' : 'eyes')); ride_.eyesK = ride_.eyes ? 1 : 0; ride_.wideK = ride_.wide ? 1 : 0; Object.assign(ride_.look, { yaw: 0, pitch: 0, idle: 9 }); hold(1.15); cam.yaw = camYaw = me.yaw; cam.pitch = CP; play('tap'); if (r.def.train || r.def.key === 'calm') sound('whistle', { vol: 0.5 }); if (r.def.key !== 'boats') once('look', 'hand', 3000); }
   function leave() {
-    const r = ride_.on; if (!r) return; const def = r.def, to = def.leave ? def.leave(r) : def.out; def.seat(r, O); const d = hypot(O.x - to[0], O.y - to[1], O.z - to[2]); def.end?.(r); D.set(0, 0, -1).applyQuaternion(w.camera.quaternion); cam.yaw = atan2(D.x, D.z); cam.pitch = CP; ride_.on = null; X.X.anim = null; near = null; lookT = 0.2; you.root.visible = true; input.surface?.();
+    const r = ride_.on; if (!r) return; const def = r.def, at = def.leave ? def.leave(r) : def.out, to = freeGround(C, at, crowd()); def.seat(r, O); const d = hypot(O.x - to[0], O.y - to[1], O.z - to[2]); def.end?.(r); D.set(0, 0, -1).applyQuaternion(w.camera.quaternion); cam.yaw = atan2(D.x, D.z); cam.pitch = CP; ride_.on = null; X.X.anim = null; near = null; lookT = 0.2; you.root.visible = true; input.surface?.();
     if (d > 6) { X.hop({ x: to[0], y: to[1], z: to[2], yaw: to[3] }); } else { p.x = to[0]; p.y = to[1] + 0.02; p.z = to[2]; p.yaw = to[3]; p.vx = p.vy = p.vz = 0; p.ground = null; hold(0.9); play('tap'); }
   }
+  const crowd = () => { const l = []; for (const { a, go } of F.walkers || []) { l.push([a.x, a.z]); if (go) { go(T + 0.8, Q); l.push([Q.x, Q.z]); go(T + 1.6, Q); l.push([Q.x, Q.z]); } } for (const f of X.friends?.()?.figs?.values() || []) l.push([f.x, f.z]); return l; }; // who is there now, and where they walk to
   const OUT = { id: 'out', d: 0, x: 0, y: 0, z: 0, icon: 'back', label: t('fair.out'), use: () => leave() };
+  const mates = createMates({ R, THREE, clock: () => T, mine: () => ride_.on, full: S.full, saddle: S.saddle });
   const F = createFolks(X, () => T), St = createStalls(X, { S, say, play, sound, clock: () => T }); St.env.hold = hold; St.env.back = yaw => { cam.yaw = yaw; cam.pitch = CP; hold(0.8); lookT = 0.3; near = null; };
 
   // the button: the nearest thing you can do
@@ -145,7 +150,7 @@ export async function createFair(X) {
   }
   // from further off: behind you and a bit higher, always upright (also through the loop), and it turns along a little later than you do
   function wide(r, dt, tall, v, k) {
-    const def = r.def, [far, high, round, quick] = def.wide, L = ride_.look, goal = atan2(O.f[0], O.f[2]), first = ride_.head == null, hall = r.def.name === 'coaster' ? soft((7 - abs(O.x - CO.x)) / 3) * soft(min(O.z - 8, 48 - O.z) / 8) : 0, near_ = 1 - 0.45 * hall; // in the station: closer, under the roof
+    const def = r.def, [far, high, round, quick] = def.wide, L = ride_.look, goal = atan2(O.f[0], O.f[2]), first = ride_.head == null, hall = r.def.name === 'coaster' ? soft((7 - abs(O.x - CO.x)) / 3) * soft(min((O.z - 2) * 1.6, 48 - O.z) / 8) : 0, near_ = 1 - 0.45 * hall; // in the station: closer, under the roof, until the lens is out of it as well
     const steep = r.def.name === 'coaster' ? asin(clamp(-O.f[1], 0, 1)) * 0.85 * soft((O.u[1] + 0.1) / 0.5) : 0; // downhill the track behind you is high: over it, not into it
     if (first) { ride_.head = goal; ride_.off = near_; ride_.down = steep; } else { ride_.head += wrap(goal - ride_.head) * (1 - exp(-dt * quick)) * soft((O.u[1] - 0.2) / 0.5) * soft((hypot(O.f[0], O.f[2]) - 0.2) / 0.5); /* upside down: it waits */ ride_.off += (near_ - ride_.off) * (1 - exp(-dt * 2)); ride_.down += (steep - ride_.down) * (1 - exp(-dt * 2.4)); }
     // On a round ride keep the wide view on the outside of its mast.
@@ -184,7 +189,7 @@ export async function createFair(X) {
     if (!you.root.visible) { lantern ||= w.scene.getObjectByName?.('lantern') || null; if (lantern) lantern.visible = false; }
     if (ride_.on?.def.key !== 'ghost') return; const c = w.camera, p = c.position, k = clamp((10.4 - abs(p.x - G.x)) / 1.5, 0, 1) * clamp((8.6 - (p.z - G.z)) / 2, 0, 1); if (k > 0) { c.getWorldDirection(AH); w.look.torch?.(p.x + AH.x * 1.6, p.y + 0.5, p.z + AH.z * 1.6, 3.4 * k); }
   }
-  const offFrame = ui.each(dt => { if (closed) return; dt = min(dt, 0.1); if (St.busy || whole) { whole = !!St.busy; w.playing = !whole; S.calmer = whole && w.tier !== 'high'; if (w.tier !== 'high') w.hush = whole ? 1.2 : 0.8; } look(dt); light(); sign(); St.wear(dt, !you.root.visible); F.draw(dt); S.draw(dt); });
+  const offFrame = ui.each(dt => { if (closed) return; dt = min(dt, 0.1); if (St.busy || whole) { whole = !!St.busy; w.playing = !whole; S.calmer = whole && w.tier !== 'high'; if (w.tier !== 'high') w.hush = whole ? 1.2 : 0.8; } look(dt); mates.lay(); light(); sign(); St.wear(dt, !you.root.visible); F.draw(dt); S.draw(dt); });
 
   // ---------------------------------------------------------------- what you hear and what happens on the way
   const noise = { whee: 0, wet: 0, boo: -1 }; const loop = (id, name, o) => X.sound?.loop?.(id, name, o);
@@ -195,7 +200,7 @@ export async function createFair(X) {
   }
 
   return {
-    group, S, F, ride: ride_, turn, get look() { return now(); }, seek(d) { shift += d; T += d; if (ride_.on) ride_.on.t += d; }, settle() { lens.k = 1; ride_.k = 1; }, set eye(v) { eye = v; },
+    group, S, F, mates, mate: mates.mate, ride: ride_, turn, get look() { return now(); }, seek(d) { shift += d; T += d; if (ride_.on) ride_.on.t += d; }, settle() { lens.k = 1; ride_.k = 1; }, set eye(v) { eye = v; },
     probe(k, sec, dt = 1 / 60, how = null) { // how the lens itself moves on a ride, in numbers: nothing is drawn
       const c = w.camera, keep = T, r = { def: RIDES[k], i: 0, wait: 0, t: 5 }; if (r.def.train) r.i = standing(r.def.train, r.def.n).i; r.def.enter?.(r); ride_.on = r; ride_.k = 1; ride_.eyes = !r.def.far; ride_.eyesK = r.def.far ? 0 : 1; Object.assign(ride_.look, { yaw: 0, pitch: 0, idle: 9 }); Object.assign(ride_, { head: null, off: 0, lift: 0, down: 0, wide: false, wideK: 0 }); if (how) { see(how); ride_.eyesK = ride_.eyes ? 1 : 0; ride_.wideK = ride_.wide ? 1 : 0; } camYaw = cam.yaw = 0; cam.pitch = CP; lens.k = 1; const o = { v: 0, a: 0, turn: 0, jerk: 0, roll: 0, low: 1e9, high: -1e9 }, P0 = [], R3 = new V(); let q = null, d0 = 0;
       for (let i = 0; i < sec / dt; i++) { T += dt; r.t += dt; look(dt); const n = c.position.clone(); if (q) { const a = q.angleTo(c.quaternion) * 180 / PI; if (a > o.turn) { o.turn = a; o.turnAt = +(i * dt).toFixed(1); } o.jerk = max(o.jerk, abs(a - d0)); d0 = a; } q = c.quaternion.clone(); R3.set(1, 0, 0).applyQuaternion(q); o.roll = max(o.roll, abs(asin(clamp(R3.y, -1, 1))) * 180 / PI); o.low = min(o.low, n.y); o.high = max(o.high, n.y); P0.push(n); const l = P0.length; if (l > 2) { const v = P0[l - 1].distanceTo(P0[l - 2]) / dt; o.v = max(o.v, v); const e = P0[l - 1].clone().addScaledVector(P0[l - 2], -2).add(P0[l - 3]).length() / dt / dt; if (e > o.a) { o.a = e; o.aAt = +(i * dt).toFixed(1); } if (l > 4) P0.shift(); } }
@@ -220,7 +225,7 @@ export async function createFair(X) {
           if (w.tier !== 'high') big.traverse(o => { if (o.name === 'line') o.visible = false; });
         }
       }
-      S.update(dt, T, { others, boat, ride: r }); St.update(dt, T); F.update(dt, T, { busy: r ? r.def.key : St.busy }); way(r, dt);
+      mates.update(dt); S.update(dt, T, { others, boat, ride: r, mates: mates.boats }); St.update(dt, T); F.update(dt, T, { busy: r ? r.def.key : St.busy }); way(r, dt);
     },
     pose(at, x) { const r = ride_.on; if (!r) { St.pose(at, x); return; } seatAt(O); const k = soft(ride_.k), yaw = atan2(O.f[0], O.f[2]), arc = sin(PI * k) * (0.35 + max(0, O.y - from.y) * 0.12); at.x = mix(from.x, O.x, k); at.y = mix(from.y, O.y - 0.42, k) + (k < 1 ? arc : 0); at.z = mix(from.z, O.z, k); at.yaw = wrap(from.yaw + wrap(yaw - from.yaw) * k); at.vx = at.vy = at.vz = 0; at.moving = false; x.x = at.x; x.y = at.y; x.z = at.z; x.yaw = at.yaw; x.anim = k > 0.35 ? 'sit' : 'rise'; },
     hands(r) { stick.x = r.x || 0; stick.z = r.z || 0; if (ride_.on) { if (r.jump && !held) turn(); held = !!r.jump; } else St.hands(r); },
@@ -231,6 +236,6 @@ export async function createFair(X) {
       if (n === 'swing') return { x: R.SWING.x - 3.6, y: 0, z: R.SWING.z, yaw: PI / 2 };
       if (n === 'carousel') return { x: R.CAROUSEL.x + 6.7, y: 0.2, z: R.CAROUSEL.z, yaw: -PI / 2 };
       const r = RIDES[n]; if (r) { const a = r.out || [r.at[0] + r.r * 0.8, 0, r.at[2] + r.r * 0.3, 0]; return { x: r.at[0] * 0.7 + a[0] * 0.3, y: r.at[1], z: r.at[2] * 0.7 + a[2] * 0.3, yaw: PI }; } return St.where(n) || C.start; },
-    dispose() { closed = true; if (ride_.on) input.surface?.(); btn?.remove(); X.root?.classList?.remove('is-ride'); w.hush = 0; offFrame(); way(null, 0); St.dispose(); F.dispose(); S.dispose(); group.removeFromParent(); },
+    dispose() { closed = true; if (ride_.on) input.surface?.(); btn?.remove(); X.root?.classList?.remove('is-ride'); w.hush = 0; offFrame(); mates.dispose(); way(null, 0); St.dispose(); F.dispose(); S.dispose(); group.removeFromParent(); },
   };
 }

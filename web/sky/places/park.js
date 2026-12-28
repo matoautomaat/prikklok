@@ -4,6 +4,7 @@ import { plant } from './park_gardens.js';
 import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 import { harbour } from './harbour.js'; // ship
+import { solid } from './park_solid.js';
 
 // Shorten the spaces between attractions while preserving the scale of
 // the guests, doors, walkways and ride hardware.
@@ -54,6 +55,11 @@ const programme = [
 export const gates = programme.map(([id,nl,zh,x,z,seconds,kind],i)=>({id,nl,zh,x:i<6?x:x*S,z:id==='rail'?246*S-8:z*S,seconds,kind,d:Math.floor(i/6)}));
 export const byId = Object.fromEntries(gates.map(g=>[g.id,g]));
 export const ring = (u,margin=0) => [-(305*S-margin)*Math.sin(u*TAU),(246*S-margin)*Math.cos(u*TAU)];
+// The road along the edge. The hall of the Comet Forge stands on its line: there it runs round the corner of the hall.
+export const loop = u => {
+  const [x,z]=ring(u,8), out=289*S+3, d=z<0?-z*.6:z>50?(z-50)*.9:0;
+  return [x>0&&z>-20&&z<80?Math.max(x,out-d):x,z];
+};
 export const stations = Array.from({length:8},(_,i)=>{
   const [x,z]=ring(i/8,8);
   return {...byId.rail, x:i?x:6,z,index:i,d:[0,1,1,2,2,3,4,4][i]};
@@ -102,7 +108,7 @@ export function makeCourse({level=2}={}) {
       K.lantern(s*6.86,0,z+3.1,{yaw:0,lit:true});
     }
   }
-  route(7,...Array.from({length:97},(_,i)=>ring(i/96,8)));
+  route(7,...Array.from({length:97},(_,i)=>loop(i/96)));
   const [quay,mesa,mist,moon,star]=centres;
   route(8,square,[-35,30],[-82,34],[-115,35],mesa);
   route(8,square,[-32,15],[-44,-18],mist);
@@ -120,12 +126,12 @@ export function makeCourse({level=2}={}) {
     sky:[[148,74],[149,97],[134,97]]
   };
   for(const {x,z,d,id,index} of visits){
-    const stops=index===7?[[151,81]]:via[id]||[];
+    const stops=index===7?[[151,81]]:index===6?[[182,53],[195.7,49],[195.7,6]]:via[id]||[];
     route(5.5,centres[d],...stops,[x,z]);
   }
   route(7,square,[-29,15],[-32,-22],[0,-46],ring(.5,8));
   route(6,mist,[-118,-57],[-130,0],mesa);
-  route(6,moon,[140,0],[143,39],star);
+  route(6,moon,[140,0],ring(.75,8)); // round the hall of the Comet Forge, no longer through its back wall
   for(const [x,z] of [[0,209],[0,30],...centres,...stations.map(a=>[a.x,a.z])])K.checkpoint({x,y:0,z,hx:5,hz:5});
   const block=(x,z,w,h,b,style)=>{
     walls.push({x,z,w,h,b,style});K.box(x,h,z,w/2,b/2,{h,look:'none',wall:true});
@@ -154,6 +160,7 @@ export function makeCourse({level=2}={}) {
   for(const id of ['paper','cove']){
     const g=byId[id];block(g.x,g.z-9.2,11.2,6.4,.45,'stage');
   }
+  solid(K,byId.parcel,S);
   // The lens follows the same solid buildings as the runner. Let it see
   // over the hedges instead of zooming in and out at every maze corner.
   C.park.lens=C.solids.filter(s=>s.wall);

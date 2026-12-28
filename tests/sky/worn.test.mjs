@@ -7,7 +7,7 @@ import { gunzipSync } from 'node:zlib';
 import { helm, styleOf, wornOf } from '../../web/sky/echo/helm.js';
 import { LOOKS, bodyOf, build, flat } from '../../web/sky/combat/worn_shapes.js';
 import { CLOAKS, JOINTS, KNOTS, hang } from '../../web/sky/combat/worn_cloak.js';
-import { clothed } from '../../web/sky/combat/view_worn.js';
+import { arrays, clothed } from '../../web/sky/combat/view_worn.js';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { Bone, Matrix4, Vector3 } from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { packGear, cleanGear } from '../../web/sky/echo/mates_say.js';
@@ -19,7 +19,7 @@ function people() {
     const b = gunzipSync(readFileSync(new URL(`web/sky/assets/${f}.pack`, root))), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString()), off = 28 + n;
     const acc = i => { const a = j.accessors[i], v = j.bufferViews[a.bufferView], m = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type], [s, fn, top] = { 5120: [1, 'getInt8', 127], 5121: [1, 'getUint8', 255], 5122: [2, 'getInt16', 32767], 5123: [2, 'getUint16', 65535], 5126: [4, 'getFloat32', 1] }[a.componentType], st = v.byteStride || m * s, d = new DataView(b.buffer, b.byteOffset + off + (v.byteOffset || 0) + (a.byteOffset || 0)), o = []; for (let k = 0; k < a.count; k++) for (let q = 0; q < m; q++) o.push(d[fn](k * st + q * s, true) / (a.normalized ? top : 1)); return o; };
     const ex = j.scenes[0].extras; for (const w in ex) if (ex[w]?.bones) out[w] = { bones: ex[w].bones };
-    for (const m of j.meshes) { const [w, k] = m.name.split('_'), a = m.primitives[0].attributes, P = acc(a.POSITION), q = Math.max(...P.map(Math.abs)) > 50 ? 8192 : 1; if (out[w]) out[w][k] = { position: P.map(v => v / q), skinIndex: acc(a.JOINTS_0), skinWeight: acc(a.WEIGHTS_0) }; }
+    for (const m of j.meshes) { const [w, k] = m.name.split('_'), a = m.primitives[0].attributes, P = acc(a.POSITION), q = Math.max(...P.map(Math.abs)) > 50 ? 8192 : 1; if (out[w]) out[w][k] = { position: P.map(v => v / q), skinIndex: acc(a.JOINTS_0), skinWeight: acc(a.WEIGHTS_0), index: acc(m.primitives[0].indices) }; }
   } return out;
 }
 const P = people(), WHO = Object.keys(EYE), body = who => bodyOf({ bones: P[who].bones, body: P[who].body, head: P[who].head.position, eye: EYE[who] });
@@ -33,7 +33,7 @@ test('every helmet and every harness in the rules has a look of its own', () => 
 test('it fits everybody: light enough, sound numbers, tied to bones that are there', () => {
   assert.deepEqual([...WHO].sort(), ['asami', 'bo', 'lan', 'masker', 'xin']);
   for (const who of WHO) { const B = body(who), n = P[who].bones.length; for (const chest of pieces('chest')) { const k = styleOf(chest), n_ = k === 'titan' ? 6 : k, helmet = `helmet${n_}`, s = build(B, { helmet, chest, gloves: `gloves${n_}`, boots: `boots${n_}` });
-    assert.ok(s.tris > 300 && s.tris <= 2500, `${who} ${chest}: ${s.tris}`); assert.equal(s.position.length, s.tris * 9);
+    assert.ok(s.tris > 300 && s.tris <= 4700, `${who} ${chest}: ${s.tris}`); assert.equal(s.position.length, s.tris * 9);
     assert.ok(s.position.every(Number.isFinite) && s.normal.every(Number.isFinite) && s.color.every(v => v >= 0 && v < 4), `${who} ${chest}`);
     for (let i = 0; i < s.tris * 3; i++) { let w = 0; for (let j = 0; j < 4; j++) { w += s.skinWeight[i * 4 + j]; assert.ok(s.skinIndex[i * 4 + j] < n); } assert.ok(Math.abs(w - 1) < 1e-3, `${who} ${chest} ${i}: ${w}`); assert.ok(Math.abs(s.position[i * 3]) < 0.55 && s.position[i * 3 + 1] > -0.03 && s.position[i * 3 + 1] < 1.95, `${who} ${chest}`); } } }
 });
@@ -50,6 +50,30 @@ test('a helmet leaves the eyes free, and the hair goes under it', () => {
     for (let i = 0; i < f.skinWeight.length; i += 4) assert.ok(Math.abs(f.skinWeight[i] + f.skinWeight[i + 1] + f.skinWeight[i + 2] + f.skinWeight[i + 3] - 1) < 0.02); } }
 });
 
+// how far a corner of the hand or the foot itself stands out of what is worn over it, with the joints bent: 0 is inside
+function stands(who, slot, side, bend, far = false) {
+  const g = P[who].body, B = body(who), names = P[who].bones.map(b => b[0]), all = P[who].bones, s = build(B, { [slot]: slot + 2 }, { far }), root = slot === 'gloves' ? ['hand', 'fingers', 'thumb'] : ['foot', 'toe'], mine = new Set(names.map((b, i) => { let k = i; while (k >= 0 && names[k] !== `${root[0]}_${side}`) k = all[k][1]; return k < 0 ? -1 : i; }));
+  const M = all.map(() => new Matrix4()); all.forEach(([k, p, x, y, z], i) => { const a = bend[k.replace(/_[lr]$/, '')], sideOf = k.endsWith('_' + side); M[i] = (p >= 0 ? M[p].clone() : new Matrix4()); if (a && sideOf) M[i].multiply(new Matrix4().makeTranslation(x, y, z)).multiply(new Matrix4().makeRotationAxis(new Vector3(...a[0]).normalize(), a[1])).multiply(new Matrix4().makeTranslation(-x, -y, -z)); });
+  const v = new Vector3(), go = (G, i) => { const o = new Vector3(); for (let j = 0; j < 4; j++) { const w = G.skinWeight[i * 4 + j]; if (w > 0) o.addScaledVector(v.set(G.position[i * 3], G.position[i * 3 + 1], G.position[i * 3 + 2]).applyMatrix4(M[G.skinIndex[i * 4 + j]]), w); } return o; };
+  const T_ = []; for (let i = 0; i < s.tris * 3; i += 3) { let w = 0; for (let j = 0; j < 4; j++) if (mine.has(s.skinIndex[i * 4 + j])) w += s.skinWeight[i * 4 + j]; if (w > 0) { const t = new T.Triangle(go(s, i), go(s, i + 1), go(s, i + 2)); T_.push([t]); } }
+  const creases = new Set(root.map(k => names.indexOf(`${k}_${side}`))), crease = i => { if (slot !== 'gloves' || !(bend.fingers?.[1])) return false; let n = 0; for (let j = 0; j < 4; j++) if (creases.has(g.skinIndex[i * 4 + j]) && g.skinWeight[i * 4 + j] > 0.05) n++; return n > 1; }; // the fold of the palm folds into itself, with or without a glove
+  const near = new Vector3(), out = []; for (let i = 0; i < g.position.length / 3; i++) { let w = 0; for (let j = 0; j < 4; j++) if (mine.has(g.skinIndex[i * 4 + j])) w += g.skinWeight[i * 4 + j]; if (w < 0.9 || crease(i) || (slot === 'boots' && g.position[i * 3 + 1] < 0.004)) continue; const p = go(g, i); let turn = 0, d = 9; // how much of the sky round this corner is glove: all of it (4 pi) or more is inside, also where two fingers touch
+    for (const [t] of T_) { const [a, b, c] = [t.a, t.b, t.c].map(q => q.clone().sub(p)), la = a.length(), lb = b.length(), lc = c.length(); turn += 2 * Math.atan2(a.dot(new Vector3().crossVectors(b, c)), la * lb * lc + a.dot(b) * lc + b.dot(c) * la + c.dot(a) * lb); }
+    if (turn < Math.PI * 2) for (const [t] of T_) d = Math.min(d, t.closestPointToPoint(p, near).distanceTo(p)); const h = d < 9 ? d : 0; out.push(h); }
+  return out;
+}
+test('no finger comes through a glove and no foot through a boot, however they bend', () => {
+  for (const who of WHO) for (const side of ['l', 'r']) { const m = side === 'l' ? 1 : -1, grip = a => ({ fingers: [[0, 0, 1], -m * a] }), step = a => ({ toe: [[1, 0, 0], a], foot: [[1, 0, 0], a / 2] });
+    for (const [slot, how] of [['gloves', [{}, grip(0.7), grip(1.4), grip(-0.3)]], ['boots', [{}, step(-0.7), step(0.4)]]]) for (const [i, b] of how.entries()) { const l = stands(who, slot, side, b), bad = l.filter(v => v > 0.0005), top = Math.max(...l); if (process.env.SAY) console.log(who, side, slot, i, l.length, 'out', bad.length, (top * 1000).toFixed(2)); if (!process.env.SAY) assert.ok(bad.length <= l.length * 0.035 && top < (i ? 0.0045 : 0.002), `${who} ${slot} ${side} ${i}: ${bad.length} of ${l.length}, ${(top * 1000).toFixed(1)} mm`); } }
+});
+
+test('far away everything on is much lighter, in the same colours, and still covers hand and foot', () => {
+  for (const who of WHO) { const B = body(who), n = P[who].bones.length + JOINTS; for (let k = 0; k < 7; k++) { const on = { helmet: `helmet${k}`, chest: `chest${k}`, gloves: `gloves${k}`, boots: `boots${k}`, cloak: `cloak${k}` }, near = build(B, on), far = build(B, on, { far: true }), paint = s => new Set(Array.from({ length: s.tris }, (_, i) => [...s.color.subarray(i * 9, i * 9 + 3)].map(v => v.toFixed(3)).join()));
+      assert.ok(far.tris <= 3050 && far.tris < near.tris * 0.65, `${who} ${k}: ${near.tris} and ${far.tris}`); assert.ok(far.position.every(Number.isFinite) && far.normal.every(Number.isFinite)); for (let i = 0; i < far.tris * 12; i++) assert.ok(far.skinIndex[i] < n); for (let i = 0; i < far.tris * 3; i++) { let w = 0; for (let j = 0; j < 4; j++) w += far.skinWeight[i * 4 + j]; assert.ok(Math.abs(w - 1) < 1e-3); }
+      const a = paint(near), b = paint(far); for (const c of b) assert.ok(a.has(c), `${who} ${k}: a colour of its own`); assert.equal(far.rig.from, near.rig.from); assert.equal(build(B, on).tris, near.tris, 'the light one changes nothing of the real one'); }
+    for (const side of ['l', 'r']) for (const slot of ['gloves', 'boots']) { const top = Math.max(...stands(who, slot, side, {}, true)); if (process.env.SAY) console.log(who, side, slot, 'light', (top * 1000).toFixed(1)); else assert.ok(top < 0.009, `${who} ${slot} ${side}: ${(top * 1000).toFixed(1)} mm`); } }
+});
+
 test('nothing on, or the suit of the storm: nothing to see', () => {
   assert.equal(wornOf(null), ''); assert.equal(wornOf({}), ''); assert.equal(wornOf({ worn: {} }), ''); assert.equal(wornOf({ form: 'storm', worn: { helmet: 'helmet3' } }), '');
   assert.equal(wornOf({ worn: { helmet: 'chest3', chest: 'nonsense' } }), ''); assert.equal(wornOf({ worn: { helmet: 'helmet3', chest: 'titan' } }), 'helmet3,titan,,');
@@ -64,9 +88,9 @@ test('the switch hides your helmet for you and for your friends, and nobody else
 });
 
 test('gloves and boots are where the hands and feet are, left and right alike', () => {
-  for (const who of WHO) { const B = body(who), names = P[who].bones.map(b => b[0]); for (let k = 0; k < 7; k++) for (const [slot, on] of [['gloves', /^(forearm|hand)_[lr]$/], ['boots', /^(shin|foot|toe)_[lr]$/]]) {
-    const s = build(B, { [slot]: slot + k }), used = new Set(); let left = 0; for (let i = 0; i < s.tris * 3; i++) for (let j = 0; j < 4; j++) if (s.skinWeight[i * 4 + j] > 0) { const n = names[s.skinIndex[i * 4 + j]]; used.add(n); assert.match(n, on); if (n.endsWith('_l')) left++; }
-    assert.ok(s.tris > 100 && s.tris <= 240, `${who} ${slot}${k}: ${s.tris}`); assert.equal(left * 2, s.tris * 3, `${who} ${slot}${k}`); assert.equal(used.size, slot === 'gloves' ? 4 : 6); } }
+  for (const who of WHO) { const B = body(who), names = P[who].bones.map(b => b[0]); for (let k = 0; k < 7; k++) for (const [slot, on] of [['gloves', /^((forearm|hand|fingers|thumb)_[lr]|x_two)$/], ['boots', /^(shin|foot|toe)_[lr]$/]]) {
+    const s = build(B, { [slot]: slot + k }), used = new Set(); let left = 0; for (let i = 0; i < s.tris * 3; i++) for (let j = 0; j < 4; j++) if (s.skinWeight[i * 4 + j] > 0) { const n = names[s.skinIndex[i * 4 + j]]; used.add(n); assert.match(n, on); if (!n.endsWith('_r') && n !== 'x_two') left += s.skinWeight[i * 4 + j]; }
+    assert.ok(s.tris > 300 && s.tris <= 1650, `${who} ${slot}${k}: ${s.tris}`); assert.ok(Math.abs(left / (s.tris * 3) - 0.5) < 0.12, `${who} ${slot}${k}: ${left} of ${s.tris * 3}`); assert.equal([...used].filter(n => n !== 'x_two').length, slot === 'gloves' ? 8 : 6); } }
 });
 
 // ------------------------------------------------------------------ the cloak
@@ -80,7 +104,7 @@ const cloaks = pieces('cloak'), knot = (cur, i) => [cur[i * 3], cur[i * 3 + 1], 
 test('seven cloaks, each a shape and a pattern of its own, light, on everybody, with and without a harness', () => {
   assert.equal(cloaks.length, 7); assert.deepEqual(cloaks.map(styleOf).sort(), Object.keys(CLOAKS).map(Number));
   for (const who of WHO) { const B = body(who), n = P[who].bones.length, seen = new Set(); for (const cloak of cloaks) { const k = styleOf(cloak), s = build(B, { cloak }), full = build(B, { helmet: `helmet${k}`, chest: `chest${k}`, gloves: `gloves${k}`, boots: `boots${k}`, cloak });
-    assert.ok(s.tris > 200 && s.tris <= 350, `${who} ${cloak}: ${s.tris}`); assert.ok(full.tris <= 2850, `${who} ${cloak}, everything: ${full.tris}`); assert.ok(s.rig && s.rig.rest.length === JOINTS); assert.equal(build(B, { helmet: 'helmet1' }).rig, null);
+    assert.ok(s.tris > 200 && s.tris <= 350, `${who} ${cloak}: ${s.tris}`); assert.ok(full.tris <= 5050, `${who} ${cloak}, everything: ${full.tris}`); assert.ok(s.rig && s.rig.rest.length === JOINTS); assert.equal(build(B, { helmet: 'helmet1' }).rig, null);
     for (const o of [s, full]) { assert.ok(o.position.every(Number.isFinite) && o.normal.every(Number.isFinite)); for (let i = 0; i < o.tris * 3; i++) { let w = 0; for (let j = 0; j < 4; j++) { w += o.skinWeight[i * 4 + j]; assert.ok(o.skinIndex[i * 4 + j] < n + JOINTS); } assert.ok(Math.abs(w - 1) < 1e-3); } }
     seen.add(`${s.rig.len} ${[...s.position].map(v => v.toFixed(2)).join()}`); } assert.equal(seen.size, 7); }
 });
@@ -102,4 +126,10 @@ test('the cloth hangs on its own joints, also when a person has loose ends behin
 test('of a cloak you see your own by its colour, of a friend by its name; who wears none looks as before', () => {
   for (const id of cloaks) { assert.equal(wornOf({ worn: {}, wingTint: ITEMS[id].tint }), `,,,,${id}`); assert.equal(wornOf({ gear: { cloak: id } }, false), `,,,,${id}`); }
   assert.equal(wornOf({ worn: { chest: 'chest2' }, wingTint: 'nonsense' }), ',chest2,,'); assert.equal(wornOf({ gear: { chest: 'chest2', cloak: 'boots3' } }, false), ',chest2,,'); assert.equal(wornOf({ form: 'storm', wingTint: ITEMS.cloak3.tint }), '');
+});
+
+test('a body with simpler forms behind its triangles gives the same armour, not one of all forms together', () => { // echo/lighter.js puts them there
+  const B = P.lan.body, made = more => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(B.position, 3)); g.setAttribute('skinIndex', new T.Float32BufferAttribute(B.skinIndex, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(B.skinWeight, 4)); g.setIndex(new T.BufferAttribute(new Uint32Array([...B.index, ...more]), 1)); if (more.length) g.userData.lite = { full: B.index.length }; return g; };
+  const on = { chest: 'chest2', gloves: 'gloves2', boots: 'boots2' }, tris = g => build(bodyOf({ bones: P.lan.bones, body: arrays(g), head: P.lan.head.position, eye: EYE.lan }), on).tris;
+  assert.equal(tris(made([...B.index].slice(0, Math.floor(B.index.length / 6) * 3))), tris(made([])));
 });

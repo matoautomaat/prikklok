@@ -14,7 +14,7 @@ export const PARK = [ // the ride of the gate stays: a small second button
 export const COURSES = { race: ['garden', 'ember'], wake: ['lantern', 'reed'] };
 export const WORDS = {
   play: ['Play', '玩'], ride: ['Ride', '乘坐'], out: ['Out', '离开'], again: ['Again', '再来'], invite: ['Invite', '邀请'], you: ['You', '你'], join: ['Join', '加入'], no: ['Not now', '先不了'],
-  asks: ['{n} asks you: {g}', '{n} 邀你玩：{g}'], asked: ['Asked…', '已邀请…'], wait: ['It begins in a moment', '马上开始'], late: ['No answer this time', '这次没有回应'], left: ['{n} left; the game plays on', '{n} 离开了，电脑接着玩'],
+  asks: ['{n} asks you: {g}', '{n} 邀你玩：{g}'], asked: ['Asked…', '已邀请…'], wait: ['It begins in a moment', '马上开始'], late: ['No answer this time', '这次没有回应'], left: ['{n} left; the game plays on', '{n} 离开了，电脑接着玩'], leftalone: ['{n} left; you play on', '{n} 离开了，你继续玩'],
   yourturn: ['Your turn', '轮到你'], turn: ['{n} is playing', '{n} 在玩'], won: ['You win!', '你赢了！'], lost: ['{n} wins', '{n} 赢了'], draw: ['Together!', '平手！'], best: ['Best', '最佳'], newbest: ['New best!', '新纪录！'], nobody: ['Nobody else is here now', '现在这里没有别人'],
   take: ['Take a card', '抽一张'], choose: ['Choose an element', '选一个元素'], go: ['Go!', '出发！'], lap: ['Lap', '圈'], hold: ['Hold', '按住'], points: ['points', '分'], row: ['in a row', '连跳'],
   fine: ['Perfect', '完美'], good: ['Good', '不错'], early: ['Early', '早了'], late_: ['Late', '晚了'], wet: ['Splash', '湿了'], miss: ['Missed', '错过了'], ouch: ['Oops', '哎呀'], place: ['Place {k}', '第 {k} 名'], stamp: ['Stamp in your park pass', '护照已盖章'], failed: ['No connection. Try again.', '没有网络，请再试。'],

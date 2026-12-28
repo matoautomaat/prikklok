@@ -53,6 +53,10 @@ export const LANDS = {
     { id: 'cs_f_castle16', area: 'castle', kind: 'shard', x: 16, y: 6, z: 63.6 },
     { id: 'cs_f_castle17', area: 'castle', kind: 'dumpling', x: -18.4, y: 4.7, z: 5 },
     { id: 'dc_f1', area: 'castle', kind: 'chest', x: -156, y: -2.4, z: 19.1 },
+  ], DISCOVER: [
+    { id: 'cs_cave', kind: 'cave', level: 38 },
+    { id: 'cs_tree', kind: 'tree', level: 42 },
+    { id: 'cs_ship', kind: 'wreck', level: 42 },
   ] },
   haunt: { HOMES: [
     { id: 'hn_gate_w', area: 'haunt', x: -13, y: 0, z: 25, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
@@ -80,7 +84,11 @@ export const LANDS = {
     { id: 'hn_attic_e', area: 'haunt', x: -0.5, y: 9.2, z: -14, r: 1.6, slots: 2, kind: 'wood', busy: 1 },
     { id: 'hn_jars', area: 'haunt', x: -12.2, y: -3.6, z: -21, r: 1.2, slots: 1, kind: 'wood', busy: 1 },
     { id: 'hn_vault', area: 'haunt', x: -7.4, y: -3.6, z: -13.6, r: 1.4, slots: 2, kind: 'wood', busy: 1 },
-  ], FINDS: [] },
+  ], FINDS: [], DISCOVER: [
+    { id: 'hn_cave', kind: 'cave', level: 15 },
+    { id: 'hn_ruin', kind: 'ruin', level: 15 },
+    { id: 'hn_tree', kind: 'tree', level: 18 },
+  ] },
   fair: { HOMES: [], FINDS: [] },
   peak: { HOMES: [
     { id: 'pk_moon1', area: 'moon', x: -18, y: 0, z: -55, r: 3, slots: 2, kind: 'grass', busy: 1 },
@@ -142,6 +150,8 @@ export const LANDS = {
     { id: 'pk_crown12', area: 'crown', x: -52, y: -19, z: -70, r: 1.8, slots: 1, kind: 'ledge', busy: 1 },
     { id: 'pk_crown13', area: 'crown', x: -34, y: -19, z: -60, r: 1.8, slots: 1, kind: 'ledge', busy: 1 },
     { id: 'pk_crown14', area: 'crown', x: -53, y: -19, z: -36, r: 1.8, slots: 1, kind: 'ledge', busy: 1 },
+    { id: 'pk_horncamp', area: 'crags', x: -61.2, y: 0, z: 28, r: 2.6, slots: 2, kind: 'grass', busy: 1, herd: 'mooguard' },
+    { id: 'pk_horngate', area: 'crags', x: -58.32, y: 0, z: 5.45, r: 3, slots: 3, kind: 'grass', busy: 1, herd: 'mooguard' },
   ], FINDS: [
     { id: 'pk_f_peak1', area: 'camp', kind: 'dumpling', x: 40, y: 0.15, z: 6 },
     { id: 'pk_f_peak2', area: 'camp', kind: 'crystal', x: 4.6, y: -4.95, z: 4.4 },
@@ -158,6 +168,9 @@ export const LANDS = {
     { id: 'pk_f_peak13', area: 'camp', kind: 'shard', x: 10.96, y: 77.42, z: 5.1 },
     { id: 'pk_f_peak14', area: 'camp', kind: 'chest', x: -9, y: 126.05, z: -18 },
     { id: 'pk_f_peak15', area: 'camp', kind: 'crystal', x: -26.01, y: 46.05, z: 19.55 },
+    { id: 'pk_f_road_chest', area: 'peak', kind: 'chest', x: -107.4, y: 0.05, z: -36.2 },
+    { id: 'pk_f_road_cart', area: 'peak', kind: 'dumpling', x: -97, y: 1.17, z: -13.8 },
+    { id: 'pk_f_road_hall', area: 'peak', kind: 'crystal', x: -198, y: 0.05, z: -38 },
   ] },
   park: { HOMES: [], FINDS: [] },
   bellwater: { HOMES: [
@@ -205,8 +218,8 @@ export const LANDS = {
     { id: 'sk_hill', area: 'falls', x: 50, y: 1.12, z: 17, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_east', area: 'falls', x: 46, y: 0.66, z: 8, r: 2.6, slots: 2, kind: 'grass', busy: 1 },
     { id: 'sk_wharf', area: 'meadow', x: 14, y: 0, z: 22, r: 2.6, slots: 1, kind: 'grass', busy: 1 },
-    { id: 'sk_rime1', area: 'rime', x: -53, y: 0, z: -21, r: 3, slots: 1, kind: 'grass', busy: 1 },
-    { id: 'sk_rime2', area: 'rime', x: -38, y: 0, z: -31, r: 3, slots: 1, kind: 'grass', busy: 1 },
+    { id: 'sk_rime1', area: 'rime', x: -62, y: 0, z: -8, r: 3, slots: 1, kind: 'grass', busy: 1 },
+    { id: 'sk_rime2', area: 'rime', x: -34, y: 0, z: -18, r: 3, slots: 1, kind: 'grass', busy: 1 },
   ], FINDS: [
     { id: 'sk_f1', area: 'camp', kind: 'dumpling', x: 11, y: 0.16, z: 37 },
     { id: 'sk_f2', area: 'camp', kind: 'shard', x: 28, y: -0.03, z: 15.4 },

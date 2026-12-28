@@ -11,7 +11,25 @@ buttons and the book read these lists.
 | its sign on the button | (in the list itself) | `web/sky/combat/glyph_spells_more.js` |
 | its sound (may wait) | `web/sky/combat/sound_more_<name>.js` | `web/sky/combat/sound_spells_more.js` |
 
-Numbers 47 to 61 are free (62 and 63 are orders for your companion). Give a number once and never use it again for something else.
+Numbers 47 to 61, 64 and 65 are taken; **62 and 63 are never a spell** (`ORDERS`: what you tell your companion). The next free number is 66: raise `LAST` in
+`web/sky/echo/rules/spells.js` with it. The recording of a fight keeps a spell in seven bits (`WIDE` in `combat/profile_codec.js`, tape `5`), so 127 is the highest;
+beyond that the recording needs a new `TAPE`. Give a number once and never use it again for something else.
+
+A change of the rules changes `HUNT_VERSION` (`copy.mjs` does it). A fight that was begun before it gets the usual "The game was updated" and costs nothing; the version is looked
+at before the recording is read, so a new `TAPE` needs nothing extra.
+
+These small lists do not follow by themselves; without the first three a test fails:
+| For | Where |
+|---|---|
+| its place in the book (four or five in a row) | `GRID` in `web/sky/echo/skills.js` |
+| ten words at most, English and Chinese | `SHORT` in `web/sky/echo/skill_says.js` |
+| an ultimate: its blows in the finishing film | `BLOWS` in `web/sky/combat/rt_finale.js` (the film itself: `finale_<number>.js`) |
+| who may carry it, which branch | `CARRIES`, `BRANCHES` in `web/sky/echo/rules/spells.js` |
+| the camera, the example in the book, its plain colour | `spell_scene.js`, `stage_shows.js`, `own_colour.js` in `web/sky/combat/` |
+| what a friend sees | `FORM` in `web/sky/echo/mates_magic.js` |
+| many small blows: one number that counts on | `COUNTS` in `web/sky/combat/view_numbers.js` |
+
+An ultimate gets its three charges and "one ultimate in a set" from `class: 'ultimate'`. Measure its strength against the others: `tests/sky/starless.test.mjs` shows how.
 
 ## 1. The numbers: one block in `echo/rules/spells_more.js`
 ```js

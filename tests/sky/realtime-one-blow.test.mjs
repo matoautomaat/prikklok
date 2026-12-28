@@ -1,5 +1,5 @@
 // "I feel like they instantly get one shot at the monsters": no single blow fells a fresh wild animal, not even its faint Echo, whatever you wear and whatever you learned,
-// while it is near your own level. Far below you (the owner, 26-12: "I should be able to instantly one-shot them") one plain blow is enough: tests/sky/realtime-gap.test.mjs.
+// while it is near your own level. Far below you three or four are enough, never one (the owner, 27-12: "i dont want one shot mechanic when overlevled"): tests/sky/realtime-gap.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GAP } from '../../web/sky/combat/rt_gap.js';

@@ -3,7 +3,7 @@
 // pack in web/sky/assets/beasts: no other code has to know about it.
 //
 // Pure data: no three.js, no DOM, so the server can use it too.
-import { DEMON_KINDS, GIANT_KINDS } from './giants.js';
+import { DEMON_KINDS, FOE_KINDS, GIANT_KINDS } from './giants.js';
 
 // A family is strong against the one it `beats` (x 1.25) and weak against the one
 // that beats it (x 0.8). Dusk stands outside the circle.
@@ -51,8 +51,8 @@ export const ABILITIES = {
   kitedive: { name: ['Kite Dive', '鸢坠'], kind: 'strike', power: 1.74, haste: 0.25, note: ['Dives at one opponent and gets faster.', '俯冲攻击，然后速度提升。'] },
   chimesong: { name: ['Bell Song', '风铃曲'], kind: 'haste_all', power: 0.34, note: ['The whole team strikes faster for a while.', '全队攻击速度提升。'] },
   rooftile: { name: ['Roof Tiles', '玉瓦阵'], kind: 'guard', power: 2.53, thorns: 0.35, note: ['Takes blows and bounces some of them back.', '承受攻击并反弹部分伤害。'] },
-  geoderam: { name: ['Crystal Bash', '晶角冲撞'], kind: 'strike', power: 1.33, stun: 1.6, note: ['A heavy bash that stuns for a moment.', '沉重一撞，令对手短暂眩晕。'] },
-  skydrum: { name: ['Sky Drum', '天鼓'], kind: 'strike', power: 1.45, stun: 1.2, note: ['A drum roll that speeds up and stuns for a moment.', '鼓点越来越快，令对手短暂眩晕。'] },
+  geoderam: { name: ['Crystal Bash', '晶角冲撞'], kind: 'strike', power: 1.33, stun: 1.6, note: ['A heavy bash that stuns for a moment. It does not hold a giant.', '沉重一撞，令对手短暂眩晕，但定不住巨兽。'] },
+  skydrum: { name: ['Sky Drum', '天鼓'], kind: 'strike', power: 1.45, stun: 1.2, note: ['A drum roll that speeds up and stuns for a moment. It does not hold a giant.', '鼓点越来越快，令对手短暂眩晕，但定不住巨兽。'] },
   lanternhop: { name: ['Lantern Light', '灯火'], kind: 'charge_all', power: 21, note: ['Charges the power of the whole team.', '为全队充能。'] },
   inkstroke: { name: ['Ink Stroke', '墨痕'], kind: 'wave', power: 0.89, note: ['One brush stroke that hits all opponents.', '一笔挥出，击中所有对手。'] },
 };
@@ -134,7 +134,8 @@ export const SPECIES = [
 ];
 
 export const BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
-for (const g of [...GIANT_KINDS, ...DEMON_KINDS]) Object.defineProperty(BY_ID, g.id, { value: g }); // the giants can be looked up here too, but whoever goes through the list does not meet them
+for (const g of [...GIANT_KINDS, ...DEMON_KINDS, ...FOE_KINDS]) Object.defineProperty(BY_ID, g.id, { value: g }); // the giants can be looked up here too, but whoever goes through the list does not meet them
+export const isFoe = id => !!BY_ID[id]?.foe; // THE HERD: only to fight, never a friend, never in the book
 // Colours: 'plain' as drawn; the others are only another tint of the same creature, never stronger.
 export const HUES = { plain: { weight: 100 }, dawn: { name: ['Dawn', '晨曦'], weight: 4 }, jade: { name: ['Jade', '碧玉'], weight: 3 }, moon: { name: ['Moonlight', '月光'], weight: 1.5 } };
 export const MAX_LEVEL = 30;

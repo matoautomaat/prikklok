@@ -1,0 +1,107 @@
+// WOLKENTUIN: you can always see where the quest is (web/sky/echo/quest_mark.js, quest_place.js): every step of every quest has a place, on ground that
+// its land really has; in another land the marker is the travel ship; far away it stays on the rim and points there; near it fades. And she shows the way.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { QUESTS } from '../../web/sky/echo/rules/quests.js';
+import { POINTS, WHERE, shipOf, spotOf } from '../../web/sky/echo/quest_place.js';
+import { FULL, NEAR, aside, besides, fade, onScreen } from '../../web/sky/echo/quest_mark.js';
+import { LANDS, openPlace, placeOf } from '../../web/sky/courses.js';
+import { makeCourse as isles } from '../../web/sky/places/isles.js';
+import { clearOf } from '../../web/sky/echo/tales/clear.js';
+import { floorAt } from '../../web/sky/sim.js';
+import { createRoad, seek } from '../../web/sky/echo/quest_road.js';
+import { nextOnRoad } from '../../web/sky/places/peak_road.js';
+import { createNav } from '../../web/sky/echo/nav.js';
+import { createFollow } from '../../web/sky/echo/snow/follow.js';
+
+const land = {}; for (const k of LANDS) land[k] = k === 'isles' ? isles() : (await openPlace(placeOf(k))).makeCourse({ level: 2 });
+const view = (q, n) => ({ id: q.id, n, steps: q.steps });
+
+test('every step of every quest has a place, and its land has ground there', () => {
+  for (const q of QUESTS) q.steps.forEach((s, n) => {
+    const w = WHERE[q.id]?.[s.id]; assert.ok(w, `${q.id}.${s.id}: no place in echo/quest_place.js`); assert.ok(LANDS.includes(w.land), w.land);
+    const o = spotOf(view(q, n), land[w.land], w.land), f = floorAt(land[w.land], o.x, o.z, o.y + 2); assert.equal(o.away, false); assert.ok(f > -100 && Math.abs(f - o.y) < 4 || s.id === 'cage', `${s.id}: ground ${f}, place ${o.y}`);
+  });
+  for (const id in WHERE) for (const k in WHERE[id]) assert.ok(QUESTS.find(q => q.id === id)?.steps.some(s => s.id === k), `${id}.${k}: a place without a step`);
+});
+test('in every other land the marker is the travel ship and it knows the name of the land', () => {
+  for (const q of QUESTS) q.steps.forEach((s, n) => { for (const k of LANDS) { const o = spotOf(view(q, n), land[k], k), to = WHERE[q.id][s.id].land; assert.equal(o.land, to); assert.equal(o.away, k !== to); if (o.away) { const h = shipOf(land[k]); assert.deepEqual([o.x, o.z], [h.x, h.z]); assert.equal(h.x, land[k].harbour.ship.x); } } });
+});
+test('the guard stands where his land puts him: a road that moves takes the marker with it', () => {
+  const C = { guards: [{ id: 'ashyoke', x: 11, y: 3, z: -7 }] }, o = spotOf(view(QUESTS[0], 0), C, 'peak'); assert.deepEqual([o.x, o.y, o.z], [11, 3, -7]);
+});
+test('no quest, no step left, no ship: no marker', () => { assert.equal(spotOf(null, land.isles, 'isles'), null); assert.equal(spotOf(view(QUESTS[0], -1), land.isles, 'isles'), null); assert.equal(spotOf(view(QUESTS[0], 0), {}, 'isles'), null); });
+test('it fades: whole from 11 m, gone at 7 m', () => { assert.equal(fade(FULL), 1); assert.equal(fade(200), 1); assert.equal(fade(NEAR), 0); assert.equal(fade(2), 0); assert.ok(fade(8) < .3); });
+test('on the screen: over the place, else on the rim on the right side, never under the map or a thumb', () => {
+  for (const [W, H, box, map] of [[844, 390, [54, 74, 54, 140], [250, 190]], [390, 844, [54, 118, 54, 287], [250, 220]]]) {
+    const mid = onScreen(.2, 0, false, W, H, box, map); assert.equal(mid.rim, false); assert.ok(Math.abs(mid.x - .6 * W) < .01); assert.ok(onScreen(4, 0, false, W, H, box, map).x > W * .8); assert.ok(onScreen(-4, 0, false, W, H, box, map).x < W * .2);
+    for (let i = 0; i < 400; i++) { const u = Math.sin(i * 1.3) * i / 20, v = Math.cos(i * 2.1) * i / 20, back = i % 3 === 0, s = onScreen(u, v, back, W, H, box, map); assert.ok(s.x >= (s.rim ? box[0] - .01 : 0) && s.x <= W - box[2] + .01 && s.y <= (!back && Math.abs(u) < 1 && v > -1 ? H * .72 : H - box[3]) + .01, JSON.stringify(s)); assert.ok(!(s.x < map[0] && s.y < map[1]), JSON.stringify([s, W])); if (back) { assert.ok(s.rim); assert.ok(Math.abs(s.x - W / 2) > W * .25, 'never beside your own figure'); } }
+  }
+});
+test('what she says is there for every step where she walks with you, in English and Chinese', () => {
+  for (const k of ['pal', 'home', 'song', 'ship', 'any']) { const l = POINTS[k]; assert.equal(l.length, 2); assert.match(l[0], /^[\x20-\x7e]+$/); assert.match(l[1], /[\u4e00-\u9fff]/); assert.ok(l[0].length < 50); } assert.ok(POINTS.ship.every(s => s.includes('{land}')));
+});
+test('she turns to it, lifts her arm and goes on with you when you walk', () => {
+  const C = land.isles, me = { x: C.start.x, y: C.start.y, z: C.start.z, yaw: C.start.yaw, vx: 0, vz: 0, ground: true }, played = [], f = { root: { position: { ...me } }, r: .3, h: 1.6, place(x, y, z, a) { f.x = x; f.z = z; f.yaw = a; return f; }, fade() { return f; }, lookAt(...a) { f.eyes = a; }, P: { play: (...a) => played.push(a) } };
+  createNav(C); const F = createFollow({ C, me, w: null, fight: () => f.war }, f, { side: -1 }), go = n => { for (let i = 0; i < n; i++) F.update(1 / 60); }; F.start(); assert.equal(F.point({ x: 0, y: 0, z: 0 }), false, 'you only just came'); go(400);
+  const q = { x: me.x - 60, y: me.y, z: me.z + 25 }; assert.equal(F.point(q, 3), true); assert.equal(played[0][0], 'show'); go(110); const a = Math.atan2(q.x - f.x, q.z - f.z) + .5; /* her arm goes half a radian to her right (folk_moves.js: show) */ assert.ok(Math.abs(Math.atan2(Math.sin(a - f.yaw), Math.cos(a - f.yaw))) < .2, `she looks ${f.yaw}, the place is at ${a}`); assert.equal(f.eyes[0], q.x);
+  me.vx = 3; go(5); me.vx = 0; go(200); assert.notEqual(f.eyes[0], q.x, 'over'); f.war = true; go(3); assert.equal(F.point(q), false, 'never in a fight'); F.dispose();
+});
+test('the little light knows a road over the ground to every step and to the ship, and so also from where you got stuck', () => {
+  const find = (C, a, b) => { const j = seek(C, a, b); let r; while (!(r = j.next()).done); return r.value; };
+  // the long road of the Peak: the road itself gives the points. Every point has ground under it; you walk to it, and only where it says so you jump, never further than 13 m; from the last one you walk on to the place
+  const legs = (C, S, to) => { const gone = C.cow.gates.map(g => g.s.gone); let me = { x: S.x, y: S.y, z: S.z }, n = 0, jumps = 0; for (const g of C.cow.gates) g.s.gone = true;
+    for (; n < 80; n++) { const q = nextOnRoad(me); if (!q) break; const y = floorAt(C, q.x, q.z, 3), d = Math.hypot(q.x - me.x, q.z - me.z); assert.ok(y > -.6, `no ground under ${q.at} ${q.x},${q.z}`); if (q.at === 'stone' || q.at === 'forge') { jumps++; assert.ok(d < 13, `${d} m to ${q.at} ${q.x},${q.z}`); } else assert.ok(find(C, me, { x: q.x, y, z: q.z }).there, `no road from ${me.x},${me.z} to ${q.at} ${q.x},${q.z}`); me = { x: q.x - (/^g/.test(q.at) ? 1.5 : 0), y, z: q.z }; }
+    assert.ok(n < 80 && jumps > 12 && jumps < 25, `${n} points, ${jumps} jumps`); assert.ok(find(C, me, to).there, `from the last gate to ${to.x},${to.z}`); C.cow.gates.forEach((g, i) => { g.s.gone = gone[i]; }); };
+  for (const k of LANDS) { const C = land[k], S = C.start; for (const w of new Set(QUESTS.flatMap(q => q.steps.map((s, n) => { const o = spotOf(view(q, n), C, k), t = o.way || o; return `${t.x},${t.y},${t.z}`; })))) {
+    const [x, y, z] = w.split(',').map(Number); if (C.cow && x < C.cow.gates[1].x) { legs(C, S, { x, y, z }); continue; } const r = find(C, S, { x, y, z }); assert.ok(r.there, `${k} to ${w}: ends at ${r.path.at(-1)} after ${r.cells} cells`); for (let i = 1; i < r.path.length; i++) { const [a, b] = [r.path[i - 1], r.path[i]]; assert.ok(Math.hypot(a[0] - b[0], a[2] - b[2]) < 3.7 && b[1] - a[1] < 1.4, 'steps a person can take'); }
+  } }
+  const h = spotOf(view(QUESTS[0], 3), land.isles, 'isles'); for (const [x, y, z] of [[-36, 3, 5], [-20, .3, 8], [-41, 0, 1]]) assert.ok(find(land.isles, { x, y, z }, h).there, `from ${x}, ${z}`);
+});
+test('the road is looked for in small pieces, and the light goes along it', () => {
+  const C = land.peak, R = createRoad(C), o = {}, me = { ...C.start }, to = WHERE.snow.seek; R.next(me, to, o, 0); assert.equal(o.found, false); let n = 0; while (R.busy && n++ < 5000) R.work(0); assert.ok(n > 5, 'more than one piece');
+  let i = 0; for (; i < 900 && Math.hypot(me.x - to.x, me.z - to.z) > 5; i++) { R.next(me, to, o, i); const d = Math.hypot(o.x - me.x, o.z - me.z) || 1; me.x += (o.x - me.x) / d * .5; me.z += (o.z - me.z) / d * .5; me.y = o.y; while (R.busy) R.work(5); } assert.ok(i < 900, `${me.x} ${me.z}`);
+});
+test('the light does not cut a corner over the hole in the wood: from you to the light there is ground', () => {
+  const C = land.isles, R = createRoad(C), o = {}, to = spotOf(view(QUESTS[0], 3), C, 'isles'), me = { x: -39, y: .3, z: 6 }; R.next(me, to, o, 0); while (R.busy) R.work(5); let holes = 0, n = 0;
+  for (; n < 400 && Math.hypot(me.x - to.x, me.z - to.z) > 4; n++) { R.next(me, to, o, 0); const d = Math.hypot(o.x - me.x, o.z - me.z) || 1; me.x += (o.x - me.x) / d * .4; me.z += (o.z - me.z) / d * .4; const y = floorAt(C, me.x, me.z, me.y + 1.4); if (y > me.y - 3) me.y = y; else holes++; }
+  assert.ok(n < 400, 'arrives'); assert.ok(holes < 3, `${holes} steps over nothing`);
+});
+test('a speech balloon never lies over the small map or the quest line, lying and upright', () => {
+  for (const [W, H, line] of [[844, 390, { right: 195, bottom: 162 }], [390, 844, { right: 246, bottom: 166 }]]) for (let x = 0; x <= W; x += 13) for (let sy = 60; sy < H; sy += 17) {
+    const half = 145, tall = 58, cx = Math.min(W - half - 8, Math.max(half + 8, x)), y = Math.min(H - 150, Math.max(tall + 56, sy - 12)), o = clearOf(cx, y, half, tall, line, W, sy);
+    assert.ok(o.x - half >= line.right || o.y - tall >= line.bottom, `${W}: ${x}, ${sy}`); assert.ok(o.x + half <= W && o.x - half >= 0 && Math.abs(o.tail) < half); if (cx - half >= line.right) assert.deepEqual([o.x, o.y], [cx, y]);
+  }
+  assert.deepEqual(clearOf(100, 90, 90, 50, null, 390, 100), { x: 100, y: 90, tail: 0 });
+});
+test('the marker never lies over the name and the button of who stands before you, nor over a balloon', () => {
+  for (const [W, H, act] of [[844, 390, { left: 737, top: 198, right: 831, bottom: 272 }], [390, 844, { left: 282, top: 655, right: 377, bottom: 730 }]]) for (const boxes of [[act], [act, { left: act.left - 170, top: act.top - 70, right: act.right - 40, bottom: act.top - 8 }], [act, { left: W / 2 - 100, top: 18, right: W / 2 + 100, bottom: 60 }], [{ left: 15, top: 10, right: 103, bottom: 98 }, { left: 10, top: 109, right: 190, bottom: 162 }, { left: 40, top: 170, right: 340, bottom: 228 }]]) for (const half of [26, 85]) for (let x = half; x < W; x += 11) for (let y = 60; y < H; y += 9) {
+    const o = aside(x, y, half, 50, 0, boxes, 8); for (const b of boxes) assert.ok(o.x + half <= b.left || o.x - half >= b.right || o.y <= b.top || o.y - 50 >= b.bottom, `${W} ${half}: ${x}, ${y} -> ${o.x}, ${o.y}`); assert.ok(o.y - 50 >= 8 && o.x > 0);
+  }
+  const o = aside(200, 150, 30, 50, 0, []); assert.deepEqual([o.x, o.y], [200, 150]);
+});
+test('right behind you it keeps its side, and a longer quest line does not throw it across the screen', () => {
+  for (const [W, H] of [[844, 390], [390, 844]]) { const box = [54, H > W ? 118 : 56, 54, H > W ? H * .42 : H * .57]; let side = 0, flips = 0, last = 0; for (let i = 0; i < 60; i++) { const s = onScreen((i % 2 ? .012 : -.012), .3, true, W, H, box, null, side); side = s.side; if (last && Math.sign(s.x - W / 2) !== last) flips++; last = Math.sign(s.x - W / 2); } assert.equal(flips, 0); }
+  const box = [54, 56, 54, 390 * .57]; for (const line of [100, 134, 162, 178]) { const s = onScreen(.9, .5, true, 844, 390, box, [235, line + 30], 0); assert.equal(s.x, 54); assert.ok(s.y >= line + 30); }
+});
+test('the drop waits until the quest line stands with its metres, and a line without metres does not keep it away', () => {
+  const src = readFileSync(new URL('../../web/sky/echo/quest_mark.js', import.meta.url), 'utf8').match(/function settle\(\) \{.*\}/)[0], line = { hidden: true, bottom: 150, text: '', getBoundingClientRect: () => ({ bottom: line.bottom }), lastChild: { lastChild: { get textContent() { return line.text; } } } };
+  const go = new Function('root', `let low = 0, same = 9; ${src} return () => { settle(); return same > 3; };`)({ querySelector: () => line }), bare = new Function('root', `let low = 0, same = 9; ${src} return () => { settle(); return same > 3; };`)({ querySelector: () => null });
+  assert.equal(bare(), true); assert.equal(go(), false); line.hidden = false; assert.equal(go(), false); line.text = '59 m'; line.bottom = 165; assert.equal(go(), false, 'it just grew'); assert.equal(go(), true); line.bottom = 180; assert.equal(go(), true, 'it never blinks for a longer text');
+  line.hidden = true; go(); line.hidden = false; line.text = ''; const l = []; for (let i = 0; i < 7; i++) l.push(go()); assert.equal(l[0], false); assert.equal(l[6], true);
+});
+test('a place you see straight ahead keeps its drop, also low in the picture; the thumbs keep their corners', () => {
+  for (const [W, H] of [[844, 390], [390, 844]]) { const box = [54, H > W ? 118 : 56, 54, H > W ? H * .42 : H * .57], at = (px, py) => onScreen(px / W * 2 - 1, 1 - 2 * py / H, false, W, H, box, null, 0);
+    for (const px of [.35, .5, .6]) for (const py of [.4, .45, .5, .6, .7]) { const s = at(W * px, H * py); assert.ok(Math.abs(s.x - W * px) < .01 && Math.abs(s.y - H * py) < .01 && !s.rim, `${W}x${H} ${px} ${py} ${JSON.stringify(s)}`); }
+    let was = null; for (let px = 60; px < W - 60; px += 2) { const s = at(px, H * .7); if (W > H && (px < 125 || px > W - 200)) assert.ok(s.y <= H - box[3] + .01, 'over the thumbs'); assert.ok(Math.abs(s.x - px) < .01); if (was) assert.ok(Math.abs(s.y - was) < 6, 'it slides, it does not jump'); was = s.y; } }
+});
+test('at the right edge the drop and its metres stay off the small buttons there: friends online, chat, dance', () => {
+  const src = readFileSync(new URL('../../web/sky/echo/quest_mark.js', import.meta.url), 'utf8').match(/EDGE = '([^']*)'/)[1]; for (const k of ['.sky-tools button', '.rt-mini', '.on-btn', '.ch-btn.is-on', '.da-btn']) assert.ok(src.split(', ').includes(k), k);
+  const at = (W, top) => ({ left: W - 54, right: W - 14, top, bottom: top + 40 });
+  for (const [W, H] of [[844, 390], [390, 844]]) for (const tops of [[58], [58, 104], [58, 104, 150], [58, 150]]) { const boxes = tops.map(y => at(W, y)), box = [54, H > W ? 118 : 56, 54, H > W ? H * .42 : H * .57]; for (let v = -1.5; v < 1.5; v += .02) { const s = onScreen(1.8, v, false, W, H, box, null, 0), o = aside(s.x, s.y, 30, 25, 25, boxes, 8); assert.ok(s.rim); for (const b of boxes) assert.ok(o.y + 25 <= b.top || o.y - 25 >= b.bottom || o.x + 30 <= b.left, `${W} ${tops}: ${s.y} -> ${o.y}`); assert.ok(o.y - 25 >= 8 && o.y + 25 < (W > H ? 287 : H * .7) /* the jump button */, `${W} ${tops}: ${o.y}`); }
+    for (let x = 90; x < W - 20; x += 5) for (let y = 60; y < H * .5; y += 6) { const to = besides(x, y, 85, 50, boxes, W); if (!to) { assert.ok(x + 20 >= W - 56, 'only a drop that touches the buttons itself makes way'); continue; } for (const b of boxes) assert.ok(Math.min(x + 85, to) <= b.left || y <= b.top || y - 50 >= b.bottom, `${W} ${tops}: ${x}, ${y}`); } }
+});
+test('a cage high above you or a place deep below, behind you to the left, has its drop at the left, wherever it stood before', () => {
+  const f = 1.7; for (const [W, H] of [[844, 390], [390, 844]]) { const box = [54, H > W ? 118 : 56, 54, H > W ? H * .42 : H * .57]; for (const y of [-14, -3, 0, 3, 14]) for (const deg of [35, 50, 80, 89, 91, 100, 130, 145]) for (const s of [-1, 1]) for (const was of [-1, 0, 1]) { const a = deg / 57.296, X = Math.sin(a) * 12 * s, Z = Math.cos(a) * 12, back = Z < 0, q = onScreen(X / Z * f * H / W, y / Z * f, back, W, H, box, null, was); if (!q.rim) continue; assert.equal(Math.sign(q.x - W / 2), s, `${W} ${y} ${deg} ${s} ${was}: ${q.x}`); } }
+});

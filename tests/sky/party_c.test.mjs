@@ -41,3 +41,9 @@ test('race: at the gate of the parcels; everybody stays on the road, the strips 
   const c = race.start(1, 2); Object.assign(c.p[0], { x: -2, z: 4, a: Math.PI / 2 }); Object.assign(c.p[1], { x: -0.3, z: 4 }); for (let k = 0; k < 6; k++) advance(race, c, i => (i ? NO : { ...NO, x: 1, tap: !k }), none); assert.ok(c.p[1].h > 0 && !c.p[0].h);
   const z = race.start(1, 2), [x, y] = race.spot(...race.STRIPS[0]); Object.assign(z.p[0], { x, z: y }); advance(race, z, still, none); assert.ok(z.z[0] > 0);
 });
+test('bell and race too, though not on the wheel: an instrument of their own and near misses, and nothing is heard twice', async () => {
+  const { FX, CLOSE, createFx } = await import('../../web/sky/echo/party/fx.js'), { MORE } = await import('../../web/sky/echo/party/list.js'), { TUNES } = await import('../../web/sky/echo/party/sound.js'), { news } = await import('../../web/sky/echo/party/show.js');
+  for (const g in MORE) { assert.ok(FX[g] && CLOSE[g] && TUNES[g], g); const G = await import(`../../web/sky/echo/party/rules/${g}.js`); let n = 0;
+    for (let k = 0; k < 12; k++) { const F = createFx({ tone() {}, hiss() {} }, g), s = G.start(k * 77 + 5, 4), done = new Set(), last = new Map(); let heard = 0; while (!s.over) { advance(G, s, still, [1, 1, 1, 1]); for (const [t, w, i, x, z] of s.ev) { if (news(last, w + i, t)) heard++; const id = [t, w, i, x, z].join(); if (done.has(id)) continue; done.add(id); if (F.hear(w, i, 0, x, z, s, t)) n++; } F.after(s); } assert.ok(heard > 5 && heard <= done.size); }
+    assert.ok(n >= 6 && n < 360, `${g}: ${n / 12} a game`); }
+});

@@ -22,9 +22,9 @@ import { weightOf } from './rt_beat.js';
 
 const DT = 1 / 60, LIFE = 5000, ROUNDS = 3, TURNS = 4, REST = .5, LOUD = .6, RUN = 9;
 const { sin, cos, tan, min, max, PI, hypot, atan2, exp, abs, round } = Math, tenth = n => round(n * 10) / 10;
-const NEAR = { mirror: [.46, 1.37], head: [.72, 1.36], face: [.66, 1.38], back: [1.15, 1.1], umbrella: [2.1, 1.14] }; // height in the picture, middle
+const NEAR = { mirror: [.46, 1.37], head: [.72, 1.36], face: [.66, 1.38], back: [1.15, 1.1], umbrella: [2.1, 1.14], wings: [2.7, 1.2] }; // height in the picture, middle
 const EVENING = { phase: 'dusk', k: .95, hour: .8, weather: 'clear', day: 1 }; // the lantern of the mirror
-const MODEL = { 57: 'spell-hound', 58: 'spell-wyrm' }; // spells with a model of their own that has to be fetched: the example waits for it, but not for ever
+const MODEL = { 57: 'spell-hound', 58: 'spell-wyrm', 61: 'spell-palms' }; // spells with a model of their own that has to be fetched: the example waits for it, but not for ever
 const FAR = 60; // where the figure stands that only keeps a fight going
 
 // Which weapon is in your hands in the example of `key`: your own when it goes with the skill.
@@ -228,7 +228,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     camera.setViewOffset(W, H, ox, oy, W, H); camera.updateProjectionMatrix(); camera.lookAt(mx, my, mz); camera.updateMatrixWorld();
   }
   function posed(F, dt, t, opts, yaw) {
-    X.x = p.x; X.y = p.y; X.z = p.z; X.yaw = yaw; X.face = F ? null : fitted.face || 'happy'; X.look = null; X.umbrella = !F && fitted.focus === 'umbrella' ? 1 : 0;
+    X.x = p.x; X.y = p.y; X.z = p.z; X.yaw = yaw; X.face = F ? null : fitted.face || 'happy'; X.look = null; X.umbrella = !F && (fitted.focus === 'umbrella' || fitted.focus === 'wings') ? 1 : 0;
     view.pose(F, X, dt, opts); you.root.visible = true; w.people.pose(you, p, p.x, p.y, p.z, yaw, dt, t, X);
   }
   function guard() { // a fight in which nothing happens: you hold your weapon up
@@ -282,7 +282,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   return {
     get ready() { return !disposed; }, enter, leave, get on() { return on; },
     warm() { for (const k of ['theepo', 'vliero']) if (beasts && !beasts.ready(k)) beasts.load(k)?.catch?.(() => {}); }, get shown() { return show?.key ?? null; },
-    figure({ stats, focus = null, face = 'happy', hold = fitted.hold, soon = [] } = {}) { if (show) stop(); if (stats !== fitted.stats || soon.join() !== fitted.soon.join()) still = null; fitted = { stats: stats || fitted.stats, focus, face, hold, soon }; mode = 'figure'; if (NEAR[focus] && focus === 'back' && cos(now.turn) > 0) now.spin = 10; },
+    figure({ stats, focus = null, face = 'happy', hold = fitted.hold, soon = [] } = {}) { if (show) stop(); if (stats !== fitted.stats || soon.join() !== fitted.soon.join()) still = null; fitted = { stats: stats || fitted.stats, focus, face, hold, soon }; mode = 'figure'; if (NEAR[focus] && (focus === 'back' || focus === 'wings') && cos(now.turn) > 0) now.spin = 10; },
     show(key, { stats, bare = null, rank = 1, next = 0, was = 0, done = null, sound = true, chip = null } = {}) {
       const s = SHOWS[key]; if (!s || !stats) return false; if (show) { view?.frame(null, DT, [], { stats }); } events.length = 0; still = null;
       const held = handsOf(key, { kind: stats.family, shield: !!stats.shield }), fix = o => o && (o.family === held.kind && !!o.shield === held.shield ? o : { ...o, family: held.kind, shield: held.shield, hands: HANDS[held.kind], perk: null });

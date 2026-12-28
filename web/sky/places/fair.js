@@ -35,7 +35,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [k, x, z] of STALLS) { const yaw = x < 0 ? PI / 2 : -PI / 2; decor('fair_stall_' + k, x, 0, z, yaw); block(x, 1.05, z, 1.15, 2.05, 1.05); block(x - Math.sign(-x) * 0.95, 3, z, 0.25, 2.05, 3); }
   K.path(6.4, [0, 51], [0, 34], [0, 10]); K.path(25, [-1, AT.square[1]], [1, AT.square[1]]);
   K.path(3.4, [-11, -1], [-20, 3]); K.path(3.4, [11, -1], [18.6, 3]); K.path(3.4, [-10, -9], [-19, -15.4]); K.path(3.4, [10, -9], [26, -10.4], [40, -10]); K.path(3.4, [0, -14], [0, -26]); K.path(3.2, [-20, 9], [-31, 13], [-40, 17]); K.path(3.2, [18, 9], [28, 15], [38, 16.4]);
-  const [fx, fz, fr] = AT.fountain; decor('fair_fountain', fx, 0, fz); for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; block(fx + Math.sin(a) * fr, 0.62, fz + Math.cos(a) * fr, 1.12, 0.32, 0.62, { yaw: a }); } body(fx, 2.2, fz, 1, 2.2); K.water(fx, 0.42, fz, [[0, 0, fr - 0.1]]);
+  const [fx, fz, fr] = AT.fountain; decor('fair_fountain', fx, 0, fz); for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; block(fx + Math.sin(a) * fr, 0.62, fz + Math.cos(a) * fr, 1.12, 0.32, 0.62, { yaw: a, turns: true }); } body(fx, 2.2, fz, 1, 2.2); K.water(fx, 0.42, fz, [[0, 0, fr - 0.1]]);
   for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * PI * 2; if (Math.abs(Math.sin(a)) < 0.3 && Math.cos(a) > 0) continue; lamp(fx + Math.sin(a) * 11.6, fz + Math.cos(a) * 11.6, a); }
   for (const [x, z] of [[-3.9, 37], [3.9, 37], [-4.4, 20.4], [4.4, 20.4], [-4.4, 14], [4.4, 14], [-18, -13], [19, -9], [35, -8.6], [-33, 15.6], [31, 17.4], [-40.4, 27.4], [3.6, -25], [-3.6, -25]]) lamp(x, z, x < 0 ? 0 : PI);
 
@@ -44,9 +44,9 @@ export function makeCourse({ level = 2 } = {}) {
   decor('fair_carousel_floor', CAROUSEL.x, 0, CAROUSEL.z); body(CAROUSEL.x, 0.2, CAROUSEL.z, CAROUSEL.deck + 0.9, 0.2); K.cyl(CAROUSEL.x, CAROUSEL.floor, CAROUSEL.z, CAROUSEL.deck, { look: 'none', h: 0.45, spin: PI * 2 / CAROUSEL.T }); body(CAROUSEL.x, 5, CAROUSEL.z, 1.35, 5);
   decor('fair_swing_mast', SWING.x, 0, SWING.z); body(SWING.x, 0.5, SWING.z, 2.6, 0.5); body(SWING.x, 8, SWING.z, 1.05, 8);
   decor('fair_tower', TOWER.x, 0, TOWER.z); body(TOWER.x, 0.35, TOWER.z, 3.6, 0.35); body(TOWER.x, 30, TOWER.z, 1.15, 30);
-  { const a = Math.atan2(POND.dock[0], POND.dock[1]), r = POND.r + 0.4; decor('fair_dock', px + Math.sin(a) * r, 0, pz + Math.cos(a) * r, a); block(px + Math.sin(a) * r, 0.12, pz + Math.cos(a) * r, 1.4, 1.4, 0.4, { yaw: a }); K.water(px, POND.y, pz, [[0, 0, POND.r + 0.6]]); K.cyl(px, POND.y - 0.12, pz, POND.r - 0.4, { look: 'none', h: 0.6 }); }
-  K.water(POOL[0], -0.42, POOL[1], [[0, 0, POOL[2] + 0.5]]); for (const k in JETTIES) { const [x, z, a] = JETTIES[k]; decor('fair_dock', x, 0, z, a); block(x, 0.12, z, 1.4, 1.4, 0.4, { yaw: a }); } // water games
-  block(GHOST.x, 7.5, GHOST.z + (GHOST.z0 + GHOST.z1) / 2, GHOST.hx, (GHOST.z1 - GHOST.z0) / 2, 7.5, { wall: true });
+  { const a = Math.atan2(POND.dock[0], POND.dock[1]), r = POND.r + 0.4; decor('fair_dock', px + Math.sin(a) * r, 0, pz + Math.cos(a) * r, a); block(px + Math.sin(a) * r, 0.12, pz + Math.cos(a) * r, 1.4, 1.4, 0.4, { yaw: a, turns: true }); K.water(px, POND.y, pz, [[0, 0, POND.r + 0.6]]); K.cyl(px, POND.y - 0.12, pz, POND.r - 0.4, { look: 'none', h: 0.6 }); }
+  K.water(POOL[0], -0.42, POOL[1], [[0, 0, POOL[2] + 0.5]]); for (const k in JETTIES) { const [x, z, a] = JETTIES[k]; decor('fair_dock', x, 0, z, a); block(x, 0.12, z, 1.4, 1.4, 0.4, { yaw: a, turns: true }); } // water games
+  block(GHOST.x, 7.5, GHOST.z + (GHOST.z0 + GHOST.z1 + 0.45) / 2, GHOST.hx, (GHOST.z1 + 0.45 - GHOST.z0) / 2, 7.5, { wall: true }); // 0.45: the frames of the windows and the mouths stand so far out
   block(COASTER.x + 3.2, 0.95, COASTER.z - 1, 1.9, 7, 0.95); ramp(COASTER.x + 8.4, 0, COASTER.z - 1, COASTER.x + 5.1, 0.95, COASTER.z - 1, 1.7); block(COASTER.x, 4.6, COASTER.z + 13, 3.2, 6, 4.6);
   decor('fair_booth', -5.4, 0, 35.4, 0.5); body(-5.4, 3, 35.4, 1.1, 3);
 
@@ -63,7 +63,7 @@ export function makeCourse({ level = 2 } = {}) {
   const hide = (l, k, x, z, yaw = 0, y = top(x, z)) => l.push({ id: `${k}_fair${l.length + 1}`, area: 'fair', x, y, z, yaw }); C.cats = []; C.treasures = [];
   for (const q of [[-7, 37.2, 1.2], [5.2, -14.2, 2.4], [10.4, 10.6, -PI / 2], [-50.2, 12.6, PI / 2], [8.8, -38.4, 0.4], [24, -30.5, 0.6], [px - 10.6, pz + 1.2, 1.6], [-29.4, -13.2, 0, 6], [19.4, -74.6, -0.4, 13], [92.6, 6.6, -1.8, -3]]) hide(C.cats, 'k', ...q); hide(C.treasures, 't', 13.6, -75, 0.2, 13); hide(C.treasures, 't', 90.4, 2.2, -1.2, -3);
   // benches with a view, and flags with lanterns over the street
-  C.fair.benches = [[-10.9, 3.6, 2.1], [11.2, 3.4, -2.1], [-9.8, -13.4, 2.7], [9.4, -14.2, -2.7], [-21.6, -10.6, -2.53], [30.6, 11.2, -2.6], [-34, 9.6, 2.15], [16.6, -5.2, 0.79]]; for (const [x, z, yaw] of C.fair.benches) { decor('fair_bench', x, top(x, z), z, yaw); block(x, top(x, z) + 0.46, z, 0.82, 0.24, 0.46, { yaw }); } for (const z of [27, 20.4, 14]) decor('fair_flags', 0, 5.2, z);
+  C.fair.benches = [[-10.9, 3.6, 2.1], [11.2, 3.4, -2.1], [-9.8, -13.4, 2.7], [9.4, -14.2, -2.7], [-21.6, -10.6, -2.53], [30.6, 11.2, -2.6], [-34, 9.6, 2.15], [16.6, -5.2, 0.79]]; for (const [x, z, yaw] of C.fair.benches) { decor('fair_bench', x, top(x, z), z, yaw); block(x, top(x, z) + 0.46, z, 0.82, 0.24, 0.46, { yaw, turns: true }); } for (const z of [27, 20.4, 14]) decor('fair_flags', 0, 5.2, z);
 
   // ---------------------------------------------------------- what grows, and the rest
   for (const [n, x, z, s] of [['tree_maple', -15, 32, 1.6], ['tree_round', 16, 32, 1.6], ['tree_gold', -24, 26, 1.5], ['tree_maple', 26, 28, 1.4], ['tree_round', -30, -44, 1.5], ['tree_gold', 24, -44, 1.5], ['tree_maple', -17, -44, 1.3], ['tree_gold', 68, 8, 1.4], ['tree_round', 52, 26, 1.3], ['tree_maple', -66, 2, 1.5], ['tree_gold', -36, 34, 1.4], ['tree_round', -14, 16, 1.2], ['tree_maple', 15, 14, 1.2], ['tree_round', 66, -22, 1.3], ['tree_gold', -68, -12, 1.2], ['tree_round', 21, -20, 1.2]]) tree(n, x, z, s);

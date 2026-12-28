@@ -1,0 +1,29 @@
+{
+ "spell": 47,
+ "film": "web/sky/combat/finale_47.js",
+ "long": 11.8,
+ "longReal": 12.343,
+ "late": 5.4,
+ "lateReal": 5.4,
+ "note": "t: second of the film (S.t). real: second on the clock when the film starts at 0; slow moments make it later. heavy: 1 soft, 5 the hardest. ",
+ "slow": [{"from": 8.15, "to": 8.24, "speed": 0.16}, {"from": 9.18, "to": 9.25, "speed": 0.5}],
+ "cues": [
+  {"t": 0.05, "real": 0.05, "what": "you open your palm; the light in it grows until 1.55", "heavy": 1},
+  {"t": 1.55, "real": 1.55, "what": "the giant is torn out of the ground with the earth still under it", "heavy": 4},
+  {"t": 1.7, "real": 1.7, "what": "it rises, stones fall from under it, until 3.0", "heavy": 2},
+  {"t": 3.05, "real": 3.05, "what": "above the clouds: wide, still, evening sun", "heavy": 2},
+  {"t": 3.6, "real": 3.6, "what": "the clouds bulge and part; the hand comes up, until 4.45", "heavy": 3},
+  {"t": 4.45, "real": 4.45, "what": "the palm lights up", "heavy": 3},
+  {"t": 4.7, "real": 4.7, "what": "the hand turns over", "heavy": 2},
+  {"t": 5.4, "real": 5.4, "what": "it dives through the clouds", "heavy": 4},
+  {"t": 5.85, "real": 5.85, "what": "it comes down out of the sky over the giant, until 6.9", "heavy": 3},
+  {"t": 6.95, "real": 6.95, "what": "beside you: the fingers go past, down", "heavy": 2},
+  {"t": 7.5, "real": 7.5, "what": "the hand closes round the giant", "heavy": 5},
+  {"t": 8.15, "real": 8.15, "what": "it squeezes; the picture holds its breath until 8.24", "heavy": 4},
+  {"t": 8.89, "real": 9.363, "what": "it lets go of the sky: everything falls", "heavy": 3},
+  {"t": 9.25, "real": 9.793, "what": "the hand strikes the ground: the heaviest blow", "heavy": 5},
+  {"t": 9.6, "real": 10.142, "what": "the wave runs out over the ground, stones come down, until 10.6", "heavy": 3},
+  {"t": 10.3, "real": 10.843, "what": "the hand is gone; its print glows", "heavy": 2},
+  {"t": 11.8, "real": 12.343, "what": "end", "heavy": 1}
+ ]
+}

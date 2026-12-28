@@ -4,6 +4,19 @@
   and Night Skies Division (<https://www.nps.gov/subjects/sound/sounds-thunder.htm>), filtered, retimed and layered with synthesized electrical sounds.
   A work of the U.S. federal government, public domain in the United States; credit as they ask. Made small by `art/sky/arc_sound.sh`.
 - **Great spells** (`web/sky/assets/spell/`: `meteor_small`, `meteor_big`, `verdict_rise`, `verdict_hit`, `river`, `dragon_roar`, `bear_roar`, `bear_snarl`, `hound_growl`, `hound_roar`): made with a sound generator for this game.
+- **Ordinary spells** (`web/sky/assets/spell/fire_*`, `again_*`, `cloud_*`, `ring_*`, `swallow_*`, `phoenix_*`, `sun_*`, `fox_*`, `turn_*`, `shield_*`, `ram_*`): cut by `art/sky/ult_sound/fight_small.py` from real recordings (CC0 or Public Domain Mark). Every recording, with its maker, page and licence: [`SPELL-SOUND-SOURCES.md`](SPELL-SOUND-SOURCES.md).
+- **Starless Hour and Altar of Still Water** (`web/sky/assets/ult/f64.mp3`, `f65.mp3`): mixed by `art/sky/ult_sound/64.py` and `65.py` from real recordings (public domain or CC0) with tones of our own. Every recording, with its maker, page and licence: [`ULT-SOUND-SOURCES-64-65.md`](ULT-SOUND-SOURCES-64-65.md).
+  The short sounds of both spells in the fight (`web/sky/assets/spell/starless_*.mp3`, `altar_*.mp3`): `fight_64_65.py`, the same recordings.
+  The first sound of both films (`art/sky/spells/starless_sound.py`, `art/sky/altar_sound.py`) is no longer in the game; those scripts would write over the new one.
+  The hands (`starless_hands.bin`) are made by `art/sky/spells/starless_hands.mjs`; eyes, silk, wormhole, black hole and sphere are our own code.
+- **The voice of Warlord Ashyoke** (`web/sky/assets/say/giant-ashyoke.mp3`, `web/sky/assets/roar/ashyoke.mp3`): he does not speak, he is a bull. Mixed by `art/sky/bull_voice.py` from two recordings, slowed down, layered and set in an echo, with breath,
+  hoof and fire worked out by us: a field with a dozen bulls, observation 68281846 by truthseqr on iNaturalist (<https://www.inaturalist.org/observations/68281846>, CC0, "no rights reserved"), and a bison bull in the rut, `yell-YELLMM8K2005914Bison.mp3`,
+  National Park Service (<https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm>, public domain; credit: National Park Service). Both read on 27-12-2026.
+- **The sound of seven long films** (`web/sky/assets/ult/f37`, `f40`, `f53`, `f57`, `f58`, `f59`, `f61`): mixed by the scripts in `art/sky/ult_sound/` from real recordings of nature, animals, metal, bells and voices,
+  with tones of our own. Every recording, with its maker, page and licence as written there: [`ULT-SOUND-SOURCES.md`](ULT-SOUND-SOURCES.md). Those used are CC0 (Freesound, iNaturalist, archive.org), carry the Public Domain Mark
+  (archive.org, radio aporee, NOAA PMEL), or are works of the U.S. National Park Service, public domain in the United States; credit: National Park Service. Films 53 and 58 also hold pieces of Arc Lightning (above).
+  Of the 54 Freesound pages 40 were read on 27-12-2026 and say CC0; the other 14 could not be opened, there the dataset's licence list counts. Three National Park Service recordings without a licence line of their own (avalanche, singing lake, Dragon's Mouth cave) are no longer in these films; quarry stones and a wind harp with a Public Domain Mark (Frank Schulte, Natalia Beylis) and a CC0 waterfall took their place.
+- **The sound of the long films 8, 47, 48, 49, 55 and 60** (`web/sky/assets/ult/f<id>.mp3`): mixed by us in the same way. Every recording: [`ULT-SOUND-SOURCES-8-47-48-49.md`](ULT-SOUND-SOURCES-8-47-48-49.md), [`ULT-SOUND-SOURCES-55-60.md`](ULT-SOUND-SOURCES-55-60.md).
 - **Roars of six giants** (`web/sky/assets/roar/`): own work, made by formula in `art/sky/roars.py`; nothing recorded, nothing from a film or another game.
 - **Empress Ithrassa** (`web/sky/assets/beasts/empress.pack`): the body was made with a 3D generator for this game, an original creature. Made small, given bones and packed by
   `art/sky/beasts/empress.py`; the loose rings of her body, the small ones and the shed shells are our own code.
@@ -13,11 +26,19 @@
   Made small and put on our own skeleton by `art/sky/beach_men.py`.
 - **Thunder Wyrm** (`web/sky/assets/spell/wyrm.pack`, `wyrm.webp`): the head was made with a 3D generator for this game and then simplified and repainted
   by `art/sky/thunder_wyrm.py`, which also makes the body. Its strike also plays two recordings of Arc Lightning (above); all other sounds are worked out in the game.
+- **The Snow Will Know Me 《雪会认得我》** (`web/sky/assets/snow_song.mp3`, `snow_hum.mp3`), the song of the snow quest: made with a paid music generator for this game, own words.
+  `art/sky/music/snow_song.py` cuts it to the clock of the film and adds our own soft support under the last chorus and the last chord; the untouched recording is `art/sky/music/snow_song_original.mp3`.
+  The hum is the voice of the same recording, taken out with Demucs (MIT).
 - **Kite Weather** (`web/sky/assets/song/kite.mp3`): the song of the dance of that name. Melody, chords, drums and the wordless voice were written for this game and are worked out as numbers by
   `art/sky/kite_song.py` (numpy, scipy, ffmpeg); no recording, no sample. The steps (`web/sky/echo/dance_kite.js`) are our own too.
 - **Big Fan** (`web/sky/assets/song/fan.mp3`): the song of that dance. Tune, drums, plucked strings and the shout were written for this game and are worked out as numbers by `art/sky/fan_song.py`;
   no recording, no sample. The steps (`web/sky/echo/dance_fan.js`) are our own.
+- **The Snow Will Know Me 《雪会认得我》** (`web/sky/assets/snow_song.mp3`, `snow_hum.mp3`), the song of the snow quest: made with a paid music generator for this game, own words.
+  `art/sky/music/snow_song.py` cuts it to the clock of the film and adds our own soft support under the last chorus and the last chord; the untouched recording is `art/sky/music/snow_song_original.mp3`.
+  The hum is the voice of the same recording, taken out with Demucs (MIT).
 - **Coral Nights** (`web/sky/assets/music/coral_nights.mp3`), the track of the DJ on Coral Beach: our own melody, chords, rhythm and sounds, all worked out
   by `art/sky/music/coral_nights.py` (Python with numpy and scipy, packed with ffmpeg). No recordings, no samples and nothing of an existing song; the voices are made by the script too and sing no words.
   `art/sky/music/listen.py` measures it: loudness, spectrum, a small speaker, the seam of the loop.
+- **The inside of the palace of ice** (`web/sky/assets/snow_inside.webp`): lotus floor, lattice windows, crane and moon, clouds and feathers, our own drawing, painted by `art/sky/snow/inside_sheet.py`.
+- **Party Plaza** (`web/sky/echo/party/sound.js`, `fx.js`): tunes, voices and every hit, success and near miss are worked out in the page by our own code; no recordings, no samples.
 - All other sound in Wolkentuin is made in the browser by our own code (`web/sky/audio.js`, `web/sky/combat/view_sound.js`).

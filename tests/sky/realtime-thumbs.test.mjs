@@ -86,5 +86,7 @@ test('the word for a perfect dodge does not stand before the animal all the time
     enemies: [{ id: 'a', species: 'porsela', level: 2, x: 0, y: 0, z: 2, max: 500 }, { id: 'b', species: 'mosso', level: 3, x: 1, y: 0, z: 3, max: 500 }] });
   hud.begin(F, { wild: true }); const note = plates.get('.rt-note'), say = (sec, ev) => { F.t = sec; note.textContent = ''; hud.update(F, [{ type: 'perfect', part: 1, left: 0, ...ev }]); return note.textContent; };
   assert.equal(say(1), 'Perfect dodge'); assert.equal(say(2.5), ''); assert.match(say(3, { left: 2 }), /to go: 2/); assert.match(say(3.5, { part: 2, left: 1 }), /to go: 1/);
-  assert.equal(say(3.5 + PRAISE + .1), 'Perfect dodge'); assert.equal(say(.5), 'Perfect dodge', 'a new fight begins again'); hud.dispose();
+  assert.equal(say(3.5 + PRAISE + .1), 'Perfect dodge'); assert.equal(say(.5), 'Perfect dodge', 'a new fight begins again');
+  hud.notice('One minute left', 3600, 2400); hud.notice('other'); assert.equal(note.textContent, 'One minute left', 'the clock holds its place'); assert.equal(say(20), ''); hud.notice('Dodge to break free!', 1500, 1); assert.equal(note.textContent, 'Dodge to break free!'); hud.notice('One minute left', 3600, 2400); hud.end(); hud.notice('next'); assert.equal(note.textContent, 'next', 'nothing is held after the fight');
+  hud.dispose();
 });

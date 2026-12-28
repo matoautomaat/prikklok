@@ -56,13 +56,17 @@ export function createWay({ solids, seats = [], plan, box, start, cell = 0.2, bo
   const ask = (...a) => { const o = { a, done: false, path: null }; row.push(o); return o; };
   const step = (ms = 0.4) => { if (!busy && !row.length) return; const t = performance.now(); do { if (!busy) { const o = row.shift(); if (!o) return; busy = { o, g: (slow ||= engine())(...o.a) }; } const r = busy.g.next(); if (r.done) { busy.o.path = r.value; busy.o.done = true; busy = null; } } while (performance.now() - t < ms); };
   // at a chair, always in its own room (the best free place can lie behind the wall). beside: to sit down; stand: to reach the plate. l: to the side, to the front, how much you dislike it
-  function spot(s, l) {
+  function spot(s, l, to = -0.3) {
     const f = [sin(s.yaw), cos(s.yaw)], r = [f[1], -f[0]], same = (x, z) => plan.inRoom(x, z) === plan.inRoom(s.x, s.z); let best = null, c = 9;
     for (const [a, b, bad] of l) { const x = s.x + r[0] * a + f[0] * b, z = s.z + r[1] * a + f[1] * b, q = bad + (seats.some(o => o.id !== s.id && hypot(o.x - x, o.z - z) < 0.42) ? 0.8 : 0); if (q < c && free(x, z) && same(x, z)) { c = q; best = [x, z]; } }
-    return best || near(s.x - f[0] * 0.3, s.z - f[1] * 0.3, 2.7, same) || [s.x - f[0] * 0.66, s.z - f[1] * 0.66];
+    return best || near(s.x + f[0] * to, s.z + f[1] * to, 2.7, same) || [s.x - f[0] * 0.66, s.z - f[1] * 0.66];
   }
   const beside = s => (s.side ??= spot(s, [[0.52, -0.1, 0], [-0.52, -0.1, 0.01], [0.45, -0.45, 0.1], [-0.45, -0.45, 0.11], [0, -0.66, 0.2]]));
-  const stand = s => (s.stand ??= spot(s, [[0.62, 0.15, 0.69], [-0.62, 0.15, 0.69], [0.6, -0.15, 0.85], [-0.6, -0.15, 0.85], [0.55, -0.45, 1.05], [-0.55, -0.45, 1.05], [0, -0.75, 1.2], [0.95, 0.1, 1.01], [-0.95, 0.1, 1.01]]));
+  const side = s => spot(s, [[0.62, 0.15, 0.69], [-0.62, 0.15, 0.69], [0.6, -0.15, 0.85], [-0.6, -0.15, 0.85], [0.55, -0.45, 1.05], [-0.55, -0.45, 1.05], [0, -0.75, 1.2], [0.95, 0.1, 1.01], [-0.95, 0.1, 1.01]], 0.5);
+  const stand = s => (s.stand ??= (() => { // beside the guest; where that is too far to put a plate down, the free place nearest to the plate
+    const a = side(s), x = s.x + sin(s.yaw) * 0.5, z = s.z + cos(s.yaw) * 0.5, far = q => hypot(q[0] - x, q[1] - z), room = plan.inRoom(s.x, s.z); if (far(a) < 0.98) return a;
+    const b = near(x, z, 1.35, (p, q) => far([p, q]) > 0.58 && plan.inRoom(p, q) === room && !seats.some(o => o.id !== s.id && hypot(o.x - p, o.z - q) < 0.42)); return b && far(b) < far(a) - 0.06 ? b : a;
+  })());
   // how high the floor is: inside, on the slopes before the doors, outside
   const up = plan.FLOOR, DO = plan.DOORS, slope = (d, over, wide) => (d < 0 || d > over || !wide ? 0 : up * (1 - d / over));
   const height = (px, pz) => { if (plan.inRoom(px, pz, 0.12)) return up; const b = plan.BAR.back; if (px > b[0] - 0.1 && px < plan.WALL_W + 0.1 && pz > b[1] - 0.1 && pz < 1.6) return up; const s = DO.street, g = DO.garden, k = DO.back; return slope(px - s[0], 2.4, pz > s[1] - 0.2 && pz < s[3] + 0.2) || slope(pz - g[1], 0.6, px > g[0] && px < g[2]) || (k ? slope(pz - k[1], 0.6, px > k[0] && px < k[2]) : 0); };

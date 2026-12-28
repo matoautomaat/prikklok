@@ -81,7 +81,7 @@ Small 1, other 2, elite 8, boss 15. Next level costs 5, 26, then +9 each time (3
 | | Step 1 | Step 2 |
 |---|---|---|
 | basic | Lightning row 1, Fire Blossom 38, Shadow Twins 16, Gale Rush 21 | Healing globe 25, Whirl 51, Phantom Strike 15 |
-| medium | Sun Crown 39, Twin Star 54, Mist Fox 45 | Air bubble 29, Heaven's Shield 23, Dance of Blades 41, Long Blue Blade 52, Moon Vein 43 |
+| medium | Sun Crown 39, Twin Star 54, Mist Fox 45 | Air bubble 29, Heaven's Shield 23, Dance of Blades 41, Long Blue Light 52, Moon Vein 43 |
 | ultimate | Meteor Rain 8, Blue River 53 | Tide Dragon 48, Cold Lines 49, Sky Hand 47, Mirror Self 55, Bear heart 40 |
 First offer: 3 of {1, 38, 39, 54}. Ultimates from stage 2 or a boss. Same spell again = next rank (I to IV). The staff and shield needs of 39 and 29 are off here; weapon needs stay, the card says "will sleep". `targets` x2 in a horde.
 ### 3.3 Weapons (own table `WICK_WEAPONS`, never in `ITEMS`; each points to an existing family)

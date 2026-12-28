@@ -7,6 +7,7 @@
 //     goal() { x, z } | null     friends() Map of { x, y, z } | null     boat() { x, z } | null     night() 0..1     hide() true: indoors, on a ride, in a film
 //     tap: ui.on.map() (main.js opens the big map)     root gets --mini: how much room it takes at the left, 0px when it is away (what else stands there moves aside)
 import { createMap } from './map.js';
+import { PIN } from './quest_sign.js';
 
 const DOTS = 5, EDGE = 8; // dots of the painting per metre: as sharp as a phone shows it; how far a mark stays from the rim
 const ARROW = '<svg class="sky-mini-arrow" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 25.500 28.500 16 23 6.500 28.500Z" fill="#27c8f5" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M16 6V21.500L9 25.500Z" fill="#9af0ff"/></svg>';
@@ -16,7 +17,7 @@ export const perMetre = size => (size > 120 ? 1.7 : 1.25); // points on the scre
 // where a mark comes: over the land, or on the rim when it is further (far: true)
 export function spot(x, z, me, size, m, edge = EDGE) { const R = size / 2 - edge, dx = (x - me.x) * m, dz = (z - me.z) * m, l = Math.hypot(dx, dz), k = l > R ? R / l : 1; return { x: size / 2 + dx * k, y: size / 2 + dz * k, far: l > R }; }
 
-export function createMinimap({ C, me, ui, root, save, store, w, goal, friends, boat, night, hide }) {
+export function createMinimap({ C, me, ui, root, save, store, w, goal, quest, friends, boat, night, hide }) {
   const doc = root.ownerDocument, win = doc.defaultView, M = createMap(C), [X0, Z0, W, H] = M.box, hud = root.querySelector('.sky-hud'), e = doc.createElement('button');
   e.type = 'button'; e.className = 'sky-mini'; e.hidden = true; e.dataset.do = 'map'; e.dataset.minimap = ''; e.setAttribute('aria-label', ui.t('tab.map'));
   e.innerHTML = '<span class="sky-mini-in"><i class="sky-mini-dark"></i></span><i class="sky-mini-me"><i class="sky-mini-beam"></i><i class="sky-mini-way">' + ARROW + '</i></i><i class="sky-mini-north">' + (ui.t.lang === 'zh' ? '北' : 'N') + '</i>'; hud.append(e);
@@ -25,7 +26,7 @@ export function createMinimap({ C, me, ui, root, save, store, w, goal, friends, 
 
   // ---- the marks: small and quiet. Each is moved on its own; what is not on the map is not there at all
   function pin(key, cls, html, rim) { let q = pins.get(key); if (!q) { const i = doc.createElement('i'); i.className = 'sky-mini-pin ' + cls; i.innerHTML = html; e.insertBefore(i, mark); pins.set(key, q = { i, x: 0, z: 0, on: null, far: null, rim }); } q.keep = true; return q; }
-  function lay() { for (const q of pins.values()) { const s = spot(q.x, q.z, me, size, m), v = !s.far || q.rim; if (v !== q.on) { q.on = v; q.i.style.display = v ? '' : 'none'; } if (!v) continue; if (s.far !== q.far) { q.far = s.far; q.i.classList.toggle('is-far', s.far); } q.i.style.translate = `${s.x.toFixed(1)}px ${s.y.toFixed(1)}px`; /* not transform: the goal has a rotate of its own, that would swing it off the map */ } }
+  function lay() { for (const q of pins.values()) { const s = spot(q.x, q.z, me, size, m), v = !s.far || q.rim; if (v !== q.on) { q.on = v; q.i.style.display = v ? '' : 'none'; } if (!v) continue; if (s.far !== q.far) { q.far = s.far; q.i.classList.toggle('is-far', s.far); } if (q.turns && s.far) q.i.style.setProperty('--turn', Math.atan2(q.z - me.z, q.x - me.x).toFixed(2) + 'rad'); q.i.style.translate = `${s.x.toFixed(1)}px ${s.y.toFixed(1)}px`; /* not transform: the goal has a rotate of its own, that would swing it off the map */ } }
   function marks() {
     for (const q of pins.values()) q.keep = false; const seen = save.areas, put = (q, o) => { q.x = o.x; q.z = o.z; };
     for (const q of C.temples || []) if (seen.includes(q.area)) { const p = pin('t' + q.id, 'is-temple', ui.icon('home'), false); put(p, q); p.i.classList.toggle('is-lit', !!store.state.temples?.[q.id + '.hard']); }
@@ -33,6 +34,7 @@ export function createMinimap({ C, me, ui, root, save, store, w, goal, friends, 
     for (const [id, F] of friends?.() || []) if (F.x != null) put(pin('f' + id, 'is-friend', '', true), F);
     for (const q of C.marks || []) if (q.on()) put(pin('m' + q.id, 'is-queen', q.icon, false), q); // who lives there, once you know it
     const g = goal?.(); if (g && g.x != null) put(pin('goal', 'is-goal', '', true), g);
+    const u = quest?.(); if (u) { const q = pin('quest', 'is-quest', PIN + '<b></b>', true); q.turns = true; put(q, u); } // where the quest is: on the rim it points the way
     for (const [k, q] of pins) if (!q.keep) { q.i.remove(); pins.delete(k); }
   }
 
@@ -53,7 +55,7 @@ export function createMinimap({ C, me, ui, root, save, store, w, goal, friends, 
     if (quick) { tick = 0.25; show(!!land && save.settings.minimap !== false && !hide()); }
     if (save.settings.minimap !== false) paint(); if (!on) return;
     if (quick) { marks(); lay(); dark.style.opacity = (Math.min(1, night?.() || 0) * 0.42).toFixed(2); const n = under(); if (n !== thin) { thin = n; e.classList.toggle('is-thin', n); } }
-    if (Math.abs(me.x - lx) + Math.abs(me.z - lz) > 0.06) { lx = me.x; lz = me.z; land.style.transform = `translate3d(${(size / 2 - (lx - X0) * m).toFixed(2)}px,${(size / 2 - (lz - Z0) * m).toFixed(2)}px,0)`; if (!quick) lay(); }
+    if (Math.abs(me.x - lx) + Math.abs(me.z - lz) > 0.25 / m) { /* less than a dot of a sharp phone nobody sees, and every step of it makes the phone put the page together again */ lx = me.x; lz = me.z; land.style.transform = `translate3d(${(size / 2 - (lx - X0) * m).toFixed(2)}px,${(size / 2 - (lz - Z0) * m).toFixed(2)}px,0)`; if (!quick) lay(); }
     if (Math.abs(me.yaw - turn) > 0.02) { turn = me.yaw; way.style.transform = `rotate(${(Math.PI - turn).toFixed(3)}rad)`; }
     const E = w.camera?.matrixWorld?.elements; if (E) { const a = Math.atan2(-E[8], E[10]); if (Math.abs(a - look) > 0.02) { look = a; beam.style.transform = `rotate(${a.toFixed(3)}rad)`; } } // where you look
   });

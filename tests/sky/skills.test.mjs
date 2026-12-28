@@ -93,8 +93,12 @@ test('a new level: the points and what opened', () => {
   assert.ok(statsOf(make().h).skills); assert.equal(topOf(20), 1); assert.equal(topOf(19), 4); assert.equal(topOf('hand'), 3); assert.ok(SKILLS[1]);
 });
 test('a skill says how many uses wait in three small figures, without the line about hits (the owner took it out); a gift says nothing of the kind', () => {
-  const { P } = make({ level: 60 }); P.open({ skill: 1 }); assert.match(P.html(), /<b>3<\/b><small>Charges/); assert.doesNotMatch(P.html(), /Every \d+ hits/); assert.match(P.html(), /sk-class is-basic/); P.open({ skill: 37 }); assert.match(P.html(), /<b>1<\/b><small>Charges/); assert.doesNotMatch(P.html(), /Every \d+ hits|more times/); assert.match(P.html(), /sk-class is-ultimate/);
+  const { P } = make({ level: 60 }); P.open({ skill: 1 }); assert.match(P.html(), /<b>3<\/b><small>Charges/); assert.doesNotMatch(P.html(), /Every \d+ hits/); assert.match(P.html(), /sk-class is-basic/); P.open({ skill: 37 }); assert.match(P.html(), /<b>3<\/b><small>Charges/); assert.doesNotMatch(P.html(), /Every \d+ hits|more times/); assert.match(P.html(), /sk-class is-ultimate/);
   P.open({ skill: 'hand' }); assert.doesNotMatch(P.html(), /sk-class|Every \d/);
+});
+test('an ultimate: all three from the start, nothing to buy there, and a step bought long ago is a free point again', () => {
+  const { P, h } = make({ level: 30, tree: { '37c': 2 } }); assert.equal(freeOf(h), 30); P.open({ skill: 37 }); P.tap({ do: 'raise' }); const s = P.html();
+  assert.match(s, /Save up to 3/); assert.doesNotMatch(s, /data-up="37c"|data-down="37c"|undefined|NaN/);
 });
 test('one spell, four rows: charges, stronger, faster and an added element, each for a point and back again', async () => {
   const { P, h, sent, shown } = make({ level: 12 }), free = freeOf(h); P.open({ skill: 38 }); assert.match(P.html(), /data-do="raise"/); P.tap({ do: 'raise' });

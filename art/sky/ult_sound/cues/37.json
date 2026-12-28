@@ -1,0 +1,285 @@
+{
+ "id": 37,
+ "film": "show/ult/7-sovereigns-verdict.mp4",
+ "long": 11.833333,
+ "game_start": 0.228,
+ "note": "t: seconds in the mp4. The mp4 begins .23 s into the film of the game (its cuts at 1.6 3.45 4.98 6.35 7.0 7.6 8.38 8.52 are at 1.375 3.208 4.750 6.125 6.750 7.375 8.167 8.292 here): in the game start the track at film time .23, or let it begin at 0 with .23 s of delay. The .22 s of slow film after the blow is counted in. loud: dB, 0 = -12 dBFS rms in the loudest twentieth of a second",
+ "cues": [
+  {
+   "t": 0,
+   "what": "quiet; you raise your hand: a low D, a hair of light goes up",
+   "loud": -14,
+   "id": "oath"
+  },
+  {
+   "t": 0.432,
+   "what": "one of the seven swords behind you: ringing steel, higher each time",
+   "loud": -3,
+   "id": "seven0"
+  },
+  {
+   "t": 0.552,
+   "what": "two of the seven swords behind you: ringing steel, higher each time",
+   "loud": -2,
+   "id": "seven1"
+  },
+  {
+   "t": 0.672,
+   "what": "two of the seven swords behind you: ringing steel, higher each time",
+   "loud": -1,
+   "id": "seven2"
+  },
+  {
+   "t": 0.792,
+   "what": "two of the seven swords behind you: ringing steel, higher each time",
+   "loud": 0,
+   "id": "seven3"
+  },
+  {
+   "t": 1.372,
+   "what": "cut: the giant in the dark, it growls low",
+   "loud": -9,
+   "id": "giant"
+  },
+  {
+   "t": 1.522,
+   "what": "rank 1 of the court lights up, once round the circle: ringing steel, a step higher",
+   "loud": -4.0,
+   "id": "rank0"
+  },
+  {
+   "t": 1.762,
+   "what": "rank 2 of the court lights up, once round the circle: ringing steel, a step higher",
+   "loud": -2.8,
+   "id": "rank1"
+  },
+  {
+   "t": 2.002,
+   "what": "rank 3 of the court lights up, once round the circle: ringing steel, a step higher",
+   "loud": -1.6,
+   "id": "rank2"
+  },
+  {
+   "t": 2.242,
+   "what": "rank 4 of the court lights up, once round the circle: ringing steel, a step higher",
+   "loud": -0.40000000000000036,
+   "id": "rank3"
+  },
+  {
+   "t": 2.482,
+   "what": "rank 5 of the court lights up, once round the circle: ringing steel, a step higher",
+   "loud": 0.7999999999999998,
+   "id": "rank4"
+  },
+  {
+   "t": 2.722,
+   "what": "rank 6 of the court lights up, once round the circle: ringing steel, a step higher",
+   "loud": 2.0,
+   "id": "rank5"
+  },
+  {
+   "t": 2.72,
+   "what": "the great balance comes out of the dark: chains, tick, tick, tick",
+   "loud": -6,
+   "id": "balance"
+  },
+  {
+   "t": 3.208,
+   "what": "cut: the scales; the heart of the giant is drawn into the pan",
+   "loud": -6,
+   "id": "scales"
+  },
+  {
+   "t": 2.9,
+   "what": "tick of the balance",
+   "loud": -8,
+   "id": "tick0"
+  },
+  {
+   "t": 3.08,
+   "what": "tick of the balance",
+   "loud": -7,
+   "id": "tick1"
+  },
+  {
+   "t": 3.26,
+   "what": "tick of the balance",
+   "loud": -6,
+   "id": "tick2"
+  },
+  {
+   "t": 3.44,
+   "what": "tick of the balance",
+   "loud": -5,
+   "id": "tick3"
+  },
+  {
+   "t": 3.62,
+   "what": "tick of the balance",
+   "loud": -4,
+   "id": "tick4"
+  },
+  {
+   "t": 3.722,
+   "what": "TOO HEAVY: the pan falls",
+   "loud": 6,
+   "id": "weigh"
+  },
+  {
+   "t": 3.964,
+   "what": "the beam swings and creaks, slower and softer: tick",
+   "loud": -3,
+   "id": "sway0"
+  },
+  {
+   "t": 4.206,
+   "what": "the beam swings and creaks, slower and softer: tick",
+   "loud": -5,
+   "id": "sway1"
+  },
+  {
+   "t": 4.448,
+   "what": "the beam swings and creaks, slower and softer: tick",
+   "loud": -7,
+   "id": "sway2"
+  },
+  {
+   "t": 4.69,
+   "what": "the beam swings and creaks, slower and softer: tick",
+   "loud": -9,
+   "id": "sway3"
+  },
+  {
+   "t": 4.792,
+   "what": "the chains break (white), the pans fall",
+   "loud": 5,
+   "id": "snap"
+  },
+  {
+   "t": 4.892,
+   "what": "the great sword goes up: a tone that climbs",
+   "loud": -3,
+   "id": "rise"
+  },
+  {
+   "t": 5.122,
+   "what": "the whole court turns its points down: a wind of blades",
+   "loud": -1,
+   "id": "turn"
+  },
+  {
+   "t": 6.122,
+   "what": "cut from above: DEAD SILENCE",
+   "loud": -70,
+   "id": "still"
+  },
+  {
+   "t": 7.162,
+   "what": "your hand comes down: a breath of air",
+   "loud": -9,
+   "id": "hand"
+  },
+  {
+   "t": 7.512,
+   "what": "sword 1 of twelve into the ground round the giant",
+   "loud": -3.0,
+   "id": "stab0"
+  },
+  {
+   "t": 7.56,
+   "what": "sword 2 of twelve into the ground round the giant",
+   "loud": -2.55,
+   "id": "stab1"
+  },
+  {
+   "t": 7.608,
+   "what": "sword 3 of twelve into the ground round the giant",
+   "loud": -2.1,
+   "id": "stab2"
+  },
+  {
+   "t": 7.656,
+   "what": "sword 4 of twelve into the ground round the giant",
+   "loud": -1.65,
+   "id": "stab3"
+  },
+  {
+   "t": 7.704,
+   "what": "sword 5 of twelve into the ground round the giant",
+   "loud": -1.2,
+   "id": "stab4"
+  },
+  {
+   "t": 7.752,
+   "what": "sword 6 of twelve into the ground round the giant",
+   "loud": -0.75,
+   "id": "stab5"
+  },
+  {
+   "t": 7.8,
+   "what": "sword 7 of twelve into the ground round the giant",
+   "loud": -0.2999999999999998,
+   "id": "stab6"
+  },
+  {
+   "t": 7.848,
+   "what": "sword 8 of twelve into the ground round the giant",
+   "loud": 0.1499999999999999,
+   "id": "stab7"
+  },
+  {
+   "t": 7.896,
+   "what": "sword 9 of twelve into the ground round the giant",
+   "loud": 0.6000000000000001,
+   "id": "stab8"
+  },
+  {
+   "t": 7.944,
+   "what": "sword 10 of twelve into the ground round the giant",
+   "loud": 1.0499999999999998,
+   "id": "stab9"
+  },
+  {
+   "t": 7.992,
+   "what": "sword 11 of twelve into the ground round the giant",
+   "loud": 1.5,
+   "id": "stab10"
+  },
+  {
+   "t": 8.04,
+   "what": "sword 12 of twelve into the ground round the giant",
+   "loud": 1.9500000000000002,
+   "id": "stab11"
+  },
+  {
+   "t": 8.152,
+   "what": "black, one line of light: nothing",
+   "loud": -70,
+   "id": "black"
+  },
+  {
+   "t": 8.288,
+   "what": "ONE ENORMOUS STRUCK NOTE: the great sword has fallen",
+   "loud": 9,
+   "id": "blow"
+  },
+  {
+   "t": 9.79,
+   "what": "cut: it lies at the foot of the sword; three quiet bells D A D",
+   "loud": -6,
+   "id": "after"
+  },
+  {
+   "t": 10.12,
+   "what": "swords and giant turn to gold dust that goes up in the wind",
+   "loud": -7,
+   "id": "dust"
+  },
+  {
+   "t": 11.833,
+   "what": "end; the note has rung out",
+   "loud": -70,
+   "id": "end"
+  }
+ ]
+}

@@ -14,10 +14,11 @@
 // SHAFT: how the stick of the umbrella runs through the right fist, in the axes of hand_r. While gliding it stands upright.
 export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', ...['l', 'r'].flatMap(s => ['shoulder', 'upperarm', 'forearm', 'hand', 'fingers', 'thumb', 'thigh', 'shin', 'foot', 'toe'].map(n => `${n}_${s}`))];
 export const SHAFT = { bone: 'hand_r', at: [-0.045, -0.052, 0.012], dir: [-0.463, -0.551, 0.694] };
+const hypot = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // SPEED: the one of Math is slow on every phone
 const N = BONES.length, N4 = N * 4, N3 = N * 3, IX = Object.fromEntries(BONES.map((b, i) => [b, i]));
 const OTHER = Int8Array.from(BONES, b => IX[b.endsWith('_l') ? b.slice(0, -1) + 'r' : b.endsWith('_r') ? b.slice(0, -1) + 'l' : b]);
 const HIPS = 0, SPINE = 1, CHEST = 2, NECK = 3, HEAD = 4, LEG = [IX.thigh_l, IX.thigh_r], ARM = [IX.shoulder_l, IX.shoulder_r];
-const { sin, cos, sqrt, min, max, abs, PI, atan2, hypot, exp, floor, acos } = Math, TAU = PI * 2;
+const { sin, cos, sqrt, min, max, abs, PI, atan2, exp, floor, acos } = Math, TAU = PI * 2;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => { while (a > PI) a -= TAU; while (a < -PI) a += TAU; return a; }, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 
 // ---------------------------------------------------------------- the clips
@@ -126,6 +127,7 @@ export function createMotion(bones, clips, { who = 'lan', own = null } = {}) {
     const v = p.vy || 0, landed = g && !ground, off_ = !g && ground, T = clip(m.kind)?.T || 0;
     const fin = m.t >= T;
     if (extra.anim) { let k = EMOTE[extra.anim] || extra.anim; return start(has(k) || mine[k] ? k : 'idle'); }
+    const full = extra.body?.arms, over = () => { if (!full) return start('flip', 2); m.mirror = !m.mirror; return start(m.mirror ? 'jump_r' : 'jump_l', 2); }; // somebody in his arms (echo/carry_pose.js): never head over heels, not on his belly, no roll
     if (p.stun > 0) {
       if (S.hitAt > 5) { S.hitAt = 0; return start('hit', 2); } S.hitAt += dt;
       if (!g) return m.kind === 'hit' && !fin ? false : start('tumble');
@@ -138,9 +140,9 @@ export function createMotion(bones, clips, { who = 'lan', own = null } = {}) {
     if (p.climb > 0) return start('climb');
     if (g) {
       if (p.rail) return start('rail');
-      if (p.belly > 0) return start('belly');
-      if (p.slide > 0) return start(p.belly === undefined && (m.kind === 'dive' || m.kind === 'belly') ? 'belly' : 'slide');
-      if (p.roll > 0) return start('roll');
+      if (p.belly > 0) return start(full ? 'slide' : 'belly');
+      if (p.slide > 0) return start(!full && p.belly === undefined && (m.kind === 'dive' || m.kind === 'belly') ? 'belly' : 'slide');
+      if (p.roll > 0 && !full) return start('roll');
       if (m.kind === 'roll' && !fin && S.sp > 1) return false;
       if (landed && (S.air0 > 0.2 || S.vy0 < -5)) { S.dropV -= clamp(-S.vy0, 0, 24) * 0.3 * way.dip; if (S.sp < 1.6) return start(S.vy0 < -16.5 ? 'land_hard' : 'land_soft', 2); m.phase = m.mirror ? 0.97 : 0.47; }
       if ((m.kind === 'land_soft' || m.kind === 'land_hard') && !fin && S.sp < 1.6) return false;
@@ -154,10 +156,10 @@ export function createMotion(bones, clips, { who = 'lan', own = null } = {}) {
     }
     S.rest = 0;
     if (p.glide) { if (m.kind === 'glide_open') return fin ? start('glide') : false; return m.kind === 'glide' ? false : start('glide_open', 2); }
-    if (p.dive) return start('dive');
+    if (p.dive) return start(full ? 'air' : 'dive');
     if (p.sinking) return start('wall_slide');
     if (p.kick > S.kick0 + 0.2) return start('wall_kick', 2);
-    if (p.flip > 0 && v > -8) { if (p.flip > 0.45 && m.t > 0.1 || m.kind !== 'flip') return start('flip', 2); return false; }
+    if (p.flip > 0 && v > -8) { if (p.flip > 0.45 && m.t > 0.1 || m.kind !== 'flip' && !(full && /^jump/.test(m.kind))) return over(); return false; }
     if (m.kind === 'wall_kick' && !fin) return false;
     if (off_ && v > 4.5) {
       if (p.long || p.long === undefined && (kind0 === 'belly' || kind0 === 'slide')) return start(S.belly0 > 0 || kind0 === 'belly' ? 'spring' : 'long', 2);
@@ -166,7 +168,7 @@ export function createMotion(bones, clips, { who = 'lan', own = null } = {}) {
     if (v > S.vy0 + 4.5 && v > 4.5 && !ground) { // up out of nothing: thrown by a drum. A ghost says less, there it can be any jump
       if (p.jumps !== undefined) { start('spring', 2); m.t = 0.1; return true; }
       if (S.airT < 0.16 && m.kind !== 'jump_l' && m.kind !== 'jump_r') return start(kind0 === 'slide' ? 'long' : kind0 === 'belly' ? 'spring' : (m.mirror = (m.phase + 0.15) % 1 >= 0.5) ? 'jump_r' : 'jump_l', 2);
-      if (S.airT >= 0.16) return start(m.kind === 'wall_slide' ? 'wall_kick' : m.kind === 'hang' ? 'spring' : 'flip', 2);
+      if (S.airT >= 0.16) return m.kind === 'wall_slide' ? start('wall_kick', 2) : m.kind === 'hang' ? start('spring', 2) : over();
     }
     if (m.kind === 'flip' && !fin && p.flip === undefined) return false;
     if (m.kind === 'spring' && !fin) return false;

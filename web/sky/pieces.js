@@ -199,7 +199,7 @@ export async function createPieces(look, { preloadIsles = true } = {}) { // prel
     const [q, m] = await Promise.all([import('./look.js').then(l => l.loadPack(pack)), sheeted ? picture(`./assets/${pack}.webp`, look).catch(() => null) : null]); let r = null; q.scene.traverse(o => { if (o.userData?.pieces) r = o.userData; });
     const own = !Object.values(PAINT).some(p => p.sheet === pack); if (m) maps[pack] = m; for (const [n, l] of await open(r, q)) { models.set(n, l); if (m && own) from.set(n, pack); } // own: nothing of it comes from the garden's sheet
      Object.assign(root.at ||= {}, r.at); Object.assign(PIECES, sizes);
-  })()); return added.get(pack); };
+  })().catch(e => { added.delete(pack); throw e; })); return added.get(pack); }; // a line that failed once may be tried again
   // one entry for each material; loose parts (jar_bits, door_bits) one for each piece, with `at`: where it was
   function parts(name) {
     if (sets.has(name)) return sets.get(name);

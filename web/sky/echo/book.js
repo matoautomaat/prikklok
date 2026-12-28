@@ -23,10 +23,11 @@ import { stateOf } from './dex.js';
 import { TALES, isDone } from './rules/tales.js'; // the story book: only a line here, once you have a page
 import { createMap } from './map.js';
 import { chip } from './bands_show.js';
+import { createQuests, hasQuests } from './book_quest.js'; // QUESTS: a page without a sign in the rail; from the line under the map and from the map
 
-const RAIL = [['you', 'armour'], ['skills', 'spark'], ['bag', 'bag'], ['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['set', 'gear']], TABS = RAIL.map(q => q[0]), LIVE = ['you', 'skills', 'set'];
+const RAIL = [['you', 'armour'], ['skills', 'spark'], ['bag', 'bag'], ['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['set', 'gear']], TABS = [...RAIL.map(q => q[0]), 'quest'], LIVE = ['you', 'skills', 'set', 'quest'];
 const OLD = { me: f => ['you', f || 'wear'] /* also 'mirror' */, gear: f => ['you', f], path: f => ['skills', f], make: f => ['bag', { shelf: 'use', kind: f }], home: () => ['bag', { shelf: 'dear' }] }; // the names of before keep working
-const NEAR = { head: [0.66, 1.38], face: [0.66, 1.38], back: [1.0, 1.12], umbrella: [2.1, 1.14, 0.42] }; // how much of you is in the picture: height, middle, seen from how high
+const NEAR = { head: [0.66, 1.38], face: [0.66, 1.38], back: [1.0, 1.12], umbrella: [2.1, 1.14, 0.42], wings: [2.7, 1.2, 0.2] }; // how much of you is in the picture: height, middle, seen from how high
 
 export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t, faces, hooks }) {
   await styles;
@@ -48,7 +49,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     figure(o) { if ('stats' in o) now.stats = o.stats; now.slot = o.focus || ''; if (live) live.figure({ stats: now.stats, focus: o.focus || null, hold: !!o.hold, face: o.face, soon: o.soon }); },
     come(who) { const k = Promise.all((you?.pics || []).map(q => q.ready)); coming = who; const done = () => { if (coming === who) { coming = null; if (on) { now.spin = 420; live?.turn?.(60); draw(false); } } }; k.then(done, done); }, // somebody else has to come first: his name breathes until he stands there
   };
-  const PAGES = { you: createYou(ctx), bag: createBag(ctx), set: createSettings(ctx), skills: null };
+  const PAGES = { you: createYou(ctx), bag: createBag(ctx), set: createSettings(ctx), quest: createQuests(ctx), skills: null };
   // Your skills come in a file of their own. As long as it is not there you see which ones you have
   const plain = () => { return { html: () => `<h1>${esc(label('skills'))}</h1><p class="sky-empty">${esc(t('loading'))}</p>`, after() {}, tap: () => false, open() {}, leave() {}, changed() { ctx.figure({ stats: null }); } }; };
   const late = Promise.all([
@@ -68,7 +69,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     },
     twelve: () => dex.html(),
     map() {
-      const sky = hooks.sky(), here = hooks.area(); return `<div class="sky-mapbox"><div><canvas></canvas></div><div class="sky-areas"><p class="sky-sky"><span>${icon(sky.phase)}${esc(t('time.' + sky.phase))}</span><span>${icon(sky.weather)}${esc(t('weather.' + sky.weather))}</span></p>${C.areas.map(a => { const hid = a.key === 'moon' && !save.areas.includes('moon'), lv = hooks.bands?.().find(q => q.key === a.key); return `<button type="button" data-area="${a.key}" class="${a.key === here ? 'is-here' : ''}" ${hid ? 'disabled' : ''}><span>${esc(hid ? t('hidden') : t('area.' + a.key))}</span>${lv && !hid ? chip(lv.band, lv.level) : ''}${hid ? '' : icon(a.key === here ? 'person' : 'paw')}</button>`; }).join('')}</div></div>`;
+      const sky = hooks.sky(), here = hooks.area(); return `<div class="sky-mapbox"><div><canvas></canvas></div><div class="sky-areas"><p class="sky-sky"><span>${icon(sky.phase)}${esc(t('time.' + sky.phase))}</span><span>${icon(sky.weather)}${esc(t('weather.' + sky.weather))}</span></p>${C.areas.map(a => { const hid = a.key === 'moon' && !save.areas.includes('moon'), lv = hooks.bands?.().find(q => q.key === a.key); return `<button type="button" data-area="${a.key}" class="${a.key === here ? 'is-here' : ''}" ${hid ? 'disabled' : ''}><span>${esc(hid ? t('hidden') : t('area.' + a.key))}</span>${lv && !hid ? chip(lv.band, lv.level) : ''}${hid ? '' : icon(a.key === here ? 'person' : 'paw')}</button>`; }).join('')}${hasQuests(store, save) ? `<button type="button" class="sky-link" data-tab="quest">${esc(t.of(['Quests', '任务']))}</button>` : ''}</div></div>`;
     },
   };
   function draw(all = true) {
@@ -80,7 +81,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     if (in_ && !el.contains(document.activeElement)) { const l = [...el.querySelectorAll('button,input,select')], same = l.find(b => JSON.stringify({ ...b.dataset }) === key) || sheet.querySelector('.sky-bar.is-main,[aria-pressed=true],[aria-selected=true]') || sheet.querySelector('button'); same?.focus({ preventScroll: true }); } // who uses keys stays where he was
     if (all) sheet.querySelector('.sky-roll [aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
   }
-  function chart() { const e = sheet.querySelector('canvas'); if (!e) return; map ||= createMap(C); const s = S(), dots = hooks.wilds().filter(q => stateOf(s, q.species) && save.areas.includes(C.areaAt(q.x, q.z)?.key)).map(q => ({ x: q.x, z: q.z, color: FAMILIES[BY_ID[q.species].family].color })).concat(hooks.friends?.()?.dots || []); map.draw(e, { areas: save.areas, me, bands: hooks.bands?.().filter(q => q.key !== 'moon' || save.areas.includes('moon')), goal: hooks.goal?.(), dots, temples: s.temples, trials: s.trials }); }
+  function chart() { const e = sheet.querySelector('canvas'); if (!e) return; map ||= createMap(C); const s = S(), dots = hooks.wilds().filter(q => stateOf(s, q.species) && save.areas.includes(C.areaAt(q.x, q.z)?.key)).map(q => ({ x: q.x, z: q.z, color: FAMILIES[BY_ID[q.species].family].color })).concat(hooks.friends?.()?.dots || []); map.draw(e, { areas: save.areas, me, bands: hooks.bands?.().filter(q => q.key !== 'moon' || save.areas.includes('moon')), goal: hooks.goal?.(), quest: hooks.quest?.(), dots, temples: s.temples, trials: s.trials }); }
 
   // ------------------------------------------------------------ who stands on the left, under the sky
   const at = faces.at, floor = new THREE.Group(), now = { key: '', B: null, thing: null, h: 1, r: 0.5, turn: 0.35, spin: 0, up: 0, slot: '', tall: 1.62, mid: 0.78, high: 0.11, stats: null };
@@ -161,7 +162,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
       if (live?.on) { const r = stage.getBoundingClientRect(), e = around.querySelector('.you-col'), side = e ? e.offsetWidth + 6 : 0; rect.left = r.left + side; rect.width = r.width - 2 * side; rect.top = r.top; rect.height = r.height; const q = hooks.fight?.()?.settings; low.low = w.tier === 'low' || q?.particles === 'low'; low.reduced = !!q?.reduced; live.frame(dt, tm, rect, low); return; }
       w.look.follow(at.x, at.y, at.z); if (!drag) { now.turn += now.spin * dt; now.spin *= Math.exp(-dt * 4); }
       if (you) you.root.visible = you_(); // on the other pages somebody else stands here
-      if (you_() && you) { X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = now.turn; X.umbrella = now.slot === 'umbrella' ? 1 : 0; w.people.pose(you, still, at.x, at.y, at.z, now.turn, dt, tm, X); } else if (now.B) { now.B.place(at.x, at.y, at.z, now.turn); now.B.lookAt?.(cam.position.x, cam.position.y - 0.2, cam.position.z); } now.thing?.update(tm); if (now.thing) now.thing.group.rotation.y = now.turn;
+      if (you_() && you) { X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = now.turn; X.umbrella = now.slot === 'umbrella' || now.slot === 'wings' ? 1 : 0; w.people.pose(you, still, at.x, at.y, at.z, now.turn, dt, tm, X); } else if (now.B) { now.B.place(at.x, at.y, at.z, now.turn); now.B.lookAt?.(cam.position.x, cam.position.y - 0.2, cam.position.z); } now.thing?.update(tm); if (now.thing) now.thing.group.rotation.y = now.turn;
       if (now.B && !now.sized && beasts.ready(now.B.id)) { now.sized = ++now.tries > 40; beasts.update(0.02, tm, cam); const b = sizeOf(now.B.root, at.x, at.y, at.z); /* its bones may only stand a picture later */ if (b) { now.sized = true; now.h = b.hi; now.r = Math.max(b.r * 0.85, b.hi * 0.36); } }
       { const [h, m, u = 0.11] = see(), k = you_() ? 1 - Math.exp(-dt * 5) : 1; now.tall += (h - now.tall) * k; now.mid += (m - now.mid) * k; now.high += (u - now.high) * k; } aim(); cam.updateMatrixWorld(); beasts?.update(dt, tm, cam); w.look.render(dt);
     },

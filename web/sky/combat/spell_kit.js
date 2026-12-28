@@ -6,6 +6,7 @@
 // instead of fading. Set the colours with style(), then lay marks down: nothing is made anew, nothing is compiled in a fight.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { dye, dyeOf } from './own_colour.js';
+import { breather } from '../echo/crowd_pack.js';
 
 const { sin, cos, min, max, PI, sqrt, floor, ceil } = Math, TAU = PI * 2, V = () => new T.Vector3();
 export const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
@@ -16,23 +17,38 @@ const SHEET = 1024, GAP = 6, cells = new Map(); let sheet = null, users = 0;
 // cell('leaf', 64, 64, (g, w, h) => ...) while your file loads. g: a 2d canvas, already black, white brush. The TOP of a picture is
 // the end of a mark (the tip of a flame), the bottom is where it starts.
 export function cell(name, w, h, draw) { if (cells.has(name)) throw new Error('mark twice: ' + name); cells.set(name, { w, h, draw, u0: 0, v0: 0, u1: 1, v1: 1 }); }
+// Every mark gets its place, high ones first, each as low as it can lie: under a low one there is room for another. -> how high the sheet is. A mark is never left out: too many, and the sheet grows.
+export const cellsOf = () => [...cells.values()];
+export function arrange(list) {
+  const sky = new Int32Array(SHEET + 1); let top = 0; list.sort((a, b) => b.h - a.h || b.w - a.w);
+  for (const c of list) {
+    let bx = GAP, by = Infinity; for (let x = GAP; x + c.w + GAP <= SHEET; x++) { let y = 0; for (let i = x - GAP; i < x + c.w; i++) if (sky[i] > y) { y = sky[i]; if (y >= by) break; } if (y < by) { bx = x; by = y; } }
+    c.x = bx; c.y = by + GAP; sky.fill(c.y + c.h, bx - GAP, bx + c.w); top = max(top, c.y + c.h + GAP);
+  }
+  return top > SHEET ? Math.ceil(top / 256) * 256 : SHEET;
+}
+// Painting it takes a phone half a second or more, and it stood still for that right after every land it arrived in. So it is painted once, mark after mark with a breath in between
+// (prepare, before the fights of a land are made: main.js waits for it), and the painted dots stay for the next land. Whoever cannot wait gets it at once, as before.
+let painted = null, busy = null; const whole = () => painted?.n === cells.size;
+export const prepare = (breath = breather(10)) => typeof document === 'undefined' || whole() ? Promise.resolve() : (busy ||= (async () => { while (!whole()) for (const _ of paint()) await breath(); })().finally(() => { busy = null; }));
 function makeSheet() {
   if (typeof document === 'undefined') { const t = new T.DataTexture(new Uint8Array(1), 1, 1, T.RedFormat); t.needsUpdate = true; return t; } // the tests have no paper
-  const data = new Uint8Array(SHEET * SHEET), list = [...cells.values()].sort((a, b) => b.h - a.h); let x = GAP, y = GAP, row = 0;
+  if (!whole()) for (const _ of paint()); const t = new T.DataTexture(painted.data, SHEET, painted.HIGH, T.RedFormat);
+  t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+function* paint() { // a yield after every mark, and in the long ones
+  const list = [...cells.values()], HIGH = arrange(list), data = new Uint8Array(SHEET * HIGH);
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256; const g = canvas.getContext('2d', { willReadFrequently: true });
   for (const c of list) {
-    if (x + c.w + GAP > SHEET) { x = GAP; y += row + GAP; row = 0; }
-    if (y + c.h + GAP > SHEET) { console.error('the sheet of the spells is full'); break; }
+    const { x, y } = c;
     if (canvas.width < c.w || canvas.height < c.h) { canvas.width = max(canvas.width, c.w); canvas.height = max(canvas.height, c.h); }
     g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, canvas.width, canvas.height);
-    g.beginPath(); g.rect(0, 0, c.w, c.h); g.clip(); g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round'; c.draw(g, c.w, c.h); g.restore();
+    g.beginPath(); g.rect(0, 0, c.w, c.h); g.clip(); g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round'; const more = c.draw(g, c.w, c.h); if (more?.next) for (const _ of more) yield; /* a mark that takes long says itself where it can breathe: function* */ g.restore();
     const d = g.getImageData(0, 0, c.w, c.h).data;
     for (let j = 0; j < c.h; j++) for (let i = 0; i < c.w; i++) data[(y + c.h - 1 - j) * SHEET + x + i] = d[(j * c.w + i) * 4]; // v goes up
-    c.u0 = (x + .5) / SHEET; c.u1 = (x + c.w - .5) / SHEET; c.v0 = (y + .5) / SHEET; c.v1 = (y + c.h - .5) / SHEET;
-    x += c.w + GAP; row = max(row, c.h);
+    c.u0 = (x + .5) / SHEET; c.u1 = (x + c.w - .5) / SHEET; c.v0 = (y + .5) / HIGH; c.v1 = (y + c.h - .5) / HIGH; yield;
   }
-  const t = new T.DataTexture(data, SHEET, SHEET, T.RedFormat);
-  t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  painted = { data, HIGH, n: list.length };
 }
 
 // ---- marks everybody can use

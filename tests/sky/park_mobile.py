@@ -78,12 +78,12 @@ def check(page, url):
     touch('Start',(156,400),(670,400))
     touch('Move',(156,400),(690,400))
     assert page.evaluate('input.read().x===1 && input.look({}).lookX>0')
-    touch('End')
+    touch('Skip')
     page.evaluate("show('glow')")
     touch('Start',(110,400))
     touch('Move',(156,400))
     assert page.evaluate('!input.read().x && input.look({}).lookX>0')
-    touch('End')
+    touch('Skip')
     page.evaluate("show('')")
     page.locator('.dp [data-do=menu]').tap()
     page.keyboard.down('ArrowLeft')
@@ -106,7 +106,7 @@ def check(page, url):
     jump=center('.sky-tb-jump')
     # A short tap must be delivered once, a cancelled second tap never.
     touch('Start',jump)
-    touch('End')
+    touch('Skip')
     touch('Start',jump)
     touch('Cancel')
     assert page.evaluate('[input.read().jump,input.read().jump,input.read().jump]')==[True,False,False]
@@ -116,7 +116,7 @@ def check(page, url):
     page.keyboard.down('ArrowUp')
     assert page.evaluate('input.touch && input.read().jump && input.read().x>0')
     page.keyboard.up('ArrowUp')
-    touch('End')
+    touch('Skip')
     assert page.evaluate('!input.read().jump && !input.read().x')
     for w,h in [(320,568),(390,844),(568,320),(844,390)]:
         page.set_viewport_size(dict(width=w,height=h))

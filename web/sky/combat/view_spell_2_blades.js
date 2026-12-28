@@ -22,6 +22,7 @@ POSE[42] = (row, a, t, { smooth, mix }) => {
 };
 
 import { isBo, knives } from './view_own_bo.js';
+import { createCircle } from './view_long.js'; // LONG: what circles you is what you hold
 export function blades(kit) {
   const V = kit.V, a = V(), b = V(), c = V(), d = V(), e1 = V(), grip = V(), tip = V(), path = Array.from({ length: 25 }, V), cuts = [], hits = [], swords = new Map(), arrows = new Map(), pool = [], birds = [];
   const held = () => { if (kit.blade(grip, tip)) return true; kit.palm(grip, 'r'); tip.copy(grip); tip.y += .12; return false; };
@@ -51,8 +52,9 @@ export function blades(kit) {
     c.copy(at).addScaledVector(dir, -size * .3); d.copy(at).addScaledVector(dir, size * .05); kit.style(0x9a5a06, 0xffdc70, k, .08).beam('b_hilt', c, d, size * .36, size * .36);
   }
   let kitchen = null; // Bo's
+  let circle = null, own = false; // LONG: everybody else with something that is not a sword
   function dance(F, dt) {
-    kitchen?.start();
+    kitchen?.start(); own = !isBo(F) && F.stats?.family !== 'sword' && F.aids.some(q => q.kind === 'blade') && !!kit.weapon && (circle ??= createCircle(kit.scene)).start(kit.weapon, kit.ramp, kit.age);
     const T = kit.age, act = F.hero.action;
     if (act?.skill === 41) { const u = smooth(act.t / act.contact) * (1 - smooth((act.t - act.contact) / .3)); kit.palm(a, 'l'); a.y += .1; star(a, .4 * u, 0x7cc8f0, T, u); { const n = [1, 2, 3, 4][(act.rank || 1) - 1]; for (let j = 0; j < n; j++) { const q = j * TAU / n; kit.style(0xd89414, 0xfff4c0, u, .4).flat('b_star', kit.p.x + sin(q) * 1.6, kit.p.y, kit.p.z + cos(q) * 1.6, .5 * u, T); } } kit.light(0xa8e0ff, .5 * u, a); }
     for (const q of F.aids) {
@@ -68,7 +70,7 @@ export function blades(kit) {
       if (age < .4) { const r = 1 - age / .4; kit.style(0xf0b028, 0xfff4c0, r, .55).beam('streak', a.set(q.x, gy + .02, q.z), b.set(q.x, gy + 1.9 * up, q.z), .3, .05); kit.style(0xf0b028, 0xffffff, r, .5).flat('b_star', q.x, gy, q.z, .55); }
       a.copy(s.at).addScaledVector(s.dir, size * .95); s.tail.unshift(pool.pop() || V()); s.tail[0].copy(a); while (s.tail.length > 14) pool.push(s.tail.pop());
       if (s.hit < .34 && s.tail.length > 2) { const f = 1 - smooth((s.hit - .16) / .18); kit.style(0x3f8cc0, 0xf4fdff, .95 * f, .3, .3 * (1 - f)).ribbon('b_cut', s.tail, s.tail.length, u => .42 * sin(min(1, u * .92 + .08) * PI) ** .6, u => 1 - u * .8); }
-      kit.style(0x5cc0ec, 0xc8f0ff, .4 * k, .45).flat('glow', q.x, gy, q.z, .42); if (isBo(F)) { if (k > .6 || left >= .8) (kitchen ??= knives(kit.scene)).put(s.at, s.dir, size * 1.15 * up, kit.back); } else sword(s.at, s.dir, size, k, up, s.hit < .2 || g ? 1 : 0);
+      kit.style(0x5cc0ec, 0xc8f0ff, .4 * k, .45).flat('glow', q.x, gy, q.z, .42); if (isBo(F)) { if (k > .6 || left >= .8) (kitchen ??= knives(kit.scene)).put(s.at, s.dir, size * 1.15 * up, kit.back); } else if (own) { if (k > .6 || left >= .8) circle.put(s.at, s.dir, size * 1.3 * up, kit.back); } else sword(s.at, s.dir, size, k, up, s.hit < .2 || g ? 1 : 0);
       if (q.rank > 2 && !kit.low) { const n = q.rank - 2; for (let j = 0; j < n; j++) { const v = (T * .55 + j / n + q.slot * .3) % 1; a.copy(s.at).addScaledVector(s.dir, v * size); kit.style(0xe8a820, 0xfff2b8, sin(v * PI) * k, .4).board('b_star', a, .15, undefined, v * 3); } }
     }
     for (const [id, s] of swords) if (s.seen !== kit.age && kit.age - s.seen > .5) { for (const v of s.tail) pool.push(v); swords.delete(id); }
@@ -110,5 +112,5 @@ export function blades(kit) {
       if (ev.stage === 'land') { const e = kit.byId(ev.targets[0]); if (e) { hits.push({ id: kit.now, e, t: 0, life: .22, turn: -ev.yaw, size: .42, edge: 0x4aa0dc, star: .34 }); feathers(kit.chest(a, e), 3, 0x9fd0f0); } else feathers(a.set(ev.at.x, ev.at.y + 1, ev.at.z), 3, 0x9fd0f0); }
     }
   }
-  return { event, step(F, dt) { kit.as(41); dance(F, dt); kitchen?.done(); kit.as(42); flock(F, dt); kit.as(16); twins(F, dt); }, clear() { cuts.length = hits.length = birds.length = 0; swords.clear(); arrows.clear(); kitchen?.start(); kitchen?.done(); }, dispose() { kitchen?.dispose(); kitchen = null; } };
+  return { event, step(F, dt) { kit.as(41); dance(F, dt); kitchen?.done(); if (!own) circle?.clear(); circle?.done(); kit.as(42); flock(F, dt); kit.as(16); twins(F, dt); }, clear() { cuts.length = hits.length = birds.length = 0; swords.clear(); arrows.clear(); kitchen?.start(); kitchen?.done(); circle?.clear(); circle?.done(); }, dispose() { kitchen?.dispose(); circle?.dispose(); kitchen = circle = null; } };
 }
