@@ -97,7 +97,7 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
   const tailHold = x => { const a = ramp(-8, -23, x), b = ramp(-23, -37, x), c = ramp(-37, -48, x); return [[29, 1 - a], [30, a - b], [31, b - c], [32, c]]; };
   const shapes = new Map(); // the same animal is sewn only once
 
-  function make({ level = 'm', spec = BODY, veil = null, puffs = false, seed = 0, hairy = true, one = level === 'f' } = {}) {
+  function* making({ level = 'm', spec = BODY, veil = null, puffs = false, seed = 0, hairy = true, one = level === 'f' } = {}) {
     const group = new THREE.Group(), bones = Array.from({ length: BONES }, () => { const b = new THREE.Bone(); b.rotation.order = 'YZX'; return b; }), [root, chest, n0, n1, n2, head, jaw] = bones, lids = bones.slice(7, 11), ears = bones.slice(11, 13), J = JOINT, off = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; group.name = 'body';
     root.add(chest, n0); n0.add(n1); n1.add(n2); n2.add(head); head.add(jaw, ...lids, ...ears); const [nx, ny, nz, nk, lift] = spec.neck; n0.position.set(nx + J.n0[0] * nk, ny + J.n0[1] * nk, nz); n0.scale.setScalar(nk); n1.position.set(...off(J.n1, J.n0)); n2.position.set(...off(J.n2, J.n1)); head.position.set(...off(J.head, J.n2)); jaw.position.set(...off(J.hinge, J.head));
     const eyes = [1, -1].map(s => [J.eye[0], J.eye[1], J.eye[2] * s]); lids.forEach((l, i) => l.position.set(...off(eyes[i % 2], J.head))); ears.forEach((e, i) => e.position.set(...off([E3[0], E3[1], E3[2] * (i ? -1 : 1)], J.head)));
@@ -105,9 +105,10 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
     legs.forEach(l => l.b[0].rotation.set(0, l.yw, l.rl)); root.updateMatrixWorld(true); // the way it is sewn
     const key = level + one + hairy + JSON.stringify(spec); let G = shapes.get(key); if (!G) {
       const at = new THREE.Matrix4().multiplyMatrices(n0.matrixWorld, new THREE.Matrix4().makeTranslation(-J.n0[0], -J.n0[1], 0)), lv = n => geo(`sb_${n}_${level}`), H = sew(), L = one ? H : sew(), R = sew(), still = new THREE.Matrix4();
-      for (const s of [1, -1]) { H.add(lv('head'), at, s, headHold); if (level !== 'f') for (const [n, k] of [['lid_u', 0], ['lid_d', 2]]) { const g = lv(n), b = B0.lids + k + (s > 0 ? 0 : 1); H.add(g, bones[b].matrixWorld, s, () => [[b, 1]], () => [0, 0]); } if (level !== 'f') H.add(lv('strand'), at, s, headHold, (r, b) => [b * 2.2, 0.3]); if (level !== 'f' && hair && hairy) R.add(lv('hair'), at, s, headHold, (r, b) => [b * 2.6, r]); }
+      for (const s of [1, -1]) { H.add(lv('head'), at, s, headHold); yield; if (level !== 'f') for (const [n, k] of [['lid_u', 0], ['lid_d', 2]]) { const g = lv(n), b = B0.lids + k + (s > 0 ? 0 : 1); H.add(g, bones[b].matrixWorld, s, () => [[b, 1]], () => [0, 0]); } if (level !== 'f') H.add(lv('strand'), at, s, headHold, (r, b) => [b * 2.2, 0.3]); if (level !== 'f' && hair && hairy) R.add(lv('hair'), at, s, headHold, (r, b) => [b * 2.6, r]); }
       if (level !== 'f' && hair && hairy && spec.brush !== false) R.add(lv('brush'), tail[0].matrixWorld, 1, tailHold, (r, b) => [b * 1.6, r]);
-      legs.forEach((l, i) => L.add(lv('limb'), l.b[0].matrixWorld, l.s, limbHold(i), null, WAYS[+l.back].at)); L.add(lv('tail'), tail[0].matrixWorld, 1, tailHold); if (spec.trunk) for (const s of [1, -1]) L.add(lv('trunk'), still, s, () => [[1, 1]]);
+      for (const [i, l] of legs.entries()) { yield; L.add(lv('limb'), l.b[0].matrixWorld, l.s, limbHold(i), null, WAYS[+l.back].at); } L.add(lv('tail'), tail[0].matrixWorld, 1, tailHold); if (spec.trunk) for (const s of [1, -1]) L.add(lv('trunk'), still, s, () => [[1, 1]]);
+      yield;
       shapes.set(key, G = { head: H.done(), limbs: one ? null : L.done(), hair: level !== 'f' && hair && hairy ? R.done() : null, users: 0 });
     G.head.userData.spots = level === 'f'; /* one spot of the sheet for each triangle: its corners may not be joined (cells.js) */ } G.users++;
     const skel = new THREE.Skeleton(bones), sewn = new THREE.Matrix4().multiplyMatrices(n0.matrixWorld, new THREE.Matrix4().makeTranslation(-J.n0[0], -J.n0[1], 0)), sk = (g, m, name) => { const o = new THREE.SkinnedMesh(g, dress(m, veil, sewn)); o.name = name; o.bind(skel, one4); o.frustumCulled = false; group.add(o); return o; }, one4 = new THREE.Matrix4(); group.add(root);
@@ -155,5 +156,9 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
       dispose() { if (gone) return; gone = true; if (!--G.users) { G.head.dispose(); G.limbs?.dispose(); G.hair?.dispose(); shapes.delete(key); } eye?.dispose(); W?.dispose(); skel.dispose(); group.removeFromParent(); const i = all.indexOf(api); if (i >= 0) all.splice(i, 1); } };
     pose(0, 0); jaw.rotation.z = J.open * 0.88; if (W) for (let i = 0; i < 80; i++) api.update(0.1, i * 0.1, null); all.push(api); return api;
   }
-  return { make, skin, hair, level: rich ? 'h' : 'm', wind(t, power = 1) { gust.value.set(t * 0.55, power, 0); }, dispose() { for (const b of [...all]) b.dispose(); lion.dispose(); bump?.dispose(); mane?.dispose(); eyeGeo.dispose(); quad.dispose(); for (const m of mats) m.dispose(); for (const m of hazed.values()) m.dispose(); } };
+  function make(o) { const g = making(o); let r; do r = g.next(); while (!r.done); return r.value; }
+  // sewn beforehand, a piece at a time with some pictures in between: whoever asks for this one afterwards has it at once. Asked for sooner: then that one sews it, and this stops
+  const held = []; let over = false;
+  function warm(o, later = f => setTimeout(f, 50)) { const n = shapes.size, g = making(o); const go = () => { if (over || shapes.size !== n) return; const r = g.next(); if (!r.done) return later(go); const [k, G] = [...shapes].pop(); G.users++; held.push([k, G]); r.value.dispose(); }; later(go); }
+  return { make, warm, skin, hair, level: rich ? 'h' : 'm', wind(t, power = 1) { gust.value.set(t * 0.55, power, 0); }, dispose() { over = true; for (const b of [...all]) b.dispose(); for (const [k, G] of held) if (!--G.users) { G.head.dispose(); G.limbs?.dispose(); G.hair?.dispose(); shapes.delete(k); } lion.dispose(); bump?.dispose(); mane?.dispose(); eyeGeo.dispose(); quad.dispose(); for (const m of mats) m.dispose(); for (const m of hazed.values()) m.dispose(); } };
 }
