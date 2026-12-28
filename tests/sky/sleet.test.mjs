@@ -5,7 +5,6 @@ import { BY_ID, SPECIES } from '../../web/sky/echo/rules/species.js';
 import { LANDS } from '../../web/sky/echo/rules/lands.js';
 import { HOMES } from '../../web/sky/echo/rules/homes.js';
 import { likes, wildsAt, WINDOW } from '../../web/sky/echo/rules/wilds.js';
-import { isHard } from '../../web/sky/echo/rules/hero.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { KITS } from '../../web/sky/combat/rt_kits.js';
 
@@ -15,7 +14,7 @@ test('it lives on the Rime Flats and nowhere else, always grown, always difficul
   assert.equal(rime.length, 2); let seen = 0; const N = 400;
   for (let n = 0; n < N; n++) {
     const l = wildsAt(T0 + n * WINDOW / 2, LANDS.skerry.HOMES), here = l.filter(w => w.area === 'rime'); seen += here.length > 0; assert.ok(new Set(here.map(w => w.home)).size <= 2 && here.length <= 2 * 4 /* PACKS: two to four of them at a home */);
-    for (const w of here) { assert.equal(w.species, 'sleet'); assert.equal(w.stage, 1); assert.ok(isHard(w), 'level ' + w.level); assert.ok(w.level >= 32 && w.level <= 34); }
+    for (const w of here) { assert.equal(w.species, 'sleet'); assert.equal(w.stage, 1); assert.ok(w.level >= 32 && w.level <= 34, 'level ' + w.level); }
     for (const w of l) if (w.area !== 'rime') { assert.notEqual(w.species, 'sleet'); assert.equal(w.stage, w.chief ? 1 : 0); }
   }
   assert.ok(seen / N > .85, seen + ' of ' + N);

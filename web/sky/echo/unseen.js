@@ -58,14 +58,14 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
   const B = new THREE.Vector3(); function alive(o, g, m, mine) { // how coarse somebody may be, in metres of the model. Finer than a thing: you look at faces
     if (!ask() && !g.userData.lite || Object.hasOwn(o, 'onBeforeRender') || !g.attributes.position?.array?.length) return 0; if (!g.boundingSphere) g.computeBoundingSphere(); const k = o.matrixWorld.getMaxScaleOnAxis() || 1; if (!mine) return .03 / k; B.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const d = B.distanceTo(eye) - 1;
     if (!g.userData.lite && ask() && todo.length < 40 && !m.isShaderMaterial && fit(g) && !todo.includes(g)) { sizes.set(g, k); todo.push(g); if (m.map) painted.add(g); if (m.alphaTest) bare.add(g); } return d > 2.5 ? d / zoom * size * .45 / k : 0; }
-  let seer = null; const sliced = (g, o, m) => S && g.userData.lite?.cuts && (g.userData.sections || g.drawRange.start === 0 && g.drawRange.count === g.userData.lite.full) && o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh && o.frustumCulled && !m.wireframe && !g.isInstancedBufferGeometry;
+  let seer = null; const mine = () => { if (live && S?.room && seer !== cam) S.view(seer = cam); }; /* the lamp looked last, for the shadows: then there were no walls for who draws first after it */ const sliced = (g, o, m) => S && g.userData.lite?.cuts && (g.userData.sections || g.drawRange.start === 0 && g.drawRange.count === g.userData.lite.full) && o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh && o.frustumCulled && !m.wireframe && !g.isInstancedBufferGeometry;
   function put(self, c, scene, g, m, o, group, s, room, parts = false) { // in the simplest form that looks the same from here
     if (sliced(g, o, m)) { if (seer !== c || c !== cam) S.view(seer = c); return S.draw(o, g, s ? (g.attributes.aL || HOUSE.test(o.name) ? rooms() * 1.7 : size) / zoom /* the restaurant: small things close together, most of it behind a window or a hedge. Within six metres all of it stays whole (lighter.js: NEAR) */ : 0, s ? 0 : room, () => draw.call(self, c, scene, g, m, o, group), parts); } // of something wide only what is in view, and each part as fine as it is near
     const f = g.userData.lite && room > 0 ? pick(g, room) : null; if (!f) return draw.call(self, c, scene, g, m, o, group);
     const r = g.drawRange, a = r.start, b = r.count; r.start = f.start; r.count = f.count; try { draw.call(self, c, scene, g, m, o, group); } finally { r.start = a; r.count = b; }
   }
   renderer.renderBufferDirect = function (c, scene, g, m, o, group) {
-    if (!group) ours(g);
+    if (!group) ours(g); if (c === cam) mine();
     if (!group) keep(g); if (live && !group && S?.room && c === cam && o.isSkinnedMesh && !(c.layers.mask & NONE) && behind(o, g)) { left++; return; }
     if (live && g.drawRange.count === 0 && !group) { if (blank.has(o)) return; blank.add(o); } // nothing in it now (rain on a dry day): once, so its paint is ready, and then not until there is something
     if (!live || group || c.layers.mask & NONE) return draw.call(this, c, scene, g, m, o, group);
@@ -93,7 +93,7 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
     whole: false, // to compare: in a film too, who stands outside the picture is drawn (tests/sky/tools/film-weight.cjs)
     hurry() { while (job || todo.length || ripe.length) work(); }, // all that waits, now: for the measuring scripts
     set room(r) { if (S) S.room = r; }, // { box, holes }: the walls round you, see lighter.js. Or a list of rooms
-    walls(c) { return !this.off && !!S?.room && S.look(c); }, ball: (x, y, z, r) => S.walled(V.set(x, y, z), r), box: b => S.boxed(b), // for who chooses before the picture what is in it (world.js: cull): is there a room round this lens, and then: is a ball, a box (six numbers) wholly behind its walls
+    walls(c) { return !this.off && !!S?.room && S.look(c); }, ball: (x, y, z, r) => { mine(); return S.walled(V.set(x, y, z), r); }, box: b => S.boxed(b), // for who chooses before the picture what is in it (world.js: cull): is there a room round this lens, and then: is a ball, a box (six numbers) wholly behind its walls
     walled: (at, r, h) => !!S?.room && S.walled(at, r, h), // a ball (h: or something upright, half so high) wholly behind those walls, as the lens stood in the last picture: for who keeps a list of his own (the guests, the kitchen)
     get left() { return left; }, get waiting() { return todo.length + ripe.length + away + (job ? 1 : 0); },
     begin(camera, height = 390, calm = false, movie = false) {

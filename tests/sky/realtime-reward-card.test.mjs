@@ -20,7 +20,7 @@ const text = html => html.replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, ' 
 
 test('a real double from the rules: "you had this already", the exact dust, no "new" and nothing to put on', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const h = hero({ bag: Object.keys(ITEMS), found: Object.keys(ITEMS) }), was = h.dust, a = { won: true, hunt: 'q1', ...reward(h, { level: 4, casts: [], reactions: [] }, () => .4), hero: h };
+  const h = hero({ bag: Object.keys(ITEMS), found: Object.keys(ITEMS) }), was = (h.bosses.nian = 1, h.dust), a = { won: true, hunt: 'q1', ...reward(h, { boss: 'nian', level: 4, casts: [], reactions: [] }, () => .4), hero: h };
   const r = readReward(a, 1), { card, el } = stage({ h }); card.show(r);
   const double = r.gained.find(g => g.dust), s = text(el.html);
   assert.ok(double); assert.equal(h.dust - was, r.dust); assert.match(s, /You had it already/); assert.match(s, new RegExp(`Became ${double.dust} dust`)); assert.doesNotMatch(s, /New ·|Put on/); assert.doesNotMatch(el.html, /data-wear/);

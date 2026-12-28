@@ -14,7 +14,7 @@ import { createEruption } from './eruption.js';
 const { sin, cos, PI, hypot, abs, min, max } = Math, WAIT = 0.55;
 
 export function listOf(D) { // everything to draw, in the words of the pieces: y is the top of what you stand on, the foot of the rest
-  const L = [], LOOK = { pier: 'kp_slab', step: 'kp_slab', slab: 'kp_slab', yard: 'kp_slab', court: 'kp_slab', throne: 'kp_slab', walk: 'kp_way', sink: 'kp_sink', glide: 'kp_round', ledge: 'kp_round', stair: 'kp_round', hall: 'kp_round', grate: 'kp_grate', tile: 'kp_tile', log: 'kp_log', belt: 'kp_belt', dial: 'kp_dial', crust: 'kp_crust', coal: 'kp_coal', coalr: 'kp_coalr', arm: 'kp_arm', bar: 'kp_bar', swing: 'kp_bar', hub: 'kp_hub', landing: 'kp_landing', rotor: 'kp_rotor', post: 'kp_post' };
+  const L = [], LOOK = { pier: 'kp_slab', step: 'kp_slab', slab: 'kp_slab', yard: 'kp_slab', court: 'kp_slab', throne: 'kp_slab', walk: 'kp_way', sink: 'kp_sink', glide: 'kp_round', ledge: 'kp_round', stair: 'kp_round', rock: 'kp_round', hall: 'kp_round', grate: 'kp_grate', tile: 'kp_tile', log: 'kp_log', belt: 'kp_belt', dial: 'kp_dial', crust: 'kp_crust', coal: 'kp_coal', coalr: 'kp_coalr', arm: 'kp_arm', bar: 'kp_bar', swing: 'kp_bar', hub: 'kp_hub', landing: 'kp_landing', rotor: 'kp_rotor', post: 'kp_post' };
   for (const { what, s } of D.parts) L.push({ look: LOOK[what], what, x: s.x, y: s.y, z: s.z, hx: s.hx, hz: s.hz, r: s.r, h: s.h, yaw: 0, ...(what === 'belt' ? { yaw: -PI / 2, hx: s.hz, hz: s.hx, v: abs(s.conv[0]) } : what === 'log' ? { r: s.hz, s: Object.assign(s, { roll: t => t * .87 % (PI * 2) }) } : s.move || s.blink || s.crumble || s.swivel || s.spin ? { s } : {}) });
   for (const q of L) if (q.what === 'walk') q.free = (x, y, z) => y > .02 && D.parts.some(({ s }) => s.x !== q.x || s.z !== q.z ? s.hx === undefined ? hypot(q.x + x - s.x, q.z + z - s.z) < s.r + .1 : abs(q.x + x - s.x) < s.hx + .1 && abs(q.z + z - s.z) < s.hz + .1 : false); // where a bridge meets the next floor it has no posts and no chain
   const put = (look, x, y, z, o = {}) => L.push({ look, x, y, z, yaw: 0, ...o }), { KEEP, COURTS, YARDS, gate, lift, throne, LAVA } = D;
@@ -30,6 +30,7 @@ export function listOf(D) { // everything to draw, in the words of the pieces: y
   for (const y of YARDS) { const { door, perch } = wayOf(y), far = y.half + 1.25; for (const [look, q, d] of [['kp_den', door, far], ['kp_perch', perch, y.half + 4.6]]) if (q) { const s = { x: y.x + q[0] * d, y: y.y, z: y.z + q[1] * d, yaw: Math.atan2(-q[0], -q[1]), show: 1 }; put(look, s.x, s.y, s.z, { yaw: s.yaw, deep: 33, s }); } } // where they come from (rules/keep_groups.js)
   const g = COURTS[2]; for (const a of [-1, 1]) for (const b of [-1, 1]) put('kp_chain', g.x + a * 12, g.y, g.z + b * 12, { to: [g.x + a * 5, g.y + 26, g.z + b * 5] });
   const S = 21; for (let i = 0; i < 34; i++) { const a = i * 2.39996, k = (i * 37 % S) / S, x = D.LAKE.x + cos(a) * D.LAKE.hx * (.93 + .12 * k), z = D.LAKE.z + sin(a) * D.LAKE.hz * (.93 + .12 * k); if (x < -76 && !YARDS.some(q => hypot(q.x - x, q.z - z) < q.half + 8)) put('kp_spike', x, LAVA - .5, z, { r: 3 + 4 * k, h: 7 + 15 * (1 - k) }); }
+  for (const v of D.vents) put('kp_lift', v.x, v.y0 - .1, v.z, { r: v.x1 - v.x, h: v.y1 - v.y0 + 1, vent: true });
   for (const r of D.rings) put('kp_ring', r.x, r.y, r.z, { r: 1.2, ring: r });
   return L;
 }
@@ -42,7 +43,7 @@ export async function createWay(X) {
   const lives = id => C.guards.some(g => g.id === id), open = n => !n || (lives(ids[n - 1]) ? store?.state?.giants?.[ids[n - 1]]?.n > 0 : told('b' + n));
   const play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.(n, o));
   const all = listOf(D), rings = all.filter(q => q.look === 'kp_ring'), K = createKeep({ w, art, falls: art ? spouts(D) : [], edge: 13, rivers: art ? [RIVER] : [], crater: VOLCANO, springs: art ? [SPRING] : [], list: all.filter(q => q.look !== 'kp_ring' && !(art && q.look === 'kp_spike')).concat(art ? [...extras(D), ...lane(D)] : []), lava: [{ x: D.LAKE.x, y: D.LAVA, z: D.LAKE.z, hx: D.LAKE.hx, hz: D.LAKE.hz }] });
-  const far = me.x > -44; let rise = far ? 0 : 1, still = 0, from = null, inside = null, close = null, gate = far ? 0 : 1, hot = false; K.root.position.y = far ? -26 : 0; if (!far) { K.build(); K.gate(1); } /* you are there already: the bars are up, or they would stay down behind you */ // it comes up out of the haze while you walk to it
+  const far = me.x > -44; let rise = far ? 0 : 1, still = 0, from = null, inside = null, close = null, gate = far ? 0 : 1; K.root.position.y = far ? -26 : 0; if (!far) { K.build(); K.gate(1); } /* you are there already: the bars are up, or they would stay down behind you */ // it comes up out of the haze while you walk to it
 
   // ---- the rings: one shape for all of them
   const geo = new THREE.TorusGeometry(1.15, .1, 5, 24).rotateX(PI / 2), mat = w.look.toon({ kind: 'plain', color: '#FF9A3C', glow: .95 }), fire = new THREE.InstancedMesh(geo, mat, rings.length * 3), m4 = new THREE.Matrix4(); fire.frustumCulled = false; fire.name = 'dc_rings'; K.root.add(fire);
@@ -67,7 +68,8 @@ export async function createWay(X) {
   const beside = all.filter(q => /^kp_(den|perch)$/.test(q.look)); // they stand close to a yard: between the lens and you they step aside
   const aside = dt => { const c = w.camera?.position; if (!c) return; for (const { look, s } of beside) { const hide = between(c, me, s, look === 'kp_den' ? 3.4 : 1.6, look === 'kp_den' ? 7.4 : 9.4) /* higher than it is: its roof would still fill the lower half */ || look === 'kp_perch' && between(c, me, { x: s.x + sin(s.yaw) * 3.4, y: s.y + 5.4, z: s.z + cos(s.yaw) * 3.4 }, 1.5, 3); s.show = hide ? max(0, s.show - dt * 7) : min(1, s.show + dt * 4); } };
   const dens = createDens({ w, K, list: all.filter(q => q.look === 'kp_den') });
-  let told_ = false; function lava() { const q = p.breeze; if (q?.bow && q.lava && !hot) { play('steam'); w.fx.burst?.('stars', q.x0, D.LAVA + .4, q.z0); w.fx.burst?.('steam', q.x0, D.LAVA + .4, q.z0); X.input?.tick?.(30); if (!told_ && !told('lava')) { tell('lava'); ui.say(t('dc.lava'), { icon: 'lantern', ms: 3000 }); } told_ = true; } hot = !!(q?.bow && q.lava); }
+  let hops = 0, told_ = false; function lava() { // every hop on the lava: a burst under your feet, embers, a hiss and a tick in the hand
+    const n = p.hops || 0; if (n > hops) { for (const k of ['stars', 'steam']) w.fx.burst?.(k, p.x, D.LAVA + .4, p.z); play('steam', { vol: n > 1 ? .45 : .8 }); X.input?.tick?.(n > 1 ? 12 : 25); if (!told_ && !told('lava')) { tell('lava'); ui.say(t('dc.lava'), { icon: 'lantern', ms: 3400 }); } told_ = true; } hops = n; }
 
   return {
     near: null, K, rings, open,

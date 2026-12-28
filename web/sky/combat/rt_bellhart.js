@@ -10,6 +10,7 @@
 //   events: bell { side, time } · regrow { side } · knee { time } · toll { side, shape } (a ring is on its way)
 import { Math } from './rt_exact.js';
 import { DT, disc, dist, emit, turn, yawTo } from './rt_space.js';
+import { bared } from './rt_flinch.js'; // FLINCH
 import { hurt } from './rt_hits.js';
 import { shown } from './rt_autumn.js'; // AUTUMN
 import { sweep } from './rt_peril.js';
@@ -59,7 +60,7 @@ export function onNeck(F, e, amount, secondary) {
   const way = turn(yawTo(e, F.player) - e.yaw); if (!(e.weak > 0) && Math.abs(way) > FRONT) return false;
   e.neck = (e.neck || 0) + amount; if (e.neck < e.max * LOOSE) return false;
   e.neck = 0; const own = way >= 0 ? 'l' : 'r', side = silent(e, own) ? own === 'l' ? 'r' : 'l' : own; // it looks along +z: its left is at the +x side
-  (e.mute ||= { l: 0, r: 0 })[side] = SILENT; e.knee = KNEE; e.stun = Math.max(e.stun, KNEE); hush(F, e, side);
+  (e.mute ||= { l: 0, r: 0 })[side] = SILENT; e.knee = KNEE; bared(e, KNEE); /* FLINCH */ hush(F, e, side);
   emit(F, 'bell', e, { side, time: SILENT }); emit(F, 'knee', e, { time: KNEE });
   return true;
 }

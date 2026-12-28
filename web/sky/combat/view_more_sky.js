@@ -16,7 +16,7 @@ export default { ids: [56], make(kit) {
   const { V, style } = kit, a = V(), b = V(), c = V(), line = Array.from({ length: 15 }, V); let bursts = []; const quakes = createQuakes(kit), lit = new Map(), free = all => { for (const [B, e] of lit) if (all || !e.aloft || e.aloft.brief || !(e.hp > 0)) { if (!B.dark) { B.white = 0; B.ink?.(); } lit.delete(B); } };
   const ring = (x, y, z, r, edge, core, life) => { bursts.push({ x, y, z, r, edge, core, life, t: 0 }); if (bursts.length > 8) bursts.shift(); };
   function wrap(e, dt) { // one that hangs
-    const q = e.aloft, h = kit.tall(e), r = kit.broad(e) * 1.15 + .12, g = kit.ground(e.x, e.z, e.y), foot = e.y + (e.lift || 0), up = q.up ? smooth(q.t / q.up) : 1, end = q.up + q.stay + (q.longer || 0) - q.t, k = up * clamp(end / .3), age = kit.age, warn = end < .8 ? .7 + .3 * sin(age * 26) : 1; // it flickers before it lets go
+    const q = e.aloft, h = kit.tall(e), r = kit.broad(e) * 1.15 + .12, g = kit.ground(e.x, e.z, e.y), foot = e.y + (e.lift || 0), up = q.up ? smooth(q.t / q.up) : 1, end = q.up + q.stay + (q.longer || 0) - q.t, k = up * clamp(end / .3), age = kit.age, warn = end < .3 ? .7 + .3 * sin(age * 26) : 1; // it flickers before it lets go
     const glow = (q.t < .3 ? .5 : .18 + .03 * sin(age * 4)) * k * warn, B = kit.beast(e); kit.tint(e, DEEP, glow); if (B?.body && !B.dark) { B.white = glow; lit.set(B, e); } // held by the body itself: one that moves only every second picture would flicker
     a.set(e.x, g + .03, e.z); b.set(e.x, foot + h * .35, e.z); style(EDGE, CORE, .3 * k * warn, .35).beam('glow', a, b, r * 1.9, r * 2.3); // the mist
     style(EDGE, CORE, .55 * k, .4).flat('glow', e.x, g, e.z, r * 1.5);
