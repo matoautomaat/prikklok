@@ -36,5 +36,5 @@ export function createWhirl(scene) {
     w.heart.value.set(last.x, last.y + 1, last.z); D.own.set(o.ramp || null); D.mesh.visible = true;
   }
   return { begin, step, hit(n) { if (on) { on.snap = 1; on.hits = n; } }, off() { if (on && on.n < LOW + 4 && !on.off) on.off = .001; }, clear: hide, dispose() { D.dispose(); on = null; },
-    get on() { return !!on; }, get n() { return on ? on.n : null; }, get head() { return way[0]; }, get way() { return way; }, get mesh() { return D.mesh; }, get low() { return !!on && on.n > LOW - 14 && on.n < LOW + 8; }, get gone() { return D.u.gone.value; }, get rank() { return on?.rank || 0; } };
+    get on() { return !!on; }, get n() { return on ? on.n : null; }, get head() { return way[0]; }, get way() { return way; }, get mesh() { return D.mesh; }, get low() { return !!on && on.n > LOW - 14 && on.n < LOW + 8; }, get gone() { return D.u.gone.value; }, get rank() { return on?.rank || 0; }, get size() { return D.u.thick.value * 1.3; } };
 }

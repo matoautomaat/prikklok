@@ -86,22 +86,24 @@ const fragmentShader = `
 uniform float k, gone, snap, time, clear_; uniform vec3 heart; varying vec3 vC, vN, vP; varying vec2 vU; varying vec2 vF;
 float h(vec3 p){ return fract(sin(dot(floor(p), vec3(12.99, 78.23, 37.72))) * 43758.5); }
 void main(){
-  vec3 v = cameraPosition - vP; float far = length(v); v /= far; vec3 n = normalize(vN); if (dot(n, v) < 0.) n = -n; float face = dot(n, v), rim = pow(1. - face, 2.2), top = .5 + .5 * n.y; vec3 c = vC;
+  // a spirit, not an animal: no daylight on it. Dark clear jade inside, light along every edge, its scales drawn in light, and light that runs from head to tail
+  vec3 v = cameraPosition - vP; float far = length(v); v /= far; vec3 n = normalize(vN); float face = abs(dot(n, v)), rim = pow(1. - face, 1.7), lit = 0., belly = 0.;
   if (vU.x >= 0.) { // the long body: rows of scales over the back, plates under the belly
-    float belly = smoothstep(.66, .74, vU.y); vec2 q = vec2(vU.x * 118., vU.y * 7.); q.x += .5 * mod(floor(q.y), 2.); q = fract(q) - vec2(.62, .5); float scale = smoothstep(.62, .2, length(q * vec2(1., .9)));
-    c = mix(vec3(.005, .125, .050), vec3(.022, .40, .135), smoothstep(.05, .6, vU.y)); c = mix(c * .34, c * 1.25, scale) + vec3(.10, .26, .05) * smoothstep(.16, .0, abs(length(q * vec2(1., .9)) - .34)) * .5;
-    float plate = smoothstep(.0, .22, abs(fract(vU.x * 88.) - .5)); c = mix(c, vec3(.74, .80, .30) * mix(.45, 1., plate), belly);
-  }
-  float shine = step(1.5, vF.x), light = .30 + .82 * top + .24 * face; vec3 col = c * light + rim * vec3(.10, .46, .14) + pow(max(0., dot(reflect(-v, n), normalize(vec3(.35, .85, .3)))), 14.) * vec3(.32, .5, .28);
-  float run = pow(.5 + .5 * sin(vF.y * 26. + time * 17.), 6.); col += (run * .10 + snap * .22) * vec3(.35, 1., .45); col = mix(col, vC * 1.25, shine);
+    belly = smoothstep(.66, .74, vU.y); vec2 q = vec2(vU.x * 118., vU.y * 7.); q.x += .5 * mod(floor(q.y), 2.); q = fract(q) - vec2(.62, .5);
+    lit = mix(smoothstep(.15, .0, abs(length(q * vec2(1., .9)) - .36)) * .8, smoothstep(.2, .0, abs(fract(vU.x * 88.) - .5)) * .55, belly);
+  } else lit = .55 * smoothstep(.12, .75, dot(vC, vec3(.3, .5, .2))); // horns, teeth, the tips of its mane
+  float shine = step(1.5, vF.x), run = pow(.5 + .5 * sin(vF.y * 26. + time * 17.), 6.);
+  vec3 deep = vec3(.0, .17, .055), jade = vec3(.01, .66, .17), foam = vec3(.50, 1., .42); foam = mix(foam, vec3(.86, 1., .34), belly * .7);
+  vec3 col = mix(deep, jade, clamp(.12 + rim * 1.3 + run * .5 + snap * .3, 0., 1.)); col = mix(col, foam, clamp(rim * rim * .75 + lit * .5 + run * .2 + snap * .15, 0., 1.)); col = mix(col, vec3(1., 1., .72), shine);
+  float ghost = max(shine, clamp(mix(.70, .56, step(0., vU.x)) + .36 * rim + .30 * lit + .16 * run, 0., 1.)) * mix(1., smoothstep(1.02, .70, vF.y), .75);
   // what passes before you is glass: near the line from the lens to your breast
-  vec3 l = heart - cameraPosition; float d = length(l); l /= d; float on = dot(vP - cameraPosition, l), off = length(vP - cameraPosition - l * on); float a = mix(1., mix(clear_, 1., smoothstep(.45, 1.25, off)), smoothstep(d - .15, d - .7, on)) * min(1., vF.x) * k;
+  vec3 l = heart - cameraPosition; float d = length(l); l /= d; float on = dot(vP - cameraPosition, l), off = length(vP - cameraPosition - l * on); float a = mix(1., mix(clear_, 1., smoothstep(.45, 1.25, off)), smoothstep(d - .15, d - .7, on)) * min(1., vF.x) * k * ghost;
   a *= smoothstep(.5, 1.6, far); // and never a wall before the lens
   float g = gone * 1.25; if (g > 0.) a *= smoothstep(g - .25, g, .75 * h(vP * 9.) + .25 * h(vP * 23.) + .25 * (1. - vF.y) * (1. - gone));
   if (a < .03) discard;
   gl_FragColor = vec4(min(col, 1.), 1.);
   #include <colorspace_fragment>
-  gl_FragColor = vec4(gl_FragColor.rgb * a, a * (1. - .25 * gone));
+  gl_FragColor = vec4(gl_FragColor.rgb * a, a * (.88 - .25 * gone)); // a little less than it covers: so it glows, and what is behind shines through
 }`;
 export function createJade(scene) {
   const P = Array.from({ length: N }, () => new T.Vector4()), U = Array.from({ length: N }, () => new T.Vector3(0, 1, 0)), u = { P: { value: P }, U: { value: U }, heart: { value: new T.Vector3() }, clear_: { value: .3 } }; for (const n of ['thick', 'jaw', 'time', 'k', 'gone', 'snap']) u[n] = { value: 0 };

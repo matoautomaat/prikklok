@@ -29,6 +29,9 @@ export function createJadePicture(kit) {
       way.x = kit.p.x; way.y = kit.p.y; way.z = kit.p.z; way.ramp = kit.ramp; way.narrow = kit.camera.aspect < 1; J.step(dt, mine ? t : null, way); if (!J.on) return false;
       // air that is torn along behind it: two thin lines beside its body
       const l = J.way, k = 1 - J.gone; if (!kit.reduced) for (let j = 0; j < 2; j++) { for (let i = 0; i < 12; i++) line[i].copy(l[min(l.length - 1, 2 + i * 2 + j * 7)]).add(a.set(0, j ? -.34 : .42, 0)); kit.style(JADE, PALE, .55 * k, .45).ribbon('line', line, 12, u => .11 * (1 - u), u => sin(PI * min(1, u * 1.6 + .1)) * (1 - u)); }
+      // a spirit's head: eyes that glow, and light streaming off its mane, as with the dragon of 48
+      { const h = l[0], n = l[min(3, l.length - 1)], s = J.size, e = d.subVectors(h, n).normalize(), q = b.set(e.z, 0, -e.x).normalize(); kit.style(JADE, PALE, .28 * k, .5).board('glow', a.copy(h).addScaledVector(e, s * 1.2), 7 * s);
+        for (let i = 0, m = kit.low ? 4 : 7; i < m; i++) { const z = i / (m - 1) * 2 - 1, w = .5 + .5 * sin(kit.age * 11 + i * 2.1); hand.copy(h).addScaledVector(q, z * s * 1.1); hand.y += s * (1.5 - z * z); c.copy(hand).addScaledVector(e, -s * (5 + w * 1.6)).addScaledVector(q, z * s * 1.7); c.y += s * (1.1 + w); kit.style(DEEP, 0xb8ffa8, .75 * k, .5).beam('streak', hand, c, 1.5 * s, .1 * s); } }
       if (J.n > 88 && noise(kit.age * 61) > .25) { const p = l[(noise(kit.age * 17) * l.length) | 0]; kit.fly({ cell: 'grass', at: p, v: b.set(noise(kit.age * 3) - .5, 1.6, noise(kit.age * 5) - .5), life: .6, size: .2, to: .05, edge: DEEP, core: GOLD, add: .1, spin: 7, g: -.5 }); }
       return true;
     },
