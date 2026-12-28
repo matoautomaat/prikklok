@@ -1,6 +1,6 @@
 // SHELL DASH: how it looks. A sand road round a small green island, a rim of red and cream stones, the sea round it. The carts are the turtles that were here before.
 import { OUT, IN, STRIPS, spot, B } from './rules/race.js';
-import { cart } from '../games/road.js';
+import { cart } from './cart.js';
 export const packs = [], tune = 'race', demo = 5;
 export function create(St, env) {
   const { THREE } = env, h = St.heap(), N = 56, el = (r, k, y) => { const a = k / N * Math.PI * 2; return [Math.cos(a) * r[0], y, Math.sin(a) * r[1]]; }, grow = (r, v) => [r[0] + v, r[1] + v];
@@ -10,7 +10,7 @@ export function create(St, env) {
   for (let k = -4; k < 4; k++) for (const j of [0, 1]) h.box(0.35 + j * 0.42, 0.012, B + (k + 0.5) * 0.5, 0.42, 0.02, 0.5, (k + j) % 2 ? '#24383b' : '#fffaea');
   St.clay(h, { cast: false, sharp: 0.85 }); St.water(-0.3); for (const [n, l] of [['tree_round', [[-1.9, 0.5, -0.1, 1, 0.62], [2, 0.5, 0.1, 3, 0.55]]], ['bush', [[0, 0.6, 0, 2, 0.8], [-3.1, 0.45, 0.2, 1, 0.55], [3.2, 0.45, -0.2, 4, 0.55]]], ['rock_a', [[-12.8, -0.6, -6.5, 1, 1.5], [12.6, -0.6, -6, 3, 1.7]]]]) St.put(n, l, { lo: true });
   const geo = new THREE.BufferGeometry(), tri = []; for (const k of [-0.55, 0.1, 0.75]) tri.push(-0.8, 0, k - 0.45, 0, 0, k + 0.3, 0, 0, k - 0.05, 0.8, 0, k - 0.45, 0, 0, k - 0.05, 0, 0, k + 0.3); geo.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); const mat = new THREE.MeshBasicMaterial({ color: '#ff8a2a', side: THREE.DoubleSide, toneMapped: false, fog: false }), strips = STRIPS.map(q => { const m = new THREE.Mesh(geo, mat), [x, z] = spot(...q), [u, v] = spot(q[0] - 0.05, q[1]); m.position.set(x, 0.04, z); m.rotation.y = Math.atan2(u - x, v - z); m.scale.set(1.15, 1, 1.15); St.root.add(m); return m; });
-  const carts = env.seats.map((_, i) => { const g = new THREE.Group(), c = cart(St.heap(), i, false, env.colours[i]); St.root.add(g); const m = St.clay(c, { to: g, sharp: 0.4, glow: 0.12, cast: true }); m.rotation.y = Math.PI; m.scale.setScalar(0.86); return g; }), spin = [0, 0, 0, 0]; let trail = 0;
+  const carts = env.seats.map((_, i) => { const g = new THREE.Group(), c = cart(St.heap(), env.colours[i]); St.root.add(g); const m = St.clay(c, { to: g, sharp: 0.4, glow: 0.12, cast: true }); m.rotation.y = Math.PI; m.scale.setScalar(0.86); return g; }), spin = [0, 0, 0, 0]; let trail = 0;
   return {
     box: { x: 9.6, back: -6.1, front: 6.2, high: 2.2 }, tilt: 0.86, above: 1.9,
     draw(s, t, dt, act) {

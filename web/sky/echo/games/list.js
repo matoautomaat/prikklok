@@ -11,7 +11,6 @@ export const PARK = [ // the ride of the gate stays: a small second button
   { gate: 'bell', game: 'cards', v: 0 }, { gate: 'whisper', game: 'memory', v: 0 }, { gate: 'paper', game: 'four', v: 0 }, { gate: 'parcel', game: 'race', v: 0 },
   { gate: 'cinder', game: 'race', v: 1 }, { gate: 'skiff', game: 'wake', v: 1 }, { gate: 'rain', game: 'bell', v: 1 },
 ];
-export const COURSES = { race: ['garden', 'ember'], wake: ['lantern', 'reed'] };
 export const WORDS = {
   play: ['Play', '玩'], ride: ['Ride', '乘坐'], out: ['Out', '离开'], again: ['Again', '再来'], invite: ['Invite', '邀请'], you: ['You', '你'], join: ['Join', '加入'], no: ['Not now', '先不了'],
   asks: ['{n} asks you: {g}', '{n} 邀你玩：{g}'], asked: ['Asked…', '已邀请…'], wait: ['It begins in a moment', '马上开始'], late: ['No answer this time', '这次没有回应'], left: ['{n} left; the game plays on', '{n} 离开了，电脑接着玩'], leftalone: ['{n} left; you play on', '{n} 离开了，你继续玩'],
@@ -20,7 +19,4 @@ export const WORDS = {
   fine: ['Perfect', '完美'], good: ['Good', '不错'], early: ['Early', '早了'], late_: ['Late', '晚了'], wet: ['Splash', '湿了'], miss: ['Missed', '错过了'], ouch: ['Oops', '哎呀'], place: ['Place {k}', '第 {k} 名'], stamp: ['Stamp in your park pass', '护照已盖章'], failed: ['No connection. Try again.', '没有网络，请再试。'],
 };
 export const NAMES = [['Momo', '毛毛'], ['Pip', '皮皮'], ['Tao', '桃桃']]; // who plays when nobody else is there
-export const VIEWS = { // the picture of a game that moves: its file, what makes it, and what it is told first
-  bell: ['./ripple.js', 'createRipple'], race: ['./road.js', 'createRoad'], wake: ['./road.js', 'createRoad'],
-};
 export const say = lang => (k, o = {}) => { const w = Array.isArray(k) ? k : WORDS[k]; let s = w[lang === 'zh' ? 1 : 0]; for (const q in o) s = s.replace(`{${q}}`, o[q]); return s; };
