@@ -25,7 +25,7 @@ test('every small and medium spell stands up, higher than a person at its best, 
 
 test('nothing of it is red, on the ground least of all, whoever casts it', () => {
   for (const c of [0xee2744, 0xff6317, 0xe2486c, 0xff0000]) assert.ok(!red(ground(c)), c.toString(16)); assert.equal(ground(0x22d67c), 0x22d67c);
-  for (const who of WHO) for (const id of IDS) for (const stage of ['start', 'peak']) { const D = brush(), B = createBright(D.ink, camera), S = { who }; event(B, S, id, stage, 0); B.draw(S, 300, o); for (const q of D.list) assert.ok(!red(q.col), `${who} ${id} ${q.col.toString(16)}`); }
+  for (const who of WHO) for (const id of IDS) for (const stage of ['start', 'peak']) { const D = brush(), B = createBright(D.ink, camera), S = { who }; event(B, S, id, stage, 0); for (const dark of [0, 1]) { D.reset(); B.draw(S, 300, { ...o, dark }); for (const q of D.list) assert.ok(!red(q.col), `${who} ${id} ${q.col.toString(16)}`); } }
 });
 
 test('the cloud of 19 stays under him as long as he rides it, and goes when he steps off', () => {
@@ -46,4 +46,10 @@ test('40, 55 and 59 come when the film is over: until then he gathers for them, 
 
 test('20, 28 and 33 are seen where he goes and where he comes out', () => {
   for (const id of [20, 28, 33]) { const D = brush(), B = createBright(D.ink, camera), S = {}; event(B, S, id, 'wind', 0); assert.equal(S.glow.length, 1, id + ''); event(B, S, id, 'end', 300, 6); assert.equal(S.glow.length, 2); event(B, S, id, 'wind', 400); event(B, S, id, 'end', 500, 1); assert.equal(S.glow.length, 3, 'on the same place once'); }
+});
+
+test('in daylight there is a fuller, darker edge (pale light on sunny grass was not seen); in the dark the picture is as it was; from further off larger', () => {
+  const light = c => (c >> 16 & 255) * .3 + (c >> 8 & 255) * .59 + (c & 255) * .11;
+  const shot = (dark, z = 0) => { const D = brush(), lens = new T.PerspectiveCamera(); lens.position.z = z; const B = createBright(D.ink, lens), S = {}; event(B, S, 38, 'start', 0); B.draw(S, 300, { ...o, dark }); return D; }, day = shot(0), night = shot(1), low = D => Math.min(...D.list.filter(q => q.k > .3).map(q => light(q.col)));
+  assert.ok(day.list.length > night.list.length && low(day) < low(night) - 20, `${low(day)} ${low(night)}`); assert.ok(day.strong() <= .95 && day.tris() < 700, day.tris() + ''); assert.ok(shot(1, 25).top() > shot(1, 5).top() * 1.4);
 });

@@ -34,7 +34,7 @@ export function createMoods({ root, w, word, name }) {
       if (m === 'fill') { const e = Math.round(Math.min(1, o.eye || 0) * 20) * 5; if (put(el, '_e', e)) el.lastChild.style.clipPath = `inset(${100 - e}% 0 0 0)`; }
       if (put(el, '_h', hot && !out)) el.classList.toggle('is-hot', hot && !out);
       if (put(el, '_o', true)) el.hidden = false;
-      el.style.transform = `translate(${Math.round((at.x + 1) * cw / 2)}px,${Math.round((1 - at.y) * ch / 2)}px)${out ? ` rotate(${Math.round(at.turn)}deg)` : ''}`;
+      const to = `translate(${Math.round((at.x + 1) * cw / 2)}px,${Math.round((1 - at.y) * ch / 2)}px)${out ? ` rotate(${Math.round(at.turn)}deg)` : ''}`; if (put(el, '_t', to)) el.style.transform = to;
       const fade = Math.round(Math.min(1, (NEAR - o.markAt) / 3) * 10) / 10; if (put(el, '_f', fade)) el.style.opacity = fade;
     }
     for (; n < pool.length; n++) if (put(pool[n], '_o', false)) pool[n].hidden = true;

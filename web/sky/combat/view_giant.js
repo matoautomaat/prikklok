@@ -21,7 +21,7 @@ import { createShape } from './giant_shape.js';
 import { createPerils } from './view_peril.js'; // PERIL
 
 const { sin, cos, PI, min, max, abs, random, hypot } = Math, TAU = PI * 2, V = () => new T.Vector3();
-const KINDS = { donderwiek: wing, ...four, ...hart, ...sker, ...toad, ...boar, ...queen, ...lord }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken', 'bell', 'knee', 'toll', 'regrow', 'tide', 'surge', 'ebb', 'choke', 'spit', 'gulp', 'lies', 'act', 'under', 'rise', 'caught', 'squeeze', 'loose', 'brood']);
+const KINDS = { donderwiek: wing, ...four, ...hart, ...sker, ...toad, ...boar, ...queen, ...lord }, OWN = new Set(['knock', 'anvilcall', 'climb', 'phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken', 'bell', 'knee', 'toll', 'regrow', 'tide', 'surge', 'ebb', 'choke', 'spit', 'gulp', 'lies', 'act', 'under', 'rise', 'caught', 'squeeze', 'loose', 'brood']);
 export const giantOf = e => KINDS[e?.boss];
 const clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 export const HOLE = { r: 1.3, up: .95, near: .45 }; // the opening round you in what stands before you: metres wide, its middle above your feet, how far in front of you it ends
@@ -42,6 +42,7 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
       const b = B.body, i = b?.form.rig.by[name]; if (i === undefined) return out.set(B.root.position.x, B.root.position.y + 4, B.root.position.z);
       b.mesh.localToWorld(out.fromArray(b.move.gp, i * 3)); const a = B.root.rotation.y; out.x += x * cos(a) + z * sin(a); out.z += z * cos(a) - x * sin(a); out.y += y; return out;
     },
+    herd: () => (now?.enemies || []).filter(q => q.slag && q.hp > 0), // the three he called
     ground: (x, z, y) => { const g = floor(x, z, y); return Number.isFinite(g) ? g : y; },
     // a round light towards the lens, soft at its edge
     orb(at, size, col, a0, a1 = 0, n = 14) {
@@ -132,6 +133,7 @@ export function createGiants({ ink, look, camera, cam, floor, beast, audio }) {
     // -> true: nothing else has to answer this
     const e = [ev.from, ev.source, ev.to, ev].find(q => q?.boss && giantOf(q)), G = giantOf(e); if (!G) return false; const B = beast(e); if (!B?.body) return false; const s = state(B, e);
     if (ev.type === 'roar') { if (ev.why === 'start' && voice?.greeted(e.boss)) return true; /* it roared in its entrance */ s.roar = ev.why === 'great' ? 0 : ev.why === 'act' ? 2 : 1.7; const r = now?.practice ? null : voice?.roar(e.boss, whyOf(ev)); if (r) { own = age; voice.under(r.words, document.querySelector('.sky')?.lang === 'zh', r.seconds); } if (ev.why === 'start') { K.quake(.5); K.dust(e, 10, 2, 4); } return true; } // RHYTHM
+    if (ev.type === 'warn' && ev.from === e && (e.cue?.id === 'brunt' || e.cue?.id === 'veer') && !now?.practice) voice?.also(e.boss, 'scrape', .9); // a bull before his run
     if (ev.type === 'phase') s.roar = 2;
     if (ev.type === 'impact' && ev.from === e && ev.shape) { const k = { id: e.cue?.id, shape: ev.shape, t: 0, life: .55, seed: random() * 9, n: s.strikes.length }; s.strikes.push(k); G.lands?.(K, B, e, s, k); }
     if (ev.type === 'weakhit') s.jolt = 1;

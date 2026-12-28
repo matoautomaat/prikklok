@@ -9,6 +9,9 @@
   The short sounds of both spells in the fight (`web/sky/assets/spell/starless_*.mp3`, `altar_*.mp3`): `fight_64_65.py`, the same recordings.
   The first sound of both films (`art/sky/spells/starless_sound.py`, `art/sky/altar_sound.py`) is no longer in the game; those scripts would write over the new one.
   The hands (`starless_hands.bin`) are made by `art/sky/spells/starless_hands.mjs`; eyes, silk, wormhole, black hole and sphere are our own code.
+- **The voice of Warlord Ashyoke** (`web/sky/assets/say/giant-ashyoke.mp3`, `web/sky/assets/roar/ashyoke.mp3`): he does not speak, he is a bull. Mixed by `art/sky/bull_voice.py` from two recordings, slowed down, layered and set in an echo, with breath,
+  hoof and fire worked out by us: a field with a dozen bulls, observation 68281846 by truthseqr on iNaturalist (<https://www.inaturalist.org/observations/68281846>, CC0, "no rights reserved"), and a bison bull in the rut, `yell-YELLMM8K2005914Bison.mp3`,
+  National Park Service (<https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm>, public domain; credit: National Park Service). Both read on 27-12-2026.
 - **The sound of the arrival films** (`web/sky/assets/arrival/`): short pieces mixed by `art/sky/arrival_sound/demon.py` and `make.py` from real recordings (public domain or CC0) with instruments of our own.
   Every recording with its maker, page and licence: [ARRIVAL-SOUND-SOURCES.md](ARRIVAL-SOUND-SOURCES.md).
 - **The sound of seven long films** (`web/sky/assets/ult/f37`, `f40`, `f53`, `f57`, `f58`, `f59`, `f61`): mixed by the scripts in `art/sky/ult_sound/` from real recordings of nature, animals, metal, bells and voices,
