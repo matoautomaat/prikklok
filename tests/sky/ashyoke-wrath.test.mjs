@@ -5,8 +5,8 @@ import { load } from './tools/hunt-giants.mjs';
 import { WRATH, THROW } from '../../web/sky/combat/rt_wrath.js';
 import { HERD3 } from '../../web/sky/combat/rt_slagherd.js';
 
-const R = await load(), ID = 'ashyoke', W = WRATH[ID], seen = { share: { 1: [], 2: [], 3: [], great: [] }, fights: [] };
-for (const [kind, n] of [['good', 14], ['normal', 14], ['careless', 14]]) for (let i = 1; i <= n; i++) {
+const R = await load(), ID = 'ashyoke', W = WRATH[ID], seen = { share: { 1: [], 2: [], 3: [], great: [] }, tale: [], fights: [] };
+for (const [kind, n] of [['good', 30], ['normal', 30], ['careless', 30]]) for (let i = 1; i <= n; i++) {
   const o = { kind, climbs: [], cows: new Set(), most: 0, reds: 0, begun: new Map(), early: 0, calls: 0, half: null, gaps: [], last: null, heavy: [], hard: null, near: 0, killed: 0, story: i % 2 === 0, moved: 0, breath: 0, wrong: 0 }; let was = null, F0;
   o.end = R.fight(ID, kind, { seed: i, story: o.story, him: o.story ? 24 : 0, above: o.story ? -2 : 0, watch(F) {
     F0 = F; const h = F.hero, live = F.enemies.filter(e => e.hp > 0), herd = live.filter(e => e.slag);
@@ -15,7 +15,7 @@ for (const [kind, n] of [['good', 14], ['normal', 14], ['careless', 14]]) for (l
     for (const v of F.events) {
       if (v.type === 'anvilcall') { o.calls++; o.half = F.primary.hp / F.primary.max; }
       if (v.type === 'climb') { o.climbs.push(F.t); o.near = Math.max(o.near, 1 / Math.hypot(F.enemies.at(-1).x - F.player.x, F.enemies.at(-1).z - F.player.z)); }
-      if (v.type === 'knock') { seen.share[v.great ? 'great' : v.act].push(v.share); if (o.last !== null) o.gaps.push(F.t - o.last); o.last = F.t; }
+      if (v.type === 'knock') { (o.story && v.great ? seen.tale : seen.share[v.great ? 'great' : v.act]).push(v.share); if (o.last !== null) o.gaps.push(F.t - o.last); o.last = F.t; }
       if (v.type === 'hurt' && v.from === F.primary && v.amount >= .2 * h.max) { if (o.hard !== null) o.heavy.push(F.t - o.hard); o.hard = F.t; }
       if (v.type === 'hurt' && v.from === F.primary && was >= h.max - 1 && !(h.hp > 0)) o.wrong++;
     }
@@ -31,7 +31,7 @@ test('a special takes about a quarter, a third, a half; the great blow more; and
   const s = seen.share, say = JSON.stringify(Object.fromEntries(Object.entries(s).map(([k, l]) => [k, [l.length, Math.min(...l).toFixed(2), Math.max(...l).toFixed(2)]])));
   assert.ok(s[1].length > 10 && s[2].length > 10 && s[3].length > 5 && s.great.length > 1, say);
   for (const [k, lo, hi] of [[1, .18, .27], [2, .27, .38], [3, .42, .57], ['great', .55, W.most]]) for (const v of s[k]) assert.ok(v >= lo && v <= hi + 1e-6, `${k} ${v} ${say}`);
-  assert.ok(W.most < .7); assert.equal(seen.fights.reduce((n, o) => n + o.wrong, 0), 0);
+  for (const v of seen.tale) assert.ok(Math.abs(v - W.tale.hammers * 1.06) < .02, `his great blow in the story ${v}`); assert.ok(W.most < .7); assert.equal(seen.fights.reduce((n, o) => n + o.wrong, 0), 0);
 });
 test('never two in a row without time to get away, and you have your breath back long before the next', () => {
   const gaps = seen.fights.flatMap(o => o.gaps); assert.ok(gaps.length > 10); assert.ok(Math.min(...gaps) >= W.spare - .02, String(Math.min(...gaps))); assert.ok(Math.max(...THROW.breath, THROW.gasp) < W.spare - .4);
@@ -70,6 +70,6 @@ test('his story form: softer in act 2 and 3 than he himself, and after two hits 
   const T = W.tale; assert.equal(T.share[0], W.share[0]); for (const i of [1, 2]) assert.ok(T.share[i] < W.share[i] && T.share[i] > T.share[i - 1]);
   const rows = o => { let n = 0; for (let seed = 1; seed <= 60; seed++) { const l = [], had = new Set(); R.fight(ID, 'normal', { seed, as: 22, live: true, ...o, watch: F => { for (const v of F.events) if (v.type === 'hurt' && v.from?.boss === ID && !had.has(v)) { had.add(v); if (v.amount >= T.hard * F.hero.max + 1) l.push(F.t); } } }); for (let i = 2; i < l.length; i++) if (l[i] - l[i - 1] < T.rest - .02 && l[i - 1] - l[i - 2] < T.within - .02) n++; } return n; };
   assert.equal(rows({ story: true }), 0);
-  const great = o => { const l = []; for (let seed = 1; seed <= 24; seed++) R.fight(ID, 'normal', { seed, as: 24, live: true, ...o, watch: F => { for (const v of F.events) if (v.type === 'knock' && v.great) l.push(v.share); } }); assert.ok(l.length, 'he never hit with it'); return Math.max(...l); };
+  const great = o => { const l = []; for (let seed = 1; seed <= 60; seed++) R.fight(ID, 'normal', { seed, as: 24, live: true, ...o, watch: F => { for (const v of F.events) if (v.type === 'knock' && v.great) l.push(v.share); } }); assert.ok(l.length, 'he never hit with it'); return Math.max(...l); };
   assert.ok(Math.abs(great({ story: true }) - T.hammers * 1.06) < .02 && T.hammers > T.share[2], 'his great blow in the story, two levels above you as it always is: a little over half of your life, still the heaviest'); assert.ok(Math.abs(great({}) - W.hammers) < .08, 'he himself: as it was');
 });

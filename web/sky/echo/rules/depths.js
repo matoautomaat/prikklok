@@ -68,7 +68,7 @@ export const BOONS = [
   { id: 'ember', most: 2, icon: 'flame', name: ['Ember step', '余烬步'], text: ['Your dodge leaves fire behind.', '闪避后在原地留下火焰。'] },
   { id: 'thread', most: 1, icon: 'heart', name: ['Close call', '擦肩'], text: ['A dodge at the last moment gives 8 life.', '极限闪避时恢复8点生命。'] },
   { id: 'spark', most: 2, icon: 'bolt', name: ['Third drum', '第三鼓'], text: ['Every third blow calls lightning.', '每第三击召来闪电。'] },
-  { id: 'frost', most: 1, icon: 'snow', name: ['Cold skin', '寒肤'], text: ['Who hurts you freezes a moment, giants do not.', '伤到你的对手会被短暂冻住，巨兽除外。'] },
+  { id: 'frost', most: 1, icon: 'snow', name: ['Cold skin', '寒肤'], text: ['Who hurts you freezes a blink, giants do not.', '伤到你的对手会冻住一瞬，巨兽除外。'] },
   { id: 'burst', most: 2, icon: 'flame', name: ['Firecracker', '爆竹'], text: ['Who falls bursts and hits the others.', '倒下的对手会炸开，波及其他对手。'] },
   { id: 'lungs', most: 1, icon: 'moon', name: ['Lit wick', '点亮的灯芯'], text: ['Spells start charged, an ultimate half full.', '每个房间开始时技能已充满，终极技能充一半。'] },
   { id: 'gulp', most: 2, icon: 'leaf', name: ['Fresh oil', '新添灯油'], text: ['Every one that falls charges your spells.', '每击倒一个对手，为技能充能。'] },

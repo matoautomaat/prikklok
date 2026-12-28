@@ -42,6 +42,6 @@ export function tricks(F) {
       }
     } else if (v.type === 'stagger') m.dazed.add(e);
   }
-  for (const e of m.dazed) if (!e.broken || !e.hp) m.dazed.delete(e);
+  for (const e of m.dazed) if (!(e.broken > 0 || e.bared > 0) || !e.hp) m.dazed.delete(e);
   if (m.tail > F.t) F.hero.speed *= tailwind.speed; // for the next step on the ground; playHero begins anew every time
 }
