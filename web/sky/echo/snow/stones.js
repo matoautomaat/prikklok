@@ -4,14 +4,14 @@
 //   S.near   null or what the button does now: { id, d, x, y, z, icon, label, use }        S.view   the lens while you play        S.on   you play (nobody disturbs you)
 //   S.press(i, who)   a stone is touched: by your finger, by your feet, or by a friend     S.hear(m)   what a friend did      S.free(pal) -> Promise: the ice breaks and he is out
 //   S.update(dt)  S.stop()  S.dispose()  S.calls  S.tris
-// Five things are drawn at most: the stones (two halves each, so that one can break), the marks on them, the snow on the ground, its small mounds, the snow in the air.
+// Four things are drawn at most: the stones (all five in one, two halves each, so that one can break), the marks on them together with the snow in the air (the same light), the snow on the ground, its small mounds.
 import { maker } from '../finds_shapes.js';
 import { LINES, ROUNDS, SLOW, songOf, beats, createTune } from './stones_tune.js';
 import { createStonesVoice } from './stones_voice.js';
 import { grounds, STAND } from './trail.js';
 export { STAND };
 const { sin, cos, hypot, atan2, max, min, abs, PI, exp } = Math, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), smooth = k => (k = clamp(k)) * k * (3 - 2 * k);
-export const ARC = { r: 3.5, step: .49 }, TALL = [2.35, 2.05, 1.8, 1.5, 1.25], HUES = ['#5b8cff', '#37c8f5', '#5ff0c4', '#c08bff', '#ff9ccb'], ROOM = 14, TOUCH = .95, HOLD = .17, LEAVE = 6.5, TWO = .6; // low to high: the tallest is the lowest
+export const ARC = { r: 3.5, step: .49 }, TALL = [2.35, 2.05, 1.8, 1.5, 1.25], HUES = ['#5b8cff', '#37c8f5', '#5ff0c4', '#c08bff', '#ff9ccb'], ROOM = 14, AFAR = 45 /* metres from which a flake is less than half a dot */, TOUCH = .95, HOLD = .17, LEAVE = 6.5, TWO = .6; // low to high: the tallest is the lowest
 const hash = (i, k = 0) => { const v = sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 // where they stand: a bow open to where you stand and listen
 export const ring = ([x, z] = STAND) => TALL.map((_, i) => { const a = (i - 2) * ARC.step; return [x + sin(a) * ARC.r, z - cos(a) * ARC.r]; });
@@ -39,7 +39,7 @@ export function createStones(K, { voice = createStonesVoice(K) } = {}) {
   }
   const drift = () => { const m = maker(), g = new THREE.LatheGeometry([[1, -.5], [.93, .18], [.74, .62], [.42, .92], [.001, 1]].map(([r, y]) => new THREE.Vector2(r, y)), 9); m.add(g, (x, y) => mix(col('#bfdcf5'), col('#ffffff'), y * 1.6 + .2)); return m.done(); }, flake = () => { const m = maker(); m.add(new THREE.OctahedronGeometry(1, 0), '#ffffff'); return m.done(); };
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), Z = new THREE.Vector3(), V = new THREE.Vector3(), tint = new THREE.Color();
-  let body = null, marks = null, floor = null, snow = null, air = null, built = false, dead = false, T = 0, white = 0, want = 0, crack = -1, open = 0; const LOW = K.low, DRIFTS = 22, WIDE = 10.5, PX = 192, FLAKES = K.still ? 0 : LOW ? 90 : 150;
+  let body = null, glints = null, floor = null, snow = null, built = false, dead = false, T = 0, white = 0, want = 0, crack = -1, open = 0; const LOW = K.low, DRIFTS = 22, WIDE = 10.5, PX = 192, FLAKES = K.still ? 0 : LOW ? 90 : 150;
   const drifts = Array.from({ length: DRIFTS }, (_, i) => { const by = i < 10 ? stones[i >> 1] : null, a = i * 2.39996, r = 3.4 + 4.6 * hash(i, 5), x = by ? by.x + (i % 2 ? .52 : -.5) * by.h * .42 : STAND[0] + sin(a) * r, z = by ? by.z - .12 + .3 * hash(i, 9) : STAND[1] - 2.2 - cos(a) * r; return { x, z, s: by ? .3 + .16 * hash(i, 5) : .35 + .5 * hash(i, 8), turn: a, when: by ? .1 + .5 * hash(i, 6) : .25 + .6 * hash(i, 6) }; }); { const y = drifts.map(q => grounds(C, [STAND, [q.x, q.z]])[1]); drifts.forEach((q, i) => { q.y = y[i]; }); }
   // how early the snow lies on every spot of the ground: soft clouds, first round the stones, never quite to the edge
   let early = null, sheetOf = null, laid = -1; const cloud = (x, y) => { let v = 0, f = 1, a = .5; for (let o = 0; o < 4; o++) { const X = x * f, Y = y * f, i = Math.floor(X), j = Math.floor(Y), u = smooth(X - i), w_ = smooth(Y - j), h = (p, q) => hash(p + q * 57, o); v += a * ((h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - w_) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * w_); f *= 2.1; a *= .5; } return v / .94; };
@@ -50,7 +50,11 @@ export function createStones(K, { voice = createStonesVoice(K) } = {}) {
   function build() {
     built = true; const mat = o => { const m = look.toon({ kind: 'plain', vertexColors: true, ...o }); return m; }, ice = mat({ glow: .42, gloss: 2.6, side: THREE.DoubleSide }), glow = mat({ glow: 1.5, gloss: 0, side: THREE.DoubleSide }), soft = mat({ glow: .12, gloss: .6 });
     const put = (g, m, n, name, shade) => { const o = new THREE.InstancedMesh(g, m, n); o.name = 'snow stones ' + name; o.frustumCulled = false; o.castShadow = shade && !LOW; o.receiveShadow = !!shade; o.userData.always = true; made.push(g); own.push(o); G.add(o); return o; };
-    body = put(half(), ice, 10, 'ice', true); marks = put(mark(), glow, 5, 'marks'); snow = put(drift(), soft, DRIFTS, 'mounds', true); snow.castShadow = false; carpet(); if (FLAKES) air = put(flake(), glow, FLAKES, 'air'); for (let i = 0; i < 10; i++) body.setColorAt(i, tint.setScalar(1)); for (let i = 0; i < 5; i++) marks.setColorAt(i, tint.setScalar(1)); w.scene.add(G); ground(); draw(); fall(0);
+    body = put(half(), ice, 10, 'ice', true); glints = shine(glow); snow = put(drift(), soft, DRIFTS, 'mounds', true); snow.castShadow = false; carpet(); for (let i = 0; i < 10; i++) body.setColorAt(i, tint.setScalar(1)); w.scene.add(G); ground(); draw(); fall(0);
+  }
+  function shine(m) { // the marks (places 0 to 4) and the flakes: two shapes, one paint, one drawing
+    const a = mark(), f = flake(), l = FLAKES ? [a, f] : [a], n = k => l.reduce((s, g) => s + (k === 'index' ? g.index.count : g.attributes.position.count), 0), o = new THREE.BatchedMesh(5 + FLAKES, n('position'), n('index'), m), id = l.map(g => o.addGeometry(g)); o.name = 'snow stones light'; o.frustumCulled = o.perObjectFrustumCulled = o.sortObjects = false; o.receiveShadow = false; o.userData.always = true;
+    for (let i = 0; i < 5 + FLAKES; i++) { o.addInstance(id[i < 5 ? 0 : 1]); o.setVisibleAt(i, i < 5); o.setColorAt(i, tint.setScalar(1)); } o.tris = k => (a.index.count * 5 + f.index.count * k) / 3; made.push(a, f, m); own.push(o); G.add(o); return o;
   }
   function carpet() {
     early = new Float32Array(PX * PX); const d = new Uint8Array(PX * PX * 4); for (let j = 0; j < PX; j++) for (let i = 0; i < PX; i++) { const u = (i + .5) / PX * 2 - 1, v = (j + .5) / PX * 2 - 1, r = hypot(u, v), k = j * PX + i, n = cloud(u * 4 + 9, v * 4 + 5); early[k] = r > .97 ? 9 : .02 + smooth((n - .28) / .44) * .72 + smooth((r - .5) / .5) * .7; d[k * 4] = 226 + 24 * n; d[k * 4 + 1] = 238 + 14 * n; d[k * 4 + 2] = 255; }
@@ -58,14 +62,14 @@ export function createStones(K, { voice = createStonesVoice(K) } = {}) {
     const g = new THREE.CircleGeometry(WIDE, 40); g.rotateX(-PI / 2); floor = new THREE.Mesh(g, m); floor.position.set(STAND[0], low + .025, STAND[1] - 2.4); floor.receiveShadow = true; floor.renderOrder = 1; floor.name = 'snow stones floor'; made.push(g, sheetOf, m); own.push(floor); G.add(floor);
   }
   function ground() { if (floor) { floor.visible = white > .05; lay(); } if (!snow) return; for (let i = 0; i < DRIFTS; i++) { const q = drifts[i], k = q.y === null ? 0 : smooth((white - q.when * .8) * 3.2), s = q.s * k; snow.setMatrixAt(i, M4.compose(P.set(q.x, (q.y ?? low) - .01, q.z), Q.setFromEuler(E.set(0, q.turn, 0)), Z.set(s * 1.2, .30 * s * k, s * .95))); } snow.instanceMatrix.needsUpdate = true; }
-  function fall(dt) { if (!air) return; const n = Math.round(FLAKES * clamp(.25 + white * .75)); air.count = n; const cx = me.x * .3 + STAND[0] * .7, cz = me.z * .3 + STAND[1] * .7; for (let i = 0; i < n; i++) { const q = flakes[i]; q.y -= q.v * dt; if (q.y < 0) q.y += 6.5; air.setMatrixAt(i, M4.compose(P.set(cx + q.x + .3 * sin(T * .7 + q.a), low + q.y, cz + q.z + .3 * cos(T * .6 + q.a * 2)), Q.setFromEuler(E.set(T + q.a, T * .7, 0)), Z.setScalar(q.s * min(1, q.y * 2, (6.5 - q.y) * 2)))); } air.instanceMatrix.needsUpdate = true; }
+  let falls = 0; function fall(dt) { if (!FLAKES || !glints) return; const near_ = hypot(w.camera.position.x - STAND[0], w.camera.position.z - STAND[1]) < AFAR, n = near_ ? Math.round(FLAKES * clamp(.25 + white * .75)) : 0; for (let i = min(n, falls); i < max(n, falls); i++) glints.setVisibleAt(5 + i, i < n); falls = n; if (!n) return; const cx = me.x * .3 + STAND[0] * .7, cz = me.z * .3 + STAND[1] * .7; for (let i = 0; i < n; i++) { const q = flakes[i]; q.y -= q.v * dt; if (q.y < 0) q.y += 6.5; glints.setMatrixAt(5 + i, M4.compose(P.set(cx + q.x + .3 * sin(T * .7 + q.a), low + q.y, cz + q.z + .3 * cos(T * .6 + q.a * 2)), Q.setFromEuler(E.set(T + q.a, T * .7, 0)), Z.setScalar(q.s * min(1, q.y * 2, (6.5 - q.y) * 2)))); } }
   function draw() { // the stones as they are now: how bright, how they tremble, and the middle one as it falls apart
     for (const s of stones) {
       const k = max(s.lit, s.hint * (.38 + .22 * sin(T * 5))), idle = .10 + .05 * sin(T * 1.4 + s.i * 1.1), up = 1 + .045 * s.lit, tr = K.still ? 0 : s.shake * .05 * sin(T * 47 + s.i), gone = s === mid ? open : 0; Q.setFromEuler(E.set(tr, s.yaw, tr * .7));
       for (const side of [0, 1]) { const o = side ? -1 : 1, f = smooth(gone); Q2.setFromEuler(E.set(0, side ? PI : 0, -1.32 * f)); /* it tips outward, away from the other half */ P.set(o * (.02 + .52 * f), -.05 * f, .0).applyQuaternion(Q); P.x += s.x; P.y += s.y; P.z += s.z; body.setMatrixAt(s.i * 2 + side, M4.compose(P, Q2.premultiply(Q), Z.set(s.h * .92 * up, s.h * up, s.h * .92 * up))); const b = .84 + idle + 1.0 * k; tint.copy(s.cols).lerp(V3w, .6 - .28 * k).multiplyScalar(b); body.setColorAt(s.i * 2 + side, tint); }
-      const g = s === mid ? 1 - smooth(gone * 6) : 1; P.set(s.x, s.y, s.z); marks.setMatrixAt(s.i, M4.compose(P, Q, Z.set(s.h * .92 * up * g, s.h * up * g, s.h * .92 * up * g))); marks.setColorAt(s.i, tint.copy(s.cols).lerp(V3w, .35 + .4 * k).multiplyScalar(.7 + idle * 2 + 1.7 * k));
+      const g = s === mid ? 1 - smooth(gone * 6) : 1; P.set(s.x, s.y, s.z); glints.setMatrixAt(s.i, M4.compose(P, Q, Z.set(s.h * .92 * up * g, s.h * up * g, s.h * .92 * up * g))); glints.setColorAt(s.i, tint.copy(s.cols).lerp(V3w, .35 + .4 * k).multiplyScalar(.7 + idle * 2 + 1.7 * k));
     }
-    for (const o of [body, marks]) { o.instanceMatrix.needsUpdate = true; o.instanceColor.needsUpdate = true; }
+    body.instanceMatrix.needsUpdate = body.instanceColor.needsUpdate = true;
   }
   const V3w = col('#ffffff'), burst = (kind, s, o) => w.fx?.burst?.(kind, s.x, s.y + (o?.y ?? s.h * .6), s.z, o);
   // ------------------------------------------------------------ the game. mode: rest | hear (they sing) | play (you) | sung (she sings the line) | free (the ice breaks)
@@ -112,7 +116,7 @@ export function createStones(K, { voice = createStonesVoice(K) } = {}) {
   function feet(dt) { let k = -1, best = TOUCH; for (const s of stones) { const d = hypot(me.x - s.x, me.z - s.z); if (d < best && abs(me.y - s.y) < 2) { best = d; k = s.i; } } if (k !== on) { on = k; stay = 0; played = false; } if (k < 0 || played || (stay += dt) < HOLD) return; played = true; press(k); }
   const S_ = {
     G, stones, STAND, voice, get mode() { return mode; }, get tune() { return tune; }, get on() { return mode !== 'rest'; }, get playing() { return mode === 'play'; }, get near() { return near; }, get view() { return mode === 'rest' ? null : sees(); }, get white() { return white; }, get clock() { return clock; }, get broken() { return open; }, press, free, over,
-    get calls() { return G.visible ? own.filter(o => o.visible && o.count !== 0).length : 0; }, get tris() { return G.visible ? own.reduce((s, o) => s + (o.visible ? o.geometry.index.count / 3 * (o.count ?? 1) : 0), 0) : 0; },
+    get calls() { return G.visible ? own.filter(o => o.visible && o.count !== 0).length : 0; }, get tris() { return G.visible ? own.reduce((s, o) => s + (o.visible ? o.tris?.(falls) ?? o.geometry.index.count / 3 * (o.count ?? 1) : 0), 0) : 0; },
     set(o = {}) { if ('onRound' in o) onRound = o.onRound; if ('onAll' in o) onAll = o.onAll; if ('tell' in o) tell = o.tell; if ('n' in o && (o.n !== n || !tune)) { n = o.n; open = 0; crack = -1; tune = createTune({ lines: songOf(n), done: o.done || 0 }); white = tune.round * .28; have(tune.round); } if (!built) build(); if (!solid) solid = K.solids?.add?.(stones.filter(s => s !== mid || !open).map(s => ({ kind: 'cyl', x: s.x, y: s.y + s.h, z: s.z, r: s.h * .2 + .06, h: s.h + .5 }))) || -1; G.visible = true; return S_; },
     sing, start, stop: rest,
     open() { if (solid > 0) K.solids?.drop?.(solid); solid = 0; }, sees, // he comes out where a stone was: nothing stands in his way
