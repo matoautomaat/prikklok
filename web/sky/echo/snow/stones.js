@@ -11,7 +11,7 @@ import { createStonesVoice } from './stones_voice.js';
 import { grounds, STAND } from './trail.js';
 export { STAND };
 const { sin, cos, hypot, atan2, max, min, abs, PI, exp } = Math, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), smooth = k => (k = clamp(k)) * k * (3 - 2 * k);
-export const ARC = { r: 3.5, step: .49 }, TALL = [2.35, 2.05, 1.8, 1.5, 1.25], HUES = ['#5b8cff', '#37c8f5', '#5ff0c4', '#c08bff', '#ff9ccb'], ROOM = 14, TOUCH = .95, HOLD = .17, LEAVE = 6.5; // low to high: the tallest is the lowest
+export const ARC = { r: 3.5, step: .49 }, TALL = [2.35, 2.05, 1.8, 1.5, 1.25], HUES = ['#5b8cff', '#37c8f5', '#5ff0c4', '#c08bff', '#ff9ccb'], ROOM = 14, TOUCH = .95, HOLD = .17, LEAVE = 6.5, TWO = .6; // low to high: the tallest is the lowest
 const hash = (i, k = 0) => { const v = sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 // where they stand: a bow open to where you stand and listen
 export const ring = ([x, z] = STAND) => TALL.map((_, i) => { const a = (i - 2) * ARC.step; return [x + sin(a) * ARC.r, z - cos(a) * ARC.r]; });
@@ -76,8 +76,9 @@ export function createStones(K, { voice = createStonesVoice(K) } = {}) {
   const say = s => tell?.({ n: n % 2, r: tune.round, g: tune.got, s });
   function start(who = 'me') { if (dead || !tune || asking) return; voice.load(); have(tune.round); K.hush(true, 'stones'); X_(); played = false; on = -1; idle = 0; if (tune.all) return finish(); if (!shown) { shown = true; K.say?.('me', 'stones_how', 4.2); } sing(); pads(true); if (who === 'me') say(-1); }
   function rest() { if (mode === 'rest') return; const was = mode; mode = 'rest'; voice.quiet(); K.hush(false, 'stones'); pads(false); for (const s of stones) s.hint = 0; if (was !== 'free') K.back?.(); }
+  const just = { i: -1, t: 0 }; // the note a friend played last
   function press(i, who = 'me') {
-    if (mode !== 'play' || !stones[i]) return ''; idle = 0; if (who === 'me') say(i); const r = tune.press(i);
+    if (mode !== 'play' || !stones[i]) return ''; idle = 0; if (who === 'me') { if (just.i === i && T - just.t < TWO && tune.next !== i) return 'echo'; /* you both saw it, he was a blink earlier: not wrong */ say(i); } const r = tune.press(i); just.i = who !== 'me' && r === 'good' ? i : -1; just.t = T;
     if (r === 'wrong') { const s = stones[i]; s.shake = 1; s.lit = .18; voice.play('dull', { at: s }) || K.audio?.play?.('bounce', { vol: .3, pitch: .6 }); burst('puff', s, { n: 5, scale: .6 }); mode = 'hear'; step = 0; clock = -1.25; seq = beats(line, SLOW[tune.round]); dots(); return r; }
     light(i); K.X?.feel?.tick?.(10); for (const s of stones) s.hint = 0; dots(r === 'good' ? tune.got : 99); if (r === 'round' || r === 'all') { mode = 'sung'; clock = -.75; step = 0; have(tune.round); onRound?.(tune.round); if (r === 'all') clock = -.4; } return r;
   }

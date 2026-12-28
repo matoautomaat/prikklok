@@ -70,4 +70,6 @@ test('his story form: softer in act 2 and 3 than he himself, and after two hits 
   const T = W.tale; assert.equal(T.share[0], W.share[0]); for (const i of [1, 2]) assert.ok(T.share[i] < W.share[i] && T.share[i] > T.share[i - 1]);
   const rows = o => { let n = 0; for (let seed = 1; seed <= 60; seed++) { const l = [], had = new Set(); R.fight(ID, 'normal', { seed, as: 22, live: true, ...o, watch: F => { for (const v of F.events) if (v.type === 'hurt' && v.from?.boss === ID && !had.has(v)) { had.add(v); if (v.amount >= T.hard * F.hero.max + 1) l.push(F.t); } } }); for (let i = 2; i < l.length; i++) if (l[i] - l[i - 1] < T.rest - .02 && l[i - 1] - l[i - 2] < T.within - .02) n++; } return n; };
   assert.equal(rows({ story: true }), 0);
+  const great = o => { const l = []; for (let seed = 1; seed <= 24; seed++) R.fight(ID, 'normal', { seed, as: 24, live: true, ...o, watch: F => { for (const v of F.events) if (v.type === 'knock' && v.great) l.push(v.share); } }); assert.ok(l.length, 'he never hit with it'); return Math.max(...l); };
+  assert.ok(Math.abs(great({ story: true }) - T.hammers * 1.06) < .02 && T.hammers > T.share[2], 'his great blow in the story, two levels above you as it always is: a little over half of your life, still the heaviest'); assert.ok(Math.abs(great({}) - W.hammers) < .08, 'he himself: as it was');
 });

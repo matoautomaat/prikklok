@@ -38,9 +38,10 @@ export function createQuiet({ scene, camera, nature, seen, calls = () => 0 }) {
   const may = o => (o.userData.rests ??= (o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh && (o.frustumCulled || home(o)) && !!o.geometry?.attributes.position && !(o.geometry.isInstancedBufferGeometry)) && !names(o));
 
   // Glows, prints and spots are many of one thing in one stroke, and three.js cannot know where they are: so they were drawn when none of them was in the picture. Now only when one is: that takes nothing away.
-  const glows = new Map(), shaded = new Set(), bare = new Map(), FAINT = 26; // bare: outlines nobody can see · FAINT: the soft dark spot under somebody that far off, m
-  function spots() { for (const [o, m] of glows) if (!o.layers.mask) o.layers.mask = m; glows.clear(); if (!level) return; scene.traverse(o => { const a = o.geometry?.attributes; if (!o.layers.mask || o.frustumCulled || !a || resting.has(o)) return;
-    if (a.iP?.isInstancedBufferAttribute && a.iP.itemSize === 4 && a.iC?.itemSize === 4 || o.isPoints && a.position.count <= 160 && /light/.test(o.name) || o.name === 'rainbow' || o.name === 'wake' && a.aAt && a.aHow || AIR.test(o.name) && a.aA?.isInstancedBufferAttribute && a.aA.itemSize === 4 || o.isInstancedMesh && o.material.isShaderMaterial && o.count <= 64 && /spots/.test(o.name)) glows.set(o, o.layers.mask); }); }
+  const AWAY = 1 << 28, CHECK = 3, ASIDE = /^small light$/; let always = false, due = 0; // on a simple phone that goes on outside a fight as well. AWAY: a layer nobody looks at, so that what another part puts away (layer 0) stays away · CHECK: seconds between two looks for new ones · ASIDE: a game at a table hushes these itself (ball/table.js)
+  const glows = new Map(), shaded = new Set(), bare = new Map(); let led = 0; const first = new WeakMap(), FAINT = 26; // bare: outlines nobody can see · FAINT: the soft dark spot under somebody that far off, m
+  function spots() { for (const [o, m] of glows) if (o.layers.mask === AWAY || level + led && !o.layers.mask) o.layers.mask = m; led = level; glows.clear(); if (!level && !always) return; scene.traverse(o => { const a = o.geometry?.attributes; if (!o.layers.mask || o.frustumCulled || !a || resting.has(o)) return;
+    if (a.iP?.isInstancedBufferAttribute && a.iP.itemSize === 4 && a.iC?.itemSize === 4 || o.isPoints && a.position.count <= 160 && /light/.test(o.name) || o.isPoints && o.name === 'glows' && a.k?.itemSize === 4 || o.name === 'rainbow' || o.name === 'wake' && a.aAt && a.aHow || AIR.test(o.name) && a.aA?.isInstancedBufferAttribute && a.aA.itemSize === 4 || o.isInstancedMesh && o.material.isShaderMaterial && o.count <= 64 && /spots/.test(o.name)) if (level || !ASIDE.test(o.name)) { if (o.layers.mask === AWAY) o.layers.mask = first.get(o) || 1; first.set(o, o.layers.mask); glows.set(o, o.layers.mask); } }); }
   function shines(o) {
     const g = o.geometry, a = g.attributes, e = o.matrixWorld.elements, at = (x, y, z, r) => seen(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14], r);
     if (a.iP) { // kind 4 of the animals' own layer (alive.js) lies over the whole picture; kind 2 of a wonder is a column nine times as high as wide
@@ -48,8 +49,9 @@ export function createQuiet({ scene, camera, nature, seen, calls = () => 0 }) {
     if (o.name === 'rainbow') { const P = a.position.array; return o.userData.far || at(P[0], P[1], P[2], 15); }
     if (a.aAt) { const P = a.aAt.array, H = a.aHow.array, k = o.matrixWorld.getMaxScaleOnAxis(), n = Math.min(g.instanceCount, a.aAt.count) * 4; for (let i = 0; i < n; i += 4) if (H[i + 1] > .004 && at(P[i], P[i + 1], P[i + 2], P[i + 3] * k * .8)) return true; return false; } // the cloud the turtle's paws pull along
     if (a.aA) { const P = a.aA.array, n = Math.min(g.instanceCount, a.aA.count) * 4; for (let i = 0; i < n; i += 4) if (at(P[i], P[i + 1], P[i + 2], P[i + 3] * 1.7 + 6)) return true; return false; }
+    if (o.name === 'glows') { const P = a.position.array, K = a.k.array, dusk = o.material.uniforms.dusk.value; for (let i = 0; i < a.k.count; i++) if (dusk > K[i * 4 + 2] && at(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], K[i * 4] * .6 + 1)) return true; return false; } // the lamps of the night: how wide, and from what dusk they burn
     if (o.isPoints) { const P = a.position; const n = Math.min(P.count, g.drawRange.count); for (let i = 0; i < n; i++) if (at(P.getX(i), P.getY(i), P.getZ(i), 3)) return true; return false; }
-    const M = o.instanceMatrix.array; for (let i = 0; i < o.count; i++) { const k = i * 16; if (Math.hypot(e[12] + M[k + 12] - you.x, e[14] + M[k + 14] - you.z) < FAINT && at(M[k + 12], M[k + 13], M[k + 14], 4)) return true; } return false;
+    const M = o.instanceMatrix.array; for (let i = 0; i < o.count; i++) { const k = i * 16; if (Math.hypot(e[12] + M[k + 12] - you.x, e[14] + M[k + 14] - you.z) < (level ? FAINT : 90) && at(M[k + 12], M[k + 13], M[k + 14], 4)) return true; } return false;
   }
   function light() { for (const o of shaded) o.castShadow = true; shaded.clear(); for (const [o, m] of bare) o.layers.mask = m; bare.clear(); }
   function thin(o, me, far) { // the line round a folded umbrella, and round rocks that all lie further off
@@ -74,13 +76,13 @@ export function createQuiet({ scene, camera, nature, seen, calls = () => 0 }) {
   }
   return {
     get resting() { return resting.size; }, get level() { return level; }, get tight() { return tight; }, // tight: 0..1, how hard the budget presses, slowly
-    get off() { return off; }, set off(v) { off = v; },
+    get off() { return off; }, set off(v) { off = v; if (v && !level) { const a = always; always = false; spots(); always = a; } }, get always() { return always; }, set always(v) { v = !!v; if (v === always) return; always = v; due = 0; if (!level) spots(); },
     step(dt, want, me, foes) {
       you = me; if (off) want = 0; const down = want < level; if (want !== level) { level = want; if (!level) light(); if (level > 1) press = Math.max(press, 3.5); spots(); wait = 0; calm = down && !level ? AGAIN : 0; }
       if (!level) press = 1; const T = level ? full() : 0; tight += (T - tight) * (1 - Math.exp(-(T > tight ? 5 : 1.5) * dt)); if (Math.abs(T - tight) < .004) tight = T; const g = level ? REST[level].grass + (REST[level].less - REST[level].grass) * full() : 1; if (grass !== g) { grass += (g - grass) * (1 - Math.exp(-(g < grass ? 7 : 2.2) * dt)); if (Math.abs(g - grass) < .004) grass = g; nature.rest = grass; }
       const air = level && (level > 1 || full() > .5) ? 0 : 1; if (motes !== air) nature.motes = motes = air ? Math.min(1, motes + dt * .7) : Math.max(0, motes - dt * 1.6); // dust and leaves on the wind: one by one
       for (const [o, q] of moving) { q.k = q.to > q.k ? Math.min(1, q.k + dt / SOFT) : Math.max(0, q.k - dt / SOFT); if (q.k === q.to) { if (q.to) still(o); else sleep(o); } }
-      for (const [o, m] of glows) o.layers.mask = shines(o) ? m : 0;
+      if (!level && always && !off && (due -= dt) <= 0) { due = CHECK; spots(); } for (const [o, m] of glows) if (level) o.layers.mask = shines(o) ? m : 0; else if (o.layers.mask) o.layers.mask = shines(o) ? m : AWAY;
       const now = cuts() && level > 1; if (!now) cut = 0; calm = Math.max(0, calm - dt); if ((wait -= dt) > 0 && !now) return; wait = level > 1 ? FAST : LOOK;
       if (!level) { if (resting.size || moving.size) back(calm <= 0); return; }
       round(me, foes);
