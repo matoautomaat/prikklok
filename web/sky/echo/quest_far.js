@@ -20,7 +20,7 @@ export function createFar(C) {
     return i === b && hypot(P[b].x - from.x, P[b].z - from.z) < 25 ? null : { ...P[i], rest: far[i] + end };
   }
   return (from, to, lost = false) => {
-    if (!goal || hypot(goal.x - to.x, goal.z - to.z) > 2) { goal = { x: to.x, z: to.z }; stage = beside = null; last = shut = back = tried = false; } const d = hypot(to.x - from.x, to.z - from.z); if (last && lost) { last = false; shut = true; } if (d > NEAR * 1.5) last = false; else if (d < NEAR && abs(to.y - from.y) < 4 && !shut) last = true; if (last) return stage = null;
+    if (!goal || hypot(goal.x - to.x, goal.z - to.z) > 2) { goal = { x: to.x, z: to.z }; stage = beside = null; last = shut = back = tried = false; } const d = hypot(to.x - from.x, to.z - from.z); if (last && lost) { last = false; shut = true; } if (d > NEAR * 1.5) last = false; else if (d < NEAR && abs(to.y - from.y) < 4 && !shut) last = true; if (last) { back = false; return stage = null; } // near now: the way back to the road is over too
     if (lost && stage && !back) { let m = 1e9, w = null; for (const p of P) { const e = hypot(p.x - from.x, p.z - from.z); if (abs(p.y - from.y) < 3 && e > 3 && e < m) { m = e; w = p; } } if (w) { back = true; return stage = { ...w, rest: d }; } } // you fell off the road and there is no way up from here: first back to where it runs as low as you are
     if (back) { if (hypot(stage.x - from.x, stage.z - from.z) > 3 && !lost) return stage; back = false; stage = null; }
     if (beside) { if (lost) tried = true; else if (hypot(beside.x - from.x, beside.z - from.z) < 20) return null; beside = null; } // not worked out again at every step
