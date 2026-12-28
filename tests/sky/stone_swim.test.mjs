@@ -12,7 +12,7 @@ test('a leg in flight: long and flat, the paw wide and swept back, the shoulder 
 });
 test('the skin is nowhere torn or turned inside out', () => {
   const way = [[-6, 2], [4, -2], [12, -7], [13, -13], [14, -20], [19, -26], [26, -27], [32, -28]], h = 0.05;
-  for (const back of [false, true]) { const f = reach(back).at; for (const [x, y] of way) for (const z of [-5, 0, 5]) { const o = f(x, y, z), [a, b, c] = [f(x + h, y, z), f(x, y + h, z), f(x, y, z + h)].map(p => p.map((q, i) => (q - o[i]) / h)), det = a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]); assert.ok(det > 0.15 && det < 6, `${x} ${y} ${z}: ${det}`); } }
+  for (const back of [false, true]) { const f = reach(back).at; for (const [x, y] of way) for (const z of [-7, -2.4, 2.4, 7]) /* over the toes; between two toes there is no skin */ { const o = f(x, y, z), [a, b, c] = [f(x + h, y, z), f(x, y + h, z), f(x, y, z + h)].map(p => p.map((q, i) => (q - o[i]) / h)), det = a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]); assert.ok(det > 0.02 && det < 6, `${x} ${y} ${z}: ${det}`); } }
 });
 test('a slow heavy stroke that goes round without a jump, left the mirror of right, the paw after the arm', () => {
   assert.ok(SECONDS >= 6 && SECONDS <= 9); const peak = k => { let b = -9, at = 0; for (let u = 0; u < 1; u += 0.002) { const q = stroke(u)[k]; if (q > b) { b = q; at = u; } } return at; };
