@@ -5,7 +5,8 @@ from kit import *
 from wide import *
 q = SEC - 9.3; up = np.sin(np.pi * np.clip(q / .75, 0, 1)) ** .8; R = .10 + .26 * min(q, .7) + max(0, q - .5) * .55
 im = back(low='d99a86', high='2f4a7c'); im[..., :3] = gaussian_filter(im[..., :3], (3 * K, 3 * K, 0)) * (YY < hor)[..., None] + im[..., :3] * (YY >= hor)[..., None]
-gx, gz = (np.nan_to_num(v, nan=99.) for v in ground(LAKE)); d = np.hypot(gx, gz); k = step(R + .10, R - .02, d) * (YY > hor); im[..., :3] = mix(im[..., :3], im[..., :3] * [.7, .95, 1.15] + [.02, .08, .14], k[..., None]); asleep(im, .9 * k); rose(im, .8); light = canvas(); 
+gx, gz = (np.nan_to_num(v, nan=99.) for v in ground(LAKE)); d = np.hypot(gx, gz); k = step(R + .10, R - .02, d) * (YY > hor); im[..., :3] = mix(im[..., :3], im[..., :3] * [.7, .95, 1.15] + [.02, .08, .14], k[..., None]); asleep(im, .9 * k * (1 - .93 * step(9.9, 12.3, SEC)));  # the blue flares up in the ring and dies down again: the true colour comes in shot 4
+rose(im, .8); light = canvas(); 
 def ring(r, w, n, c, al, l): a = G.uniform(0, 6.283, n); rr = r + G.normal(0, w, n); br.lay(l, marks(np.stack([rr * np.cos(a), np.full(n, LAKE + .003), rr * np.sin(a)], 1), .0026 * G.uniform(.5, 1.5, n), hexa(c)[0], 'dash', 0, 6, al * G.uniform(.3, 1, n)))
 ring(R * .66, .022, 900, '06122c', .55, im); ring(R, .010, 420, 'a8d4ee', .50, im); ring(R, .016, 260, 'ffdc9c', .42, light); ring(R * 1.32, .012, 260, '7fa8d8', .32, im); ring(R * 1.65, .014, 200, '7fa8d8', .20, im)  # rings that run out: a trough, a soft crest, two faint ones
 g = np.random.default_rng(12); N = 15; A = np.arange(N) / N * 6.283 + g.normal(0, .13, N); HT = g.uniform(.05, .185, N); WD = g.uniform(.07, .15, N); LEAN = g.normal(0, .16, N)
@@ -21,9 +22,10 @@ def skin(a0, inner, n=30000):  # a thin sheet: the light stands under it and shi
 def rim(l, a0, n=900):  # the torn edge: beads and broken threads, no line all round
     a = np.sort(a0 + G.random(n) * 3.1416); P = sheet(a, 0 * a + 1.); th = .0014 + .0038 * np.clip(np.sin(a * 31) * np.sin(a * 17 + 1), 0, 1) + .0022 * np.exp(-fing(a).min(1) ** 2); on = np.clip(.45 + .55 * np.sin(a * 11 + 2), .10, 1); br.lay(l, marks(P, th * 1.5, hexa('17507f')[0], 'disc', 0, 1, .55)); br.lay(l, marks(P + [-.001, .0012, .003], th * .75, hexa('f4fdff')[0], 'disc', 0, 1, on * .9)); return l
 def bead(im, C, s, an=0., lg=1.): br.lay(im, marks(C[None], s, hexa('0d3262')[0], 'disc', an, lg)); br.lay(im, marks(C[None] + [s * .12, -s * .25, s], s * .70, hexa('4aa6c8')[0], 'disc', an, lg)); br.lay(im, marks(C[None] + [s * .15, -s * .52, 2 * s], s * .36, hexa('ffe0a0')[0], 'petal', 0, 1.7)); br.lay(im, marks(C[None] + [-s * .34, s * .38, 2 * s], s * .26, hexa('ffffff')[0], 'disc'))
-far_ = skin(3.1416, True); rim(far_, 3.1416); over(im, blur(far_, .5)); br.lay(light, marks(np.array([[0, LAKE + .03, 0]]), .16, hexa('ffd890')[0], 'soft', 0, 1.5, .50 * up)); br.lay(light, marks(np.array([[0, LAKE + .10, .02]]), .17, hexa('6fd0e8')[0], 'soft', 0, 1.1, .28 * up)); near_ = skin(0, False); rim(near_, 0); over(im, near_)
-for i in range(N):  # each finger pinches off its beads: a long neck, then round ones, small and large
-    tip = sheet(A[i:i + 1], np.array([1.]))[0]; d = np.array([np.cos(A[i]), 0, np.sin(A[i])]); y = 0.; s = .0045 + .030 * HT[i]; bead(im, tip, s, -1.571 + .3 * d[0], 1.25)
-    for k in range(g.integers(1, 4)): y += g.uniform(.016, .042); bead(im, tip + d * y * g.uniform(.3, .8) + [0, y * up, 0], s * g.uniform(.35, .85))
-n = 90; a = g.uniform(0, 6.283, n); r = R0 + g.gamma(2., .055, n); y = g.gamma(2., .055, n) * up; br.lay(im, marks(np.stack([r * np.cos(a), LAKE + y, r * np.sin(a)], 1), g.uniform(.0010, .0028, n), hexa('9fdcf0', 'ffffff', 'ffe2b0')[g.integers(0, 3, n)], 'disc', 0, 1, .85))
+if q < .74:
+    far_ = skin(3.1416, True); rim(far_, 3.1416); over(im, blur(far_, .5)); br.lay(light, marks(np.array([[0, LAKE + .03, 0]]), .16, hexa('ffd890')[0], 'soft', 0, 1.5, .50 * up)); br.lay(light, marks(np.array([[0, LAKE + .10, .02]]), .17, hexa('6fd0e8')[0], 'soft', 0, 1.1, .28 * up)); near_ = skin(0, False); rim(near_, 0); over(im, near_)
+    for i in range(N):  # each finger pinches off its beads: a long neck, then round ones, small and large
+        tip = sheet(A[i:i + 1], np.array([1.]))[0]; d = np.array([np.cos(A[i]), 0, np.sin(A[i])]); y = 0.; s = .0045 + .030 * HT[i]; bead(im, tip, s, -1.571 + .3 * d[0], 1.25)
+        for k in range(g.integers(1, 4)): y += g.uniform(.016, .042); bead(im, tip + d * y * g.uniform(.3, .8) + [0, y * up, 0], s * g.uniform(.35, .85))
+    n = 90; a = g.uniform(0, 6.283, n); r = R0 + g.gamma(2., .055, n); y = g.gamma(2., .055, n) * up; br.lay(im, marks(np.stack([r * np.cos(a), LAKE + y, r * np.sin(a)], 1), g.uniform(.0010, .0028, n), hexa('9fdcf0', 'ffffff', 'ffe2b0')[g.integers(0, 3, n)], 'disc', 0, 1, .85))
 finish(im, light, NONE(), asleep(reeds(16, -.62, -.36, .9, .55, 9, seed=4)), sun=0.)

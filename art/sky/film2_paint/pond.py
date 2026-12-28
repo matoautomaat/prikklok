@@ -1,6 +1,6 @@
 # Film 2 painted, shot 4 (12.9 to 20.9): the black lake comes back. python3 pond.py x <out.png> [scale] [second of the song]
 import kit
-kit.start(eye=lambda t: [0, .10, 4.3 - .06 * t], look=lambda t: [0, .17, 0], fov=30, rest=17.4, sunx=-1.1, sun=(-.20, -.012, -1))
+kit.start(eye=lambda t: [0, .10, 4.57 - .06 * t], look=lambda t: [0, .17, 0], fov=30, rest=12.9, sunx=-1.1, sun=(-.20, -.012, -1))
 from kit import *
 from wide import *
 R = 2.6 * (max(0, SEC - 12.9) / 4.) ** 1.25 if SEC < 16.9 else 2.6 + 3.2 * (SEC - 16.9) ** 1.2; CX, CZ = -.15, .1  # the colour runs out from where the drop fell
