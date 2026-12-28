@@ -38,8 +38,6 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
     const b = g.boundingSphere; if (!o.isInstancedMesh) { s.scale = o.matrixWorld.getMaxScaleOnAxis(); s.r = b.radius * s.scale; s.d = V.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(eye) - s.r; if (s.d < 0 && o.isSkinnedMesh) s.d = nearest(o, g) * s.scale - s.r * .06; return; }
     if (o.count > 64) return; s.d = 1e9; s.r = 99; for (let i = 0; i < o.count; i++) { M.fromArray(o.instanceMatrix.array, i * 16).premultiply(o.matrixWorld); const k = M.getMaxScaleOnAxis(); if (k < .001) continue; s.scale = k; s.d = Math.min(s.d, V.copy(b.center).applyMatrix4(M).distanceTo(eye) - b.radius * k); }
   }
-  // somebody with bones behind the walls of your room (a creature in the garden). He is where his bones are; wide, because he moves
-  function behind(o, g) { const b = o.skeleton?.bones[0]; if (!b || TURTLE.test(o.name)) return false; if (!g.boundingSphere) { if (!g.attributes.position?.array?.length) return false; g.computeBoundingSphere(); } return S.walled(V.setFromMatrixPosition(b.matrixWorld), g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() * 1.6 + .5); }
   // it went somewhere itself, a train that comes from behind a house
   const went = (o, s) => { const e = o.matrixWorld.elements; return Math.abs(e[12] - s.own.x) + Math.abs(e[13] - s.own.y) + Math.abs(e[14] - s.own.z) > .5; };
   // not wholly in the picture: then turning a little may bring it in. Of what stands in many places we do not know
@@ -59,11 +57,6 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
     if (!group) keep(g);
     if (live && g.drawRange.count === 0 && !group) { if (blank.has(o)) return; blank.add(o); } // nothing in it now (rain on a dry day): once, so its paint is ready, and then not until there is something
     if (!live || group || c.layers.mask & NONE) return draw.call(this, c, scene, g, m, o, group);
-<<<<<<< HEAD
-=======
-    if (film && o.isSkinnedMesh && c === cam && !TURTLE.test(o.name) && !(c.layers.mask & o.layers.mask & ~1) && out(o)) { left++; return; } // FILM WEIGHT: beside or behind the lens
-    if (S?.room && c === cam && o.isSkinnedMesh && behind(o, g)) { left++; return; }
->>>>>>> 5e78b7f28 (Inside the restaurant what lies behind the walls of your room is not drawn: rooms, guests, food, creatures and garden show only through doors, arches and windows)
     if (o.isSkinnedMesh && !TURTLE.test(o.name)) return put(this, c, scene, g, m, o, group, null, alive(o, g, m, c === cam)); // who moves by bones, a person: always drawn, and in a form as fine as it is near
     if (c !== cam) return put(this, c, scene, g, m, o, group, null, m.isMeshDepthMaterial && !o.isSkinnedMesh ? .1 : 0); // a shadow is coarse of itself
     const s = m === o.material ? of(o) : null; if (!s?.ok) return draw.call(this, c, scene, g, m, o, group); measure(o, s);
@@ -85,8 +78,7 @@ export function createUnseen(renderer, { on = () => true, dots = () => 1.2, ask 
   return {
     off: false, // to compare: everything is drawn, as before
     hurry() { while (job || todo.length || ripe.length) work(); }, // all that waits, now: for the measuring scripts
-    set room(r) { if (S) S.room = r; }, // { box, holes }: the walls round you, see lighter.js. Or a list of rooms
-    walled: (at, r, h) => !!S?.room && S.walled(at, r, h), // a ball (h: or something upright, half so high) wholly behind those walls, as the lens stood in the last picture: for who keeps a list of his own (the guests, the kitchen)
+    set room(r) { if (S) S.room = r; }, // { box, holes }: the walls round you, see lighter.js
     get left() { return left; }, get waiting() { return todo.length + ripe.length + away + (job ? 1 : 0); },
     begin(camera, height = 390, calm = false) {
       let k = 0; for (const a of asked) { if (!gl.getQueryParameter(a.q, gl.QUERY_RESULT_AVAILABLE)) { asked[k++] = a; continue; } const seen = gl.getQueryParameter(a.q, gl.QUERY_RESULT), s = a.s; free.push(a.q); s.wait = false; if (seen) { s.no = 0; s.gone = false; } else if (++s.no >= RULE.sure) s.gone = true; } asked.length = k;

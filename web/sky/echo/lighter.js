@@ -56,33 +56,21 @@ export function* sort(all, lists, P, scale = 1, step = 2000) {
   const out = [...by.values()].sort((a, c) => a.k - c.k); for (let l = 0; l < lists.length; l++) { let at = lists[l].start; for (const c of out) { c.from[l] = at; c.count[l] = c.l[l].length; all.set(c.l[l], at); at += c.l[l].length; } yield; } for (const c of out) c.l = null; return out;
 }
 
-// In a room with solid walls you see the rest of the world only through its door and windows. room: { box: [x0, y0, z0, x1, y1, z1], holes: [the same, flat in the wall, or in the roof] }, in metres of the world.
-// Or a list of rooms: the one the lens is in counts, and a hole that is in the list of two rooms (the same array) leads from one into the other: there you look on through the holes of that one.
+// In a room with solid walls you see the rest of the world only through its door and windows. room: { box: [x0, y0, z0, x1, y1, z1], holes: [the same, flat in the wall] }, in metres of the world.
 //   look(room, eye) -> is the lens in that room      sees(box) may one point of a box outside it be seen through one of the holes
-const DEEP = 3; // so many holes in a row; after that everything behind the last one counts as seen
 export function createHoles() {
-  const R = new THREE.Box3(), mid = new THREE.Vector3(), q = [0, 1, 2, 3].map(() => new THREE.Vector3()), near = (p, b) => { const n = p.normal; return n.x * (n.x > 0 ? b.max.x : b.min.x) + n.y * (n.y > 0 ? b.max.y : b.min.y) + n.z * (n.z > 0 ? b.max.z : b.min.z) + p.constant >= 0; }, inside = (b, e) => e.x >= b[0] && e.x <= b[3] && e.y >= b[1] && e.y <= b[4] && e.z >= b[2] && e.z <= b[5];
-  const boxes = new WeakMap(), boxOf_ = (b, more) => { let o = boxes.get(b); if (!o) { boxes.set(b, o = new THREE.Box3()); o.min.set(b[0], b[1], b[2]); o.max.set(b[3], b[4], b[5]); o.expandByScalar(more); } return o; }; // the numbers of a room never change
-  const ways = [], cone = (c, h, b, eye) => { // the sight through one hole; c: four planes
-    const H = boxOf_(h, .3), flat = h[0] === h[3], over = h[1] === h[4], p = (i, a, y) => (over ? q[i].set(a, h[1], y) : flat ? q[i].set(h[0], y, a) : q[i].set(a, y, h[2])), a0 = flat ? H.min.z : H.min.x, a1 = flat ? H.max.z : H.max.x, b0 = over ? H.min.z : H.min.y, b1 = over ? H.max.z : H.max.y;
-    if (H.distanceToPoint(eye) < .6) { const m = over ? 'y' : flat ? 'x' : 'z', k = over ? 1 : flat ? 0 : 2, v = h[k], u = v > (b[k] + b[k + 3]) / 2 ? 1 : -1; for (const w of c) { w.normal.set(0, 0, 0)[m] = u; w.constant = -v * u + .3; } return; } // you stand in it: all that lies beyond this wall
-    p(0, a0, b0); p(1, a1, b0); p(2, a1, b1); p(3, a0, b1); H.getCenter(mid); for (let i = 0; i < 4; i++) { c[i].setFromCoplanarPoints(eye, q[i], q[(i + 1) % 4]); if (c[i].distanceToPoint(mid) < 0) c[i].negate(); }
-  }; let n = 0, on = false;
-  const through = (way, k, b) => { for (let i = 0; i < k; i++) for (const p of way.cones[i]) if (!near(p, b)) return false; return true; };
-  function walk(room, rooms, eye, from, deep) { // from: the way so far
-    for (const h of room.holes) {
-      if (from) { let used = false; for (let i = 0; i < deep; i++) used ||= from.holes[i] === h; if (used || !through(from, deep, boxOf_(h, .3))) continue; }
-      const way = ways[n++] ||= { cones: Array.from({ length: DEEP }, () => [0, 1, 2, 3].map(() => new THREE.Plane())), holes: [], deep: 0, box: null }; for (let i = 0; i < deep; i++) { way.holes[i] = from.holes[i]; for (let j = 0; j < 4; j++) way.cones[i][j].copy(from.cones[i][j]); }
-      way.holes[deep] = h; way.deep = deep + 1; cone(way.cones[deep], h, room.box, eye); const next = deep + 1 < DEEP && rooms?.find(r => r !== room && r.holes.includes(h)); way.box = next ? boxOf_(next.box, .5) : null; if (next) walk(next, rooms, eye, way, deep + 1);
-    }
-  }
+  const cones = [], R = new THREE.Box3(), H = new THREE.Box3(), mid = new THREE.Vector3(), q = [0, 1, 2, 3].map(() => new THREE.Vector3()), near = (p, b) => { const n = p.normal; return n.x * (n.x > 0 ? b.max.x : b.min.x) + n.y * (n.y > 0 ? b.max.y : b.min.y) + n.z * (n.z > 0 ? b.max.z : b.min.z) + p.constant >= 0; }; let n = 0, on = false;
   return {
     look(room, eye) {
-      on = false; const rooms = Array.isArray(room) ? room : null; if (rooms) room = rooms.find(r => inside(r.box, eye)); if (!room || !inside(room.box, eye)) return false;
-      n = 0; walk(room, rooms, eye, null, 0); R.copy(boxOf_(room.box, .5)); return on = true;
+      on = false; if (!room) return false; const b = room.box; R.min.set(b[0], b[1], b[2]); R.max.set(b[3], b[4], b[5]); if (!R.containsPoint(eye)) return false; n = 0;
+      for (const h of room.holes) {
+        H.min.set(h[0], h[1], h[2]); H.max.set(h[3], h[4], h[5]); H.expandByScalar(.15); if (H.distanceToPoint(eye) < .6) return false; /* you stand in it */ const flat = h[0] === h[3], p = (i, a, y) => (flat ? q[i].set(h[0], y, a) : q[i].set(a, y, h[2])), a0 = flat ? H.min.z : H.min.x, a1 = flat ? H.max.z : H.max.x;
+        p(0, a0, H.min.y); p(1, a1, H.min.y); p(2, a1, H.max.y); p(3, a0, H.max.y); H.getCenter(mid); const c = cones[n++] ||= [0, 1, 2, 3].map(() => new THREE.Plane()); for (let i = 0; i < 4; i++) { c[i].setFromCoplanarPoints(eye, q[i], q[(i + 1) % 4]); if (c[i].distanceToPoint(mid) < 0) c[i].negate(); }
+      }
+      R.expandByScalar(.5); return on = true;
     },
-    get on() { return on; }, get ways() { return n; },
-    sees(b) { if (!on || R.intersectsBox(b)) return true; for (let i = 0; i < n; i++) { const w = ways[i]; if ((!w.box || w.box.intersectsBox(b)) && through(w, w.deep, b)) return true; } return false; },
+    get on() { return on; },
+    sees(b) { if (!on || R.intersectsBox(b)) return true; for (let i = 0; i < n; i++) if (cones[i].every(p => near(p, b))) return true; return false; },
   };
 }
 
@@ -96,7 +84,7 @@ export function createSlicer(renderer) {
   const holes = createHoles(), W = new THREE.Box3();
   return {
     room: null, // the room you are in, if its walls hide the rest (createHoles)
-    walled(at, r, h = r) { if (!holes.on) return false; W.min.copy(at).subScalar(r); W.max.copy(at).addScalar(r); W.min.y = at.y - h; W.max.y = at.y + h; return !holes.sees(W); }, // a ball in the world, wholly behind those walls
+    walled(at, r) { if (!holes.on) return false; W.min.copy(at).subScalar(r); W.max.copy(at).addScalar(r); return !holes.sees(W); }, // a ball in the world, wholly behind those walls
     view(c) { VP.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); eye.setFromMatrixPosition(c.matrixWorld); holes.look(c.isPerspectiveCamera ? this.room : null, eye); },
     // pure but for the lists it fills: how many corners it will be
     pick(o, g, unit, whole = 0) {
