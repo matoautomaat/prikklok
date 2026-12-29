@@ -4,7 +4,7 @@
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { carrier, createCells, nearby } from './cells.js';
 import { createPinery } from './pinery.js';
-import { maker } from './skerry/build.js';
+import { maker } from './skerry/shapes.js';
 import * as E from '../places/peak_east.js';
 import { farRidge, rockMat, splitPeak, stones } from './peak_east/rock.js';
 import { iceMat, frozenFall } from './peak_east/ice.js';
@@ -23,7 +23,7 @@ export function createEast(X, tools) {
   const pines = createPinery({ w, all, low, soon: west ? () => false : nearby(C, low ? 130 : 175) });
   const spare = { ...K, low: w.tier !== 'high' }; splitPeak(spare); stones(K); if (west) { put(stone, function* () { frozenFall(spare); yield; return null; }); later.set(ice, []); } else frozenFall(spare); /* the wall and the fall in their light form on every phone: 200,000 triangles is the ceiling on medium */ layPines(K, pines); layLive(K); layFinds(K);
   for (const m of later.keys()) if (!paints.has(m)) paints.set(m, []);
-  const carriers = [carrier(w, 'turtle', { medium: true, wide: true }), carrier(w, 'turtle_young', { medium: true, wide: true, slow: true })]; let undo = null; for (const [m, l] of paints) { for (const [q, o] of l) all.add(q, how(m, o)); const name = m === stone ? 'stone' : m === ice ? 'ice' : 'things'; if (l.length) all.done(m, name); all.later(later.get(m) || [], m, l.length ? name + '2' : name); } pines.done();
+  const carriers = [carrier(w, 'turtle', { medium: true, wide: true, slow: true }), carrier(w, 'turtle_young', { medium: true, wide: true, slow: true })]; let undo = null; for (const [m, l] of paints) { for (const [q, o] of l) all.add(q, how(m, o)); const name = m === stone ? 'stone' : m === ice ? 'ice' : 'things'; if (l.length) all.done(m, name); all.later(later.get(m) || [], m, l.length ? name + '2' : name); } pines.done();
   const behind = e => { const X = 334, Z = -17, dx = X - e.x, dz = Z - e.z, l = Math.hypot(dx, dz) || 1, t = (-e.x * dx + (-12 - e.z) * dz) / l; return t > 0 && t < l && Math.abs(-e.x * dz - (-12 - e.z) * dx) / l < 36.6 && e.y < 12; }; // the old mountain stands between the lens and the daughter's head
   const far = look.glsl && farRidge(look); if (far) root.add(far.o);
   // on medium: the drawn lines round the ship rest from 24 m, where nobody can see them (12,000 triangles)
@@ -31,7 +31,7 @@ export function createEast(X, tools) {
   const ink = e => { if (w.tier !== 'medium') { inked(true); return; } if (!ship?.parent) { inked(true); ship = w.scene.getObjectByName('boat'); lines = []; ship?.getObjectByName('ship')?.traverse(m => { if (m.isMesh && m.name === 'line') lines.push(m); }); if (!lines.length) { ship = null; return; } } const d = ship.getWorldPosition(spot).distanceTo(e); inked(d < (drawn ? 26 : 24)); };
   const live = createLive(X, { ...K, root, look }, tools), finds = createFinds(X, { ...K, root, look }, tools);
   return {
-    /* out of sight for who arrives before the old mountain: all but the great pieces, the wood, the wall itself and the sign by the camp */ later: () => (all.update(me), me.x > 45 ? root.children.filter(o => !o.visible) : root.children.filter(o => !o.visible || !/^pe-(stone|things|bough|sign)/.test(o.name))),
+    /* out of sight for who arrives before the old mountain: all but the great pieces, the wood, the wall itself and the sign by the camp */ later: () => (all.update(me), me.x > 45 ? root.children.filter(o => !o.visible) : [...root.children.filter(o => !o.visible || !/^pe-(stone|things|bough|sign)/.test(o.name)), ...['turtle_young', 'water'].map(n => w.scene.getObjectByName(n)).filter(Boolean) /* the daughter herself and her lake: the old mountain stands before them */]),
     root, live, finds, offers: f => { live.offers(f); finds.offers(f); }, lights: () => [...live.lights(), ...finds.lights()], update(dt, room) { look.thin = w.tier === 'medium' ? 14 : 0; ink(w.camera.position); root.visible = !room; if (room) return; live.update(dt); finds.update(dt); far?.update(me.x); if (w.nature?.guest && w.tier !== 'high') Object.assign(w.nature.guest, { last: low ? 110 : 80, meadow: low ? 1 : .8 }); /* on medium the blades reach 26 m, not 33; two lands behind each other: the coarsest squares begin sooner */ undo ||= tuck(w.scene, [{ sd: C.lawn, top: C.old }, { sd: C.east.sd, top: C.east.top }], E.NECKS); if (undo) { carriers[0].update(); carriers[1].update(behind(w.camera.position)); } pines.update(me); all.update(me); },
     dispose() { look.thin = 0; inked(true); root.removeFromParent(); live.dispose(); finds.dispose(); far?.dispose(); for (const q of carriers) q.dispose(); undo?.(); all.dispose(); pines.dispose(); ice.dispose(); stone.dispose(); },
   };

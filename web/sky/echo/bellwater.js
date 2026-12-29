@@ -25,7 +25,7 @@ export function createBellwater(X) {
   let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = restOf(ID, store?.now?.() ?? Date.now()), state = 'wait', look = 0, F = null, crew = [], people = null, heard = false, call = null, birds = 0, ringing = 6;
   C.risen = told('lift'); C.late?.(); // SPIRE: its road, now that the picture is there
   // ------------------------------------------------------------ the stag: only there when you are not far, so its pack is fetched on the way up
-  let plain = null; const turtle = carrier(w), boat = createBoat({ C, w, me, p, play });
+  let plain = null; const turtle = carrier(w, 'turtle', { slow: true }), boat = createBoat({ C, w, me, p, play });
   function stag(dt) {
     const d = hypot(me.x - STAG.x, me.z - STAG.z), K = crowd();
     if (!S && K && d < 74 && (away <= T || lent)) { S = K.make(ID, 1, {}); S.place(STAG.x, STAG.y, STAG.z, PI); S.bells = createBells(S, w.look); w.scene.add(S.root); state = 'drink'; S.fade(0); S.in = 0; }

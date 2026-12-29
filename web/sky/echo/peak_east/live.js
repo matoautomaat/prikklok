@@ -2,7 +2,7 @@
 // No reward and no duty: the valley that answers is the present. All places come from places/peak_east.js.
 //   const L = createLive(X, K, { told, tell, play })    L.update(dt)  outside, once a picture    L.offers(offer)    L.lights()  what gives light    L.dispose()
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
-import { maker } from '../skerry/build.js';
+import { maker } from '../skerry/shapes.js';
 const { PI, sin, cos, max, min, hypot, exp, floor } = Math, TAU = PI * 2, some = n => { const q = sin(n * 91.7 + 5.1) * 43758.5453; return q - floor(q); };
 const WOOD = 0x6d4634, DARK = 0x4b3130, ROPE = 0xc9a86a, BRONZE = 0x9a7440, EDGE = 0xc79a55, STONE = 0xa8a6a4, MOSS = 0x6f8a63, CLOTH = 0xb8483c;
 const SWING = 2.3; // how fast the bell swings to and fro

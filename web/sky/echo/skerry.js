@@ -21,7 +21,7 @@ const { sin, cos, hypot, atan2, min, max } = Math, ID = 'skerrok', CREW = [[160.
 const BODY = [[2.9, 1.7], [0, 2.7], [-3, 2.7], [-5.8, 1.9], [-8.4, 1.3]]; // metres along it from its middle, and how broad it is there: nobody walks through a sleeping one
 export function createSkerry(X) {
   const { C, w, p, ui, t, save, store } = X, me = X.me, g = C.guards[0], told = k => !!save.told('sk.' + k), tell = k => save.tell('sk.' + k), crowd = () => X.crowd?.() || X.beasts || null, clock = () => performance.now() / 1000;
-  const turtle = carrier(w), north = createNorthSea({ C, w }), tide = createTide(X); // the turtle lighter on a weak phone
+  const turtle = carrier(w, 'turtle', { slow: true }), north = createNorthSea({ C, w }), tide = createTide(X); // the turtle lighter on a weak phone
   const L = build({ C, w }), sands = createBeach(X), play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : X.audio?.play?.('check', o)), at = (vol, reach = 40) => ({ vol, at: [DEN.x, 1.5, DEN.z], reach });
   const hear = createHear(X, () => state === 'sleep' && !fighting && away <= T); let pier = true, rim = null; // the rim of the great turtle, pressed down as soon as it is there
   let gone = false, near = null, T = 0, S = null, fighting = false, lent = false, away = restOf(ID, store?.now?.() ?? Date.now()), state = 'sleep', next = 0, F = null, crew = [], call = null, breath = 2;
