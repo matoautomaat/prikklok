@@ -103,7 +103,7 @@ export function createTales(X) {
         if (o.bump) for (const i in o.bump) o.bump[i] = max(0, o.bump[i] - dt * 2.2);
         const a = lead(o); if (a?.on && !a.lie && !o.still && !a.taken) { const e = hypot(a.x - me.x, a.z - me.z); if (e < 9) a.look(me.x, me.y + 1.45, me.z); else a.look(null); if (e < 5.5 && e > .6) { const g = Math.atan2(me.x - a.x, me.z - a.z) - a.yaw, h = Math.atan2(sin(g), cos(g)); if (abs(h) > .5) o.turning = 1; if (o.turning) { a.set(a.x, a.y, a.z, a.yaw + h * min(1, dt * 3.5)); if (abs(h) < .08) o.turning = 0; } } if (done(o) && !o.ending) { if (e < 6 && !o.hi) { o.hi = 1; a.play('wave', { once: true }); } else if (e > 14) o.hi = 0; } }
         if (o.art && done(o)) { const g = walks(o); if (g !== !!o.out_) { o.out_ = g; lead(o)?.show(!g); } }
-        o.art.update?.(T, dt, { d, step: o.step, i: o.i, done: done(o), A: o.A, F: o.F, me, bump: o.bump ?? {}, play: o.play, ending: o.ending, sound }); o.F.update(dt); if (free) { offers(o); asks(o); }
+        o.art.update?.(T, dt, { d, step: o.step, i: o.i, done: done(o), A: o.A, F: o.F, me, bump: o.bump ?? {}, play: o.play, hint: o.demo > 0 || o.ending ? -1 : o.play?.next ?? -1 /* what comes next may show itself, but not while she plays the tune */, ending: o.ending, sound }); o.F.update(dt); if (free) { offers(o); asks(o); }
       }
       talk.update(dt);
     },
