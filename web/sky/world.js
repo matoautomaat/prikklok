@@ -31,7 +31,7 @@ export function renderRatio(tier, width, height, dpr, sharp = 1) {
 
 // strict: a part that does not come over the line is an error (the game tries once more), not a stand-in. lean: how often this phone lost its graphics card
 // plan: a promise of { C, PIECES }, the course you will build: its ground is laid as soon as the rocks and the grass are there, while the rest still comes in
-export async function createWorld(canvas, { tier = 'medium', preloadIsles = true, lean = 0, cool = false /* look.js: COOL */, strict = false, plan = null, onProgress = () => {} } = {}) {
+export async function createWorld(canvas, { tier = 'medium', preloadIsles = true, lean = 0, cool = false /* look.js: COOL */, phone = false /* fingers on the glass: the ground is painted once on the middle tier too, and the depth is not kept (look.js) */, strict = false, plan = null, onProgress = () => {} } = {}) {
   let T = Q[tier] || Q.medium, name = tier, done = 0; const step = n => { done += n; onProgress(Math.min(1, done)); };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lean, /* the smooth edges are four pictures at once: a phone that lost its graphics card goes without */ powerPreference: 'high-performance' });
   renderer.debug.checkShaderErrors = /play\.html$/.test(globalThis.location?.pathname || '') && !/[?&]live=1/.test(location.search); // asking the card for its remarks at the first use of every program costs a phone tens of ms; the test page asks (?live=1: as the players have it)
@@ -42,7 +42,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   // a part that does not load is replaced by a simple one, and the game goes on
   const missing = [], part = async (what, make, plain, n) => { try { const v = await make(); if (!v) throw new Error('empty'); step(n); return v; } catch (e) { if (strict) throw e; missing.push(what); console.warn('sky: ' + what + ' is a stand-in: ' + (e?.message || e)); step(n); return plain(); } };
   const kit = script(() => import('./pieces.js')).catch(() => ({ PIECES: {} }));
-  const look = await part('look', async () => (await script(() => import('./look.js'))).createLook(renderer, scene, camera, { tier, lean, cool }), () => plainLook(renderer, scene, camera, { tier }), 0.1), U = look.U;
+  const look = await part('look', async () => (await script(() => import('./look.js'))).createLook(renderer, scene, camera, { tier, lean, cool, phone }), () => plainLook(renderer, scene, camera, { tier }), 0.1), U = look.U;
   let dressing = false; const dresser = Object.create(look, { tier: { get: () => (dressing && look.tier !== 'high' ? 'low' : look.tier) } }); // clothes: on a phone always the small picture, everything else as the tier says
   let laid = null, landed = 0; /* ms of making the ground, for the speed report */ const rocks = part('nature', async () => (look.veiled = !!renderer.getContext().getContextAttributes?.()?.antialias, (await script(() => import('./nature.js'))).createNature(look)), () => plainNature(look), 0.1);
   const ground = (async () => { // a piece at a time, so what comes in meanwhile is not kept waiting and the bar goes on. If it goes wrong build() does it once more
