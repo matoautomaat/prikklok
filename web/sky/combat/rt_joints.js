@@ -18,6 +18,7 @@ import { onThroat, sker, tides } from './rt_skerrok.js'; // SKERROK
 import { great, perils } from './rt_peril.js'; // PERIL
 import { shown } from './rt_autumn.js'; // AUTUMN
 import { mount } from './rt_mountain.js'; // MOUNTAIN
+import { ID as DUELLIST, PARTS as ACTS } from './rt_duel_table.js'; // DUEL
 import { home } from './rt_waters.js'; // WATERS
 
 export const PLACE = { nian: 'horns', krakel: 'bend', diepbek: 'lure', donderwiek: 'chest', holle: 'clasp', bellhart: 'neck', skerrok: 'throat', ...Object.fromEntries(Object.entries(WILDS).map(([id, W]) => [id, W.place])) };
@@ -30,7 +31,7 @@ export const RUSH = 16; // metres
 export const CLASP = .5, VEIL = .55, DRY = 1.4, CURVE = 1.05; // share of a whole shield; what an ordinary cut does to it; metres of dry floor; how wide the dry curve is, radians
 const BENDS = [2.1, -2.1, 0]; // where the bends lie, from the way it looks
 export const giant = e => PLACE[e.boss];
-export const partsOf = e => hart(e) ? PARTS : wild(e)?.parts || [.7, .35]; // the share of its life at which the second and the third part begin
+export const partsOf = e => hart(e) ? PARTS : e.boss === DUELLIST ? ACTS : wild(e)?.parts || [.7, .35]; // the share of its life at which the second and the third part begin
 export const hush = (F, e) => (wild(e) ? wild(e).hush(F, e) : quiet(F, e));
 
 function bare(F, e, time) {
