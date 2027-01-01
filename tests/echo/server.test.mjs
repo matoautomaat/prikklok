@@ -293,7 +293,7 @@ T('real-time ledger: concurrent claims for one won fight, cross-player ownership
       return G.do(action, args);
     } };
     const duel = await beginCombat(transport, { C, player, enemies });
-    for (let i = 0; i < 1500 && !duel.F.result; i++) {
+    for (let i = 0; i < 3600 && !duel.F.result; i++) { // a minute: whoever lives in the meadow now may have more life than 25 seconds of blows take
       duel.step({ attack: i % 14 === 0, skill: i === 68 ? 1 : 0, held: i >= 68 && i < 132 ? 1 : 0 });
     }
     assert.equal(duel.F.result, 'win'); await duel.finish();
@@ -350,6 +350,6 @@ T('the wishes in Chen\'s Garden on Postgres: twice at the same moment pays once,
 T('last seen: only who plays together, a first name and the time the game was last saved; who left or only looks is not in it', async () => {
   const ids = {}; for (const [k, name] of Object.entries({ seen1: 'Uma Stevens', seen2: 'Vic Wouters', seen3: 'Wes Peters' })) ids[k] = (await sql`insert into public.staff (name, token) values (${name}, ${k}) returning id`)[0].id;
   const ask = (token, action, args = {}) => echo({ token, action, args: { rid: 'seen-' + token + '-' + action + Math.random().toString(36).slice(2, 8), ...args } }); for (const k of ['seen1', 'seen2', 'seen3']) await ask(k, 'start', { species: 'porsela' });
-  const names = async k => (await ask(k, 'seen')).seen.filter(q => ['Uma', 'Vic', 'Wes'].includes(q.name)); assert.deepEqual(await names('seen1'), []); await sql`update public.echo_players set updated_at = now() - interval '3 days' where staff_id = ${ids.seen1}`; assert.deepEqual(await names('seen2'), [{ name: 'Uma', ago: 3 * 864e5 }]);
+  const names = async k => (await ask(k, 'seen')).seen.filter(q => ['Uma', 'Vic', 'Wes'].includes(q.name)); assert.deepEqual(await names('seen1'), []); await sql`update public.echo_players set updated_at = now() - interval '3 days 1 hour' where staff_id = ${ids.seen1}`; assert.deepEqual(await names('seen2'), [{ name: 'Uma', ago: 3 * 864e5 }]);
   assert.deepEqual(await names('seen1'), [{ name: 'Vic', ago: 0 }]); await ask('seen2', 'seen', { off: true }); assert.deepEqual(await names('seen1'), []); await ask('seen2', 'seen'); await sql`update public.staff set active = false where id = ${ids.seen2}`; assert.deepEqual(await names('seen1'), []);
 });

@@ -40,7 +40,7 @@ export async function createCamp({ w, C, me, store, root, lang, audio, parts, la
     if (on && parts.combat?.tale?.kind === 'yard' && d < 16) { fight += dt; if (fight > 14 && left <= 0) { fight = 2; say('tip'); } } else if (fight > 6 && d < 16) { fight = 0; glad = 2.2; say('done'); } else if (!on) fight = 0;
   }
   return {
-    get near() { return near; }, get camp() { return c; }, get set() { return sets[set] || null; }, get master() { return P; }, get built() { return K; }, next,
+    get near() { return near; }, get says() { return left > 0; }, get camp() { return c; }, get set() { return sets[set] || null; }, get master() { return P; }, get built() { return K; }, next,
     stats(h) { const l = fresh(h); return set && inCamp(c, me.x, me.z, 6) ? statsWith(h, l[set]) : null; },
     update(dt, night = 0) {
       T += dt; left -= dt; const eye = w.camera.position, d = hypot(eye.x - c.at[0], eye.z - c.at[1]), mine = hypot(me.x - c.at[0], me.z - c.at[1]);
