@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { questOf, questAt as plainly } from '../../web/sky/echo/rules/quests.js';
 import { questAt, darkIn, rooms } from '../../web/sky/echo/quest_ask.js';
-import { FIRST, STILL, TIPS, createTips } from '../../web/sky/echo/rose/tips.js';
+import { FIRST, STILL, TIPS, createTips, nextOf } from '../../web/sky/echo/rose/tips.js'; import { TALE } from '../../web/sky/echo/rules/tales.js';
 const T = 1e12, c = tales => ({ s: { started: true, tales }, now: T, told: () => false, areas: [], level: 20, land: 'haunt' }), now = tales => { const v = questAt(questOf('rose'), c(tales)); return v.steps[v.n]; };
 const R = o => ({ thorn: 3, rose: { n: 0, s: 0, c: 0, m: 0, t0: 1, d0: 0, until: 0, base: 0, ...o } });
 const PARTS = [{}, { thorn: 1 }, { thorn: 2 }, R({}), R({ s: 1 }), R({ s: 1, m: 1 }), R({ s: 2 }), R({ s: 2, c: 5 }), R({ s: 3, c: 31 }), R({ s: 4, c: 31 }), R({ s: 5, c: 31 })];
@@ -21,4 +21,8 @@ test('a tip: when you come, again when nothing happens, not while you go on, not
   assert.equal(run(FIRST - 1), 0); assert.equal(run(2), 1); assert.match(said[0], /library, music room, kitchen/); assert.equal(run(STILL - 3), 1); s = { ...s, did: 7, bits: 7 }; assert.equal(run(STILL - 1), 1, 'another candle: you know how'); assert.equal(run(2), 2);
   assert.equal(run(90, true), 2); s = { k: 'stay', at: { x: 30, z: 0 }, r: 12 }; assert.equal(run(90), 2); me.x = 25; assert.equal(run(FIRST + 1), 3); s = null; assert.equal(run(90), 3);
   for (const k in TIPS) { assert.equal(TIPS[k].length, 2); assert.ok(TIPS[k][0].length <= 96, k); }
+});
+test('the marker of the first three puzzles always stands on the next root, clock or rosebud, never nowhere', () => {
+  const at = [54, -26]; for (const q of TALE.thorn.steps) { const L = q.points ?? q.parts ?? q.spots; assert.ok(L.length, q.kind); for (let i = 0; i < L.length; i++) { const a = nextOf(q, q.kind === 'route' ? { state: L.slice(0, i) } : { state: [], next: i }); assert.equal(a.length, 3); for (const v of a) assert.ok(Number.isFinite(v), q.kind + i); assert.ok(Math.hypot(a[0] - at[0], a[1] - at[1]) < 16, `${q.kind} ${i}: ${a}`); } for (const p of [null, undefined, {}, { next: -1 }]) assert.ok(Number.isFinite(nextOf(q, p)[0])); }
+  const r = TALE.thorn.steps[0]; assert.deepEqual(nextOf(r, { state: [0, 1] }), [...r.points[2], r.tops[2]]); assert.equal(nextOf(r, { state: r.points }), null); assert.equal(nextOf(null, null), null);
 });
