@@ -6,13 +6,10 @@ import { maker, spot, box, pole, ball, turned, hex, blend, PI } from '../tales/s
 import { FIGURES, RADIUS } from './plan.js';
 const { sin, cos, hypot } = Math;
 export function buildCamp({ c, look, ground, low = false }) {
-  const [cx, cz] = c.at, y = ground(cx, cz), S = spot(c.at, c.yaw, y), m = maker(), B = bench({ row: { id: 'camp' }, look, ground }), A = hex(c.a), P = hex(c.b), W = c.wood, [d1, d2] = c.sand.map(q => hex(q)), gold = '#e6bd5a', steel = '#cfd8dd';
+  const [cx, cz] = c.at, y = ground(cx, cz), S = spot(c.at, c.yaw, y), m = maker(), B = bench({ row: { id: 'camp' }, look, ground }), A = hex(c.a), P = hex(c.b), W = c.wood, gold = '#e6bd5a', steel = '#cfd8dd';
   const up = (x, z) => { const q = S.at(x, 0, z); return ground(q[0], q[2]) - y; }; // so much higher or lower than the middle
-  // the ground: it follows the land, darker where many feet went, a painted ring under each figure and a line round it all
-  { const nr = low ? 9 : 12, na = low ? 36 : 48, g = new THREE.RingGeometry(0, RADIUS, na, nr).rotateX(-PI / 2), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), r = hypot(x, z) / RADIUS; q.setY(i, up(x, z) + .05 - .035 * r * r * r); } g.computeVertexNormals();
-    m.add(g, (x, h, z, r) => { const e = hypot(r.x, r.z), k = .55 + .3 * sin(r.x * 2.3 + sin(r.z * 1.7)) * cos(r.z * 2.1) + .15 * sin(r.x * 9) * sin(r.z * 8); return blend(d1, d2, k - .25 * Math.max(0, 1 - e / 3)); }, { at: [cx, y, cz], turn: [0, c.yaw, 0] });
-    const ring = (x, z, r, w, col, n = 30) => { const g = new THREE.RingGeometry(r - w, r, n, 1).rotateX(-PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, up(x + p.getX(i), z + p.getZ(i)) + .065); m.add(g, col, { at: [S.at(x, 0, z)[0], y, S.at(x, 0, z)[2]], turn: [0, c.yaw, 0] }); };
-    ring(0, 0, RADIUS - .25, .13, c.b, 54); for (const f of FIGURES) { if (f.move) { box(m, S, W, [f.x, up(f.x, f.z) + .06, f.z], [f.move[0] * 2 + .7, .07, .16]); for (const s of [-1, 1]) box(m, S, c.a, [f.x + s * (f.move[0] + .42), up(f.x, f.z) + .14, f.z], [.16, .28, .34]); } else if (f.drill) { ring(f.x, f.z, 1.15, .16, '#c8473c'); ring(f.x, f.z, .72, .1, c.b, 22); } else ring(f.x, f.z, .78 * f.k, .1, c.b, 22); } }
+  // the ground with its rings came with the land: first.js. Here only the rail
+  for (const f of FIGURES) if (f.move) { box(m, S, W, [f.x, up(f.x, f.z) + .06, f.z], [f.move[0] * 2 + .7, .07, .16]); for (const s of [-1, 1]) box(m, S, c.a, [f.x + s * (f.move[0] + .42), up(f.x, f.z) + .14, f.z], [.16, .28, .34]); }
   // the rope round the back: short posts, the way in stays wide open
   const posts = Array.from({ length: 11 }, (_, i) => { const a = PI * (.34 + 1.32 * i / 10), x = sin(a) * RADIUS, z = cos(a) * RADIUS; return [x, up(x, z), z]; });
   posts.forEach(([x, h, z], i) => { pole(m, S, W, [x, h - .2, z], [x, h + .78, z], .07, .06, 7); ball(m, S, i % 2 ? c.a : c.b, [x, h + .82, z], .09, { n: 7 }); const n = posts[i + 1]; if (n) { const mid = [(x + n[0]) / 2, (h + n[1]) / 2 + .47, (z + n[2]) / 2]; pole(m, S, '#d9c59a', [x, h + .66, z], mid, .022, .022, 4); pole(m, S, '#d9c59a', mid, [n[0], n[1] + .66, n[2]], .022, .022, 4); } });
