@@ -65,6 +65,10 @@ export const KITS = {
   weirfang: w('ring', 3.7, 3, ['nip', 2, 1, 3], [0, 5.4, 'H', 'weirlunge!', 54, 9], [0, 3.6, 'L', 'lampshock!', 58, 12]),
   shearlynx: w('close', 2.9, 3.4, ['claw', 1.7, .9, 2.8], [0, 4, 'H', 'shearcross!', 54, 9], [2.5, 8.5, 'C', 'hedgepounce!', 54, 10]),
   hollowmount: w('close', 3.3, 2.9, ['nip', 2.1, 1.05, 3], [2, 9, 'C', 'carousel!', 58, 10], [0, 4.8, 'S', 'lampbreath!', 54, 11]),
+  // the other ranks of the Horned Kingdom (rt_ranks.js)
+  hornlance: w('close', 3.6, 2.5, ['shove', 2.3, 1, 2.9], [0, 7.4, 'H', 'pike!', 66, 9], [2.4, 11, 'S', 'stampede!', 62, 13]),
+  ironyoke: w('close', 2.7, 1.5, ['shove', 2.9, 1.25, 2.7], [0, 4.2, 'L', 'maul!', 96, 10], [0, 4.8, 'H', 'reap!', 70, 12]),
+  horncaptain: w('close', 3.2, 2.1, ['back', 2.4, 1.1, 2.9], [0, 5.2, 'L', 'moonfall!', 78, 10], [0, 5, 'H', 'cleave!', 80, 11]),
   lampio: w('help', 5, 2.8, ['spit', 2.1, .85, 9, 'far'], [0, 4, 'H', 'tassel!', 48, 9], [0, 8, 'L', 'tide!78', 48, 11]),
 };
 // The five giants: a list of strings for each of their three parts. Same words. Their light blows are 1.6 times as long.

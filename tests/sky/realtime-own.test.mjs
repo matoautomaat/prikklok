@@ -12,7 +12,7 @@ import { createCombat } from '../../web/sky/combat/rules.js';
 import { CH, sample } from '../../web/sky/echo/beasts/_move.js';
 
 const KINDS = { vonkel: 'wick', theepo: 'spout', porsela: 'snap', zijdra: 'ribbon', bambas: 'hops', mosso: 'caps', vliero: 'bank', tingel: 'chime', dakko: 'tile', geodor: 'ram', lumi: 'pause', inkra: 'whisker', kwaki: 'throat', zegella: 'bells', lotil: 'bloom', snippo: 'stamps', trommo: 'offbeat', oeli: 'eyes', lampio: 'tassel', sleet: 'lunge', mooguard: 'cleave',
-  brinehound: 'saltleap', wreckclaw: 'anchorfall', reedwraith: 'reedspear', leafreaper: 'reaping', thornboar: 'bramblerun', eavesfang: 'stonefall', shroudwing: 'shroudsweep', weirfang: 'weirlunge', shearlynx: 'shearcross', hollowmount: 'carousel' }; // ONLY TO FIGHT
+  brinehound: 'saltleap', wreckclaw: 'anchorfall', reedwraith: 'reedspear', leafreaper: 'reaping', thornboar: 'bramblerun', eavesfang: 'stonefall', shroudwing: 'shroudsweep', weirfang: 'weirlunge', shearlynx: 'shearcross', hollowmount: 'carousel', hornlance: 'pike', ironyoke: 'maul', horncaptain: 'moonfall' }; // ONLY TO FIGHT
 const BONES = ['head', 'neck', 'chest', 'spine', 'hips', 'tail1', 'tail2', 'fr3', 'fr1', 'hr3', 'x_lid', 'wl1', 'wl3', 'wr3', 'x_bell_l', 'x_bell_r', 'x_tas', 'x_whisk_l', 'x_whisk_r', 'jaw', 'pl3', 'pr3', 'x_lamp', 'x_crest', 'wl2', 'wr2', 'b2', 'b4'];
 function body() { const root = new T.Group(), mesh = new T.Mesh(); root.add(mesh); return { root, h: .6, r: .35, size: 1, tall: .6, body: { mesh, form: { rig: { by: Object.fromEntries(BONES.map((n, i) => [n, i])) } }, move: { gp: new Float64Array(BONES.length * 3).map((_, i) => .1 + i % 3 * .15) } } }; }
 const pen = () => { const o = { n: 0 }; for (const k of ['stroke', 'loop', 'quad', 'bolt', 'speck', 'burst']) o[k] = (...a) => { o.n++; for (const v of a) if (v?.isVector3) assert.ok(Number.isFinite(v.x + v.y + v.z), k); else if (typeof v === 'number') assert.ok(Number.isFinite(v), k + ' ' + a.map(String).join(' ')); }; return o; };
@@ -79,7 +79,7 @@ test('who warns from behind is heard on that side first; without a panner everyt
 // What the hint tells you to do, as somebody who starts a quarter of a second after the line stands still and walks, never dodges.
 const S = Math.PI / 2, DO = { wick: [S, -S], spout: [S, -S], snap: [S * 1.5, -S * 1.5], ribbon: [S, -S, 2 * S], hops: [S, -S, 2 * S], caps: [2 * S], bank: ['low'], chime: [S, -S], tile: [S, -S], ram: [S, -S], pause: [S, -S, 2 * S], lunge: [S, -S], cleave: [S, -S],
   whisker: [S, -S], throat: ['low'], bells: ['jump'], bloom: ['jump'], stamps: ['back'], offbeat: [2 * S], eyes: [S, -S], tassel: [S * 1.5, -S * 1.5],
-  saltleap: [S, -S], anchorfall: [S, -S], reedspear: [S, -S], reaping: [2 * S], bramblerun: [S, -S], stonefall: [S, -S], shroudsweep: [2 * S], weirlunge: [S, -S], shearcross: [2 * S], carousel: [S, -S] };
+  saltleap: [S, -S], anchorfall: [S, -S], reedspear: [S, -S], reaping: [2 * S], bramblerun: [S, -S], stonefall: [S, -S], shroudsweep: [2 * S], weirlunge: [S, -S], shearcross: [2 * S], carousel: [S, -S], pike: [S, -S], maul: [2 * S], moonfall: [0] /* in under the pole, and out behind it */ };
 test('whoever does what the hint says, on foot and a little late, is not hit; whoever stands still is', () => {
   const bad = [];
   for (const [species, id] of Object.entries(KINDS)) for (const far of [2, 2.6]) for (const how of ['stand', ...DO[id]]) for (const seed of [3, 17]) {

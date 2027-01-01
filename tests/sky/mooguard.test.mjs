@@ -22,13 +22,13 @@ import { KITS } from '../../web/sky/combat/rt_kits.js';
 import { beginOpen } from '../../web/sky/combat/profile_record.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 
-const C = makeCourse(); C.late(); const T0 = 20000 * 86400000, OX = 'mooguard', HEAVY = ['cleave', 'stampede'] /* at most two red ones each since 27-12; the reap is still drawn and tried below */, HERDS = C.homes.filter(h => h.herd === OX), home = HERDS.find(h => h.id === 'pk_horngate'), herd = l => l.filter(w => w.species === OX);
+const C = makeCourse(); C.late(); const T0 = 20000 * 86400000, OX = 'mooguard', HEAVY = ['cleave', 'stampede'] /* at most two red ones each since 27-12; the reap is still drawn and tried below */, HERDS = C.homes.filter(h => h.herd === OX) /* the other troops of the kingdom: bull_guard.test.mjs */, home = HERDS.find(h => h.id === 'pk_horngate'), herd = l => l.filter(w => w.species === OX);
 const flat = (enemies, start = 4, stats = {}) => createCombat({ player: { x: 0, y: 0, z: start, yaw: Math.PI, vx: 0, vz: 0, ground: true }, floor: () => 0, stats: { skills: [], ...stats }, seed: 5, enemies: enemies.map((e, i) => ({ species: OX, id: 'e' + i, stage: 1, level: 11, x: 0, y: 0, z: 0, ...e })) });
 
 test('two in the outer camp of level 37 to 39 and three before the gate of 39 to 41, always, all grown; nowhere else, and nobody else lives there', () => {
   assert.deepEqual(LANDS.peak.HOMES.filter(h => h.herd === OX).map(h => [h.id, h.slots]), [['pk_horncamp', 2], ['pk_horngate', 3]]); assert.deepEqual(bandOf('pk_horncamp').slice(0, 2), [37, 39]); assert.deepEqual(bandOf('pk_horngate').slice(0, 2), [39, 41]);
   let sum = [0, 0]; for (let n = 0; n < 300; n++) {
-    const l = wildsAt(T0 + n * WINDOW / 3, LANDS.peak.HOMES); assert.equal(herd(l).length, 5);
+    const l = wildsAt(T0 + n * WINDOW / 3, LANDS.peak.HOMES); assert.equal(herd(l).filter(w => HERDS.some(h => h.id === w.home)).length, 5);
     HERDS.forEach((h, i) => { const here = l.filter(w => w.home === h.id), [lo, hi] = bandOf(h.id); assert.equal(here.length, h.slots); assert.equal(new Set(here.map(w => w.id)).size, h.slots); for (const w of here) { assert.equal(w.species, OX); assert.equal(w.stage, 1); assert.ok(w.level >= lo && w.level <= hi, 'level ' + w.level); sum[i] += w.level / h.slots; } });
   }
   assert.ok(sum[1] / 300 > sum[0] / 300 + 1, 'they do not get stronger towards the gate'); assert.ok(GIANT.ashyoke.level > 41);

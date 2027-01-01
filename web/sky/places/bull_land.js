@@ -3,6 +3,7 @@
 // x east, z south, y up, metres, all of them places in the world. The picture: echo/bull/. The plan: docs/peak/SPREAD.md.
 //   kingdom(C, K) -> C.king = { land, ROADS, WALLS, RIVER, BRIDGES, hot(p) }      kingTop(x, z): the ground      inKing(x, z)
 import { town } from './bull_town.js'; // its houses
+import { guard } from './bull_guard.js'; // its knights
 import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and on the service
 const { hypot, max, min, abs } = Math, step = k => { k = max(0, min(1, k)); return k * k * (3 - 2 * k); };
 export const HIGH = 6, BOX = { x0: 279, x1: 393, z0: -84, z1: 84 }, GATE = { x: 279, z: 36, wide: 3.4, yaw: -Math.PI / 2 };
@@ -34,7 +35,7 @@ export function kingdom(C, K) {
   const land = K.land({ x: mx, y: 0, z: 0, blobs, h: 9, ragged: 0, look: 'none' }); land.top = kingTop; land.bare = true; land.area = 'king';
   for (const [x, z, hx, hz] of WALLS) K.box(x, TOP, z, hx, hz, { look: 'none', h: TOP + 3, wall: true, name: 'kingwall' });
   for (const s of [-1, 1]) K.box(GATE.x, TOP, GATE.z + s * 4.5, 1.6, 1.1, { look: 'none', h: TOP + 3, wall: true, name: 'kingwall' });
-  town(C, K, kingTop);
+  town(C, K, kingTop); guard(C, kingTop);
   // for the map and the little light that shows the way: the roads, each tied to the great one, and that one on through the Horned Gate to where the long road begins
   // (a side road begins ON the great one, at a bend of its own: a bend beside it, and the light sends you to and fro between the two)
   const main = [...ROADS.main.pts], on = q => { let best = null, m = 1e9; for (let i = 1; i < main.length; i++) { const [ax, az] = main[i - 1], dx = main[i][0] - ax, dz = main[i][1] - az, t = max(0, min(1, ((q[0] - ax) * dx + (q[1] - az) * dz) / (dx * dx + dz * dz))), p = [ax + dx * t, az + dz * t], d = hypot(p[0] - q[0], p[1] - q[1]); if (d < m) { m = d; best = { i, p }; } } const old = main.find(b => hypot(b[0] - best.p[0], b[1] - best.p[1]) < 2.5); if (old) return old; main.splice(best.i, 0, best.p); return best.p; };

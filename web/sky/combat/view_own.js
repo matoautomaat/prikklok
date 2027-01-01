@@ -7,7 +7,7 @@
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { compile } from '../echo/beasts/_move.js';
 import { INK } from './view_ink.js';
-import mooguard from '../echo/beasts/mooguard.js';
+import mooguard from '../echo/beasts/mooguard.js'; import { HERD } from './view_herd.js'; // the other ranks
 import * as FOES from './view_foes.js'; // ONLY TO FIGHT
 
 const { sin, cos, PI, min, max } = Math, TAU = PI * 2;
@@ -25,6 +25,7 @@ const rung = ({ B, k }) => { k.bone(a, B, 'x_bell', 'neck'); k.wave(a, .5, BELL)
 
 export const OWN = {
   ...FOES.OWN,
+  ...HERD,
   // Mooguard, three heavy ones. Its body: echo/beasts/mooguard.js. The pole goes up, stands still, comes down in one line and sticks: it tugs twice, and that is your moment.
   cleave: {
     clip: () => compile(MOO.blow_cleave),
@@ -307,14 +308,14 @@ export const REACT = {
   vliero: { light: { roll: 15, wt: -26, w: 18 }, big: { w: 62, pitch: -20, up: -.2 } }, tingel: { light: { hr: 17 }, big: { np: 32, hp: 18 } }, dakko: { light: { tail: 16, sq: -.03 }, big: { y: -.1, tail: 46, fx: .05, hx: .05 } },
   geodor: { light: { hr: 10, hy: 8 }, big: { np: 24, y: -.08, hr: 18 } }, lumi: { light: { ear: 48, up: .04 }, big: { as: 55, tail: -34 } }, inkra: { light: { bend: 14, twist: 12, taily: 24 }, big: { w: -46, tail: -40, bend: 18 } },
   kwaki: { light: { hr: 12, lean: 7 }, big: { lean: 22, hr: 16 } }, zegella: { light: { sq: .05, lean: 6 }, big: { lean: 17, np: 22 } }, lotil: { light: { hr: 6, np: 9 }, big: { np: 24, y: -.06 } },
-  snippo: { light: { hr: 14, ear: 18 }, big: { np: 30, hp: 16 } }, trommo: { light: { sq: -.06, y: -.02 }, big: { ap: 70, y: -.05 } }, oeli: { light: { roll: 9, w: 18 }, big: { w: 70, sq: .06 } }, lampio: { light: { lean: 14, taily: 26 }, big: { roll: 34, taily: 60 } }, mooguard: { light: { hr: 9, bend: 5 }, big: { bend: -12, hr: 16, alp: 40, als: 24 } }, sleet: { light: { hr: 13, np: -8 }, big: { wf: -.9, w: 60, np: -24, pitch: -8 } },
+  snippo: { light: { hr: 14, ear: 18 }, big: { np: 30, hp: 16 } }, trommo: { light: { sq: -.06, y: -.02 }, big: { ap: 70, y: -.05 } }, oeli: { light: { roll: 9, w: 18 }, big: { w: 70, sq: .06 } }, lampio: { light: { lean: 14, taily: 26 }, big: { roll: 34, taily: 60 } }, mooguard: { light: { hr: 9, bend: 5 }, big: { bend: -12, hr: 16, alp: 40, als: 24 } }, hornlance: { light: { hr: 9, bend: 5 }, big: { bend: -12, hr: 16, alp: 40, als: 24 } }, ironyoke: { light: { hr: 5, bend: 3 }, big: { bend: -8, hr: 10, alp: 24 } }, horncaptain: { light: { hr: 9, bend: 5 }, big: { bend: -12, hr: 16, alp: 40, als: 24 } }, sleet: { light: { hr: 13, np: -8 }, big: { wf: -.9, w: 60, np: -24, pitch: -8 } },
 };
 // How each kind lies when it is over: on top of going down on its side, once it has landed. Always eyes shut, never hurt.
 export const REST = {
   ...FOES.REST,
   vonkel: { tail: -26, tailc: 34, hp: 12 }, theepo: { hp: 8, sq: -.05 }, porsela: { lean: 12, as: -26, ap: 24, ae: 30 }, zijdra: { w: -62, wf: .8, tail: -12 }, bambas: { hz: .16, hfy: .05, ear: -44, tailc: 20 }, mosso: { sq: -.12, y: -.05, hp: 12 },
   vliero: { w: -48, wf: .9, spin: 40, tail: -22 }, tingel: { np: 18, hp: 16, ear: -20 }, dakko: { sq: -.1, tail: -18, hp: 12 }, geodor: { np: 20, hp: 18, y: -.08 }, lumi: { tailc: 40, tail: -20, hp: 14, ear: -24 }, inkra: { np: 14, tailc: 24, taily: 20, w: -30 },
-  kwaki: { lean: 9, sq: -.08 }, zegella: { sq: -.12, y: -.05, np: 12 }, lotil: { np: 16, hp: 14, sq: -.06 }, snippo: { np: 14, tailc: 30, ear: -26 }, trommo: { ap: 26, hp: 12 }, oeli: { w: 34, wt: -20, hp: 12 }, lampio: { lean: 14, w: -34, taily: 26 }, mooguard: { alp: 20, bend: 6 }, sleet: { np: 30, hp: 20, wf: -.5, w: -14 },
+  kwaki: { lean: 9, sq: -.08 }, zegella: { sq: -.12, y: -.05, np: 12 }, lotil: { np: 16, hp: 14, sq: -.06 }, snippo: { np: 14, tailc: 30, ear: -26 }, trommo: { ap: 26, hp: 12 }, oeli: { w: 34, wt: -20, hp: 12 }, lampio: { lean: 14, w: -34, taily: 26 }, mooguard: { alp: 20, bend: 6 }, hornlance: { alp: 20, bend: 6 }, ironyoke: { alp: 20, bend: 6 }, horncaptain: { alp: 20, bend: 6 }, sleet: { np: 30, hp: 20, wf: -.5, w: -14 },
 };
 export const shapeOf = B => { const by = B.body?.form.rig.by || {}; return { four: by.fr1 !== undefined, arms: by.pr1 !== undefined, wings: by.wl1 !== undefined }; };
 const made = {};

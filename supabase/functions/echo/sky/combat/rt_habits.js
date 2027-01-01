@@ -89,6 +89,9 @@ export const HABITS = {
   shearlynx: H('whet', { every: 2, to: 9 }, [[P('slink', 44, 'arc', { v: 5.6, r: 4.2 }), P('snip', 18, 'still', { n: 2 })], S(0, 9, 'C', 'pounce24 14 claw18 14 claw16', 58)]),
   // Up and down on its place to music that is not there; then its teeth and its shoulder.
   hollowmount: H('bob', { every: 2, to: 8 }, [[P('bob', 20, 'still', { n: 3 })], S(0, 9, 'C', 'dash26 20 nip22', 58)]),
+  hornlance: H('rap', { every: 2, to: 9 }, [[P('rap', 20, 'still', { n: 2 })], S(0, 7.5, 'H', 'shove26 24 pike!', 84, 'tired')]),
+  ironyoke: H('pound', { every: 3, to: 7 }, [[P('pound', 26, 'still', { n: 3 })], S(0, 4.5, 'L', 'shove32 30 maul!', 120, 'tired')]),
+  horncaptain: H('hoist', { every: 2, to: 8 }, [[P('hoist', 20, 'still', { n: 2 })], S(0, 5.5, 'H', 'back28 24 moonfall!', 96, 'tired')], [[P('hoist', 22), P('back', 40, 'back', { v: 4.4 })], S(0, 12, 'C', 'stampede!', 70)]),
   lampio: H('spiral', { to: 8 }, [[P('light', 12), P('spiral', 62, 'spiral', { v: 6.4, r: 2.2 }), P('tail', 12)], S(0, 5, '', 'back24 16 claw20', 44)]),
 };
 // The giants: one for each part of the fight, so that each part is another fight.
@@ -117,7 +120,7 @@ export const PHASES = {
 export const habitOf = e => e.helper || e.dummy || e.drill ? null : e.boss ? PHASES[e.boss]?.[e.phase - 1] : HABITS[e.species];
 // How each kind answers somebody who strikes without stopping. Who is not here has its own habit for it.
 export const HAMMER = { zijdra: 'back', theepo: 'back', bambas: 'back', vliero: 'back', tingel: 'back', lumi: 'back', oeli: 'back', lampio: 'back', sleet: 'back', brinehound: 'back', reedwraith: 'back', shroudwing: 'back', weirfang: 'back', shearlynx: 'back',
-  vonkel: 'through', mosso: 'through', geodor: 'through', inkra: 'through', kwaki: 'through', snippo: 'through', trommo: 'through', mooguard: 'through', wreckclaw: 'through', leafreaper: 'through', thornboar: 'through', eavesfang: 'through', hollowmount: 'through' };
+  vonkel: 'through', mosso: 'through', geodor: 'through', inkra: 'through', kwaki: 'through', snippo: 'through', trommo: 'through', mooguard: 'through', wreckclaw: 'through', leafreaper: 'through', thornboar: 'through', eavesfang: 'through', hollowmount: 'through', hornlance: 'through', ironyoke: 'through', horncaptain: 'through' };
 const CUT = H('cut', {}, [[P('sink', 14), P('dash', 58, 'ahead', { v: 19, free: true }), P('block', 18)], null]);
 const THROUGH = H('through', {}, [[P('brace', 12)], null]);
 export const FAST = 2.7; // who walks slower than this never cuts you off

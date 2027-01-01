@@ -235,20 +235,27 @@ export const DEMON_KINDS = [
 ];
 // THE HERD: a wild foe and nothing else. It lives in one home that says `herd` (wilds.js) and is met and fought like any wild animal, but it is nobody's friend: no page in the
 // book, no stroking, no count of beaten ones, no Echo. `foe` says so to everybody who asks. Its name plate is that of every other animal.
-export const FOE_KINDS = [{ ...demon('mooguard', 'Mooguard', '牛头卫', 'stone', 'hopper', 2.45, .62), rarity: 'uncommon', demon: undefined, foe: true, wild: 1, note: ['It guards the Horned Gate and the road to 牛肉面. Listen for the bell.', '它守着牛角关，守着通往牛肉面的路。先听见铃声。'] }].map(k => ({ ...k, stages: k.stages.map(s => ({ ...s, base: { health: 128, power: 78, defense: 66, speed: 40 } })) }));
+const foe = (k, note, health, power, defense, speed) => ({ ...k, rarity: 'uncommon', demon: undefined, foe: true, wild: 1, note, stages: k.stages.map(s => ({ ...s, base: { health, power, defense, speed } })) });
+export const FOE_KINDS = [
+  foe(demon('mooguard', 'Mooguard', '牛头卫', 'stone', 'hopper', 2.45, .62), ['It guards the Horned Gate and the road to 牛肉面. Listen for the bell.', '它守着牛角关，守着通往牛肉面的路。先听见铃声。'], 128, 78, 66, 40),
+  // the other ranks of the Horned Kingdom (combat/rt_ranks.js): one body, bent, each with its own armour and weapon (art/sky/forge/herd.py)
+  foe(demon('hornlance', 'Hornlance', '牛角枪卫', 'stone', 'hopper', 2.6, .58), ['Long legs, long spear. It reaches far, but only straight ahead.', '腿长枪更长。刺得很远，但只刺正前方。'], 112, 80, 60, 52),
+  foe(demon('ironyoke', 'Ironyoke', '铁牛重卫', 'stone', 'hopper', 2.5, .78), ['All iron and very slow. When the hammer sticks in the ground, it is your turn.', '浑身铁甲，动作很慢。锤子陷进地里，就轮到你了。'], 150, 86, 84, 28),
+  foe(demon('horncaptain', 'Horncaptain', '牛角统领', 'stone', 'hopper', 2.95, .68), ['It leads a patrol. Two banners on its back, and a blade like the moon.', '它带领巡逻队。背插两面旗，刀像一弯月。'], 146, 88, 70, 44),
+];
 // Nobody's friend either, and all over the big lands (places/foes.js). pace: how it walks and runs · sees: from how far it notices you · hides: it stands or lies quite still, as if it were a thing, until you are near.
-const foe = (id, en, zh, family, rig, tall, r, [health, power, defense, speed], more) => { const k = demon(id, en, zh, family, rig, tall, r); return { ...k, rarity: 'uncommon', demon: undefined, foe: true, wild: 1, ...more, stages: k.stages.map(s => ({ ...s, base: { health, power, defense, speed } })) }; };
+const only = (id, en, zh, family, rig, tall, r, [health, power, defense, speed], more) => { const k = demon(id, en, zh, family, rig, tall, r); return { ...k, rarity: 'uncommon', demon: undefined, foe: true, wild: 1, ...more, stages: k.stages.map(s => ({ ...s, base: { health, power, defense, speed } })) }; };
 FOE_KINDS.push(
-  foe('brinehound', 'Brinehound', '盐鬃犬', 'tide', 'quad', 1.5, .5, [96, 84, 52, 84], { pace: [.9, 4.4], sees: 6.4, note: ['The sea took it, and it came back hungry. Where one lifts its head, the others do too.', '大海带走了它，它又饿着肚子回来了。一只抬头，其余的也会抬头。'] }),
-  foe('wreckclaw', 'Wreckclaw', '沉船蟹', 'stone', 'crab', 1.55, .85, [136, 84, 84, 30], { pace: [.55, 2.1], sees: 4.2, hides: true, note: ['A wreck with a lamp still burning in it. Wrecks do not breathe.', '一艘还亮着灯的沉船。可沉船不会呼吸。'] }),
-  foe('reedwraith', 'Reedwraith', '苇鬼', 'dusk', 'bird', 2.3, .5, [98, 82, 54, 62], { pace: [.6, 2.8], sees: 4, hides: true, note: ['Count the reeds. One of them is looking at you.', '数一数芦苇。其中一根正看着你。'] }),
-  foe('leafreaper', 'Leafreaper', '枫镰螳', 'bloom', 'quad', 1.95, .6, [100, 90, 54, 76], { pace: [.6, 3.4], sees: 5.2, note: ['It rocks like a branch in the wind. There is no wind.', '它像风中的树枝一样摇晃。可是没有风。'] }),
-  foe('thornboar', 'Thornboar', '荆棘野猪', 'bloom', 'quad', 1.45, .65, [112, 88, 62, 66], { pace: [.8, 3.8], sees: 5.4, note: ['An old hedge grew into it. Neither of the two let go.', '老树篱长进了它的身体，谁也不肯松开谁。'] }),
-  foe('eavesfang', 'Eavesfang', '檐角兽', 'stone', 'quad', 1.8, .65, [124, 90, 78, 48], { pace: [.6, 2.9], sees: 4, hides: true, note: ['One statue too many stands in this garden.', '这座花园里，多了一尊石像。'] }),
-  foe('shroudwing', 'Shroudwing', '幽帷蛾', 'dusk', 'float', 1.75, .5, [92, 88, 50, 78], { pace: [.8, 3.3], sees: 5, note: ['Its wings are somebody\'s best cloth. You never hear it.', '它的翅膀是谁最好的一块布。你听不见它飞来。'] }),
-  foe('weirfang', 'Weirfang', '堰牙鳗', 'tide', 'serpent', 1.65, .6, [108, 90, 58, 72], { pace: [.8, 3.5], sees: 5.2, note: ['Something long lives under the weir. At night it comes out to look.', '水堰下住着长长的东西，夜里会出来看看。'] }),
-  foe('shearlynx', 'Shearlynx', '剪篱猞猁', 'bloom', 'quad', 1.45, .55, [90, 96, 52, 86], { pace: [.9, 4.2], sees: 6, note: ['The gardener left. The hedge kept the shears.', '园丁走了，树篱留下了剪刀。'] }),
-  foe('hollowmount', 'Hollowmount', '空心木马', 'ember', 'quad', 1.85, .65, [116, 92, 66, 58], { pace: [.8, 3.6], sees: 5, note: ['You can still hear its music, very slowly. Do not get on.', '还能听见它的音乐，很慢很慢。千万别骑上去。'] }),
+  only('brinehound', 'Brinehound', '盐鬃犬', 'tide', 'quad', 1.5, .5, [96, 84, 52, 84], { pace: [.9, 4.4], sees: 6.4, note: ['The sea took it, and it came back hungry. Where one lifts its head, the others do too.', '大海带走了它，它又饿着肚子回来了。一只抬头，其余的也会抬头。'] }),
+  only('wreckclaw', 'Wreckclaw', '沉船蟹', 'stone', 'crab', 1.55, .85, [136, 84, 84, 30], { pace: [.55, 2.1], sees: 4.2, hides: true, note: ['A wreck with a lamp still burning in it. Wrecks do not breathe.', '一艘还亮着灯的沉船。可沉船不会呼吸。'] }),
+  only('reedwraith', 'Reedwraith', '苇鬼', 'dusk', 'bird', 2.3, .5, [98, 82, 54, 62], { pace: [.6, 2.8], sees: 4, hides: true, note: ['Count the reeds. One of them is looking at you.', '数一数芦苇。其中一根正看着你。'] }),
+  only('leafreaper', 'Leafreaper', '枫镰螳', 'bloom', 'quad', 1.95, .6, [100, 90, 54, 76], { pace: [.6, 3.4], sees: 5.2, note: ['It rocks like a branch in the wind. There is no wind.', '它像风中的树枝一样摇晃。可是没有风。'] }),
+  only('thornboar', 'Thornboar', '荆棘野猪', 'bloom', 'quad', 1.45, .65, [112, 88, 62, 66], { pace: [.8, 3.8], sees: 5.4, note: ['An old hedge grew into it. Neither of the two let go.', '老树篱长进了它的身体，谁也不肯松开谁。'] }),
+  only('eavesfang', 'Eavesfang', '檐角兽', 'stone', 'quad', 1.8, .65, [124, 90, 78, 48], { pace: [.6, 2.9], sees: 4, hides: true, note: ['One statue too many stands in this garden.', '这座花园里，多了一尊石像。'] }),
+  only('shroudwing', 'Shroudwing', '幽帷蛾', 'dusk', 'float', 1.75, .5, [92, 88, 50, 78], { pace: [.8, 3.3], sees: 5, note: ['Its wings are somebody\'s best cloth. You never hear it.', '它的翅膀是谁最好的一块布。你听不见它飞来。'] }),
+  only('weirfang', 'Weirfang', '堰牙鳗', 'tide', 'serpent', 1.65, .6, [108, 90, 58, 72], { pace: [.8, 3.5], sees: 5.2, note: ['Something long lives under the weir. At night it comes out to look.', '水堰下住着长长的东西，夜里会出来看看。'] }),
+  only('shearlynx', 'Shearlynx', '剪篱猞猁', 'bloom', 'quad', 1.45, .55, [90, 96, 52, 86], { pace: [.9, 4.2], sees: 6, note: ['The gardener left. The hedge kept the shears.', '园丁走了，树篱留下了剪刀。'] }),
+  only('hollowmount', 'Hollowmount', '空心木马', 'ember', 'quad', 1.85, .65, [116, 92, 66, 58], { pace: [.8, 3.6], sees: 5, note: ['You can still hear its music, very slowly. Do not get on.', '还能听见它的音乐，很慢很慢。千万别骑上去。'] }),
 );
 export const giantTeam = id => { const g = GIANT[id]; return [{ id: `giant.${id}`, species: id, stage: 1, level: g.level, temper: g.temper, hue: 'plain' }]; }; // `theirs` for createField
 
