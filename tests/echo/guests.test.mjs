@@ -329,3 +329,14 @@ T('names: the alphabets we can compare, and no letters for sounds', async () => 
   for (const n of ['ミラちゃん', 'محمد', 'שלום', '민수', 'Mɪla', 'Mᴀla', 'Mꞁla', 'Mi٣la']) await assert.rejects(come(a.code, n), code('bad_name'), n); await assert.rejects(come(a.code, '主入'), code('name_taken')); await assert.rejects(come(a.code, 'Hosŧ'), code('name_taken'));
   for (const n of ['Žofie7', 'Ωmega', 'Юлия', '小雪']) assert.equal((await come(a.code, n)).name, n);
 });
+
+T('last online: a guest hears only of guests who play together, by play name and roughly; a colleague only of colleagues; who was removed is out of it', async () => {
+  const a = await invite(3), [x, y, z] = [await come(a.code, 'Seena'), await come(a.code, 'Seenb'), await come(a.code, 'Seenc')]; for (const k of [x, y, z]) await as_(k.key)('start', { species: 'vonkel' }); for (const k of [x, y]) await as_(k.key)('seen'); await as_('bo')('seen'); await own('seen');
+  const names = async k => (await as_(k)('seen')).seen.map(q => q.name), staff = (await sql`select name from public.staff`).map(r => r.name.split(' ')[0]), g = await names(x.key); assert.ok(g.includes('Seenb') && !g.includes('Seena') && !g.includes('Seenc'), String(g)); assert.ok(!g.some(n => staff.includes(n))); const c = await names('bo'); assert.ok(c.length && c.every(n => staff.includes(n)), String(c));
+  for (const q of (await as_(x.key)('seen')).seen) { assert.deepEqual(Object.keys(q).sort(), ['ago', 'name']); assert.equal(q.ago % 3e5, 0); } await own('guestOff', { id: y.id, only: true }); assert.ok(!(await names(x.key)).includes('Seenb')); await as_(x.key)('seen', { off: true }); assert.ok(!(await names(z.key)).includes('Seena'));
+});
+
+T('the page of guests has names of its own: the styles of the game stay after it closes', async () => {
+  const { readdirSync } = await import('node:fs'), W = new URL('../../web/', import.meta.url), mine = [...readFileSync(new URL('play/play.css', W), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/^\.([a-z-]+)|[,} ]\.([a-z-]+)/gm)].map(m => m[1] || m[2]).filter(c => !c.startsWith('is-')); assert.ok(mine.includes('playpage')); assert.ok(mine.every(c => c.startsWith('playpage')), String(mine));
+  for (const f of readdirSync(new URL('sky/', W), { recursive: true }).filter(q => /\.(css|js)$/.test(q))) assert.ok(!readFileSync(new URL('sky/' + f, W), 'utf8').includes('playpage'), f);
+});

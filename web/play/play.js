@@ -23,14 +23,14 @@ async function ask(token, action, args = {}) {
 const said = e => (WORDS[e?.message] ? e.message : 'network');
 
 // ------------------------------------------------------------ the sheet of paper
-const box = document.createElement('main'); box.className = 'pl'; let show = () => {};
+const box = document.createElement('main'); box.className = 'playpage'; let show = () => {};
 const mk = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const button = (text, run, cls) => { const b = mk('button', text, cls); b.type = 'button'; b.onclick = () => run(b); return b; };
 function paper(again, title, ...rest) {
-  show = again; document.documentElement.lang = zh ? 'zh-Hans' : 'en'; const p = mk('div', null, 'pl-paper'); p.append(mk('h1', title), ...rest.filter(Boolean), button(w('lang'), () => { zh = !zh; tongue.set(zh ? 'zh' : 'en'); show(); }, 'is-link')); box.replaceChildren(p); document.body.append(box);
+  show = again; document.documentElement.lang = zh ? 'zh-Hans' : 'en'; const p = mk('div', null, 'playpage-paper'); p.append(mk('h1', title), ...rest.filter(Boolean), button(w('lang'), () => { zh = !zh; tongue.set(zh ? 'zh' : 'en'); show(); }, 'is-link')); box.replaceChildren(p); document.body.append(box);
 }
-const note = k => k && Object.assign(mk('p', w(k), 'pl-no'), { role: 'alert' });
-const field = (label, o) => { const l = mk('label', label), i = Object.assign(document.createElement('input'), { type: 'text', autocomplete: 'off', spellcheck: false, ...o }); l.htmlFor = i.id = 'pl-field'; return [l, i]; };
+const note = k => k && Object.assign(mk('p', w(k), 'playpage-no'), { role: 'alert' });
+const field = (label, o) => { const l = mk('label', label), i = Object.assign(document.createElement('input'), { type: 'text', autocomplete: 'off', spellcheck: false, ...o }); l.htmlFor = i.id = 'playpage-field'; return [l, i]; };
 
 function invited(no = null, typed = '') { // an invitation: a name, and you are in
   const [l, i] = field(w('name'), { value: typed, maxLength: 24, enterKeyHint: 'go' }), b = button(w('go'), enter, 'is-main'); i.setAttribute('autocapitalize', 'words');
@@ -54,7 +54,7 @@ function copier(cls = 'is-main') {
   const link = own(), b = button(w('copy'), async () => { try { await navigator.clipboard.writeText(link); } catch { const i = document.createElement('input'); i.value = link; b.before(i); i.select(); document.execCommand?.('copy'); } b.textContent = w('copied'); }, cls); return b;
 }
 function mineToo() { // your own link: also for the page on the home screen of an iPhone
-  const link = own(), two = mk('div', null, 'pl-two'); two.append(copier());
+  const link = own(), two = mk('div', null, 'playpage-two'); two.append(copier());
   if (navigator.share) two.append(button(w('share'), () => navigator.share({ title: 'Echo Isles', url: link }).catch(() => { /* closed again */ })));
   paper(mineToo, w('more'), mk('p', w('moreWhat')), two, button(w('play'), play));
 }

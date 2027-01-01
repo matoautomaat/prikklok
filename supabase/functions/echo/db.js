@@ -93,6 +93,10 @@ export function makeDb(sql, { guests = false, over = null } = {}) {
         house: async id => { const [r] = UUID.test(id) ? await q`
           select p.staff_id as id, s.name, p.data->'house' as house from ${T.players} p ${here}
            where p.staff_id = ${id} and jsonb_typeof(p.data->'house') = 'object'` : []; return r ? { id: r.id, name: first(r.name), house: r.house } : null; },
+        // LAST SEEN: when the game of who plays together was last saved: a first name and that time, nothing else, and only who has it on (rules/core.js: seen)
+        seen: async (not, n) => (await q`
+          select s.name, (extract(epoch from p.updated_at) * 1000)::float8 as at from ${T.players} p ${here}
+           where p.staff_id <> ${not} and p.data->'together' = 'true'::jsonb order by p.updated_at desc limit ${n}`).map(r => ({ name: first(r.name), at: r.at })),
         // TOGETHER: the animals of these ids that somebody else holds a ticket for (rules/hunt.js, stillFought): only the animal, not who
         running: async ids => (await q`
           select a.w from ${T.players} p

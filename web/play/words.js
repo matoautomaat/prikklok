@@ -14,10 +14,10 @@ export const WORDS = {
   other: ['You already play here as {n}. Go on as {m} on this device?', '你已在这台设备上以{n}的身份玩。要换成{m}吗？'], swap: ['Play as {m}', '换成{m}'], stay: ['Stay {n}', '继续用{n}'], wait: ['One moment', '请稍等'], lang: ['中文', 'English'],
 };
 export const GAME = {
-  'together.what': ['You see who else is playing now, and they see you: your play name and where you walk. You can also chat: the other guests and whoever invited you can read it. Nothing is saved.', '你能看到此刻也在玩的人，他们也能看到你：只有游戏名和位置。你们还可以聊天：其他客人和邀请你的人都能看到。不会保存任何记录。'],
+  'together.what': ['You see who else is playing now, and they see you: your play name and where you walk. You can also chat: the other guests and whoever invited you can read it. What you say is not saved. They also see roughly when you last played.', '你能看到此刻也在玩的人，他们也能看到你：只有游戏名和位置。你们还可以聊天：其他客人和邀请你的人都能看到，聊天内容不会保存。他们还能看到你大概上次什么时候玩过。'],
   'chat.all': ['The other guests and whoever invited you can read this now. Names are not checked. Tap a name to mute it.', '其他客人和邀请你的人现在都能看到聊天。名字没有经过核实。点一下名字可以静音。'],
   'duel.share': ['Other guests may challenge my team', '其他客人可以挑战我的队伍'],
-  'online.off': ['Play together is off. Turn it on to see friends and be seen: your play name and where you walk.', '一起玩还没打开。打开后你能看到朋友，朋友也能看到你：游戏名和位置。'],
+  'online.off': ['Play together is off. Turn it on to see friends and be seen: your play name, where you walk and roughly when you last played.', '一起玩还没打开。打开后你能看到朋友，朋友也能看到你：游戏名、位置和大概的上次在线时间。'],
   'who.xin': ['Kestrel', '小隼'], // one of the heroes has another name here
   leave: ['Stop playing', '退出游戏'],
 };

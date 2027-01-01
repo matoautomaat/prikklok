@@ -3,7 +3,7 @@
 import { createCore, ALL_REFUSALS } from './rules/core.js';
 import { makeDb } from './db.js';
 import { makeGuests, isGuestKey, GUEST_REFUSALS } from './guests.js'; // GUESTS: people from outside, with tables and keys of their own
-import './rules/tale_foes.js'; import './rules/tales.js'; import './rules/snow.js'; import './rules/orders.js'; // core.js asks for it when it is needed; named here so that it always goes along
+import './rules/tale_foes.js'; import './rules/tales.js'; import './rules/snow.js'; import './rules/orders.js'; import './rules/skyrace.js'; // core.js asks for it when it is needed; named here so that it always goes along
 
 export const MAX_BODY = 24000; // entire request, including the token and any combat recording
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
@@ -13,7 +13,7 @@ export const troubleOf = a => JSON.stringify(Object.fromEntries(['why', 'ph', 's
 
 
 // Playing together (web/sky/echo/together.js): the name of today's channel, for who is signed in and asks for it. Nobody can work it out without the secret
-// of the server, and tomorrow it is another one. Nothing is written down: who asked, and when, is not kept anywhere, not in the log either.
+// of the server, and tomorrow it is another one. Nothing is written down: who asked, and when, is not kept anywhere, not in the log either. (When somebody was last in the game: the action `seen` in rules/core.js.)
 // `who`: a mark that is always the same for the same person, so that a colleague you do not want to hear stays quiet after he closes the app. It cannot be turned back into a staff number.
 const DAY = 864e5, first = name => String(name ?? '').trim().split(/\s+/)[0] || '?';
 export async function togetherToday({ secret, name, now, staff = null }) {

@@ -21,6 +21,7 @@ import { createBag } from './bag.js';
 import { createSettings, styles } from './settings.js';
 import { say as words } from './words_you.js';
 import { stateOf } from './dex.js';
+import { animalsOf } from './map_icons.js';
 import { TALES, isDone } from './rules/tales.js'; // the story book: only a line here, once you have a page
 import { createMap } from './map.js';
 import { chip } from './bands_show.js';
@@ -36,9 +37,9 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   const el = ui.view('book', 'sky-book', `<div class="sky-stage"><div class="you-around"></div><div class="bk-art"></div><div class="sky-strip"></div></div>
     <nav class="sky-rail" role="tablist">${RAIL.slice(0, 6).map(sign).join('')}<hr><button type="button" data-photo aria-label="${esc(t('photo'))}" title="${esc(t('photo'))}">${icon('camera')}</button>${sign(RAIL[6])}</nav>
     <div class="sky-sheet"><section class="sky-paper"></section><p class="bk-line" role="status"></p></div><button type="button" class="sky-round is-plain sky-shut" data-do="close" aria-label="${esc(t('close'))}">${icon('close')}</button>`);
-  const $ = q => el.querySelector(q), stage = $('.sky-stage'), strip = $('.sky-strip'), around = $('.you-around'), large = $('.bk-art'), box = $('.sky-sheet'), sheet = box.firstChild, hint = $('.bk-line'); let tab = 'you', on = false, gone = false, pick = null, map = null, dirty = false, view = '', real = 0, first = false;
+  const $ = q => el.querySelector(q), stage = $('.sky-stage'), strip = $('.sky-strip'), around = $('.you-around'), large = $('.bk-art'), box = $('.sky-sheet'), sheet = box.firstChild, hint = $('.bk-line'); let tab = 'you', on = false, gone = false, pick = null, map = null, shown = null /* the animal the map points at */, dirty = false, view = '', real = 0, first = false;
   const mine = id => S().creatures.find(c => c.id === id), list = () => { const s = S(), k = c => (s.team.walk.includes(c.id) ? 200 : 0) + c.level; return s.creatures.slice().sort((a, b) => k(b) - k(a)); };
-  const act = (q, args) => store.do(q, args).catch(() => {}), again = () => { if (on) dirty = true; }, dex = createDex({ store, save, t, icon, faces, hooks, audio, again() { if (on && tab === 'twelve') dirty = true; } });
+  const act = (q, args) => store.do(q, args).catch(() => {}), again = () => { if (on) dirty = true; }, dex = createDex({ store, save, t, icon, faces, hooks, audio, C, again() { if (on && tab === 'twelve') dirty = true; } });
 
   // ------------------------------------------------------------ what every page gets
   let live = null, coming = null, busy = false, quiet = 0; const fights = () => hooks.fight?.()?.settings || {};
@@ -82,7 +83,7 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
     if (all) sheet.querySelector('.sky-roll [aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
   }
   const food = () => { const s = S(), c = mine(s.team.walk[0]), at = c && markOf(nextFor(c, s), C, hooks.land); return at ? { x: at.x, z: at.z, color: FAMILIES[BY_ID[c.species].family].deep } : null; };
-  function chart() { const e = sheet.querySelector('canvas'); if (!e) return; map ||= createMap(C); const s = S(), dots = hooks.wilds().filter(q => stateOf(s, q.species) && save.areas.includes(C.areaAt(q.x, q.z)?.key)).map(q => ({ x: q.x, z: q.z, color: FAMILIES[BY_ID[q.species].family].color })).concat(hooks.friends?.()?.dots || []); map.draw(e, { areas: save.areas, me, bands: hooks.bands?.().filter(q => q.key !== 'moon' || save.areas.includes('moon')), goal: hooks.goal?.(), quest: hooks.quest?.(), food: food(), dots, temples: s.temples, trials: s.trials, zh: t.lang === 'zh' }); }
+  function chart() { const e = sheet.querySelector('canvas'); if (!e) return; map ||= createMap(C); const s = S(), dots = hooks.wilds().filter(q => stateOf(s, q.species) && save.areas.includes(C.areaAt(q.x, q.z)?.key)).map(q => ({ x: q.x, z: q.z, color: FAMILIES[BY_ID[q.species].family].color })).concat(hooks.friends?.()?.dots || []); map.draw(e, { areas: save.areas, me, bands: hooks.bands?.().filter(q => q.key !== 'moon' || save.areas.includes('moon')), goal: hooks.goal?.(), quest: hooks.quest?.(), food: food(), dots, ship: C.harbour?.ship || C.harbour || C.jetty || null, animals: animalsOf(C.key, s).filter(q => q.area !== 'moon' || save.areas.includes('moon')), show: shown, temples: s.temples, trials: s.trials, zh: t.lang === 'zh' }); }
 
   // ------------------------------------------------------------ who stands on the left, under the sky
   const at = faces.at, floor = new THREE.Group(), now = { key: '', B: null, thing: null, h: 1, r: 0.5, turn: 0.35, spin: 0, up: 0, slot: '', tall: 1.62, mid: 0.78, high: 0.11, stats: null };
@@ -125,19 +126,19 @@ export async function createBook({ w, C, me, p, you, beasts, ui, audio, store, s
   }
   // another sign of the book, or one that somebody asks for by its old name
   function turnTo(to, focus = null, first = false) {
-    if (OLD[to]) [to, focus] = OLD[to](focus); if (!TABS.includes(to)) to = tab; if (!first) page()?.leave(); tab = to; focus_ = focus; dex.open(tab === 'twelve' ? focus : null); if (tab === 'friends' && focus && mine(focus)) pick = focus; if (!mine(pick)) pick = list()[0]?.id || null; asks = false;
+    if (OLD[to]) [to, focus] = OLD[to](focus); if (!TABS.includes(to)) to = tab; if (!first) page()?.leave(); tab = to; focus_ = focus; shown = to === 'map' ? focus : null; dex.open(tab === 'twelve' ? focus : null); if (tab === 'friends' && focus && mine(focus)) pick = focus; if (!mine(pick)) pick = list()[0]?.id || null; asks = false;
     if (live?.on && !LIVE.includes(tab)) theatre(); calm(true); page()?.open(focus); draw();
   }
   const step = by => { const i = TABS.indexOf(tab); turnTo(TABS[(i + by + TABS.length) % TABS.length]); audio.play?.('tap'); };
   listen(el, 'click', e => {
-    const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do === 'close' || !on) return; if ('tab' in d) { audio.play?.('tap'); turnTo(d.tab); } else if ('photo' in d) hooks.photo(); else if ('story' in d) hooks.story?.(); else if (page()) { if (page().tap(d, e)) draw(false); } else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.pal === 'help') hooks.help?.(); else if (d.pal) { tapPage(d, mine(pick), store); audio.play?.('tap'); draw(); } else if (d.c) { asks = false; pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
+    const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do === 'close' || !on) return; if ('tab' in d) { audio.play?.('tap'); turnTo(d.tab, d.show || null); } else if ('photo' in d) hooks.photo(); else if ('story' in d) hooks.story?.(); else if (page()) { if (page().tap(d, e)) draw(false); } else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.pal === 'help') hooks.help?.(); else if (d.pal) { tapPage(d, mine(pick), store); audio.play?.('tap'); draw(); } else if (d.c) { asks = false; pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
     else if ('feed' in d || d.dish) { const c = mine(pick), n = c && snacks(c, S().bag); if (d.dish || n) { act('feed', d.dish ? { id: c.id, dish: d.dish } : { id: c.id, n }); eats(d.dish || BY_ID[c.species].family); } } else if ('feast' in d || 'later' in d) { asks = 'feast' in d; audio.play?.('tap'); draw(); } else if ('grow' in d) { asks = false; hooks.grow(mine(pick)); }
     else if (d.area) { audio.play?.('check'); hooks.goto(d.area); }
   });
   // the wheel of the mouse scrolls the list, wherever it stands: also on the edge of the paper or next to it. Above the row of friends it goes sideways
   listen(el, 'wheel', e => { if (!on || e.ctrlKey) return; const px = (e.deltaY || e.deltaX) * (e.deltaMode ? 33 : 1); if (strip.contains(e.target)) strip.scrollLeft += px; else if (!e.target.closest('.sky-roll')) { const r = sheet.querySelector('.sky-roll') || sheet; r.scrollTop += px; } });
   listen(el, 'input', e => { const i = e.target, P = page(); if (P?.input ? P.input(i) : 'form' in i.dataset && P?.tap(i.dataset, e)) draw(false); });
-  listen(sheet, 'pointerup', e => { if (tab !== 'map' || e.target.tagName !== 'CANVAS' || !map) return; const q = map.at(e.target, e.clientX, e.clientY), a = C.areaAt(q.x, q.z); if (a && (a.key !== 'moon' || save.areas.includes('moon'))) { audio.play?.('check'); hooks.goto(a.key); } });
+  listen(sheet, 'pointerup', e => { if (tab !== 'map' || e.target.tagName !== 'CANVAS' || !map) return; const q = map.at(e.target, e.clientX, e.clientY), who = map.who?.(e.target, e.clientX, e.clientY); if (who) { audio.play?.('fold'); turnTo('twelve', who); return; } const a = C.areaAt(q.x, q.z); if (a && (a.key !== 'moon' || save.areas.includes('moon'))) { audio.play?.('check'); hooks.goto(a.key); } });
   listen(window, 'resize', () => { if (on && tab === 'map') chart(); });
   // Keys: the arrows go to the nearest button that way, Q and E to the sign before and after, I K and B are the same keys that open it. Esc is one step back (main.js). A controller: combat/pad_menu.js
   const middle = b => { const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, WAY = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };

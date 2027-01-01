@@ -21,20 +21,67 @@ The owner sends a link, the other picks a play name and plays Echo Isles. They g
 - The code of a link is given once. On another phone the owner sees the link and who came in, but cannot copy it again.
 - "Play on another device" gives a guest their own link. Whoever has it plays as them. An iPhone page on the home screen has a memory of its own and needs it too.
 
-## Going live, in this order
-1. `supabase/echo_guests.sql` on the database (only adds; twice does no harm). It was never run before, so `create table if not exists` is safe the first time. Was an older version of the file run somewhere, it would not change those tables.
-2. The Edge Function `echo` (new file `guests.js`).
-3. The web part.
-Until 1 is done, colleagues notice nothing; inviting says "does not work right now".
+## Going live: the exact list
+Only after the owner's yes. SQL, then the function, then the page: every step leaves what was there working. Stop at the first check that is not as written here, and go to "The way back".
 
-## Stop everything at once, and the way back
-1. **The switch.** Supabase, Edge Functions, Secrets: set `ECHO_GUESTS` to `off`. [No new deploy is needed](https://supabase.com/docs/guides/functions/secrets). Nobody new comes in and every guest key is refused; an open game closes at its next question (at most about 5 minutes) and says the game is closed for guests. Nothing is lost, guests keep their key, colleagues notice nothing. The owner can still see and remove guests. Delete the secret to open again.
-2. **The code.** Deploy the previous version of the function `echo`, then put the web part back. The older function does not know guest keys and refuses them as a sign-in that is over: a page that is still open then forgets its key. So use the switch first.
-3. **The tables** can stay: colleagues never touch them. Throwing them away is not needed and is for the owner to decide.
+For the checks in a terminal. `URL` and `KEY` are the two public values in `web/play/config.js`:
+```sh
+ask() { curl -s "$URL/functions/v1/echo" -H "apikey: $KEY" -H 'Content-Type: application/json' -d "$1"; echo; }
+```
+
+### 0. Before
+- Write down the version of the function `echo` that is live now, and the commit that is live on `main`: the way back needs both.
+- No branch that is joined later may bring a question with `public.echo_…` into `db.js`: `node --test tests/echo/guests.test.mjs` says so.
+
+### 1. The SQL: `supabase/echo_guests.sql`
+It only adds: a schema of its own. It was never run before, so `create table if not exists` is safe the first time. (Was an older version of the file run somewhere, it would not change those tables.) Check, in the SQL editor:
+```sql
+select relname, relrowsecurity from pg_class where relnamespace = 'echo_guest'::regnamespace and relkind = 'r' order by 1;
+select r, has_schema_privilege(r, 'echo_guest', 'usage') as may from unnest(array['anon', 'authenticated']) r;
+```
+- The first: eight tables (`echo_boards`, `echo_creatures`, `echo_duels`, `echo_fights`, `echo_players`, `guests`, `invites`, `tries`), all `true`. The second: twice `false`.
+- Never add `echo_guest` to "Exposed schemas" in the API settings.
+- A colleague opens the game: as always. Nothing uses the new tables yet.
+
+### 2. The function `echo`
+Deploy the whole folder, with the new file `guests.js`, and with the same JWT setting it has now.
+1. A colleague opens the game and it plays: pet, bag and level are there. No new errors in the log of the function.
+2. `ask '{"action":"join","args":{"code":"AAAAAAAAAAAAAAAAAAAAAA","name":"Tester","once":"00000000000000000000000000000000"}}'` answers `{"code":"no_invite","message":"no_invite"}`.
+3. **Does `cf-connecting-ip` reach the function?** Right after 2:
+```sql
+select case when who = 'all' then 'everybody' when who ~ '^[0-9a-f]{24}$' then 'one address' else 'a guest' end as what, n from echo_guest.tries order by slot desc;
+```
+   A row "one address" and a row "everybody": yes. Only "everybody": no; then only the limit of 200 wrong tries for everybody counts. That is no leak, and no reason to go back, but write it down here.
+4. Once more from a phone without wifi: a second row "one address". Still one row, with `n` 2: everybody has the same address there, and then 20 tries in ten minutes are for everybody together. Set the switch to `off` and have `callerOf` looked at.
+
+### 3. The page
+Push to `main`; live within a minute. Then, with the real owner:
+1. Settings, "Invite a friend", 1 person, "Make a link". Open it on a phone that was never signed in. Pick a name, play, win one fight, close the page and come back with the same link: everything is there.
+2. **A guest key gets nothing but the game.** On that phone "Play on another device" gives the personal link; what is after the `#` is the key. `G=echoguest_…`, never in a chat, an issue or a file:
+```sh
+ask "{\"token\":\"$G\",\"action\":\"me\"}"                                     # the play name
+for a in invites invite guestOff; do ask "{\"token\":\"$G\",\"action\":\"$a\"}"; done   # three refusals: no list, no link
+ask "{\"token\":\"$G\",\"action\":\"seen\"}"                                   # only play names of guests, or none
+curl -s "$URL/rest/v1/rpc/get_me" -H "apikey: $KEY" -H 'Content-Type: application/json' -d "{\"p_token\":\"$G\"}"; echo   # the staff app: signed out, no name
+curl -s "$URL/rest/v1/guests" -H "apikey: $KEY" -H 'Accept-Profile: echo_guest'; echo                                     # the tables: an error, no rows
+```
+```sql
+select (select count(*) from public.staff s join echo_guest.guests g on g.id = s.id) as staff, (select count(*) from public.echo_players p join echo_guest.guests g on g.id = p.staff_id) as players; -- 0, 0
+```
+3. The owner sets "Play with" to Guests: the two see each other. A colleague who plays at that moment sees neither of them, and no guest in the list of who is online. Back to Colleagues.
+4. **The switch.** Set the secret `ECHO_GUESTS` to `off`. The `me` of 2 answers `closed`; the guest's game closes at its next question (at most about 5 minutes) and says so; a colleague plays on. Delete the secret: the guest plays again with the same key. Do this on the first day, so it is known to work.
+5. Remove that guest: the game stops, the phone asks for a link, and `me` answers with code `28000`.
+
+## The way back
+1. **The switch**, always first: Supabase, Edge Functions, Secrets, `ECHO_GUESTS` = `off`. [No new deploy is needed](https://supabase.com/docs/guides/functions/secrets). Nobody new comes in and every guest key is refused; an open game closes at its next question and says the game is closed for guests. Nothing is lost, guests keep their key, colleagues notice nothing. The owner can still see and remove guests. Delete the secret to open again. For most trouble this is enough.
+2. **The page**: a new commit on `main` that takes the change back (`git revert`, never a force push). `/play/` is gone then.
+3. **The function**, after the page: deploy the version written down in step 0. The page that needs the newer function has to be gone first. The older function does not know guest keys and answers as to a sign-in that is over, so a guest's page that is still open forgets its key. That is why the switch comes first, and why to wait ten minutes after step 1.
+4. **The tables** can stay: colleagues never touch them. Throwing them away is not needed and is for the owner to decide.
 
 ## What to know
 - **Owner and guest fighting together** is paid for both. This is the one thing looked up in the other set of tables: `acrossTickets` in `db.js`, read only, by the whole ticket, and it tells only the fight. A guest's claim is looked up only at the owner who made their link, never at another colleague. For every other colleague and guest the other's ticket is unknown.
-- **Board games** (`supabase/echo3.sql`, branch `claude/w31-parks`): guests have `echo_guest.echo_boards`. When that branch is joined, its three questions in `db.js` must use `${T.boards}` instead of `public.echo_boards`. `saveBoard` calls its own argument `T`: rename that. The same for `seen` of `claude/w31-quick`: `${T.players} p ${here}`. A test in `guests.test.mjs` fails until the tables are right.
+- **Board games** (`supabase/echo3.sql`, branch `claude/w31-parks`): guests have `echo_guest.echo_boards`. When that branch is joined, its three questions in `db.js` must use `${T.boards}` instead of `public.echo_boards`. `saveBoard` calls its own argument `T`: rename that. A test in `guests.test.mjs` fails until the tables are right.
+- **Last online** (`seen`): guests hear it of guests who play together, by play name and roughly; colleagues of colleagues. While the owner is with guests, the owner's own list still shows when colleagues were last online; a guest never gets that.
 - A removed guest is refused by the service at once, but with an altered page could go on listening in the old room until the others have moved, at most about 5 minutes. When a phone cannot learn the name of the next room in time, it leaves the old one and goes on asking.
 - **The room itself is not guarded.** Whoever knows its name can write anything in it, also under another `i`, name or mark. So the phones limit what they take in (`together.js`: `VOICE`, `ROOM`, `NEW`, `ANSWER`; `mates_list.js` the same), a goodbye counts only when somebody really falls silent, and while the owner is with guests no animal falls because somebody says in a greeting that he beat it. A win together still counts by its exact ticket, and the service judges that. A guest with an altered page can still make an animal fall on your screen that way: it pays nobody, and it comes back.
 - "Here now" in the owner's list goes by the mark in the room: handy, not proof.

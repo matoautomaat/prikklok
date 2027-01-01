@@ -44,9 +44,9 @@ test('who you are is not there a second time', async () => {
   await stand({ who: 'asami' }); assert.equal(twin.away, TWINS.asami); await stand({ who: 'lan' }); assert.equal(twin.away, '');
   for (const f of ['crowd_body.js', 'village_body.js']) assert.ok(fs.readFileSync(new URL('../../web/sky/echo/' + f, import.meta.url), 'utf8').includes('twin.away'), f);
 });
-test('nobody has her before he met her, and then for ever', () => {
-  const s = { cats: [], treasures: [], owned: { wear: [], people: [] } }; assert.equal(PERSON.asami.live, true);
-  const no = meetSomebody(s, 'asami', 14), yes = meetSomebody(s, 'asami', 15); assert.equal(no.joined, false); assert.ok(!no.owned.people.includes('asami')); assert.equal(yes.joined, true); assert.ok(yes.owned.people.includes('asami'));
+test('everybody has her at once; she still drinks her tea until you met her', () => { // W31: it was "nobody has her before he met her"
+  const s = { cats: [], treasures: [], owned: { wear: [], people: [] } }; assert.equal(PERSON.asami.live, true); assert.equal(peopleList(s).find(q => q.id === 'asami').got, true);
+  const r = meetSomebody(s, 'asami', 0); assert.equal(r.joined, true); assert.ok(r.owned.people.includes('asami'));
   for (const l of ['nl', 'zh']) assert.ok(texts(l)('who.asami').length > 1);
 });
 test('every person in the game who has to be found has a figure as soon as he is live', () => { for (const k in PERSON) if (PERSON[k].live) assert.ok(PEOPLE[k], k); for (const k in PEOPLE) assert.ok(['lan', 'bo', 'xin'].includes(k) || PERSON[k], k); });
