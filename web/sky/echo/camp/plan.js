@@ -12,7 +12,7 @@ export const CAMPS = {
   fair: { at: [15.5, 44.4], to: [0, 41.8], a: '#dd5577', b: '#fff3da', wood: '#a06c44', sand: ['#d6b98c', '#ecd8ae'], extra: 'bunting' },
   park: { at: [-38.5, 191.5], to: [0, 204.4], a: '#3f8fc4', b: '#ffe9a8', wood: '#a87850', sand: ['#d8c19a', '#f0dfba'], extra: 'bunting' },
   bellwater: { at: [-26, 17], to: [-22.6, 20.2], a: '#2f8a86', b: '#f4ead2', wood: '#7d5a40', sand: ['#b7b39c', '#d6d2b8'], extra: 'lanterns' },
-  peak: { at: [11, 58], to: [0, 58], a: '#b5533c', b: '#e9e4f2', wood: '#6a5148', sand: ['#8e8a98', '#bdb9ca'], extra: 'snow' }, // the place the wider mountain keeps free: docs/peak/SPREAD.md
+  peak: { at: [8.4, 67.7], to: [0, 61], a: '#b5533c', b: '#e9e4f2', wood: '#6a5148', sand: ['#8e8a98', '#bdb9ca'], extra: 'snow' }, // not (11, 58): a home of animals lies 13.6 m from there, inside the camp (CLEAR)
   skerry: { at: [182, 25], to: [170, 34], a: '#3d6f8e', b: '#ece4d0', wood: '#8d7a66', sand: ['#c6b690', '#e2d6b2'], extra: 'kegs' },
 };
 const turn = c => Math.atan2(c.to[0] - c.at[0], c.to[1] - c.at[1]);

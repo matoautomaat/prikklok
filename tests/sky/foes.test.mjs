@@ -6,7 +6,7 @@ import { BY_ID, SPECIES, isFoe } from '../../web/sky/echo/rules/species.js';
 import { FOE_KINDS } from '../../web/sky/echo/rules/giants.js';
 import { LANDS } from '../../web/sky/echo/rules/lands.js';
 import { HOMES } from '../../web/sky/echo/rules/homes.js';
-import { HABITATS } from '../../web/sky/echo/rules/habitat.js'; import { land as whole, world } from './tools/whole.mjs'; import { CORNERS } from '../../web/sky/echo/habitat/ground.js';
+import { HABITATS } from '../../web/sky/echo/rules/habitat.js'; import { land as whole, world } from './tools/whole.mjs'; import { campOf } from '../../web/sky/echo/camp/plan.js'; import { CORNERS } from '../../web/sky/echo/habitat/ground.js';
 import { PACK_MOST, WINDOW, bandOf, wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { HOMES as TALES } from '../../web/sky/echo/rules/tale_foes.js';
 import { KITS } from '../../web/sky/combat/rt_kits.js';
@@ -14,8 +14,8 @@ import { createCombat } from '../../web/sky/combat/rules.js';
 import { createAggro } from '../../web/sky/combat/aggro.js';
 
 const DO = { brinehound: ['saltleap', 'brinebreath'], wreckclaw: ['anchorfall', 'hulldrop'], reedwraith: ['reedspear', 'reedrise'], leafreaper: ['reaping', 'leafdive'], thornboar: ['bramblerun', 'thornburst'], eavesfang: ['stonefall', 'gutterjet'], shroudwing: ['shroudsweep', 'duskdust'], weirfang: ['weirlunge', 'lampshock'], shearlynx: ['shearcross', 'hedgepounce'], hollowmount: ['carousel', 'lampbreath'] };
-const KINDS = FOE_KINDS.map(k => k.id).filter(id => !['mooguard', 'hornlance', 'ironyoke', 'horncaptain'].includes(id)) /* the herd of the Horned Kingdom: mooguard.test.mjs, bull_guard.test.mjs */, T0 = 20000 * 86400000, LAND = { bellwater: 28, skerry: 20, haunt: 6, castle: 1, peak: 10 }, // FREE: what others lay there, on branches of their own (the training camps, the duel court of Ebbstone, the parks with stone tables, the Dancing Ladle): x, z and how far a pack stays from it
-  FREE = { bellwater: [[-26, 17, 20], [16, 46, 20], [53, 38, 30]], skerry: [[182, 25, 20], [180, -107, 40]], haunt: [[14, 42.7, 20], [30, 40, 20]], castle: [[-10.5, 65.4, 20], [-10, 29, 20]], peak: [[11, 58, 20]] }; // how many packs at least
+const KINDS = FOE_KINDS.map(k => k.id).filter(id => !['mooguard', 'hornlance', 'ironyoke', 'horncaptain'].includes(id)) /* the herd of the Horned Kingdom: mooguard.test.mjs, bull_guard.test.mjs */, T0 = 20000 * 86400000, LAND = { bellwater: 28, skerry: 20, haunt: 6, castle: 1, peak: 10 }, // FREE: what others lay there, on branches of their own (the duel court of Ebbstone, the parks with stone tables, the Dancing Ladle): x, z and how far a pack stays from it
+  FREE = { bellwater: [[16, 46, 20], [53, 38, 30]], skerry: [[180, -107, 40]], haunt: [[30, 40, 20]], castle: [[-10, 29, 20]], peak: [[11, 58, 20], [-24, 56, 20]] }; for (const land in LAND) FREE[land].push([...campOf(land).at, 20]); /* the training camp, wherever it lies */ // how many packs at least
 const course = {}; for (const land of Object.keys(LAND)) { course[land] = (await import(`../../web/sky/places/${land}.js`)).makeCourse(); course[land].late?.(); }
 const homes = land => LANDS[land].HOMES, packs = land => homes(land).filter(h => KINDS.includes(h.herd)), far = (a, b) => Math.hypot((a.cx ?? a.x) - (b.cx ?? b.x), (a.cz ?? a.z) - (b.cz ?? b.z));
 

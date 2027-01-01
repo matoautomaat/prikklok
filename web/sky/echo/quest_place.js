@@ -24,7 +24,7 @@ HER.carpet.stages[2] = { land: 'bellwater', in: C => C.spire?.princess, road: 's
 const foe = (land, guard, road) => ({ land, guard, road });
 export const WHERE = {
   hidden: { ...HER, braid: foe('castle', 'cs_dragon', 'roof') },
-  lights: { nian: foe('peak', 'nian') /* by the lake since his move: over the ground */, krakel: foe('peak', 'krakel', 'down'), diepbek: foe('peak', 'diepbek', 'down'), donderwiek: foe('peak', 'donderwiek', 'up'), holle: foe('peak', 'holle', 'door') },
+  lights: { nian: foe('peak', 'nian') /* in the open since 2027: over the ground */, krakel: foe('peak', 'krakel', 'down'), diepbek: foe('peak', 'diepbek', 'down'), donderwiek: foe('peak', 'donderwiek', 'up'), holle: foe('peak', 'holle', 'door') },
   embers: { gate: { land: 'castle', in: C => C.demon?.way?.[0]?.s }, knell: foe('castle', 'knell', 'lava'), ozmarel: foe('castle', 'ozmarel', 'lava'), vhorrak: foe('castle', 'vhorrak', 'lava'), vesper: foe('castle', 'vesper', 'lava'), choose: foe('castle', 'vesper', 'lava') },
   snow: { seek: ASHYOKE, foe: ASHYOKE, cage: { ...S.cage, way: S.yard }, pal: S.stones, meet: S.open, home: S.open, song: S.open },
   rose: { find: { land: 'haunt', x: TALE.thorn.steps[0].points[0][0], y: 0, z: TALE.thorn.steps[0].points[0][1] + 1.5 }, sleep: R.sleep, carry: IN, candles: IN, dream: IN, boss: IN, chair: R.kneel }, // where she really lies, or the chair stands: rose/run.js, spot()
