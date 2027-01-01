@@ -55,7 +55,7 @@ export function makeEcho({ sql, guestSql = sql, open = () => true, roll = dice, 
     if (action === 'trouble') { console.log('echo trouble', troubleOf(args)); return {}; }
     if (action === 'speed') { console.log('echo speed', speedOf(args)); return {}; }
     const a = await outside.run({ staff: me.id, action, args: args ?? {}, now: me.now, roll });
-    if (action === 'hello') await guests.tidy(me.id).catch(e => console.error('echo tidy', e?.code ?? ''));
+    if (action === 'hello') await guests.tidy(me.id).then(() => guests.sweep()).catch(e => console.error('echo tidy', e?.code ?? ''));
     return a;
   }
   return async function run({ token, action, args } = {}, from = '') {
@@ -71,6 +71,7 @@ export function makeEcho({ sql, guestSql = sql, open = () => true, roll = dice, 
     if (action === 'together') return togetherToday({ secret, name: me.name, now: Math.floor(me.now), staff: me.id });
     if (action === 'trouble') { console.log('echo trouble', troubleOf(args)); return {}; }
     if (action === 'speed') { console.log('echo speed', speedOf(args)); return {}; }
+    if (action === 'hello' && await isOwner(me.id)) await hosts.sweep().catch(e => console.error('echo sweep', e?.code ?? '')); // what guests are told about erasing is also true when no guest plays any more
     return core.run({ staff: me.id, tester: await isTester(me.id), shown: await isShown(me.id), action, args: args ?? {}, now: Math.floor(me.now), roll });
   };
 }

@@ -96,6 +96,7 @@ export function makeGuests({ sql, secret = '' }) {
     // Who was removed weeks ago: no name and no game any more. The row itself stays, switched off: the name of the room counts them
     async sweep() {
       await sql.begin(async q => {
+        await q`update echo_guest.guests set active = false, removed_at = now() where id in (select id from echo_guest.guests where active and last_seen < now() - make_interval(days => ${LIMITS.unused}) limit 20)`; // a key that ended by itself: that guest is out, and is emptied like who was removed
         const ids = (await q`update echo_guest.guests set name = null where id in (select id from echo_guest.guests where not active and name is not null and removed_at < now() - make_interval(days => ${LIMITS.emptied}) limit 20) returning id`).map(g => g.id);
         for (const t of ids.length ? ['echo_fights', 'echo_duels', 'echo_creatures', 'echo_players'] : []) await q`delete from ${q('echo_guest.' + t)} where staff_id = any (string_to_array(${ids.join(',')}, ',')::uuid[])`;
       });

@@ -340,3 +340,13 @@ T('the page of guests has names of its own: the styles of the game stay after it
   const { readdirSync } = await import('node:fs'), W = new URL('../../web/', import.meta.url), mine = [...readFileSync(new URL('play/play.css', W), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/^\.([a-z-]+)|[,} ]\.([a-z-]+)/gm)].map(m => m[1] || m[2]).filter(c => !c.startsWith('is-')); assert.ok(mine.includes('playpage')); assert.ok(mine.every(c => c.startsWith('playpage')), String(mine));
   for (const f of readdirSync(new URL('sky/', W), { recursive: true }).filter(q => /\.(css|js)$/.test(q))) assert.ok(!readFileSync(new URL('sky/' + f, W), 'utf8').includes('playpage'), f);
 });
+
+T('what a guest reads about erasing is true: not played for 60 days is out, and 28 days later name and game are gone; also when only other guests, or only the owner, play', async () => {
+  const l = await invite(3), [x, y, z] = [await come(l.code), await come(l.code), await come(l.code)], row = async g => (await sql`select name, active from echo_guest.guests where id = ${g.id}`)[0], games = async g => (await sql`select count(*)::int as n from echo_guest.echo_players where staff_id = ${g.id}`)[0].n;
+  for (const g of [x, y, z]) await as_(g.key)('start', { species: 'vonkel' });
+  await sql`update echo_guest.guests set last_seen = now() - interval '61 days' where id = ${x.id}`; await sql`update echo_guest.guests set last_seen = now() - interval '59 days' where id = ${y.id}`;
+  await as_(z.key)('hello'); assert.deepEqual([await row(x), await row(y)], [{ name: x.name, active: false }, { name: y.name, active: true }]); assert.equal(await games(x), 1); await assert.rejects(as_(x.key)('hello'), e => e.code === '28000');
+  await sql`update echo_guest.guests set removed_at = now() - interval '27 days' where id = ${x.id}`; await as_(z.key)('hello'); assert.equal((await row(x)).name, x.name);
+  await sql`update echo_guest.guests set removed_at = now() - interval '29 days' where id = ${x.id}`; await as_('bo')('hello'); assert.equal((await row(x)).name, x.name, 'a colleague never touches the tables of guests');
+  await own('start', { species: 'vonkel' }).catch(() => {}); await own('hello'); assert.deepEqual(await row(x), { name: null, active: false }); assert.equal(await games(x), 0); assert.equal(await games(y), 1);
+});

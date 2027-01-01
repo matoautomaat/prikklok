@@ -32,16 +32,18 @@ function paper(again, title, ...rest) {
 const note = k => k && Object.assign(mk('p', w(k), 'playpage-no'), { role: 'alert' });
 const field = (label, o) => { const l = mk('label', label), i = Object.assign(document.createElement('input'), { type: 'text', autocomplete: 'off', spellcheck: false, ...o }); l.htmlFor = i.id = 'playpage-field'; return [l, i]; };
 
+const kept = () => { const d = mk('details'); d.append(mk('summary', w('kept')), mk('p', w('keptWhat'))); return d; }; // what we keep of a guest, and how long: LIMITS in supabase/functions/echo/guests.js
+
 function invited(no = null, typed = '') { // an invitation: a name, and you are in
   const [l, i] = field(w('name'), { value: typed, maxLength: 24, enterKeyHint: 'go' }), b = button(w('go'), enter, 'is-main'); i.setAttribute('autocapitalize', 'words');
   async function enter() {
     const name = i.value.trim(), a = asks.get(); if (b.disabled) return; if ([...name].length < 2) return invited('bad_name', name); b.disabled = true; b.textContent = w('wait');
     try { const g = await ask(null, 'join', { ...a, name }); mine.set({ key: g.key, id: g.id, name: g.name, by: a.code }); asks.set(null); play(); } catch (e) { const k = said(e); if (k === 'no_invite') { asks.set(null); return mine.get() ? home(k) : need(k); } invited(k, name); }
   }
-  i.onkeydown = e => { if (e.key === 'Enter') enter(); }; paper(() => invited(no, i.value), w('hello'), mk('p', w('lead')), note(no), l, i, mk('small', w('nameWhat')), b, mine.get() && button(w('keepOn', { n: mine.get().name }), () => { asks.set(null); home(); }));
+  i.onkeydown = e => { if (e.key === 'Enter') enter(); }; paper(() => invited(no, i.value), w('hello'), mk('p', w('lead')), note(no), l, i, mk('small', w('nameWhat')), b, kept(), mine.get() && button(w('keepOn', { n: mine.get().name }), () => { asks.set(null); home(); }));
 }
 function home(no = null) { // you have been here before
-  const m = mine.get(); if (asks.get()) return second(); paper(() => home(no), w('back', { n: m.name }), note(no), mk('p', w('lead')), button(w('play'), play, 'is-main'), button(w('more'), mineToo), button(w('forget'), forget, 'is-link'));
+  const m = mine.get(); if (asks.get()) return second(); paper(() => home(no), w('back', { n: m.name }), note(no), mk('p', w('lead')), button(w('play'), play, 'is-main'), button(w('more'), mineToo), kept(), button(w('forget'), forget, 'is-link'));
 }
 function second() { // somebody who plays already opened a new invitation: never by itself
   const o = { n: mine.get().name }; paper(second, w('second'), mk('p', w('secondWhat', o)), button(w('keepOn', o), () => { asks.set(null); home(); }, 'is-main'), button(w('use'), () => invited()), copier('is-link'));

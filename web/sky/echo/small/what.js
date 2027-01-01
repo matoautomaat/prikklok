@@ -1,9 +1,10 @@
 // WOLKENTUIN, small talk: which words are true now (lines.js), and which line comes next. Nothing is kept: what you did and what was said is forgotten when the page closes.
-import { LINES, BYES } from './lines.js';
+import { LINES, BYES, WORK } from './lines.js';
 const LONG = 600; // seconds in which something you did is still worth a word
 const EVER = { fair: 'dusk', haunt: 'dusk' };
 export const timeOf = hour => (hour < 7 / 24 ? 'morning' : hour < 13 / 24 ? 'noon' : hour < 18 / 24 ? 'dusk' : 'night'); // rules/clock.js
-export function createWords({ rand = Math.random, lines = LINES } = {}) {
+export const linesFor = guest => (guest ? LINES.filter(r => !WORK.has(r)) : LINES); // GUESTS: nothing about a shift or colleagues
+export function createWords({ rand = Math.random, guest = false, lines = linesFor(guest) } = {}) {
   const did = new Map(), used = []; let T = 0;
   const fits = (row, true_) => (true_.has('kid') ? row[0] === 'kid' : !row[0]) || !true_.has('kid') && row[0].split(' ').every(k => true_.has(k));
   return {

@@ -2,7 +2,7 @@
 .playpage { position: fixed; inset: 0; overflow-y: auto; display: grid; place-items: center; padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); background: linear-gradient(#bcdbe6, #e9efe4 58%, #f8efd9); color: #2f4644; font: 500 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Noto Sans SC", sans-serif; }
 .playpage-paper { box-sizing: border-box; width: min(100%, 440px); padding: 18px 22px 14px; border-radius: 20px; background: #fdf7e8; box-shadow: 0 10px 34px rgba(28, 62, 66, .2); text-align: center; }
 .playpage h1 { margin: 0 0 6px; font: 500 26px/1.2 "Iowan Old Style", Palatino, Georgia, "Songti SC", "Noto Serif SC", serif; }
-.playpage p { margin: 0 0 10px; } .playpage small { display: block; margin: 4px 0 10px; font-size: 14px; color: #5a6b66; } .playpage-no { color: #9a3324; font-weight: 600; }
+.playpage p { margin: 0 0 10px; } .playpage small { display: block; margin: 4px 0 10px; font-size: 14px; color: #5a6b66; } .playpage details { margin: 10px 0 0; font-size: 14px; color: #5a6b66; } .playpage summary { min-height: 44px; line-height: 44px; cursor: pointer; } .playpage-no { color: #9a3324; font-weight: 600; }
 .playpage label { display: block; font-weight: 600; margin-bottom: 4px; }
 .playpage input { box-sizing: border-box; width: 100%; min-height: 48px; border: 1.5px solid #cdbf9c; border-radius: 12px; padding: 0 14px; background: #fff; color: inherit; font-family: inherit; font-size: 17px; font-weight: 600; text-align: center; user-select: text; -webkit-user-select: text; }
 .playpage input:focus-visible, .playpage button:focus-visible { outline: 3px solid #e0a83a; outline-offset: 2px; }

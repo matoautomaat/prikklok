@@ -1,7 +1,9 @@
 // GUESTS: the words of the page itself, and the few lines of the game that speak of colleagues or of the staff app, for somebody who has neither. [English, Chinese]
 export const WORDS = {
   hello: ['You are invited', '你收到了邀请'], lead: ['Walk over islands in the sky, make friends with what lives there, and play together.', '漫步空中群岛，和岛上的生灵做朋友，一起玩。'],
-  name: ['Pick a play name', '取一个游戏名'], nameWhat: ['2 to 14 letters. The other guests see it, so better not your full name.', '2到14个字。其他客人会看到，最好不要用全名。'], go: ['Start playing', '开始玩'],
+  name: ['Pick a play name', '取一个游戏名'], nameWhat: ['2 to 14 letters. The other guests see it, so better not your full name.', '2到14个字。其他客人会看到，最好不要用全名。'],
+  kept: ['What is kept', '会保存什么'], keptWhat: ['Who invited you sees your play name and when you last played. Your play name and your game are kept so you can come back. If you are removed, or do not play for 60 days, your link stops, and about 28 days later the name and the game are erased. Chat and where you walk are not saved.', '邀请你的人能看到你的游戏名和上次玩的时间。游戏名和进度会保存，方便你回来继续玩。如果你被移除，或60天没玩，链接就会失效，大约28天后游戏名和进度会被删除。聊天和位置不会保存。'],
+  go: ['Start playing', '开始玩'],
   back: ['Welcome back, {n}', '欢迎回来，{n}'], play: ['Play', '开始'], more: ['Play on another device', '在其他设备上玩'],
   moreWhat: ['This link is only for you: whoever has it plays as you. Open it on your other phone or computer. If you put the game on your home screen and it asks for a link, paste this one.', '这个链接只给你自己：拿到它的人就能用你的身份玩。在另一台手机或电脑上打开即可。如果把游戏放到主屏幕后它要你输入链接，就粘贴这个。'],
   copy: ['Copy my link', '复制我的链接'], copied: ['Copied', '已复制'], share: ['Send to myself', '发给自己'],
@@ -14,7 +16,8 @@ export const WORDS = {
   other: ['You already play here as {n}. Go on as {m} on this device?', '你已在这台设备上以{n}的身份玩。要换成{m}吗？'], swap: ['Play as {m}', '换成{m}'], stay: ['Stay {n}', '继续用{n}'], wait: ['One moment', '请稍等'], lang: ['中文', 'English'],
 };
 export const GAME = {
-  'together.what': ['You see who else is playing now, and they see you: your play name and where you walk. You can also chat: the other guests and whoever invited you can read it. What you say is not saved. They also see roughly when you last played.', '你能看到此刻也在玩的人，他们也能看到你：只有游戏名和位置。你们还可以聊天：其他客人和邀请你的人都能看到，聊天内容不会保存。他们还能看到你大概上次什么时候玩过。'],
+  'together.what': ['You see who else is playing now, and they see you: your play name and where you walk. You can also chat: the other guests and whoever invited you can read it. Chat and where you walk are not saved. When you are not playing, the others who play together see roughly how long ago you last played.', '你能看到此刻也在玩的人，他们也能看到你：只有游戏名和位置。你们还可以聊天：其他客人和邀请你的人都能看到，聊天和位置不会保存。你不在时，其他一起玩的人能看到你大概多久前玩过。'],
+  'together.with': ['Here now: {n}. You can chat, the chat is not saved.', '现在在这里：{n}。可以互相聊天，聊天不会保存。'],
   'chat.all': ['The other guests and whoever invited you can read this now. Names are not checked. Tap a name to mute it.', '其他客人和邀请你的人现在都能看到聊天。名字没有经过核实。点一下名字可以静音。'],
   'duel.share': ['Other guests may challenge my team', '其他客人可以挑战我的队伍'],
   'online.off': ['Play together is off. Turn it on to see friends and be seen: your play name, where you walk and roughly when you last played.', '一起玩还没打开。打开后你能看到朋友，朋友也能看到你：游戏名、位置和大概的上次在线时间。'],
