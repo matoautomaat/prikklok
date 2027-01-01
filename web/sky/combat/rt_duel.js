@@ -62,7 +62,7 @@ function begin(F, e) {
   emit(F, 'warn', e, { from: e, element: q.element, shape: s, n: D.n, of: m.blows.length, id: D.move });
 }
 function strike(F, e) {
-  const D = e.duel, p = F.player, m = MOVES[D.move], b = m.blows[D.n], q = e.cue, s = q.marks[0], was = q.t; q.t += DT; D.time += DT; e.windup = clamp(q.t / b.at, 0, 1); s.progress = e.windup;
+  const D = e.duel, p = F.player, m = MOVES[D.move], b = m.blows[D.n], q = e.cue; if (!q) { into(F, e, 'rest'); return; } /* a great spell took the blow out of its hands */ const s = q.marks[0], was = q.t; q.t += DT; D.time += DT; e.windup = clamp(q.t / b.at, 0, 1); s.progress = e.windup;
   const until = b.at - q.t, set = until <= b.lock || q.t >= q.duration * q.lock /* you dodged: the line stands still from there (rt_evade.js) */;
   if (!s.locked) {
     face(e, yawTo(e, p), b.turn, 26);

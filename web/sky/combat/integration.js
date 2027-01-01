@@ -58,7 +58,7 @@ import { places, FAR } from './find_spot.js'; // FINDS
 import { keepFinds } from './recent.js'; // FINDS
 import { createDuelLens } from './duel/lens.js'; // DUEL
 import { withDuelEntrance } from './duel/entrance.js'; // DUEL
-import { isDuel } from './rt_duel.js'; // DUEL
+import { isDuel } from './rt_duel.js'; import { uncut } from './duel/uncut.js'; // DUEL
 export { prepare } from './spell_kit.js'; // main.js waits for it before it makes the fights
 const WAIT = 1.5; // FINALE: seconds that a last blow waits for a film that is not there yet
 
@@ -656,7 +656,7 @@ export function createHunt(context) {
   // The moment of an ultimate: no step is taken while it stands there (scene.js).
   const scene = createScene({ root, zh, memory: context.save, camera: w.camera, bodies: () => [...models.values()].map(B => B.root), giant: () => !!F?.enemies.some(e => e.boss && e.hp > 0), free: (a, b) => clear(C, a.x, a.y, a.z, b.x, b.y, b.z) });
   // FINALE (finale.js): the long film of a great spell that ends a giant, a boss or a lord. No step is taken while it is on, so nobody is hurt and the recording knows nothing of it.
-  const you = context.you, finale = createFinale({ root, w, C, zh, audio, floor, cam, input, settings, beast: e => e && models.get(e.id) || undefined });
+  const you = context.you, finale = createFinale({ root, w, C, zh, audio, floor, cam, input, settings, beast: e => e && uncut(models.get(e.id)) || undefined });
   // Its film is still on its way (a great spell in the first moments of a fight, a slow line): the short front view stands there meanwhile, 1.5 s at most, and no step is taken. Then the film, or, if it is not there even now, the blow as always.
   let held = null; const letGo = () => { if (held) scene.end(); held = null; };
   function waits(dt) { if (!held || pause.open) return; held.left -= dt; const o = held.o; if (F !== held.F || !F?.finale) letGo(); else if (finale.ready(o.skill)) { held = null; epic(o); } else if (held.left <= 0 || !scene.on) letGo(); }
@@ -665,7 +665,7 @@ export function createHunt(context) {
   let fought = null; async function watch(o) { // o: { skill, late, id, who, me, p, stats, foe, since }
     const at = performance.now(), mine = () => active && F && (!F.result || F.result === 'lose' && !root.classList.contains('rt-gone')) /* who lies there sees it with his own giant: giantOver() waits */ && F.enemies.find(e => e.boss && e.id === o.id && e.hp > 0) || null, near = () => fought?.id === o.id && performance.now() - fought.at < 90000 && Math.hypot(o.p.x - p.x, o.p.z - p.z) < 45;
     if (finale.on || rise?.on /* you see a giant wake up yourself */ || pause.open || disposed || !mine() && !near()) return; if (!finale.ready(o.skill)) await finale.load(o.skill); for (let n = 0; n < 20 && !mine() && near() && o.foe && !o.foe.B; n++) await wait(50); /* how big it is on the screen is measured at the start */ const since = o.since + (performance.now() - at) / 1000, e = mine() || near() && o.foe?.e; if (!e || since > 5 || finale.on || rise?.on || pause.open || disposed) return;
-    scene.end(); film.give(cam); aside(); controller.reset(); finale.begin(o.skill, { own: false, who: o.who, me: o.me, p: o.p, e, foeBody: mine() ? null : () => o.foe.B, yaw: Math.atan2(e.x - o.p.x, e.z - o.p.z), late: o.late, live: !!o.live, F: null, stats: o.stats, since, back: () => { cam.glide(.6); } });
+    scene.end(); film.give(cam); aside(); controller.reset(); finale.begin(o.skill, { own: false, who: o.who, me: o.me, p: o.p, e, foeBody: mine() ? null : () => uncut(o.foe.B), yaw: Math.atan2(e.x - o.p.x, e.z - o.p.z), late: o.late, live: !!o.live, F: null, stats: o.stats, since, back: () => { cam.glide(.6); } });
   }
   // The page closes or you leave in the middle of it: the blow still lands, so the victory is yours.
   function struck() { if (!F?.finale || F.result || !duel) return; letGo(); finale.finish(); duel.step(); }

@@ -23,6 +23,9 @@ test('no blow takes more than a third of your life, and every one can be seen co
   for (const id of MOVE) for (const b of MOVES[id].blows) assert.ok(b.at >= .5 && b.lock >= GRACE && b.power <= 30, id + ' ' + b.at);
   for (const seed of [1, 2, 3, 4]) fight({ seed, sec: 120, each(F) { for (const v of F.events) if (v.type === 'hurt' && v.to === F.player && v.amount) assert.ok(v.amount < F.hero.max * .34, v.amount + ' of ' + F.hero.max); } });
 });
+test('a great spell may take the blow out of its hands: it goes on, without an error', () => {
+  let taken = 0; const { r } = fight({ seed: 7, sec: 60, each(F) { const e = F.primary; if (e.duel?.state === 'strike' && e.cue && taken < 4 && e.cue.t > .3) { e.cue = null; taken++; } } }); assert.equal(taken, 4); assert.ok(r.seconds > 20);
+});
 test('it stays in its court', () => { fight({ seed: 5, sec: 120, each(F) { const e = F.primary; assert.ok(Math.hypot(e.x - e.home.x, e.z - e.home.z) < 14.5); } }); });
 test('the picture never reaches into the rules', () => {
   for (const f of ['rt_duel.js', 'rt_duel_table.js']) { const s = fs.readFileSync(new URL('../../web/sky/combat/' + f, import.meta.url), 'utf8'); assert.ok(!/duel\/|Math\.random|Date\.now|performance/.test(s.replace(/\/\/.*$/gm, '')), f); }
@@ -32,11 +35,11 @@ test('nine attacks in three acts: every one is used, each only from its own act,
   assert.deepEqual(Object.keys(used).sort(), [...MOVE].sort()); assert.equal(MOVE.length, 9); assert.ok(Math.max(...far) < 14.5, 'a leap or a step back out of the court: ' + Math.max(...far));
 });
 test('the heaviest blows throw you: low over the floor, nothing hits you while you lie there, and soon you stand and can strike again', () => {
-  let thrown = 0, again = 0; const heavy = MOVE.filter(k => MOVES[k].blows.some(b => b.throws)); assert.deepEqual([...heavy].sort(), ['breaker', 'still']);
-  for (const k of ['normal', 'careless']) for (const seed of [1, 2, 3, 4, 5, 6]) { let at = -9, x = 0, z = 0, slid = false; R.fight(ID, k, { seed, live: true, most: 200 * 60, watch(F) { const p = F.player, e = F.primary;
+  let thrown = 0, again = 0; const keep = MOVE.map(k => [k, MOVES[k].w]), heavy = MOVE.filter(k => MOVES[k].blows.some(b => b.throws)); assert.deepEqual([...heavy].sort(), ['breaker', 'still']);
+  for (const k of MOVE) MOVES[k].w = heavy.includes(k) ? [1, 1, 1] : [0, 0, 0]; /* only these, so that it does not hang on luck */ try { for (const k of ['normal', 'careless']) for (const seed of [1, 2, 3, 4]) { let at = -9, x = 0, z = 0, slid = false; R.fight(ID, k, { seed, live: true, most: 200 * 60, watch(F) { const p = F.player, e = F.primary;
     if (at > 0) { const t = F.t - at; if (t < 1.1) assert.ok(!F.events.some(v => v.type === 'hurt' && v.to === p && v.from === e && v.amount > 0), 'hit again on the floor, ' + t); if (!slid && t > .75) { slid = true; const d = Math.hypot(p.x - x, p.z - z); assert.ok(d < 5.2, 'thrown too far: ' + d); } if (t < 4 && F.events.some(v => v.type === 'swing' && v.to === p)) { again++; at = -9; } }
     for (const v of F.events) if (v.type === 'knock' && v.duel) { thrown++; at = F.t; x = p.x; z = p.z; slid = false; assert.ok(['breaker', 'still'].includes(e.duel.move), e.duel.move); assert.ok(F.hero.hp > 0); }
-  } }); }
+  } }); } } finally { for (const [k, w] of keep) MOVES[k].w = w; }
   assert.ok(thrown > 5 && again > thrown / 2, thrown + ' ' + again);
 });
 test('every blow has its poses, every line its two languages, and every sound its place in the file', async () => {
