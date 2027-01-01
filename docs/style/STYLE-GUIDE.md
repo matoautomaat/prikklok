@@ -5,7 +5,8 @@ Real pictures of the game (23-12-2026, quality `medium`). A new world, creature 
 |---|---|
 | ![The home isles by day](isles_day.webp) | ![The home isles at night](isles_night.webp) |
 | ![The sky castle](castle.webp) | ![The haunted house](haunt.webp) |
-| ![Disney Park](park.webp) | |
+| ![Disney Park](park.webp) | ![A park with stone game tables, at the castle](park-tables.webp) |
+| ![Chess on the phone](chess-phone.webp) | ![Four in a row on the phone](four-in-a-row.webp) |
 
 **In one sentence:** a hand-painted, warm, calm fantasy world in the clouds, sharp and easy to read on a phone.
 
