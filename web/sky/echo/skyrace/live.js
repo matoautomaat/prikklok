@@ -15,6 +15,7 @@ import { maker } from '../finds_shapes.js';
 const { sin, cos, min, max, hypot, atan2, abs, round, PI, exp } = Math, wrap = a => a - PI * 2 * round(a / (PI * 2)), mix = (a, b, k) => a + (b - a) * k, TINT = ['#ffe08a', '#8fe3e0', '#ffb7a6', '#c9b8ff'], COUNT = 3200, GAME = 'sky';
 const LOOKS = [{ who: 'xin', umbrella: 2 }, { who: 'bo', umbrella: 3 }, { who: 'lan', umbrella: 1 }];
 export function withSkyrace(part, X, { course = 'bells', sign: [sx, sz, syaw] = [6.5, 36, PI] } = {}) {
+  if (!document.head) return part; // the land without a page (the tests of a land)
   const { C, w, p, ui, save, me } = X, say = words(X.lang), zh = X.lang === 'zh' ? 1 : 0, doc = document, store = X.store, K = courseOf(course), common = () => store?.now?.() ?? Date.now(), best = () => store?.state?.skyrace?.best?.[course] || null;
   const play = (n, o) => { if (!X.sound?.play?.(n, o)) return false; return true; }, el = (tag, cls = '', text = '') => { const e = doc.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
   learn(SOUNDS);

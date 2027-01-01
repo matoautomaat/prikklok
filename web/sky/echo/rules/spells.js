@@ -68,7 +68,7 @@ export const CHARGE = { basic: { need: 26, store: 3, start: 1 }, medium: { need:
 // crowd, soon: in the Hundred Wicks, where hundreds come at you, a cut keeps nearly all it had and a spell fills so much sooner.
 // tests/sky/tools/spell-force.mjs measures it: six or seven tenths of what you do comes from spells.
 export const FORCE = { cut: .6, crowd: .9, soon: 1.6, claws: 2.1, basic: 2.4, medium: 3.3, ultimate: 7 }; // the owner, 1-1-2027: an ultimate was weak for what you save up (it was 5.6, the claws 1.7)
-export const LIFT = { 47: 1.12, 48: 1.2, 55: 1.25, 65: 1.14, 66: 1.08 }; // the ultimates that did the least to a giant get more, with every blow landing they stay under the strongest
+export const LIFT = { 47: 1.12, 48: 1.2, 55: 1.25, 65: 1.08, 66: 1.08 }; // the ultimates that did the least to a giant get more, with every blow landing they stay under the strongest
 export const forceOf = id => (SPELLS[id] ? FORCE[classOf(id)] * (LIFT[id] ?? 1) : 1);
 // up: what you improved about this one spell, { need: times (.8 fills faster), store: uses that can wait }. It stands in stats.up[id]; without it: as above
 export const needOf = (id, cdr = 0, up = null) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (up?.need ?? 1) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
