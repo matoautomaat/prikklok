@@ -38,3 +38,9 @@ test('the words between phones', () => { assert.ok(KEYS.includes('sky') && SEATS
 test('the numbers of the ground are those of the land now', async () => { const { measure } = await import('../../art/sky/skyrace_floor.mjs'); for (const land of Object.keys(FLOOR)) assert.deepEqual(await measure(land), FLOOR[land], 'run node art/sky/skyrace_floor.mjs'); });
 test('a race is never longer than ' + LONGEST + ' s', () => { const R = createRace({ course: 'bells' }); while (!R.over) R.step({ x: 8, y: 0, boost: 0, use: 0 }); assert.ok(Math.abs(R.t - LONGEST) < DT * 2); });
 test('no clock, no chance, no browser in the rules', () => { const s = readFileSync(new URL('../../web/sky/echo/rules/skyrace.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, ''); assert.ok(!/Date\.now|Math\.(random|sin|cos|atan2|exp|pow|hypot)|document|window/.test(s)); });
+test('a slow thumb that circles a ring is helped on: half a second late, and still home in time', () => {
+  const R = createRace({ course: 'bells', seed: 3, style: 'umbrella' }), C = courseOf('bells'), late = [], c = v => Math.round(Math.max(-1, Math.min(1, v)) * 8); let at = 0, was = 0, long = 0;
+  while (!R.over) { const f = R.flyers[0], q = C.rings[f.next] || C.end, d = Math.hypot(q.x - f.x, q.z - f.z), a = Math.atan2(q.x - f.x, q.z - f.z) - f.yaw; late.push({ x: c(-Math.atan2(Math.sin(a), Math.cos(a)) * 1.3), y: c(Math.atan2(q.y - f.y, d) / .7), boost: 0, use: 0 });
+    R.step(late.length > 15 ? late.shift() : { x: 0, y: 0, boost: 0, use: 0 }); if (f.next !== was) { was = f.next; at = R.t; } long = Math.max(long, R.t - at); }
+  assert.ok(R.flyers[0].done, 'not home'); assert.ok(long < 20, 'circled ' + long + ' s');
+});
