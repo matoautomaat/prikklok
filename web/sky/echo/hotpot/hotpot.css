@@ -3,6 +3,7 @@
 .sky.hp-on .sky-btns, .sky.hp-on .sky-tb, .sky.hp-on .sky-stick, .sky.hp-on .sky-hint { display: none !important; }
 .sky .hp-p{ position: absolute; left: 50%; bottom: calc(var(--b, 12px) + 4px); transform: translate(-50%, 14px); width: max-content; max-width: min(calc(100% - 20px), 690px); max-height: calc(100% - var(--t, 10px) - 52px); overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; box-sizing: border-box; padding: 8px 10px; border-radius: 20px; background: linear-gradient(rgba(96, 26, 30, .93), rgba(62, 18, 28, .95)); box-shadow: 0 0 0 1.5px #dba44b, 0 6px 22px rgba(30, 8, 10, .4); opacity: 0; visibility: hidden; transition: opacity .2s, transform .25s; }
 .sky .hp-p.is-on{ opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; }
+.sky .hp-p.is-aside{ transform: translate(-50%, calc(100% - 34px)); max-height: 60%; overflow: hidden; cursor: pointer; } .sky .hp-p.is-aside button{ pointer-events: none; }
 .sky .hp-h{ display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 4px 5px; font-size: 15px; line-height: 1.25; } .sky .hp-h b{ font-weight: 600; } .sky .hp-h span{ opacity: .85; font-size: 13px; }
 .sky .hp-l{ display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
 .sky .hp button{ -webkit-tap-highlight-color: transparent; touch-action: manipulation; font: inherit; color: inherit; border: 0; cursor: pointer; }

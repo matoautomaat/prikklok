@@ -28,7 +28,9 @@ const round = v => Math.round(v);
 export function shine(g, dark = .62, much = .6) {
   const p = g.attributes.position, c = g.attributes.color; for (let i = 0; i < p.count; i++) { const [a, b] = back(p.getX(i), p.getZ(i)), y = p.getY(i) - FLOOR; let k = 0; for (const [u, v, r, s] of LAMPS) { const d = hypot(a - u, b - v, (y - 1.5) * .8) / r; k += s * exp(-d * d * 1.1); } k = min(1.12, dark + much * k); const warm = min(1, k); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k * (.90 + .10 * warm), c.getZ(i) * k * (.82 + .16 * warm)); } c.needsUpdate = true; return g;
 }
-export function beams() {
-  const l = []; for (const t of TABLES) { const [x, z] = at(t.a, t.b), g = new T.CylinderGeometry(.42, 1.25, 1.5, 20, 1, true).translate(x, FLOOR + 1.6, z), n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const k = g.attributes.position.getY(i) > FLOOR + 1.6 ? .10 : 0; c[i * 3] = k; c[i * 3 + 1] = k * .74; c[i * 3 + 2] = k * .38; } g.setAttribute('color', new T.BufferAttribute(c, 3)); g.deleteAttribute('uv'); l.push(g); }
-  const g = T.mergeGeometries(l); for (const q of l) q.dispose(); const o = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, blending: T.AdditiveBlending, transparent: true, depthWrite: false })); o.name = 'hotpot light'; o.renderOrder = 3; return o;
+export function beams() { // soft at the sides (the more you look along the cone, the less) and gone before the table: no edge anywhere
+  const l = []; for (const t of TABLES) { const [x, z] = at(t.a, t.b), g = new T.CylinderGeometry(.40, 1.2, 1.5, 24, 6, true).translate(x, FLOOR + 1.6, z); g.deleteAttribute('uv'); l.push(g); }
+  const g = T.mergeGeometries(l); for (const q of l) q.dispose(); const o = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { k: { value: 1 }, y: { value: FLOOR + .85 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    vertexShader: 'uniform float y; varying vec3 n, v; varying float h; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); n = normalMatrix * normal; v = -p.xyz; h = (position.y - y) / 1.5; gl_Position = projectionMatrix * p; }',
+    fragmentShader: 'uniform float k; varying vec3 n, v; varying float h; void main() { float f = max(0., dot(normalize(n), normalize(v))), u = clamp(h, 0., 1.); gl_FragColor = vec4(vec3(1., .86, .64) * .17 * k * f * f * u * u * (3. - 2. * u), 1.); }' })); o.name = 'hotpot light'; o.renderOrder = 3; return o;
 }
