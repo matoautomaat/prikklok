@@ -13,7 +13,7 @@ export const CORNERS = {
 
 export function bareOf(land, rows = HABITATS) {
   const out = rows === HABITATS ? (CORNERS[land] ?? []).map(([x, z, r]) => ({ x, z, r })) : [];
-  if (rows === HABITATS && SAND[land]) out.push({ x: SAND[land][0], z: SAND[land][1], r: 5.9 });
+  if (rows === HABITATS && SAND[land]) out.push({ x: SAND[land][0], z: SAND[land][1], r: 5.9, deep: -1.2 }); // deep: not even the short grass that creeps onto a path, it came through the sand
   for (const row of rows) if (row.land === land) {
     for (const [x, z, r] of row.bare ?? []) out.push({ x, z, r });
     for (const s of row.steps) {
