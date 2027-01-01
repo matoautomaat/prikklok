@@ -569,7 +569,8 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     async houses(x) { return { houses: (await x.t.houses(x.staff, 40)).map(({ id, name }) => ({ id, name })) }; },
     // ---- LAST SEEN: who has "Play together" on is in the list of when you were last here (echo/last_seen.js), and only who is in it can read it. { off: true }: out of it again
     async seen(x) {
-      if (x.args.off === true) { delete x.p.together; return { seen: [] }; }
+      const { off } = x.args; if (off === true) { delete x.p.together; return { seen: [] }; }
+      if (off !== undefined) no('bad'); // anything else is not a choice: who is in the list stays as it was
       x.p.together = true; return { seen: (await x.t.seen(x.staff, 40, x.now)).map(({ name, at }) => ({ name, ago: agoOf(x.now, at) })) };
     },
     async house(x) { // {}: your own, made the first time. { visit }: what stands at somebody else's
