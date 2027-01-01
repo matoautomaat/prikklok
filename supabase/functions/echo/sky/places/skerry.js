@@ -13,6 +13,7 @@ import { feet } from './rim.js';
 import { FIELDS, LAGOON, POOLS, SEA, TONES, ebbAt, heightOf, toneAt } from './skerry_ground.js';
 import { laySmall } from './skerry_small.js'; // pillars of ice, a niche with a light
 import { layFinds } from './skerry_discover.js';
+import { COURT_TEXTS, layCourt } from './skerry_court.js'; // DUEL: the Mirror Court
 import { chartOf } from './skerry_map.js'; // its colours and names on the map
 import { layClimbs } from './skerry_climb.js'; // three small climbs with a chest on top
 import { layBay, wake, wet as inBay } from './skerry_bay.js'; // the round water of the Rime Flats, in the north-west
@@ -37,7 +38,7 @@ export const WALK = { x0: 90, z0: -16, x1: 40, z1: 30, w: 1.1, y: .28 }; // plan
 const lamps = () => { const l = []; for (const w of [...Object.values(WAYS), SPOKES.lampWest, SPOKES.lampEast, SPOKES.lampNorth, SPOKES.climb]) for (let i = 2; i < w.length - 1; i += w === SPOKES.climb ? 4 : 2) { const [ax, az] = w[i - 1], [x, z] = w[i], [bx, bz] = w[i + 1], d = hypot(bx - ax, bz - az), s = (x - ax) * (bz - z) - (z - az) * (bx - x) > 0 ? 1 : -1, X = x + (bz - az) / d * 2.6 * s, Z = z - (bx - ax) / d * 2.6 * s; if (hypot(X - DEN.x, Z - DEN.z) > 17 && !(X < -31 && Z > 30) && hypot(X - (-54 + SX), Z - (-43 + SZ)) > 39) l.push([X, Z]); } return l; };
 const TREES = [ // [kind, x, z, size, turn]; the pine wood is echo/skerry/wood.js, its trunks stand in PINES
   ['tree_round', 181, 33, 1.2, 0], ['tree_round', 136, 20, 1.3, 1], ['tree_gold', 122, 26, 1.1, 2], ['tree_round', 206, 40, 1.25, 3], ['tree_round', 18, 14, 1.2, 4], ['tree_gold', 48, -36, 1.15, 5], ['tree_round', 112, -52, 1.2, 0], ['tree_round', -14, 20, 1.1, 1], ['tree_gold', -22, -10, 1, 2], ['tree_round', 146, -30, 1.1, 3],
-  ['tree_round', 4, -56, 1.2, 1], ['tree_gold', 26, -66, 1.1, 2], ['tree_round', 150, -106, 1.2, 3], ['tree_gold', 172, -100, 1.1, 4], ['tree_round', 126, -62, 1.1, 5], ['tree_round', 218, -98, 1, 0], ['tree_gold', 10, -84, 1.1, 1], ['tree_round', 30, -150, 1.2, 2], ['tree_round', 108, -174, 1, 3]];
+  ['tree_round', 4, -56, 1.2, 1], ['tree_gold', 26, -66, 1.1, 2], ['tree_round', 150, -106, 1.2, 3], ['tree_gold', 160, -98, 1.1, 4], ['tree_round', 126, -62, 1.1, 5], ['tree_round', 218, -98, 1, 0], ['tree_gold', 10, -84, 1.1, 1], ['tree_round', 30, -150, 1.2, 2], ['tree_round', 108, -174, 1, 3]];
 // the trunks of the Hush Pines: laid in a net, each a little off, never on a way or in a clearing: [x, z, size, how far in the snow 0..1]
 export const PINES = (() => {
   const l = [], some = n => { const q = Math.sin(n * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); }, ways = [WAYS.dunes, WAYS.rime.slice(0, 7), SPOKES.lampWest.slice(0, 4)];
@@ -109,6 +110,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---- Skerrok. notice, begins: metres at which it opens its eyes, and at which it comes (combat/lair.js)
   C.guards.push({ id: 'skerrok', giant: true, x: DEN.x, y: 0, z: DEN.z, yaw: atan2(STAND.x - DEN.x, STAND.z - DEN.z), stand: { ...STAND, yaw: atan2(DEN.x - STAND.x, DEN.z - STAND.z) }, r: DEN.r, name: ['Skerrok', '礁古蜥'], team: [['skerrok', GIANT.skerrok.level]], notice: 12.5, begins: 9 });
+  layCourt(C, post); // DUEL: Sivarre, in the Mirror Court
   C.chart = chartOf({ planks: WALK, den: DEN });
   layFinds(K, C); // what there is to discover on the way
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 320, zones: [{ key: 'skerry', z1: 200, z0: -300 }] });
@@ -118,7 +120,7 @@ export function makeCourse({ level = 2 } = {}) {
 
 // ------------------------------------------------------------------ the words: English and Chinese
 export const TEXTS = {
-  ...BEACH_TEXTS,
+  ...BEACH_TEXTS, ...COURT_TEXTS,
   'area.sk_wharf': ['Ebbstone Wharf', '退潮码头'], 'area.sk_pools': ['Tide-pool Maze', '潮池迷宫'], 'area.sk_stones': ['Basalt Field', '玄武石林'], 'area.sk_shore': ['Sleeping Shore', '沉睡海岸'], 'area.sk_rime': ['Rime Flats', '霜滩'],
   'area.sk_salt': ['Saltgrass', '盐草滩'], 'area.sk_dunes': ['Wreck Dunes', '沉船沙丘'], 'area.sk_pines': ['Hush Pines', '静松林'], 'area.sk_snow': ['Snow Headland', '雪岬'], 'area.sk_cliffs': ['Gull Cliffs', '鸥崖'], 'area.sk_lamp': ['Lamp Hill', '灯塔山'], 'area.sk_ebb': ['Ebb Rocks', '落潮礁'],
   'sk.ebb': ['The sea draws back. A path lies bare.', '海水退去，露出一条小路。'], 'sk.flood': ['The path is under water. The sea will draw back.', '小路被海水淹没了，等潮水退去吧。'],

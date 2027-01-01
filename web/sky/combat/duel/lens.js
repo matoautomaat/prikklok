@@ -23,12 +23,12 @@ export function createDuelLens({ C, cam, camera, view }) {
       else if (v.type === 'impact' && v.blow) kick(sin(e.yaw), cos(e.yaw), CAM.kick.step * 3);
     }
   }
-  const add = (o, k) => { for (const q of KEYS) if (o[q]) sum[q] += o[q] * k; };
+  const add = (o, k) => { for (const q of KEYS) if (o[q]) sum[q] += o[q] * k * (q === 'side' || q === 'dist' && o[q] < 0 ? thin : 1); }; let thin = 1; // on a phone that stands there is no room aside
   const api = { reduced: false, get on() { return on; }, end() { on = false; of = null; },
     frame(dt, F, e, it, me, events, L) { // it: where you see the boss; me: where you see yourself
       if (!on || of !== F) begin(F, me); if (!(dt > 0)) dt = 1e-4; t += dt; listen(events, F, e);
       const dx = it.x - me.x, dz = it.z - me.z, d = hypot(dx, dz), D = e.duel, upright = camera.aspect < .85, base = upright ? CAM.tall : CAM.base, over = e.hp <= 0; if (over && dead < 0) dead = 0; if (dead >= 0) dead += dt;
-      for (const k of KEYS) sum[k] = base[k];
+      for (const k of KEYS) sum[k] = base[k]; thin = upright ? .2 : 1;
       // ---- what the fight asks for
       add(CAM.near, soft((CAM.near.from - d) / (CAM.near.from - CAM.near.at))); add(CAM.far, soft((d - CAM.far.from) / (CAM.far.at - CAM.far.from)));
       const q = e.cue, wants = q && !over ? soft((q.duration - CAM.big.from) / (CAM.big.to - CAM.big.from)) * soft(q.t / q.duration * 2.2) * (q.t > q.duration ? max(0, 1 - (q.t - q.duration) * 4) : 1) : 0; big += (wants - big) * (1 - exp(-dt * 7)); add(CAM.big, big);
@@ -45,6 +45,7 @@ export function createDuelLens({ C, cam, camera, view }) {
       for (const k of KEYS) follow1(g[k], sum[k], k === 'fov' ? w.fov : w.give, dt); cam.yaw = turn(S.yaw.x); cam.pitch += (.25 - cam.pitch) * (1 - exp(-3 * dt));
       const lag = 2 / w.place * .7; follow1(S.x, me.x + (me.vx || 0) * lag, w.place, dt); follow1(S.z, me.z + (me.vz || 0) * lag, w.place, dt); follow1(S.y, me.y, me.ground ? 7 : 4, dt); follow1(S.kx, 0, 16, dt); follow1(S.kz, 0, 16, dt);
       // ---- where it stands: inside the ring of columns, above the floor, and nothing between it and you
+      if (upright) { const u = Math.exp(-dt * 9), c = cos(S.yaw.x), s = sin(S.yaw.x), off = -(me.x - S.x.x) * c + (me.z - S.z.x) * s, most = .75, more = max(0, abs(off) - most) * (off > 0 ? 1 : -1) * (1 - u); S.x.x -= more * c; S.z.x += more * s; } // you stay in a narrow picture
       const yw = turn(S.yaw.x + g.turn.x), fx = sin(yw), fz = cos(yw), rx = -fz, rz = fx; let pitch = max(.03, g.pitch.x + user.pitch), want = g.dist.x, x = S.x.x + S.kx.x, z = S.z.x + S.kz.x, side = g.side.x;
       const ax = x + rx * side, az = z + rz * side, hy = S.y.x + g.up.x, cp = cos(pitch), cx = ax - COURT.x, cz = az - COURT.z, R = COURT.ring - CAM.room, in_ = cx * cx + cz * cz < R * R; let room = want;
       if (in_) { const b = -(cx * fx + cz * fz), c = cx * cx + cz * cz - R * R; room = min(room, (-b + sqrt(max(0, b * b - c))) / cp); } // back along the view to the ring

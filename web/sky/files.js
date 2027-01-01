@@ -48,6 +48,7 @@ export const FILES = {
   'beasts/plough.pack': '50c1de26bd3821',
   'beasts/pofje.pack': '864b6bb39c414q',
   'beasts/porsela.pack': '42efc62d0f4aot',
+  'beasts/sivarre.pack': '987f0e2be7333p',
   'beasts/skerrok.pack': '92386a2b7f3ovb',
   'beasts/sleet.pack': 'e74b378d5349fj',
   'beasts/snippo.pack': '5e580cb2d84cci',
