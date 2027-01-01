@@ -1,51 +1,16 @@
 // What the film of spell 66 (Dance of the Fire Dragon, finale_66.js) is painted with, beside the fire itself (finale_66_fire.js) and the two figures (finale_66_dragon.js):
-//   burning(fig)          the mark of the sun on the brow that grows over the face, ember eyes, and the clothes that become the robe of the god. On the figure of finale_64_look.js
+//   burning(fig), ember   the eyes become embers, on the figure of finale_64_look.js; the rest of the face and the clothes stay as they are
 //   night()               the sky and the ground: near-black and quiet; clouds of ink with fire under them, a great dark sun and drawn lines of speed only where the film asks for them
 //   pieces(planes)        the giant, dark with an edge of fire, cut along flat planes: glowing inside, no flesh; every piece moves by itself and becomes embers
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { HUES, RND, END, uni } from './finale_66_fire.js';
 const { min, max, abs, floor } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 
-// ------------------------------------------------------------------ the mark. In half widths of an eye from the middle between the eyes: x to one side, y up
-const MARK = `${HUES}${RND}uniform float grow,demon,form,heat,brow_,full,calm,lip;
-
-// the small sun with its three rays
-float sun(vec2 m){float r=length(m-vec2(0.,brow_)),a=atan(m.x,m.y-brow_),g0=smoothstep(0.,.10,grow),g1=smoothstep(.05,.2,grow),d=max(.125*g0-r,.050*g0-abs(r-.235)-.05*(1.-g0)),ray=abs(mod(a+3.14159,2.0944)-1.0472);if(r>.26&&r<.85)d=max(d,((.27+.52*g1-r)*.24-ray*r)*.95);return d;}
-// and the burn that grows out of it: tongues of fire that run over the skin, long over one half of the face, short over the other
-float burn(vec2 m){vec2 v=m-vec2(0.,brow_-.05);float r=length(v),a=atan(v.x,-v.y)-.17*r+.05*sin(r*4.-heat*3.),g=smoothstep(.14,1.,grow),side=smoothstep(-.40,.10,a)*smoothstep(2.9,2.3,a),best=g*mix(.40,1.45,side)-r;
- for(int l=0;l<2;l++){float n=l==0?1.22:2.15,x=a*n+float(l)*.31+.30,id=floor(x),f=fract(x)-.5,h=h1(id+float(l)*13.+5.),R=g*(mix(.40,1.45,side)+mix(.75,3.5,side)*(l==0?.62+.38*h:.25+.42*h))*(.97+.03*sin(heat*6.+id*2.)),q=r/max(R,.01),w=q<1.?.60*pow(1.-q,.70)*(1.-.18*sin(q*3.14159)):1.-q;best=max(best,(w-abs(f))*min(r,2.)/n*.95);}
- return min(best,g*4.);}
-// when the god has been in him: large clean flames over forehead, cheeks and jaw, and calm skin between them. Eyes, brows, nose and mouth stay free. One tongue: from a (its root) to b (its point), bent, w wide
-float tongue(vec2 m,vec2 a,vec2 b,float bend,float w){vec2 e=b-a,q=m-a;float L=length(e);e/=L;float u=dot(q,e)/L,z=clamp(u,0.,1.),v=dot(q,vec2(-e.y,e.x))-bend*4.*z*(1.-z)-.05*sin(z*6.5+a.x*3.-heat*1.7)*z;return u<0.?w*.86-length(vec2(u*L,v)):u>1.?-length(vec2((u-1.)*L,v)):(w*(.86+.9*z)*pow(1.-z,.85)-abs(v))*.92;}
-float two(float a,float b){float h=max(.16-abs(a-b),0.)/.16;return max(a,b)+h*h*.04;}
-float flames(vec2 m){float d=tongue(m,vec2(.35,2.25),vec2(3.3,1.45),.30,.62);d=two(d,tongue(m,vec2(-.10,2.25),vec2(-2.35,1.95),-.22,.46));d=two(d,tongue(m,vec2(.0,1.8),vec2(.06,.30),.07,.34));
- d=two(d,tongue(m,vec2(3.5,.9),vec2(1.95,-1.28),-.42,.72));d=two(d,tongue(m,vec2(3.5,-.95),vec2(.62,-1.72),-.46,.86));d=two(d,tongue(m,vec2(3.0,-2.0),vec2(.30,-3.45),-.42,.74));
- d=two(d,tongue(m,vec2(-3.5,.3),vec2(-1.75,-1.45),.40,.62));d=two(d,tongue(m,vec2(-3.4,-1.45),vec2(-1.02,-2.0),.42,.70));d=two(d,tongue(m,vec2(-2.7,-2.55),vec2(-.62,-3.5),.24,.50));
- float x=abs(m.x);return min(d,min((length(vec2((x-1.55)/1.16,(m.y-.38)/.98))-1.)*.9,(length(vec2(m.x/1.08,(m.y-lip)/.46))-1.)*.45));}
-vec3 marked(vec3 c,vec2 m,out float lit){float d=full>.5?flames(m):burn(m),z=sun(m),px=fwidth(m.y)*1.1+.004,on=smoothstep(.0,.06,grow);lit=smoothstep(-px,px,d);
- c*=mix(1.,mix(.62,.80,full),demon);c+=c*vec3(2.6,.55,.05)*(exp(min(0.,d)*6.)*smoothstep(.14,.4,grow)+exp(min(0.,z)*7.)*on)*(.85+.15*sin(heat*8.));
- // inside: skin like coal, dark, with cracks that glow
- float n=n2(m*3.1+vec2(0.,heat*.25))*.6+n2(m*8.3)*.4,cr=abs(n2(m*2.6+n2(m*5.)*.9+vec2(0.,heat*.12))-.5),c2=abs(n2(m*6.1+4.)-.5);vec3 k=mix(INK*1.4,WINE*1.15,smoothstep(.40,.44,n));k=mix(k,RED*.62,smoothstep(.62,.66,n));float cw=.030+.016*sin(heat*5.+m.y*3.);k=mix(k,RED,smoothstep(cw+.028+px*.5,cw+.028-px*.5,cr));k=mix(k,ORA*1.15,smoothstep(cw+px*.5,cw-px*.5,cr));k=mix(k,GOLD*1.3,smoothstep(cw*.42+px*.4,cw*.42-px*.4,cr));k=mix(k,ORA*.8,smoothstep(.018,.008,c2)*step(.5,n));
- k=mix(k,mix(mix(INK*1.5,WINE*1.1,smoothstep(.09,.20,d)),RED*.85,smoothstep(.27,.40,d+.05*sin(heat*2.2+m.y*1.6)))*(.88+.2*sin(heat*2.+m.x)),full);float e=d+(n-.5)*.03*(1.-full);k=mix(k,RED,smoothstep(.104+px,.104-px,e));k=mix(k,ORA*1.15,smoothstep(.078+px,.078-px,e));k=mix(k,GOLD*1.3,smoothstep(.052+px,.052-px,e));k=mix(k,HOT*1.4,smoothstep(.026+px,.026-px,e));
- c=mix(c,INK,smoothstep(-px,px,d+.040)*.95);c=mix(c,PINK,smoothstep(-px,px,d+.012));c=mix(c,k,smoothstep(-px,px,d));
- c=mix(c,INK,smoothstep(-px,px,z+.05)*on);c=mix(c,RED,smoothstep(-px,px,z+.018)*on);c=mix(c,GOLD*1.25,smoothstep(-px,px,z)*on);c=mix(c,HOT*1.6,smoothstep(-px,px,z-.028)*on);return c;}`;
-// the eye becomes an ember: dark rim, crimson, orange, a ring of gold round the pupil like a sun that is covered
+// ------------------------------------------------------------------ the eyes: embers. Nothing else of the face or the clothes changes
 const IRIS = `vec3 iris(vec2 q,float px,float side){float r=length(q),a=atan(q.y,q.x);float fib=n2(vec2(a*7.,r*3.-t*.8))*.6+n2(vec2(a*19.,r*5.))*.4;vec3 c=mix(ORA*1.05,RED*.9,smoothstep(.45,.95,r+(fib-.5)*.35));c=mix(c,GOLD*1.25,smoothstep(.66,.36,r+(fib-.5)*.42));c*=.80+.45*smoothstep(.4,-1.,q.y);c=mix(c,INK*2.,smoothstep(.80,.97,r));float pu=smoothstep(.29,.25,length(q*vec2(1.25,.86)));c+=HOT*smoothstep(.07,.0,abs(r-.34))*.9;return mix(c,INK,pu);}`;
-const ROBE = `if(form>.001){vec3 E_=normalize(cameraPosition-vP);float f_=1.-max(dot(N,E_),0.),g_=n2(vec2(vO.x*9.+vO.z*7.,vO.y*8.-heat*1.6))*.65+n2(vec2(vO.x*26.,vO.y*21.-heat*3.))*.35,p_=fwidth(f_)*1.5+.01,l_=dot(c,vec3(.35,.5,.15));vec3 k_=mix(INK,WINE*1.1,smoothstep(.05,.09,l_));k_=mix(k_,RED*.75,smoothstep(.22,.27,l_));k_=mix(k_,ORA,smoothstep(.55,.62,l_));float r_=f_+(g_-.5)*.30;k_=mix(k_,RED,smoothstep(.56-p_,.56+p_,r_));k_=mix(k_,ORA*1.1,smoothstep(.70-p_,.70+p_,r_));k_=mix(k_,GOLD*1.25,smoothstep(.84-p_,.84+p_,r_));if(dot(N,E_)<-.02)k_=mix(INK*1.2,WINE*.8,step(.55,g_));/* the inside of hair and cloth is in the dark */c=mix(c,k_,form);}`;
-export function burning(fig, body = null) {
-  const U = uni({ grow: 0, full: 0, calm: 0, lip: -2.6, big: 1, hide: 0, demon: 0, form: 0, heat: 0, brow_: 1.62, white: 0, lift: .030 }), out = `gl_FragColor=vec4(mix(c,mix(ORA*1.25,HOT*1.6,smoothstep(.45,.95,white)),white),1.);`;
-  if (fig.eyeAt) U.high = { value: { x: fig.eyeY, y: Math.abs(fig.eyeAt[0].x - fig.eyeAt[1].x) / 2 / (fig.face.eyes.value.x || 1) * fig.face.eyes.value.z, isVector2: true } }; else U.high = { value: { x: 0, y: 0, isVector2: true } };
-  if (fig.face?.eyes.value.z) U.lip.value = (fig.face.eyes.value.y - fig.face.line.value.x) / fig.face.eyes.value.z;
-  for (const m of fig.mats) {
-    let f = m.fragmentShader; const face = f.includes('vec3 iris('); Object.assign(m.uniforms, U); m.vertexShader = m.vertexShader.replace('uniform float part,eyeY;', 'uniform float part,eyeY,lift;').replace('eyeY+.030', 'eyeY+lift');
-    if (face) { const a = f.indexOf('vec3 iris('), b = f.indexOf('return c;}', a) + 10; f = f.slice(0, a) + IRIS + f.slice(b); f = f.replace('uniform vec4 eyes;', MARK + 'uniform float white,big,hide;uniform vec2 high;uniform vec4 eyes;').replace('eyes.y-fc.y)/eyes.z;float px=length', 'eyes.y-fc.y)/(eyes.z*big);float px=length').replace('w=mix(w,vec3(.35,.72,1.),', 'w=mix(w,vec3(.05,.004,.012)+RED*.10*smoothstep(1.7,1.,length(q)),demon*.93);w=mix(w,vec3(1.,.20,.03),').replace('vec3(.05,.42,1.)*glow', 'vec3(1.,.22,.03)*glow').replace('b=mix(b,vec3(.75,.93,1.),.35', 'b=mix(b,vec3(1.,.62,.30),.35').replace('b=mix(b,vec3(.85,.97,1.),.85', 'b=mix(b,vec3(1.,.85,.6),.75');
-      f = f.replace('ld=fc.y-mix(line.x,line.y,mx*mx)', 'ld=fc.y-mix(line.x,line.y,mx*mx*(1.-demon*.9))').replace('vec3 alb=mix(mix(pick(fc,cell)', 'vec2 fb=fc,eb=vec2(abs(fc.x-.5)-eyes.x,eyes.y-fc.y)/eyes.z;fb.y-=eyes.z*demon*((1.-calm)*(.20-.44*eb.x)-calm*.04)*smoothstep(.40,.72,eb.y)*smoothstep(2.3,1.7,eb.y)*smoothstep(1.9,1.4,abs(eb.x));vec3 alb=mix(mix(pick(fb,cell)').replace('alb=brow(fc,alb,skin)', 'alb=brow(fb,alb,skin)').replace('return mix(-.13*(1.-x*x),.47*pow(w,.72)*wide+.05*x,open);', 'return mix(-.13*(1.-x*x),.47*pow(w,.72)*wide+.05*x+demon*.13*x*w,open);').replace('vec3 tl=mix(', 'lp.y+=demon*mix(1.25,.95,calm)*(line.y-line.x)*mx*mx*smoothstep(1.7,1.2,abs(mx));vec3 tl=mix('); // the brows come down to the nose, the smile is gone
-      f = f.replace('gl_FragColor=vec4(c,1.);', `if(hide>.5)discard;{vec2 m=vec2(fc.x-.5,eyes.y-fc.y)/eyes.z;float on_;m.y=mix(m.y,(vO.y-high.x)/high.y,smoothstep(.30,.80,m.y)*step(1e-5,high.y));/* above the brows the picture of some faces is stretched: there the shape of the head tells how high */vec3 k=marked(c,m,on_);c=mix(k,c,em*.96);}${out}`); }
-    else f = f.replace('uniform sampler2D map;', `${HUES}${RND}uniform float form,heat,white,hide,part,eyeY,lift;uniform sampler2D map;`).replace('gl_FragColor=vec4(c,1.);', `${m === fig.mats[1] ? 'if(hide>.5)discard;if(part>.0&&vO.y<eyeY+lift&&vO.z>.004&&abs(vO.x)<.113)discard;/* a long lock before the eyes is gone, not a stump */' : ''}${m === fig.mats[1] ? ROBE.replace('k_=mix(k_,RED,', 'if(part>.0&&abs(vO.x)<.15&&vO.z>-.02&&vO.y<eyeY+lift+.07)r_=min(r_,.5);k_=mix(k_,RED,') : ROBE}${out}`);
-    m.fragmentShader = f; m.needsUpdate = true;
-  }
-  return U;
-}
+// the face paint of finale_64_look.js with other eyes: skins(ember) there makes the same program ahead of the film
+export const ember = f => (i => i < 0 ? f : f.slice(0, i) + IRIS + f.slice(f.indexOf('return c;}', i) + 10))(f.indexOf('vec3 iris(')).replace('uniform vec4 eyes;', `${HUES}${RND}uniform vec4 eyes;`).replace('vec3(.35,.72,1.),', 'vec3(1.,.20,.03),').replace('vec3(.05,.42,1.)*glow', 'vec3(1.,.22,.03)*glow').replace('b=mix(b,vec3(.75,.93,1.),.35', 'b=mix(b,vec3(1.,.62,.30),.35').replace('b=mix(b,vec3(.85,.97,1.),.85', 'b=mix(b,vec3(1.,.85,.6),.75');
+export function burning(fig) { for (const m of fig.mats) if (m.fragmentShader.includes('vec3 iris(')) { m.fragmentShader = ember(m.fragmentShader); m.needsUpdate = true; } }
 
 // ------------------------------------------------------------------ the sword itself: it keeps its shape, and from the guard to the point it becomes iron that is white with heat; the grip stays ink
 export const ironPaint = () => new T.ShaderMaterial({ side: T.DoubleSide, toneMapped: false, uniforms: uni({ t: 0, heat: 0, root: .12, tip: 1 }), vertexShader: 'varying vec3 vO,vP,vN;void main(){vO=position;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}',
@@ -62,6 +27,7 @@ export function lent() {
 export const nightPaint = () => new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, toneMapped: false, uniforms: uni({ t: 0, k: 1, eye: V(), sun: V(0, .3, -1), wide: .4, sunk: 0, fire: .6, to: V(0, 0, -1), speed: 0, floor_: 1, pool: V(), glow: 0, ray: 0, ash: 0, melt: 0 }), vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `varying vec3 d;uniform float t,k,wide,sunk,fire,speed,floor_,glow,ray,ash,melt;uniform vec3 eye,sun,to,pool;${HUES}${RND}
   void main(){vec3 p=normalize(d);float y=p.y,a=atan(p.x,-p.z);vec3 c=mix(vec3(.0125,.0145,.0250),vec3(.0030,.0036,.0085),smoothstep(-.02,.60,y));
+   c+=vec3(.20,.045,.014)*fire*exp(-abs(y)*6.5);{vec2 st=vec2(a*38.,y*46.),id=floor(st),f0=fract(st)-.5-(vec2(h2(id+3.),h2(id+9.))-.5)*.6;c+=step(.90,h2(id))*smoothstep(.10,.0,length(f0))*(.25+.5*h2(id+5.))*smoothstep(.06,.3,y)*step(y,.85)*vec3(.75,.80,1.);} // a warm edge of the land, and a few stars
    // the great dark sun, drawn with a dry brush
    vec3 s=normalize(sun),x=normalize(cross(vec3(0.,1.,0.),s)),u=cross(s,x);vec2 q=vec2(dot(p,x),dot(p,u));float r=length(q)/wide,sa=atan(q.y,q.x),front=step(0.,dot(p,s));
    if(sunk>.001&&front>.5){float px=fwidth(r)+.002,e=r+(n2(vec2(sa*6.,2.))-.5)*.05,b=n2(vec2(q.x/wide*1.6+q.y/wide*.6,q.y/wide*13.))*.6+n2(vec2(q.x/wide*4.,q.y/wide*37.))*.4;float in_=smoothstep(px,-px,e-1.);vec3 z=mix(vec3(.004,.003,.007),vec3(.05,.004,.012),smoothstep(.2,1.,r));z=mix(z,RED*.8,smoothstep(.962,.968,r));z=mix(z,mix(ORA,GOLD,.4),smoothstep(.978,.986,r+.02*(b-.5)));c=mix(c,z,in_*sunk);

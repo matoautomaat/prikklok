@@ -189,7 +189,7 @@ export function sound(audio, where = null) {
       // A dodge at the last moment: one bright, short stroke, so you know without looking.
       case 'perfect': notes(DODGE.perfect); break; // DODGE
       case 'ready': if (isUltimate(e.skill)) break; // CHARGES: every whole one that waits has its own sound
-      case 'shield': case 'heal': case 'protected':
+      case 'shield': case 'heal': case 'protected': if (e.tick) break; // a slow breath is silent
         for (let i = 0; i < 3; i++) { const n = 586 * [1, 1.5, 2][i]; play(n, n, .34, e.type === 'ready' ? .012 : .03, 'sine', .049 * i); }
         break;
       case 'stagger': case 'phase': case 'death': play(490, 73, .72, .12, 'triangle'); play(820, 73, .55, .28, 'wind'); break;

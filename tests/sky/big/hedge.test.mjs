@@ -1,9 +1,10 @@
+// (Bellwater has no hedge but a low bank you walk on: tests/sky/rim_walk.test.mjs.)
 // The mossy hedge of a big land stands at its real edge: from the middle outwards you meet no hedge while there is still lawn, and at the edge it is there. node --test tests/sky/big/hedge.test.mjs
 // Red here: the land or its shell has another size than places/rim_table.js knows. node tests/sky/tools/rim.cjs bellwater skerry, then node tests/echo/copy.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { moor } from '../../../web/sky/places/wharf.js'; import { rimAt } from '../../../web/sky/places/rim.js'; import { createRace, newRunner, DT } from '../../../web/sky/sim.js';
 const { sin, cos, PI, max } = Math;
-for (const [land, least] of [['bellwater', 210], ['skerry', 100]]) test(`${land}: the hedge stands at the real edge, all round`, async () => { // least: of 240 directions, how many end at the hedge (the rest: harbour, sea, ice bay)
+for (const [land, least] of [['skerry', 100]]) test(`${land}: the hedge stands at the real edge, all round`, async () => { // least: of 240 directions, how many end at the hedge (the rest: harbour, sea, ice bay)
   const { makeCourse } = await import(`../../../web/sky/places/${land}.js`), C = makeCourse({ level: 1 }); C.late?.(); moor(C); const T = C.turtle, early = [], loose = []; let hedge = 0;
   // the land without moss and without the Bell Spire, a rock of its own outside the rim (the bridge goes over the hedge: the second test). Where land lies over the hedge there is nothing to bump into
   const lawn = (x, z) => { let y = -99; for (const s of C.near(x, z)) if (s.kind === 'land' && !s.gone && !s.wall && s.name !== 'moss' && !/^spire/.test(s.name || '') && s.sd(x, z) < 0) y = max(y, s.top(x, z)); return y; };

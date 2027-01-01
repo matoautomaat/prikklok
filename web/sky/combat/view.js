@@ -27,7 +27,6 @@ import { createDodge } from './view_dodge.js'; // DODGE
 import { createCharges } from './view_charges.js'; // CHARGES
 import { createTricks } from './view_tricks.js'; // HIT
 import { createReader } from './dodge_read.js'; // DODGE
-import { nextOf } from './rt_target.js'; // CAMERA
 import { createLook, elementOf, WAYS, waysOf } from './view_look.js'; // LOOK
 import { inkOf, rampOf } from './own_colour.js';
 
@@ -124,7 +123,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
         const blow = impact.hit(e, a);
         if (e.answer) { steps.aim(a.y); if (countered !== prev.frame) { countered = prev.frame; if (!heard) music.cue({ type: 'counter' }); } } // DODGE, HIT: sound_hits.js has its own sound for it
         if (e.combo) { player.hit(blow.still); look.hold(blow.still); /* LOOK */ if (enemy && !e.braced) music.cue({ type: 'answer', species: e.to.species }); }
-        const third = e.tier === 'third', small = e.combo && !e.answer && (third || !e.heavy); // HIT: a light cut is a line and a few bits, the third has a star, only a heavy one a ring over the ground
+        const third = e.tier === 'third', small = e.combo && !e.answer && (third || !e.heavy); // HIT: a light cut is a line and a few bits, the third has a star, a heavy one the small mark of its force
         if (blow.bits && !(e.combo && !e.answer)) /* LOOK: a cut has its own sparks */ ink.burst(a, e.answer ? sun : col, reduced ? 2 : e.answer ? 12 : third ? 4 : e.heavy ? 9 : small ? 1 : 5, e.answer ? 1.5 : e.heavy ? 1.36 : .81);
         if (!small) spark(e, .134);
         break;
@@ -151,7 +150,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
         break;
       case 'cast': case 'reaction': case 'phase': ink.burst(a, col, 13, .77, 2); spark(e, .33); break;
       case 'perfect': lookPerfect(e); ink.burst(a, ice, reduced || low ? 4 : 9, .94, 1); spark(e, e.left > 0 ? .7 : .41); break;
-      case 'shield': case 'heal': case 'protected': lookShield(e); ink.burst(a, ice, 16, .94, 1); spark(e, .41); break;
+      case 'shield': case 'heal': case 'protected': if (e.tick) break; /* a slow breath: only its number */ lookShield(e); ink.burst(a, ice, 16, .94, 1); spark(e, .41); break;
       case 'arc':
         { const B = helper(e.by, prev.player); if (B && !B.busy) B.do('call'); } // you see who it was
         if (e.bolt) { wand.land(e, a); if (e.bolt === 4) ink.burst(a, col, reduced ? 4 : 10, 1.3, 5); break; } // WAND
@@ -237,6 +236,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
         }
         break;
       default:
+        if (e.combo) break; // W31: a basic attack never draws a circle on the ground
         ink.loop(e, e.type === 'shield' ? .92 : .16 + u * .35, .39 + u * 1.48, .055 + .23 * u, col, .96 * k);
         break;
     }
@@ -348,7 +348,6 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       ink.loop(a, .04, .173, .073, col, 1, age * 10, 4.5, .091);
     }
   }
-  let upNext = null; // SCREEN: who comes next if you choose another
   function creature(F, e, dt) {
     const B = beast(e);
     if (giants.is(e)) giants.creature(F, e, dt); // GIANT
@@ -358,12 +357,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     express(B, e, F.warnings.find(s => s.source === e), dt, clipOf(B, e));
     tells.show(B, e, low, F, dt, { strong: signs === 'strong', reduced }); // MOVES
     }
-    if (F.target === e) {
-      const color = 0xffef93, r = max(.56, min(2, (B.r || .5) * 1.26));
-      const at = { x: B.root.position.x, y: e.y || 0, z: B.root.position.z }; // MOVES: under the body as you see it
-      for (let i = 0; i < 3; i++) ink.loop(at, .091, r, signs === 'strong' ? .113 : .06, color, signs === 'strong' ? 1 : .6, i * TAU / 3 + age * .51, 1.66); // MARKS: quieter
-    }
-    else if (upNext === e) ink.loop({ x: B.root.position.x, y: e.y || 0, z: B.root.position.z }, .07, max(.5, (B.r || .5) * 1.1), .045, 0xdfe8ff, .42, -age * .4, 2.5); // CAMERA: who comes next if you choose another
+    // W31: no circle on the ground round the one you strike (the owner). Who is chosen, and who comes next, stands at its bar: a full and an open triangle.
     if (e.wet || e.burn || e.shock) {
       const u = age * 5 + e.x;
       a.set(e.x + sin(u) * .34, e.y + height(e), e.z + cos(u) * .34);
@@ -394,7 +388,6 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       if (options.aim && !(F.hero.action?.kind === 'channel' && F.hero.action.pulses)) marks.paint(options.aim, age, 1, 0x1af1dd);
       courier(F, m, options);
       steps.draw(F, dt, { low, reduced, weapon: m, height: F.player.y + .7 }); gems.draw(F, dt, { low, reduced, weapon: m }); /* CHARGES */ // DODGE
-      upNext = F.target && F.enemies.length > 1 ? nextOf(F) : null; // SCREEN: once a picture, not once an animal
       for (const e of F.enemies) creature(F, e, dt);
       for (const f of flashes) after(f, dt);
       dark()?.draw(F, dt, { low, reduced }); // WICKS

@@ -63,7 +63,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
     }
     return { ...out, result: F.result || 'open', seconds: F.frame / 60, left: Math.max(0, F.hero.hp) / F.hero.max, dead: F.enemies.filter(z => z.hp <= 0).length, foe: F.enemies.reduce((n, z) => n + Math.max(0, z.hp) / z.max, 0) / group };
   }
-  return { fight, LIVES, real, stats: (level, gear = Math.max(0, GEAR(level)), set = 'best') => stats(level, gear, set), keen: await at('combat/rt_keen.js').catch(() => null) };
+  return { fight, LIVES, REAL, real, stats: (level, gear = Math.max(0, GEAR(level)), set = 'best') => stats(level, gear, set), keen: await at('combat/rt_keen.js').catch(() => null) };
 }
 export const sum = l => { const w = l.filter(q => q.result === 'win'), t = w.map(q => q.seconds).sort((a, b) => a - b), n = l.length; return { wins: Math.round(100 * w.length / n), sec: +(t[t.length >> 1] || 0).toFixed(0), left: Math.round(100 * w.reduce((a, q) => a + q.left, 0) / Math.max(1, w.length)), hits: +(l.reduce((a, q) => a + q.blows, 0) / n).toFixed(1), foe: Math.round(100 * l.reduce((a, q) => a + q.foe, 0) / n), most: Math.round(100 * Math.max(...l.map(q => q.most))), n }; };
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
