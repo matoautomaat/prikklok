@@ -279,3 +279,12 @@ test('a finger that lies still on the weapon counts as a hand on the game, so no
   }
   const f = setup(); f.pointer('pointerdown', 'attack'); f.pointer('pointermove', 'attack', 200); assert.equal(f.c.holding, false, 'slid far away');
 });
+
+test('while you type (the chat, a name) the letters i, k and j are letters: no bag, no skills, no blow, and the key is not eaten', () => {
+  const { c, win, state } = setup(); state.active = false;
+  const type = (code, field) => { const e = Object.assign(new Event('keydown', { cancelable: true }), { code, repeat: false }); Object.defineProperty(e, 'target', { value: { closest: q => (field && q.includes('input') ? {} : null) } }); win.dispatchEvent(e); return e.defaultPrevented; };
+  for (const code of ['KeyI', 'KeyK', 'KeyJ']) assert.equal(type(code, true), false, code);
+  assert.equal(state.tab, undefined); assert.equal(state.active, false, 'no fight begins');
+  assert.equal(type('KeyI', false), true); assert.equal(state.tab, 'gear', 'outside a field they work as before');
+  c.dispose?.();
+});

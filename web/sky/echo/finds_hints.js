@@ -22,7 +22,7 @@ export const CHEST = {
   t_castle1: ['Behind the turning beam, from rock to rock', '转动的横梁后面，一块一块石头跳过去'], t_castle2: ['By the old whale. Ride her spout up, then jump.', '老鲸鱼旁边。先乘着她喷的水柱上去，再跳'], t_haunt1: ['On the roof of the porch. Jump on the mushroom.', '门廊的屋顶上。跳上蘑菇'], t_haunt2: ['In the attic, in the farthest corner', '阁楼最远的角落'],
   t_fair1: ['On the island above the waterfall', '瀑布上面的小岛'], t_fair2: ['On the little island below the edge, in the east', '东边崖下的小岛上'],
 };
-export const MEET = { asami: ['She drinks tea, high by the rocks, when the sun goes down. A friend of level 15 opens her heart.', '太阳落山时，她在高高的岩石上喝茶。带一位15级的伙伴去见她。'] };
+export const MEET = { asami: ['She drinks tea, high by the rocks, when the sun goes down. She has flowers for you.', '太阳落山时，她在高高的岩石上喝茶。她有花要送给你。'] };
 
 // the shapes, 32 x 32, filled with one colour
 const S = d => `<svg class="fd-s" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">${d}</svg>`, p = (d, o = '') => `<path d="${d}"${o}/>`;

@@ -32,3 +32,4 @@ test('lantern making and the old home making are out of sight', () => {
   const book = read('echo/book.js'), tabs = book.slice(book.indexOf('TABS'), book.indexOf(']]', book.indexOf('TABS'))); assert.ok(!/'make'|'home'/.test(tabs));
   assert.ok(!read('main.js').includes("['craft', 'createCraft']")); assert.ok(!read('echo/guide.js').includes("'wish.thing'"));
 });
+test('Decorate stands beside the round friends button, not over it', async () => { const { readFile } = await import('node:fs/promises'), s = await readFile(new URL('../../web/sky/echo/house.js', import.meta.url), 'utf8'), o = await readFile(new URL('../../web/sky/echo/online.js', import.meta.url), 'utf8'), gap = +s.match(/\.hs-deco\{position:absolute;right:calc\(var\(--r\) \+ (\d+)px\)/)?.[1], wide = +o.match(/\.on-btn,[^{]*\{position:absolute;width:(\d+)px/)?.[1]; assert.ok(wide > 0 && gap >= wide + 5, `${gap} beside ${wide}`); });
