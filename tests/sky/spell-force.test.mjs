@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './tools/spell-force.mjs';
-import { CHARGE, FORCE, POINTS, SPELLS, classOf, forceOf, needOf, storeOf } from '../../web/sky/echo/rules/spells.js';
+import { CHARGE, FORCE, LIFT, POINTS, SPELLS, classOf, forceOf, needOf, storeOf } from '../../web/sky/echo/rules/spells.js';
 import { heroOf, statsOf, ITEMS } from '../../web/sky/echo/rules/hero.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { GAP } from '../../web/sky/combat/rt_gap.js';
@@ -13,7 +13,7 @@ const R = await load(), set = (g, plus) => { const h = { ...heroOf({}), gear: { 
 
 test('each class has its own force and its own price, the greatest by far the most of both', () => {
   assert.ok(CHARGE.basic.need < CHARGE.medium.need && CHARGE.medium.need < CHARGE.ultimate.need); assert.ok(FORCE.cut < 1 && FORCE.basic > 1 && FORCE.medium > FORCE.basic && FORCE.ultimate > FORCE.medium);
-  for (const id of Object.keys(SPELLS).map(Number)) { assert.equal(forceOf(id), FORCE[classOf(id)], id); assert.ok(needOf(id) >= CHARGE[classOf(id)].need, id); }
+  for (const id of Object.keys(SPELLS).map(Number)) { assert.equal(forceOf(id), FORCE[classOf(id)] * (LIFT[id] ?? 1), id); if (LIFT[id]) assert.ok(classOf(id) === 'ultimate' && LIFT[id] > 1 && LIFT[id] < 1.5, 'only the weak ultimates are lifted: ' + id); assert.ok(needOf(id) >= CHARGE[classOf(id)].need, id); }
   assert.ok(POINTS.perfect < CHARGE.basic.need / 3, 'a perfect dodge helps, it is no spell'); assert.ok(storeOf(1) > 1, 'uses still wait for you');
 });
 
