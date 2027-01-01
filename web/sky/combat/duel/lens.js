@@ -6,7 +6,7 @@ import { COLUMNS, COURT, onRing } from '../../places/skerry_court.js';
 import { CAM, ending } from './table.js';
 const { sin, cos, atan2, hypot, min, max, abs, exp, sqrt } = Math, soft = x => { x = min(1, max(0, x)); return x * x * (3 - 2 * x); }, KEYS = ['dist', 'side', 'up', 'pitch', 'fov', 'turn', 'look', 'on'];
 export function createDuelLens({ C, cam, camera, view }) {
-  const S = { x: spring(0), y: spring(0), z: spring(0), yaw: spring(0), kx: spring(0), kz: spring(0) }, g = Object.fromEntries(KEYS.map(k => [k, spring(0)])), user = { yaw: 0, pitch: 0, t: 0 }, hits = []; let on = false, swing = 0, big = 0, dead = -1, t = 0, lock = 0, free = 9, of = null; const sum = {}, O = { x: 0, z: 0 };
+  const S = { x: spring(0), y: spring(0), z: spring(0), yaw: spring(0), kx: spring(0), kz: spring(0) }, g = Object.fromEntries(KEYS.map(k => [k, spring(0)])), user = { yaw: 0, pitch: 0, t: 0 }, hits = []; let on = false, swing = 0, big = 0, dead = -1, t = 0, lock = 0, free = 9, fast = 0, of = null; const sum = {}, O = { x: 0, z: 0 };
   const pulse = (o, k = 1) => hits.push({ o, t: 0, k });
   function begin(F, me) {
     const n = cam.now; on = true; of = F; t = 0; dead = -1; big = swing = 0; user.yaw = user.pitch = user.t = 0; hits.length = 0; const set = (s, v) => { s.x = v; s.v = 0; };
@@ -18,7 +18,7 @@ export function createDuelLens({ C, cam, camera, view }) {
       const dx = e.x - p.x, dz = e.z - p.z;
       if (v.type === 'swing' && v.to === p && !v.echo) pulse(v.answer ? CAM.lean.answer : v.heavy ? CAM.lean.heavy : CAM.lean.light);
       else if (v.type === 'hit' && v.to === e && v.tier !== 'tick') kick(dx, dz, v.answer ? CAM.kick.answer : v.heavy ? CAM.kick.heavy : CAM.kick.light);
-      else if (v.type === 'dodge' && v.to === p) { const a = turn((v.yaw ?? p.yaw) - atan2(dx, dz)); swing = sin(a) * CAM.dodge.swing; pulse({ dist: CAM.dodge.dist, time: CAM.dodge.time }); }
+      else if (v.type === 'dodge' && v.to === p) { const a = turn((v.yaw ?? p.yaw) - atan2(dx, dz)); swing = sin(a) * CAM.dodge.swing * (camera.aspect < .85 ? .3 : 1); pulse({ dist: CAM.dodge.dist, time: CAM.dodge.time }); }
       else if (v.type === 'perfect') pulse(CAM.perfect); else if (v.type === 'hurt' && v.to === p && !v.plain) kick(-dx, -dz, CAM.kick.hurt);
       else if (v.type === 'impact' && v.blow) kick(sin(e.yaw), cos(e.yaw), CAM.kick.step * 3);
     }
@@ -43,7 +43,7 @@ export function createDuelLens({ C, cam, camera, view }) {
       if (d > .9) { const to = turn(atan2(dx, dz) - lock), k = soft((d - .9) / 1.2); lock = turn(lock + max(-CAM.speed.most * dt, min(CAM.speed.most * dt, to * (1 - exp(-dt * 11 * k))))); }
       const w = CAM.speed, yaw = lock + user.yaw + swing + (dead < 0 && user.t <= 0 ? CAM.orbit.wide * sin(t * CAM.orbit.rate) : 0) , y0 = S.yaw.x; follow1(S.yaw, y0 + turn(yaw - y0), w.turn * (user.t > 0 ? 3 : 1.6), dt);
       for (const k of KEYS) follow1(g[k], sum[k], k === 'fov' ? w.fov : w.give, dt); cam.yaw = turn(S.yaw.x); cam.pitch += (.25 - cam.pitch) * (1 - exp(-3 * dt));
-      const lag = 2 / w.place * .7; O.x = me.x + dx * g.on.x; O.z = me.z + dz * g.on.x; follow1(S.x, O.x + (dead < 0 ? (me.vx || 0) * lag : 0), w.place, dt); follow1(S.z, O.z + (dead < 0 ? (me.vz || 0) * lag : 0), w.place, dt); follow1(S.y, me.y, me.ground ? 7 : 4, dt); follow1(S.kx, 0, 16, dt); follow1(S.kz, 0, 16, dt);
+      fast += ((F.hero?.dodge > 0 || F.hero?.slipped > 0 ? 1 : 0) - fast) * (1 - exp(-dt * 9)); const quick = w.place * (1 + 1.3 * fast), lag = 2 / w.place * .7; O.x = me.x + dx * g.on.x; O.z = me.z + dz * g.on.x; follow1(S.x, O.x + (dead < 0 ? (me.vx || 0) * lag : 0), quick, dt); follow1(S.z, O.z + (dead < 0 ? (me.vz || 0) * lag : 0), quick, dt); follow1(S.y, me.y, me.ground ? 7 : 4, dt); follow1(S.kx, 0, 16, dt); follow1(S.kz, 0, 16, dt);
       // ---- where it stands: inside the ring of columns, above the floor, and nothing between it and you
       if (upright) { const u = Math.exp(-dt * 9), c = cos(S.yaw.x), s = sin(S.yaw.x), off = -(O.x - S.x.x) * c + (O.z - S.z.x) * s, most = .75, more = max(0, abs(off) - most) * (off > 0 ? 1 : -1) * (1 - u); S.x.x -= more * c; S.z.x += more * s; } // you stay in a narrow picture
       const yw = turn(S.yaw.x + g.turn.x), fx = sin(yw), fz = cos(yw), rx = -fz, rz = fx; let pitch = max(.03, g.pitch.x + user.pitch), want = g.dist.x, x = S.x.x + S.kx.x, z = S.z.x + S.kz.x, side = g.side.x;

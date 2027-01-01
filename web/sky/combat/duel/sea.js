@@ -4,7 +4,7 @@
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { COURT } from '../../places/skerry_court.js';
 const { min, max, sin, cos } = Math;
-export const SEA = { r: 16.45, sun: 3.95, high: .15, in: 1.5, out: .7 }; // sun: where it stands (radians from +z) and how high; in, out: seconds
+export const SEA = { r: 16.45, sun: 3.95, high: .15, in: .9, out: .7 }; // sun: where it stands (radians from +z) and how high; in, out: seconds
 // Once it stands, nothing of the land behind it can be seen: then it is not drawn either, and the fight costs the phone less than half. Only for the length of a picture: everybody's own
 // switches stay as they are.
 const LAND = /^(sky|skerry|north sea|tide sea|beach|far_|folk|turtle|boat|lt_|gathered|wonders|frost land|palace|alive|d_|discover|feet|flit|dragons|night|finds|habitat|lanterns)/;

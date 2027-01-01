@@ -11,7 +11,7 @@ export const CAM = {
   big: { dist: .95, up: .18, fov: 5, turn: 0, look: .10, from: .75, to: 1.05 }, // it winds up something that takes this many seconds or more: the picture opens
   lean: { light: { dist: -.26, fov: -1.6, time: .26 }, heavy: { dist: -.52, fov: -3.4, time: .44 }, answer: { dist: -.7, fov: -5, time: .5 } }, // you strike: it leans in
   dodge: { swing: .30, dist: .22, time: .55 },                   // radians it swings round with you
-  perfect: { dist: -.45, side: .25, up: .25, pitch: .20, fov: -4, turn: .03, look: -.10, time: .95 }, // the mirror breaks
+  perfect: { dist: .15, side: .25, up: .25, pitch: .20, fov: -4, turn: .03, look: -.10, time: .95 }, // the mirror breaks
   orbit: { wide: .34, rate: .46 },                                // it is never still: radians it swings round the two of you, and how quickly
   kneel: { dist: -.35, side: .1, up: -.18, fov: -4, look: -.05 }, turnact: { dist: 1.1, up: .35, fov: 4, look: .1 },
   kick: { light: .035, heavy: .11, answer: .17, hurt: .14, step: .012 }, // metres the lens is pushed along with a blow
@@ -30,7 +30,7 @@ export const CAM = {
 export const ENTER = { near: 3.1, long: { look: .35, turn: 1.0, round: 1.15, draw: 2.45, words: .5, name: 3.1, cut: 3.95, glide: 3, end: 4.7 }, quick: { look: 0, turn: 0, round: .5, draw: .3, words: .1, name: .45, cut: .95, glide: 1, end: 1.4 } };
 export const ACT = [{ trail: 0x66e6d6, edge: 0xffffff }, { trail: 0x6fb4ff, edge: 0xf2fbff }, { trail: 0xffc27a, edge: 0xfff6e0 }]; // the light of its blade: sea, storm, the last sun
 // The way of your own blade: one wide crescent, soft inside and sharp at its edge. out: how far past the point; life: seconds; plain: an ordinary blow, strong: the last of a row and the one after a perfect dodge
-export const SLASH = { life: .21, from: 3.5, to: 10, inner: -.25, out: 1.55, body: .72, thin: .8 }, SLASHES = { plain: [0xff8c2e, 0xfff0c4], strong: [0x58b4ff, 0xf0fbff] };
+export const SLASH = { life: .25, from: 3.5, to: 10, inner: -.25, out: 2.05, body: .72, thin: .8 }, SLASHES = { plain: [0xff8c2e, 0xfff0c4], strong: [0x58b4ff, 0xf0fbff] };
 export const GLASS = { hold: .34, ghosts: [.05, .11, .17, .24], fade: .36 }; // the mirror image: how long it stands whole with the blade in it; the breaths of glass along your slide (seconds after the dodge), and how soon they are gone
 // THE LAST SCENE, in seconds of its own clock (the first bit runs slowly). crack: the line over the mask; light: the cracks over the whole body; fade: it goes into the floor, and its
 // reflection a little later; over: then comes the reward. tap: so soon one tap may end it

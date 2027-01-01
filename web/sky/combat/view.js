@@ -212,7 +212,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       case 'impact':
         if (e.shape) {
           const s = e.shape;
-          if (signs === 'strong' || !e.from?.max) marks.paint(s, age, 3, col, u); // MARKS
+          if (!s.duel && (signs === 'strong' || !e.from?.max)) marks.paint(s, age, 3, col, u); // MARKS
           if (giants.is(e.from)) break; // GIANT
           if (s.kind === 'lane') {
             to(start, s, .57); end.set(start.x + sin(s.yaw) * s.range, start.y, start.z + cos(s.yaw) * s.range);

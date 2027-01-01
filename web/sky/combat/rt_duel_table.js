@@ -40,4 +40,4 @@ export const MOVES = {
 export const ONCE = { still: 24 }; // seconds before the same great move comes again
 export const MOVE = Object.keys(MOVES);
 // You in the duel: an ordinary dodge goes this much further, and the blow after a perfect one reaches as much further back in.
-export const SLIDE = { dodge: 1.42, answer: 1.5 };
+export const SLIDE = { dodge: 1.32, answer: 1.5 };
