@@ -1,6 +1,6 @@
 // SMALL GAMES: the words two phones say to each other for a game (together.js sends them, friends.js opens the door). Nothing else gets through,
 // nothing in them is worth anything: who won is only shown, never written down for a prize.
-//   { k: 'ask', id, to, g, v }   will you play        { k: 'in' | 'no', id }        { k: 'go', id, g, v, seed, ids, at }   it begins at this common time
+//   { k: 'ask', id, to, g, v }   will you play        { k: 'in' | 'no' | 'c', id } (c: I am still choosing, wait for me)        { k: 'go', id, g, v, seed, ids, at }   it begins at this common time
 //   { k: 'q', id, d }  the kitchen game that was here until 26-12-2026: an old open page may still send it. It is let through and nobody answers it
 //   { k: 't' | 'b' | 'm' | 'w', id, … }  table tennis: I am here, my stroke, I missed, there I walk (ball/duo.js)
 //   { k: 'u', id, g, s, c, i, n, o, b }  a stone table in the park (echo/tables): I sit at table s on stool c as player i, move n; o 0 playing 1 open 2 against the computer 3 gone; b what it looks like
@@ -12,7 +12,7 @@ const obj = v => v && typeof v === 'object' && !Array.isArray(v), int = (v, a, b
 const four = (l, most) => Array.isArray(l) && l.length > 0 && l.length < 5 && l.every(v => int(v, 0, most));
 export function gameWord(m) {
   if (!obj(m) || typeof m.id !== 'string' || !/^[a-z]{8}$/.test(m.id)) return null; const { k, id } = m, what = KEYS.includes(m.g) && int(m.v, 0, 9);
-  if (k === 'in' || k === 'no' || k === 'x') return { k, id };
+  if (k === 'in' || k === 'no' || k === 'x' || k === 'c') return { k, id };
   if (k === 'ask') return what && who(m.to) ? { k, id, to: m.to, g: m.g, v: m.v } : null;
   if (k === 'go') return what && int(m.seed, 0, 4294967295) && num(m.at, 0, 1e14) && Array.isArray(m.ids) && m.ids.length > 1 && m.ids.length < 5 && m.ids.every(who) && new Set(m.ids).size === m.ids.length ? { k, id, g: m.g, v: m.v, seed: m.seed, ids: m.ids.slice(), at: m.at } : null;
   if (k === 'l') return int(m.n, 0, 400) && Array.isArray(m.l) && m.l.length < 41 && m.l.every(q => int(q, 0, 999)) ? { k, id, n: m.n, l: m.l.slice() } : null;
