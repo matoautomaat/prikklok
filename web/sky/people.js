@@ -159,7 +159,7 @@ SWAP.calm = [[], [['float lit = smoothstep(', 'h = h * 0.72 + 0.29 + 0.05 * smoo
 const EMBER = ['col += alb * skP.w', 'col += alb * vec3( 1.25, 0.95, 0.7 ) * smoothstep( 0.54, 0.46, skA ) * ( 0.26 + 0.85 * skEve );\n  col += alb * skP.w'];
 SWAP.armour = [[], [...SWAP.coal[1], EMBER]];
 SWAP.lacquer = [[], [...SWAP.worn[1].map(([x, y]) => [x, y.replace('skP.x + skG * 1.1', 'skP.x + 0.55 * ( 1.0 - skK ) + skG * 1.1').replace('skP.y + skG * 0.45', 'skP.y + 0.25 * ( 1.0 - skK ) + skG * 0.45')]), COAL, EMBER, ...gaze('- 1.1')]];
-const KINDS = { masker: { worn: 'armour', hair: 'tress', face: 'lacquer' }, xin: { worn: 'coal', hair: 'tress', face: 'calm' }, asami: { worn: 'coal', hair: 'tress', face: 'calm' } }, kindOf = (who, k) => KINDS[who]?.[k] || k;
+const KINDS = { masker: { worn: 'armour', hair: 'tress', face: 'lacquer' }, xin: { worn: 'coal', hair: 'tress', face: 'calm' }, asami: { worn: 'coal', hair: 'tress', face: 'calm' }, lan: { face: 'calm' }, bo: { face: 'calm' } }, kindOf = (who, k) => KINDS[who]?.[k] || k;
 function special(m, kind, eye, own) { // own: what only this face has (which drawing, where it looks)
   const base = Object.getPrototypeOf(m), [vs, fs] = SWAP[kind], swap = (t, l) => { for (const [x, y] of l) t = t.replace(x, y); return t; };
   m.onBeforeCompile = function (p) { base.onBeforeCompile.call(this, p); if (vs.every(([x]) => p.vertexShader.includes(x)) && fs.every(([x]) => p.fragmentShader.includes(x))) { p.vertexShader = swap(p.vertexShader, vs); p.fragmentShader = swap(p.fragmentShader, fs); if (eye) p.uniforms.skEye = { value: eye }; if (own) Object.assign(p.uniforms, own); } else console.warn('sky: people without', kind); };
