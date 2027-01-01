@@ -26,3 +26,9 @@ test('the service: only who plays together is in it and only a first name and a 
   for (const s of ['a', 'b', 'c']) { await go(s, 'start', { species: 'porsela' }); await go(s, 'hello'); } assert.deepEqual((await go('a', 'seen')).seen, []); now += 7 * MIN + 1234; assert.deepEqual((await go('b', 'seen')).seen, [{ name: 'An', ago: 5 * MIN }]); assert.deepEqual((await go('a', 'seen')).seen.map(q => Object.keys(q).join()), ['name,ago']);
   assert.deepEqual((await go('a', 'seen', { off: true })).seen, []); assert.deepEqual((await go('b', 'seen')).seen, []); const q = readFileSync(new URL('../../supabase/functions/echo/db.js', import.meta.url), 'utf8').match(/seen: async[\s\S]*?\}\)\),/)[0]; assert.match(q, /'together' = 'true'::jsonb/); assert.match(q, /s\.active and not s\.view_only/); assert.doesNotMatch(q, /shift|hour|clock|pay/);
 });
+test('the service: only true takes you out and only nothing puts you in; any other value is refused and changes nothing', async () => {
+  const db = memoryDb({ people: { a: 'An', b: 'Bo' } }), core = createCore(db); let now = 1790000000000, n = 0; const go = (staff, action, args = {}) => core.run({ staff, action, args: { rid: 'off-' + ++n + '-x', ...args }, now: now += 1000, roll: .5 }), listed = async () => (await go('b', 'seen')).seen.map(q => q.name);
+  for (const s of ['a', 'b']) await go(s, 'start', { species: 'porsela' }); const odd = [null, false, 0, 1, 'true', '', {}, [], [true]];
+  for (const off of odd) await assert.rejects(go('a', 'seen', { off }), e => e.code === 'bad', JSON.stringify(off)); assert.deepEqual(await listed(), [], 'who was out stays out');
+  await go('a', 'seen'); for (const off of odd) await assert.rejects(go('a', 'seen', { off }), e => e.code === 'bad'); assert.deepEqual(await listed(), ['An'], 'who was in stays in'); await go('a', 'seen', { off: true }); assert.deepEqual(await listed(), []);
+});

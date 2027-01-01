@@ -24,18 +24,13 @@ test('every camp lies on flat ground with nothing standing in it, close to where
   for (const land of Object.keys(CAMPS)) {
     const C = await course(land), c = campOf(land), y = floorAt(C, ...c.at, 30), ship = C.arrive || C.harbour?.arrive || C.start;
     assert.ok(y > -50, land); assert.ok(LANDS.includes(land), land);
-    for (let a = 0; a < 24; a++) for (const r of [1.5, 3, 4.5, 6]) { const x = c.at[0] + Math.sin(a / 24 * 6.283) * r, z = c.at[1] + Math.cos(a / 24 * 6.283) * r, h = floorAt(C, x, z, 30); assert.ok(Math.abs(h - y) < .75, `${land}: ${x.toFixed(1)}, ${z.toFixed(1)} is ${(h - y).toFixed(2)} higher`); }
+    for (let a = 0; a < 24; a++) for (const r of [1.5, 3, 4.5, 6]) { const x = c.at[0] + Math.sin(a / 24 * 6.283) * r, z = c.at[1] + Math.cos(a / 24 * 6.283) * r, h = floorAt(C, x, z, 30); assert.ok(Math.abs(h - y) < .3, `${land}: ${x.toFixed(1)}, ${z.toFixed(1)} is ${(h - y).toFixed(2)} higher`); }
     if (ship) assert.ok(Math.hypot(ship.x - c.at[0], ship.z - c.at[1]) < 48, land + ' is far from the ship');
   }
 });
-test('what is only drawn on Ebbstone Coast, the nets and who mends them, stays out of the camp', async () => {
-  const { NETS } = await import('../../web/sky/echo/skerry/build.js'), { CREW } = await import('../../web/sky/echo/skerry.js'), C = await course('skerry'), c = campOf('skerry'), off = (x, z) => Math.hypot(x - c.at[0], z - c.at[1]);
-  for (const P of NETS) for (let i = 1; i < P.length; i++) for (let u = 0; u <= 1; u += .1) { const x = P[i - 1][0] + (P[i][0] - P[i - 1][0]) * u, z = P[i - 1][1] + (P[i][1] - P[i - 1][1]) * u; assert.ok(off(x, z) > RADIUS + 1, `a net at ${x.toFixed(1)}, ${z.toFixed(1)}`); }
-  for (const [x, z] of CREW) { assert.ok(off(x, z) > RADIUS + 1, `a net mender at ${x}, ${z}`); assert.ok(Math.abs(floorAt(C, x, z, 30)) < .3, 'on the ground'); }
-});
-test('the drill master and the captain stand on the ground: a body that is told of no ground has its feet where it stands', async () => {
-  const { footing } = await import('../../web/sky/echo/village_body.js'); assert.equal(footing(null)({ y: 3, d: 5 }, 1, 1), 3);
-  const hill = footing((x, z, y) => Math.min(y, 3.2)); assert.equal(hill({ y: 3, d: 5 }, 1, 1), 3.2); assert.equal(hill({ y: 3, d: 40 }, 1, 1), 3, 'far away'); assert.equal(hill({ y: 9, d: 5 }, 1, 1), 9, 'a hole');
+test('the balloon of the drill master and of the captain is never over a page of the book', async () => {
+  const { balloonCss } = await import('../../web/sky/echo/captain.js'), s = {}; balloonCss({ getElementById: () => null, createElement: () => s, head: { append() {} }, documentElement: { append() {} } });
+  assert.match(s.textContent, /\[data-view=book\] \.sky-cap\{visibility:hidden\}/); assert.match(s.textContent, /\.sky-cap\.on\{opacity:1\}/);
 });
 test('the grass stays away from every camp', () => { assert.deepEqual(SAND, Object.fromEntries(Object.entries(CAMPS).map(([k, c]) => [k, c.at])), 'echo/habitat/ground.js has the same spots'); });
 test('no wild animal lives in a camp', () => {

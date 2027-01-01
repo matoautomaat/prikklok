@@ -17,7 +17,7 @@ import { WORDS } from './snow/texts.js';
 import { clueOf } from './rules/tales.js'; // the second time you ask, they let something slip
 import { afar, carrier, restful } from './cells.js';
 import { createBeach } from './beach.js'; // Coral Beach
-const { sin, cos, hypot, atan2, min, max } = Math, ID = 'skerrok'; export const CREW = [[157, 42.2, .3], [179.9, 37, -2.6]]; // the net menders: x, z, yaw
+const { sin, cos, hypot, atan2, min, max } = Math, ID = 'skerrok', CREW = [[160.8, 28.6, 1.3], [179.9, 37, -2.6]];
 const BODY = [[2.9, 1.7], [0, 2.7], [-3, 2.7], [-5.8, 1.9], [-8.4, 1.3]]; // metres along it from its middle, and how broad it is there: nobody walks through a sleeping one
 export function createSkerry(X) {
   const { C, w, p, ui, t, save, store } = X, me = X.me, g = C.guards[0], told = k => !!save.told('sk.' + k), tell = k => save.tell('sk.' + k), crowd = () => X.crowd?.() || X.beasts || null, clock = () => performance.now() / 1000;

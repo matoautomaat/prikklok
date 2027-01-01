@@ -59,9 +59,7 @@ const back = (o, a) => { o[0] = a[0]; o[1] = a[3]; o[2] = a[6]; o[3] = a[1]; o[4
 const T1 = mat(), T2 = mat(), T3 = mat(), HF = [mat(), mat()];
 const SLOTS = 4; // so many things somebody can have
 
-// how high the ground is under a foot. ground(x, z, from how high you look down); without it (on a deck, in a camp) everybody stands on P.y itself
-export const footing = ground => (P, x, z) => { if (!ground || P.d > 26) return P.y; const y = ground(x, z, P.y + 0.25); return abs(y - P.y) < 0.5 ? y : P.y; };
-export async function createBodies(look, recipes, { ground = null, pack: from = 'village', breath = null } = {}) { // from: another pack made with the same kit; breath: a promise now and then, for who loads it while you walk
+export async function createBodies(look, recipes, { ground = (x, z, y) => y - 0.25, pack: from = 'village', breath = null } = {}) { // ground: how high it is there, asked from 0.25 above the feet (left out: flat under them); from: another pack made with the same kit; breath: a promise now and then, for who loads it while you walk
   const pic = sheet(here(`../assets/${from}.webp`), look.tier), [pack, img] = await Promise.all([loadCrowd(here(`../assets/${from}.pack`), breath), picture(pic.url)]);
   const parts = pack.parts, extra = pack.extras, BONES = extra.bones, FIRST = BONES.length, NB = FIRST + SLOTS, I = Object.fromEntries(BONES.map((b, i) => [b[0], i])), WHO = extra.people, WHITE = extra.white || [0.9625, 0.9625], has = n => I[n] !== undefined;
   const part = n => parts[n] || parts[n.replace('~', '')];
@@ -129,7 +127,7 @@ export async function createBodies(look, recipes, { ground = null, pack: from = 
   // a foot: x z (site), yaw, up (heel up, radians; below 0 the toes are up), h (how high), on (it stands), and of the step: from where, how far
   const HEEL = [[0, -0.31], [0.18, -0.03], [0.30, 0], [0.58, 0.03], [0.82, 0.36], [1, 0.80]], heel = u => { let i = 0; while (i < 4 && u > HEEL[i + 1][0]) i++; const [a, p] = HEEL[i], [b, q] = HEEL[i + 1]; return p + (q - p) * sm(0, 1, (u - a) / (b - a)); };
   function neutral(P, a, o) { const l = P.leg[a], sit = P.g[G.sit] > 0.5, s = P.size, x = l.m * (sit ? 0.098 + P.knees : l.wide * 0.92 + P.wide) * s, z = (sit ? P.toes + l.m * P.slide : l.m * P.slide * 0.6 + P.stride * l.m) * s; o[0] = P.x + x * P.co + z * P.si; o[1] = P.z - x * P.si + z * P.co; o[2] = P.yaw + l.m * (sit ? 0.10 : 0.13); return o; }
-  const NP = [0, 0, 0], under = footing(ground);
+  const NP = [0, 0, 0], under = (P, x, z) => { if (P.d > 26) return P.y; const y = ground(x, z, P.y + 0.25); return abs(y - P.y) < 0.5 ? y : P.y; };
   function plant(P) { for (let a = 0; a < 2; a++) { const f = P.ft[a]; neutral(P, a, NP); f.x = NP[0]; f.z = NP[1]; f.yaw = NP[2]; f.up = f.h = 0; f.on = true; f.y = f.ty = under(P, f.x, f.z); } P.going = false; P.vx = P.vz = 0; P.ox = P.x; P.oz = P.z; P.oyaw = P.yaw; }
   function feet(P, dt) {
     const s = P.size, dx = P.x - P.ox, dz = P.z - P.oz, W = P.gait; if (dt > 0.35 || hypot(dx, dz) > 0.9 + dt * 6) { plant(P); P.pace = 0; return; }

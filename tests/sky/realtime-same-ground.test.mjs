@@ -6,7 +6,7 @@ import { sameGround } from '../../web/sky/combat/same_ground.js';
 import { makeCourse } from '../../web/sky/places/isles.js';
 import { makeCourse as peak } from '../../web/sky/places/peak.js';
 import { makeCourse as castle } from '../../web/sky/places/castle.js';
-import { moor, spots } from '../../web/sky/places/wharf.js';
+import { moor, spots, signed } from '../../web/sky/places/wharf.js';
 import { plates } from '../../web/sky/echo/harbour.js';
 import { LANDS } from '../../web/sky/courses.js';
 import { newRunner, floorAt } from '../../web/sky/sim.js';
@@ -58,7 +58,7 @@ test('the quay and the great ship are there in a fight too: the service puts dow
     const n = phone.solids.length; phone.known(() => moor(phone)); assert.equal(phone.solids.length, n, 'once is enough');
     assert.deepEqual(at(phone, floorAt), at(service, floorAt)); assert.ok(Math.abs(floorAt(phone, phone.harbour.x, phone.harbour.z, 4) - phone.harbour.y) < 0.01, 'you stand on the quay');
   }
-  for (const here of LANDS) { const H = makeCourse().harbour, l = plates(H, here); assert.deepEqual(l.map(({ key, ...q }) => q), spots(H), 'a sign for every other land, and a pole for every sign'); }
+  for (const here of LANDS) { const H = makeCourse().harbour, l = plates(H, here); assert.deepEqual(l.map(({ key, ...q }) => q), signed(here) ? spots(H) : [], 'a sign for every other land and a pole for every sign, or neither'); }
 });
 
 test('what came into the world by another way than C.more is a guest too: your furniture, a singing stone, the creature in the sky', () => {
