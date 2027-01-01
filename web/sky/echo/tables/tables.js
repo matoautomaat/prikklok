@@ -66,7 +66,7 @@ export function createTables(o, H, say) {
   function settle() { const c = cur; c.o = c.S.o; if (c.q.id) store.do('board', { do: 'done', id: c.q.id, l: c.l }).then(r => { if (r.heroXP && cur === c) { c.xp = r.heroXP; end(); } }, () => {}); }
 
   // ---------------------------------------------------------------- with a friend
-  async function open() { const mine = cur; if (cur.busy) return; cur.busy = true; try { const r = await store.do('board', { do: 'open', g: cur.g, n: size() }); if (cur === mine) net(r.table); } catch { if (cur === mine) word(say('noline')); } finally { mine.busy = false; } }
+  async function open() { const mine = cur; if (cur.busy) return; cur.busy = true; try { const r = await store.do('board', { do: 'open', g: cur.g, n: size() }); if (cur === mine) net(r.table); } catch (e) { if (cur === mine) word(say(e?.code === 'refused' ? 'notyet' : 'noline')); } finally { mine.busy = false; } } // refused: the service has no place for shared tables yet (supabase/echo3.sql)
   async function take(t, c, m) { sit(t, c); if (!await sheet(t, c, { g: m.g })) return; const mine = cur; try { const r = await store.do('board', { do: 'join', id: m.id }); if (cur === mine) net(r.table); } catch (e) { if (cur === mine) { ui.say(say(e?.code === 'network' ? 'noline' : 'late')); close(); } } }
   async function begin() { const c = cur; if (c.busy || c.mode !== 'net') return; c.busy = true; try { const r = await store.do('board', { do: 'go', id: c.id }); if (cur === c) net(r.table); } catch { if (cur === c) word(say('noline')); } finally { c.busy = false; } }
   const other = () => { const f = folk(cur.t.i).find(m => m.id === cur.id || m.id === cur.was); if (f) cur.pal = f.name; return cur.pal || say('friend'); };
