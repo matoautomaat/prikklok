@@ -6,7 +6,7 @@ export const AT = { x: 49, y: 0, z: 38 }, YAW = 1.5707963267948966, FLOOR = .16,
 export const at = (a, b) => [AT.x + b, AT.z - a], back = (x, z) => [AT.z - z, x - AT.x];
 export const DOOR = { a: 0, w: 1.5, h: 2.9 }; // half as wide as it is
 export const PLAZA = { b0: -6.6, b1: 0, a: 6.4, y: .08 }; // the floor before the door, where they dance
-export const DANCERS = [[-1.95, -3.1], [1.95, -3.1], [-3.5, -4.2], [3.5, -4.2]], JOIN = [0, -4.6]; // the way in between them stays free
+export const DANCERS = [[-1.5, -3.5], [1.5, -3.5], [-2.75, -2.2], [2.75, -2.2]], JOIN = [0, -4.6]; // the way in between them stays free
 // the tables: booths with their short side to the wall, the pot in the middle, benches on both long sides, open to the room. a, b of the middle
 export const TABLE = { ha: .98, hb: .52, h: .76 }, SEAT = { b: 1.06, h: .46, a: .46 };
 export const TABLES = [{ id: 't1', a: 7.7, b: 3.3 }, { id: 't2', a: 7.7, b: 7.1, guests: true }, { id: 't3', a: 7.7, b: 10.9, guests: true }, { id: 't4', a: -7.7, b: 10.9, guests: true }, { id: 't5', a: -7.7, b: 7.1 }]; // where guests sit you cannot
