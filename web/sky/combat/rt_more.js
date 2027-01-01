@@ -11,4 +11,5 @@ import palms from './rt_does_palms.js';
 import starless from './rt_does_starless.js';
 import altar from './rt_does_altar.js';
 import firedragon from './rt_does_firedragon.js';
-export const DOES = [...DOES_TWO, mirror, sky, hound, thunder, courier, hotlines, palms, starless, altar, firedragon];
+import gale from './rt_does_gale.js';
+export const DOES = [...DOES_TWO, mirror, sky, hound, thunder, courier, hotlines, palms, starless, altar, firedragon, gale];
