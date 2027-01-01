@@ -19,7 +19,7 @@ test('three ultimates wait: the button breathes, and the browser paints nothing 
     const fight = await runs('rt-live'); assert.ok(fight.includes('rt-burn3') && fight.includes('rt-walk') && fight.includes('sky-up'), 'in a fight they move: ' + fight); // else the next lines prove nothing
     assert.deepEqual(await runs('rt-live rt-film'), [], 'nothing moves under the film of an ultimate'); assert.deepEqual((await runs('')).filter(n => n !== 'sky-up'), [], 'the fight is over: the hidden buttons stand still');
     // saving the battery: star and glow go along with our picture, so the glass itself rests in between
-    assert.deepEqual((await runs('rt-live is-saving')).filter(n => n !== 'sky-up'), [], 'the browser moves nothing by itself');
+    assert.deepEqual(await runs('rt-live is-saving'), ['sky-up-calm'], 'the browser moves nothing by itself but the hint, and that one in steps');
     const at = () => p.evaluate(() => document.getAnimations().filter(a => /rt-walk|rt-burn3/.test(a.animationName)).map(a => a.currentTime)), was = await at(); await p.evaluate(async () => { for (let i = 0; i < 5; i++) { calmD.update(calmF, []); await new Promise(r => setTimeout(r, 33)); } }); const now = await at();
     assert.ok(was.length >= 4 && now.length === was.length && now.every((t, i) => t - was[i] > 90 && t - was[i] < 1000), 'but they do move, as fast as before: ' + was + ' > ' + now);
     // a life bar glides along as well, arrives, and never stops halfway when nobody asks for pictures any more
