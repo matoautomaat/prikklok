@@ -17,7 +17,7 @@ test('standing still: 30 a second on every screen, and at once 60 again with the
   for (const hz of [60, 90, 120]) { const steps = [], pace = createPace({ sharp: v => steps.push(v), lower: () => false }); let a = run(pace, { hz, s: 6 }); const full = a.fps; pace.calm(1); a = run(pace, { hz, s: 20, from: a.t }); assert.ok(Math.abs(a.fps - 30) < 1.5, hz + ': ' + a.fps); pace.calm(0); assert.equal(pace.turn(a.t + 1000 / hz), true, 'the first picture after a touch comes at once'); a = run(pace, { hz, s: 6, from: a.t + 1000 / hz }); assert.ok(a.fps > full * 0.95, hz + ' back: ' + a.fps); assert.deepEqual([...new Set(steps)], [1]); }
 });
 test('saving the battery: 30, a little less sharp, and it stays that way until it is switched off', () => {
-  const steps = [], pace = createPace({ sharp: v => steps.push(v), lower: () => false }); pace.calm(2); let a = run(pace, { s: 200 }); assert.ok(Math.abs(a.fps - 30) < 0.5); assert.equal(steps.at(-1), 0.88); pace.calm(0); a = run(pace, { s: 5, from: a.t }); assert.ok(a.fps > 57); assert.equal(steps.at(-1), 1);
+  const steps = [], pace = createPace({ sharp: v => steps.push(v), lower: () => false }); pace.calm(2); let a = run(pace, { s: 200 }); assert.ok(Math.abs(a.fps - 30) < 0.5); assert.equal(steps.at(-1), 0.77); pace.calm(0); a = run(pace, { s: 5, from: a.t }); assert.ok(a.fps > 57); assert.equal(steps.at(-1), 1);
 });
 test('a phone that gets warm: first 30 a second, and the picture stays as beautiful as it was', () => {
   let hot = 0, lower = 0; const pace = createPace({ sharp() {}, lower: () => { lower++; return true; }, hot: () => { hot++; pace.calm(2); return true; } }); run(pace, { s: 420, ms: t => 9 + Math.min(15, Math.max(0, t - 200) * 0.12) }); assert.equal(hot, 1); assert.equal(lower, 0); assert.equal(pace.rate, 30);
@@ -29,7 +29,7 @@ test('a lap tells how smooth the last minute was and nothing about who plays', a
   const m = createMeter({ about: () => ({ tier: 'medium', step: 2, px: 1700 }) }); assert.equal(m.lap(), null);
   for (let i = 0; i < 120; i++) { m.frame(1 / 60, 'play'); m.work(6); } const a = m.lap(); assert.equal(a.fps, 60); assert.equal(a.js, 6); assert.equal(a.late, 0); assert.equal(m.lap(), null, 'nothing new since');
   for (let i = 0; i < 60; i++) { m.frame(.05, 'fight'); m.work(20); } const b = m.lap(); assert.equal(b.fps, 20); assert.equal(b.js, 20); assert.equal(b.late, 1);
-  assert.deepEqual(JSON.parse(speedOf({ ...b, land: 'isles', name: 'Somebody', token: 'abc', ph: 'fight', staff: 12 })), { fps: 20, late: 1, js: 20, long: 50, step: 2, tier: 'medium', px: 1700, sec: 5, land: 'isles', ph: 'fight' }); forget();
+  assert.deepEqual(JSON.parse(speedOf({ ...b, land: 'isles', name: 'Somebody', token: 'abc', ph: 'fight', staff: 12 })), { fps: 20, late: 1, js: 20, long: 50, step: 2, tier: 'medium', px: 1700, sec: 5, idle: 0, mps: 0, land: 'isles', ph: 'fight' }); forget();
 });
 
 test('the way in is told once: making the land, the first drawing, and whether the files were there already', async () => {
