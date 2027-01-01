@@ -452,13 +452,13 @@ export function createAudio(testCtx, { thrift = false } = {}) {
     if (C?.water) for (const w of C.water) if (w.blobs && Math.abs(p.y - w.y) < 8) for (const q of w.blobs) { const d = Math.max(0, Math.hypot(w.x + q[0] - p.x, w.z + q[1] - p.z) - q[2]); if (d < 14) b = Math.max(b, 0.8 / (1 + (d / 3) ** 2)); }
     U.fall = Math.min(1, f * 0.8); U.brook = b * (1 - 0.6 * U.fall);
   };
-  const flow = (p, dt = 0.016, yaw) => {
+  const flow = (p, dt = 0.016, yaw, rides = false) => {
     if (!p || !G) return; U.p = p; U.yaw = yaw; const t = ctx.currentTime, sp = Math.hypot(p.vx || 0, p.vz || 0), dead2 = p.dead > 0, g = p.ground, C = place.C;
     // steps, unless somebody else calls step()
     if (g && !p.rail && !(p.slide > 0) && !dead2 && sp > 1.2) { U.walk += sp * dt; const len = 0.95 + Math.min(sp, 10) * 0.085; if (U.walk > len) { U.walk = 0; U.side = -U.side; if (t - U.foot > 2) stepOn(floorAt(p), { vol: clamp(0.35 + sp * 0.065, 0.3, 1), pan: U.side * 0.07 }); } } else if (!g) U.walk = 0.5;
     const fall = Math.max(0, -(p.vy || 0) - 5), w = dead2 ? 0 : clamp((Math.max(sp - 5, p.glide ? 4 : 0) + fall * 0.7) / 14, 0, 1);
     blow(w); // a breath when you run, a real wind when you fly
-    hold('flap', p.glide && !dead2 ? clamp(0.18 + sp * 0.014, 0, 0.34) : 0, 0.85 + sp * 0.025, 0, 0.09);
+    hold('flap', p.glide && !rides && !dead2 ? clamp(0.18 + sp * 0.014, 0, 0.34) : 0, 0.85 + sp * 0.025, 0, 0.09);
     if (p.rail && !dead2) U.railT += dt; else U.railT = 0; hold('hum', U.railT ? 0.3 : 0, 0.8 + clamp(sp / 26, 0, 0.6) + Math.min(U.railT, 4) * 0.11, 0, 0.06); // it sings higher the longer you ride
     const sl = g && p.slide > 0 && sp > 2 && !dead2, soft = sl && floorAt(p) === 'grass'; hold('scrape', p.sinking && !dead2 ? 0.26 : sl && !soft ? 0.36 : 0, p.sinking ? 0.85 : 0.8 + sp * 0.03, p.sinking ? 3200 : 5200, 0.05); hold('swish', soft ? 0.42 : 0, 0.8 + sp * 0.03, 0, 0.05);
     if ((U.nearT -= dt) < 0) { U.nearT = 0.2; U.near = 0; hear(p, C); if (C?.lifts) for (const l of C.lifts) { const d = Math.hypot(l.x - p.x, l.z - p.z), y = Math.max(0, l.y0 - p.y, p.y - l.y1); U.near = Math.max(U.near, 1 / (1 + ((Math.max(0, d - l.r) + y) / 3.2) ** 2)); } } hold('steam', U.near > 0.03 ? U.near * 0.4 : 0, p.lift ? 1.2 : 1, 0, 0.25);
