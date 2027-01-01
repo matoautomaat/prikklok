@@ -3,7 +3,7 @@
 // ?lang=zh the other language, ?tier=low|medium|high a fixed picture quality, ?fresh=1 begin all over again,
 // ?place=lotus|clockwork|roofs|sky|tree one of the older gardens (only to walk in).
 // To try things out: ?at=resto|front|bar|south|veranda|terrace|lawn|... begin at the restaurant (HERE in echo/resto.js), &yaw=1.57 where you look, &who=xin,
-// &hour=0.4 (0..1) and &weather=clear an hour and a weather that stay; &day=0..5 the colours of that day (echo/day/palettes.js).
+// &hour=0.4 (0..1) and &weather=clear an hour and a weather that stay; &day=0..5 the colours of that day (stars.js).
 import { script, start } from './open.js'; // it asks again when a file does not come
 
 const q = new URLSearchParams(location.search), combat = q.get('combat') ?? '1', demo = ['demo', 'raijin'].includes(combat), id = q.get('me') || (demo && 'training-' + combat) || (q.get('at') ? 'resto' : 'me'), num = k => (q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : null);

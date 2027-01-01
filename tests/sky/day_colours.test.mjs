@@ -1,8 +1,8 @@
-// WOLKENTUIN: the colours of a day (echo/day/palettes.js): every hour its own, six days that differ, soft all the way, bright days, dark nights, the same for everybody. Worked out without a picture.
+// WOLKENTUIN: the colours of a day (stars.js, at the end): every hour its own, six days that differ, soft all the way, bright days, dark nights, the same for everybody. Worked out without a picture.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lightOf, lightLike } from '../../web/sky/look.js';
-import { DAYS, lightHour, lit, paletteOf, ROWS, TURN } from '../../web/sky/echo/day/palettes.js';
+import { DAYS, lightHour, lit, paletteOf, ROWS, TURN } from '../../web/sky/stars.js';
 import { skyAt, DAY } from '../../web/sky/echo/rules/clock.js';
 const L = c => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722, day = lightLike(), HUES = Object.keys(lightLike()).filter(k => lightLike()[k].isColor), SKY = ['top', 'mid', 'low', 'fog', 'cl', 'cm'];
 const at = (clock, row, area = 'clear') => lightOf(lightLike(), day, lightHour(clock), { [area]: 1 }, {}, null, 0, row), apart = (a, b, l = SKY) => l.reduce((n, q) => n + Math.hypot(Math.cbrt(a[q].r) - Math.cbrt(b[q].r), Math.cbrt(a[q].g) - Math.cbrt(b[q].g), Math.cbrt(a[q].b) - Math.cbrt(b[q].b)), 0) / l.length;

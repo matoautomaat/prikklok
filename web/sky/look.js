@@ -18,8 +18,7 @@
 //   gl_FragColor.rgb = skFog(gl_FragColor.rgb, worldPosition); + glsl.end  - then the fog and the colours fit.
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { bytes, picture as fetchPicture, once, sheet, squeeze } from './fetch.js';
-import { createStars, moonSun, RIVER } from './stars.js';
-import { DAYS as PALETTES, lightHour, lit as give, paletteOf, TURN } from './echo/day/palettes.js';
+import { createStars, DAYS as PALETTES, lightHour, lit as give, moonSun, paletteOf, RIVER, TURN } from './stars.js';
 
 const { Color, Vector2, Vector3, Vector4 } = THREE, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 let added = 0; { const O = THREE.Object3D.prototype, add = O.add; O.add = function (...l) { added++; return add.apply(this, l); }; } // counts whatever is put anywhere in a world: meet() below
@@ -112,7 +111,7 @@ const HOURS = [
   [0.968, { sun: '#A8A2DC', pow: 0.52, shade: '#3E4A8C', deep: 0.68, up: '#5866AC', down: '#443E58', rim: '#D0C0F0', top: '#0E1A4C', mid: '#434C90', low: '#CC98A6', fog: '#565A90', glow: '#E2A8A2', near: 30, far: 500, cl: '#A890AE', cm: '#5C5C98', cs: '#232C62', ce: '#EAC4C0', sl: '#8C82B0', ss: '#39447C', rays: 0.4, stars: 0.22, moon: 0.4, lamp: 1.0, disc: 0, dark: 0.46 }],
   [1.00, null]];
 HOURS[HOURS.length - 1][1] = HOURS[0][1];
-// The hours go over the clock by echo/day/palettes.js (the owner, 29-12: dawn, sunrise, sunset and dusk in beautiful colours, and not every day the same): there are the colours of six different days too.
+// The hours go over the clock by stars.js, at the end (the owner, 29-12: dawn, sunrise, sunset and dusk in beautiful colours, and not every day the same): there are the colours of six different days too.
 // ... and of the weather: it lays itself over both. A breeze is only wind.
 const WEATHER = {
   rain: { sun: '#E6EEF2', pow: 0.86, shade: '#8296C6', deep: 0.70, up: '#9DB8DA', down: '#86A896', rim: '#E8F4FA', top: '#5F86AE', mid: '#93B2C8', low: '#C8D8DC', fog: '#AEC4D0', glow: '#E2ECEA', near: 18, far: 330, cl: '#EAF0F2', cm: '#AFC0CE', cs: '#6F82A4', ce: '#F4F8F4', sl: '#DDE6EA', ss: '#8FA4BE', rays: 0.2, disc: 0, wind: 0.8 },
