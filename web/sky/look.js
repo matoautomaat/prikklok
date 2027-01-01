@@ -33,6 +33,14 @@ export const TIERS = {
   low: { name: 'low', dpr: 1.6, shadow: 0, box: 0, soft: 0, msaa: 0, post: false, rays: 0, outline: false, view: 50, draw: 110, decor: 0.45, fx: 0.4, sea: 0.45 },
 };
 
+// The depth of a picture is of no use once it stands there; a phone told so does not have to carry it to its memory. Only for the canvas itself, never the colour.
+export const DROP_DEPTH = true;
+
+// The look of "Save battery" on a phone (createLook: cool): the middle tier, lighter. The owner chooses: shadows stay (1024); without them is one line, shadow: 0;
+// every dot looks 2 times in the shadow map instead of 5. Grass, distance, people and colours are those of the middle tier.
+export const COOL = { shadow: 1024, looks: 2, outline: false };
+const FULL = THREE.ShaderChunk.shadowmap_pars_fragment, LOOK = i => `texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( ${i}, 2, phi ) * radius, shadowCoord.z ) )`, TWICE = FULL.replace(/shadow = \(\s*texture\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5[^;]*\* 0\.2;/, `shadow = ( ${LOOK(0)} + ${LOOK(1)} ) * 0.5;`);
+
 // ------------------------------------------------------------------ models
 const packs = new Map();
 // 'garden' or a path ending in .pack (a gzipped GLB); every file is fetched once
@@ -617,8 +625,9 @@ export const isScenery = (root, fight, land = null) => !!root.userData.scenery |
 
 // ================================================================== the look
 const BODIES = 6, GLOWS = 256;
-export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 } = {}) {
-  const of = t => { const q = TIERS[t]; return q && lean ? { ...q, dpr: Math.min(q.dpr, lean > 1 ? 1.5 : 1.8), shadow: Math.min(q.shadow, 768) } : q; }; // lean: this phone lost its graphics card before
+export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0, cool = false, phone = false } = {}) {
+  const of = t => { const q = cool && t === 'medium' ? { ...TIERS[t], shadow: COOL.shadow, outline: COOL.outline } : TIERS[t]; return q && lean ? { ...q, dpr: Math.min(q.dpr, lean > 1 ? 1.5 : 1.8), shadow: Math.min(q.shadow, 768) } : q; }; // lean: this phone lost its graphics card before
+  THREE.ShaderChunk.shadowmap_pars_fragment = cool && COOL.looks === 2 ? TWICE : FULL;
   let T = of(tier) || of('medium'), W = 1, H = 1, D = 1, shown = false, post = null;
   const c = h => ({ value: new Color(h) }), own = [];
   const U = { time: { value: 0 }, sunDir: { value: V(0.4, 0.7, 0.4).normalize() }, sunCol: c('#fff'), shade: c('#889'), skyTop: c('#27c'), skyMid: c('#7be'), skyLow: c('#fed'), fogCol: c('#cde'), fogNear: { value: 40 }, fogFar: { value: 600 }, me: { value: V() }, wind: { value: V(0.8, -0.6, 1) },
@@ -642,6 +651,9 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     const m = new Toon(o.kind ? o : { ...o, kind: 'plain' }); m.color.set(col); m.map = o.map || null; m.vertexColors = !!o.vertexColors; m.side = o.side ?? THREE.FrontSide; m.alphaTest = o.alphaTest || 0; m.transparent = !!o.transparent; m.opacity = o.opacity ?? 1; m.shadowSide = o.shadowSide ?? null; m.name = o.kind || 'plain';
     mats.set(key, m); return m;
   }
+  // after a picture that went straight to the canvas
+  const gl = phone && DROP_DEPTH ? renderer.getContext?.() : null, letGo = () => { if (gl?.invalidateFramebuffer && !renderer.getRenderTarget() && !gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH]); };
+  const ink = o => { o.visible = T.outline; if (cool) o.material.visible = T.outline; }; // cool: no line at all, also where a land turns its own on and off by distance. By its paint, not by layers.mask: who waits until a whole figure is there (king.js, finds.js) asks that of every part
   // width 1 = a normal line; the line hangs on the mesh and moves with it
   function outline(mesh, width = 1) {
     const wide = width > 0 && width < 0.2 ? width / 0.012 : width, src = [].concat(mesh.material)[0], g = mesh.geometry; smoothNormals(g);
@@ -654,7 +666,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     if (mesh.morphTargetInfluences) { o.morphTargetInfluences = mesh.morphTargetInfluences; o.morphTargetDictionary = mesh.morphTargetDictionary; }
     o.frustumCulled = mesh.frustumCulled; o.castShadow = o.receiveShadow = false; o.name = 'line'; o.userData.line = true; o.raycast = () => {};
     const up = o.updateMatrixWorld; o.updateMatrixWorld = f => { up.call(o, f); o.matrixWorld.copy(mesh.matrixWorld); if (o.isSkinnedMesh) o.bindMatrixInverse.copy(o.matrixWorld).invert(); }; // also when somebody hangs it elsewhere
-    o.visible = T.outline; own.push(o); mesh.add(o); return o;
+    ink(o); own.push(o); mesh.add(o); return o;
   }
 
   // ---------------------------------------------------------------- sky
@@ -723,6 +735,11 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     U.sunny.value *= d; U.moon.value *= d; U.stars.value *= d; U.rays.value *= d; scene.fog.color.lerp(NIGHT, k); sun.intensity *= d; hemi.intensity *= 1 - 0.8 * k;
     if (veil.hot > 0.004) { const h = veil.hot; for (const [u, a] of [[U.skyTop, 0.16], [U.skyMid, 0.34], [U.cloudLit, 0.8], [U.cloudMid, 0.55], [U.cloudEdge, 0.7], [U.seaLit, 0.5], [U.up, 0.75], [U.shade, 0.35], [U.rim, 0.7]]) { u.value.r += h * a * 0.62; u.value.g += h * a * 0.86; u.value.b += h * a; } hemi.intensity += 1.2 * h; }
   }
+  // The hour moves every colour a little in every picture, far less than an eye or a screen knows, and every program of the card was told every time. On a phone they go in
+  // steps: 1/2048, in the dark 1/8192. Only what goes to the card: `now` itself is never rounded, or a slow sunset would stand still.
+  const step = v => { const k = Math.abs(v) < 0.05 ? 8192 : 2048; return Math.round(v * k) / k; }, evenC = c => { c.r = step(c.r); c.g = step(c.g); c.b = step(c.b); }, evenV = v => { v.x = step(v.x); v.y = step(v.y); v.z = step(v.z); };
+  const SHARED = [U.sunCol, U.shade, U.skyTop, U.skyMid, U.skyLow, U.fogCol, U.up, U.down, U.rim, U.glow, U.cloudLit, U.cloudMid, U.cloudShade, U.cloudEdge, U.seaLit, U.seaShade].map(u => u.value);
+  const even = () => { for (const c of SHARED) evenC(c); evenC(scene.fog.color); evenC(sun.color); evenC(hemi.color); evenC(hemi.groundColor); evenV(U.sunDir.value); evenV(U.disc.value); };
   function apply() {
     const m = now; if (open) heavens(); else { dirOf(m.az, m.li, U.sunDir.value); dirOf(m.az, m.el, U.disc.value); }
     U.sunCol.value.copy(m.sun).multiplyScalar(m.pow); U.shade.value.copy(m.shade); U.up.value.copy(m.up); U.down.value.copy(m.down); U.rim.value.copy(m.rim);
@@ -730,7 +747,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     U.cloudLit.value.copy(m.cl); U.cloudMid.value.copy(m.cm); U.cloudShade.value.copy(m.cs); U.cloudEdge.value.copy(m.ce); U.seaLit.value.copy(m.sl); U.seaShade.value.copy(m.ss); U.rays.value = m.rays; U.stars.value = m.stars; U.moon.value = m.moon; U.sunny.value = m.disc; U.wind.value.z = m.wind; U.dark.value = m.dark; U.eve.value = clamp((m.dark - 0.10) / 0.5) * m.lamp / 1.2;
     scene.fog.color.copy(m.fog); scene.fog.near = m.near; scene.fog.far = m.far; renderer.toneMappingExposure = m.expo;
     sun.color.copy(m.sun); if (flash > 0.004) { const k = flash * 0.55; U.cloudLit.value.multiplyScalar(1 + k); U.cloudMid.value.multiplyScalar(1 + k * 1.4); U.seaLit.value.multiplyScalar(1 + k); U.skyMid.value.multiplyScalar(1 + k * 0.8); if (m.dark > 0.02) { const d = m.dark * flash; for (const [u, a] of [[U.cloudMid, 0.17], [U.cloudLit, 0.22], [U.seaLit, 0.10], [U.skyMid, 0.05], [U.up, 0.10]]) { u.value.r += d * a * 0.72; u.value.g += d * a * 0.82; u.value.b += d * a; } } } // lightning far away: the clouds glow from inside, slowly, and never a hard flash
-    sun.intensity = m.pow * 2.2; hemi.color.copy(m.up); hemi.groundColor.copy(m.down); hemi.intensity = 1.5; if (veil.k > 0 || veil.hot > 0) veiled();
+    sun.intensity = m.pow * 2.2; hemi.color.copy(m.up); hemi.groundColor.copy(m.down); hemi.intensity = 1.5; if (veil.k > 0 || veil.hot > 0) veiled(); if (phone) even();
   }
 
   // ---------------------------------------------------------------- shadows and lamps
@@ -776,7 +793,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   // shades: meshes that are only there for the shadow (nature.js: the light trees)
   sun.shadow.updateMatrices = function (l) { for (const m of shades) m.visible = m.count > 0; if (figures && T.name !== 'high') for (const c of figures.values()) { const a = c.armour, u = a?.userData; if (u?.light && a.geometry === u.full) { a.geometry = u.light; plates.push(a); } /* WORN */ if (!c.isFar && c.away && c.near[0]?.visible) { for (const m of c.near) m.visible = false; c.away.visible = true; turned.push(c); } } fit.call(this, l); };
   function setTier(t) {
-    T = of(t) || T; const low = T.name === 'low', was = shared.low; shared.low = low; stars.few = low; shadows(); for (const o of own) o.visible = T.outline;
+    T = of(t) || T; const low = T.name === 'low', was = shared.low; shared.low = low; stars.few = low; shadows(); for (const o of own) ink(o);
     if (was !== low) { for (const m of mats.values()) m.needsUpdate = true; scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m instanceof Toon) m.needsUpdate = true; }); }
     resize(W, H, D);
   }
@@ -795,7 +812,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     S.update(camera.getWorldPosition(eye), U.me.value, dt); stars.update(dt, camera, H * renderer.getPixelRatio(), hour); if ((lampT -= dt) < 0) { lampT = 0.25; nearLamps(); } if ((shineT -= dt) < 0) { shineMap(0.2 - Math.min(0, shineT)); shineT = 0.2; }
     meet();
     if (T.shadow) { sun.shadow.autoUpdate = T.name === 'high'; sun.shadow.needsUpdate = true; } // every picture: taking turns made light and heavy pictures, and that you feel
-    if (post) post.render(); else renderer.render(scene, camera); back(); if (dt > 0) shown = true;
+    if (post) post.render(); else { renderer.render(scene, camera); letGo(); } back(); if (dt > 0) shown = true;
   }
   // Something new in the world is not drawn before the graphics card is ready for it: its program is made in the background, its pictures go
   // over one at a time, and only then you see it. It also works for what stands there unseen: that is ready long before it is needed.
@@ -853,5 +870,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, kin, mixed, MIX, outline, sky, sun, hemi, places, time, tint, settle, veil: lay_, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, wake, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, get fighting() { return !!land; }, get quiet() { return !!quiet; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
+  return { U, toon, kin, mixed, MIX, outline, phone, get inked() { return T.outline; }, sky, sun, hemi, places, time, tint, settle, veil: lay_, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, daylight, wake, eclipse, sink, part: S.part, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, get fighting() { return !!land; }, get quiet() { return !!quiet; }, set quiet(f) { quiet = f; gave = performance.now(); land = f?.fight ? new WeakSet(scene.children) : null; }, meet, paint, get waiting() { return waits.length; }, get own() { let n = 0; for (const w of waits) if (!w.ok && !pretty(w.root)) n++; return n; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
 }
