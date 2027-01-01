@@ -56,7 +56,7 @@ export const OWN_NOTES = {
 };
 // A cut that is felt in its own way: one soft note next to the blow. Not every cut, or it would become noise.
 export const ANSWER = {
-  mooguard: n => cow(.045, .02, 520 + n % 3 * 30),
+  mooguard: n => cow(.045, .02, 520 + n % 3 * 30), hornlance: n => cow(.04, .02, 610 + n % 3 * 30), ironyoke: n => [[820 + n % 3 * 60, 800, .1, .08, t], [190, 140, .12, .1, t]], horncaptain: n => cow(.045, .02, 450 + n % 3 * 24),
   sleet: n => [[2349 + n % 3 * 294, 2330 + n % 3 * 294, .16, .04, s], [4700, 4200, .05, .05, w]],
   tingel: n => bell([1319, 1568, 1175][n % 3], .06), theepo: n => [[1720 + n % 2 * 240, 1500, .04, .07, t, .02], [1900, 1600, .035, .05, t, .07]], trommo: n => [[[196, 233, 262][n % 3], 150, .14, .12, s]], zegella: () => [[988, 984, .22, .05, s]],
   snippo: () => [[3000, 1800, .05, .09, w, .02]], geodor: () => [[2093, 2080, .14, .035, s]], porsela: () => [[1480, 1420, .05, .07, t]], bambas: () => [[2400, 3900, .06, .07, w, .03]], lampio: n => [[1175 + n % 2 * 143, 1160, .16, .04, s]], kwaki: () => [[300, 480, .07, .07, s, .03]],

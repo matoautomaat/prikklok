@@ -70,7 +70,7 @@ export const PLOUGH = {
 // ECHO ISLES: Empress Ithrassa, the centipede empress behind the dark mountain. The hardest there is out in a land; none of the five, and she opens no door.
 export const EMPRESS = {
   id: 'empress', name: ['Empress Ithrassa', '千足女皇'], family: 'dusk', level: 48, stage: 1, temper: 'brave', moves: [], land: 'peak', realtime: true, core: 30,
-  hint: ['Behind the mountain the floor is full of old shells.', '山背后，满地都是蜕下的旧壳。'], note: ['She counts her steps out loud, and never loses count.', '她大声数着自己的脚步，从没数错过。'],
+  hint: ['West of the mountain the floor is full of old shells.', '山的西边，满地都是蜕下的旧壳。'], note: ['She counts her steps out loud, and never loses count.', '她大声数着自己的脚步，从没数错过。'],
   rig: 'serpent', like: 'inkra', size: 8.6, r: 2.6, glow: '#b06cff', life: 1, base: { health: 190, power: 300, defense: 90, speed: 66 },
   parts: [1, 2, 3].map(() => ({ family: 'dusk', opens: {}, open: 2, dance: [] })),
   hints: [['She always keeps the same order. Watch one round first.', '她的招式顺序永远不变，先看完一轮。'], ['When she comes up out of the floor, she lies open.', '她从地下钻出来之后，会露出破绽。'], ['Does she hold you? Dodge, and she lies open.', '被她抓住了？按闪避，她就会露出破绽。']],
@@ -79,7 +79,7 @@ export const EMPRESS = {
 // ECHO ISLES: Warlord Ashyoke, the lava ox of the Slag Yard on the west side of the dark mountain. Between the Hollow Emperor and the empress; none of the five, and he opens no door.
 export const ASHYOKE = {
   id: 'ashyoke', name: ['牛肉面', '牛肉面'], family: 'ember', level: 43, stage: 1, temper: 'brave', moves: [], land: 'peak', realtime: true, core: 24,
-  hint: ['West of the mountain somebody beats on iron.', '山的西边，有谁在敲打铁砧。'], note: ['He forged the chains on his horns himself.', '他角上的锁链，是他自己打的。'],
+  hint: ['East of the Horned Kingdom somebody beats on iron.', '牛角王国的东边，有谁在敲打铁砧。'], note: ['He forged the chains on his horns himself.', '他角上的锁链，是他自己打的。'],
   rig: 'hopper', like: 'trommo', size: 9.2, r: 2.5, glow: '#ff6a1f', life: 1, base: { health: 180, power: 270, defense: 95, speed: 58 },
   parts: [1, 2, 3].map(() => ({ family: 'ember', opens: {}, open: 2, dance: [] })),
   hints: [['After his hoof the floor bursts further out. Get out, then in again.', '他跺脚之后，外圈地面会炸开。先出去，再回来。'], ['The chains do not reach his chest. Run in.', '锁链甩不到他胸前，快跑进去。'], ['Three hammer blows. Walk along with the free path.', '三次重锤，跟着安全的路一起走。']],
@@ -162,7 +162,7 @@ export const GIANT_MOVES = Object.values(MOVES_OF).flat();
 const G = (id, name, family, level, more) => ({ id, name, family, level, stage: 1, temper: 'brave', moves: MOVES_OF[id].map(m => m.id), ...more });
 export const GIANTS = [
   G('nian', ['The Old Nian', '老年兽'], 'ember', 34, {
-    hint: ['It sleeps where people once cut stone.', '它睡在从前采石的地方。'], note: ['So old that the red paper was named after it, or so it says.', '它说，红纸是因它而来的。'],
+    hint: ['It sleeps in a ring of cut stones, south of the eastern lake.', '它睡在东湖南边的一圈石阵里。'], note: ['So old that the red paper was named after it, or so it says.', '它说，红纸是因它而来的。'],
     rig: 'quad', like: 'mosso', size: 5.4, r: 2.6, glow: '#ff7a2c', life: 1.75, base: { health: 138, power: 272, defense: 68, speed: 62 },
     parts: [
       { family: 'ember', opens: { status: 'soak' }, open: 2, dance: ['g_claw', '!g_furnace', 'g_soot', 'g_claw', '!g_furnace'] },
@@ -235,7 +235,14 @@ export const DEMON_KINDS = [
 ];
 // THE HERD: a wild foe and nothing else. It lives in one home that says `herd` (wilds.js) and is met and fought like any wild animal, but it is nobody's friend: no page in the
 // book, no stroking, no count of beaten ones, no Echo. `foe` says so to everybody who asks. Its name plate is that of every other animal.
-export const FOE_KINDS = [{ ...demon('mooguard', 'Mooguard', '牛头卫', 'stone', 'hopper', 2.45, .62), rarity: 'uncommon', demon: undefined, foe: true, wild: 1, note: ['It guards the Horned Gate and the road to 牛肉面. Listen for the bell.', '它守着牛角关，守着通往牛肉面的路。先听见铃声。'] }].map(k => ({ ...k, stages: k.stages.map(s => ({ ...s, base: { health: 128, power: 78, defense: 66, speed: 40 } })) }));
+const foe = (k, note, health, power, defense, speed) => ({ ...k, rarity: 'uncommon', demon: undefined, foe: true, wild: 1, note, stages: k.stages.map(s => ({ ...s, base: { health, power, defense, speed } })) });
+export const FOE_KINDS = [
+  foe(demon('mooguard', 'Mooguard', '牛头卫', 'stone', 'hopper', 2.45, .62), ['It guards the Horned Gate and the road to 牛肉面. Listen for the bell.', '它守着牛角关，守着通往牛肉面的路。先听见铃声。'], 128, 78, 66, 40),
+  // the other ranks of the Horned Kingdom (combat/rt_ranks.js): one body, bent, each with its own armour and weapon (art/sky/forge/herd.py)
+  foe(demon('hornlance', 'Hornlance', '牛角枪卫', 'stone', 'hopper', 2.6, .58), ['Long legs, long spear. It reaches far, but only straight ahead.', '腿长枪更长。刺得很远，但只刺正前方。'], 112, 80, 60, 52),
+  foe(demon('ironyoke', 'Ironyoke', '铁牛重卫', 'stone', 'hopper', 2.5, .78), ['All iron and very slow. When the hammer sticks in the ground, it is your turn.', '浑身铁甲，动作很慢。锤子陷进地里，就轮到你了。'], 150, 86, 84, 28),
+  foe(demon('horncaptain', 'Horncaptain', '牛角统领', 'stone', 'hopper', 2.95, .68), ['It leads a patrol. Two banners on its back, and a blade like the moon.', '它带领巡逻队。背插两面旗，刀像一弯月。'], 146, 88, 70, 44),
+];
 export const giantTeam = id => { const g = GIANT[id]; return [{ id: `giant.${id}`, species: id, stage: 1, level: g.level, temper: g.temper, hue: 'plain' }]; }; // `theirs` for createField
 
 // ------------------------------------------------------------------------------------------------ the rules of it (used by field.js)

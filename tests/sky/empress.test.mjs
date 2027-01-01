@@ -139,7 +139,7 @@ test('the way to her terrace: from the camp to her floor over dry ground without
     for (const [x, z] of pts.slice(1)) { let at = 0; while (Math.hypot(x - p.x, z - p.z) > 1) { const l = Math.hypot(x - p.x, z - p.z); I.x = (x - p.x) / l; I.z = (z - p.z) / l; W.step({ me: I }); W.ev.length = 0; C.tend(p); at += DT; low = Math.min(low, p.y); assert.ok(at < 6, `stuck at ${p.x.toFixed(1)} ${p.z.toFixed(1)} on the way to ${x} ${z}`); } t += at; }
     assert.ok(low > -.6, 'never off the edge'); assert.ok(t < 60, 'under a minute: ' + t);
   }
-  assert.ok(Math.hypot(Y.pts.at(-1)[0] - TERRACE.x, Y.pts.at(-1)[1] - TERRACE.z) < TERRACE.r); assert.ok(Y.signs.length >= 4);
+  assert.ok(Math.hypot(Y.pts.at(-1)[0] - TERRACE.x, Y.pts.at(-1)[1] - TERRACE.z) < TERRACE.r); assert.ok(Y.signs.length >= 3); /* the way is shorter since she sits on the west edge */
   for (const s of Y.signs) { const point = [-Math.cos(s.yaw), Math.sin(s.yaw)]; assert.ok(point[0] * Math.sin(s.go) + point[1] * Math.cos(s.go) > .6, 'the point of the board goes the way you go'); assert.ok(Y.pts.every(([x, z]) => Math.hypot(x - s.x, z - s.z) > 1.8)); }
   const L = giantsOf(book, { giants: { empress: { met: 1, n: 0 } } }), q = L.find(g => g.id === ID); assert.equal(L.length, GIANTS.length + WILD_GIANTS.length); assert.equal(q.state, 1); assert.deepEqual(q.name, GIANT[ID].name); assert.equal(giantsOf(book, {}).find(g => g.id === ID).state, 0);
 });

@@ -63,7 +63,15 @@ const POSES = {
   // the Mooguard: it shakes the bell on its neck at you; walking backwards for its run it holds the horns low; out of breath it hangs on its pole and keeps looking
   toll: (u, s, n) => ({ y: -.05, np: 8, bend: 6, hr: (n % 2 ? 22 : -22) * sin(u * TAU), arp: 10 }),
   'toll.back': (u, s, n, t) => ({ y: -.07, pitch: 14, np: 12, hp: -14, hr: 4 * sin(t * 7), clx: 24 }),
+  'hoist.back': (u, s, n, t) => ({ y: -.07, pitch: 14, np: 12, hp: -14, hr: 4 * sin(t * 7), clx: 24 }),
   'toll.tired': (u, s, n, t) => ({ y: -.1, pitch: 12, bend: 12 + 4 * sin(t * 6), np: -14, hp: -4, arp: 24, are: 30, clx: -8, open: .35 + .25 * sin(t * 6) }),
+  'hoist.tired': (u, s, n, t) => ({ y: -.1, pitch: 12, bend: 12 + 4 * sin(t * 6), np: -14, hp: -4, arp: 24, are: 30, clx: -8, open: .35 + .25 * sin(t * 6) }),
+  'pound.tired': (u, s, n, t) => ({ y: -.1, pitch: 12, bend: 12 + 4 * sin(t * 6), np: -14, hp: -4, arp: 24, are: 30, clx: -8, open: .35 + .25 * sin(t * 6) }),
+  'rap.tired': (u, s, n, t) => ({ y: -.1, pitch: 12, bend: 12 + 4 * sin(t * 6), np: -14, hp: -4, arp: 24, are: 30, clx: -8, open: .35 + .25 * sin(t * 6) }),
+  // the other ranks of the herd: the Hornlance raps its spear on the rim of its shield; the Ironyoke pounds the ground with the foot of its hammer; the Horncaptain hoists its blade and calls
+  rap: (u, s, n) => ({ y: -.06, bend: 6, arp: 46 - 20 * sin(u * TAU), are: 40, ars: -20, clz: 26 + 16 * sin(u * TAU), alp: 40, ale: 50, als: 4, np: 6, hr: 6 * s }),
+  pound: (u, s, n) => ({ y: -.04 - .05 * sin(u * PI), arp: 34 * sin(u * PI), are: 20, bend: 4, np: 10, hr: (n % 2 ? 5 : -5) }),
+  hoist: (u, s, n, t) => ({ y: .01, bend: -8, arp: 96, ars: 16, are: 6, clx: 6 + 4 * sin(t * 6), np: -14, open: .8 * sin(u * PI), alp: 10, als: 30 }),
   // --- for everybody: you only run, or you strike without stopping
   sink: () => ({ y: -.2, sq: -.12, pitch: 9, np: 18, ear: -44, tail: 34, w: 30, ap: -30 }),
   dash: () => ({ y: -.07, pitch: 11, np: -6, ear: -50, tail: 40, open: .5, ap: -44 }),

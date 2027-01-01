@@ -34,7 +34,7 @@ export function createBands(C, land) {
 
 export function createOff(C, nav) {
   const S = []; const add = (p, w) => { for (let i = 1; i < p.length; i++) { const [ax, az, ay] = p[i - 1], [bx, bz, by] = p[i], dx = bx - ax, dz = bz - az; S.push([ax, az, dx, dz, dx * dx + dz * dz || 1, w, ay == null ? null : (ay + by) / 2]); } };
-  for (const t of C.trails || []) add(t.pts.map(([x, y, z]) => [x, z, y]), (t.w || 2.4) / 2 + .5); for (const q of C.paths || []) add(q.pts, (q.w || 2.4) / 2 + .5);
+  for (const t of C.trails || []) if (!t.held) add(t.pts.map(([x, y, z]) => [x, z, y]), (t.w || 2.4) / 2 + .5); for (const q of C.paths || []) add(q.pts, (q.w || 2.4) / 2 + .5);
   const on = (x, y, z) => { for (const [ax, az, dx, dz, l, w, h] of S) { if (h != null && Math.abs(h - y) > 5) continue; let t = ((x - ax) * dx + (z - az) * dz) / l; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = x - ax - t * dx, ez = z - az - t * dz; if (ex * ex + ez * ez < w * w) return true; } return false; };
   const find = (...a) => { let P = null; for (let i = 0; i < 5; i++) { P = nav.find(...a); if (!P || !on(P.x, P.y, P.z)) return P; } return P; };
   return Object.assign(find, { on });

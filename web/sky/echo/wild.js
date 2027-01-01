@@ -12,6 +12,7 @@
 //   help(key)                         a word of help for the player ('say.shy'), a key of texts.js
 //   sky() -> { phase, weather }       skyAt() of rules/clock.js; without it I look at the clock myself
 //   say(kind, o)                      sounds: 'notice' 'call' 'happy' 'eat' 'yawn' 'hop' 'splash' with { species, x, y, z }; without it they go into W.ev as { type: 'echo', kind }
+import { nextOf, placeAt } from './march.js'; // the patrols of the Horned Kingdom
 import { createNav, actor, plan, drop, idle, gaze, feel, act, live, show, comes, dice, clamp, wrap, TAU } from './nav.js';
 import { charms } from './befriend.js';
 import { BY_ID, TEMPERS, isFoe } from './rules/species.js';
@@ -82,7 +83,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   const LATE = [5, 12, 9]; // PLACE: the few places on a slow phone were taken when you came near: such a pack fades in softly after so many seconds although you look, first from SOFT metres, later from so near; and who stands farther away makes room for it sooner
   const fits = (o, max) => alive < max && !(o.wild.herd > max + OVER - alive) || o.wild.herd > 1 && alive < max + OVER && mates(o).some(m => m.B) || o.wild.tale && alive < max + OVER || inYard(o.wild) && alive < max + OVER && yardUp(o) /* the fifth of a yard found no place, and came when you had won: it seemed to be back at once */;
   // LIGHT: on the lightest setting a pack that you come to has the picture to itself: who lives alone further off stays away, and the others are in a simpler form (beasts.js), and what stands further off too (world.js: brawl)
-  let lot = false; function crowd() { let n = 0; if (w.tier === 'low') for (const o of list.values()) if (o.wild.herd > 1 && o.wild.chief && o.B && Math.hypot(o.home.x - me.x, o.home.y - me.y, o.home.z - me.z) < (lot ? 27 : 22)) n = o.wild.herd; if (lot !== !!n) { lot = !!n; beasts.spare = lot; } return lot; }
+  let lot = false; function crowd() { let n = 0; if (w.tier === 'low') for (const o of list.values()) if ((o.wild.herd > 1 && o.wild.chief || isFoe(o.wild.species) && !o.wild.slot && o.home.slots > 1) && o.B && Math.hypot(o.home.x - me.x, o.home.y - me.y, o.home.z - me.z) < (lot ? 27 : 22)) n = o.wild.herd || o.home.slots; if (lot !== !!n) { lot = !!n; beasts.spare = lot; } return lot; }
   function together(o) { // what the pack does now, each at its own place in it
     const P = herds.spot(o, clock()), G = planOf(o); if (life.go(o, G, P)) return; if (!P) { plan(o, 'do', 'sit', 3); return; } const d = Math.hypot(P.x - o.b.x, P.z - o.b.z), t = Math.min(P.left, 3 + o.R() * 3), wet = ['rain', 'storm'].includes(now(T).weather);
     if (d > .5) plan(o, 'go', P.x, d > 6 ? o.b.run * .6 : o.b.walk * (o.wild.chief ? .85 : 1.05), P.z);
@@ -125,13 +126,14 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   }
   function appear(o, by = null) { // by: a place for certain, when it finds none itself (bring)
     const h = o.home, q = o.wild, B = beasts.make(q.species, q.stage || 0, { hue: q.hue || 'plain' }); if (!B) return; const f = bodyOf(q.species, q.stage); f.r = B.r || f.r; f.h = B.h || f.h;
-    const b = nav.join({ ...f, tag: 'wild', x: h.x, y: h.y, z: h.z, yaw: o.R() * TAU }), a = (q.slot || 0) * 2.3 + o.R(); let P = q.herd && herds.spot(o, clock()) || off_road(h.x + Math.sin(a) * h.r * 0.5, h.y, h.z + Math.cos(a) * h.r * 0.5, b.r, 0, h.r, o.R, b, 24) || nav.find(h.x, h.y, h.z, b.r, 0, h.r * 2.4, o.R, b, 40), own = P && { x: P.x, y: P.y, z: P.z }; let near = P && o.back && off(P.x, P.y, P.z) < room(o) + 0.5; if (near) P = besides(o, b, own);
-    if (by) { P = by; near = false; } const at_ = postOf(o); if (at_) { P = { x: at_[0], y: h.y, z: at_[1] }; own = h; } if (!P) { nav.leave(b); beasts.free(B); o.wait = near ? 2 : 5; return; }
+    const b = nav.join({ ...f, tag: 'wild', x: h.x, y: h.y, z: h.z, yaw: o.R() * TAU }), a = (q.slot || 0) * 2.3 + o.R(); let P = atPost(o) || q.herd && herds.spot(o, clock()) || h.path && onPath(o, b) || off_road(h.x + Math.sin(a) * h.r * 0.5, h.y, h.z + Math.cos(a) * h.r * 0.5, b.r, 0, h.r, o.R, b, 24) || nav.find(h.x, h.y, h.z, b.r, 0, h.r * 2.4, o.R, b, 40), own = P && { x: P.x, y: P.y, z: P.z }; let near = P && o.back && off(P.x, P.y, P.z) < room(o) + 0.5; if (near) P = besides(o, b, own);
+    if (by) { P = by; near = false; } const at_ = postOf(o); if (at_ && !near) { P = atPost(o); own = h; } /* you stand on its post: it comes from the side and walks there */ if (!P) { nav.leave(b); beasts.free(B); o.wait = near ? 2 : 5; return; }
     let at = P; if (same?.with && !q.herd) { at = { ...P }; o.b = b; const q = spot(o, true); if (q && !(o.back && off(q.x, q.y, q.z) < ROOM)) at = q; o.turn = null; } nav.put(b, at.x, at.y, at.z, at_ ? at_[2] : b.yaw); o.b = b; o.B = B; o.young = o.slow ? 2 : 0; if (o.slow && inYard(q)) { yards.back(q); for (const m of list.values()) if (m.wild.home === q.home) m.slow = false; } o.slow = false; /* RESPAWN: it only looks round at first */ b.o = o; o.fade = 0; o.want = 1; o.shown = -1; o.pose = ''; o.mood = ''; if (q.chief) B.scale?.(BY_ID[q.species].wild ? 1.3 : 1.15); B.mate = q.herd > 1 && !q.chief; w.scene?.add(B.root); alive++; if (B.root) B.root.visible = false; drop(o); o.next = 0; o.mode = ''; o.come = 0; if (h.enter && !o.wild.statue && !by /* brought into a fight: it is there at once */) { comes(o); w.fx?.burst(h.enter === 'wall' ? 'puff' : 'steam', b.x + (h.enter === 'wall' ? 0 : o.cx), b.y + .2, b.z + (h.enter === 'wall' ? 0 : o.cz), { n: 4 }); } if (near) plan(o, 'go', own.x, f.walk, own.z);
     if (h.kind === 'air' && b.wing) { b.up = 1.2; b.lift = 1.2; }
   }
   // THE HERD: a home with `posts` ([x, z, yaw] for each of its places): guards. They stand there and look out; come near, and they cross their poles and lower them at you
-  const postOf = o => o.home.posts?.[o.wild.slot] || null, BARS = ['bar_l', 'bar_r', 'bar_m'], BAR = 11.5;
+  const onPath = (o, b) => { const p = placeAt(o.home, o.wild.slot, clock()); return nav.find(p.x, o.home.y, p.z, b.r, 0, .8, o.R, b, 20); };
+  const postOf = o => o.home.posts?.[o.wild.slot] || null, atPost = o => { const q = postOf(o); return q && { x: q[0], y: o.home.y, z: q[1] }; }, BARS = ['bar_l', 'bar_r', 'bar_m'], BAR = 11.5;
   function watch(o, d) {
     const q = postOf(o); if (!q) return false; const b = o.b, off = Math.hypot(b.x - q[0], b.z - q[1]), dy = Math.abs(who.y - b.y), bar = BARS[o.wild.slot % 3];
     if (off > .55) { if (o.B.what === bar) o.B.do('idle'); if (idle(o) && !b.going) plan(o, 'go', q[0], b.walk * 1.7, q[1]); return true; }
@@ -161,6 +163,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   function mateOf(o) { for (const q of list.values()) if (q !== o && q.B && q.home === o.home && !q.mode && !q.mate && q.aware < 0.3 && q.pose !== 'sleep' && q.want === 1) return q; return null; }
   function choose(o, s) {
     if (o.wild.herd) { together(o); return; } // PACKS
+    if (o.home.path) { const P = nextOf(o.home, o.wild.slot, o.b, clock()); if (P) plan(o, 'go', P.x, P.far ? o.b.run * .55 : o.b.walk * (o.wild.slot ? 1.08 : 1), P.z); else { const a = o.R() * TAU; plan(o, 'turn', o.b.x + Math.sin(a) * 5, 0, o.b.z + Math.cos(a) * 5, .8); plan(o, 'do', 'look', 0); } return; } // a patrol (march.js)
     const wet = s.weather === 'rain' || s.weather === 'storm';
     if (wet && !WETTISH[o.wild.species] && !o.b.wet && !isFoe(o.wild.species)) { shelter(o); return; }
     let sum = 0; for (let i = 0; i < NAMES.length; i++) sum += weigh[i] = ((same?.with && APART.has(NAMES[i])) || isFoe(o.wild.species) && !STERN.has(NAMES[i]) ? 0 : Math.max(0, DOES[NAMES[i]].p(o, s)) * (o.last === i ? 0.35 : 1)); let r = o.R() * sum, i = 0; while (i < NAMES.length - 1 && (r -= weigh[i]) > 0) i++; o.last = i; DOES[NAMES[i]].go(o);
@@ -259,7 +262,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
       else if (d > GONE + more) { o.want = 0; if (o.fade <= 0 || !seen(b.x, b.y, b.z)) { vanish(o); continue; } }
       else {
         if (nav.song?.r && !o.held && !o.out && Math.hypot(b.x - nav.song.x, b.z - nav.song.z) < nav.song.r) { quit(o); o.out = true; away(o); } // two are playing here: it trots off and leaves them the room
-        if (!o.wild.tale && (lot && !o.wild.herd && d > 18 || brawl && o.home !== brawl && d > 16 && !isFoe(o.wild.species)) && !o.held && o !== close) { o.out = true; if (brawl) for (const m of mates(o)) if (m.B && !m.held && !m.inCombat) m.out = true; } // LIGHT
+        if (!o.wild.tale && (lot && !o.wild.herd && !isFoe(o.wild.species) && d > 18 || brawl && o.home !== brawl && d > 16 && !isFoe(o.wild.species)) && !o.held && o !== close) { o.out = true; if (brawl) for (const m of mates(o)) if (m.B && !m.held && !m.inCombat) m.out = true; } // LIGHT
         if (o.out && o.fade <= 0) { vanish(o); o.out = false; o.wait = 6; continue; } o.want = o.out || o.lent ? 0 : 1; if (o.lent) o.held = true;
         who = same?.with ? nearest(me, same.folk, b) : me; whoPace = who === me ? pace : who.pace || 0; whoStill = who === me ? still : who.still || 0; const busy = o.held || !o.wild.statue && (watch(o, who === me ? d : Math.hypot(who.x - b.x, who.z - b.z)) || meet(o, st, who === me ? d : Math.hypot(who.x - b.x, who.y - b.y, who.z - b.z))); if (o.held || o.wild.statue /* CASTLE: it does not stir */) { live(nav, o, st, me); } else if (!busy) { if (o.told) { o.told = 0; o.glad = false; feel(o, 'calm'); o.turn = null; } if (o.wild.herd) { const k = herds.plan(o.wild, o.home, clock()).turn; if (o.part !== k) { o.part = k; if (o.pose !== 'sleep' || herds.plan(o.wild, o.home, clock()).act !== 'sleep') { drop(o); together(o); } } } else if (same?.with) { const k = turnOf(o.wild.seed, same.now()); if (o.turn !== k) { o.turn = k; spot(o); } } if (o.mode) playing(o, st); else { live(nav, o, st, me); if (idle(o) && (o.next -= st) <= 0) { o.next = 0.4 + o.R() * 1.4; choose(o, s); } } } else live(nav, o, st, me);
         const level = Math.abs(dy) < 2.6, l = Math.sqrt(dx * dx + dz * dz) - b.r; if (level && l < bd && !(o.run > 0.3 && o.temper.bold < 0) && !o.held) { bd = l; best = o; }

@@ -1,11 +1,11 @@
-// WOLKENTUIN, the dark mountain seen from far down the long road (echo/peak_road.js): you only ever see its west side. What faces away from every place on that road
+// WOLKENTUIN, the dark mountain seen from far down the long road (echo/peak_road.js): you only ever see its east side. What faces away from every place on that road
 // (half of its 50,000 triangles) is left out, so nothing is missing from the picture. What is left gets simpler forms, as all land does (thin.js): in the fight with Ashyoke this wall
 // stood 200 metres away in the picture with 44,000 triangles, a third of all that a phone may draw. It is made only when you walk that way, in small pieces, a moment of work a picture.
 //   const A = createAway({ face, list, bake, paint, group, guest })      list: what the face is made of; bake(it) -> { geo, cuts }; thinner(): who makes simpler forms, or nothing; guest(field): this one is drawn from now on      A.update(x, dt)      A.dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { Field, chop } from '../herd.js';
 
-export const AWAY = { make: -50, on: -100, off: -94, from: [-380, -8, -75, -80, 45, 75], cells: [.15, .4, 1, 2] }; // metres west; from: the box in which the lens can be then; cells: metres a simpler form may differ (herd.js picks by how far it is: about two and a half dots of the screen)
+export const AWAY = { make: 236, on: 300, off: 294, from: [250, -8, -85, 720, 45, 90], cells: [.15, .4, 1, 2] }; // where you are, metres east; from: the box in which the lens can be then; cells: metres a simpler form may differ (herd.js picks by how far it is: about two and a half dots of the screen)
 // of a list of triangles those that may show their front to somebody in the box b
 export function* facing(P, I, b, step = 1500) {
   const out = [], v = i => [P.getX(i), P.getY(i), P.getZ(i)];
@@ -31,8 +31,8 @@ export function createAway({ face, list, bake, paint, group, guest, thinner = ()
     get on() { return on; }, get field() { return field; },
     update(x, dt = .016) {
       let ms = 1.2 * Math.min(5, Math.max(1, dt * 60)); // a slow phone has fewer pictures a second: then a little more in each
-      if (gone) return; if (late === null) { late = x < AWAY.on; if (late) face.removeFromParent(); } if (late) { ms = 5; if (field && (rest -= dt) < 0) { late = false; group.add(face); } } /* you begin down here (a saved place): quickly then, and the mountain comes a few seconds later, when the rest has got its lighter forms */ if (!field && (job || x < AWAY.make)) { job ||= make(); const end = performance.now() + ms; do { if (job.next().done) { job = null; break; } } while (performance.now() < end); }
-      const want = !!field && !late && x < (on ? AWAY.off : AWAY.on); if (want === on) return; on = want; (on ? face : field).visible = false; guest(on ? field : face);
+      if (gone) return; if (late === null) { late = x > AWAY.on; if (late) face.removeFromParent(); } if (late) { ms = 5; if (field && (rest -= dt) < 0) { late = false; group.add(face); } } /* you begin down here (a saved place): quickly then, and the mountain comes a few seconds later, when the rest has got its lighter forms */ if (!field && (job || x > AWAY.make)) { job ||= make(); const end = performance.now() + ms; do { if (job.next().done) { job = null; break; } } while (performance.now() < end); }
+      const want = !!field && !late && x > (on ? AWAY.off : AWAY.on); if (want === on) return; on = want; (on ? face : field).visible = false; guest(on ? field : face);
     },
     dispose() { gone = true; if (field) { field.removeFromParent(); field.dispose(); } },
   };
