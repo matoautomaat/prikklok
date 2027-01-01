@@ -8,6 +8,7 @@ import { loadRoad } from '../cowroad_far.js';
 import { together } from '../peak_gate.js';
 import { createBed } from '../keep/lava.js';
 import { createHouses } from './houses.js';
+import { createPeople } from './people.js';
 const { PI, sin, cos, min, max, abs, hypot, floor, ceil, round, atan2 } = Math, some = n => { const q = sin(n * 127.1 + 3.7) * 43758.5453; return q - floor(q); };
 const O = new THREE.Object3D(); O.rotation.order = 'YXZ';
 export const at = (x, y, z, yaw = 0, sx = 1, sy = sx, sz = sx) => { O.position.set(x, y, z); O.rotation.set(0, yaw, 0); O.scale.set(sx, sy, sz); O.updateMatrix(); return O.matrix.clone(); };
@@ -63,13 +64,14 @@ export function createKingdom(X) {
       yield; for (const [k, l] of parts) { for (const [n, G] of [['H', H], ['R', R2]]) if (l[n].length) { const o = solid(together(l[n]), G.paint, k); far.push(o); } yield; }
     })());
   }).catch(e => console.warn('sky: the kingdom without its walls', e?.message));
-  const houses = createHouses(X, root, jobs);
+  const houses = createHouses(X, root, jobs); let folk = null; // who lives there: they come when the streets lie there and the creatures of the land are loaded
   const lamps = [[275, 41, 7.6], [275, 31, 7.6], [302, 10, 8], [330, -14, 5], [338, -4, 5]].map(([x, z, y]) => ({ x, y, z, power: 1.2, lit: true })).concat(houses.lamps);
   return {
     root, get ready() { return !jobs.length && packs.length > 0 && houses.ready; }, packs, lights: () => (L.inKing(me.x, me.z) ? lamps : []),
     update(dt, room) {
-      T += dt; root.visible = !room && me.x > 120; if (jobs.length) { const end = performance.now() + (!L.inKing(me.x, me.z) ? 2.5 : floor0 ? 30 : 2000) /* who begins here has the ground under the feet in the first picture */; do { if (jobs[0].next().done) jobs.shift(); } while (jobs.length && performance.now() < end); } if (!bent) bend(); if (!root.visible) return; bed.update(T); houses.update(T);
+      T += dt; root.visible = !room && me.x > 120; if (jobs.length) { const end = performance.now() + (!L.inKing(me.x, me.z) ? 2.5 : floor0 ? 30 : 2000) /* who begins here has the ground under the feet in the first picture */; do { if (jobs[0].next().done) jobs.shift(); } while (jobs.length && performance.now() < end); } if (!bent) bend(); if (!root.visible) { if (folk?.all.some(o => o.B)) folk.update(dt, true); return; } bed.update(T); houses.update(T); if (!folk && !jobs.length && houses.ready && L.inKing(me.x, me.z)) { const beasts = X.parts?.beasts || X.crowd?.() || X.beasts; if (beasts?.make) folk = createPeople(X, beasts); } folk?.update(dt, room);
     },
-    dispose() { gone = true; houses.dispose(); bent?.(); root.removeFromParent(); bed.dispose(); for (const o of own) o.dispose?.(); for (const p of packs) p.dispose(); },
+    get near() { return folk?.near || null; }, get folk() { return folk; },
+    dispose() { gone = true; folk?.dispose(); houses.dispose(); bent?.(); root.removeFromParent(); bed.dispose(); for (const o of own) o.dispose?.(); for (const p of packs) p.dispose(); },
   };
 }
