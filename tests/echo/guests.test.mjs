@@ -27,7 +27,7 @@ before(async () => {
   const port = await new Promise(ok => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
   execFileSync(...as(join(BIN, 'initdb'), ['-D', join(dir, 'data'), '-U', 'postgres', '-A', 'trust', '--no-sync']), { stdio: 'ignore' });
   server = spawn(...as(join(BIN, 'postgres'), ['-D', join(dir, 'data'), '-p', String(port), '-h', '127.0.0.1', '-k', '', '-F']), { stdio: 'ignore' });
-  sql = postgres(`postgres://postgres@127.0.0.1:${port}/postgres`, { prepare: false, max: 12, onnotice() {}, debug: (c, q) => said.push(q) }); // every question to the database, as it goes out
+  S.url = `postgres://postgres@127.0.0.1:${port}/postgres`; sql = postgres(S.url, { prepare: false, max: 12, onnotice() {}, debug: (c, q) => said.push(q) }); // every question to the database, as it goes out
   for (let n = 0; ; n++) try { await sql`select 1`; break; } catch (e) { if (n > 80) throw e; await new Promise(r => setTimeout(r, 100)); }
   await sql.unsafe(`
     create role anon; create role authenticated;
@@ -66,7 +66,7 @@ T('echo_guests.sql only adds, in a schema of its own, and nobody but the functio
   for (const m of words.matchAll(/(?:alter table|create table if not exists) (\S+)/g)) assert.match(m[1], /^echo_guest\./);
   for (const m of words.matchAll(/^create .*$/gm)) assert.match(m[0], /if not exists/);
   const t = await sql`select relname as n, relrowsecurity as rls from pg_class where relnamespace = 'echo_guest'::regnamespace and relkind = 'r' order by 1`;
-  assert.deepEqual(t.map(r => r.n), ['echo_creatures', 'echo_duels', 'echo_fights', 'echo_players', 'guests', 'invites', 'tries']); assert.ok(t.every(r => r.rls));
+  assert.deepEqual(t.map(r => r.n), ['echo_boards', 'echo_creatures', 'echo_duels', 'echo_fights', 'echo_players', 'guests', 'invites', 'tries']); assert.ok(t.every(r => r.rls));
   assert.equal((await sql`select count(*)::int as n from pg_policies where schemaname = 'echo_guest'`)[0].n, 0);
   assert.equal((await sql`select count(*)::int as n from pg_constraint where connamespace = 'echo_guest'::regnamespace and confrelid = 'public.staff'::regclass`)[0].n, 0, 'no table points at staff');
   for (const role of ['anon', 'authenticated']) {
@@ -178,4 +178,57 @@ T('nothing of a key or a link ever goes in a log', async () => {
   const log = [], was = [console.log, console.error]; console.log = console.error = (...x) => log.push(x.join(' ')); try {
     await as_(S.mila.key)('trouble', { why: 'lost' }); await as_(S.mila.key)('speed', { fps: 30 }); for (const f of [() => as_(S.mila.key)('nope'), () => come(S.code, 'Mila', 'x'), () => as_('echoguest_x')('hello')]) try { await f(); } catch (e) { sayNo(e); }
   } finally { [console.log, console.error] = was; } assert.equal(log.length, 2); assert.ok(!/echoguest|[0-9a-f]{20}/.test(log.join()) && !log.join().includes(S.code));
+});
+
+test('no question of db.js names a table itself: it comes from T, so that guests and colleagues each get their own; also what is joined to it later', () => {
+  const s = file('functions/echo/db.js').replace(/^\s*\/\/.*$/gm, ''), i = s.indexOf('export async function acrossTickets'), j = s.indexOf('\nexport function makeDb'); assert.ok(i > 0 && j > i);
+  assert.doesNotMatch(s.slice(0, i) + s.slice(j), /(public|echo_guest)\.echo_/, 'write ${T.players}, ${T.boards}, ... and mind a function whose own argument is called T');
+});
+
+// THE OWNER AND A GUEST side by side: the one thing that is looked up in the other set of tables
+T('tickets across: the owner and his guests only, by the whole id, only the fight, and it only reads', async () => {
+  const { acrossTickets } = await import('../../supabase/functions/echo/db.js'), set = async (home, id, mark) => { await sql`insert into ${sql(home + '.echo_players')} (staff_id) values (${id}) on conflict do nothing`; await sql`update ${sql(home + '.echo_players')} set updated_at = now(), data = coalesce(data, '{}'::jsonb) || ${sql.json({ near: [{ id: 'open-' + mark, animals: [{ id: 'x', who: id }] }], felled: [{ id: 'won-' + mark, from: 1, to: 2, ids: ['x'] }] })} where staff_id = ${id}`; };
+  const guest = S.juno?.id, mila = S.mila.id; await sql`update echo_guest.guests set active = true where id = ${mila}`; await set('public', S.own, 'own'); await set('public', S.bo, 'bo'); await set('echo_guest', mila, 'mila');
+  const all = ['open-own', 'won-own', 'open-bo', 'won-bo', 'open-mila', 'won-mila'], ids = l => l.map(r => r.id).sort(), ask = (over, l = all) => sql.begin(q => acrossTickets(q, over, l)); said.length = 0;
+  assert.deepEqual(ids(await ask({ guests: true })), ['open-mila', 'won-mila']); assert.doesNotMatch(said.join('\n'), /public/); said.length = 0;
+  const l = await ask({ owner: S.own }); assert.deepEqual(ids(l), ['open-own', 'won-own'], 'the owner, and no other colleague'); assert.doesNotMatch(said.join('\n'), /echo_guest|\b(insert|update|delete)\b|public\.staff/);
+  assert.deepEqual(l.find(r => r.id === 'open-own'), { id: 'open-own', state: 'open' }); assert.deepEqual(l.find(r => r.id === 'won-own'), { id: 'won-own', win: { id: 'won-own', from: 1, to: 2, ids: ['x'] } }); assert.ok(!JSON.stringify(l).includes(S.own) && !JSON.stringify(l).includes('Olaf'));
+  for (const bad of [['open-ow'], ['open-%'], ['open-own,open-bo'], ['OPEN-OWN'], [''], []]) assert.deepEqual(await ask({ owner: S.own }, bad), [], String(bad));
+  for (const over of [null, undefined, {}, { owner: null }, { owner: 'x' }, { owner: mila }, { owner: guest }]) assert.deepEqual(await ask(over), []);
+  await sql`update echo_guest.guests set active = false where id = ${mila}`; assert.deepEqual(await ask({ guests: true }), [], 'who was removed is not looked at either'); await sql`update echo_guest.guests set active = true where id = ${mila}`;
+});
+
+T('a fight side by side through the front door: the owner and a guest are both paid, a colleague and a guest never', async () => {
+  const { beginOpen } = await import('../../web/sky/combat/profile_record.js'), { HUNT_VERSION } = await import('../../web/sky/combat/profile_version.js'), { heroOf } = await import('../../web/sky/echo/rules/hero.js');
+  const { wildsAt } = await import('../../web/sky/echo/rules/wilds.js'), { makeCourse } = await import('../../web/sky/places/isles.js'), { newRunner, floorAt } = await import('../../web/sky/sim.js'), { clear } = await import('../../web/sky/camera.js'), C = makeCourse();
+  await sql`update echo_guest.invites set revoked_at = now() where revoked_at is null`; await sql`update echo_guest.guests set active = false where id <> ${S.mila.id}`; await sql`truncate echo_guest.tries`; await sql`update public.echo_players set data = null`; await sql`update echo_guest.echo_players set data = null`;
+  // a clock and dice of its own: a wild animal stays a minute and a half, so on the real clock this would be another fight every time
+  await sql.unsafe(`create schema fake; create table fake.at (t timestamptz); insert into fake.at values (now()); create function fake.clock_timestamp() returns timestamptz language sql volatile as 'select t from fake.at'`);
+  const sql2 = postgres(S.url, { prepare: false, max: 2, onnotice() {}, connection: { search_path: 'fake, pg_catalog, public' }, debug: (c, q) => said.push(q) }); let T0 = 1760000000000, dice = 0;
+  const clock = t => sql`update fake.at set t = ${new Date(t)}`, game = makeEcho({ sql: sql2, secret: SECRET, owners: [await mark(S.own)], roll: () => (dice = (dice * 7919 + 104729) % 1000003) / 1000003 * .5 + .2 }), as2 = token => (action, args = {}) => game({ token, action, args: { rid: `guest-rid-${N++}`, ...args } });
+  const link = await invite(), P = { own: ['public', S.own, 'own'], bo: ['public', S.bo, 'bo'] }; for (const n of ['Ada', 'Bea']) { const g = await come(link.code, n); P[n] = ['echo_guest', g.id, g.key]; }
+  const data = async (k, f) => { const [home, id] = P[k], t = sql(home + '.echo_players'), d = (await sql`select data from ${t} where staff_id = ${id}`)[0]?.data; if (f) { f(d); await sql`update ${t} set data = ${sql.json(d)} where staff_id = ${id}`; } return d; };
+  const strike = (d, until) => { const { F } = d; for (let i = 0; i < 9000 && !F.result && !until?.(); i++) { const e = F.primary, yaw = Math.atan2(e.x - F.player.x, e.z - F.player.z), far = Math.hypot(e.x - F.player.x, e.z - F.player.z) > 1.9; d.step({ attack: i % 14 === 0, x: far ? Math.sin(yaw) : 0, z: far ? Math.cos(yaw) : 0, dodge: i % 97 === 50 }); } };
+  async function pair(a, b) { // a beats it; b struck it as well, hears it from a, and asks to be paid
+    const fights = {}; let at; T0 += 6e5; await clock(T0);
+    for (const [k, level] of [[a, 40], [b, 12]]) {
+      const go = as2(P[k][2]); await data(k).then(async d => { if (!d) { await go('start', { species: 'porsela' }); await go('hero', { enter: true }); } }); await data(k, d => { d.hero = Object.assign(heroOf({}), { level, wins: 9 }); d.gone = []; d.near = []; d.felled = []; });
+      const { now } = await go('hello'); assert.equal(now, T0);
+      at ??= wildsAt(now, C.homes).filter(w => !w.herd && !w.demon && w.level >= 3 && w.level <= 20).map(w => { const h = C.homes.find(q => q.id === w.home), z = h.z - 2; return { w, h, me: { x: h.x, z, y: floorAt(C, h.x, z, h.y + .4) } }; }).find(({ h, me }) => h.kind !== 'water' && h.kind !== 'air' && Math.abs(me.y - h.y) < .5 && clear(C, h.x, h.y + 1, h.z, me.x, me.y + 1, me.z) === 1); assert.ok(at);
+      const o = await go('hunt', { ready: true, land: 'isles', version: HUNT_VERSION, map: C.seed, ids: [at.w.id] });
+      fights[k] = beginOpen({ do: go }, { C, player: Object.assign(newRunner(k), { ...at.me, yaw: 0, vx: 0, vz: 3, ground: true }), ticket: { hunt: o.hunt, setup: o.setup }, animals: [{ id: at.w.id, x: at.h.x, y: at.h.y, z: at.h.z, yaw: 0 }], at: T0, along: true });
+    }
+    const A = fights[a], B = fights[b], id = at.w.id; strike(B, () => B.struck.has(id)); assert.ok(B.struck.has(id) && !B.F.result); strike(A); assert.equal(A.F.result, 'win');
+    await clock(T0 + 120000); B.heard(0, id, A.hunt); B.step({}); assert.equal(B.F.result, 'win'); const won = await A.finish(); assert.ok(won.won, JSON.stringify(won)); const xp = (await data(b)).hero.xp, went = said.length;
+    const o = await as2(P[b][2])('huntEnd', { hunt: B.hunt, open: B.open, together: B.claims, tape: B.tape() }); return { o, paid: (await data(b)).hero.xp > xp, asked: said.slice(went).join('\n') };
+  }
+  try {
+  for (const [a, b] of [['Ada', 'own'], ['own', 'Ada'], ['Ada', 'Bea']]) { const { o, paid } = await pair(a, b); assert.ok(o.won && o.together && paid, `${a} ${b} ${JSON.stringify(o).slice(0, 300)}`); for (const q of ['own', 'bo', 'Ada', 'Bea']) assert.ok(!JSON.stringify(o).includes(P[q][1])); }
+  for (const [a, b] of [['Ada', 'bo'], ['bo', 'Ada']]) { const { o, paid, asked } = await pair(a, b); assert.deepEqual([o.wait, o.won, paid], [true, undefined, false], `${a} ${b}: as a ticket nobody knows`); if (b === 'bo') assert.doesNotMatch(asked, /echo_guest/, 'a colleague is not even looked up'); }
+  } finally { await sql2.end({ timeout: 2 }); }
+});
+
+T('without the secret of the server nobody comes in and no link is made', async () => {
+  const bare = makeEcho({ sql, secret: '', owners: [await mark(S.own)] }), n = (await sql`select count(*)::int as n from echo_guest.guests`)[0].n;
+  await assert.rejects(bare({ action: 'join', args: { code: 'A'.repeat(22), name: 'Mila', once: once() } }), code('no_invite')); await assert.rejects(bare({ token: 'own', action: 'invite' }), code('many')); assert.equal((await sql`select count(*)::int as n from echo_guest.guests`)[0].n, n);
 });

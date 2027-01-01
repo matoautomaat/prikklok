@@ -14,11 +14,31 @@ function creature(r) { // a row -> the creature the rules know
 const duelOf = r => ({ id: r.id, staff: r.staff_id, kind: r.kind, vs: r.vs, seed: Number(r.seed), a: r.a, b: r.b, at: ms(r.at), won: r.won, done: ms(r.done_at) });
 const fightOf = r => ({ id: r.id, staff: r.staff_id, kind: r.kind, vs: r.vs, seed: Number(r.seed), ...r.data, at: ms(r.at), result: r.result, done: ms(r.done_at) });
 
-export function makeDb(sql, { guests = false } = {}) {
+// THE OWNER AND HIS GUESTS fight side by side, and their tickets are in two sets of tables. This is the one place that looks at the other set. It only reads, only
+// tickets it is given by their whole id, and only tells the fight (id, state, what fell): never who, a name or anything else of the row.
+//   over: { guests: true } (the owner asks: a guest who still plays)  or  { owner: id } (a guest asks: only the owner who invited him, never another colleague)
+const TICKET = /^[a-z0-9][a-z0-9-]{1,59}$/i; // as rules/shared.js: no comma, they go as one list
+export async function acrossTickets(q, over, tickets) {
+  const l = tickets.filter(id => TICKET.test(id)).slice(0, 12); if (!l.length || !over?.guests && !UUID.test(over?.owner ?? '')) return [];
+  if (over.guests && !(await q`select to_regclass('echo_guest.echo_players') is not null as is`)[0].is) return []; // the function may be live before the tables of guests are
+  const own = over.guests ? q`select p.data from echo_guest.echo_players p join echo_guest.guests s on s.id = p.staff_id and s.active where p.updated_at > now() - interval '3 days'`
+    : q`select p.data from public.echo_players p where p.staff_id = ${over.owner} and p.updated_at > now() - interval '3 days'`;
+  const list = k => q`case when jsonb_typeof(own.data->${k}::text) = 'array' then own.data->${k}::text else '[]'::jsonb end`;
+  return (await q`
+    with own as (${own}), ids as (select string_to_array(${l.join(',')}, ',') as l)
+    select f.w->>'id' as id, null as state, f.w as win from own cross join ids cross join lateral jsonb_array_elements(${list('felled')}) as f(w) where f.w->>'id' = any (ids.l)
+    union all
+    select h.t->>'id', case when h.t->'out' is not null then 'done' when h.t->'held' is not null then 'held' else 'open' end, null::jsonb from own cross join ids cross join lateral jsonb_array_elements(
+      (${list('near')}) || (${list('hunts')}) || (case when jsonb_typeof(own.data->'hunt') = 'object' then jsonb_build_array(own.data->'hunt') else '[]'::jsonb end)) as h(t) where h.t->>'id' = any (ids.l)
+    limit 40`).map(r => ({ id: r.id, ...(r.state && { state: r.state }), ...(r.win && { win: r.win }) }));
+}
+
+// over: (q, staff) -> what acrossTickets may look at for this player, or null (every other colleague). Only asked about a ticket that is not among his own kind
+export function makeDb(sql, { guests = false, over = null } = {}) {
   const home = guests ? 'echo_guest' : 'public';
   return {
     tx: (staff, fn) => sql.begin(async q => {
-      const T = { players: q(home + '.echo_players'), creatures: q(home + '.echo_creatures'), duels: q(home + '.echo_duels'), fights: q(home + '.echo_fights') };
+      const T = { players: q(home + '.echo_players'), creatures: q(home + '.echo_creatures'), duels: q(home + '.echo_duels'), fights: q(home + '.echo_fights'), boards: q(home + '.echo_boards') /* the board games of echo3.sql: guests have tables of their own */ };
       const here = guests ? q`join echo_guest.guests s on s.id = p.staff_id and s.active` : q`join public.staff s on s.id = p.staff_id and s.active and not s.view_only`;
       await q`select set_config('statement_timeout', '8000', true), set_config('lock_timeout', '5000', true)`;
       await q`insert into ${T.players} (staff_id) values (${staff}) on conflict (staff_id) do nothing`;
@@ -33,6 +53,7 @@ export function makeDb(sql, { guests = false } = {}) {
               from ${T.creatures} c where c.id = any (p.fight) and c.staff_id = p.staff_id and c.left_at is null) t
          where p.share and p.staff_id is distinct from ${not}::uuid and (${id}::uuid is null or p.staff_id = ${id}::uuid) and jsonb_array_length(t.team) = 3
          order by md5(p.staff_id::text || ${staff}::text) limit ${n}`).map(r => ({ id: r.id, name: first(r.name), team: r.team }));
+      const beyond = async (l, tickets) => { const rest = over ? tickets.filter(id => !l.some(r => r.id === id)) : []; return rest.length ? [...l, ...await acrossTickets(q, await over(q, staff), rest)] : l; };
       return fn({
         player: async () => me?.data ?? null,
         savePlayer: async p => { await q`
@@ -79,7 +100,7 @@ export function makeDb(sql, { guests = false } = {}) {
             cross join lateral jsonb_array_elements(case when jsonb_typeof(h.t->'animals') = 'array' then h.t->'animals' else '[]'::jsonb end) as a(w)
            where p.staff_id <> ${staff} and p.updated_at > now() - interval '15 minutes' and h.t->'out' is null and h.t->'held' is null and a.w->>'id' = any (string_to_array(${ids.join(',')}, ',')) limit 20`).map(r => r.w),
         // TOGETHER: what is known of these tickets of somebody else (rules/shared.js): what fell in that fight, or whether it is still open. Only the fight, not who
-        won: async tickets => (await q`
+        won: async tickets => beyond((await q`
           with own as (select p.data from ${T.players} p where p.staff_id <> ${staff} and p.updated_at > now() - interval '3 days'), ids as (select string_to_array(${tickets.join(',')}, ',') as l)
           select f.w->>'id' as id, null as state, f.w as win from own cross join ids cross join lateral jsonb_array_elements(case when jsonb_typeof(own.data->'felled') = 'array' then own.data->'felled' else '[]'::jsonb end) as f(w) where f.w->>'id' = any (ids.l)
           union all
@@ -87,7 +108,7 @@ export function makeDb(sql, { guests = false } = {}) {
             (case when jsonb_typeof(own.data->'near') = 'array' then own.data->'near' else '[]'::jsonb end) || (case when jsonb_typeof(own.data->'hunts') = 'array' then own.data->'hunts' else '[]'::jsonb end) || (case when jsonb_typeof(own.data->'hunt') = 'object' then jsonb_build_array(own.data->'hunt') else '[]'::jsonb end)) as h(t) where h.t->>'id' = any (ids.l)
           union all
           select f.id::text, 'done', null::jsonb from ${T.fights} f where f.staff_id <> ${staff} and f.result is not null and f.id = any (string_to_array(${tickets.filter(id => UUID.test(id)).join(',')}, ',')::uuid[])
-          limit 40`).map(r => ({ id: r.id, ...(r.state && { state: r.state }), ...(r.win && { win: r.win }) })),
+          limit 40`).map(r => ({ id: r.id, ...(r.state && { state: r.state }), ...(r.win && { win: r.win }) })), tickets),
         visits: async (id, since) => (await q`select count(*)::int as n from ${T.duels} where kind = 'rival' and vs = ${'r:' + id} and done_at > ${when(since)}`)[0].n,
       });
     }),

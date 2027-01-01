@@ -7,7 +7,7 @@ The owner sends a link, the other picks a play name and plays Echo Isles. They g
 |---|---|
 | Link | `/play/#<code>`: 128 random bits. For 5 people, 14 days, at most 20 open links. What is after `#` never reaches the web server, and the page takes it out of the address |
 | Key | `echoguest_` + 64 hex, kept on the guest's phone. The service looks at the first letters: with them it asks only among guests, without them only among colleagues |
-| In the database | schema `echo_guest` (`supabase/echo_guests.sql`): invitations, guests, tries, and the same four tables of players. Only hashes of codes and keys. No row in `public.staff`, no link to it |
+| In the database | schema `echo_guest` (`supabase/echo_guests.sql`): invitations, guests, tries, the same four tables of players, and one for board games. Only hashes of codes and keys. No row in `public.staff`, no link to it |
 | Rules | `db.js` is one file for both; `makeDb(sql, { guests: true })` sets every table name. A test reads every question that goes to the database |
 | Room | the same secret, another word. It changes every day and with every guest who is removed. Guests' phones ask again every 5 minutes |
 | Owner | settings, "Invite a friend": make, share, take back, remove, and "Play with: colleagues / guests". Guests see the name typed there, or "Host". Who the owner is: `OWNERS` in `server.js` |
@@ -25,7 +25,8 @@ The owner sends a link, the other picks a play name and plays Echo Isles. They g
 Until 1 is done, colleagues notice nothing; inviting says "does not work right now".
 
 ## What to know
-- **Owner and guest fighting together**: a shared win is only paid when the service can find the other one's ticket, and that is in the other set of tables. So what the other one beat is not paid. Guest with guest, and colleague with colleague, is as always.
+- **Owner and guest fighting together** is paid for both. This is the one thing looked up in the other set of tables: `acrossTickets` in `db.js`, read only, by the whole ticket, and it tells only the fight. A guest's claim is looked up only at the owner who made their link, never at another colleague. For every other colleague and guest the other's ticket is unknown.
+- **Board games** (`supabase/echo3.sql`, branch `claude/w31-parks`): guests have `echo_guest.echo_boards`. When that branch is joined, its three questions in `db.js` must use `${T.boards}` instead of `public.echo_boards`. `saveBoard` calls its own argument `T`: rename that. The same for `seen` of `claude/w31-quick`: `${T.players} p ${here}`. A test in `guests.test.mjs` fails until the tables are right.
 - A removed guest is refused by the service at once, but with an altered page could go on listening in the old room until the others have moved, at most about 5 minutes.
 - The staff app is on the same web address. A guest who types that address sees its sign-in page, like anybody on the internet.
 - Above a head a name is cut at 14 letters (`cleanName`); a play name may have 16.

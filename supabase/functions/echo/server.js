@@ -43,8 +43,10 @@ export const isShown = async staff => SHOWN.includes(await markOf('sky-shown/', 
 export const OWNERS = [TESTERS[0]];
 const HOST = ['invite', 'invites', 'inviteOff', 'guestOff'];
 export function makeEcho({ sql, roll = dice, secret = '', realtime = verifiedHunts, owners = OWNERS }) {
-  const core = createCore(makeDb(sql), undefined, realtime), guests = makeGuests({ sql, secret }), outside = createCore(makeDb(sql, { guests: true }), undefined, realtime);
-  const isOwner = async staff => owners.includes(await markOf('sky-tester/', staff));
+  const isOwner = async staff => owners.includes(await markOf('sky-tester/', staff)), guests = makeGuests({ sql, secret });
+  // A fight of the owner and a guest side by side counts for both (acrossTickets in db.js). Nobody else's does, and nothing else goes across
+  const core = createCore(makeDb(sql, { over: async (q, staff) => (await isOwner(staff) ? { guests: true } : null) }), undefined, realtime);
+  const outside = createCore(makeDb(sql, { guests: true, over: async (q, id) => { const owner = await guests.hostOf(q, id); return owner && await isOwner(owner) ? { owner } : null; } }), undefined, realtime);
   async function guest({ token, action, args }) { // never goes near current_staff, and every table it reaches is one of guests
     const me = await guests.who(token);
     if (action === 'me') return { id: me.id, name: me.name }; // the page with a key out of a personal link

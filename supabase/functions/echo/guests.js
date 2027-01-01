@@ -68,6 +68,8 @@ export function makeGuests({ sql, secret = '' }) {
       if (me.old) await sql`update echo_guest.guests set last_seen = now() where id = ${me.id}`;
       return { id: me.id, name: me.name, now: Math.floor(me.now) };
     },
+    // the colleague who made the link this guest came with (db.js, acrossTickets): an id for the service, never told to a phone
+    hostOf: async (q, id) => (await q`select i.made_by from echo_guest.guests g join echo_guest.invites i on i.id = g.invite where g.id = ${id} and g.active`)[0]?.made_by ?? null,
     room: ({ id, name, now }) => room(`guest-mate/${id}`, name, now),
     hostRoom: ({ staff, name, now }) => room(`guest-host/${staff}`, playName(name) ?? 'Host', now), // never the name of the staff app
     async owner(staff, action, args = {}) {

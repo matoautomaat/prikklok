@@ -95,6 +95,14 @@ create table if not exists echo_guest.echo_fights (
 );
 create index if not exists echo_fights_staff on echo_guest.echo_fights (staff_id, at);
 
+-- board games: as supabase/echo3.sql. A table of its own, so a guest never sits at the table of a colleague
+create table if not exists echo_guest.echo_boards (
+  id         text primary key check (id ~ '^[a-z]{8}$'),
+  data       jsonb not null,
+  updated_at timestamptz not null
+);
+create index if not exists echo_boards_updated on echo_guest.echo_boards (updated_at);
+
 -- no policies: with row level security on, nobody but the function gets in, also if somebody ever grants too much
 alter table echo_guest.invites        enable row level security;
 alter table echo_guest.guests         enable row level security;
@@ -103,4 +111,5 @@ alter table echo_guest.echo_players   enable row level security;
 alter table echo_guest.echo_creatures enable row level security;
 alter table echo_guest.echo_duels     enable row level security;
 alter table echo_guest.echo_fights    enable row level security;
+alter table echo_guest.echo_boards    enable row level security;
 revoke all on all tables in schema echo_guest from public, anon, authenticated;
