@@ -2,7 +2,7 @@
 // round each thing you touch. A row may ask for more: bare: [[x, z, r], ...]. main.js gives it to the world before the grass is sown (nature.js: chart).
 import { HABITATS } from '../rules/habitat.js';
 // The sand of the training camps: the same spots as echo/camp/plan.js (tests/sky/camp.test.mjs compares them), written out because this is all the first picture needs.
-export const SAND = { isles: [-20.2, -17.4], castle: [-10.5, 65.4], haunt: [14, 42.7], fair: [15.5, 44.4], park: [-38.5, 191.5], bellwater: [-22, 47.4], peak: [8.4, 67.7], skerry: [158, 24.4] };
+export const SAND = { isles: [-20.2, -17.4], castle: [-10.5, 65.4], haunt: [14, 42.7], fair: [15.5, 44.4], park: [-38.5, 191.5], bellwater: [-22, 47.4], peak: [11, 58], skerry: [158, 24.4] };
 
 // The corners of the hidden princesses (rules/tales.js comes much later; this is all the first picture needs of them): a floor without grass.
 export const CORNERS = {
