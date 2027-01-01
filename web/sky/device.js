@@ -64,15 +64,25 @@ export function lowerTier(tier) { const t = TIERS[Math.max(0, TIERS.indexOf(tier
 //   sharp(v)   draw at that part of the full sharpness; lower() -> was there a simpler picture left; keep(step) to remember it
 //   turn(ms)   first thing in every requestAnimationFrame: false = leave this one out (that is how the rhythm stays even)
 //   frame(dt)  for every picture that is drawn, with the seconds since the one before
-//   calm(v)    30 pictures a second are enough: 1 for now (you stand still: nothing is judged meanwhile), 2 to save the battery (also a little less sharp), 0 no longer
+//   calm(v)    fewer pictures are enough, as many as FPS says: 1 for now (you stand still: nothing is judged meanwhile), 2 to save the battery (also less sharp, and that is not remembered), 3, 4 and 5 the saver while you read, stand still or look at the world map, 0 no longer
 //   may()      sharper again means a new picture to draw in: only when nothing else goes on, else it waits for the first calm moment
 //   hot()      it went well for minutes and now it does not: the phone is warm. Answer true if something was done about it (calm(2)), else the picture gets simpler
 const SHARP = [1, 0.94, 0.88, 0.82, 0.77, 0.72], RATES = [1 / 144, 1 / 120, 1 / 90, 1 / 60]; // Scale the game buffer only. HUD and text retain the native resolution.
-export function frameMode(saver, state, active, still, push = 0, idle = 0) {
-  if (saver) return state === 'book' && !active && idle > 4 ? 3 : 2; // 3: he reads. Only the figure beside the page still breathes, 15 a second is enough for that; a finger on the glass and it is 30 again
+export const FPS = [0, 30, 30, 15, 20, 10]; // pictures a second in every calm mode
+// map: the map of the world lies over the game. near(): is there company that moves, a friend or an animal that comes at you. Only asked when all the rest is calm
+export function frameMode(saver, state, active, still, push = 0, idle = 0, map = false, near = () => false) {
+  if (saver) {
+    if (active) return 2;
+    if (state === 'book') return idle > 4 ? 3 : 2; // 3: he reads. Only the figure beside the page still breathes, 15 a second is enough for that; a finger on the glass and it is 30 again
+    if (state !== 'play') return 2;
+    if (map) return 5; // the map itself is moved by the browser and stays smooth
+    return still > 2 && push <= 0.1 && idle > 5 && !near() ? 4 : 2; // 4: you look around. Grass and water at 20; a finger and it is 30 again
+  }
   if (state === 'book') return 1;
   return state === 'play' && !active && still > 2 && push <= 0.1 && idle > 2 ? 1 : 0;
 }
+// seconds of the world that one picture may catch up, and in how many steps: at 10 a second the usual limit would be slow motion
+export const catchUp = mode => (mode === 5 ? [0.11, 7] : [0.066, 4]);
 // The way in is heavy (models, shaders): that says nothing about the phone. So the first SETTLE seconds only cost sharpness, and whoever ended at 30 tries 60 again
 // after SOON windows that went well, then after three times as long, and so on. Without this one busy start kept a strong phone at 30 for the whole visit.
 const SETTLE = 20, SOON = 8, RARELY = 300;
@@ -82,8 +92,8 @@ const LASTS = 4, UNEVEN = 6, CLIMB = 15, PROOF = 60, LATER = 120;
 export function createPace({ sharp, lower, from = 0, keep = () => {}, hot = () => false, may = () => true }) {
   let i = 0, slow, n, late, bad, good, top, first, trial, stop, long, uneven; // long: windows in a row that this rhythm was held
   let period = 1 / 60, skip = 1, turns = false, prev = 0, count = 0, slower = 0, age = 0, hitch = 0, wait = SOON, well = 0; const raw = new Float32Array(48), order = new Float32Array(48), tried = {}; let r = 0, ask = 0, gap = 1, saves = null; // ask: pictures left out to hear the screen itself; saves: does the phone keep to 30 by itself, to save its battery
-  let mode = 0, held = 0, up = -PROOF, ban = 0, rest = LATER, over = 0, back = 2; /* back: how sharp it was before it asked for a quicker rhythm; up: when it last became sharper; ban: until then not sharper than top; over: windows the new step was too much */ const each = () => (mode ? Math.max(skip, Math.round(1 / (mode === 3 ? 15 : 30) / period)) : skip), SAVE = 2; // held: windows that went well, since the start
-  const go = k => { i = Math.max(0, Math.min(SHARP.length - 1, k)); sharp(SHARP[i]); keep(i); }, clear = () => { slow = n = late = hitch = 0; prev = 0; };
+  let mode = 0, held = 0, up = -PROOF, ban = 0, rest = LATER, over = 0, back = 2; /* back: how sharp it was before it asked for a quicker rhythm; up: when it last became sharper; ban: until then not sharper than top; over: windows the new step was too much */ const SAVE = 4 /* 0.77: with the saver never sharper than this */, last = new Float32Array(12); let drawn = -1e9, q = 0; // held: windows that went well, since the start
+  const go = k => { i = Math.max(0, Math.min(SHARP.length - 1, k)); sharp(SHARP[i]); if (mode < 2) keep(i); /* what the saver takes away says nothing about the phone */ }, clear = () => { slow = n = late = hitch = 0; prev = 0; };
   const fresh = k => { clear(); bad = good = top = first = trial = long = uneven = well = 0; stop = 0; go(k); }, reset = (k = 0) => { skip = 1; age = ban = 0; up = -PROOF; rest = LATER; wait = SOON; fresh(k); };
   const fail = () => { top = i + 1; ban = age + rest; rest *= 3; go(i + 1); };
   const rhythm = (p, s) => { period = p; skip = s; count = 0; };
@@ -91,14 +101,17 @@ export function createPace({ sharp, lower, from = 0, keep = () => {}, hot = () =
     if (d > 0.002 && d < 0.05) raw[r++] = d; if (r < raw.length) return; r = 0; order.set(raw); order.sort(); const q = order[10], p = RATES.find(v => Math.abs(q - v) < v * 0.12); if (!p) return;
     if (p < period * 0.95) { slower = 0; rhythm(p, 1); fresh(i); } else if (p > period * 1.05 && skip === 1) { if (++slower >= 4) { slower = 0; rhythm(p, 1); fresh(i); } } else slower = 0;
   }
+  // Calm modes go by the clock, not by counting beats: even on every screen, whatever it was measured to be. A phone that gives 30 by itself gets no 20 out of that (every second beat would be 15): it stays at 30
+  const own30 = () => { let m = 1; for (const d of last) { if (!d) return false; m = Math.min(m, d); } return m > 1 / 40; }, fps = () => (mode === 4 && own30() ? 30 : FPS[mode]);
+  function clocked(ms) { if (ms - drawn < 1000 / fps() - Math.max(4, period * 400)) return false; drawn = ms; return true; }
   function turn(ms) {
-    turns = true; const d = prev ? (ms - prev) / 1000 : 0; prev = ms;
+    turns = true; const d = prev ? (ms - prev) / 1000 : 0; prev = ms; if (d) last[q++ % 12] = d;
     if (ask) { if (d && ask < 4) gap = Math.min(gap, d); if (--ask) return false; saves = gap > 1 / 40; clear(); prev = ms; if (saves) { rhythm(1 / 30, 1); fresh(0); prev = ms; } return true; }
-    if (d) watch(d); const s = each(); if (s === 1) return true;
+    if (d) watch(d); if (mode) return clocked(ms); const s = skip; if (s === 1) return true;
     count += d ? Math.max(1, Math.round(d / period)) : s; if (count < s) return false; count = 0; return true;
   }
   function frame(dt) {
-    if (!turns) watch(dt); if (mode === 1 || mode === 3) { slow = n = late = 0; return; } const goal = turns ? period * each() : Math.max(period, 1 / 60); // who cannot leave pictures out is content with 60
+    if (!turns) watch(dt); if (mode && mode !== 2) { slow = n = late = 0; return; } const goal = turns ? (mode ? 1 / FPS[mode] : period * skip) : Math.max(period, 1 / 60); // who cannot leave pictures out is content with 60
     age += Math.min(dt, 0.25); if (dt > Math.max(0.045, goal * 2.5) && hitch < 2) { hitch++; return; } // a hiccup or two in a window say nothing about how fast the phone draws
     slow += Math.min(dt, 0.05); n++; if (dt > goal * 1.4) late++;
     if (n < 20 || slow < 1.2) return;
@@ -125,6 +138,6 @@ export function createPace({ sharp, lower, from = 0, keep = () => {}, hot = () =
     stop = age + 15;
   }
   fresh(from);
-  const calm = v => { if (v === mode) return; const was = mode; mode = v; count = 99; slow = n = late = 0; if (v + was === 5) return; /* reading or not, both save */ if (v >= 2) { good = bad = uneven = 0; if (i < SAVE) go(SAVE); } else if (was >= 2) fresh(from); };
-  return { turn, frame, clear, reset, calm, get mode() { return mode; }, get step() { return i; }, get saves() { return !!saves; }, get rate() { return Math.round(1 / (period * each())); } };
+  const calm = v => { if (v === mode) return; const was = mode; mode = v; count = 99; drawn = -1e9; last.fill(0); /* the next beat is drawn at once, and the screen is heard anew: after heavy pictures every beat was late, and a screen of 60 looked like one of 30 */ slow = n = late = 0; if (v >= 2 && was >= 2) return; /* one way of saving or another: the sharpness stays */ if (v >= 2) { good = bad = uneven = 0; if (i < SAVE) go(SAVE); } else if (was >= 2) fresh(from); };
+  return { turn, frame, clear, reset, calm, get mode() { return mode; }, get step() { return i; }, get saves() { return !!saves; }, get rate() { return mode ? fps() : Math.round(1 / (period * skip)); } };
 }
