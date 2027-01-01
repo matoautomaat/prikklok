@@ -214,7 +214,7 @@ export function createCover(K, figure, { get = bytes } = {}) {
     mat.sk?.u.skTint.value.set(1.42, 1.08, .86); mat.sk?.u.skP.value.set(0, 0, .10, 0); // old wool: no shine at all, only its own folds
     const make = m => { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; o.matrixAutoUpdate = false; o.raycast = () => {}; o.userData.always = true; o.visible = false; return o; };
     mesh = make(mat); mesh.name = 'poor clothes'; mesh.receiveShadow = true;
-    if (look.outline && look.tier !== 'low') { const l = look.outline(mesh, .5); l.removeFromParent(); pen = make(dress(l.material.clone(), 'rags2', U, true)); pen.name = 'poor clothes line'; w.scene.add(pen); }
+    if (look.outline && look.tier !== 'low' && look.inked !== false) { const l = look.outline(mesh, .5); l.removeFromParent(); pen = make(dress(l.material.clone(), 'rags2', U, true)); pen.name = 'poor clothes line'; w.scene.add(pen); }
     w.scene.add(mesh); return true;
   }
   const ready = load().catch(e => { console.warn('rags', e); return false; });
