@@ -29,7 +29,7 @@ export function groupOf(level, area, land) {
 }
 // TOGETHER: who fights beside a friend has a part of the animal at his own level: a little above him at most. Far below him it
 // is as weak for him as when he is alone (combat/rt_gap.js): his part falls at once, and the other one keeps his own. It is worth what that part was (hunt.js).
-// Far above him a friend is no way round the wall (rt_gap.js: WALL): more than `under` + `up` levels above you, your part comes no lower than `under` below what it really is.
+// Far above him a friend does not make it small either: more than `under` + `up` levels above you, your part comes no lower than `under` below what it really is.
 export const PART = { up: 2, under: 12 };
 export const partOf = (level, wild) => Math.max(1, Math.min(wild, Math.max(level + PART.up, wild - PART.under)));
 const SHARE = [1, .7, .55, .45, .42];

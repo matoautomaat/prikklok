@@ -17,3 +17,4 @@ export const wingName = (look, of) => (WING_ID[look.wing] ? of(WING_ID[look.wing
 // a tap on one -> { look, ask, near }: what changes; again on the one you wear: back to your umbrella
 export function wingTap(id, look, state, ask) { if (!WING_ID[id]) return null; if (!wingsOf(state).includes(id)) { const open = ask !== 'w:' + id; return { ask: open ? 'w:' + id : '', near: open ? 'wings' : null }; } const on = look.wing === id; return { ask: '', look: { wing: on ? '' : id }, near: on ? 'umbrella' : 'wings' }; }
 export function tryOn(w, ask) { const c = w?.people?.list?.get?.('me'), id = ask?.startsWith?.('w:') ? ask.slice(2) : ''; if (!c || (c.trying || '') === id) return; c.trying = id; w.people.dress(c, c.look); }
+export function showWings(w, on) { const c = w?.people?.list?.get?.('me'); if (c) c.showing = !!on; } // on this page they lie on your back; outside only who flies shows them (wings.js)

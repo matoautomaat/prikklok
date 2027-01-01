@@ -3,7 +3,7 @@
 //   createFinds({ store, t, icon, faces, save? }) -> { html(), tap(e), count() }     tap: true = draw again
 import { TROPHIES } from './rules/wear.js';
 import { GIANT } from './rules/giants.js';
-import { CATS, TREASURES, PEOPLE_FOUND, PERSON, found, milestones, nextStone, wearName } from './rules/treasures.js';
+import { CATS, TREASURES, PEOPLE_FOUND, PERSON, mayBe, found, milestones, nextStone, wearName } from './rules/treasures.js';
 import { HINTS, CHEST, MEET, shapeOf, bustOf } from './finds_hints.js';
 import { TEMPLES, TRAINER } from './rules/temples.js';
 import { whoIs, whyNot, lit } from './temples.js';
@@ -16,7 +16,7 @@ export function areaOf(s, area) { const f = found(s), l = CATS.filter(c => c.are
 // what can be worn from all this, and where it is: the chests, the milestones, the people. Only what is there now
 export const trophyNote = (t, q) => t('find.trophy', { name: t.of?.(GIANT[q.trophy.giant].name) ?? GIANT[q.trophy.giant].name[0], p: Math.round(q.trophy.odds * 100), of: q.trophy.sure, n: q.wins });
 export function wearList(s) { const f = found(s); return [...milestones().map(m => ({ id: m.gives, cats: m.n })), ...TREASURES.map(c => ({ id: c.gives, chest: c.id, area: c.area })), ...PEOPLE_FOUND.filter(q => q.live && q.gives).map(q => ({ id: q.gives, who: q.id })), ...TROPHIES.map(q => ({ id: q.id, trophy: q, wins: s?.giants?.[q.giant]?.n | 0 }))].map(q => ({ ...q, got: f.owned.wear.includes(q.id) })); }
-export function peopleList(s) { const f = found(s); return PEOPLE_FOUND.filter(q => q.live).map(q => ({ id: q.id, got: f.owned.people.includes(q.id), secret: !!q.secret, told: !q.secret || Object.values(s?.giants || {}).some(g => g?.n > 0 || g?.bowed) })); }
+export function peopleList(s) { return PEOPLE_FOUND.filter(q => q.live).map(q => ({ id: q.id, got: mayBe(s, q.id), secret: !!q.secret, told: !q.secret || Object.values(s?.giants || {}).some(g => g?.n > 0 || g?.bowed) })); }
 export const countFinds = s => { const f = found(s); return { cats: CATS.filter(c => f.cats.includes(c.id)).length, of: CATS.length, chests: TREASURES.filter(c => f.treasures.includes(c.id)).length, chestsOf: TREASURES.length }; };
 
 // the six temples that stand in the world, how many of their three you have played with, and whether the lanterns burn

@@ -45,11 +45,9 @@ export function whip(ink, from, to, bolt, yaw, u, k, col, low, big = 1) {
   }
   return at(p, head);
 }
-// light on the ground: a very flat cone, bright in the middle
-export const pool = (ink, at, y, r, col, k) => ink.loop({ x: at.x, y, z: at.z }, .34, .05, -r, col, k);
 
 export function createWand(ink, camera, floor = (x, z, y) => y) {
-  const marks = [], X = V(), Y = V(), c = V(), d = V(), end = V(), feet = V(); let seed = 0;
+  const marks = [], X = V(), Y = V(), c = V(), d = V(), end = V(); let seed = 0;
   function star(at, r, col, k, turn) { for (let i = 0; i < 3; i++) { const h = turn + i * PI / 3, s = sin(h), o = cos(h); c.copy(at).addScaledVector(X, s * r).addScaledVector(Y, o * r); d.copy(at).addScaledVector(X, -s * r).addScaledVector(Y, -o * r); ink.stroke(at, c, r * .24, col, k, .02); ink.stroke(at, d, r * .24, col, k, .02); } }
   function ragged(at, r, w, col, k, s, n) { for (let i = 0; i < n; i++) { if (noise(s + (i >> 1) * 3) < .3) continue; const h = i / n * TAU, m = (i + 1.05) / n * TAU, R = r * (.92 + .16 * noise(s + i)), Q = r * (.92 + .16 * noise(s + (i + 1) % n)); c.copy(at).addScaledVector(X, sin(h) * R).addScaledVector(Y, cos(h) * R); d.copy(at).addScaledVector(X, sin(m) * Q).addScaledVector(Y, cos(m) * Q); ink.stroke(c, d, w * (.4 + .9 * noise(s + i * 7)), col, k, .5); } }
   const wide = (at, e) => clamp((camera.position.distanceTo(at) - 4) / 7) * .7 + 1 + (e?.boss ? .35 : 0);
@@ -62,7 +60,7 @@ export function createWand(ink, camera, floor = (x, z, y) => y) {
       const A = F.hero.action, col = hueOf(stats); if (A?.kind !== 'swing' || !A.bolt) return;
       const great = A.bolt === 4, out = A.contact - FLY, t = A.t; tip.set(0, m.userData.far /* LONG */ || m.userData.length, 0).applyMatrix4(m.matrixWorld);
       const glow = t < out ? (great ? smooth(t / out) : smooth((t - out + .1) / .1)) : 1 - (t - out) / .12;
-      if (glow > 0) { star(tip, (great ? .42 : .2) * glow * (1 + .15 * sin(t * 90)), col, .85 * min(1, glow), t * 9); star(tip, (great ? .2 : .1) * glow, 0xfffdf0, 1, -t * 7); pool(ink, F.player, F.player.y, great ? 1.7 : 1.1, col, .32 * min(1, glow)); }
+      if (glow > 0) { star(tip, (great ? .42 : .2) * glow * (1 + .15 * sin(t * 90)), col, .85 * min(1, glow), t * 9); star(tip, (great ? .2 : .1) * glow, 0xfffdf0, 1, -t * 7); }
       const u = (t - out) / FLY; if (u <= 0 || t > A.contact + FADE) return;
       const reach = WAND.reach + (F.hero.edge?.longer || 0) /* LONG */, near = to && Math.hypot(F.target.x - F.player.x, F.target.z - F.player.z) <= reach; // too far away: the light goes out before it gets there
       if (near) front(end.copy(to), F.target); else end.set(F.player.x + sin(A.yaw) * reach * .8, F.player.y + 1.1, F.player.z + cos(A.yaw) * reach * .8);
@@ -74,7 +72,7 @@ export function createWand(ink, camera, floor = (x, z, y) => y) {
       X.setFromMatrixColumn(camera.matrixWorld, 0); Y.setFromMatrixColumn(camera.matrixWorld, 1);
       for (let i = marks.length - 1; i >= 0; i--) {
         const o = marks[i], life = o.great ? .5 : .3, u = o.t / life; if (u >= 1 || !(dt >= 0)) { marks.splice(i, 1); continue; } o.t += dt; const k = 1 - u;
-        pool(ink, feet.set(o.x, o.y, o.z), o.y, (o.great ? 2 : 1.2) * o.big, o.col, (o.great ? .36 : .3) * k); star(o.at, (o.great ? 1.05 : .56) * o.big * (.6 + .4 * u) * (1 - u * u), 0xfffdf0, k, o.s);
+        /* W31: no pool of light on the ground */ star(o.at, (o.great ? 1.05 : .56) * o.big * (.6 + .4 * u) * (1 - u * u), 0xfffdf0, k, o.s);
         const fly = 1 - (1 - u) ** 2, rays = o.great ? low ? 9 : 14 : low ? 5 : 8, far = (o.great ? 1.9 : .85) * o.big; // sparks straight out of it
         for (let j = 0; j < rays; j++) { const h = (j + .7 * noise(o.s + j)) / rays * TAU, R = far * fly * (.6 + .4 * noise(o.s + j * 5)), l = R * .62; c.copy(o.at).addScaledVector(X, sin(h) * l).addScaledVector(Y, cos(h) * l); d.copy(o.at).addScaledVector(X, sin(h) * R).addScaledVector(Y, cos(h) * R); ink.stroke(c, d, (o.great ? .11 : .065) * o.big * k, j % 3 ? o.col : 0xfffdf0, k, .1); }
         if (!o.great) { ragged(o.at, (.2 + .5 * smooth(u * 1.4)) * o.big, .07 * o.big, o.col, k, o.s, low ? 7 : 10); continue; }

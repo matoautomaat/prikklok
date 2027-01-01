@@ -38,7 +38,7 @@ test('a version that does not know the word leaves it alone, and the other way r
 
 test('every ready phrase is there in both languages, short enough, and its word gets over the line', () => {
   const nl = texts('nl'), zh = texts('zh'); assert.equal(new Set(QUICK).size, QUICK.length); for (const q of QUICK) { const k = 'chat.q.' + q; assert.ok(nl.has(k), k); assert.deepEqual(wordOf({ q }), { q }); assert.notEqual(nl(k), zh(k)); assert.match(zh(k), /\p{Script=Han}/u); assert.doesNotMatch(nl(k), /\p{Script=Han}/u); for (const t of [nl, zh]) assert.equal(cleanText(t(k)), t(k)); }
-  for (const f of FACES) assert.equal(cleanText(f), f); for (const t of [nl, zh]) for (const k of ['chat', 'chat.say', 'chat.send', 'chat.me', 'chat.slow', 'chat.nobody', 'chat.mute', 'chat.unmute', 'chat.muted', 'chat.still', 'chat.key']) assert.ok(t(k)); assert.match(nl('together.what'), /chat.*Nothing is saved/); assert.match(zh('together.what'), /聊天.*不会保存/);
+  for (const f of FACES) assert.equal(cleanText(f), f); for (const t of [nl, zh]) for (const k of ['chat', 'chat.say', 'chat.send', 'chat.me', 'chat.slow', 'chat.nobody', 'chat.mute', 'chat.unmute', 'chat.muted', 'chat.still', 'chat.key']) assert.ok(t(k)); assert.match(nl('together.what'), /chat.*Chat and where you walk are not saved\. .*last played/); assert.match(zh('together.what'), /聊天.*聊天和位置不会保存.*上次玩/);
   for (const s of ['👍', 'Hello!', 'x'.repeat(100), '饺'.repeat(100)]) assert.ok(reads(s) >= 5 && reads(s) <= 8);
 });
 

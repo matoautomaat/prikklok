@@ -102,7 +102,7 @@ test('an ultimate: all three from the start, nothing to buy there, and a step bo
 });
 test('a basic spell, three rows: stronger, faster charging and an added element, each for a point and back again', async () => {
   const { P, h, sent, shown } = make({ level: 12 }), free = freeOf(h); P.open({ skill: 38 }); assert.match(P.html(), /data-do="raise"/); P.tap({ do: 'raise' });
-  const s = P.html(); assert.equal((s.match(/class="sk-up"/g) || []).length, 3); assert.doesNotMatch(s, /at once/); assert.match(s, /Faster charging/); assert.match(s, /ready after 26 hits/); assert.match(s, /22\.1/); assert.doesNotMatch(s, /undefined|NaN/);
+  const s = P.html(); assert.equal((s.match(/class="sk-up"/g) || []).length, 3); assert.doesNotMatch(s, /at once/); assert.match(s, /Faster charging/); assert.match(s, /ready after 26 hits/); assert.match(s, /\b23\b/); assert.doesNotMatch(s, /22\.1/); assert.doesNotMatch(s, /undefined|NaN/);
   for (let n = 1; n < 5; n++) { P.tap({ up: '38f' }); await soon(); assert.deepEqual(sent.at(-1), { tree: { '38f': n } }); } assert.match(P.html(), /ready after 13 hits/); assert.doesNotMatch(P.html(), /data-up="38f"/, 'four at the most'); for (let n = 0; n < 4; n++) { P.tap({ down: '38f' }); await soon(); } assert.deepEqual(h.tree, {});
   P.tap({ up: '38f' }); await soon(); P.tap({ up: '38' }); await soon(); P.tap({ el: '2' }); await soon(); assert.deepEqual(h.tree, { 38: 2, '38f': 1, '38e': 2 }); assert.equal(freeOf(h), free - 3); assert.match(P.html(), /jumps to a second/);
   assert.doesNotMatch(P.html(), /data-el="1"/, 'fire has fire already'); assert.deepEqual(statsOf(h).up[38], { need: .85, added: 'lightning' }); assert.equal(shown.at(-1)[1].stats.up[38]?.added, 'lightning');
