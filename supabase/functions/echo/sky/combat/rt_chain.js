@@ -25,8 +25,8 @@ export const CHAINS = {
 };
 // A little less than RATE, or more. The book: its spells come between more easily than they did, with a full rate a fight was over in 8.2 seconds, it was 8.7 (realtime-kinds.test.mjs). The two heavy ones: they
 // strike at full speed with two taps a second already, where a light weapon waits for your thumb. The two quickest: in a real fight their row is broken off most.
-const LESS = new Map([[CHAINS.book, .95], [CHAINS.greatsword, .975], [CHAINS.hammer, .98], [CHAINS.dual, 1.035], [CHAINS.gauntlets, 1.02]]);
-const EASY = new Map([[CHAINS.greatsword, .5], [CHAINS.hammer, .5]]), HELD = { greatsword: .94, hammer: .97, dual: 1.035, gauntlets: 1.02 }; // EASY: for the same reason a calm tap is worth half as much more there · HELD: and holding stays as far under it as with the others
+const LESS = new Map([[CHAINS.book, .95], [CHAINS.greatsword, .975], [CHAINS.hammer, .98], [CHAINS.dual, 1.03], [CHAINS.gauntlets, 1.01]]);
+const EASY = new Map([[CHAINS.greatsword, .5], [CHAINS.hammer, .5]]), HELD = { greatsword: .94, hammer: .97, dual: 1.03, gauntlets: 1.01 }; // EASY: for the same reason a calm tap is worth half as much more there · HELD: and holding stays as far under it as with the others
 for (const l of [PLAIN, ...Object.values(CHAINS)]) {
   const whole = l.reduce((t, b) => t + (b?.time || 0), 0), rate = RATE * (LESS.get(l) || 1);
   for (const b of l) if (b) { b.power = rate * whole * b.share; b.whole = whole; }

@@ -15,7 +15,7 @@ POSE[67] = (row, a, t) => {
 };
 export default { ids: [67], make(kit) {
   const V = kit.V, a = V(), b = V(); let on = null, M = null; // on: { n, reach, x, y, z, yaw, hit: [{ id, d, done }], burst }
-  function build() { const L = kit.look?.U, low = kit.low; M = { shell: dome(low), heart: dome(true), dust: wall(low, L), air: ribbons(low ? 12 : 20), leaf: drift('leaf', low ? 38 : 76, L), drop: drift('drop', low ? 14 : 30, L), stone: drift('stone', low ? 16 : 32, L), chip: drift('chip', low ? 16 : 26, L) }; for (const o of Object.values(M)) kit.scene.add(o.mesh); }
+  function build() { const L = kit.look?.U, low = kit.low; M = { shell: dome(low), heart: dome(true, true), dust: wall(low, L), air: ribbons(low ? 12 : 20), leaf: drift('leaf', low ? 38 : 76, L), drop: drift('drop', low ? 14 : 30, L), stone: drift('stone', low ? 16 : 32, L), chip: drift('chip', low ? 16 : 26, L) }; for (const o of Object.values(M)) kit.scene.add(o.mesh); }
   const hide = () => { if (M) for (const o of Object.values(M)) o.mesh.visible = false; };
   function begin(q, reach) {
     on = { n: W.wind, reach, x: q.x, y: kit.ground(q.x, q.z, q.y), z: q.z, yaw: q.yaw || 0, hit: [], burst: false }; if (!M) build(); const floor = (x, z) => kit.ground(on.x + x, on.z + z, on.y) - on.y;
