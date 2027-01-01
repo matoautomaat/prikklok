@@ -90,7 +90,7 @@ test('what stays with you is worth three as well: the courier and the mirrors ov
 });
 test('one press never ends more than one act of a giant, however strong you are; in his last act it may end him', () => {
   for (const id of GREAT.filter(id => !STAYS.includes(id))) {
-    const F = fight(id, [giant()], { attack: 1e4 }); press(F, id); F.step({}); const e = F.enemies[0]; assert.equal(F.result, null, id + ' first act'); assert.ok(e.hp >= Math.floor(e.max * partsOf(e)[0]), `${id}: ${e.hp} of ${e.max}`);
+    const F = fight(id, [giant()], { attack: 1e4 }); press(F, id); F.step({}); const e = F.enemies[0]; assert.equal(F.result, null, id + ' first act'); assert.ok(e.hp > e.max * partsOf(e)[1] /* over its border, never over the next: rt_border.js (1-1-2027) */, `${id}: ${e.hp} of ${e.max}`);
   }
 });
 test('of a pack near your level it still takes no more than half of each, the bound for one great spell; no blow takes more of a lone one than before', () => {
