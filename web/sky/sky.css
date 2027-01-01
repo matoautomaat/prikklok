@@ -124,6 +124,8 @@
 .sky-hint[data-at=look] .sky-swipe { box-shadow: none; background: none; } .sky-hint[data-at=look] .sky-swipe .sky-i { animation-name: sky-side; }
 .sky-hint:not(.is-on) .sky-i, .rt-film .sky-hint .sky-i, .is-quiet .sky-hint .sky-i, .sky:has(.rt-hint.on) .sky-hint .sky-i { animation-play-state: paused !important; } /* nobody sees it: it stays in the page after the hint has gone, and what moves keeps the glass at sixty */
 @keyframes sky-up { 0%, 15% { transform: translateY(16px); } 60%, 80% { transform: translateY(-14px); } 100% { transform: translateY(16px); opacity: .6; } }
+.sky.is-touch.is-saving .sky-swipe .sky-i { animation-name: sky-up-calm; } /* saving the battery: the same in about ten steps a second */
+@keyframes sky-up-calm { 0% { transform: translateY(16px); } 15% { transform: translateY(16px); animation-timing-function: steps(8); } 60% { transform: translateY(-14px); } 80% { transform: translateY(-14px); animation-timing-function: steps(4); } 100% { transform: translateY(16px); opacity: .6; } }
 @keyframes sky-side { 0%, 100% { transform: translateX(-20px); } 50% { transform: translateX(20px); } }
 .sky-hint[data-at=keys] { left: 0; right: 0; bottom: calc(var(--b) + 14px); display: flex !important; justify-content: center; }
 .sky:not(.is-chat):has(.sky-hint[data-at=keys].is-on) .sky-say { bottom: calc(var(--b) + 66px); } /* both at once: the message above the keys, not through them */
