@@ -161,7 +161,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
         }
         spark(e, e.combo ? .136 : .213).strike = e.skill === 1 && !e.combo && prev.hero.action?.skill === 1 ? min(5, prev.hero.action.pulses || 1) : 1;
         break;
-      case 'impact':
+      case 'impact': if (e.shape?.duel) break; // DUEL: its blade and the water show it
         ink.burst(to(a, e, .09), col, 12); if (signs !== 'strong' && e.from?.max) ground.land(e); // MARKS
         spark(e, .22);
         break;
@@ -212,7 +212,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
         if (e.shape) {
           const s = e.shape;
           if (!s.duel && (signs === 'strong' || !e.from?.max)) marks.paint(s, age, 3, col, u); // MARKS
-          if (giants.is(e.from)) break; // GIANT
+          if (s.duel || giants.is(e.from)) break; // GIANT, DUEL
           if (s.kind === 'lane') {
             to(start, s, .57); end.set(start.x + sin(s.yaw) * s.range, start.y, start.z + cos(s.yaw) * s.range);
             if (s.move === 'beam' && e.element === 'physical') { // MOOGUARD: a blade that came down: the ground is open along its line

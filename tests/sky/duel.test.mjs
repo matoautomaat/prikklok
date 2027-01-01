@@ -36,3 +36,8 @@ test('every blow has its poses, every line its two languages, and every sound it
   for (const id of MOVE) assert.equal(BLOWS[id]?.length, MOVES[id].blows.length, id); for (const [k, v] of [...Object.entries(WORDS), ['title', TITLE]]) { const l = JSON.stringify(v); assert.match(l, /[a-z]{3}/i, k); assert.match(l, /[\u4e00-\u9fff]/, k); }
   const view = fs.readFileSync(new URL('../../web/sky/combat/duel/view.js', import.meta.url), 'utf8'); for (const [, k] of view.matchAll(/say\('([a-z0-9]+)'/g)) assert.ok(k in AT, 'no sound ' + k);
 });
+test('how hard it is: a good player nearly always wins, an ordinary one more often than not, a careless one seldom (the aim: 90 to 100, 60 to 75, about 10 %)', () => {
+  const many = (who, n = 32) => Array.from({ length: n }, (_, i) => R.fight(ID, who, { seed: i + 1, live: true })), share = l => l.filter(q => q.result === 'win').length / l.length, good = many('good'), normal = many('normal'), careless = many('careless'), say = [good, normal, careless].map(share).join(' ');
+  assert.ok(share(good) >= .85, say); assert.ok(share(normal) >= .5 && share(normal) <= .9, say); assert.ok(share(careless) <= .25, say); assert.ok(careless.every(q => q.phase[1] > 0) || careless.filter(q => !q.phase[1]).length < 3, 'the first act teaches');
+  const t = normal.filter(q => q.result === 'win').map(q => q.seconds).sort((a, b) => a - b); assert.ok(t[t.length >> 1] > 85 && t[t.length >> 1] < 140, String(t[t.length >> 1]));
+});

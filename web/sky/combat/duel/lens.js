@@ -6,7 +6,7 @@ import { COLUMNS, COURT, onRing } from '../../places/skerry_court.js';
 import { CAM, ending } from './table.js';
 const { sin, cos, atan2, hypot, min, max, abs, exp, sqrt } = Math, soft = x => { x = min(1, max(0, x)); return x * x * (3 - 2 * x); }, KEYS = ['dist', 'side', 'up', 'pitch', 'fov', 'turn', 'look', 'on'];
 export function createDuelLens({ C, cam, camera, view }) {
-  const S = { x: spring(0), y: spring(0), z: spring(0), yaw: spring(0), kx: spring(0), kz: spring(0) }, g = Object.fromEntries(KEYS.map(k => [k, spring(0)])), user = { yaw: 0, pitch: 0, t: 0 }, hits = []; let on = false, swing = 0, big = 0, dead = -1, t = 0, lock = 0, free = 9, fast = 0, of = null; const sum = {}, O = { x: 0, z: 0 };
+  const S = { x: spring(0), y: spring(0), z: spring(0), yaw: spring(0), kx: spring(0), kz: spring(0) }, g = Object.fromEntries(KEYS.map(k => [k, spring(0)])), user = { yaw: 0, pitch: 0, t: 0 }, hits = []; let on = false, swing = 0, big = 0, dead = -1, t = 0, lock = 0, free = 9, fast = 0, pass = 0, of = null; const sum = {}, O = { x: 0, z: 0 };
   const pulse = (o, k = 1) => hits.push({ o, t: 0, k });
   function begin(F, me) {
     const n = cam.now; on = true; of = F; t = 0; dead = -1; big = swing = 0; user.yaw = user.pitch = user.t = 0; hits.length = 0; const set = (s, v) => { s.x = v; s.v = 0; };
@@ -33,16 +33,16 @@ export function createDuelLens({ C, cam, camera, view }) {
       add(CAM.near, soft((CAM.near.from - d) / (CAM.near.from - CAM.near.at))); add(CAM.far, soft((d - CAM.far.from) / (CAM.far.at - CAM.far.from)));
       const q = e.cue, wants = q && !over ? soft((q.duration - CAM.big.from) / (CAM.big.to - CAM.big.from)) * soft(q.t / q.duration * 2.2) * (q.t > q.duration ? max(0, 1 - (q.t - q.duration) * 4) : 1) : 0; big += (wants - big) * (1 - exp(-dt * 7)); add(CAM.big, big);
       if (D?.state === 'kneel') add(CAM.kneel, soft(D.t / .5) * soft((2.9 - D.t) / .5)); if (D?.state === 'turn') add(CAM.turnact, soft(D.t / .5) * soft((2.6 - D.t) / .6));
-      for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i], u = (h.t += dt) / h.o.time; if (u >= 1) { hits.splice(i, 1); continue; } add(h.o, h.k * soft(u / .22) * (1 - soft((u - .3) / .7))); }
+      if (!over) add(CAM.pass.add, pass); for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i], u = (h.t += dt) / h.o.time; if (u >= 1) { hits.splice(i, 1); continue; } add(h.o, h.k * soft(u / .22) * (1 - soft((u - .3) / .7))); }
       if (dead >= 0) for (const s of CAM.death) { const k = soft((dead - s.at) / s.time); if (k > 0) for (const q of KEYS) sum[q] += ((upright ? q === 'side' ? s.side * .2 : q === 'fov' ? s.fov + 12 : q === 'dist' ? s.dist * 1.15 : s[q] : s[q]) - sum[q]) * k; }
       const zoom = max(.8, min(1.3, cam.zoom || 1)); sum.dist *= zoom; if (L.zoom) cam.zoom = max(.42, min(2, cam.zoom * exp(L.zoom * .13)));
       // ---- your own hand on it
       if (L.lookX || L.lookY) { user.yaw = turn(user.yaw - L.lookX * .0046); user.pitch = max(-.32, min(.75, user.pitch + L.lookY * .0036)); user.t = CAM.hold; } else if ((user.t -= dt) < 0) { const k = exp(-dt * CAM.back); user.yaw *= k; user.pitch *= k; }
       swing *= exp(-dt / CAM.dodge.time * 2.2);
       // ---- towards the other, never faster than an eye can follow, and it does not spin when it stands on top of you
-      if (d > .9) { const to = turn(atan2(dx, dz) - lock), k = soft((d - .9) / 1.2); lock = turn(lock + max(-CAM.speed.most * dt, min(CAM.speed.most * dt, to * (1 - exp(-dt * 11 * k))))); }
-      const w = CAM.speed, yaw = lock + user.yaw + swing + (dead < 0 && user.t <= 0 ? CAM.orbit.wide * sin(t * CAM.orbit.rate) : 0) , y0 = S.yaw.x; follow1(S.yaw, y0 + turn(yaw - y0), w.turn * (user.t > 0 ? 3 : 1.6), dt);
-      for (const k of KEYS) follow1(g[k], sum[k], k === 'fov' ? w.fov : w.give, dt); cam.yaw = turn(S.yaw.x); cam.pitch += (.25 - cam.pitch) * (1 - exp(-3 * dt));
+      if (d > .9) { const to = turn(atan2(dx, dz) - lock), k = soft((d - .9) / 1.2); pass += (soft((abs(to) - CAM.pass.from) / CAM.pass.over) - pass) * (1 - exp(-dt * 14)); const most = CAM.speed.most * (1 + CAM.pass.turn * pass); lock = turn(lock + max(-most * dt, min(most * dt, to * (1 - exp(-dt * 11 * k))))); }
+      const w = CAM.speed, yaw = lock + user.yaw + swing + (dead < 0 && user.t <= 0 ? CAM.orbit.wide * sin(t * CAM.orbit.rate) : 0) , y0 = S.yaw.x; follow1(S.yaw, y0 + turn(yaw - y0), w.turn * (user.t > 0 ? 3 : 1.6 + pass), dt);
+      for (const k of KEYS) follow1(g[k], sum[k], k === 'fov' ? w.fov : w.give * (1 + 1.6 * pass), dt); cam.yaw = turn(S.yaw.x); cam.pitch += (.25 - cam.pitch) * (1 - exp(-3 * dt));
       fast += ((F.hero?.dodge > 0 || F.hero?.slipped > 0 ? 1 : 0) - fast) * (1 - exp(-dt * 9)); const quick = w.place * (1 + 1.3 * fast), lag = 2 / w.place * .7; O.x = me.x + dx * g.on.x; O.z = me.z + dz * g.on.x; follow1(S.x, O.x + (dead < 0 ? (me.vx || 0) * lag : 0), quick, dt); follow1(S.z, O.z + (dead < 0 ? (me.vz || 0) * lag : 0), quick, dt); follow1(S.y, me.y, me.ground ? 7 : 4, dt); follow1(S.kx, 0, 16, dt); follow1(S.kz, 0, 16, dt);
       // ---- where it stands: inside the ring of columns, above the floor, and nothing between it and you
       if (upright) { const u = Math.exp(-dt * 9), c = cos(S.yaw.x), s = sin(S.yaw.x), off = -(O.x - S.x.x) * c + (O.z - S.z.x) * s, most = .75, more = max(0, abs(off) - most) * (off > 0 ? 1 : -1) * (1 - u); S.x.x -= more * c; S.z.x += more * s; } // you stay in a narrow picture

@@ -15,6 +15,7 @@ export const CAM = {
   orbit: { wide: .34, rate: .46 },                                // it is never still: radians it swings round the two of you, and how quickly
   kneel: { dist: -.35, side: .1, up: -.18, fov: -4, look: -.05 }, turnact: { dist: 1.1, up: .35, fov: 4, look: .1 },
   kick: { light: .035, heavy: .11, answer: .17, hurt: .14, step: .012 }, // metres the lens is pushed along with a blow
+  pass: { from: .6, over: .5, turn: 1.8, add: { dist: 1.3, up: .3, pitch: .42 } }, // it went past you: from so many radians beside the line it turns quicker, and looks over you from a little higher
   speed: { place: 8.5, turn: 5.4, give: 7, fov: 6.5, most: 3.6 }, // how quickly each of them follows (1/s, never past its goal); most: radians a second it turns at the most
   hold: 1.15, back: 1.6,                                         // seconds after you turned it yourself, before it softly finds the boss again
   room: .95, least: 1.25, low: .42,                              // metres from the columns; the closest it comes to you; above the floor
