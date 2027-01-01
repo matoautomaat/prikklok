@@ -9,13 +9,20 @@ export function memoryDb({ data = null, onChange = null, people = {}, demo = fal
   const S = { players: {}, creatures: {}, duels: {}, fights: {}, next: 1, ...copy(data) }, busy = new Map();
   const names = { ...people }, friends = demo ? DEMO : [];
   const teamOf = id => { const p = S.players[id]; return p ? p.team.fight.map(c => S.creatures[c]).filter(c => c && c.staff === id) : []; };
-  async function tx(staff, fn) { // one at a time per person; when it fails nothing has happened
-    const wait = busy.get(staff) ?? Promise.resolve();
-    let go; busy.set(staff, new Promise(r => { go = r; }));
-    await wait;
+  const crewOf = id => S.players[id]?.crew?.id, lock = async id => { const wait = busy.get(id) ?? Promise.resolve(); let go; busy.set(id, new Promise(r => { go = r; })); await wait; return go; };
+  const members = (staff, who) => { const ask = who && Object.keys(S.players).find(id => S.players[id].mark === who), crews = [crewOf(staff), ask && crewOf(ask)].filter(Boolean); return Object.keys(S.players).filter(id => id === ask || crews.includes(crewOf(id))); }; // THE PARTY: as in db.js
+  const FOR = p => /ashyoke|uninvited|"t_/.test(JSON.stringify([p?.hunt, p?.hunts, p?.near]));
+  async function tx(staff, fn, near = null) { // one at a time per person; when it fails nothing has happened
+    let ids = [staff], opens = []; const wide = near && (near.who || crewOf(staff)) && !(near.fights && !FOR(S.players[staff]));
+    for (;;) { if (wide) ids = [...new Set([staff, ...members(staff, near.who)])].sort(); opens = []; for (const id of ids) opens.push(await lock(id)); if (!wide || members(staff, near.who).every(id => ids.includes(id))) break; for (const f of opens) f(); }
     try {
-      const w = { player: undefined, put: new Map(), gone: new Set(), duels: new Map(), fights: new Map() };
+      const mates = new Map(), w = { player: undefined, put: new Map(), gone: new Set(), duels: new Map(), fights: new Map() };
       const out = await fn({
+        // THE PARTY (crew.js)
+        was: S.players[staff]?.pace?.at ?? null, near: !near || near.fights && !wide ? null : ids.filter(id => id !== staff).map(id => ({ ref: id, name: names[id] ?? id, seen: S.players[id].pace?.at ?? 0, p: copy(S.players[id]) })),
+        saveMate: async (id, p) => { mates.set(id, copy(p)); },
+        crew: async id => Object.keys(S.players).filter(k => k !== staff && (mates.get(k) ?? S.players[k]).crew?.id === id).map(k => { const p = mates.get(k) ?? S.players[k]; return { mark: p.mark, name: names[k] ?? k, seen: S.players[k].pace?.at ?? 0, land: p.crew.land, tales: copy(p.tales) }; }),
+        asks: async (mark, now) => Object.keys(S.players).filter(k => k !== staff).flatMap(k => ((mates.get(k) ?? S.players[k]).asks ?? []).filter(q => q.to === mark && q.until > now && !q.no).map(q => ({ mark: S.players[k].mark, name: names[k] ?? k, until: q.until, off: !!q.off, id: crewOf(k) ?? null }))),
         board: async id => copy(boards ? boards.get(id) : S.boards?.[id]) ?? null, saveBoard: async T => { if (boards) boards.put(copy(T)); else (S.boards ??= {})[T.id] = copy(T); }, // BOARD GAMES
         player: async () => copy(S.players[staff]) ?? null,
         savePlayer: async p => { w.player = copy(p); },
@@ -39,6 +46,7 @@ export function memoryDb({ data = null, onChange = null, people = {}, demo = fal
         visits: async (me, since) => Object.values(S.duels).filter(d => d.vs === 'r:' + me && d.won !== null && d.done > since).length,
       });
       if (w.player) S.players[staff] = w.player;
+      for (const [id, p] of mates) S.players[id] = p;
       for (const [id, c] of w.put) S.creatures[id] = c;
       for (const id of w.gone) delete S.creatures[id];
       for (const [id, d] of w.duels) S.duels[id] = d;
@@ -46,7 +54,7 @@ export function memoryDb({ data = null, onChange = null, people = {}, demo = fal
       for (const l of [S.duels, S.fights]) for (const d of Object.values(l).filter(d => d.staff === staff).sort((a, b) => b.at - a.at).slice(30)) delete l[d.id];
       if (onChange) onChange(db);
       return out;
-    } finally { go(); if (busy.get(staff) === undefined) busy.delete(staff); }
+    } finally { for (const f of opens) f(); }
   }
   const db = { tx, dump: () => copy(S), S };
   return db;

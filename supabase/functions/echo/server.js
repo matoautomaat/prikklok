@@ -2,7 +2,7 @@
 // index.ts puts this behind a web address; tests/echo/server.test.mjs runs it on a Postgres of its own.
 import { createCore, ALL_REFUSALS } from './rules/core.js';
 import { makeDb } from './db.js';
-import './rules/tale_foes.js'; import './rules/tales.js'; import './rules/snow.js'; import './rules/orders.js'; import './rules/skyrace.js'; import './rules/boards.js'; import './rules/fishing.js'; // core.js asks for it when it is needed; named here so that it always goes along
+import './rules/tale_foes.js'; import './rules/tales.js'; import './rules/snow.js'; import './rules/orders.js'; import './rules/skyrace.js'; import './rules/boards.js'; import './rules/fishing.js'; import './rules/crew.js'; // core.js asks for it when it is needed; named here so that it always goes along
 
 export const MAX_BODY = 24000; // entire request, including the token and any combat recording
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
@@ -46,7 +46,8 @@ export function makeEcho({ sql, roll = dice, secret = '', realtime = verifiedHun
     if (action === 'together') return togetherToday({ secret, name: me.name, now: Math.floor(me.now), staff: me.id });
     if (action === 'trouble') { console.log('echo trouble', troubleOf(args)); return {}; }
     if (action === 'speed') { console.log('echo speed', speedOf(args)); return {}; }
-    return core.run({ staff: me.id, tester: await isTester(me.id), shown: await isShown(me.id), action, args: args ?? {}, now: Math.floor(me.now), roll });
+    const mark = secret ? (await togetherToday({ secret, name: '', now: 0, staff: me.id })).who : null; // THE PARTY: the same made-up mark as in the room
+    return core.run({ staff: me.id, mark, tester: await isTester(me.id), shown: await isShown(me.id), action, args: args ?? {}, now: Math.floor(me.now), roll });
   };
 }
 
