@@ -537,9 +537,9 @@ export const KEYS = Object.keys(S);
 // then that line stays empty, never the bare name of a text on the glass.
 export function texts(lang) {
   const i = Math.max(0, LANGS.indexOf(String(lang || '').slice(0, 2)));
-  const lost = new Set(), t = (k, o) => { if (!S[k]) { if (!lost.has(k)) { lost.add(k); console.warn('sky: no text ' + k); } return ''; } let s = S[k][i]; if (o) for (const q in o) s = s.replace('{' + q + '}', o[q]); return s; };
-  t.add = o => { for (const k in o || {}) S[k] = o[k]; }; // the words of a land (C.texts), as [English, Chinese]
-  t.has = k => !!S[k]; t.lang = LANGS[i];
+  const own = {} /* the words of the land you are in: they go before the shared ones and stay behind in that land */, lost = new Set(), t = (k, o) => { const w = own[k] || S[k]; if (!w) { if (!lost.has(k)) { lost.add(k); console.warn('sky: no text ' + k); } return ''; } let s = w[i]; if (o) for (const q in o) s = s.replace('{' + q + '}', o[q]); return s; };
+  t.add = o => { for (const k in o || {}) { own[k] = o[k]; S[k] ||= o[k]; } }; // the words of a land (C.texts), as [English, Chinese]
+  t.has = k => !!(own[k] || S[k]); t.lang = LANGS[i];
   t.of = p => (Array.isArray(p) ? p[i] ?? p[0] : p ?? ''); // an [English, Chinese] pair out of the rules or the world
   return t;
 }
