@@ -76,3 +76,9 @@ test('an animal you can tame has its own head on the small map; the nearest show
   const state = { temples: {}, creatures: [], homes: {} }, { m, me, go, ready } = game({ store: { state } }); me.x = 18; me.z = -10; ready(); go(40); const on = () => [...m.pins].filter(([k, q]) => k[0] === 'a' && q.on).map(([k]) => k.slice(1)), rim = () => [...m.pins].filter(([k, q]) => k[0] === 'a' && q.rim).map(([k]) => k.slice(1));
   assert.ok(on().includes('dakko')); assert.deepEqual(rim(), ['dakko']); assert.ok(on().length <= 5, 'calm: ' + on()); state.homes.dakko = { n: 1 }; go(40); assert.ok(!m.pins.has('adakko'), 'yours is gone'); assert.equal(rim().length, 1); me.x = 900; go(40); assert.deepEqual(on(), [], 'too far: nobody'); m.dispose();
 });
+
+test('a phone that saves: land and marks move together, at most ten times a second, and the arrow with every picture', () => {
+  for (const saver of [true, false]) { const g = game(); g.ready(); g.save.set({ saver }); g.root.cls.add('is-touch'); g.go(30); let land = 0, turns = 0, apart = 0, was = '', arrow = ''; const way = g.m.el.kids.at(-2).lastChild, boat = g.m.pins.get('boat');
+    for (let i = 0; i < 120; i++) { g.me.x += .15; g.me.yaw += .03; const at = boat.i.style.translate; g.go(1); const moved = g.m.land.style.transform !== was; if (moved) { land++; was = g.m.land.style.transform; } if (!moved && boat.i.style.translate !== at) apart++; if (way.style.transform !== arrow) { turns++; arrow = way.style.transform; } }
+    if (saver) { assert.ok(land >= 18 && land <= 21, `${land} moves in two seconds`); assert.equal(apart, 0, 'never one without the other'); } else assert.ok(land > 50, 'without the saver as before: ' + land); assert.ok(turns >= 118, 'the arrow: ' + turns); }
+});

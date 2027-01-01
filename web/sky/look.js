@@ -734,6 +734,11 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0,
     U.sunny.value *= d; U.moon.value *= d; U.stars.value *= d; U.rays.value *= d; scene.fog.color.lerp(NIGHT, k); sun.intensity *= d; hemi.intensity *= 1 - 0.8 * k;
     if (veil.hot > 0.004) { const h = veil.hot; for (const [u, a] of [[U.skyTop, 0.16], [U.skyMid, 0.34], [U.cloudLit, 0.8], [U.cloudMid, 0.55], [U.cloudEdge, 0.7], [U.seaLit, 0.5], [U.up, 0.75], [U.shade, 0.35], [U.rim, 0.7]]) { u.value.r += h * a * 0.62; u.value.g += h * a * 0.86; u.value.b += h * a; } hemi.intensity += 1.2 * h; }
   }
+  // The hour moves every colour a little in every picture, far less than an eye or a screen knows, and every program of the card was told every time. On a phone they go in
+  // steps: 1/2048, in the dark 1/8192. Only what goes to the card: `now` itself is never rounded, or a slow sunset would stand still.
+  const step = v => { const k = Math.abs(v) < 0.05 ? 8192 : 2048; return Math.round(v * k) / k; }, evenC = c => { c.r = step(c.r); c.g = step(c.g); c.b = step(c.b); }, evenV = v => { v.x = step(v.x); v.y = step(v.y); v.z = step(v.z); };
+  const SHARED = [U.sunCol, U.shade, U.skyTop, U.skyMid, U.skyLow, U.fogCol, U.up, U.down, U.rim, U.glow, U.cloudLit, U.cloudMid, U.cloudShade, U.cloudEdge, U.seaLit, U.seaShade].map(u => u.value);
+  const even = () => { for (const c of SHARED) evenC(c); evenC(scene.fog.color); evenC(sun.color); evenC(hemi.color); evenC(hemi.groundColor); evenV(U.sunDir.value); evenV(U.disc.value); };
   function apply() {
     const m = now; if (open) heavens(); else { dirOf(m.az, m.li, U.sunDir.value); dirOf(m.az, m.el, U.disc.value); }
     U.sunCol.value.copy(m.sun).multiplyScalar(m.pow); U.shade.value.copy(m.shade); U.up.value.copy(m.up); U.down.value.copy(m.down); U.rim.value.copy(m.rim);
@@ -741,7 +746,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0,
     U.cloudLit.value.copy(m.cl); U.cloudMid.value.copy(m.cm); U.cloudShade.value.copy(m.cs); U.cloudEdge.value.copy(m.ce); U.seaLit.value.copy(m.sl); U.seaShade.value.copy(m.ss); U.rays.value = m.rays; U.stars.value = m.stars; U.moon.value = m.moon; U.sunny.value = m.disc; U.wind.value.z = m.wind; U.dark.value = m.dark; U.eve.value = clamp((m.dark - 0.10) / 0.5) * m.lamp / 1.2;
     scene.fog.color.copy(m.fog); scene.fog.near = m.near; scene.fog.far = m.far; renderer.toneMappingExposure = m.expo;
     sun.color.copy(m.sun); if (flash > 0.004) { const k = flash * 0.55; U.cloudLit.value.multiplyScalar(1 + k); U.cloudMid.value.multiplyScalar(1 + k * 1.4); U.seaLit.value.multiplyScalar(1 + k); U.skyMid.value.multiplyScalar(1 + k * 0.8); if (m.dark > 0.02) { const d = m.dark * flash; for (const [u, a] of [[U.cloudMid, 0.17], [U.cloudLit, 0.22], [U.seaLit, 0.10], [U.skyMid, 0.05], [U.up, 0.10]]) { u.value.r += d * a * 0.72; u.value.g += d * a * 0.82; u.value.b += d * a; } } } // lightning far away: the clouds glow from inside, slowly, and never a hard flash
-    sun.intensity = m.pow * 2.2; hemi.color.copy(m.up); hemi.groundColor.copy(m.down); hemi.intensity = 1.5; if (veil.k > 0 || veil.hot > 0) veiled();
+    sun.intensity = m.pow * 2.2; hemi.color.copy(m.up); hemi.groundColor.copy(m.down); hemi.intensity = 1.5; if (veil.k > 0 || veil.hot > 0) veiled(); if (phone) even();
   }
 
   // ---------------------------------------------------------------- shadows and lamps
