@@ -7,6 +7,9 @@ import { LADLE } from '../../web/sky/echo/hotpot/dance.js';
 import { DANCES, NAMES, danceOf, fresh, poseOf } from '../../web/sky/echo/dances.js';
 import { eighth } from '../../web/sky/echo/dance.js';
 import { DO, LINES, NAME } from '../../web/sky/echo/hotpot/words.js';
+import { createRope } from '../../web/sky/echo/hotpot/rope.js';
+import { NOODLE, WISH, WORDS } from '../../web/sky/echo/hotpot/songs.js';
+import { PARTS, air, figure, long, thick } from '../../web/sky/echo/hotpot/show.js';
 import * as food from '../../web/sky/echo/hotpot/food.js';
 import * as games from '../../web/sky/echo/hotpot/games.js';
 import { MARKS, PANEL } from '../../web/sky/echo/hotpot/words.js';
@@ -56,4 +59,14 @@ test('what a friend hears of your table fits the line and comes back the same', 
 test('the games: every pair can be found, the cups end where they say', () => {
   let s = 7; const R = () => (s = s * 16807 % 2147483647) / 2147483647, C = games.newPairs(R); assert.equal(C.length, 12); assert.equal(games.flip(C, 0), 'up'); assert.equal(games.flip(C, 0), null); const j = C.findIndex((c, i) => i && c.id !== C[0].id); assert.equal(games.flip(C, j), 'miss'); assert.equal(games.flip(C, 11 === j ? 10 : 11), null); games.close(C); let last; for (const id of games.PAIRS) C.forEach((c, i) => { if (c.id === id) last = games.flip(C, i); }); assert.equal(last, 'won');
   for (let r = 0; r < 30; r++) { const c = games.newCups(R, r % 9); const at = [0, 1, 2].map(i => i === c.at); for (const [i, j] of c.swaps) [at[i], at[j]] = [at[j], at[i]]; assert.equal(at.indexOf(true), games.after(c)); assert.ok(c.swaps.length >= 4 && c.swaps.length <= 9); }
+});
+test('the dancing noodle: every beat has a figure or a hand, it starts in his hand, stays in the hall and never turns into a thread', () => {
+  const l = Object.values(PARTS); for (let i = 1; i < l.length; i++) assert.ok(l[i][0] === l[i - 1][1], 'no gap between the parts');
+  for (let b = 18; b < 38; b += .1) { assert.ok(figure(b)); const [x, y, z] = air(b, 0); assert.ok(Math.hypot(x, z) < 1.3 && y > .8 && y < 2.3); for (let u = 0; u <= 1; u += .02) { const p = air(b, u); assert.ok(p.every(Number.isFinite) && p[1] > 0 && p[1] < 2.5 && Math.hypot(p[0], p[2]) < 2.7, b + ' ' + u + ' ' + p); } }
+  for (let b = 0; b < 46; b += .5) { assert.ok(long(b) >= .5 && long(b) <= 8); assert.ok(thick(long(b)) >= .02); }
+  const R = createRope(40); R.lay([-.1, 1, 0], [.1, 1, 0]); for (let i = 0; i < 200; i++) R.step(i % 50 ? 1 / 60 : .3, { a: [-.5, 1.2, 0], b: [.5, 1.2, 0], length: 2.4, drag: 1.5, floor: 0 }); assert.ok(Math.abs(R.length - 2.4) < .15, 'also after a slow picture ' + R.length); for (let i = 1; i < 120; i += 3) assert.ok(R.P[i] >= 0 && R.P[i] < 1.3);
+});
+test('the two tunes are whole, and the song has its words in both languages', () => {
+  for (const d of [NOODLE, WISH]) { const n = d.beats * 2; for (const [k, v] of Object.entries({ lead: d.lead, bass: d.bass, chord: d.chord, bell: d.bell, ...d.drum })) assert.equal(v.length, n, d.bpm + ' ' + k + ' ' + v.length); }
+  assert.equal(WORDS.length, 4); for (const [en, zh] of WORDS) { assert.match(en, /^[\x20-\x7e]+$/); assert.match(zh, /[\u4e00-\u9fff]/); } assert.ok(WISH.once);
 });

@@ -33,7 +33,7 @@ export function createHotpot(X) {
     const close = d < 24 || inn; if (close && !walls) { walls = C.solids.filter(s => s.name === 'hotpot wall'); cam.walls = walls; } else if (!close && walls) { if (cam.walls === walls) cam.walls = null; walls = null; }
   }
   const api = {
-    get near() { return near; }, get busy() { return table?.busy ? 'hotpot' : false; }, get view() { return table?.view || null; }, get word() { return dancing ? 'dance.ladle' : table?.word || ''; }, get inside() { return inn ? 1 : 0; }, get home() { return !!inn; }, get staff() { return staff; }, get room() { return room; }, get shell() { return shell; }, get table() { return table; }, get dancing() { return dancing; }, band, name: NAME,
+    get near() { return near; }, get busy() { return table?.busy ? table.word || 'hotpot' : false; } /* the word a friend hears */, get view() { return table?.view || null; }, get word() { return dancing ? 'dance.ladle' : table?.word || ''; }, get inside() { return inn ? 1 : 0; }, get home() { return !!inn; }, get staff() { return staff; }, get room() { return room; }, get shell() { return shell; }, get table() { return table; }, get dancing() { return dancing; }, band, name: NAME,
     hands(r) { table?.hands(r); }, mate(F, V, dt) { table?.mate(F, V, dt); }, dance, still,
     pose(o, x) { if (dancing) { if (!free() || x.anim !== 'idle' || x.body !== body) still(); else x.face = D.face; } if (!dancing && body && x.body === body && !D.on) { x.body = null; body = null; } table?.pose(o, x); },
     update(dt, n = night) {
