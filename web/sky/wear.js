@@ -141,7 +141,7 @@ export function createWear(look, { info, geo }) {
     if (back === 'lamp') { // hangs straight down whatever he does, a little late
       const s = c.sway, h = Math.min(dt, 1 / 30); c.bones.chest.getWorldQuaternion(q); n.copy(c.vel || v.set(0, 0, 0)); if (!s) return; const gx = -(n.x - (s.px ?? n.x)) / Math.max(dt, 1e-3) * 0.05 - n.x * 0.03, gz = -(n.z - (s.pz ?? n.z)) / Math.max(dt, 1e-3) * 0.05 - n.z * 0.03; s.px = n.x; s.pz = n.z; const lim = x => Math.max(-0.7, Math.min(0.7, x));
       s.vx += ((lim(gx) + 0.03 * Math.sin(t * 1.3) - s.x) * 60 - s.vx * 5) * h; s.vz += ((lim(gz) + 0.03 * Math.cos(t * 1.7) - s.z) * 60 - s.vz * 5) * h; s.x += s.vx * h; s.z += s.vz * h; v2.set(-s.x, 1, -s.z).normalize().applyQuaternion(q.invert()); a.quaternion.setFromUnitVectors(v.set(0, 1, 0), v2);
-    } else if (back === 'sundown') hover(c, dt, a, b, t, w, p, busy); else flutter(back, a, b, t, w); a.updateMatrixWorld(true); b.updateMatrixWorld(true);
+    } else if (back === 'sundown') hover(c, dt, a, b, t, w, p, busy); else flutter(back, a, b, t, w); if (back === 'sundown' || back === 'wings') { const k = c.mounted ? .0001 : 1; a.scale.setScalar(k); b.scale.setScalar(k); } /* on an animal no wings on your back */ a.updateMatrixWorld(true); b.updateMatrixWorld(true);
   }
   // ---------------------------------------------------------------- by itself, turning in the light of a chest
   async function show(id) {

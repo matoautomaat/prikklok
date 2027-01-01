@@ -59,11 +59,10 @@ test('what has wings, silk or fins flies with you: no umbrella, both hands on it
   }
 });
 
-test('gliding your umbrella stands above the two of you, upright and larger, and is its own size again afterwards', () => {
-  for (const k of Object.keys(RIDES).filter(k => !airOf(k).fly)) {
-    const R = rig(k), { p, ride, c, b } = R; p.ground = null; p.glide = true; p.vy = -2; p.vz = 7; R.step(60); assert.equal(ride.go.how, 'glide'); const hand = c.bones.hand_r, up = V().set(...SHAFT.dir).applyQuaternion(hand.getWorldQuaternion(new T.Quaternion())), h = here(hand), head = here(c.bones.head);
-    assert.ok(up.normalize().y > 0.93, k + ' upright: ' + up.y); assert.ok(h.y > head.y, k + ': the hand is above the head'); assert.ok(c.umb.scale.x > 1.6); const roof = h.y + 0.6 * c.umb.scale.x, top = Math.max(...skin(b).out.map(v => v.y)); assert.ok(roof > top, `${k}: above the animal too (${roof.toFixed(2)} over ${top.toFixed(2)})`);
-    p.glide = false; p.ground = {}; p.vy = 0; R.step(40); assert.ok(c.umb.scale.x < 1.05); R.done(); assert.equal(c.umb.scale.x, 1);
+test('in the air you hold nothing up: no umbrella on any animal, both hands stay low, and people.js knows that you ride (the owner, 1-1: "you should just see the animal jump")', () => {
+  for (const k of Object.keys(RIDES)) {
+    const R = rig(k), { p, ride, c } = R; p.ground = null; p.glide = true; p.vy = -2; p.vz = 7; R.step(60); assert.equal(ride.go.how, 'glide'); const head = here(c.bones.head); for (const n of ['hand_l', 'hand_r']) assert.ok(here(c.bones[n]).y < head.y, `${k}: ${n} is not up`);
+    assert.equal(c.mounted, true, k); assert.equal(c.umb.scale.x, 1, k); p.glide = false; p.ground = {}; p.vy = 0; R.step(40); R.done(); assert.equal(c.umb.scale.x, 1);
   }
 });
 
