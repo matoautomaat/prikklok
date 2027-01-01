@@ -6,6 +6,8 @@ import { BAR, CEIL, COUNTER, DEEP, DESK, DOOR, FLOOR, PLANTS, SEAT, SNACKS, TABL
 import { INK, drawLadle, house } from './shell.js';
 import { BROTHS, SAUCES } from './food.js';
 import { puffs } from './steam.js';
+import { base, fill, join } from './feast.js';
+import { beams, floorOf, shine } from './glow.js';
 const { PI, sin, cos, abs } = Math, TAU = PI * 2, I = { ...INK, gold: 0xc78d3e }; // quieter gold: here it lies in the light of the lamps
 export const POT = { r: .36, h: .17, y: FLOOR + TABLE.h + .02 }; // the pot in the middle of a table: how wide, how high, and where its foot is
 // an empty divided pot; the broths lie in it as rounds of their own (meal.js), here only for the tables of the guests
@@ -25,8 +27,8 @@ export function createRoom({ w }) {
   const paint = look.toon({ kind: 'plain', vertexColors: true, glow: .34, gloss: .3, rim: .2 }), warm = look.toon({ kind: 'plain', vertexColors: true, glow: .7 }), flat = keep(new T.MeshBasicMaterial({ vertexColors: true }));
   const M = maker(low), H = house(M), GM = maker(low), G = house(GM), W = maker(low), S = house(W), y0 = FLOOR;
   // ---- the shell: floor of planks, walls and ceiling seen from inside. Painted with the light in it: brighter where a lamp hangs
-  const plane = (c, a, y, b, wide, high, yaw, rx = 0) => S.put(new T.PlaneGeometry(wide, high), c, a, y, b, { yaw, rx });
-  for (let i = 0; i < 15; i++) plane([0xb98455, 0xad7749, 0xc08c5c][i % 3], 0, y0 + .012, i + .5, WIDE * 2, .98, 0, -PI / 2); plane(0x7c4b35, 0, y0 + .008, DEEP / 2, WIDE * 2, DEEP, 0, -PI / 2); plane(I.lacquer, 0, y0 + .018, 2.7, 2.3, 5, 0, -PI / 2); for (const s of [-1, 1]) plane(I.gold, s * 1.05, y0 + .02, 2.7, .06, 5, 0, -PI / 2);
+  const plane = (c, a, y, b, wide, high, yaw, rx = 0) => S.put(new T.PlaneGeometry(wide, high, Math.ceil(wide / 1.1), Math.ceil(high / .9)), c, a, y, b, { yaw, rx });
+  // the floor is a picture of its own: glow.js
   const WALL = 0xf2d9a8, LOWER = 0x8b3a32, side = (a, b, L, yaw) => { plane(WALL, a, y0 + CEIL / 2 + .5, b, L, CEIL - 1, yaw); plane(LOWER, a, y0 + .5, b, L, 1, yaw); };
   side(0, DEEP - .2, WIDE * 2, PI); side(-WIDE + .2, DEEP / 2, DEEP, PI / 2); side(WIDE - .2, DEEP / 2, DEEP, -PI / 2); for (const s of [-1, 1]) side(s * (WIDE + DOOR.w) / 2, .2, WIDE - DOOR.w, 0); plane(WALL, 0, y0 + (CEIL + DOOR.h) / 2, .2, DOOR.w * 2, CEIL - DOOR.h, 0); plane(0x6d4030, 0, y0 + CEIL - .01, DEEP / 2, WIDE * 2, DEEP, 0, PI / 2);
   // windows: the evening or the day behind them, always a warm pane
@@ -61,7 +63,9 @@ export function createRoom({ w }) {
   // the light of the lamps on the walls, the floor and the ceiling: worked out once, in the colours of the corners
   const mesh = (K, mat, name) => { const o = new T.Mesh(keep(K.done()), mat); o.name = name; o.castShadow = o.receiveShadow = false; o.matrixAutoUpdate = false; root.add(o); return o; };
   const still = mesh(M, paint, 'hotpot inside'), light = mesh(GM, warm, 'hotpot lamps'), walls = mesh(W, flat, 'hotpot walls');
+  shine(still.geometry, .74, .42); shine(walls.geometry, .60, .62); const boards = keep(floorOf(low)), fm = keep(new T.MeshBasicMaterial({ map: boards })), [fx, fz] = at(0, DEEP / 2), ground = new T.Mesh(keep(new T.PlaneGeometry(WIDE * 2, DEEP)), fm); ground.name = 'hotpot floor'; ground.rotation.set(-PI / 2, 0, -PI / 2); ground.position.set(fx, y0 + .012, fz); ground.updateMatrixWorld(); root.add(ground); const cones = beams(); root.add(cones); keep(cones.geometry); keep(cones.material);
+  const food = []; TABLES.forEach((t, i) => { const [x, z] = at(t.a, t.b); base(food, x, z, -Math.sign(t.a)); if (t.guests) fill(food, x, z, 0, i); }); const dishes = new T.Mesh(keep(join(food)), look.toon({ kind: 'plain', vertexColors: true, glow: .34, gloss: .4, rim: .2 })); dishes.name = 'hotpot dishes'; dishes.castShadow = dishes.receiveShadow = false; root.add(dishes);
   const map = keep(mural()), art = new T.Mesh(keep(new T.PlaneGeometry(4.3, 1.8)), keep(new T.MeshBasicMaterial({ map }))), [ax, az] = at(7.2, DEEP - .22); art.position.set(ax, y0 + 2.55, az); art.rotation.y = -PI / 2; root.add(art);
-  const hot = TABLES.filter(t => t.guests).map(t => { const [x, z] = at(t.a, t.b); return [x, POT.y + POT.h, z, .22]; }); { const [x, z] = at(-2.55, COUNTER.b); hot.push([x, y0 + 1.5, z, .2]); } const steam = puffs({ n: low ? 7 : 10, spots: hot, size: .3, rise: 1.1, name: 'hotpot pots' }); root.add(steam.mesh);
-  return { root, still, light, walls, update(t) { steam.update(t, 0); }, dispose() { root.removeFromParent(); steam.dispose(); for (const o of own) o.dispose?.(); } };
+  const hot = TABLES.filter(t => t.guests).map(t => { const [x, z] = at(t.a, t.b); return [x, POT.y + POT.h, z, .26]; }); { const [x, z] = at(-2.55, COUNTER.b); hot.push([x, y0 + 1.5, z, .2]); } const steam = puffs({ n: low ? 7 : 10, spots: hot, size: .46, rise: 1.4, name: 'hotpot pots' }); root.add(steam.mesh);
+  return { root, still, light, walls, update(t) { steam.update(t, 0); const e = w.camera.position; let d = 9; for (const q of TABLES) { const [x, z] = at(q.a, q.b); d = Math.min(d, Math.hypot(e.x - x, e.z - z)); } cones.material.opacity = Math.max(0, Math.min(1, (d - 3.4) / 1.4)); cones.visible = cones.material.opacity > .01; /* at a table you look through the light, not at it */ }, dispose() { root.removeFromParent(); steam.dispose(); for (const o of own) o.dispose?.(); } };
 }

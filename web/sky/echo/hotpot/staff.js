@@ -1,5 +1,5 @@
-// Who works in The Dancing Ladle and who sits there: eleven people in one drawing (echo/village_body.js, made by art/sky/hotpot_staff.py).
-//   const S = await createStaff({ w, clock })     S.P.h1 .. h7, q1 .. q4     S.update(dt, { me, inside, night, near })     S.beat now, in beats of the dance
+// Who works in The Dancing Ladle and who sits there: fifteen people in one drawing (echo/village_body.js, made by art/sky/hotpot_staff.py).
+//   const S = await createStaff({ w, clock })     S.P.h1 .. h7, q1 .. q8     S.update(dt, { me, inside, night, near })     S.beat now, in beats of the dance
 //   S.go(a, b, yaw, then)     the one who serves walks there, then() when there     S.back()     S.hold(side, how)     S.act(who, f)  somebody does something else for a while: f(P, g, t, dt) -> false when done
 //   S.palm(P, side, out)      where a hand is now, in the world
 import { createBodies, G } from '../village_body.js';
@@ -8,7 +8,7 @@ import { beatOf, clear, fresh } from '../dances.js';
 import { CHEF, DANCERS, FLOOR, HOST, PLAZA, SEAT, SEATS, YAW, at, back } from '../../places/hotpot_plan.js';
 import { LADLE } from './dance.js';
 const { sin, cos, PI, hypot, atan2, max, min, abs, floor, sign } = Math, clamp = (v, a, b) => max(a, min(b, v)), wrap = a => a - PI * 2 * Math.round(a / (PI * 2)), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-export const CREW = ['h3', 'h4', 'h6', 'h7'], GUESTS = [['q1', 't2.0'], ['q2', 't2.2'], ['q3', 't4.1'], ['q4', 't4.3']], LATE = .13; // LATE: seconds that a body is behind its goals: it asks the dance that much earlier
+export const CREW = ['h3', 'h4', 'h6', 'h7'], GUESTS = [['q1', 't2.0'], ['q2', 't2.2'], ['q3', 't4.1'], ['q4', 't4.3'], ['q5', 't3.0'], ['q6', 't3.2'], ['q7', 't2.3'], ['q8', 't4.0']], LATE = .13; // LATE: seconds that a body is behind its goals: it asks the dance that much earlier
 // the line in the aisle beside a table, the leader in front; s: which side of the house, b: the table's. Free of the desk, the bar and the counter
 export const lineAt = (s, b, i) => [s * (2.65 - .3 * i), clamp(b, 5.1, 10.2) + (i - 1.5) * 1.1];
 const HOME = at(3.9, 11.4), ROUND = [[3.9, 11.4], [3.6, 7.1], [3.9, 3.6], [3.6, 7.1], [3.9, 11.4], [-3.9, 11.2], [-3.7, 7.3], [-3.9, 11.2]].map(q => at(...q));
