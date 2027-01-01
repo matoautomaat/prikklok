@@ -7,7 +7,7 @@ import { clamp, smooth, mix } from './spell_kit.js';
 import { keeper } from './finale_spare.js';
 import { createFall } from './finale_fall.js';
 import { clear } from '../camera.js';
-import { dome, wall, ribbons, drift, galePaints, CRUST, JADE, PALE, DUST } from './gale_look.js';
+import { dome, wall, hollow, tracks, ribbons, drift, galePaints, CRUST, JADE, PALE, DUST } from './gale_look.js';
 import { STILL, HEART, DEEP, WIDE, AFTER } from './view_gale.js';
 import own from './sound_more_gale.js';
 const { sin, cos, PI, min, max, exp } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), G = .92;
@@ -42,7 +42,8 @@ export default { id: 67, long: LONG, late: HEARTS, sounds: own.make[67],
     const rest = (K.F?.enemies || []).filter(e => e !== foe.e && !e.boss && e.hp > 0).map((e, i) => { const r = K.beast?.(e)?.root, x = e.x - me.p.x, z = e.z - me.p.z, d = Math.hypot(x, z) || 1; if (!r || d > 12) return null; const X = x / d, Z = z / d, home = r.position.clone(); return { r, X, Z, home, d, turn: r.rotation.x, room: behind(home, X, Z, 7 + i % 3), at: HIT + clamp((d - S.dist) / 9, -.25, .9) }; }).filter(Boolean); // the others round you: whoever is not a giant flies too
     const air = (f, far) => 4 * f * (1 - f) * min(4.6, 2 + far * .45);
     const M = { shell: dome(low), heart: dome(true), dust: wall(low, L), air: ribbons(low ? 16 : 30), leaf: drift('leaf', low ? 90 : 190, L), drop: drift('drop', low ? 26 : 60, L), stone: drift('stone', low ? 26 : 60, L), chip: drift('chip', low ? 26 : 44, L) };
-    const ground = (x, z) => S.ground(me.p.x + x, me.p.z + z) - me.p.y; for (const k of ['leaf', 'drop', 'stone']) { M[k].lay(ground, 9); M[k].U.at.value.copy(me.p); } M.air.U.at.value.copy(me.p); M.air.U.far.value = 9; for (const q of Object.values(M)) world.add(q.mesh);
+    const ground = (x, z) => S.ground(me.p.x + x, me.p.z + z) - me.p.y; for (const k of ['leaf', 'drop', 'stone']) { M[k].lay(ground, 9); M[k].U.at.value.copy(me.p); } M.air.U.at.value.copy(me.p); M.air.U.far.value = 9;
+    M.hole = hollow(low, L, ground); M.hole.mesh.position.copy(me.p); const push = .3 * tall * G; /* as far as the rule puts it back */ if (big) { M.track = tracks(L, (x, z) => S.ground(foe.p.x + x, foe.p.z + z) - foe.p.y, fx, fz, .34 * tall, push + .25 * tall, .15 * tall); M.track.mesh.position.copy(foe.p); } for (const q of Object.values(M)) world.add(q.mesh);
     const hitAt = max(.5, S.dist - (big ? .22 * tall : .3)); M.chip.dye(CRUST[foe.e.boss]); M.chip.near(max(.8, tall * .42), tall, clamp(tall / 3.4, .7, 2)); M.chip.U.way.value.set(fx, 0, fz);
     return { step(t, dt) {
       if (you) you.lightAt = 1e9; /* close by: the full figure */ if (S.at(.1) || S.late && S.at(HEARTS + .05)) S.play('breath', .6); if (S.at(BURST)) S.play('burst', .95);
@@ -58,9 +59,10 @@ export default { id: 67, long: LONG, late: HEARTS, sounds: own.make[67],
       if (S.at(BURST)) { S.flash(.4, '#f2fff8'); S.shake(.1); S.dust(me.p, 12, 1.8, DUST); }
 
       // ---- who stands there
-      const q = max(0, t - HIT); M.chip.mesh.visible = false;
+      const q = max(0, t - HIT), stay = 1 - S.span(LONG - 1.3, LONG - .2); M.chip.mesh.visible = false; // the ground is whole again before the film lets you go
+      M.hole.set(t < BURST ? 0 : 1 + 6 * S.span(BURST, HIT), stay); M.track?.set(push * (1 - exp(-q * 2.6)) + .2 * tall * S.span(HIT, HIT + .2), q > 0 ? stay : 0);
       if (big) {
-        if (t > HIT) { foe.mood(q < .8 ? 'hit' : 'daze'); foe.push(.16 * tall * G * (1 - exp(-q * 2.6))); foe.tint(PALE, .5 * exp(-q * 4)); if (dt && q < 1.1 && !S.reduced) { b.set(foe.p.x + fx * .16 * tall * (1 - exp(-q * 2.6)), 0, foe.p.z + fz * .16 * tall * (1 - exp(-q * 2.6))); b.y = S.ground(b.x, b.z); S.dust(b, 2, 1.5 * u, DUST); } }
+        if (t > HIT) { foe.mood(q < .8 ? 'hit' : 'daze'); foe.push(push * (1 - exp(-q * 2.6))); foe.tint(PALE, .5 * exp(-q * 4)); if (dt && q < 1.1 && !S.reduced) { b.set(foe.p.x + fx * push * (1 - exp(-q * 2.6)), 0, foe.p.z + fz * push * (1 - exp(-q * 2.6))); b.y = S.ground(b.x, b.z); S.dust(b, 2, 1.5 * u, DUST); } }
         if (body && q > 0) { body.rotation.x = turned[0] - .1 * exp(-q * 1.2) * sin(min(q * 5, PI * .8)); body.updateMatrixWorld(true); }
         const s = above ? 1 - S.span(HIGH + .8, HIGH + 1.5) : 1; M.chip.mesh.visible = q > 0 && t < REST && s > .02; M.chip.U.at.value.set(foe.p.x, foe.p.y, foe.p.z); M.chip.U.b.value = q; M.chip.U.k.value = s;
       } else if (t > HIT) { // up, over, and down again further on

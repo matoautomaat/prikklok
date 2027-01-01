@@ -24,7 +24,7 @@ test('the thumb or the key that began the fight and stays down goes on striking,
   for (const [down, up] of [[f => f.finger('pointerdown'), f => f.finger('pointerup')], [f => f.key('KeyJ', true), f => f.key('KeyJ', false)]]) {
     const f = setup(); down(f); assert.equal(f.state.asked, 1); f.strikes(.5); f.begin();
     const n = f.strikes(5); assert.ok(n >= 4 && n <= 6, `${n} blows in five seconds`); assert.equal(f.c.holding, true);
-    up(f); f.strikes(.1); assert.equal(f.c.holding, false); assert.equal(f.strikes(3), 0, 'lifted: he stops'); f.c.dispose();
+    up(f); assert.ok(f.strikes(.5) <= 1, 'what you gathered comes when you let go'); assert.equal(f.c.holding, false); assert.equal(f.strikes(3), 0, 'lifted: he stops'); f.c.dispose();
   }
 });
 

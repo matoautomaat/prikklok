@@ -58,7 +58,7 @@ test('out of a run, the air and a dodge the first blow is another one', () => {
 });
 
 test('a small one is not held still by it, nobody gets life back, and the recording carries the held button', () => {
-  const F = world(); F.hero.hp = 50; const e = F.primary; let n = 0; for (let i = 0; i < 400; i++) { e.rest = 1e9; F.step({ attack: !i, press: i > 12 }); n = Math.max(n, e.stun || 0); } assert.ok(F.hero.hp <= 50);
+  const F = world(); F.hero.hp = 50; const e = F.primary; let n = 0; for (let i = 0; i < 400; i++) { e.rest = 1e9; F.step({ attack: !i, press: i > 12 }); n = Math.max(n, e.stun || 0); assert.ok(!F.events.some(v => v.type === 'heal' && !v.tick), 'only the slow breath of every fight (rt_breath.js)'); }
   const T = createTape(), put = []; for (let i = 0; i < 90; i++) put.push(T.push({ attack: !i, press: i > 12 && i < 70 })); assert.deepEqual([...decodeTape(T.encode())], put); assert.ok(put[20].press && !put[80].press);
 });
 
@@ -75,6 +75,11 @@ test('every blow has a body of its own, and friends are told which one; a messag
 // Both were wrong at first, and a post that stands still did not show it: measured in real fights (vesper.test.mjs).
 test('the blow out of a dodge lands no sooner and reaches no further than an ordinary one', () => { // sooner it fell while you still slid away, further it took the place of the leap to your enemy: half of them missed
   assert.ok(OUT.hit >= 1); assert.equal(wayOfBlow('step'), null); for (const l of Object.values(CHAINS)) for (const b of l.slice(1)) assert.ok(!b.wide || b.wide >= 2.55, 'no blow is narrower than it was');
+});
+test('tapping slowly no weapon is far from the middle one, and keeping the thumb down is hardly less than calm taps', () => { // the lead, 1-1-2027
+  const all = {}; for (const family of Object.keys(CHAINS)) { const of = f => worth(play(world(family), 4800, f), 80); all[family] = { slow: [60, 75].map(n => of((F, i) => ({ attack: i % n === 0 }))), calm: of(calm()), hold: of(hold(0)) }; }
+  for (const k of [0, 1]) { const l = Object.values(all).map(q => q.slow[k]).sort((a, b) => a - b), mid = (l[4] + l[5]) / 2; for (const f in all) assert.ok(Math.abs(all[f].slow[k] / mid - 1) < .27, `${f}: ${(all[f].slow[k] / mid).toFixed(2)} of the middle`); }
+  for (const f in all) assert.ok(all[f].hold > all[f].calm * .85, `${f} holding: ${(all[f].hold / all[f].calm).toFixed(2)}`);
 });
 test('who holds the button and dodges all the time still strikes: what you gathered stays', () => {
   const s = every => worth(play(world('sword'), 2400, (F, i) => ({ attack: !i, press: i > 12, dodge: i % every === every - 1 })), 40), still = s(1e9); for (const every of [60, 67, 90]) assert.ok(s(every) > still * .5, `a dodge every ${every}: ${s(every).toFixed(1)} of ${still.toFixed(1)}`);

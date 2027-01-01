@@ -14,6 +14,7 @@ import { carryIn, mirrorIn } from './rt_carry.js'; // CARRY
 import { bring } from './rt_does_mirror.js'; // MIRROR
 import { tricks } from './rt_tricks.js'; // REWARD
 import { rhythm } from './rt_beat.js'; // BEAT
+import { breathe } from './rt_breath.js';
 import { guests } from './rt_guests.js'; // WICKS
 import { GIANTS } from './rt_kits.js'; // PERIL
 import { STARTER } from './rt_skills.js';
@@ -71,7 +72,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
       rhythm(F); // BEAT
       tricks(F); if (F.finale) return null; // REWARD
       if (horde) { F.horde.gifts(); F.horde.step(); } else if (keep) F.horde.step(); // WICKS
-      if (F.result) F.warnings.length = F.fields.length = 0;
+      if (F.result) F.warnings.length = F.fields.length = 0; else breathe(F);
       return F.result;
     },
   };

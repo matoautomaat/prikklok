@@ -14,8 +14,8 @@ const PLAIN = row([1, .25, .32, .083], [2, .30, .34, .1], [3, .45, .48, .166]); 
 export const CHAINS = {
   sword: row([1, .215, .34, .083], [2, .225, .34, .1], [1, .215, .32, .1, { form: 'thrust', far: .3 }], [3, .345, .52, .166]), // across, back, the point, and from above
   katana: row([1, .24, .27, .083], [2, .26, .31, .09], [3, .50, .58, .24]), // two quick ones, a breath, and the long line
-  greatsword: row([1, .27, .49, .18, { wide: 3 }], [2, .28, .51, .18, { wide: 3 }], [3, .45, .74, .30]), // slow and wide
-  hammer: row([1, .25, .55, .21], [2, .28, .57, .22], [3, .47, .82, .36, { far: .2 }]), // the slowest, and the hardest last one
+  greatsword: row([1, .27, .46, .17, { wide: 3 }], [2, .28, .48, .17, { wide: 3 }], [3, .45, .68, .28]), // slow and wide
+  hammer: row([1, .25, .50, .19], [2, .28, .52, .20], [3, .47, .74, .32, { far: .2 }]), // the slowest, and the hardest last one
   spear: row([1, .19, .30, .1, { far: .2 }], [2, .19, .28, .09, { far: .2 }], [2, .23, .38, .14, { form: 'sweep', wide: 3.6 }], [3, .39, .54, .2, { far: .5 }]), // in, in, all round, and right through
   dual: row([1, .18, .24, .07], [2, .18, .24, .07], [1, .215, .27, .08, { form: 'cross' }], [3, .425, .47, .17]), // right, left, both past each other, both down
   gauntlets: row([1, .165, .22, .065], [2, .185, .24, .07], [1, .235, .28, .085, { form: 'upper' }], [3, .415, .46, .16]), // fist, hook, from below, and both
@@ -33,21 +33,28 @@ export const longOf = F => wandOf(F) ? WAND.chain : chainOf(F).length - 1;
 // What a third blow does besides (a perk of your weapon): as much in a minute as when every row took this long.
 export const ROUND = 1.14;
 
+// SLOW. Who leaves a pause after every blow gets the blow and not the speed: a hammer gave half as much again as a sword then, two blades a fifth less. Within .15 seconds of waiting
+// a heavy blow loses its swing and a light one gains a little: nothing more than a fifth over the middle one, nothing more than a tenth under it. At full speed nothing changes.
+export const ROW = .52; // seconds: a light blow counts as this long for how long the row waits for your next tap
+const MIDDLE = RATE * ROUND / 3;
+const SLOW = { from: .04, in: .1, least: .9, most: 1.2 };
+export const slowOf = l => { const own = l.reduce((t, b) => t + (b?.power || 0), 0) / (l.length - 1); return Math.min(SLOW.most * MIDDLE, Math.max(SLOW.least * MIDDLE, own)) / own; };
 // RHYTHM. calm: one press for this blow, while the last one is in its follow-through or just over. hasty: two presses or more during one blow. Between them: as it is.
 export const BEAT = { calm: 1.05, last: 1.12, hasty: 1 /* never less than before: who hammers loses nothing (was .93: fights that were won were lost) */, late: .12 }; // last: the strong one after nothing but calm ones
 // What a blow takes along from the one before it. press: seconds after that one began; presses: how often you pressed meanwhile.
 export function paceAt(h, strong, t) {
   const q = h.beat; h.beat = null;
-  if (!q || !h.comboTime) { h.calm = 0; return { pace: '', k: 1 }; }
+  const slow = q ? 1 + (q.slow - 1) * Math.max(0, Math.min(1, (t - q.end - SLOW.from) / SLOW.in)) : 1; // SLOW
+  if (!q || !h.comboTime) { h.calm = 0; return { pace: '', k: slow }; }
   if (q.presses > 1) { h.calm = 0; return { pace: 'hasty', k: BEAT.hasty }; }
   const good = q.presses === 1 ? q.at >= q.contact - 1e-8 : t - q.end <= BEAT.late + 1e-8;
-  if (!good) { h.calm = 0; return { pace: '', k: 1 }; }
+  if (!good) { h.calm = 0; return { pace: '', k: slow }; }
   h.calm = (h.calm || 0) + 1; const whole = strong && h.calm >= q.step;
-  return { pace: whole ? 'whole' : 'calm', k: whole ? BEAT.last : BEAT.calm };
+  return { pace: whole ? 'whole' : 'calm', k: (whole ? BEAT.last : BEAT.calm) * slow };
 }
 
 // THE HELD BLOW. The button kept pressed: after your first blow you gather, walking on slowly; let go and it comes. Keep holding and it comes by itself, and you gather again: who taps slowly can just hold.
-export const GATHER = { least: .34, grace: .3, soft: .1, walk: .74, time: .48, hit: .18, calm: 1.06 }; // seconds; soft: so near to full you let go at just the right moment
+export const GATHER = { least: .34, grace: .12 /* was .3: holding on is blow after blow, without a pause */, soft: .1, walk: .74, time: .48, hit: .18, calm: 1.04 }; // seconds; soft: so near to full you let go at just the right moment
 const FULL = { greatsword: .92, hammer: 1, dual: .66, gauntlets: .64, katana: .7 };
 export const fullOf = F => FULL[F.hero.rage ? '' : F.stats.family] || .78;
 export function gather(F, input) { // -> how full, when it is time to strike
@@ -60,7 +67,7 @@ export function gather(F, input) { // -> how full, when it is time to strike
 }
 export function heldBlow(F, g) {
   const full = fullOf(F), u = Math.min(1, (g - GATHER.least) / (full - GATHER.least)), good = Math.abs(g - full) <= GATHER.soft;
-  return { as: 3, form: 'held', power: RATE * (full + GATHER.time) * .96 * (.42 + .58 * u) * (good ? GATHER.calm : 1), time: GATHER.time, hit: GATHER.hit, far: .35, whole: full + GATHER.time, full: u, good };
+  return { as: 3, form: 'held', power: RATE * (full + GATHER.time) * 1.03 * (.42 + .58 * u) * (good ? GATHER.calm : 1), time: GATHER.time, hit: GATHER.hit, far: .35, whole: full + GATHER.time, full: u, good };
 }
 
 // The first blow out of a run, out of the air, out of a dodge. Same worth as before for a run and the air (1.16); out of a dodge it only looks different: sooner it fell while you still slid away, further it took the place of the leap (rt_reach.js), and half of them missed.

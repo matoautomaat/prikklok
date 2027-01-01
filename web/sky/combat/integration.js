@@ -1,5 +1,6 @@
 // Wolkentuin field encounters. Borrow a live visitor and the existing runner for one
 // encounter. The story, map, inventory and friend animations stay in their owners.
+import { rank } from './who_first.js';
 import { whyLost } from './beyond.js';
 import { createShape, thinBody } from './giant_shape.js';
 import { floorAt } from '../sim.js';
@@ -39,7 +40,7 @@ import { createArrive } from '../echo/keep/arrive.js';
 import { groupOf, fallenXP, worthOf } from '../echo/rules/mood.js';
 import { loadPrefs } from './preferences.js';
 import { signsOf } from './view_ground.js'; // MARKS
-import { createPractice } from './practice.js'; // HANDS
+import { createYards } from '../echo/camp/yards.js'; // HANDS, CAMP
 import { createLair } from './lair.js'; import { wonAt } from './giant_rest.js'; // GIANT
 import { createEntrance, enters } from './entrance.js'; // ENTRANCE
 import { createKept } from './kept_blow.js'; // GIANT
@@ -135,7 +136,7 @@ export function createHunt(context) {
     if (pause.open) { pause.hide(); input.surface(null); controller.reset(); return; }
     if (active && F && !ending) menu('settings');
   };
-  const yard = land === 'isles' ? createPractice({ C, w, floor, settings }) : null; // HANDS: the straw figures
+  const yard = createYards({ land, C, w, floor, settings }); // CAMP: echo/camp/yards.js. HANDS: the straw figures
   const toYard = () => { const q = yard.stand(); set(q.x, q.y, q.z, q.yaw); }; // HANDS: from the page of a spell
   const pause = createPause({ root, t, settings, back, leave: () => { back(); own = F; controller.escape(); } }); // BAG
   // SCREEN: a reason to go on after a win: who is awake close by.
@@ -159,7 +160,7 @@ export function createHunt(context) {
       if (!free(o) || lets(o) || Math.abs(foot(o) - p.y) > 2.5 || !arrive.up(o, parts.wild.list.values(), store.now() / 1000) /* CASTLE */) continue;
       const d = distance(p, o.b), a = Math.abs(turn(locate(p, o.b) - cam.yaw));
       if (d > 8 || a > 1.24 && d > 2.5 || !visible(p, o.b)) continue;
-      const score = d + a * 2 - (training === o.wild.id ? 8 : 0) - (d <= reach(o) ? 9 : 0); // who stands within your blow goes before who you look at further on
+      const score = rank({ d, a, within: d <= reach(o), chosen: training === o.wild.id, tale: o.wild.tale }); // who_first.js
       if (score < best) { best = score; pick = o; }
     }
     return pick;
@@ -288,7 +289,7 @@ export function createHunt(context) {
   // HANDS: the straw figure begins and ends like any fight in the open, but nothing is asked of the service or written down.
   function exercise() {
     settle(true);
-    duel = yard.begin({ W: context.W, player: p, stats: options.stats });
+    duel = yard.begin({ W: context.W, player: p, stats: parts.camp?.stats?.(hero()) /* CAMP: the spells the drill master handed you */ || options.stats });
     active = true; ending = false; F = duel.F; mirror.yard(F); next = null; intro = spin = 0; framing.clear(); quiet = 1; waitFor = 0;
     lastPitch = cam.pitch; previousShake = cam.shake; cam.near = null;
     open = { list: [], home: null, practice: true }; encounter = { practice: duel };
@@ -640,7 +641,7 @@ export function createHunt(context) {
       if (open && event.type === 'death' && event.to?.id !== 'echo' && F.pack && !F.result) hud.notice(hud.name(event.to) + '  ·  +' + fallXP(event.to) + ' XP');
       if (event.type === 'caught' && !event.guest) hud.notice(word('Dodge to break free!', '闪避，挣脱出来！'), 1500, 1); // THE EMPRESS
       if (event.type === 'anvilcall') hud.notice(word('His hide turns to stone: beat the three cows first', '他的皮硬如岩石：先打倒三头牛'), 3200, 1500); // HIS HERD
-      if (event.type === 'splash' || event.type === 'heal' || event.type === 'reaction') parts.pack?.greet?.();
+      if (event.type === 'splash' || event.type === 'heal' && !event.tick || event.type === 'reaction') parts.pack?.greet?.();
     }
     const minute = minuteLeft(F); if (minute) hud.notice(word(...minute), 3600, 2400);
     if (F.frame === stepsOf(F) - LAST && !F.result && !open?.practice) hud.notice(word('Twenty more seconds, then the creature moves on', '还有二十秒，它就要走了'), 2600, 1800);
@@ -741,7 +742,7 @@ export function createHunt(context) {
       if (active && F.primary.boss) fought = { id: F.primary.id, at: performance.now() }; if (finale.on) dry = performance.now(); /* who watches a film is there */ if (active && !finale.on) { camera(dt, L); hud.update(F, events, dt); fetchFilm(); }
     }
     if (grow.step(dt, { fight: active, danger: ending || waitFor > 0 || kept?.on || angry(), away: pause.open || !active && !available() })) view.sound({ type: 'level' }); // GROW
-    yard?.push(p); yard?.frame(pause.open ? 0 : dt, events, p); // HANDS
+    yard?.push(p, !F || !!F.practice); yard?.frame(pause.open ? 0 : dt, events, p); // HANDS
     if (rise?.on) rising_(dt); options.rising = !!rise?.on; // ENTRANCE
     options.low = settings.particles === 'low' || settings.particles === 'auto' && w.tier === 'low';
     options.reduced = settings.reduced; options.signs = signsOf(settings) /* MARKS */; options.aim = active && F ? controller.preview : null;

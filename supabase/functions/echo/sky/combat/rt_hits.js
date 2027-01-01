@@ -300,7 +300,7 @@ export function hurt(F, s) {
   }
   if (h.slip?.marks.includes(s)) return true; // EVADE: the one attack this dodge was for
   const w = wrath(F, e, s), low = scorch(F, e, s); if (w && spared(F, e, w) || !low || passed(F, e)) return true; // WRATH: never two in a row
-  const exact0 = Math.min(mostOn(F, e) /* KEEN */, mostBy(F, e) /* PERIL */, s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)), exact = (w ? Math.max(w.share, Math.min(.65, leastBy(F, e))) * h.max * (h.rage?.more || 1) : Math.min(low, neverBy(F, e), Math.max(exact0, leastBy(F, e) * h.max)) /* WALL */) + (h.graze || 0); // BAG
+  const exact0 = Math.min(mostOn(F, e) /* KEEN */, mostBy(F, e) /* PERIL */, s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)), exact = (w ? Math.max(w.share, Math.min(.65, leastBy(F, e, s))) * h.max * (h.rage?.more || 1) : Math.min(low, neverBy(F, e), Math.max(exact0, leastBy(F, e, s) * h.max)) /* GAP */) + (h.graze || 0); // BAG
   let amount = Math.max(1, Math.round(exact));
   // SPELLS: blown away by 29, caught by a blade or the fox, or kept off by the line round you.
   if (h.gust > 0 && s.projectile) return true;
