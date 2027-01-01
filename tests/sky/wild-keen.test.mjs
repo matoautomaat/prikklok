@@ -23,7 +23,7 @@ test('it grows with the level; not for the first ones, giants, helpers, practice
   assert.ok(at(12, 17, { cue: { light: false } }) > at(12, 17, { cue: { light: true } }), 'the clear, heavy blow is the one to watch');
   for (const id in TEMPER) assert.ok(SPECIES.some(s => s.id === id), id);
 });
-test('one blow never takes your whole life, also not of a red one; far above you it does (rt_gap.js: WALL)', () => {
+test('one blow never takes your whole life, also not of a red one', () => {
   assert.equal(mostOn(F(20), { level: 20 }), KEEN.blow[0] * 1000); assert.ok(mostOn(F(20), { level: 60 }) <= 601);
   for (const above of [0, 5, 8]) { const s = row('careless', [6, 24], above, 2); assert.ok(s.most <= 61, `+${above}: ${s.most}% in one blow`); }
 });
@@ -33,7 +33,7 @@ test('an animal of your own level: won if you mind the signs, but it costs you s
 });
 test('a red one, five levels above you: hard, not hopeless; careless players mostly lose', () => {
   const n = row('normal', [14, 20, 32], 5), g = row('good', [14, 20, 32], 5), c = row('careless', [14, 20, 32], 5), young = row('careless', [6, 9], 5);
-  assert.ok(n.wins >= 50 && n.wins <= 80, /* WALL, 26-12: a step harder than before */ JSON.stringify(n)); assert.ok(g.wins >= 85, JSON.stringify(g)); assert.ok(c.wins <= 35, JSON.stringify(c)); assert.ok(young.wins <= 85, 'up to level 10 it still gives air: ' + JSON.stringify(young));
+  assert.ok(n.wins >= 50 && n.wins <= 96, /* W31, the owner 29-12: your blows stay normal whatever its level (was at most 80) */ JSON.stringify(n)); assert.ok(g.wins >= 85, JSON.stringify(g)); assert.ok(c.wins <= 60 /* W31: was 35, when your blows did less to it */, JSON.stringify(c)); assert.ok(young.wins <= 85, 'up to level 10 it still gives air: ' + JSON.stringify(young));
 });
 test('whoever is losing gets air; whoever is ahead meets the whole animal', () => {
   const e = { level: 20, species: 'bambas', cue: { light: false } }, whole = forceOn(F(20), e), wait = paceOf(F(20), e);
@@ -43,7 +43,7 @@ test('whoever is losing gets air; whoever is ahead meets the whole animal', () =
 });
 test('a clumsy player with weak gear and hardly a spell still wins at home, and up to level 10 now and then from a red one', () => {
   const a = row('clumsy', [1, 3, 6, 9], 0, 2), b = row('clumsy', [20, 30, 38], 0, 2), red = row('clumsy', [3, 6, 9], 5, 2);
-  assert.ok(a.wins >= 85, JSON.stringify(a)); assert.ok(b.wins >= 75, JSON.stringify(b)); assert.ok(red.wins >= 35 && red.wins <= 75, JSON.stringify(red));
+  assert.ok(a.wins >= 85, JSON.stringify(a)); assert.ok(b.wins >= 75, JSON.stringify(b)); assert.ok(red.wins >= 35 && red.wins <= 90 /* W31: normal blows (was at most 75) */, JSON.stringify(red));
 });
 test('red stays red: from level 16 on no air against five levels more, less and less from 10, still all of it at your own level', () => {
   const at = (mine, up) => behind(F(mine, 1000, .4, .8), { level: mine + up, species: 'bambas' });

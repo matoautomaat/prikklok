@@ -3,9 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { QUESTS } from '../../web/sky/echo/rules/quests.js';
+import { QUESTS, lineOf, questAt } from '../../web/sky/echo/rules/quests.js';
 import { POINTS, WHERE, shipOf, spotOf } from '../../web/sky/echo/quest_place.js';
 import { FULL, NEAR, aside, besides, createQuestMark, fade, onScreen } from '../../web/sky/echo/quest_mark.js';
+import { routeOf } from '../../web/sky/echo/quest_way.js';
 import { LANDS, openPlace, placeOf } from '../../web/sky/courses.js';
 import { makeCourse as isles } from '../../web/sky/places/isles.js';
 import { clearOf } from '../../web/sky/echo/tales/clear.js';
@@ -22,7 +23,7 @@ const view = (q, n) => ({ id: q.id, n, steps: q.steps });
 test('every step of every quest has a place, and its land has ground there', () => {
   for (const q of QUESTS) q.steps.forEach((s, n) => {
     const w = WHERE[q.id]?.[s.id]; assert.ok(w, `${q.id}.${s.id}: no place in echo/quest_place.js`); assert.ok(LANDS.includes(w.land), w.land);
-    const o = spotOf(view(q, n), land[w.land], w.land), f = floorAt(land[w.land], o.x, o.z, o.y + 2); assert.equal(o.away, false); assert.ok(f > -100 && Math.abs(f - o.y) < 4 || s.id === 'cage', `${s.id}: ground ${f}, place ${o.y}`);
+    const o = spotOf(view(q, n), land[w.land], w.land), p = s.id === 'diepbek' ? land.peak.guards.find(g => g.id === 'diepbek').stand /* he lies in the water: the ground is where you stand before him */ : o, f = floorAt(land[w.land], p.x, p.z, p.y + 2); assert.equal(o.away, false); assert.ok(f > -100 && Math.abs(f - o.y) < 4 || s.id === 'cage', `${s.id}: ground ${f}, place ${o.y}`);
   });
   for (const id in WHERE) for (const k in WHERE[id]) assert.ok(QUESTS.find(q => q.id === id)?.steps.some(s => s.id === k), `${id}.${k}: a place without a step`);
 });
@@ -144,4 +145,26 @@ test('the marker itself: the way home from the bull stays set, nothing after it 
   const s = run(land.peak, 'peak', view(other, 0), { resto: { road: { back: () => lift, next: { x: 1, z: 1 }, door: () => null } } }); assert.equal(s.stage, lift); assert.deepEqual([s.way.x, s.way.z], [lift.x, lift.z]);
   const near = QUESTS.find(q => WHERE[q.id][q.steps[0].id].land === 'peak'), h = run(land.peak, 'peak', view(near, 0), { resto: { road: { back: () => lift, next: null, door: () => null } } }); assert.equal(h.away, false); assert.equal(h.stage, lift, 'also for a place in this land');
   const rose = QUESTS.find(q => q.id === 'rose'), n = rose.steps.findIndex(q => WHERE.rose[q.id].land === 'haunt'), r = run(land.haunt, 'haunt', view(rose, n), { rose: { conductor: { spot: () => ({ x: 3, y: 4, z: 5 }) } } }); assert.deepEqual([r.x, r.y, r.z], [3, 4, 5]);
+});
+
+test('where no road over the ground goes, the light follows the route of the land itself, step by step to the foe; also when you start half way', () => {
+  let n = 0; for (const q of QUESTS) q.steps.forEach((s, i) => { const w = WHERE[q.id][s.id]; if (!w?.road) return; n++; const C = land[w.land], g = C.guards.find(o => o.id === w.guard), end = spotOf(view(q, i), C, w.land); assert.ok(g && end.x === g.x, s.id);
+    const L = routeOf(C, w.road, end); assert.ok(L.length > 9, s.id); for (let k = 1; k < L.length; k++) assert.ok(Math.hypot(...L[k].map((v, j) => v - L[k - 1][j])) < 3.1, `${s.id}: a hole in the route`);
+    for (const from of [C.start, ...[.3, .7].map(k => { const [x, y, z] = L[Math.floor(L.length * k)]; return { x: x + 1, y, z: z - 1 }; })]) { const me = { x: from.x, y: from.y, z: from.z }; let k = 0, o; for (; k < 900 && (o = spotOf(view(q, i), C, w.land, me)).way; k++) { const t = o.way, d = Math.hypot(t.x - me.x, t.y - me.y, t.z - me.z) || 1; for (const a of ['x', 'y', 'z']) me[a] += (t[a] - me[a]) * Math.min(1, 1 / d); }
+      assert.ok(k < 900, `${s.id}: goes round and round`); assert.ok(Math.hypot(me.x - g.x, me.z - g.z) < 24 && Math.abs(me.y - g.y) < 11, `${s.id}: ends at ${[me.x, me.y, me.z].map(Math.round)}`); }
+  }); assert.equal(n, 11);
+});
+test('the gate in the cliff is the way to the seven small beds as soon as its bar is lifted; until then the line names the road round', () => {
+  const C = land.bellwater, q = QUESTS.find(o => o.id === 'hidden'), v = view(q, q.steps.findIndex(s => s.id === 'apple')), at = me => spotOf(v, C, 'bellwater', me), gate = C.discover.find(d => d.id === 'bw_gate_orchard'), was = gate.door.gone;
+  try {
+    gate.door.gone = false; const shut = at(C.start); assert.equal(shut.way, undefined); assert.equal(shut.long, true); assert.equal(shut.by[0], 'by Terrace Village');
+    gate.door.gone = true; const open = at(C.start); assert.equal(open.by[0], 'Orchard gate'); assert.ok(open.way && !open.long); assert.equal(at({ x: -150, y: 15, z: -160 }).way, undefined, 'from the village the road goes on'); assert.equal(at({ x: -60, y: 8, z: -100 }).by, undefined, 'up there it has done its work');
+    const walk = (a, b) => { const it = seek(C, a, b); let r, d = 0; while (!(r = it.next()).done); r.value.path.forEach((p, i, l) => { if (i) d += Math.hypot(p[0] - l[i - 1][0], p[2] - l[i - 1][2]); }); assert.ok(r.value.there); return d; };
+    let me = { ...C.start }, far = 0, n = 0; for (let o; n < 40 && (o = at(me)).way; n++) { far += walk(me, o.way); me = { ...o.way }; } far += walk(me, at(me)); assert.ok(far < 300, `through the gate it is ${Math.round(far)} m`); // round it is 670
+  } finally { gate.door.gone = was; }
+});
+test('a princess who moves on takes the marker with her, wherever the land put its spire', () => {
+  const C = land.bellwater, T = C.spire.princess, q = QUESTS.find(o => o.id === 'hidden'), i = q.steps.findIndex(s => s.id === 'carpet'), at = stage => spotOf({ id: 'hidden', n: i, steps: q.steps.map((s, k) => ({ id: s.id, ...(k === i ? { stage } : {}) })) }, C, 'bellwater');
+  assert.ok(at(1).x === at(0).x && at(0).y < 9); const top = at(2); assert.deepEqual([top.x, top.y, top.z], [T.x, T.y, T.z]); assert.ok(top.way && top.way.y < 6, 'the road up begins at the foot');
+  const c = { s: { started: 1, tales: { carpet: 2 }, giants: {}, guards: {} }, now: 0, told: () => false, areas: [], level: 30, land: 'bellwater', area: 'bw_wharf' }, [quest, v] = lineOf(QUESTS.map(o => [o, questAt(o, c)]).filter(o => o[1]), c); assert.equal(quest.id, 'hidden'); assert.equal(v.steps[v.n].stage, 2);
 });

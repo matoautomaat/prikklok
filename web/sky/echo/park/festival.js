@@ -406,5 +406,5 @@ export function festival(X,K,cars){
       const y=X.you.root.position;pin.position.set(y.x,y.y+2.12+.05*sin(3*t),y.z);pin.rotation.y=t;
     }
   }
-  return {ready,note,update,wake,get active(){return quiet;},dispose(){gone=true;X.w.lampsOf();folk?.dispose();for(const d of decks)d.away();for(const o of voices)o.stop();}};
+  return {ready,note,update,wake,get locals(){return (cast?.paths||[]).map((c,i)=>({key:'park.'+i,a:c.a,c,place:'park'}));},get active(){return quiet;},dispose(){gone=true;X.w.lampsOf();folk?.dispose();for(const d of decks)d.away();for(const o of voices)o.stop();}};
 }

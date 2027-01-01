@@ -6,11 +6,11 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { HERD } from '../places/turtle.js';
 import { LANDS } from '../courses.js';
-import { floor, posts, harbourWood, spots } from '../places/wharf.js';
+import { floor, posts, harbourWood, signed, spots } from '../places/wharf.js';
 
 const { sin, cos, PI, max, atan2, hypot, abs } = Math, url = p => new URL(p, import.meta.url).href, wrap = a => a - 2 * PI * Math.round(a / (2 * PI));
 const TEXT = { ship: ['Travel ship', '云上大船'], more: ['To other lands', '去别的天空之地'] }; // where they stand along the quay; the second four in a row before it
-export const plates = (H, here) => LANDS.filter(k => k !== here).slice(0, 8).map((key, i) => ({ key, ...spots(H, 8)[i] }));
+export const plates = (H, here) => (signed(here) ? LANDS : []).filter(k => k !== here).slice(0, 8).map((key, i) => ({ key, ...spots(H, 8)[i] }));
 export { floor, posts, harbourWood };
 
 // ------------------------------------------------------------ the sheet: 4 x 2 lands of 256 x 220, below them the board of the gate, the board of the posts and two arrows
@@ -54,7 +54,7 @@ export function createHarbour({ C, here, lang, ship, look }) {
   const plank = new THREE.BoxGeometry(1.46, 0.6, 0.07), plankC = new Float32Array(24 * 3).map((_, i) => [0.78, 0.62, 0.46][i % 3]); plank.setAttribute('color', new THREE.BufferAttribute(plankC, 3)); { const u = plank.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 0.9, u.getY(i) * 0.3); }
   for (const s of signs) { const m = at(s.x, s.y, s.z, s.yaw).clone(); model('ship_post', m); put('wood', plank, m.clone().multiply(new THREE.Matrix4().makeTranslation(0, 1.95, 0.09))); // the front and, for who comes from the other side, the back
     for (const back of [false, true]) { const z = back ? 0.05 : 0.13, k = wrap(s.turn + (back ? PI : 0)), behind = abs(k) > 2.4; face(m, CELL.post, (back ? 1 : -1) * 0.19, 1.95, z, 1.02, 0.5, { back }); face(m, behind ? CELL.back : CELL.arrow, (back ? -1 : 1) * 0.52, 1.95, z, 0.36, 0.36, { back, turn: behind ? 0 : k, round: true }); } }
-  const pic = sheetOf(keys, zh), sign = look.toon({ kind: 'cloth', map: pic.t, vertexColors: true, glow: 0.22, rim: 0.2 });
+  const pic = sheetOf(all.length ? keys : [], zh), sign = look.toon({ kind: 'cloth', map: pic.t, vertexColors: true, glow: 0.22, rim: 0.2 });
   for (const [k, b] of Object.entries(bag)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setIndex(b.i); const m = new THREE.Mesh(g, k === 'face' ? sign : ship.M[k] || ship.M.paint); m.name = k; m.castShadow = k === 'paint' || k === 'wood'; m.receiveShadow = true; made.push(g); group.add(m); if (k === 'paint' || k === 'wood') look.outline?.(m, 1); }
   plank.dispose(); return { group, quay: group, lands: all, signs, ready: pic.ready, dispose() { group.removeFromParent(); for (const g of made) g.dispose(); pic.t.dispose(); } };
 }

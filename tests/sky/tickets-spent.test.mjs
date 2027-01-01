@@ -22,3 +22,10 @@ test('JOIN: who broke off a fight with a pack beside a friend is in it again at 
   const seen = new Set(); for (let i = 0; i < 3; i++) { const from = now, t = await ask(); assert.ok(t, `time ${i + 1}: there is a ticket`); assert.ok(!seen.has(t.hunt), 'and it is a new one'); assert.ok(now - from < 1000, `within a second (${now - from} ms)`); seen.add(t.hunt); L.used(t); }
   assert.ok(n <= 8, `few questions (${n})`);
 });
+test('a slow answer is no lost line: a first blow waits long enough for an answer that takes 1.8 seconds, before it says "no connection"', async () => {
+  const { readFileSync } = await import('node:fs'), code = readFileSync(new URL('../../web/sky/combat/integration.js', import.meta.url), 'utf8'), waits = [...code.matchAll(/tickets\.soon\([^,]+, (\d+)\)/g)].map(m => +m[1]); assert.equal(waits.length, 2);
+  for (const ms of waits) {
+    const store = { now: () => 1000, do: () => new Promise(done => setTimeout(() => done({ ready: true, hunt: 'slow', at: 1000, setup: { version: HUNT_VERSION, map: 1, animals: [{ id: 'knell' }] } }), 1800)) };
+    const L = createTickets({ store, land: 'isles', map: 1, me: () => 'a' }); L.want('knell', ['knell'], 1000); assert.equal((await L.soon(['knell'], ms))?.hunt, 'slow', `waits ${ms} ms`);
+  }
+});

@@ -1,4 +1,4 @@
-// The figures of spell 66 (Dance of the Fire Dragon): the head, the jaw and one claw of a long Chinese dragon (the sun god: fire_dragon_god.mjs).
+// The figures of spell 66 (Dance of the Fire Dragon): the head, the jaw and one claw of a long Chinese dragon.
 // Skulls are grown from round cones that flow into each other and skinned with "surface nets"; horns, manes and teeth are swept along a line, so they end in a real point.
 //   node art/sky/spells/fire_dragon.mjs        -> web/sky/assets/spell/fire_dragon.bin      read by combat/finale_66_dragon.js
 // Numbers. Dragon: the snout looks to +z, up is +y, the neck begins at z = -.6.

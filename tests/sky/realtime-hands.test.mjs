@@ -46,8 +46,8 @@ test('the lines for a new player come one at a time, and never again once learne
 
 test('what a blow, a string and a second were worth', () => {
   const c = createCount(); assert.equal(c.read(0), null);
-  c.add(1, 10); c.add(1.5, 20); c.more(5); assert.deepEqual(c.read(1.6), { hit: 25, string: 35, second: 35 });
-  c.add(3.5, 10); assert.deepEqual(c.read(3.6), { hit: 10, string: 10, second: 18 }); assert.equal(c.read(8), null);
+  c.add(1, 10); c.add(1.5, 20); c.more(5); assert.deepEqual(c.read(1.6), { hit: 25, string: 35, second: 35, ten: 35 });
+  c.add(3.5, 10); assert.deepEqual(c.read(3.6), { hit: 10, string: 10, second: 18, ten: 45 }); assert.equal(c.read(8), null);
 });
 
 const C = makeCourse({ level: 1 });

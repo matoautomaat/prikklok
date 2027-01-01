@@ -18,6 +18,7 @@ import { createPeople } from './bellwater/people.js'; // who lives in the villag
 import { repose } from '../combat/entrance_lands.js'; // ENTRANCE: how it sleeps
 import { TALES_ON } from './habitat/ground.js';
 import { clueOf } from './rules/tales.js'; // the second time you ask, they let something slip
+import { withSkyrace } from './skyrace/live.js'; // the ring race over this valley
 const { PI, sin, cos, hypot, atan2, min, max, abs, random } = Math, ID = 'bellhart', CREW = [[-4.6, 47.2, -2.2], [-8.6, 47.4, 2.2]];
 export function createBellwater(X) {
   const { C, w, p, ui, t, save, store } = X, me = X.me, g = C.guards[0], told = k => !!save.told('bw.' + k), tell = k => save.tell('bw.' + k), crowd = () => X.crowd?.() || X.beasts || null, clock = () => performance.now() / 1000;
@@ -79,9 +80,9 @@ export function createBellwater(X) {
     for (const c of crew) { const e = hypot(me.x - c.x, me.z - c.z); if (e < 2.6 && (!near || e < near.d)) near = { id: 'crew', d: e, x: c.x, z: c.z, icon: 'person', label: t('bw.talk'), name: t('bw.crewname'), use() { c.a.play?.('wave', { once: true }); const l = TALES_ON ? clueOf('bellwater', store?.state.tales) : [], n = asked++; ui.say(l.length && n % 2 ? t.of(l[(n >> 1) % l.length]) : t(c === crew[0] ? 'bw.crew' : 'bw.crew2'), { icon: 'person', ms: 3600 }); } }; }
     if (people?.near && (!near || people.near.d < near.d)) near = people.near;
   }
-  return {
-    later: () => { L.see(me); return L.root.children.filter(o => !o.visible); }, /* world.js: warm */ lair: LAIR, L, boat, get stag() { return S; }, get toad() { return toad.body; }, get boar() { return boar.body; }, spire, get near() { return near && spire.near ? (near.d < spire.near.d ? near : spire.near) : near || spire.near; }, get busy() { return spire.busy; }, get view() { return spire.view; }, first: () => ready, where: k => (k === 'bells' ? { ...g.stand } : C.start),
+  return withSkyrace({
+    later: () => { L.see(me); return L.root.children.filter(o => !o.visible); }, /* world.js: warm */ lair: LAIR, L, boat, get stag() { return S; }, get locals() { return [...crew.map((c, i) => ({ key: 'crew.' + i, a: c.a, c, own: true, show: true, tags: 'busy', place: 'crew' })), ...(people?.all || []).map((c, i) => ({ key: 'folk.' + i, a: c.a, c, own: true, tags: c.key === 'bw.v5' ? 'fisher' : '', place: 'village' }))]; } /* echo/small/who.js */, get toad() { return toad.body; }, get boar() { return boar.body; }, spire, get near() { return near && spire.near ? (near.d < spire.near.d ? near : spire.near) : near || spire.near; }, get busy() { return spire.busy; }, get view() { return spire.view; }, first: () => ready, where: k => (k === 'bells' ? { ...g.stand } : C.start),
     update(dt, real, now) { T += dt; turtle.update(); spire.update(dt, now); L.update(dt, me); boat.update(dt); wharf(dt); stag(dt); toad.update(dt); boar.update(dt); road(dt); offers(); },
     pose(at, x) { spire.pose(x); }, hands() { spire.hands(); }, stop() {}, dispose() { gone = true; turtle.dispose(); boat.dispose(); spire.dispose(); toad.dispose(); boar.dispose(); F?.dispose?.(); if (S) { plain?.(); S.bells.dispose(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
-  };
+  }, X);
 }

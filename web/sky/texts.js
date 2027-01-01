@@ -137,10 +137,8 @@ const S = {
   'find.joins': ['{name} now plays too', '{name}加入了'],
   'find.talk': ['Talk', '说话'],
   'find.tea': ['The tea is still warm. She comes when the sun goes down.', '茶还是热的。太阳落山时她会来。'],
-  'find.asami.no': ['Asami: "How nice, a visitor! Come back with a friend of level {n} and I will travel with you."', '朝美："有客人来，真好！带一位{n}级的伙伴来，我就跟你走。"'],
-  'find.asami.again': ['Asami: "No hurry. Your strongest friend is level {best}. At {n} I will come along."', '朝美："不着急。你最强的伙伴是{best}级，到{n}级我就去。"'],
   'find.masker': ['The Mask King: "Five giants bowed to you. Now I bow too."', '面具王：“五只巨兽向你低头，如今我也一样。”'],
-  'find.asami.yes': ['Asami: "What a strong friend you have! I will come with you."', '朝美："你的伙伴真厉害！我跟你一起走。"'],
+  'find.asami.yes': ['Asami: "How nice, a visitor! These flowers are for you."', '朝美："有客人来，真好！这些花送给你。"'],
 
   // the temples and their trainers (echo/temples.js)
   temples: ['Temples', '亭庙'],
@@ -274,15 +272,17 @@ const S = {
   'dex.none.unmet': ['You have met everyone.', '你已经遇见了所有灵兽。'],
   'dex.none.met': ['Everyone you met is now your friend.', '遇见过的灵兽都成了你的朋友。'],
   'dex.none.caught': ['No friends yet. Help someone with their house.', '还没有朋友。去帮谁修修家吧。'],
-  'dex.is.1': ['Met, not a friend yet', '遇见过，还不是朋友'],
-  'dex.is.2': ['Your friend, you have {k}', '你的朋友，你有{k}只'],
-  'dex.was': ['Used to be your friend', '曾经是你的朋友'],
-  'dex.hint': ['Try looking here:', '去这里找找：'],
+  'dex.s0': ['Not met yet', '还没遇见'],
+  'dex.s1': ['Met before', '以前见过'],
+  'dex.s2': ['Found, it is yours', '找到了，是你的'],
+  'dex.go': ['Show on the map', '在地图上看'],
+  'dex.goShip': ['Show the travel ship', '看看旅行船在哪'],
+  'dex.ship': ['In another land. The travel ship takes you there.', '在别的地方，坐旅行船去。'],
+  'dex.more': ['More about it', '更多'],
   'dex.strong': ['Strong against', '克制'],
   'dex.weak': ['Weak against', '害怕'],
   'dex.grown': ['This is how {n} will look later. Let it grow.', '{n}长大后的样子。陪它一起长大吧。'],
   'dex.even': ['Not strong or weak against anyone', '没有克制关系'],
-  'dex.home': ['Its home', '它的家'],
   'dex.homeLater': ['Its home has not been found yet. More later.', '它的家还没有找到，以后会知道的。'],
   'dex.page': ['Study page', '研究页'],
   'dex.mine': ['Yours', '你的伙伴'],
@@ -399,7 +399,7 @@ const S = {
   'act.stop': ['Stop', '停下'], 'act.gone': ['You left: the food stayed behind', '离开餐厅，菜留下了'], 'act.give': ['Give', '端给客人'], 'act.pass': ['Put it in the hatch', '放到出菜口'], 'act.carry': ['Bring it to a guest, or put it in the hatch', '端给客人，或放到出菜口'], 'act.carry.plates': ['Clean plates for the hatch', '干净的盘子放到出菜口'], 'act.thanks': ['Thank you, lovely!', '谢谢，真棒！'], 'act.plates.done': ['Nice and clean', '真干净'],
   'act.thing.dumplings': ['Dumplings', '饺子'], 'act.thing.greens': ['Salad', '凉拌菜'], 'act.thing.noodles': ['Noodles', '汤面'], 'act.thing.plates': ['Clean plates', '干净的盘子'], 'act.thing.tea': ['Jasmine tea', '茉莉花茶'], 'act.thing.bubble': ['Bubble tea', '珍珠奶茶'], 'act.thing.juice': ['Orange juice', '橙汁'],
   'area.resto': ["Chen's Garden", '华丽宫酒楼'],
-  'area.castle': ['Sky Castle', '天空城堡'], 'area.haunt': ['The Haunted House', '鬼屋'], 'area.fair': ['The Fair', '游乐园'], 'area.peak': ['Giants\' Mountain', '巨兽山'], // the lands on the other turtles, for the book
+  'area.castle': ['Sky Castle', '天空城堡'], 'area.haunt': ['The Haunted House', '鬼屋'], 'area.fair': ['The Fair', '游乐园'], 'area.peak': ['Giants\' Mountain', '巨兽山'], 'area.skerry': ['Ebbstone Coast', '退潮石岸'], // the lands on the other turtles, for the book
 
   // things for the sanctuary
   't_swing': ['Swing', '秋千'],
@@ -451,8 +451,8 @@ const S = {
   saver: ['Save battery', '省电模式'],
   // colleagues in the same land (echo/friends.js)
   together: ['Play together', '一起玩'],
-  'together.what': ['You see who else is playing now, and they see you: your first name and where you walk. You can also chat: everyone in the game can read it, managers too. Nothing is saved.', '你能看到此刻也在这里玩的同事，他们也能看到你：只有名字和位置。你们还可以聊天：游戏里的所有人都能看到，包括主管。不会保存任何记录。'],
-  'together.with': ['Here now: {n}. You can chat, nothing is saved.', '现在在这里：{n}。可以互相聊天，不会保存记录。'],
+  'together.what': ['You see who else is playing now, and they see you: your first name and where you walk. You can also chat: everyone in the game can read it, managers too. Chat and where you walk are not saved. When you are not playing, they see how long ago you last played.', '你能看到此刻也在这里玩的同事，他们也能看到你：只有名字和位置。你们还可以聊天：游戏里的所有人都能看到，包括主管。聊天和位置不会保存。你不在时，他们能看到你上次玩是多久以前。'],
+  'together.with': ['Here now: {n}. You can chat, the chat is not saved.', '现在在这里：{n}。可以互相聊天，聊天不会保存。'],
   'together.alone': ['Nobody else is here now.', '现在这里没有别人。'],
   'together.wait': ['Checking who is here', '正在看看有谁在'],
   'together.none': ['That does not work right now', '现在暂时不行'],
@@ -535,9 +535,9 @@ export const KEYS = Object.keys(S);
 // then that line stays empty, never the bare name of a text on the glass.
 export function texts(lang) {
   const i = Math.max(0, LANGS.indexOf(String(lang || '').slice(0, 2)));
-  const lost = new Set(), t = (k, o) => { if (!S[k]) { if (!lost.has(k)) { lost.add(k); console.warn('sky: no text ' + k); } return ''; } let s = S[k][i]; if (o) for (const q in o) s = s.replace('{' + q + '}', o[q]); return s; };
-  t.add = o => { for (const k in o || {}) S[k] = o[k]; }; // the words of a land (C.texts), as [English, Chinese]
-  t.has = k => !!S[k]; t.lang = LANGS[i];
+  const own = {} /* the words of the land you are in: they go before the shared ones and stay behind in that land */, lost = new Set(), t = (k, o) => { const w = own[k] || S[k]; if (!w) { if (!lost.has(k)) { lost.add(k); console.warn('sky: no text ' + k); } return ''; } let s = w[i]; if (o) for (const q in o) s = s.replace('{' + q + '}', o[q]); return s; };
+  t.add = o => { for (const k in o || {}) { own[k] = o[k]; S[k] ||= o[k]; } }; // the words of a land (C.texts), as [English, Chinese]
+  t.has = k => !!(own[k] || S[k]); t.lang = LANGS[i];
   t.of = p => (Array.isArray(p) ? p[i] ?? p[0] : p ?? ''); // an [English, Chinese] pair out of the rules or the world
   return t;
 }

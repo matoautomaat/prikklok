@@ -199,7 +199,7 @@ export function armory(you, { bare = false } = {}) { // bare: without what a bla
     // The final three-sided loft of the bow is its resting string. In combat a ribbon pulls back to the fingers.
     if (type === 'bow') main.geometry.setDrawRange(0, main.geometry.attributes.position.count - (used ? 18 : 0));
     main.userData.twin = off === 'dual' && used ? other : null; main.userData.cuts = cutting(fight?.hero?.action?.combo); // ARMS: the second blade, and which of the two cuts now (1 right, 2 left, 3 both): for the trails
-    you.load = !used && ONBACK[type] || off === 'shield' && other.parent === b.chest || you.wings?.open < .5 ? { back: fit.back - .035, low: -.52, wide: .3 } : null; // WORN: a cloak lies flat under it
+    you.load = !used && ONBACK[type] || off === 'shield' && other.parent === b.chest || you.wings?.show > .5 ? { back: fit.back - .035, low: -.52, wide: .3 } : null; // WORN: a cloak lies flat under it
     for (const q of pairs) q.set(!fight);
    you.fights = used; fresh = false; main.updateWorldMatrix(true, false);
     return main;

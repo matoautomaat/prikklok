@@ -35,12 +35,13 @@ export function DECK(H) {
 const ROOM = [1.78, 2.96, 4.14, -1.62, 2.37, 3.55, 4.73, -1.0]; // where the signs stand along the quay; the second four in a row before it
 export const spots = (H, n = Object.keys(HARBOUR).length - 1) => ROOM.slice(0, n).map((a, i) => { const s = sin(H.yaw), c = cos(H.yaw), b = i < 4 ? 1.12 : -1.28; return { i, x: H.x + a * c + b * s, y: H.y, z: H.z + b * c - a * s, yaw: H.yaw + PI, fx: H.x + a * c + (b - 0.8) * s, fz: H.z + (b - 0.8) * c - a * s }; }); // one for every other land; fx, fz: where you stand to read it
 export const floor = (C, x, z) => { let y = -1e9; for (const s of C.solids) if (s.kind === 'land' && abs(x - s.x) < s.hx + 1 && abs(z - s.z) < s.hz + 1 && !s.wall && s.sd(x, z) < 0) y = max(y, s.top(x, z)); return y > -1e8 ? y : 0; };
+export const signed = key => key !== 'isles'; // W31: no picture signs of the other lands on the quay of the home isles (the owner); the button on the quay and on board opens the map there
 export const posts = C => { const g = C.harbour.gate; return C.harbour.signs.map(s => { const y = floor(C, s.x, s.z), to = atan2(g.x - s.x, g.z - s.z); return { ...s, y, turn: wrap(s.yaw + PI - to) }; }); }; // turn: 0 = straight on for who reads it, above 0 = to the right, about PI = behind you
 
 export function harbourWood(C) {
   const H = C.harbour, g = H.gate, gy = floor(C, g.x, g.z), out = DECK(H), q = o => out.push({ look: 'none', kind: 'cyl', ...o });
   for (const s of [-1, 1]) q({ x: g.x + s * 1.75 * cos(g.yaw), y: gy + 3.6, z: g.z - s * 1.75 * sin(g.yaw), r: 0.24, h: 3.9, name: 'gate' });
-  for (const p of posts(C)) q({ x: p.x, y: p.y + 2.5, z: p.z, r: 0.17, h: 2.7, name: 'post' }); for (const p of spots(H)) q({ x: p.x, y: p.y + 1.7, z: p.z, r: 0.34, h: 1.75, name: 'plate' });
+  for (const p of posts(C)) q({ x: p.x, y: p.y + 2.5, z: p.z, r: 0.17, h: 2.7, name: 'post' }); if (signed(H.key)) for (const p of spots(H)) q({ x: p.x, y: p.y + 1.7, z: p.z, r: 0.34, h: 1.75, name: 'plate' });
   return out;
 }
 
