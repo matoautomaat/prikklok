@@ -18,6 +18,14 @@ test('from every stone in the lava the light leads over the stones, never over t
   for (const { what, s } of D.parts) { if (/rock|post|rotor/.test(what) || s.x > D.gate.x - 3) continue; n++; const me = { x: s.x, y: s.y, z: s.z, ground: s }, o = light(C, 'castle', me), l = hypot(o.x - me.x, o.z - me.z); let gap = 0, most = 0; for (let d = 0; d <= l; d += .3) { const f = floorAt(C, me.x + (o.x - me.x) * d / (l || 1), me.z + (o.z - me.z) * d / (l || 1), max(me.y, o.y) + 2); gap = f > -5 ? 0 : gap + .3; most = max(most, gap); } if (most > 5) bad.push([what, me.x, me.z, most]); }
   assert.ok(n > 80, String(n)); assert.deepEqual(bad, []);
 });
+test('whoever follows the light from any stone comes out at the gate, and from no low rock it points at the throne', async () => {
+  const C = await open('castle'), D = C.demon, bad = []; let n = 0, rocks = 0;
+  const under = (x, z, y) => { let b = null; for (const { s } of D.parts) { if (s.gone) continue; const c = s.turns ? Math.cos(s.cyaw) : 1, w = s.turns ? Math.sin(s.cyaw) : 0, dx = x - s.cx, dz = z - s.cz; if ((s.kind === 'cyl' ? hypot(dx, dz) <= s.r : Math.abs(dx * c - dz * w) <= s.hx && Math.abs(dx * w + dz * c) <= s.hz) && s.cy <= y + 2.6 && (!b || s.cy > b.cy)) b = s; } return b; };
+  for (const { what, s } of D.parts) { if (s.x > D.gate.x - 3 || /post|rotor/.test(what)) continue; let me = { x: s.cx, y: s.cy, z: s.cz, ground: s };
+    if (/rock/.test(what)) { rocks++; const g = spotOf(away, C, 'castle', me).way; if (g.y > s.cy + 15) bad.push(['to the throne', s.cx, s.cz]); continue; }
+    n++; let i = 0; for (; i < 700 && me.x <= D.gate.x - 2.5; i++) { const g = spotOf(away, C, 'castle', me).way, dx = g.x - me.x, dz = g.z - me.z, l = hypot(dx, dz) || 1, k = min(.6, l), x = me.x + dx / l * k, z = me.z + dz / l * k, q = under(x, z, max(me.y, g.y)); me = { x, z, y: q ? q.cy : me.y + (g.y - me.y) * k / l, ground: q }; } if (i >= 700) bad.push([what, s.cx, s.cz]); }
+  assert.ok(n > 80 && rocks > 20, `${n} ${rocks}`); assert.deepEqual(bad, []);
+});
 test('on a hop of the lava it keeps leading; on the turtle beside the lake, and for what lies in the lake itself, nothing changes', async () => {
   const C = await open('castle'), s = C.demon.parts.find(q => q.what === 'court').s, me = { x: s.x, y: s.y, z: s.z, ground: s }, a = spotOf(away, C, 'castle', me); assert.ok(a.way && hypot(a.way.x - me.x, a.way.z - me.z) < 20);
   const b = spotOf(away, C, 'castle', { ...me, y: -5, ground: null }); assert.ok(hypot(b.way.x - me.x, b.way.z - me.z) < 20, 'in the air');
