@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { createPace } from '../../web/sky/device.js';
 
 // hz: the screen, base: ms a picture always costs, px: ms the pixels cost at full sharpness, slim: how much is left of both in the simpler picture
-function phone({ hz = 60, base = 4, px = 8, slim = 0.6, tier = 1, saver = false, useTurn = true, wobble = 0.06 }) {
+function phone({ hz = 60, base = 4, px = 8, slim = 0.6, tier = 1, saver = false, useTurn = true, wobble = 0.06, most }) {
   let v = 1, seed = 7, ms = 1000, last = 1000, busy = 1000; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, beat = 1000 / (saver ? 30 : hz), log = [], P = { log, steps: [], get tier() { return tier; } };
-  const pace = P.pace = createPace({ sharp: x => { v = x; P.steps.push(+x.toFixed(2)); }, lower: () => { if (!tier) return false; tier--; return true; } });
+  const pace = P.pace = createPace({ sharp: x => { v = x; P.steps.push(+x.toFixed(2)); }, lower: () => { if (!tier) return false; tier--; return true; }, most });
   P.load = (b, p) => { base = b; px = p; };
   P.run = s => { const end = ms + s * 1000; while (ms < end) { ms = Math.max(ms + beat, Math.ceil(busy / beat - 1e-6) * beat); if (useTurn && !pace.turn(ms)) continue; const dt = (ms - last) / 1000; last = ms; pace.frame(dt); log.push(dt * 1000); busy = ms + (base + px * v * v) * (tier ? 1 : slim) * (1 + (rnd() - 0.5) * wobble); } return P; };
   P.end = (n = 120) => { const l = log.slice(-n), m = l.reduce((a, b) => a + b) / n; return { m, off: l.filter(x => Math.abs(x - m) > 3).length / n, v }; }; return P;
@@ -17,6 +17,10 @@ test('it never flutters: after the first minute at most three changes in four', 
 test('a screen of 120: a strong phone gets 120, one that cannot hold it an even 60 and full sharpness', () => {
   const a = phone({ hz: 120, base: 2, px: 4 }).run(30); assert.equal(a.pace.rate, 120); assert.ok(Math.abs(a.end().m - 8.33) < 0.2); assert.deepEqual([...new Set(a.steps)], [1]);
   const b = phone({ hz: 120, base: 3.5, px: 8 }).run(60), e = b.end(); assert.equal(b.pace.rate, 60); assert.ok(Math.abs(e.m - 16.7) < 0.3 && e.off < 0.03, JSON.stringify(e)); assert.equal(e.v, 1);
+});
+test('a hand gets at most 60: a screen of 120 gives an even 60 at once and never asks for more; 90 and 60 stay what they are', () => {
+  const a = phone({ hz: 120, base: 2, px: 4, most: 60 }).run(5); assert.equal(a.pace.rate, 60); a.run(400); const e = a.end(600); assert.equal(a.pace.rate, 60); assert.ok(Math.abs(e.m - 16.67) < .2 && e.off === 0, JSON.stringify(e)); assert.ok(Math.min(...[3000, 9000, 15000].map(n => a.log[n])) > 16, 'no try of 120 in between'); a.pace.reset(); assert.equal(a.pace.rate, 60);
+  const c = phone({ hz: 120, base: 9, px: 18, most: 60 }).run(90); assert.ok(Math.abs(c.end().m - 16.7) < .4 && c.tier === 0, 'a weak phone still gets its simpler picture'); for (const hz of [60, 90]) assert.equal(phone({ hz, base: 2, px: 4, most: 60 }).run(30).pace.rate, hz);
 });
 test('a weak phone: the simpler picture, and if even that is too much an even 30, never a mix', () => {
   const a = phone({ base: 9, px: 18 }).run(90), e = a.end(); assert.equal(a.tier, 0); assert.ok(Math.abs(e.m - 16.7) < 0.4 && e.off < 0.05, JSON.stringify(e));
