@@ -243,6 +243,9 @@ FOE_KINDS.push(
   foe('wreckclaw', 'Wreckclaw', '沉船蟹', 'stone', 'crab', 1.55, .85, [136, 84, 84, 30], { pace: [.55, 2.1], sees: 4.2, hides: true, note: ['A wreck with a lamp still burning in it. Wrecks do not breathe.', '一艘还亮着灯的沉船。可沉船不会呼吸。'] }),
   foe('reedwraith', 'Reedwraith', '苇鬼', 'dusk', 'bird', 2.3, .5, [98, 82, 54, 62], { pace: [.6, 2.8], sees: 4, hides: true, note: ['Count the reeds. One of them is looking at you.', '数一数芦苇。其中一根正看着你。'] }),
   foe('leafreaper', 'Leafreaper', '枫镰螳', 'bloom', 'quad', 1.95, .6, [100, 90, 54, 76], { pace: [.6, 3.4], sees: 5.2, note: ['It rocks like a branch in the wind. There is no wind.', '它像风中的树枝一样摇晃。可是没有风。'] }),
+  foe('thornboar', 'Thornboar', '荆棘野猪', 'bloom', 'quad', 1.45, .65, [112, 88, 62, 66], { pace: [.8, 3.8], sees: 5.4, note: ['An old hedge grew into it. Neither of the two let go.', '老树篱长进了它的身体，谁也不肯松开谁。'] }),
+  foe('eavesfang', 'Eavesfang', '檐角兽', 'stone', 'quad', 1.8, .65, [124, 90, 78, 48], { pace: [.6, 2.9], sees: 4, hides: true, note: ['One statue too many stands in this garden.', '这座花园里，多了一尊石像。'] }),
+  foe('shroudwing', 'Shroudwing', '幽帷蛾', 'dusk', 'float', 1.75, .5, [92, 88, 50, 78], { pace: [.8, 3.3], sees: 5, note: ['Its wings are somebody\'s best cloth. You never hear it.', '它的翅膀是谁最好的一块布。你听不见它飞来。'] }),
 );
 export const giantTeam = id => { const g = GIANT[id]; return [{ id: `giant.${id}`, species: id, stage: 1, level: g.level, temper: g.temper, hue: 'plain' }]; }; // `theirs` for createField
 

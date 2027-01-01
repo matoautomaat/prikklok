@@ -25,6 +25,9 @@ export const TELLS = {
   anchorfall: [['Claw over the mast', '巨钳高举'], ['Step out of the line. Strike while the claw is stuck.', '闪出那条线，趁巨钳卡住时出手。']],
   reedspear: [['Folded neck', '收颈蓄势'], ['Neck folded: step aside. Strike while the bill is stuck.', '脖子一收就闪开，趁长喙卡住时出手。']],
   reaping: [['Open sickles', '双镰大张'], ['Both sickles open: step back. Then it is your turn.', '双镰一张就往后退，然后轮到你。']],
+  bramblerun: [['Scraping hoof', '刨地蓄力'], ['Head down, it scrapes twice. Step out of its line.', '它低头刨地两下，就从那条线上闪开。']],
+  stonefall: [['Spread stone wings', '石翼高展'], ['Wings wide, then it falls on you. Step aside.', '石翼张开，它就会砸下来，往旁边闪。']],
+  shroudsweep: [['Four pale eyes', '四只苍白的眼'], ['Wings far back: step away before they shut.', '翅膀拉到最后面时退开，别等它合上。']],
   tassel: [['Swinging lamp', '摇晃的灯穗'], ['When the lamp swings, step back at an angle.', '灯穗一摆，就往斜后方退。']],
 };
 // The other heavy blows of a kind that has more than one of its own.
@@ -33,6 +36,9 @@ export const MORE = {
   hulldrop: [['Rising wreck', '沉船起身'], ['It stands up on its legs. Get out from under it.', '它撑高身子时，快从下面走开。']],
   reedrise: [['Stamping reeds', '踏地生苇'], ['Keep walking. The reeds come up three times.', '一直走，芦苇会冒出来三次。']],
   leafdive: [['Trembling leaves', '枫翅颤动'], ['It sinks and comes down on you. Step aside.', '它蹲低后会扑下来，往旁边闪。']],
+  thornburst: [['Shaking thorns', '荆棘颤动'], ['It curls up and shakes. Step well back.', '它缩成一团发抖时，往后退远些。']],
+  gutterjet: [['Gurgling spout', '水口咕噜'], ['It gurgles, neck back. Step out of the line.', '它仰起脖子咕噜响时，从那条线上闪开。']],
+  duskdust: [['Trembling wings', '翅膀急颤'], ['It rises and trembles. Walk round behind it.', '它升高发抖时，绕到它身后去。']],
   reap: [['Low sweep', '贴地横扫'], ['Go in close, under the pole, or stay far away.', '贴近它钻到杆下，或者远远退开。']],
   stampede: [['Scraping hoof', '蹄子刨地'], ['It runs straight. Step aside and it stumbles.', '它只会直冲，闪开它就会绊倒。']],
 };

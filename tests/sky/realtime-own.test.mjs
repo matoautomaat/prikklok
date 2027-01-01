@@ -12,8 +12,8 @@ import { createCombat } from '../../web/sky/combat/rules.js';
 import { CH, sample } from '../../web/sky/echo/beasts/_move.js';
 
 const KINDS = { vonkel: 'wick', theepo: 'spout', porsela: 'snap', zijdra: 'ribbon', bambas: 'hops', mosso: 'caps', vliero: 'bank', tingel: 'chime', dakko: 'tile', geodor: 'ram', lumi: 'pause', inkra: 'whisker', kwaki: 'throat', zegella: 'bells', lotil: 'bloom', snippo: 'stamps', trommo: 'offbeat', oeli: 'eyes', lampio: 'tassel', sleet: 'lunge', mooguard: 'cleave',
-  brinehound: 'saltleap', wreckclaw: 'anchorfall', reedwraith: 'reedspear', leafreaper: 'reaping' }; // ONLY TO FIGHT
-const BONES = ['head', 'neck', 'chest', 'spine', 'hips', 'tail1', 'tail2', 'fr3', 'fr1', 'hr3', 'x_lid', 'wl1', 'wl3', 'wr3', 'x_bell_l', 'x_bell_r', 'x_tas', 'x_whisk_l', 'x_whisk_r', 'jaw', 'pl3', 'pr3', 'x_lamp', 'x_crest'];
+  brinehound: 'saltleap', wreckclaw: 'anchorfall', reedwraith: 'reedspear', leafreaper: 'reaping', thornboar: 'bramblerun', eavesfang: 'stonefall', shroudwing: 'shroudsweep' }; // ONLY TO FIGHT
+const BONES = ['head', 'neck', 'chest', 'spine', 'hips', 'tail1', 'tail2', 'fr3', 'fr1', 'hr3', 'x_lid', 'wl1', 'wl3', 'wr3', 'x_bell_l', 'x_bell_r', 'x_tas', 'x_whisk_l', 'x_whisk_r', 'jaw', 'pl3', 'pr3', 'x_lamp', 'x_crest', 'wl2', 'wr2'];
 function body() { const root = new T.Group(), mesh = new T.Mesh(); root.add(mesh); return { root, h: .6, r: .35, size: 1, tall: .6, body: { mesh, form: { rig: { by: Object.fromEntries(BONES.map((n, i) => [n, i])) } }, move: { gp: new Float64Array(BONES.length * 3).map((_, i) => .1 + i % 3 * .15) } } }; }
 const pen = () => { const o = { n: 0 }; for (const k of ['stroke', 'loop', 'quad', 'bolt', 'speck', 'burst']) o[k] = (...a) => { o.n++; for (const v of a) if (v?.isVector3) assert.ok(Number.isFinite(v.x + v.y + v.z), k); else if (typeof v === 'number') assert.ok(Number.isFinite(v), k + ' ' + a.map(String).join(' ')); }; return o; };
 const real = species => { const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, stats: { skills: [] }, enemies: [{ species, id: 'a', x: 0, y: 0, z: 3.4, max: 90000, drill: true }] }); return F; };
@@ -23,7 +23,8 @@ test('all of them have a name and a hint in two languages, short enough for one 
   for (const [id, [name, hint]] of [...Object.entries(TELLS), ...Object.entries(MORE)]) for (const [nl, zh] of [name, hint]) { assert.ok(nl.length < 57 && /^[\x20-\x7eéë]+$/.test(nl), id + ' ' + nl); assert.ok(/[\u4e00-\u9fff]/.test(zh) && !/[a-z]/i.test(zh) && zh.length < 22, id + ' ' + zh); }
 });
 
-test('every one: its real first move plays the same beats once at 60 and at 20 pictures a second, with a sound that exists', () => {
+test('every one: its real first move plays the same beats once at 60 and at 20 pictures a second, with a sound that exists', t => {
+  let s = 7; t.mock.method(Math, 'random', () => (s = s * 16807 % 2147483647) / 2147483647); // the sparks fall the same every time
   for (const [species, id] of Object.entries(KINDS)) for (const each of [1, 3]) {
     const F = real(species), e = F.primary, ink = pen(), heard = [], tells = createTells(ink, { cue: q => heard.push(q) }, () => 0), B = body(); let q = null, i = 0, shown = 0, over = 0;
     for (; i < 900; i++) {
@@ -78,7 +79,7 @@ test('who warns from behind is heard on that side first; without a panner everyt
 // What the hint tells you to do, as somebody who starts a quarter of a second after the line stands still and walks, never dodges.
 const S = Math.PI / 2, DO = { wick: [S, -S], spout: [S, -S], snap: [S * 1.5, -S * 1.5], ribbon: [S, -S, 2 * S], hops: [S, -S, 2 * S], caps: [2 * S], bank: ['low'], chime: [S, -S], tile: [S, -S], ram: [S, -S], pause: [S, -S, 2 * S], lunge: [S, -S], cleave: [S, -S],
   whisker: [S, -S], throat: ['low'], bells: ['jump'], bloom: ['jump'], stamps: ['back'], offbeat: [2 * S], eyes: [S, -S], tassel: [S * 1.5, -S * 1.5],
-  saltleap: [S, -S], anchorfall: [S, -S], reedspear: [S, -S], reaping: [2 * S] };
+  saltleap: [S, -S], anchorfall: [S, -S], reedspear: [S, -S], reaping: [2 * S], bramblerun: [S, -S], stonefall: [S, -S], shroudsweep: [2 * S] };
 test('whoever does what the hint says, on foot and a little late, is not hit; whoever stands still is', () => {
   const bad = [];
   for (const [species, id] of Object.entries(KINDS)) for (const far of [2, 2.6]) for (const how of ['stand', ...DO[id]]) for (const seed of [3, 17]) {

@@ -13,29 +13,30 @@ import { KITS } from '../../web/sky/combat/rt_kits.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { createAggro } from '../../web/sky/combat/aggro.js';
 
-const DO = { brinehound: ['saltleap', 'brinebreath'], wreckclaw: ['anchorfall', 'hulldrop'], reedwraith: ['reedspear', 'reedrise'], leafreaper: ['reaping', 'leafdive'] };
-const KINDS = FOE_KINDS.map(k => k.id).filter(id => id !== 'mooguard'), T0 = 20000 * 86400000, LAND = { bellwater: 'bw_', skerry: 'sk_' };
+const DO = { brinehound: ['saltleap', 'brinebreath'], wreckclaw: ['anchorfall', 'hulldrop'], reedwraith: ['reedspear', 'reedrise'], leafreaper: ['reaping', 'leafdive'], thornboar: ['bramblerun', 'thornburst'], eavesfang: ['stonefall', 'gutterjet'], shroudwing: ['shroudsweep', 'duskdust'] };
+const KINDS = FOE_KINDS.map(k => k.id).filter(id => id !== 'mooguard'), T0 = 20000 * 86400000, LAND = { bellwater: 19, skerry: 18, haunt: 8, castle: 1 }; // how many packs at least
 const course = {}; for (const land of Object.keys(LAND)) { course[land] = (await import(`../../web/sky/places/${land}.js`)).makeCourse(); course[land].late?.(); }
-const packs = land => LANDS[land].HOMES.filter(h => KINDS.includes(h.herd)), far = (a, b) => Math.hypot((a.cx ?? a.x) - (b.cx ?? b.x), (a.cz ?? a.z) - (b.cz ?? b.z));
+const homes = land => LANDS[land].HOMES, packs = land => homes(land).filter(h => KINDS.includes(h.herd)), far = (a, b) => Math.hypot((a.cx ?? a.x) - (b.cx ?? b.x), (a.cz ?? a.z) - (b.cz ?? b.z));
 
 test('only to fight: no friend, no page in the book, nothing to gather them with', () => {
-  assert.ok(KINDS.length >= 4); for (const id of KINDS) { assert.ok(isFoe(id), id); assert.ok(!SPECIES.some(s => s.id === id), id + ' stands among the friendly kinds'); assert.ok(!HABITATS[id], id + ' has a home you can build');  }
+  assert.ok(KINDS.length >= 7); for (const id of KINDS) { assert.ok(isFoe(id), id); assert.ok(!SPECIES.some(s => s.id === id), id + ' stands among the friendly kinds'); assert.ok(!HABITATS[id], id + ' has a home you can build');  }
 });
 
 test('packs of one to five, always there, each grown and of the level of its place; the same ones on every phone', () => {
-  for (const land of Object.keys(LAND)) { const all = LANDS[land].HOMES, mine = packs(land); assert.ok(mine.length >= 10, land);
+  for (const land of Object.keys(LAND)) { const all = homes(land), mine = packs(land); assert.ok(mine.length >= LAND[land], land);
     for (let n = 0; n < 60; n++) { const t = T0 + n * WINDOW / 2, l = wildsAt(t, all), again = wildsAt(t, all.slice()); assert.deepEqual(l.map(w => [w.id, w.species, w.level]), again.map(w => [w.id, w.species, w.level]));
       for (const h of mine) { const here = l.filter(w => w.home === h.id), [lo, hi] = bandOf(h.id); assert.ok(h.slots >= 1 && h.slots <= PACK_MOST); assert.equal(here.length, h.slots, h.id); for (const w of here) { assert.equal(w.species, h.herd); assert.ok(w.level >= lo && w.level <= hi, `${h.id} ${w.level}`); } } } }
   for (const [name, list] of [['isles', HOMES], ...Object.entries(LANDS).filter(([k]) => !LAND[k]).map(([k, l]) => [k, l.HOMES])]) assert.ok(!list.some(h => KINDS.includes(h.herd)), name);
 });
 
 test('the friendly animals did not move house for them', () => {
-  for (const land of Object.keys(LAND)) { const all = LANDS[land].HOMES, rest = all.filter(h => !KINDS.includes(h.herd)), key = l => l.filter(w => !KINDS.includes(w.species)).map(w => [w.id, w.species, w.level, w.temper].join()).sort();
+  for (const land of Object.keys(LAND)) { const all = homes(land), rest = all.filter(h => !KINDS.includes(h.herd)), key = l => l.filter(w => !KINDS.includes(w.species)).map(w => [w.id, w.species, w.level, w.temper].join()).sort();
     for (let n = 0; n < 40; n++) { const t = T0 + n * WINDOW / 2; assert.deepEqual(key(wildsAt(t, all)), key(wildsAt(t, rest))); } }
 });
 
 test('a walk apart, and away from every quiet place: where you arrive, the people, the resting places, the homes of the others, the animals of the tales', () => {
-  for (const land of Object.keys(LAND)) { const C = course[land], mine = packs(land), quiet = [['the start', C.start, 30], ...(C.checkpoints || []).map(o => ['a stone', o, 8.5]), ...C.homes.filter(h => !KINDS.includes(h.herd)).map(h => ['home ' + h.id, h, 12]), ...Object.values(TALES).filter(q => q.land === land).map(q => ['tale ' + q.id, q, 30])];
+  for (const land of Object.keys(LAND)) { const C = course[land], mine = packs(land), quiet = [['the start', C.start, 30], ...(C.checkpoints || []).map(o => ['a stone', o, 8.5]), ...C.homes.filter(h => !KINDS.includes(h.herd)).map(h => ['home ' + h.id, h, 12]), ...Object.values(TALES).filter(q => q.land === land).map(q => ['tale ' + q.id, q, 30]),
+    ...Object.values(HABITATS).filter(q => q.land === land).map(q => ['the home you build for ' + q.id, { x: q.at[0], z: q.at[1] }, 15]), ...(C.discover || []).map(o => ['to discover ' + o.id, o, 9])];
     for (const h of mine) { for (const [what, o, least] of quiet) assert.ok(far(h, o) >= least, `${h.id} is ${far(h, o).toFixed(1)} m from ${what}`); for (const o of mine) if (o !== h) assert.ok(far(h, o) > 24, `${h.id} and ${o.id}`); } }
 });
 

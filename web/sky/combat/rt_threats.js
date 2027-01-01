@@ -101,6 +101,13 @@ const patterns = {
   reedrise: ['meteor', 'physical', 1.15, 13, 1.5, 0, 1.4, { open: .7, gap: .32 }],
   reaping: ['tail', 'physical', 1.14, 18, 4.1, 3.3, 1.45, { open: .9, lock: .44 }],
   leafdive: ['dive', 'physical', 1.06, 17, 2, 0, 1.4, { lock: .42, open: .75 }],
+  // a run in one line, and every thorn at once; a fall of stone, and a jet from an old spout; two wings shut, and dust over the ground
+  bramblerun: ['charge', 'physical', 1.1, 17, 8, 1.7, 1.5, { open: .8 }],
+  thornburst: ['slam', 'physical', 1.16, 17, 3.5, 0, 1.45, { open: .85 }],
+  stonefall: ['dive', 'physical', 1.16, 19, 2.2, 0, 1.45, { lock: .44, open: .85 }],
+  gutterjet: ['beam', 'water', 1.14, 17, 7, 1.3, 1.45, { open: .9, lock: .52 }],
+  shroudsweep: ['tail', 'physical', 1.08, 17, 4, 3.1, 1.4, { open: .8, lock: .44 }],
+  duskdust: ['breath', 'shadow', 1.14, 14, 4.8, 1.35, 1.35, { lock: .46, open: .8 }],
   tassel: ['tail','water',0.9,12,3.6,1.7,1.2,{open: 0.7,lock: 0.4}],
   ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
   // BELLHART. Its line stands still 0,32 s before it goes (lock); in the sweep one side is free (rt_bellhart.js raise)
@@ -201,7 +208,7 @@ const dance = {
   lampio: 'tassel tide dart',
   sleet: 'lunge sleetfall whiteout',
   mooguard: 'cleave reap stampede',
-  brinehound: 'saltleap brinebreath', wreckclaw: 'anchorfall hulldrop', reedwraith: 'reedspear reedrise', leafreaper: 'reaping leafdive', // ONLY TO FIGHT
+  brinehound: 'saltleap brinebreath', wreckclaw: 'anchorfall hulldrop', reedwraith: 'reedspear reedrise', leafreaper: 'reaping leafdive', thornboar: 'bramblerun thornburst', eavesfang: 'stonefall gutterjet', shroudwing: 'shroudsweep duskdust', // ONLY TO FIGHT
   skitter: 'nibble', // THE EMPRESS: her small ones
 };
 const bosses = {

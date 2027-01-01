@@ -70,6 +70,12 @@ const POSES = {
   wade: (u, s, n, t) => ({ y: .01, np: -14, hp: 12, w: 16, hr: 8 * sin(t * 5), lean: 6 * s }),
   reed: (u, s, n, t) => ({ y: .03, np: -20, hp: -52, pitch: -12, w: -10, lean: 3 * sin(t * 2), glow: -1 }),
   rock: (u, s, n, t) => ({ lean: (n % 2 ? 9 : -9) * up(u), x: (n % 2 ? .04 : -.04) * up(u), hr: (n % 2 ? -9 : 9) * up(u), ap: 40, ae: -16, w: 10 + 14 * n * up(u) }),
+  paw: (u, s, n, t) => ({ y: -.05, pitch: 7, np: 20, hp: 10, fry: .10 * up(u), frz: .14 * sin(u * PI * 2), lean: -4, tail: 20, glow: .8 }),
+  hoofset: (u, s, n, t) => ({ y: -.10, z: -.08, pitch: 10, np: 26, hp: 12, lean: 2 * sin(t * 34), tail: 28, glow: 1.2 }),
+  gargoyle: (u, s, n, t) => ({ y: -.03, pitch: -4, np: 12, hp: -10, w: -12, glow: -1.6 }),
+  oneeye: (u, s, n, t) => ({ y: -.01, np: -8, hy: 26 * sin(t * 2), hr: 12 * s, w: 10, glow: 1 }),
+  flit: (u, s, n, t) => ({ up: .12 + .06 * sin(t * 9), w: 30 * sin(t * 17), roll: 9 * s, pitch: 6, glow: .6 }),
+  hang: (u, s, n, t) => ({ up: .16, z: -.06, pitch: -20, w: 52 + 6 * sin(t * 30), wt: -20, np: -8, glow: 1.3 }),
   'toll.tired': (u, s, n, t) => ({ y: -.1, pitch: 12, bend: 12 + 4 * sin(t * 6), np: -14, hp: -4, arp: 24, are: 30, clx: -8, open: .35 + .25 * sin(t * 6) }),
   // --- for everybody: you only run, or you strike without stopping
   sink: () => ({ y: -.2, sq: -.12, pitch: 9, np: 18, ear: -44, tail: 34, w: 30, ap: -30 }),

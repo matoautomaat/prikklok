@@ -59,6 +59,9 @@ export const KITS = {
   wreckclaw: w('close', 2.9, 1.6, ['claw', 2.5, 1.2, 3], [0, 4.6, 'H', 'anchorfall!', 78, 9], [0, 3, 'L', 'hulldrop!', 60, 12]),
   reedwraith: w('ring', 3.8, 2.4, ['nip', 2, 1.05, 3], [0, 5, 'H', 'reedspear!', 72, 9], [2, 9, 'S', 'reedrise!', 48, 12]),
   leafreaper: w('close', 2.7, 2.9, ['claw', 1.9, 1, 2.9], [0, 4, 'H', 'reaping!', 58, 9], [2.4, 8.5, 'C', 'leafdive!', 52, 12]),
+  thornboar: w('close', 3.2, 2.9, ['gore', 2, 1.05, 2.9], [2, 8, 'C', 'bramblerun!', 56, 9], [0, 3.4, 'L', 'thornburst!', 58, 11]),
+  eavesfang: w('close', 3, 2.4, ['claw', 2.2, 1.1, 3], [2, 8.5, 'H', 'stonefall!', 54, 10], [0, 7, 'S', 'gutterjet!', 56, 10]),
+  shroudwing: w('ring', 3.9, 3, ['claw', 1.9, .95, 2.8], [0, 4, 'H', 'shroudsweep!', 62, 9], [0, 4.6, 'S', 'duskdust!', 50, 12]),
   lampio: w('help', 5, 2.8, ['spit', 2.1, .85, 9, 'far'], [0, 4, 'H', 'tassel!', 48, 9], [0, 8, 'L', 'tide!78', 48, 11]),
 };
 // The five giants: a list of strings for each of their three parts. Same words. Their light blows are 1.6 times as long.

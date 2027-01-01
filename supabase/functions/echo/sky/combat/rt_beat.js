@@ -88,7 +88,7 @@ export const MOOD = {
   wild: { rest: .55, open: 1.3 }, tired: { rest: 1.25, open: 1.6 }, sly: { rest: .9, open: 1.15, hold: 9 },
 };
 export const MOODS = {
-  vonkel: 'wild', bambas: 'wild', snippo: 'wild', dakko: 'wild', vliero: 'wild', kwaki: 'wild', trommo: 'wild', mooguard: 'wild', brinehound: 'wild', leafreaper: 'wild', wreckclaw: 'tired', reedwraith: 'sly',
+  vonkel: 'wild', bambas: 'wild', snippo: 'wild', dakko: 'wild', vliero: 'wild', kwaki: 'wild', trommo: 'wild', mooguard: 'wild', brinehound: 'wild', leafreaper: 'wild', wreckclaw: 'tired', reedwraith: 'sly', thornboar: 'wild', eavesfang: 'tired', shroudwing: 'sly',
   mosso: 'tired', geodor: 'tired', theepo: 'tired', zegella: 'tired', lotil: 'tired', porsela: 'tired',
   tingel: 'sly', lumi: 'sly', inkra: 'sly', oeli: 'sly', sleet: 'sly', lampio: 'sly', zijdra: 'sly',
 };

@@ -27,6 +27,7 @@ export const VOICE = {
   mooguard: { f: 150, way: 'throat', mouth: [430, 980], breath: .2, grit: .48, bend: .22 }, // deep and grumpy
   brinehound: { f: 250, way: 'throat', mouth: [620, 1500], breath: .34, grit: .6, bend: .4 }, wreckclaw: { f: 300, way: 'click', breath: .1, grit: .3, bend: .2, extra: 'wood' }, // ONLY TO FIGHT
   reedwraith: { f: 410, way: 'croak', mouth: [800, 2400], breath: .3, grit: .5, bend: .3, extra: 'wood' }, leafreaper: { f: 1150, way: 'whistle', breath: .42, grit: .7, bend: .4, extra: 'leaf' },
+  thornboar: { f: 190, way: 'throat', mouth: [520, 1300], breath: .3, grit: .7, bend: .35, extra: 'wood' }, eavesfang: { f: 150, way: 'throat', mouth: [380, 900], breath: .2, grit: .8, bend: .2 }, shroudwing: { f: 1500, way: 'whistle', breath: .6, grit: .3, bend: .5 },
   oeli:    { f: 520, way: 'whistle', breath: .3, grit: .1, bend: .28 },
   vliero:  { f: 1750, way: 'whistle', breath: .2, grit: .62, bend: .3 },
   porsela: { f: 940, way: 'click', breath: .04, grit: 0, bend: .4, extra: 'china' },
@@ -155,7 +156,7 @@ const CLOSE = {
   soft: () => breath(33, .6, .22), silk: () => breath(34, .5, .5), moss: () => breath(35, .6, .12),
   glint: () => layer(.7, row([1568, 1319, 988].map(bell), .11), .32, .07),
 };
-export const CLOSING = { vonkel: 'ember', theepo: 'whistle', porsela: 'knock', zijdra: 'silk', bambas: 'soft', mosso: 'moss', vliero: 'silk', tingel: 'bells', dakko: 'plates', geodor: 'horn', lumi: 'glint', inkra: 'glint', kwaki: 'pop', zegella: 'bells', lotil: 'soft', snippo: 'ember', trommo: 'tap', oeli: 'silk', lampio: 'glint', sleet: 'glint', mooguard: 'horn', brinehound: 'silk', wreckclaw: 'knock', reedwraith: 'tap', leafreaper: 'plates', nian: 'horn', krakel: 'plates', diepbek: 'pop', donderwiek: 'silk', holle: 'plates' };
+export const CLOSING = { vonkel: 'ember', theepo: 'whistle', porsela: 'knock', zijdra: 'silk', bambas: 'soft', mosso: 'moss', vliero: 'silk', tingel: 'bells', dakko: 'plates', geodor: 'horn', lumi: 'glint', inkra: 'glint', kwaki: 'pop', zegella: 'bells', lotil: 'soft', snippo: 'ember', trommo: 'tap', oeli: 'silk', lampio: 'glint', sleet: 'glint', mooguard: 'horn', brinehound: 'silk', wreckclaw: 'knock', reedwraith: 'tap', leafreaper: 'plates', thornboar: 'knock', eavesfang: 'plates', shroudwing: 'silk', nian: 'horn', krakel: 'plates', diepbek: 'pop', donderwiek: 'silk', holle: 'plates' };
 export const closing = species => (CLOSE[CLOSING[species]] || CLOSE.soft)();
 export const ELEMENTS = {
   fire: () => { const r = grain(11); return layer(.36, (t, st) => 1.6 * hiss(st, r, .16 + .25 * exp(-t * 14), .03) * min(1, t / .012) * exp(-t * 9) + (r() > .9965 ? .9 : 0) * exp(-t * 6), .7, .15); },
