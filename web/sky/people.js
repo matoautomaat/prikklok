@@ -313,7 +313,7 @@ export async function createPeople(scene, look) {
       d.set(0, 1, 0).applyQuaternion(q1); const low = a.y + d.y * LONG, y = clamp((0.03 - a.y) / LONG, -0.98, 0.7), w = Math.hypot(d.x, d.z); if (low < 0.03 && w > 0.05) { const m = Math.sqrt(1 - y * y) / w; q1.premultiply(q2.setFromUnitVectors(d, b.set(d.x * m, y, d.z * m))); }
     }
     if (k > 0) { M3.multiplyMatrices(M2, c.bones[SHAFT.bone].matrixWorld); b.copy(HAND.at).applyMatrix4(M3); q2.setFromRotationMatrix(M.extractRotation(M3)).multiply(HAND.q); if (c.lend) { b.copy(c.lend); q2.set(0, 0, 0, 1); } /* your arms are full: who you carry holds it (echo/carry_pose.js) */ a.lerp(b, k); a.y += Math.sin(k * Math.PI) * 0.12; q1.slerp(q2, k); }
-    const winged_ = c.wings && !c.wings.away; if (winged_) g.visible = false; else if (g.visible === false && c.hadWings) g.visible = true; c.hadWings = !!winged_; // PRINCESS WINGS
+    const winged_ = c.mounted || c.wings && !c.wings.away; if (winged_) g.visible = false; else if (g.visible === false && c.hadWings) g.visible = true; c.hadWings = !!winged_; // PRINCESS WINGS
     if (!winged_ && (UNDER[c.who] || c.caped || c.full !== undefined)) g.visible = !c.before && (k > 0.04 || !UNDER[c.who] && !c.caped && !c.full); /* full: somebody lies in your arms, nothing sticks through them (echo/carry_pose.js) */ // caped: a cloak lies over it (combat/view_worn.js)
     g.position.copy(a); g.quaternion.copy(q1); g.morphTargetInfluences[0] = c.open;
   }
@@ -352,13 +352,13 @@ export async function createPeople(scene, look) {
     if (c.before && (++c.before.n > 900 || (c.before.n > 3 && c.model.visible && !look.isWaiting(c.root)))) past(c);
     if (c.before) c.umb.visible = false; // one umbrella is enough
     if (c.X && !extra.anim) { extra = Object.assign(c.X, extra); extra.anim = c.clip; }
-    const air = p.glide && !extra.fly || extra.umbrella > 0.5, hold = extra.umbrella; if (c.wings) c.wings.away = c.behind > 0; /* somebody sits behind you on your animal (echo/ride_two.js): the umbrella, as before */ const own = c.wings && !c.wings.away; if (own) extra.umbrella = 0; /* no stick in the hand */ c.motion.update(p, dt, t, extra); if (own) { extra.umbrella = hold; fly.pose(c, p.glide && !extra.anim && !extra.body && !c.full, dt); } extra?.body?.(c, dt); mood(c, extra, dt); // body: who bends down to an animal (echo/touch.js)
+    const air = p.glide && !extra.fly || extra.umbrella > 0.5, hold = extra.umbrella; if (c.wings) c.wings.away = c.behind > 0; /* somebody sits behind you on your animal (echo/ride_two.js): the umbrella, as before */ const own = c.wings && !c.wings.away; if (own) extra.umbrella = 0; /* no stick in the hand */ c.motion.update(p, dt, t, extra); if (own) { extra.umbrella = hold; fly.pose(c, p.glide && !extra.anim && !extra.body && !c.full, dt); } c.mounted = false; extra?.body?.(c, dt); /* on an animal (echo/ride_sit.js says so): no umbrella and no wings, only the animal jumps and flies (the owner, 1-1) */ mood(c, extra, dt); // body: who bends down to an animal (echo/touch.js)
     const h = Math.min(dt, 1 / 30); c.squashV += (-c.squash * 260 - c.squashV * 18) * h; c.squash = clamp(c.squash + c.squashV * h, -1, 1); const q = 1 + c.squash * 0.3; c.tilt.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); // a jelly wobble for landing and jumping
     c.tilt.position.y = c.hover || 0; c.root.updateWorldMatrix(false, false); c.tilt.updateWorldMatrix(false, false); c.model.updateWorldMatrix(false, false);
     if (c.lid) c.bones.x_lid.position.copy(c.lid).addScaledVector(STICKS.bo[1].dir, c.slip[1]);
     c.bones.hips.updateMatrixWorld(true); duck(c, dt);
     if (c.gather.length || LAP[c.who]) gather(c, dt);
-    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); if (c.lap) { c.lap.set(c.held * c.held * (3 - 2 * c.held)); if (c.held > 0) c.bones.hips.updateMatrixWorld(true); } umbrella(c, air && !(c.wings && !c.wings.away), dt, !!p.ground); if (c.wings) { fly.step(c, air, dt, p, !!extra.anim || !!extra.body || !!c.busy); c.wings.mesh.visible = !c.before && !c.wings.away && c.wings.here > 0; } worn.move(c, dt, t, p, !!extra.anim || !!extra.body || !!c.busy);
+    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); if (c.lap) { c.lap.set(c.held * c.held * (3 - 2 * c.held)); if (c.held > 0) c.bones.hips.updateMatrixWorld(true); } umbrella(c, air && !c.mounted && !(c.wings && !c.wings.away), dt, !!p.ground); if (c.wings) { fly.step(c, air && !c.mounted, dt, p, !!extra.anim || !!extra.body || !!c.busy); c.wings.mesh.visible = !c.before && !c.mounted && !c.wings.away && c.wings.here > 0; } worn.move(c, dt, t, p, !!extra.anim || !!extra.body || !!c.busy);
   }
   function nameTag(text) {
     const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 256; k.height = 64;

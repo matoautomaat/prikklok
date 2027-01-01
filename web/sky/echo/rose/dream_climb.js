@@ -22,7 +22,7 @@ export function createDream(X) {
   let H = null, G = null, own = [], on = false, at = -1, T = 0, near = null, back = null, open = 0, wide = 0, gone = false, sung = -1, still = 0, floor = null, top = false, beat = 0, beatT = 9, seen = at, wasX = 0, wasZ = 0; const told = new Set(), M = {};
   const sound = (n, o) => X.audio?.play?.(n, o), low = i => min(P[max(0, i)].low, P[min(last, i + 1)].low), rest = q => (q.kind === 'flight' ? { x: q.x + sin(q.h) * (q.hz - .7), y: q.y, z: q.z + cos(q.h) * (q.hz - .7) } : { x: q.x, y: q.y, z: q.z });
   const sing = i => sound('note', { n: 5 + SONG[i], on: 'bl', vol: .8 });
-  const keep = i => { try { if (i == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, i); } catch { /* a private window */ } }, kept = () => { try { const i = +localStorage.getItem(KEY); return P[i]?.kind === 'garden' && i > 2 ? i : 0; } catch { return 0; } };
+  const keep = i => { if (visitor) return; try { if (i == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, i); } catch { /* a private window */ } }, kept = () => { try { const i = +localStorage.getItem(KEY); return P[i]?.kind === 'garden' && i > 2 ? i : 0; } catch { return 0; } };
 
   // ------------------------------------------------------------ the picture
   const map = dreamSheet(look.tier === 'low'), mat = look.toon({ map, vertexColors: true, kind: 'cloth', glow: .42, rim: 1.6 }), roses = look.toon({ map, vertexColors: true, kind: 'plain', glow: .5, alphaTest: .4, side: THREE.DoubleSide }); if (map) own.push(map); else roses.visible = false; // no sheet: plain colours, and no roses, for uncut they are boards
@@ -44,16 +44,17 @@ export function createDream(X) {
 
   // ------------------------------------------------------------ there and gone
   const solidLate = yes => { for (const q of P) if (q.late) for (const s of H.of[q.i]) s.gone = !yes; };
-  function start({ from } = {}) { if (on || gone) return; on = true; top = false; if (!G) build(); G.visible = true; for (const m of G.children) m.visible = true; H = hang(C, P); at = -1; sung = -1; seen = from ?? kept(); open = seen > half ? 1 : 0; wide = 0; M.want = false; solidLate(open > 0); M.leafSolid = H.of[half].find(s => s.part === 'leaf'); M.lastSolid = H.of[last].find(s => s.part === 'last'); M.leafSolid.gone = open > 0; back = null; }
+  let visitor = false; // you are only with a friend who dreams: all doors stand open, and nothing is remembered as your own climb
+  function start({ from, guest = false } = {}) { if (on || gone) return; on = true; visitor = guest; top = false; if (!G) build(); G.visible = true; for (const m of G.children) m.visible = true; H = hang(C, P); at = -1; sung = -1; seen = from ?? (guest ? 0 : kept()); open = guest || seen > half ? 1 : 0; wide = 0; M.want = false; solidLate(open > 0); M.leafSolid = H.of[half].find(s => s.part === 'leaf'); M.lastSolid = H.of[last].find(s => s.part === 'last'); M.leafSolid.gone = open > 0; back = null; }
   function close() { if (!on) return; on = false; near = null; back = null; H.away(); H = null; G.visible = false; if (p.ground?.dream >= 0) p.ground = null; }
   async function to(i) { const q = rest(P[i]), b = P[min(last, i + 1)]; if (i > half) { open = max(open, .01); } await X.hop?.({ ...q, yaw: Math.atan2(b.x - q.x, b.z - q.z) }); }
 
   function stand(i) { // you stand on piece i
     const q = P[i]; if (i !== sung) { still = 0; sing(i); X.fx?.burst?.('sparkle', p.x, p.y + .4, p.z); sung = i; }
-    if (q.safe) { at = i; if (q.kind === 'garden' && i > seen) { seen = i; keep(i); } }
+    if (visitor && at < 0) { at = i; while (at > 0 && !P[at].safe) at--; } /* set down on a piece that moves: who falls comes back to the last one that stands still */ if (q.safe) { at = i; if (q.kind === 'garden' && i > seen) { seen = i; keep(i); } }
     const n = P[i + 1]?.kind; if ((n === 'bed' || n === 'lamp') && !told.has(n)) { told.add(n); ui.say(t('dream.' + n), { ms: 3400 }); }
   }
-  function upstairs() { if (top) return; top = true; at = last; X.fx?.burst?.('sparkle', p.x, p.y + .6, p.z); keep(null); seen = 0; for (const l of H.of.slice(0, last)) for (const s of l) s.gone = true; for (const m of G.children) m.visible = m === M.end || m === M.endRose || M.leaves.some(l => l.m === m); } // up there: the way behind you is no longer needed, only the door still stands
+  function upstairs() { if (visitor) { at = last; return; } /* your friend may still be on the way: it all stays */ if (top) return; top = true; at = last; X.fx?.burst?.('sparkle', p.x, p.y + .6, p.z); keep(null); seen = 0; for (const l of H.of.slice(0, last)) for (const s of l) s.gone = true; for (const m of G.children) m.visible = m === M.end || m === M.endRose || M.leaves.some(l => l.m === m); } // up there: the way behind you is no longer needed, only the door still stands
   // you fell: back on the last piece that stands still, with your face to the next one
   function fell() { const q = P[at], r = rest(q); p.last = { ...r }; p.calm = 0; p.fallsHere = 0; p.dead = .3; back = at; sound('fold', { vol: .5 }); }
   // the lens turns softly to the next piece while you stand on one: in a narrow picture it would lie outside. Whoever turns the picture by hand is left alone
