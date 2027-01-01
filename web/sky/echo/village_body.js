@@ -60,7 +60,7 @@ const back = (o, a) => { o[0] = a[0]; o[1] = a[3]; o[2] = a[6]; o[3] = a[1]; o[4
 const T1 = mat(), T2 = mat(), T3 = mat(), HF = [mat(), mat()];
 const SLOTS = 4; // so many things somebody can have
 
-export async function createBodies(look, recipes, { ground = (x, z, y) => y, pack: from = 'village', breath = null } = {}) { // from: another pack made with the same kit; breath: a promise now and then, for who loads it while you walk
+export async function createBodies(look, recipes, { ground = (x, z, y) => y - 0.25, pack: from = 'village', breath = null } = {}) { // ground: how high it is there, asked from 0.25 above the feet (left out: flat under them); from: another pack made with the same kit; breath: a promise now and then, for who loads it while you walk
   const pic = sheet(here(`../assets/${from}.webp`), look.tier), [pack, img] = await Promise.all([loadCrowd(here(`../assets/${from}.pack`), breath), picture(pic.url)]);
   const parts = pack.parts, extra = pack.extras, BONES = extra.bones, FIRST = BONES.length, NB = FIRST + SLOTS, I = Object.fromEntries(BONES.map((b, i) => [b[0], i])), WHO = extra.people, WHITE = extra.white || [0.9625, 0.9625], has = n => I[n] !== undefined;
   const part = n => parts[n] || parts[n.replace('~', '')];
