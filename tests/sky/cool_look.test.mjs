@@ -1,0 +1,34 @@
+// The look of "Save battery" on a phone (look.js: COOL): no shadow map and no ink lines in the middle tier, nothing else changes, and it is chosen once for every land.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+globalThis.window ||= { devicePixelRatio: 3 };
+globalThis.fetch = async () => { throw new Error('no pictures here'); };
+import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
+const { createLook, TIERS, COOL } = await import('../../web/sky/look.js'), { createHeat, been, MANY, SURE } = await import('../../web/sky/echo/heat.js');
+const make = o => { const size = [], scene = new T.Scene(), renderer = { shadowMap: {}, debug: {}, info: { render: {}, programs: [] }, capabilities: {}, setPixelRatio() {}, setSize() {}, setDrawingBufferSize(w, h, d) { size.push(d); }, getDrawingBufferSize: v => v.set(844, 390), getPixelRatio: () => 1, render() {}, setRenderTarget() {}, getContext: () => ({}), domElement: {} }, look = createLook(renderer, scene, new T.PerspectiveCamera(50, 2, .1, 900), o), mesh = new T.Mesh(new T.BoxGeometry(), new T.MeshLambertMaterial()); scene.add(mesh); return { look, size, line: look.outline(mesh) }; };
+const chunk = () => T.ShaderChunk.shadowmap_pars_fragment.match(/shadow = \(\s*texture[^;]*;/)[0].split('vogelDiskSample').length - 1;
+
+test('the saver on a phone: the middle tier without shadow map and lines, sharpness and name as they were', () => {
+  const plain = make({ tier: 'medium' }); assert.equal(plain.look.sun.castShadow, true); assert.equal(plain.line.visible, true); assert.equal(chunk(), 5); plain.look.resize(400, 800, 3);
+  const c = make({ tier: 'medium', cool: true }); assert.equal(c.look.tier, 'medium'); assert.equal(c.look.sun.castShadow, COOL.shadow > 0); assert.equal(c.line.visible, COOL.outline); c.look.resize(400, 800, 3); assert.equal(c.size.at(-1), plain.size.at(-1));
+  plain.look.dispose(); c.look.dispose();
+});
+
+test('shadows back is one line: then a look at the map twice instead of five times, and a land without the saver has all five again', () => {
+  const was = COOL.shadow; COOL.shadow = 1024; const c = make({ tier: 'medium', cool: true }); assert.equal(c.look.sun.castShadow, true); assert.equal(c.look.sun.shadow.mapSize.x, 1024); assert.equal(c.line.visible, false); assert.equal(chunk(), 2); c.look.dispose(); COOL.shadow = was;
+  const l = make({ tier: 'medium', lean: 1 }); assert.equal(chunk(), 5); assert.equal(l.look.sun.shadow.mapSize.x, 768); l.look.dispose();
+});
+
+test('low and high are what they were, also with the saver', () => {
+  for (const tier of ['low', 'high']) { const a = make({ tier }), b = make({ tier, cool: true }); for (const o of [a, b]) { assert.equal(o.look.sun.castShadow, TIERS[tier].shadow > 0); assert.equal(o.line.visible, TIERS[tier].outline); } a.look.dispose(); b.look.dispose(); }
+});
+
+test('the land is chosen once: a phone, picture on auto, and saving or warm before; the switch during play never makes the land anew', () => {
+  const main = readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), sets = main.match(/function sets\(o\) \{.*\}/)[0], saver = sets.match(/if \('saver' in o\) \{(.*?)\} if \('together'/)[1];
+  assert.match(main, /simpler = \(\) => input\.touch && save\.settings\.quality === 'auto' && \(!!save\.settings\.saver \|\| been\.warm\), cool = simpler\(\)/); assert.doesNotMatch(saver, /setTier|life\./); assert.match(saver, /say\.simpler/);
+});
+
+test('a phone that became warm is remembered for the next land, and forgotten when it is cool', () => {
+  let ms = 1, now = 0, t = 0; const H = createHeat({ clock: () => now, work: () => { now += ms; } }), windows = n => { for (let i = 0; i < n * MANY; i++) H.beat(t += 1); }; windows(5); assert.equal(been.warm, false); ms = 2; windows(SURE); assert.equal(been.warm, true); ms = 1; windows(6); assert.equal(H.on, false); assert.equal(been.warm, false);
+});

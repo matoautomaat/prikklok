@@ -112,6 +112,8 @@ const S = {
   'say.online': ['Connected again', '网络恢复了'],
   'say.gone': ['That one just walked away', '它刚刚走开了'],
   'say.later': ['That does not work right now', '现在暂时不行'],
+  'say.simpler': ['The simpler look comes with the next land', '到下一个地方时会换成更简洁的画面'],
+  'say.fuller': ['The full look comes back with the next land', '到下一个地方时会恢复完整画面'],
   'say.rested': ['Everyone is fit again', '大家都恢复了'],
   'say.far': ['Walk into its den first.', '先走进它的巢穴。'],
   'say.sleeps': ['It sleeps until the other four have bowed.', '另外四只臣服之前，它不会醒。'],
