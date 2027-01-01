@@ -7,3 +7,6 @@ test('main.js: the page stands before the pages are fetched, and a closed one do
   const s = await readFile(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), f = s.slice(s.indexOf('async function openBook('), s.indexOf('function closeBook('));
   assert.ok(f.indexOf('bookWait(ui, t)') > 0 && f.indexOf('bookWait(ui, t)') < f.indexOf('await book_()')); assert.match(f, /wait\?\.gone/); assert.match(f, /G\.bookWait && !G\.bookWait\.gone/);
 });
+test('no fight starts under the empty page, and it goes when a film, a journey or a fight comes', async () => {
+  const s = await readFile(new URL('../../web/sky/main.js', import.meta.url), 'utf8'); assert.match(s, /available: \(\) => play\(\) && !\(G\.bookWait && !G\.bookWait\.gone\)/); assert.match(s, /!G\.bookWait\.gone && \(scene \|\| G\.leaving \|\| parts\.combat\?\.on \|\| p\.dead > 0\)\) G\.bookWait\.shut\(\)/);
+});
