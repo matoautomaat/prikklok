@@ -6,7 +6,7 @@ import { createRace, newRunner, DT } from '../../web/sky/sim.js';
 import { LANDS } from '../../web/sky/courses.js';
 import { HERD } from '../../web/sky/places/turtle.js';
 import { berth, onShip, outline, floorOf, MASTS, CAPTAIN, SEAT, UP2, STERN, BOW, width } from '../../web/sky/echo/ship.js';
-import { shown } from '../../web/sky/echo/berth.js';
+import { shown, BOARD } from '../../web/sky/echo/berth.js';
 import { harbourWood, plates, posts, arrive } from '../../web/sky/echo/harbour.js';
 
 const world = async key => {
@@ -57,3 +57,4 @@ test('the ship is ready when its pieces are joined into one drawing', () => { //
   const kids = [{ material: {}, layers: { mask: 0 } }, { material: {}, layers: { mask: 0 } }], group = { traverse: f => kids.forEach(f) }, late = new Set([group]), look = { isWaiting: g => late.has(g) };
   assert.equal(shown(look, group), false, 'still being made'); late.clear(); assert.equal(shown(look, group), true, 'joined pieces have no layers of their own');
 });
+test('the gangway is the ship\'s: a small sign beside it does not take the button', () => { const H = { x: 0, y: 0, z: 0, yaw: 0 }, P = plates(H, 'fair'); assert.ok(P.length > 5); for (let z = -1.2; z <= 2; z += 0.2) for (const x of [-0.4, 0, 0.4]) assert.ok(P.every(q => Math.hypot(q.fx - x, q.fz - z) >= BOARD), `${x} ${z}`); });

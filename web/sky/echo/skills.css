@@ -114,3 +114,8 @@
 @media (orientation: portrait) { .sky.sky .sky-book[data-tab=skills]:has(.sk-det) .sky-stage { height: calc(100% - var(--b) - 58px - 300px); } .sky.sky .sky-book[data-tab=skills]:has(.sk-det) .sky-sheet { top: auto; height: 292px; } .sk-det .sk-do { flex-direction: row-reverse; } .sky .sk-det .sk-do .sky-bar { flex: 1; } }
 .sk-do .sky-bar.is-long span { white-space: normal; line-height: 1.2; font-size: .9em; } /* VESPER: how you win it, on two lines */
 .sk-film { margin-right: 18px; }
+/* ---- a small phone on its side: the picture above the name, so that no name is cut */
+@media (orientation: landscape) and (max-width: 620px) {
+  .sky.sky .sk-bar button { flex-direction: column; gap: 8px; padding: 9px 2px 5px; text-align: center; } .sk-bar span { flex: none; width: 100%; } .sk-bar em { justify-content: center; font-size: 11px; }
+  .sky.sky .sky-book[data-tab=skills]:has(.sk-det) .sky-sheet { width: 236px; } .sky.sky .sky-book[data-tab=skills]:has(.sk-det) .sky-stage { right: calc(var(--r) + 286px); }
+}
