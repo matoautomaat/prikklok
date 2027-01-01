@@ -22,11 +22,12 @@ export function createTables(o, H, say) {
   const folk = i => [...heard].map(([pid, m]) => ({ pid, ...m })).filter(m => m.s === i && T - m.at < FRESH && (!door?.list || door.list().some(q => q.id === m.pid)));
   function tell() { if (!door || !cur || cur.mode === 'ask' || cur.mode === 'watch') return; cur.told = T; const S = cur.S; door.send({ k: 'u', id: cur.id || 'nobodyxx', g: cur.g, s: cur.t.i, c: cur.c, i: cur.me ?? -1, n: S?.n ?? 0, o: cur.mode === 'solo' ? 2 : S ? 0 : 1, b: S ? cur.M.paint(S) : '' }); }
   const flip = (g, me, c) => g !== 'four' && me >= 0 && (me ^ c) === 1, turned = m => flip(m.g, m.i, m.c), sizeOf = (g, b) => (MOST[g] ? Math.min(5, +b?.[0] || 2) : 2), lionName = k => say('lion' + k);
+  const lionAt = i => lionName((i + 4) % 5); // named after its seat: the same for everybody, and it stays when somebody else leaves
   // who sits where, for every player of the game: on which stool, and whether it is one of the stone lions. l: what the others told, mine: my own game
   function seats(t, l, mine) {
     const n = mine ? (MOST[cur.g] && cur.S?.c) || 2 : sizeOf(l[0]?.g, l.find(m => m.b)?.b), id = mine ? cur.id : l[0]?.id, r = Array.from({ length: n }, () => null), used = new Set(); if (mine && cur.me >= 0) { r[cur.me] = { c: cur.c, me: true }; used.add(cur.c); }
-    for (const m of l) { used.add(m.c); if (m.id === id && m.i >= 0 && m.i < n && !r[m.i]) r[m.i] = { c: m.c, name: m.name }; } let k = 0; const free = t.stools.map((_, i) => i).filter(i => !used.has(i)), wide = free.length > 2 && n > 2; // the lions: on what is free
-    for (let i = 0; i < n; i++) if (!r[i]) { const lion = mine ? cur.mode === 'solo' || cur.seats?.[i]?.bot !== undefined : l.some(m => m.o === 2) || n > 2, c = free.splice(wide && i % 2 ? free.length - 1 : 0, 1)[0] ?? -1; r[i] = { c, lion, name: lion ? lionName(k++) : '' }; } return r;
+    for (const m of l) { used.add(m.c); if (m.id === id && m.i >= 0 && m.i < n && !r[m.i]) r[m.i] = { c: m.c, name: m.name }; } const free = t.stools.map((_, i) => i).filter(i => !used.has(i)), wide = free.length > 2 && n > 2; // the lions: on what is free
+    for (let i = 0; i < n; i++) if (!r[i]) { const lion = mine ? cur.mode === 'solo' || cur.seats?.[i]?.bot !== undefined : l.some(m => m.o === 2) || n > 2, c = free.splice(wide && i % 2 ? free.length - 1 : 0, 1)[0] ?? -1; r[i] = { c, lion, name: lion ? lionAt(i) : '' }; } return r;
   } // white sits on the second stool
 
   // ---------------------------------------------------------------- sitting down
@@ -56,7 +57,7 @@ export function createTables(o, H, say) {
   // ---------------------------------------------------------------- against the computer
   async function solo(lv, was) {
     const mine = cur, G = cur.M.rules; if (cur.busy) return; cur.busy = true; card(''); let q = was?.q, l = was?.l || []; if (!q) { try { q = (await store.do('board', { do: 'solo', g: cur.g, lv, n: size() })).solo; } catch { q = { id: null, lv, n: size(), seed: Math.floor(Math.random() * 4294967296), me: size() > 2 || Math.random() < .5 ? 0 : 1 }; } } // without a line you can play too, only the experience stays away
-    if (cur !== mine) return; let S = G.start(q.seed, q.n); for (const m of l) if (!G.play(S, G.turnOf(S), m)) { S = G.start(q.seed, q.n); l = []; break; } Object.assign(cur, { mode: 'solo', busy: false, q, id: q.id, me: q.me, S, l: l.slice(), o: null, names: i => (i === q.me ? say('you') : lionName(i > q.me ? i - 1 : i)) }); show(); tell(); robot();
+    if (cur !== mine) return; let S = G.start(q.seed, q.n); for (const m of l) if (!G.play(S, G.turnOf(S), m)) { S = G.start(q.seed, q.n); l = []; break; } Object.assign(cur, { mode: 'solo', busy: false, q, id: q.id, me: q.me, S, l: l.slice(), o: null, names: i => (i === q.me ? say('you') : (MOST[cur.g] ? lionAt(i) : lionName(0))) }); show(); tell(); robot();
   }
   const size = () => (MOST[cur.g] ? cur.many : 2);
   async function choose(g) { if (!ROUND.includes(g)) return false; const mine = cur; cur.g = g; if (!await bring() || cur !== mine) return false; menu(); return true; }
