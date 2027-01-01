@@ -32,3 +32,8 @@ test('the service: only true takes you out and only nothing puts you in; any oth
   for (const off of odd) await assert.rejects(go('a', 'seen', { off }), e => e.code === 'bad', JSON.stringify(off)); assert.deepEqual(await listed(), [], 'who was out stays out');
   await go('a', 'seen'); for (const off of odd) await assert.rejects(go('a', 'seen', { off }), e => e.code === 'bad'); assert.deepEqual(await listed(), ['An'], 'who was in stays in'); await go('a', 'seen', { off: true }); assert.deepEqual(await listed(), []);
 });
+test('turned off without a line and the game closed: the next visit takes you out of the list, once; who never had it on says nothing', async () => {
+  let t = 1e6, bad = false, kept = false; const said = [], open = () => createSeen({ clock: () => t, was: kept, keep: v => { kept = v; }, ask: async a => { said.push(a.off ? 'off' : 'on'); if (bad) throw new Error('network'); return { seen: [] }; } }), run = async (S, v, s) => { for (let i = 0; i < s * 2; i++) { S.tell(v); await tick(); t += 500; } };
+  let S = open(); await run(S, true, 5); assert.equal(kept, true); bad = true; await run(S, false, 5); S.dispose(); assert.equal(kept, true); bad = false; said.length = 0;
+  S = open(); await run(S, false, 5); assert.deepEqual(said, ['off']); assert.equal(kept, false); await run(S, false, 400); S.dispose(); S = open(); await run(S, false, 400); assert.deepEqual(said, ['off'], 'and then it is quiet');
+});
