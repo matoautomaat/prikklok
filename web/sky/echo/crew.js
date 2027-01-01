@@ -10,7 +10,6 @@
 //     holder(id)                  the friend of the party who has this one in the arms now, or null
 //     near(q, m)                  is a friend of the party within m metres of that place
 //     start(base)                 a film that the party sees together begins at this moment of the service clock; 0: nobody is here to share it with
-//     beat(base)                  the same for a film that cannot come in later: whoever was not ready in time waits for the next beat, and so does the friend
 //     free()                      nothing of your own is going on: a film may begin          update()  dispose() }
 // The line (Supabase, mates_list.js) only brings speed. Without it the next look, or the next answer to anything you do, brings the same.
 import { QUESTS } from './rules/quests.js';
@@ -18,7 +17,7 @@ import { LAND } from './online.js';
 import { carries } from './mates_guest.js';
 import { createFace } from './crew/face.js';
 import { WORDS, deedOf, titleOf } from './crew/words.js';
-export const COLORS = ['#1f9fd6', '#8a4fd0', '#e08a17'], EVERY = { crew: 12, alone: 45, off: 110 }, FRESH = 30_000, WORD = 12, START = 7000, BEAT = 4000, HERE = 60; // START: ms after the step, so that every phone has everything ready. Seconds between two looks: in a party, with others in the game, and while Play together is off (then only until you were told once)
+export const COLORS = ['#1f9fd6', '#8a4fd0', '#e08a17'], EVERY = { crew: 12, alone: 45, off: 110 }, FRESH = 30_000, WORD = 12, START = 7000, HERE = 60; // START: ms after the step, so that every phone has everything ready. Seconds between two looks: in a party, with others in the game, and while Play together is off (then only until you were told once)
 const MARK = /^[0-9a-f]{12}$/, LAST = { snow: 'rise', rose: 'wake' };
 export function createCrew(X) {
   const { ui, root, save, store, t, land, parts, calm = () => true, free = calm, online = () => null } = X, doc = root.ownerDocument, zh = t.lang === 'zh' ? 1 : 0, box = doc.defaultView.localStorage;
@@ -68,7 +67,7 @@ export function createCrew(X) {
     fresh(q, m = LAST[q]) { const n = R.deed(q, m); return !!n && !n.own && !!n.mine && store.now() - n.at < FRESH; },
     unseen(q) { const n = R.deed(q, LAST[q]); return !!n && !n.own && !!n.mine && !save.told(`cr.${q}.${n.at.toString(36)}`); }, saw(q) { if (R.unseen(q)) save.tell(`cr.${q}.${R.deed(q, LAST[q]).at.toString(36)}`); }, film: word('film'), waits: word('waits'),
     lead: k => lead_[k] ?? null, holder(id) { for (const m of V.mates) { const F = figure(m.who); if (F && F.d < 34 && carries(F.P) === id) return F; } return null; },
-    near: (q, m = HERE) => V.mates.some(o => { const F = figure(o.who); return !!F && Math.hypot(F.o.x - q.x, F.o.z - q.z) < m; }), start: (base, q) => (base && store.now() - base < 25_000 && R.near(q) ? base + START : 0), beat(base, q) { const at = base + START, now = store.now(); return base && now - base < 90_000 && R.near(q) ? (at > now ? at : at + Math.ceil((now - at) / BEAT) * BEAT) : 0; }, free: () => free() && !closed,
+    near: (q, m = HERE) => V.mates.some(o => { const F = figure(o.who); return !!F && Math.hypot(F.o.x - q.x, F.o.z - q.z) < m; }), start: (base, q) => (base && store.now() - base < 25_000 && R.near(q) ? base + START : 0), free: () => free() && !closed,
     update() {
       const real = performance.now(), dt = Math.min(5, (real - clock) / 1000); clock = real; /* by the real clock: on a slow phone the time of the game runs behind */ if (closed) return; T += dt; speak(dt); if ((wait -= dt) <= 0 || again && T - last > 1.2) { if (!doc.hidden && (on() || V.mates.length || !save.told('cr.off'))) { if (again || V.mates.length || !on() || !V.ready || online()?.rows().length) look(); else wait = 5; } }
       if ((beat -= dt) > 0) return; beat = .4; paint(); face.place(); for (const [, F] of parts.friends?.figs || []) F.tint = V.mates.find(m => m.who === F.P?.mark)?.color || null;
