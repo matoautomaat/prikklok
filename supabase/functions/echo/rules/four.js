@@ -22,7 +22,7 @@ export function play(S, seat, m) {
 export const seen = S => structuredClone(S); // nothing is hidden
 
 // ---- the computer: looks ahead, the lines that are still open count. calm: two moves and it often overlooks something; clever: five; strong: as far as NODES go
-const WORTH = [0, 1, 6, 30], ORDER = [3, 2, 4, 1, 5, 0, 6], DEEP = [2, 5, 12], NODES = 260000, WON = 1e6;
+const WORTH = [0, 1, 6, 30], ORDER = [3, 2, 4, 1, 5, 0, 6], DEEP = [2, 5, 12], NODES = 110000, WON = 1e6;
 export function bot(S, seat, lv, seed) {
   const R = rng(hash('four', seed, S.n)), c = [new Int8Array(LINES.length), new Int8Array(LINES.length)], top = new Int8Array(W); let worth = 0, nodes = 0; // worth: for seat
   const val = k => (c[0][k] ? (c[1][k] ? 0 : WORTH[c[0][k]] ?? 0) * (seat === 0 ? 1 : -1) : (WORTH[c[1][k]] ?? 0) * (seat === 1 ? 1 : -1));
