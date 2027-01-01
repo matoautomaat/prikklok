@@ -12,7 +12,7 @@ export const troubleOf = a => JSON.stringify(Object.fromEntries(['why', 'ph', 's
 
 
 // Playing together (web/sky/echo/together.js): the name of today's channel, for who is signed in and asks for it. Nobody can work it out without the secret
-// of the server, and tomorrow it is another one. Nothing is written down: who asked, and when, is not kept anywhere, not in the log either.
+// of the server, and tomorrow it is another one. Nothing is written down: who asked, and when, is not kept anywhere, not in the log either. (When somebody was last in the game: the action `seen` in rules/core.js.)
 // `who`: a mark that is always the same for the same person, so that a colleague you do not want to hear stays quiet after he closes the app. It cannot be turned back into a staff number.
 const DAY = 864e5, first = name => String(name ?? '').trim().split(/\s+/)[0] || '?';
 export async function togetherToday({ secret, name, now, staff = null }) {

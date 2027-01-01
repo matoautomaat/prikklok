@@ -561,6 +561,11 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     },
     // ---- HOUSE: your own island (house.js). Who visits only looks: there is no action here that changes somebody else's
     async houses(x) { return { houses: (await x.t.houses(x.staff, 40)).map(({ id, name }) => ({ id, name })) }; },
+    // ---- LAST SEEN: who has "Play together" on is in the list of when you were last here (echo/last_seen.js), and only who is in it can read it. { off: true }: out of it again
+    async seen(x) {
+      if (x.args.off === true) { delete x.p.together; return { seen: [] }; }
+      x.p.together = true; return { seen: (await x.t.seen(x.staff, 40, x.now)).map(({ name, at }) => ({ name, ago: Math.max(0, Math.round((x.now - at) / 60000) * 60000) })) }; // in whole minutes
+    },
     async house(x) { // {}: your own, made the first time. { visit }: what stands at somebody else's
       const { p } = x, { visit } = x.args;
       if (visit !== undefined) {
