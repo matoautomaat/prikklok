@@ -24,7 +24,7 @@ test('every camp lies on flat ground with nothing standing in it, close to where
   for (const land of Object.keys(CAMPS)) {
     const C = await course(land), c = campOf(land), y = floorAt(C, ...c.at, 30), ship = C.arrive || C.harbour?.arrive || C.start;
     assert.ok(y > -50, land); assert.ok(LANDS.includes(land), land);
-    for (let a = 0; a < 24; a++) for (const r of [1.5, 3, 4.5, 6]) { const x = c.at[0] + Math.sin(a / 24 * 6.283) * r, z = c.at[1] + Math.cos(a / 24 * 6.283) * r, h = floorAt(C, x, z, 30); assert.ok(Math.abs(h - y) < .75, `${land}: ${x.toFixed(1)}, ${z.toFixed(1)} is ${(h - y).toFixed(2)} higher`); }
+    for (let a = 0; a < 24; a++) for (const r of [1.5, 3, 4.5, 6]) { const x = c.at[0] + Math.sin(a / 24 * 6.283) * r, z = c.at[1] + Math.cos(a / 24 * 6.283) * r, h = floorAt(C, x, z, 30); assert.ok(Math.abs(h - y) < .3, `${land}: ${x.toFixed(1)}, ${z.toFixed(1)} is ${(h - y).toFixed(2)} higher`); }
     if (ship) assert.ok(Math.hypot(ship.x - c.at[0], ship.z - c.at[1]) < 48, land + ' is far from the ship');
   }
 });
