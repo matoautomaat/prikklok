@@ -28,9 +28,12 @@ export function playName(v) {
 }
 
 // Two names that look the same are the same: capitals, accents, and letters of another alphabet or digits that look like a Latin one. Only to compare, never shown
-const LIKE = Object.fromEntries(['aаαɑΑА4', 'bвВβΒ', 'cсСϲ', 'dԁđ', 'eеЕεΕ3', 'gɡ', 'hһнНΗ', 'jјЈ', 'kкКκΚ', 'liіІιΙıł1ӏ', 'mмМΜ', 'nпηΝ', 'oоОοΟσø0', 'pрРρΡ', 'qԛ', 'rгГ', 'sѕЅ5', 'tтТτΤ', 'uυμц', 'vνѵ', 'wԝωш', 'xхХχΧ', 'yуУΥγ', 'zζΖ'].flatMap(l => { const [a, ...r] = [...l]; return r.map(c => [c, a]); }));
+const LIKE = Object.fromEntries(['人入', 'aаαɑΑА4', 'bвВβΒ', 'cсСϲ', 'dԁđ', 'eеЕεΕ3', 'gɡ', 'hһнНΗħ', 'jјЈ', 'kкКκΚ', 'liіІιΙıł1ӏ', 'mмМΜ', 'nпηΝ', 'oоОοΟσø0', 'pрРρΡ', 'qԛ', 'rгГ', 'sѕЅ5', 'tтТτΤŧƭ', 'uυμц', 'vνѵ', 'wԝωш', 'xхХχΧ', 'yуУΥγ', 'zζΖ'].flatMap(l => { const [a, ...r] = [...l]; return r.map(c => [c, a]); }));
 export const foldName = n => [...String(n ?? '').normalize('NFKD').replace(/[\p{M}\p{Default_Ignorable_Code_Point}]/gu, '')].map(c => { const q = LIKE[c] ?? c.toLowerCase(); return LIKE[q] ?? q; }).join('').replace(/rn/g, 'm').replace(/vv/g, 'w');
 const HOSTS = ['Host', '主人'].map(foldName); // what the owner is called when he gives no name: nobody else is
+
+// Who comes in may use the alphabets of LIKE and Chinese, without the letters for sounds and for old books: many of those look like a Latin one too, and nobody can know them all
+const READ = /^(?:\p{Script=Latin}|\p{Script=Greek}|\p{Script=Cyrillic}|\p{Script=Han}|\p{M}|[0-9])+$/u, ODD = /[\u0250-\u02af\u1d00-\u1dbf\ua720-\ua7ff]/u;
 
 // The address of who asks, for the limit on tries. Only what Cloudflare itself sets, in front of Supabase: one address, and a request that brings this header along is
 // refused there (error 1000; developers.cloudflare.com, "Cloudflare HTTP headers" and "Error 1000"). Never x-forwarded-for: it begins with what the client wrote, and its last entry may be a
@@ -45,9 +48,10 @@ export function callerOf(headers) {
 export function makeGuests({ sql, secret = '' }) {
   const made = async (what, n) => { const key = await crypto.subtle.importKey('raw', bytes.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return hex(await crypto.subtle.sign('HMAC', key, bytes.encode('wolkentuin/' + what))).slice(0, n * 2); };
   const DAY = 864e5;
-  async function room(mark, name, now) { // another word in the same secret: whoever knows this name cannot work out the one of the colleagues. It changes every day and with every guest who is removed
+  async function room(mark, name, now, id = null) { // another word in the same secret: whoever knows this name cannot work out the one of the colleagues. It changes every day and with every guest who is removed
     if (!secret) return { room: null, with: 'guests', name: '', now, until: now + DAY };
-    const day = Math.floor(now / DAY), [{ n }] = await sql`select count(*)::int as n from echo_guest.guests where not active`;
+    const day = Math.floor(now / DAY), [{ n, here }] = id ? await sql`select count(*) filter (where not active)::int as n, coalesce(bool_or(id = ${id} and active), false) as here from echo_guest.guests` : await sql`select count(*)::int as n, true as here from echo_guest.guests where not active`;
+    if (!here) out(); // removed between the two questions: he never hears the name of the room after him
     return { room: 'sky-' + await made(`together-guests/${day}/${n}`, 16), with: 'guests' /* the page of the owner goes nowhere without this word */, name, who: await made(mark, 6), now, until: Math.min((day + 1) * DAY, now + FRESH) };
   }
   // Counted outside every other transaction, so a refusal does not take the count back
@@ -58,7 +62,7 @@ export function makeGuests({ sql, secret = '' }) {
     async join({ code, name, once } = {}, from = '') {
       // What can never be right is not counted and never asked
       if (!secret || typeof code !== 'string' || !CODE.test(code) || typeof once !== 'string' || !ONCE.test(once)) no('no_invite');
-      const play = playName(name); if (!play) no('bad_name'); const like = foldName(play); if (HOSTS.includes(like)) no('name_taken');
+      const play = playName(name); if (!play || !READ.test(play) || ODD.test(play)) no('bad_name'); const like = foldName(play); if (HOSTS.includes(like)) no('name_taken');
       if (from && await add(await made(`guest-from/${Math.floor(Date.now() / DAY)}/${from}`, 12)) > LIMITS.mine) no('slow');
       // The key follows from the secret, the link and a number only this phone knows: the answer got lost, it asks again and gets the same key, not a second place
       const codeHash = await hash('code/' + code), key = PREFIX + await made(`guest-key/${codeHash}/${once}`, 32), keyHash = await hash('key/' + key);
@@ -80,13 +84,14 @@ export function makeGuests({ sql, secret = '' }) {
       return { key, id: me.id, name: me.name };
     },
     async count(id, heavy = false) {
-      if (await add('guest/' + id) > LIMITS.calls) no('slow');
+      const n = await add('guest/' + id); if (n % 100 === 0) await this.tidy(id).catch(e => console.error('echo tidy', e?.code ?? '')); // also for who never says hello again
+      if (n > LIMITS.calls) no('slow');
       if (heavy && await add('fight/' + id) > LIMITS.fights) no('slow');
     },
-    // His own fights and duels that are over: nobody asks for them after three days (HUNT_KEEP in the rules). A few hundred at a time, and only here: the tables of colleagues are left as they are
+    // His own fights and duels that are over: nobody asks for them after three days (HUNT_KEEP in the rules). Begun and never ended: after eight. A few hundred at a time, and only here: the tables of colleagues are left as they are
     async tidy(id) {
-      await sql`delete from echo_guest.echo_fights where id in (select id from echo_guest.echo_fights where staff_id = ${id} and done_at < now() - interval '3 days' order by at limit 200)`;
-      await sql`delete from echo_guest.echo_duels where id in (select id from echo_guest.echo_duels where staff_id = ${id} and done_at < now() - interval '3 days' order by at limit 200)`;
+      await sql`delete from echo_guest.echo_fights where id in (select id from echo_guest.echo_fights where staff_id = ${id} and (done_at < now() - interval '3 days' or at < now() - interval '8 days') order by at limit 200)`;
+      await sql`delete from echo_guest.echo_duels where id in (select id from echo_guest.echo_duels where staff_id = ${id} and (done_at < now() - interval '3 days' or at < now() - interval '8 days') order by at limit 200)`;
     },
     // Who was removed weeks ago: no name and no game any more. The row itself stays, switched off: the name of the room counts them
     async sweep() {
@@ -104,7 +109,7 @@ export function makeGuests({ sql, secret = '' }) {
     },
     // the colleague who made the link this guest came with (db.js, acrossTickets): an id for the service, never told to a phone
     hostOf: async (q, id) => (await q`select i.made_by from echo_guest.guests g join echo_guest.invites i on i.id = g.invite where g.id = ${id} and g.active`)[0]?.made_by ?? null,
-    room: ({ id, name, now }) => room(`guest-mate/${id}`, name, now),
+    room: ({ id, name, now }) => room(`guest-mate/${id}`, name, now, id),
     hostRoom: ({ staff, name, now }) => room(`guest-host/${staff}`, playName(name) ?? 'Host', now), // never the name of the staff app
     async owner(staff, action, args = {}) {
       const id = args?.id, people = args?.people ?? 1; if (action === 'invite' && !(Number.isInteger(people) && people >= 1 && people <= LIMITS.people)) no('bad'); if (action !== 'invite' && action !== 'invites' && !(typeof id === 'string' && UUID.test(id))) no('bad');

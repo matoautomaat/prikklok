@@ -49,7 +49,7 @@ export function makeEcho({ sql, guestSql = sql, open = () => true, roll = dice, 
   const core = createCore(makeDb(sql, { over: async (q, staff) => (open() && await isOwner(staff) ? { guests: true } : null) }), undefined, realtime);
   const outside = createCore(makeDb(guestSql, { guests: true, over: async (q, id) => { const owner = await guests.hostOf(q, id); return owner && await isOwner(owner) ? { owner } : null; } }), undefined, realtime);
   async function guest({ token, action, args }) { // never goes near current_staff, and every table it reaches is one of guests
-    shut(); const me = await guests.who(token); await guests.count(me.id, action === 'huntEnd' && !args?.more); // the last part of a fight: it is played again here
+    shut(); const me = await guests.who(token); await guests.count(me.id, action === 'huntEnd' && typeof args?.tape === 'string' && !args.more); // the last part of a recording: that fight is played again here. Asking how it went, or leaving, is not
     if (action === 'me') return { id: me.id, name: me.name }; // the page with a key out of a personal link
     if (action === 'together') return guests.room(me);
     if (action === 'trouble') { console.log('echo trouble', troubleOf(args)); return {}; }

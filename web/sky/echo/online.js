@@ -65,9 +65,9 @@ export function createOnline({ root, ui, save, t, call = null, line = null, here
     pop.e.replaceChildren(...E);
   }
   function see() { // the channel is only open while you play together and look at the picture
-    const v = !dead && on() && !!talk && !doc.hidden; if (v && !L) L = createList({ ask: () => call('together'), line: talk, me: () => ({ look: save.look, doing: doing() }), here, on: paint }); else if (!v && L) { L.close(); L = null; }
+    const v = !dead && on() && !!talk && !doc.hidden; if (v && !L) L = createList({ ask: () => call('together'), line: talk, me: () => ({ look: save.look, doing: doing() }), here }); else if (!v && L) { L.close(); L = null; }
     paint();
-  }
+  } // what comes in is not painted at once: the clock below looks twice a second, however much is said
   btn.addEventListener('click', () => { audio.play?.('tap', { vol: 0.5 }); last = ''; paint(); pop.show(!pop.open); }); doc.addEventListener('visibilitychange', see); win.addEventListener('pagehide', bye); win.addEventListener('pageshow', see); function bye() { L?.close(); L = null; }
   const stop = ui.each(dt => { if ((wait -= dt) > 0) return; wait = 0.5; if (!!L !== (on() && !!talk && !doc.hidden)) see(); else paint(); const h = root.classList.contains('rt-live') || root.classList.contains('is-quiet') || root.dataset.view !== 'play'; if (h !== shown) { shown = h; if (h) pop.show(false); } }); see();
   return { btn, pop, rows, get list() { return L; }, again() { bye(); see(); } /* GUESTS: another room */, dispose() { if (dead) return; dead = true; stop(); bye(); doc.removeEventListener('visibilitychange', see); win.removeEventListener('pagehide', bye); win.removeEventListener('pageshow', see); pop.dispose(); layer.remove(); } };
