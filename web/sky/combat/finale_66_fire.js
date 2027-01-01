@@ -5,7 +5,7 @@
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const END = '\n#include <colorspace_fragment>\n', uni = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
-export const HUES = 'const vec3 INK=vec3(.012,.004,.010),WINE=vec3(.16,.006,.022),RED=vec3(.72,.018,.035),PINK=vec3(1.,.07,.17),ORA=vec3(1.,.21,.015),GOLD=vec3(1.,.56,.07),HOT=vec3(1.,.90,.55);';
+export const HUES = 'const vec3 INK=vec3(.012,.004,.010),WINE=vec3(.16,.006,.022),RED=vec3(.74,.030,.014),PINK=vec3(1.,.10,.03),ORA=vec3(1.,.21,.015),GOLD=vec3(1.,.56,.07),HOT=vec3(1.,.90,.55);';
 export const RND = 'float h1(float n){return fract(sin(n*127.1+11.7)*43758.5453);}float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}';
 // how deep inside a row of tongues a point is. p.x along the root, p.y up; w: how far apart; H: how high; lean: how far the points are blown along
 export const TONGUE = `float tongues(vec2 p,float w,float H,float lean,float s,float t){float best=-9.,k=floor(p.x/w);for(int i=-3;i<2;i++){float id=k+float(i),r=h1(id+s*17.),r2=h1(id*1.7+s*5.+3.),hh=H*(.34+.66*r)*(.84+.16*sin(t*(4.+4.*r2)+r*40.)),v=p.y/hh;if(v>1.)continue;float vv=max(v,0.),bend=t*5.+r*30.,cx=(id+.5+(r2-.5)*.8)*w+hh*(lean*(vv*vv*vv*.95+.12*vv)+(.20*sin(vv*4.6-bend)+.12)*vv*(1.-vv*.35)),hw=w*(.52+.42*r2)*(1.-vv)*(1.+1.15*vv-.55*vv*vv);best=max(best,hw-abs(p.x-cx));}return best;}`;

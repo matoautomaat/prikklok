@@ -13,6 +13,7 @@ import { createKit, hideFood } from '../kit.js';
 import { lay } from './discover.js';
 import { GIANT } from '../echo/rules/giants.js';
 import { turtle, lawn } from './turtle.js';
+import { shore } from './rim.js';
 import { harbour } from './harbour.js'; // ship
 import { layFoes } from './foes.js';
 import { demonCastle, TEXTS as DEMON, EDGE } from './demon.js'; // DEMON: the way to the demon castle, west of the island
@@ -46,7 +47,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---------------------------------------------------------- the lawn on the shell
   const flat = (x, z, r) => [x, z, r];
-  const g = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1).map(([x, z, r]) => [z, x, r]), hills: [[-34, 34, 13, 2.2], [36, 30, 12, 1.8], [-38, -8, 13, 2.6], [40, -14, 12, 2.4], [0, -30, 19, -1.3], [14.6, DZ - 8.4, 9, -1], [26, 58, 9, 0.9], [-24, 60, 9, 0.8]], h: 8, ragged: 0.2 }); g.area = 'castle'; void flat;
+  const g = K.land({ x: 0, y: 0, z: 0, blobs: [...lawn(1).map(([x, z, r]) => [z, x, r]), ...shore('castle', 3.5, 4.5)], hills: [[-34, 34, 13, 2.2], [36, 30, 12, 1.8], [-38, -8, 13, 2.6], [40, -14, 12, 2.4], [0, -30, 19, -1.3], [14.6, DZ - 8.4, 9, -1], [26, 58, 9, 0.9], [-24, 60, 9, 0.8]], h: 8, ragged: 0.2 }); g.area = 'castle'; void flat;
   turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: PI / 2 });
   const top = (x, z) => g.top(x, z), put = (name, x, y, z, o = {}) => { const s = PIECES[name]; return s.kind === 'cyl' ? K.cyl(x, y, z, o.r || s.r, { look: name, h: s.h, ...o }) : K.box(x, y, z, s.hx, s.hz, { look: name, h: s.h, ...o }); };
   const body = (x, y, z, r, h, o = {}) => K.cyl(x, y, z, r, { look: 'none', h, ...o }), block = (x0, z0, x1, z1, y, h, o = {}) => K.box((x0 + x1) / 2, y, (z0 + z1) / 2, Math.abs(x1 - x0) / 2, Math.abs(z1 - z0) / 2, { look: 'none', h, ...o });

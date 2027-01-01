@@ -9,7 +9,7 @@ import { HERD3, shelled } from './rt_slagherd.js'; // HIS HERD
 import { Math } from './rt_exact.js';
 import { DT, emit } from './rt_space.js';
 import { KEEN, forceOn } from './rt_keen.js';
-import { theirs } from './rt_gap.js'; // GAP
+import { theirs, plainBy } from './rt_gap.js'; // GAP
 import { FLINCH, flinch } from './rt_flinch.js'; // FLINCH
 
 export const ANSWERED = { power: 2, force: 30, most: 2.2, stop: .3, open: .4 }; // most: together with what your boots add (rt_tricks.js)
@@ -74,6 +74,7 @@ function heft(F, e) {
   if (e.boss && !deep) { const k = HARDER.giant[e.boss] || 1; return (Array.isArray(k) ? k[e.phase - 1] : k) * theirs(F, e) * (e.story ? (SOFTER[e.boss] || SOFTER).blow[e.phase - 1] : 1); } // PERIL: one number, or one for each act: the first teaches
   if (e.boss) return SMALL[e.boss] || 1; // MOUNTAIN
   if (!wild(e)) return 1;
+  if (plain(e) && plainBy(F, e) < e.level) e = { ...e, level: plainBy(F, e) }; // GAP: far above you only its abilities hurt more
   const l = Math.max(0, Math.min(1, (e.level - FULL[0]) / (FULL[1] - FULL[0])));
   const far = deep ? 0 : HARDER.wild * (e.pack ? HARDER.pack : 1) * Math.max(0, Math.min(1, (e.level - HARDER.from) / (HARDER.to - HARDER.from)));
   return (1 + (MORE - 1) * l + far) * (1 + ABOVE * l * Math.max(0, Math.min(TOP, e.level - F.stats.level))) * forceOn(F, e) * (deep ? 1 : KEEN.mild(e, F.stats.level)) * theirs(F, e) * (e.story ? SOFTER.guards.blow : 1) * (e.slag && !e.story ? HERD3.blow : 1); // KEEN, GAP, HIS HERD

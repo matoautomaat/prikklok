@@ -125,5 +125,6 @@ export function visitors(X,F,K){
     F.update(dt);
   }
   update.band=cast;
+  update.paths=paths; // echo/small/who.js
   return update;
 }

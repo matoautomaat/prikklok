@@ -123,7 +123,7 @@ export function createMover(form, rig, seed) {
   }
   // ------------------------------ in the air
   function fly(dt) {
-    const v = M.v, k = M.going += ((v > 0.15 ? 1 : 0) - M.going) * Math.min(1, dt * 4), o = pose, a = G.flap ?? 1, t = M.t;
+    const v = M.v, k = M.going += ((v > 0.15 ? 1 : 0) - M.going) * Math.min(1, dt * 4), o = pose, a = (G.flap ?? 1) * (M.calm ?? 1), t = M.t; /* calm: somebody rides it and its wings do something else (echo/ride_move.js) */
     if (M.kind === 'slide') { // a slug: its sole (a second root bone, `foot`) stays flat on the ground; the body stretches, draws in and sways above it
       M.flap = frac(M.flap + dt * (0.22 + 0.5 * Math.min(1.4, v / S * 0.7)) * (G.beat ?? 1)); const p = M.flap * TAU, b = (G.bob ?? 1) * k, a1 = Math.sin(p), a2 = Math.sin(p - 1.1); o[C.sq] += a1 * 0.035 * b; o[C.z] += a1 * 0.014 * b; o[C.pitch] += a2 * 1.6 * b; o[C.np] += (6 - a1 * 7) * b; o[C.hp] -= (5 - a1 * 5) * b; o[C.lean] += Math.sin(p * 0.5) * 1.6 * b; o[C.ear] += Math.sin(p - 0.6) * 7 * b; o[C.taily] += Math.sin(p * 0.5 + 1) * 9 * b; o[C.x] += Math.sin(t * 0.8) * 0.006 * (1 - k);
       return; }

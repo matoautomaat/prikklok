@@ -6,6 +6,7 @@ import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on e
 import { createKit, hideFood } from '../kit.js';
 import { lay } from './discover.js';
 import { turtle, lawn } from './turtle.js';
+import { shore } from './rim.js';
 import { harbour } from './harbour.js'; // ship
 import { layFoes } from './foes.js';
 import { GIANT } from '../echo/rules/giants.js';
@@ -112,7 +113,7 @@ export function makeCourse({ level = 2 } = {}) {
   C.live = ['./echo/haunt.js', 'createHaunt']; C.texts = TEXTS;
   const none = { look: 'none' }, wall = (x0, x1, z0, z1, y0, y1, o = {}) => (x1 - x0 > 0.02 && z1 - z0 > 0.02 && y1 - y0 > 0.02 ? K.box((x0 + x1) / 2, y1, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, { ...none, h: y1 - y0, wall: true, ...o }) : null);
   // ---- the garden: one lawn with a hole where the cellar is
-  const g = K.land({ x: 0, y: 0, z: 0, blobs: LAND, hills: [[POND.x, POND.z, POND.r + 2.6, -0.95], [-30, 14, 13, 1.7], [33, -20, 14, 1.9], [-28, -26, 12, 1.4], [28, 24, 10, 1.1]], h: 7, ragged: 0.6 }); g.area = 'haunt';
+  const g = K.land({ x: 0, y: 0, z: 0, blobs: [...LAND, ...shore('haunt', 3.5, 4.5)], hills: [[POND.x, POND.z, POND.r + 2.6, -0.95], [-30, 14, 13, 1.7], [33, -20, 14, 1.9], [-28, -26, 12, 1.4], [28, 24, 10, 1.1]], h: 7, ragged: 0.6 }); g.area = 'haunt';
   { const sd = g.sd, box = (x, z, x0, x1, z0, z1) => Math.max(x0 - x, x - x1, z0 - z, z - z1); g.sd = (x, z) => Math.max(sd(x, z), -box(x, z, -15.2, 15.2, -26.2, -7.9), -box(x, z, -10.15, -7.85, -9, -0.55)); }
   K.water(POND.x, POND.y, POND.z, [[0, 0, POND.r], [-3.2, 2.2, 3.6], [3, -2.4, 3.4]]);
   K.path(3, [0, 52], [0, 45], [0.4, 34], [0, 23], [-0.9, 15], [0.8, 7], [0, -3.2]); K.path(1.8, [0.6, 8], [6, 8.6], [10.4, 7]); K.path(1.6, [-0.5, 3], [-5.5, 3.4], [-9, 0.4]);

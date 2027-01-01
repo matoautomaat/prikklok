@@ -72,7 +72,7 @@ void main(){vec2 fc=vU;
   if(glow>.01){vec2 q=vec2(abs(fc.x-.5)-eyes.x,eyes.y-fc.y)/eyes.z;c+=(alb*.85+.05)*vec3(.05,.42,1.)*glow*open*(1.-em)*(1.-ink)*(.34*exp(-dot(q,q)*1.7)+.10*exp(-dot(q,q)*.35))*step(0.,dot(normalize(vN),normalize(cameraPosition-vP))+.3);}
   gl_FragColor=vec4(c,1.);${END}}`;
 const CLOTH = `uniform sampler2D map;uniform float hasMap,hairy;varying vec3 vN,vP,vO;varying vec2 vU;${LIGHT}
-void main(){vec4 a=hasMap>.5?texture2D(map,vU):vec4(.1,.1,.13,1.);vec3 N=normalize(vN);vec3 c=lamp(a.rgb,N,vP,hairy>.5?.16:.09);if(hairy>.5){vec3 E=normalize(cameraPosition-vP),H=normalize(normalize(Ld)+E);float b=1.-abs(dot(N,H));c+=(Lc*.10+Rc*.10)*smoothstep(.22,.03,b)*(.5+.5*sin(vO.x*420.+vO.z*300.))*(1.-ink);}gl_FragColor=vec4(c,1.);${END}}`;
+void main(){vec4 a=hasMap>.5?texture2D(map,vU):vec4(.1,.1,.13,1.);vec3 N=normalize(vN);vec3 c=lamp(a.rgb,N,vP,hairy>.5?.16:.09);if(hairy>.5){vec3 E=normalize(cameraPosition-vP),H=normalize(normalize(Ld)+E);float b=1.-abs(dot(N,H));c+=(Lc*.10+Rc*.10)*smoothstep(.22,.03,b)*.5*(1.-ink);/* even: a wave over it gave broad stripes, the strands are in the picture of the hair */}gl_FragColor=vec4(c,1.);${END}}`;
 
 // who wears a mask or paint has hands of another colour than the face: then the colour comes from the back of the hand of the figure itself
 function palmOf(you) {
@@ -213,6 +213,8 @@ export function sphere() {
      if(crack>0.&&burst<=0.){vec3 jp=vO+(vec3(n(vO*9.),n(vO*9.+5.),n(vO*9.+9.))-.5)*.16;float w=web(jp*1.9+1.),w2=web(jp*5.2+3.),go=crack*2.6-distance(normalize(vO),normalize(vec3(-.35,.55,.75)));float l=smoothstep(.030,.004,w)*step(0.,go)+.45*smoothstep(.030,.0,w2)*step(.55,go)*step(.45,n(vO*3.+2.));c=mix(c,vec3(.04,.05,.13),l*.5);c+=vec3(.55,.80,1.)*l*(.7+1.3*crack)+vec3(.6,.8,1.)*exp(-abs(go)*9.)*l;}
      if(burst>0.){c=mix(c,vec3(.75,.88,1.)*(.5+.9*step(.5,fract(vR*9.+burst*3.))),.55);c+=vec3(.7,.85,1.)*exp(-burst*5.)*1.6;}gl_FragColor=vec4(c,1.);${END}}` })); m.frustumCulled = false; m.u = u; return m;
 }
+// The paints of the figure alone, for the fight before a film. ember: how the face differs (film 66)
+export function skins(ember = f => f) { const g = new T.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 3], ['uv', 2], ['skinIndex', 4], ['skinWeight', 4]]) g.setAttribute(n, new T.Float32BufferAttribute(3 * k, k)); return [ember(FACE), CLOTH].map(f => new T.SkinnedMesh(g, skinPaint(f, {}))); }
 // Everything that this film is painted with, once, for the fight before it (finale_spare.js). Nobody wears it and there are no numbers in it: three.js knows a program by its code
 export function paints() {
   const g = new T.PlaneGeometry(1, 1), skin = new T.BufferGeometry(), on = m => new T.Mesh(g, m), worn = m => new T.SkinnedMesh(skin, m); for (const [n, k] of [['normal', 3], ['uv', 2], ['skinIndex', 4], ['skinWeight', 4]]) skin.setAttribute(n, new T.Float32BufferAttribute(3 * k, k));

@@ -1,10 +1,10 @@
 {
  "spell": 66,
  "film": "web/sky/combat/finale_66.js",
- "long": 28.35,
- "longReal": 28.35,
- "late": 14.85,
- "lateReal": 14.85,
+ "long": 20.9,
+ "longReal": 20.9,
+ "late": 7.3,
+ "lateReal": 7.3,
  "note": "t: second of the film, the same times as T66 in the film. heavy: 1 soft, 5 the hardest; a silence can be a 5. The mix: art/sky/ult_sound/66.py",
  "track": "web/sky/assets/ult/f66.mp3",
  "slow": [],
@@ -12,37 +12,25 @@
   {
    "t": 0,
    "real": 0,
-   "what": "night. The hand closes on the hilt: a low breath, embers far away",
+   "what": "night. The blade stands cold in the hand: a low breath",
    "heavy": 2
   },
   {
-   "t": 0.55,
-   "real": 0.55,
+   "t": 0.7,
+   "real": 0.7,
    "what": "the blade catches fire at the guard",
    "heavy": 5
   },
   {
-   "t": 1.5,
-   "real": 1.5,
+   "t": 1.65,
+   "real": 1.65,
    "what": "the fire has reached the point",
    "heavy": 3
   },
   {
-   "t": 1.9,
-   "real": 1.9,
-   "what": "the face, close. Everything goes quiet: one heartbeat",
-   "heavy": 2
-  },
-  {
-   "t": 2.2,
-   "real": 2.2,
-   "what": "the mark lights up on the brow",
-   "heavy": 4
-  },
-  {
-   "t": 2.85,
-   "real": 2.85,
-   "what": "it burns over the face",
+   "t": 2.5,
+   "real": 2.5,
+   "what": "the face, close, in the light of it: one heartbeat",
    "heavy": 2
   },
   {
@@ -52,225 +40,123 @@
    "heavy": 4
   },
   {
-   "t": 4.15,
-   "real": 4.15,
-   "what": "he winds the blade up behind him",
-   "heavy": 2
+   "t": 4.6,
+   "real": 4.6,
+   "what": "both of them, from the side: the fire runs round them",
+   "heavy": 3
   },
   {
-   "t": 4.4,
-   "real": 4.4,
-   "what": "the Swordsman of the Ten Suns rises, all of light: a choir of deep voices, a great drum",
+   "t": 5.0,
+   "real": 5.0,
+   "what": "the name",
    "heavy": 4
   },
   {
-   "t": 4.95,
-   "real": 4.95,
-   "what": "the great drum, second",
-   "heavy": 3
-  },
-  {
-   "t": 5.45,
-   "real": 5.45,
-   "what": "both stand still. The great drum, third",
-   "heavy": 5
-  },
-  {
-   "t": 6.6,
-   "real": 6.6,
-   "what": "the two become one, everything is drawn in",
+   "t": 6.3,
+   "real": 6.3,
+   "what": "the blade goes back behind the shoulder",
    "heavy": 2
   },
   {
-   "t": 7.1,
-   "real": 7.1,
-   "what": "joined: a white moment",
+   "t": 7.3,
+   "real": 7.3,
+   "what": "everything is drawn into the blade: SILENCE",
+   "heavy": 5
+  },
+  {
+   "t": 8.1,
+   "real": 8.1,
+   "what": "gone",
    "heavy": 4
   },
   {
-   "t": 7.25,
-   "real": 7.25,
-   "what": "his face, close: it burns to gold from below",
-   "heavy": 3
-  },
-  {
-   "t": 8.05,
-   "real": 8.05,
-   "what": "the face of the god, in lines of light: one soft swell, a bell, voices",
-   "heavy": 3
-  },
-  {
-   "t": 8.85,
-   "real": 8.85,
-   "what": "the scar takes the whole face: it burns back, fire under the skin",
-   "heavy": 3
-  },
-  {
-   "t": 9.9,
-   "real": 9.9,
-   "what": "the giant sees it: a low growl, afraid",
-   "heavy": 3
-  },
-  {
-   "t": 10.3,
-   "real": 10.3,
-   "what": "SILENCE, and a breath",
-   "heavy": 2
-  },
-  {
-   "t": 10.46,
-   "real": 10.46,
-   "what": "fire along both cheeks: it licks out of the open mouth",
-   "heavy": 3
-  },
-  {
-   "t": 10.85,
-   "real": 10.85,
-   "what": "a breath of fire",
-   "heavy": 4
-  },
-  {
-   "t": 11.4,
-   "real": 11.4,
-   "what": "he calls the name",
-   "heavy": 3
-  },
-  {
-   "t": 11.9,
-   "real": 11.9,
-   "what": "the fire is sucked back",
-   "heavy": 2
-  },
-  {
-   "t": 12.1,
-   "real": 12.1,
-   "what": "BLAST: the dragon breaks out of the sword and roars",
+   "t": 8.35,
+   "real": 8.35,
+   "what": "FIRST cut, flat, along the whole side",
    "heavy": 5
   },
   {
-   "t": 13.0,
-   "real": 13.0,
-   "what": "a figure of light: a high tone, held",
+   "t": 9.0,
+   "real": 9.0,
+   "what": "the seam opens: one thin line of light",
    "heavy": 3
   },
   {
-   "t": 13.65,
-   "real": 13.65,
-   "what": "SILENCE before the launch: far away one small figure, only the blade hums",
-   "heavy": 5
-  },
-  {
-   "t": 14.85,
-   "real": 14.85,
-   "what": "gone, at the speed of light",
-   "heavy": 4
-  },
-  {
-   "t": 15.2,
-   "real": 15.2,
-   "what": "FIRST cut: from very near, the edge goes through the neck",
-   "heavy": 5
-  },
-  {
-   "t": 15.85,
-   "real": 15.85,
-   "what": "SILENCE after the cut: one thin line of light",
-   "heavy": 4
-  },
-  {
-   "t": 16.85,
-   "real": 16.85,
-   "what": "the line begins to burn",
+   "t": 9.6,
+   "real": 9.6,
+   "what": "round behind it and up",
    "heavy": 3
   },
   {
-   "t": 17.45,
-   "real": 17.45,
-   "what": "he looks round: cloth, sparks",
-   "heavy": 2
-  },
-  {
-   "t": 18.25,
-   "real": 18.25,
-   "what": "SECOND cut, from below",
+   "t": 10.0,
+   "real": 10.0,
+   "what": "SECOND cut, and high over its back",
    "heavy": 5
   },
   {
-   "t": 18.65,
-   "real": 18.65,
-   "what": "his face, high in the air: only wind",
-   "heavy": 2
+   "t": 10.7,
+   "real": 10.7,
+   "what": "down out of the air",
+   "heavy": 3
   },
   {
-   "t": 19.35,
-   "real": 19.35,
+   "t": 11.1,
+   "real": 11.1,
    "what": "THIRD cut, from above",
    "heavy": 5
   },
   {
-   "t": 19.8,
-   "real": 19.8,
-   "what": "the giant is struck",
+   "t": 11.6,
+   "real": 11.6,
+   "what": "twice round it: the line of fire closes",
    "heavy": 3
   },
   {
-   "t": 20.2,
-   "real": 20.2,
-   "what": "both hands on the hilt: the dragon at its full length pulls and roars",
+   "t": 12.15,
+   "real": 12.15,
+   "what": "FOURTH cut, lighter",
    "heavy": 4
   },
   {
-   "t": 20.8,
-   "real": 20.8,
-   "what": "the great drum under it",
-   "heavy": 3
-  },
-  {
-   "t": 21.15,
-   "real": 21.15,
-   "what": "the great drum, nearer",
-   "heavy": 3
-  },
-  {
-   "t": 21.4,
-   "real": 21.4,
-   "what": "the last breath in, the fire is held",
-   "heavy": 2
-  },
-  {
-   "t": 21.6,
-   "real": 21.6,
-   "what": "the dance begins: the dragon is let go",
-   "heavy": 5
-  },
-  {
-   "t": 22.5,
-   "real": 22.5,
-   "what": "it cuts through him: one",
-   "heavy": 5
-  },
-  {
-   "t": 23.2,
-   "real": 23.2,
-   "what": "it cuts through him: two",
-   "heavy": 5
-  },
-  {
-   "t": 24.0,
-   "real": 24.0,
-   "what": "once round everything",
-   "heavy": 3
-  },
-  {
-   "t": 24.9,
-   "real": 24.9,
-   "what": "from straight above: the dragon lies round him, he comes apart into embers, the voices open",
+   "t": 12.8,
+   "real": 12.8,
+   "what": "FIFTH cut, lighter",
    "heavy": 4
   },
   {
-   "t": 27.15,
-   "real": 27.15,
-   "what": "back on the island. Embers, wind, a bell far away",
+   "t": 13.7,
+   "real": 13.7,
+   "what": "the sword comes down, the back to it: only the blade still hums",
+   "heavy": 3
+  },
+  {
+   "t": 14.9,
+   "real": 14.9,
+   "what": "the line wakes behind them: a dragon of light",
+   "heavy": 4
+  },
+  {
+   "t": 15.3,
+   "real": 15.3,
+   "what": "it roars",
+   "heavy": 5
+  },
+  {
+   "t": 16.5,
+   "real": 16.5,
+   "what": "it goes over and away",
+   "heavy": 3
+  },
+  {
+   "t": 17.0,
+   "real": 17.0,
+   "what": "the enemy falls apart into embers",
+   "heavy": 5
+  },
+  {
+   "t": 18.9,
+   "real": 18.9,
+   "what": "back on the island: embers, wind, one bell",
    "heavy": 2
   }
  ]
