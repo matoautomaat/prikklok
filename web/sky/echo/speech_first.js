@@ -2,7 +2,8 @@
 // Nothing moves and nothing is lost: the label only fades, and it is there again as soon as the balloon is gone. Looked at five times a second, and only while something is said or a quest is in the line.
 //   under(label, strong, edge) -> does it lie over one of these?     Pure.     createSpeechFirst({ root, ui }) -> { look(), dispose() }
 // A new label that may lie over speech: one word in WEAK. A new kind of speech: one word in STRONG.
-export const STRONG = '.tl-b.is-on, .tl-q, .qu-line:not([hidden]), .qu-card > div, .sky-wish.is-on';
+import { SPEAKS } from './tales/clear.js'; // every balloon over a head
+export const STRONG = SPEAKS + ', .tl-q, .qu-line:not([hidden]), .qu-card > div, .sky-wish.is-on';
 export const WEAK = '.rt-packs i:not([hidden]), .rt-moods i:not([hidden]):not(.is-arrow):not(.is-hot), .sky-place.is-on b, .sky-place.is-on .sky-lv, .sky-act.is-on .sky-tag, .cr-got span';
 const HINT = '.sky-hint.is-on', KEY = '.sky-act.is-on .sky-do', EVERY = .2; // a word about the buttons does not lie behind the button of what you can do here
 export const under = (a, strong, edge = 2) => strong.some(b => a.left < b.right - edge && a.right > b.left + edge && a.top < b.bottom - edge && a.bottom > b.top + edge);
