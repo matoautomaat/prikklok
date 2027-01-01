@@ -133,6 +133,15 @@ test('where no road over the ground goes, the light follows the route of the lan
       assert.ok(k < 900, `${s.id}: goes round and round`); assert.ok(Math.hypot(me.x - g.x, me.z - g.z) < 24 && Math.abs(me.y - g.y) < 11, `${s.id}: ends at ${[me.x, me.y, me.z].map(Math.round)}`); }
   }); assert.equal(n, 11);
 });
+test('the gate in the cliff is the way to the seven small beds as soon as its bar is lifted; until then the line names the road round', () => {
+  const C = land.bellwater, q = QUESTS.find(o => o.id === 'hidden'), v = view(q, q.steps.findIndex(s => s.id === 'apple')), at = me => spotOf(v, C, 'bellwater', me), gate = C.discover.find(d => d.id === 'bw_gate_orchard'), was = gate.door.gone;
+  try {
+    gate.door.gone = false; const shut = at(C.start); assert.equal(shut.way, undefined); assert.equal(shut.long, true); assert.equal(shut.by[0], 'by Terrace Village');
+    gate.door.gone = true; const open = at(C.start); assert.equal(open.by[0], 'Orchard gate'); assert.ok(open.way && !open.long); assert.equal(at({ x: -150, y: 15, z: -160 }).way, undefined, 'from the village the road goes on'); assert.equal(at({ x: -60, y: 8, z: -100 }).by, undefined, 'up there it has done its work');
+    const walk = (a, b) => { const it = seek(C, a, b); let r, d = 0; while (!(r = it.next()).done); r.value.path.forEach((p, i, l) => { if (i) d += Math.hypot(p[0] - l[i - 1][0], p[2] - l[i - 1][2]); }); assert.ok(r.value.there); return d; };
+    let me = { ...C.start }, far = 0, n = 0; for (let o; n < 40 && (o = at(me)).way; n++) { far += walk(me, o.way); me = { ...o.way }; } far += walk(me, at(me)); assert.ok(far < 300, `through the gate it is ${Math.round(far)} m`); // round it is 670
+  } finally { gate.door.gone = was; }
+});
 test('a princess who moves on takes the marker with her, wherever the land put its spire', () => {
   const C = land.bellwater, T = C.spire.princess, q = QUESTS.find(o => o.id === 'hidden'), i = q.steps.findIndex(s => s.id === 'carpet'), at = stage => spotOf({ id: 'hidden', n: i, steps: q.steps.map((s, k) => ({ id: s.id, ...(k === i ? { stage } : {}) })) }, C, 'bellwater');
   assert.ok(at(1).x === at(0).x && at(0).y < 9); const top = at(2); assert.deepEqual([top.x, top.y, top.z], [T.x, T.y, T.z]); assert.ok(top.way && top.way.y < 6, 'the road up begins at the foot');
