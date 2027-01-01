@@ -4,17 +4,17 @@
 // from: raw until then; good: just right from then on; over: too soft from then on; gone: it has fallen apart. Seconds in the pot, a bit quicker than at home.
 const { min, max } = Math;
 export const BROTHS = {
-  chili: { name: ['Red Ember', '红焰辣汤'], c: 0xd33a22, pic: '🌶️', hot: 1 }, tomato: { name: ['Sunset Tomato', '落日番茄'], c: 0xe8703a, pic: '🍅' }, mushroom: { name: ['Forest Mushroom', '林间菌汤'], c: 0xc9a06a, pic: '🍄' },
-  bone: { name: ['White Cloud', '白云骨汤'], c: 0xf3e6c8, pic: '☁️' }, seaweed: { name: ['Harbour Seaweed', '海港紫菜'], c: 0x7ea77c, pic: '🌿' }, coconut: { name: ['Coconut Moon', '椰香月色'], c: 0xf6efdc, pic: '🥥' },
+  chili: { name: ['Red Ember', '红焰辣汤'], c: 0xd33a22, hot: 1 }, tomato: { name: ['Sunset Tomato', '落日番茄'], c: 0xe8703a }, mushroom: { name: ['Forest Mushroom', '林间菌汤'], c: 0xc9a06a },
+  bone: { name: ['White Cloud', '白云骨汤'], c: 0xf3e6c8 }, seaweed: { name: ['Harbour Seaweed', '海港紫菜'], c: 0x7ea77c }, coconut: { name: ['Coconut Moon', '椰香月色'], c: 0xf6efdc },
 };
-const D = (name, pic, from, good, over, gone, shape, raw, done, n = 3) => ({ name, pic, from, good, over, gone, shape, raw, done, n });
+const D = (name, from, good, over, gone, shape, raw, done, n = 3) => ({ name, from, good, over, gone, shape, raw, done, n });
 export const DISHES = {
-  beef: D(['Snowflake beef', '雪花牛肉'], '🥩', 1.5, 3, 7, 11, 'slice', 0xd8545a, 0x9c6a50, 4), lamb: D(['Rolled lamb', '羊肉卷'], '🍖', 2, 3.6, 8, 12, 'slice', 0xe07a78, 0xa97c62, 4),
-  tripe: D(['Ruffled tripe', '脆毛肚'], '🎐', 1.6, 2.8, 5, 8, 'leaf', 0x8d8378, 0x6e6259), shrimp: D(['River shrimp', '河虾'], '🦐', 4, 6, 11, 16, 'curl', 0xa9b3b4, 0xf0825a),
-  ball: D(['Hand-beaten fish balls', '手打鱼丸'], '🍡', 6, 9, 20, 28, 'ball', 0xf0ebe0, 0xfff8ea), beefball: D(['Bouncy beef balls', '弹牙牛丸'], '🧆', 7, 10, 22, 30, 'ball', 0xa86a58, 0x8a5a44),
-  tofu: D(['Silk tofu', '嫩豆腐'], '⬜', 4, 6.5, 16, 24, 'cube', 0xfaf3e2, 0xf3dfb4), cabbage: D(['Sweet cabbage', '娃娃菜'], '🥬', 3, 5, 12, 18, 'leaf', 0xcfe3a0, 0xa9c878), lotus: D(['Lotus root', '莲藕片'], '🪷', 6, 9, 24, 34, 'wheel', 0xf4e3d2, 0xe0c0a2),
-  enoki: D(['Golden needles', '金针菇'], '🍄', 3, 5, 12, 18, 'bunch', 0xf8eccc, 0xe4cf9a), corn: D(['Corn wheels', '玉米段'], '🌽', 7, 10, 26, 36, 'wheel', 0xf7d257, 0xefb32e), potato: D(['Potato moons', '土豆片'], '🥔', 5, 8, 15, 21, 'wheel', 0xf3dc9c, 0xe3bf66),
-  dumpling: D(['Little fish dumplings', '小鱼饺'], '🥟', 6, 9, 17, 24, 'moon', 0xf7eddc, 0xf0dcae), noodle: D(['The dancing noodle', '舞动长面'], '🍜', 4, 6, 12, 18, 'bunch', 0xf9e6b4, 0xf2d284),
+  beef: D(['Snowflake beef', '雪花牛肉'], 1.5, 3, 7, 11, 'slice', 0xd8545a, 0x9c6a50, 4), lamb: D(['Rolled lamb', '羊肉卷'], 2, 3.6, 8, 12, 'slice', 0xe07a78, 0xa97c62, 4),
+  tripe: D(['Ruffled tripe', '脆毛肚'], 1.6, 2.8, 5, 8, 'leaf', 0x8d8378, 0x6e6259), shrimp: D(['River shrimp', '河虾'], 4, 6, 11, 16, 'curl', 0xa9b3b4, 0xf0825a),
+  ball: D(['Hand-beaten fish balls', '手打鱼丸'], 6, 9, 20, 28, 'ball', 0xf0ebe0, 0xfff8ea), beefball: D(['Bouncy beef balls', '弹牙牛丸'], 7, 10, 22, 30, 'ball', 0xa86a58, 0x8a5a44),
+  tofu: D(['Silk tofu', '嫩豆腐'], 4, 6.5, 16, 24, 'cube', 0xfaf3e2, 0xf3dfb4), cabbage: D(['Sweet cabbage', '娃娃菜'], 3, 5, 12, 18, 'leaf', 0xcfe3a0, 0xa9c878), lotus: D(['Lotus root', '莲藕片'], 6, 9, 24, 34, 'wheel', 0xf4e3d2, 0xe0c0a2),
+  enoki: D(['Golden needles', '金针菇'], 3, 5, 12, 18, 'bunch', 0xf8eccc, 0xe4cf9a), corn: D(['Corn wheels', '玉米段'], 7, 10, 26, 36, 'wheel', 0xf7d257, 0xefb32e), potato: D(['Potato moons', '土豆片'], 5, 8, 15, 21, 'wheel', 0xf3dc9c, 0xe3bf66),
+  dumpling: D(['Little fish dumplings', '小鱼饺'], 6, 9, 17, 24, 'moon', 0xf7eddc, 0xf0dcae), noodle: D(['The dancing noodle', '舞动长面'], 4, 6, 12, 18, 'bunch', 0xf9e6b4, 0xf2d284),
 };
 export const MENU = Object.keys(DISHES).filter(k => k !== 'noodle'); // the noodle comes with its show
 export const PLATES = 6, SPOONS = 8, POTFUL = 6; // plates on your table at once, spoons in your bowl, pieces in the pot
@@ -36,4 +36,21 @@ export function doneOf(id, s) {
 }
 // the broths in the four parts of the pot: one fills it, two share it, three leave the first one two parts
 export const partsOf = l => (!l.length ? [] : l.length === 1 ? [l[0], l[0], l[0], l[0]] : l.length === 2 ? [l[0], l[0], l[1], l[1]] : l.length === 3 ? [l[0], l[0], l[1], l[2]] : l.slice(0, 4));
-export const FRUIT = [{ name: ['Watermelon', '西瓜'], pic: '🍉' }, { name: ['Orange', '橙子'], pic: '🍊' }, { name: ['Dragon fruit', '火龙果'], pic: '🐉' }, { name: ['Grapes', '葡萄'], pic: '🍇' }];
+export const FRUIT = [{ name: ['Watermelon', '西瓜'], c: 0xe8475a, c2: 0x4f9a50 }, { name: ['Orange', '橙子'], c: 0xf59a32, c2: 0xe07a1c }, { name: ['Dragon fruit', '火龙果'], c: 0xfbf6f2, c2: 0xd8417c }, { name: ['Grapes', '葡萄'], c: 0x7a4a9a, c2: 0x5a3478 }];
+
+// one meal: your plates, what is in the pot, what you ate. Nothing is ever lost: a plate can be ordered again, and what fell apart is soup.
+export function createMeal() {
+  const M = { broths: [], plates: [], pot: Array(POTFUL).fill(null), eaten: 0, best: 0, sauce: [],
+    pour(l) { M.broths = l.filter((k, i) => BROTHS[k] && l.indexOf(k) === i).slice(0, 4); return M.broths.length > 0; },
+    order(l) { const old = M.plates.filter(p => p.left > 0), add = l.filter((k, i) => DISHES[k] && l.indexOf(k) === i); for (const id of add) { const was = old.find(p => p.id === id); if (was) was.left = DISHES[id].n; else if (old.length < PLATES) old.push({ id, left: DISHES[id].n }); } M.plates = old; return old.length; },
+    put(id) { const p = M.plates.find(q => q.id === id && q.left > 0), i = M.pot.indexOf(null); if (!p || i < 0 || !M.broths.length) return -1; p.left--; M.pot[i] = { id, s: 0 }; return i; },
+    step(dt) { const gone = []; M.pot.forEach((q, i) => { if (q && !q.out) { q.s += dt; if (q.s > DISHES[q.id].gone + 5) { M.pot[i] = null; gone.push(i); } } }); return gone; },
+    // you fish it out. Raw: back it goes, nothing happened. Else you eat it
+    take(i) { const q = M.pot[i]; if (!q) return null; const { mark } = doneOf(q.id, q.s); if (mark === 'raw') return { id: q.id, mark }; M.pot[i] = null; M.eaten++; if (mark === 'right') M.best++; return { id: q.id, mark }; },
+    spoon(id) { if (M.sauce.length >= SPOONS || !T_[id]) return false; M.sauce.push(id); return true; },
+    get left() { return M.plates.reduce((n, p) => n + p.left, 0) + M.pot.filter(Boolean).length; }, get full() { return !M.pot.includes(null); },
+  }; return M;
+}
+// what a friend hears of your table: 'hp' and a letter for each broth, and one for what goes on (n: the noodle dances, y: a birthday)
+const LETTER = 'abcdef', KEYS = Object.keys(BROTHS); export const codeOf = (broths, more = '') => 'hp' + broths.map(k => LETTER[KEYS.indexOf(k)]).join('') + more;
+export function readCode(k) { const m = /^hp([a-f]{0,4})([ny]?)$/.exec(k || ''); return m ? { broths: [...m[1]].map(c => KEYS[LETTER.indexOf(c)]), more: m[2] } : null; }

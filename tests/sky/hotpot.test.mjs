@@ -8,6 +8,9 @@ import { DANCES, NAMES, danceOf, fresh, poseOf } from '../../web/sky/echo/dances
 import { eighth } from '../../web/sky/echo/dance.js';
 import { DO, LINES, NAME } from '../../web/sky/echo/hotpot/words.js';
 import * as food from '../../web/sky/echo/hotpot/food.js';
+import * as games from '../../web/sky/echo/hotpot/games.js';
+import { MARKS, PANEL } from '../../web/sky/echo/hotpot/words.js';
+import { heardOf, sayOf } from '../../web/sky/echo/table_me.js';
 
 const C = makeCourse(), han = /\p{Script=Han}/u, flat = P => Object.values(P).flat();
 const solid = C.solids.filter(s => !s.gone), box = s => s.hx != null;
@@ -34,9 +37,23 @@ test('the dance: a friend sees it, it is not in the list, hands and feet stay in
 test('the crew stands on the plaza, apart, with room for you and a free way in', () => {
   const all = [...DANCERS, JOIN]; for (const [a, b] of all) assert.ok(Math.abs(a) < PLAZA.a - .5 && b > PLAZA.b0 + .5 && b < -1); for (const p of all) for (const q of all) if (p !== q) assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) > 1.7); for (const [a] of DANCERS) assert.ok(Math.abs(a) > 1.4);
 });
-test('every word in English and Chinese', () => { for (const w of [NAME, ...Object.values(DO), ...Object.values(LINES).flat(), ...Object.values(food.BROTHS).map(b => b.name), ...Object.values(food.DISHES).map(d => d.name), ...food.SAUCES.map(s => s.name), ...food.FRUIT.map(f => f.name)]) { assert.ok(w[0] && !han.test(w[0]), w[0]); assert.match(w[1], han); } });
+test('every word in English and Chinese', () => { for (const w of [NAME, ...Object.values(DO), ...Object.values(PANEL), ...Object.values(MARKS), ...Object.values(LINES).flat(), ...Object.values(food.BROTHS).map(b => b.name), ...Object.values(food.DISHES).map(d => d.name), ...food.SAUCES.map(s => s.name), ...food.FRUIT.map(f => f.name)]) { assert.ok(w[0] && !han.test(w[0]), w[0]); assert.match(w[1], han); } });
 test('the pot: first raw, then right, then too long; each dish has its own moment', () => {
   const times = new Set(); for (const [id, d] of Object.entries(food.DISHES)) { assert.ok(0 < d.from && d.from <= d.good && d.good < d.over && d.over < d.gone, id); times.add(d.good); const marks = []; for (let s = 0; s < d.gone + 3; s += .1) { const m = food.doneOf(id, s).mark; if (marks.at(-1) !== m) marks.push(m); } assert.equal(marks[0], 'raw', id); assert.equal(marks.at(-1), 'gone', id); assert.ok(marks.includes('right'), id); assert.deepEqual([...new Set(marks)], marks, id + ' ' + marks); }
   assert.ok(times.size > 4); for (const n of [1, 2, 3, 4]) { const l = Object.keys(food.BROTHS).slice(0, n), p = food.partsOf(l); assert.equal(p.length, 4); for (const k of l) assert.ok(p.includes(k)); }
   assert.equal(food.tasteOf([]), null); assert.ok(food.tasteOf([food.SAUCES[0].id, food.SAUCES[1].id]));
+});
+test('a meal: plates, the pot, raw goes back, nothing is lost, and every plate can be had again', () => {
+  const M = food.createMeal(); assert.equal(M.put('beef'), -1); assert.ok(!M.pour(['nothing'])); assert.ok(M.pour(['chili', 'bone', 'chili', 'tomato', 'seaweed', 'coconut'])); assert.deepEqual(M.broths, ['chili', 'bone', 'tomato', 'seaweed']);
+  assert.equal(M.order(food.MENU), food.PLATES); const i = M.put('beef'); assert.equal(i, 0); assert.equal(M.take(0).mark, 'raw'); assert.ok(M.pot[0], 'raw stays in'); M.step(food.DISHES.beef.good + .1); assert.deepEqual(M.take(0), { id: 'beef', mark: 'right' }); assert.equal(M.best, 1); assert.equal(M.take(0), null);
+  for (let n = 0; n < 12; n++) for (const p of M.plates) M.put(p.id); assert.ok(M.full); assert.equal(M.pot.length, food.POTFUL); const gone = M.step(60); assert.equal(gone.length, food.POTFUL); assert.ok(!M.pot.some(Boolean)); for (const p of M.plates) p.left = 0; M.order(['beef', 'corn']); assert.deepEqual(M.plates.map(p => [p.id, p.left]), [['beef', food.DISHES.beef.n], ['corn', food.DISHES.corn.n]]);
+  for (let n = 0; n < 20; n++) M.spoon('lime'); assert.equal(M.sauce.length, food.SPOONS); assert.equal(M.spoon('glue'), false);
+});
+test('what a friend hears of your table fits the line and comes back the same', () => {
+  const all = Object.keys(food.BROTHS); for (const l of [[], ['chili'], all.slice(0, 4), all.slice(2, 6)]) for (const m of ['', 'n', 'y']) { const w = sayOf('t5.3', food.codeOf(l, m), 9), h = heardOf(w); assert.match(w, /^[a-z][a-z0-9_.-]{0,23}$/); assert.equal(h.id, 't5.3'); assert.equal(h.left, 9); assert.deepEqual(food.readCode(h.kind), { broths: l, more: m }); }
+  for (const w of ['rice', 'hpxyz', 'hpabcdef', '', null]) assert.equal(food.readCode(w), null);
+});
+test('the games: every pair can be found, the cups end where they say', () => {
+  let s = 7; const R = () => (s = s * 16807 % 2147483647) / 2147483647, C = games.newPairs(R); assert.equal(C.length, 12); assert.equal(games.flip(C, 0), 'up'); assert.equal(games.flip(C, 0), null); const j = C.findIndex((c, i) => i && c.id !== C[0].id); assert.equal(games.flip(C, j), 'miss'); assert.equal(games.flip(C, 11 === j ? 10 : 11), null); games.close(C); let last; for (const id of games.PAIRS) C.forEach((c, i) => { if (c.id === id) last = games.flip(C, i); }); assert.equal(last, 'won');
+  for (let r = 0; r < 30; r++) { const c = games.newCups(R, r % 9); const at = [0, 1, 2].map(i => i === c.at); for (const [i, j] of c.swaps) [at[i], at[j]] = [at[j], at[i]]; assert.equal(at.indexOf(true), games.after(c)); assert.ok(c.swaps.length >= 4 && c.swaps.length <= 9); }
 });

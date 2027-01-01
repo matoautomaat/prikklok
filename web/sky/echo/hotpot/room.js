@@ -3,10 +3,10 @@
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { lathe, maker } from '../bellwater/build.js';
 import { BAR, CEIL, COUNTER, DEEP, DESK, DOOR, FLOOR, PLANTS, SEAT, SNACKS, TABLE, TABLES, WAIT, WIDE, at } from '../../places/hotpot_plan.js';
-import { INK as I, drawLadle, house } from './shell.js';
+import { INK, drawLadle, house } from './shell.js';
 import { BROTHS, SAUCES } from './food.js';
 import { puffs } from './steam.js';
-const { PI, sin, cos, abs } = Math, TAU = PI * 2;
+const { PI, sin, cos, abs } = Math, TAU = PI * 2, I = { ...INK, gold: 0xc78d3e }; // quieter gold: here it lies in the light of the lamps
 export const POT = { r: .36, h: .17, y: FLOOR + TABLE.h + .02 }; // the pot in the middle of a table: how wide, how high, and where its foot is
 // an empty divided pot; the broths lie in it as rounds of their own (meal.js), here only for the tables of the guests
 export function pot(H, G, a, b, low, broths = null) {

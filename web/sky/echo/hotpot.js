@@ -41,13 +41,14 @@ export function createHotpot(X) {
       if (T > .5 && e < HALL) fetch_('shell', HALL, async () => { const m = await import('./hotpot/shell.js'); if (gone) return; shell = m.createShell({ w, C }); w.scene.add(shell.root); });
       if (shell && d < ROOMS && T > 1.2) fetch_('room', ROOMS, async () => { const m = await import('./hotpot/room.js'); if (gone) return; room = m.createRoom({ w }); w.scene.add(room.root); });
       if (shell && d < FOLK && T > 1.2) fetch_('staff', FOLK, async () => { const m = await import('./hotpot/staff.js'); const s = await m.createStaff({ w, clock }); if (gone) return s.dispose(); staff = s; });
+      if (room) fetch_('table', ROOMS, async () => { const m = await import('./hotpot/table.js'); if (!gone) table = m.createTable({ X, staff: () => staff, speak, zh, clock, band }); });
       if (shell) { shell.root.visible = e < HALL + 20; shell.update(T, night); } indoors(dt); if (room) { room.root.visible = inn || !built() || back(eye.x, eye.z)[1] < 1 && abs(back(eye.x, eye.z)[0]) < 9 && d < 26; if (room.root.visible) room.update(T, night); }
       if (staff) { staff.update(dt, { me, inside: !!inn, night }); band.update(staff.group.visible ? inn ? .16 : max(0, 1 - max(0, d - 6) / 26) : 0); }
       const glow = shell && e < 70 ? (inn ? 2 : 1) : 0; if (glow !== lit) { lit = glow; w.lampsOf?.(!glow ? [] : (glow > 1 ? INDOORS : PORCH).map(([a, b]) => { const [x, z] = at(a, b); return { x, y: glow > 1 ? 2.3 : 2.9, z, power: glow > 1 ? 1.7 : 1, lit: true }; })); } // pools of light in the evening
       // somebody greets you when you come in, and the crew calls you when you stand and watch
       if (staff && inn) { const [x, z] = at(...HOST); if (hello <= 0 && hypot(me.x - x, me.z - z) < 5.5) { hello = 60; staff.P.h1.wave = 1.9; speak('h1', 'hello', 3.8); } } else hello -= dt;
       if (staff && !inn && !dancing && d < 12 && (cheer -= dt) < 0) { cheer = 13; speak(['h3', 'h4', 'h6', 'h7'][Math.floor(T) % 4], 'dance', 3); }
-      S.update(dt); table?.update(dt, night); if ((tick -= dt) < 0) { tick = .1; offers(); }
+      S.update(dt); table?.update(dt, T, night); if ((tick -= dt) < 0) { tick = .1; offers(); }
     },
     dispose() { gone = true; still(); if (fig.body === body) fig.body = null; band.stop(); X.audio?.hush?.(false, 'hotpot'); table?.dispose(); staff?.dispose(); room?.dispose(); shell?.dispose(); S.dispose(); cam.indoors = 0; if (cam.walls === walls) cam.walls = null; w.veil = 0; w.hush = 0; },
   };

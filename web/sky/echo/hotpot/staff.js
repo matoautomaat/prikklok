@@ -1,11 +1,11 @@
 // Who works in The Dancing Ladle and who sits there: eleven people in one drawing (echo/village_body.js, made by art/sky/hotpot_staff.py).
 //   const S = await createStaff({ w, clock })     S.P.h1 .. h7, q1 .. q4     S.update(dt, { me, inside, night, near })     S.beat now, in beats of the dance
-//   S.to(x, z, yaw, then)     the one who serves walks there, then() when there     S.back()     S.hold(side, how)     S.act(who, f)  somebody does something else for a while: f(P, g, t, dt) -> false when done
+//   S.go(a, b, yaw, then)     the one who serves walks there, then() when there     S.back()     S.hold(side, how)     S.act(who, f)  somebody does something else for a while: f(P, g, t, dt) -> false when done
 //   S.palm(P, side, out)      where a hand is now, in the world
 import { createBodies, G } from '../village_body.js';
 import { breather } from '../crowd_pack.js';
 import { beatOf, clear, fresh } from '../dances.js';
-import { CHEF, DANCERS, FLOOR, HOST, PLAZA, SEAT, SEATS, YAW, at } from '../../places/hotpot_plan.js';
+import { CHEF, DANCERS, FLOOR, HOST, PLAZA, SEAT, SEATS, YAW, at, back } from '../../places/hotpot_plan.js';
 import { LADLE } from './dance.js';
 const { sin, cos, PI, hypot, atan2, max, min, abs, floor } = Math, clamp = (v, a, b) => max(a, min(b, v)), wrap = a => a - PI * 2 * Math.round(a / (PI * 2)), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 export const CREW = ['h3', 'h4', 'h6', 'h7'], GUESTS = [['q1', 't2.0'], ['q2', 't2.2'], ['q3', 't4.1'], ['q4', 't4.3']], LATE = .13; // LATE: seconds that a body is behind its goals: it asks the dance that much earlier
@@ -29,8 +29,8 @@ export async function createStaff({ w, clock }) {
   function cook(p, dt) { basic(p); const k = sin(T * 3.1), j = cos(T * 3.1); p.g[G.lean] = .18 + .05 * k; p.g[G.down] = .45; p.hand('L', .13 + .02 * j, 1.05 + .03 * max(0, k), .42 + .07 * k, 'fist'); p.hand('R', .13 - .02 * j, 1.05 + .03 * max(0, -k), .42 + .07 * k, 'fist'); }
   function serve(p, dt, me) {
     basic(p); const go = walk?.to || (rest > 0 ? null : ROUND[leg]); rest -= dt; const d = go ? hypot(go[0] - p.x, go[1] - p.z) : 0;
-    if (go && d > .12) { const a = face(p, dt, go[0], go[1], 4.5), mx = me.x - p.x, mz = me.z - p.z, md = hypot(mx, mz), stop = md < .95 && (mx * (go[0] - p.x) + mz * (go[1] - p.z)) > 0 && !walk /* you stand in the way: first you */, v = stop ? 0 : min(walk ? 1.9 : 1.15, d * 2.4 + .2) * (a > .9 ? .25 : 1) * dt; p.x += (go[0] - p.x) / d * min(v, d); p.z += (go[1] - p.z) / d * min(v, d); p.hand('L', .2, 1.12, .3, 'tray'); p.hand('R', .2, 1.12, .3, 'tray'); return talk(p, dt); }
-    if (walk) { if (walk.yaw !== undefined) { const a = wrap(walk.yaw - p.yaw); p.yaw = wrap(p.yaw + clamp(a, -4 * dt, 4 * dt)); } if (walk.then) { const f = walk.then; walk.then = null; f(); } look(p, me.x, me.y + 1.1, me.z); p.hand('L', .2, 1.02, .3, 'give'); p.hand('R', .2, 1.02, .3, 'give'); return talk(p, dt); }
+    if (go && d > (walk?.pass ? .45 : .12)) { const a = face(p, dt, go[0], go[1], 4.5), mx = me.x - p.x, mz = me.z - p.z, md = hypot(mx, mz), stop = md < .95 && (mx * (go[0] - p.x) + mz * (go[1] - p.z)) > 0 && !walk /* you stand in the way: first you */, v = stop ? 0 : min(walk ? 2.3 : 1.15, walk?.pass ? 9 : d * 2.4 + .2) * (a > .9 ? .25 : 1) * dt; p.x += (go[0] - p.x) / d * min(v, d); p.z += (go[1] - p.z) / d * min(v, d); p.hand('L', .2, 1.12, .3, 'tray'); p.hand('R', .2, 1.12, .3, 'tray'); return talk(p, dt); }
+    if (walk) { if (walk.yaw !== undefined) { const a = wrap(walk.yaw - p.yaw); p.yaw = wrap(p.yaw + clamp(a, -4 * dt, 4 * dt)); } if (walk.then) { const f = walk.then, was = walk; walk.then = null; f(); if (walk !== was) return talk(p, dt); } look(p, me.x, me.y + 1.1, me.z); p.hand('L', .2, 1.02, .3, 'give'); p.hand('R', .2, 1.02, .3, 'give'); return talk(p, dt); }
     if (go) { leg = (leg + 1) % ROUND.length; rest = leg === 0 ? 5 : 1.6; } p.hand('L', -.02, 1.0, .19, 'fold'); p.hand('R', -.03, 1.03, .21, 'fold'); if (hypot(me.x - p.x, me.z - p.z) < 5) look(p, me.x, me.y + 1.4, me.z);
   }
   function guest(p, dt) { // they eat, tell each other something and laugh
@@ -39,7 +39,8 @@ export async function createStaff({ w, clock }) {
   }
   const api = {
     group: B.group, P, GUESTS, get beat() { return beatOf(LADLE, clock()); }, get walking() { return !!walk; }, talk(id, s) { if (P[id]) P[id].talk = s; },
-    to(x, z, yaw, then) { walk = { to: [x, z], yaw, then }; }, back() { walk = null; rest = 0; leg = 0; }, act(id, f) { if (f) { acts[id] = f; P[id].actT = 0; } else delete acts[id]; }, acting: id => !!acts[id],
+    // she goes round the sauce bar and the counter: along the lane of her side, over to the other one before or behind the bar. a, b: metres of the house
+    go(a, b, yaw, then) { const [pa, pb] = back(P.h2.x, P.h2.z), lane = v => (v < 0 ? -3.7 : 3.7), way = []; if ((pa < 0) !== (a < 0)) { const over = pb + b > 15 ? 10.9 : 4.1; way.push([lane(pa), over], [lane(a), over]); } if (Math.abs(pb - b) > 1.2) way.unshift([lane(pa), way[0]?.[1] ?? pb]); if (Math.abs(a) > 4) way.push([lane(a), b]); way.push([a, b]); const step = () => { const q = at(...way.shift()); walk = { to: q, pass: way.length > 0, yaw: way.length ? undefined : yaw, then: way.length ? step : then }; }; step(); }, back() { walk = null; rest = 0; leg = 0; }, act(id, f) { if (f) { acts[id] = f; P[id].actT = 0; } else delete acts[id]; }, acting: id => !!acts[id],
     palm(p, side, o = [0, 0, 0]) { const c = p.c, i = side === 'R' ? G.R : G.L, s = p.size, x = c[i] * s, y = c[i + 1] * s, z = c[i + 2] * s, a = cos(p.yaw), b = sin(p.yaw); o[0] = p.x + x * a + z * b; o[1] = p.y + y; o[2] = p.z - x * b + z * a; return o; },
     show(id, on) { if (on) delete away[id]; else away[id] = 1; },
     update(dt, { me, inside, night = 0 }) {
