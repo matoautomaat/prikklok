@@ -103,3 +103,4 @@ test('the marked ground and the figures that come with the land lie where the re
   assert.equal(w.scene.children.length, 0); assert.equal(layCamp({ land: 'nowhere', w, C: null }), null);
 });
 test('the camp of the mountain keeps its full distance from every home: at (11, 58) one lay 13.6 m away', () => { for (const h of Object.values(HOMES.peak.HOMES)) { const d = Math.hypot(h.x - CAMPS.peak.at[0], h.z - CAMPS.peak.at[1]); assert.ok(d >= CLEAR, `${h.id} lives ${d.toFixed(1)} m away, not ${CLEAR}`); } });
+test('the camp of the mountain stands beside the birds, not among them', async () => { const C = await course('peak'), b = C.discover.find(q => q.id === 'pk_birds'), c = campOf('peak'); for (const [x, z, r] of [...THINGS, ...FIGURES.map(f => [f.x, f.z, .7]), [MASTER.x, MASTER.z, .4]]) { const [X, Z] = place(c, x, z), d = Math.hypot(X - b.x, Z - b.z) - r; assert.ok(d > 3, `${X.toFixed(1)}, ${Z.toFixed(1)} is ${d.toFixed(1)} m from their middle`); } });
