@@ -25,7 +25,7 @@ void main(){
   vec3 r = reflect(-v, n); float sky = smoothstep(-.2, .9, r.y), glint = pow(max(0., sin(r.x * 5. + r.y * 3. + vS * 40.)), 14.);
   vec3 c = mix(vec3(.30, .50, .66), vec3(.86, .97, 1.), sky) + vec3(1., .97, .88) * glint * 1.1 + vec3(.6, .95, 1.) * rim * .7;
   c = mix(texture2D(map, vT).rgb * (.5 + .9 * sky) + glint + rim * vec3(.35, .55, .6), c, whole * .75 + .15); // a piece of glass with a piece of you in it
-  float a = clamp(.22 + .75 * rim + glint + .72 * (1. - whole), 0., 1.) * k; gl_FragColor = vec4(c, 1.);
+  float a = clamp(mix(.22 + .75 * rim, .05 + .6 * rim, whole) + glint + .72 * (1. - whole), 0., 1.) * k; gl_FragColor = vec4(c, 1.);
   #include <colorspace_fragment>
   gl_FragColor = vec4(gl_FragColor.rgb * a, a * .9); }`;
 // a body cut into pieces: every corner knows the middle of its piece
@@ -38,11 +38,13 @@ function cut(geo, count = 90) {
   for (let i = 0; i < n; i++) { const q = seeds[own[i / 3 | 0]]; mid[i * 3] = q[3] / q[6]; mid[i * 3 + 1] = q[4] / q[6]; mid[i * 3 + 2] = q[5] / q[6]; seed[i] = (own[i / 3 | 0] * .7548) % 1; }
   g.setAttribute('mid', new T.BufferAttribute(mid, 3)); g.setAttribute('seed', new T.BufferAttribute(seed, 1)); return g;
 }
+// Light comes out of it: the shadow of the boss does not fall on it. Only while it is drawn, because look.js hides a body of a new kind until its paint is ready.
+const bright = m => { let was = false; m.onBeforeRender = () => { was = m.receiveShadow; m.receiveShadow = false; }; m.onAfterRender = () => { m.receiveShadow = was; }; };
 export function createMirror({ scene, you }) {
   const group = new T.Group(); group.name = 'duel-mirror'; group.visible = false; scene.add(group); const one = new T.Matrix4(), bones = [], parts = new Map(), things = [], stand = V();
   const glass = new T.ShaderMaterial({ uniforms: { map: { value: null }, t: { value: 0 }, k: { value: 0 }, foot: { value: 0 }, whole: { value: 1 }, push: { value: V() }, from: { value: V() } }, vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, toneMapped: false });
   let skeleton = null, of = null, shards = null, cutOf = null, state = '', age = 0, kind = '';
-  function skin(src, mat = src.material) { const m = new T.SkinnedMesh(src.geometry, mat); m.bindMode = T.DetachedBindMode; m.bind(skeleton, new T.Matrix4()); m.frustumCulled = false; m.boundingSphere = new T.Sphere(V(), 1e3); m.castShadow = src.castShadow; m.receiveShadow = src.receiveShadow; m.matrixAutoUpdate = false; group.add(m); return m; }
+  function skin(src, mat = src.material) { const m = new T.SkinnedMesh(src.geometry, mat); m.bindMode = T.DetachedBindMode; m.bind(skeleton, new T.Matrix4()); m.frustumCulled = false; m.boundingSphere = new T.Sphere(V(), 1e3); m.castShadow = src.castShadow; m.receiveShadow = src.receiveShadow; bright(m); m.matrixAutoUpdate = false; group.add(m); return m; }
   function make() { // the first time, and when you are somebody else
     if (!you.skeleton || !you.model || !you.away?.geometry) return false;
     if (of !== you.skeleton) { clear(); of = you.skeleton; bones.length = 0; for (let i = 0; i < of.bones.length; i++) { const b = new T.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; bones.push(b); } skeleton = new T.Skeleton(bones, of.boneInverses); }
@@ -58,7 +60,7 @@ export function createMirror({ scene, you }) {
     you.model.traverse(o => {
       if (!o.isMesh || o.userData.line || o.name === 'veil' || o.material?.transparent && o.material.blending !== T.NormalBlending || !seen(o) || o === you.away) return;
       if (o.isSkinnedMesh) { if (o.skeleton !== of) return; let m = parts.get(o); if (!m) parts.set(o, m = skin(o)); m.geometry = o.geometry; m.material = o.material; m.visible = true; m.layers.mask = o.layers.mask; return; }
-      let m = things[n++]; if (!m) { m = new T.Mesh(o.geometry, o.material); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.frustumCulled = false; m.castShadow = true; things.push(m); group.add(m); } m.geometry = o.geometry; m.material = o.material; m.matrix.copy(o.matrixWorld); m.matrixWorld.copy(o.matrixWorld); m.visible = true; m.layers.mask = o.layers.mask; m.morphTargetInfluences = o.morphTargetInfluences?.slice(); m.morphTargetDictionary = o.morphTargetDictionary;
+      let m = things[n++]; if (!m) { m = new T.Mesh(o.geometry, o.material); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.frustumCulled = false; m.castShadow = true; bright(m); things.push(m); group.add(m); } m.geometry = o.geometry; m.material = o.material; m.matrix.copy(o.matrixWorld); m.matrixWorld.copy(o.matrixWorld); m.visible = true; m.layers.mask = o.layers.mask; m.morphTargetInfluences = o.morphTargetInfluences?.slice(); m.morphTargetDictionary = o.morphTargetDictionary;
     });
     for (let i = n; i < things.length; i++) things[i].visible = false; stand.copy(you.root.position); glass.uniforms.foot.value = stand.y; return true;
   }

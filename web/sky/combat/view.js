@@ -37,7 +37,7 @@ const V = () => new T.Vector3(), a = V(), b = V(), c = V(), d = V(), end = V(), 
 const to = (out, p, y = 0) => out.set(p.x, (p.y || 0) + y, p.z);
 const heat = 0xff5415, ice = 0xa2e7ff, sun = 0xfff8ba;
 const STRIKES = [1, .62, .78, .56, .86]; // held lightning: the crack, then every strike its own size
-export function createCombatView({ w, you, audio, cam, input, beast = () => null, floor = (x, z, y) => y }) {
+export function createCombatView({ w, you, audio, cam, input, beast = () => null, floor = (x, z, y) => y, t: words = null }) {
   const ink = createInk(w.scene, w.camera), marks = createMarks(w.scene, floor);
   const player = createPose(), gear = armory(you), music = sound(audio, side), costume = regalia(w, you, beast), worn = wornOn(you);
   const drop = createDrop(w.scene, music), magic = magicView(w.scene, you, ink);
@@ -53,7 +53,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const look = createLook({ scene: w.scene, camera: w.camera, floor }); let cutting = null, charged = null; const glow = { el: 'physical', k: 0 }; // LOOK: the kit; the blow that has its cut; the element of the spell you cast just before
   let whose = null; const inkFor = e => (e.skill && (!e.from || e.from === prev?.player) ? inkOf(whose, e.skill) : null) ?? INK[e.element]; // whose spell it is: his colour
   const impact = createImpact({ ink, art: look, beast, floor, you, cam, input, camera: w.camera, ramp: e => rampOf(whose, e.skill) }), knock = hits(audio);
-  const giants = withDuel(createGiants({ ink, look, camera: w.camera, cam, floor, beast, audio }), { ink, light: look, scene: w.scene, you, floor, beast, camera: w.camera, cam }); /* DUEL */ // GIANT: the five of the dark mountain have their own bodies, signs and end
+  const giants = withDuel(createGiants({ ink, look, camera: w.camera, cam, floor, beast, audio }), { ink, light: look, scene: w.scene, you, floor, beast, camera: w.camera, cam, audio, zh: words?.lang === 'zh' }); /* DUEL */ // GIANT: the five of the dark mountain have their own bodies, signs and end
   const spells = createSpells({ w, look: w.look, art: look, scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); spells.kit.hear = (...q) => voices.S.play(...q); // SPELLS-1, MIRROR
   const steps = createDodge({ ink, you, floor, camera: w.camera }), judge = createReader(), gems = createCharges({ ink, you, camera: w.camera }) /* CHARGES */; let countered = -1; // DODGE
   const tricks = createTricks({ ink, camera: w.camera }); // HIT

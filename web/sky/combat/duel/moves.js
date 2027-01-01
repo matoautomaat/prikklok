@@ -21,11 +21,11 @@ export function createCurve() {
 
 export function createMoves(rig) {
   const curve = createCurve(), P = new Float64Array(N), R = new Float64Array(N), old = new Float64Array(N), speed = new Float64Array(N), D = row(POSE.guard); P.set(D);
-  let what = '', T0 = 0, clock = 0, breath = 0, px = 0, pz = 0, vx = 0, vz = 0, placed = false, lastYaw = 0, still = 0, style = 'guard', walkK = 0;
+  let what = '', T0 = 0, clock = 0, breath = 0, px = 0, pz = 0, vx = 0, vz = 0, placed = false, lastYaw = 0, still = 0, style = 'guard', walkK = 0, wasLoose = false, landed0 = 0;
   const feet = [0, 1].map(i => ({ x: 0, y: 0, z: 0, yaw: 0, lift: 0, pitch: 0, raise: 0, air: 0, wx: 0, wz: 0, wyaw: 0, from: null, k: 1, time: .3, rest: 9 })), fl = { p: 0, r: 0, y: 0, vp: 0, vr: 0, vy: 0 };
   const edge = new T.Vector3(0, -1, 0), blade = new T.Vector3(), was = new T.Vector3(), look = new T.Vector3(), E = new T.Vector3(0, -1, 0);
   // the time of a clip may run slower than that of the rules and has to be back in time (caught): warp(t) is for who calls
-  function play(name, keys, t0) { what = name; T0 = t0; curve.begin(P, speed, keys, t0); }
+  function play(name, keys, t0) { what = name; T0 = t0; P[IX.spin] -= 360 * round(P[IX.spin] / 360); curve.begin(P, speed, keys, t0); }
   const api = {
     P, feet, flinch: fl, rig, get what() { return what; }, style(k) { style = k; },
     // name: the clip; t: its own time now; keys: when it is a new one
@@ -37,16 +37,17 @@ export function createMoves(rig) {
     reset(x, y, z, yaw) { placed = false; rig.fresh(); },
     // x, y, z, yaw: where the rules have it. eye: where it looks (world). dt: of the picture
     frame(dt, { x, y, z, yaw, eye, wind, quick = 0, hold = false }) {
-      if (still > 0) { still -= dt; dt = 0; } const s = sin(yaw), c = cos(yaw); breath += dt;
+      if (still > 0) { still -= dt; dt = 0; } const floor = y; if (dt > 0) { old.set(P); curve.at(clock, P); for (let i = 0; i < N; i++) speed[i] = (P[i] - old[i]) / dt; } const air = max(0, P[IX.air]), loose = max(clamp(air / .12), clamp((abs(speed[IX.spin]) - 160) / 300)); yaw += P[IX.spin] * RAD; y += air; // in the air, or going round: the feet come along
+      const s = sin(yaw), c = cos(yaw); breath += dt;
       if (!placed) { for (const [i, f] of feet.entries()) { const X = P[i ? IX.rx : IX.lx], Z = P[i ? IX.rz : IX.lz]; f.wx = x + c * X + s * Z; f.wz = z - s * X + c * Z; f.wyaw = yaw + P[i ? IX.rw : IX.lw] * RAD; f.k = 1; f.lift = 0; } px = x; pz = z; vx = vz = 0; lastYaw = yaw; placed = true; }
       if (dt > 0) { const k = 1 - exp(-dt * 14), a = (x - px) / dt, b = (z - pz) / dt; if (hypot(a, b) < 30) { vx += (a - vx) * k; vz += (b - vz) * k; } px = x; pz = z; lastYaw = yaw; }
-      if (dt > 0) { old.set(P); curve.at(clock, P); for (let i = 0; i < N; i++) { const v = (P[i] - old[i]) / dt; speed[i] = v; } }
       const go = hypot(vx, vz), easy = what === 'watch' || what === 'rest'; walkK += ((easy ? clamp(go / 1.4) : 0) - walkK) * (1 - exp(-dt * 6));
       // on top of the clip, only for the picture: breath, the weight that goes from foot to foot
       R.set(P); const b = sin(breath * 2 * PI / BREATH.time), down = 1 - clamp(R[IX.drop]); R[IX.bend] += b * BREATH.chest * .5; R[IX.ge] += b * BREATH.hand * down; R[IX.be] += sin(breath * 2 * PI / BREATH.time - .7) * BREATH.hand * 1.2 * down;
       const [L, Q] = feet, load = (L.k < 1 ? -sin(L.k * PI) : 0) + (Q.k < 1 ? sin(Q.k * PI) : 0); R[IX.hx] += load * STEP.sway; R[IX.hr] += load * 1.6; R[IX.hy] += -STEP.bob * walkK * (1 - abs(load)) + .012 * abs(load);
       { const lx = (vx * c - vz * s), lz = (vx * s + vz * c); R[IX.lean] += clamp(lx * 1.7, -7, 7) * walkK; R[IX.hp] += clamp(lz * 1.8, -6, 8) * walkK; }
-      step(dt, x, y, z, yaw, go, quick);
+      if (loose > .02 && dt > 0) { const u = 1 - exp(-dt * 30 * loose); for (const [i, f] of feet.entries()) { const X = P[i ? IX.rx : IX.lx], Z = P[i ? IX.rz : IX.lz]; f.k = 1; f.air = loose; f.rest = 0; f.wx += (x + c * X + s * Z - f.wx) * u; f.wz += (z - s * X + c * Z - f.wz) * u; f.wyaw += turn(yaw + P[i ? IX.rw : IX.lw] * RAD - f.wyaw) * u; f.lift = air > .1 ? 0 : .03 * loose; f.pitch += ((air > .1 ? .75 : .18) * loose - f.pitch) * u; } wasLoose = true; }
+      else { if (wasLoose) { wasLoose = false; for (const f of feet) { f.lift = f.air = 0; f.pitch *= .3; } if (landed0 > .3) api.came?.(); } step(dt, x, y, z, yaw, go, quick); } landed0 = air > .1 ? air : landed0 * .8;
       // a small give in the way of each blow
       if (dt > 0) for (const [q, v] of [['p', 'vp'], ['r', 'vr'], ['y', 'vy']]) { const n = dt > .02 ? 2 : 1, h = min(dt, .05) / n; for (let i = 0; i < n; i++) { fl[v] += (-FLINCH.stiff * fl[q] - FLINCH.damp * fl[v]) * h; fl[q] += fl[v] * h; } fl[q] = clamp(fl[q], -.5, .5); }
       // the edge goes where the blade goes
@@ -54,7 +55,7 @@ export function createMoves(rig) {
       if (eye) { const dx = eye.x - x, dz = eye.z - z; look.set(c * dx - s * dz, eye.y - y, s * dx + c * dz); }
       for (const f of feet) { const dx = f.wx - x, dz = f.wz - z; f.x = c * dx - s * dz; f.z = s * dx + c * dz; f.yaw = turn(f.wyaw - yaw); f.y = 0; f.down = false; }
       const kneel = clamp((-.70 - P[IX.hy]) / .2); if (kneel > 0) { for (const [i, f] of feet.entries()) if (P[i ? IX.rz : IX.lz] < -.3) { f.pitch = max(f.pitch, kneel * 1.05); f.down = true; } }
-      rig.root.position.set(x, y, z); rig.root.rotation.y = yaw; rig.solve(R, feet, eye ? look : null, edge, fl); rig.swing(dt, wind || E.set(0, 0, 0), y); rig.write();
+      rig.root.position.set(x, y, z); rig.root.rotation.y = yaw; rig.solve(R, feet, eye ? look : null, edge, fl); rig.swing(dt, wind || E.set(0, 0, 0), floor); rig.write();
     },
   };
   // Where a foot should stand, and when it goes there. One at a time, except when the body falls or jumps

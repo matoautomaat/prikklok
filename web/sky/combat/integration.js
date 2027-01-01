@@ -57,6 +57,7 @@ import { places, FAR } from './find_spot.js'; // FINDS
 import { keepFinds } from './recent.js'; // FINDS
 import { createDuelLens } from './duel/lens.js'; // DUEL
 import { DEATH } from './duel/view.js'; // DUEL
+import { withDuelEntrance } from './duel/entrance.js'; // DUEL
 import { isDuel } from './rt_duel.js'; // DUEL
 export { prepare } from './spell_kit.js'; // main.js waits for it before it makes the fights
 const WAIT = 1.5; // FINALE: seconds that a last blow waits for a film that is not there yet
@@ -242,7 +243,7 @@ export function createHunt(context) {
     return true;
   }
   // ENTRANCE: it rests until you come near or strike; then it rises and roars (entrance.js), and only after that the fight begins, with the blow you gave.
-  const rise = lair && createEntrance({ root, zh, C, camera: w.camera, cam, me, K: view.giants.K, audio, settings, voice: () => view.giants.voice || null });
+  const rise = lair && withDuelEntrance(createEntrance({ root, zh, C, camera: w.camera, cam, me, K: view.giants.K, audio, settings, voice: () => view.giants.voice || null }), { root, zh, C, camera: w.camera, cam, me, K: view.giants.K, audio, settings, court: () => parts.resto?.duel?.court }); /* DUEL */
   function enter(n, mine) {
     const g = n.g, ticket = lair.ticket(g); if (!rise || !enters(g.id) || parts.resto?.lair?.lent?.(g.id) /* TOGETHER: a friend fights it already, so it has risen: your blow is the first one of your part */) return rouse(n, mine); if (blocked() || disposed || !p.ground || !ticket) return false;
     settle(true); const land = parts.resto.lair, bowed = !!land.bowed?.(g.id), B = land.take(g.id); if (!B?.body) { land.back(g.id); return rouse(n, mine); }

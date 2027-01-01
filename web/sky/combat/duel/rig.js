@@ -13,7 +13,8 @@ export const CH = ['hx', 'hy', 'hz', 'hyaw', 'hp', 'hr', // the hips: aside, hei
   'ba', 'be', // the blade: az, el
   'la', 'le', 'lr', 'two', // the left hand in the same way; two: 1 = it holds the hilt
   'lx', 'lz', 'lw', 'rx', 'rz', 'rw', // where the left and the right foot want to stand, and how far they turn out
-  'heel', 'drop']; // drop: 1 = the blade has left the hand
+  'heel', 'drop', // drop: 1 = the blade has left the hand
+  'air', 'spin']; // metres off the ground; degrees the whole figure has turned round
 export const IX = Object.fromEntries(CH.map((k, i) => [k, i])), N = CH.length;
 const ARM = V(sin(40 * RAD), -cos(40 * RAD), 0), UP = .62, FORE = .58, THIGH = .81, SHIN = .8215, GRIP = .125, MID = V(0, 2.60, -.01), BLADE = [.17, 2.48];
 const TAIL = [['a', 30, .74], ['b', 92, 1.12], ['c', 150, 1.52], ['d', 210, 1.52], ['e', 268, 1.12], ['f', 330, .74]]; // as in build.py

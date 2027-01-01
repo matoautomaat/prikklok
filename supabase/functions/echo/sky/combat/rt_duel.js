@@ -9,7 +9,7 @@
 import { Math } from './rt_exact.js';
 import { DT, clamp, cone, disc, dist, emit, lane, spot, trace, turn, yawTo } from './rt_space.js';
 import { heal, hurt, tickStatuses } from './rt_hits.js';
-import { ARENA, CAUGHT, GRACE, ID, KNEEL, MOVE, MOVES, PARTS, PRESS, STUMBLE, TURN, WATCH } from './rt_duel_table.js';
+import { ARENA, CAUGHT, GRACE, ID, KNEEL, MOVE, MOVES, ONCE, PARTS, PRESS, STUMBLE, TURN, WATCH } from './rt_duel_table.js';
 
 export const isDuel = e => e.boss === ID;
 const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -43,10 +43,10 @@ function watch(F, e) {
 }
 function choose(F, e, d) {
   const D = e.duel, l = []; let all = 0;
-  for (const id of MOVE) { const m = MOVES[id], w = m.w[e.phase - 1] * (id === D.last ? id === D.before ? .12 : .4 : 1); if (w > 0 && d >= m.from && d <= m.to) { l.push([id, w]); all += w; } }
+  for (const id of MOVE) { if (ONCE[id] && F.t - (D.once?.[id] ?? -99) < ONCE[id]) continue; const m = MOVES[id], w = m.w[e.phase - 1] * (id === D.last ? id === D.before ? .12 : .4 : 1); if (w > 0 && d >= m.from && d <= m.to) { l.push([id, w]); all += w; } }
   if (!l.length) { D.wait = .12; return; }
   let r = F.rand() * all, id = l[0][0]; for (const [k, w] of l) { id = k; if ((r -= w) < 0) break; }
-  D.before = D.last; D.last = id; D.move = id; D.n = 0; D.time = 0; into(F, e, 'strike'); begin(F, e);
+  if (ONCE[id]) (D.once ||= {})[id] = F.t; D.before = D.last; D.last = id; D.move = id; D.n = 0; D.time = 0; into(F, e, 'strike'); begin(F, e);
 }
 
 // ------------------------------------------------------------------ one blow
@@ -68,6 +68,8 @@ function strike(F, e) {
     if (until < b.go) { const k0 = ease(1 - (until + DT) / (b.go - 0)), k1 = ease(1 - until / b.go), far = Math.min(D.left, Math.max(0, dist(e, p) - b.keep)); D.left -= go(F, e, yawTo(e, p), Math.min(far * (k1 - k0) / Math.max(.05, 1 - k0) * 1.6, 7.5 * DT)); }
     Object.assign(s, shape(F, e, b, q)); q.yaw = e.yaw; if (set) { s.locked = true; D.spin = 0; }
   }
+  if (b.back && was < .42) go(F, e, yawTo(p, e), b.back * (ease(q.t / .42) - ease(was / .42))); // it makes room for itself
+  if (b.leap && until > 0 && until < b.leap) { const far = Math.max(0, dist(e, s) - b.keep); D.vx = D.vz = 0; go(F, e, yawTo(e, s), Math.min(far * DT / Math.max(DT, until), 26 * DT)); } // through the air to the place it chose
   drift(F, e, 0, 0, 14);
   const dodge = F.hero; if (s.locked && dodge.dodge > 0 && dodge.protection > 0 && until > 0 && until <= GRACE && dodge.escaped?.includes(s)) dodge.protection = Math.max(dodge.protection, until + DT); // the last moment is a little longer here
   if (b.dash && until < .1 && D.dash > 0) { const all = b.dash, k = ease((q.t - b.at + .1) / .3) - ease((was - b.at + .1) / .3), gone = go(F, e, q.yaw, Math.min(D.dash, all * k)); D.dash -= Math.max(gone, all * k * .5); }

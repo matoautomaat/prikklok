@@ -4,11 +4,11 @@
 //         lock  seconds before the blade is there in which the line stands still: what you see is what comes
 //         keep  metres it wants to be away from you when the blade comes, step: metres it may walk for that, go: seconds before the blade in which that begins
 //         dash  metres it goes straight on with the blade (after the line stands still)      turn  radians a second it turns after you before that
-//         power how hard; low: you can jump over it
+//         power how hard; low: you can jump over it     leap: seconds before the blade in which it jumps to the place it chose (and stands `keep` from the middle of it)     back: metres it springs back first, to have room
 // A move: rest  seconds it needs afterwards: your moment          from, to  metres at which it chooses this      w  how often, for each act
 export const ID = 'sivarre';
 export const PARTS = [.68, .34]; // the share of its life at which the second and the third act begin
-export const HEART = 3.6; // so many times the life of a plain boss of its level
+export const HEART = 4.3; // so many times the life of a plain boss of its level
 export const ARENA = { r: 12.5, out: 24 }; // metres from the middle of the court it goes at most; further away than `out` it waits for you
 export const WATCH = { near: 4.3, far: 5.4, walk: 1.55, in: 4.1, back: 2.3, grip: 7.5, turn: 3.3, spin: 15, wait: [.8, .62, .45], more: [.6, .5, .4], hit: .1 }; // how it circles you: distance, metres a second, how quickly it speeds up, how fast it turns, how long between two attacks (wait + chance of more), and how much sooner each blow of yours makes it answer
 export const GRACE = .22; // a dodge so short before the blade counts as perfect here (TIMING.protection in rt_hero.js is .16)
@@ -22,7 +22,20 @@ const cut = (at, after, o = {}) => ({ at, after, kind: 'cone', range: 4.7, wide:
 export const MOVES = {
   // three blows that flow into each other: from its right, back from its left, and down from above
   tide: { rest: 1.15, from: 0, to: 7.5, w: [4, 2.4, 1.2], blows: [cut(.92, .2), cut(.56, .2, { power: 14 }), cut(.82, .5, { kind: 'lane', range: 5.3, wide: 1.8, power: 19, keep: 3, lock: .26 })] },
+  // round itself, once, with the whole length of the blade: out of its reach, or through it
+  crescent: { rest: 1.25, from: 0, to: 4.6, w: [1.6, 1.5, .9], blows: [cut(1.2, .55, { kind: 'round', range: 5.1, lock: .3, keep: 2.9, step: 1.6, power: 17 })] },
   // one long thrust: step aside
-  needle: { rest: 1.2, from: 4, to: 12, w: [2.4, 1.8, 1.4], blows: [cut(1.05, .55, { kind: 'lane', range: 9.5, wide: 1.7, lock: .34, dash: 5.4, keep: 6.5, step: 2.4, go: .8, turn: 3.4, power: 20 })] },
+  needle: { rest: 1.2, from: 0, to: 12, w: [2.6, 1.5, 1.1], blows: [cut(1.25, .55, { kind: 'lane', range: 9.5, wide: 1.7, lock: .34, dash: 5.4, keep: 6.5, step: 2.4, go: .8, back: 2.6, turn: 3.4, power: 20 })] },
+  // --- from the second act. It cuts the water, and the water runs: jump over it, or step aside
+  wave: { rest: 1.05, from: 0, to: 12, w: [0, 1.9, 1.1], blows: [cut(1.3, .5, { kind: 'lane', range: 12, wide: 3, lock: .46, keep: 5, step: 1.2, back: 2.8, power: 16, low: true })] },
+  // up, and down on the place where you stand
+  dive: { rest: 1.35, from: 0, to: 11, w: [0, 2.1, 1.3], blows: [cut(1.5, .7, { kind: 'disc', range: 3.1, far: 9.5, lock: .5, keep: 1.5, step: 0, leap: .5, back: 3, power: 21 })] },
+  // two thrusts, the second one after you
+  twin: { rest: 1.1, from: 0, to: 9, w: [0, 1.5, 1.4], blows: [cut(.95, .22, { kind: 'lane', range: 7, wide: 1.6, lock: .3, dash: 2.6, keep: 5, step: 2, back: 1.4, turn: 3.6, power: 15 }), cut(.86, .5, { kind: 'lane', range: 7.5, wide: 1.6, lock: .3, dash: 3, keep: 5, step: 1.5, turn: 5, power: 17 })] },
+  // --- the third act. Six blows, two and two and two; each of them can be met at the last moment
+  flood: { rest: 2, from: 0, to: 7, w: [0, 0, 2.2], blows: [cut(.86, .18, { power: 12 }), cut(.56, .2, { power: 12 }), cut(.84, .18, { power: 12 }), cut(.56, .2, { power: 12 }), cut(.9, .22, { kind: 'lane', range: 7, wide: 1.6, lock: .3, dash: 2.2, keep: 4.4, power: 15 }), cut(1.05, .6, { kind: 'lane', range: 5.6, wide: 2, lock: .28, keep: 3, power: 18 })] },
+  // it stands still, and the whole court with it. Then everything rises: walk away while there is time
+  still: { rest: 2.1, from: 0, to: 9, w: [0, 0, 1], blows: [cut(2.3, .9, { kind: 'round', range: 7.6, lock: 1.2, keep: 3, step: 0, turn: 1.2, power: 24 })] },
 };
+export const ONCE = { still: 24 }; // seconds before the same great move comes again
 export const MOVE = Object.keys(MOVES);

@@ -19,12 +19,15 @@ export const CAM = {
   room: .95, least: 1.25, low: .42,                              // metres from the columns; the closest it comes to you; above the floor
   death: { dist: 4.4, side: 1.5, up: 1.15, pitch: .05, fov: 48, turn: .20, look: -.02, time: 1.6, round: .05 }, // round: radians a second it goes round while it falls
 };
+// The entrance, seconds: look over its shoulder, turn round (and how long that takes), the blade before its face, its words, its name, the cut that ends the greeting, how long the lens glides, the end. near: metres the lens keeps from it
+export const ENTER = { near: 3.1, long: { look: .35, turn: 1.0, round: 1.15, draw: 2.45, words: .5, name: 3.1, cut: 3.95, glide: 3, end: 4.7 }, quick: { look: 0, turn: 0, round: .5, draw: .3, words: .1, name: .45, cut: .95, glide: 1, end: 1.4 } };
+export const ACT = [{ trail: 0x66e6d6, edge: 0xffffff }, { trail: 0x6fb4ff, edge: 0xf2fbff }, { trail: 0xffc27a, edge: 0xfff6e0 }]; // the light of its blade: sea, storm, the last sun
 // The moment after a perfect dodge: so much slower, for so long, and then back. Only the picture: it, the water, the splinters and the sound. Never you, never the rules
 export const SLOW = { rate: .22, hold: .42, back: .30 };
 export const STILL = { light: .045, heavy: .085, answer: .12, hurt: .07 }; // seconds both stand still when a blade lands (it: body only)
 
 // ------------------------------------------------------------------ the body. Names of the numbers: CH in rig.js. What is not named stays as it was
-const GUARD = { hx: 0, hy: -.13, hz: -.04, hyaw: 46, hp: 2, hr: 0, tw: 8, bend: 3, lean: 0, ny: 0, np: 0, look: 1, ga: -12, ge: -34, gr: .74, ba: 7, be: 24, la: 150, le: -46, lr: .52, two: 0, lx: .22, lz: -.56, lw: 66, rx: -.14, rz: .50, rw: 8, heel: 0, drop: 0 };
+const GUARD = { hx: 0, hy: -.13, hz: -.04, hyaw: 46, hp: 2, hr: 0, tw: 8, bend: 3, lean: 0, ny: 0, np: 0, look: 1, ga: -12, ge: -34, gr: .74, ba: 7, be: 24, la: 150, le: -46, lr: .52, two: 0, lx: .22, lz: -.56, lw: 66, rx: -.14, rz: .50, rw: 8, heel: 0, drop: 0, air: 0, spin: 0 };
 const G = o => ({ ...GUARD, ...o });
 export const POSE = {
   guard: G({}), high: G({ ga: -20, ge: 10, gr: .62, ba: 14, be: 4, hy: -.10 }), low: G({ ga: -52, ge: -58, gr: .74, ba: -152, be: -18, hyaw: 30, tw: -14, hy: -.20 }), // one guard for each act
@@ -71,7 +74,69 @@ export const BLOWS = {
     [.24, { ga: -4, ge: -17, gr: 1.18, be: -9, hz: .46, hy: -.52, bend: 13 }],
     [.55, { hyaw: 48, ga: -10, ge: -24, gr: .96, be: -2, hz: .26, hy: -.30, bend: 8, la: 150, le: -34, lr: .7, rz: .62 }],
   ]],
+  // round itself: the chest winds up against the hips, the blade trails far behind, and then the whole figure goes round it
+  crescent: [[
+    [-.80, { hyaw: -6, tw: -30, ga: -74, ge: -24, gr: .74, ba: -140, be: 2, hy: -.22, hz: -.06, bend: 5, la: 24, le: -16, lr: .86, spin: 0, lx: .30, lz: .20, lw: 20, rx: -.34, rz: -.22, rw: -40, look: .8 }],
+    [-.26, { hyaw: -24, tw: -48, ga: -116, ge: -26, gr: .78, ba: -186, be: -4, hy: -.36, bend: 9, la: 4, le: -10, lr: .94, spin: -16, look: .5 }],
+    [-.13, { hyaw: -10, tw: -40, ga: -98, ge: -24, gr: .92, ba: -160, be: -6, hy: -.34, spin: 30, la: 40, look: 0 }],
+    [0, { hyaw: 12, tw: -8, ga: -46, ge: -22, gr: 1.08, ba: -66, be: -8, hy: -.30, spin: 158, la: 96, le: -10, lr: .96, lean: -5 }],
+    [.14, { hyaw: 26, tw: 14, ga: 4, ge: -18, gr: 1.06, ba: 22, be: -6, hy: -.28, spin: 290, la: 120, le: -14 }],
+    [.32, { hyaw: 42, tw: 36, ga: 58, ge: -10, gr: .86, ba: 128, be: 8, hy: -.30, spin: 366, la: 130, le: -30, lr: .76, lean: 0, look: .8 }],
+    [.55, { hyaw: 42, tw: 32, ga: 60, ge: -22, gr: .80, ba: 140, be: -6, hy: -.24, spin: 360, look: 1 }],
+  ]],
+  // through the water from below: the blade bites in at its right foot, runs along the floor and comes up over its left shoulder
+  wave: [[
+    [-1.06, { hy: -.16, hz: -.16, bend: 6, lx: .22, lz: .14, rx: -.24, rz: -.34, rw: -30, ga: -60, ge: -40, ba: -110, be: -16 }],
+    [-.66, { hyaw: -26, tw: -40, lean: -4, ga: -104, ge: -40, gr: .88, ba: -172, be: -22, hy: -.30, hz: -.20, bend: 8, la: 30, le: -8, lr: .9 }],
+    [-.50, { hyaw: -22, tw: -36, ga: -92, ge: -52, gr: .96, ba: -148, be: -32, hy: -.38, hz: -.06, bend: 14, lx: .24, lz: .78, lw: 8 }],
+    [-.39, { hyaw: 10, tw: -6, ga: -28, ge: -58, gr: 1.04, ba: -34, be: -33, hz: .26, hy: -.44, bend: 20, la: 78, le: -24 }],
+    [-.31, { hyaw: 28, tw: 20, ga: 24, ge: -26, gr: 1.02, ba: 30, be: 14, hz: .32, hy: -.34, bend: 8, la: 110, le: -34 }],
+    [-.17, { hyaw: 38, tw: 32, ga: 48, ge: 24, gr: .88, ba: 76, be: 66, hz: .24, hy: -.16, bend: -4, la: 128, le: -44, lr: .72 }],
+    [.10, { ga: 52, ge: 32, gr: .80, ba: 92, be: 74, hy: -.14, bend: -5 }],
+    [.50, { ga: 40, ge: 2, gr: .76, ba: 92, be: 40, hyaw: 40, tw: 20, bend: 3 }],
+  ]],
+  // it sinks, and is gone from the ground; over you it turns the point down
+  dive: [[
+    [-1.14, { hy: -.14, hz: -.18, bend: 4, lx: .22, lz: .20, rx: -.24, rz: -.30, rw: -24, ga: -50, ge: -36, ba: -70, be: -20 }],
+    [-.68, { hyaw: 4, tw: -14, hy: -.64, hz: -.06, hp: 10, bend: 26, ga: -74, ge: -46, gr: .86, ba: -146, be: -14, la: 52, le: -60, lr: .8, np: -14, air: 0 }],
+    [-.50, { hy: -.02, hp: 2, bend: 2, ga: -44, ge: 20, gr: .76, ba: -84, be: 60, la: 20, le: 10, lr: .7, air: .16, np: 0, lx: .20, lz: .16, rx: -.22, rz: -.44 }],
+    [-.24, { hyaw: 0, tw: 0, hy: -.06, hp: -4, bend: -16, two: 1, ga: -8, ge: 72, gr: .68, ba: -3, be: 146, air: 2.0, np: 22, lx: .18, lz: .34, lw: 6, rx: -.20, rz: -.52, rw: -10 }],
+    [-.11, { bend: -8, ga: -5, ge: 66, gr: .74, ba: -2, be: 128, air: 1.45, np: 20 }],
+    [0, { hy: -.62, hp: 12, bend: 28, hz: .20, ga: 0, ge: -34, gr: 1.0, ba: 0, be: -22, air: 0, np: 4, lx: .26, lz: .62, lw: 14, rx: -.30, rz: -.62, rw: -16 }],
+    [.10, { hy: -.84, hp: 14, bend: 36, ge: -52, gr: .94, be: -26 }],
+    [.42, { hy: -.80, bend: 34, ge: -51, be: -25 }],
+    [.70, { hy: -.52, bend: 24, ge: -46, be: -20, two: .6 }],
+  ]],
+  twin: [[
+    [-.60, { hyaw: 58, tw: 2, ga: -36, ge: -8, gr: .54, ba: -6, be: 0, hy: -.18, hz: -.24, bend: 0, la: 34, le: -8, lr: .86, lx: .22, lz: -.56, lw: 70, rx: -.12, rz: .24, rw: 4 }],
+    [-.26, { hyaw: 68, tw: 12, ga: -68, ge: -4, gr: .58, ba: -1, be: -3, hy: -.30, hz: -.38, la: 16, le: -4, lr: .96 }],
+    [-.12, { ga: -72, ge: -5, ba: 0, be: -5, hz: -.38 }],
+    [-.035, { hyaw: 54, tw: 14, ga: -30, ge: -15, gr: .88, be: -8, hz: .06, rx: -.10, rz: .94, rw: 0, la: 84, le: -18 }],
+    [.03, { hyaw: 48, tw: 18, ga: -4, ge: -17, gr: 1.16, be: -10, hz: .34, hy: -.42, bend: 11, la: 148, le: -14, lr: .98 }],
+    [.22, { ga: -6, ge: -17, gr: 1.10, be: -8, hz: .32, hy: -.40 }],
+  ], [
+    [-.46, { hyaw: 40, tw: -20, ga: -66, ge: 24, gr: .58, ba: -4, be: -14, hy: -.16, hz: -.18, bend: -4, la: 40, le: -20, lr: .8, lx: .24, lz: -.40, lw: 62, rx: -.14, rz: .40 }],
+    [-.24, { hyaw: 56, tw: -8, ga: -78, ge: 30, gr: .58, ba: -1, be: -18, hz: -.34, hy: -.20, bend: -8 }],
+    [-.12, { ga: -80, ge: 30, hz: -.34, be: -19 }],
+    [-.035, { hyaw: 46, tw: 8, ga: -30, ge: 4, gr: .9, ba: 0, be: -20, hz: .08, rx: -.10, rz: 1.06, rw: 0, la: 90, le: -20 }],
+    [.03, { hyaw: 42, tw: 20, ga: -3, ge: -14, gr: 1.18, be: -17, hz: .42, hy: -.48, bend: 15, la: 150, le: -14, lr: 1.0 }],
+    [.24, { ge: -15, hz: .44, hy: -.50, bend: 16 }],
+    [.50, { hyaw: 46, ga: -10, ge: -26, gr: .94, be: -4, hz: .24, hy: -.30, bend: 8, la: 150, le: -36, lr: .7, rz: .6 }],
+  ]],
+  // the great one. The blade stands up before its face and everything is quiet; then the point goes into the floor
+  still: [[
+    [-1.75, { hyaw: 6, tw: 0, hp: 0, hy: -.06, hz: 0, bend: -2, ga: -10, ge: -12, gr: .56, ba: -4, be: 84, two: 1, la: 10, le: -20, lr: .5, lx: .20, lz: .04, lw: 18, rx: -.22, rz: -.02, rw: -18, np: 16, look: 0 }],
+    [-.95, { ge: 2, gr: .56, be: 89, ba: 0, np: 20, bend: -3, hy: -.04 }],
+    [-.30, { ge: 44, gr: .64, be: 92, bend: -12, np: -8, hy: .0, look: .3 }],
+    [-.16, { ge: 52, gr: .66, be: 78, bend: -12 }],
+    [-.05, { ge: 16, gr: .82, be: -26, bend: 8, hy: -.16 }],
+    [0, { ga: 0, ge: -24, gr: .74, ba: 0, be: -66, bend: 20, hp: 8, hy: -.42, np: 6 }],
+    [.07, { ge: -40, gr: .74, be: -72, bend: 28, hp: 11, hy: -.62, np: 14, lx: .30, lz: .24, rx: -.32, rz: -.30 }],
+    [.60, { ge: -39, bend: 27, hy: -.60, np: 18 }],
+    [.90, { ge: -24, gr: .72, be: -64, bend: 16, hp: 5, hy: -.40, look: .6, np: 6 }],
+  ]],
 };
+{ const [a, b, c] = BLOWS.tide; BLOWS.flood = [a, b, a, b, BLOWS.twin[1], [[-.80, { hyaw: 20, tw: 10, ga: -30, ge: 10, gr: .66, ba: -60, be: 40, hy: -.20, hz: .04, bend: 4, two: .3, la: 20, le: 0, lr: .6, lx: .22, lz: -.10, rx: -.24, rz: .40 }], [-.34, c[1][1]], ...c.slice(2)]]; } // six that flow: right, left, right, left, the point, and from above
 export const CLIPS = {
   // its blade is in your mirror image: it bites for a moment, then goes on through the breaking glass, slowly, and it sees what happened
   caught: [[.10, { bend: 16 }], [.34, { bend: 18, np: 4 }], [.62, { lean: 4, np: 0 }]],
@@ -80,6 +145,8 @@ export const CLIPS = {
   stumble: [[.09, { bend: -20, hp: -7, tw: -16, hz: -.18, hy: -.22, ga: -74, ge: -22, gr: .86, ba: -96, be: 20, la: 66, le: -2, lr: .92, np: -14, look: .2, two: 0 }], [.30, { bend: -10, hp: -3, hz: -.14, hy: -.36, lx: .30, lz: -.52, lw: 40, rx: -.30, rz: .10, rw: -20, ga: -66, ge: -44, be: -24, ba: -84, la: 74, le: -24 }], [.50, { bend: 14, hp: 6, hy: -.42, hz: 0, np: 10, look: .5, tw: -6 }], [.72, { ...GUARD, bend: 8, hy: -.30 }]],
   kneel: [[.16, { bend: -16, hp: -6, hz: -.16, hy: -.26, ga: -84, ge: -12, gr: .92, ba: -110, be: 24, la: 74, le: 6, lr: .96, np: -18, look: 0, two: 0 }], [.46, { bend: 20, hp: 6, hy: -.72, hz: -.02, hyaw: 6, tw: 0, lx: .20, lz: .44, lw: 14, rx: -.20, rz: -.58, rw: -6, ga: -40, ge: -34, gr: .84, ba: -50, be: -58, la: 50, le: -46, lr: .8, np: 26 }], [.72, { hy: -.94, hp: 8, bend: 30, ga: -26, ge: -38, gr: .80, ba: -30, be: -80, la: 26, le: -62, lr: .78, np: 30 }], [.92, { hy: -.90, bend: 24, np: 20 }], [1.5, { bend: 27, np: 24, hy: -.91 }], [2.1, { bend: 22, np: 14, look: .35 }], [2.9, { bend: 18, np: 6, look: .7, hy: -.88 }]],
   rise: [[.30, { hy: -.66, bend: 26, hp: 10, ga: -24, ge: -30, gr: .84, be: -70 }], [.60, { ...GUARD, hy: -.30, bend: 10 }], [.85, GUARD]],
+  enter: [[.55, { ...GUARD, hyaw: 10, tw: 16, hy: -.04, hz: 0, bend: 0, ga: -44, ge: -72, gr: .98, ba: -30, be: -56, la: 44, le: -74, lr: 1.02, lx: .2, lz: .02, lw: 16, rx: -.2, rz: .06, rw: -14, ny: 46, look: 0 }], [1.05, { ny: 52 }], [2.1, { tw: 0, hyaw: 6, ny: 0, look: 1 }], [2.5, { ga: -40, ge: -62, be: -46 }], [3.0, { ga: -8, ge: -5, gr: .60, ba: -4, be: 87, bend: -5, la: 60, le: -62 }], [3.7, { ga: -8, ge: 1, gr: .58, be: 89, bend: -7, np: 6 }], [4.0, { ga: -74, ge: -32, gr: 1.06, ba: -72, be: -16, bend: 5, hy: -.16, la: 96, le: -30, np: 0 }], [4.7, GUARD]],
+  enterQuick: [[.35, { ...GUARD, hy: -.05, ga: -10, ge: -6, gr: .62, ba: -4, be: 80, look: 1 }], [.7, { ga: -8, ge: 1, gr: .58, be: 89, bend: -6 }], [1.0, { ga: -74, ge: -32, gr: 1.06, ba: -72, be: -16, bend: 5, hy: -.16, la: 96, le: -30 }], [1.4, GUARD]],
   turn: [[.5, { ...GUARD, hyaw: 8, tw: 0, hy: -.06, hz: 0, bend: -2, ga: -40, ge: -70, gr: .96, ba: -40, be: -50, la: 44, le: -70, lr: 1, lx: .22, lz: 0, lw: 20, rx: -.22, rz: .04, rw: -16, np: 14, look: .2 }], [1.15, { ga: -8, ge: -6, gr: .60, ba: -4, be: 86, bend: -5, np: 0, look: 1, la: 60, le: -62 }], [1.7, { ga: -8, ge: 0, gr: .58, be: 88, bend: -7 }], [2.05, { ga: -78, ge: -30, gr: 1.06, ba: -74, be: -12, bend: 4, hy: -.16, la: 96, le: -30 }], [2.6, GUARD]],
   // the last blow. It reels, the sword slips out of its hand, it sinks on both knees, looks at you once more, bows its head, and lies down in its own water
   death: [
