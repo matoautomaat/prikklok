@@ -7,6 +7,7 @@ import { loadGate } from '../peak_gate_models.js';
 import { loadRoad } from '../cowroad_far.js';
 import { together } from '../peak_gate.js';
 import { createBed } from '../keep/lava.js';
+import { pieces } from '../pieces.js';
 import { createHouses } from './houses.js';
 import { createPeople } from './people.js';
 const { PI, sin, cos, min, max, abs, hypot, floor, ceil, round, atan2 } = Math, some = n => { const q = sin(n * 127.1 + 3.7) * 43758.5453; return q - floor(q); };
@@ -45,7 +46,7 @@ function under() { const P = [], C = [], c = new THREE.Color(), n = 22, ring = (
 export function createKingdom(X) {
   const { C, w } = X, me = X.me, low = w.tier === 'low', root = new THREE.Group(), own = [], jobs = []; root.name = 'kingdom'; w.scene.add(root); let gone = false, T = 0, floor0 = false, shown = 0; const base = new THREE.Group(); base.name = 'kingdom ground'; base.userData.first = 2; w.scene.add(base); /* apart, for what belongs together is shown together (look.js): the ground does not wait for the last lantern */
   const stone = w.look.toon({ kind: 'stone', vertexColors: true, side: THREE.DoubleSide }), mesh = (g, m, name, shade = true) => { const o = new THREE.Mesh(g, m); o.name = 'king ' + name; o.receiveShadow = true; o.castShadow = shade; root.add(o); own.push(g); return o; }; const earth = groundPaint(w.look); own.push(stone, earth);
-  jobs.push((function* () { const g = yield* ground(C.king.land); base.add(mesh(g, earth, 'ground', false)); floor0 = true; shown = 0; base.add(mesh(under(), stone, 'rock', false)); })());
+  jobs.push((function* () { const g = yield* ground(C.king.land); for (const q of low ? pieces(g, (x, y, z) => floor((x - 262) / 46) * 100 + floor((z + 92) / 46)) : [g]) base.add(mesh(q, earth, 'ground', false)); floor0 = true; shown = 0; base.add(mesh(under(), stone, 'rock', false)); })());
   const { RIVER: R } = L, bed = createBed(w.look, { x: R.x, y: R.y, z: 0, r: .1, rivers: [Array.from({ length: 25 }, (_, i) => [R.x + .25 * sin(i * 1.3), R.y + (i === 0 || i === 24 ? -.2 : 0), -86 + i * 7.17, R.half + .5, 0, 0])] }); bed.mesh.name = 'king lava'; root.add(bed.mesh);
   // ---- the daughter carries the town: her neck goes under it
   let bent = null; const bend = () => { const h = w.scene.getObjectByName('turtle_young')?.getObjectByName('lt_head'), n = h?.skeleton?.bones[2]; if (!n || bent) return; const d = 26; n.position.y -= d; if (h.boundingSphere) h.boundingSphere.center.y -= d; bent = () => { n.position.y += d; if (h.boundingSphere) h.boundingSphere.center.y += d; }; };
