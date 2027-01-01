@@ -18,26 +18,26 @@ export async function createCamp({ w, C, me, store, root, lang, audio, parts, la
   let set = 0, sets = [], who = '', names = null, left = 0, talk = 0, wave = 0, met = 0, tip = 0, look = 1, lx = 0, glad = 0, n = 0, asked = 0, busy = false;
   balloonCss(doc); const e = doc.createElement('div'); e.className = 'sky-cap'; root.append(e);
   const shown = () => !w.look.isWaiting?.(B.group) && !w.look.isWaiting?.(K.group);
-  const say = (k, more = null) => { const l = LINES[k], q = l[n++ % l.length][zh]; e.textContent = more ? q.replace(/\{([abc])\}/g, (_, i) => more['abc'.indexOf(i)] || '') : q; left = more || k === 'tip' ? 5.2 : 3; talk = 1.9; };
+  const word = (k, more = null) => { const l = LINES[k], q = l[n++ % l.length][zh]; e.textContent = more ? q.replace(/\{([abc])\}/g, (_, i) => more['abc'.indexOf(i)] || '') : q; left = more || k === 'tip' ? 5.2 : 3; talk = 1.9; };
   const hero = () => heroOf(store.state), fresh = h => { const now = [h.level, h.gear.weapon, h.gear.offhand, h.skills.join(), (h.won || []).join()].join('|'); if (now !== who) { who = now; sets = setsOf(h); set = 0; } return sets; };
   async function build() { building = 1; try { const m = await import('./camp/build.js'); if (closed) return; K = m.buildCamp({ c, look: w.look, ground, low: w.tier === 'low' }); w.scene.add(K.group); building = 2; } catch (x) { console.warn('sky: camp', x?.message); building = 0; tries++; } }
   async function call() { calling = 1; try { const m = await import('./village_body.js'); if (closed) return; const b = await m.createBodies(w.look, [{ id: 'd1', with: [], gait: {} }], { pack: 'drillmaster', breath: breather(), ground }); if (closed) return b.dispose();
     G = m.G; B = b; P = b.all[0]; P.x = mx; P.y = my; P.z = mz; P.yaw = c.yaw; P.on = true; P.hidden = false; P.goals(); P.snap(); w.scene.add(b.group); calling = 2; } catch (x) { console.warn('sky: drill master', x?.message); calling = 0; tries++; } }
   async function spells() { if (!names) { const { SKILLS } = await import('../combat/rt_skills.js'); names = id => (zh ? SKILLS[id]?.zh : SKILLS[id]?.name) || ''; } return names; }
   // the one button: the next three of everything you own, and round again to your own
-  async function next() { if (busy) return; busy = true; try { const call = await spells(), l = fresh(hero()); if (closed) return; if (l.length < 2) return say('tip'); set = (set + 1) % l.length; audio?.play?.('pick'); glad = .8; say(set ? 'set' : 'own', l[set].map(call)); } finally { busy = false; } }
+  async function next() { if (busy) return; busy = true; try { const call = await spells(), l = fresh(hero()); if (closed) return; if (l.length < 2) return word('tip'); set = (set + 1) % l.length; audio?.play?.('pick'); glad = .8; word(set ? 'set' : 'own', l[set].map(call)); } finally { busy = false; } }
   function pose(dt) {
     const g = P.g, dx = me.x - P.x, dz = me.z - P.z, d = hypot(dx, dz), on = !!parts.combat?.on; P.goals(); P.toes = .3; g[G.brow] = .6; g[G.lean] = .01; g[G.sx] = 1.15; let free = true;
     if ((look -= dt) < 0) { const r = (sin(T * 91.7) * 43758.5) % 1; look = 2 + abs(r) * 3; lx = r * .7; } g[G.yaw] = lx; g[G.down] = .03;
     const to = d < 14 ? atan2(dx, dz) : c.yaw; P.yaw = wrap(P.yaw + clamp(wrap(to - P.yaw), -1.9 * dt, 1.9 * dt)); // she follows what you do with her whole body
     if (d < 14) { const a = clamp(wrap(to - P.yaw), -1.1, 1.1); g[G.yaw] = a; g[G.down] = clamp(-atan2(me.y - P.y, d), -.4, .4); g[G.twist] = a * .2; g[G.sx] = 1.35; }
     const hand = (s, x, y, z, k) => P.hand(s, x, y + P.hip0 + g[G.hy], z, k);
-    if (d < 8 && !on && shown()) { if (met <= 0) { wave = 1.9; say('hello'); } met = 40; } else met -= dt;
+    if (d < 8 && !on && shown()) { if (met <= 0) { wave = 1.9; word('hello'); } met = 40; } else met -= dt;
     if (wave > 0) { wave -= dt; if (wave < 1.65) { const k = sin((1.9 - wave) * 10.5); hand('R', .27 + .055 * k, .58 + .012 * k, .13, 'wave'); free = false; } }
     if (glad > 0) { glad -= dt; g[G.joy] = 1; if (free) { const k = sin(T * 9); hand('R', .06, .34, .24 + .03 * k, 'fold'); hand('L', .06, .34, .24 - .03 * k, 'fold'); free = false; } }
     if (free) { if (sin(T * .21) > -.3) { hand('L', .21, .05, .02, 'edge'); hand('R', .21, .05, .02, 'edge'); } else { hand('L', -.02, .1, .17, 'fold'); hand('R', -.035, .125, .19, 'fold'); } }
     if (talk > 0) { talk -= dt; g[G.tx] = .8; g[G.ty] = max(0, .45 + .4 * sin(T * 13)) * (sin(T * 4.1) > -.6 ? 1 : 0); }
-    if (on && parts.combat?.tale?.kind === 'yard' && d < 16) { fight += dt; if (fight > 14 && left <= 0) { fight = 2; say('tip'); } } else if (fight > 6 && d < 16) { fight = 0; glad = 2.2; say('done'); } else if (!on) fight = 0;
+    if (on && parts.combat?.tale?.kind === 'yard' && d < 16) { fight += dt; if (fight > 14 && left <= 0) { fight = 2; word('tip'); } } else if (fight > 6 && d < 16) { fight = 0; glad = 2.2; word('done'); } else if (!on) fight = 0;
   }
   return {
     get near() { return near; }, get says() { return left > 0; }, get camp() { return c; }, get set() { return sets[set] || null; }, get master() { return P; }, get built() { return K; }, next,
