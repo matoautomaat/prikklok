@@ -1,6 +1,7 @@
 // YOUR MIRROR IMAGE. Every dodge leaves a breath of glass where you stood. A dodge at the last moment leaves all of you: your clothes, your weapon, the very pose you had.
 // The blade goes into that image; it cracks, and breaks into pieces of itself. Nothing is made for it but one drawing of pieces: the image is your own body, held still
 // (the same meshes and paints on a copy of your bones), so it is always exactly as you look now.
+import { GLASS } from './table.js';
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 const V = () => new T.Vector3(), { min, max, sin, cos, floor, hypot } = Math, soft = x => { x = min(1, max(0, x)); return x * x * (3 - 2 * x); };
 const vert = `#include <common>
@@ -25,7 +26,7 @@ void main(){
   vec3 r = reflect(-v, n); float sky = smoothstep(-.2, .9, r.y), glint = pow(max(0., sin(r.x * 5. + r.y * 3. + vS * 40.)), 14.);
   vec3 c = mix(vec3(.30, .50, .66), vec3(.86, .97, 1.), sky) + vec3(1., .97, .88) * glint * 1.1 + vec3(.6, .95, 1.) * rim * .7;
   c = mix(texture2D(map, vT).rgb * (.5 + .9 * sky) + glint + rim * vec3(.35, .55, .6), c, whole * .75 + .15); // a piece of glass with a piece of you in it
-  float a = clamp(mix(.22 + .75 * rim, .05 + .6 * rim, whole) + glint + .72 * (1. - whole), 0., 1.) * k; gl_FragColor = vec4(c, 1.);
+  float a = clamp(mix(.22 + .75 * rim, .20 + .85 * rim, whole) + glint + .72 * (1. - whole), 0., 1.) * k; gl_FragColor = vec4(c, 1.);
   #include <colorspace_fragment>
   gl_FragColor = vec4(gl_FragColor.rgb * a, a * .9); }`;
 // a body cut into pieces: every corner knows the middle of its piece
@@ -43,6 +44,7 @@ const bright = m => { let was = false; m.onBeforeRender = () => { was = m.receiv
 export function createMirror({ scene, you }) {
   const group = new T.Group(); group.name = 'duel-mirror'; group.visible = false; scene.add(group); const one = new T.Matrix4(), bones = [], parts = new Map(), things = [], stand = V();
   const glass = new T.ShaderMaterial({ uniforms: { map: { value: null }, t: { value: 0 }, k: { value: 0 }, foot: { value: 0 }, whole: { value: 1 }, push: { value: V() }, from: { value: V() } }, vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, toneMapped: false });
+  const ghosts = GLASS.ghosts.map(() => ({ bones: [], sk: null, mesh: null, mat: null, t: 9 })); let run = -1; /* seconds since you left */
   let skeleton = null, of = null, shards = null, cutOf = null, state = '', age = 0, kind = '';
   function skin(src, mat = src.material) { const m = new T.SkinnedMesh(src.geometry, mat); m.bindMode = T.DetachedBindMode; m.bind(skeleton, new T.Matrix4()); m.frustumCulled = false; m.boundingSphere = new T.Sphere(V(), 1e3); m.castShadow = src.castShadow; m.receiveShadow = src.receiveShadow; bright(m); m.matrixAutoUpdate = false; group.add(m); return m; }
   function make() { // the first time, and when you are somebody else
@@ -50,9 +52,10 @@ export function createMirror({ scene, you }) {
     if (of !== you.skeleton) { clear(); of = you.skeleton; bones.length = 0; for (let i = 0; i < of.bones.length; i++) { const b = new T.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; bones.push(b); } skeleton = new T.Skeleton(bones, of.boneInverses); }
     if (cutOf !== you.away.geometry) { cutOf = you.away.geometry; const g = cut(cutOf); if (shards) { shards.geometry.dispose(); shards.geometry = g; } else { shards = skin({ geometry: g, castShadow: false, receiveShadow: false }, glass); shards.renderOrder = 6; shards.name = 'duel-shards'; } shards.skeleton = skeleton; }
     glass.uniforms.map.value = you.away.material.map;
+    for (const g of ghosts) if (!g.mesh || g.mesh.geometry !== shards.geometry || g.of !== of) { g.mesh?.removeFromParent(); g.sk?.dispose(); g.mat ||= glass.clone(); g.of = of; g.bones = of.bones.map(() => { const b = new T.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); g.sk = new T.Skeleton(g.bones, of.boneInverses); const m = g.mesh = new T.SkinnedMesh(shards.geometry, g.mat); m.bindMode = T.DetachedBindMode; m.bind(g.sk, new T.Matrix4()); m.frustumCulled = m.visible = false; m.matrixAutoUpdate = false; m.renderOrder = 5; m.name = 'duel-ghost'; g.mat.uniforms.whole.value = 1; g.mat.uniforms.t.value = 0; g.mat.uniforms.map.value = glass.uniforms.map.value; group.add(m); }
     return true;
   }
-  function clear() { for (const m of parts.values()) m.removeFromParent(); parts.clear(); for (const m of things) m.removeFromParent(); things.length = 0; if (shards) { shards.removeFromParent(); shards.geometry.dispose(); shards = null; cutOf = null; } skeleton?.dispose(); }
+  function clear() { for (const m of parts.values()) m.removeFromParent(); parts.clear(); for (const m of things) m.removeFromParent(); things.length = 0; for (const g of ghosts) { g.mesh?.removeFromParent(); g.sk?.dispose(); g.mesh = g.sk = null; } if (shards) { shards.removeFromParent(); shards.geometry.dispose(); shards = null; cutOf = null; } skeleton?.dispose(); }
   const seen = o => { for (let q = o; q && q !== you.root; q = q.parent) if (!q.visible) return false; return true; };
   // hold: as you stand now, in the last picture
   function hold() {
@@ -68,16 +71,17 @@ export function createMirror({ scene, you }) {
   return {
     at: stand, get on() { return !!state; }, get kind() { return kind; }, warm: make,
     // trace: a breath of glass, gone at once. whole: all of you, standing there
-    leave(whole) { if (!hold()) return; kind = whole ? 'whole' : 'trace'; state = 'stand'; age = 0; group.visible = true; if (!whole) solid(false); glass.uniforms.whole.value = 1; glass.uniforms.t.value = 0; },
+    leave(whole) { if (!hold()) return; kind = whole ? 'whole' : 'trace'; state = 'stand'; age = 0; run = 0; for (const g of ghosts) g.t = 9; group.visible = true; if (!whole) solid(false); glass.uniforms.whole.value = 1; glass.uniforms.t.value = 0; },
     // the blade is in it. at: where; dir: which way it goes
-    strike(at, dir) { if (!state) return false; kind = 'whole'; state = 'crack'; age = 0; glass.uniforms.from.value.copy(at); glass.uniforms.push.value.copy(dir).multiplyScalar(2.1); return true; },
+    strike(at, dir) { if (!state) return false; kind = 'whole'; state = 'crack'; age = 0; for (const m of parts.values()) m.visible = false; /* now it is glass */ glass.uniforms.from.value.copy(at); glass.uniforms.push.value.copy(dir).multiplyScalar(2.1); return true; },
     frame(dt, slow = 1) {
-      if (!state) return; age += dt * (state === 'break' ? (age < .15 ? 1.7 : slow) : 1); /* it bursts, and then it hangs there */ const u = glass.uniforms;
+      if (run >= 0) { const was = run; run += dt; let on = false; ghosts.forEach((g, i) => { if (!g.mesh) return; const at = GLASS.ghosts[i]; if (was < at && run >= at) { for (let j = 0; j < g.bones.length; j++) g.bones[j].matrixWorld.copy(of.bones[j].matrixWorld); g.sk.update(); g.mat.uniforms.foot.value = you.root.position.y; g.t = 0; } else g.t += dt; const k = g.t < GLASS.fade ? (.62 - .08 * i) * (1 - soft(g.t / GLASS.fade)) : 0; g.mat.uniforms.k.value = k; g.mesh.visible = k > .01; on ||= k > .01; }); if (run > 1) run = -1; }
+      if (!state) { group.visible = run >= 0; return; } age += dt * (state === 'break' ? (age < .15 ? 1.7 : slow) : 1); /* it bursts, and then it hangs there */ const u = glass.uniforms;
       if (state === 'stand') { if (kind === 'trace') { u.k.value = .62 * (1 - soft(age / .34)); if (age > .34) state = ''; } else { u.k.value = .5 + .2 * sin(age * 30); if (age > .6) { state = 'break'; age = 0; solid(false); u.push.value.set(0, 0, 0); u.from.value.copy(stand).setY(stand.y + 1); } } }
-      else if (state === 'crack') { u.k.value = 1; if (age > .07) { state = 'break'; age = 0; solid(false); u.whole.value = 0; } }
+      else if (state === 'crack') { u.k.value = 1; if (age > GLASS.hold) { state = 'break'; age = 0; solid(false); u.whole.value = 0; } }
       else { u.t.value = age; u.k.value = 1 - soft((age - .55) / .75); if (age > 1.3) state = ''; }
-      if (shards) shards.visible = u.k.value > .01; group.visible = !!state;
+      if (shards) shards.visible = u.k.value > .01; group.visible = !!state || run >= 0;
     },
-    stop() { state = ''; group.visible = false; }, dispose() { clear(); group.removeFromParent(); glass.dispose(); },
+    stop() { state = ''; run = -1; group.visible = false; }, dispose() { clear(); group.removeFromParent(); glass.dispose(); for (const g of ghosts) g.mat?.dispose(); },
   };
 }

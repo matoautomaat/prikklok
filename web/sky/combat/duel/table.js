@@ -11,19 +11,34 @@ export const CAM = {
   big: { dist: .95, up: .18, fov: 5, turn: 0, look: .10, from: .75, to: 1.05 }, // it winds up something that takes this many seconds or more: the picture opens
   lean: { light: { dist: -.26, fov: -1.6, time: .26 }, heavy: { dist: -.52, fov: -3.4, time: .44 }, answer: { dist: -.7, fov: -5, time: .5 } }, // you strike: it leans in
   dodge: { swing: .30, dist: .22, time: .55 },                   // radians it swings round with you
-  perfect: { dist: -.55, side: .30, up: -.22, fov: -7, turn: .05, look: .12, time: 1.0 }, // the mirror breaks
+  perfect: { dist: -.45, side: .25, up: .25, pitch: .20, fov: -4, turn: .03, look: -.10, time: .95 }, // the mirror breaks
+  orbit: { wide: .34, rate: .46 },                                // it is never still: radians it swings round the two of you, and how quickly
   kneel: { dist: -.35, side: .1, up: -.18, fov: -4, look: -.05 }, turnact: { dist: 1.1, up: .35, fov: 4, look: .1 },
   kick: { light: .035, heavy: .11, answer: .17, hurt: .14, step: .012 }, // metres the lens is pushed along with a blow
   speed: { place: 8.5, turn: 5.4, give: 7, fov: 6.5, most: 3.6 }, // how quickly each of them follows (1/s, never past its goal); most: radians a second it turns at the most
   hold: 1.15, back: 1.6,                                         // seconds after you turned it yourself, before it softly finds the boss again
   room: .95, least: 1.25, low: .42,                              // metres from the columns; the closest it comes to you; above the floor
-  death: { dist: 4.4, side: 1.5, up: 1.15, pitch: .05, fov: 48, turn: .20, look: -.02, time: 1.6, round: .05 }, // round: radians a second it goes round while it falls
+  // The last scene, one long movement without a cut. at: from this second of the scene (END below), time: how long it takes to get there; on: 0 it looks from you, 1 from the other
+  death: [
+    { at: 0, time: .5, on: .5, dist: 4.1, side: .5, up: 1.55, pitch: .05, fov: 46, turn: .50, look: 0 },        // close on the blow
+    { at: .85, time: .9, on: .92, dist: 4.0, side: .2, up: .75, pitch: .03, fov: 44, turn: .95, look: .06 },  // low: the sword leaves the hand and rings on the stone
+    { at: 2.5, time: 1.3, on: 1, dist: 2.7, side: .25, up: 1.95, pitch: .05, fov: 40, turn: .80, look: 0 },     // the mask, on its knees
+    { at: 5.5, time: 2.4, on: .55, dist: 6.2, side: 1.0, up: 1.2, pitch: .24, fov: 50, turn: .30, look: -.04 }, // slowly back and up, while it lies down and goes
+  ],
 };
 // The entrance, seconds: look over its shoulder, turn round (and how long that takes), the blade before its face, its words, its name, the cut that ends the greeting, how long the lens glides, the end. near: metres the lens keeps from it
 export const ENTER = { near: 3.1, long: { look: .35, turn: 1.0, round: 1.15, draw: 2.45, words: .5, name: 3.1, cut: 3.95, glide: 3, end: 4.7 }, quick: { look: 0, turn: 0, round: .5, draw: .3, words: .1, name: .45, cut: .95, glide: 1, end: 1.4 } };
 export const ACT = [{ trail: 0x66e6d6, edge: 0xffffff }, { trail: 0x6fb4ff, edge: 0xf2fbff }, { trail: 0xffc27a, edge: 0xfff6e0 }]; // the light of its blade: sea, storm, the last sun
+// The way of your own blade: one wide crescent, soft inside and sharp at its edge. out: how far past the point; life: seconds; plain: an ordinary blow, strong: the last of a row and the one after a perfect dodge
+export const SLASH = { life: .21, from: 3.5, to: 10, inner: -.25, out: 1.55, body: .72, thin: .8 }, SLASHES = { plain: [0xff8c2e, 0xfff0c4], strong: [0x58b4ff, 0xf0fbff] };
+export const GLASS = { hold: .34, ghosts: [.05, .11, .17, .24], fade: .36 }; // the mirror image: how long it stands whole with the blade in it; the breaths of glass along your slide (seconds after the dodge), and how soon they are gone
+// THE LAST SCENE, in seconds of its own clock (the first bit runs slowly). crack: the line over the mask; light: the cracks over the whole body; fade: it goes into the floor, and its
+// reflection a little later; over: then comes the reward. tap: so soon one tap may end it
+export const END = { slow: .30, rate: .26, crack: [3.9, 4.8], light: [7.7, 9.0], fade: [8.7, 10.4], twin: [9.5, 11.0], over: 11.0, tap: 1.4 };
+export const ending = (t, dt) => t + dt * (t < END.slow ? END.rate : 1), DEATH = END.over + END.slow / END.rate - END.slow;
+export const FLASH = { time: .2, light: .5, heavy: .8, answer: 1 }; // a hit: its whole body lights up, and the colour comes back in patches, in so many seconds
 // The moment after a perfect dodge: so much slower, for so long, and then back. Only the picture: it, the water, the splinters and the sound. Never you, never the rules
-export const SLOW = { rate: .22, hold: .42, back: .30 };
+export const SLOW = { rate: .2, hold: .44, back: .26 };
 export const STILL = { light: .045, heavy: .085, answer: .12, hurt: .07 }; // seconds both stand still when a blade lands (it: body only)
 
 // ------------------------------------------------------------------ the body. Names of the numbers: CH in rig.js. What is not named stays as it was
@@ -148,22 +163,28 @@ export const CLIPS = {
   enter: [[.55, { ...GUARD, hyaw: 10, tw: 16, hy: -.04, hz: 0, bend: 0, ga: -44, ge: -72, gr: .98, ba: -30, be: -56, la: 44, le: -74, lr: 1.02, lx: .2, lz: .02, lw: 16, rx: -.2, rz: .06, rw: -14, ny: 46, look: 0 }], [1.05, { ny: 52 }], [2.1, { tw: 0, hyaw: 6, ny: 0, look: 1 }], [2.5, { ga: -40, ge: -62, be: -46 }], [3.0, { ga: -8, ge: -5, gr: .60, ba: -4, be: 87, bend: -5, la: 60, le: -62 }], [3.7, { ga: -8, ge: 1, gr: .58, be: 89, bend: -7, np: 6 }], [4.0, { ga: -74, ge: -32, gr: 1.06, ba: -72, be: -16, bend: 5, hy: -.16, la: 96, le: -30, np: 0 }], [4.7, GUARD]],
   enterQuick: [[.35, { ...GUARD, hy: -.05, ga: -10, ge: -6, gr: .62, ba: -4, be: 80, look: 1 }], [.7, { ga: -8, ge: 1, gr: .58, be: 89, bend: -6 }], [1.0, { ga: -74, ge: -32, gr: 1.06, ba: -72, be: -16, bend: 5, hy: -.16, la: 96, le: -30 }], [1.4, GUARD]],
   turn: [[.5, { ...GUARD, hyaw: 8, tw: 0, hy: -.06, hz: 0, bend: -2, ga: -40, ge: -70, gr: .96, ba: -40, be: -50, la: 44, le: -70, lr: 1, lx: .22, lz: 0, lw: 20, rx: -.22, rz: .04, rw: -16, np: 14, look: .2 }], [1.15, { ga: -8, ge: -6, gr: .60, ba: -4, be: 86, bend: -5, np: 0, look: 1, la: 60, le: -62 }], [1.7, { ga: -8, ge: 0, gr: .58, be: 88, bend: -7 }], [2.05, { ga: -78, ge: -30, gr: 1.06, ba: -74, be: -12, bend: 4, hy: -.16, la: 96, le: -30 }], [2.6, GUARD]],
-  // the last blow. It reels, the sword slips out of its hand, it sinks on both knees, looks at you once more, bows its head, and lies down in its own water
+  // the last blow. It reels, the sword slips out of its hand, it sinks on both knees. There it breathes; its head sinks, one hand goes out for the sword and does not reach it,
+  // a crack runs over the mask; a small nod to you; and it lies down in its own water
   death: [
     [.12, { bend: -26, hp: -9, tw: -22, hz: -.24, hy: -.20, ga: -88, ge: -6, gr: .96, ba: -104, be: 34, la: 78, le: 14, lr: 1, np: -24, look: 0, two: 0 }],
     [.48, { bend: -8, hp: -2, tw: -8, hy: -.30, hz: -.12, lx: .28, lz: -.50, lw: 34, rx: -.26, rz: .04, rw: -18, ga: -72, ge: -46, gr: .96, be: -30, ba: -88, la: 40, le: -30, lr: .66, np: 4 }],
     [.95, { bend: 16, hp: 6, hy: -.34, hz: .02, la: 8, le: -28, lr: .44, ga: -56, ge: -70, gr: 1.06, ba: -60, be: -62, np: 20 }], // the left hand on the breast
     [1.25, { ga: -50, ge: -74, gr: 1.08, drop: 1, bend: 18, hy: -.40 }],
     [1.85, { hy: -.78, hp: 2, bend: 12, hz: -.10, rx: -.20, rz: -.56, rw: -8, lx: .20, lz: .20, np: 16, tw: 0, hyaw: 4 }],
-    [2.25, { hy: -.95, hz: -.10, lx: .20, lz: -.56, lw: 8, bend: 16, np: 24, ga: -34, ge: -76, gr: 1.02 }],
-    [3.1, { hy: -.97, bend: 8, np: 4, look: .6 }], [3.9, { bend: 2, np: -6, look: 1, la: 16, le: -34, lr: .5 }], // one last look at you
-    [4.7, { bend: 10, np: 26, look: 0, hy: -1.0 }],
-    [5.35, { hy: -1.14, hr: 26, lean: 20, bend: 16, hx: .16, hyaw: 24, la: 62, le: -48, lr: 1.0, np: 24, ga: -10, ge: -50, gr: .84 }],
-    [5.85, { hy: -1.56, hr: 66, lean: 18, hx: .46, bend: 12, hyaw: 32, la: 92, le: -16, lr: .98, np: 12, ga: 30, ge: -44, gr: .78 }],
-    [6.1, { hy: -1.62, hr: 73, lean: 14, hx: .52, bend: 10, np: 8, ga: 42, ge: -40, gr: .86 }], [7.0, { hr: 74, lean: 15, bend: 12, np: 12 }],
+    [2.25, { hy: -.95, hz: -.10, lx: .20, lz: -.56, lw: 8, bend: 16, np: 20, ga: -34, ge: -76, gr: 1.02 }],
+    [2.75, { bend: 10, np: 14 }], [3.15, { bend: 17, np: 28 }], // two breaths, and the head goes down
+    [3.55, { bend: 24, tw: -10, ga: -42, ge: -52, gr: 1.12, np: 30, ny: -16 }], [3.95, { bend: 27, tw: -13, ga: -40, ge: -48, gr: 1.22, np: 26, ny: -18 }], // the hand goes out for the sword
+    [4.35, { bend: 18, tw: -5, ga: -36, ge: -72, gr: 1.05, np: 12, ny: -4 }], // and lets it lie
+    [4.75, { bend: 6, tw: 0, np: -6, ny: 0, look: 1, la: 16, le: -34, lr: .5 }], [5.1, { bend: 5, np: -4 }], // it looks at you
+    [5.35, { np: 14, bend: 9 }], [5.65, { np: 2, bend: 6 }], // a small nod
+    [6.15, { bend: 12, np: 24, look: 0, hy: -1.0 }],
+    [6.75, { hy: -1.14, hr: 26, lean: 20, bend: 16, hx: .16, hyaw: 24, la: 62, le: -48, lr: 1.0, np: 24, ga: -10, ge: -50, gr: .84 }],
+    [7.22, { hy: -1.56, hr: 66, lean: 18, hx: .46, bend: 12, hyaw: 32, la: 92, le: -16, lr: .98, np: 12, ga: 30, ge: -44, gr: .78 }],
+    [7.46, { hy: -1.62, hr: 73, lean: 14, hx: .52, bend: 10, np: 8, ga: 42, ge: -40, gr: .86 }], [8.3, { hr: 74, lean: 15, bend: 12, np: 12 }],
   ],
 };
 // Walking: a foot stands still on the ground until it is so far from where it should be; then it steps. lift: metres, time: seconds of a step when it walks slowly and when it runs or strikes
 export const STEP = { far: .30, turn: 38, lift: .13, time: [.36, .17], lead: .55, bob: .035, sway: .03 };
 export const BREATH = { time: 3.6, chest: 1.6, hand: 1.4 };
+export const SWAY = { rate: 2.1, hips: .07, chest: 5, hand: 7, blade: 15 }; // while it circles you: metres and degrees
 export const FLINCH = { push: .42, stiff: 210, damp: 17, light: .55, heavy: 1, answer: 1.3 }; // a small give in the way of the blow: radians of push, and the spring that brings it back

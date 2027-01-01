@@ -1,6 +1,6 @@
 // SIVARRE MOVES: which row of poses belongs to this moment of the fight, the curve through them, and the feet. The body itself: rig.js; every number: table.js.
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
-import { BLOWS, BREATH, CLIPS, FLINCH, MOVES, POSE, STEP } from './table.js';
+import { BLOWS, BREATH, CLIPS, FLINCH, MOVES, POSE, STEP, SWAY } from './table.js';
 import { CH, IX, N, aim } from './rig.js';
 const { sin, cos, min, max, abs, hypot, PI, exp, atan2, round } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), soft = x => { x = clamp(x); return x * x * (3 - 2 * x); }, turn = a => atan2(sin(a), cos(a)), RAD = PI / 180;
 const WRAP = [IX.ga, IX.ba, IX.la];
@@ -21,7 +21,7 @@ export function createCurve() {
 
 export function createMoves(rig) {
   const curve = createCurve(), P = new Float64Array(N), R = new Float64Array(N), old = new Float64Array(N), speed = new Float64Array(N), D = row(POSE.guard); P.set(D);
-  let what = '', T0 = 0, clock = 0, breath = 0, px = 0, pz = 0, vx = 0, vz = 0, placed = false, lastYaw = 0, still = 0, style = 'guard', walkK = 0, wasLoose = false, landed0 = 0;
+  let what = '', T0 = 0, clock = 0, breath = 0, px = 0, pz = 0, vx = 0, vz = 0, placed = false, lastYaw = 0, still = 0, style = 'guard', walkK = 0, live = 0, wasLoose = false, landed0 = 0;
   const feet = [0, 1].map(i => ({ x: 0, y: 0, z: 0, yaw: 0, lift: 0, pitch: 0, raise: 0, air: 0, wx: 0, wz: 0, wyaw: 0, from: null, k: 1, time: .3, rest: 9 })), fl = { p: 0, r: 0, y: 0, vp: 0, vr: 0, vy: 0 };
   const edge = new T.Vector3(0, -1, 0), blade = new T.Vector3(), was = new T.Vector3(), look = new T.Vector3(), E = new T.Vector3(0, -1, 0);
   // the time of a clip may run slower than that of the rules and has to be back in time (caught): warp(t) is for who calls
@@ -42,8 +42,10 @@ export function createMoves(rig) {
       if (!placed) { for (const [i, f] of feet.entries()) { const X = P[i ? IX.rx : IX.lx], Z = P[i ? IX.rz : IX.lz]; f.wx = x + c * X + s * Z; f.wz = z - s * X + c * Z; f.wyaw = yaw + P[i ? IX.rw : IX.lw] * RAD; f.k = 1; f.lift = 0; } px = x; pz = z; vx = vz = 0; lastYaw = yaw; placed = true; }
       if (dt > 0) { const k = 1 - exp(-dt * 14), a = (x - px) / dt, b = (z - pz) / dt; if (hypot(a, b) < 30) { vx += (a - vx) * k; vz += (b - vz) * k; } px = x; pz = z; lastYaw = yaw; }
       const go = hypot(vx, vz), easy = what === 'watch' || what === 'rest'; walkK += ((easy ? clamp(go / 1.4) : 0) - walkK) * (1 - exp(-dt * 6));
+      if (what === 'watch' && dt > 0) { live += (1 - live) * (1 - exp(-dt * 4)); } else live *= exp(-dt * 12);
       // on top of the clip, only for the picture: breath, the weight that goes from foot to foot
       R.set(P); const b = sin(breath * 2 * PI / BREATH.time), down = 1 - clamp(R[IX.drop]); R[IX.bend] += b * BREATH.chest * .5; R[IX.ge] += b * BREATH.hand * down; R[IX.be] += sin(breath * 2 * PI / BREATH.time - .7) * BREATH.hand * 1.2 * down;
+      if (live > .01) { const s1 = sin(breath * SWAY.rate), s2 = sin(breath * SWAY.rate - .8), s3 = sin(breath * SWAY.rate * 1.9 + 1); R[IX.hx] += s1 * SWAY.hips * live; R[IX.tw] += s2 * SWAY.chest * live; R[IX.hr] += s1 * 2 * live; R[IX.ga] += s2 * SWAY.hand * live; R[IX.ge] += s3 * SWAY.hand * .5 * live; R[IX.ba] += sin(breath * SWAY.rate - 1.5) * SWAY.blade * live; R[IX.be] += s3 * SWAY.blade * .5 * live; R[IX.hy] -= .03 * (1 + s3) * live; } // it never stands still: the weight goes round, and the point of the blade draws a slow eight
       const [L, Q] = feet, load = (L.k < 1 ? -sin(L.k * PI) : 0) + (Q.k < 1 ? sin(Q.k * PI) : 0); R[IX.hx] += load * STEP.sway; R[IX.hr] += load * 1.6; R[IX.hy] += -STEP.bob * walkK * (1 - abs(load)) + .012 * abs(load);
       { const lx = (vx * c - vz * s), lz = (vx * s + vz * c); R[IX.lean] += clamp(lx * 1.7, -7, 7) * walkK; R[IX.hp] += clamp(lz * 1.8, -6, 8) * walkK; }
       if (loose > .02 && dt > 0) { const u = 1 - exp(-dt * 30 * loose); for (const [i, f] of feet.entries()) { const X = P[i ? IX.rx : IX.lx], Z = P[i ? IX.rz : IX.lz]; f.k = 1; f.air = loose; f.rest = 0; f.wx += (x + c * X + s * Z - f.wx) * u; f.wz += (z - s * X + c * Z - f.wz) * u; f.wyaw += turn(yaw + P[i ? IX.rw : IX.lw] * RAD - f.wyaw) * u; f.lift = air > .1 ? 0 : .03 * loose; f.pitch += ((air > .1 ? .75 : .18) * loose - f.pitch) * u; } wasLoose = true; }

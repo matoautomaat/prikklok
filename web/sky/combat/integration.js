@@ -56,7 +56,6 @@ import { readReward, inOrder } from './reward_words.js'; // REWARD
 import { places, FAR } from './find_spot.js'; // FINDS
 import { keepFinds } from './recent.js'; // FINDS
 import { createDuelLens } from './duel/lens.js'; // DUEL
-import { DEATH } from './duel/view.js'; // DUEL
 import { withDuelEntrance } from './duel/entrance.js'; // DUEL
 import { isDuel } from './rt_duel.js'; // DUEL
 export { prepare } from './spell_kit.js'; // main.js waits for it before it makes the fights
@@ -276,7 +275,7 @@ export function createHunt(context) {
     const B = result === 'lose' && joint.beside(duel, F), W = result === 'lose' ? watch_.fell(open.giant.id) : null, lost = W?.n < FALLS ? lineOf('once', zh) : t('lost'); // you fell, and friends still fight it: do they win, then so do you. WATCH: once more, and after that you watch
     const down_ = F /* WATCH */, mine = duel, g = open.giant, free = timeUp({ F, own: own === F, name: hud.name }) || gotAway({ F, own: own === F }) && awayLine(F), why = result === 'lose' && !free ? whyLost(F.enemies, F.stats?.level, word) : null, before = hero().level, answer = result === 'escape' || B ? null : mine.finish(null, W?.by); if (B) { const q = mine.finish(B, W?.by); settleLater(q); q.then(a => { if (a?.won && !disposed && !active) { lair.rest(8); parts.resto?.lair?.won(g.id, a); } }, () => {}); } else if (!answer) mine.keep?.(); else answer.then(a => beat(a), () => {}); // CARRY
     ending = true; controller.reset();
-    const fell_ = F?.primary; if (result === 'win' && isDuel(fell_)) await wait(DEATH * 1000); /* DUEL: it dies first, and you see it; then what it was worth */
+    const fell_ = F?.primary; if (result === 'win' && isDuel(fell_)) await view.giants.last(wait); /* DUEL: it dies first, and you see it (one tap ends that); then what it was worth */
     if (result === 'win') { audio.play('finish', { vol: .7 }); pay(answer, hud.name(fell_), before); await wait(4300); } else if (result === 'lose') await wait(650);
     while (finale.on && !disposed) await wait(100); // FINALE: who lies on the ground sees the film of a friend to its end
     if (disposed || duel !== mine) return;

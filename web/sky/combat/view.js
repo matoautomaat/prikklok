@@ -116,7 +116,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     const own = e.skill && !e.by && OWN.has(e.skill) && QUIET.has(e.type); // SPELLS-1
     const heard = knock.cue(e, prev); if (!heard && !(own && e.type !== 'arc' && (HEARD.has(e.skill) || e.skill === 1))) music.cue(e);
     if (own || e.type === 'spell') return; // SPELLS-1
-    if (e.type === 'dodge' && e.to === prev.player) lookDodge(e); // LOOK
+    if (e.type === 'dodge' && e.to === prev.player && !giants.dueling /* DUEL: glass, no wind */) lookDodge(e); // LOOK
     const enemy = e.to && e.to !== prev.player ? beast(e.to) : null;
     const col = inkFor(e) || sun;
     if (enemy) torso(a, e.to); else to(a, e, height(e.to));
@@ -126,8 +126,8 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
         if (e.answer) { steps.aim(a.y); if (countered !== prev.frame) { countered = prev.frame; if (!heard) music.cue({ type: 'counter' }); } } // DODGE, HIT: sound_hits.js has its own sound for it
         if (e.combo) { player.hit(blow.still); look.hold(blow.still); /* LOOK */ if (enemy && !e.braced) music.cue({ type: 'answer', species: e.to.species }); }
         const third = e.tier === 'third', small = e.combo && !e.answer && (third || !e.heavy); // HIT: a light cut is a line and a few bits, the third has a star, only a heavy one a ring over the ground
-        if (blow.bits && !(e.combo && !e.answer)) /* LOOK: a cut has its own sparks */ ink.burst(a, e.answer ? sun : col, reduced ? 2 : e.answer ? 12 : third ? 4 : e.heavy ? 9 : small ? 1 : 5, e.answer ? 1.5 : e.heavy ? 1.36 : .81);
-        if (!small) spark(e, .134);
+        if (blow.bits && !e.to?.duel /* DUEL */ && !(e.combo && !e.answer)) /* LOOK: a cut has its own sparks */ ink.burst(a, e.answer ? sun : col, reduced ? 2 : e.answer ? 12 : third ? 4 : e.heavy ? 9 : small ? 1 : 5, e.answer ? 1.5 : e.heavy ? 1.36 : .81);
+        if (!small && !e.to?.duel) spark(e, .134);
         break;
       }
       case 'trick': tricks.cue(e, a); break; // HIT
@@ -360,7 +360,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     express(B, e, F.warnings.find(s => s.source === e), dt, clipOf(B, e));
     tells.show(B, e, low, F, dt, { strong: signs === 'strong', reduced }); // MOVES
     }
-    if (F.target === e) {
+    if (F.target === e && !e.duel /* DUEL: there is only one */) {
       const color = 0xffef93, r = max(.56, min(2, (B.r || .5) * 1.26));
       const at = { x: B.root.position.x, y: e.y || 0, z: B.root.position.z }; // MOVES: under the body as you see it
       for (let i = 0; i < 3; i++) ink.loop(at, .091, r, signs === 'strong' ? .113 : .06, color, signs === 'strong' ? 1 : .6, i * TAU / 3 + age * .51, 1.66); // MARKS: quieter

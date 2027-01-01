@@ -2,7 +2,8 @@
 // where it stands, which blow comes and when (echo/mates_say.js). Steps, flinches and the whole death are made here. Nothing of it can touch you.
 //   const A = createFar(B, court)   A.step(E, q, who, dt)  every picture: E the animal, q.hit his last blow on it, who: your friend
 import { MOVES } from '../rt_duel_table.js';
-import { BLOWS, CLIPS, POSE } from './table.js';
+import { BLOWS, CLIPS, ending, POSE } from './table.js';
+import { farewell } from './farewell.js';
 const { min, max, sin, cos, hypot, atan2 } = Math, WATCH = [[.42, POSE.guard]], eye = { x: 0, y: 0, z: 0 };
 export function createFar(B, court) {
   let cue = null, id = '', n = 0, ended = 9, hit = null, deadT = 0, kneel = 9, struck = false, down = false, t = 0; const M = B.moves, splash = (x, z, k) => court.ripple(x, z, k);
@@ -12,7 +13,7 @@ export function createFar(B, court) {
       t += dt; ended += dt; kneel += dt; let quick = 0;
       if (q.hit !== hit) { hit = q.hit; if (hit && who && !q.dead) { const dx = E.x - who.x, dz = E.z - who.z, l = hypot(dx, dz) || 1, y = E.yaw, big = hit.tier === 'heavy' || hit.tier === 'third'; M.hit((dx * cos(y) - dz * sin(y)) / l, (dx * sin(y) + dz * cos(y)) / l, big ? 1 : .55); } }
       if (E.broken && !down) kneel = 0; down = !!E.broken;
-      if (q.dead) { deadT += dt; B.deadT = deadT; B.clip('death', deadT); quick = 1; if (deadT > 5.9 && !struck) { struck = true; splash(E.x, E.z, 1.3); } }
+      if (q.dead) { deadT = ending(deadT, dt); farewell(B, court, deadT, dt); B.deadT = deadT; B.clip('death', deadT); quick = 1; if (deadT > 7.3 && !struck) { struck = true; splash(E.x, E.z, 1.3); } }
       else if (E.cue) {
         if (E.cue !== cue) { const k = String(E.cue.id), more = (MOVES[k]?.blows.length || 1) - 1; n = k === id && ended < 1.1 && n < more ? n + 1 : 0; id = k; cue = E.cue; struck = false; } // a chain is told blow by blow
         const at = cue.t - cue.duration, list = BLOWS[id]?.[n]; ended = 0; quick = 1; kneel = 9; if (list) M.set('far' + id + n, list, at); else M.set('farwatch', WATCH, t); if (at > 0 && !struck) { struck = true; splash(E.x + sin(E.yaw) * 2.4, E.z + cos(E.yaw) * 2.4, 1); }

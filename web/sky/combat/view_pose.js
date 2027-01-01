@@ -13,6 +13,7 @@ import { stance, WIDE } from './view_stance.js'; // ARMS: guard, running and blo
 import { createHold, both } from './view_hold.js'; // ARMS: two hands on one shaft
 import { shoot, bowArm } from './view_shoot.js'; // SPELLS-TWO
 import { createGather, rowsOf } from './view_chain.js'; // CHAIN
+import { createStance, held, salute } from './duel/stance.js'; // DUEL: your own blows in the one duel, with the whole body
 import { createArms, twoHanded } from './view_arms.js'; // ARMS: a blade in each hand
 
 const { sin, cos, exp, min, max, abs, sqrt, hypot, atan2, PI } = Math;
@@ -69,7 +70,7 @@ function arm(B, side, w, theta, elevation, reach, blade, pitch, fist, punch) {
 // weight between the feet. Solve the knee in the avatar's local forward plane.
 // Running, sliding on the belly, jumping and climbing keep the original footwork.
 const oldHip = V(), oldRot = Q(), ankle = V(), ray = V(), knee = V(), pole = V(), sole = Q();
-function plant(B, side, w, slide, kneel = 0, foot_ = 0, lift = 0) { // ARMS: the front foot steps in
+function plant(B, side, w, slide, kneel = 0, foot_ = 0, lift = 0, deep = null /* DUEL */, planted_ = 1) { // ARMS: the front foot steps in
   const thigh = B['thigh_' + side], shin = B['shin_' + side], foot = B['foot_' + side];
   const sign = side === 'r' ? -1 : 1;
   ankle.copy(oldHip).add(ray.copy(thigh.position).applyQuaternion(oldRot));
@@ -84,6 +85,7 @@ function plant(B, side, w, slide, kneel = 0, foot_ = 0, lift = 0) { // ARMS: the
   else if (foot_ || lift) { ankle.z += foot_ * w; ankle.y += lift * w; }
   if (kneel > 0) { ankle.z += (sign > 0 ? .2 : -.24) * kneel * w; if (sign < 0) ankle.y += .07 * kneel * w; } // left foot in front, right knee to the ground
   if (kneel > 0 && sign < 0) sole.multiply(q.setFromAxisAngle(X, .95 * kneel * w));
+  if (deep) { if (planted_ > .97) deep.y = ankle.y; else if (deep.y !== undefined) { ankle.y += (deep.y - ankle.y) * deep.w; ankle.z += (oldHip.z - sign * .118 * w - ankle.z) * deep.w; } const z = sign > 0 ? deep.l : deep.r, h = sign > 0 ? deep.hl : deep.hr; ankle.z += (z + sign * .118 * deep.w) * w; ankle.x += (sign > 0 ? deep.xl : deep.xr) * w; ankle.y += .1 * h * w; sole.multiply(q.setFromAxisAngle(X, .8 * h * w)); } // DUEL
   sole.premultiply(q.setFromAxisAngle(Y, sign * (sign > 0 ? .43 : .15) * w));
   ray.copy(ankle).sub(B.hips.position).sub(pole.copy(thigh.position).applyQuaternion(B.hips.quaternion));
   const l1 = shin.position.length(), l2 = foot.position.length();
@@ -128,7 +130,7 @@ function casting(row, a, t) {
 
 const tools = { smooth, clamp, mix, turn, align, X, Y, Z, V: V() }; // SPELLS-1
 export function createPose() {
-  const current = new Float64Array(WIDE), from = new Float64Array(WIDE), grasp = createHold(), arms = createArms();
+  const current = new Float64Array(WIDE), from = new Float64Array(WIDE), grasp = createHold(), arms = createArms(), lunge = createStance(); // DUEL
   const look = [0,0,0];
   let stride = 0, leg = 0; const gathering = createGather();
   let fight, options, time = 0, yaw, drift, elapsed, mode, age;
@@ -148,7 +150,7 @@ export function createPose() {
     const gait = p.ground && !p.rail && !p.glide && !p.slide && !p.belly;
     cloud = mix(cloud, H.cloud ? 1 : 0, 1 - exp(-dt * 11)); if (cloud > .004) (rider = c).hover = cloud * (.3 + .025 * sin(time * 3.1)); else if (cloud) { c.hover = cloud = 0; rider = null; }
     const settle = gait ? H.cloud ? 1 : 1 - smooth((hypot(p.vx || 0, p.vz || 0) - .18) / 1.7) : 0;
-    planted = mix(planted, settle, blendIn);
+    planted = mix(planted, fight.primary?.duel && swinging && p.ground ? 1 : settle, blendIn); // DUEL: a blow on the move is a lunge
     hover = mix(hover, H.hover > 0 ? 1 : 0, blendIn);
     gliding = mix(gliding, H.flight === 'glide' ? 1 : 0, blendIn);
     dive = mix(dive, H.flight === 'dive' ? 1 : 0, blendIn);
@@ -185,7 +187,7 @@ export function createPose() {
         pull = shoot(current, family, a, t); // SPELLS-TWO; ARMS: a staff keeps its own two-handed blows
         blend(current, from, smooth(t / (a.contact * .81)));
       } else {
-        const phase = clock = phaseOf(a, t), pair = twoHanded(family);
+        const phase = clock = fight.primary?.duel ? held(phaseOf(a, t)) : phaseOf(a, t) /* DUEL */, pair = twoHanded(family);
         if (!pair) sample(current, from, a.form && rowsOf(a.form, S, family, own) /* CHAIN */ || (own ? S.cuts[a.combo] || S.cuts[1] : manner(family, a.combo, S.cuts[a.combo] || S.cuts[1])), phase); // ARMS, DODGE: each weapon in its own way
         // Most animals come up to your knee. Go down to it, so the edge passes through what it hits.
         const reach = (staff || pair ? 0 : stoop) * smooth((phase - .35) / .5) * (1 - .8 * smooth((phase - 1.25) / 1.1));
@@ -200,6 +202,8 @@ export function createPose() {
     }
     arms.step(family, a, clock, current, age, time, dt, stoop - lofty, !sliding && !(a && !swinging)); // ARMS
     for (const f of LASTING) f(fight, current, time, dt); // SPELLS-1
+    if (fight.result === 'win' && fight.primary?.duel && !a) salute(current, after); // DUEL
+    const deep = fight.primary?.duel && !sliding && lunge.step(current, fight, a, clock, dt, planted, B.shin_l.position.length() + B.foot_l.position.length()) > 0 ? (lunge.feet.w = lunge.on, lunge.feet) : null; // DUEL
     draw = mix(draw, pull, 1 - exp(-dt * (pull > draw ? 69 : 32)));
 
     const [, blade, pitch, theta, elev, reach, spin, fold, bank, shift, drop, step, free, raise, guardReach] = current;
@@ -229,7 +233,7 @@ export function createPose() {
     if (hurt > .45 || beaten > .3) c.motion.face = 'squeeze';
     else if (a || rush > .2) c.motion.face = 'firm';
     for (const side of sides) {
-      if (anchor > .001) plant(B, side, anchor, rush, max(beaten, fight && KNEEL.get(fight) || 0), arms.foot, arms.lift);
+      if (anchor > .001) plant(B, side, anchor, rush, max(beaten, fight && KNEEL.get(fight) || 0), arms.foot, arms.lift, deep, settle);
       const knee = hover * (side === 'l' ? .48 : .22);
       turn(B['thigh_' + side], X, -knee);
       turn(B['shin_' + side], X, knee * 1.92);

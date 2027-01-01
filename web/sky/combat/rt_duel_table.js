@@ -10,7 +10,7 @@ export const ID = 'sivarre';
 export const PARTS = [.68, .34]; // the share of its life at which the second and the third act begin
 export const HEART = 4.3; // so many times the life of a plain boss of its level
 export const ARENA = { r: 12.5, out: 24 }; // metres from the middle of the court it goes at most; further away than `out` it waits for you
-export const WATCH = { near: 4.3, far: 5.4, walk: 1.55, in: 4.1, back: 2.3, grip: 7.5, turn: 3.3, spin: 15, wait: [.8, .62, .45], more: [.6, .5, .4], hit: .1 }; // how it circles you: distance, metres a second, how quickly it speeds up, how fast it turns, how long between two attacks (wait + chance of more), and how much sooner each blow of yours makes it answer
+export const WATCH = { near: 4.3, far: 5.4, walk: 2.15, in: 4.1, back: 2.3, grip: 7.5, turn: 3.3, spin: 15, wait: [.8, .62, .45], more: [.6, .5, .4], hit: .1 }; // how it circles you: distance, metres a second, how quickly it speeds up, how fast it turns, how long between two attacks (wait + chance of more), and how much sooner each blow of yours makes it answer
 export const GRACE = .22; // a dodge so short before the blade counts as perfect here (TIMING.protection in rt_hero.js is .16)
 export const CAUGHT = { chain: .66, last: 1.1 }; // its blade is in your mirror image: so long it does nothing
 export const STUMBLE = { time: .72, far: 1.15, rest: .45, again: 2.2 }; // a heavy blow or the blow after a perfect dodge; again: seconds before another heavy blow does it
@@ -39,3 +39,5 @@ export const MOVES = {
 };
 export const ONCE = { still: 24 }; // seconds before the same great move comes again
 export const MOVE = Object.keys(MOVES);
+// You in the duel: an ordinary dodge goes this much further, and the blow after a perfect one reaches as much further back in.
+export const SLIDE = { dodge: 1.42, answer: 1.5 };

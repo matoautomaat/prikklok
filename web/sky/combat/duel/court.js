@@ -5,6 +5,7 @@
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { maker } from '../../echo/skerry/shapes.js';
 import { COLUMNS, COURT, onRing } from '../../places/skerry_court.js';
+import { createSea } from './sea.js';
 const { sin, cos, PI, min, max, hypot, floor, abs } = Math, TAU = PI * 2, RINGS = 10;
 const rand = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, col = new T.Color(), mix = (a, b, k) => col.set(a).lerp(new T.Color(b), min(1, max(0, k))).getHex();
 const PALE = 0xe3e0d4, GREY = 0xb9bcb8, DARK = 0x6f7b80, NACRE = 0xf3f2ee, WET = 0x35565c, TEAL = 0x5fb0a6, BRASS = 0xc9a45c, MOSS = 0x7f9a72;
@@ -42,27 +43,28 @@ export function createCourt(w, C) {
   const walls = new T.Mesh(own(ruin(R)), look.toon({ kind: 'stone', vertexColors: true, gloss: .5 })); walls.castShadow = walls.receiveShadow = true; walls.name = 'court columns'; walls.matrixAutoUpdate = false; walls.geometry.computeBoundingSphere(); ground.geometry.computeBoundingSphere();
   const reset = new T.Mesh(own(new T.CircleGeometry(COURT.r + .5, low ? 40 : 64).rotateX(-PI / 2).translate(COURT.x, COURT.y + .012, COURT.z)), own(new T.MeshBasicMaterial({ colorWrite: false, depthFunc: T.AlwaysDepth }))); reset.renderOrder = -10; reset.matrixAutoUpdate = false; reset.name = 'court depth';
   // ---- the reflection
-  const paint = (skinned, map) => own(new T.ShaderMaterial({ vertexColors: !map, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, side: T.BackSide /* seen from below */, uniforms: { ...G.uniforms, level: U.level, disc: U.disc, strong: U.strong, map: { value: map || null }, pic: { value: map ? 1 : 0 } },
+  const paint = (skinned, map) => own(new T.ShaderMaterial({ vertexColors: !map, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, side: T.BackSide /* seen from below */, uniforms: { ...G.uniforms, level: U.level, disc: U.disc, strong: { value: U.strong.value }, map: { value: map || null }, pic: { value: map ? 1 : 0 } },
     vertexShader: `#include <common>\n${skinned ? '#include <skinning_pars_vertex>' : ''}\nuniform float skTime;\n${mirrored}\nvoid main(){ vT = uv; ${map ? 'vC = vec3(1.);' : 'vC = color.rgb;'} vec3 transformed = position;${skinned ? '\n#include <skinbase_vertex>\n#include <skinning_vertex>' : ''}\n flip((modelMatrix * vec4(transformed, 1.)).xyz); }`.replace('vT = uv;', map ? 'vT = uv;' : 'vT = vec2(0.);'),
     fragmentShader: `${G.pars}\n${shade}${G.end} }` }));
   const still = paint(false), stones = new T.Mesh(walls.geometry, still); stones.renderOrder = -11; stones.matrixAutoUpdate = stones.frustumCulled = false; stones.name = 'court reflection';
   // ---- the water itself
-  const water = new T.Mesh(own(new T.CircleGeometry(COURT.r + .45, low ? 40 : 64).rotateX(-PI / 2).translate(COURT.x, LEVEL, COURT.z)), own(new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...G.uniforms, ...U }, vertexShader: 'varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
-    fragmentShader: `${G.pars}\nuniform float uT; uniform vec4 uR[${RINGS}]; uniform vec4 disc; varying vec3 vW;
+  const sea = own(createSea(G, low, w.scene));
+  const water = new T.Mesh(own(new T.CircleGeometry(COURT.r + .45, low ? 40 : 64).rotateX(-PI / 2).translate(COURT.x, LEVEL, COURT.z)), own(new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...G.uniforms, ...U, open: sea.uniform }, vertexShader: 'varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
+    fragmentShader: `${G.pars}\nuniform float uT; uniform vec4 uR[${RINGS}]; uniform vec4 disc; uniform float open; varying vec3 vW;
       vec2 wave(vec2 p){ float t = uT; return vec2(sin(p.x * 1.7 + t * .9 + sin(p.y * 1.1 - t * .5)) + .6 * sin(p.y * 3.1 - t * 1.3 + p.x), cos(p.y * 1.5 - t * .8 + sin(p.x * 1.3 + t * .4)) + .6 * cos(p.x * 2.9 + t * 1.1 - p.y)) * .012; }
       void main(){ vec2 p = vW.xz, n = wave(p); float line = 0.; for (int i = 0; i < ${RINGS}; i++) { vec4 q = uR[i]; if (q.w < .01) continue; vec2 d = p - q.xy; float l = length(d), r = q.z * 2.7, x = (l - r) * 7., e = exp(-x * x * .35) * q.w * exp(-q.z * 1.7); n += d / max(l, .05) * cos(x * 1.6) * e * .22; line += e * smoothstep(.1, .9, cos(x * 1.6)) ; }
         vec3 N = normalize(vec3(-n.x, 1., -n.y)), V = normalize(cameraPosition - vW), r = reflect(-V, N); float f = pow(1. - clamp(dot(N, V), 0., 1.), 3.);
-        vec3 sky = mix(skFogCol, mix(skFogCol, vec3(.45, .66, .86), .55), clamp(r.y * 1.6, 0., 1.)); vec3 c = mix(vec3(.20, .46, .47), sky, .35 + .65 * f); float glint = pow(max(dot(r, normalize(skSun)), 0.), 220.) + .18 * pow(max(dot(r, normalize(skSun)), 0.), 24.);
+        vec3 sky = mix(skFogCol, mix(skFogCol, vec3(.45, .66, .86), .55), clamp(r.y * 1.6, 0., 1.)); sky = mix(sky, mix(mix(vec3(.92, .62, .52), vec3(.30, .44, .74), smoothstep(.05, .75, r.y)), vec3(.02, .04, .09), skNight), open * .85); vec3 c = mix(vec3(.20, .46, .47), sky, .35 + .65 * f); float glint = pow(max(dot(r, normalize(skSun)), 0.), 220.) + .18 * pow(max(dot(r, normalize(skSun)), 0.), 24.);
         float light = mix(1., .34, skNight); c = c * light + skSunCol * glint * .8 * (1. - skNight * .6) + vec3(.8, .95, 1.) * line * .8 * light; float rim = smoothstep(disc.z, disc.z - 1.4, distance(p, disc.xy)), a = (.20 + .42 * f + glint * .5 + line * .8) * rim;
         gl_FragColor = vec4(skFog(c, vW), clamp(a, 0., .92)); ${G.end} }` }))); water.renderOrder = 1; water.matrixAutoUpdate = false; water.name = 'court water';
-  root.add(ground, walls, reset, stones, water); let next = 0, near = false; const twins = new Map(), want = new Set();
-  return { root, level: LEVEL, ground: COURT.y,
+  root.add(ground, walls, reset, stones, water, sea.root); let next = 0, near = false; const twins = new Map(), want = new Set();
+  return { root, level: LEVEL, ground: COURT.y, sea,
     ripple(x, z, k = 1) { if (hypot(x - COURT.x, z - COURT.z) > COURT.r) return; U.uR.value[next++ % RINGS].set(x, z, 0, k); },
     // which bodies stand in it once more: [mesh, paint of its own?]. Called once a picture; whoever is not named any more is gone
-    reflect(list) { want.clear(); for (const m of list) { if (!m?.visible || !m.parent) continue; want.add(m); let t = twins.get(m); const map = m.material.map || null, key = m.geometry.uuid + (map?.uuid || ''); if (t && t.userData.key !== key) { t.removeFromParent(); t.material.dispose(); twins.delete(m); t = null; }
+    reflect(list) { want.clear(); for (const m of list) { if (!m || !m.parent || !m.visible && !(m.userData.dim > 0 && m.userData.dim < 1)) continue; want.add(m); let t = twins.get(m); const map = m.material.map || null, key = m.geometry.uuid + (map?.uuid || ''); if (t && t.userData.key !== key) { t.removeFromParent(); t.material.dispose(); twins.delete(m); t = null; }
         if (!t) { t = m.isSkinnedMesh ? new T.SkinnedMesh(m.geometry, paint(true, map)) : new T.Mesh(m.geometry, paint(false, map)); if (m.isSkinnedMesh) { t.bindMode = m.bindMode; t.bind(m.skeleton, m.bindMatrix); } t.userData.key = key; t.frustumCulled = false; t.matrixAutoUpdate = t.matrixWorldAutoUpdate = false; t.renderOrder = -11; t.name = 'court twin'; root.add(t); twins.set(m, t); }
-        m.updateWorldMatrix(true, false); t.matrixWorld.copy(m.matrixWorld); if (t.isSkinnedMesh) { if (t.skeleton !== m.skeleton) t.skeleton = m.skeleton; t.bindMatrixInverse.copy(m.matrixWorld).invert(); } t.visible = near; }
+        m.updateWorldMatrix(true, false); t.matrixWorld.copy(m.matrixWorld); if (t.isSkinnedMesh) { if (t.skeleton !== m.skeleton) t.skeleton = m.skeleton; t.bindMatrixInverse.copy(m.matrixWorld).invert(); } t.material.uniforms.strong.value = U.strong.value * (m.userData.dim ?? 1); t.visible = near && t.material.uniforms.strong.value > .01; }
       for (const [m, t] of twins) if (!want.has(m)) t.visible = false; },
-    update(dt, me) { const d = hypot(me.x - COURT.x, me.z - COURT.z); root.visible = d < 120; near = d < 34; stones.visible = reset.visible = near; water.visible = d < 70; U.uT.value += dt; for (const q of U.uR.value) q.z += dt; if (!near) for (const t of twins.values()) t.visible = false; },
+    update(dt, me) { const d = hypot(me.x - COURT.x, me.z - COURT.z); root.visible = d < 120; near = d < 34; stones.visible = reset.visible = near; water.visible = d < 70; sea.update(dt, d < 26 && d > 17 ? 'soon' : ''); U.uT.value += dt; for (const q of U.uR.value) q.z += dt; if (!near) for (const t of twins.values()) t.visible = false; },
     dispose() { root.removeFromParent(); for (const o of made) o.dispose?.(); } };
 }
