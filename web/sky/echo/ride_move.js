@@ -109,11 +109,11 @@ export function createGait(C = null) {
       } else if (!on) pitch = how === 'glide' ? Math.sin(S.t * 1.5) * 0.035 - 0.03 : clamp(-vy * 0.022 * air_.way.tip, -0.34, 0.28);
       const g2 = S.first ? 1 : 1 - Math.exp(-d * (on ? 13 : 9)); { const w = on ? 26 : 15, x = S.pitch - pitch, b = S.pitchV + w * x, e = Math.exp(-w * d); if (S.first) { S.pitch = pitch; S.pitchV = 0; } else { S.pitch = pitch + (x + b * d) * e; S.pitchV = (S.pitchV - b * w * d) * e; } } // it starts to tip softly too
       // under the umbrella it hangs: it swings out of a bend and comes back
-      S.swingV += ((clamp(-om * 0.09, -0.3, 0.3) * S.glide * (air_.way.fly ? 0 : 1) - S.swing) * 26 - S.swingV * 5) * d; S.swing += S.swingV * d; S.roll += (roll - S.roll) * g2;
+      S.swingV += ((clamp(-om * 0.09, -0.3, 0.3) * 0 - S.swing) * 26 - S.swingV * 5) * d; S.swing += S.swingV * d; S.roll += (roll - S.roll) * g2;
       // a step up or down is not a jerk
       const jump = at.y + low - S.y0 - hill * (at.vx * s + at.vz * c) * d; /* a hill is no step */ if (on && !S.first && Math.abs(jump) > 0.07 && Math.abs(jump) < 0.7 && !S.landed) S.step = clamp(S.step - jump, -0.4, 0.4); S.y0 = at.y + low; S.step *= Math.exp(-d * (on ? 13 : 26));
       let need = 0; if (S.seat.wide && on && C && G.length === 4) for (let i = 0; i < 4; i++) { const q = G[i].pad, px = q[0] * size, pz = q[2] * size, k = 1 + S.seat.wide / Math.hypot(px, pz); need = Math.max(need, ground(x + (px * c + pz * s) * k, z + (pz * c - px * s) * k, at.y) - at.y - low - S.step + (pz * Math.sin(S.pitch) - px * Math.sin(S.roll)) * k); } S.over += (Math.min(need, 0.16) - S.over) * (S.first ? 1 : 1 - Math.exp(-d * (need > S.over ? 30 : 8))); // wide feet on a slope: it stands on the highest place under its toes
-      B.place(x, at.y + low + S.step + S.over, z, yaw, S.pitch); R.rotation.z = S.roll + S.swing + S.glide * Math.sin(S.t * 1.15) * (air_.way.fly ? 0.015 : 0.05); B.walk(on ? vf : 0, om); B.bored = 5; /* it does not lie down under you */ S.first = false; S.x = x; S.z = z;
+      B.place(x, at.y + low + S.step + S.over, z, yaw, S.pitch); R.rotation.z = S.roll + S.swing + S.glide * Math.sin(S.t * 1.15) * 0.015; B.walk(on ? vf : 0, om); B.bored = 5; /* it does not lie down under you */ S.first = false; S.x = x; S.z = z;
     },
   });
 }

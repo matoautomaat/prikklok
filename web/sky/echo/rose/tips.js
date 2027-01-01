@@ -16,6 +16,8 @@ export const TIPS = {
   up: ['Tap "Into the dream" beside Elowen. You go straight to the top.', '在艾萝温身边点“走进梦里”，直接到最高处。'], boss: ['Walk to the middle and tap "Step closer". A friend can help you.', '走到中间，点“走近她”。朋友可以来帮忙。'],
   take: ['Pick up the empty chair in the dining room.', '搬起餐厅里的空椅子。'], give: ['Carry the chair out through the front door, to the old lady on the lawn.', '搬着椅子从正门出去，送给草地上的老太太。'],
 };
+// the next root, clock or rosebud of a puzzle: [x, z, how high], or null. A root is a bare [x, z] (and every list has an at() of its own), a clock and a bud have their place in `at`
+export function nextOf(step, play) { const i = step?.kind === 'route' ? play?.state?.length ?? 0 : Math.max(0, play?.next ?? 0), q = (step?.points ?? step?.parts ?? step?.spots)?.[i], a = Array.isArray(q) ? q : q?.at; return a ? [a[0], a[1], step.tops?.[i] ?? 0] : null; }
 export function createTips({ X, word, stage }) {
   let was = '', did = '', wait = FIRST, last = null, n = 0;
   return {
