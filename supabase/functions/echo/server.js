@@ -2,6 +2,7 @@
 // index.ts puts this behind a web address; tests/echo/server.test.mjs runs it on a Postgres of its own.
 import { createCore, ALL_REFUSALS } from './rules/core.js';
 import { makeDb } from './db.js';
+import { makeGuests, isGuestKey, GUEST_REFUSALS } from './guests.js'; // GUESTS: people from outside, with tables and keys of their own
 import './rules/tale_foes.js'; import './rules/tales.js'; import './rules/snow.js'; import './rules/orders.js'; // core.js asks for it when it is needed; named here so that it always goes along
 
 export const MAX_BODY = 24000; // entire request, including the token and any combat recording
@@ -38,11 +39,26 @@ export const isTester = async staff => TESTERS.includes(await markOf('sky-tester
 // LEVELS: whose own screen goes on counting from the level of before the great levelling (rebase in rules/mood.js). For the eye only.
 export const SHOWN = ['34ac566030d4bb75f0c8b62c2811b2e066160ec1a97ba44ebfab3daceff2b3c3'];
 export const isShown = async staff => SHOWN.includes(await markOf('sky-shown/', staff));
-export function makeEcho({ sql, roll = dice, secret = '', realtime = verifiedHunts }) {
-  const core = createCore(makeDb(sql), undefined, realtime);
-  return async function run({ token, action, args } = {}) {
+// GUESTS: who may invite people from outside and take that back. A list of its own, so that somebody who may test one day does not invite as well.
+export const OWNERS = [TESTERS[0]];
+const HOST = ['invite', 'invites', 'inviteOff', 'guestOff'];
+export function makeEcho({ sql, roll = dice, secret = '', realtime = verifiedHunts, owners = OWNERS }) {
+  const core = createCore(makeDb(sql), undefined, realtime), guests = makeGuests({ sql, secret }), outside = createCore(makeDb(sql, { guests: true }), undefined, realtime);
+  const isOwner = async staff => owners.includes(await markOf('sky-tester/', staff));
+  async function guest({ token, action, args }) { // never goes near current_staff, and every table it reaches is one of guests
+    const me = await guests.who(token);
+    if (action === 'together') return guests.room(me);
+    if (action === 'trouble') { console.log('echo trouble', troubleOf(args)); return {}; }
+    if (action === 'speed') { console.log('echo speed', speedOf(args)); return {}; }
+    return outside.run({ staff: me.id, action, args: args ?? {}, now: me.now, roll });
+  }
+  return async function run({ token, action, args } = {}, from = '') {
+    if (isGuestKey(token)) return guest({ token, action, args });
+    if (action === 'join') return guests.join(args ?? {}, from); // nobody is signed in yet
     // the time of the database: one clock for everybody, whichever machine answers
     const [me] = await sql`select s.id, s.name, (extract(epoch from clock_timestamp()) * 1000)::float8 as now from app_private.current_staff(${typeof token === 'string' ? token : ''}) s`;
+    if ((HOST.includes(action) || action === 'together' && args?.with === 'guests') && await isOwner(me.id)) return action === 'together' ? guests.hostRoom({ staff: me.id, name: args.name, now: Math.floor(me.now) }) : guests.owner(me.id, action, args ?? {});
+    if (action === 'together' && args?.with === 'guests') throw Object.assign(Error('bad'), { code: 'bad' }); // not the room of the colleagues by mistake
     if (action === 'together') return togetherToday({ secret, name: me.name, now: Math.floor(me.now), staff: me.id });
     if (action === 'trouble') { console.log('echo trouble', troubleOf(args)); return {}; }
     if (action === 'speed') { console.log('echo speed', speedOf(args)); return {}; }
@@ -57,7 +73,7 @@ export function sayNo(e, log = console.error) {
   const code = e?.code;
   if (code === '28000') return { status: 401, body: { code, message: e.message } };
   if (code === 'P0001') return { status: 403, body: { code, message: e.message } }; // an account that can only look
-  if (ALL_REFUSALS.includes(code)) return { status: 400, body: { code, message: code } };
+  if (ALL_REFUSALS.includes(code) || GUEST_REFUSALS.includes(code)) return { status: 400, body: { code, message: code } };
   log('echo', code ?? '', e?.stack ?? String(e));
   if (/^(08|40|53|55|57)...$|^CONNECT|^E(CONN|PIPE|TIMEDOUT|HOST|NOTFOUND)/.test(code ?? '')) return { status: 503, body: { code: 'busy' } };
   return { status: 400, body: { code: 'refused', message: 'refused' } };
