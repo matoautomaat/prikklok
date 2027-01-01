@@ -16,7 +16,7 @@ export function onto(P, D, yaw) {
   for (const [s, h, m] of [['L', D.L, 1], ['R', D.R, -1]]) P.hand(s, h[0] * m, h[1] + D.y, h[2], h[1] > 1.3 ? 'open' : 'fist', h[1] > 1.3 ? .2 : .9); [D.l, D.r].forEach((f, i) => { const o = P.foot[i] ||= new Float64Array(8); o[0] = f[0]; o[1] = f[1]; o[2] = f[2]; o[3] = i ? -.14 : .14; o[4] = f[3]; o[5] = i ? -.12 : .12; o[6] = 0; o[7] = 1; });
 }
 export async function createStaff({ w, clock }) {
-  const ids = ['h1', 'h2', 'h5', ...CREW, ...GUESTS.map(q => q[0])], B = await createBodies(w.look, ids.map(id => ({ id, with: [], gait: {} })), { pack: 'hotpot', breath: breather(), ground: (x, z, y) => y }), P = Object.fromEntries(ids.map((id, i) => [id, B.all[i]])), D = fresh(), acts = {}, away = {};
+  const ids = ['h1', 'h2', 'h5', ...CREW, ...GUESTS.map(q => q[0])], B = await createBodies(w.look, ids.map(id => ({ id, with: [], gait: {} })), { pack: 'hotpot', breath: breather(), ground: (x, z, y) => y - .25 /* asked from a little above: every floor here is flat */ }), P = Object.fromEntries(ids.map((id, i) => [id, B.all[i]])), D = fresh(), acts = {}, away = {};
   let T = 0, walk = null, leg = 0, rest = 2, seen = true; B.group.name = 'hotpot people';
   const stand = (p, [x, z], y, yaw) => { p.x = x; p.y = y; p.z = z; p.yaw = yaw; p.on = true; p.hidden = false; p.quick = 1.25; p.goals(); p.snap(); };
   stand(P.h1, at(...HOST), FLOOR, -YAW); stand(P.h2, HOME, FLOOR, YAW); stand(P.h5, at(...CHEF), FLOOR, -YAW); CREW.forEach((id, i) => { stand(P[id], at(...DANCERS[i]), PLAZA.y, -YAW); P[id].quick = 2.1; P[id].calm = 1.7; P[id].arc = 0; });
@@ -44,7 +44,7 @@ export async function createStaff({ w, clock }) {
     show(id, on) { if (on) delete away[id]; else away[id] = 1; },
     update(dt, { me, inside, night = 0 }) {
       T += dt; const eye = w.camera.position, far = hypot(eye.x - P.h3.x, eye.z - P.h3.z); seen = inside || far < 75; B.group.visible = seen; if (!seen) return;
-      for (const id of ids) { const p = P[id], out = CREW.includes(id); p.on = !away[id] && (out || inside || far < 30); p.hidden = !p.on; if (!p.on) continue; p.room = out ? 0 : 1;
+      for (const id of ids) { const p = P[id], out = CREW.includes(id); p.on = !away[id] && (out || inside || far < 30); p.hidden = !p.on || id === 'h5' && !acts.h5 && hypot(eye.x - p.x, eye.z - p.z) < 1.5 /* the lens may come behind the counter: not into his hat */; if (!p.on) continue; p.room = out ? 0 : 1;
         if (acts[id]) { p.actT += dt; basic(p); if (acts[id](p, p.g, p.actT, dt) === false) delete acts[id]; talk(p, dt); continue; }
         if (out) { const b = beatOf(LADLE, clock() + LATE * 1000); clear(D); LADLE.pose(b, D); p.goals(); p.toes = .3; onto(p, D, -YAW); p.g[G.sx] = 1.5; p.g[G.sy] = 1.1; p.g[G.joy] = b > 11 && b < 14 ? 1 : 0; talk(p, dt); } else if (id === 'h1') host(p, dt, me); else if (id === 'h5') cook(p, dt); else if (id === 'h2') serve(p, dt, me); else guest(p, dt); }
       B.light?.(inside ? .35 : night); B.update(dt, eye, () => true, true);
