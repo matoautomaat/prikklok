@@ -30,6 +30,15 @@ test('every camp lies on flat ground with nothing standing in it, close to where
   }
 });
 test('a camp and what you can discover (the parks with the stone tables are as wide as a camp) do not lie in each other', async () => { for (const land of Object.keys(CAMPS)) { const C = await course(land); for (const o of C.discover || []) { if (o.kind === 'flock') continue; /* birds fly up */ const d = Math.hypot(o.x - CAMPS[land].at[0], o.z - CAMPS[land].at[1]), r = RADIUS + (ROOM[o.kind] ?? 3); assert.ok(d > r, `${land}: ${o.id} is ${d.toFixed(1)} m away, not ${r.toFixed(1)}`); } } });
+test('the balloon of the drill master and of the captain is never over a page of the book', async () => {
+  const { balloonCss } = await import('../../web/sky/echo/captain.js'), s = {}; balloonCss({ getElementById: () => null, createElement: () => s, head: { append() {} }, documentElement: { append() {} } });
+  assert.match(s.textContent, /\[data-view=book\] \.sky-cap\{visibility:hidden\}/); assert.match(s.textContent, /\.sky-cap\.on\{opacity:1\}/);
+});
+test('she speaks while you train: the quiet screen of a fight is no film', async () => {
+  const { coverOf } = await import('../../web/sky/echo/camp.js');
+  assert.doesNotMatch(coverOf(true), /is-quiet/); assert.match(coverOf(true), /\.sky\.rt-film/); assert.match(coverOf(false), /\.sky\.is-quiet/);
+  for (const f of [true, false]) for (const k of ['.qu-card', '.sky-book.is-on', '.on-pop:not([hidden])']) assert.ok(coverOf(f).includes(k), k);
+});
 test('the grass stays away from every camp', () => { assert.deepEqual(SAND, Object.fromEntries(Object.entries(CAMPS).map(([k, c]) => [k, c.at])), 'echo/habitat/ground.js has the same spots'); });
 test('no wild animal lives in a camp', () => {
   let n = 0; for (const land of Object.keys(CAMPS)) { const homes = land === 'isles' ? ISLES : HOMES[land].HOMES; assert.ok(Array.isArray(homes) || homes, land); for (const h of Object.values(homes)) { n++; const d = Math.hypot(h.x - CAMPS[land].at[0], h.z - CAMPS[land].at[1]); assert.ok(d > CLEAR - 4, `${land}: ${h.id} is ${d.toFixed(1)} m away`); } }
