@@ -12,6 +12,7 @@ import { POSE, BONES, LASTING, KNEEL } from './spell_pose.js'; // SPELLS-1
 import { stance, WIDE } from './view_stance.js'; // ARMS: guard, running and blows of every kind
 import { createHold, both } from './view_hold.js'; // ARMS: two hands on one shaft
 import { shoot, bowArm } from './view_shoot.js'; // SPELLS-TWO
+import { createGather, rowsOf } from './view_chain.js'; // CHAIN
 import { createArms, twoHanded } from './view_arms.js'; // ARMS: a blade in each hand
 
 const { sin, cos, exp, min, max, abs, sqrt, hypot, atan2, PI } = Math;
@@ -129,7 +130,7 @@ const tools = { smooth, clamp, mix, turn, align, X, Y, Z, V: V() }; // SPELLS-1
 export function createPose() {
   const current = new Float64Array(WIDE), from = new Float64Array(WIDE), grasp = createHold(), arms = createArms();
   const look = [0,0,0];
-  let stride = 0, leg = 0;
+  let stride = 0, leg = 0; const gathering = createGather();
   let fight, options, time = 0, yaw, drift, elapsed, mode, age;
   const stood = { x: 0, z: 0 }; let moved = 0; // DODGE: how fast the rules really move you, also in a blow
   let amount, planted, hover, rush, draw, kick, stop, recoil, gliding, dive, cover, mild = 1 /* STRIKES: a plain blow is a small flinch */, cloud = 0, ridden = false, rider = null; // cloud: you stand on one (19)
@@ -138,7 +139,7 @@ export function createPose() {
   function clockOf(a) { if (stop < 0) return elapsed; const x = max(0, elapsed - stop), rest = max(.02, a.duration - stop), hold = min(still, rest * .5); return stop + x * (.05 + .95 * smooth((x - hold) / min(.1, rest - hold))); }
   const phaseOf = (a, t) => t < a.contact ? t / a.contact : 1 + 2.6 * (t - a.contact) / (a.duration - a.contact);
   function body(c, dt) {
-    const B = c.bones, H = fight.hero, p = fight.player, a = action;
+    const B = c.bones, H = fight.hero, p = fight.player, a = action || (fight.result ? null : gathering(fight, options.stats?.family, time)) /* CHAIN */;
     const swinging = a?.kind === 'swing';
     const family = options.stats?.family, bow = family === 'bow', book = family === 'book', staff = family === 'staff';
     const dual = family === 'dual' || family === 'gauntlets', shield = options.stats?.shield, S = stance(family, shield), own = S.guard !== stance('').guard;
@@ -173,7 +174,7 @@ export function createPose() {
     if (a) {
       // Compress the first part of the follow-through on contact. It can only
       // advance from the last displayed frame, even when two ticks land at once.
-      const t = clockOf(a);
+      const t = a.still ? a.t : clockOf(a);
       if (!swinging) {
         if (POSE[a.skill]) POSE[a.skill](current, a, t, tools); else casting(current, a, t); // SPELLS-1
         if (staff || family === 'spear') if (a.skill !== 21 && a.skill !== 40) { current[1] = mix(current[1], -.5, .5); current[2] = 1.28 + .06 * sin(t * 5); } // ARMS: a long shaft stands beside you in the hand that does not cast
@@ -185,7 +186,7 @@ export function createPose() {
         blend(current, from, smooth(t / (a.contact * .81)));
       } else {
         const phase = clock = phaseOf(a, t), pair = twoHanded(family);
-        if (!pair) sample(current, from, own ? S.cuts[a.combo] || S.cuts[1] : manner(family, a.combo, S.cuts[a.combo] || S.cuts[1]), phase); // ARMS, DODGE: each weapon in its own way
+        if (!pair) sample(current, from, a.form && rowsOf(a.form, S, family, own) /* CHAIN */ || (own ? S.cuts[a.combo] || S.cuts[1] : manner(family, a.combo, S.cuts[a.combo] || S.cuts[1])), phase); // ARMS, DODGE: each weapon in its own way
         // Most animals come up to your knee. Go down to it, so the edge passes through what it hits.
         const reach = (staff || pair ? 0 : stoop) * smooth((phase - .35) / .5) * (1 - .8 * smooth((phase - 1.25) / 1.1));
         current[2] -= .4 * reach; current[4] -= .34 * reach; current[7] += .2 * reach; current[10] += .07 * reach; current[18] -= .13 * reach;
@@ -256,7 +257,7 @@ export function createPose() {
     }
     const run = clamp(hypot(p.vx || 0, p.vz || 0) / 4) * (p.ground ? 1 : 0); leg = mix(leg, run * max(-1, min(1, (B.thigh_l.quaternion.x - B.thigh_r.quaternion.x) * 1.6)), 1 - exp(-dt * 24));
     arms.solve(B, w * (swinging ? 1 : 1 - .85 * low) * (1 - beaten), leg); // ARMS
-    if (bow && swinging) bowArm(B, a, elapsed, w * (1 - low), align, hand); else if (bow && draw > .001) { // SPELLS-TWO
+    if (bow && swinging) bowArm(B, a, a.still ? a.t : elapsed, w * (1 - low), align, hand); else if (bow && draw > .001) { // SPELLS-TWO
       align(B.upperarm_l, B.forearm_l.position, hand.set(.29, -.17, -.81), draw);
       align(B.forearm_l, B.hand_l.position, hand.set(-.65, .49, .81), draw);
     }

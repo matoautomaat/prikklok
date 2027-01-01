@@ -1,0 +1,85 @@
+{
+ "spell": 67,
+ "film": "web/sky/combat/finale_67.js",
+ "long": 14.6,
+ "longReal": 14.6,
+ "late": 4.3,
+ "lateReal": 4.3,
+ "note": "t: second of the film, the same times as in the film. heavy: 1 soft, 5 the hardest; a silence can be a 5. The mix: art/sky/ult_sound/67.py",
+ "track": "web/sky/assets/ult/f67.mp3",
+ "slow": [],
+ "cues": [
+  {
+   "t": 0,
+   "real": 0,
+   "what": "still. Leaves and stones lie on the ground; a low breath of wind",
+   "heavy": 1
+  },
+  {
+   "t": 1.9,
+   "real": 1.9,
+   "what": "the wind comes in from everywhere and turns round",
+   "heavy": 3
+  },
+  {
+   "t": 3.2,
+   "real": 3.2,
+   "what": "both hands to the chest, the glow grows",
+   "heavy": 3
+  },
+  {
+   "t": 4.3,
+   "real": 4.3,
+   "what": "close: a small bubble of wind round the heart",
+   "heavy": 2
+  },
+  {
+   "t": 5.1,
+   "real": 5.1,
+   "what": "everything hangs still: SILENCE",
+   "heavy": 5
+  },
+  {
+   "t": 5.95,
+   "real": 5.95,
+   "what": "both arms open: the bubble bursts into a dome, slowly",
+   "heavy": 5
+  },
+  {
+   "t": 7.0,
+   "real": 7.0,
+   "what": "the dome runs out over the ground",
+   "heavy": 4
+  },
+  {
+   "t": 7.45,
+   "real": 7.45,
+   "what": "it reaches the enemy: thrown high, or (a giant) pushed back, stones break off",
+   "heavy": 5
+  },
+  {
+   "t": 8.3,
+   "real": 8.3,
+   "what": "broken stones come down",
+   "heavy": 2
+  },
+  {
+   "t": 9.3,
+   "real": 9.3,
+   "what": "from above: the dome runs over the land",
+   "heavy": 3
+  },
+  {
+   "t": 11.3,
+   "real": 11.3,
+   "what": "leaves and drops come down, the arms sink",
+   "heavy": 2
+  },
+  {
+   "t": 13.6,
+   "real": 13.6,
+   "what": "the last leaf",
+   "heavy": 1
+  }
+ ]
+}
