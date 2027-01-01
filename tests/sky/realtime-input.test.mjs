@@ -166,7 +166,7 @@ test('the guide agrees with the next contact through lock, assist, and the heavy
     fight.step(input);
     const guide = c.preview;
     assert.notEqual(guide.yaw, input.aim);
-    assert.equal(guide.angle, combo === 2 ? 1.5 : 3.5); // the sword: the third is the point, the fourth the great one (rt_chain.js)
+    assert.equal(guide.angle, combo === 2 ? 2.55 : 3.5); // the sword: the third is the point, as wide as every light blow, the fourth the great one (rt_chain.js)
     pointer('pointerup', 'attack', 42);
     fight.step(c.read());
     for (let i = 0; i < 14 && !fight.hero.action.pulses; i++) fight.step(c.read());

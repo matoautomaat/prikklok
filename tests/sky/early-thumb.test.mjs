@@ -15,20 +15,21 @@ function setup({ mine = true } = {}) {
   const finger = (type, x = 0, id = 4) => { root.closest = q => q === '[data-rt-key]' ? { dataset: { rtKey: 'attack' } } : null; fire(['pointerdown', 'pointermove'].includes(type) ? root : win, type, { pointerType: 'touch', pointerId: id, clientX: x, clientY: 0 }); };
   const key = (code, down) => fire(win, down ? 'keydown' : 'keyup', { code, repeat: false });
   const begin = () => { state.on = true; c.reset(); if (mine) c.strike(); }, end = () => { state.on = false; c.reset(); }; // as combat/integration.js does it
-  const strikes = s => { let n = 0; for (let i = 0; i < s * 60; i++) { clock.ms += 1000 / 60; if (c.read().attack) n++; } return n; };
+  // blows that really come in the fight: a button that stays down gathers one great blow after the other since 1-2027 (rt_chain.js), it is no longer a row of taps
+  const strikes = s => { let n = 0; for (let i = 0; i < s * 60; i++) { clock.ms += 1000 / 60; const input = c.read(); if (!state.on) continue; F.step(input); for (const e of F.events) if (e.type === 'swing') n++; } return n; };
   return { c, win, state, finger, key, begin, end, strikes, fire };
 }
 
 test('the thumb or the key that began the fight and stays down goes on striking, and is a hand on the game', () => {
   for (const [down, up] of [[f => f.finger('pointerdown'), f => f.finger('pointerup')], [f => f.key('KeyJ', true), f => f.key('KeyJ', false)]]) {
     const f = setup(); down(f); assert.equal(f.state.asked, 1); f.strikes(.5); f.begin();
-    const n = f.strikes(5); assert.ok(n >= 9 && n <= 12, `${n} blows in five seconds`); assert.equal(f.c.holding, true);
+    const n = f.strikes(5); assert.ok(n >= 4 && n <= 6, `${n} blows in five seconds`); assert.equal(f.c.holding, true);
     up(f); f.strikes(.1); assert.equal(f.c.holding, false); assert.equal(f.strikes(3), 0, 'lifted: he stops'); f.c.dispose();
   }
 });
 
 test('others begin the fight while the thumb already lies on the sword: it strikes too', () => {
-  const f = setup({ mine: false }); f.finger('pointerdown'); f.begin(); assert.ok(f.strikes(3) >= 5); f.c.dispose();
+  const f = setup({ mine: false }); f.finger('pointerdown'); f.begin(); assert.ok(f.strikes(3) >= 2); f.c.dispose();
 });
 
 test('a tap that began the fight is one blow, also when the finger was gone before it began', () => {
