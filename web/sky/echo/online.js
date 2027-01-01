@@ -3,6 +3,7 @@
 // Who is there comes from mates_list.js (one quiet channel for all lands) and, for your own land, from friends.js. Nobody is called.
 // Under them: when the others were last here (last_seen.js). Only that time is kept, only of who has "Play together" on.
 //   createOnline({ root, ui, save, t, call, line, here, C, p, audio, mates, may, hop, sail, turn, doing })
+//     crew() the party (crew.js) or null: it stands at the top of the list, and whoever is not in it can be invited
 //     mates() friends.js or null     may() you can leave now     hop(place) in this land     sail(land) to another     turn() puts "play together" on     doing() a word or ''
 import { createList } from './mates_list.js';
 import { createSeen, away } from './last_seen.js';
@@ -35,8 +36,8 @@ export function popOf(root, layer, btn) {
 // Who stands in the list: everybody of the big channel, and who is here but not on it (an older page). A person is one line, also when both know him.
 export function rowsOf(list, figs, here) {
   const left = [...figs], rows = [];
-  for (const P of list) { let f = null; if (P.here === here) { const i = left.findIndex(F => F.P.name === P.name); if (i >= 0) [f] = left.splice(i, 1); } rows.push({ id: P.id, name: P.name, who: P.who, here: P.here, doing: P.doing, F: f }); }
-  for (const F of left) if (!rows.some(r => r.name === F.P.name && r.here !== here)) rows.push({ id: F.P.id, name: F.P.name, who: F.P.look?.who || 'lan', here, doing: '', F }); // just sailed away: he is still seen here for a moment, that is not a second person
+  for (const P of list) { let f = null; if (P.here === here) { const i = left.findIndex(F => F.P.name === P.name); if (i >= 0) [f] = left.splice(i, 1); } rows.push({ id: P.id, name: P.name, who: P.who, here: P.here, doing: P.doing, F: f, mark: P.mark ?? f?.P.mark ?? null }); }
+  for (const F of left) if (!rows.some(r => r.name === F.P.name && r.here !== here)) rows.push({ id: F.P.id, name: F.P.name, who: F.P.look?.who || 'lan', here, doing: '', F, mark: F.P.mark ?? null }); // just sailed away: he is still seen here for a moment, that is not a second person
   return rows.sort((a, b) => (b.here === here) - (a.here === here) || a.name.localeCompare(b.name));
 }
 // a place beside him with a floor under it, or his own. foes: the animals he fights: then on his other side, never in one of them
@@ -53,7 +54,7 @@ export function beside(o, floor, foes = []) {
 export const foesOf = (F, id) => [...(F?.foes?.all?.values() || [])].filter(S => S.P?.id === id && !S.over).flatMap(S => S.L.filter(q => q.seen && !q.dead).map(q => q.E));
 export function there(F, id) { const f = F?.figs?.get(id); return !f || !!f.c && !!f.seen; }
 
-export function createOnline({ root, ui, save, t, call = null, line = null, seen = null, here, C, audio, mates = () => null, may = () => true, hop, sail, turn, doing = () => '' }) {
+export function createOnline({ root, ui, save, t, call = null, line = null, seen = null, here, C, audio, mates = () => null, may = () => true, hop, sail, turn, doing = () => '', crew = () => null }) {
   const doc = root.ownerDocument, win = doc.defaultView, conf = win.STAFF_CONFIG || {}, talk = line || (conf.url && conf.key ? o => createLine({ url: conf.url, key: conf.key, ...o }) : null), zh = t.lang === 'zh' ? 1 : 0, w = (k, n) => WORDS[k][zh].replace('{n}', n); sheet(doc);
   const layer = ui.layer('on-layer'), btn = doc.createElement('button'); btn.type = 'button'; btn.className = 'sky-round on-btn'; btn.innerHTML = ui.icon('person') + '<em></em>'; layer.append(btn);
   const pop = popOf(root, layer, btn), num = btn.lastChild; let L = null, shown = null, wait = 0, last = '', dead = false; const S = seen && createSeen({ ask: seen, on: () => paint(), was: !!save.told?.('seen.on'), keep: v => (v ? save.tell : save.untell)?.('seen.on') });
@@ -61,18 +62,18 @@ export function createOnline({ root, ui, save, t, call = null, line = null, seen
   const mk = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
   function go(r) { pop.show(false); if (!may()) return ui.say(w('busy'), { icon: 'person' }); audio.play?.('tap'); if (r.here !== here) return sail(r.here); const o = r.F?.o; if (o?.x == null || !o.ground) return ui.say(w('busy'), { icon: 'person' }); const id = r.F.P.id; hop({ ...beside(o, (x, z, y) => floorAt(C, x, z, y), foesOf(mates(), id)), ready: () => there(mates(), id) }); }
   function paint() { // only when something in it is new: a list that is made again under a thumb eats the tap
-    const R = rows(), n = R.length, past = on() && S ? away(S.list, R.map(r => r.name), !!zh) : [], key = JSON.stringify([past, on(), mates()?.state, R.map(r => [r.id, r.name, r.here, r.who, !!r.F])]); if (key === last) return; last = key; const word = w('count', n); num.textContent = on() && n ? n : ''; btn.setAttribute('aria-label', word); btn.title = word;
-    const E = [], head = mk('p'); head.append(mk('b', '', w('title') + (n ? ' · ' + n : ''))); E.push(head);
+    const R = rows(), n = R.length, past = on() && S ? away(S.list, R.map(r => r.name), !!zh) : [], key = JSON.stringify([past, crew()?.key, on(), mates()?.state, R.map(r => [r.id, r.name, r.here, r.who, !!r.F])]); if (key === last) return; last = key; const word = w('count', n); num.textContent = on() && n ? n : ''; btn.setAttribute('aria-label', word); btn.title = word;
+    const E = on() ? crew()?.panel(mk, go) ?? [] : [], all = on() && R.length > 0 && R.every(r => crew()?.has(r.mark)) /* they are all in your party */, head = mk('p'); head.append(mk('b', '', w('title') + (n ? ' · ' + n : ''))); if (!all) E.push(head);
     if (!on()) { const b = mk('button', 'on-go', w('on')); b.onclick = () => { turn(); pop.show(false); }; E.push(mk('p', '', w('off')), b); } else if (!n) E.push(mk('p', '', w(mates()?.state === 'on' ? 'none' : 'wait')));
-    for (const r of R) { const e = mk('div', 'on-row'), f = mk('i'), s = mk('span'), land = LAND[r.here]; f.style.backgroundPositionX = Math.max(0, FACES.indexOf(r.who)) * 25 + '%'; s.append(mk('b', '', r.name), mk('small', '', (land ? land[zh] : r.here) + ' · ' + w(r.here === here ? 'here' : 'now'))); e.append(f, s); if (land && (r.here !== here || r.F)) { const b = mk('button', 'on-go', w('go')); b.onclick = () => go(r); e.append(b); } E.push(e); }
+    for (const r of R) { if (crew()?.has(r.mark)) continue; /* at the top already */ const e = mk('div', 'on-row'), f = mk('i'), s = mk('span'), land = LAND[r.here]; f.style.backgroundPositionX = Math.max(0, FACES.indexOf(r.who)) * 25 + '%'; s.append(mk('b', '', r.name), mk('small', '', (land ? land[zh] : r.here) + ' · ' + w(r.here === here ? 'here' : 'now'))); e.append(f, s); const I = crew()?.invite(r.mark, r.name); if (I) { const b = mk('button', 'on-go cr-in', I.label); b.disabled = I.off; b.onclick = I.use; e.append(b); } if (land && (r.here !== here || r.F)) { const b = mk('button', 'on-go', w('go')); b.onclick = () => go(r); e.append(b); } E.push(e); }
     if (past.length) { const h = mk('p'); h.append(mk('b', '', w('past'))); E.push(h); for (const q of past) { const e = mk('div', 'on-row on-past'); e.append(mk('b', '', q.name), mk('small', '', q.text)); E.push(e); } } // LAST SEEN
     pop.e.replaceChildren(...E);
   }
   function see() { // the channel is only open while you play together and look at the picture
-    const v = !dead && on() && !!talk && !doc.hidden; if (v && !L) L = createList({ ask: () => call('together'), line: talk, me: () => ({ look: save.look, doing: doing() }), here, on: paint }); else if (!v && L) { L.close(); L = null; }
+    const v = !dead && on() && !!talk && !doc.hidden; if (v && !L) L = createList({ ask: () => call('together'), line: talk, me: () => ({ look: save.look, doing: doing() }), here, on: paint, nudge: () => crew()?.heard() }); else if (!v && L) { L.close(); L = null; }
     paint();
   }
   btn.addEventListener('click', () => { audio.play?.('tap', { vol: 0.5 }); last = ''; S?.look(); paint(); pop.show(!pop.open); }); doc.addEventListener('visibilitychange', see); win.addEventListener('pagehide', bye); win.addEventListener('pageshow', see); function bye() { L?.close(); L = null; }
   const stop = ui.each(dt => { if ((wait -= dt) > 0) return; wait = 0.5; if (!doc.hidden) S?.tell(on()); if (!!L !== (on() && !!talk && !doc.hidden)) see(); else paint(); const h = root.classList.contains('rt-live') || root.classList.contains('is-quiet') || root.dataset.view !== 'play'; if (h !== shown) { shown = h; if (h) pop.show(false); } }); see();
-  return { btn, pop, rows, get list() { return L; }, dispose() { if (dead) return; dead = true; S?.dispose(); stop(); bye(); doc.removeEventListener('visibilitychange', see); win.removeEventListener('pagehide', bye); win.removeEventListener('pageshow', see); pop.dispose(); layer.remove(); } };
+  return { btn, pop, rows, open() { last = ''; paint(); pop.show(true); }, nudge: l => L?.nudge(l), get list() { return L; }, dispose() { if (dead) return; dead = true; S?.dispose(); stop(); bye(); doc.removeEventListener('visibilitychange', see); win.removeEventListener('pagehide', bye); win.removeEventListener('pageshow', see); pop.dispose(); layer.remove(); } };
 }

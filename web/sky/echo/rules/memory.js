@@ -21,7 +21,7 @@ export function memoryDb({ data = null, onChange = null, people = {}, demo = fal
         // THE PARTY (crew.js)
         was: S.players[staff]?.pace?.at ?? null, near: !near || near.fights && !wide ? null : ids.filter(id => id !== staff).map(id => ({ ref: id, name: names[id] ?? id, seen: S.players[id].pace?.at ?? 0, p: copy(S.players[id]) })),
         saveMate: async (id, p) => { mates.set(id, copy(p)); },
-        crew: async id => Object.keys(S.players).filter(k => k !== staff && (mates.get(k) ?? S.players[k]).crew?.id === id).map(k => { const p = mates.get(k) ?? S.players[k]; return { mark: p.mark, name: names[k] ?? k, seen: S.players[k].pace?.at ?? 0, land: p.crew.land, tales: copy(p.tales) }; }),
+        crew: async id => Object.keys(S.players).filter(k => k !== staff && (mates.get(k) ?? S.players[k]).crew?.id === id).map(k => { const p = mates.get(k) ?? S.players[k]; return { mark: p.mark, name: names[k] ?? k, seen: S.players[k].pace?.at ?? 0, land: p.crew.land ?? null, with: copy(p.crew.with ?? {}), tales: copy(p.tales) }; }),
         asks: async (mark, now) => Object.keys(S.players).filter(k => k !== staff).flatMap(k => ((mates.get(k) ?? S.players[k]).asks ?? []).filter(q => q.to === mark && q.until > now && !q.no).map(q => ({ mark: S.players[k].mark, name: names[k] ?? k, until: q.until, off: !!q.off, id: crewOf(k) ?? null }))),
         board: async id => copy(boards ? boards.get(id) : S.boards?.[id]) ?? null, saveBoard: async T => { if (boards) boards.put(copy(T)); else (S.boards ??= {})[T.id] = copy(T); }, // BOARD GAMES
         player: async () => copy(S.players[staff]) ?? null,

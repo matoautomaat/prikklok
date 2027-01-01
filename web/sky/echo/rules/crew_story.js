@@ -8,6 +8,7 @@
 //     group?(mark)                       marks of one group may come in any order among themselves (five candles, the foes of one fight)
 //     beats?: { giant: mark }            who wins from this giant helps the others to that mark, also when his own story is over
 //     before?(p, now)                    catching up only: what has to be true first }]
+//     who?: { mark: figure }, walks?(T, now) -> [figures]     a mark that makes somebody walk along, and who walks along now: seen once in the world, beside one of the players (crew.js: with)
 //   marksOf(T, now) -> { story: [marks] }     leftOf(story, T, now) -> the first mark still to come, or null     isOn(story, T, now): under way: something done and not finished
 import { FOLLOW, DAY, FIRST, LATER, fresh, isStanding } from './snow.js';
 import { ALL, DAY as NIGHT, FIRST as ROSE, FLAMES, LATER as ROSES, STEP, fresh as night, isAwake } from './rose.js';
@@ -16,7 +17,8 @@ import { FOES } from './tale_foes.js';
 
 const PAGE = 5; // as in snow.js: her page in the story book
 const snow = {
-  id: 'snow', marks: ['key', 'cage', 'pal', 'home_e', 'home_b', 'rise'], beats: { ashyoke: 'key' },
+  id: 'snow', marks: ['key', 'cage', 'pal', 'home_e', 'home_b', 'rise'], beats: { ashyoke: 'key' }, who: { cage: 'e', pal: 'b' },
+  walks(T, now) { const s = fresh(T?.snow, now); return ['e', 'b'].filter(k => s[k] === 1); },
   has(T, now) { const s = fresh(T?.snow, now), up = isStanding(s, now); return m => up || { key: s.key > 0 || s.e > 0, cage: s.e > 0, pal: s.b > 0, home_e: s.e === 2, home_b: s.b === 2 }[m] === true; },
   can(T, now, m) { const s = fresh(T?.snow, now); return !isStanding(s, now) && { key: !s.e && !s.key, cage: !s.e && s.key > 0, pal: !s.b, home_e: s.e === 1, home_b: s.b === 1, rise: s.e > 0 && s.b > 0 }[m] === true; },
   set(T, now, m) {

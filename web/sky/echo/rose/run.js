@@ -79,8 +79,8 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
   async function films(which, guest) {
     const list = which === 'all' ? reel() /* the truth, she changes, the forest changes */ : [which], l = []; for (const k of list) { const o = await come(k); if (o) l.push([k, o]); } if (list.includes('film2')) await come('forest'); await come('sound'); if (gone || scene) return;
     const painted = l.find(q => q[0] === 'film2')?.[1]; let began = false, there = PLACES.you; const film_ = async () => {
-      began = true; scene = true; talk.stop(); parts.ride?.stop?.(); parts.pack?.aside?.(); parts.carry?.drop?.(true); night.awake(); stands(PLACES.meadow, 0); X.audio?.hush?.(true, 'rose');
-      try { for (const [k, o] of l) { if (gone || !scene) break; film = o; if (k !== 'film2') P.forest?.setAwake(0); await new Promise(done => { try { o.play(done, { first: which === 'all' && !guest && state().n < 2, guest }); } catch (e) { console.warn('sky: rose ' + k, e?.message); done('end'); } }); film = null; } } finally { if (painted?.video && !painted.page) there = PLACES.first; /* its last picture: over the pond, the low sun at the left */ over(); }
+      began = true; const s_ = state(), crew = parts.crew, from = which === 'all' && isAwake(s_, now()) ? crew?.start(s_.base, PLACES.you) : 0; if (from) await nap(Math.max(0, Math.min(8, (from - now()) / 1000))); if (gone) return; /* with a friend of your party here both begin at the same moment */ scene = true; talk.stop(); parts.ride?.stop?.(); parts.pack?.aside?.(); parts.carry?.drop?.(true); night.awake(); stands(PLACES.meadow, 0); X.audio?.hush?.(true, 'rose');
+      try { for (const [k, o] of l) { if (gone || !scene) break; film = o; if (k !== 'film2') P.forest?.setAwake(0); await new Promise(done => { try { o.play(done, { first: which === 'all' && !guest && state().n < 2, guest }); } catch (e) { console.warn('sky: rose ' + k, e?.message); done('end'); } }); film = null; } if (which === 'all') crew?.saw('rose'); } finally { if (painted?.video && !painted.page) there = PLACES.first; /* its last picture: over the pond, the low sun at the left */ over(); }
     };
     for (let i = 0; i < 200 && !began && !gone; i++) { land(PLACES.you); /* before it: during a scene nobody can be put elsewhere */ await X.show(film_, LONG); if (!began) await nap(.2); } // you were just petting somebody: the films wait for that, they are not lost
     if (!gone) { land(there, there.yaw); K.note('awake', 'heart', 5200); }
@@ -116,7 +116,7 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
     update(dt) {
       if (gone) return; T += dt; near = null; const s = state(), quiet = !scene && busy(); talk.update(dt); body(); day(s, dt);
       if (!scene && !due) beside();
-      if (!scene) { if (stepOf() === 'day') { looked = sat = false; night.hide(); /* she is with the others on the lawn: day.js */ for (const q of ['dream', 'boss', 'figure']) part(q, false); } else if (isDone(store.state.tales, 'thorn')) TODO[s.s]?.(s); if (!(wait.house > T)) rooms(); }
+      if (!scene) { if (!due && !quiet && parts.crew?.unseen('rose') && stepOf() === 'day') offers('film', PLACES.kneel, 6, 'play', parts.crew.film, 'name', () => show('all', true)); if (stepOf() === 'day') { looked = sat = false; night.hide(); /* she is with the others on the lawn: day.js */ for (const q of ['dream', 'boss', 'figure']) part(q, false); } else if (isDone(store.state.tales, 'thorn')) TODO[s.s]?.(s); if (!(wait.house > T)) rooms(); }
       night.update(dt); B?.update(dt); wings(dt); for (const q in P) P[q]?.update?.(dt); for (const q in P) { const o = P[q]?.near; if (o && !(near && near.d <= o.d)) near = o; } if (doing || talk.asks || scene || quiet) near = null;
     },
     late(dt) { if (!gone) for (const q in P) P[q]?.late?.(dt); }, // after the camera has moved

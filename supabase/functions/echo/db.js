@@ -48,8 +48,8 @@ export function makeDb(sql) {
         was: me?.at ?? null, near: !near || near.fights && !wide ? null : rows.filter(r => r.id !== staff && r.data?.at !== undefined).map(r => ({ ref: r.id, name: names?.get(r.id) ?? '?', seen: r.at, p: r.data })),
         saveMate: async (id, p) => { if (!rows.some(r => r.id === id)) throw Error('not locked'); await q`update public.echo_players set rev = ${p.rev}, data = ${q.json(p)} where staff_id = ${id}`; },
         crew: async id => (await q`
-          select p.data->>'mark' as mark, s.name, (extract(epoch from p.updated_at) * 1000)::float8 as at, p.data->'crew'->>'land' as land, p.data->'tales' as tales from public.echo_players p join public.staff s on s.id = p.staff_id and s.active and not s.view_only
-           where p.staff_id <> ${staff} and p.data->'crew'->>'id' = ${id} order by s.name, p.staff_id`).map(r => ({ mark: r.mark, name: first(r.name), seen: r.at, land: r.land, tales: r.tales })),
+          select p.data->>'mark' as mark, s.name, (extract(epoch from p.updated_at) * 1000)::float8 as at, p.data->'crew'->>'land' as land, p.data->'crew'->'with' as walks, p.data->'tales' as tales from public.echo_players p join public.staff s on s.id = p.staff_id and s.active and not s.view_only
+           where p.staff_id <> ${staff} and p.data->'crew'->>'id' = ${id} order by s.name, p.staff_id`).map(r => ({ mark: r.mark, name: first(r.name), seen: r.at, land: r.land, with: r.walks ?? {}, tales: r.tales })),
         asks: async (mark, now) => (await q`
           select p.data->>'mark' as mark, s.name, a.w, p.data->'crew'->>'id' as id from public.echo_players p join public.staff s on s.id = p.staff_id and s.active and not s.view_only
             cross join lateral jsonb_array_elements(case when jsonb_typeof(p.data->'asks') = 'array' then p.data->'asks' else '[]'::jsonb end) as a(w)
