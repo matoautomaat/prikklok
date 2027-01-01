@@ -10,7 +10,7 @@
 import { PLACES as S } from './snow/places.js';
 import { PLACES as R } from './rose/places.js';
 import { TALE, TALES } from './rules/tales.js';
-import { along, routeOf } from './quest_way.js';
+import { along, lineBack, routeOf } from './quest_way.js';
 import { SLOPES } from '../places/bellwater_land.js';
 import { floorAt } from '../sim.js';
 
@@ -30,9 +30,12 @@ export const WHERE = {
   rose: { find: { land: 'haunt', x: TALE.thorn.steps[0].points[0][0], y: 0, z: TALE.thorn.steps[0].points[0][1] + 1.5 }, sleep: R.sleep, carry: IN, candles: IN, dream: IN, boss: IN, chair: R.kneel }, // where she really lies, or the chair stands: rose/run.js, spot()
 };
 export const shipOf = C => { const h = C.harbour, j = C.jetty, s = h?.ship || h || j; return s ? { x: s.x, y: h?.y ?? j?.y ?? 0, z: s.z } : null; };
-let kept = { C: null, key: '', L: [] }; // the route that was asked for last: it does not change while you walk
+let kept = { C: null, key: '', L: [] }, home = { C: null, L: [], aside: [], on: null }; // the route that was asked for last: it does not change while you walk
 const route = (C, key, name, o) => { if (kept.C !== C || kept.key !== key) kept = { C, key, L: routeOf(C, name, o) }; return kept.L; };
-export function spotOf(v, C, here, me = C.start) { // me: where you are, for the next piece of a route
+// out on the lava of the demon castle no road over the ground leads home: then the same stones back to its gate, never straight over the lava
+function back(C, to, me) { const D = C.demon; if (!D) return null; if (home.C !== C) { const main = new Set([...D.way.flatMap(q => q.s), ...D.wheel.arms]); /* the turning bridge belongs to the main way: two ways on one stone sent you round in circles */ home = { C, L: routeOf(C, 'lavaBack'), aside: D.side.map(s => ({ on: new Set(s.way.flatMap(q => q.s).filter(q => !main.has(q))), L: lineBack(s) })), on: null }; } if (me.ground) home.on = me.ground.demon ? me.ground : null; /* in the air, and on a hop of the lava: where you stood last. The turtle beside the lake is no stone of it */ if (!home.on || !(me.x < D.gate.x - 2.5) || to.x < D.gate.x - 2.5) return null; const s = home.aside.find(o => o.on.has(home.on)); return s && along(s.L, me) || along(home.L, me, 4.5, null); /* far out on a low rock: as everywhere, straight to the ship */ }
+export function spotOf(v, C, here, me = C.start) { const o = spot(v, C, here, me), b = o && back(C, o, me); if (b) o.way = b; return o; }
+function spot(v, C, here, me) { // me: where you are, for the next piece of a route
   const step = v?.steps?.[v.n], own = step && WHERE[v.id]?.[step.id], q = own?.stages?.[step.stage] || own; if (!q) return null; const more = { id: v.id, step: step.id, land: q.land };
   if (q.land !== here) { const s = shipOf(C); return s && { ...more, ...s, away: true, up: 7, way: C.harbour?.gate && { x: C.harbour.gate.x, y: s.y, z: C.harbour.gate.z } }; /* you go on board through the red gate */ } // over the sails, not between them
   const g = q.guard ? (C.guards || []).find(o => o.id === q.guard) : q.in?.(C), o = { ...more, x: g?.x ?? q.x, y: g?.y ?? q.y, z: g?.z ?? q.z, away: false, up: q.guard && g ? 5 : 2.6, way: q.way }; if (!Number.isFinite(o.x)) return null;
