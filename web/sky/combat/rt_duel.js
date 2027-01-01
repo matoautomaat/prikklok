@@ -10,7 +10,7 @@ import { Math } from './rt_exact.js';
 import { DT, clamp, cone, disc, dist, emit, lane, spot, trace, turn, yawTo } from './rt_space.js';
 import { heal, hurt, tickStatuses } from './rt_hits.js';
 import { stopSpell } from './rt_spells.js';
-import { ARENA, CAUGHT, GRACE, ID, KNEEL, MOVE, MOVES, ONCE, PARTS, PRESS, STUMBLE, TOSS, TURN, WATCH } from './rt_duel_table.js';
+import { ARENA, CAUGHT, GRACE, HELD, ID, isHeld, KNEEL, MOVE, MOVES, ONCE, PARTS, PRESS, STUMBLE, TOSS, TURN, WATCH } from './rt_duel_table.js';
 
 export const isDuel = e => e.boss === ID;
 const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -95,7 +95,7 @@ function change(F, e) {
 const openTo = D => D.state === 'rest' || D.state === 'caught';
 function answer(F, e) { // what of yours landed in this step
   const D = e.duel; D.shaken = Math.max(0, D.shaken - DT); let heavy = false, reply = false, down = false, from = F.player;
-  for (const v of F.events) { if (v.to !== e) continue; if (v.type === 'stagger') down = true; else if (v.type === 'hit' && v.tier !== 'tick') { if (v.answer) reply = true; else if (v.tier === 'heavy' || v.tier === 'third') heavy = true; e.stagger = Math.min(99, e.stagger + ((v.answer ? PRESS.answer : openTo(D) ? PRESS.open : PRESS.guard) + (PRESS.heavy[F.stats.family] || 0)) * (e.bared > 0 ? 0 : 1)); if (D.state === 'watch') D.wait -= WATCH.hit; } }
+  for (const v of F.events) { if (v.to !== e) continue; if (v.type === 'stagger') down = true; else if (v.type === 'hit' && v.tier !== 'tick') { if (v.answer) reply = true; else if (v.tier === 'heavy' || v.tier === 'third') heavy = true; e.stagger = Math.min(99, e.stagger + ((v.answer ? PRESS.answer : openTo(D) ? PRESS.open : PRESS.guard) + (isHeld(F) ? HELD.of[F.stats.family] ?? HELD.bar : PRESS.heavy[F.stats.family] || 0)) * (e.bared > 0 ? 0 : 1)); if (D.state === 'watch') D.wait -= WATCH.hit; } }
   e.stagger = Math.max(0, e.stagger - PRESS.keep * DT);
   if (D.state === 'kneel' || D.state === 'turn') return false;
   if (down) { drop(F, e); D.move = null; e.bared = KNEEL.down; e.stagger = 0; into(F, e, 'kneel'); return true; }

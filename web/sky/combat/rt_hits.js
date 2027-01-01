@@ -14,7 +14,7 @@ import { borderOf, overTook } from './rt_border.js';
 import { wrath, spared, lash, thrown, scorch, sore, passed, twice } from './rt_wrath.js'; // WRATH: the specials of the lava ox punish
 import { greatLeft, greatTook } from './rt_herd.js'; // PACKS
 import { gapOf } from './rt_gap.js';
-import { EVEN } from './rt_duel_table.js'; // DUEL
+import { EVEN, HELD, isHeld } from './rt_duel_table.js'; // DUEL
 import { lighter, juggled } from './rt_aloft.js'; // SKYHOLD
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
 import { also } from './rt_added.js'; // BAG
@@ -197,7 +197,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   const plate = secondary ? 1 : guarded(F, e, from, combo);
   scale *= plate;
   const gap = mine(F, e, skill); // GAP: no single blow takes more than half the life of a wild animal near your level: nobody falls at once, whatever you wear. Far below you it does
-  const exact = (e.duel && EVEN[st.family] || 1) /* DUEL */ * Math.min(Math.max(amount * scale * gap.k, secondary ? 0 : e.max * gap.least) * worthOf(h, skill) /* FULL */ + (h.copy ? 0 : e.crumb || 0), e.max * gap.most, greatLeft(F, e, skill, gapOf(F, e)) /* PACKS */), total = Math.max(1, Math.round(exact)); if (!h.copy) e.crumb = rest(exact - total); // BAG
+  const exact = (e.duel ? isHeld(F) && !skill && !secondary ? HELD.force : EVEN[st.family] || 1 : 1) /* DUEL */ * Math.min(Math.max(amount * scale * gap.k, secondary ? 0 : e.max * gap.least) * worthOf(h, skill) /* FULL */ + (h.copy ? 0 : e.crumb || 0), e.max * gap.most, greatLeft(F, e, skill, gapOf(F, e)) /* PACKS */), total = Math.max(1, Math.round(exact)); if (!h.copy) e.crumb = rest(exact - total); // BAG
   touched(F, e, total, secondary); /* GIANT */
   const blocked = flags.end ? 0 : Math.min(e.shield, total);
   if (blocked) {

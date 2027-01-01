@@ -1,3 +1,4 @@
+import { EVEN, HELD, isHeld } from '../../web/sky/combat/rt_duel_table.js';
 // Sivarre, the Tideglass Duellist: what the rules promise. The picture is looked at with tools/duel.cjs.
 import { turned } from '../../web/sky/combat/rt_keen.js';
 import test from 'node:test';
@@ -29,6 +30,10 @@ test('a great spell may take the blow out of its hands: it goes on, without an e
 });
 test('the button kept down while you circle or step back never counts as leaving', () => {
   let F; fight({ seed: 3, sec: 2, each: f => { F = f; } }); for (const input of [{ press: true }, { attack: true }, {}]) for (let i = 0; i < 600; i++) { const a = Math.atan2(F.player.x - F.primary.x, F.player.z - F.primary.z) + (i % 120 < 60 ? 0 : 1.5); assert.equal(turned(F, { ...input, x: Math.sin(a), z: Math.cos(a) }), false); } assert.ok(!(F.leaving > 0));
+});
+test('a blow with the button kept down is its own kind here: every weapon has its numbers, and none of them is without force', () => {
+  const kinds = Object.keys(EVEN); assert.equal(kinds.length, 11); for (const k of kinds) assert.ok(EVEN[k] > .8 && EVEN[k] < 1.2, k); for (const k in HELD.of) assert.ok(kinds.includes(k) && HELD.of[k] < 0, k); assert.ok(HELD.force > .8 && HELD.force <= 1);
+  assert.equal(isHeld({ hero: { action: { full: .8 } } }), true); assert.equal(isHeld({ hero: { action: { full: 0 } } }), false); assert.equal(isHeld({ hero: {} }), false); assert.equal(isHeld({ hero: { rage: {}, action: { full: 1 } } }), false);
 });
 test('it stays in its court', () => { fight({ seed: 5, sec: 120, each(F) { const e = F.primary; assert.ok(Math.hypot(e.x - e.home.x, e.z - e.home.z) < 14.5); } }); });
 test('the picture never reaches into the rules', () => {

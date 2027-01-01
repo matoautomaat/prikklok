@@ -10,7 +10,10 @@ export const ID = 'sivarre';
 export const PARTS = [.68, .34]; // the share of its life at which the second and the third act begin
 export const HEART = 5.1; // so many times the life of a plain boss of its level
 // What it feels of each kind of weapon (1: all of it), so that every weapon has about the same chance here and the fight lasts about two minutes. Set with simulated players
-export const EVEN = { hammer: .88, greatsword: .9, sword: .9, katana: .9, spear: .94, book: .96, bow: .96, wand: .95, dual: 1.11, gauntlets: 1.05, staff: 1.02 };
+export const EVEN = { hammer: .88, greatsword: .9, sword: .9, katana: .9, spear: .94, book: .96, bow: .96, wand: .95, dual: 1.08, gauntlets: 1.05, staff: 1.02 };
+// The button kept down instead of tapped: what it feels of such a blow (instead of EVEN), and what that puts on its bar on top: about the same chance as tapping
+export const HELD = { force: .9, bar: -12, of: { bow: -8, spear: -14, wand: -14, gauntlets: -18, dual: -21 } };
+export const isHeld = F => !F.hero.rage && F.hero.action?.full > 0;
 export const ARENA = { r: 12.5, out: 24 }; // metres from the middle of the court it goes at most; further away than `out` it waits for you
 export const WATCH = { near: 4.3, far: 5.4, walk: 2.15, in: 4.1, back: 2.3, grip: 7.5, turn: 3.3, spin: 15, wait: [.8, .62, .45], more: [.6, .5, .4], hit: .1 }; // how it circles you: distance, metres a second, how quickly it speeds up, how fast it turns, how long between two attacks (wait + chance of more), and how much sooner each blow of yours makes it answer
 export const GRACE = .22; // a dodge so short before the blade counts as perfect here (TIMING.protection in rt_hero.js is .16)
