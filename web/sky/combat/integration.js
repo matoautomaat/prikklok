@@ -412,7 +412,7 @@ export function createHunt(context) {
     if (!settled() || !seen.shown(o.B)) soon();
     const full = async () => { while ((!settled() || !seen.shown(o.B)) && !disposed && waitFor === mine && performance.now() - mine < 9000) await wait(80); };
     if (!store.offline) tickets.want(o.home.id, ids, store.now());
-    (store.offline ? Promise.resolve(null) : full().then(() => tickets.soon([o.wild.id], 1200))).then(got => {
+    (store.offline ? Promise.resolve(null) : full().then(() => tickets.soon([o.wild.id], 2500) /* as long as along(): an answer after 1.6 s is slow, not "no connection" */)).then(got => {
       if (disposed) return;
       if (waitFor !== mine) { if (!o.inCombat && !o.anger) o.held = false; return; } // another fight began meanwhile: this one is let go, or it stood still for ever and no blow counted
       waitFor = 0;
