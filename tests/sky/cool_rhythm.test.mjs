@@ -1,12 +1,13 @@
 // A cooler phone, part 1: with the battery saver the pictures go by the clock. Screens of 30 to 120 beats a second, pictures that cost 6 to 26 ms, beats that come up to 3 ms early or late.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createPace, frameMode, catchUp, FPS } from '../../web/sky/device.js';
 import { createMeter, forget } from '../../web/sky/echo/meter.js';
 import { speedOf } from '../../supabase/functions/echo/server.js';
 
-function screen({ hz, work = 8, jitter = 3, from = 0, seed = 7 }) {
-  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, kept = [], sharp = [], pace = createPace({ sharp: v => sharp.push(v), keep: k => kept.push(k), lower: () => false, from }), beat = 1000 / hz; let k = Math.ceil(1000 / beat), last = 1000, busy = 0;
+function screen({ hz, work = 8, jitter = 3, from = 0, seed = 7, phone = true }) {
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, kept = [], sharp = [], pace = createPace({ sharp: v => sharp.push(v), keep: k => kept.push(k), lower: () => false, from, phone }), beat = 1000 / hz; let k = Math.ceil(1000 / beat), last = 1000, busy = 0;
   const P = { pace, kept, sharp, log: [], now: 1000, next() { do k++; while (k * beat < busy); P.now = k * beat + (rnd() - .5) * jitter; if (!pace.turn(P.now)) return false; const dt = (P.now - last) / 1000; last = P.now; pace.frame(dt); P.log.push(dt); busy = P.now + work; return true; }, run(s) { const a = P.now, n = P.log.length; while (P.now - a < s * 1000) P.next(); return (P.log.length - n) / ((P.now - a) / 1000); } }; return P;
 }
 test('the saver: an even 30 on every screen; standing still 20, never less; a phone that gives 30 by itself stays at 30', () => {
@@ -34,4 +35,9 @@ test('under the world map the clock of the world keeps going, one second a secon
 test('the report: a picture is late against the rhythm that was asked for, and it tells how long you stood still and how many dots were drawn', () => {
   forget(); const m = createMeter({ about: () => ({ tier: 'medium', thrift: 1 }) }); for (const mode of [1, 2, 3, 4, 5]) for (let i = 0; i < FPS[mode] * 2; i++) { m.frame(1 / FPS[mode], 'play', mode); m.drew(1000, 1000); } let a = m.lap(); assert.equal(a.late, 0); assert.equal(a.idle, 8); assert.equal(a.thrift, 1); assert.equal(a.mps, 21);
   for (let i = 0; i < 60; i++) m.frame(.08, 'play', 4); a = m.lap(); assert.equal(a.late, 1); assert.equal(a.mps, 0); assert.deepEqual(JSON.parse(speedOf({ idle: 8, mps: 21, thrift: 1, name: 'Somebody' })), { idle: 8, mps: 21, thrift: 1 }); forget();
+});
+
+test('a computer that saves keeps its 0.88', () => {
+  for (const [phone, v] of [[true, .77], [false, .88]]) { const P = screen({ hz: 60, phone }); P.pace.calm(2); P.run(10); assert.equal(P.sharp.at(-1), v); }
+  assert.match(readFileSync(new URL('../../web/sky/main.js', import.meta.url), 'utf8'), /input\.touch && !!parts\.travel\?\.menuOpen, \(\) => !input\.touch \|\| company\(\)\)/, 'nor does it get the slower rhythms');
 });
