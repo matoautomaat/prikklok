@@ -14,6 +14,7 @@ import { twin } from '../people.js'; // who you are is not there a second time
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { breather, loadCrowd, ease, loll } from './crowd_pack.js';
 import { picture, once, sheet } from '../fetch.js';
+import { borne, hung, lifted } from './carry_body.js';
 import { things, HOLD, TINY } from './crowd_things.js';
 import { GRIP as PONG } from './ball/pong_body.js';
 
@@ -118,6 +119,7 @@ export async function createBodies(look, recipes) {
   }
   function write(P, b, r, x, sx = 1, sy = 1, sz = 1) { // the turn r about the resting place, then to x; then the person: size, turn, place
     const a = RS[b], s = P.size, c0 = P.co, s0 = P.si, o = (P.i * NB + b) * 16, k0 = r[0] * sx, k1 = r[1] * sx, k2 = r[2] * sx, k3 = r[3] * sy, k4 = r[4] * sy, k5 = r[5] * sy, k6 = r[6] * sz, k7 = r[7] * sz, k8 = r[8] * sz, tx = x[0] - (k0 * a[0] + k3 * a[1] + k6 * a[2]), ty = x[1] - (k1 * a[0] + k4 * a[1] + k7 * a[2]), tz = x[2] - (k2 * a[0] + k5 * a[1] + k8 * a[2]);
+    if (P.cradle) return borne(M, o, P.cradle, s, X[I.hips], k0, k1, k2, k3, k4, k5, k6, k7, k8, tx, ty, tz, 1 + P.room); // in somebody's arms (carry_body.js)
     M[o] = s * (c0 * k0 + s0 * k2); M[o + 1] = s * k1; M[o + 2] = s * (-s0 * k0 + c0 * k2); M[o + 4] = s * (c0 * k3 + s0 * k5); M[o + 5] = s * k4; M[o + 6] = s * (-s0 * k3 + c0 * k5); M[o + 8] = s * (c0 * k6 + s0 * k8); M[o + 9] = s * k7; M[o + 10] = s * (-s0 * k6 + c0 * k8);
     M[o + 12] = P.x + s * (c0 * tx + s0 * tz); M[o + 13] = P.y + s * ty; M[o + 14] = P.z + s * (-s0 * tx + c0 * tz); M[o + 15] = 1 + P.room;
   }
@@ -160,7 +162,7 @@ export async function createBodies(look, recipes) {
     for (const o of [G.R, G.L]) { const d = hypot(g[o] - k[o], g[o + 2] - k[o + 2]); P.rise[o === G.R ? 0 : 1] = P.arc * min(0.10, d * 0.42); } // from one place on the table to another: a little over it, not through it
     if (dt > 0.12) { const e = min(1, dt * 5); for (let i = 0; i < NG; i++) { f1[i] = k[i] += (g[i] - k[i]) * e; v1[i] = v[i] = 0; } } // nobody sees it: straight to where it goes
     else for (let j = 0, top = 0.62 / h; j < n; j++) for (let i = 0; i < NG; i++) { const arm = i >= G.R && i < G.eyes, q = arm ? P.quick : i < G.R ? P.calm : 1, a = min(top, F1[i] * q), b = min(top, F2[i] * q); let to = g[i]; if (i === G.R + 1) to += P.rise[0]; else if (i === G.L + 1) to += P.rise[1]; v1[i] += ((to - f1[i]) * a * a - 2 * a * v1[i]) * h; f1[i] += v1[i] * h; v[i] += ((f1[i] - k[i]) * b * b - 2 * D2[i] * b * v[i]) * h; k[i] += v[i] * h; }
-    P.co = cos(P.yaw); P.si = sin(P.yaw); if (P.air > 0 || dt <= 0) plant(P); else feet(P, dt);
+    P.co = cos(P.yaw); P.si = sin(P.yaw); if (P.air > 0 || dt <= 0 || P.cradle) plant(P); else feet(P, dt);
     const sit = clamp(k[G.sit], 0, 1), st = 1 - sit, s = P.size, w = P.pace, t = P.age, ph = P.ph * TAU, i7 = P.i * 1.7, C = cos(ph - 0.30), C2 = cos(2 * ph - 1.8), S2 = sin(2 * ph - 1.8), br = sin(P.breath), idle = (1 - w) * st;
     // standing still nobody stands on two legs alike: the weight goes from one to the other now and then
     P.lag += ((P.weight || 0) - P.lag) * min(1, dt * 1.8); const wt = P.lag * idle;
@@ -173,9 +175,11 @@ export async function createBodies(look, recipes) {
     // the head: seen from the feet, it stays level while the body moves under it
     const cp = k[G.hf] + lean, look1 = clamp(k[G.yaw], -1.35, 1.35), hx = X[I.head]; turn(R[I.head], look1 + 0.02 * C * w, clamp(k[G.down], cp - 0.75, cp + 0.62) + 0.012 * S2 * w - 0.006 * br, k[G.over] + 0.03 * look1 * P.tilt); child(I.head, I.chest); { const r = R[I.head], z = 0.016 * clamp(k[G.down] - cp, -0.8, 0.8) + 0.02 * clamp(cp, 0, 0.5); hx[0] += r[6] * z; hx[1] += r[7] * z; hx[2] += r[8] * z; } // the neck gives way a little
     { const r = R[I.head], m = P.mouth, a = P.lips, b = RS[I.head], x = 0, y = a[1] - b[1], z = a[2] - b[2]; for (let i = 0; i < 3; i++) m[i] = hx[i] + r[i] * x + r[3 + i] * y + r[6 + i] * z; } // where the mouth is now: the food goes there
+    if (P.cradle) P.cradle.head(R[I.head], R[I.chest], dt);
     // legs
     for (let a = 0; a < 2; a++) {
       const l = P.leg[a], m = l.m, J = child(l.T, I.hips), f = P.ft[a]; let x, y, z, ya, up = 0;
+      if (P.cradle) { const q = hung(P.cradle, a, l, J); reach(l.T, l.S, X[l.F], l.up, l.low, l.l1, l.l2, q[0], q[1], q[2], q[3], q[4], q[5]); mul(R[l.F], R[l.S], turn(T2, m * 0.08, 0.5, 0)); if (l.B !== undefined) { child(l.B, l.F); R[l.B].set(R[l.F]); } continue; }
       if (P.air > 0) { x = m * 0.10; y = J[1] - (l.l1 + l.l2) * (0.985 - 0.30 * P.tuck); z = 0.10 * P.tuck - 0.02; ya = m * 0.2; up = 0.5; }
       else if (P.dangle && sit > 0.5) { const q = P.legs[a], c0 = 0.16 + q; x = J[0] + m * 0.012; y = J[1] - 0.045 - l.l2 * cos(c0); z = J[2] + l.l1 * 0.985 + l.l2 * sin(c0); ya = m * 0.12; up = 0.25 - q * 0.5; }
       else {
@@ -251,8 +255,8 @@ export async function createBodies(look, recipes) {
     for (const P of all) {
       const d = hypot(P.x - eye.x, P.y + 1 - eye.y, P.z - eye.z), was = P.seen; P.d = d; P.seen = P.on && d > 0.5 && !P.hidden && P.r.id !== twin.away && seen(P.x, P.y + 0.85, P.z, 1.15); P.breath += dt * (1.35 + (P.i % 5) * 0.09); P.age += dt; P.blink -= dt;
       if (abs(P.v[G.yaw]) > 2.6 && P.blink > 0.4 && P.blink < 3.4) P.blink = 0.14; P.g[G.eyes] = P.blink < 0.13 ? 0.05 : P.wide_ || 1; if (P.blink < 0) P.blink = 1.8 + ((P.i * 7 + floor(P.breath * 13)) % 17) * 0.22; // you blink when you turn your head
-      if (!P.on) continue; P.late += dt; const every = !P.seen ? 0.25 : d > 24 ? 0.1 : d > 14 ? 0.05 : 0; if (P.late >= every || P.fresh || P.seen && !was) { P.fresh = false; /* new in his hands: it is there at once, also far off, not for a moment where it was last */ pose(P, min(P.late, 0.3)); P.late = 0; } // who is not seen moves on slowly, so the shadow and the first picture are right
-      if (P.seen && d < 20 && !P.air && !(P.veil < 0.5)) { const put = (x, z, a, b, ya, k) => { SM.makeRotationY(ya); const e = SM.elements; e[0] *= a; e[2] *= a; e[8] *= b; e[10] *= b; SM.setPosition(x, P.y + 0.008, z); spots.o.setMatrixAt(ns, SM); D[ns++] = k; }, s = P.size; if (P.g[G.sit] < 0.5) put(P.x, P.z, 0.62 * s, 0.56 * s, P.yaw, 0.42); if (!P.dangle || P.g[G.sit] < 0.5) for (const f of P.ft) put(f.x + sin(f.yaw) * 0.03 * s, f.z + cos(f.yaw) * 0.03 * s, 0.19 * s, 0.34 * s, f.yaw, 0.62 * (1 - min(1, f.h * 9))); }
+      if (!P.on) continue; P.late += dt; const every = !P.seen ? 0.25 : d > 24 ? 0.1 : d > 14 ? 0.05 : 0; if (!P.cradle && (P.late >= every || P.fresh || P.seen && !was)) { P.fresh = false; /* new in his hands: it is there at once, also far off, not for a moment where it was last */ pose(P, min(P.late, 0.3)); P.late = 0; } // who is not seen moves on slowly, so the shadow and the first picture are right
+      if (P.seen && d < 20 && !P.cradle && !P.air && !(P.veil < 0.5)) { const put = (x, z, a, b, ya, k) => { SM.makeRotationY(ya); const e = SM.elements; e[0] *= a; e[2] *= a; e[8] *= b; e[10] *= b; SM.setPosition(x, P.y + 0.008, z); spots.o.setMatrixAt(ns, SM); D[ns++] = k; }, s = P.size; if (P.g[G.sit] < 0.5) put(P.x, P.z, 0.62 * s, 0.56 * s, P.yaw, 0.42); if (!P.dangle || P.g[G.sit] < 0.5) for (const f of P.ft) put(f.x + sin(f.yaw) * 0.03 * s, f.z + cos(f.yaw) * 0.03 * s, 0.19 * s, 0.34 * s, f.yaw, 0.62 * (1 - min(1, f.h * 9))); }
     }
     spots.o.count = ns; spots.o.visible = ns > 0; if (ns) { spots.o.instanceMatrix.needsUpdate = true; spots.d.needsUpdate = true; }
     order.sort((a, b) => a.d - b.d); let n = 0, m = 0, k = '', T = 0; for (const P of all) if (P.seen) T += P.light[1] / 3; full = look.tier === 'low' && T > (full > 1 ? 9000 : 11000) ? 1.7 : 1; for (const P of order) { P.dark = cast && P.on && !P.hidden && P.r.id !== twin.away && P.d < 13 + (P.dark ? 1 : 0) && m < DARK ? (m++, true) : false; const more = (P.full[1] - P.light[1]) / 3; P.close = P.seen && P.d < NEAR + (P.close ? 0.8 : 0) && n < MOST && (n < 2 || T + more < CAP * 0.88) ? (n++, T += more, true) : false; } for (const P of order) if (P.close) k += P.i + ','; for (const P of all) { if (P.seen && !P.close) further(P); k += (!P.seen ? '.' : P.close ? 'n' : P.d < 9 ? 'f' : 'F') + (P.dark ? 's' : '') + (P.close ? '' : P.coarse || 0); } if (k !== key || dirty) { key = k; dirty = false; choose(); }
@@ -277,5 +281,5 @@ export async function createBodies(look, recipes) {
   // a point of something somebody has (its own metres), where it is now in the site: the spout of the pot, the middle of the pan
   const spout = (P, name, x, y, z) => { const e = P.things[name]; if (!e?.at) return null; const o = (P.i * NB + e.slot) * 16; return [0, 1, 2].map(i => M[o + 12 + i] + M[o + i] * x + M[o + 4 + i] * y + M[o + 8 + i] * z); };
   const DAY = new THREE.Color(0.92, 0.89, 0.88), EVE = new THREE.Color(1.06, 0.80, 0.58), light = night => room.value.copy(DAY).lerp(EVE, night);
-  const B = { group, all, mesh, light, update, now, lose, dispose, eyes, spout, skin, tris: 0, shade: 0, points: nv, plant }; return B;
+  const B = { group, all, mesh, light, update: (dt, ...r) => lifted(B, dt, () => update(dt, ...r)), pose, G, now, lose, dispose, eyes, spout, skin, tris: 0, shade: 0, points: nv, plant }; return B;
 }

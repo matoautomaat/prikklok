@@ -18,7 +18,7 @@
 //   gl_FragColor.rgb = skFog(gl_FragColor.rgb, worldPosition); + glsl.end  - then the fog and the colours fit.
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { bytes, picture as fetchPicture, once, sheet, squeeze } from './fetch.js';
-import { createStars, moonSun, RIVER } from './stars.js';
+import { accent, BORROWED, createStars, DAYS as PALETTES, lightHour, lit as give, moonSun, OWNSKY, paletteOf, RIVER, TURN } from './stars.js';
 
 const { Color, Vector2, Vector3, Vector4 } = THREE, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 let added = 0; { const O = THREE.Object3D.prototype, add = O.add; O.add = function (...l) { added++; return add.apply(this, l); }; } // counts whatever is put anywhere in a world: meet() below
@@ -99,52 +99,19 @@ Object.assign(AREA, {
 // ... of the hours of a day, 0..1 (rules/clock.js): morning till 0.29, noon till 0.54, dusk till 0.75, then night. In the morning the light is long and
 // fresh, at noon it stands high. At dusk the colours go: first gold, then red, then the blue hour with the first star, and then it is really dark ...
 const NIGHT = { sun: '#93AAEA', pow: 0.36, shade: '#1D2857', deep: 0.66, up: '#28386F', down: '#151E2E', rim: '#9AB2F2', top: '#02040C', mid: '#071028', low: '#1A2A54', fog: '#0D1734', glow: '#3E538A', near: 26, far: 470, cl: '#3A4972', cm: '#1A2546', cs: '#0A1026', ce: '#7C92C8', sl: '#3D5180', ss: '#101B3A', rays: 0.25, stars: 1, moon: 1, lamp: 1.25, disc: 0, dark: 1 };
-// ---- the colours of a day. The owner, wish 19: "more variety, like morning, dawn, sunrise, sunset, dusk, all beautiful colours".
-// Only numbers: lightOf mixes them into the sky, clouds, fog, sun, water and grass, all at once and always softly. Nothing here costs a drawing.
-//   TURNS(clear, high, NIGHT) -> [[hour of the light, the light], ...]   clear, high: the bright day as it was; NIGHT: the dark night as it was
-//   CURVE  [hour of the clock, hour of the light]: how long each moment lasts. A day is 24 minutes. In the clock:
-//     dawn .94-.99 · sunrise .99-.06 · morning -.25 · midday -.50 · golden hour .55-.60 · sunset .62-.67 · dusk .68-.76 · starry night .775-.92
-//   turn: 0..1 how much the sky itself is the show. Then an area keeps less of its own light (EASE) and its ACCENT comes in
-export const CURVE = [[0, 0.01], [0.03, 0.035], [0.09, 0.10], [0.27, 0.27], [0.41, 0.41], [0.50, 0.50], [0.572, 0.605], [0.64, 0.668], [0.695, 0.712], [0.735, 0.755], [0.775, 0.81], [0.92, 0.925], [0.96, 0.974], [0.987, 1], [1, 1.01]];
-const TURNS = (clear, high, NIGHT) => [
-  // the sun comes up: rose at the edge, lilac above it
-  [0.00, { sun: '#FFBFA6', pow: 0.98, shade: '#7C7FD0', deep: 0.70, up: '#9C9CEA', down: '#B98C92', rim: '#FFD6C0', top: '#3A5CBC', mid: '#B592D6', low: '#FFB49C', fog: '#CFA9CC', glow: '#FFB294', near: 27, far: 500, cl: '#FFC6BC', cm: '#D69CC6', cs: '#6C66B4', ce: '#FFDDB4', sl: '#F8C4C4', ss: '#9A86C6', rays: 1.15, stars: 0, lamp: 0.6, disc: 0.5, dark: 0.10, turn: 0.9 }],
-  // sunrise: gold, long and soft
-  [0.035, { sun: '#FFD08A', pow: 1.16, shade: '#8C86D6', deep: 0.70, up: '#AFB0F0', down: '#CDB27C', rim: '#FFE9B8', top: '#2E7ED6', mid: '#9CC4F0', low: '#FFCC98', fog: '#DCD2DA', glow: '#FFD07C', near: 36, far: 590, cl: '#FFDEC2', cm: '#EEC6D6', cs: '#8E90D4', ce: '#FFEBA8', sl: '#FFE2B8', ss: '#C8AED2', rays: 1.3, turn: 0.7 }],
-  // a bright morning: fresh, a little warm at the edge
-  [0.09, { sun: '#FFE4B6', pow: 1.18, shade: '#8895DE', deep: 0.70, up: '#A6C2FC', down: '#BECA88', rim: '#FFF2D2', top: '#2878D4', mid: '#74BAF0', low: '#FFEBCA', fog: '#D6E2EC', glow: '#FFE2AE', near: 43, far: 650, cl: '#FFF8E8', cm: '#DADFF4', cs: '#92A3DC', ce: '#FFE8BE', sl: '#FFF6E6', ss: '#B0C0E8', rays: 1.0, turn: 0.2 }],
+const HOURS = [
+  [0.00, { sun: '#FFC9A2', pow: 0.98, shade: '#7F82CC', deep: 0.70, up: '#98A0E6', down: '#B8938A', rim: '#FFDCB8', top: '#355CB4', mid: '#A698D2', low: '#FFC79C', fog: '#C9B2CC', glow: '#FFC592', near: 32, far: 540, cl: '#FFD8BC', cm: '#CFA8C6', cs: '#6C6CB0', ce: '#FFE2B4', sl: '#F6D0C0', ss: '#9A90C4', rays: 1.0, stars: 0, lamp: 0.6, dark: 0.10 }],
+  [0.05, { sun: '#FFDDA8', pow: 1.17, shade: '#8890DC', deep: 0.70, up: '#A6BEFA', down: '#C4BC88', rim: '#FFEFCB', top: '#2F79D2', mid: '#7FBDEE', low: '#FFE4BE', fog: '#D8E0EA', glow: '#FFDDA2', near: 42, far: 640, cl: '#FFF6E2', cm: '#DCDDF2', cs: '#95A2DA', ce: '#FFE4B4', sl: '#FFF2DE', ss: '#B4C0E6', rays: 1.15 }],
   [0.15, { sun: '#FFECC8', pow: 1.19, shade: '#8A9BE2', deep: 0.70, up: '#A8CAFF', down: '#B7CB8E', rim: '#FFF5DC', top: '#2275D6', mid: '#69B6F0', low: '#EFEBDA', fog: '#CBE2F4', glow: '#FFE9C0', near: 46, far: 680, cl: '#FFFCF2', cm: '#D3E3F8', cs: '#8FA6DE', ce: '#FFEDCA', sl: '#FFFAF2', ss: '#A9C0EA', rays: 0.85 }],
-  [0.28, clear], [0.41, high], [0.53, clear],
-  // the golden hour: honey over everything, the blue goes soft
-  [0.605, { sun: '#FFCF7E', pow: 1.22, shade: '#A488D2', deep: 0.70, up: '#C4A6E6', down: '#DEAE62', rim: '#FFE396', top: '#6676C2', mid: '#CDB2CC', low: '#FFD07A', fog: '#EEC298', glow: '#FFD884', near: 36, far: 600, cl: '#FFDC7C', cm: '#F6B888', cs: '#A484BC', ce: '#FFF2B8', sl: '#FFDC9C', ss: '#C89CBC', rays: 1.2, lamp: 0.5, turn: 0.4 }],
-  // sunset: orange below, violet above, the clouds on fire
-  [0.665, { sun: '#FFB47C', pow: 1.08, shade: '#7C68CC', deep: 0.66, up: '#9078E0', down: '#C87E62', rim: '#FFB070', top: '#33307E', mid: '#A85CA2', low: '#FF8A40', fog: '#B0749E', glow: '#FF9648', near: 30, far: 540, cl: '#FF9A58', cm: '#D46E8C', cs: '#5A44A0', ce: '#FFD488', sl: '#FA9458', ss: '#7C58A8', rays: 0.85, lamp: 0.85, dark: 0.12, turn: 1 }],
-  [0.712, { sun: '#B492CC', pow: 0.6, shade: '#40509E', deep: 0.66, up: '#5064B8', down: '#443E62', rim: '#FFA48E', top: '#101E62', mid: '#383F98', low: '#DE6E62', fog: '#484C90', glow: '#F48668', near: 30, far: 510, cl: '#B8789E', cm: '#54509E', cs: '#222C6E', ce: '#FFB896', sl: '#846CA4', ss: '#34408A', rays: 0.5, stars: 0.16, moon: 0.12, lamp: 1.0, disc: 0.4, dark: 0.42, turn: 0.45 }],
-  // dusk: the blue hour, first lights and first stars
-  [0.755, { sun: '#8298EA', pow: 0.44, shade: '#283C8A', deep: 0.66, up: '#34509E', down: '#1F2C48', rim: '#A4BEFA', top: '#071238', mid: '#16306E', low: '#4460AC', fog: '#1C306A', glow: '#6A6CB0', near: 28, far: 485, cl: '#566CA8', cm: '#2A3E78', cs: '#111E4A', ce: '#98AAE2', sl: '#4E68A8', ss: '#1A2E60', rays: 0.3, stars: 0.62, moon: 0.66, lamp: 1.2, disc: 0, dark: 0.78, turn: 0.1 }],
+  [0.28, MOODS[1]], [0.41, MOODS[2]], [0.53, MOODS[1]], [0.605, { ...MOODS[5], stars: 0, lamp: 0.5 }],
+  [0.665, { ...MOODS[3], pow: 0.92, top: '#262F70', mid: '#7560A6', stars: 0, lamp: 0.85, dark: 0.12 }],
+  [0.712, { sun: '#D68C86', pow: 0.56, shade: '#474A92', deep: 0.66, up: '#4E569C', down: '#4E3A52', rim: '#FFA88C', top: '#10184A', mid: '#3C3C7C', low: '#D97E66', fog: '#52487C', glow: '#F4936A', near: 30, far: 500, cl: '#C98284', cm: '#5E4E88', cs: '#262B60', ce: '#FFC096', sl: '#98708E', ss: '#383B74', rays: 0.45, stars: 0.16, moon: 0.12, lamp: 1.0, disc: 0.4, dark: 0.42 }],
+  [0.755, { sun: '#8292DC', pow: 0.42, shade: '#28367A', deep: 0.66, up: '#35468C', down: '#1F273E', rim: '#A4B6F0', top: '#060C28', mid: '#142352', low: '#46508A', fog: '#1C2856', glow: '#645E94', near: 28, far: 480, cl: '#525E90', cm: '#2A3564', cs: '#11193C', ce: '#949ED0', sl: '#4E5F94', ss: '#1A2650', rays: 0.3, stars: 0.62, moon: 0.66, lamp: 1.2, disc: 0, dark: 0.78 }],
   [0.81, NIGHT], [0.925, NIGHT],
-  // dawn: blue above, rose at the edge, the mist lies low
-  [0.974, { sun: '#C0A6DE', pow: 0.60, shade: '#4650A0', deep: 0.68, up: '#6478CC', down: '#54486A', rim: '#E6C4EE', top: '#16266A', mid: '#5668BC', low: '#EC98AE', fog: '#7478B4', glow: '#F4A2AA', near: 20, far: 440, cl: '#D096B6', cm: '#6C72BC', cs: '#28387E', ce: '#FFC4C4', sl: '#B488BE', ss: '#4C5494', rays: 0.6, stars: 0.18, moon: 0.34, lamp: 0.95, disc: 0, dark: 0.38, turn: 0.9 }],
+  [0.968, { sun: '#A8A2DC', pow: 0.52, shade: '#3E4A8C', deep: 0.68, up: '#5866AC', down: '#443E58', rim: '#D0C0F0', top: '#0E1A4C', mid: '#434C90', low: '#CC98A6', fog: '#565A90', glow: '#E2A8A2', near: 30, far: 500, cl: '#A890AE', cm: '#5C5C98', cs: '#232C62', ce: '#EAC4C0', sl: '#8C82B0', ss: '#39447C', rays: 0.4, stars: 0.22, moon: 0.4, lamp: 1.0, disc: 0, dark: 0.46 }],
   [1.00, null]];
-
-// The colour a land brings to its dawn and evening: [clouds, edge of the sky]. Only its hue is used, never its brightness, so you see as much as before
-export const ACCENT = {
-  high: ['#FF86B0', '#FF9C9C'], // the castle: warm pink clouds
-  haunted: ['#8A5CE0', '#A25CD8'], // the haunted garden: violet
-  evening: ['#FF8A5C', '#FF6FA0'], // the fair: peach and raspberry
-  storm: ['#FF6A3C', '#FF7A30'], basalt: ['#FF7448', '#FF6A4C'], // the mountain: ember under the clouds
-  daybreak: ['#FF8C78', '#FF9A6C'], salt: ['#FF8A70', '#FF8C7C'], dune: ['#FF9462', '#FFA05C'], pine: ['#F08E8C', '#FF9A84'], snow: ['#FF9CB4', '#FFA6A0'], rime: ['#F490B8', '#FF9CA4'], heath: ['#F47CA8', '#FF8A84'], // the Ebbstone Coast: coral
-  morning: ['#FFAC74', '#FFB07C'], clear: ['#FFA070', '#FFA064'], mist: ['#8CC8D0', '#F4C08C'], golden: ['#FF8A48', '#FFA040'], windy: ['#A0A0F0', '#FFA894'], dusk: ['#B07CE8', '#D08CE0'],
-};
-// a land that borrows the light of another keeps its own accent: [land, area] -> whose. The foot of the mountain has the light of the haunted garden, but embers in its clouds
-const BORROWED = { peak: { haunted: 'storm' } };
-// how much of its own light an area gives up when the sky turns. What is not here: 0.45. The cave, the castle of the Demon and the garden that is awake have their own hour
-export const EASE = { cave: 0, demon: 0, awake: 0, late: 0, moon: 0.15, haunted: 0.28, hollow: 0.3, dusk: 0.35, storm: 0.38 };
-export const WASH = { cl: [0, 0.6], ce: [0, 0.3], cm: [0, 0.45], sl: [0, 0.5], rim: [0, 0.25], low: [1, 0.5], mid: [0, 0.3], glow: [1, 0.35], fog: [0, 0.28] }; // which colour takes how much of it
-const HOURS = TURNS(MOODS[1], MOODS[2], NIGHT);
 HOURS[HOURS.length - 1][1] = HOURS[0][1];
-// The light does not follow the clock evenly: every moment of the day gets its time (CURVE).
-export const plainHour = h => { h -= Math.floor(h); let i = 1; while (h > CURVE[i][0]) i++; const [a, x] = CURVE[i - 1], [b, y] = CURVE[i], v = x + (y - x) * (h - a) / (b - a); return v - Math.floor(v); };
+// The hours go over the clock by stars.js, at the end (the owner, 29-12: dawn, sunrise, sunset and dusk in beautiful colours, and not every day the same): there are the colours of six different days too.
 // ... and of the weather: it lays itself over both. A breeze is only wind.
 const WEATHER = {
   rain: { sun: '#E6EEF2', pow: 0.86, shade: '#8296C6', deep: 0.70, up: '#9DB8DA', down: '#86A896', rim: '#E8F4FA', top: '#5F86AE', mid: '#93B2C8', low: '#C8D8DC', fog: '#AEC4D0', glow: '#E2ECEA', near: 18, far: 330, cl: '#EAF0F2', cm: '#AFC0CE', cs: '#6F82A4', ce: '#F4F8F4', sl: '#DDE6EA', ss: '#8FA4BE', rays: 0.2, disc: 0, wind: 0.8 },
@@ -157,22 +124,23 @@ const OWN = { daybreak: [0.80, 0.5], hollow: [0.85, 0.6], morning: [0.55, 0.15],
 // what is in the air of an area: fireflies, petals, seeds, steam, dust of crystal, ink. [by day, at night]
 const AIR = ['fire', 'petal', 'seed', 'steam', 'dust', 'ink'];
 const INAIR = { hollow: [[0, 0.1, 0.1, 0.5, 0.1, 0], [0.2, 0.1, 0, 0.5, 0.1, 0]], daybreak: [[0, 0.7, 0.3, 0, 0, 0], [0.5, 0.2, 0.1, 0, 0, 0]], morning: [[0, 0.7, 0.3, 0, 0, 0], [0.5, 0.2, 0.1, 0, 0, 0]], clear: [[0, 0.5, 0.9, 0, 0, 0], [0.8, 0.1, 0.4, 0, 0, 0]], dusk: [[1, 0.1, 0.25, 0, 0.1, 0], [1, 0.1, 0.2, 0, 0.1, 0]], mist: [[0, 0.3, 0.3, 0.45, 0.15, 0], [0.5, 0.1, 0.1, 0.5, 0.2, 0]], golden: [[0, 0.9, 0.3, 0.35, 0, 0], [0.4, 0.5, 0, 0.3, 0, 0]], windy: [[0, 0.25, 0.35, 0, 0.8, 0], [0, 0.1, 0.1, 0, 1, 0]], moon: [[0.15, 0, 0.1, 0.25, 0.4, 0.9], [0.2, 0, 0.1, 0.25, 0.45, 1]], high: [[0, 0.4, 0.5, 0, 0.3, 0], [0.3, 0.1, 0.2, 0, 0.4, 0]], haunted: [[0.35, 0, 0.1, 0.5, 0.1, 0.35], [0.35, 0, 0.1, 0.5, 0.1, 0.35]], awake: [[0, 0.8, 0.9, 0, 0, 0], [0, 0.8, 0.9, 0, 0, 0]], late: [[0, 0.9, 0.5, 0.2, 0, 0], [0, 0.9, 0.5, 0.2, 0, 0]], evening: [[0.7, 0.3, 0.1, 0, 0.1, 0], [0.8, 0.2, 0.1, 0, 0.1, 0]], storm: [[0, 0, 0, 0.35, 0.8, 0], [0, 0, 0, 0.35, 0.8, 0.1]], cave: [[0.5, 0, 0, 0.12, 0, 0], [0.5, 0, 0, 0.12, 0, 0]], demon: [[0.5, 0, 0, 0.2, 0.2, 0.1], [0.5, 0, 0, 0.2, 0.2, 0.1]], salt: [[0, 0.1, 1, 0, 0, 0], [0.8, 0, 0.4, 0, 0, 0]], dune: [[0, 0, 0.3, 0, 0.35, 0], [0.1, 0, 0.1, 0, 0.2, 0]], pine: [[0.2, 0, 0.7, 0.1, 0, 0], [1, 0, 0.3, 0.1, 0, 0]], snow: [[0, 0, 0, 0, 0.6, 0], [0, 0, 0, 0, 0.9, 0]], rime: [[0, 0, 0, 0.2, 1, 0], [0, 0, 0, 0.2, 1, 0]], basalt: [[0, 0, 0, 0.35, 0.1, 0], [0.1, 0, 0, 0.4, 0.1, 0]], heath: [[0, 0.8, 0.8, 0, 0, 0], [0.7, 0.2, 0.3, 0, 0, 0]] };
-const PLUS = { stars: 0, expo: 1, moon: 0, disc: 1, wind: 1, dark: 0, dim: 1, turn: 0 }; // what a light does not say. dim: how much of the night comes to an area that has its own light
+const PLUS = { stars: 0, expo: 1, moon: 0, disc: 1, wind: 1, dark: 0, dim: 1 }; // what a light does not say. dim: how much of the night comes to an area that has its own light
 const HUES = ['sun', 'shade', 'up', 'down', 'rim', 'top', 'mid', 'low', 'fog', 'glow', 'cl', 'cm', 'cs', 'ce', 'sl', 'ss'];
 for (const m of new Set([...MOODS, ...Object.values(AREA), ...HOURS.map(h => h[1]), ...Object.values(WEATHER)])) { for (const k of HUES) m[k] = new Color(m[k]); for (const k in PLUS) m[k] ??= PLUS[k]; m.az ??= 0; m.el ??= 30; m.li ??= 36; m.lamp ??= 0.26 + 0.9 * (m.stars || 0); }
+const DAYS = PALETTES.map(row => HOURS.map(([h, m]) => { const c = row[h % 1]; if (!c) return [h, m]; const o = { ...m }; for (const q in c) o[q] = new Color(c[q]); return [h, o]; }));
 // What the night does with a light of the day: every colour goes down as much as that of a clear day does. So a golden isle has a golden night, a dark one
 const DIM = Object.fromEntries(HUES.map(q => { const a = NIGHT[q], b = AREA.clear[q]; return [q, new Color(a.r / b.r, a.g / b.g, a.b / b.b)]; })), DIMPOW = NIGHT.pow / AREA.clear.pow;
 function nightly(m, k) { if (k <= 0) return m; for (const q of HUES) { const d = DIM[q]; m[q].r *= mix(1, d.r, k); m[q].g *= mix(1, d.g, k); m[q].b *= mix(1, d.b, k); } m.pow *= mix(1, DIMPOW, k); return m; }
 const blend = (o, a, b, k) => { for (const q in o) if (o[q].isColor) o[q].copy(a[q]).lerp(b[q], k); else o[q] = mix(a[q], b[q], k); };
 export const lightLike = () => { const m = {}; for (const q in MOODS[0]) m[q] = MOODS[0][q].isColor ? MOODS[0][q].clone() : MOODS[0][q]; return m; }; // an empty light, to be filled in
-const HUE_OF = Object.fromEntries(Object.entries(ACCENT).map(([k, l]) => [k, l.map(c => new Color(c))])), TINT = { ...HUE_OF }, bright = c => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
+let borrow = {}; // whose accent an area has in this land (stars.js)
 const own_ = {}, tmp = {}; Object.assign(own_, lightLike()); Object.assign(tmp, lightLike());
 // The light of one moment, worked out without drawing anything: out = what you see, day = that of the hour alone. share: { area: 0..1 } together 1; wet: { rain, mist, storm, breeze } 0..1
-export function lightOf(out, day, hour, share, wet = {}, over = null, overK = 0) {
-  let i = 0; while (i < HOURS.length - 2 && hour >= HOURS[i + 1][0]) i++; const [h0, a] = HOURS[i], [h1, b] = HOURS[i + 1]; let f = clamp((hour - h0) / (h1 - h0)); f = f * f * (3 - 2 * f); blend(day, a, b, f); blend(out, day, day, 1);
-  let own = 0, n = 0; for (const k in share) if (share[k] > 0) { n += share[k]; blend(own_, n === share[k] ? AREA[k] : own_, AREA[k], share[k] / n); own += share[k] * mix(OWN[k][0], OWN[k][1], day.dark) * (1 - (EASE[k] ?? 0.45) * day.turn); }
+export function lightOf(out, day, hour, share, wet = {}, over = null, overK = 0, row = 0) {
+  const H = DAYS[row], free = 1 - give(hour); let i = 0; while (i < H.length - 2 && hour >= H[i + 1][0]) i++; const [h0, a] = H[i], [h1, b] = H[i + 1]; let f = clamp((hour - h0) / (h1 - h0)); f = f * f * (3 - 2 * f); blend(day, a, b, f); blend(out, day, day, 1);
+  let own = 0, n = 0; for (const k in share) if (share[k] > 0) { n += share[k]; blend(own_, n === share[k] ? AREA[k] : own_, AREA[k], share[k] / n); own += share[k] * mix(OWN[k][0], OWN[k][1], day.dark) * (OWNSKY[k] ? 1 - OWNSKY[borrow[k] || k][2] * (1 - free) / 0.68 : OWN[k][0] > 0.9 ? 1 : free); /* a garden has its own light at noon, a sunset belongs to everybody */ }
   const isle = n > 0 ? own_.dark * (share.moon || 0) : 0; // the isle of the moon has its own night, whatever the hour and the weather
-  if (n > 0) { if (day.dark > own_.dark) { nightly(own_, own_.dim * (day.dark - own_.dark) / (1 - own_.dark)); own_.dark = mix(own_.dark, day.dark, own_.dim); } const u = 1 - (share.awake || 0) - (share.late || 0); own_.stars = Math.max(own_.stars, day.stars * u); own_.moon = Math.max(own_.moon, day.moon * u); own_.disc = Math.min(own_.disc, mix(1, day.disc, u)); own_.lamp = Math.max(own_.lamp, day.lamp * u); /* awake: morning, whatever the hour */ blend(out, out, own_, own); if (day.turn > 0.01) for (const k in share) if (share[k] > 0 && TINT[k]) for (const q in WASH) { const c = out[q], t = TINT[k][WASH[q][0]], l = bright(c) / bright(t), w = WASH[q][1] * day.turn * share[k]; c.r += (Math.min(1, t.r * l) - c.r) * w; c.g += (Math.min(1, t.g * l) - c.g) * w; c.b += (Math.min(1, t.b * l) - c.b) * w; } } // the colours of the area, over those of the hour; at dawn and in the evening with the accent of its land
+  if (n > 0) { if (day.dark > own_.dark) { nightly(own_, own_.dim * (day.dark - own_.dark) / (1 - own_.dark)); own_.dark = mix(own_.dark, day.dark, own_.dim); } const u = 1 - (share.awake || 0) - (share.late || 0); own_.stars = Math.max(own_.stars, day.stars * u); own_.moon = Math.max(own_.moon, day.moon * u); own_.disc = Math.min(own_.disc, mix(1, day.disc, u)); own_.lamp = Math.max(own_.lamp, day.lamp * u); /* awake: morning, whatever the hour */ blend(out, out, own_, own); if (free < 1) for (const k in OWNSKY) if (share[k] > 0) accent(out, borrow[k] || k, share[k] * (1 - free) / 0.68); } // the colours of the area, over those of the hour
   const { rain = 0, mist = 0, storm = 0, breeze = 0 } = wet, dark = out.dark, veil = clamp(Math.max(mist * 0.9, rain, storm) * 1.25 * (1 - 0.5 * isle)); // no stars behind clouds, and of the moon only a glow
   const lay = (m, w, keep) => { for (const q in tmp) if (tmp[q].isColor) tmp[q].copy(m[q]); else tmp[q] = m[q]; if (dark > tmp.dark) { nightly(tmp, (dark - tmp.dark) * keep); tmp.dark = dark; } tmp.stars = out.stars; tmp.moon = out.moon; tmp.lamp = Math.max(out.lamp, tmp.lamp); tmp.disc = Math.min(tmp.disc, out.disc); blend(out, out, tmp, w); };
   for (const [k, v] of [['mist', mist], ['rain', rain], ['storm', storm]]) { const w = v * (k === 'mist' ? 0.72 : 0.68) * (1 - 0.5 * isle) * (1 - 0.8 * (share.haunted || 0)) * (1 - (share.demon || 0)); /* the haunted house has its own mist: always dusk there; over the lava it is always a red evening */ if (w > 0.004) lay(WEATHER[k], w, 1); }
@@ -699,21 +667,21 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   function mood(k = 0, amount = 1, instant = false) { if (open || typeof k === 'string') { if (!open && AREA[k]) blend(want, want, AREA[k], amount); if (instant && !open) { blend(now, want, want, 1); apply(); } return; } k = clamp(k, 0, MOODS.length - 1); let i = Math.floor(k), f = k - i; if (f === 0) { f = clamp(amount); i -= 1; if (i < 0) { i = 0; f = 0; } } blend(want, MOODS[i], MOODS[Math.min(MOODS.length - 1, i + 1)], f); if (instant || fresh) { blend(now, want, want, 1); fresh = false; apply(); } }
 
   // ---- the open world: the light of where you are, of the hour and of the weather, all at once and always softly
-  let open = null, here = () => null, clockH = 0.12, hour = plainHour(clockH), late = 0, said = null, flash = 0, storm = 0, over = null, overK = 0, overTo = 0; const wet = { rain: 0, mist: 0, breeze: 0, storm: 0 }, aim = { rain: 0, mist: 0, breeze: 0, storm: 0 };
+  let open = null, here = () => null, clockH = 0.12, hour = lightHour(clockH), date = 0, late = 0, said = null, flash = 0, storm = 0, over = null, overK = 0, overTo = 0; const wet = { rain: 0, mist: 0, breeze: 0, storm: 0 }, aim = { rain: 0, mist: 0, breeze: 0, storm: 0 };
   const day = lightLike(), share = Object.fromEntries(Object.keys(AREA).map(k => [k, 0])), air = Object.fromEntries(AIR.map(k => [k, 0]));
   const sunL = V(), moonL = V(); let moonAz = 40;
   // the sea of clouds goes down (k 0..1), with the haze under the isles, so that you see what lies below them: the great turtle of the home world (echo/homeshell.js)
   function sink(k) { if (!open) return; S.sink(13 - 40 * k); U.fogN.value.z = -9 - 6 * k; U.fogN.value.w = -33 - 33 * k; }
   // C.areas; nothing: the garden, with a light for every part of the way. up: how much higher the sea of clouds lies
   function places(C, up = 13) {
-    for (const k in ACCENT) TINT[k] = HUE_OF[BORROWED[C?.key]?.[k] || k];
+    borrow = BORROWED[C?.key] || {};
     open = C?.open && C.areas?.length ? C.areas : null; here = C?.areaAt || (() => null); S.open(!!open, open ? up : 0); S.under(open && C.turtle); U.fogN.value.z = open ? -9 : -14; U.fogN.value.w = open ? -33 : -46; over = null; overK = overTo = 0; if (!open) { Object.assign(U.wind.value, { z: 1 }); U.rain.value = U.night.value = 0; U.glowBox.value.set(0, 0, 0, 0); return; }
     const m = open.find(a => moodOf(a) === 'moon'), a = m ? Math.atan2(m.x, -m.z) * 180 / Math.PI : 40, b = C.start || open[0]; dirOf(a, 21, U.moonAt.value); dirOf(a, 40, moonL); moonAz = a; { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of open) { x0 = Math.min(x0, q.x - q.r); x1 = Math.max(x1, q.x + q.r); z0 = Math.min(z0, q.z - q.r); z1 = Math.max(z1, q.z + q.r); } const w = Math.max(x1 - x0, z1 - z0) + 8; U.glowBox.value.set((x0 + x1 - w) / 2, (z0 + z1 - w) / 2, 1 / w, 1 / w); shineT = 0; } walk(b.x, b.z); air_(0, true); blend(now, want, want, 1); apply();
   }
   // what the clock says: { phase, k, weather, hour }. It may come now and then: in between it runs on by itself (a day is 24 minutes)
   const FROM = { morning: [0, 7 / 24], noon: [7 / 24, 6 / 24], dusk: [13 / 24, 5 / 24], night: [18 / 24, 6 / 24] };
   function time(q, instant = false) {
-    if (!q) return; U.moonSun.value.set(...moonSun(Date.now())); const f = FROM[q.phase] || FROM.morning, h = q.hour ?? f[0] + f[1] * (q.k ?? 0.5); let d = h - clockH; d -= Math.round(d); instant ||= !said; if (instant || Math.abs(d) > 0.02) { clockH = h; hour = plainHour(h); late = 0; } else late = d; // a little behind or ahead: it is caught up unseen
+    if (!q) return; U.moonSun.value.set(...moonSun(Date.now())); const f = FROM[q.phase] || FROM.morning, h = q.hour ?? f[0] + f[1] * (q.k ?? 0.5); let d = h - clockH; d -= Math.round(d); instant ||= !said; if (instant || Math.abs(d) > 0.02) { clockH = h; hour = lightHour(h); late = 0; } else late = d; if (q.day >= 0) date = Math.round(q.day + h - clockH); // a little behind or ahead: it is caught up unseen
     for (const k in aim) aim[k] = q.weather === k ? 1 : 0; said = q; if (instant) { Object.assign(wet, aim); if (open) { air_(0, true); blend(now, want, want, 1); apply(); } }
   }
   const goal = { ...share }; // how much of every area is here: asked at nineteen places round you, so it works for a land of any shape
@@ -728,7 +696,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   const day_ = () => { const q = clamp(woken / 0.42); return q * q * (3 - 2 * q); }; /* the light is there before the flowers, and stays longer than they do */ const lit_ = () => { if (!woken) return share; const w = day_(); Object.assign(dawn, share); { const q = clamp((1 - woken) / 0.22), g = q * q * (3 - 2 * q); dawn.late = share.haunted * w * g; dawn.awake = share.haunted * w * (1 - g); } dawn.haunted = share.haunted * (1 - w); return dawn; }, wet_ = () => { if (!woken) return wet; for (const k in wet) dry[k] = wet[k] * (1 - woken * share.haunted); return dry; };
   function air_(dt, instant) { // all of it together, ten times a second
     let lit = 0; for (const k in share) { share[k] = instant ? goal[k] : calm(share[k], goal[k], dt, 1.1); if (share[k] < 0.002 && !goal[k]) share[k] = 0; lit += share[k] * (AREA[k].night || 0) * (k === 'haunted' ? 1 - woken : 1); } for (const k in wet) wet[k] = instant ? aim[k] : calm(wet[k], aim[k], dt, 7);
-    if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; } lightOf(want, day, hour, plain || lit_(), wet_(), laid ?? over, laid ? laidK : overK); const night = day.moon * (1 - woken * share.haunted); U.night.value = Math.max(night, lit, laid === AREA.moon ? laidK : 0); // where it is always evening the lamps are on
+    if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; } lightOf(want, day, hour, plain || lit_(), wet_(), laid ?? over, laid ? laidK : overK, paletteOf(date + (clockH >= TURN))); const night = day.moon * (1 - woken * share.haunted); U.night.value = Math.max(night, lit, laid === AREA.moon ? laidK : 0); // where it is always evening the lamps are on
     U.rain.value = Math.max(wet_().rain, wet_().storm) * (1 - 0.6 * (share.moon || 0)) * (1 - (share.demon || 0));
     for (let j = 0; j < AIR.length; j++) { let v = 0; const sh = lit_(); for (const k in sh) if (sh[k] > 0) v += sh[k] * mix(INAIR[k][0][j], INAIR[k][1][j], night); if (j < 3) v *= 1 - 0.8 * U.rain.value; if (j === 1 || j === 2) v *= 1 + 0.9 * wet.breeze; air[AIR[j]] = instant ? v : calm(air[AIR[j]], v, dt, 1.5); }
   }
@@ -739,7 +707,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   let airT = 0; const ox = { x: 1e9, z: 0 };
   function live(dt) { // once a picture
-    clockH += dt / 1440; if (late) { const d = clamp(late, -dt * 0.004, dt * 0.004); clockH += d; late -= d; if (Math.abs(late) < 1e-6) late = 0; } clockH -= Math.floor(clockH); hour = plainHour(clockH);
+    clockH += dt / 1440; if (late) { const d = clamp(late, -dt * 0.004, dt * 0.004); clockH += d; late -= d; if (Math.abs(late) < 1e-6) late = 0; } if (clockH >= 1) date++; else if (clockH < 0) date--; clockH -= Math.floor(clockH); hour = lightHour(clockH);
     storm += dt; if (wet.storm > 0.5 && storm > 15 + (Math.floor(hour * 997) % 11)) { storm = 0; } flash = wet.storm * (storm < 0.5 ? storm * 2 : Math.exp(-(storm - 0.5) * 2.4)) * (storm < 4 ? 1 : 0);
     if ((airT -= dt) < 0) { const m = U.me.value; if (Math.abs(m.x - ox.x) + Math.abs(m.z - ox.z) > 0.4) { ox.x = m.x; ox.z = m.z; walk(m.x, m.z); } air_(0.1 - Math.min(airT, 0), false); airT = 0.1; }
   }
