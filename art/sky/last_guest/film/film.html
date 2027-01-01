@@ -1,0 +1,10 @@
+<!doctype html><link rel=icon href=data:,><style>*{margin:0}body{background:#000;overflow:hidden}canvas{display:block;width:100vw!important;height:100vh!important}</style><canvas id=c></canvas><script type=module>
+import * as THREE from '/vendor/three-0.188.0/three-wok.min.js'; import { createLook } from '/sky/look.js'; import { createPeople } from '/sky/people.js'; import { createBeasts } from '/sky/echo/beasts.js';
+try {
+const tier = 'high', r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 400), look = await createLook(r, scene, camera, { tier }); look.resize(innerWidth, innerHeight, devicePixelRatio); await look.ready; r.setPixelRatio(devicePixelRatio); r.setSize(innerWidth, innerHeight, false);
+const beasts = await createBeasts(look), people = await createPeople(scene, look), w = { renderer: r, scene, camera, look, people, render: dt => look.render(dt) };
+const K = { w, THREE, look, me: { x: 0, y: 0, z: 0 }, tier, low: false, still: false, folder: '/film/', X: { parts: { beasts }, root: document.body, t: k => k, lang: 'en', store: null }, places: { you: { x: 0, z: 0 } }, part: () => null, nap: s => new Promise(f => setTimeout(f, s * 1000)), ground: () => 0, hero: { who: '$WHO', palette: 0, umbrella: 0 } };
+const m = await import('/sky/echo/rose/last_film.js'), F = window.F = m.create(K); K.beasts = beasts; await F.ready; F.S.unseen = !!$UNSEEN;
+let last = -9; window.go = async (t, jump) => { const n = jump || t < last || t - last > .5 ? 24 : 1, dt = n > 1 ? 1 / 20 : t - last; for (let i = 0; i < n; i++) { beasts.update(dt, t, F.lens); look.U.time.value = t; F.pose(t, dt); } last = t; const a = performance.now(); w.render(1 / 24); r.getContext().finish(); return performance.now() - a; }; window.ok = true;
+} catch (e) { console.log(e.stack); window.bad = String(e.stack || e); }
+</script>
