@@ -1,4 +1,5 @@
 // Sivarre, the Tideglass Duellist: what the rules promise. The picture is looked at with tools/duel.cjs.
+import { turned } from '../../web/sky/combat/rt_keen.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,6 +26,9 @@ test('no blow takes more than a third of your life, and every one can be seen co
 });
 test('a great spell may take the blow out of its hands: it goes on, without an error', () => {
   let taken = 0; const { r } = fight({ seed: 7, sec: 60, each(F) { const e = F.primary; if (e.duel?.state === 'strike' && e.cue && taken < 4 && e.cue.t > .3) { e.cue = null; taken++; } } }); assert.equal(taken, 4); assert.ok(r.seconds > 20);
+});
+test('the button kept down while you circle or step back never counts as leaving', () => {
+  let F; fight({ seed: 3, sec: 2, each: f => { F = f; } }); for (const input of [{ press: true }, { attack: true }, {}]) for (let i = 0; i < 600; i++) { const a = Math.atan2(F.player.x - F.primary.x, F.player.z - F.primary.z) + (i % 120 < 60 ? 0 : 1.5); assert.equal(turned(F, { ...input, x: Math.sin(a), z: Math.cos(a) }), false); } assert.ok(!(F.leaving > 0));
 });
 test('it stays in its court', () => { fight({ seed: 5, sec: 120, each(F) { const e = F.primary; assert.ok(Math.hypot(e.x - e.home.x, e.z - e.home.z) < 14.5); } }); });
 test('the picture never reaches into the rules', () => {
