@@ -745,7 +745,7 @@ export function createHunt(context) {
         // The last blow ends it: it lies still for a moment and is gone in the puff.
         B.fade(e.hp > 0 ? e.id === 'echo' ? .74 : e.boss ? 1 : whole.veil(e.id, thinFor(B.root.position, B, w.camera.position, p) /* the lens inside it, or it stands before you */, dt) : view.fading(e) ? Math.max(0, B.veil - dt * 3) : B.veil);
       }
-      if (active && F.primary.boss) fought = { id: F.primary.id, at: performance.now() }; if (finale.on) dry = performance.now(); /* who watches a film is there */ if (active && !finale.on) { camera(dt, L); hud.update(F, events, dt); fetchFilm(); }
+      if (active && F.primary.boss) fought = { id: F.primary.id, at: performance.now() }; if (finale.on) dry = performance.now() + 5000; /* who watches a film is there, and has as long after it as after the coming of a giant */ if (active && !finale.on) { camera(dt, L); hud.update(F, events, dt); fetchFilm(); }
     }
     if (grow.step(dt, { fight: active, danger: ending || waitFor > 0 || kept?.on || angry(), away: pause.open || !active && !available() })) view.sound({ type: 'level' }); // GROW
     yard?.push(p, !F || !!F.practice); yard?.frame(pause.open ? 0 : dt, events, p); // HANDS
