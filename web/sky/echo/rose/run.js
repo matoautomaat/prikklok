@@ -4,11 +4,12 @@
 // One part = one file with create(K); what it has to give back stands at the top of that file. A part that does not come is left out, and the story goes on.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { DAY, STEP, awakeAt, isAwake } from '../rules/rose.js';
-import { isDone } from '../rules/tales.js';
+import { isDone, stepOf as taleAt } from '../rules/tales.js';
 import { createTalk } from '../tales/talk.js';
 import { createNight } from './night.js';
 import { CHAIR } from './house_plan.js';
 import { PLACES } from './places.js';
+import { createTips } from './tips.js';
 import { WORDS } from './texts.js';
 const { hypot, abs, min, max } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ANSWER = 6, READY = 12, LONG = 320, WITH = 90_000;
 // One switch for each film, in the order they come: false leaves it out, and the others follow each other as before. Film 3, The Last Guest, is a line of text until its picture is there: then true
@@ -60,6 +61,10 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
     })).then(o => { house = o; }).catch(e => { console.warn('sky: rose house', e?.message); }).finally(() => { calls = false; if (!house) wait.house = T + 15; });
   }
   // ------------------------------------------------------------ the steps
+  // a friend climbs in the dream: what carries them has to be there for you too, before you go to them (online.js)
+  const high = o => o && o.y > PLACES.foot.y - 6 && hypot(o.x - PLACES.arena.x, o.z - PLACES.arena.z) < 80; let with_ = false;
+  const friendUp = () => { for (const [, f] of parts.friends?.figs || []) if (high(f.o)) return true; return false; };
+  function visit() { with_ = !act && !scene && !due && (friendUp() || with_ && high(me)); if (with_) part('dream', true)?.guest?.(() => with_); else if (P.dream?.guest_) { P.dream.stop(); if (state().s !== STEP.dream && state().s !== STEP.boss) part('dream', false); } }
   const into = () => offers('dream', PLACES.bed, 3, 'hand', 'b_dream', 'name', () => (state().s === STEP.boss ? land(PLACES.arena, Math.PI, 12) : dream()));
   const ahead = () => { for (const q of reel()) if (PAINTED[q]) part(q, true); }; // a painted film is a file of some size: it comes while you walk home with her
   const TODO = {
@@ -68,7 +73,7 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
     [STEP.candles]() { ahead(); night.bed(); },
     [STEP.dream]() { ahead(); night.bed(); part('dream', away(PLACES.bed) < 12 || act?.k === 'dream'); if (!act && (looked || !parts.resto?.story)) into(); }, // first the chair with no name on it
     [STEP.boss]() { ahead(); part('dream', true); part('sound', true); part('boss', true); night.bed(); if (act || P.boss?.taken) return; if (away(PLACES.arena) < PLACES.arena.r + 4 && me.y > PLACES.arena.y - 6) { if (parts.combat?.mustWatch?.('uninvited') || parts.friends?.pack?.of?.('uninvited')?.some(q => !q.done)) return; /* fell twice beside friends: you watch until it is over. A friend fights her: `Join in` is the one way */ offers('boss', PLACES.arena, PLACES.arena.r + 2, 'hand', 'b_boss', 'uninvited', boss, 6); if (near?.id === 'boss') near.d = 0; /* she goes before a pet that stands beside you */ } else into(); },
-    [STEP.chair]() { for (const q of ['forest', ...reel(), 'sound']) part(q, true); night.bed(); if (act) return; if (me.y > 20 && P.boss?.stays) return; if (me.y > 20) return void land(PLACES.bed, Math.PI, 2.4); /* you wake up beside her */ part('dream', false); part('boss', false); if (sat) offers('wake', PLACES.kneel, 4, 'heart', 'b_wake', 'name', wake); },
+    [STEP.chair]() { for (const q of ['forest', ...reel(), 'sound']) part(q, true); night.bed(); if (act) return; if (me.y > 20 && (P.boss?.stays || with_)) return; if (me.y > 20) return void land(PLACES.bed, Math.PI, 2.4); /* you wake up beside her */ if (!with_) part('dream', false); part('boss', false); if (sat) offers('wake', PLACES.kneel, 4, 'heart', 'b_wake', 'name', wake); },
   };
   async function dream() { const D = await come('dream'); if (!D) return sorry({ why: 'slow' }); act = { k: 'dream', o: D }; D.start(async () => { for (let i = 0; i < 8 && !gone; i++) { const r = await K.call('climbed', { at: at() }); if (r.ok) break; if (i === 7) sorry(r); else await nap(2); } /* no line for a moment: you are up there, so it asks again */ const up = !gone && state().s >= STEP.boss; if (up) setTimeout(() => { if (act?.o === D) act = null; }, 2600); return up; }, () => { if (act?.o === D) act = null; }); }
   async function boss() { const O = await come('boss'); if (!O) return sorry({ why: 'slow' }); act = { k: 'boss', o: O }; O.start(async () => { for (let i = 0; i < 40 && !gone && state().s === STEP.boss; i++) await nap(.1); await nap(1); if (act?.o === O) act = null; if (!gone && O.stub && state().s === STEP.boss) R.jump?.('chair'); /* only the page without a server has a jump: ./try.js */ }, () => { if (act?.o === O) act = null; }); }
@@ -105,19 +110,33 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
   }
   function spot(step) { // where the marker points now, or null: the place in quest_place.js
     const s = state(), T = parts.resto?.told?.state, inside = X.cam?.indoors > .5;
+    if (step === 'find') { const o = parts.tales?.all?.find(q => q.id === 'thorn'), q = o?.step && (o.step.points ?? o.step.parts ?? o.step.spots)?.[max(0, o.play?.next ?? 0)], a = q?.at ?? q; return a && o.art ? { x: a[0], y: ground(a[0], a[1]) + (o.step.tops?.[max(0, o.play.next)] ?? 0), z: a[1] } : null; } // the next root, clock or rosebud
     if (step === 'chair') return T?.chair && !T.chair.on ? T.chair : PLACES.kneel;
     if (step === 'candles' && inside) return PLACES.candles.filter((c, i) => !(s.c & 1 << i)).sort((a, b) => away(a) - away(b))[0] ?? null;
     if (step === 'dream') { const D = P.dream?.climb; if (act?.k === 'dream' && D?.on) return D.door ?? null; return inside && !looked && parts.resto?.story ? { x: CHAIR.x, y: PLACES.bed.y, z: CHAIR.z } : null; }
     if (step === 'boss' && me.y > PLACES.arena.y - 6) return PLACES.arena; return night.spot(step);
   }
+  // what to do and how, in one short line, for who has just come to a part and for who stands still in it
+  const tips = createTips({ X, word: l => X.t.of(l), stage() {
+    const s = state(), inside = X.cam?.indoors > .5, h = parts.resto?.told?.state; if (isAwake(s, now()) || act || with_ && high(me)) return null;
+    if (!isDone(store.state.tales, 'thorn')) { const o = parts.tales?.all?.find(q => q.id === 'thorn'), n = taleAt(store.state.tales, 'thorn'); return o?.art && !o.ending && o.i === n ? { k: ['roots', 'clocks', 'song'][n], did: n ? o.play?.state.join() : '', at: n ? { x: o.row.at[0], z: o.row.at[1] } : { x: o.row.steps[0].points[0][0], z: o.row.steps[0].points[0][1] }, r: n ? 8 : 12 } : null; }
+    switch (s.s) {
+      case STEP.sleep: return night.striking ? null : night.arms ? null : { k: night.asleep ? 'lift' : 'stay', at: PLACES.sleep, r: 12 };
+      case STEP.carry: return { k: night.arms ? s.m ? 'lay' : 'moss' : s.m ? 'again' : night.on === 'moss' ? 'beast' : 'lift' };
+      case STEP.candles: return { k: inside ? 'candles' : 'door', did: s.c, bits: s.c };
+      case STEP.dream: return looked || !parts.resto?.story ? { k: 'dream' } : h?.walks ? null : { k: inside ? 'look' : 'door' };
+      case STEP.boss: return { k: me.y > PLACES.arena.y - 6 ? 'boss' : inside ? 'up' : 'door' };
+      case STEP.chair: return sat || h?.end || me.y > 20 ? null : { k: h?.chair?.on ? 'give' : 'take' };
+    } return null;
+  } });
   const R = {
-    get near() { return near; }, get free() { return night.free; }, get her() { return !!B; }, spot, night, get asks() { return talk.asks; }, get calm() { if (state().s !== STEP.chair || scene || me.y > 20) return false; const q = parts.resto?.told?.state; return !!(q?.chair?.on || q?.end) || away(PLACES.kneel) < 16; }, /* the chair, her thanks: only her, nothing else asks for you */ get run() { return scene || due || night.striking || act?.k === 'dream'; }, /* no other fight now; hers may begin */ get hands() { return scene || !!act; }, get scene() { return scene || due; }, get view() { return act?.o.view ?? null; }, get film() { return film; }, get awake() { return k; }, get act() { return act?.k ?? null; }, show, K, parts: P, places: PLACES, jump: null,
+    get near() { return near; }, get tips() { return tips; }, get free() { return night.free; }, get her() { return !!B; }, spot, night, get asks() { return talk.asks; }, get calm() { if (state().s !== STEP.chair || scene || me.y > 20) return false; const q = parts.resto?.told?.state; return !!(q?.chair?.on || q?.end) || away(PLACES.kneel) < 16; }, /* the chair, her thanks: only her, nothing else asks for you */ get run() { return scene || due || night.striking || act?.k === 'dream'; }, /* no other fight now; hers may begin */ get hands() { return scene || !!act; }, get scene() { return scene || due; }, get view() { return act?.o.view ?? null; }, get film() { return film; }, get awake() { return k; }, get act() { return act?.k ?? null; }, show, K, parts: P, places: PLACES, jump: null,
     stop() { talk.stop(); night.stop(); over(); act?.o.stop(); act = null; },
     update(dt) {
       if (gone) return; T += dt; near = null; const s = state(), quiet = !scene && busy(); talk.update(dt); body(); day(s, dt);
-      if (!scene && !due) beside();
-      if (!scene) { if (stepOf() === 'day') { looked = sat = false; night.hide(); /* she is with the others on the lawn: day.js */ for (const q of ['dream', 'boss', 'figure']) part(q, false); } else if (isDone(store.state.tales, 'thorn')) TODO[s.s]?.(s); if (!(wait.house > T)) rooms(); }
-      night.update(dt); B?.update(dt); wings(dt); for (const q in P) P[q]?.update?.(dt); for (const q in P) { const o = P[q]?.near; if (o && !(near && near.d <= o.d)) near = o; } if (doing || talk.asks || scene || quiet) near = null;
+      if (!scene && !due) beside(); visit();
+      if (!scene) { if (stepOf() === 'day') { looked = sat = false; night.hide(); /* she is with the others on the lawn: day.js */ for (const q of with_ ? ['boss', 'figure'] : ['dream', 'boss', 'figure']) part(q, false); } else if (isDone(store.state.tales, 'thorn')) TODO[s.s]?.(s); if (!(wait.house > T)) rooms(); }
+      tips.update(dt, quiet || scene || !!due || doing || talk.on || talk.asks || !!parts.tales?.talks || !!parts.combat?.on); night.update(dt); B?.update(dt); wings(dt); for (const q in P) P[q]?.update?.(dt); for (const q in P) { const o = P[q]?.near; if (o && !(near && near.d <= o.d)) near = o; } if (doing || talk.asks || scene || quiet) near = null;
     },
     late(dt) { if (!gone) for (const q in P) P[q]?.late?.(dt); }, // after the camera has moved
     dispose() { if (gone) return; over(); gone = true; act = null; worn?.W.dispose(); worn = null; night.dispose(); talk.dispose(); if (house) parts.resto?.story?.(null); B?.end(); B = null; for (const q in P) { P[q]?.dispose(); P[q] = null; } for (const id of [...bodies.keys()]) K.solids.drop(id); },
