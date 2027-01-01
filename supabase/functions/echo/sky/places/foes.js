@@ -26,10 +26,10 @@ const PACKS = { // [id, species, x, z, how many, how wide, area]
 ['hn_shroud4', 'shroudwing', -34, -38, 3, 3.8, 'haunt'],
     ['hn_mount1', 'hollowmount', -58, 16, 1, 3.6, 'haunt'], ['hn_mount2', 'hollowmount', -58, -33, 2, 4.0, 'haunt'], ['hn_mount3', 'hollowmount', 10, -48, 2, 4.0, 'haunt'],
   ],
-  peak: [ // THE DAUGHTER'S BACK, the wide green middle: forty metres from every giant, off the roads, none in the Horned Kingdom (that has its own guards)
+  peak: [ // THE DAUGHTER'S BACK, the wide green middle: more than fifty metres from every giant, off the roads, none in the Horned Kingdom (that has its own guards)
     ['pk_boar1', 'thornboar', 124, -2, 2, 3.8, 'grove'], ['pk_boar2', 'thornboar', 68, -46, 3, 4.0, 'grove'], ['pk_boar3', 'thornboar', 80, 46, 2, 3.8, 'grove'], ['pk_reaper1', 'leafreaper', 88, -66, 3, 4.0, 'grove'],
     ['pk_weir1', 'weirfang', 104, -26, 2, 4.0, 'crags'], ['pk_weir2', 'weirfang', 188, 10, 2, 4.0, 'crags'], ['pk_shroud1', 'shroudwing', 200, 46, 2, 3.5, 'crags'],
-    ['pk_shear1', 'shearlynx', 228, -6, 2, 3.8, 'crags'], ['pk_shear2', 'shearlynx', 124, -78, 2, 3.8, 'crags'], ['pk_eaves1', 'eavesfang', 152, -78, 2, 3.8, 'crags'], ['pk_eaves2', 'eavesfang', 184, -42, 2, 3.8, 'crags'], ['pk_eaves3', 'eavesfang', 248, -42, 2, 3.8, 'crags'],
+    ['pk_shear1', 'shearlynx', 156, 39, 2, 3.8, 'grove'], ['pk_shear2', 'shearlynx', 129, 33, 2, 3.8, 'grove'], ['pk_eaves1', 'eavesfang', 152, -78, 2, 3.8, 'crags'],
   ],
   castle: [ // on the grass beside the walls, never by the village: statues, until you are close
     ['cs_eaves1', 'eavesfang', -46, -28, 3, 4.2, 'grove'],

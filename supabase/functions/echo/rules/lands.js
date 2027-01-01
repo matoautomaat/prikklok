@@ -182,11 +182,9 @@ export const LANDS = {
     { id: 'pk_weir1', area: 'crags', x: 104, y: 7.4, z: -26, r: 4, slots: 2, kind: 'grass', busy: 1, herd: 'weirfang' },
     { id: 'pk_weir2', area: 'crags', x: 188, y: 12.38, z: 10, r: 4, slots: 2, kind: 'grass', busy: 1, herd: 'weirfang' },
     { id: 'pk_shroud1', area: 'crags', x: 200, y: 5.4, z: 46, r: 3.5, slots: 2, kind: 'grass', busy: 1, herd: 'shroudwing' },
-    { id: 'pk_shear1', area: 'crags', x: 228, y: 14.62, z: -6, r: 3.8, slots: 2, kind: 'grass', busy: 1, herd: 'shearlynx' },
-    { id: 'pk_shear2', area: 'crags', x: 124, y: 11.11, z: -78, r: 3.8, slots: 2, kind: 'grass', busy: 1, herd: 'shearlynx' },
+    { id: 'pk_shear1', area: 'grove', x: 156, y: 7.23, z: 39, r: 3.8, slots: 2, kind: 'grass', busy: 1, herd: 'shearlynx' },
+    { id: 'pk_shear2', area: 'grove', x: 129, y: 8.4, z: 33, r: 3.8, slots: 2, kind: 'grass', busy: 1, herd: 'shearlynx' },
     { id: 'pk_eaves1', area: 'crags', x: 152, y: 19.6, z: -78, r: 3.8, slots: 2, kind: 'grass', busy: 1, herd: 'eavesfang' },
-    { id: 'pk_eaves2', area: 'crags', x: 184, y: 12.8, z: -42, r: 3.8, slots: 2, kind: 'grass', busy: 1, herd: 'eavesfang' },
-    { id: 'pk_eaves3', area: 'crags', x: 248, y: 17.04, z: -42, r: 3.8, slots: 2, kind: 'grass', busy: 1, herd: 'eavesfang' },
   ], FINDS: [
     { id: 'pk_f_peak2', area: 'camp', kind: 'crystal', x: 4.6, y: -4.95, z: 4.4 },
     { id: 'pk_f_peak4', area: 'camp', kind: 'chest', x: 13.6, y: -8.05, z: -32.6 },
