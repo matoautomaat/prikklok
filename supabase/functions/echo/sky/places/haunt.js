@@ -8,6 +8,7 @@ import { lay } from './discover.js';
 import { turtle, lawn } from './turtle.js';
 import { shore } from './rim.js';
 import { harbour } from './harbour.js'; // ship
+import { layFoes } from './foes.js';
 import { GIANT } from '../echo/rules/giants.js';
 
 export const WORLD = 1, PACK = null, PIECES = {}; // the house has a pack of its own, assets/haunt.pack: echo/haunt.js loads it when you come
@@ -177,6 +178,7 @@ export function makeCourse({ level = 2 } = {}) {
   lay(K, C, 'cave', { id: 'hn_cave', x: -56, y: 0, z: -17.5, yaw: 2.9, hue: 'basalt', level: 15 }); lay(K, C, 'ruin', { id: 'hn_ruin', x: 45, y: 0, z: 31, yaw: -2.17, hue: 'basalt', level: 15 }); lay(K, C, 'tree', { id: 'hn_tree', x: 28, y: 0, z: -40, yaw: -.61, level: 18 });
   lay(K, C, 'nest', { id: 'hn_nest', x: 33.5, y: g.top(33.5, -19), z: -19, yaw: 1.2 }); lay(K, C, 'harp', { id: 'hn_harp', x: -64, y: 0, z: 7, yaw: Math.PI / 2, hue: 'basalt' }); lay(K, C, 'bench', { id: 'hn_bench', x: 66, y: 0, z: 4, yaw: Math.PI / 2 });
   lay(K, C, 'flock', { id: 'hn_birds', x: -40, y: 0, z: 34 }); lay(K, C, 'spring', { id: 'hn_spring', x: -1, y: 0, z: -46, yaw: .4, hue: 'basalt' });
+  layFoes(C, 'haunt', g.top); // ONLY TO FIGHT
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'haunt', z1: 200, z0: -200 }] });
   hideFood(C, 'haunt', g.top); // FOOD
   return C;

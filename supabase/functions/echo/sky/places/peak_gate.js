@@ -3,6 +3,7 @@
 // before it. Data and ground only; the picture, the leaves and the bell are in echo/peak_gate.js. The yard itself (YARD in peak.js) and its path stay as they are.
 //   hornedGate(C, K) -> C.horn = { leaves: [left, right], wicket, ...HORN }      leaves and wicket stand open until echo/peak_gate.js shuts them: without its picture nothing is locked
 import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and on the server
+import { atHome, outAt } from './peak_turn.js'; // where it lies in the world: the numbers here are those of home
 const { sin, cos, atan2, sqrt, PI } = Math;
 const YAW = -.27, GX = -57.2, GZ = 1.4, S = sin(YAW), O = cos(YAW);
 // a place as seen from the threshold: so far to the right (as you see it when you look back out of the gate: +x of the model), so far to the front
@@ -30,7 +31,8 @@ export const THINGS = { // name: [[x, z, yaw], ...]; what stands about, against 
 };
 const WALL = 1.32, TOP = 10; // nobody gets over it with two jumps and an umbrella: the wall goes on above the points of the palisade
 const SOLID = { outpost: [.55, 5], rack: [1.1, 2], heap: [1.15, 1.2], banner: [.2, 5], brazier: [.6, 1.4], stone: [1, 3.2] }; // round: how wide, how high
-export function hornedGate(C, K) {
+export function hornedGate(world, kit) {
+  const { C, K } = atHome(world, kit);
   for (const [x, z, r] of FLOORS) K.cyl(x, 0, z, r, { look: 'none', h: 2.6 });
   const wall = (x, z, yaw, half, thick, o = {}) => K.box(x, TOP, z, half, thick, { look: 'none', h: TOP + .4, yaw, turns: true, ...o });
   for (const [x, z, yaw, k] of FENCE) wall(x, z, yaw, 1.5 * k, .3);
@@ -42,8 +44,7 @@ export function hornedGate(C, K) {
   // through the shut gate. Whether it was shut goes along with the fight (profile_record.js: shut), so the service plays it with the same walls.
   const shut = o => ({ look: 'none', h: TOP + .2, turns: true, gone: true, lens: false, name: 'horn', ...o }), leaf = s => { const [x, z] = beside(s * 1.34, -.2); return K.box(x, TOP, z, WALL, .22, shut({ yaw: YAW })); };
   const leaves = [leaf(-1), leaf(1)], wicket = K.box(WICKET.x, TOP, WICKET.z, WALL, .25, shut({ yaw: WICKET.yaw }));
-  K.path(1.7, [-42.6, 18.4], [-47, 22.4], [-52.4, 24.7]);
   const live = (id, x, z, r, slots, more) => C.homes.push({ id, area: 'crags', x, y: 0, z, r, slots, kind: 'grass', herd: 'mooguard', fierce: true, ...more }); // own names: nobody else is counted again
   live('pk_horncamp', CAMP.x, CAMP.z, CAMP.r, 2); { const [x, z] = beside(0, 4.2); live('pk_horngate', x, z, 3, 3, { posts: POSTS }); }
-  return C.horn = { gate: GATE, leaves, wicket };
+  return world.horn = { gate: outAt(GATE), leaves: leaves.map(s => s.raw), wicket: wicket.raw };
 }

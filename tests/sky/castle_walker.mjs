@@ -5,7 +5,7 @@ import { makeCourse, F0, F1, F2, DZ, BEAT } from '../../web/sky/places/castle.js
 import { createRace, newRunner, floorAt, DT } from '../../web/sky/sim.js';
 import { poseCourse } from '../../web/sky/kit.js';
 
-const land = new URL(import.meta.url).searchParams.get('land'), C = (land ? (await import(`../../web/sky/places/${land}.js`)).makeCourse : makeCourse)({ level: 1 }); C.late(); // ?land=peak: the same walker on the long road (cow_road.test.mjs)
+const land = new URL(import.meta.url).searchParams.get('land'), WORLD = (land ? (await import(`../../web/sky/places/${land}.js`)).makeCourse : makeCourse)({ level: 1 }); WORLD.late(); const C = land === 'peak' ? (await import('./bull_home.mjs')).homeCourse(WORLD) : WORLD; // ?land=peak: the same walker on the long road (cow_road.test.mjs)
 const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }), I = { x: 0, z: 0, jump: false, slide: false, use: false };
 const step = () => { if (land) C.tend?.(p); W.step({ me: I }); for (const e of W.ev) seen.push(e.type); W.ev.length = 0; }, seen = [];
 const keep = () => ({ p: { ...p, last: p.last && { ...p.last } }, t: W.t, clock: W.clock, trod: C.crumbles.map(c => c.trod) }), back = s => { C.crumbles.forEach((c, i) => { c.trod = s.trod[i]; c.gone = false; }); for (const k in p) delete p[k]; Object.assign(p, s.p, { last: s.p.last && { ...s.p.last } }); W.t = s.t; W.clock = s.clock; poseCourse(C, W.t - DT); poseCourse(C, W.t); };

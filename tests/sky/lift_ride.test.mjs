@@ -1,6 +1,6 @@
 // The ride in the chain lift beside the long road: it brings you there, it can be cut short, and nobody is left in the air. node --test tests/sky/lift_ride.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createLiftRide, RIDE, OUT, hang, along } from '../../web/sky/echo/peak_liftride.js'; import { LIFT, LAVA } from '../../web/sky/places/peak_road.js'; import { makeCourse } from '../../web/sky/places/peak.js';
+import { createLiftRide, RIDE, OUT, hang, along } from '../../web/sky/echo/peak_liftride.js'; import { LIFT, LAVA } from '../../web/sky/places/peak_road.js'; import { makeCourse as world } from '../../web/sky/places/peak.js'; import { homeCourse } from './bull_home.mjs'; const makeCourse = o => homeCourse(world(o)); // the plates in the numbers of home
 const { hypot } = Math, wait = () => new Promise(r => setImmediate(r));
 function rider(way, { cloud = 20, refuse = false } = {}) { // cloud: after so many steps you are at the other side
   const from = way === 'up' ? LIFT.low : LIFT.high, p = { x: from.x + 1.2, y: 0, z: from.z - .8, vx: 0, vy: 0, vz: 0 }; let ask = null, n = 0; const hops = []; const L = createLiftRide({ p, lift: LIFT, hop: q => { hops.push(q); n = cloud; return new Promise(r => { ask = { q, r }; }); } });

@@ -1,0 +1,10 @@
+"""The Horncaptain, 牛角统领: the white one who leads a patrol. Horns like a crown, a red cloak, two banners on the back, gilded plates and a glaive like the moon between two horns.
+    python art/sky/forge/forge.py art/sky/forge/horncaptain.py --light --game"""
+from herd import *
+def wear(s): cuirass(s, .470, .745, .172, .006, .015); shoulders(s, (.108, .092, .114), .016, .016, 170, 3, 'brass'); helm(s, .085, -.070, False, 420, 'brass'); greaves(s, 'brass'); cape(s); flags(s); horns(s, CROWN, [.038, .0365, .0310, .0215, .0025]); a = np.linspace(-.6, .6, 7); s.mane('plume', 'tassel', arr([h(0, -.030+.012*i, .018-.006*i) for i in range(7)]), arr([-HL*.5+HN*.9 for _ in range(7)]), size=.024, long=.150, fall=.7, wave=.14, sides=4, rows=5, flat=.5, seed=4, bone='head')
+HL, HN = M.HL, M.HN
+def more(B, C, P):
+    from coat import mix, ss, hexa; laced(B, C, P, cord=(.62, .10, .08), hi=.732); import horngate as H
+    for n, sgn in (('flag0', -1), ('flagb0', -1), ('flag1', 1), ('flagb1', 1)): m = B.on(n); b, a = arr([sgn*.215, 1.255, -.245]), arr([sgn*.060, .640, -.150]); d = unit(b-a); side = unit(arr([sgn*1., .05, -.35])); q = P[m]-b; u, v = q @ side, -(q @ d); z = H.sign(np.c_[(u-.060)/.045, -(v-.085)/.045])[0]; C[m] = mix(C[m], hexa('#f0d48c'), .9*ss(.06, -.04, z)); C[m] = mix(C[m], hexa('#d9a84a'), .8*ss(.022, .016, u))
+    m = B.on('cape'); C[m] = mix(C[m], hexa('#e0ac50'), .85*ss(.024, .018, np.abs(P[m, 1]-.215))*(1-0)); C[m] = C[m]*(1-.35*ss(.20, .13, P[m, 1]))[:, None]
+globals().update(rank(TALL, 1.10, drop=('lid', 'knob', 'rope0', 'rope1', 'horn', 'stump', 'cord', 'end0', 'end1', 'fringe', 'strap', 'knot', 'tail', 'tuft'), wear=wear, weapon=moon, hide='white', dress=dict(apron=('#14080a', '#5a1616', '#a03024', '#e88a5a'), plate=IRON, skirt=('#14080a', '#5a1616', '#a03024', '#e88a5a'), cape=RED, flag0=RED, flag1=RED, flagb0=RED, flagb1=RED, tassel=RED, plume=RED, wrap_l=GOLD, wrap_r=GOLD, rope=GOLD), more=more, extra=CAPE, without=('tail1', 'tail2'), top=1.345, near=8500, quality=62))
