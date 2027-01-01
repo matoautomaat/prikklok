@@ -62,7 +62,7 @@ test('from its second act on it draws a second line before it turns to look for 
   assert.equal(await count(1), 0); assert.ok(await count(2) > 0);
 });
 test('a win counts once, with its tusk of dust every time; the service plays the same fight', async () => {
-  const s = await account(), before = s.state.hero.dust || 0, d = await begin(s), F = d.F; (await load()).fight(id, 'good', { seed: 1, given: d }); assert.equal(F.result, 'win'); const a = await d.finish(), sent = s.last;
+  const s = await account(), before = s.state.hero.dust || 0, d = await begin(s), F = d.F; (await load()).fight(id, 'good', { seed: 2 /* a fight that is won */, given: d }); assert.equal(F.result, 'win'); const a = await d.finish(), sent = s.last;
   assert.ok(a.won && a.first, JSON.stringify(a)); assert.equal(a.core, GIANT[id].core); assert.ok(!a.trophy); assert.equal(s.state.giants[id].n, 1); assert.ok(s.state.hero.dust >= before + a.core);
   const dust = s.state.hero.dust; assert.ok((await s.do('huntEnd', { ...sent, rid: 'again-1' })).again); assert.equal(s.state.hero.dust, dust); assert.equal(s.state.giants[id].n, 1);
 });
