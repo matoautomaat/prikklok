@@ -34,3 +34,10 @@ test('beside the ship there is a flat place of sixteen by sixteen metres, off th
   let lo = 9, hi = -9; for (let x = 3; x <= 19; x++) for (let z = 50; z <= 66; z++) { const y = floorAt(C, x, z, 8); lo = Math.min(lo, y); hi = Math.max(hi, y); } assert.ok(hi - lo < 1, `${lo} to ${hi}`);
   assert.ok(!C.homes.some(h => h.x > 1 && h.x < 21 && h.z > 48 && h.z < 68)); assert.ok(C.solids.filter(s => s.kind !== 'land' && s.cx > 3 && s.cx < 19 && s.cz > 50 && s.cz < 66 && s.cy < 20 && s.cy > -1).length < 2);
 });
+
+test('the small park has its level place west of the ship, and the ropes back to the kingdom hang where you can stand', async () => {
+  const { makeCourse } = await import('../../web/sky/places/peak.js'), { createNav } = await import('../../web/sky/echo/nav.js'), K = makeCourse(); K.late(); const nav = createNav(K), P = [-24, 56]; let lo = 1e9, hi = -1e9;
+  for (let r = 0; r <= 8; r += .8) for (let a = 0; a < 24; a++) { const x = P[0] + Math.sin(a * Math.PI / 12) * r, z = P[1] + Math.cos(a * Math.PI / 12) * r, y = nav.floor(x, z, 4); assert.ok(nav.free(x, y, z, .4), `free at ${x}, ${z}`); lo = Math.min(lo, y); hi = Math.max(hi, y); } assert.ok(hi - lo < .3, `level: ${hi - lo}`);
+  for (const h of K.homes) assert.ok(Math.hypot(h.x - P[0], h.z - P[1]) > 14, h.id);
+  for (const k of ['king', 'yoke']) { const q = K.plan.lifts[k], x = q.x + Math.sin(q.yaw) * 1.3, z = q.z + Math.cos(q.yaw) * 1.3, y = nav.floor(x, z, 8); assert.ok(Math.abs(y - q.y) < .3 && nav.free(x, y, z, .5), k); assert.equal(K.texts['pk.to.' + k].length, 2); }
+});
