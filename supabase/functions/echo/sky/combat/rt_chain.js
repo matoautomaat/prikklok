@@ -14,7 +14,7 @@ const PLAIN = row([1, .25, .32, .083], [2, .30, .34, .1], [3, .45, .48, .166]); 
 export const CHAINS = {
   sword: row([1, .215, .34, .083], [2, .225, .34, .1], [1, .215, .32, .1, { form: 'thrust', far: .3 }], [3, .345, .52, .166]), // across, back, the point, and from above
   katana: row([1, .24, .27, .083], [2, .26, .31, .09], [3, .50, .58, .24]), // two quick ones, a breath, and the long line
-  greatsword: row([1, .27, .46, .17, { wide: 3 }], [2, .28, .48, .17, { wide: 3 }], [3, .45, .68, .28]), // slow and wide
+  greatsword: row([1, .27, .44, .165, { wide: 3 }], [2, .28, .46, .165, { wide: 3 }], [3, .45, .64, .27]), // slow and wide
   hammer: row([1, .25, .50, .19], [2, .28, .52, .20], [3, .47, .74, .32, { far: .2 }]), // the slowest, and the hardest last one
   spear: row([1, .19, .30, .1, { far: .2 }], [2, .19, .28, .09, { far: .2 }], [2, .23, .38, .14, { form: 'sweep', wide: 3.6 }], [3, .39, .54, .2, { far: .5 }]), // in, in, all round, and right through
   dual: row([1, .18, .24, .07], [2, .18, .24, .07], [1, .215, .27, .08, { form: 'cross' }], [3, .425, .47, .17]), // right, left, both past each other, both down
@@ -23,7 +23,10 @@ export const CHAINS = {
   staff: row([1, .20, .32, .09], [2, .20, .32, .1], [1, .20, .32, .09], [3, .40, .52, .2]),
   book: row([1, .27, .40, .11], [2, .27, .40, .11], [3, .46, .58, .2]),
 };
-const LESS = new Map([[CHAINS.book, .95]]); // its spells come between more easily than they did: with a full rate a fight was over in 8.2 seconds, it was 8.7 (realtime-kinds.test.mjs)
+// A little less than RATE, or more. The book: its spells come between more easily than they did, with a full rate a fight was over in 8.2 seconds, it was 8.7 (realtime-kinds.test.mjs). The two heavy ones: they
+// strike at full speed with two taps a second already, where a light weapon waits for your thumb. The two quickest: in a real fight their row is broken off most.
+const LESS = new Map([[CHAINS.book, .95], [CHAINS.greatsword, .975], [CHAINS.hammer, .98], [CHAINS.dual, 1.035], [CHAINS.gauntlets, 1.06]]);
+const EASY = new Map([[CHAINS.greatsword, .5], [CHAINS.hammer, .5]]), HELD = { greatsword: .94, hammer: .97, dual: 1.035, gauntlets: 1.06 }; // EASY: for the same reason a calm tap is worth half as much more there · HELD: and holding stays as far under it as with the others
 for (const l of [PLAIN, ...Object.values(CHAINS)]) {
   const whole = l.reduce((t, b) => t + (b?.time || 0), 0), rate = RATE * (LESS.get(l) || 1);
   for (const b of l) if (b) { b.power = rate * whole * b.share; b.whole = whole; }
@@ -33,11 +36,12 @@ export const longOf = F => wandOf(F) ? WAND.chain : chainOf(F).length - 1;
 // What a third blow does besides (a perk of your weapon): as much in a minute as when every row took this long.
 export const ROUND = 1.14;
 
-// SLOW. Who leaves a pause after every blow gets the blow and not the speed: a hammer gave half as much again as a sword then, two blades a fifth less. Within .15 seconds of waiting
-// a heavy blow loses its swing and a light one gains a little: nothing more than a fifth over the middle one, nothing more than a tenth under it. At full speed nothing changes.
+// SLOW. Who leaves a pause after every blow gets the blow and not the speed: a hammer gave half as much again as a sword then, two blades a sixth less. Within .08 seconds of waiting
+// a heavy blow loses its swing and a light one gains a little. So at 1, 2 and 3.3 taps a second every weapon is within -8 and +13 % of the one attack there was before. At full speed nothing changes.
 export const ROW = .52; // seconds: a light blow counts as this long for how long the row waits for your next tap
 const MIDDLE = RATE * ROUND / 3;
-const SLOW = { from: .04, in: .1, least: .9, most: 1.2 };
+const SLOW = { from: .02, in: .06, least: 1, most: 1.08 };
+export const easyOf = l => EASY.get(l) ?? 1;
 export const slowOf = l => { const own = l.reduce((t, b) => t + (b?.power || 0), 0) / (l.length - 1); return Math.min(SLOW.most * MIDDLE, Math.max(SLOW.least * MIDDLE, own)) / own; };
 // RHYTHM. calm: one press for this blow, while the last one is in its follow-through or just over. hasty: two presses or more during one blow. Between them: as it is.
 export const BEAT = { calm: 1.04, last: 1.1, hasty: 1 /* never less than before: who hammers loses nothing (was .93: fights that were won were lost) */, late: .12 }; // last: the strong one after nothing but calm ones
@@ -49,8 +53,8 @@ export function paceAt(h, strong, t) {
   if (q.presses > 1) { h.calm = 0; return { pace: 'hasty', k: BEAT.hasty }; }
   const good = q.presses === 1 ? q.at >= q.contact - 1e-8 : t - q.end <= BEAT.late + 1e-8;
   if (!good) { h.calm = 0; return { pace: '', k: slow }; }
-  h.calm = (h.calm || 0) + 1; const whole = strong && h.calm >= q.step;
-  return { pace: whole ? 'whole' : 'calm', k: (whole ? BEAT.last : BEAT.calm) * slow };
+  h.calm = (h.calm || 0) + 1; const whole = strong && h.calm > q.step; // every one after the first was calm
+  return { pace: whole ? 'whole' : 'calm', k: (1 + ((whole ? BEAT.last : BEAT.calm) - 1) * (q.easy ?? 1)) * slow };
 }
 
 // THE HELD BLOW. The button kept pressed: after your first blow you gather, walking on slowly; let go and it comes. Keep holding and it comes by itself, and you gather again: who taps slowly can just hold.
@@ -65,9 +69,11 @@ export function gather(F, input) { // -> how full, when it is time to strike
   else if (!h.gather) return 0;
   const g = h.gather; h.gather = 0; return g < GATHER.least ? 0 : g;
 }
+// Does the held blow fall in this step? Then you may mean another animal with it (rt_target.js), as with a tap.
+export const falls = (F, input) => { const g = F.hero.gather || 0; return input.press ? g + DT >= fullOf(F) + GATHER.grace : g >= GATHER.least; };
 export function heldBlow(F, g) {
   const full = fullOf(F), u = Math.min(1, (g - GATHER.least) / (full - GATHER.least)), good = Math.abs(g - full) <= GATHER.soft;
-  return { as: 3, form: 'held', power: RATE * (full + GATHER.time) * 1.03 * (.42 + .58 * u) * (good ? GATHER.calm : 1), time: GATHER.time, hit: GATHER.hit, far: .35, whole: full + GATHER.time, full: u, good };
+  return { as: 3, form: 'held', power: RATE * (full + GATHER.time) * 1.03 * (.42 + .58 * u) * (good ? GATHER.calm : 1) * (F.hero.rage ? 1 : HELD[F.stats.family] || 1), time: GATHER.time, hit: GATHER.hit, far: .35, whole: full + GATHER.time, full: u, good };
 }
 
 // The first blow out of a run, out of the air, out of a dodge. Same worth as before for a run and the air (1.16); out of a dodge it only looks different: sooner it fell while you still slid away, further it took the place of the leap (rt_reach.js), and half of them missed.

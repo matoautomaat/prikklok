@@ -134,7 +134,7 @@ function listen(F, m, T) {
 // your own blow of this moment: it winds up with you
 function follow(F, m) {
   const a = F.hero.action; if (a?.kind !== 'swing') return; m.last = F.t;
-  if (a !== m.saw) { m.saw = a; m.cue = { at: F.t + (CLOSE + ROLL * m.n) * DT, combo: a.combo, power: a.bolt ? 0 : a.power, contact: a.contact, duration: a.duration }; }
+  if (a !== m.saw) { m.saw = a; m.cue = { at: F.t + (CLOSE + ROLL * m.n) * DT, combo: a.combo, power: a.bolt ? 0 : Math.min(a.power, CUT[3]) /* never the whole of a held blow */, contact: a.contact, duration: a.duration }; }
 }
 function begin(F, m, T) {
   const w = m.wait[0], a = m.h.action; if (!w || w.at > F.t + 1e-6 || m.h.hover) return;

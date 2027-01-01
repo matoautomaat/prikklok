@@ -11,7 +11,7 @@ import { isUltimate } from '../echo/rules/spells.js'; // GREAT
 import { dodged } from './rt_beat.js'; // BEAT
 import { freeze, rolled, wayOut } from './rt_evade.js'; // EVADE
 import { LEAP, beside, closeIn, leapOf } from './rt_reach.js'; // REACH
-import { GATHER, OUT, ROUND, chainOf, gather, heldBlow, longOf, ROW, outOf, paceAt, slowOf, wayOfBlow } from './rt_chain.js'; // CHAIN
+import { GATHER, OUT, ROUND, chainOf, easyOf, gather, heldBlow, longOf, ROW, outOf, paceAt, slowOf, wayOfBlow } from './rt_chain.js'; // CHAIN
 
 // All times are seconds. The clock advances in steps of DT, independently of drawing.
 export const TIMING = {
@@ -99,7 +99,7 @@ function start(F, key, aim, held = null) {
     combo: as, bolt: wand ? held ? WAND.chain : chain : 0, next: contact, pulses: 0, leap, far: leap > 0, prey: F.target, air, sprint,
     step: chain, form: out || blow?.form || '', more, pace: held ? held.good ? 'whole' : 'held' : beat.pace, k: beat.k, whole: blow?.whole || 0, power: held && wand ? held.power / WAND.power[WAND.chain] : blow?.power || 0, full: held?.full || 0 };
   if (!wand || held) h.action.bar = (held ? held.power : blow.power) * (as === 3 ? 1.05 : .62); // how far it tires a big one: as much in a second with every weapon
-  h.beat = held ? null : { presses: 0, at: 0, contact, end: 0, step: chain - 1, slow: wand ? 1 : slowOf(chainOf(F)) }; h.slipped = 0; if (held) h.calm = 0;
+  h.beat = held ? null : { presses: 0, at: 0, contact, end: 0, step: chain - 1, slow: wand ? 1 : slowOf(chainOf(F)), easy: wand ? 1 : easyOf(chainOf(F)) }; h.slipped = 0; if (held) h.calm = 0;
   h.combo = chain; h.comboTime = Math.max(duration, wand ? 0 : ROW) + TIMING.combo; // CHAIN: a row waits as long for you with every weapon
 }
 
