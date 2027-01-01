@@ -28,6 +28,15 @@ test('every camp lies on flat ground with nothing standing in it, close to where
     if (ship) assert.ok(Math.hypot(ship.x - c.at[0], ship.z - c.at[1]) < 48, land + ' is far from the ship');
   }
 });
+test('the balloon of the drill master and of the captain is never over a page of the book', async () => {
+  const { balloonCss } = await import('../../web/sky/echo/captain.js'), s = {}; balloonCss({ getElementById: () => null, createElement: () => s, head: { append() {} }, documentElement: { append() {} } });
+  assert.match(s.textContent, /\[data-view=book\] \.sky-cap\{visibility:hidden\}/); assert.match(s.textContent, /\.sky-cap\.on\{opacity:1\}/);
+});
+test('she speaks while you train: the quiet screen of a fight is no film', async () => {
+  const { coverOf } = await import('../../web/sky/echo/camp.js');
+  assert.doesNotMatch(coverOf(true), /is-quiet/); assert.match(coverOf(true), /\.sky\.rt-film/); assert.match(coverOf(false), /\.sky\.is-quiet/);
+  for (const f of [true, false]) for (const k of ['.qu-card', '.sky-book.is-on', '.on-pop:not([hidden])']) assert.ok(coverOf(f).includes(k), k);
+});
 test('the grass stays away from every camp', () => { assert.deepEqual(SAND, Object.fromEntries(Object.entries(CAMPS).map(([k, c]) => [k, c.at])), 'echo/habitat/ground.js has the same spots'); });
 test('no wild animal lives in a camp', () => {
   let n = 0; for (const land of Object.keys(CAMPS)) { const homes = land === 'isles' ? ISLES : HOMES[land].HOMES; assert.ok(Array.isArray(homes) || homes, land); for (const h of Object.values(homes)) { n++; const d = Math.hypot(h.x - CAMPS[land].at[0], h.z - CAMPS[land].at[1]); assert.ok(d > CLEAR - 4, `${land}: ${h.id} is ${d.toFixed(1)} m away`); } }
