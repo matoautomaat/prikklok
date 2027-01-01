@@ -174,6 +174,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     async order(x) { return (await import('./orders.js')).goOrder(x, no); }, // a guest in Chen's Garden asks for something, and you bring it
     async skyrace(x) { return (await import('./skyrace.js')).goSkyrace(x, no); }, // the ring race: a flight begins, and is flown again here
     async snow(x) { return (await import('./snow.js')).goSnow(x, no); }, // the girl in the cage, her snowman and the palace of ice
+    async board(x) { return (await import('./boards.js')).goBoard(x, no); }, // BOARD GAMES: chess at the stone tables in the parks
     async rose(x) { return (await import('./rose.js')).goRose(x, no); }, // the Hundred-Year Night: Elowen, the dream and the forest that wakes for a day
     async tale(x) { return (await import('./tales.js')).helpTale(x, no); }, // a hidden princess: one small kind thing, one page in the story book
     befriend() { no('gone'); }, // the old song with a crystal, from a page that was still open. Nobody comes along like that any more: habitat.js

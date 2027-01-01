@@ -1,7 +1,7 @@
 // Disney Park. Metres, north is -Z. The collision plan is also the scenery plan.
 // No persistent server items, battles or homes here. Passport marks belong to the local game profile.
 import { plant } from './park_gardens.js';
-import { createKit } from '../kit.js';
+import { createKit, lay } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 import { shore } from './rim.js';
 import { harbour } from './harbour.js'; // ship
@@ -194,6 +194,7 @@ export function makeCourse({level=2}={}) {
     const a=TAU*i/180,x=426*S*Math.sin(a),z=304*S*Math.cos(a);
     K.box(x,1.3,z,7.7*S,.45,{look:'none',turns:true,yaw:Math.atan2(304*Math.sin(a),426*Math.cos(a)),h:1.3});
   }
+  lay(K, C, 'park', { id: 'dp_park', x: 30, y: 0, z: 193, yaw: -Math.PI / 2, leaf: [1.12, 1, .9] }); // the stone tables
   K.seal({finish:{x:0,y:1e9,z:-500},sea:()=>-54,wide:520,zones:[{key:'dp0',z1:500,z0:-500}]});
   return C;
 }

@@ -220,5 +220,5 @@ export async function createPieces(look, { preloadIsles = true } = {}) { // prel
   }
   try { const { gifts, SIZES } = await import('./echo/giant_gifts.js'); for (const [n, l] of gifts(look)) { models.set(n, l); sets.set(n, l); const [size, r, h] = SIZES[n]; PIECES[n] ||= none('from a giant', { size, solids: [post(0, 0, r, h)] }); } } catch (e) { console.warn('sky: gifts', e.message); }
   // need(names): the packs these models are in; rest(): all that is left
-  return { parts, make, thing, has, add, need, rest, map, get names() { return [...models.keys()]; }, dispose() { for (const l of models.values()) for (const p of l) p.geometry.dispose(); for (const m of Object.values(maps)) m.dispose(); models.clear(); sets.clear(); } };
+  return { parts, make, thing, has, add, need, rest, isles, map, get names() { return [...models.keys()]; }, dispose() { for (const l of models.values()) for (const p of l) p.geometry.dispose(); for (const m of Object.values(maps)) m.dispose(); models.clear(); sets.clear(); } };
 }
