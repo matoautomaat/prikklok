@@ -216,7 +216,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     const beside = aside(F, e); // SWARM
     const strong = tier === 'third' || tier === 'heavy', tears = !!q?.light && (flags.tear || h.rage && combo > 0) && q.t < q.duration && !e.stun, // SPELLS: 1 and 40 stop a light blow
       broke = (tears || busy && strong && !q.light && !firm(e, from, tier === 'heavy')) && !e.boss && e.hp > 0 && !(e.nerve > 0) && !(beside && !skill) && (!!skill || !!h.rage || flinch(F, e)); // FLINCH: a weapon
-    emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, ...(flags.bolt && { bolt: flags.bolt }), crit, heavy: !!heavy, tier, braced: (busy || now.kind === 'armour') && !broke, broke, ...(added && { added }), ...(flags.gift && { gift: flags.gift }), ...(flags.answer && { answer: true }), ...(now.kind && now.kind !== 'answer' && { [now.kind]: true }) });
+    emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, ...(flags.bolt && { bolt: flags.bolt }), crit, heavy: !!heavy, tier, braced: (busy || now.kind === 'armour') && !broke, broke, ...(added && { added }), ...(flags.gift && { gift: flags.gift }), ...(flags.answer && { answer: true }), ...(flags.whole && { whole: true }) /* CHAIN */, ...(now.kind && now.kind !== 'answer' && { [now.kind]: true }) });
     if (broke) {
       e.nerve = NERVE; if (skill || h.rage) e.stun = Math.max(e.stun, tears ? .3 : .55);
       emit(F, 'interrupt', e, { from, element, skill, combo });
@@ -233,7 +233,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
       if (st.perk === 'void') well(F, e, 3, 0, 1.3);
       fell(F, e); // BRAIN
     } else if (!e.broken && !(e.boss && e.bared > 0)) {
-      const force = (secondary ? 1 : heavy ? 26 : (flags.stagger || 9) * (e.boss ? 1 : (skill && STAGGER[classOf(skill)]) || 1)) * plate * now.bar * (1 - beside) + now.plus + (broke && !tears ? TORN : 0), soft = opened(F, e, from, strong, combo); // BRAIN: the soft side counts in full
+      const force = (secondary ? 1 : flags.bar ? flags.bar /* CHAIN */ : heavy ? 26 : (flags.stagger || 9) * (e.boss ? 1 : (skill && STAGGER[classOf(skill)]) || 1)) * plate * now.bar * (1 - beside) + now.plus + (broke && !tears ? TORN : 0), soft = opened(F, e, from, strong, combo); // BRAIN: the soft side counts in full
       e.stagger = Math.min(e.cue?.string?.great || e.string?.great ? 98 : stout(e) || shaky(F, e) ? 100 : 99 /* FLINCH: full, but not so soon again */, e.stagger + force * (e.boss ? .48 * daze(e, secondary) : e.helper ? 1 : e.firm > 0 ? .3 : .6) + soft + weight(F, e)); // REWARD: weight PERIL: its great blow it finishes; the next hit after that brings it down
       if (e.stagger >= 100) {
         e.stagger = 0; bared(e, e.boss ? DOWN.boss : FLINCH.bare); if (!e.boss) { flinch(F, e); if (!e.helper) e.firm = DOWN.small + FIRM; } /* FLINCH: a boss goes on */ emit(F, 'stagger', e, { from, element, combo }); broken(e);

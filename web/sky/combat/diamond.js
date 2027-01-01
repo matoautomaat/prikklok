@@ -1,5 +1,6 @@
 // The five buttons of a fight: the weapon big in the corner, dodge beside it, three spells round it. Outside a fight weapon and
 // dodge come in the place of jump and slide as long as there is something to fight around you (armed.js). What a button shows comes from the fight itself; it never decides anything.
+import { fullOf } from './rt_chain.js'; // CHAIN
 import { SPELLS, classOf, needOf, storeOf, isUltimate, chargesIn } from '../echo/rules/spells.js';
 import { SKILLS } from './rt_skills.js';
 import { TIMING } from './rt_hero.js';
@@ -93,10 +94,12 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
     if (!v && pause > 0) dodge.animate?.([{ filter: 'brightness(1.9)', scale: settings.reduced ? '1' : '1.12' }, { filter: 'brightness(1)', scale: '1' }], 260); // you can again
     pause = v; dodge.classList.toggle('is-wait', v > 0); dodge.classList.toggle('has-ring', v > 0); dodge.style.setProperty('--ring', 100 - v);
   }
+  // CHAIN: the weapon kept pressed fills a ring round its button; full: let go
+  let got = 0; function gathers(F) { const g = F.hero.gather || 0, v = g > .07 ? Math.round(Math.min(1, g / fullOf(F)) * 50) : 0; if (v === got) return; got = v; weapon.classList.toggle('is-gather', v > 0); weapon.classList.toggle('is-whole', v === 50); weapon.style.setProperty('--gather', v * 2 + '%'); }
   const rest = createRest(root, parent, ['rt-walk', 'rt-burn3', 'rt-told']); // saving the battery
   function update(F, events) {
     rest.step();
-    rests(pauseOf(F));
+    rests(pauseOf(F)); gathers(F);
     ids.forEach((id, i) => {
       const b = spells[i], q = stateOf(F, id), full = !q.shut && (q.full >= 1 || q.held);
       set(i, 'p', Math.round(q.full * 100), v => b.style.setProperty('--fill', v + '%'));

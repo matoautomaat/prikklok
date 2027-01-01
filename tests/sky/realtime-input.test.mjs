@@ -166,7 +166,7 @@ test('the guide agrees with the next contact through lock, assist, and the heavy
     fight.step(input);
     const guide = c.preview;
     assert.notEqual(guide.yaw, input.aim);
-    assert.equal(guide.angle, combo === 2 ? 3.5 : 2.55);
+    assert.equal(guide.angle, combo === 2 ? 1.5 : 3.5); // the sword: the third is the point, the fourth the great one (rt_chain.js)
     pointer('pointerup', 'attack', 42);
     fight.step(c.read());
     for (let i = 0; i < 14 && !fight.hero.action.pulses; i++) fight.step(c.read());
@@ -257,12 +257,12 @@ test('two hundred made-up fingers: no drag, no swipe and no walking thumb is a d
   }
 });
 
-test('the weapon kept pressed goes on striking calmly, and stops at once when it is let go or slid off', () => {
+test('the weapon kept pressed is one blow and then held, until it is let go or slid off', () => {
   for (const [down, up] of [[f => f.key('KeyJ'), f => f.key('KeyJ', false)], [f => f.pointer('pointerdown', 'attack'), f => f.pointer('pointerup', 'attack')]]) {
     const f = setup(), n = k => { let c = 0; for (let i = 0; i < k; i++) { f.clock.ms += 1000 / 60; if (f.c.read().attack) c++; } return c; };
     down(f); assert.equal(n(12), 1, 'a tap stays one blow');
-    const more = n(120); assert.ok(more >= 3 && more <= 5, 'two seconds more: ' + more);
-    up(f); assert.equal(n(60), 0);
+    let held = 0; for (let i = 0; i < 60; i++) { f.clock.ms += 1000 / 60; const q = f.c.read(); assert.ok(!q.attack, 'no blow by itself from the thumb'); if (q.press) held++; } assert.ok(held > 50, 'held: ' + held);
+    up(f); assert.equal(n(60), 0); assert.ok(!f.c.read().press);
   }
   const f = setup(); f.pointer('pointerdown', 'attack'); f.c.read(); f.pointer('pointermove', 'attack', 200);
   let c = 0; for (let i = 0; i < 120; i++) if (f.c.read().attack) c++;

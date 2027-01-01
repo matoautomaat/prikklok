@@ -118,7 +118,7 @@ function strike(F, m, T) {
   tell55(F, m, 'pulse', { targets: alive(e) && reach(F, m, e) ? [e.id] : [], n: a.combo, both: !!a.both });
   if (!alive(e) || !reach(F, m, e)) return;
   as(F, m, () => {
-    hit(F, e, CUT[a.combo] * s.share / EACH * edge, element, 55, { secondary: true, from: m.p }); // a tick: it breaks nothing off and makes nothing fall
+    hit(F, e, (a.power || CUT[a.combo]) /* CHAIN: as strong as the blow it follows */ * s.share / EACH * edge, element, 55, { secondary: true, from: m.p }); // a tick: it breaks nothing off and makes nothing fall
     T.followed(F, a, [e]); // the twin cuts and swallows it copied
   });
 }
@@ -134,7 +134,7 @@ function listen(F, m, T) {
 // your own blow of this moment: it winds up with you
 function follow(F, m) {
   const a = F.hero.action; if (a?.kind !== 'swing') return; m.last = F.t;
-  if (a !== m.saw) { m.saw = a; m.cue = { at: F.t + (CLOSE + ROLL * m.n) * DT, combo: a.combo, contact: a.contact, duration: a.duration }; }
+  if (a !== m.saw) { m.saw = a; m.cue = { at: F.t + (CLOSE + ROLL * m.n) * DT, combo: a.combo, power: a.bolt ? 0 : a.power, contact: a.contact, duration: a.duration }; }
 }
 function begin(F, m, T) {
   const w = m.wait[0], a = m.h.action; if (!w || w.at > F.t + 1e-6 || m.h.hover) return;
@@ -171,7 +171,7 @@ function one(F, m, T) {
         const cue = m.cue && F.t >= m.cue.at - 1e-6 && F.t < m.cue.at + .1 ? m.cue : null;
         if (cue || F.t >= m.last + ALONE) {
         m.cue = null; h.combo = cue ? cue.combo : h.combo % 3 + 1; p.yaw = yawTo(p, m.foe); p.vx = p.vz = 0; m.next = F.t + m.s.every * DT;
-        h.action = { kind: 'swing', skill: 0, combo: h.combo, t: 0, contact: cue ? cue.contact : AT[h.combo], duration: cue ? cue.duration : TIME[h.combo], both: !!cue, yaw: p.yaw, pulses: 0, next: Infinity };
+        h.action = { kind: 'swing', skill: 0, combo: h.combo, t: 0, contact: cue ? cue.contact : AT[h.combo], duration: cue ? cue.duration : TIME[h.combo], both: !!cue, power: cue?.power || 0, yaw: p.yaw, pulses: 0, next: Infinity };
         }
       }
     }
