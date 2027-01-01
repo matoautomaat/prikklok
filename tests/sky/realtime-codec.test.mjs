@@ -149,13 +149,13 @@ test('a recording has a single encoding for turns, buttons and repeat runs', () 
   ]) assert.throws(() => unpack(text), bad);
 });
 
-test('the spare bit is reserved: never written, refused when it is there, and a recording of the older buttons is never read', () => {
+test('the eighth bit is the weapon kept pressed; no other word gets into it, and a recording of the older buttons is never read', () => {
   const plain = record([{ attack: true }, { attack: true }]);
   assert.equal(record([{ attack: true, nonlethal: true }, { attack: true, nonlethal: true }]), plain);
   assert.ok(!('nonlethal' in canonicalInput({ nonlethal: true })) && unpack(plain).every(f => !('nonlethal' in f)));
-  for (const buttons of ['10000000', '10000001', '11111111']) assert.throws(() => unpack(wire(1, '1000' + '1' + buttons + '000')), bad, buttons);
+  assert.ok(unpack(wire(1, '1000' + '1' + '10000000' + '000'))[0].press); const kept = unpack(record([{ attack: true }, { press: true }, {}])); assert.deepEqual(kept.map(f => !!f.press), [false, true, false]);
   assert.ok(unpack(wire(1, '1000' + '1' + '00000010' + '000'))[0].dodge); // the same record without the bit is fine
-  assert.equal(TAPE, '6'); for (const old of ['1', '2', '3', '4', '5', '7']) assert.throws(() => unpack(old + plain.slice(1)), bad);
+  assert.equal(TAPE, '7'); for (const old of ['1', '2', '3', '4', '5', '6']) assert.throws(() => unpack(old + plain.slice(1)), bad);
 });
 
 test('the two orders to who walks with you cross the wire as one press, never as something held; a number from 47 on stays refused as long as no spell has it', () => {

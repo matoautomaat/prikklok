@@ -516,10 +516,11 @@ function prime(F, id, most, s) {
   tell(F, id, 'start', F.player, { left: most });
 }
 const spent = (F, id, used) => { delete F.hero.prime[id]; tell(F, id, 'end', F.player, { used }); };
+const EACH = (2 * POINTS.cut + POINTS.third) / 55.5; // CHAIN: a second of blows fills them as much with every weapon
 // Every swing and shot of your weapon comes past here at the moment it cuts. targets: whom it touched.
 export function followed(F, a, targets) {
   const h = F.hero, twin = h.prime[16], birds = h.prime[42];
-  if (targets.length) charge(F, ((a.bolt ? WAND.points[a.bolt] : a.combo === 3 ? POINTS.third : POINTS.cut) + Math.min(POINTS.extra, targets.length - 1) * POINTS.more) * (1 + (F.stats.charge || 0))); // BAG: a gift fills them faster
+  if (targets.length) charge(F, ((a.bolt ? WAND.points[a.bolt] * (a.power || 1) : a.power * EACH /* CHAIN */) + Math.min(POINTS.extra, targets.length - 1) * POINTS.more) * (1 + (F.stats.charge || 0))); // BAG: a gift fills them faster
   const e = targets.find(alive) || null;
   if (twin && e) {
     let n = 0; const from = { x: F.player.x, y: F.player.y, z: F.player.z };

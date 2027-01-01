@@ -4,16 +4,17 @@
 // and no drag ever dodges. Your animals never fight: nothing here is for them.
 import { heading } from '../camera.js';
 import { AIM, CLICK, HALF, meaning } from './hands.js';
+import { GATHER } from './rt_chain.js';
 
 export const PAD = { attack: 0, skill0: 2, skill1: 3, skill2: 1, dodge: 5, dodge2: 7, jump: 4, lock: 10, cycle: 11 };
 // The dodge button kept pressed after its dodge: a high leap. In the air it climbs, or sinks when you are high already.
 const HOLD = .36, PRESS = 14, HIGH = 2.2; // seconds; ticks a leap holds the key; metres
 const keys = { KeyJ: 'attack', ShiftLeft: 'dodge', ShiftRight: 'dodge', Tab: 'cycle', KeyC: 'down', KeyQ: 'lock',
   Space: 'big', Digit1: 'skill0', Digit2: 'skill1', Digit3: 'skill2' };
-const AGAIN = { first: .45, every: .45 }; // seconds, weapon kept pressed
+const KEPT = .2; // seconds: longer than this the weapon is kept pressed and not tapped (rt_chain.js: you gather one great blow)
 export function createController({ root, input, cam, settings, skills, fight, available, menu, start, roll = () => {}, back, paused, pick = () => null }) {
   const win = root.ownerDocument.defaultView, off = [], pressed = new Map(), pending = [], pad = new Set(), glass = new Map();
-  let want = null, tries = 0, leap = 0;
+  let want = null, tries = 0, leap = 0, loose = null; // loose: where the blow goes that you gathered and now let go
   const listen = (on, key, fn, capture = false) => {
     const options = { capture };
     on.addEventListener(key, fn, options);
@@ -68,7 +69,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
       // The OS took the finger. The blow itself was meant: it began when the finger came down.
       if (cancelled) return;
       if (tap.cancel) return;
-      if (!tap.again && tap.drag && e.timeStamp - tap.at > AIM) queue('attack', bearing(tap)); // dragged slowly: the next one goes that way
+      if (tap.drag && e.timeStamp - tap.at > AIM) { if ((fight().hero.gather || 0) >= GATHER.least) loose = bearing(tap); else queue('attack', bearing(tap)); } // dragged slowly: the next one, or what you gathered, goes that way
       return;
     }
     if (cancelled || tap.cancel || !enabled()) {
@@ -80,7 +81,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
     else if (i >= 0) pending[i].aim = bearing(tap);
   }
   function reset() {
-    guide = want = null; pressed.clear(); glass.clear(); pending.length = 0; pad.clear(); leap = 0;
+    guide = want = loose = null; pressed.clear(); glass.clear(); pending.length = 0; pad.clear(); leap = 0;
     root.classList.remove('rt-aiming', 'rt-cancel');
   }
   listen(win, 'keydown', e => {
@@ -162,9 +163,9 @@ export function createController({ root, input, cam, settings, skills, fight, av
     poll();
     const out = { assist: settings.assist, held: 0 };
     if (!enabled()) { reset(); return out; }
-    for (const [src, q] of early) if (!pressed.has(src)) pressed.set(src, { ...q, key: 'attack', skill: 0, aim: undefined, cancel: false, elapsed: 0, sent: true, again: true });
+    for (const [src, q] of early) if (!pressed.has(src)) pressed.set(src, { ...q, key: 'attack', skill: 0, aim: undefined, cancel: false, elapsed: 0, sent: true });
     early.clear();
-    let aiming = null;
+    let aiming = null; if (loose != null) { out.aim = loose; loose = null; }
     const air = fight().hero.hover > 0;
     for (const [src, t] of pressed) {
       t.elapsed += 1 / 60;
@@ -174,8 +175,8 @@ export function createController({ root, input, cam, settings, skills, fight, av
         t.done = true;
       }
       if (!t.skill && t.key !== 'attack') continue;
-      // Keeping the weapon pressed goes on striking, for whoever taps slowly. Never quicker than calm tapping, and never a queue.
-      if (t.key === 'attack' && !t.cancel && t.elapsed >= (t.next ??= AGAIN.first) && !pending.some(a => a.key === 'attack')) { t.next = t.elapsed + AGAIN.every; t.again = true; queue('attack', bearing(t)); }
+      // The weapon kept pressed: you gather, and when you let go the great blow comes. Keep holding and it comes by itself, again and again: who taps slowly can just hold.
+      if (t.key === 'attack' && !t.cancel && t.elapsed >= KEPT && !pending.some(a => a.key === 'attack')) out.press = t.kept = true;
       t.aim = t.skill || t.elapsed * 1000 > AIM ? bearing(t) : undefined; // the weapon: a tap that slips is no aiming
       if (t.x != null && (t.cancel && (t.skill || t.aim != null) || t.aim != null || !t.sent && t.elapsed > .14)) aiming = t;
       if (t.cancel) continue;
