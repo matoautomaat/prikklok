@@ -55,6 +55,7 @@ T('without an invitation, after two minutes, after a no, for somebody else or wi
 T('who has "Play together" off gets no invitation, and hears once that somebody asked', async kind => {
   const G = await world(kind), [A, B] = G.P; await B.go('seen', { off: true }); const a = await A.crew('ask', { who: B.mark }); assert.equal(a.deaf, true); assert.equal(a.off, undefined);
   const b = await B.crew('look'); assert.deepEqual(b.asks, []); assert.equal(b.off, true); assert.equal(await B.code('crew', { do: 'join', who: A.mark }), 'gone'); assert.equal(await B.code('crew', { do: 'ask', who: A.mark }), 'not_now');
+  assert.equal((await A.crew('ask', { who: B.mark })).again, true); await B.go('seen'); assert.equal((await A.crew('ask', { who: B.mark })).deaf, undefined, 'they switched it on: a new invitation at once'); assert.equal((await B.crew('look')).asks.length, 1); await B.crew('join', { who: A.mark }); assert.equal((await A.crew('look')).mates.length, 1);
 });
 T('the last but one leaves, or nobody plays for twelve hours: it is over, and a friend\'s step never counts as playing', async kind => {
   const G = await world(kind, 3), [A, B, C] = G.P; await G.join(A, B); await G.join(A, C); await C.crew('leave'); assert.equal((await A.crew('look')).mates.length, 1); await B.crew('leave'); await A.crew('look'); assert.equal(A.state.crew, null); assert.equal(B.state.crew, null);

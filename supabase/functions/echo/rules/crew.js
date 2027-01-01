@@ -63,8 +63,8 @@ export async function goCrew(x, no) {
     case 'look': if (p.crew) p.crew.land = here(p, args); return {};
     case 'ask': {
       const r = other(); if (p.together !== true) no('not_now'); if (p.crew && r.p.crew?.id === p.crew.id) return { invited: who, again: true }; if (x.mates.length + 1 >= MOST) no('full');
-      const had = mine.find(q => q.to === who); if (had) return { invited: who, until: had.until, ...(had.off && { deaf: true }), again: true }; if (mine.length >= ASKS) no('slow');
-      const q = { to: who, until: now + ASK, ...(r.p.together !== true && { off: 1 }) }; p.asks = [...mine, q]; return { invited: who, until: q.until, ...(q.off && { deaf: true }) };
+      const had = mine.find(q => q.to === who && !(q.off && r.p.together === true)); /* they have just switched it on: a new one */ if (had) return { invited: who, until: had.until, ...(had.off && { deaf: true }), again: true }; if (mine.length >= ASKS) no('slow');
+      const q = { to: who, until: now + ASK, ...(r.p.together !== true && { off: 1 }) }; p.asks = [...mine.filter(o => o.to !== who), q]; return { invited: who, until: q.until, ...(q.off && { deaf: true }) };
     }
     case 'join': {
       const r = other(); if (p.crew && r.p.crew?.id === p.crew.id) return { joined: who, again: true };
