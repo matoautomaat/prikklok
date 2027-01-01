@@ -25,7 +25,7 @@ const CSS = `.qu-line{position:absolute;left:calc(var(--l) - 4px);top:calc(var(-
 @keyframes qu-in{0%{opacity:0;transform:translateY(-14px) scale(.96)}13%{opacity:1;transform:none}84%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-7px)}}@keyframes qu-fade{0%,100%{opacity:0}13%,84%{opacity:1}}
 @media (orientation:portrait) and (max-width:620px){.qu-line{max-width:min(236px,61vw);transition:top .3s ease,opacity .25s ease}.qu-line.is-later{max-width:min(284px,calc(100vw - 2 * var(--l)))}.sky:has(.sky-wish.is-on) .qu-line{top:calc(var(--t) + var(--mini,0px) + 21px)}} /* a hint above it can be three lines high */
 @media (prefers-reduced-motion:reduce){.qu-card div{animation-name:qu-fade}.qu-line.is-new{animation:none}}
-.sky.is-quiet .qu-card,.sky:has(.sky-book.is-on) .qu-card{visibility:hidden}`;
+.sky.is-quiet .qu-card,.sky:has(.sky-book.is-on) .qu-card,.sky:has(.on-pop:not([hidden])) .qu-card{visibility:hidden}@media (orientation:portrait){.sky:has(.on-pop:not([hidden])) .qu-line{visibility:hidden}}`;
 const REST = { begin: 9, free: 5, end: 4 }, SHOWN = 3400; // calm seconds before a card comes: first you look round, or hear what she says
 
 export function createQuest(X) {

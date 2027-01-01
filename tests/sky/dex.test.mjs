@@ -141,3 +141,4 @@ test('the page of one animal says first who it is, whether you met it and where 
   state = save({ creatures: [{ id: 'c1', species: 'trommo', stage: 0, level: 3, hue: 'plain' }] }); [h] = see('isles', 'trommo'); assert.match(h, /dx-state s2/);
   state = save({}); [h] = see('castle', 'trommo'); assert.match(h, /data-show="ship"/); assert.match(h, /travel ship/i);
 });
+test('every animal lives in a land that has a name in both languages', async () => { const { HABITAT } = await import('../../web/sky/echo/rules/habitat.js'), { texts } = await import('../../web/sky/texts.js'); for (const lang of ['en', 'zh']) { const t = texts(lang); for (const [id, h] of Object.entries(HABITAT)) assert.ok(t.has('area.' + (h.land === 'isles' ? h.area : h.land)), `${id}: ${h.land} (${lang})`); } });
