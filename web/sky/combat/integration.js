@@ -48,7 +48,7 @@ import { createSeen, createSteady } from './seen_first.js'; // SEEN
 import { createAlongside } from './along.js'; // TOGETHER
 import { createTogether } from './won_together.js'; // TOGETHER
 import { createWatch, FALLS, lineOf } from './watch.js'; // WATCH
-import { COVER, giantLens } from './view_giant_cam.js'; import { createWonCam } from './won_cam.js'; // GIANT, WON
+import { COVER, giantLens } from './view_giant_cam.js'; import { createWonCam } from './won_cam.js'; import { createClaspLine } from './clasp_line.js'; // GIANT, WON, CLASP
 import { createScene, worth } from './scene.js';
 import { createFinale } from './finale.js'; // FINALE
 import { gemsNow } from './rt_spells.js'; import { CHARGES } from '../echo/rules/spells.js'; import { ahead as saved } from './rt_carry.js'; // FULL
@@ -643,6 +643,7 @@ export function createHunt(context) {
       if (event.type === 'anvilcall') hud.notice(word('His hide turns to stone: beat the three cows first', '他的皮硬如岩石：先打倒三头牛'), 3200, 1500); // HIS HERD
       if (event.type === 'splash' || event.type === 'heal' && !event.tick || event.type === 'reaction') parts.pack?.greet?.();
     }
+    for (const event of F.events) { const s = active && claspSays(F, event); if (s) hud.notice(word(...s), 4200, 2600); } // CLASP
     const minute = minuteLeft(F); if (minute) hud.notice(word(...minute), 3600, 2400);
     if (F.frame === stepsOf(F) - LAST && !F.result && !open?.practice) hud.notice(word('Twenty more seconds, then the creature moves on', '还有二十秒，它就要走了'), 2600, 1800);
     if (F.result) { open ? over(F.result) : finish(F.result); return; }
@@ -709,7 +710,7 @@ export function createHunt(context) {
     const walls = cam.walls; if (huge && !C.under) cam.walls = null; /* GIANT: it knows the rock from C and has looked for a free side; between walls camera.js would climb until it saw only your crown */
     cam.follow(me, dt, follow); cam.walls = walls; film.step(F, dt, settings.reduced); /* SPELLS-TWO */ aside(); scene.step(dt); waits(dt); if (!finale.on) scene.lens(me); rise?.after(dt); /* ENTRANCE */
   }
-  let hushed = 0; const still = () => active && (!F || !F.player.action && !F.enemies.some(e => e.hp > 0 && e.cue));
+  const claspSays = createClaspLine(); let hushed = 0; const still = () => active && (!F || !F.player.action && !F.enemies.some(e => e.hp > 0 && e.cue));
   // COURIER: who hangs before the machine while it changes is not drawn for that moment. Only those put away here come back here.
   const away = new Map(), shown = id => { away.get(id).visible = true; away.delete(id); };
   function aside() { cam.hidden = film.hidden; cam.stage = film.stage; for (const id of away.keys()) if (!film.hidden.has(id)) shown(id); for (const id of film.hidden) { const r = models.get(id)?.root; if (r) { r.visible = false; away.set(id, r); } } }
