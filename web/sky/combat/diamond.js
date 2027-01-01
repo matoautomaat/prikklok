@@ -124,7 +124,7 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
     el: box, size, begin, hold, update, shake: i => shake(spells[i]),
     // on: the open field; calm: nothing to fight here, or something peaceful to do and no wild animal within your blow
     rest(on, calmNow = false, pauseNow = 0) { const foe = !!on && !calmNow; rest.free(); put(box, 'is-open', false); put(box, 'is-ready', foe); put(root, 'rt-foe', foe); if (foe) rests(pauseNow); },
-    end() { rest.free(); box.classList.remove('is-open'); },
+    end() { rest.free(); gathers({ hero: {} }); box.classList.remove('is-open'); },
     dispose() { root.classList.remove('rt-foe'); root.style.removeProperty('--rs'); root.style.removeProperty('--ra'); box.remove(); },
   };
 }

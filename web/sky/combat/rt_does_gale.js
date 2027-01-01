@@ -27,7 +27,7 @@ export function thrown(F, e, s, yaw) {
     e.shove = null; e.fly = { yaw, left: GALE.step, time: GALE.slide, most: GALE.slide, high: 0, skill: 67, wall: 0 }; return 'step';
   }
   const air = s.air * DT; if (!still(F, e, air + GALE.lies)) return '';
-  e.aloft = null; e.cue = null; e.down = air + GALE.lies; e.fly = { yaw: freest(F, e, yaw, s.far), left: s.far, time: air, most: air, high: s.high, skill: 67, wall: 0 }; return 'high';
+  e.aloft = null; e.down = air + GALE.lies; e.fly = { yaw: freest(F, e, yaw, s.far), left: s.far, time: air, most: air, high: s.high, skill: 67, wall: 0 }; return 'high';
 }
 
 export default { id: 67, step(F, a, n, s, T) {
