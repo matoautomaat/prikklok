@@ -86,7 +86,7 @@ export function country(K, C, { at, near, STAG }) {
   O.hay.push(...strew(7, [[-162, -82, 20], [-186, -78, 12]], 1.1, 1.4, (x, z) => post(x, z, .95, 1.3, 'hay'))); strew(6, [[-160, -84, 24]], 1.5, 2, tree('tree_gold', .9, .4));
   strew(16, [[-30, 10, 34], [30, -30, 34], [-46, -40, 22], [90, 0, 22]], 1.5, 2, tree('tree_round', 1, .5)); strew(10, [[-154, -54, 24], [-106, -14, 26], [-190, -30, 14], [-158, 8, 14]], 1.5, 2, tree('tree_round', .9, .4)); strew(10, [[-184, -112, 22], [-150, -190, 22], [-152, -112, 20], [-196, -140, 14]], 1.4, 1.6, tree('tree_gold', .9, .4)); strew(10, [[176, -36, 16], [130, -40, 18], [130, 16, 14], [156, -56, 14]], 1.5, 2, tree('tree_maple', 1, .4));
   strew(12, [[150, -20, 40], [70, 10, 26]], .8, 1.2, small('bush', .8, .6)); strew(20, [[-20, -10, 40], [-30, -130, 40], [150, -30, 40], [-150, -30, 40]], .6, .6, small('flowers', .9, .5));
-  lay(K, C, 'park', { id: 'bw_park', x: 16, z: 46, yaw: -PI / 2, hue: 'moss', level: 5 }); // the stone tables
+  lay(K, C, 'park', { id: 'bw_park', x: -14, z: 36, yaw: 1.29, hue: 'moss', level: 5 }); // the stone tables
   // ---- the ravine: something to walk towards. Last, so that nothing else changes its place
   lay(K, C, 'bench', { id: 'bw_bench_ravine', x: 118.6, z: -49.2, yaw: .45, hue: 'moss', level: 10 }); K.decor('rock_a', 116, at(116, -51.4) - .3, -51.4, 2.1, 1.3); post(116, -51.4, 1.2, 1.4, 'rock'); K.cyl(SEEP.x, SEEP.y + .12, SEEP.z, SEEP.r + .45, { ...none, h: .5, name: 'basin' });
   for (const [x, z, k] of [[118.9, -42.4, 1.1], [119.1, -45.6, .95], [116.2, -41.3, 1.2], [116.2, -47.2, 1], [121.2, -51.2, 1.1]]) K.decor('flowers', x, at(x, z) - .04, z, x * 3, k);

@@ -3,6 +3,7 @@
 //
 //   const T = await createTravel({ ...what need_() gives, cam: lent, here, from, back, go, first }) -> { update(dt, t), near, land(), sound, dispose }
 //   here: the key of this land; from: where you came from (then land() plays the arrival); back: a land that did not come (you are home again)
+//   renewed(): a land did not come. false: there is a new release, its own line says so (echo/release.js) and a tap opens the game again: new land files do not fit the scripts this page has
 //   go(key): main.js takes this land down and builds that one: nothing of the old one stays in memory (again.js, life.go)
 //
 // The trip in three parts: 1. here, while the boat takes off, everything of the other land is fetched; does that fail, then the boat turns back and
@@ -194,7 +195,7 @@ export async function createTravel(o) {
           q.t += dt; const u = q.t; v = Math.min(24, v + dt * (u < 0.7 ? 3 : 9)); B.y += 3 * dt * soft(u / 0.7); boat.steer(clamp(wrap(bear - B.yaw) * 1.6, -2.4, 2.4) + 0.12 * Math.sin(u * 1.3)); /* straight up first; the captain turns the wheel */ const turn = soft((u - 1.2) / 2.8), was = yaw; yaw = berth.yaw + wrap(bear - berth.yaw) * turn; B.yaw = yaw; B.bank = mix(B.bank, clamp(wrap(yaw - was) / Math.max(dt, 0.004) * 0.3, -0.2, 0.2), 1 - Math.exp(-dt * 4)); B.tilt = mix(B.tilt, 0.02 + 0.09 * soft(u / 1.6), 1 - Math.exp(-dt * 3));
           const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += (1.4 + 3.4 * soft(u / 2)) * dt * soft(u / 0.9); wind = clamp(v / 24); ride(); const o_ = soft((u - 0.8) / 2.4); if (goal) { goal.close = 0.6 + 0.4 * Math.exp(-Math.max(0, u - 1) / 3); goal.low = soft(u / 3); } /* it comes nearer above the sail */ lens(dt, { back: mix(9.2, 11.5, o_), up: mix(3.6, 6.4, o_), look: mix(16, 34, o_), high: mix(1.6, 3.2, o_), k: 2.2 + 1.2 * soft(u / 2), ...face?.step(dt, u, B) }); if (state === 'fail') return true; return state === 'ready' && (u > least || skip && u > 0.5) || u > LAND_WAIT;
         });
-        if (state !== 'ready') { ui.cloud(true, true); await nap(430); home(); ui.cloud(false, true); ui.say(say('wind', lang), { icon: 'breeze' }); return; } // nothing was taken down: you stand on the jetty again
+        if (state !== 'ready') { ui.cloud(true, true); await nap(430); home(); ui.cloud(false, true); if (state !== 'fail' || !o.renewed || await o.renewed()) { if (!gone) ui.say(say('wind', lang), { icon: 'breeze' }); } return; } // nothing was taken down: you stand on the jetty again
         openVeil(stage, to, lang); sound?.play?.('cloud'); import('../look.js').then(m => m.forgetPacks(new RegExp(`/(base|nature|people|moves|(?:stone_)?turtle|folk|${pack})\\.pack`))).catch(() => {}); let s = 0; await run(dt => { s += dt; const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += 2 * dt; ride(); lens(dt, { back: mix(11.5, 7, soft(s)), up: mix(6.4, 4.6, soft(s)), look: 34, high: 3.2, k: 4 }); return s > 0.62; }); go(to, more);
       } finally { off(); }
     }, LAND_WAIT + 6).finally(() => { if (!gone && trip && !veil) home(); });

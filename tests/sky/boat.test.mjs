@@ -6,7 +6,7 @@ import { createRace, newRunner, DT } from '../../web/sky/sim.js';
 import { LANDS } from '../../web/sky/courses.js';
 import { HERD } from '../../web/sky/places/turtle.js';
 import { berth, onShip, outline, floorOf, MASTS, CAPTAIN, SEAT, UP2, STERN, BOW, width } from '../../web/sky/echo/ship.js';
-import { shown } from '../../web/sky/echo/berth.js';
+import { shown, BOARD } from '../../web/sky/echo/berth.js';
 import { harbourWood, plates, posts, arrive } from '../../web/sky/echo/harbour.js';
 
 const world = async key => {
@@ -43,9 +43,9 @@ for (const key of LANDS) {
     const w = await world(key), { p } = w, bad = []; for (let z = -12; z <= 11; z += 2.3) for (const a of [-5, -2.6, 0, 2.6, 3.9, 5]) { const [x, q] = w.ship(a, z); w.put(x, w.B.y - 5, q); let ok = 0, t = 0; for (; t < 12 && ok < 30; t += DT) { w.step(); ok = p.ground && !(p.dead > 0) && p.y > w.H.y - 4 ? ok + 1 : 0; } if (ok < 30) bad.push(`${a} ${z.toFixed(1)} -> ${w.on().map(v => v.toFixed(1))} y ${(p.y - w.H.y).toFixed(1)}`); }
     assert.deepEqual(bad, []);
   });
-  test(`${key}: the harbour fits: free of rock and wood, signs on the ground that point to it, a small sign for every other land`, async () => {
+  test(`${key}: the harbour fits: free of rock and wood, signs on the ground that point to it, a small sign for every other land (not on the home isles)`, async () => {
     const w = await world(key), { C, H, B, plain } = w; for (let z = -BOW - 0.9; z <= STERN + 0.6; z += 0.4) for (let a = -3.3; a <= 3.3; a += 0.4) { const [x, y] = w.ship(a, z); if (outline(a, z) > 0.2) continue; for (const s of plain) { const top = s.kind === 'land' ? (Math.abs(x - s.x) < s.hx + 1 && Math.abs(y - s.z) < s.hz + 1 && s.sd(x, y) < 0 ? s.top(x, y) : -1e9) : (s.kind === 'cyl' ? Math.hypot(x - s.x, y - s.z) < s.r : Math.abs(x - s.x) < s.hx && Math.abs(y - s.z) < s.hz) && s.y - (s.h || 0) < B.y + 14 ? s.y : -1e9; assert.ok(top < H.y - 1.1, `${s.kind} ${s.look || ''} in the ship at ${a.toFixed(1)} ${z.toFixed(1)}, ${(top - H.y).toFixed(1)}`); } }
-    const P = plates(H, key); assert.deepEqual(P.map(q => q.key).sort(), LANDS.filter(k => k !== key).sort()); for (const q of P) { assert.equal(HERD[q.key].name.length, 2); w.put(...((o) => [o[0], H.y + 0.05, o[1]])(w.quay(0, -0.8))); assert.ok(w.go([q.fx, q.fz], 3) < 0.3, 'you can stand before ' + q.key); }
+    const P = plates(H, key); assert.deepEqual(P.map(q => q.key).sort(), key === 'isles' ? [] : LANDS.filter(k => k !== key).sort()); /* W31: none on the home isles */ assert.equal(w.C.solids.filter(s => s.name === 'plate').length + plain.filter(s => s.name === 'plate').length > 0, P.length > 0, 'and nothing to bump into where no sign stands'); for (const q of P) { assert.equal(HERD[q.key].name.length, 2); w.put(...((o) => [o[0], H.y + 0.05, o[1]])(w.quay(0, -0.8))); assert.ok(w.go([q.fx, q.fz], 3) < 0.3, 'you can stand before ' + q.key); }
     { const S = C.start, d = [H.signs[0].x - S.x, H.signs[0].z - S.z], on = d[0] * Math.sin(S.yaw) + d[1] * Math.cos(S.yaw), side = Math.abs(d[0] * Math.cos(S.yaw) - d[1] * Math.sin(S.yaw)); assert.ok(on > 0 && (side + 0.75) / (on + 6.8) < 0.26, `${key}: the first sign is in the picture where you start, also on a phone held upright`); }
     assert.ok(H.signs.length >= 2); for (const s of posts(C)) { w.put(s.x + Math.sin(s.yaw) * 1.6, s.y + 1.5, s.z + Math.cos(s.yaw) * 1.6); for (let i = 0; i < 60; i++) w.step(); assert.ok(w.p.ground && Math.abs(w.p.y - s.y) < 0.9, `you can stand before the sign at ${s.x} ${s.z}`); assert.ok(!plain.some(o => o.kind !== 'land' && Math.hypot(o.x - s.x, o.z - s.z) < 0.5), 'free'); }
     assert.ok(Math.hypot(H.x - C.start.x, H.z - C.start.z) < 56, 'near the start'); assert.ok(floorOf(8) === UP2);
@@ -57,3 +57,4 @@ test('the ship is ready when its pieces are joined into one drawing', () => { //
   const kids = [{ material: {}, layers: { mask: 0 } }, { material: {}, layers: { mask: 0 } }], group = { traverse: f => kids.forEach(f) }, late = new Set([group]), look = { isWaiting: g => late.has(g) };
   assert.equal(shown(look, group), false, 'still being made'); late.clear(); assert.equal(shown(look, group), true, 'joined pieces have no layers of their own');
 });
+test('the gangway is the ship\'s: a small sign beside it does not take the button', () => { const H = { x: 0, y: 0, z: 0, yaw: 0 }, P = plates(H, 'fair'); assert.ok(P.length > 5); for (let z = -1.2; z <= 2; z += 0.2) for (const x of [-0.4, 0, 0.4]) assert.ok(P.every(q => Math.hypot(q.fx - x, q.fz - z) >= BOARD), `${x} ${z}`); });

@@ -201,7 +201,7 @@ function set(F, yaw, rank, s, time) {
     const stats = Object.create(F.stats, { attack: { value: F.stats.attack * EACH * worthOf(h, 55) /* FULL */ }, leech: { value: 0 }, perk: { value: null }, shield: { value: F.stats.shield } });
     all.push({ n, all, pool, rank, s, stats, light: s.light * worthOf(h, 55), most: time, get until() { return pool.until; }, next: F.t + .5 + ROLL * n * DT, stuck: 0, goal: null, foe: null, wait: [], saw: null, cue: null, last: -9, fields: [], aids: [], events: [], gone: false, over: false,
       p: { x: even(at[n].x), y: at[n].y, z: even(at[n].z), yaw, vx: 0, vz: 0, ground: true },
-      h: { copy: true, /* BAG: its crumbs are not yours */ hp: h.max, max: h.max, shield: 0, shieldMax: 0, action: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0, protection: 0, hover: 0, flight: null, safe: 0, speed: 1, cd: {}, overcharge: 0, answer: 0, charge: {}, full: {}, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0 } });
+      h: { copy: true, casts: h.casts || 0, /* the use they came with: PACKS, rt_border.js */ /* BAG: its crumbs are not yours */ hp: h.max, max: h.max, shield: 0, shieldMax: 0, action: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0, protection: 0, hover: 0, flight: null, safe: 0, speed: 1, cd: {}, overcharge: 0, answer: 0, charge: {}, full: {}, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0 } });
   }
   h.mirror = all[0];
 }

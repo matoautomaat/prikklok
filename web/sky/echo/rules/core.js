@@ -22,7 +22,7 @@ import { MATERIALS, LODES, LANTERNS, isFull, fullByNow, setLamp, takeLamp, leadL
 import { EASE, TEMPLE, TRAINER, givesAgain, roadsOf, trainerAt, trainerTeam } from './temples.js';
 import { TRIALS, pushSolved } from './trials.js';
 import { AGAIN, AGAIN_AFTER, ALL_FIVE, FIRST_FOUR, GIANT, GIANTS, HINT_AFTER, HINT_ORDER, NEAR, giantTeam } from './giants.js';
-import { found, settle, takeCat, openChest, meetSomebody, isCat, isChest, strongest, catsOf, CATS, PERSON, discover } from './treasures.js';
+import { found, settle, takeCat, openChest, meetSomebody, isCat, isChest, strongest, catsOf, CATS, PERSON, mayBe, discover } from './treasures.js';
 import { GUARD, guardAgain, guardTeam } from './guards.js';
 import { LANDS } from './lands.js';
 import { heroOf, changeHero, gain, befriended, mendHero } from './hero.js';
@@ -108,6 +108,7 @@ function renew(p, list, shown) {
 // what a phone gets to see of it
 const PARTS = {
   coins: p => p.coins | 0, house: p => p.house ?? null, // HOUSE
+  skyrace: p => ({ best: p.skyrace?.best ?? {} }), // the ring race: your best time on each course
   depths: showDepths, wicks: showWicks, charge: showCharge,
   hero: p => (p.hero ? { ...p.hero, v: 2 } : null), // BAG: v says that learning works here, also to a save of before
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
@@ -116,6 +117,10 @@ const PARTS = {
   meals: p => p.meals ?? [],
   helped: p => p.helped ?? 0, favs: p => p.favs ?? [], party: p => p.party, pages: p => p.pages, temples: p => p.temples, guards: p => p.guards ?? {}, roads: p => p.roads, trials: p => p.trials, giants: p => p.giants ?? {}, woke: p => p.woke, lamps: p => p.lamps ?? [], cats: p => p.cats, treasures: p => p.treasures, owned: p => p.owned, homes: p => p.homes ?? {}, tales: p => p.tales ?? {}, discovered: p => p.discovered ?? [], beat: p => p.beat && { id: p.beat.id, until: p.beat.until },
 };
+// LAST SEEN: only roughly how long ago leaves the service, so nobody can work out a clock time: steps of five minutes, after an hour whole hours, after two days whole days
+export const rough = ms => { const a = Math.max(0, ms), step = a < 36e5 ? 3e5 : a < 1728e5 ? 36e5 : 864e5; return Math.floor(a / step) * step; };
+// both times go to their five minutes of the clock first: else whoever asks every second sees the very second at which a step jumps
+export const agoOf = (now, at) => rough(Math.floor(now / 3e5) * 3e5 - Math.ceil(at / 3e5) * 3e5);
 export const emptyState = () => ({ rev: 0, creatures: [], ...Object.fromEntries(Object.keys(PARTS).map(k => [k, PARTS[k](newPlayer(0), { backOf: () => 0 })])) });
 // puts an answer in the state (a new state; the old one is not touched). `creatures` holds only who changed, `left` who went.
 export function applyAnswer(state, a) {
@@ -143,7 +148,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     hero(x) {
       if (!realtime) no('locked');
       const h = x.p.hero ??= heroOf(x.p);
-      if (isId(x.args.who) && own(PERSON, x.args.who) && !x.p.owned.people.includes(x.args.who)) no('locked'); // only people who came along
+      if (isId(x.args.who) && !mayBe(x.p, x.args.who)) no('locked'); // only people who came along
       if (x.args.open !== undefined && !x.tester) no('locked');
       if (x.args.enter !== true) changeHero(h, x.args);
       if (x.tester) h.tester = true;
@@ -167,6 +172,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     },
     habitat(x) { return helpHome(x, no, MAX_CREATURES); }, // somebody at home, somewhere in the world: help, and it asks to come along
     async order(x) { return (await import('./orders.js')).goOrder(x, no); }, // a guest in Chen's Garden asks for something, and you bring it
+    async skyrace(x) { return (await import('./skyrace.js')).goSkyrace(x, no); }, // the ring race: a flight begins, and is flown again here
     async snow(x) { return (await import('./snow.js')).goSnow(x, no); }, // the girl in the cage, her snowman and the palace of ice
     async board(x) { return (await import('./boards.js')).goBoard(x, no); }, // BOARD GAMES: chess at the stone tables in the parks
     async rose(x) { return (await import('./rose.js')).goRose(x, no); }, // the Hundred-Year Night: Elowen, the dream and the forest that wakes for a day
@@ -562,6 +568,12 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     },
     // ---- HOUSE: your own island (house.js). Who visits only looks: there is no action here that changes somebody else's
     async houses(x) { return { houses: (await x.t.houses(x.staff, 40)).map(({ id, name }) => ({ id, name })) }; },
+    // ---- LAST SEEN: who has "Play together" on is in the list of when you were last here (echo/last_seen.js), and only who is in it can read it. { off: true }: out of it again
+    async seen(x) {
+      const { off } = x.args; if (off === true) { delete x.p.together; return { seen: [] }; }
+      if (off !== undefined) no('bad'); // anything else is not a choice: who is in the list stays as it was
+      x.p.together = true; return { seen: (await x.t.seen(x.staff, 40, x.now)).map(({ name, at }) => ({ name, ago: agoOf(x.now, at) })) };
+    },
     async house(x) { // {}: your own, made the first time. { visit }: what stands at somebody else's
       const { p } = x, { visit } = x.args;
       if (visit !== undefined) {
