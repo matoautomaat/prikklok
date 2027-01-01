@@ -195,6 +195,7 @@ export const FILES = {
   'party_tiles.pack': '64b0e8330811va',
   'party_train.pack': '99c5cf542d10ey',
   'party_wok.pack': 'a65c1aecdfh56',
+  'peak/bulltown.pack': '7f988d791e5hph',
   'peak/cinder.webp': '081dda2a37sp4',
   'peak/cowroad.pack': '842f03863777ws',
   'peak/horngate.pack': '55bfaf174e60zh',
