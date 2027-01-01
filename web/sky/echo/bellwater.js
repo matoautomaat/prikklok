@@ -14,6 +14,7 @@ import { createWild } from './bellwater/wilds.js';
 import { createSpire } from './bellwater/spire.js';
 import { createFolk } from './folk.js';
 import { createBoat } from './bellwater/boat.js'; // the reed boat on the river
+import { createHotpot } from './hotpot.js'; // HOTPOT: The Dancing Ladle on the east bank
 import { createPeople } from './bellwater/people.js'; // who lives in the village, at the lakes and with the flock
 import { repose } from '../combat/entrance_lands.js'; // ENTRANCE: how it sleeps
 import { TALES_ON } from './habitat/ground.js';
@@ -59,7 +60,7 @@ export function createBellwater(X) {
     if (f === 'take') near = null; if (f === 'back' || f === 'won') C.still = false;
     return WILD[id] ? WILD[id].lair[f](...a) : HART[f](id, ...a);
   };
-  const spire = createSpire(X, { L, busy: () => busy(), play }); // SPIRE
+  const spire = createSpire(X, { L, busy: () => busy(), play }), hot = createHotpot(X); // SPIRE, HOTPOT
   // ------------------------------------------------------------ the crew at the mast
   const ready = createFolk({ w, look: w.look, kinds: ['visitor'] }).then(f => { if (gone) return f.dispose(); F = f; crew = CREW.map(([x, z, yaw], i) => { const a = f.make('visitor', { variant: 3 + i * 5 }); a.set(x, C.ground(x, z), z, yaw); return { a, x, z, yaw }; }); people = createPeople({ C, F, me, t, ui, w }); }, () => {});
   function wharf(dt) { const u = (T % 26) / 26, k = u < .55 ? u / .55 : u < .85 ? 1 : 1 - (u - .85) / .15, pull = u < .55 ? .5 + .5 * sin(T * 3.4) : 0; L.hoist = .16 + .84 * min(1, max(0, k + pull * .015)); const here = hypot(me.x + 6.6, me.z - 47) < 46; people?.update(dt); if (F) { F.group.visible = here || people.close; crew.forEach(c => c.a.show(here)); } /* two people that far away are a few dots */ if (F && here) { crew.forEach((c, i) => { c.a.set(c.x, C.ground(c.x, c.z), c.z + .1 * pull * (i ? 1 : -1), c.yaw); const d = hypot(me.x - c.x, me.z - c.z); d < 5 ? c.a.look(me.x, me.y + 1.5, me.z) : c.a.look(-6.6, 4 + 3 * k, 48.5); }); } if (F?.group.visible) F.update(dt); }
@@ -80,8 +81,8 @@ export function createBellwater(X) {
     if (people?.near && (!near || people.near.d < near.d)) near = people.near;
   }
   return {
-    later: () => { L.see(me); return L.root.children.filter(o => !o.visible); }, /* world.js: warm */ lair: LAIR, L, boat, get stag() { return S; }, get toad() { return toad.body; }, get boar() { return boar.body; }, spire, get near() { return near && spire.near ? (near.d < spire.near.d ? near : spire.near) : near || spire.near; }, get busy() { return spire.busy; }, get view() { return spire.view; }, first: () => ready, where: k => (k === 'bells' ? { ...g.stand } : C.start),
-    update(dt, real, now) { T += dt; turtle.update(); spire.update(dt, now); L.update(dt, me); boat.update(dt); wharf(dt); stag(dt); toad.update(dt); boar.update(dt); road(dt); offers(); },
-    pose(at, x) { spire.pose(x); }, hands() { spire.hands(); }, stop() {}, dispose() { gone = true; turtle.dispose(); boat.dispose(); spire.dispose(); toad.dispose(); boar.dispose(); F?.dispose?.(); if (S) { plain?.(); S.bells.dispose(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
+    later: () => { L.see(me); return L.root.children.filter(o => !o.visible); }, /* world.js: warm */ lair: LAIR, L, boat, get stag() { return S; }, get toad() { return toad.body; }, get boar() { return boar.body; }, spire, get near() { return hot.busy ? hot.near : [near, spire.near, hot.near].reduce((a, b) => (b && (!a || b.d < a.d) ? b : a), null); }, get busy() { return spire.busy || hot.busy; }, get view() { return spire.view || hot.view; }, hot, get word() { return hot.word; }, get inside() { return hot.inside; }, mate(F, V, dt) { hot.mate(F, V, dt); }, first: () => ready, where: k => (k === 'bells' ? { ...g.stand } : C.start),
+    update(dt, real, now) { T += dt; turtle.update(); spire.update(dt, now); L.update(dt, me); boat.update(dt); wharf(dt); stag(dt); toad.update(dt); boar.update(dt); road(dt); offers(); hot.update(dt, w.look.U.night.value); },
+    pose(at, x) { spire.pose(x); hot.pose(at, x); }, hands(r) { spire.hands(); hot.hands(r); }, stop() {}, dispose() { gone = true; turtle.dispose(); boat.dispose(); spire.dispose(); hot.dispose(); toad.dispose(); boar.dispose(); F?.dispose?.(); if (S) { plain?.(); S.bells.dispose(); S.root.removeFromParent(); crowd()?.free?.(S); S = null; } L.dispose(); },
   };
 }
