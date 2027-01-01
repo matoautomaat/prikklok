@@ -88,6 +88,9 @@ export function createCarry({ C, w, p, X, me, you, parts, root, ui, t, store, au
       if (S && S.step !== 'nod') { hold.place(dt); if (S.kind === 'guest' || S.B) { const B = S.B ?? guest()?.figure; if (B) { B.root.position.set(S.a.x, S.a.y, S.a.z); B.root.rotation.y = B.yaw = S.a.yaw; } } else if (S.kind === 'castle') S.a.again(dt); else if (S.lend) lifts.again(S.a, dt); }
     },
     update(dt) { if (back.length) homeward(dt); find(); lifts.update(dt); },
-    dispose() { closed = true; if (X.body === body) X.body = null; hold.off(); S = null; talk.remove(); css.remove(); lifts.dispose(); }, lifts,
-  }; for (const k of ['toggle', 'take', 'drop', 'let', 'calm', 'pose', 'place', 'update']) Y[k] = lifts.mine(Y[k]); return Y;
+    // a friend has somebody of this land in his arms (mates_lift.js): yours go there, and home again afterwards like the ones you put down
+    lendTo(id) { if (closed || S?.id === id) return null; const i = back.findIndex(b => b.id === id && b.lend); if (i >= 0) { const [b] = back.splice(i, 1); b.a.fade(1); return b; } const q = lifts.find(id); if (!q) return null; const home = q.lend(); q.a.taken = true; return { id, kind: q.kind, a: q.a, name: '', home, tags: q.tags, place: q.place, lend: q.lend, free: q.free }; },
+    giveBack(s) { if (closed) return; s.a.taken = true; back.push({ id: s.id, kind: s.kind, a: s.a, name: s.name, home: s.home, t: 0, k: 1, go: true, still: true, tags: s.tags, place: s.place, lend: s.lend, free: s.free }); },
+    dispose() { closed = true; if (w.carry === Y) w.carry = null; if (X.body === body) X.body = null; hold.off(); S = null; talk.remove(); css.remove(); lifts.dispose(); }, lifts,
+  }; for (const k of ['toggle', 'take', 'drop', 'let', 'calm', 'pose', 'place', 'update', 'lendTo', 'giveBack']) Y[k] = lifts.mine(Y[k]); w.carry = Y; return Y;
 }

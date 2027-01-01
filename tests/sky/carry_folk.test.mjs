@@ -41,3 +41,23 @@ test('who may: grown-ups near you; never a child, a performer, a swimmer, who li
 test('no child anywhere in the world: every small body is known as one', () => { assert.match(src('echo/carry_folk.js'), /!q\.kid/); assert.match(src('echo/small/who.js'), /kindKey === 'visitor2'/); assert.match(src('echo/small/who.js'), /kid: Q\.kid \|\|/); assert.match(src('echo/small/who.js'), /kid: !!P\.r\.kid/); });
 test('the words: short, in both languages, something for everybody', () => { const all = [...UP, ...OFF, ...FIGHT, ...HOME]; for (const r of all) { assert.equal(r.length, 3); assert.ok(r[1].length < 62, r[1]); assert.ok(/[一-鿿]/.test(r[2]) && r[2].length < 32, r[2]); assert.ok(!/[—–]/.test(r[1])); } for (const l of [UP, OFF, FIGHT, HOME]) assert.ok(l.some(r => !r[0])); assert.equal(new Set(all.map(r => r[1])).size, all.length); assert.ok(LEASH < 115); });
 test('quest people: nobody offers their errand while they are in your arms', () => { assert.match(src('echo/castle.js'), /if \(A\.knight\.taken\)/); assert.match(src('echo/castle.js'), /!o\.a\.taken\) offer/); assert.match(src('echo/temples.js'), /q\.here && !q\.P\.taken/); });
+
+const { createMatesLift, lifted: who_, MOST } = await import('../../web/sky/echo/mates_lift.js');
+test('what the page of a friend says: a person of this land or nobody; the princesses have their own file; every key fits in the word that is sent', () => {
+  const P = what => ({ doing: { what } }); assert.equal(who_(P('carry.village.v06')), 'village.v06'); assert.equal(who_(P('carry.temple.meadow.easy')), 'temple.meadow.easy'); for (const v of ['carry.apple', 'carry.', 'carry.__proto__', 'carry.a.<b>', 'ride.c1', '', undefined]) assert.equal(who_(P(v)), ''); assert.equal(who_({}), '');
+  for (const k of ['village.v21', 'house.g19', 'castle.19', 'fair.28', 'stall.lanterns', 'beach.22', 'park.17', 'crew.1', 'folk.5', 'temple.meadow.easy']) assert.ok(('carry.' + k).length <= 24, k);
+});
+const friend = (id, o = {}) => ({ P: { id: 'f' + id, doing: { what: '' } }, c: {}, X: {}, o: { yaw: 0 }, x: 3, y: 0, z: 0, d: 5, ...o });
+function pair(rows) { // my page with my own carry.js cut down to what a friend needs
+  const calls = [], w = {}, Y = { lifts: { mine: f => f, again: a => calls.push('again ' + a.id) }, lendTo: id => { const a = rows[id]; if (!a || a.taken) return null; a.taken = true; calls.push('lend ' + id); return { id, a }; }, giveBack: s => { s.a.taken = false; calls.push('back ' + s.id); } }; w.carry = Y; return { w, Y, calls, M: createMatesLift({ w }) };
+}
+test('a friend lifts somebody: your own copy goes along, once, and walks home when he sets them down or is gone', () => {
+  const a = Object.assign(folk(2, 0), { id: 'a' }), g = pair({ 'village.v06': a }), F = friend(1), L = [F], go = n => { for (let i = 0; i < n; i++) { g.M.before(F, 1 / 30); const h = g.M.held.get(F); if (h) h.hold.place = () => {}; g.M.after(F, 1 / 30); g.M.update(L, 1 / 30); } };
+  go(5); assert.equal(g.M.held.size, 0); F.P.doing.what = 'carry.village.v06'; go(1); assert.ok(g.M.held.get(F)); const H = g.M.held.get(F); H.hold.ready = () => true; H.hold.take = () => {}; H.hold.down = H.hold.off = () => {}; go(40); assert.equal(H.k, 1); assert.equal(F.X.body, H.hold.body); assert.ok(g.calls.includes('again a')); assert.equal(g.calls.filter(c => c.startsWith('lend')).length, 1);
+  F.P.doing.what = ''; go(30); assert.equal(g.M.held.size, 0); assert.equal(F.X.body, null); assert.equal(g.calls.at(-1), 'back village.v06'); assert.ok(Math.abs(a.x - 3) < 1 && a.move === 'idle', 'beside him');
+  F.P.doing.what = 'carry.village.v06'; go(20); const K = g.M.held.get(F); assert.ok(K); K.hold.ready = () => true; K.hold.take = K.hold.off = () => {}; go(3); L.length = 0; g.M.update(L, .1); assert.equal(g.M.held.size, 0, 'he left'); assert.equal(g.calls.at(-1), 'back village.v06');
+});
+test('nobody is lent for a word that fits nobody, far off, in a fight, or to a third friend', () => {
+  const g = pair({ 'castle.0': folk(0, 0), 'castle.1': folk(0, 0), 'castle.6': folk(0, 0) }), all = [0, 1, 6].map(i => friend(i, { P: { id: 'f' + i, doing: { what: 'carry.castle.' + i } } })); for (const o of [{ d: 60 }, { riding: true }, { fight: {} }, { c: null }]) { const F = friend(9, { ...o, P: { id: 'x', doing: { what: 'carry.castle.0' } } }); g.M.before(F, .1); assert.equal(g.M.held.size, 0); } const no = friend(8, { P: { id: 'n', doing: { what: 'carry.castle.99' } } }); g.M.before(no, .1); assert.equal(g.M.held.size, 0);
+  for (const F of all) g.M.before(F, .1); assert.equal(g.M.held.size, MOST); all[0].fight = {}; g.M.before(all[0], .1); assert.equal(g.M.held.size, MOST - 1, 'a fight: down at once'); g.w.carry = null; g.M.hide(); assert.equal(g.M.held.size, 0);
+});

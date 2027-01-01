@@ -43,6 +43,7 @@ export function createLifts({ parts, me, ui, t, w, rand = Math.random }) {
   const M = {
     mine: f => (...v) => { mine++; try { return f(...v); } finally { mine--; } },
     list() { if (T - tick > 0.25) { tick = T; l = []; for (const q of everybody(parts)) if (hypot(q.x - me.x, q.z - me.z) < 5 && abs(q.y - me.y) < 2 && may(q)) { const r = row(q); if (r) l.push(r); } } return l; },
+    find(id) { const q = everybody(parts).find(q => q.key === id); return q && may(q) ? row(q) : null; }, // a friend carries them (mates_lift.js)
     near: q => hypot(q.a.x - me.x, q.a.z - me.z),
     said(s, what) { K ||= createTalk({ ui, t, w, me }); parts.small?.stop?.(); const rows = { up: UP, off: OFF, fight: FIGHT, home: HOME }[what]; if (what !== 'off' || rand() < 0.6) K.say(s.a, pick(rows, s.tags), what === 'fight' ? 1.8 : undefined); },
     far(s) { const at = s.place === 'house' && parts.resto?.at; return !!at && hypot(me.x - at.x, me.z - at.z) > LEASH; },
