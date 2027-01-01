@@ -6,7 +6,7 @@ import { PERSONS } from '../echo/rules/hero.js';
 
 export const WAND = {
   chain: 4, reach: 8, // metres
-  power: [0, 11.1, 11.1, 11.1, 55.5] /* was 11.4 and 57: a little down with every other weapon, rt_chain.js */, fire: .9, // fire burns on by itself, so its blow is that much softer
+  power: [0, 11, 11, 11, 55] /* was 11.4 and 57: 3.5 % down with every other weapon, rt_chain.js */, fire: .9, // fire burns on by itself, so its blow is that much softer
   // a sword: 14, 16.5, 25 in 1.14 s
   contact: [0, .19, .19, .19, .36], // when it lands: the light needs a tenth of a second to get there
   time: [0, .42, .42, .42, .64], quick: .2, // quick: the great one as the answer to a perfect dodge
