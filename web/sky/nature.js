@@ -84,10 +84,10 @@ export async function createNature(look) {
   const trash = [], own = x => { trash.push(x); return x; }; // trash: what belongs to the world that is standing now
 
   // The colour of the meadow does not change, but every bit of ground, grass, rock and paving asks for it in every picture, and that is three looks
-  // and a lot of mixing. On a low quality it is painted once for the whole land (half a metre a dot, 1 MB at most) and after that it is one look.
-  const painted = () => !!look.paint && tierName() === 'low'; let done = false;
+  // and a lot of mixing. On a low quality, and on a phone on the middle one (look.phone), it is painted once for the whole land (half a metre a dot, 1 MB at most) and after that it is one look.
+  const painted = () => !!look.paint && (tierName() === 'low' || !!look.phone && tierName() === 'medium'); let done = false;
   function paint() {
-    if (done || !painted() || !group) return; done = true; const { z, w } = N.nBox.value, k = 512 * Math.min(z, w), t = look.paint(`varying vec2 vUv; ${COMMON} void main() { gl_FragColor = vec4(sqrt(nMeadow0(nBox.xy + vUv / nBox.zw)), 1.0); }`, N, Math.ceil(k / z), Math.ceil(k / w)); trash.push(t); N.nPaint.value = t.texture;
+    if (done || !painted() || !group) return; done = true; const { z, w } = N.nBox.value, k = (great && tierName() === 'medium' ? 1024 /* Bellwater was off by 2 of 255 at 512 */ : 512) * Math.min(z, w), t = look.paint(`varying vec2 vUv; ${COMMON} void main() { gl_FragColor = vec4(sqrt(nMeadow0(nBox.xy + vUv / nBox.zw)), 1.0); }`, N, Math.ceil(k / z), Math.ceil(k / w)); trash.push(t); N.nPaint.value = t.texture;
   }
 
   // ---------------------------------------------------------------- materials
