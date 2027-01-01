@@ -11,6 +11,7 @@ import { breather } from './crowd_pack.js';
 import { heroOf } from './rules/hero.js';
 const SEE = 95, BUILD = 85, FOLK = 42, TALK = 2.7, { sin, cos, atan2, hypot, min, max, abs } = Math;
 
+export const coverOf = fight => `.qu-card, .sky${fight ? '.rt-film' : '.is-quiet'}, .sky-book.is-on, .on-pop:not([hidden])`; // the screen is quiet during every fight: there only a film counts, or she would never speak while you train
 export async function createCamp({ w, C, me, store, root, lang, audio, parts, land, arms }) {
   const c = campOf(land); if (!c) return null;
   const nav = createNav(C), zh = lang === 'zh' ? 1 : 0, ground = (x, z) => { const f = nav.floor(x, z, 60); return f > -1e8 ? f : 0; }, doc = root.ownerDocument;
@@ -20,7 +21,7 @@ export async function createCamp({ w, C, me, store, root, lang, audio, parts, la
   const shown = () => !w.look.isWaiting?.(B.group) && !w.look.isWaiting?.(K.group);
   const word = (k, more = null) => { const l = LINES[k], q = l[n++ % l.length][zh]; e.textContent = more ? q.replace(/\{([abc])\}/g, (_, i) => more['abc'.indexOf(i)] || '') : q; left = more || k === 'tip' ? 5.2 : 3; talk = 1.9; };
   const hero = () => heroOf(store.state), fresh = h => { const now = [h.level, h.gear.weapon, h.gear.offhand, h.skills.join(), (h.won || []).join()].join('|'); if (now !== who) { who = now; sets = setsOf(h); set = 0; } return sets; };
-  let covered = false; const COVER = '.qu-card, .sky.is-quiet, .sky-book.is-on, .on-pop:not([hidden])', cover = () => !!doc.querySelector(COVER) || !!parts.travel?.menuOpen || !!parts.resto?.menuOpen; // a card, a film or a page is open: what she says waits
+  let covered = false; const cover = () => !!doc.querySelector(coverOf(!!parts.combat?.on)) || !!parts.travel?.menuOpen || !!parts.resto?.menuOpen; // a card, a film or a page is open: what she says waits
   async function build() { building = 1; try { const m = await import('./camp/build.js'); if (closed) return; K = m.buildCamp({ c, look: w.look, ground, low: w.tier === 'low' }); w.scene.add(K.group); building = 2; } catch (x) { console.warn('sky: camp', x?.message); building = 0; tries++; } }
   async function call() { calling = 1; try { const m = await import('./village_body.js'); if (closed) return; const b = await m.createBodies(w.look, [{ id: 'd1', with: [], gait: {} }], { pack: 'drillmaster', breath: breather(), ground }); if (closed) return b.dispose();
     G = m.G; B = b; P = b.all[0]; P.x = mx; P.y = my; P.z = mz; P.yaw = c.yaw; P.on = true; P.hidden = false; P.goals(); P.snap(); w.scene.add(b.group); calling = 2; } catch (x) { console.warn('sky: drill master', x?.message); calling = 0; tries++; } }
