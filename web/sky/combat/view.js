@@ -150,7 +150,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
         break;
       case 'cast': case 'reaction': case 'phase': ink.burst(a, col, 13, .77, 2); spark(e, .33); break;
       case 'perfect': lookPerfect(e); ink.burst(a, ice, reduced || low ? 4 : 9, .94, 1); spark(e, e.left > 0 ? .7 : .41); break;
-      case 'shield': case 'heal': case 'protected': lookShield(e); ink.burst(a, ice, 16, .94, 1); spark(e, .41); break;
+      case 'shield': case 'heal': case 'protected': if (e.tick) break; /* a slow breath: only its number */ lookShield(e); ink.burst(a, ice, 16, .94, 1); spark(e, .41); break;
       case 'arc':
         { const B = helper(e.by, prev.player); if (B && !B.busy) B.do('call'); } // you see who it was
         if (e.bolt) { wand.land(e, a); if (e.bolt === 4) ink.burst(a, col, reduced ? 4 : 10, 1.3, 5); break; } // WAND

@@ -137,10 +137,8 @@ const S = {
   'find.joins': ['{name} now plays too', '{name}加入了'],
   'find.talk': ['Talk', '说话'],
   'find.tea': ['The tea is still warm. She comes when the sun goes down.', '茶还是热的。太阳落山时她会来。'],
-  'find.asami.no': ['Asami: "How nice, a visitor! Come back with a friend of level {n} and I will travel with you."', '朝美："有客人来，真好！带一位{n}级的伙伴来，我就跟你走。"'],
-  'find.asami.again': ['Asami: "No hurry. Your strongest friend is level {best}. At {n} I will come along."', '朝美："不着急。你最强的伙伴是{best}级，到{n}级我就去。"'],
   'find.masker': ['The Mask King: "Five giants bowed to you. Now I bow too."', '面具王：“五只巨兽向你低头，如今我也一样。”'],
-  'find.asami.yes': ['Asami: "What a strong friend you have! I will come with you."', '朝美："你的伙伴真厉害！我跟你一起走。"'],
+  'find.asami.yes': ['Asami: "How nice, a visitor! These flowers are for you."', '朝美："有客人来，真好！这些花送给你。"'],
 
   // the temples and their trainers (echo/temples.js)
   temples: ['Temples', '亭庙'],

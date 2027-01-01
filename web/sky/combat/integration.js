@@ -640,7 +640,7 @@ export function createHunt(context) {
       if (open && event.type === 'death' && event.to?.id !== 'echo' && F.pack && !F.result) hud.notice(hud.name(event.to) + '  ·  +' + fallXP(event.to) + ' XP');
       if (event.type === 'caught' && !event.guest) hud.notice(word('Dodge to break free!', '闪避，挣脱出来！'), 1500, 1); // THE EMPRESS
       if (event.type === 'anvilcall') hud.notice(word('His hide turns to stone: beat the three cows first', '他的皮硬如岩石：先打倒三头牛'), 3200, 1500); // HIS HERD
-      if (event.type === 'splash' || event.type === 'heal' || event.type === 'reaction') parts.pack?.greet?.();
+      if (event.type === 'splash' || event.type === 'heal' && !event.tick || event.type === 'reaction') parts.pack?.greet?.();
     }
     const minute = minuteLeft(F); if (minute) hud.notice(word(...minute), 3600, 2400);
     if (F.frame === stepsOf(F) - LAST && !F.result && !open?.practice) hud.notice(word('Twenty more seconds, then the creature moves on', '还有二十秒，它就要走了'), 2600, 1800);

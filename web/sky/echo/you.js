@@ -4,7 +4,7 @@
 //   open({ place, item, kind }) | open('sword3') | open('wear')      around(): the two rows of places beside the figure
 import { esc, ring } from '../ui.js';
 import { PEOPLE, UMBRELLA_COLOURS } from '../people.js';
-import { PERSON, found } from './rules/treasures.js';
+import { PERSON, found, mayBe as allowed } from './rules/treasures.js';
 import { MEET, CHEST, bustOf, shapeOf } from './finds_hints.js';
 import { ROW, wingRow, wingName, wingHow, wingTap, tryOn, showWings } from '../wings/page.js'; // PRINCESS WINGS
 import { trophyNote, wearList, peopleList } from './book_finds.js';
@@ -117,7 +117,7 @@ export function createYou(ctx) {
   }
 
   // ------------------------------------------------------------ your clothes: a row for the head, the face, the back, the umbrella and the colour. One tap and it is on, again and it is off
-  const heardOf = k => !PERSON[k].secret || peopleList(S()).some(q => q.id === k && (q.got || q.told)), mayBe = k => !PERSON[k] || found(S()).owned.people.includes(k); // the last secret: not a word before the first giant has bowed. Somebody you have not found yet is a dark shape
+  const heardOf = k => !PERSON[k].secret || peopleList(S()).some(q => q.id === k && (q.got || q.told)), mayBe = k => allowed(S(), k); // the last secret: not a word before the first giant has bowed. Somebody you have not found yet is a dark shape
   const has = id => found(S()).owned.wear.includes(id), wears = q => (q.slot === 'cloth' ? save.look.palette === q.n : q.slot === 'umbrella' ? save.look.umbrella === q.n && !save.look.wing : save.look[q.slot] === q.id);
   const where = id => { const q = wearList(S()).find(o => o.id === id); return !q ? t('wear.later') : q.trophy ? trophyNote(t, q) : q.cats ? t('find.at', { n: q.cats }) : q.who ? t('find.of', { name: of(PERSON[q.who].name) }) : CHEST[q.chest] ? of(CHEST[q.chest]) : t('find.in', { area: t('area.' + q.area) }); };
   function wardrobe() {
