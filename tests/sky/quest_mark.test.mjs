@@ -121,6 +121,21 @@ test('from the chain lift to the ship the light goes through the Horned Gate, ne
   const C = land.peak, j = seek(C, { x: LIFT.low.x, y: 0, z: LIFT.low.z }, { x: 0, y: 0, z: 71.2 }); let q; while (!(q = j.next()).done); assert.ok(q.value.there); const l = q.value.path;
   for (let i = 1; i < l.length; i++) for (let k = 0; k < 8; k++) { const x = l[i - 1][0] + (l[i][0] - l[i - 1][0]) * k / 8, z = l[i - 1][2] + (l[i][2] - l[i - 1][2]) * k / 8; for (const [fx, fz, yaw, w] of FENCE) { const dx = x - fx, dz = z - fz, a = dx * Math.cos(yaw) - dz * Math.sin(yaw), b = dx * Math.sin(yaw) + dz * Math.cos(yaw); assert.ok(Math.abs(a) > 1.5 * w || Math.abs(b) > .3, `through the palisade at ${x.toFixed(1)}, ${z.toFixed(1)}`); } }
 });
+// LIFT: the cells of the search begin at your feet; from some spots they fell just beside the narrow way behind the Horned Gate and there was no light home
+test('from the chain lift, the yard and the camp before the gate the light gets to the ship: through the Horned Gate or its small door, through no fence, as wide as you are', () => {
+  const C = land.peak, ship = shipOf(C), nav = createNav(C), body = { r: .44, h: 1.6, wet: true }; let n = 0; const spots = [[-53.9, 24], [-55.4, 27], [-55.8, 17.6], [-56.9, 13.4], [-55.8, -4.6], [-59.4, -6], [-65, -20], [-68.8, -15.8]]; for (let a = -2; a <= 2; a++) for (let b = 0; b <= 4; b += 2) spots.push([LIFT.low.x + a * .45, LIFT.low.z + b * .45]);
+  for (const [x, z] of spots) { const y = nav.floor(x, z, 2); if (!nav.free(x, y + .8, z, .44, body)) continue; n++;
+    const j = seek(C, { x, y, z }, ship); let q; while (!(q = j.next()).done); const l = q.value.path, at = `from ${x.toFixed(2)}, ${z.toFixed(2)}`; assert.ok(q.value.there, `no way ${at}`); assert.ok(Math.hypot(l[0][0] - x, l[0][2] - z) < .01, 'it begins where you stand');
+    if (z < 0) assert.ok(l.some(p => [C.horn.gate, C.horn.wicket].some(g => Math.hypot(p[0] - g.x, p[2] - g.z) < 3)), `not through the gate or its door ${at}`);
+    for (let i = 1; i < l.length; i++) for (let k = 0; k < 8; k++) { const X = l[i - 1][0] + (l[i][0] - l[i - 1][0]) * k / 8, Z = l[i - 1][2] + (l[i][2] - l[i - 1][2]) * k / 8; assert.ok(!nav.stands(X, Z, Math.max(l[i - 1][1], l[i][1])), `through something at ${X.toFixed(1)}, ${Z.toFixed(1)} ${at}`);
+      for (const [fx, fz, yaw, w] of FENCE) { const dx = X - fx, dz = Z - fz, u = dx * Math.cos(yaw) - dz * Math.sin(yaw), v = dx * Math.sin(yaw) + dz * Math.cos(yaw); assert.ok(Math.abs(u) > 1.5 * w || Math.abs(v) > .3, `through the palisade at ${X.toFixed(1)}, ${Z.toFixed(1)} ${at}`); } } }
+  assert.ok(n > 15, `${n} spots`);
+});
+test('ground far below a crack does not stop the light: from the camp before the gate it hops over, as you do', () => { // in the page a piece of the land lies 27 m under it
+  const C = land.peak, like = C.solids.find(s => s.kind === 'cyl'), deep = Object.assign(Object.create(Object.getPrototypeOf(like)), like, { x: -50.8, cx: -50.8, px: -50.8, z: 24, cz: 24, pz: 24, y: -26.8, cy: -26.8, py: -26.8, r: 60, h: 2, gone: false, look: 'none', surf: 'normal' }), D = Object.create(C, { near: { value: (x, z) => [...C.near(x, z), deep] } });
+  assert.ok(createNav(D).free(-50.2, .8, 24.4, .44, { r: .44, h: 1.6, wet: true }) && createNav(D).F < -20, 'there is ground down there');
+  for (const [x, z] of [[-53.9, 24], [-55.4, 27], [-58, 24]]) { const j = seek(D, { x, y: 0, z }, shipOf(C)); let q; while (!(q = j.next()).done); assert.ok(q.value.there, `no way from ${x}, ${z}`); assert.ok(q.value.path.every(p => p[1] > -4)); }
+});
 test('the marker itself: the way home from the bull stays set, nothing after it writes over it; and Elowen is where you put her down', () => {
   const run = (C, here, quest, parts) => { // only what it asks before it draws: hidden, so no picture is needed
     let tick; const el = () => ({ style: {}, append() {}, remove() {}, querySelector: el, get firstChild() { return el(); } }), doc = { defaultView: {}, createElement: el, head: el() };
