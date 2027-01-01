@@ -192,7 +192,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   function offer(o, id, x, z, y, r, icon, label, name, use) { const d = hypot(x - me.x, z - me.z); if (d > r || abs(y - me.y) > 1.6 || near && near.d <= d) return; Object.assign(N, { id: o.id + '.' + id, d, x, y, z, icon, label, name, use, r }); near = N; }
   function press() {
     near = null; let wants = null; if (!busy()) for (const o of homes) {
-      if (!o.art || !o.v || o.joining || o.d > o.row.r + 4) continue; const s = o.step, v = o.v.b;
+      if (!o.art || !o.v || o.joining || o.leaving /* it has just joined: nothing to ask any more */ || o.d > o.row.r + 4) continue; const s = o.step, v = o.v.b;
       if (!s) { if (o.d > o.row.r + REACH - 0.2) continue; /* further away the server says 'far' */ offer(o, 'join', v.x, v.z, v.y, stay?.o === o ? 3.6 : 2.6 /* it may take a step while it asks: the question stays */, 'friend', t('hab.yes'), species(o), () => join(o)); if (near?.id === o.id + '.join' && !o.no) wants = o; continue; }
       const r = s.r ?? 2, L = k => (s.label ? t.of(s.label) : t('hab.' + k));
       if (s.kind === 'think') offer(o, 'think', v.x, v.z, v.y, r, 'ask', t('do.puzzle'), species(o), () => think(o));
