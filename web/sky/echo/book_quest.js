@@ -1,7 +1,7 @@
 // WOLKENTUIN: the page of the quests in the book: every big story you know, its steps, the done ones ticked, the present one with its hint. A step that is still
 // to come is only a line of dots: you find out by yourself. You come here from the line under the map or from the page of the map.
 //   createQuests(ctx) -> a page of book.js: { html(), after, tap(data), open(id), leave, changed }     hasQuests(store, save) -> is there something to read
-import { QUESTS, contextOf, questAt } from './rules/quests.js';
+import { QUESTS, contextOf } from './rules/quests.js'; import { questAt } from './quest_ask.js';
 import { SIGNS } from './quest_sign.js';
 import { esc } from '../ui.js';
 const CSS = `.qb{display:block}.qb-h{display:flex;align-items:center;gap:10px}.qb-h svg{width:38px;height:38px;padding:7px;box-sizing:border-box;border-radius:50%;flex:none;color:#e6f8ff;background:#1b4a72;box-shadow:0 0 0 1.5px #c7a35a}.qb-h h1{margin:0}.qb ol{list-style:none;margin:10px 0 6px;padding:0}.qb li{display:grid;grid-template-columns:26px 1fr;gap:2px 8px;padding:6px 0;color:#7d8b86;font:500 16px/1.3 var(--serif)}.qb li i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #c9bd9d;font:700 12px/1 var(--sans);color:#fff}
