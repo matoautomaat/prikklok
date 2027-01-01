@@ -79,5 +79,5 @@ export const MORE = [
   { id: 67, class: 'ultimate', opens: 16, element: 'wind', name: ['Heart of the Gale', '长风之心'], // combat/rt_does_gale.js
     text: ['Ultimate. You stand still and breathe the wind in. Then you open your arms: a dome of wind bursts out and throws everyone near you high and far. Giants stand, but are pushed back a step.', '终极：静立吸纳长风，随后张开双臂，风之穹顶向外迸发，将四周敌人高高抛飞。巨兽不会被抛起，只会被逼退一步。'],
     ranks: [['8 m around, 4 animals', '8 米，4 只'], ['9 m, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只']],
-    numbers: { wind: 8, busy: 156, free: 138, breaks: 0, whole: true, around: true, reach: [8, 9, 10, 11], hush: 62, burst: 78, front: .6, power: [172, 181, 190, 200], targets: [4, 5, 6, 8], far: 7, high: 3.6, air: 66 } },
+    numbers: { wind: 8, busy: 156, free: 138, breaks: 0, whole: true, around: true, reach: [8, 9, 10, 11], hush: 62, burst: 78, front: .6, power: [165, 175, 185, 196], targets: [4, 5, 6, 8], far: 7, high: 3.6, air: 66 } },
 ];
