@@ -61,7 +61,7 @@ test('every part of every habit has a pose, the bones stay whole, and the layer 
   const all = [...Object.entries(HABITS).map(([id, h]) => [id, h]), ...Object.entries(PHASES).flatMap(([id, l]) => l.map(h => [id, h]))];
   for (const [id, h] of all) { const B = beasts.make(id, 1), was = B.touch || null, S = createHabits(), e = { id: 'a', species: id, boss: PHASES[id] && id, hp: 9, max: 9, yaw: 0 }; S.hook(B, e);
     for (const p of h.ways.flatMap(w => w.parts)) { const q = { id: h.id, k: p.k, n: p.n, t: 0, time: p.ticks / 60, side: 1 }; assert.ok(poseFor(q), `${id} ${h.id} ${p.k}`); e.habit = q; let most = 0;
-      for (let i = 0; i < p.ticks; i++) { q.t = i / 60; S.step(1 / 60); B.tick(1 / 60, true, false); most = Math.max(most, apart(B.body.move.act, zero)); assert.ok(B.body.frame.boneMatrices.every(Number.isFinite)); } assert.ok(most > .4, `${id} ${p.k} shows nothing: ${most.toFixed(2)}`); }
+      for (let i = 0; i < p.ticks; i++) { q.t = i / 60; S.step(1 / 60); B.tick(1 / 60, true, false); most = Math.max(most, apart(B.body.move.act, zero)); assert.ok(B.body.frame.boneMatrices.every(Number.isFinite), `${id} ${h.id} ${p.k} at ${i}`); } assert.ok(most > .4, `${id} ${p.k} shows nothing: ${most.toFixed(2)}`); }
     e.habit = null; for (const mood of ['wild', 'tired', 'sly']) { e.mood = mood; let most = 0; for (let i = 0; i < 60; i++) { S.step(1 / 60); B.tick(1 / 60, true, false); most = Math.max(most, apart(B.body.move.act, zero)); } assert.ok(most > .6, `${id} ${mood}`); }
     S.clear(); assert.equal(B.touch || null, was); beasts.free(B); }
   assert.equal(poseFor({ id: 'round', k: 'end' }), null);

@@ -94,3 +94,8 @@ In the game `web/sky/echo/peak_gate_models.js` puts them together. Paint real em
 - The far level of a figure with many loose pieces does not go as low as asked (the husk stops near 2,150 triangles, asked 1,300), unless the recipe says with `far=` what may go.
 - Bumps are painted for light from above and its right. They do not change when the body turns.
 - The cloth is drawn from one side, so its back shows as a dark shape. A creature's own `.js` can ask for both sides (`both: true`).
+
+## The herd
+`herd.py` makes the other ranks of the Horned Kingdom out of the Mooguard: it bends the whole body (lean, broad, tall) with its bones, takes pieces away, puts armour and a weapon on, and dyes the hide. So all of them use the clips of the Mooguard. A rank is a few lines: `hornlance.py`, `ironyoke.py`, `horncaptain.py`. The shape keeps the names of cloth: after a change of a stuff name build from the shape again, not from the paint.
+
+`herd_folk.py` makes the peaceful ones on the same body: round dark eyes, no frown, a closed mouth, a shirt with sleeves, a gown, an apron, a scarf (`hornsmith.py`, `horncook.py`). The skin below the clothes gets the colour of the clothes (`under`), so nothing shows through in the far forms.

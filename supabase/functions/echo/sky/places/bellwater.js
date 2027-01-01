@@ -2,6 +2,7 @@
 // Bellhart before it. This file is the plan and what you stand on; echo/bellwater.js draws it from the same numbers and brings it to life.
 // x east, z south (the wharf), y up. The road: wharf, marsh, bridge, grove, shelf, twin bells. Every step of it can be walked; whoever has the
 // chime rung gets a lift straight up, and from the tower there are two quick ways home: a rail down its back, and over the roofs with the umbrella.
+import { layFoes } from './foes.js';
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone and on the server
 import { createKit, hideFood } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
@@ -138,6 +139,7 @@ export function makeCourse({ level = 2 } = {}) {
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 320, zones: [{ key: 'bellwater', z1: 200, z0: -340 }] });
   hideFood(C, 'bellwater'); // FOOD
   meadow(K, C, { at, near }); // last: nothing else changes its place
+  layFoes(C, 'bellwater', at);
   return C;
 }
 

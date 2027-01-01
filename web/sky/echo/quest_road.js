@@ -16,7 +16,7 @@ export function* seek(C, from, to, body = C.big ? FULL : BODY, most = C.big ? WI
 }
 function* search(C, from, to, body, most, down = false) { // down: a high ledge, and no way off it but to jump
   // A*, over cells of 1.2 m; yields every 24 cells
-  const nav = createNav(C), seen = new Map(), heap = [], gates = C.horn ? [...C.horn.leaves, from.x < C.horn.wicket.x && C.horn.wicket /* barred from the outside */].filter(Boolean) : [], roads = new Set(), id = (i, k, y) => `${i},${k},${round(y / BAND)}`;
+  const nav = createNav(C), seen = new Map(), heap = [], gates = C.horn ? [...C.horn.leaves, from.x > C.horn.wicket.x && C.horn.wicket /* barred from the outside */].filter(Boolean) : [], roads = new Set(), id = (i, k, y) => `${i},${k},${round(y / BAND)}`;
   for (const q of C.paths || []) for (let i = 1; i < q.pts.length; i++) { const [a, b] = q.pts[i - 1], [c, d] = q.pts[i], n = max(1, round(hypot(c - a, d - b) / .8)); for (let j = 0; j <= n; j++) roads.add(`${round((a + (c - a) * j / n - from.x) / CELL)},${round((b + (d - b) * j / n - from.z) / CELL)}`); } // a drawn road is nicer to walk
   const push = q => { let i = heap.push(q) - 1; while (i) { const p = i - 1 >> 1; if (heap[p].f <= q.f) break; heap[i] = heap[p]; i = p; } heap[i] = q; };
   const pop = () => { const top = heap[0], q = heap.pop(), n = heap.length; if (n) { let i = 0; for (;;) { let k = i * 2 + 1; if (k >= n) break; if (k + 1 < n && heap[k + 1].f < heap[k].f) k++; if (heap[k].f >= q.f) break; heap[i] = heap[k]; i = k; } heap[i] = q; } return top; };

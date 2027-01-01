@@ -54,6 +54,21 @@ export const KITS = {
   sleet: w('ring', 5, 2.6, ['nip', 2, 1.05, 2.9], [1.5, 8, 'H', 'lunge!', 56, 10], [0, 6, 'H', 'whiteout!76', 54, 12]),
   // MOOGUARD: slow feet, long rests, and nothing small about it: a heavy shove, the great cleave and, from further away, the run
   mooguard: w('close', 2.9, 1.9, ['shove', 2.6, 1.1, 2.7], [0, 5, 'H', 'cleave!', 78, 9], [1.6, 11, 'S', 'stampede!', 60, 12]),
+  // ONLY TO FIGHT (echo/rules/giants.js FOE_KINDS). The hound keeps its distance and leaps; the wreck comes slowly; the wraith stays as far as its bill is long; the reaper stands close
+  brinehound: w('ring', 4.6, 3.7, ['nip', 1.9, .95, 2.7], [1.6, 8.5, 'H', 'saltleap!', 50, 10], [0, 4.4, 'H', 'brinebreath!', 54, 12]),
+  wreckclaw: w('close', 2.9, 1.6, ['claw', 2.5, 1.2, 3], [0, 4.6, 'H', 'anchorfall!', 78, 9], [0, 3, 'L', 'hulldrop!', 60, 12]),
+  reedwraith: w('ring', 3.8, 2.4, ['nip', 2, 1.05, 3], [0, 5, 'H', 'reedspear!', 72, 9], [2, 9, 'S', 'reedrise!', 48, 12]),
+  leafreaper: w('close', 2.7, 2.9, ['claw', 1.9, 1, 2.9], [0, 4, 'H', 'reaping!', 58, 9], [2.4, 8.5, 'C', 'leafdive!', 52, 12]),
+  thornboar: w('close', 3.2, 2.9, ['gore', 2, 1.05, 2.9], [2, 8, 'C', 'bramblerun!', 56, 9], [0, 3.4, 'L', 'thornburst!', 58, 11]),
+  eavesfang: w('close', 3, 2.4, ['claw', 2.2, 1.1, 3], [2, 8.5, 'H', 'stonefall!', 54, 10], [0, 7, 'S', 'gutterjet!', 56, 10]),
+  shroudwing: w('ring', 3.9, 3, ['claw', 1.9, .95, 2.8], [0, 4, 'H', 'shroudsweep!', 62, 9], [0, 4.6, 'S', 'duskdust!', 50, 12]),
+  weirfang: w('ring', 3.7, 3, ['nip', 2, 1, 3], [0, 5.4, 'H', 'weirlunge!', 54, 9], [0, 3.6, 'L', 'lampshock!', 58, 12]),
+  shearlynx: w('close', 2.9, 3.4, ['claw', 1.7, .9, 2.8], [0, 4, 'H', 'shearcross!', 54, 9], [2.5, 8.5, 'C', 'hedgepounce!', 54, 10]),
+  hollowmount: w('close', 3.3, 2.9, ['nip', 2.1, 1.05, 3], [2, 9, 'C', 'carousel!', 58, 10], [0, 4.8, 'S', 'lampbreath!', 54, 11]),
+  // the other ranks of the Horned Kingdom (rt_ranks.js)
+  hornlance: w('close', 3.6, 2.5, ['shove', 2.3, 1, 2.9], [0, 7.4, 'H', 'pike!', 66, 9], [2.4, 11, 'S', 'stampede!', 62, 13]),
+  ironyoke: w('close', 2.7, 1.5, ['shove', 2.9, 1.25, 2.7], [0, 4.2, 'L', 'maul!', 96, 10], [0, 4.8, 'H', 'reap!', 70, 12]),
+  horncaptain: w('close', 3.2, 2.1, ['back', 2.4, 1.1, 2.9], [0, 5.2, 'L', 'moonfall!', 78, 10], [0, 5, 'H', 'cleave!', 80, 11]),
   lampio: w('help', 5, 2.8, ['spit', 2.1, .85, 9, 'far'], [0, 4, 'H', 'tassel!', 48, 9], [0, 8, 'L', 'tide!78', 48, 11]),
 };
 // The five giants: a list of strings for each of their three parts. Same words. Their light blows are 1.6 times as long.

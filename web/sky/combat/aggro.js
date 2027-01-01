@@ -5,6 +5,7 @@
 //   aggro.mood(o) -> 'red' | 'yellow'   what the mark shows now     aggro.calm(seconds, home)   nobody (or nobody of that home) attacks for a while
 //   aggro.home(o)                       after a fight: it runs back to where it lives
 import { moodOf } from '../echo/rules/mood.js';
+import { BY_ID } from '../echo/rules/species.js';
 import { act, drop, gaze, plan, live } from '../echo/nav.js';
 import { notice as startle, threat } from './view_moves.js'; // MOVES
 import { ALARM, LOOK, attend, senses, warn } from './notice.js'; // NOTICE
@@ -13,7 +14,7 @@ export const REST = { lost: 60, won: 6, enter: 10, fled: 20, away: 6 }; // secon
 const NOTICE = { ember: 5, crags: 5, moon: 5.4, crown: 5.4, rime: 5.4 }, ELSE = 4.6; // metres (the owner, 26-12: only when you come close)
 export const SIGN = .8, BEGIN = 3.2, LOST = { you: 9, home: 14, time: 4 };
 export const STRAY = 15.5, strayed = o => !!o.b && !!o.home && Math.hypot(o.b.x - o.home.x, o.b.z - o.home.z) > STRAY; // you ran, and it came along so far that no fight can begin here (REACH.home in profile_open.js): your weapon does not point at it, and it goes back first
-export const noticeOf = o => o.wild.statue ? 2.8 /* CASTLE: a statue, until you stand before it */ : o.pose === 'sleep' ? 2.2 : NOTICE[o.wild.area] ?? ELSE;
+export const noticeOf = o => BY_ID[o.wild.species]?.sees /* ONLY TO FIGHT: each in its own way */ ?? (o.wild.statue ? 2.8 /* CASTLE: a statue, until you stand before it */ : o.pose === 'sleep' ? 2.2 : NOTICE[o.wild.area] ?? ELSE);
 export const paceOf = b => Math.max(2.6, Math.min(4.6, (b.run || 4) * .8));
 
 export function createAggro({ C, p, wilds, hero, sees, say = () => {}, lets = () => false }) {
@@ -53,7 +54,7 @@ export function createAggro({ C, p, wilds, hero, sees, say = () => {}, lets = ()
           gaze(o, p.x, p.y + 1.1, p.z); if (clock > q.till) { calm(o); o.next = 1; }
           continue;
         }
-        const red = may && p.ground && mood(o) === 'red' /* in a jump over it nobody notices you */, range = red ? senses(o, p, noticeOf(o)) : 0;
+        const red = may && p.ground && mood(o) === 'red' /* in a jump over it nobody notices you */, range = red ? BY_ID[o.wild.species]?.hides ? noticeOf(o) /* who hides hears you on every side */ : senses(o, p, noticeOf(o)) : 0;
         attend(o, red && d < range && Math.abs((b.base ?? b.y) - p.y) < 2.5 && sees(p, b), d, range, dt);
         if (o.eye > LOOK && o.pose !== 'sleep') gaze(o, p.x, p.y + 1.1, p.z); // the head first
         if (o.eye >= 1) notice(o);
