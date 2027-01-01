@@ -43,8 +43,8 @@ test("Elowen's quest: while you still look for who sleeps there, the place you c
 for (const k of GENERAL) test(k + ': who walks after the light comes to every region, with the real rules of moving', async () => {
   const C = await course(k), bad = []; poseCourse(C, 0); for (const to of C.areas) {
     const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }), I = { x: 0, z: 0, jump: false, slide: false, use: false }, R = C.wishes.ground || C.big ? createRoad(C) : createWay(C), o = {}; Object.assign(p, { x: C.start.x, y: C.start.y + .05, z: C.start.z });
-    let t = 0, slow = 0, x = p.x, z = p.z, falls = 0; const there = () => C.areaAt(p.x, p.z)?.key === to.key && Math.abs(p.y - to.y) < 9;
-    for (; t < 150 && !there() && !falls; t += DT) { R.next(p, to, o, t); while (R.busy) R.work(20); const dx = o.x - p.x, dz = o.z - p.z, l = Math.hypot(dx, dz) || 1; I.x = dx / l; I.z = dz / l; slow = Math.hypot(p.x - x, p.z - z) < 1 * DT ? slow + DT : 0; I.jump = slow > .25 && slow < .5; if (slow > .8) slow = 0; x = p.x; z = p.z; W.step({ me: I }); W.ev.length = 0; if (p.dead > 0 || p.y < -20) falls = 1; }
+    const most = C.big ? 240 : 150; /* a great land is three times as wide: 1300 m of road to the far side of Bellwater */ let t = 0, slow = 0, x = p.x, z = p.z, falls = 0; const there = () => C.areaAt(p.x, p.z)?.key === to.key && Math.abs(p.y - to.y) < 9;
+    for (; t < most && !there() && !falls; t += DT) { R.next(p, to, o, t); while (R.busy) R.work(20); const dx = o.x - p.x, dz = o.z - p.z, l = Math.hypot(dx, dz) || 1; I.x = dx / l; I.z = dz / l; slow = Math.hypot(p.x - x, p.z - z) < 1 * DT ? slow + DT : 0; I.jump = slow > .25 && slow < .5; if (slow > .8) slow = 0; x = p.x; z = p.z; W.step({ me: I }); W.ev.length = 0; if (p.dead > 0 || p.y < -20) falls = 1; }
     if (!there()) bad.push(`${to.key}: ${falls ? 'fell' : 'does not arrive'} at ${[p.x, p.y, p.z].map(Math.round)}`); }
   assert.deepEqual(bad, []);
 });

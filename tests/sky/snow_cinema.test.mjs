@@ -1,6 +1,6 @@
 // The cinema of the snow quest: an ice screen that stays, a button on her page; the film is fetched only when chosen or when it comes by itself (snow_cinema_story.test.mjs), in pieces as an iPhone asks.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { WORDS } from '../../web/sky/echo/snow/texts.js'; import { FILES } from '../../web/sky/files.js'; import { PLACES, SCREEN, inFoot } from '../../web/sky/echo/snow/places.js'; import { PLUMS } from '../../web/sky/echo/snow/plants.js'; import { H } from '../../web/sky/echo/snow/places.js'; import { solids } from '../../web/sky/echo/snow/castle_plan.js'; import { createProfile } from '../../web/sky/profile.js';
+import { WORDS } from '../../web/sky/echo/snow/texts.js'; import { FILES } from '../../web/sky/files.js'; import { PLACES, SCREEN, SHORE, onShore } from '../../web/sky/echo/snow/places.js'; import { PLUMS } from '../../web/sky/echo/snow/plants.js'; import { H } from '../../web/sky/echo/snow/places.js'; import { place, solids } from '../../web/sky/echo/snow/castle_plan.js'; import { solids as bridge } from '../../web/sky/echo/snow/bridge_plan.js'; import { createProfile } from '../../web/sky/profile.js';
 import { ROOT, SIZES, before, chromium, game, playing, press, serve, wait } from './snow/cinema_page.mjs'; const read = f => fs.readFileSync(ROOT + f, 'utf8');
 
 test('the film stands in no list of what is fetched beforehand', () => {
@@ -14,8 +14,8 @@ test('wherever the book is opened, the game can stand still for the film', () =>
 test('its header comes first, so it plays while it still loads', () => { const b = fs.readFileSync(ROOT + 'sky/assets/film/eira.mp4'), at = {}; for (let i = 0; i < b.length;) { let n = b.readUInt32BE(i); const k = b.toString('latin1', i + 4, i + 8); if (n === 1) n = Number(b.readBigUInt64BE(i + 8)); at[k] ??= i; if (!n) break; i += n; } assert.ok(at.moov < at.mdat); });
 test('words in both languages, and the screen stands free', () => {
   for (const k of ['b_film', 'b_later', 'try_film', 'screen']) assert.ok(WORDS[k]?.length === 2 && /[一-鿿]/.test(WORDS[k][1]) && !/[一-鿿]/.test(WORDS[k][0]), k);
-  const x = SCREEN.x - H.x, z = SCREEN.z - H.z; assert.ok(inFoot(SCREEN.x, SCREEN.z)); for (const q of [PLACES.open, PLACES.player, PLACES.eira, PLACES.pal, PLACES.lantern]) assert.ok(Math.hypot(q.x - SCREEN.x, q.z - SCREEN.z) > 3.5); for (const q of PLUMS) assert.ok(Math.hypot(q[0] - x, q[1] - z) > 2.5, 'a plum tree');
-  for (const s of solids()) if (s.hx) assert.ok(Math.abs(s.x - x) > s.hx + 1 || Math.abs(s.z - z) > s.hz + 1, s.name); else if (s.r) assert.ok(Math.hypot(s.x - x, s.z - z) > s.r + 1, s.name);
+  const x = SCREEN.x - SHORE.x, z = SCREEN.z - SHORE.z; assert.ok(onShore(SCREEN.x, SCREEN.z)); for (const q of [PLACES.open, PLACES.player, PLACES.eira, PLACES.pal, PLACES.lantern]) assert.ok(Math.hypot(q.x - SCREEN.x, q.z - SCREEN.z) > 3.5); for (const q of PLUMS) assert.ok(Math.hypot(q[0] - x, q[1] - z) > 2.5, 'a plum tree');
+  for (const s of [...place(H, solids()), ...bridge()]) if (s.sd) assert.ok(s.sd(SCREEN.x, SCREEN.z) > 1, s.name); else if (s.hx) assert.ok(Math.abs(s.x - SCREEN.x) > s.hx + 1 || Math.abs(s.z - SCREEN.z) > s.hz + 1, s.name); else if (s.r) assert.ok(Math.hypot(s.x - SCREEN.x, s.z - SCREEN.z) > s.r + 1, s.name);
 });
 test('seen once stays in the save that there already is', () => { const m = new Map(), box = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) }, a = createProfile('x', box); assert.ok(!a.told('sn.cinema')); a.tell('sn.cinema'); a.flush?.(); return wait(1200).then(() => assert.ok(createProfile('x', box).told('sn.cinema'))); });
 

@@ -31,3 +31,10 @@ test('a lap tells how smooth the last minute was and nothing about who plays', a
   for (let i = 0; i < 60; i++) { m.frame(.05, 'fight'); m.work(20); } const b = m.lap(); assert.equal(b.fps, 20); assert.equal(b.js, 20); assert.equal(b.late, 1);
   assert.deepEqual(JSON.parse(speedOf({ ...b, land: 'isles', name: 'Somebody', token: 'abc', ph: 'fight', staff: 12 })), { fps: 20, late: 1, js: 20, long: 50, step: 2, tier: 'medium', px: 1700, sec: 5, land: 'isles', ph: 'fight' }); forget();
 });
+
+test('the way in is told once: making the land, the first drawing, and whether the files were there already', async () => {
+  const { kept } = await import('../../web/sky/echo/meter.js'), { speedOf } = await import('../../supabase/functions/echo/server.js'), run = m => { for (let i = 0; i < 90; i++) m.frame(1 / 60, 'play'); };
+  forget(); const m = createMeter({ about: () => ({ tier: 'low' }) }); m.loaded(7.1, { build: 1.432, draw: 4.31 }); run(m); const a = m.lap(); assert.equal(a.build, 1.4); assert.equal(a.draw, 4.3); run(m); const b = m.lap(); assert.ok(!('build' in b) && !('draw' in b) && !('again' in b), 'once');
+  assert.deepEqual(JSON.parse(speedOf({ build: 1.4, draw: 4.3, again: 1, name: 'Somebody' })), { build: 1.4, draw: 4.3, again: 1 });
+  const e = (transferSize, encodedBodySize = 1000, name = 'https://x/sky/a.js') => ({ name, transferSize, encodedBodySize }); assert.equal(kept([e(1300), e(1300), e(0)]), 0); assert.equal(kept([e(0), e(0), e(1300)]), 1); assert.equal(kept([e(300), e(300)]), 1, 'only asked whether it is still the same'); assert.equal(kept([]), undefined); assert.equal(kept([e(9000, 9000, 'https://x/app.js')]), undefined); assert.equal(kept([{ name: 'https://x/sky/a.js', encodedBodySize: 5 }]), undefined, 'a browser that does not tell it'); forget();
+});

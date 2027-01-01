@@ -9,8 +9,9 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
 const T = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'application/json', svg: 'image/svg+xml' };
 // what the game gives away once the graphics card has it, stays here: only in what this server hands out, never in the game itself
 const PATCH = [['/echo/cells.js', 'return { o, index, list, n: 0 };', 'return ((window.__cells ||= []).push({ o, list }), { o, index, list, n: 0 });'],
-  ['/sky/herd.js', 'export const handOver = g => {', 'export const handOver = g => { return g;'],
-  ['/sky/herd.js', 'return { add, finish, cull, dispose, all, flock };', '(window.__herds ||= []).push({ all, places: () => M.image.data }); return { add, finish, cull, dispose, all, flock };'],
+  ['/sky/herd.js', 'const letGo = a => a.onUpload(', 'const letGo = a => a; void ('],
+  ['/sky/herd.js', 'if (to === this.full) i.array = new i.array.constructor(0);', ''],
+  ['/sky/herd.js', 'gone: false }; return H;', 'gone: false }; (window.__herds ||= []).push({ all, places: () => M.image.data }); return H;'],
   ['/sky/nature.js', 'herds.push({ items, near: m,', '(window.__trees ||= []).push(() => { for (const o of items) o.at = 1; fill(m, items); m.count = items.length; m.visible = true; }); herds.push({ items, near: m,']]; // trees and rocks: normally only those near the lens
 function serve() { return new Promise(r => { const s = http.createServer((q, a) => { try { const u = q.url.split('?')[0], f = path.join(R, 'web', u); let b = fs.readFileSync(f); for (const [file, from, to] of PATCH) if (u.endsWith(file)) { const t = String(b), n = t.replace(from, to); if (n === t) console.error(file + ' changed: crawl.cjs has to look again how it keeps what is drawn'); b = n; } a.setHeader('content-type', T[u.split('.').pop()] || 'application/octet-stream'); a.end(b); } catch { a.statusCode = 404; a.end(); } }).listen(0, () => r(s)); }); }
 async function open({ place, tier = 'low', size = '844x390', wait = 9000, more = '', scale = 1, fresh = false }) {

@@ -42,7 +42,7 @@ export function play(d, { fight = true, careful = .86, every = 16, skills = fals
 }
 
 // HARDER (the owner, 25-12): a win takes somebody who minds the floor too. The good player of tools/hunt-giants.mjs, on the ticket of the service.
-const H = await load(), win = d => { H.fight(id, 'good', { seed: 1 /* a fight the good player wins at its raised level */, given: d }); return d.F; };
+const H = await load(), win = d => { H.fight(id, 'good', { seed: 2 /* a fight the good player wins at its raised level */, given: d }); return d.F; };
 test('it is no part of the five of the dark mountain, and it only fights in real time', async () => {
   assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 32) /* the giants stand higher since 26-12 (GIANT in echo/rules/giants.js) */; assert.ok(OPEN_GIANTS.includes(id));
   const s = await account(); await assert.rejects(ask(s), code('far')); await s.do('lair', { id });
@@ -87,8 +87,8 @@ test('in a fight no draught carries you off, and the stag never stands in its to
 });
 
 test('outside its ground for four seconds: it goes back, nothing won and nothing lost', async () => {
-  const s = await account(), d = await begin(s, 9), bag = JSON.stringify([s.state.bag, s.state.hero.dust]); let left = 0;
-  for (let i = 0; i < 1500 && !d.F.result; i++) { const p = d.F.player, q = { x: 1, z: -30.2 }, a = Math.atan2(q.x - p.x, q.z - p.z), far = Math.hypot(p.x - STAG.x, p.z - STAG.z) > 20.5; if (far) left++; d.advance({ x: far ? 0 : Math.sin(a), z: far ? 0 : Math.cos(a) }); d.F.hero.hp = d.F.hero.max; }
+  const s = await account(), d = await begin(s, 9), bag = JSON.stringify([s.state.bag, s.state.hero.dust]); let left = 0, inGap = false; // out by the road, through the opening in the wall
+  for (let i = 0; i < 1500 && !d.F.result; i++) { const p = d.F.player, q = (inGap ||= Math.hypot(p.x + 63.5, p.z + 207) < 1) ? { x: -56, z: -203.4 } : { x: -63.5, z: -207 }, a = Math.atan2(q.x - p.x, q.z - p.z), far = Math.hypot(p.x - STAG.x, p.z - STAG.z) > 20.5; if (far) left++; d.advance({ x: far ? 0 : Math.sin(a), z: far ? 0 : Math.cos(a) }); d.F.hero.hp = d.F.hero.max; }
   assert.equal(d.F.result, 'escape'); assert.ok(Math.abs(left / 60 - GONE) < .3, left / 60 + ' s'); assert.equal(JSON.stringify([s.state.bag, s.state.hero.dust]), bag); assert.ok(!s.state.giants?.[id]?.n);
 });
 
