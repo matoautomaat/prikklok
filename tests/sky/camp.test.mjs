@@ -10,6 +10,7 @@ import { beginPractice, createCount, placeOf as now } from '../../web/sky/combat
 import { createYards, SOON } from '../../web/sky/echo/camp/yards.js';
 import { CAMPS, CLEAR, FIGURES, MASTER, RADIUS, THINGS, campOf, place, spotsOf } from '../../web/sky/echo/camp/plan.js';
 import { setsOf, statsWith } from '../../web/sky/echo/camp/sets.js';
+import { ROOM } from '../../web/sky/kit.js';
 import { SAND } from '../../web/sky/echo/habitat/ground.js';
 import { LINES } from '../../web/sky/echo/camp/words.js';
 import { LANDS as HOMES } from '../../web/sky/echo/rules/lands.js';
@@ -28,6 +29,7 @@ test('every camp lies on flat ground with nothing standing in it, close to where
     if (ship) assert.ok(Math.hypot(ship.x - c.at[0], ship.z - c.at[1]) < 48, land + ' is far from the ship');
   }
 });
+test('a camp and what you can discover (the parks with the stone tables are as wide as a camp) do not lie in each other', async () => { for (const land of Object.keys(CAMPS)) { const C = await course(land); for (const o of C.discover || []) { if (o.kind === 'flock') continue; /* birds fly up */ const d = Math.hypot(o.x - CAMPS[land].at[0], o.z - CAMPS[land].at[1]), r = RADIUS + (ROOM[o.kind] ?? 3); assert.ok(d > r, `${land}: ${o.id} is ${d.toFixed(1)} m away, not ${r.toFixed(1)}`); } } });
 test('the grass stays away from every camp', () => { assert.deepEqual(SAND, Object.fromEntries(Object.entries(CAMPS).map(([k, c]) => [k, c.at])), 'echo/habitat/ground.js has the same spots'); });
 test('no wild animal lives in a camp', () => {
   let n = 0; for (const land of Object.keys(CAMPS)) { const homes = land === 'isles' ? ISLES : HOMES[land].HOMES; assert.ok(Array.isArray(homes) || homes, land); for (const h of Object.values(homes)) { n++; const d = Math.hypot(h.x - CAMPS[land].at[0], h.z - CAMPS[land].at[1]); assert.ok(d > CLEAR - 4, `${land}: ${h.id} is ${d.toFixed(1)} m away`); } }
