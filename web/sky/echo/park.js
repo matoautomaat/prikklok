@@ -339,7 +339,7 @@ export function createPark(X){
   }
   K.refresh(C.start.x,C.start.z);
   return {
-    first:()=>party.ready,friends,mate:(F,V,dt)=>friends.mate(F,V,dt,t,current),update,pose,enter,turn,leave,hit,
+    first:()=>party.ready,friends,get locals(){return party.locals;},mate:(F,V,dt)=>friends.mate(F,V,dt,t,current),update,pose,enter,turn,leave,hit,
     where:id=>get(id)?placeOf(get(id)):C.start,
     get menuOpen(){return book.open;},
     get busy(){return current?.g.id||false;},get ride(){return current;},

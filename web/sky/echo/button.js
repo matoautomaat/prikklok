@@ -17,7 +17,7 @@ export const rank = (key, kind = '') => { const k = kind === 'sit' ? key + ':sit
 const PLACE = ORDER.findIndex(q => q[0] === 'place'), inside = o => Math.min(rank('resto.' + o.id, o.kind), PLACE); // of the restaurant's own other things simply the nearest
 export const nearer = (a, b) => { const p = inside(a), q = inside(b); return p !== q ? p < q : (a.d ?? 1.4) < (b.d ?? 1.4); }; // two offers of the restaurant
 // The small button of a companion. Set down stays, and so does what you can do in the place itself.
-export const friendly = key => /^(carry\.(?!down$)|tales\.|guest\.|snow\.talk_|pet\.)|^(wild|home)\..*(pet|feed)$/.test(key);
+export const friendly = key => /^(carry\.(?!down$)|small\.|tales\.|guest\.|snow\.talk_|pet\.)|^(wild|home)\..*(pet|feed)$/.test(key);
 
 export const HOLD = 0.5, GAP = 0.3, FINGER = 1.5, AFTER = 0.6; // seconds: what stood there stays while something else already goes first; the place is empty between two things when the first is gone; a finger may rest on it; after your own press the next thing comes at once
 // So the button never changes under a finger that is on its way: what it says when the finger comes down is what happens.
