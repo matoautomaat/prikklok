@@ -83,8 +83,8 @@ export function createTables(o, H, say) {
   async function again() { const c = cur; if (c.mode === 'solo') { c.S = null; return solo(c.q.lv); } if (c.busy) return; c.busy = true; try { const r = await store.do('board', { do: 'again', id: c.id }); if (cur === c) { card(''); net(r.table); } } catch { if (cur === c) word(say('noline')); } finally { c.busy = false; } }
 
   // ---------------------------------------------------------------- looking on
-  async function watch(t, m) { if (!await sheet(t, -1, { pid: m.pid, g: m.g })) return; cur.mode = 'watch'; cur.pal = m.name; seen(heard.get(m.pid)); }
-  function seen(m) { if (!m || !cur) return; const S = cur.M.unpaint?.(m.b, m); if (S) { cur.S = S; cur.me = m.i; cur.id = m.id; cur.names = i => (MOST[m.g] ? seats(cur.t, folk(cur.t.i))[i]?.name || say('friend') : i === m.i ? cur.pal : m.o === 2 ? say('pebble') : folk(cur.t.i).find(q => q.id === m.id && q.pid !== cur.pid)?.name || say('friend')); show(); } }
+  async function watch(t, m) { if (!await sheet(t, -1, { pid: m.pid, g: m.g, mode: 'watch' /* from the first moment: who watches does not sit */, pal: m.name })) return; seen(heard.get(m.pid)); }
+  function seen(m) { if (!m || !cur?.M) return; const S = cur.M.unpaint?.(m.b, m); if (S) { cur.S = S; cur.me = m.i; cur.id = m.id; cur.names = i => (MOST[m.g] ? seats(cur.t, folk(cur.t.i))[i]?.name || say('friend') : i === m.i ? cur.pal : m.o === 2 ? say('pebble') : folk(cur.t.i).find(q => q.id === m.id && q.pid !== cur.pid)?.name || say('friend')); show(); } }
 
   // ---------------------------------------------------------------- what you see
   const word = s => { const e = layer?.querySelector('.bt-note'); if (e) e.textContent = s; };

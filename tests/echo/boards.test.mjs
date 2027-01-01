@@ -65,3 +65,8 @@ test('the missing moon lamp at the service: what lies under the cloth is told to
   let n = 0; while (!T().S.o && n++ < 200) { const S = T().S; for (const w of ['an', 'bo', 'cy']) { const s = (await W.do(w, { do: 'look', id })).table.s; for (const k of ['x', 'h', 'seed']) assert.ok(!(k in s)); s.l.forEach((e, i) => { if (S.l[i].by >= 0 && ![S.l[i].s, S.l[i].by].includes(me[w])) assert.equal(e.c, -2); }); } const w = ['an', 'bo'].find(q => me[q] === S.t); assert.ok(w); W.step(3000); const r = await W.do(w, { do: 'move', id, n: S.n, m: K.bot(S, S.t, 2, 9) }); assert.ok(!r.wrong); }
   const r = (await W.do('cy', { do: 'look', id })).table; assert.ok(r.o); assert.deepEqual(r.s.x, T().S.x);
 });
+test('who looks on: the picture that is sent around fits, can be read back, and holds no secret', async () => {
+  for (const g of ['cards', 'moon']) { const V = await import(`../../web/sky/echo/tables/${g}.js`), K = V.rules; for (let n = 0; n < 40; n++) { const c = K.SEATS[0] + n % (K.SEATS[1] - 1), S = K.start(n, c); while (!S.o) {
+    const b = V.paint(S); assert.match(b, /^[\x20-\x7e]{1,200}$/); assert.equal(b, V.paint(K.seen(S, 0)), 'a phone can send it without knowing more'); const q = V.unpaint(b, { n: S.n }); assert.ok(q, b); assert.equal(q.t, S.t); assert.deepEqual(q.left, S.h.map(h => h.length)); assert.deepEqual(q.hand, []); assert.equal(V.paint(q), b); K.play(S, S.t, K.bot(S, S.t, 1, n)); } }
+    for (const bad of ['', '9', '3zzz', 'x'.repeat(200), '2//9900+', '5400-----00000AAA99']) assert.equal(V.unpaint(bad, { n: 1 }), null, bad); }
+});
