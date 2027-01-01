@@ -25,7 +25,7 @@ export function createHoops({ w, C }) {
     update(T, me) { // me: your flyer, or null
       const wide = me?.fx.glow > 0 ? 1.8 : 1, cam = w.camera, eye = cam.position, e = cam.matrixWorld.elements, tall = w.renderer.domElement.clientHeight || 400; U.point.value = 2 * tan(cam.fov * PI / 360) / tall; let on = 0; glow.visible = false;
       for (let i = 0; i < n; i++) {
-        const q = C.rings[i], k = me ? i - me.next : i; if (me && (me.rings[i] || k < 0)) continue; /* flown through or missed: gone */ const far = -((q.x - eye.x) * e[8] + (q.y - eye.y) * e[9] + (q.z - eye.z) * e[10]); if (far < -q.r * 2) continue;
+        const q = C.rings[i], k = me ? i - me.next : i; if (me && (me.rings[i] || k < 0)) continue; /* flown through or missed: gone */ if (k > 5) break; /* five ahead are enough to see the way: on a long course the far ones cross each other */ const far = -((q.x - eye.x) * e[8] + (q.y - eye.y) * e[9] + (q.z - eye.z) * e[10]); if (far < -q.r * 2) continue;
         const [color, thick, points, edge, see] = k === 0 && me ? LOOK.next : k === 1 && me ? LOOK.after : LOOK.rest, r = q.r * REACH * wide * (k === 0 && me ? 1 + .03 * sin(T * 4) : 1); // as wide as what counts
         O.position.set(q.x, q.y, q.z); O.quaternion.copy(Q[i]); O.scale.setScalar(r); O.updateMatrix(); rings.setMatrixAt(on, O.matrix); rings.setColorAt(on, K.set(color)); look.setXYZW(on++, thick, points, edge, see);
         if (k === 0 && me) { glow.visible = far > 5; glow.position.copy(O.position); glow.quaternion.copy(O.quaternion); glow.scale.setScalar(r); gm.uniforms.k.value = max(0, min(1, (far - 5) / 14)); }
