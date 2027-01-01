@@ -130,5 +130,14 @@ test('without a connection it stands in the book at once, and is told later', as
 
 test('every word and picture the new parts ask for is there', () => {
   const nl = texts('nl'); for (const f of ['book_dex.js', 'nametag.js']) { const src = readFileSync(new URL('../../web/sky/echo/' + f, import.meta.url), 'utf8'); for (const m of src.matchAll(/(?<![\w.$])t\('([\w.]+)'/g)) assert.ok(nl.has(m[1]) || m[1].endsWith('.'), `${f}: ${m[1]}`); for (const m of src.matchAll(/(?<![\w.])icon\('(\w+)'/g)) assert.ok(ICONS.includes(m[1]), `${f}: picture ${m[1]}`); }
-  for (const k of ['lamp0', 'lamp1', 'ask', 'crown', 'paw']) assert.ok(ICONS.includes(k), k); for (const s of [1, 2]) assert.ok(nl.has('dex.is.' + s)); for (const f of FILTERS) assert.ok(nl.has('dex.f.' + f) && (f === 'all' || nl.has('dex.none.' + f)), f);
+  for (const k of ['lamp0', 'lamp1', 'ask', 'crown', 'paw']) assert.ok(ICONS.includes(k), k); for (const s of [0, 1, 2]) assert.ok(nl.has('dex.s' + s)); assert.ok(ICONS.includes('heart') && ICONS.includes('map')); for (const f of FILTERS) assert.ok(nl.has('dex.f.' + f) && (f === 'all' || nl.has('dex.none.' + f)), f);
+});
+
+test('the page of one animal says first who it is, whether you met it and where it lives, with a button to the map; the rest waits behind one tap', async () => {
+  const { createDex } = await import('../../web/sky/echo/book_dex.js'), t = texts('en'); let state = save({}); const store = { get state() { return { ...emptyState(), ...state }; } };
+  const make = key => createDex({ store, save: { areas: ['camp'], dex: null, setDex() {} }, t, icon: k => `[${k}]`, faces: {}, hooks: { wilds: () => [], sky: () => ({ phase: 'noon', weather: 'clear' }) }, audio: {}, C: { key } }), see = (key, id) => { const d = make(key); d.open(id); return [d.html(), d]; };
+  let [h, d] = see('isles', 'trommo'); assert.match(h, /dx-state s0/); assert.match(h, /The Hollow Trunks/); assert.match(h, /data-tab="map" data-show="trommo"/); assert.ok(!h.includes('Trommo') && !h.includes('dx-more'), 'no name before you met it');
+  state = save({ pages: { trommo: 1 } }); [h, d] = see('isles', 'trommo'); assert.match(h, /<h1>Trommo<\/h1>/); assert.match(h, /dx-state s1/); assert.ok(!h.includes('dx-stars')); d.tap({ dex: 'more' }); assert.match(d.html(), /dx-stars/);
+  state = save({ creatures: [{ id: 'c1', species: 'trommo', stage: 0, level: 3, hue: 'plain' }] }); [h] = see('isles', 'trommo'); assert.match(h, /dx-state s2/);
+  state = save({}); [h] = see('castle', 'trommo'); assert.match(h, /data-show="ship"/); assert.match(h, /travel ship/i);
 });

@@ -4,6 +4,7 @@ export const FILES = {
   'alive.pack': '025029e0f81ga1',
   'alive.webp': 'd14f1d14954nqk',
   'alive_s.webp': 'f203e7137d2k4a',
+  'animal_icons.webp': '55b295fa001fl6',
   'arc/contact.mp3': 'ccbdc4f891e80',
   'arc/loop.mp3': '3d78ce8ca8bo0',
   'arc/pulse.mp3': '7bf2528cd62eo',
