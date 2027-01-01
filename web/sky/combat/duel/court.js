@@ -6,6 +6,7 @@ import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { maker } from '../../echo/skerry/shapes.js';
 import { COLUMNS, COURT, onRing } from '../../places/skerry_court.js';
 import { createSea } from './sea.js';
+import { createCracks } from './cracks.js';
 const { sin, cos, PI, min, max, hypot, floor, abs } = Math, TAU = PI * 2, RINGS = 10;
 const rand = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, col = new T.Color(), mix = (a, b, k) => col.set(a).lerp(new T.Color(b), min(1, max(0, k))).getHex();
 const PALE = 0xe3e0d4, GREY = 0xb9bcb8, DARK = 0x6f7b80, NACRE = 0xf3f2ee, WET = 0x35565c, TEAL = 0x5fb0a6, BRASS = 0xc9a45c, MOSS = 0x7f9a72;
@@ -57,14 +58,14 @@ export function createCourt(w, C) {
         vec3 sky = mix(skFogCol, mix(skFogCol, vec3(.45, .66, .86), .55), clamp(r.y * 1.6, 0., 1.)); sky = mix(sky, mix(mix(vec3(.92, .62, .52), vec3(.30, .44, .74), smoothstep(.05, .75, r.y)), vec3(.02, .04, .09), skNight), open * .85); vec3 c = mix(vec3(.20, .46, .47), sky, .35 + .65 * f); float glint = pow(max(dot(r, normalize(skSun)), 0.), 220.) + .18 * pow(max(dot(r, normalize(skSun)), 0.), 24.);
         float light = mix(1., .34, skNight); c = c * light + skSunCol * glint * .8 * (1. - skNight * .6) + vec3(.8, .95, 1.) * line * .8 * light; float rim = smoothstep(disc.z, disc.z - 1.4, distance(p, disc.xy)), a = (.20 + .42 * f + glint * .5 + line * .8) * rim;
         gl_FragColor = vec4(skFog(c, vW), clamp(a, 0., .92)); ${G.end} }` }))); water.renderOrder = 1; water.matrixAutoUpdate = false; water.name = 'court water';
-  root.add(ground, walls, reset, stones, water, sea.root); let next = 0, near = false; const twins = new Map(), want = new Set();
-  return { root, level: LEVEL, ground: COURT.y, sea,
+  const cracks = own(createCracks(G, LEVEL, D)); root.add(ground, walls, reset, stones, water, sea.root, cracks.mesh); let next = 0, near = false; const twins = new Map(), want = new Set();
+  return { root, level: LEVEL, ground: COURT.y, sea, cracks,
     ripple(x, z, k = 1) { if (hypot(x - COURT.x, z - COURT.z) > COURT.r) return; U.uR.value[next++ % RINGS].set(x, z, 0, k); },
     // which bodies stand in it once more: [mesh, paint of its own?]. Called once a picture; whoever is not named any more is gone
     reflect(list) { want.clear(); for (const m of list) { if (!m || !m.parent || !m.visible && !(m.userData.dim > 0 && m.userData.dim < 1)) continue; want.add(m); let t = twins.get(m); const map = m.material.map || null, key = m.geometry.uuid + (map?.uuid || ''); if (t && t.userData.key !== key) { t.removeFromParent(); t.material.dispose(); twins.delete(m); t = null; }
         if (!t) { t = m.isSkinnedMesh ? new T.SkinnedMesh(m.geometry, paint(true, map)) : new T.Mesh(m.geometry, paint(false, map)); if (m.isSkinnedMesh) { t.bindMode = m.bindMode; t.bind(m.skeleton, m.bindMatrix); } t.userData.key = key; t.frustumCulled = false; t.matrixAutoUpdate = t.matrixWorldAutoUpdate = false; t.renderOrder = -11; t.name = 'court twin'; root.add(t); twins.set(m, t); }
         m.updateWorldMatrix(true, false); t.matrixWorld.copy(m.matrixWorld); if (t.isSkinnedMesh) { if (t.skeleton !== m.skeleton) t.skeleton = m.skeleton; t.bindMatrixInverse.copy(m.matrixWorld).invert(); } t.material.uniforms.strong.value = U.strong.value * (m.userData.dim ?? 1); t.visible = near && t.material.uniforms.strong.value > .01; }
       for (const [m, t] of twins) if (!want.has(m)) t.visible = false; },
-    update(dt, me) { const d = hypot(me.x - COURT.x, me.z - COURT.z); root.visible = d < 120; near = d < 34; stones.visible = reset.visible = near; water.visible = d < 70; sea.update(dt, d < 26 && d > 17 ? 'soon' : ''); U.uT.value += dt; for (const q of U.uR.value) q.z += dt; if (!near) for (const t of twins.values()) t.visible = false; },
+    update(dt, me) { const d = hypot(me.x - COURT.x, me.z - COURT.z); root.visible = d < 120; near = d < 34; stones.visible = reset.visible = near; water.visible = d < 70; sea.update(dt, d < 26 && d > 17 ? 'soon' : ''); cracks.update(dt); U.uT.value += dt; for (const q of U.uR.value) q.z += dt; if (!near) for (const t of twins.values()) t.visible = false; },
     dispose() { root.removeFromParent(); for (const o of made) o.dispose?.(); } };
 }

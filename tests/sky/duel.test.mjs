@@ -27,9 +27,9 @@ test('it stays in its court', () => { fight({ seed: 5, sec: 120, each(F) { const
 test('the picture never reaches into the rules', () => {
   for (const f of ['rt_duel.js', 'rt_duel_table.js']) { const s = fs.readFileSync(new URL('../../web/sky/combat/' + f, import.meta.url), 'utf8'); assert.ok(!/duel\/|Math\.random|Date\.now|performance/.test(s.replace(/\/\/.*$/gm, '')), f); }
 });
-test('eight attacks in three acts: every one is used, each only from its own act, and the great quiet not too often', () => {
+test('nine attacks in three acts: every one is used, each only from its own act, and the great quiet not too often', () => {
   const used = {}, far = []; let still = -99; for (const seed of [1, 2, 3, 4, 5, 6]) { still = -99; let was = -1; fight({ seed, sec: 200, each(F) { const e = F.primary, D = e.duel; assert.ok([e.x, e.z, e.y].every(Number.isFinite)); far.push(Math.hypot(e.x - e.home.x, e.z - e.home.z)); if (D?.state !== 'strike' || D.n || D.count === was) return; was = D.count; used[D.move] = (used[D.move] || 0) + 1; assert.ok(MOVES[D.move].w[e.phase - 1] > 0, D.move + ' in act ' + e.phase); if (D.move === 'still') { assert.ok(F.t - still >= ONCE.still - 1, 'the quiet again after ' + (F.t - still)); still = F.t; } } }); }
-  assert.deepEqual(Object.keys(used).sort(), [...MOVE].sort()); assert.equal(MOVE.length, 8); assert.ok(Math.max(...far) < 14.5, 'a leap or a step back out of the court: ' + Math.max(...far));
+  assert.deepEqual(Object.keys(used).sort(), [...MOVE].sort()); assert.equal(MOVE.length, 9); assert.ok(Math.max(...far) < 14.5, 'a leap or a step back out of the court: ' + Math.max(...far));
 });
 test('every blow has its poses, every line its two languages, and every sound its place in the file', async () => {
   const { BLOWS } = await import('../../web/sky/combat/duel/table.js'), { WORDS, TITLE } = await import('../../web/sky/combat/duel/words.js'), { AT } = await import('../../web/sky/combat/duel/sounds.js');

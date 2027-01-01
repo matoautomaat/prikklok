@@ -214,7 +214,7 @@ export function createPose() {
     const bump = sin(PI * clamp(recoil / .124)) * weight;
     const low = hover * .59 + gliding * .46;
     // Out of strength: down on one knee, the blade in the ground as a stick, head low. Read in half a second, from behind too.
-    const H0 = fight?.hero, knocked = H0?.hurled ? smooth((1 - H0.hurled.t / .36) * 2.4) : H0?.winded > 0 ? smooth(H0.winded / .34) : 0 /* WRATH: thrown back, and out of breath */, beaten = fight?.result === 'lose' ? smooth(after / .3) : .82 * knocked, sag = beaten + .06 * beaten * sin(time * 2.6);
+    const H0 = fight?.hero, knocked = lunge.tossed ? 0 /* DUEL: stance.js */ : H0?.hurled ? smooth((1 - H0.hurled.t / .36) * 2.4) : H0?.winded > 0 ? smooth(H0.winded / .34) : 0 /* WRATH: thrown back, and out of breath */, beaten = fight?.result === 'lose' ? smooth(after / .3) : .82 * knocked, sag = beaten + .06 * beaten * sin(time * 2.6);
     const lean = (fold - .11 * hover + .58 * dive - .36 * hurt * push - .072 * bump + .62 * sag) * w;
     const twist = (spin - (.15 + .3 * tilt) * hurt) * w;
     const roll = (bank - .29 * drift * rush + .059 * hover * sin(time * 3.2) + .34 * tilt * hurt) * w;
@@ -261,6 +261,7 @@ export function createPose() {
     }
     const run = clamp(hypot(p.vx || 0, p.vz || 0) / 4) * (p.ground ? 1 : 0); leg = mix(leg, run * max(-1, min(1, (B.thigh_l.quaternion.x - B.thigh_r.quaternion.x) * 1.6)), 1 - exp(-dt * 24));
     arms.solve(B, w * (swinging ? 1 : 1 - .85 * low) * (1 - beaten), leg); // ARMS
+    if (lunge.hand > .001) { const k = lunge.hand * w; align(B.upperarm_l, B.forearm_l.position, hand.set(.80, -.58, -.02), k); align(B.forearm_l, B.hand_l.position, hand.set(.42, -.90, .02), k); } // DUEL: thrown, one hand on the floor
     if (bow && swinging) bowArm(B, a, a.still ? a.t : elapsed, w * (1 - low), align, hand); else if (bow && draw > .001) { // SPELLS-TWO
       align(B.upperarm_l, B.forearm_l.position, hand.set(.29, -.17, -.81), draw);
       align(B.forearm_l, B.hand_l.position, hand.set(-.65, .49, .81), draw);

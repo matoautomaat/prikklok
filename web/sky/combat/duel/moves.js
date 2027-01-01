@@ -25,8 +25,8 @@ export function createMoves(rig) {
   const feet = [0, 1].map(i => ({ x: 0, y: 0, z: 0, yaw: 0, lift: 0, pitch: 0, raise: 0, air: 0, wx: 0, wz: 0, wyaw: 0, from: null, k: 1, time: .3, rest: 9 })), fl = { p: 0, r: 0, y: 0, vp: 0, vr: 0, vy: 0 };
   const edge = new T.Vector3(0, -1, 0), blade = new T.Vector3(), was = new T.Vector3(), look = new T.Vector3(), E = new T.Vector3(0, -1, 0);
   // the time of a clip may run slower than that of the rules and has to be back in time (caught): warp(t) is for who calls
-  function play(name, keys, t0) { what = name; T0 = t0; P[IX.spin] -= 360 * round(P[IX.spin] / 360); curve.begin(P, speed, keys, t0); }
-  const api = {
+  function play(name, keys, t0) { what = name; T0 = t0; P[IX.spin] -= 360 * round(P[IX.spin] / 360); P[IX.flip] -= 360 * round(P[IX.flip] / 360); curve.begin(P, speed, keys, t0); }
+  rig.root.rotation.order = 'YXZ'; const api = {
     P, feet, flinch: fl, rig, get what() { return what; }, style(k) { style = k; },
     // name: the clip; t: its own time now; keys: when it is a new one
     set(name, keys, t) { if (name !== what) play(name, keys, t); clock = t; },
@@ -57,7 +57,8 @@ export function createMoves(rig) {
       if (eye) { const dx = eye.x - x, dz = eye.z - z; look.set(c * dx - s * dz, eye.y - y, s * dx + c * dz); }
       for (const f of feet) { const dx = f.wx - x, dz = f.wz - z; f.x = c * dx - s * dz; f.z = s * dx + c * dz; f.yaw = turn(f.wyaw - yaw); f.y = 0; f.down = false; }
       const kneel = clamp((-.70 - P[IX.hy]) / .2); if (kneel > 0) { for (const [i, f] of feet.entries()) if (P[i ? IX.rz : IX.lz] < -.3) { f.pitch = max(f.pitch, kneel * 1.05); f.down = true; } }
-      rig.root.position.set(x, y, z); rig.root.rotation.y = yaw; rig.solve(R, feet, eye ? look : null, edge, fl); rig.swing(dt, wind || E.set(0, 0, 0), floor); rig.write();
+      const over = P[IX.flip] * RAD, up = 1.45, lie = up * sin(over), turned = abs(sin(over / 2)) > .12; // head over heels round its own middle
+      rig.root.position.set(x - s * lie, y + up * (1 - cos(over)), z - c * lie); rig.root.rotation.set(over, yaw, 0); rig.solve(R, feet, eye && !turned ? look : null, edge, fl); rig.swing(dt, wind || E.set(0, 0, 0), floor); rig.write();
     },
   };
   // Where a foot should stand, and when it goes there. One at a time, except when the body falls or jumps

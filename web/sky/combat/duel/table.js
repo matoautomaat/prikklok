@@ -5,16 +5,19 @@ export * from '../rt_duel_table.js';
 // ------------------------------------------------------------------ the camera
 // dist: metres behind you; side: to the right of you, so that you never hide it; up: above your feet; pitch: radians it looks down; fov: how wide; turn: how far the boss stands out of the middle; look: how high it looks
 export const CAM = {
-  base: { dist: 3.5, side: .92, up: 1.38, pitch: .05, fov: 55, turn: .17, look: .16 }, tall: { dist: 4.5, side: .42, up: 1.55, pitch: .10, fov: 66, turn: .07, look: .22 }, // a phone that lies, a phone that stands
-  near: { at: 2.0, from: 4.6, dist: .75, up: .22, look: .42 },   // close under it: back a little, and up along it
+  base: { dist: 2.6, side: .84, up: 1.12, pitch: .03, fov: 55, turn: .19, look: .21 }, tall: { dist: 3.2, side: .36, up: 1.28, pitch: .06, fov: 68, turn: .07, look: .30 }, // a phone that lies, a phone that stands
+  near: { at: 1.8, from: 4.2, dist: .35, up: .06, look: .34 },   // close under it: back a little, and up along it
   far: { at: 14, from: 7, dist: -.25, fov: -6, turn: -.06 },     // far away: closer with the glass
   big: { dist: .95, up: .18, fov: 5, turn: 0, look: .10, from: .75, to: 1.05 }, // it winds up something that takes this many seconds or more: the picture opens
+  see: { edge: .90, give: 7, back: .8, add: { dist: 2.1, fov: 7, look: .06 }, lost: .5 }, // while it winds up its blade never leaves the picture: from this share of the picture (1 the edge) it opens, so quickly, and closes again; lost: from so far aside it turns after the boss itself sooner
+  run: { from: 3.4, to: 6, add: { dist: 1.0, up: .12 } },         // you run: metres a second
+  toss: { dist: .1, up: -.30, side: .1, fov: 3, time: 1.2 },          // it threw you: low over the floor
   lean: { light: { dist: -.26, fov: -1.6, time: .26 }, heavy: { dist: -.52, fov: -3.4, time: .44 }, answer: { dist: -.7, fov: -5, time: .5 } }, // you strike: it leans in
   dodge: { swing: .30, dist: .22, time: .55 },                   // radians it swings round with you
   perfect: { dist: .15, side: .25, up: .25, pitch: .20, fov: -4, turn: .03, look: -.10, time: .95 }, // the mirror breaks
   orbit: { wide: .34, rate: .46 },                                // it is never still: radians it swings round the two of you, and how quickly
   kneel: { dist: -.35, side: .1, up: -.18, fov: -4, look: -.05 }, turnact: { dist: 1.1, up: .35, fov: 4, look: .1 },
-  kick: { light: .035, heavy: .11, answer: .17, hurt: .14, step: .012 }, // metres the lens is pushed along with a blow
+  kick: { light: .035, heavy: .11, answer: .17, hurt: .14, step: .012, toss: .30 }, // metres the lens is pushed along with a blow
   pass: { from: .6, over: .5, turn: 1.8, add: { dist: 1.3, up: .3, pitch: .42 } }, // it went past you: from so many radians beside the line it turns quicker, and looks over you from a little higher
   speed: { place: 8.5, turn: 5.4, give: 7, fov: 6.5, most: 3.6 }, // how quickly each of them follows (1/s, never past its goal); most: radians a second it turns at the most
   hold: 1.15, back: 1.6,                                         // seconds after you turned it yourself, before it softly finds the boss again
@@ -43,7 +46,7 @@ export const SLOW = { rate: .2, hold: .44, back: .26 };
 export const STILL = { light: .045, heavy: .085, answer: .12, hurt: .07 }; // seconds both stand still when a blade lands (it: body only)
 
 // ------------------------------------------------------------------ the body. Names of the numbers: CH in rig.js. What is not named stays as it was
-const GUARD = { hx: 0, hy: -.13, hz: -.04, hyaw: 46, hp: 2, hr: 0, tw: 8, bend: 3, lean: 0, ny: 0, np: 0, look: 1, ga: -12, ge: -34, gr: .74, ba: 7, be: 24, la: 150, le: -46, lr: .52, two: 0, lx: .22, lz: -.56, lw: 66, rx: -.14, rz: .50, rw: 8, heel: 0, drop: 0, air: 0, spin: 0 };
+const GUARD = { hx: 0, hy: -.13, hz: -.04, hyaw: 46, hp: 2, hr: 0, tw: 8, bend: 3, lean: 0, ny: 0, np: 0, look: 1, ga: -12, ge: -34, gr: .74, ba: 7, be: 24, la: 150, le: -46, lr: .52, two: 0, lx: .22, lz: -.56, lw: 66, rx: -.14, rz: .50, rw: 8, heel: 0, drop: 0, air: 0, spin: 0, flip: 0 };
 const G = o => ({ ...GUARD, ...o });
 export const POSE = {
   guard: G({}), high: G({ ga: -20, ge: 10, gr: .62, ba: 14, be: 4, hy: -.10 }), low: G({ ga: -52, ge: -58, gr: .74, ba: -152, be: -18, hyaw: 30, tw: -14, hy: -.20 }), // one guard for each act
@@ -123,6 +126,20 @@ export const BLOWS = {
     [.42, { hy: -.80, bend: 34, ge: -51, be: -25 }],
     [.70, { hy: -.52, bend: 24, ge: -46, be: -20, two: .6 }],
   ]],
+  // it gathers itself, runs, and goes head over heels with the blade behind it like a wheel; all of that comes down in one line
+  breaker: [[
+    [-1.60, { hyaw: 14, tw: 10, hy: -.12, hz: -.10, bend: 4, two: 0, ga: -62, ge: -34, gr: .84, ba: -120, be: -8, la: 50, le: -30, lr: .8, lx: .22, lz: -.40, lw: 50, rx: -.18, rz: .30, rw: 4, flip: 0 }],
+    [-1.10, { hyaw: -10, tw: -24, hy: -.36, hz: -.16, hp: 6, bend: 18, lean: -4, ga: -104, ge: -40, gr: .90, ba: -172, be: -12, la: 22, le: -16, lr: .92, lx: .24, lz: .42, lw: 8, rx: -.26, rz: -.50, rw: -26, np: -8 }],
+    [-.70, { hyaw: 0, tw: -12, hy: -.66, hz: .06, hp: 12, bend: 30, lean: 0, ga: -88, ge: -52, gr: .92, ba: -160, be: -22, la: 40, le: -56, lr: .84, np: -18, air: 0, flip: 0 }],
+    [-.56, { hyaw: 0, tw: 0, hy: -.04, hp: 0, bend: -4, two: .5, ga: -30, ge: 20, gr: .74, ba: -50, be: 70, la: 20, le: 20, lr: .7, air: .5, flip: 16, np: 0, lx: .18, lz: .10, rx: -.20, rz: -.50, look: 0 }],
+    [-.36, { hy: -.62, hp: 16, bend: 30, two: 1, ga: -8, ge: 40, gr: .66, ba: -3, be: 150, air: 2.3, flip: 132, lx: .18, lz: .26, lw: 4, rx: -.18, rz: .02, rw: -4 }], // small, like a ball, with the long blade after it
+    [-.17, { hy: -.50, hp: 8, bend: 10, ga: -5, ge: 66, gr: .74, ba: -2, be: 142, air: 1.9, flip: 282, rz: -.30 }],
+    [-.055, { hy: -.30, hp: 6, bend: 12, ga: -2, ge: 34, gr: .92, ba: 0, be: 74, air: .6, flip: 346, lz: .5, rz: -.5 }],
+    [0, { hy: -.70, hp: 14, bend: 32, hz: .22, ga: 0, ge: -38, gr: 1.02, ba: 0, be: -20, air: 0, flip: 360, np: 4, lx: .30, lz: .66, lw: 16, rx: -.32, rz: -.60, rw: -18, look: .4 }],
+    [.09, { hy: -.92, hp: 16, bend: 40, ge: -54, gr: .96, be: -25 }],
+    [.50, { hy: -.90, bend: 38, ge: -53, be: -25 }],
+    [.90, { hy: -.56, bend: 24, ge: -46, be: -20, two: .6, look: 1 }],
+  ]],
   twin: [[
     [-.60, { hyaw: 58, tw: 2, ga: -36, ge: -8, gr: .54, ba: -6, be: 0, hy: -.18, hz: -.24, bend: 0, la: 34, le: -8, lr: .86, lx: .22, lz: -.56, lw: 70, rx: -.12, rz: .24, rw: 4 }],
     [-.26, { hyaw: 68, tw: 12, ga: -68, ge: -4, gr: .58, ba: -1, be: -3, hy: -.30, hz: -.38, la: 16, le: -4, lr: .96 }],
@@ -158,8 +175,11 @@ export const CLIPS = {
   caught: [[.10, { bend: 16 }], [.34, { bend: 18, np: 4 }], [.62, { lean: 4, np: 0 }]],
   caughtLast: [[.12, { bend: 20 }], [.42, { bend: 20, hy: -.46, np: 10 }], [.80, { bend: 12, hy: -.36, np: 0, tw: 14, two: 0, ga: -14, ge: -44, gr: .84, ba: -6, be: -20, la: 96, le: -40, lr: .7 }], [1.1, { bend: 7, hy: -.28 }]],
   rest: [[.34, { two: 0, hy: -.32 }], [.72, { ...GUARD, hy: -.20, bend: 10, ge: -48, be: -6, ba: -4, np: 6 }], [1.15, { ...GUARD, bend: 5 }]],
-  stumble: [[.09, { bend: -20, hp: -7, tw: -16, hz: -.18, hy: -.22, ga: -74, ge: -22, gr: .86, ba: -96, be: 20, la: 66, le: -2, lr: .92, np: -14, look: .2, two: 0 }], [.30, { bend: -10, hp: -3, hz: -.14, hy: -.36, lx: .30, lz: -.52, lw: 40, rx: -.30, rz: .10, rw: -20, ga: -66, ge: -44, be: -24, ba: -84, la: 74, le: -24 }], [.50, { bend: 14, hp: 6, hy: -.42, hz: 0, np: 10, look: .5, tw: -6 }], [.72, { ...GUARD, bend: 8, hy: -.30 }]],
-  kneel: [[.16, { bend: -16, hp: -6, hz: -.16, hy: -.26, ga: -84, ge: -12, gr: .92, ba: -110, be: 24, la: 74, le: 6, lr: .96, np: -18, look: 0, two: 0 }], [.46, { bend: 20, hp: 6, hy: -.72, hz: -.02, hyaw: 6, tw: 0, lx: .20, lz: .44, lw: 14, rx: -.20, rz: -.58, rw: -6, ga: -40, ge: -34, gr: .84, ba: -50, be: -58, la: 50, le: -46, lr: .8, np: 26 }], [.72, { hy: -.94, hp: 8, bend: 30, ga: -26, ge: -38, gr: .80, ba: -30, be: -80, la: 26, le: -62, lr: .78, np: 30 }], [.92, { hy: -.90, bend: 24, np: 20 }], [1.5, { bend: 27, np: 24, hy: -.91 }], [2.1, { bend: 22, np: 14, look: .35 }], [2.9, { bend: 18, np: 6, look: .7, hy: -.88 }]],
+  // a strong blow: the whole figure gives way. The chest is thrown round, the arm with the blade flies out wide behind it, one foot has to catch it, and only then it finds its guard again
+  stumble: [[.08, { bend: -24, hp: -9, hyaw: 4, tw: -44, lean: -7, hz: -.20, hy: -.16, ga: -108, ge: 6, gr: 1.02, ba: -128, be: 34, la: 70, le: 6, lr: .96, np: -20, ny: 14, look: 0, two: 0 }],
+    [.24, { bend: -16, hp: -6, hyaw: -14, tw: -52, lean: -9, hz: -.26, hy: -.30, lx: .32, lz: .36, lw: 14, rx: -.34, rz: -.66, rw: -52, ga: -122, ge: -10, gr: 1.04, ba: -158, be: 6, la: 58, le: -14, np: -4 }],
+    [.44, { bend: 16, hp: 6, hyaw: 0, tw: -30, lean: -2, hy: -.44, hz: -.06, ga: -98, ge: -40, gr: .96, ba: -124, be: -22, la: 40, le: -46, lr: .8, np: 16, ny: 0, look: .4 }], [.72, { ...GUARD, bend: 8, hy: -.30 }]],
+  kneel: [[.10, { bend: -20, hp: -8, tw: -34, hz: -.18, hy: -.24, ga: -104, ge: 2, gr: 1.0, ba: -126, be: 28, la: 74, le: 6, lr: .96, np: -20, look: 0, two: 0 }], [.34, { bend: 22, hp: 8, hy: -.88, hz: -.04, hyaw: 6, tw: -4, lx: .20, lz: .44, lw: 14, rx: -.20, rz: -.58, rw: -6, ga: -44, ge: -34, gr: .84, ba: -54, be: -56, la: 50, le: -50, lr: .8, np: 28 }], [.58, { hy: -.95, hp: 8, bend: 30, ga: -26, ge: -38, gr: .80, ba: -30, be: -80, la: 26, le: -62, lr: .78, np: 30 }], [.92, { hy: -.90, bend: 24, np: 20 }], [1.5, { bend: 27, np: 24, hy: -.91 }], [2.1, { bend: 22, np: 14, look: .35 }], [2.9, { bend: 18, np: 6, look: .7, hy: -.88 }]],
   rise: [[.30, { hy: -.66, bend: 26, hp: 10, ga: -24, ge: -30, gr: .84, be: -70 }], [.60, { ...GUARD, hy: -.30, bend: 10 }], [.85, GUARD]],
   enter: [[.55, { ...GUARD, hyaw: 10, tw: 16, hy: -.04, hz: 0, bend: 0, ga: -44, ge: -72, gr: .98, ba: -30, be: -56, la: 44, le: -74, lr: 1.02, lx: .2, lz: .02, lw: 16, rx: -.2, rz: .06, rw: -14, ny: 46, look: 0 }], [1.05, { ny: 52 }], [2.1, { tw: 0, hyaw: 6, ny: 0, look: 1 }], [2.5, { ga: -40, ge: -62, be: -46 }], [3.0, { ga: -8, ge: -5, gr: .60, ba: -4, be: 87, bend: -5, la: 60, le: -62 }], [3.7, { ga: -8, ge: 1, gr: .58, be: 89, bend: -7, np: 6 }], [4.0, { ga: -74, ge: -32, gr: 1.06, ba: -72, be: -16, bend: 5, hy: -.16, la: 96, le: -30, np: 0 }], [4.7, GUARD]],
   enterQuick: [[.35, { ...GUARD, hy: -.05, ga: -10, ge: -6, gr: .62, ba: -4, be: 80, look: 1 }], [.7, { ga: -8, ge: 1, gr: .58, be: 89, bend: -6 }], [1.0, { ga: -74, ge: -32, gr: 1.06, ba: -72, be: -16, bend: 5, hy: -.16, la: 96, le: -30 }], [1.4, GUARD]],

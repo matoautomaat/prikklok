@@ -9,7 +9,8 @@
 import { Math } from './rt_exact.js';
 import { DT, clamp, cone, disc, dist, emit, lane, spot, trace, turn, yawTo } from './rt_space.js';
 import { heal, hurt, tickStatuses } from './rt_hits.js';
-import { ARENA, CAUGHT, GRACE, ID, KNEEL, MOVE, MOVES, ONCE, PARTS, PRESS, STUMBLE, TURN, WATCH } from './rt_duel_table.js';
+import { stopSpell } from './rt_spells.js';
+import { ARENA, CAUGHT, GRACE, ID, KNEEL, MOVE, MOVES, ONCE, PARTS, PRESS, STUMBLE, TOSS, TURN, WATCH } from './rt_duel_table.js';
 
 export const isDuel = e => e.boss === ID;
 const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -75,10 +76,15 @@ function strike(F, e) {
   if (b.dash && until < .1 && D.dash > 0) { const all = b.dash, k = ease((q.t - b.at + .1) / .3) - ease((was - b.at + .1) / .3), gone = go(F, e, q.yaw, Math.min(D.dash, all * k)); D.dash -= Math.max(gone, all * k * .5); }
   if (until <= 1e-8 && !s.started) {
     s.started = true; F.blow = { e, t: F.t, big: true }; emit(F, 'impact', s, { shape: { ...s }, element: q.element, from: e, id: D.move, n: D.n, blow: true });
-    hurt(F, s); s.done = true; const i = F.warnings.indexOf(s); if (i >= 0) F.warnings.splice(i, 1);
+    hurt(F, s); if (b.throws && F.events.some(v => v.type === 'hurt' && v.to === p && v.from === e)) toss(F, e, s); s.done = true; const i = F.warnings.indexOf(s); if (i >= 0) F.warnings.splice(i, 1);
     if (F.events.some(v => v.type === 'perfect' && v.from === e)) { drop(F, e); D.met++; D.shaken = 0; return into(F, e, 'caught', { last: D.n >= m.blows.length - 1 }); }
   }
   if (q.t >= b.at + b.after) { drop(F, e); next(F, e); }
+}
+function toss(F, e, s) { // the same slide and breath as in rt_wrath.js, longer and lower
+  const h = F.hero, p = F.player; if (!(h.hp > 0) || h.flight || h.hidden > 0) return; if (h.action?.skill) { if (!h.action.s?.whole) stopSpell(F); } else h.action = null;
+  h.pending = null; h.dodge = 0; h.combo = 0; h.comboTime = 0; const yaw = dist(e, p) > .3 ? yawTo(e, p) : e.yaw;
+  h.hurled = { yaw, left: TOSS.far, t: TOSS.time, low: true }; h.winded = TOSS.breath; h.safe = Math.max(h.safe || 0, TOSS.safe); emit(F, 'knock', p, { from: e, yaw, far: TOSS.far, time: TOSS.time, breath: TOSS.breath, duel: true });
 }
 function next(F, e) { const D = e.duel, m = MOVES[D.move]; if (D.n + 1 < m.blows.length) { D.n++; begin(F, e); D.state = 'strike'; return; } into(F, e, 'rest'); }
 
@@ -93,7 +99,7 @@ function answer(F, e) { // what of yours landed in this step
   e.stagger = Math.max(0, e.stagger - PRESS.keep * DT);
   if (D.state === 'kneel' || D.state === 'turn') return false;
   if (down) { drop(F, e); D.move = null; e.bared = KNEEL.down; e.stagger = 0; into(F, e, 'kneel'); return true; }
-  if (reply && D.state !== 'rise' && !(D.state === 'strike' && e.cue && e.cue.t > e.cue.duration * .6) || heavy && openTo(D) && !(D.shaken > 0)) { drop(F, e); D.move = null; D.shaken = STUMBLE.again; D.away = yawTo(from, e); into(F, e, 'stumble', { reply }); return true; }
+  if (reply && D.state !== 'rise' && !(D.state === 'strike' && e.cue && e.cue.t > e.cue.duration * .6) || heavy && (openTo(D) || D.state === 'watch') && !(D.shaken > 0)) { drop(F, e); D.move = null; D.shaken = STUMBLE.again; D.away = yawTo(from, e); into(F, e, 'stumble', { reply }); return true; }
   return false;
 }
 function aside(F, e) { // nobody stands inside it
