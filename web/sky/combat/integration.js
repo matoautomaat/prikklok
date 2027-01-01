@@ -1,5 +1,6 @@
 // Wolkentuin field encounters. Borrow a live visitor and the existing runner for one
 // encounter. The story, map, inventory and friend animations stay in their owners.
+import { rank } from './who_first.js';
 import { whyLost } from './beyond.js';
 import { createShape, thinBody } from './giant_shape.js';
 import { floorAt } from '../sim.js';
@@ -159,7 +160,7 @@ export function createHunt(context) {
       if (!free(o) || lets(o) || Math.abs(foot(o) - p.y) > 2.5 || !arrive.up(o, parts.wild.list.values(), store.now() / 1000) /* CASTLE */) continue;
       const d = distance(p, o.b), a = Math.abs(turn(locate(p, o.b) - cam.yaw));
       if (d > 8 || a > 1.24 && d > 2.5 || !visible(p, o.b)) continue;
-      const score = d + a * 2 - (training === o.wild.id ? 8 : 0) - (d <= reach(o) ? 9 : 0); // who stands within your blow goes before who you look at further on
+      const score = rank({ d, a, within: d <= reach(o), chosen: training === o.wild.id, tale: o.wild.tale }); // who_first.js
       if (score < best) { best = score; pick = o; }
     }
     return pick;
