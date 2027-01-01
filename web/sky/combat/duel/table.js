@@ -10,7 +10,7 @@ export const CAM = {
   far: { at: 14, from: 7, dist: -.25, fov: -6, turn: -.06 },     // far away: closer with the glass
   big: { dist: .95, up: .18, fov: 5, turn: 0, look: .10, from: .75, to: 1.05 }, // it winds up something that takes this many seconds or more: the picture opens
   see: { edge: .90, give: 7, back: .8, add: { dist: 2.1, fov: 7, look: .06 }, lost: .5 }, // while it winds up its blade never leaves the picture: from this share of the picture (1 the edge) it opens, so quickly, and closes again; lost: from so far aside it turns after the boss itself sooner
-  leap: { from: .1, to: 1.5, rate: 14, look: .62, add: { dist: 1, fov: 3 } }, // it leaps: its head so many metres higher than when it stands, and the lens looks up after it
+  leap: { from: .1, to: 1.5, rate: 16, look: .95, add: { dist: 1.3, fov: 4 } }, // it leaps: its head so many metres higher than when it stands, and the lens looks up after it
   run: { from: 3.4, to: 6, add: { dist: 1.0, up: .12 } },         // you run: metres a second
   narrow: .42, // on a phone that stands: so many metres of your body stay inside the edge
   toss: { dist: .1, up: -.30, side: .1, fov: 3, time: 1.2 },          // it threw you: low over the floor
