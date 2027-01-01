@@ -1,7 +1,7 @@
 // Whose shadow can not fall in the picture (web/sky/echo/shade_seen.js). Dot for dot in the real game: tests/sky/tools/cool-shade.cjs
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { createShadeSeen, FAR } from '../../web/sky/echo/shade_seen.js';
+import { createShadeSeen, reachOf, FAR } from '../../web/sky/echo/shade_seen.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), cam = new THREE.PerspectiveCamera(50, .46, .1, 500); cam.position.set(0, 2, 0); cam.lookAt(0, 1, -10); cam.updateMatrixWorld(); // it looks to -z
 const F = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)), D = createShadeSeen(), box = (x, y, z, s = 1) => { const o = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), new THREE.MeshLambertMaterial()); o.position.set(x, y, z); o.updateMatrixWorld(); return o; }, skip = o => D.skip(o, o.geometry);
@@ -19,5 +19,10 @@ test('never a shadow that a dot of the picture could see: thousands of places, t
 });
 test('many of one thing: only when all of them miss; bones, batches and who is placed by paint of its own always stay', () => {
   D.begin(F.planes, V(0, .5, -1).normalize()); const g = new THREE.BoxGeometry(), m = new THREE.MeshLambertMaterial(), many = new THREE.InstancedMesh(g, m, 2), M = new THREE.Matrix4(); many.setMatrixAt(0, M.makeTranslation(0, 1, 9)); many.setMatrixAt(1, M.makeTranslation(3, 1, 12)); assert.ok(skip(many)); many.customDepthMaterial = m; assert.ok(!skip(many)); many.userData.stands = true; assert.ok(skip(many)); many.setMatrixAt(1, M.makeTranslation(0, 1, -12)); assert.ok(!skip(many));
-  const s = new THREE.SkinnedMesh(g, m); s.position.z = 9; s.updateMatrixWorld(); assert.ok(!skip(s));
+  const wing = box(0, 1, 9); assert.ok(skip(wing)); wing.customDepthMaterial = m; assert.ok(!skip(wing), 'one thing with a shadow of its own, such as wings'); const s = new THREE.SkinnedMesh(g, m); s.position.z = 9; s.updateMatrixWorld(); assert.ok(!skip(s));
+});
+test('leaves stick out of their points and go in the wind: the ball is as wide as they really reach', () => {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1, 0], 3)); const bare = { ...reachOf(g.clone()) }; g.setAttribute('_card', new THREE.Float32BufferAttribute([0, 0, 1.2, .9, 0, 0, 0, 0], 2)); g.setAttribute('_sway', new THREE.Float32BufferAttribute([0, 1, 0, 0], 1));
+  const q = reachOf(g); assert.ok(Math.abs(bare.r - 1) < 1e-6 && !bare.wind); assert.ok(Math.abs(q.r - 2.5) < 1e-6, 'a card of 1.5 at 1 metre: ' + q.r); assert.ok(q.wind >= .38);
+  const set = (x, leaves) => { const o = new THREE.Mesh(leaves ? g : box(0, 0, 0, 1.15).geometry, new THREE.MeshLambertMaterial()); o.position.set(x, 1, -6); o.updateMatrixWorld(); return o; }; D.begin(F.planes, V(0, 1, 0)); let only = 0; for (let x = 0; x < 20; x += .1) { const a = skip(set(x, false)), b = skip(set(x, true)); assert.ok(a || !b, 'leaves never go before the bare thing'); if (a && !b) only++; } assert.ok(only >= 15, 'and they stay metres longer: ' + only);
 });
