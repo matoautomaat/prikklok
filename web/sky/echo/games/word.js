@@ -27,6 +27,7 @@ export function gameWord(m) {
   if (k === 'y') return id === 'snstones' && int(m.n, 0, 1) && int(m.r, 0, 2) && int(m.g, 0, 9) && int(m.s, -1, 4) ? { k, id, n: m.n, r: m.r, g: m.g, s: m.s } : null; // the singing stones (snow/wood.js): line r, note g, stone s; s -1: listen
   if (k === 'v') { const w = volleyWord(m.w); return w && { k, id, w }; }
   if (k === 'z') return int(m.e, 4, 6) && int(m.to, -1, 3) ? { k, id, e: m.e, to: m.to } : null; // the ring race (echo/skyrace): a parcel, what was in it, and whom it reaches
+  if (k === 'f') return id === 'fishrods' && int(m.s, 0, 6) && int(m.x, -20000, 20000) && int(m.y, -5000, 15000) && int(m.z, -20000, 20000) && int(m.f, -1, 99) ? { k, id, s: m.s, x: m.x, y: m.y, z: m.z, f: m.f } : null; // somebody fishes (echo/fishing/mates.js): what the float does, where (in tenths of a metre), which fish
   if (k === 'd') return num(m.s, 0, 9999) ? { k, id, s: m.s } : null;
   return null;
 }

@@ -8,9 +8,9 @@
 // Kept with the player: p.skyrace = { n, run, best: { course: { time, flown, missed, style } } }. Nothing is earned with it and nothing is lost: only your own best time.
 import { COURSES, FLOOR } from './skyrace_courses.js';
 
-export const DT = 1 / 30, HOLD = 2, FINE = 5, LONGEST = 240, STYLES = ['umbrella', 'wings', 'pet'], RIVALS = 3; // s a step; steps one input lasts; s for every ring you did not catch; s after which a race is over; at most so many of the computer's
+export const DT = 1 / 30, HOLD = 2, FINE = 5, LONGEST = 300, STYLES = ['umbrella', 'wings', 'pet'], RIVALS = 3; // s a step; steps one input lasts; s for every ring you did not catch; s after which a race is over; at most so many of the computer's
 // three ways to fly, each with something of its own and together equally fast (tests/echo/skyrace.test.mjs flies them all): the umbrella turns shortest and the wind carries it, an animal is quickest straight on
-export const FLY = { umbrella: { fast: 18.62, turn: 1.75, wind: 1.3, push: 1.5 }, wings: { fast: 18.9, turn: 1.6, wind: 1.12, push: 1.52 }, pet: { fast: 19.15, turn: 1.48, wind: 1, push: 1.55 } };
+export const FLY = { umbrella: { fast: 18.8, turn: 1.75, wind: 1.3, push: 1.5 }, wings: { fast: 18.9, turn: 1.6, wind: 1.12, push: 1.52 }, pet: { fast: 18.98, turn: 1.48, wind: 1, push: 1.55 } };
 export const BOOST = { on: 2.2, wait: 8 }, REACH = 1.25, FLOAT = 7, BACK = 7; // s a boost lasts, s until the next · so much wider than it looks is a ring · m from a parcel that is enough, s until it hangs there again
 // what can be in a parcel. self: for you; the others reach somebody else and never stop anybody
 export const KINDS = ['swift', 'glow', 'cloud', 'tea', 'steam', 'petals', 'gong', 'line'], SELF = 4;
@@ -32,10 +32,10 @@ export function courseOf(key) {
   const way = pts.map(([x, y, z]) => ({ x, y, z, s: 0, dx: 0, dy: 0, dz: 1 })); for (let i = 1; i < way.length; i++) { const a = way[i - 1], b = way[i]; b.s = a.s + len(b.x - a.x, b.y - a.y, b.z - a.z); }
   for (let i = 0; i < way.length; i++) { const a = way[Math.max(0, i - 1)], b = way[Math.min(way.length - 1, i + 1)], l = len(b.x - a.x, b.y - a.y, b.z - a.z) || 1; Object.assign(way[i], { dx: (b.x - a.x) / l, dy: (b.y - a.y) / l, dz: (b.z - a.z) / l }); }
   const long = way.at(-1).s, at = s => { let a = 0, b = way.length - 1; while (b - a > 1) { const m = a + b >> 1; if (way[m].s <= s) a = m; else b = m; } const p = way[a], q = way[b], k = clamp((s - p.s) / (q.s - p.s || 1), 0, 1), v = {}; for (const j of ['x', 'y', 'z', 'dx', 'dy', 'dz']) v[j] = p[j] + (q[j] - p[j]) * k; v.s = s; v.i = a; return v; };
-  const first = 60, last = long - 46, rings = Array.from({ length: D.rings }, (_, i) => { const q = at(first + (last - first) * i / (D.rings - 1)); return { ...q, r: i % 6 === 5 ? 3.9 : 4.6 }; });
+  const rings = D.chains.flatMap(([m, n, gap]) => Array.from({ length: n }, (_, i) => at(m + gap * i))).map((q, i) => ({ ...q, r: i % 6 === 5 ? 3.9 : 4.6 }));
   const side = (q, a, up) => { const l = Math.sqrt(q.dx * q.dx + q.dz * q.dz) || 1; return { x: q.x - q.dz / l * a, y: q.y + up, z: q.z + q.dx / l * a }; };
-  const gap = (last - first) / (D.rings - 1), parcels = D.parcels.flatMap(n => { const q = at(first + gap * (n + .5)); return [-9, 0, 9].map(a => side(q, a, 1.5)); });
-  const streams = D.streams.map(([a, b, v, r = 8]) => { const l = []; for (let s = first + gap * a; s < first + gap * b; s += 8) l.push(at(s)); return { l, v, r }; }), C = { key, D, way, long, at, rings, parcels, streams, lifts: D.lifts, gusts: D.gusts.map(([n, v, every]) => { const q = at(first + gap * n), l = Math.sqrt(q.dx * q.dx + q.dz * q.dz) || 1; return { x: q.x, y: q.y, z: q.z, dx: -q.dz / l, dz: q.dx / l, v, every, r: 20 }; }), hole: D.tunnel.map(n => first + gap * n), start: way[0], end: { ...at(long - 4), r: 13 } };
+  const parcels = D.parcels.flatMap(m => { const q = at(m); return [-9, 0, 9].map(a => side(q, a, 1.5)); });
+  const streams = D.streams.map(([a, b, v, r = 8]) => { const l = []; for (let s = a; s < b; s += 8) l.push(at(s)); return { l, v, r }; }), C = { key, D, way, long, at, rings, parcels, streams, lifts: D.lifts, gusts: D.gusts.map(([m, v, every]) => { const q = at(m), l = Math.sqrt(q.dx * q.dx + q.dz * q.dz) || 1; return { x: q.x, y: q.y, z: q.z, dx: -q.dz / l, dz: q.dx / l, v, every, r: 20 }; }), hole: D.tunnel, start: way[0], end: { ...at(long - 4), r: 13 } };
   made.set(key, C); return C;
 }
 // the ground below, soft: you slide over it, nothing breaks. One number for every 5 m (written by art/sky/skyrace_floor.mjs)
@@ -95,9 +95,9 @@ const STILL = { x: 0, y: 0, boost: 0, use: 0 };
 export const gustAt = (q, t) => { const k = (t + q.x * .13) % q.every / q.every; return k < .45 ? sin(k / .45 * PI) : 0; };
 // the computer's flyers: the same flight and the same buttons as you. They look at the next ring and a bit past it, and are not perfect
 export function pilot(R, f, me, sharp = false) {
-  const { C } = R, q = f.next < C.rings.length ? C.rings[f.next] : C.end, d = len(q.x - f.x, q.y - f.y, q.z - f.z), near = C.at(Math.min(C.long - 1, f.s + 26)), k = clamp((d - 24) / 30, 0, 1); // far from a ring along the line, near it straight at its middle
+  const { C } = R, l = C.rings; let n = f.next; if (n < l.length && (f.x - l[n].x) * l[n].dx + (f.y - l[n].y) * l[n].dy + (f.z - l[n].z) * l[n].dz > 0 && f.s > l[n].s - 15) n++; /* it is behind you: on, not round it */ const q = l[n] || C.end, d = len(q.x - f.x, q.y - f.y, q.z - f.z), near = C.at(Math.min(C.long - 1, f.s + 26)), k = clamp((d - 24) / 30, 0, 1); // far from a ring along the line, near it straight at its middle
   const off = sharp ? 0 : (dice(R.seed, me * 31 + 5, f.next) - .5) * (dice(R.seed, me, f.next) < .1 * me ? 15 : 5), tx = q.x + (near.x - q.x) * k - q.dz * off, ty = q.y + (near.y - q.y) * k, tz = q.z + (near.z - q.z) * k + q.dx * off;
-  const dx = tx - f.x, dy = ty - f.y, dz = tz - f.z, a = wrap(atan2(dx, dz) - f.yaw - 0), e = atan2(dy - f.wy * .5, Math.sqrt(dx * dx + dz * dz)), on = a < .22 && a > -.22;
+  const dx = tx - f.x, dy = ty - f.y, dz = tz - f.z, a = wrap(atan2(dx, dz) - f.yaw - 0), e = atan2(dy - f.wy * .5, Math.sqrt(dx * dx + dz * dz)), on = a < .22 && a > -.22 && [30, 55, 80].every(m => { const p = C.at(Math.min(C.long - 1, f.s + m)), b = wrap(atan2(p.dx, p.dz) - f.yaw); return b < .6 && b > -.6; }); // no boost into a bend
   return { x: Math.round(clamp(-a * 3.4, -1, 1) * 8), y: Math.round(clamp(e * 2, -1, 1) * 8), boost: on && f.wait <= 0 && R.t > 1.5 + me ? 1 : 0, use: f.hold && R.n - (f.at || 0) > 40 + 70 * dice(R.seed, me, f.had) ? 1 : 0 };
 }
 
@@ -120,6 +120,6 @@ export function goSkyrace(x, no) {
   if (a.do === 'start') { if (!courseOf(a.course) || !STYLES.includes(a.style) || !Number.isInteger(a.rivals) || a.rivals < 0 || a.rivals > RIVALS || a.seat !== undefined && !(a.company === true && Number.isInteger(a.seat) && a.seat >= 0 && a.seat < LANES.length)) no('bad'); const run = o.run = { id: ++o.n, course: a.course, style: a.style, rivals: a.rivals, company: a.company === true, seat: a.seat || 0, seed: Math.floor(x.roll() * 2147483648), at: now }; return { ticket: { id: run.id, seed: run.seed } }; }
   if (a.do !== 'end') no('bad'); const run = o.run; if (!run || run.id !== a.ticket || now - run.at > KEEPS) no('gone');
   const r = replay({ ...run, log: a.log, hits: a.hits }); if (!r || now - run.at + SLACK < r.steps * DT * 1000) no('bad'); // not a flight, or faster than time goes
-  o.run = null; const had = Object.hasOwn(o.best, run.course) ? o.best[run.course] : null, better = !had || r.time < had.time; if (better) o.best = { ...o.best, [run.course]: { time: r.time, flown: r.flown, missed: r.missed, style: run.style } }; x.part('skyrace');
+  o.run = null; const kept = Object.hasOwn(o.best, run.course) ? o.best[run.course] : null, v = COURSES[run.course].v, had = kept?.v === v ? kept : null, better = !had || r.time < had.time; if (better) o.best = { ...o.best, [run.course]: { time: r.time, flown: r.flown, missed: r.missed, style: run.style, v } }; x.part('skyrace');
   return { time: r.time, flown: r.flown, rings: r.rings, missed: r.missed, place: r.place, had: had?.time ?? null, better };
 }
