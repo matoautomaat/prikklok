@@ -30,8 +30,15 @@ test('the card of a quest waits until nobody speaks and no message is there', ()
   const seen = await p.evaluate(async () => {
     const { createQuest } = await import('/sky/echo/quest.js'), { HOME } = await import('/sky/echo/rules/quests.js'), root = document.querySelector('.sky'), told = new Set(), layer = c => { const e = document.createElement('div'); e.className = c; root.append(e); return e; };
     const q = createQuest({ ui: { root, layer }, t: Object.assign((k, v) => String(k), { lang: 'en', of: l => l[0] }), store: { state: { started: true, tales: {}, creatures: [], bag: {} }, now: () => 1.8e12 }, save: { areas: [], settings: { noquest: [] }, told: k => told.has(k), tell: k => told.add(k), set() {} }, here: HOME ?? 'isles', calm: () => true, hide: () => false }), out = [];
-    const go = s => { for (let i = 0; i < s * 4; i++) q.update(.25); return q.card; }; for (const c of ['sky-cap on', 'cs-b is-on', 'fr-b is-on', 'ht-b is-on', 'tl-b is-on']) { const e = layer(c); out.push(go(20)); e.remove(); } const s = root.querySelector('.sky-say'); s.classList.add('is-on'); out.push(go(20)); s.classList.remove('is-on'); out.push(go(1)); return out;
+    const go = s => { for (let i = 0; i < s * 4; i++) q.update(.25); return q.card; }; const s = root.querySelector('.sky-say'); go(8); for (const c of ['sky-cap on', 'cs-b is-on', 'fr-b is-on', 'ht-b is-on', 'tl-b is-on']) { const e = layer(c); out.push(go(c[0] === 's' ? 3 : 2)); e.remove(); } s.classList.add('is-on'); out.push(go(1)); s.classList.remove('is-on'); out.push(go(1)); return out;
   }); assert.deepEqual(seen, [false, false, false, false, false, false, true], size);
+}));
+test('who talks on and on does not keep the card back: twelve seconds at most, twenty one after you became calm', () => pages(async (p, size) => {
+  const at = await p.evaluate(async () => {
+    const { createQuest } = await import('/sky/echo/quest.js'), root = document.querySelector('.sky'), told = new Set(), layer = c => { const e = document.createElement('div'); e.className = c; root.append(e); return e; }, out = [];
+    for (const before of [0, 60]) { told.clear(); let calm = true; const q = createQuest({ ui: { root, layer }, t: Object.assign(k => String(k), { lang: 'en', of: l => l[0] }), store: { state: { started: true, tales: {}, creatures: [], bag: {} }, now: () => 1.8e12 }, save: { areas: [], settings: { noquest: [] }, told: k => told.has(k), tell: k => told.add(k), set() {} }, here: 'isles', calm: () => calm, hide: () => false }); if (before) { calm = false; for (let i = 0; i < before * 4; i++) q.update(.25); calm = true; } const e = layer('tl-b is-on'); let s = 0; while (!q.card && s < 90) { q.update(.25); s += .25; } out.push(s); e.remove(); q.dispose(); }
+    return out;
+  }); for (const s of at) assert.ok(s > 15 && s <= 22, `${size}: ${at}`);
 }));
 test('everybody with a balloon over the head uses it', () => {
   for (const f of ['captain', 'camp', 'castle', 'fair_folk', 'haunt', 'tales/talk']) { const s = read(`echo/${f}.js`); assert.match(s, /balloonRoom\(/, f); assert.match(s, /\bhang\((b\.)?e, /, f); assert.match(s, /calc\(50% \+ var\(--tail,0px\)\)/.test(s) ? /./ : /balloonCss/, f); }
