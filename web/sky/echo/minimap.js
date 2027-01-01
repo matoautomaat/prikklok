@@ -23,7 +23,7 @@ export function createMinimap({ C, me, ui, root, save, store, w, goal, quest, fr
   e.type = 'button'; e.className = 'sky-mini'; e.hidden = true; e.dataset.do = 'map'; e.dataset.minimap = ''; e.setAttribute('aria-label', ui.t('tab.map'));
   e.innerHTML = '<span class="sky-mini-in"><i class="sky-mini-dark"></i></span><i class="sky-mini-me"><i class="sky-mini-beam"></i><i class="sky-mini-way">' + ARROW + '</i></i><i class="sky-mini-north">' + (ui.t.lang === 'zh' ? '北' : 'N') + '</i>'; hud.append(e);
   const box = e.firstChild, dark = box.firstChild, mark = e.children[1], beam = mark.firstChild, way = mark.lastChild, pins = new Map();
-  let land = null, job = null, want = '', size = 0, m = 1, on = false, tick = 0, lx = 1e9, lz = 1e9, turn = 1e9, look = 1e9, closed = false, thin = false, at = 0;
+  let land = null, job = null, want = '', size = 0, m = 1, on = false, tick = 0, lx = 1e9, lz = 1e9, turn = 1e9, look = 1e9, beat = 0, closed = false, thin = false, at = 0;
 
   // ---- the marks: small and quiet. Each is moved on its own; what is not on the map is not there at all
   function pin(key, cls, html, rim) { let q = pins.get(key); if (!q) { const i = doc.createElement('i'); i.className = 'sky-mini-pin ' + cls; i.innerHTML = html; e.insertBefore(i, mark); pins.set(key, q = { i, x: 0, z: 0, on: null, far: null, rim }); } q.keep = true; return q; }
@@ -55,11 +55,12 @@ export function createMinimap({ C, me, ui, root, save, store, w, goal, quest, fr
 
   fit(); win.addEventListener('resize', fit);
   const stop = ui.each(dt => {
-    if (closed) return; const quick = (tick -= dt) <= 0;
+    // a phone that saves: land and marks move together ten times a second, so they never drift apart; the arrow goes with every picture
+    if (closed) return; const saves = !!save.settings.saver && root.classList.contains('is-touch'), now = !saves || (beat -= dt) <= 1e-6; if (saves && now) beat = Math.max(0, beat + 0.1); const quick = (tick -= dt) <= 0 && now;
     if (quick) { tick = 0.25; show(!!land && save.settings.minimap !== false && !hide()); }
     if (save.settings.minimap !== false) paint(); if (!on) return;
     if (quick) { marks(); lay(); dark.style.opacity = (Math.min(1, night?.() || 0) * 0.42).toFixed(2); const n = under(); if (n !== thin) { thin = n; e.classList.toggle('is-thin', n); } }
-    if (Math.abs(me.x - lx) + Math.abs(me.z - lz) > 0.25 / m) { /* less than a dot of a sharp phone nobody sees, and every step of it makes the phone put the page together again */ lx = me.x; lz = me.z; land.style.transform = `translate3d(${(size / 2 - (lx - X0) * m).toFixed(2)}px,${(size / 2 - (lz - Z0) * m).toFixed(2)}px,0)`; if (!quick) lay(); }
+    if (now && Math.abs(me.x - lx) + Math.abs(me.z - lz) > 0.25 / m) { /* less than a dot of a sharp phone nobody sees, and every step of it makes the phone put the page together again */ lx = me.x; lz = me.z; land.style.transform = `translate3d(${(size / 2 - (lx - X0) * m).toFixed(2)}px,${(size / 2 - (lz - Z0) * m).toFixed(2)}px,0)`; if (!quick) lay(); }
     if (Math.abs(me.yaw - turn) > 0.02) { turn = me.yaw; way.style.transform = `rotate(${(Math.PI - turn).toFixed(3)}rad)`; }
     const E = w.camera?.matrixWorld?.elements; if (E) { const a = Math.atan2(-E[8], E[10]); if (Math.abs(a - look) > 0.02) { look = a; beam.style.transform = `rotate(${a.toFixed(3)}rad)`; } } // where you look
   });

@@ -272,16 +272,19 @@ function bakery(done) {
   return { todo, jobs, step: stepJob, addS };
 }
 
-export function createAudio(testCtx) {
+// thrift: a phone that saves its battery. The hall is then three short delays instead of a convolution (that one alone was half of all the sound costs), the beat is slower, and
+// with both volumes at nothing the whole machine sleeps.
+export const ECHO = { at: [0.031, 0.043, 0.059], back: 0.55, dark: 2600, loud: 0.66 }, BEAT = [60, 120], DOZE = 2000;
+export function createAudio(testCtx, { thrift = false } = {}) {
   let ctx = null, timer = 0, bakeTimer = 0, bakeTimer2 = 0, dead = false, unlockAt = -1e9, sleepT = 0;
   let sfxV = 1, musV = 0.8, low = 1, full = 0.4, fullAt = -9, energy = 0, gladT = -99, coinT = -9, coinN = 0, goodT = -9, goodN = 0;
-  let G = null; // graph
+  let G = null, dozeT = 0, doze = false; // graph; doze: asleep because nothing may sound
   const bufs = new Map(), voices = [], notes = [], loops = new Map(), TOP = 24; // sounds, notes and loops together; the notes leave two places free
   const HUSH = new Set(), band = createBand(), WISH = { mode: '', area: 'camp', phase: 'noon', weather: 'clear', full: 0.4 }, M = { on: false, ready: false, at: 0 }, NONE = {};
   const offline = !!testCtx && typeof OfflineAudioContext !== 'undefined' && testCtx instanceof OfflineAudioContext;
 
   /* ----- baking ----- */
-  const got = (id, chans, f) => { if (dead || bufs.has(id)) return; bufs.set(id, { chans, f, buf: null }); jobs.delete(id); };
+  const got = (id, chans, f) => { if (dead || bufs.has(id)) return; if (thrift && id === 'hall') return void jobs.delete(id); bufs.set(id, { chans, f, buf: null }); jobs.delete(id); };
   const { todo, jobs, step: stepJob, addS } = bakery(got);
   const slice = () => {
     bakeTimer = 0; const t = performance.now(), lim = M.on && !M.ready ? 8 : 4;
@@ -309,7 +312,7 @@ export function createAudio(testCtx) {
   const glide = (p, v, tau = 0.05, t = ctx.currentTime) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, tau); };
   const panner = (v, to) => { if (!ctx.createStereoPanner) return to; const p = ctx.createStereoPanner(); p.pan.value = clamp(v, -1, 1); p.connect(to); return p; };
   let laying = null; const hall = (all = false) => { // the echo comes from the bakery too; until it is there the sounds are dry
-    if (!G || G.hall.buffer || !laying && !need('hall')) return; laying ||= layHall(); while (!laying.next().done) if (!all) return; laying = null; // a piece a beat: in one go it held up the picture of your first touch
+    if (!G || thrift || G.hall.buffer || !laying && !need('hall')) return; laying ||= layHall(); while (!laying.next().done) if (!all) return; laying = null; // a piece a beat: in one go it held up the picture of your first touch
   };
   const layHall = function* () {
     const { chans } = bufs.get('hall'), r = ctx.sampleRate, n = (chans[0].length * r / SR) | 0, b = ctx.createBuffer(2, n, r);
@@ -322,7 +325,8 @@ export function createAudio(testCtx) {
     const comp = (th, ratio, at, re, knee, to) => { const c = ctx.createDynamicsCompressor(); c.threshold.value = th; c.ratio.value = ratio; c.attack.value = at; c.release.value = re; c.knee.value = knee; c.connect(to); return c; };
     const out = gain(1, clip), lim = comp(-7, 20, 0.001, 0.09, 3, out), glue = comp(-18, 2, 0.012, 0.25, 14, gain(0.86, lim));
     G = { out, sfx: gain(sfxV, glue), mus: gain(musV, glue), amb: gain(sfxV, glue) }; const eq = (type, f, g, q, to) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.gain.value = g; b.Q.value = q; b.connect(to); return b; }; G.duck = gain(0.86, eq('peaking', 400, -2.5, 0.8, eq('highshelf', 2300, 5.5, 0.7, G.mus))); // less wool, more air
-    G.hall = ctx.createConvolver(); G.hall.connect(gain(1.5, glue)); G.sfxWet = gain(sfxV, G.hall); G.musOut = gain(musV, G.hall); G.musWet = gain(1, G.musOut); // both follow their own volume
+    if (thrift) { const f = ctx.createBiquadFilter(), sum = gain(ECHO.loud, f); f.type = 'lowpass'; f.frequency.value = ECHO.dark; f.connect(glue); G.hall = gain(1); ECHO.at.forEach((s, i) => { const d = ctx.createDelay(0.1), b = gain(ECHO.back, d); d.delayTime.value = s; G.hall.connect(d); d.connect(b); d.connect(panner(0.7 * (i - 1), sum)); }); }
+    else { G.hall = ctx.createConvolver(); G.hall.connect(gain(1.5, glue)); } G.sfxWet = gain(sfxV, G.hall); G.musOut = gain(musV, G.hall); G.musWet = gain(1, G.musOut); // both follow their own volume
     const dl = ctx.createDelay(1), dl2 = ctx.createDelay(1), fb = gain(0.3), ef = ctx.createBiquadFilter(); ef.type = 'lowpass'; ef.frequency.value = 2400; G.echo = gain(1, ef); ef.connect(dl); dl.connect(dl2); dl2.connect(fb); fb.connect(dl); dl.connect(panner(-0.6, G.duck)); dl2.connect(panner(0.6, gain(0.7, G.duck))); G.dl = [dl, dl2];
     G.grp = {}; for (const k in SEAT) { const [p, wet, eko] = SEAT[k], own = k === 'hand', g = gain(1), to = own ? G.sfx : G.duck; g.connect(p ? panner(p, to) : to); g.connect(gain(wet, own ? G.sfxWet : G.musWet)); if (eko) g.connect(gain(eko, G.echo)); G.grp[k] = g; }
   };
@@ -434,7 +438,8 @@ export function createAudio(testCtx) {
     if (t > nightT) { if (nightT && night > 0.6 && !wet) { if (U.brook > 0.1 && rnd() < 0.6) fire('frog', 'frog', { vol: rnd(0.5, 1), pan: rnd(-0.6, 0.6), dist: rnd(3, 10) }); else if (WISH.area === 'grove' || rnd() < 0.3) fire('owl', 'owl', { vol: rnd(0.5, 0.9), pan: rnd(-0.7, 0.7), dist: rnd(4, 14) }); } nightT = t + rnd(6, 16); }
     if (t > stormT) { if (stormT && WISH.weather === 'storm') fire('thunder', 'thunder', { vol: rnd(0.45, 0.9), pan: rnd(-0.5, 0.5), dist: rnd(2, 8), pitch: rnd(0.8, 1.1) }); stormT = t + rnd(16, 34); }
   };
-  const boot = () => { if (G || dead) return; build(); timer = offline ? 0 : setInterval(beat, 60); beat(); };
+  const boot = () => { if (G || dead) return; build(); timer = offline ? 0 : setInterval(beat, BEAT[+thrift]); beat(); };
+  const nod = () => { if (!thrift || offline) return; if (sfxV || musV) { clearTimeout(dozeT); dozeT = 0; if (doze) { doze = false; if (!doc?.hidden) api.resume(); } } else if (ctx && !doze && !dozeT) dozeT = setTimeout(() => { dozeT = 0; if (!dead) { api.suspend(); doze = true; } }, DOZE); };
 
   /* ----- everything the runner does ----- */
   const HITS = { go: 0.1, jump: 0.02, jump2: 0.05, dive: 0.07, perfect: 0.16, wall: 0.12, rail: 0.14, lift: 0.1, bounce: 0.08, glide: 0.05, coin: 0.035, lantern: 0.2, gem: 0.4, check: 0.25, smash: 0.12, letgo: 0.08 };
@@ -447,13 +452,13 @@ export function createAudio(testCtx) {
     if (C?.water) for (const w of C.water) if (w.blobs && Math.abs(p.y - w.y) < 8) for (const q of w.blobs) { const d = Math.max(0, Math.hypot(w.x + q[0] - p.x, w.z + q[1] - p.z) - q[2]); if (d < 14) b = Math.max(b, 0.8 / (1 + (d / 3) ** 2)); }
     U.fall = Math.min(1, f * 0.8); U.brook = b * (1 - 0.6 * U.fall);
   };
-  const flow = (p, dt = 0.016, yaw) => {
+  const flow = (p, dt = 0.016, yaw, rides = false) => {
     if (!p || !G) return; U.p = p; U.yaw = yaw; const t = ctx.currentTime, sp = Math.hypot(p.vx || 0, p.vz || 0), dead2 = p.dead > 0, g = p.ground, C = place.C;
     // steps, unless somebody else calls step()
     if (g && !p.rail && !(p.slide > 0) && !dead2 && sp > 1.2) { U.walk += sp * dt; const len = 0.95 + Math.min(sp, 10) * 0.085; if (U.walk > len) { U.walk = 0; U.side = -U.side; if (t - U.foot > 2) stepOn(floorAt(p), { vol: clamp(0.35 + sp * 0.065, 0.3, 1), pan: U.side * 0.07 }); } } else if (!g) U.walk = 0.5;
     const fall = Math.max(0, -(p.vy || 0) - 5), w = dead2 ? 0 : clamp((Math.max(sp - 5, p.glide ? 4 : 0) + fall * 0.7) / 14, 0, 1);
     blow(w); // a breath when you run, a real wind when you fly
-    hold('flap', p.glide && !dead2 ? clamp(0.18 + sp * 0.014, 0, 0.34) : 0, 0.85 + sp * 0.025, 0, 0.09);
+    hold('flap', p.glide && !rides && !dead2 ? clamp(0.18 + sp * 0.014, 0, 0.34) : 0, 0.85 + sp * 0.025, 0, 0.09);
     if (p.rail && !dead2) U.railT += dt; else U.railT = 0; hold('hum', U.railT ? 0.3 : 0, 0.8 + clamp(sp / 26, 0, 0.6) + Math.min(U.railT, 4) * 0.11, 0, 0.06); // it sings higher the longer you ride
     const sl = g && p.slide > 0 && sp > 2 && !dead2, soft = sl && floorAt(p) === 'grass'; hold('scrape', p.sinking && !dead2 ? 0.26 : sl && !soft ? 0.36 : 0, p.sinking ? 0.85 : 0.8 + sp * 0.03, p.sinking ? 3200 : 5200, 0.05); hold('swish', soft ? 0.42 : 0, 0.8 + sp * 0.03, 0, 0.05);
     if ((U.nearT -= dt) < 0) { U.nearT = 0.2; U.near = 0; hear(p, C); if (C?.lifts) for (const l of C.lifts) { const d = Math.hypot(l.x - p.x, l.z - p.z), y = Math.max(0, l.y0 - p.y, p.y - l.y1); U.near = Math.max(U.near, 1 / (1 + ((Math.max(0, d - l.r) + y) / 3.2) ** 2)); } } hold('steam', U.near > 0.03 ? U.near * 0.4 : 0, p.lift ? 1.2 : 1, 0, 0.25);
@@ -479,19 +484,19 @@ export function createAudio(testCtx) {
   };
 
   // any touch wakes the sound, also after a phone call: a walk needs no button
-  const doc = !testCtx && globalThis.document, TOUCH = ['touchend', 'pointerup', 'keydown'], wake = () => { if (!dead && (!ctx || ctx.state !== 'running')) api.unlock(); };
+  const doc = !testCtx && globalThis.document, TOUCH = ['touchend', 'pointerup', 'keydown'], wake = () => { if (!dead && !doze && (!ctx || ctx.state !== 'running')) api.unlock(); };
 
   const api = {
     unlock() {
-      if (dead) return;
+      if (dead || doze) return;
       if (!ctx) { const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) return; try { ctx = new C({ latencyHint: 'interactive' }); } catch { try { ctx = new C(); } catch { ctx = null; return; } } }
       try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* only newer iPhones: your own music may go on */ }
       if (ctx.state !== 'running') { unlockAt = performance.now(); boot(); const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(); } // iOS wants a sound in the tap itself
-      api.resume();
+      api.resume(); nod();
     },
     set({ sfx, music } = {}) {
       sfxV = clamp(num(sfx, sfxV), 0, 1); musV = clamp(num(music, musV), 0, 1);
-      if (G) { glide(G.sfx.gain, sfxV); glide(G.amb.gain, sfxV); glide(G.sfxWet.gain, sfxV); glide(G.mus.gain, musV * low); glide(G.musOut.gain, musV * low); }
+      if (G) { glide(G.sfx.gain, sfxV); glide(G.amb.gain, sfxV); glide(G.sfxWet.gain, sfxV); glide(G.mus.gain, musV * low); glide(G.musOut.gain, musV * low); } nod();
     },
     play(name, o) {
       if (Object.hasOwn(TUNES, name)) return tune(name, o); if (o?.species && KINDS.includes(name)) return creature(name, o, U.p); if (name === 'land') return on(name, null, o);
@@ -514,9 +519,9 @@ export function createAudio(testCtx) {
     sky(o) { if (!o) return; WISH.phase = o.phase || 'noon'; WISH.weather = o.weather || 'clear'; skyK = clamp(num(o.k, 0.5), 0, 1); },
     wind(v) { if (!G) return; const w = clamp(num(v, 0), 0, 1); blow(w); if (!w) for (const k of ['flap', 'hum', 'scrape', 'swish', 'steam']) hold(k, 0); },
     suspend() { if (!ctx || offline || dead || sleepT) return; if (G) glide(G.out.gain, 0, 0.012); sleepT = setTimeout(() => { sleepT = 0; if (ctx) ctx.suspend().catch(() => {}); }, 60); },
-    resume() { if (!ctx || dead) return; const awake_ = ctx.state === 'running' && !sleepT; clearTimeout(sleepT); sleepT = 0; if (!offline && ctx.state !== 'running') ctx.resume().catch(() => {}); boot(); if (!awake_ || ctx.currentTime > api.fades) glide(G.out.gain, api.faded, 0.02); }, // a tap in the middle of a fade does not break it off
+    resume() { if (!ctx || dead || doze) return; const awake_ = ctx.state === 'running' && !sleepT; clearTimeout(sleepT); sleepT = 0; if (!offline && ctx.state !== 'running') ctx.resume().catch(() => {}); boot(); if (!awake_ || ctx.currentTime > api.fades) glide(G.out.gain, api.faded, 0.02); }, // a tap in the middle of a fade does not break it off
     faded: 1, fades: 0, fade(k = 1, s = 1.2) { api.faded = k; if (!G) return; const p = G.out.gain, t = ctx.currentTime; api.fades = t + s; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(k, t + s); }, // everything together, slowly: the dark before a film (echo/snow/curtain.js)
-    close() { dead = true; if (doc) for (const k of TOUCH) doc.removeEventListener(k, wake, { capture: true }); clearInterval(timer); if (worker) worker.terminate(); worker = null; clearTimeout(bakeTimer); clearTimeout(bakeTimer2); clearTimeout(throat.timer); clearTimeout(sleepT); if (ctx && ctx.close && !offline) ctx.close().catch(() => {}); ctx = G = null; M.on = false; bufs.clear(); jobs.clear(); loops.clear(); todo.length = 0; },
+    close() { dead = true; if (doc) for (const k of TOUCH) doc.removeEventListener(k, wake, { capture: true }); clearInterval(timer); if (worker) worker.terminate(); worker = null; clearTimeout(bakeTimer); clearTimeout(bakeTimer2); clearTimeout(throat.timer); clearTimeout(sleepT); clearTimeout(dozeT); if (ctx && ctx.close && !offline) ctx.close().catch(() => {}); ctx = G = null; M.on = false; bufs.clear(); jobs.clear(); loops.clear(); todo.length = 0; },
   };
   if (testCtx) { ctx = testCtx; api.test = { pump(t) { hall(true); pump(t); ambient(); calm(); }, names: all, voices, notes, loops, band, wish: WISH, live: () => live(ctx.currentTime, 0.001), near: () => [U.fall, U.brook], bake() { const r = {}; for (const j of [...todo]) { const t = performance.now(); need(j.id, true); r[j.id] = performance.now() - t; } todo.length = 0; return r; }, bytes: () => [...bufs.values()].reduce((n, b) => n + (b.buf ? b.buf.length * b.buf.numberOfChannels * 4 : (b.chans || []).reduce((m, c) => m + c.byteLength, 0)), 0), sizes: () => [...bufs].map(([k, b]) => [k, b.buf ? b.buf.length * b.buf.numberOfChannels * 4 : (b.chans || []).reduce((m, c) => m + c.byteLength, 0)]), left: () => jobs.size }; boot(); }
   if (offline) bakeHere(); else bakeAway();
