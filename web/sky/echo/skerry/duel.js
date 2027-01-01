@@ -6,18 +6,20 @@ import { restOf } from '../../combat/giant_rest.js';
 import { COURT } from '../../places/skerry_court.js';
 import { createCourt } from '../../combat/duel/court.js';
 import { createDuellist } from '../../combat/duel/body.js';
+import { createFar } from '../../combat/duel/far.js';
 import { BLOWS, CLIPS, POSE } from '../../combat/duel/table.js';
 const { min, max, hypot, atan2, sin, cos, PI } = Math, ID = 'sivarre', LIES = 32, GOES = 5;
 // slow cuts, one flowing into the next: [name, its rows of poses, from, to, how slowly]
 const PRACTICE = [['calm', [[1.6, POSE.calm]], 0, 4.2, 1], ['p0', BLOWS.tide[0], -.92, .45, .36], ['p1', BLOWS.tide[1], -.5, .45, .36], ['p2', BLOWS.tide[2], -.75, .9, .4], ['guard', [[1.4, POSE.guard]], 0, 2.6, 1], ['pn', BLOWS.needle[0], -.95, .9, .4]];
 export function createDuelHome(X) {
   const { C, w, ui, t, store } = X, me = X.me, g = C.guards.find(q => q.id === ID), court = createCourt(w, C), play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : null);
-  let B = null, making = false, gone = false, T = 0, away = restOf(ID, store?.now?.() ?? Date.now()), fighting = false, lent = false, state = 'practice', step = 0, pt = 0, greet = 0, lies = -1, told = false, call = null; const eye = { x: 0, y: 0, z: 0 }, there = () => away <= T;
+  let B = null, making = false, gone = false, T = 0, away = restOf(ID, store?.now?.() ?? Date.now()), fighting = false, lent = false, guest = false /* it stands in the fight of a friend: echo/mates_foes.js moves it */, fallen = false, state = 'practice', step = 0, pt = 0, greet = 0, lies = -1, told = false, call = null; const eye = { x: 0, y: 0, z: 0 }, there = () => away <= T;
   const lay = yaw => B.place(g.x, g.y, g.z, yaw ?? B.root.rotation.y);
   function beast(dt) {
     const d = hypot(me.x - COURT.x, me.z - COURT.z); court.update(dt, me);
     if (!B && !making && d < 95) { making = true; createDuellist(w).then(b => { making = false; if (gone) return b.dispose(); B = b; B.court = court; lay(g.yaw + 2.4); w.scene.add(B.root); B.in = 0; B.fade(0); }, e => { making = false; console.warn('sky: no duellist', e?.message || e); }); return; }
     if (!B || fighting) return;
+    if (guest) { B.hidden = false; court.reflect(d < 34 && B.root.visible ? [B.rig.meshes.body, B.rig.meshes.blade] : []); return; }
     if (d > 110 && !lent && lies < 0) { B.hidden = true; B.fade(0); return; } B.hidden = false;
     if (lies >= 0) { // beaten: it lies in its own water, and at last it is foam
       lies += dt; B.deadT = (B.deadT || 0) + dt; B.clip('death', B.deadT); B.step(dt, { quick: 1 }); const k = min(1, max(0, (lies - LIES) / GOES)); if (k > 0) { B.gone = [COURT.y, 1.4]; B.fade(1 - k); if (Math.random() < dt * 4) court.ripple(B.root.position.x + Math.random() * 2 - 1, B.root.position.z + Math.random() * 2 - 1, .4); } court.reflect(d < 34 ? [B.rig.meshes.body, B.rig.meshes.blade] : []); if (k >= 1) { lies = -1; B.gone = null; B.in = 0; B.fade(0); calm(); } return;
@@ -31,10 +33,11 @@ export function createDuelHome(X) {
   }
   const calm = () => { state = 'practice'; step = 0; pt = 0; if (B && lies < 0) lay(); };
   const lair = {
-    realtime: null, bowed: () => false, lend(id, on) { lent = !!on; }, lent: () => (B && lent && !fighting && !gone ? B : null), body: () => (B && !lent && there() && lies < 0 && !gone && B.in >= 1 ? B : null), awake: () => !fighting && !!B && there() && lies < 0, fresh: () => false,
+    guest() { if (!B || fighting || gone || lies >= 0) return null; const A = createFar(B, court); guest = true; fallen = false; B.hidden = false; B.far = (E, q, who, dt) => { if (q.dead) fallen = true; A.step(E, q, who, dt); }; B.home = dead => { if (!guest) return; guest = fallen = false; if (gone || fighting) return; if (dead) away = max(away, T + 60); B.in = 0; B.fade(0); B.moves.reset(); calm(); }; return B; },
+    realtime: null, bowed: () => false, lend(id, on) { lent = !!on; }, lent: () => (B && lent && !fighting && !gone ? B : null), body: () => (B && !lent && there() && lies < 0 && !gone && B.in >= 1 ? B : null), awake: () => !fighting && !fallen && !!B && there() && lies < 0, fresh: () => false,
     heard(id) { call ||= { at: -1e9, ok: false, on: false }; const n = performance.now() / 1000; if (call.ok && n - call.at < 1500 || call.on || n - call.at < 4) return call.ok; call.at = n; call.on = true; Promise.resolve(store?.do?.('lair', { id })).then(() => { call.ok = true; }, () => { call.ok = false; }).finally(() => { call.on = false; }); return call.ok; },
     notice() { if (!B) return; state = 'greet'; greet = .3; court.ripple(g.x, g.z, .8); }, calm,
-    take() { fighting = true; lent = false; B.in = 1; B.hidden = false; B.gone = null; B.fade(1); return B; },
+    take() { fighting = true; lent = guest = fallen = false; B.in = 1; B.hidden = false; B.gone = null; B.fade(1); return B; },
     back() { fighting = false; if (!gone && B) { B.fade(1); lay(g.yaw); B.moves.reset(); calm(); } },
     won(id, r) { if (fighting) { fighting = false; lies = 0; } away = T + (r ? AGAIN : 60); if (gone) return; if (!r) return ui.say(t('court.later'), { icon: 'offline', ms: 3600 }); ui.say(t('court.won', { n: r.core || 0 }), { icon: 'crystal', ms: 4200 }); },
   };

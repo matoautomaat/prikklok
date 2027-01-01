@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { load } from './tools/hunt-giants.mjs';
-const R = await load(), ID = 'sivarre', { MOVES, MOVE, GRACE, KNEEL, STUMBLE } = await import('../../web/sky/combat/rt_duel_table.js');
+const { ONCE } = await import('../../web/sky/combat/rt_duel_table.js'); const R = await load(), ID = 'sivarre', { MOVES, MOVE, GRACE, KNEEL, STUMBLE } = await import('../../web/sky/combat/rt_duel_table.js');
 // a hand that waits for the last moment of every blow, and then strikes back
 function fight({ seed = 1, sec = 60, when = .1, hit = true, each = () => {}, press } = {}) {
   const log = []; let F; const r = R.fight(ID, 'good', { seed, live: true, most: sec * 60, watch(f) { F = f; for (const v of f.events) if (v.type !== 'step') log.push({ t: f.t, type: v.type, state: v.state, n: v.n, move: v.move, reply: v.reply, to: v.to === f.player ? 'me' : v.to?.boss, answer: v.answer, amount: v.amount }); each(f); } });
@@ -26,4 +26,13 @@ test('no blow takes more than a third of your life, and every one can be seen co
 test('it stays in its court', () => { fight({ seed: 5, sec: 120, each(F) { const e = F.primary; assert.ok(Math.hypot(e.x - e.home.x, e.z - e.home.z) < 14.5); } }); });
 test('the picture never reaches into the rules', () => {
   for (const f of ['rt_duel.js', 'rt_duel_table.js']) { const s = fs.readFileSync(new URL('../../web/sky/combat/' + f, import.meta.url), 'utf8'); assert.ok(!/duel\/|Math\.random|Date\.now|performance/.test(s.replace(/\/\/.*$/gm, '')), f); }
+});
+test('eight attacks in three acts: every one is used, each only from its own act, and the great quiet not too often', () => {
+  const used = {}, far = []; let still = -99; for (const seed of [1, 2, 3, 4, 5, 6]) { still = -99; let was = -1; fight({ seed, sec: 200, each(F) { const e = F.primary, D = e.duel; assert.ok([e.x, e.z, e.y].every(Number.isFinite)); far.push(Math.hypot(e.x - e.home.x, e.z - e.home.z)); if (D?.state !== 'strike' || D.n || D.count === was) return; was = D.count; used[D.move] = (used[D.move] || 0) + 1; assert.ok(MOVES[D.move].w[e.phase - 1] > 0, D.move + ' in act ' + e.phase); if (D.move === 'still') { assert.ok(F.t - still >= ONCE.still - 1, 'the quiet again after ' + (F.t - still)); still = F.t; } } }); }
+  assert.deepEqual(Object.keys(used).sort(), [...MOVE].sort()); assert.equal(MOVE.length, 8); assert.ok(Math.max(...far) < 14.5, 'a leap or a step back out of the court: ' + Math.max(...far));
+});
+test('every blow has its poses, every line its two languages, and every sound its place in the file', async () => {
+  const { BLOWS } = await import('../../web/sky/combat/duel/table.js'), { WORDS, TITLE } = await import('../../web/sky/combat/duel/words.js'), { AT } = await import('../../web/sky/combat/duel/sounds.js');
+  for (const id of MOVE) assert.equal(BLOWS[id]?.length, MOVES[id].blows.length, id); for (const [k, v] of [...Object.entries(WORDS), ['title', TITLE]]) { const l = JSON.stringify(v); assert.match(l, /[a-z]{3}/i, k); assert.match(l, /[\u4e00-\u9fff]/, k); }
+  const view = fs.readFileSync(new URL('../../web/sky/combat/duel/view.js', import.meta.url), 'utf8'); for (const [, k] of view.matchAll(/say\('([a-z0-9]+)'/g)) assert.ok(k in AT, 'no sound ' + k);
 });
