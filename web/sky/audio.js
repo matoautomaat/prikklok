@@ -274,7 +274,7 @@ function bakery(done) {
 
 // thrift: a phone that saves its battery. The hall is then three short delays instead of a convolution (that one alone was half of all the sound costs), the beat is slower, and
 // with both volumes at nothing the whole machine sleeps.
-export const ECHO = { at: [0.031, 0.043, 0.059], back: 0.55, dark: 2600, loud: 0.66 }, BEAT = [60, 120], DOZE = 2000;
+export const ECHO = { at: [0.037, 0.047, 0.067], back: 0.55, dark: 4500, loud: 0.62 }, BEAT = [60, 120], DOZE = 2000;
 export function createAudio(testCtx, { thrift = false } = {}) {
   let ctx = null, timer = 0, bakeTimer = 0, bakeTimer2 = 0, dead = false, unlockAt = -1e9, sleepT = 0;
   let sfxV = 1, musV = 0.8, low = 1, full = 0.4, fullAt = -9, energy = 0, gladT = -99, coinT = -9, coinN = 0, goodT = -9, goodN = 0;
