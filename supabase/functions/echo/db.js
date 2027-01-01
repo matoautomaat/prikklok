@@ -1,5 +1,5 @@
 // ECHO ISLES: the db for the rules (rules/core.js) on Postgres; web/sky/echo/rules/memory.js is the same thing in
-// memory. The tables are in supabase/echo.sql and echo2.sql. Everything one call does is one transaction, and the row of the
+// memory. The tables are in supabase/echo.sql, echo2.sql and echo3.sql. Everything one call does is one transaction, and the row of the
 // player is locked first: two calls of one person never run through each other.
 //   const db = makeDb(sql)         sql: postgres.js
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -83,6 +83,10 @@ export function makeDb(sql) {
           union all
           select f.id::text, 'done', null::jsonb from public.echo_fights f where f.staff_id <> ${staff} and f.result is not null and f.id = any (string_to_array(${tickets.filter(id => UUID.test(id)).join(',')}, ',')::uuid[])
           limit 40`).map(r => ({ id: r.id, ...(r.state && { state: r.state }), ...(r.win && { win: r.win }) })),
+        // BOARD GAMES (echo3.sql): a table with its game. The row is locked until this call is done: two moves never run through each other
+        board: async id => { const [r] = await q`select data from public.echo_boards where id = ${id} for update`; return r?.data ?? null; },
+        saveBoard: async (T, now) => { await q`insert into public.echo_boards (id, data, updated_at) values (${T.id}, ${q.json(T)}, ${when(now)}) on conflict (id) do update set data = excluded.data, updated_at = excluded.updated_at`; },
+        sweepBoards: async before => { await q`delete from public.echo_boards where id in (select id from public.echo_boards where updated_at < ${when(before)} order by updated_at limit 50 for update skip locked)`; }, // tables nobody has touched for two days
         visits: async (id, since) => (await q`select count(*)::int as n from public.echo_duels where kind = 'rival' and vs = ${'r:' + id} and done_at > ${when(since)}`)[0].n,
       });
     }),

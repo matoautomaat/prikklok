@@ -31,6 +31,7 @@ const js = process.env.POSTGRES_JS ? pathToFileURL(process.env.POSTGRES_JS).href
 const skip = !postgres ? 'the postgres package is not here (POSTGRES_JS)' : !BIN ? 'no Postgres here' : false;
 const SQL = readFileSync(new URL('../../supabase/echo.sql', import.meta.url), 'utf8');
 const SQL2 = readFileSync(new URL('../../supabase/echo2.sql', import.meta.url), 'utf8');
+const SQL3 = readFileSync(new URL('../../supabase/echo3.sql', import.meta.url), 'utf8');
 const code = c => e => { assert.equal(e.code, c, e.stack); return true; };
 
 // Postgres does not want to be root: as root it runs in a user namespace of its own, so the folder needs no other rights
@@ -60,7 +61,7 @@ before(async () => {
       return v;
     end $$;`);
   await sql.unsafe(SQL); await sql.unsafe(SQL); // twice does no harm
-  await sql.unsafe(SQL2); await sql.unsafe(SQL2);
+  await sql.unsafe(SQL2); await sql.unsafe(SQL2); await sql.unsafe(SQL3); await sql.unsafe(SQL3);
   echo = makeEcho({ sql });
   for (const [k, name] of Object.entries({ an: 'An Janssens', bo: 'Bo de Wit', cy: 'Cy Peeters', di: 'Di Maes', el: 'El Claes', fa: 'Fa Smet' })) S[k] = (await sql`insert into public.staff (name, token, view_only) values (${name}, ${k}, ${k === 'fa'}) returning id`)[0].id;
 });
@@ -345,4 +346,10 @@ T('the wishes in Chen\'s Garden on Postgres: twice at the same moment pays once,
   now += (await order('in')).wait; const q = (await order('ask')).fresh, dish = Object.keys(DISHES).find(k => DISHES[k].thing === q.thing), t = (await order('cook', { dish })).ticket, m = makeUp(dish, t.seed, t.level, 3); now += m.ms + 2000;
   const all = await Promise.allSettled([1, 2, 3].map(() => order('bring', { id: q.id, ticket: t.id, log: m.log }))); assert.equal(all.filter(a => a.status === 'fulfilled').length, 1); assert.ok(all.every(a => a.status === 'fulfilled' || a.reason.code === 'gone')); const [{ data }] = await sql`select data from public.echo_players where staff_id = ${S.el}`; assert.equal(data.coins, PAY[3].coins); assert.equal(data.hero.xp, xpFor(1, 3)); assert.deepEqual(data.orders.open, []); assert.equal(data.orders.pan, null); assert.ok(JSON.stringify({ do: 'bring', log: m.log }).length < MAX_BODY);
   await sql`delete from public.echo_players where staff_id = ${S.el}`;
+});
+test('board games (echo3.sql): two sit at one table, both moving at once goes wrong for nobody, and what is old is swept', { skip }, async () => {
+  const B = (token, args) => echo({ token, action: 'board', args }); for (const t of ['an', 'bo']) await echo({ token: t, action: 'start', args: { species: 'bambas' } }).catch(() => {});
+  const a = (await B('an', { do: 'open', g: 'chess' })).table, j = await Promise.all([B('bo', { do: 'join', id: a.id }), B('bo', { do: 'join', id: a.id })]); assert.ok(!j[0].table.open); const w = j[0].table.me ? ['an', 'bo'] : ['bo', 'an'];
+  const r = await Promise.all([B(w[0], { do: 'move', id: a.id, n: 0, m: 12 + 28 * 64 }), B(w[0], { do: 'move', id: a.id, n: 0, m: 11 + 27 * 64 }), B(w[1], { do: 'move', id: a.id, n: 0, m: 52 + 36 * 64 })]); const l = (await B(w[1], { do: 'look' })).table; assert.equal(l.n, 1, 'one of them counts'); assert.equal(l.me, 1); assert.ok(r.every(q => !JSON.stringify(q).includes(S.an)));
+  await assert.rejects(sql.begin(async q => { await q`set local role authenticated`; await q`select * from public.echo_boards`; }), code('42501')); await sql`update public.echo_boards set updated_at = now() - interval '3 days' where id = ${a.id}`; await echo({ token: 'cy', action: 'start', args: { species: 'bambas' } }).catch(() => {}); await B('cy', { do: 'open', g: 'chess' }); assert.equal((await sql`select count(*)::int as n from public.echo_boards where id = ${a.id}`)[0].n, 0);
 });
