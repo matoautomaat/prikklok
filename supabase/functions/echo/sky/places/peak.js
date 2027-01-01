@@ -19,6 +19,7 @@ import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on e
 import { createKit, hideFood } from '../kit.js';
 import { lay } from './discover.js';
 import { turtle, lawn } from './turtle.js';
+import { shore as toRim } from './rim.js';
 import { harbour } from './harbour.js'; // ship
 import { FACE, A as FA, Y as FY, STEP as FSTEP } from './peak_face.js';
 import { GIANT } from '../echo/rules/giants.js';
@@ -129,7 +130,7 @@ export const TEXTS = {
 export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 23 + (0.5 - level) / 7919, level }), { C, decor, lantern } = K; C.seed = WORLD; C.open = true;
   C.homes = []; C.finds = []; C.stones = []; C.perches = []; C.spots = []; C.wonders = []; C.trails = []; C.guards = []; C.slip = true; C.live = ['./echo/peak.js', 'createPeak']; C.texts = TEXTS;
-  const g = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1).map(([x, z, r]) => [z, x, r]), hills: [[-24, 57, 14, .3] /* nearly level: the place of the small park */, [27, 54, 12, 1.6], [44, 20, 9, 1.4], [40, -44, 12, 2], [-42, -34, 12, 2.4]], h: 8, ragged: 0.25 }); g.area = 'camp';
+  const g = K.land({ x: 0, y: 0, z: 0, blobs: [...lawn(1).map(([x, z, r]) => [z, x, r]), ...toRim('peak', 3.5, 4.5, [[9, 51], [135, 168]])], hills: [[-24, 57, 14, .3] /* nearly level: the place of the small park */, [27, 54, 12, 1.6], [44, 20, 9, 1.4], [40, -44, 12, 2], [-42, -34, 12, 2.4]], h: 8, ragged: 0.25 }); g.area = 'camp';
   turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: PI / 2 });
   { const own = C.lawn = g.sd, most = RAD(0) * 1.06 - 3.5; g.sd = (x, z) => { const a = own(x, z), dx = x - M[0], dz = z - M[1], d = hypot(dx, dz); return d > 52 || most - d < a ? a : max(a, R(atan2(dx, dz), 0) - 3.5 - d); }; } // under the mountain there is no lawn: there are the caves
   g.vast = false; C.old = (x, z) => g.top(x, z); eastOf(C, K, { top: (x, z) => g.top(x, z) }); kingdom(C, K);
