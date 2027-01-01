@@ -7,6 +7,7 @@ import { loadGate } from '../peak_gate_models.js';
 import { loadRoad } from '../cowroad_far.js';
 import { together } from '../peak_gate.js';
 import { createBed } from '../keep/lava.js';
+import { createHouses } from './houses.js';
 const { PI, sin, cos, min, max, abs, hypot, floor, ceil, round, atan2 } = Math, some = n => { const q = sin(n * 127.1 + 3.7) * 43758.5453; return q - floor(q); };
 const O = new THREE.Object3D(); O.rotation.order = 'YXZ';
 export const at = (x, y, z, yaw = 0, sx = 1, sy = sx, sz = sx) => { O.position.set(x, y, z); O.rotation.set(0, yaw, 0); O.scale.set(sx, sy, sz); O.updateMatrix(); return O.matrix.clone(); };
@@ -41,9 +42,9 @@ function groundPaint(look) {
 function under() { const P = [], C = [], c = new THREE.Color(), n = 22, ring = (r, y, k) => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * PI, q = r + 5 * (some(i * 3.1 + k) - .5); return [335 + sin(a) * q * .8, y - 4 * some(i * 1.7 + k), cos(a) * q]; }), R = [ring(84, -9, 1), ring(70, -24, 2), ring(40, -40, 3), ring(12, -54, 4)]; for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; for (const t of [[R[k][i], R[k + 1][i], R[k][j]], [R[k][j], R[k + 1][i], R[k + 1][j]]]) { c.set([0x4a4048, 0x3f3640, 0x332c36][k]).multiplyScalar(.9 + .2 * some(i + k * 9)); for (const p of t) { P.push(...p); C.push(c.r, c.g, c.b); } } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g; }
 
 export function createKingdom(X) {
-  const { C, w } = X, me = X.me, low = w.tier === 'low', root = new THREE.Group(), own = [], jobs = []; root.name = 'kingdom'; w.scene.add(root); let gone = false, T = 0;
+  const { C, w } = X, me = X.me, low = w.tier === 'low', root = new THREE.Group(), own = [], jobs = []; root.name = 'kingdom'; w.scene.add(root); let gone = false, T = 0, floor0 = false;
   const stone = w.look.toon({ kind: 'stone', vertexColors: true, side: THREE.DoubleSide }), mesh = (g, m, name, shade = true) => { const o = new THREE.Mesh(g, m); o.name = 'king ' + name; o.receiveShadow = true; o.castShadow = shade; root.add(o); own.push(g); return o; }; const earth = groundPaint(w.look); own.push(stone, earth);
-  jobs.push((function* () { const g = yield* ground(C.king.land); mesh(g, earth, 'ground', false); mesh(under(), stone, 'rock', false); })());
+  jobs.push((function* () { const g = yield* ground(C.king.land); mesh(g, earth, 'ground', false); floor0 = true; mesh(under(), stone, 'rock', false); })());
   const { RIVER: R } = L, bed = createBed(w.look, { x: R.x, y: R.y, z: 0, r: .1, rivers: [Array.from({ length: 25 }, (_, i) => [R.x + .25 * sin(i * 1.3), R.y + (i === 0 || i === 24 ? -.2 : 0), -86 + i * 7.17, R.half + .5, 0, 0])] }); bed.mesh.name = 'king lava'; root.add(bed.mesh);
   // ---- the daughter carries the town: her neck goes under it
   let bent = null; const bend = () => { const h = w.scene.getObjectByName('turtle_young')?.getObjectByName('lt_head'), n = h?.skeleton?.bones[2]; if (!n || bent) return; const d = 26; n.position.y -= d; if (h.boundingSphere) h.boundingSphere.center.y -= d; bent = () => { n.position.y += d; if (h.boundingSphere) h.boundingSphere.center.y += d; }; };
@@ -62,12 +63,13 @@ export function createKingdom(X) {
       yield; for (const [k, l] of parts) { for (const [n, G] of [['H', H], ['R', R2]]) if (l[n].length) { const o = solid(together(l[n]), G.paint, k); far.push(o); } yield; }
     })());
   }).catch(e => console.warn('sky: the kingdom without its walls', e?.message));
-  const lamps = [[275, 41, 7.6], [275, 31, 7.6], [302, 10, 8], [330, -14, 5], [338, -4, 5]].map(([x, z, y]) => ({ x, y, z, power: 1.2, lit: true }));
+  const houses = createHouses(X, root, jobs);
+  const lamps = [[275, 41, 7.6], [275, 31, 7.6], [302, 10, 8], [330, -14, 5], [338, -4, 5]].map(([x, z, y]) => ({ x, y, z, power: 1.2, lit: true })).concat(houses.lamps);
   return {
-    root, get ready() { return !jobs.length && packs.length > 0; }, packs, lights: () => (L.inKing(me.x, me.z) ? lamps : []),
+    root, get ready() { return !jobs.length && packs.length > 0 && houses.ready; }, packs, lights: () => (L.inKing(me.x, me.z) ? lamps : []),
     update(dt, room) {
-      T += dt; root.visible = !room && me.x > 120; if (jobs.length) { const end = performance.now() + (L.inKing(me.x, me.z) ? 30 : 2.5) /* who begins here sees the ground first */; do { if (jobs[0].next().done) jobs.shift(); } while (jobs.length && performance.now() < end); } if (!bent) bend(); if (!root.visible) return; bed.update(T);
+      T += dt; root.visible = !room && me.x > 120; if (jobs.length) { const end = performance.now() + (!L.inKing(me.x, me.z) ? 2.5 : floor0 ? 30 : 2000) /* who begins here has the ground under the feet in the first picture */; do { if (jobs[0].next().done) jobs.shift(); } while (jobs.length && performance.now() < end); } if (!bent) bend(); if (!root.visible) return; bed.update(T); houses.update(T);
     },
-    dispose() { gone = true; bent?.(); root.removeFromParent(); bed.dispose(); for (const o of own) o.dispose?.(); for (const p of packs) p.dispose(); },
+    dispose() { gone = true; houses.dispose(); bent?.(); root.removeFromParent(); bed.dispose(); for (const o of own) o.dispose?.(); for (const p of packs) p.dispose(); },
   };
 }
