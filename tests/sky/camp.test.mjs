@@ -82,3 +82,12 @@ test('the picture of the yards: begin, hit and walk round without a fault, the t
   const [tx, tz] = place(camp, -4.1, -3.7), q = { x: tx, y: p.y, z: tz }, r = { ...q }; Y.push(q, false); assert.deepEqual(q, r); Y.push(q, true); assert.ok(Math.hypot(q.x - tx, q.z - tz) > 1); Y.dispose(); assert.equal(createYards({ land: 'nowhere', C, w: { scene }, floor, settings: {} }), null);
 });
 test('all lines stand there in both languages', () => { for (const l of Object.values(LINES).flat()) { assert.equal(l.length, 2); assert.match(l[1], /[\u4e00-\u9fff]/); } });
+test('the marked ground and the figures that come with the land lie where the real ones will stand, and then make room', async () => {
+  const { layCamp } = await import('../../web/sky/echo/camp/first.js'), w = { scene: new T.Scene(), tier: 'low', look: { toon: () => new T.MeshBasicMaterial() } };
+  for (const land of Object.keys(CAMPS)) {
+    const C = await course(land), L = layCamp({ land, w, C }), m = new T.Matrix4(), v = new T.Vector3(), box = new T.Box3().setFromObject(L.root.children[0]), c = campOf(land);
+    spotsOf(c, figures(C)).forEach((q, i) => { L.stand.getMatrixAt(i, m); v.setFromMatrixPosition(m); assert.ok(Math.hypot(v.x - q.x, v.y - q.y, v.z - q.z) < 1e-4, land + ' ' + q.id); });
+    assert.ok(Math.abs((box.min.x + box.max.x) / 2 - c.at[0]) < .1 && Math.abs((box.min.z + box.max.z) / 2 - c.at[1]) < .1 && box.max.y - floorAt(C, ...c.at, 30) < .9, land); L.away(); assert.equal(L.root.children.length, 1); L.dispose();
+  }
+  assert.equal(w.scene.children.length, 0); assert.equal(layCamp({ land: 'nowhere', w, C: null }), null);
+});

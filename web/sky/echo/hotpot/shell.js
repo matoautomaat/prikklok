@@ -52,6 +52,9 @@ export function createShell({ w, C }) {
   wall(-WIDE, .09, -DOOR.a - DOOR.w, .09, -1); wall(DOOR.w, .09, WIDE, .09, -1); wall(-WIDE + .09, 0, -WIDE + .09, DEEP, -1); wall(WIDE - .09, 0, WIDE - .09, DEEP, 1); wall(-WIDE, DEEP - .09, WIDE, DEEP - .09, 1);
   H.box(I.cream, 0, wy + (DOOR.h + CEIL) / 2, .09, DOOR.w * 2, CEIL - DOOR.h, .2); H.box(I.gold, 0, wy + DOOR.h + .05, 0, DOOR.w * 2 + .3, .12, .3); for (const s of [-1, 1]) H.beam(I.gold, [s * (DOOR.w + .1), 0, 0], [s * (DOOR.w + .1), wy + DOOR.h, 0], .12);
   for (let i = 0; i < 5; i++) { const a = -DOOR.w + (i + .5) * DOOR.w * .4; H.box(i % 2 ? I.teal : I.lacquer, a, wy + DOOR.h - .32, .02, DOOR.w * .4 - .05, .62, .03); } // a short curtain: you go in under it
+  // the two doors: closed until the rooms behind them are drawn (hotpot.js), then they are gone and it is open for good
+  const DM = maker(low), D = house(DM); for (const s of [-1, 1]) { const a = s * DOOR.w / 2, h = DOOR.h - .02; D.box(I.lacquer, a, wy + h / 2, .09, DOOR.w - .03, h, .1); for (const y of [.62, 2.02]) { D.box(I.gold, a, wy + y, .03, DOOR.w - .28, y > 1 ? 1.3 : .84, .03); D.box(I.deep, a, wy + y, .015, DOOR.w - .38, y > 1 ? 1.2 : .74, .03); } D.ball(I.gold, s * .16, wy + 1.28, -.03, .075); }
+  const doors = mesh(DM, paint, 'hotpot doors', hull);
   // ---- the roofs
   const rf = (b, y, wb, wa, h, o) => { const [x, z] = at(0, b); M.put(tiles(wb, wa, h, { n: 40, ...o }), 0xffffff, x, y, z, { own: true }); };
   H.slab(I.lacquer, 0, CEIL + FLOOR + .12, DEEP / 2, WIDE * 2 + .8, .3, DEEP + .8, { r: .2 }); rf(DEEP / 2, CEIL + .15, DEEP / 2 + 1.7, WIDE + 1.7, 1.75, { up: .95, top: .62, rows: 4 });
@@ -68,5 +71,5 @@ export function createShell({ w, C }) {
   for (const [a, b, s] of [[-7.4, -2.2, 1], [7.4, -2.2, 1], [-11, 1, 1.2], [11, 1, 1.2]]) { P.put(lathe([[0, 0], [.34, 0], [.5, .5], [.56, .62], [.46, .62], [0, .55]], 10), I.teal, a, .02, b, { s }); for (let i = 0; i < 5; i++) { const q = i * 2.4, r = .2 * s; P.ball(i % 2 ? 0x6f9f58 : 0x8cb867, a + sin(q) * r * 1.3, (.95 + .22 * (i % 3)) * s, b + cos(q) * r * 1.3, .36 * s); } }
   const still = mesh(M, paint, 'hotpot hall', hull), light = mesh(GM, warm, 'hotpot windows', hull, false), floor = mesh(F, paint, 'hotpot floor', root), lamps = mesh(FG, warm, 'hotpot lanterns', root, false); w.opens?.(still);
   const sign = board(look); hull.add(sign.o); const [sx, sz] = at(0, DEEP / 2), steam = puffs({ n: low ? 10 : 16, spots: [[sx, CEIL + 6, sz, 1.5]], size: 1.9, rise: 5.5, name: 'hotpot steam' }); hull.add(steam.mesh);
-  return { root, hull, still, floor, set inside(v) { hull.visible = !v; }, update(t, night) { steam.update(t, night); }, dispose() { root.removeFromParent(); for (const g of own) g.dispose(); sign.dispose(); steam.dispose(); } };
+  return { doors, root, hull, still, floor, set inside(v) { hull.visible = !v; }, update(t, night) { steam.update(t, night); }, dispose() { root.removeFromParent(); for (const g of own) g.dispose(); sign.dispose(); steam.dispose(); } };
 }

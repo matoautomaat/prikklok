@@ -9,17 +9,20 @@ import { DO, LINES, NAME } from './camp/words.js';
 import { balloonCss } from './captain.js';
 import { breather } from './crowd_pack.js';
 import { heroOf } from './rules/hero.js';
-const SEE = 95, BUILD = 85, FOLK = 42, TALK = 2.7, { sin, cos, atan2, hypot, min, max, abs } = Math;
+const SEE = 95, BUILD = 85, FOLK = 42, COOL = 25, // further off nothing in it moves or calculates (a phone gets hot)
+  TALK = 2.7, { sin, cos, atan2, hypot, min, max, abs } = Math;
 
-export async function createCamp({ w, C, me, store, root, lang, audio, parts, land, arms }) {
+export async function createCamp({ w, C, me, store, root, lang, audio, parts, land, arms, first = null }) {
   const c = campOf(land); if (!c) return null;
   const nav = createNav(C), zh = lang === 'zh' ? 1 : 0, ground = (x, z) => { const f = nav.floor(x, z, 60); return f > -1e8 ? f : 0; }, doc = root.ownerDocument;
   const [mx, mz] = place(c, MASTER.x, MASTER.z), my = ground(mx, mz); let K = null, B = null, P = null, G = null, building = 0, calling = 0, tries = 0, closed = false, T = 0, near = null, tick = 0, fight = 0, V = null;
-  let set = 0, sets = [], who = '', names = null, left = 0, talk = 0, wave = 0, met = 0, tip = 0, look = 1, lx = 0, glad = 0, n = 0, asked = 0, busy = false;
+  let posed = false, set = 0, sets = [], who = '', names = null, left = 0, talk = 0, wave = 0, met = 0, tip = 0, look = 1, lx = 0, glad = 0, n = 0, asked = 0, busy = false;
   balloonCss(doc); const e = doc.createElement('div'); e.className = 'sky-cap'; root.append(e);
   const shown = () => !w.look.isWaiting?.(B.group) && !w.look.isWaiting?.(K.group);
   const say = (k, more = null) => { const l = LINES[k], q = l[n++ % l.length][zh]; e.textContent = more ? q.replace(/\{([abc])\}/g, (_, i) => more['abc'.indexOf(i)] || '') : q; left = more || k === 'tip' ? 5.2 : 3; talk = 1.9; };
   const hero = () => heroOf(store.state), fresh = h => { const now = [h.level, h.gear.weapon, h.gear.offhand, h.skills.join(), (h.won || []).join()].join('|'); if (now !== who) { who = now; sets = setsOf(h); set = 0; } return sets; };
+  import_first(); async function import_first() { if (!first) try { const m = await import('./camp/first.js'); if (!closed) first = m.layCamp({ land, w, C }); } catch (x) { console.warn('sky: camp ground', x?.message); } } // mostly it came with the land (main.js)
+  let real = null; const swap = () => { real ||= w.scene.getObjectByName('camp figures'); if (real?.visible && !w.look.isWaiting?.(real)) first.away(); }; // those you can hit are there
   async function build() { building = 1; try { const m = await import('./camp/build.js'); if (closed) return; K = m.buildCamp({ c, look: w.look, ground, low: w.tier === 'low' }); w.scene.add(K.group); building = 2; } catch (x) { console.warn('sky: camp', x?.message); building = 0; tries++; } }
   async function call() { calling = 1; try { const m = await import('./village_body.js'); if (closed) return; const b = await m.createBodies(w.look, [{ id: 'd1', with: [], gait: {} }], { pack: 'drillmaster', breath: breather() }); if (closed) return b.dispose();
     G = m.G; B = b; P = b.all[0]; P.x = mx; P.y = my; P.z = mz; P.yaw = c.yaw; P.on = true; P.hidden = false; P.goals(); P.snap(); w.scene.add(b.group); calling = 2; } catch (x) { console.warn('sky: drill master', x?.message); calling = 0; tries++; } }
@@ -47,12 +50,12 @@ export async function createCamp({ w, C, me, store, root, lang, audio, parts, la
       if (!building && d < BUILD && tries < 4 && (T > 2 || mine < 14)) build(); if (!calling && building === 2 && d < FOLK && tries < 4) call();
       if (mine < 26 && !parts.combat && store.state.started && (asked -= dt) < 0) { asked = 4; arms?.(); } // a land without animals fetches the fight only for the camp
       if (mine > 30 && set) set = 0; // away from here you have your own again
-      if (K) { K.group.visible = d < SEE; if (d < SEE) K.update(T, d < 34, night); }
-      if (B) { const on = d < 55; B.group.visible = on; if (on) { pose(dt); B.light?.(night); B.update(dt, eye, () => true, true); } }
+      if (K) { K.group.visible = d < SEE; if (d < SEE) K.update(T, mine < COOL, night); } if (first) { first.root.visible = d < SEE; if (first.stand.parent) swap(); }
+      if (B) { const on = d < 55; B.group.visible = on; if (on && (mine < COOL || !posed)) { posed = true; pose(dt); B.light?.(night); B.update(dt, eye, () => true, true); } }
       if ((tick -= dt) < 0) { tick = .1; const k = P && hypot(me.x - P.x, me.z - P.z); near = P && shown() && k < TALK && abs(me.y - P.y) < 1.5 && !parts.combat?.on ? { id: 'master', d: k, x: P.x, y: P.y + 1.3, z: P.z, icon: 'hand', label: DO[fresh(hero()).length > 1 ? 'other' : 'talk'][zh], name: NAME[zh], use: next } : null; }
       let on = false; if (P && left > 0 && d < 26 && shown()) { V ||= me.clone?.() || new w.camera.position.constructor(); V.set(P.x, P.y + 2.12, P.z).project(w.camera); on = V.z < 1 && (parts.combat?.on ? V.x > -.5 && V.x < .32 : abs(V.x) < 1.1) /* never over the buttons of a fight */ && V.y < 1.3; if (on) { const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight, h = e.offsetWidth / 2 + 8; e.style.transform = `translate(${clamp((V.x + 1) / 2 * W, h, W - h).toFixed(1)}px,${clamp((1 - V.y) / 2 * H - 10, e.offsetHeight + 56, H - 130).toFixed(1)}px) translate(-50%,-100%)`; } }
       if (e.classList.contains('on') !== on) e.classList.toggle('on', on);
     },
-    dispose() { closed = true; e.remove(); K?.dispose(); B?.dispose(); },
+    dispose() { closed = true; e.remove(); first?.dispose(); K?.dispose(); B?.dispose(); },
   };
 }

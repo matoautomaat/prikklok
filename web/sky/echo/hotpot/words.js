@@ -12,6 +12,7 @@ export const PANEL = {
 };
 export const MARKS = { raw: ['Still raw', '还没熟'], near: ['Almost: nice and light', '刚断生'], right: ['Perfect!', '刚刚好！'], soft: ['A bit soft', '有点老'], gone: ['Fell apart: good soup', '煮化了，汤更鲜'] };
 export const LINES = {
+  soon: [['One moment, we are just lighting the lamps!', '请稍等，马上开门！']],
   hello: [['Welcome to The Dancing Ladle! Warm broth, warm seats.', '欢迎光临舞勺火锅！汤暖，座也暖。'], ['There you are! We kept the pot warm for you.', '您来啦！锅一直给您热着呢。'], ['Come in, come in! Do you hear it bubbling?', '快请进！听见锅里咕嘟咕嘟了吗？']],
   table: [['This way! The table with the glowing ring is yours.', '这边请！地上有光圈的那张桌就是您的。'], ['A lovely table is free. Follow the light on the floor!', '有张好桌空着，跟着地上的光走就到！']],
   seated: [['Sit wherever you like, every seat has a good view of the pot.', '随便坐，每个位子都看得见锅。']],

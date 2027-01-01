@@ -6,7 +6,7 @@ import { createSay } from './hotpot/say.js';
 import { DO, NAME, pick } from './hotpot/words.js';
 import { createBand } from './hotpot/band.js';
 import { createDancer } from './dance_body.js';
-import { AT, HOST, JOIN, at, back, inside as within } from '../places/hotpot_plan.js';
+import { AT, DOOR, HOST, JOIN, at, back, inside as within } from '../places/hotpot_plan.js';
 const { hypot, abs, atan2, min, max } = Math, HALL = 190, ROOMS = 64, FOLK = 62, lag = (v, to, dt, s) => v + max(-dt * s, min(dt * s, to - v));
 const PORCH = [[-5, -6], [5, -6], [-7, -1.4], [-2.6, -1.4], [2.6, -1.4], [7, -1.4]], INDOORS = [[0, 2.4], [6.6, 3.3], [6.6, 7.1], [6.6, 10.9], [-6.6, 10.9], [-6.6, 7.1], [-5.6, 2.6], [0, 7.6], [0, 12.4], [2.6, 5.4], [-2.8, 9.6]];
 export function createHotpot(X) {
@@ -20,13 +20,18 @@ export function createHotpot(X) {
   function dance() { if (dancing || !free()) return; const c = w.camera.position; p.yaw = fig.yaw = atan2(c.x - p.x, c.z - p.z); dancing = true; D.set('ladle'); fig.anim = 'idle'; body = (c, dt) => D.body(c, dt); fig.body = body; speak(['h3', 'h4'][tick > .05 ? 1 : 0], 'joined', 3); X.fx?.burst?.('confetti', me.x, me.y + 2, me.z, { n: 20 }); cheer = 9; }
   function still() { if (!dancing) return; dancing = false; D.set(''); if (fig.anim === 'idle') fig.anim = null; fig.face = undefined; }
   function offers() {
-    near = null; if (!p.ground || X.parts?.combat?.on) return; if (table) { near = table.offer(); if (table.busy) return; }
+    near = null; if (!p.ground || X.parts?.combat?.on) return; if (table && ready) { near = table.offer(); if (table.busy) return; }
     const take = o => { if (!near || o.d < near.d) near = o; };
-    if (!inn && staff && !dancing) { const d = spot(...JOIN); if (d < 3.1) { const [x, z] = at(...JOIN); take({ id: 'hp.dance', d: .5 + d * .5, x, z, icon: 'note', label: DO.join[zh], name: DO.dancers[zh], use: dance }); } }
-    if (inn && staff) { const P = staff.P.h1, d = hypot(me.x - P.x, me.z - P.z); if (d < 2.6) take({ id: 'hp.host', d, x: P.x, z: P.z, icon: 'hand', label: DO.ask[zh], name: DO.who[zh], use() { speak('h1', 'table', 4); P.show = 2.6; table?.give(); } }); }
+    if (!inn && staff && !dancing && !w.look.isWaiting?.(staff.group)) { const d = spot(...JOIN); if (d < 3.1) { const [x, z] = at(...JOIN); take({ id: 'hp.dance', d: .5 + d * .5, x, z, icon: 'note', label: DO.join[zh], name: DO.dancers[zh], use: dance }); } }
+    if (inn && staff && ready) { const P = staff.P.h1, d = hypot(me.x - P.x, me.z - P.z); if (d < 2.6) take({ id: 'hp.host', d, x: P.x, z: P.z, icon: 'hand', label: DO.ask[zh], name: DO.who[zh], use() { speak('h1', 'table', 4); P.show = 2.6; table?.give(); } }); }
   }
   const built = () => !!room && !w.look.isWaiting?.(room.root); // drawn and all: until then the hall stays, you never stand on the grass in there
+  let ready = false; const door = () => { // on a slow line the doors stay closed until the room behind them is drawn and somebody can serve you
+    if (ready) return; if (built() && table) { ready = true; if (shell) shell.doors.visible = false; return; }
+    const [a, b] = back(p.x, p.z); if (!inn && abs(a) < DOOR.w + .2 && b > -.42 && b < .6 && p.y < DOOR.h) { const [x, z] = at(a, -.42); p.x = x; p.z = z; if (wait_ <= 0 && staff) { wait_ = 9; speak('h3', 'soon', 3); } } wait_ -= .016; };
+  let wait_ = 0;
   function indoors(dt) {
+    door();
     const was = inn; inn = within(me.x, me.y, me.z); k = lag(k, inn ? 1 : 0, dt, inn ? 2.6 : 1.8); const d = hypot(me.x - AT.x, me.z - AT.z);
     const open = !!inn && built(); if (shell && shell.hull.visible === open) shell.inside = open; if (was !== inn) { X.audio?.hush?.(!!inn || d < 26, 'hotpot'); const pk = X.pack?.(); if (pk) pk.tight = !!inn; const gu = X.parts?.guest; if (gu) gu.tight = !!inn; if (!inn && T > 3) { if (staff) speak('h1', 'bye', 3); } }
     if (k > 0 || cam.hp) { cam.indoors = k * .9; w.veil = open ? 1 : 0; w.hush = k; cam.hp = k > 0; }

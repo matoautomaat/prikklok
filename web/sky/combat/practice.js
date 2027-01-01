@@ -4,6 +4,7 @@
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { fightPath, HUNT_VERSION } from './profile_path.js';
 import { charge } from './rt_spells.js';
+import { BAND, INK, PALE, WOOD, figure, join, put } from './straw.js';
 
 export const SPOTS = [{ id: 'straw-1', x: 5.6, z: 7, k: 1 }, { id: 'straw-2', x: 7.5, z: 6.1, k: .72 }, { id: 'straw-3', x: 7, z: 8.8, k: .72 }];
 export const LIFE = 5000, QUICK = 28; // points of charge per second, on top of what your blows give
@@ -74,38 +75,7 @@ export function beginPractice({ C, W, player, stats, spots, at, clock = 0, quick
 }
 
 // ------------------------------------------------------------ the figures: straw, sackcloth and a red band on a wooden post
-const STRAW = 0xe0b458, PALE = 0xf3d78c, SACK = 0xc99f66, WOOD = 0x7b5234, BAND = 0xb8433a, INK = 0x33231c;
 const HUE = { fire: 0xff7a2c, ice: 0x9fe8ff, water: 0x58c4ff, lightning: 0xbfe2ff, wind: 0xc9f5d2, gravity: 0xb09bff, shadow: 0x9a6fe0, poison: 0x9ad24a, light: 0xffe9a0, energy: 0x9cd8ff };
-function join(parts) { // one body of many pieces, each with its own colour: one thing to draw
-  const pos = [], nor = [], col = [], c = new T.Color();
-  for (const [g, hex, m] of parts) {
-    const q = g.index ? g.toNonIndexed() : g; q.applyMatrix4(m); c.set(hex);
-    pos.push(...q.attributes.position.array); nor.push(...q.attributes.normal.array); for (let i = 0; i < q.attributes.position.count; i++) col.push(c.r, c.g, c.b);
-  }
-  const out = new T.BufferGeometry(); out.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-  return out;
-}
-const put = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
-export function figure() { // BAG: the living stage has the same straw figures
-  const parts = [], add = (g, c, ...a) => parts.push([g, c, put(...a)]), tuft = (y, r, long, n, c, tip) => {
-    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, w = .8 + (i * 7 % 5) * .1; add(new T.ConeGeometry(.05, long * w, 4), i % 3 ? c : PALE, Math.sin(a) * r, y - long * w / 2, Math.cos(a) * r, 0, a, 0); parts.at(-1)[2].multiply(put(0, 0, 0, Math.PI + tip, 0, 0)); }
-  };
-  add(new T.CylinderGeometry(.055, .075, 1.72, 7), WOOD, 0, .86, 0);
-  add(new T.CylinderGeometry(.045, .045, 1.16, 6), WOOD, 0, 1.12, 0, 0, 0, Math.PI / 2);
-  add(new T.LatheGeometry([[0, .44], [.2, .47], [.29, .66], [.27, .92], [.31, 1.12], [.2, 1.27], [0, 1.3]].map(([x, y]) => new T.Vector2(x, y)), 12), STRAW, 0, 0, 0);
-  for (const y of [.62, .8, 1.16]) add(new T.TorusGeometry(y > 1 ? .3 : .285, .016, 5, 14), WOOD, 0, y, 0, Math.PI / 2);
-  add(new T.CylinderGeometry(.302, .29, .13, 12), BAND, 0, .96, 0);
-  add(new T.SphereGeometry(.2, 12, 9), SACK, 0, 1.52, 0, 0, 0, 0, 1, 1.08, 1); add(new T.TorusGeometry(.12, .024, 5, 12), BAND, 0, 1.33, 0, Math.PI / 2);
-  for (const s of [-1, 1]) { // stitched eyes: a small cross each; sleeves of straw
-    for (const r of [.78, -.78]) add(new T.BoxGeometry(.085, .017, .012), INK, s * .075, 1.555, .188, -.05, s * .36, r);
-    add(new T.CylinderGeometry(.085, .115, .34, 8), SACK, s * .36, 1.12, 0, 0, 0, Math.PI / 2 * -s);
-    for (let i = 0; i < 6; i++) { const a = i * 1.047; add(new T.ConeGeometry(.035, .2, 4), i % 2 ? STRAW : PALE, s * .6, 1.12 + Math.sin(a) * .055, Math.cos(a) * .055, 0, 0, Math.PI / 2 * -s); }
-  }
-  add(new T.BoxGeometry(.13, .016, .012), INK, 0, 1.46, .193, .1);
-  tuft(.52, .19, .3, 11, STRAW, -.32); tuft(1.36, .13, .13, 9, PALE, -.9);
-  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28; add(new T.ConeGeometry(.032, .2, 4), i % 2 ? STRAW : PALE, Math.sin(a) * .05, 1.8, Math.cos(a) * .05, Math.cos(a) * .4, 0, -Math.sin(a) * .4); }
-  return join(parts);
-}
 function board() { // the sign: a target on a plank, no letters, so it says the same to everybody
   const parts = [], add = (g, c, ...a) => parts.push([g, c, put(...a)]);
   for (const s of [-1, 1]) add(new T.CylinderGeometry(.04, .05, 1.15, 6), WOOD, s * .3, .57, 0);
@@ -139,7 +109,7 @@ export class Straw { // what the fight picture asks of a body (echo/beasts.js), 
     if (Math.abs(this.x) + Math.abs(this.z) + Math.abs(this.vx) + Math.abs(this.vz) < .004 && this.age > 1) { this.on = false; this.swing.rotation.set(0, 0, 0); this.swing.scale.setScalar(1); }
   }
 }
-export { figure as strawBody }; // BAG: the same figures on the living stage (stage.js)
+export { figure, figure as strawBody }; // BAG: the same figures on the living stage (stage.js)
 export function createPractice({ C, w, floor, settings, camp = null }) { // camp: { spots, clock, quick, name } of echo/camp/yards.js; without it the place where you begin
   const group = new T.Group(), toon = o => w.look?.toon ? w.look.toon(o) : new T.MeshLambertMaterial({ vertexColors: true }), start = C.start || { x: 1, z: 13 };
   const spots = camp ? camp.spots : SPOTS.map(q => ({ ...q, y: floor(q.x, q.z, 3), yaw: Math.atan2(start.x - q.x, start.z - q.z) })), body = figure();
@@ -148,7 +118,7 @@ export function createPractice({ C, w, floor, settings, camp = null }) { // camp
   // While nobody fights they stand still and look alike: then all of them are one thing to draw. The very same form and paint, so you never see it change
   const crowd = new T.InstancedMesh(body, toon({ kind: 'cloth', vertexColors: true, color: '#ffffff' }), list.length); crowd.name = 'straw'; list.forEach((B, i) => { B.root.updateMatrix(); crowd.setMatrixAt(i, B.root.matrix); });
   crowd.computeBoundingSphere(); crowd.castShadow = crowd.receiveShadow = true; w.look?.outline?.(crowd, 1); w.opens?.(crowd); group.add(crowd);
-  let clock = 0, begun = 0, fight = null, still = CALM; const rails = spots.map((q, i) => q.move ? i : -1).filter(i => i >= 0), at = i => rails.includes(i) ? list[i].root.position : spots[i]; /* where a figure is now */ const single = on => { crowd.visible = !on; for (const B of list) B.mesh.visible = on; }, wake = () => { still = 0; single(true); }; single(false);
+  let seen = false, clock = 0, begun = 0, fight = null, still = CALM; const rails = spots.map((q, i) => q.move ? i : -1).filter(i => i >= 0), at = i => rails.includes(i) ? list[i].root.position : spots[i]; /* where a figure is now */ const single = on => { crowd.visible = !on; for (const B of list) B.mesh.visible = on; }, wake = () => { still = 0; single(true); }; single(false);
   group.name = camp ? 'camp figures' : 'practice'; w.scene.add(group);
   return {
     spots, list, group, crowd, body(id) { wake(); return list[spots.findIndex(q => q.id === id)]; }, // whoever asks for one is going to move it
@@ -160,6 +130,7 @@ export function createPractice({ C, w, floor, settings, camp = null }) { // camp
     // every picture: they swing, and you never stand inside one
     frame(dt, events, p) {
       const near = p && Math.hypot(p.x - spots[0].x, p.z - spots[0].z) < 60; group.visible = !!near; group.userData.first = !!near && Math.hypot(p.x - spots[0].x, p.z - spots[0].z) < 14; if (!near) return;
+      if (camp && !fight && !list.some(B => B.on) && (Math.hypot(p.x - spots[0].x, p.z - spots[0].z) > 25 || !seen && !(seen = !w.look?.isWaiting?.(group)))) return; /* COOL: nobody near, nothing moves */
       for (const ev of events) if (ev.type === 'hit' && ev.to?.dummy) { const i = spots.findIndex(q => q.id === ev.to.id); if (i >= 0) { wake(); list[i].hit(ev, i > 0); } }
       clock = fight ? begun + fight.t : clock + dt; for (const i of rails) { const q = placeOf(spots[i], clock), B = list[i]; B.root.position.x = q.x; B.root.position.z = q.z; B.root.updateMatrix(); if (crowd.visible) { crowd.setMatrixAt(i, B.root.matrix); crowd.instanceMatrix.needsUpdate = true; } } // CAMP: the one on the rail
       if (fight) for (const e of fight.enemies) if (e.drill) { const c = e.cue, k = c ? Math.min(1, c.t / c.duration) : 0; list[spots.findIndex(q => q.id === e.id)]?.rise((e.lift || 0) + (c && k < 1 ? .55 * Math.sin(Math.min(1, k * 1.15) * Math.PI * .5) * (k > .9 ? (1 - k) * 10 : 1) : 0)); } // it rises on its post and comes down with the blow
