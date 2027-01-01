@@ -653,7 +653,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0,
   }
   // after a picture that went straight to the canvas
   const gl = phone && DROP_DEPTH ? renderer.getContext?.() : null, letGo = () => { if (gl?.invalidateFramebuffer && !renderer.getRenderTarget() && !gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH]); };
-  const ink = o => { o.visible = T.outline; if (cool) o.layers.mask = T.outline ? 1 : 0; }; // cool: no line at all, also where a land turns its own on and off by distance
+  const ink = o => { o.visible = T.outline; if (cool) o.material.visible = T.outline; }; // cool: no line at all, also where a land turns its own on and off by distance. By its paint, not by layers.mask: who waits until a whole figure is there (king.js, finds.js) asks that of every part
   // width 1 = a normal line; the line hangs on the mesh and moves with it
   function outline(mesh, width = 1) {
     const wide = width > 0 && width < 0.2 ? width / 0.012 : width, src = [].concat(mesh.material)[0], g = mesh.geometry; smoothNormals(g);
