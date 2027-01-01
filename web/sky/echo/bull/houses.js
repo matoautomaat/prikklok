@@ -6,7 +6,7 @@ import { PLACED, LAMPS, FIRES, ground } from '../../places/bull_town.js';
 import { kingTop } from '../../places/bull_land.js';
 import { loadGate } from '../peak_gate_models.js';
 import { together } from '../peak_gate.js';
-const { PI, floor, hypot } = Math, BIG = new Set(['house', 'tall', 'barracks', 'forge', 'court', 'tower']), NEAR = { low: 46, medium: 70, high: 110 };
+const { PI, floor, hypot } = Math, BIG = new Set(['house', 'tall', 'barracks', 'forge', 'court', 'tower']), NEAR = { low: 42, medium: 70, high: 110 };
 const O = new THREE.Object3D(), put = (x, y, z, q) => { O.position.set(x, y, z); O.rotation.set(0, q * PI / 2, 0); O.scale.set(1, 1, 1); O.updateMatrix(); return O.matrix.clone(); };
 
 // smoke out of the chimneys: a few soft puffs each, one draw for all of them
