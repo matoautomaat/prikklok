@@ -76,6 +76,11 @@ const POSES = {
   oneeye: (u, s, n, t) => ({ y: -.01, np: -8, hy: 26 * sin(t * 2), hr: 12 * s, w: 10, glow: 1 }),
   flit: (u, s, n, t) => ({ up: .12 + .06 * sin(t * 9), w: 30 * sin(t * 17), roll: 9 * s, pitch: 6, glow: .6 }),
   hang: (u, s, n, t) => ({ up: .16, z: -.06, pitch: -20, w: 52 + 6 * sin(t * 30), wt: -20, np: -8, glow: 1.3 }),
+  encircle: (u, s, n, t) => ({ np: 18, hp: -12, w: 14 + 10 * sin(t * 6), roll: 6 * s, glow: .8 }),
+  rear: (u, s, n, t) => ({ np: -22, hp: 16, fwd: -.10, w: 48, open: .8, glow: 1.4 }),
+  slink: (u, s, n, t) => ({ y: -.12, pitch: 5, np: 12, hp: -12, lean: 6 * s, ear: -20, glow: .8 }),
+  snip: (u, s, n, t) => ({ y: -.03, pitch: -16, np: 12, fy: .16, fz: .10, fx: .10 - .12 * up(u), fp: -30, glow: 1.2 }),
+  bob: (u, s, n, t) => ({ y: .08 * sin(u * PI * 2), pitch: -8 * sin(u * PI * 2), np: 4, glow: 1 }),
   'toll.tired': (u, s, n, t) => ({ y: -.1, pitch: 12, bend: 12 + 4 * sin(t * 6), np: -14, hp: -4, arp: 24, are: 30, clx: -8, open: .35 + .25 * sin(t * 6) }),
   // --- for everybody: you only run, or you strike without stopping
   sink: () => ({ y: -.2, sq: -.12, pitch: 9, np: 18, ear: -44, tail: 34, w: 30, ap: -30 }),

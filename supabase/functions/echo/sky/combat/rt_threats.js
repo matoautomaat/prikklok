@@ -108,6 +108,13 @@ const patterns = {
   gutterjet: ['beam', 'water', 1.14, 17, 7, 1.3, 1.45, { open: .9, lock: .52 }],
   shroudsweep: ['tail', 'physical', 1.08, 17, 4, 3.1, 1.4, { open: .8, lock: .44 }],
   duskdust: ['breath', 'shadow', 1.14, 14, 4.8, 1.35, 1.35, { lock: .46, open: .8 }],
+  // glass teeth in one line, and lamps that burst; two blades that cross, and a hedge that leaps; a run to old music, and the heat of old lamps
+  weirlunge: ['beam', 'physical', 1.12, 18, 5.6, 1.4, 1.45, { open: .9, lock: .5 }],
+  lampshock: ['slam', 'lightning', 1.14, 17, 3.7, 0, 1.55, { open: .95 }],
+  shearcross: ['tail', 'physical', 1.12, 18, 4, 2.5, 1.4, { open: .8, lock: .46 }],
+  hedgepounce: ['dive', 'physical', 1.08, 17, 2, 0, 1.35, { lock: .42, open: .8 }],
+  carousel: ['charge', 'physical', 1.14, 18, 9, 1.8, 1.6, { open: .9 }],
+  lampbreath: ['breath', 'fire', 1.12, 14, 5, 1.2, 1.4, { lock: .46, open: .85 }],
   tassel: ['tail','water',0.9,12,3.6,1.7,1.2,{open: 0.7,lock: 0.4}],
   ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
   // BELLHART. Its line stands still 0,32 s before it goes (lock); in the sweep one side is free (rt_bellhart.js raise)
@@ -208,7 +215,7 @@ const dance = {
   lampio: 'tassel tide dart',
   sleet: 'lunge sleetfall whiteout',
   mooguard: 'cleave reap stampede',
-  brinehound: 'saltleap brinebreath', wreckclaw: 'anchorfall hulldrop', reedwraith: 'reedspear reedrise', leafreaper: 'reaping leafdive', thornboar: 'bramblerun thornburst', eavesfang: 'stonefall gutterjet', shroudwing: 'shroudsweep duskdust', // ONLY TO FIGHT
+  brinehound: 'saltleap brinebreath', wreckclaw: 'anchorfall hulldrop', reedwraith: 'reedspear reedrise', leafreaper: 'reaping leafdive', thornboar: 'bramblerun thornburst', eavesfang: 'stonefall gutterjet', shroudwing: 'shroudsweep duskdust', weirfang: 'weirlunge lampshock', shearlynx: 'shearcross hedgepounce', hollowmount: 'carousel lampbreath', // ONLY TO FIGHT
   skitter: 'nibble', // THE EMPRESS: her small ones
 };
 const bosses = {

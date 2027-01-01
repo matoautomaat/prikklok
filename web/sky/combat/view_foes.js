@@ -9,12 +9,15 @@ import leafreaper from '../echo/beasts/leafreaper.js';
 import thornboar from '../echo/beasts/thornboar.js';
 import eavesfang from '../echo/beasts/eavesfang.js';
 import shroudwing from '../echo/beasts/shroudwing.js';
+import weirfang from '../echo/beasts/weirfang.js';
+import shearlynx from '../echo/beasts/shearlynx.js';
+import hollowmount from '../echo/beasts/hollowmount.js';
 
 const { sin, cos, PI, max, min } = Math, V = () => new T.Vector3(), a = V(), b = V(), c = V();
-const SAND = 0xe3cfa2, SALT = 0xf2f7f4, BRINE = 0xbfe9e0, MUD = 0x8a7a55, MAPLE = 0xe2742c, GOLD = 0xf2b23a, LANTERN = 0xffc46b, PALE = 0xe2f08a, EARTH = 0x7a5a3c, MOSS = 0x8fa64a, STONE = 0xa7abb5, CRACK = 0xffb347, CLOTH = 0xcfc6bd, MOON = 0xe6dfc8, WATER = 0x9fd6e8;
+const SAND = 0xe3cfa2, SALT = 0xf2f7f4, BRINE = 0xbfe9e0, MUD = 0x8a7a55, MAPLE = 0xe2742c, GOLD = 0xf2b23a, LANTERN = 0xffc46b, PALE = 0xe2f08a, EARTH = 0x7a5a3c, MOSS = 0x8fa64a, STONE = 0xa7abb5, CRACK = 0xffb347, CLOTH = 0xcfc6bd, MOON = 0xe6dfc8, WATER = 0x9fd6e8, LAMP = 0x8ff0d8, BOX = 0x9ab45a, BLADE = 0xdfe8ee, GLOW = 0xff7a4a;
 const before = (e, r, out, yaw = e.yaw) => out.set(e.x + sin(yaw) * r, (e.y || 0) + .1, e.z + cos(yaw) * r);
 const acts = beast => { const made = {}; return id => () => made[id] ||= compile({ ...beast.grown.do['blow_' + id] }); };
-const hound = acts(brinehound), wreck = acts(wreckclaw), reed = acts(reedwraith), reaper = acts(leafreaper), boar = acts(thornboar), eaves = acts(eavesfang), shroud = acts(shroudwing);
+const hound = acts(brinehound), wreck = acts(wreckclaw), reed = acts(reedwraith), reaper = acts(leafreaper), boar = acts(thornboar), eaves = acts(eavesfang), shroud = acts(shroudwing), eel = acts(weirfang), shear = acts(shearlynx), mount = acts(hollowmount);
 const ring = (r, n, col, force, up) => ({ e, k, n: m }) => { for (let i = 0; i < n; i++) { const w = e.yaw + i * 2 * PI / n; k.kick(k.ground(before(e, r, a, w)), w, 3 * m, force, col, up); } };
 const line = (r, col) => ({ e, k, n }) => { k.ground(before(e, r, a)); for (const s of [1.25, -1.25]) k.kick(a, e.yaw + s, 9 * n, 2.6, col, 1.2); };
 // one small light that lives as long as the picture: eyes, a lamp
@@ -105,14 +108,52 @@ export const OWN = {
     beats: o => [[.2, 'shroud', null, 0], [max(o.lock, .55), 'whirr', null, 0], [1, 'steam', ({ e, k, n }) => { for (const s of [-.45, 0, .45]) k.kick(k.ground(before(e, 1.7, a, e.yaw + s)), e.yaw + s, 5 * n, 3, CLOTH, .7); }]],
     see({ B, t, n, ink, k }) { if (t >= 1 || t < .25 || Math.random() > .7 * n) return; k.bone(a, B, ['wl2', 'wr2', 'wl3', 'wr3'][Math.random() * 4 | 0], 'chest'); ink.speck(a, b.set((Math.random() - .5) * .5, -.35, (Math.random() - .5) * .5), MOON, .6, .055, 1); },
   },
+  // Weirfang: the neck bends back like a spring and its glass teeth stand open. It bites where it looked.
+  weirlunge: {
+    clip: eel('weirlunge'),
+    beats: o => [[.12, 'gurgle', null, 0], [o.lock, 'drawn', ({ B, k, ink, n }) => { k.bone(a, B, 'jaw', 'head'); ink.burst(a, LAMP, 4 * n, .3, 1.4); }], [1, 'chop', line(3, WATER)]],
+    see({ B, t, n, ink, k }) { if (t < .3 || t >= 1 || Math.random() > .5 * n) return; k.bone(a, B, 'jaw', 'head'); ink.speck(a, b.set((Math.random() - .5) * .3, -.4, (Math.random() - .5) * .3), WATER, .35, .05, 4); },
+  },
+  // Its lamps burn one after another, from its tail to its neck. When all of them burn it bursts.
+  lampshock: {
+    clip: eel('lampshock'),
+    beats: () => [[.25, 'crackle', null, 0], [.6, 'crackle', null, 1], [1, 'zap', ring(1.8, 9, LAMP, 3, .8)]],
+    see({ B, e, t, n, ink, k }) { if (t < .15) return; if (t < 1) { k.bone(a, B, ['b5', 'b4', 'b3', 'b2', 'b1', 'chest'][min(5, t * 6.4 | 0)], 'hips'); if (Math.random() < .7 * n) ink.speck(a, b.set((Math.random() - .5) * 1.2, .7, (Math.random() - .5) * 1.2), LAMP, .35, .06, 0); return; }
+      const u = 1 - min(1, (t - 1) * 5); if (u <= 0) return; for (let i = 0; i < 6; i++) { const w = e.yaw + i * PI / 3 + Math.random() * .5; before(e, .8, a, w); a.y += .25; before(e, 2 + Math.random() * 1.3, b, w + (Math.random() - .5) * .5); b.y += .1; ink.stroke(a, b, .05 * u, LAMP, u, .8); } },
+  },
+  // Shearlynx: up on its hind legs, both pairs of blades open. Snip, snip. Then they cross in front of it.
+  shearcross: {
+    clip: shear('shearcross'),
+    beats: () => [[.60, 'snip', null, 0], [.78, 'snip', null, 1], [1, 'chop', ({ e, k, n }) => { for (const s of [-.5, 0, .5]) k.kick(k.ground(before(e, 2.2, a, e.yaw + s)), e.yaw + s, 3 * n, 2, BOX, .6); }]],
+    see({ B, q, t, n, ink, k }) { if (t < .3 || t >= 1 || Math.random() > .5 * n) return; k.bone(a, B, Math.random() < .5 ? 'fl3' : 'fr3', 'chest'); ink.speck(a, b.set((Math.random() - .5) * .4, .2, (Math.random() - .5) * .4), BLADE, .3, .07, 0); },
+  },
+  // It lies down and is a low hedge; only its back moves from side to side. It lands where you stood.
+  hedgepounce: {
+    clip: shear('hedgepounce'),
+    beats: o => [[.14, 'petal', null, 0], [o.lock, 'rattle', null, 0], [.84, 'tackle'], [1, 'thud', ring(1, 8, BOX, 2.4, .8)]],
+    see({ B, t, n, ink, k }) { if (t < .25 || t >= 1 || Math.random() > .5 * n) return; k.bone(a, B, 'hips', 'spine'); a.y += .2; ink.speck(a, b.set(Math.random() - .5, .2, Math.random() - .5), BOX, .6, .07, 1.4); },
+  },
+  // Hollowmount: up and down on its place, as on its pole, each time faster. Then it runs, in one line.
+  carousel: {
+    clip: mount('carousel'),
+    beats: () => [[.1, 'musicbox', null, 0], [.40, 'musicbox', null, 1], [.66, 'musicbox', null, 2], [1, 'hoof', line(1.5, EARTH), 1]],
+    see({ B, t, n, ink, k }) { if (t < .2 || t >= 1 || Math.random() > .5 * n) return; k.bone(a, B, 'spine', 'chest'); ink.speck(a, b.set((Math.random() - .5) * .8, .5, (Math.random() - .5) * .8), GLOW, .5, .055, .4); },
+  },
+  // The jaw falls open, much too far, and it is red in there. Then the heat comes out, in front of it only.
+  lampbreath: {
+    clip: mount('lampbreath'),
+    beats: o => [[.15, 'creak', null, 0], [max(o.lock, .55), 'creak', null, 1], [1, 'steam', ({ e, k, n }) => { for (const s of [-.4, 0, .4]) k.kick(k.ground(before(e, 2, a, e.yaw + s)), e.yaw + s, 5 * n, 3, GLOW, .6); }]],
+    see({ B, t, n, ink, k }) { if (t < .25 || t > 1.4 || Math.random() > .7 * n) return; k.bone(a, B, 'jaw', 'head'); ink.speck(a, b.set((Math.random() - .5) * .6, .7, (Math.random() - .5) * .6), GLOW, .45, .07, -.5); },
+  },
 };
 // How each answers a cut, and how it lies when it is over (see view_own.js).
 export const REACT = {
   brinehound: { light: { hr: 15, np: -7 }, big: { np: -26, hr: 20, pitch: -8, lean: 10 } }, wreckclaw: { light: { lean: 5, y: -.02 }, big: { lean: 13, pitch: -9, alp: 46, als: 20, y: .03 } },
   reedwraith: { light: { hr: 14, w: 16 }, big: { np: -30, w: 56, pitch: -9, hr: 18 } }, leafreaper: { light: { hr: 14, bend: -6, w: 12 }, big: { bend: -19, w: 50, as: 34, twist: 12 } },
   thornboar: { light: { hr: 12, np: -6 }, big: { np: -22, hr: 16, pitch: -8, lean: 9 } }, eavesfang: { light: { hr: 10, w: 10 }, big: { np: -18, w: 44, pitch: -7, lean: 8 } }, shroudwing: { light: { roll: 9, w: 18 }, big: { pitch: -24, roll: 16, w: 52, up: .08 } },
+  weirfang: { light: { np: -10, hr: 10 }, big: { np: -28, hp: 18, hr: 20, w: 40, fwd: -.08 } }, shearlynx: { light: { hr: 12, ear: -26 }, big: { np: -18, hr: 18, pitch: -10, lean: 10, ear: -40 } }, hollowmount: { light: { hr: 10, lean: 4 }, big: { pitch: -14, np: -14, lean: 9, open: .8 } },
 };
-export const REST = { brinehound: { np: 16, hp: 12, tail: -24 }, wreckclaw: { as: 20, ap: -12, sq: -.04 }, reedwraith: { np: 20, hp: 16, w: -18 }, leafreaper: { bend: 14, ap: 10, ae: 20, w: -16 }, thornboar: { np: 18, hp: 12 }, eavesfang: { np: 18, hp: 10, w: -12 }, shroudwing: { np: 14, w: -14, pitch: 8 } };
+export const REST = { brinehound: { np: 16, hp: 12, tail: -24 }, wreckclaw: { as: 20, ap: -12, sq: -.04 }, reedwraith: { np: 20, hp: 16, w: -18 }, leafreaper: { bend: 14, ap: 10, ae: 20, w: -16 }, thornboar: { np: 18, hp: 12 }, eavesfang: { np: 18, hp: 10, w: -12 }, shroudwing: { np: 14, w: -14, pitch: 8 }, weirfang: { np: 26, hp: -8, w: -16 }, shearlynx: { y: -.06, np: 16, ear: -18 }, hollowmount: { np: 22, hp: 10, lean: 3 } };
 // How each stands while it looks for its moment (view_moves.js KIND).
 export const STANCE = {
   brinehound: { k: 1.05, w: .45, guard: { y: -.08, np: 18, hp: -14, tail: -8 }, sway: [1.6, { hr: 4, lean: 3, y: .015 }], bow: 1.05 },
@@ -122,6 +163,9 @@ export const STANCE = {
   thornboar: { k: 1, w: .55, guard: { y: -.05, np: 16, hp: 8, tail: 12 }, sway: [1.3, { hr: 5, lean: 2, y: .012 }], bow: 1 },
   eavesfang: { k: .95, w: .8, guard: { y: -.05, np: 10, hp: -8, w: 12 }, sway: [.8, { hr: 4, w: 7 }], bow: .8 },
   shroudwing: { k: 1.05, w: .2, guard: { up: .04, pitch: -8, w: 8 }, sway: [1.1, { x: .03, roll: 5, up: .04 }] },
+  weirfang: { k: 1, w: .4, guard: { np: -10, hp: 10, w: 16 }, sway: [.9, { yaw: 7, np: 4, hr: 4 }] },
+  shearlynx: { k: 1.05, w: .3, guard: { y: -.08, pitch: 4, np: 12, hp: -12, ear: -16 }, sway: [1.2, { taily: 16, lean: 2, hr: 3 }], bow: 1 },
+  hollowmount: { k: 1, w: .6, guard: { np: 12, hp: -4 }, sway: [1, { y: .03, pitch: -3 }], bow: 1 },
 };
 // The normal blows that need their own arms (view_strike.js KIND).
 const still = { fry: 0, frz: 0, frx: 0, frp: 0 };

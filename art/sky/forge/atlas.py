@@ -25,6 +25,6 @@ def lay(uv, chart, size=1024, gap=2):
             if not np.isnan(out).any(): break
             for a_, b_ in ((0, 1), (1, 2), (2, 0), (1, 0), (2, 1), (0, 2)): m = np.isnan(out[I[:, a_], 0]) & ~np.isnan(out[I[:, b_], 0]); out[I[m, a_]] = out[I[m, b_]]
         assert not np.isnan(out).any(), 'corners without a place'; I = I.astype('u4'); full = area(out, I).sum()
-        if max(w, h)/min(w, h) < 1.35 and max(w, h) < size*1.12 and (best is None or full > best[1]): best = out, full
+        if max(w, h)/min(w, h) < (1.35 if turn < 5 or best else 2.2) and max(w, h) < size*(1.12 if turn < 5 or best else 1.5) and (best is None or full > best[1]): best = out, full   # a body of one long strip (weirfang) fits no square: better a little stretched than not at all
         k *= size/np.sqrt(w*h)*(1 if turn < 2 else 1-.006*turn)
     return best[0][I], best[1]

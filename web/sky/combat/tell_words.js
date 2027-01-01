@@ -28,6 +28,9 @@ export const TELLS = {
   bramblerun: [['Scraping hoof', '刨地蓄力'], ['Head down, it scrapes twice. Step out of its line.', '它低头刨地两下，就从那条线上闪开。']],
   stonefall: [['Spread stone wings', '石翼高展'], ['Wings wide, then it falls on you. Step aside.', '石翼张开，它就会砸下来，往旁边闪。']],
   shroudsweep: [['Four pale eyes', '四只苍白的眼'], ['Wings far back: step away before they shut.', '翅膀拉到最后面时退开，别等它合上。']],
+  weirlunge: [['Neck drawn back', '缩颈蓄势'], ['Its neck bends back like a spring. Step out of its line.', '脖子像弹簧一样往后弯时，从那条线上闪开。']],
+  shearcross: [['Open shears', '剪刀大张'], ['Snip, snip, then they cross. Step well back.', '咔嚓两声后，两把剪刀会交叉剪来，往后退。']],
+  carousel: [['Up and down', '上下起伏'], ['Up, down, ever faster. Then it runs: step aside.', '它上下起伏越来越快，然后冲过来，往旁边闪。']],
   tassel: [['Swinging lamp', '摇晃的灯穗'], ['When the lamp swings, step back at an angle.', '灯穗一摆，就往斜后方退。']],
 };
 // The other heavy blows of a kind that has more than one of its own.
@@ -39,6 +42,9 @@ export const MORE = {
   thornburst: [['Shaking thorns', '荆棘颤动'], ['It curls up and shakes. Step well back.', '它缩成一团发抖时，往后退远些。']],
   gutterjet: [['Gurgling spout', '水口咕噜'], ['It gurgles, neck back. Step out of the line.', '它仰起脖子咕噜响时，从那条线上闪开。']],
   duskdust: [['Trembling wings', '翅膀急颤'], ['It rises and trembles. Walk round behind it.', '它升高发抖时，绕到它身后去。']],
+  lampshock: [['Burning lamps', '灯火渐亮'], ['Its lamps burn brighter. Get well away from it.', '它身侧的灯越来越亮时，离它远一点。']],
+  hedgepounce: [['Low hedge', '伏成矮篱'], ['Flat on the ground, then it leaps. Step aside.', '它趴平在地上后会扑来，往旁边闪。']],
+  lampbreath: [['Red inside', '体内泛红'], ['The jaw falls open and glows. Walk round behind it.', '它下巴大张、里面发红时，绕到它身后去。']],
   reap: [['Low sweep', '贴地横扫'], ['Go in close, under the pole, or stay far away.', '贴近它钻到杆下，或者远远退开。']],
   stampede: [['Scraping hoof', '蹄子刨地'], ['It runs straight. Step aside and it stumbles.', '它只会直冲，闪开它就会绊倒。']],
 };

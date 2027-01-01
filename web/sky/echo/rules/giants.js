@@ -246,6 +246,9 @@ FOE_KINDS.push(
   foe('thornboar', 'Thornboar', '荆棘野猪', 'bloom', 'quad', 1.45, .65, [112, 88, 62, 66], { pace: [.8, 3.8], sees: 5.4, note: ['An old hedge grew into it. Neither of the two let go.', '老树篱长进了它的身体，谁也不肯松开谁。'] }),
   foe('eavesfang', 'Eavesfang', '檐角兽', 'stone', 'quad', 1.8, .65, [124, 90, 78, 48], { pace: [.6, 2.9], sees: 4, hides: true, note: ['One statue too many stands in this garden.', '这座花园里，多了一尊石像。'] }),
   foe('shroudwing', 'Shroudwing', '幽帷蛾', 'dusk', 'float', 1.75, .5, [92, 88, 50, 78], { pace: [.8, 3.3], sees: 5, note: ['Its wings are somebody\'s best cloth. You never hear it.', '它的翅膀是谁最好的一块布。你听不见它飞来。'] }),
+  foe('weirfang', 'Weirfang', '堰牙鳗', 'tide', 'serpent', 1.65, .6, [108, 90, 58, 72], { pace: [.8, 3.5], sees: 5.2, note: ['Something long lives under the weir. At night it comes out to look.', '水堰下住着长长的东西，夜里会出来看看。'] }),
+  foe('shearlynx', 'Shearlynx', '剪篱猞猁', 'bloom', 'quad', 1.45, .55, [90, 96, 52, 86], { pace: [.9, 4.2], sees: 6, note: ['The gardener left. The hedge kept the shears.', '园丁走了，树篱留下了剪刀。'] }),
+  foe('hollowmount', 'Hollowmount', '空心木马', 'ember', 'quad', 1.85, .65, [116, 92, 66, 58], { pace: [.8, 3.6], sees: 5, note: ['You can still hear its music, very slowly. Do not get on.', '还能听见它的音乐，很慢很慢。千万别骑上去。'] }),
 );
 export const giantTeam = id => { const g = GIANT[id]; return [{ id: `giant.${id}`, species: id, stage: 1, level: g.level, temper: g.temper, hue: 'plain' }]; }; // `theirs` for createField
 
