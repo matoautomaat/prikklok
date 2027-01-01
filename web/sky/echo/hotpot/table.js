@@ -11,6 +11,7 @@ import { createPanel } from './panel.js';
 import { createView } from './seat_view.js';
 import { createShow } from './show.js';
 import { createCompany } from './company.js';
+import { createCart } from './cart.js';
 import { DO, MARKS } from './words.js';
 const { hypot, sin, cos, min, max, PI, sign, abs } = Math, HOUSE = ['sesame', 'soy', 'garlic', 'onion'], tableOf = id => TABLES.find(t => t.id === id);
 export function createTable({ X, staff, speak, zh, clock, band }) {
@@ -35,14 +36,15 @@ export function createTable({ X, staff, speak, zh, clock, band }) {
   }
   function stand(k) { step = k; t = 0; U.exit('shut'); const [x, z] = k === 'bar' ? at(BAR.a, BAR.b) : at(SNACKS.a, SNACKS.b), u = Math.atan2(x - me.x, z - me.z), m = k === 'bar' ? .3 : .5; if (k === 'bar') p.yaw = u; L.at({ x: me.x + sin(u) * m, y: FLOOR + .55, z: me.z + cos(u) * m, yaw: u + .45 }); if (k === 'bar') U.show('sauce', { pick: sauce }); else U.show('snack'); }
   const close = () => { step = ''; U.hide(); U.exit(null); L.stop(); };
-  const again = () => { const q = tableOf(seat.table); L.start(seat.table, sign(seat.x - at(q.a, q.b)[0]), seat.z); };
+  const roomy = () => { if (guests.spots.length) w.camera.aspect < .85 ? L.look(1.25, -.2, .6) : L.look(1.3, -.35, 1); }; // your animals sit at the open end: a little further off, so you see them
+  const again = () => { const q = tableOf(seat.table); L.start(seat.table, sign(seat.x - at(q.a, q.b)[0]), seat.z); roomy(); };
   const word = () => (seat && meal?.broths.length ? sayOf(seat.id, codeOf(meal.broths, mode), bites) : seat ? sayOf(seat.id, D.state === 'out' ? 'up' : '') : '');
   // ---- who serves you: to the table, to the kitchen and back
   const post = () => { const q = tableOf(seat.table), s = sign(q.a), e = seat.z === undefined ? 1 : sign(seat.x - at(q.a, q.b)[0]); return [q.a - s * 1.34, q.b + e * 1.32, Math.atan2(-e, -s)] /* at the end of your bench */; };
   const come = (n, then) => { const H = staff(); carry = n; here = false; if (!H) { over = 1.5; then && (come.then = then); return; } const [a, b, yaw] = post(); H.go(a, b, yaw, () => { here = true; then?.(); }); }, fetch = then => { const H = staff(); K.tray(-1); carry = -1; if (!H) return then(); H.go(2.2, COUNTER.b - 1, YAW, then); }, off = () => { carry = -1; K.tray(-1); staff()?.back(); };
   function sit(s) {
     if (step) return; seat = s; step = 'in'; t = 0; here = false; near = null; kept = ''; if (ring) ring.visible = false; meal = createMeal(); meal.sauce = [...sauce]; mode = ''; bites = 9; house = false; D.start(s, { x: me.x, z: me.z, yaw: me.yaw }); K.seat(s.table); K.bowl(s, sauce.length ? colorOf(sauce) : null); A.play('chair'); U.exit('up');
-    const q = tableOf(s.table); L.start(s.table, sign(s.x - at(q.a, q.b)[0]), s.z); w.seated = { x: s.x, y: s.y, z: s.z, px: bowlAt(s)[0], pz: bowlAt(s)[2] }; come(0); guests.sit(s, friends);
+    const q = tableOf(s.table); L.start(s.table, sign(s.x - at(q.a, q.b)[0]), s.z); w.seated = { x: s.x, y: s.y, z: s.z, px: bowlAt(s)[0], pz: bowlAt(s)[2], cushions: true }; come(0); guests.sit(s, friends); roomy();
   }
   const shared = () => { for (const f of friends.values()) if (f.table === seat.table && f.broths.length) return f.broths; return null; };
   function pour(l) { if (!meal.pour(l)) return; K.pour(seat.table, meal.broths); A.play('splash'); D.serve(codeOf(meal.broths), bites); menu(); speak('h2', 'menu', 3.2); }
@@ -68,6 +70,7 @@ export function createTable({ X, staff, speak, zh, clock, band }) {
   function fruit() { step = 'fruit'; t = 0; for (let i = 0; i < 6; i++) { U.ring(i, null); K.slot(i, null); } if (meal) meal.pot.fill(null); U.show('fruit'); speak('h2', 'fruit', 3); }
   function leave(fast = false) { if (!seat || step === 'out') return; show.stop(); guests.go(); step = 'out'; t = 0; off(); U.hide(); U.exit(null); for (let i = 0; i < 6; i++) U.ring(i, null); wears = false; if (cloth) cloth.visible = false; speak('h2', 'bye', 3); D.leave(fast); A.play('chair'); L.stop(); }
   function end() { show.stop(); guests.go(); if (seat) { p.yaw = D.root.yaw; K.bowl(seat, null); const s = seat; seat = null; if (!shared_(s.table)) K.pour(s.table, []); } K.clear(); D.stop(); L.stop(); step = ''; meal = null; w.seated = null; U.hide(); U.exit(null); }
+  let lined = ''; const cart = createCart({ w }), beat = () => show.beat;
   const shared_ = id => [...friends.values()].some(f => f.table === id && f.broths.length);
   const size = () => [ui.root.clientWidth || innerWidth, ui.root.clientHeight || innerHeight], screen = q => { V.set(...q).project(w.camera); const [W, H] = size(); return [(V.x + 1) / 2 * W, (1 - V.y) / 2 * H, V.z]; };
   const api = {
@@ -77,12 +80,13 @@ export function createTable({ X, staff, speak, zh, clock, band }) {
     update(dt, T_, night) {
       M.update(); K.update(dt, T_, night); show.update(dt); guests.update(dt); if (ring?.visible) ring.material.opacity = .55 + .3 * sin(T_ * 3); for (const [id, f] of friends) if (clock() - f.at > 9000) { friends.delete(id); if (!shared_(f.table) && seat?.table !== f.table) K.pour(f.table, []); }
       const H = staff(); if (carry >= 0 && H) { const a = H.palm(H.P.h2, 'L', A1), b = H.palm(H.P.h2, 'R', B1); K.tray(carry, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + .03, (a[2] + b[2]) / 2], H.P.h2.yaw); } if (!H && come.then && (over -= dt) <= 0) { const f = come.then; come.then = null; f(); }
+      if (H) { const sits = seat && step !== 'in' && step !== 'towel' && step !== 'broth' && step !== 'out' ? seat.table : ''; if (sits !== lined) { lined = sits; const q = sits && tableOf(sits); H.line = q ? { s: sign(q.a), b: q.b } : null; } H.step = show.on === 'noodle' || show.on === 'cake' ? beat : null; cart.update(dt, H.P.h2, carry > 0 ? carry : 0, H.group.visible && H.P.h2.on && !H.P.h2.hidden); } // the crew dances in your aisle, the cart rolls behind her
       if (!step) return; t += dt; if (X.parts?.combat?.on || p.dead > 0 || hypot(p.x - (seat?.x ?? p.x), p.z - (seat?.z ?? p.z)) > 9) return end(); if (!seat) return L.update(dt);
       if (!D.doing && step !== 'cook') M.idle(D); D.step(dt, M.who(D)); L.update(dt); if (D.state === 'done') return end(); if (step === 'out') return;
       if (step === 'in' && D.state === 'sits') { step = 'towel'; t = 0; } if (step === 'towel') { if (!wears && t > .3 && (here || t > 7)) { D.act('wipe'); wears = true; carry = -1; K.tray(-1); speak('h2', 'towel', 3.4); t = 8; } if (wears && t > 11) { t = 0; const l = shared(); if (l) { speak('h2', 'shared', 3); pour(l); } else { step = 'broth'; U.show('broth'); speak('h2', 'broths', 3.4); } } }
       if (step === 'cook' && !show.on && !house && t > 3.6 && !meal.sauce.length) { house = true; meal.sauce = [...HOUSE]; K.bowl(seat, colorOf(HOUSE)); speak('h2', 'sauce', 3.4); A.play('clink'); if (!panel) cook(); } if (step === 'cook' && t > 8 && here && !show.on) { here = false; staff()?.back(); }
       if (show.mine) { for (let i = 0; i < 6; i++) U.ring(i, null); return; } /* the pot waits while you watch */ if (meal && (step === 'cook' || step === 'menu' || step === 'wait')) { for (const i of meal.step(dt)) { K.slot(i, null); U.ring(i, null); } meal.pot.forEach((q, i) => { if (!q || q.s < 0) return U.ring(i, null); const c = DISHES[q.id], m = doneOf(q.id, q.s); K.cook(i, m.at); const s = screen(K.spot(i)); U.ring(i, s[0], s[1], m.mark === 'right' ? 1 - (q.s - c.good) / (c.over - c.good) * .999 : m.mark === 'raw' || m.mark === 'near' ? q.s / c.good : 1, m.mark); }); if (!D.doing && (idle += dt) > 6) { M.idle(D); } }
     },
-    dispose() { dead = true; if (seat) end(); show.dispose(); guests.dispose(); ring?.geometry.dispose(); ring?.material.dispose(); ring?.removeFromParent(); cloth?.removeFromParent(); cloth?.geometry.dispose(); U.dispose(); K.dispose(); M.dispose(); A.dispose(); },
+    dispose() { dead = true; if (seat) end(); show.dispose(); guests.dispose(); ring?.geometry.dispose(); ring?.material.dispose(); ring?.removeFromParent(); cart.dispose(); { const H = staff(); if (H) H.line = H.step = null; } cloth?.removeFromParent(); cloth?.geometry.dispose(); U.dispose(); K.dispose(); M.dispose(); A.dispose(); },
   }, A1 = [0, 0, 0], B1 = [0, 0, 0]; const show = createShow({ X, staff, table: api, band, zh }), guests = createCompany({ X, D }); return api;
 }

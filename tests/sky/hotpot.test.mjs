@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeCourse } from '../../web/sky/places/bellwater.js';
-import { AT, BAR, BRIDGE, CHEF, COUNTER, DANCERS, FLOOR, HOST, JOIN, PLAZA, SEATS, at, back, clear, inside } from '../../web/sky/places/hotpot_plan.js';
+import { AT, BAR, BRIDGE, CHEF, COUNTER, DANCERS, FLOOR, HOST, JOIN, PLAZA, SEATS, TABLES, at, back, clear, inside } from '../../web/sky/places/hotpot_plan.js';
 import { LADLE } from '../../web/sky/echo/hotpot/dance.js';
 import { DANCES, NAMES, danceOf, fresh, poseOf } from '../../web/sky/echo/dances.js';
 import { eighth } from '../../web/sky/echo/dance.js';
@@ -39,6 +39,9 @@ test('the dance: a friend sees it, it is not in the list, hands and feet stay in
 });
 test('the crew stands on the plaza, apart, with room for you and a free way in', () => {
   const all = [...DANCERS, JOIN]; for (const [a, b] of all) assert.ok(Math.abs(a) < PLAZA.a - .5 && b > PLAZA.b0 + .5 && b < -1); for (const p of all) for (const q of all) if (p !== q) assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) > 1.7); for (const [a] of DANCERS) assert.ok(Math.abs(a) > 1.4);
+});
+test('the dance line in the aisle: in front of every table, apart, nothing in the way, and the door stays free', async () => {
+  const { lineAt } = await import('../../web/sky/echo/hotpot/staff.js'); for (const q of TABLES) { const l = [0, 1, 2, 3].map(i => lineAt(Math.sign(q.a), q.b, i)); for (const [a, b] of l) { const [x, z] = at(a, b); assert.deepEqual(hits(x, z, FLOOR).map(s => s.name), [], q.id + ' ' + a + ',' + b); assert.ok(b > 2.5); } for (let i = 1; i < 4; i++) assert.ok(Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]) > 1); }
 });
 test('every word in English and Chinese', () => { for (const w of [NAME, ...Object.values(DO), ...Object.values(PANEL), ...Object.values(MARKS), ...Object.values(LINES).flat(), ...Object.values(food.BROTHS).map(b => b.name), ...Object.values(food.DISHES).map(d => d.name), ...food.SAUCES.map(s => s.name), ...food.FRUIT.map(f => f.name)]) { assert.ok(w[0] && !han.test(w[0]), w[0]); assert.match(w[1], han); } });
 test('the pot: first raw, then right, then too long; each dish has its own moment', () => {
