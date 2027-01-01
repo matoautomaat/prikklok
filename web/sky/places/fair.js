@@ -3,6 +3,7 @@
 // x is east, z is south, the boat comes in the south; the big wheel stands in the north, so you see it from the first step.
 import { createKit, hideFood } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
+import { shore } from './rim.js';
 import { AT, WHEEL, CAROUSEL, SWING, TOWER, POND, GHOST, COASTER, coaster, rail, place } from './fair_rides.js';
 import { harbour } from './harbour.js'; // ship
 
@@ -20,7 +21,7 @@ export function makeCourse({ level = 2 } = {}) {
   C.homes = []; C.finds = []; C.stones = []; C.perches = []; C.spots = []; C.wonders = []; C.trails = []; C.guards = [];
   C.live = ['./echo/games/fair.js', 'createFairGames']; C.organ = [CAROUSEL.x, 4, CAROUSEL.z]; C.texts = TEXTS;
   turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: PI }); // the head in the west: from the top of the coaster you look it in the eye
-  const [px, pz] = AT.pond, ground = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1), hills: [[px, pz, 14.6, -1.5], [-63, 12, 9, 1.3], [66, -8, 8, 1.1], [18, -46, 7, 0.9], [POOL[0], POOL[1], 7.6, -1.1]], h: 8 }); ground.area = 'fair';
+  const [px, pz] = AT.pond, ground = K.land({ x: 0, y: 0, z: 0, blobs: [...lawn(1), ...shore('fair', 3.5, 4.5)], hills: [[px, pz, 14.6, -1.5], [-63, 12, 9, 1.3], [66, -8, 8, 1.1], [18, -46, 7, 0.9], [POOL[0], POOL[1], 7.6, -1.1]], h: 8 }); ground.area = 'fair';
   const top = (x, z) => ground.top(x, z), body = (x, y, z, r, h) => K.cyl(x, y, z, r, { look: 'none', h }), block = (x, y, z, hx, hz, h, o = {}) => K.box(x, y, z, hx, hz, { look: 'none', h, ...o });
   const tree = (name, x, z, s = 1.4) => { const y = top(x, z); decor(name, x, y, z, x * 7 + z, s); body(x, y + 2.2 * s, z, 0.26 * s, 2.2 * s + 0.3); };
   const grow = (name, l) => { for (const [x, z, s = 1] of l) decor(name, x, top(x, z), z, x * 5 + z * 3, s); };

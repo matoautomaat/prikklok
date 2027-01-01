@@ -218,7 +218,7 @@ const HIGH = .03; // HARDER: outside Lantern Deep the strong ones last longer ag
 const EXTRA = 1.2, LONGER = .28 /* PLAIN: was .33; fewer red ones to answer make a fight longer by themselves */, GREAT = 2;
 // Damage. LIGHTLY: a quick blow. ECHO: the second one of a pair.
 const LIGHTLY = .75, ECHO = .7;
-const OWN = { mooguard: { life: [1, 1.75, 1.4], power: [1, 1.25, .78] } }; // MOOGUARD: for one, two and three together: stronger than neighbours by chance. Three of them last less and strike softer each: at 1.75 and 1.25 the three before the gate, one to three levels above a player of level 38, could hardly be beaten; and .78 counts for its normal blows too (measured with tools/horned-gate.mjs: 83 % at 38)
+const OWN = { mooguard: { life: [1, 1.75, 1.8 /* 1.4 until 29-12, when your blows did less to who stands above you (rt_gap.js) */], power: [1, 1.25, .78] } }; // MOOGUARD: for one, two and three together: stronger than neighbours by chance. Three of them last less and strike softer each: at 1.75 and 1.25 the three before the gate, one to three levels above a player of level 38, could hardly be beaten; and .78 counts for its normal blows too (measured with tools/horned-gate.mjs: 83 % at 38)
 const mightIn = e => OWN[e.species]?.power[e.pack - 1] || 1; // its heavy blows and its normal ones alike
 const FAMILY = { ember: 'fire', tide: 'water', storm: 'lightning', dusk: 'shadow' };
 const OF_ITS_OWN = { sleet: 'ice' }; // light blows of another stuff than its family

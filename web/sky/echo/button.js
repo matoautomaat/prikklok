@@ -10,7 +10,7 @@ export const ORDER = [
   ['sit', /^resto\..*:sit$/], // a free chair
   ['pair', /^resto\.cow\.pair$/], // the two rocks of the ember road: your animal at the second one. Who walks with you comes and stands nearer, and without it the last gate stays shut
   ['song', /^snow\.(song|hear)$/], // the singing stones: before Carry of who walks with you
-  ['place', /^(chest|stone|trials|temple|discover|wonder|finds|craft|travel)\.|^mirror$|^village\.(sit|tag|up)|^resto\.(?!hello$|hall\.)/], // what you walked up to in the land: she who walks with you always stands within reach, so Carry would lie over all of it (the owner wants her always beside you)
+  ['place', /^(camp|chest|stone|trials|temple|discover|wonder|finds|craft|travel)\.|^mirror$|^village\.(sit|tag|up)|^resto\.(?!hello$|hall\.)/], // what you walked up to in the land: she who walks with you always stands within reach, so Carry would lie over all of it (the owner wants her always beside you)
 ];
 export const REST = ORDER.length; // everything else: Carry, Talk, Pet, Wave, a chest ... the nearest
 export const rank = (key, kind = '') => { const k = kind === 'sit' ? key + ':sit' : key, i = ORDER.findIndex(q => q[1].test(k)); return i < 0 ? REST : i; };
