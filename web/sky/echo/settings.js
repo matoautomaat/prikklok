@@ -31,12 +31,14 @@ export function createSettings(ctx) {
   const part = () => rows(P(), say), slide = (k, a, b, v) => `<label class="sky-line"><span>${esc(t(k === 'sfx' ? 'sound' : k))}</span><input type="range" data-set="${k}" min="${a}" max="${b}" step="0.05" value="${v}" style="--v:${(v - a) / (b - a) * 100}%"></label>`, flip = (k, v) => `<label class="sky-line"><span>${esc(t(k))}</span><input type="checkbox" role="switch" data-set="${k}" ${v ? 'checked' : ''}><i class="sky-switch"></i></label>`;
   const mates = () => { const F = save.settings.together && hooks.friends?.(), n = F?.names || []; return !F ? t('together.what') : n.length ? t('together.with', { n: n.join(ctx.zh ? '、' : ', ') }) : t(F.state === 'on' ? 'together.alone' : F.state === 'none' ? 'together.none' : 'together.wait'); }; // who is here now, or what the switch does
   const fold = (k, title, inner) => `<button type="button" class="st-fold" data-fold="${k}" aria-expanded="${open === k}"><span>${esc(say(title))}</span>${icon('back')}</button>${open === k ? `<div class="st-in">${inner()}</div>` : ''}`; let sheet = null;
+  // GUESTS: inviting people from outside, for the owner only (the service decides that again at every question)
+  let guests = null, asked = false; const invite = v => { if (guests) { if (guests.node.parentNode !== v) { v.append(guests.node); guests.load(); } } else if (!asked) { asked = true; import('./invite.js').then(m => { guests = m.createInvite({ zh: ctx.zh, host: hooks.host, audio }); }, () => { asked = false; }); } };
   return {
     html() {
       const s = save.settings, q = part();
       return `<div class="st sky-roll"><h1>${esc(say('tab.set'))}</h1>${ctx.hero()?.tester ? `<label class="sky-line"><span>${esc(say('set.open'))}</span><input type="checkbox" role="switch" data-open-all ${ctx.hero().open ? 'checked' : ''}><i class="sky-switch"></i></label>` : ''}${slide('sfx', 0, 1, s.sfx)}${slide('music', 0, 1, s.music)}<div class="sky-line"><span>${esc(t('picture'))}</span><div class="sky-two sky-seg" role="radiogroup">${['auto', 'low', 'medium', 'high'].map(k => `<button type="button" role="radio" data-quality="${k}" aria-checked="${s.quality === k}">${esc(t('picture.' + k))}</button>`).join('')}</div></div>${slide('sens', 0.4, 2, s.sens)}${flip('shake', s.shake)}${flip('haptics', s.haptics)}${flip('minimap', s.minimap !== false)}${flip('helmet', s.helmet !== false)}${flip('saver', s.saver)}
         ${hooks.together ? `${flip('together', s.together)}<p class="sky-line sky-mates" data-mates>${esc(mates())}</p>` : ''}
-        ${fold('fight', 'set.fight', q.fight)}${fold('how', 'set.how', () => q.how(ctx.touch()))}${fold('pad', 'set.pad', q.pad)}
+        ${ctx.hero()?.tester && hooks.host ? fold('invite', 'set.invite', () => '<div data-invite></div>') : ''}${fold('fight', 'set.fight', q.fight)}${fold('how', 'set.how', () => q.how(ctx.touch()))}${fold('pad', 'set.pad', q.pad)}
         <p class="sky-line sky-runs"><span>${esc(t('runs'))}</span><b>${esc(hooks.runs?.() || '')}</b></p><button type="button" class="sky-link sky-leave" data-leave>${esc(t('leave'))}</button></div>`;
     },
     after(s) { sheet = s; }, view: () => '', open(f) { if (f === 'fight') open = 'fight'; ctx.figure({ stats: statsOf(ctx.hero()), focus: null, hold: false }); }, leave() {}, changed() {},
@@ -52,7 +54,7 @@ export function createSettings(ctx) {
       if (i.type === 'range') { i.style.setProperty('--v', `${(i.value - i.min) / (i.max - i.min) * 100}%`); hooks.set({ [k]: +i.value }); return false; }
       hooks.set({ [k]: i.checked }); if (k === 'shake') { const p = P(); p.shake = i.checked; savePrefs(p); } return false;
     },
-    frame() { const e = sheet?.querySelector('[data-mates]'), m = e && mates(); if (e && e.textContent !== m) e.textContent = m; },
+    frame() { const e = sheet?.querySelector('[data-mates]'), m = e && mates(); if (e && e.textContent !== m) e.textContent = m; const v = sheet?.querySelector('[data-invite]'); if (v) invite(v); },
   };
 }
 

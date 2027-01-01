@@ -1,13 +1,13 @@
 // WOLKENTUIN, small talk: everybody you meet has something to say. Now and then, with long pauses, one cloud appears over somebody close to you: a question about your day, the shift, what you ate.
 // You may answer with one of two small buttons, or simply walk on. Who has no words of their own also gets a Talk button (main.js). One cloud at a time, never in a fight, a film, or while somebody else speaks.
-//   const M = createSmall(X + { quiet, others, land })     M.update(dt)     M.near for the button     M.did('fished')     nothing is stored, nothing is sent
+//   const M = createSmall(X + { quiet, others, land, guest })     M.update(dt)     M.near for the button     M.did('fished')     nothing is stored, nothing is sent
 import { createTalk } from '../tales/talk.js';
 import { everybody, speaker } from './who.js';
 import { createWords } from './what.js';
 export const FIRST = 25, PAUSE = [70, 130], NEAR = 5.5, HAND = 2.5, STAY = 14; // seconds to the first cloud, seconds between two, metres for a cloud, metres for the button, seconds an unanswered question stays
 const { hypot, abs } = Math;
-export function createSmall({ ui, t, w, me, p, C, parts, sky, land = '', quiet = () => false, rand = Math.random }) {
-  const K = createTalk({ ui, t, w, me }), W = createWords({ rand }); let wait = FIRST, tick = 0, near = null, on = null, open = 0, closed = false, turn = 0, was = 0;
+export function createSmall({ ui, t, w, me, p, C, parts, sky, land = '', quiet = () => false, guest = false, rand = Math.random }) {
+  const K = createTalk({ ui, t, w, me }), W = createWords({ rand, guest }); let wait = FIRST, tick = 0, near = null, on = null, open = 0, closed = false, turn = 0, was = 0;
   const words = q => W.now({ hour: sky?.()?.hour, weather: sky?.()?.weather, land, area: C?.areaAt?.(me.x, me.z)?.key || '' }, q.kid ? 'kid' : q.tags);
   const pause = () => { wait = PAUSE[0] + (PAUSE[1] - PAUSE[0]) * rand(); };
   const others = () => !!(parts.guest?.talk?.on || parts.guest?.talk?.asks || parts.snow?.asks || parts.rose?.asks || parts.camp?.says || parts.tales?.talks || parts.resto?.sands?.crowd?.says || parts.resto?.keep?.hall?.scene);

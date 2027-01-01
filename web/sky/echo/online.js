@@ -64,16 +64,16 @@ export function createOnline({ root, ui, save, t, call = null, line = null, seen
   function paint() { // only when something in it is new: a list that is made again under a thumb eats the tap
     const R = rows(), n = R.length, past = on() && S ? away(S.list, R.map(r => r.name), !!zh) : [], key = JSON.stringify([past, on(), mates()?.state, R.map(r => [r.id, r.name, r.here, r.who, !!r.F])]); if (key === last) return; last = key; const word = w('count', n); num.textContent = on() && n ? n : ''; btn.setAttribute('aria-label', word); btn.title = word;
     const E = [], head = mk('p'); head.append(mk('b', '', w('title') + (n ? ' · ' + n : ''))); E.push(head);
-    if (!on()) { const b = mk('button', 'on-go', w('on')); b.onclick = () => { turn(); pop.show(false); }; E.push(mk('p', '', w('off')), b); } else if (!n) E.push(mk('p', '', w(mates()?.state === 'on' ? 'none' : 'wait')));
+    if (!on()) { const b = mk('button', 'on-go', w('on')); b.onclick = () => { turn(); pop.show(false); }; E.push(mk('p', '', t.has?.('online.off') ? t('online.off') : w('off')) /* a guest has a play name (web/play/words.js) */, b); } else if (!n) E.push(mk('p', '', w(mates()?.state === 'on' ? 'none' : 'wait')));
     for (const r of R) { const e = mk('div', 'on-row'), f = mk('i'), s = mk('span'), land = LAND[r.here]; f.style.backgroundPositionX = Math.max(0, FACES.indexOf(r.who)) * 25 + '%'; s.append(mk('b', '', r.name), mk('small', '', (land ? land[zh] : r.here) + ' · ' + w(r.here === here ? 'here' : 'now'))); e.append(f, s); if (land && (r.here !== here || r.F)) { const b = mk('button', 'on-go', w('go')); b.onclick = () => go(r); e.append(b); } E.push(e); }
     if (past.length) { const h = mk('p'); h.append(mk('b', '', w('past'))); E.push(h); for (const q of past) { const e = mk('div', 'on-row on-past'); e.append(mk('b', '', q.name), mk('small', '', q.text)); E.push(e); } } // LAST SEEN
     pop.e.replaceChildren(...E);
   }
   function see() { // the channel is only open while you play together and look at the picture
-    const v = !dead && on() && !!talk && !doc.hidden; if (v && !L) L = createList({ ask: () => call('together'), line: talk, me: () => ({ look: save.look, doing: doing() }), here, on: paint }); else if (!v && L) { L.close(); L = null; }
+    const v = !dead && on() && !!talk && !doc.hidden; if (v && !L) L = createList({ ask: () => call('together'), line: talk, me: () => ({ look: save.look, doing: doing() }), here }); else if (!v && L) { L.close(); L = null; }
     paint();
-  }
+  } // what comes in is not painted at once: the clock below looks twice a second, however much is said
   btn.addEventListener('click', () => { audio.play?.('tap', { vol: 0.5 }); last = ''; S?.look(); paint(); pop.show(!pop.open); }); doc.addEventListener('visibilitychange', see); win.addEventListener('pagehide', bye); win.addEventListener('pageshow', see); function bye() { L?.close(); L = null; }
   const stop = ui.each(dt => { if ((wait -= dt) > 0) return; wait = 0.5; if (!doc.hidden) S?.tell(on()); if (!!L !== (on() && !!talk && !doc.hidden)) see(); else paint(); const h = root.classList.contains('rt-live') || root.classList.contains('is-quiet') || root.dataset.view !== 'play'; if (h !== shown) { shown = h; if (h) pop.show(false); } }); see();
-  return { btn, pop, rows, get list() { return L; }, dispose() { if (dead) return; dead = true; S?.dispose(); stop(); bye(); doc.removeEventListener('visibilitychange', see); win.removeEventListener('pagehide', bye); win.removeEventListener('pageshow', see); pop.dispose(); layer.remove(); } };
+  return { btn, pop, rows, get list() { return L; }, again() { bye(); see(); } /* GUESTS: another room */, dispose() { if (dead) return; dead = true; S?.dispose(); stop(); bye(); doc.removeEventListener('visibilitychange', see); win.removeEventListener('pagehide', bye); win.removeEventListener('pageshow', see); pop.dispose(); layer.remove(); } };
 }

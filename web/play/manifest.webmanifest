@@ -1,0 +1,14 @@
+{
+  "name": "Echo Isles",
+  "short_name": "Echo Isles",
+  "start_url": "/play/",
+  "scope": "/play/",
+  "display": "standalone",
+  "background_color": "#dfe9ea",
+  "theme_color": "#dfe9ea",
+  "icons": [
+    { "src": "/play/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/play/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/play/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

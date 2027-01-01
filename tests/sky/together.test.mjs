@@ -2,7 +2,7 @@
 // whether the real channel answers the way this one does can only be seen on the real one.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLine, createTogether, createTrack, pack, unpack, pace, cleanName, cleanLook, topicOf, STEP, LOST, MOST, BUDGET, KEEP } from '../../web/sky/echo/together.js';
+import { createLine, createTogether, createTrack, pack, unpack, pace, cleanName, cleanLook, topicOf, STEP, LOST, MOST, BUDGET, KEEP, ANSWER } from '../../web/sky/echo/together.js';
 import { togetherToday } from '../../supabase/functions/echo/server.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 
@@ -33,7 +33,7 @@ test('two in the same land see each other come, walk, wave and go', async () => 
   assert.ok(worst < 0.25, `at most ${worst.toFixed(2)} m beside the road`); assert.ok(jump < 0.6, `no jumps: ${jump.toFixed(2)} m in one picture of 0.05 s, he runs 0.25`);
   a.T.wave(); a.T.wave(); await play(T, [a, b], 0.5); assert.equal(b.said('wave').length, 1, 'two waves at once are one'); assert.equal(a.said('wave').length, 0);
   b.T.run('run_meadow', 0); b.T.run('run_meadow', 41.237); await play(T, [a, b], 0.5); assert.deepEqual(a.said('run').map(r => r.slice(2)), [['run_meadow', 0], ['run_meadow', 41.24]]);
-  b.T.close(); b.on = false; await play(T, [a], 0.5); assert.equal(a.T.people.size, 0); assert.equal(a.said('go').length, 1);
+  b.T.close(); b.on = false; await play(T, [a], 1); /* a moment: a goodbye can be written by somebody else */ assert.equal(a.T.people.size, 0); assert.equal(a.said('go').length, 1);
 });
 
 test('nobody else there: three small words and then silence', async () => {
@@ -234,4 +234,60 @@ test('two players who both lose contact can rediscover each other after a stall'
   H.log.length = 0;
   await play(T, [a], 20);
   assert.equal(H.log.length, 0, 'discovery stops if no one responds');
+});
+
+test('a guest asks for the room every few minutes: the same room keeps the line, another one is moved to, and who is taken out is gone at once', async () => {
+  const T = clock(), H = hall(T), N = { room: ROOM, no: false }; let asks = 0; const ask = name => async () => { asks++; if (N.no === name) throw Object.assign(Error('auth'), { code: 'auth' }); return { room: N.room, name, now: T.now(), until: T.now() + 3e5 }; };
+  const a = phone(T, H, 'Mila', { ask: ask('Mila') }), b = phone(T, H, 'Juno', { ask: ask('Juno') }); await play(T, [a, b], 3); const line = a.line; assert.equal(a.T.people.size, 1);
+  await play(T, [a, b], 700); assert.ok(asks >= 6, String(asks)); assert.equal(a.line, line); assert.equal(a.said('go').length + b.said('go').length, 0, 'nobody blinks'); assert.equal(a.T.state, 'on');
+  N.room = ROOM.replace('0', 'f'); N.no = 'Juno'; await play(T, [a, b], 340); assert.notEqual(a.line, line); assert.equal(a.T.people.size + b.T.people.size, 0); assert.equal(a.T.state, 'on'); assert.equal(b.T.state, 'none'); assert.equal([...H.all].length, 1, 'only who may stay has a line');
+});
+
+// ------------------------------------------------------------ somebody who shouts or writes under another name (GUESTS: people from outside are in a room too)
+const hi = (i, o = {}) => ({ i, n: 'X' + i, l: {}, s: pack({ x: 0, y: 1, z: 0, yaw: 0 }, 1), ...o }), nameN = n => 'z' + String(n).padStart(9, '0');
+test('two thousand messages in one moment stay small: few figures, few answers; and the friend who was there is still there', async () => {
+  const T = clock(), H = hall(T), a = phone(T, H, 'An'), b = phone(T, H, 'Bo'); await play(T, [a, b], 3); H.log.length = 0; const me = [...H.all].find(q => q.me === undefined && q.topic && q !== b.line.me);
+  for (let n = 0; n < 1000; n++) { a.line.me.msg('hi', hi(nameN(n), { a: 1 })); a.line.me.msg('b', { i: nameN(n) }); } assert.ok(a.said('come').length <= 1 + MOST, `${a.said('come').length} figures`); assert.ok(a.T.people.size <= MOST);
+  await play(T, [a, b], 10, s => { b.at.x = s; for (let n = 0; n < 10; n++) a.line.me.msg('hi', hi(nameN(5000 + Math.round(s * 1000) + n), { a: 1 })); }); assert.ok(a.said('come').length <= 1 + MOST + 2 * 10 + 2, `${a.said('come').length} figures in ten seconds`); assert.ok([...a.T.people.values()].some(P => P.name === 'Bo'), 'who goes on talking stays');
+  assert.ok(H.log.filter(m => m.k === 'hi' && m.o.a === 0).length <= 2 * (10000 / ANSWER + 3), 'three greetings back at once, then one every five seconds'); a.T.close(); b.T.close(); await T.go(200); assert.equal(T.waiting, 0, 'nothing is left waiting');
+});
+test('a goodbye that somebody else writes does nothing to who goes on; a real one works at once, and a page that is loaded again is there again', async () => {
+  const T = clock(), H = hall(T), a = phone(T, H, 'An'), b = phone(T, H, 'Bo'), run = s => { b.at.x = s * 3; b.at.vx = 3; }; await play(T, [a, b], 3, run); const P = [...a.T.people.values()][0];
+  for (let n = 0; n < 5; n++) { a.line.me.msg('b', { i: b.T.id }); await play(T, [a, b], 1, run); } assert.equal(a.said('go').length, 0); assert.equal([...a.T.people.values()][0], P);
+  const id = b.T.id; b.T.close(); b.on = false; await play(T, [a], 1); assert.equal(a.said('go').length, 1); assert.equal(a.T.people.size, 0);
+  const c = phone(T, H, 'Bo'); await play(T, [a, c], 2, () => {}); assert.equal(a.T.people.size, 1); a.line.me.msg('b', { i: c.T.id }); a.line.me.msg('hi', hi(c.T.id)); assert.equal(a.said('come').length, 3, 'a new clock is a new figure'); assert.ok(id);
+});
+test('who stands still says little: a goodbye somebody else writes does nothing to him either, and a real one works after six seconds', async () => {
+  const T = clock(), H = hall(T), a = phone(T, H, 'An'), b = phone(T, H, 'Bo'); await play(T, [a, b], 4); for (let n = 0; n < 6; n++) { a.line.me.msg('b', { i: b.T.id }); await play(T, [a, b], 3.5); } assert.equal(a.said('go').length, 0); await play(T, [a, b], 6); b.T.close(); b.on = false; await play(T, [a], 4); assert.equal(a.T.people.size, 1); await play(T, [a], 3); assert.equal(a.T.people.size, 0);
+});
+test('who comes a second after another sees everybody within a second', async () => {
+  const T = clock(), H = hall(T), L = ['An', 'Bo', 'Cas'].map(n => phone(T, H, n)); await play(T, L, 20); for (const n of ['Dee', 'Eef', 'Fay']) { const p = phone(T, H, n); L.push(p); await play(T, L, 1); assert.equal(p.T.people.size, L.length - 1, n); }
+});
+test('fourteen and more in one land: nobody vanishes and comes back', async () => {
+  const T = clock(), H = hall(T), L = Array.from({ length: 15 }, (_, n) => phone(T, H, 'P' + 'abcdefghijklmno'[n])); await play(T, L, 20, s => L.forEach((p, n) => { if (n % 2) p.at.x = s; })); const n = L.map(p => p.said('go').length); await play(T, L, 60, s => L.forEach((p, i) => { if (i % 2) p.at.x = 20 + s; })); assert.deepEqual(L.map(p => p.said('go').length), n); for (const p of L) assert.equal(p.T.people.size, MOST);
+});
+test('the list of who is online: two thousand messages stay small, a goodbye somebody else writes does nothing to who goes on, and a full list takes in who comes', async () => {
+  const { createList, MOST_LIST, EVERY } = await import('../../web/sky/echo/mates_list.js'), T = clock(), H = hall(T); let l = null, n = 0, painted = 0; const o = createList({ ask: async () => ({ room: ROOM, name: 'An', now: 0, until: day }), line: q => (l = H.line(q)), here: 'isles', T, on: () => painted++ }), p = (i, q = {}) => l.me.msg('p', { i, n: 'Y' + i.replace(/\d/g, d => 'abcdefghij'[d]), h: 'isles', w: 'bo', d: '', a: 1, ...q }); await T.go(500); H.log.length = 0;
+  p('realfriend', { n: 'Bo' }); await T.go(1000); for (let i = 0; i < 1000; i++) { p(nameN(i)); l.me.msg('b', { i: nameN(i) }); } assert.equal(o.list.length, MOST_LIST); assert.ok(painted <= 2 * MOST_LIST, `${painted}`); assert.ok(o.list.some(q => q.name === 'Bo')); await T.go(4000); assert.ok(H.log.length <= 2);
+  await T.go(3000); assert.deepEqual(o.list.map(q => q.name), ['Bo'], 'the others said goodbye'); l.me.msg('b', { i: 'realfriend' }); await T.go(2000); p('realfriend', { n: 'Bo' }); await T.go(8000); assert.equal(o.list.length, 1, 'he goes on');
+  l.me.msg('b', { i: 'realfriend' }); p('realfriend2', { n: 'Bo' }); assert.deepEqual(o.list.map(q => q.id), ['realfriend2'], 'loaded again: one line'); for (let i = 0; i < MOST_LIST + 1; i++) { p(nameN(i)); await T.go(600); } assert.equal(o.list.length, MOST_LIST); assert.ok(!o.list.some(q => q.name === 'Bo') && o.list.some(q => q.id === nameN(MOST_LIST))); o.close(); await T.go(100); assert.equal(T.waiting, 0); assert.ok(EVERY > 0);
+});
+test('a full land: who comes takes the place of who was silent longest', async () => {
+  const T = clock(), H = hall(T), a = phone(T, H, 'An'); await play(T, [a], 1); for (let n = 0; n < MOST; n++) { a.line.me.msg('hi', hi(nameN(n))); await T.go(100); } a.line.me.msg('s', { i: nameN(0), s: [pack({ x: 1, y: 1, z: 0, yaw: 0 }, 900)] }); await T.go(1000); a.line.me.msg('hi', hi(nameN(98))); assert.ok(!a.T.people.has(nameN(98)), 'not for somebody who was heard just now'); await T.go(4500);
+  a.line.me.msg('hi', hi(nameN(99))); assert.equal(a.T.people.size, MOST); assert.ok(a.T.people.has(nameN(99)) && a.T.people.has(nameN(0)) && !a.T.people.has(nameN(1)));
+});
+test('a whole land at once is there at once, and a line that stood still is heard', async () => {
+  const T = clock(), H = hall(T), L = Array.from({ length: 9 }, (_, n) => phone(T, H, 'P' + 'abcdefghi'[n])); await play(T, L, 8); for (const p of L) assert.equal(p.T.people.size, 8, p.name);
+  const a = L[0], from = H.log.length; H.down = true; await play(T, L, 6, s => L.forEach(p => { p.at.x = s * 4; })); H.down = false; for (const m of H.log.slice(from)) if (m.o.i !== a.T.id) a.line.me.msg(m.k, m.o); await play(T, L, 1); assert.equal(a.T.people.size, 8);
+});
+test('what somebody says he beat before is left out while you do not trust the room', async () => {
+  for (const trust of [true, false]) { const T = clock(), H = hall(T); let l = null; const o = createTogether({ trust: () => trust, ask: async () => ({ room: ROOM, name: 'An', now: 0, until: day }), line: q => (l = H.line(q)), me: () => ({ look: {} }), here: 'isles', T }); await T.go(100); l.me.msg('hi', hi(nameN(1), { b: ['meadow1.0.5'], bt: ['open-abc-def'] })); const P = o.people.get(nameN(1)); assert.deepEqual([P.beaten?.length ?? 0, Object.keys(P.beatenBy ?? {}).length], trust ? [1, 1] : [0, 0]); o.close(); }
+});
+test('the time of the room is over and nobody says the next one: out of it, and on asking; also when the question hangs. Here and in the list of who is online', async () => {
+  const { createList } = await import('../../web/sky/echo/mates_list.js');
+  for (const how of ['fails', 'hangs']) for (const list of [false, true]) {
+    const T = clock(), H = hall(T); let n = 0, ok = true; const ask = async () => { n++; if (ok) return { room: n < 3 ? ROOM : ROOM.replace(/.$/, '0'), name: 'An', who: 'abcdef123456', now: 0, until: 3e5 }; if (how === 'hangs') return new Promise(() => {}); throw Object.assign(Error('refused'), { code: 'refused' }); };
+    const o = list ? createList({ ask, line: q => H.line(q), here: 'isles', T }) : createTogether({ ask, line: q => H.line(q), me: () => ({ look: {} }), here: 'isles', T }); await T.go(1000); assert.equal(H.all.size, 1); ok = false; await T.go(3e5 - 2000); assert.equal(H.all.size, 1, 'not before its time');
+    await T.go(50000); assert.equal(H.all.size, 0, `${how} ${list}: left`); const m = n; await T.go(36e5); assert.ok(n > m + 5, `asks on: ${n - m}`); ok = true; await T.go(4e5); assert.equal(H.all.size, 1, 'and back'); o.close(); assert.equal(H.all.size, 0);
+  }
 });
