@@ -36,9 +36,9 @@ export const TIERS = {
 // The depth of a picture is of no use once it stands there; a phone told so does not have to carry it to its memory. Only for the canvas itself, never the colour.
 export const DROP_DEPTH = true;
 
-// The look of "Save battery" on a phone (createLook: cool): the middle tier, lighter. The owner chooses: shadows back is one line, shadow: 1024 instead of 0;
-// then every dot looks 2 times in the shadow map instead of 5. Grass, distance, people and colours are those of the middle tier.
-export const COOL = { shadow: 0, looks: 2, outline: false };
+// The look of "Save battery" on a phone (createLook: cool): the middle tier, lighter. The owner chooses: shadows stay (1024); without them is one line, shadow: 0;
+// every dot looks 2 times in the shadow map instead of 5. Grass, distance, people and colours are those of the middle tier.
+export const COOL = { shadow: 1024, looks: 2, outline: false };
 const FULL = THREE.ShaderChunk.shadowmap_pars_fragment, LOOK = i => `texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( ${i}, 2, phi ) * radius, shadowCoord.z ) )`, TWICE = FULL.replace(/shadow = \(\s*texture\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5[^;]*\* 0\.2;/, `shadow = ( ${LOOK(0)} + ${LOOK(1)} ) * 0.5;`);
 
 // ------------------------------------------------------------------ models

@@ -1,4 +1,4 @@
-// The look of "Save battery" on a phone (look.js: COOL): no shadow map and no ink lines in the middle tier, nothing else changes, and it is chosen once for every land.
+// The look of "Save battery" on a phone (look.js: COOL): lighter shadows and no ink lines in the middle tier, nothing else changes, and it is chosen once for every land.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,13 +9,13 @@ const { createLook, TIERS, COOL } = await import('../../web/sky/look.js'), { cre
 const make = o => { const size = [], scene = new T.Scene(), renderer = { shadowMap: {}, debug: {}, info: { render: {}, programs: [] }, capabilities: {}, setPixelRatio() {}, setSize() {}, setDrawingBufferSize(w, h, d) { size.push(d); }, getDrawingBufferSize: v => v.set(844, 390), getPixelRatio: () => 1, render() {}, setRenderTarget() {}, getContext: () => ({}), domElement: {} }, look = createLook(renderer, scene, new T.PerspectiveCamera(50, 2, .1, 900), o), mesh = new T.Mesh(new T.BoxGeometry(), new T.MeshLambertMaterial()); scene.add(mesh); return { look, size, line: look.outline(mesh) }; };
 const chunk = () => T.ShaderChunk.shadowmap_pars_fragment.match(/shadow = \(\s*texture[^;]*;/)[0].split('vogelDiskSample').length - 1;
 
-test('the saver on a phone: the middle tier without shadow map and lines, sharpness and name as they were', () => {
+test('the saver on a phone: the middle tier with its own shadow setting and without lines, sharpness and name as they were', () => {
   const plain = make({ tier: 'medium' }); assert.equal(plain.look.sun.castShadow, true); assert.equal(plain.line.visible, true); assert.equal(chunk(), 5); plain.look.resize(400, 800, 3);
   const c = make({ tier: 'medium', cool: true }); assert.equal(c.look.tier, 'medium'); assert.equal(c.look.sun.castShadow, COOL.shadow > 0); assert.equal(c.line.visible, COOL.outline); c.look.resize(400, 800, 3); assert.equal(c.size.at(-1), plain.size.at(-1));
   plain.look.dispose(); c.look.dispose();
 });
 
-test('shadows back is one line: then a look at the map twice instead of five times, and a land without the saver has all five again', () => {
+test('shadows are one line: with them a look at the map twice instead of five times, and a land without the saver has all five again', () => {
   const was = COOL.shadow; COOL.shadow = 1024; const c = make({ tier: 'medium', cool: true }); assert.equal(c.look.sun.castShadow, true); assert.equal(c.look.sun.shadow.mapSize.x, 1024); assert.equal(c.line.visible, false); assert.equal(chunk(), 2); c.look.dispose(); COOL.shadow = was;
   const l = make({ tier: 'medium', lean: 1 }); assert.equal(chunk(), 5); assert.equal(l.look.sun.shadow.mapSize.x, 768); l.look.dispose();
 });
