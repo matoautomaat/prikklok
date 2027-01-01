@@ -3,6 +3,7 @@
 //   { k: 'ask', id, to, g, v }   will you play        { k: 'in' | 'no', id }        { k: 'go', id, g, v, seed, ids, at }   it begins at this common time
 //   { k: 'q', id, d }  the kitchen game that was here until 26-12-2026: an old open page may still send it. It is let through and nobody answers it
 //   { k: 't' | 'b' | 'm' | 'w', id, … }  table tennis: I am here, my stroke, I missed, there I walk (ball/duo.js)
+//   { k: 'u', id, g, s, c, i, n, o, b }  a stone table in the park (echo/tables): I sit at table s on stool c as player i, move n; o 0 playing 1 open 2 against the computer 3 gone; b what it looks like
 //   { k: 'l', id, n, l }  the moves from number n     { k: 'p', id, s, u, h }  where I drive     { k: 'd', id, s }  my result     { k: 'x', id }  I leave
 import { volleyWord } from './volley_word.js'; // { k: 'v', id, w }: the match over the net at Coral Beach
 export const KEYS = ['memory', 'four', 'cards', 'race', 'bell', 'wake', 'party', 'steamer', 'pond', 'fizz', 'sleep', 'wok', 'cloud', 'photo', 'count', 'pearl', 'ride', 'night', 'tiles', 'duck', 'train', 'cups', 'climb']; // climb: the race to the sky castle (echo/race_mates.js); { k: 'p', id, s, u: 0, h } says there how far up somebody is, h 1: he falls
@@ -26,6 +27,7 @@ export function gameWord(m) {
   if (k === 'n') return KEYS.includes(m.g) && int(m.r, 1, 999) && int(m.q, 0, 1) && int(m.seed, 0, 4294967295) && num(m.at, 0, 1e14) && four(m.c, 999) ? { k, id, r: m.r, g: m.g, q: m.q, seed: m.seed, at: m.at, c: m.c.slice() } : null;
   if (k === 'y') return id === 'snstones' && int(m.n, 0, 1) && int(m.r, 0, 2) && int(m.g, 0, 9) && int(m.s, -1, 4) ? { k, id, n: m.n, r: m.r, g: m.g, s: m.s } : null; // the singing stones (snow/wood.js): line r, note g, stone s; s -1: listen
   if (k === 'v') { const w = volleyWord(m.w); return w && { k, id, w }; }
+  if (k === 'u') return ['chess', 'four', 'cards', 'who'].includes(m.g) && int(m.s, 0, 2) && int(m.c, 0, 4) && int(m.i, -1, 4) && int(m.n, 0, 1200) && int(m.o, 0, 3) && typeof m.b === 'string' && /^[\x20-\x7e]{0,200}$/.test(m.b) ? { k, id, g: m.g, s: m.s, c: m.c, i: m.i, n: m.n, o: m.o, b: m.b } : null;
   if (k === 'd') return num(m.s, 0, 9999) ? { k, id, s: m.s } : null;
   return null;
 }
