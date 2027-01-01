@@ -45,7 +45,7 @@ export function localEngine(C) {
 }
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 function position(p) {
-  if (![p?.x, p?.y, p?.z, p?.yaw].every(n => Number.isFinite(n) && Math.abs(n) <= 500)) bad();
+  if (![p?.x, p?.y, p?.z, p?.yaw].every(n => Number.isFinite(n) && Math.abs(n) <= 640)) bad(); // as far as profile_open.js
   return { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
 }
 

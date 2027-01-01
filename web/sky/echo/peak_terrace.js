@@ -1,11 +1,10 @@
-// WOLKENTUIN, the dark mountain: the Moulting Terrace, a round floor of old stone that hangs over the edge behind the mountain, and who sheds her shells there:
+// WOLKENTUIN, the dark mountain: the Moulting Terrace, a round floor of old stone that hangs over the west edge of the mountain, and who sheds her shells there:
 // Empress Ithrassa. Fetched by echo/peak.js when you walk round the mountain. Where the floor and the shells stand: TERRACE in places/peak.js.
 //   const T = createTerrace(X, { tell, told, play })    T.lair: what combat/lair.js asks for (bellwater/wilds.js)    T.update(dt, room)    T.fighting    T.dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { TERRACE } from '../places/peak.js';
 import { createWild } from './bellwater/wilds.js';
 import { createLinks, ring } from './beasts/empress_links.js';
-const NECK = [15, 6]; // metres out, metres down
 const { sin, cos, PI, hypot, max } = Math, TAU = PI * 2, some = n => (n = sin(n * 127.1) * 43758.5453, n - Math.floor(n));
 
 // One mesh of coloured triangles: the floor in rings of slabs, no two of the same grey, its broken edge and the rock under it that carries it.
@@ -26,12 +25,9 @@ function lower(scene) {
   const own = [], v = new THREE.Vector3(), back = new THREE.Matrix4(); let turtle = null; scene.traverse(o => { if (o.name === 'turtle') turtle ||= o; }); if (!turtle) return own; turtle.updateMatrixWorld(true);
   for (const name of ['lt_shell', 'lt_growth']) for (const m of turtle.getObjectByName(name)?.children || []) {
     const was = m.geometry, g = was.clone(), P = g.attributes.position; back.copy(m.matrixWorld).invert(); let n = 0;
-    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const d = hypot(v.x - TERRACE.x, v.z - TERRACE.z), k = 1 - Math.min(1, max(0, d - TERRACE.r - 1.5) / 6); if (!k || v.z > -68 || v.y < -1.2) continue; v.y += (-1.2 - v.y) * k * k * (3 - 2 * k); v.applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z); n++; }
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const d = hypot(v.x - TERRACE.x, v.z - TERRACE.z), k = 1 - Math.min(1, max(0, d - TERRACE.r - 1.5) / 6); if (!k || v.x > -52.5 || v.y < -1.2) continue; v.y += (-1.2 - v.y) * k * k * (3 - 2 * k); v.applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z); n++; }
     if (!n) { g.dispose(); continue; } g.computeVertexNormals(); g.computeBoundingSphere(); m.geometry = g; own.push(() => { if (m.geometry === g) m.geometry = was; g.dispose(); });
   }
-  // The living turtle holds its neck right behind here, and its mane came up through the floor: on this land it reaches further out and lower.
-  const face = turtle.getObjectByName('lt_head'), neck = face?.skeleton?.bones[2], ball = face?.boundingSphere, [out, down] = NECK;
-  if (neck) { neck.position.x += out; neck.position.y -= down; if (ball) { ball.center.x += out; ball.center.y -= down; } own.push(() => { neck.position.x -= out; neck.position.y += down; if (ball) { ball.center.x -= out; ball.center.y += down; } }); }
   return own;
 }
 export function createTerrace(X, { tell, told, play }) {

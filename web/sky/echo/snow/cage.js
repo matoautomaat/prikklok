@@ -6,16 +6,17 @@ import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { maker, spot, box, pole, ball, turned, lights, gem, hex, blend, ease, clamp, O } from '../tales/shapes.js';
 import { bench } from '../habitat/shapes_a.js';
 import { FORE, MOVED } from '../../places/peak_road.js';
+import { out } from '../../places/peak_turn.js'; // and turned half round with his whole land
 const { sin, cos, PI, min, max, hypot, abs, atan2, sqrt } = Math, TAU = PI * 2, RAD = PI / 180;
 
-const X0 = FORE.x + MOVED[0], Z0 = FORE.z + MOVED[1]; // the middle of his yard; everything here was measured round the old one and went along with it
+const there = (x, z) => out(x + MOVED[0], z + MOVED[1]), [X0, Z0] = there(FORE.x, FORE.z), [LX, LZ] = there(-77.58, -8.4), [CX, CZ] = there(-76.27, -7.54); // the middle of his yard; everything here was measured round the old one and went along with it
 // what you stand on while the key is yours: [x, z, top, r]. All of iron and leather, .35 thick; the last one is the ledge at her door.
-export const SHIELDS = [[-61.58, -23.17, 1.25, 1.50], [-64.99, -24.79, 2.51, 1.50], [-68.75, -25.18, 3.76, 1.45], [-72.42, -24.29, 5.02, 1.45], [-75.59, -22.24, 6.28, 1.40], [-77.89, -19.25, 7.53, 1.40], [-79.08, -15.66, 8.79, 1.35], [-79.00, -11.88, 10.05, 1.35]].map(([x, z, y, r]) => [x + MOVED[0], z + MOVED[1], y, r]), N = SHIELDS.length;
-export const LEDGE = { x: -77.58 + MOVED[0], z: -8.4 + MOVED[1], y: 11.3, half: 1.1 }, FLOOR = { x: -76.27 + MOVED[0], y: 11.5, z: -7.54 + MOVED[1], r: 1.25, h: 2.9, ring: 15.5 };
+export const SHIELDS = [[-61.58, -23.17, 1.25, 1.50], [-64.99, -24.79, 2.51, 1.50], [-68.75, -25.18, 3.76, 1.45], [-72.42, -24.29, 5.02, 1.45], [-75.59, -22.24, 6.28, 1.40], [-77.89, -19.25, 7.53, 1.40], [-79.08, -15.66, 8.79, 1.35], [-79.00, -11.88, 10.05, 1.35]].map(([x, z, y, r]) => [...there(x, z), y, r]), N = SHIELDS.length;
+export const LEDGE = { x: LX, z: LZ, y: 11.3, half: 1.1 }, FLOOR = { x: CX, y: 11.5, z: CZ, r: 1.25, h: 2.9, ring: 15.5 };
 export const wayUp = () => [...SHIELDS.map(([x, z, y, r]) => ({ kind: 'cyl', look: 'none', name: 'ox shield', x, z, y, r, h: .35 })), { kind: 'cyl', look: 'none', name: 'cage ledge', x: LEDGE.x, z: LEDGE.z, y: LEDGE.y, r: LEDGE.half * 1.18, h: .35 }];
 
 // the cage hangs to the left of the bull as you come in, so he never stands before her. Cage, horns and ledge are one group, turned TURN round the yard; off: from the cage's middle
-const TURN = 38 * Math.PI / 180, off = (x, y, z) => [FLOOR.x + x * Math.cos(TURN) + z * Math.sin(TURN), y, FLOOR.z - x * Math.sin(TURN) + z * Math.cos(TURN)];
+const TURN = 218 * Math.PI / 180, off = (x, y, z) => [FLOOR.x + x * Math.cos(TURN) + z * Math.sin(TURN), y, FLOOR.z - x * Math.sin(TURN) + z * Math.cos(TURN)];
 const IRON = hex('#565b68'), DARK = hex('#2b2d38'), COLD = hex('#9fb4c8'), RUST = hex('#7a4a36'), FROST = hex('#e8f6ff'), ICE = hex('#8fd0ee'), LEATHER = hex('#7d4b31'), HIDE = hex('#a8704a'), BONE = hex('#d9c8a4');
 const GILT = (x, y, z) => blend(hex('#b79a5e'), hex('#e6d7a8'), .5 + .5 * sin(x * 9 + z * 7 + y * 3)), GLOW = new THREE.Color(2.6, .62, .1); // the ember seam inside the rim
 
@@ -34,7 +35,7 @@ function chain(m, a, b, { size = .3, sag = 0, col = IRON, sides = 5 } = {}) {
   const A = V(...a), B = V(...b), l = A.distanceTo(B), n = max(2, Math.round(l / (size * 1.75))), d = B.clone().sub(A).normalize(), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d), p = V();
   for (let i = 0; i < n; i++) { const k = (i + .5) / n; p.lerpVectors(A, B, k); p.y -= sag * 4 * k * (1 - k); const g = new THREE.TorusGeometry(size * .42, size * (sides === 4 ? .085 : .1), 3, sides); g.scale(1, 2.1, 1); g.rotateY(i % 2 * PI / 2); g.applyQuaternion(q); m.add(g, (x, y, z) => blend(col, DARK, .3 + .3 * sin(i * 2.1)), { at: [p.x, p.y, p.z] }); }
 }
-const HORNS = [283, 333]; // where on the rim the two horns stand. They are over two metres thick: from the yard they can stand between you and the lens, then their iron opens round you (world.js, opens)
+const HORNS = [103, 153]; // where on the rim the two horns stand. They are over two metres thick: from the yard they can stand between you and the lens, then their iron opens round you (world.js, opens)
 export const inTheWay = () => HORNS.flatMap(d => { const a = d * RAD; return [15.2, 16.8].map(q => ({ x: X0 + q * sin(a), y: 0, z: Z0 + q * cos(a) })); });
 const horn = (m, deg, tip, low) => { // its foot on the rim, bowed outward, its tip leaning in over the cage
   const a = deg * RAD, fx = X0 + 15.2 * sin(a), fz = Z0 + 15.2 * cos(a), ox = sin(a), oz = cos(a), S = O;
@@ -102,7 +103,7 @@ export function createCage(K) {
   const shields = B.many(shieldOf(low), N, { mat: plain, name: 'ox shields', shadow: false }); w.opens?.(shields); /* their chains hang right before the lens while you stand at her door */ { const a = [0, 1, 2].map(i => SHIELDS.map(s => [s[0], s[2], s[1]][i])), lo = a.map(v => min(...v)), hi = a.map(v => max(...v)); shields.boundingSphere = new THREE.Sphere(new THREE.Vector3(...lo.map((v, i) => (v + hi[i]) / 2)), Math.hypot(...lo.map((v, i) => hi[i] - v)) / 2 + 5); shields.frustumCulled = true; } /* 6,500 triangles you did not see from the court of the Horned Gate */ { const c = new THREE.Color(); for (let i = 0; i < N; i++) shields.setColorAt(i, c.setRGB(1, 1, 1).lerp(new THREE.Color(.62, 1.05, 1.45), clamp((i - 3) / 4))); } const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = V(), Z = V();
   let count = 0, ride = null, dust = 0; const L = lights(B, look.U, 53); L.mesh.name = 'cage light'; w.scene.add(G);
 
-  const down = new Float32Array(N), tip = new Float32Array(N), nod = new Float32Array(N); let solid = null, up_ = 0, T = 0, sw = 0, swT = 0, falling = -1, drop = null, gate = 0, gateTo = 0, bloom = 0, took = false, wayOn = false, spark = 0, turned_ = null, dead = false, at = { x: FLOOR.x, y: FLOOR.y + .05, z: FLOOR.z, yaw: 1.73, tilt: 0 };
+  const down = new Float32Array(N), tip = new Float32Array(N), nod = new Float32Array(N); let solid = null, up_ = 0, T = 0, sw = 0, swT = 0, falling = -1, drop = null, gate = 0, gateTo = 0, bloom = 0, took = false, wayOn = false, spark = 0, turned_ = null, dead = false, at = { x: FLOOR.x, y: FLOOR.y + .05, z: FLOOR.z, yaw: 1.73 - PI, tilt: 0 };
   const sound = (n, o) => K.audio?.play?.(n, o), solids = on => { if (on && solid === null) solid = K.solids.add(wayUp()) ?? true; else if (!on && solid !== null) { K.solids.drop(solid); solid = null; } };
   const onto = () => { let n = -1; SHIELDS.forEach(([x, z, y, r], i) => { if (hypot(me.x - x, me.z - z) < r + .3 && abs(me.y - y) < .5) n = i; }); if (n < 0 && abs(me.x - LEDGE.x) < 1.2 && abs(me.z - LEDGE.z) < 1.2 && abs(me.y - LEDGE.y) < .6) n = N; return n; };
   let was = -1, best = -1;
@@ -111,7 +112,7 @@ export function createCage(K) {
     at, calls: 0, tris: 0, group: G, DOOR, get next() { return wayOn && !st.open ? min(N, (was >= 0 ? was : -1) + 1) : -1; }, // the shield to jump to (N: the ledge), for the camera
     get goal() { const n = A.next, s = n < N ? SHIELDS[n] : [LEDGE.x, LEDGE.z, LEDGE.y]; return n < 0 ? null : { x: s[0], y: s[2], z: s[1] }; }, // where that is, for the light that shows the way (quest_mark.js)
     get view() { return up_ > .004 ? { look: up_ } : null; }, // the same for close by, where the ground behind you stops the lens: tilt it (cam.view = cage.view, not in a fight)
-    get sky() { const d = hypot(me.x - yard.x, me.z - yard.z); return st.held && !st.open && !wayOn && me.y < 4 && me.y > -2 ? .6 * clamp((52 - d) / 14) * clamp((d - 5) / 3) * clamp((30 - me.x + yard.x) / 3 /* not in the hall of the two rocks: there you look at the rocks */) : 0; }, // how far the camera should look up to see her (for cam.sky, not in a fight)
+    get sky() { const d = hypot(me.x - yard.x, me.z - yard.z); return st.held && !st.open && !wayOn && me.y < 4 && me.y > -2 ? .6 * clamp((52 - d) / 14) * clamp((d - 5) / 3) * clamp((30 + me.x - yard.x) / 3 /* not in the hall of the two rocks: there you look at the rocks */) : 0; }, // how far the camera should look up to see her (for cam.sky, not in a fight)
     set(s) {
       const before = st.key; if (s.held !== undefined) st.held = !!s.held; if (s.key !== undefined) st.key = +s.key || 0; if (s.open !== undefined) { st.open = !!s.open; gateTo = st.open ? 1 : 0; if (st.open) { gate = 1; bloom = 1; } else bloom = 0; }
       if (st.key === 1 && before !== 1 && !drop && !wayOn) { A.way(true); down.fill(1); took = true; } if (st.key !== 1) { A.way(false); drop = null; key.visible = false; took = false; } lock.visible = !st.open && st.key !== 1; return A;
@@ -141,7 +142,7 @@ export function createCage(K) {
       const night = look.U?.night?.value ?? 0, her = st.held && !(st.open && !turned_) ? 1 : .28; let j = 0; const put = q => L.set(j++, q); P.set(0, FLOOR.y - FLOOR.ring + 1.1, 0).applyEuler(sway.rotation).add(sway.position);
       put({ x: P.x, y: P.y, z: P.z, s: 4.6, c: '#bfe6ff', kind: 0, a: (.3 + .2 * night) * her }); put({ x: P.x, y: P.y + .1, z: P.z, s: 1.9, c: '#eef9ff', kind: 0, a: .34 * her });
       // straight behind the giant from the way in: a wide cold halo that comes past his shoulders, and two soft shafts beside him
-      put({ x: P.x - .6, y: P.y - 1.6, z: P.z, s: 8.5, c: '#9fd4f6', kind: 0, a: (.5 + .15 * night) * her }); for (const q of [-1, 1]) put({ x: P.x, y: 6.2, z: P.z + q * 3.6, s: 6, w: 1.5, c: '#bfe6ff', kind: 1, yaw: PI / 2, a: (.5 + .08 * sin(T * .6 + q)) * her });
+      put({ x: P.x + .6, y: P.y - 1.6, z: P.z, s: 8.5, c: '#9fd4f6', kind: 0, a: (.5 + .15 * night) * her }); for (const q of [-1, 1]) put({ x: P.x, y: 6.2, z: P.z + q * 3.6, s: 6, w: 1.5, c: '#bfe6ff', kind: 1, yaw: PI / 2, a: (.5 + .08 * sin(T * .6 + q)) * her });
       const n = A.next, go = wayOn && n >= 0 && !turned_; const [nx, nz, ny, nr] = n >= 0 && n < N ? SHIELDS[n] : [LEDGE.x, LEDGE.z, LEDGE.y, 1]; const beat = .75 + .25 * sin(T * 3.4), dn = n >= 0 && n < N ? down[n] : 1;
       put({ x: nx, y: ny + .06, z: nz, s: nr * 1.5, c: '#a8e4ff', kind: 2, a: go ? .85 * beat * dn : 0 }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + T * .5; put({ x: nx + sin(a) * nr * 1.03, y: ny + .02 + .12 * abs(sin(T * 2 + i)), z: nz + cos(a) * nr * 1.03, s: .3, c: '#d6f3ff', kind: 0, a: go ? .9 * beat * dn : 0 }); }
       put({ x: key.position.x, y: key.position.y + .3, z: key.position.z, s: 1.4, c: '#bfeaff', kind: 0, a: key.visible ? .7 : 0 }); put({ x: key.position.x, y: .08, z: key.position.z, s: 1.2, c: '#a8e4ff', kind: 2, a: drop && drop.t > 1.25 ? .7 : 0 });
