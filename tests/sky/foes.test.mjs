@@ -14,7 +14,8 @@ import { createCombat } from '../../web/sky/combat/rules.js';
 import { createAggro } from '../../web/sky/combat/aggro.js';
 
 const DO = { brinehound: ['saltleap', 'brinebreath'], wreckclaw: ['anchorfall', 'hulldrop'], reedwraith: ['reedspear', 'reedrise'], leafreaper: ['reaping', 'leafdive'], thornboar: ['bramblerun', 'thornburst'], eavesfang: ['stonefall', 'gutterjet'], shroudwing: ['shroudsweep', 'duskdust'], weirfang: ['weirlunge', 'lampshock'], shearlynx: ['shearcross', 'hedgepounce'], hollowmount: ['carousel', 'lampbreath'] };
-const KINDS = FOE_KINDS.map(k => k.id).filter(id => id !== 'mooguard'), T0 = 20000 * 86400000, LAND = { bellwater: 28, skerry: 20, haunt: 7, castle: 1 }; // how many packs at least
+const KINDS = FOE_KINDS.map(k => k.id).filter(id => id !== 'mooguard'), T0 = 20000 * 86400000, LAND = { bellwater: 28, skerry: 20, haunt: 6, castle: 1, peak: 12 }, // FREE: what others lay there, on branches of their own (the training camps, the duel court of Ebbstone, the parks with stone tables, the Dancing Ladle): x, z and how far a pack stays from it
+  FREE = { bellwater: [[-22, 47.4, 20], [16, 46, 20], [53, 38, 30]], skerry: [[158, 24.4, 20], [180, -107, 40]], haunt: [[14, 42.7, 20], [30, 40, 20]], castle: [[-10.5, 65.4, 20], [-10, 29, 20]], peak: [[8.4, 67.7, 20], [11, 58, 20]] }; // how many packs at least
 const course = {}; for (const land of Object.keys(LAND)) { course[land] = (await import(`../../web/sky/places/${land}.js`)).makeCourse(); course[land].late?.(); }
 const homes = land => LANDS[land].HOMES, packs = land => homes(land).filter(h => KINDS.includes(h.herd)), far = (a, b) => Math.hypot((a.cx ?? a.x) - (b.cx ?? b.x), (a.cz ?? a.z) - (b.cz ?? b.z));
 
@@ -36,7 +37,7 @@ test('the friendly animals did not move house for them', () => {
 
 test('a walk apart, and away from every quiet place: where you arrive, the people, the resting places, the homes of the others, the animals of the tales', () => {
   for (const land of Object.keys(LAND)) { const C = course[land], mine = packs(land), quiet = [['the start', C.start, 30], ...(C.checkpoints || []).map(o => ['a stone', o, 8.5]), ...C.homes.filter(h => !KINDS.includes(h.herd)).map(h => ['home ' + h.id, h, 12]), ...Object.values(TALES).filter(q => q.land === land).map(q => ['tale ' + q.id, q, 30]),
-    ...Object.values(HABITATS).filter(q => q.land === land).map(q => ['the home you build for ' + q.id, { x: q.at[0], z: q.at[1] }, 15]), ...(C.discover || []).map(o => ['to discover ' + o.id, o, 9]), ...(CORNERS[land] || []).map(([x, z, r]) => ['the corner of a princess', { x, z }, r + 10])];
+    ...Object.values(HABITATS).filter(q => q.land === land).map(q => ['the home you build for ' + q.id, { x: q.at[0], z: q.at[1] }, 15]), ...(C.discover || []).map(o => ['to discover ' + o.id, o, 9]), ...(CORNERS[land] || []).map(([x, z, r]) => ['the corner of a princess', { x, z }, r + 10]), ...FREE[land].map(([x, z, r]) => ['what others lay at ' + x + ' ' + z, { x, z }, r]), ...(land === 'peak' ? C.guards.filter(g => g.giant && g.y > -4).map(g => ['the giant ' + g.id, g, 55]) : [])];
     for (const h of mine) { for (const [what, o, least] of quiet) assert.ok(far(h, o) >= least, `${h.id} is ${far(h, o).toFixed(1)} m from ${what}`); for (const o of mine) if (o !== h) assert.ok(far(h, o) > 24, `${h.id} and ${o.id}`); } }
 });
 

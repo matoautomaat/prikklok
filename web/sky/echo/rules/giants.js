@@ -70,7 +70,7 @@ export const PLOUGH = {
 // ECHO ISLES: Empress Ithrassa, the centipede empress behind the dark mountain. The hardest there is out in a land; none of the five, and she opens no door.
 export const EMPRESS = {
   id: 'empress', name: ['Empress Ithrassa', '千足女皇'], family: 'dusk', level: 48, stage: 1, temper: 'brave', moves: [], land: 'peak', realtime: true, core: 30,
-  hint: ['Behind the mountain the floor is full of old shells.', '山背后，满地都是蜕下的旧壳。'], note: ['She counts her steps out loud, and never loses count.', '她大声数着自己的脚步，从没数错过。'],
+  hint: ['West of the mountain the floor is full of old shells.', '山的西边，满地都是蜕下的旧壳。'], note: ['She counts her steps out loud, and never loses count.', '她大声数着自己的脚步，从没数错过。'],
   rig: 'serpent', like: 'inkra', size: 8.6, r: 2.6, glow: '#b06cff', life: 1, base: { health: 190, power: 300, defense: 90, speed: 66 },
   parts: [1, 2, 3].map(() => ({ family: 'dusk', opens: {}, open: 2, dance: [] })),
   hints: [['She always keeps the same order. Watch one round first.', '她的招式顺序永远不变，先看完一轮。'], ['When she comes up out of the floor, she lies open.', '她从地下钻出来之后，会露出破绽。'], ['Does she hold you? Dodge, and she lies open.', '被她抓住了？按闪避，她就会露出破绽。']],
@@ -79,7 +79,7 @@ export const EMPRESS = {
 // ECHO ISLES: Warlord Ashyoke, the lava ox of the Slag Yard on the west side of the dark mountain. Between the Hollow Emperor and the empress; none of the five, and he opens no door.
 export const ASHYOKE = {
   id: 'ashyoke', name: ['牛肉面', '牛肉面'], family: 'ember', level: 43, stage: 1, temper: 'brave', moves: [], land: 'peak', realtime: true, core: 24,
-  hint: ['West of the mountain somebody beats on iron.', '山的西边，有谁在敲打铁砧。'], note: ['He forged the chains on his horns himself.', '他角上的锁链，是他自己打的。'],
+  hint: ['East of the Horned Kingdom somebody beats on iron.', '牛角王国的东边，有谁在敲打铁砧。'], note: ['He forged the chains on his horns himself.', '他角上的锁链，是他自己打的。'],
   rig: 'hopper', like: 'trommo', size: 9.2, r: 2.5, glow: '#ff6a1f', life: 1, base: { health: 180, power: 270, defense: 95, speed: 58 },
   parts: [1, 2, 3].map(() => ({ family: 'ember', opens: {}, open: 2, dance: [] })),
   hints: [['After his hoof the floor bursts further out. Get out, then in again.', '他跺脚之后，外圈地面会炸开。先出去，再回来。'], ['The chains do not reach his chest. Run in.', '锁链甩不到他胸前，快跑进去。'], ['Three hammer blows. Walk along with the free path.', '三次重锤，跟着安全的路一起走。']],
@@ -162,7 +162,7 @@ export const GIANT_MOVES = Object.values(MOVES_OF).flat();
 const G = (id, name, family, level, more) => ({ id, name, family, level, stage: 1, temper: 'brave', moves: MOVES_OF[id].map(m => m.id), ...more });
 export const GIANTS = [
   G('nian', ['The Old Nian', '老年兽'], 'ember', 34, {
-    hint: ['It sleeps where people once cut stone.', '它睡在从前采石的地方。'], note: ['So old that the red paper was named after it, or so it says.', '它说，红纸是因它而来的。'],
+    hint: ['It sleeps in a ring of cut stones, south of the eastern lake.', '它睡在东湖南边的一圈石阵里。'], note: ['So old that the red paper was named after it, or so it says.', '它说，红纸是因它而来的。'],
     rig: 'quad', like: 'mosso', size: 5.4, r: 2.6, glow: '#ff7a2c', life: 1.75, base: { health: 138, power: 272, defense: 68, speed: 62 },
     parts: [
       { family: 'ember', opens: { status: 'soak' }, open: 2, dance: ['g_claw', '!g_furnace', 'g_soot', 'g_claw', '!g_furnace'] },

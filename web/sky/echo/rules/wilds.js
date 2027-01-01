@@ -40,15 +40,15 @@ export const BANDS = {
     foot: [17, 19, ['Under the Cliff', '崖下'], 'under foot far'], bw_shelf: [20, 22, null, 'mist shelf boar4 shear3'], bw_bells: [23, 25, null, 'north eaves1 weir5 shear4'],
   },
   haunt: {
-    front: [11, 13, ['The Front Garden', '前院'], 'gate_w gate_e lawn_w front_w front_e pond shroud1 shroud2'], sides: [14, 16, ['The Side Gardens', '侧院'], 'hill side_e side_w far_w far_e shroud3 mount1 mount2'],
+    front: [11, 13, ['The Front Garden', '前院'], 'gate_w gate_e lawn_w front_w front_e pond shroud1'], sides: [14, 16, ['The Side Gardens', '侧院'], 'hill side_e side_w far_w far_e shroud3 mount1 mount2'],
     back: [17, 19, ['Behind the House', '屋后墓园'], 'back_w back_e back graves wood shroud4 mount3'], house: [20, 22, ['Inside the House', '老宅里'], 'back_hall library music kitchen child attic_w attic_e jars vault'],
   },
   peak: {
     foot: [20, 22, ['Foot of the Mountain', '山脚'], 'meadow1 meadow2 meadow3 meadow4 meadow5 meadow6 meadow8 meadow9 meadow10 meadow11'],
     flanks: [23, 25, ['The Flanks', '山腰两侧'], 'grove1 grove2 grove3 meadow7 crags1 ember1'], path: [23, 25, ['The Lower Path', '下山道'], 'ember2 ember3 moon6 crags4 moon7 crags5'],
-    valley: [23, 25, ["The Daughter's Valley", '幼龟谷'], 'grove4 grove5 grove6 grove7 crags9'],
+    valley: [23, 25, ["The Daughter's Valley", '幼龟谷'], 'grove4 grove5 grove6 grove7 crags9 boar1 boar2 boar3 reaper1 weir1'],
     shoulder: [26, 28, ['The Far Slopes', '后坡'], 'moon3 moon4 crags3'], halls: [26, 28, ['The First Halls', '前洞'], 'moon8 moon9 moon10 crags7 crags8'],
-    lake: [26, 28, ['Around the Cold Lake', '寒湖四周'], 'crags10 crags11 moon21 moon22 moon23'],
+    lake: [26, 28, ['Around the Cold Lake', '寒湖四周'], 'crags10 crags11 moon21 moon22 moon23 weir2 shroud1 shear1 shear2 eaves1 eaves2 eaves3'],
     high: [29, 31, ['The Upper Path', '上山道'], 'crags6 moon14 moon15 moon16 moon17 crown1 crown7 crown8 crown9 crown10'], heart: [32, 34, ['Heart of the Mountain', '山心'], 'moon11 moon18 moon19 moon20'],
     maze: [35, 37, ['The Maze', '迷宫'], 'crown2 crown3 crown4 crown5 crown11 crown12 crown13 crown14'],
     horncamp: [37, 39, ['The Outer Camp', '牛角关外营'], 'horncamp'], bowl: [38, 40, ['The Deep Bowl', '深谷'], 'crown6'],

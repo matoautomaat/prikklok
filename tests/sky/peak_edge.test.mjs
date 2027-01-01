@@ -1,7 +1,7 @@
 // The Horned Gate, its camp and the yard of Ashyoke: nobody runs off the world there. From twelve places on the ground, a runner in 72 directions with the real rules. node --test tests/sky/peak_edge.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createRace, newRunner } from '../../web/sky/sim.js'; import { moor } from '../../web/sky/places/wharf.js'; import { makeCourse } from '../../web/sky/places/peak.js';
-const { sin, cos, hypot, PI } = Math, C = makeCourse({ level: 1 }); C.late?.(); moor(C);
+import { createRace, newRunner } from '../../web/sky/sim.js'; import { moor } from '../../web/sky/places/wharf.js'; import { makeCourse } from '../../web/sky/places/peak.js'; import { homeCourse } from './bull_home.mjs'; // in the numbers of home: the lawn beside the camp is his lower town now
+const { sin, cos, hypot, PI } = Math, LAND = makeCourse({ level: 1 }); LAND.late?.(); moor(LAND); const C = homeCourse(LAND);
 const run = (x, z, dx, dz, n = 300, to = null) => { const u = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [u], countdown: 0, course: C }); Object.assign(u, { x, y: .2, z, last: { x, y: 0, z } }); W.t = 10; let l = [x, z];
   for (let i = 0; i < n; i++) { if (u.y > -.5) l = [u.x, u.z]; if (to) { const d = hypot(to[0] - u.x, to[1] - u.z); if (d < .6) return { there: true }; dx = (to[0] - u.x) / d; dz = (to[1] - u.z) / d; } W.step({ me: { x: dx, z: dz, jump: false } }); if (u.y < -2.5) return { off: l.map(v => +v.toFixed(1)) }; if (!to && hypot(u.x - x, u.z - z) > 26) break; } return {}; };
 test('nobody runs off the world at the camp, the gate and the yard', () => {
