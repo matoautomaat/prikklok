@@ -11,6 +11,7 @@ export const CAM = {
   big: { dist: .95, up: .18, fov: 5, turn: 0, look: .10, from: .75, to: 1.05 }, // it winds up something that takes this many seconds or more: the picture opens
   see: { edge: .90, give: 7, back: .8, add: { dist: 2.1, fov: 7, look: .06 }, lost: .5 }, // while it winds up its blade never leaves the picture: from this share of the picture (1 the edge) it opens, so quickly, and closes again; lost: from so far aside it turns after the boss itself sooner
   run: { from: 3.4, to: 6, add: { dist: 1.0, up: .12 } },         // you run: metres a second
+  narrow: .42, // on a phone that stands: so many metres of your body stay inside the edge
   toss: { dist: .1, up: -.30, side: .1, fov: 3, time: 1.2 },          // it threw you: low over the floor
   lean: { light: { dist: -.26, fov: -1.6, time: .26 }, heavy: { dist: -.52, fov: -3.4, time: .44 }, answer: { dist: -.7, fov: -5, time: .5 } }, // you strike: it leans in
   dodge: { swing: .30, dist: .22, time: .55 },                   // radians it swings round with you

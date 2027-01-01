@@ -31,6 +31,14 @@ test('nine attacks in three acts: every one is used, each only from its own act,
   const used = {}, far = []; let still = -99; for (const seed of [1, 2, 3, 4, 5, 6]) { still = -99; let was = -1; fight({ seed, sec: 200, each(F) { const e = F.primary, D = e.duel; assert.ok([e.x, e.z, e.y].every(Number.isFinite)); far.push(Math.hypot(e.x - e.home.x, e.z - e.home.z)); if (D?.state !== 'strike' || D.n || D.count === was) return; was = D.count; used[D.move] = (used[D.move] || 0) + 1; assert.ok(MOVES[D.move].w[e.phase - 1] > 0, D.move + ' in act ' + e.phase); if (D.move === 'still') { assert.ok(F.t - still >= ONCE.still - 1, 'the quiet again after ' + (F.t - still)); still = F.t; } } }); }
   assert.deepEqual(Object.keys(used).sort(), [...MOVE].sort()); assert.equal(MOVE.length, 9); assert.ok(Math.max(...far) < 14.5, 'a leap or a step back out of the court: ' + Math.max(...far));
 });
+test('the heaviest blows throw you: low over the floor, nothing hits you while you lie there, and soon you stand and can strike again', () => {
+  let thrown = 0, again = 0; const heavy = MOVE.filter(k => MOVES[k].blows.some(b => b.throws)); assert.deepEqual([...heavy].sort(), ['breaker', 'still']);
+  for (const k of ['normal', 'careless']) for (const seed of [1, 2, 3, 4, 5, 6]) { let at = -9, x = 0, z = 0, slid = false; R.fight(ID, k, { seed, live: true, most: 200 * 60, watch(F) { const p = F.player, e = F.primary;
+    if (at > 0) { const t = F.t - at; if (t < 1.1) assert.ok(!F.events.some(v => v.type === 'hurt' && v.to === p && v.from === e && v.amount > 0), 'hit again on the floor, ' + t); if (!slid && t > .75) { slid = true; const d = Math.hypot(p.x - x, p.z - z); assert.ok(d < 5.2, 'thrown too far: ' + d); } if (t < 4 && F.events.some(v => v.type === 'swing' && v.to === p)) { again++; at = -9; } }
+    for (const v of F.events) if (v.type === 'knock' && v.duel) { thrown++; at = F.t; x = p.x; z = p.z; slid = false; assert.ok(['breaker', 'still'].includes(e.duel.move), e.duel.move); assert.ok(F.hero.hp > 0); }
+  } }); }
+  assert.ok(thrown > 5 && again > thrown / 2, thrown + ' ' + again);
+});
 test('every blow has its poses, every line its two languages, and every sound its place in the file', async () => {
   const { BLOWS } = await import('../../web/sky/combat/duel/table.js'), { WORDS, TITLE } = await import('../../web/sky/combat/duel/words.js'), { AT } = await import('../../web/sky/combat/duel/sounds.js');
   for (const id of MOVE) assert.equal(BLOWS[id]?.length, MOVES[id].blows.length, id); for (const [k, v] of [...Object.entries(WORDS), ['title', TITLE]]) { const l = JSON.stringify(v); assert.match(l, /[a-z]{3}/i, k); assert.match(l, /[\u4e00-\u9fff]/, k); }
