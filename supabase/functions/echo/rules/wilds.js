@@ -46,14 +46,17 @@ export const BANDS = {
   peak: {
     foot: [20, 22, ['Foot of the Mountain', '山脚'], 'meadow1 meadow2 meadow3 meadow4 meadow5 meadow6 meadow8 meadow9 meadow10 meadow11'],
     flanks: [23, 25, ['The Flanks', '山腰两侧'], 'grove1 grove2 grove3 meadow7 crags1 ember1'], path: [23, 25, ['The Lower Path', '下山道'], 'ember2 ember3 moon6 crags4 moon7 crags5'],
+    valley: [23, 25, ["The Daughter's Valley", '幼龟谷'], 'grove4 grove5 grove6 grove7 crags9'],
     shoulder: [26, 28, ['The Far Slopes', '后坡'], 'moon3 moon4 crags3'], halls: [26, 28, ['The First Halls', '前洞'], 'moon8 moon9 moon10 crags7 crags8'],
+    lake: [26, 28, ['Around the Cold Lake', '寒湖四周'], 'crags10 crags11 moon21 moon22 moon23'],
     high: [29, 31, ['The Upper Path', '上山道'], 'crags6 moon14 moon15 moon16 moon17 crown1 crown7 crown8 crown9 crown10'], heart: [32, 34, ['Heart of the Mountain', '山心'], 'moon11 moon18 moon19 moon20'],
     maze: [35, 37, ['The Maze', '迷宫'], 'crown2 crown3 crown4 crown5 crown11 crown12 crown13 crown14'],
     horncamp: [37, 39, ['The Outer Camp', '牛角关外营'], 'horncamp'], bowl: [38, 40, ['The Deep Bowl', '深谷'], 'crown6'],
     hollow: [38, 40, ['The Hollow of the Empress', '女皇谷'], 'moon1 moon2 moon5 moon12 moon13 crags2'],
     horngate: [39, 41, ['The Horned Gate', '牛角关'], 'horngate'],
   },
-  skerry: { sk_wharf: [23, 25, null, 'wharf palms dune'], sk_pools: [26, 28, null, 'pools hill east'], sk_stones: [29, 31, null, 'stones'], sk_rime: [32, 34, null, 'rime*'] },
+  skerry: { sk_wharf: [23, 25, null, 'wharf'], sk_salt: [23, 25, null, 'palms salt*'], sk_dunes: [23, 25, null, 'dune dune2 dune3'], sk_lamp: [26, 28, null, 'heath*'], sk_pines: [26, 28, null, 'hill pine*'], sk_pools: [26, 28, null, 'pools pools2 pools3'],
+    sk_cliffs: [29, 31, null, 'east cliff*'], sk_stones: [29, 31, null, 'stones stones2 stones3'], sk_rime: [32, 34, null, 'rime*'] /* the ids are older than the great coast: `hill` and `east` moved */ },
   castle: {
     village: [36, 38, ['Castle Village', '城堡村'], 'meadow1 meadow2 meadow4 meadow5 meadow6 meadow7 meadow8'], fields: [38, 40, ['The Side Fields', '两侧原野'], 'meadow3 grove1 grove2 grove3 grove4'],
     yards: [40, 42, ['The Yards', '城堡庭院'], 'falls1 falls2 falls7 falls8 falls9'], behind: [42, 44, ['Behind the Castle', '城堡后'], 'ember4 ember5 ember6 ember7 ember8'],

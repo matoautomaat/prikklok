@@ -6,7 +6,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { P } from '../sim.js';
 import { PEOPLE } from '../people.js';
-import { CATS, PERSON, chestOf, found, catsOf, strongest, wearName } from './rules/treasures.js';
+import { CATS, PERSON, chestOf, found, catsOf, wearName } from './rules/treasures.js';
 import { WEAR_ID, LEFT_OUT } from './rules/wear.js';
 import { createJoinFilm } from './joinfilm.js';
 import { catShape, catLight, CAT_NEAR, waving, awningShape, trimShape } from './finds_shapes.js';
@@ -109,7 +109,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   async function talk() {
     A.said = T + 4; audio.play?.('pick'); let r = null; try { r = await tell('meet', 'asami'); } catch { ui.say(t('say.later'), { icon: 'person' }); return; } if (closed) return;
     if (mine.owned.people.includes('asami')) { A.wave = 2.4; w.people.play(A.c, 'wave'); film.play(A, me); audio.play?.('finish'); fx.burst?.('petals', A.x, A.y + 1.4, A.z); ui.say(t('find.asami.yes'), { icon: 'person', ms: 5200 }); A.leave = 9; if (r.wear.length) setTimeout(() => { if (!closed) gift(r); }, 5200); }
-    else ui.say(t(A.seen ? 'find.asami.again' : 'find.asami.no', { n: PERSON.asami.level, best: strongest(store.state.creatures) }), { icon: 'person', ms: 6500 }); A.seen = true;
+    else ui.say(t('say.later'), { icon: 'person' });
   }
   function offer(id, d, x, z, icon, label, name, use) { if (!near || d < near.d) near = { id, d, x, z, icon, label, name, use }; }
 

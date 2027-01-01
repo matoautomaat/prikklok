@@ -2,6 +2,7 @@
 // and never an older one after a newer one; nothing tells you where her home is before you had time to find it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PLACES } from '../../web/sky/echo/snow/places.js';
 import { HOME, QUESTS, cardOf, plain, questAt } from '../../web/sky/echo/rules/quests.js';
 import { DAY, FOLLOW } from '../../web/sky/echo/rules/snow.js';
 import { GIANT } from '../../web/sky/echo/rules/giants.js';
@@ -29,5 +30,9 @@ test('every text in two languages, and nobody says her name before the end', () 
   for (const q of QUESTS) { const l = [q.title, ...Object.values(q.cards), ...q.steps.map(s => s.text)]; for (const o of l) { assert.equal(o.length, 2); assert.match(o[0].replaceAll('牛肉面', 'bull') /* the owner's name for the bull giant, also in English */, /^[\x20-\x7e]+$/); assert.match(o[1], /[\u4e00-\u9fff]/); } assert.ok(l.filter(o => o !== q.cards.end).every(o => !/Eira|霜澜/.test(o.join()))); }
 });
 test('the place of her home is one that the land really has: there the step is done', async () => {
-  const C = (await import('../../web/sky/places/skerry.js')).makeCourse(); assert.ok(C.areas.some(a => a.key === HOME)); assert.equal(C.areaAt(-54, -20).key, HOME, 'where she stands and sings');
+  const C = (await import('../../web/sky/places/skerry.js')).makeCourse(); assert.ok(C.areas.some(a => a.key === HOME)); assert.equal(C.areaAt(PLACES.eira.x, PLACES.eira.z).key, HOME, 'where she stands and sings');
+});
+test('the awake day stays in the line, with the hours left, and goes at dusk', () => {
+  const R = QUESTS.find(q => q.id === 'rose'), day = left => questAt(R, { s: { started: true, tales: { thorn: 3, rose: { n: 1, s: 0, c: 0, m: 0, t0: 0, d0: 0, base: 0, until: T + left } } }, now: T, told: () => true, areas: [], level: 45 });
+  const v = day(5 * 3600000); assert.equal(v.all, true); assert.deepEqual(v.day.text, R.cards.end); assert.deepEqual(v.day.left, ['5 hours left', '还有5小时']); assert.deepEqual(day(20 * 60000).day.left, ['20 min left', '还有20分钟']); assert.equal(day(-1).day, null, 'the dusk: the story can be done again'); assert.equal(questAt(Q, at({ n: 1, until: T + 5 })).day, null);
 });

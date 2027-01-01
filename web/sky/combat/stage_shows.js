@@ -41,11 +41,11 @@ export const SHOWS = {
   48: { secs: 3.4, at: COURT, do: [[.3, { skill: 48 }]], lens: { wide: 7.2, tall: 3.9, turn: -40, mid: 2.6, floor: 5.2, up: .32, y: 1.2 } },
   49: { secs: 4.8, at: HILL, do: [[.3, { skill: 49 }]], lens: { wide: 6.8, tall: 3.4, turn: -40, mid: 2.6, floor: 5, up: .3 } },
   50: { secs: 2.6, kind: 'sword', shield: true, need: 'sword', at: FOUR, do: [[.3, { skill: 50 }]], lens: DEEP },
-  51: { secs: 2.6, kind: 'sword', at: RING, do: [[.3, { skill: 51 }]], lens: { wide: 6, tall: 3, turn: -38, mid: 1.4, floor: 4.6, up: .34 } },
+  51: { secs: 2.6, kind: 'sword', at: RING, do: [[.3, { skill: 51 }]], lens: { wide: 7.6, tall: 3.3, turn: -38, mid: 1.4, floor: 4.6, up: .34 } },
   52: { secs: 5.4, two: true, says: 'hit', kind: 'sword', at: CLOSE, do: [[.2, { skill: 52 }], ...cuts(.9)], lens: BESIDE },
   53: { secs: 3, at: FOUR, do: [[.3, { skill: 53 }]], lens: DEEP },
   55: { secs: r => 6 + r * .5, at: ONE, foe: 'theepo', rest: 20, still: true, level: 60, says: 'lasts', do: [[.3, { skill: 55 }], ...cuts(1.4, 6, .6)], lens: { wide: 7.4, tall: 3.2, turn: -35, mid: 2.2, floor: 4.6, up: .2 } },
-  56: { secs: r => 5.4 + r * .3, foe: 'theepo', level: 60, rest: 12, at: [[0, 3.2, 1], [1.5, 4, 1], [-1.8, 4.6, 1]], says: 'hit', do: [[.3, { skill: 56 }], ...cuts(1.3, 6, .5)], lens: { wide: 6, tall: 3.6, turn: -42, mid: 2.6, floor: 4, up: .2, y: 1.3 } }, // SKYHOLD
+  56: { secs: r => 3.4 + r * .1, foe: 'theepo', level: 60, rest: 12, at: [[0, 3.2, 1], [1.5, 4, 1], [-1.8, 4.6, 1]], says: 'hit', do: [[.3, { skill: 56 }], ...cuts(.9, 3, .4)], lens: { wide: 6, tall: 3.6, turn: -42, mid: 2.6, floor: 4, up: .2, y: 1.3 } }, // SKYHOLD
   60: { secs: 4.8, at: HILL, do: [[.3, { skill: 60 }]], lens: { wide: 6.8, tall: 3.6, turn: -40, mid: 2.6, floor: 5, up: .3 } },
   61: { secs: 6.6, at: COURT, do: [[.3, { skill: 61 }]], lens: { wide: 9, tall: 6.4, turn: 150, mid: 2, floor: 5.4, up: .12, y: 2.6 } },
   57: { secs: 5.4, at: COURT, do: [[.3, { skill: 57 }]], lens: { wide: 7.6, tall: 4.6, turn: -48, mid: 2.4, floor: 5.4, up: .26, y: 1.6 } },
@@ -66,5 +66,6 @@ export const SHOWS = {
   'root.wind': { secs: 4, two: true, says: 'far', at: [], walk: [.2, 1.2, 0, 6], do: [], lens: { wide: 7.6, tall: 2.6, turn: 0, mid: 3, floor: 4.2 } }, 'root.life': { secs: 5, two: true, says: 'heal', at: CLOSE, hp: .5, do: cuts(.2, 5, .4), lens: BESIDE },
   64: { secs: 4.8, at: COURT, do: [[.3, { skill: 64 }]], lens: { wide: 7.2, tall: 4, turn: -40, mid: 2.4, floor: 5.2, up: .28, y: 1.4 } },
   65: { secs: 5.4, at: COURT, do: [[.3, { skill: 65 }]], lens: { wide: 7.2, tall: 4, turn: -40, mid: 2.4, floor: 5.4, up: .4, y: 1 } },
+  66: { secs: 4.8, at: COURT, do: [[.3, { skill: 66 }]], lens: { wide: 7.2, tall: 4.4, turn: -40, mid: 2.4, floor: 5.4, up: .4, y: 1 } },
   58: { secs: 5, at: COURT, do: [[.3, { skill: 58 }]], lens: { wide: 7.4, tall: 5.4, turn: -42, mid: 2.8, floor: 5.4, up: .16, y: 1.9 } },
 };

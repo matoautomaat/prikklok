@@ -1,16 +1,19 @@
 // WOLKENTUIN: bare trodden earth at the homes of the visitors, so that tall grass does not hide what you look for: under the first prints and
 // round each thing you touch. A row may ask for more: bare: [[x, z, r], ...]. main.js gives it to the world before the grass is sown (nature.js: chart).
 import { HABITATS } from '../rules/habitat.js';
+// The sand of the training camps: the same spots as echo/camp/plan.js (tests/sky/camp.test.mjs compares them), written out because this is all the first picture needs.
+export const SAND = { isles: [-20.2, -17.4], castle: [-10.5, 65.4], haunt: [14, 42.7], fair: [15.5, 44.4], park: [-38.5, 191.5], bellwater: [-22, 47.4], peak: [8.4, 67.7], skerry: [158, 24.4] };
 
 // The corners of the hidden princesses (rules/tales.js comes much later; this is all the first picture needs of them): a floor without grass.
 export const CORNERS = {
-  bellwater: [[52, 36.5, 3.6], [49.96, 34.75, 0.7], [47.9, 32.4, 0.9], [42.6, 31.4, 0.5], [43.4, 27.4, 0.5], [46.4, 24.6, 0.5], [50, 24.8, 0.5], [16.2, 41, 4.4], [30, 90.8, 4.5]], skerry: [[-57.2, 18, 5.9], [-49.4, 21.4, 0.6], [-51.6, 13.2, 0.6], [-52.6, 24.6, 0.6], [-46, -36.4, 5.4], [-15.4, 34.4, 1.2]], peak: [[44, -9.9, 4.4], [-13, -62, 4]],
+  bellwater: [[-70, -117.5, 3.6], [-72.04, -119.25, 0.7], [-74.1, -121.6, 0.9], [-79.4, -122.6, 0.5], [-78.6, -126.6, 0.5], [-75.6, -129.4, 0.5], [-72, -129.2, 0.5], [176.2, -32.5, 4.4], [190, 17.3, 4.5]], skerry: [[203.8, -46, 5.9], [211.6, -42.6, 0.6], [209.4, -50.8, 0.6], [208.4, -39.4, 0.6], [-75, -215.4, 5.4], [154.6, 28.4, 1.2]], peak: [[44, -9.9, 4.4], [-13, -62, 4]],
   haunt: [[53.6, -26, 4.6]], castle: [[-30, -49.8, 4.2], [-24.4, -46.4, 0.6], [-34.9, -42.6, 0.6], [-25.2, -53.8, 0.6]],
   isles: [[62.4, 20.2, 2.2], [58.4, 23.8, 0.6], [67.4, 24.4, 0.6], [69.2, 18.6, 0.6]],
 };
 
 export function bareOf(land, rows = HABITATS) {
   const out = rows === HABITATS ? (CORNERS[land] ?? []).map(([x, z, r]) => ({ x, z, r })) : [];
+  if (rows === HABITATS && SAND[land]) out.push({ x: SAND[land][0], z: SAND[land][1], r: 5.9 });
   for (const row of rows) if (row.land === land) {
     for (const [x, z, r] of row.bare ?? []) out.push({ x, z, r });
     for (const s of row.steps) {

@@ -175,3 +175,9 @@ test('who came to help the giant of a friend: you see them when you watch, and n
   R.fight([{ id: 'nian', boss: 'nian', species: 'nian', stage: 1, level: 12, ...at, y, yaw: 0 }, cow(1), cow(2)], 'giant', { attack: 0.01, crit: 0 }); const L = () => [...R.M.all.values()][0]?.L || [], drawn = () => L().filter(q => q.B?.body && q.B.root.visible).length;
   assert.notEqual(R.go(20, () => drawn() === 3), null, 'you watch: all three'); R.ours = 'nian'; R.go(1); assert.equal(drawn(), 0, 'your own giant: his is not drawn, and his helpers neither'); assert.ok(L().every(q => !q.bar.s.visible)); R.ours = 'krakel'; assert.notEqual(R.go(8, () => drawn() === 3), null, 'another giant, or yours is done: there they are again'); R.M.dispose();
 });
+
+test('who holds a hidden princess\'s door stands before each of you: he beats his, and yours is back at once, not only at the next visit', async () => {
+  const { LIST } = await import('../../web/sky/echo/rules/tale_foes.js'); assert.ok(Object.keys(LIST).length > 10 && Object.keys(LIST).every(id => id.startsWith('t_') && LIST[id].life === undefined)); // how mates_foes.js knows them
+  const R = await rig(); R.go(20); const near = R.near(), { life, ...w } = near.wild, tale = { ...w, id: 't_test1.0', tale: true, since: 0, until: 9e15, place: { ...near.home } }; R.wild.set([...[...R.wild.list.values()].map(o => o.wild).filter(q => q.id !== w.id), tale]); assert.ok(R.go(60, () => { const o = R.wild.list.get(tale.id); return !!o?.B?.body && o.fade > 0.9; }) !== null, 'it stands there');
+  const o = R.wild.list.get(tale.id); R.fight([foeOf(o)]); assert.notEqual(R.go(90, f => f?.over === 'win'), null); R.F = null; assert.ok(o.lent, 'his is the one you saw fall'); const s = R.go(60, () => !o.lent && o.B?.body && o.fade > 0.9); assert.ok(s !== null && s < 45, 'yours: ' + s); assert.equal(R.M.away.size, 0); R.M.dispose();
+});

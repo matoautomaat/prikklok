@@ -9,7 +9,7 @@ import { REST, BETWEEN } from '../../web/sky/combat/rt_rhythm.js';
 import { ROARS, WORDS } from '../../web/sky/combat/giant_lines.js';
 import { createGiantVoice, whyOf, secondsOf, GAP } from '../../web/sky/combat/giant_voice.js';
 
-const R = await load(), IDS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok', 'empress', 'ashyoke'];
+const R = await load(), IDS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok', 'empress', 'ashyoke', 'uninvited'];
 
 test('every act of every giant is a row of patterns with a name of their own, one to four blows, and a rest behind each (calling her brood is no blow)', () => {
   for (const id of IDS) for (const [i, kit] of GIANTS[id].entries()) {
@@ -45,7 +45,7 @@ test('each has a small voice of its own; not twice within 25 seconds, a new act 
 test('every pattern of every act is really used, and the great blow comes only after two others', () => {
   for (const id of IDS) {
     const used = new Set(); let since = 9, act = 1;
-    for (const who of ['good', 'normal']) for (let seed = 1; seed <= 10; seed++) { let was = null; since = 9; act = 1; R.fight(id, who, { seed, live: true, watch: F => { const e = F.primary, s = e.string; if (e.phase !== act) act = e.phase; if (s && s !== was) { if (s.great) { assert.ok(since >= BETWEEN, id + ' great after ' + since); since = 0; } else if (s.name) { since++; used.add(act + ':' + s.name); } } was = s; } }); }
+    for (const who of ['good', 'normal']) for (let seed = 1; seed <= (id === 'donderwiek' ? 40 : 10); seed++) /* its last act is short: its rarest pattern needs more fights to be seen */ { let was = null; since = 9; act = 1; R.fight(id, who, { seed, live: true, watch: F => { const e = F.primary, s = e.string; if (e.phase !== act) act = e.phase; if (s && s !== was) { if (s.great) { assert.ok(since >= BETWEEN, id + ' great after ' + since); since = 0; } else if (s.name) { since++; used.add(act + ':' + s.name); } } was = s; } }); }
     GIANTS[id].map((row, i) => FULL[id]?.[i] || row /* as he is, not in his story form: ashyoke-turn.test.mjs has that one */).forEach((row, i) => { const l = (row.strings || row).map(s => s.name); assert.equal(l.filter(n => used.has(i + 1 + ':' + n)).length, l.length, `${id} act ${i + 1}: ${l.filter(n => !used.has(i + 1 + ':' + n)).join(', ')} never comes`); });
   }
 });

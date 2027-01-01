@@ -11,13 +11,14 @@ import { allFell, foesOf, HOMES } from './rules/tale_foes.js';
 import { HIGH, tideAt } from './tales/path.js';
 import { createTalk, lasts } from './tales/talk.js';
 import { bench } from './habitat/shapes_a.js';
+import { firm } from './firm.js';
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 const { hypot, sin, cos, min, max, abs, PI } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), NEAR = 46, GONE = 70, ICON = { turn: 'turn', repeat: 'note', light: 'hand', place: 'hand', hole: 'put' };
 const createPlay = s => (s.kind === 'fight' ? { state: [], touch: () => 'no', answer: () => null } : playOf(s));
 
 export function createTales(X) {
   const { C, w, me, p, ui, fx, look, store, save, t, land = 'isles', busy = () => false } = X, low = look.tier === 'low', told = k => save.told(k), rows = TALES.filter(q => q.land === land && q.steps.length && !q.closed);
-  const all = rows.map(row => ({ id: row.id, row, places: [row.at, ...(row.far ?? [])], art: null, F: null, A: {}, coming: false, out: [], wait: 0, k: {}, held: -1, talk: 0, hi: 0, solids: [], shown: false })); let near = null, closed = false, T = 0, story_ = null; const talk = createTalk({ ui, t, w, me }), guest = () => X.parts?.guest ?? null, walks = o => guest()?.out === o.id;
+  const all = rows.map(row => ({ id: row.id, row, places: [row.at, ...(row.far ?? [])], art: null, F: null, A: {}, coming: false, out: [], wait: 0, k: {}, held: -1, talk: 0, hi: 0, solids: [], shown: false })); let near = null, closed = false, T = 0, story_ = null; const talk = createTalk({ ui, t, w, me }), guest = () => X.parts?.guest ?? null, walks = o => guest()?.out === o.id || o.id === 'thorn' && !!X.parts?.rose?.her /* the Hundred-Year Night has her */;
   const bare = (x, z) => { if (C.ground) return C.ground(x, z); let y = -99; for (const s of C.near(x, z)) if (s.kind === 'land' && !s.gone && s.sd(x, z) < 0) { const h = s.top(x, z); if (h < 9 && h > y) y = h; } return y > -50 ? y : 0; }; // the bare ground: what stands on it does not count
   const ground = (x, z) => { const y = bare(x, z); for (const r of rows) if (r.lift && hypot(x - r.at[0], z - r.at[1]) < r.lift.r) return y + r.lift.h; return y; };
   const sound = (n, o, x, z) => { const d = hypot(x - me.x, z - me.z); if (d < 40) X.audio?.play?.(n, { ...o, vol: (o?.vol ?? .7) * clamp(1.1 - d / 40, 0, 1) }); };
@@ -64,7 +65,8 @@ export function createTales(X) {
     const r = min(s.r ?? 2, 2 + REACH);
     if (s.kind === 'turn') s.parts.forEach((q, i) => { if (o.play.state[i] !== q.goal) offer(o, 't' + i, ...[q.at[0], q.at[1]], y(q.at), r, ICON.turn, L(s, 'label'), '', () => touch(o, i)); });
     else if (s.kind === 'repeat' || s.kind === 'light') s.spots.forEach((q, i) => offer(o, 's' + i, q.at[0], q.at[1], y(q.at), r, ICON[s.kind], L(s, 'label'), '', () => touch(o, i)));
-    else if (s.kind === 'place') { if (o.held < 0) s.things.forEach((q, i) => { if (!o.play.state.includes(i)) offer(o, 'p' + i, q.at[0], q.at[1], y(q.at), r, ICON.place, L(s, 'label'), '', () => touch(o, i)); }); else s.holes.forEach((q, i) => { if (o.play.state[i] === null) offer(o, 'h' + i, q.at[0], q.at[1], y(q.at), r + .3, ICON.hole, L(s, 'put'), '', () => touch(o, i, 'hole')); }); }
+    if (s.kind === 'repeat' && !(o.demo > 0) && near?.id.startsWith(o.id + '.s')) { const i = +near.id.split('.s').pop(); (o.bump ??= {})[i] = max(o.bump[i] ?? 0, .32); } // the one your hand is at glows a little: the rosebuds stand so close together that you rang the one beside it
+    if (s.kind === 'place') { if (o.held < 0) s.things.forEach((q, i) => { if (!o.play.state.includes(i)) offer(o, 'p' + i, q.at[0], q.at[1], y(q.at), r, ICON.place, L(s, 'label'), '', () => touch(o, i)); }); else s.holes.forEach((q, i) => { if (o.play.state[i] === null) offer(o, 'h' + i, q.at[0], q.at[1], y(q.at), r + .3, ICON.hole, L(s, 'put'), '', () => touch(o, i, 'hole')); }); }
   }
   function asks(o) { // what she says before you did anything: once when you come close, and again when you were away
     const s = o.step; if (!s?.ask || o.ending || talk.on) return; const at = s.at ?? o.row.at, e = hypot(at[0] - me.x, at[1] - me.z) + (s.at && abs(ground(...at) - me.y) > 3 ? 99 : 0) /* under the rock is not on it */, q = (o.said ??= {})[o.i] ??= { t: -99, gone: true }; if (e > 14) q.gone = true; if (e < 6 && q.gone && T - q.t > 20) { q.t = T; q.gone = false; say(o, o.art.voice?.() ?? lead(o), s.ask, 4.6); }
@@ -84,17 +86,17 @@ export function createTales(X) {
   async function load(o) {
     o.coming = true; try {
       const [m, f, l] = await Promise.all([import(`./tales/${o.id}.js`), import('./folk.js'), import('./tales/looks.js')]); if (closed) return; const A = await m.build({ row: o.row, look, U: look.U, C, w, fx, low, ground, solid: q => { const s = C.more({ kind: 'cyl', look: 'none', turns: !!q.yaw || undefined /* without it the body lies along x and z, whatever the yaw: you walked through the shelves of the reader */, lens: q.h > 2.7 && q.r > .4 || undefined /* a row of these is a wall to the lens too: it stood outside the shell while you were in it */, ...q }); o.solids.push(s); return s; }, B: bench({ row: o.row, look, ground }), THREE });
-      const F = await l.people({ createFolk: f.createFolk, w, look, kinds: A.kinds }); if (closed) { F.dispose(); A.dispose?.(); return; } o.F = F; for (const k of A.kinds) { o.A[k] = F.make(k); o.A[k].show(false); } o.art = A; for (const s of o.row.steps) if (s.keeps) { o.k[s.keeps] = kept(o, s.keeps) ? 1 : 0; A.keep?.[s.keeps]?.(o.k[s.keeps]); } w.scene.add(A.group); lay(o); A.cast(F, o.A, done(o) ? 'done' : o.i);
+      const hold = firm(look, A.group, o.solids), F = await l.people({ createFolk: f.createFolk, w, look, kinds: A.kinds }); if (closed) { F.dispose(); A.dispose?.(); return; } o.F = F; for (const k of A.kinds) { o.A[k] = F.make(k); o.A[k].show(false); } o.art = A; for (const s of o.row.steps) if (s.keeps) { o.k[s.keeps] = kept(o, s.keeps) ? 1 : 0; A.keep?.[s.keeps]?.(o.k[s.keeps]); } w.scene.add(A.group); o.firm = hold; lay(o); A.cast(F, o.A, done(o) ? 'done' : o.i);
     } catch (e) { console.warn('sky: without the tale of ' + o.id, e?.message); o.sad = T + 30; } o.coming = false;
   }
   for (const o of all) sync(o); const off = store.on(() => { if (!closed) for (const o of all) sync(o); });
   return {
-    get near() { return near; }, all, story, get run() { return !busy() && all.some(o => o.art && (o.still || o.ending || done(o) && o.d < 7 && !walks(o)) /* with her it is peaceful: nobody starts a fight there */) || all.some(o => o.art && o.step?.kind === 'route' && o.step === o.art.way && (o.play?.state.length || hypot(o.step.points[0][0] - me.x, o.step.points[0][1] - me.z) < 3.2)); }, get foes() { return foesOf(land, tales()).filter(w => all.some(o => o.id === w.place.tale && o.i === w.place.step && o.art)); },
+    get near() { return near; }, get talks() { return talk.on || talk.asks; } /* echo/small */, all, story, get run() { return !busy() && all.some(o => o.art && (o.still || o.ending || done(o) && o.d < 7 && !walks(o)) /* with her it is peaceful: nobody starts a fight there */) || all.some(o => o.art && o.step?.kind === 'route' && o.step === o.art.way && (o.play?.state.length || hypot(o.step.points[0][0] - me.x, o.step.points[0][1] - me.z) < 3.2)); }, get foes() { return foesOf(land, tales()).filter(w => all.some(o => o.id === w.place.tale && o.i === w.place.step && o.art)); },
     update(dt) {
       T += dt; near = null; const free = !busy();
       for (const o of all) {
         let d = 1e9; for (const q of o.places) { const e = hypot(q[0] - me.x, q[1] - me.z); if (e < d) { d = e; o.at = q; } } o.d = d; if (!o.art) { if (d < NEAR && !o.coming && !(o.sad > T)) load(o); continue; }
-        const on = d < GONE; if (o.art.group.visible !== on) o.art.group.visible = on; if (o.seen_ !== (on || !!o.taken)) o.F.show(o.seen_ = on || !!o.taken); /* carried away from here (carry.js) */ if (!on) { if (o.taken) o.F.update(dt); continue; } if (o.wait > 0 && (o.wait -= dt) <= 0) send(o);
+        if (o.firm?.(dt, me)) o.firm = null; /* solid once you see it */ const on = d < GONE; if (o.art.group.visible !== on) o.art.group.visible = on; if (o.seen_ !== (on || !!o.taken)) o.F.show(o.seen_ = on || !!o.taken); /* carried away from here (carry.js) */ if (!on) { if (o.taken) o.F.update(dt); continue; } if (o.wait > 0 && (o.wait -= dt) <= 0) send(o);
         for (const k in o.k) { const to = kept(o, k) ? 1 : 0; if (o.k[k] !== to) { o.k[k] = to ? min(1, o.k[k] + dt / (o.art.time?.[k] ?? 1.2)) : 0; o.art.keep?.[k]?.(o.k[k]); } }
         if (o.held >= 0) { const m = o.art.things.place[o.held]; m.position.set(me.x + sin(me.yaw) * .42, me.y + .95, me.z + cos(me.yaw) * .42); m.rotation.y = me.yaw; if (d > o.row.r + 16) { put(o, o.step, m, o.held, -1); o.play.held = null; o.held = -1; } }
         if (o.step?.kind === 'route') route(o); if (o.step?.kind === 'fight' && allFell(tales(), o.id, o.i)) { const h = HOMES[`t_${o.id}${o.i}`]; over(o, [h.x, h.z, h.y]); } o.art.path?.update(T, dt, { on: o.step?.kind === 'route' && d < 30 && o.step === o.art.way, i: o.play?.state.length ?? 0, left: o.t0 && o.step?.clock ? 1 - (T - o.t0) / o.step.clock : 1 }); if (o.step?.kind === 'repeat') { demo(o, dt); if (o.again > 0 && (o.again -= dt) <= 0 && !o.play.state.length) { o.demo = undefined; } }

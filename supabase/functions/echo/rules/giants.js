@@ -85,7 +85,16 @@ export const ASHYOKE = {
   hints: [['After his hoof the floor bursts further out. Get out, then in again.', '他跺脚之后，外圈地面会炸开。先出去，再回来。'], ['The chains do not reach his chest. Run in.', '锁链甩不到他胸前，快跑进去。'], ['Three hammer blows. Walk along with the free path.', '三次重锤，跟着安全的路一起走。']],
   gives: { stones: { amber: 8, star: 4 } },
 };
-export const WILD_GIANTS = [BELLHART, CROAKER, PLOUGH, SKERROK, EMPRESS, ASHYOKE]; // they live out in a land: none of the five
+// ECHO ISLES: The Uninvited, the giant of the Hundred-Year Night (Elowen's story). None of the five, and she opens no door. She does not die: she sinks on her knees, and somebody brings her a chair.
+export const UNINVITED = {
+  id: 'uninvited', name: ['The Uninvited', '未请之客'], family: 'dusk', level: 36, stage: 1, temper: 'calm', moves: [], land: 'haunt', realtime: true, core: 18,
+  hint: ['At the long table there is one chair too many.', '长桌旁，多出了一把椅子。'], note: ['She only wanted to sit with the others.', '她只是想和大家坐在一起。'],
+  rig: 'hopper', like: 'inkra', size: 8.4, r: 2.2, glow: '#e8c98a', life: 1, base: { health: 160, power: 230, defense: 80, speed: 56 },
+  parts: [1, 2, 3].map(() => ({ family: 'dusk', opens: {}, open: 2, dance: [] })),
+  hints: [['Her walls of thread can be cut. Two blows are enough.', '她的线墙可以砍断，两下就够。'], ['The hands of the clock always go the same way round. Walk against them.', '指针总往同一个方向转，迎着它走。'], ['When everything comes loose, run to the empty chair.', '当一切都散开时，跑到空椅子旁边。']],
+  gives: { stones: { jade: 6, amber: 4 } },
+};
+export const WILD_GIANTS = [BELLHART, CROAKER, PLOUGH, SKERROK, EMPRESS, ASHYOKE, UNINVITED]; // they live out in a land: none of the five
 export const HIDE = 0.3, OPEN = 2.6;         // what is left of a blow on its hide; and on the weak place
 export const HEAVY = 0.45;                  // a push moves somebody so big less
 const UNDER = 0.03, OVER = 0.02;            // levels. Too young: every level counts double. Stronger than it: then it gives more too, so it stays a giant
@@ -212,10 +221,10 @@ export const HINT_ORDER = ['Try another friend in front. That changes everything
 export const NEAR = 60 * 6e4; // so long after you stepped into its lair you may begin
 export const FIRST_FOUR = GIANTS.slice(0, 4).map(g => g.id); // these have to bow before the last one wakes
 // as species.js wants it. Not in SPECIES: they live in no meadow and stand in no book
-export const GIANT_KINDS = [...GIANTS, ...WILD_GIANTS].map(g => ({ id: g.id, family: g.family, role: 'attacker', rarity: 'mythic', rig: g.rig, ability: null, grows: { level: 99, shards: 999 }, times: {}, weather: {}, homes: {}, giant: true, hint: g.hint, note: g.note, stages: [0, 1].map(() => ({ name: g.name, base: g.base, size: g.size, r: g.r })) }));
+export const GIANT_KINDS = [...GIANTS, ...WILD_GIANTS].map(g => ({ id: g.id, family: g.family, role: 'attacker', rarity: 'mythic', rig: g.rig, ability: null, grows: { level: 99 }, times: {}, weather: {}, homes: {}, giant: true, hint: g.hint, note: g.note, stages: [0, 1].map(() => ({ name: g.name, base: g.base, size: g.size, r: g.r })) }));
 // THE HUNDRED WICKS: the demons of the castle mode. Only their bodies: what they do stands in combat/rt_demons.js and rt_demon_boss.js. In no list, book or wild place.
 // id, name, family, how the stand-in moves, height in metres, half its width
-const demon = (id, en, zh, family, rig, tall, r) => ({ id, family, role: 'attacker', rarity: 'mythic', rig, ability: null, grows: { level: 99, shards: 999 }, times: {}, weather: {}, homes: {}, demon: true, tall, stages: [0, 1].map(() => ({ name: [en, zh], base: { health: 100, power: 100, defense: 60, speed: 60 }, size: tall / 1.21, r })) });
+const demon = (id, en, zh, family, rig, tall, r) => ({ id, family, role: 'attacker', rarity: 'mythic', rig, ability: null, grows: { level: 99 }, times: {}, weather: {}, homes: {}, demon: true, tall, stages: [0, 1].map(() => ({ name: [en, zh], base: { health: 100, power: 100, defense: 60, speed: 60 }, size: tall / 1.21, r })) });
 export const DEMON_KINDS = [
   demon('wickimp', 'Tallow Imp', '烛油小鬼', 'ember', 'hopper', 1.25, .3), demon('wickblister', 'Blister Wick', '胀烛鬼', 'ember', 'hopper', 1.4, .45), demon('wickcantor', 'Hollow Cantor', '空面咏者', 'dusk', 'float', 1.8, .36),
   demon('wickslag', 'Slaghorn', '熔渣角魔', 'stone', 'hopper', 1.9, .55), demon('wicktoller', 'Bronze Toller', '铜钟巨汉', 'stone', 'hopper', 2.9, .8), demon('wicklamp', 'Gravelamp', '提灯唤骨者', 'dusk', 'float', 2.3, .42),

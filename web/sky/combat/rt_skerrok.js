@@ -8,6 +8,7 @@
 // Part of what the service plays again: no clock, no chance of its own.
 //   events: tide { time, shape } · surge { shape, back } · ebb { wet } · choke { time }
 import { DT, emit, lane } from './rt_space.js';
+import { bared } from './rt_flinch.js'; // FLINCH
 import { hurt } from './rt_hits.js';
 
 export const ID = 'skerrok';
@@ -35,7 +36,7 @@ export function tides(F, e) {
   if (!t) {
     if (e.phase < 2 || e.choked > 0) return 0;
     e.ebb = (e.ebb ?? TIDE.first) - DT;
-    if (!due(e) || e.stun > 0) return 0;
+    if (!due(e) || e.stun > 0 || e.bared > 0) return 0;
     e.open = 0; for (const s of e.lies || []) { s.done = true; drop(F, s); } if (e.lies) e.lies = []; /* the whole shore is the sea's now */ t = e.tide = wave(F, e, false); emit(F, 'tide', e, { from: e, time: TIDE.sign, shape: t.shape }); return 0;
   }
   if (e.stun > 0 && !t.gone && !t.back) { calm(F, e); e.ebb = TIDE.again[e.phase - 1]; return 0; }
@@ -59,5 +60,5 @@ export function tides(F, e) {
 export function onThroat(F, e, amount, secondary) {
   if (secondary || !(e.weak > 0) || e.choked > 0) return false;
   e.gorge = (e.gorge || 0) + amount; if (e.gorge < e.max * CHOKE) return false;
-  e.gorge = 0; e.choked = QUIET; e.stun = Math.max(e.stun, DOWN); e.ebb = TIDE.first; emit(F, 'choke', e, { from: e, time: DOWN }); return true;
+  e.gorge = 0; e.choked = QUIET; bared(e, DOWN); /* FLINCH */ if (e.tide && !e.tide.gone && !e.tide.back) calm(F, e); e.ebb = TIDE.first; emit(F, 'choke', e, { from: e, time: DOWN }); return true;
 }

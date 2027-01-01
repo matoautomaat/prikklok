@@ -15,6 +15,7 @@ import { GAP } from './rt_autumn.js'; // AUTUMN
 import { GAP as WAYS } from './rt_mountain.js'; // MOUNTAIN
 import { GAP as WET } from './rt_waters.js'; // WATERS
 import { GAP as BLOWS } from './rt_ashyoke.js';
+import { GAP as LOOSE } from './rt_uninvited.js';
 
 const TAU = Math.PI * 2;
 export const BEAT = 1.05; // seconds between two times that the same floor hurts you
@@ -45,6 +46,12 @@ export const ACTS = {
     pools: { of: ['cracks'], phase: 2, range: 2, sign: .9, life: 4, power: 8, element: 'fire' },
     arena: { kind: 'slab', range: 15, angle: 1.25, sign: 2.8, life: 3, power: 8, element: 'fire' },
     great: { id: 'anvil', phase: 3, first: 5, again: 9 },
+  },
+  uninvited: { // rt_uninvited.js: the last clock that went off stays for a while; beds of thorns round the empty chair; everything comes loose
+    life: 2.4, open: 2.8,
+    pools: { of: ['dial'], phase: 2, range: 2.4, sign: .9, life: 4, power: 9, element: 'shadow' },
+    arena: { kind: 'bubbles', id: 'briar', n: 3, range: 2.2, round: 7, step: .8, sign: 2, life: 4, power: 10, element: 'physical' },
+    great: { id: 'unravel', phase: 3, first: 5, again: 11 },
   },
   // AUTUMN (rt_autumn.js)
   bellhart: { // the line it ran goes on humming; the great bell that swings over the shelf; everything rings, twice
@@ -99,7 +106,7 @@ export const GREAT = {
   hundred: { n: 3, angle: .84 }, // THE EMPRESS
   knell: { n: 3, angle: GAP.knell }, harvest: { n: 4, angle: GAP.harvest }, // AUTUMN
   cavein: { n: 3, angle: WAYS.cavein }, maelstrom: { n: 3, angle: WAYS.maelstrom }, eclipse: { n: 3, angle: WAYS.eclipse }, // MOUNTAIN
-  anvil: { n: 3, angle: BLOWS.anvil },
+  anvil: { n: 3, angle: BLOWS.anvil }, unravel: { n: 3, angle: LOOSE.unravel },
   springtide: { n: 3, angle: WET.springtide }, chorus: { n: 4, angle: WET.chorus }, // WATERS
 };
 export const actsOf = e => ACTS[e?.boss];
@@ -148,7 +155,7 @@ function arena(F, e) {
   else if (o.kind === 'seam') { e.plot = (e.plot || 0) + 1; const yaw = e.plot * TAU / 7; Object.assign(lay(F, e, lane(spot(at, yaw + TAU / 2, o.range / 2), yaw, o.range, o.width), { ...o, id: 'seam' }, 'arena'), { arena: true }); } // MOUNTAIN
   else if (o.kind === 'loose') { const p = F.player, g = F.floor(p.x, p.z, p.y); Object.assign(lay(F, e, disc({ x: p.x, y: Number.isFinite(g) ? g : p.y, z: p.z }, o.range), { ...o, id: 'loose' }, 'arena'), { arena: true }); } // MOUNTAIN
   else if (o.kind === 'surf') { e.plot = (e.plot || 0) + 1; const k = e.plot % 2 ? 1 : -1; Object.assign(lay(F, e, lane({ x: at.x - o.range / 2, y: at.y, z: at.z + k * o.off }, Math.PI / 2, o.range, o.width), { ...o, id: 'surf' }, 'arena'), { arena: true, dry: at.y + o.dry }); } // WATERS: half the shore, then the other half
-  else if (o.kind === 'bubbles') { e.plot = (e.plot || 0) + 1; for (let i = 0; i < o.n; i++) { const q = spot(at, turn(e.plot * o.step + i * TAU / o.n), o.round), g = F.floor(q.x, q.z, at.y); Object.assign(lay(F, e, disc({ ...q, y: Number.isFinite(g) ? g : at.y }, o.range), { ...o, id: 'bubbles' }, 'arena'), { arena: true }); } } // WATERS
+  else if (o.kind === 'bubbles') { e.plot = (e.plot || 0) + 1; for (let i = 0; i < o.n; i++) { const q = spot(at, turn(e.plot * o.step + i * TAU / o.n), o.round), g = F.floor(q.x, q.z, at.y); Object.assign(lay(F, e, disc({ ...q, y: Number.isFinite(g) ? g : at.y }, o.range), { ...o, id: o.id || 'bubbles' }, 'arena'), { arena: true }); } } // WATERS
   else if (o.kind === 'slab') { e.plot = (e.plot || 0) + 1; Object.assign(lay(F, e, cone(at, turn(yawTo(at, F.player) + (e.plot % 3 - 1) * .9), o.range, o.angle), { ...o, id: 'slab' }, 'arena'), { arena: true }); } // the part where you are, or beside it
   else { const a = yawTo(at, F.player) + Math.PI, s = lay(F, e, disc(spot(at, a, o.round), o.range), { ...o, id: 'cloud' }, 'arena'); Object.assign(s, { arena: true, mid: at, way: a }); }
 }

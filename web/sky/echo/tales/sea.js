@@ -26,6 +26,7 @@ export function build({ row, U, low, ground, solid, B }) {
   const things = [T0, T1, T2].map((g, i) => B.mesh(g, { name: 'lost ' + i })), L = lights(B, U, 12); let shelf = 0;
   for (let i = 0; i < 19; i++) { const a = -PI / 2 + (i / 18 - .5) * PI * 1.18, r = R + .3; solid({ x: cx + sin(a) * r, z: cz + cos(a) * r, r: .95, y: y + 3, h: 4 }); } // the wall: close together, with eleven of them you slipped through between two
   for (let i = 0; i < 11; i++) { const a = -PI / 2 + (i / 10 - .5) * PI * 1.18; for (const [k, y0, y1] of [[.93, 1.6, 2.6], [.8, 2.4, 3.6], [.55, 3.3, 5]]) solid({ x: cx + sin(a) * (R * k + .7), z: cz + cos(a) * (R * k + .7), r: 1, y: y + y1, h: y1 - y0, gone: true, lens: true }); } // the dome, for the lens alone: it leans in over your head
+  for (const s of [-1, 1]) { const a = PI * 1.5 + s * PI * .61; solid({ x: cx + sin(a) * R, z: cz + cos(a) * R, r: .85, y: y + 1.6, h: 2 }); } { const q = F.at(0, 0, -.25); solid({ kind: 'box', x: q[0], z: q[2], hx: 1.45, hz: .2, yaw: F.yaw, y: y + 2, h: 2.2 }); } // the two feet of the arch, and her shelf
   for (const x of [-2.35, 2.35]) { const q = bar.at(x, 0, 0); solid({ x: q[0], z: q[2], r: .14, y: y + 2.4, h: 2.6 }); }
   return {
     group: B.G, way, path, kinds: ['neris'], speaker: 'neris', voice: () => ({ x: cx + 3, y: y + 1.4, z: cz }), things: { place: things }, holeY: () => y + .76, time: { shelf: 1.6 }, keep: { shelf(k) { shelf = k; } },

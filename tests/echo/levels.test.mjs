@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createCore } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { SHOWN, isShown } from '../../supabase/functions/echo/server.js';
+import { winDust } from '../../web/sky/echo/rules/forge.js';
 import { heroOf, statsOf, fullFrom, mendHero, gain, reward, changeHero, nextXP, ITEMS, setFor, titleOf } from '../../web/sky/echo/rules/hero.js';
 import { SPELLS, opensAt, ownsSpell, costOf, freeOf } from '../../web/sky/echo/rules/spells.js';
 import { worthOf, animalsFor, heldOf, reachOf, undoRebase, rebase, shownOf, FREE, START, TOP_LEVEL } from '../../web/sky/echo/rules/mood.js';
@@ -50,13 +51,13 @@ test('worn things above your level work partly: nobody naked, nobody as strong a
   assert.deepEqual(heldOf(FREE, { attack: 9 }), {}); assert.deepEqual(heldOf(10, { attack: .4, hp: 50 }), {}); assert.ok(all(10, 6) >= all(10, 5) && all(10, 5) >= all(10, 4), 'the better one stays the better one');
   assert.ok(fullFrom(h) > 10 && fullFrom(h) <= FREE); assert.equal(fullFrom({ ...h, gear: { weapon: 'sword0' } }), 10); assert.ok(statsOf({ ...h, level: 1 }).attack > 1);
 });
-test('so many animals of your own level: about 7 from 5, 13 from 10, 23 from 20, 39 from 35, always more', () => {
-  for (const [l, n] of [[5, 7], [10, 13], [20, 23], [35, 39]]) { const got = nextXP(l) / worthOf({ level: l, mine: l }); assert.ok(Math.abs(got - n) < .6, l + ': ' + got); }
+test('so many animals of your own level: about 6 from 5, 10 from 10, 18 from 20, 31 from 35, always more (the owner, 28-12-2026: a bit more from monsters)', () => {
+  for (const [l, n] of [[5, 5.6], [10, 10.4], [20, 18.4], [35, 31.2]]) { const got = nextXP(l) / worthOf({ level: l, mine: l }); assert.ok(Math.abs(got - n) < .6, l + ': ' + got); }
   for (let l = 1; l < TOP_LEVEL - 1; l++) { assert.ok(nextXP(l + 1) > nextXP(l)); assert.ok(animalsFor(l + 1) > animalsFor(l)); } assert.equal(nextXP(TOP_LEVEL), 0);
 });
-test('far below you: next to nothing. A giant of your level: a third of a level. Nobody jumps through half the game', () => {
+test('far below you: next to nothing. A giant of your level: most of a level (the owner, 28-12-2026: bosses much more). Nobody jumps through half the game', () => {
   for (let l = 13; l < 60; l++) assert.ok(worthOf({ level: l - 12, mine: l }) <= 4); for (let l = 2; l < 59; l++) for (let w = 1; w < 59; w++) assert.ok(worthOf({ level: w + 1, mine: l }) >= worthOf({ level: w, mine: l }), l + ' ' + w);
-  for (const l of [5, 10, 20, 30, 45]) assert.ok(Math.abs(worthOf({ level: l, mine: l, boss: 'nian' }) / nextXP(l) - 1 / 3) < .01);
+  for (const l of [5, 10, 20, 30, 45]) assert.ok(Math.abs(worthOf({ level: l, mine: l, boss: 'nian' }) / nextXP(l) - .8) < .01);
   for (const l of [1, 5, 10, 20]) { const h = heroOf({}); h.level = l; h.next = nextXP(l); reward(h, { level: 45, boss: 'empress', casts: [], reactions: [] }, () => .5); assert.ok(h.level - l <= (l < 5 ? 5 : 2), l + ' -> ' + h.level); }
 });
 test('with the flag of the service: 40 becomes 12, the screen goes on from 40; without it 40 becomes 10 and nothing is added', async () => {
@@ -93,8 +94,7 @@ test('put back when somebody has climbed past the old level: the new level and t
   const h = old(13), was = structuredClone(h); mendHero(h); for (let i = 0; i < 5; i++) gain(h, h.next); h.xp = 7; changeHero(h, { tree: { feet: 2 } }); assert.equal(h.level, 15);
   undoRebase(h); assert.equal(h.level, 15); assert.equal(h.xp, 7); assert.equal(h.next, nextXP(15)); assert.deepEqual(h.tree, { feet: 2 }); assert.deepEqual(h.per.lan.tree, was.per.lan.tree, 'who has given out nothing since gets the own ones back');
 });
-test('an animal 12 levels below you gives nothing better than green and one dust, also an old or a strong one', () => {
-  for (const [level, wild] of [[60, 48], [60, 18], [37, 20], [29, 17]]) for (let i = 0; i < 60; i++) { const h = heroOf({}); h.level = level; h.next = nextXP(level); h.wins = 9; let n = i; const dust = h.dust;
-    const out = reward(h, { level: wild, hard: true, casts: [], reactions: [], more: 3 }, () => (n = (n * 7919 + 13) % 997) / 997); for (const g of out.gained || []) assert.ok(ITEMS[g.id].rarity <= 1, g.id); assert.equal(h.dust - dust, 1 + (out.gained || []).reduce((s, g) => s + (g.dust || 0), 0)); }
-  let blue = 0; for (let i = 0; i < 60; i++) { const h = heroOf({}); h.level = 28; h.wins = 9; let n = i; const out = reward(h, { level: 17, hard: true, casts: [], reactions: [] }, () => (n = (n * 7919 + 13) % 997) / 997); blue += (out.gained || []).filter(g => ITEMS[g.id].rarity > 1).length; } assert.ok(blue > 0, 'eleven below: as it was');
+test('an animal 12 levels below you gives one dust, one nearer gives more, and neither gives gear', () => {
+  for (const [level, wild, dust] of [[60, 48, 1], [60, 18, 1], [37, 20, 1], [29, 17, 1], [28, 17, 2]]) for (let i = 0; i < 60; i++) { const h = heroOf({}); h.level = level; h.next = nextXP(level); h.wins = 9; let n = i; const had = h.dust;
+    const out = reward(h, { level: wild, casts: [], reactions: [], more: 3 }, () => (n = (n * 7919 + 13) % 997) / 997); assert.ok(!out.gained?.some(g => !g.level), 'no gear'); assert.equal(h.dust - had, dust === 1 ? 1 : winDust(wild, level, undefined, 3)); }
 });

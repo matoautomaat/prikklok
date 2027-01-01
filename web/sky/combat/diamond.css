@@ -101,7 +101,7 @@
 /* The long film of the last blow (finale.js): two bars, the white of a flash, and a small way out. */
 .rt-finale { position:absolute; inset:0; z-index:30; display:none; pointer-events:auto; overflow:hidden; touch-action:none }
 .rt-finale.on { display:block }
-.rt-finale i { position:absolute; left:0; right:0; height:7.5%; background:#02040a; animation:rt-bar .35s ease-out both } .rt-finale i:first-child { top:0; transform-origin:top } .rt-finale i:nth-child(2) { bottom:0; transform-origin:bottom }
+.rt-finale i { position:absolute; left:0; right:0; height:7.5%; background:#02040a; animation:rt-bar .35s ease-out both } .rt-finale i { z-index:1 } .rt-finale button { z-index:2 } /* a flash never lies over the bars */ .rt-finale i:first-child { top:0; transform-origin:top } .rt-finale i:nth-child(2) { bottom:0; transform-origin:bottom }
 @keyframes rt-bar { from { transform:scaleY(0) } }
 .rt-finale u { position:absolute; inset:0; opacity:0; background:#fff }
 .rt-finale button { position:absolute; right:calc(14px + env(safe-area-inset-right,0px)); bottom:calc(10px + env(safe-area-inset-bottom,0px)); min-width:64px; height:44px; padding:0 16px; border:1px solid #ffffff52; border-radius:22px; background:#0a1024a6; color:#f4f8ff; font:600 14px/1 var(--sans,inherit); opacity:0; pointer-events:none; transition:opacity .3s }

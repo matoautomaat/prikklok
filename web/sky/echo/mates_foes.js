@@ -119,6 +119,13 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
   function strip(q, keep = false) { // the body goes back; one that is dying first finishes that
     const B = q.B; q.B = null; bodies.delete(q.E); if (B) { undress(B); const c = crowd(); if (!keep || !deaths?.keep(B, () => c?.free(B))) c?.free(B); }
   }
+  const awayTill = id => (clock() ?? 0) + (String(id).startsWith('t_') ? 5000 /* who holds a princess's door has no next life and stands before each of you: you still have your own to beat */ : WINDOW + 60000);
+  const yard = o => !!o?.wild.yard && !!o.wild.place, fallen_ = (P, id) => { away.delete(id); away.set(id, { P, until: (clock() ?? 0) + WINDOW + 60000 }); };
+  // LOST: a mark never outlives its fight. Yours is out of the picture for a friend's fight, and for ten seconds nobody fights it: beaten if somebody said so, else it is yours again
+  const ALONE = 10000, alone = new Map(); function loose() {
+    const l = wild()?.list; if (!l) return; const t = clock() ?? performance.now(), held = new Set(); for (const S of all.values()) for (const q of S.L) if (!q.over && !q.dead) held.add(q.id); for (const id of alone.keys()) if (!l.get(id)?.lent) alone.delete(id);
+    for (const [id, o] of l) if (o.lent && !o.won) { if (held.has(id) || o.inCombat) alone.delete(id); else if (!alone.has(id)) alone.set(id, t); else if (t - alone.get(id) > ALONE) { alone.delete(id); if (away.has(id)) wild().lend(id, true, true); else { wild().lend(id, false); o.held = false; } } }
+  }
   function drop(q) { if (q.lent && !away.has(q.id)) { q.lent = false; back(q); } strip(q, true); q.bar.dispose(); }
   const aided = q => !!q.lord && !!ours(q.lord); // you fight the same giant: his helpers in the friend's part are no more drawn than that giant itself; you would see six cows where three are yours
   const lies = q => q.big && q.dead && q.B?.body && q.fade > 0; // a giant takes longer to go down than the fight is told
@@ -188,11 +195,12 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
       if (!S) { if (F.over) return; all.set(P.id, S = { P, n: F.n, kind: F.kind, L: [], o, F }); } S.o = o; S.F = F; S_ = o || S_; while (S.L.length < F.foes.length) add(S, F.foes[S.L.length]);
       for (const f of F.foes) { const q = S.L[f.i], E = q.E; if (!f.seen || o?.x != null && !q.seen && hypot(f.x - o.x, f.z - o.z) > (q.giant ? 2.5 : 1) * HAND) continue; if (!q.dead && !q.giant && gone(q.key, S)) hush(q); /* TOGETHER */ if (!q.seen && !q.dead && !F.over && away.delete(q.id)) q.lent = !!mine(q.id)?.lent; /* he fights it again: his win did not count, and what comes now decides. Yours is still lent, now to this fight: also when you never see it, far away */ q.seen = true; if (!q.dead) { E.x = f.x; E.z = f.z; E.lift = f.lift; E.y = f.lift > 0.05 ? f.y : ground(f.x, f.y, f.z); E.yaw = f.yaw; E.hp = max(1, f.life * 100); E.home ||= { x: E.x, y: E.y, z: E.z }; }
         if (E.cue && E.cue !== f.cue && !q.dead) sets(q, E.cue, true); E.cue = q.dead ? null : f.cue; sets(q, E.cue); E.holds = q.dead || F.over || !f.holds ? null : f.holds; if (E.holds) E.holds.who = o; E.lies = q.dead || F.over ? null : f.lies; E.windup = E.cue ? clamp(E.cue.t / max(0.05, E.cue.duration)) : 0; E.stun = f.stun ? 1 : 0; E.broken = f.broken ? 1 : 0; E.open = f.open ? 1 : 0; E.weak = q.giant && f.open ? 1 : 0; E.shock = f.shock ? 1 : 0; }
-      for (const e of F.events) if (e.foe) { const q = S.L[e.foe.i]; happen(q, e); if (e.type === 'death' && q.seen && S.kind === 'wild' && !q.f.boss && !q.f.echo) /* not the sparks of Raijin: they live nowhere */ { away.delete(q.id); away.set(q.id, { P, until: (clock() ?? 0) + WINDOW + 60000 }); if (!mineAt(q)) /* yours falls in your own fight */ wild()?.lend?.(q.id, true, true); if (away.size > REST) again(away.keys().next().value); } }
+      for (const e of F.events) if (e.foe) { const q = S.L[e.foe.i]; happen(q, e); if (e.type === 'death' && q.seen && S.kind === 'wild' && !q.f.boss && !q.f.echo) /* not the sparks of Raijin: they live nowhere */ { away.delete(q.id); away.set(q.id, { P, until: awayTill(q.id) }); if (!mineAt(q)) /* yours falls in your own fight */ wild()?.lend?.(q.id, true, true); if (away.size > REST) again(away.keys().next().value); } }
+      if (F.over === 'win' && !S.over && S.kind === 'wild') for (const q of S.L) if (q.seen && !q.dead && !q.f.boss && !q.f.echo) { fallen_(P, q.id); if (!mineAt(q)) wild()?.lend?.(q.id, true, true); fell(q.key); if (away.size > REST) again(away.keys().next().value); } // LOST: he won, so all of them are beaten, also the one whose fall you never heard of
       if (F.over && !S.over) { S.over = F.over; for (const q of S.L) { const go = alive(q); q.over = true; if (!go || q.giant || mineAt(q)) continue; const next = host(q.key, q); if (next) pass(q, next); } }
     },
     draw(dt, show = true, own = false, movie = false) {
-      seenFilm = movie; tick++; if (!all.size && !away.size && !still) { if (ink && kit.busy) { ink.start(low()); kit.draw(dt); ink.finish(dt); } return; }
+      seenFilm = movie; tick++; if (tick % 30 === 0) loose(); if (!all.size && !away.size && !still) { if (ink && kit.busy) { ink.start(low()); kit.draw(dt); ink.finish(dt); } return; }
       const t = clock(); if (tick % 30 === 0) for (const [id, v] of away) { if (t && t > v.until) again(id); else { const o = mine(id); if (o && !o.lent && !o.inCombat && (o.wild.life == null || o.wild.id === id)) /* its next life is a new one, for everybody */ wild().lend(id, true, true); /* beaten, also when your own fight with it only ended after his: else the Horned Gate waits for guards that nobody sees (peak_gate.js) */ } } // also when it was put away and came again
       if (show !== shown) { shown = show; for (const S of all.values()) for (const q of S.L) { if (q.B) q.B.root.visible = show; q.bar.s.visible = false; } }
       const set = [ink, look]; ink?.start(low()); look?.start(dt, { low: low(), reduced }); // before the bodies: a giant draws its own blows while it moves
@@ -221,10 +229,12 @@ export function createFoes({ w, C, me, crowd = () => null, wild = () => null, la
       const S = all.get(P.id); if (!S || !F || F.over) return null; const l = [F.foes[F.hero.target], ...F.foes]; for (const f of l) { const q = f && S.L[f.i]; if (!q || q.giant && ours(q.id) || !alive(q) || !f.seen) continue; const e = mineAt(q); if (e) return { f, at: e }; const h = host(q.key); if (h && h !== q) return { f, at: h.E }; } return null;
     },
     fell, again(id) { if (away.has(id)) again(id); },
-    beaten(P, id) { if (away.has(id) || !mine(id) || mine(id).inCombat || taken(id)) return; away.set(id, { P, until: (clock() ?? 0) + WINDOW + 60000 }); wild().lend(id, true, true); if (away.size > REST) again(away.keys().next().value); }, // he had beaten it before you came
+    beaten(P, id) { if (away.has(id) || !mine(id) || mine(id).inCombat || taken(id)) return; away.set(id, { P, until: awayTill(id) }); wild().lend(id, true, true); if (away.size > REST) again(away.keys().next().value); }, // he had beaten it before you came
     near(p, reach) { let best = null, d = 1e9; for (const S of all.values()) for (const q of S.L) { if (!q.B?.body || q.dead || q.over || Math.abs(q.E.y - p.y) > 3.5) continue; const l = hypot(q.E.x - p.x, q.E.z - p.z), r = reach + (q.giant ? 2.8 : q.f.boss ? 7 : q.B.r * q.B.size / q.B.tall); if (l < r && l < d) { d = l; best = S.P.name; } } return best; },
-    leave(P) { const S = all.get(P.id); if (S) end(S); for (const [id, v] of away) if (v.P.id === P.id) again(id); },
-    clear() { for (const S of [...all.values()]) end(S, true); for (const id of away.keys()) wild()?.lend?.(id, false); away.clear(); fallen.clear(); kit?.clear(); marks?.clear(); deaths?.clear(true); giants?.clear(); look?.clear(); bodies.clear(); if (ink) { ink.start(true); ink.finish(0); } still = false; },
+    leave(P) { // LOST: he goes right after his win: what his page had already said counts first. A yard of the demon castle stays empty also when he is gone; elsewhere they are yours again
+      const S = all.get(P.id); for (const q of P.tale?.felled || []) if (q.kind === 'wild' && yard(mine(q.foe.id)) && !mine(q.foe.id).inCombat && !away.has(q.foe.id) && S?.L.some(o => o.id === q.foe.id && o.seen)) { fallen_(P, q.foe.id); wild().lend(q.foe.id, true, true); }
+      if (S) end(S); for (const [id, v] of away) if (v.P.id === P.id && !yard(mine(id))) again(id); },
+    clear() { for (const S of [...all.values()]) end(S, true); for (const id of away.keys()) if (!yard(mine(id))) wild()?.lend?.(id, false); away.clear(); alone.clear(); fallen.clear(); kit?.clear(); marks?.clear(); deaths?.clear(true); giants?.clear(); look?.clear(); bodies.clear(); if (ink) { ink.start(true); ink.finish(0); } still = false; },
     dispose() { this.clear(); ink?.dispose(); look?.dispose(); ink = kit = deaths = giants = look = marks = null; },
   };
 }

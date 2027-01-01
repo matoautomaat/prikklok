@@ -1,5 +1,6 @@
 // 56 Skyhold: a swish of the wrist, and up to two animals hang in the air. What happens to them there: rt_aloft.js. Numbers: echo/rules/spells_more.js.
 import { hang, hanging } from './rt_aloft.js';
+import { SPELLS } from '../echo/rules/spells.js';
 export default {
   id: 56, stays: true,
   step(F, a, n, s, T) {
@@ -14,7 +15,7 @@ export default {
   },
   always(F, T) {
     const m = F.hero.more56; if (!m) return;
-    const n = hanging(F, e => T.tell(F, 56, 'land', e, { rank: m.rank, targets: [e.id] }));
+    const n = hanging(F, e => { T.tell(F, 56, 'land', e, { rank: m.rank, targets: [e.id] }); T.blow(F, e, 56, SPELLS[56].slam[m.rank - 1], { from: F.player }); }); // SHORT: it comes down hard
     if (!n) { F.hero.more56 = null; T.tell(F, 56, 'end', F.player, { rank: m.rank }); }
   },
 };

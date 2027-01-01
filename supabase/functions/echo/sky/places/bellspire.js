@@ -1,4 +1,4 @@
-// WOLKENTUIN, Bellwater Reach: the Bell Spire. One slender rock that rises from the clouds beside the harbour, with one road that winds round it six
+// WOLKENTUIN, Bellwater Reach: the Bell Spire. One slender rock that rises from the clouds beside its bay in the south-east, with one road that winds round it six
 // times to a round terrace on top. This file is the plan (numbers and what you stand on); echo/bellwater/spire_build.js draws it from the same numbers
 // and echo/bellwater/spire.js brings it to life (the bells, the way back after a fall, the cannon, the thief).
 //   theta   degrees along the road, 0 at the foot, 2160 at the top.   Y(theta) its height, RO(theta) its outer edge, W(theta) its width
@@ -6,7 +6,9 @@
 import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and on the server
 
 const { sin, cos, abs, max, min, hypot, atan2, floor, PI, sqrt } = Math, D = PI / 180;
-export const MID = { x: 30, z: 92 }, END = 2160, TOPY = 45, TOPR = 8, A0 = -165;
+import { go } from './bellwater_land.js';
+const [MX, MZ] = go('spire', 30, 92); export const DX = MX - 30, DZ = MZ - 92; // how far the whole rock was moved since it stood beside the harbour
+export const MID = { x: MX, z: MZ }, END = 2160, TOPY = 45, TOPR = 8, A0 = -165;
 // from, to, kind, how wide, how high it is at the end. gap: no road there, something else carries you
 export const PARTS = [
   [0, 55, 'sand', 7, 4], [55, 125, 'road', 4.3, 6.4], [125, 160, 'gap', 4.3, 6.4, 'log'], [160, 235, 'sand', 6.6, 7], [235, 330, 'road', 4.3, 10], [330, 365, 'sand', 5.6, 10],
@@ -37,16 +39,16 @@ export const CAPS = [[383, .2, 11, 1.7], [401, .02, 12.1, 1.6], [419, .17, 11, 1
 export const DRIFT = [[1564, 34.4], [1590, 34.9], [1622, 35.5], [1652, 36.1], [1680, 36.6]].map(([t, y], i) => ({ ...spot(t, RO(t) - 2), y, r: 1.5, t, ph: i * 1.7, dx: cos(A(t)), dz: -sin(A(t)) }));
 export const VINE = { ...spot(1340, RO(1340) - 2.1), y: 36.2, L: 5 };
 export const STEPS = [[994.6, .1, 21.9], [997.6, .28, 23.3]].map(([t, k, y]) => ({ ...lane(t, k), y }));
-export const NEEDLE = { x: MID.x, z: 67.4, y: 14.8, r: 3.2, step: { x: MID.x + 3.6, z: 71.7, y: 15.6, r: 1.2 } }; // beside the rock: where the slide through the rock lets you out
+export const NEEDLE = { x: MID.x, z: 67.4 + DZ, y: 14.8, r: 3.2, step: { x: MID.x + 3.6, z: 71.7 + DZ, y: 15.6, r: 1.2 } }; // beside the rock: where the slide through the rock lets you out
 export const LONELY = { ...spot(60 - A0, 26.4), y: 46.2, r: 2.3, stones: [[11.4, 45.3], [16.2, 45.7], [21, 46.1]].map(([r, y]) => ({ ...spot(60 - A0, r), y, r: 1.15 })) };
 export const LOOK = { ...spot(438, RO(438) + 4.2), y: 14.4, r: 1.6 }; // one hop outside the mushrooms
-export const CHUTE = { x: MID.x, hx: 1.5, pts: [[81.6, TOPY - .15], [61, 21], [49, 8.4], [43.6, 6]] }; // the way down from the top: onto the grass beside the harbour
-export const PIER = { x: 21.5, w: 1.5, pts: [[43.4, .05], [54, 5.6], [65, 5.6], [73.4, 4]] };
+export const CHUTE = { x: MID.x, hx: 1.5, pts: [[81.6, TOPY - .15], [61, 21], [49, 8.4], [43.6, 6]].map(([z, y]) => [z + DZ, y]) }; // the way down from the top: onto the grass beside the harbour
+export const PIER = { x: 21.5 + DX, w: 1.5, pts: [[43.4, .05], [54, 5.6], [65, 5.6], [73.4, 4]].map(([z, y]) => [z + DZ, y]) };
 export const BELLSAT = [[24, .55], [347, .5], [498, .5], [740, .5], [957, .5], [1040, .5], [1302, .5], [1522, .5], [1730, .5]]; // where a bell hangs: you ring it as you pass, and it is where you come back
 export const CANNON = { ...lane(46, .3), to: { ...lane(1522, .35) }, bell: 7 }; // it knows the way as soon as the eighth bell has rung (counted from 0)
 export const PAVILION = { ...spot(180 - A0 + 180, 4), y: TOPY }, PRINCESS = { x: MID.x, y: TOPY, z: MID.z - 1.2, yaw: PI, r: 4.5 };
 export const THIEF = [[1732, .3], [1800, .5], [1872, .5], [1950, .5], [2040, .5]].map(q => lane(...q));
-export const SIGN = { x: 15.4, z: 44.8 };
+export const SIGN = { x: 15.4 + DX, z: 44.8 + DZ };
 // stones that roll down the fifth stretch, one after the other, now on the side of the rock and then on the outside
 const ROLL = { t0: 926, t1: 764, v: 3.3, every: 6.5, n: 3, r: .82 }; { let l = 0; for (let t = ROLL.t1; t < ROLL.t0; t += 2) l += RO(t) * 2 * D * .86; ROLL.l = l; }
 export const rolls = Array.from({ length: ROLL.n }, (_, i) => (time, o) => {
@@ -88,7 +90,7 @@ export function spire(K, C) {
   const home = (n, area, t, k, r, slots) => { const q = lane(t, k); C.homes.push({ id: 'bw_spire_' + n, area, x: q.x, y: q.y, z: q.z, r, slots, kind: 'ledge' }); };
   home('sand', 'meadow', 198, .5, 2, 2); home('ledge', 'grove', 972, .5, 1.6, 1);
   const find = (kind, q, y = q.y) => C.finds.push({ id: 'bw_f' + (C.finds.length + 1), area: 'camp', kind, x: +q.x.toFixed(2), y: y + .05, z: +q.z.toFixed(2) });
-  find('chest', spot(180 - A0 + 60, 5.6), TOPY); find('chest', LONELY); find('chest', NEEDLE); find('dumpling', LOOK); find('shard', lane(1228, .55)); find('crystal', { x: TUNNEL.x, z: 90 }, tunnelY(90)); find('crystal', lane(660, .5));
+  find('chest', spot(180 - A0 + 60, 5.6), TOPY); find('chest', LONELY); find('chest', NEEDLE); find('', LOOK); find('', lane(1228, .55)) /* a number that is used no more */; find('crystal', { x: TUNNEL.x, z: 90 + DZ }, tunnelY(90 + DZ)); find('crystal', lane(660, .5));
 }
 export function raise(C) {
   for (const [a, b, k] of PARTS) { if (k === 'gap') continue; const n = Math.ceil((b - a) / 90); for (let i = 0; i < n; i++) { const t0 = a + (b - a) * i / n, t1 = a + (b - a) * (i + 1) / n, m = A((t0 + t1) / 2); sector(C, t0, t1, k === 'grey' && a < 800 ? { conv: [sin(m) * .75, cos(m) * .75] } : {}); } } // on the grey path you slide a little to the outside
@@ -107,5 +109,5 @@ export const TEXTS = {
   'area.bw_spire': ['Bell Spire', '钟石峰'], 'sp.sign': ['Bell Spire: one road, nine bells', '钟石峰：一条路，九口钟'], 'sp.read': ['Read', '看看'], 'sp.signname': ['Signpost', '路牌'],
   'sp.first': ['Every bell you pass is yours. Fall, and you can go back to the last one.', '经过的钟都会记住你。掉下来，可以回到最后一口钟。'], 'sp.back': ['Back to the bell', '回到钟旁'], 'sp.bell': ['Bell {n} of 9', '第 {n} 口钟，共 9 口'],
   'sp.cannon': ['Up you go', '发射'], 'sp.cannonname': ['Old cannon', '老炮'], 'sp.cold': ['It only knows the way to the eighth bell. Ring that one first.', '它只认得第八口钟的路，先去敲响那口钟吧。'],
-  'sp.thief': ['Something small took the clapper of the last bell!', '有个小家伙偷走了最后一口钟的钟舌！'], 'sp.caught': ['Got it back. Listen!', '拿回来了，听！'], 'sp.top': ['The top. You can see every land from here.', '到顶了，从这里能看见所有的岛。'], 'sp.slide': ['The long slide goes down to the harbour', '长滑道直通码头'], 'sp.hidden': ['A cool draught. There is an opening behind the water.', '一阵凉风，水帘后面有个洞口。'],
+  'sp.thief': ['Something small took the clapper of the last bell!', '有个小家伙偷走了最后一口钟的钟舌！'], 'sp.caught': ['Got it back. Listen!', '拿回来了，听！'], 'sp.top': ['The top. You can see every land from here.', '到顶了，从这里能看见所有的岛。'], 'sp.slide': ['The long slide goes down to the bay', '长滑道直通海湾'], 'sp.hidden': ['A cool draught. There is an opening behind the water.', '一阵凉风，水帘后面有个洞口。'],
 };

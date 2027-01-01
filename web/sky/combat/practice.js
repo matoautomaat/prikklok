@@ -8,9 +8,14 @@ import { charge } from './rt_spells.js';
 export const SPOTS = [{ id: 'straw-1', x: 5.6, z: 7, k: 1 }, { id: 'straw-2', x: 7.5, z: 6.1, k: .72 }, { id: 'straw-3', x: 7, z: 8.8, k: .72 }];
 export const LIFE = 5000, QUICK = 28; // points of charge per second, on top of what your blows give
 const DT = 1 / 60, WALK = 7.5, STAY = .8; // so far away, so long: you are done
+const PART = 1.6; // seconds after the last blow
 const FRIEND = 3; // seconds that a figure stays on your side, then you can try again
 const CALM = 3; // so many seconds after the last blow they are one drawing again (createPractice)
-const GAP = 1.2, SPAN = 5, SHOW = 3.4; // seconds: a string ends, what counts for "per second", how long the numbers stay
+const GAP = 1.2, SPAN = 5, LONG = 10, SHOW = 3.4; // seconds: a string ends, what counts for "per second" and for "in ten seconds", how long the numbers stay
+// CAMP: the figures of the training camps (echo/camp/plan.js). move: [x, z, seconds] it slides to and fro on a rail. drill: it strikes back with the warning of a real
+// animal, only while you stand at it, and never for more than a scratch. What it does stands in DRILL: its blow, so near you must be, the share of your life.
+export const DRILL = { blow: 'stomp', near: 4.3, hurts: .06, pause: 1.1 };
+export const placeOf = (q, t) => { if (!q.move) return q; const s = Math.sin(t / q.move[2] * Math.PI * 2); return { ...q, x: q.x + q.move[0] * s, z: q.z + q.move[1] * s }; };
 
 // What a blow, a string and a second were worth. Pure, so that it can be checked.
 export function createCount() {
@@ -18,48 +23,53 @@ export function createCount() {
   return {
     add(t, amount) {
       if (t - last > GAP) string = 0;
-      if (t - last > SPAN) { list.length = 0; begun = t; }
-      hit = amount; string += amount; last = t; list.push([t, amount]);
+      if (t - last > SPAN) begun = t; if (t - last > LONG) list.length = 0;
+      hit = amount; string += amount; last = t; list.push([t, amount]); while (t - list[0][0] > LONG) list.shift();
     },
     more(amount) { hit += amount; string += amount; list.at(-1)[1] += amount; }, // the same blow on another figure
     read(t) {
       if (t - last > SHOW) return null;
-      let sum = 0; for (const [at, n] of list) if (last - at < SPAN) sum += n;
-      return { hit: Math.round(hit), string: Math.round(string), second: Math.round(sum / Math.min(SPAN, Math.max(1, last - begun))) };
+      let sum = 0, ten = 0; for (const [at, n] of list) { ten += n; if (last - at < SPAN) sum += n; }
+      return { hit: Math.round(hit), string: Math.round(string), second: Math.round(sum / Math.min(SPAN, Math.max(1, last - begun))), ten: Math.round(ten) };
     },
   };
 }
 
 // ------------------------------------------------------------ the rules part: no picture, no server
-export function beginPractice({ C, W, player, stats, spots, at }) {
+export function beginPractice({ C, W, player, stats, spots, at, clock = 0, quick = QUICK, leave = 0 }) { // clock: where the rail is now; quick: how fast spells fill; leave: so far from all of them without a blow for a moment and you are done (the drill master stands close by)
   const p = player, v = Math.min(1, 7.9 / Math.max(.001, Math.hypot(p.vx || 0, p.vz || 0)));
-  const near = spots.slice().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+  const near = spots.map(q => placeOf(q, clock)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
   C.apart?.(true);
   let path; try {
     path = fightPath(C, { version: HUNT_VERSION, map: C.seed, clock: at ?? W?.t ?? 0, seed: 1 + Math.floor((W?.t || 0) * 60) % 1e6, stats,
       start: { x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, vx: (p.vx || 0) * v, vz: (p.vz || 0) * v },
-      enemies: near.map(q => ({ id: q.id, species: 'strawman', family: 'straw', dummy: true, level: stats.level || 1, x: q.x, y: q.y, z: q.z, yaw: q.yaw || 0 })) }, p, W);
+      enemies: near.map(q => ({ id: q.id, species: 'strawman', family: 'straw', dummy: true, ...(q.drill && { drill: true, stationary: true }), level: stats.level || 1, x: q.x, y: q.y, z: q.z, yaw: q.yaw || 0 })) }, p, W);
   } catch (e) { C.apart?.(false); throw e; }
-  const { F } = path, count = createCount(), home = new Map(near.map(q => [q.id, q])), calm = new Map(); let staged = null, far = 0, blow = -1, whole = 9;
+  const { F } = path, count = createCount(), home = new Map(spots.map(q => [q.id, q])), now = id => placeOf(home.get(id), clock + F.t), drill = F.enemies.find(e => e.drill), calm = new Map(); let staged = null, struck = 0, far = 0, blow = -1, whole = 9;
   const heals = F.stats.skills.includes(25); // a healing spell needs something to heal: a little tired here, every time again
   F.practice = true; // it has no end of its own (rules.js)
-  for (const e of F.enemies) { e.max = e.hp = LIFE; e.helper = false; }
+  for (const e of F.enemies) { e.max = e.hp = e.drill ? LIFE * 20 : LIFE; e.helper = false; }
+  if (quick > QUICK) charge(F, 168); // the camp: everything is ready at once
+  // Only inside a step it is an animal that may act; for everybody who looks on it is a straw figure like the others
+  const armed = go => { if (!drill) return go(); const close = Math.hypot(drill.x - p.x, drill.z - p.z) < DRILL.near; drill.dummy = !close && !drill.cue;
+    if (close && !drill.cue) { drill.queue = DRILL.blow; if (drill.calm === undefined) { drill.calm = 1; drill.rest = Math.max(drill.rest, DRILL.pause); } } else if (!close) drill.calm = undefined;
+    go(); drill.dummy = true; if (drill.cue) for (const q of [drill.cue, ...drill.cue.marks]) q.damage = Math.min(q.damage, Math.ceil(F.hero.max * DRILL.hurts)); F.hero.hp = Math.max(F.hero.hp, Math.ceil(F.hero.max * .3)); };
   function before(input) {
-    const d = Math.min(...near.map(q => Math.hypot(q.x - p.x, q.z - p.z)));
-    far = d > WALK ? far + DT : 0;
-    charge(F, QUICK * DT); F.hero.dodgeCd = Math.max(0, F.hero.dodgeCd - DT);
+    const d = Math.min(...F.enemies.map(e => Math.hypot(e.x - p.x, e.z - p.z)));
+    far = d > WALK || leave && d > leave && F.t - struck > PART ? far + DT : 0;
+    charge(F, quick * DT); F.hero.dodgeCd = Math.max(0, F.hero.dodgeCd - DT);
     whole = F.hero.hp < F.hero.max ? 0 : whole + DT; if (heals && whole > 2.5) F.hero.hp = Math.round(F.hero.max * .7);
     return far > STAY ? { ...input, escape: true } : input;
   }
   function after() {
-    for (const ev of F.events) if (ev.type === 'hit' && ev.to?.dummy && ev.amount > 0) { if (blow === F.frame) count.more(ev.amount); else { blow = F.frame; count.add(F.t, ev.amount); } }
-    for (const e of F.enemies) { const q = home.get(e.id); if (!q) continue; if (e.side === 'friend') { const k = (calm.get(e.id) || 0) + DT; calm.set(e.id, k); if (k > FRIEND) { e.sideUntil = 0; calm.delete(e.id); } } else if (e.again) e.again = 0;
+    for (const ev of F.events) if (ev.type === 'hit' && ev.to?.dummy && ev.amount > 0) { struck = F.t; if (blow === F.frame) count.more(ev.amount); else { blow = F.frame; count.add(F.t, ev.amount); } }
+    for (const e of F.enemies) { if (!home.has(e.id)) continue; const q = now(e.id); if (e.side === 'friend') { const k = (calm.get(e.id) || 0) + DT; calm.set(e.id, k); if (k > FRIEND) { e.sideUntil = 0; calm.delete(e.id); } } else if (e.again) e.again = 0;
       e.hp = e.max; e.x = q.x; e.y = q.y; e.z = q.z; }
     return F.result;
   }
   return { F, open: { at: 0 }, count: () => count.read(F.t),
-    prepare(input, I) { if (!staged && !F.result) path.steer(staged = before(input), I); },
-    step(input = {}) { if (F.result) return F.result; if (!staged) path.advance(before(input)); else { const a = staged; staged = null; path.contact(a); } return after(); },
+    prepare(input, I) { if (!staged && !F.result) { staged = before(input); armed(() => path.steer(staged, I)); } },
+    step(input = {}) { if (F.result) return F.result; if (!staged) armed(() => path.advance(before(input))); else { const a = staged; staged = null; armed(() => path.contact(a)); } return after(); },
     finish: async () => ({}), retreat: async () => {} };
 }
 
@@ -130,31 +140,33 @@ export class Straw { // what the fight picture asks of a body (echo/beasts.js), 
   }
 }
 export { figure as strawBody }; // BAG: the same figures on the living stage (stage.js)
-export function createPractice({ C, w, floor, settings }) {
+export function createPractice({ C, w, floor, settings, camp = null }) { // camp: { spots, clock, quick, name } of echo/camp/yards.js; without it the place where you begin
   const group = new T.Group(), toon = o => w.look?.toon ? w.look.toon(o) : new T.MeshLambertMaterial({ vertexColors: true }), start = C.start || { x: 1, z: 13 };
-  const spots = SPOTS.map(q => ({ ...q, y: floor(q.x, q.z, 3), yaw: Math.atan2(start.x - q.x, start.z - q.z) })), body = figure();
-  const list = spots.map((q, i) => { const m = toon({ kind: 'cloth', vertexColors: true, color: ['#ffffff', '#fffffe', '#fffffd'][i] }), B = new Straw(body, m, q); w.look?.outline?.(B.mesh, 1); w.opens?.(B.root); group.add(B.root); return B; });
-  const sign = new T.Mesh(board(), toon({ kind: 'wood', vertexColors: true, color: '#fffffc' })); sign.position.set(4, floor(4, 6, 3), 6); sign.rotation.y = Math.atan2(start.x - 4, start.z - 6); sign.castShadow = true; w.look?.outline?.(sign, 1); w.opens?.(sign); /* CLEAR */ group.add(sign);
+  const spots = camp ? camp.spots : SPOTS.map(q => ({ ...q, y: floor(q.x, q.z, 3), yaw: Math.atan2(start.x - q.x, start.z - q.z) })), body = figure();
+  const list = spots.map((q, i) => { const m = toon({ kind: 'cloth', vertexColors: true, color: ['#ffffff', '#fffffe', '#fffffd', '#fffefe', '#fffefd'][i] }), B = new Straw(body, m, q); w.look?.outline?.(B.mesh, 1); w.opens?.(B.root); group.add(B.root); return B; });
+  const sign = camp ? null : new T.Mesh(board(), toon({ kind: 'wood', vertexColors: true, color: '#fffffc' })); if (sign) { sign.position.set(4, floor(4, 6, 3), 6); sign.rotation.y = Math.atan2(start.x - 4, start.z - 6); sign.castShadow = true; w.look?.outline?.(sign, 1); w.opens?.(sign); /* CLEAR */ group.add(sign); }
   // While nobody fights they stand still and look alike: then all of them are one thing to draw. The very same form and paint, so you never see it change
   const crowd = new T.InstancedMesh(body, toon({ kind: 'cloth', vertexColors: true, color: '#ffffff' }), list.length); crowd.name = 'straw'; list.forEach((B, i) => { B.root.updateMatrix(); crowd.setMatrixAt(i, B.root.matrix); });
   crowd.computeBoundingSphere(); crowd.castShadow = crowd.receiveShadow = true; w.look?.outline?.(crowd, 1); w.opens?.(crowd); group.add(crowd);
-  let fight = null, still = CALM; const single = on => { crowd.visible = !on; for (const B of list) B.mesh.visible = on; }, wake = () => { still = 0; single(true); }; single(false);
-  group.name = 'practice'; w.scene.add(group);
+  let clock = 0, begun = 0, fight = null, still = CALM; const rails = spots.map((q, i) => q.move ? i : -1).filter(i => i >= 0), at = i => rails.includes(i) ? list[i].root.position : spots[i]; /* where a figure is now */ const single = on => { crowd.visible = !on; for (const B of list) B.mesh.visible = on; }, wake = () => { still = 0; single(true); }; single(false);
+  group.name = camp ? 'camp figures' : 'practice'; w.scene.add(group);
   return {
     spots, list, group, crowd, body(id) { wake(); return list[spots.findIndex(q => q.id === id)]; }, // whoever asks for one is going to move it
     // the figure your weapon would reach now
     near(p, reach) { let best = null, d = reach; if (!group.visible || w.look?.isWaiting?.(group)) return null; // never before you can see them
-      spots.forEach((q, i) => { const l = Math.hypot(q.x - p.x, q.z - p.z) - list[i].r; if (l < d && Math.abs(q.y - p.y) < 1.6) { d = l; best = q; } }); return best; },
+      spots.forEach((q, i) => { const l = Math.hypot(at(i).x - p.x, at(i).z - p.z) - list[i].r; if (l < d && Math.abs(q.y - p.y) < 1.6) { d = l; best = q; } }); return best; },
     stand: () => { const q = spots[0], a = q.yaw; return { x: q.x + Math.sin(a) * 2.4, y: q.y, z: q.z + Math.cos(a) * 2.4, yaw: a + Math.PI }; },
-    begin(o) { const P = beginPractice({ C, spots, ...o }); fight = P.F; wake(); return P; },
+    begin(o) { const P = beginPractice({ C, spots, clock, ...(camp && { quick: camp.quick, leave: camp.leave }), ...o }); fight = P.F; begun = clock; wake(); return P; },
     // every picture: they swing, and you never stand inside one
     frame(dt, events, p) {
       const near = p && Math.hypot(p.x - spots[0].x, p.z - spots[0].z) < 60; group.visible = !!near; group.userData.first = !!near && Math.hypot(p.x - spots[0].x, p.z - spots[0].z) < 14; if (!near) return;
       for (const ev of events) if (ev.type === 'hit' && ev.to?.dummy) { const i = spots.findIndex(q => q.id === ev.to.id); if (i >= 0) { wake(); list[i].hit(ev, i > 0); } }
+      clock = fight ? begun + fight.t : clock + dt; for (const i of rails) { const q = placeOf(spots[i], clock), B = list[i]; B.root.position.x = q.x; B.root.position.z = q.z; B.root.updateMatrix(); if (crowd.visible) { crowd.setMatrixAt(i, B.root.matrix); crowd.instanceMatrix.needsUpdate = true; } } // CAMP: the one on the rail
+      if (fight) for (const e of fight.enemies) if (e.drill) { const c = e.cue, k = c ? Math.min(1, c.t / c.duration) : 0; list[spots.findIndex(q => q.id === e.id)]?.rise((e.lift || 0) + (c && k < 1 ? .55 * Math.sin(Math.min(1, k * 1.15) * Math.PI * .5) * (k > .9 ? (1 - k) * 10 : 1) : 0)); } // it rises on its post and comes down with the blow
       for (const B of list) B.update(dt, settings?.reduced);
       if (fight?.result) fight = null; if (fight || list.some(B => B.on)) still = 0; else if (still < CALM && (still += dt) >= CALM) single(false);
     },
-    push(p) { spots.forEach((q, i) => { const r = list[i].r * .6 + .3, dx = p.x - q.x, dz = p.z - q.z, l = Math.hypot(dx, dz); if (l < r && l > .001 && Math.abs(p.y - q.y) < 1.7 * q.k) { p.x = q.x + dx / l * r; p.z = q.z + dz / l * r; } }); },
-    dispose() { w.scene.remove(group); crowd.dispose(); body.dispose(); sign.geometry.dispose(); },
+    push(p) { spots.forEach((q, i) => { const o = at(i), r = list[i].r * .6 + .3, dx = p.x - o.x, dz = p.z - o.z, l = Math.hypot(dx, dz); if (l < r && l > .001 && Math.abs(p.y - q.y) < 1.7 * q.k) { p.x = o.x + dx / l * r; p.z = o.z + dz / l * r; } }); },
+    dispose() { w.scene.remove(group); crowd.dispose(); body.dispose(); sign?.geometry.dispose(); },
   };
 }

@@ -84,12 +84,12 @@ test('the sea: nothing in the first part, wet on the flat, dry on every hump, an
   const d = await begin(await account()); for (let i = 0; i < 900; i++) { d.advance({}); assert.ok(!d.F.primary.tide); d.F.hero.hp = d.F.hero.max; }
 });
 test('enough blows on the open throat: it chokes, goes down and has no sea for a while', async () => {
-  const d = await begin(await account()), e = d.F.primary; e.weak = 4; assert.equal(onThroat(d.F, { ...e, weak: 0 }, 1e4), false); assert.equal(onThroat(d.F, e, 1e4, true), false); assert.equal(onThroat(d.F, e, e.max * CHOKE * .6), false); assert.equal(onThroat(d.F, e, e.max * CHOKE * .6), true); assert.ok(e.stun >= DOWN); assert.equal(e.choked, QUIET); assert.equal(onThroat(d.F, e, 1e4), false);
+  const d = await begin(await account()), e = d.F.primary; e.weak = 4; assert.equal(onThroat(d.F, { ...e, weak: 0 }, 1e4), false); assert.equal(onThroat(d.F, e, 1e4, true), false); assert.equal(onThroat(d.F, e, e.max * CHOKE * .6), false); assert.equal(onThroat(d.F, e, e.max * CHOKE * .6), true); assert.ok(e.bared >= DOWN && !(e.stun > 0), 'open, but never stunned (28-12)'); assert.equal(e.choked, QUIET); assert.equal(onThroat(d.F, e, 1e4), false);
 });
 
 test('outside its ground for four seconds: it goes back, nothing won and nothing lost', async () => {
   const s = await account(), d = await begin(s, 9), bag = JSON.stringify([s.state.bag, s.state.hero.dust]); let left = 0;
-  for (let i = 0; i < 1500 && !d.F.result; i++) { const p = d.F.player, q = { x: 33, z: -8 }, a = Math.atan2(q.x - p.x, q.z - p.z), far = Math.hypot(p.x - DEN.x, p.z - DEN.z) > 20.5; if (far) left++; d.advance({ x: far ? 0 : Math.sin(a), z: far ? 0 : Math.cos(a) }); d.F.hero.hp = d.F.hero.max; }
+  for (let i = 0; i < 1500 && !d.F.result; i++) { const p = d.F.player, q = { x: DEN.x + 27, z: DEN.z + 15 }, a = Math.atan2(q.x - p.x, q.z - p.z), far = Math.hypot(p.x - DEN.x, p.z - DEN.z) > 20.5; if (far) left++; d.advance({ x: far ? 0 : Math.sin(a), z: far ? 0 : Math.cos(a) }); d.F.hero.hp = d.F.hero.max; }
   assert.equal(d.F.result, 'escape'); assert.ok(Math.abs(left / 60 - GONE) < .3, left / 60 + ' s'); assert.equal(JSON.stringify([s.state.bag, s.state.hero.dust]), bag); assert.ok(!s.state.giants?.[id]?.n);
 });
 

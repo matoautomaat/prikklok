@@ -23,9 +23,9 @@ test('one clock: it runs on by itself, stops with the menu, goes on where the fi
 });
 test('at most two of them lie unpacked', async () => { const { R } = phone(); for (const id of [48, 57, 65]) { R.unpack(id); await tick(); } assert.deepEqual([48, 57, 65].map(id => R.ready(id)), [false, true, true]); });
 test('room for the spells 64 and 65: a recording can hold them, the two orders stay orders', () => {
-  assert.deepEqual([FIRST, LAST, ...ORDERS], [47, 65, 62, 63]); for (const id of ORDERS) assert.ok(!SPELLS[id]); const added = [64, 65].filter(id => !SPELLS[id]); for (const id of added) SPELLS[id] = { how: 'press' };
+  assert.deepEqual([FIRST, LAST, ...ORDERS], [47, 66, 62, 63]); for (const id of ORDERS) assert.ok(!SPELLS[id]); const added = [64, 65].filter(id => !SPELLS[id]); for (const id of added) SPELLS[id] = { how: 'press' };
   try { const t = createTape(); for (const f of [{ skill: 64 }, { skill: 65, held: 65 }, { skill: 63 }]) t.push(f); assert.deepEqual([...decodeTape(t.encode())].map(f => f.skill), [64, 65, 63]); } finally { for (const id of added) delete SPELLS[id]; }
-  if (added.length) assert.throws(() => createTape().push({ skill: added[0] }), 'a number that is no spell yet is refused'); assert.throws(() => createTape().push({ held: 63 })); assert.throws(() => createTape().push({ skill: 66 }));
+  if (added.length) assert.throws(() => createTape().push({ skill: added[0] }), 'a number that is no spell yet is refused'); assert.throws(() => createTape().push({ held: 63 })); assert.throws(() => createTape().push({ skill: 67 }));
 });
 test('where a film runs slower its sound does not: the numbers of the film are those of its cues', async () => {
   for (const [id, dir] of [[48, 'tide-dragon'], [49, 'cold-lines'], [57, 'hound-of-the-deep'], [47, 'sky-hand'], [8, 'meteor-rain']]) { const J = JSON.parse(readFileSync(new URL(`../../docs/spells/${dir}/cues.json`, import.meta.url))), code = readFileSync(new URL(`../../web/sky/combat/finale_${id}.js`, import.meta.url), 'utf8'), slow = JSON.parse(/export default \{ id: \d+, slow: (\[\[.*?\]\]),/.exec(code)[1]);

@@ -8,10 +8,11 @@
 //     tap: ui.on.map() (main.js opens the big map)     root gets --mini: how much room it takes at the left, 0px when it is away (what else stands there moves aside)
 import { createMap } from './map.js';
 import { PIN } from './quest_sign.js';
+import { SHIP, animalsOf, animalIcon, tint } from './map_icons.js';
 
-const DOTS = 5, EDGE = 8; // dots of the painting per metre: as sharp as a phone shows it; how far a mark stays from the rim
+const DOTS = 5, EDGE = 8; // dots of the painting per metre: as sharp as a phone shows it; on a big land 3, else the painting alone takes 15 MB; how far a mark stays from the rim
 const ARROW = '<svg class="sky-mini-arrow" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 25.500 28.500 16 23 6.500 28.500Z" fill="#27c8f5" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M16 6V21.500L9 25.500Z" fill="#9af0ff"/></svg>';
-const BOAT = '<svg class="sky-i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21h22c-1.500 4-4 6-7 6h-8c-3 0-5.500-2-7-6ZM16 21V5c5 2 8 6 8.500 11H16"/></svg>';
+const NEAR = 160; // metres: an animal to tame that is not further stays on the rim, one at a time
 export const sizeFor = (W, H) => (Math.min(W, H) >= 600 ? 136 : Math.min(W, H) >= 350 ? 88 : 76); // a PC or a tablet; a phone; a small phone that lies
 export const perMetre = size => (size > 120 ? 1.7 : 1.25); // points on the screen for one metre: about 35 m round you
 // where a mark comes: over the land, or on the rim when it is further (far: true)
@@ -26,15 +27,18 @@ export function createMinimap({ C, me, ui, root, save, store, w, goal, quest, fr
 
   // ---- the marks: small and quiet. Each is moved on its own; what is not on the map is not there at all
   function pin(key, cls, html, rim) { let q = pins.get(key); if (!q) { const i = doc.createElement('i'); i.className = 'sky-mini-pin ' + cls; i.innerHTML = html; e.insertBefore(i, mark); pins.set(key, q = { i, x: 0, z: 0, on: null, far: null, rim }); } q.keep = true; return q; }
-  function lay() { for (const q of pins.values()) { const s = spot(q.x, q.z, me, size, m), v = !s.far || q.rim; if (v !== q.on) { q.on = v; q.i.style.display = v ? '' : 'none'; } if (!v) continue; if (s.far !== q.far) { q.far = s.far; q.i.classList.toggle('is-far', s.far); } if (q.turns && s.far) q.i.style.setProperty('--turn', Math.atan2(q.z - me.z, q.x - me.x).toFixed(2) + 'rad'); q.i.style.translate = `${s.x.toFixed(1)}px ${s.y.toFixed(1)}px`; /* not transform: the goal has a rotate of its own, that would swing it off the map */ } }
+  // the mark of a quest stands beside the ship or an animal, never on it: a little further round the map
+  function aside(s) { for (const o of pins.values()) if (o.edge && o.on && Math.hypot(o.sx - s.x, o.sy - s.y) < 13) { const a = o.sx - size / 2, b = o.sy - size / 2, l = Math.hypot(a, b), k = size > 120 ? 23 : 18; s.x = o.sx + (l > 6 ? -b / l : 0.7) * k; s.y = o.sy + (l > 6 ? a / l : -0.7) * k; return; } }
+  function lay() { for (const q of pins.values()) { const s = spot(q.x, q.z, me, size, m, q.edge); if (q.edge) { q.sx = s.x; q.sy = s.y; } else if (q.beside) aside(s); const v = !s.far || q.rim; if (v !== q.on) { q.on = v; q.i.style.display = v ? '' : 'none'; } if (!v) continue; if (s.far !== q.far) { q.far = s.far; q.i.classList.toggle('is-far', s.far); } if (q.turns && s.far) q.i.style.setProperty('--turn', Math.atan2(q.z - me.z, q.x - me.x).toFixed(2) + 'rad'); q.i.style.translate = `${s.x.toFixed(1)}px ${s.y.toFixed(1)}px`; /* not transform: the goal has a rotate of its own, that would swing it off the map */ } }
   function marks() {
     for (const q of pins.values()) q.keep = false; const seen = save.areas, put = (q, o) => { q.x = o.x; q.z = o.z; };
     for (const q of C.temples || []) if (seen.includes(q.area)) { const p = pin('t' + q.id, 'is-temple', ui.icon('home'), false); put(p, q); p.i.classList.toggle('is-lit', !!store.state.temples?.[q.id + '.hard']); }
-    const r = C.areas.find(a => a.key === 'resto'); if (r) put(pin('resto', 'is-resto', ui.icon('bowl'), true), DOOR); const b = boat?.(); if (b) put(pin('boat', 'is-boat', BOAT, true), b); // the travel ship: always to be found, on the rim when it is far
+    const r = C.areas.find(a => a.key === 'resto'); if (r) put(pin('resto', 'is-resto', ui.icon('bowl'), true), DOOR); const b = boat?.(); if (b) { const q = pin('boat', 'is-boat', SHIP, true); q.edge = 12; put(q, b); } // the travel ship: always to be found, on the rim when it is far
+    { let best = null, d = NEAR; for (const q of animalsOf(C.key, store.state)) if (!q.mine && (q.area !== 'moon' || seen.includes('moon'))) { const p = pin('a' + q.id, 'is-animal', animalIcon(q.id), false), e = Math.hypot(q.x - me.x, q.z - me.z); if (p.edge == null) { p.edge = 10; p.i.style.setProperty('--c', tint(q.id)); } p.rim = false; put(p, q); if (e < d) { d = e; best = p; } } if (best) best.rim = true; } // whom you can tame, with its own head (map_icons.js); the nearest one shows the way from the rim. Yours are gone
     for (const [id, F] of friends?.() || []) if (F.x != null) put(pin('f' + id, 'is-friend', '', true), F);
     for (const q of C.marks || []) if (q.on()) put(pin('m' + q.id, 'is-queen', q.icon, false), q); // who lives there, once you know it
-    const g = goal?.(); if (g && g.x != null) put(pin('goal', 'is-goal', '', true), g);
-    const u = quest?.(); if (u) { const q = pin('quest', 'is-quest', PIN + '<b></b>', true); q.turns = true; put(q, u); } // where the quest is: on the rim it points the way
+    const g = goal?.(); if (g && g.x != null) put(pin('goal', 'is-goal', '', true), g), pins.get('goal').beside = true;
+    const u = quest?.(); if (u) { const q = pin('quest', 'is-quest', PIN + '<b></b>', true); q.turns = q.beside = true; put(q, u); } // where the quest is: on the rim it points the way
     for (const [k, q] of pins) if (!q.keep) { q.i.remove(); pins.delete(k); }
   }
 
@@ -45,7 +49,7 @@ export function createMinimap({ C, me, ui, root, save, store, w, goal, quest, fr
   // a friend who walks behind the map keeps his name readable: then the map is thin for a moment
   function under() { const L = friends?.(); if (!L?.size) return false; const V = new w.camera.position.constructor(), a = win.innerWidth, b = win.innerHeight, r = e.getBoundingClientRect(); for (const F of L.values()) { if (F.x == null) continue; V.set(F.x, (F.y ?? me.y) + 2, F.z).project(w.camera); if (V.z > 1) continue; const x = (V.x + 1) / 2 * a, y = (1 - V.y) / 2 * b; if (x > r.left - 40 && x < r.right + 20 && y > r.top - 14 && y < r.bottom + 14) return true; } return false; }
   function paint() { // the first time: a little of it every picture, a tenth of the time however slow they come
-    const L = (C.areas || []).map(q => q.key).filter(q => q !== 'moon' || save.areas.includes(q)), k = L.join(); if (k !== want) { want = k; job = M.art(L, DOTS, true); } // round you the land has its colours at once (you see it anyway); only the moon isle stays a secret, and the big map keeps its clouds
+    const L = (C.areas || []).map(q => q.key).filter(q => q !== 'moon' || save.areas.includes(q)), k = L.join(); if (k !== want) { want = k; job = M.art(L, C.big ? 3 : DOTS, true); } // round you the land has its colours at once (you see it anyway); only the moon isle stays a secret, and the big map keeps its clouds
     const t = win.performance.now(), most = Math.min(40, Math.max(2.5, (t - at) * 0.1)); at = t; if (!job) return; do { const r = job.next(); if (r.done) { job = null; if (land) { land.remove(); land.width = land.height = 0; } land = r.value; land.className = 'sky-mini-land'; box.insertBefore(land, dark); scale(); lx = 1e9; return; } } while (win.performance.now() - t < most);
   }
 

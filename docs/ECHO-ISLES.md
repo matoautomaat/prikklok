@@ -25,7 +25,7 @@ No link with work, hours or pay. No streaks, no daily duty, nothing lost by stay
 3. Near one a small button appears: **Vriend worden**. It costs one crystal. The creature sings three notes: rings close around it, tap when they touch.
    Any rhythm will do a little, a good one more. Then the crystal flies, turns three times, and lights up: a friend. Or it hops away, and next time that
    kind trusts you a bit more. (The server decides.) No fight needed.
-4. You find crystals, dumplings (snacks = experience) and shards (for growing up) on your way, in jars, on ledges, behind waterfalls.
+4. You find crystals, chests and food for your animals on your way, in jars, on ledges, behind waterfalls (see: Food for the animals).
 5. At an **echo stone** (one in each area) you play an automatic 3 against 3: first the keepers of the isles, and teams of colleagues who want that.
 6. A creature that is ready grows up: a short beautiful moment (camera, light, music). New faces in the collection. Stop whenever you like; everything is kept.
 7. At home on the camp isle all your creatures live: they sleep, eat, chase butterflies, play in pairs. Pet one, feed one, put something you found (a swing, a
@@ -55,7 +55,7 @@ The drawings are ours; follow them closely, except: grown Vonkel has no burning 
 Wonders (`C.wonders`, made by WONDER; each one a surprise, none a duty): `giant` a peaceful sky creature as big as an isle, with trees and waterfalls on its back,
 sails past the crags and the falls once every isle day, singing low: you can land on it and ride along; `sleeper` a hill in the meadow is a stone creature
 asleep: it breathes, and opens one eye when you play its three notes; `upfall` a waterfall that flows up into the sky and carries you; `under` the forest that hangs upside down
-beneath the crags, seen while gliding, with a ledge; `star` at night a star falls where everybody can see it, and glows for ten minutes; `choir` singing stones: repeat the
+beneath the crags, seen while gliding, with a ledge; `choir` singing stones: repeat the
 little tune and a gate of light opens; `trail` paw prints of light that lead to somebody rare.
 The colossal golden ginkgo stands far behind it all, seen from everywhere. Roads are wide and easy: nobody needs a skilful jump to see all areas except
 `moon` and the treasures. Who likes jumping finds shortcuts, ledges and treasure (the garden's moves all work). Falling = back on your feet where you last stood.
@@ -69,6 +69,15 @@ beautiful with a thin line under it, and it settles behind you again. About 5 s 
 
 **As smooth as a computer** (the owner, same day: "look at ways to make it just as smooth as playing on a computer... as smooth, as high quality"): even times between pictures come first
 (60, and 120 where the phone can), then sharpness, then richness. Nothing may hiccup: not a new zone, not a creature that comes in, not a battle, not a cutscene.
+
+## Food for the animals (27-12-2026)
+Food comes from exploring, first quests, stories and chests; never from ordinary fights. All of it is in one place: FOOD in `rules/treasures.js`.
+- **Snack** (`bag.dumplings`, a dumpling): 26 points of growth, for everybody. **Favourite dish** (`bag.dishes[family]`): 200 for its own family, 80 for another. **Feast** (`bag.feasts[family]`): only for growing up, asked once, never used by accident.
+- `DISHES` (42) and `FEASTS_AT` (5) lie once each in the lands, where `hideFood` at the end of `web/sky/kit.js` puts them; `SPRINGS` (one dish per family) come back after 20 hours, `FEAST_AGAIN` gives one more feast of a family at most once in 20 hours, by a giant or by a hard temple (the peaceful way). `MEALS` belong to a quest, a story or a discovery, once. The very first feast (`first`, for the friend you began with, with three of its dishes) comes with your first temple, big chest or step of a story, whichever comes first. The screen never tells of a time or a day: a spring is simply full or not.
+- Walking along teaches half. Growing: `STEPS` in `rules/grow.js` (6 a trick, 15 stronger talent and a light, 20 faster ride, 25 talent at its best).
+- From before: level and grown form stay, dumplings are snacks, every 18 saved star pieces became a feast every 6 left over a dish, and each piece left after that a snack (once, `renew` in `core.js`). An old open page feeds and grows as before; without a feast the service refuses (`no_feast`).
+- On the screen: `food.js` (page, hint, mark on the map), `meal.js` (kneel, bowl, bar), `mates_meal.js` (a friend sees it), `rise.js` (the feast before it grows). Bowls are drawn in `lights.js` (`bowlOf`).
+- Never use an id again: `is_dish1`, `is_feast1` and so on are kept in saved games.
 
 ## Fewer stones, and the small map (23-12-2026)
 - **Stones**: the owner found them too many. Paths are warm trodden earth with grass, and here and there one flat stepping stone (`nature.js` `paving()`, `flag()`: never two together, long pieces without any). Boulders in the meadows only where they carry something (perches, climbing, choir, a pad that needs one to land against). Round water reeds and flowers, few pebbles. Cliffs and hanging islands: moss, grass over the rim, hanging plants (`nMoss` in the cliff shader). A new land: put bushes and flowers, not boulders, to fill a corner.
@@ -108,7 +117,7 @@ Coordinates and engine as in CLOUD-GARDEN.md (metres, y up, 60 steps a second, e
 `C.open = true` (free roaming: no finish, no order of checkpoints; sim.js puts you back where you last stood safely),
 `C.areas = [{ key, x, z, r, y, mood, name }]` (`C.areaAt(x, z)`: the nearest; replaces zones by z), `C.start = { x, y, z, yaw }`,
 `C.homes = [{ id, area, x, y, z, r, slots, kind: 'grass'|'water'|'ledge'|'air'|'wood' }]` places where wild ones live (each r a flat or gently sloped, open spot),
-`C.finds = [{ id, area, kind: 'crystal'|'dumpling'|'shard'|'chest', x, y, z }]` (about 60; ids never change),
+`C.finds = [{ id, area, kind: 'crystal'|'dumpling'|'chest', x, y, z }]` (about 60; ids never change),
 `C.stones = [{ id, area, x, y, z, yaw, r }]` echo stones, with an open round of at least 9 m radius beside them for the battle,
 `C.perches = [{ x, y, z, yaw, kind: 'nest'|'grass'|'water'|'rock'|'branch' }]` at the camp (about 14), where your creatures sit, lie or swim,
 `C.spots = [{ id, x, y, z, yaw, size: 's'|'m'|'l' }]` 8 places at the camp for the things you put down,
@@ -136,7 +145,7 @@ their own small sheet or shader (blink, moods, highlight). Up to 14 in view on a
 **Rules** (`echo/rules/`, no DOM, no three.js, no Date.now(), no Math.random(): time and seed come in; the server runs the very same files):
 ```js
 species.js   SPECIES BY_ID FAMILIES ROLES RARITY TEMPERS ABILITIES HUES MAX_LEVEL
-grow.js      statsOf(creature) -> { health, power, defense, speed }, xpFor(level), addXp(creature, n) -> { creature, ups }, canGrow(creature, shards), levelled(creature, level)
+grow.js      statsOf(creature) -> { health, power, defense, speed }, xpFor(level), addXp(creature, n) -> { creature, ups }, canGrow(creature) (only the level), levelled(creature, level)
 clock.js     skyAt(ms) -> { phase, k, weather, day }              // phase 'morning'|'noon'|'dusk'|'night', k 0..1 within it
 wilds.js     wildsAt(ms, homes) -> [{ id, home, slot, species, stage: 0, level, temper, hue, seed, until }]   // same for everybody; windows of 6 minutes, homes change one after another
 battle.js    createBattle({ seed, a, b }) -> { units, t, step() -> events[], act(side, i) -> bool, over, winner }   // 10 steps a second, side 0 = you; same seed + same acts = same battle
@@ -147,7 +156,7 @@ A creature: `{ id, species, stage, level, xp, temper, hue, at, from }`. Actions 
 `hello` {} · `start` { species } · `befriend` { wild, taps } · `gather` { ids } · `team` { fight: [3 ids], walk: [0..3 ids] } · `feed` { id, n } · `grow` { id } ·
 `spar` { wild } (a wild one shows its strength; answer as `duel`; won = trust, for rare ones the condition) · `pet` { id } (hearts 0..5, never fewer; at 3 and 5 a new greeting) ·
 `place` { spot, item } (the sanctuary; `item: null` takes it away) · `wonder` { id, tune } (first time a thing for the sanctuary, later a crystal, once per isle day) ·
-`release` { id } (gives shards; never your last three) · `rivals` {} · `duel` { vs } -> { duel, seed, a, b, vs } · `duelEnd` { duel, acts } (the server plays the
+`release` { id } (gives dumplings; never your last three) · `rivals` {} · `duel` { vs } -> { duel, seed, a, b, vs } · `duelEnd` { duel, acts } (the server plays the
 battle again and decides) · `share` { on } (your team can be fought by colleagues; off until you say yes) .
 Colleagues are shown with first name and team only, never with times or how much they play. Everybody fights at the same level in a friendly battle (`levelled`).
 
@@ -173,7 +182,7 @@ A creature is never inside you, a wall or another creature; never floats over th
 `echostone` cyl r 0.9 h 2.6 with a ring that lights up (`glow`) · `notice` box 0.9 0.25 h 1.6 · `bridge_w` box 2 4 h 0.5 (wide wooden bridge, 8 m along z, rails low; chain them) ·
 `steps` ramp 2 3 rise 2 h 0.8 (worn stone) · `steps_clay` the same in terracotta · `kiln` none, r 2.2, 3.6 high, glowing mouth to +z, solids given · `kiln_s` none, r 1.2, 2 high ·
 `jars` none (a stack of blue-white jars, r 1.1, 1.8 high) · `jar_big` cyl r 0.9 h 1.9 · `chest` + `chest_lid` (lacquer box 1 x 0.7 x 0.7, the lid turns at its back edge) ·
-`f_crystal` `f_dumpling` `f_shard` (what you find; 0.5 m, origin in the middle) · `elder_a` `elder_b` none (ancient trees 16 and 12 m high, trunk r 1.6 and 1.2, crown from 8 and 6 m) ·
+`f_crystal` `f_dumpling` (what you find; `f_shard` is still in the file and not placed any more; 0.5 m, origin in the middle) · `elder_a` `elder_b` none (ancient trees 16 and 12 m high, trunk r 1.6 and 1.2, crown from 8 and 6 m) ·
 `root_arch` none (root you walk under, opening 4 wide 3.4 high) · `shroom_s` `shroom_m` none, `shroom_l` cyl r 1.5 h 1.6 (glowing; the large one bounces) ·
 `gem_s` `gem_m` none, `gem_l` none r 1.6 5 high (clusters) · `gem_step` cyl r 1.3 h 1 (a cut crystal you stand on) · `spire` none (thin rock needle 14 m high) · `windvane` none, turns ·
 `inkgate` none (broken round gate, 7 high) · `inkstone` cyl r 1.4 h 0.6 · `campfire` none · `nest` none r 0.8 · `cushion` none · `logseat` box 1.2 0.35 h 0.45 · `lantern_float` none ·
