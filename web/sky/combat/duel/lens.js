@@ -7,10 +7,10 @@ import { COLUMNS, COURT, onRing } from '../../places/skerry_court.js';
 import { CAM, ending } from './table.js';
 const { sin, cos, atan2, hypot, min, max, abs, exp, sqrt } = Math, soft = x => { x = min(1, max(0, x)); return x * x * (3 - 2 * x); }, KEYS = ['dist', 'side', 'up', 'pitch', 'fov', 'turn', 'look', 'on'];
 export function createDuelLens({ C, cam, camera, view }) {
-  const S = { x: spring(0), y: spring(0), z: spring(0), yaw: spring(0), kx: spring(0), kz: spring(0) }, g = Object.fromEntries(KEYS.map(k => [k, spring(0)])), user = { yaw: 0, pitch: 0, t: 0 }, hits = []; let on = false, swing = 0, big = 0, dead = -1, t = 0, lock = 0, free = 9, fast = 0, pass = 0, open = 0, run = 0, astray = 0, of = null; const P = new T.Vector3(), sum = {}, O = { x: 0, z: 0 };
+  const S = { x: spring(0), y: spring(0), z: spring(0), yaw: spring(0), kx: spring(0), kz: spring(0) }, g = Object.fromEntries(KEYS.map(k => [k, spring(0)])), user = { yaw: 0, pitch: 0, t: 0 }, hits = []; let on = false, swing = 0, big = 0, dead = -1, t = 0, lock = 0, free = 9, fast = 0, pass = 0, open = 0, run = 0, leap = 0, astray = 0, of = null; const P = new T.Vector3(), sum = {}, O = { x: 0, z: 0 };
   const pulse = (o, k = 1) => hits.push({ o, t: 0, k });
   function begin(F, me) {
-    const n = cam.now; on = true; of = F; t = 0; dead = -1; big = swing = open = run = astray = 0; user.yaw = user.pitch = user.t = 0; hits.length = 0; const set = (s, v) => { s.x = v; s.v = 0; };
+    const n = cam.now; on = true; of = F; t = 0; dead = -1; big = swing = open = run = leap = astray = 0; user.yaw = user.pitch = user.t = 0; hits.length = 0; const set = (s, v) => { s.x = v; s.v = 0; };
     set(S.x, n.x); set(S.y, n.y); set(S.z, n.z); set(S.yaw, n.yaw); set(S.kx, 0); set(S.kz, 0); set(g.dist, n.dist); set(g.side, n.side || 0); set(g.up, n.up); set(g.pitch, n.pitch); set(g.fov, n.fov); set(g.turn, 0); set(g.look, n.look || 0); set(g.on, 0); free = n.dist; lock = n.yaw;
   }
   const kick = (x, z, k) => { if (!cam.shake || api.reduced) return; const l = hypot(x, z) || 1; S.kx.v += x / l * k * 22; S.kz.v += z / l * k * 22; };
@@ -36,9 +36,10 @@ export function createDuelLens({ C, cam, camera, view }) {
       if (D?.state === 'kneel') add(CAM.kneel, soft(D.t / .5) * soft((2.9 - D.t) / .5)); if (D?.state === 'turn') add(CAM.turnact, soft(D.t / .5) * soft((2.6 - D.t) / .6));
       if (!over) { // what you must be able to read: its blade while it winds up, and where it is
         const M = CAM.see, tip = it.blade; if (tip && q && q.t < q.duration) { P.copy(tip).project(camera); const off = P.z < 1 ? max(abs(P.x) - (upright ? .25 : 0), abs(P.y)) - M.edge : 0; open = min(1, max(0, open + (off > 0 ? min(.5, off) * M.give : -M.back * min(1, -off * 4)) * dt)); } else open = max(0, open - M.back * dt); add(M.add, open * (upright ? .6 : 1));
+        const high = it.head ? soft((it.head.y - it.y - 3.1 - CAM.leap.from) / (CAM.leap.to - CAM.leap.from)) : 0; leap += (high - leap) * (1 - exp(-dt * CAM.leap.rate)); add(CAM.leap.add, leap);
         P.set(it.x, me.y + 1.9, it.z).project(camera); astray += ((P.z < 1 ? soft((abs(P.x) - M.lost) / .45) : 1) - astray) * (1 - exp(-dt * 16));
         const v = hypot(me.vx || 0, me.vz || 0); run += (soft((v - CAM.run.from) / (CAM.run.to - CAM.run.from)) * (F.hero?.dodge > 0 || F.hero?.action ? 0 : 1) - run) * (1 - exp(-dt * 3)); add(CAM.run.add, run);
-      } else astray = 0;
+      } else { astray = 0; leap *= exp(-dt * 5); }
       if (!over) add(CAM.pass.add, pass); for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i], u = (h.t += dt) / h.o.time; if (u >= 1) { hits.splice(i, 1); continue; } add(h.o, h.k * soft(u / .22) * (1 - soft((u - .3) / .7))); }
       if (dead >= 0) for (const s of CAM.death) { const k = soft((dead - s.at) / s.time); if (k > 0) for (const q of KEYS) sum[q] += ((upright ? q === 'side' ? s.side * .2 : q === 'fov' ? s.fov + 12 : q === 'dist' ? s.dist * 1.15 : s[q] : s[q]) - sum[q]) * k; }
       const zoom = max(.8, min(1.3, cam.zoom || 1)); sum.dist *= zoom; if (L.zoom) cam.zoom = max(.42, min(2, cam.zoom * exp(L.zoom * .13)));
@@ -60,7 +61,7 @@ export function createDuelLens({ C, cam, camera, view }) {
       const f = clear(C, O.x, hy, O.z, ax - fx * cp * want, hy + sin(pitch) * want, az - fz * cp * want); if (f < 1) room = min(room, f * want);
       room = max(CAM.least, room); free += (room - free) * (1 - exp(-dt * (room < free ? 12 : 3))); const dist = min(want, free), gone = want - dist; pitch += min(.5, gone * .17); // no room behind you: it goes up a little instead
       const ground = C.ground?.(ax - fx * dist, az - fz * dist, hy + 1); let up = g.up.x; if (Number.isFinite(ground)) up = max(up, ground + CAM.low - S.y.x - sin(pitch) * dist);
-      view.fov = 0; cam.view = null; cam.cut({ x, y: S.y.x, z, yaw: yw, pitch, dist, fov: g.fov.x, side, up, look: g.look.x }); return true;
+      view.fov = 0; cam.view = null; cam.cut({ x, y: S.y.x, z, yaw: yw, pitch, dist, fov: g.fov.x, side, up, look: g.look.x + leap * CAM.leap.look }); return true;
     } };
   return api;
 }
