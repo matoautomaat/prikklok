@@ -9,4 +9,4 @@ export const RANKS = {
   moonfall: ['tail', 'physical', 1.25, 20, 5.3, 3.9, 1.6, { open: 1.05, lock: .5, inner: 1.7 }],
 };
 // for one, two and three together, as with the Mooguard (rt_threats.js OWN): life and power
-export const RANK_OWN = { hornlance: { life: [1, 1.5, 1.2], power: [1, 1.2, .95] }, ironyoke: { life: [1, 1.8, 1.45], power: [1, 1.25, .8] }, horncaptain: { life: [1, 1.85, 1.5], power: [1, 1.25, .8] } };
+export const RANK_OWN = { hornlance: { life: [1, 1.5, 1.2], power: [1, 1.2, 1.2] /* quick and sharp: three beat a careless player about four times in ten */ }, ironyoke: { life: [1, 1.8, 1.45], power: [1, 1.25, .8] }, horncaptain: { life: [1, 1.85, 1.5], power: [1, 1.25, .8] } };

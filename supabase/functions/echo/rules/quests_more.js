@@ -50,7 +50,7 @@ export const LIGHTS = {
   here: c => (c.land === 'peak' ? 3 : 0),
   read(c) { const done = GIANTS.map(g => won(c, g.id)), all = done.every(Boolean); return { done, all, started: done.some(Boolean), moment: all ? 'end' : FIRST_FOUR.every(id => won(c, id)) ? 'door' : 'begin' }; },
   steps: [
-    { id: 'nian', text: ['Wake the old one in the quarry', '叫醒采石场的老兽'], level: () => GIANT.nian.level, sub: foe('nian', ['Smoke hangs over the Giants\' Mountain, where people once cut stone.', '巨兽山从前采石的地方，冒着烟。']) },
+    { id: 'nian', text: ['Wake him in the ring of stones', '叫醒石圈里的老兽'], level: () => GIANT.nian.level, sub: foe('nian', ['Smoke hangs over the meadow south of the mountain lake.', '山湖南边的草地上，冒着烟。']) },
     { id: 'krakel', text: ['Follow the ticking', '跟着哒哒声走'], level: () => GIANT.krakel.level, sub: foe('krakel', ['Deep under the Giants\' Mountain.', '在巨兽山的山底下。']) },
     { id: 'diepbek', text: ['Find the lamp on black water', '找到黑水上的小灯'], level: () => GIANT.diepbek.level, sub: foe('diepbek', ['Go down inside the mountain, as deep as you can.', '往山腹里走，能走多深就走多深。']) },
     { id: 'donderwiek', text: ['Climb above the weather', '爬到云雨之上'], level: () => GIANT.donderwiek.level, sub: foe('donderwiek', ['At the very top of the Giants\' Mountain it is quiet.', '巨兽山的最高处，非常安静。']) },
