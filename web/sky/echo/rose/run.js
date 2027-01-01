@@ -9,7 +9,7 @@ import { createTalk } from '../tales/talk.js';
 import { createNight } from './night.js';
 import { CHAIR } from './house_plan.js';
 import { PLACES } from './places.js';
-import { createTips } from './tips.js';
+import { createTips, nextOf } from './tips.js';
 import { WORDS } from './texts.js';
 const { hypot, abs, min, max } = Math, nap = s => new Promise(r => setTimeout(r, s * 1000)), ANSWER = 6, READY = 12, LONG = 320, WITH = 90_000;
 // One switch for each film, in the order they come: false leaves it out, and the others follow each other as before. Film 3, The Last Guest, is a line of text until its picture is there: then true
@@ -110,7 +110,7 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
   }
   function spot(step) { // where the marker points now, or null: the place in quest_place.js
     const s = state(), T = parts.resto?.told?.state, inside = X.cam?.indoors > .5;
-    if (step === 'find') { const o = parts.tales?.all?.find(q => q.id === 'thorn'), q = o?.step && (o.step.points ?? o.step.parts ?? o.step.spots)?.[max(0, o.play?.next ?? 0)], a = q?.at ?? q; return a && o.art ? { x: a[0], y: ground(a[0], a[1]) + (o.step.tops?.[max(0, o.play.next)] ?? 0), z: a[1] } : null; } // the next root, clock or rosebud
+    if (step === 'find') { const o = parts.tales?.all?.find(q => q.id === 'thorn'), a = o?.art && nextOf(o.step, o.play); return a ? { x: a[0], y: ground(a[0], a[1]) + a[2], z: a[1] } : null; } // the next root, clock or rosebud
     if (step === 'chair') return T?.chair && !T.chair.on ? T.chair : PLACES.kneel;
     if (step === 'candles' && inside) return PLACES.candles.filter((c, i) => !(s.c & 1 << i)).sort((a, b) => away(a) - away(b))[0] ?? null;
     if (step === 'dream') { const D = P.dream?.climb; if (act?.k === 'dream' && D?.on) return D.door ?? null; return inside && !looked && parts.resto?.story ? { x: CHAIR.x, y: PLACES.bed.y, z: CHAIR.z } : null; }
