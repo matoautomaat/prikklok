@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { makeDb } from '../../supabase/functions/echo/db.js';
 import { makeEcho, sayNo, togetherToday } from '../../supabase/functions/echo/server.js';
-import { isGuestKey, playName, LIMITS } from '../../supabase/functions/echo/guests.js';
+import { callerOf, isGuestKey, playName, LIMITS } from '../../supabase/functions/echo/guests.js';
 
 const LIB = '/usr/lib/postgresql', BIN = process.env.POSTGRES_BIN || (existsSync(LIB) ? join(LIB, readdirSync(LIB).sort((a, b) => b - a)[0], 'bin') : '');
 const js = process.env.POSTGRES_JS ? pathToFileURL(process.env.POSTGRES_JS).href : 'postgres', postgres = (await import(js).catch(() => null))?.default;
@@ -56,7 +56,15 @@ const come = (code, name = 'Mila', o = once(), from = '') => echo({ action: 'joi
 const invite = async () => (await own('invite')).made;
 
 test('a play name: letters of any language, one word, cleaned', () => {
-  for (const [a, b] of [['Mila', 'Mila'], ['  Mi la ', 'Mila'], ['小云', '小云'], ['Zoë-2', 'Zoë2'], ['<b>x</b>', 'bxb'], ['A', null], ['', null], ['12', null], ['1a', null], [null, null], [7, null], ['abcdefghijklmnop', 'abcdefghijklmnop'], ['abcdefghijklmnopq', null], ['\u202eMila\u0000', 'Mila'], ['a\u0301\u0302\u0303\u0304\u0305b', 'a\u0301\u0302\u0303b'.normalize('NFC')]]) assert.equal(playName(a), b, String(a));
+  for (const [a, b] of [['Mila', 'Mila'], ['  Mi la ', 'Mila'], ['小云', '小云'], ['Zoë-2', 'Zoë2'], ['<b>x</b>', 'bxb'], ['A', null], ['', null], ['12', null], ['1a', null], [null, null], [7, null], ['abcdefghijklmn', 'abcdefghijklmn'], ['abcdefghijklmno', null], ['\u202eMila\u0000', 'Mila'], ['a\u0301\u0302\u0303\u0304\u0305b', 'a\u0301\u0302\u0303b'.normalize('NFC')]]) assert.equal(playName(a), b, String(a));
+});
+
+test('a play name is never cut above a head', async () => { const { cleanName } = await import('../../web/sky/echo/together.js'); for (const n of ['abcdefghijklmn', '小云小云小云小云小云小云小云', 'Zoë2']) assert.equal(cleanName(playName(n)), playName(n)); });
+
+test('the address for the limit: only what the platform sets, never what a client can write', () => {
+  const of = o => callerOf(new Headers(o)); assert.equal(of({ 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': '1.1.1.1, 203.0.113.7' }), '203.0.113.7');
+  for (const o of [{}, { 'x-forwarded-for': '1.1.1.1' }, { 'x-real-ip': '1.1.1.1' }, { 'x-forwarded-for': '1.1.1.1, 2.2.2.2', forwarded: 'for=1.1.1.1' }, { 'cf-connecting-ip': 'x' }, { 'cf-connecting-ip': '1.1.1.1, 2.2.2.2' }, { 'cf-connecting-ip': '1:2:3' }]) assert.equal(of(o), '', JSON.stringify(o));
+  const home = '2001:db8:0:12::/64'; for (const v of ['2001:db8:0:12::1', '2001:0DB8:0:12:ffff:1:2:3', '2001:db8:0:12::']) assert.equal(of({ 'cf-connecting-ip': v }), home, v); assert.notEqual(of({ 'cf-connecting-ip': '2001:db8:0:13::1' }), home);
 });
 
 T('echo_guests.sql only adds, in a schema of its own, and nobody but the function can reach it', async () => {
@@ -225,6 +233,9 @@ T('a fight side by side through the front door: the owner and a guest are both p
   try {
   for (const [a, b] of [['Ada', 'own'], ['own', 'Ada'], ['Ada', 'Bea']]) { const { o, paid } = await pair(a, b); assert.ok(o.won && o.together && paid, `${a} ${b} ${JSON.stringify(o).slice(0, 300)}`); for (const q of ['own', 'bo', 'Ada', 'Bea']) assert.ok(!JSON.stringify(o).includes(P[q][1])); }
   for (const [a, b] of [['Ada', 'bo'], ['bo', 'Ada']]) { const { o, paid, asked } = await pair(a, b); assert.deepEqual([o.wait, o.won, paid], [true, undefined, false], `${a} ${b}: as a ticket nobody knows`); if (b === 'bo') assert.doesNotMatch(asked, /echo_guest/, 'a colleague is not even looked up'); }
+  await sql`update echo_guest.invites set made_by = ${S.bo} where id = ${link.id}`; // a link that somebody else made, if there ever is one: no fight goes across for that guest, not with the owner and not with who made it
+  for (const a of ['own', 'bo']) { const { o, paid } = await pair(a, 'Ada'); assert.deepEqual([o.wait, paid], [true, false], a); }
+  await sql`update echo_guest.invites set made_by = ${S.own} where id = ${link.id}`;
   } finally { await sql2.end({ timeout: 2 }); }
 });
 

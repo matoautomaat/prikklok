@@ -18,10 +18,20 @@ const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')
 const hash = async text => hex(await crypto.subtle.digest('SHA-256', bytes.encode('wolkentuin-guest/' + text)));
 const fresh = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); // 128 bits in 22 letters
 
-// A play name: letters of any language and digits, one word, 2 to 16 of them and at least two real letters. null: that is no name
+// A play name: letters of any language and digits, one word, 2 to 14 of them (as many as stand above a head, cleanName in together.js) and at least two real letters. null: that is no name
 export function playName(v) {
   const s = [...String(typeof v === 'string' ? v : '').slice(0, 80).normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]/gu, '').replace(/^\p{M}+/u, '').replace(/(\p{M}{2})\p{M}+/gu, '$1')];
-  return s.length >= 2 && s.length <= 16 && s.filter(c => /\p{L}/u.test(c)).length >= 2 ? s.join('') : null;
+  return s.length >= 2 && s.length <= 14 && s.filter(c => /\p{L}/u.test(c)).length >= 2 ? s.join('') : null;
+}
+
+// The address of who asks, for the limit on tries. Only what Cloudflare itself sets, in front of Supabase: one address, and a request that brings this header along is
+// refused there (error 1000; developers.cloudflare.com, "Cloudflare HTTP headers" and "Error 1000"). Never x-forwarded-for: it begins with what the client wrote, and its last entry may be a
+// machine of the platform, the same for everybody. Not there: '', and then only the limit for everybody counts. Of IPv6 the first half: one line at home has all the rest to itself
+export function callerOf(headers) {
+  const v = (headers.get('cf-connecting-ip') ?? '').trim().toLowerCase(); if (/^\d{1,3}(\.\d{1,3}){3}$/.test(v)) return v;
+  if (!/^[0-9a-f:]{2,39}$/.test(v) || !v.includes(':')) return '';
+  const [a, b] = v.split('::'), l = a ? a.split(':') : [], r = b ? b.split(':') : [], all = b === undefined ? l : [...l, ...Array(Math.max(0, 8 - l.length - r.length)).fill('0'), ...r];
+  return all.length === 8 ? all.slice(0, 4).map(q => q.replace(/^0+(?=.)/, '')).join(':') + '::/64' : '';
 }
 
 export function makeGuests({ sql, secret = '' }) {

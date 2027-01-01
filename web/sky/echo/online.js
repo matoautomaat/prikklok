@@ -60,7 +60,7 @@ export function createOnline({ root, ui, save, t, call = null, line = null, here
   function paint() { // only when something in it is new: a list that is made again under a thumb eats the tap
     const R = rows(), n = R.length, key = JSON.stringify([on(), mates()?.state, R.map(r => [r.id, r.name, r.here, r.who, !!r.F])]); if (key === last) return; last = key; const word = w('count', n); num.textContent = on() && n ? n : ''; btn.setAttribute('aria-label', word); btn.title = word;
     const E = [], head = mk('p'); head.append(mk('b', '', w('title') + (n ? ' · ' + n : ''))); E.push(head);
-    if (!on()) { const b = mk('button', 'on-go', w('on')); b.onclick = () => { turn(); pop.show(false); }; E.push(mk('p', '', w('off')), b); } else if (!n) E.push(mk('p', '', w(mates()?.state === 'on' ? 'none' : 'wait')));
+    if (!on()) { const b = mk('button', 'on-go', w('on')); b.onclick = () => { turn(); pop.show(false); }; E.push(mk('p', '', t.has?.('online.off') ? t('online.off') : w('off')) /* a guest has a play name (web/play/words.js) */, b); } else if (!n) E.push(mk('p', '', w(mates()?.state === 'on' ? 'none' : 'wait')));
     for (const r of R) { const e = mk('div', 'on-row'), f = mk('i'), s = mk('span'), land = LAND[r.here]; f.style.backgroundPositionX = Math.max(0, FACES.indexOf(r.who)) * 25 + '%'; s.append(mk('b', '', r.name), mk('small', '', (land ? land[zh] : r.here) + (r.here === here ? ' · ' + w('here') : ''))); e.append(f, s); if (land && (r.here !== here || r.F)) { const b = mk('button', 'on-go', w('go')); b.onclick = () => go(r); e.append(b); } E.push(e); }
     pop.e.replaceChildren(...E);
   }

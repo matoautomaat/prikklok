@@ -43,7 +43,7 @@ export function createInvite({ zh, host, audio = {}, doc = document }) {
     const E = [], H = host.now || {}, seg = mk('div', 'sky-two sky-seg'), top = mk('div', 'sky-line'); seg.setAttribute('role', 'radiogroup');
     for (const [k, on] of [['staff', false], ['guests', true]]) { const b = mk('button', '', w(k)); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(!!H.on === on)); b.onclick = () => { if (!!H.on === on) return; audio.play?.('tap'); host.set({ ...H, on }); draw(); }; seg.append(b); }
     top.append(mk('span', '', w('with')), seg); E.push(top, mk('p', '', w(H.on ? 'withGuests' : 'withStaff')));
-    if (H.on) { const r = mk('label', 'iv-row'), i = mk('input'); i.type = 'text'; i.maxLength = 16; i.value = H.name || ''; i.placeholder = w('host'); i.autocomplete = 'off'; i.onchange = () => host.set({ ...(host.now || {}), name: i.value.trim() }); i.onkeydown = e => { if (e.key === 'Enter') i.blur(); }; r.append(mk('span', '', w('name')), i); E.push(r); }
+    if (H.on) { const r = mk('label', 'iv-row'), i = mk('input'); i.type = 'text'; i.maxLength = 14; i.value = H.name || ''; i.placeholder = w('host'); i.autocomplete = 'off'; i.onchange = () => host.set({ ...(host.now || {}), name: i.value.trim() }); i.onkeydown = e => { if (e.key === 'Enter') i.blur(); }; r.append(mk('span', '', w('name')), i); E.push(r); }
     const b = button(w(busy ? 'wait' : 'make'), () => ask('invite', {}), 'is-main'); b.disabled = busy; E.push(b, mk('p', '', w('what')));
     if (word) { E.push(mk('p', '', w(word))); if (!S) E.push(button(w('again'), load)); }
     if (S) {

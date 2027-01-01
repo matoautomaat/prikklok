@@ -41,11 +41,17 @@ function invited(no = null, typed = '') { // an invitation: a name, and you are 
   i.onkeydown = e => { if (e.key === 'Enter') enter(); }; paper(() => invited(no, i.value), w('hello'), mk('p', w('lead')), note(no), l, i, mk('small', w('nameWhat')), b);
 }
 function home() { // you have been here before
-  const m = mine.get(); paper(home, w('back', { n: m.name }), mk('p', w('lead')), button(w('play'), play, 'is-main'), button(w('more'), mineToo));
+  const m = mine.get(); paper(home, w('back', { n: m.name }), mk('p', w('lead')), button(w('play'), play, 'is-main'), button(w('more'), mineToo), button(w('forget'), forget, 'is-link'));
+}
+function forget() { // a borrowed phone: the key goes. Stopping the game does not do that, or nobody could come back
+  paper(forget, w('forget'), mk('p', w('forgetWhat')), copier(), button(w('forgetYes'), () => { mine.set(null); asks.set(null); on.set(null); need(); }), button(w('keep'), home));
+}
+const own = () => `${location.origin}/play/#${mine.get().key}`;
+function copier() {
+  const link = own(), b = button(w('copy'), async () => { try { await navigator.clipboard.writeText(link); } catch { const i = document.createElement('input'); i.value = link; b.before(i); i.select(); document.execCommand?.('copy'); } b.textContent = w('copied'); }, 'is-main'); return b;
 }
 function mineToo() { // your own link: also for the page on the home screen of an iPhone
-  const link = `${location.origin}/play/#${mine.get().key}`, two = mk('div', null, 'pl-two');
-  two.append(button(w('copy'), async b => { try { await navigator.clipboard.writeText(link); } catch { const i = document.createElement('input'); i.value = link; two.before(i); i.select(); document.execCommand?.('copy'); } b.textContent = w('copied'); }, 'is-main'));
+  const link = own(), two = mk('div', null, 'pl-two'); two.append(copier());
   if (navigator.share) two.append(button(w('share'), () => navigator.share({ title: 'Echo Isles', url: link }).catch(() => { /* closed again */ })));
   paper(mineToo, w('more'), mk('p', w('moreWhat')), two, button(w('play'), play));
 }
@@ -66,7 +72,7 @@ async function arrive(h) {
 
 // ------------------------------------------------------------ the game
 let gone = false; // taken out: the key does nothing any more
-function out() { if (gone) return; gone = true; playing = false; on.set(null); const g = game; game = null; g?.close(); need('out'); }
+function out() { if (gone) return; gone = true; playing = false; on.set(null); mine.set(null); asks.set(null); const g = game; game = null; g?.close(); need('out'); }
 const call = async (action, args) => { const { key } = mine.get() || {}; try { return await ask(key, action, args); } catch (e) { if (e.code === 'auth' && mine.get()?.key === key) setTimeout(out); throw e; } };
 async function play() {
   if (playing) return; playing = true; gone = false; on.set(1); box.remove(); const { id } = mine.get(), q = new URLSearchParams(location.search), tier = ['low', 'medium', 'high'].includes(q.get('tier')) ? q.get('tier') : null, opts = { combat: 'wild', words: GAME, tier };

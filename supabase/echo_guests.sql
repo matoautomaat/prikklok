@@ -22,7 +22,7 @@ create table if not exists echo_guest.invites (
 
 create table if not exists echo_guest.guests (
   id         uuid primary key default gen_random_uuid(),
-  name       text not null check (char_length(name) between 2 and 16), -- a play name, chosen by the guest
+  name       text not null check (char_length(name) between 2 and 14), -- a play name, chosen by the guest
   key_hash   text not null unique check (key_hash ~ '^[0-9a-f]{64}$'),
   invite     uuid not null references echo_guest.invites (id),
   active     boolean not null default true,     -- false: removed, the key opens nothing any more
