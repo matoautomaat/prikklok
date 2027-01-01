@@ -6,7 +6,7 @@ import { esc, ring } from '../ui.js';
 import { PEOPLE, UMBRELLA_COLOURS } from '../people.js';
 import { PERSON, found } from './rules/treasures.js';
 import { MEET, CHEST, bustOf, shapeOf } from './finds_hints.js';
-import { ROW, wingRow, wingName, wingHow, wingTap, tryOn } from '../wings/page.js'; // PRINCESS WINGS
+import { ROW, wingRow, wingName, wingHow, wingTap, tryOn, showWings } from '../wings/page.js'; // PRINCESS WINGS
 import { trophyNote, wearList, peopleList } from './book_finds.js';
 import { WEAR, WEAR_ID, FREE, LEFT_OUT } from './rules/wear.js';
 import { ITEMS, SLOTS, RARITY, statsOf, titleOf, changeHero, nextXP, goalFor, goalOf, improveCost, makeCost, plusOf, statsOfItem, fullFrom } from './rules/hero.js';
@@ -180,8 +180,8 @@ export function createYou(ctx) {
     },
     // Esc or B: first from the tiles to the start, then the book closes
     back() { if (unmirror()) { stand(); return true; } if (side === 'gear' && place) { choose(null); stand(); return true; } return false; },
-    open(f) { choose(null); more = sure = false; ask = shut = ''; tryOn(ctx.w, ''); let id = f?.item || (ITEMS[f] ? f : null); const far = id && !H().bag.includes(id) && !H().found.includes(id); if (far && !(can(H()) && goalFor(H(), id))) id = null; if (f === 'wear' || f === 'mirror') side = 'wear'; else if (id && ITEMS[id]) { side = 'gear'; choose(f.place || (worn(H(), id)) || ITEMS[id].slot); item = id; making = far; more = !far && H().bag.includes(id) && H().goal === id; } else if (f?.place || SLOTS[f]) { side = 'gear'; choose(f.place || f); if (f.kind) this.tap({ kind: f.kind }); } stand(); if (f === 'mirror') mirror.open(); },
-    wide: () => (side === 'gear' && place ? 'two' : ''), view: () => String(turned) + only, leave() { unmirror(); tryOn(ctx.w, ask = ''); seen(); place = item = null; more = sure = false; back = 0; }, changed() { stand(); },
+    open(f) { choose(null); more = sure = false; ask = shut = ''; tryOn(ctx.w, ''); showWings(ctx.w, true); let id = f?.item || (ITEMS[f] ? f : null); const far = id && !H().bag.includes(id) && !H().found.includes(id); if (far && !(can(H()) && goalFor(H(), id))) id = null; if (f === 'wear' || f === 'mirror') side = 'wear'; else if (id && ITEMS[id]) { side = 'gear'; choose(f.place || (worn(H(), id)) || ITEMS[id].slot); item = id; making = far; more = !far && H().bag.includes(id) && H().goal === id; } else if (f?.place || SLOTS[f]) { side = 'gear'; choose(f.place || f); if (f.kind) this.tap({ kind: f.kind }); } stand(); if (f === 'mirror') mirror.open(); },
+    wide: () => (side === 'gear' && place ? 'two' : ''), view: () => String(turned) + only, leave() { unmirror(); tryOn(ctx.w, ask = ''); showWings(ctx.w, false); seen(); place = item = null; more = sure = false; back = 0; }, changed() { stand(); },
     frame(dt) { if (back > 0 && (back -= dt) <= 0) ctx.figure({ focus: null, hold: false }); }, dot: () => H().bag.some(id => ITEMS[id] && fresh(id)), warm: () => warmItems(H().found),
     get side() { return side; }, get place() { return place; }, get item() { return item; }, get only() { return only; },
   };

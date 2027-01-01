@@ -358,7 +358,7 @@ export async function createPeople(scene, look) {
     if (c.lid) c.bones.x_lid.position.copy(c.lid).addScaledVector(STICKS.bo[1].dir, c.slip[1]);
     c.bones.hips.updateMatrixWorld(true); duck(c, dt);
     if (c.gather.length || LAP[c.who]) gather(c, dt);
-    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); if (c.lap) { c.lap.set(c.held * c.held * (3 - 2 * c.held)); if (c.held > 0) c.bones.hips.updateMatrixWorld(true); } umbrella(c, air && !(c.wings && !c.wings.away), dt, !!p.ground); if (c.wings) { fly.step(c, air, dt, p, !!extra.anim || !!extra.body || !!c.busy); c.wings.mesh.visible = !c.before && !c.wings.away; } worn.move(c, dt, t, p, !!extra.anim || !!extra.body || !!c.busy);
+    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); if (c.lap) { c.lap.set(c.held * c.held * (3 - 2 * c.held)); if (c.held > 0) c.bones.hips.updateMatrixWorld(true); } umbrella(c, air && !(c.wings && !c.wings.away), dt, !!p.ground); if (c.wings) { fly.step(c, air, dt, p, !!extra.anim || !!extra.body || !!c.busy); c.wings.mesh.visible = !c.before && !c.wings.away && c.wings.here > 0; } worn.move(c, dt, t, p, !!extra.anim || !!extra.body || !!c.busy);
   }
   function nameTag(text) {
     const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 256; k.height = 64;
