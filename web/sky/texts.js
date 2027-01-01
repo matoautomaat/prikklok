@@ -399,7 +399,7 @@ const S = {
   'act.stop': ['Stop', '停下'], 'act.gone': ['You left: the food stayed behind', '离开餐厅，菜留下了'], 'act.give': ['Give', '端给客人'], 'act.pass': ['Put it in the hatch', '放到出菜口'], 'act.carry': ['Bring it to a guest, or put it in the hatch', '端给客人，或放到出菜口'], 'act.carry.plates': ['Clean plates for the hatch', '干净的盘子放到出菜口'], 'act.thanks': ['Thank you, lovely!', '谢谢，真棒！'], 'act.plates.done': ['Nice and clean', '真干净'],
   'act.thing.dumplings': ['Dumplings', '饺子'], 'act.thing.greens': ['Salad', '凉拌菜'], 'act.thing.noodles': ['Noodles', '汤面'], 'act.thing.plates': ['Clean plates', '干净的盘子'], 'act.thing.tea': ['Jasmine tea', '茉莉花茶'], 'act.thing.bubble': ['Bubble tea', '珍珠奶茶'], 'act.thing.juice': ['Orange juice', '橙汁'],
   'area.resto': ["Chen's Garden", '华丽宫酒楼'],
-  'area.castle': ['Sky Castle', '天空城堡'], 'area.haunt': ['The Haunted House', '鬼屋'], 'area.fair': ['The Fair', '游乐园'], 'area.peak': ['Giants\' Mountain', '巨兽山'], // the lands on the other turtles, for the book
+  'area.castle': ['Sky Castle', '天空城堡'], 'area.haunt': ['The Haunted House', '鬼屋'], 'area.fair': ['The Fair', '游乐园'], 'area.peak': ['Giants\' Mountain', '巨兽山'], 'area.skerry': ['Ebbstone Coast', '退潮石岸'], // the lands on the other turtles, for the book
 
   // things for the sanctuary
   't_swing': ['Swing', '秋千'],
