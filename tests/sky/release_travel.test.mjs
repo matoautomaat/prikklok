@@ -12,9 +12,9 @@ async function world(run) {
   const S = { now: STAMP, pages: 0, down: false }, { chromium } = createRequire(import.meta.url)('playwright');
   const s = createServer((q, r) => {
     let u = q.url.split('?')[0]; if (u.endsWith('.html')) S.pages++; if (u === '/sky/inapp.html') u = '/sky/play.html'; // another name than play.html: then nothing opens by itself, as in the staff app
-    const f = new URL('.' + u, WEB), castle = u === '/sky/places/castle.js'; if (!existsSync(f) || statSync(f).isDirectory() || castle && S.down) { r.writeHead(404); return r.end(); }
+    const f = new URL('.' + u, WEB), castle = u === '/sky/places/castle.js', book = u === '/sky/echo/book.js'; if (!existsSync(f) || statSync(f).isDirectory() || (castle || book) && S.down) { r.writeHead(404); return r.end(); }
     let b = readFileSync(f); if (/early\.js$|release\.txt$/.test(u)) b = b.toString().replaceAll(STAMP, S.now);
-    if (S.now === NEW && castle) b = `import { onlyInTheNew } from '../courses.js'; void onlyInTheNew;\n${b}`; if (S.now === NEW && u === '/sky/courses.js') b = `${b}\nexport const onlyInTheNew = 1;\n`; // what every release does that adds an export
+    if (S.now === NEW && (castle || book)) b = `import { onlyInTheNew } from '../courses.js'; void onlyInTheNew;\n${b}`; if (S.now === NEW && u === '/sky/courses.js') b = `${b}\nexport const onlyInTheNew = 1;\n`; // what every release does that adds an export
     r.writeHead(200, { 'content-type': TYPE[u.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-cache' }); r.end(b);
   });
   await new Promise(r => s.listen(0, r)); const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: .5 }); p.setDefaultTimeout(150000);
@@ -28,4 +28,8 @@ test('a new release: its line instead of the wind, and after the tap you get the
 }));
 test('no new release, only a file that does not come: the wind, no line, and the next time it works', () => world(async ({ S, p, sail, back, wind }) => {
   S.down = true; await sail(); await back(); await p.waitForFunction(w => window.said.some(s => s.includes(w)), WIND); assert.equal(await wind(), true); assert.equal(await p.locator('.sky-renewed').count(), 0); S.down = false; await sail(); await p.waitForFunction(() => window.__sky?.C?.key === 'castle' && window.__sky.state === 'play');
+}));
+test('the book, opened for the first time after a new release: the line says so, and after the tap it opens; a file that does not come: no line', () => world(async ({ S, p, ready }) => {
+  const k = p.locator('.sky-renewed button'), open = () => p.evaluate(() => { window.__sky.openBook('bag'); }); await p.waitForFunction(() => window.__sky.G.full); await p.waitForTimeout(3000); /* every other part is in: what comes now is about the book */ S.down = true; await open(); await p.waitForTimeout(4000); assert.equal(await k.count(), 0); assert.equal(await p.evaluate(() => window.__sky.state), 'play'); S.down = false;
+  S.now = NEW; await p.waitForTimeout(3000); assert.equal(await k.count(), 0, 'nothing else asks'); await open(); await k.waitFor({ timeout: 15000 }); assert.equal(await k.textContent(), LINE); assert.equal(S.pages, 1); await k.click(); await p.waitForFunction(() => window.__sky?.state === 'play' && !document.querySelector('.sky-renewed')); assert.equal(S.pages, 2); await ready(); await open(); await p.waitForFunction(() => window.__sky.state === 'book');
 }));
