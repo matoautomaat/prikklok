@@ -21,6 +21,9 @@ export const TELLS = {
   eyes: [['Eyes closed', '闭上眼睛'], ['When its eyes close, step aside.', '它一闭眼，就往旁边走。']],
   lunge: [['Drawn bill', '收紧长喙'], ['Bill back: step aside, and strike while it is stuck.', '长喙一收就闪开，等喙卡住时再出手。']],
   cleave: [['Raised cleaver', '高举大刀'], ['Step out of the line. Strike while the blade is stuck.', '闪出那条线，趁刀卡住时出手。']],
+  pike: [['Spear drawn back', '收枪蓄力'], ['A long thin line. One step aside, then strike.', '又长又细的一条线。闪开一步，再出手。']],
+  maul: [['Hammer up high', '高举巨锤'], ['Walk out of the circle. Then the hammer is stuck.', '走出圆圈，锤子会卡住很久。']],
+  moonfall: [['Moon blade low', '月刀低垂'], ['Go in close, under the pole, or get behind it.', '贴近它钻到杆下，或者绕到它背后。']],
   tassel: [['Swinging lamp', '摇晃的灯穗'], ['When the lamp swings, step back at an angle.', '灯穗一摆，就往斜后方退。']],
 };
 // The other heavy blows of a kind that has more than one of its own.

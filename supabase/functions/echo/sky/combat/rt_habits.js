@@ -69,6 +69,9 @@ export const HABITS = {
   sleet: H('heron', { to: 8 }, [[P('lift', 14), P('poise', 70, 'still', { bait: 3.8 }), P('blink', 60, 'still', { open: true })], S(0, 9, 'R', 'nip26 18 back20', 42)]),
   // Twice it shakes the bell on its neck: then the push comes, and the heavy one behind it. That one costs it its breath. Or it walks backwards for its run.
   mooguard: H('toll', { every: 2, to: 8 }, [[P('toll', 22, 'still', { n: 2 })], S(0, 6, 'H', 'shove28 26 cleave!', 100, 'tired')], [[P('toll', 22), P('back', 44, 'back', { v: 4.4 })], S(0, 12, 'C', 'stampede!', 70)]),
+  hornlance: H('rap', { every: 2, to: 9 }, [[P('rap', 20, 'still', { n: 2 })], S(0, 7.5, 'H', 'shove26 24 pike!', 84, 'tired')]),
+  ironyoke: H('pound', { every: 3, to: 7 }, [[P('pound', 26, 'still', { n: 3 })], S(0, 4.5, 'L', 'shove32 30 maul!', 120, 'tired')]),
+  horncaptain: H('hoist', { every: 2, to: 8 }, [[P('hoist', 20, 'still', { n: 2 })], S(0, 5.5, 'H', 'back28 24 moonfall!', 96, 'tired')], [[P('hoist', 22), P('back', 40, 'back', { v: 4.4 })], S(0, 12, 'C', 'stampede!', 70)]),
   lampio: H('spiral', { to: 8 }, [[P('light', 12), P('spiral', 62, 'spiral', { v: 6.4, r: 2.2 }), P('tail', 12)], S(0, 5, '', 'back24 16 claw20', 44)]),
 };
 // The giants: one for each part of the fight, so that each part is another fight.
@@ -97,7 +100,7 @@ export const PHASES = {
 export const habitOf = e => e.helper || e.dummy || e.drill ? null : e.boss ? PHASES[e.boss]?.[e.phase - 1] : HABITS[e.species];
 // How each kind answers somebody who strikes without stopping. Who is not here has its own habit for it.
 export const HAMMER = { zijdra: 'back', theepo: 'back', bambas: 'back', vliero: 'back', tingel: 'back', lumi: 'back', oeli: 'back', lampio: 'back', sleet: 'back',
-  vonkel: 'through', mosso: 'through', geodor: 'through', inkra: 'through', kwaki: 'through', snippo: 'through', trommo: 'through', mooguard: 'through' };
+  vonkel: 'through', mosso: 'through', geodor: 'through', inkra: 'through', kwaki: 'through', snippo: 'through', trommo: 'through', mooguard: 'through', hornlance: 'through', ironyoke: 'through', horncaptain: 'through' };
 const CUT = H('cut', {}, [[P('sink', 14), P('dash', 58, 'ahead', { v: 19, free: true }), P('block', 18)], null]);
 const THROUGH = H('through', {}, [[P('brace', 12)], null]);
 export const FAST = 2.7; // who walks slower than this never cuts you off

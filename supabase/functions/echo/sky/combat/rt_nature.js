@@ -18,19 +18,20 @@ export const NATURE = {
   dakko: { guard: .5, seam: true, skid: .6 }, geodor: { wall: 1.6, strong: 'longer' }, lumi: { strong: 'skip' }, inkra: { strong: 'longer' },
   kwaki: { strong: 'skip' }, zegella: { guard: .5, strong: 'skip' }, lotil: { strong: 'longer' }, snippo: { strong: 'longer' },
   trommo: { cut: [.62, .85] }, oeli: { strong: 'skip' }, lampio: { cut: [.66, .86], strong: 'longer' }, sleet: { strong: 'longer' },
-  mooguard: { strong: 'longer', wall: 1.6, stumble: 1.45 }, // stumble: seconds it is off its feet when its run hit nothing
+  ...Object.fromEntries(['mooguard', 'hornlance', 'ironyoke', 'horncaptain'].map(k => [k, { strong: 'longer', wall: 1.6, stumble: 1.45 }])), // stumble: seconds it is off its feet when its run hit nothing
 };
 // How long one of its kind lasts: quick ones little, heavy ones much. Long enough that whoever fights normally meets its first
 // moves; a hunt of your own level is over in about ten to fifteen seconds. Its Echo is only there to make you look twice.
 const LIFE = {
   zijdra: 3.6, bambas: 3.6, lumi: 3.6, oeli: 3.6, theepo: 3.6, tingel: 3.6, inkra: 3.6, vliero: 3.7, snippo: 3.7, vonkel: 3.9, lampio: 3.9,
-  kwaki: 3.9, lotil: 3.9, porsela: 3.7, dakko: 3.8, zegella: 4, mosso: 4.3, trommo: 4.1, geodor: 3.8, sleet: 4.2, mooguard: 4.9, // BEAT: the last three a little less: their armour makes them last longer by itself
+  kwaki: 3.9, lotil: 3.9, porsela: 3.7, dakko: 3.8, zegella: 4, mosso: 4.3, trommo: 4.1, geodor: 3.8, sleet: 4.2, mooguard: 4.9, hornlance: 4.4, ironyoke: 5.3, horncaptain: 5.4, // BEAT: the last three a little less: their armour makes them last longer by itself
 };
 export const lifeOf = (species, second) => second ? 1.5 : LIFE[species] || 3.7;
+export const HERD = new Set(['mooguard', 'hornlance', 'ironyoke', 'horncaptain']); // all ranks of the Horned Kingdom
 // The first animals you meet hit softly: full force from level 9 on.
 export const forceOf = level => Math.min(1, .64 + .04 * level);
 // Heavy or trained: a held spell stops them once, not five times.
-export const STURDY = new Set(['vonkel', 'lampio', 'porsela', 'dakko', 'zegella', 'mosso', 'geodor', 'trommo', 'lotil', 'mooguard']);
+export const STURDY = new Set(['vonkel', 'lampio', 'porsela', 'dakko', 'zegella', 'mosso', 'geodor', 'trommo', 'lotil', 'mooguard', 'hornlance', 'ironyoke', 'horncaptain']);
 export const zap = (e, pulse) => {
   if (e.boss || !STURDY.has(e.species)) return { stun: .28, stagger: 12 };
   const shut = e.cue?.own && NATURE[e.species].guard && e.cue.t >= e.cue.duration * e.cue.lock; // closed plates: only before the line stands still

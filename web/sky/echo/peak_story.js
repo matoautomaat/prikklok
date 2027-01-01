@@ -4,7 +4,7 @@
 import { areaOf } from './rules/wilds.js';
 import { inStory, letsPass, standsAt } from './rules/story_form.js';
 
-const HOMES = ['pk_horncamp', 'pk_horngate'], KEYS = new Map(HOMES.map(h => [areaOf(h).key, h]));
+const HOMES = ['pk_horncamp', 'pk_horngate', 'pk_hornroad', 'pk_hornstreet', 'pk_hornfields', 'pk_horncourt', 'pk_hornparade', 'pk_hornsmiths', 'pk_hornquarters'], KEYS = new Map(HOMES.map(h => [areaOf(h).key, h]));
 export function createShown(store) {
   const at = (who, full) => (store ? standsAt(who, full, store.state, store.now()) : full);
   return {

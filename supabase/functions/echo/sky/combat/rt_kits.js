@@ -54,6 +54,10 @@ export const KITS = {
   sleet: w('ring', 5, 2.6, ['nip', 2, 1.05, 2.9], [1.5, 8, 'H', 'lunge!', 56, 10], [0, 6, 'H', 'whiteout!76', 54, 12]),
   // MOOGUARD: slow feet, long rests, and nothing small about it: a heavy shove, the great cleave and, from further away, the run
   mooguard: w('close', 2.9, 1.9, ['shove', 2.6, 1.1, 2.7], [0, 5, 'H', 'cleave!', 78, 9], [1.6, 11, 'S', 'stampede!', 60, 12]),
+  // the other ranks of the Horned Kingdom (rt_ranks.js)
+  hornlance: w('close', 3.6, 2.5, ['shove', 2.3, 1, 2.9], [0, 7.4, 'H', 'pike!', 66, 9], [2.4, 11, 'S', 'stampede!', 62, 13]),
+  ironyoke: w('close', 2.7, 1.5, ['shove', 2.9, 1.25, 2.7], [0, 4.2, 'L', 'maul!', 96, 10], [0, 4.8, 'H', 'reap!', 70, 12]),
+  horncaptain: w('close', 3.2, 2.1, ['back', 2.4, 1.1, 2.9], [0, 5.2, 'L', 'moonfall!', 78, 10], [0, 5, 'H', 'cleave!', 80, 11]),
   lampio: w('help', 5, 2.8, ['spit', 2.1, .85, 9, 'far'], [0, 4, 'H', 'tassel!', 48, 9], [0, 8, 'L', 'tide!78', 48, 11]),
 };
 // The five giants: a list of strings for each of their three parts. Same words. Their light blows are 1.6 times as long.

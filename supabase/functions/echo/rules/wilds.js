@@ -51,9 +51,10 @@ export const BANDS = {
     lake: [26, 28, ['Around the Cold Lake', '寒湖四周'], 'crags10 crags11 moon21 moon22 moon23'],
     high: [29, 31, ['The Upper Path', '上山道'], 'crags6 moon14 moon15 moon16 moon17 crown1 crown7 crown8 crown9 crown10'], heart: [32, 34, ['Heart of the Mountain', '山心'], 'moon11 moon18 moon19 moon20'],
     maze: [35, 37, ['The Maze', '迷宫'], 'crown2 crown3 crown4 crown5 crown11 crown12 crown13 crown14'],
+    horntown: [36, 38, ['The Upper Town', '牛角王国上城'], 'hornroad hornstreet hornfields'], hornlow: [37, 39, ['The Lower Town', '牛角王国下城'], 'hornparade hornsmiths hornquarters'], // places/bull_guard.js
     horncamp: [37, 39, ['The Outer Camp', '牛角关外营'], 'horncamp'], bowl: [38, 40, ['The Deep Bowl', '深谷'], 'crown6'],
     hollow: [38, 40, ['The Hollow of the Empress', '女皇谷'], 'moon1 moon2 moon5 moon12 moon13 crags2'],
-    horngate: [39, 41, ['The Horned Gate', '牛角关'], 'horngate'],
+    horngate: [39, 41, ['The Horned Gate', '牛角关'], 'horngate'], horncourt: [39, 41, ['The Court of the Bull', '牛王府'], 'horncourt'],
   },
   skerry: { sk_wharf: [23, 25, null, 'wharf'], sk_salt: [23, 25, null, 'palms salt*'], sk_dunes: [23, 25, null, 'dune dune2 dune3'], sk_lamp: [26, 28, null, 'heath*'], sk_pines: [26, 28, null, 'hill pine*'], sk_pools: [26, 28, null, 'pools pools2 pools3'],
     sk_cliffs: [29, 31, null, 'east cliff*'], sk_stones: [29, 31, null, 'stones stones2 stones3'], sk_rime: [32, 34, null, 'rime*'] /* the ids are older than the great coast: `hill` and `east` moved */ },
@@ -164,9 +165,11 @@ function windowOf(A, n) {
 }
 
 // THE HERD: a home with `herd` always has that one kind, all its places full, grown and bold. It lives by the clock of a BUSY home: beaten is back with the next life.
+// `herd` can name a troop: one kind for each place (places/bull_guard.js).
+const kindAt = (h, k) => { const l = h.herd.split(' '); return l[k % l.length]; };
 const herdOff = id => hash('herd', id) % WINDOW, herdAt = (ms, homes) => homes.filter(h => h.herd).flatMap(h => {
   const off = herdOff(h.id), n = Math.floor((ms - off) / WINDOW), from = n * WINDOW + off, life = Math.floor((ms - from) / LIFE), [lo, hi] = bandOf(h.id) ?? LEVELS[h.area] ?? LEVELS.meadow;
-  return Array.from({ length: Math.max(1, h.slots | 0) }, (_, k) => { const seed = hash('wild', h.id, k, n), R = rng(seed); return { id: `${h.id}.${k}.${life}.${n}`, home: h.id, slot: k, area: h.area, species: h.herd, stage: BY_ID[h.herd].wild, level: lo + Math.floor(R() * (hi - lo + 1)), temper: 'brave', hue: 'plain', seed, life, since: from + life * LIFE, until: from + (life + 1) * LIFE }; });
+  return Array.from({ length: Math.max(1, h.slots | 0) }, (_, k) => { const seed = hash('wild', h.id, k, n), R = rng(seed); return { id: `${h.id}.${k}.${life}.${n}`, home: h.id, slot: k, area: h.area, species: kindAt(h, k), stage: BY_ID[kindAt(h, k)].wild, level: lo + Math.floor(R() * (hi - lo + 1)), temper: 'brave', hue: 'plain', seed, life, since: from + life * LIFE, until: from + (life + 1) * LIFE }; });
 });
 // PACKS
 const PACK = { bambas: [3, 5], vonkel: [3, 5], snippo: [2, 5], vliero: [2, 5], porsela: [2, 4], kwaki: [2, 4], trommo: [2, 4], sleet: [2, 4], oeli: [2, 4], lumi: [2, 4], lotil: [2, 3], mosso: [1, 3], dakko: [1, 3], zegella: [1, 3], lampio: [1, 3], tingel: [1, 3], theepo: [1, 2], zijdra: [1, 2], geodor: [1, 2], inkra: [1, 1] };

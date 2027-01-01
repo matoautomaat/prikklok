@@ -97,6 +97,13 @@ export const LANDS = {
     { id: 'fa_dish2', area: 'fair', kind: 'dish', x: -60, y: 0.05, z: -6 },
   ] },
   peak: { HOMES: [
+    { id: 'pk_hornroad', area: 'crags', x: 299, y: 6, z: 14.5, r: 3, slots: 3, kind: 'grass', busy: 1, herd: 'horncaptain hornlance hornlance' },
+    { id: 'pk_hornstreet', area: 'crags', x: 297.8, y: 6, z: -36, r: 3, slots: 2, kind: 'grass', busy: 1, herd: 'hornlance mooguard' },
+    { id: 'pk_hornfields', area: 'crags', x: 306, y: 6, z: 45.6, r: 3, slots: 2, kind: 'grass', busy: 1, herd: 'mooguard hornlance' },
+    { id: 'pk_horncourt', area: 'crags', x: 306, y: 6, z: -56.4, r: 3.4, slots: 3, kind: 'grass', busy: 1, herd: 'horncaptain ironyoke ironyoke' },
+    { id: 'pk_hornparade', area: 'crags', x: 371, y: 0, z: 0, r: 4.4, slots: 3, kind: 'grass', busy: 1, herd: 'ironyoke mooguard mooguard' },
+    { id: 'pk_hornsmiths', area: 'crags', x: 353.6, y: 0, z: -36.5, r: 3, slots: 2, kind: 'grass', busy: 1, herd: 'ironyoke hornlance' },
+    { id: 'pk_hornquarters', area: 'crags', x: 366.6, y: 0, z: 32, r: 3, slots: 3, kind: 'grass', busy: 1, herd: 'horncaptain hornlance mooguard' },
     { id: 'pk_moon1', area: 'moon', x: -18, y: 0, z: -55, r: 3, slots: 2, kind: 'grass', busy: 1 },
     { id: 'pk_moon2', area: 'moon', x: 16, y: 0, z: -62, r: 3, slots: 2, kind: 'grass', busy: 1 },
     { id: 'pk_moon3', area: 'moon', x: 46, y: 0, z: -20, r: 3, slots: 2, kind: 'grass', busy: 1 },

@@ -17,7 +17,7 @@ export const wayOf = q => q.light && LIGHTLY[q.id] || HEAVY[q.move] || 'shot';
 // The long ones each kind really uses (counted in eight fights a kind, young and grown): only these are made at the start of a fight, any other at the
 // moment it is first needed, one picture later. So a kind takes 100 to 180 kB.
 const LONGS = { vonkel: 'run bite', theepo: 'ring shot', porsela: 'ring', zijdra: 'shot', bambas: 'sky slam', mosso: 'slam ring', vliero: 'run', tingel: 'shot sky', dakko: 'run slam', geodor: 'run ring slam', lumi: 'shot', inkra: 'sweep shot', kwaki: 'ground',
-  zegella: 'ring shot', lotil: 'ring sweep', snippo: 'bite sky', trommo: 'ring', oeli: 'shot', lampio: 'sweep ring', sleet: 'run sky bite', mooguard: 'shot sweep run' };
+  zegella: 'ring shot', lotil: 'ring sweep', snippo: 'bite sky', trommo: 'ring', oeli: 'shot', lampio: 'sweep ring', sleet: 'run sky bite', mooguard: 'shot sweep run', hornlance: 'shot run', ironyoke: 'slam sweep', horncaptain: 'sweep shot run' };
 const grain = seed => () => { seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((seed ^ seed >>> 13) >>> 0) / 2147483648 - 1; };
 // The small grains of a body: [notes of one grain, how fast it dies, how many a second at first, at the end]
 const GRAIN = { shell: [[1510, 2380], 70, 9, 34], stone: [[655, 1040], 60, 8, 24], plant: [[540, 890], 46, 7, 22], water: [[430, 640], 30, 7, 20] };
@@ -108,6 +108,7 @@ const PART = {
   yawn: () => [[330, 520, .22, .08, t], [520, 230, .34, .08, t, .2]], sleep: () => [[260, 210, .4, .06, t]], wake: () => [[260, 560, .14, .13, t]], ring: e => [[[784, 988, 1175][(e.n || 1) - 1] || 784, 780, .3, .1, s]],
   dark: () => [[880, 440, .16, .07, s]], light: () => [[440, 880, .16, .07, s]], sham: () => [[1500, 500, .22, .12, w]], sip: () => [[420, 700, .1, .09, s], [420, 760, .1, .09, s, .22]], leaf: () => [[620, 930, .12, .09, t]], fan: () => [[500, 1500, .22, .12, w]], lift: () => [[1568, 1976, .2, .05, s], [700, 1100, .16, .08, w]],
   toll: e => [[540 - (e.n || 1) % 2 * 35, 530, .2, .12, t], [800, 790, .13, .07, t], [2300, 900, .03, .06, w]],
+  rap: e => [[1240 - (e.n || 1) % 2 * 120, 1180, .09, .1, t], [420, 300, .07, .12, t], [3100, 1400, .03, .06, w]], pound: () => [[120, 62, .2, .2, s], [700, 260, .07, .12, w]], hoist: e => [[196 + (e.n || 1) % 2 * 49, 204, .34, .1, s], [392, 400, .3, .05, s]],
   broken: () => [[392, 784, .12, .12, t], [784, 1175, .22, .09, s, .08]], // you broke it: a rising pair, now it stands open
 };
 export const habit = e => PART[e.k]?.(e) || [];

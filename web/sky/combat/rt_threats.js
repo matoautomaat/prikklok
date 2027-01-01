@@ -22,6 +22,7 @@ import { guests } from './rt_guests.js'; // WICKS
 import { LIFE, calling, next as pattern, began, roar, tooSoon } from './rt_rhythm.js'; // RHYTHM
 import { RED, ability, come, landed, may, near, strike, swing, used, held } from './rt_plain.js'; // PLAIN: the normal attack, and the two red ones
 import { show } from './rt_strike.js';
+import { RANKS, RANK_OWN } from './rt_ranks.js'; // the other ranks of the Horned Kingdom
 import { act as newAct, actsOf, fell as leaves, greatNow, openings, ran, wheel, within } from './rt_peril.js'; // PERIL
 
 // The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
@@ -92,6 +93,7 @@ const patterns = {
   cleave: ['beam', 'physical', 1.25, 23, 5.4, 1.9, 1.6, { open: 1.2, lock: .6 }],
   reap: ['tail', 'physical', 1.12, 16, 4.7, 3.3, 1.5, { open: .9, lock: .5, inner: 1.75 }],
   stampede: ['charge', 'physical', 1.3, 19, 11, 2, 1.6, { open: 1, lock: .62 }],
+  ...RANKS,
   tassel: ['tail','water',0.9,12,3.6,1.7,1.2,{open: 0.7,lock: 0.4}],
   ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
   // BELLHART. Its line stands still 0,32 s before it goes (lock); in the sweep one side is free (rt_bellhart.js raise)
@@ -191,7 +193,7 @@ const dance = {
   oeli: 'eyes void ray',
   lampio: 'tassel tide dart',
   sleet: 'lunge sleetfall whiteout',
-  mooguard: 'cleave reap stampede',
+  mooguard: 'cleave reap stampede', hornlance: 'pike stampede', ironyoke: 'maul reap', horncaptain: 'moonfall cleave stampede',
   skitter: 'nibble', // THE EMPRESS: her small ones
 };
 const bosses = {
@@ -218,7 +220,7 @@ const HIGH = .03; // HARDER: outside Lantern Deep the strong ones last longer ag
 const EXTRA = 1.2, LONGER = .28 /* PLAIN: was .33; fewer red ones to answer make a fight longer by themselves */, GREAT = 2;
 // Damage. LIGHTLY: a quick blow. ECHO: the second one of a pair.
 const LIGHTLY = .75, ECHO = .7;
-const OWN = { mooguard: { life: [1, 1.75, 1.4], power: [1, 1.25, .78] } }; // MOOGUARD: for one, two and three together: stronger than neighbours by chance. Three of them last less and strike softer each: at 1.75 and 1.25 the three before the gate, one to three levels above a player of level 38, could hardly be beaten; and .78 counts for its normal blows too (measured with tools/horned-gate.mjs: 83 % at 38)
+const OWN = { ...RANK_OWN, mooguard: { life: [1, 1.75, 1.4], power: [1, 1.25, .78] } }; // MOOGUARD: for one, two and three together: stronger than neighbours by chance. Three of them last less and strike softer each: at 1.75 and 1.25 the three before the gate, one to three levels above a player of level 38, could hardly be beaten; and .78 counts for its normal blows too (measured with tools/horned-gate.mjs: 83 % at 38)
 const mightIn = e => OWN[e.species]?.power[e.pack - 1] || 1; // its heavy blows and its normal ones alike
 const FAMILY = { ember: 'fire', tide: 'water', storm: 'lightning', dusk: 'shadow' };
 const OF_ITS_OWN = { sleet: 'ice' }; // light blows of another stuff than its family

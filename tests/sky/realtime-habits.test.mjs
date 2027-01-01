@@ -16,8 +16,8 @@ const fight = (enemies, o = {}) => createCombat({ player: person(), floor: () =>
 const falls = v => (v.type === 'impact' || v.type === 'dash') && v.shape?.source;
 
 test('every kind shows its own habit within half a minute, and nobody else has that one', () => {
-  const all = [...ids, 'mooguard']; // the Mooguard is only a foe: not in the list of kinds you can befriend
-  assert.deepEqual(Object.keys(HABITS).sort(), [...all].sort()); assert.equal(new Set(all.map(s => HABITS[s].id)).size, 21);
+  const all = [...ids, 'mooguard', 'hornlance', 'ironyoke', 'horncaptain']; // the Mooguard is only a foe: not in the list of kinds you can befriend
+  assert.deepEqual(Object.keys(HABITS).sort(), [...all].sort()); assert.equal(new Set(all.map(s => HABITS[s].id)).size, 24);
   for (const s of all) {
     const l = [1, 2, 3].map(k => watch(R, s, 'cut', k, { ticks: 1800 }));
     assert.ok(l.filter(r => r.habits[HABITS[s].id] >= 1).length >= 2, /* REACH: you stay close, so once in a while (bambas 1 of 16) it does not get to it */ `${s}: ${JSON.stringify(l.map(r => r.habits))}`);

@@ -235,7 +235,14 @@ export const DEMON_KINDS = [
 ];
 // THE HERD: a wild foe and nothing else. It lives in one home that says `herd` (wilds.js) and is met and fought like any wild animal, but it is nobody's friend: no page in the
 // book, no stroking, no count of beaten ones, no Echo. `foe` says so to everybody who asks. Its name plate is that of every other animal.
-export const FOE_KINDS = [{ ...demon('mooguard', 'Mooguard', '牛头卫', 'stone', 'hopper', 2.45, .62), rarity: 'uncommon', demon: undefined, foe: true, wild: 1, note: ['It guards the Horned Gate and the road to 牛肉面. Listen for the bell.', '它守着牛角关，守着通往牛肉面的路。先听见铃声。'] }].map(k => ({ ...k, stages: k.stages.map(s => ({ ...s, base: { health: 128, power: 78, defense: 66, speed: 40 } })) }));
+const foe = (k, note, health, power, defense, speed) => ({ ...k, rarity: 'uncommon', demon: undefined, foe: true, wild: 1, note, stages: k.stages.map(s => ({ ...s, base: { health, power, defense, speed } })) });
+export const FOE_KINDS = [
+  foe(demon('mooguard', 'Mooguard', '牛头卫', 'stone', 'hopper', 2.45, .62), ['It guards the Horned Gate and the road to 牛肉面. Listen for the bell.', '它守着牛角关，守着通往牛肉面的路。先听见铃声。'], 128, 78, 66, 40),
+  // the other ranks of the Horned Kingdom (combat/rt_ranks.js): one body, bent, each with its own armour and weapon (art/sky/forge/herd.py)
+  foe(demon('hornlance', 'Hornlance', '牛角枪卫', 'stone', 'hopper', 2.6, .58), ['Long legs, long spear. It reaches far, but only straight ahead.', '腿长枪更长。刺得很远，但只刺正前方。'], 112, 80, 60, 52),
+  foe(demon('ironyoke', 'Ironyoke', '铁牛重卫', 'stone', 'hopper', 2.5, .78), ['All iron and very slow. When the hammer sticks in the ground, it is your turn.', '浑身铁甲，动作很慢。锤子陷进地里，就轮到你了。'], 150, 86, 84, 28),
+  foe(demon('horncaptain', 'Horncaptain', '牛角统领', 'stone', 'hopper', 2.95, .68), ['It leads a patrol. Two banners on its back, and a blade like the moon.', '它带领巡逻队。背插两面旗，刀像一弯月。'], 146, 88, 70, 44),
+];
 export const giantTeam = id => { const g = GIANT[id]; return [{ id: `giant.${id}`, species: id, stage: 1, level: g.level, temper: g.temper, hue: 'plain' }]; }; // `theirs` for createField
 
 // ------------------------------------------------------------------------------------------------ the rules of it (used by field.js)
