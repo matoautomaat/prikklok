@@ -23,6 +23,7 @@ export async function createCamp({ w, C, me, store, root, lang, audio, parts, la
   const hero = () => heroOf(store.state), fresh = h => { const now = [h.level, h.gear.weapon, h.gear.offhand, h.skills.join(), (h.won || []).join()].join('|'); if (now !== who) { who = now; sets = setsOf(h); set = 0; } return sets; };
   import_first(); async function import_first() { if (!first) try { const m = await import('./camp/first.js'); if (!closed) first = m.layCamp({ land, w, C }); } catch (x) { console.warn('sky: camp ground', x?.message); } } // mostly it came with the land (main.js)
   let real = null, drawn = 0; const swap = dt => { real ||= w.scene.getObjectByName('camp figures'); drawn = real?.visible && !w.look.isWaiting?.(real) ? drawn + Math.min(dt, .1) : 0; if (drawn > .5) first.away(); /* new things only begin to wait a moment after they hang there */ }; // those you can hit are there
+  let covered = false; const COVER = '.qu-card, .sky.is-quiet, .sky-book.is-on, .on-pop:not([hidden])', cover = () => !!doc.querySelector(COVER) || !!parts.travel?.menuOpen || !!parts.resto?.menuOpen; // a card, a film or a page is open: what she says waits
   async function build() { building = 1; try { const m = await import('./camp/build.js'); if (closed) return; K = m.buildCamp({ c, look: w.look, ground, low: w.tier === 'low' }); w.scene.add(K.group); building = 2; } catch (x) { console.warn('sky: camp', x?.message); building = 0; tries++; } }
   async function call() { calling = 1; try { const m = await import('./village_body.js'); if (closed) return; const b = await m.createBodies(w.look, [{ id: 'd1', with: [], gait: {} }], { pack: 'drillmaster', breath: breather() }); if (closed) return b.dispose();
     G = m.G; B = b; P = b.all[0]; P.x = mx; P.y = my; P.z = mz; P.yaw = c.yaw; P.on = true; P.hidden = false; P.goals(); P.snap(); w.scene.add(b.group); calling = 2; } catch (x) { console.warn('sky: drill master', x?.message); calling = 0; tries++; } }
@@ -35,7 +36,7 @@ export async function createCamp({ w, C, me, store, root, lang, audio, parts, la
     const to = d < 14 ? atan2(dx, dz) : c.yaw; P.yaw = wrap(P.yaw + clamp(wrap(to - P.yaw), -1.9 * dt, 1.9 * dt)); // she follows what you do with her whole body
     if (d < 14) { const a = clamp(wrap(to - P.yaw), -1.1, 1.1); g[G.yaw] = a; g[G.down] = clamp(-atan2(me.y - P.y, d), -.4, .4); g[G.twist] = a * .2; g[G.sx] = 1.35; }
     const hand = (s, x, y, z, k) => P.hand(s, x, y + P.hip0 + g[G.hy], z, k);
-    if (d < 8 && !on && shown()) { if (met <= 0) { wave = 1.9; say('hello'); } met = 40; } else met -= dt;
+    if (d < 8 && !on && shown() && !(covered && met <= 0)) { if (met <= 0) { wave = 1.9; say('hello'); } met = 40; } else met -= dt;
     if (wave > 0) { wave -= dt; if (wave < 1.65) { const k = sin((1.9 - wave) * 10.5); hand('R', .27 + .055 * k, .58 + .012 * k, .13, 'wave'); free = false; } }
     if (glad > 0) { glad -= dt; g[G.joy] = 1; if (free) { const k = sin(T * 9); hand('R', .06, .34, .24 + .03 * k, 'fold'); hand('L', .06, .34, .24 - .03 * k, 'fold'); free = false; } }
     if (free) { if (sin(T * .21) > -.3) { hand('L', .21, .05, .02, 'edge'); hand('R', .21, .05, .02, 'edge'); } else { hand('L', -.02, .1, .17, 'fold'); hand('R', -.035, .125, .19, 'fold'); } }
@@ -46,14 +47,14 @@ export async function createCamp({ w, C, me, store, root, lang, audio, parts, la
     get near() { return near; }, get camp() { return c; }, get set() { return sets[set] || null; }, get master() { return P; }, get built() { return K; }, next,
     stats(h) { const l = fresh(h); return set && inCamp(c, me.x, me.z, 6) ? statsWith(h, l[set]) : null; },
     update(dt, night = 0) {
-      T += dt; left -= dt; const eye = w.camera.position, d = hypot(eye.x - c.at[0], eye.z - c.at[1]), mine = hypot(me.x - c.at[0], me.z - c.at[1]);
+      T += dt; if (!covered) left -= dt; const eye = w.camera.position, d = hypot(eye.x - c.at[0], eye.z - c.at[1]), mine = hypot(me.x - c.at[0], me.z - c.at[1]);
       if (!building && d < BUILD && tries < 4 && (T > 2 || mine < 14)) build(); if (!calling && building === 2 && d < FOLK && tries < 4) call();
       if (mine < 26 && !parts.combat && store.state.started && (asked -= dt) < 0) { asked = 4; arms?.(); } // a land without animals fetches the fight only for the camp
       if (mine > 30 && set) set = 0; // away from here you have your own again
       if (K) { K.group.visible = d < SEE; if (d < SEE) K.update(T, mine < COOL, night); } if (first) { first.root.visible = d < SEE; if (first.stand.parent) swap(dt); }
       if (B) { const on = d < 55; B.group.visible = on; if (on && (mine < COOL || !posed)) { posed = true; pose(dt); B.light?.(night); B.update(dt, eye, () => true, true); } }
-      if ((tick -= dt) < 0) { tick = .1; const k = P && hypot(me.x - P.x, me.z - P.z); near = P && shown() && k < TALK && abs(me.y - P.y) < 1.5 && !parts.combat?.on ? { id: 'master', d: k, x: P.x, y: P.y + 1.3, z: P.z, icon: 'hand', label: DO[fresh(hero()).length > 1 ? 'other' : 'talk'][zh], name: NAME[zh], use: next } : null; }
-      let on = false; if (P && left > 0 && d < 26 && shown()) { V ||= me.clone?.() || new w.camera.position.constructor(); V.set(P.x, P.y + 2.12, P.z).project(w.camera); on = V.z < 1 && (parts.combat?.on ? V.x > -.5 && V.x < .32 : abs(V.x) < 1.1) /* never over the buttons of a fight */ && V.y < 1.3; if (on) { const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight, h = e.offsetWidth / 2 + 8; e.style.transform = `translate(${clamp((V.x + 1) / 2 * W, h, W - h).toFixed(1)}px,${clamp((1 - V.y) / 2 * H - 10, e.offsetHeight + 56, H - 130).toFixed(1)}px) translate(-50%,-100%)`; } }
+      if ((tick -= dt) < 0) { tick = .1; covered = cover(); const k = P && hypot(me.x - P.x, me.z - P.z); near = P && shown() && k < TALK && abs(me.y - P.y) < 1.5 && !parts.combat?.on ? { id: 'master', d: k, x: P.x, y: P.y + 1.3, z: P.z, icon: 'hand', label: DO[fresh(hero()).length > 1 ? 'other' : 'talk'][zh], name: NAME[zh], use: next } : null; }
+      if (left > 0) covered = cover(); let on = false; if (P && left > 0 && !covered && d < 26 && shown()) { V ||= me.clone?.() || new w.camera.position.constructor(); V.set(P.x, P.y + 2.12, P.z).project(w.camera); on = V.z < 1 && (parts.combat?.on ? V.x > -.5 && V.x < .32 : abs(V.x) < 1.1) /* never over the buttons of a fight */ && V.y < 1.3; if (on) { const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight, h = e.offsetWidth / 2 + 8; e.style.transform = `translate(${clamp((V.x + 1) / 2 * W, h, W - h).toFixed(1)}px,${clamp((1 - V.y) / 2 * H - 10, e.offsetHeight + 56, H - 130).toFixed(1)}px) translate(-50%,-100%)`; } }
       if (e.classList.contains('on') !== on) e.classList.toggle('on', on);
     },
     dispose() { closed = true; e.remove(); first?.dispose(); K?.dispose(); B?.dispose(); },
