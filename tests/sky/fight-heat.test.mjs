@@ -25,3 +25,9 @@ test('reading with the battery saver on: half the pictures, as sharp as before, 
 test('the report tells hot from busy: two numbers more, nothing about who plays', async () => {
   const { speedOf } = await import('../../supabase/functions/echo/server.js'); assert.deepEqual(JSON.parse(speedOf({ heat: 163, cool: 1, name: 'Somebody' })), { heat: 163, cool: 1 });
 });
+
+test('a new land on a phone that is warm already: it knows how quick it was, apart for saving and not saving', () => {
+  const best = {}; let saver = 1, now = 0, ms = 1, t = 0; const land = (warm = false) => createHeat({ warm, from: () => best[saver] || 0, remember: v => { best[saver] = v; }, clock: () => now, work: () => { now += ms; } }), run = (H, s) => { for (let i = 0; i < s; i++) H.beat(t += 1); };
+  const a = land(); run(a, 180); assert.equal(a.on, false); assert.equal(best[1], 1); ms = 1.65; const b = land(); run(b, 91); assert.equal(b.on, true, 'within ninety seconds'); assert.equal(b.level, 165);
+  const c = land(true); assert.equal(c.on, true, 'warm stays warm in the next land'); run(c, 90); assert.equal(c.on, true); ms = 1; run(c, 200); assert.equal(c.on, false); saver = 0; ms = 1.65; const d = land(); run(d, 200); assert.equal(d.on, false, 'never seen without the saver: that is its own beginning'); assert.ok(Math.abs(best[0] - 1.65) < 1e-9); assert.equal(best[1], 1);
+});
