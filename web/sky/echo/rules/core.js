@@ -116,6 +116,8 @@ const PARTS = {
   meals: p => p.meals ?? [],
   helped: p => p.helped ?? 0, favs: p => p.favs ?? [], party: p => p.party, pages: p => p.pages, temples: p => p.temples, guards: p => p.guards ?? {}, roads: p => p.roads, trials: p => p.trials, giants: p => p.giants ?? {}, woke: p => p.woke, lamps: p => p.lamps ?? [], cats: p => p.cats, treasures: p => p.treasures, owned: p => p.owned, homes: p => p.homes ?? {}, tales: p => p.tales ?? {}, discovered: p => p.discovered ?? [], beat: p => p.beat && { id: p.beat.id, until: p.beat.until },
 };
+// LAST SEEN: only roughly how long ago leaves the service, so nobody can work out a clock time: steps of five minutes, after an hour whole hours, after two days whole days
+export const rough = ms => { const a = Math.max(0, ms), step = a < 36e5 ? 3e5 : a < 1728e5 ? 36e5 : 864e5; return Math.floor(a / step) * step; };
 export const emptyState = () => ({ rev: 0, creatures: [], ...Object.fromEntries(Object.keys(PARTS).map(k => [k, PARTS[k](newPlayer(0), { backOf: () => 0 })])) });
 // puts an answer in the state (a new state; the old one is not touched). `creatures` holds only who changed, `left` who went.
 export function applyAnswer(state, a) {
@@ -564,7 +566,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     // ---- LAST SEEN: who has "Play together" on is in the list of when you were last here (echo/last_seen.js), and only who is in it can read it. { off: true }: out of it again
     async seen(x) {
       if (x.args.off === true) { delete x.p.together; return { seen: [] }; }
-      x.p.together = true; return { seen: (await x.t.seen(x.staff, 40, x.now)).map(({ name, at }) => ({ name, ago: Math.max(0, Math.round((x.now - at) / 60000) * 60000) })) }; // in whole minutes
+      x.p.together = true; return { seen: (await x.t.seen(x.staff, 40, x.now)).map(({ name, at }) => ({ name, ago: rough(x.now - at) })) };
     },
     async house(x) { // {}: your own, made the first time. { visit }: what stands at somebody else's
       const { p } = x, { visit } = x.args;
