@@ -7,7 +7,7 @@ import { icon } from '../../icons.js';
 import { createBoard3d, EMPTY } from './board3d.js';
 import { createThinker } from './think.js';
 import { CSS } from './style.js';
-export const GAMES = { chess: () => import('./chess.js') }, KEYS = ['chess', 'four', 'round'];
+export const GAMES = { chess: () => import('./chess.js'), four: () => import('./four.js') }, KEYS = ['chess', 'four', 'round'];
 const el = (cls, html = '') => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; return e; }, esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), LV = ['calm', 'clever', 'strong'], FRESH = 14;
 
 export function createTables(o, H, say) {
@@ -21,11 +21,11 @@ export function createTables(o, H, say) {
   const join = d => { hush?.(); hush = null; door = d; heard.clear(); if (d) hush = d.hear(hear); };
   const folk = i => [...heard].map(([pid, m]) => ({ pid, ...m })).filter(m => m.s === i && T - m.at < FRESH && (!door?.list || door.list().some(q => q.id === m.pid)));
   function tell() { if (!door || !cur || cur.mode === 'ask' || cur.mode === 'watch') return; cur.told = T; const S = cur.S; door.send({ k: 'u', id: cur.id || 'nobodyxx', g: cur.t.g, s: cur.t.i, c: cur.c, i: cur.me ?? -1, n: S?.n ?? 0, o: cur.mode === 'solo' ? 2 : S ? 0 : 1, b: S ? cur.M.paint(S) : '' }); }
-  const turned = m => m.i >= 0 && (m.i ^ m.c) === 1; // white sits on the second stool
+  const flip = (g, me, c) => g !== 'four' && me >= 0 && (me ^ c) === 1, turned = m => flip(m.g, m.i, m.c); // white sits on the second stool
 
   // ---------------------------------------------------------------- sitting down
   const view = t => { const orbit = { x: 0, y: 0, z: 0, yaw: 0, pitch: .44, dist: 4.1, fov: 40, side: 0, up: 0, look: 0, shift: 0, gaze: 0, room: 0 }; return { ease: 5, turn() {}, get orbit() { // the board lies over one side of the picture: the table comes in the middle of what is left
-    const a = H.at(o, t.x, .9, t.z), W = root.clientWidth || 844, h = root.clientHeight || 390, up = h > W, half = Math.tan(20 * Math.PI / 180), s = Math.min(h - 8, W * .56); orbit.x = a[0]; orbit.y = a[1]; orbit.z = a[2]; orbit.yaw = o.yaw + Math.PI + (t.g === 'round' ? 0 : t.x < 0 ? -.12 : .12); orbit.dist = up ? 7.4 : 4.1; orbit.side = up ? 0 : s / h * half * orbit.dist; orbit.shift = up ? .31 : 0; return orbit; } }; };
+    const a = H.at(o, t.x, .9, t.z), W = root.clientWidth || 844, h = root.clientHeight || 390, up = h > W, half = Math.tan(20 * Math.PI / 180), s = Math.min(h - 8, W * .56); orbit.x = a[0]; orbit.y = a[1]; orbit.z = a[2]; orbit.yaw = o.yaw + Math.PI + (t.g === 'round' ? 0 : t.g === 'four' ? -.95 : t.x < 0 ? -.12 : .12); /* the rack stands up: seen from the first stool, where no tree is in the way */ orbit.dist = up ? 7.4 : 4.1; orbit.side = up ? 0 : s / h * half * orbit.dist; orbit.shift = up ? .31 : 0; return orbit; } }; };
   const sit = (t, c) => { const q = t.stools[c]; H.sit(o, { x: q.x, y: .48, z: q.z, yaw: q.yaw, view: view(t), hold: true }); };
   async function sheet(t, c, more) { // the layer, and the game behind it
     cur = { t, c, mode: 'ask', g: t.g, S: null, M: null, l: [], ...more }; const mine = cur; root.classList.add('is-quiet'); input?.surface?.('modal'); layer = ui.layer('bt'); layer.innerHTML = `<div class="bt-side"><div class="bt-who"></div><div class="bt-note"></div></div><div class="bt-board" hidden></div><div class="bt-foot"><button data-out aria-label="${say('leave')}">${icon('back')}</button><button data-draw hidden>${say('draw')}</button></div>`; layer.addEventListener('click', click); addEventListener('keydown', esc_, true); audio?.play?.('pick');
@@ -84,7 +84,7 @@ export function createTables(o, H, say) {
   }
   function end() { // the result, a moment later: first you see the last move
     const c = cur, d = c.o || c.S?.o; if (!d || !layer) return; const n = c.names(1 - c.me), head = ['left', 'away', 'stuck'].includes(d.why) ? say('over') : d.win < 0 ? say('even') : d.win === c.me && c.mode !== 'watch' ? say('won') : say('lost', { n: c.names(d.win) }); c.shown = true;
-    card(`<h2>${esc(head)}</h2><p>${esc(say(d.why, { n }))}</p>${c.xp ? `<strong>${say('xp', { n: c.xp })}</strong>` : ''}${c.next && !c.o?.quiet ? `<p>${esc(say('wantsagain', { n }))}</p>` : ''}${c.mode === 'watch' ? '' : `<div class="bt-row"><button data-again>${say('again')}</button><button class="is-soft" data-out>${say('leave')}</button></div>`}`);
+    card(`<h2>${esc(head)}</h2><p>${esc(say(d.why === 'four' ? 'four4' : d.why, { n }))}</p>${c.xp ? `<strong>${say('xp', { n: c.xp })}</strong>` : ''}${c.next && !c.o?.quiet ? `<p>${esc(say('wantsagain', { n }))}</p>` : ''}${c.mode === 'watch' ? '' : `<div class="bt-row"><button data-again>${say('again')}</button><button class="is-soft" data-out>${say('leave')}</button></div>`}`);
   }
 
   return {
@@ -97,7 +97,7 @@ export function createTables(o, H, say) {
     update(dt, d) {
       T += dt; if (cur && cur.mode !== 'watch' && !H.held(o)) close(); if (cur?.mode === 'watch' && H.flat(o, cur.t.x, cur.t.z) > 7) close();
       if (cur) { if (cur.ended && T > cur.ended && !cur.shown) end(); if (!cur.ended) cur.shown = false; if (cur.mode === 'net') { if (T > (cur.look ?? 0) && !cur.sent) peek(); } if (T - (cur.told || 0) > 4.5) tell(); if (cur.mode === 'watch' && T - (heard.get(cur.pid)?.at ?? -99) > FRESH) close(); }
-      const near = H.low ? 17 : 34; for (const t of tables) { if (!t.board) continue; if (d < near + 6 && H.seen(o)) { const mine = cur?.t === t && cur.mode !== 'watch' && cur.S, f = mine ? null : folk(t.i).find(m => m.b); if (mine) t.board.show(cur.M.paint(cur.S), ((cur.me ^ cur.c) & 1) === 1); else if (f) t.board.show(f.b, turned(f)); else t.board.show(EMPTY[t.g]); } t.board.visible = d < near && H.seen(o); }
+      const near = H.low ? 17 : 34; for (const t of tables) { if (!t.board) continue; if (d < near + 6 && H.seen(o)) { const mine = cur?.t === t && cur.mode !== 'watch' && cur.S, f = mine ? null : folk(t.i).find(m => m.b); if (mine) t.board.show(cur.M.paint(cur.S), flip(cur.g, cur.me, cur.c)); else if (f) t.board.show(f.b, turned(f)); else t.board.show(EMPTY[t.g]); } t.board.visible = d < near && H.seen(o); }
       // Pebble, the stone lion, sits on the other stool when you play against the computer
       const p = cur?.mode === 'solo' ? { t: cur.t, c: 1 - cur.c, on: cur.M.rules.turnOf(cur.S) === 1 - cur.me } : (() => { for (const t of tables) { const f = t.board && folk(t.i).find(m => m.o === 2); if (f) return { t, c: 1 - f.c, on: false }; } return null; })(); if (p && d < 40) { lion ||= H.make(o, 'd_pebble', 0, 0, 0); const s = p.t.stools[p.c], a = H.at(o, s.x, .47, s.z); blink += dt; lion.visible = true; lion.position.set(a[0], a[1] + (p.on ? Math.abs(Math.sin(blink * 2.6)) * .012 : 0), a[2]); lion.rotation.set(p.on ? .07 + Math.sin(blink * 1.3) * .05 : .02, o.yaw + s.yaw, p.on ? Math.sin(blink * .9) * .05 : 0, 'YXZ'); lion.updateMatrix(); lion.updateMatrixWorld(true); } else if (lion) lion.visible = false;
     },

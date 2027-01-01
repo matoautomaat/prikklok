@@ -1,6 +1,6 @@
 // BOARD GAMES: the computer thinks on a thread of its own, so the picture never waits for it. This file is both: who asks, and who thinks.
 //   const T = createThinker()     await T.ask(game, S, seat, level, seed) -> a move      T.stop()
-const load = { chess: () => import('../rules/chess.js') };
+const load = { chess: () => import('../rules/chess.js'), four: () => import('../rules/four.js') };
 if (typeof document === 'undefined' && typeof postMessage === 'function' && typeof onmessage !== 'undefined') onmessage = async ({ data: { id, g, S, seat, lv, seed } }) => { try { postMessage({ id, m: (await load[g]()).bot(S, seat, lv, seed) }); } catch (e) { postMessage({ id, bad: String(e?.message || e) }); } };
 export function createThinker() {
   let w = null, n = 0; const wait = new Map(), here = async q => (await load[q.g]()).bot(q.S, q.seat, q.lv, q.seed), drop = () => { w?.terminate(); w = false; for (const q of wait.values()) here(q.q).then(q.ok, q.no); wait.clear(); }; // no thread: then here

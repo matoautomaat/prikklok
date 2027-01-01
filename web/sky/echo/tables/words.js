@@ -9,6 +9,7 @@ export const WORDS = {
   won: ['You won!', '你赢了！'], lost: ['{n} won', '{n}赢了'], even: ['A draw', '平局'], over: ['The game is over', '对局结束'],
   mate: ['Checkmate.', '将死。'], stalemate: ['No move left, and no check.', '无子可动，逼和。'], bare: ['Too few pieces left to win.', '剩下的棋子已无法取胜。'], fifty: ['Fifty moves without a capture or a pawn.', '五十步没有吃子也没有动兵。'], three: ['The same position three times.', '同一局面出现了三次。'], gave: ['Gave up.', '认输。'], agreed: ['You agreed on it.', '双方同意和棋。'],
   left: ['{n} had to go. Nobody lost.', '{n}先离开了，不算输。'], away: ['{n} has been away for a while. Nobody lost.', '{n}离开了一会儿，不算输。'], stuck: ['This game could not go on.', '这局无法继续。'], xp: ['+{n} XP', '+{n} 经验'], wantsagain: ['{n} wants to play again.', '{n}想再来一局。'],
+  four4: ['Four in a row!', '四子连成一线！'], full: ['The rack is full.', '棋盘满了。'],
   n: ['Knight', '马'], b: ['Bishop', '象'], r: ['Rook', '车'], q: ['Queen', '后'], white: ['White', '白方'], black: ['Green', '绿方'], failed: ['The board did not come. Try again.', '棋盘没有出现，请再试一次。'],
 };
 export const say = lang => (k, o) => { const w = WORDS[k]; if (!w) return k; let s = w[lang === 'zh' ? 1 : 0]; for (const q in o || {}) s = s.replaceAll(`{${q}}`, o[q]); return s; };

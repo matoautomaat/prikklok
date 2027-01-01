@@ -130,7 +130,26 @@ def ch_k(p):                                                                # a 
     base(p, .037, .025); turned(p, [(0, .156), (.018, .152), (.024, .138), (.019, .120), (.029, .113), (.029, .106), (.016, .098), (.017, .052), (.028, .022)])
     for i in range(8): a = i / 8 * TAU; q = polar(a, .0245, .134); ball_(p, q[0], q[1], q[2], .0085)
     p.box((0, .172, 0), (.0085, .036, .0085), 'plaster', b=0); p.box((0, .174, 0), (.0085, .0085, .026), 'plaster', b=0)
-D.KINDS.clear(); D.KINDS['park'] = ['d_park', 'd_pebble', 'ch_p', 'ch_r', 'ch_n', 'ch_b', 'ch_q', 'ch_k']
+
+# ------------------------------------------------------------------ four in a row: a rack that stands on the table, seven wide (along z) and six high, seen from both stools, and a disc (the game paints both)
+FC, FR, FY, FT = .078, .0325, .075, .019                                         # a place, its hole, the height of the lowest middle, half the thickness of the rack: FOUR in echo/tables/board3d.js
+def fo_rack_(p):
+    n = 8 if p.lo else 12; a = np.arange(n) * TAU / n + PI / n; c, s = np.cos(a), np.sin(a); q = 1 / np.maximum(abs(c), abs(s)) * FC / 2
+    for i in range(7):
+        for j in range(6):
+            z, y = (i - 3) * FC, FY + j * FC; I = np.arange(n); J = (I + 1) % n
+            for f in (1, -1): p.put('plaster', np.concatenate([np.stack([c * 0 + f * FT, y + s * r, z + c * r], 1) for r in (FR, q)]), np.tile([f, 0, 0], (2 * n, 1)), uv('plaster', np.tile(c * .2 + .5, 2), np.tile(s * .2 + .5, 2)).reshape(-1, 2), np.full((2 * n, 3), 1.), np.concatenate([np.stack([I, J, J + n], 1), np.stack([I, J + n, I + n], 1)]))
+            p.put('plaster', np.concatenate([np.stack([c * 0 + f * FT, y + s * FR, z + c * FR], 1) for f in (1, -1)]), np.tile(np.stack([c * 0, -s, -c], 1), (2, 1)), uv('plaster', np.tile(c * .2 + .5, 2), np.tile(s * .2 + .5, 2)).reshape(-1, 2), np.full((2 * n, 3), .62), np.concatenate([np.stack([I, J, J + n], 1), np.stack([I, J + n, I + n], 1)]))
+    for z in (-1, 1):
+        p.box((0, .255, z * (3.5 * FC + .012)), (.050, .51, .024), 'plaster', b=.005, tint=.86); p.box((0, .012, z * (3.5 * FC + .012)), (.17, .024, .040), 'plaster', b=.006, tint=.80)
+        with p.at(0, .525, z * (3.5 * FC + .012)): p.lathe([(0, .030), (.016, .022), (.021, .006), (.012, -.012)], 8, 'plaster', b=0, tint=.9)
+    p.box((0, .020, 0), (.060, .032, 7 * FC), 'plaster', b=.005, tint=.86)
+@piece(**S)
+def fo_rack(p): fo_rack_(p)
+@piece(**S)
+def fo_disc(p):
+    with p.at(0, 0, 0, rz=PI / 2): p.lathe([(0, .0135), (.014, .0135), (.019, .0095), (.029, .0125), (.0345, .007), (.0345, -.007), (.029, -.0125), (.019, -.0095), (.014, -.0135), (0, -.0135)], 12, 'plaster', b=0, soft=30)
+D.KINDS.clear(); D.KINDS['park'] = ['d_park', 'd_pebble', 'ch_p', 'ch_r', 'ch_n', 'ch_b', 'ch_q', 'ch_k', 'fo_rack', 'fo_disc']
 if __name__ == '__main__':
     A = sys.argv[1:]; rays = 10 if '--fast' in A else 36; items = []; os.makedirs(A[0], exist_ok=True)
     for name in D.KINDS['park']:

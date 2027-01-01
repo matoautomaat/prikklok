@@ -12,8 +12,9 @@
 import { hash, rng } from './rand.js';
 import { gain } from './hero.js';
 import * as chess from './chess.js';
+import * as four from './four.js';
 
-export const GAMES = { chess }; // another game is one more line here
+export const GAMES = { chess, four }; // another game is one more line here
 export const AWAY = 100e3, XP = 18, MANY = 3, EVERY = 20 * 36e5, LEAST = 60e3, KEEP = 2 * 864e5; // LEAST: so long a game takes at least before it is worth something; KEEP: when a table is swept
 const isId = v => typeof v === 'string' && /^[a-z]{8}$/.test(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 const idOf = roll => Array.from({ length: 8 }, () => String.fromCharCode(97 + Math.min(25, Math.floor(roll() * 26)))).join('');

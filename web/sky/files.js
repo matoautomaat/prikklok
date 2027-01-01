@@ -98,7 +98,7 @@ export const FILES = {
   'discover/gate.pack': 'c9d7d1a9ce18kv',
   'discover/harp.pack': '5972b08b44w4v',
   'discover/nest.pack': 'ef9c454362255x',
-  'discover/park.pack': '5b0cf4ea6b5lkk',
+  'discover/park.pack': 'df809d86ae5p47',
   'discover/ruin.pack': '66ae5a570322mx',
   'discover/shrine.pack': '7f2f7b71592ukc',
   'discover/spring.pack': '4c0910a16a3iws',
