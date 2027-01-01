@@ -6,6 +6,23 @@
 // its thickness. A world is made with createKit() and closed with seal().
 import { Math } from './combat/rt_exact.js'; // SPEED: the same last digit on every phone
 
+// SPEED: circles that melt together (an outline, a pond), asked at one spot. A great land has a hundred of them, and nearly all lie too far away to count there. In squares of eight metres is kept which ones do,
+// in their own order. What is left out lies more than four melts further than the nearest one, so the answer is the same to a hundred-thousandth of a millimetre or so (tests/sky/big/near.test.mjs), and page and service run this same code
+const SQ = 8, HALF = SQ * 0.70710678 + 0.01;
+export function nearOnes(B, n, melt) {
+  const m = new Map(), all = B; return (ax, az) => {
+    const i = Math.floor(ax / SQ), j = Math.floor(az / SQ), k = i * 8192 + j; let l = m.get(k); if (l) return l; if (m.size > 20000) return all;
+    const cx = (i + 0.5) * SQ, cz = (j + 0.5) * SQ, e = []; let low = 1e9; for (let q = 0; q < n; q += 4) { const dx = cx - B[q], dz = cz - B[q + 1], d = Math.sqrt(dx * dx + dz * dz) - B[q + 2]; e.push(d); if (d < low) low = d; }
+    const o = []; for (let q = 0; q < n; q += 4) if (e[q / 4] <= low + 2 * HALF + 4 * melt) o.push(B[q], B[q + 1], B[q + 2], B[q + 3]); l = Float64Array.from(o); m.set(k, l); return l; };
+}
+
+// the hills that reach a square of eight metres, in their own order: the same sum. l: [[x, z, r, ...], ...]; one that is added later is seen at the next question
+export function nearHills(l) {
+  let m = new Map(), n = l.length; return (ax, az) => {
+    if (n !== l.length) { m = new Map(); n = l.length; } const i = Math.floor(ax / SQ), j = Math.floor(az / SQ), k = i * 8192 + j; let o = m.get(k); if (o) return o; if (m.size > 20000) return l;
+    const cx = (i + 0.5) * SQ, cz = (j + 0.5) * SQ; o = l.filter(h => { const dx = cx - h[0], dz = cz - h[1], r = h[2] + HALF; return dx * dx + dz * dz < r * r; }); m.set(k, o); return o; };
+}
+
 export function rng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -56,14 +73,14 @@ export function createKit({ seed = 1, level = 1 } = {}) {
   // the edge is, in metres. sd() and top() are also what the picture is made from.
   const land = ({ x, y, z, blobs, hills = [], h = 6, k: melt = 3, ragged = 0.45, look = 'grass', ...o }) => {
     // asked a million times while the world is built: the lists lie flat in rows of four, and are laid out again when something was added
-    const flat = l => { const a = new Float64Array(l.length * 4); l.forEach((q, i) => { a[i * 4] = q[0]; a[i * 4 + 1] = q[1]; a[i * 4 + 2] = q[2]; a[i * 4 + 3] = q[3]; }); return a; }; let B = flat(blobs), H = flat(hills);
-    const ph = R() * 50, sd = (px, pz) => {
-      let d = 1e9; const ax = px - x, az = pz - z, n = blobs.length * 4; if (B.length !== n) B = flat(blobs);
-      for (let i = 0; i < n; i += 4) { const bx = B[i], bz = B[i + 1], r = B[i + 2], e = Math.sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz)) - r, u = melt - Math.abs(d - e); if (e < d) d = e; if (u > 0) d -= u * u / melt / 4; }
-      return d > 6 || !ragged ? d : d + ragged * (Math.sin(px * 0.9 + ph) * Math.cos(pz * 0.7 - ph) + 0.5 * Math.sin(px * 2.1 - pz * 1.7 + ph * 2));
+    const flat = l => { const a = new Float64Array(l.length * 4); l.forEach((q, i) => { a[i * 4] = q[0]; a[i * 4 + 1] = q[1]; a[i * 4 + 2] = q[2]; a[i * 4 + 3] = q[3]; }); return a; }; let B = flat(blobs), few = blobs.length > 7 ? nearOnes(B, B.length, melt) : null;
+    const ph = R() * 50, sd = (px, pz, _, calm) => { /* calm 1: deep inside without the ripples of the edge, for a picture that only asks whether it is far (nature.js) */
+      let d = 1e9; const ax = px - x, az = pz - z; if (B.length !== blobs.length * 4) { B = flat(blobs); few = blobs.length > 7 ? nearOnes(B, B.length, melt) : null; } const L = few ? few(ax, az) : B, n = L.length;
+      for (let i = 0; i < n; i += 4) { const bx = L[i], bz = L[i + 1], r = L[i + 2], e = Math.sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz)) - r, u = melt - Math.abs(d - e); if (e < d) d = e; if (u > 0) d -= u * u / melt / 4; }
+      return d > 6 || !ragged || calm === 1 && d < -5 ? d : d + ragged * (Math.sin(px * 0.9 + ph) * Math.cos(pz * 0.7 - ph) + 0.5 * Math.sin(px * 2.1 - pz * 1.7 + ph * 2));
     };
     // asked at every step of a fight, also by the server: a hill that is too far away costs next to nothing (a course may still add one later)
-    const top = (px, pz) => { let v = y; for (let i = 0; i < hills.length; i++) { const h = hills[i], a = px - x - h[0], b = pz - z - h[1], q = a * a + b * b, rr = h[2] * h[2]; if (q >= rr) continue; const u = 1 - q / rr; if (u > 0) v += h[3] * u * u * (3 - 2 * u); } return v; };
+    const reach = nearHills(hills), top = (px, pz) => { let v = y; const l = hills.length > 5 ? reach(px - x, pz - z) : hills; for (let i = 0; i < l.length; i++) { const h = l[i], a = px - x - h[0], b = pz - z - h[1], q = a * a + b * b, rr = h[2] * h[2]; if (q >= rr) continue; const u = 1 - q / rr; if (u > 0) v += h[3] * u * u * (3 - 2 * u); } return v; };
     // between which heights the top lies (combat/profile_ground.js leaves out land wholly above or below); looked at again when a hill was added. A course that puts another top in its place says nothing, and is asked every time
     let known = -1, lo = y, hi = y; const span = () => { if (known !== hills.length) { known = hills.length; lo = hi = y; for (const h of hills) if (h[3] < 0) lo += h[3]; else hi += h[3]; } };
     Object.defineProperties(top, { lo: { get: () => (span(), lo) }, hi: { get: () => (span(), hi) } });
@@ -175,7 +192,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
   // A grid, so a runner only looks at what is near.
   const B = 6, grid = new Map(), gk = (i, j) => i * 4096 + j;
   for (const s of C.solids) {
-    const m = s.turns ? Math.max(s.hx, s.hz) : 0, ex = (s.kind === 'cyl' ? s.r : m || s.hx) + (s.move ? 5 : 2), ez = (s.kind === 'cyl' ? s.r : m || s.hz) + (s.move ? 5 : 2); // turns: a beam that turns takes the room of its whole round
+    const m = s.turns ? Math.max(s.hx, s.hz) : 0, ex = (s.kind === 'cyl' ? s.r : m || s.hx) + (s.move ? s.reach || 5 : 2), ez = (s.kind === 'cyl' ? s.r : m || s.hz) + (s.move ? s.reach || 5 : 2); // reach: how far it goes (a boat); turns: a beam that turns takes the room of its whole round
     for (let i = Math.floor((s.x - ex) / B); i <= Math.floor((s.x + ex) / B); i++) for (let j = Math.floor((s.z - ez) / B); j <= Math.floor((s.z + ez) / B); j++) (grid.get(gk(i, j)) || grid.set(gk(i, j), []).get(gk(i, j))).push(s);
   }
   let more = 0; // something that only comes when you get near (the walls and tables of the restaurant), and goes away again
@@ -311,3 +328,24 @@ export function lay(K, C, kind, { id, x, z, y = C.ground(x, z), yaw = 0, size = 
   q.bare = kind === 'flock' ? [] : [{ x, z, r: (kind === 'cave' ? 7.4 : kind === 'den' ? 7.2 : kind === 'shrine' ? 6.4 : kind === 'wreck' ? 3.4 : kind === 'ruin' ? 5 : kind === 'tree' ? 4 : kind === 'spring' ? 3.2 : r * .55) * size }]; // no tall grass through its floor (nature.js)
   (C.discover ||= []).push(q); return q;
 }
+
+// ---- where the food for the animals lies hidden, by land. What is in it: echo/rules/treasures.js (DISHES, FEASTS_AT), the same id.
+//   hideFood(C, 'isles')     after K.seal(...), a third: the ground, where the land has no C.ground. Then: node tests/sky/isles.test.mjs --write; node tests/sky/lands.test.mjs --write; node tests/echo/copy.mjs
+// [id, area, x, z, y]: without a y it lies on the ground. Saved games know the ids: a place may move, a number never means something else.
+// The feasts of the home islands lie where the star pieces were: behind the water, on the highest rock, at the far ends.
+// Those that fill again (SPRINGS: is_dish1 to 5, hn_dish1) are the easy ones: you walk there, no jump.
+const HIDE = {
+  isles: [
+    ['is_dish1', 'grove', -80, 21, -1.43], ['is_dish2', 'ember', 85, 45, 6.6], ['is_dish3', 'falls', 42, -46, 1.4], ['is_dish4', 'crags', 60, -82, 21], ['is_dish5', 'meadow', 37, -21, 1.55],
+    ['is_dish6', 'grove', -53, 38, -2.4], ['is_dish7', 'ember', 52, 39, 0.6], ['is_dish8', 'falls', -16, -94, 10.8], ['is_dish9', 'crags', 67.6, -14.4, 4.8], ['is_dish10', 'falls', -30.6, -76, 2.3],
+    ['is_dish11', 'camp', -16, -6.4, 2.2], ['is_dish12', 'meadow', 14, -35, 2.7], ['is_dish13', 'crags', 30, -60, 17.2], ['is_dish14', 'moon', 105, -91, -12],
+    ['is_feast1', 'grove', -82, 2, -2.4], ['is_feast2', 'ember', 86, 51, 9.6], ['is_feast3', 'falls', -7, -75, -0.98], ['is_feast4', 'crags', 82.2, -49.6, 18], ['is_feast5', 'meadow', -38, 21, 1.9],
+  ],
+  castle: [['cs_dish1', 'castle', 6, 2.4, 2.3], ['cs_dish2', 'castle', 12, 0.4, 3.4], ['cs_dish3', 'castle', -24.9, -15.9, 55.4], ['cs_dish4', 'castle', -8.6, -81, 78], ['cs_dish5', 'castle', -12.6, -89, 93.2], ['cs_dish6', 'castle', -18.4, 5, 4.7]],
+  peak: [['pk_dish1', 'camp', 40, 6, 0.15], ['pk_dish2', 'camp', -26, -8, -8.95], ['pk_dish3', 'camp', -22, 25.5, 46.05], ['pk_dish4', 'camp', -3.4, 12.13, 58.25], ['pk_dish5', 'camp', -35, -32, -18.95]],
+  haunt: [['hn_dish1', 'haunt', -17, 30], ['hn_dish2', 'haunt', 40, -8], ['hn_dish3', 'haunt', -12, -38], ['hn_dish4', 'haunt', -30, -46], ['hn_dish5', 'haunt', 55, 9], ['hn_dish6', 'haunt', -5, -17, 9.2]],
+  fair: [['fa_dish1', 'fair', 62, 18], ['fa_dish2', 'fair', -60, -6]],
+  bellwater: [['bw_dish1', 'camp', -16, -162], ['bw_dish2', 'camp', -174, -7, 0.21], ['bw_dish3', 'camp', 22, -255], ['bw_dish4', 'camp', 192, -166], ['bw_dish5', 'camp', -208, -131]],
+  skerry: [['sk_dish1', 'camp', -142, -53], ['sk_dish2', 'camp', -108, 26], ['sk_dish3', 'camp', 232, -118], ['sk_dish4', 'camp', 176, -226]],
+};
+export const hideFood = (C, land, ground = C.ground) => { for (const [id, area, x, z, y] of HIDE[land]) C.finds.push({ id, area, kind: id.includes('_feast') ? 'feast' : 'dish', x, y: y ?? ground(x, z) + .05, z }); };

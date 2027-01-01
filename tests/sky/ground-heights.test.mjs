@@ -8,7 +8,7 @@ for (const land of LANDS) test(land + ': what a piece of land says about its hei
   let n = 0, asked = 0; const C = (await import(`../../web/sky/places/${land}.js`)).makeCourse(); C.late?.();
   for (const s of C.solids) if (s.kind === 'land' && s.top.lo !== undefined) { n++;
     for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) { const y = s.top(s.x0 + (s.x1 - s.x0) * i / 12, s.z0 + (s.z1 - s.z0) * j / 12); asked++; assert.ok(y >= s.top.lo - 1e-9 && y <= s.top.hi + 1e-9, `${s.name || s.look}: ${s.top.lo} ${y} ${s.top.hi}`); } }
-  assert.ok(land === 'skerry' ? n === 0 /* its beach puts another top in the place: it says nothing and is asked every time */ : n > (land === 'peak' ? 100 : 0), n + ' pieces'); assert.equal(asked, n * 169);
+  assert.ok(n > (land === 'peak' ? 100 : 0), n + ' pieces'); assert.equal(asked, n * 169);
 });
 test('a hill that a course adds later counts too', async () => {
   const C = (await import('../../web/sky/places/peak.js')).makeCourse(), g = C.solids[0], hi = g.top.hi; g.hills.push([0, 0, 9, 7]); assert.equal(g.top.hi, hi + 7); g.hills.push([5, 0, 9, -3]); assert.equal(g.top.lo, g.y - 3);

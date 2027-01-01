@@ -378,6 +378,11 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       // a wall to jump from: you sink slowly while you do not push yourself away from it
       if (!p.ground && p.stun <= 0 && p.climb <= 0 && s.h >= 1.5 && !s.crush && !s.push && !s.climb && t - p.y > 0.9 && bottom < p.y + 0.4) { if (p.wallT <= 0 && p.vy < 6) emit('touch', p, { nx, nz }); p.wallT = 0.13; p.wall = s.id; p.wnx = nx; p.wnz = nz; }
     }
+    // a rock that leans on a steep slope pushes you aside, into ground that rises faster than you do: back to where you were, or you walk on inside the hill
+    for (let i = 0; i < near.length; i++) { const s = near[i]; if (s.kind !== 'land' || s.gone || s.wall || s.name === 'high' || p.x === ox && p.z === oz) continue;
+      const h = s.top(p.x, p.z); if (h - p.y < 0.6 || p.y + H <= h - s.h) continue; const was = s.top(ox, oz); if (oy < was - 0.6 || s.sd(p.x, p.z) >= 0 || s.sd(ox, oz) >= 0) continue;
+      if (near.every(o => o === s || o === p.ground || o.gone || o.rail || o.kind === 'land' && !o.wall || room(o, p, ox, oz, H))) { p.x = ox; p.z = oz; if (p.y < was) p.y = was; } else p.y = h; /* no room there either (a corner between two rocks): up onto the slope, never stuck */
+      p.vx = p.vz = 0; if (p.vy < 0) p.vy = 0; break; }
     p.sinking = false; if (p.ground || p.wallT <= 0) p.slid = 0;
     if (p.wallT > 0 && !p.ground && p.vy < 0 && !p.dive && p.climb <= 0 && p.kick < 0.3 && mx * p.wnx + mz * p.wnz < 0.3) { p.sinking = p.vy < -0.5; const grip = P.SINK + (C.fall || C.slip ? Math.max(0, (p.slid += dt) - 1.2) * 14 : 0); /* the great towers of the sky castle: after a moment your hands let go, or you would hang there for eight seconds (slip: the same on the mountain of the giants) */ if (p.vy < -grip) p.vy = Math.min(-grip, p.vy + 60 * dt); p.vx -= p.wnx * 0.6; p.vz -= p.wnz * 0.6; p.yaw += wrap(Math.atan2(p.wnx, p.wnz) - p.yaw) * Math.min(1, dt * 18); }
     // ropes: whoever touches one in the air holds on

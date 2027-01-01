@@ -51,7 +51,7 @@ function clean(raw) {
     films: Object.fromEntries(Object.entries(obj(r.films)).filter(([k, n]) => /^[a-z_.]{1,30}$/.test(k) && Number.isFinite(n) && n > 0 && n < 1e15).slice(0, 30)), // when the arrival film of a land last played (echo/arrival.js)
     dex: marks(r.dex), // what the monster book has shown you already
     seen: Array.isArray(r.seen) ? [...new Set(r.seen.filter(q => typeof q === 'string' && q.length < 40))].slice(-300) : null, sword: typeof r.sword === 'string' && r.sword.length < 40 ? r.sword : '', // BAG: equipment you have looked at (null: from before that was kept), the last sword you wore
-    at: [a.x, a.y, a.z, a.yaw].every(Number.isFinite) && typeof a.place === 'string' ? { place: a.place, x: a.x, y: a.y, z: a.z, yaw: a.yaw, t: num(a.t, 0, 1e15, 0) } : null,
+    at: [a.x, a.y, a.z, a.yaw].every(Number.isFinite) && typeof a.place === 'string' ? { place: a.place, x: a.x, y: a.y, z: a.z, yaw: a.yaw, t: num(a.t, 0, 1e15, 0), ...(a.edition > 1 ? { edition: Math.round(num(a.edition, 1, 99, 1)) } : {}) } : null,
   };
 }
 
@@ -75,6 +75,6 @@ export function createProfile(who = 'me', store = globalThis.localStorage) {
     get dex() { return d.dex; }, setDex(o) { d.dex = marks(o); save(); },
     get seen() { return d.seen; }, see(l) { d.seen = [...new Set([...(d.seen || []), ...l])].slice(-300); save(); }, get sword() { return d.sword; }, keepSword(id) { if (d.sword !== id) { d.sword = id; save(); } }, // BAG
     visit: k => add(d.areas, k), told: k => d.told.includes(k), tell: k => add(d.told, k), untell(k) { const i = d.told.indexOf(k); if (i >= 0) { d.told.splice(i, 1); save(); } },
-    stand(place, p, t) { d.at = { place, x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, z: Math.round(p.z * 100) / 100, yaw: Math.round(p.yaw * 100) / 100, t }; save(); }, // where you go on after a reload
+    stand(place, p, t, edition = this.edition) { d.at = { ...(edition > 1 ? { edition } : {}), place, x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, z: Math.round(p.z * 100) / 100, yaw: Math.round(p.yaw * 100) / 100, t }; save(); }, // where you go on after a reload; edition: which layout of the land that was (places/big.js), 1 is not written down
   };
 }

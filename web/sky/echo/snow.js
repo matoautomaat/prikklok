@@ -2,7 +2,7 @@
 // and its parts are fetched then. The rules: rules/snow.js, the words: snow/texts.js, the places: snow/places.js.
 //   createSnow(X) (X.land, X.busy) -> { near (for the button), view (for the camera), run (nobody starts a fight), holds() (he stays away), fell(r), stop(), update(dt), dispose() }
 import { fresh, isStanding, AT } from './rules/snow.js';
-const HERE = { peak: [...AT.cage, 75], isles: [-52, 6, 62], skerry: [-54, -43, 1e9] }; // where, and from how far
+const HERE = { peak: [...AT.cage, 75], isles: [-52, 6, 62], skerry: [-83, -222, 1e9] }; // where, and from how far
 // your palace stands on this coast: then the game opens with it. standsHere: is that so; ahead: its files, asked for as soon as your save is known
 export const standsHere = (land, s, now) => land === 'skerry' && isStanding(s, now);
 export function ahead() { for (const f of ['run', 'land', 'far', 'castle', 'marks']) import(`./snow/${f}.js`).catch(() => {}); }

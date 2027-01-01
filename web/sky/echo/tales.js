@@ -11,6 +11,7 @@ import { allFell, foesOf, HOMES } from './rules/tale_foes.js';
 import { HIGH, tideAt } from './tales/path.js';
 import { createTalk, lasts } from './tales/talk.js';
 import { bench } from './habitat/shapes_a.js';
+import { firm } from './firm.js';
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 const { hypot, sin, cos, min, max, abs, PI } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), NEAR = 46, GONE = 70, ICON = { turn: 'turn', repeat: 'note', light: 'hand', place: 'hand', hole: 'put' };
 const createPlay = s => (s.kind === 'fight' ? { state: [], touch: () => 'no', answer: () => null } : playOf(s));
@@ -84,7 +85,7 @@ export function createTales(X) {
   async function load(o) {
     o.coming = true; try {
       const [m, f, l] = await Promise.all([import(`./tales/${o.id}.js`), import('./folk.js'), import('./tales/looks.js')]); if (closed) return; const A = await m.build({ row: o.row, look, U: look.U, C, w, fx, low, ground, solid: q => { const s = C.more({ kind: 'cyl', look: 'none', turns: !!q.yaw || undefined /* without it the body lies along x and z, whatever the yaw: you walked through the shelves of the reader */, lens: q.h > 2.7 && q.r > .4 || undefined /* a row of these is a wall to the lens too: it stood outside the shell while you were in it */, ...q }); o.solids.push(s); return s; }, B: bench({ row: o.row, look, ground }), THREE });
-      const F = await l.people({ createFolk: f.createFolk, w, look, kinds: A.kinds }); if (closed) { F.dispose(); A.dispose?.(); return; } o.F = F; for (const k of A.kinds) { o.A[k] = F.make(k); o.A[k].show(false); } o.art = A; for (const s of o.row.steps) if (s.keeps) { o.k[s.keeps] = kept(o, s.keeps) ? 1 : 0; A.keep?.[s.keeps]?.(o.k[s.keeps]); } w.scene.add(A.group); lay(o); A.cast(F, o.A, done(o) ? 'done' : o.i);
+      const hold = firm(look, A.group, o.solids), F = await l.people({ createFolk: f.createFolk, w, look, kinds: A.kinds }); if (closed) { F.dispose(); A.dispose?.(); return; } o.F = F; for (const k of A.kinds) { o.A[k] = F.make(k); o.A[k].show(false); } o.art = A; for (const s of o.row.steps) if (s.keeps) { o.k[s.keeps] = kept(o, s.keeps) ? 1 : 0; A.keep?.[s.keeps]?.(o.k[s.keeps]); } w.scene.add(A.group); o.firm = hold; lay(o); A.cast(F, o.A, done(o) ? 'done' : o.i);
     } catch (e) { console.warn('sky: without the tale of ' + o.id, e?.message); o.sad = T + 30; } o.coming = false;
   }
   for (const o of all) sync(o); const off = store.on(() => { if (!closed) for (const o of all) sync(o); });
@@ -94,7 +95,7 @@ export function createTales(X) {
       T += dt; near = null; const free = !busy();
       for (const o of all) {
         let d = 1e9; for (const q of o.places) { const e = hypot(q[0] - me.x, q[1] - me.z); if (e < d) { d = e; o.at = q; } } o.d = d; if (!o.art) { if (d < NEAR && !o.coming && !(o.sad > T)) load(o); continue; }
-        const on = d < GONE; if (o.art.group.visible !== on) o.art.group.visible = on; if (o.seen_ !== (on || !!o.taken)) o.F.show(o.seen_ = on || !!o.taken); /* carried away from here (carry.js) */ if (!on) { if (o.taken) o.F.update(dt); continue; } if (o.wait > 0 && (o.wait -= dt) <= 0) send(o);
+        if (o.firm?.(dt, me)) o.firm = null; /* solid once you see it */ const on = d < GONE; if (o.art.group.visible !== on) o.art.group.visible = on; if (o.seen_ !== (on || !!o.taken)) o.F.show(o.seen_ = on || !!o.taken); /* carried away from here (carry.js) */ if (!on) { if (o.taken) o.F.update(dt); continue; } if (o.wait > 0 && (o.wait -= dt) <= 0) send(o);
         for (const k in o.k) { const to = kept(o, k) ? 1 : 0; if (o.k[k] !== to) { o.k[k] = to ? min(1, o.k[k] + dt / (o.art.time?.[k] ?? 1.2)) : 0; o.art.keep?.[k]?.(o.k[k]); } }
         if (o.held >= 0) { const m = o.art.things.place[o.held]; m.position.set(me.x + sin(me.yaw) * .42, me.y + .95, me.z + cos(me.yaw) * .42); m.rotation.y = me.yaw; if (d > o.row.r + 16) { put(o, o.step, m, o.held, -1); o.play.held = null; o.held = -1; } }
         if (o.step?.kind === 'route') route(o); if (o.step?.kind === 'fight' && allFell(tales(), o.id, o.i)) { const h = HOMES[`t_${o.id}${o.i}`]; over(o, [h.x, h.z, h.y]); } o.art.path?.update(T, dt, { on: o.step?.kind === 'route' && d < 30 && o.step === o.art.way, i: o.play?.state.length ?? 0, left: o.t0 && o.step?.clock ? 1 - (T - o.t0) / o.step.clock : 1 }); if (o.step?.kind === 'repeat') { demo(o, dt); if (o.again > 0 && (o.again -= dt) <= 0 && !o.play.state.length) { o.demo = undefined; } }

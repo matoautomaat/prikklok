@@ -7,6 +7,7 @@ import { MIN, skyAt } from './clock.js';
 import { hash, rng, pick } from './rand.js';
 
 // ------------------------------------------------------------------------------------------------ stones
+// (`star` is the old id of sky iron: it stays, because it is in saved games. The owner, 27-12: no more stars to find.)
 // What lies in the landscape. true: one line on what it is in the real world. n: so many at a time; back: when it is
 // there again; hand: a companion of this family that you send to it brings one more.
 export const MATERIALS = {
@@ -14,7 +15,7 @@ export const MATERIALS = {
   quartz: { name: ['Quartz', '石英'], color: '#e8eef4', n: 1, back: 6 * MIN, hand: 'stone', true: ['Quartz is made of silicon and oxygen. Much of the sand on a beach is ground-up quartz.', '石英由硅和氧组成。海滩上的沙子有很多就是磨碎的石英。'] },
   jade: { name: ['Jade', '玉'], color: '#5fb48a', n: 1, back: 15 * MIN, hand: 'tide', true: ['Jade is the name of two stones: nephrite and jadeite. Nephrite is one of the toughest stones there are.', '玉其实是两种石头：软玉和硬玉。软玉是世上最坚韧的石头之一。'] },
   amber: { name: ['Amber', '琥珀'], color: '#e39a2d', n: 1, back: 25 * MIN, hand: 'ember', true: ['Amber is not a stone but tree resin, millions of years old. Sometimes there is an insect inside.', '琥珀不是石头，而是几百万年前的树脂，里面有时还留着一只小虫。'] },
-  star: { name: ['Star stone', '星石'], color: '#8f9bf0', n: 1, back: 120 * MIN, hand: 'dusk', true: ['This is a meteorite: stone or iron from space. The oldest are more than 4.5 billion years old, about as old as the sun.', '这是陨石：从太空落下的石头或铁。最古老的有四十五亿多年，和太阳差不多一样老。'] },
+  star: { name: ['Sky iron', '天铁'], color: '#8a6f60', n: 1, back: 120 * MIN, hand: 'dusk', true: ['This is a meteorite: stone or iron from space. The oldest are more than 4.5 billion years old, about as old as the sun.', '这是陨石：从太空落下的石头或铁。最古老的有四十五亿多年，和太阳差不多一样老。'] },
 };
 // How many places with what in every zone. Each place has an id (`s_grove_jade2`); where it stands comes from the map,
 // which puts a thing at that id. The server knows the ids already, so the two can be made apart from each other.
@@ -43,7 +44,7 @@ export const LANTERNS = {
   paper: { name: ['Paper lantern', '纸灯笼'], color: '#f4e3c0', wide: 4.5, lead: 35, of: { stones: { reed: 2, quartz: 1 } }, or: { crystals: 2 }, note: ['Reed for the paper, quartz for the light.', '芦苇做纸，石英发光。'] },
   jade: { name: ['Jade lantern', '玉灯笼'], color: '#6fc79b', wide: 6, lead: 70, of: { lanterns: { paper: 1 }, stones: { jade: 2 } }, note: ['Jade stays cool and gives a calm light.', '玉摸起来凉凉的，光也很安静。'] },
   gold: { name: ['Golden lantern', '金灯笼'], color: '#f0b23c', wide: 8, lead: 140, of: { lanterns: { jade: 1 }, stones: { amber: 2 } }, note: ['Light through amber has the color of gold.', '光透过琥珀，就成了金色。'] },
-  sky: { name: ['Sky lantern', '天灯'], color: '#9aa6ff', wide: 11, lead: null, of: { lanterns: { gold: 1 }, stones: { star: 2 } }, note: ['A star stone knows the way in the dark.', '星石在黑暗中也认得路。'] },
+  sky: { name: ['Sky lantern', '天灯'], color: '#9aa6ff', wide: 11, lead: null, of: { lanterns: { gold: 1 }, stones: { star: 2 } }, note: ['Sky iron knows the way in the dark.', '天铁在黑暗中也认得路。'] },
 };
 const each = (of, f) => { for (const bag in of) if (typeof of[bag] === 'number') f(null, bag, of[bag]); else for (const k in of[bag]) f(bag, k, of[bag][k]); }; // (null, 'crystals', 2) or ('stones', 'reed', 2)
 const times = (of, bag) => { let n = of ? Infinity : 0; each(of, (b, k, need) => { n = Math.min(n, Math.floor(((b ? bag[b]?.[k] : bag[k]) | 0) / need)); }); return n; };
@@ -118,7 +119,7 @@ export const STARS = [
   ['weather', ['Met in rain, mist or storm', '在雨、雾或暴风中遇见过']],
   ['strong', ['Saw its own talent', '见过它的本领']],
   ['caught', ['Became your friend', '成为你的伙伴']],
-  ['fed', ['Gave a dumpling', '喂过它饺子']],
+  ['fed', ['Gave it something to eat', '喂过它']],
   ['friend', ['Five hearts', '有五颗心']],
   ['grown', ['Grew up with you', '在你身边长大了']],
 ];
