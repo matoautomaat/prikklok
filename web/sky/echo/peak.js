@@ -55,7 +55,7 @@ export function createPeak(X) {
   async function after(g, r) { // GIANT: what came of a fight, turn by turn or in real time
     const id = g.id;
     if (gone || !r) return;
-    if (r.won) { tell('b.' + id); tell('l.' + id); tell('f.' + id); await X.hop?.({ ...g.stand }); /* a few steps back: it lays its head where you stood */ if (gone) return; await scene(id, () => GI.bow(id), 12); if (gone) return; X.audio?.music?.('walk'); ui.say(t('pk.yours', { n: t.of(g.name) }), { icon: 'heart', ms: 4200 }); if (r.people) later(4.6, () => { ui.say(t('pk.five'), { icon: 'crown', ms: 4200 }); later(2.6, () => import('./king.js').then(m => gone || m.kingJoins({ w, C, me, fx: X.fx, audio: X.audio, ui, t, lens: X.lens, from: g, hold: () => !!(playing || busy), stopped: () => gone })).catch(e => console.warn('sky: the last secret without its scene', e))); }); else if (r.first && FOUR.includes(id)) later(4.6, lights); }
+    if (r.won) { tell('b.' + id); tell('l.' + id); tell('f.' + id); await X.hop?.({ ...g.stand }); /* a few steps back: it lays its head where you stood */ if (gone) return; GI.settle(id); await nap(0.12); /* it lies in its place and the lens comes along first: the film used to start from where you fought, between you and the giant */ if (gone) return; await scene(id, () => GI.bow(id), 12); if (gone) return; X.audio?.music?.('walk'); ui.say(t('pk.yours', { n: t.of(g.name) }), { icon: 'heart', ms: 4200 }); if (r.people) later(4.6, () => { ui.say(t('pk.five'), { icon: 'crown', ms: 4200 }); later(2.6, () => import('./king.js').then(m => gone || m.kingJoins({ w, C, me, fx: X.fx, audio: X.audio, ui, t, lens: X.lens, from: g, hold: () => !!(playing || busy), stopped: () => gone })).catch(e => console.warn('sky: the last secret without its scene', e))); }); else if (r.first && FOUR.includes(id)) later(4.6, lights); }
     else if (r.how !== 'left') { const c = Q.rests.find(q => q.key === BEFORE[id]); if (c) await ride({ x: c.x, y: c.y, z: c.z, yaw: c.yaw }); if (!gone && r.hint) ui.say(t.of(r.hint), { icon: 'lantern', ms: 6500 }); }
   }
   // GIANT: the fight in real time (combat/lair.js, combat/integration.js) borrows the body that stands here. realtime: filled in by it, says for which giant.
@@ -75,7 +75,7 @@ export function createPeak(X) {
     take(id) { const o = GI.at(id); tell('f.' + id); lent.delete(id); delete out[id]; playing = id; near = null; o.state = 'away'; return o.B; },
     back(id) { if (playing === id) playing = null; const o = GI.at(id); if (o && !gone) { o.state = 'idle'; GI.settle(id); } },
     async won(id, r) {
-      const g = C.guards.find(q => q.id === id), o = GI.at(id); if (gone) return; if (!r) return LAIR.back(id); // not counted yet: it stands there again until the service has said so
+      const g = C.guards.find(q => q.id === id), o = GI.at(id); if (gone) return; if (!r) { if (inItsPlace(g, me)) await X.hop?.({ ...g.stand, quick: true }); /* or it stood up again right on top of you */ if (!gone) LAIR.back(id); return; } // not counted yet: it stands there again until the service has said so
       if (r.first) { playing = null; o.state = 'idle'; return after(g, r); }
       tell('b.' + id); for (let k = 1; k > 0 && !gone; k -= 0.12) { o.B?.fade(max(0, k)); await nap(0.04); } if (!gone && inItsPlace(g, me)) await X.hop?.({ ...g.stand, quick: true }); /* else it came back on top of you, and you saw only the inside of it */ out[id] = T + AGAIN; LAIR.back(id); if (!gone) ui.say(t('pk.yours', { n: t.of(g.name) }), { icon: 'heart', ms: 3600 });
     },
