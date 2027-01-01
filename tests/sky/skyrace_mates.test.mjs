@@ -23,6 +23,8 @@ test('a friend sees the wings you borrowed, and the umbrella of who flies with i
   await Promise.all(['a', 'b'].map((k, i) => P[k].evaluate(([s, i]) => { const r = __sky.parts.resto.skyrace; r.style = s; __sky.parts.resto.skyrace.go({ friends: { ids: ['a', 'b'], names: ['a', 'b'], mine: i, at: __sky.store.now() + 3000 } }); }, [style[k], i])));
   await Promise.all(['a', 'b'].map(k => P[k].waitForFunction(() => __sky.parts.resto.skyrace.phase === 'fly', null, { polling: 100 })));
   assert.deepEqual([await seen(P.a), await seen(P.b)], ['wings', 'umbrella']);
-  await P.b.evaluate(() => __sky.parts.resto.skyrace.quit()); // over: only what is really yours
+  // the cross, while the other thumb steers (it did nothing: a second finger never gives a click)
+  const d = await P.b.context().newCDPSession(P.b), x = await P.b.evaluate(() => { const r = document.querySelector('.sr-top button').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, id: 2 }; }), thumb = { x: 50, y: 120, id: 1 }, touch = (type, ...touchPoints) => d.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await touch('touchStart', thumb); await touch('touchStart', thumb, x); await touch('touchEnd', x); await P.b.waitForFunction(() => !__sky.parts.resto.skyrace.phase, null, { polling: 100, timeout: 30000 }); await touch('touchEnd', thumb); // over: only what is really yours
   await P.a.waitForFunction(() => { const c = [...__sky.parts.friends.figs.values()][0]?.c; return c && !c.wings; }, null, { polling: 200, timeout: 60000 });
 });
