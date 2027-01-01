@@ -112,7 +112,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     // Two things at most: this line is short, the bar of the animal is beside it.
     write(status, [h.answer > 0 && word('Strike back!','反击！') /* DODGE */, h.hover > 0 && word('Flight','飞行') + ' ' + Math.ceil(h.hover), h.combo > 1 && '×' + h.combo, h.overcharge && !h.answer && word('Storm','风暴')].filter(Boolean).slice(0, 2).join('  ·  '));
     const n = practice?.count(); // straw has no life to show: what your blow, your string and a second were worth
-    if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Hit ${n.hit}  ·  combo ${n.string}  ·  per second ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
+    if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Hit ${n.hit}  ·  combo ${n.string}  ·  ${n.second}/s  ·  10 s: ${n.ten}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}  ·  十秒 ${n.ten}`)); }
     else write(story, e.hp <= 0 ? '' : e.stun > 0 ? e.boss ? word('Staggering','踉跄') : word('Stunned','眩晕') : e.bared > 0 ? word('Guard broken','破防') : tellOf(e) ? word(...tellOf(e)) : all ? all.line : !wild ? word('Phase ','阶段 ') + e.phase : e.wet > 0 ? word('Wet · use lightning','潮湿 · 可用雷击') : '');
     if (F.horde?.ticket && F.stats.skills.length !== spellsNow) { spellsNow = F.stats.skills.length; diamond.begin(F); } // WICKS: a spell you have just chosen gets its button
     diamond.size(cw, ch); diamond.update(F, events); hints.fight(F, events, dt);
@@ -178,7 +178,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       const mark = selected ? F.locked ? '◎ ' : '▾ ' : q === after ? '▹ ' : ''; // CAMERA: the open one is the next if you choose another
       const rarity = BY_ID[q.species]?.rarity;
       if (el.firstChild.style) el.firstChild.style.color = q.level >= F.stats?.level + 8 ? '#ff4b3e' : q.level > F.stats?.level + 4 ? '#ff9a88' : q.level > F.stats?.level ? '#ffcb7a' : '';
-      write(el.firstChild, mark + (q.level >= F.stats?.level + 8 && !q.dummy ? '☠ ' : '') /* WALL: not for you yet */ + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + (q.lives ?? q.level) + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
+      write(el.firstChild, mark + (q.level >= F.stats?.level + 8 && !q.dummy ? '☠ ' : '') /* dangerous: beyond.js */ + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + (q.lives ?? q.level) + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
     }
   }
   return { name, explore, begin, update, project, notice, pick, won: card.show, card, end() { kept = 0; card.hold(false); spots.length = 0; diamond.end(); hints.end(); for (const el of labels.values()) el.remove(); labels.clear(); numbers.clear(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { root.classList.remove('rt-arms', 'rt-near', 'is-pad'); diamond.dispose(); hints.dispose(); observer.disconnect(); twoThumbs(); clearTimeout(timer); card.dispose(); box.remove(); } };

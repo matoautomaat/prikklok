@@ -105,7 +105,7 @@ function flying(F, e) {
 // ---- beginning, breaking off, ending ----
 // GREAT: several ultimates can wait, but the next one only begins when the last has completely ended: its action, what still falls or burns after it, or what stays
 // (the bear, the mirror and the courier say that themselves). OVER: steps from the moment it works until its last blow has landed, for every rank (tests/sky/charges.test.mjs measures them).
-export const OVER = { 8: 212, 37: 20, 40: 8, 47: 162, 48: 136, 49: 228, 53: 118, 55: 14, 57: 284, 58: 304, 59: 206, 60: 316, 61: 290, 64: 220, 65: 262, 66: 222 };
+export const OVER = { 8: 212, 37: 20, 40: 8, 47: 162, 48: 136, 49: 228, 53: 118, 55: 14, 57: 284, 58: 304, 59: 206, 60: 316, 61: 290, 64: 220, 65: 262, 66: 222, 67: 164 };
 export const busyWith = (F, id) => isUltimate(id) && (F.hero.action?.skill === id || F.hero.great?.id === id && F.t < F.hero.great.until - 1e-8);
 // Why it cannot begin now, or ''. short: not charged yet.
 export function refused(F, id, aim) {

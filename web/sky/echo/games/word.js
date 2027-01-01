@@ -5,7 +5,7 @@
 //   { k: 't' | 'b' | 'm' | 'w', id, … }  table tennis: I am here, my stroke, I missed, there I walk (ball/duo.js)
 //   { k: 'l', id, n, l }  the moves from number n     { k: 'p', id, s, u, h }  where I drive     { k: 'd', id, s }  my result     { k: 'x', id }  I leave
 import { volleyWord } from './volley_word.js'; // { k: 'v', id, w }: the match over the net at Coral Beach
-export const KEYS = ['memory', 'four', 'cards', 'race', 'bell', 'wake', 'party', 'steamer', 'pond', 'fizz', 'sleep', 'wok', 'cloud', 'photo', 'count', 'pearl', 'ride', 'night', 'tiles', 'duck', 'train', 'cups', 'climb']; // climb: the race to the sky castle (echo/race_mates.js); { k: 'p', id, s, u: 0, h } says there how far up somebody is, h 1: he falls
+export const KEYS = ['memory', 'four', 'cards', 'race', 'bell', 'wake', 'party', 'steamer', 'pond', 'fizz', 'sleep', 'wok', 'cloud', 'photo', 'count', 'pearl', 'ride', 'night', 'tiles', 'duck', 'train', 'cups', 'climb', 'sky']; // climb: the race to the sky castle (echo/race_mates.js); { k: 'p', id, s, u: 0, h } says there how far up somebody is, h 1: he falls
 // PARTY PLAZA (echo/party/match.js):  { k: 'i', id, r, t, x, y, h, n, c }  my thumb     { k: 's', id, r, b, t, m, n, d }  how it is, from the phone that decides     { k: 'n', id, r, g, seed, at, q, c }  the next round
 const obj = v => v && typeof v === 'object' && !Array.isArray(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, num = (v, a, b) => typeof v === 'number' && v >= a && v <= b, who = v => typeof v === 'string' && /^[a-z0-9]{4,16}$/.test(v);
 const four = (l, most) => Array.isArray(l) && l.length > 0 && l.length < 5 && l.every(v => int(v, 0, most));
@@ -26,6 +26,7 @@ export function gameWord(m) {
   if (k === 'n') return KEYS.includes(m.g) && int(m.r, 1, 999) && int(m.q, 0, 1) && int(m.seed, 0, 4294967295) && num(m.at, 0, 1e14) && four(m.c, 999) ? { k, id, r: m.r, g: m.g, q: m.q, seed: m.seed, at: m.at, c: m.c.slice() } : null;
   if (k === 'y') return id === 'snstones' && int(m.n, 0, 1) && int(m.r, 0, 2) && int(m.g, 0, 9) && int(m.s, -1, 4) ? { k, id, n: m.n, r: m.r, g: m.g, s: m.s } : null; // the singing stones (snow/wood.js): line r, note g, stone s; s -1: listen
   if (k === 'v') { const w = volleyWord(m.w); return w && { k, id, w }; }
+  if (k === 'z') return int(m.e, 4, 6) && int(m.to, -1, 3) ? { k, id, e: m.e, to: m.to } : null; // the ring race (echo/skyrace): a parcel, what was in it, and whom it reaches
   if (k === 'd') return num(m.s, 0, 9999) ? { k, id, s: m.s } : null;
   return null;
 }

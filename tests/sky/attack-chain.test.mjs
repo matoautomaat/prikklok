@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCombat } from '../../web/sky/combat/rules.js';
-import { BEAT, CHAINS, GATHER, fullOf } from '../../web/sky/combat/rt_chain.js';
+import { BEAT, CHAINS, GATHER, OUT, fullOf, wayOfBlow } from '../../web/sky/combat/rt_chain.js';
 import { createTape, decodeTape } from '../../web/sky/combat/profile_codec.js';
 
 import { FORMS, rowsOf } from '../../web/sky/combat/view_chain.js';
@@ -28,14 +28,14 @@ test('every weapon has a row of its own, and its last blow is clearly the strong
   assert.ok(seen.size >= Object.keys(CHAINS).length - 1);
 });
 
-test('as much in a second as before: calm a little more, hammering a little less, holding never more', () => {
+test('as much in a second as before: hammering never less, calm a little more, holding never more', () => {
   const was = {}, rows = [];
   for (const family of [...Object.keys(CHAINS), 'wand']) {
     const of = f => worth(play(world(family), 2400, f), 40), q = { calm: of(calm()), wild: of(wild(6)), hold: of(hold(0)), let_: of(hold(1)) }; rows.push([family, q]);
   }
   for (const [family, q] of rows) { const base = rows[0][1].calm; console.log('#', family.padEnd(11), Object.entries(q).map(([k, v]) => `${k} ${v.toFixed(1)}`).join('  ')); void base; was[family] = q; }
   const mid = (was.sword.calm + was.sword.wild) / 2;
-  for (const [family, q] of rows) { assert.ok(q.wild < q.calm * .93, family + ' hammering is worth less'); assert.ok(q.calm < mid * 1.13 && q.wild > mid * .84, family); assert.ok(q.hold < q.calm * .95 && q.hold > q.calm * .62, family + ' holding'); assert.ok(q.let_ < q.calm * 1.03, family + ' let go in time'); }
+  for (const [family, q] of rows) { assert.ok(q.wild < q.calm * .99, family + ' calm is worth a little more'); assert.ok(q.calm < mid * 1.13 && q.wild > mid * .93, family + ' hammering'); assert.ok(q.hold < q.calm * .95 && q.hold > q.calm * .62, family + ' holding'); assert.ok(q.let_ < q.calm * 1.03, family + ' let go in time'); }
 });
 
 test('one press for a blow is calm, two are hasty, and a whole calm row ends in a stronger last blow', () => {
@@ -58,7 +58,7 @@ test('out of a run, the air and a dodge the first blow is another one', () => {
 });
 
 test('a small one is not held still by it, nobody gets life back, and the recording carries the held button', () => {
-  const F = world(); F.hero.hp = 50; const e = F.primary; let n = 0; for (let i = 0; i < 400; i++) { e.rest = 1e9; F.step({ attack: !i, press: i > 12 }); n = Math.max(n, e.stun || 0); } assert.ok(F.hero.hp <= 50);
+  const F = world(); F.hero.hp = 50; const e = F.primary; let n = 0; for (let i = 0; i < 400; i++) { e.rest = 1e9; F.step({ attack: !i, press: i > 12 }); n = Math.max(n, e.stun || 0); assert.ok(!F.events.some(v => v.type === 'heal' && !v.tick), 'only the slow breath of every fight (rt_breath.js)'); }
   const T = createTape(), put = []; for (let i = 0; i < 90; i++) put.push(T.push({ attack: !i, press: i > 12 && i < 70 })); assert.deepEqual([...decodeTape(T.encode())], put); assert.ok(put[20].press && !put[80].press);
 });
 
@@ -71,4 +71,16 @@ test('every blow has a body of its own, and friends are told which one; a messag
     assert.ok(FORMS.includes(form)); if (form === 'cross') continue; const rows = rowsOf(form, stance(family), family, true); assert.ok(rows.length > 3 && rows.every(r => r.length === WIDE && r.every(Number.isFinite)) && rows.some(r => r[0] === 1), family + ' ' + form);
   }
   const l = packEvent('swing', 5, -1, { combo: 3, yaw: 1, heavy: 1, duration: 480, contact: 170, form: FORMS.indexOf('held') }); assert.equal(FORMS[unpackEvent(l).form], 'held'); assert.equal(unpackEvent(l.slice(0, -1)).form, 0);
+});
+// Both were wrong at first, and a post that stands still did not show it: measured in real fights (vesper.test.mjs).
+test('the blow out of a dodge lands no sooner and reaches no further than an ordinary one', () => { // sooner it fell while you still slid away, further it took the place of the leap to your enemy: half of them missed
+  assert.ok(OUT.hit >= 1); assert.equal(wayOfBlow('step'), null); for (const l of Object.values(CHAINS)) for (const b of l.slice(1)) assert.ok(!b.wide || b.wide >= 2.55, 'no blow is narrower than it was');
+});
+test('tapping slowly no weapon is far from the middle one, and keeping the thumb down is hardly less than calm taps', () => { // the lead, 1-1-2027
+  const all = {}; for (const family of Object.keys(CHAINS)) { const of = f => worth(play(world(family), 4800, f), 80); all[family] = { slow: [60, 75].map(n => of((F, i) => ({ attack: i % n === 0 }))), calm: of(calm()), hold: of(hold(0)) }; }
+  for (const k of [0, 1]) { const l = Object.values(all).map(q => q.slow[k]).sort((a, b) => a - b), mid = (l[4] + l[5]) / 2; for (const f in all) assert.ok(Math.abs(all[f].slow[k] / mid - 1) < .27, `${f}: ${(all[f].slow[k] / mid).toFixed(2)} of the middle`); }
+  for (const f in all) assert.ok(all[f].hold > all[f].calm * .85, `${f} holding: ${(all[f].hold / all[f].calm).toFixed(2)}`);
+});
+test('who holds the button and dodges all the time still strikes: what you gathered stays', () => {
+  const s = every => worth(play(world('sword'), 2400, (F, i) => ({ attack: !i, press: i > 12, dodge: i % every === every - 1 })), 40), still = s(1e9); for (const every of [60, 67, 90]) assert.ok(s(every) > still * .5, `a dodge every ${every}: ${s(every).toFixed(1)} of ${still.toFixed(1)}`);
 });

@@ -11,6 +11,7 @@ import { hurt } from './rt_hits.js';
 import { rate, walk } from './rt_walk.js';
 import { full, herded } from './rt_herd.js'; // PACKS
 import { paceOf, swarm } from './rt_keen.js';
+import { plainBy } from './rt_gap.js'; // GAP
 
 export const HIT = {
   power: 2.75, sign: .4, far: .5, lock: .7, // its strength (times the force of its kind), seconds you see it coming, the same for a shot, the part of it in which it still steps in
@@ -63,7 +64,7 @@ const along = (l, x) => { if (x <= l[0][0]) return l[0][1]; for (let i = 1; i < 
 export const grown = e => along(HIT.grow, e.level) * (e.pack > 2 && !herded(e) /* PACKS: theirs are in rt_herd.js */ ? along(HIT.three, e.level) : 1);
 export function strike(F, e, kit, share, then, element = 'physical') { // what comes from its body is physical, what it shoots is of its own element
   const k = kit.plain, duration = k.far ? HIT.far : HIT.sign, yaw = yawTo(e, F.player);
-  const damage = HIT.power * k.force * grown(e) * (1 + .014 * Math.min(60, e.level - 1)) * share;
+  const level = plainBy(F, e), damage = HIT.power * k.force * grown(level < e.level ? { ...e, level } : e) * (1 + .014 * Math.min(60, level - 1)) * share; // GAP
   const s = { source: e, element, move: k.far ? 'bolt' : 'tail', plain: true, damage, progress: 0, locked: false, at: duration, projectile: !!k.far, low: false, ...disc(e, k.reach), yaw };
   e.cue = { id: k.id, move: s.move, element, duration, damage, range: k.reach, size: 1, rest: 1, t: 0, marks: [s], yaw, own: false, light: true, plain: true, far: !!k.far, step: 0, lock: HIT.lock, arc: 0, side: 1, open: (then?.open || 0) * DT, after: then?.after || null };
   if (held(F, e)) { e.firm = Math.max(e.firm || 0, duration + .1); e.nerve = Math.max(e.nerve || 0, duration + .1); }

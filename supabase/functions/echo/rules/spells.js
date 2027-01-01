@@ -49,7 +49,7 @@ export const SPELLS = {
   33: { how: 'move', wind: 3, busy: 12, breaks: 0, reach: 6 },
 };
 for (const [name, ids] of Object.entries(CLASS)) for (const id of ids) SPELLS[id].class = name;
-export const FIRST = 47, LAST = 66, ORDERS = [62, 63]; // numbers for spells from their own file; LAST is the highest a set, a save or a recording may hold. ORDERS: never a spell, they are what you tell your companion (HELP, HOLD in combat/rt_nature.js)
+export const FIRST = 47, LAST = 67, ORDERS = [62, 63]; // numbers for spells from their own file; LAST is the highest a set, a save or a recording may hold. ORDERS: never a spell, they are what you tell your companion (HELP, HOLD in combat/rt_nature.js)
 for (const m of MORE) {
   if (!Number.isInteger(m.id) || m.id < FIRST || m.id > LAST || ORDERS.includes(m.id) || Object.hasOwn(SPELLS, m.id)) throw new Error('spell number: ' + m.id);
   if (!CLASSES.includes(m.class) || !(m.by ? m.opens === 61 : m.opens >= 1 && m.opens <= 60)) throw new Error('class or level of spell ' + m.id);
@@ -67,8 +67,9 @@ export const CHARGE = { basic: { need: 26, store: 3, start: 1 }, medium: { need:
 // FORCE: what a blow counts for, times the power in the tables: a cut of your weapon, and a spell of each class. claws: the cuts of the bear (40), its whole force.
 // crowd, soon: in the Hundred Wicks, where hundreds come at you, a cut keeps nearly all it had and a spell fills so much sooner.
 // tests/sky/tools/spell-force.mjs measures it: six or seven tenths of what you do comes from spells.
-export const FORCE = { cut: .6, crowd: .9, soon: 1.6, claws: 1.7, basic: 2.4, medium: 3.3, ultimate: 5.6 };
-export const forceOf = id => (SPELLS[id] ? FORCE[classOf(id)] : 1);
+export const FORCE = { cut: .6, crowd: .9, soon: 1.6, claws: 2.1, basic: 2.4, medium: 3.3, ultimate: 7 }; // the owner, 1-1-2027: an ultimate was weak for what you save up (it was 5.6, the claws 1.7)
+export const LIFT = { 47: 1.12, 48: 1.2, 55: 1.25, 65: 1.08, 66: 1.08 }; // the ultimates that did the least to a giant get more, with every blow landing they stay under the strongest
+export const forceOf = id => (SPELLS[id] ? FORCE[classOf(id)] * (LIFT[id] ?? 1) : 1);
 // up: what you improved about this one spell, { need: times (.8 fills faster), store: uses that can wait }. It stands in stats.up[id]; without it: as above
 export const needOf = (id, cdr = 0, up = null) => Math.round((SPELLS[id]?.need ?? CHARGE[classOf(id)].need) * (up?.need ?? 1) * (1 - Math.min(.4, cdr) / 2) * 10) / 10;
 export const CHARGES = CHARGE.ultimate.store; // CHARGES: so many whole ultimates you can save up (the owner, 27-12-2026). You see them fill one after the other, and one press spends one, or all of them when they are all full: FULL_COSTS
@@ -196,7 +197,7 @@ export function swapKit(h, was, now) {
 export const BRANCHES = [
   { id: 'dance', spec: 0, spells: [21, 15, 40, 41, 51, 52, 49], gifts: ['hand', 'wrist', 'swing'] },
   { id: 'storm', spec: 1, spells: [1, 38, 39, 8, 37, 48, 58, 60], gifts: ['spark', 'staff'] },
-  { id: 'guard', spec: 2, spells: [23, 29, 50, 59, 65], gifts: ['tough', 'stand', 'arm', 'thick'] },
+  { id: 'guard', spec: 2, spells: [23, 29, 50, 59, 65, 67], gifts: ['tough', 'stand', 'arm', 'thick'] },
   { id: 'shade', spec: 3, spells: [16, 42, 45, 54, 57, 64], gifts: ['eye', 'gap', 'string', 'calm'] },
   { id: 'wind', spec: 4, spells: [19, 9, 20, 28, 33, 47, 56, 66], gifts: ['feet', 'start'] },
   { id: 'life', spec: 5, spells: [25, 43, 46, 53, 55, 61], gifts: ['skin', 'long', 'drink'] },
@@ -242,7 +243,7 @@ export const wants = before;
 // In a fight it stands in stats.up[id] = { need, store, added }.
 export const UP = /^([1-9][0-9]?)([cfe])$/, FAST = [1, .9, .8, .7], QUICK = [1, .85, .72, .6, .5], stepsOf = id => classOf(id) === 'basic' ? QUICK : FAST, MOST_USES = { basic: 3, medium: 4, ultimate: 3 }, ELEMENTS = ['fire', 'lightning'];
 // The spells that can carry one: what strikes under its own number, and the shield of light. A spell that has that element itself has only the other.
-const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 58, 59, 61, 64, 65], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 59, 60, 61, 64, 65, 66] };
+const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 58, 59, 61, 64, 65, 67], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 59, 60, 61, 64, 65, 66, 67] };
 export const elementsOf = id => ELEMENTS.filter(k => CARRIES[k].includes(+id));
 export const topUp = (id, line) => (line === 'c' ? MOST_USES[classOf(id)] - storeOf(id) : line === 'f' ? stepsOf(id).length - 1 : elementsOf(id).length ? 1 : 0); // steps you can buy
 // Steps somebody once bought to save up more of an ultimate or of a basic one. Such a step does nothing any more, costs nothing, and its points are free again.

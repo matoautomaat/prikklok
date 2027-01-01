@@ -27,11 +27,17 @@ async function player(G, id, set = {}) {
   await P.do('start', { species: 'porsela' }); await P.do('hero', { enter: true }); await G.db.tx(id, async t => { const p = await t.player(); Object.assign(p.hero, copy(set)); await t.savePlayer(p); }); await P.do('hello'); return P;
 }
 // a real fight on the ground of the castle, played again by the real service. way: 'win', 'leave' or 'cheat' (a life that fills up again)
+// this robot only strikes and dodges: it beats her about every second time, before and after the rows of blows (48 fights each). So it may come back with another rhythm; a lost fight gives nothing
 async function fight(G, P, q = Q, way = 'win') {
+  if (way !== 'win') return once(G, P, q, way, 60);
+  for (const roll of [60, 64, 68, 72, 76, 80, 84, 88, 92]) { const was = waiting(P.me().hero), r = await once(G, P, q, way, roll); if (r.out.won) return r; assert.equal(waiting(P.me().hero), was, 'a lost fight gave a choice'); }
+  return assert.fail('not one win in nine fights');
+}
+async function once(G, P, q, way, roll) {
   const m = new Map(), store = createStore({ call: (action, args) => P.do(action, args), id: 'x', store: { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, C, clock: () => G.now, patience: [4, 8] });
   await store.do('hello'); await store.do('lair', { id: q.id }); const a = await store.do('hunt', { ready: true, land: 'castle', version: HUNT_VERSION, map: C.seed, ids: [q.id] });
   const d = beginOpen(store, { C, player: Object.assign(newRunner('me'), { ...q.stand, vx: 0, vz: 0, ground: true }), ticket: { hunt: a.hunt, setup: a.setup }, animals: [{ id: q.id, x: q.x, y: q.y, z: q.z, yaw: q.yaw }], at: G.now }), { F } = d;
-  for (let i = 0; i < 60 * 235 /* a lord gives you four minutes */ && !F.result && !(way === 'leave' && i > 90); i++) { const p = F.player, e = F.enemies.filter(o => o.hp > 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0], yaw = Math.atan2(e.x - p.x, e.z - p.z), far = Math.hypot(e.x - p.x, e.z - p.z) > 2; if (way === 'cheat') F.hero.hp = F.hero.max; d.step({ x: far ? Math.sin(yaw) : 0, z: far ? Math.cos(yaw) : 0, aim: yaw, attack: i % 9 === 0, dodge: i % 60 === 0 }); }
+  for (let i = 0; i < 60 * 235 /* a lord gives you four minutes */ && !F.result && !(way === 'leave' && i > 90); i++) { const p = F.player, e = F.enemies.filter(o => o.hp > 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0], yaw = Math.atan2(e.x - p.x, e.z - p.z), far = Math.hypot(e.x - p.x, e.z - p.z) > 2; if (way === 'cheat') F.hero.hp = F.hero.max; d.step({ x: far ? Math.sin(yaw) : 0, z: far ? Math.cos(yaw) : 0, aim: yaw, attack: i % 9 === 0, dodge: i % roll === 0 }); }
   G.now += Math.ceil(F.frame / 60 * 1000) + 200; const out = way === 'leave' ? await P.do('huntEnd', { hunt: a.hunt, retreat: true }) : await d.finish().catch(e => ({ code: e.code })); store.close(); return { F, out };
 }
 const STRONG = { level: 60, wins: 99, gear, bag: Object.values(gear), found: Object.values(gear), plus: Object.fromEntries(Object.values(gear).map(id => [id, 3])) }; // fully improved: this robot only strikes, and nothing gives life back any more (27-12-2026)

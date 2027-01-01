@@ -76,4 +76,8 @@ export const MORE = [
     text: ['Ultimate. Your blade catches fire, a mark of the sun burns on your brow. Three cuts at the speed of light, and then the dragon in the sword breaks loose and dances through everyone near you.', '终极：剑身燃起烈焰，额间浮现日纹。三道光速斩击之后，剑中炎龙破刃而出，舞过周围所有敌人。'],
     ranks: [['8 m around, 4 animals', '8 米，4 只'], ['9 m, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只']],
     numbers: { wind: 8, busy: 226, free: 206, breaks: 0, whole: true, around: true, reach: [8, 9, 10, 11], mark: 40, first: 88, every: 22, beats: 3, loose: 150, strike: 188, each: [27, 28.5, 30.5, 32.5], end: [90, 96, 101, 107], targets: [4, 5, 6, 8], down: 1 } },
+  { id: 67, class: 'ultimate', opens: 16, element: 'wind', name: ['Heart of the Gale', '长风之心'], // combat/rt_does_gale.js
+    text: ['Ultimate. You stand still and breathe the wind in. Then you open your arms: a dome of wind bursts out and throws everyone near you high and far. Giants stand, but are pushed back a step.', '终极：静立吸纳长风，随后张开双臂，风之穹顶向外迸发，将四周敌人高高抛飞。巨兽不会被抛起，只会被逼退一步。'],
+    ranks: [['8 m around, 4 animals', '8 米，4 只'], ['9 m, 5 animals', '9 米，5 只'], ['10 m, 6 animals', '10 米，6 只'], ['11 m, 8 animals', '11 米，8 只']],
+    numbers: { wind: 8, busy: 156, free: 138, breaks: 0, whole: true, around: true, reach: [8, 9, 10, 11], hush: 62, burst: 78, front: .6, power: [172, 181, 190, 200], targets: [4, 5, 6, 8], far: 7, high: 3.6, air: 66 } },
 ];

@@ -75,7 +75,7 @@ test('not charged: nothing happens, you hear it, and a press just too early stil
 
 test('only your own weapon charges: not time, not a spell, not a cut in the air; a perfect dodge gives most', () => {
   const F = world([39, 1, 37]); fill(F, 0); run(F, 240); assert.deepEqual(F.hero.charge, { 39: 0, 1: 0, 37: 0 });
-  run(F, 20, i => ({ attack: !i })); assert.deepEqual(F.hero.charge, { 39: POINTS.cut, 1: POINTS.cut, 37: POINTS.cut }, 'every spell for itself');
+  run(F, 20, i => ({ attack: !i })); for (const id of [39, 1, 37]) assert.ok(Math.abs(F.hero.charge[id] - POINTS.cut) < .02, 'every spell for itself, and a first cut as much as it was (rt_chain.js)');
   const G = world(39, { at: [[0, 9]] }); fill(G, 0); run(G, 20, i => ({ attack: !i })); assert.equal(G.hero.charge[39], 0);
   const H = world([1, 39]); H.hero.charge[39] = 0; run(H, 200, press(1)); assert.ok(lost(H)[0] > 0); assert.equal(H.hero.charge[39], 0, 'a spell charges no spell');
   const K = world(39); fill(K, 0); K.hero.protection = .1; K.hero.dodge = .1; hurt(K, { source: K.enemies[0], kind: 'disc', x: 0, y: 0, z: 0, yaw: 0, range: 3, damage: 20, element: 'physical' }); assert.equal(K.hero.charge[39], POINTS.perfect);

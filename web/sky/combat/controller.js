@@ -86,6 +86,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
   }
   listen(win, 'keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+    if (e.code !== 'Escape' && e.target?.closest?.('input,textarea,.ch')) return; // you type (the chat, a name): an i, k or j there is a letter
     if (paused()) {
       if (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'KeyK') { stop(e); if (!e.repeat) back(); }
       return;
