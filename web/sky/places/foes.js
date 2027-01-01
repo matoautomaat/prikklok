@@ -10,7 +10,7 @@ const PACKS = { // [id, species, x, z, how many, how wide, area]
     ['bw_reaper4', 'leafreaper', 20, -88, 1, 3.7, 'grove'], ['bw_reaper5', 'leafreaper', -88, -172, 2, 4.0, 'grove'], ['bw_reaper6', 'leafreaper', 0, -160, 3, 4.3, 'grove'],
     ['bw_boar1', 'thornboar', -20, -116, 2, 3.8, 'grove'], ['bw_boar2', 'thornboar', 44, -152, 3, 4.0, 'grove'], ['bw_boar3', 'thornboar', -40, -180, 1, 3.5, 'grove'], ['bw_boar4', 'thornboar', 56, -204, 2, 3.8, 'crags'], ['bw_boar5', 'thornboar', 184, -160, 3, 4.0, 'grove'],
     ['bw_eaves1', 'eavesfang', 12, -208, 2, 3.8, 'crags'], ['bw_eaves2', 'eavesfang', 112, -208, 1, 3.4, 'crags'],
-    ['bw_weir1', 'weirfang', -128, 32, 2, 4.0, 'falls'], ['bw_weir2', 'weirfang', 96, 44, 1, 3.6, 'falls'], ['bw_weir3', 'weirfang', 218, -136, 2, 4.0, 'falls'], ['bw_weir4', 'weirfang', 124, -240, 2, 4.0, 'falls'], ['bw_weir5', 'weirfang', -60, -264, 2, 4.0, 'falls'],
+    ['bw_weir1', 'weirfang', -96, 28, 2, 4.0, 'falls'], ['bw_weir2', 'weirfang', 96, 44, 1, 3.6, 'falls'], ['bw_weir3', 'weirfang', 218, -136, 2, 4.0, 'falls'], ['bw_weir4', 'weirfang', 124, -240, 2, 4.0, 'falls'], ['bw_weir5', 'weirfang', -60, -264, 2, 4.0, 'falls'],
     ['bw_shear1', 'shearlynx', -72, -80, 1, 3.5, 'grove'], ['bw_shear2', 'shearlynx', -36, -136, 2, 3.8, 'grove'], ['bw_shear3', 'shearlynx', 56, -176, 2, 3.8, 'grove'], ['bw_shear4', 'shearlynx', -120, -200, 3, 4.0, 'grove'],
   ],
   skerry: [

@@ -248,7 +248,7 @@ export const LANDS = {
     { id: 'bw_boar5', area: 'grove', x: 184, y: 8, z: -160, r: 4, slots: 3, kind: 'grass', busy: 1, herd: 'thornboar' },
     { id: 'bw_eaves1', area: 'crags', x: 12, y: 8, z: -208, r: 3.8, slots: 2, kind: 'grass', busy: 1, herd: 'eavesfang' },
     { id: 'bw_eaves2', area: 'crags', x: 112, y: 20, z: -208, r: 3.4, slots: 1, kind: 'grass', busy: 1, herd: 'eavesfang' },
-    { id: 'bw_weir1', area: 'falls', x: -128, y: 0, z: 32, r: 4, slots: 2, kind: 'grass', busy: 1, herd: 'weirfang' },
+    { id: 'bw_weir1', area: 'falls', x: -96, y: 0, z: 28, r: 4, slots: 2, kind: 'grass', busy: 1, herd: 'weirfang' },
     { id: 'bw_weir2', area: 'falls', x: 96, y: 0, z: 44, r: 3.6, slots: 1, kind: 'grass', busy: 1, herd: 'weirfang' },
     { id: 'bw_weir3', area: 'falls', x: 218, y: 0, z: -136, r: 4, slots: 2, kind: 'grass', busy: 1, herd: 'weirfang' },
     { id: 'bw_weir4', area: 'falls', x: 124, y: 0, z: -240, r: 4, slots: 2, kind: 'grass', busy: 1, herd: 'weirfang' },
