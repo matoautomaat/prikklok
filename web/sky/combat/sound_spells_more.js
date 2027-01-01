@@ -13,4 +13,5 @@ import hotlines from './sound_more_hotlines.js';
 import palms from './sound_more_palms.js';
 import starless from './sound_more_starless.js';
 import firedragon from './sound_more_firedragon.js';
-export const SOUNDS = [great, five, air, river, mirror, sky, hound, thunder, courier, hotlines, palms, starless, firedragon];
+import gale from './sound_more_gale.js';
+export const SOUNDS = [great, five, air, river, mirror, sky, hound, thunder, courier, hotlines, palms, starless, firedragon, gale];

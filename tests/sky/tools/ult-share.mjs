@@ -3,7 +3,7 @@
 // 40 and 55 work through your own blows: there you strike for as long as it lasts, and what the same blows do without it is taken off. Nobody is hit meanwhile: a comparison, never a promise.
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { load } from './hunt-giants.mjs';
-export const ULTS = [8, 37, 40, 47, 48, 49, 53, 55, 57, 58, 59, 60, 61, 64, 65, 66];
+export const ULTS = [8, 37, 40, 47, 48, 49, 53, 55, 57, 58, 59, 60, 61, 64, 65, 66, 67];
 export async function share(base = new URL('../../../web/sky/', import.meta.url).href) {
   const R = await load(base), at = p => import(new URL(p, base).href), [sim, rec, open, hunt, version, spells, uses] = await Promise.all(['sim.js', 'combat/profile_record.js', 'combat/profile_open.js', 'echo/rules/hunt.js', 'combat/profile_version.js', 'echo/rules/spells.js', 'combat/rt_spells.js'].map(at));
   const NOW = 1760000000000;
