@@ -1,6 +1,6 @@
 // THE PEACEFUL ONES of the Horned Kingdom 牛角王国: who lives in the town, where they work and what they tell you. Words and measures only; the picture: people.js. Nobody here fights, asks for anything or gives anything.
 //   id, kind (their body: art/sky/forge/horn<kind>.py), hue (a tint of beasts/_skin.js), at: [x, z, yaw] their place, does: what their hands do there (beasts/_folk.js)
-//   path: [x, z], they walk it there and back and stand a while at each `rest` (the numbers of its points)      pals: who they chat with      says: [English, Chinese], one after the other
+//   path: [x, z], they walk it there and back by the shared clock and stand a while at both ends (echo/march.js)      pals: who they chat with      says: [English, Chinese], one after the other
 const E = Math.PI / 2, W = -E, N = Math.PI, S = 0;
 export const PEOPLE = [
   // ---- the market
@@ -15,7 +15,7 @@ export const PEOPLE = [
   { id: 'gossip2', kind: 'hornsmith', hue: 'moon', name: ['Neighbour', '街坊'], at: [300.4, -5.6, S], does: 'chat', pals: 'gossip1', says: [
     ['We were just talking about you. Only nice things!', '我们正说你呢，都是好话！'], ['Stay on this side of the river if you want quiet. Over there they train, and they do not ask first.', '想清静就待在河这边。河那边在练兵，他们可不会先打招呼。'] ] },
   // ---- the streets
-  { id: 'porter', kind: 'hornsmith', hue: 'dawn', name: ['Porter', '脚夫'], at: [300.6, 27, N], path: [[300.6, 27], [297, 15.5], [296.4, 4], [299.2, -15.4], [295, -24.5], [295.2, -37]], rest: [0, 3, 5], does: 'chat', says: [
+  { id: 'porter', kind: 'hornsmith', hue: 'dawn', name: ['Porter', '脚夫'], at: [300.6, 27, N], path: [[300.6, 27], [297.5, 15.5], [297.8, 3], [298.7, -2], [298.7, -15.4], [295, -24.5], [295.2, -37]], does: 'chat', says: [
     ['Forty sacks today. My back is broad, luckily.', '今天四十袋。幸好我背宽。'], ['To the king? Over the bridge, past the parade ground, through the old gate. I do not go there.', '去见大王？过桥，穿过练兵场，再过老城门。我可不去。'] ] },
   { id: 'sweeper', kind: 'horncook', hue: 'jade', name: ['Court maid', '府里的管家'], at: [311.6, -55, W], does: 'chat', says: [
     ['I have just cleaned these steps. Forty-one hoofprints, every morning.', '台阶我刚擦过。每天早上四十一个蹄印。'], ['The captain and the two in black iron never sit down. I think they cannot.', '统领和那两个黑铁甲的从来不坐。我看是坐不下去。'] ] },

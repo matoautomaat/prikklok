@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { makeCourse } from '../../web/sky/places/peak.js';
 import { createNav } from '../../web/sky/echo/nav.js';
+import { chase, placeAt } from '../../web/sky/echo/march.js';
 import { PLACED } from '../../web/sky/places/bull_town.js';
 import { TROOPS } from '../../web/sky/places/bull_guard.js';
 import { PEOPLE, atAnvil } from '../../web/sky/echo/bull/who.js';
@@ -26,4 +27,11 @@ test('words in English and Chinese, short enough for a balloon', () => {
 test('they are no foes and in no list: only a body', async () => {
   for (const k of new Set(PEOPLE.map(p => p.kind))) { assert.ok(!SPECIES.some(s => s.id === k)); assert.ok(!Object.keys(BY_ID).includes(k)); for (const f of [k, k + '_light']) assert.ok(existsSync(new URL(`../../web/sky/assets/beasts/${f}.pack`, import.meta.url)), f); }
   assert.ok(!Object.keys(DOES).some(k => k.startsWith('blow'))); const code = readFileSync(new URL('../../web/sky/echo/bull/people.js', import.meta.url), 'utf8'); assert.doesNotMatch(code, /store|fetch\(|\.act\(/);
+});
+test('two players see the porter in the same place, also when one of them came later or held him up', () => {
+  const C = makeCourse(); C.late(); const p = PEOPLE.find(q => q.id === 'porter'), T0 = 1.8e12;
+  const phone = (from, held) => { const nav = createNav(C), a = placeAt(p, 0, T0 + from * 1000), b = nav.join({ x: a.x, y: nav.floor(a.x, a.z, 7.5), z: a.z, r: .52, h: 2, walk: 1.15, run: 2.4 }), way = []; nav.put(b, a.x, b.y, a.z, 0);
+    for (let k = from * 30; k < 400 * 30; k++) { const s = k / 30, q = chase(p, b, T0 + s * 1000); if (held && s > held[0] && s < held[1] || !q.pace) nav.stop(b); else nav.go(b, q.x, q.z, q.pace); nav.move(b, 1 / 30, null); if (!(k % 30)) way[s] = [b.x, b.z]; } return way; };
+  const one = phone(0), two = phone(60), three = phone(0, [100, 112]); let far = 0, sum = 0; for (let s = 75; s < 400; s++) { const d = Math.hypot(one[s][0] - two[s][0], one[s][1] - two[s][1]); far = Math.max(far, d); sum += d; if (s > 140) assert.ok(Math.hypot(one[s][0] - three[s][0], one[s][1] - three[s][1]) < 1.5, `held up, at ${s}`); } assert.ok(far < 1.5, `apart ${far}`);
+  for (let s = 20; s < 400; s++) { const a = placeAt(p, 0, T0 + s * 1000); assert.ok(Math.hypot(one[s][0] - a.x, one[s][1] - a.z) < 2, `by the clock, at ${s}`); } const xs = one.map(q => q[1]); assert.ok(Math.max(...xs) - Math.min(...xs) > 50, 'it really walks');
 });
