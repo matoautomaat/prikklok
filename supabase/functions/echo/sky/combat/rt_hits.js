@@ -4,13 +4,13 @@ import { broken, firm, guarded, opened, zap } from './rt_nature.js';
 import { smart, fell, last } from './rt_brain.js'; // BRAIN
 import { caught, jolted, raged, warded, charge, forceOf, FORCE, POINTS } from './rt_spells.js'; // SPELLS
 import { classOf, worthOf } from '../echo/rules/spells.js'; // FORCE, FULL
-import { worth, daze, touched, partsOf } from './rt_joints.js'; // GIANT
+import { worth, daze, touched } from './rt_joints.js'; // GIANT
 import { boost, weight } from './rt_tricks.js'; // REWARD
 import { FLINCH, bared, flinch, shaky, stout } from './rt_flinch.js'; // FLINCH
 import { mostBy, worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
 import { aside, mostOn } from './rt_keen.js'; // KEEN
 import { mine, leastBy, neverBy } from './rt_gap.js'; // GAP: what your level is worth against its level
-import { uncalled } from './rt_slagherd.js';
+import { borderOf, overTook } from './rt_border.js';
 import { wrath, spared, lash, thrown, scorch, sore, passed, twice } from './rt_wrath.js'; // WRATH: the specials of the lava ox punish
 import { greatLeft, greatTook } from './rt_herd.js'; // PACKS
 import { gapOf } from './rt_gap.js';
@@ -203,13 +203,13 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     e.shield -= blocked;
     emit(F, 'shield', e, { from, element, skill, combo, amount: blocked });
   }
-  const barrier = e.boss && !e.demon && e.phase < 3 ? Math.floor(e.max * Math.max(partsOf(e)[e.phase - 1], uncalled(e) /* HIS HERD */)) : 0;
+  const barrier = borderOf(F, e, skill); // a great spell goes on over the border of a part
   const dmg = flags.end ? e.hp : Math.min(Math.max(0, e.hp - barrier), e.demon && e.boss && F.horde?.border ? F.horde.border(e, total - blocked) : total - blocked);
   if (!flags.end && dmg >= e.hp && holds(F, e, skill, from)) return false; // FINALE: the blow that would end it waits for its film
   const added = flags.added || !secondary && skill && st.up?.[skill]?.added; // BAG
   if (flags.state === 'burn') { if (!e.burn) e.ember = .55; e.burn = 3; e.burnSkill = 0; } else if (flags.state === 'chill') { e.frost = Math.max(e.frost || 0, 1); e.slow = 2; } // WICKS: a gift sets the state and wakes nothing
   if (dmg > 0) {
-    e.hp -= dmg; greatTook(F, e, skill, dmg); // PACKS
+    e.hp -= dmg; greatTook(F, e, skill, dmg); /* PACKS */ overTook(F, e, skill, dmg);
     e.flinch = heavy ? .19 : .11;
     // Busy with its own blow: a light cut only makes it shiver, a strong one in the last half of the wind-up breaks it off.
     const tier = tierOf(flags, skill), q = e.cue, busy = !!q && q.t >= q.duration * .5 && q.t < q.duration && !e.stun;
