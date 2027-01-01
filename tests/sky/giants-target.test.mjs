@@ -11,7 +11,7 @@ const R = await load();
 for (const id of ['nian', 'donderwiek', 'skerrok', 'croaker']) test(id + ': the whole fight stays in its target, and no single blow decides it', () => {
   let worst = 0, what = ''; const watch = F => { for (const v of F.events) if (v.type === 'hurt' && v.amount / F.hero.max > worst) { worst = v.amount / F.hero.max; what = v.shape?.id || F.primary.cue?.id; } };
   const many = (kind, n) => { const l = Array.from({ length: n }, (_, i) => R.fight(id, kind, { seed: i + 1, live: true, watch })), w = l.filter(q => q.result === 'win'); return { l, share: w.length / n, middle: w.map(q => q.seconds).sort((a, b) => a - b)[w.length >> 1] }; };
-  const good = many('good', 32), normal = many('normal', 32), careless = many('careless', 32), all = `good ${good.share}, normal ${normal.share}, careless ${careless.share}, ${normal.middle} s`;
+  const good = many('good', 32), normal = many('normal', 64 /* with 32 the same rule gave 72 or 84 % */), careless = many('careless', 32), all = `good ${good.share}, normal ${normal.share}, careless ${careless.share}, ${normal.middle} s`;
   assert.ok(good.share >= .65, all); assert.ok(normal.share >= .35 && normal.share <= .8, all); assert.ok(careless.share <= .3, all); assert.ok(good.share >= normal.share - .1 && normal.share > careless.share, all);
   assert.ok(normal.middle > 105 && normal.middle < 165 /* RHYTHM: they rest, so a fight takes about two minutes (was 85 to 135); from 105 since the owner made every ultimate hit harder (1-1-2027) */, all);
   assert.ok(careless.l.every(q => q.phase[1] > 0), 'everybody gets past the first act: it teaches');
