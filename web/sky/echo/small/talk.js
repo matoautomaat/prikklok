@@ -10,7 +10,7 @@ export function createSmall({ ui, t, w, me, p, C, parts, sky, land = '', quiet =
   const K = createTalk({ ui, t, w, me }), W = createWords({ rand }); let wait = FIRST, tick = 0, near = null, on = null, open = 0, closed = false, turn = 0, was = 0;
   const words = q => W.now({ hour: sky?.()?.hour, weather: sky?.()?.weather, land, area: C?.areaAt?.(me.x, me.z)?.key || '' }, q.kid ? 'kid' : q.tags);
   const pause = () => { wait = PAUSE[0] + (PAUSE[1] - PAUSE[0]) * rand(); };
-  const others = () => !!(parts.guest?.talk?.on || parts.guest?.talk?.asks || parts.snow?.asks || parts.rose?.asks || parts.tales?.talks || parts.resto?.sands?.crowd?.says || parts.resto?.keep?.hall?.scene);
+  const others = () => !!(parts.guest?.talk?.on || parts.guest?.talk?.asks || parts.snow?.asks || parts.rose?.asks || parts.tales?.talks || parts.resto?.sands?.crowd?.says || parts.resto?.keep?.hall?.scene || parts.carry?.lifts?.talks);
   async function speak(q, asked) {
     if (on || closed || quiet()) return false; const row = W.pick(words(q)); if (!row) return false; const mine = ++turn, who = speaker(q), live = () => !closed && mine === turn; on = q; open = asked ? 40 : STAY; near = null;
     if (q.kind === 'folk') { if (!q.sits && !q.show) q.a.play?.(asked ? 'nod' : 'wave', { once: true }); q.a.look?.(me.x, me.y + 1.45, me.z); } else if (q.Q && 'heed' in q.Q) q.Q.heed = 5;
