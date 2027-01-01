@@ -53,9 +53,9 @@ export function createRig(look, { mirror = true } = {}) {
     if (over > 0) { wrist.copy(pos[at['fore_' + k]]).addScaledVector(v2, FORE); } return over;
   }
   // P: the pose. feet: [{ x, y, z, yaw, lift, pitch }] left and right, in the place of the figure. look: where it looks, or null. edge: which way the edge goes
-  const cap = [], chestQ = Q();
+  const cap = [], chestQ = Q(), fall = { on: false, tip: V(), flat: V(), el: 0, v: 0, y: 0, vy: 0 }; let gone = 0;
   function solve(P, feet, look, edge, flinch) {
-    const g = k => P[IX[k]], f = flinch || { p: 0, r: 0, y: 0 };
+    gone = P[IX.drop]; const g = k => P[IX[k]], f = flinch || { p: 0, r: 0, y: 0 };
     // hips: as low as the longest leg asks for
     const h = pos[at.hips].set(g('hx'), 1.86 + g('hy'), g('hz')); eul(qa, g('hp') * RAD, g('hyaw') * RAD, -g('hr') * RAD); S.stretch = 0;
     for (const [i, k, s] of [[0, 'l', 1], [1, 'r', -1]]) { const q = feet[i]; off(v1, at['thigh_' + k], at.hips, qa).add(h); const ax = q.x, az = q.z, ay = q.y + .17 + q.lift, flat = hypot(v1.x - ax, v1.z - az), most = (THIGH + SHIN) * .995, room = sqrt(max(.01, most * most - flat * flat)), need = v1.y - ay - room; if (need > 0) { const up = min(need, .17); q.raise = up; S.stretch = max(S.stretch, need - up); } else q.raise = 0; }
@@ -64,12 +64,12 @@ export function createRig(look, { mirror = true } = {}) {
     pos[at.neck].copy(pos[at.chest]).add(off(v1, at.neck, at.chest, chestQ));
     // the head: its own turn, and as far after you as a neck goes
     let hy = tw + g('ny') * RAD, hp = bp * .35 + g('np') * RAD; if (look && g('look') > 0) { v1.subVectors(look, pos[at.neck]); const y = Math.atan2(v1.x, v1.z), p = -Math.atan2(v1.y - .2, hypot(v1.x, v1.z)), k = g('look'); let d = Math.atan2(sin(y - tw), cos(y - tw)); d = clamp(d, -1.25, 1.25); hy += (tw + d - hy) * k; hp += (clamp(p, -.5, .75) - hp) * k; }
-    eul(rot[at.head], hp, hy, br * .3); rot[at.neck].copy(chestQ).slerp(rot[at.head], .5); pos[at.head].copy(pos[at.neck]).add(off(v1, at.head, at.neck, rot[at.neck])); S.head.copy(pos[at.head]);
+    eul(rot[at.head], hp, hy, br * (.3 + .75 * clamp((Math.abs(g('hr')) - 30) / 30))); /* who lies down lays down the head */ rot[at.neck].copy(chestQ).slerp(rot[at.head], .5); pos[at.head].copy(pos[at.neck]).add(off(v1, at.head, at.neck, rot[at.neck])); S.head.copy(pos[at.head]);
     // the middle between the shoulders, from there both hands are measured (they do not turn with the chest: what is written is where they go)
     S.mid.copy(pos[at.chest]).add(v1.subVectors(MID, bind[at.chest]).applyQuaternion(chestQ)); S.chest.copy(S.mid);
-    aim(g('ga'), g('ge'), S.grip).multiplyScalar(g('gr')).add(S.mid); aim(g('ba'), g('be'), S.blade);
+    aim(g('ga'), g('ge'), S.grip).multiplyScalar(g('gr')).add(S.mid); aim(g('ba'), g('be'), S.blade); S.grip.y = max(S.grip.y, .13);
     v2.copy(edge); v2.addScaledVector(S.blade, -v2.dot(S.blade)); if (v2.lengthSq() < 1e-5) v2.set(0, -1, 0).addScaledVector(S.blade, S.blade.y); S.edge.copy(v2.normalize());
-    const left = aim(g('la'), g('le'), v3).multiplyScalar(g('lr')).add(S.mid).clone(), two = g('two'); if (two > 0) { v1.copy(S.grip).addScaledVector(S.blade, -.235); left.lerp(v1, two); }
+    const left = aim(g('la'), g('le'), v3).multiplyScalar(g('lr')).add(S.mid).clone(), two = g('two'); left.y = max(left.y, .13); if (two > 0) { v1.copy(S.grip).addScaledVector(S.blade, -.235); left.lerp(v1, two); }
     for (const [k, s, to] of [['l', 1, left], ['r', -1, S.grip]]) { // the collar bone goes along a little
       const i = at['shoulder_' + k], u = at['upper_' + k]; pos[i].copy(pos[at.chest]).add(off(v1, i, at.chest, chestQ)); v1.subVectors(to, pos[i]).applyQuaternion(qb.copy(chestQ).invert()); const up = clamp((v1.y + .1) * .34, -.12, .42), fw = clamp(v1.z * .30, -.28, .36); eul(qb, 0, -s * fw, s * up); rot[i].copy(chestQ).multiply(qb); pos[u].copy(pos[i]).add(off(v1, u, i, rot[i])); }
     const over = hand('r', S.grip, S.blade, -1, chestQ); S.reachedBy = over; if (over > 0) { S.grip.copy(pos[at.hand_r]).add(v1.copy(ARM).setX(-ARM.x).multiplyScalar(GRIP).applyQuaternion(rot[at.hand_r])); if (two > .5) left.copy(S.grip).addScaledVector(S.blade, -.235); }
@@ -86,8 +86,15 @@ export function createRig(look, { mirror = true } = {}) {
   // ---- cloth. The figure moves through the world, its points are kept there
   const world = new T.Matrix4(), back = new T.Matrix4(), wq = Q(), near = V(), ab = V(), ca = [V(), V(), V(), V()], cb = [V(), V(), V(), V()];
   let first = true;
+  // the sword that left the hand: its point finds the ground first, and then it topples over and lies there
+  function topple(dt, low) {
+    if (gone < .5) { fall.on = false; return; } const L = reach.tip;
+    if (!fall.on) { fall.on = true; fall.el = Math.asin(clamp(-S.blade.y, .1, .98)); fall.flat.copy(S.blade).setY(0).normalize(); fall.tip.copy(S.grip).addScaledVector(S.blade, L); fall.v = .2; fall.vy = 0; }
+    if (fall.tip.y > low) { fall.vy += 9.8 * dt; fall.tip.y = max(low, fall.tip.y - fall.vy * dt); fall.tip.addScaledVector(fall.flat, .3 * dt); } else { fall.tip.y = max(low, fall.tip.y); fall.v += 14.7 * cos(fall.el) / L * dt; fall.el -= fall.v * dt; if (fall.el < .012) { fall.el = .012; fall.v = fall.v > .5 ? -fall.v * .2 : 0; } }
+    S.blade.copy(fall.flat).multiplyScalar(cos(fall.el)).setY(-sin(fall.el)); S.grip.copy(fall.tip).addScaledVector(S.blade, -L); S.edge.set(-fall.flat.z, 0, fall.flat.x); frame(rot[at.sword], S.blade, S.edge).multiply(base.sword); pos[at.sword].copy(S.grip);
+  }
   function swing(dt, wind, floorY) {
-    root.updateWorldMatrix(true, false); world.copy(root.matrixWorld); back.copy(world).invert(); wq.setFromRotationMatrix(world); cap.forEach((c, i) => { ca[i].copy(c[0]).applyMatrix4(world); cb[i].copy(c[1]).applyMatrix4(world); });
+    topple(min(dt, .05), floorY - root.position.y + .10); root.updateWorldMatrix(true, false); world.copy(root.matrixWorld); back.copy(world).invert(); wq.setFromRotationMatrix(world); cap.forEach((c, i) => { ca[i].copy(c[0]).applyMatrix4(world); cb[i].copy(c[1]).applyMatrix4(world); });
     const steps = dt > .02 ? 2 : 1, h = min(dt, .05) / steps;
     for (const c of chains) {
       const q = rot[c.hold]; for (let j = 0; j <= c.n; j++) { v1.copy(c.rest[j]).applyQuaternion(q).add(pos[c.hold]).applyMatrix4(world); if (first || c.p[j].distanceToSquared(v1) > 16) { c.p[j].copy(v1); c.v[j].set(0, 0, 0); } (c.to ||= c.rest.map(() => V()))[j].copy(v1); }

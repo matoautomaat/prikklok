@@ -13,6 +13,7 @@ export const SIV = { x: COURT.x + sin(GATE + PI) * 3, z: COURT.z + cos(GATE + PI
 export const SIV_STAND = { x: COURT.x + sin(GATE) * 8, z: COURT.z + cos(GATE) * 8 };
 export function layCourt(C, post) {
   for (const [a, h, w] of COLUMNS) { const [x, z] = onRing(a); post(x, z, w + .12, h, 'court'); }
+  (C.bare ||= []).push({ x: COURT.x, z: COURT.z, r: COURT.r + 1.2, clean: true }); // no grass through the tiles
   const yaw = atan2(SIV_STAND.x - SIV.x, SIV_STAND.z - SIV.z);
   C.guards.push({ id: 'sivarre', giant: true, wild: true, x: SIV.x, y: COURT.y, z: SIV.z, yaw, stand: { ...SIV_STAND, y: COURT.y, yaw: atan2(SIV.x - SIV_STAND.x, SIV.z - SIV_STAND.z) }, r: COURT.r, name: GIANT.sivarre.name, team: [['sivarre', GIANT.sivarre.level]], notice: 12, begins: 9.5 });
 }

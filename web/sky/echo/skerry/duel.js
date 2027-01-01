@@ -1,0 +1,42 @@
+// SIVARRE AT HOME: the Mirror Court on Ebbstone Coast while nobody fights there. It practises alone in the water, slowly, and when you come near it turns and greets you with
+// its blade: then the fight is yours to begin. The fight itself is combat/ (rt_duel.js for the rules, duel/ for the picture); it borrows the body from here, as at Skerrok's shore.
+// After its death it stays lying there for a good while, and then goes as foam goes.
+import { AGAIN } from '../../combat/lair.js';
+import { restOf } from '../../combat/giant_rest.js';
+import { COURT } from '../../places/skerry_court.js';
+import { createCourt } from '../../combat/duel/court.js';
+import { createDuellist } from '../../combat/duel/body.js';
+import { BLOWS, CLIPS, POSE } from '../../combat/duel/table.js';
+const { min, max, hypot, atan2, sin, cos, PI } = Math, ID = 'sivarre', LIES = 32, GOES = 5;
+// slow cuts, one flowing into the next: [name, its rows of poses, from, to, how slowly]
+const PRACTICE = [['calm', [[1.6, POSE.calm]], 0, 4.2, 1], ['p0', BLOWS.tide[0], -.92, .45, .36], ['p1', BLOWS.tide[1], -.5, .45, .36], ['p2', BLOWS.tide[2], -.75, .9, .4], ['guard', [[1.4, POSE.guard]], 0, 2.6, 1], ['pn', BLOWS.needle[0], -.95, .9, .4]];
+export function createDuelHome(X) {
+  const { C, w, ui, t, store } = X, me = X.me, g = C.guards.find(q => q.id === ID), court = createCourt(w, C), play = (n, o) => (X.sound?.has?.(n) ? X.sound.play(n, o) : null);
+  let B = null, making = false, gone = false, T = 0, away = restOf(ID, store?.now?.() ?? Date.now()), fighting = false, lent = false, state = 'practice', step = 0, pt = 0, greet = 0, lies = -1, told = false, call = null; const eye = { x: 0, y: 0, z: 0 }, there = () => away <= T;
+  const lay = yaw => B.place(g.x, g.y, g.z, yaw ?? B.root.rotation.y);
+  function beast(dt) {
+    const d = hypot(me.x - COURT.x, me.z - COURT.z); court.update(dt, me);
+    if (!B && !making && d < 95) { making = true; createDuellist(w).then(b => { making = false; if (gone) return b.dispose(); B = b; B.court = court; lay(g.yaw + 2.4); w.scene.add(B.root); B.in = 0; B.fade(0); }, e => { making = false; console.warn('sky: no duellist', e?.message || e); }); return; }
+    if (!B || fighting) return;
+    if (d > 110 && !lent && lies < 0) { B.hidden = true; B.fade(0); return; } B.hidden = false;
+    if (lies >= 0) { // beaten: it lies in its own water, and at last it is foam
+      lies += dt; B.deadT = (B.deadT || 0) + dt; B.clip('death', B.deadT); B.step(dt, { quick: 1 }); const k = min(1, max(0, (lies - LIES) / GOES)); if (k > 0) { B.gone = [COURT.y, 1.4]; B.fade(1 - k); if (Math.random() < dt * 4) court.ripple(B.root.position.x + Math.random() * 2 - 1, B.root.position.z + Math.random() * 2 - 1, .4); } court.reflect(d < 34 ? [B.rig.meshes.body, B.rig.meshes.blade] : []); if (k >= 1) { lies = -1; B.gone = null; B.in = 0; B.fade(0); calm(); } return;
+    }
+    if (lent || !there()) { B.root.visible = false; court.reflect([]); return; }
+    if (B.in < 1) { B.in = min(1, B.in + dt * 1.1); B.fade(B.in); } else B.root.visible = true;
+    if (d > 60) return; let quick = 0, look = null; const R = B.root.position;
+    if (state === 'practice') { const [name, rows, a, b, k] = PRACTICE[step]; pt += dt * k; if (pt > b) { step = (step + 1) % PRACTICE.length; pt = PRACTICE[step][2]; } else if (pt < a) pt = a; B.moves.set(name, rows, pt); quick = 0; if (d < 30 && !told) { told = true; ui.say?.(t('court.near'), { icon: 'breeze', ms: 3000 }); } }
+    else { greet += dt; const to = atan2(me.x - R.x, me.z - R.z), y = B.root.rotation.y, q = atan2(sin(to - y), cos(to - y)); lay(y + q * (1 - Math.exp(-dt * 4.5))); B.moves.set('greet', CLIPS.turn, greet); look = eye; }
+    eye.x = me.x; eye.y = me.y + 1.3; eye.z = me.z; B.step(dt, { eye: look, quick }); court.reflect(d < 34 ? [B.rig.meshes.body, B.rig.meshes.blade, B.rig.meshes.light, X.you?.away || w.you?.away] : []);
+  }
+  const calm = () => { state = 'practice'; step = 0; pt = 0; if (B && lies < 0) lay(); };
+  const lair = {
+    realtime: null, bowed: () => false, lend(id, on) { lent = !!on; }, lent: () => (B && lent && !fighting && !gone ? B : null), body: () => (B && !lent && there() && lies < 0 && !gone && B.in >= 1 ? B : null), awake: () => !fighting && !!B && there() && lies < 0, fresh: () => false,
+    heard(id) { call ||= { at: -1e9, ok: false, on: false }; const n = performance.now() / 1000; if (call.ok && n - call.at < 1500 || call.on || n - call.at < 4) return call.ok; call.at = n; call.on = true; Promise.resolve(store?.do?.('lair', { id })).then(() => { call.ok = true; }, () => { call.ok = false; }).finally(() => { call.on = false; }); return call.ok; },
+    notice() { if (!B) return; state = 'greet'; greet = .3; court.ripple(g.x, g.z, .8); }, calm,
+    take() { fighting = true; lent = false; B.in = 1; B.hidden = false; B.gone = null; B.fade(1); return B; },
+    back() { fighting = false; if (!gone && B) { B.fade(1); lay(g.yaw); B.moves.reset(); calm(); } },
+    won(id, r) { if (fighting) { fighting = false; lies = 0; } away = T + (r ? AGAIN : 60); if (gone) return; if (!r) return ui.say(t('court.later'), { icon: 'offline', ms: 3600 }); ui.say(t('court.won', { n: r.core || 0 }), { icon: 'crystal', ms: 4200 }); },
+  };
+  return { lair, court, get body() { return B; }, update(dt) { T += dt; beast(dt); }, dispose() { gone = true; court.dispose(); B?.dispose(); B = null; } };
+}

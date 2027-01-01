@@ -3,20 +3,21 @@
 export * from '../rt_duel_table.js';
 
 // ------------------------------------------------------------------ the camera
-// dist: metres behind you; side: beside you; up: above your feet; fov: how wide; aim: 0 looks at you, 1 at the boss; look: how high it looks at you and at the boss
+// dist: metres behind you; side: to the right of you, so that you never hide it; up: above your feet; pitch: radians it looks down; fov: how wide; turn: how far the boss stands out of the middle; look: how high it looks
 export const CAM = {
-  base: { dist: 3.55, side: .95, up: 1.55, fov: 56, aim: .56, me: 1.25, it: 2.25 },
-  near: { from: 2.2, to: 7.5, dist: .55, up: .35 },             // right under it the lens goes back so much and up so much, so that you see all of it
-  far: { from: 7.5, to: 15, fov: -7, aim: .12 },                 // far away: a little closer with the glass
-  big: { dist: 1.15, up: .35, fov: 6, side: .15 },               // it winds up something big: the picture opens
-  slash: { dist: -.34, fov: -2.2, time: .30 }, heavy: { dist: -.60, fov: -4, time: .42 }, // you strike: it leans in
-  perfect: { dist: -1.05, side: .55, up: -.30, fov: -9, time: .95 }, // the mirror breaks
-  kneel: { dist: -.7, up: -.25, fov: -6 }, turn: { dist: 1.3, up: .5, fov: 4 },
-  kick: { light: .035, heavy: .10, answer: .15, hurt: .13 },     // metres the lens is pushed along with a blow
-  speed: { place: 7.5, turn: 5.2, look: 9, fov: 6, side: 2.2 },  // how quickly each of them follows (1/s, without overshoot)
-  hold: 1.1,                                                     // seconds after you turned the lens yourself before it softly finds the boss again
-  walls: .35, low: .45,                                          // never closer to a wall, never lower above the floor
-  death: { dist: 5.4, side: 1.9, up: 1.15, fov: 46, aim: .86, time: 1.4 },
+  base: { dist: 3.5, side: .92, up: 1.38, pitch: .05, fov: 55, turn: .17, look: .16 }, tall: { dist: 4.5, side: .42, up: 1.55, pitch: .10, fov: 66, turn: .07, look: .22 }, // a phone that lies, a phone that stands
+  near: { at: 2.0, from: 4.6, dist: .75, up: .22, look: .42 },   // close under it: back a little, and up along it
+  far: { at: 14, from: 7, dist: -.25, fov: -6, turn: -.06 },     // far away: closer with the glass
+  big: { dist: .95, up: .18, fov: 5, turn: 0, look: .10, from: .75, to: 1.05 }, // it winds up something that takes this many seconds or more: the picture opens
+  lean: { light: { dist: -.26, fov: -1.6, time: .26 }, heavy: { dist: -.52, fov: -3.4, time: .44 }, answer: { dist: -.7, fov: -5, time: .5 } }, // you strike: it leans in
+  dodge: { swing: .30, dist: .22, time: .55 },                   // radians it swings round with you
+  perfect: { dist: -.55, side: .30, up: -.22, fov: -7, turn: .05, look: .12, time: 1.0 }, // the mirror breaks
+  kneel: { dist: -.35, side: .1, up: -.18, fov: -4, look: -.05 }, turnact: { dist: 1.1, up: .35, fov: 4, look: .1 },
+  kick: { light: .035, heavy: .11, answer: .17, hurt: .14, step: .012 }, // metres the lens is pushed along with a blow
+  speed: { place: 8.5, turn: 5.4, give: 7, fov: 6.5, most: 3.6 }, // how quickly each of them follows (1/s, never past its goal); most: radians a second it turns at the most
+  hold: 1.15, back: 1.6,                                         // seconds after you turned it yourself, before it softly finds the boss again
+  room: .95, least: 1.25, low: .42,                              // metres from the columns; the closest it comes to you; above the floor
+  death: { dist: 4.4, side: 1.5, up: 1.15, pitch: .05, fov: 48, turn: .20, look: -.02, time: 1.6, round: .05 }, // round: radians a second it goes round while it falls
 };
 // The moment after a perfect dodge: so much slower, for so long, and then back. Only the picture: it, the water, the splinters and the sound. Never you, never the rules
 export const SLOW = { rate: .22, hold: .42, back: .30 };
