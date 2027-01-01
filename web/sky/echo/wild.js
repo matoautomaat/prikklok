@@ -28,7 +28,7 @@ import { turnOf, diceFor, napOf, nearest, LONG } from './same_wild.js';
 const SOON = 86, COME = 60, RISE = 30 /* who climbs out of the lava waits till you are near enough to see it */, GONE = 74, FAR = 30, MOST = { high: 10, medium: 8, low: 6 }; // metres: get the model, appear, disappear; how many at once
 const NIGHT = { lampio: 1, oeli: 1, trommo: 0.5, lumi: 1, inkra: 1, vonkel: 0.5, dakko: 0.5 }, WETTISH = { lampio: 0.5, sleet: 0.5, lotil: 1, zegella: 1, kwaki: 1, porsela: 1, zijdra: 1, inkra: 1, dakko: 1 }; // who likes the night, who likes rain
 const PACE = { quad: [1, 4.6], hopper: [1.3, 5.4], bird: [0.85, 3.8], crab: [0.6, 2.7], slide: [0.55, 2.3], float: [1, 4], flyer: [1.6, 6], serpent: [1.2, 5] }; // walk and run of a small one
-export const bodyOf = (id, stage = 0) => { const s = BY_ID[id], f = s?.stages[stage] || s?.stages[0] || { size: 0.5, r: 0.35 }, p = s?.foe ? [.62, 2.4] /* THE HERD: heavy hooves */ : PACE[s?.rig] || PACE.quad, k = 0.75 + f.size * 0.45, wing = s?.rig === 'flyer' || s?.rig === 'float' || s?.rig === 'serpent'; return { r: f.r, h: f.size, walk: p[0] * k, run: p[1] * k, wing, wet: s?.rig === 'crab' || s?.rig === 'float' || s?.rig === 'serpent', draft: s?.rig === 'crab' ? 0.22 : -0.04 }; };
+export const bodyOf = (id, stage = 0) => { const s = BY_ID[id], f = s?.stages[stage] || s?.stages[0] || { size: 0.5, r: 0.35 }, p = s?.foe ? s.pace || [.62, 2.4] /* THE HERD: heavy hooves */ : PACE[s?.rig] || PACE.quad, k = 0.75 + f.size * 0.45, wing = s?.rig === 'flyer' || s?.rig === 'float' || s?.rig === 'serpent'; return { r: f.r, h: f.size, walk: p[0] * k, run: p[1] * k, wing, wet: s?.rig === 'crab' || s?.rig === 'float' || s?.rig === 'serpent', draft: s?.rig === 'crab' ? 0.22 : -0.04 }; };
 export const voice = (W, say) => say || ((kind, o) => { W.ev?.push({ type: 'echo', kind, id: null, ...o }); });
 export const heaven = sky => { let s = null, t = -9; return at => { if (at - t > 1 || at < t) { t = at; s = (typeof sky === 'function' ? sky() : sky) || skyAt(Date.now()); } return s; }; };
 // is this place in the picture? With a wide edge, so nobody sees the moment itself
@@ -161,15 +161,17 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   function mateOf(o) { for (const q of list.values()) if (q !== o && q.B && q.home === o.home && !q.mode && !q.mate && q.aware < 0.3 && q.pose !== 'sleep' && q.want === 1) return q; return null; }
   function choose(o, s) {
     if (o.wild.herd) { together(o); return; } // PACKS
+    if (hides(o)) { plan(o, 'do', 'sit', 40); return; }
     const wet = s.weather === 'rain' || s.weather === 'storm';
     if (wet && !WETTISH[o.wild.species] && !o.b.wet && !isFoe(o.wild.species)) { shelter(o); return; }
     let sum = 0; for (let i = 0; i < NAMES.length; i++) sum += weigh[i] = ((same?.with && APART.has(NAMES[i])) || isFoe(o.wild.species) && !STERN.has(NAMES[i]) ? 0 : Math.max(0, DOES[NAMES[i]].p(o, s)) * (o.last === i ? 0.35 : 1)); let r = o.R() * sum, i = 0; while (i < NAMES.length - 1 && (r -= weigh[i]) > 0) i++; o.last = i; DOES[NAMES[i]].go(o);
   }
   // while you play together: the place of this turn, the same on every phone, and then off to it. A sleep is under its tree and lasts a few turns
+  const hides = o => !!BY_ID[o.wild.species].hides && !o.anger && !o.inCombat; // ONLY TO FIGHT: a wreck in the sand, one of the reeds
   const napping = (o, k) => { if (isFoe(o.wild.species)) return false; const s = now(T), n = DOES.nap.p(o, s) * 1.6; return !(s.weather === 'rain' || s.weather === 'storm') && napOf(o.wild.seed, k, n / (n + 6)); };
   function spot(o, only = false) {
     const own = postOf(o); if (own) return only ? { x: own[0], y: o.home.y, z: own[1] } : null;
-    const k = turnOf(o.wild.seed, same.now()), nap = napping(o, k), h = o.home; o.R = diceFor(o.wild.seed, nap ? Math.floor(k / LONG) : k); const c = nap && nav.cover(h.x, h.z, h.r * 2 + 4), a = c ? Math.atan2(h.x - c.x, h.z - c.z) + (o.R() - 0.5) : 0;
+    const k = BY_ID[o.wild.species].hides ? 0 /* it keeps its place */ : turnOf(o.wild.seed, same.now()), nap = napping(o, k), h = o.home; o.R = diceFor(o.wild.seed, nap ? Math.floor(k / LONG) : k); const c = nap && nav.cover(h.x, h.z, h.r * 2 + 4), a = c ? Math.atan2(h.x - c.x, h.z - c.z) + (o.R() - 0.5) : 0;
     const P = c && nav.find(c.x + Math.sin(a) * 1.7, h.y, c.z + Math.cos(a) * 1.7, o.b.r, 0, 1, o.R, o.b) || off_road(h.x, h.y, h.z, o.b.r, 0, roam(o), o.R, o.b, 24); if (only || !P) return P && { x: P.x, y: P.y, z: P.z };
     const x = P.x, z = P.z, d = Math.hypot(x - o.b.x, z - o.b.z); if (nap && o.pose === 'sleep' && d < 1.5) return null; if (o.mode) quit(o); else drop(o); o.last = -1; o.next = 0;
     if (d > 0.4) plan(o, 'go', x, d > 7 ? o.b.run * 0.6 : o.b.walk, z); if (nap) { plan(o, 'do', 'sit', 1.6); plan(o, 'do', 'sleep', 70); } return null;
@@ -201,7 +203,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
 
   // ---------------------------------------------------------- and with you
   function meet(o, dt, d) {
-    const b = o.b, e = o.temper, near = e.near, dx = b.x - who.x, dz = b.z - who.z, quick = whoPace > 3.4, sleeping = o.pose === 'sleep';
+    const b = o.b, e = o.temper, near = e.near, dx = b.x - who.x, dz = b.z - who.z, quick = whoPace > 3.4, sleeping = o.pose === 'sleep'; if (hides(o)) return false;
     // asleep it hears you late; awake it feels you coming
     const reach = sleeping ? (quick ? near * 0.7 : 2) : near * (quick ? 1.25 : 1); o.aware = clamp(o.aware + (d < reach ? dt * (0.9 + (1 - d / reach) * 2.2) : -dt * 0.35)); o.met = o.aware > 0.02 && (o.met || o.aware >= 0.5); if (!o.met) return false;
     const eye = who.y + 1.1;

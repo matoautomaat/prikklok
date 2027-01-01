@@ -6,7 +6,7 @@ export const KINDS = ['bite', 'claw', 'butt', 'peck', 'slap', 'shot'], FLY = .24
 // What suits each of them; who strikes from afar always shoots.
 export const KIND_OF = {
   vonkel: 'bite', theepo: 'shot', porsela: 'claw', zijdra: 'shot', bambas: 'claw', mosso: 'claw', vliero: 'peck', tingel: 'shot', dakko: 'claw', geodor: 'butt',
-  lumi: 'bite', inkra: 'bite', kwaki: 'butt', zegella: 'butt', lotil: 'bite', snippo: 'bite', trommo: 'slap', oeli: 'claw', sleet: 'peck', lampio: 'slap',
+  lumi: 'bite', inkra: 'bite', kwaki: 'butt', zegella: 'butt', lotil: 'bite', snippo: 'bite', trommo: 'slap', oeli: 'claw', sleet: 'peck', lampio: 'slap', brinehound: 'bite', wreckclaw: 'claw', reedwraith: 'peck', leafreaper: 'claw',
   wickimp: 'claw', wickblister: 'butt', wickcantor: 'shot', wickslag: 'butt', wicktoller: 'slap', wicklamp: 'shot', wickpurse: 'slap', wickwarden: 'butt', wicktwin: 'slap', wickkite: 'claw',
   wickcrawl: 'claw', halberdier: 'butt', wickstilt: 'claw', // of the demon castle (rt_castle.js): the halberd is pushed at you, the other two claw
 };

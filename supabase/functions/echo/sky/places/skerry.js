@@ -1,6 +1,7 @@
 // WOLKENTUIN, the lands: the great Ebbstone Coast. A round of five main places along the edge of a turtle as long as nine streets: the wharf, Coral Beach, the ice
 // palace, the shore of Skerrok, and in the middle the hill with the lighthouse. Between two of them always lies another country. This file is what you stand on and
 // who lives where; skerry_plan.js is the plan, skerry_ground.js the ground; echo/skerry.js brings it to life. x east, z south, y up. docs/world/skerry.md
+import { layFoes } from './foes.js';
 import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and on the server
 import { createKit, hideFood } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
@@ -113,6 +114,7 @@ export function makeCourse({ level = 2 } = {}) {
   layFinds(K, C); // what there is to discover on the way
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 320, zones: [{ key: 'skerry', z1: 200, z0: -300 }] });
   hideFood(C, 'skerry'); // FOOD
+  layFoes(C, 'skerry', at);
   return C;
 }
 

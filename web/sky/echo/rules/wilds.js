@@ -36,7 +36,7 @@ export const BANDS = {
     meadow: [2, 4, null, 'meadow*'], grove: [5, 7, null, 'grove*'], falls: [8, 10, null, 'falls*'], ember: [11, 13, null, 'ember*'], crags: [14, 16, null, 'crags*'], moon: [17, 19, null, 'moon*'],
   },
   bellwater: {
-    bw_wharf: [5, 7, null, 'by bank bend dune weir'], bw_marsh: [8, 10, null, 'marsh reeds edge'], bw_spire: [8, 10, null, 'spire_sand spire_ledge'], bw_grove: [11, 13, null, 'maple leaves row bush'], bw_bridge: [14, 16, null, 'ford'],
+    bw_wharf: [5, 7, null, 'by bank bend dune weir'], bw_marsh: [8, 10, null, 'marsh reeds edge wraith1 wraith2 wraith3 wraith5 wraith6'], bw_spire: [8, 10, null, 'spire_sand spire_ledge wraith4'], bw_grove: [11, 13, null, 'maple leaves row bush reaper1 reaper2'], bw_orchard: [11, 13, null, 'reaper4 reaper5 reaper6'], bw_bridge: [14, 16, null, 'ford reaper3'],
     foot: [17, 19, ['Under the Cliff', '崖下'], 'under foot far'], bw_shelf: [20, 22, null, 'mist shelf'], bw_bells: [23, 25, null, 'north'],
   },
   haunt: {
@@ -55,8 +55,8 @@ export const BANDS = {
     hollow: [38, 40, ['The Hollow of the Empress', '女皇谷'], 'moon1 moon2 moon5 moon12 moon13 crags2'],
     horngate: [39, 41, ['The Horned Gate', '牛角关'], 'horngate'],
   },
-  skerry: { sk_wharf: [23, 25, null, 'wharf'], sk_salt: [23, 25, null, 'palms salt*'], sk_dunes: [23, 25, null, 'dune dune2 dune3'], sk_lamp: [26, 28, null, 'heath*'], sk_pines: [26, 28, null, 'hill pine*'], sk_pools: [26, 28, null, 'pools pools2 pools3'],
-    sk_cliffs: [29, 31, null, 'east cliff*'], sk_stones: [29, 31, null, 'stones stones2 stones3'], sk_rime: [32, 34, null, 'rime*'] /* the ids are older than the great coast: `hill` and `east` moved */ },
+  skerry: { sk_wharf: [23, 25, null, 'wharf wreck3'], sk_salt: [23, 25, null, 'palms salt*'], sk_dunes: [23, 25, null, 'dune dune2 dune3 hound1 hound2'], sk_lamp: [26, 28, null, 'hound3 hound6 hound7 heath*'], sk_pines: [26, 28, null, 'hill hound5 pine*'], sk_pools: [26, 28, null, 'pools pools2 pools3 wreck1 wreck2'],
+    sk_cliffs: [29, 31, null, 'east cliff*'], sk_stones: [29, 31, null, 'stones stones2 stones3 hound4 wreck4 wreck5'], sk_rime: [32, 34, null, 'rime*'] /* the ids are older than the great coast: `hill` and `east` moved */ },
   castle: {
     village: [36, 38, ['Castle Village', '城堡村'], 'meadow1 meadow2 meadow4 meadow5 meadow6 meadow7 meadow8'], fields: [38, 40, ['The Side Fields', '两侧原野'], 'meadow3 grove1 grove2 grove3 grove4'],
     yards: [40, 42, ['The Yards', '城堡庭院'], 'falls1 falls2 falls7 falls8 falls9'], behind: [42, 44, ['Behind the Castle', '城堡后'], 'ember4 ember5 ember6 ember7 ember8'],

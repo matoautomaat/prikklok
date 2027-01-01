@@ -8,6 +8,7 @@ import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { compile } from '../echo/beasts/_move.js';
 import { INK } from './view_ink.js';
 import mooguard from '../echo/beasts/mooguard.js';
+import * as FOES from './view_foes.js'; // ONLY TO FIGHT
 
 const { sin, cos, PI, min, max } = Math, TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -23,6 +24,7 @@ const hoof = i => ({ B, e, k, n }) => { k.bone(a, B, 'hr3', 'hips'); a.y = (e.y 
 const rung = ({ B, k }) => { k.bone(a, B, 'x_bell', 'neck'); k.wave(a, .5, BELL); };
 
 export const OWN = {
+  ...FOES.OWN,
   // Mooguard, three heavy ones. Its body: echo/beasts/mooguard.js. The pole goes up, stands still, comes down in one line and sticks: it tugs twice, and that is your moment.
   cleave: {
     clip: () => compile(MOO.blow_cleave),
@@ -299,6 +301,7 @@ function stampOf(ink, s, i, o) { // on the ground, in the middle of its own circ
 // ---- how each kind answers a cut: on top of the blow (view_impact.js), in the way of its own body. light: every cut that is
 // not braced. big: a strong one, or one that breaks it off. Channels of beasts/_move.js, swinging back with the blow.
 export const REACT = {
+  ...FOES.REACT,
   vonkel: { light: { taily: 52, tailc: 18 }, big: { tail: -60, frz: .12, flz: -.1, hrz: -.1 } }, theepo: { light: { hr: 12, y: .02 }, big: { hr: 26, np: -22 } }, porsela: { light: { hr: 7 }, big: { lean: 20, as: -20, ap: 60 } },
   zijdra: { light: { w: 26, wt: 18 }, big: { y: -.12, np: 18, w: -30 } }, bambas: { light: { earr: 60 }, big: { ear: -55, hz: .14 } }, mosso: { light: { hr: 8, tail: 16 }, big: { roll: 9, lean: 14 } },
   vliero: { light: { roll: 15, wt: -26, w: 18 }, big: { w: 62, pitch: -20, up: -.2 } }, tingel: { light: { hr: 17 }, big: { np: 32, hp: 18 } }, dakko: { light: { tail: 16, sq: -.03 }, big: { y: -.1, tail: 46, fx: .05, hx: .05 } },
@@ -308,6 +311,7 @@ export const REACT = {
 };
 // How each kind lies when it is over: on top of going down on its side, once it has landed. Always eyes shut, never hurt.
 export const REST = {
+  ...FOES.REST,
   vonkel: { tail: -26, tailc: 34, hp: 12 }, theepo: { hp: 8, sq: -.05 }, porsela: { lean: 12, as: -26, ap: 24, ae: 30 }, zijdra: { w: -62, wf: .8, tail: -12 }, bambas: { hz: .16, hfy: .05, ear: -44, tailc: 20 }, mosso: { sq: -.12, y: -.05, hp: 12 },
   vliero: { w: -48, wf: .9, spin: 40, tail: -22 }, tingel: { np: 18, hp: 16, ear: -20 }, dakko: { sq: -.1, tail: -18, hp: 12 }, geodor: { np: 20, hp: 18, y: -.08 }, lumi: { tailc: 40, tail: -20, hp: 14, ear: -24 }, inkra: { np: 14, tailc: 24, taily: 20, w: -30 },
   kwaki: { lean: 9, sq: -.08 }, zegella: { sq: -.12, y: -.05, np: 12 }, lotil: { np: 16, hp: 14, sq: -.06 }, snippo: { np: 14, tailc: 30, ear: -26 }, trommo: { ap: 26, hp: 12 }, oeli: { w: 34, wt: -20, hp: 12 }, lampio: { lean: 14, w: -34, taily: 26 }, mooguard: { alp: 20, bend: 6 }, sleet: { np: 30, hp: 20, wf: -.5, w: -14 },

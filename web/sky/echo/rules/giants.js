@@ -236,6 +236,14 @@ export const DEMON_KINDS = [
 // THE HERD: a wild foe and nothing else. It lives in one home that says `herd` (wilds.js) and is met and fought like any wild animal, but it is nobody's friend: no page in the
 // book, no stroking, no count of beaten ones, no Echo. `foe` says so to everybody who asks. Its name plate is that of every other animal.
 export const FOE_KINDS = [{ ...demon('mooguard', 'Mooguard', '牛头卫', 'stone', 'hopper', 2.45, .62), rarity: 'uncommon', demon: undefined, foe: true, wild: 1, note: ['It guards the Horned Gate and the road to 牛肉面. Listen for the bell.', '它守着牛角关，守着通往牛肉面的路。先听见铃声。'] }].map(k => ({ ...k, stages: k.stages.map(s => ({ ...s, base: { health: 128, power: 78, defense: 66, speed: 40 } })) }));
+// Nobody's friend either, and all over the big lands (places/foes.js). pace: how it walks and runs · sees: from how far it notices you · hides: it stands or lies quite still, as if it were a thing, until you are near.
+const foe = (id, en, zh, family, rig, tall, r, [health, power, defense, speed], more) => { const k = demon(id, en, zh, family, rig, tall, r); return { ...k, rarity: 'uncommon', demon: undefined, foe: true, wild: 1, ...more, stages: k.stages.map(s => ({ ...s, base: { health, power, defense, speed } })) }; };
+FOE_KINDS.push(
+  foe('brinehound', 'Brinehound', '盐鬃犬', 'tide', 'quad', 1.5, .5, [96, 84, 52, 84], { pace: [.9, 4.4], sees: 6.4, note: ['The sea took it, and it came back hungry. Where one lifts its head, the others do too.', '大海带走了它，它又饿着肚子回来了。一只抬头，其余的也会抬头。'] }),
+  foe('wreckclaw', 'Wreckclaw', '沉船蟹', 'stone', 'crab', 1.55, .85, [136, 84, 84, 30], { pace: [.55, 2.1], sees: 4.2, hides: true, note: ['A wreck with a lamp still burning in it. Wrecks do not breathe.', '一艘还亮着灯的沉船。可沉船不会呼吸。'] }),
+  foe('reedwraith', 'Reedwraith', '苇鬼', 'dusk', 'bird', 2.3, .5, [98, 82, 54, 62], { pace: [.6, 2.8], sees: 4, hides: true, note: ['Count the reeds. One of them is looking at you.', '数一数芦苇。其中一根正看着你。'] }),
+  foe('leafreaper', 'Leafreaper', '枫镰螳', 'bloom', 'quad', 1.95, .6, [100, 90, 54, 76], { pace: [.6, 3.4], sees: 5.2, note: ['It rocks like a branch in the wind. There is no wind.', '它像风中的树枝一样摇晃。可是没有风。'] }),
+);
 export const giantTeam = id => { const g = GIANT[id]; return [{ id: `giant.${id}`, species: id, stage: 1, level: g.level, temper: g.temper, hue: 'plain' }]; }; // `theirs` for createField
 
 // ------------------------------------------------------------------------------------------------ the rules of it (used by field.js)

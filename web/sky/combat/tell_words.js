@@ -21,10 +21,18 @@ export const TELLS = {
   eyes: [['Eyes closed', '闭上眼睛'], ['When its eyes close, step aside.', '它一闭眼，就往旁边走。']],
   lunge: [['Drawn bill', '收紧长喙'], ['Bill back: step aside, and strike while it is stuck.', '长喙一收就闪开，等喙卡住时再出手。']],
   cleave: [['Raised cleaver', '高举大刀'], ['Step out of the line. Strike while the blade is stuck.', '闪出那条线，趁刀卡住时出手。']],
+  saltleap: [['Crouching hound', '伏身欲扑'], ['It lies flat and shakes. Step aside, then strike.', '它伏低发抖时往旁边闪，再出手。']],
+  anchorfall: [['Claw over the mast', '巨钳高举'], ['Step out of the line. Strike while the claw is stuck.', '闪出那条线，趁巨钳卡住时出手。']],
+  reedspear: [['Folded neck', '收颈蓄势'], ['Neck folded: step aside. Strike while the bill is stuck.', '脖子一收就闪开，趁长喙卡住时出手。']],
+  reaping: [['Open sickles', '双镰大张'], ['Both sickles open: step back. Then it is your turn.', '双镰一张就往后退，然后轮到你。']],
   tassel: [['Swinging lamp', '摇晃的灯穗'], ['When the lamp swings, step back at an angle.', '灯穗一摆，就往斜后方退。']],
 };
 // The other heavy blows of a kind that has more than one of its own.
 export const MORE = {
+  brinebreath: [['Salt breath', '咸水吐息'], ['Its head goes far back. Walk round to its side.', '它的头往后仰时，绕到它侧面去。']],
+  hulldrop: [['Rising wreck', '沉船起身'], ['It stands up on its legs. Get out from under it.', '它撑高身子时，快从下面走开。']],
+  reedrise: [['Stamping reeds', '踏地生苇'], ['Keep walking. The reeds come up three times.', '一直走，芦苇会冒出来三次。']],
+  leafdive: [['Trembling leaves', '枫翅颤动'], ['It sinks and comes down on you. Step aside.', '它蹲低后会扑下来，往旁边闪。']],
   reap: [['Low sweep', '贴地横扫'], ['Go in close, under the pole, or stay far away.', '贴近它钻到杆下，或者远远退开。']],
   stampede: [['Scraping hoof', '蹄子刨地'], ['It runs straight. Step aside and it stumbles.', '它只会直冲，闪开它就会绊倒。']],
 };

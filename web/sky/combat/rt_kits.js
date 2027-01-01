@@ -54,6 +54,11 @@ export const KITS = {
   sleet: w('ring', 5, 2.6, ['nip', 2, 1.05, 2.9], [1.5, 8, 'H', 'lunge!', 56, 10], [0, 6, 'H', 'whiteout!76', 54, 12]),
   // MOOGUARD: slow feet, long rests, and nothing small about it: a heavy shove, the great cleave and, from further away, the run
   mooguard: w('close', 2.9, 1.9, ['shove', 2.6, 1.1, 2.7], [0, 5, 'H', 'cleave!', 78, 9], [1.6, 11, 'S', 'stampede!', 60, 12]),
+  // ONLY TO FIGHT (echo/rules/giants.js FOE_KINDS). The hound keeps its distance and leaps; the wreck comes slowly; the wraith stays as far as its bill is long; the reaper stands close
+  brinehound: w('ring', 4.6, 3.7, ['nip', 1.9, .95, 2.7], [1.6, 8.5, 'H', 'saltleap!', 50, 10], [0, 4.4, 'H', 'brinebreath!', 54, 12]),
+  wreckclaw: w('close', 2.9, 1.6, ['claw', 2.5, 1.2, 3], [0, 4.6, 'H', 'anchorfall!', 78, 9], [0, 3, 'L', 'hulldrop!', 60, 12]),
+  reedwraith: w('ring', 3.8, 2.4, ['nip', 2, 1.05, 3], [0, 5, 'H', 'reedspear!', 72, 9], [2, 9, 'S', 'reedrise!', 48, 12]),
+  leafreaper: w('close', 2.7, 2.9, ['claw', 1.9, 1, 2.9], [0, 4, 'H', 'reaping!', 58, 9], [2.4, 8.5, 'C', 'leafdive!', 52, 12]),
   lampio: w('help', 5, 2.8, ['spit', 2.1, .85, 9, 'far'], [0, 4, 'H', 'tassel!', 48, 9], [0, 8, 'L', 'tide!78', 48, 11]),
 };
 // The five giants: a list of strings for each of their three parts. Same words. Their light blows are 1.6 times as long.

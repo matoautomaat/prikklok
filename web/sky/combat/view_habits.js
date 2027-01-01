@@ -63,6 +63,13 @@ const POSES = {
   // the Mooguard: it shakes the bell on its neck at you; walking backwards for its run it holds the horns low; out of breath it hangs on its pole and keeps looking
   toll: (u, s, n) => ({ y: -.05, np: 8, bend: 6, hr: (n % 2 ? 22 : -22) * sin(u * TAU), arp: 10 }),
   'toll.back': (u, s, n, t) => ({ y: -.07, pitch: 14, np: 12, hp: -14, hr: 4 * sin(t * 7), clx: 24 }),
+  // ONLY TO FIGHT
+  bristle: (u, s, n, t) => ({ y: -.16, z: -.06, np: 20, hp: -18, pitch: 6, open: .6 * u, glow: u, hr: 3 * sin(t * 38), tail: -10 }),
+  wreck: (u, s, n, t) => ({ y: -.16, pitch: 8, alp: -30, als: -12, ale: 26, arp: -20, ars: -8, are: 20, lean: 2 * sin(t * .9), glow: -.7 }),
+  peer: (u, s, n, t) => ({ y: .05, pitch: -11, ap: 22, as: 42, ae: 20, lean: 7 * sin(t * 2.2), glow: .9 }),
+  wade: (u, s, n, t) => ({ y: .01, np: -14, hp: 12, w: 16, hr: 8 * sin(t * 5), lean: 6 * s }),
+  reed: (u, s, n, t) => ({ y: .03, np: -20, hp: -52, pitch: -12, w: -10, lean: 3 * sin(t * 2), glow: -1 }),
+  rock: (u, s, n, t) => ({ lean: (n % 2 ? 9 : -9) * up(u), x: (n % 2 ? .04 : -.04) * up(u), hr: (n % 2 ? -9 : 9) * up(u), ap: 40, ae: -16, w: 10 + 14 * n * up(u) }),
   'toll.tired': (u, s, n, t) => ({ y: -.1, pitch: 12, bend: 12 + 4 * sin(t * 6), np: -14, hp: -4, arp: 24, are: 30, clx: -8, open: .35 + .25 * sin(t * 6) }),
   // --- for everybody: you only run, or you strike without stopping
   sink: () => ({ y: -.2, sq: -.12, pitch: 9, np: 18, ear: -44, tail: 34, w: 30, ap: -30 }),

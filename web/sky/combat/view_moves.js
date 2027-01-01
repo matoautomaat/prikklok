@@ -3,6 +3,7 @@
 // Only looks: when something hurts and where it stands is decided in rt_threats.js and rt_brain.js. DEATHS (view_impact.js) lays being hit on top.
 //   poseOf(B, e)  the clip of its blow now, or null: then view_beast.js has a general one     recoverOf(B)  out of breath after a whole string
 //   createMoves() -> { stand(B, e, F, dt) every picture, clear() }     notice(B), threat(B)  a red one in the open that has seen you
+import { STANCE } from './view_foes.js';
 import { CH, compile } from '../echo/beasts/_move.js';
 import { createHabits, single } from './view_habits.js';
 import { lungeAt, stepOf, strikeOf } from './view_strike.js'; // STRIKES
@@ -60,6 +61,7 @@ const KIND = {
   lampio: { k: 1.1, w: .15, guard: { up: .05, pitch: -3 }, sway: [.8, { yaw: 11, up: .07, roll: 4 }], bow: 1.1, back: { c: { yaw: -58, pitch: 12, roll: -24, up: .12, w: 40 }, h: { spin: 180, yaw: 0, roll: -10, glow: 1.2, up: .06, twist: 0 }, f: { spin: 360, roll: 0, yaw: 0 } }, claw: { h: { glow: 1.2 }, c: { glow: .5 } }, spit: { c: { glow: .8, pitch: -20 }, h: { glow: 1.6, pitch: 16 } } },
 };
 KIND.mooguard = { own: 1, k: 1, w: 1, guard: { y: -.03, np: 5, hp: -4, arp: 6 }, sway: [.5, { hr: 4, bend: 2 }] }; // own: its blows and its rest are its own clips (echo/beasts/mooguard.js): the pole stays in its right hand
+Object.assign(KIND, STANCE); // ONLY TO FIGHT: view_foes.js
 const PLAIN = { k: 1, w: .5, guard: { y: -.04, np: 5 }, sway: [1.2, { hr: 5 }] };
 export const kindOf = B => KIND[B.id] || PLAIN;
 

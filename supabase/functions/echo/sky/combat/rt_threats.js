@@ -92,6 +92,15 @@ const patterns = {
   cleave: ['beam', 'physical', 1.25, 23, 5.4, 1.9, 1.6, { open: 1.2, lock: .6 }],
   reap: ['tail', 'physical', 1.12, 16, 4.7, 3.3, 1.5, { open: .9, lock: .5, inner: 1.75 }],
   stampede: ['charge', 'physical', 1.3, 19, 11, 2, 1.6, { open: 1, lock: .62 }],
+  // ONLY TO FIGHT: a leap, a low breath of salt water; one claw down a line that sticks, and the keel; a bill that sticks, and reeds three times under you; two sickles shut, and a leap
+  saltleap: ['dive', 'physical', 1.02, 17, 1.95, 0, 1.35, { lock: .42, open: .7 }],
+  brinebreath: ['breath', 'water', 1.12, 15, 4.8, 1.15, 1.35, { lock: .45, open: .8 }],
+  anchorfall: ['beam', 'physical', 1.3, 24, 5, 2, 1.6, { open: 1.2, lock: .56 }],
+  hulldrop: ['slam', 'physical', 1.2, 19, 3.5, 0, 1.46, { open: .85 }],
+  reedspear: ['beam', 'physical', 1.08, 18, 5.4, 1.2, 1.5, { open: 1.05, lock: .55 }],
+  reedrise: ['meteor', 'physical', 1.15, 13, 1.5, 0, 1.4, { open: .7, gap: .32 }],
+  reaping: ['tail', 'physical', 1.14, 18, 4.1, 3.3, 1.45, { open: .9, lock: .44 }],
+  leafdive: ['dive', 'physical', 1.06, 17, 2, 0, 1.4, { lock: .42, open: .75 }],
   tassel: ['tail','water',0.9,12,3.6,1.7,1.2,{open: 0.7,lock: 0.4}],
   ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
   // BELLHART. Its line stands still 0,32 s before it goes (lock); in the sweep one side is free (rt_bellhart.js raise)
@@ -192,6 +201,7 @@ const dance = {
   lampio: 'tassel tide dart',
   sleet: 'lunge sleetfall whiteout',
   mooguard: 'cleave reap stampede',
+  brinehound: 'saltleap brinebreath', wreckclaw: 'anchorfall hulldrop', reedwraith: 'reedspear reedrise', leafreaper: 'reaping leafdive', // ONLY TO FIGHT
   skitter: 'nibble', // THE EMPRESS: her small ones
 };
 const bosses = {
@@ -218,7 +228,7 @@ const HIGH = .03; // HARDER: outside Lantern Deep the strong ones last longer ag
 const EXTRA = 1.2, LONGER = .28 /* PLAIN: was .33; fewer red ones to answer make a fight longer by themselves */, GREAT = 2;
 // Damage. LIGHTLY: a quick blow. ECHO: the second one of a pair.
 const LIGHTLY = .75, ECHO = .7;
-const OWN = { mooguard: { life: [1, 1.75, 1.4], power: [1, 1.25, .78] } }; // MOOGUARD: for one, two and three together: stronger than neighbours by chance. Three of them last less and strike softer each: at 1.75 and 1.25 the three before the gate, one to three levels above a player of level 38, could hardly be beaten; and .78 counts for its normal blows too (measured with tools/horned-gate.mjs: 83 % at 38)
+const OWN = { mooguard: { life: [1, 1.75, 1.4], power: [1, 1.25, .78] }, leafreaper: { life: [1, 1, .92], power: [1, 1, .86] } }; // MOOGUARD: for one, two and three together: stronger than neighbours by chance. Three of them last less and strike softer each: at 1.75 and 1.25 the three before the gate, one to three levels above a player of level 38, could hardly be beaten; and .78 counts for its normal blows too (measured with tools/horned-gate.mjs: 83 % at 38)
 const mightIn = e => OWN[e.species]?.power[e.pack - 1] || 1; // its heavy blows and its normal ones alike
 const FAMILY = { ember: 'fire', tide: 'water', storm: 'lightning', dusk: 'shadow' };
 const OF_ITS_OWN = { sleet: 'ice' }; // light blows of another stuff than its family
