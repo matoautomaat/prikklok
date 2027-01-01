@@ -10,5 +10,5 @@ export const SHORT = {
   58: ['A storm dragon strikes all', '雷龙一击，劈中众敌'], 59: ['A truck stands up and fights', '货车变身，并肩作战'],
   8: ['Burning rocks fall from above', '燃烧的陨石从天而降'], 53: ['A huge blue beam of light', '巨大的蓝色光束'], 55: ['Three mirror copies fight along', '三个镜中分身与你同战'], 47: ['Lift all, throw them down', '托起众敌，重重摔下'], 40: ['Become a mighty bear', '化身巨熊'],
   37: ['Swords of light fall together', '光剑齐落'], 48: ['A sea dragon flies through all', '海龙贯穿众敌'], 49: ['Eight cuts in one blink', '一瞬八斩'], 60: ['Eight burning lines snap', '八道炽线，逐一绷断'], 61: ['A hundred golden hands', '百臂金身，万掌齐落'],
-  64: ['Time stops, then one blow', '时间静止，一击落下'], 65: ['Still water, countless cuts', '静水之中，刀光无数'], 66: ['Three cuts, then a fire dragon', '三道斩击，炎龙出鞘'],
+  64: ['Time stops, then one blow', '时间静止，一击落下'], 65: ['Still water, countless cuts', '静水之中，刀光无数'], 66: ['Three cuts, then a fire dragon', '三道斩击，炎龙出鞘'], 67: ['Breathe in, then blow everyone away', '吸一口长风，吹飞众敌'],
 };

@@ -10,7 +10,7 @@
 // An answer: { rev, now, ... what happened ..., and the parts of the state that changed }. applyAnswer(state, answer)
 // puts them in the state. A refusal is an Error with a `code`: see REFUSALS.
 import { BY_ID, FAMILIES, MAX_LEVEL } from './species.js';
-import { addXp, canGrow, grown, levelled } from './grow.js';
+import { addXp, canGrow, grown, levelled, snacksFor } from './grow.js';
 import { MIN, DAY, skyAt, tuneOf } from './clock.js';
 import { wildById, wildThen, wildsAt, WINDOW } from './wilds.js';
 import { playBattle } from './battle.js';
@@ -176,6 +176,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     async fishing(x) { return (await import('./fishing.js')).goFishing(x, no); }, // a cast, and the fish played again here; for an animal or for the cook
     async skyrace(x) { return (await import('./skyrace.js')).goSkyrace(x, no); }, // the ring race: a flight begins, and is flown again here
     async snow(x) { return (await import('./snow.js')).goSnow(x, no); }, // the girl in the cage, her snowman and the palace of ice
+    async board(x) { return (await import('./boards.js')).goBoard(x, no); }, // BOARD GAMES: chess at the stone tables in the parks
     async rose(x) { return (await import('./rose.js')).goRose(x, no); }, // the Hundred-Year Night: Elowen, the dream and the forest that wakes for a day
     async tale(x) { return (await import('./tales.js')).helpTale(x, no); }, // a hidden princess: one small kind thing, one page in the story book
     befriend() { no('gone'); }, // the old song with a crystal, from a page that was still open. Nobody comes along like that any more: habitat.js
@@ -222,14 +223,15 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     },
     feed(x) { // { id, n }: snacks. { id, dish: family }: one favourite dish
       const { p } = x, c = x.mine(x.args.id), n = x.args.n ?? 1, dish = x.args.dish;
+      const eat = Math.min(n, snacksFor(c)); // never more than the next level takes, whatever a page asks
       if (!Number.isInteger(n) || n < 1 || n > 50) no('bad');
       if (dish !== undefined && (!isFamily(dish) || n !== 1)) no('bad');
       if (dish ? !(p.bag.dishes[dish] > 0) : p.bag.dumplings < n) no('no_dumplings');
       if (c.level >= MAX_LEVEL && !(isWorn(c) && !dish)) no('not_ready');
-      if (dish) p.bag.dishes[dish]--; else p.bag.dumplings -= n;
+      if (dish) p.bag.dishes[dish]--; else p.bag.dumplings -= eat;
       x.part('bag');
       x.well([c]); // food makes it well again
-      const xp = x.xp([c.id], dish ? dishXp(dish, BY_ID[c.species].family) : n * DUMPLING_XP);
+      const xp = x.xp([c.id], dish ? dishXp(dish, BY_ID[c.species].family) : eat * DUMPLING_XP);
       x.star(c.species, 'fed', ...(learnt(x.mine(c.id)).length > 4 ? ['shown'] : [])); // it knows something of its own by now, and shows it
       return { id: c.id, xp, ...(dish ? { dish, loved: dish === BY_ID[c.species].family } : {}) };
     },

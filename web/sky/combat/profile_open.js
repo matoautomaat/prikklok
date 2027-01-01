@@ -20,7 +20,7 @@ export const REACH = { home: 16, first: 14, you: 10.5, echo: 3.5, speed: 8, lair
 // GIANT: where a giant fights from. The one of the lake floats before the bank; in a fight it is just inside the shore.
 export const lairSpot = g => g.id === 'diepbek' ? { x: 32.5, y: g.stand.y, z: g.z, yaw: g.yaw } : { x: g.x, y: g.y, z: g.z, yaw: g.yaw };
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-const fine = (n, max = 500) => Number.isFinite(n) && Math.abs(n) <= max;
+const fine = (n, max = 640 /* the bull's yard lies 600 m east; what goes between two phones ends at 655 (net.js) */) => Number.isFinite(n) && Math.abs(n) <= max;
 function position(p) {
   if (![p?.x, p?.y, p?.z, p?.yaw].every(n => fine(n))) bad();
   return { x: p.x, y: p.y, z: p.z, yaw: p.yaw };

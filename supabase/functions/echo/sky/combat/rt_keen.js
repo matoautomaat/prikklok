@@ -56,7 +56,7 @@ export const roomFor = (F, e) => { const q = keen(F, e); return q ? .8 * Math.mi
 // without a blow or a spell and it lets you go; after the first second its blows are half. Along a wall the count waits, past the animal to the door it goes back slowly; one blow and you are fighting again.
 export const LEAVE = 4;
 export function turned(F, input = {}) {
-  if (!keen(F, F.primary)) return false; if (input.attack || input.skill) { F.leaving = 0; return false; }
+  if (!keen(F, F.primary)) return false; if (input.attack || input.press || input.skill) { F.leaving = 0; return false; } /* press: the button kept down is fighting too */
   const x = input.x || 0, z = input.z || 0, m = Math.hypot(x, z), p = F.player; if (m < .4) return false;
   let e = null, near = 1e9; for (const q of F.enemies) if (q.hp > 0 && !q.helper && q.side !== 'friend') { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < near) { near = d; e = q; } } if (!e) return false;
   const off = ((p.x - e.x) * x + (p.z - e.z) * z) / (m * Math.max(.01, near)); if (off < -.5) F.leaving = Math.max(0, (F.leaving || 0) - .5 / 60); else if (off > .1) F.leaving = (F.leaving || 0) + 1 / 60; return F.leaving >= LEAVE;

@@ -1,8 +1,8 @@
 // THE LONG ROAD to Warlord Ashyoke: can you walk and jump it, do the rocks open the gates, and can nobody get stuck. node --test tests/sky/cow_road.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createRace, newRunner, floorAt } from '../../web/sky/sim.js'; import { makeCourse, YARD } from '../../web/sky/places/peak.js'; import { nextOnRoad } from '../../web/sky/places/peak_road.js'; import { moor } from '../../web/sky/places/wharf.js';
+import { createRace, newRunner, floorAt } from '../../web/sky/sim.js'; import { makeCourse } from '../../web/sky/places/peak.js'; import { homeCourse, YARD } from './bull_home.mjs'; import { nextOnRoad } from '../../web/sky/places/peak_road.js'; import { moor } from '../../web/sky/places/wharf.js';
 import { MOVED, FORE, BACK, LIFT, LAVA } from '../../web/sky/places/peak_road.js'; import { createRocks, placeOf, behind, HALF, createCall } from '../../web/sky/echo/peak_road_rules.js';
-const { hypot, sin, cos, sign, abs, min } = Math, course = () => { const C = makeCourse({ level: 1 }); C.late(); moor(C); return C; };
+const { hypot, sin, cos, sign, abs, min } = Math, course = () => { const C = makeCourse({ level: 1 }); C.late(); moor(C); return homeCourse(C); }; // in the numbers of home
 const world = (C, x, y, z) => { const u = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [u], countdown: 0, course: C }); Object.assign(u, { x, y, z, last: { x, y, z } }); W.t = 10; W.step({ me: { x: 0, z: 0, jump: false } }); return { u, W, step(dx = 0, dz = 0, jump = false) { C.tend(u); W.step({ me: { x: dx, z: dz, jump } }); } }; };
 
 test('everything of the yard moved by the same step, and the start lies where the old yard was', () => {
@@ -92,7 +92,7 @@ test('leaning on a rock from its side is heard, and it stays where it is', () =>
     R.heard.length = 0; for (let i = 0; i < 120; i++) R.update(1 / 60, { ...behind(r), y: 0, ground: true }, { stick: r.ax === 'x' ? { x: sign(r.to), z: 0 } : { x: 0, z: sign(r.to) } }); assert.ok(!R.heard.some(h => h.k === 'side'), 'pushing it on is no push from the side'); }
 });
 test('on the long road the picture never turns by itself for the animal beside you; elsewhere it does', async () => {
-  const { beside } = await import('../../web/sky/echo/reach.js'), C = course(), turned = x => { const cam = { yaw: 0, hands: 0 }, p = { x, y: 0, z: 0, vx: 0, vz: 0, ground: true }; for (let i = 0; i < 90; i++) beside(cam, p, 1 / 60, { x: x + .3, z: 2 }, { C }); return abs(cam.yaw); };
+  const { beside } = await import('../../web/sky/echo/reach.js'), C = course().raw, turned = h => { const x = 340 - h /* in the world */, cam = { yaw: 0, hands: 0 }, p = { x, y: 0, z: 0, vx: 0, vz: 0, ground: true }; for (let i = 0; i < 90; i++) beside(cam, p, 1 / 60, { x: x + .3, z: 2 }, { C }); return abs(cam.yaw); };
   assert.equal(turned(-207), 0); assert.equal(turned(-100), 0); assert.ok(turned(-60) > .2);
 });
 test('from the old yard onto the road the marker never points back, also not in the metre between them', () => {

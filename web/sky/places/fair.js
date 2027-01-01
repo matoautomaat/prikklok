@@ -1,7 +1,7 @@
 // WOLKENTUIN, the lands: the fair on its own lion turtle. Always evening: a gate, a street with stalls, a square with a fountain, and round it the rides.
 // Here is what stands still and what you walk on; the numbers of the rides are in fair_rides.js, what turns, rides and plays is in echo/fair.js.
 // x is east, z is south, the boat comes in the south; the big wheel stands in the north, so you see it from the first step.
-import { createKit, hideFood } from '../kit.js';
+import { createKit, hideFood, lay } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 import { shore } from './rim.js';
 import { AT, WHEEL, CAROUSEL, SWING, TOWER, POND, GHOST, COASTER, coaster, rail, place } from './fair_rides.js';
@@ -75,6 +75,7 @@ export function makeCourse({ level = 2 } = {}) {
   trail([0, 42], [0, 24], [0, 8]); trail([0, 8], [-8, 0], [-19, 4]); trail([0, 8], [8, 0], [19, 3]); trail([-8, 0], [-10, -9], [-20, -16]); trail([8, 0], [10, -9], [26, -10], [40, -10]); trail([-10, -9], [0, -14], [0, -26]); trail([-19, 4], [-20, 9], [-31, 13], [-40, 17]); trail([19, 3], [18, 9], [28, 15], [38, 16]);
 
   C.areas = [{ key: 'fair', x: 0, y: 0, z: 0, r: 100, mood: 'evening' }]; C.areaAt = () => C.areas[0];
+  lay(K, C, 'park', { id: 'fr_park', x: 36, y: top(36, 30), z: 30, yaw: -PI / 2, leaf: [2.3, .95, .6] }); // the stone tables
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'fair', z1: 200, z0: -200 }] });
   hideFood(C, 'fair', top); // FOOD
   return C;
