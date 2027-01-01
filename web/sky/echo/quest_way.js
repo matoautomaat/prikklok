@@ -24,7 +24,7 @@ const far = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * 1.6, a[2] - b[2]);
 export function near(l, p) { const D = l.map(q => far(q, p)), d = Math.min(...D) + 1.5; return Math.max(0, D.findLastIndex(k => k <= d)); } // where the road comes past twice it is the second time, so you never go round
 export function routeOf(C, name, to = null) { const l = ROUTES[name]?.(C) ?? []; return dense(to && l.length ? l.slice(0, near(l, [to.x, to.y, to.z]) + 1) : l); }
 export const lineBack = s => dense([...flat(s.way).reverse(), s.from]); // a way aside (C.demon.side), back to where it begins
-export function along(l, me, ahead = 4.5) {
-  if (!l.length) return null; const p = [me.x, me.y, me.z]; let i = near(l, p); if (far(l[i], p) > 40) i = 0; // you are nowhere on it: from its beginning
+export function along(l, me, ahead = 4.5, lost = 0) { // lost: where to begin when you are nowhere on it, null = no answer
+  if (!l.length) return null; const p = [me.x, me.y, me.z]; let i = near(l, p); if (far(l[i], p) > 40) { if (lost === null) return null; i = lost; } // you are nowhere on it: from its beginning
   while (i < l.length && far(l[i], p) < ahead) i++; return i < l.length ? { x: l[i][0], y: l[i][1], z: l[i][2] } : null;
 }
