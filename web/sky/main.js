@@ -80,7 +80,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
   const at = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, moving: false }, old = { x: 0, y: 0, z: 0, yaw: 0 }, G = { cut: true, hintT: 0, run: 0, looked: 0, still: 0, area: null, down: 0 }, X = { anim: null }; // at: where you are drawn; X: what the figure may do besides the rules
   function set(x, y, z, yaw) { p.x = x; p.z = z; p.y = floorAt(C, x, z, y + 1); if (!(p.y > -1e8)) p.y = y; p.yaw = yaw; p.vx = p.vy = p.vz = 0; p.ground = null; p.last = null; Object.assign(old, { x, y: p.y, z, yaw }); Object.assign(at, old); G.cut = true; cam.yaw = yaw; }
   set(from.x, from.y, from.z, from.yaw);
-  const heaven = () => { const s = skyAt(store.now()); if (opts.weather) s.weather = opts.weather; if (opts.hour != null) { s.hour = opts.hour; s.phase = opts.hour < 0.29 ? 'morning' : opts.hour < 0.54 ? 'noon' : opts.hour < 0.75 ? 'dusk' : 'night'; } return s; }; // an hour that stays: only for trying things out (play.js)
+  const heaven = () => { const s = skyAt(store.now()); if (opts.weather) s.weather = opts.weather; if (opts.hour != null) { s.hour = opts.hour; s.phase = opts.hour < 0.29 ? 'morning' : opts.hour < 0.54 ? 'noon' : opts.hour < 0.75 ? 'dusk' : 'night'; } if (opts.day != null) s.day = opts.day; return s; }; // an hour that stays: only for trying things out (play.js)
   let scene = 0, acc = 0, real = 0, last = 0, sky = heaven();
   const play = () => state === 'play' && !scene;
 
