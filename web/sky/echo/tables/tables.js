@@ -46,7 +46,7 @@ export function createTables(o, H, say) {
     if (!cur) return; const c = cur; const d = door, bye = c.mode !== 'ask' && c.mode !== 'watch' && { k: 'u', id: c.id || 'nobodyxx', g: c.g || 'chess', s: c.t.i, c: c.c, i: c.me ?? -1, n: c.S?.n ?? 0, o: 3, b: '' }, gone = () => { if (bye) d?.send(bye); }; if (c.mode === 'net' && c.id && !c.o) store.do('board', { do: 'leave', id: c.id }).then(gone, gone); /* first the service, then the word: who hears it looks there at once */ else gone(); cur = null; V?.stop(); V = null; removeEventListener('keydown', esc_, true); layer?.remove(); layer = null; root.classList.remove('is-quiet'); input?.surface?.(); audio?.play?.('fold'); if (c.mode !== 'watch') H.up(o);
   }
   const click = e => { const q = k => e.target.closest(`[data-${k}]`); if (q('out')) close(); else if (q('game')) choose(q('game').dataset.game); else if (q('many')) { cur.many = +q('many').dataset.many; menu(); } else if (q('go')) begin(); else if (q('lv')) solo(+q('lv').dataset.lv); else if (q('friend')) open(); else if (q('resume')) solo(null, old()[cur.g]); else if (q('draw')) act(cur.M.DRAW); else if (q('again')) again(); };
-  function card(html) { layer?.querySelector('.bt-card')?.remove(); if (html) layer.append(el('bt-card', html)); }
+  function card(html, more = '') { layer?.querySelector('.bt-card')?.remove(); if (html) layer.append(el('bt-card' + more, html)); }
 
   async function play(t, c) { sit(t, c); if (!await sheet(t, c)) return; if (cur.g || ROUND.length > 1) menu(); else if (!await choose(ROUND[0])) return; const mine = cur; if (store.state?.started) store.do('board', { do: 'look' }).then(r => { const q = r.table; if (cur === mine && cur.mode === 'ask' && q && (t.g === 'round' ? MOST[q.g] : q.g === t.g) && !q.open && !q.o && q.me >= 0) { if (q.g !== cur.g) { cur.g = q.g; bring().then(ok => { if (ok && cur === mine) net(q); }); } else net(q); } }, () => {}); } // a game you were still in goes on
   function menu() {
@@ -98,7 +98,7 @@ export function createTables(o, H, say) {
   }
   function end() { // the result, a moment later: first you see the last move
     const c = cur, d = c.o || c.S?.o; if (!d || !layer) return; const n = c.names(1 - c.me), head = ['left', 'away', 'stuck'].includes(d.why) ? say('over') : d.why === 'riddle' ? say('nobody') : d.win < 0 ? say('even') : d.win === c.me && c.mode !== 'watch' ? say('won') : say('lost', { n: c.names(d.win) }); c.shown = true;
-    card(`<h2>${esc(head)}</h2><p>${esc(say(d.why === 'four' ? 'four4' : d.why, { n }))}${c.S && c.M.told && d === c.S.o ? ' ' + esc(c.M.told(c.M.rules.seen(c.S, c.me), say)) : ''}</p>${c.xp ? `<strong>${say('xp', { n: c.xp })}</strong>` : ''}${c.next && !c.o?.quiet ? `<p>${esc(say('wantsagain', { n }))}</p>` : ''}${c.mode === 'watch' ? '' : `<div class="bt-row"><button data-again>${say('again')}</button><button class="is-soft" data-out>${say('leave')}</button></div>`}`);
+    card(`<h2>${esc(head)}</h2><p>${esc(say(d.why === 'four' ? 'four4' : d.why, { n }))}${c.S && c.M.told && d === c.S.o ? ' ' + esc(c.M.told(c.M.rules.seen(c.S, c.me), say)) : ''}</p>${c.xp ? `<strong>${say('xp', { n: c.xp })}</strong>` : ''}${c.next && !c.o?.quiet ? `<p>${esc(say('wantsagain', { n }))}</p>` : ''}${c.mode === 'watch' ? '' : `<div class="bt-row"><button data-again>${say('again')}</button><button class="is-soft" data-out>${say('leave')}</button></div>`}`, ' is-result');
   }
 
   return {
