@@ -1,0 +1,26 @@
+// The ring race under a real thumb (web/sky/echo/skyrace/thumb.js): late, shaky first-time players find the rings, the pull never flies for you, and your own thumb always wins.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { COURSES } from '../../web/sky/echo/rules/skyrace_courses.js';
+import { HOLD, STYLES, createRace } from '../../web/sky/echo/rules/skyrace.js';
+import { WIDE, steer, thumbOf } from '../../web/sky/echo/skyrace/thumb.js';
+
+const { min, hypot, atan2, sin, cos, floor, round, abs } = Math, wrap = a => atan2(sin(a), cos(a)), dice = s => () => { s = s * 16807 % 2147483647; return s / 2147483647; };
+// somebody new: sees the ring .27 to .5 s late, pushes too far or not far enough, trembles, lifts the thumb now and then
+function person(seed, course, { help = true, hands = true } = {}) {
+  const r = dice(seed * 7919 + 13), late = 8 + floor(r() * 8), gain = 80 + r() * 144, far = 35 + r() * 35, shake = 2 + r() * 5, R = createRace({ course, seed, style: STYLES[seed % 2] }), C = R.C, q = [], th = { x: 0, y: 0 }, o = {}; let I = { x: 0, y: 0, boost: 0, use: 0 }, rest = 0, nx = 0, ny = 0;
+  while (!R.over) {
+    const f = R.flyers[0], g = C.rings[f.next] || C.end; q.push([-wrap(atan2(g.x - f.x, g.z - f.z) - f.yaw), atan2(g.y - f.y, hypot(g.x - f.x, g.z - f.z))]); const see = q.length > late ? q.shift() : [0, 0]; if (R.n % 15 === 0) { nx = (r() - .5) * 2 * shake; ny = (r() - .5) * 2 * shake; }
+    let x = see[0] * gain + nx, y = -see[1] * gain + ny; const l = hypot(x, y); if (l > far) { x *= far / l; y *= far / l; } if (rest > 0) { rest--; th.x = th.y = 0; } else if (abs(see[0]) < .12 && abs(see[1]) < .12 && r() < .06) rest = 3 + floor(r() * 14); else { const mx = x - th.x, my = y - th.y, m = hypot(mx, my) || 1, v = min(m, 11); th.x += mx / m * v; th.y += my / m * v; }
+    if (R.n % HOLD === 0) { if (!hands) th.x = th.y = 0; thumbOf(th.x, th.y, o); if (help) steer(o, f, C, o); I = { x: round(o.x * 8) || 0, y: round(o.y * 8) || 0, boost: 0, use: 0 }; } R.step(I);
+  }
+  const f = R.flyers[0]; return { got: f.rings.filter(v => v === 1).length / C.rings.length, home: !!f.done };
+}
+const crowd = (course, o) => { const l = Array.from({ length: 40 }, (_, i) => person(i + 1, course, o)); return { got: l.reduce((a, q) => a + q.got, 0) / l.length, home: l.filter(q => q.home).length / l.length }; };
+
+test('the thumb: still in the middle, full at ' + WIDE + ' px, up is up', () => { assert.deepEqual(thumbOf(3, 2), { x: 0, y: -0 }); assert.ok(thumbOf(WIDE, 0).x === 1 && thumbOf(200, 0).x === 1); assert.ok(thumbOf(0, -30).y > .4 && thumbOf(0, 30).y < -.4); });
+for (const course of Object.keys(COURSES)) test(course + ': first-time players catch most rings and everybody comes home; without the pull it is less', () => { const a = crowd(course), b = crowd(course, { help: false }); console.log('  ', course, (a.got * 100).toFixed(0) + ' % of the rings, without the pull', (b.got * 100).toFixed(0) + ' %'); assert.ok(a.got > .9, a.got + ' of the rings'); assert.equal(a.home, 1); assert.ok(a.got > b.got + .08); });
+for (const course of Object.keys(COURSES)) test(course + ': it does not fly for you: no thumb, no race', () => { const q = person(3, course, { hands: false }); assert.ok(!q.home && q.got < .25, JSON.stringify(q)); });
+test('your own thumb wins: pushed the other way, you turn the other way', () => { for (const x of [-1, 1]) { const R = createRace({ course: 'bells' }), f = R.flyers[0], yaw = f.yaw, o = {}; for (let i = 0; i < 20; i++) { steer({ x, y: 0 }, f, R.C, o); R.step({ x: round(o.x * 8), y: round(o.y * 8), boost: 0, use: 0 }); } assert.ok((wrap(f.yaw - yaw) < 0) === (x > 0) && abs(wrap(f.yaw - yaw)) > .2); } });
+test('few sounds: a ring, speed, the end and the music; and the rules of walking never think you glide', async () => { const { SOUNDS } = await import('../../web/sky/echo/skyrace/song.js'); assert.deepEqual(Object.keys(SOUNDS).sort(), ['*song_skyrace', 'sr_boost', 'sr_end', 'sr_ring']); for (const [, v] of Object.values(SOUNDS)) assert.ok(v <= .2); const s = readFileSync(new URL('../../web/sky/echo/skyrace/live.js', import.meta.url), 'utf8'); assert.deepEqual([...new Set([...s.matchAll(/play\('(sr_\w+)'/g)].map(m => m[1]))].sort(), ['sr_boost', 'sr_end', 'sr_ring']); assert.match(s, /function hands\(h\).*p\.glide = false/, 'else the wings fold, with their sound, in every picture'); });
