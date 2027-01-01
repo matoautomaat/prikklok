@@ -304,7 +304,7 @@ export const LANDS = {
     { id: 'sk_wreck3', area: 'falls', x: 144, y: 0, z: -20, r: 4, slots: 1, kind: 'grass', busy: 1, herd: 'wreckclaw' },
     { id: 'sk_wreck4', area: 'crags', x: 92, y: 0, z: -252, r: 4.6, slots: 2, kind: 'grass', busy: 1, herd: 'wreckclaw' },
     { id: 'sk_wreck5', area: 'crags', x: 176, y: 0, z: -240, r: 4, slots: 1, kind: 'grass', busy: 1, herd: 'wreckclaw' },
-    { id: 'sk_boar1', area: 'grove', x: -88, y: 0, z: -164, r: 3.8, slots: 2, kind: 'grass', busy: 1, herd: 'thornboar' },
+    { id: 'sk_boar1', area: 'grove', x: -12, y: 0, z: -100, r: 3.8, slots: 2, kind: 'grass', busy: 1, herd: 'thornboar' },
     { id: 'sk_boar2', area: 'grove', x: -124, y: 0, z: -160, r: 4, slots: 3, kind: 'grass', busy: 1, herd: 'thornboar' },
     { id: 'sk_boar3', area: 'grove', x: -56, y: 0, z: -88, r: 3.8, slots: 2, kind: 'grass', busy: 1, herd: 'thornboar' },
     { id: 'sk_boar4', area: 'grove', x: 36, y: 0, z: -144, r: 4, slots: 3, kind: 'grass', busy: 1, herd: 'thornboar' },

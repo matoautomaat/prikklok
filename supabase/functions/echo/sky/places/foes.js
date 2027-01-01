@@ -15,7 +15,7 @@ const PACKS = { // [id, species, x, z, how many, how wide, area]
     ['sk_hound1', 'brinehound', -28, -12, 3, 3.8, 'meadow'], ['sk_hound2', 'brinehound', -44, -60, 4, 4.0, 'meadow'], ['sk_hound3', 'brinehound', 4, -52, 3, 3.8, 'grove'], ['sk_hound4', 'brinehound', 176, -160, 4, 4.0, 'crags'],
     ['sk_hound5', 'brinehound', -140, -108, 3, 3.8, 'grove'], ['sk_hound6', 'brinehound', 68, -152, 2, 3.6, 'grove'], ['sk_hound7', 'brinehound', 124, -88, 3, 3.8, 'grove'],
     ['sk_wreck1', 'wreckclaw', 192, -84, 1, 4.0, 'falls'], ['sk_wreck2', 'wreckclaw', 272, -36, 2, 4.6, 'falls'], ['sk_wreck3', 'wreckclaw', 144, -20, 1, 4.0, 'falls'], ['sk_wreck4', 'wreckclaw', 92, -252, 2, 4.6, 'crags'], ['sk_wreck5', 'wreckclaw', 176, -240, 1, 4.0, 'crags'],
-    ['sk_boar1', 'thornboar', -88, -164, 2, 3.8, 'grove'], ['sk_boar2', 'thornboar', -124, -160, 3, 4.0, 'grove'], ['sk_boar3', 'thornboar', -56, -88, 2, 3.8, 'grove'], ['sk_boar4', 'thornboar', 36, -144, 3, 4.0, 'grove'],
+    ['sk_boar1', 'thornboar', -12, -100, 2, 3.8, 'grove'], ['sk_boar2', 'thornboar', -124, -160, 3, 4.0, 'grove'], ['sk_boar3', 'thornboar', -56, -88, 2, 3.8, 'grove'], ['sk_boar4', 'thornboar', 36, -144, 3, 4.0, 'grove'],
     ['sk_eaves1', 'eavesfang', 132, -148, 2, 3.8, 'crags'], ['sk_eaves2', 'eavesfang', 132, -232, 1, 3.4, 'crags'],
   ],
   haunt: [ // in the wood and the long grass, out of sight of the road
