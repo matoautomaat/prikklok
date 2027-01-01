@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { makeDb } from '../../supabase/functions/echo/db.js';
 import { makeEcho, sayNo, togetherToday } from '../../supabase/functions/echo/server.js';
-import { callerOf, isGuestKey, playName, LIMITS } from '../../supabase/functions/echo/guests.js';
+import { callerOf, foldName, isGuestKey, playName, LIMITS } from '../../supabase/functions/echo/guests.js';
 
 const LIB = '/usr/lib/postgresql', BIN = process.env.POSTGRES_BIN || (existsSync(LIB) ? join(LIB, readdirSync(LIB).sort((a, b) => b - a)[0], 'bin') : '');
 const js = process.env.POSTGRES_JS ? pathToFileURL(process.env.POSTGRES_JS).href : 'postgres', postgres = (await import(js).catch(() => null))?.default;
@@ -52,8 +52,8 @@ after(async () => {
   if (dir) rmSync(dir, { recursive: true, force: true });
 });
 const T = (name, fn) => test(name, { skip }, fn), own = (a, g) => as_('own')(a, g);
-const come = (code, name = 'Mila', o = once(), from = '') => echo({ action: 'join', args: { code, name, once: o } }, from);
-const invite = async () => (await own('invite')).made;
+const word = () => 'G' + [...String(++N)].map(c => 'abcdefghkm'[c]).join(''), come = (code, name = word(), o = once(), from = '') => echo({ action: 'join', args: { code, name, once: o } }, from);
+const invite = async (people = 5) => (await own('invite', { people })).made;
 
 test('a play name: letters of any language, one word, cleaned', () => {
   for (const [a, b] of [['Mila', 'Mila'], ['  Mi la ', 'Mila'], ['小云', '小云'], ['Zoë-2', 'Zoë2'], ['<b>x</b>', 'bxb'], ['A', null], ['', null], ['12', null], ['1a', null], [null, null], [7, null], ['abcdefghijklmn', 'abcdefghijklmn'], ['abcdefghijklmno', null], ['\u202eMila\u0000', 'Mila'], ['a\u0301\u0302\u0303\u0304\u0305b', 'a\u0301\u0302\u0303b'.normalize('NFC')]]) assert.equal(playName(a), b, String(a));
@@ -91,7 +91,8 @@ T('echo_guests.sql only adds, in a schema of its own, and nobody but the functio
 T('an invitation: only the owner makes one, only hashes are kept, and the guest plays', async () => {
   for (const a of ['invite', 'invites', 'inviteOff', 'guestOff']) { await assert.rejects(as_('bo')(a, { id: S.own }), code('bad')); await assert.rejects(echo({ token: 'wrong', action: a }), code('28000')); }
   assert.deepEqual((await own('invites')).links, []);
-  const a = await own('invite'); assert.match(a.made.code, /^[A-Za-z0-9_-]{22}$/); assert.equal(a.links[0].id, a.made.id); assert.equal(a.links[0].max, 5); assert.ok(Math.abs(a.links[0].until - a.links[0].at - 14 * 864e5) < 2000);
+  const one = await own('invite'); assert.equal(one.links[0].max, 1, 'for one person, unless the owner says more'); await own('inviteOff', { id: one.made.id }); for (const people of [0, 6, 1.5, '3', null]) if (people !== null) await assert.rejects(own('invite', { people }), code('bad'));
+  const a = await own('invite', { people: 5 }); assert.match(a.made.code, /^[A-Za-z0-9_-]{22}$/); assert.equal(a.links[0].id, a.made.id); assert.equal(a.links[0].max, 5); assert.ok(Math.abs(a.links[0].until - a.links[0].at - 14 * 864e5) < 2000);
   const g = await come(a.made.code, ' Mi la '); assert.match(g.key, /^echoguest_[0-9a-f]{64}$/); assert.equal(g.name, 'Mila'); S.mila = g; S.code = a.made.code;
   const all = JSON.stringify([await sql`select * from echo_guest.invites`, await sql`select * from echo_guest.guests`, await sql`select * from echo_guest.tries`]); assert.ok(!all.includes(a.made.code) && !all.includes(g.key) && !all.includes(g.key.slice(10)));
   assert.equal((await as_(g.key)('start', { species: 'porsela' })).creatures.length, 1); assert.equal((await as_(g.key)('hello')).creatures[0].species, 'porsela');
@@ -140,24 +141,24 @@ T('no guest ever sees a colleague, no colleague a guest: every question of db.js
 
 T('a link that is full, old, taken back or never was: one and the same answer; six at once are five', async () => {
   const say = async f => { try { await f(); } catch (e) { return JSON.stringify(sayNo(e)); } assert.fail('came in'); }, answers = new Set();
-  const a = await invite(), six = await Promise.allSettled(Array.from({ length: 6 }, (_, i) => come(a.code, 'Gast' + i))); assert.equal(six.filter(r => r.status === 'fulfilled').length, 5); answers.add(JSON.stringify(sayNo(six.find(r => r.reason).reason)));
+  const a = await invite(), six = await Promise.allSettled(Array.from({ length: 6 }, (_, i) => come(a.code, 'Gast' + 'abcdef'[i]))); assert.equal(six.filter(r => r.status === 'fulfilled').length, 5); answers.add(JSON.stringify(sayNo(six.find(r => r.reason).reason)));
   assert.equal(new Set(six.filter(r => r.value).map(r => r.value.key)).size, 5); assert.equal((await own('invites')).links.find(l => l.id === a.id).used, 5); S.five = six.filter(r => r.value).map(r => r.value);
   const b = await invite(); await sql`update echo_guest.invites set expires_at = now() - interval '1 second' where id = ${b.id}`; answers.add(await say(() => come(b.code)));
   const c = await invite(); await own('inviteOff', { id: c.id }); answers.add(await say(() => come(c.code)));
   for (const k of ['A'.repeat(22), '', null, 7, {}, "'; --", 'x'.repeat(9999)]) answers.add(await say(() => come(k)));
-  answers.add(await say(() => come(a.code, 'Mila', 'short')));
+  answers.add(await say(() => come(a.code, 'Nieuw', 'short')));
   assert.deepEqual([...answers], [JSON.stringify({ status: 400, body: { code: 'no_invite', message: 'no_invite' } })]);
-  for (const k of [a.code, 'A'.repeat(22)]) await assert.rejects(come(k, '!'), code('bad_name')); // the name first: that says nothing about the link either
+  for (const k of [a.code, 'A'.repeat(22)]) await assert.rejects(come(k, '!'), code('bad_name')); // the name is looked at before the link: that says nothing about it either
 });
 
 T('the answer got lost: the same phone asks again and is the same guest, also when the link is full by now', async () => {
   const a = await invite(), o = once(), [x, y] = await Promise.all([come(a.code, 'Noor', o), come(a.code, 'Noor', o)]); assert.deepEqual(x, y); assert.equal((await own('invites')).links.find(l => l.id === a.id).used, 1);
-  for (let i = 0; i < 4; i++) await come(a.code, 'Vol'); assert.equal((await come(a.code, 'Noor', o)).key, x.key); await assert.rejects(come(a.code, 'Laat'), code('no_invite'));
+  for (let i = 0; i < 4; i++) await come(a.code); assert.equal((await come(a.code, 'Noor', o)).key, x.key); await assert.rejects(come(a.code, 'Laat'), code('no_invite'));
 });
 
-T('a guest who is removed is out at once, with the link that brought him in; the others stay', async () => {
+T('only this one: a guest who is removed is out at once, with the link that brought him in; the others stay', async () => {
   const a = await invite(), o = once(), x = await come(a.code, 'Weg', o), y = await come(a.code, 'Blijf'); await as_(x.key)('start', { species: 'vonkel' });
-  const r0 = await as_(y.key)('together'); const l = await own('guestOff', { id: x.id }); assert.ok(!JSON.stringify(l).includes(x.id));
+  const r0 = await as_(y.key)('together'); const l = await own('guestOff', { id: x.id, only: true }); assert.ok(!JSON.stringify(l).includes(x.id));
   for (const act of ['hello', 'together', 'speed', 'rivals']) await assert.rejects(as_(x.key)(act), code('28000'));
   await assert.rejects(come(a.code, 'Weer', o), code('no_invite')); await assert.rejects(come(a.code, 'Weer'), code('no_invite')); assert.ok(await as_(y.key)('hello'));
   const r1 = await as_(y.key)('together'); assert.notEqual(r1.room, r0.room, 'who was removed knows only the old room'); assert.ok(r0.until - r0.now <= 3e5); assert.equal(r1.who, r0.who);
@@ -178,8 +179,9 @@ T('at most fifty guests, a few links, and not endless tries', async () => {
   const a = await invite(), n = (await sql`select count(*)::int as n from echo_guest.guests where active`)[0].n; await sql`insert into echo_guest.guests (name, key_hash, invite) select 'Vul', md5(i::text) || md5(i::text), ${a.id} from generate_series(1, ${LIMITS.guests - n - 1}) i`;
   const two = await Promise.allSettled([come(a.code, 'Een'), come(a.code, 'Twee')]); assert.deepEqual(two.map(r => r.status).sort(), ['fulfilled', 'rejected']); assert.equal(two.find(r => r.reason).reason.code, 'no_invite');
   await sql`delete from echo_guest.guests where name = 'Vul'`; for (let i = 0; i < 40; i++) if (await own('invite').then(() => false, e => e.code === 'many')) break; await assert.rejects(own('invite'), code('many'));
-  await sql`truncate echo_guest.tries`; for (let i = 0; i < LIMITS.mine; i++) await assert.rejects(come('A'.repeat(22), 'Mila', once(), '10.1.2.3'), code('no_invite')); await assert.rejects(come(a.code, 'Mila', once(), '10.1.2.3'), code('slow')); assert.ok(await come(a.code, 'Ander', once(), '10.1.2.4'));
-  const rows = await sql`select who from echo_guest.tries`; assert.ok(rows.every(r => !r.who.includes('10.1')) && rows.length === 3); await sql`update echo_guest.tries set n = ${LIMITS.all} where who = 'all'`; await assert.rejects(come(a.code, 'Mila', once(), '10.1.2.5'), code('slow'));
+  await sql`truncate echo_guest.tries`; for (let i = 0; i < LIMITS.mine; i++) await assert.rejects(come('A'.repeat(22), word(), once(), '10.1.2.3'), code('no_invite')); await assert.rejects(come(a.code, word(), once(), '10.1.2.3'), code('slow')); assert.ok(await come(a.code, 'Ander', once(), '10.1.2.4'));
+  const rows = await sql`select who from echo_guest.tries`; assert.ok(rows.every(r => !r.who.includes('10.1')) && rows.length === 3); await sql`update echo_guest.tries set n = ${LIMITS.all} where who = 'all'`; await assert.rejects(come('A'.repeat(22), word(), once(), '10.1.2.5'), code('slow')); assert.ok(await come(a.code, word(), once(), '10.1.2.5'), 'who has a good link does not wait for who tries wrong ones');
+  await sql`truncate echo_guest.tries`; for (const bad of [[7], ['x'], ['A'.repeat(22), '!'], ['A'.repeat(22), 'Host'], ['A'.repeat(22), 'Mila', 'x']]) await assert.rejects(come(bad[0], bad[1], bad[2], '10.1.2.6')); assert.equal((await sql`select count(*)::int as n from echo_guest.tries`)[0].n, 0, 'what can never be right is not even written down');
 });
 
 T('nothing of a key or a link ever goes in a log', async () => {
@@ -242,4 +244,71 @@ T('a fight side by side through the front door: the owner and a guest are both p
 T('without the secret of the server nobody comes in and no link is made', async () => {
   const bare = makeEcho({ sql, secret: '', owners: [await mark(S.own)] }), n = (await sql`select count(*)::int as n from echo_guest.guests`)[0].n;
   await assert.rejects(bare({ action: 'join', args: { code: 'A'.repeat(22), name: 'Mila', once: once() } }), code('no_invite')); await assert.rejects(bare({ token: 'own', action: 'invite' }), code('many')); assert.equal((await sql`select count(*)::int as n from echo_guest.guests`)[0].n, n);
+});
+
+// ------------------------------------------------------------ after the security review of 1-1-2027
+T('removing takes everybody who came with that link, and nobody of another one', async () => {
+  const a = await invite(3), b = await invite(1), x = await come(a.code), y = await come(a.code), z = await come(b.code), r0 = await as_(z.key)('together');
+  const l = await own('guestOff', { id: y.id }); for (const k of [x, y]) { await assert.rejects(as_(k.key)('hello'), code('28000')); assert.ok(!JSON.stringify(l).includes(k.id)); } assert.ok(await as_(z.key)('hello')); await assert.rejects(come(a.code), code('no_invite'));
+  assert.notEqual((await as_(z.key)('together')).room, r0.room); await own('guestOff', { id: y.id }); assert.ok(await as_(z.key)('hello'), 'twice does nothing more');
+});
+
+T('one counter for each guest: every question, also a refused one, before the game; fights played again much sooner; another guest notices nothing', async () => {
+  const a = await invite(2), x = await come(a.code), y = await come(a.code), n = async w => (await sql`select coalesce(sum(n), 0)::int as n from echo_guest.tries where who = ${w + x.id}`)[0].n, set = (w, v) => sql`insert into echo_guest.tries (who, slot, n) values (${w + x.id}, ${Math.floor(Date.now() / 1000 / LIMITS.slot)}, ${v}) on conflict (who, slot) do update set n = ${v}`;
+  let k = 0; for (const act of ['me', 'together', 'speed', 'hello', 'nope', 'huntEnd']) { await as_(x.key)(act, { rid: 'the-same-rid-again' }).catch(() => {}); assert.equal(await n('guest/'), ++k, act); } assert.equal(await n('fight/'), 1);
+  await as_(x.key)('huntEnd', { more: true, part: 0, hunt: 'x', tape: 'x' }).catch(() => {}); assert.equal(await n('fight/'), 1, 'a part in the middle is only put away');
+  await set('fight/', LIMITS.fights); await assert.rejects(as_(x.key)('huntEnd', { hunt: 'x' }), code('slow')); assert.ok(await as_(x.key)('hello'));
+  await set('guest/', LIMITS.calls); said.length = 0; for (const act of ['me', 'together', 'speed', 'trouble', 'hello', 'huntEnd']) await assert.rejects(as_(x.key)(act), code('slow'), act); assert.doesNotMatch(said.join('\n'), /echo_players/, 'the game is not even opened'); assert.ok(await as_(y.key)('hello'));
+  assert.ok(LIMITS.calls > 900 + 60, 'above what the rules let through'); await sql`insert into echo_guest.tries (who, slot) values ('old', 1)`; await sql`delete from echo_guest.tries where who = ${'guest/' + x.id}`; await as_(x.key)('me'); assert.equal((await sql`select count(*)::int as n from echo_guest.tries where who = 'old'`)[0].n, 0, 'old counts are cleared');
+});
+
+T('guests have connections of their own: while theirs are all taken, a colleague is served', async () => {
+  const mine = [], theirs = [], A = postgres(S.url, { prepare: false, max: 2, onnotice() {}, debug: (c, q) => mine.push(q) }), B = postgres(S.url, { prepare: false, max: 1, onnotice() {}, debug: (c, q) => theirs.push(q) }); let free; try {
+    const e = makeEcho({ sql: A, guestSql: B, secret: SECRET, owners: [await mark(S.own)] }), a = (await e({ token: 'own', action: 'invite' })).made; assert.equal(theirs.length, 0, 'the owner is a colleague');
+    mine.length = 0; const g = await e({ action: 'join', args: { code: a.code, name: word(), once: once() } }); await e({ token: g.key, action: 'hello' }); assert.equal(mine.length, 0); assert.ok(theirs.length > 5);
+    const held = B.begin(async () => new Promise(ok => { free = ok; })); while (!free) await new Promise(ok => setTimeout(ok, 5)); let waits = true; const late = e({ token: g.key, action: 'hello' }).then(() => { waits = false; }); assert.ok(await e({ token: 'bo', action: 'hello' })); assert.ok(waits); free(); await held; await late;
+  } finally { free?.(); await A.end({ timeout: 2 }); await B.end({ timeout: 2 }); }
+});
+
+T('a key that is not used for sixty days opens nothing, and its place is free; one that is used lives on', async () => {
+  const a = await invite(2), o = once(), x = await come(a.code, word(), o), y = await come(a.code), old = d => sql`update echo_guest.guests set last_seen = now() - make_interval(days => ${d}) where id = ${x.id}`;
+  await old(59); assert.ok(await as_(x.key)('me')); assert.ok((await sql`select now() - last_seen < interval '1 minute' as is from echo_guest.guests where id = ${x.id}`)[0].is, 'used: it begins again');
+  await old(61); await assert.rejects(as_(x.key)('me'), code('28000')); await assert.rejects(come(a.code, 'Terug', o), code('no_invite'), 'not through the door again either'); assert.ok(await as_(y.key)('me'));
+  const b = await invite(1), n = (await sql`select count(*)::int as n from echo_guest.guests where active and last_seen > now() - interval '60 days'`)[0].n; await sql`insert into echo_guest.guests (name, key_hash, invite) select 'Vul', md5('v' || i) || md5('v' || i), ${a.id} from generate_series(1, ${LIMITS.guests - n - 1}) i`; assert.ok(await come(b.code)); await sql`delete from echo_guest.guests where name = 'Vul'`;
+});
+
+T('the switch: no guest comes in or plays, nothing is lost, colleagues notice nothing, and the owner can still remove', async () => {
+  let on = false; const e = makeEcho({ sql, secret: SECRET, owners: [await mark(S.own)], open: () => on }), a = await invite(2), g = await come(a.code); said.length = 0;
+  for (const act of ['me', 'hello', 'together', 'speed']) await assert.rejects(e({ token: g.key, action: act }), code('closed')); await assert.rejects(e({ action: 'join', args: { code: a.code, name: word(), once: once() } }), code('closed')); assert.equal(said.length, 0, 'the database is not asked');
+  assert.deepEqual(sayNo(Object.assign(Error('closed'), { code: 'closed' })), { status: 400, body: { code: 'closed', message: 'closed' } });
+  await assert.rejects(e({ token: 'own', action: 'invite' }), code('closed')); await assert.rejects(e({ token: 'own', action: 'together', args: { with: 'guests' } }), code('closed')); assert.equal((await e({ token: 'own', action: 'invites' })).closed, true); assert.ok(await e({ token: 'bo', action: 'hello' })); assert.ok((await e({ token: 'own', action: 'together' })).room);
+  on = true; assert.ok(await e({ token: g.key, action: 'hello' })); on = false; assert.ok(!JSON.stringify(await e({ token: 'own', action: 'guestOff', args: { id: g.id } })).includes(g.id)); on = true; await assert.rejects(e({ token: g.key, action: 'hello' }), code('28000'));
+});
+
+T('names: nobody is called Host, or as somebody who plays already, also not with letters that only look the same; and only who has a good link hears that', async () => {
+  for (const [a, b] of [['Mila', 'МІLА'], ['Mila', 'M1la'], ['Zoë', 'zoe'], ['Host', 'Hоst'], ['Host', 'H0ST'], ['Morn', 'Mom'], ['Anna', 'Αnnа']]) assert.equal(foldName(a), foldName(b), a + ' ' + b); assert.notEqual(foldName('Mila'), foldName('Milo')); assert.notEqual(foldName('小云'), foldName('小雨'));
+  const a = await invite(5), x = await come(a.code, 'Sterre'); for (const n of ['Sterre', 'STERRE', 'Stеrrе', 'Stérre', 'St\u200berre', 'Ste\u3164rre', 'Host', 'HОST', '主人']) await assert.rejects(come(a.code, n), code('name_taken'), n);
+  await assert.rejects(come('A'.repeat(22), 'Sterre'), code('no_invite'), 'without a link nobody learns who plays'); assert.equal((await own('invites')).links.find(l => l.id === a.id).used, 1, 'a name that is taken costs no place');
+  await own('guestOff', { id: x.id, only: true }); const b = await invite(1); assert.ok(await come(b.code, 'Sterre'), 'free again');
+  const { cleanName } = await import('../../web/sky/echo/together.js'); for (const n of ['Mi\u200bla', 'Mi\u3164la', 'Mi\u034fla', 'Mi\ufe0fla']) { assert.equal(playName(n), 'Mila'); assert.equal(cleanName(n), 'Mila'); } assert.equal(playName('\u3164\u3164\u115f'), null);
+});
+
+T('the owner sees who of the guests is in the room now, by the mark of the room', async () => {
+  const a = await invite(1), g = await come(a.code), q = (await own('invites')).links.find(l => l.id === a.id).guests[0]; assert.equal(q.mark, (await as_(g.key)('together')).who); assert.match(q.mark, /^[0-9a-f]{12}$/);
+  for (const r of [await as_(g.key)('together'), await own('together', { with: 'guests' })]) assert.equal(r.with, 'guests'); assert.ok(!('with' in await own('together')) && !('with' in await as_('bo')('together')));
+});
+
+T('his own fights that are long over go at hello, two hundred at a time; nobody else\'s, and never those of a colleague', async () => {
+  const a = await invite(2), x = await come(a.code), y = await come(a.code); for (const k of [x, y]) await as_(k.key)('start', { species: 'vonkel' });
+  const fill = (home, id, n, done) => sql`insert into ${sql(home + '.echo_fights')} (id, staff_id, kind, vs, seed, data, at, done_at) select gen_random_uuid(), ${id}, 'wild', 'x', 1, '{}', now() - interval '9 days', ${done}::timestamptz from generate_series(1, ${n}::int)`, old = new Date(Date.now() - 4 * 864e5), n = async (home, id) => (await sql`select count(*)::int as n from ${sql(home + '.echo_fights')} where staff_id = ${id}`)[0].n;
+  const was = await n('public', S.bo); await fill('echo_guest', x.id, 250, old); await fill('echo_guest', x.id, 3, null); await fill('echo_guest', x.id, 2, new Date()); await fill('echo_guest', y.id, 5, old); await fill('public', S.bo, 5, old);
+  await sql`insert into echo_guest.echo_duels (id, staff_id, kind, vs, seed, a, b, at, done_at) select gen_random_uuid(), ${x.id}, 'spar', 'x', 1, '{}', '{}', now(), ${old}::timestamptz from generate_series(1, 4)`;
+  await as_(x.key)('hello'); assert.equal(await n('echo_guest', x.id), 55); await as_(x.key)('hello'); assert.equal(await n('echo_guest', x.id), 5); assert.equal((await sql`select count(*)::int as n from echo_guest.echo_duels where staff_id = ${x.id}`)[0].n, 0);
+  await as_('bo')('hello'); assert.equal(await n('public', S.bo), was + 5); assert.equal(await n('echo_guest', y.id), 5); await sql`delete from public.echo_fights where vs = 'x' and staff_id = ${S.bo} and done_at = ${old}`;
+});
+
+T('weeks after somebody was removed the name and the game are empty, and the room still counts him', async () => {
+  const a = await invite(2), x = await come(a.code, 'Vergeten'), y = await come(a.code); for (const k of [x, y]) await as_(k.key)('start', { species: 'vonkel' }); await own('guestOff', { id: x.id, only: true }); const left = async id => (await sql`select (select count(*) from echo_guest.echo_players where staff_id = ${id})::int + (select count(*) from echo_guest.echo_creatures where staff_id = ${id})::int as n`)[0].n, room = (await as_(y.key)('together')).room;
+  await own('invites'); assert.equal(await left(x.id), 2, 'not yet'); await sql`update echo_guest.guests set removed_at = now() - interval '29 days' where id = ${x.id}`; await own('invites');
+  assert.equal(await left(x.id), 0); const [r] = await sql`select name, active from echo_guest.guests where id = ${x.id}`; assert.deepEqual({ ...r }, { name: null, active: false }); assert.equal(await left(y.id), 2); assert.equal((await as_(y.key)('together')).room, room); await assert.rejects(sql`update echo_guest.guests set name = null where id = ${y.id}`, code('23514'));
 });

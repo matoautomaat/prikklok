@@ -13,7 +13,7 @@ create table if not exists echo_guest.invites (
   id         uuid primary key default gen_random_uuid(),
   code_hash  text not null unique check (code_hash ~ '^[0-9a-f]{64}$'),
   made_by    uuid not null,                     -- the owner; on purpose without a link to staff
-  max_people smallint not null default 5 check (max_people between 1 and 20),
+  max_people smallint not null default 1 check (max_people between 1 and 20),
   used       smallint not null default 0 check (used >= 0 and used <= max_people),
   made_at    timestamptz not null default now(),
   expires_at timestamptz not null default now() + interval '14 days',
@@ -22,17 +22,19 @@ create table if not exists echo_guest.invites (
 
 create table if not exists echo_guest.guests (
   id         uuid primary key default gen_random_uuid(),
-  name       text not null check (char_length(name) between 2 and 14), -- a play name, chosen by the guest
+  name       text check (char_length(name) between 2 and 14), -- a play name, chosen by the guest; emptied some weeks after somebody is removed
   key_hash   text not null unique check (key_hash ~ '^[0-9a-f]{64}$'),
   invite     uuid not null references echo_guest.invites (id),
   active     boolean not null default true,     -- false: removed, the key opens nothing any more
   created_at timestamptz not null default now(),
   last_seen  timestamptz not null default now(),
-  removed_at timestamptz
+  removed_at timestamptz,
+  check (name is not null or not active)
 );
 create index if not exists echo_guests_invite on echo_guest.guests (invite);
 
--- how often somebody tried to come in. `who` is a hash that changes every day, never an address; old rows are cleared by the function
+-- how often somebody tried to come in, and how much each guest asks. `who` is a hash that changes every day (never an address) or the id of a guest;
+-- old rows are cleared by the function
 create table if not exists echo_guest.tries (
   who  text not null check (length(who) <= 64),
   slot bigint not null,

@@ -9,6 +9,8 @@ export const WORDS = {
   no_invite: ['This link does not work (any more). Ask for a new one.', '这个链接无效或已失效，请再要一个新的。'], bad_name: ['Use 2 to 14 letters, please.', '请用2到14个字。'], slow: ['Too many tries. Wait ten minutes and try again.', '尝试次数太多了，请等十分钟再试。'],
   network: ['No connection. Try again in a moment.', '没有网络，请稍后再试。'], out: ['This invitation has ended, so the game does not open any more. Did you get a new link? Paste it here.', '这份邀请已结束，游戏打不开了。有新链接吗？粘贴在这里。'],
   forget: ['Forget me on this device', '在此设备上忘记我'], forgetWhat: ['This signs you out here. Only your own link opens your game again, so copy it first if you want to come back.', '你会在此设备上退出。之后只有你的个人链接才能再打开你的游戏，想回来请先复制。'], forgetYes: ['Forget me here', '忘记我'], keep: ['Go back', '返回'],
+  name_taken: ['Somebody already has this name, or one that looks like it. Pick another one.', '这个名字（或很像的名字）已经有人用了，请换一个。'], closed: ['The game is closed for guests right now. Nothing is lost: try again later.', '游戏暂时不对客人开放。进度都在，请稍后再来。'],
+  second: ['A new invitation', '新的邀请'], secondWhat: ['You already play here as {n}. The new invitation begins a new game; to keep the old one as well, copy your own link first.', '你已在这里以{n}的身份玩。用新邀请会开始新的游戏；想保留原来的，请先复制你的个人链接。'], keepOn: ['Go on as {n}', '继续用{n}'], use: ['Use this invitation', '使用这份邀请'],
   other: ['You already play here as {n}. Go on as {m} on this device?', '你已在这台设备上以{n}的身份玩。要换成{m}吗？'], swap: ['Play as {m}', '换成{m}'], stay: ['Stay {n}', '继续用{n}'], wait: ['One moment', '请稍等'], lang: ['中文', 'English'],
 };
 export const GAME = {
@@ -16,5 +18,6 @@ export const GAME = {
   'chat.all': ['The other guests and whoever invited you can read this now. Names are not checked. Tap a name to mute it.', '其他客人和邀请你的人现在都能看到聊天。名字没有经过核实。点一下名字可以静音。'],
   'duel.share': ['Other guests may challenge my team', '其他客人可以挑战我的队伍'],
   'online.off': ['Play together is off. Turn it on to see friends and be seen: your play name and where you walk.', '一起玩还没打开。打开后你能看到朋友，朋友也能看到你：游戏名和位置。'],
+  'who.xin': ['Kestrel', '小隼'], // one of the heroes has another name here
   leave: ['Stop playing', '退出游戏'],
 };

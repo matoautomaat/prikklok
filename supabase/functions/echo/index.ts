@@ -7,7 +7,9 @@ import { callerOf } from './guests.js';
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 3 });
 // the secret is only used to make up the name of a channel (server.js: togetherToday). Without one, playing together is off and the rest works
-const echo = makeEcho({ sql, realtime: verifiedHunts, secret: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SECRET_KEYS') ?? '' });
+// GUESTS: one connection for all of them together, and a switch: with the secret ECHO_GUESTS set to off nobody from outside comes in or plays (docs/GUESTS.md)
+const guestSql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 1 });
+const echo = makeEcho({ sql, guestSql, open: () => Deno.env.get('ECHO_GUESTS')?.trim().toLowerCase() !== 'off', realtime: verifiedHunts, secret: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SECRET_KEYS') ?? '' });
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',

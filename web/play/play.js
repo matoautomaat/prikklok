@@ -9,7 +9,7 @@ import { WORDS, GAME } from './words.js';
 const CODE = /^[A-Za-z0-9_-]{22}$/, KEY = /^echoguest_[0-9a-f]{64}$/, conf = window.STAFF_CONFIG, mem = {};
 const shelf = (box, k) => ({ get() { try { return JSON.parse(box().getItem(k)) ?? mem[k] ?? null; } catch { return mem[k] ?? null; } }, set(v) { mem[k] = v; try { if (v == null) box().removeItem(k); else box().setItem(k, JSON.stringify(v)); } catch { /* a private window: as long as the page lasts */ } } });
 const mine = shelf(() => localStorage, 'play.guest'), asks = shelf(() => localStorage, 'play.ask'), tongue = shelf(() => localStorage, 'play.lang'), on = shelf(() => sessionStorage, 'play.on');
-// mine: { key, id, name }     asks: { code, once }: an invitation that is not answered yet; asked again with the same number it does not take a second place     on: the game was open when the page was loaded again
+// mine: { key, id, name, by }, by: the code it came with     asks: { code, once }: an invitation that is not answered yet; asked again with the same number it does not take a second place     on: the game was open when the page was loaded again
 let zh = tongue.get() ? tongue.get() === 'zh' : /^zh/i.test(navigator.language || ''), game = null, playing = false;
 const w = (k, o = {}) => WORDS[k][zh ? 1 : 0].replace(/\{(\w)\}/g, (_, q) => o[q]);
 
@@ -36,19 +36,22 @@ function invited(no = null, typed = '') { // an invitation: a name, and you are 
   const [l, i] = field(w('name'), { value: typed, maxLength: 24, enterKeyHint: 'go' }), b = button(w('go'), enter, 'is-main'); i.setAttribute('autocapitalize', 'words');
   async function enter() {
     const name = i.value.trim(), a = asks.get(); if (b.disabled) return; if ([...name].length < 2) return invited('bad_name', name); b.disabled = true; b.textContent = w('wait');
-    try { const g = await ask(null, 'join', { ...a, name }); mine.set({ key: g.key, id: g.id, name: g.name }); asks.set(null); play(); } catch (e) { const k = said(e); if (k === 'no_invite') { asks.set(null); return need(k); } invited(k, name); }
+    try { const g = await ask(null, 'join', { ...a, name }); mine.set({ key: g.key, id: g.id, name: g.name, by: a.code }); asks.set(null); play(); } catch (e) { const k = said(e); if (k === 'no_invite') { asks.set(null); return mine.get() ? home(k) : need(k); } invited(k, name); }
   }
-  i.onkeydown = e => { if (e.key === 'Enter') enter(); }; paper(() => invited(no, i.value), w('hello'), mk('p', w('lead')), note(no), l, i, mk('small', w('nameWhat')), b);
+  i.onkeydown = e => { if (e.key === 'Enter') enter(); }; paper(() => invited(no, i.value), w('hello'), mk('p', w('lead')), note(no), l, i, mk('small', w('nameWhat')), b, mine.get() && button(w('keepOn', { n: mine.get().name }), () => { asks.set(null); home(); }));
 }
-function home() { // you have been here before
-  const m = mine.get(); paper(home, w('back', { n: m.name }), mk('p', w('lead')), button(w('play'), play, 'is-main'), button(w('more'), mineToo), button(w('forget'), forget, 'is-link'));
+function home(no = null) { // you have been here before
+  const m = mine.get(); if (asks.get()) return second(); paper(() => home(no), w('back', { n: m.name }), note(no), mk('p', w('lead')), button(w('play'), play, 'is-main'), button(w('more'), mineToo), button(w('forget'), forget, 'is-link'));
+}
+function second() { // somebody who plays already opened a new invitation: never by itself
+  const o = { n: mine.get().name }; paper(second, w('second'), mk('p', w('secondWhat', o)), button(w('keepOn', o), () => { asks.set(null); home(); }, 'is-main'), button(w('use'), () => invited()), copier('is-link'));
 }
 function forget() { // a borrowed phone: the key goes. Stopping the game does not do that, or nobody could come back
-  paper(forget, w('forget'), mk('p', w('forgetWhat')), copier(), button(w('forgetYes'), () => { mine.set(null); asks.set(null); on.set(null); need(); }), button(w('keep'), home));
+  paper(forget, w('forget'), mk('p', w('forgetWhat')), copier(), button(w('forgetYes'), () => { mine.set(null); asks.set(null); on.set(null); need(); }), button(w('keep'), () => home()));
 }
 const own = () => `${location.origin}/play/#${mine.get().key}`;
-function copier() {
-  const link = own(), b = button(w('copy'), async () => { try { await navigator.clipboard.writeText(link); } catch { const i = document.createElement('input'); i.value = link; b.before(i); i.select(); document.execCommand?.('copy'); } b.textContent = w('copied'); }, 'is-main'); return b;
+function copier(cls = 'is-main') {
+  const link = own(), b = button(w('copy'), async () => { try { await navigator.clipboard.writeText(link); } catch { const i = document.createElement('input'); i.value = link; b.before(i); i.select(); document.execCommand?.('copy'); } b.textContent = w('copied'); }, cls); return b;
 }
 function mineToo() { // your own link: also for the page on the home screen of an iPhone
   const link = own(), two = mk('div', null, 'pl-two'); two.append(copier());
@@ -59,29 +62,32 @@ function need(no = null, typed = '') { // no link, or one that does not work
   const [l, i] = field(w('paste'), { maxLength: 300, value: typed }); paper(() => need(no, i.value), w('need'), note(no), mk('p', w('needWhat')), l, i, button(w('open'), () => { const h = i.value.trim().split('#').pop(); CODE.test(h) || KEY.test(h) ? arrive(h) : need('no_invite'); }, 'is-main'));
 }
 function swap(next) { // another guest's link on a phone where somebody plays already: never by itself
-  const m = mine.get(), o = { n: m.name, m: next.name }; paper(() => swap(next), w('back', { n: m.name }), mk('p', w('other', o)), button(w('stay', o), home, 'is-main'), button(w('swap', o), () => { mine.set(next); home(); }));
+  const m = mine.get(), o = { n: m.name, m: next.name }; paper(() => swap(next), w('back', { n: m.name }), mk('p', w('other', o)), button(w('stay', o), () => home(), 'is-main'), button(w('swap', o), () => { mine.set(next); home(); }));
 }
 async function arrive(h) {
   if (KEY.test(h)) {
     const m = mine.get(); if (m?.key === h) return home(); paper(() => arrive(h), w('wait'));
-    try { const g = await ask(h, 'me'), next = { key: h, id: g.id, name: g.name }; if (m) return swap(next); mine.set(next); return home(); } catch (e) { return e.code === 'auth' ? need('no_invite') : need('network', h); }
+    try { const g = await ask(h, 'me'), next = { key: h, id: g.id, name: g.name }; if (m) return swap(next); mine.set(next); return home(); } catch (e) { return e.code === 'auth' ? need('no_invite') : need(said(e), h); }
   }
-  if (mine.get() && !gone) return home(); // already a guest: an invitation is not used up twice
-  asks.set({ code: h, once: [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('') }); invited();
+  if (mine.get()?.by === h) return home(); // her own invitation again
+  keep(h); mine.get() ? second() : invited();
+}
+function keep(h) { // the same link again before it is answered: the same number, so it stays one place
+  if (asks.get()?.code !== h) asks.set({ code: h, once: [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('') });
 }
 
 // ------------------------------------------------------------ the game
-let gone = false; // taken out: the key does nothing any more
-function out() { if (gone) return; gone = true; playing = false; on.set(null); mine.set(null); asks.set(null); const g = game; game = null; g?.close(); need('out'); }
-const call = async (action, args) => { const { key } = mine.get() || {}; try { return await ask(key, action, args); } catch (e) { if (e.code === 'auth' && mine.get()?.key === key) setTimeout(out); throw e; } };
+let gone = false; // taken out: the key does nothing any more, and this phone forgets it. closed: all guests have to wait, and it stays
+function out(closed) { if (gone) return; gone = true; playing = false; on.set(null); if (!closed) mine.set(null); const g = game; game = null; g?.close(); closed ? home('closed') : asks.get() ? invited() : need('out'); }
+const call = async (action, args) => { const { key } = mine.get() || {}; try { const a = await ask(key, action, args); if (action === 'together' && a.with !== 'guests') throw Error('none'); return a; } catch (e) { const shut = e.message === 'closed'; if ((shut || e.code === 'auth') && mine.get()?.key === key) setTimeout(() => out(shut)); throw shut ? Object.assign(Error('auth'), { code: 'auth' }) : e; } };
 async function play() {
   if (playing) return; playing = true; gone = false; on.set(1); box.remove(); const { id } = mine.get(), q = new URLSearchParams(location.search), tier = ['low', 'medium', 'high'].includes(q.get('tier')) ? q.get('tier') : null, opts = { combat: 'wild', words: GAME, tier };
   script(() => import('../sky/early.js')).then(m => m.early({ id, opts })).catch(() => {});
   const exit = () => { playing = false; game = null; on.set(null); home(); };
-  try { const g = await start({ root: document.body, lang: zh ? 'zh' : 'en', me: { id }, onExit: exit, call, opts }); if (!playing) return g.close(); game = g; } catch (e) { console.error(e); if (playing) { playing = false; on.set(null); home(); } }
+  try { const g = await start({ root: document.body, lang: zh ? 'zh' : 'en', me: { id, guest: true }, onExit: exit, call, opts }); if (!playing) return g.close(); game = g; } catch (e) { console.error(e); if (playing) { playing = false; on.set(null); home(); } }
 }
 Object.defineProperty(window, '__sky', { configurable: true, get: () => game?.debug }); // for the tests
 
 const hash = () => { const h = location.hash.slice(1); if (h) history.replaceState(null, '', location.pathname + location.search); return h; }, go = h => (CODE.test(h) || KEY.test(h) ? arrive(h) : need('no_invite'));
-addEventListener('hashchange', () => { const h = hash(); if (h && !playing) go(h); });
+addEventListener('hashchange', () => { const h = hash(); if (h && !playing) go(h); else if (CODE.test(h) && mine.get()?.by !== h) keep(h); /* asked when the game is closed */ });
 const first = hash(); if (first) go(first); else if (mine.get()) on.get() ? play() : home(); else if (asks.get()) invited(); else need();

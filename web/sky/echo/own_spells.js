@@ -9,7 +9,6 @@ const en = texts('en'), cn = texts('zh'), EN = k => en('who.' + k), ZH = k => cn
 let css = null; // comes with the first page that asks for it
 export function dress() { if (css || !globalThis.document) return; css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('./own_spells.css', import.meta.url).href; document.head.append(css); }
 
-const NAMES = Object.fromEntries(Object.keys(PERSONS).map(k => [k, [EN(k), ZH(k)]])); // the names of the book itself
 const SIGN = { // one shape for each element, in the colour of its light
   lan: ['#76f4c7', 'M4 9h10a3 3 0 1 0-3-3M4 13h14a3 3 0 1 1-3 3M4 17h7a2.500 2.500 0 1 1-2.500 2.500'], asami: ['#7fe0ff', 'M12 3c4 5.500 6 8.500 6 11.500a6 6 0 0 1-12 0C6 11.500 8 8.500 12 3ZM9 15a3 3 0 0 0 3 3'],
   xin: ['#ff9257', 'M12 3c1 4.500 6 6 6 11.500a6 6 0 0 1-12 0c0-2.500 1.500-4 2.500-5 .3 2 1 2.500 1.800 2.800C10 9 10.500 6 12 3Z'], bo: ['#ffc36b', 'M3 19 9 8l4 6 2.500-4L21 19Z'], masker: ['#cba9ff', 'M18 14.500A7.500 7.500 0 1 1 10 5a6 6 0 0 0 8 9.500Z'],
@@ -25,7 +24,7 @@ const pick = (l, zh) => l[zh ? 1 : 0], esc = s => String(s).replace(/&/g, '&amp;
 // look: what save.look is. The mask never comes off, so he is never somebody you made.
 export const whoOf = look => (look?.own && look.who !== 'masker' ? 'own' : look?.who || 'lan');
 export const mayUse = () => true; // every spell is for everybody; only for a page from before that still asks
-export const nameOf = (who, zh) => (NAMES[who] ? pick(NAMES[who], zh) : '');
+export const nameOf = (who, zh) => (PERSONS[who] ? (zh ? ZH : EN)(who) : '') /* the names of the book itself, asked for each time: for a guest one of them is another (web/play/words.js) */;
 export const elementSign = who => (SIGN[who] ? `<svg class="os-el" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="${SIGN[who][0]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${SIGN[who][1]}"/></svg>` : '');
 // Whose colour it is: '' for a spell that is nobody's own
 export const signOf = (id, zh) => { const who = ownerOf(id); return who ? `<span class="os-face" style="color:${hueOf(who, id)}" title="${esc(wordOf(id, zh))}">${bustOf(who)}</span>` : ''; };

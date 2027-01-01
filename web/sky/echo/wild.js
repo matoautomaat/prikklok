@@ -21,7 +21,7 @@ import { createOff } from './bands_show.js';
 import { HERDS } from './reach.js';
 import { createHerds } from './herd.js'; // PACKS
 import { createLife } from './herd_life.js'; // LIFE
-import { createRespawn, createYards, unseen, AWAY, POLITE, KEEP_OFF } from './respawn.js'; // RESPAWN
+import { createRespawn, createYards, unseen, AWAY, POLITE, KEEP_OFF } from './respawn.js'; import { mine } from './mine.js'; // RESPAWN
 import { thinFor } from '../combat/view_inside.js';
 import { turnOf, diceFor, napOf, nearest, LONG } from './same_wild.js';
 
@@ -94,7 +94,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   const HERD = 20, yardUp = o => { for (const q of list.values()) if (q !== o && q.B && !q.bye && q.wild.home === o.wild.home) return true; return false; }, brawling = o => { if (isFoe(o.wild.species) || inYard(o.wild)) for (const q of list.values()) if (q.inCombat && q.home === o.home) return true; return false; }; // THE HERD: it is there with all of them, before who only lives near; and nobody of it turns up in the middle of a fight
   const clock = () => (same?.now ? same.now() : Date.now());
   // RESPAWN: a beaten one is back two minutes after its own defeat (respawn.js). The gate with a door of its own and who belongs to a tale keep their own rules; a yard of the demon castle stays empty for six minutes (createYards)
-  let shelf = null; try { shelf = globalThis.window?.localStorage ?? null; } catch { /* closed */ }
+  let shelf = null; try { shelf = mine(globalThis.window?.localStorage ?? null); } catch { /* closed */ }
   const respawn = createRespawn({ now: () => clock(), memory: shelf }), ours = (q, home) => !!home && !home.closed && !q.place && !q.demon && !q.elder && !q.tale && !q.boss;
   const yards = createYards({ now: () => clock(), memory: shelf }), inYard = q => !!q.yard && !!q.place, lifeOf = q => q.id.split('.').slice(-2).join(), groupOf = q => q.home + '.' + lifeOf(q), downs = new Map() /* group -> places of who fell */, shared = new Set() /* groups that a friend fought */;
   const quiet = (o, d) => (inYard(o.wild) ? unseen(o.rest, d, seen(o.home.x, o.home.y + .8, o.home.z, (o.home.half || 5) + 1)) : d > KEEP_OFF || o.rest < -POLITE);

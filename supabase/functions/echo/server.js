@@ -42,25 +42,31 @@ export const isShown = async staff => SHOWN.includes(await markOf('sky-shown/', 
 // GUESTS: who may invite people from outside and take that back. A list of its own, so that somebody who may test one day does not invite as well.
 export const OWNERS = [TESTERS[0]];
 const HOST = ['invite', 'invites', 'inviteOff', 'guestOff'];
-export function makeEcho({ sql, roll = dice, secret = '', realtime = verifiedHunts, owners = OWNERS }) {
-  const isOwner = async staff => owners.includes(await markOf('sky-tester/', staff)), guests = makeGuests({ sql, secret });
+// guestSql: connections of their own for guests, so that they never hold one a colleague waits for. open(): the switch for all guests at once (index.ts)
+export function makeEcho({ sql, guestSql = sql, open = () => true, roll = dice, secret = '', realtime = verifiedHunts, owners = OWNERS }) {
+  const isOwner = async staff => owners.includes(await markOf('sky-tester/', staff)), guests = makeGuests({ sql: guestSql, secret }), hosts = makeGuests({ sql, secret }), shut = () => { if (!open()) throw Object.assign(Error('closed'), { code: 'closed' }); };
   // A fight of the owner and a guest side by side counts for both (acrossTickets in db.js). Nobody else's does, and nothing else goes across
-  const core = createCore(makeDb(sql, { over: async (q, staff) => (await isOwner(staff) ? { guests: true } : null) }), undefined, realtime);
-  const outside = createCore(makeDb(sql, { guests: true, over: async (q, id) => { const owner = await guests.hostOf(q, id); return owner && await isOwner(owner) ? { owner } : null; } }), undefined, realtime);
+  const core = createCore(makeDb(sql, { over: async (q, staff) => (open() && await isOwner(staff) ? { guests: true } : null) }), undefined, realtime);
+  const outside = createCore(makeDb(guestSql, { guests: true, over: async (q, id) => { const owner = await guests.hostOf(q, id); return owner && await isOwner(owner) ? { owner } : null; } }), undefined, realtime);
   async function guest({ token, action, args }) { // never goes near current_staff, and every table it reaches is one of guests
-    const me = await guests.who(token);
+    shut(); const me = await guests.who(token); await guests.count(me.id, action === 'huntEnd' && !args?.more); // the last part of a fight: it is played again here
     if (action === 'me') return { id: me.id, name: me.name }; // the page with a key out of a personal link
     if (action === 'together') return guests.room(me);
     if (action === 'trouble') { console.log('echo trouble', troubleOf(args)); return {}; }
     if (action === 'speed') { console.log('echo speed', speedOf(args)); return {}; }
-    return outside.run({ staff: me.id, action, args: args ?? {}, now: me.now, roll });
+    const a = await outside.run({ staff: me.id, action, args: args ?? {}, now: me.now, roll });
+    if (action === 'hello') await guests.tidy(me.id).catch(e => console.error('echo tidy', e?.code ?? ''));
+    return a;
   }
   return async function run({ token, action, args } = {}, from = '') {
     if (isGuestKey(token)) return guest({ token, action, args });
-    if (action === 'join') return guests.join(args ?? {}, from); // nobody is signed in yet
+    if (action === 'join') { shut(); return guests.join(args ?? {}, from); } // nobody is signed in yet
     // the time of the database: one clock for everybody, whichever machine answers
     const [me] = await sql`select s.id, s.name, (extract(epoch from clock_timestamp()) * 1000)::float8 as now from app_private.current_staff(${typeof token === 'string' ? token : ''}) s`;
-    if ((HOST.includes(action) || action === 'together' && args?.with === 'guests') && await isOwner(me.id)) return action === 'together' ? guests.hostRoom({ staff: me.id, name: args.name, now: Math.floor(me.now) }) : guests.owner(me.id, action, args ?? {});
+    if ((HOST.includes(action) || action === 'together' && args?.with === 'guests') && await isOwner(me.id)) {
+      if (action === 'together' || action === 'invite') shut();
+      return action === 'together' ? hosts.hostRoom({ staff: me.id, name: args.name, now: Math.floor(me.now) }) : { ...await hosts.owner(me.id, action, args ?? {}), ...(!open() && { closed: true }) };
+    }
     if (action === 'together' && args?.with === 'guests') throw Object.assign(Error('bad'), { code: 'bad' }); // not the room of the colleagues by mistake
     if (action === 'together') return togetherToday({ secret, name: me.name, now: Math.floor(me.now), staff: me.id });
     if (action === 'trouble') { console.log('echo trouble', troubleOf(args)); return {}; }
