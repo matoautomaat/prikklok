@@ -25,7 +25,7 @@ test('the list: about thirty to buy, two names each, and one fixed thing for eve
   assert.deepEqual(H.OLD.filter(g => g.id.startsWith('t_')).map(g => g.id.slice(2)), THINGS);
 });
 test('a house begins homely, everything in it fits, and a save from before keeps what was made', async () => {
-  const W = world(), P = await begin(W, 'me'); const p = W.db.S.players.me; p.things = ['swing', 'koi']; p.cats = ['k_a', 'k_b']; p.treasures = ['t_a']; p.bag.lanterns.gold = 3; const bag = JSON.stringify(p.bag);
+  const W = world(), P = await begin(W, 'me'); const p = W.db.S.players.me; p.things = ['swing', 'koi']; p.cats = ['k_a', 'k_b']; p.treasures = ['t_a']; p.meals = ['first']; /* what a first chest brings for the animals was had long ago */ p.bag.lanterns.gold = 3; const bag = JSON.stringify(p.bag);
   await P.do('hello'); const a = await P.do('house'); assert.equal(a.first, true); assert.equal(P.state.coins, H.FIRST); const h = P.state.house; h.put.forEach(q => assert.ok(H.fits(h.put, q), q.k));
   const l = H.lying(P.state); for (const [k, n] of [['t_swing', 1], ['t_koi', 1], ['luckycat', 2], ['trove', 1], ['l_gold', 3], ['l_paper', 5]]) assert.equal(l[k], n, k); assert.equal(JSON.stringify(W.db.S.players.me.bag), bag, 'nothing was taken');
   assert.equal((await P.do('house')).first, false); assert.equal(P.state.coins, H.FIRST, 'the first coins come once');

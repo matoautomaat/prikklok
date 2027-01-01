@@ -12,7 +12,7 @@ import { formOf, tintOf, elementOf } from './mates_magic.js';
 
 export const MOST = 6, LIFE = { here: 1150, blow: 1050, streak: 560 }, SOFT = 110, GOLD = 0xffc85a, PINK = 0xf473ef, VIOLET = 0xb08cff; // ms; SOFT: so long it takes to come
 const OTHER = new Set([1, 9, 15, 39, 43, 55, 57, 58, 59, 60, 61]); // these have a picture that is seen from afar already, or a beam that lasts
-const STAND = { 51: s => s.busy, 56: s => s.lasts }; // what stays on its place: ticks
+const STAND = { 51: s => s.busy, 56: s => s.lasts.map(n => n + 36) }; /* with the way up and down */ // what stays on its place: ticks
 const COMES = new Set([40, 55, 59]), LONG = 20000; // the bear, the reflections, the courier: they come when the film is over (combat/rt_full.js). Until then an onlooker saw nothing at all: he gathers for it. ms: never longer than this
 const { sin, cos, min, max, PI, sqrt } = Math, TAU = PI * 2, a = new Vector3(), b = new Vector3(), c = new Vector3(), d = new Vector3(), m = new Vector3(), right = new Vector3(), up = new Vector3();
 const of = (v, rank) => (Array.isArray(v) ? v[max(0, min(v.length, rank || 1) - 1)] : v), smooth = v => { v = max(0, min(1, v)); return v * v * (3 - 2 * v); };

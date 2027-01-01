@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { RIDES } from '../../web/sky/echo/rules/grow.js';
 import { seatOf } from '../../web/sky/echo/ride_seat.js';
+import { airOf } from '../../web/sky/echo/ride_air.js';
 import { SHAFT } from '../../web/sky/moves.js';
 
 globalThis.self ??= globalThis;
@@ -50,8 +51,16 @@ test('it jumps when you jump: at once, its feet leave the ground with you, you c
   }
 });
 
+test('what has wings, silk or fins flies with you: no umbrella, both hands on its neck, and its body never lies still', () => {
+  const fly = Object.keys(RIDES).filter(k => airOf(k).fly); assert.ok(fly.length >= 7);
+  for (const k of fly) {
+    const R = rig(k), { p, ride, c, b, X } = R; assert.equal(X.fly, true); p.ground = null; p.glide = true; p.vy = -2; p.vz = 7; R.step(60); assert.equal(ride.go.how, 'glide'); assert.equal(c.umb.scale.x, 1, k); const head = here(c.bones.head); assert.ok(here(c.bones.hand_r).y < head.y, k + ': its hand is not up');
+    const M = b.body.move, lo = new Float32Array(M.act.length).fill(99), hi = new Float32Array(M.act.length).fill(-99); R.step(150, () => { M.act.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }); }); assert.ok(Math.max(...hi.map((v, i) => v - lo[i])) > 6, k + ' moves while it flies'); ride.stop(); assert.equal(X.fly, false); R.done();
+  }
+});
+
 test('gliding your umbrella stands above the two of you, upright and larger, and is its own size again afterwards', () => {
-  for (const k of Object.keys(RIDES)) {
+  for (const k of Object.keys(RIDES).filter(k => !airOf(k).fly)) {
     const R = rig(k), { p, ride, c, b } = R; p.ground = null; p.glide = true; p.vy = -2; p.vz = 7; R.step(60); assert.equal(ride.go.how, 'glide'); const hand = c.bones.hand_r, up = V().set(...SHAFT.dir).applyQuaternion(hand.getWorldQuaternion(new T.Quaternion())), h = here(hand), head = here(c.bones.head);
     assert.ok(up.normalize().y > 0.93, k + ' upright: ' + up.y); assert.ok(h.y > head.y, k + ': the hand is above the head'); assert.ok(c.umb.scale.x > 1.6); const roof = h.y + 0.6 * c.umb.scale.x, top = Math.max(...skin(b).out.map(v => v.y)); assert.ok(roof > top, `${k}: above the animal too (${roof.toFixed(2)} over ${top.toFixed(2)})`);
     p.glide = false; p.ground = {}; p.vy = 0; R.step(40); assert.ok(c.umb.scale.x < 1.05); R.done(); assert.equal(c.umb.scale.x, 1);

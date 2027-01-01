@@ -195,8 +195,8 @@ T('the same call again, or many at the same moment, never counts twice', async (
   assert.equal(got.reduce((n, a) => n + a.found.length, 0), 1);
   const same = await Promise.all(Array.from({ length: 6 }, () => core.run({ staff: S.bo, action: 'feed', args: { id: P.state.creatures[0].id, n: 2, rid: 'feed-same' }, now: at() })));
   assert.equal(same.at(-1).bag.dumplings, P.state.bag.dumplings - 2); assert.equal(Math.max(...same.map(a => a.bag.crystals)), before + 1);
-  const eat = await Promise.allSettled(Array.from({ length: 6 }, (_, i) => core.run({ staff: S.bo, action: 'feed', args: { id: P.state.creatures[0].id, n: 1, rid: 'eat-' + i }, now: at() })));
-  assert.equal(eat.filter(r => r.status === 'fulfilled').length, 2); assert.ok(eat.filter(r => r.status === 'rejected').every(r => r.reason.code === 'no_dumplings'));
+  const left = P.state.bag.dumplings - 2, eat = await Promise.allSettled(Array.from({ length: left + 4 }, (_, i) => core.run({ staff: S.bo, action: 'feed', args: { id: P.state.creatures[0].id, n: 1, rid: 'eat-' + i }, now: at() })));
+  assert.equal(eat.filter(r => r.status === 'fulfilled').length, left); assert.ok(left >= 2 && eat.filter(r => r.status === 'rejected').every(r => r.reason.code === 'no_dumplings'));
   for (const k of ['mosso', 'vonkel']) await joinIn(P.db, P.staff, ++P.now, k); await P.do('hello');
   const d = await P.do('duel', { vs: 'meadow1' }), xp = async () => (await sql`select sum(level * 1000 + xp)::int as n from public.echo_creatures where staff_id = ${S.bo}`)[0].n;
   const ends = await Promise.all(Array.from({ length: 5 }, (_, i) => core.run({ staff: S.bo, action: 'duelEnd', args: { duel: d.duel, acts: [], rid: 'end-' + i }, now: at() })));
@@ -228,7 +228,7 @@ T('colleagues: only who said yes, a first name and a team, and nobody touches wh
   await assert.rejects(C.do('duelEnd', { duel: d.duel, acts: [] }), code('gone')); // that battle is not hers
   await assert.rejects(C.do('release', { id: D.state.creatures[0].id }), code('not_yours')); await assert.rejects(C.do('feed', { id: D.state.creatures[0].id }), code('not_yours'));
   await D.do('duelEnd', { duel: d.duel, acts: [] }, 40000);
-  C.now = D.now; const h = await C.do('hello'); assert.deepEqual(h.visits, { n: 1, got: { dumplings: 1 } }); assert.equal((await C.do('hello')).visits, undefined);
+  C.now = D.now; const h = await C.do('hello'); assert.deepEqual(h.visits, { n: 1, got: { crystals: 1 } }); assert.equal((await C.do('hello')).visits, undefined);
   for (const vs of ['r:nobody', 'r:' + S.el, "r:' or 1=1 --", 'r:' + S.di]) await assert.rejects(D.do('duel', { vs }), code('gone'));
   await assert.rejects(D.do('duelEnd', { duel: 'nonsense', acts: [] }), code('gone'));
   await sql`update public.staff set active = false where id = ${S.cy}`; assert.ok(!(await seen()).some(x => x.name === 'Cy')); // no longer works here
@@ -293,7 +293,7 @@ T('real-time ledger: concurrent claims for one won fight, cross-player ownership
       return G.do(action, args);
     } };
     const duel = await beginCombat(transport, { C, player, enemies });
-    for (let i = 0; i < 1500 && !duel.F.result; i++) {
+    for (let i = 0; i < 3600 && !duel.F.result; i++) { // a minute: whoever lives in the meadow now may have more life than 25 seconds of blows take
       duel.step({ attack: i % 14 === 0, skill: i === 68 ? 1 : 0, held: i >= 68 && i < 132 ? 1 : 0 });
     }
     assert.equal(duel.F.result, 'win'); await duel.finish();
@@ -345,4 +345,11 @@ T('the wishes in Chen\'s Garden on Postgres: twice at the same moment pays once,
   now += (await order('in')).wait; const q = (await order('ask')).fresh, dish = Object.keys(DISHES).find(k => DISHES[k].thing === q.thing), t = (await order('cook', { dish })).ticket, m = makeUp(dish, t.seed, t.level, 3); now += m.ms + 2000;
   const all = await Promise.allSettled([1, 2, 3].map(() => order('bring', { id: q.id, ticket: t.id, log: m.log }))); assert.equal(all.filter(a => a.status === 'fulfilled').length, 1); assert.ok(all.every(a => a.status === 'fulfilled' || a.reason.code === 'gone')); const [{ data }] = await sql`select data from public.echo_players where staff_id = ${S.el}`; assert.equal(data.coins, PAY[3].coins); assert.equal(data.hero.xp, xpFor(1, 3)); assert.deepEqual(data.orders.open, []); assert.equal(data.orders.pan, null); assert.ok(JSON.stringify({ do: 'bring', log: m.log }).length < MAX_BODY);
   await sql`delete from public.echo_players where staff_id = ${S.el}`;
+});
+
+T('last seen: only who plays together, a first name and the time the game was last saved; who left or only looks is not in it', async () => {
+  const ids = {}; for (const [k, name] of Object.entries({ seen1: 'Uma Stevens', seen2: 'Vic Wouters', seen3: 'Wes Peters' })) ids[k] = (await sql`insert into public.staff (name, token) values (${name}, ${k}) returning id`)[0].id;
+  const ask = (token, action, args = {}) => echo({ token, action, args: { rid: 'seen-' + token + '-' + action + Math.random().toString(36).slice(2, 8), ...args } }); for (const k of ['seen1', 'seen2', 'seen3']) await ask(k, 'start', { species: 'porsela' });
+  const names = async k => (await ask(k, 'seen')).seen.filter(q => ['Uma', 'Vic', 'Wes'].includes(q.name)); assert.deepEqual(await names('seen1'), []); await sql`update public.echo_players set updated_at = now() - interval '3 days 1 hour' where staff_id = ${ids.seen1}`; assert.deepEqual(await names('seen2'), [{ name: 'Uma', ago: 3 * 864e5 }]);
+  assert.deepEqual(await names('seen1'), [{ name: 'Vic', ago: 0 }]); await ask('seen2', 'seen', { off: true }); assert.deepEqual(await names('seen1'), []); await ask('seen2', 'seen'); await sql`update public.staff set active = false where id = ${ids.seen2}`; assert.deepEqual(await names('seen1'), []);
 });

@@ -1,0 +1,163 @@
+{
+ "spell": 66,
+ "film": "web/sky/combat/finale_66.js",
+ "long": 20.9,
+ "longReal": 20.9,
+ "late": 7.3,
+ "lateReal": 7.3,
+ "note": "t: second of the film, the same times as T66 in the film. heavy: 1 soft, 5 the hardest; a silence can be a 5. The mix: art/sky/ult_sound/66.py",
+ "track": "web/sky/assets/ult/f66.mp3",
+ "slow": [],
+ "cues": [
+  {
+   "t": 0,
+   "real": 0,
+   "what": "night. The blade stands cold in the hand: a low breath",
+   "heavy": 2
+  },
+  {
+   "t": 0.7,
+   "real": 0.7,
+   "what": "the blade catches fire at the guard",
+   "heavy": 5
+  },
+  {
+   "t": 1.65,
+   "real": 1.65,
+   "what": "the fire has reached the point",
+   "heavy": 3
+  },
+  {
+   "t": 2.5,
+   "real": 2.5,
+   "what": "the face, close, in the light of it: one heartbeat",
+   "heavy": 2
+  },
+  {
+   "t": 3.5,
+   "real": 3.5,
+   "what": "the eyes open as embers",
+   "heavy": 4
+  },
+  {
+   "t": 4.6,
+   "real": 4.6,
+   "what": "both of them, from the side: the fire runs round them",
+   "heavy": 3
+  },
+  {
+   "t": 5.0,
+   "real": 5.0,
+   "what": "the name",
+   "heavy": 4
+  },
+  {
+   "t": 6.3,
+   "real": 6.3,
+   "what": "the blade goes back behind the shoulder",
+   "heavy": 2
+  },
+  {
+   "t": 7.3,
+   "real": 7.3,
+   "what": "everything is drawn into the blade: SILENCE",
+   "heavy": 5
+  },
+  {
+   "t": 8.1,
+   "real": 8.1,
+   "what": "gone",
+   "heavy": 4
+  },
+  {
+   "t": 8.35,
+   "real": 8.35,
+   "what": "FIRST cut, flat, along the whole side",
+   "heavy": 5
+  },
+  {
+   "t": 9.0,
+   "real": 9.0,
+   "what": "the seam opens: one thin line of light",
+   "heavy": 3
+  },
+  {
+   "t": 9.6,
+   "real": 9.6,
+   "what": "round behind it and up",
+   "heavy": 3
+  },
+  {
+   "t": 10.0,
+   "real": 10.0,
+   "what": "SECOND cut, and high over its back",
+   "heavy": 5
+  },
+  {
+   "t": 10.7,
+   "real": 10.7,
+   "what": "down out of the air",
+   "heavy": 3
+  },
+  {
+   "t": 11.1,
+   "real": 11.1,
+   "what": "THIRD cut, from above",
+   "heavy": 5
+  },
+  {
+   "t": 11.6,
+   "real": 11.6,
+   "what": "twice round it: the line of fire closes",
+   "heavy": 3
+  },
+  {
+   "t": 12.15,
+   "real": 12.15,
+   "what": "FOURTH cut, lighter",
+   "heavy": 4
+  },
+  {
+   "t": 12.8,
+   "real": 12.8,
+   "what": "FIFTH cut, lighter",
+   "heavy": 4
+  },
+  {
+   "t": 13.7,
+   "real": 13.7,
+   "what": "the sword comes down, the back to it: only the blade still hums",
+   "heavy": 3
+  },
+  {
+   "t": 14.9,
+   "real": 14.9,
+   "what": "the line wakes behind them: a dragon of light",
+   "heavy": 4
+  },
+  {
+   "t": 15.3,
+   "real": 15.3,
+   "what": "it roars",
+   "heavy": 5
+  },
+  {
+   "t": 16.5,
+   "real": 16.5,
+   "what": "it goes over and away",
+   "heavy": 3
+  },
+  {
+   "t": 17.0,
+   "real": 17.0,
+   "what": "the enemy falls apart into embers",
+   "heavy": 5
+  },
+  {
+   "t": 18.9,
+   "real": 18.9,
+   "what": "back on the island: embers, wind, one bell",
+   "heavy": 2
+  }
+ ]
+}

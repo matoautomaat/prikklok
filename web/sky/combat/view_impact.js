@@ -50,12 +50,12 @@ export const MATTER = {
   dakko: ['stone', 0x7f8d99, 0xc9b28d], geodor: ['stone', 0x8f6fd0, 0xe0c8ff], lumi: ['fur', 0xaab2f0, 0xffffff], inkra: ['water', 0x2b3c63, 0x8fa4e6],
   kwaki: ['water', 0x67c9d8, 0xd6fbff], zegella: ['stone', 0xb8776c, 0xf0d1bd], lotil: ['plant', 0xf0a6bd, 0x8fc777], snippo: ['fur', 0xcf5f2e, 0xffd9b0],
   trommo: ['fur', 0xa85f2c, 0xf2cf8e], oeli: ['feather', 0x8f86c9, 0xe9e4ff], lampio: ['water', 0x7ed5e6, 0xffd98a], sleet: ['shell', 0xe9f6fc, 0x9fd8f2], mooguard: ['fur', 0x2c2a30, 0xf1e6d8],
-  ashyoke: ['stone', 0x3a3436, 0xff7a2a], plough: ['plant', 0x8a4a2e, 0xf2a93b], croaker: ['water', 0x5fb7b0, 0xe6fbff], nian: ['fur', 0xd64b3c, 0xffcf6b], krakel: ['stone', 0x8e8a9b, 0xc7b8ea], diepbek: ['water', 0x3d8fb0, 0xc7f4ff], donderwiek: ['feather', 0x6c7fc4, 0xf6e68d], holle: ['stone', 0x6f6a6a, 0xd9c6a0],
+  ashyoke: ['stone', 0x3a3436, 0xff7a2a], uninvited: ['fur', 0x8b8496, 0xf3efff], plough: ['plant', 0x8a4a2e, 0xf2a93b], croaker: ['water', 0x5fb7b0, 0xe6fbff], nian: ['fur', 0xd64b3c, 0xffcf6b], krakel: ['stone', 0x8e8a9b, 0xc7b8ea], diepbek: ['water', 0x3d8fb0, 0xc7f4ff], donderwiek: ['feather', 0x6c7fc4, 0xf6e68d], holle: ['stone', 0x6f6a6a, 0xd9c6a0],
 };
 // The one small thing each kind leaves when it is beaten (closing, below), and its colour.
 export const LEAVES = { vonkel: ['ember', 0xffb03a], snippo: ['inward', 0xff8a3a], lumi: ['dim', 0xdfe6ff], tingel: ['bells', 0xffe08a], trommo: ['ripple', 0xf2cf8e], mosso: ['spores', 0xb9d77a], dakko: ['plates', 0x8d9ba6],
   geodor: ['ripple', 0xb795ff], zegella: ['plates', 0xe0b9a6], bambas: ['leaf', 0x7dbb3e], theepo: ['steam', 0xffffff], oeli: ['feather', 0xb0a7ea], vliero: ['feather', 0xf7dd8a], porsela: ['ripple', 0x8fb7ee], kwaki: ['bubble', 0xaeeff6],
-  zijdra: ['ripple', 0x9fe3f2], inkra: ['along', 0x6f9bff], lampio: ['pool', 0xffd98a], sleet: ['feather', 0xd5f1ff], mooguard: ['bells', 0xc9a45a], lotil: ['petal', 0xf39ab8], ashyoke: ['inward', 0xff8a3a], plough: ['leaf', 0xe2742c], croaker: ['bubble', 0xe6fbff], nian: ['inward', 0xffb13d], krakel: ['plates', 0xb3a7d6], diepbek: ['bubble', 0x9fdcf2], donderwiek: ['feather', 0x8fa2e8], holle: ['plates', 0x9a9088] };
+  zijdra: ['ripple', 0x9fe3f2], inkra: ['along', 0x6f9bff], lampio: ['pool', 0xffd98a], sleet: ['feather', 0xd5f1ff], mooguard: ['bells', 0xc9a45a], lotil: ['petal', 0xf39ab8], ashyoke: ['inward', 0xff8a3a], uninvited: ['inward', 0xc9c3d6], plough: ['leaf', 0xe2742c], croaker: ['bubble', 0xe6fbff], nian: ['inward', 0xffb13d], krakel: ['plates', 0xb3a7d6], diepbek: ['bubble', 0x9fdcf2], donderwiek: ['feather', 0x8fa2e8], holle: ['plates', 0x9a9088] };
 // What an element itself throws off: [shape, colour, its light, size, up or down (m/s2), speed, how long]
 export const SPILL = { fire: ['plant', 0xff6a1c, 0xffd65a, .13, -5, .9, .5], ice: ['shell', 0xc9f4ff, 0xffffff, .12, 9, 2.6, .5], lightning: ['fork', 0x5cc4ff, 0xffffff, .2, 0, 2.4, .2], water: ['water', 0x49c8ff, 0xe6fcff, .1, 10, 2.6, .6],
   wind: ['fur', 0x8af5dc, 0xffffff, .24, .4, 3.4, .42], shadow: ['water', 0x7a4bd0, 0xd3a8ff, .085, -2.4, .9, .6], gravity: ['stone', 0xb84fc0, 0xffb8f4, .075, 15, 1.7, .5], poison: ['water', 0x8fd84a, 0xeaffb0, .1, -1.6, .8, .6] };
@@ -252,17 +252,17 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
     const rx = dir.z, rz = -dir.x; // to the right of the one who strikes
     if (e.combo) c.set(rx * (e.combo === 1 ? -1 : e.combo === 2 ? 1 : .18), e.combo === 1 ? -.52 : e.combo === 2 ? .5 : -1.1, rz * (e.combo === 1 ? -1 : e.combo === 2 ? 1 : .18)); else c.set(rx * .6, .9, rz * .6);
     const best = kind === 'answer', strong = best || kind === 'third' || kind === 'heavy' || kind === 'interrupt';
-    if (art && e.combo) { // LOOK: star, sparks and ring of the kit; how they lie follows the blade: down across, back up, from above
+    if (art && e.combo) { // LOOK: star, sparks and, for a heavy one, a crack (W31: no circle on the ground); how they lie follows the blade: down across, back up, from above
       const grade = best || kind === 'heavy' || kind === 'third' ? 2 : strong || e.crit ? 1 : 0, el = best ? 'light' : e.element === 'physical' ? art.tint || 'physical' : e.element;
       art.hit(at, dir, grade, el, { roll: e.combo === 1 ? .42 : e.combo === 2 ? -.6 : 1.15, scale: clamp(own, .5, 1.1), across: e.combo === 1 ? .8 : e.combo === 2 ? -.8 : 0 });
-      if (grade > 1 && hero) { art.ground('crack', E, best ? 1.5 : 1.15, el, .9); art.ground('shock', E, best ? 1.9 : 1.4, el, .28); art.burst('physical', a.set(E.x, (E.y || 0) + .12, E.z).clone(), { n: 7, r: .8, size: 1.5 }); }
+      if (grade > 1 && hero) { art.ground('crack', E, best ? 1.5 : 1.15, el, .9); art.burst('physical', a.set(E.x, (E.y || 0) + .12, E.z).clone(), { n: 7, r: .8, size: 1.5 }); }
     } else mark(at, c, size, col, { life: strong || e.crit ? .15 : .115, star: own * (best ? .66 : e.crit ? .56 : kind === 'third' ? .32 : strong ? .52 : e.combo ? .26 : .38), gold: best || !!e.crit, ring: best ? .95 * own : e.combo ? 0 : .5 * own });
     shed(E, at, dir, e.combo ? w.bits : 2, best ? 1.4 : strong ? 1.15 : .75); // a spell throws off mostly itself
     spill(e.element, at, dir, e.combo ? 3 : strong ? 12 : 8, own_);
     if (e.combo && strong) splash(at, dir, best ? 8 : kind === 'third' ? 4 : 7, .06); // a light cut leaves only a line and a few bits: the fight stays in view
     if (strong || e.crit) dust(E, dir, best ? 6 : kind === 'third' ? 2 : 4);
-    if ((kind === 'heavy' || kind === 'interrupt') && !(art && e.combo)) ring(E, col, .3, 1.7, .32);
-    if (best) { ring(E, GOLD, .3, 2.3, .4); ring(E, 0xfff3d6, .15, 1.4, .3, .08); }
+    if ((kind === 'heavy' || kind === 'interrupt') && !e.combo) /* W31 */ ring(E, col, .3, 1.7, .32);
+    if (best && !e.combo) { ring(E, GOLD, .3, 2.3, .4); ring(E, 0xfff3d6, .15, 1.4, .3, .08); }
     return w;
   }
   function interrupt(e, chest) {
@@ -293,7 +293,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
     if (all) slow = .4;
     mark(skin(p0, B, chest, dir), blade ? c.set(dir.z * -.7 * (e.combo === 2 ? -1 : 1), e.combo === 3 ? -1.6 : -.6, dir.x * .7 * (e.combo === 2 ? -1 : 1)) : c.set(0, 1, 0), blade ? (all ? 2.6 : 2) : 0, col, { life: .22, star: all ? .64 : .5, gold: all || !!e.crit, ring: blade ? 0 : all ? 1.2 : .8 });
     if (blade) { shed(E, chest, dir, 12, 1.25); splash(chest, dir, 7, .07); } else spill(e.element, chest, dir, 9, own_);
-    if (all) { ring(E, GOLD, .4, 4.4, .75, .05); ring(E, 0xfff3d6, .2, 2.7, .55, .07); }
+    if (all && !e.combo) { ring(E, GOLD, .4, 4.4, .75, .05); ring(E, 0xfff3d6, .2, 2.7, .55, .07); }
   }
   function hurt(e) { // you: clear, but you keep walking (the tap of the phone: integration.js)
     const from = e.from, dir = from ? away(e, from).clone() : n.set(0, 0, 0).clone();

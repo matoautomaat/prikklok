@@ -56,3 +56,10 @@ test('the lands do not feel empty: from every home that you cleared, others stan
   for (const [k, C] of Object.entries(LANDS)) { let bad = 0, n = 0; const by = new Map(C.homes.map(h => [h.id, h])); for (let i = 0; i < 6; i++) { const l = wildsAt(T0 + i * WINDOW * .7, C.homes).filter(w => !w.demon), here = [...new Set(l.map(w => w.home))]; for (const a of here) { const p = by.get(a), d = here.filter(b => b !== a).map(b => Math.hypot(by.get(b).x - p.x, by.get(b).z - p.z)).sort((x, y) => x - y); n++; if (!(d[1] < 100)) bad++; } } t.diagnostic(`${k}: ${n - bad} of ${n} homes have two others within 100 m`); assert.ok(bad / n < .03, `${k} ${bad} of ${n}`); }
 });
 test('the gate, the demon castle and tales keep their own rules', () => { const s = readFileSync(new URL('../../web/sky/echo/wild.js', import.meta.url), 'utf8'); assert.match(s, /ours = \(q, home\) => !!home && !home\.closed && !q\.place && !q\.demon/); assert.ok(isFoe('mooguard')); });
+test('INDOORS: you stand on its place in a room: it comes back in the house, never in the grass behind the wall', t => {
+  const C = LANDS.haunt, homes = C.homes.filter(h => h.kind === 'wood'), out = []; let n = 0, room = 0, least = 99; assert.ok(homes.length >= 9);
+  for (const h of homes) for (let i = 0; i < 6; i++) for (const d of [0, 1]) { const P = page(C, near(h, d), T0 + i * 400000 + 1000);
+    P.run(40, () => { const o = P.at(h.id)[0], b = o?.b; if (!o) return false; n++; if (o.back) least = Math.min(least, Math.hypot(b.x - P.me.x, b.z - P.me.z));
+      if (P.W.nav.straight(b, h.x, h.z, 20)) room++; else if (Math.abs(b.y - h.y) > .4) out.push(`${h.id} ${b.x.toFixed(1)} ${b.y.toFixed(1)} ${b.z.toFixed(1)}`); return true; }); }
+  t.diagnostic(`${n} came, ${room} with a straight way to the middle of the room, never nearer than ${least.toFixed(1)} m; outside: ${out.join(' | ') || 'none'}`); assert.ok(n > 50, `${n}`); assert.deepEqual(out, []); assert.ok(least > 2.2);
+});

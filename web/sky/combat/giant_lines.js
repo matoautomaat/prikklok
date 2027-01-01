@@ -11,6 +11,7 @@ export const ROARS = {
   ashyoke: { start: [0.1, 3.695], act2: [3.915, 3.101], act3: [7.136, 4.667], great: [11.923, 2.157], herd: [14.2, 4.091], snort: [18.411, 0.851], scrape: [19.382, 0.878] }, // a bull: art/sky/bull_voice.py
   empress: { start: [0.1, 4.602], act2: [4.822, 2.318], act3: [7.26, 2.643], great: [10.023, 2.944] },
   holle: { start: [0.1, 4.262], act2: [4.482, 3.842], act3: [8.443, 2.939], great: [11.503, 3.168] },
+  uninvited: { start: [0.1, 3.53], act2: [3.75, 3.2], act3: [7.07, 3.365], great: [10.555, 3.09] },
 };
 // What the two who can speak say: Japanese as it is spoken, English, Chinese.
 export const WORDS = {
@@ -25,5 +26,9 @@ export const WORDS = {
     act2: ["月を、半分あげよう。", "Here. Take half the moon.", "月亮，分你一半。"],
     act3: ["夜が、満ちる。", "The night is full.", "夜，满了。"],
     great: ["月は、もう見えない。", "The moon is gone.", "月亮，已经看不见了。"],
+  },
+  uninvited: {
+    act2: ["", "Sit still, dear. It only takes one stitch.", "坐好别动，亲爱的。只要缝一针。"],
+    act3: ["", "I only want what everybody has. More time.", "我只想要大家都有的东西。多一点时间。"],
   },
 };

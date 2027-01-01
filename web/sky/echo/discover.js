@@ -3,6 +3,7 @@
 //   createDiscover(X) -> { near, busy, view, update(dt, eye, night), pose(at, x), hands(r), stop(), dispose(), list }
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt } from '../sim.js';
+import { coarse } from './cells.js';
 import { sight } from './wild.js';
 import { LIFE } from './discover/life.js';
 import { STORY, WORDS } from './discover/words.js';
@@ -65,7 +66,7 @@ export async function createDiscover({ w, C, me, p, X, cam, fx, audio, ui, t, st
   async function make(o) {
     making = true; try {
       if (o.kind !== 'flock') { if (!await pack(o.kind) || closed) { o.wait = T + 8; return; }
-        for (const [k, name] of [['hi', 'd_' + o.kind], ['lo', `d_${o.kind}_lo`], ['far', `d_${o.kind}_far`]]) { const g = w.pieces.make(name); if (k === 'far') for (const m of g.children) { m.material = farOf(o.hue); m.castShadow = false; } else dress(o, g, k === 'hi' && !low); g.position.set(o.x, o.y, o.z); g.rotation.y = o.yaw; g.scale.setScalar(o.size); g.visible = false; o[k] = hang(o, g); } }
+        for (const [k, name] of [['hi', 'd_' + o.kind], ['lo', `d_${o.kind}_lo`], ['far', `d_${o.kind}_far`]]) { const g = w.pieces.make(name); if (k === 'far') for (const m of g.children) { m.material = farOf(o.hue); m.castShadow = false; const a = m.geometry, i = a?.index; if (C.crag && w.tier !== 'high' && i?.count > 3000) { const b = new THREE.BufferGeometry(); for (const n in a.attributes) b.setAttribute(n, a.attributes[n]); b.setIndex(coarse(a.attributes.position.array, i.array, 0.9)); b.boundingSphere = a.boundingSphere; b.boundingBox = a.boundingBox; m.geometry = b; joined.push(b); } /* a cave from 70 m: a wider net is enough */ } else dress(o, g, k === 'hi' && !low); g.position.set(o.x, o.y, o.z); g.rotation.y = o.yaw; g.scale.setScalar(o.size); g.visible = false; o[k] = hang(o, g); } }
       o.life.build?.(); o.made = true;
     } catch (e) { console.warn('sky: discover ' + o.kind, e?.message); o.wait = 1e9; } finally { making = false; }
   }

@@ -9,10 +9,11 @@
 //   C.late()    call it when the picture is built: what nature.js would take for an island (the winding stairs, the round wall)
 //   C.plan      where everything is, for echo/castle.js;  C.way  the way up, for the walker in tests/sky/castle.test.mjs
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
-import { createKit } from '../kit.js';
+import { createKit, hideFood } from '../kit.js';
 import { lay } from './discover.js';
 import { GIANT } from '../echo/rules/giants.js';
 import { turtle, lawn } from './turtle.js';
+import { shore } from './rim.js';
 import { harbour } from './harbour.js'; // ship
 import { demonCastle, TEXTS as DEMON, EDGE } from './demon.js'; // DEMON: the way to the demon castle, west of the island
 
@@ -45,7 +46,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---------------------------------------------------------- the lawn on the shell
   const flat = (x, z, r) => [x, z, r];
-  const g = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1).map(([x, z, r]) => [z, x, r]), hills: [[-34, 34, 13, 2.2], [36, 30, 12, 1.8], [-38, -8, 13, 2.6], [40, -14, 12, 2.4], [0, -30, 19, -1.3], [14.6, DZ - 8.4, 9, -1], [26, 58, 9, 0.9], [-24, 60, 9, 0.8]], h: 8, ragged: 0.2 }); g.area = 'castle'; void flat;
+  const g = K.land({ x: 0, y: 0, z: 0, blobs: [...lawn(1).map(([x, z, r]) => [z, x, r]), ...shore('castle', 3.5, 4.5)], hills: [[-34, 34, 13, 2.2], [36, 30, 12, 1.8], [-38, -8, 13, 2.6], [40, -14, 12, 2.4], [0, -30, 19, -1.3], [14.6, DZ - 8.4, 9, -1], [26, 58, 9, 0.9], [-24, 60, 9, 0.8]], h: 8, ragged: 0.2 }); g.area = 'castle'; void flat;
   turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: PI / 2 });
   const top = (x, z) => g.top(x, z), put = (name, x, y, z, o = {}) => { const s = PIECES[name]; return s.kind === 'cyl' ? K.cyl(x, y, z, o.r || s.r, { look: name, h: s.h, ...o }) : K.box(x, y, z, s.hx, s.hz, { look: name, h: s.h, ...o }); };
   const body = (x, y, z, r, h, o = {}) => K.cyl(x, y, z, r, { look: 'none', h, ...o }), block = (x0, z0, x1, z1, y, h, o = {}) => K.box((x0 + x1) / 2, y, (z0 + z1) / 2, Math.abs(x1 - x0) / 2, Math.abs(z1 - z0) / 2, { look: 'none', h, ...o });
@@ -53,7 +54,7 @@ export function makeCourse({ level = 2 } = {}) {
   const thing = (name, x, z, yaw = 0, s = 1, y = top(x, z), o = {}) => decor(name, x, y, z, yaw, s, o);
   const count = {}, id = (k, a) => { count[k + a] = (count[k + a] || 0) + 1; return 'cs_' + k + a + count[k + a]; };
   const home = (kind, area, x, z, y, r = 2.4, slots = 2) => C.homes.push({ id: id('', area), area, x, y, z, r, slots, kind });
-  const KIND = { c: 'crystal', d: 'dumpling', s: 'shard', x: 'chest' }, find = (k, x, y, z) => C.finds.push({ id: id('f_', 'castle'), area: 'castle', kind: KIND[k], x, y, z });
+  const KIND = { c: 'crystal', d: 'dumpling', x: 'chest' }, find = (k, x, y, z) => { const n = id('f_', 'castle'); if (k !== '-') C.finds.push({ id: n, area: 'castle', kind: KIND[k], x, y, z }); } /* '-': a number that is used no more */;
   const bells = [], rest = (key, x, y, z, r = 2.4) => bells.push({ key, x, y, z, r }); // bells ring when you pass, that is all they do
 
   // ---------------------------------------------------------- the rim and the village
@@ -75,7 +76,7 @@ export function makeCourse({ level = 2 } = {}) {
   const way = C.way = []; let part = ''; const go = (s, o = {}) => { way.push({ s, part, ...o }); return s; }, wave = (t, sec, ph = 0) => Math.sin((t / sec + ph) * TAU);
   // 1  over the lake: wide stones close together, one easy jump each; two of them float a little, and four broad red boards
   part = '1 stones'; const stones = [[0, 1.2, 4, 2.6], [6, 2.3, 2.4, 2.4], [12, 3.4, 0.4, 2.4], [18, 4.4, 1.6, 2.3], [24, 5.4, 4, 2.3], [30, 6.3, 4.4, 2.3]];
-  stones.forEach(([x, y, z, r], i) => { const s = put('sk_rock', x, y, z, { r, h: 2.6 * r / 1.6 }); if (i === 3) s.move = (t, o) => { o.y += 0.3 * wave(t, 10); }; if (i === 4) s.move = (t, o) => { o.z += 0.9 * wave(t, 12, 0.3); }; go(s); if (i === 1 || i === 2) find('d', x, y, z); });
+  stones.forEach(([x, y, z, r], i) => { const s = put('sk_rock', x, y, z, { r, h: 2.6 * r / 1.6 }); if (i === 3) s.move = (t, o) => { o.y += 0.3 * wave(t, 10); }; if (i === 4) s.move = (t, o) => { o.z += 0.9 * wave(t, 12, 0.3); }; go(s); if (i === 1 || i === 2) find('-', x, y, z); });
   [[35.8, 7.3, 2], [39.3, 8.3, -2.8], [39.6, 9.4, -8.6], [37, 10.6, -14.4]].forEach(([x, y, z], i) => { const s = put('sk_seat', x, y, z, { hx: 1.7, hz: 1.7, h: 0.42 }); s.move = (t, o) => { o.y += 0.16 * wave(t, 8, i * 0.3); }; go(s); });
 
   // 2  the first tower. A path winds up round it, with drums that stick out of the wall (hop over them or walk round them); then steps in the wall that stay where they are
@@ -103,9 +104,9 @@ export function makeCourse({ level = 2 } = {}) {
   drift(-34.4, 44.2, -13.4, 1.9, (t, o) => { o.z += 1.1 * wave(t, 12, 0.7); });
 
   // 5  the second tower: the steps are smaller and higher here; then up between two walls
-  part = '5 second tower'; { const [x, z] = ring(B, -20, B.r + 1.1), s = K.cyl(x, 46.2, z, 1.35, { look: 'sk_ledge', h: 0.4, yaw: rad(-20) }); go(s); find('s', x, 46.2, z); rest('second', x, 46.2, z, 1.2); }
+  part = '5 second tower'; { const [x, z] = ring(B, -20, B.r + 1.1), s = K.cyl(x, 46.2, z, 1.35, { look: 'sk_ledge', h: 0.4, yaw: rad(-20) }); go(s); find('-'); rest('second', x, 46.2, z, 1.2); }
   [-84, -148, -212, -274].forEach((a, i) => go(step(B, a, 48.2 + 1.95 * i, 1.55)));
-  const bx = B.x + 3.1, bz = B.z + 6.7, FL = 55.4, floor5 = go(K.box(bx + 0.9, FL, bz + 1.3, 3.3, 3.4, { look: 'sk_deck', h: 0.5 }), { aim: [bx + 3.5, bz + 0.4] }); go(floor5, { stroll: true, aim: [bx, bz + 3.6] }); find('d', bx, FL, bz + 3.4);
+  const bx = B.x + 3.1, bz = B.z + 6.7, FL = 55.4, floor5 = go(K.box(bx + 0.9, FL, bz + 1.3, 3.3, 3.4, { look: 'sk_deck', h: 0.5 }), { aim: [bx + 3.5, bz + 0.4] }); go(floor5, { stroll: true, aim: [bx, bz + 3.6] }); find('-', bx, FL, bz + 3.4);
   const w1 = put('sk_butt', bx + 2.05, FL + 10.6, bz, { h: 11.5, wall: true }), w2 = put('sk_butt', bx - 2.05, FL + 7.6, bz, { h: 8.5, wall: true }); block(bx - 2.5, bz - 2.3, bx + 2.5, bz - 1.9, FL + 10.6, 11, { wall: true }); decor('ck_shaft', B.x, FL + 3.2, B.z, 0, 1);
   const bal = K.box(bx - 5, FL + 7.6, bz - 0.2, 2.5, 2.3, { look: 'sk_deck', h: 0.6 }); go(bal, { walls: [w2, w1] }); const roofB = C.solids.find(s => s.x === B.x && s.r === 5 && s.z === B.z); go(roofB); rest('high', B.x, B.y, B.z, 2.6); find('c', B.x, B.y, B.z);
 
@@ -211,15 +212,15 @@ export function makeCourse({ level = 2 } = {}) {
     { id: 'cs_throne', x: -6.6, y: F1, z: DZ - 31, yaw: PI / 2, name: ['Dame Roos', '骑士萝丝'], once: true, ring: { x: -2.2, y: F1, z: DZ - 31, a: -PI / 2 } },
     { id: 'cs_dragon', x: 0, y: F2, z: DZ - 34.5, yaw: 0, name: ['The dragon', '巨龙'], once: true, ring: { x: 0, y: F2, z: DZ - 28.6, a: PI - 0.3 } },
   ];
-  for (const [k, x, y, z] of [['x', -13.8, F0, -43.5], ['d', -8.6, F0, -36], ['c', 13, F0, -35], ['s', -5, F1, -18.6], ['x', 3.4, F1, -41], ['c', 11.4, F2, -43.4], ['d', -12.6, F2, -44], ['x', 22, top(22, -48), -48], ['s', -26, top(-26, -44), -44]]) find(k, x, y, y > 9 ? z + DZ : z);
+  for (const [k, x, y, z] of [['x', -13.8, F0, -43.5], ['-', -8.6, F0, -36], ['c', 13, F0, -35], ['-', -5, F1, -18.6], ['x', 3.4, F1, -41], ['c', 11.4, F2, -43.4], ['-', -12.6, F2, -44], ['x', 22, top(22, -48), -48], ['-', -26, top(-26, -44), -44]]) find(k, x, y, y > 9 ? z + DZ : z);
 
   // ---------------------------------------------------------- beside the way: cushions that bounce you up, hidden cats and two chests at the end of something difficult
   // C.side is for the walker of the test: { from, way: [goals] }
   C.cats = []; C.treasures = []; C.side = []; const cat = (x, y, z, yaw = 0) => C.cats.push({ id: 'k_castle' + (C.cats.length + 1), area: 'castle', x, y, z, yaw }), chest = (x, y, z, yaw = 0) => C.treasures.push({ id: 't_castle' + (C.treasures.length + 1), area: 'castle', x, y, z, yaw });
   const puff = (x, y, z, v) => K.cyl(x, y + 0.75, z, 1.5, { look: 'sk_puff', h: 0.9, bounce: v }), small = (x, y, z, r = 1.5) => put('sk_rock', x, y, z, { r, h: 2.2 });
-  { const y = top(8, 53.5), a = puff(8, y, 53.5, 15), b = small(9.6, y + 4.7, 59.4, 1.6), c = small(16, y + 6, 63.6, 1.4); C.side.push({ name: 'village cushion', from: [7.6, y, 49.6], way: [{ pad: a, s: b }, { s: c }] }); cat(-11, top(-11, 39.8), 39.8, 2.4); cat(9.8, b.y, 59.9, 3.6); find('s', 16, c.y, 63.6); }
+  { const y = top(8, 53.5), a = puff(8, y, 53.5, 15), b = small(9.6, y + 4.7, 59.4, 1.6), c = small(16, y + 6, 63.6, 1.4); C.side.push({ name: 'village cushion', from: [7.6, y, 49.6], way: [{ pad: a, s: b }, { s: c }] }); cat(-11, top(-11, 39.8), 39.8, 2.4); cat(9.8, b.y, 59.9, 3.6); find('-'); }
   cat(6.4, top(6.4, 19.2), 19.2, 0.3);
-  { const y = top(-14, 9), a = puff(-14, y, 9, 15), b = small(-18.4, y + 4.7, 5, 1.6), c = small(-24.6, y + 6, 1.4, 1.4); C.side.push({ name: 'lake cushion', from: [-10, y, 11.5], way: [{ pad: a, s: b }, { s: c }] }); cat(-24.8, c.y, 1, 1.2); find('d', -18.4, b.y, 5); }
+  { const y = top(-14, 9), a = puff(-14, y, 9, 15), b = small(-18.4, y + 4.7, 5, 1.6), c = small(-24.6, y + 6, 1.4, 1.4); C.side.push({ name: 'lake cushion', from: [-10, y, 11.5], way: [{ pad: a, s: b }, { s: c }] }); cat(-24.8, c.y, 1, 1.2); find('-', -18.4, b.y, 5); }
   { const a = small(38.6, A.y + 1.6, -13.4, 1.3); C.side.push({ name: 'look-out by the first tower', from: [A.x, A.y, A.z], way: [{ s: a }] }); cat(a.x + 0.3, a.y, a.z, -1.2); }
   { const m = C.way.find(q => q.vine), n = C.way[C.way.indexOf(m) + 1].s, a = small(n.x - 8.6, n.y - 1.4, n.z - 4.6, 1.4); C.side.push({ name: 'under the castle', from: [n.x, n.y, n.z], way: [{ s: a }] }); cat(a.x, a.y, a.z - 0.4, 0.4); }
   cat(-13.9, F0, DZ - 38.6, 1.6);
@@ -243,6 +244,7 @@ export function makeCourse({ level = 2 } = {}) {
   lay(K, C, 'bench', { id: 'cs_bench', x: 36, y: top(36, 30.5), z: 30.5, yaw: PI / 2 }); lay(K, C, 'harp', { id: 'cs_harp', x: 29, y: 0, z: -55, yaw: .8 }); lay(K, C, 'spring', { id: 'cs_spring', x: -34, y: 0, z: 50, yaw: 2.54 });
   lay(K, C, 'nest', { id: 'cs_nest', x: -36, y: 0, z: -31 }); lay(K, C, 'flock', { id: 'cs_birds', x: -34, y: 0, z: 12.5 });
   K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0;
+  hideFood(C, 'castle'); // FOOD
 
   // ---------------------------------------------------------- no net: who falls, falls all the way, comes down on their feet on the lawn or in the lake and runs on.
   // Past the rim of the turtle a warm wind takes you up again and puts you on the grass. sim.js calls this after every step in place of its own water; nobody is ever `dead` here.

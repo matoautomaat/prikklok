@@ -112,9 +112,9 @@ test('a saved encounter can only produce loot once, no switches between field an
   await assert.rejects(store.do('fightEnd', { fight: duel.hunt, choices: [] }), code('gone'));
   attack(duel);
   const a = await duel.finish(), body = store.request;
-  assert.ok(a.won && ITEMS[a.loot]); assert.equal(a.hero.wins, 1);
+  assert.ok(a.won && a.dust > 0 && !a.loot); assert.equal(a.hero.wins, 1);
   const repeats = await Promise.all([1, 2, 3].map(i => store.do('huntEnd', { ...body, rid: 'retry' + i })));
-  assert.ok(repeats.every(q => q.again && q.loot === a.loot && !q.creature));
+  assert.ok(repeats.every(q => q.again && q.dust === a.dust && !q.loot && !q.creature));
   assert.deepEqual((await store.do('hello')).hero, a.hero);
   await assert.rejects(store.do('befriend', { wild: e.id, taps: [0, 0, 0] }), code('gone'));
   assert.equal(store.state.bag.crystals, 5);
@@ -129,7 +129,7 @@ test('a fight is only a fight: no song, no spared animal, no crystal, but someth
   const duel = await beginCombat(store, { C, player: p, enemies: [e, { ...e, id: 'echo', x: e.x + 2.5 }] });
   attack(duel); const { bag, trust } = structuredClone(store.state), wild = asked.setup.enemies[0];
   const a = await duel.finish(), body = store.request;
-  assert.ok(a.won && !a.creature && a.loot); assert.equal(a.hero.catches, 0); assert.equal(store.state.creatures.length, 1);
+  assert.ok(a.won && !a.creature && a.dust > 0 && !a.loot); assert.equal(a.hero.catches, 0); assert.equal(store.state.creatures.length, 1);
   const got = Object.entries(a.got.stones), n = got.reduce((s, [, k]) => s + k, 0);
   assert.ok(n >= 1 && n <= 2 && got.every(([k, v]) => MATERIALS[k] && LIE[wild.area][k] && store.state.bag.stones[k] === (bag.stones[k] | 0) + v), JSON.stringify(a.got));
   assert.equal(store.state.bag.crystals, bag.crystals); assert.deepEqual(store.state.bag.lanterns, bag.lanterns);
@@ -137,7 +137,7 @@ test('a fight is only a fight: no song, no spared animal, no crystal, but someth
   assert.ok(!store.state.beat, 'and nothing to catch right after it');
   await assert.rejects(store.do('catch', { wild: e.id, lantern: 'paper' }), code('gone'));
   const again = await store.do('huntEnd', { ...body, rid: 'duplicate' });
-  assert.ok(again.again && again.loot === a.loot); assert.deepEqual(store.state.bag.stones, a.bag.stones);
+  assert.ok(again.again && again.dust === a.dust && !again.loot); assert.deepEqual(store.state.bag.stones, a.bag.stones);
 });
 
 test('materials: one or two, of the land where the animal lives, two for a grown, rare or old one', () => {
@@ -238,14 +238,12 @@ test('actual map homes and lairs resolve on the same maps as the client', async 
 
 test('all catalog entries can actually be earned, salvaged pieces can be restored and all six disciplines affect play', () => {
   const h = profile();
-  const win = (boss, dice = [], hard = true) => reward(h, { boss, hard, casts: [], reactions: [], level: 1 }, () => dice.shift() ?? .1);
-  h.wins = 5; // after your first win the first throw says whether there is a thing at all: 0 = yes
-  // One of each grade at every forge, with no duplicates until a pool is exhausted.
-  for (let i = 0; i < 36; i++) win(null, [0, .5], false); // the green ones, then the plain ones: from ordinary animals
-  for (const gradeRoll of [.99, .2, .08, .02, .005]) {
-    for (let i = 0; i < 19; i++) win(null, [0, .99, gradeRoll, .5]);
-  }
-  for (const n of [.1, .5, .9, .5]) win(null, [0, .002, n]); // the four rare ones
+  const win = (boss, dice = []) => reward(h, { boss, casts: [], reactions: [], level: 1 }, () => dice.shift() ?? .1);
+  // Only giants leave gear (the owner, 28-12): the three high grades and the rare ones from them, the lower four grades you make from dust.
+  h.dust = 5000; for (const id of Object.keys(ITEMS)) if (ITEMS[id].rarity < 4 && !h.found.includes(id) && ITEMS[id].slot !== 'cloak') changeHero(h, { make: id });
+  h.bosses.nian = 1; for (const gradeRoll of [.08, .02, .005]) for (let i = 0; i < 19; i++) win('nian', [.99, gradeRoll, .5]);
+  for (const n of [.1, .5, .9, .5]) win('nian', [.002, n]); // the four rare ones
+  h.bosses.nian = 0;
   for (const boss of ['raijin', 'nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'sovereign']) win(boss);
   gain(h, 500000); // to the top: a level asks more since 25-12-2026
   assert.deepEqual(h.bag.slice().sort(), Object.keys(ITEMS).sort());

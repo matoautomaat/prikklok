@@ -9,6 +9,7 @@ import { field, heal, hit, hold } from './rt_hits.js';
 import { blink, takeOff } from './rt_magic.js';
 import { DOES } from './rt_more.js';
 import { WAND } from './rt_wand.js';
+import { flinch } from './rt_flinch.js'; // FLINCH
 import { broad } from './rt_broad.js';
 import { answer } from './rt_added.js'; // BAG
 import { refusedTwo } from './rt_does_two.js'; // SPELLS-TWO
@@ -67,14 +68,14 @@ function blow(F, e, id, power, flags = {}) {
 // moment ago stands firm: it goes less far and does not fall; so does one that has waited too long for its turn. Whoever has chosen its line already is not moved out of it.
 export function send(F, e, id, yaw, far, { down = 0, high = 0, wall = 0 } = {}) {
   if (!alive(e)) return false;
-  const wild = e.idle > PATIENCE, fell = down > 0 && !wild && hold(e, down), chosen = e.cue && e.cue.t >= e.cue.duration * e.cue.lock;
+  const wild = e.idle > PATIENCE, fell = down > 0 && !wild && (id ? hold(e, down) : flinch(F, e, down) /* the great bolt of the wand */), chosen = e.cue && e.cue.t >= e.cue.duration * e.cue.lock;
   let way = far;
   if (e.stationary || e.dummy || GIANT.has(e.boss) || wild || !fell && chosen) way = 0;
   else if (down && !fell) way = 0; // or a gale after a gale would keep it away for good
   else if (e.boss || e.leads) way *= .4;
   if (fell) { e.down = down; e.shove = null; }
   if (way > 0 || fell && high) {
-    const time = Math.max(fell && high ? 24 * DT : 10 * DT, way / 11);
+    const time = Math.max(fell && high ? (id ? 24 : 20) * DT : 10 * DT, way / 11);
     e.fly = { yaw, left: way, time, most: time, high: fell ? high : 0, skill: id, wall };
   }
   return fell;
@@ -104,7 +105,7 @@ function flying(F, e) {
 // ---- beginning, breaking off, ending ----
 // GREAT: several ultimates can wait, but the next one only begins when the last has completely ended: its action, what still falls or burns after it, or what stays
 // (the bear, the mirror and the courier say that themselves). OVER: steps from the moment it works until its last blow has landed, for every rank (tests/sky/charges.test.mjs measures them).
-export const OVER = { 8: 212, 37: 20, 40: 8, 47: 162, 48: 136, 49: 228, 53: 118, 55: 14, 57: 284, 58: 304, 59: 206, 60: 316, 61: 290, 64: 220, 65: 262 };
+export const OVER = { 8: 212, 37: 20, 40: 8, 47: 162, 48: 136, 49: 228, 53: 118, 55: 14, 57: 284, 58: 304, 59: 206, 60: 316, 61: 290, 64: 220, 65: 262, 66: 222 };
 export const busyWith = (F, id) => isUltimate(id) && (F.hero.action?.skill === id || F.hero.great?.id === id && F.t < F.hero.great.until - 1e-8);
 // Why it cannot begin now, or ''. short: not charged yet.
 export function refused(F, id, aim) {

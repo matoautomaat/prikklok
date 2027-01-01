@@ -66,3 +66,13 @@ test('every land can be painted, a little at a time', async () => {
   for (const k of LANDS) { const L = k === 'isles' ? C : (await openPlace(placeOf(k))).makeCourse({ level: 2 }); L.key = k; const M = createMap(L), j = M.art(L.areas.map(a => a.key), 2.5); let n = 0, r; while (!(r = j.next()).done) n++; assert.ok(n > 5, `${k}: ${n} pieces`); assert.ok(r.value.width > 100 && r.value.width * r.value.height * 4 < 4e6, k); }
   const f = new URL('../../web/sky/assets/people/minimap.webp', import.meta.url); assert.ok(existsSync(f) && statSync(f).size < 20e3, 'the five faces');
 });
+
+test('the great coast: every country its own colour, and the names of the main places stand on the land', async () => {
+  const K = (await openPlace(placeOf('skerry'))).makeCourse({ level: 2 }), { tone, names, planks } = K.chart, seen = new Set(K.areas.map(a => tone(a.x, a.z).join())); assert.ok(seen.size >= 9, 'colours: ' + seen.size); assert.notDeepEqual(tone(-83, -190), tone(80, -90)); assert.notDeepEqual(tone(80, -90), tone(170, 26));
+  for (const [x, z, en, zh] of names) { assert.ok(K.solids.some(s => s.kind === 'land' && s.y > -30 && s.sd(x, z) < 0), en); assert.match(zh, /^[\u4e00-\u9fff]+$/); } assert.ok(Math.hypot(planks[0].x1 - planks[0].x0, planks[0].z1 - planks[0].z0) > 50);
+});
+
+test('an animal you can tame has its own head on the small map; the nearest shows the way from the rim, and it goes when it is yours', () => {
+  const state = { temples: {}, creatures: [], homes: {} }, { m, me, go, ready } = game({ store: { state } }); me.x = 18; me.z = -10; ready(); go(40); const on = () => [...m.pins].filter(([k, q]) => k[0] === 'a' && q.on).map(([k]) => k.slice(1)), rim = () => [...m.pins].filter(([k, q]) => k[0] === 'a' && q.rim).map(([k]) => k.slice(1));
+  assert.ok(on().includes('dakko')); assert.deepEqual(rim(), ['dakko']); assert.ok(on().length <= 5, 'calm: ' + on()); state.homes.dakko = { n: 1 }; go(40); assert.ok(!m.pins.has('adakko'), 'yours is gone'); assert.equal(rim().length, 1); me.x = 900; go(40); assert.deepEqual(on(), [], 'too far: nobody'); m.dispose();
+});

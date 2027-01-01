@@ -27,8 +27,10 @@ export const BLOWS = {
   61: s => [[s.power, HEAVY], ...more(s.beats, s.each, { secondary: true }), [s.end, HEAVY]],
   64: s => [[s.power, HEAVY]],
   65: s => [[s.each, {}], ...more(s.beats - 1, s.each, { secondary: true }), [s.end, HEAVY]],
+  66: s => [[s.each, {}], ...more(s.beats - 1, s.each, { secondary: true }), [s.end, HEAVY]],
 };
-const great = e => !!e?.boss && e.hp > 0 && !e.peaceful && !e.under && !(e.born > 0);
+const KNEELS = new Set(['uninvited']); // she does not die: no film ends her, she sinks on her knees (view_giant_uninvited.js). With all arcs full the film still plays, and she lives on after it
+const great = e => !!e?.boss && !KNEELS.has(e.boss) && e.hp > 0 && !e.peaceful && !e.under && !(e.born > 0);
 export const may = F => !F.finale && !F.trial && !F.settling && !F.nonlethal && !F.result; // FULL: also at the practice figures
 const plays = F => may(F) && !F.practice;
 const lastPart = (F, e) => e.demon ? true : !(e.phase < 3); // a giant in its first two parts cannot fall yet; the lords of the castle: horde.border knows
@@ -61,7 +63,7 @@ export function whole(F, a, e, T) {
 }
 // In hit(): this blow would end it. Is it one of a great spell, then it waits for the film.
 export function holds(F, e, skill, from) {
-  const h = F.hero; if (F.spared === e) return true; /* FULL: the film showed it alive */ if (!plays(F) || !e.boss) return false; const id = classOf(skill) === 'ultimate' ? skill : h.copy ? 55 : h.rage && from === F.player ? 40 : 0;
+  const h = F.hero; if (F.spared === e) return true; /* FULL: the film showed it alive */ if (!plays(F) || !e.boss || KNEELS.has(e.boss)) return false; const id = classOf(skill) === 'ultimate' ? skill : h.copy ? 55 : h.rage && from === F.player ? 40 : 0;
   if (!id || h.filmed?.[id]) return false; /* FULL: one use, one film */ begin(F, e, id, null, true); return true;
 }
 // The first thing of the step after the film: works = pay for it (rt_spells.js).

@@ -5,6 +5,7 @@
 import { offGap } from './rt_space.js';
 import { great, yardOf } from './rt_peril.js';
 import { root, sound, swinging } from './view_autumn.js'; // AUTUMN
+import { threads } from './view_giant_uninvited.js'; // THE UNINVITED
 import { floors, ours } from './view_mountain.js'; // MOUNTAIN
 const { sin, cos, PI, min, max, floor, sqrt, abs } = Math, TAU = PI * 2;
 const HOT = { fire: [0xff5a14, 0xffc24a, 0xfff3c4], lightning: [0x2f7dff, 0x8fdcff, 0xf2fbff], water: [0x2f9fe0, 0x8fe0ff, 0xf0fcff], /* MOUNTAIN */ poison: [0x7cc832, 0xc9f25a, 0xfcffd2], physical: [0xb5622c, 0xf2a93b, 0xffe9b8] }, of = s => HOT[s.element] || HOT.fire, FREE = 0xb8ffd9;
@@ -23,6 +24,7 @@ export function createPerils(K, look, others = false) { // others: a friend's fi
   // The floor that burns or crackles: it dies down in its last second
   function lying(s) {
     if (s.id === 'cloud') return cloud(s); if (s.id === 'swing') return swinging(K, s); // AUTUMN
+    if (threads(K, s)) return; // THE UNINVITED: a wall of thread
     if (floors(K, s)) return; // MOUNTAIN
     if (!s.started) return;
     const col = of(s), k = min(1, (s.at + s.life - s.t) * 1.4) * min(1, (s.t - s.at) * 5 + .3), y = K.ground(s.x, s.z, s.y) + .04, fire = s.element !== 'lightning', el = s.element; if (k <= 0) return; // venom stands like small flames, in its own colour
