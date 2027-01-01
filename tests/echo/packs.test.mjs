@@ -79,9 +79,10 @@ test('a pack of your own level: an ordinary player wins it, a careless one two a
   t.diagnostic(out.join('; '));
 });
 // Sixty fights with whoever lived in the lands gave 15 % or 20 % by chance, and a new land moved it. Now: 600 fights for each level against animals that are always the same.
-// Seen on 27-12-2026: 17 % at level 14, 15 % at 20, 17 % at 30; with the animals of the lands 20, 14 and 15 %. The line of 20 % stays for all three.
+// Seen on 27-12-2026: 17 % at level 14, 15 % at 20, 17 % at 30; with the animals of the lands 20, 14 and 15 %. The line was 20 %.
+// Since 29-12-2026 (the owner, wish 10: your blows do normal damage, whatever the level) the leader, who is a little above you, no longer softens your blows: 17, 20 and 21 %, and with the slow breath of wish 8 19, 21 and 23 %. The line is 25 %.
 test('only pressing the blow button does not beat a pack of five', async t => {
-  const run = await packs(), out = []; for (const level of [14, 20, 30]) { const { wins, n } = run(5, 'press', level, { n: 60, fixed: true }); assert.equal(n, 600); out.push(`${level}: ${wins} %`); assert.ok(wins < 20, `pressing at ${level}: ${wins}`); } t.diagnostic(out.join(', '));
+  const run = await packs(), out = []; for (const level of [14, 20, 30]) { const { wins, n } = run(5, 'press', level, { n: 60, fixed: true }); assert.equal(n, 600); out.push(`${level}: ${wins} %`); assert.ok(wins < 25, `pressing at ${level}: ${wins}`); } t.diagnostic(out.join(', '));
 });
 test('the normal attack of an animal in a group lands without an error, in a pack and in a loose group, for every kind that lives in packs', async () => { // the join of the packs with the normal attacks once left a name behind that nobody made: the first blow stopped the fight
   const { load } = await import('../sky/tools/wild-lands.mjs'), R = await load(), kinds = new Set(LISTS.flatMap(([, H]) => wildsAt(T0, H).filter(w => w.herd && !w.demon).map(w => w.species))); assert.ok(kinds.size >= 10, `${kinds.size}`);

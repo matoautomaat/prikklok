@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './tools/spell-force.mjs';
-import { CHARGE, FORCE, POINTS, SPELLS, classOf, forceOf, needOf, storeOf } from '../../web/sky/echo/rules/spells.js';
+import { CHARGE, FORCE, LIFT, POINTS, SPELLS, classOf, forceOf, needOf, storeOf } from '../../web/sky/echo/rules/spells.js';
 import { heroOf, statsOf, ITEMS } from '../../web/sky/echo/rules/hero.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { GAP } from '../../web/sky/combat/rt_gap.js';
@@ -13,7 +13,7 @@ const R = await load(), set = (g, plus) => { const h = { ...heroOf({}), gear: { 
 
 test('each class has its own force and its own price, the greatest by far the most of both', () => {
   assert.ok(CHARGE.basic.need < CHARGE.medium.need && CHARGE.medium.need < CHARGE.ultimate.need); assert.ok(FORCE.cut < 1 && FORCE.basic > 1 && FORCE.medium > FORCE.basic && FORCE.ultimate > FORCE.medium);
-  for (const id of Object.keys(SPELLS).map(Number)) { assert.equal(forceOf(id), FORCE[classOf(id)], id); assert.ok(needOf(id) >= CHARGE[classOf(id)].need, id); }
+  for (const id of Object.keys(SPELLS).map(Number)) { assert.equal(forceOf(id), FORCE[classOf(id)] * (LIFT[id] ?? 1), id); if (LIFT[id]) assert.ok(classOf(id) === 'ultimate' && LIFT[id] > 1 && LIFT[id] < 1.5, 'only the weak ultimates are lifted: ' + id); assert.ok(needOf(id) >= CHARGE[classOf(id)].need, id); }
   assert.ok(POINTS.perfect < CHARGE.basic.need / 3, 'a perfect dodge helps, it is no spell'); assert.ok(storeOf(1) > 1, 'uses still wait for you');
 });
 
@@ -22,10 +22,10 @@ test('seconds for one use, and six tenths of all damage from spells', () => {
     assert.ok(b > 6.5 && b < 11, say); assert.ok(m > 13 && m < 22, say); assert.ok(u > 42 && u < 72, say); assert.ok(q.share > .5 && q.share < .75, say); }
 });
 
-test('an ultimate among them fells an ordinary group of your level, one that stands alone keeps a part; five levels above you it does next to nothing of that', () => {
+test('an ultimate among them fells an ordinary group of your level, one that stands alone keeps a part; far above you it does what it does to an equal, never more than half of it (W31)', () => {
   const cast = (level, foes, id = 37) => { const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, seed: 3, stats: { ...R.statsAt(12, 0, 'sword', [1, 54, id]), crit: 0 }, enemies: foes.map(([x, z], i) => ({ id: 'e' + i, species: 'vonkel', level, x, y: 0, z, yaw: Math.PI, ...(foes.length > 1 && { pack: foes.length }) })) }); F.hero.charge[id] = needOf(id); for (const e of F.enemies) e.rest = 99; for (let i = 0; i < 700 && !F.result; i++) F.step({ skill: i ? 0 : id, held: i < 3 ? id : 0 }); return F.enemies.map(e => e.hp / e.max); };
   const group = [[0, 3], [1.2, 3.6], [-1.2, 3.6]]; for (const id of [37, 47, 48, 49, 58]) assert.ok(cast(12, group, id).every(v => v <= 0), id + ': ' + cast(12, group, id).join()); const one = cast(12, [[0, 3]])[0]; assert.ok(one > 0 && one <= .6, 'alone: ' + one); assert.ok(one >= 1 - GAP.ultimate.alone - .02);
-  const far = cast(22, [[0, 3]])[0]; assert.ok(far > .9, 'WALL: ' + far);
+  const far = cast(22, [[0, 3]])[0]; assert.ok(far >= .5 && far < .9, 'W31: ' + far);
 });
 
 test('good things help, your level helps more; the highest grades give back a part of a plain cut', () => {

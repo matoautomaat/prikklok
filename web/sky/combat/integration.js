@@ -1,5 +1,6 @@
 // Wolkentuin field encounters. Borrow a live visitor and the existing runner for one
 // encounter. The story, map, inventory and friend animations stay in their owners.
+import { rank } from './who_first.js';
 import { whyLost } from './beyond.js';
 import { createShape, thinBody } from './giant_shape.js';
 import { floorAt } from '../sim.js';
@@ -159,7 +160,7 @@ export function createHunt(context) {
       if (!free(o) || lets(o) || Math.abs(foot(o) - p.y) > 2.5 || !arrive.up(o, parts.wild.list.values(), store.now() / 1000) /* CASTLE */) continue;
       const d = distance(p, o.b), a = Math.abs(turn(locate(p, o.b) - cam.yaw));
       if (d > 8 || a > 1.24 && d > 2.5 || !visible(p, o.b)) continue;
-      const score = d + a * 2 - (training === o.wild.id ? 8 : 0) - (d <= reach(o) ? 9 : 0); // who stands within your blow goes before who you look at further on
+      const score = rank({ d, a, within: d <= reach(o), chosen: training === o.wild.id, tale: o.wild.tale }); // who_first.js
       if (score < best) { best = score; pick = o; }
     }
     return pick;
@@ -411,7 +412,7 @@ export function createHunt(context) {
     if (!settled() || !seen.shown(o.B)) soon();
     const full = async () => { while ((!settled() || !seen.shown(o.B)) && !disposed && waitFor === mine && performance.now() - mine < 9000) await wait(80); };
     if (!store.offline) tickets.want(o.home.id, ids, store.now());
-    (store.offline ? Promise.resolve(null) : full().then(() => tickets.soon([o.wild.id], 1200))).then(got => {
+    (store.offline ? Promise.resolve(null) : full().then(() => tickets.soon([o.wild.id], 2500) /* as long as along(): an answer after 1.6 s is slow, not "no connection" */)).then(got => {
       if (disposed) return;
       if (waitFor !== mine) { if (!o.inCombat && !o.anger) o.held = false; return; } // another fight began meanwhile: this one is let go, or it stood still for ever and no blow counted
       waitFor = 0;
@@ -640,7 +641,7 @@ export function createHunt(context) {
       if (open && event.type === 'death' && event.to?.id !== 'echo' && F.pack && !F.result) hud.notice(hud.name(event.to) + '  ·  +' + fallXP(event.to) + ' XP');
       if (event.type === 'caught' && !event.guest) hud.notice(word('Dodge to break free!', '闪避，挣脱出来！'), 1500, 1); // THE EMPRESS
       if (event.type === 'anvilcall') hud.notice(word('His hide turns to stone: beat the three cows first', '他的皮硬如岩石：先打倒三头牛'), 3200, 1500); // HIS HERD
-      if (event.type === 'splash' || event.type === 'heal' || event.type === 'reaction') parts.pack?.greet?.();
+      if (event.type === 'splash' || event.type === 'heal' && !event.tick || event.type === 'reaction') parts.pack?.greet?.();
     }
     const minute = minuteLeft(F); if (minute) hud.notice(word(...minute), 3600, 2400);
     if (F.frame === stepsOf(F) - LAST && !F.result && !open?.practice) hud.notice(word('Twenty more seconds, then the creature moves on', '还有二十秒，它就要走了'), 2600, 1800);
@@ -738,7 +739,7 @@ export function createHunt(context) {
         // The last blow ends it: it lies still for a moment and is gone in the puff.
         B.fade(e.hp > 0 ? e.id === 'echo' ? .74 : e.boss ? 1 : whole.veil(e.id, thinFor(B.root.position, B, w.camera.position, p) /* the lens inside it, or it stands before you */, dt) : view.fading(e) ? Math.max(0, B.veil - dt * 3) : B.veil);
       }
-      if (active && F.primary.boss) fought = { id: F.primary.id, at: performance.now() }; if (finale.on) dry = performance.now(); /* who watches a film is there */ if (active && !finale.on) { camera(dt, L); hud.update(F, events, dt); fetchFilm(); }
+      if (active && F.primary.boss) fought = { id: F.primary.id, at: performance.now() }; if (finale.on) dry = performance.now() + 5000; /* who watches a film is there, and has as long after it as after the coming of a giant */ if (active && !finale.on) { camera(dt, L); hud.update(F, events, dt); fetchFilm(); }
     }
     if (grow.step(dt, { fight: active, danger: ending || waitFor > 0 || kept?.on || angry(), away: pause.open || !active && !available() })) view.sound({ type: 'level' }); // GROW
     yard?.push(p, !F || !!F.practice); yard?.frame(pause.open ? 0 : dt, events, p); // HANDS

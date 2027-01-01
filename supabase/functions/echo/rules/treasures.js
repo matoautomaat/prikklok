@@ -18,15 +18,16 @@ export const LANDS = [
 ];
 // so many cats, and this is yours: known beforehand
 export const MILESTONES = [{ n: 10, gives: 'panda' }, { n: 25, gives: 'c_wave' }, { n: 40, gives: 'kitten' }, { n: 60, gives: 'draco' }, { n: 100, gives: 'crown' }];
-// People to find. by 'meet': go to them; they come along when your strongest friend is `level` or higher. by 'chest': see above.
+// People to find. by 'meet': go to them; they come along when your strongest friend is `level` or higher. free: everybody may be them from the start (the owner, 29-12: "unlock asami everyone"); who meets them still gets what they give. by 'chest': see above.
 // by 'giants': the last secret, when all the giants have bowed. live: false = nobody hears of them (secret: only ???)
 export const PEOPLE_FOUND = [
-  { id: 'asami', by: 'meet', level: 15, gives: 'flowers', live: true, name: ['Asami', '朝美'] },
+  { id: 'asami', by: 'meet', level: 0, free: true, gives: 'flowers', live: true, name: ['Asami', '朝美'] },
   { id: 'masker', by: 'giants', secret: true, live: true, name: ['The Mask King', '面具王'] },
   { id: 'noor', by: 'chest', live: false, name: ['Noor', '努尔'] },
   { id: 'elias', by: 'chest', live: false, name: ['Elias', '伊莱亚斯'] },
 ];
 export const PERSON = Object.fromEntries(PEOPLE_FOUND.map(q => [q.id, q]));
+export const mayBe = (s, id) => !Object.hasOwn(PERSON, id) || !!PERSON[id].free || !!s?.owned?.people?.includes(id); // may you walk around as this one? Also in a game saved long ago
 
 const live = LANDS.filter(l => l.live);
 export const CATS = live.flatMap(l => Object.entries(l.cats).flatMap(([area, n]) => Array.from({ length: n }, (_, i) => ({ id: `k_${area}${i + 1}`, area })))); // those that are really there

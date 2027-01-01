@@ -78,7 +78,7 @@ test('who is some levels above it is no worse off, and nobody needs longer than 
   const own = share(0), more = share(10); assert.ok(own >= .3, 'its own level ' + own); assert.ok(more >= .5 && more >= own - .1, 'ten higher ' + more); // measured with 40 each: 53 and 68 %
 });
 test('its longest fight stays cheap for the service', async () => {
-  const s = await account(); await s.do('lair', { id }); const a = await ask(s), setup = { ...a.setup, stats: { ...a.setup.stats, maxHP: 1e7, max: 1e7, health: 1e7, hp: 1e7, attack: .02 } }; let sent;
+  const s = await account(); await s.do('lair', { id }); const a = await ask(s), setup = { ...a.setup, stats: { ...a.setup.stats, maxHP: 1e7, max: 1e7, health: 1e7, hp: 1e7, level: 60, attack: .0005 /* W31: your blows are normal now, also far below his level: with .02 he fell before the end */ } }; let sent;
   const e = beginOpen({ do: async (_, q) => { sent = q.tape; return {}; } }, { C, player: Object.assign(newRunner('me'), { x: g.stand.x, y: g.stand.y, z: g.stand.z, yaw: 0, ground: true }), ticket: { hunt: a.hunt, at: a.at, setup }, animals: [{ id, ...lairSpot(g) }], at: a.at });
   for (let i = 0; i < 7199 && !e.F.result; i++) { const p = e.F.player, far = flat(p, g) > 7, y = Math.atan2(g.x - p.x, g.z - p.z); e.advance({ x: far ? Math.sin(y) : 0, z: far ? Math.cos(y) : 0 }); } await e.finish(); let least = 1e9, r; for (let k = 0; k < 3; k++) { const c = process.cpuUsage(); r = await engine.open({ ...setup, land: 'bellwater' }, e.open, sent, 7200); const u = process.cpuUsage(c); least = Math.min(least, (u.user + u.system) / 1000); }
   assert.ok(r.tick >= 7199); assert.ok(least < 1000, least + ' ms');

@@ -37,11 +37,9 @@ test('somebody from a chest who is not there yet comes later, by itself, also wh
   const c = T.TREASURES.find(q => q.people === 'noor'), had = T.openChest({}, c.id), was = T.PERSON.noor.live; T.PERSON.noor.live = false; assert.deepEqual(T.openChest({}, c.id).owned.people, []);
   T.PERSON.noor.live = true; const s = T.settle(T.openChest({}, c.id)); assert.deepEqual(s.owned.people, ['noor']); assert.deepEqual(T.settle({ ...had, owned: { wear: had.owned.wear, people: [] } }).fresh, { wear: [], people: ['noor'] }); assert.deepEqual(T.settle(s).fresh, { wear: [], people: [] }); T.PERSON.noor.live = was;
 });
-test('Asami: kindly not yet, and from level 15 she comes along, with her present, once', async () => {
-  const w = await world(); let a = await w.go('meet', { id: 'asami' }); assert.equal(a.joined, false); assert.equal(a.need, 15); assert.equal(a.best, 3); assert.deepEqual(w.s.owned.people, []);
-  assert.ok(T.meetSomebody({}, 'asami', 15).joined); assert.ok(!T.meetSomebody({}, 'asami', 14).joined);
-  await w.db.tx(S, async t => { const c = (await t.creatures())[0]; await t.saveCreature({ ...c, level: 15 }); });
-  a = await w.go('meet', { id: 'asami' }); assert.equal(a.joined, true); assert.deepEqual(a.fresh, { wear: ['flowers'], people: ['asami'] }); a = await w.go('meet', { id: 'asami' }); assert.equal(a.again, true); assert.equal(a.fresh, undefined); assert.deepEqual(w.s.owned.people, ['asami']);
+test('Asami: everybody may be her from the start, also in an old saved game; who meets her gets her flowers, once', async () => { // W31: it was "from level 15 she comes along"
+  const w = await world(); assert.deepEqual(w.s.owned.people, []); for (const old of [{}, null, { owned: {} }, { owned: { wear: [], people: [] } }]) { assert.ok(T.mayBe(old, 'asami')); assert.ok(T.mayBe(old, 'lan')); assert.ok(!T.mayBe(old, 'masker')); } assert.ok(T.mayBe({ owned: { people: ['masker'] } }, 'masker'));
+  let a = await w.go('meet', { id: 'asami' }); assert.equal(a.joined, true); assert.deepEqual(a.fresh, { wear: ['flowers'], people: ['asami'] }); a = await w.go('meet', { id: 'asami' }); assert.equal(a.again, true); assert.equal(a.fresh, undefined); assert.deepEqual(w.s.owned.people, ['asami']);
   for (const id of ['masker', 'noor', 'lan', 7]) await assert.rejects(w.go('meet', { id }), { code: 'bad' }); // not to be met, or not there yet
 });
 test('a save from before keeps all it had and gets the new lists', async () => {
