@@ -152,7 +152,7 @@ export async function createDrawing({ w, look = w.look, kinds, pack = 'folk' }) 
     }
     for (const L of lots.values()) if (L.far.length && L.dots.length < 3 || L.meshes.every(q => q[1] !== 'dots')) { for (const i of L.dots) L.far.push(i); L.dots.length = 0; } // a drawing more for two people is no gain
     sent.length = 0; for (const L of lots.values()) for (const [o, k, g] of L.meshes) {
-      const n = k === 'pen' && look.tier === 'low' ? 0 : L[k].length; let at = g.attributes.aSlot; if (n > at.count) { list(g, max(n, at.count * 2)); at = g.attributes.aSlot; }
+      const n = k === 'pen' && (look.tier === 'low' || look.inked === false) ? 0 : L[k].length; let at = g.attributes.aSlot; if (n > at.count) { list(g, max(n, at.count * 2)); at = g.attributes.aSlot; }
       if (n) { let same = g.instanceCount === n; for (let i = 0; i < n; i++) { const s = packed(L[k][i]); if (at.array[i] !== s) { at.array[i] = s; same = false; } } if (!same) at.needsUpdate = true; } g.instanceCount = n;
       if (k === 'far' && n) { if (L.forms) formOf(L, g, all); else simpler(L); }
       if (k === 'shade') { o.count = n; continue; } o.visible = n > 0 && (k !== 'pen' || look.tier !== 'low'); if (o.visible) { stat.calls++; stat.tris += n * min(g.index.count, g.drawRange.count) / 3; if (k === 'near' && o.name !== 'folk veil') stat.near += n; if ((k === 'far' || k === 'dots') && o.name !== 'folk veil') stat.far += n; }
