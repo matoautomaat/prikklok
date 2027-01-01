@@ -30,7 +30,7 @@ export function createAlong({ ride, C, p }) {
       me = c; if (her) {
         const o = her; if (!o.down && !still()) { o.down = true; o.at = ground(1); two.down(o.at); } o.k = o.down ? max(0, o.k - dt / DOWN) : min(1, o.k + dt / UP); two.k = o.k; two.place(dt); if (o.down && o.k <= 0) { o.over = true; o.B.P.cradle = null; }
         const P = o.B.P; o.B.root.position.set(P.x, o.over ? o.at.y : two.cradle.y - 0.86 * P.size, P.z); o.B.root.rotation.y = o.B.yaw = P.yaw; if (o.over) { P.born = P.fresh = true; P.hy = undefined; P.set(o.at.x, o.at.y, o.at.z, o.at.yaw); P.play('idle'); }
-        if (!c.before) c.umb.visible = o.over || !(o.k > 0.4) || c.open > 0.02; // the closed umbrella on your back would stand between you
+        if (!c.before) c.umb.visible = !c.mounted && (o.over || !(o.k > 0.4) || c.open > 0.02); // the closed umbrella on your back would stand between you; on an animal there is none at all
       }
       if (pal) {
         const o = pal, R = o.B.root, S = ride.sit; if (!o.down && !still()) { o.down = true; o.at = ground(-1); from.set(o.at.x, o.at.y, o.at.z); } o.k = o.down ? max(0, o.k - dt / DOWN) : min(1, o.k + dt / UP); const k = o.k * o.k * (3 - 2 * o.k), s = 1 + (LAP - 1) * k;

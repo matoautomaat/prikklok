@@ -53,8 +53,8 @@ test('a tale of steps gives its wings when every step is done; the table says th
   const { TALE } = await import('../../web/sky/echo/rules/tales.js'); for (const q of WINGS) { assert.ok(TALE[q.tale], q.id); if (!q.mine && !q.soon) assert.equal(q.steps, TALE[q.tale].steps.length, q.id); }
   const has = mine({ id: 'x', tale: 'frog', steps: TALE.frog.steps.length }); assert.equal(has({ tales: { frog: TALE.frog.steps.length } }), true); for (const s of [null, {}, { tales: { frog: 1 } }]) assert.equal(has(s), false); assert.equal(mine({ id: 'x', tale: 'frog' })({ tales: { frog: 9 } }), false);
 });
-test('somebody behind you on your animal: the wings are away and the umbrella is back; somebody in your arms: no lying on the wind', () => {
-  assert.match(at('people.js'), /c\.wings\.away = c\.behind > 0/); assert.match(at('people.js'), /air && !\(c\.wings && !c\.wings\.away\)/); assert.match(at('people.js'), /!extra\.body && !c\.full/); assert.match(at('wings/wings.js'), /&& !w\.away/); assert.match(at('echo/ride_sit.js'), /!c\.wings\.away/);
+test('on an animal you see no wings and no umbrella; somebody in your arms: no lying on the wind', () => {
+  assert.match(at('people.js'), /c\.wings\.away = c\.behind > 0/); assert.match(at('people.js'), /air && !c\.mounted && !\(c\.wings && !c\.wings\.away\)/); assert.match(at('people.js'), /c\.mounted = false; extra\?\.body/); assert.match(at('people.js'), /visible = !c\.before && !c\.mounted/); assert.match(at('people.js'), /!extra\.body && !c\.full/); assert.match(at('wings/wings.js'), /&& !w\.away/); assert.match(at('echo/ride_sit.js'), /c\.mounted = true/); assert.match(at('main.js'), /parts\.ride\?\.on \? 'jump'/);
 });
 test('the moment waits for her films, a question and the tea', () => assert.match(at('wings/moment.js'), /snow\?\.film \|\| parts\.snow\?\.asks \|\| parts\.snow\?\.tea\?\.busy/));
 test('the card does not come while somebody lies in your arms', () => { const l = at('main.js').split('\n').find(q => q.includes('peace = () =>')); assert.ok(l); assert.match(l.slice(l.indexOf('peace = () =>')), /!parts\.carry\?\.on/); });
