@@ -22,7 +22,7 @@ export const FAR_BELOW = 6, PLAIN = 300; // levels under a foe: then we say how 
 export const plain = s => s.e === 2 || s.e === 1 && s.el <= FOLLOW - PLAIN; // she remembers more now, or she went ahead
 const snow = c => fresh(c.s.tales?.snow, c.now), FOE = 43, foe = c => standsAt('ashyoke', FOE, { hero: { level: c.level }, tales: c.s.tales }, c.now); // STORY FORM: how strong he is for you now
 
-export const HOME = 'sk_rime'; // the Rime Flats, as the land calls them (places/skerry.js)
+export const HOME = 'sk_snow'; // the snowy shore round the palace of ice, as the land calls it (places/skerry_plan.js)
 export const QUESTS = [{
   id: 'snow', sign: 'snow', land: 'peak', title: ['A princess is lost', '走失的公主'],
   cards: { begin: ['A princess is lost', '有位公主不见了'], free: ['The princess is free', '公主自由了'], end: ['Princess Eira is home', '霜澜公主回家了'] },

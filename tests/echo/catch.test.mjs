@@ -11,7 +11,7 @@ import { rng } from '../../web/sky/echo/rules/rand.js';
 import { HOMES, FINDS } from '../../web/sky/echo/rules/homes.js';
 import { createField } from '../../web/sky/echo/rules/field.js';
 import { learnt, movesOf } from '../../web/sky/echo/rules/moves.js';
-import { createCore, applyAnswer, emptyState, REFUSALS, REFUSALS_2, THINGS, MAX_CREATURES } from '../../web/sky/echo/rules/core.js';
+import { createCore, applyAnswer, emptyState, REFUSALS, REFUSALS_2, THINGS, MAX_CREATURES, LEARN } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { join } from './friends.mjs';
 import * as C from '../../web/sky/echo/rules/catch.js';
@@ -169,7 +169,7 @@ test('a lantern is a light: put down it stays, picked up it is yours again, foll
   P.set(p => { p.bag.lanterns.paper = 99; }); await P.no('full', 'light', { take: P.state.lamps.at(-1).id }); const s = JSON.stringify(P.state.lamps); await P.do('hello'); assert.equal(JSON.stringify(P.state.lamps), s, 'they stay'); assert.equal(P.state.creatures.length, 1, 'and nobody came along with any of it');
 });
 test('a fight with a wild one: the server plays your choices again and decides; beaten, it goes home', async () => {
-  const P = await player({ seed: 7 }).begin(3, 8), w = P.wild(), { a, F, choices, e } = await P.play({ wild: w.id }); assert.deepEqual(a.theirs.map(c => c.species), [w.species]); assert.equal(e.won, true); assert.equal(e.how, 'beaten'); assert.equal(e.turns, choices.length); assert.deepEqual(e.xp.map(x => x.n), F.result.xp.map(x => x.n)); assert.ok(e.xp.every(x => x.n > 0)); assert.ok(e.got.shards); { const l = Object.entries(e.got.stones), n = l.reduce((s, [, k]) => s + k, 0); assert.ok(n >= 1 && n <= 2 && l.every(([k]) => C.LIE[w.area][k]), 'something to make a lantern of'); } assert.ok(!P.state.trust[w.species], 'nothing of a won fight helps to make a friend');
+  const P = await player({ seed: 7 }).begin(3, 8), w = P.wild(), { a, F, choices, e } = await P.play({ wild: w.id }); assert.deepEqual(a.theirs.map(c => c.species), [w.species]); assert.equal(e.won, true); assert.equal(e.how, 'beaten'); assert.equal(e.turns, choices.length); assert.deepEqual(e.xp.map(x => x.n), F.result.xp.map(x => Math.round(x.n * LEARN)), 'an animal learns half of it: food is how it grows'); assert.ok(e.xp.every(x => x.n > 0)); assert.equal(e.got.shards, undefined); assert.equal(e.got.dumplings, undefined, 'no food from a fight'); { const l = Object.entries(e.got.stones), n = l.reduce((s, [, k]) => s + k, 0); assert.ok(n >= 1 && n <= 2 && l.every(([k]) => C.LIE[w.area][k]), 'something to make a lantern of'); } assert.ok(!P.state.trust[w.species], 'nothing of a won fight helps to make a friend');
   for (const r of F.result.team) { const c = P.state.creatures.find(o => o.id === r.id); assert.ok(Math.abs((c.left ?? 1) - r.left) < 0.001); assert.deepEqual(c.used ?? {}, r.used); } assert.ok(P.state.creatures.some(c => c.used), 'breath is used');
   assert.equal(P.state.beat, null); assert.ok(P.state.gone.includes(w.id)); await P.no('gone', 'fight', { wild: w.id }); assert.ok(!((P.state.pages[w.species] | 0) & 16), 'no star for beating somebody');
   const was = JSON.stringify([P.state.creatures, P.state.bag]), twice = await P.do('fightEnd', { fight: a.fight, choices }); assert.equal(twice.again, true); assert.equal(twice.won, true); assert.equal(JSON.stringify([P.state.creatures, P.state.bag]), was, 'nothing twice');

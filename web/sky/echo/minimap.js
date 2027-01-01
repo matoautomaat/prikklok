@@ -9,7 +9,7 @@
 import { createMap } from './map.js';
 import { PIN } from './quest_sign.js';
 
-const DOTS = 5, EDGE = 8; // dots of the painting per metre: as sharp as a phone shows it; how far a mark stays from the rim
+const DOTS = 5, EDGE = 8; // dots of the painting per metre: as sharp as a phone shows it; on a big land 3, else the painting alone takes 15 MB; how far a mark stays from the rim
 const ARROW = '<svg class="sky-mini-arrow" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 25.500 28.500 16 23 6.500 28.500Z" fill="#27c8f5" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M16 6V21.500L9 25.500Z" fill="#9af0ff"/></svg>';
 const BOAT = '<svg class="sky-i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21h22c-1.500 4-4 6-7 6h-8c-3 0-5.500-2-7-6ZM16 21V5c5 2 8 6 8.500 11H16"/></svg>';
 export const sizeFor = (W, H) => (Math.min(W, H) >= 600 ? 136 : Math.min(W, H) >= 350 ? 88 : 76); // a PC or a tablet; a phone; a small phone that lies
@@ -45,7 +45,7 @@ export function createMinimap({ C, me, ui, root, save, store, w, goal, quest, fr
   // a friend who walks behind the map keeps his name readable: then the map is thin for a moment
   function under() { const L = friends?.(); if (!L?.size) return false; const V = new w.camera.position.constructor(), a = win.innerWidth, b = win.innerHeight, r = e.getBoundingClientRect(); for (const F of L.values()) { if (F.x == null) continue; V.set(F.x, (F.y ?? me.y) + 2, F.z).project(w.camera); if (V.z > 1) continue; const x = (V.x + 1) / 2 * a, y = (1 - V.y) / 2 * b; if (x > r.left - 40 && x < r.right + 20 && y > r.top - 14 && y < r.bottom + 14) return true; } return false; }
   function paint() { // the first time: a little of it every picture, a tenth of the time however slow they come
-    const L = (C.areas || []).map(q => q.key).filter(q => q !== 'moon' || save.areas.includes(q)), k = L.join(); if (k !== want) { want = k; job = M.art(L, DOTS, true); } // round you the land has its colours at once (you see it anyway); only the moon isle stays a secret, and the big map keeps its clouds
+    const L = (C.areas || []).map(q => q.key).filter(q => q !== 'moon' || save.areas.includes(q)), k = L.join(); if (k !== want) { want = k; job = M.art(L, C.big ? 3 : DOTS, true); } // round you the land has its colours at once (you see it anyway); only the moon isle stays a secret, and the big map keeps its clouds
     const t = win.performance.now(), most = Math.min(40, Math.max(2.5, (t - at) * 0.1)); at = t; if (!job) return; do { const r = job.next(); if (r.done) { job = null; if (land) { land.remove(); land.width = land.height = 0; } land = r.value; land.className = 'sky-mini-land'; box.insertBefore(land, dark); scale(); lx = 1e9; return; } } while (win.performance.now() - t < most);
   }
 

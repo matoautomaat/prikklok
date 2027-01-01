@@ -46,7 +46,7 @@ export function createTouch(o) {
   function play(what) {
     if (T.on || !what?.B?.body) return Promise.resolve(null); if (lastBody) finish(true);
     who = what; B = what.B; T.on = true; T.strokes = 0; T.A = A; all = quiet = wT = ask = 0; asked = broke = false; way = F = seat = wonder = null; touch = 0; row = 0; thumb.on = false; thumb.rub = 0; for (const k in f) f[k] = 0; const r = B.root; Object.assign(A, { x: r.position.x, y: r.position.y, z: r.position.z, yaw: r.rotation.y, v: 0 }); A.tx = A.x; A.ty = A.y; A.tz = A.z; A.tyaw = A.yaw;
-    T.asleep = B.what === 'sleep'; T.air = /float|flyer|serpent/.test(BY_ID[who.id]?.rig || ''); lastBody = B; B.touch = feel; X.body = S.pose; S.on = 0; S.low = 0; S.reach = 0; S.look = null; answer = null; what.hold?.(true); listen(true); set('see');
+    T.asleep = B.what === 'sleep' && !what.meal; T.fed = 0; T.air = /float|flyer|serpent/.test(BY_ID[who.id]?.rig || ''); lastBody = B; B.touch = feel; X.body = S.pose; S.on = 0; S.low = 0; S.reach = 0; S.look = null; answer = null; what.hold?.(true); listen(true); set('see');
     if (!T.asleep) { B.mood(who.temper === 'shy' ? 'worried' : 'keen'); if (B.now && !B.hold) B.stop(); }
     return new Promise(res => { done = res; });
   }
@@ -54,7 +54,7 @@ export function createTouch(o) {
   const side0 = () => { const x = p.x - A.x, z = p.z - A.z, l = x * cos(A.yaw) - z * sin(A.yaw); return l >= 0 ? 1 : -1; };
   // where you go and how it turns: you stay on your own side, it turns the rest
   function choose() {
-    const lift = A.y - p.y; if (T.air) A.ty = p.y + clamp(0.92 - way.rest(way.n >> 2, 1)[1] * way.tall, 0.02, 1); const upNow = T.air ? A.ty - p.y : lift; F ||= feeler(way); seat = seatOf(F, B, upNow, T.air ? { sit: 0 } : {}); if (!seat) return false; T.seat = seat;
+    const lift = A.y - p.y; if (T.air) A.ty = p.y + clamp(0.92 - way.rest(way.n >> 2, 1)[1] * way.tall, 0.02, 1); const upNow = T.air ? A.ty - p.y : lift; F ||= feeler(way); seat = seatOf(F, B, upNow, T.air ? { sit: 0 } : {}); if (!seat) return false; if (who.meal && !T.air && B.h < 1.3) seat = { ...seat, low: 1 }; /* to feed you kneel */ T.seat = seat;
     const al = atan2(seat.x, seat.z), dist = hypot(seat.x, seat.z), want = atan2(p.x - A.x, p.z - A.z), free = o.nav?.()?.free, ok = (x, z) => !free || free(x, p.y + 0.6, z, 0.26, null); let best = null, cost = 1e9;
     for (let i = 0; i < 13; i++) { const off = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.42, x = A.x + sin(want + off) * dist, z = A.z + cos(want + off) * dist, turn = abs(wrap(want + off - al - A.yaw)), v = abs(off) * 1.4 + max(0, turn - 0.6) * 0.5 + (ok(x, z) ? 0 : 6); if (v < cost) { cost = v; best = { x, z, yaw: wrap(want + off - al) }; } }
     G.x = best.x; G.z = best.z; A.tyaw = best.yaw; G.yaw = wrap(best.yaw + seat.yaw); if (T.asleep || who.still) { A.tyaw = A.yaw; const c0 = cos(A.yaw), s0 = sin(A.yaw); G.x = A.x + seat.x * c0 + seat.z * s0; G.z = A.z - seat.x * s0 + seat.z * c0; G.yaw = wrap(A.yaw + seat.yaw); }
@@ -71,7 +71,7 @@ export function createTouch(o) {
     if (!lastBody) { wonders.update(dt); return; } if (!T.on) { rest(dt); wonders.update(dt); return; }
     t += dt; pt += dt; all += dt; finger(dt); if (!T.on) return; const k = T.phase, temper = T.asleep ? 'calm' : who.temper || 'calm'; if (!B.body || !B.root.parent) return finish(true); B.bored = 5;
     if (k === 'see') { way ||= ripen(B.body.form, G.side ||= side0(), B.tall, 7); if (way && pt > 0.12) { G.side = 0; if (!choose()) return finish(true); T.way = way; wonders.build(); /* its things are ready for the graphics card long before you see them */ set('come'); if (!T.asleep) B.lookAt(p.x, p.y + 1.1, p.z); } }
-    else if (k === 'come') come(dt, temper); else if (k === 'offer') offer(dt, temper); else if (k === 'stroke') stroke(dt, temper); else if (k === 'ask') plead(dt); else if (k === 'wonder') { wT -= dt; f.lid = near(f.lid, 0, 13, dt); f.head = near(f.head, 0, 5, dt); f.back = near(f.back, 0, 5, dt); wonder?.step?.(dt); if (!wonder?.hand) S.reach = max(0, S.reach - dt * 2.2); if (wT <= 0) { if (wonder?.moves) { A.tx = A.x; A.tz = A.z; } S.look = nose; set('up'); } } else if (k === 'up') { S.reach = max(0, S.reach - dt * 3); if (pt > 0.25) { S.low = max(0, S.low - dt * 1.5); S.look = null; } S.on = S.low > 0 || pt < 0.6 ? 1 : 0; if (pt > (seat.low ? 0.85 : 0.5)) return end(); }
+    else if (k === 'come') come(dt, temper); else if (k === 'offer') offer(dt, temper); else if (k === 'stroke') stroke(dt, temper); else if (k === 'eat') eat(dt); else if (k === 'ask') plead(dt); else if (k === 'wonder') { wT -= dt; f.lid = near(f.lid, 0, 13, dt); f.head = near(f.head, 0, 5, dt); f.back = near(f.back, 0, 5, dt); wonder?.step?.(dt); if (!wonder?.hand) S.reach = max(0, S.reach - dt * 2.2); if (wT <= 0) { if (wonder?.moves) { A.tx = A.x; A.tz = A.z; } S.look = nose; set('up'); } } else if (k === 'up') { S.reach = max(0, S.reach - dt * 3); if (pt > 0.25) { S.low = max(0, S.low - dt * 1.5); S.look = null; } S.on = S.low > 0 || pt < 0.6 ? 1 : 0; if (pt > (seat.low ? 0.85 : 0.5)) return end(); }
     if (!T.on) return; settle(dt); view(dt); wonders.update(dt);
   }
   // you walk up, it turns its good side to you
@@ -84,7 +84,12 @@ export function createTouch(o) {
     S.reach = min(1, S.reach + dt * 1.6); const w = T.asleep ? 0.25 : WAIT[temper] ?? 0.7, come = aside > 0 && !who.still; let u = pt / w; f.sniff = 0; f.away = 0;
     if (temper === 'proud' && !T.asleep) { f.away = u < 0.62 ? 1 : 0; if (u > 0.62) f.sniff = 1; } else if (come) { if (u > 0.55) { A.go = true; f.sniff = 1; } } else f.sniff = u > 0.2 ? 1 : 0;
     if (!T.asleep) { if (f.away) B.lookAt(A.x + sin(A.yaw - S.arm * 1.2) * 3, A.y + 0.8, A.z + cos(A.yaw - S.arm * 1.2) * 3); else gaze(S.p, 0, dt); B.mood(f.sniff ? 'happy' : temper === 'shy' ? 'worried' : 'calm'); } if (f.sniff && !T.smelt) { T.smelt = true; o.audio?.play?.('notice', { vol: 0.35, species: who.id, stage: who.stage }); }
-    const arrived = hypot(A.x - A.tx, A.z - A.tz) < 0.04 && abs(wrap(A.yaw - A.tyaw)) < 0.07; if (u >= 1 && arrived || pt > w + 2.2) { T.smelt = false; row = seat.from; hover = 0.1; dir = 1; touch = 0; T.u = 0; set('stroke'); }
+    const arrived = hypot(A.x - A.tx, A.z - A.tz) < 0.04 && abs(wrap(A.yaw - A.tyaw)) < 0.07; if (u >= 1 && arrived || pt > w + 2.2) { T.smelt = false; row = seat.from; hover = 0.1; dir = 1; touch = 0; T.u = 0; set(who.meal ? 'eat' : 'stroke'); }
+  }
+  // it eats what you put before it (meal.js): the bowl on the ground, or on your open hand for who holds its nose high or hangs in the air
+  function eat(dt) {
+    const m = who.meal; f.head = f.back = f.sniff = f.away = 0; f.lean = near(f.lean, 0.2, 3, dt); if (!T.fed) { T.fed = 1; T.high = T.air || nose.y - p.y > 0.95; B.lookAt(null); B.mood('happy'); m.begin({ B, nose, yaw: A.yaw, y: A.y, up: T.high }); }
+    if (!T.high) S.reach = max(0, S.reach - dt * 2.4); m.step(dt, T.high ? palm(a) : null); if (m.over) { S.look = nose; set('up'); }
   }
   // along the way, over and over. u: 0..1 down with the hair, 1..2 back through the air
   function stroke(dt, temper) {
@@ -108,7 +113,7 @@ export function createTouch(o) {
   }
   // over: the buttons come back at once, the rest ebbs away
   function leave() { if (!T.on) return; broke = true; if (T.phase === 'wonder') wonders.soften?.(); end(); }
-  function end() { const r = { strokes: T.strokes, wonder: T.wonder || '', broke }; T.on = false; T.phase = ''; T.last = T.smelt = T.said = T.felt = false; G.sat = G.planted = G.side = 0; purr(false); listen(false); S.look = null; ask = 0; touch = 0; delete X.face; if (B?.body && !T.asleep) { B.lookAt(null); if (T.strokes) B.mood('happy'); } if (B?.body?.mat?.eb.ebHand) B.body.mat.eb.ebHand.value.w = 0; B?.walk?.(0); who.hold?.(false); const f0 = done; done = null; f0?.(r); }
+  function end() { who.meal?.end(); const r = { strokes: T.strokes, fed: !!T.fed, wonder: T.wonder || '', broke }; T.on = false; T.phase = ''; T.last = T.smelt = T.said = T.felt = false; G.sat = G.planted = G.side = 0; purr(false); listen(false); S.look = null; ask = 0; touch = 0; delete X.face; if (B?.body && !T.asleep) { B.lookAt(null); if (T.strokes) B.mood('happy'); } if (B?.body?.mat?.eb.ebHand) B.body.mat.eb.ebHand.value.w = 0; B?.walk?.(0); who.hold?.(false); const f0 = done; done = null; f0?.(r); }
   function rest(dt) { S.reach = max(0, S.reach - dt * 4.5); S.low = max(0, S.low - dt * 3.2); S.lean *= exp(-dt * 7); S.on = max(S.low > 0 ? 0.2 : 0, S.on - dt * 2.6); for (const k in f) f[k] *= exp(-dt * 5); if (S.on <= 0 && S.reach <= 0 && f.lean < 0.02) finish(false); }
   function finish(hard) { if (T.on) { broke = broke || hard; end(); } if (lastBody && lastBody.touch === feel) lastBody.touch = null; lastBody = null; S.on = S.reach = S.low = 0; if (X.body === S.pose) X.body = null; B = null; F = null; }
 
@@ -170,7 +175,7 @@ export function createTouch(o) {
   function view(dt) {
     if (!cam?.orbit || T.phase === 'see') { glid = glad = false; return; } if (!glid) { glid = true; cam.glide?.(1.5); const w = typeof innerWidth === 'number' ? innerWidth / innerHeight : 0.46; T.tall = w < 0.85; }
     const h = hypot(p.x - A.x, p.z - A.z), big = max(B.h, seat.low ? 0.95 : 1.35), ay = A.tyaw; if (!glad) { glad = true; const to = atan2(G.x - A.tx, G.z - A.tz), sg = wrap(ay - to) >= 0 ? 1 : -1; T.eye = to + sg * (PI / 2 + (B.h > 1.15 || B.r > 0.9 ? T.cam.big : T.cam.side)) + PI; } // across from the two of you, on the side of its nose, a little behind the animal: its face, yours, and the hand between
-    const at = B.h > 1.15 || B.r > 0.9 ? 0.4 : 0.48; O.x = mix(A.x, p.x, at); O.z = mix(A.z, p.z, at); O.y = p.y; O.yaw = T.eye + 0.1 * sin(all * 0.25); const close = T.phase === 'stroke' || T.phase === 'ask' ? 1 : 0; O.pitch = T.pitch = near(T.pitch ?? 0.2, close ? T.cam.pitch : 0.2, 1.6, dt); O.fov = T.tall ? 46 : 36; O.dist = (T.tall ? 2.75 : 2.5) * (0.55 + 0.5 * big) + h * 0.5 - close * 0.3 + clamp(B.r - 0.55, 0, 0.9) * 0.9; O.up = seat.low ? 0.52 : 0.92; if (wonder?.view && T.phase === 'wonder') wonder.view(O); cam.orbit(O, dt, 2.2);
+    const at = B.h > 1.15 || B.r > 0.9 ? 0.4 : 0.48; O.x = mix(A.x, p.x, at); O.z = mix(A.z, p.z, at); O.y = p.y; O.yaw = T.eye + 0.1 * sin(all * 0.25); const close = T.phase === 'stroke' || T.phase === 'ask' || T.phase === 'eat' ? 1 : 0; O.pitch = T.pitch = near(T.pitch ?? 0.2, close ? T.cam.pitch : 0.2, 1.6, dt); O.fov = T.tall ? 46 : 36; O.dist = (T.tall ? 2.75 : 2.5) * (0.55 + 0.5 * big) + h * 0.5 - close * 0.3 + clamp(B.r - 0.55, 0, 0.9) * 0.9; O.up = seat.low ? 0.52 : 0.92; if (wonder?.view && T.phase === 'wonder') wonder.view(O); cam.orbit(O, dt, 2.2);
   }
 
   // ------------------------------------------------------------ a deep purr, made here: breath in, breath out

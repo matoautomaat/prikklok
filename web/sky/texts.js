@@ -19,7 +19,6 @@ const S = {
   // what you carry
   crystals: ['Crystals', '共鸣晶'],
   dumplings: ['Dumplings', '饺子'],
-  shards: ['Shards', '星片'],
   jump: ['Jump', '跳'],
   book: ['Book', '图鉴'],
 
@@ -43,7 +42,6 @@ const S = {
   'do.sleeper': ['Play three notes', '奏三个音'],
   'do.upfall': ['Ride up', '随水而上'],
   'do.under': ['Look', '看看'],
-  'do.star': ['Touch', '触碰'],
   'do.choir': ['Sing along', '一起唱'],
   'do.trail': ['Follow the trail', '跟着足迹'],
   'do.sleep': ['Asleep', '睡着了'],
@@ -71,7 +69,6 @@ const S = {
   'wish.more1': ['One more friend and the echo stone wakes up', '再交一个朋友，回声石就会醒来'],
 
   // a quiet line that goes away by itself
-  'star.turtle': ['Constellation found: the turtle', '找到星座：海龟'], 'star.wok': ['Constellation found: the wok', '找到星座：炒锅'], 'star.dragon': ['Constellation found: the dragon', '找到星座：龙'],
   'say.friend': ['{n} comes with you', '{n}跟你走了'],
   'say.levels': ['Levels are counted anew: every fight is fair again. You start at 10, all you own is still yours, higher areas await you.', '等级已重新计算，每场战斗重新公平。你从10级开始，拥有的一切仍是你的，更高的区域等着你。'],
   'say.crown': ['You can now become the Iron Sovereign, with all his powers', '你现在可以化身钢铁君主，使出他的全部招式'],
@@ -225,7 +222,7 @@ const S = {
   'duel.carried': ['You are safe again. Nothing is lost.', '你已回到安全的地方，什么都没少。'],
   'duel.learns': ['{name} now knows {move}', '{name}学会了{move}'],
   'say.need3': ['You need three friends for this', '需要三位伙伴'],
-  'say.noFood': ['You are out of dumplings', '饺子用完了'],
+  'say.noFood': ['You have no food for it yet', '还没有给它吃的'], 'say.noFeast': ['Its feast is still to be found', '还要先找到它的盛宴'],
   'say.level': ['{n} is now level {k}', '{n}升到{k}级'],
   'say.full': ['{n} has had enough to eat', '{n}吃饱了'],
   'say.saved': ['Photo saved', '照片已保存'],
@@ -247,7 +244,6 @@ const S = {
   feed: ['Feed', '喂食'],
   grow: ['Let it grow', '成长'],
   growAt: ['Grows from level {k}', '{k}级后可以成长'],
-  growNeed: ['{k} more shards to grow', '还差{k}枚星片'],
   hearts: ['{k} of 5 hearts', '5颗心中的{k}颗'],
   'bar.power': ['Strength', '力量'],
   'bar.defense': ['Defense', '防御'],
@@ -518,7 +514,7 @@ const S = {
   'trial.back': ['One step back', '退一步'], 'trial.again': ['Put everything back', '全部还原'], 'trial.stop': ['Stop', '停下'], 'trial.done': ['Done before', '已经完成过'], 'trial.mine': ['Best time {s}', '最好成绩 {s}'],
   'trial.solved': ['Solved', '解开了'], 'trial.got': ['You did it. You get {s}', '完成了，得到{s}'], 'trial.stopped': ['Stopped', '停下了'], 'trial.time': ['Your time: {s}', '你的时间：{s}'], 'trial.best': ['New best time: {s}', '新的最好成绩：{s}'], 'trial.time2': ['{s}. Your best is {b}', '{s}，最好成绩是{b}'],
   'trial.wait': ['not done yet', '还没完成'], 'trial.list': ['Trials', '试炼'], 'trial.boards': ['Sliding stones', '推石头'], 'trial.runs': ['Jump paths', '跳跃之路'],
-  'stone.reed': ['reed', '芦苇'], 'stone.quartz': ['quartz', '石英'], 'stone.jade': ['jade', '玉'], 'stone.amber': ['amber', '琥珀'], 'stone.star': ['star stone', '星石'],
+  'stone.reed': ['reed', '芦苇'], 'stone.quartz': ['quartz', '石英'], 'stone.jade': ['jade', '玉'], 'stone.amber': ['amber', '琥珀'], 'stone.star': ['sky iron', '天铁'],
   skip: ['Skip', '跳过'],
   // the card castle (echo/cards/table.js). The words on the cards themselves stand with their numbers in echo/cards/data.js
   'cc.door': ['Card Castle', '卡牌城堡'], 'cc.out': ['Back to the door', '回到门口'], 'cc.mine': ['Your cards', '你的牌'], 'cc.close': ['Close', '关闭'], 'cc.hand': ['Cards in your hand', '手牌'], 'cc.end': ['Done', '结束'], 'cc.enter': ['Enter', '回车'], 'cc.energy': ['{n} energy', '{n}点能量'],
