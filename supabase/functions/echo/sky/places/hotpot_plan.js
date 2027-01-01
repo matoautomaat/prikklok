@@ -9,7 +9,7 @@ export const PLAZA = { b0: -6.6, b1: 0, a: 6.4, y: .08 }; // the floor before th
 export const DANCERS = [[-1.95, -3.1], [1.95, -3.1], [-3.5, -4.2], [3.5, -4.2]], JOIN = [0, -4.6]; // the way in between them stays free
 // the tables: booths with their short side to the wall, the pot in the middle, benches on both long sides, open to the room. a, b of the middle
 export const TABLE = { ha: .98, hb: .52, h: .76 }, SEAT = { b: 1.06, h: .46, a: .46 };
-export const TABLES = [{ id: 't1', a: 7.7, b: 3.3 }, { id: 't2', a: 7.7, b: 7.1, guests: true }, { id: 't3', a: 7.7, b: 10.9 }, { id: 't4', a: -7.7, b: 10.9, guests: true }, { id: 't5', a: -7.7, b: 7.1 }]; // where guests sit you cannot
+export const TABLES = [{ id: 't1', a: 7.7, b: 3.3 }, { id: 't2', a: 7.7, b: 7.1, guests: true }, { id: 't3', a: 7.7, b: 10.9, guests: true }, { id: 't4', a: -7.7, b: 10.9, guests: true }, { id: 't5', a: -7.7, b: 7.1 }]; // where guests sit you cannot
 export const SEATS = TABLES.flatMap(t => [[1, -1], [1, 1], [-1, -1], [-1, 1]].map(([s, e], i) => ({ id: t.id + '.' + i, table: t.id, a: t.a + e * SEAT.a * Math.sign(t.a), b: t.b + s * SEAT.b, yaw: s > 0 ? -YAW : YAW }))); // yaw in the world: you look at the pot; 0 and 2 sit at the side of the room
 export const BAR = { a: 0, b: 7.6, ha: .62, hb: 1.9, h: .94 }; // the sauce bar: an island in the middle of the room
 export const DESK = { a: 2.5, b: 1.7, ha: .7, hb: .34, h: 1.06 }, HOST = [2.5, 2.55]; // who welcomes you stands behind it
