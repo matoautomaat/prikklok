@@ -9,6 +9,8 @@
 export const ID = 'sivarre';
 export const PARTS = [.68, .34]; // the share of its life at which the second and the third act begin
 export const HEART = 5.1; // so many times the life of a plain boss of its level
+// What it feels of each kind of weapon (1: all of it), so that every weapon has about the same chance here and the fight lasts about two minutes. Set with simulated players
+export const EVEN = { hammer: .88, greatsword: .9, sword: .9, katana: .9, spear: .94, book: .96, bow: .96, wand: .95, dual: 1.11, gauntlets: 1.05, staff: 1.02 };
 export const ARENA = { r: 12.5, out: 24 }; // metres from the middle of the court it goes at most; further away than `out` it waits for you
 export const WATCH = { near: 4.3, far: 5.4, walk: 2.15, in: 4.1, back: 2.3, grip: 7.5, turn: 3.3, spin: 15, wait: [.8, .62, .45], more: [.6, .5, .4], hit: .1 }; // how it circles you: distance, metres a second, how quickly it speeds up, how fast it turns, how long between two attacks (wait + chance of more), and how much sooner each blow of yours makes it answer
 export const GRACE = .22; // a dodge so short before the blade counts as perfect here (TIMING.protection in rt_hero.js is .16)
@@ -16,7 +18,7 @@ export const CAUGHT = { chain: .66, last: 1.1 }; // its blade is in your mirror 
 export const STUMBLE = { time: .72, far: 1.15, rest: .45, again: 2.2 }; // a heavy blow or the blow after a perfect dodge; again: seconds before another heavy blow does it
 export const KNEEL = { down: 2.9, up: .85 }; // its bar is full: on one knee, the guard open
 export const TURN = [0, 2.6, 3]; // the moment between two acts
-export const PRESS = { guard: -2.2, open: 1.2, answer: 13, keep: 1.1 }; // on top of what every blow already puts on the bar: while its guard is up, in an opening, after a perfect dodge; keep: how much runs out again each second
+export const PRESS = { guard: -2.2, open: 1.2, answer: 13, keep: 1.1, heavy: { hammer: -3, greatsword: -1.5 } }; // on top of what every blow already puts on the bar: while its guard is up, in an opening, after a perfect dodge; keep: how much runs out again each second; heavy: these two fill it faster than the others by themselves
 
 const cut = (at, after, o = {}) => ({ at, after, kind: 'cone', range: 4.7, wide: 2.4, lock: .24, keep: 2.9, step: 3.6, go: .5, turn: 4.2, power: 15, ...o });
 export const MOVES = {
