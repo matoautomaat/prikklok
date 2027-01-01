@@ -188,7 +188,7 @@ async function begin({ root, lang = 'en', me = {}, onExit = () => {}, opts = {},
     const fight = await need_('combat', './combat/integration.js', 'createHunt', {
       parts, openBook, /* BAG */ land: key, bosses: opts.combat !== 'wild', set, hunt, name: me.name, refused,
       idle: () => real - Math.max(G.sign || 0, G.hand || 0), peace: () => !!parts.habitat?.busy || !!parts.touch?.on, ready: settled, live: fought,
-      available: () => play() && !(G.bookWait && !G.bookWait.gone) /* nothing attacks you under the empty page of the book */ && !parts.ride?.on && !ui.root.classList.contains('pz-on') && store.state.started && !G.leaving && !parts.resto?.menuOpen && !parts.travel?.menuOpen && !parts.resto?.busy && !parts.village?.busy && !parts.discover?.busy && !parts.trials?.run && !parts.tales?.run && !parts.snow?.run && !parts.rose?.run && !parts.guest?.busy && !(p.dead > 0),
+      available: () => play() && !parts.ride?.on && !(G.bookWait && !G.bookWait.gone) /* nothing attacks you under the empty page of the book */ && !ui.root.classList.contains('pz-on') && store.state.started && !G.leaving && !parts.resto?.menuOpen && !parts.travel?.menuOpen && !parts.resto?.busy && !parts.village?.busy && !parts.discover?.busy && !parts.trials?.run && !parts.tales?.run && !parts.snow?.run && !parts.rose?.run && !parts.guest?.busy && !(p.dead > 0),
       interact: () => ui.on.act(),
     });
     if (fight) G.armed ||= performance.now(); return fight;
