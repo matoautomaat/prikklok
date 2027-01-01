@@ -38,7 +38,7 @@ export const TERRACE = { x: -68, z: -14, r: 15, shells: Array.from({ length: 27 
 // Warlord Ashyoke's yard: behind his kingdom, at the end of the long road (peak_road.js). slag: the angles of the heaps that close it off (open to the west, where the last bridge comes in)
 const slagOf = (from, n) => Array.from({ length: n }, (_, i) => from + .74 + i * (TAU - 1.48) / 24);
 export const YARD = { ...outAt({ x: FORE.x + MOVED[0], z: FORE.z + MOVED[1] }), r: 15, slag: slagOf(1.5 * PI, 25) };
-export const OLDSLAG /* as at home: peak_turn.js */ = slagOf(PI / 2, 23).map((a, i) => [a, i]).filter(([a]) => Math.abs(a - 1.5 * PI) > .5); // [angle, which one: that says how high]
+export const OLDSLAG = /* as at home: peak_turn.js */ slagOf(PI / 2, 23).map((a, i) => [a, i]).filter(([a]) => Math.abs(a - 1.5 * PI) > .5); // [angle, which one: that says how high]
 // the heaps of the old yard: none where you come in through the Horned Gate, none where the road begins
 const near = (a, b, w) => { const d = ((a - b) - TAU * Math.round((a - b) / TAU)) / w; return d > 5.3 || d < -5.3 ? 0 : Math.exp(-(d * d * d * d)); }, tall = (y, b, w) => { const d = (y - b) / w; return Math.exp(-(d * d * d * d)); };
 // two ravines, where the bridges hang; the rest is a slow wobble
