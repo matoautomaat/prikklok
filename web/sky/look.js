@@ -18,7 +18,7 @@
 //   gl_FragColor.rgb = skFog(gl_FragColor.rgb, worldPosition); + glsl.end  - then the fog and the colours fit.
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { bytes, picture as fetchPicture, once, sheet, squeeze } from './fetch.js';
-import { createStars, moonSun, RIVER } from './stars.js';
+import { createStars, DAYS as PALETTES, lightHour, lit as give, moonSun, paletteOf, RIVER, TURN } from './stars.js';
 
 const { Color, Vector2, Vector3, Vector4 } = THREE, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 let added = 0; { const O = THREE.Object3D.prototype, add = O.add; O.add = function (...l) { added++; return add.apply(this, l); }; } // counts whatever is put anywhere in a world: meet() below
@@ -111,9 +111,7 @@ const HOURS = [
   [0.968, { sun: '#A8A2DC', pow: 0.52, shade: '#3E4A8C', deep: 0.68, up: '#5866AC', down: '#443E58', rim: '#D0C0F0', top: '#0E1A4C', mid: '#434C90', low: '#CC98A6', fog: '#565A90', glow: '#E2A8A2', near: 30, far: 500, cl: '#A890AE', cm: '#5C5C98', cs: '#232C62', ce: '#EAC4C0', sl: '#8C82B0', ss: '#39447C', rays: 0.4, stars: 0.22, moon: 0.4, lamp: 1.0, disc: 0, dark: 0.46 }],
   [1.00, null]];
 HOURS[HOURS.length - 1][1] = HOURS[0][1];
-// The owner wants the day simple: one clear day, a short golden evening, one dark night. So the light does not follow the clock evenly: [hour of the clock, hour of the light].
-const SIMPLE = [[0, 0.15], [0.53, 0.44], [0.59, 0.6], [0.7, 0.655], [0.755, 0.77], [0.8, 0.81], [0.955, 0.925], [1, 1.15]];
-export const plainHour = h => { h -= Math.floor(h); let i = 1; while (h > SIMPLE[i][0]) i++; const [a, x] = SIMPLE[i - 1], [b, y] = SIMPLE[i], v = x + (y - x) * (h - a) / (b - a); return v - Math.floor(v); };
+// The hours go over the clock by stars.js, at the end (the owner, 29-12: dawn, sunrise, sunset and dusk in beautiful colours, and not every day the same): there are the colours of six different days too.
 // ... and of the weather: it lays itself over both. A breeze is only wind.
 const WEATHER = {
   rain: { sun: '#E6EEF2', pow: 0.86, shade: '#8296C6', deep: 0.70, up: '#9DB8DA', down: '#86A896', rim: '#E8F4FA', top: '#5F86AE', mid: '#93B2C8', low: '#C8D8DC', fog: '#AEC4D0', glow: '#E2ECEA', near: 18, far: 330, cl: '#EAF0F2', cm: '#AFC0CE', cs: '#6F82A4', ce: '#F4F8F4', sl: '#DDE6EA', ss: '#8FA4BE', rays: 0.2, disc: 0, wind: 0.8 },
@@ -129,6 +127,7 @@ const INAIR = { hollow: [[0, 0.1, 0.1, 0.5, 0.1, 0], [0.2, 0.1, 0, 0.5, 0.1, 0]]
 const PLUS = { stars: 0, expo: 1, moon: 0, disc: 1, wind: 1, dark: 0, dim: 1 }; // what a light does not say. dim: how much of the night comes to an area that has its own light
 const HUES = ['sun', 'shade', 'up', 'down', 'rim', 'top', 'mid', 'low', 'fog', 'glow', 'cl', 'cm', 'cs', 'ce', 'sl', 'ss'];
 for (const m of new Set([...MOODS, ...Object.values(AREA), ...HOURS.map(h => h[1]), ...Object.values(WEATHER)])) { for (const k of HUES) m[k] = new Color(m[k]); for (const k in PLUS) m[k] ??= PLUS[k]; m.az ??= 0; m.el ??= 30; m.li ??= 36; m.lamp ??= 0.26 + 0.9 * (m.stars || 0); }
+const DAYS = PALETTES.map(row => HOURS.map(([h, m]) => { const c = row[h % 1]; if (!c) return [h, m]; const o = { ...m }; for (const q in c) o[q] = new Color(c[q]); return [h, o]; }));
 // What the night does with a light of the day: every colour goes down as much as that of a clear day does. So a golden isle has a golden night, a dark one
 const DIM = Object.fromEntries(HUES.map(q => { const a = NIGHT[q], b = AREA.clear[q]; return [q, new Color(a.r / b.r, a.g / b.g, a.b / b.b)]; })), DIMPOW = NIGHT.pow / AREA.clear.pow;
 function nightly(m, k) { if (k <= 0) return m; for (const q of HUES) { const d = DIM[q]; m[q].r *= mix(1, d.r, k); m[q].g *= mix(1, d.g, k); m[q].b *= mix(1, d.b, k); } m.pow *= mix(1, DIMPOW, k); return m; }
@@ -136,9 +135,9 @@ const blend = (o, a, b, k) => { for (const q in o) if (o[q].isColor) o[q].copy(a
 export const lightLike = () => { const m = {}; for (const q in MOODS[0]) m[q] = MOODS[0][q].isColor ? MOODS[0][q].clone() : MOODS[0][q]; return m; }; // an empty light, to be filled in
 const own_ = {}, tmp = {}; Object.assign(own_, lightLike()); Object.assign(tmp, lightLike());
 // The light of one moment, worked out without drawing anything: out = what you see, day = that of the hour alone. share: { area: 0..1 } together 1; wet: { rain, mist, storm, breeze } 0..1
-export function lightOf(out, day, hour, share, wet = {}, over = null, overK = 0) {
-  let i = 0; while (i < HOURS.length - 2 && hour >= HOURS[i + 1][0]) i++; const [h0, a] = HOURS[i], [h1, b] = HOURS[i + 1]; let f = clamp((hour - h0) / (h1 - h0)); f = f * f * (3 - 2 * f); blend(day, a, b, f); blend(out, day, day, 1);
-  let own = 0, n = 0; for (const k in share) if (share[k] > 0) { n += share[k]; blend(own_, n === share[k] ? AREA[k] : own_, AREA[k], share[k] / n); own += share[k] * mix(OWN[k][0], OWN[k][1], day.dark); }
+export function lightOf(out, day, hour, share, wet = {}, over = null, overK = 0, row = 0) {
+  const H = DAYS[row], free = 1 - give(hour); let i = 0; while (i < H.length - 2 && hour >= H[i + 1][0]) i++; const [h0, a] = H[i], [h1, b] = H[i + 1]; let f = clamp((hour - h0) / (h1 - h0)); f = f * f * (3 - 2 * f); blend(day, a, b, f); blend(out, day, day, 1);
+  let own = 0, n = 0; for (const k in share) if (share[k] > 0) { n += share[k]; blend(own_, n === share[k] ? AREA[k] : own_, AREA[k], share[k] / n); own += share[k] * mix(OWN[k][0], OWN[k][1], day.dark) * (OWN[k][0] > 0.9 ? 1 : free); /* a garden has its own light at noon, a sunset belongs to everybody */ }
   const isle = n > 0 ? own_.dark * (share.moon || 0) : 0; // the isle of the moon has its own night, whatever the hour and the weather
   if (n > 0) { if (day.dark > own_.dark) { nightly(own_, own_.dim * (day.dark - own_.dark) / (1 - own_.dark)); own_.dark = mix(own_.dark, day.dark, own_.dim); } const u = 1 - (share.awake || 0) - (share.late || 0); own_.stars = Math.max(own_.stars, day.stars * u); own_.moon = Math.max(own_.moon, day.moon * u); own_.disc = Math.min(own_.disc, mix(1, day.disc, u)); own_.lamp = Math.max(own_.lamp, day.lamp * u); /* awake: morning, whatever the hour */ blend(out, out, own_, own); } // the colours of the area, over those of the hour
   const { rain = 0, mist = 0, storm = 0, breeze = 0 } = wet, dark = out.dark, veil = clamp(Math.max(mist * 0.9, rain, storm) * 1.25 * (1 - 0.5 * isle)); // no stars behind clouds, and of the moon only a glow
@@ -667,7 +666,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   function mood(k = 0, amount = 1, instant = false) { if (open || typeof k === 'string') { if (!open && AREA[k]) blend(want, want, AREA[k], amount); if (instant && !open) { blend(now, want, want, 1); apply(); } return; } k = clamp(k, 0, MOODS.length - 1); let i = Math.floor(k), f = k - i; if (f === 0) { f = clamp(amount); i -= 1; if (i < 0) { i = 0; f = 0; } } blend(want, MOODS[i], MOODS[Math.min(MOODS.length - 1, i + 1)], f); if (instant || fresh) { blend(now, want, want, 1); fresh = false; apply(); } }
 
   // ---- the open world: the light of where you are, of the hour and of the weather, all at once and always softly
-  let open = null, here = () => null, clockH = 0.12, hour = plainHour(clockH), late = 0, said = null, flash = 0, storm = 0, over = null, overK = 0, overTo = 0; const wet = { rain: 0, mist: 0, breeze: 0, storm: 0 }, aim = { rain: 0, mist: 0, breeze: 0, storm: 0 };
+  let open = null, here = () => null, clockH = 0.12, hour = lightHour(clockH), date = 0, late = 0, said = null, flash = 0, storm = 0, over = null, overK = 0, overTo = 0; const wet = { rain: 0, mist: 0, breeze: 0, storm: 0 }, aim = { rain: 0, mist: 0, breeze: 0, storm: 0 };
   const day = lightLike(), share = Object.fromEntries(Object.keys(AREA).map(k => [k, 0])), air = Object.fromEntries(AIR.map(k => [k, 0]));
   const sunL = V(), moonL = V(); let moonAz = 40;
   // the sea of clouds goes down (k 0..1), with the haze under the isles, so that you see what lies below them: the great turtle of the home world (echo/homeshell.js)
@@ -680,7 +679,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   // what the clock says: { phase, k, weather, hour }. It may come now and then: in between it runs on by itself (a day is 24 minutes)
   const FROM = { morning: [0, 7 / 24], noon: [7 / 24, 6 / 24], dusk: [13 / 24, 5 / 24], night: [18 / 24, 6 / 24] };
   function time(q, instant = false) {
-    if (!q) return; U.moonSun.value.set(...moonSun(Date.now())); const f = FROM[q.phase] || FROM.morning, h = q.hour ?? f[0] + f[1] * (q.k ?? 0.5); let d = h - clockH; d -= Math.round(d); instant ||= !said; if (instant || Math.abs(d) > 0.02) { clockH = h; hour = plainHour(h); late = 0; } else late = d; // a little behind or ahead: it is caught up unseen
+    if (!q) return; U.moonSun.value.set(...moonSun(Date.now())); const f = FROM[q.phase] || FROM.morning, h = q.hour ?? f[0] + f[1] * (q.k ?? 0.5); let d = h - clockH; d -= Math.round(d); instant ||= !said; if (instant || Math.abs(d) > 0.02) { clockH = h; hour = lightHour(h); late = 0; } else late = d; if (q.day >= 0) date = Math.round(q.day + h - clockH); // a little behind or ahead: it is caught up unseen
     for (const k in aim) aim[k] = q.weather === k ? 1 : 0; said = q; if (instant) { Object.assign(wet, aim); if (open) { air_(0, true); blend(now, want, want, 1); apply(); } }
   }
   const goal = { ...share }; // how much of every area is here: asked at nineteen places round you, so it works for a land of any shape
@@ -695,7 +694,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   const day_ = () => { const q = clamp(woken / 0.42); return q * q * (3 - 2 * q); }; /* the light is there before the flowers, and stays longer than they do */ const lit_ = () => { if (!woken) return share; const w = day_(); Object.assign(dawn, share); { const q = clamp((1 - woken) / 0.22), g = q * q * (3 - 2 * q); dawn.late = share.haunted * w * g; dawn.awake = share.haunted * w * (1 - g); } dawn.haunted = share.haunted * (1 - w); return dawn; }, wet_ = () => { if (!woken) return wet; for (const k in wet) dry[k] = wet[k] * (1 - woken * share.haunted); return dry; };
   function air_(dt, instant) { // all of it together, ten times a second
     let lit = 0; for (const k in share) { share[k] = instant ? goal[k] : calm(share[k], goal[k], dt, 1.1); if (share[k] < 0.002 && !goal[k]) share[k] = 0; lit += share[k] * (AREA[k].night || 0) * (k === 'haunted' ? 1 - woken : 1); } for (const k in wet) wet[k] = instant ? aim[k] : calm(wet[k], aim[k], dt, 7);
-    if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; } lightOf(want, day, hour, plain || lit_(), wet_(), laid ?? over, laid ? laidK : overK); const night = day.moon * (1 - woken * share.haunted); U.night.value = Math.max(night, lit, laid === AREA.moon ? laidK : 0); // where it is always evening the lamps are on
+    if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; } lightOf(want, day, hour, plain || lit_(), wet_(), laid ?? over, laid ? laidK : overK, paletteOf(date + (clockH >= TURN))); const night = day.moon * (1 - woken * share.haunted); U.night.value = Math.max(night, lit, laid === AREA.moon ? laidK : 0); // where it is always evening the lamps are on
     U.rain.value = Math.max(wet_().rain, wet_().storm) * (1 - 0.6 * (share.moon || 0)) * (1 - (share.demon || 0));
     for (let j = 0; j < AIR.length; j++) { let v = 0; const sh = lit_(); for (const k in sh) if (sh[k] > 0) v += sh[k] * mix(INAIR[k][0][j], INAIR[k][1][j], night); if (j < 3) v *= 1 - 0.8 * U.rain.value; if (j === 1 || j === 2) v *= 1 + 0.9 * wet.breeze; air[AIR[j]] = instant ? v : calm(air[AIR[j]], v, dt, 1.5); }
   }
@@ -706,7 +705,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   let airT = 0; const ox = { x: 1e9, z: 0 };
   function live(dt) { // once a picture
-    clockH += dt / 1440; if (late) { const d = clamp(late, -dt * 0.004, dt * 0.004); clockH += d; late -= d; if (Math.abs(late) < 1e-6) late = 0; } clockH -= Math.floor(clockH); hour = plainHour(clockH);
+    clockH += dt / 1440; if (late) { const d = clamp(late, -dt * 0.004, dt * 0.004); clockH += d; late -= d; if (Math.abs(late) < 1e-6) late = 0; } if (clockH >= 1) date++; else if (clockH < 0) date--; clockH -= Math.floor(clockH); hour = lightHour(clockH);
     storm += dt; if (wet.storm > 0.5 && storm > 15 + (Math.floor(hour * 997) % 11)) { storm = 0; } flash = wet.storm * (storm < 0.5 ? storm * 2 : Math.exp(-(storm - 0.5) * 2.4)) * (storm < 4 ? 1 : 0);
     if ((airT -= dt) < 0) { const m = U.me.value; if (Math.abs(m.x - ox.x) + Math.abs(m.z - ox.z) > 0.4) { ox.x = m.x; ox.z = m.z; walk(m.x, m.z); } air_(0.1 - Math.min(airT, 0), false); airT = 0.1; }
   }
