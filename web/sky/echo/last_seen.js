@@ -8,11 +8,11 @@ const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const W = { now: ['just now', '刚刚'], min: ['{n} min ago', '{n}分钟前'], hour: ['1 hour ago', '1小时前'], hours: ['{n} hours ago', '{n}小时前'], yesterday: ['yesterday', '昨天'], days: ['{n} days ago', '{n}天前'], long: ['more than a month ago', '一个多月前'] };
 const midnight = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 export function agoWords(ms, zh = false, now = Date.now()) {
-  const say = (k, n) => W[k][zh ? 1 : 0].replace('{n}', n), a = Math.max(0, ms);
-  if (a < 2 * MIN) return say('now'); if (a < HOUR) return say('min', Math.floor(a / MIN));
+  const word = (k, n) => W[k][zh ? 1 : 0].replace('{n}', n), a = Math.max(0, ms);
+  if (a < 2 * MIN) return word('now'); if (a < HOUR) return word('min', Math.floor(a / MIN));
   const days = Math.round((midnight(now) - midnight(now - a)) / DAY); // nights in between, by the clock of the phone
-  if (!days || a < 6 * HOUR) { const n = Math.floor(a / HOUR); return say(n === 1 ? 'hour' : 'hours', n); }
-  return days === 1 ? say('yesterday') : days <= 31 ? say('days', days) : say('long');
+  if (!days || a < 6 * HOUR) { const n = Math.floor(a / HOUR); return word(n === 1 ? 'hour' : 'hours', n); }
+  return days === 1 ? word('yesterday') : days <= 31 ? word('days', days) : word('long');
 }
 export function away(seen, online = [], zh = false, now = Date.now()) {
   const here = new Map(); for (const n of online) here.set(n, (here.get(n) || 0) + 1);
