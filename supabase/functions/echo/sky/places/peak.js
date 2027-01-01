@@ -310,6 +310,7 @@ export function makeCourse({ level = 2 } = {}) {
   C.edition = 2; C.moved = MOVED_TO; C.stays = (x, y, z) => !wentAlong(x, z); // old saves: places/big.js
   C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : overGulf(x, z) ? C.areas[6] : inKing(x, z) ? C.areas[5] : x > 60 ? C.areas[!C.fogOpen && inFog(x, z) ? 4 : 3] : z > 36 ? C.areas[0] : C.areas[1]);
   // things to discover (docs/echo-isles/DISCOVER.md): at the foot of the mountain and at three resting places of the path up; the yard and the terrace stay as they are
+  lay(K, C, 'park', { id: 'pk_park', x: -24, y: .3, z: 56, yaw: 1.29, hue: 'basalt' }); // the stone tables
   lay(K, C, 'nest', { id: 'pk_nest', x: -13, y: 0, z: 66.5, yaw: 1.5 }); lay(K, C, 'spring', { id: 'pk_spring', x: 26, y: 0, z: -59.5, yaw: -.42, size: .8, hue: 'basalt' }); lay(K, C, 'flock', { id: 'pk_birds', x: 14, y: 0, z: 66, size: .8 });
   lay(K, C, 'bench', { id: 'pk_bench', x: 36.65, y: 14.68, z: 1.67, yaw: 1.5, size: .9 }); lay(K, C, 'harp', { id: 'pk_harp', x: 23.87, y: 57.2, z: -23.77, yaw: -2.67, size: .9, hue: 'basalt' }); lay(K, C, 'bench', { id: 'pk_bench2', x: -2.5, y: 111.7, z: -28.4, yaw: 3.13, size: .9 });
   C.checkpoints.length = 0; C.checkpoints.push(...cps.up); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0; C.cps = cps; C.road = 'up';
