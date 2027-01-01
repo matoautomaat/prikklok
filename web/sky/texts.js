@@ -452,7 +452,7 @@ const S = {
   // colleagues in the same land (echo/friends.js)
   together: ['Play together', '一起玩'],
   'together.what': ['You see who else is playing now, and they see you: your first name and where you walk. You can also chat: everyone in the game can read it, managers too. Chat and where you walk are not saved. When you are not playing, they see how long ago you last played.', '你能看到此刻也在这里玩的同事，他们也能看到你：只有名字和位置。你们还可以聊天：游戏里的所有人都能看到，包括主管。聊天和位置不会保存。你不在时，他们能看到你上次玩是多久以前。'],
-  'together.with': ['Here now: {n}. You can chat, nothing is saved.', '现在在这里：{n}。可以互相聊天，不会保存记录。'],
+  'together.with': ['Here now: {n}. You can chat, the chat is not saved.', '现在在这里：{n}。可以互相聊天，聊天不会保存。'],
   'together.alone': ['Nobody else is here now.', '现在这里没有别人。'],
   'together.wait': ['Checking who is here', '正在看看有谁在'],
   'together.none': ['That does not work right now', '现在暂时不行'],
