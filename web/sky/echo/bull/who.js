@@ -7,7 +7,7 @@ export const PEOPLE = [
   { id: 'noodle', kind: 'horncook', hue: 'plain', name: ['Noodle cook', '面馆掌柜'], at: [293.9, -8.4, E], does: 'chat', says: [
     ['Sit down, sit down! The broth has been on the fire since my grandmother.', '坐，坐！这锅汤从我奶奶那时候就一直炖着。'], ['We do not put beef in it. Think about it.', '我们的面里不放牛肉。你想想为什么。'], ['The king eats nine bowls. Then he sleeps, and the whole mountain shakes.', '大王一顿吃九碗，吃完就睡，整座山都跟着抖。'] ] },
   { id: 'bells', kind: 'horncook', hue: 'dawn', name: ['Bell seller', '卖铃铛的'], at: [291.6, 1.2, E], does: 'chat', says: [
-    ['Bells! Every knight wears one of mine. So you always hear them before you see them.', '铃铛！卫兵身上挂的都是我家的。所以你总能先听见他们，再看见他们。'], ['No bell for you? Good. It is hard to sneak with a bell.', '你不要铃铛？也对，戴着铃铛可没法悄悄走。'], ['A tall one with two banners leads the patrol. Let it pass and it lets you pass.', '背插两面旗的高个子带队巡逻。你让它过去，它也让你过去。'] ] },
+    ['Bells! Every knight wears one of mine. So you always hear them before you see them.', '铃铛！卫兵身上挂的都是我家的。所以你总能先听见他们，再看见他们。'], ['No bell for you? Good. With a bell you are never alone.', '你不要铃铛？也对，戴上铃铛可就没有清静了。'], ['A tall one with two banners leads the patrol. Let it pass and it lets you pass.', '背插两面旗的高个子带队巡逻。你让它过去，它也让你过去。'] ] },
   { id: 'turnips', kind: 'hornsmith', hue: 'jade', name: ['Turnip trader', '卖萝卜的'], at: [308.5, -11.4, S], does: 'chat', says: [
     ['Fresh turnips from the fields by the south wall!', '南墙根地里刚拔的萝卜！'], ['A customer with two small feet and no horns. That is new.', '两只小脚、没有角的客人，头一回见。'], ['They say a princess came by. She bought nothing, but she was very polite.', '听说有位公主来过。什么也没买，倒是很有礼貌。'] ] },
   { id: 'gossip1', kind: 'horncook', hue: 'moon', name: ['Neighbour', '街坊'], at: [300.6, -3.4, N], does: 'chat', pals: 'gossip2', says: [
