@@ -8,6 +8,7 @@ import { loadRoad } from '../cowroad_far.js';
 import { together } from '../peak_gate.js';
 import { createBed } from '../keep/lava.js';
 import { pieces } from '../pieces.js';
+import { flatter } from './flat.js';
 import { createHouses } from './houses.js';
 import { createPeople } from './people.js';
 const { PI, sin, cos, min, max, abs, hypot, floor, ceil, round, atan2 } = Math, some = n => { const q = sin(n * 127.1 + 3.7) * 43758.5453; return q - floor(q); };
@@ -18,12 +19,13 @@ export const at = (x, y, z, yaw = 0, sx = 1, sy = sx, sz = sx) => { O.position.s
 const seg = (x, z, pts) => { let d = 1e9; for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = pts[i], [c, e] = pts[i + 1], u = c - a, v = e - b, k = max(0, min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1))); d = min(d, hypot(x - a - u * k, z - b - v * k)); } return d; };
 export const roadAt = (x, z) => { let d = 1e9; for (const k in L.ROADS) { const r = L.ROADS[k]; d = min(d, seg(x, z, r.pts) - r.w); } return min(d, hypot(x - L.SQUARE.x, z - L.SQUARE.z) - L.SQUARE.r, max(abs(x - L.PARADE.x) - L.PARADE.hx, abs(z - L.PARADE.z) - L.PARADE.hz)); };
 // red: how near a road is (1 on it), green: ash, blue: the black rock beside the lava. The paint below makes stones and earth of it
-function* ground(land) {
-  const P = [], C = [], I = [], id = new Map(), xs = []; for (let x = 262; x < 398; x += x > 316 && x < 353 ? 1 : 1.5) xs.push(x);
+export function* ground(land, low) {
+  const P = [], C = [], I = [], id = new Map(), cells = new Map(), xs = []; for (let x = 262; x < 398; x += x > 316 && x < 353 ? 1 : 1.5) xs.push(x);
   const S = 1.5, n = Math.round(184 / S), edge = (x, z) => { const q = land.sd(x, z); if (q <= 0) return [x, z]; const e = .05, gx = (land.sd(x + e, z) - land.sd(x - e, z)) / (2 * e), gz = (land.sd(x, z + e) - land.sd(x, z - e)) / (2 * e); return [x - gx * q, z - gz * q]; };
   const point = (i, j) => { const k = i * 1000 + j; let v = id.get(k); if (v !== undefined) return v; const [x, z] = edge(xs[i], -92 + j * S), r = roadAt(x, z), lip = abs(x - L.RIVER.x) < 4.2 && !L.BRIDGES.some(b => abs(z - b.z) < b.half); id.set(k, v = P.length / 3); P.push(x, L.kingTop(x, z), z); C.push(lip ? 0 : max(0, min(1, .5 - r / 1.8)), .5 + .5 * sin(x * .11 + 1.7 * sin(z * .07)) * cos(z * .13), lip ? 1 : 0); return v; };
-  for (let i = 0; i + 1 < xs.length; i++) { for (let j = 0; j < n; j++) { const s = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]].map(([a, b]) => land.sd(xs[a], -92 + b * S)); if (s.every(v => v > 0)) continue; const a = point(i, j), b = point(i, j + 1), c = point(i + 1, j + 1), d = point(i + 1, j); I.push(a, b, c, a, c, d); } if (i % 8 === 0) yield; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  for (let i = 0; i + 1 < xs.length; i++) { for (let j = 0; j < n; j++) { const s = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]].map(([a, b]) => land.sd(xs[a], -92 + b * S)); if (s.every(v => v > 0)) continue; const a = point(i, j), b = point(i, j + 1), c = point(i + 1, j + 1), d = point(i + 1, j); I.push(a, b, c, a, c, d); if (low) cells.set(i * 1000 + j, [a, b, c, d]); } if (i % 8 === 0) yield; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); /* the light of the fine net stays on every corner */
+  if (low) { yield; g.setIndex(flatter(P, C, (i, j) => cells.get(i * 1000 + j), xs.length - 1, n)); } return g;
 }
 // the paint of that ground, worked out in the picture itself from the place in the world: flagstones on the roads, red earth with pebbles and ash beside them. No cloth to fetch
 function groundPaint(look) {
@@ -46,7 +48,7 @@ function under() { const P = [], C = [], c = new THREE.Color(), n = 22, ring = (
 export function createKingdom(X) {
   const { C, w } = X, me = X.me, low = w.tier === 'low', root = new THREE.Group(), own = [], jobs = []; root.name = 'kingdom'; w.scene.add(root); let gone = false, T = 0, floor0 = false, shown = 0; const base = new THREE.Group(); base.name = 'kingdom ground'; base.userData.first = 2; w.scene.add(base); /* apart, for what belongs together is shown together (look.js): the ground does not wait for the last lantern */
   const stone = w.look.toon({ kind: 'stone', vertexColors: true, side: THREE.DoubleSide }), mesh = (g, m, name, shade = true) => { const o = new THREE.Mesh(g, m); o.name = 'king ' + name; o.receiveShadow = true; o.castShadow = shade; root.add(o); own.push(g); return o; }; const earth = groundPaint(w.look); own.push(stone, earth);
-  jobs.push((function* () { const g = yield* ground(C.king.land); for (const q of low ? pieces(g, (x, y, z) => floor((x - 262) / 46) * 100 + floor((z + 92) / 46)) : [g]) base.add(mesh(q, earth, 'ground', false)); floor0 = true; shown = 0; base.add(mesh(under(), stone, 'rock', false)); })());
+  jobs.push((function* () { const g = yield* ground(C.king.land, low); for (const q of low ? pieces(g, (x, y, z) => floor((x - 262) / 46) * 100 + floor((z + 92) / 46)) : [g]) base.add(mesh(q, earth, 'ground', false)); floor0 = true; shown = 0; base.add(mesh(under(), stone, 'rock', false)); })());
   const { RIVER: R } = L, bed = createBed(w.look, { x: R.x, y: R.y, z: 0, r: .1, rivers: [Array.from({ length: 25 }, (_, i) => [R.x + .25 * sin(i * 1.3), R.y + (i === 0 || i === 24 ? -.2 : 0), -86 + i * 7.17, R.half + .5, 0, 0])] }); bed.mesh.name = 'king lava'; root.add(bed.mesh);
   // ---- the daughter carries the town: her neck goes under it
   let bent = null; const bend = () => { const h = w.scene.getObjectByName('turtle_young')?.getObjectByName('lt_head'), n = h?.skeleton?.bones[2]; if (!n || bent) return; const d = 26; n.position.y -= d; if (h.boundingSphere) h.boundingSphere.center.y -= d; bent = () => { n.position.y += d; if (h.boundingSphere) h.boundingSphere.center.y += d; }; };
