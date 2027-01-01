@@ -3,6 +3,7 @@
 //   withSkyrace(part, X, { course, sign: [x, z, yaw] })     part: the living part of the land (main.js: parts.resto); it keeps everything it had
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { icon } from '../../icons.js';
+import { floorAt } from '../../sim.js';
 import { learn } from '../lands_sound.js';
 import { createRoom } from '../games/room.js';
 import { wingsOf, WINGS } from '../../wings/list.js';
@@ -14,13 +15,20 @@ import { maker } from '../finds_shapes.js';
 
 const { sin, cos, min, max, hypot, atan2, abs, round, PI, exp } = Math, wrap = a => a - PI * 2 * round(a / (PI * 2)), mix = (a, b, k) => a + (b - a) * k, TINT = ['#ffe08a', '#8fe3e0', '#ffb7a6', '#c9b8ff'], COUNT = 3200, GAME = 'sky';
 const LOOKS = [{ who: 'xin', umbrella: 2 }, { who: 'bo', umbrella: 3 }, { who: 'lan', umbrella: 1 }];
+// The other courses: a land of its own, its sign near where you arrive. main.js hangs them on once the land lives (Bellwater does it itself)
+export const SIGNS = { isles: [-7, 8, 1.1], skerry: [163, 27, .8] };
+export function createSkyrace(X) {
+  const land = X.land, { parts } = X; if (!parts.resto || !SIGNS[land] || parts.resto.skyrace) return null;
+  parts.resto = withSkyrace(parts.resto, X, { course: land, sign: SIGNS[land] }); return { dispose() {} }; // the living part clears it away
+}
 export function withSkyrace(part, X, { course = 'bells', sign: [sx, sz, syaw] = [6.5, 36, PI] } = {}) {
+  if (!document.head) return part; // the land without a page (the tests of a land)
   const { C, w, p, ui, save, me } = X, say = words(X.lang), zh = X.lang === 'zh' ? 1 : 0, doc = document, store = X.store, K = courseOf(course), common = () => store?.now?.() ?? Date.now(), best = () => store?.state?.skyrace?.best?.[course] || null;
   const play = (n, o) => { if (!X.sound?.play?.(n, o)) return false; return true; }, el = (tag, cls = '', text = '') => { const e = doc.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
   learn(SOUNDS);
   let phase = '', S = null, coming = null, closed = false, T = 0, near = null, style = 'umbrella', rivals = 0, mode = 'alone', R = null, log = null, ticket = null, t0 = 0, acc = 0, was = [], D = { x: 0, y: 0, z: 0, yaw: 0, roll: 0 }, stick = { x: 0, y: 0 }, boostQ = false, useQ = false, figs = [], ghost = null, ends = null, back = null, rode = false, eye = { yaw: 0, pitch: .16, ease: 4 }, run = 0, pts = [], sayT = 0, struck = 0, song = false, view = { dist: 6, ease: 400, orbit: { x: 0, y: 0, z: 0, yaw: 0, pitch: .2, dist: 6, fov: 62, up: 1.1, look: 0, side: 0 } };
   // ------------------------------------------------------------ the sign at the wharf: a ring on a post, with a name
-  const Y0 = C.ground?.(sx, sz) ?? 0, post = (() => { const m = maker(), g = m.add(new THREE.CylinderGeometry(.09, .13, 2.1, 7), '#9c6a3c', { at: [0, 1.05, 0] }).add(new THREE.CylinderGeometry(.45, .55, .22, 9), '#b9a789', { at: [0, .1, 0] }).add(new THREE.TorusGeometry(.72, .07, 7, 30), '#f2c65c', { at: [0, 2.85, 0] }).add(new THREE.TorusGeometry(.84, .03, 5, 30), '#c9473a', { at: [0, 2.85, 0] }).add(new THREE.SphereGeometry(1, 9, 6), '#fff3d6', { at: [-.3, 2.9, 0], turn: [0, 0, .5], size: [.42, .09, .2] }).add(new THREE.SphereGeometry(1, 9, 6), '#fff3d6', { at: [.3, 2.9, 0], turn: [0, 0, -.5], size: [.42, .09, .2] }).done(), o = new THREE.Mesh(g, w.look.toon({ kind: 'plain', vertexColors: true, glow: .1 })); o.position.set(sx, Y0, sz); o.rotation.y = syaw; o.name = 'skyrace.sign'; w.scene.add(o); return o; })();
+  const Y0 = C.ground?.(sx, sz) ?? floorAt(C, sx, sz, C.start.y + 2), post = (() => { const m = maker(), g = m.add(new THREE.CylinderGeometry(.09, .13, 2.1, 7), '#9c6a3c', { at: [0, 1.05, 0] }).add(new THREE.CylinderGeometry(.45, .55, .22, 9), '#b9a789', { at: [0, .1, 0] }).add(new THREE.TorusGeometry(.72, .07, 7, 30), '#f2c65c', { at: [0, 2.85, 0] }).add(new THREE.TorusGeometry(.84, .03, 5, 30), '#c9473a', { at: [0, 2.85, 0] }).add(new THREE.SphereGeometry(1, 9, 6), '#fff3d6', { at: [-.3, 2.9, 0], turn: [0, 0, .5], size: [.42, .09, .2] }).add(new THREE.SphereGeometry(1, 9, 6), '#fff3d6', { at: [.3, 2.9, 0], turn: [0, 0, -.5], size: [.42, .09, .2] }).done(), o = new THREE.Mesh(g, w.look.toon({ kind: 'plain', vertexColors: true, glow: .1 })); o.position.set(sx, Y0, sz); o.rotation.y = syaw; o.name = 'skyrace.sign'; w.scene.add(o); return o; })();
   const plate = (() => { const k = doc.createElement('canvas'), g = k.getContext('2d'); k.width = 384; k.height = 96; g.fillStyle = '#143e45'; g.strokeStyle = '#f5dc9a'; g.lineWidth = 7; g.beginPath(); g.roundRect(5, 5, 374, 86, 40); g.fill(); g.stroke(); g.font = '600 46px Georgia, "Songti SC", "Noto Serif SC", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f5dc9a'; g.fillText(say('name'), 192, 50, 330); const map = new THREE.CanvasTexture(k); map.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false })); o.scale.set(2.6, .65, 1); o.position.set(sx, Y0 + 4.2, sz); w.scene.add(o); return o; })();
   // ------------------------------------------------------------ on the glass
   const css = el('style'); css.textContent = CSS; doc.head.append(css); const layer = ui.layer('sr'), H = {}; layer.hidden = true;
@@ -48,6 +56,8 @@ export function withSkyrace(part, X, { course = 'bells', sign: [sx, sz, syaw] = 
     deaf?.(); deaf = null; room?.close(); room = null; door = d || null; if (!door) return;
     room = createRoom({ door, now: common, mine: g => g === GAME, on: { free: () => phase === 'end', asked(o) { if (phase && phase !== 'pick' && phase !== 'end' || part.busy || X.play?.() === false || X.parts?.combat?.on) return room.no(o); chip?.remove(); play('sr_pick'); invite(o); }, gone() { chip?.remove(); chip = null; }, no(P) { ui.say(say('nope', { n: P.name || '' }), { icon: 'person', ms: 3000 }); if (phase === 'pick') draw(); }, late() { ui.say(say('late'), { icon: 'person', ms: 3000 }); if (phase === 'pick') draw(); }, go(m) { chip?.remove(); chip = null; if (X.play?.() === false || phase === 'fly' || phase === 'count') return; go({ friends: m }); }, word: heard } });
   }
+  // a land with small games of its own (the restaurant) hears the same friends. They come later than the sign, so this looks every picture
+  let inner = null, told = null; function share() { const g = part.games || null; if (g === inner && door === told) return; if (inner && inner !== g) inner.join?.(null); inner = g; told = door; g?.join?.(door); }
   function invite(o) { const c = chip = el('section', 'sr-card'); const l = ui.layer('sr'); chip = l; l.append(c); const fill = () => { c.textContent = ''; c.append(el('p', '', say('ask', { n: o.name })), styles(fill)); const r = el('div', 'sr-row is-end'); r.append(btn(say('off'), () => { room?.no(o); l.remove(); chip = null; }), btn(say('join'), () => { l.remove(); chip = null; ui.say(room?.yes(o) ? say('wait') : say('late'), { icon: 'flag', ms: 2400 }); }, 'is-main')); c.append(r); }; if (style === 'pet' && !pets()) style = 'umbrella'; ready(); fill(); }
   function heard(seat, m) {
     const q = Q?.who.get(seat); if (!q) return; q.heard = common(); if (m.k === 'p') { q.s = m.s; q.missed = max(0, m.u); } else if (m.k === 'd') { q.time = m.s; q.s = K.long; if (phase === 'end') card(); } else if (m.k === 'x') { q.out = true; if (phase === 'end') card(); }
@@ -130,9 +140,9 @@ export function withSkyrace(part, X, { course = 'bells', sign: [sx, sz, syaw] = 
   function hands(h) { if (phase === 'fly') { stick.x = abs(h.x) < .08 ? 0 : h.x; stick.y = abs(h.z) < .08 ? 0 : -h.z; if (h.act && !hands.a) boostQ = true; if (h.jump && !hands.j) useQ = true; hands.a = h.act; hands.j = h.jump; } if (R && phase !== 'pick') { p.x = D.x; p.y = D.y; p.z = D.z; p.yaw = D.yaw; p.vx = p.vy = p.vz = 0; p.ground = null; } }
   const more = {
     get busy() { return phase ? 'skyrace' : part.busy; }, get flies() { return !!phase && style === 'pet'; }, get menuOpen() { return phase === 'pick' || phase === 'end' || !!part.menuOpen; }, get view() { return R && ['count', 'fly', 'end'].includes(phase) ? view : part.view; }, get near() { const n = part.near; return phase ? null : near && (!n || near.d < (n.d ?? 1)) ? near : n; },
-    update(...a) { part.update(...a); update(a[0] || 0, a[1]); }, hands(h) { if (phase) hands(h); else part.hands(h); }, pose(at_, x) { part.pose?.(at_, x); pose(at_, x); }, stop() { if (phase) quit(); part.stop?.(); },
+    update(...a) { part.update(...a); share(); update(a[0] || 0, a[1]); }, hands(h) { if (phase) hands(h); else part.hands(h); }, pose(at_, x) { part.pose?.(at_, x); pose(at_, x); }, stop() { if (phase) quit(); part.stop?.(); },
     dispose() { closed = true; quit(); deaf?.(); room?.close(); chip?.remove(); win.removeEventListener('pointerdown', down, true); win.removeEventListener('pointerup', up, true); layer.remove(); css.remove(); S?.dispose(); post.removeFromParent(); post.geometry.dispose(); plate.removeFromParent(); plate.material.map.dispose(); plate.material.dispose(); part.dispose?.(); },
-    games: { join, get shell() { return null; } }, skyrace: { pick, go, quit, get phase() { return phase; }, get R() { return R; }, get S() { return S; }, K, stick, step /* for the tests: one step of the race without a picture */, get log() { return log; }, get ends() { return ends; }, set style(v) { style = v; }, set mode(v) { mode = v; }, boost() { boostQ = true; }, use() { useQ = true; } },
+    games: { join(d) { join(d); share(); }, get shell() { return part.games?.shell || null; } }, skyrace: { pick, go, quit, get phase() { return phase; }, get R() { return R; }, get S() { return S; }, K, stick, step /* for the tests: one step of the race without a picture */, get log() { return log; }, get ends() { return ends; }, set style(v) { style = v; }, set mode(v) { mode = v; }, boost() { boostQ = true; }, use() { useQ = true; } },
   };
   return Object.create(part, Object.getOwnPropertyDescriptors(more));
 }
