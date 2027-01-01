@@ -16,6 +16,15 @@ export const FRESH = 3e5; // ms a room name is good for at a guest's phone: afte
 // name_taken is only said to who holds a good link, or to who wants to be called Host. closed: the switch for all guests (index.ts, ECHO_GUESTS)
 export const GUEST_REFUSALS = ['no_invite', 'bad_name', 'name_taken', 'slow', 'many', 'closed'];
 const no = code => { throw Object.assign(Error(code), { code }); };
+const DAY = 864e5;
+// The secret ECHO_GUESTS as words: nothing -> open; 'off' -> closed; 'on 2027-03-01' -> open, and since that day (the last time it was opened). Anything else is a mistake, and then it stays closed.
+// The day matters for erasing. While it is closed nobody can play, so the days without playing count from there at the earliest; and without a day nobody is ever taken out for not playing:
+// whoever forgets it after a long pause erases nobody
+export function gateOf(text, now = Date.now()) {
+  const v = String(text ?? '').trim().toLowerCase(); if (!v) return { open: true, since: null };
+  const d = /^on (\d{4}-\d\d-\d\d)$/.exec(v)?.[1], t = d ? Date.parse(d + 'T00:00:00Z') : NaN; if (!(t <= now + DAY) || new Date(t).toISOString().slice(0, 10) !== d) return { open: false, since: null };
+  return { open: true, since: new Date(Math.min(t, now)).toISOString() };
+}
 const out = () => { throw Object.assign(Error('This invitation is no longer valid.'), { code: '28000' }); };
 const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join(''), bytes = new TextEncoder(), ms = d => (d == null ? null : new Date(d).getTime());
 const hash = async text => hex(await crypto.subtle.digest('SHA-256', bytes.encode('wolkentuin-guest/' + text)));
@@ -45,9 +54,8 @@ export function callerOf(headers) {
   return all.length === 8 ? all.slice(0, 4).map(q => q.replace(/^0+(?=.)/, '')).join(':') + '::/64' : '';
 }
 
-export function makeGuests({ sql, secret = '' }) {
+export function makeGuests({ sql, secret = '', since = () => null }) {
   const made = async (what, n) => { const key = await crypto.subtle.importKey('raw', bytes.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return hex(await crypto.subtle.sign('HMAC', key, bytes.encode('wolkentuin/' + what))).slice(0, n * 2); };
-  const DAY = 864e5;
   async function room(mark, name, now, id = null) { // another word in the same secret: whoever knows this name cannot work out the one of the colleagues. It changes every day and with every guest who is removed
     if (!secret) return { room: null, with: 'guests', name: '', now, until: now + DAY };
     const day = Math.floor(now / DAY), [{ n, here }] = id ? await sql`select count(*) filter (where not active)::int as n, coalesce(bool_or(id = ${id} and active), false) as here from echo_guest.guests` : await sql`select count(*)::int as n, true as here from echo_guest.guests where not active`;
@@ -57,7 +65,7 @@ export function makeGuests({ sql, secret = '' }) {
   // Counted outside every other transaction, so a refusal does not take the count back
   const slotNow = () => Math.floor(Date.now() / 1000 / LIMITS.slot);
   async function add(who) { const slot = slotNow(), [{ n }] = await sql`insert into echo_guest.tries (who, slot) values (${who}, ${slot}) on conflict (who, slot) do update set n = echo_guest.tries.n + 1 returning n`; if (n === 1) await sql`delete from echo_guest.tries where slot < ${slot - 1}`; return n; }
-  const lives = q => q`active and last_seen > now() - make_interval(days => ${LIMITS.unused})`; // a key that is never used ends by itself, and its place is free again
+  const ends = q => q`greatest(last_seen, ${since()}::timestamptz) + make_interval(days => ${LIMITS.unused})`, lives = q => q`active and ${ends(q)} > now()`; // a key that is never used ends by itself, and its place is free again. greatest() leaves out a day that is not there
   return {
     async join({ code, name, once } = {}, from = '') {
       // What can never be right is not counted and never asked
@@ -96,7 +104,7 @@ export function makeGuests({ sql, secret = '' }) {
     // Who was removed weeks ago: no name and no game any more. The row itself stays, switched off: the name of the room counts them
     async sweep() {
       await sql.begin(async q => {
-        await q`update echo_guest.guests set active = false, removed_at = now() where id in (select id from echo_guest.guests where active and last_seen < now() - make_interval(days => ${LIMITS.unused}) limit 20)`; // a key that ended by itself: that guest is out, and is emptied like who was removed
+        if (since()) await q`update echo_guest.guests set active = false, removed_at = ${ends(q)} where active and ${ends(q)} <= now()`; // a key that ended by itself: out since that day, and emptied like who was removed. Never while the game is closed for guests, or when nobody said since when it is open (gateOf)
         const ids = (await q`update echo_guest.guests set name = null where id in (select id from echo_guest.guests where not active and name is not null and removed_at < now() - make_interval(days => ${LIMITS.emptied}) limit 20) returning id`).map(g => g.id);
         for (const t of ids.length ? ['echo_fights', 'echo_duels', 'echo_creatures', 'echo_players'] : []) await q`delete from ${q('echo_guest.' + t)} where staff_id = any (string_to_array(${ids.join(',')}, ',')::uuid[])`;
       });

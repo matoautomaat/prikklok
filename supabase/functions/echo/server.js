@@ -42,9 +42,9 @@ export const isShown = async staff => SHOWN.includes(await markOf('sky-shown/', 
 // GUESTS: who may invite people from outside and take that back. A list of its own, so that somebody who may test one day does not invite as well.
 export const OWNERS = [TESTERS[0]];
 const HOST = ['invite', 'invites', 'inviteOff', 'guestOff'];
-// guestSql: connections of their own for guests, so that they never hold one a colleague waits for. open(): the switch for all guests at once (index.ts)
-export function makeEcho({ sql, guestSql = sql, open = () => true, roll = dice, secret = '', realtime = verifiedHunts, owners = OWNERS }) {
-  const isOwner = async staff => owners.includes(await markOf('sky-tester/', staff)), guests = makeGuests({ sql: guestSql, secret }), hosts = makeGuests({ sql, secret }), shut = () => { if (!open()) throw Object.assign(Error('closed'), { code: 'closed' }); };
+// guestSql: connections of their own for guests, so that they never hold one a colleague waits for. open(): the switch for all guests at once, since(): the day it was opened (index.ts, gateOf in guests.js)
+export function makeEcho({ sql, guestSql = sql, open = () => true, since = () => null, roll = dice, secret = '', realtime = verifiedHunts, owners = OWNERS }) {
+  const isOwner = async staff => owners.includes(await markOf('sky-tester/', staff)), guests = makeGuests({ sql: guestSql, secret, since }), hosts = makeGuests({ sql, secret, since }), shut = () => { if (!open()) throw Object.assign(Error('closed'), { code: 'closed' }); };
   // A fight of the owner and a guest side by side counts for both (acrossTickets in db.js). Nobody else's does, and nothing else goes across
   const core = createCore(makeDb(sql, { over: async (q, staff) => (open() && await isOwner(staff) ? { guests: true } : null) }), undefined, realtime);
   const outside = createCore(makeDb(guestSql, { guests: true, over: async (q, id) => { const owner = await guests.hostOf(q, id); return owner && await isOwner(owner) ? { owner } : null; } }), undefined, realtime);

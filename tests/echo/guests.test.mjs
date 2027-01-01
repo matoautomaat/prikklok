@@ -9,8 +9,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { makeDb } from '../../supabase/functions/echo/db.js';
+import { createCore } from '../../supabase/functions/echo/rules/core.js';
 import { makeEcho, sayNo, togetherToday } from '../../supabase/functions/echo/server.js';
-import { callerOf, foldName, isGuestKey, playName, LIMITS } from '../../supabase/functions/echo/guests.js';
+import { callerOf, foldName, isGuestKey, playName, LIMITS, gateOf } from '../../supabase/functions/echo/guests.js';
 
 const LIB = '/usr/lib/postgresql', BIN = process.env.POSTGRES_BIN || (existsSync(LIB) ? join(LIB, readdirSync(LIB).sort((a, b) => b - a)[0], 'bin') : '');
 const js = process.env.POSTGRES_JS ? pathToFileURL(process.env.POSTGRES_JS).href : 'postgres', postgres = (await import(js).catch(() => null))?.default;
@@ -342,11 +343,35 @@ T('the page of guests has names of its own: the styles of the game stay after it
 });
 
 T('what a guest reads about erasing is true: not played for 60 days is out, and 28 days later name and game are gone; also when only other guests, or only the owner, play', async () => {
-  const l = await invite(3), [x, y, z] = [await come(l.code), await come(l.code), await come(l.code)], row = async g => (await sql`select name, active from echo_guest.guests where id = ${g.id}`)[0], games = async g => (await sql`select count(*)::int as n from echo_guest.echo_players where staff_id = ${g.id}`)[0].n;
+  const l = await invite(3), [x, y, z] = [await come(l.code), await come(l.code), await come(l.code)], at = makeEcho({ sql, secret: SECRET, owners: [await mark(S.own)], since: () => '2026-01-01T00:00:00Z' }), as_ = token => (action, args = {}) => at({ token, action, args: { rid: `guest-rid-${N++}`, ...args } }), own = as_('own'), row = async g => (await sql`select name, active from echo_guest.guests where id = ${g.id}`)[0], games = async g => (await sql`select count(*)::int as n from echo_guest.echo_players where staff_id = ${g.id}`)[0].n;
   for (const g of [x, y, z]) await as_(g.key)('start', { species: 'vonkel' });
   await sql`update echo_guest.guests set last_seen = now() - interval '61 days' where id = ${x.id}`; await sql`update echo_guest.guests set last_seen = now() - interval '59 days' where id = ${y.id}`;
-  await as_(z.key)('hello'); assert.deepEqual([await row(x), await row(y)], [{ name: x.name, active: false }, { name: y.name, active: true }]); assert.equal(await games(x), 1); await assert.rejects(as_(x.key)('hello'), e => e.code === '28000');
+  await as_(z.key)('hello'); assert.deepEqual([await row(x), await row(y)], [{ name: x.name, active: false }, { name: y.name, active: true }]); assert.ok((await sql`select abs(extract(epoch from removed_at - (last_seen + interval '60 days'))) < 1 as is from echo_guest.guests where id = ${x.id}`)[0].is, 'out since day 60, not since today'); assert.equal(await games(x), 1); await assert.rejects(as_(x.key)('hello'), e => e.code === '28000');
   await sql`update echo_guest.guests set removed_at = now() - interval '27 days' where id = ${x.id}`; await as_(z.key)('hello'); assert.equal((await row(x)).name, x.name);
   await sql`update echo_guest.guests set removed_at = now() - interval '29 days' where id = ${x.id}`; await as_('bo')('hello'); assert.equal((await row(x)).name, x.name, 'a colleague never touches the tables of guests');
   await own('start', { species: 'vonkel' }).catch(() => {}); await own('hello'); assert.deepEqual(await row(x), { name: null, active: false }); assert.equal(await games(x), 0); assert.equal(await games(y), 1);
+});
+
+T('the switch and erasing: closed, or open without a day, nobody is erased for not playing; opened again with the day, everybody has sixty new days; an old day does erase', async () => {
+  const l = await invite(3), g = await come(l.code), r = await come(l.code), row = async q => (await sql`select name, active from echo_guest.guests where id = ${q.id}`)[0]; await as_(g.key)('start', { species: 'vonkel' });
+  let word_ = 'off'; const gate = () => gateOf(word_), e = makeEcho({ sql, secret: SECRET, owners: [await mark(S.own)], open: () => gate().open, since: () => gate().since }), day = n => 'on ' + new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  await sql`update echo_guest.guests set last_seen = now() - interval '200 days' where id = ${g.id}`; await sql`update echo_guest.guests set active = false, removed_at = now() - interval '29 days' where id = ${r.id}`;
+  await e({ token: 'own', action: 'hello' }); await e({ token: 'own', action: 'invites' }); assert.deepEqual(await row(g), { name: g.name, active: true }, 'closed for a long time'); assert.equal((await row(r)).name, null, 'who was removed is erased, also now');
+  word_ = ''; await e({ token: 'own', action: 'hello' }); assert.deepEqual(await row(g), { name: g.name, active: true }, 'the day was forgotten'); await assert.rejects(e({ token: g.key, action: 'me' }), code('28000'));
+  word_ = day(0); await e({ token: 'own', action: 'hello' }); assert.deepEqual(await row(g), { name: g.name, active: true }); word_ = day(59); await e({ token: 'own', action: 'hello' }); assert.ok((await row(g)).active, 'still time to come back'); assert.equal((await e({ token: g.key, action: 'me' })).name, g.name); assert.ok((await e({ token: g.key, action: 'hello' })).team, 'the game is still there');
+  await sql`update echo_guest.guests set last_seen = now() - interval '200 days' where id = ${g.id}`; word_ = day(62); await e({ token: 'own', action: 'hello' }); assert.deepEqual(await row(g), { name: g.name, active: false }); assert.ok((await sql`select now() - removed_at between interval '1 day' and interval '4 days' as is from echo_guest.guests where id = ${g.id}`)[0].is, 'counted from the day it opened');
+});
+test('the secret as words: a mistake keeps it closed', () => {
+  const now = Date.parse('2027-03-10T22:30:00Z'), g = v => gateOf(v, now); for (const v of [undefined, null, '', ' ']) assert.deepEqual(g(v), { open: true, since: null }); for (const v of ['off', ' OFF ', 'on', 'true', 'on 2027', 'on 2027-02-31', 'on 2027-13-01', 'on 2072-03-01', 'on 01-03-2027']) assert.deepEqual(g(v), { open: false, since: null }, v);
+  assert.deepEqual(g(' On 2027-03-01 '), { open: true, since: '2027-03-01T00:00:00.000Z' }); assert.deepEqual(g('on 2027-03-11'), { open: true, since: new Date(now).toISOString() }, 'already tomorrow where you live');
+});
+T('an erased guest is gone everywhere: the name is in no table, also not in the answers another guest got', async () => {
+  const l = await invite(2), a = await come(l.code), b = await come(l.code), A = as_(a.key), B = as_(b.key); for (const G of [A, B]) { await G('start', { species: 'vonkel' }); await G('seen'); await G('house'); }
+  await sql`update echo_guest.echo_players set share = false`; // eight rivals are drawn: only these two
+  for (const g of [a, b]) { const ids = [1, 2, 3].map(() => crypto.randomUUID()); for (const c of ids) await sql`insert into echo_guest.echo_creatures (id, staff_id, species, level, temper) values (${c}, ${g.id}, 'mosso', 5, 'calm')`; await sql`update echo_guest.echo_players set fight = ${ids}, share = true, data = jsonb_set(jsonb_set(data, '{team,fight}', ${sql.json(ids)}), '{share}', 'true') where staff_id = ${g.id}`; }
+  const old = createCore(makeDb(sql, { guests: true }), undefined, null, { turns: true }), O = (action, args = {}) => old.run({ staff: b.id, action, args: { rid: `guest-rid-${N++}`, ...args }, now: Date.now() }); // 'rivals' and 'duel' are switched off in the service; kept right for who ever turns them on
+  const has = v => JSON.stringify(v).includes(a.name), vs = 'r:' + a.id; assert.ok(has(await B('seen')), 'seen'); assert.ok(has(await B('houses')), 'houses'); assert.ok(has(await B('house', { visit: a.id })), 'house'); assert.ok(has(await O('rivals')), 'rivals');
+  const rid = 'the-same-duel', first = await O('duel', { vs, rid }), again = await O('duel', { vs, rid }); assert.equal(first.name, a.name); assert.equal(again.duel, first.duel, 'no second duel'); assert.ok(!has(again));
+  await sql`update echo_guest.guests set active = false, removed_at = now() - interval '29 days' where id = ${a.id}`; await B('hello');
+  const tables = await sql`select tablename as t from pg_tables where schemaname = 'echo_guest'`; assert.equal(tables.length, 8); for (const { t } of tables) assert.equal((await sql`select count(*)::int as n from ${sql('echo_guest.' + t)} as q where q::text like ${'%' + a.name + '%'}`)[0].n, 0, t);
 });

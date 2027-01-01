@@ -15,7 +15,9 @@ The owner sends a link, the other picks a play name and plays Echo Isles. They g
 
 - Taking a link back stops new people. Who is in stays in, until "Remove".
 - One person can take every place of a link. So "Remove" takes out everybody who came with that link; "Only this one" is the second choice, and the other names are shown first. The link closes either way.
-- Who is removed: the service refuses the key at once. Who does not play for 60 days is taken out the same way. 28 days after that the play name and the saved game are emptied (`sweep` in `guests.js`, whenever a guest or the owner opens the game); guests read this on their page, "What is kept"; the row stays, switched off, because the name of the room counts it.
+- Who is removed: the service refuses the key at once. Who does not play for 60 days is taken out the same way. 28 days after that the play name and the saved game are emptied; the row stays, switched off, because the name of the room counts it. This happens the next time a guest or the owner opens the game (`sweep` in `guests.js`), also when that is later. For who stopped playing the 28 days count from day 60. Guests read this on their page, "What is kept".
+- The last answers a player got are remembered (`data.done`), but never with the name of somebody else, so an erased name is gone from the games of others too.
+- **The secret `ECHO_GUESTS`** has three forms: not there: open; `off`: closed; `on 2027-03-01`: open since that day (UTC). Anything else counts as `off`. The 60 days count from that day at the earliest. Without a day nobody is taken out or erased for not playing, so a forgotten day never erases anybody; a key that is not used for 60 days is refused, and works again when the day is filled in. Who was removed by the owner is erased in every form.
 - Nobody can be called Host / 主人, or as somebody who plays already, also not with the common letters that only look the same (`foldName`; no list of those is complete). Names can have Latin, Greek, Cyrillic and Chinese letters. The service does not know the name the owner typed for guests, so a guest could still pick that one.
 - At "hello", and at every hundredth question, a guest's own fights and duels are deleted: finished more than 3 days ago, or begun more than 8 days ago. At most 200 of each at a time. Never those of colleagues.
 - The code of a link is given once. On another phone the owner sees the link and who came in, but cannot copy it again.
@@ -32,6 +34,7 @@ ask() { curl -s "$URL/functions/v1/echo" -H "apikey: $KEY" -H 'Content-Type: app
 ### 0. Before
 - Write down the version of the function `echo` that is live now, and the commit that is live on `main`: the way back needs both.
 - No branch that is joined later may bring a question with `public.echo_…` into `db.js`: `node --test tests/echo/guests.test.mjs` says so.
+- Set the secret `ECHO_GUESTS` to `off`, so the guests' part opens only when you say so.
 
 ### 1. The SQL: `supabase/echo_guests.sql`
 It only adds: a schema of its own. It was never run before, so `create table if not exists` is safe the first time. (Was an older version of the file run somewhere, it would not change those tables.) Check, in the SQL editor:
@@ -46,7 +49,7 @@ select r, has_schema_privilege(r, 'echo_guest', 'usage') as may from unnest(arra
 ### 2. The function `echo`
 Deploy the whole folder, with the new file `guests.js`, and with the same JWT setting it has now.
 1. A colleague opens the game and it plays: pet, bag and level are there. No new errors in the log of the function.
-2. `ask '{"action":"join","args":{"code":"AAAAAAAAAAAAAAAAAAAAAA","name":"Tester","once":"00000000000000000000000000000000"}}'` answers `{"code":"no_invite","message":"no_invite"}`.
+2. Open it: set `ECHO_GUESTS` to `on ` and the day of today (UTC), for example `on 2027-01-02`. Without the day it works too, but then who stops playing is never erased, and guests read that they are. Then `ask '{"action":"join","args":{"code":"AAAAAAAAAAAAAAAAAAAAAA","name":"Tester","once":"00000000000000000000000000000000"}}'` answers `{"code":"no_invite","message":"no_invite"}`.
 3. **Does `cf-connecting-ip` reach the function?** Right after 2:
 ```sql
 select case when who = 'all' then 'everybody' when who ~ '^[0-9a-f]{24}$' then 'one address' else 'a guest' end as what, n from echo_guest.tries order by slot desc;
@@ -69,11 +72,11 @@ curl -s "$URL/rest/v1/guests" -H "apikey: $KEY" -H 'Accept-Profile: echo_guest';
 select (select count(*) from public.staff s join echo_guest.guests g on g.id = s.id) as staff, (select count(*) from public.echo_players p join echo_guest.guests g on g.id = p.staff_id) as players; -- 0, 0
 ```
 3. The owner sets "Play with" to Guests: the two see each other. A colleague who plays at that moment sees neither of them, and no guest in the list of who is online. Back to Colleagues.
-4. **The switch.** Set the secret `ECHO_GUESTS` to `off`. The `me` of 2 answers `closed`; the guest's game closes at its next question (at most about 5 minutes) and says so; a colleague plays on. Delete the secret: the guest plays again with the same key. Do this on the first day, so it is known to work.
+4. **The switch.** Set the secret `ECHO_GUESTS` to `off`. The `me` of 2 answers `closed`; the guest's game closes at its next question (at most about 5 minutes) and says so; a colleague plays on. Set it to `on` with the day of today: the guest plays again with the same key. Do this on the first day, so it is known to work.
 5. Remove that guest: the game stops, the phone asks for a link, and `me` answers with code `28000`.
 
 ## The way back
-1. **The switch**, always first: Supabase, Edge Functions, Secrets, `ECHO_GUESTS` = `off`. [No new deploy is needed](https://supabase.com/docs/guides/functions/secrets). Nobody new comes in and every guest key is refused; an open game closes at its next question and says the game is closed for guests. Nothing is lost, guests keep their key, colleagues notice nothing. The owner can still see and remove guests. Delete the secret to open again. For most trouble this is enough.
+1. **The switch**, always first: Supabase, Edge Functions, Secrets, `ECHO_GUESTS` = `off`. [No new deploy is needed](https://supabase.com/docs/guides/functions/secrets). Nobody new comes in and every guest key is refused; an open game closes at its next question and says the game is closed for guests. Nothing is lost, guests keep their key, colleagues notice nothing. The owner can still see and remove guests. **To open again: `on ` and the day on which you open it**, for example `on 2027-03-01`. Then every guest has 60 new days to come back, however long it was closed. An old day there, after a long pause, erases who could not play: always fill in the new day. For most trouble this switch is enough.
 2. **The page**: a new commit on `main` that takes the change back (`git revert`, never a force push). `/play/` is gone then.
 3. **The function**, after the page: deploy the version written down in step 0. The page that needs the newer function has to be gone first. The older function does not know guest keys and answers as to a sign-in that is over, so a guest's page that is still open forgets its key. That is why the switch comes first, and why to wait ten minutes after step 1.
 4. **The tables** can stay: colleagues never touch them. Throwing them away is not needed and is for the owner to decide.

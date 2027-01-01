@@ -624,6 +624,10 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     return among(l => wildThen(id, now, l)); // BUSY: a short life
   }
 
+  // What is remembered of an answer (p.done) never holds the name of somebody else: a guest who is erased is then gone everywhere (GUESTS, docs/GUESTS.md).
+  // An answer that only reads is not remembered, asked again it reads again. Of a duel all but the name is kept: asked again there is no second duel
+  const onlyReads = (action, args) => ['seen', 'rivals', 'houses'].includes(action) || action === 'house' && !!args.visit;
+  const nameless = (action, out) => { if (action !== 'duel') return out; const { name: _, ...rest } = out; return rest; };
   async function run({ staff, tester = false, shown = false, name = '', action, args = {}, now, roll = Math.random }) {
     if (typeof action !== 'string' || (action !== 'hello' && !own(act, action))) no('bad', 'Unknown action.');
     if (!args || typeof args !== 'object' || Array.isArray(args)) no('bad');
@@ -732,7 +736,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       if (mended === true) out.crown = true; // the same word as after beating the Sovereign (hero.js): the phone tells it once
       if (x.stars.length) out.stars = x.stars;
       p.rev++;
-      if (rid && action !== 'hello') p.done = [...p.done, { rid, out }].slice(-12);
+      if (rid && action !== 'hello' && !onlyReads(action, args)) p.done = [...p.done, { rid, out: nameless(action, out) }].slice(-12);
       for (const c of touched.values()) if (!x.left.includes(c.id)) await t.saveCreature(c);
       await t.savePlayer(p);
       return action === 'hello' || ['huntEnd', 'fightEnd'].includes(action) && out.again ? answer(x, out, Object.keys(PARTS), list, true) : answer(x, out, [...parts], [...touched.values()], false);

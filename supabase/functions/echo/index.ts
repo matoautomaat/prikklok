@@ -3,13 +3,14 @@
 // in web/sky/ and run `node tests/echo/copy.mjs`. Tables: supabase/echo.sql, echo2.sql; guests: echo_guests.sql.
 import postgres from 'npm:postgres@3.4.5';
 import { makeEcho, sayNo, MAX_BODY, verifiedHunts } from './server.js';
-import { callerOf } from './guests.js';
+import { callerOf, gateOf } from './guests.js';
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 3 });
 // the secret is only used to make up the name of a channel (server.js: togetherToday). Without one, playing together is off and the rest works
-// GUESTS: one connection for all of them together, and a switch: with the secret ECHO_GUESTS set to off nobody from outside comes in or plays (docs/GUESTS.md)
+// GUESTS: one connection for all of them together, and a switch: with the secret ECHO_GUESTS set to off nobody from outside comes in or plays, and `on 2027-03-01` opens it again with that day (docs/GUESTS.md)
 const guestSql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 1 });
-const echo = makeEcho({ sql, guestSql, open: () => Deno.env.get('ECHO_GUESTS')?.trim().toLowerCase() !== 'off', realtime: verifiedHunts, secret: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SECRET_KEYS') ?? '' });
+const gate = () => gateOf(Deno.env.get('ECHO_GUESTS'));
+const echo = makeEcho({ sql, guestSql, open: () => gate().open, since: () => gate().since, realtime: verifiedHunts, secret: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SECRET_KEYS') ?? '' });
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',

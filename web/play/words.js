@@ -2,7 +2,7 @@
 export const WORDS = {
   hello: ['You are invited', '你收到了邀请'], lead: ['Walk over islands in the sky, make friends with what lives there, and play together.', '漫步空中群岛，和岛上的生灵做朋友，一起玩。'],
   name: ['Pick a play name', '取一个游戏名'], nameWhat: ['2 to 14 letters. The other guests see it, so better not your full name.', '2到14个字。其他客人会看到，最好不要用全名。'],
-  kept: ['What is kept', '会保存什么'], keptWhat: ['Who invited you sees your play name and when you last played. Your play name and your game are kept so you can come back. If you are removed, or do not play for 60 days, your link stops, and about 28 days later the name and the game are erased. Chat and where you walk are not saved.', '邀请你的人能看到你的游戏名和上次玩的时间。游戏名和进度会保存，方便你回来继续玩。如果你被移除，或60天没玩，链接就会失效，大约28天后游戏名和进度会被删除。聊天和位置不会保存。'],
+  kept: ['What is kept', '会保存什么'], keptWhat: ['Who invited you sees your play name and when you last played. Your play name and your game are kept so you can come back. If you are removed, or do not play for 60 days, your link stops. The name and the game are erased 28 days after that, the next time somebody opens the game. If the game was closed for guests, the 60 days start again when it opens. Chat and where you walk are not saved.', '邀请你的人能看到你的游戏名和上次玩的时间。游戏名和进度会保存，方便你回来继续玩。如果你被移除，或60天没玩，链接就会失效；再过28天，等下次有人打开游戏时，游戏名和进度就会被删除。如果游戏曾暂停对客人开放，重新开放后60天重新计算。聊天和位置不会保存。'],
   go: ['Start playing', '开始玩'],
   back: ['Welcome back, {n}', '欢迎回来，{n}'], play: ['Play', '开始'], more: ['Play on another device', '在其他设备上玩'],
   moreWhat: ['This link is only for you: whoever has it plays as you. Open it on your other phone or computer. If you put the game on your home screen and it asks for a link, paste this one.', '这个链接只给你自己：拿到它的人就能用你的身份玩。在另一台手机或电脑上打开即可。如果把游戏放到主屏幕后它要你输入链接，就粘贴这个。'],
