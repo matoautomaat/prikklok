@@ -20,7 +20,7 @@ async function told({ get = globalThis.fetch.bind(globalThis) } = {}) {
 }
 // once for every release: both are written down, so old and new in turn do not open it again and again. Nothing can be kept (a private window): never by itself
 function once(shelf) { try { const l = (shelf().getItem(KEY) || '').split(' ').filter(Boolean); if (l.includes(now)) return false; const s = [...new Set([...l, STAMP, now])].slice(-20).join(' '); shelf().setItem(KEY, s); return shelf().getItem(KEY) === s; } catch { return false; } }
-const reload = () => location.reload(), own = () => /\/sky\/play(\.html)?$/.test(location.pathname);
+const reload = () => location.reload(), own = () => /\/(sky\/play(\.html)?|play\/?)$/.test(location.pathname);
 export function gate({ shelf = () => globalThis.sessionStorage, again = reload, alone = own(), late = LATE, hold = HOLD, say = line, get, ...o }) {
   const began = Date.now(); let open = false; const seen = same({ get }).then(ok => (ok ? 'same' : !open && alone && once(shelf) ? (again(), 'again') : 'other'));
   return async () => {

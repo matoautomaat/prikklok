@@ -70,5 +70,5 @@ export function createOnline({ root, ui, save, t, call = null, line = null, here
   }
   btn.addEventListener('click', () => { audio.play?.('tap', { vol: 0.5 }); last = ''; paint(); pop.show(!pop.open); }); doc.addEventListener('visibilitychange', see); win.addEventListener('pagehide', bye); win.addEventListener('pageshow', see); function bye() { L?.close(); L = null; }
   const stop = ui.each(dt => { if ((wait -= dt) > 0) return; wait = 0.5; if (!!L !== (on() && !!talk && !doc.hidden)) see(); else paint(); const h = root.classList.contains('rt-live') || root.classList.contains('is-quiet') || root.dataset.view !== 'play'; if (h !== shown) { shown = h; if (h) pop.show(false); } }); see();
-  return { btn, pop, rows, get list() { return L; }, dispose() { if (dead) return; dead = true; stop(); bye(); doc.removeEventListener('visibilitychange', see); win.removeEventListener('pagehide', bye); win.removeEventListener('pageshow', see); pop.dispose(); layer.remove(); } };
+  return { btn, pop, rows, get list() { return L; }, again() { bye(); see(); } /* GUESTS: another room */, dispose() { if (dead) return; dead = true; stop(); bye(); doc.removeEventListener('visibilitychange', see); win.removeEventListener('pagehide', bye); win.removeEventListener('pageshow', see); pop.dispose(); layer.remove(); } };
 }

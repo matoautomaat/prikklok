@@ -235,3 +235,10 @@ test('two players who both lose contact can rediscover each other after a stall'
   await play(T, [a], 20);
   assert.equal(H.log.length, 0, 'discovery stops if no one responds');
 });
+
+test('a guest asks for the room every few minutes: the same room keeps the line, another one is moved to, and who is taken out is gone at once', async () => {
+  const T = clock(), H = hall(T), N = { room: ROOM, no: false }; let asks = 0; const ask = name => async () => { asks++; if (N.no === name) throw Object.assign(Error('auth'), { code: 'auth' }); return { room: N.room, name, now: T.now(), until: T.now() + 3e5 }; };
+  const a = phone(T, H, 'Mila', { ask: ask('Mila') }), b = phone(T, H, 'Juno', { ask: ask('Juno') }); await play(T, [a, b], 3); const line = a.line; assert.equal(a.T.people.size, 1);
+  await play(T, [a, b], 700); assert.ok(asks >= 6, String(asks)); assert.equal(a.line, line); assert.equal(a.said('go').length + b.said('go').length, 0, 'nobody blinks'); assert.equal(a.T.state, 'on');
+  N.room = ROOM.replace('0', 'f'); N.no = 'Juno'; await play(T, [a, b], 340); assert.notEqual(a.line, line); assert.equal(a.T.people.size + b.T.people.size, 0); assert.equal(a.T.state, 'on'); assert.equal(b.T.state, 'none'); assert.equal([...H.all].length, 1, 'only who may stay has a line');
+});

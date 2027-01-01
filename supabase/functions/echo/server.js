@@ -47,6 +47,7 @@ export function makeEcho({ sql, roll = dice, secret = '', realtime = verifiedHun
   const isOwner = async staff => owners.includes(await markOf('sky-tester/', staff));
   async function guest({ token, action, args }) { // never goes near current_staff, and every table it reaches is one of guests
     const me = await guests.who(token);
+    if (action === 'me') return { id: me.id, name: me.name }; // the page with a key out of a personal link
     if (action === 'together') return guests.room(me);
     if (action === 'trouble') { console.log('echo trouble', troubleOf(args)); return {}; }
     if (action === 'speed') { console.log('echo speed', speedOf(args)); return {}; }
