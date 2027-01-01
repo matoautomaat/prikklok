@@ -72,7 +72,7 @@ void main(){vec2 fc=vU;
   if(glow>.01){vec2 q=vec2(abs(fc.x-.5)-eyes.x,eyes.y-fc.y)/eyes.z;c+=(alb*.85+.05)*vec3(.05,.42,1.)*glow*open*(1.-em)*(1.-ink)*(.34*exp(-dot(q,q)*1.7)+.10*exp(-dot(q,q)*.35))*step(0.,dot(normalize(vN),normalize(cameraPosition-vP))+.3);}
   gl_FragColor=vec4(c,1.);${END}}`;
 const CLOTH = `uniform sampler2D map;uniform float hasMap,hairy;varying vec3 vN,vP,vO;varying vec2 vU;${LIGHT}
-void main(){vec4 a=hasMap>.5?texture2D(map,vU):vec4(.1,.1,.13,1.);vec3 N=normalize(vN);vec3 c=lamp(a.rgb,N,vP,hairy>.5?.16:.09);if(hairy>.5){vec3 E=normalize(cameraPosition-vP),H=normalize(normalize(Ld)+E);float b=1.-abs(dot(N,H));c+=(Lc*.10+Rc*.10)*smoothstep(.22,.03,b)*(.5+.5*sin(vO.x*420.+vO.z*300.))*(1.-ink);}gl_FragColor=vec4(c,1.);${END}}`;
+void main(){vec4 a=hasMap>.5?texture2D(map,vU):vec4(.1,.1,.13,1.);vec3 N=normalize(vN);vec3 c=lamp(a.rgb,N,vP,hairy>.5?.16:.09);if(hairy>.5){vec3 E=normalize(cameraPosition-vP),H=normalize(normalize(Ld)+E);float b=1.-abs(dot(N,H));c+=(Lc*.10+Rc*.10)*smoothstep(.22,.03,b)*.5*(1.-ink);/* even: a wave over it gave broad stripes, the strands are in the picture of the hair */}gl_FragColor=vec4(c,1.);${END}}`;
 
 // who wears a mask or paint has hands of another colour than the face: then the colour comes from the back of the hand of the figure itself
 function palmOf(you) {
