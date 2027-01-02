@@ -10,7 +10,7 @@ import { createRoom } from '../games/room.js';
 import { wingsOf, WINGS } from '../../wings/list.js';
 import { BOOST, DT, HOLD, KINDS, FINE, RIVALS, FAR, SELF, courseOf, createLog, createRace, STYLES } from '../rules/skyrace.js';
 import { ART, CSS } from './hud.js';
-import { WIDE, steer, thumbOf } from './thumb.js';
+import { WIDE, passed, steer, thumbOf } from './thumb.js';
 import { FLYERS, PARCEL, clock, words } from './words.js';
 import { SOUNDS } from './song.js';
 import { maker } from '../finds_shapes.js';
@@ -42,9 +42,9 @@ export function withSkyrace(part, X, { course = 'bells', sign: [sx, sz, syaw] = 
   // one thumb steers, wherever it comes down (the stick of walking only lives on the left); the other one has the buttons. Lifting it and putting it down again does nothing else
   let thumb = null; const host = ui.root, win = doc.defaultView, flies = () => phase === 'fly' || phase === 'count', lift = () => { thumb = null; H.thumb.classList.remove('is-on'); stick.x = stick.y = 0; };
   const show = () => { const r = layer.getBoundingClientRect(); H.thumb.style.transform = `translate(${thumb.x - r.left}px,${thumb.y - r.top}px)`; H.thumb.firstChild.style.transform = `translate(${thumb.dx}px,${thumb.dy}px)`; };
-  const down = e => { if (thumb || !flies() || X.play?.() === false || e.target?.closest?.('button,input,a,[role=button],[role=dialog]')) return; thumb = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; H.thumb.classList.add('is-on'); show(); };
-  const move = e => { if (thumb?.id !== e.pointerId) return; let dx = e.clientX - thumb.x, dy = e.clientY - thumb.y; const l = hypot(dx, dy), k = l > WIDE ? 1 - WIDE / l : 0; thumb.x += dx * k; thumb.y += dy * k; thumb.dx = dx * (1 - k); thumb.dy = dy * (1 - k); show(); }; // it comes along with a thumb that wanders off, so turning back works at once
-  const up = e => { if (thumb?.id === e.pointerId) lift(); }, fingers = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['blur', lift], ['resize', lift]]; for (const [n, f] of fingers) win.addEventListener(n, f, true);
+  const down = e => { if (thumb || !flies() || X.play?.() === false || e.target?.closest?.('button,input,a,[role=button],[role=dialog],.ch')) return; thumb = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; H.thumb.classList.add('is-on'); show(); };
+  const move = e => { if (!thumb && e.buttons) down(e); /* a finger that lay there already, or took over from the other one, steers too */ if (thumb?.id !== e.pointerId) return; let dx = e.clientX - thumb.x, dy = e.clientY - thumb.y; const l = hypot(dx, dy), k = l > WIDE ? 1 - WIDE / l : 0; thumb.x += dx * k; thumb.y += dy * k; thumb.dx = dx * (1 - k); thumb.dy = dy * (1 - k); show(); }; // it comes along with a thumb that wanders off, so turning back works at once
+  const up = e => { if (thumb?.id === e.pointerId) lift(); }, fingers = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['blur', e => { if (e.target === win) lift(); }], ['resize', lift]]; for (const [n, f] of fingers) win.addEventListener(n, f, true);
   // ------------------------------------------------------------ choosing
   const ready = () => (S ? Promise.resolve(S) : coming ||= import('./scene.js').then(m => { if (closed) return null; S = m.createScene({ w, C: K }); S.show(false); return S; }).catch(e => { coming = null; console.warn('sky: no ring race', e); return null; }));
   const pets = () => !!(X.parts?.ride?.on || X.parts?.ride?.can), own = () => { const l = wingsOf(store?.state || {}); return l.includes(save?.look?.wing) ? save.look.wing : l[0] || WINGS.find(q => !q.soon)?.id || ''; }; // whoever has no wings yet borrows a pair for the flight
@@ -91,7 +91,7 @@ export function withSkyrace(part, X, { course = 'bells', sign: [sx, sz, syaw] = 
   function step() {
     const f = R.flyers[0]; was = R.flyers.map(q => ({ x: q.x, y: q.y, z: q.z, yaw: q.yaw, roll: q.roll, pitch: q.pitch }));
     if (R.n % HOLD === 0) { steer(stick, f, K, aim); I = { x: round(aim.x * 8) || 0, y: round(aim.y * 8) || 0, boost: boostQ ? 1 : 0, use: useQ ? 1 : 0 }; log.put(I); boostQ = useQ = false; }
-    R.ev.length = 0; for (const [kind, name] of pending.splice(0)) { R.hit(kind); hitBy = name; } const old = R.ev.filter(e => e.type === 'struck' || e.type === 'saved'); R.step(I); haunted(); for (const e of [...old, ...R.ev]) event(e, f); if (R.over) finish();
+    R.ev.length = 0; for (const [kind, name] of pending.splice(0)) { R.hit(kind); hitBy = name; } const old = R.ev.filter(e => e.type === 'struck' || e.type === 'saved'); R.step(I); if (passed(f, K)) tell(say('missed') + ' +' + FINE, 1.2); haunted(); for (const e of [...old, ...R.ev]) event(e, f); if (R.over) finish();
   }
   let hitBy = '';
   const at = i => { const f = R.flyers[i], o = was[i] || f, k = min(1, acc / DT); return { x: mix(o.x, f.x, k), y: mix(o.y, f.y, k), z: mix(o.z, f.z, k), yaw: o.yaw + wrap(f.yaw - o.yaw) * k, roll: mix(o.roll, f.roll, k), pitch: mix(o.pitch, f.pitch, k) }; };
