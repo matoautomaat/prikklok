@@ -8,7 +8,7 @@
 //     tap: ui.on.map() (main.js opens the big map)     root gets --mini: how much room it takes at the left, 0px when it is away (what else stands there moves aside)
 import { createMap } from './map.js';
 import { PIN } from './quest_sign.js';
-import { SHIP, animalsOf, animalIcon, tint } from './map_icons.js';
+import { BOSS, SHIP, animalsOf, animalIcon, bossesOf, tint } from './map_icons.js';
 
 const DOTS = 5, EDGE = 8; // dots of the painting per metre: as sharp as a phone shows it; on a big land 3, else the painting alone takes 15 MB; how far a mark stays from the rim
 const ARROW = '<svg class="sky-mini-arrow" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 25.500 28.500 16 23 6.500 28.500Z" fill="#27c8f5" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M16 6V21.500L9 25.500Z" fill="#9af0ff"/></svg>';
@@ -30,12 +30,14 @@ export function createMinimap({ C, me, ui, root, save, store, w, goal, quest, fr
   // the mark of a quest stands beside the ship or an animal, never on it: a little further round the map
   function aside(s) { for (const o of pins.values()) if (o.edge && o.on && Math.hypot(o.sx - s.x, o.sy - s.y) < 13) { const a = o.sx - size / 2, b = o.sy - size / 2, l = Math.hypot(a, b), k = size > 120 ? 23 : 18; s.x = o.sx + (l > 6 ? -b / l : 0.7) * k; s.y = o.sy + (l > 6 ? a / l : -0.7) * k; return; } }
   function lay() { for (const q of pins.values()) { const s = spot(q.x, q.z, me, size, m, q.edge); if (q.edge) { q.sx = s.x; q.sy = s.y; } else if (q.beside) aside(s); const v = !s.far || q.rim; if (v !== q.on) { q.on = v; q.i.style.display = v ? '' : 'none'; } if (!v) continue; if (s.far !== q.far) { q.far = s.far; q.i.classList.toggle('is-far', s.far); } if (q.turns && s.far) q.i.style.setProperty('--turn', Math.atan2(q.z - me.z, q.x - me.x).toFixed(2) + 'rad'); q.i.style.translate = `${s.x.toFixed(1)}px ${s.y.toFixed(1)}px`; /* not transform: the goal has a rotate of its own, that would swing it off the map */ } }
+  const bosses = bossesOf(C);
   function marks() {
     for (const q of pins.values()) q.keep = false; const seen = save.areas, put = (q, o) => { q.x = o.x; q.z = o.z; };
     for (const q of C.temples || []) if (seen.includes(q.area)) { const p = pin('t' + q.id, 'is-temple', ui.icon('home'), false); put(p, q); p.i.classList.toggle('is-lit', !!store.state.temples?.[q.id + '.hard']); }
     const r = C.areas.find(a => a.key === 'resto'); if (r) put(pin('resto', 'is-resto', ui.icon('bowl'), true), DOOR); const b = boat?.(); if (b) { const q = pin('boat', 'is-boat', SHIP, true); q.edge = 12; put(q, b); } // the travel ship: always to be found, on the rim when it is far
     { let best = null, d = NEAR; for (const q of animalsOf(C.key, store.state)) if (!q.mine && (q.area !== 'moon' || seen.includes('moon'))) { const p = pin('a' + q.id, 'is-animal', animalIcon(q.id), false), e = Math.hypot(q.x - me.x, q.z - me.z); if (p.edge == null) { p.edge = 10; p.i.style.setProperty('--c', tint(q.id)); } p.rim = false; put(p, q); if (e < d) { d = e; best = p; } } if (best) best.rim = true; } // whom you can tame, with its own head (map_icons.js); the nearest one shows the way from the rim. Yours are gone
     for (const [id, F] of friends?.() || []) if (F.x != null) { const q = pin('f' + id, 'is-friend', '', true); if (q.tint !== (F.tint || '')) q.i.style.background = q.tint = F.tint || ''; /* crew.js: somebody of your party */ put(q, F); }
+    for (const q of bosses) { const p = pin('g' + q.id, 'is-boss', BOSS, false); p.edge = 10; p.rim = Math.hypot(q.x - me.x, q.z - me.z) < 90; put(p, q); } // a giant: from ninety metres away it shows the way, on the rim
     for (const q of C.marks || []) if (q.on()) put(pin('m' + q.id, 'is-queen', q.icon, false), q); // who lives there, once you know it
     const g = goal?.(); if (g && g.x != null) put(pin('goal', 'is-goal', '', true), g), pins.get('goal').beside = true;
     const u = quest?.(); if (u) { const q = pin('quest', 'is-quest', PIN + '<b></b>', true); q.turns = q.beside = true; put(q, u); } // where the quest is: on the rim it points the way
