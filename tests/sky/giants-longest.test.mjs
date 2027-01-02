@@ -1,4 +1,4 @@
-// How long the service needs to play the longest fight there can be (stepsOf: five minutes) again, for all twelve giants in every act.
+// How long the service needs to play the longest fight there can be (stepsOf: five minutes) again, for all thirteen giants in every act.
 // Measured on the service's own copy of the rules (supabase/functions/echo). Its limit is two seconds; this test asks for one.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,10 +12,10 @@ import { GIANT_STEPS, stepsOf } from '../../web/sky/combat/rules.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { serverEngine as engine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
 
-const LAND = { uninvited: 'haunt', bellhart: 'bellwater', croaker: 'bellwater', plough: 'bellwater', skerrok: 'skerry' }, courses = {};
+const LAND = { uninvited: 'haunt', bellhart: 'bellwater', croaker: 'bellwater', plough: 'bellwater', skerrok: 'skerry', sivarre: 'skerry' }, courses = {};
 const course = async land => { if (!courses[land]) { courses[land] = (await import(`../../web/sky/places/${land}.js`)).makeCourse(); courses[land].late?.(); } return courses[land]; };
 
-for (const id of ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok', 'empress', 'ashyoke', 'uninvited']) test(id + ': five minutes in every act cost the service less than a second', async () => {
+for (const id of ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok', 'sivarre', 'empress', 'ashyoke', 'uninvited']) test(id + ': five minutes in every act cost the service less than a second', async () => {
   const land = LAND[id] || 'peak', C = await course(land), g = C.guards.find(q => q.id === id), spot = lairSpot(g), db = memoryDb(), core = createCore(db, undefined, async () => engine); let n = 0, now = 1760000000000, state = emptyState();
   const run = async (action, args = {}) => { now += 50; const out = await core.run({ staff: 'me', action, args: { rid: 'long-' + ++n, ...args }, now, roll: .1 }); state = applyAnswer(state, out); return out; };
   await run('start', { species: 'porsela' }); await run('hero', { enter: true });

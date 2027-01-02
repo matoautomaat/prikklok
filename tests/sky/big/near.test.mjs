@@ -29,5 +29,5 @@ test('the heights of the younger turtle: only what is near is asked, and nothing
 test('the ground of the great coast: only what is near is asked, and nothing of it changed', async () => {
   const { heightOf } = await import('../../../web/sky/places/skerry_ground.js'); const b = new DataView(new ArrayBuffer(8)); let h = 0n;
   for (let z = -300; z < 120; z += 2.25) for (let x = -200; x < 345; x += 2.25) { b.setFloat64(0, heightOf(x, z)); h = (h * 1099511628211n + b.getBigUint64(0)) & 0xffffffffffffffffn; }
-  assert.equal(h.toString(16), '1257c4edc7a11a47', 'the ground moved: when that was meant, write the new number here');
+  assert.equal(h.toString(16), 'b19632b71d9d4732' /* W31: the floor of the Mirror Court exactly .7, it was .7 to the last digit but one */, 'the ground moved: when that was meant, write the new number here');
 });

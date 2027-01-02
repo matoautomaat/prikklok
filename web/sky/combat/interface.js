@@ -120,7 +120,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     for (const ev of events) {
       numbers.add(ev);
       if (ev.type === 'hit' && ev.to === e) jolt(enemyHP.parentNode, ev, settings); else if (ev.type === 'hurt') jolt(heroHP.parentNode, ev, settings);
-      if (ev.type === 'perfect' && (ev.left || ev.part > 1 || now - praised > PRAISE)) { notice(dodged(ev, word)); praised = now; } // PHONE
+      if (ev.type === 'perfect' && ev.from?.boss !== 'sivarre' /* DUEL: your mirror image breaks; a word would stand before its face */ && (ev.left || ev.part > 1 || now - praised > PRAISE)) { notice(dodged(ev, word)); praised = now; } // PHONE
       if (ev.type === 'reaction' && REACTIONS[ev.name]) notice(t.of(REACTIONS[ev.name]));
     }
     const how = judge.word(judge.read(F, events, dt)); if (how && !practice) notice(word(...how)); // DODGE

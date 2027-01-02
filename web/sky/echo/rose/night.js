@@ -44,9 +44,10 @@ export function createNight(K, { her, state, ask, offers, busy }) {
   }
   async function meet() { const n = await K.ask(her()?.P, 'm_ask', ['b_stay', 'b_walk', 'b_later']); if (gone) return; if (n === 0) strike(); else if (n === 1) { roamed = false; try { await X.store.do('tale', { walk: 'thorn' }); } catch { K.sorry(); } } } // she may also come along, as before; the clocks wait
   const guest = () => X.parts?.guest?.out === 'thorn' || X.store.state.tales?.guest?.id === 'thorn';
+  let lent = null; const holder = () => (arms ? null : X.parts?.crew?.holder('thorn') ?? null); // THE PARTY: a friend carries her. She is seen once, in those arms, and lies where that friend laid her down
   const N = {
     get arms() { return arms; }, get asleep() { return asleep; }, get striking() { return striking; }, get on() { return on; },
-    get free() { const B = her(), s = state(); if (gone || !B?.P?.on || arms || striking || !asleep || busy() || guest() || s.s > STEP.carry || on === 'bed' || on === 'moss' && !s.m) return null; q.a = B.P; q.B = B; q.name = K.t('name'); return q; },
+    get free() { const B = her(), s = state(); if (gone || lent || !B?.P?.on || arms || striking || !asleep || busy() || guest() || s.s > STEP.carry || on === 'bed' || on === 'moss' && !s.m) return null; q.a = B.P; q.B = B; q.name = K.t('name'); return q; },
     spot(step) { const s = state(), P = her()?.P; if (step !== 'carry' || !P) return null; const o = arms ? s.m ? PLACES.bed : PLACES.moss : on === 'moss' && !s.m ? PLACES.moss : P; return { x: o.x, y: o.y || K.ground(o.x, o.z), z: o.z }; },
     sleep() { // she stands in the wood and waits for midnight
       shows(false, false); if (arms) return; if (guest()) { const d = away(PLACES.sleep); her()?.fade(0); if (her()) her().at = null; asleep = false; if (d > 30) roamed = true; else if (d < 9 && roamed && !busy()) { roamed = false; X.parts?.guest?.goodbye?.(true); } return; }
@@ -55,9 +56,11 @@ export function createNight(K, { her, state, ask, offers, busy }) {
     carry(s) {
       asleep = true; shows(true, true); if (s.m && !was && told) K.note('m_up', 'hand', 5200); was = s.m;
       if (arms) { if (!s.m && away(PLACES.moss) < MOSS && !busy()) { if (!told) { told = true; K.note('m_moss', 'heart', 5200); } carry()?.drop(); } return; }
+      const F = holder(); if (F) { lent = { x: F.x, y: F.y, z: F.z }; on = null; const B = her(); if (B) { B.at = null; B.fade(0); } k = 1; return; }
+      if (lent) { const o = lent; lent = null; if (!s.m && hypot(o.x - PLACES.moss.x, o.z - PLACES.moss.z) < 9) lies('moss'); else lies({ x: o.x + .8, y: o.y, z: o.z }); }
       if (!on) { if (s.m) lies('moss'); else stands(true); }
     },
-    bed() { shows(false, true); if (!arms && on !== 'bed') lies('bed'); }, // she lies in the hall until the dream is over
+    bed() { lent = null; shows(false, true); if (!arms && on !== 'bed') lies('bed'); }, // she lies in the hall until the dream is over
     hide() { shows(false, false); on = null; asleep = false; was = 0; told = false; const B = her(); if (B) { B.at = null; B.P.lie = 0; B.fade(0); } },
     awake() { shows(false, false); on = null; asleep = false; was = 0; told = false; const B = her(); if (B) { B.P.lie = 0; B.P.mood('happy'); } }, // a film begins
     update(dt) { if (k < 1) her()?.fade(k = min(1, k + dt * 2.4)); },

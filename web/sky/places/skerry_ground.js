@@ -2,6 +2,7 @@
 // pools and the hill of the lighthouse. heightOf(x, z) is what you stand on; nothing here is a picture. x east, z south. Plan: skerry_plan.js
 import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and on the server
 import { EBB, LAMP, REGIONS, moved } from './skerry_plan.js';
+import { COURT_FLOOR } from './skerry_court.js'; // DUEL
 const { sin, hypot, min, max, floor } = Math;
 const step = k => { k = max(0, min(1, k)); return k * k * (3 - 2 * k); };
 
@@ -51,10 +52,12 @@ export function ebbAt(x, z) {
 export function lamp(x, z) { if (x > LAMP.x + LAMP.r || x < LAMP.x - LAMP.r || z > LAMP.z + LAMP.r || z < LAMP.z - LAMP.r) return 0; const d = hypot(x - LAMP.x, z - LAMP.z); return d >= LAMP.r ? 0 : LAMP.h * step((LAMP.r - d) / (LAMP.r - 9)); }
 
 // level floors under what stands there (places/skerry_discover.js): [x, z, how wide, how high]
-const FLOORS = [[-110, -84, 8, 2.1], [-44, -138, 7, 1.9], [204, -46, 7.6, 0]]; // the last: the shell of Neris (echo/tales/sea.js)
+const FLOORS = [[-110, -84, 8, 2.1], [-44, -138, 7, 1.9], [204, -46, 7.6, 0], COURT_FLOOR /* DUEL: the Mirror Court */]; // the last: the shell of Neris (echo/tales/sea.js)
 // in the west the dunes run flat before the hedge of the turtle: a dune against it would be a ramp over it, and off the world (tests/sky/big/over.test.mjs)
 const calm = (x, z, v) => { if (v <= .2 || x > -78 || z > 16 || z < -64) return v; const d = (x + 141) * .8 - (z + 49) * .6, k = max(step((d - 2) / 11), step((z - 8) / 8)); return .2 + (v - .2) * k; };
+const COURT2 = COURT_FLOOR[2] ** 2; // SPEED: a whole duel is fought on this floor, and the service plays it again: what lies under it need not be asked
 export function heightOf(x, z) {
+  { const a = x - COURT_FLOOR[0], b = z - COURT_FLOOR[1]; if (a * a + b * b < COURT2) return COURT_FLOOR[3]; }
   let v = calm(x, z, rough(x, z)); for (const [a, b, r, h] of FLOORS) { if (x > a + r + 9 || x < a - r - 9 || z > b + r + 9 || z < b - r - 9) continue; const u = 1 - max(0, hypot(x - a, z - b) - r) / 9; if (u > 0) { const k = min(1, u); v += (h - v) * k * k * (3 - 2 * k); } } return v;
 }
 function rough(x, z) {
