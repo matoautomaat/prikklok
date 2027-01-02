@@ -44,10 +44,11 @@ function clean(raw) {
     v: 2,
     look: { who: one(l.who, ['lan', 'bo', 'xin', 'asami', 'masker']), palette: Math.round(num(l.palette, 0, 7, 0)), umbrella: Math.round(num(l.umbrella, 0, 11, 0)), ...Object.fromEntries(SLOTS.map(k => [k, WEAR_ID[l[k]]?.slot === k ? l[k] : ''])), ...(cleanWing(l.wing) ? { wing: l.wing } : {}), ...(cleanOwn(l.own) ? { own: cleanOwn(l.own) } : {}) },
     ...(cleanOwn(r.kept) ? { kept: cleanOwn(r.kept) } : {}), // the last hero you kept in the mirror, also while you are somebody else
-    settings: { quality: one(s.quality, ['auto', 'high', 'medium', 'low']), sfx: num(s.sfx, 0, 1, 0.8), music: num(s.music, 0, 1, 0.6), haptics: bool(s.haptics, true), saver: bool(s.saver, false), shake: bool(s.shake, true), swift: bool(s.swift, false), together: bool(s.together, false), minimap: bool(s.minimap, true), helmet: bool(s.helmet, true), noquest: names(s.noquest) /* quests whose line you hid (echo/quest.js) */, lastquest: names([s.lastquest])[0] || '' /* the one you moved last */, sens: num(s.sens, 0.4, 2, 1) },
+    settings: { quality: one(s.quality, ['auto', 'high', 'medium', 'low']), sfx: num(s.sfx, 0, 1, 0.8), music: num(s.music, 0, 1, 0.6), haptics: bool(s.haptics, true), saver: bool(s.saver, false), shake: bool(s.shake, true), swift: bool(s.swift, false), together: bool(s.together, false), minimap: bool(s.minimap, true), arrival: bool(s.arrival, true), helmet: bool(s.helmet, true), noquest: names(s.noquest) /* quests whose line you hid (echo/quest.js) */, lastquest: names([s.lastquest])[0] || '' /* the one you moved last */, sens: num(s.sens, 0.4, 2, 1) },
     known: Object.fromEntries(MOVES.map(m => [m, Math.round(num(k[m], 0, 9, 0))])),
     areas: names(r.areas), told: toldOf(r.told), // places you have been, things the guide already said
     best: Object.fromEntries(Object.entries(obj(r.best)).filter(([k, s]) => /^[a-z_]{1,24}$/.test(k) && Number.isFinite(s) && s >= 1 && s < 36000).slice(0, 20)), // your best time of a race, in seconds (echo/race.js)
+    films: Object.fromEntries(Object.entries(obj(r.films)).filter(([k, n]) => /^[a-z_.]{1,30}$/.test(k) && Number.isFinite(n) && n > 0 && n < 1e15).slice(0, 30)), // when the arrival film of a land last played (echo/arrival.js)
     dex: marks(r.dex), // what the monster book has shown you already
     seen: Array.isArray(r.seen) ? [...new Set(r.seen.filter(q => typeof q === 'string' && q.length < 40))].slice(-300) : null, sword: typeof r.sword === 'string' && r.sword.length < 40 ? r.sword : '', // BAG: equipment you have looked at (null: from before that was kept), the last sword you wore
     at: [a.x, a.y, a.z, a.yaw].every(Number.isFinite) && typeof a.place === 'string' ? { place: a.place, x: a.x, y: a.y, z: a.z, yaw: a.yaw, t: num(a.t, 0, 1e15, 0), ...(a.edition > 1 ? { edition: Math.round(num(a.edition, 1, 99, 1)) } : {}) } : null,
@@ -70,6 +71,7 @@ export function createProfile(who = 'me', store = globalThis.localStorage) {
     learn(m) { if (d.known[m] < 9) { d.known[m]++; if (d.known[m] < 4) save(); } },
     forget() { for (const m of MOVES) d.known[m] = 0; d.told.length = 0; save(); },
     best: k => d.best[k] ?? null, beat(k, s) { if (!(s >= 1 && s < 36000) || d.best[k] <= s) return false; d.best[k] = s; save(); return true; },
+    filmed: k => d.films[k] || 0, film(k, t) { d.films[k] = Math.round(t); save(); }, // ARRIVAL
     get dex() { return d.dex; }, setDex(o) { d.dex = marks(o); save(); },
     get seen() { return d.seen; }, see(l) { d.seen = [...new Set([...(d.seen || []), ...l])].slice(-300); save(); }, get sword() { return d.sword; }, keepSword(id) { if (d.sword !== id) { d.sword = id; save(); } }, // BAG
     visit: k => add(d.areas, k), told: k => d.told.includes(k), tell: k => add(d.told, k), untell(k) { const i = d.told.indexOf(k); if (i >= 0) { d.told.splice(i, 1); save(); } },

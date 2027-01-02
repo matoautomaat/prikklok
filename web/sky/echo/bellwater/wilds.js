@@ -22,7 +22,7 @@ export function createWild(X, { id, g, rest, key, make, away: AWAY = AGAIN, noti
     won(r) { fighting = false; back = T + (r ? AWAY : 60); counted = !!r; /* a win that is not counted yet: soon */ if (gone) return; calm(); if (S) { S.fade(0); S.in = 0; } won?.(r); },
   };
   return {
-    lair, get body() { return S; }, get fighting() { return fighting; },
+    lair, get body() { return S; }, get away() { return back > T; }, /* beaten, and not back yet (echo/arrival.js) */ get fighting() { return fighting; },
     update(dt) {
       T += dt; const d = hypot(me.x - g.x, me.z - g.z), K = crowd();
       if (!S && K && d < 52 && (!away() && !hold() || lent)) { S = K.make(id, 1, {}); S.place(g.x, g.y, g.z, g.yaw); S[key] = make(S); w.scene.add(S.root); S.fade(0); S.in = 0; state = 'rest'; }

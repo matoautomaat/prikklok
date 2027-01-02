@@ -1,0 +1,197 @@
+{
+ "demon": {
+  "film": [
+   [
+    "title",
+    0
+   ],
+   [
+    "piece",
+    3.4
+   ],
+   [
+    "piece",
+    4.5
+   ],
+   [
+    "piece",
+    5.6
+   ],
+   [
+    "knell",
+    6.8
+   ],
+   [
+    "ozmarel",
+    8.3
+   ],
+   [
+    "vhorrak",
+    9.9
+   ],
+   [
+    "vesper",
+    11.4
+   ],
+   [
+    "home",
+    12.95
+   ]
+  ],
+  "end": 15.65,
+  "long": 17.2
+ },
+ "castle": {
+  "long": 13.4,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {
+   "cs_hall": 4.95,
+   "cs_throne": 6.7,
+   "cs_dragon": 8.5
+  },
+  "home2": 10.8
+ },
+ "haunt": {
+  "long": 12.0,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {
+   "haunt_butler": 4.95
+  },
+  "pieces2": [
+   6.6,
+   8.0
+  ],
+  "home2": 9.6
+ },
+ "fair": {
+  "long": 12.0,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {},
+  "pieces2": [
+   4.95,
+   6.45,
+   7.95
+  ],
+  "home2": 9.6
+ },
+ "peak": {
+  "long": 16.0,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {
+   "nian": 4.9,
+   "krakel": 6.12,
+   "diepbek": 7.34,
+   "donderwiek": 8.56,
+   "holle": 9.78,
+   "empress": 11.0,
+   "ashyoke": 12.22
+  },
+  "home2": 13.6
+ },
+ "park": {
+  "long": 12.0,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {},
+  "pieces2": [
+   4.95,
+   6.45,
+   7.95
+  ],
+  "home2": 9.6
+ },
+ "bellwater": {
+  "long": 13.4,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {
+   "croaker": 4.95,
+   "plough": 6.7,
+   "bellhart": 8.5
+  },
+  "home2": 10.8
+ },
+ "skerry": {
+  "long": 12.5,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {
+   "skerrok": 4.95,
+   "sivarre": 7.0
+  },
+  "pieces2": [
+   8.6
+  ],
+  "home2": 10.1
+ },
+ "isles": {
+  "long": 12.0,
+  "short": 4.5,
+  "title": 1.1,
+  "pieces": [
+   1.95,
+   2.7
+  ],
+  "home": 3.5,
+  "bosses": {},
+  "pieces2": [
+   4.95,
+   6.45,
+   7.95
+  ],
+  "home2": 9.6
+ },
+ "demon_short": {
+  "film": [
+   [
+    "title",
+    0
+   ],
+   [
+    "home",
+    2.5
+   ]
+  ],
+  "end": 4.7,
+  "long": 6.25
+ }
+}
