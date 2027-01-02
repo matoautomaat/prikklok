@@ -12,9 +12,9 @@ const K = 1 / 60;
 function stage() {
   const camera = new T.PerspectiveCamera(50, 844 / 390, .1, 300), scene = new T.Scene(); camera.position.set(0, 4, -10); camera.lookAt(0, 1, 3); camera.updateMatrixWorld(); const V = createVast({ scene, camera }, () => 0), foe = { i: 0, id: 'giant', boss: true, seen: true, life: 1, x: 0, y: 0, z: 4, lift: 0 };
   const friend = (x = 0) => ({ x, y: 0, z: 0, fight: { foes: [foe], over: null }, c: { bones: null, root: { parent: { visible: true } } } }), tell = (F, skill, stage, q = {}) => V.event(F, { type: 'spell', skill, stage, rank: 2, yaw: 0, x: F.x, y: 0, z: 0, targets: 1, ...q }, F.fight?.foes || [], 'Lan');
-  return { V, foe, friend, tell, scene, run: (n, shown = () => true) => { for (let i = 0; i < n; i++) V.draw(K, shown, false); }, marks: () => V.kit?.marks || 0 };
+  return { V, foe, friend, tell, scene, run: (n, shown = () => true) => { for (let i = 0; i < n; i++) V.draw(K, shown, false); }, marks: () => scene.children.reduce((n, o) => n + (o.visible && o.geometry?.instanceCount < 1e6 && o.name !== 'spell-marks' ? o.geometry.instanceCount : 0), V.kit?.marks || 0) /* 67 draws with things of its own: leaves, drops, stones, strokes of wind */ };
 }
-for (const id of [64, 65, 66]) test(`${id}: seen from the call to the end, the blow on his word, and then nothing is left`, () => {
+for (const id of [64, 65, 66, 67]) test(`${id}: seen from the call to the end, the blow on his word, and then nothing is left`, () => {
   const s = stage(), F = s.friend(), wind = SPELLS[id].wind; assert.equal(s.tell(F, id, 'start'), true); s.run(60); assert.ok(s.marks() > 10, 'nothing to see'); assert.ok(s.tell(F, id, 'pulse', { n: 0 }));
   s.run(BLOW[id] - wind - 60 + 20); assert.ok(s.V.film.n < BLOW[id], 'it struck before he did'); assert.ok(s.V.on, 'it did not wait'); s.tell(F, id, 'peak'); assert.equal(s.V.film.n, BLOW[id]); s.run(8); assert.ok(s.marks() > 10, 'no blow');
   F.fight.over = 'win'; s.run(4); assert.ok(s.V.on, 'the fire is cut off when the last one falls'); s.run(90 + REST * 60 + 5); assert.equal(s.V.on, null); s.V.dispose(); assert.equal(s.scene.children.length, 0, 'something stays behind');

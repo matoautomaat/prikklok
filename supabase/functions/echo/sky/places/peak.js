@@ -9,6 +9,7 @@
 //   C.tend(p)       once a step: which of the two roads you are on (its resting places are C.checkpoints)
 //   C.inside(x,y,z) '' outside, or the room you are in: crack hall_a hall_b heart stairs holle descent maze krakel slide_a bowl slide_b lake
 //   C.plan          everything the picture (art/sky/peak.py) and echo/peak.js need;  C.roads.up / .down  the two ways, for tests/sky/peak.test.mjs
+import { layFoes } from './foes.js';
 import { kingdom, kingTop, inKing, RESTS as KINGRESTS } from './bull_land.js'; // THE HORNED KINGDOM, east of her
 import { outAt, outYaw, wentAlong, MOVED_TO } from './peak_turn.js';
 import { PIT, inFog, eastOf, toneAt as eastTone, RESTS as EASTRESTS, heightOf as eastTop, HOMES as EASTHOMES, LAID as EASTLAID, SHORT as EASTSHORT } from './peak_east.js'; // the Daughter's Back, the young turtle beside this one
@@ -16,7 +17,7 @@ import { empressWay } from './peak_way.js';
 import { hornedGate } from './peak_gate.js';
 import { cowRoad, overGulf, FORE, MOVED, BACK } from './peak_road.js'; // THE LONG ROAD to Ashyoke
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
-import { createKit, hideFood } from '../kit.js';
+import { createKit, hideFood, PARK } from '../kit.js'; // PARK: a game left open from before the parks misses it, so the crossing stops on the jetty (travel.js: fail) and not halfway
 import { lay } from './discover.js';
 import { turtle, lawn } from './turtle.js';
 import { shore as toRim } from './rim.js';
@@ -298,6 +299,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const k of [8, 9, 10, 11]) C.homes.find(h => h.id === 'pk_meadow' + k).fierce = false; // more to learn on, not more that come at you
   hornedGate(C, K); // THE HORNED GATE: the way into Ashyoke's yard, and who guards it (places/peak_gate.js)
   cowRoad(C, K); // THE LONG ROAD, behind it
+  layFoes(C, 'peak', eastTop); // ONLY TO FIGHT
   for (const h of C.homes) h.busy = 1; // never empty, and always back (echo/rules/wilds.js)
   C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }, { key: 'east', x: 160, y: 0, z: -12, r: 90, mood: 'daybreak', tune: 'meadow' }, { key: 'e_fog', x: 180, y: 0, z: 42, r: 24, mood: 'hollow', tune: 'moon' }, { key: 'king', x: 336, y: 0, z: 0, r: 80, mood: 'daybreak' }, { key: 'ember', x: 430, y: 0, z: 16.4 /* solid ground, where the cinder road begins: the light leads there */, r: 90, mood: 'storm' }];
   { const own = (x, z) => C.areaAt(x, z)?.key; C.toneAt = (x, z) => (x > 276 ? 'king' : x > 50 && C.lawn(x, z) > -3 ? eastTone(x, z) : own(x, z)); }

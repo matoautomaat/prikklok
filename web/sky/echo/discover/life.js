@@ -5,6 +5,7 @@ import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { answerOf } from '../rules/treasures.js';
 import { DEN, SHRINE, TREE } from '../../places/discover.js';
 import { park } from '../tables/park.js'; // the stone tables with the board games
+import { lanterns } from './lantern.js';
 const { sin, cos, atan2, hypot, min, max, PI, abs, round, floor } = Math, TAU = PI * 2, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), soft = k => { k = clamp(k); return k * k * (3 - 2 * k); };
 const rnd = n => abs(sin(n * 127.1 + 11.7) * 43758.5) % 1, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 const set = (m, i, x, y, z, yaw, sx = 1, sy = sx, sz = sx, rx = 0, rz = 0) => { m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, yaw, rz, 'YXZ')), S.set(sx, sy, sz))); };
@@ -142,11 +143,11 @@ export const LIFE = {
 
   // ---- barred from inside. Once open it stays open
   gate(o, H) {
-    let L = null, bar = null, k = 0, open = false, start = true;
+    let L = null, bar = null, lamps = null, k = 0, open = false, start = true;
     return {
-      build() { L = [H.make(o, 'd_leaf', -1.13, 0, 0, 0), H.make(o, 'd_leaf', 1.13, 0, 0, 0, 1, -1)]; bar = H.make(o, 'd_bar', 0, 1.45, -.26); },
+      build() { lamps = lanterns(H, o); L = [H.make(o, 'd_leaf', -1.13, 0, 0, 0), H.make(o, 'd_leaf', 1.13, 0, 0, 0, 1, -1)]; bar = H.make(o, 'd_bar', 0, 1.45, -.26); },
       update(dt, d, night) {
-        H.glow(o, 'glow', .15 + night); if (start && H.ready()) { start = false; if (H.had(o)) { open = true; k = 1; o.door.gone = true; } } if (!L) return; const seen = o.show === 'hi' || o.show === 'lo'; if (open && k < 1) { k = min(1, k + dt / 1.7); if (k > .3) o.door.gone = true; }
+        H.glow(o, 'glow', .15 + night); if (start && H.ready()) { start = false; if (H.had(o)) { open = true; k = 1; o.door.gone = true; } } if (!L) return; const seen = o.show === 'hi' || o.show === 'lo'; lamps.update(dt, !open, night, !!o.show && d < 60); if (open && k < 1) { k = min(1, k + dt / 1.7); if (k > .3) o.door.gone = true; }
         const a = 1.75 * soft((k - .15) / .85); L[0].rotation.y = o.yaw + a; L[1].rotation.y = o.yaw - a; for (const g of L) { g.visible = seen; g.updateMatrix(); g.updateMatrixWorld(true); } bar.visible = seen && k < .16; bar.position.y = bar.userData.y + k * 2.6; bar.updateMatrix(); bar.updateMatrixWorld(true);
       },
       offer: () => { if (open) return null; const z = H.local(o)[2]; return H.spot(o, 0, 1.4, z < 0 ? -.3 : .3, 2, { id: z < 0 ? 'in' : 'out', icon: z < 0 ? 'hand' : 'ask', label: z < 0 ? 'lift' : 'look', name: 'gate', use() { if (z > 0) return H.say('far_bar', 'ask', 3400); open = true; H.play('creak', { vol: .8 }); H.play('land_wood', { vol: .5 }); H.tick(14); H.keep(o, null, undefined, 'gate_open'); } }); },

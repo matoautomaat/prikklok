@@ -2,7 +2,7 @@
 // echo/bellwater/country.js draws it from C.country, so you never walk through a wall you see. Nothing here stands on a road, a home, a find or a giant's ground.
 //   country(K, C, { at, near })   at(x, z): the ground, near(x, z): metres to the nearest road. After the homes and finds, before K.seal
 import { Math } from '../combat/rt_exact.js';
-import { ROOM, lay } from './discover.js';
+import { PARK, ROOM, lay } from './discover.js'; // PARK: a game left open from before the parks misses it, so the crossing stops on the jetty (travel.js: fail) and not halfway
 import { BOAT, HIGHLAND, LAKES, TEMPLE, UP } from './bellwater_land.js';
 const { PI, hypot, sin, cos, sqrt, atan2 } = Math, TAU = PI * 2, none = { look: 'none' };
 const dice = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };

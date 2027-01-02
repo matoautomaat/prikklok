@@ -21,7 +21,7 @@ test('a giant that only fails to reach you does not let you go: it stays a fight
 });
 test('the real yard: you stand behind the stones of the Warlord, he does not fit between them. He goes back to the middle and comes again, and strikes as soon as he sees you', async () => {
   const R = await (await import('./tools/hunt-giants.mjs')).load();
-  for (const [dx, dz] of [[-3.6, -13.5], [11.1, -8.5], [11.1, 8.5]]) { // from the middle of his yard, which is turned half round since 2027 (peak_turn.js)
+  for (const [dx, dz] of [[-3.6, -13.5], [11.1, -8.5], [11.1, 8.5]]) { // from the middle of his yard, wherever it lies: behind a heap of slag. The yard was turned half round with the wider mountain (open to the west), and these places with it
     let F = null; R.fight('ashyoke', 'good', { seed: 3, above: 0, gear: 1, live: true, most: 2, watch: f => { F = f; } });
     const e = F.primary, p = F.player, H = { ...e.home }, x = H.x + dx, z = H.z + dz, ex = H.x + dx * .7, ez = H.z + dz * .7; Object.assign(e, { x: ex, z: ez, y: F.floor(ex, ez, .5) }); F.hero.max = F.hero.hp = 1e9; const y = F.floor(x, z, .5); let near = 99, seen = 0, back = 0, off = false;
     until(F, () => { Object.assign(p, { x, y, z }); const d = Math.hypot(e.x - H.x, e.z - H.z); near = Math.min(near, d); if (d > 5) off = true; else if (off && d < 2) { back++; off = false; } }, 40);

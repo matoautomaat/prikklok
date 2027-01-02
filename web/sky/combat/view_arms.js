@@ -3,6 +3,7 @@
 // Only the picture. When a blow lands is decided by the rules (rt_hero.js): 1 on the clock below is always that moment.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { SHAFT } from '../moves.js';
+import { pairOf } from './view_chain.js'; // CHAIN
 
 const { sin, cos, exp, min, max, sqrt, abs, PI } = Math, V = (...a) => new T.Vector3(...a), Q = () => new T.Quaternion();
 const mix = (a, b, k) => a + (b - a) * k, clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -84,8 +85,8 @@ export function createArms() {
     begin(family) { const k = twoHanded(family); if (k !== kit) { kit = k; if (k) now.set(k.guard); } from.set(now); from[0] = 0; },
     // round your own axis: asked before the figure is placed. A turn that is broken off is finished quickly, never snapped back
     turn(family, act, phase, dt) {
-      if (act !== last) { if (act?.kind === 'swing' && act.combo === 3) heavies++; last = act; }
-      if (act?.kind === 'swing' && act.combo === 3 && !(heavies % 2) && twoHanded(family)?.[4]) spin = 2 * PI * smooth((phase - .93) / 2.35);
+      if (act !== last) { if (act?.kind === 'swing' && act.combo === 3 && !act.form) heavies++; last = act; }
+      if (act?.kind === 'swing' && act.combo === 3 && !act.form && !(heavies % 2) && twoHanded(family)?.[4]) spin = 2 * PI * smooth((phase - .93) / 2.35);
       else if (spin) { spin += dt * 26; if (spin >= 2 * PI) spin = 0; }
       return spin;
     },
@@ -95,7 +96,7 @@ export function createArms() {
       const swing = act?.kind === 'swing'; own += ((act && !swing ? 0 : 1) - own) * (1 - exp(-dt * (swing ? 60 : 24)));
       const was = foot;
       if (swing) {
-        const rows = act.combo === 3 && !(heavies % 2) && k[4] ? k[4] : k[act.combo] || k[1]; sample(now, from, rows, phase);
+        const rows = act.form && pairOf(act.form, k) || (act.combo === 3 && !(heavies % 2) && k[4] ? k[4] : k[act.combo] || k[1]); sample(now, from, rows, phase);
         const low = stoop * smooth((phase - .35) / .5) * (1 - .8 * smooth((phase - 1.25) / 1.1)); now[11] -= .4 * low; now[16] -= .4 * low; now[8] -= .05 * low; now[13] -= .05 * low; now[2] += .2 * low; now[5] += .07 * low;
       } else { const f = smooth(age / .2), e = sin(time * 3.71); for (let i = 1; i < 18; i++) now[i] = mix(from[i], k.guard[i], f); now[8] += .007 * e; now[13] += .006 * sin(time * 3.71 - .5); now[11] += .04 * e; now[16] -= .035 * e; now[2] += .012 * e; }
       foot = now[17]; lift = mix(lift, min(.07, abs(foot - was) / max(dt, 1e-3) * .035), 1 - exp(-dt * 40));

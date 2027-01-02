@@ -1,7 +1,7 @@
 // WOLKENTUIN, the great Ebbstone Coast: what there is to discover on the way (blocks: ./discover.js, docs/echo-isles/DISCOVER.md). Something for every region, most of
 // it a little off the road, so that looking round is rewarded. [kind, name, x, z, yaw of its front, colour of its stone, level, size]
 import { Math } from '../combat/rt_exact.js';
-import { lay } from './discover.js';
+import { PARK, lay } from './discover.js'; // PARK: a game left open from before the parks misses it, so the crossing stops on the jetty (travel.js: fail) and not halfway
 const { PI } = Math;
 export const LAID = [
   ['park', 'park', 146, 4, 0, 'sand', 23], // the stone tables

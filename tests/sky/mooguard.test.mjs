@@ -22,7 +22,7 @@ import { KITS } from '../../web/sky/combat/rt_kits.js';
 import { beginOpen } from '../../web/sky/combat/profile_record.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 
-const C = makeCourse(); C.late(); const T0 = 20000 * 86400000, OX = 'mooguard', HEAVY = ['cleave', 'stampede'] /* at most two red ones each since 27-12; the reap is still drawn and tried below */, HERDS = C.homes.filter(h => h.herd === 'mooguard') /* the other troops of the kingdom: bull_guard.test.mjs */, home = HERDS.find(h => h.id === 'pk_horngate'), herd = l => l.filter(w => w.species === OX);
+const C = makeCourse(); C.late(); const T0 = 20000 * 86400000, OX = 'mooguard', HEAVY = ['cleave', 'stampede'] /* at most two red ones each since 27-12; the reap is still drawn and tried below */, HERDS = C.homes.filter(h => h.herd === OX) /* the other troops of the kingdom: bull_guard.test.mjs */, home = HERDS.find(h => h.id === 'pk_horngate'), herd = l => l.filter(w => w.species === OX);
 const flat = (enemies, start = 4, stats = {}) => createCombat({ player: { x: 0, y: 0, z: start, yaw: Math.PI, vx: 0, vz: 0, ground: true }, floor: () => 0, stats: { skills: [], ...stats }, seed: 5, enemies: enemies.map((e, i) => ({ species: OX, id: 'e' + i, stage: 1, level: 11, x: 0, y: 0, z: 0, ...e })) });
 
 test('two in the outer camp of level 37 to 39 and three before the gate of 39 to 41, always, all grown; nowhere else, and nobody else lives there', () => {
@@ -35,7 +35,7 @@ test('two in the outer camp of level 37 to 39 and three before the gate of 39 to
   for (const list of [HOMES, ...Object.entries(LANDS).filter(([k]) => k !== 'peak').map(([, l]) => l.HOMES)]) for (let n = 0; n < 40; n++) assert.equal(herd(wildsAt(T0 + n * WINDOW, list)).length, 0);
 });
 
-test('nobody else moved house for the herd: without it the land is the same', () => {
+test('nobody else moved house for the herd, nor for the other packs that you can only fight: without them the land is the same', () => {
   const all = LANDS.peak.HOMES, rest = all.filter(h => !h.herd);
   for (let n = 0; n < 60; n++) { const t = T0 + n * WINDOW / 2, key = l => l.map(w => [w.id, w.species, w.level, w.temper].join()).sort(); assert.deepEqual(key(wildsAt(t, all).filter(w => !isFoe(w.species))), key(wildsAt(t, rest))); }
 });

@@ -1,5 +1,6 @@
 // ECHO ISLES: how a creature grows. A creature is { id, species, stage, level, xp, temper, hue, at, from, hearts }.
 // Nothing here changes what it is given: you get a new one back.
+import { SNACK_XP } from './treasures.js';
 import { BY_ID, SPECIES, TEMPERS, MAX_LEVEL } from './species.js';
 
 export const STATS = ['health', 'power', 'defense', 'speed'];
@@ -18,6 +19,7 @@ export function statsOf(c) {
 
 // how much experience it takes to get from this level to the next one
 export const xpFor = level => (level >= MAX_LEVEL ? 0 : Math.round(20 + level * 10 + level * level * 0.6));
+export const snacksFor = c => (c.level >= MAX_LEVEL ? 1 : Math.max(1, Math.ceil((xpFor(c.level) - (c.xp || 0)) / SNACK_XP))); // so many snacks to the next level: the button says it and the service takes no more. At the highest level one, when it is tired
 
 export function addXp(c, n) {
   let { level, xp } = c, ups = 0;
