@@ -10,12 +10,12 @@
 //     holder(id)                  the friend of the party who has this one in the arms now, or null
 //     near(q, m)                  is a friend of the party within m metres of that place
 //     start(base)                 a film that the party sees together begins at this moment of the service clock; 0: nobody is here to share it with
-//     free()                      nothing of your own is going on: a film may begin          update()  dispose() }
+//     free()                      nothing of your own is going on: a film may begin          update()  keep()  dispose() }
 // The line (Supabase, mates_list.js) only brings speed. Without it the next look, or the next answer to anything you do, brings the same.
 import { QUESTS } from './rules/quests.js';
 import { LAND } from './online.js';
 import { carries } from './mates_guest.js';
-import { silenced } from './chat.js';
+import { recall, silenced } from './chat.js';
 import { createFace } from './crew/face.js';
 import { WORDS, deedOf, titleOf } from './crew/words.js';
 export const COLORS = ['#1f9fd6', '#8a4fd0', '#e08a17'], EVERY = { crew: 12, alone: 45, off: 110 }, FRESH = 30_000, WORD = 12, START = 7000, HERE = 60, AWAY = 75; // HERE, AWAY: metres; who walks along is with a friend from the first, and with you again from the second. START: ms after the step, so that every phone has everything ready. Seconds between two looks: in a party, with others in the game, and while Play together is off (then only until you were told once)
@@ -42,9 +42,11 @@ export function createCrew(X) {
     for (const n of l) { if (n.at <= news) continue; news = n.at; try { box.setItem(KEY(), String(news)); } catch { /* private window */ } if (n.by === V.me) mine = true; else queue.push(n); } if (queue.length > 3) queue.splice(0, queue.length - 3); if (mine) online()?.nudge(V.mates.map(m => m.who));
   }
   function speak(dt) { if ((next -= dt) > 0 || !queue.length || !names.size) return; const n = queue[0], l = deedOf(n.q, n.m); if (doc.hidden || root.classList.contains('is-quiet')) return; /* a film: afterwards */ queue.shift(); if (!l) return; const s = l[zh].replace('{n}', names.get(n.by) ?? '?'), g = n.got?.crystals ? ` · +${n.got.crystals}` : ''; ui.say(s + g, { icon: n.got ? 'crystal' : 'friend', ms: 4200 }); line = { s, until: T + WORD }; sound('pick'); next = 3.2; }
+  recall(doc.defaultView); // whom you silenced: the chat itself may come later, or never
   const win = doc.defaultView, back = () => { if (!doc.hidden) again = true; }; win.addEventListener('online', back); doc.addEventListener('visibilitychange', back); // the line is back, or you are
   const off = store.on((s, what) => { if (closed) return; const a = what.answer; if (a && 'mates' in a) take(a); if (a) { told(); paint(); } });
   // ------------------------------------------------------------ showing
+  function tick() { const real = performance.now(), dt = Math.min(5, (real - clock) / 1000); clock = real; /* by the real clock: on a slow phone the time of the game runs behind */ T += dt; if ((wait -= dt) <= 0 || again && T - last > 1.2) { if (!doc.hidden && (on() || V.mates.length || !save.told('cr.off'))) { if (again || V.mates.length || !on() || !V.ready || online()?.rows().length) look(); else wait = 5; } } return dt; }
   const landOf = l => LAND[l]?.[zh] ?? '', text = m => (m.on ? landOf(m.land) : word('away'));
   async function join(q, yes) { const k = q.who + q.until; no.add(k); paint(); if (!yes) { ask('no', { who: q.who }, [q.who]); return; } V.joining = true; sound('tap'); const a = await ask('join', { who: q.who }, [q.who], () => no.delete(k)); V.joining = false; if (a) { tell('joined', q.name); sound('find'); } }
   async function caught(b, yes) { const k = 'c' + b.q + b.who; no.add(k); paint(); const a = await ask('catch', { story: b.q, yes }, [], yes ? () => no.delete(k) : null); if (a?.caught) tell('caught'); }
@@ -70,8 +72,9 @@ export function createCrew(X) {
     unseen(q) { const n = R.deed(q, LAST[q]); return !!n && !n.own && !!n.mine && !save.told(`cr.${q}.${n.at.toString(36)}`); }, saw(q) { if (R.unseen(q)) save.tell(`cr.${q}.${R.deed(q, LAST[q]).at.toString(36)}`); }, film: word('film'), waits: word('waits'),
     lead: k => lead_[k] ?? null, holder(id) { for (const m of V.mates) { const F = figure(m.who); if (F && carries(F.P) === id) return F; /* however far: else she is there twice */ } return null; },
     near: (q, m = HERE) => V.mates.some(o => { const F = figure(o.who); return !!F && Math.hypot(F.o.x - q.x, F.o.z - q.z) < m; }), start: (base, q) => (base && store.now() - base < 25_000 && R.near(q) ? base + START : 0), free: () => free() && !closed,
+    keep() { if (!closed) tick(); }, // the book is open, or the picture rests: you are still playing, and the service hears it (rules/crew.js, GONE)
     update() {
-      const real = performance.now(), dt = Math.min(5, (real - clock) / 1000); clock = real; /* by the real clock: on a slow phone the time of the game runs behind */ if (closed) return; T += dt; speak(dt); if ((wait -= dt) <= 0 || again && T - last > 1.2) { if (!doc.hidden && (on() || V.mates.length || !save.told('cr.off'))) { if (again || V.mates.length || !on() || !V.ready || online()?.rows().length) look(); else wait = 5; } }
+      if (closed) return; const dt = tick(); speak(dt);
       if ((beat -= dt) > 0) return; beat = .4; paint(); face.place(); for (const [, F] of parts.friends?.figs || []) F.tint = V.mates.find(m => m.who === F.P?.mark)?.color || null;
       for (const k of ['e', 'b']) { const l = V.walks?.[k] ? [{ who: V.me, v: V.walks[k] }] : []; for (const m of V.mates) if (m.walks?.[k]) { const F = figure(m.who); if (F && dist(F.o, X.me) < (lead_[k] === F ? AWAY : HERE)) l.push({ who: m.who, v: m.walks[k], F }); } l.sort((a, b) => b.v - a.v || (a.who < b.who ? -1 : 1)); lead_[k] = l[0]?.F ?? null; }
     },

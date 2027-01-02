@@ -113,9 +113,10 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
   function spot(step) { // where the marker points now, or null: the place in quest_place.js
     const s = state(), T = parts.resto?.told?.state, inside = X.cam?.indoors > .5;
     if (step === 'find') { const o = parts.tales?.all?.find(q => q.id === 'thorn'), a = o?.art && nextOf(o.step, o.play); return a ? { x: a[0], y: ground(a[0], a[1]) + a[2], z: a[1] } : null; } // the next root, clock or rosebud
+    const D = P.dream?.climb, up = act?.k === 'dream' && D?.on; if (up && (step === 'chair' || step === 'boss' && me.y <= PLACES.arena.y - 6) /* a friend was up there first */) return D.door ?? null;
     if (step === 'chair') return T?.chair && !T.chair.on ? T.chair : PLACES.kneel;
     if (step === 'candles' && inside) return PLACES.candles.filter((c, i) => !(s.c & 1 << i)).sort((a, b) => away(a) - away(b))[0] ?? null;
-    if (step === 'boss' && me.y > PLACES.arena.y - 6) return PLACES.arena; const D = P.dream?.climb; if ((step === 'dream' || step === 'boss' /* a friend was up there first */) && act?.k === 'dream' && D?.on) return D.door ?? null;
+    if (step === 'boss' && me.y > PLACES.arena.y - 6) return PLACES.arena; if (step === 'dream' && up) return D.door ?? null;
     if (step === 'dream') { return inside && !looked && parts.resto?.story ? { x: CHAIR.x, y: PLACES.bed.y, z: CHAIR.z } : null; }
     return night.spot(step);
   }
