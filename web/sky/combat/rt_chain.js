@@ -25,8 +25,8 @@ export const CHAINS = {
 };
 // A little less than RATE, or more. The book: its spells come between more easily than they did, with a full rate a fight was over in 8.2 seconds, it was 8.7 (realtime-kinds.test.mjs). The two heavy ones: they
 // strike at full speed with two taps a second already, where a light weapon waits for your thumb. The two quickest: in a real fight their row is broken off most.
-const LESS = new Map([[CHAINS.book, .95], [CHAINS.greatsword, .975], [CHAINS.hammer, .98], [CHAINS.dual, 1.035], [CHAINS.gauntlets, 1.06]]);
-const EASY = new Map([[CHAINS.greatsword, .5], [CHAINS.hammer, .5]]), HELD = { greatsword: .94, hammer: .97, dual: 1.035, gauntlets: 1.06 }; // EASY: for the same reason a calm tap is worth half as much more there · HELD: and holding stays as far under it as with the others
+const LESS = new Map([[CHAINS.book, .95], [CHAINS.greatsword, .975], [CHAINS.hammer, .98], [CHAINS.dual, 1.03], [CHAINS.gauntlets, 1.01]]);
+const EASY = new Map([[CHAINS.greatsword, .5], [CHAINS.hammer, .5]]), HELD = { sword: .974, greatsword: .903, spear: .994, hammer: .933, dual: .999, bow: .999, staff: .969, book: .965 }; // EASY: for the same reason a calm tap is worth half as much more there · HELD: and holding stays as far under it as with the others
 for (const l of [PLAIN, ...Object.values(CHAINS)]) {
   const whole = l.reduce((t, b) => t + (b?.time || 0), 0), rate = RATE * (LESS.get(l) || 1);
   for (const b of l) if (b) { b.power = rate * whole * b.share; b.whole = whole; }
@@ -40,9 +40,9 @@ export const ROUND = 1.14;
 // a heavy blow loses its swing and a light one gains a little. So at 1, 2 and 3.3 taps a second every weapon is within -8 and +13 % of the one attack there was before. At full speed nothing changes.
 export const ROW = .52; // seconds: a light blow counts as this long for how long the row waits for your next tap
 const MIDDLE = RATE * ROUND / 3;
-const SLOW = { from: .02, in: .06, least: 1, most: 1.08 };
+const SLOW = { from: .02, in: .06, least: 1, most: 1.08 }, SHORT = new Map([[CHAINS.dual, 1.1], [CHAINS.gauntlets, 1.07]]); // SHORT: the two quickest lose most when an ordinary thumb leaves pauses: holding won 14 fights of a hundred more there than tapping
 export const easyOf = l => EASY.get(l) ?? 1;
-export const slowOf = l => { const own = l.reduce((t, b) => t + (b?.power || 0), 0) / (l.length - 1); return Math.min(SLOW.most * MIDDLE, Math.max(SLOW.least * MIDDLE, own)) / own; };
+export const slowOf = l => { const own = l.reduce((t, b) => t + (b?.power || 0), 0) / (l.length - 1); return Math.min(SLOW.most * MIDDLE, Math.max(SLOW.least * MIDDLE, own)) / own * (SHORT.get(l) || 1); };
 // RHYTHM. calm: one press for this blow, while the last one is in its follow-through or just over. hasty: two presses or more during one blow. Between them: as it is.
 export const BEAT = { calm: 1.04, last: 1.1, hasty: 1 /* never less than before: who hammers loses nothing (was .93: fights that were won were lost) */, late: .12 }; // last: the strong one after nothing but calm ones
 // What a blow takes along from the one before it. press: seconds after that one began; presses: how often you pressed meanwhile.
