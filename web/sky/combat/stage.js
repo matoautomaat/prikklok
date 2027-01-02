@@ -9,6 +9,7 @@
 //     without it. next: a higher rank that plays in turn with yours, in the same picture, so you see what it adds. G.rankNow: which one plays
 //   G.shine(color)            a short light round you: you learned something
 //   G.frame(dt, t, rect, { low, reduced })   once a picture; rect: the free part of the screen, css px
+import { longOf } from './rt_chain.js'; // CHAIN
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createCombat } from './rules.js';
 import { createCombatView } from './view.js';
@@ -136,7 +137,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     const { s, F } = show, input = {}, t = show.t += DT, h = F.hero, plain = s.two && !show.half && show.id; // a spell shown twice: first without
     show.do.forEach((q, i) => { if (t < q[0] || show.did.has(i)) return; show.did.add(i); if (!(plain && q[1].skill)) Object.assign(input, q[1]); });
     p.vx = p.vz = 0; if (s.walk && t >= s.walk[0] && t < s.walk[1]) { const v = s.walk[3] * F.stats.speed, a = s.walk[2]; p.yaw = a; p.vx = sin(a) * v; p.vz = cos(a) * v; p.x += p.vx * DT; p.z += p.vz * DT; }
-    if (s.crit === 1) F.stats.crit = h.combo === 2 && h.action?.pulses || h.combo === 3 ? 1 : 0; // the third blow finds the weak spot
+    if (s.crit === 1) F.stats.crit = h.combo === longOf(F) - 1 && h.action?.pulses || h.combo === longOf(F) ? 1 : 0; // the last blow finds the weak spot
     if (s.dodge && !show.did.has('dodge')) { const c = F.enemies[0].cue; if (c && c.duration - c.t < .1 && c.t > .1) { show.did.add('dodge'); input.dodge = true; input.move = PI / 2; } }
     if (s.loose) for (const e of F.enemies) e.stun = max(e.stun, .1); // straw thinks of nothing, but it can be thrown
     F.step(input);

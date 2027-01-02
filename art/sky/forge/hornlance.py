@@ -1,0 +1,7 @@
+"""The Hornlance, 牛角枪卫: the lean one of the Horned Kingdom. Chestnut, long in the leg, horns that point at you, laced plates, a round shield and a spear with the sign of the herd.
+    python art/sky/forge/forge.py art/sky/forge/hornlance.py --light --game"""
+from herd import *
+def wear(s): cuirass(s); shoulders(s, (.086, .072, .092), tris=150, rows=2); helm(s, .070); shield(s); greaves(s, 'leather'); horns(s, FORWARD, [.036, .0345, .0290, .0190, .0022])
+def more(B, C, P):
+    from coat import mix, ss, hexa, ramp; laced(B, C, P, cord=(.10, .33, .38)); m = B.on('shield'); c, n = arr([.395, .470, .030]), unit(arr([1, .10, .30])); q = P[m]-c; r = np.linalg.norm(q-(q @ n)[:, None]*n, axis=1)/.165; e1 = unit(np.cross(Y, n)); a = np.arctan2(q @ np.cross(n, e1), q @ e1); k = ss(-.08, .08, np.sin(a*4)); L = .55+.9*(C[m] @ [.35, .5, .15]); C[m] = mix(mix(hexa('#1f5566')*L[:, None], hexa('#d8c08a')*L[:, None], k), ramp(.2+.8*L, *IRON), ss(.84, .87, r)); C[m] = mix(C[m], hexa('#140e10'), .7*ss(.02, .008, np.abs(r-.85)))
+globals().update(rank(LEAN, .98, drop=('lid', 'knob', 'rope0', 'rope1', 'horn', 'stump', 'cord', 'end0', 'end1', 'fringe', 'strap', 'knot'), wear=wear, weapon=spear, hide='brown', hair=('#120a08', '#2c1a12', '#5a3826', '#a0785a'), dress=dict(apron=('#0d1a24', '#1d4656', '#3d7d8c', '#9fd0cc'), skirt=('#0d1a24', '#1d4656', '#3d7d8c', '#9fd0cc'), tassel=BLUE, helm=IRON, collar=DARK, wrap_l=IRON, wrap_r=IRON, rope=GOLD), more=more, quality=72))

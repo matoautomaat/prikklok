@@ -38,13 +38,14 @@ import s13 from '../../web/sky/combat/sound_more_palms.js';
 import s12 from '../../web/sky/combat/sound_more_hotlines.js';
 import s11 from '../../web/sky/combat/sound_more_courier.js';
 import firedragon from '../../web/sky/combat/view_firedragon.js';
+import gale from '../../web/sky/combat/view_gale.js';
 import s15 from '../../web/sky/combat/sound_more_firedragon.js';
 import hound from '../../web/sky/combat/view_more_hound.js';
 import { POSE, LASTING } from '../../web/sky/combat/spell_pose.js';
 
-const LIST = [1, 8, 9, 15, 16, 19, 20, 21, 23, 25, 28, 29, 33, 37, 38, 39, 40, 41, 42, 43, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 64, 65, 66];
+const LIST = [1, 8, 9, 15, 16, 19, 20, 21, 23, 25, 28, 29, 33, 37, 38, 39, 40, 41, 42, 43, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 64, 65, 66, 67];
 test('each of the spells has a picture (some a second one), a sound and a movement of the body', () => {
-  assert.deepEqual([...new Set([one, two, three, four, great, five, long, air, first, heart, ride, river, mirror, sky, hound, thunder, courier, hotlines, palms, starless, altar, firedragon].flatMap(s => s.ids))].sort((a, b) => a - b), LIST);
+  assert.deepEqual([...new Set([one, two, three, four, great, five, long, air, first, heart, ride, river, mirror, sky, hound, thunder, courier, hotlines, palms, starless, altar, firedragon, gale].flatMap(s => s.ids))].sort((a, b) => a - b), LIST);
   assert.equal(OWN.size, LIST.length);
   const bare = []; for (const id of LIST) { assert.ok(HEARD.has(id) || id === 1, 'sound ' + id); if (!POSE[id]) bare.push(id); }
   assert.ok(bare.length <= LASTING.length, 'no movement: ' + bare);

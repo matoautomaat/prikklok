@@ -2,17 +2,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { C, shut, reach, stand } from './horngate_walker.mjs';
-import { YARD as LAST } from '../../web/sky/places/peak.js';
+import { YARD as LAST, inside, homeCourse } from './bull_home.mjs'; import { view } from '../../web/sky/places/peak_turn.js'; // everything here in the numbers of home
 import { FORE as YARD, MOVED } from '../../web/sky/places/peak_road.js'; // behind the gate lies the old Slag Yard, the beginning of the long road to him
 import { GATE, POSTS, FLOORS, STAKES, beside } from '../../web/sky/places/peak_gate.js';
-import { createRule, inside, KEEP, AWAY } from '../../web/sky/echo/peak_gate.js';
+import { createRule, KEEP, AWAY } from '../../web/sky/echo/peak_gate.js';
 import { makeCourse as serverCourse } from '../../supabase/functions/echo/sky/places/peak.js';
 import { big, clear } from '../../web/sky/camera.js';
 import { combatGround } from '../../web/sky/combat/profile_ground.js';
 import { floorAt, createRace, newRunner, DT } from '../../web/sky/sim.js';
 import { createWild } from '../../web/sky/echo/wild.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
-const { hypot, sin, cos } = Math, H = C.horn, doors = [...H.leaves, H.wicket], home = C.homes.find(h => h.id === 'pk_horngate'), road = [-46, 21], yard = `${YARD.x},${YARD.z}`, court = '-60,12';
+const { hypot, sin, cos } = Math, H = C.horn, doors = [...H.leaves, H.wicket], home = C.raw.homes.find(h => h.id === 'pk_horngate'), road = [-46, 21], yard = `${YARD.x},${YARD.z}`, court = '-60,12';
 
 test('shut: from the road you reach the camp and the court but not the yard, on foot or with two jumps and the umbrella', () => {
   shut(true); for (const jump of [false, true]) { const s = reach(...road, { jump }); assert.ok(s.has('-61,28'), 'no way into the camp'); assert.ok(s.has(court), 'no way to the gate'); assert.ok(![...s].some(k => { const [x, z] = k.split(',').map(Number); return inside({ x, y: 0, z }); }), 'somebody got past the gate' + (jump ? ' with jumps' : '')); }
@@ -37,13 +37,13 @@ test('in a fight the shut gate, its piers and the palisade are walls for everybo
   shut(true); const a = walk(); assert.ok(a.all > 1500, a.all + ' places in the court'); assert.equal(a.through, 0, 'through the shut gate'); assert.equal(a.over, 0, 'through the palisade');
   for (let r = -5; r <= 5; r += .1) for (const q of [-1.5, 0, 1.5]) assert.ok(!visible(at(r, 2.2), at(r + q, -2.4)), 'seen through at ' + r.toFixed(1));
   shut(false); const b = walk(); assert.ok(b.through > 500, b.through + ' places in the yard'); assert.ok(visible(at(0, 3), at(0, -3))); for (const s of doors) assert.ok(big(s));
-  const S = serverCourse({ level: 1 }); S.late(); assert.equal(S.seed, C.seed); assert.equal(S.solids.length, C.solids.length); assert.deepEqual(S.homes, C.homes.map(h => { const { closed, ...q } = h; return q; }));
+  const far = serverCourse({ level: 1 }); far.late(); const S = homeCourse(far); assert.equal(S.seed, C.seed); assert.equal(S.solids.length, C.solids.length); assert.deepEqual(far.homes, C.raw.homes.map(h => { const { closed, ...q } = h; return q; }));
 });
 
 test('in a fight the low stakes are a wall too, every one of them: a dash took you through a short one, out to the edge above the lava', () => { // only what is wider than 1.3 counts in a fight (camera.js: big)
   const { visible } = combatGround(C); for (const [x, z, yaw, k] of STAKES) for (const u of [-.9, 0, .9]) { const c = Math.cos(yaw), s = Math.sin(yaw), at = f => ({ x: x + u * k * c + f * s, y: 0, z: z - u * k * s + f * c }); assert.ok(!visible(at(-.9), at(.9)) && !visible(at(.9), at(-.9)), `through the stakes at ${x.toFixed(1)},${z.toFixed(1)}`); }
 });
-const rig = (o = {}) => { const me = { x: -46, y: 0, z: 21 }, list = new Map(), t = { beaten: false, friend: false, fight: false }, put = k => list.set('g' + k, { id: 'g' + k, home, wild: { slot: k } }); C.wilds = () => list; if (!o.none) for (let k = 0; k < 3; k++) put(k); const R = createRule(C, { me, beaten: () => t.beaten, friend: () => t.friend, fighting: () => t.fight }); const run = s => { for (let i = 0; i < s * 10; i++) R.update(.1); }; list.set('else', { home: C.homes[0], wild: { slot: 0 } }); return { me, list, t, put, R, run }; };
+const rig = (o = {}) => { const me = view({ ...{ x: 386, y: 0, z: -21 } }), list = new Map(), t = { beaten: false, friend: false, fight: false }, put = k => list.set('g' + k, { id: 'g' + k, home, wild: { slot: k } }); C.raw.wilds = () => list; if (!o.none) for (let k = 0; k < 3; k++) put(k); const R = createRule(C.raw, { me: me.raw, beaten: () => t.beaten, friend: () => t.friend, fighting: () => t.fight }); const run = s => { for (let i = 0; i < s * 10; i++) R.update(.1); }; list.set('else', { home: C.raw.homes[0], wild: { slot: 0 } }); return { me, list, t, put, R, run }; };
 test('the lens of a fight looks through the shut gate, so with your back against it you still see the fight; the rules never do', () => {
   shut(true); const look = r => { const [ax, az] = beside(r, 3), [bx, bz] = beside(r, -4); return clear(C, ax, 1, az, bx, 3, bz); };
   for (const r of [-1.9, -.6, .6, 1.9]) { assert.ok(look(r) < 1, `a blow goes through at ${r}`); clear.tight = true; const free = look(r); clear.tight = false; assert.equal(free, 1, `the lens stops at ${r}`); } shut(false);
@@ -60,9 +60,9 @@ test('the next six minutes begin in the middle of the fight: who has fallen has 
   const l = begin(); l.list.delete('g0'); for (const k of ['g1', 'g2']) l.list.get(k).inCombat = false; l.run(1); assert.equal(l.R.fallen, 1); l.list.delete('g1'); l.list.delete('g2'); l.run(20); assert.ok(!l.R.open, 'two only walked home'); assert.equal(l.R.fallen, 1); l.R.free();
 });
 test('the real animals of the land: their places are taken again only after a rest, also when the next six minutes began in the fight', () => {
-  const B = () => ({ r: .6, h: 2, root: { position: {}, rotation: {}, visible: true }, place() { return this; }, walk() {}, do() {}, mood() {}, lookAt() { return this; }, glow() { return this; }, fade() { return this; }, scale() {} }), me = { x: -56, y: 0, z: 13, vx: 0, vz: 0 };
+  const B = () => ({ r: .6, h: 2, root: { position: {}, rotation: {}, visible: true }, place() { return this; }, walk() {}, do() {}, mood() {}, lookAt() { return this; }, glow() { return this; }, fade() { return this; }, scale() {} }), me = view({ x: 396, y: 0, z: -13, vx: 0, vz: 0 });
   let now = 20000 * 86400000; while (wildsAt(now, C.homes).find(w => w.home === home.id).id.split('.').pop() === wildsAt(now + 12000, C.homes).find(w => w.home === home.id).id.split('.').pop()) now += 1000; // twelve seconds before the next six minutes
-  const W = createWild({ C, W: { ev: [] }, w: { tier: 'low', camera: null, fx: { burst() {} }, scene: { add() {}, remove() {} } }, beasts: { ready: () => true, load: () => Promise.resolve(), free() {}, make: B }, me, sky: () => ({ phase: 'noon', weather: 'clear' }) }), R = createRule(C, { me });
+  const W = createWild({ C: C.raw, W: { ev: [] }, w: { tier: 'low', camera: null, fx: { burst() {} }, scene: { add() {}, remove() {} } }, beasts: { ready: () => true, load: () => Promise.resolve(), free() {}, make: B }, me: me.raw, sky: () => ({ phase: 'noon', weather: 'clear' }) }), R = createRule(C.raw, { me: me.raw });
   const run = s => { for (let i = 0; i < s * 30; i++) { now += 1000 / 30; if (i % 30 === 0) W.set(wildsAt(now, C.homes)); W.update(1 / 30, now / 1000); R.update(1 / 30); } }, there = () => [...W.list.values()].filter(o => o.home === home && o.B);
   const real = Date.now; Date.now = () => now; try {
     run(6); const l = there(); assert.equal(l.length, 3); const window = () => wildsAt(now, C.homes).find(w => w.home === home.id).id.split('.').pop(), was = window(); for (const o of l) { o.inCombat = true; o.held = true; } run(20); assert.notEqual(window(), was); assert.ok(!R.open); assert.equal([...W.list.values()].filter(o => o.home === home).length, 3, 'a guard keeps his post when the next six minutes begin: nobody stands beside him'); assert.equal(there().length, 3);

@@ -12,8 +12,8 @@ import { makeCourse as isles } from '../../web/sky/places/isles.js';
 import { clearOf } from '../../web/sky/echo/tales/clear.js';
 import { floorAt } from '../../web/sky/sim.js';
 import { createRoad, seek } from '../../web/sky/echo/quest_road.js';
-import { LIFT, WEST, backOnRoad, nextOnRoad } from '../../web/sky/places/peak_road.js';
-import { createNav } from '../../web/sky/echo/nav.js';
+import { FORE, LIFT, WEST, backOnRoad, nextOnRoad } from '../../web/sky/places/peak_road.js'; import { out, outAt } from '../../web/sky/places/peak_turn.js'; import { homeCourse } from './bull_home.mjs';
+import { createNav } from '../../web/sky/echo/nav.js'; import { createKit } from '../../web/sky/kit.js';
 import { FENCE } from '../../web/sky/places/peak_gate.js';
 import { createFollow } from '../../web/sky/echo/snow/follow.js';
 
@@ -56,14 +56,15 @@ test('the little light knows a road over the ground to every step and to the shi
   const legs = (C, S, to) => { const gone = C.cow.gates.map(g => g.s.gone); let me = { x: S.x, y: S.y, z: S.z }, n = 0, jumps = 0; for (const g of C.cow.gates) g.s.gone = true;
     for (; n < 80; n++) { const q = nextOnRoad(me); if (!q) break; const y = floorAt(C, q.x, q.z, 3), d = Math.hypot(q.x - me.x, q.z - me.z); assert.ok(y > -.6, `no ground under ${q.at} ${q.x},${q.z}`); if (q.at === 'stone' || q.at === 'forge') { jumps++; assert.ok(d < 13, `${d} m to ${q.at} ${q.x},${q.z}`); } else assert.ok(find(C, me, { x: q.x, y, z: q.z }).there, `no road from ${me.x},${me.z} to ${q.at} ${q.x},${q.z}`); me = { x: q.x - (/^g/.test(q.at) ? 1.5 : 0), y, z: q.z }; }
     assert.ok(n < 80 && jumps > 12 && jumps < 25, `${n} points, ${jumps} jumps`); assert.ok(find(C, me, to).there, `from the last gate to ${to.x},${to.z}`); C.cow.gates.forEach((g, i) => { g.s.gone = gone[i]; }); };
+  const stroll = (C, S, to) => { const R = createRoad(C), o = {}, me = { x: S.x, y: S.y, z: S.z }; let i = 0; for (; i < 3000 && Math.hypot(me.x - to.x, me.z - to.z) > 5; i++) { R.next(me, to, o, i); const d = Math.hypot(o.x - me.x, o.z - me.z) || 1; me.x += (o.x - me.x) / d * .5; me.z += (o.z - me.z) / d * .5; me.y = o.y; while (R.busy) R.work(5); } return i; }; // behind the light, all the way
   for (const k of LANDS) { const C = land[k], S = C.start; for (const w of new Set(QUESTS.flatMap(q => q.steps.map((s, n) => { const o = spotOf(view(q, n), C, k), t = o.way || o; return `${t.x},${t.y},${t.z}`; })))) {
-    const [x, y, z] = w.split(',').map(Number); if (C.cow && x < C.cow.gates[1].x) { legs(C, S, { x, y, z }); continue; } const r = find(C, S, { x, y, z }); assert.ok(r.there, `${k} to ${w}: ends at ${r.path.at(-1)} after ${r.cells} cells`); for (let i = 1; i < r.path.length; i++) { const [a, b] = [r.path[i - 1], r.path[i]]; assert.ok(Math.hypot(a[0] - b[0], a[2] - b[2]) < 3.7 && b[1] - a[1] < 1.4, 'steps a person can take'); }
+    const [x, y, z] = w.split(',').map(Number); if (C.cow?.beyond({ x, y, z })) { const H = homeCourse(C), [a, b] = out(x, z), f = outAt(FORE); H.cow = C.cow; legs(H, { ...FORE, y: 0 }, { x: a, y, z: b }); assert.ok(stroll(C, S, { x: f.x, y: 0, z: f.z }) < 3000, 'from the ship to where the long road begins'); continue; } const r = find(C, S, { x, y, z }); assert.ok(r.there, `${k} to ${w}: ends at ${r.path.at(-1)} after ${r.cells} cells`); for (let i = 1; i < r.path.length; i++) { const [a, b] = [r.path[i - 1], r.path[i]]; assert.ok(Math.hypot(a[0] - b[0], a[2] - b[2]) < 3.7 && b[1] - a[1] < 1.4, 'steps a person can take'); }
   } }
   const h = spotOf(view(QUESTS[0], 3), land.isles, 'isles'); for (const [x, y, z] of [[-36, 3, 5], [-20, .3, 8], [-41, 0, 1]]) assert.ok(find(land.isles, { x, y, z }, h).there, `from ${x}, ${z}`);
 });
 test('the road is looked for in small pieces, and the light goes along it', () => {
-  const C = land.peak, R = createRoad(C), o = {}, me = { ...C.start }, to = WHERE.snow.seek; R.next(me, to, o, 0); assert.equal(o.found, false); let n = 0; while (R.busy && n++ < 5000) R.work(0); assert.ok(n > 5, 'more than one piece');
-  let i = 0; for (; i < 900 && Math.hypot(me.x - to.x, me.z - to.z) > 5; i++) { R.next(me, to, o, i); const d = Math.hypot(o.x - me.x, o.z - me.z) || 1; me.x += (o.x - me.x) / d * .5; me.z += (o.z - me.z) / d * .5; me.y = o.y; while (R.busy) R.work(5); } assert.ok(i < 900, `${me.x} ${me.z}`);
+  const C = land.peak, R = createRoad(C), o = {}, me = { ...C.start }, to = { ...outAt(FORE), y: 0 } /* from there the long road itself says where to go */; R.next(me, to, o, 0); assert.equal(o.found, false); let n = 0; while (R.busy && n++ < 5000) R.work(0); assert.ok(n > 5, 'more than one piece');
+  let i = 0; for (; i < 1800 && Math.hypot(me.x - to.x, me.z - to.z) > 5; i++) { R.next(me, to, o, i); const d = Math.hypot(o.x - me.x, o.z - me.z) || 1; me.x += (o.x - me.x) / d * .5; me.z += (o.z - me.z) / d * .5; me.y = o.y; while (R.busy) R.work(5); } assert.ok(i < 1800, `${me.x} ${me.z}`);
 });
 test('the light does not cut a corner over the hole in the wood: from you to the light there is ground', () => {
   const C = land.isles, R = createRoad(C), o = {}, to = spotOf(view(QUESTS[0], 3), C, 'isles'), me = { x: -39, y: .3, z: 6 }; R.next(me, to, o, 0); while (R.busy) R.work(5); let holes = 0, n = 0;
@@ -117,20 +118,32 @@ test('home from the bull: behind the last gate the marker hangs over the chain l
   const j = seek(C, bridge, { x: to.x, y: 0, z: to.z }); let q; while (!(q = j.next()).done); assert.ok(q.value.there, 'a road on foot to the lift');
   assert.equal(backOnRoad(bridge, ship, false), null, 'the lift does not run for you yet'); assert.equal(backOnRoad(LIFT.low, ship, true), null, 'ridden down: straight to the ship'); assert.equal(backOnRoad(bridge, { x: -240, z: -30 }, true), null, 'what lies in his yard: go there'); assert.equal(backOnRoad({ x: -188, z: 35 }, ship, true), null, 'before the last gate: not through a wall'); assert.ok(LIFT.low.x > WEST && LIFT.high.x < WEST);
 });
-// LIFT: the cells of the search begin at your feet; from some spots they fell just beside the narrow way behind the Horned Gate and there was no light home
-test('from the chain lift, the yard and the camp before the gate the light gets to the ship: through the Horned Gate or its small door, through no fence, as wide as you are', () => {
-  const C = land.peak, ship = shipOf(C), nav = createNav(C), body = { r: .44, h: 1.6, wet: true }; let n = 0; const spots = [[-53.9, 24], [-55.4, 27], [-55.8, 17.6], [-56.9, 13.4], [-55.8, -4.6], [-59.4, -6], [-65, -20], [-68.8, -15.8]]; for (let a = -2; a <= 2; a++) for (let b = 0; b <= 4; b += 2) spots.push([LIFT.low.x + a * .45, LIFT.low.z + b * .45]);
-  for (const [x, z] of spots) { const y = nav.floor(x, z, 2); if (!nav.free(x, y + .8, z, .44, body)) continue; n++;
-    const j = seek(C, { x, y, z }, ship); let q; while (!(q = j.next()).done); const l = q.value.path, at = `from ${x.toFixed(2)}, ${z.toFixed(2)}`; assert.ok(q.value.there, `no way ${at}`); assert.ok(Math.hypot(l[0][0] - x, l[0][2] - z) < .01, 'it begins where you stand');
-    if (z < 0) assert.ok(l.some(p => [C.horn.gate, C.horn.wicket].some(g => Math.hypot(p[0] - g.x, p[2] - g.z) < 3)), `not through the gate or its door ${at}`);
-    for (let i = 1; i < l.length; i++) for (let k = 0; k < 8; k++) { const X = l[i - 1][0] + (l[i][0] - l[i - 1][0]) * k / 8, Z = l[i - 1][2] + (l[i][2] - l[i - 1][2]) * k / 8; assert.ok(!nav.stands(X, Z, Math.max(l[i - 1][1], l[i][1])), `through something at ${X.toFixed(1)}, ${Z.toFixed(1)} ${at}`);
-      for (const [fx, fz, yaw, w] of FENCE) { const dx = X - fx, dz = Z - fz, u = dx * Math.cos(yaw) - dz * Math.sin(yaw), v = dx * Math.sin(yaw) + dz * Math.cos(yaw); assert.ok(Math.abs(u) > 1.5 * w || Math.abs(v) > .3, `through the palisade at ${X.toFixed(1)}, ${Z.toFixed(1)} ${at}`); } } }
-  assert.ok(n > 15, `${n} spots`);
+// LIFT: the cells of the search begin at your feet; from some spots they all fell just beside a narrow way, or the crack before you was not jumped, and there was no light home
+const way = (C, a, b) => { const j = seek(C, a, b); let q; while (!(q = j.next()).done); return q.value; }, wide = { r: .44, h: 1.6, wet: true };
+test('from the chain lift, the yard and the camp before the gate the light gets to the lower town: through the Horned Gate or its small door, through no fence, as wide as you are; and on to the ship', () => {
+  const C = land.peak, town = { x: 384, y: 0, z: -23 }, nav = createNav(C); let n = 0; const spots = [[-53.9, 24], [-55.4, 27], [-55.8, 17.6], [-56.9, 13.4], [-55.8, -4.6], [-59.4, -6], [-65, -20], [-68.8, -15.8]]; for (let a = -2; a <= 2; a++) for (let b = 0; b <= 4; b += 2) spots.push([LIFT.low.x + a * .45, LIFT.low.z + b * .45]); // as at home: peak_turn.js
+  for (const [hx, hz] of spots) { const [x, z] = out(hx, hz), y = nav.floor(x, z, 2); if (!nav.free(x, y + .8, z, .44, wide)) continue; n++;
+    const q = way(C, { x, y, z }, town), l = q.path, at = `from ${hx.toFixed(2)}, ${hz.toFixed(2)} at home`; assert.ok(q.there, `no way ${at}`); assert.ok(Math.hypot(l[0][0] - x, l[0][2] - z) < .01, 'it begins where you stand');
+    if (hz < 0) assert.ok(l.some(p => [C.horn.gate, C.horn.wicket].some(g => Math.hypot(p[0] - g.x, p[2] - g.z) < 3)), `not through the gate or its door ${at}`);
+    for (let i = 1; i < l.length; i++) for (let k = 0; k < 8; k++) { const X = l[i - 1][0] + (l[i][0] - l[i - 1][0]) * k / 8, Z = l[i - 1][2] + (l[i][2] - l[i - 1][2]) * k / 8, [HX, HZ] = out(X, Z); assert.ok(!nav.stands(X, Z, Math.max(l[i - 1][1], l[i][1])), `through something at ${X.toFixed(1)}, ${Z.toFixed(1)} ${at}`);
+      for (const [fx, fz, yaw, w] of FENCE) { const dx = HX - fx, dz = HZ - fz, u = dx * Math.cos(yaw) - dz * Math.sin(yaw), v = dx * Math.sin(yaw) + dz * Math.cos(yaw); assert.ok(Math.abs(u) > 1.5 * w || Math.abs(v) > .3, `through the palisade at ${X.toFixed(1)}, ${Z.toFixed(1)} ${at}`); } } }
+  assert.ok(n > 15, `${n} spots`); const ship = spotOf(view(QUESTS.find(q => WHERE[q.id][q.steps[0].id].land !== 'peak'), 0), C, 'peak').way; // the red gate on the quay
+  for (const [hx, hz] of [[LIFT.low.x, LIFT.low.z], [-55.8, 17.6], [-65, -20]]) { const [x, z] = out(hx, hz), me = { x, y: 0, z }, R = createRoad(C), o = {}; let i = 0; for (; i < 3000 && Math.hypot(me.x - ship.x, me.z - ship.z) > 6; i++) { while (R.busy) R.work(50); R.next(me, ship, o, i); const d = Math.hypot(o.x - me.x, o.z - me.z); if (!o.found || d < .05) continue; const q = Math.min(.5, d); me.x += (o.x - me.x) / d * q; me.z += (o.z - me.z) / d * q; const y = nav.floor(me.x, me.z, me.y + 1.3); if (y > me.y - 4) me.y = y; } assert.ok(i < 3000, `from ${hx}, ${hz} no further than ${me.x.toFixed(1)}, ${me.z.toFixed(1)}`); }
 });
-test('ground far below a crack does not stop the light: from the camp before the gate it hops over, as you do', () => { // in the page a piece of the land lies 27 m under it
-  const C = land.peak, like = C.solids.find(s => s.kind === 'cyl'), deep = Object.assign(Object.create(Object.getPrototypeOf(like)), like, { x: -50.8, cx: -50.8, px: -50.8, z: 24, cz: 24, pz: 24, y: -26.8, cy: -26.8, py: -26.8, r: 60, h: 2, gone: false, look: 'none', surf: 'normal' }), D = Object.create(C, { near: { value: (x, z) => [...C.near(x, z), deep] } });
-  assert.ok(createNav(D).free(-50.2, .8, 24.4, .44, { r: .44, h: 1.6, wet: true }) && createNav(D).F < -20, 'there is ground down there');
-  for (const [x, z] of [[-53.9, 24], [-55.4, 27], [-58, 24]]) { const j = seek(D, { x, y: 0, z }, shipOf(C)); let q; while (!(q = j.next()).done); assert.ok(q.value.there, `no way from ${x}, ${z}`); assert.ok(q.value.path.every(p => p[1] > -4)); }
+const ground = make => { const K = createKit({ seed: 1, level: 2 }), { C } = K; make(K); K.checkpoint?.(-6, 0, 0); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 60, zones: [] }); C.big = true; return C; };
+test('a narrow way in a great land is found from wherever you stand, and the road through it is as wide as you are', () => {
+  const C = ground(K => { K.box(0, 0, 0, 12, 7, { h: 2 }); for (const s of [-1, 1]) K.box(0, 9, s * 4.4, 2, 3.65, { h: 9 }); }), nav = createNav(C); // a wall 4 m thick with a slit of 1.5 m
+  for (let z = -3; z <= 3; z += .1) { const q = way(C, { x: -7, y: 0, z }, { x: 8, y: 0, z: 0 }); assert.ok(q.there, `no way from ${z.toFixed(1)}`); for (const [x, y, w] of q.path) assert.ok(nav.free(x, y + .8, w, .44, wide), `too narrow at ${x}, ${w}`); }
+});
+test('ground far below a crack does not stop the light: where it hops over, it still does when there is land deep below', () => {
+  const two = K => { for (const s of [-1, 1]) K.box(s * 6, 0, 0, 5.7, 7, { h: 2 }); }, A = ground(two), B = ground(K => { two(K); K.box(0, -26.8, 0, 14, 12, { h: 2 }); }), nav = createNav(B), to = { x: 8, y: 0, z: 0 }; assert.ok(nav.free(0, .8, 0, .44, wide) && nav.F < -20, 'there is ground down there'); let n = 0;
+  for (let x = -9; x < -3; x += .25) { const a = way(A, { x, y: 0, z: 0 }, to), b = way(B, { x, y: 0, z: 0 }, to); assert.equal(b.there, a.there, `from ${x}`); n += b.there; assert.ok(b.path.every(p => p[1] > -1)); } assert.ok(n > 8, `${n} ways`);
+});
+test('over the river of lava in the Horned Kingdom the light keeps to the middle of the bridge, there and back', () => {
+  const C = land.peak, nav = createNav(C), west = { x: 322, y: 6, z: -8 }; west.y = nav.floor(west.x, west.z, 9); let n = 0;
+  for (let i = 0; i < 24; i++) { const x = 352 + i * .31, z = -24 + i * 1.27, a = { x, y: nav.floor(x, z, 3), z }; if (!nav.free(x, a.y + .8, z, .44, wide)) continue;
+    for (const [p, q] of [[a, west], [west, a]]) { const w = way(C, p, q); assert.ok(w.there); n++; for (const [X, Y, Z] of w.path) if (Math.abs(X - 334) < 3) for (const d of [-.8, .8]) assert.ok(nav.floor(X, Z + d, Y + .5) > Y - 1, `at the edge: ${X.toFixed(1)}, ${Z.toFixed(1)} from ${x.toFixed(1)}, ${z.toFixed(1)}`); } }
+  assert.ok(n > 30, `${n} ways`);
 });
 test('the marker itself: the way home from the bull stays set, nothing after it writes over it; and Elowen is where you put her down', () => {
   const run = (C, here, quest, parts) => { // only what it asks before it draws: hidden, so no picture is needed
@@ -147,7 +160,7 @@ test('where no road over the ground goes, the light follows the route of the lan
     const L = routeOf(C, w.road, end); assert.ok(L.length > 9, s.id); for (let k = 1; k < L.length; k++) assert.ok(Math.hypot(...L[k].map((v, j) => v - L[k - 1][j])) < 3.1, `${s.id}: a hole in the route`);
     for (const from of [C.start, ...[.3, .7].map(k => { const [x, y, z] = L[Math.floor(L.length * k)]; return { x: x + 1, y, z: z - 1 }; })]) { const me = { x: from.x, y: from.y, z: from.z }; let k = 0, o; for (; k < 900 && (o = spotOf(view(q, i), C, w.land, me)).way; k++) { const t = o.way, d = Math.hypot(t.x - me.x, t.y - me.y, t.z - me.z) || 1; for (const a of ['x', 'y', 'z']) me[a] += (t[a] - me[a]) * Math.min(1, 1 / d); }
       assert.ok(k < 900, `${s.id}: goes round and round`); assert.ok(Math.hypot(me.x - g.x, me.z - g.z) < 24 && Math.abs(me.y - g.y) < 11, `${s.id}: ends at ${[me.x, me.y, me.z].map(Math.round)}`); }
-  }); assert.equal(n, 11);
+  }); assert.equal(n, 10);
 });
 test('the gate in the cliff is the way to the seven small beds as soon as its bar is lifted; until then the line names the road round', () => {
   const C = land.bellwater, q = QUESTS.find(o => o.id === 'hidden'), v = view(q, q.steps.findIndex(s => s.id === 'apple')), at = me => spotOf(v, C, 'bellwater', me), gate = C.discover.find(d => d.id === 'bw_gate_orchard'), was = gate.door.gone;

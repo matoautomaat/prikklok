@@ -76,7 +76,8 @@ const EARLY = { 5: { lan: [42, 15, 39, 16], asami: [38, 42, 15, 16], xin: [38, 1
   8: { lan: [42, 15, 39, 16], asami: [16, 38, 15, 1], xin: [38, 42, 15, 16], bo: [50, 42, 39, 16], masker: [15, 39, 42, 16] } };
 test('nobody is much stronger than somebody else: a simple player, one giant and three animals together', () => {
   for (const level of [1, 5, 8, 12, 20]) {
-    const all = Object.keys(PERSONS).map(who => { let s = 0; for (const many of [false, true]) for (let i = 1; i <= 12 /* PLAIN: twice as many, six swing too much */; i++) s += force(who, level, many, i * 7919, false, false, EARLY[level]?.[who]).sum; return s; }), mean = all.reduce((a, b) => a + b) / 5;
+    // six rhythms: it casts only when no blow is on its way at the very moment it looks, so one rhythm measures itself (xin 99 to 110 with the same rules)
+    const all = Object.keys(PERSONS).map(who => { let s = 0; for (const many of [false, true]) for (let i = 1; i <= 12 /* PLAIN: twice as many, six swing too much */; i++) s += force(who, level, many, i * 7919, false, false, EARLY[level]?.[who], false, [.19, .21, .23, .25, .27, .31][i % 6]).sum; return s; }), mean = all.reduce((a, b) => a + b) / 5;
     all.forEach((s, i) => assert.ok(Math.abs(s / mean - 1) < (level === 1 ? .13 : .1) /* 30 fights each instead of 6: xin at level 1 is 110 without and 111 with the first leap (rt_reach.js) */, `${Object.keys(PERSONS)[i]} at ${level}: ${(100 * s / mean).toFixed(0)}`));
   }
 });

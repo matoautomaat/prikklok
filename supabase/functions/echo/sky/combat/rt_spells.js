@@ -105,7 +105,7 @@ function flying(F, e) {
 // ---- beginning, breaking off, ending ----
 // GREAT: several ultimates can wait, but the next one only begins when the last has completely ended: its action, what still falls or burns after it, or what stays
 // (the bear, the mirror and the courier say that themselves). OVER: steps from the moment it works until its last blow has landed, for every rank (tests/sky/charges.test.mjs measures them).
-export const OVER = { 8: 212, 37: 20, 40: 8, 47: 162, 48: 136, 49: 228, 53: 118, 55: 14, 57: 284, 58: 304, 59: 206, 60: 316, 61: 290, 64: 220, 65: 262, 66: 222 };
+export const OVER = { 8: 212, 37: 20, 40: 8, 47: 162, 48: 136, 49: 228, 53: 118, 55: 14, 57: 284, 58: 304, 59: 206, 60: 316, 61: 290, 64: 220, 65: 262, 66: 222, 67: 164 };
 export const busyWith = (F, id) => isUltimate(id) && (F.hero.action?.skill === id || F.hero.great?.id === id && F.t < F.hero.great.until - 1e-8);
 // Why it cannot begin now, or ''. short: not charged yet.
 export function refused(F, id, aim) {
@@ -516,10 +516,11 @@ function prime(F, id, most, s) {
   tell(F, id, 'start', F.player, { left: most });
 }
 const spent = (F, id, used) => { delete F.hero.prime[id]; tell(F, id, 'end', F.player, { used }); };
+const EACH = (2 * POINTS.cut + POINTS.third) / 55.5; // CHAIN: a second of blows fills them as much with every weapon
 // Every swing and shot of your weapon comes past here at the moment it cuts. targets: whom it touched.
 export function followed(F, a, targets) {
   const h = F.hero, twin = h.prime[16], birds = h.prime[42];
-  if (targets.length) charge(F, ((a.bolt ? WAND.points[a.bolt] : a.combo === 3 ? POINTS.third : POINTS.cut) + Math.min(POINTS.extra, targets.length - 1) * POINTS.more) * (1 + (F.stats.charge || 0))); // BAG: a gift fills them faster
+  if (targets.length) charge(F, ((a.bolt ? WAND.points[a.bolt] * (a.power || 1) : a.power * EACH /* CHAIN */) + Math.min(POINTS.extra, targets.length - 1) * POINTS.more) * (1 + (F.stats.charge || 0))); // BAG: a gift fills them faster
   const e = targets.find(alive) || null;
   if (twin && e) {
     let n = 0; const from = { x: F.player.x, y: F.player.y, z: F.player.z };

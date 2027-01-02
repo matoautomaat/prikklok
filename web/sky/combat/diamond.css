@@ -127,3 +127,6 @@
 .sky:not(.rt-live) .rt-diamond .rt-spell i,.sky:not(.rt-live) .rt-diamond .rt-spell::before,.rt-diamond:not(.is-open) .rt-spell i,.rt-diamond:not(.is-open) .rt-spell::before,.rt-film .rt-diamond button,.rt-film .rt-diamond button i,.rt-film .rt-diamond button::before { animation-play-state:paused !important }
 /* Saving the battery: diamond.js moves them itself, together with the picture. */
 .sky.is-saving.rt-live .rt-diamond button,.sky.is-saving.rt-live .rt-diamond button i,.sky.is-saving.rt-live .rt-diamond button::before { animation-play-state:paused !important }
+/* CHAIN: the weapon kept pressed gathers; the ring is full when it is time to let go */
+.sky .rt-diamond .rt-weapon.is-gather::before { content:''; position:absolute; inset:-6px; z-index:-1; border-radius:50%; pointer-events:none; background:conic-gradient(#ffe4a0 var(--gather,0%),#ffe4a02e 0); -webkit-mask:radial-gradient(circle closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px)); mask:radial-gradient(circle closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px)) }
+.sky .rt-diamond .rt-weapon.is-whole::before { background:#fff6d8; box-shadow:0 0 12px 3px #ffe4a0aa }

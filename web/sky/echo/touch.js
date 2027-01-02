@@ -6,7 +6,7 @@
 //   await T.play({ B, id, stage, temper, hearts, hold })   -> { strokes, wonder, broke }   B: a creature of beasts.js; hold(on): somebody keeps off it
 //   T.update(dt, t)                  every picture, before the camera      T.late(dt)   after the creatures are drawn up
 //   T.steer(stick) -> { x, z }       where your feet go meanwhile          T.stop()      over, softly
-// How long: a tap is one short visit: one whole stroke and what it does for you, under four seconds (W31, the owner: ten took too long). A thumb on the
+// How long: a tap is one short visit: one whole stroke and what it does for you, at most four seconds, your walk to it included (the owner, twice: it takes too long). A thumb on the
 // glass, still or to and fro, and it goes on, with all its time; a push one way, and you walk off.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { BY_ID } from './rules/species.js';
@@ -23,9 +23,9 @@ const { sin, cos, min, max, abs, atan2, hypot, exp, PI } = Math, clamp = (x, a =
 const C = Object.fromEntries(CH.map((k, i) => [k, i]));
 const BOTH = { fy: ['fly', 'fry'], hfy: ['hly', 'hry'], ap: ['alp', 'arp'], as: ['als', 'ars'] }; // left and right alike
 // how long it takes before it wants your hand, s; and what it does until then
-const WAIT = { playful: 0.15, brave: 0.2, calm: 0.25, shy: 0.6, proud: 0.6 }, SPEED = { playful: 0.34, brave: 0.3, calm: 0.24, shy: 0.22, proud: 0.26 };
+const WAIT = { playful: 0.15, brave: 0.2, calm: 0.25, shy: 0.5, proud: 0.5 }, SPEED = { playful: 0.34, brave: 0.3, calm: 0.24, shy: 0.22, proud: 0.26 };
 const GAIT = { quad: 'four', hopper: 'four', bird: 'bird', crab: 'crab', float: 'air', flyer: 'air', serpent: 'air' };
-const BRISK = 2.8, FLIES = 2.6; // how much quicker than at leisure the small thing afterwards goes after a tap; who flies a round needs its time
+const BRISK = 4.6, FLIES = 5.6; // how much quicker than at leisure the small thing afterwards goes after a tap; who flies a round needs its time
 const PRESS = 0.007, DENT = 0.011; // m: how deep the palm goes into the fur, and how far the fur gives way
 
 export function createTouch(o) {
@@ -78,13 +78,13 @@ export function createTouch(o) {
   }
   // you walk up, it turns its good side to you
   function come(dt, temper) {
-    X.face = 'happy'; const l = hypot(G.x - p.x, G.z - p.z), stuck = pt > 1.6; if (G.walk && !stuck) return; if (!G.sat) { G.sat = 1; o.turn?.(G.yaw); pt = 0; G.go = l > 0.03 || seat.low; G.px = p.x; G.pz = p.z; G.tx = l < 0.75 ? G.x : p.x; G.tz = l < 0.75 ? G.z : p.z; if (l >= 0.75) { /* something was in the way: then it comes to you */ A.tx += p.x - G.x; A.tz += p.z - G.z; } S.arm = seat.arm; }
+    X.face = 'happy'; const l = hypot(G.x - p.x, G.z - p.z), stuck = pt > 1.1; if (G.walk && !stuck) return; if (!G.sat) { G.sat = 1; o.turn?.(G.yaw); pt = 0; G.go = l > 0.03 || seat.low; G.px = p.x; G.pz = p.z; G.tx = l < 0.75 ? G.x : p.x; G.tz = l < 0.75 ? G.z : p.z; if (l >= 0.75) { /* something was in the way: then it comes to you */ A.tx += p.x - G.x; A.tz += p.z - G.z; } S.arm = seat.arm; }
     if (pt < 0.2) return; if (!G.planted) { G.planted = 1; S.on = 1; S.kneels = !!seat.low; S.plant(); S.look = nose; } S.on = 1; const T1 = seat.low ? 0.7 : 0.5, u = clamp((pt - 0.2) / T1); S.low = seat.low * u; S.step = u; S.lean = mix(0, seat.lean, smooth(u)); const m = smooth(u); p.x = mix(G.px, G.tx, m); p.z = mix(G.pz, G.tz, m); S.ahead.x = G.tx - p.x; S.ahead.z = G.tz - p.z; S.reach = clamp((u - 0.45) / 0.75) * 0.75; if (u >= 1) { S.planted = false; set('offer'); G.sat = G.planted = 0; o.audio?.play?.('land', { vol: 0.12, pitch: 0.8 }); }
   }
   // the hand waits before its nose, open. It smells it; who is shy comes to it, who is proud lets you wait
   function offer(dt, temper) {
     S.reach = min(1, S.reach + dt * 2.4); const w = T.asleep ? 0.25 : WAIT[temper] ?? 0.7, come = aside > 0 && !who.still; let u = pt / w; f.sniff = 0; f.away = 0;
-    if (temper === 'proud' && !T.asleep) { f.away = u < 0.62 ? 1 : 0; if (u > 0.62) f.sniff = 1; } else if (come) { if (u > 0.55) { A.go = true; f.sniff = 1; } } else f.sniff = u > 0.2 ? 1 : 0;
+    if (temper === 'proud' && !T.asleep) { f.away = u < 0.62 ? 1 : 0; if (u > 0.62) f.sniff = 1; } else if (come) { if (u > (more() ? 0.55 : 0.1)) { A.go = true; f.sniff = 1; } } else f.sniff = u > 0.2 ? 1 : 0;
     if (!T.asleep) { if (f.away) B.lookAt(A.x + sin(A.yaw - S.arm * 1.2) * 3, A.y + 0.8, A.z + cos(A.yaw - S.arm * 1.2) * 3); else gaze(S.p, 0, dt); B.mood(f.sniff ? 'happy' : temper === 'shy' ? 'worried' : 'calm'); } if (f.sniff && !T.smelt) { T.smelt = true; o.audio?.play?.('notice', { vol: 0.35, species: who.id, stage: who.stage }); }
     const arrived = hypot(A.x - A.tx, A.z - A.tz) < 0.04 && abs(wrap(A.yaw - A.tyaw)) < 0.07; if (u >= 1 && arrived || pt > w + 2.2) { T.smelt = false; row = seat.from; hover = 0.1; dir = 1; touch = 0; T.u = 0; set(who.meal ? 'eat' : 'stroke'); }
   }
@@ -95,7 +95,7 @@ export function createTouch(o) {
   }
   // along the way, over and over. u: 0..1 down with the hair, 1..2 back through the air
   function stroke(dt, temper) {
-    const n = seat.to - seat.from, long = max(0.08, (way.far[seat.to] - way.far[seat.from]) * B.size), v = (SPEED[temper] || 0.26) * (1 + 0.5 * thumb.rub), T1 = clamp(long / v, more() ? 0.9 : 0.8, more() ? 1.9 : 1.1), T2 = 0.38; T.u += T.u < 1 ? dt / T1 : dt / T2; f.away = f.sniff = 0;
+    const n = seat.to - seat.from, long = max(0.08, (way.far[seat.to] - way.far[seat.from]) * B.size), v = (SPEED[temper] || 0.26) * (1 + 0.5 * thumb.rub), T1 = clamp(long / v, more() ? 0.9 : 0.8, more() ? 1.9 : 0.8), T2 = 0.38; T.u += T.u < 1 ? dt / T1 : dt / T2; f.away = f.sniff = 0;
     const q = T.u; if (q < 1) { row = mix(seat.from, seat.to, smooth(q) * 0.45 + q * 0.55); const land = smooth(q / 0.11), off = smooth((q - 0.9) / 0.1); hover = 0.06 * (1 - land) + 0.045 * off; touch = min(land, 1 - off); } else { const w = smooth(q - 1); row = mix(seat.to, seat.from, w); hover = 0.045 + (0.05 + long * 0.12) * sin(PI * clamp(q - 1)) + 0.015 * w; touch = 0; }
     if (touch > 0.5 && !T.felt) { T.felt = true; o.input?.tick?.(6); if (T.strokes === 0) purr(true); o.audio?.play?.('brush', { vol: 0.09, pitch: 0.7 }); }
     const s = clamp((row - seat.from) / (n || 1)); f.head = near(f.head, touch * (1 - smooth(s * 2.2)), 7, dt); f.back = near(f.back, touch * smooth(s * 1.8 - 0.35), 6, dt); f.lean = near(f.lean, 0.35 + 0.65 * touch, 2.6, dt); f.joy = min(1, f.joy + dt * 0.8); f.lid = near(f.lid, f.joy > 0.2 ? 1 : 0, 13, dt); /* shut or open, never half: that looks cross */ f.purr = near(f.purr, 1, 1.5, dt);
@@ -122,7 +122,7 @@ export function createTouch(o) {
   // it stands (or hangs in the air) where it should: it turns on its feet, it comes when it is shy
   function settle(dt) {
     if (wonder?.moves && T.phase === 'wonder') return; if (who.still) return; const turn = wrap(A.tyaw - A.yaw), w = clamp(turn * 5, -4, 4) * (T.phase === 'see' ? 0 : 1); A.yaw = wrap(A.yaw + w * dt); let v = 0;
-    if (!aside || A.go) { const dx = A.tx - A.x, dz = A.tz - A.z, l = hypot(dx, dz); if (l > 0.004) { v = min(0.75, l * 3 + 0.05); const k = min(1, v * dt / l); A.x += dx * k; A.z += dz * k; } else A.go = false; } A.y = T.air ? near(A.y, A.ty, 2.4, dt) : A.y; if (T.asleep) return; const push = G.push ? 0 : 0.024; G.push = 1; B.place(A.x + push, A.y, A.z, A.yaw).walk(v > 0.08 ? v : 0, w);
+    if (!aside || A.go) { const dx = A.tx - A.x, dz = A.tz - A.z, l = hypot(dx, dz); if (l > 0.004) { v = more() ? min(0.75, l * 3 + 0.05) : min(1.5, l * 5 + 0.05); const k = min(1, v * dt / l); A.x += dx * k; A.z += dz * k; } else A.go = false; } A.y = T.air ? near(A.y, A.ty, 2.4, dt) : A.y; if (T.asleep) return; const push = G.push ? 0 : 0.024; G.push = 1; B.place(A.x + push, A.y, A.z, A.yaw).walk(v > 0.08 ? v : 0, w);
   }
 
   // ------------------------------------------------------------ what the animal does with its body: on top of whatever it does already (beasts.js calls it in every picture)

@@ -42,7 +42,7 @@ export function play(d, { fight = true, careful = .86, every = 16, skills = fals
 }
 
 // HARDER (the owner, 25-12): a win takes somebody who minds the floor too. The good player of tools/hunt-giants.mjs, on the ticket of the service.
-const H = await load(), win = d => { H.fight(id, 'good', { seed: 2 /* a fight the good player wins at its raised level */, given: d }); return d.F; };
+const H = await load(), win = d => { H.fight(id, 'good', { seed: 3 /* a fight the good player wins at its raised level; of 512 it wins 359, with the old attack 360 */, given: d }); return d.F; };
 test('it is no part of the five of the dark mountain, and it only fights in real time', async () => {
   assert.ok(!GIANTS.some(q => q.id === id)); assert.equal(GIANT[id].level, 32) /* the giants stand higher since 26-12 (GIANT in echo/rules/giants.js) */; assert.ok(OPEN_GIANTS.includes(id));
   const s = await account(); await assert.rejects(ask(s), code('far')); await s.do('lair', { id });
