@@ -48,7 +48,7 @@ import { createSeen, createSteady } from './seen_first.js'; // SEEN
 import { createAlongside } from './along.js'; // TOGETHER
 import { createTogether } from './won_together.js'; // TOGETHER
 import { createWatch, FALLS, lineOf } from './watch.js'; // WATCH
-import { COVER, giantLens } from './view_giant_cam.js'; // GIANT
+import { COVER, giantLens } from './view_giant_cam.js'; import { createWonCam } from './won_cam.js'; import { createClaspLine } from './clasp_line.js'; // GIANT, WON, CLASP
 import { createScene, worth } from './scene.js';
 import { createFinale } from './finale.js'; // FINALE
 import { gemsNow } from './rt_spells.js'; import { CHARGES } from '../echo/rules/spells.js'; import { ahead as saved } from './rt_carry.js'; // FULL
@@ -281,7 +281,7 @@ export function createHunt(context) {
     while (finale.on && !disposed) await wait(100); // FINALE: who lies on the ground sees the film of a friend to its end
     if (disposed || duel !== mine) return;
     if (result === 'lose') { ui.cloud(true, true); root.classList.add('rt-gone'); await wait(240); if (disposed || duel !== mine) return; }
-    if (result === 'win') fallen = models.get(g.id) || null; leave(result); settle(true); lair.rest(result === 'win' ? 8 : 3); if (result === 'win') lair.won(g.id);
+    if (result === 'win') fallen = models.get(g.id) || null; const down = cam.pitch, before_ = lastPitch; leave(result); if (fallen) wonCam.begin(fallen, down, lens.yours ? null : before_); /* WON */ settle(true); lair.rest(result === 'win' ? 8 : 3); if (result === 'win') lair.won(g.id);
     if (result === 'lose') { parts.resto.lair.back(g.id); restore(); ui.cloud(false, true); } // SCREEN: the thumb that still walks goes on walking
     if (result === 'win') watch_.won(g.id); const out = !!W && watch_.begin(g.id, down_); // WATCH
     if (!answer) { if (!B) parts.resto.lair.back(g.id); if (free) ui.say(word(...free), { icon: 'paw' }); else if (B && !out) ui.say(lost, { icon: 'heart', ms: W ? 5200 : undefined }); return; }
@@ -647,12 +647,13 @@ export function createHunt(context) {
       if (event.type === 'anvilcall') hud.notice(word('His hide turns to stone: beat the three cows first', '他的皮硬如岩石：先打倒三头牛'), 3200, 1500); // HIS HERD
       if (event.type === 'splash' || event.type === 'heal' && !event.tick || event.type === 'reaction') parts.pack?.greet?.();
     }
+    for (const event of F.events) { const s = active && claspSays(F, event); if (s) hud.notice(word(...s), 4200, 2600); } // CLASP
     const minute = minuteLeft(F); if (minute) hud.notice(word(...minute), 3600, 2400);
     if (F.frame === stepsOf(F) - LAST && !F.result && !open?.practice) hud.notice(word('Twenty more seconds, then the creature moves on', '还有二十秒，它就要走了'), 2600, 1800);
     if (F.result) { open ? over(F.result) : finish(F.result); return; }
     if (!open?.practice && (lone = apart(F, lone)) >= (F.dropped ? 20 * 60 : APART)) { lone = 0; ui.say(word('You fell too far down. The creature is still there', '你掉得太远了，它还在原地'), { icon: 'paw' }); own = F; open ? controller.escape() : resolve({ how: 'left' }); }
   }
-  const framing = combatFraming(); const follow = { C, still: true, lookX: 0, lookY: 0 }, tallLens = giantLens(w.camera, cam); // GIANT
+  const framing = combatFraming(); const follow = { C, still: true, lookX: 0, lookY: 0 }, tallLens = giantLens(w.camera, cam), wonCam = createWonCam({ cam, C, me, lens: tallLens, view: framing, balls: B => shape.balls(B) }) /* WON */; // GIANT
   // The moment of an ultimate: no step is taken while it stands there (scene.js).
   const scene = createScene({ root, zh, memory: context.save, camera: w.camera, bodies: () => [...models.values()].map(B => B.root), giant: () => !!F?.enemies.some(e => e.boss && e.hp > 0), free: (a, b) => clear(C, a.x, a.y, a.z, b.x, b.y, b.z) });
   // FINALE (finale.js): the long film of a great spell that ends a giant, a boss or a lord. No step is taken while it is on, so nobody is hurt and the recording knows nothing of it.
@@ -687,7 +688,7 @@ export function createHunt(context) {
     const lord = F.horde?.boss?.hp > 0 ? F.horde.boss : null, first = lord || F.primary; // WICKS: while a boss stands the lens is his, also when you hit a small one
     const e = lord || F.target || F.primary, drawn = view.giants.is(F.primary) && e === F.primary ? view.giants.at(e) : e, d = distance(me, drawn), danger = threat(F), seen = danger || F.target;
     const huge = view.giants.is(F.primary), small = !huge && !first.boss; // GIANT
-    if (!intro) { tallLens.reset(); lens.begin(quiet); framing.steep = small ? framing.steep : 0; framing.through = false; }
+    if (tallLens.won = F.result === 'win') me.vx = me.vz = 0; /* WON: the fight stands still, and so do you: the lens kept leading a run that was over, and you stood at the edge of the picture */ if (!intro) { tallLens.reset(); lens.begin(quiet); framing.steep = small ? framing.steep : 0; framing.through = false; }
     const way = flick(L.lookX, dt); if (way && !input.touch && F.locked && F.enemies.length > 1) { const q = nextOf(F, way); if (q && q !== F.target) controller.choose(q.id); } // CAMERA: a flick of the view, while you hold one: the next on that side. Not on glass: a drag there only turns the view
     intro += dt;
     if (L.lookX || L.lookY) quiet = 1.2; else quiet = Math.max(0, quiet - dt);
@@ -715,13 +716,13 @@ export function createHunt(context) {
     const walls = cam.walls; if (huge && !C.under) cam.walls = null; /* GIANT: it knows the rock from C and has looked for a free side; between walls camera.js would climb until it saw only your crown */
     cam.follow(me, dt, follow); cam.walls = walls; film.step(F, dt, settings.reduced); /* SPELLS-TWO */ aside(); scene.step(dt); waits(dt); if (!finale.on) scene.lens(me); rise?.after(dt); /* ENTRANCE */
   }
-  let hushed = 0; const still = () => active && (!F || !F.player.action && !F.enemies.some(e => e.hp > 0 && e.cue));
+  const claspSays = createClaspLine(); let hushed = 0; const still = () => active && (!F || !F.player.action && !F.enemies.some(e => e.hp > 0 && e.cue));
   // COURIER: who hangs before the machine while it changes is not drawn for that moment. Only those put away here come back here.
   const away = new Map(), shown = id => { away.get(id).visible = true; away.delete(id); };
   function aside() { cam.hidden = film.hidden; cam.stage = film.stage; for (const id of away.keys()) if (!film.hidden.has(id)) shown(id); for (const id of film.hidden) { const r = models.get(id)?.root; if (r) { r.visible = false; away.set(id, r); } } }
   function frame(dt, a, L) {
     if (lair) { watch_.step(dt, lair.about()); if (watch_.on) { fought = { id: watch_.on, at: performance.now() }; if (!finale.on) watch_.frame(dt, L); } } // WATCH
-    if (fallen) thinner(dt);
+    if (wonCam.on) { if (active || finale.on) wonCam.stop(false); else wonCam.step(dt, L); } /* WON */ if (fallen) thinner(dt);
     cooldown = Math.max(0, cooldown - dt); rolled = Math.max(0, rolled - dt);
     // HANDS: a fight costs strokes: on a phone what stands further off takes its light form sooner as long as it lasts.
     const wish = active && w.tier !== 'high' ? BRAWL : parts.wild?.lot ? .45 /* PACKS: also when you come to one, on the lightest setting */ : 0;
@@ -772,7 +773,7 @@ export function createHunt(context) {
   }
   older();
   return { menu, mirror: mirror.walk, practice: yard && toYard /* BAG */, joining, join, mustWatch: id => watch_.must(id) /* WATCH: this player fell twice beside friends at this giant and watches: ask it at every way into a fight */, watching: () => watch_.on, along, meet, swarm, move, step, frame, outside, presented, train, challenge, back, bosses, get on() { return active || !!rise?.on || !!watch_.on; }, waits: key => armed.foe && !blocked() && friendly(key) /* one that wants to fight you is near, and you can: Carry, Talk and Pet wait (main.js) */, get rising() { return rise?.told || null; }, rise, get live() { return active || !!loose; }, get paused() { return preparing || pause.open || ending || scene.on || finale.on || !!F?.wait; },
-    get fight() { return fighting(); }, get tale() { return F && { F, on: active, hunt: duel?.hunt /* TOGETHER */, kind: !active ? 'air' : open?.giant || encounter?.giant ? 'giant' : open?.practice ? 'yard' : F.primary.boss ? 'boss' : 'wild' }; } /* for who plays along (echo/mates_say.js): to look at, never to touch */, watch, stance: () => finale.foe(), get film() { const S = finale.S; return S ? { who: finale.who, at: S.me.p, yaw: S.me.yaw, act: finale.act, id: S.def.id, t: S.t, long: S.def.long, shot: S.def.shots.findIndex(q => S.t < q.to), marks: S.kit.marks } : null; }, get open() { return !!open; }, mood: o => o?.giant ? lair?.mood(o.id.replace('giant.', '')) ?? null : o ? aggro.mood(o) : null /* it just made way for the next one: gone from the list, its name still on the screen */, lair, aggro, tickets, get settings() { return settings; }, card: hud.card,
+    get view() { return wonCam.view; } /* WON */, get fight() { return fighting(); }, get tale() { return F && { F, on: active, hunt: duel?.hunt /* TOGETHER */, kind: !active ? 'air' : open?.giant || encounter?.giant ? 'giant' : open?.practice ? 'yard' : F.primary.boss ? 'boss' : 'wild' }; } /* for who plays along (echo/mates_say.js): to look at, never to touch */, watch, stance: () => finale.foe(), get film() { const S = finale.S; return S ? { who: finale.who, at: S.me.p, yaw: S.me.yaw, act: finale.act, id: S.def.id, t: S.t, long: S.def.long, shot: S.def.shots.findIndex(q => S.t < q.to), marks: S.kit.marks } : null; }, get open() { return !!open; }, mood: o => o?.giant ? lair?.mood(o.id.replace('giant.', '')) ?? null : o ? aggro.mood(o) : null /* it just made way for the next one: gone from the list, its name still on the screen */, lair, aggro, tickets, get settings() { return settings; }, card: hud.card,
     pose(X, dt, alpha) {
       options.alpha = alpha;
       posed(() => view.pose(F || watch_.lost, X, dt, options)); watch_.pose(X); if (finale.mine) { X.yaw = finale.S.me.yaw; you.root.visible = true; }

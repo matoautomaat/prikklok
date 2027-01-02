@@ -154,7 +154,7 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
   const asked = open.animals.map(a => a?.id).filter(id => id !== 'echo');
   if (!asked.length || asked.some(id => !h.animals.some(w => w.id === id))) no('bad');
   const big = h.animals[0].boss; // GIANT
-  if (!big && asked.some(id => p.gone.includes(id) || h.dead?.includes(id) || !h.late?.includes(id) && !wildFor(p, id, open.at))) no('gone');
+  if (!big && asked.some(id => p.gone.includes(id) || h.dead?.includes(id) || !h.late?.includes(id) && !h.animals.some(w => w.id === id && w.tale) /* THE PARTY: a friend was first and that step is done. It stood on your own ticket, so your own win counts; a second one of yours is stopped by h.dead */ && !wildFor(p, id, open.at))) no('gone');
   let r, unchecked;
   if (big && h.version !== engine.version) return close({ hunt, won: false, how: 'old' }); // GIANT: it opens doors, so it has to be seen
   if (h.version !== engine.version) { // begun before an update: counts for the first one, without equipment (see endHunt)
