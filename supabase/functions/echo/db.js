@@ -18,6 +18,7 @@ const members = async (q, staff, who) => (await q`
   with crews as (select distinct p.data->'crew'->>'id' as id from public.echo_players p where p.staff_id = ${staff} or p.data->>'mark' = ${who})
   select p.staff_id as id from public.echo_players p join public.staff s on s.id = p.staff_id and s.active and not s.view_only
    where p.data->>'mark' = ${who} or p.data->'crew'->>'id' in (select id from crews where id is not null)`).map(r => r.id);
+const MOVES = /ashyoke|uninvited|"t_/; // a fight that moves a story, as in the question below
 const AGAIN = Symbol('somebody joined in between');
 
 export function makeDb(sql) {
@@ -31,6 +32,7 @@ export function makeDb(sql) {
       const wide = near && (near.who || (await q`select 1 from public.echo_players p where p.staff_id = ${staff} and jsonb_typeof(p.data->'crew') = 'object'
         and (${!near.fights} or concat(p.data->'hunt', p.data->'hunts', p.data->'near') ~ 'ashyoke|uninvited|"t_')`).length > 0);
       const ids = wide ? [...new Set([staff, ...await members(q, staff, near.who ?? null)])] : [staff], rows = await q`select staff_id as id, data, (extract(epoch from updated_at) * 1000)::float8 as at from public.echo_players where staff_id = any (string_to_array(${ids.join(',')}, ',')::uuid[]) order by staff_id for update`, me = rows.find(r => r.id === staff);
+      if (near && !wide && me?.data?.crew && (!near.fights || MOVES.test(JSON.stringify([me.data.hunt, me.data.hunts, me.data.near])))) throw AGAIN; // somebody took your invitation while we waited for your own row: with nobody locked beside you the party would seem empty
       if (wide && (await members(q, staff, near.who ?? null)).some(id => !ids.includes(id))) throw AGAIN;
       const names = wide ? new Map((await q`select id, name from public.staff where id = any (string_to_array(${ids.join(',')}, ',')::uuid[])`).map(r => [r.id, first(r.name)])) : null;
       // the teams of colleagues who said yes, in their own order; only somebody who still works here

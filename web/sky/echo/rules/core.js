@@ -651,7 +651,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       const parts = new Set(), touched = new Map();
       x.part = (...names) => { for (const n of names) parts.add(n); };
       if (mended) x.part('hero');
-      if (p.dirty) { x.part(...p.dirty.filter(k => PARTS[k])); delete p.dirty; }
+      if (p.dirty) { x.part(...p.dirty.filter(k => PARTS[k])); if (!args.more && !args.ready) delete p.dirty; /* those two answers the phone throws away (store.js) */ }
       if (p.hero && !!p.hero.tester !== tester) { if (tester) p.hero.tester = true; else { if (p.hero.open) changeHero(p.hero, { open: false }); delete p.hero.tester; } x.part('hero'); }
       x.changed = c => { const i = list.findIndex(o => o.id === c.id); if (i < 0) list.push(c); else list[i] = c; touched.set(c.id, c); return c; };
       x.mine = id => (isId(id) && list.find(c => c.id === id)) || no('not_yours');

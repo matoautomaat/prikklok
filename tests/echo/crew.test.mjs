@@ -6,7 +6,7 @@ import { execFileSync, spawn } from 'node:child_process'; import { createServer 
 import { makeDb } from '../../supabase/functions/echo/db.js'; import { makeEcho, togetherToday } from '../../supabase/functions/echo/server.js';
 import { createCore, applyAnswer, emptyState } from '../../supabase/functions/echo/rules/core.js'; import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { ASK, IDLE, MOST } from '../../web/sky/echo/rules/crew.js'; import { STORIES, marksOf, storyOf } from '../../web/sky/echo/rules/crew_story.js';
-import { AT, DAY, FIRST, LATER, SOON, goSnow } from '../../web/sky/echo/rules/snow.js'; import { AT as RAT, FIRST as RFIRST, FLAMES, goRose, CLIMB } from '../../web/sky/echo/rules/rose.js'; import { TALE } from '../../web/sky/echo/rules/tales.js'; import { HOMES, fell } from '../../web/sky/echo/rules/tale_foes.js';
+import { AT, DAY, FIRST, LATER, SOON, goSnow } from '../../web/sky/echo/rules/snow.js'; import { AT as RAT, FIRST as RFIRST, FLAMES, goRose, CLIMB } from '../../web/sky/echo/rules/rose.js'; import { TALE } from '../../web/sky/echo/rules/tales.js'; import { HOMES, fell } from '../../web/sky/echo/rules/tale_foes.js'; import { HUNT_PART } from '../../web/sky/echo/rules/hunt.js';
 
 const LIB = '/usr/lib/postgresql', BIN = process.env.POSTGRES_BIN || (fs.existsSync(LIB) ? join(LIB, fs.readdirSync(LIB).sort((a, b) => b - a)[0], 'bin') : ''), postgres = (await import(process.env.POSTGRES_JS ? pathToFileURL(process.env.POSTGRES_JS).href : 'postgres').catch(() => null))?.default, real = !!postgres && !!BIN;
 const as = (cmd, a) => (process.getuid() ? [cmd, a] : ['unshare', ['--user', '--map-user=1000', '--map-group=1000', cmd, ...a]]), code = c => e => { assert.equal(e.code, c, e.stack); return true; }, copy = o => JSON.parse(JSON.stringify(o));
@@ -107,6 +107,54 @@ T('a win from the giant helps the friends to the key, also by somebody whose own
   const { share } = await import('../../web/sky/echo/rules/crew.js'), now = Date.now(), saved = [], mk = (tales, mark) => ({ mark, rev: 1, bag: { lanterns: {} }, tales, crew: { id: 'c', news: [] } }); const me = mk({ snow: { n: 2, until: now + 1e6 } }, MARKS[0]), two = mk({}, MARKS[1]), far = mk({ snow: { e: 1, n: 1 } }, MARKS[2]);
   const x = { p: me, now, fell: ['ashyoke'], had: marksOf(me.tales, now), mates: [two, far].map(p => ({ ref: p.mark, p })), part() {}, t: { saveMate: async id => saved.push(id) } }; await share(x); assert.equal(two.tales.snow.key, 1); assert.equal(far.tales.snow.key | 0, 0); assert.deepEqual(two.crew.news.map(n => n.m), ['key']); assert.equal(saved.length, 2); assert.equal(me.tales.snow.key, undefined);
   x.fell = ['nian']; await share(x); assert.equal(two.crew.news.length, 1);
+});
+// ---- the review of the lead
+const nap = ms => new Promise(r => setTimeout(r, ms)), WINS = { version: 'v', open: async (h, open) => ({ result: 'win', casts: [], reactions: [], fallen: open.animals.map(a => a.id), tick: 60 }) }; // a service that believes the phone: here only who is paid counts
+async function fighters(kind, tales) {
+  const G = await world(kind), core = createCore(G.db, undefined, async () => WINS); for (const P of G.P) { P.fight = async (action, args) => { G.now += 300; const a = await core.run({ staff: P.id, mark: P.mark, action, args, now: G.now, roll: () => .4 }); P.state = applyAnswer(P.state, a); return a; };
+    P.ticket = (land, ids, spent = []) => P.fight('hunt', { ready: true, land, version: 'v', map: 1, ids, spent }).then(a => a.hunt); P.wins = (hunt, ids) => { G.now += 5000; return P.fight('huntEnd', { hunt, tape: 'AAAA', open: { at: G.now - 2000, animals: ids.map(id => ({ id })) } }); }; await P.fight('hero', { enter: true }); await G.edit(P, p => { p.tales = copy(tales); }); }
+  await G.join(...G.P); return G;
+}
+T('two fight the same foes of a hidden princess: whoever is second is paid for the own win too, and nobody twice', async kind => {
+  const G = await fighters(kind, { apple: 1 }), [A, B] = G.P, ids = [0, 1, 2].map(i => 't_apple1.' + i), a = await A.ticket('bellwater', ids), b = await B.ticket('bellwater', ids), b2 = await B.ticket('bellwater', ids, [b]); assert.notEqual(b, b2);
+  assert.equal((await A.wins(a, ids.slice(0, 1))).fallen.length, 1); assert.equal((await G.save(B)).tales['apple.f1'], 1, 'it counts for both'); const xp = h => h.level * 1e6 + h.xp, had = xp((await G.save(B)).hero);
+  const out = await B.wins(b, ids); assert.deepEqual(out.fallen.map(q => q.id).sort(), ids); assert.ok(out.heroXP > 0); assert.ok(xp((await G.save(B)).hero) > had); assert.equal((await G.save(B)).tales['apple.f1'], 7); assert.equal((await G.save(A)).tales['apple.f1'], 7);
+  await assert.rejects(B.wins(b2, ids), code('gone'), 'their own win is paid once'); await assert.rejects(B.wins(b2, ids.slice(0, 1)), code('gone')); assert.equal((await B.wins(b, ids)).again, true); await assert.rejects(A.ticket('bellwater', ids), code('gone'));
+});
+T('the night creature of Elowen, fought by two at once: both are paid, each once', async kind => {
+  const G = await fighters(kind, { thorn: 3, rose: { s: 1 } }), [A, B] = G.P, ids = ['t_rose1.0'], a = await A.ticket('haunt', ids), b = await B.ticket('haunt', ids), b2 = await B.ticket('haunt', ids, [b]); await A.wins(a, ids); assert.equal((await G.save(B)).tales.rose.m, 1);
+  const out = await B.wins(b, ids); assert.ok(out.won && out.heroXP > 0); await assert.rejects(B.wins(b2, ids), code('gone')); assert.equal((await G.save(B)).tales.rose.m, 1);
+});
+// B says yes while A's page is between looking who belongs to A and holding A's own row. In memory: B is still busy. On Postgres: A is slow with the lock
+async function meanwhile(G, A, B, rid, asks) {
+  const yes = { staff: B.id, mark: B.mark, action: 'crew', args: { do: 'join', who: A.mark, rid }, now: G.now += 300 };
+  if (G.kind === 'memory') { const slow = createCore({ tx: (id, fn, near) => G.db.tx(id, async t => { const r = await fn(t); await nap(60); return r; }, near) }), join = slow.run(yes); await nap(20); const [, a] = await Promise.all([join, asks()]); return a; }
+  const begin = sql.begin; let slow = 1; sql.begin = f => begin.call(sql, q => f(new Proxy(q, { apply: (to, me, l) => (slow && String(l[0]?.join?.('')).includes('for update') ? (slow = 0, nap(250).then(() => to(...l))) : to(...l)) }))); // only the first lock
+  try { const a = asks(); await nap(80); assert.equal(slow, 0, 'it waits before the lock'); await createCore(G.db).run(yes); return await a; } finally { sql.begin = begin; }
+}
+T('somebody takes your invitation at the very moment your page asks something: the party stays', async kind => {
+  const ASKS = { look: P => P.crew('look', { land: 'isles' }), hello: P => P.go('hello'), snow: P => P.snow('pal', { at: AT.hide }) };
+  for (const k in ASKS) {
+    const G = await world(kind), [A, B] = G.P; await A.crew('ask', { who: B.mark }); const a = await meanwhile(G, A, B, 'join-' + k, () => ASKS[k](A));
+    assert.ok((await G.save(A)).crew, k); assert.equal((await G.save(A)).crew.id, (await G.save(B)).crew?.id, k); assert.equal(a.mates.length, 1, k); if (k === 'snow') assert.equal((await snowOf(G, B)).b, 1, 'and it counts for both');
+  }
+});
+T('the same for the end of a fight that moves a story; any other fight still asks nobody', async kind => {
+  const G = await fighters(kind, { apple: 1 }), [A, B] = G.P, id = 't_apple1.0', a = await A.ticket('bellwater', [id]); await A.crew('leave'); await A.crew('ask', { who: B.mark }); await meanwhile(G, A, B, 'join-fight', () => A.wins(a, [id]));
+  assert.equal((await G.save(B)).tales['apple.f1'], 1); await G.edit(A, p => { p.near = []; p.hunts = []; p.hunt = null; }); assert.equal(await G.db.tx(A.id, async t => t.near, { fights: true }), null);
+});
+T('what a friend did comes along with an answer that the phone keeps, also when one got lost', async kind => {
+  const G = await fighters(kind, { apple: 1 }), [A, B] = G.P, id = 't_apple1.0', hunt = await B.ticket('bellwater', [id]); await G.key(A); await G.key(B); await A.snow('open', { at: AT.cage });
+  const part = await B.fight('huntEnd', { hunt, part: 0, more: true, tape: 'A'.repeat(HUNT_PART) }); assert.equal(part.received, 1); await B.ticket('bellwater', ['t_apple1.1']); const kept = await B.go('feed', { id: B.state.creatures[0].id, n: 1 }); assert.equal(kept.tales?.snow.e, 1, 'the first part of a recording and a ticket are thrown away (store.js)');
+  await A.snow('pal', { at: AT.hide }); const args = { land: 'isles', rid: 'lost-look' }; await B.crew('look', args); const again = await B.crew('look', args); assert.equal(again.tales?.snow.b, 1, 'the first answer never arrived'); assert.ok(again.bag); assert.ok(JSON.stringify(again).length < 6000, 'small: ' + JSON.stringify(again).length);
+});
+T('a friend who asked them to walk along once more still gets the palace', async kind => {
+  const G = await world(kind), [A, B] = G.P; await G.join(A, B); await G.key(A); await G.key(B); await A.snow('open', { at: AT.cage }); await A.snow('pal', { at: AT.hide }); for (const who of ['e', 'b']) await A.snow('home', { who, at: AT.open }); await B.snow('walk', { who: 'b' }); assert.equal((await snowOf(G, B)).b, 1); assert.equal((await snowOf(G, A)).b, 2, 'never backwards');
+  const had = (await G.save(B)).bag.crystals; G.now += SOON; await A.snow('rise', { at: AT.open }); const b = await snowOf(G, B); assert.deepEqual([b.n, b.e, b.b], [1, 2, 2]); assert.ok(b.until > G.now); assert.equal((await G.save(B)).bag.crystals, had + FIRST.crystals);
+});
+T('who caught up does not wait again for what the friend waited for already', async kind => {
+  const G = await world(kind), [A, B] = G.P; await G.key(A); await A.snow('open', { at: AT.cage }); await A.snow('pal', { at: AT.hide }); for (const who of ['e', 'b']) await A.snow('home', { who, at: AT.open }); G.now += SOON; await G.join(A, B); await B.crew('catch', { story: 'snow', yes: true }); assert.equal(await B.code('snow', { do: 'rise', at: AT.open }), null); assert.equal((await snowOf(G, A)).n, 1);
+  const H = await world(kind), [C, D] = H.P, now = H.now; await H.edit(C, p => { p.tales = { thorn: 3, rose: { s: 3, c: 31, t0: now - 2 * CLIMB, d0: now - CLIMB } }; }); await H.join(C, D); await D.crew('catch', { story: 'rose', yes: true }); assert.equal(await D.code('rose', { do: 'climbed' }), null);
 });
 test('every story is described whole: in order each mark can be set, is then true, and the last one ends it', () => {
   for (const q of STORIES) { const now = 1.9e12, T = q.id === 'rose' ? { thorn: 3 } : {}; for (const m of q.marks) { assert.ok(q.can(T, now, m), q.id + ' ' + m); assert.ok(!q.has(T, now)(m)); q.set(T, now, m); assert.ok(q.has(T, now)(m), q.id + ' ' + m); assert.ok(!q.can(T, now, m)); } assert.ok(q.marks.every(q.has(T, now)), q.id); }

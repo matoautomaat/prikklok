@@ -8,6 +8,8 @@
 //     group?(mark)                       marks of one group may come in any order among themselves (five candles, the foes of one fight)
 //     beats?: { giant: mark }            who wins from this giant helps the others to that mark, also when his own story is over
 //     before?(p, now)                    catching up only: what has to be true first }]
+//     back?: [marks]                     these can be undone (they walk along once more), so nobody has to have them before a later one: `can` guards the order
+//     since?(T, his, now)                catching up only: when the friend began is when you began, or you would wait a second time
 //     who?: { mark: figure }, walks?(T, now) -> [figures]     a mark that makes somebody walk along, and who walks along now: seen once in the world, beside one of the players (crew.js: with)
 //   marksOf(T, now) -> { story: [marks] }     leftOf(story, T, now) -> the first mark still to come, or null     isOn(story, T, now): under way: something done and not finished
 import { FOLLOW, DAY, FIRST, LATER, fresh, isStanding } from './snow.js';
@@ -17,7 +19,7 @@ import { FOES } from './tale_foes.js';
 
 const PAGE = 5; // as in snow.js: her page in the story book
 const snow = {
-  id: 'snow', marks: ['key', 'cage', 'pal', 'home_e', 'home_b', 'rise'], beats: { ashyoke: 'key' }, who: { cage: 'e', pal: 'b' },
+  id: 'snow', marks: ['key', 'cage', 'pal', 'home_e', 'home_b', 'rise'], beats: { ashyoke: 'key' }, who: { cage: 'e', pal: 'b' }, back: ['home_e', 'home_b'],
   walks(T, now) { const s = fresh(T?.snow, now); return ['e', 'b'].filter(k => s[k] === 1); },
   has(T, now) { const s = fresh(T?.snow, now), up = isStanding(s, now); return m => up || { key: s.key > 0 || s.e > 0, cage: s.e > 0, pal: s.b > 0, home_e: s.e === 2, home_b: s.b === 2 }[m] === true; },
   can(T, now, m) { const s = fresh(T?.snow, now); return !isStanding(s, now) && { key: !s.e && !s.key, cage: !s.e && s.key > 0, pal: !s.b, home_e: s.e === 1, home_b: s.b === 1, rise: s.e > 0 && s.b > 0 }[m] === true; },
@@ -27,7 +29,9 @@ const snow = {
     else if (m === 'rise') { const first = s.n === 0, page = (T.ice | 0) < PAGE; Object.assign(s, { e: 2, b: 2, el: 0, bl: 0, key: 0, base: now, until: now + DAY, n: s.n + 1 }); if (page) T.ice = PAGE; out = { gift: first ? FIRST : LATER, first, ...(page && { page: 'ice' }) }; }
     if (!isStanding(s, now) && T.guest?.id === 'ice') T.guest = null; return out;
   },
+  since(T, his, now) { const s = T.snow = fresh(T.snow, now); s.t0 = early(s.t0, fresh(his?.snow, now).t0); },
 };
+const early = (a, b) => (a && b ? Math.min(a, b) : a || b);
 const CANDLE = FLAMES.map((_, i) => 'candle' + i);
 const rose = {
   id: 'rose', marks: ['lift', 'beast', 'bed', ...CANDLE, 'dream', 'boss', 'wake'], beats: { uninvited: 'boss' }, group: m => (m.startsWith('candle') ? 'candle' : m),
@@ -40,6 +44,7 @@ const rose = {
     else if (m === 'wake') { const first = s.n === 0; Object.assign(s, { n: s.n + 1, s: 0, c: 0, m: 0, t0: 0, d0: 0, base: now, until: now + NIGHT }); return { gift: first ? ROSE : ROSES, first }; }
     return null;
   },
+  since(T, his, now) { const s = T.rose = night(T.rose, now), o = night(his?.rose, now); for (const k of ['t0', 'd0']) s[k] = early(s[k], o[k]); },
   before(p) { const T = p.tales ??= {}; if (isDone(T, 'thorn')) return; T.thorn = TALES.find(q => q.id === 'thorn').steps.length; const had = p.meals ??= []; if (!had.includes('tthorn')) had.push('tthorn'); }, // her small tale comes before this one. Skipped as well, so without its feast
 };
 // The hidden princesses: a mark for every step, and for every foe of a step that is a fight ("2.0", "2.1", then "2")

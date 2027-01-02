@@ -13,8 +13,8 @@ export function memoryDb({ data = null, onChange = null, people = {}, demo = fal
   const members = (staff, who) => { const ask = who && Object.keys(S.players).find(id => S.players[id].mark === who), crews = [crewOf(staff), ask && crewOf(ask)].filter(Boolean); return Object.keys(S.players).filter(id => id === ask || crews.includes(crewOf(id))); }; // THE PARTY: as in db.js
   const FOR = p => /ashyoke|uninvited|"t_/.test(JSON.stringify([p?.hunt, p?.hunts, p?.near]));
   async function tx(staff, fn, near = null) { // one at a time per person; when it fails nothing has happened
-    let ids = [staff], opens = []; const wide = near && (near.who || crewOf(staff)) && !(near.fights && !FOR(S.players[staff]));
-    for (;;) { if (wide) ids = [...new Set([staff, ...members(staff, near.who)])].sort(); opens = []; for (const id of ids) opens.push(await lock(id)); if (!wide || members(staff, near.who).every(id => ids.includes(id))) break; for (const f of opens) f(); }
+    let ids = [staff], opens = [], wide; const wide_ = () => near && (near.who || crewOf(staff)) && !(near.fights && !FOR(S.players[staff]));
+    for (;;) { ids = [staff]; if (wide = wide_()) ids = [...new Set([staff, ...members(staff, near.who)])].sort(); opens = []; for (const id of ids) opens.push(await lock(id)); if (wide ? members(staff, near.who).every(id => ids.includes(id)) : !wide_()) break; for (const f of opens) f(); }
     try {
       const mates = new Map(), w = { player: undefined, put: new Map(), gone: new Set(), duels: new Map(), fights: new Map() };
       const out = await fn({

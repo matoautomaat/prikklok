@@ -40,7 +40,7 @@ export async function share(x) {
     const walks = q.who?.[m]; if (walks && !help && p.crew.with) delete p.crew.with[walks];
     const group = q.group ?? (k => k), n = { q: q.id, m, by: p.mark, at: now }; let any = !help;
     const got = mates.map(r => { // is it the next step for this friend? Everything I had done before it, they have done too
-      const T = r.p.tales ??= {}, done = q.has(T, now); if (done(m) || !q.can(T, now, m) || !help && !before.every(k => group(k) === group(m) || done(k))) return null;
+      const T = r.p.tales ??= {}, done = q.has(T, now); if (done(m) || !q.can(T, now, m) || !help && !before.every(k => group(k) === group(m) || q.back?.includes(k) || done(k))) return null;
       const out = q.set(T, now, m) ?? {}; any = true; if (walks) (r.p.crew.with ??= {})[walks] = p.mark; return { ...(out.gift && { got: give(r.p, out.gift), first: out.first }), ...(out.page && { page: out.page }) };
     });
     if (!any || p.crew.news?.some(o => o.q === n.q && o.m === m && now - o.at < 6e5 && !got.some(Boolean))) continue; // she went for a walk and came home again: that is no news
@@ -60,7 +60,7 @@ export async function goCrew(x, no) {
   if (!p.mark || !t.near) no('not_now'); // no secret on the server: then there is no playing together at all
   const mine = open(p.asks, now); if (mine.length !== (p.asks?.length ?? 0)) p.asks = mine;
   switch (args.do) {
-    case 'look': if (p.crew) p.crew.land = here(p, args); return {};
+    case 'look': if (p.crew) { p.crew.land = here(p, args); x.part('crew', 'tales', 'bag'); /* always: an answer to this can get lost, and then nobody knows what was in it */ } return {};
     case 'ask': {
       const r = other(); if (p.together !== true) no('not_now'); if (p.crew && r.p.crew?.id === p.crew.id) return { invited: who, again: true }; if (x.mates.length + 1 >= MOST) no('full');
       const had = mine.find(q => q.to === who && !(q.off && r.p.together === true)); /* they have just switched it on: a new one */ if (had) return { invited: who, until: had.until, ...(had.off && { deaf: true }), again: true }; if (mine.length >= ASKS) no('slow');
@@ -78,7 +78,7 @@ export async function goCrew(x, no) {
       const q = typeof args.story === 'string' ? storyOf(args.story) : null; if (!q || typeof args.yes !== 'boolean') no('bad'); if (!p.crew) no('gone');
       p.crew.asked = { ...p.crew.asked, [q.id]: 1 }; x.part('crew'); if (!args.yes) return { caught: null };
       const r = x.mates.filter(r => ahead(q, p.tales, r.p.tales, now)).sort((a, b) => marksOf(b.p.tales, now)[q.id].length - marksOf(a.p.tales, now)[q.id].length)[0]; if (!r) return { caught: null, again: true };
-      q.before?.(p, now); const T = p.tales ??= {}, his = q.has(r.p.tales, now); for (const m of q.marks) if (his(m) && !q.has(T, now)(m)) { q.set(T, now, m); if (q.who?.[m]) (p.crew.with ??= {})[q.who[m]] = r.p.mark; } // what it would give for the last mark is never reached: a finished story is nobody's to catch up with
+      q.before?.(p, now); const T = p.tales ??= {}, his = q.has(r.p.tales, now); for (const m of q.marks) if (his(m) && !q.has(T, now)(m)) { q.set(T, now, m); if (q.who?.[m]) (p.crew.with ??= {})[q.who[m]] = r.p.mark; } q.since?.(T, r.p.tales, now); // what it would give for the last mark is never reached: a finished story is nobody's to catch up with
       x.part('tales'); x.had = marksOf(T, now); return { caught: q.id, with: r.p.mark }; // and it is no deed: nobody else gets anything for it
     }
     default: return no('bad');
