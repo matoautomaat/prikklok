@@ -11,3 +11,7 @@ test('an animal that is yours counts as yours, whichever way the save says it', 
   const mine = s => animalsOf('isles', s).filter(q => q.mine).map(q => q.id); assert.deepEqual(mine({ creatures: [{ species: 'mosso' }] }), ['mosso']); assert.deepEqual(mine({ homes: { dakko: { n: 1 } } }), ['dakko']); assert.deepEqual(mine({ homes: { dakko: { s: 2 } } }), [], 'half way is not yet'); assert.deepEqual(mine(undefined), []);
 });
 test('the ship is a drawing of its own', () => { assert.ok(SHIP.includes('<svg') && (SHIP.match(/<path/g) || []).length >= 4); });
+test('every giant of every land is on the map, each once and with its level; the lady of the haunted house is not', async () => {
+  const { bossesOf, BOSS } = await import('../../web/sky/echo/map_icons.js'), { GIANT } = await import('../../web/sky/echo/rules/giants.js'), C = { key: 'skerry', guards: [{ id: 'haunt_butler', name: ['x', 'x'] }, { id: 'sivarre', giant: true, x: 182, z: -113, name: GIANT.sivarre.name, team: [['sivarre', 40]] }] };
+  assert.deepEqual(bossesOf(C), [{ id: 'sivarre', x: 182, z: -113, name: ['Sivarre', '熙瓦'], level: 40 }]); assert.deepEqual(bossesOf({ ...C, key: 'haunt' }), []); assert.deepEqual(bossesOf({ key: 'isles' }), []); assert.ok(BOSS.includes('<svg'));
+});

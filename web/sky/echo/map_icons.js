@@ -1,6 +1,7 @@
 // What stands out on both maps (minimap.js, map.js): the travel ship, and the animals you can tame. An animal joins you at its home (rules/habitat.js), so there it is on the map, with its own head,
 // painted from its own model (tests/sky/tools/animal_icons.cjs writes assets/animal_icons.webp). Once it is yours it leaves the small map; on the big one it stays, small and pale with a heart.
 //   animalsOf(land, state)  [{ id, x, z, area, mine }]      animalIcon(id)  html      SHIP  html
+//   bossesOf(C)  [{ id, x, z, name: [en, zh], level }]     BOSS  html     drawBoss(g, x, y, r)   the giants of a land: where they live, always to be found
 //   drawShip(g, x, y, r)     drawAnimal(g, q, x, y, r, again)   r: half its size in dots; again: called when the picture has come in
 import { HABITAT, homeOf } from './rules/habitat.js';
 import { BY_ID, FAMILIES } from './rules/species.js';
@@ -17,6 +18,16 @@ export const SHIP = `<svg viewBox="0 0 32 32" aria-hidden="true" stroke="${INK}"
 export function drawShip(g, x, y, r) { // a blue round with a golden ring: nothing else on the map is as big
   g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#1d6fa8'; g.shadowColor = 'rgba(20,40,60,.45)'; g.shadowBlur = r * 0.35; g.shadowOffsetY = r * 0.12; g.fill(); g.shadowColor = 'transparent'; g.lineWidth = r * 0.3; g.strokeStyle = '#f0b23c'; g.stroke(); g.lineWidth = r * 0.13; g.strokeStyle = '#fffaea'; g.stroke();
   g.translate(x - r * 0.86, y - r * 0.9); g.scale(r * 1.72 / 32, r * 1.72 / 32); g.lineJoin = g.lineCap = 'round'; g.lineWidth = 1.7; g.strokeStyle = INK; for (const [d, c] of HULL) { const p = new Path2D(d); if (c) { g.fillStyle = c; g.fill(p); } g.stroke(p); } g.restore();
+}
+
+// the giants: a red round with two horns. On the big map with a name and a level, on the small one only when it is near. Not the lady of the haunted house: she is there only in her story
+const HORNS = ['M6.500 5C5 11 7 15 11.500 16.500L13 12.500C10 11.500 8 9 6.500 5Z', 'M25.500 5C27 11 25 15 20.500 16.500L19 12.500C22 11.500 24 9 25.500 5Z', 'M9 15C9 11 12 9.500 16 9.500C20 9.500 23 11 23 15C23 20 20 27 16 27C12 27 9 20 9 15Z'], EYES = 'M11.800 16.200L15 18.200M20.200 16.200L17 18.200', RED = '#a8282f', BONE = '#fff0d4';
+export const BOSS = `<svg viewBox="0 0 32 32" aria-hidden="true" stroke="${INK}" stroke-width="1.500" stroke-linejoin="round" stroke-linecap="round">${HORNS.map(d => `<path d="${d}" fill="${BONE}"/>`).join('')}<path d="${EYES}" fill="none" stroke-width="2.600"/></svg>`;
+const short = ([en, zh]) => [en.split(',')[0], zh.split('·').at(-1)];
+export const bossesOf = C => (C.key === 'haunt' ? [] : C.guards || []).filter(q => q.giant).map(q => ({ id: q.id, x: q.x, z: q.z, name: short(q.name), level: q.team?.[0]?.[1] || 0 }));
+export function drawBoss(g, x, y, r) {
+  g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = RED; g.shadowColor = 'rgba(40,20,20,.45)'; g.shadowBlur = r * 0.35; g.fill(); g.shadowColor = 'transparent'; g.lineWidth = r * 0.17; g.strokeStyle = '#fffaea'; g.stroke();
+  g.translate(x - r * 0.84, y - r * 0.84); g.scale(r * 1.68 / 32, r * 1.68 / 32); g.lineJoin = g.lineCap = 'round'; g.lineWidth = 1.5; g.strokeStyle = INK; g.fillStyle = BONE; for (const d of HORNS) { const p = new Path2D(d); g.fill(p); g.stroke(p); } g.lineWidth = 2.6; g.stroke(new Path2D(EYES)); g.restore();
 }
 
 let pic = null; const late = new Set();
