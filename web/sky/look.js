@@ -18,7 +18,7 @@
 //   gl_FragColor.rgb = skFog(gl_FragColor.rgb, worldPosition); + glsl.end  - then the fog and the colours fit.
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { bytes, picture as fetchPicture, once, sheet, squeeze } from './fetch.js';
-import { createStars, DAYS as PALETTES, lightHour, lit as give, moonSun, paletteOf, RIVER, TURN } from './stars.js';
+import { accent, BORROWED, createStars, DAYS as PALETTES, lightHour, lit as give, moonSun, OWNSKY, paletteOf, RIVER, TURN } from './stars.js';
 
 const { Color, Vector2, Vector3, Vector4 } = THREE, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 let added = 0; { const O = THREE.Object3D.prototype, add = O.add; O.add = function (...l) { added++; return add.apply(this, l); }; } // counts whatever is put anywhere in a world: meet() below
@@ -141,13 +141,14 @@ const DIM = Object.fromEntries(HUES.map(q => { const a = NIGHT[q], b = AREA.clea
 function nightly(m, k) { if (k <= 0) return m; for (const q of HUES) { const d = DIM[q]; m[q].r *= mix(1, d.r, k); m[q].g *= mix(1, d.g, k); m[q].b *= mix(1, d.b, k); } m.pow *= mix(1, DIMPOW, k); return m; }
 const blend = (o, a, b, k) => { for (const q in o) if (o[q].isColor) o[q].copy(a[q]).lerp(b[q], k); else o[q] = mix(a[q], b[q], k); };
 export const lightLike = () => { const m = {}; for (const q in MOODS[0]) m[q] = MOODS[0][q].isColor ? MOODS[0][q].clone() : MOODS[0][q]; return m; }; // an empty light, to be filled in
+let borrow = {}; // whose accent an area has in this land (stars.js)
 const own_ = {}, tmp = {}; Object.assign(own_, lightLike()); Object.assign(tmp, lightLike());
 // The light of one moment, worked out without drawing anything: out = what you see, day = that of the hour alone. share: { area: 0..1 } together 1; wet: { rain, mist, storm, breeze } 0..1
 export function lightOf(out, day, hour, share, wet = {}, over = null, overK = 0, row = 0) {
   const H = DAYS[row], free = 1 - give(hour); let i = 0; while (i < H.length - 2 && hour >= H[i + 1][0]) i++; const [h0, a] = H[i], [h1, b] = H[i + 1]; let f = clamp((hour - h0) / (h1 - h0)); f = f * f * (3 - 2 * f); blend(day, a, b, f); blend(out, day, day, 1);
-  let own = 0, n = 0; for (const k in share) if (share[k] > 0) { n += share[k]; blend(own_, n === share[k] ? AREA[k] : own_, AREA[k], share[k] / n); own += share[k] * mix(OWN[k][0], OWN[k][1], day.dark) * (OWN[k][0] > 0.9 ? 1 : free); /* a garden has its own light at noon, a sunset belongs to everybody */ }
+  let own = 0, n = 0; for (const k in share) if (share[k] > 0) { n += share[k]; blend(own_, n === share[k] ? AREA[k] : own_, AREA[k], share[k] / n); own += share[k] * mix(OWN[k][0], OWN[k][1], day.dark) * (OWNSKY[k] ? 1 - OWNSKY[borrow[k] || k][2] * (1 - free) / 0.68 : OWN[k][0] > 0.9 ? 1 : free); /* a garden has its own light at noon, a sunset belongs to everybody */ }
   const isle = n > 0 ? own_.dark * (share.moon || 0) : 0; // the isle of the moon has its own night, whatever the hour and the weather
-  if (n > 0) { if (day.dark > own_.dark) { nightly(own_, own_.dim * (day.dark - own_.dark) / (1 - own_.dark)); own_.dark = mix(own_.dark, day.dark, own_.dim); } const u = 1 - (share.awake || 0) - (share.late || 0); own_.stars = Math.max(own_.stars, day.stars * u); own_.moon = Math.max(own_.moon, day.moon * u); own_.disc = Math.min(own_.disc, mix(1, day.disc, u)); own_.lamp = Math.max(own_.lamp, day.lamp * u); /* awake: morning, whatever the hour */ blend(out, out, own_, own); } // the colours of the area, over those of the hour
+  if (n > 0) { if (day.dark > own_.dark) { nightly(own_, own_.dim * (day.dark - own_.dark) / (1 - own_.dark)); own_.dark = mix(own_.dark, day.dark, own_.dim); } const u = 1 - (share.awake || 0) - (share.late || 0); own_.stars = Math.max(own_.stars, day.stars * u); own_.moon = Math.max(own_.moon, day.moon * u); own_.disc = Math.min(own_.disc, mix(1, day.disc, u)); own_.lamp = Math.max(own_.lamp, day.lamp * u); /* awake: morning, whatever the hour */ blend(out, out, own_, own); if (free < 1) for (const k in OWNSKY) if (share[k] > 0) accent(out, borrow[k] || k, share[k] * (1 - free) / 0.68); } // the colours of the area, over those of the hour
   const { rain = 0, mist = 0, storm = 0, breeze = 0 } = wet, dark = out.dark, veil = clamp(Math.max(mist * 0.9, rain, storm) * 1.25 * (1 - 0.5 * isle)); // no stars behind clouds, and of the moon only a glow
   const lay = (m, w, keep) => { for (const q in tmp) if (tmp[q].isColor) tmp[q].copy(m[q]); else tmp[q] = m[q]; if (dark > tmp.dark) { nightly(tmp, (dark - tmp.dark) * keep); tmp.dark = dark; } tmp.stars = out.stars; tmp.moon = out.moon; tmp.lamp = Math.max(out.lamp, tmp.lamp); tmp.disc = Math.min(tmp.disc, out.disc); blend(out, out, tmp, w); };
   for (const [k, v] of [['mist', mist], ['rain', rain], ['storm', storm]]) { const w = v * (k === 'mist' ? 0.72 : 0.68) * (1 - 0.5 * isle) * (1 - 0.8 * (share.haunted || 0)) * (1 - (share.demon || 0)); /* the haunted house has its own mist: always dusk there; over the lava it is always a red evening */ if (w > 0.004) lay(WEATHER[k], w, 1); }
@@ -685,6 +686,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0,
   function sink(k) { if (!open) return; S.sink(13 - 40 * k); U.fogN.value.z = -9 - 6 * k; U.fogN.value.w = -33 - 33 * k; }
   // C.areas; nothing: the garden, with a light for every part of the way. up: how much higher the sea of clouds lies
   function places(C, up = 13) {
+    borrow = BORROWED[C?.key] || {};
     open = C?.open && C.areas?.length ? C.areas : null; here = C?.areaAt || (() => null); S.open(!!open, open ? up : 0); S.under(open && C.turtle); U.fogN.value.z = open ? -9 : -14; U.fogN.value.w = open ? -33 : -46; over = null; overK = overTo = 0; if (!open) { Object.assign(U.wind.value, { z: 1 }); U.rain.value = U.night.value = 0; U.glowBox.value.set(0, 0, 0, 0); return; }
     const m = open.find(a => moodOf(a) === 'moon'), a = m ? Math.atan2(m.x, -m.z) * 180 / Math.PI : 40, b = C.start || open[0]; dirOf(a, 21, U.moonAt.value); dirOf(a, 40, moonL); moonAz = a; { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of open) { x0 = Math.min(x0, q.x - q.r); x1 = Math.max(x1, q.x + q.r); z0 = Math.min(z0, q.z - q.r); z1 = Math.max(z1, q.z + q.r); } const w = Math.max(x1 - x0, z1 - z0) + 8; U.glowBox.value.set((x0 + x1 - w) / 2, (z0 + z1 - w) / 2, 1 / w, 1 / w); shineT = 0; } walk(b.x, b.z); air_(0, true); blend(now, want, want, 1); apply();
   }

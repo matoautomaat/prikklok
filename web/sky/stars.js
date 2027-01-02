@@ -176,3 +176,12 @@ export const DAYS = [
     0.755: { top: '#02102A', mid: '#0C2C4C', low: '#3C6080', fog: '#14304C', glow: '#5C7088' },
   },
 ];
+
+// ---- the accent of a land. Three lands keep their own light all day, so there was no morning and no evening. There the sky now turns too, in a colour of their own:
+// OWNSKY[area] = [clouds, edge of the sky, how much of the day itself comes through]. Only the hue counts, never how bright it is, so you see as much as before. Every other land has the sky of the day.
+export const OWNSKY = { haunted: ['#8A5CE0', '#A25CD8', 0.05], evening: ['#FF8A5C', '#FF6FA0', 0.42], storm: ['#FF6A3C', '#FF7A30', 0.34] }; // the haunted garden violet, the fair peach and raspberry, the mountain embers
+export const BORROWED = { peak: { haunted: 'storm' } }; // a land that borrows the light of another keeps its own accent: [land][area]. The foot of the mountain
+const WASH = { cl: [0, 0.6], ce: [0, 0.3], cm: [0, 0.45], sl: [0, 0.5], rim: [0, 0.25], low: [1, 0.5], mid: [0, 0.3], glow: [1, 0.35], fog: [0, 0.28] }, hueOf = Object.fromEntries(Object.entries(OWNSKY).map(([k, l]) => [k, [new THREE.Color(l[0]), new THREE.Color(l[1])]])), bright = c => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
+export function accent(o, area, k) { // lays it over a light, k 0..1
+  const T = hueOf[area]; if (T && k > 0.004) for (const q in WASH) { const c = o[q], t = T[WASH[q][0]], l = bright(c) / bright(t), w = WASH[q][1] * k; c.r += (Math.min(1, t.r * l) - c.r) * w; c.g += (Math.min(1, t.g * l) - c.g) * w; c.b += (Math.min(1, t.b * l) - c.b) * w; }
+}

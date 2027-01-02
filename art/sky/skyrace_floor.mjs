@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { floorAt } from '../../web/sky/sim.js';
-export const LANDS = { bellwater: { x0: -230, z0: -270, step: 5, nx: 101, nz: 70 } };
+export const LANDS = { bellwater: { x0: -230, z0: -270, step: 5, nx: 101, nz: 70 }, isles: { x0: -115, z0: -130, step: 5, nx: 52, nz: 52 }, skerry: { x0: -150, z0: -262, step: 5, nx: 90, nz: 68 } };
 export async function measure(land) {
   const F = LANDS[land], C = (await import(`../../web/sky/places/${land}.js`)).makeCourse({ level: 2 }); C.late?.(); const top = (x, z) => floorAt(C, x, z, 300);
   const l = []; for (let j = 0; j < F.nz; j++) for (let i = 0; i < F.nx; i++) { let y = -99; for (const a of [-1.7, 0, 1.7]) for (const b of [-1.7, 0, 1.7]) y = Math.max(y, top(F.x0 + i * F.step + a, F.z0 + j * F.step + b)); l.push(y < -30 ? 0 : Math.max(1, Math.min(51, Math.ceil(y) + 3))); }

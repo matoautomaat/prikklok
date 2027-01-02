@@ -1,7 +1,7 @@
 // The Sleet Crane: a difficult one with a place of its own on Ebbstone Coast; its three blows are long to see and easy to leave; nobody else moved house for it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BY_ID, SPECIES } from '../../web/sky/echo/rules/species.js';
+import { BY_ID, SPECIES, isFoe } from '../../web/sky/echo/rules/species.js';
 import { LANDS } from '../../web/sky/echo/rules/lands.js';
 import { HOMES } from '../../web/sky/echo/rules/homes.js';
 import { likes, wildsAt, WINDOW } from '../../web/sky/echo/rules/wilds.js';
@@ -15,7 +15,7 @@ test('it lives on the Rime Flats and nowhere else, always grown, always difficul
   for (let n = 0; n < N; n++) {
     const l = wildsAt(T0 + n * WINDOW / 2, LANDS.skerry.HOMES), here = l.filter(w => w.area === 'rime'); seen += here.length > 0; assert.ok(new Set(here.map(w => w.home)).size <= 2 && here.length <= 2 * 4 /* PACKS: two to four of them at a home */);
     for (const w of here) { assert.equal(w.species, 'sleet'); assert.equal(w.stage, 1); assert.ok(w.level >= 32 && w.level <= 34, 'level ' + w.level); }
-    for (const w of l) if (w.area !== 'rime') { assert.notEqual(w.species, 'sleet'); assert.equal(w.stage, w.chief ? 1 : 0); }
+    for (const w of l) if (w.area !== 'rime') { assert.notEqual(w.species, 'sleet'); assert.equal(w.stage, w.chief || isFoe(w.species) ? 1 : 0); }
   }
   assert.ok(seen / N > .85, seen + ' of ' + N);
   for (const list of [HOMES, ...Object.entries(LANDS).filter(([k]) => k !== 'skerry').map(([, l]) => l.HOMES)]) for (const a of new Set(list.map(h => h.area))) assert.equal(likes(BY_ID.sleet, a), 0, a);

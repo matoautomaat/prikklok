@@ -7,6 +7,7 @@
 //   V.frame(dt, list, own)   once a picture, list: the friends, nearest first; own: null, or your own fight      V.hide()   V.drop(F)   V.dispose()
 //   aside(...)        where a friend goes who stands before your own fight
 // F.fight is fightOf(P) of this picture (friends.js), and nobody else may ask for it: what happened is told only once.
+import { FORMS } from '../combat/view_chain.js'; // CHAIN
 import { Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
 import { TIMING } from '../combat/rt_hero.js';
 import { bladeTrail } from '../combat/view_blade.js';
@@ -80,7 +81,7 @@ export function createShow({ w, C, me, audio, beasts = () => null, arms = () => 
   function hear(S, F, f, now) {
     const h = S.f.hero, foe = f.foes[f.hero.target] || null; for (const e of f.events) {
       const t = e.type; if (t === 'spell' && e.skill === F.film?.id && !STAYS.has(e.skill)) continue; /* you watch the film of it */ from.set(F.o.x, F.o.y + 1.05, F.o.z);
-      if (t === 'swing' || t === 'cast') { S.begun = e.t; h.action = { kind: t === 'swing' ? 'swing' : f.hero.channel ? 'channel' : 'cast', combo: e.combo || 0, skill: e.skill || 0, rank: e.rank || 1, yaw: e.yaw, t: 0, ...(t === 'swing' && S.stats?.family === 'wand' && { bolt: e.combo === 3 ? 4 : e.combo || 1 }), contact: Math.max(0.03, e.contact / 1000), duration: Math.max(0.08, e.duration / 1000, e.contact / 1000 + 0.05), pulses: 0, charge: 0 }; }
+      if (t === 'swing' || t === 'cast') { S.begun = e.t; h.action = { kind: t === 'swing' ? 'swing' : f.hero.channel ? 'channel' : 'cast', combo: e.combo || 0, form: FORMS[e.form] || '', skill: e.skill || 0, rank: e.rank || 1, yaw: e.yaw, t: 0, ...(t === 'swing' && S.stats?.family === 'wand' && { bolt: e.combo === 3 ? 4 : e.combo || 1 }), contact: Math.max(0.03, e.contact / 1000), duration: Math.max(0.08, e.duration / 1000, e.contact / 1000 + 0.05), pulses: 0, charge: 0 }; }
       else if (t === 'stop') { if (h.action?.kind !== 'swing') h.action = null; } else if (t === 'dodge') { S.dodged = e.t; h.direction = e.yaw; h.action = null; }
       else if (t === 'hurt') S.pose?.hurt(foe ? { from: foe } : null); else if (t === 'fallen') S.fell ??= e.t; else if (t === 'hit' && e.combo) S.pose?.hit(e.tier === 'light' ? 0.05 : 0.09);
       if (t === 'spell' && e.skill === 52) S.blue = e.stage === 'start' ? e.t + Math.max(...[SPELLS[52].lasts].flat()) * 1000 / 60 + 400 : e.stage === 'end' ? e.t : S.blue; // LONG

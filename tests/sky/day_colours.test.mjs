@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lightOf, lightLike } from '../../web/sky/look.js';
-import { DAYS, lightHour, lit, paletteOf, ROWS, TURN } from '../../web/sky/stars.js';
+import { DAYS, lightHour, lit, OWNSKY, paletteOf, ROWS, TURN } from '../../web/sky/stars.js';
 import { skyAt, DAY } from '../../web/sky/echo/rules/clock.js';
 const L = c => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722, day = lightLike(), HUES = Object.keys(lightLike()).filter(k => lightLike()[k].isColor), SKY = ['top', 'mid', 'low', 'fog', 'cl', 'cm'];
 const at = (clock, row, area = 'clear') => lightOf(lightLike(), day, lightHour(clock), { [area]: 1 }, {}, null, 0, row), apart = (a, b, l = SKY) => l.reduce((n, q) => n + Math.hypot(Math.cbrt(a[q].r) - Math.cbrt(b[q].r), Math.cbrt(a[q].g) - Math.cbrt(b[q].g), Math.cbrt(a[q].b) - Math.cbrt(b[q].b)), 0) / l.length;
@@ -26,3 +26,9 @@ test('days stay bright and nothing burns out, nights stay really dark with stars
 });
 test('the sky belongs to everybody in the evening, a garden keeps its own light at noon; a haunted house always', () => { assert.ok(lit(.665) > .6 && lit(.41) === 0 && lit(.85) === 0); const gap = (h, r) => apart(at(h, r, 'golden'), at(h, r, 'windy')); assert.ok(gap(.645, 1) < gap(.45, 1)); for (const a of ['haunted', 'demon', 'cave']) assert.ok(apart(at(.645, 1, a), at(.645, 4, a)) < 0.045, a); });
 test('everybody sees the same day: it comes from the clock of the server', () => { const t = Date.UTC(2027, 0, 1); assert.equal(skyAt(t).day, Math.floor(t / DAY)); assert.equal(skyAt(t + DAY).day, skyAt(t).day + 1); });
+test('the three lands with a light of their own get a morning and an evening in their own colour, the other lands the sky of the day', () => {
+  const hue = c => { const s = L(c); return [c.r / s, c.g / s, c.b / s]; }; assert.deepEqual(Object.keys(OWNSKY), ['haunted', 'evening', 'storm']);
+  for (const r of all) { for (const h of ['sunrise', 'sunset']) { const l = Object.keys(OWNSKY).map(a => hue(at(HOURS[h], r, a).cl)); for (let i = 0; i < 3; i++) assert.ok(Math.hypot(...l[i].map((v, n) => v - l[(i + 1) % 3][n])) > .1, `${h} ${r} ${i}`); }
+    for (const a in OWNSKY) { assert.ok(apart(at(HOURS.noon, r, a), at(HOURS.sunset, r, a)) > .03, `${a}: an evening`); assert.ok(apart(at(HOURS.noon, r, a), at(.4, r, a)) < .004); } const v = at(HOURS.sunset, r, 'haunted').cl; assert.ok(v.b > v.g * 1.2 && v.b > v.r, 'violet over the haunted garden'); const e = at(HOURS.sunset, r, 'storm').cl; assert.ok(e.r > e.b * 1.3, 'embers over the mountain'); }
+  for (const a in OWNSKY) { const n = at(HOURS.night, 0, a), base = L(n.shade) + L(n.sun) * n.pow; let was = null, worst = 0; for (let i = 0; i <= 1440; i++) { const m = at(i / 1440 % 1, 4, a); assert.ok(L(m.shade) + L(m.sun) * m.pow >= base * .98, 'never darker than its night'); if (was) for (const q of HUES) worst = Math.max(worst, Math.abs(m[q].r - was[q].r), Math.abs(m[q].g - was[q].g), Math.abs(m[q].b - was[q].b)); was = m; } assert.ok(worst < .03, a + ' softly ' + worst); }
+});

@@ -3,7 +3,7 @@
 import { usesNow } from './rt_spells.js';
 
 export const LINES = {
-  tap: { at: 'weapon', glass: ['Tap or hold: strike', '点击或长按：攻击'], keys: ['Left mouse button or J: strike', '左键或 J：攻击'], pad: ['X: strike', 'X：攻击'] },
+  tap: { at: 'weapon', glass: ['Tap: strike · Hold: a great blow', '点击：攻击 · 长按：蓄力重击'], keys: ['J or left mouse button: strike · Hold: a great blow', 'J 或左键：攻击 · 长按：蓄力重击'], pad: ['X: strike', 'X：攻击'] },
   swipe: { at: 'dodge', glass: ['Dodge now!', '快闪避！'], keys: ['Shift + direction: dodge', 'Shift + 方向：闪避'], pad: ['RB + direction: dodge', 'RB + 方向：闪避'] },
   back: { at: 'weapon', glass: ['Strike now!', '现在反击！'], keys: ['Strike now: left mouse button or J', '现在反击：左键或 J'], pad: ['Strike now: {a}', '现在反击：{a}'] },
   full: { at: 'spell', glass: ['Sparkling? Tap it!', '闪亮了？点它！'], keys: ['Sparkling? Press {k}', '闪亮了？按 {k}'], pad: ['Sparkling? Press {k}', '闪亮了？按 {k}'] },

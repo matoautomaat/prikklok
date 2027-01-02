@@ -33,3 +33,8 @@ test('the book, opened for the first time after a new release: the line says so,
   const k = p.locator('.sky-renewed button'), open = () => p.evaluate(() => { window.__sky.openBook('bag'); }); await p.waitForFunction(() => window.__sky.G.full); await p.waitForTimeout(3000); /* every other part is in: what comes now is about the book */ S.down = true; await open(); await p.waitForTimeout(4000); assert.equal(await k.count(), 0); assert.equal(await p.evaluate(() => window.__sky.state), 'play'); S.down = false;
   S.now = NEW; await p.waitForTimeout(3000); assert.equal(await k.count(), 0, 'nothing else asks'); await open(); await k.waitFor({ timeout: 15000 }); assert.equal(await k.textContent(), LINE); assert.equal(S.pages, 1); await k.click(); await p.waitForFunction(() => window.__sky?.state === 'play' && !document.querySelector('.sky-renewed')); assert.equal(S.pages, 2); await ready(); await open(); await p.waitForFunction(() => window.__sky.state === 'book');
 }));
+test('a game left open from before the parks: every land with a park fails at its import, so you stay on the jetty', async () => {
+  const { readFile, readdir } = await import('node:fs/promises'); let n = 0;
+  for (const f of await readdir('web/sky/places')) { if (!f.endsWith('.js')) continue; const s = await readFile('web/sky/places/' + f, 'utf8'); if (!/lay\([^)]*'park'|^ *\['park', 'park'/m.test(s)) continue; n++; assert.match(s, /^import \{[^}]*\bPARK\b[^}]*\} from '(\.\.\/kit|\.\/discover)\.js'/m, f); }
+  assert.ok(n >= 8, n + ' lands');
+});

@@ -1,8 +1,8 @@
 // The Horned Gate: a walker with the real rules (sim.js) who tries every metre of the ground on the west side of the mountain, on foot or with jumps.
 //   reach(x, z, { jump }) -> Set of 'x,z' on whole metres where he could stand    shut(on)    C
-import { makeCourse } from '../../web/sky/places/peak.js';
+import { makeCourse } from '../../web/sky/places/peak.js'; import { homeCourse } from './bull_home.mjs'; // in the numbers of home
 import { createRace, newRunner, floorAt, DT } from '../../web/sky/sim.js';
-export const C = makeCourse({ level: 1 }); C.late();
+const world = makeCourse({ level: 1 }); world.late(); export const C = homeCourse(world);
 const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }), I = { x: 0, z: 0, jump: false, slide: false, use: false };
 const step = () => { W.step({ me: I }); W.ev.length = 0; };
 export const shut = on => { for (const s of [...C.horn.leaves, C.horn.wicket]) s.gone = !on; };

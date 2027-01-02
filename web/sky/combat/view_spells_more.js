@@ -18,4 +18,5 @@ import palms from './view_more_palms.js';
 import starless from './view_more_starless.js';
 import altar from './view_altar.js';
 import firedragon from './view_firedragon.js';
-export const PICTURES = [great, five, long, air, first, heart, ride, river, mirror, sky, hound, thunder, courier, hotlines, palms, starless, altar, firedragon];
+import gale from './view_gale.js';
+export const PICTURES = [great, five, long, air, first, heart, ride, river, mirror, sky, hound, thunder, courier, hotlines, palms, starless, altar, firedragon, gale];
