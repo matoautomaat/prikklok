@@ -4,6 +4,8 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { FORE as YARD, overGulf } from '../places/peak_road.js'; // the old Slag Yard, now the beginning of the road
 import { GATE, FLOORS, FENCE, STAKES, LOW, THINGS, WICKET, beside } from '../places/peak_gate.js';
+import { out, view } from '../places/peak_turn.js'; // where it lies
+import { homeOf, playHome, turnedGroup } from './peak_home.js';
 import { loadGate } from './peak_gate_models.js';
 const { sin, cos, PI, hypot, max, min, floor, abs } = Math, TAU = PI * 2, some = n => (n = sin(n * 127.1) * 43758.5453, n - floor(n)), ease = k => k * k * (3 - 2 * k);
 
@@ -13,9 +15,9 @@ const { sin, cos, PI, hypot, max, min, floor, abs } = Math, TAU = PI * 2, some =
 // warlord before, and when a friend fights him. After that the guards come back, but not at once, and never while you are inside or he fights.
 // Whoever of the three has fallen stays away for as long as it counts, also when you went down yourself: the next try meets fewer of them, so nobody is stuck before it (the story of the snow leads through here).
 export const KEEP = 600, AWAY = 150;
-export const inside = p => { if (overGulf(p.x, p.z) && p.y > -4) return true; /* on the road */ if (p.y > 14 /* the cage hangs at 11.5, and you jump there */ || p.y < -4 || p.x > -52.6 /* the road runs right along the palisade */) return false; const dx = p.x - GATE.x, dz = p.z - GATE.z, f = dx * sin(GATE.yaw) + dz * cos(GATE.yaw); return hypot(p.x - YARD.x, p.z - YARD.z) < YARD.r + .4 && !(p.x > -64.7 && p.z > .1 + (p.x + 61.9) * .407 /* the corner beside the left pier lies in his circle, but on this side of the palisade */) || f < -.7 && f > -9 && hypot(p.x + 55.6, p.z + 1.2) < 4.7; };
-export function createRule(C, { me, beaten = () => false, friend = () => false, fighting = () => false }) {
-  const home = C.homes.find(h => h.id === 'pk_horngate'), stood = [false, false, false], fell = [-1e9, -1e9, -1e9]; let T = 0, open = false, since = -1e9, why = '', none = 0, met = false; const fought = [null, null, null];
+export const inside = q => { const p = view(q) /* as at home */; if (overGulf(p.raw.x, p.raw.z) && p.y > -4) return true; /* on the road */ if (p.y > 14 /* the cage hangs at 11.5, and you jump there */ || p.y < -4 || p.x > -52.6 /* the road runs right along the palisade */) return false; const dx = p.x - GATE.x, dz = p.z - GATE.z, f = dx * sin(GATE.yaw) + dz * cos(GATE.yaw); return hypot(p.x - YARD.x, p.z - YARD.z) < YARD.r + .4 && !(p.x > -64.7 && p.z > .1 + (p.x + 61.9) * .407 /* the corner beside the left pier lies in his circle, but on this side of the palisade */) || f < -.7 && f > -9 && hypot(p.x + 55.6, p.z + 1.2) < 4.7; };
+export function createRule(C, { me: who, beaten = () => false, friend = () => false, fighting = () => false }) {
+  const me = view(who), home = C.homes.find(h => h.id === 'pk_horngate'), stood = [false, false, false], fell = [-1e9, -1e9, -1e9]; let T = 0, open = false, since = -1e9, why = '', none = 0, met = false; const fought = [null, null, null];
   const go = w => { if (open) return; open = true; why = w; since = T; for (const s of [...C.horn.leaves, C.horn.wicket]) s.gone = true; };
   for (const s of [...C.horn.leaves, C.horn.wicket]) s.gone = false;
   const down = k => !open && T - fell[k] < KEEP; home.closed = o => o && down(o.wild.slot) || open && (T - since < AWAY && why === 'fallen' || inside(me) || fighting() || friend()); // echo/wild.js asks this before one of them comes back
@@ -64,23 +66,13 @@ function fireOf() {
   const P = [], C = [], c = new THREE.Color(); for (let k = 0; k < 5; k++) { const a = k * TAU / 5 * 2.2, s = k ? .62 : 1, ox = k ? sin(k * 2.4) * .22 : 0, oz = k ? cos(k * 2.4) * .22 : 0, w = .3 * s, h = (k ? .75 + .2 * some(k) : 1.25); const L = [[-w, 0], [w, 0], [-w * .85, h * .32], [w * .85, h * .32], [0, h]], col = [0xffc05a, 0xffc05a, 0xff7a1e, 0xff7a1e, 0x8a1c06], at = i => { const [x, y] = L[i]; P.push(ox + x * cos(a), y, oz + x * sin(a)); c.set(col[i]); C.push(c.r, c.g, c.b); }; for (const i of [0, 1, 3, 0, 3, 2, 2, 3, 4]) at(i); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g;
 }
-// The rim of the turtle's shell lies lower where the new ground hangs out over it (as in peak_yard.js)
-function lower(scene) {
-  const own = [], v = new THREE.Vector3(), back = new THREE.Matrix4(); let turtle = null; scene.traverse(o => { if (o.name === 'turtle') turtle ||= o; }); if (!turtle) return own; turtle.updateMatrixWorld(true);
-  for (const name of ['lt_shell', 'lt_growth']) for (const m of turtle.getObjectByName(name)?.children || []) {
-    const P = m.geometry?.attributes.position; if (!P) continue; const was = []; back.copy(m.matrixWorld).invert();
-    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); if (v.x > -50 || v.y < -1.6) continue; let k = 0; for (const [x, z, r] of FLOORS.slice(0, 6)) k = max(k, 1 - min(1, max(0, hypot(v.x - x, v.z - z) - r - 1.2) / 5)); if (!k) continue; was.push(i, P.getX(i), P.getY(i), P.getZ(i)); v.y += (-1.6 - v.y) * ease(k); v.applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z); }
-    if (!was.length) continue; P.needsUpdate = true; own.push(() => { for (let i = 0; i < was.length; i += 4) P.setXYZ(was[i], was[i + 1], was[i + 2], was[i + 3]); P.needsUpdate = true; });
-  }
-  return own;
-}
-
-export function createGate(X, { tell, told, play, ...why }) {
-  const { C, w, ui, t } = X, me = X.me, rule = createRule(C, { me, ...why }), low = w.tier === 'low', group = new THREE.Group(); group.name = 'horngate'; w.scene.add(group);
+export function createGate(world, { tell, told, play: sound, ...why }) {
+  const X = homeOf(world), play = playHome(sound); // in the numbers of home
+  const { C, w, ui, t } = X, me = X.me, rule = createRule(C, { me, ...why }), low = w.tier === 'low', { top, group } = turnedGroup('horngate'); w.scene.add(top);
   const ground = floors(), earth = new THREE.Mesh(ground, w.look.toon({ kind: 'stone', vertexColors: true, side: THREE.DoubleSide })); earth.receiveShadow = true; group.add(earth);
-  const rim = lower(w.scene), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), put = (x, y, z, yaw = 0, k = 1, rx = 0) => M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, yaw, 0)), S.set(k, 1, 1)).clone();
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), put = (x, y, z, yaw = 0, k = 1, rx = 0) => M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, yaw, 0)), S.set(k, 1, 1)).clone();
   const FIRES = THINGS.brazier, fireG = fireOf(), glow = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: .92, blending: THREE.AdditiveBlending, depthWrite: false }), fire = new THREE.InstancedMesh(fireG, glow, FIRES.length); fire.frustumCulled = false; group.add(fire);
-  X.hornfires = FIRES.map(([x, z]) => ({ x, y: 1.9, z, power: 1.25, lit: true })); // echo/peak.js hangs them with the other lamps of the mountain
+  X.real.hornfires = FIRES.map(([a, b]) => out(a, b)).map(([x, z]) => ({ x, y: 1.9, z, power: 1.25, lit: true })); // echo/peak.js hangs them with the other lamps of the mountain
   let G = null, gone = false, T = 0, k = 0, was = false, swing = 0, rang = -1, gate = null, bell = null, cloth = null, bar = null, camp = null, own = []; const shady = []; const leaves = [], [hx, hz] = beside(0, 0);
   loadGate(w.look).then(m => {
     if (gone) return m.dispose(); G = m; const less = low, geo = (n, l = true) => G.geo(n, l || less), parts = [[], [], []]; // camp; court with the gate; the fence along the yard
@@ -99,20 +91,20 @@ export function createGate(X, { tell, told, play, ...why }) {
   const wave = () => { THINGS.banner.forEach(([x, z, yaw], i) => { cloth.setMatrixAt(i, put(x + sin(yaw) * .16, 5.05, z + cos(yaw) * .16, yaw, 1, .06 + .07 * sin(T * 1.3 + i * 1.7) + .03 * sin(T * 3.1 + i))); }); cloth.instanceMatrix.needsUpdate = true; };
   const dust = (r, f, n = 6) => { const [x, z] = beside(r, f); w.fx?.burst('dust', x, .1, z, { n, scale: 1.7 }); };
   // On a light phone the turtle under you keeps its head and legs to itself while you stand in the court: rock, fence and gate are round you, and three guards want the room
-  let beasty = null, hush = false; const quiet = on => { if (on === hush) return; hush = on; if (!beasty) { const q = w.scene.getObjectByName('turtle'); beasty = ['lt_head', 'lt_limbs'].map(n => q?.getObjectByName(n)); w.scene.traverse(o => { if (o.name === 'lt_head' && o.parent.getWorldPosition(V).distanceTo(me) > 400) beasty.push(o); }); /* and those on the horizon, a few dots high */ beasty = beasty.filter(o => o?.visible); } for (const o of beasty) o.visible = !on; if (!on) beasty = null; };
+  let beasty = null, hush = false; const quiet = on => { if (on === hush) return; hush = on; if (!beasty) { const q = w.scene.getObjectByName('turtle'); beasty = ['lt_head', 'lt_limbs'].map(n => q?.getObjectByName(n)); w.scene.traverse(o => { if (o.name === 'lt_head' && o.parent.getWorldPosition(V).distanceTo(me.raw) > 400) beasty.push(o); }); /* and those on the horizon, a few dots high */ beasty = beasty.filter(o => o?.visible); } for (const o of beasty) o.visible = !on; if (!on) beasty = null; };
   let step = 0;
   return {
-    group, rule, get open() { return k; }, get pack() { return G; }, // its pieces also stand along the long road
+    group: top, rule, get open() { return k; }, get pack() { return G; }, // its pieces also stand along the long road
     update(dt, room) {
-      const d = hypot(me.x - GATE.x, me.z - GATE.z); T += dt; group.visible = !room && d < (low ? 66 : w.tier === 'medium' ? 80 : 95); if (camp) camp.visible = me.x > -84; for (const q of shady) q.castShadow = d < 28 || w.tier === 'high'; /* its shadow is too small to see from far */ /* from the long road the camp lies out of sight behind the fence */ rule.update(dt);
+      const d = hypot(me.x - GATE.x, me.z - GATE.z); T += dt; top.visible = !room && d < (low ? 66 : w.tier === 'medium' ? 80 : 95); if (camp) camp.visible = me.x > -84; for (const q of shady) q.castShadow = d < 28 || w.tier === 'high'; /* its shadow is too small to see from far */ /* from the long road the camp lies out of sight behind the fence */ rule.update(dt);
       if (rule.open && !was) { was = true; step = 0; rang = T; if (!room && d < 45) { swing = 1; play('hornbell', { vol: .9, at: [GATE.x, 5, GATE.z], reach: 40 }); if (rule.why === 'fallen') ui.say(t('pk.hornopen'), { icon: 'paw', ms: 3600 }); } else k = 1; }
       if (was && k < 1 && T - rang > .9) { if (!step) { step = 1; play('hornleaf', { vol: 1, at: [GATE.x, 2, GATE.z], reach: 36 }); dust(-1.5, 0); dust(1.5, 0); w.fx?.burst('dust', WICKET.x, .1, WICKET.z, { n: 5, scale: 1.4 }); } k = min(1, k + dt / 2.7); const s = 1 + floor(k * 4); if (s > step) { step = s; dust(-2.6, -k * 2.6, 5); dust(2.6, -k * 2.6, 5); } }
-      if (low) quiet(!room && d < 15 && me.y < 4 && me.y > -1 && me.z > GATE.z - .5); swing *= Math.exp(-dt * .42); if (!group.visible) return; pose(); if (cloth) wave();
+      if (low) quiet(!room && d < 15 && me.y < 4 && me.y > -1 && me.z > GATE.z - .5); swing *= Math.exp(-dt * .42); if (!top.visible) return; pose(); if (cloth) wave();
       FIRES.forEach(([x, z], i) => { const h = 1 + .16 * sin(T * 7.3 + i * 2.1) + .1 * sin(T * 12.7 + i); fire.setMatrixAt(i, M.compose(V.set(x, 1.32, z), Q.setFromEuler(E.set(.05 * sin(T * 3.7 + i), T * .5 + i * 1.3, .05 * sin(T * 4.9 + i))), S.set(1.05, h * 1.05, 1.05))); }); S.set(1, 1, 1); fire.instanceMatrix.needsUpdate = true;
       if (room || me.y > 4 || me.y < -1) return;
       if (!told('horn') && hypot(me.x - THINGS.stone[0][0], me.z - THINGS.stone[0][1]) < 11) { tell('horn'); ui.say(t('pk.horn'), { icon: 'paw', ms: 4200 }); }
       if (!rule.open && !this.knocked && hypot(me.x - WICKET.x, me.z - WICKET.z) < 2.6) { this.knocked = true; ui.say(t('pk.wicket'), { icon: 'paw', ms: 4600 }); }
     },
-    dispose() { gone = true; quiet(false); rule.free(); delete X.hornfires; group.removeFromParent(); ground.dispose(); earth.material.dispose?.(); fireG.dispose(); glow.dispose(); fire.dispose(); cloth?.dispose(); for (const g of own) g.dispose(); G?.dispose(); for (const f of rim) f(); },
+    dispose() { gone = true; quiet(false); rule.free(); delete X.real.hornfires; top.removeFromParent(); ground.dispose(); earth.material.dispose?.(); fireG.dispose(); glow.dispose(); fire.dispose(); cloth?.dispose(); for (const g of own) g.dispose(); G?.dispose(); },
   };
 }

@@ -8,14 +8,12 @@ import { FIRST, LAST, isSpell } from '../echo/rules/spells.js';
 
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const bad = () => { throw Object.assign(new Error('bad'), { code: 'bad' }); };
-const keys = ['attack', 'dodge', 'lock', 'cycle', 'up', 'down', 'escape'];
-// The eighth button bit once meant "leave it alive". It is reserved: always written as zero, and a recording that has it is refused.
-const RESERVED = 1 << 7;
+const keys = ['attack', 'dodge', 'lock', 'cycle', 'up', 'down', 'escape', 'press']; // press: the weapon kept pressed (rt_chain.js). Until tape 6 this eighth bit was reserved
 // The first character: which buttons and numbers a recording speaks. Raise it when a control changes its meaning, so an older
 // recording can never be read with newer buttons (HUNT_VERSION guards the same for the whole simulation). 1: with songs and sparing.
 // 2: without songs. 3: with the two orders to who walks with you. 4: with the eighteen spells.
-// 5: a spell has seven bits (up to 127), since 64. 6: with the animals that a friend beat.
-export const TAPE = '6', WIDE = 7;
+// 5: a spell has seven bits (up to 127), since 64. 6: with the animals that a friend beat. 7: with the weapon kept pressed.
+export const TAPE = '7', WIDE = 7;
 const unit = 2 * Math.PI / 1024;
 const angle = yaw => Math.round((yaw % (2 * Math.PI)) / unit) & 1023;
 const radians = i => (i > 512 ? i - 1024 : i) * unit;
@@ -199,7 +197,7 @@ export function* decodeTape(tape, maxSteps = MAX_STEPS) {
         if (extra & 4) a.assist = read(7);
       }
     }
-    if (a.dir < 0 || (!a.strength && a.dir) || !validSkill(a.skill) || !validHeld(a.held) || a.assist > 100 || a.buttons & RESERVED) bad();
+    if (a.dir < 0 || (!a.strength && a.dir) || !validSkill(a.skill) || !validHeld(a.held) || a.assist > 100) bad();
     if (extra !== extras(a, last) || mask !== changed(a, last, extra)) bad();
     before = last;
     last = a;

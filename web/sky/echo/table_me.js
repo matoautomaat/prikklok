@@ -73,7 +73,7 @@ export function createDiner({ scene, mat, plan, world, spotOf, pull = () => fals
 
   // ---- the body, after its own clip
   function body(c, dt = 1 / 60) {
-    if (!s || w <= 0.001) return; const B = c.bones, sits = state === 'sits', t = age, wet = spoons(kind), eats = sits && kind && left > 0 || act === 'bite', T = tableY() - (root.y - s.y), k = act ? at / ACTS[act] : 0;
+    if (!s || w <= 0.001) return; const B = c.bones, sits = state === 'sits', t = age, wet = spoons(kind), eats = sits && kind && left > 0 && !plan.upright /* there you sit straight between two bites */ || act === 'bite', T = tableY() - (root.y - s.y), k = act ? at / ACTS[act] : 0;
     P.x = P.z = P.turn = P.spin = 0; P.y = mix(-0.008, chair() - s.y + SEAT - HIPS, low) + (low < 0.5 ? -0.02 * bump(max(foot[0].up, foot[1].up) / 0.055) : 0) + sin(t * 1.5) * 0.004; P.tip = 0; P.elbow = -0.8; P.knee = 0.2 * low;
     let lean = 0.03, turnY = 0, turnX = 0.04 + 0.03 * low, side = 0, laugh = 0, m = state === 'in' && stage === 3 || state === 'out' && stage === 1 ? 0.55 * bump(state === 'in' ? u * 1.05 : u) : 0; lean += m;
     if (state === 'in' && stage === 4 || state === 'out' && stage === 0) lean += 0.12 * bump(u * 2 % 1); if (eats) { lean += 0.12; turnX += 0.16; }

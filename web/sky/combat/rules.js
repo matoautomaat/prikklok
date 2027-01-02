@@ -17,6 +17,7 @@ import { rhythm } from './rt_beat.js'; // BEAT
 import { breathe } from './rt_breath.js';
 import { guests } from './rt_guests.js'; // WICKS
 import { GIANTS } from './rt_kits.js'; // PERIL
+import { ID as DUELLIST } from './rt_duel_table.js'; // DUEL
 import { STARTER } from './rt_skills.js';
 import { preview, playHero } from './rt_hero.js';
 export { TIMING } from './rt_hero.js';
@@ -26,7 +27,7 @@ export { STARTER, SKILLS, REACTIONS } from './rt_skills.js';
 // How long a fight may last, in steps of 1/60 s: five minutes with a giant (it rests between its blows and has three acts), four with a lord of the castle, two with any other animal.
 // What the service can check quickly, also on the mountain (giants-longest.test.mjs). MAX_STEPS is the longest of them. Who tells the time to the player reads stepsOf(F), never a number of its own.
 export const GIANT_STEPS = 5 * 60 * 60, LORD_STEPS = 4 * 60 * 60, SHORT = 2 * 60 * 60, MAX_STEPS = GIANT_STEPS;
-export const stepsOf = F => F.horde?.keep && F.horde.boss ? LORD_STEPS : GIANTS[F.primary?.boss] && F.primary.life === undefined ? GIANT_STEPS : SHORT; // life: a room of Lantern Deep
+export const stepsOf = F => F.horde?.keep && F.horde.boss ? LORD_STEPS : (GIANTS[F.primary?.boss] || F.primary?.boss === DUELLIST) && F.primary.life === undefined ? GIANT_STEPS : SHORT; // life: a room of Lantern Deep
 
 const defaults = {
   hp: 100, level: 1, attack: 1, defence: 0, crit: .05, critDamage: 1.5, attackSpeed: 1, speed: 1, cdr: 0, elemental: 0,
@@ -38,7 +39,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
   const st = { ...defaults, ...stats }, shield = st.shield ? 9 + (st.guard || 0) : 0; // BAG
   const hero = {
     hp: st.hp, max: st.hp, shield, shieldMax: shield, action: null, left: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0, stride: 1, slip: null, evadeStick: undefined, /* EVADE */
-    protection: 0, hover: 0, flight: null, safe: 0, speed: st.speed, cd: {}, overcharge: 0, answer: 0, // DODGE
+    protection: 0, hover: 0, flight: null, safe: 0, slipped: 0, gather: 0, calm: 0, beat: null /* CHAIN */, speed: st.speed, cd: {}, overcharge: 0, answer: 0, // DODGE
     charge: chargeStart(st.skills, st.cdr, st.start) /* BAG */, full: {}, gems: {} /* CHARGES */, prime: {}, ward: null, rage: null, still: null, storm: null, cloud: null, hidden: 0, gust: 0, // SPELLS
   };
   { const had = carryIn(st, charge); for (const id in had) had[id] = Math.min(needOf(+id, st.cdr, st.up?.[id]) * storeOf(+id, st.up?.[id]), had[id] + (st.start || 0)); Object.assign(hero.charge, had); } // CARRY: what you still had; BAG: and your head start

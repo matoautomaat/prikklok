@@ -1,5 +1,6 @@
 // How a wild animal thinks: where it stands, what it does next, and whose turn it is. No clock, no picture;
 // every choice comes from F.rand, so the server plays the same fight.
+import { HERD } from './rt_nature.js';
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { strayed as gone, wild } from './rt_wilds.js'; // WILDS
 import { FULL, GIANTS, KITS } from './rt_kits.js';
@@ -9,6 +10,7 @@ import { notice, struck, stop } from './rt_habits.js';
 import { pause } from './rt_rhythm.js'; // RHYTHM
 import { hart, strayed } from './rt_bellhart.js'; // BELLHART
 import { sker } from './rt_skerrok.js'; // SKERROK
+import { isDuel, strayedOut } from './rt_duel.js'; // DUEL
 import { heavyOf, paceOf, roomFor, swarm, SWARM, turned } from './rt_keen.js'; // KEEN
 import { turnsOf } from './rt_herd.js'; // PACKS
 import { crowded, crumble, lost } from './rt_slagherd.js'; // HIS HERD
@@ -183,7 +185,7 @@ export function fell(F, dead) {
     if (!e.leads && !e.cue) { e.string = null; stop(F, e, 'end'); e.leap = .35; }
     if (dead.leads) e.lost = true;
   }
-  if (dead.species === 'mooguard') for (const e of F.enemies) if (e.hp && e.species === dead.species) { // MOOGUARD: they do not jump back. They stand, roar, and are angry for a while
+  if (HERD.has(dead.species)) for (const e of F.enemies) if (e.hp && HERD.has(e.species)) { // MOOGUARD: they do not jump back. They stand, roar, and are angry for a while
     e.leap = 0; e.spur = MOO.angry; if (!e.cue && !(e.open > 0)) e.rest = MOO.roar; emit(F, 'moo', e, { from: e, time: MOO.angry });
   }
 }
@@ -200,6 +202,7 @@ export function away(F, input) {
   if (F.horde?.waiting && !F.enemies.some(e => e.hp > 0)) return false; // CASTLE: all have fallen, but more are on their way (rt_late.js)
   if (wild(F.primary)) return gone(F, wild(F.primary)); // WILDS
   if (hart(F.primary) || sker(F.primary)) return strayed(F); // BELLHART, SKERROK: four seconds outside its ground
+  if (isDuel(F.primary)) return strayedOut(F); // DUEL: the same
   if (F.primary.boss) return dist(F.player, F.primary.yard || F.primary) > (F.dropped ? 36 : 24); // PERIL: from the middle of its place; a giant that runs one way while you jump the other did not end it
   if (turned(F, input)) return true; // KEEN: in a room
   let near = 99, level = false; for (const e of F.enemies) if (e.hp) { near = Math.min(near, dist(F.player, e)); if (Math.abs(e.y - F.player.y) < 3) level = true; }

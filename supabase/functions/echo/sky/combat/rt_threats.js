@@ -19,9 +19,12 @@ import { LIFE as DEER, hart, raise } from './rt_bellhart.js'; // BELLHART
 import { WILDS, kept, laid, wild } from './rt_wilds.js'; // WILDS
 import { calls, calm, sker, wide } from './rt_skerrok.js'; // SKERROK
 import { guests } from './rt_guests.js'; // WICKS
+import { duel, isDuel } from './rt_duel.js'; // DUEL: the duellist has a mind of its own
+import { HEART } from './rt_duel_table.js';
 import { LIFE, calling, next as pattern, began, roar, tooSoon } from './rt_rhythm.js'; // RHYTHM
 import { RED, ability, come, landed, may, near, strike, swing, used, held } from './rt_plain.js'; // PLAIN: the normal attack, and the two red ones
 import { show } from './rt_strike.js';
+import { RANKS, RANK_OWN } from './rt_ranks.js'; // the other ranks of the Horned Kingdom
 import { act as newAct, actsOf, fell as leaves, greatNow, openings, ran, wheel, within } from './rt_peril.js'; // PERIL
 
 // The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
@@ -92,6 +95,30 @@ const patterns = {
   cleave: ['beam', 'physical', 1.25, 23, 5.4, 1.9, 1.6, { open: 1.2, lock: .6 }],
   reap: ['tail', 'physical', 1.12, 16, 4.7, 3.3, 1.5, { open: .9, lock: .5, inner: 1.75 }],
   stampede: ['charge', 'physical', 1.3, 19, 11, 2, 1.6, { open: 1, lock: .62 }],
+  // ONLY TO FIGHT: a leap, a low breath of salt water; one claw down a line that sticks, and the keel; a bill that sticks, and reeds three times under you; two sickles shut, and a leap
+  saltleap: ['dive', 'physical', 1.02, 17, 1.95, 0, 1.35, { lock: .42, open: .7 }],
+  brinebreath: ['breath', 'water', 1.12, 15, 4.8, 1.15, 1.35, { lock: .45, open: .8 }],
+  anchorfall: ['beam', 'physical', 1.3, 24, 5, 2, 1.6, { open: 1.2, lock: .56 }],
+  hulldrop: ['slam', 'physical', 1.2, 19, 3.5, 0, 1.46, { open: .85 }],
+  reedspear: ['beam', 'physical', 1.08, 18, 5.4, 1.2, 1.5, { open: 1.05, lock: .55 }],
+  reedrise: ['meteor', 'physical', 1.15, 13, 1.5, 0, 1.4, { open: .7, gap: .32 }],
+  reaping: ['tail', 'physical', 1.14, 18, 4.1, 3.3, 1.45, { open: .9, lock: .44 }],
+  leafdive: ['dive', 'physical', 1.06, 17, 2, 0, 1.4, { lock: .42, open: .75 }],
+  // a run in one line, and every thorn at once; a fall of stone, and a jet from an old spout; two wings shut, and dust over the ground
+  bramblerun: ['charge', 'physical', 1.1, 17, 8, 1.7, 1.5, { open: .8 }],
+  thornburst: ['slam', 'physical', 1.16, 17, 3.5, 0, 1.45, { open: .85 }],
+  stonefall: ['dive', 'physical', 1.16, 19, 2.2, 0, 1.45, { lock: .44, open: .85 }],
+  gutterjet: ['beam', 'water', 1.14, 17, 7, 1.3, 1.45, { open: .9, lock: .52 }],
+  shroudsweep: ['tail', 'physical', 1.08, 17, 4, 3.1, 1.4, { open: .8, lock: .44 }],
+  duskdust: ['breath', 'shadow', 1.14, 14, 4.8, 1.35, 1.35, { lock: .46, open: .8 }],
+  // glass teeth in one line, and lamps that burst; two blades that cross, and a hedge that leaps; a run to old music, and the heat of old lamps
+  weirlunge: ['beam', 'physical', 1.12, 18, 5.6, 1.4, 1.45, { open: .9, lock: .5 }],
+  lampshock: ['slam', 'lightning', 1.14, 17, 3.7, 0, 1.55, { open: .95 }],
+  shearcross: ['tail', 'physical', 1.12, 18, 4, 2.5, 1.4, { open: .8, lock: .46 }],
+  hedgepounce: ['dive', 'physical', 1.08, 17, 2, 0, 1.35, { lock: .42, open: .8 }],
+  carousel: ['charge', 'physical', 1.14, 18, 9, 1.8, 1.6, { open: .9 }],
+  lampbreath: ['breath', 'fire', 1.12, 14, 5, 1.2, 1.4, { lock: .46, open: .85 }],
+  ...RANKS,
   tassel: ['tail','water',0.9,12,3.6,1.7,1.2,{open: 0.7,lock: 0.4}],
   ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
   // BELLHART. Its line stands still 0,32 s before it goes (lock); in the sweep one side is free (rt_bellhart.js raise)
@@ -191,7 +218,8 @@ const dance = {
   oeli: 'eyes void ray',
   lampio: 'tassel tide dart',
   sleet: 'lunge sleetfall whiteout',
-  mooguard: 'cleave reap stampede',
+  mooguard: 'cleave reap stampede', hornlance: 'pike stampede', ironyoke: 'maul reap', horncaptain: 'moonfall cleave stampede',
+  brinehound: 'saltleap brinebreath', wreckclaw: 'anchorfall hulldrop', reedwraith: 'reedspear reedrise', leafreaper: 'reaping leafdive', thornboar: 'bramblerun thornburst', eavesfang: 'stonefall gutterjet', shroudwing: 'shroudsweep duskdust', weirfang: 'weirlunge lampshock', shearlynx: 'shearcross hedgepounce', hollowmount: 'carousel lampbreath', // ONLY TO FIGHT
   skitter: 'nibble', // THE EMPRESS: her small ones
 };
 const bosses = {
@@ -218,7 +246,7 @@ const HIGH = .03; // HARDER: outside Lantern Deep the strong ones last longer ag
 const EXTRA = 1.2, LONGER = .28 /* PLAIN: was .33; fewer red ones to answer make a fight longer by themselves */, GREAT = 2;
 // Damage. LIGHTLY: a quick blow. ECHO: the second one of a pair.
 const LIGHTLY = .75, ECHO = .7;
-const OWN = { mooguard: { life: [1, 1.75, 1.75 /* 1.4 until 29-12, when your blows did less to who stands above you (rt_gap.js) */], power: [1, 1.25, .78] } }; // MOOGUARD: for one, two and three together: stronger than neighbours by chance. Three of them last less and strike softer each: at 1.75 and 1.25 the three before the gate, one to three levels above a player of level 38, could hardly be beaten; and .78 counts for its normal blows too (measured with tools/horned-gate.mjs: 83 % at 38)
+const OWN = { ...RANK_OWN, mooguard: { life: [1, 1.75, 1.75 /* 1.4 until 29-12, when your blows did less to who stands above you (rt_gap.js) */], power: [1, 1.25, .78] }, leafreaper: { life: [1, 1, .92], power: [1, 1, .86] } }; // MOOGUARD: for one, two and three together: stronger than neighbours by chance. Three of them last less and strike softer each: at 1.75 and 1.25 the three before the gate, one to three levels above a player of level 38, could hardly be beaten; and .78 counts for its normal blows too (measured with tools/horned-gate.mjs: 83 % at 38)
 const mightIn = e => OWN[e.species]?.power[e.pack - 1] || 1; // its heavy blows and its normal ones alike
 const FAMILY = { ember: 'fire', tide: 'water', storm: 'lightning', dusk: 'shadow' };
 const OF_ITS_OWN = { sleet: 'ice' }; // light blows of another stuff than its family
@@ -237,12 +265,12 @@ function hurtsAt(F, e, b) {
 }
 const soonest = l => l.length === 2 ? l[1] : l[0]; // a run hurts when it arrives, a shower with its first stone
 function lifeAt(raw, i, boss, level, species) {
-  if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : 1) * (boss === 'bellhart' ? DEER : WILDS[boss]?.life || 1) * (raw.story ? softLife(boss, level) : 1) /* STORY FORM */ * (raw.life === undefined && (actsOf({ boss })?.life || 1) * (LIFE[boss] || 1) || 1) /* PERIL, RHYTHM: Lantern Deep has its own measure */;
+  if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : isDuel({ boss }) ? HEART : 1) * (boss === 'bellhart' ? DEER : WILDS[boss]?.life || 1) * (raw.story ? softLife(boss, level) : 1) /* STORY FORM */ * (raw.life === undefined && (actsOf({ boss })?.life || 1) * (LIFE[boss] || 1) || 1) /* PERIL, RHYTHM: Lantern Deep has its own measure */;
   const second = i && !raw.pack, plain = ((second ? 60 : 139) + 4 * level) * lifeOf(species, second) * (raw.story ? SOFTER.guards.life : 1);
   return plain * (raw.life === undefined ? 1 + FIRM[0] + (FIRM[1] - FIRM[0]) * Math.max(clamp((level - 2) / 6, 0, 1), raw.pack > 1 ? 0 : clamp(level - 4, 0, 1)) : 1) * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20) + (raw.life === undefined ? HIGH * (raw.pack > 1 ? .4 : 1) * clamp(level - (raw.pack > 1 ? 14 : 13), 0, 30) : 0) /* HARDER */) * (raw.pack ? lifeIn(raw) /* PACKS */ * (OWN[species]?.life[raw.pack - 1] || 1) : 1);
 }
 // SPEED: every field an animal can ever get stands there from the beginning, so that all animals have one shape and the engine finds them quickly.
-const BLANK = { steady: undefined, bared: undefined, /* FLINCH */ slag: undefined, summoned: undefined, born: undefined, /* HIS HERD */ strike: undefined, /* PLAIN */ since: undefined, still: undefined, roared: undefined, aside: undefined, /* RHYTHM */ turn: undefined, /* GAP */ tale: undefined, elder: undefined, story: undefined, turned: undefined, late: undefined, under: undefined, holds: undefined, /* THE EMPRESS */ aloft: undefined, hung: undefined, /* SKYHOLD */ lies: undefined, plot: undefined, /* AUTUMN */ great: undefined, yard: undefined, /* PERIL */ also: undefined, /* BAG */ eyed: undefined, beads: undefined, spit: undefined, gulps: undefined, /* WILDS */ known: undefined, /* JOIN */ tide: undefined, ebb: undefined, gorge: undefined, choked: undefined, /* SKERROK */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ cools: undefined, strikes: undefined, redAt: undefined, /* PLAIN */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, home: undefined, saw: undefined, /* BACK: one field, or every giant gets slower */ trod: undefined };
+const BLANK = { duel: undefined, /* DUEL */ steady: undefined, bared: undefined, /* FLINCH */ slag: undefined, summoned: undefined, born: undefined, /* HIS HERD */ strike: undefined, /* PLAIN */ since: undefined, still: undefined, roared: undefined, aside: undefined, /* RHYTHM */ turn: undefined, /* GAP */ tale: undefined, elder: undefined, story: undefined, turned: undefined, late: undefined, under: undefined, holds: undefined, /* THE EMPRESS */ aloft: undefined, hung: undefined, /* SKYHOLD */ lies: undefined, plot: undefined, /* AUTUMN */ great: undefined, yard: undefined, /* PERIL */ also: undefined, /* BAG */ eyed: undefined, beads: undefined, spit: undefined, gulps: undefined, /* WILDS */ known: undefined, /* JOIN */ tide: undefined, ebb: undefined, gorge: undefined, choked: undefined, /* SKERROK */ mute: undefined, neck: undefined, knee: undefined, tolls: undefined, stomp: undefined, /* BELLHART */ mood: undefined, was: undefined, /* BEAT */ cools: undefined, strikes: undefined, redAt: undefined, /* PLAIN */ habit: undefined, next: undefined, nextTill: undefined, hab: undefined, whole: undefined, done: undefined, shown: undefined, angry: undefined, chase: undefined, leaves: undefined, countTill: undefined, sips: undefined, pace: undefined, strode: undefined, head: undefined, detour: undefined, around: undefined, wide: undefined, cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, home: undefined, saw: undefined, /* BACK: one field, or every giant gets slower */ trod: undefined };
 export function enemy(raw, i) {
   const { level = 1, species } = raw, kind = BY_ID[species], boss = raw.boss === true ? species : raw.boss;
   const max = raw.max || Math.round(lifeAt(raw, i, boss, level, species) * (raw.elder ? 1.35 : 1));
@@ -550,7 +578,7 @@ function think(F, e, d, sees) {
 // The last digit of a sine is not the same on every phone and on the server. An animal that lands exactly on you would then turn
 // another way there. So where it stands and looks is kept on a fine grid, a hundredth of a millimetre.
 const GRID = 65536, even = v => (Math.round(v * GRID) || 0) / GRID; // || 0: never minus zero, that looks the other way
-const WAS = { x: 0, z: 0, yaw: 0 }, stood = e => { WAS.x = e.x; WAS.z = e.z; WAS.yaw = e.yaw; }, stands = e => !!e.reign && (e.reign.change > 0 || !!e.reign.under); // UNBOWED: a lord whose act changes
+const WAS = { x: 0, z: 0, yaw: 0 }, stood = e => { WAS.x = e.x; WAS.z = e.z; WAS.yaw = e.yaw; }, stands = e => !!e.duel || !!e.reign && (e.reign.change > 0 || !!e.reign.under); // UNBOWED: a lord whose act changes
 export function foes(F) {
   read(F); gaze(F); // SIGHT
   if (F.frame % 8 === 0) { // where you walked, for who lost sight of you
@@ -566,6 +594,7 @@ export function foes(F) {
 const still = (F, e) => e.species !== 'skitter' ? !F.warnings.length : !F.primary.cue && !F.primary.string && !F.primary.holds && F.warnings.every(s => s.arena);
 function act(F, e) {
   if (e.demon) return guests.demon(F, e); // WICKS
+  if (isDuel(e)) return duel(F, e); // DUEL
   if (rising(e)) return; // HIS HERD: still half in the slag
   const p = F.player;
   if (e.hp) tickStatuses(F, e);

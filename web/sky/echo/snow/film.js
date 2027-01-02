@@ -2,6 +2,7 @@
 // One clock: song.T. Camera, places, hands, light and air are functions of T alone; pose(T) puts everything in the state of T, from whatever state it comes.
 //   const F = createFilm(K, { castle, far, land, eira, pal, cover, song })     F.play({ again }) -> 'end' | 'skip'     F.update(dt)  after the figures, camera last
 //   play({ until }) the last second of it (LAST)   play({ begin }) in the dark: the clock starts when all of the first picture is really drawn, the sea too (7 s at most), and then this is called   play({ close }) called once, with the seconds that are left to go dark
+//   play({ at }) a moment of the service clock: with friends of your party it begins then, and whoever is later comes in later
 //   F.pose(T)   F.release()  gives everybody back to himself   F.on  F.T  F.skip()  F.dispose()
 import { OUT, HOLD, sceneOf, filmOf, createEnd, createSounds } from './film_end.js';
 import { END, LIFT, LINES } from './cues.js';
@@ -146,7 +147,7 @@ export function createFilm(K, { castle, far, land, eira, pal, cover, song, bridg
   function stop(how) { on = false; calm?.(); calm = null; box?.d.remove(); box = null; song.stop(how === 'skip' ? .6 : 0); sounds.stop(); release(); K.hush(false, 'film'); castle.time(END); bridge?.time(END); castle.lit(1); const f = done; done = null; gone = 0; f?.(how); }
   const F = {
     get on() { return on; }, get T() { return on ? song.T + after : last ?? 0; }, get calls() { return air.calls + sea.calls; }, get tris() { return air.tris + sea.tris; }, air,
-    async play({ until: to = OUT, begin = null, close: c = null } = {}) { if (on) return 'skip'; on = true; dusk = false; until = to; close = c; heavy = lean = gone = after = 0; air.share = 1; K.hush(true, 'film'); curtain(); const end = new Promise(f => { done = f; }); await Promise.all([song.load(), begin && new Promise(f => { calm = f; drawn = clear = 0; })]); if (!on) return end; if (!gone) begin?.(); song.play({ from: 0 }); return end; },
+    async play({ until: to = OUT, begin = null, close: c = null, at = 0 } = {}) { if (on) return 'skip'; on = true; dusk = false; until = to; close = c; heavy = lean = gone = after = 0; air.share = 1; K.hush(true, 'film'); curtain(); const end = new Promise(f => { done = f; }); await Promise.all([song.load(), begin && new Promise(f => { calm = f; drawn = clear = 0; })]); if (at) await new Promise(f => setTimeout(f, max(0, min(8000, at - K.now())))); /* the friend beside you sees the same second of it */ if (!on) return end; if (!gone) begin?.(); song.play({ from: at ? clamp((K.now() - at) / 1000, 0, 20) : 0 }); return end; },
     words(k) { if (k && !box) curtain(); else if (!k && !on) { box?.d.remove(); box = null; } }, // the words without the clock, for a picture of one moment
     skip() { if (on && !gone) { gone = 1e-6; shut(.4); } },
     update(dt) {

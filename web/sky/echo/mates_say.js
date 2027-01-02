@@ -10,6 +10,7 @@
 //   hearing:   P.gear, P.mates, P.doing, fightOf(P)     as they were at the moment you see P at (a little ago), see createTale below
 //   doingOf(P)                      { what, anim, since, for } as you see him now; for: ms since he began
 //   statsFor(P.gear)                what the drawing of a weapon, a shield and armour asks for (combat/view_carry.js: options.stats)
+import { FORMS } from '../combat/view_chain.js'; // CHAIN
 import { helm } from './helm.js'; // WORN
 import { actsOf, GREAT, swung } from '../combat/rt_peril.js';
 import { ITEMS } from './rules/hero.js';
@@ -49,7 +50,7 @@ const yaw = [-4, 4, 100], ms = [0, 60000, 1], X = [-2000, 2000, 10], Y = [-500, 
 const SHAPE = { kind: SHAPES, x: X, y: Y, z: X, yaw, range: [0, 60, 10], size: [0, 60, 100] }; // size: the width of a lane, the angle of a cone, the hole of a ring
 const STRIKES = ['bite', 'claw', 'butt', 'peck', 'slap', 'shot']; // the order of KINDS in combat/view_strike.js; new ones only at the end
 export const SAY = {
-  swing: [0, { combo: [1, 3, 1], yaw, heavy: one, duration: ms, contact: ms }], dodge: [0, { yaw }],
+  swing: [0, { combo: [1, 3, 1], yaw, heavy: one, duration: ms, contact: ms, form: [0, 31, 1, 0] /* CHAIN: how he does it (combat/view_chain.js FORMS) */ }], dodge: [0, { yaw }],
   cast: [0, { skill: [1, LAST, 1], rank: [1, 4, 1], yaw, contact: ms, duration: ms, x: X, y: Y, z: X }], spell: [0, { skill: [1, LAST, 1], rank: [1, 4, 1], stage: STAGES, yaw, x: X, y: Y, z: X, targets: [0, 63, 1] }], // targets: one bit for each animal
   stop: [0, {}], hurt: [0, { element: ELEMENTS }], perfect: [0, {}], block: [0, {}], heal: [0, {}], fallen: [0, {}],
   warn: [1, { id: 'id', move: MOVES, element: ELEMENTS, duration: ms, lock: ms, yaw, light: one, side: [-1, 1, 1], n: [1, 3, 1], ...SHAPE }], aim: [1, { i: [0, 2, 1], ...SHAPE }], go: [1, {}], calm: [1, {}],
@@ -69,7 +70,7 @@ const CODES = Object.keys(SAY), ID = /^[a-z][a-z0-9]{0,15}$/;
 export function packEvent(type, t, who, o = {}) { const c = CODES.indexOf(type), l = [Math.round(t), c, who]; for (const [k, d] of Object.entries(SAY[type][1])) l.push(d === 'id' ? String(o[k]) : typeof d[0] === 'string' ? Math.max(0, d.indexOf(o[k])) : r(Math.min(d[1], Math.max(d[0], Number.isFinite(o[k]) ? o[k] : 0)), d[2])); return l; }
 export function unpackEvent(l) {
   if (!Array.isArray(l) || l.length > 24) return null; const t = num(l[0], 0, 1e10), type = CODES[whole(l[1], 0, CODES.length - 1)], who = whole(l[2], -1, FOES - 1); if (t == null || !type || who == null) return null; const [about, form] = SAY[type]; if ((who < 0) !== (about === 0)) return null;
-  const o = { type, t, who }; let i = 3; for (const [k, d] of Object.entries(form)) { const v = l[i++]; if (d === 'id') { if (typeof v !== 'string' || !ID.test(v)) return null; o[k] = v; } else if (typeof d[0] === 'string') { if (whole(v, 0, d.length - 1) == null) return null; o[k] = d[v]; } else { const n = num(v, d[0], d[1]); if (n == null) return null; o[k] = d[2] === 1 ? Math.round(n) : n; } }
+  const o = { type, t, who }; let i = 3; for (const [k, d] of Object.entries(form)) { const v = l[i] ?? d[3]; i++; if (d === 'id') { if (typeof v !== 'string' || !ID.test(v)) return null; o[k] = v; } else if (typeof d[0] === 'string') { if (whole(v, 0, d.length - 1) == null) return null; o[k] = d[v]; } else { const n = num(v, d[0], d[1]); if (n == null) return null; o[k] = d[2] === 1 ? Math.round(n) : n; } }
   if ((type === 'cast' || type === 'spell' || type === 'finale' || type === 'epic') && !isSpell(o.skill)) return null; return o;
 }
 const shapeOf = s => ({ kind: s.kind, x: s.x, y: s.y, z: s.z, yaw: wrap(s.yaw || 0), range: s.range, size: s.kind === 'lane' ? s.width : s.kind === 'cone' ? s.angle : s.inner || 0 });
@@ -89,7 +90,7 @@ export function createTeller() {
   function events(F) {
     const a = F.hero.action; if (a !== act) {
       if (act?.skill && !a) note('stop', -1); act = a;
-      if (a?.kind === 'swing') note('swing', -1, { combo: a.combo, yaw: wrap(a.yaw || 0), heavy: a.combo === 3 ? 1 : 0, duration: a.duration * 1000, contact: a.contact * 1000 });
+      if (a?.kind === 'swing') note('swing', -1, { combo: a.combo, yaw: wrap(a.yaw || 0), heavy: a.combo === 3 ? 1 : 0, duration: a.duration * 1000, contact: a.contact * 1000, form: Math.max(0, FORMS.indexOf(a.form || '')) });
       else if (a?.skill) { const q = a.at || a.target || F.target || F.player; note('cast', -1, { skill: a.skill, rank: a.rank, yaw: wrap(a.yaw || 0), contact: a.contact * 1000, duration: a.duration * 1000, x: q.x, y: q.y, z: q.z }); }
     }
     for (const e of F.events) {
@@ -113,7 +114,7 @@ export function createTeller() {
     const F = A.F, t = Math.round(clock()), h = F.hero, a = h.action; let m = 0; if (h.dodge > 0) m |= HERO.dodge; if (h.hover > 0) m |= HERO.hover; if (h.hidden) m |= HERO.hidden; if (h.rage) m |= HERO.rage; if (a?.kind === 'channel') m |= HERO.channel; if (h.ward) m |= HERO.ward; if (h.still) m |= HERO.still;
     const you = [t, share(h.hp, h.max), share(h.shield, h.max), m, foes.indexOf(F.target)]; if (!old || you.some((v, i) => i && v !== old[i])) hero.push(old = you); if (hero.length > 24) hero.shift();
     foes.forEach((e, i) => {
-      let f = 0; for (const k in FOE) if (e[k] > 0) f |= FOE[k]; const q = [t, i, r(e.x, 100), r(e.y, 100), r(e.z, 100), r(wrap(e.yaw || 0), 100), r(e.lift, 100), share(e.hp, e.max), f], b = last[i];
+      let f = 0; for (const k in FOE) if (e[k] > 0) f |= FOE[k]; if (e.duel?.state === 'kneel') f |= FOE.broken; /* DUEL */ const q = [t, i, r(e.x, 100), r(e.y, 100), r(e.z, 100), r(wrap(e.yaw || 0), 100), r(e.lift, 100), share(e.hp, e.max), f], b = last[i];
       if (b && Math.hypot(q[2] - b[2], q[3] + q[6] - b[3] - b[6], q[4] - b[4]) < 0.04 && Math.abs(wrap(q[5] - b[5])) < 0.1 && q[7] === b[7] && q[8] === b[8]) { held[i] = q; return; }
       if (held[i] && b && t - held[i][0] < 1200) rows.push(held[i]); held[i] = null; rows.push(last[i] = q);
     }); while (rows.length > 60) rows.shift(); brood.push(...packSmall(F, small, t)); while (brood.length > 60) brood.shift();

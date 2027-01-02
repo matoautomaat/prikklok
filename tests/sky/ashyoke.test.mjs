@@ -11,8 +11,7 @@ import { DT, dist } from '../../web/sky/combat/rt_space.js';
 import { ID, KEEPS, SIGN, marksOf } from '../../web/sky/combat/rt_ashyoke.js';
 import { WILD_GIANTS, GIANTS, GIANT } from '../../web/sky/echo/rules/giants.js';
 import { OPEN_GIANTS } from '../../supabase/functions/echo/server.js';
-import { YARD } from '../../web/sky/places/peak.js'; import { FORE, LINE, BACK } from '../../web/sky/places/peak_road.js';
-import { WAY } from '../../web/sky/places/peak_way.js';
+import { YARD } from '../../web/sky/places/peak.js'; import { FORE, LINE, BACK } from '../../web/sky/places/peak_road.js'; import { out } from '../../web/sky/places/peak_turn.js'; import { ROADS } from '../../web/sky/places/bull_land.js';
 import { createRace, newRunner } from '../../web/sky/sim.js';
 import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
@@ -86,10 +85,10 @@ test('a friend who looks on can lay the same marks from a few numbers', () => {
     assert.equal(l.length, c.marks.length, c.id); l.forEach((s, i) => { const o = { ...c.marks[i], ...c.marks[i].full }; for (const k of ['x', 'z', 'range', 'at']) assert.ok(Math.abs(s[k] - o[k]) < .3, c.id + ' ' + k); }); }); assert.ok(seen.size > 20);
 });
 
-test('without one jump you walk from the road round the mountain through the Horned Gate onto the long road, and from the last gate over the bridge into his yard', () => {
-  const { C } = R.C(ID), g = C.guards.find(q => q.id === ID), walk = (from, to) => { const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }); Object.assign(p, { x: from[0], y: .5, z: from[1] }); p.last = { x: p.x, y: p.y, z: p.z };
+test('without one jump you walk from the first gate of his kingdom over the lava, through the Horned Gate onto the long road, and from the last gate over the bridge into his yard', () => {
+  const { C } = R.C(ID), g = C.guards.find(q => q.id === ID), walk = (from, to) => { const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }); Object.assign(p, { x: from[0], y: from[2] ?? .5, z: from[1] }); p.last = { x: p.x, y: p.y, z: p.z };
     for (const [x1, z1] of to) { let t = 0; for (; Math.hypot(x1 - p.x, z1 - p.z) > .6 && t < 12; t += DT) { const x = x1 - p.x, z = z1 - p.z, l = Math.hypot(x, z); W.step({ me: { x: x / l, z: z / l, jump: false, slide: false, use: false } }); } assert.ok(t < 12, `stops at ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`); } return p; };
-  const a = walk([WAY[10][0], WAY[10][1]], [[FORE.x, FORE.z], ...LINE]); assert.ok(a.ground); const b = walk([BACK.x, BACK.z], [[g.stand.x, g.stand.z]]); assert.ok(b.ground && Math.abs(b.y - g.stand.y) < .3);
+  const a = walk([272, 37.4, 9], [...ROADS.main.pts, ...[[-61, 28], [-60, 11.5], [-57.2, 1.4], [-60, -5], [FORE.x, FORE.z], ...LINE].map(q => out(...q))]); assert.ok(a.ground); const b = walk(out(BACK.x, BACK.z), [[g.stand.x, g.stand.z]]); assert.ok(b.ground && Math.abs(b.y - g.stand.y) < .3);
 });
 
 test('the whole fight stays in its target, everybody sees the second act, and no single blow decides it', () => {

@@ -46,7 +46,7 @@ export function createDance({ root, ui, t, X, p, w, same, audio, mates = () => n
     if (dead) return; const figs = mates()?.figs; if ((tick -= dt) <= 0) { tick = 0.3; near = false; for (const F of figs?.values() || []) if (F.o?.x != null && F.d < NEAR) near = true; const v = near && may() || !!dance; if (btn.hidden === v) { btn.hidden = !v; if (!v) pop.show(false); } for (const b of pop.e.children) b.classList.toggle('is-on', b.dataset.dance === dance); together(figs); }
     if (dance) { if (!free() || X.anim !== 'idle' || X.body !== body) stop(); else { X.face = me.face; X.look = me.look(p.x, p.y, p.z, X.yaw ?? p.yaw); const d = DANCES[dance]; if (d.hop) { const b = Math.floor(beatOf(d, clock())); if (b !== me.pal) { me.pal = b; if (d.hop(b)) for (const B of pals()) if (B && Math.hypot(B.root.position.x - p.x, B.root.position.z - p.z) < 7) B.do?.('hop'); } } } }
     if (!dance && body && X.body === body && !me.on) { X.body = null; body = null; }
-    let k = dance, vol = 1; if (!k && may()) { let far = HEARD; for (const F of figs?.values() || []) if (F.dance && F.d < far) { far = F.d; k = F.dance; } vol = Math.max(0.12, 1 - far / HEARD); } music(k, vol);
+    let k = dance, vol = 1; if (!k && may()) { let far = HEARD; for (const F of figs?.values() || []) if (F.dance && !DANCES[F.dance].only /* the house plays that itself */ && F.d < far) { far = F.d; k = F.dance; } vol = Math.max(0.12, 1 - far / HEARD); } music(k, vol);
   });
   return {
     start, stop, btn, pop, get word() { return dance ? WORD + dance : ''; }, get dance() { return dance; }, get me() { return me; }, get tune() { return tune; }, song,

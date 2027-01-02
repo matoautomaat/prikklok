@@ -124,7 +124,7 @@ test('rejects invalid counts, runs, angles, abilities, assistance, truncation an
     wire(0, '00000000'), wire(MAX_STEPS + 1, '00001111' + (MAX_STEPS + 1).toString(2)),
     wire(1, '00000001'), wire(15, '00001111' + '000000000001111'), wire(1, '000000001'),
     wire(1, '0010' + '101'), wire(1, '0100' + '001'), wire(1, '0010' + '011'),
-    wire(1, controls + '001' + '1000011'), wire(1, controls + '001' + '1101111'), // 67 and 111: seven bits hold them, but no spell has that number
+    wire(1, controls + '001' + '1000100'), wire(1, controls + '001' + '1101111'), // 68 and 111: seven bits hold them, but no spell has that number
     wire(1, controls + '010' + '0111111'),
     wire(1, controls + '100' + '1100101'),
   ]) assert.throws(() => unpack(text), bad);
@@ -149,13 +149,13 @@ test('a recording has a single encoding for turns, buttons and repeat runs', () 
   ]) assert.throws(() => unpack(text), bad);
 });
 
-test('the spare bit is reserved: never written, refused when it is there, and a recording of the older buttons is never read', () => {
+test('the eighth bit is the weapon kept pressed; no other word gets into it, and a recording of the older buttons is never read', () => {
   const plain = record([{ attack: true }, { attack: true }]);
   assert.equal(record([{ attack: true, nonlethal: true }, { attack: true, nonlethal: true }]), plain);
   assert.ok(!('nonlethal' in canonicalInput({ nonlethal: true })) && unpack(plain).every(f => !('nonlethal' in f)));
-  for (const buttons of ['10000000', '10000001', '11111111']) assert.throws(() => unpack(wire(1, '1000' + '1' + buttons + '000')), bad, buttons);
+  assert.ok(unpack(wire(1, '1000' + '1' + '10000000' + '000'))[0].press); const kept = unpack(record([{ attack: true }, { press: true }, {}])); assert.deepEqual(kept.map(f => !!f.press), [false, true, false]);
   assert.ok(unpack(wire(1, '1000' + '1' + '00000010' + '000'))[0].dodge); // the same record without the bit is fine
-  assert.equal(TAPE, '6'); for (const old of ['1', '2', '3', '4', '5', '7']) assert.throws(() => unpack(old + plain.slice(1)), bad);
+  assert.equal(TAPE, '7'); for (const old of ['1', '2', '3', '4', '5', '6']) assert.throws(() => unpack(old + plain.slice(1)), bad);
 });
 
 test('the two orders to who walks with you cross the wire as one press, never as something held; a number from 47 on stays refused as long as no spell has it', () => {

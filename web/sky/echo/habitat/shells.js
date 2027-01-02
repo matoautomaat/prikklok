@@ -1,10 +1,13 @@
 // WOLKENTUIN: shapes for the homes of the visitors, made here out of numbers: nothing to load. All have y up and stand on y = 0.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
-const { sin, cos, PI, max, min, abs, floor, sqrt } = Math;
+const { sin, cos, PI, max, min, abs, floor, round, sqrt } = Math;
 export const hex = h => new THREE.Color(h), blend = (a, b, k) => a.clone().lerp(b, max(0, min(1, k)));
 
+// coarser(on, f): what f makes has fewer corners (the lightest setting; only for what stands still and is small)
+let thin = false; export const coarser = (on, f) => { const was = thin; thin = !!on; try { return f(); } finally { thin = was; } };
 // a surface over u, v (0..1): f(u, v, V) puts the point in V
 export function sheet(nu, nv, f) {
+  if (thin) { nu = max(2, round(nu * .6)); nv = max(2, round(nv * .6)); }
   const pos = [], uv = [], idx = [], V = new THREE.Vector3();
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { f(i / nu, j / nv, V); pos.push(V.x, V.y, V.z); uv.push(i / nu, j / nv); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
@@ -22,7 +25,7 @@ export const spiral = ({ turns = 5.2, fat = 0.3, nu = 84, nv = 9 } = {}) => shee
   V.set(cos(a) * (R * 0.52 + cos(b) * r * lip), y * 0.95 + 0.14 * k + sin(b) * r * 1.02 * lip, sin(a) * (R * 0.52 + cos(b) * r * lip));
 });
 // a pebble or a boulder, a little flat. fine: 2 with small facets, 1 for what is smaller than your foot (80 triangles, rounded off by its normals)
-export const stone = (seed = 1, flat = 0.6, fine = 2) => { const g = new THREE.IcosahedronGeometry(1, fine), P = g.attributes.position, V = new THREE.Vector3(); for (let i = 0; i < P.count; i++) { V.fromBufferAttribute(P, i); const n = 1 + 0.13 * sin(V.x * 2.3 + seed * 1.7) * cos(V.z * 2.1 - seed) + 0.08 * sin(V.y * 3.1 + seed * 2.3); P.setXYZ(i, V.x * n, V.y * n * flat, V.z * n); } if (fine > 1) g.computeVertexNormals(); else { const N = g.attributes.normal; for (let i = 0; i < P.count; i++) { V.set(P.getX(i), P.getY(i) / flat / flat, P.getZ(i)).normalize(); N.setXYZ(i, V.x, V.y, V.z); } } return g; };
+export const stone = (seed = 1, flat = 0.6, fine = 2) => { if (thin) fine = min(fine, 1); const g = new THREE.IcosahedronGeometry(1, fine), P = g.attributes.position, V = new THREE.Vector3(); for (let i = 0; i < P.count; i++) { V.fromBufferAttribute(P, i); const n = 1 + 0.13 * sin(V.x * 2.3 + seed * 1.7) * cos(V.z * 2.1 - seed) + 0.08 * sin(V.y * 3.1 + seed * 2.3); P.setXYZ(i, V.x * n, V.y * n * flat, V.z * n); } if (fine > 1) g.computeVertexNormals(); else { const N = g.attributes.normal; for (let i = 0; i < P.count; i++) { V.set(P.getX(i), P.getY(i) / flat / flat, P.getZ(i)).normalize(); N.setXYZ(i, V.x, V.y, V.z); } } return g; };
 // a leaf that lies flat, its stem at the origin and its tip at +z
 export const leaf = (w = 0.34, bow = 0.1) => sheet(4, 7, (u, v, V) => { const s = (u - 0.5) * 2, half = w * sin(PI * Math.pow(v, 0.8)) * (1 - 0.15 * v); V.set(s * half, bow * sin(v * PI) - 0.05 * s * s, v); });
 // a lily pad: round, one cut, a raised edge; radius 1, on y = 0

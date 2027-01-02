@@ -18,7 +18,7 @@ test('each class has its own force and its own price, the greatest by far the mo
 });
 
 test('seconds for one use, and six tenths of all damage from spells', () => {
-  for (const level of [10, 30]) for (const gear of [0, 6]) { const q = R.long(R.statsAt(level, gear), level), [b, m, u] = [1, 54, 8].map(id => q.need[id]), say = JSON.stringify([level, gear, q]);
+  for (const level of [10, 30]) for (const gear of [0, 6]) { const q = R.long(R.statsAt(level, gear), level, 'normal', 24 /* fights: with 3 the same rule gave 21.1 or 22.4 seconds by the dice */), [b, m, u] = [1, 54, 8].map(id => q.need[id]), say = JSON.stringify([level, gear, q]);
     assert.ok(b > 6.5 && b < 11, say); assert.ok(m > 13 && m < 22, say); assert.ok(u > 42 && u < 72, say); assert.ok(q.share > .5 && q.share < .75, say); }
 });
 

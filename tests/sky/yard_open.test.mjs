@@ -21,7 +21,7 @@ const C = makeCourse({}), body = (x, z) => C.near(x, z).some(s => { if (s.gone |
 
 for (const low of [true, false]) test(`no block of the rim stands in the way in over the last bridge, ${low ? 'phone' : 'full'}`, () => {
   const H = heights(low), bad = []; let rim = 0;
-  for (const [k, y] of H) { const [i, j] = k.split(',').map(Number), x = i * S, z = j * S; if (y > .6) rim++; if (y > .6 && x > YARD.x + 8 && x < YARD.x + 18 && Math.abs(z - YARD.z) < 8.3 && !body(x, z)) bad.push([x, z, +y.toFixed(1)]); }
+  for (const [k, y] of H) { const [i, j] = k.split(',').map(Number), x = i * S, z = j * S; if (y > .6) rim++; if (y > .6 && x < YARD.x - 8 && x > YARD.x - 18 && Math.abs(z - YARD.z) < 8.3 && !body(x, z)) bad.push([x, z, +y.toFixed(1)]); }
   assert.ok(rim > 1000, 'the rim itself is still there: ' + rim); assert.deepEqual(bad, []);
 });
 

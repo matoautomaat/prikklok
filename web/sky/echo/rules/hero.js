@@ -52,7 +52,7 @@ const BASES = {
   cloak: ['Cloak', '披风', {}],
 };
 const HANDLING = {
-  sword: ['Stay close and finish your combo with a heavy third strike.', '近身连续挥砍，以第三次重击收尾。'],
+  sword: ['Stay close and finish your combo with a heavy last strike.', '近身连续挥砍，以最后一记重击收尾。'],
   greatsword: ['More reach and power. Wait until your opponent stands still.', '招式较慢，趁对手停步时挥出强力远斩。'],
   dual: ['Follow up your first hit right away. Each strike alone is lighter.', '出招更快，单次伤害较低。'],
   katana: ['Critical hits come more often and hit harder.', '更容易打出暴击，暴击伤害也更高。'],

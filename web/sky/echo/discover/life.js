@@ -4,6 +4,7 @@
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { answerOf } from '../rules/treasures.js';
 import { DEN, SHRINE, TREE } from '../../places/discover.js';
+import { park } from '../tables/park.js'; // the stone tables with the board games
 import { lanterns } from './lantern.js';
 const { sin, cos, atan2, hypot, min, max, PI, abs, round, floor } = Math, TAU = PI * 2, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), soft = k => { k = clamp(k); return k * k * (3 - 2 * k); };
 const rnd = n => abs(sin(n * 127.1 + 11.7) * 43758.5) % 1, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
@@ -15,6 +16,7 @@ function shape(tris, colors) {
 }
 
 export const LIFE = {
+  park,
   // ---- a seat; after a while the world plays along, very softly
   bench(o, H) {
     let next = 0, i = 0; const seat = { x: -.42, y: .53, z: .02, yaw: 0, view: { dist: 5.4, up: .9 } };

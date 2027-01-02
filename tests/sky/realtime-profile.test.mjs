@@ -268,7 +268,7 @@ test('each signature item carries its own effect into a real combat step', () =>
     if (id === 'blood') F.hero.hp -= 33;
     if (id === 'phoenix') F.hero.hp = 1;
     const events = [], fields = new Set();
-    for (let i = 0; i < (id === 'phoenix' ? 100 : 75); i++) {
+    for (let i = 0; i < 100 /* the row of a sword has four blows: the last one comes after 1.2 s */; i++) {
       F.step({ attack: !['storm', 'phoenix'].includes(id) && i % 4 === 0, dodge: id === 'storm' && !i });
       events.push(...F.events);
       for (const q of F.fields) fields.add(q.element);

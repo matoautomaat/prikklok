@@ -9,7 +9,7 @@ export function ahead() { for (const f of ['run', 'land', 'far', 'castle', 'mark
 const nap = ms => new Promise(r => setTimeout(r, ms));
 export function createSnow(X) {
   const { store, me, land = 'isles', busy = () => false } = X, state = () => fresh(store.state.tales?.snow, store.now()); let R = null, M = null, coming = false, wait = 0, gone = false, left = null;
-  const wanted = () => { if (R) return true; const s = state(); if (s.e === 1 || s.b === 1) return true; const h = HERE[land]; if (!h || land === 'peak' && s.e || land === 'isles' && (s.b || s.until)) return false; return Math.hypot(me.x - h[0], me.z - h[1]) < h[2]; };
+  const wanted = () => { if (R) return true; const s = state(); if (s.e === 1 || s.b === 1 || X.parts?.crew?.lead('e') || X.parts?.crew?.lead('b')) return true; const h = HERE[land]; if (!h || land === 'peak' && s.e || land === 'isles' && (s.b || s.until)) return false; return Math.hypot(me.x - h[0], me.z - h[1]) < h[2]; };
   async function fetchIt() { coming = true; try { const m = await import('./snow/run.js'); if (!gone) { R = m.createRun(X, { land, busy, state }); if (left) R.fell(left); } } catch (e) { console.warn('sky: without the snow quest', e?.message); wait = 20; } coming = false; }
   if (HERE[land]) import('./snow/marks.js').then(m => { if (!gone) M = m.createMarks(X, { land, state }); }).catch(() => {});
   let H = null; if (land === 'skerry') import('./snow/haze.js').then(m => { if (!gone) H = m.createHaze({ own: () => isStanding(state(), store.now()), now: () => store.now() }); }).catch(() => {}); // friends in a palace that you do not have
