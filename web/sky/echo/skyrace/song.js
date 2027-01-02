@@ -13,8 +13,7 @@ function* song(b) {
 }
 const sweep = (b, d, f0, f1, v, up) => { let lo = 0, bd = 0; const n = Math.min(d * SR | 0, b.length); for (let i = 0; i < n; i++) { const u = i / n, g = 2 * Math.sin(Math.PI * Math.min(.24, (f0 + (f1 - f0) * u) / SR)); lo += g * bd; const hi = noise() - lo - .7 * bd; bd += g * hi; b[i] += v * bd * Math.sin(Math.PI * u ** up) ** 1.4; } };
 export const SOUNDS = {
-  '*song_skyrace': [BEAT * 32, .46, song],
-  sr_ring: [1.1, .36, b => { pluck(b, 0, 81, .4, 1); pluck(b, .05, 88, .3, .9); pluck(b, .1, 93, .16, .8); }], sr_miss: [.5, .24, b => { pluck(b, 0, 62, .4, .3); pluck(b, .12, 57, .4, .36); }],
-  sr_boost: [1.1, .5, b => { sweep(b, 1.05, 380, 2600, .8, .6); }], sr_gust: [1.6, .42, b => { sweep(b, 1.6, 300, 900, .9, 1); }], sr_gong: [2.6, .5, b => { for (const [r, v, d] of [[1, .5, 2.5], [1.48, .3, 2], [2.1, .26, 1.5], [2.9, .16, 1]]) { const n = d * SR | 0; for (let i = 0; i < n; i++) b[i] += v * (1 - i / n) ** 2.2 * Math.min(1, i / 200) * Math.sin(TAU * 132 * r * i / SR * (1 + .002 * Math.sin(i / SR * 9))); } }],
-  sr_pick: [.7, .34, b => { pluck(b, 0, 86, .4, .4); pluck(b, .08, 90, .4, .5); }], sr_hit: [.5, .4, b => { drum(b, 0, 180, .5, .2); sweep(b, .45, 900, 300, .7, .4); }], sr_end: [2.4, .44, b => { for (const [t, m] of [[0, 74], [.14, 78], [.28, 81], [.42, 86], [.42, 78], [.42, 62]]) pluck(b, t, m, .3, 1.9); flute(b, .42, 86, .16, 1.6); }],
+  '*song_skyrace': [BEAT * 32, .15, song],
+  sr_ring: [.9, .2, b => { pluck(b, 0, 81, .4, .9); }],
+  sr_boost: [1.1, .12, b => { sweep(b, 1.05, 380, 2600, .8, .6); }], sr_end: [2.4, .2, b => { for (const [t, m] of [[0, 74], [.14, 78], [.28, 81], [.42, 86], [.42, 78], [.42, 62]]) pluck(b, t, m, .3, 1.9); flute(b, .42, 86, .16, 1.6); }],
 };

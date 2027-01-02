@@ -3,13 +3,10 @@
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { maker } from '../finds_shapes.js';
 import { gustAt } from '../rules/skyrace.js';
+import { createHoops } from './hoops.js';
 const { sin, cos, PI, min, max, hypot, abs, floor } = Math, TAU = PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C3 = h => new THREE.Color(h), UP = V(0, 1, 0);
 const rough = (x, y, z) => sin(x * .71 + z * .33) * cos(y * .64 - x * .21) + .5 * sin(z * 1.37 + y * 1.1) * cos(x * 1.63);
 
-function ringShape(low) { // a hoop of gold with twelve small petals, radius 1
-  const m = maker(); m.add(new THREE.TorusGeometry(1, .042, low ? 4 : 6, low ? 32 : 40), '#ffffff').add(new THREE.TorusGeometry(1.085, .016, low ? 3 : 4, low ? 26 : 40), '#fff3cf');
-  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; m.add(new THREE.SphereGeometry(1, low ? 5 : 6, low ? 3 : 4), i % 3 ? '#ffe9b8' : '#ffffff', { at: [cos(a) * 1.1, sin(a) * 1.1, 0], turn: [0, 0, a], size: [.085, .04, .035] }); } return m.done();
-}
 function parcelShape() { // a bundle of folded silk with a knot, under two paper wings
   const m = maker(), silk = (x, y, z) => C3('#e8604f').lerp(C3('#f7a65a'), max(0, min(1, .5 + y * .7 + .25 * sin(Math.atan2(x, z) * 5)))), gold = '#f6d27a';
   m.add(new THREE.SphereGeometry(1, 12, 8), silk, { size: [.95, .72, .95] }).add(new THREE.TorusGeometry(.8, .06, 5, 20), gold, { at: [0, -.08, 0], turn: [PI / 2, 0, 0] }); for (const s of [-1, 1]) m.add(new THREE.ConeGeometry(.24, .8, 6), '#f2b06a', { at: [s * .4, .82, 0], turn: [0, 0, -s * 1.05], size: [1, 1, .5] }).add(new THREE.SphereGeometry(1, 8, 4), '#fff6df', { at: [s * 1.45, .35, 0], turn: [.2, 0, s * .5], size: [.8, .06, .42] });
@@ -44,8 +41,7 @@ const light = (uniforms, vertexShader, fragmentShader, o = {}) => new THREE.Shad
 export function createScene({ w, C }) {
   const root = new THREE.Group(), own = [], U = { time: { value: 0 }, gust: { value: [0, 0, 0, 0, 0, 0] } }, look = w.look, put = (g, m, o = {}) => { const e = new THREE.Mesh(g, m); own.push(g); if (o.mine) own.push(m); e.name = 'skyrace.' + (o.name || ''); root.add(e); return e; }, O = new THREE.Object3D(), K = new THREE.Color(); root.name = 'skyrace'; w.scene.add(root);
   const facing = q => V(q.x + q.dx, q.y + q.dy, q.z + q.dz);
-  const basic = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); own.push(basic); const many = (g, n, name) => { const m = new THREE.InstancedMesh(g, basic, n); own.push(g, m); m.frustumCulled = false; m.name = 'skyrace.' + name; for (let i = 0; i < n; i++) m.setColorAt(i, K.set('#fff')); root.add(m); return m; };
-  const rings = many(ringShape(w.tier === 'low'), C.rings.length, 'rings'), parcels = new THREE.InstancedMesh(parcelShape(), look.toon({ kind: 'plain', vertexColors: true, glow: .16 }), C.parcels.length); own.push(parcels.geometry, parcels); parcels.frustumCulled = false; parcels.name = 'skyrace.parcels'; root.add(parcels);
+  const hoops = createHoops({ w, C }), parcels = new THREE.InstancedMesh(parcelShape(), look.toon({ kind: 'plain', vertexColors: true, glow: .16 }), C.parcels.length); own.push(parcels.geometry, parcels); parcels.frustumCulled = false; parcels.name = 'skyrace.parcels'; root.add(parcels, hoops.root);
   const gates = [C.at(30), C.end].map(q => { const g = new THREE.Object3D(); g.position.set(q.x, q.y, q.z); g.lookAt(facing({ ...q, dy: 0 })); g.updateMatrix(); return g.matrix.clone(); }), gate = new THREE.InstancedMesh(gateShape(), look.toon({ kind: 'plain', vertexColors: true, glow: .08 }), 2); own.push(gate.geometry, gate); gates.forEach((m, i) => gate.setMatrixAt(i, m)); gate.frustumCulled = false; root.add(gate);
   { const [a, b] = C.D.tunnel, l = []; for (let s = a; s < b; s += 5) l.push(C.at(s)); put(tunnelShape(l), look.toon({ kind: 'plain', vertexColors: true, glow: .1 }), { name: 'tunnel' }); }
   const fs = C.D.falls.map(([n, h]) => ({ q: C.at(n), h })); put(isletShape(fs), look.toon({ kind: 'plain', vertexColors: true }), { name: 'islets' });
@@ -55,21 +51,21 @@ export function createScene({ w, C }) {
   // what parcels do: a coat of cloud, the ring of a gong, a line of silk, a bun that flies
   const soft = (color, opacity, o = {}) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, toneMapped: false, ...o }), coat = put(new THREE.SphereGeometry(1.25, 24, 16), light({ time: U.time, k: { value: 0 } }, 'varying vec3 vN,vP; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vP=position; gl_Position=projectionMatrix*p; }', `uniform float time,k; varying vec3 vN,vP; void main(){ float e=pow(1.-abs(vN.z),2.2), s=.5+.5*sin(vP.y*5.+sin(vP.x*4.+time*1.7)*1.3+time); gl_FragColor=vec4(mix(vec3(.72,.92,1.),vec3(1.),s),(e*.75+.07*s)*k); ${TONE} }`, { side: THREE.FrontSide }), { mine: true, name: 'coat' }), wave = put(new THREE.TorusGeometry(1, .035, 6, 48), soft('#ffdf8a', .8), { mine: true, name: 'wave' }), line = put(new THREE.CylinderGeometry(.06, .06, 1, 5, 1, true), soft('#ff9fb0', .9), { mine: true, name: 'line' }), bunG = maker().add(new THREE.SphereGeometry(.5, 10, 7), '#fff6e4', { size: [1, .78, 1] }).add(new THREE.SphereGeometry(.12, 6, 4), '#f0a7a0', { at: [0, .38, 0] }).done(), bun = put(bunG, look.toon({ kind: 'plain', vertexColors: true, glow: .2 }), { name: 'bun' }); for (const e of [coat, wave, line, bun]) { e.visible = false; e.frustumCulled = false; }
   const ghost = put(new THREE.SphereGeometry(.42, 10, 7), soft('#fff2b8', .75, { blending: THREE.AdditiveBlending }), { mine: true, name: 'ghost' }); ghost.visible = false;
-  const pop = new Float32Array(C.rings.length), Q = C.rings.map(q => { O.position.set(q.x, q.y, q.z); O.lookAt(facing(q)); return O.quaternion.clone(); }), turn = new THREE.Quaternion(), Z = V(0, 0, 1); let T = 0, throws = [], ringing = null;
+  let T = 0, throws = [], ringing = null;
   root.userData.first = 2; // ready before the far corners of the land are: no race without rings
   return {
-    root, caught(i) { pop[i] = 1; }, clear() { pop.fill(0); throws = []; ringing = null; }, show(v) { root.visible = v; },
+    root, clear() { throws = []; ringing = null; }, show(v) { root.visible = v; },
     gong(p) { ringing = { x: p.x, y: p.y, z: p.z, t: 0 }; }, toss(from, to, done) { throws.push({ from, to, t: 0, done }); },
     ghost(p) { ghost.visible = !!p; if (p) ghost.position.copy(p); },
     update(dt, t, me, at, lined) { // me: your flyer, or null (nobody flies: everything calm); at: where you are drawn
       T += dt; U.time.value = T; C.gusts.forEach((q, i) => { U.gust.value[i] = gustAt(q, t); });
-      const glow = me?.fx.glow > 0 ? 1.8 : 1; const eye = w.camera.position, e = w.camera.matrixWorld.elements; let shown = 0; /* only the rings near you: the next ten, and what you just left */ for (let i = 0; i < C.rings.length; i++) { const q = C.rings[i], s = me?.rings[i] | 0, next = me && i === me.next; pop[i] = s === 1 ? max(0, pop[i] - dt * 2.6) : pop[i]; const k = s === 1 ? (pop[i] > 0 ? q.r * (1.9 - .9 * pop[i]) : 0) : q.r * (s === 2 ? 1 : glow) * (next ? 1.05 + .05 * sin(T * 6) : 1); if (!(k > 0) || i < (me?.next || 0) - 3 || i > (me?.next || 0) + 9 || (eye.x - q.x) * e[8] + (eye.y - q.y) * e[9] + (eye.z - q.z) * e[10] < -q.r * 2) continue; /* or behind you */ const at = shown++; O.position.set(q.x, q.y, q.z); O.quaternion.copy(Q[i]).multiply(turn.setFromAxisAngle(Z, T * (next ? .9 : .25))); O.scale.setScalar(max(.0001, k)); O.updateMatrix(); rings.setMatrixAt(at, O.matrix); rings.setColorAt(at, s === 2 ? K.set('#b98f97') : next ? K.set('#ffc83d') : s === 1 ? K.set('#fff3b0') : K.set(i === me?.next + 1 ? '#f4d98d' : '#bfeadd')); } rings.count = shown; rings.instanceMatrix.needsUpdate = rings.instanceColor.needsUpdate = true;
+      hoops.update(T, me);
       let hung = 0; for (let i = 0; i < C.parcels.length; i++) { const q = C.parcels[i], b = me?.back[i] || 0, k = b > .6 ? 0 : 1 - b / .6; if (!(k > 0) || me && Math.hypot(q.x - me.x, q.y - me.y, q.z - me.z) > 170) continue; O.position.set(q.x, q.y + sin(T * 1.7 + i * 2) * .35, q.z); O.rotation.set(0, T * .8 + i, .1 * sin(T * 2 + i)); O.scale.setScalar(max(.0001, k * 1.25)); O.updateMatrix(); parcels.setMatrixAt(hung++, O.matrix); } parcels.count = hung; parcels.instanceMatrix.needsUpdate = true;
       coat.visible = !!me && me.fx.cloud > 0; if (coat.visible) { coat.position.copy(at); coat.position.y += .9; coat.rotation.y = T * .6; coat.material.uniforms.k.value = min(1, me.fx.cloud); }
       wave.visible = !!ringing; if (ringing) { ringing.t += dt; const k = ringing.t / .8; if (k >= 1) ringing = null; else { wave.position.set(ringing.x, ringing.y + 1, ringing.z); wave.rotation.x = PI / 2; wave.scale.setScalar(2 + 42 * k); wave.material.opacity = .85 * (1 - k); } }
       line.visible = !!lined; if (lined) { const a = V(at.x, at.y + 1.1, at.z), d = V(lined.x, lined.y + 1, lined.z).sub(a), l = d.length(); line.position.copy(a).addScaledVector(d, .5); line.quaternion.setFromUnitVectors(UP, d.normalize()); line.scale.set(1, l, 1); }
       bun.visible = throws.length > 0; for (const q of [...throws]) { q.t += dt / .55; const a = q.from(), b = q.to(), k = min(1, q.t); bun.position.set(a.x + (b.x - a.x) * k, a.y + 1 + (b.y - a.y) * k + sin(k * PI) * 3, a.z + (b.z - a.z) * k); bun.rotation.set(k * 9, k * 4, 0); if (q.t >= 1) { throws.splice(throws.indexOf(q), 1); q.done?.(b); } }
     },
-    dispose() { root.removeFromParent(); for (const g of new Set(own)) g.dispose?.(); },
+    dispose() { hoops.dispose(); root.removeFromParent(); for (const g of new Set(own)) g.dispose?.(); },
   };
 }
