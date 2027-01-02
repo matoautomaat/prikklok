@@ -94,7 +94,16 @@ export const UNINVITED = {
   hints: [['Her walls of thread can be cut. Two blows are enough.', '她的线墙可以砍断，两下就够。'], ['The hands of the clock always go the same way round. Walk against them.', '指针总往同一个方向转，迎着它走。'], ['When everything comes loose, run to the empty chair.', '当一切都散开时，跑到空椅子旁边。']],
   gives: { stones: { jade: 6, amber: 4 } },
 };
-export const WILD_GIANTS = [BELLHART, CROAKER, PLOUGH, SKERROK, EMPRESS, ASHYOKE, UNINVITED]; // they live out in a land: none of the five
+// ECHO ISLES: Sivarre, the last fencing master of the drowned Mirror Court on Ebbstone Coast. A duel, blade against blade (combat/rt_duel.js); none of the five, and it opens no door.
+export const SIVARRE = {
+  id: 'sivarre', name: ['Sivarre, the Tideglass Duellist', '潮镜剑主·熙瓦'], family: 'tide', level: 40, stage: 1, temper: 'calm', moves: [], land: 'skerry', realtime: true, core: 20,
+  hint: ['In the drowned court somebody still practises every night.', '沉没的剑庭里，每晚还有人在练剑。'], note: ['The water of the court keeps the picture of whoever steps aside in time.', '剑庭的水，会留住及时闪身之人的倒影。'],
+  rig: 'hopper', like: 'dakko', size: 3.5, r: 1.1, glow: '#9fe8e0', life: 1, base: { health: 170, power: 260, defense: 85, speed: 74 },
+  parts: [1, 2, 3].map(() => ({ family: 'tide', opens: {}, open: 2, dance: [] })),
+  hints: [['Dodge just before the blade arrives. The water strikes back for you.', '刀刃将到的一刻再闪开，水中的倒影会替你挡下。'], ['After a perfect dodge, strike at once. It stumbles.', '完美闪避后立刻出手，它会踉跄后退。'], ['The long thrust goes straight. Step aside.', '长刺只走直线，向旁边闪开。']],
+  gives: { stones: { jade: 6, star: 4 } },
+};
+export const WILD_GIANTS = [BELLHART, CROAKER, PLOUGH, SKERROK, EMPRESS, ASHYOKE, UNINVITED, SIVARRE]; // they live out in a land: none of the five
 export const HIDE = 0.3, OPEN = 2.6;         // what is left of a blow on its hide; and on the weak place
 export const HEAVY = 0.45;                  // a push moves somebody so big less
 const UNDER = 0.03, OVER = 0.02;            // levels. Too young: every level counts double. Stronger than it: then it gives more too, so it stays a giant

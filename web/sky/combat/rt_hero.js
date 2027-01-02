@@ -1,3 +1,4 @@
+import { SLIDE } from './rt_duel_table.js'; // DUEL
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { DT, clamp, disc, cone, lane, yawTo, turn, dist, trace, emit, tick, contains, soil } from './rt_space.js';
 import { ANSWER, field, strikeArea, hit, chain } from './rt_hits.js';
@@ -113,8 +114,8 @@ function action(F, input) {
     // A soft step brings the blade just into reach. Do not follow a retreating target
     // over a ledge or turn a missed swing into a teleport.
     const d = dist(p, F.target), reach = preview(F, 0, a.yaw, a.combo, a.more).range;
-    if (d > reach - .38 && d < reach + (a.answer ? ANSWER.lunge : .82) && Math.abs(turn(yawTo(p, F.target) - a.yaw)) < .5) {
-      Object.assign(p, trace(F, p, a.yaw, Math.min(a.answer ? ANSWER.step : .13, d - reach + .38)));
+    if (d > reach - .38 && d < reach + (a.answer ? ANSWER.lunge * (F.target.duel ? SLIDE.answer : 1) : .82) && Math.abs(turn(yawTo(p, F.target) - a.yaw)) < .5) {
+      Object.assign(p, trace(F, p, a.yaw, Math.min(a.answer ? ANSWER.step * (F.target.duel ? SLIDE.answer : 1) : .13, d - reach + .38)));
     }
   }
   if (a.t + 1e-8 >= a.next) { a.next = Infinity; a.pulses++; strike(F, a); }
@@ -169,6 +170,7 @@ function evade(F) {
   h.escaped = F.warnings.filter(s => s.locked && (s.route ? !s.tagged && contains(s.route, p) : !s.started && contains(s, p)));
   const o = wayOut(F, h.evadeStick); // EVADE: the best way out of what is coming; nothing coming: where you point, or back
   h.direction = o?.yaw ?? h.evadeStick ?? back(F); h.stride = o?.stride || 1; h.slip = o ? { marks: o.marks, when: o.when, over: false } : null;
+  if (F.enemies[0]?.duel) h.stride = Math.max(h.stride, SLIDE.dodge); // DUEL: clear of your own mirror image
   if (o) freeze(F, o.marks);
   h.left = { x: p.x, y: h.land ?? p.y, z: p.z, yaw: h.direction };
   emit(F, 'dodge', p, { yaw: h.direction, element: 'wind' });

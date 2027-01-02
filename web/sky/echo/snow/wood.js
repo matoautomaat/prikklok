@@ -18,7 +18,7 @@ export function createWood(K, R) {
     const f = F.e; if (on && f.arms) P.carry?.drop?.(true); /* you need your hands */ if (!on && !meets && f.B && f.mode === 'follow' && !f.arms && !f.held && !f.bye) f.follow.start();
   }
   // she goes to her place as soon as she can: whoever lay in your arms stands on her feet a moment later
-  function listens() { const f = F.e; if (calm && !meets && f.B && f.mode === 'follow' && !f.arms && !f.held && !f.bye && f.follow.state === 'follow') f.follow.hold({ ...LISTEN, y: me.y }, 5); }
+  function listens() { const f = F.e; if (calm && !meets && f.B && f.mode === 'follow' && !f.L?.F && !f.arms && !f.held && !f.bye && f.follow.state === 'follow') f.follow.hold({ ...LISTEN, y: me.y }, 5); }
   // you walk the last step to your place by yourself: nothing jumps
   K.stand = (q, yaw) => { goal = { ...q, yaw, t: 2.4 }; }; /* from every side where the song is offered: who stayed behind stood behind the lens */ K.back = () => { const c = X.cam; if (c?.now) c.yaw = c.now.yaw; c?.glide?.(.9); }; K.busy = () => !!S?.on;
   function step(dt) { const p = X.p; if (!goal || !p) return; const dx = goal.x - p.x, dz = goal.z - p.z, d = hypot(dx, dz); if ((goal.t -= dt) < 0 || d < .06) { p.vx = p.vz = 0; p.yaw = goal.yaw; goal = null; return; } const v = min(d / dt, 3.4) * dt; if (d > 7.5) { goal = null; return; } p.x += dx / d * v; p.z += dz / d * v; p.px = p.x; p.pz = p.z; }
@@ -42,7 +42,7 @@ export function createWood(K, R) {
   }
   // the way to her: only while she waits at home
   function leads(s, dt) {
-    const f = F.b; if (s.b !== 1 || s.e === 1 || f.mode !== 'follow' || !f.B || f.held || f.bye) { guide = null; return; } if (hypot(me.x - STAND[0], me.z - STAND[1]) > 95 && !guide) return; guide ||= createGuide(me, f.follow, WAYS.isles); if (guide.update(dt)) { f.B.do?.('wave'); f.B.voice?.('hello'); K.say(f.B, s.e === 2 ? 'pal_ship' : 'pal_feather'); }
+    const f = F.b; if (s.b !== 1 || s.e === 1 || f.mode !== 'follow' || !f.B || f.held || f.bye || f.L?.F) { guide = null; return; } if (hypot(me.x - STAND[0], me.z - STAND[1]) > 95 && !guide) return; guide ||= createGuide(me, f.follow, WAYS.isles); if (guide.update(dt)) { f.B.do?.('wave'); f.B.voice?.('hello'); K.say(f.B, s.e === 2 ? 'pal_ship' : 'pal_feather'); }
   }
   return {
     get on() { return !!S?.on || meets; }, get still() { return !!S && hypot(me.x - STAND[0], me.z - STAND[1]) < 5; }, /* here the lens does not turn by itself to who stands beside you: it would look into the wood, with a stone right before it (120 draws instead of 85) */ get view() { return S?.view || (meets && S ? S.sees() : null); }, get stones() { return S; }, get guide() { return guide; },

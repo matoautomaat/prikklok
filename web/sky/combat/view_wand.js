@@ -50,9 +50,9 @@ export function createWand(ink, camera, floor = (x, z, y) => y) {
   const marks = [], X = V(), Y = V(), c = V(), d = V(), end = V(); let seed = 0;
   function star(at, r, col, k, turn) { for (let i = 0; i < 3; i++) { const h = turn + i * PI / 3, s = sin(h), o = cos(h); c.copy(at).addScaledVector(X, s * r).addScaledVector(Y, o * r); d.copy(at).addScaledVector(X, -s * r).addScaledVector(Y, -o * r); ink.stroke(at, c, r * .24, col, k, .02); ink.stroke(at, d, r * .24, col, k, .02); } }
   function ragged(at, r, w, col, k, s, n) { for (let i = 0; i < n; i++) { if (noise(s + (i >> 1) * 3) < .3) continue; const h = i / n * TAU, m = (i + 1.05) / n * TAU, R = r * (.92 + .16 * noise(s + i)), Q = r * (.92 + .16 * noise(s + (i + 1) % n)); c.copy(at).addScaledVector(X, sin(h) * R).addScaledVector(Y, cos(h) * R); d.copy(at).addScaledVector(X, sin(m) * Q).addScaledVector(Y, cos(m) * Q); ink.stroke(c, d, w * (.4 + .9 * noise(s + i * 7)), col, k, .5); } }
-  const wide = (at, e) => clamp((camera.position.distanceTo(at) - 4) / 7) * .7 + 1 + (e?.boss ? .35 : 0);
+  const wide = (at, e) => clamp((camera.position.distanceTo(at) - 4) / 7) * .7 + 1 + (e?.boss && !e.duel /* DUEL: no bigger than you */ ? .35 : 0);
   // On the front of a big one, not inside it: straight towards your eye, so on the screen it stays where it is; a giant is struck on its chest or head, not between its feet.
-  const front = (v, e) => { if (!e) return v; const s = e.boss ? 5.2 : e.elder ? .9 : .35; if (e.boss) v.y = max(v.y, (e.y || 0) + 2.5); return v.lerp(camera.position, min(.55, s / max(.1, camera.position.distanceTo(v)))); };
+  const front = (v, e) => { if (!e) return v; const great = e.boss && !e.duel, s = great ? 5.2 : e.elder ? .9 : .35; if (great) v.y = max(v.y, (e.y || 0) + 2.5); return v.lerp(camera.position, min(.55, s / max(.1, camera.position.distanceTo(v)))); };
   return {
     // m: the wand in the hand · to: the breast of whom you aim at, or null
     draw(F, m, tip, to, stats, low) {

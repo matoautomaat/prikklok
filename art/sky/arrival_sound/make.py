@@ -135,15 +135,17 @@ def bellwater():
 
 
 def skerry():
-    """THE SKERRY: the sea draws back and comes, a ship's horn in the mist, whales; one old lizard under the rock"""
-    M = Piece(12.4); G = 98.; B = [4.95]; P = [7.1, 8.5]; H = 10.; M.add('wave_ocean_cauldron_wide', 0, 1, 0, 12.4, -31, 1., fi=.7, fo=1.6, lo=70, hi=6000, wide=1.2, bus='bed')
+    """THE SKERRY: the sea draws back and comes, a ship's horn in the mist, whales; one old lizard under the rock, and a duellist among the mirrors"""
+    M = Piece(12.5); G = 98.; B = [4.95, 7.]; P = [8.6]; H = 10.1; M.add('wave_ocean_cauldron_wide', 0, 1, 0, 12.5, -31, 1., fi=.7, fo=1.6, lo=70, hi=6000, wide=1.2, bus='bed')
     M.add('horn_ship_warm', TITLE, 1.4, 1., .1, -25, .75, fi=.8, fo=.1, lo=60, hi=3000, heaven=.4); M.air(0, 1.3, [G, G * 1.5], -29, 1., .2); M.hit('wave_crash_rocks_a', TITLE, 5.7, 2.4, -17, .85, win=.3, lo=60, hi=7000); M.drum(TITLE, -14, 52, 1.1); M.add('horn_ship_warm', TITLE + .1, .9, .1, 2., -20, .75, fi=.05, fo=1.2, lo=60, hi=3500, heaven=.4)
     M.add('whale_humpback_song_b', FIRST + .2, 1.8, .3, .9, -21, 1.1, fi=.2, fo=.5, lo=120, hi=4500, pan=-.5, valley=.7); M.ring(SECOND, G * 4, -23, 1.6, .5); M.add('wave_sea_cave_boom', SECOND + .1, 17.4, .3, .8, -22, 1., fi=.2, fo=.5, lo=60, hi=3500, pan=.4); M.air(HOME, 1.1, [G * 2, G * 3], -27, .1, .8); M.ring(HOME, G * 4, -25, 1.3)
     M.hit('rock_rubble_slide', B[0], GONG['rock_rubble_slide'], .9, -23, .7, lo=70, hi=5000, pan=-.3); M.boss(B[0] + .3, 'lion_roar_long', 1.6, -16, .52, post=1.6, sat=.2, drum=-14, hi=5500)
-    M.add('whale_humpback_song_b', P[0] + .3, 1.8, .5, 1.2, -19, .7, fi=.3, fo=.7, lo=90, hi=4000, pan=.35, heaven=.5); M.add('wave_crash_rocks_b', P[1] + .15, GONG['wave_crash_rocks_b'], .5, 1.3, -21, 1., fi=.3, fo=1., lo=80, hi=6000, pan=-.35); M.ring(P[1], G * 6, -28, 1.6, .4)
+    M.hit('sword_draw', B[1], GONG['sword_draw'], 1.1, -18, .9, lo=250, hi=9000, pan=.35, valley=.4); M.hit('glass_clink', B[1] + .36, GONG['glass_clink'], .9, -23, .7, lo=300, hi=9000, pan=-.3); M.drum(B[1], -18); M.ring(B[1], G * 6, -24, 1.7, -.3); M.ring(B[1] + .05, ST(G * 6, 1), -28, 1.6, .4)   # two bells half a tone apart: a mirror that is not quite you
+    M.air(B[1] + .1, 1.3, [G * 2, ST(G * 2, 3), ST(G * 4, 1)], -25, .15, .8)
+    M.add('wave_crash_rocks_b', P[0] + .15, GONG['wave_crash_rocks_b'], .5, 1.3, -21, 1., fi=.3, fo=1., lo=80, hi=6000, pan=-.35); M.ring(P[0], G * 6, -28, 1.6, .4)
     M.add('horn_ship_warm', H + .2, .9, .2, 2., -24, .75, fi=.1, fo=1.6, lo=60, hi=3000, heaven=.5); M.air(H, 2.3, [G * 2, G * 3, G * 4], -26, .15, 1.6); M.ring(H, G * 4, -25, 2.2)
     M.road(4.7, H, [G, G * 1.5, G * 3], -26)
-    return M, dict(duck=[(TITLE, -3, .5)]), {'bosses': {'skerrok': B[0]}, 'pieces2': P, 'home2': H}
+    return M, dict(duck=[(TITLE, -3, .5)]), {'bosses': dict(zip(('skerrok', 'sivarre'), B)), 'pieces2': P, 'home2': H}
 
 
 def isles():

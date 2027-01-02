@@ -23,7 +23,7 @@ function floorOf(F, had) {
 export async function load(from = new URL('../../../web/sky/', import.meta.url).href) {
   const at = p => import(new URL(p, from).href);
   const [peak, sim, rec, open, hero, spells, uses, evade, version, bell, sker, haunt, giants, hunt] = await Promise.all(['places/peak.js', 'sim.js', 'combat/profile_record.js', 'combat/profile_open.js', 'echo/rules/hero.js', 'echo/rules/spells.js', 'combat/rt_spells.js', 'combat/rt_evade.js', 'combat/profile_version.js', 'places/bellwater.js', 'places/skerry.js', 'places/haunt.js', 'echo/rules/giants.js', 'echo/rules/hunt.js'].map(at));
-  const courses = {}, land = { bellhart: 'bellwater', croaker: 'bellwater', plough: 'bellwater', skerrok: 'skerry', uninvited: 'haunt' }, mods = { peak, bellwater: bell, skerry: sker, haunt };
+  const courses = {}, land = { bellhart: 'bellwater', croaker: 'bellwater', plough: 'bellwater', skerrok: 'skerry', sivarre: 'skerry', uninvited: 'haunt' }, mods = { peak, bellwater: bell, skerry: sker, haunt };
   const place = id => { const k = land[id] || 'peak'; if (!courses[k]) { const C = courses[k] = mods[k].makeCourse(); C.late?.(); } return { C: courses[k], land: k }; };
   const { reached } = evade;
   let great = 0; // --great 57: that ultimate in the place of the usual one
@@ -83,7 +83,7 @@ export async function load(from = new URL('../../../web/sky/', import.meta.url).
   }
   return { fight, walk, stats, use: id => (great = +id || 0), GIANTS: giants.GIANTS, C: place };
 }
-export const ALL = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok', 'empress', 'ashyoke', 'uninvited'];
+export const ALL = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'bellhart', 'croaker', 'plough', 'skerrok', 'empress', 'ashyoke', 'uninvited', 'sivarre'];
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i < 0 ? d : args.splice(i, 2)[1]; }, tell = args.includes('--tell'), live = args.includes('--live'), story = args.includes('--story'), saved = opt('--saved', '0').split(',').map(Number), great = opt('--great', '0'), as = +opt('--as', 0);
   const n = +opt('--n', 20), above = opt('--above', story ? '-2' : '0').split(',').map(Number), gear = +opt('--gear', 2), him = +opt('--him', 0), from = opt('--rules', null), R = await load(from ? pathToFileURL(from + '/').href : undefined), who = opt('--who', 'good,normal,careless').split(','), list = args.filter(a => !a.startsWith('-'));

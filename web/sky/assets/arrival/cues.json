@@ -146,7 +146,7 @@
   "home2": 10.8
  },
  "skerry": {
-  "long": 12.4,
+  "long": 12.5,
   "short": 4.5,
   "title": 1.1,
   "pieces": [
@@ -155,13 +155,13 @@
   ],
   "home": 3.5,
   "bosses": {
-   "skerrok": 4.95
+   "skerrok": 4.95,
+   "sivarre": 7.0
   },
   "pieces2": [
-   7.1,
-   8.5
+   8.6
   ],
-  "home2": 10.0
+  "home2": 10.1
  },
  "isles": {
   "long": 12.0,
