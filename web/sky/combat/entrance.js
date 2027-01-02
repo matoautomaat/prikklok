@@ -11,7 +11,7 @@ import { word, voiced, call } from './entrance_words.js';
 import { createLens } from './entrance_lens.js';
 
 export const ALL = { ...LANDS, ...PEAK }, TAP = .5, NAME = 1.7; // seconds before a tap ends it; how long its name stands
-export const enters = id => !!ALL[id];
+export const enters = id => !!ALL[id] || id === 'sivarre'; // DUEL: duel/entrance.js
 // which of the three: a bowed one rises and nods, the first time of a visit is the long one, and after that the short one
 export const planOf = (id, seen, bowed) => { const E = ALL[id]; if (seen) return { kind: 'quick', clip: E.quick, roar: E.at, end: E.quick.dur, sees: 0, up: 0, does: [], voice: E.voice }; if (bowed && HONOR[id]) { const H = HONOR[id]; return { ...H, kind: 'honor', clip: H.wake }; } return { ...E, kind: 'wake', clip: E.wake }; };
 

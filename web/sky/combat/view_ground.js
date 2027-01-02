@@ -27,6 +27,7 @@ export function signsOf(settings, query = globalThis.location?.search || '') {
 // s: one of F.warnings. -> null: nothing on the ground. big: the coloured shape. Else what view_marks.js draws.
 export function groundOf(s, version = VERSION, own = false) {
   const q = s.source?.cue, quick = !!q?.light, move = s.move;
+  if (s.duel) return q?.id === 'still' && !s.started ? { look: 'front', power: 0, edge: .3 + .4 * s.progress } : null; // DUEL: you read its body and its blade, not the floor; only the widest blow has a thin edge
   if (move === 'wave' && s.started) return version === 'strong' ? { big: true } : { look: 'front', power: 1, edge: .8 };
   if (s.lies) return s.started ? { look: 'burn', power: min(1, (s.at + s.life - s.t) * 1.4), edge: .9 } : { look: 'zone', power: 1, edge: .8, grown: s.progress }; // PERIL: it stays there, whatever the giant does meanwhile
   if (version === 'strong') { if (!quick || own) return { big: true }; version = 'c'; } // RED: a quick blow too
