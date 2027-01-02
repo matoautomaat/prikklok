@@ -48,3 +48,10 @@ test('a whole castle is few strokes, follows what moves, and goes away without a
 test('over the lava it is a red evening at every hour and in every weather', () => {
   for (const hour of [0, .1, .25, .4, .55, .7, .85, .95]) for (const wet of [{}, { mist: 1 }, { rain: 1 }, { storm: 1 }]) { const o = lightLike(), d = lightLike(); lightOf(o, d, hour, { demon: 1 }, wet); for (const k of ['fog', 'low', 'cl']) assert.ok(o[k].r > o[k].b * 1.7 && o[k].r > o[k].g * 1.7, `${k} at ${hour} ${JSON.stringify(wet)} ${o[k].getHexString()}`); }
 });
+test('the fires burn on when the stones are drawn together in one stroke, and wait only for what the look still holds back', () => {
+  const w = world(); let waits = true; w.look.isWaiting = o => waits && o.name === 'keep';
+  const K = createKeep({ w, list: [{ look: 'kp_slab', x: 0, y: 0, z: 0, hx: 5, hz: 4, h: 1.2 }, { look: 'kp_brazier', x: 2, y: 0, z: 2 }] }), fire = w.scene.getObjectByName('keep-fire'), me = { x: 0, y: 0, z: 0 }, lit = () => { for (let i = 0; i < 5; i++) K.update(.2, i * .2, me, 1); return fire.geometry.instanceCount ?? fire.count; };
+  K.build?.(); assert.equal(lit(), 0, 'no fire without its bowl'); waits = false; const n = lit(); assert.ok(n > 0, 'they burn');
+  K.root.traverse(o => { if (o.isMesh) o.layers.mask = 0; }); assert.equal(lit(), n, 'gather.js joined the stones');
+  me.x = 200; lit(); assert.equal(lit(), 0, 'far away'); me.x = 0; K.update(.01, 2, me, 1); assert.equal(fire.geometry.instanceCount ?? fire.count, n, 'you are thrown there: they burn in the first picture'); K.dispose();
+});
