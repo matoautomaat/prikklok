@@ -2,6 +2,7 @@
 // part of the fight itself (combat/practice.js, camp/yards.js). Here: the drill master, who greets you, gives a tip, and hands you the next three of all the spells you own.
 //   createCamp({ ... }) -> { near, update(dt, now), stats(hero) the strength with the spells of now or null, set, dispose() }
 // Nothing is built before you come near, nothing is saved, nothing is won here.
+import { balloonRoom } from './tales/clear.js';
 import { createNav, clamp, wrap } from './nav.js';
 import { MASTER, campOf, inCamp, place } from './camp/plan.js';
 import { setsOf, statsWith } from './camp/sets.js';
@@ -18,7 +19,7 @@ export async function createCamp({ w, C, me, store, root, lang, audio, parts, la
   const nav = createNav(C), zh = lang === 'zh' ? 1 : 0, ground = (x, z) => { const f = nav.floor(x, z, 60); return f > -1e8 ? f : 0; }, doc = root.ownerDocument;
   const [mx, mz] = place(c, MASTER.x, MASTER.z), my = ground(mx, mz); let K = null, B = null, P = null, G = null, building = 0, calling = 0, tries = 0, closed = false, T = 0, near = null, tick = 0, fight = 0, V = null;
   let posed = false, set = 0, sets = [], who = '', names = null, left = 0, talk = 0, wave = 0, met = 0, tip = 0, look = 1, lx = 0, glad = 0, n = 0, asked = 0, busy = false;
-  balloonCss(doc); const e = doc.createElement('div'); e.className = 'sky-cap'; root.append(e);
+  balloonCss(doc); const hang = balloonRoom(doc), e = doc.createElement('div'); e.className = 'sky-cap'; root.append(e);
   const shown = () => !w.look.isWaiting?.(B.group) && !w.look.isWaiting?.(K.group);
   const word = (k, more = null) => { const l = LINES[k], q = l[n++ % l.length][zh]; e.textContent = more ? q.replace(/\{([abc])\}/g, (_, i) => more['abc'.indexOf(i)] || '') : q; left = more || k === 'tip' ? 5.2 : 3; talk = 1.9; };
   const hero = () => heroOf(store.state), fresh = h => { const now = [h.level, h.gear.weapon, h.gear.offhand, h.skills.join(), (h.won || []).join()].join('|'); if (now !== who) { who = now; sets = setsOf(h); set = 0; } return sets; };
@@ -55,7 +56,7 @@ export async function createCamp({ w, C, me, store, root, lang, audio, parts, la
       if (K) { K.group.visible = d < SEE; if (d < SEE) K.update(T, mine < COOL, night); } if (first) { first.root.visible = d < SEE; if (first.stand.parent) swap(dt); }
       if (B) { const on = d < 55; B.group.visible = on; if (on && (mine < COOL || !posed)) { posed = true; pose(dt); B.light?.(night); B.update(dt, eye, () => true, true); } }
       if ((tick -= dt) < 0) { tick = .1; covered = cover(); const k = P && hypot(me.x - P.x, me.z - P.z); near = P && shown() && k < TALK && abs(me.y - P.y) < 1.5 && !parts.combat?.on ? { id: 'master', d: k, x: P.x, y: P.y + 1.3, z: P.z, icon: 'hand', label: DO[fresh(hero()).length > 1 ? 'other' : 'talk'][zh], name: NAME[zh], use: next } : null; }
-      if (left > 0) covered = cover(); let on = false; if (P && left > 0 && !covered && d < 26 && shown()) { V ||= me.clone?.() || new w.camera.position.constructor(); V.set(P.x, P.y + 2.12, P.z).project(w.camera); on = V.z < 1 && (parts.combat?.on ? V.x > -.5 && V.x < .32 : abs(V.x) < 1.1) /* never over the buttons of a fight */ && V.y < 1.3; if (on) { const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight, h = e.offsetWidth / 2 + 8, war = !!parts.combat?.on, right = war && W > H ? W * .75 : W, low = war && W <= H ? H * .7 : H - 130; /* in a fight left of the spells, upright above them */ e.style.transform = `translate(${clamp((V.x + 1) / 2 * W, h, right - h).toFixed(1)}px,${clamp((1 - V.y) / 2 * H - 10, e.offsetHeight + 56, low).toFixed(1)}px) translate(-50%,-100%)`; } }
+      if (left > 0) covered = cover(); let on = false; if (P && left > 0 && !covered && d < 26 && shown()) { V ||= me.clone?.() || new w.camera.position.constructor(); V.set(P.x, P.y + 2.12, P.z).project(w.camera); on = V.z < 1 && (parts.combat?.on ? V.x > -.5 && V.x < .32 : abs(V.x) < 1.1) /* never over the buttons of a fight */ && V.y < 1.3; if (on) { const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight, h = e.offsetWidth / 2 + 8, war = !!parts.combat?.on, right = war && W > H ? W * .75 : W, low = war && W <= H ? H * .7 : H - 130; /* in a fight left of the spells, upright above them */ hang(e, clamp((V.x + 1) / 2 * W, h, right - h), clamp((1 - V.y) / 2 * H - 10, e.offsetHeight + 56, low), (1 - V.y) / 2 * H, W); } }
       if (e.classList.contains('on') !== on) e.classList.toggle('on', on);
     },
     dispose() { closed = true; e.remove(); first?.dispose(); K?.dispose(); B?.dispose(); },

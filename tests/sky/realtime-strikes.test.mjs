@@ -9,7 +9,7 @@ import { SAY, packEvent, unpackEvent } from '../../web/sky/echo/mates_say.js';
 import { classOf } from '../../web/sky/combat/view_numbers.js';
 import { KINDS as DEMONS } from '../../web/sky/combat/rt_demons.js';
 import '../../web/sky/combat/rt_castle.js';
-import { SPECIES } from '../../web/sky/echo/rules/species.js';
+import { SPECIES, isFoe } from '../../web/sky/echo/rules/species.js';
 
 globalThis.self ??= globalThis;
 globalThis.fetch = async uri => new Response(readFileSync(new URL(uri)));
@@ -19,7 +19,7 @@ const beasts = await createBeasts({ toon: () => new MeshBasicMaterial(), tier: '
 const ids = Object.keys(KIND_OF), lens = new PerspectiveCamera(); lens.position.set(0, 1, 6); lens.updateMatrixWorld();
 
 test('every kind has a known name, and who strikes with its body has a measured reach', () => {
-  for (const id of ids) { assert.ok(SPECIES.some(s => s.id === id) || id in DEMONS, id); assert.ok(KINDS.includes(KIND_OF[id]), id); if (KIND_OF[id] !== 'shot') assert.ok(REACH[id].every(r => r > .3 && r < 2.6), id); }
+  for (const id of ids) { assert.ok(SPECIES.some(s => s.id === id) || isFoe(id) || id in DEMONS, id); assert.ok(KINDS.includes(KIND_OF[id]), id); if (KIND_OF[id] !== 'shot') assert.ok(REACH[id].every(r => r > .3 && r < 2.6), id); }
 });
 test('every demon that is no lord has a strike of its own, those of the demon castle too', () => { for (const [id, K] of Object.entries(DEMONS)) if (K.role !== 'boss') assert.ok(KIND_OF[id], id); assert.ok(DEMONS.halberdier); });
 test('every body moves for its strike: it draws back, touches at the contact, and stands as before at the end', async () => {
@@ -28,7 +28,7 @@ test('every body moves for its strike: it draws back, touches at the contact, an
     const B = beasts.make(id, 1), c = strikeClip(B, KIND_OF[id], false); assert.ok(c, id); B.place(0, 0, 0, 0);
     const at = () => [...B.body.move.gp]; const run = n => { for (let i = 0; i < n; i++) { B.tick?.(1 / 60); beasts.update(1 / 60, 1, lens); } };
     run(3); B.start(c, 'strike'); assert.equal(B.what, 'strike', id); const p0 = at(); run(9); const p1 = at(); run(6); const p2 = at();
-    const far = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i]))); assert.ok(far(p0, p1) > .02, id + ' winds up'); assert.ok(far(p1, p2) > .04, id + ' strikes'); run(60); assert.notEqual(B.what, 'strike', id + ' is done'); beasts.free(B);
+    const far = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i]))); assert.ok(far(p0, p1) > .02, `${id} winds up ${far(p0, p1)}`); assert.ok(far(p1, p2) > .04, id + ' strikes'); run(60); assert.notEqual(B.what, 'strike', id + ' is done'); beasts.free(B);
   }
 });
 test('the step: nothing before the last tenth, all of it at the contact, back again; a stunned or dead animal does not strike', () => {

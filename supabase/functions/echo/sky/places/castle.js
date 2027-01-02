@@ -9,12 +9,13 @@
 //   C.late()    call it when the picture is built: what nature.js would take for an island (the winding stairs, the round wall)
 //   C.plan      where everything is, for echo/castle.js;  C.way  the way up, for the walker in tests/sky/castle.test.mjs
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
-import { createKit, hideFood } from '../kit.js';
+import { createKit, hideFood, PARK } from '../kit.js'; // PARK: a game left open from before the parks misses it, so the crossing stops on the jetty (travel.js: fail) and not halfway
 import { lay } from './discover.js';
 import { GIANT } from '../echo/rules/giants.js';
 import { turtle, lawn } from './turtle.js';
 import { shore } from './rim.js';
 import { harbour } from './harbour.js'; // ship
+import { layFoes } from './foes.js';
 import { demonCastle, TEXTS as DEMON, EDGE } from './demon.js'; // DEMON: the way to the demon castle, west of the island
 
 const DT = 1 / 60;
@@ -242,7 +243,9 @@ export function makeCourse({ level = 2 } = {}) {
   // things to discover (docs/echo-isles/DISCOVER.md): behind the hills, under the castle in the air and along the edge; nothing on the way to the demon castle
   lay(K, C, 'cave', { id: 'cs_cave', x: -14.5, y: 0, z: -12, yaw: -2.36, size: .9, level: 38 }); lay(K, C, 'tree', { id: 'cs_tree', x: 39.5, y: 0, z: -39.5, yaw: -.78, size: .95, level: 42 }); lay(K, C, 'wreck', { id: 'cs_ship', x: -12, y: 0, z: -64, yaw: 2.2, size: .95, level: 42 });
   lay(K, C, 'bench', { id: 'cs_bench', x: 36, y: top(36, 30.5), z: 30.5, yaw: PI / 2 }); lay(K, C, 'harp', { id: 'cs_harp', x: 29, y: 0, z: -55, yaw: .8 }); lay(K, C, 'spring', { id: 'cs_spring', x: -34, y: 0, z: 50, yaw: 2.54 });
+  lay(K, C, 'park', { id: 'cs_park', x: -10, y: 0, z: 29, yaw: PI / 2 }); // the stone tables
   lay(K, C, 'nest', { id: 'cs_nest', x: -36, y: 0, z: -31 }); lay(K, C, 'flock', { id: 'cs_birds', x: -34, y: 0, z: 12.5 });
+  layFoes(C, 'castle', top); // ONLY TO FIGHT
   K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0;
   hideFood(C, 'castle'); // FOOD
 

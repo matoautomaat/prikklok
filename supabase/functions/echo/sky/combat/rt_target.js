@@ -2,6 +2,7 @@
 // you walk to somebody else who stands near. Never in the middle of a blow, and never to and fro. Fixed rules, the same on the server.
 import { Math } from './rt_exact.js';
 import { dist, turn, yawTo } from './rt_space.js';
+import { falls } from './rt_chain.js';
 
 export const PICK = { near: 3, reach: 5.2, way: .6, off: .8, better: 1.2, sign: 2.5 };
 export const fair = (F, e) => !!e && e.hp > 0 && !e.peaceful && !(e.born > 0) && dist(F.player, e) <= 18 && F.visible(F.player, e);
@@ -26,7 +27,7 @@ export function nextOf(F, side = 1) {
 // You strike while you walk to another animal: that one is meant.
 export function meant(F, input) {
   const p = F.player, old = F.target, way = input.move;
-  if (!old || F.locked || F.hero.action || !(input.attack || input.skill) || !Number.isFinite(way) || Math.abs(turn(way - yawTo(p, old))) < PICK.off) return old;
+  if (!old || F.locked || F.hero.action || !(input.attack || input.skill || falls(F, input) /* the held blow comes now */) || !Number.isFinite(way) || Math.abs(turn(way - yawTo(p, old))) < PICK.off) return old;
   const e = first(F, way); if (!e || e === old || dist(p, e) > PICK.reach || Math.abs(turn(way - yawTo(p, e))) > PICK.way) return old;
   return cost(F, e, way) + PICK.better < cost(F, old, way) ? e : old;
 }

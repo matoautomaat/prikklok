@@ -17,10 +17,10 @@ const steps = (F, n, input = {}) => {
   return events;
 };
 
-test('a buffered tap chains all three strokes, a dodge cancels the follow-through', () => {
+test('a buffered tap chains all four strokes of the sword, a dodge cancels the follow-through', () => {
   const F = make();
-  const events = steps(F, 63, i => ({ attack: [0, 15, 36].includes(i), dodge: i === 57, move: Math.PI / 2 }));
-  assert.deepEqual(events.filter(e => e.type === 'hit').map(e => e.combo), [1, 2, 3]);
+  const events = steps(F, 83, i => ({ attack: [0, 15, 36, 55].includes(i), dodge: i === 77, move: Math.PI / 2 }));
+  assert.deepEqual(events.filter(e => e.type === 'hit').map(e => e.combo), [1, 2, 1, 3]);
   assert.ok(F.hero.dodge > 0 && !F.hero.action && F.player.x > 0);
   assert.ok(events.some(e => e.type === 'dodge'));
   assert.ok(TIMING.buffer >= 5 / 60 && TIMING.protection >= .15);

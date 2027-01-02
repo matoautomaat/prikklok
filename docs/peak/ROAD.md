@@ -1,5 +1,7 @@
 # The long road to Warlord Ashyoke
 
+**Since 1-1-2027 all of this lies in the east, turned half round: a place (x, z) of this page is (340 - x, -z) in the world. See [SPREAD.md](SPREAD.md).**
+
 The owner, 27-12: the castle is too close to the mainland; there should be walking, jumping, more gates and puzzles before the boss, one of them with two people.
 
 ![map from above](road_map.png)

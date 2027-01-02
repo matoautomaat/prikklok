@@ -1,7 +1,7 @@
 // Small talk: everybody has something to say, now and then, and never at the wrong moment.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFile } from 'node:fs/promises';
 import { LINES, BYES } from '../../web/sky/echo/small/lines.js'; import { createWords, timeOf } from '../../web/sky/echo/small/what.js'; import { everybody, speaker } from '../../web/sky/echo/small/who.js';
-const WORDS = 'morning noon dusk night clear breeze rain mist storm camp castle haunt fair peak park kid old guard cook fisher sweet busy guest fought flew rode swam fished cooked carried climbed new'.split(' '), dice = (a = 7) => () => (a = a * 16807 % 2147483647) / 2147483647;
+const WORDS = 'morning noon dusk night clear breeze rain mist storm camp castle haunt fair peak park kid old guard cook fisher sweet busy guest fought flew rode swam fished cooked carried climbed new team'.split(' '), dice = (a = 7) => () => (a = a * 16807 % 2147483647) / 2147483647;
 
 test('more than a hundred lines, each with two answers, in English and Chinese, short enough for a phone', () => {
   assert.ok(LINES.length >= 100); assert.equal(new Set(LINES.map(r => r[1][0])).size, LINES.length); assert.equal(new Set(LINES.map(r => r[1][1])).size, LINES.length);
@@ -33,6 +33,10 @@ test('the cloud: a pause first, one at a time, two answers, silence in a fight',
   run(STAY + 1); await soon(); assert.equal(up(), 0, 'nobody answered: it goes by itself'); assert.ok(M.wait > PAUSE[0] - 5); run(PAUSE[0] - 10); assert.equal(up(), 0, 'a long pause');
   M.near.use(); assert.equal(up(), 1); layers[0].kids.filter(e => e.className === 'tl-q' && !e.off)[0].kids[1].onclick({ stopPropagation() {} }); await soon(); assert.equal(up(), 1, 'and then they answer');
   quiet = true; M.update(.1); await soon(); assert.equal(up(), 0, 'a fight or a film: silence'); M.wait = 0; run(30); assert.equal(up(), 0); assert.equal(M.near, null); M.dispose();
+});
+test('a guest from outside is never asked about a shift or colleagues; somebody of the restaurant is', () => {
+  const shift = r => r[0] === 'team', W = createWords({ rand: dice(5) }), ask = team => { const s = new Set(); for (let i = 0; i < 400; i++) s.add(W.pick(W.now({ hour: .4, team }, i % 2 ? 'busy' : ''))); return [...s]; };
+  assert.ok(ask(true).some(shift)); assert.ok(!ask(false).some(shift)); assert.equal(LINES.filter(shift).length, 11); for (const r of LINES) if (!shift(r)) assert.ok(!/restaurant|shift|at work|the team/i.test(r.slice(1, 4).map(q => q[0]).join(' ')), r[1][0]);
 });
 test('an open book lies over the clouds: a question somebody asked is not on its page', async () => { const s = await readFile(new URL('../../web/sky/echo/tales/talk.js', import.meta.url), 'utf8'), m = await readFile(new URL('../../web/sky/main.js', import.meta.url), 'utf8'); assert.match(s, /\.sky\[data-view=book\] \.tl-layer\{visibility:hidden\}/); assert.match(m + await readFile(new URL('../../web/sky/ui.js', import.meta.url), 'utf8'), /dataset\.view/); });
 test('the book brings every style its pages need: the animals page does not wait for the world', async () => { const s = await readFile(new URL('../../web/sky/echo/settings.js', import.meta.url), 'utf8'); for (const f of ['you.css', 'skills.css', 'pals.css']) assert.ok(s.match(/export const styles = [^;]*/)[0].includes(`'${f}'`), f); });

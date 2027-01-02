@@ -5,7 +5,7 @@
 // people: { id: name } so colleagues can be found; demo: a few made-up colleagues to play with.
 const copy = x => (x === undefined ? x : structuredClone(x));
 
-export function memoryDb({ data = null, onChange = null, people = {}, demo = false } = {}) {
+export function memoryDb({ data = null, onChange = null, people = {}, demo = false, boards = null } = {}) { // boards: { get(id), put(T) }, tables that another page sees too (boxBoards)
   const S = { players: {}, creatures: {}, duels: {}, fights: {}, next: 1, ...copy(data) }, busy = new Map();
   const names = { ...people }, friends = demo ? DEMO : [];
   const teamOf = id => { const p = S.players[id]; return p ? p.team.fight.map(c => S.creatures[c]).filter(c => c && c.staff === id) : []; };
@@ -16,6 +16,7 @@ export function memoryDb({ data = null, onChange = null, people = {}, demo = fal
     try {
       const w = { player: undefined, put: new Map(), gone: new Set(), duels: new Map(), fights: new Map() };
       const out = await fn({
+        board: async id => copy(boards ? boards.get(id) : S.boards?.[id]) ?? null, saveBoard: async T => { if (boards) boards.put(copy(T)); else (S.boards ??= {})[T.id] = copy(T); }, // BOARD GAMES
         player: async () => copy(S.players[staff]) ?? null,
         savePlayer: async p => { w.player = copy(p); },
         creatures: async () => Object.values(S.creatures).filter(c => c.staff === staff).map(({ staff: _, ...c }) => copy(c)),
@@ -50,6 +51,8 @@ export function memoryDb({ data = null, onChange = null, people = {}, demo = fal
   const db = { tx, dump: () => copy(S), S };
   return db;
 }
+// BOARD GAMES: the tables in this browser, so two tabs (play.html?friends=1) sit at the same one
+export const boxBoards = (box, KEY = 'echo.boards') => { const all = () => { try { return JSON.parse(box.getItem(KEY)) || {}; } catch { return {}; } }; return { get: id => all()[id], put(T) { const l = Object.entries({ ...all(), [T.id]: T }).sort((a, b) => b[1].at - a[1].at).slice(0, 12); try { box.setItem(KEY, JSON.stringify(Object.fromEntries(l))); } catch { /* private window */ } } }; };
 const D = (id, name, ...team) => ({ id, name, team: team.map(([species, stage, level, temper, hue = 'plain']) => ({ species, stage, level, temper, hue })) });
 const DEMO = [
   D('demo1', 'Mei', ['bambas', 1, 14, 'playful'], ['porsela', 0, 11, 'calm'], ['tingel', 0, 12, 'shy']),

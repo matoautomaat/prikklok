@@ -101,17 +101,17 @@ export function createRun(X, { land, busy, state, eira = her, filmOf = film_, ki
     if (G.calm && !doing && away(PLACES.yard) > 40) G.calm = false; const d = away(PLACES.yard), away_ = parts.guest?.out === 'ice' /* the palace has just melted and she still says goodbye to you: she is not here yet */, cage = part('cage', (s.e === 0 || doing || G.open) && !isStanding(s, now()) && hold(d, 60, 'cage')), f = F.e; if (!cage) { if (f.mode === 'cage') drop(f); return; }
     if (s.key && !still && G.key === 0) { cage.fall?.(); note('key_drop', 'crystal'); setTimeout(() => { if (!gone && state().key) note('key_up', 'jump'); }, 4600); G.up = true; } if (!still || !s.key) G.key = s.key; if (!G.open) cage.set({ held: s.e === 0, key: s.key && !still ? 1 : 0, open: false }); cage.update(dt); carry(f); if (G.open && !chat.here && !still && !carried) see(dt, cage.at.x, cage.at.z, G, .2, .62); /* the cage opens: she beside you, not behind your back */ if (s.e) return;
     if (!still && !talk.on && d < 55 && f.mode === 'cage') part('song', true)?.far?.(d); // her hum, on the wind
-    if (away_) { if (f.mode === 'cage') drop(f); return; } if (body(f, true) && !f.follow.on) put(f, 'cage', { yaw: 1.57, ...cage.at }, d > 25 ? 'sit' : 'idle'); if (f.mode === 'cage' && d < 45) f.B.lookAt(me.x, me.y + 1.5, me.z);
+    if (away_) { if (f.mode === 'cage') drop(f); return; } if (body(f, true) && !f.follow.on) put(f, 'cage', { yaw: -1.57, ...cage.at }, d > 25 ? 'sit' : 'idle'); if (f.mode === 'cage' && d < 45) f.B.lookAt(me.x, me.y + 1.5, me.z);
     if (d < 34 && me.y > -3) { tell('hint'); if (s.n) tell(s.n + '.hint'); } if (still) { if (!G.cry && parts.combat?.on && d < 20 && f.mode === 'cage') { G.cry = true; K.say(f.B, 'cage_fight', undefined, 40); } return; } G.cry = false;
     if (s.key) { if (!G.up && d < 26) { G.up = true; note('key_up', 'jump'); } } else if (!G.far && d < 35 && me.y < 6 && f.mode === 'cage' && !title) { G.far = true; K.say(f.B, 'cage_far', undefined, 45); }
     if (cage.near) offer('open', cage.near.at, 4, 'hand', word('b_open'), word('cage_name'), () => free(cage, f), 2.4);
   }
   let carried = false; function carry(f) { // the snow brings both of you down: you hang where the cage says, she beside you
-    const q = carried && P.cage?.down; if (!q) return; p.x = p.px = q.x; p.y = p.py = q.y; p.z = p.pz = q.z; p.vx = p.vy = p.vz = 0; f.B?.place(q.x - 1.5 * q.k, q.y, q.z - .5 - .5 * q.k, 1.57);
+    const q = carried && P.cage?.down; if (!q) return; p.x = p.px = q.x; p.y = p.py = q.y; p.z = p.pz = q.z; p.vx = p.vy = p.vz = 0; f.B?.place(q.x + 1.5 * q.k, q.y, q.z + .5 + .5 * q.k, -1.57);
   }
   async function free(cage, f) {
     const r = await K.call('open', { at: at() }); if (gone) return; if (!r.ok) return sorry(r); G.open = G.calm = true; f.from = { ...cage.at }; parts.guest?.goodbye?.(); K.hush(false); await Promise.race([cage.unlock(), nap(WAIT)]); if (gone || !f.B) return; await lines(f.B, ['free_1', 'free_2']); if (gone) return;
-    if (land === 'peak' && me.y > 3 && !busy()) { if (cage.carry) { carried = true; await Promise.race([cage.carry(me), nap(3)]); carried = false; } if (gone) return; if (me.y > 1 || !cage.carry) await X.hop({ x: PLACES.yard.x, y: .05, z: PLACES.yard.z, yaw: p.yaw, quick: true }); f.from = { x: PLACES.yard.x - 1.5, y: 0, z: PLACES.yard.z - 1 }; } if (gone || !f.B) return; cage.set({ held: false, key: 0, open: true });
+    if (land === 'peak' && me.y > 3 && !busy()) { if (cage.carry) { carried = true; await Promise.race([cage.carry(me), nap(3)]); carried = false; } if (gone) return; if (me.y > 1 || !cage.carry) await X.hop({ x: PLACES.yard.x, y: .05, z: PLACES.yard.z, yaw: p.yaw, quick: true }); f.from = { x: PLACES.yard.x + 1.5, y: 0, z: PLACES.yard.z + 1 }; } if (gone || !f.B) return; cage.set({ held: false, key: 0, open: true });
     put(f, 'follow', f.from); f.follow.start(f.from); f.from = null; chat.here = true; await along(f);
   }
   // ------------------------------------------------------------ the wood: his frost flowers, the singing stones, and the way to her (wood.js)

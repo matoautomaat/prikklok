@@ -5,6 +5,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { loadGate } from './peak_gate_models.js';
 import { createBed } from './keep/lava.js';
+import { out, outAt } from '../places/peak_turn.js';
 const PACK = './assets/peak/cowroad.pack', { sin, cos } = Math;
 export const loadRoad = look => loadGate(look, PACK, 'cowroad');
 
@@ -66,4 +67,4 @@ export async function createFarFortress(look, { x, y, z, yaw = 0, size = 1.5, se
   return { group, models, calm, alone, update(t) { bed.update(t); puffs.material.uniforms.time.value = t % 5000; }, dispose() { group.removeFromParent(); bed.dispose(); puffs.geometry.dispose(); puffs.material.dispose(); paint.dispose(); stone.dispose(); models.dispose(); } };
 }
 // Where it all is in the land of the giants, agreed with the road (places/peak_road.js): createFarFortress(look, HIS_PLACE)
-export const HIS_PLACE = { x: -358, y: -4.2, z: -30, yaw: Math.PI / 2, size: 1.5, sea: { x: -236, z: -12, r: 152 } };
+export const HIS_PLACE = { ...outAt({ x: -358, z: -30, yaw: Math.PI / 2 }), y: -4.2, size: 1.5, sea: (([x, z]) => ({ x, z, r: 152 }))(out(-236, -12)) };
