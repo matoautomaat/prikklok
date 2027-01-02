@@ -25,7 +25,7 @@ const play = (F, id, each = () => {}, n = 460) => { const all = []; for (let i =
 const lost = e => 9e5 - e.hp, sum = F => F.enemies.reduce((n, e) => n + lost(e), 0);
 
 test('an ultimate for everybody from level 15, one in a set', () => {
-  assert.equal(LAST, 66); assert.equal(classOf(66), 'ultimate'); assert.equal(SKILLS[66].element, 'fire'); assert.deepEqual([SKILLS[66].name, SKILLS[66].zh], ['Dance of the Fire Dragon', '炎龙之舞']); assert.equal(needOf(66), needOf(64)); assert.equal(opensAt(66), 15); assert.equal(WON_BY[66], undefined);
+  assert.ok(LAST >= 66); assert.equal(classOf(66), 'ultimate'); assert.equal(SKILLS[66].element, 'fire'); assert.deepEqual([SKILLS[66].name, SKILLS[66].zh], ['Dance of the Fire Dragon', '炎龙之舞']); assert.equal(needOf(66), needOf(64)); assert.equal(opensAt(66), 15); assert.equal(WON_BY[66], undefined);
   assert.ok(ownsSpell({ level: 15 }, 66) && !ownsSpell({ level: 14 }, 66)); assert.ok(!Object.values(PERSONS).some(p => p.spells.includes(66))); assert.ok(!mayCarry([66, 1, 64, 23])); const set = playSet([66, 1, 64, 23], 60); assert.equal(set[0], 66); assert.ok(mayCarry(set));
 });
 test('as strong as the other ultimates, never the strongest: on one animal, on many and on a giant', () => {

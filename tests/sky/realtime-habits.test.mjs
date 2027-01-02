@@ -9,15 +9,16 @@ import { wide } from '../../web/sky/combat/rt_walk.js';
 import { SPECIES } from '../../web/sky/echo/rules/species.js';
 import { rulesOf, GROUPS } from './tools/hunt-brain.mjs';
 import { watch, shape } from './tools/hunt-habits.mjs';
+import { FOE_KINDS } from '../../web/sky/echo/rules/giants.js';
 
-const DT = 1 / 60, R = await rulesOf(), ids = SPECIES.map(s => s.id), to = (a, b) => Math.atan2(b.x - a.x, b.z - a.z), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const FOES = FOE_KINDS.map(k => k.id), DT = 1 / 60, R = await rulesOf(), ids = SPECIES.map(s => s.id), to = (a, b) => Math.atan2(b.x - a.x, b.z - a.z), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const person = (o = {}) => ({ x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true, ...o });
 const fight = (enemies, o = {}) => createCombat({ player: person(), floor: () => 0, seed: 5, ...o, stats: { ...R.stats(8, [38, 16, 1, 8]), hp: 90000, crit: 0 }, enemies: enemies.map((e, i) => ({ id: 'w' + i, level: 8, temper: 'calm', x: [0, 2, -2.2, 1][i], y: 0, z: [4, 6, 5.6, 8][i], yaw: Math.PI, ...e })) });
 const falls = v => (v.type === 'impact' || v.type === 'dash') && v.shape?.source;
 
 test('every kind shows its own habit within half a minute, and nobody else has that one', () => {
-  const all = [...ids, 'mooguard', 'hornlance', 'ironyoke', 'horncaptain']; // the Mooguard is only a foe: not in the list of kinds you can befriend
-  assert.deepEqual(Object.keys(HABITS).sort(), [...all].sort()); assert.equal(new Set(all.map(s => HABITS[s].id)).size, 24);
+  const all = [...ids, ...FOES]; // only to fight: not in the list of kinds you can befriend
+  assert.deepEqual(Object.keys(HABITS).sort(), [...all].sort()); assert.equal(new Set(all.map(s => HABITS[s].id)).size, all.length);
   for (const s of all) {
     const l = [1, 2, 3].map(k => watch(R, s, 'cut', k, { ticks: 1800 }));
     assert.ok(l.filter(r => r.habits[HABITS[s].id] >= 1).length >= 2, /* REACH: you stay close, so once in a while (bambas 1 of 16) it does not get to it */ `${s}: ${JSON.stringify(l.map(r => r.habits))}`);
@@ -25,7 +26,7 @@ test('every kind shows its own habit within half a minute, and nobody else has t
   }
 });
 test('a blow that never comes: only after you have seen the real first blow of its kind', () => {
-  for (const s of [...ids, 'mooguard']) assert.equal(!!HABITS[s].trick, ['inkra', 'snippo'].includes(s), s);
+  for (const s of [...ids, ...FOES]) assert.equal(!!HABITS[s].trick, ['inkra', 'snippo'].includes(s), s);
   for (const s of ['inkra', 'snippo']) for (let seed = 1; seed <= 6; seed++) {
     const F = fight([{ species: s }], { seed }), e = F.primary, p = F.player; let first = null, real = false; const own = KITS[s].strings.find(q => q.tag === 'H').steps.at(-1).id;
     for (let i = 0; i < 2400 && !first; i++) {

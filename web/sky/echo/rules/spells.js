@@ -49,7 +49,7 @@ export const SPELLS = {
   33: { how: 'move', wind: 3, busy: 12, breaks: 0, reach: 6 },
 };
 for (const [name, ids] of Object.entries(CLASS)) for (const id of ids) SPELLS[id].class = name;
-export const FIRST = 47, LAST = 66, ORDERS = [62, 63]; // numbers for spells from their own file; LAST is the highest a set, a save or a recording may hold. ORDERS: never a spell, they are what you tell your companion (HELP, HOLD in combat/rt_nature.js)
+export const FIRST = 47, LAST = 67, ORDERS = [62, 63]; // numbers for spells from their own file; LAST is the highest a set, a save or a recording may hold. ORDERS: never a spell, they are what you tell your companion (HELP, HOLD in combat/rt_nature.js)
 for (const m of MORE) {
   if (!Number.isInteger(m.id) || m.id < FIRST || m.id > LAST || ORDERS.includes(m.id) || Object.hasOwn(SPELLS, m.id)) throw new Error('spell number: ' + m.id);
   if (!CLASSES.includes(m.class) || !(m.by ? m.opens === 61 : m.opens >= 1 && m.opens <= 60)) throw new Error('class or level of spell ' + m.id);
@@ -197,7 +197,7 @@ export function swapKit(h, was, now) {
 export const BRANCHES = [
   { id: 'dance', spec: 0, spells: [21, 15, 40, 41, 51, 52, 49], gifts: ['hand', 'wrist', 'swing'] },
   { id: 'storm', spec: 1, spells: [1, 38, 39, 8, 37, 48, 58, 60], gifts: ['spark', 'staff'] },
-  { id: 'guard', spec: 2, spells: [23, 29, 50, 59, 65], gifts: ['tough', 'stand', 'arm', 'thick'] },
+  { id: 'guard', spec: 2, spells: [23, 29, 50, 59, 65, 67], gifts: ['tough', 'stand', 'arm', 'thick'] },
   { id: 'shade', spec: 3, spells: [16, 42, 45, 54, 57, 64], gifts: ['eye', 'gap', 'string', 'calm'] },
   { id: 'wind', spec: 4, spells: [19, 9, 20, 28, 33, 47, 56, 66], gifts: ['feet', 'start'] },
   { id: 'life', spec: 5, spells: [25, 43, 46, 53, 55, 61], gifts: ['skin', 'long', 'drink'] },
@@ -243,7 +243,7 @@ export const wants = before;
 // In a fight it stands in stats.up[id] = { need, store, added }.
 export const UP = /^([1-9][0-9]?)([cfe])$/, FAST = [1, .9, .8, .7], QUICK = [1, .85, .72, .6, .5], stepsOf = id => classOf(id) === 'basic' ? QUICK : FAST, MOST_USES = { basic: 3, medium: 4, ultimate: 3 }, ELEMENTS = ['fire', 'lightning'];
 // The spells that can carry one: what strikes under its own number, and the shield of light. A spell that has that element itself has only the other.
-const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 58, 59, 61, 64, 65], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 59, 60, 61, 64, 65, 66] };
+const CARRIES = { fire: [23, 1, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 58, 59, 61, 64, 65, 67], lightning: [23, 38, 39, 8, 15, 21, 42, 43, 29, 19, 37, 47, 48, 49, 50, 51, 53, 54, 57, 59, 60, 61, 64, 65, 66, 67] };
 export const elementsOf = id => ELEMENTS.filter(k => CARRIES[k].includes(+id));
 export const topUp = (id, line) => (line === 'c' ? MOST_USES[classOf(id)] - storeOf(id) : line === 'f' ? stepsOf(id).length - 1 : elementsOf(id).length ? 1 : 0); // steps you can buy
 // Steps somebody once bought to save up more of an ultimate or of a basic one. Such a step does nothing any more, costs nothing, and its points are free again.

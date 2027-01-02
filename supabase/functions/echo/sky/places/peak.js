@@ -9,6 +9,7 @@
 //   C.tend(p)       once a step: which of the two roads you are on (its resting places are C.checkpoints)
 //   C.inside(x,y,z) '' outside, or the room you are in: crack hall_a hall_b heart stairs holle descent maze krakel slide_a bowl slide_b lake
 //   C.plan          everything the picture (art/sky/peak.py) and echo/peak.js need;  C.roads.up / .down  the two ways, for tests/sky/peak.test.mjs
+import { layFoes } from './foes.js';
 import { kingdom, kingTop, inKing, RESTS as KINGRESTS } from './bull_land.js'; // THE HORNED KINGDOM, east of her
 import { outAt, outYaw, wentAlong, MOVED_TO } from './peak_turn.js';
 import { PIT, inFog, eastOf, toneAt as eastTone, RESTS as EASTRESTS, heightOf as eastTop, HOMES as EASTHOMES, LAID as EASTLAID, SHORT as EASTSHORT } from './peak_east.js'; // the Daughter's Back, the young turtle beside this one
@@ -16,7 +17,7 @@ import { empressWay } from './peak_way.js';
 import { hornedGate } from './peak_gate.js';
 import { cowRoad, overGulf, FORE, MOVED, BACK } from './peak_road.js'; // THE LONG ROAD to Ashyoke
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
-import { createKit, hideFood } from '../kit.js';
+import { createKit, hideFood, PARK } from '../kit.js'; // PARK: a game left open from before the parks misses it, so the crossing stops on the jetty (travel.js: fail) and not halfway
 import { lay } from './discover.js';
 import { turtle, lawn } from './turtle.js';
 import { shore as toRim } from './rim.js';
@@ -298,6 +299,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const k of [8, 9, 10, 11]) C.homes.find(h => h.id === 'pk_meadow' + k).fierce = false; // more to learn on, not more that come at you
   hornedGate(C, K); // THE HORNED GATE: the way into Ashyoke's yard, and who guards it (places/peak_gate.js)
   cowRoad(C, K); // THE LONG ROAD, behind it
+  layFoes(C, 'peak', eastTop); // ONLY TO FIGHT
   for (const h of C.homes) h.busy = 1; // never empty, and always back (echo/rules/wilds.js)
   C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }, { key: 'east', x: 160, y: 0, z: -12, r: 90, mood: 'daybreak', tune: 'meadow' }, { key: 'e_fog', x: 180, y: 0, z: 42, r: 24, mood: 'hollow', tune: 'moon' }, { key: 'king', x: 336, y: 0, z: 0, r: 80, mood: 'daybreak' }, { key: 'ember', x: 430, y: 0, z: 16.4 /* solid ground, where the cinder road begins: the light leads there */, r: 90, mood: 'storm' }];
   { const own = (x, z) => C.areaAt(x, z)?.key; C.toneAt = (x, z) => (x > 276 ? 'king' : x > 50 && C.lawn(x, z) > -3 ? eastTone(x, z) : own(x, z)); }
@@ -308,6 +310,7 @@ export function makeCourse({ level = 2 } = {}) {
   C.edition = 2; C.moved = MOVED_TO; C.stays = (x, y, z) => !wentAlong(x, z); // old saves: places/big.js
   C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : overGulf(x, z) ? C.areas[6] : inKing(x, z) ? C.areas[5] : x > 60 ? C.areas[!C.fogOpen && inFog(x, z) ? 4 : 3] : z > 36 ? C.areas[0] : C.areas[1]);
   // things to discover (docs/echo-isles/DISCOVER.md): at the foot of the mountain and at three resting places of the path up; the yard and the terrace stay as they are
+  lay(K, C, 'park', { id: 'pk_park', x: -24, y: .3, z: 56, yaw: 1.29, hue: 'basalt' }); // the stone tables
   lay(K, C, 'nest', { id: 'pk_nest', x: -13, y: 0, z: 66.5, yaw: 1.5 }); lay(K, C, 'spring', { id: 'pk_spring', x: 26, y: 0, z: -59.5, yaw: -.42, size: .8, hue: 'basalt' }); lay(K, C, 'flock', { id: 'pk_birds', x: 14, y: 0, z: 66, size: .8 });
   lay(K, C, 'bench', { id: 'pk_bench', x: 36.65, y: 14.68, z: 1.67, yaw: 1.5, size: .9 }); lay(K, C, 'harp', { id: 'pk_harp', x: 23.87, y: 57.2, z: -23.77, yaw: -2.67, size: .9, hue: 'basalt' }); lay(K, C, 'bench', { id: 'pk_bench2', x: -2.5, y: 111.7, z: -28.4, yaw: 3.13, size: .9 });
   C.checkpoints.length = 0; C.checkpoints.push(...cps.up); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0; C.cps = cps; C.road = 'up';

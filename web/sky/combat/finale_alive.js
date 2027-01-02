@@ -3,11 +3,11 @@
 import { clamp, smooth } from './spell_kit.js';
 
 // second of the film: the blow is there, he is still whole
-export const CUT = { 8: 8.6, 37: 8.9, 40: 8.86, 47: 9.3, 48: 8.6, 49: 10.42, 53: 8.3, 55: 7.6, 57: 5.38, 58: 10.02, 59: 8.62, 60: 8.62, 61: 10.8, 64: 20.82, 65: 18.9, 66: 16.9 };
+export const CUT = { 8: 8.6, 37: 8.9, 40: 8.86, 47: 9.3, 48: 8.6, 49: 10.42, 53: 8.3, 55: 7.6, 57: 5.38, 58: 10.02, 59: 8.62, 60: 8.62, 61: 10.8, 64: 20.82, 65: 18.9, 66: 16.9, 67: 11.2 };
 export const LASTS = 2.1; // seconds of that last look
 export const cutOf = def => Math.min(CUT[def.id] ?? def.long * .9, def.long);
 // what still glows on him: the colour of that film
-const HUE = { 8: 0xff8a3a, 37: 0xffd060, 40: 0xbfe4ff, 47: 0x7dffc4, 48: 0x3aa4ff, 49: 0x9be6ff, 53: 0x3a9cff, 55: 0xcfe6ff, 57: 0xff5a30, 58: 0x6aa8ff, 59: 0xff9a50, 60: 0x3dff8c, 61: 0xffd24a, 64: 0xb48cff, 65: 0xb070ff, 66: 0xff5a2a };
+const HUE = { 8: 0xff8a3a, 37: 0xffd060, 40: 0xbfe4ff, 47: 0x7dffc4, 48: 0x3aa4ff, 49: 0x9be6ff, 53: 0x3a9cff, 55: 0xcfe6ff, 57: 0xff5a30, 58: 0x6aa8ff, 59: 0xff9a50, 60: 0x3dff8c, 61: 0xffd24a, 64: 0xb48cff, 65: 0xb070ff, 66: 0xff5a2a, 67: 0x8fdcc0 };
 
 export function alive(S, from) {
   const hue = HUE[S.def.id] || 0xffe08a, c = S.kit.right.clone(), u = t => clamp((t - from) / LASTS), long = from + LASTS;

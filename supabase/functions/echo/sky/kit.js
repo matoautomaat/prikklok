@@ -247,11 +247,14 @@ export const dailySeed = (dt = new Date()) => dt.getFullYear() * 10000 + (dt.get
 // use it). It lives here because the first picture may ask for no more scripts (tests/sky/files.test.mjs), and every land has this file already.
 const { sin, cos, tan, PI, min } = Math;
 export const HUES = { basalt: [.62, .62, .74], moss: [1, 1, 1], sand: [1.12, 1, .84] }; // the colour of its stone
-export const ROOM = { bench: 3, nest: 3, flock: 6, cave: 11, wreck: 9, harp: 5, ruin: 8, spring: 5, gate: 5.5, tree: 7, den: 10.5, shrine: 10 }; // metres round it that must be free and about level (the nest has a track of 14 m in front besides)
+export const ROOM = { bench: 3, nest: 3, flock: 6, cave: 11, wreck: 9, harp: 5, ruin: 8, spring: 5, gate: 5.5, tree: 7, den: 10.5, shrine: 10, park: 7.6 }; // metres round it that must be free and about level (the nest has a track of 14 m in front besides)
 export const TREE = { steps: 8, y0: .85, rise: .80, turn: .62, a0: .98 }; // the stair of the hollow tree
 export const WRECK = { yard: i => ({ r: 1.78, a: i * PI / 2 + .6, y: 2.95 + i * 1.30 }), deck: z => .45 + (5.2 - z) / 10.4 * 1.9 };
 export const DEN = { front: 0, back: 2.15, niche: 4.10, boat: [1.2, -.9, .4] }; // where its two doors and its curtain are
 export const SHRINE = { rings: [[5.9, 4.8, 2.8], [4.8, 3.7, 1.9], [3.7, 2.6, 1.0]], floor: .1, bells: [[PI, 5.35, 2.8], [.95, 3.15, 1.0], [4.55, 2.0, .1]], water: [2.35, 1.45, .55, -.3] }; // rings: out, in, top
+// the small park with the stone tables (art/sky/parks.py has the same measures): its tables with their stools, its benches, trees and lanterns
+export const PARK = { tables: [{ g: 'chess', x: -2.35, z: .55 }, { g: 'four', x: 2.35, z: .55 }, { g: 'round', x: 0, z: -2.95 }], benches: [[-5, -2.5, 1.15], [5, -2.5, -1.15]], trees: [[-5.5, 1.5, 1], [5.6, 1, .92], [-1.9, -6.3, 1.12], [3.6, -5.6, .86]], lights: [[-1.55, 4.9], [1.55, 4.9]],
+  stools: t => (t.g === 'round' ? [0, 1, 2, 3, 4].map(i => ({ x: t.x + sin(i * TAU / 5) * 1.55, z: t.z + cos(i * TAU / 5) * 1.55, yaw: i * TAU / 5 + PI })) : [-1, 1].map(s => ({ x: t.x + s * .98, z: t.z, yaw: -s * PI / 2 }))) }; // yaw: who sits there looks at the table
 const steps = [[0, 3.5], [1.6, 3], [3.6, 2.6], [6, 2.15], [8.5, 1.8]];
 const thick = y => { for (let i = 1; i < steps.length; i++) if (y <= steps[i][0]) { const [a, r] = steps[i - 1], [b, q] = steps[i]; return r + (q - r) * (y - a) / (b - a); } return 1.8; };
 export const stair = i => ({ a: TREE.a0 + i * TREE.turn, y: TREE.y0 + i * TREE.rise, r: thick(TREE.y0 + i * TREE.rise) + .72 });
@@ -312,6 +315,10 @@ const BUILD = {
     for (const [a, h] of [[1.25, 1.5], [2.2, .7], [4.1, 1.7], [5.05, .5]]) L.cyl(sin(a) * 5.4, 2.8 + h, cos(a) * 5.4, .3, h + .2); for (const [a, r, y] of SHRINE.bells) L.at(sin(a) * r, cos(a) * r, a).box(0, y + 1.68, 0, .6, .1, 1.7); L.cyl(0, .62, 0, 1.3, .7);
     return { door: L.cyl(0, 1.9, 0, 3.75, .85), below: L.cyl(0, 1.0, 0, 2.65, .85) }; // under the water, as long as it stands: you wade, you never drown
   },
+  park(L) {
+    for (const t of PARK.tables) { L.cyl(t.x, .79, t.z, t.g === 'round' ? .94 : .6, .9); for (const q of PARK.stools(t)) L.cyl(q.x, .46, q.z, .24, .6); }
+    for (const [x, z, a] of PARK.benches) L.at(x, z, a).box(0, .48, 0, .92, .25, .7); for (const [x, z, k] of PARK.trees) L.cyl(x, 3 * k, z, .24 * k, 3.4 * k); for (const [x, z] of PARK.lights) L.cyl(x, 2.4, z, .16, 2.7);
+  },
 };
 export const KINDS = Object.keys(BUILD);
 
@@ -325,7 +332,8 @@ export function lay(K, C, kind, { id, x, z, y = C.ground(x, z), yaw = 0, size = 
     at(a, b, v) { const [q, u] = p(a, b); return from(q, u, w + v); },
   }; };
   const r = min(ROOM[kind], 9) * size, q = { id, kind, x, y, z, yaw, size, hue: HUES[hue] ?? hue, level, ...more, ...BUILD[kind](from(x, z, yaw)) };
-  q.bare = kind === 'flock' ? [] : [{ x, z, r: (kind === 'cave' ? 7.4 : kind === 'den' ? 7.2 : kind === 'shrine' ? 6.4 : kind === 'wreck' ? 3.4 : kind === 'ruin' ? 5 : kind === 'tree' ? 4 : kind === 'spring' ? 3.2 : r * .55) * size }]; // no tall grass through its floor (nature.js)
+  q.bare = kind === 'flock' ? [] : [{ x, z, r: (kind === 'cave' ? 7.4 : kind === 'den' ? 7.2 : kind === 'shrine' ? 6.4 : kind === 'wreck' ? 3.4 : kind === 'ruin' ? 5 : kind === 'tree' ? 4 : kind === 'spring' ? 3.2 : kind === 'park' ? 7 : r * .55) * size }]; // no tall grass through its floor (nature.js)
+  if (kind === 'park') C.decor = C.decor.filter(d => !/^(bush|flowers|reeds|heath)$/.test(d.name) || (d.x - x) * (d.x - x) + (d.z - z) * (d.z - z) > 46); // no bush through a table
   (C.discover ||= []).push(q); return q;
 }
 

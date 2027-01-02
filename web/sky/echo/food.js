@@ -6,15 +6,15 @@
 import { esc } from '../ui.js';
 import { icon } from '../icons.js';
 import { BY_ID, FAMILIES, MAX_LEVEL } from './rules/species.js';
-import { canGrow, nameOf, xpFor } from './rules/grow.js';
-import { DISH, FEAST, SNACK_XP, familyAt, firstFamily, nextFood } from './rules/treasures.js';
+import { canGrow, nameOf, snacksFor } from './rules/grow.js';
+import { DISH, FEAST, familyAt, firstFamily, nextFood } from './rules/treasures.js';
 import { TALES } from './rules/tales.js';
 import { HERD } from '../places/turtle.js';
 
 const LAND = k => HERD[k]?.name || HERD.isles.name;
 const have = (b, k, f) => b?.[k]?.[f] | 0;
 export const bowl = (f, big = false) => `<i class="fd-bowl${big ? ' is-feast' : ''}" style="--c:${FAMILIES[f].color};--d:${FAMILIES[f].deep}">${icon(big ? 'grow' : 'dumpling')}</i>`;
-export const snacks = (c, b) => (c.level >= MAX_LEVEL ? 0 : Math.min(b.dumplings | 0, Math.max(1, Math.ceil((xpFor(c.level) - c.xp) / SNACK_XP)))); // one tap: to the next level, or as far as they go
+export const snacks = (c, b) => (c.level >= MAX_LEVEL ? 0 : Math.min(b.dumplings | 0, snacksFor(c))); // one tap: to the next level, or as far as they go
 export const nextFor = (c, s) => (c && c.level < MAX_LEVEL ? nextFood(c, BY_ID[c.species].family, s, BY_ID[c.species].grows.level, firstFamily(s.creatures, BY_ID)) : null);
 
 export function markOf(n, C, here) {
@@ -32,7 +32,7 @@ function where(n, f, C, here, t) {
 export function foodPage(c, s, t, { asks = false, here = '', C = {} } = {}) {
   const k = BY_ID[c.species], f = k.family, b = s.bag, m = snacks(c, b), full = c.level >= MAX_LEVEL, ready = canGrow(c), feasts = have(b, 'feasts', f), n = nextFor(c, s), zh = t.lang === 'zh';
   const tile = (data, art, name, count, own, off) => `<button type="button" class="fd-tile${own ? ' is-own' : ''}" ${data} ${off ? 'disabled' : ''} aria-label="${esc(name)}, ${count}">${art}<span>${esc(name)}</span><b>${count}</b>${own ? `<em aria-hidden="true">♥</em>` : ''}</button>`;
-  const others = Object.keys(FAMILIES).filter(q => q !== f && have(b, 'dishes', q)), food = full ? '' : `<div class="fd-line">${tile(`data-dish="${f}"`, bowl(f), t.of(DISH[f]), have(b, 'dishes', f), true, !have(b, 'dishes', f))}${tile('data-feed', `<i class="fd-bowl">${icon('dumpling')}</i>`, t.of(['Snack', '小点心']), b.dumplings | 0, false, !m)}${others.map(q => tile(`data-dish="${q}"`, bowl(q), t.of(DISH[q]), have(b, 'dishes', q), false, false)).join('')}</div>`;
+  const others = Object.keys(FAMILIES).filter(q => q !== f && have(b, 'dishes', q)), food = full ? '' : `<div class="fd-line">${tile(`data-dish="${f}"`, bowl(f), t.of(DISH[f]), have(b, 'dishes', f), true, !have(b, 'dishes', f))}${tile('data-feed', `<i class="fd-bowl">${icon('dumpling')}</i>`, t.of(m ? [`Give ${m}`, `喂${m}份`] : ['Snack', '小点心']), b.dumplings | 0, false, !m)}${others.map(q => tile(`data-dish="${q}"`, bowl(q), t.of(DISH[q]), have(b, 'dishes', q), false, false)).join('')}</div>`;
   let up = ''; if (!c.stage) {
     const to = k.stages[1].name[zh ? 1 : 0], me = nameOf(c, zh), meal = t.of(FEAST[f]);
     up = !ready ? `<p class="sky-soon">${icon('grow')}${esc(t('growAt', { k: k.grows.level }))}</p>`
