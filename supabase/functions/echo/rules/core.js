@@ -631,7 +631,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
   }
 
   // THE PARTY: these may move a story, so everybody of the party is locked as well. fights: only when one that matters to a story is open
-  const NEAR = { crew: a => ({ who: typeof a.who === 'string' ? a.who : null }), hello: () => ({}), snow: () => ({}), rose: () => ({}), tale: () => ({}), hunt: () => ({ fights: true }), huntEnd: () => ({ fights: true }) };
+  const PARTY_OF = { crew: a => ({ who: typeof a.who === 'string' ? a.who : null }), hello: () => ({}), snow: () => ({}), rose: () => ({}), tale: () => ({}), hunt: () => ({ fights: true }), huntEnd: () => ({ fights: true }) };
   async function run({ staff, mark = null, tester = false, shown = false, name = '', action, args = {}, now, roll = Math.random }) {
     if (typeof action !== 'string' || (action !== 'hello' && !own(act, action))) no('bad', 'Unknown action.');
     if (!args || typeof args !== 'object' || Array.isArray(args)) no('bad');
@@ -748,7 +748,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       for (const c of touched.values()) if (!x.left.includes(c.id)) await t.saveCreature(c);
       await t.savePlayer(p);
       return along(action === 'hello' || ['huntEnd', 'fightEnd'].includes(action) && out.again ? answer(x, out, Object.keys(PARTS), list, true) : answer(x, out, [...parts], [...touched.values()], false));
-    }, NEAR[action]?.(args) ?? null);
+    }, PARTY_OF[action]?.(args) ?? null);
   }
   const show = ({ petAt, ...c }) => c;
   function answer(x, out, parts, creatures, all) {
