@@ -30,6 +30,7 @@ export function createMap(C) {
   // the courts of the Demon Castle and the last way to the bull giant hang in the air, they are no lawn: what you stand on there is painted piece by piece, and the map is wide enough for who lives there
   const x = q => q.x ?? q.cx, z = q => q.z ?? q.cz, beyond = (a, b) => a < box[0] - 1 || a > box[1] + 1 || b < box[2] - 1 || b > box[3] + 1, FAR = LAND[C.key]?.far, out = !FAR || !(C.guards || []).some(q => q.giant && beyond(q.x, q.z)) ? [] : C.solids.filter(s => (s.kind === 'box' ? Math.min(s.hx, s.hz) > 1.2 : s.kind === 'cyl' && s.r > 4) && beyond(x(s), z(s))).sort((a, b) => a.y - b.y);
   for (const s of out) { const a = s.r || Math.hypot(s.hx, s.hz), b = [x(s), z(s)]; box[0] = Math.min(box[0], b[0] - a); box[1] = Math.max(box[1], b[0] + a); box[2] = Math.min(box[2], b[1] - a); box[3] = Math.max(box[3], b[1] + a); }
+  for (const q of bossesOf(C)) { box[0] = Math.min(box[0], q.x - 3); box[1] = Math.max(box[1], q.x + 3); box[2] = Math.min(box[2], q.z - 3); box[3] = Math.max(box[3], q.z + 3); }
   const X0 = box[0] - EDGE, Z0 = box[2] - EDGE, W = box[1] - box[0] + EDGE * 2, H = box[3] - box[2] + EDGE * 2; let art = null, seen = '';
   const keyOf = s => (TINT[s.area] ? s.area : C.areaAt(s.x, s.z)?.key) || 'meadow';
   const land = LAND[C.key] || {}, TWO = (k, been) => (land.tint && been ? land.tint : been ? TINT[k] || TINT.meadow : ['#e9e2cc', '#ddd4ba']);
