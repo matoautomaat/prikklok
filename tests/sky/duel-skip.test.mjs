@@ -30,3 +30,17 @@ test('the fight did not begin after all: its music stops', async () => {
     assert.equal(rise.start({ g: { id: 'sivarre', at: { x: 0, y: 0, z: 0 } }, B, end: () => begins }), true); rise.skip(); assert.deepEqual(said, begins ? [] : ['stop']); }
   delete globalThis.document;
 });
+test('the game is closed or built again during the last scene: nothing of the duel is put over the new one, and nobody listens any more', async () => {
+  const cls = () => { const s = new Set(); return { s, toggle(k, v) { if (v) s.add(k); else s.delete(k); }, add: k => s.add(k), remove: k => s.delete(k) }; };
+  for (const way of ['dispose', 'clear', 'stays']) {
+    let over = way === 'stays' ? null : false; const on = new Set(), T = { addEventListener: (k, f) => on.add(f), removeEventListener: (k, f) => on.delete(f) }; let n = 0;
+    const tap = await untilOver(async () => { if (++n === 30 && over === false) over = true; }, DEATH, T, () => 50 + n / 10, () => !!over); assert.equal(tap, false); assert.equal(on.size, 0); assert.equal(n, way === 'stays' ? Math.ceil(DEATH * 10) : 30, way);
+  }
+  const s = read('combat/duel/view.js'); assert.match(s, /over = \(\) => gone \|\| F !== f, tap = await untilOver\(wait, DEATH, undefined, undefined, over\); if \(over\(\)\) return;[^\n]*quiet\('after'\)/); assert.match(s, /dispose\(\) \{ gone = true;/);
+});
+test('a second duel does not know yet how high your feet stand', () => { const S = createStance(); S.feet.y = .09; S.reset(); assert.equal(S.feet.y, undefined); });
+test('who floats high over the court has not left it, and who floats away has', async () => {
+  const { strayedOut } = await import('../../web/sky/combat/rt_duel.js');
+  const home = { x: 180, y: .7, z: -110, yaw: 0 }, F = { primary: { id: 'sivarre', home, x: 180, y: .7, z: -110 }, player: { x: 180, y: 4.4, z: -106 }, hero: { hover: 3, land: .7 }, outside: 0 };
+  let out = false; for (let i = 0; i < 600; i++) out ||= strayedOut(F); assert.equal(out, false); F.hero.hover = 0; F.hero.land = null; for (let i = 0; i < 600; i++) out ||= strayedOut(F); assert.equal(out, true, 'on something high: that counts');
+});

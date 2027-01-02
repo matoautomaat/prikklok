@@ -18,7 +18,7 @@ const WATER = 0xcff7ff, TEAL = 0x66e6d6, WHITE = 0xffffff, GOLD = 0xffd070, STEE
 const over = (o, q) => Object.defineProperties(o, Object.getOwnPropertyDescriptors(q)); // like Object.assign, but a getter stays a getter
 export function withDuel(giants, { ink, light, scene, you, floor, beast, camera, cam, audio, zh = false }) {
   const mirror = createMirror({ scene, you }), blade = createTrail(ink, { life: .17, from: 8, to: 26, inner: .42 }), mine = createTrail(ink, { ...SLASH }), K = giants.K, a = V(), b = V(), c = V(), hilt = V(), tip = V(), head_ = V(), myHilt = V(), myTip = V(), eye = V(), wind = V();
-  const drops = Array.from({ length: 90 }, () => ({ t: 9, life: 1, p: V(), v: V(), s: .05, c: WHITE })); let nd = 0, slowT = 9, F = null, armed = false, count = -1, shown = 0, last = null, low = false, reduced = false, heard = { swish: -9 }, age = 0, still = 0, deadT = 0, lit = 0, warm = false;
+  const drops = Array.from({ length: 90 }, () => ({ t: 9, life: 1, p: V(), v: V(), s: .05, c: WHITE })); let nd = 0, slowT = 9, gone = false, F = null, armed = false, count = -1, shown = 0, last = null, low = false, reduced = false, heard = { swish: -9 }, age = 0, still = 0, deadT = 0, lit = 0, warm = false;
   const ears = duelEars(audio), swing = V(), before = V(), say = (k, v = 1, lag = 0, r = 1) => ears.say(k, v, lag, r); let wet = -9, act = 1, voiced = -9, waved = -1;
   const effort = k => { if (age - voiced > .5) { voiced = age; say(k, .75, 0, .97 + random() * .07); } };
   const court = () => beast({ id: 'sivarre', boss: 'sivarre', species: 'sivarre' })?.court || last?.court || null, play = (k, v = 1, lag = 0, rate = 1) => K.sound.play(k, v, lag, rate), is = e => !!e && isDuel(e);
@@ -94,9 +94,9 @@ export function withDuel(giants, { ink, light, scene, you, floor, beast, camera,
     at: e => (is(e) ? beast(e)?.root.position || e : giants.at(e)), body: e => (is(e) && beast(e)?.duel ? body(beast(e)) : giants.body(e)), away: (e, me) => (is(e) ? hypot(e.x - me.x, e.z - me.z) : giants.away(e, me)), room: e => (is(e) ? 1.1 : giants.room(e)), top: e => (is(e) ? 3.9 : giants.top(e)),
     frame(f, dt, o) { age += dt; low = !!o.low; reduced = !!o.reduced; giants.frame(f, dt, o); if (F) { ears.step(dt); if (f?.hero && !(f.hero.hp > 0)) ears.tune(-1, 2); } K.sound.update(f, { sivarre: 1 }); },
     ending: e => (is(e) ? deadT < DEATH : giants.ending(e)), ready(id) { if (id === 'sivarre') { if (!warm) { warm = true; K.sound.update({ enemies: [{ boss: id }] }, { sivarre: 1 }); } mirror.warm(); } else giants.ready(id); },
-    clear(keep) { giants.clear(keep); if (F) { court()?.cracks.close(); ears.stop(); hush(); quiet(''); court()?.sea.open(0); } F = null; wall = 9; mirror.stop(); blade.reset(); mine.reset(); once.clear(); }, dispose() { ears.stop(); hush(); quiet(''); mirror.dispose(); },
+    clear(keep) { giants.clear(keep); if (F) { court()?.cracks.close(); ears.stop(); hush(); quiet(''); court()?.sea.open(0); } F = null; wall = 9; mirror.stop(); blade.reset(); mine.reset(); once.clear(); }, dispose() { gone = true; ears.stop(); hush(); quiet(''); mirror.dispose(); },
     // the last scene is over by itself, or with one fresh press (skip.js); then the reward may come
-    async last(wait) { if (await untilOver(wait, DEATH)) { hush(); ears.stop(); } quiet('after'); },
+    async last(wait) { const f = F, over = () => gone || F !== f, tap = await untilOver(wait, DEATH, undefined, undefined, over); if (over()) return; /* the game was closed or built again: its glass is not ours */ if (tap) { hush(); ears.stop(); } quiet('after'); },
     get voice() { return giants.voice; }, get K() { return K; },
   });
 }

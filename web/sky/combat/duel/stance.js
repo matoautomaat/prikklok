@@ -31,7 +31,7 @@ const SALUTE = [[1.3], [2.6, -.55, -.95, -.42, -1.12, .50, -.05, .03, 0, 0, .012
 export function salute(row, t) { const S = SALUTE; if (t <= S[0][0]) return; let j = 1; while (j < S.length - 1 && S[j][0] < t) j++; const b = S[j], a = S[j - 1], u = soft((t - a[0]) / (b[0] - a[0])); for (let i = 1; i < 12; i++) { const from = a.length > 1 ? a[i] : row[i]; row[i] = from + (b[i] - from) * u; } }
 export function createStance() {
   const S = Object.fromEntries(KEYS.map(k => [k, 0])); let lead = -1, w = 0, toss = 9; const feet = { l: 0, r: 0, xl: 0, xr: 0, hl: 0, hr: 0 };
-  return { feet, hand: 0, get on() { return w; }, get tossed() { return toss < UP; }, reset() { w = 0; toss = 9; lead = -1; this.hand = 0; for (const k of KEYS) S[k] = 0; for (const k in feet) feet[k] = 0; },
+  return { feet, hand: 0, get on() { return w; }, get tossed() { return toss < UP; }, reset() { w = 0; toss = 9; lead = -1; this.hand = 0; for (const k of KEYS) S[k] = 0; for (const k in feet) feet[k] = 0; feet.y = undefined; /* how high a standing foot is: not known yet */ },
     // row: the numbers of view_pose.js, a: your blow, clock: where it is, still: 1 when you stand, leg: how long a leg is
     step(row, F, a, clock, dt, still, leg) {
       const H = F?.hero; if (H?.hurled?.low && toss >= UP) toss = 0; else if (toss < 9) toss += dt; if (a || H?.dodge || !(H?.hp > 0)) toss = 9; const fly = toss < UP ? TOSSED.findLast(q => toss >= q[0])[1] : null; this.hand = fly ? soft((toss - HAND[0]) / .1) * (1 - soft((toss - HAND[1]) / .22)) : 0;

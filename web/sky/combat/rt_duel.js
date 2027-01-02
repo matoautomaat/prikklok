@@ -20,7 +20,7 @@ function into(F, e, state, more = {}) { const D = e.duel; D.state = state; D.t =
 function drop(F, e) { const q = e.cue; if (!q) return; for (const s of q.marks) { const i = F.warnings.indexOf(s); if (i >= 0) F.warnings.splice(i, 1); s.done = true; } e.cue = e.move = null; e.windup = 0; }
 const middle = e => ({ x: e.home.x + ARENA.dx, z: e.home.z + ARENA.dz }); // of its court: it lives three metres from there
 // Outside its court for four seconds, and the fight is over, as at Skerrok's shore (rt_bellhart.js).
-export function strayedOut(F) { const e = F.primary, p = F.player; return (F.outside = dist(p, middle(e)) > ARENA.out || Math.abs(p.y - e.home.y) > 3.4 ? (F.outside || 0) + DT : 0) > ARENA.gone; }
+export function strayedOut(F) { const e = F.primary, p = F.player, y = F.hero.hover && Number.isFinite(F.hero.land) ? F.hero.land : p.y; /* who floats over the court has not left it */ return (F.outside = dist(p, middle(e)) > ARENA.out || Math.abs(y - e.home.y) > 3.4 ? (F.outside || 0) + DT : 0) > ARENA.gone; }
 // It never leaves its court and never walks off an edge.
 function go(F, e, yaw, far) {
   if (!(far > 1e-6)) return 0; const q = trace(F, e, yaw, far), m = middle(e), d = dist(q, m); if (d > ARENA.r && d > dist(e, m)) return 0;
