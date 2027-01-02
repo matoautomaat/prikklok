@@ -76,4 +76,7 @@ else if (process.env.TOUCH !== 'x') {
   test('W31: a tap is short, about a third of what it was; a thumb that stays gets all the time', { timeout: 120000 }, async () => {
     const s = await rig('lan'); let sum = 0; for (const id of ['vonkel', 'porsela', 'bambas', 'mosso']) sum += (await run(s, id, 0, { deep: false })).phases['']; assert.ok(sum / 4 < 4.1 && sum / 4 > 2.5, `${(sum / 4).toFixed(1)} s`);
   });
+  test('the owner: one tap takes at most four seconds, the walk of three metres included, for every animal and every temper', { timeout: 300000 }, async () => {
+    const s = await rig('lan'), long = []; for (const sp of LIST) for (const stage of [0, 1]) for (const temper of ['calm', 'shy', 'proud']) { const o = await run(s, sp.id, stage, { temper, from: 3, deep: false, every: 99 }); assert.ok(o.r?.wonder && !o.r.broke, `${sp.id} ${stage} ${temper}`); if (!(o.phases[''] <= 4)) long.push(`${sp.id} ${stage} ${temper}: ${o.phases['']}`); } assert.deepEqual(long, []);
+  });
 }

@@ -5,8 +5,8 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { YARD } from '../places/peak.js';
 const { sin, cos, PI, hypot, max, min, floor, abs, exp, round, atan2 } = Math, TAU = PI * 2, some = n => (n = sin(n * 127.1) * 43758.5453, n - floor(n)), R = YARD.r, at = (r, a, y) => [sin(a) * r, y, cos(a) * r], turn = (a, b) => abs(atan2(sin(a - b), cos(a - b)));
-const GATE = PI / 2, WIDE = .70, FLOOR = 12.75; // the way in, half as wide; how far the slabs go: the trough lies behind them
-export const LIPS = [-2.42, -1.62, -.70, .02], SPOUTS = [-2.02, -1.0]; // where it spills over the edge; where it comes out of the wall
+const GATE = -PI / 2, WIDE = .70, FLOOR = 12.75; // the way in, half as wide; how far the slabs go: the trough lies behind them
+export const LIPS = [-2.42, -1.62, -.70, .02].map(a => a + PI), SPOUTS = [-2.02, -1.0].map(a => a + PI); // where it spills over the edge; where it comes out of the wall
 const world = ([x, y, z], w, torn = 0) => [x + YARD.x, y, z + YARD.z, w, torn];
 export const STREAMS = [
   ...LIPS.map((a, i) => { const l = 13 + i % 2 * 4, w = .62 + .22 * (i % 2); return [world(at(13.1, a, -.02), w * 1.25), world(at(14.6, a, -.06), w), world(at(16.1, a, -.14), w), world(at(16.8, a, -.62), w * 1.1, .04), world(at(17.1, a, -2.4), w * 1.35, .22), world(at(17.3, a, -l * .5), w * 1.8, .55), world(at(17.4, a, -l), w * 2.2, 1.05)]; }),

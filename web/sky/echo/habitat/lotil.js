@@ -1,13 +1,14 @@
 // WOLKENTUIN: the sunny pond of Lotil, in the meadow. A bud is stuck in the reeds at the shady side; you bend the reeds away, walk round the
 // water and it drifts along to the sun, where it opens. What does what: ../habitat.js; what is asked and where: ../rules/homes_b.js.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
-import { lit as glowing, maker, bench, rock, hex, blend, sheet, pad, petal, flower, reeds, lights, pond, branch, bloom, sprig, put, ease, clamp, near } from './shapes_b.js';
+import { coarser, lit as glowing, maker, bench, rock, hex, blend, sheet, pad, petal, flower, reeds, lights, pond, branch, bloom, sprig, put, ease, clamp, near } from './shapes_b.js';
 const { sin, cos, PI, atan2, abs, hypot } = Math, C = [-25.5, -20.6], R = 2.75, Y = 0.1, SUN = [1.35, -0.1], TAU = PI * 2;
 
 export function build(X) {
   const { row, U, ground, low } = X, B = bench(X), g0 = ground(...C), wy = g0 + Y, spots = row.steps.find(s => s.kind === 'light').spots.map(s => s.at);
   const jade = hex('#3f9a6b'), lime = hex('#a4d977'), deep = hex('#25694c'), pink = hex('#ff8fb8'), blush = hex('#ffd3e2'), white = hex('#fff8f2'), gold = hex('#f6cb5c'), shade = hex('#2f5d4f');
   const m = maker(), edge = a => R * (1 + 0.05 * sin(a * 3 + 1) + 0.035 * sin(a * 5));
+  coarser(low, () => { // nine thousand triangles in leaves and pebbles were a fifteenth of the picture
   for (let i = 0; i < 30; i++) { const a = i / 30 * TAU, r = edge(a) + 0.12 + 0.05 * sin(i * 7), x = C[0] + cos(a) * r, z = C[1] + sin(a) * r; rock(m, ground, x, z, 0.17 + 0.12 * abs(sin(i * 2.7)), i + 1, { up: 0.02, flat: 0.7 }); }
   // the shady side: big leaves on bent stems hang over the water
   for (const [a, h, s, k] of [[2.72, 1.75, 1.15, 0], [3.05, 2.2, 1.35, 1], [3.5, 1.6, 1.05, 2]]) { const x = C[0] + cos(a) * 3.45, z = C[1] + sin(a) * 3.45, y = ground(x, z), yaw = atan2(C[0] - x, C[1] - z); branch(m, [[0, 0, 0], [0, h * 0.6, 0.08], [0, h * 0.95, 0.45], [0, h, 0.95]], 0.07, deep, jade, { at: [x, y, z], yaw, thin: 0.6 });
@@ -16,6 +17,7 @@ export function build(X) {
   for (let i = 0; i < 12; i++) { const a = -1.5 + i * 0.27, r = 3.25 + 0.3 * sin(i * 4), x = C[0] + cos(a) * r, z = C[1] + sin(a) * r; if (i % 3) bloom(m, x, ground(x, z) + 0.06, z, 0.15, [hex('#ffd36e'), hex('#ff9fbd'), hex('#cdb6ff')][i % 3], i); else sprig(m, x, ground(x, z), z, a, 0.4); }
   for (const [a, r, s] of [[0.7, 1.9, 0.4], [-0.75, 2.05, 0.34], [-1.6, 1.0, 0.3], [2.0, 2.0, 0.36], [4.0, 2.05, 0.38], [1.4, 0.7, 0.26]]) m.add(pad(), (x, y, z, q) => blend(blend(deep, jade, 0.5), lime, hypot(q.x, q.z) * 0.8 - 0.1 + 0.12 * sin(atan2(q.x, q.z) * 9)), { at: [C[0] + cos(a) * r, wy + 0.012, C[1] + sin(a) * r], size: [s, s, s], turn: [0, a * 3, 0] });
   { const q = maker(); reeds(q, 8, 1.1, 5, 0.25); const x = C[0] + cos(1.35) * 3.0, z = C[1] + sin(1.35) * 3.0; m.add(q.done(), (a, b, c, w) => blend(jade, hex('#c9d873'), w.y), { at: [x, ground(x, z), z] }); }
+  });
   B.still(B.mesh(m, { name: 'pond side' })); pond(B, U, [[C[0], wy, C[1], a => edge(a) + 0.06]], { sun: SUN });
 
   // what you push aside: three clumps that lean over the bud

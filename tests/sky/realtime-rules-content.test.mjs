@@ -26,7 +26,7 @@ function play(F, ticks, input = () => ({})) {
 }
 const cast = id => t => ({ skill: t ? 0 : id, held: id });
 const hits = events => events.filter(e => e.type === 'hit');
-const combo = t => ({ attack: [0, 20, 42].includes(t) });
+const combo = t => ({ attack: [0, 20, 42, 62].includes(t) });
 
 test('fire, ice, lightning, wind, metal, shadow and gravity combine in twelve bounded reactions', () => {
   const got = new Set();
@@ -64,7 +64,7 @@ test('all signature perks trigger in combat, echoes cannot repeat themselves', (
       case 'storm': assert.ok(hits(log).some(e => e.element === 'lightning')); break;
       case 'blood': { const plain = trial([], { perk: null, crit: 0 }); plain.hero.hp = 60; assert.ok(F.hero.hp <= 60 && F.primary.hp < plain.primary.hp && hits(log).length > hits(play(plain, 124, combo)).length); break; } // cuts twice, heals nothing
       case 'celestial': assert.ok(hits(log).some(e => e.element === 'wind')); break;
-      case 'echo': assert.equal(hits(log).filter(e => e.element === 'shadow').length, 3); break;
+      case 'echo': assert.equal(hits(log).filter(e => e.element === 'shadow').length, 4); break;
     }
   }
 });

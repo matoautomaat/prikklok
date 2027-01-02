@@ -7,7 +7,7 @@
 // only not so hard (MILD, a giant SOFT: weightOf in rt_beat.js). The weak place of a giant lies open meanwhile (rt_joints.js).
 // Spells keep their own measure: hold() in rt_hits.js. No clock and no chance.
 export const FLINCH = { time: .35, again: 4, share: 3, bare: 2, soft: .2, mild: .1, more: 1.35, spell: 1.15 };
-const STOUT = new Set(['mooguard']);
+const STOUT = new Set(['mooguard', 'hornlance', 'ironyoke', 'horncaptain']);
 export const stout = e => !!e.boss || STOUT.has(e.species);
 // May it flinch now?
 export function shaky(F, e) {

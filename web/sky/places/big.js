@@ -71,7 +71,7 @@ export function safe(C, x, z, y, most = 3) {
   for (const g of C.guards || []) if (g.giant && abs(g.y - f) < 6 && hypot(g.x - x, g.z - z) < (g.r || 8)) return null; return f;
 }
 export function settle(C, was) {
-  const yaw = was.yaw || 0; let { x, y, z } = was, old = (was.edition || 1) < (C.edition || 1);
+  const yaw = was.yaw || 0; let { x, y, z } = was, old = (was.edition || 1) < (C.edition || 1) && !C.stays?.(was.x, was.y, was.z); /* stays: a land of which only one piece moved */
   if (!old && abs(floorAt(C, x, z, y + .6) - y) < 1.2 && !inside(C, x, z, y + .1, -.1)) return { x, y, z, yaw }; // nothing changed here
   if (old) { let m = null, d = 1e9; for (const q of C.moved || []) { const e = hypot(q.from[0] - x, q.from[1] - z) - q.r; if (e < d) { d = e; m = q; } } if (m) { x += m.to[0] - m.from[0]; z += m.to[1] - m.from[1]; } }
   const w = !old && C.wake?.(x, z); if (w) { [x, z] = w; y = 0; } // over water that was a palace or a bridge: at the head of its way

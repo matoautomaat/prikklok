@@ -12,14 +12,14 @@ export function setOf(who, level, free = false) { // his own three where they ar
   out.push([1, 16, 23, 19].find(id => !out.includes(id))); return out;
 }
 // real: nothing is filled up again, so healing counts: won or not, seconds, share of life left
-export function force(who, level, many, seed, free, real, only = null, tell = false) {
+export function force(who, level, many, seed, free, real, only = null, tell = false, beat = .25 /* seconds between two presses of the robot */) {
   const h = { ...heroOf({}), level, who, skills: setOf(who, level, free) }, p = { x: 0, y: 0, z: 0, yaw: 0 };
   const E = many ? [-2, 0, 2].map((x, i) => ({ id: 'e' + i, species: 'inkra', x, y: 0, z: 5 + i % 2, level })) : [{ id: 'raijin', species: 'inkra', boss: 'raijin', x: 0, y: 0, z: 5, level }];
   const F = createCombat({ player: p, enemies: E, stats: { ...statsOf(h), ...(only && { skills: only }) }, seed }); const by = {}; let sum = 0, hurt = 0, next = 0, tried = 0, was = F.enemies.map(e => e.hp);
   for (let f = 0; f < 60 * 60 && !F.result; f++) {
     const e = F.enemies.filter((e, i) => e.hp > 0 || !real).reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a)), d = Math.hypot(e.x - p.x, e.z - p.z), I = {};
     p.yaw = Math.atan2(e.x - p.x, e.z - p.z); if (d > 2.1 && !F.hero.dodge) { p.x += Math.sin(p.yaw) * 7 * DT; p.z += Math.cos(p.yaw) * 7 * DT; }
-    if (F.t >= next && d < 3.6) { const id = F.stats.skills.slice(0, 3).reverse().find(id => id !== tried && usesNow(F, id) >= 1 && (id !== 25 || F.hero.hp < F.hero.max * .85)); if (id && !F.hero.action && !F.hero.rage /* a bear knows only its claws */) { I.skill = tried = id; next = F.t + .3; } else { I.attack = true; next = F.t + .25; tried = 0; } }
+    if (F.t >= next && d < 3.6) { const id = F.stats.skills.slice(0, 3).reverse().find(id => id !== tried && usesNow(F, id) >= 1 && (id !== 25 || F.hero.hp < F.hero.max * .85)); if (id && !F.hero.action && !F.hero.rage /* a bear knows only its claws */) { I.skill = tried = id; next = F.t + .3; } else { I.attack = true; next = F.t + beat; tried = 0; } }
     if (!F.hero.flight) p.ground = true; F.step(I); if (tell) for (const e of F.events) { const k = e.type === 'cast' ? 'cast' + e.skill : e.type === 'hit' ? (e.skill || 0) : 0; if (k !== 0 || e.type === 'hit') by[k] = Math.round((by[k] || 0) + (e.type === 'hit' ? e.amount || 0 : 1)); } F.enemies.forEach((e, i) => { if (e.hp < was[i]) sum += was[i] - e.hp; if (real) was[i] = e.hp; else e.hp = was[i] = e.max; }); hurt += Math.max(0, F.hero.max - F.hero.hp); if (!real) F.hero.hp = F.hero.max;
   }
   return { by, sum: sum / F.t, hurt: hurt / F.t, t: F.t, won: F.result === 'win', left: F.hero.hp / F.hero.max };
