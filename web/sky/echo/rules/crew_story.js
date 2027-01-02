@@ -9,6 +9,8 @@
 //     beats?: { giant: mark }            who wins from this giant helps the others to that mark, also when his own story is over
 //     before?(p, now)                    catching up only: what has to be true first }]
 //     back?: [marks]                     these can be undone (they walk along once more), so nobody has to have them before a later one: `can` guards the order
+//     day?: true                         what the last mark brings stands for one day: a friend who is not playing now keeps it for when they are back, with a gift of their own
+//     apart?: [[marks], [marks]]         branches that go on beside each other: a mark of one does not wait for the other
 //     since?(T, his, now)                catching up only: when the friend began is when you began, or you would wait a second time
 //     who?: { mark: figure }, walks?(T, now) -> [figures]     a mark that makes somebody walk along, and who walks along now: seen once in the world, beside one of the players (crew.js: with)
 //   marksOf(T, now) -> { story: [marks] }     leftOf(story, T, now) -> the first mark still to come, or null     isOn(story, T, now): under way: something done and not finished
@@ -19,7 +21,7 @@ import { FOES } from './tale_foes.js';
 
 const PAGE = 5; // as in snow.js: her page in the story book
 const snow = {
-  id: 'snow', marks: ['key', 'cage', 'pal', 'home_e', 'home_b', 'rise'], beats: { ashyoke: 'key' }, who: { cage: 'e', pal: 'b' }, back: ['home_e', 'home_b'],
+  id: 'snow', marks: ['key', 'cage', 'pal', 'home_e', 'home_b', 'rise'], beats: { ashyoke: 'key' }, who: { cage: 'e', pal: 'b' }, back: ['home_e', 'home_b'], day: true, apart: [['key', 'cage', 'home_e'], ['pal', 'home_b']],
   walks(T, now) { const s = fresh(T?.snow, now); return ['e', 'b'].filter(k => s[k] === 1); },
   has(T, now) { const s = fresh(T?.snow, now), up = isStanding(s, now); return m => up || { key: s.key > 0 || s.e > 0, cage: s.e > 0, pal: s.b > 0, home_e: s.e === 2, home_b: s.b === 2 }[m] === true; },
   can(T, now, m) { const s = fresh(T?.snow, now); return !isStanding(s, now) && { key: !s.e && !s.key, cage: !s.e && s.key > 0, pal: !s.b, home_e: s.e === 1, home_b: s.b === 1, rise: s.e > 0 && s.b > 0 }[m] === true; },
@@ -34,7 +36,7 @@ const snow = {
 const early = (a, b) => (a && b ? Math.min(a, b) : a || b);
 const CANDLE = FLAMES.map((_, i) => 'candle' + i);
 const rose = {
-  id: 'rose', marks: ['lift', 'beast', 'bed', ...CANDLE, 'dream', 'boss', 'wake'], beats: { uninvited: 'boss' }, group: m => (m.startsWith('candle') ? 'candle' : m),
+  id: 'rose', day: true, marks: ['lift', 'beast', 'bed', ...CANDLE, 'dream', 'boss', 'wake'], beats: { uninvited: 'boss' }, group: m => (m.startsWith('candle') ? 'candle' : m),
   has(T, now) { const s = night(T?.rose, now), up = isAwake(s, now); return m => up || (m.startsWith('candle') ? s.s > STEP.candles || s.s === STEP.candles && !!(s.c & 1 << +m.slice(6)) : { lift: s.s > 0, beast: s.s > STEP.carry || s.s === STEP.carry && s.m > 0, bed: s.s > STEP.carry, dream: s.s > STEP.dream, boss: s.s > STEP.boss }[m] === true); },
   can(T, now, m) { const s = night(T?.rose, now); return !isAwake(s, now) && (m.startsWith('candle') ? s.s === STEP.candles && !(s.c & 1 << +m.slice(6)) : { lift: s.s === STEP.sleep && isDone(T, 'thorn'), beast: s.s === STEP.carry && !s.m, bed: s.s === STEP.carry && s.m > 0, dream: s.s === STEP.dream, boss: s.s === STEP.boss, wake: s.s === STEP.chair }[m] === true); },
   set(T, now, m) {

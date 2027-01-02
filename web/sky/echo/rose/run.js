@@ -115,8 +115,9 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
     if (step === 'find') { const o = parts.tales?.all?.find(q => q.id === 'thorn'), a = o?.art && nextOf(o.step, o.play); return a ? { x: a[0], y: ground(a[0], a[1]) + a[2], z: a[1] } : null; } // the next root, clock or rosebud
     if (step === 'chair') return T?.chair && !T.chair.on ? T.chair : PLACES.kneel;
     if (step === 'candles' && inside) return PLACES.candles.filter((c, i) => !(s.c & 1 << i)).sort((a, b) => away(a) - away(b))[0] ?? null;
-    if (step === 'dream') { const D = P.dream?.climb; if (act?.k === 'dream' && D?.on) return D.door ?? null; return inside && !looked && parts.resto?.story ? { x: CHAIR.x, y: PLACES.bed.y, z: CHAIR.z } : null; }
-    if (step === 'boss' && me.y > PLACES.arena.y - 6) return PLACES.arena; return night.spot(step);
+    if (step === 'boss' && me.y > PLACES.arena.y - 6) return PLACES.arena; const D = P.dream?.climb; if ((step === 'dream' || step === 'boss' /* a friend was up there first */) && act?.k === 'dream' && D?.on) return D.door ?? null;
+    if (step === 'dream') { return inside && !looked && parts.resto?.story ? { x: CHAIR.x, y: PLACES.bed.y, z: CHAIR.z } : null; }
+    return night.spot(step);
   }
   // what to do and how, in one short line, for who has just come to a part and for who stands still in it
   const tips = createTips({ X, word: l => X.t.of(l), stage() {

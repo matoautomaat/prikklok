@@ -15,6 +15,7 @@
 import { QUESTS } from './rules/quests.js';
 import { LAND } from './online.js';
 import { carries } from './mates_guest.js';
+import { silenced } from './chat.js';
 import { createFace } from './crew/face.js';
 import { WORDS, deedOf, titleOf } from './crew/words.js';
 export const COLORS = ['#1f9fd6', '#8a4fd0', '#e08a17'], EVERY = { crew: 12, alone: 45, off: 110 }, FRESH = 30_000, WORD = 12, START = 7000, HERE = 60, AWAY = 75; // HERE, AWAY: metres; who walks along is with a friend from the first, and with you again from the second. START: ms after the step, so that every phone has everything ready. Seconds between two looks: in a party, with others in the game, and while Play together is off (then only until you were told once)
@@ -27,7 +28,7 @@ export function createCrew(X) {
   const face = createFace({ ui, root, open: () => online()?.open() }), on = () => !!save.settings.together, figure = who => { for (const [, F] of parts.friends?.figs || []) if (F.P?.mark === who && F.o?.x != null) return F; return null; };
   // ------------------------------------------------------------ asking
   async function look() { if (looking || dead || closed || !store.state.started) return; looking = true; last = T; again = false; try { await store.do('crew', { do: 'look', land }); } catch (e) { if (['bad', 'not_now'].includes(e?.code)) dead = true; /* a service of before, or one without playing together */ } looking = false; wait = EVERY[V.mates.length ? 'crew' : on() ? 'alone' : 'off']; }
-  async function ask(what, more, whom = []) { try { const a = await store.do('crew', { do: what, land, ...more }); online()?.nudge([...new Set([...whom, ...V.mates.map(m => m.who)])]); return a; } catch (e) { tell(['gone', 'full'].includes(e?.code) ? e.code : 'later', '', 'person'); return null; } finally { paint(); } }
+  async function ask(what, more, whom = [], lost = null) { try { const a = await store.do('crew', { do: what, land, ...more }); online()?.nudge([...new Set([...whom, ...V.mates.map(m => m.who)])]); return a; } catch (e) { if (!['gone', 'full'].includes(e?.code)) lost?.(); /* it did not come through: you can try again */ tell(['gone', 'full'].includes(e?.code) ? e.code : 'later', '', 'person'); return null; } finally { paint(); } }
   // ------------------------------------------------------------ hearing
   function take(a) {
     const had = V.mates, mates = (a.mates || []).slice().sort((p, q) => (p.who < q.who ? -1 : 1)).map((m, i) => ({ ...m, color: had.find(o => o.who === m.who)?.color })); const spare = COLORS.filter(c => !mates.some(m => m.color === c)); for (const m of mates) { m.color ??= spare.shift() ?? COLORS[0]; names.set(m.who, m.name); }
@@ -45,23 +46,23 @@ export function createCrew(X) {
   const off = store.on((s, what) => { if (closed) return; const a = what.answer; if (a && 'mates' in a) take(a); if (a) { told(); paint(); } });
   // ------------------------------------------------------------ showing
   const landOf = l => LAND[l]?.[zh] ?? '', text = m => (m.on ? landOf(m.land) : word('away'));
-  async function join(q, yes) { no.add(q.who + q.until); if (!yes) { ask('no', { who: q.who }, [q.who]); return; } V.joining = true; sound('tap'); const a = await ask('join', { who: q.who }, [q.who]); V.joining = false; if (a) { tell('joined', q.name); sound('find'); } }
-  async function caught(b, yes) { no.add('c' + b.q + b.who); const a = await ask('catch', { story: b.q, yes }); if (a?.caught) tell('caught'); }
+  async function join(q, yes) { const k = q.who + q.until; no.add(k); paint(); if (!yes) { ask('no', { who: q.who }, [q.who]); return; } V.joining = true; sound('tap'); const a = await ask('join', { who: q.who }, [q.who], () => no.delete(k)); V.joining = false; if (a) { tell('joined', q.name); sound('find'); } }
+  async function caught(b, yes) { const k = 'c' + b.q + b.who; no.add(k); paint(); const a = await ask('catch', { story: b.q, yes }, [], yes ? () => no.delete(k) : null); if (a?.caught) tell('caught'); }
   function paint() {
-    if (closed) return; face.line(V.mates.map(m => ({ color: m.color, name: m.name, text: text(m), off: !m.on }))); const now = store.now(), q = V.asks.find(q => q.until > now && !no.has(q.who + q.until)), b = V.behind, may = calm();
+    if (closed) return; face.line(V.mates.map(m => ({ color: m.color, name: m.name, text: text(m), off: !m.on }))); const now = store.now(), q = V.asks.find(q => q.until > now && !no.has(q.who + q.until) && !silenced(q.who) /* and the other never hears that */), b = V.behind, may = calm();
     if (q && may) face.card({ key: q.who + q.until, title: word('card', q.name), sub: word('why'), yes: word('join'), no: word('no'), answer: yes => join(q, yes) });
     else if (!q && b && may && !no.has('c' + b.q + b.who) && !queue.length) { const s = titleOf(b.q, QUESTS); face.card({ key: 'c' + b.q + b.who, title: word('catch', names.get(b.who) ?? '?'), sub: (s ? s[zh] + (zh ? '。' : '. ') : '') + word('catch2'), yes: word('yes'), no: word('own'), answer: yes => caught(b, yes) }); } else if (!may || !q) face.card(null);
   }
   async function invite(who, name) { names.set(who, name); sound('tap'); const a = await ask('ask', { who }, [who]); if (a) tell(a.deaf ? 'deaf' : 'sent', name, 'person', a.deaf ? 6500 : 3600); }
-  const asked = who => V.asked.some(q => q.who === who && q.until > store.now()), has = who => V.mates.some(m => m.who === who), can = who => !dead && V.ready && on() && MARK.test(who || '') && who !== V.me && !has(who) && V.mates.length < 3;
+  const asked = who => V.asked.find(q => q.who === who && q.until > store.now()) ?? null, has = who => V.mates.some(m => m.who === who), can = who => !dead && V.ready && on() && MARK.test(who || '') && who !== V.me && !has(who) && V.mates.length < 3;
   const R = {
     get mates() { return V.mates.map(m => ({ ...m, F: figure(m.who) })); }, get view() { return V; }, get face() { return face; }, get word() { return line && line.until > T ? line.s : ''; }, has, heard() { again = true; },
-    get key() { return JSON.stringify([V.ready, V.mates.map(m => [m.who, m.land, m.on, !!figure(m.who)]), V.asked.map(q => q.who)]); },
-    invite: (who, name) => (can(who) ? { label: word(asked(who) ? 'asked' : 'invite'), off: asked(who), use: () => invite(who, name) } : null),
+    get key() { return JSON.stringify([V.ready, V.mates.map(m => [m.who, m.land, m.on, !!figure(m.who)]), V.asked.map(q => [q.who, !!q.no])]); },
+    invite: (who, name) => (can(who) ? { label: word(asked(who)?.no ? 'no' : asked(who) ? 'asked' : 'invite'), off: !!asked(who), use: () => invite(who, name) } : null),
     second(key) { const m = /^(?:wave|back)\.(.+)$/.exec(key || ''), F = m && parts.friends?.figs.get(m[1]), who = F?.P.mark; return F && can(who) && !asked(who) ? { icon: 'friend', label: word('invite'), use: () => invite(who, F.P.name) } : null; },
     panel(mk, go) { // at the top of the list of who is online
       if (!V.mates.length) return []; const h = mk('p'); h.append(mk('b', '', word('party'))); const E = [h];
-      for (const m of V.mates) { const e = mk('div', 'on-row cr-row'), i = mk('i', 'cr-dot'), s = mk('span'), F = figure(m.who); i.style.background = m.color; s.append(mk('b', '', m.name), mk('small', '', text(m))); e.append(i, s); if (m.on && LAND[m.land] && (m.land !== land || F)) { const b = mk('button', 'on-go', word('go', m.name)); b.onclick = () => go({ here: m.land, F, name: m.name }); e.append(b); } E.push(e); }
+      for (const m of V.mates) { const e = mk('div', 'on-row cr-row'), i = mk('i', 'cr-dot'), s = mk('span'), F = figure(m.who); i.style.background = m.color; s.append(mk('b', '', m.name), mk('small', '', text(m))); e.append(i, s); if (go && m.on && LAND[m.land] && (m.land !== land || F)) { const b = mk('button', 'on-go', word('go', m.name)); b.onclick = () => go({ here: m.land, F, name: m.name }); e.append(b); } E.push(e); }
       const b = mk('button', 'cr-leave', word('leave')); b.onclick = async () => { const l = V.mates.map(m => m.who); V.leaving = true; if (await ask('leave', {}, l)) tell('left', '', 'person'); }; E.push(b); return E;
     },
     deed(q, m) { const n = (store.state.crew?.news || []).findLast(n => n.q === q && n.m === m); return n ? { ...n, own: n.by === V.me, name: names.get(n.by) ?? '?' } : null; },

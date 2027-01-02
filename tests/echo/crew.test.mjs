@@ -156,6 +156,26 @@ T('who caught up does not wait again for what the friend waited for already', as
   const G = await world(kind), [A, B] = G.P; await G.key(A); await A.snow('open', { at: AT.cage }); await A.snow('pal', { at: AT.hide }); for (const who of ['e', 'b']) await A.snow('home', { who, at: AT.open }); G.now += SOON; await G.join(A, B); await B.crew('catch', { story: 'snow', yes: true }); assert.equal(await B.code('snow', { do: 'rise', at: AT.open }), null); assert.equal((await snowOf(G, A)).n, 1);
   const H = await world(kind), [C, D] = H.P, now = H.now; await H.edit(C, p => { p.tales = { thorn: 3, rose: { s: 3, c: 31, t0: now - 2 * CLIMB, d0: now - CLIMB } }; }); await H.join(C, D); await D.crew('catch', { story: 'rose', yes: true }); assert.equal(await D.code('rose', { do: 'climbed' }), null);
 });
+// ---- the review of release 81
+T('a friend who is not playing keeps the last step of a story that stands for one day: they finish it alone, with their own gift', async kind => {
+  const AWAY = 10 * 60_000, home = { e: 2, b: 2, t0: 1, base: 0 };
+  { const G = await world(kind), [A, B] = G.P; await G.join(A, B); for (const P of G.P) await G.edit(P, p => { p.tales = { snow: { ...home, t0: G.now - SOON } }; }); const had = (await G.save(B)).bag.crystals; await G.slept(B, AWAY);
+    assert.deepEqual((await A.snow('rise', { at: AT.open })).got, FIRST); let p = await G.save(B); assert.equal(p.bag.crystals, had); assert.deepEqual([p.tales.snow.e, p.tales.snow.b, p.tales.snow.until | 0, p.tales.snow.n | 0], [2, 2, 0, 0]); assert.equal(p.crew.news.at(-1).m, 'rise'); assert.equal(p.crew.news.at(-1).mine, undefined, 'they hear that the friend did it, and have no film to see');
+    const look = await A.crew('look'); assert.deepEqual(look.mates[0].story, { q: 'snow', m: 'rise' }); G.now += DAY + 1000; if (kind === 'postgres') for (const P of G.P) await G.slept(P, -DAY); // the palace of the friend has melted
+    await A.crew('leave'); assert.equal((await B.crew('look')).behind, null); assert.equal(B.state.crew, null); assert.deepEqual((await B.snow('rise', { at: AT.open })).got, FIRST); p = await G.save(B); assert.equal(p.bag.crystals, had + FIRST.crystals); assert.ok(p.tales.snow.until > G.now, 'a whole day of their own'); }
+});
+T('the same for Elowen: a friend who is not playing wakes her alone; every other step still reaches them', async kind => {
+  const AWAY = 10 * 60_000;
+  { const G = await world(kind), [A, B] = G.P; await G.join(A, B); for (const P of G.P) await G.edit(P, p => { p.tales = { thorn: 3, rose: { s: 5, c: 31, t0: G.now - 2 * CLIMB, d0: G.now - CLIMB } }; }); const had = (await G.save(B)).bag.crystals; await G.slept(B, AWAY);
+    assert.deepEqual((await A.rose('wake', { at: RAT.bed })).got, RFIRST); let p = await G.save(B); assert.deepEqual([p.bag.crystals, p.tales.rose.s, p.tales.rose.until | 0], [had, 5, 0]);
+    G.now += 60_000; assert.equal((await B.crew('look')).behind, null, 'nobody asks them to catch up with what is over'); assert.deepEqual((await B.rose('wake', { at: RAT.bed })).got, RFIRST); p = await G.save(B); assert.equal(p.bag.crystals, had + RFIRST.crystals); assert.ok(p.tales.rose.until > G.now); }
+  { const G = await world(kind), [A, B] = G.P; await G.join(A, B); for (const P of G.P) await G.edit(P, p => { p.tales = { snow: { e: 1, b: 1, el: 300, bl: 300, ea: G.now, ba: G.now, t0: G.now - SOON } }; }); await G.slept(B, AWAY); await A.snow('home', { who: 'e', at: AT.open }); assert.equal((await snowOf(G, B)).e, 2, 'every other step still reaches them'); }
+});
+T('the branches of the snow quest go on beside each other: a snowman you do not have keeps nothing from you', async kind => {
+  const G = await world(kind), [A, B] = G.P; await G.edit(A, p => { p.tales = { snow: { key: 1, b: 1, bl: 300, ba: G.now, t0: G.now } }; }); await G.edit(B, p => { p.tales = { snow: { key: 1 } }; }); await G.join(A, B); await A.snow('open', { at: AT.cage }); assert.equal((await snowOf(G, B)).e, 1); assert.equal((await snowOf(G, B)).b | 0, 0);
+  const { share } = await import('../../web/sky/echo/rules/crew.js'), now = Date.now(), mk = (tales, mark) => ({ mark, rev: 1, bag: { lanterns: {} }, tales, crew: { id: 'c', news: [] } }), me = mk({ snow: { b: 1, bl: 300, ba: now } }, MARKS[0]), two = mk({}, MARKS[1]), had = marksOf(me.tales, now); me.tales.snow.key = 1;
+  await share({ p: me, now, fell: ['ashyoke'], had, mates: [{ ref: 'b', p: two, seen: now }], part() {}, t: { saveMate: async () => {} } }); assert.equal(two.tales.snow.key, 1, 'the key of the giant, also from a winner who had the snowman already');
+});
 test('every story is described whole: in order each mark can be set, is then true, and the last one ends it', () => {
   for (const q of STORIES) { const now = 1.9e12, T = q.id === 'rose' ? { thorn: 3 } : {}; for (const m of q.marks) { assert.ok(q.can(T, now, m), q.id + ' ' + m); assert.ok(!q.has(T, now)(m)); q.set(T, now, m); assert.ok(q.has(T, now)(m), q.id + ' ' + m); assert.ok(!q.can(T, now, m)); } assert.ok(q.marks.every(q.has(T, now)), q.id); }
   assert.deepEqual(STORIES.map(q => q.id), ['snow', 'rose', 'apple', 'sea', 'soldier', 'frog', 'thorn', 'reader', 'carpet', 'archer']);
