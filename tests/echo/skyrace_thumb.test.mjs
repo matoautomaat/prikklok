@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { COURSES } from '../../web/sky/echo/rules/skyrace_courses.js';
-import { HOLD, STYLES, createLog, createRace, replay } from '../../web/sky/echo/rules/skyrace.js';
+import { HOLD, STYLES, createLog, createRace, gustAt, replay } from '../../web/sky/echo/rules/skyrace.js';
 import { WIDE, steer, thumbOf } from '../../web/sky/echo/skyrace/thumb.js';
 
 const { min, hypot, atan2, sin, cos, floor, round, abs } = Math, wrap = a => atan2(sin(a), cos(a)), dice = s => () => { s = s * 16807 % 2147483647; return s / 2147483647; };
@@ -26,4 +26,12 @@ test('your own thumb wins: pushed the other way, you turn the other way', () => 
 test('few sounds: a ring, speed, the end and the music; and the rules of walking never think you glide', async () => { const { SOUNDS } = await import('../../web/sky/echo/skyrace/song.js'); assert.deepEqual(Object.keys(SOUNDS).sort(), ['*song_skyrace', 'sr_boost', 'sr_end', 'sr_ring']); for (const [, v] of Object.values(SOUNDS)) assert.ok(v <= .2); const s = readFileSync(new URL('../../web/sky/echo/skyrace/live.js', import.meta.url), 'utf8'); assert.deepEqual([...new Set([...s.matchAll(/play\('(sr_\w+)'/g)].map(m => m[1]))].sort(), ['sr_boost', 'sr_end', 'sr_ring']); assert.match(s, /function hands\(h\).*p\.glide = false/, 'else the wings fold, with their sound, in every picture'); });
 test('a very wide turn: a ring the rules passed by never stays the gold one, and the service still comes to the same time', () => {
   for (const course of Object.keys(COURSES)) { let past = 0, home = 0; for (let i = 1; i <= 60; i++) { const rivals = i % 2 ? 0 : 3, q = person(i, course, { slow: true, rivals }); past += q.past; assert.equal(q.stuck, 0, course + ' ' + i); if (!q.home) continue; home++; const r = replay({ course, seed: i, style: STYLES[i % 2], rivals, log: q.log }); assert.deepEqual([r.time, r.missed], [Math.round(q.f.time * 100) / 100, q.f.missed], course + ' ' + i); } console.log('  ', course, 'rings passed by in a wide turn:', past, '| home', home, 'of 60'); assert.ok(past > 0 && home > (course === 'skerry' ? 51 : 54) /* the clumsiest flyers there are; the last course is the hardest: 53 */); }
+});
+for (const course of Object.keys(COURSES)) test(course + ': a gust may be felt, but a thumb pushed against it goes its own way from the first half second', () => {
+  const n = createRace({ course }).C.gusts.length; for (let i = 0; i < n; i++) {
+    const R = createRace({ course, seed: 1 }), f = R.flyers[0], g = R.C.gusts[i], o = {}, yaw = atan2(g.dz, -g.dx), W = R.C.way, calm = () => R.step({ x: 0, y: 0, boost: 0, use: 0 }); let k = 0; while (gustAt(g, R.t) > 0 && k++ < 400) calm(); while (gustAt(g, R.t) <= 0 && k++ < 800) calm(); assert.ok(gustAt(g, R.t) > 0);
+    Object.assign(f, { x: g.x - sin(yaw) * 8, y: g.y, z: g.z - cos(yaw) * 8, yaw, roll: 0, pitch: 0, wx: 0, wy: 0, wz: 0, astray: 0 }); // set down just before it, and the race has to know how far along that is
+    let best = 1e9; W.forEach((q, j) => { const d = hypot(q.x - f.x, q.y - f.y, q.z - f.z); if (d < best) { best = d; f.i = j; } }); f.s = W[f.i].s; R.C.rings.forEach((q, j) => { f.rings[j] = q.s < f.s ? 1 : 0; }); f.next = R.C.rings.findIndex(q => q.s >= f.s);
+    const x = f.x, z = f.z; let was = 0; for (let t = 1; t <= 45; t++) { steer({ x: -1, y: 0 }, f, R.C, o); R.step({ x: round(o.x * 8), y: 0, boost: 0, use: 0 }); if (t % 15 === 0) { const v = (f.x - x) * g.dx + (f.z - z) * g.dz; assert.ok(!f.astray && v < was - .3, `gust ${i} after ${t / 30} s: ${v.toFixed(1)} m with the wind`); was = v; } }
+  }
 });
