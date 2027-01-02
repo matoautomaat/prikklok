@@ -11,18 +11,18 @@ const CSS = `.cr-line{position:absolute;left:calc(var(--l) - 1px);top:0;display:
 export function createFace({ ui, root, open }) {
   const doc = root.ownerDocument, win = doc.defaultView, css = doc.createElement('style'); css.textContent = CSS; doc.head.append(css);
   const mk = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
-  const line = mk('button', 'cr-line'); line.hidden = true; line.onclick = () => open(); (root.querySelector('.sky-hud') || root).append(line); const layer = ui.layer('cr-layer'); let card = null, shown = '', was = '', top = -1, left = '', high = -1;
+  const line = mk('button', 'cr-line'); line.hidden = true; line.onclick = () => open(); (root.querySelector('.sky-hud') || root).append(line); const layer = ui.layer('cr-layer'); let card = null, shown = '', was = '', top = -1, left = '', high = -1, held = -1e9;
   const rect = q => { const e = root.querySelector(q), r = e?.getBoundingClientRect(); return r?.width ? r : null; }, size = () => root.getBoundingClientRect();
   function place() { // under the line of the quest; the card under both on a phone that stands up, in the middle at the top on one that lies
     if (line.hidden && !card) return; const o = size(), quest = rect('.qu-line:not([hidden])') || rect('.sky-mini:not([hidden])'), y = Math.round((quest ? quest.bottom : o.top + 52) - o.top + 4); if (!line.hidden) { const flat = win.innerHeight < 390 && win.innerWidth > win.innerHeight && !!quest, h = flat ? Math.round(quest.top - o.top) : y, x = flat ? Math.round(quest.right - o.left + 6) + 'px' : ''; /* so low a screen has the stick right under it: beside it, then */ if (h !== top || x !== left) { top = h; left = x; line.style.top = h + 'px'; line.style.left = x; } }
-    if (!card) return; const up = win.innerHeight > win.innerWidth, under = Math.max(0, ...['.cr-line:not([hidden])', '.qu-line:not([hidden])', '.sky-mini:not([hidden])', '.sky-wish.is-on', '.sky-near.is-on', '.on-btn', '.ch-btn.is-on', '.da-btn:not([hidden])'].map(q => (rect(q)?.bottom ?? 0) - o.top)), c = up ? Math.round(under + 10) : 54; if (c !== high) { high = c; card.style.top = c + 'px'; }
+    if (!card || performance.now() - held < 1500) return; /* a finger is on it: it does not go from under it */ const up = win.innerHeight > win.innerWidth, under = Math.max(0, ...['.cr-line:not([hidden])', '.qu-line:not([hidden])', '.sky-mini:not([hidden])', '.sky-wish.is-on', '.sky-near.is-on', '.on-btn', '.ch-btn.is-on', '.da-btn:not([hidden])'].map(q => (rect(q)?.bottom ?? 0) - o.top)), c = up ? Math.round(under + 10) : 54; if (c !== high) { high = c; card.style.top = c + 'px'; }
     if (!up) { const l = Math.max(0, (rect('.qu-line:not([hidden])') || rect('.sky-mini:not([hidden])') || { right: 0 }).right - o.left), r = (rect('.on-btn') || { left: o.right }).left - o.left, x = Math.round((l + r) / 2), b = Math.min(330, r - l - 20); if (card.X !== x || card.B !== b) { card.X = x; card.B = b; card.style.left = x + 'px'; card.style.maxWidth = b + 'px'; } }
     else if (card.X) { card.X = card.B = 0; card.style.left = card.style.maxWidth = ''; }
   }
   return {
     mk, place, get el() { return card; }, get bar() { return line; },
     card(o) {
-      const k = o?.key || ''; if (k === shown) return; shown = k; card?.remove(); card = null; high = -1; if (!o) return; card = mk('div', 'cr-card'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', o.title); const yes = mk('button', 'cr-yes', o.yes), no = mk('button', 'cr-no', o.no); let done = false;
+      const k = o?.key || ''; if (k === shown) return; shown = k; card?.remove(); card = null; high = -1; if (!o) return; card = mk('div', 'cr-card'); held = -1e9; card.onpointerdown = () => { held = performance.now(); }; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', o.title); const yes = mk('button', 'cr-yes', o.yes), no = mk('button', 'cr-no', o.no); let done = false;
       const say = v => { if (done) return; done = true; o.answer(v); }; yes.onclick = () => say(true); no.onclick = () => say(false); card.append(mk('b', '', o.title), mk('p', '', o.sub), no, yes); layer.append(card); place();
     },
     line(rows) {
