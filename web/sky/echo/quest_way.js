@@ -11,7 +11,6 @@ const guard = (C, id) => at((C.guards || []).find(g => g.id === id));
 const turn = (l, y, z) => l.findIndex(q => Math.abs(q[1] - y) < 2 && Math.abs(q[2] - z) < 9);
 export const ROUTES = {
   up: C => flat(C.roads?.up), // to the nest on the top
-  quarry: C => { const u = flat(C.roads?.up), n = flat(C.roads?.nian); return [...u.slice(0, near(u, n[0]) + 1), ...n]; }, // the canyon half way: there you turn off
   down: C => flat(C.roads?.down), // through the crack, the labyrinth and the slide to the black lake
   door: C => { const d = flat(C.roads?.down), D = C.plan?.door, i = turn(d, D?.y, D?.z + 14); return [...d.slice(0, i + 1), ...(D ? [[D.x, D.y, D.z + 6], [D.x, D.y, D.z - 3]] : []), ...at((C.guards || []).find(g => g.id === 'holle')?.stand)]; }, // the hall in the heart of the mountain, and through the great door
   roof: C => [...flat(C.way), ...guard(C, 'cs_hall'), ...guard(C, 'cs_throne')], // up to the gate of the castle, then its floors

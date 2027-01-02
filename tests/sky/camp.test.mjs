@@ -10,6 +10,7 @@ import { beginPractice, createCount, placeOf as now } from '../../web/sky/combat
 import { createYards, SOON } from '../../web/sky/echo/camp/yards.js';
 import { CAMPS, CLEAR, FIGURES, MASTER, RADIUS, THINGS, campOf, place, spotsOf } from '../../web/sky/echo/camp/plan.js';
 import { setsOf, statsWith } from '../../web/sky/echo/camp/sets.js';
+import { ROOM } from '../../web/sky/kit.js';
 import { SAND } from '../../web/sky/echo/habitat/ground.js';
 import { LINES } from '../../web/sky/echo/camp/words.js';
 import { LANDS as HOMES } from '../../web/sky/echo/rules/lands.js';
@@ -28,6 +29,7 @@ test('every camp lies on flat ground with nothing standing in it, close to where
     if (ship) assert.ok(Math.hypot(ship.x - c.at[0], ship.z - c.at[1]) < 48, land + ' is far from the ship');
   }
 });
+test('a camp and what you can discover (the parks with the stone tables are as wide as a camp) do not lie in each other', async () => { for (const land of Object.keys(CAMPS)) { const C = await course(land); for (const o of C.discover || []) { if (o.kind === 'flock') continue; /* birds fly up */ const d = Math.hypot(o.x - CAMPS[land].at[0], o.z - CAMPS[land].at[1]), r = RADIUS + (ROOM[o.kind] ?? 3); assert.ok(d > r, `${land}: ${o.id} is ${d.toFixed(1)} m away, not ${r.toFixed(1)}`); } } });
 test('the balloon of the drill master and of the captain is never over a page of the book', async () => {
   const { balloonCss } = await import('../../web/sky/echo/captain.js'), s = {}; balloonCss({ getElementById: () => null, createElement: () => s, head: { append() {} }, documentElement: { append() {} } });
   assert.match(s.textContent, /\[data-view=book\] \.sky-cap\{visibility:hidden\}/); assert.match(s.textContent, /\.sky-cap\.on\{opacity:1\}/);
@@ -91,3 +93,18 @@ test('the picture of the yards: begin, hit and walk round without a fault, the t
   const [tx, tz] = place(camp, -4.1, -3.7), q = { x: tx, y: p.y, z: tz }, r = { ...q }; Y.push(q, false); assert.deepEqual(q, r); Y.push(q, true); assert.ok(Math.hypot(q.x - tx, q.z - tz) > 1); Y.dispose(); assert.equal(createYards({ land: 'nowhere', C, w: { scene }, floor, settings: {} }), null);
 });
 test('all lines stand there in both languages', () => { for (const l of Object.values(LINES).flat()) { assert.equal(l.length, 2); assert.match(l[1], /[\u4e00-\u9fff]/); } });
+test('the marked ground and the figures that come with the land lie where the real ones will stand, and then make room', async () => {
+  const { layCamp } = await import('../../web/sky/echo/camp/first.js'), w = { scene: new T.Scene(), tier: 'low', look: { toon: () => new T.MeshBasicMaterial() } };
+  for (const land of Object.keys(CAMPS)) {
+    const C = await course(land), L = layCamp({ land, w, C }), m = new T.Matrix4(), v = new T.Vector3(), box = new T.Box3().setFromObject(L.root.children[0]), c = campOf(land);
+    spotsOf(c, figures(C)).forEach((q, i) => { L.stand.getMatrixAt(i, m); v.setFromMatrixPosition(m); assert.ok(Math.hypot(v.x - q.x, v.y - q.y, v.z - q.z) < 1e-4, land + ' ' + q.id); });
+    assert.ok(Math.abs((box.min.x + box.max.x) / 2 - c.at[0]) < .1 && Math.abs((box.min.z + box.max.z) / 2 - c.at[1]) < .1 && box.max.y - floorAt(C, ...c.at, 30) < .9, land); L.away(); assert.equal(L.root.children.length, 1); L.dispose();
+  }
+  assert.equal(w.scene.children.length, 0); assert.equal(layCamp({ land: 'nowhere', w, C: null }), null);
+});
+test('the camp of the mountain keeps its full distance from every home: at (11, 58) one lay 13.6 m away', () => { for (const h of Object.values(HOMES.peak.HOMES)) { const d = Math.hypot(h.x - CAMPS.peak.at[0], h.z - CAMPS.peak.at[1]); assert.ok(d >= CLEAR, `${h.id} lives ${d.toFixed(1)} m away, not ${CLEAR}`); } });
+test('the camp of the mountain: no tent or dummy among the birds, and nothing of it before the gate of the ship', async () => {
+  const C = await course('peak'), b = C.discover.find(q => q.id === 'pk_birds'), c = campOf('peak'), rope = Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (.34 + 1.32 * i / 10); return [Math.sin(a) * RADIUS, Math.cos(a) * RADIUS, .1]; }); // the posts of build.js
+  for (const [x, z, r] of [...THINGS, ...FIGURES.map(f => [f.x, f.z, .5])]) { const [X, Z] = place(c, x, z), d = Math.hypot(X - b.x, Z - b.z) - r; assert.ok(d > 2, `${X.toFixed(1)}, ${Z.toFixed(1)} is ${d.toFixed(1)} m from their middle`); }
+  for (const [x, z, r] of [...THINGS, ...rope, [-4.35, 4.25, .2], [4.35, 4.25, .2]]) { const [X, Z] = place(c, x, z); assert.ok(X - r > 2.6, `${X.toFixed(1)}, ${Z.toFixed(1)} stands on the way to the ship`); }
+});

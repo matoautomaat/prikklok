@@ -1,5 +1,6 @@
 // How a wild animal thinks: where it stands, what it does next, and whose turn it is. No clock, no picture;
 // every choice comes from F.rand, so the server plays the same fight.
+import { HERD } from './rt_nature.js';
 import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { strayed as gone, wild } from './rt_wilds.js'; // WILDS
 import { FULL, GIANTS, KITS } from './rt_kits.js';
@@ -183,7 +184,7 @@ export function fell(F, dead) {
     if (!e.leads && !e.cue) { e.string = null; stop(F, e, 'end'); e.leap = .35; }
     if (dead.leads) e.lost = true;
   }
-  if (dead.species === 'mooguard') for (const e of F.enemies) if (e.hp && e.species === dead.species) { // MOOGUARD: they do not jump back. They stand, roar, and are angry for a while
+  if (HERD.has(dead.species)) for (const e of F.enemies) if (e.hp && HERD.has(e.species)) { // MOOGUARD: they do not jump back. They stand, roar, and are angry for a while
     e.leap = 0; e.spur = MOO.angry; if (!e.cue && !(e.open > 0)) e.rest = MOO.roar; emit(F, 'moo', e, { from: e, time: MOO.angry });
   }
 }

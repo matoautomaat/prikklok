@@ -18,8 +18,8 @@ const AWAY = ['yard', 'road', 'cross']; // the stretches that lie behind the wal
 // Everything here opens round you, and what comes right before the lens (a rock you walk round, a wall behind you) goes away wholly instead of staying as a ghost
 const clear = (w, m) => { w.dissolve?.(m); w.thin?.(m, '3.0', '4.6', false, true); return m; };
 
-export async function dressRoad(X, { cow, group, slag = [], pack = () => null }) {
-  const { C, w } = X, me = X.me, low = w.tier === 'low', less = low || w.tier === 'medium', F = await createFarFortress(w.look, HIS_PLACE), G = F.models, paint = clear(w, roadPaint(G, LAVA)), own = [paint], geo = n => G.geo(n, low); group.add(F.group);
+export async function dressRoad(X, { cow, group, top = group, slag = [], pack = () => null }) {
+  const { C, w } = X, me = X.me, low = w.tier === 'low', less = low || w.tier === 'medium', F = await createFarFortress(w.look, HIS_PLACE), G = F.models, paint = clear(w, roadPaint(G, LAVA)), own = [paint], geo = n => G.geo(n, low); top.add(F.group); /* this one stands in the places of the world */
   const lots = {}, lay = (n, x, y, z, ...m) => { (lots[stretch(x, z)] ||= []).push([n, at(x, y, z, ...m)]); };
   const solid = (g, p = paint) => { const m = new THREE.Mesh(g, p); m.castShadow = m.receiveShadow = true; group.add(m); if (p !== paint) w.opens?.(m); return m; };
   const many = (n, l) => { const m = new THREE.InstancedMesh(geo(n), paint, l.length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.name = 'cow ' + n; group.add(m); own.push(m); return m; };

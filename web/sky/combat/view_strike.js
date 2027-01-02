@@ -3,6 +3,7 @@
 //   strikeOf(e) -> { kind, t, wind, back, side, n, key } or null: the one place that knows how the rules tell it (e.strike, or a friend's in echo/mates_foes.js)
 //   strikeClip(B, kind, left)   its pose; contact is at WIND, in seconds     strikeAt(s)   where the clip stands at that moment
 //   createStrikes({ ink, bone, right, up }) -> { shot(e, B, you, seconds, reach), land(B, e, kind, you, left) -> where, draw(dt), clear() }
+import { HANDS } from './view_foes.js';
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { compile } from '../echo/beasts/_move.js';
 import { single } from './view_habits.js';
@@ -36,6 +37,7 @@ const PLAN = {
 };
 // What makes one kind itself. The demons name their own arms.
 const KIND = {
+  ...HANDS, // ONLY TO FIGHT
   vonkel: { bite: { c: { tail: 30, glow: .5 }, h: { tail: 24, glow: .9 } } },
   porsela: { claw: { c: { arp: 104, ars: 62, are: 58, twist: -14, up: .02 }, h: { arp: 96, ars: -16, are: 0, y: .03, pitch: -4, twist: 16 }, f: { arp: 88, ars: -6, are: 46, twist: 10 } } }, // the big claw reaches out and shuts
   bambas: { claw: { c: { ear: -34, y: -.06 }, m: { up: .1 }, h: { ear: 20, pitch: 12 } } },
@@ -59,6 +61,7 @@ const KIND = {
 // How far the part that touches you comes in front of its middle at the contact, in metres (young, grown): measured on the drawn body, art/sky/beasts/strikes.cjs ... reach.
 export const REACH = {
   vonkel: [0.67, 0.77], porsela: [0.56, 1.28], bambas: [0.9, 0.82], mosso: [0.59, 1.1], vliero: [0.44, 0.68], dakko: [0.59, 1.06], geodor: [0.8, 1.24], lumi: [0.43, 0.52], inkra: [0.82, 1.23], kwaki: [0.49, 0.83], zegella: [0.74, 1.12], lotil: [0.96, 1.82], snippo: [0.58, 0.99], trommo: [0.42, 0.95], oeli: [0.49, 0.99], sleet: [0.66, 1.67], lampio: [0.52, 0.79],
+  thornboar: [1.35, 1.35], eavesfang: [1.28, 1.28], shroudwing: [1.23, 1.23], weirfang: [1.74, 1.74], shearlynx: [1.31, 1.31], hollowmount: [1.19, 1.19], brinehound: [1.57, 1.57], wreckclaw: [1.5, 1.5], reedwraith: [1.43, 1.43], leafreaper: [1.35, 1.35], // ONLY TO FIGHT: these have no young form
   wickimp: [1.08, 0.37], wickblister: [2.05, 0.55], wickslag: [1.77, 0.86], wicktoller: [2.43, 0.79], wickpurse: [1.04, 0.37], wickwarden: [1.91, 0.89], wicktwin: [1.73, 0.83], wickkite: [0.95, 1.06],
   wickcrawl: [0.82, 0.82], halberdier: [0.67, 0.67], wickstilt: [0.67, 0.67], // these have no young form
 };

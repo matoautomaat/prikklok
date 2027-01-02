@@ -2,6 +2,7 @@
 // Bellhart before it. This file is the plan and what you stand on; echo/bellwater.js draws it from the same numbers and brings it to life.
 // x east, z south (the wharf), y up. The road: wharf, marsh, bridge, grove, shelf, twin bells. Every step of it can be walked; whoever has the
 // chime rung gets a lift straight up, and from the tower there are two quick ways home: a rail down its back, and over the roofs with the umbrella.
+import { layFoes } from './foes.js';
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone and on the server
 import { createKit, hideFood } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
@@ -12,6 +13,7 @@ import { GIANT } from '../echo/rules/giants.js';
 import * as L from './bellwater_land.js'; // the plan in numbers: how the land lies
 import { MOVED, UP, go } from './bellwater_land.js';
 import { country, SEEP } from './bellwater_country.js'; // what stands in the regions
+import { lay as hotpot } from './hotpot_plan.js'; // HOTPOT: the restaurant on the east bank
 import { meadow } from './bellwater_meadow.js'; // flowers, stones and finds behind the wharf
 
 const { PI, hypot, atan2, sqrt } = Math, { GORGE } = L;
@@ -135,9 +137,11 @@ export function makeCourse({ level = 2 } = {}) {
   // ---- Maple Plough, north of the road through the grove: who keeps to the road is left alone, and past the grove goes the outer road
   { const { x, z } = BOAR, sx = x - 4.6, sz = z + 6.6; C.guards.push({ id: 'plough', giant: true, x, y: at(x, z), z, yaw: 0, stand: { x: sx, y: at(sx, sz), z: sz, yaw: atan2(x - sx, z - sz) }, r: 15, name: ['Maple Plough', '枫犁'], team: [['plough', GIANT.plough.level]], notice: 7, begins: 4 }); }
   country(K, C, { at, near, STAG });
+  hotpot(K, C, at); // HOTPOT: after everything else, before the seal
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 320, zones: [{ key: 'bellwater', z1: 200, z0: -340 }] });
   hideFood(C, 'bellwater'); // FOOD
   meadow(K, C, { at, near }); // last: nothing else changes its place
+  layFoes(C, 'bellwater', at);
   return C;
 }
 

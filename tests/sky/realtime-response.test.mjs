@@ -24,23 +24,23 @@ const tap = { attack: true }, evade = { dodge: true, move: Math.PI / 2 };
 test('fast and measured combo taps produce the same three contacts without automatic repeats', () => {
   const quick = replay({ 0: tap, 10: tap, 23: tap });
   const slow = replay({ 0: tap, 20: tap, 40: tap });
-  assert.deepEqual(quick.hit, [4, 25, 50]);
+  assert.deepEqual(quick.hit, [4, 26, 47]);
   assert.deepEqual(slow.hit, quick.hit);
-  assert.deepEqual(replay({ 0: tap, 1: tap }).hit, [4, 25]);
-  assert.deepEqual(replay({ 0: tap, 1: tap, 2: tap, 3: tap }).hit, [4, 25]);
+  assert.deepEqual(replay({ 0: tap, 1: tap }).hit, [4, 26]);
+  assert.deepEqual(replay({ 0: tap, 1: tap, 2: tap, 3: tap }).hit, [4, 26]);
 });
 
 test('a light feint dodges immediately, a heavy retains its commitment then honors the queued direction', () => {
   const feint = replay({ 0: tap, 2: evade });
   assert.deepEqual(feint.dodge, [2]);
   assert.ok(!feint.swing && !feint.hit);
-  const heavy = replay({ 0: tap, 20: tap, 42: tap, 46: evade });
-  assert.deepEqual(heavy.hit, [4, 25, 51]);
-  assert.deepEqual(heavy.dodge, [55]);
+  const heavy = replay({ 0: tap, 20: tap, 41: tap, 60: tap, 66: evade }); // the fourth blow is the great one
+  assert.deepEqual(heavy.hit, [4, 26, 47, 71]);
+  assert.deepEqual(heavy.dodge, [75]);
   assert.ok(heavy.F.player.x > 2.5);
-  const great = replay({ 0: tap, 12: tap, 32: tap, 51: evade }, { attackSpeed: .88 });
-  assert.equal(great.hit.length, 3);
-  assert.ok(great.dodge[0] > great.hit[2]);
+  const great = replay({ 0: tap, 12: tap, 32: tap, 55: tap, 77: evade }, { attackSpeed: .88 });
+  assert.equal(great.hit.length, 4);
+  assert.ok(great.dodge[0] > great.hit[3]);
 });
 
 test('the line round you, lightning and post-evade spell taps survive recovery, including simultaneous inputs', () => {
@@ -59,7 +59,7 @@ test('the line round you, lightning and post-evade spell taps survive recovery, 
 
 test('a spell that is not charged cannot erase an accepted combo, and a press just too early still counts', () => {
   const q = replay({ 0: tap, 15: tap, 16: { skill: 38 } }, {}, 0);
-  assert.deepEqual(q.hit, [4, 25]); assert.ok(!q.cast && q.short);
+  assert.deepEqual(q.hit, [4, 26]); assert.ok(!q.cast && q.short);
   const ready = replay({ 0: tap, 2: { skill: 16 } }, {}, needOf(16, 0) - .5); // the cut under way fills it
   assert.equal(ready.cast.length, 1); assert.ok(ready.spell[0] >= 4 && ready.spell[0] <= 9, ready.spell[0]);
 });

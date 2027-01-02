@@ -40,6 +40,13 @@ test('the table: every temple, story, place and family in it is there, and every
   }
 });
 
+test('a tap on the snacks: just enough for the next level, the button says it, and the service takes no more whatever it is asked', async () => {
+  const { snacks } = await import('../../web/sky/echo/food.js'), { snacksFor, xpFor } = await import('../../web/sky/echo/rules/grow.js'), { MAX_LEVEL } = await import('../../web/sky/echo/rules/species.js');
+  for (let level = 1; level < MAX_LEVEL; level++) for (const xp of [0, 1, xpFor(level) - 27, xpFor(level) - 26, xpFor(level) - 1]) if (xp >= 0) { const n = snacksFor({ level, xp }); assert.ok(n <= 50 && xp + n * 26 >= xpFor(level) && (n === 1 || xp + (n - 1) * 26 < xpFor(level)), `${level} ${xp}: ${n}`); }
+  const g = await begin('bambas'); let c; for (const ask of ['page', 50]) { await edit(g, (p, l) => { c = l.find(q => q.id === g.id); c.level = 12; c.xp = 30; p.bag.dumplings = 50; }); const n = snacks(c, { dumplings: 50 }), a = await g.run('feed', { id: g.id, n: ask === 'page' ? n : ask }); assert.equal(n, snacksFor({ level: 12, xp: 30 })); assert.equal(a.bag.dumplings, 50 - n); assert.equal(a.creatures[0].level, 13); }
+  assert.equal(snacks({ level: 12, xp: 30 }, { dumplings: 2 }), 2, 'fewer than it needs: what there is'); assert.equal(snacks({ level: MAX_LEVEL, xp: 0 }, { dumplings: 9 }), 0);
+});
+
 test('a dish does much for its own family and something for the others; a snack stays a snack', async () => {
   const g = await begin('bambas'); await edit(g, p => { assert.equal(p.bag.dishes.bloom, 1, 'the first one is a present'); p.bag.dishes.tide = 1; });
   const loved = await g.run('feed', { id: g.id, dish: 'bloom' }); assert.deepEqual([loved.xp[0].n, loved.loved, loved.bag.dishes.bloom], [F.DISH_XP, true, 0]);
