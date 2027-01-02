@@ -9,7 +9,7 @@
 //   goCrew(x, no) { do: 'look' { land } | 'ask' { who } | 'join' { who } | 'no' { who } | 'leave' | 'catch' { story, yes } }       view(x) -> { mates, behind, asks, asked, me, off }: what the phone may know
 // Guests (docs/GUESTS.md on its own branch) need nothing here: a mark is a mark. Only db.js has to find, lock and save players of the other set.
 import { STORIES, isOn, leftOf, marksOf, storyOf } from './crew_story.js';
-export const MOST = 4, ASK = 120_000, IDLE = 12 * 3_600_000, NEWS = 8, ASKS = 6, HERE = 90_000;
+export const MOST = 4, ASK = 120_000, IDLE = 12 * 3_600_000, NEWS = 8, ASKS = 6, HERE = 90_000, GONE = 3 * 60_000; // GONE: a friend who has not played for so long keeps the end of a story that stands for one day
 const MARK = /^[0-9a-f]{12}$/, LAND = /^[a-z]{2,16}$/, LIMIT = { crystals: 99, dumplings: 299, lanterns: 99 };
 const open = (l, now) => (Array.isArray(l) ? l.filter(q => q.until > now) : []);
 const inCrew = (x, id) => (id && x.t.near ? x.t.near.filter(r => r.p.crew?.id === id) : []);
@@ -38,9 +38,9 @@ export async function share(x) {
   for (const g of x.fell ?? []) for (const q of STORIES) { const m = q.beats?.[g]; if (m && !deeds.some(d => d.q === q && d.m === m)) deeds.push({ q, m, help: true }); } // who is done already, or not that far, still helps the others
   for (const { q, m, before, help } of deeds) {
     const walks = q.who?.[m]; if (walks && !help && p.crew.with) delete p.crew.with[walks];
-    const group = q.group ?? (k => k), n = { q: q.id, m, by: p.mark, at: now }; let any = !help;
+    const group = q.group ?? (k => k), n = { q: q.id, m, by: p.mark, at: now }; const apart = k => q.apart?.findIndex(l => l.includes(k)) ?? -1, free = (x.fell ?? []).some(g => q.beats?.[g] === m) /* a won giant helps whoever can use it */, lasts = q.day && m === q.marks.at(-1); let any = !help;
     const got = mates.map(r => { // is it the next step for this friend? Everything I had done before it, they have done too
-      const T = r.p.tales ??= {}, done = q.has(T, now); if (done(m) || !q.can(T, now, m) || !help && !before.every(k => group(k) === group(m) || q.back?.includes(k) || done(k))) return null;
+      const T = r.p.tales ??= {}, done = q.has(T, now); if (done(m) || !q.can(T, now, m) || lasts && now - r.seen > GONE || !help && !free && !before.every(k => group(k) === group(m) || q.back?.includes(k) || apart(k) >= 0 && apart(m) >= 0 && apart(k) !== apart(m) || done(k))) return null;
       const out = q.set(T, now, m) ?? {}; any = true; if (walks) (r.p.crew.with ??= {})[walks] = p.mark; return { ...(out.gift && { got: give(r.p, out.gift), first: out.first }), ...(out.page && { page: out.page }) };
     });
     if (!any || p.crew.news?.some(o => o.q === n.q && o.m === m && now - o.at < 6e5 && !got.some(Boolean))) continue; // she went for a walk and came home again: that is no news
