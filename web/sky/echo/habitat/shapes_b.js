@@ -3,7 +3,7 @@
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { hex, blend, sheet, leaf } from './shells.js';
 export { maker, hex, blend, bench, rock, branch, clamp, ease, pop, V3, curve, cap, sprig } from './shapes_a.js';
-export { sheet, leaf, pad, stone, fan, fanInk, spiral } from './shells.js';
+export { coarser, sheet, leaf, pad, stone, fan, fanInk, spiral } from './shells.js';
 const { sin, cos, PI, max, min, abs, hypot } = Math, TAU = PI * 2;
 // sheet() looks inward when you go round with sin, cos and up: out() turns it over (else it throws shadow on itself in stripes)
 export const out = g => { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const k = I[i]; I[i] = I[i + 1]; I[i + 1] = k; } g.computeVertexNormals(); return g; };

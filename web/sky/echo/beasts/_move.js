@@ -178,7 +178,7 @@ export function createMover(form, rig, seed) {
   function hang(i, p) { rot(va, gq, p * 4, L[i * 3], L[i * 3 + 1], L[i * 3 + 2]); gp[i * 3] = gp[p * 3] + va[0]; gp[i * 3 + 1] = gp[p * 3 + 1] + va[1]; gp[i * 3 + 2] = gp[p * 3 + 2] + va[2]; }
   const point = (i, base, rest, dir) => { rot(va, gq, base * 4, rest[0], rest[1], rest[2]); unit(va); between(qa, va, dir); mul(gq, i * 4, qa, 0, gq, base * 4); }; // bone i as its base, then turned so that `rest` points along dir
   function reach(g, f, o) {
-    const j = C[`${g.g}${g.s > 0 ? 'l' : 'r'}x`] ?? -1, X = f.x + (j < 0 ? 0 : o[j] * S), Y = f.y + (j < 0 ? 0 : o[j + 1] * S), Z = f.z + (j < 0 ? 0 : o[j + 2] * S), pitch = f.p + (j < 0 ? 0 : o[j + 3]), a = g.a * 3, c = g.c;
+    const j = g.g === 'f' || g.g === 'h' ? C[`${g.g}${g.s > 0 ? 'l' : 'r'}x`] : -1, /* `clx` is the club, not the third leg of a crab */ X = f.x + (j < 0 ? 0 : o[j] * S), Y = f.y + (j < 0 ? 0 : o[j + 1] * S), Z = f.z + (j < 0 ? 0 : o[j + 2] * S), pitch = f.p + (j < 0 ? 0 : o[j + 3]), a = g.a * 3, c = g.c;
     euler(qb, pitch, 0, 0); rot(vb, qb, 0, ...g.ankle); const tx = g.pad[0] + X + vb[0], ty = Math.max(0, Y) + vb[1], tz = g.pad[2] + Z + vb[2]; hang(g.a, g.par);
     vc[0] = tx - gp[a]; vc[1] = ty - gp[a + 1]; vc[2] = tz - gp[a + 2]; const far = unit(vc);
     if (g.b < 0) point(g.a, g.par, g.ab, vc);

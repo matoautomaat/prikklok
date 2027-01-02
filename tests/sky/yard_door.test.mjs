@@ -4,15 +4,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openPlace, placeOf } from '../../web/sky/courses.js';
 import { poseCourse } from '../../web/sky/kit.js';
-import { createRace, newRunner, DT } from '../../web/sky/sim.js';
+import { createRace, newRunner, floorAt, DT } from '../../web/sky/sim.js';
 import { shipOf } from '../../web/sky/echo/quest_place.js';
 import { createRoad } from '../../web/sky/echo/quest_road.js';
 import { createNav } from '../../web/sky/echo/nav.js';
 import { doorTo, inCamp, inYard } from '../../web/sky/echo/peak_door.js';
 import { FORE, LIFT } from '../../web/sky/places/peak_road.js';
+import { homeCourse } from './bull_home.mjs'; // everything here is in the numbers of his gate as at home: places/peak_turn.js
+import { outAt } from '../../web/sky/places/peak_turn.js';
 import { CAMP, FENCE, GATE, WICKET } from '../../web/sky/places/peak_gate.js';
 
-const make = async () => { const C = (await openPlace(placeOf('peak'))).makeCourse({ level: 0 }); C.late?.(); poseCourse(C, 0); return C; }, shut = (C, on) => { for (const s of [...C.horn.leaves, C.horn.wicket]) s.gone = !on; };
+const make = async () => { const C = homeCourse((await openPlace(placeOf('peak'))).makeCourse({ level: 0 })); C.late?.(); poseCourse(C, 0); return C; }, shut = (C, on) => { for (const s of [...C.horn.leaves, C.horn.wicket]) s.gone = !on; };
 const cross = (a, b) => FENCE.some(([x, z, yaw, k]) => { const c = Math.cos(yaw), s = Math.sin(yaw), side = p => { const dx = p.x - x, dz = p.z - z; return [dx * c - dz * s, dx * s + dz * c]; }, [u, v] = side(a), [q, w] = side(b); if (v * w > 0) return false; const m = u + (q - u) * v / (v - w); return Math.abs(m) < 1.5 * k; }); // does this line go through a piece of the palisade
 // a real runner with the real rules. see(p): where the drop hangs or the light flies
 function walk(C, from, see, done, most) {
@@ -28,7 +30,7 @@ test('out: from the lower plate of the lift straight at the drop, through the si
 });
 
 test('in: the side door is barred from the outside, so with the gate shut the light goes round by the camp, and the drop hangs there', async () => {
-  const C = await make(), nav = createNav(C), low = { ...LIFT.low }; shut(C, true); const R = createRoad(C), o = {}, from = { ...C.start, ground: true }; R.next(from, low, o, 0); while (R.busy) R.work(20); const l = R.path; assert.ok(l, 'there is a road');
+  const C = await make(), nav = createNav(C), low = { ...LIFT.low }; shut(C, true); const R = createRoad(C.raw) /* the light knows the roads of the world; it lays one stretch at a time, here the last one: from the road of his kingdom (the whole way from the ship: quest_mark) */, o = {}, from = { x: 376, y: 6, z: -28, ground: true }; from.y = floorAt(C.raw, from.x, from.z, 9); R.next(from, outAt(low), o, 0); while (R.busy) R.work(20); assert.ok(R.path, 'there is a road'); const l = R.path.map(([x, y, z]) => { const q = outAt({ x, z }); return [q.x, y, q.z]; });
   for (let i = 1; i < l.length; i++) assert.ok(!cross({ x: l[i - 1][0], z: l[i - 1][2] }, { x: l[i][0], z: l[i][2] }), 'through the palisade at ' + l[i]); assert.ok(l.some(q => Math.hypot(q[0] - GATE.x, q[2] - GATE.z) < 3), 'by the Horned Gate'); assert.ok(!l.some(q => Math.hypot(q[0] - WICKET.x, q[2] - WICKET.z) < 1.5), 'not by the barred door'); assert.ok(C.horn.wicket.gone === false && nav);
   assert.equal(doorTo({ x: -46, z: 8 }, low, false).at, 'mouth'); assert.equal(doorTo({ x: CAMP.x, z: CAMP.z }, low, false).at, 'gate'); assert.equal(doorTo({ x: -46, z: 8 }, low, true).at, 'door'); assert.equal(doorTo({ x: CAMP.x, z: CAMP.z }, shipOf(C), true).at, 'mouth');
 });

@@ -1,5 +1,6 @@
 // Special silhouettes. Bolts, cast fields, snow and the meteor shower share the ink batch.
 // The reflection sphere uses its rim instead of opacity to leave the character readable.
+import { reeds } from './view_foes.js';
 import { giantOf } from './view_giant.js'; // GIANT
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { INK } from './view_ink.js';
@@ -78,6 +79,7 @@ export function magicView(scene, you, ink) {
       }
     }
     if (!s || e.type !== 'impact' || s.duel || giantOf(e.from) /* GIANT, DUEL */) return;
+    if (s.source?.cue?.id === 'reedrise') { reeds(ink, s, 1, k); return; } // ONLY TO FIGHT
     if (s.move === 'meteor') { // SPELLS-1: the player's spells have their own files; here only what animals do
       point.set(e.x, y, e.z); top.set(e.x, y + 7.5, e.z);
       ink.stroke(point, top, .67 * k, col, k, .21); ink.stroke(point, top, .26 * k, moon, k);
@@ -91,7 +93,7 @@ export function magicView(scene, you, ink) {
     if (s.kind === 'disc') ink.loop(s, .14, s.range * (1 - k * k), .19, col, k);
   }
   function drawField(s, t, low) {
-    const { element, range: r, progress: u = 0 } = s, col = INK[element] || moon;
+    const { element, range: r, progress: u = 0 } = s, col = INK[element] || moon; if (s.source?.cue?.id === 'reedrise') { reeds(ink, s, u); return; }
     if (s.move === 'meteor') {
       const z = max(0, 1 - u), dx = sin(s.x * 2 + s.z * 3);
       point.set(s.x + 2.5 * dx * z, s.y + .13 + 7 * z, s.z + z * 1.21);

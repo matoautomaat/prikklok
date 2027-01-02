@@ -21,7 +21,7 @@ export const STORY = {
   stay: 8 * 60000,   // so long somebody's ticket says that he stands there: three minutes to begin, five to fight
 };
 const HER = 'uninvited', her = q => (q?.boss || q?.id || q) === HER;
-const WHO = ['ashyoke', 'pk_horncamp', 'pk_horngate', HER];
+const WHO = ['ashyoke', 'pk_horncamp', 'pk_horngate', 'pk_hornroad', 'pk_hornstreet', 'pk_hornfields', 'pk_horncourt', 'pk_hornparade', 'pk_hornsmiths', 'pk_hornquarters', HER]; // and the knights of his town (places/bull_guard.js)
 export const inStory = q => STORY.on && WHO.includes(q?.boss || q?.home || q);
 export function needsKey(snow, now) { const s = fresh(snow, now); return !s.key && !s.e && !isStanding(s, now); }
 const guard = q => q !== 'ashyoke' && q?.boss !== 'ashyoke' && !her(q) && inStory(q);

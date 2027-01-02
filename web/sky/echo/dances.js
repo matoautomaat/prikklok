@@ -10,6 +10,7 @@
 //   group(list, eye): who is what in the pose they make together, pose gets it as its third (dance_fan.js)
 //   lead, bass: one sign for each eighth, a step of the five notes (music.js), - holds, . rests; drum: loudness 1-9 for each eighth
 import { kite, faceOf, gazeOf } from './dance_kite.js'; // Kite Weather: a longer one with a recorded song
+import { LADLE } from './hotpot/dance.js'; // HOTPOT: the dance before the door of The Dancing Ladle; you join it there, it is not in the list
 import * as big from './dance_fan.js'; // Big Fan: the same, and who dance it together end in one pose
 const { sin, cos, abs, PI, min, max, floor } = Math, TAU = PI * 2, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), soft = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const FOOT = [0.11, 0.085, 0.0, 0, 0];
@@ -68,8 +69,9 @@ export const DANCES = {
     lead: '7.6.5.677.6.4.569.7.6.7.8.7.6.5.7.8.9.7.8.a.9...c.b.a.9.c.a.8.7.', bass: '0..0.2..3..3.2..1..1.3..2..2.4..0.0.0.0.2.2.2...1.1.1..12.2.2.4.', drum: { d_ta: '7...5...7...5.3.7...5...7...5.3.', d_wd: '..6...6...6...6.', d_sh: '4.5.4.5.4.5.4.5.' }, chord: '..5...5...6...6...7...7...4...4.' },
   fan: { name: ['Big Fan', '大开扇'], icon: 'fan', bpm: 130, beats: 32, key: 57, whole: true, song: 'fan', group: big.places, face: big.faceOf, gaze: big.gazeOf, pose: big.fan, voice: 'gz', vol: 0.34,
     lead: '5...5.7.5.558...5.7.8.7.5.7755..8.a.9-8.7.8.5---8.a.c-a.9.8.7.5.', bass: '0.....0.0..00...0.....0.0..00...0..0..0.3..3..3.1..1..1.0..0..0.', drum: { d_ta: '9.7.7.779.7.7.779...7...9...7.77', d_wd: '..5...5...5...55', d_fr: '..6...6...6...6.' }, chord: '' },
+  ladle: LADLE,
 };
-export const NAMES = Object.keys(DANCES), SIX = NAMES.filter(k => !DANCES[k].song), WORD = 'dance.';
+export const NAMES = Object.keys(DANCES).filter(k => !DANCES[k].only), SIX = NAMES.filter(k => !DANCES[k].song), WORD = 'dance.';
 export const danceOf = w => { const k = typeof w === 'string' && w.startsWith(WORD) ? w.slice(WORD.length) : ''; return Object.hasOwn(DANCES, k) ? k : ''; }; // what a friend's page says he does: one of ours, or nothing
 export const tempo = { bpm: 0 }; // where a DJ plays, every dance goes on his beat (beach/dj.js), but not one with a song of its own; 0: on its own
 export const beatOf = (d, ms) => { const b = ms / 60000 * (!d.song && tempo.bpm || d.bpm) % d.beats; return b < 0 ? b + d.beats : b; };

@@ -31,7 +31,7 @@ test('groups stand apart from the groups of another area, and off the road and a
   for (const k of Object.keys(BANDS)) { const C = await course(k), off = createOff(C, createNav(C)), big = [...(C.stones || []), ...(C.temples || []), ...(C.guards || []).map(q => q.stand || q), C.start];
     for (const h of C.homes) {
       for (const g of C.homes) if (areaOf(g.id) !== areaOf(h.id)) assert.ok(Math.hypot(g.x - h.x, g.z - h.z) + Math.abs(g.y - h.y) * 2 > 8, `${h.id} beside ${g.id}`);
-      if (TIGHT.has(h.id) || h.y > 20 || h.y < -3 && k === 'peak') continue; assert.ok(!off.on(h.x, h.y, h.z), `${h.id} on the road`); assert.ok(big.every(q => Math.hypot(q.x - h.x, q.z - h.z) + Math.abs((q.y ?? h.y) - h.y) > 8.5), h.id + ' beside a sign, a temple or a giant');
+      if (TIGHT.has(h.id) || h.path || h.posts /* a patrol: the road is its home; a guard: it stands at the end of one */ || h.y > 20 || h.y < -3 && k === 'peak') continue; assert.ok(!off.on(h.x, h.y, h.z), `${h.id} on the road`); assert.ok(big.every(q => Math.hypot(q.x - h.x, q.z - h.z) + Math.abs((q.y ?? h.y) - h.y) > 8.5), h.id + ' beside a sign, a temple or a giant');
     } }
 });
 test('the way from the quay to the door of the Hundred Wicks stays open for a beginner', async () => {

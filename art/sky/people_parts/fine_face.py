@@ -10,6 +10,7 @@ from own import line_at
 SKIN=dict(lan=(250,214,190),bo=(214,148,110)) # exactly the skin of hands and neck (bake.BASE)
 C=dict(lan=dict(ring=(16,52,38),iris=[(14,62,42),(40,122,66),(118,184,92),(206,236,150)],glow=(226,246,176),lash=(58,28,26),low=(150,88,72),crease=(196,120,100),brow=(136,66,38),lip=(222,122,112),lipd=(196,92,88),line=(142,62,56),shade=(238,178,154),deep=(222,146,124),blush=(246,142,126),lite=(255,238,222),lid=(232,164,144)),
        bo=dict(ring=(70,32,12),iris=[(84,36,12),(168,86,22),(232,156,44),(255,220,126)],glow=(255,234,160),lash=(30,21,23),low=(112,62,46),crease=(146,86,62),brow=(36,28,31),lip=(186,104,82),lipd=(150,74,58),line=(98,46,38),shade=(188,120,88),deep=(160,94,68),blush=(214,106,80),lite=(240,186,146),lid=(178,110,82)))
+EAR=(.030,.110,.895,.965) # where in the picture the colours of the ear are: across from rim to hollow, and its height (fine_apply.ear)
 class Fine(Face):
     def __init__(s,who): s.w=who; s.f=FACE[who]; s.c=C[who]; s.im=Image.new('RGB',(S,S),SKIN[who]); s.clip=None; s.K=S/s.f['cell'][2]; s.bo=who=='bo'; s.ex,s.ey=s.f['eye']; s.my=1.2885 if s.bo else 1.2705; s.ny=1.3225 if s.bo else 1.3015
     def paste(s,mask,col,blur=0,k=1.,clip=None):
@@ -39,12 +40,14 @@ class Fine(Face):
             s.blob(g*.0185,ey+.004,.0060,.0170,c['shade'],blur=26,k=.55 if not bo else .75)                                                      # beside the bridge
             s.blob(g*(ex+.007),ey-.037 if not bo else ey-.034,.0250,.0125,c['blush'],blur=54,k=(.32 if not bo else .24)*blush)
             s.blob(g*(ex-.004),ey-.030 if not bo else ey-.0265,.0150,.0040,c['lite'],blur=22,k=.42)                                              # light under the eye
-            if bo: s.blob(g*.054,my+.006,.013,.022,c['shade'],blur=64,k=.34)                                                                       # a leaner cheek
+            if bo: # a leaner cheek: light on the bone, the hollow under it, the line of the jaw
+                s.blob(g*.054,my+.006,.013,.022,c['shade'],blur=64,k=.34); s.blob(g*.064,ey-.0385,.0170,.0055,c['lite'],blur=34,k=.50)
+                s.line([(g*.086,ey-.040),(g*.066,ey-.060),(g*.044,ey-.078)],(.004,.013,.003),c['shade'],blur=40,k=.78); s.line([(g*.088,my+.000),(g*.066,my-.026),(g*.030,my-.046)],(.005,.014,.006),c['deep'],blur=46,k=.50)
         # the nose: a bridge of light, one soft side, a tip, two fine nostrils
-        w=.0072 if not bo else .0088; s.blob(0,ny+.004,.0125,.0090,c['blush'],blur=32,k=.30 if not bo else .22)
-        s.line([(-.0006,ey+.006),(-.0008,ey-.014),(0,ny+.008)],(.0020,.0040,.0050),c['lite'],blur=14,k=.60); s.line([(.0062,ey+.004),(.0066,ey-.014),(w+.0012,ny+.002)],(.0010,.0034,.0030),c['shade'],blur=9,k=.60 if not bo else .78)
-        s.poly(s.P((-w,ny-.0030),(0,ny-.0010),(w,ny-.0030),(w*.55,ny-.0092),(0,ny-.0108),(-w*.55,ny-.0092)),c['deep'],blur=12,k=.50); s.blob(-.0006,ny+.0030,.0028,.0026,c['lite'],blur=8,k=.95)
-        for g in (-1,1): s.line([(g*w*.34,ny-.0070),(g*w*.62,ny-.0082),(g*w*.90,ny-.0062)],(.0003,.0013 if not bo else .0016,.0003),c['line'],k=.72,blur=2); s.line([(g*w*1.06,ny+.0010),(g*w*1.22,ny-.0026),(g*w*1.00,ny-.0058)],(.0002,.0008 if not bo else .0010,.0002),c['deep'],k=.62 if g>0 else .40,blur=2)
+        w=.0072 if not bo else .0088; s.blob(0,ny+.004,.0125,.0090,c['blush'],blur=32,k=.15 if not bo else .22); nos=(182,112,92) if not bo else c['line']
+        s.line([(-.0006,ey+.006),(-.0008,ey-.014),(0,ny+.008)],(.0020,.0040,.0050),c['lite'],blur=14,k=.60); s.line([(.0062,ey+.004),(.0066,ey-.014),(w+.0012,ny+.002)],(.0010,.0034,.0030),c['shade'],blur=9,k=.44 if not bo else .78)
+        s.poly(s.P((-w,ny-.0030),(0,ny-.0010),(w,ny-.0030),(w*.55,ny-.0092),(0,ny-.0108),(-w*.55,ny-.0092)),c['deep'],blur=12,k=.36 if not bo else .50); s.blob(-.0006,ny+.0030,.0028,.0026,c['lite'],blur=8,k=.95)
+        for g in (-1,1): s.line([(g*w*.34,ny-.0070),(g*w*.62,ny-.0082),(g*w*.90,ny-.0062)],(.0003,.0012 if not bo else .0016,.0003),nos,k=.66 if not bo else .72,blur=3 if not bo else 2); s.line([(g*w*1.06,ny+.0010),(g*w*1.22,ny-.0026),(g*w*1.00,ny-.0058)],(.0002,.0008 if not bo else .0010,.0002),c['shade'] if not bo else c['deep'],k=.62 if g>0 else .40,blur=2)
         s.line([(0,ny-.0135),(0,my+.0095)],(.0012,.0030),c['shade'],blur=8,k=.45); s.blob(0,my-.0172 if not bo else my-.0168,.0100,.0026,c['deep'],blur=10,k=.50 if not bo else .60); s.blob(0,my-.030,.012,.006,c['lite'],blur=24,k=.35)
         if not bo: # a dusting of freckles over the nose
             r=np.random.default_rng(11)
@@ -112,8 +115,10 @@ class Fine(Face):
     def mouth(s,kind):
         bo=s.bo
         if kind=='smile':
-            if not bo: m=[(-.0165,.0030),(-.0085,-.0004),(0,-.0012),(.0085,-.0004),(.0172,.0036)]; s.lips([(-.0165,.0030),(-.0072,.0042),(-.0026,.0054),(0,.0044),(.0026,.0054),(.0072,.0042),(.0172,.0036)],m,m,[(-.0150,.0020),(-.0080,-.0052),(0,-.0078),(.0082,-.0050),(.0160,.0026)])
-            else: m=[(-.0185,-.0002),(-.0090,-.0014),(.0005,-.0014),(.0110,.0006),(.0222,.0062)]; s.lips([(-.0185,-.0002),(-.0080,.0026),(-.0024,.0040),(.0004,.0032),(.0036,.0044),(.0110,.0044),(.0222,.0062)],m,m,[(-.0150,-.0016),(-.0080,-.0060),(.0010,-.0080),(.0110,-.0052),(.0200,.0044)]); s.line([(.0232,.0092+s.my),(.0252,.0058+s.my),(.0240,.0020+s.my)],(.0002,.0011,.0002),s.c['deep'],k=.65,blur=3)
+            if not bo: m=[(-.0172,.0040),(-.0086,-.0003),(0,-.0012),(.0086,-.0003),(.0172,.0040)]; s.lips([(-.0172,.0040),(-.0072,.0043),(-.0026,.0054),(0,.0044),(.0026,.0054),(.0072,.0043),(.0172,.0040)],m,m,[(-.0158,.0029),(-.0081,-.0051),(0,-.0078),(.0081,-.0051),(.0158,.0029)]) # in the middle, the same on both sides
+            else: # closed lips, one corner up, and the cheek goes with it
+                m=[(-.0185,-.0010),(-.0092,-.0022),(.0005,-.0019),(.0118,.0014),(.0240,.0098)]; s.lips([(-.0185,-.0010),(-.0080,.0021),(-.0024,.0038),(.0004,.0030),(.0036,.0044),(.0118,.0054),(.0240,.0098)],m,m,[(-.0150,-.0026),(-.0080,-.0068),(.0010,-.0084),(.0118,-.0046),(.0216,.0078)])
+                s.line([(.0246,.0150+s.my),(.0284,.0100+s.my),(.0270,.0040+s.my)],(.0002,.0015,.0002),s.c['deep'],k=.85,blur=4); s.blob(.0345,s.my+.0165,.0085,.0060,s.c['lite'],blur=24,k=.45); s.blob(-.0205,s.my-.0016,.0030,.0022,s.c['deep'],blur=10,k=.40)
         if kind=='grin':
             w=.0205 if not bo else .0235; r=.0016 if bo else 0; s.lips([(-w,.0056),(-.0090,.0058),(-.0026,.0054),(0,.0046),(.0026,.0054),(.0095,.0060+r),(w,.0058+r)],[(-w,.0056),(-.0110,.0026),(0,.0010),(.0110,.0028),(w,.0058+r)],[(-w,.0056),(-.0135,-.0066),(0,-.0120),(.0138,-.0064),(w,.0058+r)],[(-w*.98,.0044),(-.0145,-.0094),(0,-.0156),(.0148,-.0090),(w*.98,.0046+r)],teeth=.0050,tongue=.90)
             for g in (-1,1): s.line([(g*(w+.0016),.0092+s.my),(g*(w+.0032),.0056+s.my),(g*(w+.0020),.0016+s.my)],(.0002,.0010,.0002),s.c['deep'],k=.55,blur=3)
@@ -133,7 +138,9 @@ def draw(who,kind):
     if kind=='effort': e(open_=.76,tilt=.14,low=.10); b(dy=-.0050,tilt=-.0062); f.mouth('teeth'); [f.line([(g*.0066,f.ey+.0330),(g*.0056,f.ey+.0225)],(.0004,.0010,.0004),f.c['deep'],k=.55,blur=3) for g in (-1,1)]
     if kind=='dizzy': [f.swirl(g) for g in (-1,1)]; f.brow(-1,dy=.0036,tilt=.0040); f.brow(1,dy=-.0008,tilt=.0040); f.mouth('wave')
     if kind=='sad': e(open_=.84,tilt=-.12,look=(0,-.05),wet=True); b(dy=.0022,tilt=.0056); f.mouth('frown')
-    m=Image.new('L',(S,S),0); ImageDraw.Draw(m).rectangle((S*.05,S*.05,S*.95,S*.97),fill=255); m=m.filter(ImageFilter.GaussianBlur(S*.02)); return Image.composite(f.im,Image.new('RGB',(S,S),SKIN[who]),m) # the rim is flat skin: the back of the head takes its colour there
+    m=Image.new('L',(S,S),0); ImageDraw.Draw(m).rectangle((S*.05,S*.05,S*.95,S*.97),fill=255); m=m.filter(ImageFilter.GaussianBlur(S*.02)); im=Image.composite(f.im,Image.new('RGB',(S,S),SKIN[who]),m) # the rim is flat skin: the back of the head takes its colour there
+    u=(np.arange(S)+.5)/S; c=f.c; t=np.stack([np.interp(u,[EAR[0]-.02,EAR[0],EAR[0]+.03,EAR[1]-.02,EAR[1]],[a,a,(a*2+b)/3,(b+d)/2,d]) for a,b,d in zip(SKIN[who],c['shade'],[p*.5+q*.5 for p,q in zip(c['shade'],c['deep'])])],1); x0,x1,y0,y1=[int(v*S) for v in (EAR[0]-.015,EAR[1]+.006,*EAR[2:])] # a strip in the corner below the jaw: the ear, from its rim to its hollow
+    im.paste(Image.fromarray(np.broadcast_to(t[x0:x1],(y1-y0,x1-x0,3)).round().astype('u1')),(x0,y0)); return im
 def cell(a): return draw(*a).resize((512,512),Image.LANCZOS)
 def sheet_of(who):
     from multiprocessing import Pool

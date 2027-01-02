@@ -17,6 +17,3 @@ export function steer(s, f, C, o = {}) {
   const add = (v, pull) => clamp(v + pull * w * (v * pull < 0 ? 1 - .5 * abs(v) : 1), -1, 1); // against the thumb it is half as strong: where you want to go is where you go
   o.x = add(s.x, clamp(-a * 2.6 - f.roll * .6, -1, 1)); o.y = add(s.y, clamp(e * 2, -1, 1)); return o;
 }
-// A very wide turn can carry you so far along that the rules pass a ring by without a word: it would stay the gold one for ever, and flying through it would not count. Then it is a
-// missed one here too. The finish makes every ring that was not flown a missed one anyway, so the service comes to the same result.
-export function passed(f, C) { let n = 0; for (let i = f.next; i < C.rings.length; i++) if (!f.rings[i] && C.rings[i].s < f.s - 60) { f.rings[i] = 2; n++; } while (f.next < C.rings.length && f.rings[f.next]) f.next++; return n; }

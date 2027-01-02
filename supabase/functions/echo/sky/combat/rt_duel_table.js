@@ -10,7 +10,7 @@ export const ID = 'sivarre';
 export const PARTS = [.68, .34]; // the share of its life at which the second and the third act begin
 export const HEART = 5.1; // so many times the life of a plain boss of its level
 // What it feels of each kind of weapon (1: all of it), so that every weapon has about the same chance here and the fight lasts about two minutes. Set with simulated players
-export const EVEN = { hammer: .88, greatsword: .9, sword: .9, katana: .9, spear: .94, book: .96, bow: .96, wand: .95, dual: 1.08, gauntlets: 1, staff: 1.02 };
+export const EVEN = { hammer: .88, greatsword: .9, sword: .9, katana: .9, spear: .94, book: .96, bow: .96, wand: .95, dual: 1.06, gauntlets: 1, staff: 1.02 };
 // The button kept down instead of tapped: what it feels of such a blow (instead of EVEN), and what that puts on its bar on top: about the same chance as tapping
 export const HELD = { force: .9, bar: -13, of: { book: -8, bow: -10, greatsword: -11, staff: -11, katana: -14, spear: -14, wand: -14, gauntlets: -17, dual: -17 } };
 export const isHeld = F => !F.hero.rage && F.hero.action?.full > 0;
