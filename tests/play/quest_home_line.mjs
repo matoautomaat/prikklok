@@ -1,4 +1,4 @@
-// After the cage: what the line under the map says while Eira walks with you, and where the marker hangs; and out on the lava of the demon castle: where the light points.
+// After the cage: what the line under the map says while Eira walks with you, and where the marker hangs; and out on the lava of the demon castle: where the light points; the same on a roof of the Horned Kingdom.
 // node tests/play/quest_home_line.mjs <game address> <pictures> root=<checkout the service runs from> [me= size= lang=, as snow_play.mjs]
 import * as G from './snow_play.mjs'; const { O, api, S, carry, wait, until, see } = G, bad = [], zh = O.lang === 'zh';
 await G.strong(O.root); const T = (await api('/now')).now; await api('/state?me=' + O.me, { tales: { snow: { n: 0, key: 1, e: 1, b: 0, el: 30, bl: 0, ea: T, ba: 0, t0: T, until: 0, base: 0 } } });
@@ -7,4 +7,7 @@ await G.open('isles'); await S(() => { for (const k of ['qu.snow.begin', 'qu.sno
 if (q.step !== 'home' || !q.line.includes(zh ? '送公主回海边的家' : 'Take the princess home to the sea')) bad.push('the line: ' + q.line); if (q.land !== 'skerry') bad.push('the marker: ' + q.land);
 await G.open('castle'); const from = await S(() => { const c = __sky.C.demon.COURTS[0]; return [c.x + 3, c.z + 3, c.y]; }); await S(`(() => { __sky.set(${from[0]}, ${from[2] + .2}, ${from[1]}, 1.57); })()`); await until(async () => (await look()).way, 60); await wait(4000); q = await look(); console.log('on the lava', JSON.stringify(q)); await see('lava', 'where does the light point?');
 if (!q.way || Math.hypot(q.way[0] - q.me[0], q.way[2] - q.me[2]) > 25) bad.push('the light leads over the lava: ' + JSON.stringify(q.way));
+// on a roof of the Horned Kingdom: down to the street and on towards the ship, which lies in the west
+await api('/state?me=' + O.me, { tales: { snow: { n: 1 } } }); await G.open('peak'); await S(() => __sky.set(285.3, 11.6, 21.4, 1.57)); await until(async () => (await look()).way, 60); await wait(20000) /* the houses come late */; q = await look(); console.log('on a roof', JSON.stringify(q)); await see('roof', 'where does the light point?');
+if (Math.abs(q.me[1] - 11.4) > .6) bad.push('not on the roof: ' + q.me); // the light itself is only in the picture: it hangs beside you, towards the edge (the numbers: tests/sky/quest_back.test.mjs)
 if (G.errs.some(e => /^PAGE/.test(e))) bad.push(G.errs.filter(e => /^PAGE/.test(e)).join(' | ')); console.log(bad.length ? 'NO ' + bad.join(' | ') : 'OK'); await G.close(); process.exit(bad.length ? 1 : 0);

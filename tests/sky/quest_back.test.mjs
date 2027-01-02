@@ -48,3 +48,6 @@ test('out of her cage she asks for her home, and the line says so; the stones co
   const v = questAt(QUESTS[0], c({ e: 1, el: 400 })); assert.equal(v.steps.filter(s => s.now).length, 1); assert.equal(v.steps.find(s => s.id === 'pal').done, false); assert.equal(v.steps.find(s => s.id === 'pal').sub, null);
   for (const q of QUESTS.slice(1)) assert.ok(questAt(q, c({ e: 1, el: 400 })) !== undefined);
 });
+test('on a roof or the wall of the Horned Kingdom the light leads down to the street, not round your own feet, and never into the lava', async () => {
+  const C = await open('peak'), v = { id: 'embers', n: 0, steps: [{ id: 'gate' }] }; for (const [x, y, z] of [[279.3, 15, 46.3], [285.3, 11.4, 21.4], [308.3, 11.4, 15.7], [299.3, 14.5, 56.8], [288, 11.4, 56.3]]) { const me = { x, y: floorAt(C, x, z, y + 1), z, ground: {} }; assert.ok(Math.abs(me.y - y) < .5, 'the roof is there'); const o = light(C, 'peak', me, v); assert.equal(o.found, true, `${x} ${z}`); assert.ok(hypot(o.x - x, o.z - z) > 1, `${x} ${z}: ${o.x} ${o.z}`); assert.ok(!C.king.hot({ x: o.x, y: 0, z: o.z }), 'the lava'); }
+});
