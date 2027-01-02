@@ -70,3 +70,8 @@ test('who looks on: the picture that is sent around fits, can be read back, and 
     const b = V.paint(S); assert.match(b, /^[\x20-\x7e]{1,200}$/); assert.equal(b, V.paint(K.seen(S, 0)), 'a phone can send it without knowing more'); const q = V.unpaint(b, { n: S.n }); assert.ok(q, b); assert.equal(q.t, S.t); assert.deepEqual(q.left, S.h.map(h => h.length)); assert.deepEqual(q.hand, []); assert.equal(V.paint(q), b); K.play(S, S.t, K.bot(S, S.t, 1, n)); } }
     for (const bad of ['', '9', '3zzz', 'x'.repeat(200), '2//9900+', '5400-----00000AAA99']) assert.equal(V.unpaint(bad, { n: 1 }), null, bad); }
 });
+test('two games against the phone at the same time: the one you go back to still counts', async () => {
+  const K = await import('../../web/sky/echo/rules/cards.js'), W = await world('an'), q = (await W.do('an', { do: 'solo', g: 'cards', lv: 2, n: 3 })).solo; await W.do('an', { do: 'solo', g: 'chess', lv: 0 });
+  const S = K.start(q.seed, 3), l = []; while (!S.o) { const m = K.bot(S, S.t, S.t === q.me ? 0 : q.lv, q.seed); l.push(m); K.play(S, S.t, m); } W.step(90000);
+  const r = await W.do('an', { do: 'done', id: q.id, l }); assert.deepEqual(r.o, S.o); assert.equal(r.heroXP, B.XP); await assert.rejects(W.do('an', { do: 'done', id: q.id, l }), e => e.code === 'gone', 'only once');
+});

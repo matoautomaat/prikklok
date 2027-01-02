@@ -1,7 +1,7 @@
 // WOLKENTUIN, the lands: the fair on its own lion turtle. Always evening: a gate, a street with stalls, a square with a fountain, and round it the rides.
 // Here is what stands still and what you walk on; the numbers of the rides are in fair_rides.js, what turns, rides and plays is in echo/fair.js.
 // x is east, z is south, the boat comes in the south; the big wheel stands in the north, so you see it from the first step.
-import { createKit, hideFood, lay } from '../kit.js';
+import { createKit, hideFood, lay, PARK } from '../kit.js'; // PARK: a game left open from before the parks misses it, so the crossing stops on the jetty (travel.js: fail) and not halfway
 import { turtle, lawn } from './turtle.js';
 import { shore } from './rim.js';
 import { AT, WHEEL, CAROUSEL, SWING, TOWER, POND, GHOST, COASTER, coaster, rail, place } from './fair_rides.js';
