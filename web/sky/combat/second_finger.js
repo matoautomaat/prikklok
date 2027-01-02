@@ -18,7 +18,7 @@ export function secondFinger(box, now = () => performance.now(), soon = f => f()
     const b = at(e); if (b) down.set(e.pointerId, { b, t: e.target, x: e.clientX, y: e.clientY, two: !e.isPrimary }); // two: the browser makes no click of this one
   };
   const move = e => { const q = down.get(e.pointerId); if (q && !near(e, q)) down.delete(e.pointerId); };
-  const end = e => { const q = down.get(e.pointerId); down.delete(e.pointerId); glass.delete(e.pointerId); if (!q?.two || q.b.disabled || !q.b.isConnected || !near(e, q)) return; last = { b: q.b, x: q.x, y: q.y, at: now() }; soon(() => { if (!q.b.disabled && q.b.isConnected) press(q.b, q.t?.isConnected && q.b.contains?.(q.t) ? q.t : q.b, q.x, q.y); }); };
+  const end = e => { const q = down.get(e.pointerId); down.delete(e.pointerId); glass.delete(e.pointerId); if (!q?.two || q.b.disabled || !q.b.isConnected || !near(e, q)) return; last = { b: q.b, x: q.x, y: q.y, at: now() }; soon(() => { const t = q.t?.isConnected && q.b.contains?.(q.t) ? q.t : q.b.dataset?.tap === undefined ? q.b : null; /* the words under it are gone, another page lies there now: that was no tap on the dark edge */ if (t && !q.b.disabled && q.b.isConnected) press(q.b, t, q.x, q.y); }); };
   const drop = e => { down.delete(e.pointerId); glass.delete(e.pointerId); };
   const click = e => { if (e.isTrusted && last && now() - last.at < TWICE && (at(e) === last.b || near(e, last))) { last = null; e.preventDefault(); e.stopImmediatePropagation(); } }; // this browser did make one, perhaps on what now lies there: once is enough
   const all = { pointerdown: begin, pointermove: move, pointerup: end, pointercancel: drop, click };
