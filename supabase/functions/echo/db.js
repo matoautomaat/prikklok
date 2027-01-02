@@ -13,12 +13,28 @@ function creature(r) { // a row -> the creature the rules know
 const duelOf = r => ({ id: r.id, staff: r.staff_id, kind: r.kind, vs: r.vs, seed: Number(r.seed), a: r.a, b: r.b, at: ms(r.at), won: r.won, done: ms(r.done_at) });
 const fightOf = r => ({ id: r.id, staff: r.staff_id, kind: r.kind, vs: r.vs, seed: Number(r.seed), ...r.data, at: ms(r.at), result: r.result, done: ms(r.done_at) });
 
+// THE PARTY (rules/crew.js): who has to be locked with this player: the members of the same party, and the one with this mark (`who`) with the members of theirs
+const members = async (q, staff, who) => (await q`
+  with crews as (select distinct p.data->'crew'->>'id' as id from public.echo_players p where p.staff_id = ${staff} or p.data->>'mark' = ${who})
+  select p.staff_id as id from public.echo_players p join public.staff s on s.id = p.staff_id and s.active and not s.view_only
+   where p.data->>'mark' = ${who} or p.data->'crew'->>'id' in (select id from crews where id is not null)`).map(r => r.id);
+const MOVES = /ashyoke|uninvited|"t_/; // a fight that moves a story, as in the question below
+const AGAIN = Symbol('somebody joined in between');
+
 export function makeDb(sql) {
   return {
-    tx: (staff, fn) => sql.begin(async q => {
+    // near: null, only the own row; { who, fights }: everybody of the party too, and who has the mark `who`. All of them in ONE question, in the order of their ids: whoever acts, waits in the same
+    // order, so two members never hold what the other needs. Who joined between looking and locking is missing: then from the beginning. fights: only when a fight that moves a story is open
+    async tx(staff, fn, near = null) { for (let n = 0; ; n++) try { return await this.once(staff, fn, near); } catch (e) { if (e !== AGAIN || n > 5) throw e === AGAIN ? Object.assign(Error('busy'), { code: '40001' }) : e; } },
+    once: (staff, fn, near) => sql.begin(async q => {
       await q`select set_config('statement_timeout', '8000', true), set_config('lock_timeout', '5000', true)`;
       await q`insert into public.echo_players (staff_id) values (${staff}) on conflict (staff_id) do nothing`;
-      const [me] = await q`select data from public.echo_players where staff_id = ${staff} for update`;
+      const wide = near && (near.who || (await q`select 1 from public.echo_players p where p.staff_id = ${staff} and jsonb_typeof(p.data->'crew') = 'object'
+        and (${!near.fights} or concat(p.data->'hunt', p.data->'hunts', p.data->'near') ~ 'ashyoke|uninvited|"t_')`).length > 0);
+      const ids = wide ? [...new Set([staff, ...await members(q, staff, near.who ?? null)])] : [staff], rows = await q`select staff_id as id, data, (extract(epoch from updated_at) * 1000)::float8 as at from public.echo_players where staff_id = any (string_to_array(${ids.join(',')}, ',')::uuid[]) order by staff_id for update`, me = rows.find(r => r.id === staff);
+      if (near && !wide && me?.data?.crew && (!near.fights || MOVES.test(JSON.stringify([me.data.hunt, me.data.hunts, me.data.near])))) throw AGAIN; // somebody took your invitation while we waited for your own row: with nobody locked beside you the party would seem empty
+      if (wide && (await members(q, staff, near.who ?? null)).some(id => !ids.includes(id))) throw AGAIN;
+      const names = wide ? new Map((await q`select id, name from public.staff where id = any (string_to_array(${ids.join(',')}, ',')::uuid[])`).map(r => [r.id, first(r.name)])) : null;
       // the teams of colleagues who said yes, in their own order; only somebody who still works here
       const teams = async (id, not, n) => (await q`
         select p.staff_id as id, s.name, t.team
@@ -30,6 +46,16 @@ export function makeDb(sql) {
          where p.share and p.staff_id is distinct from ${not}::uuid and (${id}::uuid is null or p.staff_id = ${id}::uuid) and jsonb_array_length(t.team) = 3
          order by md5(p.staff_id::text || ${staff}::text) limit ${n}`).map(r => ({ id: r.id, name: first(r.name), team: r.team }));
       return fn({
+        // THE PARTY: who is locked with you (null: this call locked nobody), and when you last played. A friend's step never counts as playing: updated_at stays
+        was: me?.at ?? null, near: !near || near.fights && !wide ? null : rows.filter(r => r.id !== staff && r.data?.at !== undefined).map(r => ({ ref: r.id, name: names?.get(r.id) ?? '?', seen: r.at, p: r.data })),
+        saveMate: async (id, p) => { if (!rows.some(r => r.id === id)) throw Error('not locked'); await q`update public.echo_players set rev = ${p.rev}, data = ${q.json(p)} where staff_id = ${id}`; },
+        crew: async id => (await q`
+          select p.data->>'mark' as mark, s.name, (extract(epoch from p.updated_at) * 1000)::float8 as at, p.data->'crew'->>'land' as land, p.data->'crew'->'with' as walks, p.data->'tales' as tales from public.echo_players p join public.staff s on s.id = p.staff_id and s.active and not s.view_only
+           where p.staff_id <> ${staff} and p.data->'crew'->>'id' = ${id} order by s.name, p.staff_id`).map(r => ({ mark: r.mark, name: first(r.name), seen: r.at, land: r.land, with: r.walks ?? {}, tales: r.tales })),
+        asks: async (mark, now) => (await q`
+          select p.data->>'mark' as mark, s.name, a.w, p.data->'crew'->>'id' as id from public.echo_players p join public.staff s on s.id = p.staff_id and s.active and not s.view_only
+            cross join lateral jsonb_array_elements(case when jsonb_typeof(p.data->'asks') = 'array' then p.data->'asks' else '[]'::jsonb end) as a(w)
+           where p.staff_id <> ${staff} and p.data ? 'asks' and a.w->>'to' = ${mark} and (a.w->>'until')::float8 > ${now} and a.w->'no' is null limit 10`).map(r => ({ mark: r.mark, name: first(r.name), until: r.w.until, off: !!r.w.off, id: r.id })),
         player: async () => me?.data ?? null,
         savePlayer: async p => { await q`
           update public.echo_players set rev = ${p.rev}, share = ${p.share}, fight = string_to_array(${p.team.fight.join(',')}, ',')::uuid[], data = ${q.json(p)}, updated_at = now()
