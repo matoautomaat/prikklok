@@ -35,12 +35,12 @@ test('a blow with the button kept down is its own kind here: every weapon has it
   const kinds = Object.keys(EVEN); assert.equal(kinds.length, 11); for (const k of kinds) assert.ok(EVEN[k] > .8 && EVEN[k] < 1.2, k); for (const k in HELD.of) assert.ok(kinds.includes(k) && HELD.of[k] < 0, k); assert.ok(HELD.force > .8 && HELD.force <= 1);
   assert.equal(isHeld({ hero: { action: { full: .8 } } }), true); assert.equal(isHeld({ hero: { action: { full: 0 } } }), false); assert.equal(isHeld({ hero: {} }), false); assert.equal(isHeld({ hero: { rage: {}, action: { full: 1 } } }), false);
 });
-test('it stays in its court', () => { fight({ seed: 5, sec: 120, each(F) { const e = F.primary; assert.ok(Math.hypot(e.x - e.home.x, e.z - e.home.z) < 14.5); } }); });
+test('it stays in its court', () => { fight({ seed: 5, sec: 120, each(F) { const e = F.primary; assert.ok(Math.hypot(e.x - COURT.x, e.z - COURT.z) < 14.5); } }); });
 test('the picture never reaches into the rules', () => {
   for (const f of ['rt_duel.js', 'rt_duel_table.js']) { const s = fs.readFileSync(new URL('../../web/sky/combat/' + f, import.meta.url), 'utf8'); assert.ok(!/duel\/|Math\.random|Date\.now|performance/.test(s.replace(/\/\/.*$/gm, '')), f); }
 });
 test('nine attacks in three acts: every one is used, each only from its own act, and the great quiet not too often', () => {
-  const used = {}, far = []; let still = -99; for (const seed of [1, 2, 3, 4, 5, 6]) { still = -99; let was = -1; fight({ seed, sec: 200, each(F) { const e = F.primary, D = e.duel; assert.ok([e.x, e.z, e.y].every(Number.isFinite)); far.push(Math.hypot(e.x - e.home.x, e.z - e.home.z)); if (D?.state !== 'strike' || D.n || D.count === was) return; was = D.count; used[D.move] = (used[D.move] || 0) + 1; assert.ok(MOVES[D.move].w[e.phase - 1] > 0, D.move + ' in act ' + e.phase); if (D.move === 'still') { assert.ok(F.t - still >= ONCE.still - 1, 'the quiet again after ' + (F.t - still)); still = F.t; } } }); }
+  const used = {}, far = []; let still = -99; for (const seed of [1, 2, 3, 4, 5, 6]) { still = -99; let was = -1; fight({ seed, sec: 200, each(F) { const e = F.primary, D = e.duel; assert.ok([e.x, e.z, e.y].every(Number.isFinite)); far.push(Math.hypot(e.x - COURT.x, e.z - COURT.z)); if (D?.state !== 'strike' || D.n || D.count === was) return; was = D.count; used[D.move] = (used[D.move] || 0) + 1; assert.ok(MOVES[D.move].w[e.phase - 1] > 0, D.move + ' in act ' + e.phase); if (D.move === 'still') { assert.ok(F.t - still >= ONCE.still - 1, 'the quiet again after ' + (F.t - still)); still = F.t; } } }); }
   assert.deepEqual(Object.keys(used).sort(), [...MOVE].sort()); assert.equal(MOVE.length, 9); assert.ok(Math.max(...far) < 14.5, 'a leap or a step back out of the court: ' + Math.max(...far));
 });
 test('the heaviest blows throw you: low over the floor, nothing hits you while you lie there, and soon you stand and can strike again', () => {
@@ -61,3 +61,19 @@ test('how hard it is: a good player nearly always wins, an ordinary one more oft
   assert.ok(share(good) >= .85, say); assert.ok(share(normal) >= .5 && share(normal) <= .9, say); assert.ok(share(careless) <= .25, say); assert.ok(careless.every(q => q.phase[1] > 0) || careless.filter(q => !q.phase[1]).length < 3, 'the first act teaches');
   const t = normal.filter(q => q.result === 'win').map(q => q.seconds).sort((a, b) => a - b); assert.ok(t[t.length >> 1] > 85 && t[t.length >> 1] < 140, String(t[t.length >> 1]));
 });
+const { COURT } = await import('../../web/sky/places/skerry_court.js'), { ARENA } = await import('../../web/sky/combat/rt_duel_table.js');
+// somebody with a bow who stands `out` metres from the middle of the court, on the side of the gate, and only shoots: no dodge, no step aside
+async function archer(out, seed, most = 300) {
+  const [sky, rec, open, hero, hunt, version, sim] = await Promise.all(['places/skerry.js', 'combat/profile_record.js', 'combat/profile_open.js', 'echo/rules/hero.js', 'echo/rules/hunt.js', 'combat/profile_version.js', 'sim.js'].map(f => import('../../web/sky/' + f)));
+  const C = archer.C ||= sky.makeCourse(), g = C.guards.find(q => q.id === ID), s = open.lairSpot(g), p = Object.assign(sim.newRunner('me'), { ...g.stand, ground: true }), level = g.team[0][1], at = 1.76e12, gear = { weapon: 'bow2', ...Object.fromEntries(['offhand', 'helmet', 'chest', 'gloves', 'boots', 'necklace', 'ring', 'artifact'].map(k => [k, k + 2])) };
+  const setup = { version: version.HUNT_VERSION, map: C.seed, land: 'skerry', seed: seed * 7919 + 11, stats: hunt.aloneStats(hero.statsOf({ ...hero.heroOf({}), level, skills: [], gear })), charge: {}, animals: [{ ...hunt.giantFor({ lair: { id: ID, at }, giants: {} }, ID, at, {}), level }] };
+  const D = rec.beginOpen({ do: async () => ({}) }, { C, player: p, ticket: { hunt: 'h', at, setup }, animals: [{ id: ID, ...s }], at }), F = D.F; let strikes = 0, there = 0, a = 0;
+  while (!F.result && F.frame < most * 60) { const d = Math.hypot(p.x - COURT.x, p.z - COURT.z), e = F.primary, aim = Math.atan2(e.x - p.x, e.z - p.z), to = Math.atan2(COURT.x + Math.sin(.35) * out - p.x, COURT.z + Math.cos(.35) * out - p.z), walk = Math.abs(d - out) > .15; if (!walk) there++;
+    D.advance({ x: walk ? Math.sin(to) : 0, z: walk ? Math.cos(to) : 0, aim, attack: !walk && F.frame % 24 === 0 }); for (const v of F.events) if (v.type === 'duel' && v.state === 'strike' && !v.n) strikes++; }
+  return { result: F.result, strikes, there, seconds: F.frame / 60, F };
+}
+test('the middle of its court is where the place has it', () => { const e = fight({ sec: .1 }).F.primary; assert.ok(Math.hypot(e.home.x + ARENA.dx - COURT.x, e.home.z + ARENA.dz - COURT.z) < .01); });
+test('with a bow at the edge by the gate nobody is left alone, and nobody wins by standing there', async () => {
+  for (const out of [14.5, 17.4]) for (const seed of [1, 2, 3]) { const r = await archer(out, seed); assert.notEqual(r.result, 'win', `won from ${out} m`); assert.ok(r.strikes >= 3 && r.strikes > r.seconds / 12, `${out} m: ${r.strikes} blows in ${r.seconds | 0} s`); }
+});
+test('clearly outside its court the fight is over after four seconds', async () => { const r = await archer(19.5, 1); assert.equal(r.result, 'escape'); assert.ok(r.there > 30 && r.seconds < 20, `${r.there} ${r.seconds}`); });

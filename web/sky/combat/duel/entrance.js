@@ -29,7 +29,7 @@ export function withDuelEntrance(rise, { root, zh, C, camera, cam, me, K, audio,
     court()?.reflect([B.rig.meshes.body, B.rig.meshes.blade, B.rig.meshes.light]); if (t >= T.end) finish();
   }
   function off() { const s = S; S = null; if (!s) return null; root.removeEventListener('pointerdown', tap, true); win?.removeEventListener('keydown', key, true); root.classList.remove('rt-film'); clearTimeout(off_); off_ = setTimeout(() => box?.classList.remove('is-on'), 900); s.B.place(s.to.x, s.to.y, s.to.z, s.to.yaw); return s; }
-  function finish() { off()?.end?.(); } function skip() { if (!S) return rise.skip(); hush(); box?.classList.add('is-on'); finish(); return true; }
+  function finish() { if (off()?.end?.() !== false) return; hush(); ears.stop(); box?.classList.remove('is-on'); } /* the fight did not begin: no music of it either */ function skip() { if (!S) return rise.skip(); hush(); box?.classList.add('is-on'); finish(); return true; }
   return Object.defineProperties(Object.create(rise), Object.getOwnPropertyDescriptors({
     start, frame, skip, near: id => (id === ID ? ears.load() : rise.near(id)), stop() { if (!S) return rise.stop(); hush(); ears.stop(); box?.classList.remove('is-on'); return !!off(); },
     get on() { return !!S || rise.on; }, get told() { return S ? null : rise.told; }, get at() { return S ? { id: ID, t: S.t, kind: S.quick ? 'quick' : 'wake', end: S.T.end } : rise.at; }, dispose() { off(); hush(); ears.stop(); el?.remove(); el = null; rise.dispose(); },

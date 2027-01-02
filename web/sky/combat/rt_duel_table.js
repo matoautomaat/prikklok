@@ -14,7 +14,7 @@ export const EVEN = { hammer: .88, greatsword: .9, sword: .9, katana: .9, spear:
 // The button kept down instead of tapped: what it feels of such a blow (instead of EVEN), and what that puts on its bar on top: about the same chance as tapping
 export const HELD = { force: .9, bar: -13, of: { book: -8, bow: -10, greatsword: -11, staff: -11, katana: -14, spear: -14, wand: -14, gauntlets: -17, dual: -17 } };
 export const isHeld = F => !F.hero.rage && F.hero.action?.full > 0;
-export const ARENA = { r: 12.5, out: 24 }; // metres from the middle of the court it goes at most; further away than `out` it waits for you
+export const ARENA = { r: 12.5, dx: 1.0287, dz: 2.8181, out: 18, gone: 4 }; // metres from the middle of the court it goes at most; where that middle is from its own place (places/skerry_court.js: tests/sky/duel.test.mjs); further out than `out` for `gone` seconds and the fight is over
 export const WATCH = { near: 4.3, far: 5.4, walk: 2.15, in: 4.1, back: 2.3, grip: 7.5, turn: 3.3, spin: 15, wait: [.8, .62, .45], more: [.6, .5, .4], hit: .1 }; // how it circles you: distance, metres a second, how quickly it speeds up, how fast it turns, how long between two attacks (wait + chance of more), and how much sooner each blow of yours makes it answer
 export const GRACE = .22; // a dodge so short before the blade counts as perfect here (TIMING.protection in rt_hero.js is .16)
 export const CAUGHT = { chain: .66, last: 1.1 }; // its blade is in your mirror image: so long it does nothing

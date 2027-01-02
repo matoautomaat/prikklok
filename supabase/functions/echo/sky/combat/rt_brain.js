@@ -10,6 +10,7 @@ import { notice, struck, stop } from './rt_habits.js';
 import { pause } from './rt_rhythm.js'; // RHYTHM
 import { hart, strayed } from './rt_bellhart.js'; // BELLHART
 import { sker } from './rt_skerrok.js'; // SKERROK
+import { isDuel, strayedOut } from './rt_duel.js'; // DUEL
 import { heavyOf, paceOf, roomFor, swarm, SWARM, turned } from './rt_keen.js'; // KEEN
 import { turnsOf } from './rt_herd.js'; // PACKS
 import { crowded, crumble, lost } from './rt_slagherd.js'; // HIS HERD
@@ -201,6 +202,7 @@ export function away(F, input) {
   if (F.horde?.waiting && !F.enemies.some(e => e.hp > 0)) return false; // CASTLE: all have fallen, but more are on their way (rt_late.js)
   if (wild(F.primary)) return gone(F, wild(F.primary)); // WILDS
   if (hart(F.primary) || sker(F.primary)) return strayed(F); // BELLHART, SKERROK: four seconds outside its ground
+  if (isDuel(F.primary)) return strayedOut(F); // DUEL: the same
   if (F.primary.boss) return dist(F.player, F.primary.yard || F.primary) > (F.dropped ? 36 : 24); // PERIL: from the middle of its place; a giant that runs one way while you jump the other did not end it
   if (turned(F, input)) return true; // KEEN: in a room
   let near = 99, level = false; for (const e of F.enemies) if (e.hp) { near = Math.min(near, dist(F.player, e)); if (Math.abs(e.y - F.player.y) < 3) level = true; }

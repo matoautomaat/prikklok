@@ -248,7 +248,7 @@ export function createHunt(context) {
     const g = n.g, ticket = lair.ticket(g); if (!rise || !enters(g.id) || parts.resto?.lair?.lent?.(g.id) /* TOGETHER: a friend fights it already, so it has risen: your blow is the first one of your part */) return rouse(n, mine); if (blocked() || disposed || !p.ground || !ticket) return false;
     settle(true); const land = parts.resto.lair, bowed = !!land.bowed?.(g.id), B = land.take(g.id); if (!B?.body) { land.back(g.id); return rouse(n, mine); }
     lair.begun(); controller.reset(); p.slide = p.act = p.buffer = 0; p.yaw = locate(p, g.at); cam.near = cam.view = null; asked = 0;
-    rise.start({ g, B, level: ticket.setup.animals[0]?.level || g.team?.[0]?.[1], bowed, end: () => { if (disposed || active) return; if (p.dead > 0 || !rouse(n, mine)) { land.back(g.id); lair.rest(1); if (mine && !(p.dead > 0)) kept.press(n); } } }); return true;
+    rise.start({ g, B, level: ticket.setup.animals[0]?.level || g.team?.[0]?.[1], bowed, end: () => { if (disposed || active) return false; if (!(p.dead > 0) && rouse(n, mine)) return true; land.back(g.id); lair.rest(1); if (mine && !(p.dead > 0)) kept.press(n); return false; } }); return true;
   }
   let asked = 0; function rising_(dt) { // while it rises: its ticket stays fresh; you fall or the land is left: it lies down again
     const { id } = rise.at; if ((asked -= dt) < 0) { asked = .5; tickets.want(id, [id], store.now()); } if (p.dead > 0) { rise.stop(); parts.resto?.lair?.back(id); return; } if (!pause.open) rise.frame(dt);
@@ -276,12 +276,12 @@ export function createHunt(context) {
     const B = result === 'lose' && joint.beside(duel, F), W = result === 'lose' ? watch_.fell(open.giant.id) : null, lost = W?.n < FALLS ? lineOf('once', zh) : t('lost'); // you fell, and friends still fight it: do they win, then so do you. WATCH: once more, and after that you watch
     const down_ = F /* WATCH */, mine = duel, g = open.giant, free = timeUp({ F, own: own === F, name: hud.name }) || gotAway({ F, own: own === F }) && awayLine(F), why = result === 'lose' && !free ? whyLost(F.enemies, F.stats?.level, word) : null, before = hero().level, answer = result === 'escape' || B ? null : mine.finish(null, W?.by); if (B) { const q = mine.finish(B, W?.by); settleLater(q); q.then(a => { if (a?.won && !disposed && !active) { lair.rest(8); parts.resto?.lair?.won(g.id, a); } }, () => {}); } else if (!answer) mine.keep?.(); else answer.then(a => beat(a), () => {}); // CARRY
     ending = true; controller.reset();
-    const fell_ = F?.primary; if (result === 'win' && isDuel(fell_)) await view.giants.last(wait); /* DUEL: it dies first, and you see it (one tap ends that); then what it was worth */
+    const fell_ = F?.primary; if (result === 'win' && isDuel(fell_)) { await view.giants.last(wait); if (disposed || duel !== mine) return; } /* DUEL: it dies first, and you see it (one fresh press ends that); then what it was worth */
     if (result === 'win') { audio.play('finish', { vol: .7 }); pay(answer, hud.name(fell_), before); await wait(4300); } else if (result === 'lose') await wait(650);
     while (finale.on && !disposed) await wait(100); // FINALE: who lies on the ground sees the film of a friend to its end
     if (disposed || duel !== mine) return;
     if (result === 'lose') { ui.cloud(true, true); root.classList.add('rt-gone'); await wait(240); if (disposed || duel !== mine) return; }
-    if (result === 'win') fallen = models.get(g.id) || null; const down = cam.pitch, before_ = lastPitch; leave(result); if (fallen) wonCam.begin(fallen, down, lens.yours ? null : before_); /* WON */ settle(true); lair.rest(result === 'win' ? 8 : 3); if (result === 'win') lair.won(g.id);
+    if (result === 'win' && !isDuel(fell_)) /* DUEL: its home takes the last scene over at once */ fallen = models.get(g.id) || null; const down = cam.pitch, before_ = lastPitch; leave(result); if (fallen) wonCam.begin(fallen, down, lens.yours ? null : before_); /* WON */ settle(true); lair.rest(result === 'win' ? 8 : 3); if (result === 'win') { lair.won(g.id); parts.resto.lair.fell?.(g.id); }
     if (result === 'lose') { parts.resto.lair.back(g.id); restore(); ui.cloud(false, true); } // SCREEN: the thumb that still walks goes on walking
     if (result === 'win') watch_.won(g.id); const out = !!W && watch_.begin(g.id, down_); // WATCH
     if (!answer) { if (!B) parts.resto.lair.back(g.id); if (free) ui.say(word(...free), { icon: 'paw' }); else if (B && !out) ui.say(lost, { icon: 'heart', ms: W ? 5200 : undefined }); return; }

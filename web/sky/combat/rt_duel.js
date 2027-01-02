@@ -18,9 +18,12 @@ const fresh = e => ({ state: 'watch', t: 0, move: null, n: 0, time: 0, wait: 1.1
 
 function into(F, e, state, more = {}) { const D = e.duel; D.state = state; D.t = 0; D.count++; emit(F, 'duel', e, { from: e, state, move: D.move, n: D.n, ...more }); }
 function drop(F, e) { const q = e.cue; if (!q) return; for (const s of q.marks) { const i = F.warnings.indexOf(s); if (i >= 0) F.warnings.splice(i, 1); s.done = true; } e.cue = e.move = null; e.windup = 0; }
+const middle = e => ({ x: e.home.x + ARENA.dx, z: e.home.z + ARENA.dz }); // of its court: it lives three metres from there
+// Outside its court for four seconds, and the fight is over, as at Skerrok's shore (rt_bellhart.js).
+export function strayedOut(F) { const e = F.primary, p = F.player; return (F.outside = dist(p, middle(e)) > ARENA.out || Math.abs(p.y - e.home.y) > 3.4 ? (F.outside || 0) + DT : 0) > ARENA.gone; }
 // It never leaves its court and never walks off an edge.
 function go(F, e, yaw, far) {
-  if (!(far > 1e-6)) return 0; const q = trace(F, e, yaw, far), home = e.home, d = dist(q, home); if (d > ARENA.r && d > dist(e, home)) return 0;
+  if (!(far > 1e-6)) return 0; const q = trace(F, e, yaw, far), m = middle(e), d = dist(q, m); if (d > ARENA.r && d > dist(e, m)) return 0;
   const l = dist(e, q); e.x = q.x; e.y = q.y; e.z = q.z; return l;
 }
 // It turns as a body does: it has to speed up and slow down.
@@ -36,11 +39,11 @@ function drift(F, e, vx, vz, grip = WATCH.grip) {
 function watch(F, e) {
   const D = e.duel, p = F.player, d = dist(e, p), to = yawTo(e, p); D.wait -= DT; D.flip -= DT;
   if (D.flip <= 0) { D.side = -D.side; D.flip = 1.5 + 1.9 * F.rand(); }
-  const away = dist(p, e.home) > ARENA.r + 5, radial = away ? 0 : d > WATCH.far ? Math.min(WATCH.in, (d - WATCH.far) * 2 + .6) : d < WATCH.near ? -Math.min(WATCH.back, (WATCH.near - d) * 2.4) : 0;
-  const side = D.side * WATCH.walk * (away ? .5 : d > 8 ? .3 : 1), s = Math.sin(to), c = Math.cos(to);
+  const radial = d > WATCH.far ? Math.min(WATCH.in, (d - WATCH.far) * 2 + .6) : d < WATCH.near ? -Math.min(WATCH.back, (WATCH.near - d) * 2.4) : 0;
+  const side = D.side * WATCH.walk * (d > 8 ? .3 : 1), s = Math.sin(to), c = Math.cos(to);
   drift(F, e, s * radial + c * side, c * radial - s * side); face(e, to, WATCH.turn);
   const phase = e.hp > PARTS[0] * e.max ? 1 : e.hp > PARTS[1] * e.max ? 2 : 3; if (phase > e.phase) return change(F, e);
-  if (D.wait <= 0 && !away && F.hero.hp > 0) choose(F, e, d);
+  if (D.wait <= 0 && F.hero.hp > 0) choose(F, e, d);
 }
 function choose(F, e, d) {
   const D = e.duel, l = []; let all = 0;

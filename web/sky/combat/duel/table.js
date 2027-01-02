@@ -40,7 +40,7 @@ export const SLASH = { life: .25, from: 3.5, to: 10, inner: -.25, out: 2.05, bod
 export const GLASS = { hold: .34, ghosts: [.05, .11, .17, .24], fade: .36 }; // the mirror image: how long it stands whole with the blade in it; the breaths of glass along your slide (seconds after the dodge), and how soon they are gone
 // THE LAST SCENE, in seconds of its own clock (the first bit runs slowly). crack: the line over the mask; light: the cracks over the whole body; fade: it goes into the floor, and its
 // reflection a little later; over: then comes the reward. tap: so soon one tap may end it
-export const END = { slow: .30, rate: .26, crack: [3.9, 4.8], light: [7.7, 9.0], fade: [8.7, 10.4], twin: [9.5, 11.0], over: 11.0, tap: 1.4 };
+export const END = { slow: .30, rate: .26, crack: [3.9, 4.8], light: [7.7, 9.0], fade: [8.7, 10.4], twin: [9.5, 11.0], over: 11.0, skip: 3, quiet: .8 };
 export const ending = (t, dt) => t + dt * (t < END.slow ? END.rate : 1), DEATH = END.over + END.slow / END.rate - END.slow;
 export const FLASH = { time: .2, light: .5, heavy: .8, answer: 1 }; // a hit: its whole body lights up, and the colour comes back in patches, in so many seconds
 // The moment after a perfect dodge: so much slower, for so long, and then back. Only the picture: it, the water, the splinters and the sound. Never you, never the rules

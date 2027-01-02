@@ -8,6 +8,7 @@ import { choose } from './moves.js';
 import { createMirror } from './mirror.js';
 import { createTrail } from './trail.js';
 import { ACT, DEATH, END, ending, FLASH, GRACE, MOVES, SLASH, SLASHES, SLOW, STILL } from './table.js';
+import { untilOver } from './skip.js';
 import { duelEars } from './ears.js';
 import { hush, under } from './words.js';
 import { quiet } from './quiet.js';
@@ -94,8 +95,8 @@ export function withDuel(giants, { ink, light, scene, you, floor, beast, camera,
     frame(f, dt, o) { age += dt; low = !!o.low; reduced = !!o.reduced; giants.frame(f, dt, o); if (F) { ears.step(dt); if (f?.hero && !(f.hero.hp > 0)) ears.tune(-1, 2); } K.sound.update(f, { sivarre: 1 }); },
     ending: e => (is(e) ? deadT < DEATH : giants.ending(e)), ready(id) { if (id === 'sivarre') { if (!warm) { warm = true; K.sound.update({ enemies: [{ boss: id }] }, { sivarre: 1 }); } mirror.warm(); } else giants.ready(id); },
     clear(keep) { giants.clear(keep); if (F) { court()?.cracks.close(); ears.stop(); hush(); quiet(''); court()?.sea.open(0); } F = null; wall = 9; mirror.stop(); blade.reset(); mine.reset(); once.clear(); }, dispose() { ears.stop(); hush(); quiet(''); mirror.dispose(); },
-    // the last scene is over by itself, or with one tap; then the reward may come
-    async last(wait) { let tap = false; const from = performance.now(), go = () => { if (performance.now() - from > END.tap * 1000) tap = true; }, T = globalThis; T.addEventListener?.('pointerdown', go, true); T.addEventListener?.('keydown', go, true); for (let i = 0; i < DEATH * 10 && !tap; i++) await wait(100); T.removeEventListener?.('pointerdown', go, true); T.removeEventListener?.('keydown', go, true); if (tap) { hush(); ears.stop(); } quiet('after'); },
+    // the last scene is over by itself, or with one fresh press (skip.js); then the reward may come
+    async last(wait) { if (await untilOver(wait, DEATH)) { hush(); ears.stop(); } quiet('after'); },
     get voice() { return giants.voice; }, get K() { return K; },
   });
 }
