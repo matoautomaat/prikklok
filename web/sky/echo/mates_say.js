@@ -114,7 +114,7 @@ export function createTeller() {
     const F = A.F, t = Math.round(clock()), h = F.hero, a = h.action; let m = 0; if (h.dodge > 0) m |= HERO.dodge; if (h.hover > 0) m |= HERO.hover; if (h.hidden) m |= HERO.hidden; if (h.rage) m |= HERO.rage; if (a?.kind === 'channel') m |= HERO.channel; if (h.ward) m |= HERO.ward; if (h.still) m |= HERO.still;
     const you = [t, share(h.hp, h.max), share(h.shield, h.max), m, foes.indexOf(F.target)]; if (!old || you.some((v, i) => i && v !== old[i])) hero.push(old = you); if (hero.length > 24) hero.shift();
     foes.forEach((e, i) => {
-      let f = 0; for (const k in FOE) if (e[k] > 0) f |= FOE[k]; const q = [t, i, r(e.x, 100), r(e.y, 100), r(e.z, 100), r(wrap(e.yaw || 0), 100), r(e.lift, 100), share(e.hp, e.max), f], b = last[i];
+      let f = 0; for (const k in FOE) if (e[k] > 0) f |= FOE[k]; if (e.duel?.state === 'kneel') f |= FOE.broken; /* DUEL */ const q = [t, i, r(e.x, 100), r(e.y, 100), r(e.z, 100), r(wrap(e.yaw || 0), 100), r(e.lift, 100), share(e.hp, e.max), f], b = last[i];
       if (b && Math.hypot(q[2] - b[2], q[3] + q[6] - b[3] - b[6], q[4] - b[4]) < 0.04 && Math.abs(wrap(q[5] - b[5])) < 0.1 && q[7] === b[7] && q[8] === b[8]) { held[i] = q; return; }
       if (held[i] && b && t - held[i][0] < 1200) rows.push(held[i]); held[i] = null; rows.push(last[i] = q);
     }); while (rows.length > 60) rows.shift(); brood.push(...packSmall(F, small, t)); while (brood.length > 60) brood.shift();

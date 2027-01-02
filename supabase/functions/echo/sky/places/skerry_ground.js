@@ -2,6 +2,7 @@
 // pools and the hill of the lighthouse. heightOf(x, z) is what you stand on; nothing here is a picture. x east, z south. Plan: skerry_plan.js
 import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and on the server
 import { EBB, LAMP, REGIONS, moved } from './skerry_plan.js';
+import { COURT_FLOOR } from './skerry_court.js'; // DUEL
 const { sin, hypot, min, max, floor } = Math;
 const step = k => { k = max(0, min(1, k)); return k * k * (3 - 2 * k); };
 
@@ -51,7 +52,7 @@ export function ebbAt(x, z) {
 export function lamp(x, z) { if (x > LAMP.x + LAMP.r || x < LAMP.x - LAMP.r || z > LAMP.z + LAMP.r || z < LAMP.z - LAMP.r) return 0; const d = hypot(x - LAMP.x, z - LAMP.z); return d >= LAMP.r ? 0 : LAMP.h * step((LAMP.r - d) / (LAMP.r - 9)); }
 
 // level floors under what stands there (places/skerry_discover.js): [x, z, how wide, how high]
-const FLOORS = [[-110, -84, 8, 2.1], [-44, -138, 7, 1.9], [204, -46, 7.6, 0]]; // the last: the shell of Neris (echo/tales/sea.js)
+const FLOORS = [[-110, -84, 8, 2.1], [-44, -138, 7, 1.9], [204, -46, 7.6, 0], COURT_FLOOR /* DUEL: the Mirror Court */]; // the last: the shell of Neris (echo/tales/sea.js)
 // in the west the dunes run flat before the hedge of the turtle: a dune against it would be a ramp over it, and off the world (tests/sky/big/over.test.mjs)
 const calm = (x, z, v) => { if (v <= .2 || x > -78 || z > 16 || z < -64) return v; const d = (x + 141) * .8 - (z + 49) * .6, k = max(step((d - 2) / 11), step((z - 8) / 8)); return .2 + (v - .2) * k; };
 export function heightOf(x, z) {

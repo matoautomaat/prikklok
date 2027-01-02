@@ -78,7 +78,7 @@ export function magicView(scene, you, ink) {
         gem(point, .143 * k, .31 * k, col || moon, k);
       }
     }
-    if (!s || e.type !== 'impact' || giantOf(e.from) /* GIANT */) return;
+    if (!s || e.type !== 'impact' || s.duel || giantOf(e.from) /* GIANT, DUEL */) return;
     if (s.source?.cue?.id === 'reedrise') { reeds(ink, s, 1, k); return; } // ONLY TO FIGHT
     if (s.move === 'meteor') { // SPELLS-1: the player's spells have their own files; here only what animals do
       point.set(e.x, y, e.z); top.set(e.x, y + 7.5, e.z);
@@ -147,7 +147,7 @@ export function magicView(scene, you, ink) {
       m.material.opacity = fading * 1.4;
     }
     if (!F) return;
-    for (const s of F.warnings) if (!giantOf(s.source) /* GIANT */ && (!s.source?.cue?.light || s.move === 'wave' && s.started)) drawField(s, t, low); // MOVES: quick blows have their own small signs
+    for (const s of F.warnings) if (!s.duel && !giantOf(s.source) /* GIANT, DUEL */ && (!s.source?.cue?.light || s.move === 'wave' && s.started)) drawField(s, t, low); // MOVES: quick blows have their own small signs
     for (const s of F.fields) if (!s.kind2 && !s.gift) drawField(s, t, low); // SPELLS-1: those have their own picture
     if (h.overcharge && !(h.answer > 0) && h.action?.kind !== 'swing') { // DODGE: while you may strike back only your weapon is lit
       point.set(p.x, p.y + .16, p.z);
