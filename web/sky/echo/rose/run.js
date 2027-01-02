@@ -108,7 +108,7 @@ export function createRun(X, { busy, state, elowen = her_, load = k => import(`.
   function friend() { let u = 0; for (const [, f] of parts.friends?.figs || []) u = max(u, f.P?.rose || 0); return u; }
   // a friend beside you wakes the forest: you see the films with him, when your hands are free
   const seen = new Set(); function beside() {
-    const t = now(); for (const [, f] of parts.friends?.figs || []) { const u = f.P?.rose || 0; if (u <= t || seen.has(u)) continue; if (T < 3 || t - (u - DAY) > WITH) { seen.add(u); continue; } if (hypot(f.o?.x - me.x, f.o?.z - me.z) < 30 && !act && !night.arms && !night.striking && !busy() && !talk.asks) { seen.add(u); return void show('all', true); } }
+    const t = now(); for (const [, f] of parts.friends?.figs || []) { const u = f.P?.rose || 0; if (u <= t || seen.has(u)) continue; if (T < 3 || t - (u - DAY) > WITH || isAwake(state(), t) && state().until !== u /* your own day, of another moment: you have seen it all. The same moment: you woke her together */) { seen.add(u); continue; } if (hypot(f.o?.x - me.x, f.o?.z - me.z) < 30 && !act && !night.arms && !night.striking && !busy() && !talk.asks) { seen.add(u); return void show('all', true); } }
   }
   function spot(step) { // where the marker points now, or null: the place in quest_place.js
     const s = state(), T = parts.resto?.told?.state, inside = X.cam?.indoors > .5;

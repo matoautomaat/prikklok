@@ -94,6 +94,9 @@ test('stopped in the middle of anything: nothing stays behind', async () => {
 test('a friend has one: you see it from far, never as something to stand on', async () => {
   const figs = new Map([['x', { P: { name: 'An', castle: [T0 + DAY / 2, T0 - 200 * M] } }]]), W = stand('skerry', {}, { at: [0, 0, 40], others: { friends: { figs } } }); assert.ok(await W.go(20, () => W.run.parts.far?.calls > 0 && W.run.solids.length)); await W.go(1); assert.equal(W.run.solids.length, LAND); assert.ok(W.G.said.some(q => q.includes('An'))); figs.clear(); await W.go(1); assert.equal(W.run.parts.far.calls, 0); W.end();
 });
+test('a friend lets theirs rise later: no film for whoever has a palace, or still waits for her song; that is only for a step they did together', async () => {
+  for (const own of [{ n: 1, e: 2, b: 2, base: T0 - 200 * M, until: T0 - 200 * M + DAY, t0: T0 - 300 * M }, { e: 2, b: 2, t0: T0 - 60 * M }]) { const figs = new Map(), W = stand('skerry', own, { at: [PLACES.open.x, 0, PLACES.open.z + 1], others: { friends: { figs } } }); await W.go(5); figs.set('x', { P: { name: 'An', castle: [W.G.now + DAY, W.G.now] }, o: { x: PLACES.open.x + 2, y: 0, z: PLACES.open.z + 2 } }); await W.go(20, () => W.run.film); assert.ok(!W.run.film && !W.run.scene); assert.ok(!W.G.asked.includes('rise')); W.end(); }
+});
 test('what a friend says about it: two whole numbers of today, or nothing', () => {
   const n = 1.8e12, ok = [n + DAY, n]; assert.deepEqual(cleanCastle(ok, n), ok); for (const z of [null, 'x', [n], ['a', 'b'], [n + DAY, NaN], [n - 1, n - DAY], [n + 2 * DAY, n], [n + DAY, n + 9e5], [n + DAY, n - 2 * DAY], [-1, -1], [n + 1.5, n], Array(100).fill(n), { 0: n, 1: n, length: 2 }]) assert.equal(cleanCastle(z, n), null, JSON.stringify(z)?.slice(0, 60));
 });
