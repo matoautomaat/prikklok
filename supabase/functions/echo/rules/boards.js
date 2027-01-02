@@ -52,8 +52,8 @@ export async function goBoard(x, no) {
   const { args: a, p, t, now, staff } = x, b = p.boards ??= {}, G = Object.hasOwn(GAMES, a.g) ? GAMES[a.g] : null, lv = a.lv ?? 1;
   const mine = T => T.seats.findIndex(q => q.staff === staff && !q.gone), fetch = async id => { if (!isId(id)) no('bad'); const T = await t.board(id); if (!T) no('gone'); sweep(T, now, staff); return T; };
   switch (a.do) {
-    case 'solo': { if (!G || !int(lv, 0, 2) || !int(a.n ?? G.SEATS[0], ...G.SEATS)) no('bad'); const n = a.n ?? G.SEATS[0], seed = seedOf(x.roll); b.solo = { id: idOf(x.roll), g: a.g, lv, n, seed, me: n > 2 ? 0 : x.roll() < .5 ? 0 : 1, at: now }; const { at, ...s } = b.solo; return { solo: s }; }
-    case 'done': { const q = b.solo; if (!q || q.id !== a.id) no('gone'); const S = replay(q, a.l); if (!S) no('bad'); delete b.solo; return S.n >= GAMES[q.g].ENOUGH && now - q.at >= LEAST ? earn(x, { o: S.o }) : { o: S.o }; }
+    case 'solo': { if (!G || !int(lv, 0, 2) || !int(a.n ?? G.SEATS[0], ...G.SEATS)) no('bad'); const n = a.n ?? G.SEATS[0], seed = seedOf(x.roll); const mine = (b.solos ??= {})[a.g] = { id: idOf(x.roll), g: a.g, lv, n, seed, me: n > 2 ? 0 : x.roll() < .5 ? 0 : 1, at: now }; const { at, ...s } = mine; return { solo: s }; }
+    case 'done': { const q = Object.values(b.solos ?? {}).find(s => s.id === a.id); if (!q) no('gone'); const S = replay(q, a.l); if (!S) no('bad'); delete b.solos[q.g]; return S.n >= GAMES[q.g].ENOUGH && now - q.at >= LEAST ? earn(x, { o: S.o }) : { o: S.o }; }
     case 'open': {
       if (!G || !int(lv, 0, 2) || !int(a.n ?? G.SEATS[0], ...G.SEATS)) no('bad'); await leaveOld(x); await t.sweepBoards?.(now - KEEP);
       const T = { id: idOf(x.roll), g: a.g, want: a.n ?? G.SEATS[0], lv, by: staff, at: now, seats: [{ staff, seen: now }], S: null }; b.on = T.id; await t.saveBoard(T, now); return { table: view(T, staff) };

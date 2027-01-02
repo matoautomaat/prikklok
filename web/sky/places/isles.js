@@ -10,7 +10,7 @@
 // For the picture (world.js): a solid with look 'none' is the body of a model in C.decor: draw nothing for it.
 // For the rules (echo/rules/homes.js): homes, finds, stones, wonders and spots as plain data; node tests/sky/isles.test.mjs --write makes that file.
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
-import { createKit, lay, hideFood } from '../kit.js';
+import { createKit, lay, hideFood, PARK } from '../kit.js'; // PARK: a game left open from before the parks misses it, so the crossing stops on the jetty (travel.js: fail) and not halfway
 import { AT, SITE, HOUSE, FLOOR, CEIL } from './resto_plan.js';
 import { RIDGE } from './resto_front.js';
 import { GROUND } from './resto_yard.js';

@@ -9,7 +9,7 @@
 //   C.late()    call it when the picture is built: what nature.js would take for an island (the winding stairs, the round wall)
 //   C.plan      where everything is, for echo/castle.js;  C.way  the way up, for the walker in tests/sky/castle.test.mjs
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
-import { createKit, hideFood } from '../kit.js';
+import { createKit, hideFood, PARK } from '../kit.js'; // PARK: a game left open from before the parks misses it, so the crossing stops on the jetty (travel.js: fail) and not halfway
 import { lay } from './discover.js';
 import { GIANT } from '../echo/rules/giants.js';
 import { turtle, lawn } from './turtle.js';

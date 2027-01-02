@@ -1,7 +1,7 @@
 // Disney Park. Metres, north is -Z. The collision plan is also the scenery plan.
 // No persistent server items, battles or homes here. Passport marks belong to the local game profile.
 import { plant } from './park_gardens.js';
-import { createKit, lay } from '../kit.js';
+import { createKit, lay, PARK } from '../kit.js'; // PARK: a game left open from before the parks misses it, so the crossing stops on the jetty (travel.js: fail) and not halfway
 import { turtle, lawn } from './turtle.js';
 import { shore } from './rim.js';
 import { harbour } from './harbour.js'; // ship

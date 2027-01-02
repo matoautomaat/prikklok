@@ -19,7 +19,7 @@ import { SOUNDS } from './fishing/sounds.js';
 import { words } from './fishing/words.js';
 
 const { sin, cos, min, max, hypot, atan2, abs, PI, exp } = Math, wrap = a => a - PI * 2 * Math.round(a / (PI * 2)), mix = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
-const REACH = [2.4, 10], LONG = 2.3, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
+const REACH = [2.4, 10], LONG = 2.3, IDLE = 100, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 export function createFishing(X) {
   const { C, w, p, ui, me, store, parts } = X, part = parts.resto, zh = X.lang === 'zh' ? 1 : 0, word = words(X.lang), doc = document, host = ui.root, el = (tag, cls = '', text = '') => { const e = doc.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
   if (!part || !kindOf(C.key || X.land, '') || !(C.water?.length || C.bay)) return null;
@@ -117,7 +117,7 @@ export function createFishing(X) {
     if (!S || !spot || phase === 'cook') return; const still = X.play?.() === false; if (still) return; const h = min(dt, .1); if (sayT > 0 && (sayT -= dt) <= 0) { if (phase === 'aim') tell('spot'); else if (B?.phase === 'wait') tell('wait'); }
     if (phase === 'aim') { const s = hypot(stick.x, stick.z); if (s > .12) { const fx = sin(yaw + turned), fz = cos(yaw + turned), x = spot.x + (-stick.z * fx - stick.x * fz) * dt * 3.4, z = spot.z + (-stick.z * fz + stick.x * fx) * dt * 3.4, r = hypot(x - me.x, z - me.z), y = r > REACH[0] && r < REACH[1] ? wet(x, z) : null; if (y !== null && abs(y - spot.y) < 1) { spot.x = x; spot.z = z; spot.y = y; } } yaw += wrap(atan2(spot.x - me.x, spot.z - me.z) - yaw) * (1 - exp(-dt * 5)); }
     const hangs = phase === 'aim' || phase === 'book' && !B; if (phase === 'fly') { t += h; if (t >= .42 && t - h < .42) bob.copy(tipW); if (t > 1.15 && !S.fell) { S.fell = true; play('fs_plop'); bob.set(spot.x, spot.y, spot.z); splash(bob, .3); } if (t > 1.3 && B) { phase = 'play'; H.pull.textContent = word('pull'); H.pull.className = 'fs-pull is-calm'; down = 0; glassFor(); } } else S.fell = false;
-    if (phase === 'play' && B) { acc += h; while (acc >= DT && phase === 'play' && B) { acc -= DT; if (B.n % HOLD === 0) { B.hold = !!(down || keys); log.put(B.hold); } B.step(B.hold); for (const e of B.ev.splice(0)) event(e); } }
+    if (phase === 'play' && B) { acc += h; while (acc >= DT && phase === 'play' && B) { acc -= DT; if (B.n % HOLD === 0) { B.hold = !!(down || keys); log.put(B.hold); } B.step(B.hold); for (const e of B.ev.splice(0)) event(e); if (B && phase === 'play' && B.phase === 'wait' && B.n * DT > IDLE) aim(); /* nobody pulls: the rod comes in, before the cast is too long to be kept */ } }
     if (phase === 'play' && B) hud(dt); pose3(dt, hangs); eye();
   }
   function hud(dt) { const waits = B.phase === 'wait'; if (H.wait.hidden === waits) H.wait.hidden = !waits; if (waits) H.sand.style.transform = `scaleX(${max(0, 1 - B.t / B.next).toFixed(3)})`; /* how long still: calm, it runs down */ if (B.phase !== 'play') return; H.mark.style.left = min(1, B.tight / 1.08) * 100 + '%'; tell(B.tight < .16 && B.rush <= 0 ? 'slack' : B.rush > 0 ? 'rush' : 'hold', B.rush > 0); if (B.hold && (reelT -= dt) < 0) { reelT = .24; play('fs_reel', { pitch: .8 + B.tight * .5 }); } reel += dt * (B.hold ? 11 : B.rush > 0 ? -16 : 0); }
