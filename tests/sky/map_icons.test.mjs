@@ -15,3 +15,7 @@ test('every giant of every land is on the map, each once and with its level; the
   const { bossesOf, BOSS } = await import('../../web/sky/echo/map_icons.js'), { GIANT } = await import('../../web/sky/echo/rules/giants.js'), C = { key: 'skerry', guards: [{ id: 'haunt_butler', name: ['x', 'x'] }, { id: 'sivarre', giant: true, x: 182, z: -113, name: GIANT.sivarre.name, team: [['sivarre', 40]] }] };
   assert.deepEqual(bossesOf(C), [{ id: 'sivarre', x: 182, z: -113, name: ['Sivarre', '熙瓦'], level: 40 }]); assert.deepEqual(bossesOf({ ...C, key: 'haunt' }), []); assert.deepEqual(bossesOf({ key: 'isles' }), []); assert.ok(BOSS.includes('<svg'));
 });
+test('the map is wide enough for every giant of every land', async () => {
+  const { createMap } = await import('../../web/sky/echo/map.js'), { bossesOf } = await import('../../web/sky/echo/map_icons.js');
+  let n = 0; for (const k of LANDS) { const C = Object.assign((await import(`../../web/sky/places/${k}.js`)).makeCourse(), { key: k }), [x, z, w, h] = createMap(C).box; n += bossesOf(C).length; for (const q of bossesOf(C)) assert.ok(q.x > x && q.x < x + w && q.z > z && q.z < z + h, k + ' ' + q.id); } assert.ok(n >= 16, 'all of them: ' + n);
+});
