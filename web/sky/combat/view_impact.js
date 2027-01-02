@@ -251,18 +251,19 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
     // The bright line lies across the skin the way the blade went: down across, back up, straight down.
     const rx = dir.z, rz = -dir.x; // to the right of the one who strikes
     if (e.combo) c.set(rx * (e.combo === 1 ? -1 : e.combo === 2 ? 1 : .18), e.combo === 1 ? -.52 : e.combo === 2 ? .5 : -1.1, rz * (e.combo === 1 ? -1 : e.combo === 2 ? 1 : .18)); else c.set(rx * .6, .9, rz * .6);
-    const best = kind === 'answer', strong = best || kind === 'third' || kind === 'heavy' || kind === 'interrupt';
+    const duel = !!E.duel /* DUEL: its own crescent and its white body say it; nothing over them */, best = kind === 'answer', strong = best || kind === 'third' || kind === 'heavy' || kind === 'interrupt';
     if (art && e.combo) { // LOOK: star, sparks and, for a heavy one, a crack (W31: no circle on the ground); how they lie follows the blade: down across, back up, from above
-      const grade = best || kind === 'heavy' || kind === 'third' ? 2 : strong || e.crit ? 1 : 0, el = best ? 'light' : e.element === 'physical' ? art.tint || 'physical' : e.element;
-      art.hit(at, dir, grade, el, { roll: e.combo === 1 ? .42 : e.combo === 2 ? -.6 : 1.15, scale: clamp(own, .5, 1.1), across: e.combo === 1 ? .8 : e.combo === 2 ? -.8 : 0 });
+      const grade = duel && best ? 1 : best || kind === 'heavy' || kind === 'third' ? 2 : strong || e.crit ? 1 : 0, el = duel ? 'physical' : best ? 'light' : e.element === 'physical' ? art.tint || 'physical' : e.element;
+      art.hit(at, dir, grade, el, { roll: e.combo === 1 ? .42 : e.combo === 2 ? -.6 : 1.15, scale: duel ? .62 : clamp(own, .5, 1.1), across: e.combo === 1 ? .8 : e.combo === 2 ? -.8 : 0 });
       if (grade > 1 && hero) { art.ground('crack', E, best ? 1.5 : 1.15, el, .9); art.burst('physical', a.set(E.x, (E.y || 0) + .12, E.z).clone(), { n: 7, r: .8, size: 1.5 }); }
     } else mark(at, c, size, col, { life: strong || e.crit ? .15 : .115, star: own * (best ? .66 : e.crit ? .56 : kind === 'third' ? .32 : strong ? .52 : e.combo ? .26 : .38), gold: best || !!e.crit, ring: best ? .95 * own : e.combo ? 0 : .5 * own });
+    if (duel) return w; // no tufts and no feathers from glass and steel: duel/view.js throws its own sparks and water
     shed(E, at, dir, e.combo ? w.bits : 2, best ? 1.4 : strong ? 1.15 : .75); // a spell throws off mostly itself
     spill(e.element, at, dir, e.combo ? 3 : strong ? 12 : 8, own_);
     if (e.combo && strong) splash(at, dir, best ? 8 : kind === 'third' ? 4 : 7, .06); // a light cut leaves only a line and a few bits: the fight stays in view
     if (strong || e.crit) dust(E, dir, best ? 6 : kind === 'third' ? 2 : 4);
     if ((kind === 'heavy' || kind === 'interrupt') && !e.combo) /* W31 */ ring(E, col, .3, 1.7, .32);
-    if (best && !e.combo) { ring(E, GOLD, .3, 2.3, .4); ring(E, 0xfff3d6, .15, 1.4, .3, .08); }
+    if (best && !duel && !e.combo) { ring(E, GOLD, .3, 2.3, .4); ring(E, 0xfff3d6, .15, 1.4, .3, .08); }
     return w;
   }
   function interrupt(e, chest) {
@@ -277,6 +278,7 @@ export function createImpact({ ink, art = null, beast, floor, you, cam, camera, 
   function stagger(e, chest) {
     const E = e.to, dir = away(E, e.from).clone(), w = WEIGH.break, hero = !e.from || e.from === player;
     body(E, dir, w, 'break', 0); if (hero) { nudge(dir, w); input?.tick?.(w.buzz); }
+    if (E.duel) return; // DUEL
     mark(skin(p0, beast(E), chest, dir), c.set(.2, 1, 0), 0, GOLD, { life: .2, star: .62, gold: true, ring: 1 });
     shed(E, chest, dir, w.bits, 1.2, true); dust(E, dir, 6, .26); ring(E, STAR, .35, 2.1, .42);
   }

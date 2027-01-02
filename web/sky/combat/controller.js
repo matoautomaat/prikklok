@@ -127,7 +127,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
     if (!tap.skill && tap.key !== 'attack') return;
     tap.dx = e.clientX - tap.x; tap.dy = e.clientY - tap.y;
     const d = Math.hypot(tap.dx, tap.dy);
-    tap.drag = d > (tap.skill ? 9 : 16); tap.cancel = d > 128;
+    tap.drag = d > (tap.skill ? 9 : 16); tap.cancel = d > 128 && !tap.kept; /* a gathered blow cannot be taken back, only aimed: letting go is what strikes */
   }, true);
   function lift(e, cancelled) {
     const g = glass.get(e.pointerId);

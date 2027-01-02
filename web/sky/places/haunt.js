@@ -3,7 +3,7 @@
 // it here, the picture from the same numbers in art/sky/haunt.py, and echo/haunt.js brings it to life.
 // x east, z south (the gate), y up. The front door looks to +z.
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
-import { createKit, hideFood } from '../kit.js';
+import { createKit, hideFood, PARK } from '../kit.js'; // PARK: a game left open from before the parks misses it, so the crossing stops on the jetty (travel.js: fail) and not halfway
 import { lay } from './discover.js';
 import { turtle, lawn } from './turtle.js';
 import { shore } from './rim.js';

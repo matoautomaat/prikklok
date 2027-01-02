@@ -17,7 +17,7 @@ import { empressWay } from './peak_way.js';
 import { hornedGate } from './peak_gate.js';
 import { cowRoad, overGulf, FORE, MOVED, BACK } from './peak_road.js'; // THE LONG ROAD to Ashyoke
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
-import { createKit, hideFood } from '../kit.js';
+import { createKit, hideFood, PARK } from '../kit.js'; // PARK: a game left open from before the parks misses it, so the crossing stops on the jetty (travel.js: fail) and not halfway
 import { lay } from './discover.js';
 import { turtle, lawn } from './turtle.js';
 import { shore as toRim } from './rim.js';

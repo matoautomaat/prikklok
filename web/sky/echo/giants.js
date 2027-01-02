@@ -115,7 +115,7 @@ export function createGiants(X) {
     const o = O[id], B = o?.B; if (!B?.body || o.busy) return false; B.lookAt(me.x, me.y + 1.3, me.z); if (!act(B, 'call')) act(B, 'roar'); B.glow(0.5); const q = site(id); play('growl', 0.8, q.out(1, B.h * 0.7)); shake(0.35); return true;
   }
   async function bow(id) { // it comes down slowly; its light grows soft, and dust settles
-    const o = show(id); if (!o?.B) return; await o.busy; const q = site(id), B = o.B, lies = B.what === 'bow' || B.what === LAIN; q.h = B.h; film(q, 3.6, 0.3, 2.4); home(o); B.fade(1).lookAt(null); o.state = 'bow'; o.busy = Promise.resolve(); play('breath', 0.8, q.out(1, 2)); if (B.what !== 'bow' && !lay(B)) act(B, 'sleep'); over(3, k => B.glow(-0.12 * soft(k))); await nap(lies ? 0.6 : 1.9); dust(q, 9, 2.4, undefined, 0.22); shake(0.25); await nap(1.2); o.busy = null; fast = false;
+    const o = show(id); if (!o?.B) return; await o.busy; const q = site(id), B = o.B, lies = B.what === 'bow' || B.what === LAIN; q.h = B.h; film(q, 3.6, 0.3, 5.2); /* you are in it too, also upright */ home(o); B.fade(1).lookAt(null); o.state = 'bow'; o.busy = Promise.resolve(); play('breath', 0.8, q.out(1, 2)); if (B.what !== 'bow' && !lay(B)) act(B, 'sleep'); over(3, k => B.glow(-0.12 * soft(k))); await nap(lies ? 0.6 : 1.9); dust(q, 9, 2.4, undefined, 0.22); shake(0.25); await nap(1.2); o.busy = null; fast = false;
   }
 
   function update(dt, t) {

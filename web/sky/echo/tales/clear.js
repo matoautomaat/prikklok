@@ -15,7 +15,7 @@ export function under(x, y, half, tall, boxes, H) { for (const b of boxes) if (x
 export function balloonRoom(doc = globalThis.document, now = () => performance.now()) {
   let line = null, boxes = [], next = -1; const at = q => [...(doc?.querySelectorAll?.(q) || [])].map(o => o.getBoundingClientRect?.()).filter(r => r?.width);
   return (e, x, y, sy, W) => {
-    if (now() > next) { next = now() + 250; line = at('.qu-line:not([hidden])')[0] || at('.sky-mini:not([hidden])')[0] || null; boxes = at('.qu-card > div, .sky-wish.is-on, .sky-near.is-on, .sky-say.is-on').filter(b => b.bottom < (globalThis.innerHeight || 800) * .6).sort((a, b) => a.top - b.top); } // a message low on the screen stays where it is
+    if (now() > next) { next = now() + 250; line = at('.qu-line:not([hidden])')[0] || at('.sky-mini:not([hidden])')[0] || null; boxes = at('.qu-card > div, .sky-wish.is-on, .sky-near.is-on, .sky-say.is-on, .cr-card, .cr-line:not([hidden])').filter(b => b.bottom < (globalThis.innerHeight || 800) * .6).sort((a, b) => a.top - b.top); } // a message low on the screen stays where it is
     const half = e.offsetWidth / 2, tall = e.offsetHeight, H = globalThis.innerHeight || 800, o = clearOf(x, y, half, tall, line, W, sy), to = under(o.x, o.y, half, tall, boxes, H);
     e.style.transform = `translate(${o.x.toFixed(1)}px,${to.toFixed(1)}px) translate(-50%,-100%)`; e.style.setProperty?.('--tail', o.tail.toFixed(0) + 'px');
   };

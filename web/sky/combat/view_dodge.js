@@ -6,7 +6,7 @@ const { sin, cos, PI, min, max, random } = Math;
 const LIMBS = [['hips', 'chest', .36], ['chest', 'head', .24], ['hips', 'shin_l', .2], ['shin_l', 'foot_l', .15], ['hips', 'shin_r', .2], ['shin_r', 'foot_r', .15],
   ['chest', 'forearm_l', .15], ['forearm_l', 'hand_l', .11], ['chest', 'forearm_r', .15], ['forearm_r', 'hand_r', .11]];
 const FEW = 6; // on a slow phone or with little movement: body and legs
-const PALE = 0xd8f6ff, BLUE = 0x3aa9e8, DEEP = 0x1f5f9e, GOLD = 0xffd15c, WARM = 0xfff3cf, DUST = 0xe6d2ab;
+const PALE = 0xd8f6ff, BLUE = 0x3aa9e8, DEEP = 0x1f5f9e, GOLD = 0xffd15c, WARM = 0xfff3cf, GOLD_ = GOLD, WARM_ = WARM, DUST = 0xe6d2ab;
 export const LASTS = { trace: .3, clear: .26, answer: .24 };
 const V = () => new T.Vector3();
 
@@ -32,7 +32,7 @@ export function createDodge({ ink, you, floor, camera }) {
       for (let i = 0; i < (low || reduced ? 2 : 5); i++) ink.speck(a.set(figure.foot.x + (random() - .5) * .3, y + .06, figure.foot.z + (random() - .5) * .3), b.set(-sin(trace.dir) * (1 + random() * 1.6), .5 + random() * .7, -cos(trace.dir) * (1 + random() * 1.6)), DUST, .3, .09, 3);
     } else if (e.type === 'perfect') { if (figure.seen) trace.left = LASTS.trace; }
     else if (e.type === 'spent') { const y = ground(p); for (let i = 0; i < 2; i++) ink.speck(a.set(p.x, y + .05, p.z), b.set((i - .5) * 1.8, .35, 0), 0x9aa3ad, .2, .07, 2); }
-    else if (e.type === 'hit' && e.answer && e.to) { cut.left = LASTS.answer; cut.at.set(e.to.x, 0, e.to.z); cut.yaw = Math.atan2(e.to.x - p.x, e.to.z - p.z); }
+    else if (e.type === 'hit' && e.answer && e.to && !e.to.duel /* DUEL */) { cut.left = LASTS.answer; cut.at.set(e.to.x, 0, e.to.z); cut.yaw = Math.atan2(e.to.x - p.x, e.to.z - p.z); }
   }
   const clear = p => { ring.left = LASTS.clear; ring.x = p.x; ring.y = p.y; ring.z = p.z; };
 
@@ -56,7 +56,7 @@ export function createDodge({ ink, you, floor, camera }) {
   }
   // While you may strike back your weapon is lit. Full when the animal is done; weaker while its string goes on.
   function lit(F, m, low) {
-    const H = F.hero; if (!(H.answer > 0) || F.result) return;
+    const H = F.hero; if (!(H.answer > 0) || F.result) return; const duel = F.primary?.duel, GOLD = duel ? 0x6fc4ff : GOLD_, WARM = duel ? 0xe9f8ff : WARM_; // DUEL: cold, as the glass
     const on = F.enemies.some(e => e.hp > 0 && e.cue && !e.cue.plain && e.cue.marks?.some(s => !s.started)), k = min(1, H.answer / .35) * (on ? .5 : 1), beat = .82 + .18 * sin(age * 19);
     if (m && m.userData.length) {
       m.updateWorldMatrix(true, false); const top = m.userData.length;

@@ -15,7 +15,8 @@ export const KEPT = 12, SPEAK = 2.6, HEAR = 30; // lines to read back, seconds s
 export const reads = s => Math.min(8, Math.max(5, 4 + [...s].reduce((n, c) => n + (/\p{Script=Han}/u.test(c) ? 0.12 : 0.055), 0))); // seconds a balloon stays
 // Who you do not want to hear: only the mark of that person (together.js), never a name, so a namesake is still heard. It stays on this phone until you tap the name again
 const muted = new Set(), QUIET = 'sky.quiet', told = new WeakSet(), sign = P => P.mark || P.id;
-function recall(win) { try { const o = JSON.parse(win.localStorage.getItem(QUIET)); for (const i of o?.i?.slice(-40) || []) if (/^[a-z0-9]{8,12}$/.test(i)) muted.add(i); } catch { /* closed, or never */ } }
+export const silenced = mark => muted.has(mark); // somebody you do not want to hear
+export function recall(win) { try { const o = JSON.parse(win.localStorage.getItem(QUIET)); for (const i of o?.i?.slice(-40) || []) if (/^[a-z0-9]{8,12}$/.test(i)) muted.add(i); } catch { /* closed, or never */ } }
 function retain(win) { try { if (muted.size) win.localStorage.setItem(QUIET, JSON.stringify({ i: [...muted].slice(-40) })); else win.localStorage.removeItem(QUIET); } catch { /* closed */ } }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), svg = d => `<svg class="sky-i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TALK = svg('<path d="M6 8.500h20a2 2 0 0 1 2 2v9.500a2 2 0 0 1-2 2H15l-5.500 5V22H6a2 2 0 0 1-2-2v-9.500a2 2 0 0 1 2-2Z"/><path d="M10.500 15.200h.01M16 15.200h.01M21.500 15.200h.01" stroke-width="3"/>'), SEND = svg('<path d="M16 25V8M9 14.500 16 7.500l7 7"/>'), SHUT = svg('<path d="M8 12.500l8 8 8-8"/>');

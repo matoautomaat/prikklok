@@ -107,6 +107,7 @@ function renew(p, list, shown) {
 }
 // what a phone gets to see of it
 const PARTS = {
+  crew: p => (p.crew ? { news: p.crew.news ?? [] } : null), // THE PARTY (crew.js): what its members did. Never an id
   coins: p => p.coins | 0, house: p => p.house ?? null, // HOUSE
   skyrace: p => ({ best: p.skyrace?.best ?? {} }), // the ring race: your best time on each course
   fishing: p => ({ book: p.fishing?.book ?? {}, bag: p.fishing?.bag ?? {} }), // the fish book, and the fish you carry
@@ -176,6 +177,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     async fishing(x) { return (await import('./fishing.js')).goFishing(x, no); }, // a cast, and the fish played again here; for an animal or for the cook
     async skyrace(x) { return (await import('./skyrace.js')).goSkyrace(x, no); }, // the ring race: a flight begins, and is flown again here
     async snow(x) { return (await import('./snow.js')).goSnow(x, no); }, // the girl in the cage, her snowman and the palace of ice
+    async crew(x) { return (await import('./crew.js')).goCrew(x, no); }, // THE PARTY: friends who do the stories of the princesses together
     async board(x) { return (await import('./boards.js')).goBoard(x, no); }, // BOARD GAMES: chess at the stone tables in the parks
     async rose(x) { return (await import('./rose.js')).goRose(x, no); }, // the Hundred-Year Night: Elowen, the dream and the forest that wakes for a day
     async tale(x) { return (await import('./tales.js')).helpTale(x, no); }, // a hidden princess: one small kind thing, one page in the story book
@@ -620,7 +622,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
   const worn = ({ left: _, used: __, ...c }, left = 1, used = {}) => ({ ...c, ...(left < 1 ? { left: left > 0 ? Math.max(0.001, round(left)) : 0 } : {}), ...(Object.keys(used).length ? { used } : {}) }); // how it came out of a fight
   const among = f => { for (const l of PLACES) { const w = f(l); if (w) return w; } return null; }; // the isles first, then every land on its own
   // the end of a fight: also of one that waited for the win of a friend (TOGETHER, rules/shared.js)
-  const endIt = async x => { const out = await endHunt(x, { wildFor: await withTales(x.args.open?.animals?.map?.(a => a?.id)), engine: await realtime?.(), fresh, giantResult }); if (out.fallen && !out.again) { const T = await import('./tale_foes.js'); for (const q of out.fallen) if (T.fell(x.p.tales ??= {}, q.id)) x.part('tales'); } if (out.giant === 'uninvited') (await import('./rose.js')).threadFell(x, out); if (out.giant === 'ashyoke') (await import('./snow.js')).keyFell(x, out); return out; };
+  const endIt = async x => { const out = await endHunt(x, { wildFor: await withTales(x.args.open?.animals?.map?.(a => a?.id)), engine: await realtime?.(), fresh, giantResult }); if (out.fallen && !out.again) { const T = await import('./tale_foes.js'); for (const q of out.fallen) if (T.fell(x.p.tales ??= {}, q.id)) x.part('tales'); } if (out.won && out.giant && !out.again) (x.fell ??= []).push(out.giant); /* THE PARTY */ if (out.giant === 'uninvited') (await import('./rose.js')).threadFell(x, out); if (out.giant === 'ashyoke') (await import('./snow.js')).keyFell(x, out); return out; };
   const withTales = async ids => { const T = await import('./tale_foes.js'), K = isKeep(ids?.[0]) ? await import('./keep.js') : null; /* the demon castle: nobody else needs its list */ return (p, id, now) => K ? K.foeById(id, now) : T.foeOf(p.tales, id, heroOf(p).level) ?? wildFor(p, id, now); }; // who stands before a hidden princess: only to fight, never to befriend
   const wildFor = (p, id, now) => among(l => wildById(id, now, l) ?? elderById(id, now, l)) ?? (p.hold?.id === id && now < p.hold.until ? heldWild(id, now) : null);
   function heldWild(id, now) { // one that waited for you after sparring, though its window is over
@@ -628,7 +630,9 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     return among(l => wildThen(id, now, l)); // BUSY: a short life
   }
 
-  async function run({ staff, tester = false, shown = false, name = '', action, args = {}, now, roll = Math.random }) {
+  // THE PARTY: these may move a story, so everybody of the party is locked as well. fights: only when one that matters to a story is open
+  const PARTY_OF = { crew: a => ({ who: typeof a.who === 'string' ? a.who : null }), hello: () => ({}), snow: () => ({}), rose: () => ({}), tale: () => ({}), hunt: () => ({ fights: true }), huntEnd: () => ({ fights: true }) };
+  async function run({ staff, mark = null, tester = false, shown = false, name = '', action, args = {}, now, roll = Math.random }) {
     if (typeof action !== 'string' || (action !== 'hello' && !own(act, action))) no('bad', 'Unknown action.');
     if (!args || typeof args !== 'object' || Array.isArray(args)) no('bad');
     const rid = args.rid;
@@ -637,14 +641,17 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     return db.tx(staff, async t => {
       const p = await t.player() ?? newPlayer(now), list = await t.creatures(), x = { t, p, list, now, args, staff, tester, roll: dice, left: [], stars: [] };
       const mended = renew(p, list, shown); // shown: LEVELS, rebase in mood.js
+      if (mark && p.mark !== mark) p.mark = mark;
+      const crew = p.crew || action === 'crew' ? await import('./crew.js') : null, along = async a => (crew && (action === 'crew' || t.near) ? Object.assign(a, await crew.view(x, action === 'crew')) : a); // along: who is in it now, never kept with an old answer
       // the same call again: the same answer, with everything as it is now
       const before = rid && p.done.find(d => d.rid === rid);
       if (before && mended) await t.savePlayer(p);
-      if (before) return answer(x, mended === true ? { ...before.out, crown: true } : before.out, Object.keys(PARTS), list, true);
+      if (before) return along(answer(x, mended === true ? { ...before.out, crown: true } : before.out, Object.keys(PARTS), list, true));
       if (!pace(p, now, action)) no('slow');
       const parts = new Set(), touched = new Map();
       x.part = (...names) => { for (const n of names) parts.add(n); };
       if (mended) x.part('hero');
+      if (p.dirty) { x.part(...p.dirty.filter(k => PARTS[k])); if (!args.more && !args.ready) delete p.dirty; /* those two answers the phone throws away (store.js) */ }
       if (p.hero && !!p.hero.tester !== tester) { if (tester) p.hero.tester = true; else { if (p.hero.open) changeHero(p.hero, { open: false }); delete p.hero.tester; } x.part('hero'); }
       x.changed = c => { const i = list.findIndex(o => o.id === c.id); if (i < 0) list.push(c); else list[i] = c; touched.set(c.id, c); return c; };
       x.mine = id => (isId(id) && list.find(c => c.id === id)) || no('not_yours');
@@ -704,7 +711,7 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
         const seed = Math.floor(dice() * 4294967296) >>> 0, id = await t.addDuel({ kind: d.kind, vs: d.vs, seed, a: d.a, b: d.b, at: now });
         return { duel: id, seed, a: d.a, b: d.b, vs: d.vs, kind: d.kind, ...(d.name ? { name: d.name } : {}), ...(d.species ? { species: d.species } : {}) };
       };
-      let out;
+      let out; await crew?.begin(x);
       if (action === 'hello') {
         out = {};
         if (p.started && p.bag.crystals < LOW && now >= p.helped + 10 * MIN) { p.helped = now; out.gift = x.give({ crystals: LOW + 1 - p.bag.crystals }); }
@@ -735,12 +742,13 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
       }
       if (mended === true) out.crown = true; // the same word as after beating the Sovereign (hero.js): the phone tells it once
       if (x.stars.length) out.stars = x.stars;
+      await crew?.share(x);
       p.rev++;
-      if (rid && action !== 'hello') p.done = [...p.done, { rid, out }].slice(-12);
+      if (rid && action !== 'hello' && !(action === 'crew' && args.do === 'look')) p.done = [...p.done, { rid, out }].slice(-12);
       for (const c of touched.values()) if (!x.left.includes(c.id)) await t.saveCreature(c);
       await t.savePlayer(p);
-      return action === 'hello' || ['huntEnd', 'fightEnd'].includes(action) && out.again ? answer(x, out, Object.keys(PARTS), list, true) : answer(x, out, [...parts], [...touched.values()], false);
-    });
+      return along(action === 'hello' || ['huntEnd', 'fightEnd'].includes(action) && out.again ? answer(x, out, Object.keys(PARTS), list, true) : answer(x, out, [...parts], [...touched.values()], false));
+    }, PARTY_OF[action]?.(args) ?? null);
   }
   const show = ({ petAt, ...c }) => c;
   function answer(x, out, parts, creatures, all) {

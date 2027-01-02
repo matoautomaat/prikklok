@@ -12,7 +12,7 @@ export function createShape() {
     S = [...cells.values()]; shapes.set(f, S); return S;
   }
   return { balls(B) {
-    if (!B?.body) return null; const S = shape(B), m = B.body.move, mesh = B.body.mesh, k = mesh.getWorldScale(p).x; balls.length = S.length;
+    if (!B?.body || B.duel /* DUEL: its own lens never comes into it */) return null; const S = shape(B), m = B.body.move, mesh = B.body.mesh, k = mesh.getWorldScale(p).x; balls.length = S.length;
     for (let i = 0; i < S.length; i++) { const [o, x, y, z, r1] = S[i], b = balls[i] ||= { x: 0, y: 0, z: 0, r: 0 }, qx = m.gq[o * 4], qy = m.gq[o * 4 + 1], qz = m.gq[o * 4 + 2], qw = m.gq[o * 4 + 3], tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
       p.set(x + qw * tx + qy * tz - qz * ty + m.gp[o * 3], y + qw * ty + qz * tx - qx * tz + m.gp[o * 3 + 1], z + qw * tz + qx * ty - qy * tx + m.gp[o * 3 + 2]).applyMatrix4(mesh.matrixWorld); b.x = p.x; b.y = p.y; b.z = p.z; b.r = r1 * k; }
     return balls;
