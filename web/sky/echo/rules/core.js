@@ -109,6 +109,7 @@ function renew(p, list, shown) {
 const PARTS = {
   coins: p => p.coins | 0, house: p => p.house ?? null, // HOUSE
   skyrace: p => ({ best: p.skyrace?.best ?? {} }), // the ring race: your best time on each course
+  fishing: p => ({ book: p.fishing?.book ?? {}, bag: p.fishing?.bag ?? {} }), // the fish book, and the fish you carry
   depths: showDepths, wicks: showWicks, charge: showCharge,
   hero: p => (p.hero ? { ...p.hero, v: 2 } : null), // BAG: v says that learning works here, also to a save of before
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
@@ -172,8 +173,10 @@ export function createCore(db, world = WORLD, realtime = null, { turns = false }
     },
     habitat(x) { return helpHome(x, no, MAX_CREATURES); }, // somebody at home, somewhere in the world: help, and it asks to come along
     async order(x) { return (await import('./orders.js')).goOrder(x, no); }, // a guest in Chen's Garden asks for something, and you bring it
+    async fishing(x) { return (await import('./fishing.js')).goFishing(x, no); }, // a cast, and the fish played again here; for an animal or for the cook
     async skyrace(x) { return (await import('./skyrace.js')).goSkyrace(x, no); }, // the ring race: a flight begins, and is flown again here
     async snow(x) { return (await import('./snow.js')).goSnow(x, no); }, // the girl in the cage, her snowman and the palace of ice
+    async board(x) { return (await import('./boards.js')).goBoard(x, no); }, // BOARD GAMES: chess at the stone tables in the parks
     async rose(x) { return (await import('./rose.js')).goRose(x, no); }, // the Hundred-Year Night: Elowen, the dream and the forest that wakes for a day
     async tale(x) { return (await import('./tales.js')).helpTale(x, no); }, // a hidden princess: one small kind thing, one page in the story book
     befriend() { no('gone'); }, // the old song with a crystal, from a page that was still open. Nobody comes along like that any more: habitat.js

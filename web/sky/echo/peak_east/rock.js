@@ -42,6 +42,7 @@ export function rockMat(look) {
   return m;
 }
 export function stones({ E, g, low, part, stone }) {
+  part(stone, low ? 110 : 160, (M, l) => { for (const [x, r, z, h, a, i] of l) { const y = g(x, z); M.put(block(i + 300, MOSS, 1), 0xffffff, x, y + h * .42, z, { own: true, yaw: a + .3 * (some(i) - .5), rx: .12 * (some(i + 5) - .5), s: [r * .92, h * .72, r * .8] }); if (i % 3 === 1) M.put(block(i + 340, null, 0), 0xffffff, x + sin(a) * 2.6, y + .4, z + cos(a) * 2.6, { own: true, yaw: i, s: [1.3, 1, 1.1] }); } }, true, E.PITROCKS.map(([x, z, r, h, a], i) => [x, r, z, h, a, i])); // the cut blocks round the Old Nian's open quarry
   part(stone, low ? 90 : 140, (M, l) => { for (const [x, s, z, a, i] of l) { const y = g(x, z), cold = y > 14 ? SNOW : x > 100 ? MOSS : null; M.put(block(i, cold, s > (low ? 1.15 : .7) ? 1 : 0), 0xffffff, x, y + s * .12, z, { own: true, yaw: a, s: [s * 1.2, s * .85, s] }); if (s > 1) for (let k = 0; k < 3; k++) { const b = a + k * 2.1, q = s * (.22 + .16 * some(i + k)), X = x + sin(b) * s * 1.45, Z = z + cos(b) * s * 1.4; M.put(block(i + k * 50, cold, 0), 0xffffff, X, g(X, Z) + q * .2, Z, { own: true, yaw: b, s: q }); } } }, true, E.STONES.map(([x, z, s, a], i) => [x, s, z, a, i])); // small ones that lie round a large one
 }
 
@@ -73,7 +74,7 @@ export function splitPeak({ E, g, low, part, stone }) {
 }
 // ---- one more ridge, far out over the clouds: only its shape, blue and pale. You see it from the new country alone
 export function farRidge(look) {
-  const P = [], H = [], I = [], n = 34; for (let l = 0; l < 2; l++) { const at = i => { const u = min(1, max(0, (i + (i > 0 && i < n ? .8 * (some(i * 7 + l * 31) - .5) : 0)) / n)), a = 1.5 + 1.75 * u, r = 400 - 60 * l, side = Math.sqrt(max(0, sin(u * PI))), t = side * ((l ? 80 : 165) * (.45 + .55 * abs(sin(u * 7.3 + 1.2 + l * 2))) + (l ? 46 : 74) * (i % 2 ? .25 + .75 * some(i * 3 + l * 50) : .25 * some(i * 5 + l))); return [160 + sin(a) * r, -52 + t + 30 * side, -12 + cos(a) * r]; };
+  const P = [], H = [], I = [], n = 34; for (let l = 0; l < 2; l++) { const at = i => { const u = min(1, max(0, (i + (i > 0 && i < n ? .8 * (some(i * 7 + l * 31) - .5) : 0)) / n)), a = 2.15 + 1.1 * u /* north of her only: in the east the road to the bull runs on */, r = 400 - 60 * l, side = Math.sqrt(max(0, sin(u * PI))), t = side * ((l ? 80 : 165) * (.45 + .55 * abs(sin(u * 7.3 + 1.2 + l * 2))) + (l ? 46 : 74) * (i % 2 ? .25 + .75 * some(i * 3 + l * 50) : .25 * some(i * 5 + l))); return [160 + sin(a) * r, -52 + t + 30 * side, -12 + cos(a) * r]; };
     for (let i = 0; i < n; i++) { const A = at(i), B = at(i + 1), lit = A[1] < B[1] ? 1 : 0, o = P.length / 3; for (const q of [A, B]) for (const y of [-70, q[1]]) { P.push(q[0], y, q[2]); H.push((y + 70) / 330, l + lit * .5); } I.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); } } // each slope one face: one in the light, the next in the shade
   const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(P, 3)); G.setAttribute('at', new T.Float32BufferAttribute(H, 2)); G.setIndex(I);
   const m = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, uniforms: { ...look.glsl.uniforms, on: { value: 0 } }, vertexShader: 'attribute vec2 at; varying vec2 q; varying vec3 W; void main() { q = at; W = position; gl_Position = projectionMatrix * viewMatrix * vec4( position, 1.0 ); }',

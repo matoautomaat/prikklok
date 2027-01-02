@@ -1,5 +1,6 @@
 // The sign of who attacks first: a red triangle with an exclamation mark, or a yellow open circle. Never the colour alone. Small above
 // an animal that is near, and next to its name at the top (echo/nametag.js). Nothing in a fight: then its bar hangs there.
+import { BY_ID } from '../echo/rules/species.js';
 import { Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
 // A mark over something that only breathes or shifts its weight stays where it is: it is put down anew when it is two pixels off (or turned, or grown, by `step`).
 // Every write makes a phone put the whole page together again.
@@ -24,7 +25,7 @@ export function createMoods({ root, w, word, name }) {
   const put = (el, k, val) => { if (el[k] !== val) { el[k] = val; return true; } };
   function update(on, list, mood, p) {
     near.length = 0;
-    if (on) for (const o of list) { if (!o.B || o.bye || o.out || o.gift || o.inCombat || o.wild.statue && !o.anger || o.fade < .45 || o.wild.stage > 1 || o.wild.herd && !o.wild.chief && !o.anger /* PACKS: one sign for all of them */) continue; const d = Math.hypot(o.b.x - p.x, o.b.z - p.z); if (d < NEAR && Math.abs(o.b.y - p.y) < 6) { o.markAt = d; near.push(o); } }
+    if (on) for (const o of list) { if (!o.B || o.bye || o.out || o.gift || o.inCombat || (o.wild.statue || BY_ID[o.wild.species]?.hides) && !o.anger || o.fade < .45 || o.wild.stage > 1 || o.wild.herd && !o.wild.chief && !o.anger /* PACKS: one sign for all of them */) continue; const d = Math.hypot(o.b.x - p.x, o.b.z - p.z); if (d < NEAR && Math.abs(o.b.y - p.y) < 6) { o.markAt = d; near.push(o); } }
     near.sort((a, b) => a.markAt - b.markAt); let n = 0;
     for (const o of near) {
       if (n >= MOST) break;

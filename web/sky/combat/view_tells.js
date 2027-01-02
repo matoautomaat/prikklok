@@ -7,7 +7,7 @@ import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { compile } from '../echo/beasts/_move.js';
 import { INK } from './view_ink.js';
 import { OWN, ownClip, shapeOf, sideOf } from './view_own.js';
-import { createMoves, leapOf } from './view_moves.js';
+import { createMoves, leapOf } from './view_moves.js'; import { HERD } from './rt_nature.js';
 import { createSigns } from './view_signs.js';
 import { createOmens } from './view_omens.js';
 import { createStrikes } from './view_strike.js';
@@ -112,7 +112,7 @@ export function createTells(ink, music, floor, camera = null) {
   }
   function show(B, e, low, F = null, dt = 0, { strong = false, reduced = false } = {}) {
     if (F) { moves.stand(B, e, F, dt); signs.show(B, e, low, strong); glint(B, e, reduced); if (e.cue?.light) return; if (B.body && e.cue && !OWN[e.cue.id] && e.cue.id !== 'wick') omens.show(B, e, low, reduced, dt); }
-    if (F && B.id === 'mooguard' && !e.cue && e.job === 'ring' && e.hp > 0) { const s = tolls.get(e) || { at: age + 1 + Math.random() * 3 }; tolls.set(e, s); if (age > s.at) { s.at = age + 3.6 + Math.random() * 2.6; k.wave(bone(a, B, 'x_bell', 'neck'), .4, 0xffe08a); music.cue({ type: 'own', name: 'clonk', step: 3, to: e }); } } // who waits walks round you and its bell goes
+    if (F && HERD.has(B.id) && !e.cue && e.job === 'ring' && e.hp > 0) { const s = tolls.get(e) || { at: age + 1 + Math.random() * 3 }; tolls.set(e, s); if (age > s.at) { s.at = age + 3.6 + Math.random() * 2.6; k.wave(bone(a, B, 'x_bell', 'neck'), .4, 0xffe08a); music.cue({ type: 'own', name: 'clonk', step: 3, to: e }); } } // who waits walks round you and its bell goes
     const q = e.cue || ending(e); if (!B.body || !e.hp) return;
     if (!q) return;
     const n = low ? .5 : 1, own = OWN[q.id];

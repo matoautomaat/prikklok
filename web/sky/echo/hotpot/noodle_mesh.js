@@ -1,0 +1,11 @@
+// The noodle of rope.js as a soft round strand: one mesh, its points written anew every picture.
+import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
+export function createNoodle({ w, n, sides = 6 }) {
+  const N = n * sides, g = new T.BufferGeometry(), p = new Float32Array(N * 3), m = new Float32Array(N * 3), c = new Float32Array(N * 3), ix = []; for (let i = 0; i < N; i++) { c[i * 3] = 1; }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < sides; j++) { const a = i * sides + j, b = i * sides + (j + 1) % sides; ix.push(a, a + sides, b, b, a + sides, b + sides); } g.setIndex(ix); for (const [k, v] of [['position', p], ['normal', m], ['color', c]]) { const q = new T.BufferAttribute(v, 3); q.setUsage?.(35048); g.setAttribute(k, q); }
+  const mat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, transparent: true }); /* its light and shade are written with its points: transparent: indoors it has to be drawn after the hall */ const mesh = new T.Mesh(g, mat), t = new T.Vector3(), u = new T.Vector3(), v = new T.Vector3(); mesh.frustumCulled = false; mesh.castShadow = false; mesh.visible = false; mesh.name = 'the dancing noodle'; w.scene.add(mesh);
+  return { mesh, draw(P, r) {
+    u.set(0, 1, 0); for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1) * 3, b = Math.min(n - 1, i + 1) * 3; t.set(P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]); if (t.lengthSq() < 1e-10) t.set(0, 0, 1); t.normalize(); u.addScaledVector(t, -u.dot(t)); if (u.lengthSq() < 1e-4) { u.set(t.y, t.z, t.x); u.addScaledVector(t, -u.dot(t)); } u.normalize(); v.crossVectors(t, u); const e = r * Math.min(1, .35 + Math.min(i, n - 1 - i) * .35);
+      for (let j = 0; j < sides; j++) { const q = j / sides * Math.PI * 2, x = Math.cos(q), y = Math.sin(q), k = (i * sides + j) * 3; for (const [d, s] of [['x', 0], ['y', 1], ['z', 2]]) { const o = u[d] * x + v[d] * y; m[k + s] = o; p[k + s] = P[i * 3 + s] + o * e; } const l = Math.max(0, Math.min(1, .55 + m[k + 1] * .6)); c[k] = .80 + .20 * l; c[k + 1] = .55 + .36 * l; c[k + 2] = .24 + .40 * l; } }
+    g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = g.attributes.color.needsUpdate = true; }, dispose() { g.dispose(); mat.dispose(); mesh.removeFromParent(); } };
+}

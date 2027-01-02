@@ -23,7 +23,7 @@ test('a hill that is added later counts at once', () => { const l = [[0, 0, 10, 
 test('the heights of the younger turtle: only what is near is asked, and nothing of it changed', async () => {
   const { heightOf } = await import('../../../web/sky/places/peak_east.js'); const b = new DataView(new ArrayBuffer(8)); let h = 0n; // the sum over every corner of its net as it was before that, in one number
   for (let j = 0; j < 189; j++) for (let i = 0; i < 249; i++) { b.setFloat64(0, heightOf(40 + i, -110 + j)); h = (h * 1099511628211n + b.getBigUint64(0)) & 0xffffffffffffffffn; }
-  assert.equal(h.toString(16), '962e71a4e29d6c9a', 'the ground moved: when that was meant, write the new number here');
+  assert.equal(h.toString(16), 'ea8193addd1841af', 'the ground moved: when that was meant, write the new number here');
 });
 
 test('the ground of the great coast: only what is near is asked, and nothing of it changed', async () => {

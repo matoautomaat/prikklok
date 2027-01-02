@@ -17,7 +17,7 @@ function go({ C, q, w }, a, points, sec = 6) {
 
 test('every kind can be laid down, at any size and turn, and says what is wrong', () => {
   for (const kind of KINDS) for (const size of [.8, 1, 1.25]) { const { C, q } = land(kind, { size, hue: 'basalt' }); assert.equal(C.discover.length, 1); assert.equal(q.hue, HUES.basalt); assert.ok(ROOM[kind] > 0); for (const s of C.solids) if (s.name === 'discover') { assert.ok(Number.isFinite(s.x + s.y + s.z + s.h)); const r = hypot(s.x - q.x, s.z - q.z); assert.ok(r + (s.r || 0) < (ROOM[kind] + .6) * size, `${kind}: something stands ${r} m away`); } }
-  assert.throws(() => land('castle')); assert.throws(() => land('cave', { id: '' })); assert.equal(KINDS.length, 12);
+  assert.throws(() => land('castle')); assert.throws(() => land('cave', { id: '' })); assert.equal(KINDS.length, 13);
 });
 test('the cave, the hollow tree and the hot spring: you walk in at the front, not through the wall', () => {
   assert.ok(go(land('cave'), [0, 0, 11], [[0, 0, 1]]) < .4); assert.ok(go(land('cave'), [11, 0, 0], [[0, 0, 0]], 3) > 4); assert.ok(go(land('tree'), [0, 0, 8], [[0, 0, 1.3]]) < .4); assert.ok(go(land('tree'), [-8, 0, 0], [[0, 0, 0]], 3) > 2.4); assert.ok(go(land('spring'), [0, 0, 6], [[0, 0, 0]]) < .4);
@@ -90,7 +90,7 @@ test('sitting: no fight begins, no ride, one button; and a late line waits until
 test('in the lands: each has its own id, stands on level ground, and the service knows it', async () => {
   const ids = new Set(), of = async k => (await import(`../../web/sky/places/${k}.js`)).makeCourse({ level: 2 }), HOME = await import('../../web/sky/echo/rules/homes.js');
   for (const [k, C] of Object.entries({ skerry: skerry(), bellwater: bellwater(), isles: await of('isles'), haunt: await of('haunt'), peak: await of('peak'), castle: await of('castle') })) {
-    const l = C.discover ?? [], own = !C.ground, ground = C.ground ?? ((x, z, y) => floorAt(C, x, z, y + 1)); C.late?.(); if (own) assert.ok(l.length >= 6 && l.length <= 10, `${k}: ${l.length}`);
+    const l = C.discover ?? [], own = !C.ground, ground = C.ground ?? ((x, z, y) => floorAt(C, x, z, y + 1)); C.late?.(); if (own) assert.ok(l.length >= 6 && l.length <= 11, `${k}: ${l.length}`);
     for (const q of l) {
       assert.ok(!ids.has(q.id), q.id); ids.add(q.id); const path = q.id.startsWith('pk_') && q.y > 5; // on the way up the mountain there is only the width of the path: its own walk is below
       for (let i = 0; i < 12 && !path; i++) { const r = ROOM[q.kind] * q.size * (own ? .98 : .6), y = ground(q.x + sin(i * PI / 6) * r, q.z + cos(i * PI / 6) * r, q.y); assert.ok(Math.abs(y - q.y) < (own ? 1.05 : .8), `${q.id}: the ground beside it is ${(y - q.y).toFixed(2)} m off`); }

@@ -71,7 +71,7 @@ test('their own blows: each an eighth of yours, times the force of an ultimate (
 });
 
 test('do you strike, then they strike with you: the same blow, one after another after yours; never in between', () => {
-  const F = world([55]); let both = 0, alone = 0, mine = -99, same = 0, combo = 0; play(F, 700, i => ({ skill: i ? 0 : 55, attack: i > 60 && i % 6 === 0 }), (F, i, ev) => { for (const e of ev) { if (e.type === 'hit' && !e.mirror && !e.skill) { mine = i; combo = F.hero.action?.combo; } if (e.type === 'spell' && e.skill === 55 && e.stage === 'pulse') { if (e.both) { both++; assert.ok(i - mine <= 8 + ROLL * e.copy, 'later than ' + (i - mine)); same += e.n === combo; } else if (i > 130) alone++; } } });
+  const F = world([55]); let both = 0, alone = 0, mine = -99, same = 0, combo = 0; play(F, 700, i => ({ skill: i ? 0 : 55, attack: i > 60 && i % 6 === 0 }), (F, i, ev) => { for (const e of ev) { if (e.type === 'hit' && !e.mirror && !e.skill) { mine = i; combo = F.hero.action?.combo; } if (e.type === 'spell' && e.skill === 55 && e.stage === 'pulse') { if (e.both) { both++; assert.ok(i - mine <= 9 + ROLL * e.copy, /* one step more: the third may still be finishing its last blow when yours follow each other without a pause */ 'later than ' + (i - mine)); same += e.n === combo; } else if (i > 130) alone++; } } });
   assert.ok(both >= 21, both + ' together'); assert.equal(alone, 0); assert.ok(same >= both - 1, same + ' of ' + both);
   const G = world([55]); let own = 0; play(G, 700, i => ({ skill: i ? 0 : 55 }), (F, i, ev) => { for (const e of ev) if (e.type === 'spell' && e.stage === 'pulse') { own++; assert.ok(!e.both); } }); assert.ok(own >= 30, 'by itself when you do nothing');
 });

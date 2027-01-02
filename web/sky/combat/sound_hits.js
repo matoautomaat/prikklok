@@ -2,6 +2,7 @@
 // of, the ring of the blade, a low knock for a heavy one, a little of the element, and the small cry of that one kind.
 // The samples are made while the two of you stand ready, one a picture, so nothing has to be worked out during a blow.
 //   cue(event, fight) -> true when it took care of the sound   ready(fight)   update(fight, still) every picture   stop()
+import { fullOf } from './rt_chain.js'; // CHAIN
 import { great, OWN } from './sound_above.js';
 import { KINDS, KIND_OF } from './view_strike.js'; // STRIKES
 import { MATTER, kindOf } from './view_impact.js';
@@ -58,7 +59,9 @@ export function hits(audio) {
     queue.push(...list);
   }
   const warm = species => { const was = fight; ready({ near: true, enemies: [{ species, stage: 0 }] }); fight = was; }; // OPEN: an animal is near, so its sounds are made now
+  let whole = false; // CHAIN: what you gather is full: one small clear tick
   function update(F, still) {
+    const full = !!F?.hero?.gather && F.hero.gather >= fullOf(F); if (full && !whole && open()) sound(recipes.ping(), .2); whole = full;
     if (!queue.length) return; const tap = open(); if (!tap) return; line(tap);
     if (away.feed('hit', queue, out, { key: q => q[0], how: q => q[2], has: k => store.has(k), put: (q, d) => home0 && buffer(q[0], () => d) })) return;
     const t = performance.now(); do { const [k, f] = queue.shift(); buffer(k, f); } while (queue.length && performance.now() - t < 3); // never more than one over three thousandths of a second
