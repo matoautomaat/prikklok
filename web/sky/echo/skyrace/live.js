@@ -10,7 +10,7 @@ import { createRoom } from '../games/room.js';
 import { wingsOf, WINGS } from '../../wings/list.js';
 import { BOOST, DT, HOLD, KINDS, FINE, RIVALS, FAR, SELF, courseOf, createLog, createRace, STYLES } from '../rules/skyrace.js';
 import { ART, CSS } from './hud.js';
-import { WIDE, passed, steer, thumbOf } from './thumb.js';
+import { WIDE, steer, thumbOf } from './thumb.js';
 import { FLYERS, PARCEL, clock, words } from './words.js';
 import { SOUNDS } from './song.js';
 import { maker } from '../finds_shapes.js';
@@ -36,7 +36,7 @@ export function withSkyrace(part, X, { course = 'bells', sign: [sx, sz, syaw] = 
   const css = el('style'); css.textContent = CSS; doc.head.append(css); const layer = ui.layer('sr'), H = {}; layer.hidden = true;
   const press = (e, f) => { e.type = 'button'; e.addEventListener('pointerdown', q => { q.preventDefault(); q.stopPropagation(); f(); }); return e; }, btn = (text, f, cls = '') => { const b = el('button', cls, text); b.type = 'button'; b.onclick = () => { X.audio?.play?.('tap'); f(b); }; return b; };
   { const veil = H.veil = el('div', 'sr-veil'); H.fast = el('div', 'sr-fast'); H.steam = el('div', 'sr-steam'); veil.append(H.fast, H.steam); for (let i = 0; i < 16; i++) { const u = el('u'); u.style.cssText = `left:${(i * 37 + 9) % 100}%;--d:${-(i * .23 % 1.6).toFixed(2)}s;--x:${(i * 53 % 160) - 80}px`; veil.append(u); }
-    const top = H.top = el('div', 'sr-top'); H.time = el('b', '', '0:00.0'); H.rings = el('span'); H.miss = el('small'); H.place = el('em'); H.stop = btn('', () => quit()); H.stop.innerHTML = ART.cross; H.stop.ariaLabel = say('stop'); top.append(H.time, H.rings, H.miss, H.place, H.stop); H.road = el('div', 'sr-road'); H.say = el('div', 'sr-say'); H.count = el('div', 'sr-count'); H.point = el('div', 'sr-point'); H.point.innerHTML = ART.point; H.thumb = el('div', 'sr-thumb'); H.thumb.append(el('i'));
+    const top = H.top = el('div', 'sr-top'); H.time = el('b', '', '0:00.0'); H.rings = el('span'); H.miss = el('small'); H.place = el('em'); H.stop = btn('', () => quit()); H.stop.innerHTML = ART.cross; H.stop.ariaLabel = say('stop'); /* the thumb steers, the other one taps here: combat/second_finger.js makes the press */ top.append(H.time, H.rings, H.miss, H.place, H.stop); H.road = el('div', 'sr-road'); H.say = el('div', 'sr-say'); H.count = el('div', 'sr-count'); H.point = el('div', 'sr-point'); H.point.innerHTML = ART.point; H.thumb = el('div', 'sr-thumb'); H.thumb.append(el('i'));
     H.boost = press(el('button', 'sr-boost'), () => { boostQ = true; }); H.left = press(el('button', 'sr-boost is-left'), () => { boostQ = true; }); /* the same one under the other thumb: who steers with the right one has it on the left */ for (const b of [H.boost, H.left]) { b.innerHTML = icon('sprint'); b.ariaLabel = say('boost'); } H.use = press(el('button', 'sr-use'), () => { useQ = true; }); H.use.ariaLabel = say('throw'); H.card = el('section', 'sr-card'); H.card.hidden = true; layer.append(veil, H.thumb, top, H.road, H.say, H.count, H.point, H.boost, H.left, H.use, H.card); }
   const tell = (text, s = 1.6) => { H.say.textContent = text; H.say.classList.add('is-on'); sayT = s; }, flying = v => { for (const k of ['veil', 'top', 'road', 'say', 'point', 'boost', 'left', 'use', 'count']) H[k].hidden = !v; if (!v) lift(); };
   // one thumb steers, wherever it comes down (the stick of walking only lives on the left); the other one has the buttons. Lifting it and putting it down again does nothing else
@@ -91,7 +91,7 @@ export function withSkyrace(part, X, { course = 'bells', sign: [sx, sz, syaw] = 
   function step() {
     const f = R.flyers[0]; was = R.flyers.map(q => ({ x: q.x, y: q.y, z: q.z, yaw: q.yaw, roll: q.roll, pitch: q.pitch }));
     if (R.n % HOLD === 0) { steer(stick, f, K, aim); I = { x: round(aim.x * 8) || 0, y: round(aim.y * 8) || 0, boost: boostQ ? 1 : 0, use: useQ ? 1 : 0 }; log.put(I); boostQ = useQ = false; }
-    R.ev.length = 0; for (const [kind, name] of pending.splice(0)) { R.hit(kind); hitBy = name; } const old = R.ev.filter(e => e.type === 'struck' || e.type === 'saved'); R.step(I); if (passed(f, K)) tell(say('missed') + ' +' + FINE, 1.2); haunted(); for (const e of [...old, ...R.ev]) event(e, f); if (R.over) finish();
+    R.ev.length = 0; for (const [kind, name] of pending.splice(0)) { R.hit(kind); hitBy = name; } const old = R.ev.filter(e => e.type === 'struck' || e.type === 'saved'); R.step(I); haunted(); for (const e of [...old, ...R.ev]) event(e, f); if (R.over) finish();
   }
   let hitBy = '';
   const at = i => { const f = R.flyers[i], o = was[i] || f, k = min(1, acc / DT); return { x: mix(o.x, f.x, k), y: mix(o.y, f.y, k), z: mix(o.z, f.z, k), yaw: o.yaw + wrap(f.yaw - o.yaw) * k, roll: mix(o.roll, f.roll, k), pitch: mix(o.pitch, f.pitch, k) }; };
@@ -99,7 +99,7 @@ export function withSkyrace(part, X, { course = 'bells', sign: [sx, sz, syaw] = 
     const q = R.flyers[e.who], my = e.who === 0, fx = X.fx;
     if (e.type === 'ring' && my) { const r = K.rings[e.i]; fx?.burst?.('sparkle', r.x, r.y, r.z); play('sr_ring'); X.input?.tick?.(12); }
     else if (e.type === 'miss' && my) { if (!q.astray) tell(say('missed') + ' +' + FINE, 1.2); }
-    else if (e.type === 'back' && my) { tell(say('back'), 2); }
+    else if (e.type === 'back' && my) tell(say('back'), 2);
     else if (e.type === 'boost' && my) { play('sr_boost'); X.input?.tick?.(20); }
     else if (e.type === 'wind' && my) { tell(say(['', 'along', 'lift', 'gust'][e.kind]), 1.1); }
     else if (e.type === 'parcel' && my) { const r = K.parcels[e.i]; fx?.burst?.('petals', r.x, r.y, r.z); tell(PARCEL[e.kind][zh], 1.8); }
